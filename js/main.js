@@ -804,3 +804,15 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+// 遊戲迴圈已啟動：移除 index.html 的載入畫面
+{
+  const boot = document.getElementById('boot');
+  if (boot && boot.className !== 'err') boot.remove();
+  if (!storageAvailable())
+    uiToast(
+      '無法使用本機儲存',
+      '存檔與設定只保留到關閉分頁。請到局本部「秘書室」匯出存檔檔案，下次再匯入。',
+      'warn',
+      9000,
+    );
+}

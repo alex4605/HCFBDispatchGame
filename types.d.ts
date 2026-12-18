@@ -1925,6 +1925,8 @@ declare function helpOpen(): void;
 declare function helpClose(): void;
 declare function helpToggle(): void;
 declare function migrateStorageKeys(store?: Storage | null): number;
+/** localStorage 是否可讀寫（src/core/storage.ts） */
+declare function storageAvailable(): boolean;
 declare function helpHTML(): string;
 declare function helpRender(): void;
 

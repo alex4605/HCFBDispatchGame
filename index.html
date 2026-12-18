@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>港都市政府消防局 · 勤務指揮中心｜Harbor City Fire Bureau</title>
+<meta name="description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。瀏覽器免安裝即可遊玩。">
+<meta name="theme-color" content="#0f1115">
+<meta property="og:type" content="website">
+<meta property="og:title" content="港都市政府消防局 · 勤務指揮中心 CAD">
+<meta property="og:description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b3261e'/%3E%3Cpath d='M32 10c4 9 14 14 14 27a14 14 0 0 1-28 0c0-7 4-11 7-15 1 5 3 7 5 8-1-8 0-14 2-20z' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+#boot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0f1115;color:#e6e6e6;font:15px/1.6 system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}
+#boot b{font-size:20px;letter-spacing:.06em}
+#boot i{width:42px;height:42px;border-radius:50%;border:4px solid #333;border-top-color:#e2564f;animation:bootspin 1s linear infinite}
+#boot.err i{display:none}
+#boot pre{max-width:90vw;white-space:pre-wrap;color:#f2b8b5;font-size:12px;text-align:left}
+@keyframes bootspin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){#boot i{animation:none}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
@@ -13,6 +28,26 @@
 <link rel="stylesheet" href="css/modals.css">
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite"><i></i><b>港都市政府消防局</b><span id="bootMsg">勤務指揮中心系統載入中…</span><noscript>本遊戲需要啟用 JavaScript。</noscript></div>
+<script>
+// 載入畫面：bundle 執行前的錯誤（檔案缺失、瀏覽器過舊）直接顯示在畫面上，不會只剩空白頁
+(function () {
+  function fail(msg) {
+    var b = document.getElementById('boot');
+    if (!b) return;
+    b.className = 'err';
+    document.getElementById('bootMsg').textContent = '載入失敗，請重新整理頁面；仍然失敗時請改用最新版 Chrome、Edge、Firefox 或 Safari。';
+    var pre = document.createElement('pre');
+    pre.textContent = String(msg || '');
+    b.appendChild(pre);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (t && t.tagName === 'SCRIPT') fail('無法載入 ' + (t.getAttribute('src') || '程式檔'));
+    else if (typeof ErrorEvent !== 'undefined' && e instanceof ErrorEvent) fail(e.message);
+  }, true);
+})();
+</script>
 <div id="app" data-mobtab="map">
 <header>
  <span class="brand" title="虛構作品：港都市（Harbor City）及其機關、醫院、場所與人物皆為虛構，與現實無關">港都市政府消防局<span>勤務指揮中心 CAD</span></span>
