@@ -42,6 +42,8 @@
 
 ## 快速開始
 
+> 第一次玩？先看 **[5 分鐘上手](docs/QUICKSTART.md)**。
+
 **直接遊玩**：clone 專案後執行一次 `npm install && npm run bundle` 產生 `dist/app.bundle.js`，再用瀏覽器開啟 `index.html`。支援本機雙擊開啟與任何靜態主機。
 
 **本機伺服器**：
@@ -579,6 +581,7 @@ npm start
 ├── src/                    # TypeScript ES Module 核心（經 src/bridge.ts 掛到全域）
 │   ├── core/               # rng.ts（確定性亂數）、sfx.ts、chatter.ts
 │   ├── sim/                # traffic.ts（路況號誌）、acct.ts（帳務）
+│   ├── data/               # 純資料表：車種與車載器材、證照、救護主訴、醫囑科技樹
 │   ├── opinion/            # 輿情區：狀態判斷、滾動留言、語料庫
 │   └── ui/                 # dom、快速面板、介面密度、速查表、toast
 ├── js/                     # 傳統腳本（載入順序登記於 scripts/legacy-scripts.json）
@@ -593,7 +596,7 @@ npm start
 │   └── build-bundle.js     # esbuild 打包
 │                           # 過長的腳本拆成「主檔＋接續檔」（如 map-bg.js → map-roads.js、dispatch.js → dispatch-send.js），
 │                           # 接續檔在 legacy-scripts.json 緊接主檔之後，打包後仍是同一個全域範圍
-├── types.d.ts              # 全域型別（tsc --noEmit 檢查 js/）
+├── types.d.ts              # 全域型別（tsc --noEmit 檢查 js/；已遷移到 src/ 的資料表以 import() 型別宣告）
 └── tests/
     ├── interact.js         # 核心互動、路況、LOD、確定性、新功能整合
     ├── regress.js          # 回歸測試主程式
@@ -604,6 +607,7 @@ npm start
 
 - **確定性**：模擬只用 `rng()`；同一種子必定得到同一結果（`det` 測試以雜湊比對）。輿情、音效等表現層用雜湊，不消耗模擬亂數。
 - **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。
+- **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
 
 ### 指令
