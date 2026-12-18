@@ -1,0 +1,59 @@
+# 定期多亂數種子穩定度健檢（Soak Test）：不阻擋 PR，於每週排程或手動觸發時執行
+name: Tactical Soak Test
+
+on:
+  schedule:
+    # 每週日 UTC 18:00（台灣時間週一 02:00）自動執行
+    - cron: '0 18 * * 0'
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: '每個戰術案類測試的亂數種子數（預設 5）'
+        required: false
+        default: '5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soak-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  PLAYWRIGHT_VERSION: '1.65.1'
+
+jobs:
+  playwright-soak:
+    name: Playwright Tactical Soak (multi-seed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies and build bundle
+        run: npm install --no-package-lock && npm run bundle
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install Chromium browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run multi-seed tactical soak test
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          SEEDS: ${{ inputs.seeds || '5' }}
+        run: npm run test:soak

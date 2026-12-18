@@ -1,0 +1,106 @@
+/* 設計系統 Token：港都市政府消防局 CAD 勤務指揮中心
+ * 統一深色戰情室中性色階（60-30-10）、語意警示色、圓角、間距、字型與動效曲線 */
+
+:root {
+  /* 60% 主畫布與 30% 結構面板中性色（低彩度冷石墨，提升夜間長時間值勤辨識度） */
+  --bg: #0b0d10;
+  --bg-elev: #0f1217;
+  --pnl: #13171d;
+  --pnl2: #1a1f27;
+  --pnl3: #232a35;
+  --pnl-hover: #272f3b;
+  --pnl-glass: rgba(19, 23, 29, 0.9);
+  --scrim: rgba(7, 9, 12, 0.78);
+
+  /* 細緻髮絲線與層次邊框（單層深度，不堆疊多層重陰影） */
+  --line: rgba(226, 232, 240, 0.09);
+  --line2: rgba(226, 232, 240, 0.17);
+  --line3: rgba(226, 232, 240, 0.28);
+
+  /* 文字階層（WCAG AA 對比補償） */
+  --fg: #eef1f5;
+  --fg2: #a0a9b6;
+  --fg3: #717b8a;
+
+  /* 10% 語意強調色（僅用於勤務狀態、主動操作與危險警示） */
+  --red: #ef5350;
+  --red-soft: rgba(239, 83, 80, 0.14);
+  --red-line: rgba(239, 83, 80, 0.48);
+
+  --amb: #f0a838;
+  --amb-soft: rgba(240, 168, 56, 0.13);
+  --amb-line: rgba(240, 168, 56, 0.46);
+
+  --grn: #4ecfa1;
+  --grn-soft: rgba(78, 207, 161, 0.12);
+  --grn-line: rgba(78, 207, 161, 0.46);
+
+  --blu: #6cb4f5;
+  --blu-soft: rgba(108, 180, 245, 0.15);
+  --blu-active: #1c344d;
+  --blu-line: rgba(108, 180, 245, 0.52);
+
+  --pur: #a79ef0;
+  --pnk: #e46b90;
+  --lime: #9ac95d;
+
+  /* 2+1 字型配對：Plus Jakarta Sans + Noto Sans TC（正文／標題）＋ JetBrains Mono（數據／呼號） */
+  --sans: 'Plus Jakarta Sans', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 圓角比例尺 */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+
+  /* 動效與焦點環 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-med: 200ms;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--blu);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.62);
+}
+
+/* 全域鍵盤焦點可見性（無障礙） */
+:is(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--blu);
+  outline-offset: 2px;
+}
+
+/* 緊湊密度模式（透過指令面板切換，專供大型多案併發值勤使用） */
+#app[data-density='compact'] header {
+  padding: 5px 12px;
+  gap: 6px;
+}
+#app[data-density='compact'] main {
+  gap: 4px;
+  padding: 4px;
+}
+#app[data-density='compact'] .call {
+  padding: 5px 7px;
+  margin-bottom: 4px;
+}
+#app[data-density='compact'] #detail {
+  padding: 7px 8px;
+}
+#app[data-density='compact'] .kv {
+  gap: 4px;
+  margin: 5px 0;
+}
+#app[data-density='compact'] .kv div {
+  padding: 4px 6px;
+}
+
+/* 降低動態效果偏好支援 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

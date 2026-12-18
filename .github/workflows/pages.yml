@@ -1,0 +1,60 @@
+# 部署到 GitHub Pages：每次推送到 main（或手動執行）建置最小化 dist/app.bundle.js 並部署靜態網站
+# 使用前：Settings → Pages → Build and deployment → Source 選「GitHub Actions」
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一時間只保留一個部署；新的推送會取消還在排隊或執行中的舊部署
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# 建置與部署拆成兩個 job（GitHub 官方範本做法）：
+# 上傳的 artifact 要在 build job 結束後才保證查得到，避免 deploy-pages 偶發「找不到 github-pages」
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Build production bundle
+        run: npm run bundle:prod
+      - name: Prepare site
+        # 只上傳網站實際載入的靜態檔案（index.html、css/、dist/app.bundle.js）
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r css dist _site/
+          touch _site/.nojekyll
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+        # 失敗時請用 Actions 頁的「Run workflow」重新部署；同一次 run 的 Re-run 會產生重複 artifact 而再失敗

@@ -1,0 +1,251 @@
+// 局本部人物與事件頭像立繪（主任秘書、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表）
+// 以輕量內嵌 SVG 繪製，供民力運用科、督察室、火災預防科之建議卡與裁示彈窗使用
+'use strict';
+
+const HQ_PORTRAIT_META = {
+  civ_chief: { n: '民力運用科科長', col: '#7dd3fc', brd: 'rgba(56,189,248,.55)', bg: 'rgba(15,32,48,.75)' },
+  inspector: { n: '督察室職安調查官', col: '#fca5a5', brd: 'rgba(248,113,113,.55)', bg: 'rgba(34,18,22,.75)' },
+  prev_insp: { n: '火災預防科安檢／火調官', col: '#fdba74', brd: 'rgba(251,146,60,.55)', bg: 'rgba(34,24,16,.75)' },
+  councilor: { n: '市議員服務處', col: '#d8b4fe', brd: 'rgba(192,132,252,.55)', bg: 'rgba(28,18,38,.75)' },
+  reporter: { n: '新聞媒體記者', col: '#fde047', brd: 'rgba(250,204,21,.55)', bg: 'rgba(34,28,14,.75)' },
+  vol_cadre: { n: '義消總隊幹部', col: '#fb923c', brd: 'rgba(249,115,22,.55)', bg: 'rgba(36,22,16,.75)' },
+  owner: { n: '列管場所業者／企業代表', col: '#93c5fd', brd: 'rgba(147,197,253,.5)', bg: 'rgba(18,26,38,.75)' },
+  sec_chief: { n: '主任秘書', col: '#a7f3d0', brd: 'rgba(52,211,153,.5)', bg: 'rgba(14,32,28,.75)' },
+};
+
+function portraitHqAvatarSVG(role, sz) {
+  const s = sz || 58;
+  const m = HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp;
+  let body;
+  if (role === 'civ_chief') {
+    body =
+      '<defs><linearGradient id="hqG_civ" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0f1d30"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_civ)"/>' +
+      '<circle cx="48" cy="40" r="32" fill="rgba(56,189,248,0.1)"/>' +
+      // 深藍消防常服＋金色領章＋白襯衫領帶
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#1e3a8a" stroke="#3b82f6" stroke-width="0.8"/>' +
+      '<polygon points="41,52 48,68 55,52" fill="#f8fafc"/>' +
+      '<polygon points="46,56 50,56 49,69 47,69" fill="#1d4ed8"/>' +
+      '<rect x="26" y="54" width="11" height="4" rx="1" fill="#facc15"/>' +
+      '<rect x="59" y="54" width="11" height="4" rx="1" fill="#facc15"/>' +
+      // 企劃夾板（右側）
+      '<rect x="66" y="64" width="18" height="22" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>' +
+      '<rect x="71" y="62" width="8" height="3.5" rx="1" fill="#475569"/>' +
+      '<path d="M70 71 H80 M70 76 H78 M70 81 H80" stroke="#3b82f6" stroke-width="1.4"/>' +
+      // 頭像＋眼鏡
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e6bfa3"/>' +
+      '<ellipse cx="48" cy="36" rx="12" ry="13" fill="#f0cbb0"/>' +
+      '<path d="M35 34 Q36 18 48 18 Q60 18 61 34 Q55 25 48 25 Q40 25 35 34 Z" fill="#1e293b"/>' +
+      '<rect x="38.5" y="34" width="8" height="5" rx="1.5" fill="none" stroke="#334155" stroke-width="1.2"/>' +
+      '<rect x="49.5" y="34" width="8" height="5" rx="1.5" fill="none" stroke="#334155" stroke-width="1.2"/>' +
+      '<line x1="46.5" y1="36.5" x2="49.5" y2="36.5" stroke="#334155" stroke-width="1.1"/>' +
+      '<circle cx="42.5" cy="36.5" r="1.2" fill="#111827"/><circle cx="53.5" cy="36.5" r="1.2" fill="#111827"/>' +
+      '<path d="M44.5 43 Q48 45 51.5 43" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  } else if (role === 'inspector') {
+    body =
+      '<defs><linearGradient id="hqG_insp" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#331d24"/><stop offset="100%" stop-color="#170f14"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_insp)"/>' +
+      // 督察深藍黑背心＋白襯衫
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#e2e8f0"/>' +
+      '<path d="M25 53 L40 53 L48 67 L56 53 L71 53 L74 96 L22 96 Z" fill="#1e293b" stroke="#64748b" stroke-width="0.9"/>' +
+      '<rect x="36" y="67" width="24" height="8" rx="1.5" fill="#991b1b"/>' +
+      '<text x="48" y="73" text-anchor="middle" fill="#fecaca" font-size="5.3" font-weight="700">督察室</text>' +
+      // 調查放大鏡與卷宗（右側）
+      '<circle cx="75" cy="67" r="7.5" fill="#0f172a" stroke="#f87171" stroke-width="2"/>' +
+      '<line x1="80" y1="73" x2="86" y2="80" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M72 65 Q75 62 78 65" stroke="#fca5a5" stroke-width="1.1" fill="none"/>' +
+      // 頭像（沉著嚴謹）
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e2baa0"/>' +
+      '<ellipse cx="48" cy="36" rx="12" ry="13" fill="#ecc5aa"/>' +
+      '<path d="M35 35 Q36 18 48 18 Q60 18 61 35 L58 28 Q48 24 38 28 Z" fill="#334155"/>' +
+      '<path d="M39 33 L45 34.2 M57 33 L51 34.2" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<circle cx="42.5" cy="37" r="1.3" fill="#111827"/><circle cx="53.5" cy="37" r="1.3" fill="#111827"/>' +
+      '<line x1="44.5" y1="43.5" x2="51.5" y2="43.5" stroke="#7c4a36" stroke-width="1.2" stroke-linecap="round"/>';
+  } else if (role === 'councilor') {
+    body =
+      '<defs><linearGradient id="hqG_pol" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#2c1e3d"/><stop offset="100%" stop-color="#140e1f"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_pol)"/>' +
+      // 炭灰西裝＋酒紅領帶＋金色議員胸章
+      '<path d="M14 96 L21 61 Q27 53 38 52 L58 52 Q69 53 75 61 L82 96 Z" fill="#334155" stroke="#475569" stroke-width="0.9"/>' +
+      '<polygon points="39,52 48,73 57,52" fill="#f8fafc"/>' +
+      '<polygon points="45.5,55 50.5,55 51,73 48,77 45,73" fill="#b91c1c"/>' +
+      '<circle cx="62" cy="63" r="3" fill="#facc15" stroke="#854d0e" stroke-width="0.8"/>' +
+      // 陳情公文夾
+      '<rect x="66" y="69" width="20" height="16" rx="2" fill="#581c87" stroke="#c084fc" stroke-width="0.9"/>' +
+      '<line x1="70" y1="75" x2="82" y2="75" stroke="#e9d5ff" stroke-width="1.3"/>' +
+      '<line x1="70" y1="79" x2="79" y2="79" stroke="#e9d5ff" stroke-width="1.1"/>' +
+      // 頭像（俐落油頭）
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e5bda2"/>' +
+      '<ellipse cx="48" cy="36" rx="12.5" ry="13" fill="#efc8ad"/>' +
+      '<path d="M35 35 Q34 16 50 17 Q62 18 61 35 Q56 24 46 24 Q39 24 35 35 Z" fill="#18181b"/>' +
+      '<path d="M39 22 Q48 19 56 22" stroke="#64748b" stroke-width="1" fill="none"/>' +
+      '<circle cx="43" cy="36.5" r="1.35" fill="#111827"/><circle cx="53" cy="36.5" r="1.35" fill="#111827"/>' +
+      '<path d="M44 43 Q48 45.2 52 42.5" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  } else if (role === 'reporter') {
+    body =
+      '<defs><linearGradient id="hqG_med" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#352d17"/><stop offset="100%" stop-color="#17140b"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_med)"/>' +
+      '<circle cx="76" cy="24" r="14" fill="rgba(250,204,21,0.14)"/>' +
+      // 卡其採訪背心＋PRESS 證
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#1e293b"/>' +
+      '<path d="M27 53 L41 53 L48 65 L55 53 L69 53 L72 96 L24 96 Z" fill="#a16207"/>' +
+      '<rect x="37" y="66" width="22" height="8" rx="1.5" fill="#fef08a"/>' +
+      '<text x="48" y="72" text-anchor="middle" fill="#111827" font-size="5" font-weight="700" font-family="monospace">PRESS</text>' +
+      // 手持新聞麥克風（右側）
+      '<line x1="74" y1="78" x2="77" y2="56" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<rect x="72" y="56" width="9" height="8" rx="1.5" fill="#dc2626"/>' +
+      '<circle cx="77" cy="51" r="5" fill="#1f2937" stroke="#e2e8f0" stroke-width="0.9"/>' +
+      // 頭像（鮑伯短髮）
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e8c2a6"/>' +
+      '<ellipse cx="48" cy="36" rx="11.8" ry="12.8" fill="#f3cfb5"/>' +
+      '<path d="M34 45 Q33 18 48 18 Q63 18 62 45 Q60 27 48 26 Q36 27 34 45 Z" fill="#27272a"/>' +
+      '<circle cx="43.5" cy="36.5" r="1.35" fill="#111827"/><circle cx="52.5" cy="36.5" r="1.35" fill="#111827"/>' +
+      '<path d="M44.5 42.8 Q48 45 51.5 42.8" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  } else if (role === 'vol_cadre') {
+    body =
+      '<defs><linearGradient id="hqG_vol" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3a1e16"/><stop offset="100%" stop-color="#1a0e0b"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_vol)"/>' +
+      // 義消深紅橘夾克＋反光條＋無線電
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#9a3412" stroke="#ea580c" stroke-width="0.9"/>' +
+      '<rect x="24" y="72" width="48" height="4.5" fill="#fde047" opacity="0.88"/>' +
+      '<rect x="37" y="59" width="22" height="7.5" rx="1.5" fill="#1c1917"/>' +
+      '<text x="48" y="64.8" text-anchor="middle" fill="#fdba74" font-size="5" font-weight="700">義消總隊</text>' +
+      '<rect x="64" y="55" width="7" height="11" rx="1.5" fill="#0f172a" stroke="#94a3b8" stroke-width="0.8"/>' +
+      '<line x1="67.5" y1="55" x2="67.5" y2="47" stroke="#cbd5e1" stroke-width="1.2"/>' +
+      // 頭像＋義消工作帽
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e2b798"/>' +
+      '<ellipse cx="48" cy="37" rx="12" ry="12.5" fill="#ebc2a3"/>' +
+      '<path d="M35 31 Q36 18 48 18 Q60 18 61 31 Z" fill="#7c2d12"/>' +
+      '<path d="M32 31 Q48 28 65 32 L63 34 Q48 31 33 34 Z" fill="#c2410c"/>' +
+      '<circle cx="48" cy="24.5" r="2.2" fill="#facc15"/>' +
+      '<circle cx="43.5" cy="37.5" r="1.35" fill="#111827"/><circle cx="52.5" cy="37.5" r="1.35" fill="#111827"/>' +
+      '<path d="M44 43.5 Q48 46.2 52 43.5" stroke="#7c4a36" stroke-width="1.25" fill="none" stroke-linecap="round"/>';
+  } else if (role === 'owner') {
+    body =
+      '<defs><linearGradient id="hqG_own" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#1b2a3b"/><stop offset="100%" stop-color="#0e1620"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_own)"/>' +
+      // 工安外套＋黃色工程安全帽
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#334155" stroke="#64748b" stroke-width="0.9"/>' +
+      '<polygon points="41,52 48,66 55,52" fill="#cbd5e1"/>' +
+      '<rect x="65" y="64" width="19" height="20" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>' +
+      '<path d="M69 70 H80 M69 75 H79 M69 80 H76" stroke="#475569" stroke-width="1.3"/>' +
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e5bda2"/>' +
+      '<ellipse cx="48" cy="37" rx="12" ry="12.5" fill="#f0c9ad"/>' +
+      '<path d="M34 32 Q35 16 48 16 Q61 16 62 32 Z" fill="#facc15" stroke="#a16207" stroke-width="1"/>' +
+      '<path d="M31 32 Q48 29 65 32 L64 34.5 Q48 32 32 34.5 Z" fill="#eab308"/>' +
+      '<circle cx="43.5" cy="37.5" r="1.35" fill="#111827"/><circle cx="52.5" cy="37.5" r="1.35" fill="#111827"/>' +
+      '<path d="M44.5 43.5 Q48 45.2 51.5 43.5" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  } else if (role === 'sec_chief') {
+    body =
+      '<defs><linearGradient id="hqG_sec" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#123329"/><stop offset="100%" stop-color="#0a1914"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_sec)"/>' +
+      '<circle cx="22" cy="22" r="13" fill="rgba(52,211,153,0.12)"/>' +
+      // 深藍消防禮服外套＋白襯衫＋藍領帶＋金色肩章與胸前識別證
+      '<path d="M15 96 L21 61 Q27 53 38 52 L58 52 Q69 53 75 61 L81 96 Z" fill="#172554" stroke="#1e40af" stroke-width="0.9"/>' +
+      '<polygon points="40,52 48,70 56,52" fill="#f8fafc"/>' +
+      '<polygon points="46,55 50,55 49.5,70 46.5,70" fill="#1d4ed8"/>' +
+      '<rect x="24" y="55" width="12" height="3.5" rx="1" fill="#facc15"/>' +
+      '<rect x="60" y="55" width="12" height="3.5" rx="1" fill="#facc15"/>' +
+      '<rect x="27" y="66" width="13" height="8" rx="1.2" fill="#ecfdf5" stroke="#34d399" stroke-width="0.8"/>' +
+      '<text x="33.5" y="71.8" text-anchor="middle" fill="#065f46" font-size="4.6" font-weight="700">主秘</text>' +
+      // 抱著公文夾與便條（右側）
+      '<rect x="62" y="63" width="20" height="24" rx="2" fill="#065f46" stroke="#6ee7b7" stroke-width="0.9"/>' +
+      '<rect x="65" y="66" width="14" height="17" rx="1" fill="#f0fdf4"/>' +
+      '<path d="M67 70 H77 M67 74 H76 M67 78 H74" stroke="#10b981" stroke-width="1.2"/>' +
+      '<rect x="74" y="59" width="9" height="8" rx="1" fill="#fde68a" transform="rotate(12 78 63)"/>' +
+      // 頭像：俐落短髮、細框眼鏡、微笑
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e6bfa3"/>' +
+      '<ellipse cx="48" cy="36" rx="12" ry="13" fill="#f2ccb2"/>' +
+      '<path d="M35 38 Q33 17 48 17 Q63 17 61 38 Q60 26 52 23 Q44 27 37 27 Q35 31 35 38 Z" fill="#3f2a1d"/>' +
+      '<circle cx="42.5" cy="36.5" r="3.6" fill="none" stroke="#475569" stroke-width="1"/>' +
+      '<circle cx="53.5" cy="36.5" r="3.6" fill="none" stroke="#475569" stroke-width="1"/>' +
+      '<line x1="46.1" y1="36.5" x2="49.9" y2="36.5" stroke="#475569" stroke-width="1"/>' +
+      '<circle cx="42.5" cy="36.8" r="1.2" fill="#111827"/><circle cx="53.5" cy="36.8" r="1.2" fill="#111827"/>' +
+      '<path d="M44 42.6 Q48 46 52 42.6" stroke="#8a5240" stroke-width="1.25" fill="none" stroke-linecap="round"/>';
+  } else {
+    // prev_insp: 火災預防科安檢員／火調官
+    body =
+      '<defs><linearGradient id="hqG_prev" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#332318"/><stop offset="100%" stop-color="#17110c"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_prev)"/>' +
+      // 消防工作服＋橘色反光肩條＋安檢平板
+      '<path d="M16 96 L22 62 Q27 54 38 52 L58 52 Q69 54 74 62 L80 96 Z" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>' +
+      '<rect x="26" y="54" width="6" height="36" fill="#f97316" opacity="0.9"/>' +
+      '<rect x="64" y="54" width="6" height="36" fill="#f97316" opacity="0.9"/>' +
+      '<rect x="37" y="64" width="22" height="8" rx="1.5" fill="#0f172a"/>' +
+      '<text x="48" y="70" text-anchor="middle" fill="#fdba74" font-size="5" font-weight="700">火預安檢</text>' +
+      '<rect x="67" y="62" width="18" height="22" rx="2.5" fill="#0f172a" stroke="#fb923c" stroke-width="1"/>' +
+      '<path d="M71 71 L74 74 L81 67" stroke="#4ade80" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e6bfa3"/>' +
+      '<ellipse cx="48" cy="37" rx="12" ry="12.5" fill="#f0cbb0"/>' +
+      '<path d="M35 31 Q36 17 48 17 Q60 17 61 31 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>' +
+      '<rect x="36" y="25.5" width="24" height="3.2" rx="1" fill="#ef4444"/>' +
+      '<circle cx="43.5" cy="37.5" r="1.35" fill="#111827"/><circle cx="52.5" cy="37.5" r="1.35" fill="#111827"/>' +
+      '<path d="M44.5 43.5 Q48 45.5 51.5 43.5" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  }
+  return (
+    '<svg viewBox="0 0 96 96" width="' +
+    s +
+    '" height="' +
+    s +
+    '" style="flex:0 0 auto;border-radius:6px;border:1px solid ' +
+    m.brd +
+    '" aria-label="' +
+    m.n +
+    '頭像">' +
+    body +
+    '</svg>'
+  );
+}
+
+function portraitHqBannerHTML(role, headlineHtml, subHtml, opt) {
+  opt = opt || {};
+  const m = HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp;
+  const sz = opt.sz || 56;
+  return (
+    '<div style="display:flex;gap:8px;align-items:center;padding:5px 7px;margin:4px 0 6px;border-radius:6px;background:' +
+    m.bg +
+    ';border:1px solid ' +
+    m.brd +
+    '">' +
+    portraitHqAvatarSVG(role, sz) +
+    '<div style="min-width:0;flex:1;line-height:1.45">' +
+    '<div style="font-size:11px;font-weight:700;color:' +
+    m.col +
+    '">' +
+    esc(opt.roleLabel || m.n) +
+    '</div>' +
+    '<div style="font-size:12px;color:#f1f5f9;margin:1px 0">' +
+    headlineHtml +
+    '</div>' +
+    (subHtml ? '<div class="sub" style="font-size:10.5px">' + subHtml + '</div>' : '') +
+    '</div></div>'
+  );
+}
+
+function portraitHazDlgRole(t) {
+  if (t === 'lobby') return 'councilor';
+  if (t === 'pub' || t === 'tip') return 'reporter';
+  if (t === 'grace' || t === 'gift' || t === 'appeal') return 'owner';
+  return 'prev_insp';
+}
+
+function portraitFiEvtRole(k) {
+  if (k === 'tv_show') return 'reporter';
+  if (k === 'alarm_donate' || k === 'hospital_drill' || k === 'bess_neighbor') return 'owner';
+  return 'prev_insp';
+}
+
+function portraitCivCrisisRole(type) {
+  if (type === 'pol_lobby') return 'councilor';
+  if (type === 'leak_photo' || type === 'leak_media' || type === 'hero_offduty') return 'reporter';
+  if (type === 'daytime_employer' || type === 'corp_vehicle') return 'owner';
+  return 'vol_cadre';
+}

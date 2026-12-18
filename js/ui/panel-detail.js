@@ -1,0 +1,331 @@
+// 右下案件詳情面板 detailHTML()
+'use strict';
+const FOLD = {};
+let dTab = 'ov';
+const fh = (k, t, mt, x) =>
+  '<div class="hd fold' +
+  (mt ? ' mt' : '') +
+  '" data-fold="' +
+  k +
+  '">' +
+  (FOLD[k] ? '▸ ' : '▾ ') +
+  t +
+  (x || '') +
+  '</div><div' +
+  (FOLD[k] ? ' hidden' : '') +
+  '>';
+function detailHTML() {
+  if (S.over)
+    return (
+      '<div style="text-align:center;padding:32px 0"><div style="font-size:17px">' +
+      (typeof termOverTitle === 'function' && termOverTitle() ? esc(termOverTitle()) : '評鑑歸零，指揮權移交') +
+      '</div>' +
+      '<div class="sub" style="margin:10px 0">值勤 ' +
+      S.day +
+      ' 天 · 出勤 ' +
+      S.solved +
+      ' 件 · ' +
+      S.score +
+      ' 分</div>' +
+      '<button id="rs">重新開始</button></div>'
+    );
+  // 提示列固定輸出（無訊息時隱藏），避免它出現或消失時把後面的節點整排往後擠、打斷輸入中的欄位
+  const mm = '<div class="note"' + (msg ? '' : ' hidden') + '>' + esc(msg) + '</div>';
+  if (selU) {
+    const u = S.units.find((x) => x.id === selU);
+    if (u) return mm + unitHTML(u);
+  }
+  if (sel === SCHOOL_ID) return mm + schoolHTML();
+  if (typeof POL_TC_ID !== 'undefined' && sel === POL_TC_ID) return mm + polTcHTML();
+  if (typeof MTN_TC_ID !== 'undefined' && sel === MTN_TC_ID) return mm + mtnTcHTML();
+  if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) return mm + hqHTML();
+  const mr = (S.mr || []).find((x) => x.id === sel);
+  if (mr) return mrHTML(mr, mm);
+  const dy = S.duties.find((x) => x.id === sel);
+  if (dy) return dutyDetailHTML(dy, mm);
+  const inc = S.inc.find((x) => x.id === sel);
+  if (!inc)
+    return (
+      mm +
+      '<div class="hd">案件詳情</div><div class="sub">在左側進線列表點選案件，點選地圖上的「局本部」開啟各局處選單，或按上方「名冊」查看各分隊車輛燈號與 EMT-P 狀態。' +
+      '地圖上灰色「？」代表尚未到場、災情不明。</div>'
+    );
+  const d = KIND[inc.k],
+    fw = fill(inc, 1),
+    fa = fill(inc, 0);
+  const got = fa.reduce((a, b) => a + b, 0),
+    tot = inc.need.reduce((a, g) => a + g.n, 0);
+  const asg = onScene(inc),
+    blk = incBlockers(inc),
+    ovAlert = (inc.req ? 1 : 0) + blk.length;
+  const el = S.t - inc.t0,
+    visN = inc.log.filter((l) => l.t <= el).length;
+  let h =
+    '<div class="dtop">' +
+    mm +
+    '<div class="row" style="padding:0"><span style="font-size:16px;font-weight:600">' +
+    (inc.rev
+      ? (inc.nm || d.n) + (inc.pm.lvl > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl] + '火警）' : '')
+      : '受理中 · ' + d.cls + '類') +
+    '</span>' +
+    '<span class="mono" style="color:' +
+    (inc.left / inc.max < 0.35 ? 'var(--red)' : 'var(--fg2)') +
+    '">' +
+    esc(addrText(inc)) +
+    ' · ' +
+    fmt(inc.left) +
+    '</span></div>' +
+    '<div class="sub" style="margin-top:2px">同時進線 <span style="color:' +
+    ((inc.calls || 1) >= 4 ? 'var(--amb)' : (inc.calls || 1) === 1 ? 'var(--fg3)' : 'var(--fg2)') +
+    '">' +
+    (inc.calls || 1) +
+    ' 通</span>' +
+    ((inc.calls || 1) === 1 ? '（待查證）' : (inc.calls || 1) >= 6 ? '（多通湧入）' : '') +
+    ' · ' +
+    (inc.z === 'hiway'
+      ? '國道（須由交流道）'
+      : inc.z === 'forest'
+        ? inc.bigOK
+          ? '山區道路'
+          : '山區產業道路'
+        : inc.z === 'water'
+          ? '水岸邊'
+          : inc.z === 'rural'
+            ? '鄉間道路'
+            : '市區道路') +
+    ' · ' +
+    (inc.bigOK ? '大型車可進' : '僅小型車') +
+    '</div>';
+  if (tacHas(inc)) {
+    const locked = !tacUnlocked() && !inc.train;
+    const isHist = typeof tacIsHistoric === 'function' && tacIsHistoric(inc, inc.tac);
+    const stgN = isHist && inc.hist && typeof tacHistStageUnits === 'function' ? tacHistStageUnits(inc).length : 0;
+    h +=
+      '<div class="row" style="padding:5px 0 1px;flex-wrap:wrap;gap:6px">' +
+      (locked
+        ? '<button class="tacbtn" disabled title="通過消防學校三關訓練後，才能接管現場指揮權">🔒 進入戰術指揮（需完成訓練）</button>' +
+          '<button data-gosch="1">🎓 消防學校</button>' +
+          '<button data-trainskip="1" title="不經訓練直接取得現場指揮權">⏭ 跳過教學</button>'
+        : '') +
+      '<button data-tac="1" class="tacbtn' +
+      (isHist ? ' histbtn' : '') +
+      '"' +
+      (tacOK(inc) && !locked ? '' : ' disabled') +
+      (locked ? ' hidden' : '') +
+      (isHist ? ' style="border-color:#fbbf24;background:rgba(180,83,9,.32);color:#fef3c7"' : '') +
+      '>' +
+      (inc.k === 'forest' ? '⚔ 建物防護戰術' : isHist ? '🏛 進入歷史性案件總指揮' : '⚔ 進入戰術指揮') +
+      '</button>' +
+      '<span class="sub">' +
+      (isHist
+        ? inc.hist
+          ? '🏛 歷史性案件總指揮' + (stgN ? ' · 集結待命 ' + stgN + ' 車' : '（分區指揮／上風設站／輜重）')
+          : tacOK(inc)
+            ? '🏛 歷史性案件：電腦自動處置將大幅拉長耗時，建議進入總指揮'
+            : '🏛 歷史性重大案件：首車到場後啟動總指揮（交由電腦處置將大幅拉長耗時）'
+        : inc.tac
+          ? TAC.open
+            ? ''
+            : '現場由 AI 指揮官處置'
+          : tacOK(inc)
+            ? '親自指揮各小組；期間戰略 AI 代理派遣'
+            : '首車到場後可進入') +
+      '</span></div>';
+  }
+  if (inc.drill && typeof sdayAbortCost === 'function') {
+    const ac = sdayAbortCost(inc);
+    const costBits = [];
+    if (ac.rep) costBits.push('評鑑 ' + (ac.rep > 0 ? '+' : '') + ac.rep);
+    if (ac.pol) costBits.push('議會 ' + (ac.pol > 0 ? '+' : '') + ac.pol);
+    if (ac.med) costBits.push('媒體 ' + (ac.med > 0 ? '+' : '') + ac.med);
+    h +=
+      '<div class="row" style="padding:5px 7px;margin:4px 0 2px;border-radius:6px;background:rgba(180,83,9,.14);border:1px solid rgba(245,158,11,.42);gap:8px;flex-wrap:wrap">' +
+      '<div style="min-width:0;flex:1;font-size:11px;line-height:1.45"><b style="color:#fcd34d">🪖 城鎮韌性演習課目</b>' +
+      (ac.realBusy ? ' <span style="color:#4ade80">（轄區正有真實急迫災情，終止代價減免）</span>' : '') +
+      '<div class="sub">若本課目佔用過多車輛影響真實救災，可立即喊卡釋放所有車輛（代價：' +
+      costBits.join(' · ') +
+      '）</div></div>' +
+      '<button data-abdrill="1" style="border-color:rgba(248,113,113,.65);color:#fecaca">⏹ 終止演習</button></div>';
+  }
+  h +=
+    '<div class="dtabs">' +
+    '<button class="dtab' +
+    (dTab === 'ov' ? ' on' : '') +
+    '" data-dtab="ov">災情總覽' +
+    (ovAlert ? '<span class="dwarn">!' + ovAlert + '</span>' : '') +
+    '</button>' +
+    '<button class="dtab' +
+    (dTab === 'disp' ? ' on' : '') +
+    '" data-dtab="disp">派遣編組<span class="dbdg" style="color:' +
+    (inc.rev && got >= tot ? 'var(--grn)' : '') +
+    '">' +
+    got +
+    '/' +
+    (inc.rev ? tot : '?') +
+    '</span></button>' +
+    '<button class="dtab' +
+    (dTab === 'log' ? ' on' : '') +
+    '" data-dtab="log">現場與紀錄<span class="dbdg">' +
+    asg.length +
+    '車·' +
+    visN +
+    '</span></button>' +
+    '</div></div>';
+  if (dTab === 'ov') {
+    if (inc.wf) h += wfPanel(inc);
+    if (inc.rev) h += detailRevealed(inc, d, fw);
+    else {
+      const isDoaPre = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
+      const ohcaPioPre =
+        !isDoaPre && inc.pm && inc.pm.ohca && typeof ohcaStageOf === 'function' && ohcaStageOf(inc) === 'pioneer';
+      if (isDoaPre && typeof portraitDoaHTML === 'function') h += portraitDoaHTML(inc);
+      else if (inc.pm && inc.pm.ohca && typeof portraitOhcaHTML === 'function') h += portraitOhcaHTML(inc);
+      else if (inc.k === 'birth' && typeof portraitBirthHTML === 'function') h += portraitBirthHTML(inc);
+      else if ((d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) && typeof portraitEmsHTML === 'function')
+        h += portraitEmsHTML(inc);
+      if (typeof dNurseTriage === 'function') h += dNurseTriage(inc);
+      if (typeof dCallback === 'function') h += dCallback(inc);
+      if (typeof dShore === 'function') h += dShore(inc);
+      if (typeof dLang === 'function') h += dLang(inc);
+      if (inc.tcert && typeof portraitTcertHTML === 'function') h += portraitTcertHTML(inc);
+      if (inc.pio > 0 && !ohcaPioPre && typeof portraitPioneerHTML === 'function') h += portraitPioneerHTML(inc);
+      if (inc.epa > 0 && typeof portraitEpaHTML === 'function') h += portraitEpaHTML(inc, inc.tac);
+      h += logHTML(inc);
+    }
+    h += dExternal(inc);
+    h +=
+      '<div class="hd mt">案件備註</div><div class="row" style="gap:6px">' +
+      '<input id="note" value="' +
+      esc(inc.note || '') +
+      '" placeholder="指揮官註記">' +
+      '<button data-note="1">儲存</button>' +
+      (inc.rev ? '<button data-auto="1">依回報補足</button>' : '') +
+      '</div><div class="err" id="nerr"></div>';
+  } else if (dTab === 'disp') {
+    if (inc.req) h += dRequest(inc);
+    h +=
+      '<div class="row" style="padding:0 0 6px;gap:6px;flex-wrap:wrap">' +
+      (inc.rev
+        ? '<button data-auto="1" class="on">依回報補足缺口</button>'
+        : '<span class="sub">尚未到場，可先依報案內容派遣初期編組</span>') +
+      '<button data-stand="1">解除多餘車輛</button></div>';
+    h += dPackages(inc, d);
+    h += dIndividual(inc);
+  } else {
+    h += logHTML(inc);
+    h += dOnScene(inc);
+  }
+  return h;
+}
+// 公務勤務的詳情
+/** @param {Duty} dy @param {string} mm */
+function dutyDetailHTML(dy, mm) {
+  let h =
+    mm +
+    '<div class="hd">公務勤務</div><div style="font-size:15px">' +
+    dy.n +
+    ' <span class="sub">' +
+    esc(dy.addr) +
+    '</span></div>';
+  h +=
+    '<div class="sub" style="margin:6px 0">需求 ' +
+    CODE[dy.code].n +
+    '（' +
+    dy.code +
+    '） · 勤務 ' +
+    dy.dur +
+    ' 秒 · 報酬 評鑑 +' +
+    (dy.rep || 2) +
+    (dy.unit ? '' : ' · 應派時限 ' + fmt(dy.left)) +
+    '</div>';
+  if (dy.unit) {
+    const u = S.units.find((x) => x.id === dy.unit);
+    h +=
+      '<div class="sub">執行中：' +
+      (u ? u.cs : '') +
+      (dy.run > 0 ? '（剩 ' + Math.ceil(dy.run) + ' 秒）' : '') +
+      '</div>';
+  } else {
+    const l = dutyCands(dy);
+    h += '<div class="hd mt">可指派</div>';
+    if (!l.length) h += '<div class="sub">無此車種或可代替車種待命。</div>';
+    l.slice(0, 8).forEach((u) => {
+      h +=
+        '<div class="row"><span class="mono">' +
+        u.cs +
+        ' <span class="sub">' +
+        SPOT[u.si].n +
+        (u.code === dy.code ? '' : ' · 代替') +
+        '</span></span><button data-duty="' +
+        u.id +
+        '">指派</button></div>';
+    });
+  }
+  return h;
+}
+// 已到場案件：進度、請求、災情、水情、生命徵象、器材需求
+/** @param {Incident} inc @param {any} d @param {number[]} fw */
+function detailRevealed(inc, d, fw) {
+  let h = '';
+  // 立繪卡：明顯死亡（DOA）／OHCA 五態／急產／全 EMS 臨床立繪／急救先鋒／T-CERT／毒化隊／防爆 EOD／RTF 特勤／CIT 協同／破門會同
+  const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
+  const scMeta = typeof TACK !== 'undefined' && TACK[inc.k] ? TACK[inc.k] : null;
+  const isCit =
+    (inc.k === 'dv' || (typeof tacIsCitKind === 'function' && tacIsCitKind(inc.k))) &&
+    typeof portraitCitHTML === 'function';
+  const ohcaPioShown =
+    !isDoa && inc.pm && inc.pm.ohca && typeof ohcaStageOf === 'function' && ohcaStageOf(inc) === 'pioneer';
+  if (isDoa && typeof portraitDoaHTML === 'function') h += portraitDoaHTML(inc);
+  else if (inc.pm && inc.pm.ohca && typeof portraitOhcaHTML === 'function') h += portraitOhcaHTML(inc);
+  else if (inc.k === 'birth' && typeof portraitBirthHTML === 'function') h += portraitBirthHTML(inc);
+  else if (!isCit && (d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) && typeof portraitEmsHTML === 'function')
+    h += portraitEmsHTML(inc);
+  if (inc.pio > 0 && !isDoa && !ohcaPioShown && typeof portraitPioneerHTML === 'function')
+    h += portraitPioneerHTML(inc);
+  if (inc.tcert && typeof portraitTcertHTML === 'function') h += portraitTcertHTML(inc);
+  // 國軍：救災支援班到場時加上立繪；韌性演習期間外圍警戒由國軍替代部分警力時，加上警戒哨立繪
+  if (typeof portraitMilHTML === 'function') {
+    const TB = inc.tac;
+    if (TB && TB.mil && TB.mil.on && !TB.mil.gone)
+      h += portraitMilHTML(inc, TB, {
+        mask:
+          typeof tacMilMask === 'function' &&
+          tacMilMask(
+            TB,
+            TB.sq.find((x) => x.mil),
+          ),
+      });
+    else if (inc.drill && inc.pol >= 2 && !(TB && TB.rtf)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
+  }
+  if (inc.epa > 0 && typeof portraitEpaHTML === 'function') h += portraitEpaHTML(inc, inc.tac);
+  if (scMeta && scMeta.sc === 'eod' && typeof portraitEodHTML === 'function') h += portraitEodHTML(inc, inc.tac);
+  if (scMeta && scMeta.sc === 'rtf' && typeof portraitRtfHTML === 'function') h += portraitRtfHTML(inc, inc.tac);
+  if (isCit) h += portraitCitHTML(inc, inc.tac);
+  if (inc.k === 'forced' && typeof portraitForcedWitnessHTML === 'function')
+    h += portraitForcedWitnessHTML(inc, inc.tac);
+  // 階段進度條
+  h += dSteps(inc);
+  // 本階段所需器材
+  h += dPhaseReq(inc);
+  // 現場卡關警示（缺警方／斷電／斷水）
+  h += dBlockers(inc);
+  // 現場請求
+  h += dRequest(inc);
+  // 災情參數
+  const pt = pmText(inc);
+  if (pt.length) {
+    h += '<div class="kv">';
+    pt.forEach((t) => {
+      h += '<div><b>' + t[0] + '</b>' + t[1] + '</div>';
+    });
+    h += '</div>';
+  }
+  // 水情
+  h += dWater(inc, d);
+  // 生命徵象 / 救助作業
+  h += dMedRescue(inc, d);
+  // 現場器材需求
+  h += dEqNeeds(inc, fw);
+  // 完成
+  return h;
+}
