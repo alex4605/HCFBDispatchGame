@@ -55,6 +55,7 @@ import {
 import { $, morph, patchEl, patchKids, sameKey } from './ui/dom';
 import { uiToast } from './ui/toast';
 import { migrateStorageKeys } from './core/storage-migrate';
+import { storageAvailable } from './core/storage';
 import { uiDensityGet, uiDensitySet, uiDensityToggle } from './ui/density';
 import { registerUiHost } from './ui/host';
 import { getHelpOn, helpClose, helpHTML, helpOpen, helpRender, helpToggle, setHelpOn } from './ui/help';
@@ -279,6 +280,8 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   EMS_PROTO_TIERS,
   EMS_EQUIP_REQS,
   EMS_PROTO_TREE,
+  // core/storage
+  storageAvailable,
   // opinion
   OPINION,
   OP_USERS,

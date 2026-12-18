@@ -305,6 +305,9 @@ function saveHTML() {
     '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:6px;line-height:1.55">存檔只保存「生涯」：日數、經費、評鑑、車隊與分隊、改裝、訓練、自訂 ARR 等。<b>進行中的案件與在外車輛不會存入</b>，讀檔後從該日開頭、車輛全數在隊重新開始。' +
     (nAct ? '目前有 <b>' + nAct + '</b> 件進行中案件；想保留完整局面，建議處理完再存，或等每日結算自動存檔。' : '') +
     '</div>' +
+    (storageAvailable()
+      ? ''
+      : '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:6px;line-height:1.55"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔案，下次再「匯入存檔檔案」。</div>') +
     rows +
     '<div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
     '<button data-save="export">匯出目前進度</button>' +
