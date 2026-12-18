@@ -2,6 +2,11 @@
 
 **Harbor City Fire Bureau · Dispatch CAD**（HCFB）
 
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+[![Play](https://img.shields.io/badge/Play-GitHub%20Pages-2ea44f)](https://alex4605.github.io/HCFBDispatchGame/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=black)](js/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](src/)
+
 > **免責聲明**
 >
 > - 本專案是個人興趣與 AI 協作的實驗作品，不保證定期更新或客製化功能。
@@ -629,5 +634,3 @@ npm test                    # build + interact + fast + tac
 - 分享或改作時，請附上本授權條款（或其網址），以及 LICENSE 最後一行的 `Required Notice:` 版權聲明。
 - 想做商業用途，請先開 Issue 與作者聯繫，另行洽談商業授權。
 - 想支持作者：[Ko-fi](https://ko-fi.com/F0H32BQUSS)。
-
-> 2026-12-18 以前公開的版本是用 MIT 授權釋出的，當時取得那些版本的人仍可依 MIT 使用。之後的版本一律適用 PolyForm Noncommercial 1.0.0。
