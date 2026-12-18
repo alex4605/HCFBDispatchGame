@@ -54,6 +54,7 @@ import {
 } from './core/chatter';
 import { $, morph, patchEl, patchKids, sameKey } from './ui/dom';
 import { uiToast } from './ui/toast';
+import { migrateStorageKeys } from './core/storage-migrate';
 import { uiDensityGet, uiDensitySet, uiDensityToggle } from './ui/density';
 import { registerUiHost } from './ui/host';
 import { getHelpOn, helpClose, helpHTML, helpOpen, helpRender, helpToggle, setHelpOn } from './ui/help';
@@ -220,6 +221,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   uiDensityGet,
   uiDensitySet,
   uiDensityToggle,
+  migrateStorageKeys,
   registerUiHost,
   helpOpen,
   helpClose,

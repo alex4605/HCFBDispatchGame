@@ -76,7 +76,7 @@ function trainCard(i, btn) {
   );
 }
 try {
-  const v = JSON.parse(localStorage.getItem('kcfb.train') || 'null');
+  const v = JSON.parse(localStorage.getItem('hcfb.train') || 'null');
   if (v && Array.isArray(v.pass)) TRAIN.pass = Array.from({ length: TRAIN_N }, (_, i) => (v.pass[i] ? 1 : 0));
 } catch {}
 const tacUnlocked = () => TRAIN.pass.slice(0, 3).every(Boolean);
@@ -89,7 +89,7 @@ function trainSkip() {
 }
 function trainSave() {
   try {
-    localStorage.setItem('kcfb.train', JSON.stringify({ pass: TRAIN.pass }));
+    localStorage.setItem('hcfb.train', JSON.stringify({ pass: TRAIN.pass }));
   } catch {}
 }
 // 關卡：車輛、受困人數、說明與目標（每個目標回傳是否達成）
