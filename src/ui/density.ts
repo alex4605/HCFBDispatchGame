@@ -4,7 +4,7 @@ import { uiToast } from './toast';
 
 export type UiDensity = 'comfortable' | 'compact';
 
-const DENSITY_KEY = 'kcfb.ui.density';
+const DENSITY_KEY = 'hcfb.ui.density';
 let currentDensity: UiDensity = 'comfortable';
 
 function applyDensityToDom(mode: UiDensity): void {

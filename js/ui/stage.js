@@ -4,7 +4,7 @@
 // 老玩家可「全部開放」（存在瀏覽器）；測試模式（?pause=1）一律全開
 'use strict';
 
-const STAGE_KEY = 'kcfb.stage';
+const STAGE_KEY = 'hcfb.stage';
 
 /** d：第幾天開放；tabs：開放的局本部科室 */
 const STAGES = [

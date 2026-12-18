@@ -2,7 +2,7 @@
 // 地圖不寫進存檔：存地圖種子（S.seed），讀檔時以同一種子重建出完全相同的地圖，再套回車隊與經營狀態
 // 每日結算時自動存檔；局本部「秘書室」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
-const SAVE_KEY = 'kcfb.save',
+const SAVE_KEY = 'hcfb.save',
   SAVE_VER = 2;
 // 只屬於當下進行狀態的欄位，不寫入存檔（讀檔後由新局重新產生）
 const SAVE_S_SKIP = new Set([
@@ -178,13 +178,13 @@ const saveKey = (slot) => (slot > 1 ? SAVE_KEY + '.' + slot : SAVE_KEY);
 /** 自動存檔寫入的格子（讀檔時改為該格） */
 let saveSlot = 1;
 try {
-  const v = Number(localStorage.getItem('kcfb.saveSlot'));
+  const v = Number(localStorage.getItem('hcfb.saveSlot'));
   if (v >= 1 && v <= SAVE_SLOTS) saveSlot = v;
 } catch {}
 function saveSetSlot(slot) {
   saveSlot = Math.max(1, Math.min(SAVE_SLOTS, slot | 0 || 1));
   try {
-    localStorage.setItem('kcfb.saveSlot', String(saveSlot));
+    localStorage.setItem('hcfb.saveSlot', String(saveSlot));
   } catch {}
 }
 
@@ -388,7 +388,7 @@ function saveAction(key) {
     const v = saveSnapshot(),
       a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(v)], { type: 'application/json' }));
-    a.download = 'kcfb-save-day' + v.s.day + '.json';
+    a.download = 'hcfb-save-day' + v.s.day + '.json';
     document.body.appendChild(a);
     a.click();
     a.remove();

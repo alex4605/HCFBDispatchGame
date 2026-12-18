@@ -1168,8 +1168,16 @@ const uiCheck = (() => {
   const d0 = sb.run('uiDensityGet()');
   const d1 = sb.run('uiDensityToggle()');
   const appHasCompact = sb.elsById.get('app').getAttribute('data-density') === 'compact';
-  const storedDensity = sb.storage.get('kcfb.ui.density') === 'compact';
+  const storedDensity = sb.storage.get('hcfb.ui.density') === 'compact';
   sb.run('uiDensityToggle()');
+  // 改名 Harbor City：舊 kcfb.* 鍵搬到 hcfb.*，既有新鍵不被覆蓋
+  const migOk =
+    sb.run(`(() => {
+    const m = new Map([['kcfb.save', 'A'], ['kcfb.sfx', 'old'], ['hcfb.sfx', 'new'], ['other', 'x']]);
+    const st = { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+    const n = migrateStorageKeys(st);
+    return n === 1 && m.get('hcfb.save') === 'A' && m.get('hcfb.sfx') === 'new' && !m.has('kcfb.save') && !m.has('kcfb.sfx') && m.get('other') === 'x';
+  })()`) === true;
   const appCleared = sb.elsById.get('app').getAttribute('data-density') === null;
 
   // 快捷鍵速查表（含 TAC_GRP 與密度鈕）
@@ -1208,6 +1216,7 @@ const uiCheck = (() => {
     closedAfterEnter,
     trafficToggledByCmd,
     densityOk: d0 === 'comfortable' && d1 === 'compact' && appHasCompact && storedDensity && appCleared,
+    migOk,
     helpOk,
     toastCapOk,
     toastDismissOk,
@@ -3875,7 +3884,7 @@ const opMoreCheck19 = (() => {
     const polOk = N.some((t) => /議員|議會/.test(t));
     const dohOk = N.some((t) => /衛生局/.test(t));
     const moneyOk = N.some((t) => /赤字/.test(t));
-    const fanOk = C.some((t) => /^(港都市政府消防局|kcfb[.]official|港都消防小編)[|]【/.test(t));
+    const fanOk = C.some((t) => /^(港都市政府消防局|hcfb[.]official|港都消防小編)[|]【/.test(t));
     const tipsOk = SEC_TIPS.length >= 45;
     return { ok: polOk && dohOk && moneyOk && fanOk && tipsOk, polOk, dohOk, moneyOk, fanOk, tipsOk, nNews: N.length, nCm: C.length };
   })()`);
@@ -4927,7 +4936,7 @@ const stageCheck36 = (() => {
     S.stageUp = 0;
     S.stageOpen = {};
     stageAct('all');
-    const allOk = stageLv() === 4 && !stageLocked('civil') && localStorage.getItem('kcfb.stage') === 'all' && /改回分階段/.test(stageSecHTML());
+    const allOk = stageLv() === 4 && !stageLocked('civil') && localStorage.getItem('hcfb.stage') === 'all' && /改回分階段/.test(stageSecHTML());
     const ok = testAll && lv1 === 1 && lock1 && pageOk && chief1 && guideOk && lv2 === 2 && lock2 && chief2 && early && stays && up3 && lv4 && allOk;
     return { ok, testAll, lv1, lock1, pageOk, chief1, guideOk, lv2, lock2, chief2, early, stays, up3, lv4, allOk };
   })()`);

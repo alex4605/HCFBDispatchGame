@@ -4,7 +4,7 @@
 //    - 救護／救助出勤：燈鄧登鄧・類日本救護車 Pi-Po 雙音交替（960 Hz / 770 Hz）
 //    - 火警出勤：類台鐵關門非常急促的高頻電鈴聲（約 12.5 Hz 連續急響）
 'use strict';
-const SIREN_KEY = 'kcfb.siren';
+const SIREN_KEY = 'hcfb.siren';
 const SIREN_R = 32; // 戰術畫面：剩餘路程（格）小於此值才聽得到
 const SIREN_MAP_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到路過出勤車警笛
 const SIREN_ST_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到分隊準備出勤警鈴
