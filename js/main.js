@@ -387,7 +387,7 @@ $('zSwap').onclick = () => {
   scMode = scMode === 'map' ? 'big' : scMode === 'big' ? 'small' : 'map';
   wantSwap = scMode === 'big';
   try {
-    localStorage.setItem('kcfb.scMode', scMode);
+    localStorage.setItem('hcfb.scMode', scMode);
   } catch {}
   scModeBtn();
   drawScene();

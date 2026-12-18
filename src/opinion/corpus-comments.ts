@@ -6,7 +6,7 @@ import type { OpCivicCommentItem, OpSeasonCommentItem, OpSeasonKey, OpUserPair }
 
 /** 通用社群帳號池（作為各主題帳號池回退與消防事件直擊來源） */
 export const OP_USERS: readonly OpUserPair[] = [
-  ['PTT 港都板', 'kaohsiung_99'],
+  ['PTT 港都板', 'harborcity_99'],
   ['Threads', '港都夜間外送員'],
   ['港都爆料公社', '騎車路過阿明'],
   ['在地社團', '左屯小市民'],

@@ -615,7 +615,7 @@ function lint() {
     const { p, errs } = await page(b);
     // 確定性測試：訓練隊出動並自動進入戰術畫面後，直接撲滅火勢，驗證目標判定、通過、解散與解鎖流程
     const r = await p.evaluate(() => {
-      localStorage.removeItem('kcfb.train');
+      localStorage.removeItem('hcfb.train');
       TRAIN.pass = [0, 0, 0];
       const lock = !tacUnlocked();
       trainStart(1);

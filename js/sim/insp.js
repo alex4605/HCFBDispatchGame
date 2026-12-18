@@ -1,7 +1,7 @@
 // 督察室（除錯）：收集系統異常、偵測疑似卡關的案件、記錄效能，供局本部「督察室」頁面檢視與匯出回報
 // 盡早載入：window error／unhandledrejection 一開始就開始收集；主迴圈的例外由 main.js 呼叫 inspErr
 'use strict';
-const INSP_KEY = 'kcfb.insp',
+const INSP_KEY = 'hcfb.insp',
   INSP_MAX = 60;
 const INSP = {
   err: [],
@@ -98,7 +98,7 @@ function inspTick() {
 function inspReport() {
   const F = INSP.fr;
   return {
-    app: 'kcfb',
+    app: 'hcfb',
     ts: new Date().toISOString(),
     ua: navigator.userAgent,
     seed: S.seed,
@@ -121,7 +121,7 @@ function inspExport() {
   const blob = new Blob([JSON.stringify(inspReport(), null, 1)], { type: 'application/json' }),
     a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'kcfb-督察報告-第' + S.day + '日.json';
+  a.download = 'hcfb-督察報告-第' + S.day + '日.json';
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {

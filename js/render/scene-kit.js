@@ -10,7 +10,7 @@ let scW = 400,
 // 現場顯示方式：map＝直接在大地圖放大顯示（預設）、big＝現場面板放大到中央、small＝現場小窗在右欄
 let scMode = 'map';
 try {
-  const v = localStorage.getItem('kcfb.scMode');
+  const v = localStorage.getItem('hcfb.scMode');
   if (v === 'map' || v === 'big' || v === 'small') scMode = v;
 } catch {}
 wantSwap = scMode === 'big';

@@ -1,6 +1,6 @@
 // 局本部全車系客製化改裝目錄：6 大車系分類、車體本體升級定義（VEH_BODY）與器材櫃裝備定義（VEH_ITEMS）
 'use strict';
-const VEH_TPL_KEY = 'kcfb.vcfg';
+const VEH_TPL_KEY = 'hcfb.vcfg';
 
 // ===== 6 大車系分類（供局本部改裝台分頁使用） =====
 const VEH_CATS = [

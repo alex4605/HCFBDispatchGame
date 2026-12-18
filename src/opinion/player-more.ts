@@ -22,7 +22,7 @@ const pick = <T>(a: readonly T[], seed: string): T => a[opHash(seed) % a.length]
 /** 消防局官方粉專（虛構） */
 const FANPAGE: readonly OpUserPair[] = [
   ['Facebook', '港都市政府消防局'],
-  ['Instagram', 'kcfb.official'],
+  ['Instagram', 'hcfb.official'],
   ['Threads', '港都消防小編'],
 ];
 /** 救護與值班隊員（虛構） */

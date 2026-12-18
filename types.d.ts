@@ -1924,6 +1924,7 @@ declare var helpOn: boolean;
 declare function helpOpen(): void;
 declare function helpClose(): void;
 declare function helpToggle(): void;
+declare function migrateStorageKeys(store?: Storage | null): number;
 declare function helpHTML(): string;
 declare function helpRender(): void;
 
