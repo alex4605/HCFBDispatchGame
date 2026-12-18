@@ -5,7 +5,7 @@
 // 進度存在瀏覽器（不寫進遊戲存檔、不影響模擬）；可略過，「?」速查表可重新開始
 // ═══════════════════════════════════════════════════════════════
 
-const GUIDE_KEY = 'kcfb.guide';
+const GUIDE_KEY = 'hcfb.guide';
 
 /** @type {{ i: number, off: boolean, base: { score: number, ems: number, cert: number } | null, noFF?: boolean }} */
 let GUIDE = { i: 0, off: false, base: null };

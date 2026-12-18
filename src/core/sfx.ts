@@ -45,7 +45,7 @@ export function registerChatFlush(fn: () => void): void {
   chatFlushHook = fn;
 }
 
-export const SFX_KEY = 'kcfb.sfx';
+export const SFX_KEY = 'hcfb.sfx';
 
 export const SFX: SfxState = {
   on: true,

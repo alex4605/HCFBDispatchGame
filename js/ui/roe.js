@@ -1,6 +1,6 @@
 // 作戰規則（ROE）設定中心：全域預設政策＋單案即時微調＋戰術情境卡片與一鍵快捷方案
 'use strict';
-const ROE_KEY = 'kcfb.roe';
+const ROE_KEY = 'hcfb.roe';
 const ROE_STAFF_META = {
   safety: { n: '安全官', sub: '入口人員管制板、自動編組 RIT、閃燃前兆示警' },
   stage: { n: '待命集結區', sub: '新到小組集中報到整裝，加快派用節奏' },

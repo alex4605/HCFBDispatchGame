@@ -9,7 +9,7 @@ let hqLastBuy = null;
 // 管理畫面暫停：秘書室（捐贈）、購車分頁與改裝車庫開著時，預設停止遊戲時間；玩家可切換為「時間持續」並記住設定
 let mgmtRun = false;
 try {
-  mgmtRun = localStorage.getItem('kcfb.mgmtRun') === '1';
+  mgmtRun = localStorage.getItem('hcfb.mgmtRun') === '1';
 } catch {}
 const MGMT_TABS = ['sec', 'acct', 'ems', 'rescue'];
 // 局本部管理分頁是否真的在畫面上：手機切到地圖／案件分頁、或戰術畫面蓋住時，選取雖仍是局本部但已看不到，不再暫停
@@ -31,7 +31,7 @@ function mgmtHeld() {
 function mgmtToggle() {
   mgmtRun = !mgmtRun;
   try {
-    localStorage.setItem('kcfb.mgmtRun', mgmtRun ? '1' : '0');
+    localStorage.setItem('hcfb.mgmtRun', mgmtRun ? '1' : '0');
   } catch {}
 }
 function mgmtRunBtn() {
