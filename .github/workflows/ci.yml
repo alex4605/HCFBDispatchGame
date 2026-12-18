@@ -1,0 +1,169 @@
+# 持續整合（CI）：每次推送與 PR 自動執行靜態檢查、快速回歸測試（含狀態雜湊 golden）、戰術 AI 回歸測試與多種子 soak
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NODE_VERSION: '22'
+  PLAYWRIGHT_VERSION: '1.65.1'
+
+jobs:
+  static-checks:
+    name: Static Checks (syntax / lint / typecheck / interact)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: Run build checks
+        run: npm run build
+
+      - name: Run core interactive regression tests
+        run: npm run test:interact
+
+      - name: Upload compiled bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-bundle
+          path: dist/app.bundle.js
+          retention-days: 1
+
+  playwright-fast:
+    name: Playwright Fast Suites
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install Chromium browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run fast regression suites
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: npm run test:fast
+
+  playwright-tac:
+    name: Playwright Tactical AI (fixed seed)
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install Chromium browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run tactical scenario regression suite
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: npm run test:tac
+
+  playwright-soak:
+    name: Playwright Tactical Soak (seed ${{ matrix.seed }})
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 種子 1 已由 playwright-tac 覆蓋；其餘種子平行分片
+        seed: [2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install Chromium browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run tactical soak shard
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          SEED_FROM: ${{ matrix.seed }}
+          SEEDS: '1'
+          SOAK_STRICT: '1'
+        run: npm run test:soak

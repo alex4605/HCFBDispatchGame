@@ -1,0 +1,232 @@
+// 供水鏈卡片（規格 A4）：[水源] ─ [佔水車] ─ [中繼×n] ─ [攻擊車] → N 線
+// 戰略層案件詳情「水情」與戰術畫面「水線」分頁共用。摘要列：狀態燈＋一句話＋進水／用水量條；
+// 展開後依序是警示、水箱倒數、鏈條（每節小字標角色）、操作按鈕，數字（L/min、kgf/cm²）收在「技術細節」。
+// 正常時收合成一行。
+'use strict';
+
+/** 綠、黃、紅 @param {number} lv 0 正常、1 吃緊、2 不足或斷水 */
+const wspCol = (lv) => (lv >= 2 ? 'var(--red)' : lv === 1 ? 'var(--amb)' : 'var(--grn)');
+
+/**
+ * @param {Incident} inc
+ * @param {number} use 目前用水（遊戲流量單位）
+ * @param {number} cap 前線可帶線數
+ * @param {boolean} [tac] 戰術畫面（按鈕用戰術的點擊處理）
+ */
+function wspCardHTML(inc, use, cap, tac) {
+  if (!KIND[inc.k] || !KIND[inc.k].w) return '';
+  const w = wspOf(inc),
+    s = wspSrc(inc),
+    ch = w.chains[0];
+  if (s.kind === 'fill' || s.kind === 'shuttle') return '';
+  const pumps = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code].cap && u.code !== '61'),
+    roles = wspRoles(inc, pumps),
+    P = wspPumpsInChain(inc) || 1,
+    inflow = inflowOf(inc),
+    down = wspDown(inc),
+    est = inc.hooked ? wspSupply(inc) : wspSrcEst(inc, s, Math.max(P, ch.n)),
+    lv = down || (s.flt === 'dry' && !inc.hooked) ? 2 : (inc.hooked ? inflow : est) < use ? 1 : s.flt ? 1 : 0;
+  // 每段供水線：最長一段的摩擦損失與餘壓（65 mm 雙線或 LDH 單線、目前流量）
+  const c2 = w.chains[1],
+    est0 = Math.max(0, est - (inc.hooked ? wspSup2(inc) : 0)),
+    hs = wspHoses(s.m),
+    seg = Math.ceil(hs / Math.max(1, P)),
+    qLine = (Math.max(est0, 1) * WS_LPM) / wspHN(ch.hose),
+    fl = seg * wspFL1(qLine, ch.hose),
+    res = WS_PUMP_P - fl,
+    segLv = res < WS_RES_P ? 2 : res < WS_RES_P + 2 ? 1 : 0,
+    chip = (t, c) => '<span class="wck"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</span>',
+    link = (l) => '<span class="wsg" style="background:' + wspCol(l) + '"></span>';
+  const flt =
+    s.flt === 'dry'
+      ? '消防栓無水'
+      : s.flt === 'low'
+        ? '消防栓壓力不足（約一半）'
+        : s.flt === 'blk'
+          ? '消防栓被車擋住（已繞接）'
+          : '';
+  const ev = [flt, w.burst > 0 ? '供水線爆管，更換中' : '', w.clog > 0 ? '濾水器堵塞，清除中' : '']
+    .filter(Boolean)
+    .join('、');
+  // 鏈：水源 → 佔水 → 中繼 → 攻擊 → N 線
+  const sup = roles.sup,
+    relayIds = sup.slice(1);
+  // 鏈的每一節：上方小字是角色、下方是車號；滑鼠移上去看全名
+  const node = (role, txt, c, tt) =>
+    '<span class="wck"' +
+    (c ? ' style="border-color:' + c + '"' : '') +
+    (tt ? ' title="' + tt + '"' : '') +
+    '><small>' +
+    role +
+    '</small>' +
+    txt +
+    '</span>';
+  let row =
+    node(
+      s.kind === 'draft' ? '💧 吸水' : '🚒 消防栓',
+      s.m + ' m',
+      s.flt ? wspCol(2) : '',
+      wspSrcName(s) + ' ' + s.m + ' m',
+    ) +
+    link(lv >= 2 ? 2 : 0) +
+    node('佔水', sup[0] ? sup[0].cs : '待編', sup[0] ? '' : 'var(--fg3)');
+  for (let i = 0; i < ch.relayN; i++)
+    row += link(segLv) + node('中繼', relayIds[i] ? relayIds[i].cs : '缺', relayIds[i] ? '' : 'var(--red)');
+  const atkN = roles.atk.length;
+  row +=
+    link(segLv) +
+    node(
+      '攻擊',
+      atkN ? roles.atk[0].cs + (atkN > 1 ? ' 等 ' + atkN + ' 台' : '') : '—',
+      '',
+      roles.atk.map((u) => u.cs).join('、'),
+    ) +
+    '<span class="wsa">→</span>' +
+    node('可帶', cap + ' 線' + (w.wye ? '・大轉小' : ''), wspCol(lv));
+  // 第二條供水鏈（P3）
+  let row2 = '';
+  if (c2) {
+    const s2 = w.src[c2.src],
+      sp2 = roles.sup2 || [],
+      lv2 = !s2 || s2.flt === 'dry' ? 2 : c2.on ? (wspPump2(inc) < 1 ? 2 : 0) : 1;
+    row2 =
+      chip('💧 ' + (s2 ? wspSrcName(s2) + ' ' + s2.m + ' m' : '—'), wspCol(s2 && s2.flt ? 2 : 0)) +
+      link(lv2) +
+      chip('佔水 ' + (sp2[0] ? sp2[0].cs : '缺'), sp2[0] ? '' : 'var(--red)');
+    for (let i = 0; i < c2.relayN; i++)
+      row2 += link(lv2) + chip('中繼 ' + (sp2[i + 1] ? sp2[i + 1].cs : '缺'), sp2[i + 1] ? '' : 'var(--red)');
+    row2 +=
+      link(lv2) +
+      chip(
+        c2.on ? '送水 ' + wspLpm(wspSup2(inc)) + ' L/min' : '佔水中 約 ' + Math.max(0, Math.round(c2.hk || 0)) + ' 秒',
+        wspCol(lv2),
+      );
+  }
+  const mgr = wspMgr(inc),
+    mgrTxt =
+      mgr === 'off'
+        ? '水源組長管理中'
+        : mgr === 'ai'
+          ? 'SOP 自動（較慢）；指派水源組長可提早預警與加中繼'
+          : mgr === 'auto'
+            ? '現場指揮自動調整'
+            : '未指派水源組長：狀況只發警告，需自行調整';
+  const sh = wspShare(inc),
+    inQ = inc.hooked ? inflow : 0;
+  // 第一層：警示、水箱倒數、鏈條、操作；數字細節收在「技術細節」
+  let det = '';
+  if (ev) det += '<div class="wal">⚠ ' + ev + '</div>';
+  if (use > inflow) {
+    const tp = tankPool(inc),
+      left = tp[0] + (inc.dk && inc.dk.on ? inc.dk.v : 0);
+    det += '<div class="wal amb">⏱ 進水不夠，水箱約剩 ' + wspMMSS(left / (use - inflow)) + '</div>';
+  }
+  det += '<div class="wch">' + row + '</div>' + (row2 ? '<div class="wch">' + row2 + '</div>' : '');
+  const notes = [
+    mgrTxt + (w.auto ? '' : '（已手動調整）'),
+    ch.hose !== 'ldh' && ch.n && wspLdhOn(inc) ? '大口徑供水帶鋪設中' : '',
+    w.wat === 1
+      ? '自來水公司處理中（約 ' + Math.max(1, Math.round((w.watT || 0) / 60)) + ' 分）'
+      : w.wat === 2
+        ? '自來水公司已加壓'
+        : '',
+    (w.out || 0) >= 1 ? '斷水累計 ' + Math.round(w.out) + ' 秒' : '',
+  ].filter(Boolean);
+  det += '<div class="sub">' + notes.join(' · ') + '</div>';
+  const tech =
+    '<details class="wdt"><summary>技術細節</summary>' +
+    '<div class="sub">水源可供 ' +
+    wspLpm(s.q * (s.flt === 'low' ? 0.5 : 1)) +
+    ' L/min' +
+    (sh < 1 ? ' × 分流 ' + Math.round(sh * 100) + '%' : '') +
+    '・管線上限 ' +
+    wspLpm(wspChainCap(s.m, P, s.elev, ch.hose)) +
+    ' L/min</div>' +
+    '<div class="sub">' +
+    (ch.hose === 'ldh' ? '大口徑供水帶單線 ' : '65 mm 雙線各 ') +
+    hs +
+    ' 條水帶・' +
+    P +
+    ' 台幫浦分段</div>' +
+    '<div class="sub">每段摩擦損失 ' +
+    Math.round(fl * 10) / 10 +
+    ' kgf/cm²・下一台進水餘壓 ' +
+    Math.round(res * 10) / 10 +
+    ' kgf/cm²</div>' +
+    (w.ivN ? '<div class="sub">水源組長介入 ' + w.ivN + ' 次</div>' : '') +
+    '</details>';
+  // 操作：改接候選水源、加中繼、交回自動
+  const da = tac ? 'data-twsp' : 'data-wsp',
+    btn = [];
+  for (const a of wspAlts(inc)) {
+    if (a === s || (c2 && c2.src === a.id)) continue;
+    const n = 1 + wspNeedRelay(a, ch.hose);
+    btn.push(
+      '<button ' +
+        da +
+        '="s' +
+        a.id +
+        '"' +
+        (a.flt === 'dry' ? ' disabled' : '') +
+        '>改接' +
+        wspSrcName(a) +
+        ' ' +
+        a.m +
+        ' m · 約 ' +
+        wspLpm(wspSrcEst(inc, a, n)) +
+        ' L/min' +
+        (n > 1 ? ' · 需 ' + (n - 1) + ' 中繼' : '') +
+        (n > pumps.length ? '（幫浦車不足）' : '') +
+        '</button>',
+    );
+  }
+  if (/^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3)
+    btn.push('<button ' + da + '="r">加一台中繼</button>');
+  // P3：第二條鏈、大轉小、自來水公司
+  if (c2) btn.push('<button ' + da + '="x">收回第二條供水鏈</button>');
+  else if (ch.n && inc.hooked) {
+    const s2 = wspPick2(inc);
+    btn.push(
+      '<button ' +
+        da +
+        '="d"' +
+        (s2 ? '' : ' disabled title="沒有可用的第二水源，或幫浦車不夠"') +
+        '>加開第二條供水鏈' +
+        (s2 ? '（' + wspSrcName(s2) + ' ' + s2.m + ' m）' : '') +
+        '</button>',
+    );
+  }
+  btn.push('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>');
+  if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind))) btn.push('<button ' + da + '="u">請求自來水公司加壓</button>');
+  if (!w.auto) btn.push('<button ' + da + '="a">交回自動</button>');
+  if (btn.length) det += '<div class="wbt">' + btn.join('') + '</div>';
+  det += tech;
+  // 摘要列：狀態燈＋一句話＋進水／用水量條（一眼看出夠不夠）
+  const open = lv > 0 || !!s.flt || !!ev;
+  const stTxt = down ? '斷水' : ev ? '異常' : lv >= 2 ? '不足' : lv ? '吃緊' : '正常',
+    ratio = use > 0 ? Math.min(1, inQ / use) : inQ > 0 ? 1 : 0,
+    head =
+      '<span class="wdot" style="background:' +
+      wspCol(lv) +
+      '"></span><b style="color:' +
+      wspCol(lv) +
+      '">供水' +
+      stTxt +
+      '</b><span class="sub">' +
+      wspSrcName(s) +
+      ' ' +
+      s.m +
+      ' m・可帶 ' +
+      cap +
+      ' 線</span>' +
+      '<span class="wflow" title="進水 / 用水"><i style="width:' +
+      Math.round(ratio * 100) +
+      '%;background:' +
+      wspCol(lv) +
+      '"></i></span><span class="sub mono">' +
+      wspLpm(inQ) +
+      ' / ' +
+      wspLpm(use) +
+      ' L/min</span>';
+  return '<details class="wsc"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + det + '</details>';
+}

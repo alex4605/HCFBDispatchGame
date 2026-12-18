@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>港都市政府消防局 · 勤務指揮中心</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/tactical.css">
+<link rel="stylesheet" href="css/modals.css">
+</head>
+<body>
+<div id="app" data-mobtab="map">
+<header>
+ <span class="brand" title="虛構作品：港都市及其機關、醫院、場所與人物皆為虛構，與現實無關">港都市政府消防局<span>勤務指揮中心 CAD</span></span>
+ <div class="hdr-metrics" aria-label="勤務即時指標">
+  <span class="chip chip-time"><i>日</i><b id="hDay">1</b><i>時</i><b id="hClock">00:00</b><b id="hHold" class="hhold" hidden title="開啟捐贈／購車／改裝畫面時遊戲自動暫停（可於該畫面切換為時間持續）">⏸ 管理暫停</b></span>
+  <span class="chip chip-money"><i>經費</i><b id="hMoney">0萬</b></span>
+  <span class="chip chip-rep" title="評鑑累積制：結案與成功的戰術指揮會增加，評鑑越高加得越少；歸零即失去指揮權"><i>評鑑</i><b id="hRep">100</b></span>
+  <span class="chip chip-pub" id="chipPub" title="民意輿情：市民對消防局的整體觀感，隨日常勤務表現變動；議會關係會慢慢回歸到民意值"><i>民意</i><b id="hPub">60</b></span>
+  <span class="chip chip-score"><i>分數</i><b id="hScore">0</b></span>
+  <span class="chip chip-idle"><i>待命</i><b id="hIdle">0</b></span>
+  <span class="chip chip-traffic" id="chipTraffic" title="即時市區車流與壅塞狀態（點擊開關地圖路況疊層）"><i>路況</i><b id="hTraffic">順暢</b></span>
+ </div>
+ <button id="btnSday" class="sdaybtn" hidden title="特殊日災害：開啟局本部災害管理科應變措施"></button>
+ <span class="sp"></span>
+ <button id="btnCmd" class="cmd-trigger" title="開啟快速指揮面板（Ctrl+K／⌘K）：搜尋案件、車輛與常用操作">搜尋 <kbd>⌘K</kbd></button>
+ <button id="btnPause">暫停</button>
+ <button id="btnSfx" title="音效與警示設定（119 進線、重大事件警報、無線電、現場警笛）" aria-label="音效">🔊<span class="sfx-lbl"> 音效</span></button>
+ <button id="btnMobMenu" class="mob-only" aria-label="更多選單" title="更多功能（名冊、ROE、操作說明、全螢幕）">☰</button>
+ <div class="hdr-extra">
+  <span class="hq-grp"><button id="btnHQ" title="定位並開啟局本部各局處選單（點選地圖上局本部亦可開啟）">局本部</button><button id="btnTC" title="定位並開啟訓練中心（證照科技樹、特考招募、指揮官訓練關卡）">訓練中心</button></span>
+  <button id="btnRoster" title="開啟名冊與各分隊即時車輛燈號">名冊</button>
+  <button id="btnRoe" title="開啟作戰規則（ROE）設定中心：快捷戰術方案、泡沫策略、41 自動開站與門控設定">ROE 規則</button>
+  <button id="btnHelp" title="開啟快捷鍵與操作速查表（按 ?）">?</button>
+  <button id="btnFs">全螢幕</button>
+ </div>
+</header>
+<main>
+ <aside id="calls" aria-label="進線案件"></aside>
+ <section id="mapwrap">
+  <canvas id="cv"></canvas>
+  <div id="zc"><button id="zMin" aria-label="收合全市圖" title="收合／展開全市圖（把空間讓給案件詳情與 ARR 派遣）">▁</button><button id="zIn" aria-label="放大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zFit" aria-label="全圖" style="font-size:11px">全圖</button><button id="zTraf" aria-label="切換即時路況圖層" title="於全市地圖疊加即時道路車流壅塞色帶與回堵熱點" style="font-size:11px">路況</button><button id="zHeat" aria-label="切換案件熱區圖層" title="於全市地圖疊加歷史案件熱區與分隊出勤負荷" style="font-size:11px">熱區</button><button id="zSwap" aria-label="與現場畫面交換位置" title="切換：現場畫面放大到中央／大地圖放大到中央" class="zswap-btn">⇄</button><button id="zLeg" class="mob-only" aria-label="顯示圖例" style="font-size:11px">圖例</button></div>
+  <div id="mapbar">全市圖（已收合）<button id="zMax">展開 ▾</button></div>
+  <div id="legend">
+   <div><i style="background:#e2564f"></i>火警　<i style="background:#5dcaa5"></i>救護　<i style="background:#e9a13b"></i>救助　<i style="background:#8d8a81"></i>未到場</div>
+   <div><i style="background:#7db3e8"></i>地上式消防栓　<i style="background:transparent;box-shadow:inset 0 0 0 2px #7db3e8"></i>地下式　<i style="background:#a8431f"></i>分隊　<i style="background:#1a6bb8"></i>醫院</div>
+   <div><i style="background:#38d39f"></i>路況順暢　<i style="background:#f2b138"></i>車多緩行　<i style="background:#f05a54"></i>壅塞回堵（點右側「路況」切換）</div>
+   <div><i style="background:#0e2436"></i>水域（艇可航行）　<i style="background:#202836"></i>港區　<i style="background:#212327"></i>機場　<i style="background:#514c43"></i>國道　<i style="background:#31322a"></i>山區產業道路，大型車禁入</div>
+  </div>
+  <div id="roster"></div>
+ </section>
+ <div id="right">
+  <div id="scenewrap" style="display:none"><canvas id="sc"></canvas><div id="szc"><button id="sOut" aria-label="縮小現場">－</button><button id="sFit" aria-label="還原現場大小" title="還原預設大小" style="font-size:11px">1:1</button><button id="sIn" aria-label="放大現場">＋</button></div></div>
+  <div id="detail"></div>
+ </div>
+</main>
+<section id="opinionBar" aria-label="港都即時輿情監測"></section>
+<nav id="mobNav" class="mob-only" aria-label="行動導覽">
+ <button data-mobtab="map" class="on"><i>🗺</i><span>地圖</span></button>
+ <button data-mobtab="calls"><i>🚨</i><span>案件<b id="mobCallCnt" hidden></b></span></button>
+ <button data-mobtab="detail"><i>📋</i><span>詳情</span></button>
+ <button data-mobtab="hq"><i>🏛</i><span>局本部<b id="mobHqCnt" hidden></b></span></button>
+</nav>
+</div>
+<div id="tacRep" hidden></div>
+<div id="tac" hidden>
+ <div id="tacTop"></div>
+ <div id="tacWarn" hidden></div>
+ <div id="tacMid"><canvas id="tcv"></canvas><div id="tacSide"></div></div>
+ <div id="tacBot"></div>
+</div>
+<div id="roe"></div>
+<div id="garage"></div>
+<div id="emsTreeModal"></div>
+<div id="helpModal"></div>
+<div id="sfxPop"></div>
+<div id="cmdPalette" aria-hidden="true"></div>
+<div id="toastStack" aria-live="polite" aria-atomic="false"></div>
+<!-- 由 esbuild 打包 src/（TypeScript ESM）與 scripts/legacy-scripts.json（傳統腳本）產生，支援伺服器與雙擊 index.html 執行 -->
+<script src="dist/app.bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+// 執勤戰情統計與結案歷史檔案（生涯累計、近期每日趨勢、分隊出勤負荷、案件熱區點位、戰術結案報告 AAR 回看）
+// 不使用任何亂數，不影響確定性模擬；結構為純 JSON，隨存檔自動保存
+'use strict';
+const STATS_DAYS = 15;
+const STATS_HIST = 50;
+const STATS_HEAT = 180;
+
+function statsEnsure() {
+  if (!S.stats) {
+    S.stats = {
+      tot: {
+        ok: 0,
+        fail: 0,
+        fire: 0,
+        ems: 0,
+        resc: 0,
+        other: 0,
+        tac: 0,
+        s: 0,
+        a: 0,
+        b: 0,
+        c: 0,
+        d: 0,
+        arrSum: 0,
+        arrN: 0,
+      },
+      days: [],
+      st: {},
+      heat: [],
+      hist: [],
+      nextId: 1,
+    };
+  }
+  const st = S.stats;
+  if (!st.tot)
+    st.tot = {
+      ok: 0,
+      fail: 0,
+      fire: 0,
+      ems: 0,
+      resc: 0,
+      other: 0,
+      tac: 0,
+      s: 0,
+      a: 0,
+      b: 0,
+      c: 0,
+      d: 0,
+      arrSum: 0,
+      arrN: 0,
+    };
+  if (!st.days) st.days = [];
+  if (!st.st) st.st = {};
+  if (!st.heat) st.heat = [];
+  if (!st.hist) st.hist = [];
+  if (!st.nextId) st.nextId = 1;
+  return st;
+}
+
+function statsDayRow(day) {
+  const st = statsEnsure();
+  let d = st.days[0];
+  if (!d || d.day !== day) {
+    d = { day, ok: 0, fail: 0, fire: 0, ems: 0, resc: 0, other: 0, arrSum: 0, arrN: 0, rep: Math.round(S.rep) };
+    st.days.unshift(d);
+    if (st.days.length > STATS_DAYS) st.days.length = STATS_DAYS;
+  }
+  return d;
+}
+
+function statsClsKey(cls) {
+  if (cls === '火警') return 'fire';
+  if (cls === '救護') return 'ems';
+  if (cls === '救助') return 'resc';
+  return 'other';
+}
+
+// 紀錄分隊出勤次數（不含外縣市支援、訓中）
+function statsOnDispatch(u) {
+  if (!u || u.ma || u.trainee || u.hq || u.si == null || !SPOT[u.si]) return;
+  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return;
+  const st = statsEnsure();
+  const row = st.st[u.si] || (st.st[u.si] = { disp: 0, arr: 0, ok: 0 });
+  row.disp++;
+}
+
+// 紀錄首車到場時間與分隊到場次數
+function statsOnArrive(u, inc) {
+  if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (typeof kpiOnArrive === 'function') kpiOnArrive(u, inc);
+  if (!inc.tArr) inc.tArr = S.t;
+  if (!u || u.ma || u.trainee || u.hq || u.si == null || !SPOT[u.si]) return;
+  const st = statsEnsure();
+  const row = st.st[u.si] || (st.st[u.si] = { disp: 0, arr: 0, ok: 0 });
+  row.arr++;
+}
+
+// 萃取或彙整戰術結案報告（保留純 JSON、限縮事件數以節省存檔空間）
+function statsExtractRep(inc) {
+  let r = inc._tacRep || (inc.tac && inc.tac.report) || (inc.wf && inc.wf.lastRep) || null;
+  if (!r && inc.tacS && inc.tacS.length) {
+    const reps = inc.tacS.map((B) => B.report).filter(Boolean);
+    if (reps.length === 1) r = reps[0];
+    else if (reps.length > 1) {
+      const sc = { time: 0, resc: 0, safe: 0, loss: 0 };
+      const notes = [],
+        strat = [],
+        ev = [];
+      let dur = 0;
+      for (const x of reps) {
+        sc.time += x.sc.time;
+        sc.resc += x.sc.resc;
+        sc.safe += x.sc.safe;
+        sc.loss += x.sc.loss;
+        dur = Math.max(dur, x.dur || 0);
+        for (const n of x.notes || []) if (n !== '無明顯缺失' && !notes.includes(n)) notes.push(n);
+        for (const sf of x.strat || []) if (!strat.some((y) => y.g === sf.g && y.n === sf.n)) strat.push(sf);
+        for (const e of x.ev || []) ev.push(e);
+      }
+      const m = reps.length;
+      sc.time = Math.round(sc.time / m);
+      sc.resc = Math.round(sc.resc / m);
+      sc.safe = Math.round(sc.safe / m);
+      sc.loss = Math.round(sc.loss / m);
+      const avg = Math.round((sc.time + sc.resc + sc.safe + sc.loss) / 4);
+      const grade = avg >= 90 ? 'S' : avg >= 80 ? 'A' : avg >= 65 ? 'B' : avg >= 50 ? 'C' : 'D';
+      ev.sort((a, b) => a.t - b.t);
+      r = {
+        nm: (inc.nm || (KIND[inc.k] && KIND[inc.k].n) || inc.k) + ' · ' + inc.addr + '（分區彙整）',
+        dur,
+        grade,
+        avg,
+        sc,
+        notes: notes.length ? notes : ['無明顯缺失'],
+        sum: [['分區數', m + ' 區']].concat(reps[0].sum || []),
+        ev,
+        strat,
+      };
+    }
+  }
+  if (!r) return null;
+  return {
+    nm: r.nm,
+    dur: Math.round(r.dur || 0),
+    grade: r.grade,
+    avg: Math.round(r.avg || 0),
+    sc: {
+      time: Math.round((r.sc && r.sc.time) || 0),
+      resc: Math.round((r.sc && r.sc.resc) || 0),
+      safe: Math.round((r.sc && r.sc.safe) || 0),
+      loss: Math.round((r.sc && r.sc.loss) || 0),
+    },
+    notes: (r.notes || []).slice(0, 12),
+    sum: (r.sum || []).slice(0, 12),
+    ev: (r.ev || []).slice(-40).map((e) => ({ t: Math.round(e.t || 0), ty: e.ty, s: e.s })),
+    strat: (r.strat || []).slice(0, 10),
+  };
+}
+
+// 案件結案或逾時時寫入執勤統計、熱區與歷史檔案
+function statsRecord(inc, ok, repDelta) {
+  if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (typeof kpiRecord === 'function') kpiRecord(inc);
+  const st = statsEnsure();
+  const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };
+  const ck = statsClsKey(Kd.cls);
+  const d = statsDayRow(S.day);
+  const arr = inc.tArr && inc.tArr >= inc.t0 ? Math.max(1, Math.round(inc.tArr - inc.t0)) : 0;
+  const dur = Math.max(1, Math.round(S.t - (inc.t0 || S.t)));
+  if (ok) {
+    st.tot.ok++;
+    d.ok++;
+  } else {
+    st.tot.fail++;
+    d.fail++;
+  }
+  st.tot[ck]++;
+  d[ck]++;
+  if (arr > 0) {
+    st.tot.arrSum += arr;
+    st.tot.arrN++;
+    d.arrSum += arr;
+    d.arrN++;
+  }
+  d.rep = Math.round(S.rep);
+  if (ok) {
+    const seenSt = new Set();
+    for (const u of S.units) {
+      if (u.inc === inc.id && !u.ma && !u.trainee && !u.hq && u.si != null && SPOT[u.si] && !seenSt.has(u.si)) {
+        seenSt.add(u.si);
+        const row = st.st[u.si] || (st.st[u.si] = { disp: 0, arr: 0, ok: 0 });
+        row.ok++;
+      }
+    }
+  }
+  const repObj = statsExtractRep(inc);
+  if (repObj) {
+    st.tot.tac++;
+    const gk = String(repObj.grade || '').toLowerCase();
+    if (gk === 's' || gk === 'a' || gk === 'b' || gk === 'c' || gk === 'd') st.tot[gk]++;
+  }
+  st.heat.unshift({ x: inc.x, y: inc.y, cls: ck, fail: ok ? 0 : 1, day: S.day });
+  if (st.heat.length > STATS_HEAT) st.heat.length = STATS_HEAT;
+  st.hist.unshift({
+    id: st.nextId++,
+    day: S.day,
+    t: Math.round(S.t),
+    nm: inc.nm || Kd.n,
+    k: inc.k,
+    cls: Kd.cls,
+    ck,
+    addr: inc.addr || '',
+    x: inc.x,
+    y: inc.y,
+    ok: ok ? 1 : 0,
+    arr,
+    dur,
+    repD: +(repDelta || 0).toFixed(1),
+    grade: repObj ? repObj.grade : '',
+    avg: repObj ? repObj.avg : 0,
+    emsGrade: inc.emsRating ? inc.emsRating.grade : '',
+    emsGradeLabel: inc.emsRating ? inc.emsRating.label : '',
+    emsScore: inc.emsRating ? inc.emsRating.score : 0,
+    repObj,
+  });
+  if (st.hist.length > STATS_HIST) st.hist.length = STATS_HIST;
+}
+
+// 每日結算時更新前一日收尾評鑑快照
+function statsDaily() {
+  const st = statsEnsure();
+  if (st.days.length && st.days[0].day === S.day - 1) st.days[0].rep = Math.round(S.rep);
+}
+
+// 依歷史紀錄 ID 開啟已歸檔的戰術結案報告
+function statsOpenRep(histId) {
+  const st = statsEnsure();
+  const h = st.hist.find((x) => x.id === histId);
+  if (!h || !h.repObj) {
+    msg = '本案沒有歸檔的戰術結案報告';
+    return;
+  }
+  if (typeof tacShowRep === 'function') tacShowRep(h.repObj);
+}

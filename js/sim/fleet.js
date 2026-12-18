@@ -1,0 +1,358 @@
+// 車隊生命週期：車況（出勤磨耗＋自然老化）、每日維護費、故障送修、停駛、大修延役、汰換新車、報廢與備用車頂替
+'use strict';
+
+/** 每次出勤磨耗車況點數（依車種使用強度；救護車短程高頻，雲梯與特種車少出勤但車體精密） */
+const FLEET_WEAR = {
+  91: 1.0,
+  95: 1.6,
+  99: 1.4,
+  11: 1.6,
+  16: 1.4,
+  57: 1.8,
+  61: 1.8,
+  21: 2.2,
+  31: 2.4,
+  41: 0.8,
+  43: 1.2,
+  51: 2.0,
+  71: 1.6,
+  75: 1.8,
+  警: 0.6,
+  機: 2.0,
+  搜: 1.8,
+  指: 1.6,
+  艇: 1.5,
+  履: 2.0,
+};
+const FLEET_AGE = 0.4; // 每日自然老化（備用車減半）
+const FLEET_BREAK_AT = 50; // 車況低於此值開始可能出勤故障
+const FLEET_STOP_AT = 10; // 車況低於此值強制停駛
+const FLEET_MAINT_K = 0.0012; // 每日維護費＝車輛價值 × 0.12% ×（0.6＋磨耗比例）
+const FLEET_SERVICE = 8; // 例行保養恢復車況點數（上限 90）
+
+/** 是否列入車隊管理（跨縣市支援、訓練、臨時與義消車輛不計） */
+function fleetCounted(u) {
+  return !!u && !u.ma && !u.temp && !u.trainee && !u.vol && !u.gone && !!CODE[u.code];
+}
+
+/** 舊存檔與開局車隊：依車號推算車齡與車況（不耗用亂數，維持確定性） */
+function fleetEnsure() {
+  for (const u of S.units) {
+    if (!fleetCounted(u) || typeof u.cond === 'number') continue;
+    const age = ((u.id * 37) % 41) * 3; // 0～120 天
+    u.cond = Math.max(55, Math.round(100 - age * 0.3));
+    u.born = S.day - age;
+    u.runs = 0;
+    u.ovh = 0;
+  }
+}
+
+/** 新車：車況 100 */
+function fleetInit(u) {
+  u.cond = 100;
+  u.born = S.day;
+  u.runs = 0;
+  u.ovh = 0;
+}
+
+const fleetCond = (u) => (typeof u.cond === 'number' ? u.cond : 100);
+
+/** 可否派遣：備用車（未頂替）與停駛車不可出勤 */
+function fleetCanRun(u) {
+  if (!u) return false;
+  if (u.rsv === 1) return false;
+  return fleetCond(u) > FLEET_STOP_AT;
+}
+
+/** 車況等級 */
+function fleetGrade(u) {
+  const c = fleetCond(u);
+  if (c <= FLEET_STOP_AT) return { n: '停駛', col: 'var(--red)' };
+  if (c < 30) return { n: '老舊', col: 'var(--red)' };
+  if (c < FLEET_BREAK_AT) return { n: '堪用', col: 'var(--amb)' };
+  if (c < 75) return { n: '良好', col: 'var(--grn)' };
+  return { n: '優良', col: 'var(--grn)' };
+}
+
+/** 出勤故障機率：車況 50 以下線性上升，車況 10 時約 5% */
+function fleetBreakP(u) {
+  const c = fleetCond(u);
+  return c < FLEET_BREAK_AT ? ((FLEET_BREAK_AT - c) / (FLEET_BREAK_AT - FLEET_STOP_AT)) * 0.05 : 0;
+}
+
+/** 出勤前判定故障（僅車況低於門檻時擲骰）；故障則送修並回傳 true */
+function fleetBreak(u) {
+  const p = fleetBreakP(u);
+  if (!p || rng() >= p) return false;
+  const val = CODE[u.code].c || 300;
+  const cost = Math.max(3, Math.round(val * 0.02));
+  S.money -= cost;
+  if (typeof acctLog === 'function') acctLog('maint', -cost);
+  u.st = 'oos';
+  u.oosT = 120;
+  u.oosReason = '故障送修';
+  u.cond = Math.max(0, fleetCond(u) - 2);
+  msg = u.cs + ' 發動後故障無法出勤（車況 ' + Math.round(u.cond) + '），已送修（-' + fmtMoney(cost) + '）';
+  return true;
+}
+
+/** 出勤磨耗 */
+function fleetWear(u) {
+  if (!fleetCounted(u)) return;
+  u.cond = Math.max(0, Math.round((fleetCond(u) - (FLEET_WEAR[u.code] || 1.5)) * 10) / 10);
+  u.runs = (u.runs || 0) + 1;
+}
+
+/** 車況對出勤車禍風險的倍率 */
+function fleetCrashMult(u) {
+  const c = fleetCond(u);
+  return c < 40 ? 1 + (40 - c) / 80 : 1;
+}
+
+/** 例行保養完成：恢復車況（上限 90，每次大修再降 10） */
+function fleetService(u) {
+  const cap = 90 - (u.ovh || 0) * 10;
+  if (fleetCond(u) < cap) u.cond = Math.min(cap, fleetCond(u) + FLEET_SERVICE);
+}
+
+/** 單車每日維護費 */
+function fleetMaintOf(u) {
+  const val = typeof vehTotalValue === 'function' ? vehTotalValue(u) : CODE[u.code].c || 0;
+  return val * FLEET_MAINT_K * (0.6 + (100 - fleetCond(u)) / 100) * (u.rsv === 1 ? 0.3 : 1);
+}
+
+/** 每日：自然老化、扣維護費 */
+function fleetDaily() {
+  fleetEnsure();
+  let cost = 0;
+  for (const u of S.units) {
+    if (!fleetCounted(u)) continue;
+    u.cond = Math.max(0, Math.round((fleetCond(u) - FLEET_AGE * (u.rsv === 1 ? 0.5 : 1)) * 10) / 10);
+    cost += fleetMaintOf(u);
+  }
+  cost = Math.round(cost);
+  if (cost > 0) {
+    const paid = Math.min(cost, Math.max(0, Math.floor(S.money)));
+    S.money -= paid;
+    if (paid && typeof acctLog === 'function') acctLog('maint', -paid);
+  }
+  S.fleetLast = cost;
+  return cost;
+}
+
+let FLEET_ACC = 0;
+/** 每秒：備用車自動頂替送修中的同型車，原車修復後退回備用 */
+function fleetStep(dt) {
+  FLEET_ACC += dt;
+  if (FLEET_ACC < 1) return;
+  FLEET_ACC = 0;
+  for (const r of S.units) {
+    if (!r.rsv || r.gone || r.st !== 'idle') continue;
+    if (r.rsv === 1) {
+      const p = S.units.find(
+        (x) =>
+          x !== r &&
+          !x.rsv &&
+          x.si === r.si &&
+          x.code === r.code &&
+          !x.gone &&
+          (x.st === 'oos' || fleetCond(x) <= FLEET_STOP_AT) &&
+          !S.units.some((y) => y.rsv === 2 && y.sub === x.id),
+      );
+      if (p) {
+        r.rsv = 2;
+        r.sub = p.id;
+        if (typeof hrDirty === 'function') hrDirty();
+        msg = '備用車 ' + r.cs + ' 頂替送修中的 ' + p.cs + ' 恢復待命';
+      }
+    } else if (r.rsv === 2) {
+      const p = S.units.find((x) => x.id === r.sub);
+      if (!p || p.gone) {
+        r.rsv = 0;
+        r.sub = null;
+      } else if (p.st !== 'oos' && fleetCond(p) > FLEET_STOP_AT) {
+        r.rsv = 1;
+        r.sub = null;
+        if (typeof hrDirty === 'function') hrDirty();
+      }
+    }
+  }
+}
+
+/** 大修延役費用與恢復上限（每次大修可恢復的車況遞減） */
+function fleetOvhInfo(u) {
+  const cap = 85 - (u.ovh || 0) * 12;
+  const base = CODE[u.code].c || 300;
+  const cost = Math.round(base * (0.06 + (Math.max(0, cap - fleetCond(u)) / 100) * 0.35));
+  return { cap, cost, ok: cap > fleetCond(u) + 5 };
+}
+
+/** 汰換新車費用（舊車殘值抵 15%，改裝設備移裝新車） */
+function fleetReplaceCost(u) {
+  return Math.round((CODE[u.code].c || 300) * 0.85);
+}
+
+/** 車隊管理動作 */
+function fleetAct(act, id) {
+  const u = S.units.find((x) => x.id === id);
+  if (!u || !fleetCounted(u)) return false;
+  const busy = u.st !== 'idle' && !(u.st === 'oos' && u.oosReason !== '事故大修');
+  if (busy && act !== 'scrap') {
+    msg = u.cs + ' 執勤中，返隊後才能處理';
+    return false;
+  }
+  if (act === 'ovh') {
+    const I = fleetOvhInfo(u);
+    if (!I.ok) {
+      msg = u.cs + ' 已多次大修，延役效益有限，建議汰換新車';
+      return false;
+    }
+    if (S.money < I.cost) return false;
+    S.money -= I.cost;
+    if (typeof acctLog === 'function') acctLog('maint', -I.cost);
+    u.cond = I.cap;
+    u.ovh = (u.ovh || 0) + 1;
+    u.st = 'oos';
+    u.oosT = 240;
+    u.oosReason = '大修延役';
+    msg = u.cs + ' 送廠大修延役，車況恢復至 ' + I.cap + '（-' + fmtMoney(I.cost) + '）';
+  } else if (act === 'replace') {
+    const c = fleetReplaceCost(u);
+    if (S.money < c) return false;
+    S.money -= c;
+    if (typeof acctLog === 'function') acctLog('veh', -c);
+    fleetInit(u);
+    u.st = 'oos';
+    u.oosT = 120;
+    u.oosReason = '新車交車整備';
+    msg = u.cs + ' 汰換新車，原車改裝設備移裝（-' + fmtMoney(c) + '）';
+  } else if (act === 'rsv') {
+    if (u.rsv) {
+      u.rsv = 0;
+      u.sub = null;
+      msg = u.cs + ' 恢復現役';
+    } else {
+      u.rsv = 1;
+      msg = u.cs + ' 轉為備用車：不排入派遣、不佔分隊人力，維護費減七成，同型車送修時自動頂替';
+    }
+    if (typeof hrDirty === 'function') hrDirty();
+  } else if (act === 'scrap') {
+    if (u.st !== 'idle' && u.st !== 'oos') {
+      msg = u.cs + ' 執勤中，返隊後才能報廢';
+      return false;
+    }
+    const salvage = Math.round((CODE[u.code].c || 0) * 0.05);
+    S.money += salvage;
+    if (salvage && typeof acctLog === 'function') acctLog('veh', salvage);
+    crewDown(u);
+    u.gone = 1;
+    u.st = 'oos';
+    u.oosReason = '報廢';
+    u.rsv = 0;
+    if (typeof hrDirty === 'function') hrDirty();
+    msg = u.cs + ' 辦理報廢，殘值拍賣 +' + fmtMoney(salvage);
+  } else return false;
+  return true;
+}
+
+/** 車況說明列（車輛詳情與車隊總覽共用） */
+function fleetLineHTML(u) {
+  const g = fleetGrade(u);
+  return (
+    '<span style="color:' +
+    g.col +
+    '">車況 <b class="mono">' +
+    Math.round(fleetCond(u)) +
+    '</b> ' +
+    g.n +
+    '</span> · 出勤 ' +
+    (u.runs || 0) +
+    ' 次 · 車齡 ' +
+    Math.max(0, S.day - (u.born != null ? u.born : S.day)) +
+    ' 天' +
+    (u.ovh ? ' · 大修 ' + u.ovh + ' 次' : '') +
+    (u.rsv === 1 ? ' · <b>備用車</b>' : u.rsv === 2 ? ' · <b>備用車頂替中</b>' : '')
+  );
+}
+
+/** 車隊管理按鈕列 */
+function fleetBtnHTML(u) {
+  if (!fleetCounted(u)) return '';
+  const I = fleetOvhInfo(u);
+  const rc = fleetReplaceCost(u);
+  return (
+    (I.ok
+      ? '<button data-flt="ovh:' +
+        u.id +
+        '"' +
+        (S.money < I.cost ? ' disabled' : '') +
+        ' title="恢復車況至 ' +
+        I.cap +
+        '">大修延役 ' +
+        fmtMoney(I.cost) +
+        '</button>'
+      : '') +
+    '<button data-flt="replace:' +
+    u.id +
+    '"' +
+    (S.money < rc ? ' disabled' : '') +
+    '>汰換新車 ' +
+    fmtMoney(rc) +
+    '</button>' +
+    '<button data-flt="rsv:' +
+    u.id +
+    '">' +
+    (u.rsv ? '恢復現役' : '轉備用車') +
+    '</button>' +
+    '<button data-flt="scrap:' +
+    u.id +
+    '">報廢</button>'
+  );
+}
+
+/** 災害搶救科：車隊車況總覽（車況最差的前 10 輛） */
+function fleetSummaryHTML() {
+  fleetEnsure();
+  const us = S.units.filter(fleetCounted);
+  const sorted = us.slice().sort((a, b) => fleetCond(a) - fleetCond(b));
+  let stop = 0,
+    old = 0,
+    rsv = 0;
+  for (const u of us) {
+    const c = fleetCond(u);
+    if (c <= FLEET_STOP_AT) stop++;
+    else if (c < FLEET_BREAK_AT) old++;
+    if (u.rsv) rsv++;
+  }
+  let maint = 0;
+  for (const u of us) maint += fleetMaintOf(u);
+  let h =
+    '<div class="shopg">車隊車況（汰換與延役）</div><div class="ems-skill"><div class="sub">全市 ' +
+    us.length +
+    ' 輛 · <b style="color:var(--red)">停駛 ' +
+    stop +
+    '</b> · <span style="color:var(--amb)">堪用以下 ' +
+    old +
+    '</span> · 備用車 ' +
+    rsv +
+    ' · 每日維護費約 <b class="mono">' +
+    fmtMoney(Math.round(maint)) +
+    '</b></div><div class="sub">每次出勤與每日老化都會降低車況；低於 ' +
+    FLEET_BREAK_AT +
+    ' 時出勤可能故障、車禍風險上升，' +
+    FLEET_STOP_AT +
+    ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。</div></div>';
+  h += '<div class="flt-list">';
+  for (const u of sorted.slice(0, 10))
+    h +=
+      '<div class="flt-row"><div><b class="mono">' +
+      u.cs +
+      '</b> <span class="sub">' +
+      CODE[u.code].n +
+      ' · ' +
+      fleetLineHTML(u) +
+      '</span></div><div class="row" style="justify-content:flex-start;gap:4px;padding:0;flex-wrap:wrap">' +
+      fleetBtnHTML(u) +
+      '</div></div>';
+  return h + '</div>';
+}
