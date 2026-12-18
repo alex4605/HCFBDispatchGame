@@ -2,6 +2,11 @@
 
 **Harbor City Fire Bureau · Dispatch CAD**（HCFB）
 
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+[![Play](https://img.shields.io/badge/Play-GitHub%20Pages-2ea44f)](https://alex4605.github.io/HCFBDispatchGame/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=black)](js/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](src/)
+
 > **免責聲明**
 >
 > - 本專案是個人興趣與 AI 協作的實驗作品，不保證定期更新或客製化功能。
