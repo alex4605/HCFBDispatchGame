@@ -35,6 +35,7 @@
 - [全市地圖與路況](#全市地圖與路況)
 - [戰術指揮](#戰術指揮)
 - [訓練中心與消防學校](#訓練中心與消防學校)
+- [發布到網頁（GitHub Pages、itch.io）](#發布到網頁github-pagesitchio)
 - [專案架構與開發](#專案架構與開發)
 - [授權條款](#授權條款)
 
@@ -44,7 +45,9 @@
 
 > 第一次玩？先看 **[5 分鐘上手](docs/QUICKSTART.md)**。
 
-**直接遊玩**：clone 專案後執行一次 `npm install && npm run bundle` 產生 `dist/app.bundle.js`，再用瀏覽器開啟 `index.html`。支援本機雙擊開啟與任何靜態主機。
+**線上遊玩**：[GitHub Pages](https://alex4605.github.io/HCFBDispatchGame/)，免安裝，桌機、平板、手機都能玩。
+
+**下載後遊玩**：clone 專案後執行一次 `npm install && npm run bundle` 產生 `dist/app.bundle.js`，再用瀏覽器開啟 `index.html`。支援本機雙擊開啟與任何靜態主機。
 
 **本機伺服器**：
 
@@ -570,6 +573,55 @@ npm start
 
 ---
 
+## 發布到網頁（GitHub Pages、itch.io）
+
+遊戲是純靜態網頁，不需要伺服器。`npm run build:web` 會產生兩樣東西：
+
+| 輸出 | 用途 |
+| --- | --- |
+| `build/web/` | 整個資料夾放到任何靜態主機（GitHub Pages、Netlify、Cloudflare Pages、自己的網站子目錄）就能玩 |
+| `build/hcfb-web.zip` | 同樣的內容打包成 zip，`index.html` 在根目錄，可直接上傳 itch.io |
+
+發布包的特性：
+- 所有路徑都是相對路徑，放在網域根目錄、子路徑或 itch.io 的 iframe 裡都能執行。
+- bundle 已壓縮（約 3.3 MB，傳輸時 gzip 約 1.2 MB），檔名帶內容雜湊，部署新版後玩家不會讀到舊快取。
+- 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。
+- 瀏覽器封鎖本機儲存時（itch.io 嵌入頁封鎖第三方 Cookie、無痕模式）遊戲照常執行，並提示玩家用秘書室的「匯出／匯入存檔檔案」保留進度。
+
+### GitHub Pages
+
+1. 到 repo 的 **Settings → Pages → Build and deployment**，Source 選 **GitHub Actions**。
+2. 之後每次推送到 `main`，`.github/workflows/pages.yml` 就會自動建置並部署。
+
+### itch.io
+
+**手動上傳**（第一次建議這樣做）：
+
+1. 執行 `npm install && npm run build:web`，或到 GitHub Release 下載 `hcfb-web-v*.zip`。
+2. 在 itch.io 建立新專案，**Kind of project** 選 **HTML**。
+3. 上傳 `build/hcfb-web.zip`，勾選 **This file will be played in the browser**。
+4. **Embed options** 建議設定：
+   - Viewport dimensions：`1280 × 800`
+   - 勾選 **Mobile friendly**（Orientation 選 Landscape 或 Default 皆可）
+   - 勾選 **Fullscreen button**
+
+**自動發布**：`.github/workflows/release.yml` 在推送 `v*` 標籤時會建立 GitHub Release 並附上 zip。如果要同時自動上傳 itch.io：
+
+1. 在 itch.io 的帳號設定 → **API keys** 產生金鑰。
+2. 在 repo 的 **Settings → Secrets and variables → Actions** 新增：
+   - Secret `BUTLER_API_KEY`：剛才的金鑰
+   - Variable `ITCH_TARGET`：`你的帳號/專案網址名稱`，例如 `your-name/harbor-city-fire-cad`
+3. 推送標籤即可：
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+> 沒有設定 `BUTLER_API_KEY` 時會略過 itch.io 上傳，不會讓發布失敗。第一次用 butler 上傳後，要到 itch.io 專案頁把該檔案設為 **played in the browser**。
+
+---
+
 ## 專案架構與開發
 
 ### 目錄
@@ -615,11 +667,12 @@ npm start
 ```bash
 npm run bundle              # 打包（開發版）
 npm run bundle:prod         # 打包（壓縮版）
+npm run build:web           # 網頁發布包：build/web/（GitHub Pages）與 build/hcfb-web.zip（itch.io）
 npm run build               # 打包＋語法＋manifest／rng 檢查＋ESLint＋型別＋Prettier
 npm run format              # Prettier 格式化
 
-npm run test:interact       # 34 項核心互動與整合測試
-npm run test:fast           # 快速回歸（load / det / map / dispatch / rules / school / sday / haz / save …）
+npm run test:interact       # 48 項核心互動與整合測試
+npm run test:fast           # 快速回歸（load / web / det / map / dispatch / rules / school / sday / haz / save …）
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試
 npm test                    # build + interact + fast + tac

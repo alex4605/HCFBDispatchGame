@@ -69,6 +69,10 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Install dependencies
+        # web 套件會以 esbuild 重新產生網頁發布包（GitHub Pages／itch.io）
+        run: npm install --no-package-lock
+
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
