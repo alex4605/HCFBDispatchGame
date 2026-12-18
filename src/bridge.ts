@@ -85,6 +85,12 @@ import {
 } from './sim/traffic';
 
 import { ACCT_CAT, ACCT_KEEP, acctLog, acctSum, registerAcctState } from './sim/acct';
+import { VEH_BODY, VEH_CATS, VEH_TPL_KEY } from './data/veh-catalog';
+import { VEH_ITEMS } from './data/veh-items';
+import { VEH_CLASSES, VEH_CLASS_CODES } from './data/veh-classes';
+import { CERTS, CERT_BY, CERT_CATS, CERT_TGT } from './data/certs';
+import { MED } from './data/protocols-med';
+import { EMS_EQUIP_REQS, EMS_PROTO_TIERS, EMS_PROTO_TREE } from './data/ems-tree';
 import {
   OPINION,
   OP_CIVIC_COMMENTS,
@@ -258,6 +264,21 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   registerAcctState,
   acctLog,
   acctSum,
+  // data（純資料表：車種、車載器材、證照、救護主訴、醫囑科技樹）
+  VEH_TPL_KEY,
+  VEH_CATS,
+  VEH_BODY,
+  VEH_ITEMS,
+  VEH_CLASSES,
+  VEH_CLASS_CODES,
+  CERTS,
+  CERT_BY,
+  CERT_CATS,
+  CERT_TGT,
+  MED,
+  EMS_PROTO_TIERS,
+  EMS_EQUIP_REQS,
+  EMS_PROTO_TREE,
   // opinion
   OPINION,
   OP_USERS,

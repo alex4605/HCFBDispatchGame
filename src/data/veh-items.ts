@@ -1,7 +1,6 @@
 // 車輛改裝器材櫃裝備定義（納入 2D Grid / Slot 空間配置系統）
-'use strict';
 // ===== 器材櫃裝備定義（納入 2D Grid / Slot 空間配置系統） =====
-const VEH_ITEMS = {
+export const VEH_ITEMS = {
   cutter: {
     label: '破壞剪',
     color: '#c85a32',
