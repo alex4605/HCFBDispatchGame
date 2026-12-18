@@ -2076,3 +2076,19 @@ declare function opinionFeedHTML(comments: ReadonlyArray<Record<string, any>>): 
 declare function opinionUpdate(): void;
 declare function opinionToggle(): void;
 declare function registerOpinionHost(host: Record<string, any>): void;
+
+// ── 已遷移至 src/data/*.ts 的資料表（經 src/bridge.ts 掛到全域，供 js/ 傳統腳本型別檢查） ──
+declare const VEH_TPL_KEY: typeof import('./src/data/veh-catalog').VEH_TPL_KEY;
+declare const VEH_CATS: typeof import('./src/data/veh-catalog').VEH_CATS;
+declare const VEH_BODY: typeof import('./src/data/veh-catalog').VEH_BODY & Record<string, any>;
+declare const VEH_ITEMS: typeof import('./src/data/veh-items').VEH_ITEMS & Record<string, any>;
+declare const VEH_CLASSES: typeof import('./src/data/veh-classes').VEH_CLASSES & Record<string, any>;
+declare const VEH_CLASS_CODES: string[];
+declare const CERTS: import('./src/data/certs').CertDef[];
+declare const CERT_BY: Record<string, import('./src/data/certs').CertDef>;
+declare const CERT_CATS: typeof import('./src/data/certs').CERT_CATS;
+declare const CERT_TGT: typeof import('./src/data/certs').CERT_TGT;
+declare const MED: MedCase[];
+declare const EMS_PROTO_TIERS: string[];
+declare const EMS_EQUIP_REQS: Record<string, import('./src/data/ems-tree').EmsEquipReq>;
+declare const EMS_PROTO_TREE: import('./src/data/ems-tree').EmsProtoNode[];

@@ -1,12 +1,11 @@
 // @ts-check
 // 預立醫囑科技樹資料：分層、必要車載器材、各醫囑節點（純資料，邏輯見 ems-proto.js）
-'use strict';
 
 // ═══════════════════════════════════════════════════════════════
 // 預立醫囑科技樹（Prehospital Standing Orders Tech Tree）
 // ═══════════════════════════════════════════════════════════════
 
-const EMS_PROTO_TIERS = [
+export const EMS_PROTO_TIERS = [
   '基礎認證核心學門',
   '東亞主流預立醫囑',
   '歐美主流預立醫囑',
@@ -19,9 +18,20 @@ const EMS_PROTO_TIERS = [
 
 /**
  * 預立醫囑所需之救護車載硬體對照表（能力須車上配備對應器材方可於實戰發揮效力）
- * @type {Record<string, { label: string, short: string, check: (u: any) => boolean }>}
  */
-const EMS_EQUIP_REQS = {
+/** 車載器材配置中的單一器材（`u.cfg.items` 元素） */
+export interface EmsCfgItem {
+  slot: string;
+  tier: string;
+}
+
+export interface EmsEquipReq {
+  label: string;
+  short: string;
+  check: (u: any) => boolean;
+}
+
+export const EMS_EQUIP_REQS: Record<string, EmsEquipReq> = {
   portable_monitor: {
     label: '複合式攜行生理監視器（取代傳統獨立 AED）',
     short: '複合監視器',
@@ -31,7 +41,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => it.slot === 'monitor' && it.tier === 'portable')
+        u.cfg.items.some((it: EmsCfgItem) => it.slot === 'monitor' && it.tier === 'portable')
       );
     },
   },
@@ -44,7 +54,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => it.slot === 'ultrasound' && it.tier !== 'none')
+        u.cfg.items.some((it: EmsCfgItem) => it.slot === 'ultrasound' && it.tier !== 'none')
       );
     },
   },
@@ -58,7 +68,7 @@ const EMS_EQUIP_REQS = {
         u.cfg &&
         Array.isArray(u.cfg.items) &&
         u.cfg.items.some(
-          (it) => (it.slot === 'cpap' && it.tier !== 'none') || (it.slot === 'vent' && it.tier === 'multi'),
+          (it: EmsCfgItem) => (it.slot === 'cpap' && it.tier !== 'none') || (it.slot === 'vent' && it.tier === 'multi'),
         )
       );
     },
@@ -72,7 +82,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => it.slot === 'vent' && it.tier !== 'none')
+        u.cfg.items.some((it: EmsCfgItem) => it.slot === 'vent' && it.tier !== 'none')
       );
     },
   },
@@ -85,7 +95,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => it.slot === 'trauma' && it.tier === 'tactical')
+        u.cfg.items.some((it: EmsCfgItem) => it.slot === 'trauma' && it.tier === 'tactical')
       );
     },
   },
@@ -98,7 +108,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => it.slot === 'ctrlbox' && it.tier !== 'none')
+        u.cfg.items.some((it: EmsCfgItem) => it.slot === 'ctrlbox' && it.tier !== 'none')
       );
     },
   },
@@ -111,7 +121,7 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => (it.slot === 'cooler' || it.slot === 'bloodwarmer') && it.tier !== 'none')
+        u.cfg.items.some((it: EmsCfgItem) => (it.slot === 'cooler' || it.slot === 'bloodwarmer') && it.tier !== 'none')
       );
     },
   },
@@ -124,7 +134,9 @@ const EMS_EQUIP_REQS = {
         u &&
         u.cfg &&
         Array.isArray(u.cfg.items) &&
-        u.cfg.items.some((it) => (it.slot === 'fluidwarmer' || it.slot === 'bloodwarmer') && it.tier !== 'none')
+        u.cfg.items.some(
+          (it: EmsCfgItem) => (it.slot === 'fluidwarmer' || it.slot === 'bloodwarmer') && it.tier !== 'none',
+        )
       );
     },
   },
@@ -135,10 +147,10 @@ const EMS_EQUIP_REQS = {
       if (!u) return false;
       if (u.vstats && (u.vstats.bloodOn || (u.vstats.coolerOn && u.vstats.fluidWarmerOn))) return true;
       if (u.cfg && Array.isArray(u.cfg.items)) {
-        const hasBw = u.cfg.items.some((it) => it.slot === 'bloodwarmer' && it.tier !== 'none');
+        const hasBw = u.cfg.items.some((it: EmsCfgItem) => it.slot === 'bloodwarmer' && it.tier !== 'none');
         if (hasBw) return true;
-        const hasClr = u.cfg.items.some((it) => it.slot === 'cooler' && it.tier !== 'none');
-        const hasFw = u.cfg.items.some((it) => it.slot === 'fluidwarmer' && it.tier !== 'none');
+        const hasClr = u.cfg.items.some((it: EmsCfgItem) => it.slot === 'cooler' && it.tier !== 'none');
+        const hasFw = u.cfg.items.some((it: EmsCfgItem) => it.slot === 'fluidwarmer' && it.tier !== 'none');
         return hasClr && hasFw;
       }
       return false;
@@ -146,31 +158,43 @@ const EMS_EQUIP_REQS = {
   },
 };
 
-/**
- * @typedef {Object} EmsProtoNode
- * @property {string} id
- * @property {string} name
- * @property {string} dose
- * @property {string} indication
- * @property {string} contra
- * @property {string} branch
- * @property {number} col
- * @property {number} row
- * @property {string[]} prereqs
- * @property {{ s: number, sys: number, tr: number, inf?: string }} px 價格：s 每分隊佈點藥材、sys 系統建置（一次）、tr 每分隊教育訓練（萬元）
- * @property {boolean} [defaultUnlocked]
- * @property {string} [reqEquip]
- * @property {number} [md] 須醫師到場（Doctor Car 或特搜醫療組）才能執行
- * @property {number} [msu] 須行動中風救護車到場才能執行
- * @property {string} [cert] 須開辦之證照課程（開放門檻，效果依現場持證比例 0.5～1 倍）
- * @property {string} [certB] 加成證照（效果依現場持證比例最多 +25%）
- * @property {string} effectLabel
- * @property {string} desc
- * @property {{ spd?: number, rosc?: number, qual?: number, trauma?: number, resp?: number, cardiac?: number, stroke?: number, neuro?: number }} bonus
- */
+export interface EmsProtoNode {
+  id: string;
+  name: string;
+  dose: string;
+  indication: string;
+  contra: string;
+  branch: string;
+  col: number;
+  row: number;
+  prereqs: string[];
+  /** 價格：s 每分隊佈點藥材、sys 系統建置（一次）、tr 每分隊教育訓練（萬元） */
+  px: { s: number; sys: number; tr: number; inf?: string };
+  defaultUnlocked?: boolean;
+  reqEquip?: string;
+  /** 須醫師到場（Doctor Car 或特搜醫療組）才能執行 */
+  md?: number;
+  /** 須行動中風救護車到場才能執行 */
+  msu?: number;
+  /** 須開辦之證照課程（開放門檻，效果依現場持證比例 0.5～1 倍） */
+  cert?: string;
+  /** 加成證照（效果依現場持證比例最多 +25%） */
+  certB?: string;
+  effectLabel: string;
+  desc: string;
+  bonus: {
+    spd?: number;
+    rosc?: number;
+    qual?: number;
+    trauma?: number;
+    resp?: number;
+    cardiac?: number;
+    stroke?: number;
+    neuro?: number;
+  };
+}
 
-/** @type {EmsProtoNode[]} */
-const EMS_PROTO_TREE = [
+export const EMS_PROTO_TREE: EmsProtoNode[] = [
   // ═══ Col 0: Root ═══
   {
     id: 'acls_recert',

@@ -1,7 +1,6 @@
 // 救護主訴資料表（MED）：報案主訴、生命徵象、差分、轉送與處置需求
-'use strict';
 /** @type {MedCase[]} */
-const MED = [
+export const MED = [
   {
     lv: 0,
     n: '低血糖',

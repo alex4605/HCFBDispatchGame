@@ -1,7 +1,16 @@
 // 局本部全 20 車系規格註冊表（底盤 3 階產生器與各車系器材櫃／出廠組態）
-'use strict';
 // 工具：標準 3 階底盤產生器（底盤升級同步強化制動與車體剛性，降低出勤車禍與報廢風險）
-function mkChassis(w1, p1, w2, p2, c2, w3, p3, c3, labelTag) {
+function mkChassis(
+  w1: number,
+  p1: number,
+  w2: number,
+  p2: number,
+  c2: number,
+  w3: number,
+  p3: number,
+  c3: number,
+  labelTag?: string,
+) {
   const t = labelTag || '';
   return {
     1: {
@@ -58,7 +67,7 @@ function mkChassis(w1, p1, w2, p2, c2, w3, p3, c3, labelTag) {
 }
 
 // ===== 全 20 車系規格註冊表 =====
-const VEH_CLASSES = {
+export const VEH_CLASSES = {
   // --- 滅火主力 ---
   11: {
     code: '11',
@@ -629,7 +638,7 @@ const VEH_CLASSES = {
   },
 };
 
-const VEH_CLASS_CODES = Object.keys(VEH_CLASSES);
+export const VEH_CLASS_CODES = Object.keys(VEH_CLASSES);
 // 有車頂警示燈的車種一律可選閃燈模式（緊接在警示燈之後）
 for (const c of Object.values(VEH_CLASSES)) {
   const i = c.bodyKeys.indexOf('light');
