@@ -1153,8 +1153,12 @@ interface Squad {
   hl?: number;
   /** 帶線搜索（帶著水線的初期搜索） */
   hsr?: number;
+  /** 第二關 RIT 演練：演習管制官安排發出 MAYDAY 的小組 */
+  trMd?: number;
   /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
   rl?: { id: number; ph: number; t: number; door?: number; n?: number } | null;
+  /** 隊員受傷（撤出後報停送醫） */
+  inj?: number;
 }
 interface Cell {
   bd?: number; brk?: number; cSwp?: number; cSwpT?: number; co2T?: number; cover?: number; deep?: number; dike?: number;
@@ -1186,7 +1190,7 @@ interface TacticalState {
   /** 消防學校訓練目標旗標 */
   /** 預防宣導在戰術畫面的效果：fiEsc 自行避難人數、fiAlarm 住警器提早發現；strat 戰略因素快取 */
   fiEsc?: number; fiAlarm?: number; strat?: any; stratK?: string;
-  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trRtf?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
+  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trMd?: number; trMdT?: number; trRtf?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
   pitGm?: number; rtcPow?: number; trHiStand?: number; trHiTac?: number; trPitPpv?: number; trBrk?: number; trWuiDef?: number; wuiPass?: number;
   /** 火災預防科安檢結果對本戰術現場造成的實體影響清單 */
   hzFx?: Array<{ n: string; fx: string; bad?: number }>;

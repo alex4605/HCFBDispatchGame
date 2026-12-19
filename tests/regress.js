@@ -745,6 +745,31 @@ function lint() {
         !!inc3?.tac && inc3.tac.F - inc3.tac.bf === 7 && !!inc3.tac.sp && inc3.tac.sq.some((q) => q.ty === 'ladder');
       trainEnd('reset');
 
+      // 第 2 關：RIT 編成後演習管制官觸發 MAYDAY，RIT 自動出動救出，倒地不算失敗
+      const inc2 = openLv(2);
+      const B2 = inc2?.tac;
+      let rit2 = { md: 0 };
+      if (B2) {
+        B2.ai = 0;
+        tacStnOpen(inc2, B2, 'icp');
+        const sq = B2.sq.filter((q) => q.ty === 'pump' || q.ty === 'resc');
+        let go = 0;
+        for (let t = 0; t < 6000 && TRAIN.inc && B2.trMd !== 2; t++) {
+          step(0.05);
+          trainStep();
+          if (!go && sq.every((q) => tacReady(q))) {
+            go = 1;
+            tacOrder(inc2, sq[sq.length - 1], 'rit', -1, 0, 1);
+            const fc = B2.cells.find((x) => x.h > 0.05) || B2.cells[0];
+            tacOrder(inc2, sq[0], 'attack', fc.f, fc.c, 1);
+            const rm = B2.cells.find((x) => x.ty === 'room' && x.f === fc.f);
+            tacOrder(inc2, sq[1], 'search', rm.f, rm.c, 1);
+          }
+        }
+        rit2 = { md: B2.trMd, alive: !!TRAIN.inc, goal: TRAIN_LV[1].goals.some((g) => /RIT 救出/.test(g[0])) };
+      }
+      if (TRAIN.inc) trainEnd('reset');
+
       // 第 8 關：車禍破壞救援加入斷電安全（帶電時拒絕穩固／破壞）
       const inc8 = openLv(8);
       const B8 = inc8?.tac;
@@ -855,6 +880,7 @@ function lint() {
         mtnDist: Math.round(mtnDist),
         mtnHtmlOk,
         hiOk,
+        rit2,
         powRefuse,
         pitOk,
         pass9,
@@ -873,11 +899,14 @@ function lint() {
       };
     });
     ok(
-      '消防學校與田埔山域訓練場 12 關課程（高樓／車禍斷電／局限空間／歷史倒塌／大傷移師／山林 WUI）',
+      '消防學校與田埔山域訓練場 12 關課程（RIT 啟動演練／高樓／車禍斷電／局限空間／歷史倒塌／大傷移師／山林 WUI）',
       rAll.trainN === 12 &&
         rAll.mtnDist <= 28 &&
         rAll.mtnHtmlOk &&
         rAll.hiOk &&
+        rAll.rit2.md === 2 &&
+        rAll.rit2.alive &&
+        rAll.rit2.goal &&
         rAll.powRefuse &&
         rAll.pitOk &&
         rAll.pass9 === 1 &&

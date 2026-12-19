@@ -112,12 +112,14 @@ const TRAIN_LV = [
     units: ['11', '11', '16', '71', '41', '91'],
     trap: 1,
     sdb: 1,
+    ritDrill: 1,
     brief:
-      '演練火場指揮體系與人員安全管制。操作重點：① 右側 ICS 分頁開設「指揮站」並指派「安全官」（設管制板掌握各組氣量）；② 派一組屋外待命小組編成「RIT R」於入口待命；③ 現場實習自衛消防編組無氣瓶、僅能短暫協助詢問情資或關門侷限。完成搜救與滅火且全程不可有人員倒地。',
+      '演練火場指揮體系與人員安全管制。操作重點：① 右側 ICS 分頁開設「指揮站」並指派「安全官」（設管制板掌握各組氣量）；② 派一組屋外待命小組編成「RIT R」於入口待命；③ RIT 編成後，演習管制官會讓室內一組發出 MAYDAY（空間迷向、氣瓶低壓）：RIT 會自動出動，循 PASS 警報聲找到隊員、接氣拖出（若 RIT 已被改派，要立刻再指派一組「RIT R」）；④ 現場實習自衛消防編組無氣瓶、僅能短暫協助詢問情資或關門侷限。完成搜救與滅火、MAYDAY 隊員由 RIT 救出，其他人員不可倒地。',
     goals: [
       ['開設指揮站', (inc, B) => !!B.st.icp],
       ['指派安全官', (inc, B) => !!B.role.safety],
       ['編成 RIT', (inc, B) => B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') || !!B.trRit],
+      ['MAYDAY：RIT 救出倒地隊員', (inc, B) => B.trMd === 2],
       ['救出受困者並送醫', (inc, B) => B.vtot > 0 && B.tx + (B.noTx || 0) >= B.vtot],
       ['撲滅所有火點', (inc, B) => tacFireOut(B)],
     ],
@@ -887,6 +889,7 @@ function trainStep() {
   if ((B.sp && B.sp.on) || B.st.fwd || B.sq.some((q) => q.task === 'stand' || q.task === 'fwdgo')) B.trHiStand = 1;
   if (B.sq.some((q) => /^(dctrl|dcool|vent|hydro|ppv|npv|vvent|roof|ladder|aeriallad|master)$/.test(q.task || '')))
     B.trHiTac = 1;
+  if (L.ritDrill) trainRitDrill(inc, B);
   if (B.ppv || B.sq.some((q) => q.task === 'ppv')) B.trPitPpv = 1;
   if (B.cells.some((x) => x.brk) || B.sq.some((q) => q.task === 'brk')) B.trBrk = 1;
   if (B.wui && B.sq.some((q) => /^(guard|cover|beat|attack|trans)$/.test(q.task || ''))) B.trWuiDef = 1;
@@ -921,7 +924,10 @@ function trainStep() {
     return;
   }
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : [B];
-  const badB = Bs.find((b) => b.lost || b.lodd || b.sq.some((q) => q.down) || (L.wuiTrain && b.homeLost > 0));
+  // RIT 演練：演習管制官安排倒地的那一組不算失敗（要由 RIT 救出）
+  const badB = Bs.find(
+    (b) => b.lost || b.lodd || b.sq.some((q) => q.down && !q.trMd) || (L.wuiTrain && b.homeLost > 0),
+  );
   if (badB) {
     const whyFail =
       L.wuiTrain && badB.homeLost > 0 ? '民宅遭山火延燒' : badB.lost ? '受困者罹難' : '有隊員倒地（MAYDAY）';
@@ -955,6 +961,51 @@ function trainStep() {
                           : '繼續下一關。';
     trainEnd('🎉 ' + L.n + ' 通過！' + tail);
   }
+}
+/**
+ * 第二關 RIT 啟動演練：RIT 編成且室內有小組作業約 15 秒後，演習管制官讓其中一組發出 MAYDAY（空間迷向、氣瓶低壓）；
+ * RIT 依 MAYDAY 自動出動（tacDown），把人救出就達成。演練用：倒地者體力保底、救出後不報停送醫
+ * B.trMd：0 尚未觸發｜1 MAYDAY 中｜2 已由 RIT 救出
+ * @param {Incident} inc @param {TacticalState} B
+ */
+function trainRitDrill(inc, B) {
+  if (B.trMd === 1) {
+    const dn = B.sq.find((q) => q.trMd);
+    if (!dn || dn.gone) return;
+    dn.hp = Math.max(dn.hp, 0.6); // 演練：不會因為晚到而殉職
+    if (!dn.down) {
+      B.trMd = 2;
+      dn.trMd = 0;
+      dn.inj = 0;
+      radio(inc, '演習管制官', 'RIT 已救出 ' + dn.cs + '，MAYDAY 解除。請安全官確實人員清點（PAR）。');
+    }
+    return;
+  }
+  if (B.trMd || !B.trRit || tacFireOut(B)) return;
+  const cand = B.sq.filter(
+    (q) =>
+      tacIn(q) &&
+      !q.down &&
+      q.ty !== 'robot' &&
+      !q.sdb &&
+      !/^(rit|ritgo|carry|exit)$/.test(q.task) &&
+      !q.carry &&
+      tacCel(B, q.f, q.c).h < 0.3,
+  );
+  if (!cand.length || !B.sq.some((q) => q.task === 'rit')) {
+    B.trMdT = 0;
+    return;
+  }
+  if (!B.trMdT) B.trMdT = S.t;
+  if (S.t - B.trMdT < 15) return;
+  const q = cand.sort((a, b) => tacCel(B, a.f, a.c).h - tacCel(B, b.f, b.c).h)[0];
+  B.trMd = 1;
+  q.trMd = 1;
+  radio(inc, '演習管制官', '【MAYDAY 演練】' + q.cs + ' 在' + tacNm(B, q.f, q.c) + '空間迷向、氣瓶低壓，請 RIT 出動！');
+  tacDown(inc, B, q, '空間迷向、氣瓶低壓');
+  q.inj = 0;
+  q.hp = Math.max(q.hp, 0.6);
+  q.air = Math.max(q.air, 0.25);
 }
 /**
  * 第一關逐步教練提示：依玩家目前選取的小組與指令，告訴他下一個要按什麼
