@@ -1,7 +1,6 @@
 // 階段流程、階段所需器材、病況 MED、現場請求 EV
 'use strict';
-const HOSE = 6,
-  DURX = 1.65,
+const DURX = 1.65,
   TX = 1.32 * Math.pow(MF, 0.6);
 const MCMAP = {
   psych: [22, 23],

@@ -270,6 +270,12 @@ document.addEventListener('keydown', (e) => {
     roeOpen('global');
     return;
   }
+  if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
+    e.preventDefault();
+    stepSimSpeed(e.key === '+' || e.key === '=' ? 1 : -1);
+    spdSync();
+    return;
+  }
   if (e.key === ' ' && evEl(e).tagName !== 'BUTTON') {
     e.preventDefault();
     paused = !paused;
@@ -307,6 +313,24 @@ if ($('zLeg')) {
 $('btnPause').onclick = (e) => {
   paused = !paused;
   evEl(e).textContent = paused ? '繼續' : '暫停';
+};
+/** 自動派遣時仍要降速的進線：非一般等級案類、火警升級、特殊日案件、OHCA @param {Incident} inc */
+function spdMajor(inc) {
+  const d = KIND[inc.k];
+  return (d && d.lv >= 1) || (inc.al || 0) >= 2 || !!inc.sd || !!(inc.pm && inc.pm.ohca);
+}
+/** 頂欄速度鈕顯示目前檔位 */
+function spdSync() {
+  const b = $('btnSpd');
+  if (!b) return;
+  const v = getSimSpeed();
+  b.textContent = v + '×';
+  b.classList.toggle('on', v > 1);
+  b.setAttribute('aria-label', '遊戲速度 ' + v + ' 倍');
+}
+$('btnSpd').onclick = () => {
+  stepSimSpeed(1, true);
+  spdSync();
 };
 $('btnHQ').onclick = () => {
   closeMobMenu();
@@ -759,10 +783,22 @@ function loop(ts) {
     if (!paused && !mgmtHeld()) {
       if (TAC.open) step(dt * TAC.spd);
       else {
-        // 新手引導「等案件結案」時自動快轉（拆成多步，避免單步時間過大）
-        const ff = typeof guideFF === 'function' ? guideFF() : 1;
+        // 快轉拆成多步、每步同樣的 dt，同一種子結果不變（新手引導「等案件結案」也會自動快轉）
+        const ff = Math.max(typeof guideFF === 'function' ? guideFF() : 1, getSimSpeed());
         for (let i = 0; i < ff; i++) step(dt);
       }
+    }
+    // 需要玩家決定的事件：戰略速度回到 1×
+    const slow = speedWatch({
+      inc: S.inc,
+      sday: S.sday,
+      autoDispatch: !!(S.cc && S.cc.disp > 0 && S.cc.dispOn),
+      major: spdMajor,
+    });
+    if (slow && getSimSpeed() > 1) {
+      setSimSpeed(1);
+      spdSync();
+      uiToast('速度回到 1×', slow, 'info', 2500);
     }
     trainStep();
     if (TAC.open) drawTac();

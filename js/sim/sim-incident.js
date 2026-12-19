@@ -239,7 +239,7 @@ function stepWater(inc, dt, first) {
     const wsAvg = wp.length
       ? wp.reduce((a, u) => a + (u.vstats ? u.vstats.waterSave : u.cafs ? 0.65 : 1), 0) / wp.length
       : 1;
-    // 大轉小（P3）：每線分兩條 38 mm，用水 1.2 倍
+    // 大轉小：每線分兩條 38 mm，用水 1.2 倍
     const use = eff * LPS * wsAvg * wspWyeW(inc),
       inA = tenderOn(inc) ? tenderFeed(inc, use, dt) : inflow,
       net = (inA - use) * dt;
@@ -411,7 +411,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
         if (airKind && st.cpapOn) em *= 1.14;
         if (em > vMul) vMul = em;
       } else if (kCls === '救助' || kCls === '車禍') {
-        // 電池式破壞器材對重型車輛較弱（規格 B4／C2-4）：大客車案全算重型、連環車禍一半、國道三成
+        // 電池式破壞器材對重型車輛較弱（規格 B4）：大客車案全算重型、連環車禍一半、國道三成
         const hw = MVC_HEAVY_W[inc.k] || 0,
           exM = hw ? (st.extrHeavy || st.extrMult || 1) * hw + (st.extrMult || 1) * (1 - hw) : st.extrMult || 1;
         let rm = Math.max(exM, st.srchMult || 1, st.chainMult || 1, st.ropeMult || 1, st.roboFront ? 1.25 : 1);

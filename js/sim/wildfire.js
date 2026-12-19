@@ -582,7 +582,7 @@ function wfCrew(inc, ai) {
     (ai ? '（自動）' : '') + '已請林務署與國軍支援地面人力，集結約 ' + Math.ceil(C.t / 60) + ' 分鐘。',
   );
 }
-// 由 stepIncident 呼叫：取代原本的抽象進度
+// 由 stepIncident 呼叫：開啟作戰圖的山火案件改由作戰圖推進，不走抽象進度
 function wfIncident(inc, dt, first) {
   if (inc.wf && inc.wf.trainWave) return;
   if (!inc.wf) wfInit(inc);

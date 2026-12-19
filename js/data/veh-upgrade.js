@@ -308,7 +308,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     (shr.shorMult || 1) *
     (lfb.liftMult || 1)
   ).toFixed(3);
-  // 電池式破壞器材（規格 B4）：小客車照原本加成；大客車、大貨車只有油壓的 0.8 倍
+  // 電池式破壞器材（規格 B4）：小客車與油壓相同加成；大客車、大貨車只有油壓的 0.8 倍
   const elecTool =
     (bySlot.cutter === VEH_ITEMS.cutter.tiers.elec ? 1 : 0) +
     (bySlot.spreader === VEH_ITEMS.spreader.tiers.elec ? 1 : 0);

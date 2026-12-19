@@ -135,6 +135,8 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .hqqa.sday{border-color:var(--blu-line);color:#cfe4ff;background:var(--blu-soft)}
 .hqqa.err{border-color:var(--red-line);color:#ffd0cc;background:var(--red-soft)}
 #btnSfx.on{border-color:var(--grn-line);color:#cfece0}
+#btnSpd{min-width:38px;font-variant-numeric:tabular-nums}
+#btnSpd.on{border-color:var(--amb);color:var(--amb);background:rgba(233,161,59,.12)}
 #btnHelp{min-width:28px;font-weight:700}
 .sec-box{background:var(--pnl2);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;margin-bottom:6px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px}

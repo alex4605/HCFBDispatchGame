@@ -83,7 +83,7 @@ function wspCardHTML(inc, use, cap, tac) {
     ) +
     '<span class="wsa">→</span>' +
     node('可帶', cap + ' 線' + (w.wye ? '・大轉小' : ''), wspCol(lv));
-  // 第二條供水鏈（P3）
+  // 第二條供水鏈
   let row2 = '';
   if (c2) {
     const s2 = w.src[c2.src],
@@ -182,7 +182,7 @@ function wspCardHTML(inc, use, cap, tac) {
   }
   if (/^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3)
     btn.push('<button ' + da + '="r">加一台中繼</button>');
-  // P3：第二條鏈、大轉小、自來水公司
+  // 進階：第二條鏈、大轉小、自來水公司
   if (c2) btn.push('<button ' + da + '="x">收回第二條供水鏈</button>');
   else if (ch.n && inc.hooked) {
     const s2 = wspPick2(inc);

@@ -65,7 +65,7 @@ function roadSeg(px, py, c, ds, fill) {
 }
 const isTurn = (ds) =>
   ds.length === 2 && !ds.nc && DIR[ds[0]][0] !== -DIR[ds[1]][0] && DIR[ds[0]][1] !== -DIR[ds[1]][1];
-// 路口格路面：各臂依所屬道路寬度繪製（不再整格套用路口本身寬度造成寬窄跳階），
+// 路口格路面：各臂依所屬道路寬度繪製（避免整格套用路口寬度造成寬窄跳階），
 // 中央方塊取兩向最寬者，相鄰兩臂之間補路緣轉角圓弧（約 6 公尺半徑，受格內空間限制）
 function roadJunction(x, y, k, ds, c) {
   const cx = x * c + c / 2,
@@ -127,7 +127,7 @@ function roadLinks(x, y) {
   for (let i = 0; i < 4; i++) if (medRaw(x, y, i) && !medParallel(x, y, i)) ds.push(i);
   return ds;
 }
-// 直線路段寬窄銜接：往較窄鄰格的那半格畫成漸縮梯形（車道縮減漸變段），不再一刀切出階梯
+// 直線路段寬窄銜接：往較窄鄰格的那半格畫成漸縮梯形（車道縮減漸變段），避免一刀切出階梯
 // 回傳每個方向的鄰格半寬（像素；無漸變則為本格半寬）
 function roadTaperHw(x, y, k, ds, c) {
   const own = (c * sty(k).w) / 2,

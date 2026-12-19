@@ -23,7 +23,7 @@ const TAC_SYSK = {
   ship: { co2: 1 },
 };
 function tacSysInit(inc, B) {
-  // 資源回收場的鋼瓶區：受熱會 BLEVE（取代原本的單純瓦斯桶爆炸）
+  // 資源回收場的鋼瓶區：受熱會 BLEVE
   if (inc.k === 'wastefire') {
     const cy = B.L.N.find((n) => n.kind === 'cylz');
     if (cy) {

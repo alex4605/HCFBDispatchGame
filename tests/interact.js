@@ -3852,7 +3852,7 @@ const secCheck18 = (() => {
     const e = secChiefSay();
     C.cur = null;
     const urgentOk = !d.tip && d.h.includes('因公傷亡') && !e.tip && e.h.includes('質詢');
-    // 提示跟上近期改版：20/4、派遣台氣氛、因公死亡、三方通譯；不再說發言人要「聘」
+    // 提示內容：20/4、派遣台氣氛、因公死亡、三方通譯；不說發言人要「聘」
     const fresh = ['20/4', '派遣台氣氛', '因公死亡', '三方通譯', '岸際搜索'].every((w) => SEC_TIPS.some((x) => x.includes(w)));
     const stale = SEC_TIPS.some((x) => /聘了新聞發言人/.test(x));
     const freshOk = fresh && !stale;
@@ -4185,7 +4185,7 @@ const kpiCheck27 = (() => {
     return { ok, crossOk, badOk, goodOk, skipOk, prevOk, htmlOk, P };
   })()`);
   const cards = stack ? Array.from(stack.children) : [];
-  // 議員質詢改為每週週報，每日結算不再跳質詢卡片
+  // 議員質詢是每週週報，每日結算不跳質詢卡片
   r.noDailyToast = !cards.some((c) => c.children[0] && /議員質詢/.test(c.children[0].textContent));
   r.ok = r.ok && r.noDailyToast;
   return r;
@@ -5084,7 +5084,7 @@ const k9Check39 = (() => {
 })();
 check('39. 工作犬俯視圖：特搜搜救犬嗅聞示警＋警犬隊偵爆犬搜索二次爆裂物', k9Check39.ok, k9Check39);
 
-// 40) 供水計畫：戰略與戰術共用 inc.wsp；P1b 起中繼台數、供水管線流量、管網分流與 lineCap 依 A3 水力公式
+// 40) 供水計畫：戰略與戰術共用 inc.wsp；中繼台數、供水管線流量、管網分流與 lineCap 依 A3 水力公式
 const wspCheck40 = (() => {
   const s40 = createAppSandbox({ seed: 40 });
   return s40.run(`(() => {
@@ -5183,7 +5183,7 @@ check(
   wspCheck40,
 );
 
-// 41) 供水計畫 P2：候選水源、改接、加中繼、水源狀況、水源組長與供水鏈卡片
+// 41) 供水計畫（水源管理）：候選水源、改接、加中繼、水源狀況、水源組長與供水鏈卡片
 const wspCheck41 = (() => {
   const s41 = createAppSandbox({ seed: 41 });
   return s41.run(`(() => {
@@ -5252,12 +5252,12 @@ const wspCheck41 = (() => {
   })()`);
 })();
 check(
-  '41. 供水計畫 P2：候選水源、水源故障斷水、水源組長自動改接（沒人管只建議）、手動改接與交回自動、加中繼、爆管斷水計時、供水鏈卡片',
+  '41. 供水計畫（水源管理）：候選水源、水源故障斷水、水源組長自動改接（沒人管只建議）、手動改接與交回自動、加中繼、爆管斷水計時、供水鏈卡片',
   wspCheck41.ok,
   wspCheck41,
 );
 
-// 42) 供水計畫 P3：大口徑供水帶、雙鏈、大轉小、自來水公司協作
+// 42) 供水計畫（進階）：大口徑供水帶、雙鏈、大轉小、自來水公司協作
 const wspCheck42 = (() => {
   const s42 = createAppSandbox({ seed: 42 });
   return s42.run(`(() => {
@@ -5323,12 +5323,12 @@ const wspCheck42 = (() => {
   })()`);
 })();
 check(
-  '42. 供水計畫 P3：LDH 改鋪提高管線上限、加開與收回第二條供水鏈、大轉小用水倍率、自來水公司加壓修復與協作默契、水源組長自動開第二條鏈',
+  '42. 供水計畫（進階）：LDH 改鋪提高管線上限、加開與收回第二條供水鏈、大轉小用水倍率、自來水公司加壓修復與協作默契、水源組長自動開第二條鏈',
   wspCheck42.ok,
   wspCheck42,
 );
 
-// 43) 車禍救助 P1：道路帶狀場面（屏障車、預警距離、警方交管、救護車下游、範本、拖曳與斜停）
+// 43) 車禍救助（道路場面）：道路帶狀場面（屏障車、預警距離、警方交管、救護車下游、範本、拖曳與斜停）
 const roadCheck43 = (() => {
   const s43 = createAppSandbox({ seed: 43 });
   return s43.run(`(() => {
@@ -5391,12 +5391,12 @@ const roadCheck43 = (() => {
   })()`);
 })();
 check(
-  '43. 車禍救助 P1：國道道路帶狀場面自動配置屏障車與下游救護車、封閉範本、拿掉屏障車風險升高、斜停與拖曳、救護車停上游裝載變慢',
+  '43. 車禍救助（道路場面）：國道道路帶狀場面自動配置屏障車與下游救護車、封閉範本、拿掉屏障車風險升高、斜停與拖曳、救護車停上游裝載變慢',
   roadCheck43.ok,
   roadCheck43,
 );
 
-// 44) 車禍救助 P2：油壓／電池器材取捨、塞車與後到車輛、逐步開放與拖吊、高公局防撞緩衝車、國道警察與高公局默契
+// 44) 車禍救助（工具與交通）：油壓／電池器材取捨、塞車與後到車輛、逐步開放與拖吊、高公局防撞緩衝車、國道警察與高公局默契
 const roadCheck44 = (() => {
   const s44 = createAppSandbox({ seed: 44 });
   return s44.run(`(() => {
@@ -5489,12 +5489,12 @@ const roadCheck44 = (() => {
   })()`);
 })();
 check(
-  '44. 車禍救助 P2：電動破壞剪重型車 0.8 倍與換電池、油壓多封一個車道與動力管距離、全線封閉回堵與後到車輛變慢、逐步開放與拖吊、高公局防撞緩衝車換下屏障車、國道警察與高公局默契',
+  '44. 車禍救助（工具與交通）：電動破壞剪重型車 0.8 倍與換電池、油壓多封一個車道與動力管距離、全線封閉回堵與後到車輛變慢、逐步開放與拖吊、高公局防撞緩衝車換下屏障車、國道警察與高公局默契',
   roadCheck44.ok,
   roadCheck44,
 );
 
-// 45) 車禍救助 P3：車輛危害（翻覆、未爆氣囊、電動車高壓、電池熱失控）、戒護水線、受困者惡化時的脫困方式決策
+// 45) 車禍救助（車輛危害）：車輛危害（翻覆、未爆氣囊、電動車高壓、電池熱失控）、戒護水線、受困者惡化時的脫困方式決策
 const roadCheck45 = (() => {
   const s45 = createAppSandbox({ seed: 45 });
   return s45.run(`(() => {
@@ -5612,7 +5612,7 @@ const roadCheck45 = (() => {
   })()`);
 })();
 check(
-  '45. 車禍救助 P3：翻覆穩固較久、未爆氣囊破壞較慢、電動車斷高壓等放電與觸電風險、電池熱失控暫停破壞與起火（沒冷卻約 2 分鐘燒完）、戒護水線（幫浦組、停車位置與自動移車、壓制與冷卻、AI 佈設）、事故車受困者轉危急時的快速脫困／完整拆頂決策點與 SOP',
+  '45. 車禍救助（車輛危害）：翻覆穩固較久、未爆氣囊破壞較慢、電動車斷高壓等放電與觸電風險、電池熱失控暫停破壞與起火（沒冷卻約 2 分鐘燒完）、戒護水線（幫浦組、停車位置與自動移車、壓制與冷卻、AI 佈設）、事故車受困者轉危急時的快速脫困／完整拆頂決策點與 SOP',
   roadCheck45.ok,
   roadCheck45,
 );
@@ -5773,6 +5773,52 @@ const tweak48 = (() => {
     return o;
   })()`);
 })();
+// 49) 戰略速度：檔位切換、需要玩家決定的事件自動回到 1×、自動派遣時新進線不降速、重新開局回到 1×
+const speed49 = (() => {
+  const sb = createAppSandbox({ seed: 49 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    o.lv = [setSimSpeed(3), setSimSpeed(4), setSimSpeed(9), setSimSpeed(0)];
+    setSimSpeed(1);
+    o.up = [stepSimSpeed(1), stepSimSpeed(1), stepSimSpeed(1), stepSimSpeed(1, true)];
+    o.down = stepSimSpeed(-1);
+    const st = (auto) => ({ inc: S.inc, sday: S.sday, autoDispatch: !!auto });
+    speedWatchReset();
+    o.base = speedWatch(st());
+    o.same = speedWatch(st());
+    const inc = spawnK({ k: 'mfire' });
+    o.newCall = speedWatch(st());
+    spawnK({ k: 'ems' });
+    o.autoCall = speedWatch(st(true));
+    spawnK({ k: 'hifire' });
+    o.autoMajor = speedWatch({ ...st(true), major: spdMajor });
+    inc.req = { t: 'need', s: '請求增援', c: [], als: 0, cs: '測試' };
+    o.req = speedWatch(st());
+    o.reqSame = speedWatch(st());
+    inc.tac = { mayday: 1 };
+    o.mayday = speedWatch(st());
+    inc.tac.mayday = 0;
+    speedWatch(st());
+    const sd = sdayS();
+    sd.sched = { k: 'quake', hide: true };
+    o.quakeHidden = speedWatch(st());
+    sd.sched = { k: 'typhoon', hide: false };
+    o.warn = speedWatch(st());
+    sd.cur = { k: 'typhoon' };
+    o.cur = speedWatch(st());
+    S.inc.push({ id: 99999, k: 'mfire', train: 1 });
+    o.train = speedWatch(st());
+    setSimSpeed(4);
+    reset(S.seed);
+    o.afterReset = getSimSpeed();
+    o.ok = o.lv.join() === '2,4,4,1' && o.up.join() === '2,4,4,1' && o.down === 1 &&
+      o.base === '' && o.same === '' && o.newCall === '新的 119 進線' && o.autoCall === '' && o.autoMajor === '重大案件進線' &&
+      o.req === '現場請求' && o.reqSame === '' && o.mayday === 'MAYDAY' && o.quakeHidden === '' &&
+      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1;
+    return o;
+  })()`);
+})();
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,
@@ -5782,6 +5828,11 @@ check(
   '48. TIM 我方車停到第 N 車道時自動封閉到第 N 線（逐線、最外側為本向全線，逆向通行不動）；高樓臨外牆走廊有對外窗供雲梯車（人孔、管道等室外／地下通道沒有窗）；新手引導等結案自動 4 倍速且可關閉；第三關幫浦 3 組、救助 2 組',
   tweak48.ok,
   tweak48,
+);
+check(
+  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、重新開局回到 1×',
+  speed49.ok,
+  speed49,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

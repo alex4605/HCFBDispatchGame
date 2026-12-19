@@ -394,6 +394,11 @@ function reset(seed) {
   reindex();
   sel = selU = null;
   paused = false;
+  if (typeof setSimSpeed === 'function') {
+    setSimSpeed(1);
+    speedWatchReset();
+    if (typeof spdSync === 'function') spdSync();
+  }
   zoom = 2;
   if (typeof TRAIN !== 'undefined') {
     TRAIN.inc = null;

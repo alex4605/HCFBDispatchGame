@@ -103,7 +103,7 @@ function radioUrgency(inc) {
 }
 
 /** 階段切換時的補充通聯（確定性雜湊不消耗 rng）：只有真的有事要講才發，沒內容回傳空字串。
- * 不再發「轉入『XX』，各組依分工執行」這類只報階段名的填空句；具體作業由 SC 對照表另外回報。 */
+ * 不發「轉入『XX』，各組依分工執行」這類只報階段名的填空句；具體作業由 SC 對照表另外回報。 */
 function radioPhaseLine(inc, nm) {
   const urg = radioUrgency(inc);
   const Kd = KIND[inc.k];

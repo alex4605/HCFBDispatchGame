@@ -1,4 +1,4 @@
-// 車禍救助 P2（規格 docs/spec-water-mvc.md B4～B6）：
+// 車禍救助：工具策略、塞車與外部單位（設計見 docs/design-water-road.md B4～B6）：
 // 破壞器材策略（全油壓／全電池／電池先行）與停車、塞車與逐步開放車道、拖吊車、
 // 國道的高公局防撞緩衝車（TMA）與資訊可變標誌。都掛在道路模型 B.traf.rd 上，亂數只用道路模型自己的 tacRdRng。
 'use strict';
@@ -268,7 +268,7 @@ function tacRdFwbStep(inc, B) {
   }
 }
 
-/** P2 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {TacticalState} B */
+/** 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {TacticalState} B */
 function tacRoadStep2(inc, B) {
   const rd = B.traf.rd;
   if (!rd.tool) rd.tool = 'mix';

@@ -1,5 +1,5 @@
-// 供水計畫 P2：候選水源、改接、加中繼、水源狀況（A6）與水源組長的供水鏈管理（A5）
-// 規格見 docs/spec-water-mvc.md。所有隨機都用案件自己的確定性亂數（wspRnd），不呼叫全域 rng()，
+// 供水計畫：候選水源、改接、加中繼、水源狀況（A6）與水源組長的供水鏈管理（A5）
+// 設計見 docs/design-water-road.md。所有隨機都用案件自己的確定性亂數（wspRnd），不呼叫全域 rng()，
 // 這樣水源狀況不會改變其他案件與系統的亂數序列。
 'use strict';
 
@@ -185,7 +185,7 @@ function wspAddRelay(inc, who) {
   return '';
 }
 /**
- * 第二條供水鏈的候選水源（P3）：不是主水源、有水、現場幫浦車夠編（主鏈＋第二條鏈＋至少一台攻擊車），
+ * 第二條供水鏈的候選水源：不是主水源、有水、現場幫浦車夠編（主鏈＋第二條鏈＋至少一台攻擊車），
  * 優先不同管網（同管網會互相分流）
  * @param {Incident} inc
  */
@@ -272,7 +272,7 @@ function wspWye(inc, who) {
   return '';
 }
 /**
- * 請求自來水公司（P3 協作）：管網加壓、緊急開閥。到場時間看協作默契；到場後同管網不再分流、
+ * 請求自來水公司協作：管網加壓、緊急開閥。到場時間看協作默契；到場後同管網不再分流、
  * 無水或壓力不足的消防栓恢復、消防栓水量 ×1.2
  * @param {Incident} inc @param {string} [who]
  */
@@ -404,7 +404,7 @@ function wspFltRoll(inc, s, cs, main) {
   w.fltT = S.t;
 }
 /**
- * P3：大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場
+ * 大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場
  * @param {Incident} inc @param {number} dt @param {Unit} first
  */
 function wspStepP3(inc, dt, first) {
@@ -516,7 +516,7 @@ function wspManage(inc, dt, mgr) {
   if (mgr === 'off') wspWarnTank(inc, w);
 }
 /**
- * 水源組長的 P3 調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈；水量充足但出水口不夠時改大轉小，水不夠時收回
+ * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈；水量充足但出水口不夠時改大轉小，水不夠時收回
  * @param {Incident} inc @param {WaterPlan} w
  */
 function wspOffP3(inc, w) {

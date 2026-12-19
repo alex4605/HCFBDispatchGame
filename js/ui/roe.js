@@ -136,7 +136,7 @@ function tacRoe(B) {
   }
   return B.roeCfg;
 }
-// 依 ROE 決定具備泡沫／CAFS 系統之車輛是否啟用泡沫瞄（不再由單組指令手動切換）
+// 依 ROE 決定具備泡沫／CAFS 系統之車輛是否啟用泡沫瞄（不由單組指令手動切換）
 function tacFoamUse(B, q, cl) {
   if (!q || typeof tacCanFoam !== 'function' || !tacCanFoam(q)) return false;
   const pol = tacRoe(B).foamPolicy || 'auto';
