@@ -1,4 +1,4 @@
-// 回歸測試（Playwright，無頭 Chromium）：node tests/regress.js [all|lint|load|det|map|normal|dispatch|rules|tac|handoff|school|wall|sday|haz|fi|sec|mci|save|soak]
+// 回歸測試（Playwright，無頭 Chromium）：node tests/regress.js [all|lint|load|web|det|map|normal|dispatch|rules|tac|handoff|school|wall|sday|haz|fi|sec|mci|save|soak]
 // det：固定劇本跑完後把整體狀態取雜湊，與 tests/golden.json 比對；重構／效能優化必須逐位元不變。刻意改動玩法時用 UPDATE_GOLDEN=1 更新
 // 需要可 require('playwright') 的環境；直接開啟 index.html，不需要伺服器
 // 亂數固定種子（預設 1，可用 SEED=123 指定），同一種子每次結果相同；失敗時會印出重現指令
@@ -237,6 +237,68 @@ function lint() {
     const { p, errs } = await page(b);
     ok('載入無錯誤', !errs.length, errs.slice(0, 3));
     await p.close();
+  }
+  if (which === 'all' || which === 'web') {
+    // 網頁發布包（GitHub Pages／itch.io）：最小化 bundle、雜湊檔名、載入畫面、封鎖本機儲存、zip 結構
+    const { buildWeb } = require('../scripts/build-web.js');
+    const out = buildWeb();
+    const webURL = 'file://' + path.join(out.dir, 'index.html');
+    const zipBuf = require('fs').readFileSync(out.zip);
+    const zipNames = [];
+    for (let i = 0; i + 46 <= zipBuf.length; i++)
+      if (zipBuf.readUInt32LE(i) === 0x02014b50) {
+        const n = zipBuf.readUInt16LE(i + 28);
+        zipNames.push(zipBuf.toString('utf8', i + 46, i + 46 + n));
+      }
+    ok(
+      '發布包 zip 根目錄有 index.html 與雜湊命名的 bundle',
+      zipNames.includes('index.html') && zipNames.includes('dist/' + out.bundleName),
+      {
+        zipNames,
+      },
+    );
+    const run = async (opt) => {
+      const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+      if (opt.noStorage)
+        await ctx.addInitScript(() => {
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get() {
+              throw new DOMException('Access is denied for this document.', 'SecurityError');
+            },
+          });
+        });
+      if (opt.noBundle) await ctx.route('**/dist/*.js', (r) => r.abort());
+      const p = await ctx.newPage();
+      const errs = [];
+      p.on('pageerror', (e) => errs.push(e.message));
+      await p.goto(webURL + '?seed=' + SEED);
+      await p.waitForTimeout(opt.noBundle ? 500 : 2500);
+      const st = await p.evaluate(() => {
+        const boot = document.getElementById('boot');
+        return {
+          boot: boot ? boot.className || 'shown' : '',
+          bootTxt: boot ? boot.textContent.slice(0, 80) : '',
+          t: typeof S !== 'undefined' ? S.t : null,
+          toast: (document.getElementById('toastStack') || { textContent: '' }).textContent.includes(
+            '無法使用本機儲存',
+          ),
+          saveWarn: typeof saveHTML === 'function' ? saveHTML().includes('無法使用本機儲存') : null,
+        };
+      });
+      await ctx.close();
+      return { st, errs };
+    };
+    const a = await run({});
+    ok('發布包載入後移除載入畫面並持續模擬', !a.st.boot && a.st.t > 0 && !a.errs.length && !a.st.toast, a);
+    const n = await run({ noStorage: true });
+    ok(
+      '封鎖本機儲存（itch.io iframe／無痕）仍可遊玩並提示匯出存檔',
+      !n.st.boot && n.st.t > 0 && !n.errs.length && n.st.toast,
+      n,
+    );
+    const m = await run({ noBundle: true });
+    ok('bundle 載入失敗時載入畫面改顯示錯誤說明', m.st.boot === 'err' && m.st.bootTxt.includes('載入失敗'), m);
   }
   if (which === 'all' || which === 'det') {
     // 更新 golden 前先重建 dist/app.bundle.js：頁面載入的是 bundle，舊 bundle 會算出與 CI 不同的雜湊

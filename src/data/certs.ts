@@ -1,38 +1,59 @@
 // 消防人員證照目錄（教育訓練科技樹）：七張初任證照於消防學校畢業時即具備；其餘須開辦課程、送訓取得
 // 持證以「分隊持證比例」計：各分隊持證人數 ÷ 可受訓母數（一般為現員，進階救護證照以 EMT-P 為母數）
-'use strict';
 
-/**
- * @typedef {Object} CertDef
- * @property {string} id
- * @property {string} n 中文簡稱（科技樹節點與各頁內文一律使用）
- * @property {string} [ab] 英文縮寫或標準代號（以灰色小標籤附在名稱旁，不單獨使用）
- * @property {string} full 全名
- * @property {string} cat 分科：fire 火災搶救、resc 救助、water 水域、haz 化災、ems 緊急救護、cmd 指揮與專業
- * @property {number} col 科技樹欄位（由左而右進階）
- * @property {string[]} pre 前置證照（受訓者須先持有）
- * @property {boolean} [init] 初任即具備
- * @property {number} [base] 初任即有此比例人員持有（其餘可再送訓補足）
- * @property {number} [sp] 開局各分隊零星持證比例（未設定時依階層預設）
- * @property {number} [spU] 特搜分隊的開局零星持證比例
- * @property {'staff'|'tp'} [pool] 受訓母數：staff 現員、tp EMT-P
- * @property {number} [open] 開辦課程費（萬元，一次）
- * @property {number} [cost] 每名送訓費（萬元）
- * @property {number} [days] 受訓天數（離開勤務；特考類為招考到職天數）
- * @property {boolean} [rec] 另行特考招募（不抽調現有人力，不佔消防學校名額）
- * @property {boolean} [inP] EMT-P 養成內含（EMT-P 人員自動持有）
- * @property {boolean} [usar] 特搜分隊全員持有；一般分隊經特搜擴編轉調取得
- * @property {number} [seats] 每日開班名額
- * @property {number} [renew] 複訓週期（天）；未維持複訓時持證逐日失效
- * @property {number} [pay] 每名持證人員專業加給（萬元／日）
- * @property {Array<{k?: string, f?: string, c?: string, m?: string, w: number}>} [fx] 戰略作業速度加成：k 案類代碼正規式、f 案類旗標、c 案類分類、m 主訴差分代碼正規式；w 為全員持證時的加成
- * @property {Record<string, number>} [tac] 戰術小組作業加成：小組類型 → 全員持證時的加成
- * @property {string} d 說明
- * @property {string} [eff] 效果摘要
- */
+export interface CertDef {
+  id: string;
+  /** 中文簡稱（科技樹節點與各頁內文一律使用） */
+  n: string;
+  /** 英文縮寫或標準代號（以灰色小標籤附在名稱旁，不單獨使用） */
+  ab?: string;
+  /** 全名 */
+  full: string;
+  /** 分科：fire 火災搶救、resc 救助、water 水域、haz 化災、ems 緊急救護、cmd 指揮與專業 */
+  cat: string;
+  /** 科技樹欄位（由左而右進階） */
+  col: number;
+  /** 前置證照（受訓者須先持有） */
+  pre: string[];
+  /** 初任即具備 */
+  init?: boolean;
+  /** 初任即有此比例人員持有（其餘可再送訓補足） */
+  base?: number;
+  /** 開局各分隊零星持證比例（未設定時依階層預設） */
+  sp?: number;
+  /** 特搜分隊的開局零星持證比例 */
+  spU?: number;
+  /** 受訓母數：staff 現員、tp EMT-P */
+  pool?: 'staff' | 'tp';
+  /** 開辦課程費（萬元，一次） */
+  open?: number;
+  /** 每名送訓費（萬元） */
+  cost?: number;
+  /** 受訓天數（離開勤務；特考類為招考到職天數） */
+  days?: number;
+  /** 另行特考招募（不抽調現有人力，不佔消防學校名額） */
+  rec?: boolean;
+  /** EMT-P 養成內含（EMT-P 人員自動持有） */
+  inP?: boolean;
+  /** 特搜分隊全員持有；一般分隊經特搜擴編轉調取得 */
+  usar?: boolean;
+  /** 每日開班名額 */
+  seats?: number;
+  /** 複訓週期（天）；未維持複訓時持證逐日失效 */
+  renew?: number;
+  /** 每名持證人員專業加給（萬元／日） */
+  pay?: number;
+  /** 戰略作業速度加成：k 案類代碼正規式、f 案類旗標、c 案類分類、m 主訴差分代碼正規式；w 為全員持證時的加成 */
+  fx?: Array<{ k?: string; f?: string; c?: string; m?: string; w: number }>;
+  /** 戰術小組作業加成：小組類型 → 全員持證時的加成 */
+  tac?: Record<string, number>;
+  /** 說明 */
+  d: string;
+  /** 效果摘要 */
+  eff?: string;
+}
 
-/** @type {CertDef[]} */
-const CERTS = [
+export const CERTS: CertDef[] = [
   // ═══ 初任證照（消防學校畢業即具備） ═══
   {
     id: 'ff1',
@@ -1004,11 +1025,11 @@ const CERTS = [
 ];
 
 /** 依 id 查證照 */
-const CERT_BY = /** @type {Record<string, CertDef>} */ ({});
+export const CERT_BY: Record<string, CertDef> = {};
 for (const c of CERTS) CERT_BY[c.id] = c;
 
 /** 分科名稱與顏色（科技樹分列） */
-const CERT_CATS = [
+export const CERT_CATS = [
   { id: 'fire', n: '火災搶救', col: '#f87171' },
   { id: 'resc', n: '救助', col: '#fbbf24' },
   { id: 'water', n: '水域', col: '#38bdf8' },
@@ -1018,7 +1039,7 @@ const CERT_CATS = [
 ];
 
 /** 送訓目標（全市持證比例） */
-const CERT_TGT = [
+export const CERT_TGT = [
   { n: '停辦', r: 0 },
   { n: '基本', r: 0.25 },
   { n: '普及', r: 0.5 },

@@ -1,0 +1,68 @@
+# 發布網頁版：推送 v* 標籤（例：git tag v1.1.0 && git push origin v1.1.0）或手動執行
+# 1. 以 npm run build:web 產生 build/hcfb-web.zip（index.html 位於根目錄，可直接上傳 itch.io「HTML」類型專案）
+# 2. 推送標籤時建立 GitHub Release 並附上 zip
+# 3. 選用：設定好 itch.io 後自動上傳（沒設定就略過，不會失敗）
+#    - Settings → Secrets and variables → Actions → Secrets：BUTLER_API_KEY（itch.io 帳號 → API keys 產生）
+#    - 同一頁 Variables：ITCH_TARGET，例如 your-name/harbor-city-fire-cad
+name: Release Web Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: Build checks
+        run: npm run build
+
+      - name: Build web package
+        run: npm run build:web
+
+      - name: Upload web package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hcfb-web
+          path: build/hcfb-web.zip
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/hcfb-web.zip "build/hcfb-web-${GITHUB_REF_NAME}.zip"
+          gh release create "$GITHUB_REF_NAME" "build/hcfb-web-${GITHUB_REF_NAME}.zip" \
+            --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Push to itch.io
+        if: env.BUTLER_API_KEY != '' && env.ITCH_TARGET != ''
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; else VERSION="${GITHUB_SHA::7}"; fi
+          ./butler/butler push build/web "$ITCH_TARGET:html5" --userversion "$VERSION" --ignore '.nojekyll'
