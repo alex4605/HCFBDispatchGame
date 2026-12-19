@@ -1111,7 +1111,22 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   g.restore();
 }
 
+// 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
 function drawTac() {
+  const inc = S.inc.find((i) => i.id === TAC.id);
+  const vz = inc && inc.tac && typeof tacVz === 'function' ? tacVz(inc) : null;
+  if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
+    viewClamp(vz, tW, tH);
+    const k = dpr * TAC_UIS;
+    tctx.save();
+    tctx.setTransform(k * vz.z, 0, 0, k * vz.z, -vz.x * k * vz.z, -vz.y * k * vz.z);
+    drawTacView();
+    tctx.restore();
+  } else drawTacView();
+  if (typeof tacZoomSync === 'function') tacZoomSync();
+}
+
+function drawTacView() {
   const inc = S.inc.find((i) => i.id === TAC.id);
   if (!inc || !inc.tac) {
     const b = TAC.B;

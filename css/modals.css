@@ -211,7 +211,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .sfxtest button{flex:1 1 30%;padding:4px 6px;font-size:11px;white-space:nowrap}
 
 /* 手機版彈窗全面適配（ROE、操作速查、音效設定、戰術結案報告） */
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #roe,#helpModal,#tacRep{padding:6px;align-items:flex-end}
  .roebox,.hlpbox,#tacRep .rbox{width:100%;max-height:90dvh;border-radius:14px 14px 10px 10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
  .roehd button,.hlpbox button,#tacRep .rbox button{min-height:38px;padding:6px 12px;font-size:12.5px}
@@ -270,7 +270,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .civ-ih button .sub{font-size:10px;font-weight:400}
 .civ-gain{font-size:11.5px;color:var(--grn);margin:2px 0 1px}
 .civ-disc{font-size:10.5px;color:var(--amb);font-weight:600}
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  .civ-grid{grid-template-columns:1fr}
  .civ-link{grid-template-columns:repeat(2,minmax(0,1fr))}
  .civ-ih{flex-direction:column;align-items:stretch}
@@ -298,7 +298,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .cmdempty{padding:28px 16px;text-align:center;color:var(--fg3);font-size:13px}
 .cmdft{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;border-top:1px solid var(--line);background:var(--bg-elev);font-size:11px;color:var(--fg3)}
 .cmdft span{display:inline-flex;align-items:center;gap:6px}
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #cmdPalette{padding:10px;align-items:flex-end}
  .cmdbox{width:100%;max-height:82dvh;border-radius:14px 14px 10px 10px}
  .cmdrow{min-height:44px}
@@ -316,7 +316,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .toast.warn .toast-t{color:var(--amb)}
 .toast.err .toast-t{color:var(--red)}
 .toast-d{font-size:11.5px;color:var(--fg2);line-height:1.4}
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #toastStack{bottom:calc(66px + env(safe-area-inset-bottom));right:10px;left:10px;width:auto}
 }
 
@@ -440,7 +440,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
  .ems-mbody{grid-template-columns:1fr;grid-template-rows:1fr auto}
  .ems-insp{border-left:0;border-top:1px solid var(--line);max-height:42dvh}
 }
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  /* 手機：醫囑樹全螢幕，標題一列；樹至少佔半個畫面，詳情在下方獨立捲動 */
  #emsTreeModal{padding:0}
  .ems-modal{width:100vw;height:100dvh;border-radius:0;border:0}
@@ -490,7 +490,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .guide-t{font-size:13.5px;font-weight:600;color:var(--fg);margin:2px 0}
 .guide-d{color:var(--fg2)}
 .guide-act{display:flex;gap:6px;margin-top:6px}
-@media (max-width:820px){#guide{left:8px;right:8px;width:auto;bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){#guide{left:8px;right:8px;width:auto;bottom:calc(62px + env(safe-area-inset-bottom))}}
 
 /* 醫囑樹分層清單（手機預設） */
 .ems-list{display:flex;flex-direction:column;gap:4px;padding:8px 10px 14px}

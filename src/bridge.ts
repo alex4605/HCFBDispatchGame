@@ -74,6 +74,8 @@ import {
   histSvFail,
   histSvOf,
 } from './sim/hist-phase';
+import { VIEW_ZOOM_MAX, attachPinch, viewClamp, viewToWorld, viewZoomAt, viewZoomNew, viewZoomed } from './ui/pinch';
+import { PHONE_MQ, isPhone } from './ui/layout';
 import { SIM_SPEEDS, getSimSpeed, setSimSpeed, speedWatch, speedWatchReset, stepSimSpeed } from './sim/speed';
 import { uiDensityGet, uiDensitySet, uiDensityToggle } from './ui/density';
 import { registerUiHost } from './ui/host';
@@ -308,6 +310,17 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   stepSimSpeed,
   speedWatch,
   speedWatchReset,
+  // ui/layout
+  PHONE_MQ,
+  isPhone,
+  // ui/pinch
+  VIEW_ZOOM_MAX,
+  attachPinch,
+  viewClamp,
+  viewToWorld,
+  viewZoomAt,
+  viewZoomNew,
+  viewZoomed,
   // sim/hist-phase（沿用傳統腳本的 tacHist* 名稱）
   TAC_HIST_PRE: HIST_PRE,
   TAC_HIST_SETUP_T: HIST_SETUP_T,

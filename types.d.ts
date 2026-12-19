@@ -1281,6 +1281,8 @@ interface TacticalUIState {
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
   lblPre?: number[][];
+  /** 雙指縮放檢視（src/ui/pinch.ts） */
+  vz?: ViewZoom;
 }
 
 /** 危險物品列管場所（js/sim/prev-haz.js） */
@@ -1965,6 +1967,30 @@ declare function speedWatch(st: {
   major?: (inc: any) => boolean;
 }): string;
 declare function speedWatchReset(): void;
+/** 手機版面判斷（src/ui/layout.ts） */
+declare const PHONE_MQ: string;
+declare function isPhone(): boolean;
+/** 雙指縮放／平移（src/ui/pinch.ts） */
+interface ViewZoom {
+  z: number;
+  x: number;
+  y: number;
+  key?: string;
+}
+declare const VIEW_ZOOM_MAX: number;
+declare function viewZoomNew(key?: string): ViewZoom;
+declare function viewZoomed(v: ViewZoom | null | undefined): boolean;
+declare function viewToWorld(v: ViewZoom | null | undefined, sx: number, sy: number): { x: number; y: number };
+declare function viewClamp(v: ViewZoom, w: number, h: number): ViewZoom;
+declare function viewZoomAt(v: ViewZoom, f: number, sx: number, sy: number, w: number, h: number, dx?: number, dy?: number): ViewZoom;
+declare function attachPinch(
+  el: HTMLElement,
+  h: {
+    start?: () => void;
+    move: (f: number, cx: number, cy: number, dx: number, dy: number) => void;
+    end?: () => void;
+  },
+): { active: () => boolean };
 /** 歷史性案件分階段開設規則（src/sim/hist-phase.ts） */
 type HistPhaseEvent =
   | { t: 'svStart'; sp: HistSpace }

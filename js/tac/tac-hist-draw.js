@@ -16,8 +16,8 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.fillStyle = '#0b1118';
   g.fillRect(0, 0, W, H);
 
-  // 手機窄畫面：精簡標題列、不畫底部集結／輜重列（改由下方觸控 Dock 與指揮面板處理）
-  const narrow = W < 600;
+  // 手機窄畫面或橫放矮畫面：精簡標題列、不畫底部集結／輜重列（改由下方觸控 Dock 與指揮面板處理）
+  const narrow = W < 600 || H < 420;
   const pad = Math.max(narrow ? 4 : 8, Math.min(16, W * 0.015));
   const hdrH = narrow ? 30 : 40;
 
@@ -28,7 +28,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   const dockH = narrow ? 0 : Math.max(70, Math.min(84, H * 0.145));
   const mapTop = hdrH + 8;
   const botAreaY = H - radioH - dockH - (narrow ? 4 : 8);
-  const availH = Math.max(210, botAreaY - mapTop - 6);
+  const availH = Math.max(narrow ? 120 : 210, botAreaY - mapTop - 6);
   const availW = Math.max(narrow ? 200 : 280, W - pad * 2);
   // 略微擴大 8x8 交通圖佔比以清晰呈現雙環路網、交警指揮與四層車流，同時保留兩側聯外幹道與周遭民宅上下文
   const mapW = narrow ? availW : Math.min(availW * 0.93, Math.max(availH * 1.28, availW * 0.85));
@@ -551,6 +551,43 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     g.lineWidth = B.mayday || cmd === 'player' ? 2.2 : 1.5;
     g.stroke();
 
+    // 矮卡片（手機橫放）：單列顯示區名、火勢與待救，右側兩顆小按鈕
+    if (cardH < 64) {
+      const bh = Math.max(16, Math.min(cardH - 4, 22)),
+        bw = Math.min(54, (cardW - 24) / 4),
+        by = cy + (cardH - bh) / 2,
+        rx2 = cx + cardW - bw - 3,
+        rx1 = rx2 - bw - 3;
+      g.fillStyle = '#f8fafc';
+      g.font = '700 10.5px ' + FONT;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      const nm =
+        String.fromCharCode(65 + i) +
+        '區 ' +
+        (B.done ? '✓' : fire >= 0.04 ? '🔥' + Math.round(fireR * 100) + '% ' : lk ? '☣ ' : '') +
+        '👥' +
+        left +
+        (B.mayday ? ' 🚨' : '');
+      g.fillText(tacHistFit(g, nm, rx1 - cx - 10), cx + 6, cy + cardH / 2);
+      g.fillStyle = 'rgba(30,41,59,.95)';
+      scRR(g, rx1, by, bw, bh, 4);
+      g.fill();
+      g.fillStyle = cmd === 'ai' ? 'rgba(217,119,6,.92)' : 'rgba(14,116,144,.88)';
+      scRR(g, rx2, by, bw, bh, 4);
+      g.fill();
+      g.fillStyle = '#fff';
+      g.font = '600 10px ' + FONT;
+      g.textAlign = 'center';
+      g.fillText(tacHistFit(g, '👁 巡視', bw - 4), rx1 + bw / 2, by + bh / 2);
+      g.fillText(tacHistFit(g, cmd === 'ai' ? '⚔ 接管' : '🤖 AI', bw - 4), rx2 + bw / 2, by + bh / 2);
+      TAC.hits.push({ t: 'hsec', i, x: rx1, y: by, w: bw, h: bh });
+      TAC.hits.push({ t: cmd === 'ai' ? 'htake' : 'hai', i, x: rx2, y: by, w: bw, h: bh });
+      TAC.hits.push({ t: 'hsec', i, x: cx, y: cy, w: rx1 - cx - 2, h: cardH });
+      g.restore();
+      continue;
+    }
+
     g.fillStyle = B.done ? 'rgba(52,211,153,.2)' : cmd === 'player' ? 'rgba(245,158,11,.2)' : 'rgba(56,189,248,.16)';
     scRR(g, cx + 2, cy + 2, cardW - 4, 24, 6);
     g.fill();
@@ -835,9 +872,7 @@ function tacHistStartDragFromUI(inc, stnKey, e) {
   const H = tacHistEnsure(inc);
   if (!H) return false;
   if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
-  const r = tcv.getBoundingClientRect();
-  const x = (e.clientX - r.left) / TAC_UIS;
-  const y = (e.clientY - r.top) / TAC_UIS;
+  const { x, y } = tacPt(e);
   H.drag = { stnKey, x0: x, y0: y, x, y, moved: true, fromUI: true };
   H.map.selStn = stnKey;
   if (H.routes) H.routes.mode = null;

@@ -193,6 +193,21 @@ function lint() {
   const SECONDARY = ['mode', 'wfs', 'wft', 'rmv', 'arradd']; // 搭配主要屬性一起使用，或不是按鈕（rmv 名冊移撥、arradd ARR 加車種皆為下拉，走 change 事件）
   const miss = [...used].filter((k) => !handled.has(k) && !SECONDARY.includes(k));
   ok('按鈕屬性都有點擊處理', !miss.length, miss);
+  // 手機版面斷點要和 src/ui/layout.ts 的 PHONE_MQ 一致（含手機橫放），不能只寫寬度
+  const cssBad = [];
+  for (const f of fs.readdirSync(path.join(root, 'css'))) {
+    if (!f.endsWith('.css')) continue;
+    const css = fs.readFileSync(path.join(root, 'css', f), 'utf8');
+    for (const m of css.matchAll(/@media\s*([^{]*)\{/g)) {
+      const q = m[1].replace(/\s+/g, '');
+      if (
+        /\(max-width:820px\)/.test(q) &&
+        !q.includes('(max-height:500px)and(pointer:coarse),(max-width:1024px)and(pointer:coarse)')
+      )
+        cssBad.push(f + ': ' + m[1].trim());
+    }
+  }
+  ok('CSS 手機斷點與 PHONE_MQ 一致（含手機橫放）', !cssBad.length, cssBad);
   const rnd = Object.keys(allSrcMap).filter((f) => f !== 'src/core/rng.ts' && /Math\.random\b/.test(allSrcMap[f]));
   ok('模擬亂數一律用 rng()（不直接用 Math.random）', !rnd.length, rnd);
   const dupTac = TAC_KINDS.filter((k, i) => TAC_KINDS.indexOf(k) !== i);

@@ -997,7 +997,7 @@ function tacHistMobDockHTML(inc, staged) {
 
 // 手機窄螢幕（與 CSS 斷點 820px 一致）
 function tacMob() {
-  return typeof matchMedia === 'function' && matchMedia('(max-width:820px)').matches;
+  return isPhone();
 }
 
 // 歷史性案件按鈕點擊處理（供 tac-view.js 統一分派）

@@ -5,7 +5,7 @@ let rh = '',
   dh = '',
   hud = '',
   mobTab = 'map';
-const isMob = () => window.innerWidth <= 820;
+const isMob = () => isPhone();
 function syncMobNav() {
   const app = $('app');
   if (!app) return;
@@ -49,7 +49,7 @@ function ui() {
   if (mainW && mainW.classList.contains('detw') !== detW) {
     mainW.classList.toggle('detw', detW);
     // 上下堆疊版面（821～1024px）：切到長頁時回到頂端，詳情欄就在眼前
-    if (detW && window.innerWidth > 820 && window.innerWidth <= 1024) window.scrollTo(0, 0);
+    if (detW && !isPhone() && window.innerWidth <= 1024) window.scrollTo(0, 0);
     if (typeof size === 'function') requestAnimationFrame(size);
   }
   const hqp = typeof hqPending === 'function' ? hqPending() : { total: (S.donations || []).length, tip: '' };
@@ -511,6 +511,33 @@ cv.addEventListener(
 );
 /** @type {{ x: number, y: number, cx: number, cy: number, m: number } | null} */
 let dg = null;
+// 以畫布點 (sx, sy) 為中心縮放（雙指捏合用）
+function setZoomAt(z, sx, sy) {
+  fly = null;
+  const old = cell(),
+    wx = cam.x + sx,
+    wy = cam.y + sy;
+  zoom = Math.max(0.12, Math.min(6, z));
+  zoomT = performance.now();
+  cam.x = (wx / old) * cell() - sx;
+  cam.y = (wy / old) * cell() - sy;
+  clamp();
+}
+// 兩指捏合縮放、兩指拖曳平移；一指仍是拖曳地圖與點選案件
+attachPinch(cv, {
+  start: () => {
+    dg = null;
+    cv.style.cursor = 'grab';
+  },
+  move: (f, cx, cy, dx, dy) => {
+    const rb = cv.getBoundingClientRect();
+    setZoomAt(zoom * f, ((cx - rb.left) / rb.width) * cw, ((cy - rb.top) / rb.height) * ch);
+    cam.x -= (dx / rb.width) * cw;
+    cam.y -= (dy / rb.height) * ch;
+    clamp();
+    dirty();
+  },
+});
 cv.addEventListener('pointerdown', (e) => {
   const rb = cv.getBoundingClientRect();
   if (mapOverlayHit(((e.clientX - rb.left) / rb.width) * cw, ((e.clientY - rb.top) / rb.height) * ch)) {

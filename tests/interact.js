@@ -6050,5 +6050,30 @@ check(
   histPhase53,
 );
 
+const zoom54 = (() => {
+  const sb = createAppSandbox({ seed: 54 });
+  return sb.run(`(() => {
+    const o = {};
+    const v = viewZoomNew('t');
+    viewZoomAt(v, 2, 100, 50, 400, 300);
+    const p = viewToWorld(v, 100, 50);
+    o.anchor = Math.abs(p.x - 100) < 1e-6 && Math.abs(p.y - 50) < 1e-6 && v.z === 2;
+    viewZoomAt(v, 10, 0, 0, 400, 300);
+    o.max = v.z === VIEW_ZOOM_MAX;
+    viewZoomAt(v, 1, 0, 0, 400, 300, -5000, -5000);
+    o.clamp = v.x <= 400 - 400 / v.z + 1e-6 && v.y <= 300 - 300 / v.z + 1e-6 && v.x >= 0 && v.y >= 0;
+    viewZoomAt(v, 0.01, 0, 0, 400, 300);
+    o.reset = v.z === 1 && v.x === 0 && v.y === 0 && !viewZoomed(v);
+    o.phone = typeof isPhone() === 'boolean' && PHONE_MQ.includes('pointer:coarse');
+    o.ok = o.anchor && o.max && o.clamp && o.reset && o.phone;
+    return o;
+  })()`);
+})();
+check(
+  '54. 雙指縮放檢視：以手指中點為中心縮放、最多 3 倍、平移不超出畫布、縮回 1 倍完全還原；手機版面判斷含手機橫放與平板',
+  zoom54.ok,
+  zoom54,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);
