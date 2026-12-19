@@ -72,6 +72,10 @@ function tacHistReqPolSup(inc, kind, silent) {
   const H = tacHistEnsure(inc);
   const P = tacHistPolSupEnsure(inc);
   if (!H || !P) return false;
+  if (kind === 'bao' && tacHistLv(H) < 1) {
+    if (!silent) msg = '保安警察大隊須宣告歷史性案件後由市府層級調度';
+    return false;
+  }
   const cfg = {
     traffic: {
       nKey: 'reqTrafficN',
@@ -326,6 +330,8 @@ function tacHistMapEnsure(inc) {
         col: def.col,
         police: 0,
         stations: [],
+        sv: 0,
+        rdy: {},
       };
     });
 
@@ -429,6 +435,7 @@ function tacHistMapEnsure(inc) {
       H.map.spaces.find((s) => s.side === arr && s.accepts.includes('stage')) ||
       H.map.spaces.find((s) => s.accepts.includes('stage'));
     if (stgSp) {
+      stgSp.sv = 2;
       stgSp.stations.push('stage');
       H.stageSide = stgSp.side;
     }
@@ -457,10 +464,10 @@ function tacHistGridDist(spA, spB) {
 
 // 計算氣瓶暨輜重區至醫療站／照護區／作業區的搬運距離與效率倍率（維持原有後勤難度節奏，僅等比適配 8x8 格距）
 function tacHistLogiDist(inc) {
-  const airSp = tacHistSpaceOf(inc, 'air');
-  const medSp = tacHistSpaceOf(inc, 'treat');
-  const med2Sp = tacHistSpaceOf(inc, 'treat2');
-  const rehSp = tacHistSpaceOf(inc, 'rehab');
+  const airSp = tacHistLiveOf(inc, 'air');
+  const medSp = tacHistLiveOf(inc, 'treat');
+  const med2Sp = tacHistLiveOf(inc, 'treat2');
+  const rehSp = tacHistLiveOf(inc, 'rehab');
   const coreD = airSp ? tacHistGridDist(airSp, null) : 4;
   let medD = airSp && medSp ? tacHistGridDist(airSp, medSp) : airSp ? 4 : 6;
   if (airSp && med2Sp) medD = Math.min(medD, tacHistGridDist(airSp, med2Sp));
@@ -493,6 +500,12 @@ function tacHistCanPlace(inc, stnKey, space) {
   if (!space) return { ok: false, why: '找不到目標空間' };
   const meta = tacHistStnMeta(stnKey);
   if (!meta) return { ok: false, why: '未知站點類型' };
+  if (tacHistLocked(inc.hist, stnKey)) {
+    return { ok: false, why: '「' + meta.n + '」須宣告歷史性案件後才能開設' };
+  }
+  if (tacHistSvOf(space) === 3) {
+    return { ok: false, why: space.name + '：' + (TAC_HIST_SV_NO[space.ty] || '管理單位婉拒借用') };
+  }
   if (!space.accepts.includes(stnKey)) {
     return { ok: false, why: space.name + '不接受設置「' + meta.n + '」' };
   }
@@ -507,6 +520,7 @@ function tacHistCanPlace(inc, stnKey, space) {
     return { ok: false, why: '主醫療站須與第二醫療站分開空間以利分流後送' };
   }
   const warn = [];
+  if (tacHistSvOf(space) !== 2) warn.push('尚未勘查，需先派員勘查／洽借');
   const ws = tacHistWindStatus(inc, space.side);
   if (
     ws === 'down' &&
@@ -553,7 +567,7 @@ function tacHistSyncStations(inc) {
   const Bs = tacHistBoards(inc);
   const placed = {};
   for (const sp of H.map.spaces) {
-    for (const k of sp.stations) placed[k] = sp;
+    for (const k of sp.stations) if (tacHistRdy(sp, k) >= 1) placed[k] = sp;
   }
 
   for (const k of ['icp', 'treat', 'treat2', 'rehab', 'stage', 'air', 'media', 'morgue', 'family', 'lz']) {
@@ -613,11 +627,26 @@ function tacHistPlaceStation(inc, stnKey, spaceId, silent) {
     if (!silent) msg = chk.why;
     return false;
   }
+  const meta0 = tacHistStnMeta(stnKey);
+  // 還沒勘查的空間：先派員勘查／洽借，完成後自動進駐
+  if (tacHistSvOf(sp) !== 2) {
+    if (!tacHistWant(inc, stnKey, sp.id, 0)) return false;
+    if (!silent) {
+      msg = '「' + (meta0 ? meta0.n : stnKey) + '」預定設於' + sp.name + '，勘查／洽借完成後自動進駐';
+    }
+    tTopH = tSideH = tBotH = '';
+    return true;
+  }
+  if (H.want) delete H.want[stnKey];
+  if (sp.stations.includes(stnKey)) return true;
   for (const s of H.map.spaces) {
     const idx = s.stations.indexOf(stnKey);
     if (idx >= 0) s.stations.splice(idx, 1);
+    if (s.rdy) delete s.rdy[stnKey];
   }
   sp.stations.push(stnKey);
+  if (!sp.rdy) sp.rdy = {};
+  sp.rdy[stnKey] = 0;
   if (H.windWarn) delete H.windWarn[stnKey];
   const need = tacHistSpacePolNeed(sp);
   if (sp.police < need) {
@@ -631,12 +660,12 @@ function tacHistPlaceStation(inc, stnKey, spaceId, silent) {
   if (!silent) {
     const warns = chk.warn || [];
     const wNote = warns.length ? '（⚠ ' + warns.join('、') + '）' : '';
-    msg = '已將「' + stnNm + '」設置於' + sp.name + wNote;
+    msg = '「' + stnNm + '」進駐' + sp.name + '，開始搭設' + wNote;
     radio(
       inc,
       '總指揮',
       stnNm +
-        '已進駐「' +
+        '進駐「' +
         sp.name +
         '」（' +
         TAC_SDN[sp.side] +
@@ -644,7 +673,7 @@ function tacHistPlaceStation(inc, stnKey, spaceId, silent) {
         sp.stations.length +
         '/' +
         sp.size +
-        '）' +
+        '），搭設中' +
         wNote +
         '。',
     );
@@ -658,7 +687,12 @@ function tacHistRemoveStation(inc, stnKey, silent) {
   const H = tacHistEnsure(inc);
   if (!H || !H.map) return false;
   let removed = false;
+  if (H.want && H.want[stnKey]) {
+    delete H.want[stnKey];
+    removed = true;
+  }
   for (const s of H.map.spaces) {
+    if (s.rdy) delete s.rdy[stnKey];
     const idx = s.stations.indexOf(stnKey);
     if (idx >= 0) {
       s.stations.splice(idx, 1);

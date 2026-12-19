@@ -1076,6 +1076,7 @@ const histCheck = sb.run(`(() => {
   tacHistMapEnsure(inc);
   const mapReady = Boolean(H && H.map && H.map.spaces.length >= 6 && H.map.hospExits.length >= 2);
   tacHistAutoPlanMap(inc, true);
+  tacHistFinishAll(inc); // 勘查／洽借與搭設需時，這裡直接完成
   // 驗證雙醫療站＋四動線自動規劃與評量
   tacHistRouteAutoOne(inc, 'fireIn', true);
   tacHistRouteAutoOne(inc, 'in', true);
@@ -2148,6 +2149,7 @@ const histCalCheck = (() => {
     reindex();
     tacInit(collapseInc);
     tacHistAutoUpwind(collapseInc, true);
+    tacHistFinishAll(collapseInc);
     const tabsH = tacHistTabsHTML(collapseInc);
     const cmdH = tacHistSideHTML(collapseInc);
     collapseInc.hist.ovTab = 'site';
@@ -5986,6 +5988,64 @@ check(
   '52. 帶線搜索：手上水線不放下、充水掩護，改派一般搜索才放下；收回水線：關瞄子、沿水帶拖出、屋外捲收，地上的水線移除、出水口空出',
   hose52.ok,
   hose52,
+);
+
+const histPhase53 = (() => {
+  const sb = createAppSandbox({ seed: 53 });
+  return sb.run(`(() => {
+    const o = {};
+    o.err = tacHistLaunchScenario('gasblast');
+    const inc = S.inc.find((x) => x.id === sel);
+    if (!inc) return o;
+    inc.rev = 1;
+    sendLv(inc, 2); reindex(); auto(inc); reindex();
+    tacOpen(inc);
+    const H = inc.hist;
+    if (!H) return o;
+    tacHistMapEnsure(inc);
+    o.lv0 = H.lv === 0;
+    const sps = H.map.spaces;
+    o.unknown = sps.filter((s) => s.sv === 0).length;
+    const mediaSp = sps.find((s) => s.accepts.includes('media'));
+    o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
+    o.baoLocked = !tacHistReqPolSup(inc, 'bao', true);
+    const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !tacHistSvFail(inc, s));
+    const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
+    o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');
+    run(sp0.svD + 0.5);
+    o.surveyed = sp0.sv === 2 && tacHistSpaceOf(inc, 'icp') === sp0 && !H.want.icp;
+    o.building = tacHistRdy(sp0, 'icp') < 1 && !tacHistLiveOf(inc, 'icp') && !tacHistBoards(inc).some((B) => B.st && B.st.icp && B.st.icp.histOv);
+    run(TAC_HIST_SETUP_T.icp + 1);
+    o.live = !!tacHistLiveOf(inc, 'icp') && tacHistBoards(inc).every((B) => B.st && B.st.icp && B.st.icp.histOv);
+    // 同時最多兩組勘查，其餘排隊
+    const rest = sps.filter((s) => s.sv === 0);
+    for (const s of rest.slice(0, 3)) tacHistSurvey(inc, s.id, true);
+    o.conc = sps.filter((s) => s.sv === 1).length === 2 && H.svQ.length === 1;
+    // 婉拒借用：洽借失敗的空間不能設站
+    const bad = sps.find((s) => s.sv !== 2 && tacHistSvFail(inc, s));
+    if (bad) {
+      tacHistSurvey(inc, bad.id, true);
+      run(120);
+      o.refused = bad.sv === 3 && !tacHistCanPlace(inc, bad.accepts[0], bad).ok;
+    } else o.refused = 'none';
+    // 宣告後解鎖
+    o.decl = tacHistDeclare(inc, true) && H.lv === 1 && tacHistCanPlace(inc, 'media', sps.find((s) => s.sv === 2 && s.accepts.includes('media')) || mediaSp).why.indexOf('宣告') < 0;
+    // 智慧配置：已勘查空間直接搭設、未勘查的先派員，完成後自動進駐；留在原地的站保留進度
+    tacHistAutoPlanMap(inc, true);
+    const icpSp = tacHistSpaceOf(inc, 'icp');
+    o.keep = icpSp !== sp0 || tacHistRdy(sp0, 'icp') >= 1;
+    run(240);
+    const want = Object.keys(H.want || {});
+    o.autoDone = !!tacHistSpaceOf(inc, 'treat') && want.length === 0 && !!tacHistLiveOf(inc, 'treat');
+    o.ok = !o.err && o.lv0 && o.unknown >= 6 && o.mediaLocked && o.baoLocked && o.pend && o.surveyed && o.building &&
+      o.live && o.conc && o.refused && o.decl && o.keep && o.autoDone;
+    return o;
+  })()`);
+})();
+check(
+  '53. 歷史性案件分階段開設：一開始是多分區事故（媒體區、保安大隊鎖住），宣告後解鎖；周邊空間要先派員勘查／洽借（同時兩組、其餘排隊，部分空間會被婉拒），站點進駐後要搭設時間，搭好才生效；智慧配置會先派員勘查再自動進駐',
+  histPhase53.ok,
+  histPhase53,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

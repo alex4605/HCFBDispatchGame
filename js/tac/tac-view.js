@@ -748,6 +748,8 @@ const TAC_CLICK = [
   'thhold',
   'thotab',
   'thauto',
+  'thlv',
+  'thsv',
   'thmorg',
   'thsup',
   'thpress',

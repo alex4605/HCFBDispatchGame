@@ -6,9 +6,12 @@
 function tacHistLzCall(inc, mode, silent) {
   const H = tacHistEnsure(inc);
   if (!H || !H.lz) return false;
-  const lzSp = tacHistSpaceOf(inc, 'lz');
+  const lzSp = tacHistLiveOf(inc, 'lz');
   if (!lzSp) {
-    if (!silent) msg = '請先將「降落場」配置於開闊空間（操場／停車場／體育館／碼頭等）';
+    if (!silent)
+      msg = tacHistSpaceOf(inc, 'lz')
+        ? '降落場仍在搭設中，完成後才能起降'
+        : '請先將「降落場」配置於開闊空間（操場／停車場／體育館／碼頭等）';
     return false;
   }
   const need = tacHistSpacePolNeed(lzSp);
@@ -124,14 +127,14 @@ function tacHistChatterStep(inc, dt, activePlayer) {
     ]);
   }
   if (H.family) {
-    const famSp = tacHistSpaceOf(inc, 'family');
+    const famSp = tacHistLiveOf(inc, 'family');
     if (!famSp && H.family.intrusionRisk > 0.35) {
       lines.push(['醫療站', '多名焦急家屬在醫療站入口詢問傷患名單，建議開設家屬等候區引導。']);
     } else if (famSp) {
       lines.push(['家屬等候區', '家屬均已引導至等候區查核名單，現場情緒平穩。']);
     }
   }
-  if (H.lz && tacHistSpaceOf(inc, 'lz')) {
+  if (H.lz && tacHistLiveOf(inc, 'lz')) {
     const hs = H.lz.heli.st;
     lines.push([
       '降落場',
@@ -220,8 +223,8 @@ function tacHistOpsStep(inc, dt, activePlayer) {
   const Bs = tacHistBoards(inc);
 
   // 1) 集結區志工陸續集結報到（上限 12 人，設於捷運站／學校／廣場更快）
-  if (H.vol && tacHistSpaceOf(inc, 'stage') && H.vol.total < (H.vol.max || 12)) {
-    const stgSp = tacHistSpaceOf(inc, 'stage');
+  if (H.vol && tacHistLiveOf(inc, 'stage') && H.vol.total < (H.vol.max || 12)) {
+    const stgSp = tacHistLiveOf(inc, 'stage');
     const rate = stgSp && (stgSp.ty === 'mrtplaza' || stgSp.ty === 'school' || stgSp.ty === 'plaza') ? 1.35 : 1;
     H.vol.musterT -= dt * rate;
     if (H.vol.musterT <= 0) {
@@ -307,7 +310,7 @@ function tacHistOpsStep(inc, dt, activePlayer) {
   if (H.family) {
     const F = H.family;
     if (F.cd > 0) F.cd = Math.max(0, F.cd - dt);
-    const famSp = tacHistSpaceOf(inc, 'family');
+    const famSp = tacHistLiveOf(inc, 'family');
     const totCase = Bs.reduce((a, b) => a + (b.resc || 0) + (b.lost || 0), 0) + (H.med ? H.med.queue.length : 0);
     const targetFam = Math.min(10, Math.floor(totCase * 0.45));
     if (F.waiting + F.reunited < targetFam) {
@@ -520,7 +523,7 @@ function tacHistReport(inc, B, sc, notes) {
       );
     }
   }
-  if (H.family && tacHistSpaceOf(inc, 'family')) {
+  if (H.family && tacHistLiveOf(inc, 'family')) {
     hs += 4;
     notes.push('✓ 開設家屬等候區妥善引導查核名單，避免家屬湧入醫療站');
   }

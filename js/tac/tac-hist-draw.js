@@ -278,6 +278,15 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     const need = tacHistSpacePolNeed(sp);
     const lowPol = sp.stations.length > 0 && sp.police < need;
     const dropChk = activeStn ? tacHistCanPlace(inc, activeStn, sp) : null;
+    const sv = tacHistSvOf(sp);
+    const svTag =
+      sv === 0
+        ? '？未勘查'
+        : sv === 1
+          ? '🔍勘查 ' + Math.round(((sp.svT || 0) / (sp.svD || 30)) * 100) + '%'
+          : sv === 3
+            ? '✕婉拒借用'
+            : '';
 
     g.save();
     g.fillStyle = sp.col || '#1f2937';
@@ -300,6 +309,24 @@ function tacHistDrawOverview(g, W, H, inc, T) {
       g.textAlign = 'left';
       g.textBaseline = 'middle';
       g.fillText((sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+      if (svTag) {
+        g.fillStyle = sv === 1 ? '#7dd3fc' : sv === 3 ? 'rgba(252,165,165,.8)' : 'rgba(148,163,184,.75)';
+        g.font = '600 9px ' + FONT;
+        const wk = HS.want ? Object.keys(HS.want).filter((k) => HS.want[k].sp === sp.id) : [];
+        g.fillText(
+          svTag + (wk.length ? ' → ' + wk.map((k) => tacHistStnMeta(k)?.sh || k).join('/') : ''),
+          sx + 5,
+          sy + 24,
+          sw - 10,
+        );
+        if (sv === 1) {
+          const pw = sw - 10;
+          g.fillStyle = 'rgba(56,189,248,.25)';
+          g.fillRect(sx + 5, sy + 31, pw, 3);
+          g.fillStyle = '#38bdf8';
+          g.fillRect(sx + 5, sy + 31, pw * Math.min(1, (sp.svT || 0) / (sp.svD || 30)), 3);
+        }
+      }
       TAC.hits.push({ t: 'hsite', spId: sp.id, x: sx, y: sy, w: sw, h: sh });
       g.restore();
       continue;
@@ -390,7 +417,16 @@ function tacHistDrawOverview(g, W, H, inc, T) {
             : sk === 'family' && HS.family && HS.family.waiting
               ? ' ' + HS.family.waiting
               : '';
-        g.fillText(stM.ic + (bW >= 42 ? stM.sh : '') + extra, bx + bW / 2, bY + bH / 2, bW - 3);
+        const rd = tacHistRdy(sp, sk);
+        if (rd < 1) {
+          // 搭設中：底部進度條＋百分比
+          g.fillStyle = 'rgba(251,191,36,.25)';
+          g.fillRect(bx + 2, bY + bH - 4, bW - 4, 2.5);
+          g.fillStyle = '#fbbf24';
+          g.fillRect(bx + 2, bY + bH - 4, (bW - 4) * rd, 2.5);
+          g.fillStyle = '#fde68a';
+          g.fillText(stM.ic + '🏗' + Math.round(rd * 100) + '%', bx + bW / 2, bY + bH / 2 - 1, bW - 3);
+        } else g.fillText(stM.ic + (bW >= 42 ? stM.sh : '') + extra, bx + bW / 2, bY + bH / 2, bW - 3);
         TAC.hits.push({ t: 'hstn_badge', k: sk, spId: sp.id, x: bx, y: bY, w: bW, h: bH });
       });
 
@@ -401,10 +437,11 @@ function tacHistDrawOverview(g, W, H, inc, T) {
         g.fillText((lowPol ? '⚠缺警 ' : '👮警 ') + sp.police + '/' + need, sx + 5, sy + sh - 7, sw - 10);
       }
     } else if (sh >= 52) {
-      g.fillStyle = 'rgba(203,213,225,.6)';
+      g.fillStyle = svTag ? (sv === 3 ? '#fca5a5' : '#7dd3fc') : 'rgba(203,213,225,.6)';
       g.font = '8.5px ' + FONT;
       g.fillText(
-        '可設：' +
+        (svTag ? svTag + ' · ' : '') +
+          '可設：' +
           sp.accepts
             .slice(0, 3)
             .map((k) => tacHistStnMeta(k)?.sh || k)

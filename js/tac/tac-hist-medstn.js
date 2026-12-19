@@ -234,8 +234,8 @@ function tacHistMedStep(inc, dt, activePlayer) {
   if (!H || !H.med || !H.map || dt <= 0) return;
   const M = H.med;
   const Bs = tacHistBoards(inc);
-  const medSp = tacHistSpaceOf(inc, 'treat');
-  const med2Sp = tacHistSpaceOf(inc, 'treat2');
+  const medSp = tacHistLiveOf(inc, 'treat');
+  const med2Sp = tacHistLiveOf(inc, 'treat2');
   const hasTreat = !!(medSp || med2Sp);
   const dualTreat = !!(medSp && med2Sp);
   const isClinicLike = (sp) => sp && (sp.ty === 'clinic' || sp.ty === 'stationhall' || sp.ty === 'terminal');
@@ -609,7 +609,9 @@ function tacHistMedStep(inc, dt, activePlayer) {
   }
 
   // 6) 若無人在總覽操作（背景 AI），自動啟動建議配置避免醫療站長期空置
-  if (!activePlayer && !hasTreat && (M.queue.length > 0 || M.intake.length > 0)) {
+  const treatPlanned =
+    tacHistSpaceOf(inc, 'treat') || tacHistSpaceOf(inc, 'treat2') || (H.want && (H.want.treat || H.want.treat2));
+  if (!activePlayer && !treatPlanned && (M.queue.length > 0 || M.intake.length > 0)) {
     tacHistAutoPlanMap(inc, true);
   }
 }

@@ -95,6 +95,7 @@
   "js/tac/tac-hist-space.js",
   "js/tac/tac-hist-med.js",
   "js/tac/tac-hist-medstn.js",
+  "js/tac/tac-hist-phase.js",
   "js/tac/tac-hist-stn-kit.js",
   "js/tac/tac-hist-stn-shell.js",
   "js/tac/tac-hist-stn.js",

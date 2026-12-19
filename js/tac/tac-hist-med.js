@@ -430,13 +430,28 @@ function tacHistAutoPlanMap(inc, silent) {
   if (!H) return false;
   tacHistMapEnsure(inc);
   const M = H.map;
+  // 記住原本站點位置：同一站留在原空間時保留搭設進度
+  /** @type {Record<string, string>} */
+  const prev = {};
+  /** @type {Record<string, number>} */
+  const prevRdy = {};
   for (const sp of M.spaces) {
+    for (const k of sp.stations) {
+      prev[k] = sp.id;
+      prevRdy[k] = tacHistRdy(sp, k);
+    }
     sp.stations = [];
     sp.police = 0;
+  }
+  if (H.want) {
+    for (const k of Object.keys(H.want)) if (H.want[k].auto) delete H.want[k];
   }
 
   const scoreSpace = (sp, stnKey) => {
     if (!sp.accepts.includes(stnKey) || sp.stations.length >= sp.size) return -999;
+    if (tacHistSvOf(sp) === 3 || tacHistLocked(H, stnKey)) return -999;
+    // 玩家已預定的站點不重排
+    if (H.want && H.want[stnKey]) return -999;
     if (stnKey === 'treat2' && sp.stations.includes('treat')) return -999;
     const ws = tacHistWindStatus(inc, sp.side);
     let sc = 0;
@@ -488,6 +503,10 @@ function tacHistAutoPlanMap(inc, silent) {
       sc -= tacHistGridDist(sp, null) * 4;
     }
     sc += (sp.size - sp.stations.length) * 3;
+    // 已勘查可用的空間省下勘查時間；原地不動省下重新搭設
+    const sv = tacHistSvOf(sp);
+    sc += sv === 2 ? 14 : sv === 1 ? 6 : 0;
+    if (prev[stnKey] === sp.id) sc += prevRdy[stnKey] >= 1 ? 30 : 10;
     return sc;
   };
 
@@ -501,6 +520,25 @@ function tacHistAutoPlanMap(inc, silent) {
     if (best && scoreSpace(best, k) > -500) {
       best.stations.push(k);
     }
+  }
+  // 未勘查的空間先派員勘查，完成後再重新配置；已勘查的直接進駐並開始搭設
+  for (const sp of M.spaces) {
+    if (!sp.rdy) sp.rdy = {};
+    if (tacHistSvOf(sp) !== 2) {
+      for (const k of sp.stations) {
+        tacHistWant(inc, k, sp.id, 1);
+        // 原本已在運作的站點先留在原地，新空間勘查完成再重新配置
+        const old = prev[k] && M.spaces.find((s) => s.id === prev[k]);
+        if (old && !old.stations.includes(k)) {
+          old.stations.push(k);
+          if (!old.rdy) old.rdy = {};
+          if (prevRdy[k] < 1) old.rdy[k] = prevRdy[k];
+        }
+      }
+      sp.stations = [];
+    }
+    for (const k of sp.stations) if (prev[k] !== sp.id) sp.rdy[k] = 0;
+    for (const k of Object.keys(sp.rdy)) if (!sp.stations.includes(k)) delete sp.rdy[k];
   }
 
   let polLeft = tacHistPoliceCap(inc);
