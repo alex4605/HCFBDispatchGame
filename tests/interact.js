@@ -5809,13 +5809,22 @@ const speed49 = (() => {
     o.cur = speedWatch(st());
     S.inc.push({ id: 99999, k: 'mfire', train: 1 });
     o.train = speedWatch(st());
+    setSimSpeed(1);
+    const gi = GUIDE_STEPS.findIndex((x) => x.ff);
+    GUIDE = { i: gi, off: false, base: { score: 1e9, ems: 0, cert: 0 } };
+    o.guideEff = spdEff();
+    o.guideOn = spdGuideOn();
+    spdGuideOff();
+    o.guideOffEff = spdEff();
+    GUIDE.off = true;
     setSimSpeed(4);
     reset(S.seed);
     o.afterReset = getSimSpeed();
     o.ok = o.lv.join() === '2,4,4,1' && o.up.join() === '2,4,4,1' && o.down === 1 &&
       o.base === '' && o.same === '' && o.newCall === '新的 119 進線' && o.autoCall === '' && o.autoMajor === '重大案件進線' &&
       o.req === '現場請求' && o.reqSame === '' && o.mayday === 'MAYDAY' && o.quakeHidden === '' &&
-      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1;
+      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1 &&
+      o.guideEff === 4 && o.guideOn === true && o.guideOffEff === 1;
     return o;
   })()`);
 })();
@@ -5830,7 +5839,7 @@ check(
   tweak48,
 );
 check(
-  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、重新開局回到 1×',
+  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、新手引導自動加速時實際速度同步顯示且可由速度鈕關掉、重新開局回到 1×',
   speed49.ok,
   speed49,
 );

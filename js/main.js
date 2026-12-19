@@ -272,7 +272,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
     e.preventDefault();
-    stepSimSpeed(e.key === '+' || e.key === '=' ? 1 : -1);
+    const up = e.key === '+' || e.key === '=';
+    // 新手引導自動加速中按「-」：關掉引導加速，回到自己設定的速度
+    if (!up && spdGuideOn()) spdGuideOff();
+    else stepSimSpeed(up ? 1 : -1);
     spdSync();
     return;
   }
@@ -319,17 +322,48 @@ function spdMajor(inc) {
   const d = KIND[inc.k];
   return (d && d.lv >= 1) || (inc.al || 0) >= 2 || !!inc.sd || !!(inc.pm && inc.pm.ohca);
 }
-/** 頂欄速度鈕顯示目前檔位 */
+/** 新手引導的自動加速倍數（沒有時為 1） */
+function spdGuide() {
+  return typeof guideFF === 'function' ? guideFF() : 1;
+}
+/** 新手引導的自動加速是否正在主導目前速度 */
+function spdGuideOn() {
+  return spdGuide() > getSimSpeed();
+}
+/** 實際的戰略速度：玩家設定與新手引導自動加速取大者 */
+function spdEff() {
+  return Math.max(spdGuide(), getSimSpeed());
+}
+/** 關掉新手引導這一步的自動加速 */
+function spdGuideOff() {
+  GUIDE.noFF = true;
+  guideSave();
+  dirty();
+}
+let spdShown = '';
+/** 頂欄速度鈕顯示實際速度（含新手引導自動加速），有變化才更新 */
 function spdSync() {
   const b = $('btnSpd');
   if (!b) return;
-  const v = getSimSpeed();
+  const v = spdEff(),
+    g = spdGuideOn(),
+    k = v + (g ? 'g' : '');
+  if (k === spdShown) return;
+  const was = spdShown;
+  spdShown = k;
   b.textContent = v + '×';
   b.classList.toggle('on', v > 1);
-  b.setAttribute('aria-label', '遊戲速度 ' + v + ' 倍');
+  b.classList.toggle('guide', g);
+  b.setAttribute('aria-label', '遊戲速度 ' + v + ' 倍' + (g ? '（新手引導自動加速）' : ''));
+  b.title = g
+    ? '新手引導正在自動以 ' + v + ' 倍速等待結案；點此或按 - 恢復正常速度'
+    : '戰略模式遊戲速度（+／- 鍵）：新進線、現場請求、MAYDAY 或災害時自動回到 1×；派遣員自動派遣時，一般進線不降速';
+  if (g && was && !was.endsWith('g'))
+    uiToast('新手引導：自動 ' + v + '×', '等待案件結案中，點右上角速度鈕可恢復正常速度', 'info', 3500);
 }
 $('btnSpd').onclick = () => {
-  stepSimSpeed(1, true);
+  if (spdGuideOn()) spdGuideOff();
+  else stepSimSpeed(1, true);
   spdSync();
 };
 $('btnHQ').onclick = () => {
@@ -784,7 +818,7 @@ function loop(ts) {
       if (TAC.open) step(dt * TAC.spd);
       else {
         // 快轉拆成多步、每步同樣的 dt，同一種子結果不變（新手引導「等案件結案」也會自動快轉）
-        const ff = Math.max(typeof guideFF === 'function' ? guideFF() : 1, getSimSpeed());
+        const ff = spdEff();
         for (let i = 0; i < ff; i++) step(dt);
       }
     }
@@ -800,6 +834,7 @@ function loop(ts) {
       spdSync();
       uiToast('速度回到 1×', slow, 'info', 2500);
     }
+    spdSync();
     trainStep();
     if (TAC.open) drawTac();
     else {
