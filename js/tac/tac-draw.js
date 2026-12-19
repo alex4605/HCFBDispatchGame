@@ -150,7 +150,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     g.textBaseline = 'middle';
     g.fillText(lb, e[0], e[1]);
   }
-  // 畫面外的車：各自分配道路末端附近的一個位置（往畫面外方向排開，不再全部疊在標示點上）
+  // 畫面外的車：各自分配道路末端附近的一個位置（往畫面外方向排開，避免全部疊在標示點上）
   {
     const cnt = {};
     for (const o of PL.off) {

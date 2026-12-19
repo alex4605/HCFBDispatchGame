@@ -460,7 +460,7 @@ const EMS_ORDER_SPD_CAP = 0.25;
 const EMS_SYS_SPD_CAP = 0.15;
 const EMS_ROSC_CAP = 0.2;
 
-/** 無 MED 診斷時的保守分類（整詞比對，不再用「燒／壓／傷」單字） */
+/** 無 MED 診斷時的保守分類（整詞比對，不用「燒／壓／傷」單字，避免誤判） */
 /** @type {Array<[RegExp, string]>} */
 const EMS_TAG_FALLBACK = [
   [/心肌梗塞|胸痛|冠心症/, 'acs'],

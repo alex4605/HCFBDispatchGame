@@ -1,6 +1,6 @@
-// 供水計畫（規格見 docs/spec-water-mvc.md 的 A 節）
+// 供水計畫（設計見 docs/design-water-road.md 的 A 節）
 // 出動時決定的水源條件收進同一份 inc.wsp，戰略層（進水量、供水角色、面板）與戰術層（消防栓位置、吸水、供水能力）都從這裡讀。
-// P1b：中繼台數與供水管線的流量上限改用 A3 的水力公式（摩擦損失、幫浦出水壓、進水端餘壓），同管網共用分流，
+// 中繼台數與供水管線的流量上限依 A3 的水力公式（摩擦損失、幫浦出水壓、進水端餘壓），同管網共用分流，
 // 前線可帶線數（lineCap）由進水量、水箱緩衝與出水口數推導。
 // 注意：建立與讀取都不可呼叫 rng()，否則會改變後續所有案件。
 'use strict';
@@ -26,7 +26,7 @@ const WS_SUP_N = 2,
 const WS_ELEV_P = 0.1;
 /** 吸水的吸程損失 */
 const WS_DRAFT_F = 0.92;
-/** 大口徑供水帶（LDH）摩擦係數：約 65 mm 的九分之一；LDH 以單線供水（P3） */
+/** 大口徑供水帶（LDH）摩擦係數：約 65 mm 的九分之一；LDH 以單線供水 */
 const WS_CLDH = 0.0009;
 /** 大轉小（65 mm 接分水器分兩條 38 mm）：每線用水 1.2 條、滅火效果 1.15 條（38 mm 射程與穿透較差） */
 const WS_WYE_W = 1.2,
@@ -157,7 +157,7 @@ const wspHooks = (inc) => wspChain(inc).n > 0;
 
 /**
  * 供水角色：鏈上的佔水車（含中繼）與攻擊車；面板與現場畫面共用。pumps 為在場作業中的幫浦車（不含水庫車）。
- * P1a 依到場順序自動編鏈（與原本 waterRoles 相同），並把結果記在鏈上供面板與戰術層讀取。
+ * 依到場順序自動編鏈（佔水、中繼、攻擊），並把結果記在鏈上供面板與戰術層讀取。
  * @param {Incident} inc @param {Unit[]} pumps
  */
 function wspRoles(inc, pumps) {
@@ -167,7 +167,7 @@ function wspRoles(inc, pumps) {
   const ch = wspChain(inc),
     n = ch.n,
     c2 = wspOf(inc).chains[1],
-    // 第二條鏈（P3）：主鏈編滿後，留至少一台攻擊車，其餘依序編入
+    // 第二條鏈：主鏈編滿後，留至少一台攻擊車，其餘依序編入
     n2 = c2 && n ? Math.max(0, Math.min(c2.n, pumps.length - n - 1)) : 0;
   let sup, atk;
   /** @type {Unit[]} */
@@ -219,7 +219,7 @@ function wspActSrc(o) {
   return r;
 }
 /**
- * 同一管網共用分流：同一支消防栓每案算 1，同管網其他消防栓每案算 0.5（同一支栓的數值與原本相同）
+ * 同一管網共用分流：同一支消防栓每案算 1，同管網其他消防栓每案算 0.5
  * @param {Incident} inc
  */
 function wspShare(inc) {
@@ -264,7 +264,7 @@ function wspSrcSup(inc, s, P, hose, sh) {
   if (s.kind === 'draft') return Math.min(q * WS_DRAFT_F, wspChainCap(s.m, P, s.elev, hose));
   return Math.min(q * sh, wspChainCap(s.m, P, s.elev, hose));
 }
-/** 第二條供水鏈送來的水（P3 雙鏈）：要等主鏈的幫浦車都編滿，多出來的才給第二條鏈 @param {Incident} inc */
+/** 第二條供水鏈送來的水（雙鏈）：要等主鏈的幫浦車都編滿，多出來的才給第二條鏈 @param {Incident} inc */
 function wspSup2(inc) {
   const w = wspOf(inc),
     c = w.chains[1];
@@ -283,7 +283,7 @@ function wspSupply(inc, P) {
   const s = wspSrc(inc),
     w = wspOf(inc);
   if (s.kind === 'fill' || s.kind === 'shuttle') return s.q;
-  // 水源狀況（P2）：消防栓無水、供水線爆管、濾水器堵塞時主鏈斷水；壓力不足只剩一半。第二條鏈另外加（P3）
+  // 水源狀況：消防栓無水、供水線爆管、濾水器堵塞時主鏈斷水；壓力不足只剩一半。第二條鏈另外加（P3）
   const v =
     w.burst > 0 || w.clog > 0
       ? 0

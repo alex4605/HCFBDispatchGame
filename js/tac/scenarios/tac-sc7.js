@@ -423,7 +423,7 @@ function tacSc7Post(inc, B, T, seed) {
     return d;
   }
   if (k === 'scaffold') {
-    // 雙威脅：高樓外牆懸空工人（原本 ledge）＋ 1F 崩塌鷹架瓦礫壓傷（需支撐＋破壞救援）
+    // 雙威脅：高樓外牆懸空工人（同 ledge 情境）＋ 1F 崩塌鷹架瓦礫壓傷（需支撐＋破壞救援）
     const r1 = rooms.filter((n) => n.wins && n.wins.length);
     const g0 = pk(r1.length ? r1 : rooms);
     const gx = cel(B.bf, g0.c);

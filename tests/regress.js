@@ -3128,7 +3128,7 @@ function lint() {
           };
         })(),
         tacBugAndHist: (() => {
-          // 1) Bug 1: plug 止漏進度應讀取 B.leak.pw，不再卡 0%
+          // 1) plug 止漏進度讀取 B.leak.pw，不會卡在 0%
           const incP = { id: 99101, k: 'chemfire', pm: {}, log: [], need: [], rev: 1 };
           const BP = {
             F: 1,
@@ -3169,7 +3169,7 @@ function lint() {
           BP.sq.push(qP);
           tacPlug(incP, BP, qP, 7);
           const plugProg = tacTaskProg(incP, BP, qP);
-          // 2) Bug 2: 整裝儲存 rdyDur，途中開集結區縮短剩餘時間且進度條不歸零
+          // 2) 整裝儲存 rdyDur，途中開集結區縮短剩餘時間且進度條不歸零
           const prevT = S.t;
           S.t = 100;
           const qG = {
@@ -3200,7 +3200,7 @@ function lint() {
           tacParkStep(incP, BP, 0.1);
           const gearAfterStage = tacTaskProg(incP, BP, qG);
           const rdyShortened = qG.rdy < initRdy;
-          // 3) Bug 3: 大量除污（mdecon）可同時 3 組除污、第 4 組排隊
+          // 3) 大量除污（mdecon）可同時 3 組除污、第 4 組排隊
           BP.st.decon = { side: 'n' };
           BP.dcn = { mode: 'wet', side: 'n' };
           BP.wind = { d: [0, 1], nm: '北風' };

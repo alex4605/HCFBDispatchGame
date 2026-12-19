@@ -1,4 +1,4 @@
-// 車禍救助：道路帶狀場面（規格 docs/spec-water-mvc.md 的 B 節，P1）
+// 車禍救助：道路帶狀場面（設計見 docs/design-water-road.md 的 B 節）
 // 救援、醫療、油料外洩照舊使用邏輯格（B.cells）；這裡另外維護一條沿行車方向的道路模型 B.traf.rd：
 // 封閉車道（範本）、每台車停在道路上的哪裡（上游為正、下游為負，單位公尺），
 // 由此推算屏障車、預警距離與二次事故風險，以及救護車裝載與離場的快慢。
@@ -209,7 +209,7 @@ function tacRoadTpl(B, t, quiet) {
 }
 /** 車道是否封閉 @param {TacRoad} rd @param {number} l */
 const tacRdClosed = (rd, l) => rd.cl.includes(l);
-/** 本向車道是否全部封閉（後到車輛要繞道或等候，P2 再接到場時間） @param {TacRoad} rd */
+/** 本向車道是否全部封閉（後到車輛要繞道或等候） @param {TacRoad} rd */
 const tacRdAllClosed = (rd) => rd.cl.filter((x) => x >= 0).length >= rd.ln && rd.tpl !== 'contra';
 
 /** 現場作業中、要停在道路上的車（不含已離場的救護車） @param {Incident} inc */
@@ -396,7 +396,7 @@ function tacRoadRisk(inc, B) {
     }
     if (p.x > rd.Z && (tacRdClosed(rd, p.ln) || p.ln < 0) && !isAmb(u)) warnX = Math.max(warnX, p.x);
   }
-  // 高公局防撞緩衝車（P2）：在作業區上游的封閉車道就是最好的屏障
+  // 高公局防撞緩衝車：在作業區上游的封閉車道就是最好的屏障
   const tma =
     rd.tma === 2 && rd.tmaP && rd.tmaP.x > rd.Z && (tacRdClosed(rd, rd.tmaP.ln) || rd.wk.includes(rd.tmaP.ln));
   if (tma) {
@@ -406,7 +406,7 @@ function tacRoadRisk(inc, B) {
   // 交通錐：屏障車後方約 20 m；有導引車就一路佈到導引車
   if (blkU) warnX = Math.max(warnX, rd.pos[blkU.id].x + 20);
   if (tma) warnX = Math.max(warnX, rd.tmaP.x + 20);
-  // 回堵時車尾也要預警：沒有警方在車尾疏導，所需長度隨排隊長度往上游延伸（P2）
+  // 回堵時車尾也要預警：沒有警方在車尾疏導，所需長度隨排隊長度往上游延伸
   const needQ = need + (inc.pol === 2 ? 0 : 0.5 * Math.min(rd.qL || 0, 800));
   const cov = Math.max(0, Math.min(1, (warnX - rd.Z) / needQ + (rd.cms ? 0.35 : 0))),
     warnF = TAC_RD_PWARN * cov,
@@ -489,7 +489,7 @@ function tacRoadStep(inc, B) {
   }
   if (!R.ex.length || r >= R.pTot) return;
   const q = R.ex[Math.min(R.ex.length - 1, Math.floor((r / R.pTot) * R.n))];
-  if (!q) return; // 撞到的是停在開放車道旁的人員：P1 以示警為主，下一秒再判定
+  if (!q) return; // 撞到的是停在開放車道旁的人員：以示警為主，下一秒再判定
   const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
   q.hp -= 0.45 * hm;
   rd.hit = (rd.hit || 0) + 1;

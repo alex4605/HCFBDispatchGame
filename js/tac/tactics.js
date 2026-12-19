@@ -17,7 +17,7 @@ function tacCapAll(inc, B) {
   return L;
 }
 function tacLines(inc, B, dt) {
-  // 大轉小（供水計畫 P3）：屋外段改 65 mm 幹線到分水器，攻擊線的屋外水帶損失減半
+  // 大轉小（供水計畫）：屋外段改 65 mm 幹線到分水器，攻擊線的屋外水帶損失減半
   B.wye = inc.wsp && inc.wsp.wye ? 1 : 0;
   const L = tacCapAll(inc, B);
   if (B.hyd && !tacHydOK(inc, B) && !B.hydW && B.sq.some((q) => q.ty === 'pump')) {
@@ -286,7 +286,7 @@ const tacLeakOn = (B) => !!(B.leak && B.leak.on && !B.leak.np);
 const tacVapLeft = (B) =>
   !!(B.chem && B.chem.vap && B.cells.some((x) => (x.cz || 0) > 0.1)) ||
   !!(B.chk && (tacCel(B, B.chk.f, B.chk.c).sl < 1 || !B.chk.pol));
-// 由 stepIncident 呼叫：取代原本的抽象進度
+// 由 stepIncident 呼叫：有戰術現場的案件改由戰術模擬推進，不走抽象進度
 function tacIncident(inc, dt, first, flow) {
   tacAIRun = 1;
   try {

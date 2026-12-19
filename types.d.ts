@@ -239,11 +239,11 @@ interface WaterSource {
   /** 可供水量（遊戲流量單位，同 LPS） */
   q: number;
   nm: string;
-  /** 管網編號（P1b 起用於分流） */
+  /** 管網編號（用於同管網分流） */
   main: string | null;
   /** 高低差（公尺） */
   elev: number;
-  /** 水源狀況（P2）：dry 無水、low 壓力不足、blk 被車擋住 */
+  /** 水源狀況：dry 無水、low 壓力不足、blk 被車擋住 */
   flt?: 'dry' | 'low' | 'blk';
   /** 已判定過狀況 */
   chk?: number;
@@ -262,7 +262,7 @@ interface WaterChain {
   relay: number[];
   atk: number[];
   hose: '65' | 'ldh';
-  /** 第二條鏈（P3）：剩餘佔水秒數、已送水 */
+  /** 第二條鏈：剩餘佔水秒數、已送水 */
   hk?: number;
   on?: number;
 }
@@ -291,7 +291,7 @@ interface WaterPlan {
   tkW?: number;
   drT?: number;
   fltT?: number;
-  /** P3：大轉小、自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長 P3 調整冷卻 */
+  /** 大轉小、自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
   wye?: number;
   wat?: number;
   watT?: number;
@@ -338,7 +338,7 @@ interface Incident {
   draft?: number;
   drN?: string;
   hin?: number;
-  /** 供水計畫（js/sim/wsp.js；規格 docs/spec-water-mvc.md） */
+  /** 供水計畫（js/sim/wsp.js；設計 docs/design-water-road.md） */
   wsp?: WaterPlan;
   addr: string;
   addrHint?: string;
@@ -827,7 +827,7 @@ interface TacticalState {
   sop?: number;
   sd?: Record<TacSide, { road: number; big: boolean; nm: string }>;
   hyd?: { side: TacSide; d: number; draft?: boolean; [key: string]: any } | null;
-  /** 大轉小（供水計畫 P3，鏡射 inc.wsp.wye） */
+  /** 大轉小（供水計畫，鏡射 inc.wsp.wye） */
   wye?: number;
   sp?: { side: TacSide; on?: boolean; [key: string]: any } | null;
   arr?: TacSide;
@@ -1214,7 +1214,7 @@ interface TacRoad {
   noBlk?: number;
   /** 道路模型自己的亂數種子 */
   sd?: number;
-  /** P2：破壞器材策略 mix／hyd／elec、是否有人用油壓（多封一個車道） */
+  /** 破壞器材策略 mix／hyd／elec、是否有人用油壓（多封一個車道） */
   tool?: string;
   hyd?: number;
   /** 玩家手動開放過車道（不再依範本重算） */
@@ -1235,11 +1235,11 @@ interface TacRoad {
   tmaP?: TacRoadPos;
   cms?: number;
   cmsT?: number;
-  /** P3：車輛危害已抽、危害亂數序列 */
+  /** 車輛危害已抽、危害亂數序列 */
   hzI?: number;
   hsd?: number;
 }
-/** 車禍 P3：事故車危害（翻覆、電動車、受損電池與熱失控、未爆氣囊） */
+/** 車禍：事故車危害（翻覆、電動車、受損電池與熱失控、未爆氣囊） */
 interface TacVehHz {
   roll?: number; ev?: number; bat?: number; ab?: number;
   trT?: number; tr?: number; trC?: number; trU?: number; re?: number; done?: number;
