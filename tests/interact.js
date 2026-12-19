@@ -5853,9 +5853,10 @@ const kit50 = (() => {
     o.need = tacKitNeed(q);
     o.noNeedSearch = tacKitNeed(Object.assign({}, q, { task: 'search' }));
     o.noNeedDone = tacKitNeed(Object.assign({}, q, { kit: 1 }));
-    o.ok = o.pumpFire === '開側門/背氣瓶/戴面罩手套/交 passkey' && /戴頭盔手套/.test(o.pumpCrash) && !/passkey/.test(o.pumpCrash) &&
-      /集結區報到/.test(o.stage) && /取破壞器材/.test(o.resc) && /架支撐腳/.test(o.ladder) && /穿救護背心/.test(o.ems) &&
-      o.first === '開側門' && o.last === '交 passkey' && /1[.]5 吋瞄子/.test(o.kit) && /熱顯像儀/.test(o.kit) && /接上/.test(o.kit) &&
+    o.ok = o.pumpFire === '下車清點/開側門/背氣瓶/戴面罩手套/交 passkey' && /戴頭盔手套/.test(o.pumpCrash) && !/passkey/.test(o.pumpCrash) &&
+      /集結區報到/.test(o.stage) && /取破壞器材/.test(o.resc) && /架支撐腳/.test(o.ladder) && o.ems === '下車開艙門/取急救包/取氧氣包/取AED監視器/取創傷裝備' &&
+      tacDressN(fire, { ty: 'ems' }) === 4 &&
+      o.first === '下車清點' && o.last === '交 passkey' && /1[.]5 吋瞄子/.test(o.kit) && /熱顯像儀/.test(o.kit) && /接上/.test(o.kit) &&
       /2[.]5 吋瞄子/.test(o.kitHi) && o.need && !o.noNeedSearch && !o.noNeedDone;
     return o;
   })()`);
@@ -5876,7 +5877,7 @@ check(
   speed49,
 );
 check(
-  '50. 戰術停車整裝顯示具體作為（依組別與案件類型：開側門、背氣瓶、交 passkey、戴頭盔手套、集結區報到…）；幫浦組拉水線前拿取水帶及瞄子、TIC、接上水線，器材名稱來自車輛裝備表',
+  '50. 戰術停車整裝顯示具體作為（依組別與案件類型：下車清點、開側門、背氣瓶、交 passkey、戴頭盔手套、集結區報到…；救護組不穿背心、取急救包／氧氣／AED／創傷裝備約 40 秒）；幫浦組拉水線前拿取水帶及瞄子、TIC、接上水線，器材名稱來自車輛裝備表',
   kit50.ok,
   kit50,
 );

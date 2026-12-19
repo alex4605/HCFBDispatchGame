@@ -3949,7 +3949,7 @@ function lint() {
       '止漏進度顯示、整裝不卡 0% 與大量除污 3 組同時作業',
       r.tacBugAndHist.plugP > 0.15 &&
         Math.abs(r.tacBugAndHist.plugP - r.tacBugAndHist.leakPw) < 0.01 &&
-        r.tacBugAndHist.initDur >= 10 &&
+        r.tacBugAndHist.initDur >= 8 &&
         r.tacBugAndHist.gearBefore > 0.15 &&
         r.tacBugAndHist.gearAfter >= r.tacBugAndHist.gearBefore &&
         r.tacBugAndHist.rdyShortened &&

@@ -554,7 +554,16 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
             hiRisk,
             armor: armKind,
             stab: !!(gsD && gsD.ems.stabVest),
-            kit: !isEms || gm.pose === 'hands' ? undefined : emsR === 'vol' ? 4 : emsR === 'als' ? 1 : i % 4,
+            kit:
+              !isEms || gm.pose === 'hands'
+                ? undefined
+                : gm.kit !== undefined
+                  ? gm.kit
+                  : emsR === 'vol'
+                    ? 4
+                    : emsR === 'als'
+                      ? 1
+                      : i % 4,
             emsR,
             act: gm.act,
             pose: gm.pose,
