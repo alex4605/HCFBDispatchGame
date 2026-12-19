@@ -1,54 +1,6 @@
-// ===== 歷史性案件分階段開設 =====
-// 真實現場沒有人出門時就知道要「創造歷史」：先以一般多分區事故處置，評估災情後才宣告提升為歷史性案件。
-// 周邊空間要先派員勘查、洽詢管理單位同意借用；站點進駐後也需要時間搭設，搭設完成才發揮效果。
-
-// 宣告前即可開設的站點（一般多分區事故本來就會設）
-const TAC_HIST_PRE = ['icp', 'stage', 'treat', 'rehab'];
-// 各站點搭設所需秒數
-const TAC_HIST_SETUP_T = {
-  icp: 25,
-  stage: 15,
-  treat: 60,
-  treat2: 60,
-  rehab: 35,
-  air: 40,
-  media: 30,
-  morgue: 40,
-  family: 35,
-  lz: 50,
-};
-// 同時外出勘查的人力組數
-const TAC_HIST_SV_MAX = 2;
-// 管理單位婉拒借用的理由（依空間類型）
-const TAC_HIST_SV_NO = {
-  clinic: '診所仍在看診，無法清空',
-  hall: '活動中心已出借他用',
-  school: '校方尚有學生未疏散',
-  shop: '商場業者擔心營業損失',
-  stationhall: '車站須維持旅運，僅能提供部分空間',
-  terminal: '轉運站須維持發車',
-  stadium: '場館管理單位聯繫不上',
-};
-
-// 事故層級：0 = 多分區事故評估中；1 = 已宣告歷史性案件（舊存檔沒有此欄位，視為已宣告）
-function tacHistLv(H) {
-  return !H || H.lv === undefined ? 1 : H.lv;
-}
-
-function tacHistLocked(H, k) {
-  return tacHistLv(H) < 1 && !TAC_HIST_PRE.includes(k);
-}
-
-// 空間勘查狀態：0 未勘查、1 勘查中、2 可用、3 婉拒（舊存檔沒有此欄位，視為可用）
-function tacHistSvOf(sp) {
-  return !sp || sp.sv === undefined ? 2 : sp.sv;
-}
-
-// 站點搭設進度 0..1（沒有紀錄的站點視為已完成）
-function tacHistRdy(sp, k) {
-  if (!sp || !sp.rdy || sp.rdy[k] === undefined) return 1;
-  return sp.rdy[k];
-}
+// ===== 歷史性案件分階段開設：副作用層 =====
+// 規則（勘查／搭設時間、洽借成敗、宣告門檻、每幀推進）在 src/sim/hist-phase.ts，
+// 這裡負責無線電、訊息、預定站點進駐與自動配置。
 
 // 已進駐且搭設完成的站點空間（效果判定用；動線規劃仍用 tacHistSpaceOf）
 function tacHistLiveOf(inc, k) {
@@ -56,31 +8,12 @@ function tacHistLiveOf(inc, k) {
   return sp && tacHistRdy(sp, k) >= 1 ? sp : null;
 }
 
-function tacHistSvDur(sp) {
-  return (sp.indoor ? 38 : 22) + (sp.special ? 8 : 0);
-}
-
-function tacHistSetupDur(sp, k) {
-  const base = TAC_HIST_SETUP_T[k] || 30;
-  // 診所類空間開醫療站、停車場開集結區有現成設施，搭設較快
-  const fit =
-    ((k === 'treat' || k === 'treat2') && (sp.ty === 'clinic' || sp.ty === 'stationhall')) ||
-    (k === 'stage' && sp.ty === 'parking');
-  return base * (fit ? 0.7 : 1);
-}
-
-// 洽借結果：依案件與空間雜湊決定，室內／有管理單位的空間可能婉拒（同一案重玩結果一致）
 function tacHistSvFail(inc, sp) {
-  if (!sp.indoor && !sp.special) return false;
-  if (sp.stations.length) return false;
-  let h = 7;
-  const s = String(inc.id) + ':' + sp.id + ':' + sp.ty;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
-  return h % 100 < (sp.indoor ? 28 : 18);
+  return histSvFail(inc.id, sp);
 }
 
 function tacHistSvActive(H) {
-  return H && H.map ? H.map.spaces.filter((s) => s.sv === 1).length : 0;
+  return H && H.map ? histSvActive(H.map.spaces) : 0;
 }
 
 // 派員勘查／洽借某空間（人力不足時排入佇列）
@@ -107,21 +40,19 @@ function tacHistSurvey(inc, spId, silent) {
 }
 
 function tacHistSvBegin(inc, sp, silent) {
-  sp.sv = 1;
-  sp.svT = 0;
-  sp.svD = tacHistSvDur(sp);
-  if (!silent) {
-    const how = sp.indoor || sp.special ? '並洽詢管理單位借用' : '確認場地與出入動線';
-    msg = '已派員前往「' + sp.name + '」勘查（約 ' + Math.round(sp.svD) + ' 秒）';
-    radio(inc, '總指揮', '派員前往「' + sp.name + '」勘查，' + how + '。');
-  }
+  histSvBegin(sp);
+  if (!silent) tacHistSvBeginSay(inc, sp);
 }
 
-function tacHistSvDone(inc, sp, loud) {
+function tacHistSvBeginSay(inc, sp) {
+  const how = sp.indoor || sp.special ? '並洽詢管理單位借用' : '確認場地與出入動線';
+  msg = '已派員前往「' + sp.name + '」勘查（約 ' + Math.round(sp.svD) + ' 秒）';
+  radio(inc, '總指揮', '派員前往「' + sp.name + '」勘查，' + how + '。');
+}
+
+// 勘查結束：回報結果、預定站點進駐（玩家預定直接進駐，自動配置則重新配置）
+function tacHistSvDone(inc, sp, fail, loud) {
   const H = inc.hist;
-  const fail = tacHistSvFail(inc, sp);
-  sp.sv = fail ? 3 : 2;
-  sp.svT = sp.svD;
   if (loud) {
     radio(
       inc,
@@ -169,9 +100,8 @@ function tacHistEscInfo(inc) {
   const vic = Bs.reduce((a, B) => a + (B.vtot || 0), 0);
   const staged = typeof tacHistStageUnits === 'function' ? tacHistStageUnits(inc).length : 0;
   const big = inc.k === 'terror' || !!inc.mci || Bs.length >= 3;
-  const t = (H && H.lvT) || 0;
-  const rec = big || vic >= 6 || staged >= 3 || t >= 90;
-  return { secs: Bs.length, vic, staged, rec };
+  const o = { secs: Bs.length, vic, staged, big, t: (H && H.lvT) || 0 };
+  return { secs: o.secs, vic, staged, rec: histEscRec(o) };
 }
 
 // 宣告提升為歷史性案件
@@ -199,32 +129,18 @@ function tacHistPhaseStep(inc, dt, activePlayer) {
   if (!H || !H.map || dt <= 0) return;
   if (tacHistLv(H) < 1) {
     H.lvT = (H.lvT || 0) + dt;
-    if (!activePlayer && H.lvT >= 30) tacHistDeclare(inc, true);
+    if (!activePlayer && H.lvT >= TAC_HIST_AUTO_DECLARE_T) tacHistDeclare(inc, true);
   }
+  if (!H.svQ) H.svQ = [];
   const loud = !!activePlayer;
-  for (const sp of H.map.spaces) {
-    if (sp.sv !== 1) continue;
-    sp.svT = (sp.svT || 0) + dt;
-    if (sp.svT >= (sp.svD || 30)) tacHistSvDone(inc, sp, loud);
-  }
-  if (H.svQ && H.svQ.length) {
-    while (H.svQ.length && tacHistSvActive(H) < TAC_HIST_SV_MAX) {
-      const id = H.svQ.shift();
-      const sp = H.map.spaces.find((s) => s.id === id);
-      if (sp && tacHistSvOf(sp) === 0) tacHistSvBegin(inc, sp, !loud);
-    }
-  }
-  for (const sp of H.map.spaces) {
-    if (!sp.rdy) continue;
-    for (const k of sp.stations) {
-      const r = sp.rdy[k];
-      if (r === undefined || r >= 1) continue;
-      sp.rdy[k] = Math.min(1, r + dt / tacHistSetupDur(sp, k));
-      if (sp.rdy[k] >= 1) {
-        const meta = tacHistStnMeta(k);
-        if (loud) radio(inc, meta ? meta.n : k, '已於「' + sp.name + '」完成開設，開始運作。');
-        tTopH = tSideH = tBotH = '';
-      }
+  for (const e of histPhaseAdvance(inc.id, H.map.spaces, H.svQ, dt)) {
+    if (e.t === 'svDone') tacHistSvDone(inc, e.sp, e.fail, loud);
+    else if (e.t === 'svStart') {
+      if (loud) tacHistSvBeginSay(inc, e.sp);
+    } else if (e.t === 'built') {
+      const meta = tacHistStnMeta(e.k);
+      if (loud) radio(inc, meta ? meta.n : e.k, '已於「' + e.sp.name + '」完成開設，開始運作。');
+      tTopH = tSideH = tBotH = '';
     }
   }
 }
@@ -266,12 +182,17 @@ function tacHistFinishAll(inc) {
     if (H.svQ) {
       for (const id of H.svQ.splice(0)) {
         const sp = H.map.spaces.find((s) => s.id === id);
-        if (sp && tacHistSvOf(sp) === 0) tacHistSvBegin(inc, sp, true);
+        if (sp && tacHistSvOf(sp) === 0) histSvBegin(sp);
       }
     }
     const act = H.map.spaces.filter((s) => s.sv === 1);
     if (!act.length) break;
-    for (const sp of act) tacHistSvDone(inc, sp, false);
+    for (const sp of act) {
+      const fail = tacHistSvFail(inc, sp);
+      sp.sv = fail ? 3 : 2;
+      sp.svT = sp.svD;
+      tacHistSvDone(inc, sp, fail, false);
+    }
   }
   for (const sp of H.map.spaces) {
     if (!sp.rdy) continue;

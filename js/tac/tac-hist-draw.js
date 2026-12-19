@@ -16,20 +16,22 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.fillStyle = '#0b1118';
   g.fillRect(0, 0, W, H);
 
-  const pad = Math.max(8, Math.min(16, W * 0.015));
-  const hdrH = 40;
+  // 手機窄畫面：精簡標題列、不畫底部集結／輜重列（改由下方觸控 Dock 與指揮面板處理）
+  const narrow = W < 600;
+  const pad = Math.max(narrow ? 4 : 8, Math.min(16, W * 0.015));
+  const hdrH = narrow ? 30 : 40;
 
   // 2) 計算 8x8 雙環交通街廓總覽區、無線電 Chatter 條與底部精簡 Dock（先定幾何再繪外圍城市底景）
   const nCols = typeof TAC_HIST_COLS === 'number' ? TAC_HIST_COLS : 8;
   const nRows = typeof TAC_HIST_ROWS === 'number' ? TAC_HIST_ROWS : 8;
   const radioH = 22;
-  const dockH = Math.max(70, Math.min(84, H * 0.145));
+  const dockH = narrow ? 0 : Math.max(70, Math.min(84, H * 0.145));
   const mapTop = hdrH + 8;
-  const botAreaY = H - radioH - dockH - 8;
+  const botAreaY = H - radioH - dockH - (narrow ? 4 : 8);
   const availH = Math.max(210, botAreaY - mapTop - 6);
-  const availW = Math.max(280, W - pad * 2);
+  const availW = Math.max(narrow ? 200 : 280, W - pad * 2);
   // 略微擴大 8x8 交通圖佔比以清晰呈現雙環路網、交警指揮與四層車流，同時保留兩側聯外幹道與周遭民宅上下文
-  const mapW = Math.min(availW * 0.93, Math.max(availH * 1.28, availW * 0.85));
+  const mapW = narrow ? availW : Math.min(availW * 0.93, Math.max(availH * 1.28, availW * 0.85));
   const mapH = availH;
   const mapX = (W - mapW) / 2;
   const mapY = mapTop;
@@ -56,11 +58,21 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.lineTo(W, hdrH);
   g.stroke();
 
+  const compW = narrow ? 84 : 166;
+  const hdrTxtW = W - compW - pad * 3;
   g.fillStyle = '#f8fafc';
-  g.font = '700 13px ' + FONT;
+  g.font = (narrow ? '700 12px ' : '700 13px ') + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText('🏛 歷史性案件・8×8 交通與空間總覽  |  ' + (inc.nm || KIND[inc.k].n), pad, 14, W - 320);
+  g.fillText(
+    tacHistFit(
+      g,
+      narrow ? '🏛 ' + (inc.nm || KIND[inc.k].n) : '🏛 歷史性案件・8×8 交通與空間總覽  |  ' + (inc.nm || KIND[inc.k].n),
+      hdrTxtW,
+    ),
+    pad,
+    narrow ? 15 : 14,
+  );
 
   const subCue = R.mode
     ? R.mode === 'fireIn'
@@ -73,26 +85,29 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     : M.selStn
       ? '📍 已選站點「' + (tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請點選綠色可設周邊空間放置'
       : '拖放站點至周邊空間 · 直接點擊地圖路口可派駐交警／義交 · 雙封路案可設雙醫療站與雙後送道';
-  g.fillStyle = R.mode ? '#7dd3fc' : M.selStn ? '#fde68a' : '#94a3b8';
-  g.font = '10.5px ' + FONT;
-  g.fillText(subCue, pad, 30, W - 320);
+  if (!narrow) {
+    g.fillStyle = R.mode ? '#7dd3fc' : M.selStn ? '#fde68a' : '#94a3b8';
+    g.font = '10.5px ' + FONT;
+    g.fillText(tacHistFit(g, subCue, hdrTxtW), pad, 30);
+  }
 
   // 風向羅盤
   const B0 = Bs[0];
   if (B0 && typeof tacOWind === 'function') {
     const w = tacOWind(B0);
     const up = typeof tacUpSide === 'function' ? tacUpSide(B0) : null;
-    const compW = 166,
-      compX = W - pad - compW;
+    const compX = W - pad - compW,
+      compY = narrow ? 3 : 6,
+      compH = narrow ? 24 : 28;
     g.save();
     g.fillStyle = 'rgba(30,41,59,.92)';
-    scRR(g, compX, 6, compW, 28, 6);
+    scRR(g, compX, compY, compW, compH, 6);
     g.fill();
     g.strokeStyle = 'rgba(56,189,248,.4)';
     g.lineWidth = 1;
     g.stroke();
     const ang = Math.atan2(w.d[1], w.d[0]);
-    g.translate(compX + 16, 20);
+    g.translate(compX + 16, compY + compH / 2);
     g.rotate(ang);
     g.strokeStyle = '#38bdf8';
     g.lineWidth = 2;
@@ -108,7 +123,15 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     g.font = '600 10.5px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.fillText(w.nm + (up ? ' · 上風' + TAC_SDN[up] : ''), compX + 30, 20, compW - 36);
+    g.fillText(
+      tacHistFit(
+        g,
+        narrow ? (up ? '上風' + TAC_SDN[up] : w.nm) : w.nm + (up ? ' · 上風' + TAC_SDN[up] : ''),
+        compW - 36,
+      ),
+      compX + 30,
+      compY + compH / 2,
+    );
   }
 
   // 戰區管制警戒線外框（極細黃色虛線界定 8x8 核心戰區，仍保留聯外路網視覺連續性）
@@ -308,16 +331,19 @@ function tacHistDrawOverview(g, W, H, inc, T) {
       g.font = '600 10px ' + FONT;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.fillText((sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+      g.fillText(tacHistFit(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sw - 10), sx + 5, sy + 11);
       if (svTag) {
         g.fillStyle = sv === 1 ? '#7dd3fc' : sv === 3 ? 'rgba(252,165,165,.8)' : 'rgba(148,163,184,.75)';
         g.font = '600 9px ' + FONT;
         const wk = HS.want ? Object.keys(HS.want).filter((k) => HS.want[k].sp === sp.id) : [];
         g.fillText(
-          svTag + (wk.length ? ' → ' + wk.map((k) => tacHistStnMeta(k)?.sh || k).join('/') : ''),
+          tacHistFit(
+            g,
+            svTag + (wk.length ? ' → ' + wk.map((k) => tacHistStnMeta(k)?.sh || k).join('/') : ''),
+            sw - 10,
+          ),
           sx + 5,
           sy + 24,
-          sw - 10,
         );
         if (sv === 1) {
           const pw = sw - 10;
@@ -365,7 +391,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     g.font = '700 10.5px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.fillText((sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+    g.fillText(tacHistFit(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sw - 10), sx + 5, sy + 11);
 
     // 固定參數精簡文字
     const metaStr =
@@ -381,7 +407,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
       (sp.indoor ? ' · 室' : '');
     g.fillStyle = '#cbd5e1';
     g.font = '9px ' + FONT;
-    g.fillText(metaStr, sx + 5, sy + 22, sw - 10);
+    g.fillText(tacHistFit(g, metaStr, sw - 10), sx + 5, sy + 22);
 
     if (dropChk && HS.drag) {
       const warns = dropChk.warn || [];
@@ -627,8 +653,15 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.fillText(rText, pad + 10, radioY + radioH / 2, W - pad * 2 - 20);
   g.restore();
 
-  // 11) 底部精簡 Dock：左側 Staging Area（車＋志工） ＋ 右側戰區輜重與距離效率
-  const dockY = radioY + radioH + 6;
+  // 11) 底部精簡 Dock：左側 Staging Area（車＋志工） ＋ 右側戰區輜重與距離效率（手機改用 HTML 觸控 Dock）
+  if (!narrow) tacHistDrawDock(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, R, ld, T);
+
+  // 12) 若正在手拉站點，於游標位置繪製半透明拖曳浮標
+  tacHistDrawDragGhost(g, HS);
+}
+
+// 底部集結區＋輜重列（桌面）
+function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
   const logiW = Math.max(216, Math.min(290, (W - pad * 2) * 0.36));
   const stgW = W - pad * 2 - logiW - 10;
 
@@ -762,8 +795,10 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   );
   if (L.reqT <= 0) TAC.hits.push({ t: 'hsup', x: lx + 10, y: sbY, w: sbW, h: sbH });
   g.restore();
+}
 
-  // 12) 若正在手拉站點，於游標位置繪製半透明拖曳浮標
+// 手拉站點時於游標位置繪製半透明拖曳浮標
+function tacHistDrawDragGhost(g, HS) {
   if (HS.drag && HS.drag.moved) {
     const dm = tacHistStnMeta(HS.drag.stnKey);
     if (dm) {
@@ -784,6 +819,15 @@ function tacHistDrawOverview(g, W, H, inc, T) {
       g.restore();
     }
   }
+}
+
+// 文字超出寬度時截斷加「…」（不用 fillText 的 maxWidth，避免字被壓扁）
+function tacHistFit(g, s, w) {
+  if (w <= 0) return '';
+  if (g.measureText(s).width <= w) return s;
+  const arr = Array.from(s);
+  while (arr.length > 1 && g.measureText(arr.join('') + '…').width > w) arr.pop();
+  return arr.join('') + '…';
 }
 
 // ===== 總覽畫布點擊、拖放站點與手拉路線互動 =====
@@ -988,6 +1032,14 @@ function tacHistCanvasClick(inc, hit) {
         }
       } else if (hit.spId) {
         H.map.selSpace = hit.spId;
+        // 手機：點空間直接打開指揮面板的空間分頁看參數、派員勘查
+        if (tacMob()) {
+          TAC.mPane = 'side';
+          requestAnimationFrame(() => {
+            const c = document.querySelector('#tacSide .th-spcard');
+            if (c) c.scrollIntoView({ block: 'center' });
+          });
+        }
       }
       H.ovTab = 'site';
     }

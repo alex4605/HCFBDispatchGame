@@ -1407,6 +1407,12 @@ interface HistSpace {
   col: string;
   police: number;
   stations: string[];
+  /** 勘查狀態：0 未勘查、1 勘查中、2 可用、3 婉拒借用（src/sim/hist-phase.ts） */
+  sv?: 0 | 1 | 2 | 3;
+  svT?: number;
+  svD?: number;
+  /** 各站點搭設進度 0..1 */
+  rdy?: Record<string, number>;
 }
 
 /** 歷史總覽聯外醫院出口 */
@@ -1712,6 +1718,14 @@ interface HistState {
   trStgSent?: number;
   trStgInit?: number;
   trTook?: number;
+  /** 事故層級：0 多分區事故評估中、1 已宣告歷史性案件 */
+  lv?: number;
+  lvT?: number;
+  lvAt?: number;
+  /** 預定站點：空間勘查完成後進駐 */
+  want?: Record<string, { sp: string; auto: number }>;
+  /** 待勘查空間佇列 */
+  svQ?: string[];
 }
 
 /** 歷史性案件結案戰史紀錄 */
@@ -1951,6 +1965,27 @@ declare function speedWatch(st: {
   major?: (inc: any) => boolean;
 }): string;
 declare function speedWatchReset(): void;
+/** 歷史性案件分階段開設規則（src/sim/hist-phase.ts） */
+type HistPhaseEvent =
+  | { t: 'svStart'; sp: HistSpace }
+  | { t: 'svDone'; sp: HistSpace; fail: boolean }
+  | { t: 'built'; sp: HistSpace; k: string };
+declare const TAC_HIST_PRE: readonly string[];
+declare const TAC_HIST_SETUP_T: Readonly<Record<string, number>>;
+declare const TAC_HIST_SV_MAX: number;
+declare const TAC_HIST_AUTO_DECLARE_T: number;
+declare const TAC_HIST_SV_NO: Readonly<Record<string, string>>;
+declare function tacHistLv(h: { lv?: number } | null | undefined): number;
+declare function tacHistLocked(h: { lv?: number } | null | undefined, k: string): boolean;
+declare function tacHistSvOf(sp: HistSpace | null | undefined): 0 | 1 | 2 | 3;
+declare function tacHistRdy(sp: HistSpace | null | undefined, k: string): number;
+declare function tacHistSvDur(sp: HistSpace): number;
+declare function tacHistSetupDur(sp: HistSpace, k: string): number;
+declare function histSvFail(incId: number | string, sp: HistSpace): boolean;
+declare function histEscRec(o: { secs: number; vic: number; staged: number; big: boolean; t: number }): boolean;
+declare function histSvBegin(sp: HistSpace): void;
+declare function histSvActive(spaces: readonly HistSpace[]): number;
+declare function histPhaseAdvance(incId: number | string, spaces: HistSpace[], queue: string[], dt: number): HistPhaseEvent[];
 declare function helpHTML(): string;
 declare function helpRender(): void;
 

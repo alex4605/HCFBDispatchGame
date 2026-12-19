@@ -6037,7 +6037,9 @@ const histPhase53 = (() => {
     run(240);
     const want = Object.keys(H.want || {});
     o.autoDone = !!tacHistSpaceOf(inc, 'treat') && want.length === 0 && !!tacHistLiveOf(inc, 'treat');
-    o.ok = !o.err && o.lv0 && o.unknown >= 6 && o.mediaLocked && o.baoLocked && o.pend && o.surveyed && o.building &&
+    const bot = tacHistBotHTML(inc);
+    o.mobDock = bot.includes('th-mdock') && bot.includes('data-tmpane="side"') && bot.includes('th-mnext');
+    o.ok = !o.err && o.mobDock && o.lv0 && o.unknown >= 6 && o.mediaLocked && o.baoLocked && o.pend && o.surveyed && o.building &&
       o.live && o.conc && o.refused && o.decl && o.keep && o.autoDone;
     return o;
   })()`);

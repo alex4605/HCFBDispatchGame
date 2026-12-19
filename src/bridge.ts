@@ -56,6 +56,24 @@ import { $, morph, patchEl, patchKids, sameKey } from './ui/dom';
 import { uiToast } from './ui/toast';
 import { migrateStorageKeys } from './core/storage-migrate';
 import { storageAvailable } from './core/storage';
+import {
+  HIST_AUTO_DECLARE_T,
+  HIST_PRE,
+  HIST_SETUP_T,
+  HIST_SV_MAX,
+  HIST_SV_NO,
+  histEscRec,
+  histLocked,
+  histLv,
+  histPhaseAdvance,
+  histRdy,
+  histSetupDur,
+  histSvActive,
+  histSvBegin,
+  histSvDur,
+  histSvFail,
+  histSvOf,
+} from './sim/hist-phase';
 import { SIM_SPEEDS, getSimSpeed, setSimSpeed, speedWatch, speedWatchReset, stepSimSpeed } from './sim/speed';
 import { uiDensityGet, uiDensitySet, uiDensityToggle } from './ui/density';
 import { registerUiHost } from './ui/host';
@@ -290,6 +308,23 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   stepSimSpeed,
   speedWatch,
   speedWatchReset,
+  // sim/hist-phase（沿用傳統腳本的 tacHist* 名稱）
+  TAC_HIST_PRE: HIST_PRE,
+  TAC_HIST_SETUP_T: HIST_SETUP_T,
+  TAC_HIST_SV_MAX: HIST_SV_MAX,
+  TAC_HIST_AUTO_DECLARE_T: HIST_AUTO_DECLARE_T,
+  TAC_HIST_SV_NO: HIST_SV_NO,
+  tacHistLv: histLv,
+  tacHistLocked: histLocked,
+  tacHistSvOf: histSvOf,
+  tacHistRdy: histRdy,
+  tacHistSvDur: histSvDur,
+  tacHistSetupDur: histSetupDur,
+  histSvFail,
+  histEscRec,
+  histSvBegin,
+  histSvActive,
+  histPhaseAdvance,
   // opinion
   OPINION,
   OP_USERS,

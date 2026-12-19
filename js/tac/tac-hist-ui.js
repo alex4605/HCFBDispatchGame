@@ -949,8 +949,55 @@ function tacHistBotHTML(inc) {
     '<div class="th-bot-r">' +
     '<button data-thauto="1" title="一鍵依風向與空間參數完成全戰區站點配置與單向救護動線">🧭 智慧配置</button>' +
     (medSp ? '<button data-thstn="treat">🩺 醫療站 2D' + (medQ ? ' (' + medQ + ')' : '') + '</button>' : '') +
+    '</div></div>' +
+    tacHistMobDockHTML(inc, staged)
+  );
+}
+
+// 手機版總覽底部觸控 Dock：下一步一行＋進行中進度＋常用四鍵（指揮面板／智慧配置／分派／工具）
+function tacHistMobDockHTML(inc, staged) {
+  const st = tacHistNextSteps(inc);
+  const prog = tacHistPhaseProg(inc);
+  const s = st[0];
+  const mp = TAC.mPane || '';
+  const urg = !!(s && s.urg);
+  return (
+    '<div class="tmob-dock th-mdock mob-only">' +
+    (s
+      ? '<div class="th-mnext' +
+        (urg ? ' urg' : '') +
+        '"><span><i>' +
+        (urg ? '⚠' : '👉') +
+        '</i>' +
+        esc(s.t) +
+        '</span>' +
+        (s.b ? '<button ' + s.b + '>' + s.bl + '</button>' : '') +
+        '</div>'
+      : '') +
+    (prog.length ? '<div class="th-mprog">' + esc(prog.slice(0, 2).join(' · ')) + '</div>' : '') +
+    '<div class="tmob-bar">' +
+    '<button data-tmpane="side" class="' +
+    (mp === 'side' ? 'on' : '') +
+    (urg ? ' alert' : '') +
+    '">📋 指揮面板' +
+    (urg ? '<b class="bdg urg">!</b>' : '') +
+    '</button>' +
+    '<button data-thauto="1">🧭 智慧配置</button>' +
+    '<button data-thbal="1"' +
+    (staged.length ? '' : ' disabled') +
+    '>⚡ 分派' +
+    (staged.length ? '<b class="bdg">' + staged.length + '</b>' : '') +
+    '</button>' +
+    '<button data-tmpane="tools" class="' +
+    (mp === 'tools' ? 'on' : '') +
+    '">⚙ 工具</button>' +
     '</div></div>'
   );
+}
+
+// 手機窄螢幕（與 CSS 斷點 820px 一致）
+function tacMob() {
+  return typeof matchMedia === 'function' && matchMedia('(max-width:820px)').matches;
 }
 
 // 歷史性案件按鈕點擊處理（供 tac-view.js 統一分派）
@@ -987,6 +1034,8 @@ function tacHistClick(inc, D) {
     if (H && H.map) {
       H.map.selStn = H.map.selStn === D.thdrag ? null : D.thdrag;
       if (H.routes) H.routes.mode = null;
+      // 手機：選好站點就收起面板，讓玩家直接點地圖空間
+      if (H.map.selStn && tacMob()) TAC.mPane = '';
       const meta = tacHistStnMeta(D.thdrag);
       msg = H.map.selStn
         ? '已選取「' + (meta ? meta.n : D.thdrag) + '」，請點選地圖上的綠色可設空間或直接拖曳放置'
