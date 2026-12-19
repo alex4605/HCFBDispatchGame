@@ -196,6 +196,14 @@ button.hand:hover{background:#234f40}
 #tacTop:has(.tsecs) .tadr{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tacTop .tt-exit-desk{flex-shrink:0;white-space:nowrap}
 /* 歷史性案件：指揮權橫幅、全戰區進度卡、ICS 整備燈條、分區總覽卡、Staging Area 調派列 */
+.th-next{display:flex;flex-direction:column;gap:4px;padding:8px 10px;margin-bottom:6px;border-radius:8px;background:rgba(14,116,144,.16);border:1px solid rgba(56,189,248,.5)}
+.th-next.urg{background:rgba(239,68,68,.16);border-color:rgba(248,113,113,.7)}
+.th-next-hd{font-size:11px;font-weight:700;color:#7dd3fc;letter-spacing:.02em}
+.th-next.urg .th-next-hd{color:#fca5a5}
+.th-next>b{font-size:13.5px;color:#f8fafc;line-height:1.35}
+.th-next>span{font-size:11.5px;color:#cbd5e1;line-height:1.45}
+.th-next>button{align-self:flex-start;margin-top:2px;font-size:12px;padding:5px 10px}
+.th-next>em{font-style:normal;font-size:11px;color:#94a3b8}
 .th-hero{padding:8px 9px;margin-bottom:6px;border-radius:8px;background:linear-gradient(180deg,rgba(24,33,47,.95) 0%,rgba(16,22,32,.95) 100%);border:1px solid rgba(245,158,11,.36);display:flex;flex-direction:column;gap:6px}
 .th-hero-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#f1f5f9;font-variant-numeric:tabular-nums}
 .th-hero-top span{font-size:11px;color:#cbd5e1}

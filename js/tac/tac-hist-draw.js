@@ -43,7 +43,11 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   // 2.5) 繪製外部都會無關建築（民宅公寓群）與無縫延伸之聯外道路
   tacHistDrawOuterUrban(g, inc, HS, W, H, G, hdrH, botAreaY, T);
 
-  // 頂部標題橫條 + 風向羅盤 + 一鍵智慧配置鈕
+  // 周邊無關街廓壓暗，讓戰區、站點與動線浮出來
+  g.fillStyle = 'rgba(8,12,18,.38)';
+  g.fillRect(0, hdrH, W, H - hdrH);
+
+  // 頂部標題橫條 + 風向羅盤（智慧配置在底列）
   g.fillStyle = 'rgba(15,23,34,.96)';
   g.fillRect(0, 0, W, hdrH);
   g.strokeStyle = 'rgba(232,163,58,.35)';
@@ -73,33 +77,13 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.font = '10.5px ' + FONT;
   g.fillText(subCue, pad, 30, W - 320);
 
-  // 一鍵智慧配置鈕（hauto）
-  const autoW = 98,
-    autoH = 28,
-    autoX = W - pad - autoW,
-    autoY = 6;
-  g.save();
-  g.fillStyle = 'rgba(14,116,144,.9)';
-  scRR(g, autoX, autoY, autoW, autoH, 6);
-  g.fill();
-  g.strokeStyle = '#38bdf8';
-  g.lineWidth = 1.1;
-  g.stroke();
-  g.fillStyle = '#fff';
-  g.font = '700 11px ' + FONT;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('🧭 智慧配置', autoX + autoW / 2, autoY + autoH / 2);
-  g.restore();
-  TAC.hits.push({ t: 'hauto', x: autoX, y: autoY, w: autoW, h: autoH });
-
   // 風向羅盤
   const B0 = Bs[0];
   if (B0 && typeof tacOWind === 'function') {
     const w = tacOWind(B0);
     const up = typeof tacUpSide === 'function' ? tacUpSide(B0) : null;
     const compW = 166,
-      compX = autoX - compW - 8;
+      compX = W - pad - compW;
     g.save();
     g.fillStyle = 'rgba(30,41,59,.92)';
     scRR(g, compX, 6, compW, 28, 6);
@@ -302,6 +286,24 @@ function tacHistDrawOverview(g, W, H, inc, T) {
 
     // 專屬街景底紋
     tacHistDrawSpaceBackdrop(g, sp, sx, sy, sw, sh);
+
+    // 還沒設站點、也不在放置模式：只畫壓暗的小名牌（選取站點或拖曳時才展開容量、曝露與可設站點）
+    if (!activeStn && !sp.stations.length && !isSel) {
+      g.fillStyle = 'rgba(10,14,20,.55)';
+      scRR(g, sx, sy, sw, sh, 6);
+      g.fill();
+      g.strokeStyle = sp.special ? 'rgba(251,191,36,.4)' : 'rgba(148,163,184,.18)';
+      g.lineWidth = 1;
+      g.stroke();
+      g.fillStyle = 'rgba(203,213,225,.72)';
+      g.font = '600 10px ' + FONT;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText((sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+      TAC.hits.push({ t: 'hsite', spId: sp.id, x: sx, y: sy, w: sw, h: sh });
+      g.restore();
+      continue;
+    }
 
     if (dropChk) {
       if (!dropChk.ok) {

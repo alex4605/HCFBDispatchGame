@@ -3300,7 +3300,7 @@ function lint() {
               TAC.hits.some((h) => h.t === 'hsec') &&
               TAC.hits.some((h) => h.t === 'htake') &&
               TAC.hits.some((h) => h.t === 'hbal') &&
-              TAC.hits.some((h) => h.t === 'hauto') &&
+              tacBotHTML(incH).includes('data-thauto') &&
               TAC.hits.some((h) => h.t === 'hsup') &&
               TAC.hits.some((h) => h.t === 'hsite');
             const ovHtmlOk = tacSideHTML(incH).includes('待命集結區') && tacBotHTML(incH).includes('總指揮模式');

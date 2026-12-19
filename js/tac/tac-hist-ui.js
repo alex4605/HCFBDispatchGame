@@ -140,6 +140,106 @@ function tacHistBannerHTML(inc, B) {
 }
 
 // ===== 總指揮總覽：右側分頁指揮面板 HTML =====
+// 「下一步」卡：總指揮此刻最該做的一件事（分區求援優先；教學關依過關條件順序，實案依指揮站→集結分派→動線→醫療站）
+// 回傳 [{ t 標題, w 說明, b 按鈕屬性, bl 按鈕文字, urg 緊急 }]，第一項為下一步
+function tacHistNextSteps(inc) {
+  const H = tacHistEnsure(inc);
+  if (!H) return [];
+  const Bs = tacHistBoards(inc);
+  const E = typeof tacHistEvEnsure === 'function' ? tacHistEvEnsure(inc) : null;
+  const out = [];
+  if (E && E.escSec >= 0 && Bs[E.escSec])
+    out.push({
+      t: tacHistSecName(inc, Bs[E.escSec], E.escSec) + ' 請求支援',
+      w: E.escWhy,
+      b: 'data-thtake="' + E.escSec + '"',
+      bl: '⚔ 接管' + tacHistSecShort(inc, Bs[E.escSec], E.escSec),
+      urg: 1,
+    });
+  const staged = tacHistStageUnits(inc);
+  const routeOk = !!(H.routes.metrics.validIn && (H.routes.metrics.validOut || H.routes.metrics.validOut2));
+  const firstAi = Bs.findIndex((B) => !B.done && tacHistCmdOf(inc, B) === 'ai');
+  const L = inc.train && typeof TRAIN_LV !== 'undefined' ? TRAIN_LV[inc.train - 1] : null;
+  if (L && L.histTrain) {
+    for (const g of L.goals) {
+      if (g[1](inc, inc.tac)) continue;
+      const n = g[0];
+      const o = { t: n, w: '', b: '', bl: '' };
+      if (/後送路線|動線/.test(n)) {
+        o.w = '依風向把醫療後送與待命集結分在不同側，救護車才不會和進場車輛交錯。';
+        o.b = 'data-thauto="1"';
+        o.bl = '🧭 智慧配置（上風分流）';
+      } else if (/集結區|待命車輛/.test(n)) {
+        o.w = '待命集結區的增援車要分派到分區才會投入搶救。';
+        o.b = staged.length ? 'data-thbal="1"' : '';
+        o.bl = '⚡ 平衡分派 ' + staged.length + ' 車';
+      } else if (/接管|Take Over/.test(n)) {
+        o.w = '分區由 AI 指揮官代理中；接管後進入該區戰術板親自指揮。';
+        o.b = 'data-thtake="' + Math.max(0, firstAi) + '"';
+        o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)], Math.max(0, firstAi));
+      } else if (/指揮站/.test(n)) o.w = '在已接管分區的戰術板 ICS 分頁開設指揮站，並派救助組在瓦礫區架設支撐。';
+      else o.w = '各分區持續搶救，留意傷患後送與分區求援。';
+      out.push(o);
+    }
+    return out;
+  }
+  if (!tacHistSpaceOf(inc, 'icp'))
+    out.push({
+      t: '開設指揮站',
+      w: '選一處上風、出入方便的周邊空間設置指揮站，統籌各分區（作業效率 +15%）。',
+      b: 'data-thdrag="icp"',
+      bl: '📍 選擇位置',
+    });
+  if (staged.length)
+    out.push({
+      t: '分派集結區 ' + staged.length + ' 輛增援車',
+      w: '增援車先在待命集結區報到，分派到分區才會投入。',
+      b: 'data-thbal="1"',
+      bl: '⚡ 平衡分派',
+    });
+  const vic = Bs.reduce((a, B) => a + (B.vtot || 0), 0),
+    tx = Bs.reduce((a, B) => a + (B.tx || 0) + (B.noTx || 0), 0);
+  if (vic > tx && !tacHistSpaceOf(inc, 'treat'))
+    out.push({
+      t: '開設醫療站',
+      w: '傷患集中在醫療站處置後再分批後送，避免各分區各自叫車。',
+      b: 'data-thdrag="treat"',
+      bl: '📍 選擇位置',
+    });
+  if (!routeOk)
+    out.push({
+      t: '規劃進出場與後送動線',
+      w: '消救進場、救護接駁與後送道分開，減少路口交錯塞車。',
+      b: 'data-thauto="1"',
+      bl: '🧭 智慧配置',
+    });
+  if (!out.length && firstAi >= 0)
+    out.push({
+      t: '各分區由 AI 指揮官代理中',
+      w: '現場已就緒。可在地圖分區卡上巡視或接管，並留意輜重與醫療後送。',
+      b: '',
+      bl: '',
+    });
+  return out;
+}
+function tacHistNextHTML(inc) {
+  const st = tacHistNextSteps(inc);
+  if (!st.length) return '';
+  const s = st[0];
+  return (
+    '<div class="th-next' +
+    (s.urg ? ' urg' : '') +
+    '"><div class="th-next-hd">' +
+    (s.urg ? '⚠ 優先處理' : '👉 下一步') +
+    '</div><b>' +
+    esc(s.t) +
+    '</b>' +
+    (s.w ? '<span>' + esc(s.w) + '</span>' : '') +
+    (s.b ? '<button ' + s.b + ' class="th-btn-take">' + s.bl + '</button>' : '') +
+    (st[1] ? '<em>接著：' + esc(st[1].t) + (st.length > 2 ? '（另 ' + (st.length - 2) + ' 項）' : '') + '</em>' : '') +
+    '</div>'
+  );
+}
 function tacHistSideHTML(inc) {
   const H = tacHistEnsure(inc);
   if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
@@ -172,7 +272,8 @@ function tacHistSideHTML(inc) {
 
   let h =
     '<div class="msheet-hd mob-only"><b>🏛 歷史性案件總指揮</b><button data-tmpane="side">✕ 關閉</button></div>' +
-    (inc.train && typeof trainGoalsHTML === 'function' ? trainGoalsHTML(inc) : '') +
+    (inc.train && typeof trainGoalsHTML === 'function' ? trainGoalsHTML(inc, 1) : '') +
+    tacHistNextHTML(inc) +
     '<div class="th-hero">' +
     '<div class="th-hero-top"><b>🏛 全戰區指揮進度</b><span>' +
     doneSecN +
@@ -262,7 +363,7 @@ function tacHistSideHTML(inc) {
       esc(w.nm) +
       '</b>' +
       (up ? '<span>建議上風側：' + TAC_SDN[up] + '側（或選室內空間）</span>' : '') +
-      '</div><button data-thauto="1" class="th-btn-take">🧭 智慧配置</button></div>';
+      '</div></div>';
 
     if (M.selStn || R.mode) {
       const modeLbl = M.selStn
@@ -753,7 +854,6 @@ function tacHistSideHTML(inc) {
 function tacHistBotHTML(inc) {
   const H = tacHistEnsure(inc);
   if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
-  const Bs = tacHistBoards(inc);
   const staged = tacHistStageUnits(inc);
   const medQ = H.med ? H.med.queue.length : 0;
   const medSp = tacHistSpaceOf(inc, 'treat');
@@ -766,20 +866,6 @@ function tacHistBotHTML(inc) {
     '<div class="th-bot-r">' +
     '<button data-thauto="1" title="一鍵依風向與空間參數完成全戰區站點配置與單向救護動線">🧭 智慧配置</button>' +
     (medSp ? '<button data-thstn="treat">🩺 醫療站 2D' + (medQ ? ' (' + medQ + ')' : '') + '</button>' : '') +
-    (staged.length ? '<button data-thbal="1" class="th-btn-take">⚡ 平衡分派</button>' : '') +
-    Bs.map((B, i) => {
-      const cmd = tacHistCmdOf(inc, B);
-      return (
-        '<button data-thtake="' +
-        i +
-        '" class="' +
-        (cmd === 'player' ? 'on' : '') +
-        '">' +
-        (cmd === 'player' ? '⚔ 進入 ' : '⚔ 接管 ') +
-        esc(tacHistSecShort(inc, B, i)) +
-        '</button>'
-      );
-    }).join('') +
     '</div></div>'
   );
 }

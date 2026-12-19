@@ -17,10 +17,11 @@ let POL_TC = null;
 /** @type {{ x0: number, y0: number, w: number, h: number, p: [number, number], [key: string]: any } | null} */
 let MTN_TC = null;
 const TRAIN_N = 12;
-const TRAIN = { pass: Array(TRAIN_N).fill(0), inc: null, lv: 0, open: {}, gFold: 0 };
+const TRAIN = { pass: Array(TRAIN_N).fill(0), inc: null, lv: 0, open: {}, gFold: 0, hOpen: 0 };
 // 關卡說明收放：列表預設收合只顯示第一句摘要；戰術側欄預設展開（gFold=1 收合），狀態跨重繪保留
 function trainFold(k) {
   if (k === 'g') TRAIN.gFold = TRAIN.gFold ? 0 : 1;
+  else if (k === 'h') TRAIN.hOpen = TRAIN.hOpen ? 0 : 1;
   else TRAIN.open[k] = !TRAIN.open[k];
   dirty();
 }
@@ -1053,11 +1054,25 @@ function trainCoach(inc, B) {
 }
 
 // 戰術側欄上方：訓練目標清單
-function trainGoalsHTML(inc) {
+/** @param {Incident} inc @param {number} [hist] 歷史性案件總覽：預設收合（下一步另由「下一步」卡顯示），只留進度 */
+function trainGoalsHTML(inc, hist) {
   if (!inc.train) return '';
   const B = inc.tac,
     L = TRAIN_LV[inc.train - 1];
-  const doneN = L.goals.filter((g) => g[1](inc, B)).length;
+  const doneN = L.goals.filter((g) => g[1](inc, B)).length,
+    fold = hist ? 0 : TRAIN.gFold;
+  if (hist && !TRAIN.hOpen)
+    return (
+      '<div class="note" style="background:#1f3346;color:#d6e6f6;padding:5px 8px"><b>🎓 ' +
+      esc(L.n) +
+      '</b> <span class="mono">' +
+      L.goals.map((g) => (g[1](inc, B) ? '●' : '○')).join('') +
+      ' ' +
+      doneN +
+      '/' +
+      L.goals.length +
+      '</span><button class="trfold" data-trbrief="h" style="float:right">▾ 說明與目標</button></div>'
+    );
   return (
     '<div class="note" style="background:#1f3346;color:#d6e6f6"><b>🎓 ' +
     L.n +
@@ -1065,10 +1080,12 @@ function trainGoalsHTML(inc) {
     doneN +
     '/' +
     L.goals.length +
-    '）</b><button class="trfold" data-trbrief="g" style="float:right">' +
-    (TRAIN.gFold ? '▾ 說明' : '▴ 收合') +
+    '）</b><button class="trfold" data-trbrief="' +
+    (hist ? 'h' : 'g') +
+    '" style="float:right">' +
+    (fold ? '▾ 說明' : '▴ 收合') +
     '</button>' +
-    (TRAIN.gFold ? '' : '<div style="margin:4px 0 6px;line-height:1.45">' + trainSteps(L.brief) + '</div>') +
+    (fold ? '' : '<div style="margin:4px 0 6px;line-height:1.45">' + trainSteps(L.brief) + '</div>') +
     (() => {
       const t = trainCoach(inc, B);
       return t
@@ -1078,7 +1095,7 @@ function trainGoalsHTML(inc) {
         : '';
     })() +
     '<div style="border-top:1px solid rgba(255,255,255,.12);padding-top:4px">' +
-    (TRAIN.gFold
+    (fold
       ? (() => {
           const g = L.goals.find((x) => !x[1](inc, B));
           return g ? '下一步：⬜ ' + g[0] : '✅ 全部目標完成';
