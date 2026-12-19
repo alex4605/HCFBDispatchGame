@@ -277,17 +277,8 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     )
       sfxPasskey();
   }
-  // 幫浦組第一次拉水線：在車旁拿取水帶及瞄子、TIC，接上水線後才出發（之後換任務不必重拿）
-  if (!inside && tacKitNeed(q)) {
-    q.kitT = (q.kitT || 0) + dt;
-    if (q.kitT < tacKitDur(B, q)) {
-      q.nf = q.f;
-      q.nc = q.c;
-      q.mt = 0;
-      return true;
-    }
-    q.kit = 1;
-  }
+  // 射水任務手上沒有水線：接手地上的水線、分水器分支、接連結送水管，或回車拿水帶（拿取水帶及瞄子、TIC、接上水線）
+  if (!q.hl && !q.down && tacHandLine(B, q) && tacHoseGet(inc, B, q, inside, dt)) return true;
   // 移動：屋外先移車或繞到入口那側，再進出建物
   if (!inside && tacOutStep(inc, B, q, dt)) {
     q.nf = q.f;
@@ -348,6 +339,22 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       q.tf = -1;
       q.tc = 0;
     }
+    q.nf = q.f;
+    q.nc = q.c;
+    return true;
+  }
+  // 手上有水線但還沒充水（剛接手、等供水）：在原地等水，不貿然撤出
+  if (
+    ns &&
+    ns[0] >= 0 &&
+    q.hl &&
+    !q.line &&
+    tacHandLine(B, q) &&
+    !q.mt &&
+    !tacCovered(q, eff) &&
+    tacHx(B, tacCel(B, ns[0], ns[1])) > tacHotLim(q) &&
+    (q.f < 0 || tacHx(B, tacCel(B, q.f, q.c)) <= tacHotLim(q))
+  ) {
     q.nf = q.f;
     q.nc = q.c;
     return true;

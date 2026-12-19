@@ -7,12 +7,30 @@
 const TAC_CMP_ST = { pump: 1, rescue: 1, tank: 1, hazmat: 1, fan: 1, aerial: 1, platform: 1 };
 // 車輛位置與朝向（tacDrawVehicles 每幀寫入 TAC.tv）：bs 為建物方向在車輛座標系（車頭 +x）中的 y 符號
 const TAC_BS = { n: -1, s: 1, w: 1, e: -1 };
+// 整裝側：預設在建物那一側；那一側緊鄰別台車（例如救護車並排停）就改到另一側，隊員才不會疊在別台車上
+function tacGearSides(cars) {
+  const lat = (a, b) => (a.vert ? b.x - a.x : -(b.y - a.y)),
+    lon = (a, b) => (a.vert ? -(b.y - a.y) : -(b.x - a.x));
+  const busy = (a, sg) =>
+    cars.some(
+      (b) =>
+        b !== a &&
+        !b.ghost &&
+        Math.sign(lat(a, b)) === sg &&
+        Math.abs(lat(a, b)) < (a.wid + b.wid) / 2 + 16 &&
+        Math.abs(lon(a, b)) < (a.len + b.len) / 2,
+    );
+  for (const a of cars) {
+    const bs = TAC_BS[a.s] || 1;
+    a.gs = busy(a, bs) && !busy(a, -bs) ? -bs : bs;
+  }
+}
 function tacVehFrame(v) {
   const ax = v.vert ? 0 : -1,
     ay = v.vert ? -1 : 0,
     sx = v.vert ? 1 : 0,
     sy = v.vert ? 0 : -1,
-    bs = TAC_BS[v.s] || 1;
+    bs = v.gs || TAC_BS[v.s] || 1;
   return {
     x: v.x,
     y: v.y,
@@ -102,9 +120,13 @@ function tacGearMember(B, q, i, n, fr, T) {
   const order = st ? tacGearOrder(B, q) : null;
   const geared = scbaCase && (!order || order.after('back', st));
   const wob = Math.sin(ph * TAU * 2) * fr * 0.3;
+  // 車還在駛入：隊員在車上
+  if (v.ar !== undefined && v.ar < 1) return { hide: 1 };
   if (k === 'muster' || k === 'walk') {
-    // 由駕駛艙門下車走到車側列隊；隊長站到隊伍外側面向隊員清點
-    const e = k === 'walk' ? 1 : Math.max(0, Math.min(1, sp * 1.8 - i * 0.18));
+    // 由駕駛艙門下車走到車側列隊；隊長站到隊伍外側面向隊員清點（從車停妥才開始下車）
+    const uu = S.units.find((x) => x.id === q.u),
+      since = uu && Number.isFinite(uu.at) ? (S.t - uu.at - 1.5) / 1.2 : 1;
+    const e = k === 'walk' ? 1 : Math.max(0, Math.min(1, Math.min(sp * 1.8, since) - i * 0.18));
     const cab = [v.len * 0.3, F.bs * (v.wid / 2 + fr * 0.4)];
     const al = cab[0] + (along - cab[0]) * e,
       la = cab[1] + (lat + (i === 0 ? F.bs * fr * 1.4 : 0) - cab[1]) * e;
@@ -628,7 +650,7 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
     W = v.wid,
     hl = L / 2,
     hw = W / 2,
-    bs = TAC_BS[v.s] || 1;
+    bs = v.gs || TAC_BS[v.s] || 1;
   const qs = B.sq.filter((q) => q.u === u.id);
   const gear = qs.some((q) => tacGearing(B, q)),
     refill = qs.some((q) => !tacIn(q) && q.refill && q.air < 1 && q.f < 0);

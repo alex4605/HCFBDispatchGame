@@ -1267,7 +1267,7 @@ interface TacticalUIState {
   road?: boolean; rv?: any; rdHits?: any[];
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
-  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number }>;
+  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
   lblPre?: number[][];
 }
 

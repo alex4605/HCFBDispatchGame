@@ -768,6 +768,10 @@ function tacNext(B, q) {
     const rn = tacRetreatNext(B, q);
     if (rn !== undefined) return rn;
   }
+  if (q.hf && typeof tacHoseNext === 'function') {
+    const hn = tacHoseNext(B, q);
+    if (hn !== undefined) return hn;
+  }
   if (q.f === q.tf && q.c === q.tc) return null;
   if (q.f < 0) {
     if (!q.ent) q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);

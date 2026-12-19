@@ -85,6 +85,24 @@ function tacVehRear(uId, tp, latOff, ext) {
   return { p, out };
 }
 
+// 地上的水線（B.dl）轉成水線繪製用的物件：沒充水、從供水車出水口經入口拉到放下的位置
+function tacDlDraw(B) {
+  return (B.dl || []).map((d) => ({
+    dlx: d.live ? 1 : 2,
+    u: 'dl' + d.id,
+    lu: d.lu,
+    lent: d.ent,
+    ent: d.ent,
+    inEnt: null,
+    line: 0,
+    task: 'attack',
+    ty: 'pump',
+    f: d.f,
+    c: d.c,
+    src: d.src,
+    pf: 0,
+  }));
+}
 function tacDrawVehicles(g, inc, B, G, T) {
   // 車輛：依真實車長與間距停在建物各側道路上（見 tacParkPlan）；停不下的列為「已抵達（畫面外）」
   const TP = {},
@@ -95,6 +113,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
   // 這一幀車輛名稱與「畫面外 N 輛」標示的文字框，小組名牌與進度標籤會避開（見 tacDrawSquads）
   const preL = (TAC.lblPre = []);
   const bd = G.band;
+  tacGearSides(PL.cars);
   for (const v of PL.cars) {
     const u = v.u;
     // 駛入動畫：到場（u.at）後約 1.5 秒遊戲時間內，從畫面外那一端沿道路滑入並減速停進車位
@@ -110,7 +129,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     g.rotate(v.vert ? -Math.PI / 2 : Math.PI); // 車頭朝行駛方向
     tacVeh(g, u, T, v.len, v.wid, ar < 1 ? 0.35 + (1 - ease) * 0.65 : 0);
     if (!v.ghost) {
-      TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid };
+      TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid, gs: v.gs, ar };
       if (ar >= 1 && typeof tacVehOps === 'function') tacVehOps(g, inc, B, u, v, T, tacPR(G.t));
     } // 停妥位置（整裝隊員站位用）
     g.restore();
@@ -589,8 +608,8 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
     g.fill();
     g.restore();
   };
-  for (const q of B.sq) {
-    if (!(q.line || (TAC_WET[q.task] && q.task !== 'master'))) continue;
+  for (const q of B.sq.concat(tacDlDraw(B))) {
+    if (!(q.line || q.dlx || (tacHandLine(B, q) ? q.hl : TAC_WET[q.task] && q.task !== 'master'))) continue;
     li++;
     const eK = ((q.line && q.lent) || q.inEnt || q.ent || { side: q.ws || 'x' }).side,
       eI = (entN[eK] = (entN[eK] || 0) + 1),
@@ -604,8 +623,13 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
           : 'rgba(226,86,79,.25)'
         : charged
           ? tacPfCol(q.pf, 0.95)
-          : 'rgba(150,170,190,.3)';
-    const lw = charged ? 2 + 2.2 * q.pf : 1.1;
+          : q.dlx === 1
+            ? 'rgba(214,190,130,.8)'
+            : q.dlx
+              ? 'rgba(150,150,150,.35)'
+              : 'rgba(150,170,190,.3)';
+    // 地上的水線（沒充水、扁平的帆布色水帶）比還沒出水的水線醒目，關閉出水口的空水帶更淡
+    const lw = charged ? 2 + 2.2 * q.pf : q.dlx === 1 ? 1.8 : 1.1;
     const pen = (c2) => {
       g.strokeStyle = c2;
       g.lineWidth = lw;
@@ -731,7 +755,7 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
         } else g.lineTo(c[0] + off, c[1] + off);
       }
       if (q.f === vf) {
-        const pp = tacSqPos(B, G, q, 0);
+        const pp = q.dlx ? G.ctr(q.c) : tacSqPos(B, G, q, 0);
         if (pp && pts.length) g.lineTo(pp[0], pp[1]);
       } else if (pts.length === 1 && vf !== B.bf) {
         const c = G.ctr(pts[0][1]);
@@ -741,6 +765,18 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
     g.stroke();
     g.setLineDash([]);
     if (!sp && ent && tp && rr && vf === ef) rearDot(rr.p);
+    // 地上的水線：瞄子關閉放在地上
+    if (q.dlx === 1 && q.f === vf) {
+      const c = G.ctr(q.c);
+      g.save();
+      g.translate(c[0] + off, c[1] + off);
+      g.rotate(0.6);
+      g.fillStyle = '#d6ae4a';
+      g.fillRect(-1, -2.2, 7, 4.4);
+      g.fillStyle = '#1f2328';
+      g.fillRect(5, -2.8, 3, 5.6);
+      g.restore();
+    }
   }
   // 雲梯：目標樓層實線，其他樓層半透明；轉台→起梯旋轉→三節梯伸出（雲梯消防車另有工作籃）
   for (const q of B.sq) {

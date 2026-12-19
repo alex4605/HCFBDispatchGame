@@ -5850,14 +5850,57 @@ const kit50 = (() => {
     const ks = tacKitSteps(fire, q).map((x) => x[0]);
     o.kit = ks.join('/');
     o.kitHi = tacKitSteps({ st: {}, T: {}, k: 'hifire' }, q)[0][0];
-    o.need = tacKitNeed(q);
-    o.noNeedSearch = tacKitNeed(Object.assign({}, q, { task: 'search' }));
-    o.noNeedDone = tacKitNeed(Object.assign({}, q, { kit: 1 }));
+    o.need = tacKitNeed(Object.assign({}, q, { hf: { k: 'veh' } }));
+    o.noNeedSearch = tacKitNeed(q);
+    o.noNeedDone = tacKitNeed(Object.assign({}, q, { hf: { k: 'veh' }, hl: 1 }));
     o.ok = o.pumpFire === '下車清點/開側門/背氣瓶/戴面罩手套/交 passkey' && /戴頭盔手套/.test(o.pumpCrash) && !/passkey/.test(o.pumpCrash) &&
       /集結區報到/.test(o.stage) && /取破壞器材/.test(o.resc) && /架支撐腳/.test(o.ladder) && o.ems === '下車開艙門/取急救包/取氧氣包/取AED監視器/取創傷裝備' &&
       tacDressN(fire, { ty: 'ems' }) === 4 &&
       o.first === '下車清點' && o.last === '交 passkey' && /1[.]5 吋瞄子/.test(o.kit) && /熱顯像儀/.test(o.kit) && /接上/.test(o.kit) &&
       /2[.]5 吋瞄子/.test(o.kitHi) && o.need && !o.noNeedSearch && !o.noNeedDone;
+    return o;
+  })()`);
+})();
+const hose51 = (() => {
+  const sb = createAppSandbox({ seed: 51 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    const inc = spawnK({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let n = 0; n < 20000 && !inc.rev && S.inc.includes(inc); n++) step(0.05);
+    tacInit(inc);
+    const B = inc.tac;
+    // 等到有小組手持水線、已充水在室內
+    let q = null;
+    for (let t = 0; t < 6000 && !q && S.inc.includes(inc); t++) {
+      step(0.05);
+      q = B.sq.find((x) => x.hl && x.line && x.f >= 0 && x.task === 'attack');
+    }
+    o.got = !!q;
+    if (!q) return o;
+    B.ai = 0; TAC.ai = 0;
+    for (const x of B.sq) x.sop = 0;
+    // 換成搜索：3 秒內不放下，之後水線留在原地
+    const f = q.f, c = q.c;
+    q.task = 'search'; q.tf = q.f; q.tc = q.c;
+    for (let t = 0; t < 20; t++) step(0.05);
+    o.keepShort = q.hl === 1;
+    for (let t = 0; t < 60; t++) step(0.05);
+    const d = (B.dl || []).find((x) => x.live && x.cs === q.cs);
+    o.dropped = !!d && q.hl === 0 && d.f >= 0;
+    o.noFlow = !q.line;
+    // 改回射水：不會憑空冒出水線，要走去接手
+    q.task = 'attack'; q.tf = f; q.tc = c;
+    step(0.05);
+    o.plan = q.hf ? q.hf.k : '';
+    o.noInstant = !q.line;
+    for (let t = 0; t < 400 && !q.hl; t++) step(0.05);
+    o.picked = q.hl === 1 && !(B.dl || []).some((x) => x.id === d.id && x.live);
+    // 地上的水線佔出水口
+    const L = tacCapAll(inc, B);
+    o.cap = L;
+    o.ok = o.got && o.keepShort && o.dropped && o.noFlow && o.plan === 'dl' && o.noInstant && o.picked;
     return o;
   })()`);
 })();
@@ -5880,6 +5923,11 @@ check(
   '50. 戰術停車整裝顯示具體作為（依組別與案件類型：下車清點、開側門、背氣瓶、交 passkey、戴頭盔手套、集結區報到…；救護組不穿背心、取急救包／氧氣／AED／創傷裝備約 40 秒）；幫浦組拉水線前拿取水帶及瞄子、TIC、接上水線，器材名稱來自車輛裝備表',
   kit50.ok,
   kit50,
+);
+check(
+  '51. 水線是實體：換成非射水任務 3 秒後放下，水線留在原地、不再出水；改派射水不會憑空冒出水線，要去接手地上的水線',
+  hose51.ok,
+  hose51,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

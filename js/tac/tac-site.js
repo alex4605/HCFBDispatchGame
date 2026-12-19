@@ -747,8 +747,9 @@ function tacStepAt(st, el, dur, walk) {
   return null;
 }
 // 指派水線任務後的佈線準備（幫浦組第一次拉線）：拿取水帶及瞄子 → 拿取 TIC → 接上水線，之後邊走邊延伸水線
-const TAC_HAND = { attack: 1, confine: 1, guard: 1, dcool: 1, hold: 1, cover: 1 };
-const tacKitNeed = (q) => q.ty === 'pump' && !q.kit && !!TAC_HAND[q.task] && !q.down && q.f < 0;
+const TAC_HAND = { attack: 1, confine: 1, guard: 1, dcool: 1, hold: 1, cover: 1, hydro: 1 };
+// 在屋外要回車拿水帶（見 tacHoseGet）
+const tacKitNeed = (q) => !!(q.hf && q.hf.k === 'veh' && !q.hl && !q.down && q.f < 0);
 /** @returns {TacStep[]} */
 function tacKitSteps(B, q) {
   const big = q.task === 'cover' || /^(hifire|fact|market|warehouse|chemfire)$/.test(B.k || '');
