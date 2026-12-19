@@ -56,6 +56,7 @@ import { $, morph, patchEl, patchKids, sameKey } from './ui/dom';
 import { uiToast } from './ui/toast';
 import { migrateStorageKeys } from './core/storage-migrate';
 import { storageAvailable } from './core/storage';
+import { SIM_SPEEDS, getSimSpeed, setSimSpeed, speedWatch, speedWatchReset, stepSimSpeed } from './sim/speed';
 import { uiDensityGet, uiDensitySet, uiDensityToggle } from './ui/density';
 import { registerUiHost } from './ui/host';
 import { getHelpOn, helpClose, helpHTML, helpOpen, helpRender, helpToggle, setHelpOn } from './ui/help';
@@ -282,6 +283,13 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   EMS_PROTO_TREE,
   // core/storage
   storageAvailable,
+  // sim/speed
+  SIM_SPEEDS,
+  getSimSpeed,
+  setSimSpeed,
+  stepSimSpeed,
+  speedWatch,
+  speedWatchReset,
   // opinion
   OPINION,
   OP_USERS,

@@ -136,6 +136,10 @@ export function helpHTML(): string {
     '</span></div>' +
     helpRow('Ctrl+K|⌘K', '開啟快速指揮面板（搜尋案件、車輛與操作）') +
     helpRow('Space', '暫停／繼續模擬時間') +
+    helpRow(
+      '+ / -',
+      '戰略速度 1×／2×／4×（新進線、現場請求、MAYDAY、災害時自動回到 1×；自動派遣開啟時一般進線不降速）',
+    ) +
     helpRow('↑|↓', '快速切換左側進線案件') +
     helpRow('R', '開啟作戰規則（ROE）設定中心') +
     helpRow('?', '開啟／關閉快捷鍵速查表') +

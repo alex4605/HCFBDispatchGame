@@ -5773,6 +5773,52 @@ const tweak48 = (() => {
     return o;
   })()`);
 })();
+// 49) 戰略速度：檔位切換、需要玩家決定的事件自動回到 1×、自動派遣時新進線不降速、重新開局回到 1×
+const speed49 = (() => {
+  const sb = createAppSandbox({ seed: 49 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    o.lv = [setSimSpeed(3), setSimSpeed(4), setSimSpeed(9), setSimSpeed(0)];
+    setSimSpeed(1);
+    o.up = [stepSimSpeed(1), stepSimSpeed(1), stepSimSpeed(1), stepSimSpeed(1, true)];
+    o.down = stepSimSpeed(-1);
+    const st = (auto) => ({ inc: S.inc, sday: S.sday, autoDispatch: !!auto });
+    speedWatchReset();
+    o.base = speedWatch(st());
+    o.same = speedWatch(st());
+    const inc = spawnK({ k: 'mfire' });
+    o.newCall = speedWatch(st());
+    spawnK({ k: 'ems' });
+    o.autoCall = speedWatch(st(true));
+    spawnK({ k: 'hifire' });
+    o.autoMajor = speedWatch({ ...st(true), major: spdMajor });
+    inc.req = { t: 'need', s: '請求增援', c: [], als: 0, cs: '測試' };
+    o.req = speedWatch(st());
+    o.reqSame = speedWatch(st());
+    inc.tac = { mayday: 1 };
+    o.mayday = speedWatch(st());
+    inc.tac.mayday = 0;
+    speedWatch(st());
+    const sd = sdayS();
+    sd.sched = { k: 'quake', hide: true };
+    o.quakeHidden = speedWatch(st());
+    sd.sched = { k: 'typhoon', hide: false };
+    o.warn = speedWatch(st());
+    sd.cur = { k: 'typhoon' };
+    o.cur = speedWatch(st());
+    S.inc.push({ id: 99999, k: 'mfire', train: 1 });
+    o.train = speedWatch(st());
+    setSimSpeed(4);
+    reset(S.seed);
+    o.afterReset = getSimSpeed();
+    o.ok = o.lv.join() === '2,4,4,1' && o.up.join() === '2,4,4,1' && o.down === 1 &&
+      o.base === '' && o.same === '' && o.newCall === '新的 119 進線' && o.autoCall === '' && o.autoMajor === '重大案件進線' &&
+      o.req === '現場請求' && o.reqSame === '' && o.mayday === 'MAYDAY' && o.quakeHidden === '' &&
+      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1;
+    return o;
+  })()`);
+})();
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,
@@ -5782,6 +5828,11 @@ check(
   '48. TIM 我方車停到第 N 車道時自動封閉到第 N 線（逐線、最外側為本向全線，逆向通行不動）；高樓臨外牆走廊有對外窗供雲梯車（人孔、管道等室外／地下通道沒有窗）；新手引導等結案自動 4 倍速且可關閉；第三關幫浦 3 組、救助 2 組',
   tweak48.ok,
   tweak48,
+);
+check(
+  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、重新開局回到 1×',
+  speed49.ok,
+  speed49,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

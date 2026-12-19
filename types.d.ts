@@ -1927,6 +1927,18 @@ declare function helpToggle(): void;
 declare function migrateStorageKeys(store?: Storage | null): number;
 /** localStorage 是否可讀寫（src/core/storage.ts） */
 declare function storageAvailable(): boolean;
+/** 戰略模式速度（src/sim/speed.ts） */
+declare const SIM_SPEEDS: readonly [1, 2, 4];
+declare function getSimSpeed(): 1 | 2 | 4;
+declare function setSimSpeed(v: number): 1 | 2 | 4;
+declare function stepSimSpeed(dir: 1 | -1, cycle?: boolean): 1 | 2 | 4;
+declare function speedWatch(st: {
+  inc: Array<{ id: number; train?: unknown; req?: unknown; tac?: { mayday?: number } | null; tacS?: Array<{ mayday?: number }> | null }>;
+  sday?: { sched?: { hide?: boolean } | null; cur?: unknown } | null;
+  autoDispatch?: boolean;
+  major?: (inc: any) => boolean;
+}): string;
+declare function speedWatchReset(): void;
 declare function helpHTML(): string;
 declare function helpRender(): void;
 
