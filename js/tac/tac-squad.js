@@ -277,6 +277,17 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     )
       sfxPasskey();
   }
+  // 幫浦組第一次拉水線：在車旁拿取水帶及瞄子、TIC，接上水線後才出發（之後換任務不必重拿）
+  if (!inside && tacKitNeed(q)) {
+    q.kitT = (q.kitT || 0) + dt;
+    if (q.kitT < tacKitDur(B, q)) {
+      q.nf = q.f;
+      q.nc = q.c;
+      q.mt = 0;
+      return true;
+    }
+    q.kit = 1;
+  }
   // 移動：屋外先移車或繞到入口那側，再進出建物
   if (!inside && tacOutStep(inc, B, q, dt)) {
     q.nf = q.f;

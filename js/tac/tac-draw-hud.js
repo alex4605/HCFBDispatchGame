@@ -61,8 +61,16 @@ function tacTaskProg(inc, B, q) {
       (q.epa ? 0 : typeof tacDressN === 'function' ? tacDressN(B, q) : 4) +
         (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0),
     );
-    const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb);
-    return { p: clamp(1 - (q.rdy - S.t) / dur), l: '停車整裝', col: '#94a3b8' };
+    const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb),
+      p = clamp(1 - (q.rdy - S.t) / dur),
+      st = typeof tacDressStep === 'function' ? tacDressStep(B, q, p * dur, dur) : null;
+    return st
+      ? { p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#94a3b8' }
+      : { p, l: '停車整裝', col: '#94a3b8' };
+  }
+  if (!tacIn(q) && typeof tacKitNeed === 'function' && tacKitNeed(q)) {
+    const st = tacKitProg(B, q);
+    if (st) return { p: st.p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#60a5fa' };
   }
   if (q.refill === 'none' && q.air < 1) return { wait: '缺備用瓶', col: '#ef4444' };
   if (
@@ -98,6 +106,9 @@ function tacTaskProg(inc, B, q) {
       col: '#38bdf8',
     };
   if (q.cSwpK) return { p: clamp((q.cSwpT || 0) / 2.5), l: '掃射天花板', col: '#60a5fa' };
+  // 帶著水線移動：邊走邊延伸水線
+  if (TAC_HAND[k] && q.ty === 'pump' && q.kit && !q.tmv && (!tacIn(q) || !atTgt || q.mt > 0))
+    return { pulse: 1, l: '延伸水線', col: '#60a5fa' };
   // 3. 純移動或待命不顯示進度條
   if (
     k === 'idle' ||
@@ -385,7 +396,7 @@ function tacDrawTaskBar(g, x, y, pr, T, lbl) {
     g.fillStyle = pr.col || '#34d399';
     g.fillRect(bx, by, Math.max(2, bw * (pr.p || 0)), bh);
   }
-  const lb = pr.l + (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '');
+  const lb = (pr.s || pr.l) + (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '');
   g.font = '600 8.5px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'top';

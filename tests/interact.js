@@ -5828,6 +5828,38 @@ const speed49 = (() => {
     return o;
   })()`);
 })();
+const kit50 = (() => {
+  const sb = createAppSandbox({ seed: 50 });
+  return sb.run(`(() => {
+    const o = {};
+    const u = S.units.find((x) => x.code === '11');
+    const fire = { st: {}, T: {}, k: 'mfire' }, crash = { st: {}, T: { nofire: 1 }, k: 'hiway' }, stage = { st: { stage: 1 }, T: {}, k: 'mfire' };
+    const q = { u: u.id, ty: 'pump', task: 'attack', f: -1 };
+    const ls = (B, qq) => tacDressSteps(B, qq).filter(Boolean).map((x) => x[1]).join('/');
+    o.pumpFire = ls(fire, q);
+    o.pumpCrash = ls(crash, q);
+    o.stage = ls(stage, q);
+    o.resc = ls(fire, { u: u.id, ty: 'resc', f: -1 });
+    o.ladder = ls(fire, { u: u.id, ty: 'ladder', f: -1 });
+    o.ems = ls(crash, { u: u.id, ty: 'ems', f: -1 });
+    // 步驟依進度切換，總時間不變
+    const d = tacDressN(fire, q);
+    o.first = tacDressStep(fire, q, 0, d).s;
+    o.last = tacDressStep(fire, q, d - 0.01, d).s;
+    // 佈線準備：器材名稱來自車輛裝備表
+    const ks = tacKitSteps(fire, q).map((x) => x[0]);
+    o.kit = ks.join('/');
+    o.kitHi = tacKitSteps({ st: {}, T: {}, k: 'hifire' }, q)[0][0];
+    o.need = tacKitNeed(q);
+    o.noNeedSearch = tacKitNeed(Object.assign({}, q, { task: 'search' }));
+    o.noNeedDone = tacKitNeed(Object.assign({}, q, { kit: 1 }));
+    o.ok = o.pumpFire === '開側門/背氣瓶/戴面罩手套/交 passkey' && /戴頭盔手套/.test(o.pumpCrash) && !/passkey/.test(o.pumpCrash) &&
+      /集結區報到/.test(o.stage) && /取破壞器材/.test(o.resc) && /架支撐腳/.test(o.ladder) && /穿救護背心/.test(o.ems) &&
+      o.first === '開側門' && o.last === '交 passkey' && /1[.]5 吋瞄子/.test(o.kit) && /熱顯像儀/.test(o.kit) && /接上/.test(o.kit) &&
+      /2[.]5 吋瞄子/.test(o.kitHi) && o.need && !o.noNeedSearch && !o.noNeedDone;
+    return o;
+  })()`);
+})();
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,
@@ -5842,6 +5874,11 @@ check(
   '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、新手引導自動加速時實際速度同步顯示且可由速度鈕關掉、重新開局回到 1×',
   speed49.ok,
   speed49,
+);
+check(
+  '50. 戰術停車整裝顯示具體作為（依組別與案件類型：開側門、背氣瓶、交 passkey、戴頭盔手套、集結區報到…）；幫浦組拉水線前拿取水帶及瞄子、TIC、接上水線，器材名稱來自車輛裝備表',
+  kit50.ok,
+  kit50,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

@@ -30,7 +30,13 @@ function tacVehFrame(v) {
 }
 // 小組是否在車旁整裝（尚未整裝完成、還沒入室）
 const tacGearing = (B, q) =>
-  !tacIn(q) && !tacReady(q) && q.f < 0 && !q.epa && q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat';
+  !tacIn(q) &&
+  (!tacReady(q) || tacKitNeed(q)) &&
+  q.f < 0 &&
+  !q.epa &&
+  q.ty !== 'ladder' &&
+  q.ty !== 'robot' &&
+  q.ty !== 'boat';
 // 整裝進度 0~1
 function tacGearP(B, q) {
   if (!Number.isFinite(q.rdy)) return 1;

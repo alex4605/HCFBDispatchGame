@@ -592,15 +592,167 @@ function tacParkModel(inc, B) {
 // 火災、濃煙、化學品、侷限空間：要背空氣呼吸器、取器材、交 passkey——幫浦組、救助組約 2 分鐘，特搜、雲梯組約 1.7 分鐘
 // 沒有煙火的救助案件（車禍、倒塌、墜落、高空受困…）：戴頭盔手套、取出破壞與支撐器材即可——特搜約 40 秒、救助組約 50 秒、
 // 特搜醫療組約 30 秒、其他約 1 分鐘；有待命集結區時已整裝報到，空氣呼吸器案件約 30 秒、其他約 20 秒
-function tacDressN(B, q) {
-  const scba =
+function tacDressScba(B) {
+  return (
     !(B.T && B.T.nofire) ||
     (B.chem && !B.chem.fuel) ||
     B.peak > 0 ||
-    !!(B.sc && /^(pit|lab|pool|gas|co|chem|ship|tunnel)$/.test(B.sc.k));
+    !!(B.sc && /^(pit|lab|pool|gas|co|chem|ship|tunnel)$/.test(B.sc.k))
+  );
+}
+function tacDressN(B, q) {
+  const scba = tacDressScba(B);
   if (B.st.stage) return scba ? 3 : 2;
   if (scba) return q.usar || q.ty === 'ladder' ? 10 : 12;
   return q.ty === 'boat' ? 3 : q.usar ? 4 : q.ty === 'resc' ? 5 : q.ty === 'med' ? 3 : 6;
+}
+// 小組所屬車輛的裝載器材（車輛裝備表，含改裝後的型號）
+const TAC_KIT_C = new WeakMap();
+function tacKitList(q) {
+  let a = TAC_KIT_C.get(q);
+  if (!a) {
+    const u = S.units.find((y) => y.id === q.u);
+    a = u && typeof carries === 'function' ? carries(u) : [];
+    TAC_KIT_C.set(q, a);
+  }
+  return a;
+}
+/** 依序找車上第一個符合的器材名稱；都沒有時回傳 fb @param {RegExp[]} res @param {string} fb */
+function tacKit(q, res, fb) {
+  const a = tacKitList(q);
+  for (const re of res) {
+    const it = a.find((x) => re.test(x));
+    if (it) return it;
+  }
+  return fb;
+}
+/** SCBA 顯示名稱（車輛裝備表的型號，去掉括號規格） */
+function tacKitScba(q) {
+  const n = tacKit(q, [/SCBA/], '');
+  return !n || /背架/.test(n) ? 'SCBA' : n.replace(/（[^）]*）/g, '').trim();
+}
+/** @typedef {[string, string, number]} TacStep 詳細說明、短標籤、相對時間 */
+/** @returns {TacStep} */
+const tacStp = (l, sh, w) => [l, sh, w];
+/** 同一步驟換時間 @param {TacStep} x @returns {TacStep} */
+const tacStpW = (x, w) => [x[0], x[1], w];
+// 停車整裝的具體作為：[詳細說明, 短標籤, 相對時間]；依組別與案件類型而不同，總時間仍由 tacDressN 決定
+// （開側門取器材、背氣瓶、交 passkey…；沒有煙火的救助案件只戴頭盔手套、取出破壞器材）
+/** @returns {Array<TacStep | null>} */
+function tacDressSteps(B, q) {
+  const scba = tacDressScba(B),
+    usar = !!q.usar,
+    sc = tacKitScba(q),
+    open = tacStp('開側門、拉開器材箱捲門', '開側門', 2),
+    back = tacStp('背上氣瓶（' + sc + '）', '背氣瓶', 4),
+    mask = tacStp('戴上頭套、面罩與手套', '戴面罩手套', 3),
+    pass = tacStp('向入口管制交 passkey', '交 passkey', 2),
+    helm = tacStp('戴上頭盔與手套', '戴頭盔手套', 1);
+  /** @param {string} n @param {string} sh */
+  const take = (n, sh, w) => tacStp('取出' + n, sh, w);
+  if (q.ty === 'ems')
+    return [
+      tacStp('穿上救護背心', '穿救護背心', 1),
+      take(tacKit(q, [/外傷急救包/, /AED/], '救護包'), '取救護包', 1.5),
+      tacStp('推出擔架', '推出擔架', 1),
+    ];
+  if (q.ty === 'robot')
+    return [
+      tacStp('卸下' + tacKit(q, [/機器人/], '遙控機器人'), '卸下機器人', 2),
+      tacStp('連線遙控器、自我檢測', '連線遙控器', 1),
+    ];
+  if (q.ty === 'boat')
+    return [
+      tacStp('卸下' + tacKit(q, [/救生艇/], '救生艇'), '卸下救生艇', 2),
+      tacStp('穿上救生衣、取拋繩袋', '穿救生衣', 1),
+    ];
+  if (B.st.stage)
+    return scba
+      ? [
+          tacStp('在集結區報到', '集結區報到', 1),
+          tacStp('檢查氣瓶與面罩（' + sc + '）', '檢查氣瓶', 1),
+          tacStpW(pass, 1),
+        ]
+      : [tacStp('在集結區報到', '集結區報到', 1), tacStp('檢查器材', '檢查器材', 1)];
+  // 各組專屬器材
+  const tool =
+    q.ty === 'resc'
+      ? usar
+        ? take(tacKit(q, [/生命探測/, /熱顯像/], '搜救器材'), '取搜救器材', 3)
+        : take(tacKit(q, [/破壞剪|油壓剪/, /破壞器材組/], '破壞器材'), '取破壞器材', scba ? 4 : 3)
+      : q.ty === 'ladder'
+        ? take(tacKit(q, [/雲梯瞄子/, /高空破壞/], '高空器材'), '取高空器材', 2)
+        : q.ty === 'hazmat'
+          ? take(tacKit(q, [/偵測器|PID/, /檢知管/], '偵檢器材'), '取偵檢器材', 4)
+          : q.ty === 'vent'
+            ? tacStp('卸下' + tacKit(q, [/排煙機|排煙砲/], '排煙機'), '卸下排煙機', 4)
+            : q.ty === 'med'
+              ? take(tacKit(q, [/外傷急救包/, /RIT/], '急救器材'), '取急救器材', 3)
+              : null;
+  if (scba) {
+    if (q.ty === 'ladder') return [tacStp('放下外伸支撐腳、架穩車體', '架支撐腳', 3), tacStpW(back, 3), tool, pass];
+    if (q.ty === 'pump' || !tool) return [open, tacStpW(back, 5), mask, pass];
+    return [open, usar ? tacStpW(back, 3) : back, tool, pass];
+  }
+  // 沒有煙火的救助案件
+  if (q.ty === 'med') return [tacStp('穿上救護背心', '穿救護背心', 1), tool];
+  if (q.ty === 'pump')
+    return [
+      tacStpW(open, 1.5),
+      tacStpW(helm, 1.5),
+      take(tacKit(q, [/破壞器材組/, /油壓剪|破壞剪/, /三用敲棒/], '手提器材'), '取破壞器材', 3),
+    ];
+  return [tacStpW(open, 1), helm, tool || take('器材', '取器材', 3)];
+}
+// 停車整裝目前的步驟：{ l 詳細, s 短標籤, i 第幾步, n 共幾步 }（畫面外的車先步行到場）
+function tacDressStep(B, q, el, dur) {
+  const st = /** @type {TacStep[]} */ (tacDressSteps(B, q).filter(Boolean));
+  const walk = q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0;
+  if (walk > 0.05) st.unshift(tacStp('從畫面外的停車位置步行到場', '步行到場', 0));
+  const base = Math.max(0.01, dur - walk),
+    W = st.reduce((a, x) => a + x[2], 0) || 1;
+  let acc = 0;
+  for (let i = 0; i < st.length; i++) {
+    acc += st[i][2] === 0 ? walk : (st[i][2] / W) * base;
+    if (el < acc || i === st.length - 1) return { l: st[i][0], s: st[i][1], i: i + 1, n: st.length };
+  }
+  return null;
+}
+// 指派水線任務後的佈線準備（幫浦組第一次拉線）：拿取水帶及瞄子 → 拿取 TIC → 接上水線，之後邊走邊延伸水線
+const TAC_HAND = { attack: 1, confine: 1, guard: 1, dcool: 1, hold: 1, cover: 1 };
+const tacKitNeed = (q) => q.ty === 'pump' && !q.kit && !!TAC_HAND[q.task] && !q.down && q.f < 0;
+/** @returns {TacStep[]} */
+function tacKitSteps(B, q) {
+  const big = q.task === 'cover' || /^(hifire|fact|market|warehouse|chemfire)$/.test(B.k || '');
+  const noz = big
+    ? tacKit(q, [/2\.5 吋瞄子/, /1\.5 吋瞄子/, /瞄/], '瞄子')
+    : tacKit(q, [/1\.5 吋瞄子/, /2\.5 吋瞄子/, /瞄/], '瞄子');
+  const bag = !big && tacKitList(q).includes('攻擊包');
+  const st = [tacStp((bag ? '拿取攻擊包（水帶）及 ' : '拿取水帶及 ') + noz, '拿取水帶瞄子', 1)];
+  const tic = q.task !== 'cover' && tacDressScba(B) ? tacKit(q, [/熱顯像/], '') : '';
+  if (tic) st.push(tacStp('拿取' + tic, '拿取 TIC', 0.5));
+  st.push(
+    q.src === 'sp'
+      ? tacStp('水帶包上肩，準備接連結送水管', '接上水線', 0.6)
+      : B.wye
+        ? tacStp('水帶接上分水器', '接上水線', 0.6)
+        : tacStp('水帶接上車輛出水口', '接上水線', 0.6),
+  );
+  return st;
+}
+const tacKitDur = (B, q) => tacKitSteps(B, q).reduce((a, x) => a + x[2], 0);
+// 佈線準備進度：{ p, l, s, i, n }
+function tacKitProg(B, q) {
+  const st = tacKitSteps(B, q),
+    T = st.reduce((a, x) => a + x[2], 0) || 1,
+    el = q.kitT || 0;
+  let acc = 0;
+  for (let i = 0; i < st.length; i++) {
+    acc += st[i][2];
+    if (el < acc || i === st.length - 1)
+      return { p: Math.max(0, Math.min(1, el / T)), l: st[i][0], s: st[i][1], i: i + 1, n: st.length };
+  }
+  return null;
 }
 // 每秒更新停放模型；新到小組依停車位置設定整裝完成時間（畫面外每 12 公尺再加 1 秒＝現場約 10 秒步行，上限 8 秒）
 function tacParkStep(inc, B, dt) {

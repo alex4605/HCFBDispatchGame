@@ -289,6 +289,7 @@ function tacTagHTML(inc, B, q, i) {
         (pr.col || '#34d399') +
         '"></i></span>' +
         '<span class="sub">' +
+        (pr.step ? '<b class="mstep">' + pr.step + '</b> ' : '') +
         esc(pr.l) +
         (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '・進行中') +
         (pr.warn ? ' ⚠' + esc(pr.warn) : '') +
