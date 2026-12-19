@@ -5904,6 +5904,59 @@ const hose51 = (() => {
     return o;
   })()`);
 })();
+const hose52 = (() => {
+  const sb = createAppSandbox({ seed: 52 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    const inc = spawnK({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let n = 0; n < 20000 && !inc.rev && S.inc.includes(inc); n++) step(0.05);
+    tacInit(inc);
+    const B = inc.tac;
+    let q = null;
+    for (let t = 0; t < 6000 && !q && S.inc.includes(inc); t++) {
+      step(0.05);
+      q = B.sq.find((x) => x.hl && x.line && x.f >= 0 && x.task === 'attack');
+    }
+    o.got = !!q;
+    if (!q) return o;
+    B.ai = 0; TAC.ai = 0;
+    for (const x of B.sq) x.sop = 0;
+    // 帶線搜索：手上的水線不放下、仍充水，任務名稱顯示帶線搜索
+    o.hsOk = tacOrder(inc, q, 'hsearch', q.f, q.c, 1);
+    o.hsr = q.hsr === 1 && q.task === 'search' && tacQN(B, q) === '帶線搜索';
+    for (let t = 0; t < 100; t++) step(0.05);
+    o.hsKeep = q.hl === 1 && (q.task !== 'search' || !!q.line);
+    // 改派一般搜索：取消帶線，3 秒後放下水線
+    q.task = 'idle';
+    o.sOk = tacOrder(inc, q, 'search', q.f, q.c, 1);
+    o.noHsr = q.hsr === 0;
+    for (let t = 0; t < 100; t++) step(0.05);
+    const d = (B.dl || []).find((x) => x.live && x.cs === q.cs);
+    o.dropped = !!d && !q.hl;
+    if (!d) return o;
+    // 收回水線：前往接手點、關瞄子、沿水帶拖出、屋外捲收；出水口空出
+    o.why = tacOrdWhy(B, q, 'reel');
+    o.rlOk = tacOrder(inc, q, 'reel', -1, 0, 1);
+    o.rlTask = q.task === 'reel' && !!q.rl;
+    const ph = new Set();
+    for (let t = 0; t < 6000 && q.task === 'reel'; t++) {
+      step(0.05);
+      if (q.rl) ph.add(q.rl.ph);
+    }
+    o.ph = [...ph].sort().join('');
+    o.gone = !(B.dl || []).some((x) => x.id === d.id);
+    o.done = q.task === 'idle' || q.task === 'decon';
+    // 沒有水線可收時不能下令
+    B.dl = [];
+    o.none = tacReelCan(B, q) === '現場沒有放下的水線';
+    o.ok =
+      o.got && o.hsOk && o.hsr && o.hsKeep && o.sOk && o.noHsr && o.dropped && o.why === '' && o.rlOk && o.rlTask &&
+      o.gone && o.done && o.none && /2/.test(o.ph) && /3/.test(o.ph);
+    return o;
+  })()`);
+})();
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,
@@ -5928,6 +5981,11 @@ check(
   '51. 水線是實體：換成非射水任務 3 秒後放下，水線留在原地、不再出水；改派射水不會憑空冒出水線，要去接手地上的水線',
   hose51.ok,
   hose51,
+);
+check(
+  '52. 帶線搜索：手上水線不放下、充水掩護，改派一般搜索才放下；收回水線：關瞄子、沿水帶拖出、屋外捲收，地上的水線移除、出水口空出',
+  hose52.ok,
+  hose52,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

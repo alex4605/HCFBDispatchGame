@@ -1149,6 +1149,12 @@ interface Squad {
   rel?: number | string;
   /** 鳳凰救護義消第三人協勤標記 */
   volEms?: number;
+  /** 手上有水線（實體水帶） */
+  hl?: number;
+  /** 帶線搜索（帶著水線的初期搜索） */
+  hsr?: number;
+  /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
+  rl?: { id: number; ph: number; t: number; door?: number; n?: number } | null;
 }
 interface Cell {
   bd?: number; brk?: number; cSwp?: number; cSwpT?: number; co2T?: number; cover?: number; deep?: number; dike?: number;
@@ -1168,6 +1174,8 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */
+  dl?: Array<{ id: number; live: number; f: number; c: number; lu: any; src: any; ent: any; cs: string; t: number; rq?: any }>;
   /** 道路車流：up 上游方向、blk 有屏障、ok 警方交管、w/wo 已示警；rd 車禍道路模型 */
   traf?: { up: TacSide; t?: number; blk?: number | boolean; ok?: number; w?: number; wo?: number; rd?: TacRoad };
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;

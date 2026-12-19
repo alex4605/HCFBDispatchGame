@@ -90,6 +90,18 @@ function tacTaskProg(inc, B, q) {
       col: '#60a5fa',
     };
   }
+  // 收回水線：關瞄子洩壓 → 沿水帶拖出 → 屋外捲收上車
+  if (k === 'reel' && q.rl) {
+    const r = q.rl;
+    if (r.ph === 1)
+      return {
+        p: clamp(r.t / (TAC_RL_T + (r.door ? 0.15 * (r.n || 3) : 0))),
+        l: r.door ? '入口拉出水線' : '關瞄子洩壓',
+        col: '#60a5fa',
+      };
+    if (r.ph === 3) return { p: clamp(r.t / tacRlStow(r)), l: '捲收水帶上車', col: '#60a5fa' };
+    return { pulse: 1, l: r.ph === 2 ? '沿水帶收線' : '前往收線', col: '#60a5fa' };
+  }
   if (q.refill === 'none' && q.air < 1) return { wait: '缺備用瓶', col: '#ef4444' };
   if (
     (!tacIn(q) || k === 'fwdref') &&

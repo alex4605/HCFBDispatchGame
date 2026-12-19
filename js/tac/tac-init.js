@@ -772,6 +772,10 @@ function tacNext(B, q) {
     const hn = tacHoseNext(B, q);
     if (hn !== undefined) return hn;
   }
+  if (q.rl && typeof tacReelNext === 'function') {
+    const rn = tacReelNext(B, q);
+    if (rn !== undefined) return rn;
+  }
   if (q.f === q.tf && q.c === q.tc) return null;
   if (q.f < 0) {
     if (!q.ent) q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);
@@ -814,6 +818,8 @@ function tacStepTime(B, q, ns) {
   if (cl && cl.f === B.F && cl.rfKind === 'tank') t *= 1.45; // 屋頂蓄水塔：物理障礙繞行較慢
   if (cl && q.ty !== 'robot') t *= tacLowPost(cl); // 煙層低：蹲低、爬行前進          // 濃煙中摸索前進：有 TIC 較快
   if (q.task === 'attack' && q.line) t *= 1.4;
+  if (q.hl && typeof tacHsr === 'function' && tacHsr(q)) t *= 1.3; // 帶線搜索：拖著水帶前進
+  if (q.rl && q.rl.ph === 2) t *= 1.15; // 收線：沿水帶拖出
   if (q.carry && !viaLad) {
     t *= q.escort ? (q.buddyMask ? 1.2 : 1.1) : q.cbed ? tacBedSlow(q) * (B._bedSlowMult || 1) : 1.5;
     if (q.volEms) t *= 0.8;

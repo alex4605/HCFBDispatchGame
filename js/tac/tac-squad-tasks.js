@@ -27,6 +27,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     if (q.air >= 1) q.refill = null;
     return;
   }
+  if (k === 'reel') {
+    tacReelWork(inc, B, q, dt);
+    return;
+  }
   if (q.prev && q.fat < 0.5 && tacStale(B, q.prev)) {
     q.prev = null;
     q.low = 0;
@@ -420,6 +424,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
 
 // 室內小組作業：攻擊、搜索、門控、破門、排煙、殘火、搬運瓦斯桶、屋頂作業、RIT 救援與各場景任務
 function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
+  if (k === 'reel') {
+    tacReelWork(inc, B, q, dt);
+    return;
+  }
   if (k === 'attack') {
     if (q.line && eff > 0 && q.pf > 0 && rng() < dt * 0.1) tacSay(q, 'attack');
     if (q.line && eff > 0 && q.pf > 0) {

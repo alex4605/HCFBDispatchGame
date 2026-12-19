@@ -567,6 +567,8 @@ const TAC_TASK = {
   confine: '侷限火勢',
   search: '初期搜索',
   search2: '次級搜索',
+  hsearch: '帶線搜索',
+  reel: '收回水線',
   carry: '搬運傷者',
   carrygas: '搬離瓦斯桶',
   pitchlad: '架雙節梯',
@@ -606,6 +608,8 @@ const TAC_OUTN = {
 };
 /** @param {TacticalState} B @param {string} k */
 const tacTN = (B, k) => (B && B.out && TAC_OUTN[k] ? TAC_OUTN[k][0] : TAC_TASK[k]);
+/** 小組目前任務的名稱（帶線搜索是帶著水線的初期搜索） @param {TacticalState} B @param {Squad} q */
+const tacQN = (B, q) => (q.task === 'search' && q.hsr ? TAC_TASK.hsearch : tacTN(B, q.task));
 /** @type {Record<string, number>} */
 const TAC_WET = { dcool: 1, confine: 1, attack: 1, sky: 1, hold: 1, trans: 1, guard: 1, hydro: 1, cover: 1, master: 1 };
 // 用水量較大的任務：占用兩條水線的流量

@@ -154,6 +154,8 @@ function tacDoing(B, q) {
   if (q.task === 'pitchlad') return q.ladCut ? '自動剪除鐵窗中' : q.side === q.ws ? '架設雙節梯中' : '前往架梯側';
   if ((q.task === 'force' || q.task === 'dctrl') && q.f < 0)
     return q.frc > 0 || q.wk > 0 ? '破壞中' : q.side === q.dside ? '控門中' : '前往入口';
+  if (q.task === 'reel' && q.rl)
+    return ['前往收線', '關瞄子洩壓', '沿水帶拖出水線', '捲收水帶上車'][q.rl.ph] + (q.rl.door ? '（入口）' : '');
   if (q.tf >= 0 && !at) {
     if (q.f < 0)
       return q.line
@@ -223,7 +225,7 @@ function tacTagHTML(inc, B, q, i) {
     showAir = acc || tele,
     inT = tacIn(q) && q.inT ? S.t - q.inT : 0;
   const dn = tacDoing(B, q),
-    tName = q.task === 'carry' && q.escort ? '引導撤離' : tacTN(B, q.task) || q.task;
+    tName = q.task === 'carry' && q.escort ? '引導撤離' : tacQN(B, q) || q.task;
   const task = q.down
     ? '倒地待救（MAYDAY）'
     : (q.task === 'idle' ? '待命' : q.task === 'station' ? tacStnDef(q.stn).n : tName) +
@@ -716,6 +718,10 @@ function tacCmdRel(B, k) {
       return B.gas !== undefined && !!B.gasK && !B.gasX && B.gasOut !== 2;
     case 'search2':
       return (!nf && bld) || has((x) => x.ty === 'room' && x.walled) || !!B.sar;
+    case 'hsearch':
+      return (!nf && bld) || has((x) => x.h > 0.05);
+    case 'reel':
+      return !!(B.dl && B.dl.length) || B.sq.some((q) => q.hl);
     case 'confine':
       return (!nf && bld) || !!B.wild || has((x) => x.h > 0.05);
     case 'overhaul':
@@ -864,7 +870,7 @@ function tacBotHTML(inc) {
         (q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0 ? ' sel' : '') +
         (q.down ? ' dn' : '') +
         (q.task === 'idle' && S.t - (q.seen || 0) < 15 ? ' new' : '');
-      const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacTN(B, q.task) || q.task;
+      const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
       const sopTag =
         sop && !q.pc
           ? ' <i>SOP</i>'
@@ -944,7 +950,7 @@ function tacBotHTML(inc) {
       ? B.sq
           .map((q) => {
             const isSel = q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0;
-            const st = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacTN(B, q.task) || q.task;
+            const st = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
             const hasAir = q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat' && q.ty !== 'ems';
             const tele = !!(
               (q.vcfg && q.vcfg.scbaTele) ||
