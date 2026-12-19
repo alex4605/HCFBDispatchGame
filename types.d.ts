@@ -1695,6 +1695,8 @@ interface HistGridGeo {
 interface HistState {
   view: 'ov' | 'sec' | 'stn';
   ovTab?: HistOvTab;
+  /** 總覽畫布點選的分區（右側面板高亮） */
+  selSec?: number;
   stnView?: string | null;
   stageHold: number;
   cmds: Record<number, 'ai' | 'player'>;

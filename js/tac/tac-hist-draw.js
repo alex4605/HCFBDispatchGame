@@ -494,7 +494,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     g.restore();
   }
 
-  // 9) 繪製中央 2~4 格戰術核心（維持分區即時態勢顯示＋巡視／接管互動）
+  // 9) 繪製中央 2~4 格戰術核心（分區即時態勢；點卡片選取，巡視／接管在右側面板）
   for (const c of M.core) {
     const cx = mapX + c.gx * cw + 3;
     const cy = mapY + c.gy * ch + 3;
@@ -547,17 +547,20 @@ function tacHistDrawOverview(g, W, H, inc, T) {
         : cmd === 'player'
           ? '#f59e0b'
           : '#38bdf8';
+    const sel = HS.selSec === i;
     g.strokeStyle = borderCol;
     g.lineWidth = B.mayday || cmd === 'player' ? 2.2 : 1.5;
     g.stroke();
+    if (sel) {
+      // 已選取：外框白色描邊，對應右側面板高亮的分區卡
+      g.strokeStyle = 'rgba(248,250,252,.95)';
+      g.lineWidth = 2;
+      scRR(g, cx - 2, cy - 2, cardW + 4, cardH + 4, 9);
+      g.stroke();
+    }
 
-    // 矮卡片（手機橫放）：單列顯示區名、火勢與待救，右側兩顆小按鈕
+    // 矮卡片（手機橫放）：單列顯示區名、火勢、待救與指揮權；點卡片到右側面板操作
     if (cardH < 64) {
-      const bh = Math.max(16, Math.min(cardH - 4, 22)),
-        bw = Math.min(54, (cardW - 24) / 4),
-        by = cy + (cardH - bh) / 2,
-        rx2 = cx + cardW - bw - 3,
-        rx1 = rx2 - bw - 3;
       g.fillStyle = '#f8fafc';
       g.font = '700 10.5px ' + FONT;
       g.textAlign = 'left';
@@ -569,21 +572,12 @@ function tacHistDrawOverview(g, W, H, inc, T) {
         '👥' +
         left +
         (B.mayday ? ' 🚨' : '');
-      g.fillText(tacHistFit(g, nm, rx1 - cx - 10), cx + 6, cy + cardH / 2);
-      g.fillStyle = 'rgba(30,41,59,.95)';
-      scRR(g, rx1, by, bw, bh, 4);
-      g.fill();
-      g.fillStyle = cmd === 'ai' ? 'rgba(217,119,6,.92)' : 'rgba(14,116,144,.88)';
-      scRR(g, rx2, by, bw, bh, 4);
-      g.fill();
-      g.fillStyle = '#fff';
-      g.font = '600 10px ' + FONT;
-      g.textAlign = 'center';
-      g.fillText(tacHistFit(g, '👁 巡視', bw - 4), rx1 + bw / 2, by + bh / 2);
-      g.fillText(tacHistFit(g, cmd === 'ai' ? '⚔ 接管' : '🤖 AI', bw - 4), rx2 + bw / 2, by + bh / 2);
-      TAC.hits.push({ t: 'hsec', i, x: rx1, y: by, w: bw, h: bh });
-      TAC.hits.push({ t: cmd === 'ai' ? 'htake' : 'hai', i, x: rx2, y: by, w: bw, h: bh });
-      TAC.hits.push({ t: 'hsec', i, x: cx, y: cy, w: rx1 - cx - 2, h: cardH });
+      const tag = B.done ? '✓' : cmd === 'player' ? '⚔' : '🤖';
+      g.fillText(tacHistFit(g, nm, cardW - 32), cx + 6, cy + cardH / 2);
+      g.textAlign = 'right';
+      g.fillStyle = cmd === 'player' ? '#fde68a' : '#7dd3fc';
+      g.fillText(tag, cx + cardW - 6, cy + cardH / 2);
+      TAC.hits.push({ t: 'hsec', i, x: cx, y: cy, w: cardW, h: cardH });
       g.restore();
       continue;
     }
@@ -636,34 +630,14 @@ function tacHistDrawOverview(g, W, H, inc, T) {
       g.fillText('🚨 MAYDAY 人員受困！', cx + 8, cy + 64, cardW - 16);
     }
 
-    const btnH = Math.min(23, Math.max(18, cardH * 0.24));
-    const btnY = cy + cardH - btnH - 6;
-    const btnW = (cardW - 20) / 2;
-
-    g.fillStyle = 'rgba(30,41,59,.95)';
-    scRR(g, cx + 7, btnY, btnW, btnH, 5);
-    g.fill();
-    g.strokeStyle = 'rgba(148,163,184,.5)';
-    g.lineWidth = 1;
-    g.stroke();
-    g.fillStyle = '#e2e8f0';
-    g.font = '600 10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('👁 巡視', cx + 7 + btnW / 2, btnY + btnH / 2);
-    TAC.hits.push({ t: 'hsec', i, x: cx + 7, y: btnY, w: btnW, h: btnH });
-
-    const rx = cx + 13 + btnW;
-    g.fillStyle = cmd === 'ai' ? 'rgba(217,119,6,.92)' : 'rgba(14,116,144,.88)';
-    scRR(g, rx, btnY, btnW, btnH, 5);
-    g.fill();
-    g.strokeStyle = cmd === 'ai' ? '#fbbf24' : '#38bdf8';
-    g.stroke();
-    g.fillStyle = '#fff';
-    g.fillText(cmd === 'ai' ? '⚔ 接管' : '🤖 AI', rx + btnW / 2, btnY + btnH / 2);
-    TAC.hits.push({ t: cmd === 'ai' ? 'htake' : 'hai', i, x: rx, y: btnY, w: btnW, h: btnH });
-
-    TAC.hits.push({ t: 'hsec', i, x: cx, y: cy, w: cardW, h: Math.max(10, cardH - btnH - 8) });
+    // 卡片底部：選取提示（巡視／接管等操作統一在右側面板）
+    if (cardH >= 78) {
+      g.fillStyle = sel ? '#f8fafc' : '#64748b';
+      g.font = (sel ? '600 ' : '') + '9.5px ' + FONT;
+      g.textAlign = 'center';
+      g.fillText(sel ? '▶ 右側面板操作巡視／接管' : '點選查看', cx + cardW / 2, cy + cardH - 10, cardW - 12);
+    }
+    TAC.hits.push({ t: 'hsec', i, x: cx, y: cy, w: cardW, h: cardH });
     g.restore();
   }
 
@@ -1024,22 +998,26 @@ function tacHistPtrUp(inc, x, y) {
   return false;
 }
 
+// 選取分區：右側面板切到指揮分頁、高亮並捲到該分區卡（手機則打開面板）
+function tacHistSelSec(inc, i) {
+  const H = tacHistEnsure(inc);
+  if (!H) return;
+  H.selSec = i;
+  H.ovTab = 'cmd';
+  if (tacMob()) TAC.mPane = 'side';
+  tSideH = tBotH = '';
+  tacUI();
+  requestAnimationFrame(() => {
+    const c = document.querySelector('#tacSide #thsc' + i);
+    if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+}
+
 // 總覽畫布點擊處理
 function tacHistCanvasClick(inc, hit) {
   if (!hit || !inc) return false;
   if (hit.t === 'hsec') {
-    tacHistInspect(inc, hit.i);
-    tacUI();
-    return true;
-  }
-  if (hit.t === 'htake') {
-    tacHistSetCmd(inc, hit.i, 'player');
-    tacUI();
-    return true;
-  }
-  if (hit.t === 'hai') {
-    tacHistSetCmd(inc, hit.i, 'ai');
-    tacUI();
+    tacHistSelSec(inc, hit.i);
     return true;
   }
   if (hit.t === 'hbal') {

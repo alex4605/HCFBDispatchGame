@@ -63,7 +63,9 @@
 /* 義消名卡：右側藍條（義消淺藍、義消+深藍），一眼看出能力 */
 .mtag.vol{box-shadow:inset -6px 0 0 #6fb3f0}.mtag.volp{box-shadow:inset -6px 0 0 #2f6fd0}
 .mtag.vol.sel{box-shadow:inset -6px 0 0 #6fb3f0,0 0 0 2px rgba(240,168,56,.42)}.mtag.volp.sel{box-shadow:inset -6px 0 0 #2f6fd0,0 0 0 2px rgba(240,168,56,.42)}
-@media (max-width:1100px){.tboard{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.tboard{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 小視窗桌面（約 1024×768）：看板維持一列六欄、欄高壓低，讓指令列不必捲動 */
+@media (max-width:1180px) and (pointer:fine),(max-height:820px) and (pointer:fine){.tcol{max-height:82px}.tcol .tch2{padding-top:1px;padding-bottom:1px}#tacBot{max-height:max(40vh,290px)}}
 .thint{font-size:12px;color:var(--fg);background:var(--blu-soft);border:1px solid rgba(108,180,245,.28);padding:5px 8px;margin-bottom:4px;border-radius:var(--r-sm)}
 .tspd{display:flex;gap:2px;align-items:center;font-size:11px;color:var(--fg3)}.tspd button{padding:3px 6px}
 /* 結案報告 */
@@ -235,7 +237,7 @@ button.hand:hover{background:#234f40}
 .th-btn-take{background:rgba(217,119,6,.9)!important;border-color:#fbbf24!important;color:#fff!important;font-weight:600}
 .th-list,.th-stg-list,.th-dep{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .th-card{padding:7px 8px;border-radius:7px;background:var(--pnl2);border:1px solid var(--line);border-left:3px solid var(--line2);display:flex;flex-direction:column;gap:4px}
-.th-card.ai{border-color:rgba(56,189,248,.35);border-left-color:#38bdf8}.th-card.ply{border-color:rgba(245,158,11,.5);border-left-color:#fbbf24}.th-card.done{opacity:.72;border-color:rgba(52,211,153,.35);border-left-color:#34d399}.th-card.alert{border-color:#ef4444;border-left-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.5) inset}
+.th-card.ai{border-color:rgba(56,189,248,.35);border-left-color:#38bdf8}.th-card.ply{border-color:rgba(245,158,11,.5);border-left-color:#fbbf24}.th-card.done{opacity:.72;border-color:rgba(52,211,153,.35);border-left-color:#34d399}.th-card.alert{border-color:#ef4444;border-left-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.5) inset}.th-card.sel{box-shadow:0 0 0 2px rgba(248,250,252,.85);animation:thSel 1.2s ease-out 1}@keyframes thSel{0%{background:rgba(248,250,252,.16)}100%{}}
 .th-chd{display:flex;justify-content:space-between;align-items:center;gap:6px}.th-badge{font-size:10.5px;padding:1px 6px;border-radius:10px;font-weight:600;white-space:nowrap}
 .th-badge.ai{background:rgba(14,165,233,.25);color:#7dd3fc}.th-badge.ply{background:rgba(245,158,11,.28);color:#fde68a}.th-badge.done{background:rgba(16,185,129,.25);color:#6ee7b7}
 .th-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--fg2)}.th-acts{display:flex;gap:5px;margin-top:2px}.th-acts button{flex:1;padding:4px 6px;font-size:11px}

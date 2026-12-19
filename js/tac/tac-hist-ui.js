@@ -790,9 +790,12 @@ function tacHistSideHTML(inc) {
         rubUn = B.sc && B.sc.k === 'collapse' ? B.cells.filter((x) => x.rub && !x.shore && x.vic > 0).length : 0,
         barCol = B.mayday ? '#ef4444' : B.done ? '#34d399' : cmd === 'player' ? '#fbbf24' : '#38bdf8';
       h +=
-        '<div class="th-card ' +
+        '<div id="thsc' +
+        i +
+        '" class="th-card ' +
         (B.done ? 'done' : cmd === 'player' ? 'ply' : 'ai') +
         (B.mayday ? ' alert' : '') +
+        (H.selSec === i ? ' sel' : '') +
         '">' +
         '<div class="th-chd"><b>' +
         String.fromCharCode(65 + i) +

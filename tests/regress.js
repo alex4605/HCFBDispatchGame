@@ -3313,7 +3313,8 @@ function lint() {
             drawTac();
             const ovHits =
               TAC.hits.some((h) => h.t === 'hsec') &&
-              TAC.hits.some((h) => h.t === 'htake') &&
+              !TAC.hits.some((h) => h.t === 'htake') &&
+              tacSideHTML(incH).includes('id="thsc0"') &&
               TAC.hits.some((h) => h.t === 'hbal') &&
               tacBotHTML(incH).includes('data-thauto') &&
               TAC.hits.some((h) => h.t === 'hsup') &&
