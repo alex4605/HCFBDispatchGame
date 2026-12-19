@@ -86,6 +86,32 @@ function tacVehRear(uId, tp, latOff, ext) {
 }
 
 // 地上的水線（B.dl）轉成水線繪製用的物件：沒充水、從供水車出水口經入口拉到放下的位置
+// 瞄子圖示：黃銅握把＋瞄頭（open：出水中，瞄頭亮藍並帶一小段水霧）；onFloor：放在地上（只有本體，偏移到水帶末端）
+function tacNozzle(g, x, y, a, open, onFloor) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a || 0);
+  // 手上的瞄子畫在人員前方一點，避免被人員圖示蓋住
+  if (!onFloor) g.translate(7, 0);
+  g.scale(1.3, 1.3);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.fillRect(-1, -1.6, 10, 4.6);
+  g.fillStyle = '#d6ae4a';
+  g.fillRect(-1, -2.2, 6, 4.4);
+  g.fillRect(1, 2.2, 1.6, 2.4); // 握把
+  g.fillStyle = open ? '#7cc4ff' : '#1f2328';
+  g.fillRect(5, -2.8, 3.2, 5.6);
+  if (open) {
+    g.fillStyle = 'rgba(150,205,250,.35)';
+    g.beginPath();
+    g.moveTo(8, 0);
+    g.lineTo(15, -4.5);
+    g.lineTo(15, 4.5);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
 function tacDlDraw(B) {
   return (B.dl || []).map((d) => ({
     dlx: d.live ? 1 : 2,
@@ -627,15 +653,22 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
             ? 'rgba(214,190,130,.8)'
             : q.dlx
               ? 'rgba(150,150,150,.35)'
-              : 'rgba(150,170,190,.3)';
+              : q.hl
+                ? 'rgba(214,190,130,.7)'
+                : 'rgba(150,170,190,.3)';
+    // 充水：粗、流動虛線（壓力色）；手上的水線還沒充水：扁平帆布色短虛線（等水）；
     // 地上的水線（沒充水、扁平的帆布色水帶）比還沒出水的水線醒目，關閉出水口的空水帶更淡
-    const lw = charged ? 2 + 2.2 * q.pf : q.dlx === 1 ? 1.8 : 1.1;
+    const flat = !charged && !q.dlx && q.hl;
+    const lw = charged ? 2 + 2.2 * q.pf : q.dlx === 1 ? 1.8 : flat ? 1.6 : 1.1;
     const pen = (c2) => {
       g.strokeStyle = c2;
       g.lineWidth = lw;
       if (charged) {
         g.setLineDash([10, 4]);
         g.lineDashOffset = -T * 30 * Math.max(0.2, q.pf);
+      } else if (flat) {
+        g.setLineDash([4, 3]);
+        g.lineDashOffset = 0;
       } else g.setLineDash([]);
     };
     pen(col);
@@ -742,21 +775,36 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
       }
     }
     // 本層經過的節點：從入口（或送水口出水的樓梯間）沿入室路線到人員（含 RF 屋頂）
+    let nzA = null,
+      nzP = null; // 瞄子的位置與方向（水帶最後一段）
     const f0 = sp ? q.f : ef,
       c0 = sp ? tacNearStair(B, q.f, q.c) : ent ? ent.c : 0;
     if (q.f >= 0 && vf <= B.F) {
       const pts = [[f0, c0]].concat(tacPath(B, f0, c0, q.f, q.c, { noLad: true })).filter((p) => p[0] === vf);
       let first = !(vf === ef && !sp && ent && tp);
+      let lx = null;
       for (const p of pts) {
         const c = G.ctr(p[1]);
         if (first) {
           g.moveTo(c[0] + off, c[1] + off);
           first = false;
         } else g.lineTo(c[0] + off, c[1] + off);
+        lx = [c[0] + off, c[1] + off];
       }
       if (q.f === vf) {
-        const pp = q.dlx ? G.ctr(q.c) : tacSqPos(B, G, q, 0);
-        if (pp && pts.length) g.lineTo(pp[0], pp[1]);
+        const pp = q.dlx ? [G.ctr(q.c)[0] + off, G.ctr(q.c)[1] + off] : tacSqPos(B, G, q, 0);
+        if (pp && pts.length) {
+          const pv = pts.length > 1 ? G.ctr(pts[pts.length - 2][1]) : null,
+            fr = pp[0] !== lx[0] || pp[1] !== lx[1] ? lx : pv ? [pv[0] + off, pv[1] + off] : null;
+          if (q.dlx) {
+            nzP = lx;
+            nzA = fr && fr !== lx ? Math.atan2(lx[1] - fr[1], lx[0] - fr[0]) : 0.6;
+          } else {
+            g.lineTo(pp[0], pp[1]);
+            nzP = pp;
+            nzA = fr ? Math.atan2(pp[1] - fr[1], pp[0] - fr[0]) : 0;
+          }
+        }
       } else if (pts.length === 1 && vf !== B.bf) {
         const c = G.ctr(pts[0][1]);
         g.lineTo(c[0] + off, c[1] - t * 0.5);
@@ -765,18 +813,9 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
     g.stroke();
     g.setLineDash([]);
     if (!sp && ent && tp && rr && vf === ef) rearDot(rr.p);
-    // 地上的水線：瞄子關閉放在地上
-    if (q.dlx === 1 && q.f === vf) {
-      const c = G.ctr(q.c);
-      g.save();
-      g.translate(c[0] + off, c[1] + off);
-      g.rotate(0.6);
-      g.fillStyle = '#d6ae4a';
-      g.fillRect(-1, -2.2, 7, 4.4);
-      g.fillStyle = '#1f2328';
-      g.fillRect(5, -2.8, 3, 5.6);
-      g.restore();
-    }
+    // 瞄子：地上的水線（關閉）、手上的水線（充水時瞄頭亮藍）
+    if (nzP && q.f === vf && (q.dlx === 1 || (q.hl && !q.dlx)))
+      tacNozzle(g, nzP[0], nzP[1], nzA, q.dlx ? 0 : charged ? 1 : 0, !!q.dlx);
   }
   // 雲梯：目標樓層實線，其他樓層半透明；轉台→起梯旋轉→三節梯伸出（雲梯消防車另有工作籃）
   for (const q of B.sq) {

@@ -329,6 +329,30 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
       g.fillText(lb, mx, my + 0.5);
     }
   }
+  // 水線卡門：帶水線通過的門關不起來（侷限失效），門上標示
+  if (vf < B.F && B.hoseDoor && B.hoseDoor.size) {
+    g.font = '600 9px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const W2 = B.W * B.W;
+    for (const key of B.hoseDoor) {
+      if (B.cd.has(key) || Math.floor(key / W2) !== vf || (B.fd && B.fd.has(key))) continue;
+      const r = key % W2,
+        [mx, my] = tacDoorMid(G, Math.floor(r / B.W), r % B.W);
+      g.fillStyle = 'rgba(20,18,16,.85)';
+      g.fillRect(mx - 9, my - 7, 18, 14);
+      g.strokeStyle = '#e9a13b';
+      g.lineWidth = 1.2;
+      g.strokeRect(mx - 9, my - 7, 18, 14);
+      // 一小段扁平水帶壓在門縫上
+      g.strokeStyle = '#d6ae4a';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(mx - 6, my + 3);
+      g.quadraticCurveTo(mx, my - 5, mx + 6, my + 3);
+      g.stroke();
+    }
+  }
   // 上鎖的房門（紅叉）、門控位置
   if (vf < B.F) {
     for (const a of L.N)
