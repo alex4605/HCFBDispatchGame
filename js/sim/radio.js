@@ -322,7 +322,7 @@ function radioFlushDispatch() {
             ' ' +
             crew +
             ' 人' +
-            (u0.volEms ? '（含鳳凰協勤）' : '') +
+            (u0.volEms ? '（含鳳凰協勤）' : u0.sub ? '（含役男隨車）' : '') +
             (urg >= 2 ? '！' : '。'),
           { raw: 1 },
         );

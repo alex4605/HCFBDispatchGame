@@ -1,4 +1,4 @@
-// 局本部人物與事件頭像立繪（主任秘書、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表）
+// 局本部人物與事件頭像立繪（主任秘書：慈祥的中高年男子、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表）
 // 以輕量內嵌 SVG 繪製，供民力運用科、督察室、火災預防科之建議卡與裁示彈窗使用
 'use strict';
 
@@ -147,9 +147,10 @@ function portraitHqAvatarSVG(role, sz) {
       '<stop offset="0%" stop-color="#123329"/><stop offset="100%" stop-color="#0a1914"/></linearGradient></defs>' +
       '<rect width="96" height="96" fill="url(#hqG_sec)"/>' +
       '<circle cx="22" cy="22" r="13" fill="rgba(52,211,153,0.12)"/>' +
-      // 深藍消防禮服外套＋白襯衫＋藍領帶＋金色肩章與胸前識別證
+      // 深藍消防禮服外套（裡面加一件灰色毛背心）＋白襯衫＋藍領帶＋金色肩章與胸前識別證
       '<path d="M15 96 L21 61 Q27 53 38 52 L58 52 Q69 53 75 61 L81 96 Z" fill="#172554" stroke="#1e40af" stroke-width="0.9"/>' +
       '<polygon points="40,52 48,70 56,52" fill="#f8fafc"/>' +
+      '<path d="M38 53 L48 72 L58 53 L60 62 L48 80 L36 62 Z" fill="#6b7280"/>' +
       '<polygon points="46,55 50,55 49.5,70 46.5,70" fill="#1d4ed8"/>' +
       '<rect x="24" y="55" width="12" height="3.5" rx="1" fill="#facc15"/>' +
       '<rect x="60" y="55" width="12" height="3.5" rx="1" fill="#facc15"/>' +
@@ -160,15 +161,34 @@ function portraitHqAvatarSVG(role, sz) {
       '<rect x="65" y="66" width="14" height="17" rx="1" fill="#f0fdf4"/>' +
       '<path d="M67 70 H77 M67 74 H76 M67 78 H74" stroke="#10b981" stroke-width="1.2"/>' +
       '<rect x="74" y="59" width="9" height="8" rx="1" fill="#fde68a" transform="rotate(12 78 63)"/>' +
-      // 頭像：俐落短髮、細框眼鏡、微笑
-      '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e6bfa3"/>' +
-      '<ellipse cx="48" cy="36" rx="12" ry="13" fill="#f2ccb2"/>' +
-      '<path d="M35 38 Q33 17 48 17 Q63 17 61 38 Q60 26 52 23 Q44 27 37 27 Q35 31 35 38 Z" fill="#3f2a1d"/>' +
-      '<circle cx="42.5" cy="36.5" r="3.6" fill="none" stroke="#475569" stroke-width="1"/>' +
-      '<circle cx="53.5" cy="36.5" r="3.6" fill="none" stroke="#475569" stroke-width="1"/>' +
-      '<line x1="46.1" y1="36.5" x2="49.9" y2="36.5" stroke="#475569" stroke-width="1"/>' +
-      '<circle cx="42.5" cy="36.8" r="1.2" fill="#111827"/><circle cx="53.5" cy="36.8" r="1.2" fill="#111827"/>' +
-      '<path d="M44 42.6 Q48 46 52 42.6" stroke="#8a5240" stroke-width="1.25" fill="none" stroke-linecap="round"/>';
+      // 頭像：慈祥的中高年男子——花白側分短髮、灰白眉毛、老花半框眼鏡、笑紋與魚尾紋、微微雙下巴
+      '<path d="M42 44 L42 53 Q48 56 54 53 L54 44 Z" fill="#dcb294"/>' +
+      '<ellipse cx="35.6" cy="38" rx="2.2" ry="3.4" fill="#e8bd9f"/><ellipse cx="60.4" cy="38" rx="2.2" ry="3.4" fill="#e8bd9f"/>' +
+      '<path d="M36 34 Q36 21 48 21 Q60 21 60 34 L60 41 Q59 50 48 52 Q37 50 36 41 Z" fill="#efc6a8"/>' +
+      '<path d="M40 48.5 Q48 54 56 48.5" stroke="rgba(150,90,60,.22)" stroke-width="1.1" fill="none"/>' +
+      // 花白頭髮：後退的髮際線、側分，鬢角較白
+      '<path d="M35 36 Q33.5 19 47 17.5 Q61 17 61.5 34 Q60.5 27 57 24.5 Q52 22.5 46 23.5 Q41 22 38.5 26 Q36.5 30 35 36 Z" fill="#b8bcc2"/>' +
+      '<path d="M41 23.5 Q47 19.5 55 22 Q51 21.8 46.5 23.8 Z" fill="#8d939b"/>' +
+      '<path d="M35 36 Q34.6 31 36 28.5 L37 36.5 Z M61.5 34 Q61.4 30 60 27.5 L59.6 35.5 Z" fill="#dfe2e6"/>' +
+      // 額頭淡淡的皺紋
+      '<path d="M42 27.6 Q48 26.6 54 27.6 M43.5 29.8 Q48 29.1 52.5 29.8" stroke="rgba(150,90,60,.25)" stroke-width="0.7" fill="none"/>' +
+      // 灰白濃眉（微微下垂，看起來和氣）
+      '<path d="M39.2 32.6 Q42.6 30.9 45.8 32.4" stroke="#c9ccd1" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M50.2 32.4 Q53.4 30.9 56.8 32.6" stroke="#c9ccd1" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+      // 笑瞇的眼睛＋魚尾紋
+      '<path d="M40.4 36.8 Q42.6 35 44.8 36.8" stroke="#2a1f1a" stroke-width="1.25" fill="none" stroke-linecap="round"/>' +
+      '<path d="M51.2 36.8 Q53.4 35 55.6 36.8" stroke="#2a1f1a" stroke-width="1.25" fill="none" stroke-linecap="round"/>' +
+      '<path d="M38.2 35.4 L36.9 34.7 M38.3 37 L36.8 37.2 M57.8 35.4 L59.1 34.7 M57.7 37 L59.2 37.2" stroke="rgba(150,90,60,.4)" stroke-width="0.6"/>' +
+      // 老花半框眼鏡（低低掛在鼻樑上）
+      '<path d="M38.6 38.6 L45.6 38.6 Q45.4 42.4 42.1 42.4 Q38.8 42.4 38.6 38.6 Z M50.4 38.6 L57.4 38.6 Q57.2 42.4 53.9 42.4 Q50.6 42.4 50.4 38.6 Z" fill="rgba(186,230,253,.18)" stroke="#8b6b4a" stroke-width="0.9"/>' +
+      '<path d="M38.6 38.6 L45.6 38.6 M50.4 38.6 L57.4 38.6" stroke="#5b4330" stroke-width="1.2"/>' +
+      '<path d="M45.6 39 Q48 37.8 50.4 39" stroke="#8b6b4a" stroke-width="0.8" fill="none"/>' +
+      // 鼻子、紅潤臉頰、法令紋、溫和的笑
+      '<path d="M48 38.5 Q46.6 43 47.2 44 Q48 44.6 49.2 44" stroke="rgba(150,90,60,.45)" stroke-width="0.8" fill="none"/>' +
+      '<ellipse cx="40.8" cy="44.4" rx="2.6" ry="1.5" fill="rgba(239,120,110,.22)"/><ellipse cx="55.2" cy="44.4" rx="2.6" ry="1.5" fill="rgba(239,120,110,.22)"/>' +
+      '<path d="M43.2 43.6 Q42.2 46.6 44 48.6 M52.8 43.6 Q53.8 46.6 52 48.6" stroke="rgba(150,90,60,.32)" stroke-width="0.7" fill="none"/>' +
+      '<path d="M44.6 46.4 Q48 49.4 51.4 46.4" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M45.6 46.9 Q48 48.5 50.4 46.9 Z" fill="rgba(255,255,255,.55)"/>';
   } else {
     // prev_insp: 火災預防科安檢員／火調官
     body =

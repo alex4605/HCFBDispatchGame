@@ -70,18 +70,18 @@ const SIREN_TYPE = {
     cut: 1950,
     q: 0.8,
   },
-  // 分隊火警出勤：類台鐵關門急促的高頻金屬電鈴（1980 Hz + 2640 Hz 雙金屬泛音、每秒 12.5 次急響），響 1.6 秒即停
+  // 分隊火警出勤：類台鐵關門急促的高頻金屬電鈴（2350 Hz + 3130 Hz 雙金屬泛音、每秒 16 次急響），響 1.8 秒即停
   st_fire: {
     bell: true,
-    dur: 1.6,
+    dur: 1.8,
     wave: 'triangle',
     wave2: 'square',
-    mix: [0.62, 0.38],
-    f: 1980,
-    f2: 2640,
-    spread: 12,
-    rateHz: 12.5,
-    cut: 4600,
+    mix: [0.55, 0.45],
+    f: 2350,
+    f2: 3130,
+    spread: 14,
+    rateHz: 16,
+    cut: 6200,
     q: 1.4,
   },
 };
@@ -260,7 +260,7 @@ function sirenKill(k, o) {
 function sirenStopAll() {
   for (const [k, o] of [...SIREN.v]) sirenKill(k, o);
 }
-/** 試聽分隊出勤警鈴（st_fire 台鐵急促電鈴 1.6 秒／st_ems Pi-Po-Pi-Po 四聲 2.2 秒） */
+/** 試聽分隊出勤警鈴（st_fire 台鐵急促電鈴 1.8 秒／st_ems Pi-Po-Pi-Po 四聲 2.2 秒）；分隊平面圖出勤時也用這個 */
 function sfxStationBell(kind) {
   if (typeof SFX !== 'undefined' && (!SFX.on || !SFX.unlocked)) return;
   const ty = kind === 'st_fire' ? 'st_fire' : 'st_ems';

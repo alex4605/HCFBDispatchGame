@@ -191,11 +191,14 @@ function guideTick() {
     ' / ' +
     GUIDE_STEPS.length +
     '</b><button data-guide="skip" title="關閉引導（? 速查表可重新開始）">✕</button></div>' +
-    '<div class="guide-t">' +
+    // 新手引導由主任秘書帶著走：左邊是主秘立繪
+    '<div class="guide-bd">' +
+    (typeof portraitHqAvatarSVG === 'function' ? portraitHqAvatarSVG('sec_chief', mob ? 40 : 46) : '') +
+    '<div class="guide-tx"><div class="guide-who">主任秘書</div><div class="guide-t">' +
     st.t +
     '</div><div class="guide-d">' +
     (mob && st.dm ? st.dm : st.d) +
-    '</div><div class="guide-act">' +
+    '</div></div></div><div class="guide-act">' +
     (st.go ? '<button data-guide="go" class="on">' + st.goTxt + '</button>' : '') +
     (st.ff
       ? '<button data-guide="ff"' +

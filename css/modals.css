@@ -487,6 +487,9 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 #guide[hidden]{display:none}
 .guide-hd{display:flex;justify-content:space-between;align-items:center;color:var(--blu);font-size:11px}
 .guide-hd button{padding:0 6px;min-height:0;background:none;border:0;color:var(--fg2);font-size:13px}
+.guide-bd{display:flex;gap:8px;align-items:flex-start}
+.guide-tx{min-width:0;flex:1}
+.guide-who{font-size:10.5px;font-weight:700;color:#a7f3d0}
 .guide-t{font-size:13.5px;font-weight:600;color:var(--fg);margin:2px 0}
 .guide-d{color:var(--fg2)}
 .guide-act{display:flex;gap:6px;margin-top:6px}

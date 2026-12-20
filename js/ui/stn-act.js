@@ -202,10 +202,25 @@ function stnFireTalk(si) {
   return { who: best.ok ? '隊員' : '小隊長', txt };
 }
 
-/** 巡視與加菜金 */
-function stnAct(act, si) {
+/** 巡視、加菜金與分隊勤務編組 */
+function stnAct(act, si, arg) {
   if (si == null || !SPOT[si]) return false;
   const name = stnName(si);
+  if (act === 'cond' && typeof stnMorCond === 'function') {
+    if (!stnMorCond(si)) return false;
+    msg = '到' + name + '坐了很久，沒說什麼大道理，只是聽大家說。走的時候分隊長送你到門口。';
+    return true;
+  }
+  if ((act === 'up' || act === 'amb' || act === 'reset') && typeof stnCfgSet === 'function') {
+    stnCfgSet(si, act, arg);
+    msg =
+      act === 'amb'
+        ? name + (stnCfgGet(si).amb ? '：救護車固定保留一組人' : '：救護人員可兼火警，救護車開走後就沒人開')
+        : act === 'reset'
+          ? name + '：勤務編組恢復預設'
+          : name + '：' + (LB[arg] || arg) + ' 在火警時提前出車';
+    return true;
+  }
   if (act === 'visit') {
     const I = stnVisitInfo(si);
     if (I.visited) return false;
@@ -251,6 +266,28 @@ function stnActHTML(si) {
   const I = stnVisitInfo(si);
   const M = stnMealInfo(si);
   let h = '<div class="hd mt">局長巡視</div><div class="stn-act">';
+  // 分隊士氣：全局士氣加上分隊出過的大事（殉職、受傷、國賠），約一個月慢慢回來
+  if (typeof stnMorOff === 'function' && S.hr) {
+    const off = stnMorOff(si),
+      o = S.stnMor && S.stnMor[si];
+    const mor = Math.round(Math.max(0, Math.min(100, S.hr.morale + off)));
+    h +=
+      '<div class="sub">分隊士氣 <b>' +
+      mor +
+      '</b>' +
+      (off <= -1 && o
+        ? '（全局 ' + Math.round(S.hr.morale) + '，' + esc(o.why) + ' ' + Math.round(off) + '，會隨時間慢慢回來）'
+        : '（與全局相同）') +
+      '</div>';
+    const ci = stnMorCondInfo(si);
+    if (ci)
+      h +=
+        '<button data-stnv="cond:' +
+        si +
+        '">🤝 親自慰問</button><span class="sub">' +
+        esc(ci.why) +
+        '之後，局長本人來一趟比什麼都重要。每件事只能慰問一次，分隊士氣回復四成。</span>';
+  }
   if (!I.visited) {
     const d = STN_VISIT_MOR[Math.min(I.n, STN_VISIT_MOR.length - 1)];
     h +=
@@ -300,6 +337,7 @@ function stnActHTML(si) {
       '</div>';
   }
   h += '</div>';
+  if (typeof stnCfgGet === 'function') h += stnCfgHTML(si);
   // 人力與送訓沒有分隊層級的設定：指向能處理的地方
   const C = stnCrew(si);
   const links = [];
@@ -312,12 +350,53 @@ function stnActHTML(si) {
   return h;
 }
 
+/** 分隊勤務編組：當班人力、火警出車順序、救護車保留人力 */
+function stnCfgHTML(si) {
+  const cfg = stnCfgGet(si),
+    C = stnCrew(si);
+  const seats = typeof hrStationSeats === 'function' ? hrStationSeats(si) : 0;
+  const sub = typeof stnSubN === 'function' ? stnSubN(si) : 0;
+  let h =
+    '<div class="hd mt">分隊勤務編組</div><div class="sub">當班 <b>' +
+    C.on +
+    '</b> 人（清醒 ' +
+    C.awake +
+    '）· 所有車開滿要 ' +
+    seats +
+    ' 人' +
+    (sub ? ' · 役男 ' + sub + ' 名（顧值班台，部分跟救護）' : '') +
+    '。人手不夠時，排在後面的車會替前面還在隊的車留人。</div><div class="stn-cfg">';
+  if (cfg.order.length) {
+    h += '<div class="stn-ord"><span class="sub">火警出車順序</span>';
+    cfg.order.forEach((k, i) => {
+      h +=
+        '<span class="stn-chip">' +
+        (i + 1) +
+        '. ' +
+        esc(LB[k] || k) +
+        (i ? '<button data-stnv="up:' + si + ':' + k + '" title="往前排">▲</button>' : '') +
+        '</span>';
+    });
+    h += '</div>';
+  }
+  h +=
+    '<button data-stnv="amb:' +
+    si +
+    '"' +
+    (cfg.amb ? ' class="on"' : '') +
+    '>🚑 救護車保留人力：' +
+    (cfg.amb ? '保留' : '可兼火警') +
+    '</button>' +
+    (cfg.set ? '<button data-stnv="reset:' + si + '">恢復預設</button>' : '') +
+    '</div>';
+  return h;
+}
+
 /** 車輛列的處理按鈕：報停保養／復歸，車況不佳時顯示大修與汰換 */
 function stnUnitBtns(u) {
   let b = '';
   if (u.st === 'idle') b += '<button data-oos="' + u.id + '">報停保養</button>';
-  else if (u.st === 'oos' && !u.gone && (!u.oosReason || u.oosReason === '例行保養'))
-    b += '<button data-ret="' + u.id + '">復歸</button>';
+  else if (oosCanReturn(u)) b += '<button data-ret="' + u.id + '">復歸</button>';
   const cond = typeof fleetCond === 'function' ? fleetCond(u) : 100;
   if (cond < 70 && typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos')) {
     const I = fleetOvhInfo(u),

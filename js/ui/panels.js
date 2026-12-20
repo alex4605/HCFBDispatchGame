@@ -51,7 +51,7 @@ function incBlockers(i) {
   return out;
 }
 function callsHTML() {
-  const nAll = S.inc.length + S.duties.length + (S.mr || []).length;
+  const nAll = S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
   if (!nAll) out.push('<div class="sub cempty">目前無受理案件，待命監聽 119 進線中…</div>');
   // 依剩餘時間排序，但滑鼠停在列表上時凍結順序、平常每 2 秒才重排，避免點下去的瞬間換位
@@ -149,7 +149,9 @@ function callsHTML() {
         r.need.map((g) => (g.c === 'usar' ? 'USAR' : LB[g.c] || g.c) + '×' + g.n).join('、') +
         '</div></div>',
     );
-  for (const d of S.duties)
+  for (const d of S.duties) {
+    // 分隊例行外出不列在案件清單（地圖上與分隊平面圖看得到）
+    if (d.rt) continue;
     out.push(
       '<div class="call' +
         (sel === d.id ? ' sel' : '') +
@@ -169,6 +171,7 @@ function callsHTML() {
         CODE[d.code].n +
         '</div></div>',
     );
+  }
   return out.join('');
 }
 function logHTML(inc) {
@@ -282,8 +285,10 @@ function unitHTML(u, inRoster) {
     (isBig(u.code)
       ? '大型車：不可進入巷弄與山區產業道路'
       : isBoat(u.code)
-        ? '救生艇：可於水域航行，也可經道路機動'
-        : '一般車：可進入巷弄與山區產業道路') +
+        ? '救生艇：由同分隊警備車、越野警備車或小型消防車拖曳出勤；可於水域航行，現場有救助器材車時吊放下水較快'
+        : u.code === '履'
+          ? '消防機器人：由 45 車（消防三噸半）載運，到場從尾板卸下後才能作業'
+          : '一般車：可進入巷弄與山區產業道路') +
     '</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">' +
@@ -291,9 +296,7 @@ function unitHTML(u, inRoster) {
       ? '<button data-garage="u:' + u.id + '">局本部改裝</button>'
       : '') +
     (u.st === 'idle' ? '<button data-oos="' + u.id + '">報停</button>' : '') +
-    (u.st === 'oos' && !u.gone && (!u.oosReason || u.oosReason === '例行保養')
-      ? '<button data-ret="' + u.id + '">復歸</button>'
-      : '') +
+    (oosCanReturn(u) ? '<button data-ret="' + u.id + '">復歸</button>' : '') +
     (typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos') ? fleetBtnHTML(u) : '') +
     (inRoster
       ? '<button data-ucenter="' + u.id + '">在地圖定位</button><button data-ruc="1">收起詳情</button>'

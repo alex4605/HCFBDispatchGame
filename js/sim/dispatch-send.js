@@ -22,11 +22,15 @@ function nearest(inc, codes, als, opt) {
     bBus = 2;
   for (const u of S.units) {
     const arffSub = apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
-    if (u.st !== 'idle' || (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0))) continue;
+    // 例行外出中的車可以直接改派（人已在車上）
+    const rt = u.st !== 'idle' && typeof stnRtOf === 'function' && !!stnRtOf(u);
+    if ((u.st !== 'idle' && !rt) || (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)))
+      continue;
     if (!limOK(u, codes, opt, inc)) continue;
     if (als && isAmb(u) && tpFree(u.si) <= 0 && !(typeof civHasPhoenix === 'function' && civHasPhoenix(u.si))) continue;
     if (typeof fleetCanRun === 'function' && !fleetCanRun(u)) continue;
-    const hc = typeof hrCheck === 'function' ? hrCheck(u, !!als) : null;
+    if (typeof boatNeedsTow === 'function' && boatNeedsTow(u) && !boatTowOf(u)) continue;
+    const hc = !rt && typeof hrCheck === 'function' ? hrCheck(u, !!als) : null;
     if (hc && !hc.ok) continue;
     let e = etaTo(u, inc);
     if (e === null) continue;
@@ -534,9 +538,10 @@ function arrive(u) {
   const inc = S.inc.find((i) => i.id === u.inc);
   if (!inc) return;
   if (typeof statsOnArrive === 'function') statsOnArrive(u, inc);
+  const lnSaid = typeof boatArrive === 'function' && boatArrive(u, inc);
   const ems = typeof isEmsCase === 'function' && isEmsCase(inc);
   if (!inc.rev) reveal(inc, u);
-  else radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
+  else if (!lnSaid) radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
   if (isAmb(u)) {
     const needALS = inc.need.some((g) => g.als);
     if (ems) {

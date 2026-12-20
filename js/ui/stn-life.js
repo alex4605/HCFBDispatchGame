@@ -1,17 +1,10 @@
 // 分隊平面圖：分隊的日常（只讀，依遊戲時刻、分隊與日數雜湊、全局狀態決定，不寫存檔、不用模擬亂數）
-// 時段：07–08 內務打掃、08–08:45 勤前教育、13–13:40 午後打掃、轄區近日有火警時 14–15 開 AAR 檢討、
+// 時段：07–08 內務打掃、08:00 交接點名、08:15 勤前教育、08:45–09:30 車輛保養與器材檢查、13–13:40 午後打掃、轄區近日有火警時 14–15 開 AAR 檢討、
 //       16–18 與 19:30–21 健身、22–06 夜間只有值宿醒著（某些晚上一群人在電腦室打遊戲）
 // 穿著：白天勤務服；傍晚有人換便服；夜裡睡衣；健身穿運動服；出勤才穿現場裝備
 // 洽公民眾：救護紀錄表、申請住警器、交消防防護計畫、問路、帶小朋友看消防車；轄區有火調案時有人來做火災筆錄；
 //          民意高時有人送飲料點心。義消協勤人數依協勤率，年紀依板塊青壯年比例
 'use strict';
-
-/** 雜湊（分隊、日數、鹽） */
-function stnLifeHash(si, salt) {
-  let h = Math.imul((S.day | 0) + 1, 2654435761) ^ Math.imul(si + 7, 40503);
-  for (let i = 0; i < salt.length; i++) h = Math.imul(h ^ salt.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /** 離 (x, y) 最近的分隊 */
 function stnNearest(x, y) {
@@ -48,7 +41,8 @@ function stnFiCase(si) {
 
 /**
  * 分隊此刻在做什麼
- * mode：night 夜間、brief 勤前教育、aar 檢討、clean 打掃、gym 健身、day 平常
+ * mode：night 夜間、roll 交接點名、brief 勤前教育、check 器材檢查、drill 常訓（見 stn-drill.js）、aar 檢討、clean 打掃、gym 健身、day 平常
+ * 另有 tea 鄉間泡茶、drink 休假的人喝酒、stairRun 穿消防衣走樓梯
  */
 function stnLife(si, lead) {
   const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 720;
@@ -59,19 +53,36 @@ function stnLife(si, lead) {
   if (lead) return L;
   if (hr >= 22 || hr < 6) {
     L.mode = 'night';
-    // 士氣不差的晚上，偶爾一群人聚在電腦室打遊戲到半夜
-    L.gameNight = (hr >= 22 || hr < 1) && mor >= 50 && stnLifeHash(si, 'game') % 3 === 0;
+    // 士氣不差的晚上，偶爾一群人聚在電腦室打遊戲到半夜（都市分隊較常見）
+    const rural = typeof stnIsRural === 'function' && stnIsRural(si);
+    L.gameNight = (hr >= 22 || hr < 1) && mor >= 50 && stnLifeHash(si, 'game') % (rural ? 6 : 2) === 0;
   } else if (m >= 420 && m < 480) L.mode = 'clean';
-  else if (m >= 480 && m < 525) L.mode = 'brief';
-  else if (m >= 780 && m < 820) L.mode = 'clean';
+  else if (m >= 480 && m < 495) L.mode = 'roll';
+  else if (m >= 495 && m < 525) L.mode = 'brief';
+  else if (m >= 525 && m < STN_CHECK_END) L.mode = 'check';
+  else if (m >= STN_DRILL_M0 && m < STN_DRILL_M1 && stnDrillNow(si)) {
+    L.mode = 'drill';
+    L.drill = stnDrillNow(si);
+  } else if (m >= 780 && m < 820) L.mode = 'clean';
   else if (hr === 14 && stnLocalFire(si, 1)) L.mode = 'aar';
   else if ((hr >= 16 && hr < 18) || (m >= 1170 && m < 1260)) L.mode = mor >= 40 ? 'gym' : 'day';
+  if (typeof stnIsRural === 'function' && L.mode !== 'night') {
+    const rural = stnIsRural(si);
+    // 鄉間分隊：下午在交誼廳泡茶
+    L.tea = rural && L.mode === 'day' && hr >= 14 && hr < 17;
+    // 晚上偶爾有休假的人留下來喝兩杯（鄉間較常見）
+    L.drink = hr >= 20 && hr < 22 && mor >= 45 && stnLifeHash(si, 'drink') % (rural ? 2 : 5) === 0;
+    // 士氣高：有人自主穿全套消防衣走樓梯
+    L.stairRun = mor >= 75 && hr === 15 && stnLifeHash(si, 'stair') % 2 === 0;
+  }
   return L;
 }
 
 /** 這個人現在穿什麼：duty 勤務服、civ 便服、pj 睡衣、gym 運動服 */
 function stnCloth(life, pose, i) {
   if (pose === 'run' || pose === 'lift' || pose === 'stretch') return 'gym';
+  if (pose === 'hazsuit') return 'haz';
+  if (pose === 'cppe') return 'cppe';
   if (life.mode === 'night') return life.gameNight && i % 2 ? 'civ' : 'pj';
   if (life.hr >= 18 && (i * 7) % 3 === 0) return 'civ';
   return 'duty';
@@ -86,6 +97,37 @@ function stnCleanSeats(L, bays) {
   s.push([L.W * 0.62, L.gy + L.gh - 10, Math.PI, 'mop', 'desk']);
   s.push([L.W * 0.5, L.h2Y, 0, 'mop', 'boss']);
   s.push([L.dine.x + 16, L.dine.y + L.dine.h - 10, -Math.PI / 2, 'mop', 'dine']);
+  return s;
+}
+
+/** 早上器材檢查結束（09:30）；例行外出在這之後才出門 */
+const STN_CHECK_END = 570;
+
+/** 交接點名：在車庫門口的前庭排一列，帶班的站在前面 */
+function stnRollSeats(L, n) {
+  const k = Math.max(1, Math.min(n - 1, Math.floor((L.W - 60) / 10)));
+  const x0 = L.W / 2 - ((k - 1) * 10) / 2;
+  const s = [[L.W / 2, 6, Math.PI / 2, 'stand', 'desk']];
+  for (let i = 0; i < k; i++) s.push([x0 + i * 10, 14, -Math.PI / 2, 'stand', 'desk']);
+  return s;
+}
+
+/**
+ * 早上的器材檢查：每台在隊的車有人站在車頭檢查油水電、有人拿板子清點器材；
+ * 救護車消毒補耗材；空壓機灌氣瓶
+ */
+function stnCheckSeats(L, bays) {
+  const s = [];
+  for (const b of bays) {
+    if (stnUnitWhere(b.u) !== 'home') continue;
+    const amb = typeof isAmb === 'function' && isAmb(b.u);
+    if (amb) s.push([b.cx + b.sz.W / 2 + 5, b.cy + 4, Math.PI, 'wash', 'desk']);
+    else {
+      s.push([b.cx, b.cy - b.sz.L / 2 - 4, Math.PI / 2, 'stand', 'desk']);
+      s.push([b.cx - b.sz.W / 2 - 5, b.cy + 6, 0, 'board', 'desk']);
+    }
+  }
+  s.push([L.comp.x + L.comp.w * 0.5, L.comp.y + L.hB - 14, -Math.PI / 2, 'fill', 'comp']);
   return s;
 }
 
@@ -123,6 +165,14 @@ function stnLifeSeats(L, life, n, bays, cooking) {
     return { seats: g, toBed: n - g.length };
   }
   if (life.mode === 'brief' || life.mode === 'aar') return { seats: pick(stnBriefSeats(L)), toBed: 0 };
+  if (life.mode === 'roll') return { seats: pick(stnRollSeats(L, n)), toBed: 0 };
+  if (life.mode === 'drill') return { seats: pick(stnDrillSeats(L, bays, life.drill)), toBed: 0 };
+  if (life.mode === 'check') {
+    // 氣瓶一定要灌；其他人依車輛分配，車多人少時先顧前面幾台
+    const cs = stnCheckSeats(L, bays);
+    const fill = cs.pop();
+    return { seats: pick([fill, ...cs]), toBed: 0 };
+  }
   if (life.mode === 'clean') return { seats: pick(stnCleanSeats(L, bays).slice(0, Math.ceil(n * 0.6))), toBed: 0 };
   if (life.mode === 'gym') {
     const gs = stnGymSeats(L).slice(0, Math.min(3, Math.ceil(n / 3)));
@@ -146,7 +196,7 @@ const STN_CIV_WHY = {
 /** 此刻來洽公的民眾（白天約三分之一的時段有人；問路到晚上九點） */
 function stnVisitor(si, life) {
   const { m, hr } = life;
-  if (hr < 8 || hr >= 21 || life.mode === 'brief') return null;
+  if (hr < 8 || hr >= 21 || life.mode === 'brief' || life.mode === 'roll') return null;
   const slot = Math.floor(m / 35);
   const h = stnLifeHash(si, 'civ' + slot);
   if (h % 3 !== 0) return null;

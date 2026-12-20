@@ -81,15 +81,14 @@ function roeOldEra() {
 }
 function roeLoreNote(pre) {
   const old = roeOldEra();
-  const t =
-    pre === 'std'
-      ? old
-        ? '目前沿用老局長留下的作戰規則：他幾十年火場經驗訂下來的，全局用到現在。'
-        : '目前沿用局裡的標準作戰規則（老局長時代訂的）。'
-      : old
-        ? '您已調整過老局長留下的作戰規則。「恢復老局長預設」可以改回來。'
-        : '目前是您調整過的作戰規則。';
-  return '<div class="sub roelore">📜 ' + t + '</div>';
+  // 介面只寫現況；這套規則的來歷由搶救科長口述，局裡還在談老局長時才說
+  const t = pre === 'std' ? '目前使用局裡的標準作戰規則。' : '目前是您調整過的作戰規則，「恢復標準預設」可以改回來。';
+  const say = !old
+    ? ''
+    : pre === 'std'
+      ? '搶救科長：「這套是老局長幾十年火場經驗訂下來的，全局用到現在。」'
+      : '搶救科長：「改了老局長那套，學長們會念幾句。照做就好，念是一定會念的。」';
+  return '<div class="sub roelore">📜 ' + t + (say ? '<br>' + say : '') + '</div>';
 }
 function roeLoreQuote(q) {
   return roeOldEra() ? '<div class="sub roelore">' + q + '——老局長</div>' : '';
@@ -280,7 +279,7 @@ function roeHTML() {
         ? '<button data-roeact="toGlobal" title="存為所有新案件預設">存為全域預設</button><button data-roeact="fromGlobal" title="還原為全域預設">還原全域預設</button>'
         : '<button data-roeact="applyInc" title="套用至目前進行中案件">套用到本案</button>') +
       '</div>'
-    : '<div class="roescope"><span class="sub">全域預設政策：套用於所有新進入戰術指揮之案件，現場仍可隨時單案微調。</span><span class="sp"></span><button data-roeact="resetDef" title="恢復為局裡沿用多年的標準作戰規則">恢復老局長預設</button></div>';
+    : '<div class="roescope"><span class="sub">全域預設政策：套用於所有新進入戰術指揮之案件，現場仍可隨時單案微調。</span><span class="sp"></span><button data-roeact="resetDef" title="恢復為局裡沿用多年的標準作戰規則">恢復標準預設</button></div>';
   const presetBar =
     '<div class="roepre"><span class="roeprel">快捷作戰方案</span>' +
     ROE_PRESETS.map(

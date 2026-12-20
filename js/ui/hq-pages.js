@@ -2,14 +2,36 @@
 // 由 hq.js 拆出：載入順序緊接在 hq.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
+/**
+ * 指揮中心說明：介面只寫現況與規則；背景（出缺為什麼沒補）交給指揮科長口述，
+ * 只在還缺人、而且局裡還在談老局長時說（交接漣漪見 src/ui/legacy.ts）
+ */
+function hqCCIntro(cc) {
+  const vac = 6 - cc.disp;
+  let t =
+    '編制 <b>6 席派遣員</b>，目前在席 <b>' +
+    cc.disp +
+    ' 席</b>' +
+    (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
+    '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（5～6 席可平行處理多案並顯著加速派遣），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
+  const sh = typeof legacyShift === 'function' ? legacyShift() : 0;
+  if (cc.disp <= 1 && sh < 0.4)
+    t +=
+      '<br><span class="ccsay">指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」</span>';
+  else if (cc.disp <= 1)
+    t += '<br><span class="ccsay">指揮科長：「還是兩個人顧整個港都。撐得住，只是撐得很緊。」</span>';
+  else if (cc.disp >= 4 && sh >= 0.4)
+    t += '<br><span class="ccsay">指揮科長：「出缺牌收了好幾張，我現在交班會準時了。」</span>';
+  return t;
+}
+
 // ① 救災救護指揮中心（含室內俯視圖＋派遣員／護理師聘用）
 function hqCCHTML() {
   const cc = S.cc || (S.cc = { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1, t: 0 });
   const extraDisp = Math.max(0, cc.disp - 1);
   const upkeep = extraDisp * ECON.ccDispUpkeep + cc.nurse * ECON.ccNurseUpkeep;
   let h = '<div class="ccwrap"><canvas id="ccView" width="340" height="252"></canvas></div>';
-  h +=
-    '<div class="sub" style="margin:6px 0 4px">編制 <b>6 席派遣員</b>，這幾年出缺沒補，開局只剩 <b>1 名派遣員</b>（免維護費）；你坐鎮中央，在<b>指揮科長</b>身後拍板。可增聘補回出缺，最多 <b>6 席</b>（5～6 席可平行處理多案並顯著加速派遣），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。</div>';
+  h += '<div class="sub" style="margin:6px 0 4px">' + hqCCIntro(cc) + '</div>';
   h +=
     '<div class="shopg">指揮中心人力配置 <span class="sub">（每日增聘維護費 ' +
     fmtMoney(upkeep) +

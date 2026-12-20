@@ -101,6 +101,9 @@ function stnClothCol(cloth, i) {
   if (cloth === 'pj') return (i >> 1) % 2 ? '#93c5fd' : '#c4b5fd';
   if (cloth === 'gym') return (i >> 2) % 2 ? '#334155' : '#7f1d1d';
   if (cloth === 'vol') return '#ea580c';
+  if (cloth === 'sub') return '#5b7290'; // 消防役男：灰藍色役男服
+  if (cloth === 'haz') return '#d4e157'; // 化學防護衣
+  if (cloth === 'cppe') return '#f1f5f9'; // C 級防護衣（白色連身）
   return STN_DUTY;
 }
 
@@ -163,7 +166,7 @@ function stnPerson(g, x, y, ang, o) {
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
   let armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
-  if (pose === 'mop' || pose === 'wash' || pose === 'lift') armL = armR = -2.6;
+  if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board' || pose === 'tool') armL = armR = -2.6;
   const sh = fem ? 3.5 : 3.9;
   // 運動背心露出手臂
   if (cloth === 'gym' && !(K && gear > 0.5)) g.fillStyle = '#d8b08c';
@@ -212,6 +215,26 @@ function stnPerson(g, x, y, ang, o) {
     g.beginPath();
     g.arc(1.5, -6.5, 0.7, 0, Math.PI * 2);
     g.fill();
+  } else if (pose === 'tool') {
+    // 油壓破壞器材（擴張器）
+    g.fillStyle = '#facc15';
+    g.fillRect(-1.6, -8, 3.2, 4.2);
+    g.fillStyle = '#374151';
+    const op = Math.abs(Math.sin((o.t || 0) * 1.6 + i)) * 1.4;
+    g.fillRect(-1.4 - op, -10.2, 1, 2.4);
+    g.fillRect(0.4 + op, -10.2, 1, 2.4);
+  } else if (pose === 'hazsuit' || pose === 'cppe') {
+    // 防護衣面罩（C 級是護目鏡加 N95）
+    g.fillStyle = pose === 'cppe' ? 'rgba(148,163,184,.9)' : 'rgba(186,230,253,.85)';
+    g.fillRect(-1.6, -2.6, 3.2, 1.6);
+  } else if (pose === 'board') {
+    // 器材清點：手上拿著夾板，筆在上面打勾
+    g.fillStyle = '#a16207';
+    g.fillRect(-2.4, -6.2, 4.8, 3.6);
+    g.fillStyle = '#f8fafc';
+    g.fillRect(-1.9, -5.8, 3.8, 2.8);
+    g.fillStyle = '#16a34a';
+    g.fillRect(-1.4, -5.2 + (Math.floor((o.t || 0) * 1.5 + i) % 3) * 0.8, 1.6, 0.5);
   } else if (pose === 'lift') {
     const up = Math.sin((o.t || 0) * 2.5 + i) * 1.2;
     g.fillStyle = '#9ca3af';
@@ -415,11 +438,16 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
 
 /** 新一筆出勤：播派遣音（只在平面圖開著時） */
 function stnTone(u, inc, p) {
-  const key = u.id + '|' + u.inc;
+  // 同一分隊同一案件只響一次（多台車一起出勤不重複響）
+  const key = u.si + '|' + u.inc;
   if (STN_TONED.has(key)) return;
   STN_TONED.add(key);
   if (STN_TONED.size > 200) STN_TONED.clear();
-  if (p < 0.6 && typeof sfxStation === 'function') sfxStation(inc ? ccCallLight(inc) : 'yellow');
+  // 打開分隊平面圖時剛好在整裝前段就響派遣音（與地圖上分隊警鈴同一套：火警急促電鈴、其他 Pi-Po）；整裝快結束才打開的不補響
+  if (p >= 0.85) return;
+  const light = inc ? ccCallLight(inc) : 'yellow';
+  if (typeof sfxStationBell === 'function') sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
+  else if (typeof sfxStation === 'function') sfxStation(light);
 }
 
 // ── 路徑 ──

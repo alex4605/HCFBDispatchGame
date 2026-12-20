@@ -26,7 +26,7 @@ function drawStnView() {
   const { C, D, Lr } = st;
   const L = stnLayout(W, H);
   const preps = us.filter(stnPrep);
-  for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnPrep(u))) STN_T0.delete(id);
+  for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
   let lead = null,
     leadP = 2;
@@ -42,7 +42,9 @@ function drawStnView() {
   const lampCol = lead ? STN_LIGHT[leadInc ? ccCallLight(leadInc) : 'yellow'] : null;
   const floor = D.fresh ? 'rgba(148,197,255,.06)' : 'rgba(255,255,255,.035)';
   // 有出勤時一律照出勤畫面；其餘每遊戲分鐘才重算一次
-  const life = lead ? { ...st.life, mode: 'day', gameNight: false, run: 0 } : { ...st.life };
+  const life = lead
+    ? { ...st.life, mode: 'day', gameNight: false, run: 0, tea: false, drink: false, stairRun: false }
+    : { ...st.life };
   const F = { ...st.F };
   if (life.gameNight) F.gaming = true;
   if (life.mode === 'night') F.cooking = false;
@@ -98,10 +100,12 @@ function drawStnView() {
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('三樓', 8, L.h3Y - 4.5);
-  room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
+  if (F.ropeYard) room(L.gym, '繩索訓練場', stnRmRope, [L.door.gym], true);
+  else room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
   room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
   stnDrawDorm(g, L, P);
 
+  if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
   // ── 待命的人 ──
   ready.forEach((s, k) => {
     const [x, y, a, pose] = s;
@@ -126,9 +130,19 @@ function drawStnView() {
     if (vx < L.desk.x + L.desk.w - 6) stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
   });
   if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
+  stnDrawLifeExtras(g, L, life, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   const G = stnGear();
-  for (const w of walkers) stnPerson(g, w.x, w.y, w.a, { i: w.i, gear: w.gear, walk: w.walk, t, kit: w.kit, G });
+  for (const w of walkers)
+    stnPerson(g, w.x, w.y, w.a, {
+      i: w.i,
+      gear: w.gear,
+      walk: w.walk,
+      t,
+      kit: w.kit,
+      G,
+      cloth: w.sub ? 'sub' : undefined,
+    });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
 }
 
@@ -180,7 +194,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
   for (const b of bays) {
     const { u, x, y, cx, cy, sz } = b;
     const w = stnUnitWhere(u),
-      prep = stnPrep(u);
+      prep = stnLeave(u);
     if (y < gy + 10) {
       const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' ? 1 : 0;
       g.fillStyle = '#8a8a84';

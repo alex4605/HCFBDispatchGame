@@ -73,6 +73,7 @@ function hrOtLocal(mode, staff) {
 const HR_STAFF_DAY = 1.2; // 超出市府人事補助基準的員額：每人每日局內負擔（裝備、保險、訓練攤提，萬元）
 const HR_DELAY_WAKE = 2; // 動用勤中休息人員：喚醒著裝延遲（秒）
 const HR_DELAY_RECALL = 12; // 停休命令返隊人員：補位出勤延遲（秒）
+const HR_MCI_RECALL = 0.25; // 重大災害電話召回：休假人員可補位的比例
 const HR_OT_WANT = 30; // 隊員理想的每週超勤時數：領滿超勤又不至於過勞
 const HR_FAT_WK = 70; // 每週勤務超過此時數開始累積疲勞（勤一休一 20/4 恰好 70 小時，為實務常態）
 const HR_OT_FULL_MOR = 4; // 超勤領滿的士氣加成
@@ -80,7 +81,10 @@ const HR_STOP_MOR = 6; // 停休命令期間士氣壓力
 const HR_USAR_X = [0, 6, 12, 18]; // 特搜擴編等級：由一般分隊轉調人數
 const HR_NAP_DAYS = 10; // NAP 特搜訓練天數
 const HR_NAP_COST = 24; // 每名轉調特搜人員訓練費（萬元）
-const HR_AUTH_K = 2.2; // 編制：分隊車輛座位數 × 2.2（兩班輪替＋請假預備）
+const HR_AUTH_K = 2.2; // 滿編：分隊車輛座位數 × 2.2（兩班輪替＋請假預備）
+// 實際核定編制只有滿編的一部分（見 docs/lore.md 缺人螺旋）：市區 2/3、鄉間 1/2，當班人力開不滿所有車，靠分隊火警編組決定先出哪台
+const HR_AUTH_URBAN = 2 / 3;
+const HR_AUTH_RURAL = 1 / 2;
 const HR_TRAIN_DAYS = 4; // 新進人員消防學校受訓天數
 const HR_HIRE_COST = 6; // 每名新進人員訓練費（萬元）
 const HR_COUNCIL_DAYS = 7; // 議會員額審議週期（天）
@@ -136,7 +140,8 @@ function hrNeed(u, als) {
 function hrSeatsOf(u) {
   // 公務勤務（檢查、宣導、演練）出車同樣佔用分隊人力
   if (!u.crew) return u.duty ? HR_SEATS[u.code] || 2 : 0;
-  if (typeof isAmb === 'function' && isAmb(u)) return Math.max(0, u.crew - (u.volEms ? 1 : 0));
+  // 鳳凰志工、消防役男隨車不佔隊員人力
+  if (typeof isAmb === 'function' && isAmb(u)) return Math.max(0, u.crew - (u.volEms ? 1 : 0) - (u.sub ? 1 : 0));
   return HR_SEATS[u.code] || 2;
 }
 
@@ -259,10 +264,12 @@ function hrShift(si) {
   const away = (typeof certAway === 'function' ? certAway(si) : 0) + hrDutyAway(si);
   const avail = Math.max(0, s.staff - away);
   const shift = Math.floor(avail * rot.r);
-  const norm = Math.max(0, Math.floor(shift * (1 - hrLeaveFrac())));
+  // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-stn.js）
+  const leave = hrLeaveFrac() + (typeof stnMorOff === 'function' ? Math.max(0, -stnMorOff(si)) * 0.002 : 0);
+  const norm = Math.max(0, Math.floor(shift * (1 - leave)));
   const on = H.stop ? avail : norm;
   const awake = Math.floor((norm * (24 - H.rest)) / 24);
-  return { on, awake, recallCap: 0, stopX: on - norm, away, staff: s.staff, auth: s.auth };
+  return { on, awake, recallCap: 0, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
 }
 
 /** 各分隊出勤中佔用人數 */
@@ -286,10 +293,19 @@ function hrDirty() {
 function hrCheck(u, als) {
   if (!hrCounted(u)) return { ok: true, delay: 0, tier: 0 };
   const sh = hrShift(u.si);
-  const need = hrDeployed(u.si) + hrNeed(u, als);
+  // 分隊火警編組：替排序較前、還在隊的車與救護車留人（js/sim/hr-stn.js）
+  const need = hrDeployed(u.si) + hrNeed(u, als) + (typeof hrReserve === 'function' ? hrReserve(u) : 0);
   if (need <= sh.awake) return { ok: true, delay: 0, tier: 0 };
   if (need <= sh.on - sh.stopX) return { ok: true, delay: HR_DELAY_WAKE, tier: 1 };
   if (need <= sh.on) return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
+  // 重大災害召回：全市有大量傷病患或重大案件時，各分隊以電話召回約四分之一的休假人員補位（不必下停休命令，出勤延遲同停休返隊）
+  if (
+    !S.hr.stop &&
+    typeof farCityBusy === 'function' &&
+    farCityBusy() &&
+    need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL)
+  )
+    return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   return { ok: false, delay: 0, tier: 3 };
 }
 
@@ -579,7 +595,13 @@ function hrCrashMult() {
 /** 分隊依車輛座位推算的需求編制 */
 function hrWant(si) {
   if (hrPortSi(si)) return 0;
-  return Math.max(6, Math.ceil(hrStationSeats(si) * HR_AUTH_K));
+  return Math.max(6, Math.ceil(hrStationSeats(si) * HR_AUTH_K * hrAuthFrac(si)));
+}
+
+/** 核定編制佔滿編的比例：鄉間分隊 1/2、其他 2/3 */
+function hrAuthFrac(si) {
+  const n = SPOT[si] ? SPOT[si].n : '';
+  return typeof civSectorOfStation === 'function' && civSectorOfStation(n) === 'rural' ? HR_AUTH_RURAL : HR_AUTH_URBAN;
 }
 
 /** 議會核准比例：關係 30～70 線性、70 以上全額；25～30 保底一成五，25 以下不核准 */

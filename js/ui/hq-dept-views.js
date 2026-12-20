@@ -808,7 +808,9 @@ function drawHQDeptView(tab) {
   // 辦公室放大：內容以 196 高的邏輯座標等比放大（邏輯寬度至少留 270），畫布高度跟著放大比例
   const CW = cv.clientWidth || 340;
   const s = Math.max(1, Math.min(1.35, CW / 270));
-  const CH = Math.round(196 * s);
+  // 下方再接一條科室辦公區（Cubicle 與日常）
+  const OH = typeof drawHQOffice === 'function' ? HQ_OFF_H : 0;
+  const CH = Math.round((196 + OH) * s);
   if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
   const W = CW / s,
     H = 196;
@@ -836,4 +838,8 @@ function drawHQDeptView(tab) {
   } else if (tab === 'prev' || tab === 'haz' || tab === 'fi') drawDeptPrev(g, W, H, t);
   else if (tab === 'insp') drawDeptInsp(g, W, H, t);
   else drawDeptMgmt(g, W, H, t);
+  if (OH) {
+    g.translate(0, H);
+    drawHQOffice(g, W, tab === 'haz' || tab === 'fi' ? 'prev' : tab, t);
+  }
 }

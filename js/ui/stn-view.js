@@ -37,13 +37,13 @@ function stnUnits(si) {
 /** 車輛在不在隊：home 停在車庫、fix 維修中（停在車庫）、out 出勤中 */
 function stnUnitWhere(u) {
   if (u.st === 'idle') return 'home';
-  if (u.st === 'oos') return 'fix';
+  if (u.st === 'oos') return stnDrillHeld(u) ? 'home' : 'fix';
   return 'out';
 }
 
 const STN_OUT_TXT = {
   go: '出勤中',
-  dgo: '出勤中',
+  dgo: '公務外出',
   work: '現場作業',
   tx: '送醫中',
   hosp: '醫院交接',
@@ -58,9 +58,14 @@ const STN_OUT_TXT = {
 
 function stnUnitState(u) {
   const w = stnUnitWhere(u);
+  if (stnDrillHeld(u)) return '報停：' + u.oosReason;
   if (w === 'home') return '在隊待命';
   if (w === 'fix') return '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
+  if (u.duty != null && (u.st === 'dgo' || u.st === 'duty')) {
+    const d = S.duties.find((x) => x.id === u.duty);
+    if (d) return (u.st === 'dgo' && u.turn > 0 ? '準備外出：' : d.rt ? '例行外出：' : '公務：') + d.n;
+  }
   return STN_OUT_TXT[u.st] || '出勤中';
 }
 
@@ -69,7 +74,18 @@ function stnCrew(si) {
   const sh = typeof hrShift === 'function' ? hrShift(si) : { on: 0, awake: 0, away: 0, staff: 0, auth: 0 };
   const dep = typeof hrDeployed === 'function' ? hrDeployed(si) : 0;
   const inSt = Math.max(0, sh.on - dep);
-  return { ...sh, dep, inSt, deskN: Math.min(inSt, 1), readyN: Math.max(0, Math.min(inSt, sh.awake - dep) - 1) };
+  // 消防役男：在隊的人數（扣掉跟救護車出勤的）
+  const subN = typeof stnSubN === 'function' ? stnSubN(si) : 0,
+    subIn = Math.max(0, subN - (typeof stnSubOut === 'function' ? stnSubOut(si) : 0));
+  return {
+    ...sh,
+    dep,
+    inSt,
+    subN,
+    subIn,
+    deskN: Math.min(inSt, 1),
+    readyN: Math.max(0, Math.min(inSt, sh.awake - dep) - 1),
+  };
 }
 
 /** 背景小細節：老局長時代還沒過去時，值班台多備一個杯子；某些分隊門口有狗 */
@@ -197,6 +213,11 @@ function stnNewVeh(u) {
 /** 出勤準備中（已派遣、整裝倒數未完） */
 function stnPrep(u) {
   return u.st === 'go' && u.turn > 0;
+}
+
+/** 正要開出車庫：案件出勤整裝，或公務／例行外出（不響警鈴、不著消防衣） */
+function stnLeave(u) {
+  return (u.st === 'go' || u.st === 'dgo') && u.turn > 0;
 }
 
 /** 每台車的乘員數（出勤時由派遣決定；在隊時依車種估計） */

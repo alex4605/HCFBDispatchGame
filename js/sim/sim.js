@@ -75,6 +75,8 @@ function step0(dt) {
   }
   stepDuties(dt);
   if (typeof hazAuto === 'function') hazAuto();
+  if (typeof stnRtAuto === 'function') stnRtAuto();
+  if (typeof stnDrillTick === 'function') stnDrillTick();
   if (!TRAIN.inc) mrStep(dt);
   // 玩家在戰術畫面時，由戰略 AI 代理指揮中心；平時若有增聘派遣員／護理師則由指揮中心人力協助
   if (TAC.open) stratAI(dt);
@@ -198,6 +200,8 @@ function stepUnit(u, dt) {
       return;
     }
   }
+  // 被拖車拖著走的救生艇：跟著拖車移動
+  if ((u.towBy || u.towId) && typeof boatTowStep === 'function' && boatTowStep(u)) return;
   if (u.turn > 0) {
     u.turn -= dt;
     return;

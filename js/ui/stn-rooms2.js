@@ -153,6 +153,21 @@ function stnRmBrief(g, R, c) {
     g.moveTo(wx + ww - 3, R.y + 16);
     g.lineTo(wx + ww * 0.6, R.y + 14.5);
     g.stroke();
+  } else if (life.mode === 'drill' && life.drill === 'case') {
+    // 案例回顧：白板上貼心電圖與時間軸
+    g.strokeStyle = '#dc2626';
+    g.lineWidth = 0.6;
+    g.beginPath();
+    for (let k = 0; k <= 20; k++) {
+      const px = wx + 3 + (k * (ww * 0.6)) / 20;
+      const py = R.y + 14.5 - (k % 5 === 2 ? 2.2 : k % 5 === 3 ? -1 : 0);
+      if (k) g.lineTo(px, py);
+      else g.moveTo(px, py);
+    }
+    g.stroke();
+    g.fillStyle = '#1d4ed8';
+    g.fillRect(wx + ww * 0.7, R.y + 13, ww * 0.25, 0.8);
+    g.fillRect(wx + ww * 0.7, R.y + 15, ww * 0.18, 0.8);
   } else if (life.mode === 'brief') {
     g.fillStyle = '#1d4ed8';
     for (let k = 0; k < 3; k++) g.fillRect(wx + 3, R.y + 12.5 + k * 1.8, ww * (0.7 - k * 0.15), 0.8);
@@ -161,12 +176,14 @@ function stnRmBrief(g, R, c) {
   const n = Math.max(3, Math.min(5, Math.floor((R.w - 16) / 12)));
   for (let r = 0; r < 2; r++)
     for (let k = 0; k < n; k++) stnBox(g, R.x + 10 + k * 12, R.y + 30 + r * 15, 7, 6, '#3f4651', 1.5);
-  if (life.mode === 'brief' || life.mode === 'aar') {
-    g.fillStyle = life.mode === 'aar' ? 'rgba(248,113,113,.9)' : 'rgba(147,197,253,.9)';
+  const caseRv = life.mode === 'drill' && life.drill === 'case';
+  if (life.mode === 'brief' || life.mode === 'aar' || caseRv) {
+    g.fillStyle =
+      life.mode === 'aar' ? 'rgba(248,113,113,.9)' : caseRv ? 'rgba(52,211,153,.9)' : 'rgba(147,197,253,.9)';
     g.font = '600 6.5px ' + FONT;
     g.textAlign = 'right';
     g.textBaseline = 'top';
-    g.fillText(life.mode === 'aar' ? 'AAR 檢討' : '勤前教育', R.x + R.w - 4, R.y + 2);
+    g.fillText(life.mode === 'aar' ? 'AAR 檢討' : caseRv ? '案例回顧' : '勤前教育', R.x + R.w - 4, R.y + 2);
   }
 }
 

@@ -12,5 +12,6 @@ require('./interact/04-hq');
 require('./interact/05-ops');
 require('./interact/06-duty-water-crash');
 require('./interact/07-scene-lore');
+require('./interact/08-staffing');
 
 summary();
