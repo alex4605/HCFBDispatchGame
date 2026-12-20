@@ -464,10 +464,10 @@ function tacHistMediaIncPick(inc, idx, silent) {
   const ev = E.mediaInc;
   E.mediaInc = null;
   E.mediaIncT = 55;
-  const hasMedia = !!tacHistSpaceOf(inc, 'media');
-  const hasFam = !!tacHistSpaceOf(inc, 'family');
-  const hasIcp = !!tacHistSpaceOf(inc, 'icp');
-  const hasTreat2 = !!tacHistSpaceOf(inc, 'treat2');
+  const hasMedia = !!tacHistLiveOf(inc, 'media');
+  const hasFam = !!tacHistLiveOf(inc, 'family');
+  const hasIcp = !!tacHistLiveOf(inc, 'icp');
+  const hasTreat2 = !!tacHistLiveOf(inc, 'treat2');
   const hasFireIn = !!(H.routes && H.routes.metrics && H.routes.metrics.validFireIn);
   const postsN = (H.routes && H.routes.metrics && H.routes.metrics.trafficPosts) || 0;
   const P = typeof tacHistPolSupEnsure === 'function' ? tacHistPolSupEnsure(inc) : null;
@@ -595,9 +595,12 @@ function tacHistMediaIncPick(inc, idx, silent) {
 function tacHistFamilyProcess(inc, silent) {
   const H = tacHistEnsure(inc);
   if (!H || !H.family) return false;
-  const famSp = tacHistSpaceOf(inc, 'family');
+  const famSp = tacHistLiveOf(inc, 'family');
   if (!famSp) {
-    if (!silent) msg = '請先於總覽將「家屬等候區」配置至周邊室內／低曝光空間';
+    if (!silent)
+      msg = tacHistSpaceOf(inc, 'family')
+        ? '家屬等候區仍在搭設中'
+        : '請先於總覽將「家屬等候區」配置至周邊室內／低曝光空間';
     return false;
   }
   if (H.family.cd > 0) {

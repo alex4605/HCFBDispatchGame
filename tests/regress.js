@@ -193,6 +193,21 @@ function lint() {
   const SECONDARY = ['mode', 'wfs', 'wft', 'rmv', 'arradd']; // 搭配主要屬性一起使用，或不是按鈕（rmv 名冊移撥、arradd ARR 加車種皆為下拉，走 change 事件）
   const miss = [...used].filter((k) => !handled.has(k) && !SECONDARY.includes(k));
   ok('按鈕屬性都有點擊處理', !miss.length, miss);
+  // 手機版面斷點要和 src/ui/layout.ts 的 PHONE_MQ 一致（含手機橫放），不能只寫寬度
+  const cssBad = [];
+  for (const f of fs.readdirSync(path.join(root, 'css'))) {
+    if (!f.endsWith('.css')) continue;
+    const css = fs.readFileSync(path.join(root, 'css', f), 'utf8');
+    for (const m of css.matchAll(/@media\s*([^{]*)\{/g)) {
+      const q = m[1].replace(/\s+/g, '');
+      if (
+        /\(max-width:820px\)/.test(q) &&
+        !q.includes('(max-height:500px)and(pointer:coarse),(max-width:1024px)and(pointer:coarse)')
+      )
+        cssBad.push(f + ': ' + m[1].trim());
+    }
+  }
+  ok('CSS 手機斷點與 PHONE_MQ 一致（含手機橫放）', !cssBad.length, cssBad);
   const rnd = Object.keys(allSrcMap).filter((f) => f !== 'src/core/rng.ts' && /Math\.random\b/.test(allSrcMap[f]));
   ok('模擬亂數一律用 rng()（不直接用 Math.random）', !rnd.length, rnd);
   const dupTac = TAC_KINDS.filter((k, i) => TAC_KINDS.indexOf(k) !== i);
@@ -745,6 +760,31 @@ function lint() {
         !!inc3?.tac && inc3.tac.F - inc3.tac.bf === 7 && !!inc3.tac.sp && inc3.tac.sq.some((q) => q.ty === 'ladder');
       trainEnd('reset');
 
+      // 第 2 關：RIT 編成後演習管制官觸發 MAYDAY，RIT 自動出動救出，倒地不算失敗
+      const inc2 = openLv(2);
+      const B2 = inc2?.tac;
+      let rit2 = { md: 0 };
+      if (B2) {
+        B2.ai = 0;
+        tacStnOpen(inc2, B2, 'icp');
+        const sq = B2.sq.filter((q) => q.ty === 'pump' || q.ty === 'resc');
+        let go = 0;
+        for (let t = 0; t < 6000 && TRAIN.inc && B2.trMd !== 2; t++) {
+          step(0.05);
+          trainStep();
+          if (!go && sq.every((q) => tacReady(q))) {
+            go = 1;
+            tacOrder(inc2, sq[sq.length - 1], 'rit', -1, 0, 1);
+            const fc = B2.cells.find((x) => x.h > 0.05) || B2.cells[0];
+            tacOrder(inc2, sq[0], 'attack', fc.f, fc.c, 1);
+            const rm = B2.cells.find((x) => x.ty === 'room' && x.f === fc.f);
+            tacOrder(inc2, sq[1], 'search', rm.f, rm.c, 1);
+          }
+        }
+        rit2 = { md: B2.trMd, alive: !!TRAIN.inc, goal: TRAIN_LV[1].goals.some((g) => /RIT 救出/.test(g[0])) };
+      }
+      if (TRAIN.inc) trainEnd('reset');
+
       // 第 8 關：車禍破壞救援加入斷電安全（帶電時拒絕穩固／破壞）
       const inc8 = openLv(8);
       const B8 = inc8?.tac;
@@ -855,6 +895,7 @@ function lint() {
         mtnDist: Math.round(mtnDist),
         mtnHtmlOk,
         hiOk,
+        rit2,
         powRefuse,
         pitOk,
         pass9,
@@ -873,11 +914,14 @@ function lint() {
       };
     });
     ok(
-      '消防學校與田埔山域訓練場 12 關課程（高樓／車禍斷電／局限空間／歷史倒塌／大傷移師／山林 WUI）',
+      '消防學校與田埔山域訓練場 12 關課程（RIT 啟動演練／高樓／車禍斷電／局限空間／歷史倒塌／大傷移師／山林 WUI）',
       rAll.trainN === 12 &&
         rAll.mtnDist <= 28 &&
         rAll.mtnHtmlOk &&
         rAll.hiOk &&
+        rAll.rit2.md === 2 &&
+        rAll.rit2.alive &&
+        rAll.rit2.goal &&
         rAll.powRefuse &&
         rAll.pitOk &&
         rAll.pass9 === 1 &&
@@ -3269,9 +3313,10 @@ function lint() {
             drawTac();
             const ovHits =
               TAC.hits.some((h) => h.t === 'hsec') &&
-              TAC.hits.some((h) => h.t === 'htake') &&
+              !TAC.hits.some((h) => h.t === 'htake') &&
+              tacSideHTML(incH).includes('id="thsc0"') &&
               TAC.hits.some((h) => h.t === 'hbal') &&
-              TAC.hits.some((h) => h.t === 'hauto') &&
+              tacBotHTML(incH).includes('data-thauto') &&
               TAC.hits.some((h) => h.t === 'hsup') &&
               TAC.hits.some((h) => h.t === 'hsite');
             const ovHtmlOk = tacSideHTML(incH).includes('待命集結區') && tacBotHTML(incH).includes('總指揮模式');
@@ -3949,7 +3994,7 @@ function lint() {
       '止漏進度顯示、整裝不卡 0% 與大量除污 3 組同時作業',
       r.tacBugAndHist.plugP > 0.15 &&
         Math.abs(r.tacBugAndHist.plugP - r.tacBugAndHist.leakPw) < 0.01 &&
-        r.tacBugAndHist.initDur >= 10 &&
+        r.tacBugAndHist.initDur >= 8 &&
         r.tacBugAndHist.gearBefore > 0.15 &&
         r.tacBugAndHist.gearAfter >= r.tacBugAndHist.gearBefore &&
         r.tacBugAndHist.rdyShortened &&

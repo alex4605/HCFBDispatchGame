@@ -15,7 +15,7 @@ const tacHotLim = (q) =>
 const tacOvhWet = (B, x) =>
   !!(x && (x.deep || x.li || x.fuel || (x.ty === 'room' && (TAC_RK[tacK(B, x.f, x.c)] || { fk: 1 }).fk >= 1.4)));
 // 帶著有水、壓力足夠的水線：可以邊射水邊推進，不受耐熱上限限制
-const tacCovered = (q, eff) => !!(TAC_WET[q.task] && q.line && eff > 0 && q.pf > 0.15 && !(q.burst > 0));
+const tacCovered = (q, eff) => !!((TAC_WET[q.task] || tacHsr(q)) && q.line && eff > 0 && q.pf > 0.15 && !(q.burst > 0));
 const tacTmp = (B, x) => tacParam(B, x).temp;
 // 從目前位置（屋外時從最近入口）到目標經過的空間
 function tacRoute(B, q, f, c) {
@@ -89,7 +89,8 @@ function tacRefuse(B, q, k, f, c) {
     const w = tacScRefuse(B, q, k, f, c);
     if (w) return w;
   }
-  if (TAC_HOSEK[k] || (k === 'neut' && B.chem && tacCP(B.chem).wr)) return '';
+  if (TAC_HOSEK[k] || k === 'hsearch' || (k === 'search' && tacHsrOrd) || (k === 'neut' && B.chem && tacCP(B.chem).wr))
+    return '';
   const lim = tacHotLim(q),
     tf = k === 'roof' || k === 'roofres' ? B.F - 1 : f;
   const rt = tacRoute(B, q, tf, k === 'roof' || k === 'roofres' ? tacNearStair(B, B.F - 1, 0) : c),
@@ -114,6 +115,9 @@ function tacRefuse(B, q, k, f, c) {
 const tacCanFoam = (q) => !!(q && (q.code === '57' || q.code === '機' || q.cafs || (q.vcfg && q.vcfg.foamSys)));
 function tacCan(B, q, k, f, c) {
   if (q.down) return '該組已倒地，等待 RIT 救援';
+  if (k === 'reel') return tacReelCan(B, q);
+  if (k === 'hsearch')
+    return q.ty === 'robot' ? '機器人不做搜索' : tacCan(B, q, 'attack', f, c) || tacCan(B, q, 'search', f, c);
   {
     const tv = tacTriCan(B, q, k, f, c);
     if (tv) return tv;
@@ -411,6 +415,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
   const B = inc.tac,
     ok = tacOrderDo(inc, B, q, k, f, c, quiet, side, door);
   if (ok) {
+    q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
     if (!tacAIRun) {
       q.pc = 1;
@@ -421,6 +426,35 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
     }
   }
   return ok;
+}
+// 帶線搜索：手上帶水線（或先取得水線）再做初期搜索；有水線掩護，不受耐熱上限拒絕
+let tacHsrOrd = 0;
+function tacHsearchOrder(inc, B, q, f, c, quiet, side, door) {
+  const why = tacCan(B, q, 'hsearch', f, c) || tacRefuse(B, q, 'hsearch', f, c);
+  if (why) {
+    if (!quiet) tacNo(inc, q, why);
+    return false;
+  }
+  if (!q.hl && !tacLineTo(B, q, f, c)) {
+    if (!quiet) msg = q.cs + '：水帶長度不足（上限 ' + TAC_HOSE + ' 條），請改派一般搜索或移車到較近入口那側';
+    return false;
+  }
+  tacHsrOrd = 1;
+  const ok = tacOrderDo(inc, B, q, 'search', f, c, 1, side, door);
+  tacHsrOrd = 0;
+  if (!ok) {
+    if (!quiet) msg = q.cs + '：無法前往該處帶線搜索';
+    return false;
+  }
+  q.hsr = 1;
+  q.lt = S.t;
+  if (!quiet)
+    radio(
+      inc,
+      q.cs,
+      '收到，帶線搜索，目標 ' + tacNm(B, f, c) + '，' + (q.hl ? '帶著手上的水線推進。' : '先取得水線再推進。'),
+    );
+  return true;
 }
 function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   if (q.tri) {
@@ -437,6 +471,8 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   }
   if (/^ppe/.test(k)) return tacPPE(inc, B, q, k.slice(3), quiet);
   if (k === 'relay') return tacRelayOrder(inc, B, q, quiet);
+  if (k === 'reel') return tacReelOrder(inc, B, q, quiet);
+  if (k === 'hsearch') return tacHsearchOrder(inc, B, q, f, c, quiet, side, door);
   let rOpen = 0;
   if (k === 'vent' && f === B.F - 1 && tacStair(B, c)) {
     k = 'roof';

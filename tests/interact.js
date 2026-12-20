@@ -1076,6 +1076,7 @@ const histCheck = sb.run(`(() => {
   tacHistMapEnsure(inc);
   const mapReady = Boolean(H && H.map && H.map.spaces.length >= 6 && H.map.hospExits.length >= 2);
   tacHistAutoPlanMap(inc, true);
+  tacHistFinishAll(inc); // 勘查／洽借與搭設需時，這裡直接完成
   // 驗證雙醫療站＋四動線自動規劃與評量
   tacHistRouteAutoOne(inc, 'fireIn', true);
   tacHistRouteAutoOne(inc, 'in', true);
@@ -2148,6 +2149,7 @@ const histCalCheck = (() => {
     reindex();
     tacInit(collapseInc);
     tacHistAutoUpwind(collapseInc, true);
+    tacHistFinishAll(collapseInc);
     const tabsH = tacHistTabsHTML(collapseInc);
     const cmdH = tacHistSideHTML(collapseInc);
     collapseInc.hist.ovTab = 'site';
@@ -5809,13 +5811,151 @@ const speed49 = (() => {
     o.cur = speedWatch(st());
     S.inc.push({ id: 99999, k: 'mfire', train: 1 });
     o.train = speedWatch(st());
+    setSimSpeed(1);
+    const gi = GUIDE_STEPS.findIndex((x) => x.ff);
+    GUIDE = { i: gi, off: false, base: { score: 1e9, ems: 0, cert: 0 } };
+    o.guideEff = spdEff();
+    o.guideOn = spdGuideOn();
+    spdGuideOff();
+    o.guideOffEff = spdEff();
+    GUIDE.off = true;
     setSimSpeed(4);
     reset(S.seed);
     o.afterReset = getSimSpeed();
     o.ok = o.lv.join() === '2,4,4,1' && o.up.join() === '2,4,4,1' && o.down === 1 &&
       o.base === '' && o.same === '' && o.newCall === '新的 119 進線' && o.autoCall === '' && o.autoMajor === '重大案件進線' &&
       o.req === '現場請求' && o.reqSame === '' && o.mayday === 'MAYDAY' && o.quakeHidden === '' &&
-      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1;
+      o.warn === '特殊日預警' && o.cur === '災害開始' && o.train === '' && o.afterReset === 1 &&
+      o.guideEff === 4 && o.guideOn === true && o.guideOffEff === 1;
+    return o;
+  })()`);
+})();
+const kit50 = (() => {
+  const sb = createAppSandbox({ seed: 50 });
+  return sb.run(`(() => {
+    const o = {};
+    const u = S.units.find((x) => x.code === '11');
+    const fire = { st: {}, T: {}, k: 'mfire' }, crash = { st: {}, T: { nofire: 1 }, k: 'hiway' }, stage = { st: { stage: 1 }, T: {}, k: 'mfire' };
+    const q = { u: u.id, ty: 'pump', task: 'attack', f: -1 };
+    const ls = (B, qq) => tacDressSteps(B, qq).filter(Boolean).map((x) => x[1]).join('/');
+    o.pumpFire = ls(fire, q);
+    o.pumpCrash = ls(crash, q);
+    o.stage = ls(stage, q);
+    o.resc = ls(fire, { u: u.id, ty: 'resc', f: -1 });
+    o.ladder = ls(fire, { u: u.id, ty: 'ladder', f: -1 });
+    o.ems = ls(crash, { u: u.id, ty: 'ems', f: -1 });
+    // 步驟依進度切換，總時間不變
+    const d = tacDressN(fire, q);
+    o.first = tacDressStep(fire, q, 0, d).s;
+    o.last = tacDressStep(fire, q, d - 0.01, d).s;
+    // 佈線準備：器材名稱來自車輛裝備表
+    const ks = tacKitSteps(fire, q).map((x) => x[0]);
+    o.kit = ks.join('/');
+    o.kitHi = tacKitSteps({ st: {}, T: {}, k: 'hifire' }, q)[0][0];
+    o.need = tacKitNeed(Object.assign({}, q, { hf: { k: 'veh' } }));
+    o.noNeedSearch = tacKitNeed(q);
+    o.noNeedDone = tacKitNeed(Object.assign({}, q, { hf: { k: 'veh' }, hl: 1 }));
+    o.ok = o.pumpFire === '下車清點/開側門/背氣瓶/戴面罩手套/交 passkey' && /戴頭盔手套/.test(o.pumpCrash) && !/passkey/.test(o.pumpCrash) &&
+      /集結區報到/.test(o.stage) && /取破壞器材/.test(o.resc) && /架支撐腳/.test(o.ladder) && o.ems === '下車開艙門/取急救包/取氧氣包/取AED監視器/取創傷裝備' &&
+      tacDressN(fire, { ty: 'ems' }) === 4 &&
+      o.first === '下車清點' && o.last === '交 passkey' && /1[.]5 吋瞄子/.test(o.kit) && /熱顯像儀/.test(o.kit) && /接上/.test(o.kit) &&
+      /2[.]5 吋瞄子/.test(o.kitHi) && o.need && !o.noNeedSearch && !o.noNeedDone;
+    return o;
+  })()`);
+})();
+const hose51 = (() => {
+  const sb = createAppSandbox({ seed: 51 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    const inc = spawnK({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let n = 0; n < 20000 && !inc.rev && S.inc.includes(inc); n++) step(0.05);
+    tacInit(inc);
+    const B = inc.tac;
+    // 等到有小組手持水線、已充水在室內
+    let q = null;
+    for (let t = 0; t < 6000 && !q && S.inc.includes(inc); t++) {
+      step(0.05);
+      q = B.sq.find((x) => x.hl && x.line && x.f >= 0 && x.task === 'attack');
+    }
+    o.got = !!q;
+    if (!q) return o;
+    B.ai = 0; TAC.ai = 0;
+    for (const x of B.sq) x.sop = 0;
+    // 換成搜索：3 秒內不放下，之後水線留在原地
+    const f = q.f, c = q.c;
+    q.task = 'search'; q.tf = q.f; q.tc = q.c;
+    for (let t = 0; t < 20; t++) step(0.05);
+    o.keepShort = q.hl === 1;
+    for (let t = 0; t < 60; t++) step(0.05);
+    const d = (B.dl || []).find((x) => x.live && x.cs === q.cs);
+    o.dropped = !!d && q.hl === 0 && d.f >= 0;
+    o.noFlow = !q.line;
+    // 改回射水：不會憑空冒出水線，要走去接手
+    q.task = 'attack'; q.tf = f; q.tc = c;
+    step(0.05);
+    o.plan = q.hf ? q.hf.k : '';
+    o.noInstant = !q.line;
+    for (let t = 0; t < 400 && !q.hl; t++) step(0.05);
+    o.picked = q.hl === 1 && !(B.dl || []).some((x) => x.id === d.id && x.live);
+    // 地上的水線佔出水口
+    const L = tacCapAll(inc, B);
+    o.cap = L;
+    o.ok = o.got && o.keepShort && o.dropped && o.noFlow && o.plan === 'dl' && o.noInstant && o.picked;
+    return o;
+  })()`);
+})();
+const hose52 = (() => {
+  const sb = createAppSandbox({ seed: 52 });
+  return sb.run(`(() => {
+    S.spawn = 999;
+    const o = {};
+    const inc = spawnK({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let n = 0; n < 20000 && !inc.rev && S.inc.includes(inc); n++) step(0.05);
+    tacInit(inc);
+    const B = inc.tac;
+    let q = null;
+    for (let t = 0; t < 6000 && !q && S.inc.includes(inc); t++) {
+      step(0.05);
+      q = B.sq.find((x) => x.hl && x.line && x.f >= 0 && x.task === 'attack');
+    }
+    o.got = !!q;
+    if (!q) return o;
+    B.ai = 0; TAC.ai = 0;
+    for (const x of B.sq) x.sop = 0;
+    // 帶線搜索：手上的水線不放下、仍充水，任務名稱顯示帶線搜索
+    o.hsOk = tacOrder(inc, q, 'hsearch', q.f, q.c, 1);
+    o.hsr = q.hsr === 1 && q.task === 'search' && tacQN(B, q) === '帶線搜索';
+    for (let t = 0; t < 100; t++) step(0.05);
+    o.hsKeep = q.hl === 1 && (q.task !== 'search' || !!q.line);
+    // 改派一般搜索：取消帶線，3 秒後放下水線
+    q.task = 'idle';
+    o.sOk = tacOrder(inc, q, 'search', q.f, q.c, 1);
+    o.noHsr = q.hsr === 0;
+    for (let t = 0; t < 100; t++) step(0.05);
+    const d = (B.dl || []).find((x) => x.live && x.cs === q.cs);
+    o.dropped = !!d && !q.hl;
+    if (!d) return o;
+    // 收回水線：前往接手點、關瞄子、沿水帶拖出、屋外捲收；出水口空出
+    o.why = tacOrdWhy(B, q, 'reel');
+    o.rlOk = tacOrder(inc, q, 'reel', -1, 0, 1);
+    o.rlTask = q.task === 'reel' && !!q.rl;
+    const ph = new Set();
+    for (let t = 0; t < 6000 && q.task === 'reel'; t++) {
+      step(0.05);
+      if (q.rl) ph.add(q.rl.ph);
+    }
+    o.ph = [...ph].sort().join('');
+    o.gone = !(B.dl || []).some((x) => x.id === d.id);
+    o.done = q.task === 'idle' || q.task === 'decon';
+    // 沒有水線可收時不能下令
+    B.dl = [];
+    o.none = tacReelCan(B, q) === '現場沒有放下的水線';
+    o.ok =
+      o.got && o.hsOk && o.hsr && o.hsKeep && o.sOk && o.noHsr && o.dropped && o.why === '' && o.rlOk && o.rlTask &&
+      o.gone && o.done && o.none && /2/.test(o.ph) && /3/.test(o.ph);
     return o;
   })()`);
 })();
@@ -5830,9 +5970,109 @@ check(
   tweak48,
 );
 check(
-  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、重新開局回到 1×',
+  '49. 戰略速度：1×／2×／4× 檔位與循環、新進線／現場請求／MAYDAY／特殊日預警／災害開始自動回到 1×（地震不預警、訓練案件不算、自動派遣時一般進線不降速但嚴重案件會）、新手引導自動加速時實際速度同步顯示且可由速度鈕關掉、重新開局回到 1×',
   speed49.ok,
   speed49,
+);
+check(
+  '50. 戰術停車整裝顯示具體作為（依組別與案件類型：下車清點、開側門、背氣瓶、交 passkey、戴頭盔手套、集結區報到…；救護組不穿背心、取急救包／氧氣／AED／創傷裝備約 40 秒）；幫浦組拉水線前拿取水帶及瞄子、TIC、接上水線，器材名稱來自車輛裝備表',
+  kit50.ok,
+  kit50,
+);
+check(
+  '51. 水線是實體：換成非射水任務 3 秒後放下，水線留在原地、不再出水；改派射水不會憑空冒出水線，要去接手地上的水線',
+  hose51.ok,
+  hose51,
+);
+check(
+  '52. 帶線搜索：手上水線不放下、充水掩護，改派一般搜索才放下；收回水線：關瞄子、沿水帶拖出、屋外捲收，地上的水線移除、出水口空出',
+  hose52.ok,
+  hose52,
+);
+
+const histPhase53 = (() => {
+  const sb = createAppSandbox({ seed: 53 });
+  return sb.run(`(() => {
+    const o = {};
+    o.err = tacHistLaunchScenario('gasblast');
+    const inc = S.inc.find((x) => x.id === sel);
+    if (!inc) return o;
+    inc.rev = 1;
+    sendLv(inc, 2); reindex(); auto(inc); reindex();
+    tacOpen(inc);
+    const H = inc.hist;
+    if (!H) return o;
+    tacHistMapEnsure(inc);
+    o.lv0 = H.lv === 0;
+    const sps = H.map.spaces;
+    o.unknown = sps.filter((s) => s.sv === 0).length;
+    const mediaSp = sps.find((s) => s.accepts.includes('media'));
+    o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
+    o.baoLocked = !tacHistReqPolSup(inc, 'bao', true);
+    const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !tacHistSvFail(inc, s));
+    const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
+    o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');
+    run(sp0.svD + 0.5);
+    o.surveyed = sp0.sv === 2 && tacHistSpaceOf(inc, 'icp') === sp0 && !H.want.icp;
+    o.building = tacHistRdy(sp0, 'icp') < 1 && !tacHistLiveOf(inc, 'icp') && !tacHistBoards(inc).some((B) => B.st && B.st.icp && B.st.icp.histOv);
+    run(TAC_HIST_SETUP_T.icp + 1);
+    o.live = !!tacHistLiveOf(inc, 'icp') && tacHistBoards(inc).every((B) => B.st && B.st.icp && B.st.icp.histOv);
+    // 同時最多兩組勘查，其餘排隊
+    const rest = sps.filter((s) => s.sv === 0);
+    for (const s of rest.slice(0, 3)) tacHistSurvey(inc, s.id, true);
+    o.conc = sps.filter((s) => s.sv === 1).length === 2 && H.svQ.length === 1;
+    // 婉拒借用：洽借失敗的空間不能設站
+    const bad = sps.find((s) => s.sv !== 2 && tacHistSvFail(inc, s));
+    if (bad) {
+      tacHistSurvey(inc, bad.id, true);
+      run(120);
+      o.refused = bad.sv === 3 && !tacHistCanPlace(inc, bad.accepts[0], bad).ok;
+    } else o.refused = 'none';
+    // 宣告後解鎖
+    o.decl = tacHistDeclare(inc, true) && H.lv === 1 && tacHistCanPlace(inc, 'media', sps.find((s) => s.sv === 2 && s.accepts.includes('media')) || mediaSp).why.indexOf('宣告') < 0;
+    // 智慧配置：已勘查空間直接搭設、未勘查的先派員，完成後自動進駐；留在原地的站保留進度
+    tacHistAutoPlanMap(inc, true);
+    const icpSp = tacHistSpaceOf(inc, 'icp');
+    o.keep = icpSp !== sp0 || tacHistRdy(sp0, 'icp') >= 1;
+    run(240);
+    const want = Object.keys(H.want || {});
+    o.autoDone = !!tacHistSpaceOf(inc, 'treat') && want.length === 0 && !!tacHistLiveOf(inc, 'treat');
+    const bot = tacHistBotHTML(inc);
+    o.mobDock = bot.includes('th-mdock') && bot.includes('data-tmpane="side"') && bot.includes('th-mnext');
+    o.ok = !o.err && o.mobDock && o.lv0 && o.unknown >= 6 && o.mediaLocked && o.baoLocked && o.pend && o.surveyed && o.building &&
+      o.live && o.conc && o.refused && o.decl && o.keep && o.autoDone;
+    return o;
+  })()`);
+})();
+check(
+  '53. 歷史性案件分階段開設：一開始是多分區事故（媒體區、保安大隊鎖住），宣告後解鎖；周邊空間要先派員勘查／洽借（同時兩組、其餘排隊，部分空間會被婉拒），站點進駐後要搭設時間，搭好才生效；智慧配置會先派員勘查再自動進駐',
+  histPhase53.ok,
+  histPhase53,
+);
+
+const zoom54 = (() => {
+  const sb = createAppSandbox({ seed: 54 });
+  return sb.run(`(() => {
+    const o = {};
+    const v = viewZoomNew('t');
+    viewZoomAt(v, 2, 100, 50, 400, 300);
+    const p = viewToWorld(v, 100, 50);
+    o.anchor = Math.abs(p.x - 100) < 1e-6 && Math.abs(p.y - 50) < 1e-6 && v.z === 2;
+    viewZoomAt(v, 10, 0, 0, 400, 300);
+    o.max = v.z === VIEW_ZOOM_MAX;
+    viewZoomAt(v, 1, 0, 0, 400, 300, -5000, -5000);
+    o.clamp = v.x <= 400 - 400 / v.z + 1e-6 && v.y <= 300 - 300 / v.z + 1e-6 && v.x >= 0 && v.y >= 0;
+    viewZoomAt(v, 0.01, 0, 0, 400, 300);
+    o.reset = v.z === 1 && v.x === 0 && v.y === 0 && !viewZoomed(v);
+    o.phone = typeof isPhone() === 'boolean' && PHONE_MQ.includes('pointer:coarse');
+    o.ok = o.anchor && o.max && o.clamp && o.reset && o.phone;
+    return o;
+  })()`);
+})();
+check(
+  '54. 雙指縮放檢視：以手指中點為中心縮放、最多 3 倍、平移不超出畫布、縮回 1 倍完全還原；手機版面判斷含手機橫放與平板',
+  zoom54.ok,
+  zoom54,
 );
 
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);

@@ -127,8 +127,8 @@ function tacTopHTML(inc) {
     (inc.hist && inc.hist.exitArmAt && Date.now() < inc.hist.exitArmAt
       ? '⚠ 再點一次確認返回指揮中心'
       : inc.hist
-        ? '返回指揮中心（雙擊）'
-        : '返回指揮中心（交由 AI 指揮）') +
+        ? '返回指揮中心<i class="tt-exit-x">（雙擊）</i>'
+        : '返回指揮中心<i class="tt-exit-x">（交由 AI 指揮）</i>') +
     '</button>' +
     '<button data-tmpane="tools" class="mob-only tmob-toolbtn' +
     (TAC.mPane === 'tools' ? ' on' : '') +

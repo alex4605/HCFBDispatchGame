@@ -195,7 +195,7 @@ const TAC_TOOL_L = {
 };
 // 依小組作業與成員序號決定動作：射水時隊長握瞄子、其餘拖水帶；破壞時前兩名揮擊、其餘扶門待命
 function tacSqAct(pr, i, moving) {
-  const a = pr && pr.l ? TAC_ACT_L[pr.l] || '' : '';
+  const a = pr && pr.l ? pr.a || TAC_ACT_L[pr.l] || '' : '';
   if (!a || (moving && a !== 'mask')) return '';
   if (a === 'nozzle') return i === 0 ? 'nozzle' : 'hose';
   const tl = TAC_TOOL_L[pr.l];

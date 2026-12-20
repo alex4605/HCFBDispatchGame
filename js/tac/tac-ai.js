@@ -696,6 +696,24 @@ function tacAI(inc, B, dt, M) {
         }
       }
     }
+    // 收回沒在用的水線（AI 指揮）：火勢撲滅後收拾現場；出水口都被地上的水線佔住時，放了 30 秒以上沒人接手的先收
+    if (M.attack && q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat' && q.ty !== 'ems' && !q.line) {
+      // 路線經過超過本組防護等級的化學品區域就不收（避免沒換裝走進污染區、又得去除污）
+      const ppe = B.chem ? tacPPEx(q, 'reel') : 9;
+      const live = (B.dl || []).filter(
+        (d) =>
+          d.live &&
+          !tacDlBusy(B, q, d) &&
+          !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)),
+      );
+      if (
+        live.length &&
+        (!burning.length || (spare - live.length <= 0 && live.some((d) => S.t - d.t > 30))) &&
+        !B.sq.some((y) => y.task === 'reel' && y.rl && y.rl.ph < 2) &&
+        tacOrder(inc, q, 'reel', -1, 0, 1)
+      )
+        continue;
+    }
     // 室內沒事做：退回屋外待命（AI 指揮）
     if (M.attack && tacIn(q) && q.task === 'idle') tacOrder(inc, q, 'exit', -1, 0, 1);
   }

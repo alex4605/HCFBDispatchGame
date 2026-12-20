@@ -13,7 +13,7 @@
 .twi.crit{background:var(--red-soft);border:1px solid var(--red-line);color:#ffd2cc}
 .twi.warn{background:var(--amb-soft);border:1px solid var(--amb-line);color:#f5d59c}
 .handw{font-size:11px;color:var(--fg2);background:var(--pnl2);border:1px solid var(--line);border-radius:5px;padding:2px 7px;white-space:nowrap}
-#tacMid{flex:1;display:flex;min-height:0;gap:6px;padding:6px}
+#tacMid{flex:1;display:flex;min-height:0;gap:6px;padding:6px;position:relative}
 #tcv{display:block;border-radius:var(--r-lg);background:#0c1016;border:1px solid var(--line);touch-action:none;cursor:crosshair}
 #tacSide{width:296px;flex:none;background:var(--pnl);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px;overflow:auto;scrollbar-width:thin}
 #tacSide .tlog div{font-size:12px;padding:3px 0;border-bottom:1px solid var(--line);color:var(--fg2)}
@@ -49,6 +49,7 @@
 .mtag .mg{font-size:10px;color:#3a3833;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtag .tbar{width:46px;background:#c8c4ba}
 .mtag .mprog{display:flex;align-items:center;gap:5px;margin:2px 0 1px;line-height:1.15}
+.mtag .mprog .mstep{font:600 10px var(--mono);color:var(--fg3);margin-right:1px}
 .mtag .mpbar{position:relative;display:inline-block;width:54px;height:5px;background:#c8c4ba;border-radius:3px;overflow:hidden;flex:none}
 .mtag .mpbar i{display:block;height:100%;transition:width .25s linear}
 .mtag .mpbar.pulse i{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.32) 0 4px,transparent 4px 8px);background-size:16px 16px;animation:mpstripe .8s linear infinite}
@@ -62,7 +63,9 @@
 /* 義消名卡：右側藍條（義消淺藍、義消+深藍），一眼看出能力 */
 .mtag.vol{box-shadow:inset -6px 0 0 #6fb3f0}.mtag.volp{box-shadow:inset -6px 0 0 #2f6fd0}
 .mtag.vol.sel{box-shadow:inset -6px 0 0 #6fb3f0,0 0 0 2px rgba(240,168,56,.42)}.mtag.volp.sel{box-shadow:inset -6px 0 0 #2f6fd0,0 0 0 2px rgba(240,168,56,.42)}
-@media (max-width:1100px){.tboard{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.tboard{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 小視窗桌面（約 1024×768）：看板維持一列六欄、欄高壓低，讓指令列不必捲動 */
+@media (max-width:1180px) and (pointer:fine),(max-height:820px) and (pointer:fine){.tcol{max-height:82px}.tcol .tch2{padding-top:1px;padding-bottom:1px}#tacBot{max-height:max(40vh,290px)}}
 .thint{font-size:12px;color:var(--fg);background:var(--blu-soft);border:1px solid rgba(108,180,245,.28);padding:5px 8px;margin-bottom:4px;border-radius:var(--r-sm)}
 .tspd{display:flex;gap:2px;align-items:center;font-size:11px;color:var(--fg3)}.tspd button{padding:3px 6px}
 /* 結案報告 */
@@ -195,6 +198,14 @@ button.hand:hover{background:#234f40}
 #tacTop:has(.tsecs) .tadr{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tacTop .tt-exit-desk{flex-shrink:0;white-space:nowrap}
 /* 歷史性案件：指揮權橫幅、全戰區進度卡、ICS 整備燈條、分區總覽卡、Staging Area 調派列 */
+.th-next{display:flex;flex-direction:column;gap:4px;padding:8px 10px;margin-bottom:6px;border-radius:8px;background:rgba(14,116,144,.16);border:1px solid rgba(56,189,248,.5)}
+.th-next.urg{background:rgba(239,68,68,.16);border-color:rgba(248,113,113,.7)}
+.th-next-hd{font-size:11px;font-weight:700;color:#7dd3fc;letter-spacing:.02em}
+.th-next.urg .th-next-hd{color:#fca5a5}
+.th-next>b{font-size:13.5px;color:#f8fafc;line-height:1.35}
+.th-next>span{font-size:11.5px;color:#cbd5e1;line-height:1.45}
+.th-next>button{align-self:flex-start;margin-top:2px;font-size:12px;padding:5px 10px}
+.th-next>em{font-style:normal;font-size:11px;color:#94a3b8}
 .th-hero{padding:8px 9px;margin-bottom:6px;border-radius:8px;background:linear-gradient(180deg,rgba(24,33,47,.95) 0%,rgba(16,22,32,.95) 100%);border:1px solid rgba(245,158,11,.36);display:flex;flex-direction:column;gap:6px}
 .th-hero-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#f1f5f9;font-variant-numeric:tabular-nums}
 .th-hero-top span{font-size:11px;color:#cbd5e1}
@@ -226,7 +237,7 @@ button.hand:hover{background:#234f40}
 .th-btn-take{background:rgba(217,119,6,.9)!important;border-color:#fbbf24!important;color:#fff!important;font-weight:600}
 .th-list,.th-stg-list,.th-dep{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .th-card{padding:7px 8px;border-radius:7px;background:var(--pnl2);border:1px solid var(--line);border-left:3px solid var(--line2);display:flex;flex-direction:column;gap:4px}
-.th-card.ai{border-color:rgba(56,189,248,.35);border-left-color:#38bdf8}.th-card.ply{border-color:rgba(245,158,11,.5);border-left-color:#fbbf24}.th-card.done{opacity:.72;border-color:rgba(52,211,153,.35);border-left-color:#34d399}.th-card.alert{border-color:#ef4444;border-left-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.5) inset}
+.th-card.ai{border-color:rgba(56,189,248,.35);border-left-color:#38bdf8}.th-card.ply{border-color:rgba(245,158,11,.5);border-left-color:#fbbf24}.th-card.done{opacity:.72;border-color:rgba(52,211,153,.35);border-left-color:#34d399}.th-card.alert{border-color:#ef4444;border-left-color:#ef4444;box-shadow:0 0 0 1px rgba(239,68,68,.5) inset}.th-card.sel{box-shadow:0 0 0 2px rgba(248,250,252,.85);animation:thSel 1.2s ease-out 1}@keyframes thSel{0%{background:rgba(248,250,252,.16)}100%{}}
 .th-chd{display:flex;justify-content:space-between;align-items:center;gap:6px}.th-badge{font-size:10.5px;padding:1px 6px;border-radius:10px;font-weight:600;white-space:nowrap}
 .th-badge.ai{background:rgba(14,165,233,.25);color:#7dd3fc}.th-badge.ply{background:rgba(245,158,11,.28);color:#fde68a}.th-badge.done{background:rgba(16,185,129,.25);color:#6ee7b7}
 .th-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--fg2)}.th-acts{display:flex;gap:5px;margin-top:2px}.th-acts button{flex:1;padding:4px 6px;font-size:11px}
@@ -309,7 +320,7 @@ button.hand:hover{background:#234f40}
 #tacTop .tt-exit-desk.arm,.tt-tools .tt-exit-mob.arm{border-color:#ef4444;background:rgba(220,38,38,.32);color:#fee2e2;font-weight:700}
 
 /* ===== 手機版戰術指揮模式 UI Overhaul（<= 820px，桌面版完全不受影響） ===== */
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #tac{height:100dvh}
  /* 頂欄：緊湊單列（案名＋進度＋樓層＋暫停＋⋯工具） */
  #tacTop{flex-wrap:nowrap;gap:5px;padding:5px 8px;padding-top:max(5px,env(safe-area-inset-top));min-height:44px;overflow:visible;position:relative;z-index:66}
@@ -397,3 +408,42 @@ button.hand:hover{background:#234f40}
  .tmob-bar .bdg.urg{background:var(--red);color:#fff}
 }
 
+.th-next .th-prog{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:3px;padding-top:4px;border-top:1px dashed rgba(148,163,184,.3)}
+.th-next .th-prog i{font-style:normal;font-size:10.5px;color:#a5f3fc}
+.th-lockbar{grid-column:1/-1;font-size:11px;color:#cbd5e1;background:rgba(100,116,139,.18);border:1px dashed rgba(148,163,184,.4);border-radius:6px;padding:5px 7px;margin-bottom:5px;line-height:1.6}
+.th-lockbar button{margin:0 3px}
+.th-drag-item.lock{opacity:.45}
+.th-drag-item.building .th-di-l span{color:#fbbf24}
+.th-svrow{font-size:11.5px;color:#cbd5e1;margin:4px 0;display:flex;flex-direction:column;gap:4px}
+.th-svrow.ok{color:#6ee7b7}
+.th-svrow.bad{color:#fca5a5}
+.th-svrow button{align-self:flex-start}
+/* 歷史性案件總覽：手機觸控 Dock（桌面隱藏；手機隱藏桌面版底列） */
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
+ .th-bot{display:none}
+ .th-mnext{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(14,116,144,.18);border:1px solid rgba(56,189,248,.5);font-size:12.5px;color:#f8fafc;line-height:1.35}
+ .th-mnext.urg{background:rgba(239,68,68,.18);border-color:rgba(248,113,113,.7)}
+ .th-mnext>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+ .th-mnext>span i{font-style:normal;margin-right:4px}
+ .th-mnext>button{flex:none;min-height:36px;padding:4px 10px;font-size:12px;background:rgba(217,119,6,.9);border-color:#fbbf24;color:#fff;font-weight:700}
+ .th-mprog{font-size:11px;color:#a5f3fc;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .th-mdock .tmob-bar button{min-height:42px;font-size:12px;position:relative}
+ .th-mdock .tmob-bar button[disabled]{opacity:.45}
+ /* 頂欄：總指揮總覽按鈕只留圖示與名稱 */
+ #tacTop .th-ov i{display:none}
+}
+/* 雙指縮放後的倍率／還原鈕 */
+#tacZoomBtn{position:absolute;top:8px;right:8px;z-index:5;min-height:32px;padding:4px 10px;font-size:12px;font-weight:600;border-radius:8px;background:rgba(15,23,42,.88);border:1px solid #38bdf8;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tacZoomBtn[hidden]{display:none}
+/* 中等寬度桌面（筆電小視窗）：戰術頂欄精簡，避免右側按鈕被裁掉 */
+@media (max-width:1366px){
+ #tacTop .tt-exit-x{display:none}
+ #tacTop .chip-rep i,#tacTop .chip-prog i,#tacTop .chip-time i{display:none}
+}
+@media (max-width:1180px){
+ #tacTop{gap:6px;padding:6px 10px;overflow-x:auto;scrollbar-width:none}
+ #tacTop::-webkit-scrollbar{display:none}
+ #tacTop .tt,#tacTop .tfl-lbl,#tacTop .strat{display:none}
+ #tacTop button{padding:4px 7px}
+}
+#tacTop .tt-exit-x{font-style:normal}

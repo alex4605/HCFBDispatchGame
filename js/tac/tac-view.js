@@ -87,6 +87,7 @@ function tacOpen(inc) {
   TAC.mPane = '';
   TAC.road = false;
   TAC.rv = null;
+  TAC.vz = null;
   stratT = 0;
   inc.tac.played = 1;
   if (typeof tacHistOpen === 'function' && typeof tacIsHistoric === 'function' && tacIsHistoric(inc, inc.tac)) {
@@ -333,7 +334,7 @@ function tacCmd(k) {
   if (TAC_NEEDT[k]) {
     TAC.ord = TAC.ord === k ? null : k;
     TAC.guideTgt = null;
-    if (TAC.ord && window.innerWidth <= 820) TAC.mPane = '';
+    if (TAC.ord && isPhone()) TAC.mPane = '';
     return;
   }
   let ok = 0;
@@ -346,7 +347,7 @@ function tacCmd(k) {
   if (qs.length > 1) msg = TAC_TASK[k] + '：' + ok + ' / ' + qs.length + ' 組受令';
   TAC.ord = null;
   TAC.guideTgt = null;
-  if (window.innerWidth <= 820 && TAC.mPane === 'cmd') TAC.mPane = '';
+  if (isPhone() && TAC.mPane === 'cmd') TAC.mPane = '';
 }
 tcv.addEventListener('contextmenu', (e) => e.preventDefault());
 // 指令按鈕滑過時，說明列顯示該指令的說明與不可執行的原因
@@ -365,10 +366,68 @@ tcv.addEventListener('contextmenu', (e) => e.preventDefault());
   });
   tb.addEventListener('mouseleave', () => hv(null));
 }
+// 指標事件 → 戰術畫布座標（含寬螢幕放大與雙指縮放）
+function tacPt(e) {
+  const r = tcv.getBoundingClientRect();
+  return viewToWorld(TAC.vz, (e.clientX - r.left) / TAC_UIS, (e.clientY - r.top) / TAC_UIS);
+}
+// 目前畫面的縮放鍵（換畫面就重置縮放）；道路配置模式有自己的縮放
+function tacVzKey(inc) {
+  if (!inc || !inc.tac) return '';
+  if (inc.hist && inc.hist.view === 'ov') return 'ov';
+  if (inc.hist && inc.hist.view === 'stn') return 'stn:' + inc.hist.stnView;
+  if (tacRoadOn(inc)) return 'road';
+  return 'tac:' + inc.id;
+}
+function tacVz(inc) {
+  const k = tacVzKey(inc);
+  if (!TAC.vz || TAC.vz.key !== k) TAC.vz = viewZoomNew(k);
+  return TAC.vz;
+}
+// 縮放時右上角顯示倍率與還原鈕
+const tacZoomBtn = document.createElement('button');
+tacZoomBtn.id = 'tacZoomBtn';
+tacZoomBtn.hidden = true;
+tacZoomBtn.title = '還原縮放（兩指捏合縮放、兩指拖曳平移）';
+tacZoomBtn.onclick = () => {
+  if (TAC.vz) viewClamp(Object.assign(TAC.vz, { z: 1 }), tW, tH);
+  tacZoomSync();
+};
+tcv.parentElement.appendChild(tacZoomBtn);
+function tacZoomSync() {
+  const z = TAC.vz && viewZoomed(TAC.vz) ? TAC.vz.z : 1;
+  const on = z > 1.001;
+  if (tacZoomBtn.hidden === on) tacZoomBtn.hidden = !on;
+  const t = '🔍 ' + z.toFixed(1) + '× 還原';
+  if (on && tacZoomBtn.textContent !== t) tacZoomBtn.textContent = t;
+}
+function tacZoomBy(f, sx, sy, dx, dy) {
+  const inc = S.inc.find((i) => i.id === TAC.id);
+  if (!inc || !inc.tac) return;
+  if (tacRoadOn(inc)) {
+    tacRoadZoom(f);
+    return;
+  }
+  viewZoomAt(tacVz(inc), f, sx, sy, tW, tH, dx, dy);
+  tacZoomSync();
+}
+attachPinch(tcv, {
+  start: () => {
+    TAC.drag = null;
+    TAC.hov = null;
+    const inc = S.inc.find((i) => i.id === TAC.id);
+    if (inc && inc.hist) {
+      inc.hist.drag = null;
+      if (inc.hist.routes) inc.hist.routes._drawing = null;
+    }
+  },
+  move: (f, cx, cy, dx, dy) => {
+    const r = tcv.getBoundingClientRect();
+    tacZoomBy(f, (cx - r.left) / TAC_UIS, (cy - r.top) / TAC_UIS, dx / TAC_UIS, dy / TAC_UIS);
+  },
+});
 tcv.addEventListener('pointermove', (e) => {
-  const r = tcv.getBoundingClientRect(),
-    x = (e.clientX - r.left) / TAC_UIS,
-    y = (e.clientY - r.top) / TAC_UIS;
+  const { x, y } = tacPt(e);
   const inc = S.inc.find((i) => i.id === TAC.id);
   if (inc && inc.hist && inc.hist.view === 'ov' && typeof tacHistPtrMove === 'function') {
     if (tacHistPtrMove(inc, x, y)) return;
@@ -390,6 +449,11 @@ tcv.addEventListener(
     if (TAC.open) e.preventDefault();
     const inc = TAC.open && S.inc.find((i) => i.id === TAC.id);
     if (inc && tacRoadOn(inc)) tacRoadZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2);
+    else if (inc && e.ctrlKey) {
+      // 觸控板捏合（瀏覽器送出 ctrl＋滾輪）：以游標為中心縮放
+      const r = tcv.getBoundingClientRect();
+      tacZoomBy(Math.exp(-e.deltaY * 0.01), (e.clientX - r.left) / TAC_UIS, (e.clientY - r.top) / TAC_UIS, 0, 0);
+    }
   },
   { passive: false },
 );
@@ -398,9 +462,7 @@ tcv.addEventListener('pointerdown', (e) => {
   const inc = S.inc.find((i) => i.id === TAC.id);
   if (!inc || !inc.tac) return;
   const B = inc.tac,
-    r = tcv.getBoundingClientRect(),
-    x = (e.clientX - r.left) / TAC_UIS,
-    y = (e.clientY - r.top) / TAC_UIS;
+    { x, y } = tacPt(e);
   if (inc.hist && inc.hist.view === 'ov' && typeof tacHistPtrDown === 'function') {
     tacHistPtrDown(inc, x, y, e);
     return;
@@ -462,14 +524,12 @@ tcv.addEventListener('pointerdown', (e) => {
 tcv.addEventListener('pointerup', (e) => {
   const inc0 = S.inc.find((i) => i.id === TAC.id);
   if (inc0 && inc0.hist && inc0.hist.view === 'ov' && typeof tacHistPtrUp === 'function') {
-    const r0 = tcv.getBoundingClientRect(),
-      x0 = (e.clientX - r0.left) / TAC_UIS,
-      y0 = (e.clientY - r0.top) / TAC_UIS;
+    const { x: x0, y: y0 } = tacPt(e);
     if (tacHistPtrUp(inc0, x0, y0)) return;
   }
   if (inc0 && tacRoadOn(inc0)) {
-    const r1 = tcv.getBoundingClientRect();
-    tacRoadPtr('up', inc0, (e.clientX - r1.left) / TAC_UIS, (e.clientY - r1.top) / TAC_UIS, e);
+    const p1 = tacPt(e);
+    tacRoadPtr('up', inc0, p1.x, p1.y, e);
     return;
   }
   const d = TAC.drag;
@@ -558,18 +618,14 @@ tcv.addEventListener('pointercancel', () => {
     if (!TAC.open) return;
     const inc = S.inc.find((i) => i.id === TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
-    const r = tcv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / TAC_UIS,
-      y = (e.clientY - r.top) / TAC_UIS;
+    const { x, y } = tacPt(e);
     if (typeof tacHistPtrMove === 'function') tacHistPtrMove(inc, x, y);
   });
   window.addEventListener('pointerup', (e) => {
     if (!TAC.open) return;
     const inc = S.inc.find((i) => i.id === TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
-    const r = tcv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / TAC_UIS,
-      y = (e.clientY - r.top) / TAC_UIS;
+    const { x, y } = tacPt(e);
     if (typeof tacHistPtrUp === 'function') tacHistPtrUp(inc, x, y);
   });
 }
@@ -748,6 +804,8 @@ const TAC_CLICK = [
   'thhold',
   'thotab',
   'thauto',
+  'thlv',
+  'thsv',
   'thmorg',
   'thsup',
   'thpress',

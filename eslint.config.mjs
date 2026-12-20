@@ -21,6 +21,10 @@ function collectBridgedGlobals(add) {
     for (const m of body.matchAll(/(?:^|\s)([A-Za-z_$][A-Za-z0-9_$]*)\s*,/gm)) {
       add(m[1], 'src/bridge.ts', 'const');
     }
+    // 改名橋接（傳統名稱: TS 名稱）
+    for (const m of body.matchAll(/^\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*[A-Za-z_$]/gm)) {
+      add(m[1], 'src/bridge.ts', 'const');
+    }
   }
   const wrMatch = code.match(/const WRITABLE_ACCESSORS:[\s\S]*?=\s*\{\r?\n([\s\S]*?)\r?\n\};/);
   if (wrMatch) {

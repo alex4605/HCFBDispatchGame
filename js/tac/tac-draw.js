@@ -85,6 +85,50 @@ function tacVehRear(uId, tp, latOff, ext) {
   return { p, out };
 }
 
+// 地上的水線（B.dl）轉成水線繪製用的物件：沒充水、從供水車出水口經入口拉到放下的位置
+// 瞄子圖示：黃銅握把＋瞄頭（open：出水中，瞄頭亮藍並帶一小段水霧）；onFloor：放在地上（只有本體，偏移到水帶末端）
+function tacNozzle(g, x, y, a, open, onFloor) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a || 0);
+  // 手上的瞄子畫在人員前方一點，避免被人員圖示蓋住
+  if (!onFloor) g.translate(7, 0);
+  g.scale(1.3, 1.3);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.fillRect(-1, -1.6, 10, 4.6);
+  g.fillStyle = '#d6ae4a';
+  g.fillRect(-1, -2.2, 6, 4.4);
+  g.fillRect(1, 2.2, 1.6, 2.4); // 握把
+  g.fillStyle = open ? '#7cc4ff' : '#1f2328';
+  g.fillRect(5, -2.8, 3.2, 5.6);
+  if (open) {
+    g.fillStyle = 'rgba(150,205,250,.35)';
+    g.beginPath();
+    g.moveTo(8, 0);
+    g.lineTo(15, -4.5);
+    g.lineTo(15, 4.5);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+function tacDlDraw(B) {
+  return (B.dl || []).map((d) => ({
+    dlx: d.live ? 1 : 2,
+    u: 'dl' + d.id,
+    lu: d.lu,
+    lent: d.ent,
+    ent: d.ent,
+    inEnt: null,
+    line: 0,
+    task: 'attack',
+    ty: 'pump',
+    f: d.f,
+    c: d.c,
+    src: d.src,
+    pf: 0,
+  }));
+}
 function tacDrawVehicles(g, inc, B, G, T) {
   // 車輛：依真實車長與間距停在建物各側道路上（見 tacParkPlan）；停不下的列為「已抵達（畫面外）」
   const TP = {},
@@ -95,6 +139,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
   // 這一幀車輛名稱與「畫面外 N 輛」標示的文字框，小組名牌與進度標籤會避開（見 tacDrawSquads）
   const preL = (TAC.lblPre = []);
   const bd = G.band;
+  tacGearSides(PL.cars);
   for (const v of PL.cars) {
     const u = v.u;
     // 駛入動畫：到場（u.at）後約 1.5 秒遊戲時間內，從畫面外那一端沿道路滑入並減速停進車位
@@ -110,7 +155,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     g.rotate(v.vert ? -Math.PI / 2 : Math.PI); // 車頭朝行駛方向
     tacVeh(g, u, T, v.len, v.wid, ar < 1 ? 0.35 + (1 - ease) * 0.65 : 0);
     if (!v.ghost) {
-      TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid };
+      TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid, gs: v.gs, ar };
       if (ar >= 1 && typeof tacVehOps === 'function') tacVehOps(g, inc, B, u, v, T, tacPR(G.t));
     } // 停妥位置（整裝隊員站位用）
     g.restore();
@@ -589,8 +634,8 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
     g.fill();
     g.restore();
   };
-  for (const q of B.sq) {
-    if (!(q.line || (TAC_WET[q.task] && q.task !== 'master'))) continue;
+  for (const q of B.sq.concat(tacDlDraw(B))) {
+    if (!(q.line || q.dlx || (tacHandLine(B, q) ? q.hl : TAC_WET[q.task] && q.task !== 'master'))) continue;
     li++;
     const eK = ((q.line && q.lent) || q.inEnt || q.ent || { side: q.ws || 'x' }).side,
       eI = (entN[eK] = (entN[eK] || 0) + 1),
@@ -604,14 +649,26 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
           : 'rgba(226,86,79,.25)'
         : charged
           ? tacPfCol(q.pf, 0.95)
-          : 'rgba(150,170,190,.3)';
-    const lw = charged ? 2 + 2.2 * q.pf : 1.1;
+          : q.dlx === 1
+            ? 'rgba(214,190,130,.8)'
+            : q.dlx
+              ? 'rgba(150,150,150,.35)'
+              : q.hl
+                ? 'rgba(214,190,130,.7)'
+                : 'rgba(150,170,190,.3)';
+    // 充水：粗、流動虛線（壓力色）；手上的水線還沒充水：扁平帆布色短虛線（等水）；
+    // 地上的水線（沒充水、扁平的帆布色水帶）比還沒出水的水線醒目，關閉出水口的空水帶更淡
+    const flat = !charged && !q.dlx && q.hl;
+    const lw = charged ? 2 + 2.2 * q.pf : q.dlx === 1 ? 1.8 : flat ? 1.6 : 1.1;
     const pen = (c2) => {
       g.strokeStyle = c2;
       g.lineWidth = lw;
       if (charged) {
         g.setLineDash([10, 4]);
         g.lineDashOffset = -T * 30 * Math.max(0.2, q.pf);
+      } else if (flat) {
+        g.setLineDash([4, 3]);
+        g.lineDashOffset = 0;
       } else g.setLineDash([]);
     };
     pen(col);
@@ -718,21 +775,36 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
       }
     }
     // 本層經過的節點：從入口（或送水口出水的樓梯間）沿入室路線到人員（含 RF 屋頂）
+    let nzA = null,
+      nzP = null; // 瞄子的位置與方向（水帶最後一段）
     const f0 = sp ? q.f : ef,
       c0 = sp ? tacNearStair(B, q.f, q.c) : ent ? ent.c : 0;
     if (q.f >= 0 && vf <= B.F) {
       const pts = [[f0, c0]].concat(tacPath(B, f0, c0, q.f, q.c, { noLad: true })).filter((p) => p[0] === vf);
       let first = !(vf === ef && !sp && ent && tp);
+      let lx = null;
       for (const p of pts) {
         const c = G.ctr(p[1]);
         if (first) {
           g.moveTo(c[0] + off, c[1] + off);
           first = false;
         } else g.lineTo(c[0] + off, c[1] + off);
+        lx = [c[0] + off, c[1] + off];
       }
       if (q.f === vf) {
-        const pp = tacSqPos(B, G, q, 0);
-        if (pp && pts.length) g.lineTo(pp[0], pp[1]);
+        const pp = q.dlx ? [G.ctr(q.c)[0] + off, G.ctr(q.c)[1] + off] : tacSqPos(B, G, q, 0);
+        if (pp && pts.length) {
+          const pv = pts.length > 1 ? G.ctr(pts[pts.length - 2][1]) : null,
+            fr = pp[0] !== lx[0] || pp[1] !== lx[1] ? lx : pv ? [pv[0] + off, pv[1] + off] : null;
+          if (q.dlx) {
+            nzP = lx;
+            nzA = fr && fr !== lx ? Math.atan2(lx[1] - fr[1], lx[0] - fr[0]) : 0.6;
+          } else {
+            g.lineTo(pp[0], pp[1]);
+            nzP = pp;
+            nzA = fr ? Math.atan2(pp[1] - fr[1], pp[0] - fr[0]) : 0;
+          }
+        }
       } else if (pts.length === 1 && vf !== B.bf) {
         const c = G.ctr(pts[0][1]);
         g.lineTo(c[0] + off, c[1] - t * 0.5);
@@ -741,6 +813,9 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
     g.stroke();
     g.setLineDash([]);
     if (!sp && ent && tp && rr && vf === ef) rearDot(rr.p);
+    // 瞄子：地上的水線（關閉）、手上的水線（充水時瞄頭亮藍）
+    if (nzP && q.f === vf && (q.dlx === 1 || (q.hl && !q.dlx)))
+      tacNozzle(g, nzP[0], nzP[1], nzA, q.dlx ? 0 : charged ? 1 : 0, !!q.dlx);
   }
   // 雲梯：目標樓層實線，其他樓層半透明；轉台→起梯旋轉→三節梯伸出（雲梯消防車另有工作籃）
   for (const q of B.sq) {
@@ -1036,7 +1111,22 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   g.restore();
 }
 
+// 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
 function drawTac() {
+  const inc = S.inc.find((i) => i.id === TAC.id);
+  const vz = inc && inc.tac && typeof tacVz === 'function' ? tacVz(inc) : null;
+  if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
+    viewClamp(vz, tW, tH);
+    const k = dpr * TAC_UIS;
+    tctx.save();
+    tctx.setTransform(k * vz.z, 0, 0, k * vz.z, -vz.x * k * vz.z, -vz.y * k * vz.z);
+    drawTacView();
+    tctx.restore();
+  } else drawTacView();
+  if (typeof tacZoomSync === 'function') tacZoomSync();
+}
+
+function drawTacView() {
   const inc = S.inc.find((i) => i.id === TAC.id);
   if (!inc || !inc.tac) {
     const b = TAC.B;

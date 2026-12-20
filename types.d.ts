@@ -1149,6 +1149,16 @@ interface Squad {
   rel?: number | string;
   /** 鳳凰救護義消第三人協勤標記 */
   volEms?: number;
+  /** 手上有水線（實體水帶） */
+  hl?: number;
+  /** 帶線搜索（帶著水線的初期搜索） */
+  hsr?: number;
+  /** 第二關 RIT 演練：演習管制官安排發出 MAYDAY 的小組 */
+  trMd?: number;
+  /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
+  rl?: { id: number; ph: number; t: number; door?: number; n?: number } | null;
+  /** 隊員受傷（撤出後報停送醫） */
+  inj?: number;
 }
 interface Cell {
   bd?: number; brk?: number; cSwp?: number; cSwpT?: number; co2T?: number; cover?: number; deep?: number; dike?: number;
@@ -1168,6 +1178,8 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */
+  dl?: Array<{ id: number; live: number; f: number; c: number; lu: any; src: any; ent: any; cs: string; t: number; rq?: any }>;
   /** 道路車流：up 上游方向、blk 有屏障、ok 警方交管、w/wo 已示警；rd 車禍道路模型 */
   traf?: { up: TacSide; t?: number; blk?: number | boolean; ok?: number; w?: number; wo?: number; rd?: TacRoad };
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;
@@ -1178,7 +1190,7 @@ interface TacticalState {
   /** 消防學校訓練目標旗標 */
   /** 預防宣導在戰術畫面的效果：fiEsc 自行避難人數、fiAlarm 住警器提早發現；strat 戰略因素快取 */
   fiEsc?: number; fiAlarm?: number; strat?: any; stratK?: string;
-  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trRtf?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
+  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trMd?: number; trMdT?: number; trRtf?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
   pitGm?: number; rtcPow?: number; trHiStand?: number; trHiTac?: number; trPitPpv?: number; trBrk?: number; trWuiDef?: number; wuiPass?: number;
   /** 火災預防科安檢結果對本戰術現場造成的實體影響清單 */
   hzFx?: Array<{ n: string; fx: string; bad?: number }>;
@@ -1267,8 +1279,10 @@ interface TacticalUIState {
   road?: boolean; rv?: any; rdHits?: any[];
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
-  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number }>;
+  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
   lblPre?: number[][];
+  /** 雙指縮放檢視（src/ui/pinch.ts） */
+  vz?: ViewZoom;
 }
 
 /** 危險物品列管場所（js/sim/prev-haz.js） */
@@ -1395,6 +1409,12 @@ interface HistSpace {
   col: string;
   police: number;
   stations: string[];
+  /** 勘查狀態：0 未勘查、1 勘查中、2 可用、3 婉拒借用（src/sim/hist-phase.ts） */
+  sv?: 0 | 1 | 2 | 3;
+  svT?: number;
+  svD?: number;
+  /** 各站點搭設進度 0..1 */
+  rdy?: Record<string, number>;
 }
 
 /** 歷史總覽聯外醫院出口 */
@@ -1675,6 +1695,8 @@ interface HistGridGeo {
 interface HistState {
   view: 'ov' | 'sec' | 'stn';
   ovTab?: HistOvTab;
+  /** 總覽畫布點選的分區（右側面板高亮） */
+  selSec?: number;
   stnView?: string | null;
   stageHold: number;
   cmds: Record<number, 'ai' | 'player'>;
@@ -1700,6 +1722,14 @@ interface HistState {
   trStgSent?: number;
   trStgInit?: number;
   trTook?: number;
+  /** 事故層級：0 多分區事故評估中、1 已宣告歷史性案件 */
+  lv?: number;
+  lvT?: number;
+  lvAt?: number;
+  /** 預定站點：空間勘查完成後進駐 */
+  want?: Record<string, { sp: string; auto: number }>;
+  /** 待勘查空間佇列 */
+  svQ?: string[];
 }
 
 /** 歷史性案件結案戰史紀錄 */
@@ -1939,6 +1969,51 @@ declare function speedWatch(st: {
   major?: (inc: any) => boolean;
 }): string;
 declare function speedWatchReset(): void;
+/** 手機版面判斷（src/ui/layout.ts） */
+declare const PHONE_MQ: string;
+declare function isPhone(): boolean;
+/** 雙指縮放／平移（src/ui/pinch.ts） */
+interface ViewZoom {
+  z: number;
+  x: number;
+  y: number;
+  key?: string;
+}
+declare const VIEW_ZOOM_MAX: number;
+declare function viewZoomNew(key?: string): ViewZoom;
+declare function viewZoomed(v: ViewZoom | null | undefined): boolean;
+declare function viewToWorld(v: ViewZoom | null | undefined, sx: number, sy: number): { x: number; y: number };
+declare function viewClamp(v: ViewZoom, w: number, h: number): ViewZoom;
+declare function viewZoomAt(v: ViewZoom, f: number, sx: number, sy: number, w: number, h: number, dx?: number, dy?: number): ViewZoom;
+declare function attachPinch(
+  el: HTMLElement,
+  h: {
+    start?: () => void;
+    move: (f: number, cx: number, cy: number, dx: number, dy: number) => void;
+    end?: () => void;
+  },
+): { active: () => boolean };
+/** 歷史性案件分階段開設規則（src/sim/hist-phase.ts） */
+type HistPhaseEvent =
+  | { t: 'svStart'; sp: HistSpace }
+  | { t: 'svDone'; sp: HistSpace; fail: boolean }
+  | { t: 'built'; sp: HistSpace; k: string };
+declare const TAC_HIST_PRE: readonly string[];
+declare const TAC_HIST_SETUP_T: Readonly<Record<string, number>>;
+declare const TAC_HIST_SV_MAX: number;
+declare const TAC_HIST_AUTO_DECLARE_T: number;
+declare const TAC_HIST_SV_NO: Readonly<Record<string, string>>;
+declare function tacHistLv(h: { lv?: number } | null | undefined): number;
+declare function tacHistLocked(h: { lv?: number } | null | undefined, k: string): boolean;
+declare function tacHistSvOf(sp: HistSpace | null | undefined): 0 | 1 | 2 | 3;
+declare function tacHistRdy(sp: HistSpace | null | undefined, k: string): number;
+declare function tacHistSvDur(sp: HistSpace): number;
+declare function tacHistSetupDur(sp: HistSpace, k: string): number;
+declare function histSvFail(incId: number | string, sp: HistSpace): boolean;
+declare function histEscRec(o: { secs: number; vic: number; staged: number; big: boolean; t: number }): boolean;
+declare function histSvBegin(sp: HistSpace): void;
+declare function histSvActive(spaces: readonly HistSpace[]): number;
+declare function histPhaseAdvance(incId: number | string, spaces: HistSpace[], queue: string[], dt: number): HistPhaseEvent[];
 declare function helpHTML(): string;
 declare function helpRender(): void;
 

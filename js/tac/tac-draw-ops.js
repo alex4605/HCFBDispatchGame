@@ -7,12 +7,30 @@
 const TAC_CMP_ST = { pump: 1, rescue: 1, tank: 1, hazmat: 1, fan: 1, aerial: 1, platform: 1 };
 // 車輛位置與朝向（tacDrawVehicles 每幀寫入 TAC.tv）：bs 為建物方向在車輛座標系（車頭 +x）中的 y 符號
 const TAC_BS = { n: -1, s: 1, w: 1, e: -1 };
+// 整裝側：預設在建物那一側；那一側緊鄰別台車（例如救護車並排停）就改到另一側，隊員才不會疊在別台車上
+function tacGearSides(cars) {
+  const lat = (a, b) => (a.vert ? b.x - a.x : -(b.y - a.y)),
+    lon = (a, b) => (a.vert ? -(b.y - a.y) : -(b.x - a.x));
+  const busy = (a, sg) =>
+    cars.some(
+      (b) =>
+        b !== a &&
+        !b.ghost &&
+        Math.sign(lat(a, b)) === sg &&
+        Math.abs(lat(a, b)) < (a.wid + b.wid) / 2 + 16 &&
+        Math.abs(lon(a, b)) < (a.len + b.len) / 2,
+    );
+  for (const a of cars) {
+    const bs = TAC_BS[a.s] || 1;
+    a.gs = busy(a, bs) && !busy(a, -bs) ? -bs : bs;
+  }
+}
 function tacVehFrame(v) {
   const ax = v.vert ? 0 : -1,
     ay = v.vert ? -1 : 0,
     sx = v.vert ? 1 : 0,
     sy = v.vert ? 0 : -1,
-    bs = TAC_BS[v.s] || 1;
+    bs = v.gs || TAC_BS[v.s] || 1;
   return {
     x: v.x,
     y: v.y,
@@ -30,7 +48,13 @@ function tacVehFrame(v) {
 }
 // 小組是否在車旁整裝（尚未整裝完成、還沒入室）
 const tacGearing = (B, q) =>
-  !tacIn(q) && !tacReady(q) && q.f < 0 && !q.epa && q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat';
+  !tacIn(q) &&
+  (!tacReady(q) || tacKitNeed(q)) &&
+  q.f < 0 &&
+  !q.epa &&
+  q.ty !== 'ladder' &&
+  q.ty !== 'robot' &&
+  q.ty !== 'boat';
 // 整裝進度 0~1
 function tacGearP(B, q) {
   if (!Number.isFinite(q.rdy)) return 1;
@@ -58,70 +82,135 @@ function tacGearCtr(q, fr) {
   const F = tacVehFrame(v);
   return F.at(-v.len * 0.12, F.bs * (v.wid / 2 + fr * 1.8));
 }
-// 整裝中的第 i 名隊員：位置、朝向、動作
+// 目前整裝／佈線準備的步驟（含動畫鍵 k 與本步進度 sp）
+function tacGearStep(B, q) {
+  if (!tacReady(q)) {
+    if (!Number.isFinite(q.rdy)) return null;
+    const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : 1);
+    return tacDressStep(B, q, tacGearP(B, q) * dur, dur);
+  }
+  return tacKitNeed(q) ? tacKitProg(B, q) : null;
+}
+// 救護組各取器材步驟對應的隨身器材（0 急救包、1 AED／監視器、2 氧氣瓶、3 長背板）
+const TAC_EMS_KIT = { bag: 0, aed: 1, o2: 2, board: 3 };
+// 整裝中的第 i 名隊員：位置、朝向、動作（依目前步驟：下車清點、開側門、背氣瓶、戴面罩、交 passkey、取器材、拿水帶…）
 function tacGearMember(B, q, i, n, fr, T) {
   const v = TAC.tv && TAC.tv[q.u];
   if (!v) return null;
   const F = tacVehFrame(v),
-    p = tacGearP(B, q),
+    st = tacGearStep(B, q),
+    k = st ? st.k : 'mask',
+    sp = st ? st.sp : 1,
     seed = tacUidN(q.u),
-    isEms = q.ty === 'ems' || q.ty === 'med';
+    isEms = q.ty === 'ems' || q.ty === 'med',
+    scbaCase = !isEms && tacDressScba(B);
   const along = -v.len * 0.12 + (i - (n - 1) / 2) * Math.min(v.len * 0.2, fr * 3.2),
     lat = F.bs * (v.wid / 2 + fr * 1.6);
-  const done = p > (i + 1) / (n + 1); // 依序完成著裝
+  // 每名隊員錯開一點，不會整組同步
+  const u = Math.max(0, Math.min(1, sp * 1.35 - (i / Math.max(1, n)) * 0.35));
   const ph = (T * 0.35 + i * 0.37 + seed * 0.13) % 1;
   const toTruck = F.ang + (F.bs > 0 ? -Math.PI / 2 : Math.PI / 2),
-    away = toTruck + Math.PI;
-  let act = '',
-    pose = '',
-    a = toTruck,
-    cyl = 0,
-    dx = 0;
-  if (isEms) {
-    // 救護車剛下車即穿著救護背心，只需由車門取急救包／監視器並簡短回報，不背氣瓶也不戴空氣呼吸器面罩
-    if (!done) {
-      if (ph < 0.55) {
-        pose = 'hands';
-      } else {
-        a = away;
-        dx = Math.sin(ph * TAU * 2) * fr * 0.3;
-      }
-    } else {
-      a = away;
-      if (i === 0 && ph < 0.5) act = 'radio';
-    }
-    const [x, y] = F.at(along + dx, lat);
-    return { x, y, a, act, pose, scba: false, cyl: null };
+    away = toTruck + Math.PI,
+    rear = F.ang + Math.PI;
+  const out = (al, la, a, o) => {
+    const [x, y] = F.at(al, la);
+    return Object.assign({ x, y, a, act: '', pose: '', scba: false, cyl: null }, o || {});
+  };
+  // 背氣瓶之後的步驟都已背上 SCBA
+  const order = st ? tacGearOrder(B, q) : null;
+  const geared = scbaCase && (!order || order.after('back', st));
+  const wob = Math.sin(ph * TAU * 2) * fr * 0.3;
+  // 車還在駛入：隊員在車上
+  if (v.ar !== undefined && v.ar < 1) return { hide: 1 };
+  if (k === 'muster' || k === 'walk') {
+    // 由駕駛艙門下車走到車側列隊；隊長站到隊伍外側面向隊員清點（從車停妥才開始下車）
+    const uu = S.units.find((x) => x.id === q.u),
+      since = uu && Number.isFinite(uu.at) ? (S.t - uu.at - 1.5) / 1.2 : 1;
+    const e = k === 'walk' ? 1 : Math.max(0, Math.min(1, Math.min(sp * 1.8, since) - i * 0.18));
+    const cab = [v.len * 0.3, F.bs * (v.wid / 2 + fr * 0.4)];
+    const al = cab[0] + (along - cab[0]) * e,
+      la = cab[1] + (lat + (i === 0 ? F.bs * fr * 1.4 : 0) - cab[1]) * e;
+    if (e < 1) return out(al + wob * 0.4, la, rear, { pose: isEms ? '' : 'carry' });
+    if (i === 0) return out(along, la, toTruck, { act: 'radio' });
+    return out(along, lat, away);
   }
-  if (!done) {
-    if (ph < 0.45) {
-      pose = 'hands';
-      cyl = 1;
-    } // 伸手進器材箱取器材
-    else if (ph < 0.8) {
-      act = 'dress';
-      cyl = 2;
-      a = away;
-    } // 抬起氣瓶背上
-    else {
-      pose = 'carry';
-      a = away;
-      dx = Math.sin(ph * TAU * 2) * fr * 0.4;
-      cyl = 1;
+  if (isEms) {
+    // 救護組：輪流到後艙取器材，取到的器材一直帶在身上
+    const kits = tacDressSteps(B, q)
+      .filter(Boolean)
+      .map((x) => x[3])
+      .filter((x) => TAC_EMS_KIT[x] !== undefined);
+    const cur = kits.indexOf(k);
+    let kit = -1;
+    for (let j = 0; j < kits.length; j++)
+      if (j % n === i && (j < cur || cur < 0 || (j === cur && u > 0.55))) kit = TAC_EMS_KIT[kits[j]];
+    if (cur >= 0 && cur % n === i && u <= 0.55) return out(-v.len * 0.45, lat * 0.9, rear, { pose: 'hands', kit: -1 }); // 在後艙門前取器材
+    return out(along + (cur % n === i ? wob : 0), lat, away, { kit, act: i === 0 && kit < 0 ? 'radio' : '' });
+  }
+  if (k === 'open') {
+    if (i === 0) return out(along, lat + F.bs * fr * 0.8, away, { act: 'radio', cyl: null });
+    return out(along, lat - F.bs * fr * 0.3, toTruck, { pose: 'hands' }); // 拉開器材箱捲門
+  }
+  if (k === 'back') {
+    // 先蹲下抓背架，再甩上背
+    if (u < 0.5)
+      return out(along, lat, toTruck, {
+        pose: 'hands',
+        cyl: F.at(along + fr * 0.9, F.bs * (v.wid / 2 + fr * 0.6)),
+      });
+    return out(along, lat, away, { act: 'dress', scba: true });
+  }
+  if (k === 'mask') return out(along, lat, away, { act: u < 0.7 ? 'mask' : 'dress', scba: geared || scbaCase });
+  if (k === 'helm') return out(along, lat, away, { act: 'dress' });
+  if (k === 'pass') {
+    // 小隊長走向入口管制交 passkey，隊員互相檢查背架
+    if (i === 0) return out(along, lat + F.bs * fr * (1 + u * 2.6), away, { act: 'radio', scba: geared });
+    return out(along, lat, i % 2 ? toTruck + 0.6 : away, { act: 'dress', scba: geared });
+  }
+  if (k === 'outrig') {
+    // 雲梯車放下四角外伸支撐腳
+    const cx = i % 2 ? v.len * 0.32 : -v.len * 0.36;
+    return out(cx, lat - F.bs * fr * 0.4, toTruck, { pose: 'hands', scba: geared });
+  }
+  if (k === 'tool' || k === 'detect') {
+    // 前兩名到器材箱取器材，取出後拿在手上；其餘協助搬運
+    const TL =
+      q.ty === 'resc' && !q.usar ? ['cutter', 'spread'] : k === 'detect' ? ['detect', 'detect'] : ['tool', 'tool'];
+    if (i < 2) {
+      if (u < 0.5) return out(along, lat - F.bs * fr * 0.3, toTruck, { pose: 'hands', scba: geared });
+      return out(along, lat, away, { act: TL[i], scba: geared });
     }
-  } // 搬器材到車旁
-  else if (i === 0 && n > 1 && ph < 0.5) {
-    act = 'radio';
-    a = away;
-  } // 隊長回報、交 passkey
-  else {
-    act = ph < 0.5 ? 'mask' : 'dress';
-    a = away;
-  } // 已背氣瓶：戴面罩、互相檢查背架
-  const [x, y] = F.at(along + dx, lat);
-  // 地上的氣瓶（還沒背上時放在腳邊）
-  const cp = cyl === 1 ? F.at(along + fr * 0.9, F.bs * (v.wid / 2 + fr * 0.6)) : null;
-  return { x, y, a, act, pose, scba: done || cyl === 2, cyl: cp };
+    return out(along + wob, lat, away, { pose: 'carry', scba: geared });
+  }
+  if (k === 'check') return out(along, lat, away, { act: i === 0 ? 'radio' : 'dress', scba: geared });
+  // 佈線準備：隊長拿瞄子、其餘扛水帶；機關員到車尾幫浦出水口接水帶
+  if (k === 'hose') {
+    if (u < 0.45) return out(along, lat - F.bs * fr * 0.3, toTruck, { pose: 'hands', scba: true });
+    return out(along, lat, away, { act: i === 0 ? 'nozzle' : 'hose', scba: true });
+  }
+  if (k === 'tic') return out(along, lat, away, { act: i === 0 ? 'search' : 'hose', scba: true });
+  if (k === 'conn') {
+    if (i === n - 1) return out(-v.len * 0.42, lat * 0.85, toTruck, { pose: 'hands', scba: true });
+    return out(along, lat, away, { act: i === 0 ? 'nozzle' : 'hose', scba: true });
+  }
+  return out(along, lat, away, { act: ph < 0.5 ? 'mask' : 'dress', scba: scbaCase });
+}
+// 步驟先後（判斷某步驟是否已做完）
+function tacGearOrder(B, q) {
+  const ks = tacDressSteps(B, q)
+    .filter(Boolean)
+    .map((x) => x[3]);
+  return {
+    /** @param {string} key */
+    after: (key, st) => {
+      if (!tacReady(q)) {
+        const a = ks.indexOf(key),
+          c = ks.indexOf(st.k);
+        return a >= 0 && c > a;
+      }
+      return true;
+    },
+  };
 }
 // 地上的空氣呼吸器（黃色氣瓶＋黑色背架）
 function tacScbaProp(g, x, y, r, a) {
@@ -561,7 +650,7 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
     W = v.wid,
     hl = L / 2,
     hw = W / 2,
-    bs = TAC_BS[v.s] || 1;
+    bs = v.gs || TAC_BS[v.s] || 1;
   const qs = B.sq.filter((q) => q.u === u.id);
   const gear = qs.some((q) => tacGearing(B, q)),
     refill = qs.some((q) => !tacIn(q) && q.refill && q.air < 1 && q.f < 0);

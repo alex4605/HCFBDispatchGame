@@ -5,7 +5,7 @@ function tacDecide(inc, B, id, title, desc, opts, def) {
   if (!B.played || inc.train || !TAC.open || TAC.id !== inc.id || B.dec || (B.decd || {})[id]) return false;
   (B.decd || (B.decd = {}))[id] = 1;
   B.dec = { id, title, desc, opts, def: def || 0, t: S.t };
-  if (window.innerWidth <= 820) TAC.mPane = 'side';
+  if (isPhone()) TAC.mPane = 'side';
   tacEvt(inc, B, 'danger', '決策：' + title, 1);
   tSideH = '';
   return true;

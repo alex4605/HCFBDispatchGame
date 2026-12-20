@@ -75,6 +75,8 @@ function tacHistEnsure(inc) {
   const arr = (B0 && B0.arr) || 's';
   if (!inc.hist) {
     inc.hist = {
+      lv: 0,
+      lvT: 0,
       view: 'ov',
       ovTab: 'cmd',
       stageHold: 1,
@@ -520,6 +522,9 @@ function tacHistStep(inc, dt) {
   }
 
   if (stepDt <= 0) return;
+
+  // 1.2) 分階段開設：自動宣告、空間勘查／洽借、站點搭設進度
+  if (typeof tacHistPhaseStep === 'function') tacHistPhaseStep(inc, stepDt, activePlayer);
 
   // 1.5) 同步總覽站點效果至所有分區並推進集中醫療站後送
   if (typeof tacHistSyncStations === 'function') tacHistSyncStations(inc);

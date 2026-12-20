@@ -61,8 +61,46 @@ function tacTaskProg(inc, B, q) {
       (q.epa ? 0 : typeof tacDressN === 'function' ? tacDressN(B, q) : 4) +
         (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0),
     );
-    const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb);
-    return { p: clamp(1 - (q.rdy - S.t) / dur), l: '停車整裝', col: '#94a3b8' };
+    const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb),
+      p = clamp(1 - (q.rdy - S.t) / dur),
+      st = typeof tacDressStep === 'function' ? tacDressStep(B, q, p * dur, dur) : null;
+    return st
+      ? { p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#94a3b8' }
+      : { p, l: '停車整裝', col: '#94a3b8' };
+  }
+  if (!tacIn(q) && typeof tacKitNeed === 'function' && tacKitNeed(q)) {
+    const st = tacKitProg(B, q);
+    if (st) return { p: st.p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#60a5fa' };
+  }
+  // 取得水線途中：前往接手地上水線、分水器分支、接連結送水管、回車拿水帶
+  if (q.hf && !q.hl && !q.down) {
+    const h = q.hf,
+      nm = TAC_HF_N[h.k](h);
+    if (h.k !== 'veh' && q.f === h.f && q.c === h.c)
+      return {
+        p: clamp((q.hfT || 0) / TAC_HF_T[h.k]),
+        l: nm,
+        s: h.k === 'dl' ? '接手水線' : h.k === 'br' ? '分水器分支' : '接送水管',
+        col: '#60a5fa',
+      };
+    return {
+      pulse: 1,
+      l: (h.k === 'veh' ? '' : '前往') + nm,
+      s: h.k === 'veh' ? '回車拿水帶' : '前往接水線',
+      col: '#60a5fa',
+    };
+  }
+  // 收回水線：關瞄子洩壓 → 沿水帶拖出 → 屋外捲收上車
+  if (k === 'reel' && q.rl) {
+    const r = q.rl;
+    if (r.ph === 1)
+      return {
+        p: clamp(r.t / (TAC_RL_T + (r.door ? 0.15 * (r.n || 3) : 0))),
+        l: r.door ? '入口拉出水線' : '關瞄子洩壓',
+        col: '#60a5fa',
+      };
+    if (r.ph === 3) return { p: clamp(r.t / tacRlStow(r)), l: '捲收水帶上車', col: '#60a5fa' };
+    return { pulse: 1, l: r.ph === 2 ? '沿水帶收線' : '前往收線', col: '#60a5fa' };
   }
   if (q.refill === 'none' && q.air < 1) return { wait: '缺備用瓶', col: '#ef4444' };
   if (
@@ -98,6 +136,8 @@ function tacTaskProg(inc, B, q) {
       col: '#38bdf8',
     };
   if (q.cSwpK) return { p: clamp((q.cSwpT || 0) / 2.5), l: '掃射天花板', col: '#60a5fa' };
+  // 帶著水線移動：邊走邊延伸水線
+  if (q.hl && !q.tmv && (!tacIn(q) || !atTgt || q.mt > 0)) return { pulse: 1, l: '延伸水線', col: '#60a5fa' };
   // 3. 純移動或待命不顯示進度條
   if (
     k === 'idle' ||
@@ -385,7 +425,7 @@ function tacDrawTaskBar(g, x, y, pr, T, lbl) {
     g.fillStyle = pr.col || '#34d399';
     g.fillRect(bx, by, Math.max(2, bw * (pr.p || 0)), bh);
   }
-  const lb = pr.l + (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '');
+  const lb = (pr.s || pr.l) + (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '');
   g.font = '600 8.5px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'top';
@@ -533,6 +573,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           q.ty !== 'ems' ? '' : q.volEms && i === n - 1 ? 'vol' : (q.als || q.volEms) && i === 0 ? 'als' : '';
         // 停車整裝：消防／救助隊員在車側背氣瓶、戴面罩；救護人員剛下車即穿救護背心取救護包
         const gm = gear ? tacGearMember(B, q, i, n, fr, T) : null;
+        if (gm && gm.hide) continue;
         if (gm) {
           if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a);
           tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
@@ -543,7 +584,16 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
             hiRisk,
             armor: armKind,
             stab: !!(gsD && gsD.ems.stabVest),
-            kit: !isEms || gm.pose === 'hands' ? undefined : emsR === 'vol' ? 4 : emsR === 'als' ? 1 : i % 4,
+            kit:
+              !isEms || gm.pose === 'hands'
+                ? undefined
+                : gm.kit !== undefined
+                  ? gm.kit
+                  : emsR === 'vol'
+                    ? 4
+                    : emsR === 'als'
+                      ? 1
+                      : i % 4,
             emsR,
             act: gm.act,
             pose: gm.pose,
