@@ -1,22 +1,8 @@
-// 分隊平面圖：整張俯視圖組合（stn-rooms.js 的接續檔）
+// 分隊平面圖：整張俯視圖組合（狀態與人員配置在 stn-plan.js，這裡只負責畫）
 // 上方馬路與車庫（車頭朝鐵捲門）、著裝區（每台車乘員一組頭盔防火衣）、一樓兩排房間與走廊、右側樓梯間、二樓寢室與洗衣間
 // 出勤時：各房間燈號依案件類別閃、響派遣音、馬路上方廣播案件與地址；人員從所在房間（或二樓床位）沿走廊與樓梯
 // 到著裝區穿防火衣戴頭盔，再走到駕駛室旁上車，倒數最後 2 秒車輛駛出。時間取自模擬，畫面只讀不寫
 'use strict';
-
-/** 房間裡的小狀態：時段、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
-function stnRoomFlags(si, C) {
-  const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
-  const day = hr >= 8 && hr < 18;
-  const G = stnGear();
-  return {
-    night: !day,
-    cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
-    gaming: C.readyN >= 9,
-    feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
-    extractor: G.fire.suit === 'blend_drd',
-  };
-}
 
 function drawStnView() {
   const cv = /** @type {HTMLCanvasElement | null} */ (document.getElementById('stnView'));
@@ -35,10 +21,9 @@ function drawStnView() {
   if (!g) return;
   g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
-  const us = stnUnits(si),
-    C = stnCrew(si),
-    Lr = stnLore(si),
-    D = stnDecor(si, C);
+  const us = stnUnits(si);
+  const st = stnState(si, us);
+  const { C, D, Lr } = st;
   const L = stnLayout(W, H);
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnPrep(u))) STN_T0.delete(id);
@@ -56,12 +41,13 @@ function drawStnView() {
   const leadInc = lead ? stnIncOf(lead) : null;
   const lampCol = lead ? STN_LIGHT[leadInc ? ccCallLight(leadInc) : 'yellow'] : null;
   const floor = D.fresh ? 'rgba(148,197,255,.06)' : 'rgba(255,255,255,.035)';
-  const F = stnRoomFlags(si, C);
-  const life = stnLife(si, lead);
+  // 有出勤時一律照出勤畫面；其餘每遊戲分鐘才重算一次
+  const life = lead ? { ...st.life, mode: 'day', gameNight: false, run: 0 } : { ...st.life };
+  const F = { ...st.F };
   if (life.gameNight) F.gaming = true;
   if (life.mode === 'night') F.cooking = false;
-  const visitor = lead ? null : stnVisitor(si, life);
-  const vols = stnVols(si, life);
+  const visitor = lead ? null : st.visitor;
+  const vols = st.vols;
 
   g.fillStyle = '#12161c';
   g.fillRect(0, 0, W, H);
@@ -69,86 +55,9 @@ function drawStnView() {
   const bays = stnDrawGarage(g, L, us, D, floor, t);
   stnLamp(g, W - 14, L.gy + 8, lampCol, t);
 
-  // ── 人員配置 ──
-  const seats = stnSeats(L);
-  const LS = stnLifeSeats(L, life, C.readyN, bays, F.cooking);
-  const restN = Math.max(0, C.inSt - C.deskN - C.readyN) + LS.toBed;
-  const crewBeds = Math.min(16, Math.max(restN + D.vac + 2, Math.ceil((C.on || 0) * 0.5) + D.vac, 8));
-  const beds = stnBedsAll(L, crewBeds);
-  // 待命的人坐在哪：依座位優先序；不同時段有人在煮飯、洗澡、灌氣瓶
-  const ready = LS.seats;
-  F.shower = ready.some((s) => s[3] === 'shower');
-  F.compOn = ready.some((s) => s[3] === 'fill') || us.some((u) => u.st === 'back');
-  const free = seats.filter((s) => !ready.includes(s) && s[3] !== 'shower' && s[3] !== 'fill');
-  // 睡覺的人：幹部寢室先、再隊員寢室
-  const isVac = (k) => beds[k][5] === 'crew' && k >= beds.length - D.vac;
-  const sleepIdx = [];
-  for (let k = 0; k < beds.length && sleepIdx.length < restN; k++) if (!isVac(k)) sleepIdx.push(k);
-  const freeBeds = beds.filter((b, k) => !sleepIdx.includes(k) && !isVac(k) && b[5] === 'crew');
-
-  // ── 著裝區與出勤人員 ──
-  const hooks = bays.map((b) => {
-    const nC = stnCrewN(b.u),
-      hs = [];
-    for (let k = 0; k < nC; k++) hs.push(b.x + (b.bw * (k + 0.5)) / nC);
-    return hs;
-  });
-  const walkers = [];
-  const taken = new Set();
-  let fk = 0,
-    bk = 0;
-  bays.forEach((b, bi) => {
-    const u = b.u;
-    if (!stnPrep(u)) {
-      if (stnUnitWhere(u) === 'out') for (let k = 0; k < hooks[bi].length; k++) taken.add(bi + '|' + k);
-      return;
-    }
-    const p = stnProg(u),
-      tier = u.turnTier || 0;
-    hooks[bi].forEach((hx, i) => {
-      const q = p - i * 0.035;
-      if (q > 0.45) taken.add(bi + '|' + i);
-      if (q > 0.82) return; // 已上車
-      let pts;
-      if (tier >= 2)
-        pts = [
-          [-6, 9],
-          [b.x + 4, 9],
-          [b.x + 4, L.gearY],
-          [hx, L.gearY],
-        ];
-      else if (tier >= 1 && freeBeds.length) {
-        const bd = freeBeds[bk++ % freeBeds.length];
-        pts = stnPathFrom(L, [bd[0] + bd[2] / 2, bd[1] + bd[3] / 2], bd[5], hx);
-      } else {
-        const s = free[fk++ % Math.max(1, free.length)] || [L.desk.x + 40, L.yA + 40, 0, 'stand', 'desk'];
-        pts = stnPathFrom(L, s, s[4], hx);
-      }
-      const side = i % 2 ? -1 : 1,
-        cab = [b.cx + side * (b.sz.W / 2 + 4), b.cy - b.sz.L * 0.28];
-      let x,
-        y,
-        a,
-        gear = 0,
-        walk = false;
-      if (q < 0.05) {
-        [x, y] = pts[0];
-        a = -Math.PI / 2;
-      } else if (q < 0.42) {
-        [x, y, a] = stnAlong(pts, (q - 0.05) / 0.37);
-        walk = true;
-      } else if (q < 0.66) {
-        [x, y] = [hx, L.gearY];
-        a = -Math.PI / 2;
-        gear = Math.min(1, (q - 0.42) / 0.2);
-      } else {
-        [x, y, a] = stnAlong([[hx, L.gearY], [hx + side * 3, L.cy0 - 2], cab], (q - 0.66) / 0.16);
-        gear = 1;
-        walk = true;
-      }
-      walkers.push({ x, y, a, gear, walk, i: i + u.id, kit: stnKitOf(u, i) });
-    });
-  });
+  // ── 人員配置（stn-plan.js） ──
+  const P = stnPlan(L, us, C, D, F, life, bays);
+  const { ready, hooks, taken, walkers } = P;
   stnDrawGearRack(g, L, hooks, taken, D, bays);
 
   // ── 一樓 ──
@@ -191,54 +100,7 @@ function drawStnView() {
   g.fillText('三樓', 8, L.h3Y - 4.5);
   room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
   room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
-  beds.forEach((bd, k) => {
-    const [bx, by, bW, bH, top, rm, fem] = bd;
-    const vac = isVac(k);
-    stnBox(g, bx, by, bW, bH, vac ? '#2a1d1d' : rm === 'boss' ? '#26303d' : '#1e2530', 2);
-    g.fillStyle = '#4b5563';
-    if (rm === 'crew')
-      for (const [ox, oy] of [
-        [0, 0],
-        [bW - 2, 0],
-        [0, bH - 2],
-        [bW - 2, bH - 2],
-      ])
-        g.fillRect(bx + ox, by + oy, 2, 2);
-    if (vac) {
-      stnBox(g, bx + 1.5, top ? by + 1.5 : by + bH - 6.5, bW - 3, 5, '#5b4a3a', 2.5);
-      g.fillStyle = '#f59e0b';
-      g.font = '700 6.5px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('缺', bx + bW / 2, by + bH / 2);
-      return;
-    }
-    stnBox(g, bx + 2, top ? by + 1.5 : by + bH - 5, bW - 4, 3.5, '#cbd5e1', 1.5);
-    if (sleepIdx.includes(k)) stnSleeper(g, bx, by, bW, bH, top, k + 20, fem);
-    else stnBox(g, bx + 2, top ? by + bH - 7 : by + 2, bW - 4, 5, 'rgba(125,160,205,.45)', 1.5);
-  });
-  // 女寢拉簾
-  const fb = beds.find((b) => b[6]);
-  if (fb) {
-    const cx = fb[0] - 1.5;
-    g.strokeStyle = 'rgba(244,114,182,.55)';
-    g.lineWidth = 1;
-    g.setLineDash([2, 1.5]);
-    g.beginPath();
-    g.moveTo(cx, L.crew.y + 11);
-    g.lineTo(cx, L.crew.y + L.crew.h - 3);
-    g.stroke();
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(244,114,182,.8)';
-    g.font = '600 6px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('女寢', fb[0] + fb[2] / 2, L.crew.y + L.crew.h / 2);
-  }
-  // 隊員寢室置物櫃
-  const C2 = L.crew,
-    lockN = Math.max(2, Math.floor((C2.h - 26) / 8));
-  for (let k = 0; k < lockN; k++) stnBox(g, C2.x + C2.w - 10, C2.y + 15 + k * 8, 6, 6.5, '#3b4452', 1);
+  stnDrawDorm(g, L, P);
 
   // ── 待命的人 ──
   ready.forEach((s, k) => {
@@ -373,6 +235,19 @@ function stnDrawGarage(g, L, us, D, floor, t) {
  * 顏色跟著局本部裝備線升級；被取走或車在外時空著。義消的橘色防火衣掛最後一格
  */
 function stnDrawGearRack(g, L, hooks, taken, D, bays) {
+  const key =
+    'rack|' +
+    JSON.stringify(stnGear()) +
+    '|' +
+    (D.vol ? 1 : 0) +
+    '|' +
+    bays.map((b) => b.u.id + b.u.code + stnCrewN(b.u)).join(',') +
+    '|' +
+    [...taken].sort().join(',');
+  stnBlit(g, key, 0, L.cy0 - 1, L.W, L.ch0 + 2, (gg) => stnPaintGearRack(gg, L, hooks, taken, D, bays));
+}
+
+function stnPaintGearRack(g, L, hooks, taken, D, bays) {
   const W = L.W,
     y0 = L.cy0 + 2;
   const G = stnGear();

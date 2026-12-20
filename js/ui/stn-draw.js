@@ -350,6 +350,27 @@ function stnVehSize(u, maxL, maxW) {
   return { L: l1 * k, W: w1 * k };
 }
 
+/** 點陣快取：不常變的部分（在隊的車、個人裝備櫃、寢室的床）畫一次存成小畫布，之後直接貼上 */
+const STN_BMP = new Map();
+function stnBlit(g, key, x, y, w, h, fn) {
+  const d = g.getTransform ? g.getTransform().a : 1;
+  const k =
+    key + '|' + d.toFixed(2) + '|' + x.toFixed(1) + ',' + y.toFixed(1) + '|' + w.toFixed(1) + 'x' + h.toFixed(1);
+  let c = STN_BMP.get(k);
+  if (!c) {
+    if (STN_BMP.size > 160) STN_BMP.clear();
+    c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * d));
+    c.height = Math.max(1, Math.ceil(h * d));
+    const cg = c.getContext('2d');
+    if (!cg) return fn(g);
+    cg.setTransform(d, 0, 0, d, -x * d, -y * d);
+    fn(cg);
+    STN_BMP.set(k, c);
+  }
+  g.drawImage(c, x, y, w, h);
+}
+
 /** 停在車位的車：戰術模式同款車輛圖（車頭朝上、在隊時警示燈不亮）；新式車接廢氣排除管 */
 function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
   const { L, W: Wd } = sz;
@@ -372,15 +393,24 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
     g.fillStyle = '#111';
     g.fillRect(tx - 2, ty - 1, 4, 3);
   }
-  g.save();
-  g.translate(cx, y);
-  g.rotate(-Math.PI / 2);
-  if (typeof tacVeh === 'function') tacVeh(g, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
-  else {
-    g.fillStyle = '#c0392b';
-    g.fillRect(-L / 2, -Wd / 2, L, Wd);
-  }
-  g.restore();
+  const paint = (gg) => {
+    gg.save();
+    gg.translate(cx, y);
+    gg.rotate(-Math.PI / 2);
+    if (typeof tacVeh === 'function') tacVeh(gg, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
+    else {
+      gg.fillStyle = '#c0392b';
+      gg.fillRect(-L / 2, -Wd / 2, L, Wd);
+    }
+    gg.restore();
+  };
+  // 在隊不動、警示燈不亮的車每次都長一樣：用點陣快取
+  const still = out === 0 && !stnPrep(u) && typeof TAC_LIGHT_OFF_ST !== 'undefined' && TAC_LIGHT_OFF_ST.has(u.st);
+  if (!still) return paint(g);
+  const body = u.cfg && u.cfg.body ? JSON.stringify(u.cfg.body) : '';
+  const lv = typeof tacVehLv === 'function' ? tacVehLv(u) : 0;
+  const m = Math.max(L, Wd) / 2 + 3;
+  stnBlit(g, 'veh|' + u.id + '|' + u.code + '|' + u.st + '|' + lv + '|' + body, cx - m, y - m, m * 2, m * 2, paint);
 }
 
 /** 新一筆出勤：播派遣音（只在平面圖開著時） */

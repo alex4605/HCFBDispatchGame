@@ -103,6 +103,7 @@ function stnViewHTML(si) {
     '<div class="stnwrap"><canvas id="stnView" width="340" height="' +
     STN_H +
     '"></canvas></div>' +
+    stnNowHTML(si, us) +
     '<div class="stn-grid">' +
     '<div><i>編制／現員</i><b class="mono">' +
     C.auth +

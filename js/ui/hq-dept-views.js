@@ -366,7 +366,7 @@ function hqSecOffice(g, x, w, t) {
   hqBox(g, dx + dw - 16, 102, 13, 4, '#e9a13b', null, 1);
   hqDrawStaff(g, dx + dw / 2, 117, { ang: Math.PI, sleeve: '#1f2a44', trim: '#e9a13b', t, idx: 6, badge: 'gold' });
   // 局長信箱：今天整理好的信
-  const L = typeof mailLetters === 'function' ? mailLetters() : [];
+  const L = hqMailToday();
   const oldDay = L.some((m) => m.tone === 'old');
   const mx = x + w - 26,
     my = 90;
@@ -793,6 +793,15 @@ function drawDeptCivil(g, W, H, t) {
 }
 
 // 統一入口：依目前局本部分頁繪製對應局處即時俯視圖
+/** 今天的局長信箱（畫面每一幀都要用，每天、每次士氣或經費變動才重算） */
+let HQ_MAIL_C = { key: '', v: /** @type {any[]} */ ([]) };
+function hqMailToday() {
+  if (typeof mailLetters !== 'function') return [];
+  const key = S.day + '|' + S.money + '|' + (S.hr ? Math.round(S.hr.morale || 0) : 0);
+  if (HQ_MAIL_C.key !== key) HQ_MAIL_C = { key, v: mailLetters() };
+  return HQ_MAIL_C.v;
+}
+
 function drawHQDeptView(tab) {
   const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('hqDeptView'));
   if (!cv) return;

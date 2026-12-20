@@ -159,7 +159,13 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .sec-log{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:3px}
 .sec-lr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .sec-lr:last-child{border-bottom:0}
-.save-slot{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin-bottom:5px}
+.save-slot{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;margin-bottom:5px}
+.save-slot.empty{background:transparent;border-style:dashed}
+.save-hd{display:flex;align-items:center;gap:6px;font-size:12px}
+.save-hd .mono{margin-left:auto;font-size:10.5px}
+.save-desc{font-size:11.5px;color:var(--fg2);margin:2px 0 1px;line-height:1.45}
+.save-btns{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}
+.save-btns button{padding:3px 8px;font-size:11.5px}
 .save-slot.on{border-color:var(--blu)}
 .ccwrap{background:#0e1218;border:1px solid var(--line2);border-radius:8px;padding:4px;line-height:0}
 .ccwrap.deptwrap{margin-bottom:7px}
@@ -408,7 +414,9 @@ header .chip-traffic:hover b{text-decoration:underline}
  #ccView{height:210px}
  /* 窄螢幕頂欄：確保右上角 ☰ 選單不被擠出畫面（待命數改看名冊、民意看底部溫度計） */
  @media (max-width:440px){header .chip-idle{display:none}}
- @media (max-width:360px){header .chip-time i{display:none}header .chip{padding:3px 3px}header .chip+.chip{padding-left:3px}header button{padding:4px 6px}#btnSday{max-width:60px}}
+ /* 320 寬的小手機：民意改看溫度計，讓 ☰ 不被擠出畫面 */
+ @media (max-width:340px){header .chip-pub{display:none}header .chip-rep i,header .chip-money i{letter-spacing:0}header button{padding:4px 4px}#btnMobMenu{width:32px}header{gap:3px}}
+ @media (max-width:400px){header .chip-time i{display:none}header .chip{padding:3px 3px}header .chip+.chip{padding-left:3px}header button{padding:4px 6px}#btnSday{max-width:60px}}
  /* 固定底部 4 分頁導覽列（含安全區間距） */
  #mobNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;background:linear-gradient(180deg,#1a1a18 0%,#121211 100%);border-top:1px solid var(--line2);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:3px;z-index:25}
  #mobNav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 2px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--fg2);font-size:11px;line-height:1.1}
@@ -628,6 +636,8 @@ header .chip-traffic:hover b{text-decoration:underline}
 
 /* 分隊平面圖（局長巡視第一階段：只看不改） */
 .stnwrap{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin:4px 0 6px}
+.stn-now{font-size:11.5px;color:var(--fg2);margin:-2px 0 6px;padding:3px 8px;border-left:3px solid var(--line2);line-height:1.5}
+.stn-now.hot{color:#fca5a5;border-left-color:#ef4444}
 #stnView{display:block;width:100%;height:500px}
 .stn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .stn-grid>div{background:var(--pnl2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 7px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12px}

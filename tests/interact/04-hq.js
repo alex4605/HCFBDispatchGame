@@ -511,7 +511,7 @@ check(
   certCheck14,
 );
 
-// 15. 升級前效果預估、評鑑追蹤後續、三格存檔、新手引導、醫囑樹分層清單
+// 15. 升級前效果預估、評鑑追蹤後續、四格存檔、新手引導、醫囑樹分層清單
 const newCheck15 = (() => {
   const s6 = createAppSandbox({ seed: 45 });
   return s6.run(`(() => {
@@ -536,7 +536,7 @@ const newCheck15 = (() => {
     emsFuAdd(90002);
     const evHtml = hqEmsEvalHTML();
     const fuUi = evHtml.includes('個案追蹤') && evHtml.includes('data-emsfu="del:90002"');
-    // 3) 三格存檔：各格獨立、讀檔後自動存檔改到該格、刪除只刪該格
+    // 3) 四格存檔：各格獨立、讀檔後自動存檔改到該格、刪除只刪該格
     for (const k of [SAVE_KEY, SAVE_KEY + ".2", SAVE_KEY + ".3"]) localStorage.removeItem(k);
     saveAction('save:2');
     S.money += 321;
@@ -550,7 +550,7 @@ const newCheck15 = (() => {
     const delOk = !saveRead(2) && !!saveRead(3);
     hqTab = 'sec'; sel = HQ_ID;
     const sv = saveHTML();
-    const saveUi = (sv.match(/class="save-slot/g) || []).length === 3 && sv.includes('data-save="auto:1"');
+    const saveUi = (sv.match(/class="save-slot/g) || []).length === 4 && sv.includes('data-save="auto:1"');
     // 4) 新手引導：步驟完成條件依實際狀態
     guideRestart();
     const g0 = GUIDE.i;
@@ -569,7 +569,7 @@ const newCheck15 = (() => {
     return { ok: pvOk && pvNone && fuOk && fuUi && slotOk && delOk && saveUi && guideOk && listOk, pvOk, pv, pvNone, fuOk, m1, fu: r.fu, fuUi, slotOk, delOk, saveUi, guideOk, listOk };
   })()`);
 })();
-check('15. 升級前效果預估、評鑑追蹤後續、三格存檔、新手引導、醫囑樹分層清單', newCheck15.ok, newCheck15);
+check('15. 升級前效果預估、評鑑追蹤後續、四格存檔、新手引導、醫囑樹分層清單', newCheck15.ok, newCheck15);
 
 // 16. 受訓意願上限與戰略模式受訓不足請求支援
 const skillCheck16 = (() => {

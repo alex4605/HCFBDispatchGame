@@ -670,9 +670,14 @@ const life61 = (() => {
     civEnsure().sectors[key].youth = 100;
     const v1 = stnVols(si, at(1200));
     o.vol = v0.length > 0 && v0.every((v) => v.old) && v1.every((v) => !v.old);
+    // 平面圖下方的文字摘要
+    gameMinOfDay = () => 500;
+    STN_CACHE.key = '';
+    const now = stnNowHTML(si, stnUnits(si));
+    o.now = now.includes('stn-now') && (now.includes('勤前教育') || now.includes('出勤整裝中'));
     o.readonly = S.visit === visit0;
     gameMinOfDay = real;
-    o.ok = o.modes && o.leadDay && o.cloth && o.night && o.brief && o.aar && o.visitor && o.noNight && o.vol && o.readonly;
+    o.ok = o.modes && o.leadDay && o.cloth && o.night && o.brief && o.aar && o.visitor && o.noNight && o.vol && o.now && o.readonly;
     return o;
   })()`);
 })();

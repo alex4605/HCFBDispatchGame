@@ -1,5 +1,5 @@
-// 分隊平面圖：一樓裝備庫房、三樓健身房與勤教室（stn-rooms.js 的接續檔）
-// 座位（健身、勤教、打掃）在 stn-life.js 依時段與全局狀態決定，這裡只畫房間與器材
+// 分隊平面圖：一樓裝備庫房、二樓寢室與洗衣間、三樓健身房與勤教室、樓梯間（stn-rooms.js 的接續檔）
+// 座位（健身、勤教、打掃）在 stn-life.js 依時段與全局狀態決定，這裡只畫房間、器材與床
 'use strict';
 
 /** 裝備庫房：水帶架（一捲捲水帶）、備用空氣瓶架、破壞器材與油壓剪、三角錐；義消戰力夠時多一排義消裝備箱 */
@@ -170,24 +170,179 @@ function stnRmBrief(g, R, c) {
   }
 }
 
-/** 勤教室座位（兩排，面向白板），第一個是站在白板前帶的人 */
-function stnBriefSeats(L) {
-  const R = L.brief;
-  const s = [[R.x + R.w * 0.3 - 6, R.y + 22, Math.PI / 2, 'stand', 'brief']];
-  const n = Math.max(3, Math.min(5, Math.floor((R.w - 16) / 12)));
-  for (let r = 0; r < 2; r++)
-    for (let k = 0; k < n; k++) s.push([R.x + 13.5 + k * 12, R.y + 31 + r * 15, -Math.PI / 2, 'sit', 'brief']);
-  return s;
+/** 幹部寢室：兩張單人床、書桌與檯燈 */
+function stnRmBoss(g, R, c) {
+  stnBox(g, R.x + 4, R.y + R.h - 12, R.w - 8, 8, '#5b4630', 1.5);
+  g.fillStyle = c.night ? 'rgba(253,224,71,.7)' : 'rgba(253,224,71,.25)';
+  g.beginPath();
+  g.arc(R.x + R.w - 9, R.y + R.h - 8, 2, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#e2e8f0';
+  g.fillRect(R.x + 8, R.y + R.h - 10, 6, 4);
 }
 
-/** 健身房位置：跑步機兩台、臥推、地墊兩個 */
-function stnGymSeats(L) {
-  const R = L.gym;
-  return [
-    [R.x + 10, R.y + 30, -Math.PI / 2, 'run', 'gym'],
-    [R.x + 39.5, R.y + 30, -Math.PI / 2, 'lift', 'gym'],
-    [R.x + 23, R.y + 30, -Math.PI / 2, 'run', 'gym'],
-    [R.x + 60, R.y + R.h - 10, -Math.PI / 2, 'stretch', 'gym'],
-    [R.x + 72, R.y + R.h - 10, -Math.PI / 2, 'stretch', 'gym'],
-  ];
+/** 洗衣間：家用洗衣機、防火衣專用洗衣機（巡視核撥後才有）、晾衣架上的防火衣 */
+function stnRmWash(g, R, c) {
+  const { t } = c;
+  const n = c.extractor ? 1 : 2;
+  for (let k = 0; k < n; k++) {
+    const wx = R.x + 4 + k * 13,
+      wy = R.y + 12;
+    stnBox(g, wx, wy, 11, 11, '#e5e7eb', 1.5);
+    g.fillStyle = '#334155';
+    g.beginPath();
+    g.arc(wx + 5.5, wy + 5.5, 3.4, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(148,197,255,.8)';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.arc(wx + 5.5, wy + 5.5, 2.2, t * 6 + k, t * 6 + k + 2);
+    g.stroke();
+  }
+  if (c.extractor) {
+    const wx = R.x + 17,
+      wy = R.y + 11;
+    stnBox(g, wx, wy, 14, 14, '#9ca3af', 2);
+    g.fillStyle = '#1f2937';
+    g.beginPath();
+    g.arc(wx + 7, wy + 7, 4.6, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#f59e0b';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.arc(wx + 7, wy + 7, 3, t * 9, t * 9 + 2.4);
+    g.stroke();
+  }
+  if (c.life && c.life.afterFire) {
+    g.fillStyle = 'rgba(251,191,36,.9)';
+    g.font = '600 6px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText('火場衣物清洗中', R.x + 4, R.y + 27);
+  }
+  // 晾衣架與防火衣
+  g.strokeStyle = 'rgba(203,213,225,.4)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(R.x + 4, R.y + R.h - 14);
+  g.lineTo(R.x + R.w - 4, R.y + R.h - 14);
+  g.stroke();
+  for (let k = 0; k < Math.floor((R.w - 8) / 9); k++) {
+    g.fillStyle = k % 3 === 2 ? '#2b4a7a' : stnKitLook(k % 3 === 1 ? 'resc' : 'fire').coat;
+    g.beginPath();
+    g.moveTo(R.x + 6 + k * 9, R.y + R.h - 14);
+    g.lineTo(R.x + 12 + k * 9, R.y + R.h - 14);
+    g.lineTo(R.x + 11 + k * 9, R.y + R.h - 7);
+    g.lineTo(R.x + 7 + k * 9, R.y + R.h - 7);
+    g.fill();
+  }
+}
+
+/** 樓梯間：踏階、樓層標示 */
+function stnRmStair(g, R, L) {
+  // 樓梯旁一排救護背心櫃與救護頭盔（跟著救護裝備線升級變化）
+  const K = stnKitLook('ems');
+  const vy0 = R.y + 14,
+    vy1 = L.h1Y - 8;
+  for (let vy = vy0; vy + 9 <= vy1; vy += 10) {
+    stnBox(g, R.x + 2, vy, 10, 9, '#2a313b', 1);
+    g.fillStyle = K.coat;
+    g.fillRect(R.x + 3.5, vy + 1.5, 4.5, 6);
+    g.fillStyle = K.trim;
+    g.fillRect(R.x + 3.5, vy + 4, 4.5, 0.8);
+    g.fillStyle = K.helmet;
+    g.beginPath();
+    g.arc(R.x + 9.8, vy + 4.5, 1.7, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(203,213,225,.22)';
+  g.lineWidth = 1;
+  for (let yy = R.y + 14; yy < R.y + R.h - 6; yy += 6) {
+    if (Math.abs(yy - L.h1Y) < 6 || Math.abs(yy - L.h2Y) < 6 || Math.abs(yy - L.h3Y) < 6) continue; // 樓層平台
+    g.beginPath();
+    g.moveTo(R.x + (yy < L.h1Y ? 15 : 6), yy);
+    g.lineTo(R.x + R.w - 6, yy);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(203,213,225,.5)';
+  g.font = '7.5px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('1F', R.x + R.w / 2, L.h1Y);
+  g.fillText('2F', R.x + R.w / 2, L.h2Y);
+  g.fillText('3F', R.x + R.w / 2, L.h3Y);
+}
+
+/** 盆栽 */
+function stnPlant(g, x, y) {
+  g.fillStyle = '#16a34a';
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + 0.3;
+    g.beginPath();
+    g.ellipse(x + Math.cos(a) * 2.5, y + Math.sin(a) * 2.5, 2.4, 1.3, a, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#92400e';
+  g.beginPath();
+  g.arc(x, y, 1.6, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** 二樓寢室的床：出缺床位捲起床墊、睡覺的人蓋棉被；女寢拉簾；隊員寢室置物櫃 */
+function stnDrawDorm(g, L, P) {
+  const { beds, isVac, sleepIdx } = P;
+  const vac = beds.map((b, k) => (isVac(k) ? 1 : 0)).join('');
+  const key = 'dorm|' + beds.length + '|' + vac + '|' + sleepIdx.join(',');
+  stnBlit(g, key, 0, L.y2, L.W, L.hF, (gg) => stnPaintDorm(gg, L, beds, isVac, sleepIdx));
+}
+
+function stnPaintDorm(g, L, beds, isVac, sleepIdx) {
+  beds.forEach((bd, k) => {
+    const [bx, by, bW, bH, top, rm, fem] = bd;
+    const vac = isVac(k);
+    stnBox(g, bx, by, bW, bH, vac ? '#2a1d1d' : rm === 'boss' ? '#26303d' : '#1e2530', 2);
+    g.fillStyle = '#4b5563';
+    if (rm === 'crew')
+      for (const [ox, oy] of [
+        [0, 0],
+        [bW - 2, 0],
+        [0, bH - 2],
+        [bW - 2, bH - 2],
+      ])
+        g.fillRect(bx + ox, by + oy, 2, 2);
+    if (vac) {
+      stnBox(g, bx + 1.5, top ? by + 1.5 : by + bH - 6.5, bW - 3, 5, '#5b4a3a', 2.5);
+      g.fillStyle = '#f59e0b';
+      g.font = '700 6.5px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('缺', bx + bW / 2, by + bH / 2);
+      return;
+    }
+    stnBox(g, bx + 2, top ? by + 1.5 : by + bH - 5, bW - 4, 3.5, '#cbd5e1', 1.5);
+    if (sleepIdx.includes(k)) stnSleeper(g, bx, by, bW, bH, top, k + 20, fem);
+    else stnBox(g, bx + 2, top ? by + bH - 7 : by + 2, bW - 4, 5, 'rgba(125,160,205,.45)', 1.5);
+  });
+  // 女寢拉簾
+  const fb = beds.find((b) => b[6]);
+  if (fb) {
+    const cx = fb[0] - 1.5;
+    g.strokeStyle = 'rgba(244,114,182,.55)';
+    g.lineWidth = 1;
+    g.setLineDash([2, 1.5]);
+    g.beginPath();
+    g.moveTo(cx, L.crew.y + 11);
+    g.lineTo(cx, L.crew.y + L.crew.h - 3);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(244,114,182,.8)';
+    g.font = '600 6px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('女寢', fb[0] + fb[2] / 2, L.crew.y + L.crew.h / 2);
+  }
+  // 隊員寢室置物櫃
+  const C2 = L.crew,
+    lockN = Math.max(2, Math.floor((C2.h - 26) / 8));
+  for (let k = 0; k < lockN; k++) stnBox(g, C2.x + C2.w - 10, C2.y + 15 + k * 8, 6, 6.5, '#3b4452', 1);
 }
