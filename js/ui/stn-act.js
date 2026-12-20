@@ -396,8 +396,7 @@ function stnCfgHTML(si) {
 function stnUnitBtns(u) {
   let b = '';
   if (u.st === 'idle') b += '<button data-oos="' + u.id + '">報停保養</button>';
-  else if (u.st === 'oos' && !u.gone && (!u.oosReason || u.oosReason === '例行保養'))
-    b += '<button data-ret="' + u.id + '">復歸</button>';
+  else if (oosCanReturn(u)) b += '<button data-ret="' + u.id + '">復歸</button>';
   const cond = typeof fleetCond === 'function' ? fleetCond(u) : 100;
   if (cond < 70 && typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos')) {
     const I = fleetOvhInfo(u),

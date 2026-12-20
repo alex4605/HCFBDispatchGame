@@ -154,7 +154,7 @@ const dr67 = (() => {
     let all = true;
     for (let si = 0; si < SPOT.length; si++) {
       const k = stnDrillOf(si);
-      if (k && !stnDrillKinds(si).includes(k)) all = false;
+      if (k && k !== 'cppe' && !stnDrillKinds(si).includes(k)) all = false;
     }
     o.valid = all;
     o.modes = hqOffMode('sec', 490) === 'brief' && hqOffMode('sec', 750) === 'nap' && hqOffMode('sec', 1300) === 'night' &&
@@ -164,3 +164,47 @@ const dr67 = (() => {
   })()`);
 })();
 check('67. 分隊常訓依車種（特搜天天練繩索）；局本部科室有晨會、午休、加班、下班作息', dr67.ok, dr67);
+
+// 68. 救生艇要拖車才能出勤、一起到場；沒有 71 吊臂要人力推艇下水較久；雲梯與化災常訓時車輛報停，可按復歸中斷
+const tow68 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    const b = S.units.find((u) => u.code === '艇');
+    const tows = S.units.filter((u) => u.si === b.si && BOAT_TOW_CODES.includes(u.code));
+    const inc = spawn({ k: 'ship', where: (x, y) => Math.abs(x - b.x) + Math.abs(y - b.y) <= 14 });
+    const st0 = tows.map((t) => t.st);
+    tows.forEach((t) => (t.st = 'oos'));
+    o.noTow = !send(inc, b) && nearest(inc, ['艇']) !== b;
+    tows.forEach((t, i) => (t.st = st0[i]));
+    o.sent = send(inc, b);
+    const tw = S.units.find((u) => u.id === b.towBy);
+    o.hitch = !!tw && tw.inc === inc.id;
+    let far = 0, arr = -1, ok = -1;
+    for (let k = 0; k < 4000 && ok < 0; k++) {
+      step(0.05);
+      if (b.st === 'go' && tw.st === 'go') far = Math.max(far, Math.hypot(b.x - tw.x, b.y - tw.y));
+      if (arr < 0 && b.st === 'work') arr = S.t;
+      if (arr >= 0 && onDuty(b)) ok = S.t;
+    }
+    o.together = far < 1;
+    o.launch = ok - arr >= BOAT_LAUNCH_S - 0.5;
+    // 雲梯常訓報停
+    const lad = S.units.find((u) => u.code === '21' || u.code === '31');
+    for (let d = 0; d < 60; d++) {
+      S.day = d;
+      if (stnDrillOf(lad.si) === 'ladder') break;
+    }
+    o.ladDay = stnDrillOf(lad.si) === 'ladder';
+    S.drl = null;
+    for (const v of S.units) if (v.si === lad.si && v.st !== 'idle' && STN_DRILL_CODES.ladder.includes(v.code)) v.st = 'idle';
+    S.t = S.t - (S.t % DAY_LEN) + ((620 - GAME_DAY_START_MIN + 1440) % 1440) * (DAY_LEN / 1440);
+    o.m = gameMinOfDay();
+    stnDrillTick();
+    const held = S.units.find((v) => v.si === lad.si && stnDrillHeld(v));
+    o.held = !!held && stnDrillNow(lad.si) === 'ladder' && oosCanReturn(held);
+    o.ok = o.noTow && o.sent && o.hitch && o.together && o.launch && o.ladDay && o.held;
+    return o;
+  })()`);
+})();
+check('68. 救生艇要拖車才能出勤並一起到場、人力推艇下水較久；雲梯常訓時車輛報停且可復歸', tow68.ok, tow68);

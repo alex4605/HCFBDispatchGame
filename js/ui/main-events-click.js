@@ -118,7 +118,7 @@ function handleRosterUnitClick(D, b) {
   if (D.ret) {
     const uid2 = +D.ret;
     const u = S.units.find((x) => x.id === uid2);
-    if (u && u.st === 'oos' && !u.gone && (!u.oosReason || u.oosReason === '例行保養')) {
+    if (oosCanReturn(u)) {
       u.st = 'idle';
       u.oosT = 0;
       u.oosReason = '';

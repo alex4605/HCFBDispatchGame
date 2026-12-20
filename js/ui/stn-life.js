@@ -6,13 +6,6 @@
 //          民意高時有人送飲料點心。義消協勤人數依協勤率，年紀依板塊青壯年比例
 'use strict';
 
-/** 雜湊（分隊、日數、鹽） */
-function stnLifeHash(si, salt) {
-  let h = Math.imul((S.day | 0) + 1, 2654435761) ^ Math.imul(si + 7, 40503);
-  for (let i = 0; i < salt.length; i++) h = Math.imul(h ^ salt.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
 /** 離 (x, y) 最近的分隊 */
 function stnNearest(x, y) {
   let best = -1,
@@ -67,9 +60,9 @@ function stnLife(si, lead) {
   else if (m >= 480 && m < 495) L.mode = 'roll';
   else if (m >= 495 && m < 525) L.mode = 'brief';
   else if (m >= 525 && m < STN_CHECK_END) L.mode = 'check';
-  else if (m >= 600 && m < 690 && typeof stnDrillOf === 'function' && stnDrillOf(si)) {
+  else if (m >= STN_DRILL_M0 && m < STN_DRILL_M1 && stnDrillNow(si)) {
     L.mode = 'drill';
-    L.drill = stnDrillOf(si);
+    L.drill = stnDrillNow(si);
   } else if (m >= 780 && m < 820) L.mode = 'clean';
   else if (hr === 14 && stnLocalFire(si, 1)) L.mode = 'aar';
   else if ((hr >= 16 && hr < 18) || (m >= 1170 && m < 1260)) L.mode = mor >= 40 ? 'gym' : 'day';
@@ -89,6 +82,7 @@ function stnLife(si, lead) {
 function stnCloth(life, pose, i) {
   if (pose === 'run' || pose === 'lift' || pose === 'stretch') return 'gym';
   if (pose === 'hazsuit') return 'haz';
+  if (pose === 'cppe') return 'cppe';
   if (life.mode === 'night') return life.gameNight && i % 2 ? 'civ' : 'pj';
   if (life.hr >= 18 && (i * 7) % 3 === 0) return 'civ';
   return 'duty';

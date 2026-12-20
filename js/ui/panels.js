@@ -285,8 +285,10 @@ function unitHTML(u, inRoster) {
     (isBig(u.code)
       ? '大型車：不可進入巷弄與山區產業道路'
       : isBoat(u.code)
-        ? '救生艇：可於水域航行，也可經道路機動'
-        : '一般車：可進入巷弄與山區產業道路') +
+        ? '救生艇：由同分隊警備車、越野警備車或小型消防車拖曳出勤；可於水域航行，現場有救助器材車時吊放下水較快'
+        : u.code === '履'
+          ? '消防機器人：由 45 車（消防三噸半）載運，到場從尾板卸下後才能作業'
+          : '一般車：可進入巷弄與山區產業道路') +
     '</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">' +
@@ -294,9 +296,7 @@ function unitHTML(u, inRoster) {
       ? '<button data-garage="u:' + u.id + '">局本部改裝</button>'
       : '') +
     (u.st === 'idle' ? '<button data-oos="' + u.id + '">報停</button>' : '') +
-    (u.st === 'oos' && !u.gone && (!u.oosReason || u.oosReason === '例行保養')
-      ? '<button data-ret="' + u.id + '">復歸</button>'
-      : '') +
+    (oosCanReturn(u) ? '<button data-ret="' + u.id + '">復歸</button>' : '') +
     (typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos') ? fleetBtnHTML(u) : '') +
     (inRoster
       ? '<button data-ucenter="' + u.id + '">在地圖定位</button><button data-ruc="1">收起詳情</button>'

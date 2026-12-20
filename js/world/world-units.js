@@ -265,7 +265,8 @@ const onScene = (inc) => {
 };
 /** 本案是否有符合條件的單位（現場作業中或已指派前往） @param {Incident} inc @param {(u:Unit)=>boolean} pred */
 const incHasUnit = (inc, pred) => onScene(inc).some(pred) || S.units.some((u) => u.inc === inc.id && pred(u));
-const onDuty = (u) => u.st === 'work' || u.st === 'tx' || u.st === 'give' || u.st === 'clean';
+// 艇下水、機器人卸載完成前（lnT）還不算投入作業
+const onDuty = (u) => (u.st === 'work' && !(u.lnT > S.t)) || u.st === 'tx' || u.st === 'give' || u.st === 'clean';
 // 開新局：重設亂數種子後重建地圖與編制（同一種子＝同一張地圖與消防栓分布，供存檔重建使用）
 // 第一次呼叫沿用網址或載入時的種子；之後「重新開始」未指定種子時另取新種子
 let RESET_N = 0;

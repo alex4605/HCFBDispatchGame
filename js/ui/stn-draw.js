@@ -103,6 +103,7 @@ function stnClothCol(cloth, i) {
   if (cloth === 'vol') return '#ea580c';
   if (cloth === 'sub') return '#5b7290'; // 消防役男：灰藍色役男服
   if (cloth === 'haz') return '#d4e157'; // 化學防護衣
+  if (cloth === 'cppe') return '#f1f5f9'; // C 級防護衣（白色連身）
   return STN_DUTY;
 }
 
@@ -222,9 +223,9 @@ function stnPerson(g, x, y, ang, o) {
     const op = Math.abs(Math.sin((o.t || 0) * 1.6 + i)) * 1.4;
     g.fillRect(-1.4 - op, -10.2, 1, 2.4);
     g.fillRect(0.4 + op, -10.2, 1, 2.4);
-  } else if (pose === 'hazsuit') {
-    // 防護衣面罩
-    g.fillStyle = 'rgba(186,230,253,.85)';
+  } else if (pose === 'hazsuit' || pose === 'cppe') {
+    // 防護衣面罩（C 級是護目鏡加 N95）
+    g.fillStyle = pose === 'cppe' ? 'rgba(148,163,184,.9)' : 'rgba(186,230,253,.85)';
     g.fillRect(-1.6, -2.6, 3.2, 1.6);
   } else if (pose === 'board') {
     // 器材清點：手上拿著夾板，筆在上面打勾

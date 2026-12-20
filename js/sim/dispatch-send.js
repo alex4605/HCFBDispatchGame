@@ -29,6 +29,7 @@ function nearest(inc, codes, als, opt) {
     if (!limOK(u, codes, opt, inc)) continue;
     if (als && isAmb(u) && tpFree(u.si) <= 0 && !(typeof civHasPhoenix === 'function' && civHasPhoenix(u.si))) continue;
     if (typeof fleetCanRun === 'function' && !fleetCanRun(u)) continue;
+    if (typeof boatNeedsTow === 'function' && boatNeedsTow(u) && !boatTowOf(u)) continue;
     const hc = !rt && typeof hrCheck === 'function' ? hrCheck(u, !!als) : null;
     if (hc && !hc.ok) continue;
     let e = etaTo(u, inc);
@@ -537,9 +538,10 @@ function arrive(u) {
   const inc = S.inc.find((i) => i.id === u.inc);
   if (!inc) return;
   if (typeof statsOnArrive === 'function') statsOnArrive(u, inc);
+  const lnSaid = typeof boatArrive === 'function' && boatArrive(u, inc);
   const ems = typeof isEmsCase === 'function' && isEmsCase(inc);
   if (!inc.rev) reveal(inc, u);
-  else radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
+  else if (!lnSaid) radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
   if (isAmb(u)) {
     const needALS = inc.need.some((g) => g.als);
     if (ems) {

@@ -12,50 +12,20 @@ const STN_DRILL_TXT = {
   ladder: '常訓：雲梯車操車',
   boat: '常訓：保養船外機、檢查 IRB',
   case: 'EMT-P 案例回顧',
+  robot: '常訓：45 車卸下消防機器人、遙控操作',
+  cppe: '練習穿脫 C 級防護衣（疫情防護）',
   hose: '常訓：水帶佈線',
 };
 
-/** 特搜分隊（三樓是繩索訓練場） */
-function stnIsUsar(si) {
-  const p = SPOT[si];
-  return !!p && /^特/.test(p.n);
-}
-
-/** 鄉間分隊 */
-function stnIsRural(si) {
-  const p = SPOT[si];
-  return !!p && typeof civSectorOfStation === 'function' && civSectorOfStation(p.n) === 'rural';
-}
-
-/** 這個分隊能練的項目（依配屬車種與 EMT-P 人數） */
-function stnDrillKinds(si) {
-  const codes = new Set(S.units.filter((u) => u.si === si && !u.gone).map((u) => u.code));
-  const k = [];
-  if (stnIsUsar(si)) k.push('rope', 'rope');
-  if (codes.has('51')) k.push('haz');
-  if (codes.has('71')) k.push('resc');
-  if (codes.has('21') || codes.has('31')) k.push('ladder');
-  if (codes.has('艇')) k.push('boat');
-  if (S.tp && S.tp[si] > 0) k.push('case');
-  if (codes.has('11') || codes.has('16')) k.push('hose');
-  return k;
-}
-
-/** 今天的常訓項目（特搜天天練；其他分隊三天練兩天） */
-function stnDrillOf(si) {
-  const ks = stnDrillKinds(si);
-  if (!ks.length) return null;
-  const h = stnLifeHash(si, 'drill');
-  if (!stnIsUsar(si) && h % 3 === 0) return null;
-  return ks[(h >>> 4) % ks.length];
-}
-
 /** 練習用的車位（那台車要在隊） */
-const STN_DRILL_CODES = { resc: ['71'], haz: ['51'], ladder: ['21', '31'], boat: ['艇'], hose: ['11', '16'] };
 function stnDrillBay(bays, kind) {
   const cs = STN_DRILL_CODES[kind];
   if (!cs) return null;
-  return bays.find((b) => cs.includes(b.u.code) && stnUnitWhere(b.u) === 'home') || null;
+  return (
+    bays.find(
+      (b) => cs.includes(b.u.code) && stnUnitWhere(b.u) === 'home' && (!STN_DRILL_HOLD[kind] || stnDrillHeld(b.u)),
+    ) || null
+  );
 }
 
 /** 常訓的站位 */
@@ -85,16 +55,29 @@ function stnDrillSeats(L, bays, kind) {
       [x + 7, 10, Math.PI / 2, 'hazsuit', 'desk'],
       [x + 19, 12, Math.PI, 'board', 'desk'],
     ];
+  if (kind === 'cppe')
+    return [
+      [x - 8, 10, Math.PI / 2, 'cppe', 'desk'],
+      [x + 6, 10, Math.PI / 2, 'cppe', 'desk'],
+      [x + 19, 12, Math.PI, 'board', 'desk'],
+    ];
   if (kind === 'ladder')
     return [
-      [x + b.sz.W / 2 + 5, b.cy, Math.PI, 'stand', 'desk'],
-      [x + 30, 12, Math.PI, 'board', 'desk'],
-      [x + 22, 6, Math.PI / 2, 'stand', 'desk'],
+      // 轉台操作盤在車尾側邊，其他人在另一側看腳架、帶班的在車頭前拿夾板
+      [x + b.sz.W / 2 + 6, b.cy + b.sz.L * 0.3, Math.PI, 'stand', 'desk'],
+      [x - b.sz.W / 2 - 6, b.cy + b.sz.L * 0.3, 0, 'stand', 'desk'],
+      [x - b.sz.W / 2 - 6, b.cy - b.sz.L * 0.1, 0, 'stand', 'desk'],
+      [x, 12, Math.PI / 2, 'board', 'desk'],
     ];
   if (kind === 'boat')
     return [
       [x - 18, 9, 0, 'wash', 'desk'],
       [x + 25, 10, Math.PI, 'board', 'desk'],
+    ];
+  if (kind === 'robot')
+    return [
+      [x + 24, 11, Math.PI, 'board', 'desk'],
+      [x - 16, 10, 0, 'stand', 'desk'],
     ];
   // 水帶佈線：沿前庭拉兩條水帶，瞄子手在前
   return [
@@ -128,32 +111,28 @@ function stnDrawDrill(g, L, bays, life, t) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(String(Math.floor(t) % 60).padStart(2, '0') + '″', x + 19, 4);
+  } else if (kind === 'cppe') {
+    // 脫下的防護衣丟進感染性廢棄物桶（紅色）
+    stnBox(g, x - 2.5, 14, 5, 4, '#dc2626', 1);
+    g.fillStyle = '#fef2f2';
+    g.fillRect(x - 1.5, 15.2, 3, 0.8);
   } else if (kind === 'ladder') {
-    // 雲梯伸出車庫：從轉台斜伸到前庭上方
-    const x0 = b.cx,
-      y0 = b.cy,
-      x1 = b.cx + 26,
-      y1 = 1 + Math.sin(t * 0.6) * 1.5;
-    const a = Math.atan2(y1 - y0, x1 - x0),
-      nx = Math.sin(a) * 2.2,
-      ny = -Math.cos(a) * 2.2;
-    g.strokeStyle = '#e5e7eb';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.moveTo(x0 + nx, y0 + ny);
-    g.lineTo(x1 + nx, y1 + ny);
-    g.moveTo(x0 - nx, y0 - ny);
-    g.lineTo(x1 - nx, y1 - ny);
-    g.stroke();
-    g.lineWidth = 0.6;
-    const n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 3);
-    for (let k = 1; k < n; k++) {
-      const px = x0 + ((x1 - x0) * k) / n,
-        py = y0 + ((y1 - y0) * k) / n;
+    // 雲梯操車：車停在車庫裡伸出四支腳架，大家圍在車旁練轉台與腳架操作（車頂閃黃燈表示操作中）
+    const hw = b.sz.W / 2,
+      hl = b.sz.L / 2;
+    g.fillStyle = '#6b7280';
+    for (const fy of [-0.3, 0.3])
+      for (const sx of [-1, 1]) {
+        const ox = b.cx + sx * hw,
+          oy = b.cy + fy * hl;
+        g.fillRect(sx > 0 ? ox : ox - 4, oy - 0.8, 4, 1.6);
+        stnBox(g, sx > 0 ? ox + 3 : ox - 6, oy - 2, 3, 4, '#374151', 0.6);
+      }
+    if (Math.floor(t * 2) % 2 === 0) {
+      g.fillStyle = '#fbbf24';
       g.beginPath();
-      g.moveTo(px + nx, py + ny);
-      g.lineTo(px - nx, py - ny);
-      g.stroke();
+      g.arc(b.cx, b.cy + hl * 0.35, 1.6, 0, Math.PI * 2);
+      g.fill();
     }
   } else if (kind === 'boat') {
     // IRB 攤在前庭，船外機拆下外殼
@@ -167,6 +146,25 @@ function stnDrawDrill(g, L, bays, life, t) {
     g.fill();
     stnBox(g, x + 8, 7, 5, 4, '#4b5563', 1);
     stnBox(g, x + 14.5, 13, 4, 3, '#9ca3af', 0.8);
+  } else if (kind === 'robot') {
+    // 消防機器人從 45 車的尾板開下來，在前庭來回練遙控
+    const rx = x + Math.sin(t * 0.7) * 9;
+    g.fillStyle = '#9ca3af';
+    g.fillRect(x - 4, 14, 8, 4); // 尾板
+    stnBox(g, rx - 4.5, 4, 9, 10, '#1f2937', 1.5);
+    g.fillStyle = '#4b5563';
+    g.fillRect(rx - 5.5, 4.5, 1.6, 9);
+    g.fillRect(rx + 3.9, 4.5, 1.6, 9);
+    g.fillStyle = '#dc2626';
+    g.beginPath();
+    g.arc(rx, 8, 2.2, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#e5e7eb';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(rx, 8);
+    g.lineTo(rx, 2);
+    g.stroke();
   } else {
     // 水帶兩條沿前庭拉開
     g.strokeStyle = '#e5e7eb';

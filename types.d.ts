@@ -82,6 +82,10 @@ interface Unit {
   turnTier?: number;
   oosT: number;
   oosReason?: string;
+  /** 拖著這台艇的車（出勤時掛上）、這趟出勤的拖車、艇下水／機器人卸載完成的時間 */
+  towBy?: number;
+  towId?: number;
+  lnT?: number;
   oosAfter?: number;
   mode: string | null;
   tp: boolean;
@@ -939,6 +943,7 @@ interface GameState {
   stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
   /** 分隊例行外出排程（js/sim/stn-rt.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
   rtn?: { day: number; done: Record<number, number>; nextT: number };
+  drl?: { day: number; done: Record<number, number>; nextT: number };
   /** 局長巡視分隊（js/ui/stn-act.js）：day/n 當日巡視數、at 各分隊最近巡視日、meal 各分隊最近發加菜金日、tot 累計 */
   visit?: {
     day: number;

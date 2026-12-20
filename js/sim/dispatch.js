@@ -596,6 +596,12 @@ function send(inc, u, mode) {
       '）';
     return false;
   }
+  // 救生艇沒有拖車上不了路：同分隊要有一台在隊的警備車、越野警備車或小型消防車
+  const tow = typeof boatNeedsTow === 'function' && boatNeedsTow(u) ? boatTowOf(u) : null;
+  if (typeof boatNeedsTow === 'function' && boatNeedsTow(u) && !tow) {
+    msg = u.cs + ' 無拖曳車輛（需同分隊警備車、越野警備車或小型消防車在隊）';
+    return false;
+  }
   // 例行外出中改派：人已在車上，不必再檢查分隊人力，出發也快
   const rtDiv = u.st !== 'idle' && typeof stnRtOf === 'function' && !!stnRtOf(u);
   // 人力：清醒人員立即出動；不足時喚醒勤中休息人員（停休命令期間另有返隊人員補位），再不足則無法出勤
@@ -653,5 +659,6 @@ function send(inc, u, mode) {
   if (cnt <= 8) radioQueueDispatch(inc, u, etaTo(u, inc) + Math.round(u.turn));
   else if (cnt % 4 === 0) radio(inc, CC_CALLSIGN, '安民通報，已陸續增派，目前編組 ' + cnt + ' 車。');
   if (typeof statsOnDispatch === 'function') statsOnDispatch(u);
+  if (tow) boatHitch(inc, u, tow);
   return true;
 }

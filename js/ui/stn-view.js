@@ -37,7 +37,7 @@ function stnUnits(si) {
 /** 車輛在不在隊：home 停在車庫、fix 維修中（停在車庫）、out 出勤中 */
 function stnUnitWhere(u) {
   if (u.st === 'idle') return 'home';
-  if (u.st === 'oos') return 'fix';
+  if (u.st === 'oos') return stnDrillHeld(u) ? 'home' : 'fix';
   return 'out';
 }
 
@@ -58,6 +58,7 @@ const STN_OUT_TXT = {
 
 function stnUnitState(u) {
   const w = stnUnitWhere(u);
+  if (stnDrillHeld(u)) return '報停：' + u.oosReason;
   if (w === 'home') return '在隊待命';
   if (w === 'fix') return '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
