@@ -187,6 +187,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       now: '局長，分隊的車最近常出狀況，維修要排很久。出勤路上拋錨的那種感覺，真的不想再有第二次。',
       go: { tab: 'rescue', label: '災害搶救科：車輛大修・汰換' },
     });
+  o.push(...lifeDrafts(a));
   // 因公傷亡
   if (lod > 0)
     o.push({
@@ -196,6 +197,59 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'worry',
       old: '局長，學長受傷的事，大家都在等調查結果。不是要追究誰，只是希望這件事被好好地看完，不要只是一份公文。',
       go: { tab: 'insp', label: '督察室：因公傷亡調查' },
+    });
+  return o;
+}
+
+/** 分隊日常連動的信：加菜金、火調積案、民眾送點心、新防火衣、鄉間義消老化 */
+function lifeDrafts(a: LegacyActs): MailDraft[] {
+  const S = opRuntime().S;
+  const o: MailDraft[] = [];
+  if (!S) return o;
+  const meal = S.visit?.meal ? Object.values(S.visit.meal) : [];
+  if (meal.some((d) => a.day - d <= 3 && a.day - d >= 1))
+    o.push({
+      k: 'meal',
+      from: '外勤分隊 炊事班',
+      subj: '加菜那天',
+      tone: 'thanks',
+      old: '局長，加菜金那天我們去市場買了一整隻雞，還有學弟堅持要的薑母鴨。吃到一半出勤，回來湯還是熱的。謝謝。',
+    });
+  const fiOpen = (S.fi?.cases || []).filter((c) => c.st === 'open').length;
+  if (fiOpen >= 3)
+    o.push({
+      k: 'fi',
+      from: '外勤分隊 火調承辦',
+      subj: '火災筆錄排不完',
+      tone: 'worry',
+      old: '局長，轄區火調案積了 ' + fiOpen + ' 件，屋主天天打電話問鑑定報告。我們一邊出勤一邊做筆錄，真的有點跟不上。',
+      go: { tab: 'prev', label: '火災預防科：火災調查' },
+    });
+  if ((S.pub?.v ?? 60) >= 75)
+    o.push({
+      k: 'snack',
+      from: '外勤分隊 值班隊員',
+      subj: '值班台上的飲料',
+      tone: 'thanks',
+      old: '局長，最近常有民眾拎飲料點心來分隊，說謝謝我們。值班台上的手搖杯已經排到第三排了，大家說是局裡形象好的關係。',
+    });
+  if (S.gear?.fire?.suit === 'blend_drd')
+    o.push({
+      k: 'suit',
+      from: '外勤分隊 隊員',
+      subj: '新防火衣',
+      tone: 'thanks',
+      old: '局長，新的防火衣真的透氣很多，上週那場火在裡面待了二十分鐘，出來沒有人熱到頭暈。洗衣間的專用洗衣機也很好用。',
+    });
+  const ru = S.civ?.sectors?.rural?.youth;
+  if (typeof ru === 'number' && ru <= 32 && a.day >= 5)
+    o.push({
+      k: 'volold',
+      from: '鄉間義消分隊長',
+      subj: '大家年紀都大了',
+      tone: 'worry',
+      old: '局長，我們分隊的義消平均快六十歲了，半夜協勤還是會到，可是拉水帶爬樓梯越來越吃力。年輕人回鄉的少，能不能多辦招募？',
+      go: { tab: 'civil', label: '民力運用科：返鄉青年招募' },
     });
   return o;
 }

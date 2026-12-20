@@ -187,6 +187,8 @@
   "js/ui/stn-view.js",
   "js/ui/stn-draw.js",
   "js/ui/stn-rooms.js",
+  "js/ui/stn-rooms2.js",
+  "js/ui/stn-life.js",
   "js/ui/stn-scene.js",
   "js/ui/stn-act.js",
   "js/ui/hq-dept-kit.js",

@@ -631,3 +631,77 @@ check(
   visit60.ok,
   visit60,
 );
+
+const life61 = (() => {
+  const sb = createAppSandbox({ seed: 61 });
+  return sb.run(`(() => {
+    const o = {};
+    const si = 3;
+    const real = gameMinOfDay;
+    const at = (m) => { gameMinOfDay = () => m; return stnLife(si, null); };
+    const visit0 = S.visit;
+    o.modes = at(450).mode === 'clean' && at(500).mode === 'brief' && at(1020).mode === 'gym' && at(1400).mode === 'night' && at(600).mode === 'day';
+    o.leadDay = (() => { gameMinOfDay = () => 1400; return stnLife(si, { id: 1 }).mode === 'day'; })();
+    // 穿著：夜裡睡衣、健身運動服、白天勤務服
+    o.cloth = stnCloth(at(1400), 'sit', 2) === 'pj' && stnCloth(at(1020), 'run', 1) === 'gym' && stnCloth(at(600), 'sit', 1) === 'duty';
+    // 夜裡醒著的人都去睡（沒有打遊戲的晚上）或聚在電腦室
+    const L = stnLayout(340, STN_H);
+    const nl = at(1400);
+    const r = stnLifeSeats(L, nl, 6, [], false);
+    o.night = nl.gameNight ? r.seats.every((s) => s[4] === 'office') : r.seats.length === 0 && r.toBed === 6;
+    o.brief = stnLifeSeats(L, at(500), 5, [], false).seats.every((s) => s[4] === 'brief');
+    // 轄區近日火警：下午兩點開 AAR，洗衣間洗火場衣物
+    const st = statsEnsure();
+    st.hist.unshift({ id: 9999, day: S.day, ck: 'fire', nm: '住宅火警', addr: '', x: SPOT[si].x[0], y: SPOT[si].x[1], ok: 1 });
+    o.aar = at(870).mode === 'aar' && at(600).afterFire;
+    // 洽公事由：有火調案時會出現火災筆錄、民意高時有人送點心
+    S.fi = { cases: [{ id: 1, st: 'open', x: SPOT[si].x[0], y: SPOT[si].x[1], day: S.day }], fx: [], log: [], nDone: 0, nFail: 0 };
+    S.pub = Object.assign({}, S.pub, { v: 90 });
+    const kinds = new Set();
+    for (let m = 480; m < 1020; m += 5) { const v = stnVisitor(si, at(m)); if (v) kinds.add(v.k); }
+    o.kinds = [...kinds].sort().join();
+    o.visitor = kinds.has('fire') && kinds.has('snack') && kinds.size >= 4;
+    o.noNight = stnVisitor(si, at(1400)) === null;
+    // 義消：青壯年比例低時多是年紀大的
+    const nm = SPOT[si].n;
+    const key = civSectorOfStation(nm);
+    civEnsure().sectors[key].youth = 0;
+    const v0 = stnVols(si, at(1200));
+    civEnsure().sectors[key].youth = 100;
+    const v1 = stnVols(si, at(1200));
+    o.vol = v0.length > 0 && v0.every((v) => v.old) && v1.every((v) => !v.old);
+    o.readonly = S.visit === visit0;
+    gameMinOfDay = real;
+    o.ok = o.modes && o.leadDay && o.cloth && o.night && o.brief && o.aar && o.visitor && o.noNight && o.vol && o.readonly;
+    return o;
+  })()`);
+})();
+check(
+  '61. 分隊日常：依時段打掃、勤前教育、健身、夜裡只剩值宿（有時一群人打遊戲）；轄區火警後開 AAR、洗火場衣物；洽公事由隨火調與民意變化；義消年紀依青壯年比例',
+  life61.ok,
+  life61,
+);
+
+const mail62 = (() => {
+  const sb = createAppSandbox({ seed: 62 });
+  return sb.run(`(() => {
+    const o = {};
+    S.day = 10;
+    S.visit = { day: 9, n: 1, at: {}, tot: 1, meal: { 3: 9 } };
+    S.fi = { cases: [{ st: 'open' }, { st: 'open' }, { st: 'open' }], fx: [], log: [], nDone: 0, nFail: 0 };
+    S.pub = Object.assign({}, S.pub, { v: 80 });
+    hqGearStore().fire.suit = 'blend_drd';
+    civEnsure().sectors.rural.youth = 20;
+    const seen = new Set();
+    for (let d = 10; d < 22; d++) { S.day = d; S.visit.meal[3] = d - 1; for (const m of mailLetters()) seen.add(m.k); }
+    o.seen = ['meal', 'fi', 'snack', 'suit', 'volold'].filter((k) => seen.has(k));
+    o.go = mailLetters().every((m) => (m.tone !== 'worry' && m.tone !== 'ask') || !!m.go);
+    o.ok = o.seen.length === 5 && o.go;
+    return o;
+  })()`);
+})();
+check(
+  '62. 局長信箱連動分隊日常：加菜金道謝、火調積案、民眾送點心、新防火衣、鄉間義消老化（有請求的信附前往按鈕）',
+  mail62.ok,
+  mail62,
+);

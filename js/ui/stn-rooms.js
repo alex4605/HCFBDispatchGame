@@ -1,6 +1,7 @@
 // 分隊平面圖：房間配置、家具與座位（stn-draw.js 的接續檔，畫面由 stn-scene.js 組合）
 // 一樓前排：值班台＋交誼廳（含民眾洽公窗口）、餐廳與廚房；一樓後排：辦公室（電腦室）、廁所與澡堂、空壓機室
-// 二樓：幹部寢室、隊員寢室、洗衣間；右側樓梯間貫穿一、二樓，各層有走廊接到樓梯
+// 一樓後排另有裝備庫房；二樓：幹部寢室、隊員寢室、洗衣間；三樓：健身房、勤教室（stn-rooms2.js）
+// 右側樓梯間貫穿各層，各層有走廊接到樓梯
 // 座位格式 [x, y, 面向角度, 姿勢]；姿勢：sit 坐、stand 站、cook 煮飯、pc 打電腦、game 打遊戲、shower 洗澡、fill 灌氣瓶
 'use strict';
 
@@ -17,7 +18,10 @@ function stnLayout(W, H) {
     hB = 52,
     h2 = yB + hB + 14, // 二樓走廊
     y2 = h2 + 9,
-    hF = H - y2 - 3;
+    hF = 78,
+    h3 = y2 + hF + 14, // 三樓走廊
+    y3 = h3 + 9,
+    hG = H - y3 - 3;
   const sw = Math.max(40, W * 0.13),
     sx = W - 6 - sw,
     x0 = 6,
@@ -39,15 +43,21 @@ function stnLayout(W, H) {
     h2Y: h2 + 4.5,
     y2,
     hF,
+    h3Y: h3 + 4.5,
+    y3,
+    hG,
     stair: R(sx, yA, sw, H - 3 - yA),
     desk: R(x0, yA, IW * 0.56, hA),
     dine: R(x0 + IW * 0.56 + 2, yA, IW * 0.44 - 2, hA),
-    office: R(x0, yB, IW * 0.38, hB),
-    bath: R(x0 + IW * 0.38 + 2, yB, IW * 0.36 - 2, hB),
-    comp: R(x0 + IW * 0.74 + 2, yB, IW * 0.26 - 2, hB),
+    office: R(x0, yB, IW * 0.31, hB),
+    bath: R(x0 + IW * 0.31 + 2, yB, IW * 0.27 - 2, hB),
+    comp: R(x0 + IW * 0.58 + 2, yB, IW * 0.19 - 2, hB),
+    store: R(x0 + IW * 0.77 + 2, yB, IW * 0.23 - 2, hB),
     boss: R(x0, y2, IW * 0.26, hF),
     crew: R(x0 + IW * 0.26 + 2, y2, IW * 0.52 - 2, hF),
     wash: R(x0 + IW * 0.78 + 2, y2, IW * 0.22 - 2, hF),
+    gym: R(x0, y3, IW * 0.56, hG),
+    brief: R(x0 + IW * 0.56 + 2, y3, IW * 0.44 - 2, hG),
   };
   L.stairMid = sx + sw / 2;
   // 門（在房間上牆）：前排通著裝區，後排通一樓走廊，二樓通二樓走廊
@@ -61,6 +71,9 @@ function stnLayout(W, H) {
     boss: L.boss.x + L.boss.w * 0.7,
     crew: L.crew.x + L.crew.w * 0.5,
     wash: L.wash.x + L.wash.w * 0.4,
+    store: L.store.x + L.store.w * 0.5,
+    gym: L.gym.x + L.gym.w * 0.8,
+    brief: L.brief.x + L.brief.w * 0.3,
   };
   return L;
 }
@@ -131,8 +144,10 @@ function stnPathFrom(L, src, room, hookX) {
       [d, L.gearY],
       [hookX, L.gearY],
     ];
-  if (room === 'office' || room === 'bath' || room === 'comp')
+  if (room === 'office' || room === 'bath' || room === 'comp' || room === 'store')
     return [[src[0], src[1]], [d, src[1]], [d, L.yB], [d, L.h1Y], [L.stairMid, L.h1Y], ...toGear];
+  if (room === 'gym' || room === 'brief')
+    return [[src[0], src[1]], [d, src[1]], [d, L.y3], [d, L.h3Y], [L.stairMid, L.h3Y], ...toGear];
   // 二樓
   return [[src[0], src[1]], [d, src[1]], [d, L.y2], [d, L.h2Y], [L.stairMid, L.h2Y], ...toGear];
 }
@@ -192,8 +207,6 @@ function stnRmDesk(g, R, c) {
     g.textBaseline = 'middle';
     g.fillText('無人留守', px + 4, py + 10);
   }
-  // 洽公民眾（白天偶爾有人來借宣導品、問安全檢查）
-  if (c.civ) stnPerson(g, R.x + 10, R.y + 18, Math.PI / 2, { i: 7, t, col: '#7c3aed' });
   // 勤務表與證照白板
   stnBox(g, R.x + 4, R.y + R.h - 14, 18, 10, '#e5e7eb', 1);
   g.fillStyle = '#64748b';
@@ -317,7 +330,7 @@ function stnRmOffice(g, R, c) {
     if (dx + 16 > R.x + R.w - 12) break;
     stnBox(g, dx, R.y + 11, 17, 7, '#3f4651', 1.5);
     stnBox(g, dx + 4, R.y + 11.5, 9, 3, '#0d1117', 0.8);
-    const game = k === 1 && c.gaming;
+    const game = (k === 1 && c.gaming) || (c.life && c.life.gameNight);
     g.fillStyle = game
       ? 'hsl(' + Math.round((t * 120) % 360) + ',80%,60%)'
       : D.fresh
@@ -461,6 +474,13 @@ function stnRmWash(g, R, c) {
     g.arc(wx + 7, wy + 7, 3, t * 9, t * 9 + 2.4);
     g.stroke();
   }
+  if (c.life && c.life.afterFire) {
+    g.fillStyle = 'rgba(251,191,36,.9)';
+    g.font = '600 6px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText('火場衣物清洗中', R.x + 4, R.y + 27);
+  }
   // 晾衣架與防火衣
   g.strokeStyle = 'rgba(203,213,225,.4)';
   g.lineWidth = 1;
@@ -499,7 +519,7 @@ function stnRmStair(g, R, L) {
   g.strokeStyle = 'rgba(203,213,225,.22)';
   g.lineWidth = 1;
   for (let yy = R.y + 14; yy < R.y + R.h - 6; yy += 6) {
-    if (Math.abs(yy - L.h1Y) < 6 || Math.abs(yy - L.h2Y) < 6) continue; // 樓層平台
+    if (Math.abs(yy - L.h1Y) < 6 || Math.abs(yy - L.h2Y) < 6 || Math.abs(yy - L.h3Y) < 6) continue; // 樓層平台
     g.beginPath();
     g.moveTo(R.x + (yy < L.h1Y ? 15 : 6), yy);
     g.lineTo(R.x + R.w - 6, yy);
@@ -511,6 +531,7 @@ function stnRmStair(g, R, L) {
   g.textBaseline = 'middle';
   g.fillText('1F', R.x + R.w / 2, L.h1Y);
   g.fillText('2F', R.x + R.w / 2, L.h2Y);
+  g.fillText('3F', R.x + R.w / 2, L.h3Y);
 }
 
 /** 盆栽 */

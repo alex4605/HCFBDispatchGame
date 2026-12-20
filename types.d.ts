@@ -2097,7 +2097,6 @@ declare function trafficPhase(simTime?: number): {
   tide: string;
   tideLabel: string;
 };
-declare function trafficDensityAt(k: number): number;
 declare function trafficDensityXY(x: number, y: number): number;
 declare function trafficUnitSlow(u: Unit, tk: number): number;
 declare function trafficSignalState(

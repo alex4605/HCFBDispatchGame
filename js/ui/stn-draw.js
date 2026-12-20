@@ -92,9 +92,21 @@ function stnFemale(i) {
 
 // ── 人物（俯視） ──
 
-/** 頭髮：男性短髮；女性綁馬尾或包頭（在頭的後方） */
-function stnHair(g, i, helmet) {
-  const col = STN_HAIR[i % STN_HAIR.length];
+/** 便服顏色 */
+const STN_CIV = ['#be185d', '#0f766e', '#a16207', '#4338ca', '#e5e7eb', '#525252', '#15803d'];
+
+/** 在隊穿著的上衣顏色：duty 勤務服、civ 便服、pj 睡衣、gym 運動背心、vol 義消背心 */
+function stnClothCol(cloth, i) {
+  if (cloth === 'civ') return STN_CIV[(i * 5 + 3) % STN_CIV.length];
+  if (cloth === 'pj') return (i >> 1) % 2 ? '#93c5fd' : '#c4b5fd';
+  if (cloth === 'gym') return (i >> 2) % 2 ? '#334155' : '#7f1d1d';
+  if (cloth === 'vol') return '#ea580c';
+  return STN_DUTY;
+}
+
+/** 頭髮：男性短髮；女性綁馬尾或包頭（在頭的後方）；old 為白髮 */
+function stnHair(g, i, helmet, old) {
+  const col = old ? '#d1d5db' : STN_HAIR[i % STN_HAIR.length];
   if (stnFemale(i)) {
     g.fillStyle = col;
     if ((i >> 3) % 2) {
@@ -124,8 +136,10 @@ function stnHair(g, i, helmet) {
 /**
  * 俯視的人：肩膀橢圓、雙臂、頭（髮色、女性綁頭髮）；ang 為面向角度（0 朝右、-π/2 朝上）
  * o.gear 0～1：穿上裝備的程度；o.kit：fire／lead／resc／ems；o.walk 走路；o.sit 坐著（手臂前伸）
+ * o.cloth：在隊穿著（見 stnClothCol）；o.old 白髮；o.pose：mop 拖地、wash 洗車、run 跑步機、lift 臥推、stretch 伸展
  */
 function stnPerson(g, x, y, ang, o) {
+  if (o.pose === 'run' && !o.walk) o = { ...o, walk: true };
   const i = o.i || 0,
     gear = o.gear || 0;
   const K = gear > 0 ? stnKitLook(o.kit || 'fire', o.G) : null;
@@ -141,20 +155,71 @@ function stnPerson(g, x, y, ang, o) {
     g.fill();
   }
   const fem = stnFemale(i);
-  const body = K && gear > 0.5 ? K.coat : o.col || STN_DUTY;
+  const pose = o.pose || '';
+  const cloth = o.cloth || 'duty';
+  const body = K && gear > 0.5 ? K.coat : o.col || stnClothCol(cloth, i);
   g.fillStyle = body;
   // 坐著雙手前伸；走路時前後擺動；站著自然下垂
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
-  const armL = o.sit ? -2.4 : 0.4 + sw,
+  let armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
+  if (pose === 'mop' || pose === 'wash' || pose === 'lift') armL = armR = -2.6;
   const sh = fem ? 3.5 : 3.9;
+  // 運動背心露出手臂
+  if (cloth === 'gym' && !(K && gear > 0.5)) g.fillStyle = '#d8b08c';
+  const ax = pose === 'stretch' ? 2.2 : 0;
   g.beginPath();
-  g.ellipse(-sh + 0.3, armL, 1.05, 2, 0, 0, Math.PI * 2);
-  g.ellipse(sh - 0.3, armR, 1.05, 2, 0, 0, Math.PI * 2);
+  g.ellipse(-sh + 0.3 - ax, armL, 1.05, 2, ax ? Math.PI / 2 : 0, 0, Math.PI * 2);
+  g.ellipse(sh - 0.3 + ax, armR, 1.05, 2, ax ? Math.PI / 2 : 0, 0, Math.PI * 2);
   g.fill();
+  g.fillStyle = body;
   g.beginPath();
   g.ellipse(0, 0.4, sh, 2.3, 0, 0, Math.PI * 2);
   g.fill();
+  if (!(K && gear > 0.5) && !o.col) {
+    if (cloth === 'duty') {
+      // 勤務服左胸的局徽
+      g.fillStyle = '#facc15';
+      g.fillRect(-sh * 0.55, -0.6, 1, 1);
+    } else if (cloth === 'pj') {
+      g.strokeStyle = 'rgba(255,255,255,.55)';
+      g.lineWidth = 0.4;
+      for (const xx of [-2, 0, 2]) {
+        g.beginPath();
+        g.moveTo(xx, -1.6);
+        g.lineTo(xx, 2.4);
+        g.stroke();
+      }
+    } else if (cloth === 'vol') {
+      g.fillStyle = 'rgba(214,255,110,.9)';
+      g.fillRect(-sh + 0.6, 1, sh * 2 - 1.2, 0.6);
+    }
+  }
+  // 手上的東西
+  if (pose === 'mop') {
+    g.strokeStyle = '#a16207';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(0, -3);
+    g.lineTo(0, -8);
+    g.stroke();
+    g.fillStyle = '#e5e7eb';
+    g.fillRect(-2.5 + Math.sin((o.t || 0) * 3 + i) * 1.5, -9.5, 5, 1.6);
+  } else if (pose === 'wash') {
+    g.fillStyle = '#facc15';
+    g.fillRect(-1.2, -5 + Math.sin((o.t || 0) * 4 + i), 2.4, 1.6);
+    g.fillStyle = 'rgba(147,197,253,.6)';
+    g.beginPath();
+    g.arc(1.5, -6.5, 0.7, 0, Math.PI * 2);
+    g.fill();
+  } else if (pose === 'lift') {
+    const up = Math.sin((o.t || 0) * 2.5 + i) * 1.2;
+    g.fillStyle = '#9ca3af';
+    g.fillRect(-8, -4.2 + up, 16, 1);
+    g.fillStyle = '#111827';
+    g.fillRect(-8.5, -5.4 + up, 1.8, 3.4);
+    g.fillRect(6.7, -5.4 + up, 1.8, 3.4);
+  }
   if (K && gear > 0.05) {
     // 反光條：先出現在肩上，再整件換成裝備顏色
     g.strokeStyle = K.trim;
@@ -167,7 +232,7 @@ function stnPerson(g, x, y, ang, o) {
     g.globalAlpha = 1;
   }
   if (K && gear > 0.7) {
-    stnHair(g, i, true);
+    stnHair(g, i, true, o.old);
     g.fillStyle = K.helmet;
     g.beginPath();
     g.ellipse(0, -0.2, 2.9, 3.2, 0, 0, Math.PI * 2);
@@ -186,7 +251,7 @@ function stnPerson(g, x, y, ang, o) {
     g.beginPath();
     g.arc(0, -0.5, 2.1, 0, Math.PI * 2);
     g.fill();
-    stnHair(g, i, false);
+    stnHair(g, i, false, o.old);
   }
   g.restore();
 }

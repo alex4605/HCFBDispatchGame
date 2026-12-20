@@ -756,11 +756,6 @@ export function trafficRebuildGrid(instant = true): void {
   congestedRatio = cnt ? congested / cnt : 0;
 }
 
-export function trafficDensityAt(k: number): number {
-  if (k < 0 || k >= densityGrid.length) return 0;
-  return densityGrid[k];
-}
-
 export function trafficDensityXY(x: number, y: number): number {
   if (!world) return 0;
   const rx = Math.round(x);

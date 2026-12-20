@@ -169,7 +169,7 @@ function stnViewHTML(si) {
 // ── 共用：擺設條件與出勤判斷（繪製在 stn-draw.js） ──
 
 /** 平面圖畫布高度（px） */
-const STN_H = 420;
+const STN_H = 500;
 
 /** 會隨玩家作為改變的擺設 */
 function stnDecor(si, C) {

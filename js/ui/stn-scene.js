@@ -4,15 +4,13 @@
 // 到著裝區穿防火衣戴頭盔，再走到駕駛室旁上車，倒數最後 2 秒車輛駛出。時間取自模擬，畫面只讀不寫
 'use strict';
 
-/** 房間裡的小狀態：時段、洽公民眾、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
-function stnRoomFlags(si, C, lead, t) {
+/** 房間裡的小狀態：時段、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
+function stnRoomFlags(si, C) {
   const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
   const day = hr >= 8 && hr < 18;
-  const n = SPOT[si] ? SPOT[si].n.length : 0;
   const G = stnGear();
   return {
     night: !day,
-    civ: day && !lead && (Math.floor(t / 9) + n + si) % 4 === 0,
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
     gaming: C.readyN >= 9,
     feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
@@ -58,7 +56,12 @@ function drawStnView() {
   const leadInc = lead ? stnIncOf(lead) : null;
   const lampCol = lead ? STN_LIGHT[leadInc ? ccCallLight(leadInc) : 'yellow'] : null;
   const floor = D.fresh ? 'rgba(148,197,255,.06)' : 'rgba(255,255,255,.035)';
-  const F = stnRoomFlags(si, C, lead, t);
+  const F = stnRoomFlags(si, C);
+  const life = stnLife(si, lead);
+  if (life.gameNight) F.gaming = true;
+  if (life.mode === 'night') F.cooking = false;
+  const visitor = lead ? null : stnVisitor(si, life);
+  const vols = stnVols(si, life);
 
   g.fillStyle = '#12161c';
   g.fillRect(0, 0, W, H);
@@ -68,16 +71,12 @@ function drawStnView() {
 
   // ── 人員配置 ──
   const seats = stnSeats(L);
-  const restN = Math.max(0, C.inSt - C.deskN - C.readyN);
+  const LS = stnLifeSeats(L, life, C.readyN, bays, F.cooking);
+  const restN = Math.max(0, C.inSt - C.deskN - C.readyN) + LS.toBed;
   const crewBeds = Math.min(16, Math.max(restN + D.vac + 2, Math.ceil((C.on || 0) * 0.5) + D.vac, 8));
   const beds = stnBedsAll(L, crewBeds);
   // 待命的人坐在哪：依座位優先序；不同時段有人在煮飯、洗澡、灌氣瓶
-  const ready = [];
-  for (let k = 0; k < seats.length && ready.length < C.readyN; k++) {
-    const s = seats[k];
-    if (s[3] === 'cook' && !F.cooking) continue;
-    ready.push(s);
-  }
+  const ready = LS.seats;
   F.shower = ready.some((s) => s[3] === 'shower');
   F.compOn = ready.some((s) => s[3] === 'fill') || us.some((u) => u.st === 'back');
   const free = seats.filter((s) => !ready.includes(s) && s[3] !== 'shower' && s[3] !== 'fill');
@@ -153,11 +152,12 @@ function drawStnView() {
   stnDrawGearRack(g, L, hooks, taken, D, bays);
 
   // ── 一樓 ──
-  const ctx = { t, lead, leadP, lampCol, L: Lr, D, C, ...F };
+  const ctx = { t, lead, leadP, lampCol, L: Lr, D, C, ...F, life, visitor };
   // 走廊
   g.fillStyle = 'rgba(255,255,255,.02)';
   g.fillRect(6, L.h1Y - 4.5, L.stair.x - 6, 9);
   g.fillRect(6, L.h2Y - 4.5, L.stair.x - 6, 9);
+  g.fillRect(6, L.h3Y - 4.5, L.stair.x - 6, 9);
   const room = (R, title, fn, doors, dash) => {
     stnRoom(g, R.x, R.y, R.w, R.h, title, floor, dash);
     for (const dx of doors) stnDoor(g, dx - 5, R.y, 10);
@@ -169,6 +169,7 @@ function drawStnView() {
   room(L.office, '辦公室', stnRmOffice, [L.door.office]);
   room(L.bath, '廁所・澡堂', stnRmBath, [L.door.bath]);
   room(L.comp, '空壓機', stnRmComp, [L.door.comp]);
+  room(L.store, '裝備庫房', stnRmStore, [L.door.store]);
   // 樓梯
   stnRoom(g, L.stair.x, L.stair.y, L.stair.w, L.stair.h, '樓梯', floor);
   stnDoor(g, L.stairMid - 5, L.stair.y, 10);
@@ -182,6 +183,14 @@ function drawStnView() {
   room(L.boss, '幹部寢室', stnRmBoss, [L.door.boss], true);
   room(L.crew, '隊員寢室', () => {}, [L.door.crew], true);
   room(L.wash, '洗衣間', stnRmWash, [L.door.wash], true);
+  // ── 三樓 ──
+  g.fillStyle = 'rgba(203,213,225,.4)';
+  g.font = '600 7.5px ' + FONT;
+  g.textAlign = 'left';
+  g.textBaseline = 'bottom';
+  g.fillText('三樓', 8, L.h3Y - 4.5);
+  room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
+  room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
   beds.forEach((bd, k) => {
     const [bx, by, bW, bH, top, rm, fem] = bd;
     const vac = isVac(k);
@@ -243,8 +252,18 @@ function drawStnView() {
       t,
       sit: pose === 'sit' || pose === 'pc' || pose === 'game',
       col: pose === 'cook' ? '#e5e7eb' : undefined,
+      cloth: stnCloth(life, pose, k + 1),
+      pose,
     });
   });
+  // 協勤的義消：交誼廳電視旁，年紀大的白髮
+  const vx0 = L.desk.x + L.desk.w * 0.48 + 44;
+  vols.forEach((v, k) => {
+    const vx = vx0 + (k % 2) * 10,
+      vy = L.desk.y + 44 + Math.floor(k / 2) * 11;
+    if (vx < L.desk.x + L.desk.w - 6) stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
+  });
+  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   const G = stnGear();
   for (const w of walkers) stnPerson(g, w.x, w.y, w.a, { i: w.i, gear: w.gear, walk: w.walk, t, kit: w.kit, G });
