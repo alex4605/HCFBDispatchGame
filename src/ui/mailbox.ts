@@ -303,6 +303,14 @@ export function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
       old:
         '前幾天半夜拎豆漿去勤指中心，習慣買兩杯，結果兩個位子都有人，第二杯不夠分。這是我這幾年聽過最好的消息。' + sign,
     };
+  if (a.visits >= 3)
+    return {
+      k,
+      from,
+      subj: '便當',
+      tone: 'old',
+      old: '聽說你開始帶便當去分隊了。我以前也這樣，只是我都買排骨，你好像比較常買雞腿。學弟說雞腿比較好。我不服氣，但他們說得對。',
+    };
   if (a.volTier >= 1)
     return {
       k,

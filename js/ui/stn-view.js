@@ -1,4 +1,4 @@
-// 分隊平面圖（局長巡視第一階段：只看不改）：在地圖點分隊，右欄顯示分隊內部俯視圖與人力、車輛狀況
+// 分隊平面圖（局長巡視）：在地圖點分隊，右欄顯示分隊內部俯視圖與人力、車輛狀況
 // 車庫依配屬車輛分格（在隊停放、維修中、出勤空格），後方著裝區、值班台、起居室、樓梯與二樓寢室依當班人力擺人；繪製在 stn-draw.js
 // 只讀狀態、不寫入存檔、不消耗模擬亂數；背景小細節見 docs/lore.md（值班台多備的杯子、分隊的狗）
 'use strict';
@@ -125,6 +125,7 @@ function stnViewHTML(si) {
     C.away +
     '</b></div>' +
     '</div>' +
+    (typeof stnActHTML === 'function' ? stnActHTML(si) : '') +
     '<div class="hd mt">配屬車輛（' +
     us.length +
     '）</div><div class="stn-units">';
@@ -144,7 +145,9 @@ function stnViewHTML(si) {
       (cond < 40 ? ' bad' : cond < 60 ? ' mid' : '') +
       '">車況 ' +
       Math.round(cond) +
-      '</span></div>';
+      '</span>' +
+      (typeof stnUnitBtns === 'function' ? stnUnitBtns(u) : '') +
+      '</div>';
   }
   h += '</div>';
   const notes = [];
@@ -159,15 +162,14 @@ function stnViewHTML(si) {
   if (D.vol) notes.push('著裝區最後一格掛著義消的橘色防火衣：入室訓練結訓後，他們常來分隊一起備勤。');
   if (D.fresh) notes.push('新建的分隊，地板還很亮，牆上的編號貼紙是新的。');
   if (notes.length) h += '<div class="sub stn-note">' + notes.map(esc).join('<br>') + '</div>';
-  h +=
-    '<div class="sub stn-note">目前只能查看。人力與勤休在「會計人事」、車輛在「災害搶救科」、送訓在「訓練中心」調整。</div>';
+  h += '<div class="sub stn-note">勤休制度與招募是全局政策，在「會計人事」調整；證照送訓在「訓練中心」。</div>';
   return h;
 }
 
 // ── 共用：擺設條件與出勤判斷（繪製在 stn-draw.js） ──
 
 /** 平面圖畫布高度（px） */
-const STN_H = 340;
+const STN_H = 420;
 
 /** 會隨玩家作為改變的擺設 */
 function stnDecor(si, C) {

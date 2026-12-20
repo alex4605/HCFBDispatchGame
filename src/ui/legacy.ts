@@ -21,6 +21,8 @@ export interface LegacyActs {
   morale: number;
   /** 連任次數（第幾任） */
   term: number;
+  /** 帶便當巡視分隊的累計次數 */
+  visits: number;
 }
 
 /** 讀出目前的作為（沒有存檔時回傳開局狀態） */
@@ -38,6 +40,7 @@ export function legacyActs(): LegacyActs {
     newStn: (S?.nst || nst0) > nst0,
     morale: S?.hr?.morale ?? 70,
     term: S?.term?.n || 1,
+    visits: S?.visit?.tot || 0,
   };
 }
 
@@ -58,6 +61,7 @@ export function legacyShift(a: LegacyActs = legacyActs()): number {
     a.tac >= 1,
     a.tac >= 5,
     a.newStn,
+    a.visits >= 5,
   ].filter(Boolean).length;
   return Math.min(1, time + Math.min(0.5, deeds * 0.1));
 }

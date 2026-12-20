@@ -26,6 +26,7 @@ function drawDeptEms(g, W, H, t) {
   hqDeptShell(g, W, H, {
     accent: ohca ? '#ef4444' : '#38bdf8',
     wallTitle: '緊急救護科 · EMS 醫療指導室',
+    noClock: true,
     wallSub: '救護車待命 ' + idle + '/' + tot + ' 輛 · 全市 EMT-P ' + tp + ' 名',
     wallColor: ohca ? '#f87171' : '#38bdf8',
     leftTxt: '在席：救護科長 1 · 醫指醫師 1 · 教官 1',

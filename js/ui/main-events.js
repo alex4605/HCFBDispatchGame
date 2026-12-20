@@ -64,6 +64,7 @@ const MAIN_CLICK = [
   'stage',
   'syncdrill',
   'flt',
+  'stnv',
   'tctab',
   'cert',
   'emsx',

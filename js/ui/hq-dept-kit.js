@@ -3,7 +3,9 @@
 
 // 通用辦公室地板、外牆、北側螢幕牆與底部狀態列
 function hqDeptShell(g, W, H, opt) {
-  const { accent, wallTitle, wallSub, wallColor, leftTxt, rightTxt, rightColor, alertTint } = opt;
+  const { accent, wallTitle, wallSub, wallColor, leftTxt, rightTxt, rightColor, alertTint, noClock } = opt;
+  const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const night = hr < 6 || hr >= 19;
   g.fillStyle = '#10141a';
   g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(255,255,255,.032)';
@@ -24,11 +26,20 @@ function hqDeptShell(g, W, H, opt) {
     g.fillStyle = alertTint;
     g.fillRect(4, 4, W - 8, H - 8);
   }
+  // 天花板燈光：夜裡辦公區的燈特別明顯
+  for (const fx of [0.28, 0.72]) {
+    const gr = g.createRadialGradient(W * fx, H * 0.52, 4, W * fx, H * 0.52, H * 0.55);
+    gr.addColorStop(0, night ? 'rgba(253,230,138,.07)' : 'rgba(255,255,255,.035)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(4, 4, W - 8, H - 8);
+  }
   g.strokeStyle = accent;
   g.globalAlpha = 0.36;
   g.lineWidth = 1.8;
   g.strokeRect(4, 4, W - 8, H - 8);
   g.globalAlpha = 1;
+  hqWindows(g, W, H, hr);
 
   // 北側局處態勢牆
   const wx = 12,
@@ -49,6 +60,12 @@ function hqDeptShell(g, W, H, opt) {
   g.font = '500 8.5px ' + FONT;
   g.fillStyle = wallColor || accent;
   g.fillText(wallSub, wx + 8, wy + 20.5);
+  // 牆上時鐘（與頂欄遊戲時間一致）：放得下才畫
+  if (!noClock) {
+    g.font = '600 9.5px ' + FONT;
+    const tw = Math.max(g.measureText(wallTitle).width, g.measureText(wallSub).width * 0.95);
+    if (wx + 8 + tw + 34 < wx + ww) hqClock(g, wx + ww - 16, wy + wh / 2, 9.5);
+  }
 
   // 底部同步狀態列
   g.fillStyle = 'rgba(12,15,20,.9)';
@@ -61,6 +78,62 @@ function hqDeptShell(g, W, H, opt) {
   g.textAlign = 'right';
   g.fillStyle = rightColor || '#5dcaa5';
   g.fillText(rightTxt, W - 11, H - 12.5);
+}
+
+// 東西兩側外牆窗戶：白天透亮、傍晚橘、夜裡暗藍帶一點城市燈光
+function hqWindows(g, W, H, hr) {
+  const col =
+    hr >= 7 && hr < 17
+      ? 'rgba(147,197,253,.55)'
+      : hr >= 17 && hr < 19
+        ? 'rgba(251,146,60,.45)'
+        : hr >= 5 && hr < 7
+          ? 'rgba(196,181,253,.4)'
+          : 'rgba(30,58,138,.6)';
+  for (let y = 46; y < H - 30; y += 30) {
+    for (const x of [3, W - 6]) {
+      g.fillStyle = '#0a0d12';
+      g.fillRect(x - 0.5, y - 0.5, 4, 19);
+      g.fillStyle = col;
+      g.fillRect(x, y, 3, 18);
+      if (hr < 5 || hr >= 19) {
+        g.fillStyle = 'rgba(253,224,71,.6)';
+        g.fillRect(x + 1, y + 4 + ((y * 7) % 9), 1, 1);
+      }
+    }
+  }
+}
+
+// 指針時鐘（遊戲時間）
+function hqClock(g, x, y, r) {
+  const min = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 0;
+  g.fillStyle = '#e5e7eb';
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+  g.strokeStyle = '#475569';
+  g.lineWidth = 1;
+  g.stroke();
+  g.fillStyle = '#475569';
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * TAU;
+    g.fillRect(x + Math.cos(a) * (r - 2) - 0.5, y + Math.sin(a) * (r - 2) - 0.5, 1, 1);
+  }
+  const hA = (((min / 60) % 12) / 12) * TAU - Math.PI / 2,
+    mA = ((min % 60) / 60) * TAU - Math.PI / 2;
+  g.strokeStyle = '#111827';
+  g.lineCap = 'round';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + Math.cos(hA) * r * 0.5, y + Math.sin(hA) * r * 0.5);
+  g.stroke();
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + Math.cos(mA) * r * 0.78, y + Math.sin(mA) * r * 0.78);
+  g.stroke();
+  g.lineCap = 'butt';
 }
 
 // 繪製單一局處俯視辦公人員（支援任意朝向 ang 與制服配色）

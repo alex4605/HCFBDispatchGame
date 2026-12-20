@@ -931,6 +931,15 @@ interface GameState {
   stageOpen?: Record<string, number>;
   /** 外部協作默契（js/sim/sync.js）：v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日 */
   sync?: Record<string, { v: number; day: number; got: number; last?: number; drill: number }>;
+  /** 局長巡視分隊（js/ui/stn-act.js）：day/n 當日巡視數、at/fix 各分隊最近巡視與修繕日、tot 累計 */
+  visit?: {
+    day: number;
+    n: number;
+    at: Record<number, number>;
+    fix: Record<number, number>;
+    tot: number;
+    up?: Record<number, Record<string, number>>;
+  };
   /** 局長任期與年度施政目標（js/sim/term.js） */
   term?: {
     n: number;
