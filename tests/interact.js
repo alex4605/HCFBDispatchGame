@@ -6203,5 +6203,54 @@ check(
   stnMail58,
 );
 
+const oldDir59 = (() => {
+  const sb = createAppSandbox({ seed: 59 });
+  return sb.run(`(() => {
+    const o = {};
+    const H = hrEnsure();
+    const keep = { day: S.day, cc: S.cc, mor: H.morale };
+    const first = () => mailLetters()[0] || {};
+    // 老局長第 6 天起每 7 天來一封信，排在最前面；其他天沒有
+    S.cc = Object.assign({}, S.cc, { disp: 2 }); H.morale = 70;
+    S.day = 6; o.d6 = first().tone === 'old';
+    S.day = 7; o.d7none = !mailLetters().some((m) => m.tone === 'old');
+    // 派遣席還是 1 席：問勤指中心，附前往處理的按鈕
+    S.cc = Object.assign({}, S.cc, { disp: 1 }); S.day = 13;
+    const m13 = first();
+    o.cc = m13.tone === 'old' && m13.go && m13.go.tab === 'cc' && /勤指中心/.test(m13.body);
+    // 士氣低：提醒弟兄累了，指向會計人事
+    S.cc = Object.assign({}, S.cc, { disp: 3 }); H.morale = 40; S.day = 20;
+    const m20 = first();
+    o.mor = m20.tone === 'old' && m20.go && m20.go.tab === 'acct:hr';
+    H.morale = 70;
+    // 署名一致、不是請求信
+    o.sign = /退休的老傢伙/.test(m20.body);
+    // 分隊擺設跟著士氣變
+    const si = 3;
+    H.morale = 85; o.poster = stnDecor(si, stnCrew(si)).poster === true;
+    H.morale = 40; o.mess = stnDecor(si, stnCrew(si)).mess === true;
+    S.day = keep.day; S.cc = keep.cc; H.morale = keep.mor;
+    // 出勤準備：只讀，不改車輛狀態
+    const u = S.units.find((v) => v.si === si && v.st === 'idle');
+    const snap = JSON.stringify(u);
+    const st0 = u.st, t0 = u.turn;
+    u.st = 'go'; u.turn = 6;
+    const snap2 = JSON.stringify(u);
+    o.label = stnUnitState(u) === '整裝出勤中' && stnPrep(u);
+    const p1 = stnProg(u); u.turn = 1; const p2 = stnProg(u);
+    o.prog = p1 >= 0 && p2 > p1 && p2 <= 1;
+    u.turn = 6; o.readonly = JSON.stringify(u) === snap2;
+    u.st = st0; u.turn = t0;
+    o.restored = JSON.stringify(u) === snap;
+    o.ok = o.d6 && o.d7none && o.cc && o.mor && o.sign && o.poster && o.mess && o.label && o.prog && o.readonly && o.restored;
+    return o;
+  })()`);
+})();
+check(
+  '59. 退休的老局長偶爾來信關心（第 6 天起每 7 天），內容看派遣席與士氣，問到能處理的事會附按鈕；分隊擺設隨士氣改變；出勤整裝進度只讀不改車輛',
+  oldDir59.ok,
+  oldDir59,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);

@@ -1865,6 +1865,7 @@ declare function sfxCall(lv: number, cat?: string): void;
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;
+declare function sfxStation(cls?: string): void;
 declare function sfxPtt(kind?: string): void;
 declare function sfxLowAir(): void;
 declare function sfxBreach(): void;
@@ -1992,7 +1993,7 @@ declare function mailLetters(): Array<{
   from: string;
   subj: string;
   body: string;
-  tone: 'ask' | 'thanks' | 'worry';
+  tone: 'ask' | 'thanks' | 'worry' | 'old';
   go?: { tab?: string; label: string };
 }>;
 declare function mailHeader(): string;

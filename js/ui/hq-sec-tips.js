@@ -205,7 +205,7 @@ function secMailHTML() {
   if (typeof mailLetters !== 'function') return '';
   const L = mailLetters();
   if (!L.length) return '';
-  const ic = { ask: '✉️', thanks: '💌', worry: '⚠️' };
+  const ic = { ask: '✉️', thanks: '💌', worry: '⚠️', old: '🎣' };
   return (
     '<div class="shopg">📮 局長信箱 <span class="sub">' +
     esc(mailHeader()) +

@@ -22,7 +22,8 @@ function roeChanged(): boolean {
   }
 }
 
-export type MailTone = 'ask' | 'thanks' | 'worry';
+/** old：退休的老局長偶爾來信關心（不在信箱的處理清單內，只是問候） */
+export type MailTone = 'ask' | 'thanks' | 'worry' | 'old';
 
 /** 信件指向的處理位置：tab 為局本部分頁（data-hqtab），沒有 tab 時只顯示提示文字 */
 export interface MailGo {
@@ -240,6 +241,99 @@ const MAIL_SMALL: readonly MailDraft[] = [
   },
 ];
 
+/**
+ * 退休的老局長偶爾來信（第 6 天起每 7 天一封）：釣魚、豆漿、膝蓋，順帶問一句局裡的事
+ * 內容看玩家的作為與交接漣漪：越往後越少提「當年」，越多是在說「你」
+ * 若信裡在問一件玩家能處理的事，一樣附上處理位置
+ */
+export function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
+  if (a.day < 6 || (a.day - 6) % 7 !== 0) return null;
+  const from = '老局長（已退休）';
+  const sign = '\n——退休的老傢伙';
+  const k = 'olddir';
+  // 依狀態挑一件最想問的事
+  if (a.term >= 2)
+    return {
+      k,
+      from,
+      subj: '恭喜續聘',
+      tone: 'old',
+      old:
+        '聽說續聘了。我把當年局長室抽屜裡那包沒拆的茶葉寄過去，放了四年，應該剛好。以後別再叫我老局長了，局裡現在只有一個局長。' +
+        sign,
+    };
+  if (a.tac >= 5)
+    return {
+      k,
+      from,
+      subj: '你也跳下去了',
+      tone: 'old',
+      old:
+        '聽說你這陣子好幾次親自下去指揮。我不唸你，我自己也是這樣。只提醒一句：下去之前，記得留一隻耳朵給勤指中心，那邊半夜只有他們。' +
+        sign,
+    };
+  if (a.disp <= 1 && a.day >= 13)
+    return {
+      k,
+      from,
+      subj: '勤指中心那個位子',
+      tone: 'old',
+      old:
+        '路過勤指中心樓下，燈還是只有一盞亮著。我不是催你，那是我留下來的爛攤子。只是半夜電話一響，我到現在還會醒。' +
+        sign,
+      go: { tab: 'cc', label: '指揮中心：增聘派遣員' },
+    };
+  if (a.morale < 55)
+    return {
+      k,
+      from,
+      subj: '弟兄累了',
+      tone: 'old',
+      old:
+        '去釣魚碰到以前分隊的學弟，他說最近大家都很累。我以前的做法很笨：拎便當去分隊坐一下，聽他們抱怨。你有你的做法，但人累了是真的。' +
+        sign,
+      go: { tab: 'acct:hr', label: '會計人事：勤休制度・超勤費・心理支持' },
+    };
+  if (a.disp >= 2 && a.day < 40)
+    return {
+      k,
+      from,
+      subj: '豆漿多買了一杯',
+      tone: 'old',
+      old:
+        '前幾天半夜拎豆漿去勤指中心，習慣買兩杯，結果兩個位子都有人，第二杯不夠分。這是我這幾年聽過最好的消息。' + sign,
+    };
+  if (a.volTier >= 1)
+    return {
+      k,
+      from,
+      subj: '義消的事',
+      tone: 'old',
+      old:
+        '義消總隊長打電話給我，聲音很高興，說局裡終於讓他們上了入室訓練。這件事我拖了好幾年，謝謝你沒讓它繼續等。' +
+        sign,
+    };
+  const idle: string[] = [
+    '這禮拜去港邊釣魚，三天只釣到一條，還是被貓叼走。退休的日子比我想的長。局裡還好嗎？不用回信，忙你的。',
+    '膝蓋天冷會痛，以前爬雲梯落下的。家裡人叫我少看新聞，但看到港都的火警我還是會數一下派了幾台車。你們處理得很好。',
+    '孫女問我以前是不是英雄，我說不是，英雄都在分隊裡。你有空也去分隊走走，他們會記得局長來過。',
+    '在家整理東西，翻到第一次出勤時的出勤單，字跡都糊了。那時候一台車四個人，現在你們能湊到四個人嗎？別回答，我知道。',
+  ];
+  const now: string[] = [
+    '這禮拜去港邊釣魚，旁邊的阿伯在聊新局長，說最近消防車來得比較快。我沒說話，只是多釣了一個小時。',
+    '前天在菜市場聽到有人說「現在那個局長」，我愣了一下才發現不是在說我。挺好的，就該這樣。',
+    '孫女在新聞上看到你，問我認不認識。我說認識，是接我位子的人，做得比我好。',
+  ];
+  const pool = shift >= 0.6 ? now : idle;
+  return {
+    k,
+    from,
+    subj: shift >= 0.6 ? '近況' : '問候',
+    tone: 'old',
+    old: pool[opHash('olddir|' + a.day) % pool.length] + sign,
+  };
+}
+
 function avgFleetCond(): number {
   const us = opRuntime().S?.units;
   if (!Array.isArray(us)) return 100;
@@ -263,7 +357,10 @@ export function mailLetters(): MailLetter[] {
   // 狀態信太多時每天輪替，避免永遠同幾封
   const rot = list.length > 3 ? a.day % list.length : 0;
   const picked = list.slice(rot).concat(list.slice(0, rot)).slice(0, 3);
-  picked.push(MAIL_SMALL[opHash('mail_s|' + a.day) % MAIL_SMALL.length]);
+  const od = oldDirDraft(a, shift);
+  // 老局長來信那天排在最前面，日常小事那封讓位
+  if (od) picked.unshift(od);
+  else picked.push(MAIL_SMALL[opHash('mail_s|' + a.day) % MAIL_SMALL.length]);
   return picked.map((d) => ({
     k: d.k,
     from: d.from,
