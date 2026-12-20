@@ -222,7 +222,13 @@ function secMailHTML() {
         esc(m.from) +
         '</span></div><div class="mail-bd">' +
         esc(m.body) +
-        '</div></div>',
+        '</div>' +
+        (m.go
+          ? m.go.tab
+            ? '<button class="mail-go trfold" data-hqtab="' + esc(m.go.tab) + '">→ ' + esc(m.go.label) + '</button>'
+            : '<div class="mail-go sub">→ ' + esc(m.go.label) + '</div>'
+          : '') +
+        '</div>',
     ).join('') +
     '</div>'
   );

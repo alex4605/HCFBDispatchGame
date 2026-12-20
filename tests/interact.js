@@ -6169,5 +6169,39 @@ check(
   ending57,
 );
 
+const stnMail58 = (() => {
+  const sb = createAppSandbox({ seed: 58 });
+  return sb.run(`(() => {
+    const o = {};
+    // 局長信箱：各種狀態組合下，所有請求或困擾的信都指向玩家能處理的地方
+    const bad = [];
+    const H = hrEnsure();
+    const keepMor = H.morale;
+    for (const disp of [1, 3, 6]) for (const mor of [40, 70, 90]) for (const day of [3, 12, 40]) {
+      S.day = day; S.cc = Object.assign({}, S.cc, { disp }); H.morale = mor;
+      for (const m of mailLetters()) if ((m.tone === 'ask' || m.tone === 'worry') && !m.go) bad.push(m.k);
+    }
+    H.morale = keepMor;
+    o.mailBad = [...new Set(bad)];
+    o.mailOk = o.mailBad.length === 0;
+    // 分隊平面圖：點分隊座標選得到、右欄有平面圖與車輛
+    const si = 3, sp = SPOT[si];
+    o.hit = stnHit(sp.p[0] + 0.5, sp.p[1] + 0.5, 20) === si;
+    sel = null; selU = null; selStn = si;
+    const html = detailHTML();
+    o.panel = html.includes('stnView') && html.includes(stnName(si)) && html.includes('配屬車輛');
+    sel = S.inc.length ? S.inc[0].id : 12345;
+    detailHTML();
+    o.clear = selStn === null;
+    o.ok = o.mailOk && o.hit && o.panel && o.clear;
+    return o;
+  })()`);
+})();
+check(
+  '58. 局長信箱的請求都有處理方式（附前往處理的按鈕或提示）；地圖點分隊顯示分隊平面圖與人力車輛，選其他東西後自動關閉',
+  stnMail58.ok,
+  stnMail58,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);

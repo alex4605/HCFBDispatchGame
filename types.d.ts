@@ -1987,7 +1987,14 @@ declare function legacyActs(): {
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 declare function legacyNew(shift: number, seed: string): boolean;
 /** 局長信箱（src/ui/mailbox.ts） */
-declare function mailLetters(): Array<{ k: string; from: string; subj: string; body: string; tone: 'ask' | 'thanks' | 'worry' }>;
+declare function mailLetters(): Array<{
+  k: string;
+  from: string;
+  subj: string;
+  body: string;
+  tone: 'ask' | 'thanks' | 'worry';
+  go?: { tab?: string; label: string };
+}>;
 declare function mailHeader(): string;
 declare function isPhone(): boolean;
 /** 雙指縮放／平移（src/ui/pinch.ts） */

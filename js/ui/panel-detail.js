@@ -42,6 +42,11 @@ function detailHTML() {
     const u = S.units.find((x) => x.id === selU);
     if (u) return mm + unitHTML(u);
   }
+  // 分隊平面圖：選了案件、車輛或其他地點就不再顯示
+  if (typeof selStn !== 'undefined' && selStn !== null) {
+    if (sel === null && !selU) return mm + stnViewHTML(selStn);
+    selStn = null;
+  }
   if (sel === SCHOOL_ID) return mm + schoolHTML();
   if (typeof POL_TC_ID !== 'undefined' && sel === POL_TC_ID) return mm + polTcHTML();
   if (typeof MTN_TC_ID !== 'undefined' && sel === MTN_TC_ID) return mm + mtnTcHTML();

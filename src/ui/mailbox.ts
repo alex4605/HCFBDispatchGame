@@ -24,12 +24,19 @@ function roeChanged(): boolean {
 
 export type MailTone = 'ask' | 'thanks' | 'worry';
 
+/** 信件指向的處理位置：tab 為局本部分頁（data-hqtab），沒有 tab 時只顯示提示文字 */
+export interface MailGo {
+  tab?: string;
+  label: string;
+}
+
 export interface MailLetter {
   k: string;
   from: string;
   subj: string;
   body: string;
   tone: MailTone;
+  go?: MailGo;
 }
 
 /** old：老局長時代的說法；now：現任局長時代的說法（省略則兩個時代同一封） */
@@ -40,6 +47,8 @@ interface MailDraft {
   tone: MailTone;
   old: string;
   now?: string;
+  /** 有請求或困擾的信，一定要指向玩家能處理的地方 */
+  go?: MailGo;
 }
 
 function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): MailDraft[] {
@@ -53,6 +62,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長，看到新的作戰規則了。老局長那套用了十幾年，學長們嘴上念，但都在照做。給我們一點時間。',
       now: '局長，新的作戰規則大家已經用順了。上次有學弟問以前是什麼樣子，學長想了半天才想起來。',
+      go: { label: '上方「ROE 規則」可調整或恢復老局長預設' },
     });
   // 勤指中心派遣席
   if (a.disp <= 1 && a.day >= 2)
@@ -63,6 +73,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長您好。老局長在的時候常來坐夜班，我們少一個人他就自己補上。他退休後，夜班真的只剩一席。不是要怪老局長，只是想請您知道：我們撐得住，但撐不久。',
       now: '局長您好。您上任也一段時間了，派遣台還是每班一席。尖峰時段電話一起響，我們只能一通一通接。想請您評估增聘派遣員，我們會把新同事帶好。',
+      go: { tab: 'cc', label: '指揮中心：增聘派遣員' },
     });
   else if (a.disp >= 6)
     o.push({
@@ -89,6 +100,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'worry',
       old: '局長好。老局長以前常說弟兄優先，分隊的人是補起來了，可是超勤一直沒少。最近大家真的很累，能不能請局長看一下勤休制度？',
       now: '局長好。最近分隊的氣氛不太好，超勤一直下不來。我們知道局裡預算有限，只是想讓局長知道，大家快撐不住了。',
+      go: { tab: 'acct:hr', label: '會計人事：勤休制度・超勤費・心理支持' },
     });
   else if (a.morale >= 82)
     o.push({
@@ -107,6 +119,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長您好，我想考 EMT-P 已經三年了。老局長每次都說等人補齊再送，我知道他是為了分隊好，可是我真的很想學。',
       now: '局長您好，我想考 EMT-P 很久了。分隊長說只要局裡開班，他會想辦法調班讓我去。拜託了。',
+      go: { tab: 'train', label: '訓練中心：證照課程與 EMT-P 比例政策' },
     });
   else if (a.cert || a.emtp)
     o.push({
@@ -125,6 +138,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長好。我們義消總隊每年都向老局長爭取入室防護訓練，他每次都說明年。我們不怪他，只是想問：新局長會不會不一樣？',
       now: '局長好。我們義消還是只能在屋外拉水帶。大家都是下了班趕來的，只希望到了現場能真的幫上忙。民力運用科那邊，能不能請局長多看一眼？',
+      go: { tab: 'civil', label: '民力運用科：義消+ 與入室訓練' },
     });
   else if (a.volTier >= 1)
     o.push({
@@ -143,6 +157,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長，以前大案子老局長都會上無線電。現在現場有時候大家會問：局長今天會下來嗎？不是要給您壓力，您有您的做法，只是大家還在習慣。',
       now: '局長，您還沒親自下來指揮過，弟兄們已經不太問了。有人說新局長比較信任現場，我覺得這也很好。',
+      go: { label: '有大案時，從案件詳情進入「⚔ 戰術指揮」（訓練中心第 1～3 關通過後開放）' },
     });
   else if (a.tac >= 5)
     o.push({
@@ -169,6 +184,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'worry',
       old: '局長，分隊的車開了很多年了。老局長說人比車重要，預算都先給人。現在車常出狀況，出勤路上真的會怕。',
       now: '局長，分隊的車最近常出狀況，維修要排很久。出勤路上拋錨的那種感覺，真的不想再有第二次。',
+      go: { tab: 'rescue', label: '災害搶救科：車輛大修・汰換' },
     });
   // 因公傷亡
   if (lod > 0)
@@ -178,35 +194,14 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       subj: '學長的事',
       tone: 'worry',
       old: '局長，學長受傷的事，大家都在等調查結果。不是要追究誰，只是希望這件事被好好地看完，不要只是一份公文。',
+      go: { tab: 'insp', label: '督察室：因公傷亡調查' },
     });
   return o;
 }
 
 /** 平常的小請求，每天輪替一封 */
 const MAIL_SMALL: readonly MailDraft[] = [
-  {
-    k: 'ac',
-    from: '外勤分隊 隊員',
-    subj: '寢室冷氣',
-    tone: 'ask',
-    old: '局長好，分隊寢室的冷氣壞兩年了。老局長有一次半夜來看過，說要修，後來就退休了。',
-    now: '局長好，分隊寢室的冷氣還是壞的。夏天值班真的很難睡，拜託了。',
-  },
-  {
-    k: 'food',
-    from: '外勤分隊 伙食委員',
-    subj: '伙食費',
-    tone: 'ask',
-    old: '局長，分隊的伙食費好幾年沒調了，學長們輪流自掏腰包買菜。不是大事，只是想讓您知道。',
-  },
-  {
-    k: 'coffee',
-    from: '勤指中心 派遣員',
-    subj: '咖啡機',
-    tone: 'ask',
-    old: '局長，勤指中心的咖啡機是老局長自費買的，最近壞了。我們在猜要修，還是等新局長買一台新的（開玩笑的）。',
-    now: '局長，勤指中心的咖啡機又壞了。這次我們決定自己修，不麻煩您了。',
-  },
+  // 日常來信：都是分享或道謝，不提玩家無法處理的請求
   {
     k: 'kid',
     from: '外勤分隊 隊員',
@@ -215,11 +210,33 @@ const MAIL_SMALL: readonly MailDraft[] = [
     old: '局長，上週救出來的那位阿伯，他孫子畫了一張圖送到分隊。我們貼在值班台旁邊了，下次您來分隊可以看看。',
   },
   {
-    k: 'boots',
-    from: '外勤分隊 裝備管理',
-    subj: '消防靴尺寸',
-    tone: 'ask',
-    old: '局長，新進的學弟妹腳比較小，倉庫裡最小號的消防靴還是太大，塞了兩雙襪子出勤。能不能下次採購多備一點小尺寸？',
+    k: 'coffee',
+    from: '勤指中心 派遣員',
+    subj: '咖啡機',
+    tone: 'thanks',
+    old: '局長，勤指中心的咖啡機是老局長自費買的，昨天又壞了。指揮科長自己修好，貼了一張「老局長的，請溫柔」。沒事，只是覺得好笑。',
+    now: '局長，勤指中心的咖啡機又壞了，這次指揮科長修好後貼了一張「請勿用力按」。沒事，只是覺得好笑。',
+  },
+  {
+    k: 'dog',
+    from: '外勤分隊 隊員',
+    subj: '分隊的狗',
+    tone: 'thanks',
+    old: '局長，分隊門口那隻黑狗又回來了，學長幫牠取名叫「水帶」。每次警鈴響，牠都比我們先衝到車庫。沒什麼事，只是想跟您分享。',
+  },
+  {
+    k: 'rookie',
+    from: '外勤分隊 新進隊員',
+    subj: '第一次出勤',
+    tone: 'thanks',
+    old: '局長好，我是今年新進的隊員，昨天第一次跟車出勤。學長說手抖很正常。我想讓局裡知道，我會努力。',
+  },
+  {
+    k: 'fruit',
+    from: '外勤分隊 小隊長',
+    subj: '阿嬤的水果',
+    tone: 'thanks',
+    old: '局長，轄區有位阿嬤每個月都送一箱水果來分隊，說謝謝我們去年救了她家的貓。我們想回送什麼都被拒絕，只好每次出勤經過都按一下喇叭。',
   },
 ];
 
@@ -253,6 +270,7 @@ export function mailLetters(): MailLetter[] {
     subj: d.subj,
     tone: d.tone,
     body: d.now && legacyNew(shift, d.k + '|' + a.day) ? d.now : d.old,
+    ...(d.go ? { go: d.go } : {}),
   }));
 }
 
