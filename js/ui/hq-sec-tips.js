@@ -158,6 +158,48 @@ function secLegacySay() {
   return c.length ? c[S.day % c.length] : '';
 }
 
+/**
+ * 結局：主秘的送別與老局長的電話（評鑑歸零撤換、或任期屆滿未續聘）
+ * 依交接漣漪與玩家作為決定說法，讓玩家留下的痕跡被說出來
+ */
+function secEpilogueLines() {
+  if (typeof legacyActs !== 'function') return [];
+  const a = legacyActs(),
+    sh = legacyShift(a),
+    out = !!(S.term && S.term.out),
+    L = [];
+  L.push(
+    sh < 0.35
+      ? '主秘一邊幫您收拾辦公室一邊說：「太快了。局裡很多人說到『局長』，想到的還是老局長。」'
+      : sh < 0.75
+        ? '主秘一邊幫您收拾辦公室一邊說：「分隊長們說可惜了。大家才剛開始習慣，說『局長』指的是您。」'
+        : '主秘一邊幫您收拾辦公室一邊說：「今天勤指中心交班時，有人說『局長以前會這樣做』——說的是您，不是老局長。」',
+  );
+  if (a.disp >= 6) L.push('「六張派遣桌都坐滿了，出缺牌收在指揮科長的抽屜裡。那是您留下的。」');
+  else if (a.disp <= 1) L.push('「勤指中心的出缺牌還掛著。下一任局長進門，第一眼就會看到。」');
+  else L.push('「勤指中心還有 ' + (6 - a.disp) + ' 張出缺牌，但比您來的時候少了 ' + (a.disp - 1) + ' 張。」');
+  if (a.tac >= 5) L.push('「無線電裡說『局長在線上』，大家想起的會是您的聲音。」');
+  else if (a.tac <= 0) L.push('「您一次也沒下過火場。不過分隊長們說，這段時間派遣順多了。」');
+  L.push(
+    out
+      ? '老局長打電話來：「四年很快吧？」然後說他最近釣到一條很大的魚，問您要不要一起去。'
+      : '老局長打電話來，只問了一句「您還好嗎」。他說他退休前那幾個月，也是這樣被議會追著跑。',
+  );
+  L.push('最後，主秘遞給您一張空白紙條：「老局長留了一張給您。您要不要也留一張，給下一任？」');
+  return L;
+}
+
+/** 連任時主秘的話（任期屆滿獲續聘） */
+function secTermRenewSay() {
+  if (typeof uiToast === 'function')
+    uiToast(
+      '主任秘書',
+      '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
+      'ok',
+      12000,
+    );
+}
+
 /** 局長信箱（老局長任內設立）：隊員寫給局長的信，依目前狀態產生（見 src/ui/mailbox.ts） */
 function secMailHTML() {
   if (typeof mailLetters !== 'function') return '';

@@ -239,6 +239,8 @@ function termReview(T) {
         det + '。新市長' + NM.d + '。',
         'good',
       );
+      // 主秘的話（僅顯示，不影響模擬）
+      if (typeof secTermRenewSay === 'function') secTermRenewSay();
     } else {
       T.out = { day: S.day - 1, met: T.met, max, mayor: M.n };
       S.over = true;

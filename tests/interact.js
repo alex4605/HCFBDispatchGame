@@ -6137,5 +6137,37 @@ check(
   legacy56,
 );
 
+const ending57 = (() => {
+  const sb = createAppSandbox({ seed: 57 });
+  return sb.run(`(() => {
+    const o = {};
+    S.day = 3;
+    o.roeStd = roeLoreNote('std').includes('老局長') && roeLoreQuote('x').includes('老局長');
+    o.roeMine = roeLoreNote('custom').includes('調整過');
+    o.mailNoRoe = !mailLetters().some((m) => m.k === 'roe');
+    const keep = ROE_GLOBAL.doorPass;
+    ROE_GLOBAL.doorPass = 'open';
+    S.day = 9;
+    let seen = false;
+    for (let d = 2; d < 20 && !seen; d++) { S.day = d; seen = mailLetters().some((m) => m.k === 'roe'); }
+    o.mailRoe = seen;
+    ROE_GLOBAL.doorPass = keep;
+    // 結局：撤換時的送別，提到出缺牌與老局長的電話，最後是空白紙條
+    S.day = 20;
+    const L = secEpilogueLines();
+    o.epi = L.length >= 3 && L.some((l) => l.includes('出缺牌')) && L.some((l) => l.includes('老局長打電話')) && L[L.length - 1].includes('紙條');
+    S.over = true;
+    o.panel = detailHTML().includes('epilogue');
+    S.over = false;
+    o.ok = o.roeStd && o.roeMine && o.mailNoRoe && o.mailRoe && o.epi && o.panel;
+    return o;
+  })()`);
+})();
+check(
+  '57. 老局長的作戰規則與結局：ROE 面板標示沿用老局長的規則並附他的話，改過規則後信箱有分隊長來信；結局由主秘送別，提到出缺牌、老局長的電話與留給下一任的紙條',
+  ending57.ok,
+  ending57,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);

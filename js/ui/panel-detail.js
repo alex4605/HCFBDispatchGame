@@ -20,6 +20,13 @@ function detailHTML() {
       '<div style="text-align:center;padding:32px 0"><div style="font-size:17px">' +
       (typeof termOverTitle === 'function' && termOverTitle() ? esc(termOverTitle()) : '評鑑歸零，指揮權移交') +
       '</div>' +
+      (typeof secEpilogueLines === 'function'
+        ? '<div class="epilogue">' +
+          secEpilogueLines()
+            .map((l) => '<p>' + esc(l) + '</p>')
+            .join('') +
+          '</div>'
+        : '') +
       '<div class="sub" style="margin:10px 0">值勤 ' +
       S.day +
       ' 天 · 出勤 ' +

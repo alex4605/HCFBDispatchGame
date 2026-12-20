@@ -623,3 +623,4 @@ header .chip-traffic:hover b{text-decoration:underline}
 .mail-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;margin-bottom:3px}
 .mail-hd .sub{font-size:10.5px}
 .mail-bd{color:var(--fg2)}
+.epilogue{max-width:420px;margin:12px auto 0;text-align:left;font-size:12.5px;line-height:1.7;color:var(--fg2)}.epilogue p{margin:0 0 6px}

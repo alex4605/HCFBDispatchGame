@@ -8,6 +8,19 @@ import { legacyActs, legacyNew, legacyShift } from './legacy';
 import type { LegacyActs } from './legacy';
 
 declare function lodPending(): number;
+declare function roeMatchPreset(cfg: unknown): string;
+declare const ROE_GLOBAL: unknown;
+
+/** 全域作戰規則是否已不是老局長留下的標準版 */
+function roeChanged(): boolean {
+  try {
+    return (
+      typeof roeMatchPreset === 'function' && typeof ROE_GLOBAL !== 'undefined' && roeMatchPreset(ROE_GLOBAL) !== 'std'
+    );
+  } catch {
+    return false;
+  }
+}
 
 export type MailTone = 'ask' | 'thanks' | 'worry';
 
@@ -29,8 +42,18 @@ interface MailDraft {
   now?: string;
 }
 
-function drafts(a: LegacyActs, avgCond: number, lod: number): MailDraft[] {
+function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): MailDraft[] {
   const o: MailDraft[] = [];
+  // 作戰規則：改掉老局長留下的標準版
+  if (roe)
+    o.push({
+      k: 'roe',
+      from: '外勤分隊長',
+      subj: '新的作戰規則',
+      tone: 'ask',
+      old: '局長，看到新的作戰規則了。老局長那套用了十幾年，學長們嘴上念，但都在照做。給我們一點時間。',
+      now: '局長，新的作戰規則大家已經用順了。上次有學弟問以前是什麼樣子，學長想了半天才想起來。',
+    });
   // 勤指中心派遣席
   if (a.disp <= 1 && a.day >= 2)
     o.push({
@@ -219,7 +242,7 @@ export function mailLetters(): MailLetter[] {
   const a = legacyActs();
   const shift = legacyShift(a);
   const lod = typeof lodPending === 'function' ? lodPending() : 0;
-  const list = drafts(a, avgFleetCond(), lod);
+  const list = drafts(a, avgFleetCond(), lod, roeChanged());
   // 狀態信太多時每天輪替，避免永遠同幾封
   const rot = list.length > 3 ? a.day % list.length : 0;
   const picked = list.slice(rot).concat(list.slice(0, rot)).slice(0, 3);
