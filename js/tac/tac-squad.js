@@ -57,7 +57,9 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
       q.task === 'idle' ||
       q.task === 'station')
   ) {
-    q.mk = 0;
+    // 下一步還要穿過危險空間（撤出路線繞經煙熱區）就先別卸下，否則卸下又要停下來接肺力閥，原地打轉
+    const ns = tacNext(B, q);
+    if (!(ns && ns[0] >= 0 && !tacSafe(tacCel(B, ns[0], ns[1])))) q.mk = 0;
   }
   const hv =
     q.task === 'attack' ||

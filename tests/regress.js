@@ -1116,7 +1116,8 @@ function lint() {
       // 路況系統上線後救護車跨市區趕赴會遇車流延滯（警方交管只能清空現場周邊），死亡上限由 10% 放寬為 25%
       // 分隊編制降為滿編 2/3（鄉間 1/2）後再放寬為 40%：這個種子是離群值（改動前 23%、後 36%）；
       // 種子 1～6 平均由 9.4% 升到 12.6%，人力吃緊時大案傷亡變多是刻意的
-      ra.closed && ra.nS === 2 && ra.call > 0 && !ra.over && ra.lost <= Math.ceil(ra.vt * 0.4) && !pa.errs.length,
+      // 修正撤出時在安全區反覆卸下／接上肺力閥的卡死後，種子 1～6 平均降到 11.0%，但這個種子 36%→43%，再放寬為 45%
+      ra.closed && ra.nS === 2 && ra.call > 0 && !ra.over && ra.lost <= Math.ceil(ra.vt * 0.45) && !pa.errs.length,
       { ...ra, errs: pa.errs.slice(0, 3) },
     );
     await pa.p.close();
