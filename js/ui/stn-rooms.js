@@ -48,13 +48,26 @@ function stnRmDesk(g, R, c) {
   g.arc(px, py + 1, 4.5, 0, Math.PI * 2);
   g.fill();
   if (C.deskN) stnPerson(g, px, py, -Math.PI / 2, { i: 0, sit: true, t });
-  else {
+  else if (C.subIn) {
+    // 隊員全出：役男顧值班台
+    stnPerson(g, px, py, -Math.PI / 2, { i: 3, sit: true, t, cloth: 'sub' });
+    g.fillStyle = 'rgba(148,163,184,.9)';
+    g.font = '600 6.5px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('役男留守', px + 4, py + 10);
+  } else {
     g.fillStyle = 'rgba(239,68,68,.85)';
     g.font = '600 7.5px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('無人留守', px + 4, py + 10);
   }
+  // 其他在隊的役男：白天站在櫃台旁幫忙（接電話、帶洽公民眾），夜裡去睡了
+  const night = !!c.night;
+  const extra = night ? 0 : Math.max(0, (C.subIn || 0) - (C.deskN ? 0 : 1));
+  for (let k = 0; k < Math.min(3, extra); k++)
+    stnPerson(g, px + 10 + k * 8, py + 2 + (k % 2) * 3, -Math.PI / 2 + 0.3, { i: 7 + k * 4, t, cloth: 'sub' });
   // 勤務表與證照白板
   stnBox(g, R.x + 4, R.y + R.h - 14, 18, 10, '#e5e7eb', 1);
   g.fillStyle = '#64748b';

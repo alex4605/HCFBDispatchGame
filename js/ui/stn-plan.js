@@ -79,12 +79,13 @@ function stnPlan(L, us, C, D, F, life, bays) {
     bk = 0;
   bays.forEach((b, bi) => {
     const u = b.u;
-    if (!stnPrep(u)) {
+    if (!stnLeave(u)) {
       if (stnUnitWhere(u) === 'out') for (let k = 0; k < hooks[bi].length; k++) taken.add(bi + '|' + k);
       return;
     }
     const p = stnProg(u),
-      tier = u.turnTier || 0;
+      duty = u.st === 'dgo',
+      tier = duty ? 0 : u.turnTier || 0;
     hooks[bi].forEach((hx, i) => {
       const q = p - i * 0.035;
       if (q > 0.45) taken.add(bi + '|' + i);
@@ -126,7 +127,9 @@ function stnPlan(L, us, C, D, F, life, bays) {
         gear = 1;
         walk = true;
       }
-      walkers.push({ x, y, a, gear, walk, i: i + u.id, kit: stnKitOf(u, i) });
+      // 救護車第三人是役男：穿役男服、不著消防衣
+      const sub = !!u.sub && i === hooks[bi].length - 1;
+      walkers.push({ x, y, a, gear: sub || duty ? 0 : gear, walk, i: i + u.id, kit: stnKitOf(u, i), sub });
     });
   });
   return { ready, beds, isVac, sleepIdx, hooks, taken, walkers };
@@ -135,7 +138,9 @@ function stnPlan(L, us, C, D, F, life, bays) {
 /** 此刻分隊在做什麼（平面圖下方一行文字，手機上圖小時用讀的） */
 const STN_MODE_TXT = {
   night: '夜間：值宿留守，其他人休息',
+  roll: '交接點名',
   brief: '勤前教育',
+  check: '早上器材檢查：車輛保養、器材清點、氣瓶充填、救護車消毒補耗材',
   aar: 'AAR 火場檢討',
   clean: '內務打掃',
   gym: '體能訓練',
@@ -144,9 +149,17 @@ const STN_MODE_TXT = {
 function stnNowHTML(si, us) {
   if (us.some(stnPrep)) return '<div class="stn-now hot">🚨 出勤整裝中</div>';
   const st = stnState(si, us);
+  // 公務與例行外出：寫在值班台白板上的去向
+  const outs = [];
+  for (const u of us) {
+    if (u.duty == null || (u.st !== 'dgo' && u.st !== 'duty')) continue;
+    const d = S.duties.find((x) => x.id === u.duty);
+    if (d) outs.push(String(u.cs).slice(-4) + (d.rt ? ' 例行外出：' : ' 公務：') + d.n);
+  }
   const parts = [st.life.gameNight ? '夜間：有人聚在電腦室打遊戲' : STN_MODE_TXT[st.life.mode] || ''];
   if (st.life.afterFire) parts.push('火場衣物清洗、晾水帶');
   if (st.visitor) parts.push('洽公：' + st.visitor.why);
   if (st.vols.length) parts.push('義消 ' + st.vols.length + ' 人協勤');
+  parts.push(...outs);
   return '<div class="stn-now">' + parts.map(esc).join('・') + '</div>';
 }

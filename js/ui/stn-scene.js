@@ -26,7 +26,7 @@ function drawStnView() {
   const { C, D, Lr } = st;
   const L = stnLayout(W, H);
   const preps = us.filter(stnPrep);
-  for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnPrep(u))) STN_T0.delete(id);
+  for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
   let lead = null,
     leadP = 2;
@@ -128,7 +128,16 @@ function drawStnView() {
   if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   const G = stnGear();
-  for (const w of walkers) stnPerson(g, w.x, w.y, w.a, { i: w.i, gear: w.gear, walk: w.walk, t, kit: w.kit, G });
+  for (const w of walkers)
+    stnPerson(g, w.x, w.y, w.a, {
+      i: w.i,
+      gear: w.gear,
+      walk: w.walk,
+      t,
+      kit: w.kit,
+      G,
+      cloth: w.sub ? 'sub' : undefined,
+    });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
 }
 
@@ -180,7 +189,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
   for (const b of bays) {
     const { u, x, y, cx, cy, sz } = b;
     const w = stnUnitWhere(u),
-      prep = stnPrep(u);
+      prep = stnLeave(u);
     if (y < gy + 10) {
       const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' ? 1 : 0;
       g.fillStyle = '#8a8a84';

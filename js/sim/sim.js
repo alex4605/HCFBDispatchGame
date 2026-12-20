@@ -75,6 +75,7 @@ function step0(dt) {
   }
   stepDuties(dt);
   if (typeof hazAuto === 'function') hazAuto();
+  if (typeof stnRtAuto === 'function') stnRtAuto();
   if (!TRAIN.inc) mrStep(dt);
   // 玩家在戰術畫面時，由戰略 AI 代理指揮中心；平時若有增聘派遣員／護理師則由指揮中心人力協助
   if (TAC.open) stratAI(dt);

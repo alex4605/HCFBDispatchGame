@@ -236,6 +236,10 @@ function emsApplyOrderError(inc, err) {
     S.rep = Math.max(0, S.rep - 3);
     if (typeof pubAdd === 'function') pubAdd(-2, '救護國賠');
     if (typeof hrMoraleEv === 'function') hrMoraleEv(-2, '救護國賠');
+    if (typeof stnMorEv === 'function') {
+      const au = S.units.find((x) => x.inc === inc.id && isAmb(x));
+      stnMorEv(stnMorSiOf(au, inc), 'liab', '救護國賠');
+    }
     msg =
       '⚖ 救護國賠：' +
       (inc.addr || '') +

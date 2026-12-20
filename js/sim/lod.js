@@ -65,6 +65,16 @@ function lodRegister(inc, B, q, kind, reasonOverride) {
     );
   const incId = inc ? inc.id : 0;
   const unitId = q ? q.u : 0;
+  // 分隊士氣：出事的分隊另外記一筆（js/sim/hr-stn.js）
+  if (typeof stnMorEv === 'function')
+    stnMorEv(
+      stnMorSiOf(
+        S.units.find((x) => x.id === unitId),
+        inc,
+      ),
+      kind,
+      kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
+    );
   const cs = (q && q.cs) || '執勤人員';
   const incN = (inc && (inc.nm || (KIND[inc.k] && KIND[inc.k].n))) || '外勤勤務';
   const addr = (inc && inc.addr) || '轄區現場';

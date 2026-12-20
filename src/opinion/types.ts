@@ -320,6 +320,7 @@ export interface OpGameStateLike {
   stats?: { tot?: { tac?: number; ok?: number } };
   term?: { n?: number; yr?: number };
   visit?: { tot?: number; meal?: Record<number, number> };
+  stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
   fi?: { cases?: Array<{ st?: string }> };
   gear?: { fire?: { suit?: string } };
   emsFar?: Array<{ t: number; day: number; si: number; h: string; ok: number; pol: number; addr: string }>;

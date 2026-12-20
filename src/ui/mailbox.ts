@@ -241,6 +241,22 @@ function lifeDrafts(a: LegacyActs): MailDraft[] {
       tone: 'thanks',
       old: '局長，新的防火衣真的透氣很多，上週那場火在裡面待了二十分鐘，出來沒有人熱到頭暈。洗衣間的專用洗衣機也很好用。',
     });
+  // 分隊出了大事：分隊長來信，請局長來一趟（巡視時可以親自慰問）
+  const sm = S.stnMor || {};
+  for (const k in sm) {
+    const e = sm[k];
+    if (!e || e.cond || a.day - e.day > 3) continue;
+    o.push({
+      k: 'stnmor',
+      from: '外勤分隊長',
+      subj: '隊上這幾天',
+      tone: 'worry',
+      old:
+        '局長，' + e.why + '之後，隊上這幾天很安靜。大家照常出勤，只是吃飯的時候沒人說話。如果您有空，來坐一下就好。',
+      go: { label: '在地圖點該分隊巡視，可以「親自慰問」' },
+    });
+    break;
+  }
   const ru = S.civ?.sectors?.rural?.youth;
   if (typeof ru === 'number' && ru <= 32 && a.day >= 5)
     o.push({

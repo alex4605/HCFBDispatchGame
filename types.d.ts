@@ -112,6 +112,8 @@ interface Unit {
   load?: number;
   /** 鳳凰救護義消第三人隨車協勤（升級 3 人 ALS 編組與 Scoop & Run） */
   volEms?: number;
+  /** 消防役男隨車（一般救護三人編組，不佔隊員人力；js/sim/hr-stn.js） */
+  sub?: number;
   vstats?: VehicleStats | null;
 }
 
@@ -931,6 +933,12 @@ interface GameState {
   stageOpen?: Record<string, number>;
   /** 外部協作默契（js/sim/sync.js）：v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日 */
   sync?: Record<string, { v: number; day: number; got: number; last?: number; drill: number }>;
+  /** 分隊勤務編組（js/sim/hr-stn.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
+  stnCfg?: Record<number, { order: string[]; amb: boolean }>;
+  /** 分隊事件士氣偏移（js/sim/hr-stn.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
+  stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
+  /** 分隊例行外出排程（js/sim/stn-rt.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
+  rtn?: { day: number; done: Record<number, number>; nextT: number };
   /** 局長巡視分隊（js/ui/stn-act.js）：day/n 當日巡視數、at 各分隊最近巡視日、meal 各分隊最近發加菜金日、tot 累計 */
   visit?: {
     day: number;
@@ -1109,6 +1117,9 @@ interface Incident {
   epaB?: [number, number];
 }
 interface Duty {
+  /** 分隊例行外出種類與分隊（js/sim/stn-rt.js） */
+  rt?: string;
+  si?: number;
   wf?: any;
   ax?: number;
   ay?: number;

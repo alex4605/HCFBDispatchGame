@@ -51,7 +51,7 @@ function incBlockers(i) {
   return out;
 }
 function callsHTML() {
-  const nAll = S.inc.length + S.duties.length + (S.mr || []).length;
+  const nAll = S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
   if (!nAll) out.push('<div class="sub cempty">目前無受理案件，待命監聽 119 進線中…</div>');
   // 依剩餘時間排序，但滑鼠停在列表上時凍結順序、平常每 2 秒才重排，避免點下去的瞬間換位
@@ -149,7 +149,9 @@ function callsHTML() {
         r.need.map((g) => (g.c === 'usar' ? 'USAR' : LB[g.c] || g.c) + '×' + g.n).join('、') +
         '</div></div>',
     );
-  for (const d of S.duties)
+  for (const d of S.duties) {
+    // 分隊例行外出不列在案件清單（地圖上與分隊平面圖看得到）
+    if (d.rt) continue;
     out.push(
       '<div class="call' +
         (sel === d.id ? ' sel' : '') +
@@ -169,6 +171,7 @@ function callsHTML() {
         CODE[d.code].n +
         '</div></div>',
     );
+  }
   return out.join('');
 }
 function logHTML(inc) {

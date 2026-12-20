@@ -562,6 +562,12 @@ function crewUp(u, mode) {
   }
   u.mode = 'BLS';
   u.crew = u.code === '95' ? 3 : 2;
+  // 消防役男隨車：一般救護多一名役男幫忙搬運、壓胸（三人編組），分隊至少留一名顧值班台
+  u.sub = 0;
+  if (u.code === '91' && !u.trainee && typeof stnSubCanRide === 'function' && stnSubCanRide(u.si) && rng() < 0.6) {
+    u.sub = 1;
+    u.crew = 3;
+  }
   u.tp = rng() < (u.code === '95' ? 0.25 : 0.2);
   u.res = false;
   return true;
@@ -574,6 +580,7 @@ function crewDown(u) {
   u.crew = 0;
   u.res = false;
   u.volEms = 0;
+  u.sub = 0;
 }
 function send(inc, u, mode) {
   if (u.lim === 'port' && !isPortInc(inc)) {
@@ -589,8 +596,10 @@ function send(inc, u, mode) {
       '）';
     return false;
   }
+  // 例行外出中改派：人已在車上，不必再檢查分隊人力，出發也快
+  const rtDiv = u.st !== 'idle' && typeof stnRtOf === 'function' && !!stnRtOf(u);
   // 人力：清醒人員立即出動；不足時喚醒勤中休息人員（停休命令期間另有返隊人員補位），再不足則無法出勤
-  const hc = typeof hrCheck === 'function' ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
+  const hc = !rtDiv && typeof hrCheck === 'function' ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
   if (!hc.ok) {
     msg = (SPOT[u.si] ? SPOT[u.si].n + '分隊' : u.cs) + '人力不足，' + u.cs + ' 無法出勤（當班人員皆已出勤）';
     return false;
@@ -602,6 +611,7 @@ function send(inc, u, mode) {
   }
   if (typeof fleetBreak === 'function' && fleetBreak(u)) return false;
   if (!crewUp(u, mode)) return false;
+  if (rtDiv) stnRtDivert(u);
   if (typeof fleetWear === 'function') fleetWear(u);
   u.path = p;
   orientUnitToPath(u, p);
@@ -616,6 +626,10 @@ function send(inc, u, mode) {
             (typeof certNapTurn === 'function' ? certNapTurn(u) : 1),
         )
       : 5 + rng() * 4;
+  if (rtDiv) {
+    u.turn = 1 + rng();
+    radio(inc, u.cs, '中斷例行外出，由現地直接前往。');
+  }
   u.inc = inc.id;
   u.duty = null;
   u.jam = 0;

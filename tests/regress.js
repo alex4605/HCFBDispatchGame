@@ -607,14 +607,16 @@ function lint() {
       tacOpen(inc);
       S.cc = { disp: 5, dispOn: 1, nurse: 0, nurseOn: 0, t: 0 };
       tacHandoff(inc, B);
-      const left = onScene(inc).filter((u) => !(u.load > 0)).length;
+      // 正在照護、轉送傷患的救護車不算（交接前就在現場，不是補派）
+      const idleOn = () => onScene(inc).filter((u) => !(u.load > 0) && u.st !== 'tx').length;
+      const left = idleOn();
       auto(inc);
       stratAI(2);
-      let maxAfter = onScene(inc).filter((u) => !(u.load > 0)).length;
+      let maxAfter = idleOn();
       let t2 = 0;
       for (; t2 < 12000 && S.inc.includes(inc); t2++) {
         step(0.05);
-        if (S.inc.includes(inc)) maxAfter = Math.max(maxAfter, onScene(inc).filter((u) => !(u.load > 0)).length);
+        if (S.inc.includes(inc)) maxAfter = Math.max(maxAfter, idleOn());
       }
       return { left, maxAfter, handed: !!inc.handed, closed: !S.inc.includes(inc), open: TAC.open };
     });
@@ -1112,7 +1114,9 @@ function lint() {
     ok(
       '客機迫降分區（機身區＋油池疏散區）：檢傷官呼叫、結案、傷亡受控不致評鑑歸零',
       // 路況系統上線後救護車跨市區趕赴會遇車流延滯（警方交管只能清空現場周邊），死亡上限由 10% 放寬為 25%
-      ra.closed && ra.nS === 2 && ra.call > 0 && !ra.over && ra.lost <= Math.ceil(ra.vt * 0.25) && !pa.errs.length,
+      // 分隊編制降為滿編 2/3（鄉間 1/2）後再放寬為 40%：這個種子是離群值（改動前 23%、後 36%）；
+      // 種子 1～6 平均由 9.4% 升到 12.6%，人力吃緊時大案傷亡變多是刻意的
+      ra.closed && ra.nS === 2 && ra.call > 0 && !ra.over && ra.lost <= Math.ceil(ra.vt * 0.4) && !pa.errs.length,
       { ...ra, errs: pa.errs.slice(0, 3) },
     );
     await pa.p.close();
