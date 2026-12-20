@@ -159,12 +159,18 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .sec-log{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:3px}
 .sec-lr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
 .sec-lr:last-child{border-bottom:0}
-.save-slot{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin-bottom:5px}
+.save-slot{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;margin-bottom:5px}
+.save-slot.empty{background:transparent;border-style:dashed}
+.save-hd{display:flex;align-items:center;gap:6px;font-size:12px}
+.save-hd .mono{margin-left:auto;font-size:10.5px}
+.save-desc{font-size:11.5px;color:var(--fg2);margin:2px 0 1px;line-height:1.45}
+.save-btns{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}
+.save-btns button{padding:3px 8px;font-size:11.5px}
 .save-slot.on{border-color:var(--blu)}
 .ccwrap{background:#0e1218;border:1px solid var(--line2);border-radius:8px;padding:4px;line-height:0}
 .ccwrap.deptwrap{margin-bottom:7px}
 #ccView{display:block;width:100%;height:252px;border-radius:5px}
-#hqDeptView{display:block;width:100%;height:196px;border-radius:5px}
+#hqDeptView{display:block;width:100%;height:220px;border-radius:5px}
 .hqnewst{width:100%;text-align:left;padding:9px 10px;line-height:1.45;border-color:rgba(233,161,59,.45);background:rgba(233,161,59,.08)}
 .hqnewst:hover:not(:disabled){background:rgba(233,161,59,.16);border-color:var(--amb)}
 .hqnewst{white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;max-width:100%}
@@ -406,10 +412,11 @@ header .chip-traffic:hover b{text-decoration:underline}
  #detail .buy button{min-height:44px}
  #detail #logbox{height:min(38dvh,300px)}
  #ccView{height:210px}
- #hqDeptView{height:176px}
  /* 窄螢幕頂欄：確保右上角 ☰ 選單不被擠出畫面（待命數改看名冊、民意看底部溫度計） */
  @media (max-width:440px){header .chip-idle{display:none}}
- @media (max-width:360px){header .chip-time i{display:none}header .chip{padding:3px 3px}header .chip+.chip{padding-left:3px}header button{padding:4px 6px}#btnSday{max-width:60px}}
+ /* 320 寬的小手機：民意改看溫度計，讓 ☰ 不被擠出畫面 */
+ @media (max-width:340px){header .chip-pub{display:none}header .chip-rep i,header .chip-money i{letter-spacing:0}header button{padding:4px 4px}#btnMobMenu{width:32px}header{gap:3px}}
+ @media (max-width:400px){header .chip-time i{display:none}header .chip{padding:3px 3px}header .chip+.chip{padding-left:3px}header button{padding:4px 6px}#btnSday{max-width:60px}}
  /* 固定底部 4 分頁導覽列（含安全區間距） */
  #mobNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;background:linear-gradient(180deg,#1a1a18 0%,#121211 100%);border-top:1px solid var(--line2);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:3px;z-index:25}
  #mobNav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 2px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--fg2);font-size:11px;line-height:1.1}
@@ -615,3 +622,35 @@ header .chip-traffic:hover b{text-decoration:underline}
 .wsc .wdt>summary{cursor:pointer;color:var(--fg3);font-size:11px}
 .wsc .wbt{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .wsc .wbt button{font-size:12px;padding:2px 6px}
+
+/* 局長信箱（秘書室） */
+.mailbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-bottom:8px}
+.mail{background:var(--pnl2);border:1px solid var(--line);border-left:3px solid #7db3e8;border-radius:var(--r-sm);padding:6px 8px;font-size:12px;line-height:1.5}
+.mail.thanks{border-left-color:var(--grn)}.mail.worry{border-left-color:var(--amb)}
+.mail.old{border-left-color:#c9a66b;background:linear-gradient(180deg,rgba(201,166,107,.08),transparent)}.mail.old .mail-bd{white-space:pre-line;font-style:italic}
+.mail-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;margin-bottom:3px}
+.mail-hd .sub{font-size:10.5px}
+.mail-bd{color:var(--fg2)}
+.epilogue{max-width:420px;margin:12px auto 0;text-align:left;font-size:12.5px;line-height:1.7;color:var(--fg2)}.epilogue p{margin:0 0 6px}
+.mail-go{display:block;margin-top:4px;font-size:11px;text-align:left}button.mail-go{padding:2px 7px}
+
+/* 分隊平面圖（局長巡視第一階段：只看不改） */
+.stnwrap{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin:4px 0 6px}
+.stn-now{font-size:11.5px;color:var(--fg2);margin:-2px 0 6px;padding:3px 8px;border-left:3px solid var(--line2);line-height:1.5}
+.stn-now.hot{color:#fca5a5;border-left-color:#ef4444}
+#stnView{display:block;width:100%;height:500px}
+.stn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.stn-grid>div{background:var(--pnl2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 7px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12px}
+.stn-grid i{font-style:normal;color:var(--fg3);font-size:10.5px;width:100%}
+.stn-warn{color:var(--amb);font-size:11px}
+.stn-units{display:flex;flex-direction:column;gap:3px}
+.stn-u{display:grid;grid-template-columns:72px 1fr auto auto;gap:6px;align-items:center;font-size:12px;padding:3px 7px;background:var(--pnl2);border:1px solid var(--line);border-left:3px solid var(--grn);border-radius:var(--r-sm)}
+.stn-ub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}.stn-ub button{padding:1px 7px;font-size:11px}
+.stn-act{display:flex;flex-direction:column;gap:5px;margin-bottom:6px}.stn-act>button{align-self:flex-start}
+.stn-find{background:var(--pnl2);border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:var(--r-sm);padding:5px 8px;font-size:12px;line-height:1.5}
+.stn-find.ok{border-left-color:var(--grn)}.stn-find button{display:block;margin-top:4px;padding:2px 8px}
+.stn-links{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.stn-links button{padding:2px 8px;font-size:11px}
+.stn-u.out{border-left-color:#7db3e8}.stn-u.fix{border-left-color:var(--amb)}
+.stn-u span{color:var(--fg2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stn-cond{font-size:11px}.stn-cond.mid{color:var(--amb)}.stn-cond.bad{color:var(--red)}
+.stn-note{margin-top:6px;line-height:1.55}

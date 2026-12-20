@@ -931,6 +931,14 @@ interface GameState {
   stageOpen?: Record<string, number>;
   /** 外部協作默契（js/sim/sync.js）：v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日 */
   sync?: Record<string, { v: number; day: number; got: number; last?: number; drill: number }>;
+  /** 局長巡視分隊（js/ui/stn-act.js）：day/n 當日巡視數、at 各分隊最近巡視日、meal 各分隊最近發加菜金日、tot 累計 */
+  visit?: {
+    day: number;
+    n: number;
+    at: Record<number, number>;
+    meal?: Record<number, number>;
+    tot: number;
+  };
   /** 局長任期與年度施政目標（js/sim/term.js） */
   term?: {
     n: number;
@@ -1865,6 +1873,7 @@ declare function sfxCall(lv: number, cat?: string): void;
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;
+declare function sfxStation(cls?: string): void;
 declare function sfxPtt(kind?: string): void;
 declare function sfxLowAir(): void;
 declare function sfxBreach(): void;
@@ -1971,6 +1980,31 @@ declare function speedWatch(st: {
 declare function speedWatchReset(): void;
 /** 手機版面判斷（src/ui/layout.ts） */
 declare const PHONE_MQ: string;
+/** 交接漣漪（src/ui/legacy.ts） */
+declare function legacyActs(): {
+  day: number;
+  disp: number;
+  nurse: number;
+  cert: boolean;
+  emtp: boolean;
+  volTier: number;
+  tac: number;
+  newStn: boolean;
+  morale: number;
+  term: number;
+};
+declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
+declare function legacyNew(shift: number, seed: string): boolean;
+/** 局長信箱（src/ui/mailbox.ts） */
+declare function mailLetters(): Array<{
+  k: string;
+  from: string;
+  subj: string;
+  body: string;
+  tone: 'ask' | 'thanks' | 'worry' | 'old';
+  go?: { tab?: string; label: string };
+}>;
+declare function mailHeader(): string;
 declare function isPhone(): boolean;
 /** 雙指縮放／平移（src/ui/pinch.ts） */
 interface ViewZoom {
@@ -2063,7 +2097,6 @@ declare function trafficPhase(simTime?: number): {
   tide: string;
   tideLabel: string;
 };
-declare function trafficDensityAt(k: number): number;
 declare function trafficDensityXY(x: number, y: number): number;
 declare function trafficUnitSlow(u: Unit, tk: number): number;
 declare function trafficSignalState(

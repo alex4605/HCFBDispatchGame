@@ -20,6 +20,13 @@ function detailHTML() {
       '<div style="text-align:center;padding:32px 0"><div style="font-size:17px">' +
       (typeof termOverTitle === 'function' && termOverTitle() ? esc(termOverTitle()) : '評鑑歸零，指揮權移交') +
       '</div>' +
+      (typeof secEpilogueLines === 'function'
+        ? '<div class="epilogue">' +
+          secEpilogueLines()
+            .map((l) => '<p>' + esc(l) + '</p>')
+            .join('') +
+          '</div>'
+        : '') +
       '<div class="sub" style="margin:10px 0">值勤 ' +
       S.day +
       ' 天 · 出勤 ' +
@@ -34,6 +41,11 @@ function detailHTML() {
   if (selU) {
     const u = S.units.find((x) => x.id === selU);
     if (u) return mm + unitHTML(u);
+  }
+  // 分隊平面圖：選了案件、車輛或其他地點就不再顯示
+  if (typeof selStn !== 'undefined' && selStn !== null) {
+    if (sel === null && !selU) return mm + stnViewHTML(selStn);
+    selStn = null;
   }
   if (sel === SCHOOL_ID) return mm + schoolHTML();
   if (typeof POL_TC_ID !== 'undefined' && sel === POL_TC_ID) return mm + polTcHTML();

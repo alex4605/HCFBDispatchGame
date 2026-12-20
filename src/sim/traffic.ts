@@ -3,106 +3,18 @@
 // 沿路網 BFS 蔓延之事故回堵衝擊波、塞車遲滯消散、BPR 體積延滯降速曲線、受限 A* 避塞改道，
 // 以及中觀幹道路口號誌週期、V2X 緊急優先綠波（EVP）、鳴笛闖紅燈減速確認／車陣卡線與停電全暗路口風險。
 
-export type TrafficTide = 'inbound' | 'outbound' | 'freight' | 'balanced';
-export type TrafficSignalAxis = 'ew' | 'ns';
-export type TrafficSignalState = 'green' | 'red' | 'outage' | 'none';
+import { trafficDrawLayer } from './traffic-draw';
+import { sdayTrafficProfile } from './traffic-sday';
+import type {
+  TrafficJam,
+  TrafficPhaseInfo,
+  TrafficSignalAxis,
+  TrafficSignalState,
+  TrafficUnitLike,
+  TrafficWorldAdapter,
+} from './traffic-types';
 
-export interface TrafficPhaseInfo {
-  id: 'dawn' | 'morning_rush' | 'midday' | 'evening_rush' | 'night' | 'pre_dawn';
-  label: string;
-  base: number;
-  color: string;
-  tide: TrafficTide;
-  tideLabel: string;
-}
-
-export interface TrafficJam {
-  id: number;
-  x: number;
-  y: number;
-  hops: number;
-  radius: number;
-  severity: number; // 0.20 ~ 0.90
-  buildup: number; // 0.35 ~ 1.0 漸進累積係數
-  ttl: number;
-  maxTtl: number;
-  kind: 'rush' | 'work' | 'signal' | 'freight' | 'incident' | 'clearing';
-  label: string;
-  incId?: number;
-}
-
-export interface TrafficUnitLike {
-  id: number;
-  cs: string;
-  code: string;
-  x: number;
-  y: number;
-  st: string;
-  inc: number | null;
-  path: Array<[number, number] | [number, number, number]>;
-  vstats?: { safetyTier?: string; speedMult?: number } | null;
-  jam?: number;
-  /** 路口號誌狀態（0 順行、1 鳴笛路口減速確認／停電警示、2 車陣卡線受阻／未鳴笛停等紅燈） */
-  sigWait?: number;
-  /** 是否正觸發 V2X 緊急優先綠波（EVP） */
-  evp?: number;
-  _rerouteAt?: number;
-  _jamRepAt?: number;
-  _sigStopT?: number;
-  _sigKey?: number;
-  _sigRepAt?: number;
-}
-
-export interface TrafficIncidentLike {
-  id: number;
-  k: string;
-  ax: number;
-  ay: number;
-  pol: number;
-  polAt?: number;
-  pm?: { lvl?: number; [k: string]: unknown };
-  wf?: unknown;
-  /** 車禍道路場面的上游回堵比例（0～1，只有開戰術道路配置時才有） */
-  rdq?: number;
-}
-
-export interface TrafficFacilityLike {
-  p?: readonly [number, number] | null;
-  cells?: ReadonlyArray<readonly [number, number]>;
-}
-
-export interface TrafficWorldAdapter {
-  N: number;
-  CITY: number;
-  dayLen?: number;
-  getOX: () => number;
-  getOY: () => number;
-  RD: Uint8Array;
-  HWL: Uint8Array;
-  TR: Uint8Array;
-  RG?: Uint8Array;
-  MULT: readonly number[];
-  getRC: () => readonly number[];
-  getRR: () => readonly number[];
-  getIncidents: () => readonly TrafficIncidentLike[];
-  getHospitals?: () => readonly TrafficFacilityLike[];
-  getStations?: () => readonly TrafficFacilityLike[];
-  getUnits?: () => readonly TrafficUnitLike[];
-  getSdayKind: () => string | null;
-  getSdayLevel?: () => number;
-  isOutageAt?: (x: number, y: number) => boolean;
-  getSimTime: () => number;
-  getSeed: () => number;
-  modeOf: (code: string) => number;
-  isBig: (code: string) => boolean;
-  canEnter: (c: number, mode: number) => boolean;
-  linkOK: (a: number, b: number) => boolean;
-  /** 該格往 DIRS[d] 方向是否被分隔島擋住（地面平行並排道路） */
-  medianCut?: (k: number, d: number) => boolean;
-  onJamRadio?: (u: TrafficUnitLike, tk: number, jamLv: number, dens: number) => void;
-  onRerouteRadio?: (u: TrafficUnitLike, savedPct: number) => void;
-  onSignalRadio?: (u: TrafficUnitLike, tk: number, kind: 'outage' | 'queue') => void;
-}
+export type * from './traffic-types';
 
 const DEFAULT_DAY_LEN = 360;
 const SIGNAL_CYCLE = 24; // 幹道號誌週期（秒）：0~10.5 東西綠、10.5~12 清道、12~22.5 南北綠、22.5~24 清道
@@ -591,133 +503,6 @@ function applyRoadSpillback(grid: Float32Array, jam: TrafficJam): void {
   }
 }
 
-interface SdayTrafficProfile {
-  demandMul: number;
-  capMul: number;
-  baseAdd: number;
-  minFloor: number;
-  maxJams: number;
-  clearRate: number;
-  hudLabel: string;
-  hudColor: string;
-}
-
-/** 依目前啟用中之特殊日類型與規模回傳背景車流調整曲線（平時回傳 null，確保正常日運算完全不變） */
-function sdayTrafficProfile(sdayK: string | null, sdayLv: number): SdayTrafficProfile | null {
-  if (!sdayK) return null;
-  const sev = sdayLv >= 1;
-  if (sdayK === 'typhoon') {
-    // 颱風天：重大／強烈颱風多停班課避風雨、車流極為稀少；輕度颱風車流略減
-    return sev
-      ? {
-          demandMul: 0.2,
-          capMul: 0.82,
-          baseAdd: 0,
-          minFloor: 0.02,
-          maxJams: 0,
-          clearRate: 2.5,
-          hudLabel: '強颱稀少',
-          hudColor: '#38d39f',
-        }
-      : {
-          demandMul: 0.62,
-          capMul: 0.86,
-          baseAdd: 0.03,
-          minFloor: 0.04,
-          maxJams: 1,
-          clearRate: 1.5,
-          hudLabel: '颱風減量',
-          hudColor: '#60a8ff',
-        };
-  }
-  if (sdayK === 'resilience') {
-    // 城鎮韌性防空演習：街道管制淨空、車流大幅稀少
-    return {
-      demandMul: sev ? 0.22 : 0.36,
-      capMul: 1.0,
-      baseAdd: 0,
-      minFloor: 0.02,
-      maxJams: 0,
-      clearRate: 3.0,
-      hudLabel: sev ? '演習淨空' : '演習管制',
-      hudColor: '#60a8ff',
-    };
-  }
-  if (sdayK === 'rain') {
-    // 超大豪雨民眾減少外出但低窪積水降速；一般大雨通勤壅塞緩行
-    return sev
-      ? {
-          demandMul: 0.64,
-          capMul: 0.78,
-          baseAdd: 0.06,
-          minFloor: 0.04,
-          maxJams: 2,
-          clearRate: 1.2,
-          hudLabel: '豪雨減量',
-          hudColor: '#f2b138',
-        }
-      : {
-          demandMul: 1.08,
-          capMul: 0.84,
-          baseAdd: 0.08,
-          minFloor: 0.05,
-          maxJams: 3,
-          clearRate: 1.0,
-          hudLabel: '雨天緩行',
-          hudColor: '#f2b138',
-        };
-  }
-  if (sdayK === 'quake') {
-    // 強震後多數市民離路避災，但橋梁／匝道與災點周邊仍易壅塞
-    return sev
-      ? {
-          demandMul: 0.5,
-          capMul: 0.76,
-          baseAdd: 0.04,
-          minFloor: 0.03,
-          maxJams: 3,
-          clearRate: 1.3,
-          hudLabel: '震後避災',
-          hudColor: '#f2b138',
-        }
-      : {
-          demandMul: 0.84,
-          capMul: 0.84,
-          baseAdd: 0.08,
-          minFloor: 0.05,
-          maxJams: 3,
-          clearRate: 1.0,
-          hudLabel: '震後警戒',
-          hudColor: '#f2b138',
-        };
-  }
-  if (sdayK === 'outage') {
-    return {
-      demandMul: sev ? 1.05 : 1.0,
-      capMul: sev ? 0.88 : 0.94,
-      baseAdd: sev ? 0.18 : 0.14,
-      minFloor: 0.05,
-      maxJams: 4,
-      clearRate: 1.0,
-      hudLabel: '號誌停電',
-      hudColor: '#f05a54',
-    };
-  }
-  if (sdayK === 'wildfire') {
-    return {
-      demandMul: sev ? 0.86 : 0.94,
-      capMul: sev ? 0.96 : 1.0,
-      baseAdd: sev ? 0.02 : 0,
-      minFloor: 0.04,
-      maxJams: 2,
-      clearRate: 1.0,
-      hudLabel: sev ? '山火警戒' : '',
-      hudColor: sev ? '#f2b138' : '',
-    };
-  }
-  return null;
-}
-
 function spawnDynamicJam(): void {
   if (!world || !busyNodes.length) return;
   const phase = trafficPhase();
@@ -969,11 +754,6 @@ export function trafficRebuildGrid(instant = true): void {
 
   cityAvgDensity = cnt ? sum / cnt : phase.base;
   congestedRatio = cnt ? congested / cnt : 0;
-}
-
-export function trafficDensityAt(k: number): number {
-  if (k < 0 || k >= densityGrid.length) return 0;
-  return densityGrid[k];
 }
 
 export function trafficDensityXY(x: number, y: number): number {
@@ -1568,7 +1348,7 @@ export function trafficSnapshot(): {
   };
 }
 
-/** 在戰略地圖畫布上繪製即時路況色帶（按「路況」按鈕開啟）、幹道路口號誌／EVP 綠波與壅塞熱點標記 */
+/** 在戰略地圖畫布上繪製即時路況色帶（按「路況」按鈕開啟）與壅塞熱點標記（實作在 traffic-draw.ts） */
 export function trafficDrawMap(
   ctx: CanvasRenderingContext2D,
   c: number,
@@ -1577,74 +1357,5 @@ export function trafficDrawMap(
   y0: number,
   y1: number,
 ): void {
-  if (!world || !densityGrid.length) return;
-  const { N, RD, HWL } = world;
-  ctx.save();
-
-  // 1. 開啟「路況」圖層時，依道路等級與即時負荷繪製清晰的交通壅塞色帶
-  if (mapTrafficOnState) {
-    for (let x = x0; x <= x1; x++) {
-      for (let y = y0; y <= y1; y++) {
-        const k = x * N + y;
-        const r = RD[k];
-        if (!r && !HWL[k]) continue;
-        if (r === 1 || r === 5) continue;
-        const d = densityGrid[k];
-        if (d < 0.28) ctx.fillStyle = 'rgba(56, 211, 159, 0.24)';
-        else if (d < 0.48) ctx.fillStyle = 'rgba(242, 177, 56, 0.36)';
-        else if (d < 0.68) ctx.fillStyle = 'rgba(249, 115, 22, 0.50)';
-        else ctx.fillStyle = 'rgba(240, 90, 84, 0.64)';
-
-        // 幹道／橋梁／匝道／國道色帶略寬，一般道路保持精簡
-        const isMain = r === 3 || r === 4 || r === 6 || r === 7 || Boolean(HWL[k]);
-        const pad = Math.max(0.8, c * (isMain ? 0.16 : 0.26));
-        const sz = Math.max(1.5, c - pad * 2);
-        ctx.fillRect(x * c + pad, y * c + pad, sz, sz);
-      }
-    }
-    // 路口紅綠燈僅於最放大圖層由 js/render/map-signals.js 繪製，中低倍率僅顯示車流色帶與回堵熱點
-  }
-
-  // 2. 壅塞熱點標示（開啟路況圖層時顯示全部熱點與嚴重度；未開時只顯示重大事故回堵警示環）
-  for (let i = 0; i < jams.length; i++) {
-    const jam = jams[i];
-    if (jam.x < x0 - 6 || jam.x > x1 + 6 || jam.y < y0 - 6 || jam.y > y1 + 6) continue;
-    const effSev = jam.severity * jam.buildup;
-    if (!mapTrafficOnState && (jam.kind !== 'incident' || effSev < 0.55)) continue;
-    const jx = (jam.x + 0.5) * c;
-    const jy = (jam.y + 0.5) * c;
-    const rad = Math.max(10, jam.radius * c * 0.55);
-
-    const strokeCol =
-      jam.kind === 'incident'
-        ? 'rgba(240, 90, 84, 0.62)'
-        : jam.kind === 'clearing'
-          ? 'rgba(96, 168, 255, 0.50)'
-          : 'rgba(242, 177, 56, 0.58)';
-    ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = mapTrafficOnState ? 1.8 : 1.25;
-    ctx.setLineDash(jam.kind === 'clearing' ? [3, 4] : [4, 3]);
-    ctx.beginPath();
-    ctx.arc(jx, jy, rad, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (mapTrafficOnState && c >= 9) {
-      const pct = Math.min(99, Math.max(15, Math.round(effSev * 100)));
-      const txt = `${jam.label} ${pct}%`;
-      ctx.font = '600 10px "Noto Sans TC", sans-serif';
-      const tw = ctx.measureText(txt).width + 10;
-      ctx.fillStyle = 'rgba(19, 23, 29, 0.90)';
-      ctx.fillRect(jx - tw / 2, jy - 18, tw, 15);
-      ctx.strokeStyle = jam.kind === 'incident' ? '#f05a54' : jam.kind === 'clearing' ? '#60a8ff' : '#f2b138';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(jx - tw / 2, jy - 18, tw, 15);
-      ctx.fillStyle = '#f1f5f9';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(txt, jx, jy - 10.5);
-    }
-  }
-
-  ctx.restore();
+  trafficDrawLayer(ctx, c, x0, x1, y0, y1, { world, densityGrid, jams, on: mapTrafficOnState });
 }

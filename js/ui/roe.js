@@ -72,6 +72,29 @@ const ROE_PRESETS = [
     },
   },
 ];
+/**
+ * 背景（docs/lore.md）：全局的標準作戰規則是老局長幾十年火場經驗留下的
+ * 交接漣漪（legacyShift）越高，越少提到老局長
+ */
+function roeOldEra() {
+  return typeof legacyShift !== 'function' || legacyShift() < 0.7;
+}
+function roeLoreNote(pre) {
+  const old = roeOldEra();
+  const t =
+    pre === 'std'
+      ? old
+        ? '目前沿用老局長留下的作戰規則：他幾十年火場經驗訂下來的，全局用到現在。'
+        : '目前沿用局裡的標準作戰規則（老局長時代訂的）。'
+      : old
+        ? '您已調整過老局長留下的作戰規則。「恢復老局長預設」可以改回來。'
+        : '目前是您調整過的作戰規則。';
+  return '<div class="sub roelore">📜 ' + t + '</div>';
+}
+function roeLoreQuote(q) {
+  return roeOldEra() ? '<div class="sub roelore">' + q + '——老局長</div>' : '';
+}
+
 function roeMatchPreset(cfg) {
   for (const p of ROE_PRESETS) {
     if (Object.keys(p.v).every((k) => cfg[k] === p.v[k])) return p.id;
@@ -257,7 +280,7 @@ function roeHTML() {
         ? '<button data-roeact="toGlobal" title="存為所有新案件預設">存為全域預設</button><button data-roeact="fromGlobal" title="還原為全域預設">還原全域預設</button>'
         : '<button data-roeact="applyInc" title="套用至目前進行中案件">套用到本案</button>') +
       '</div>'
-    : '<div class="roescope"><span class="sub">全域預設政策：套用於所有新進入戰術指揮之案件，現場仍可隨時單案微調。</span><span class="sp"></span><button data-roeact="resetDef">恢復出廠預設</button></div>';
+    : '<div class="roescope"><span class="sub">全域預設政策：套用於所有新進入戰術指揮之案件，現場仍可隨時單案微調。</span><span class="sp"></span><button data-roeact="resetDef" title="恢復為局裡沿用多年的標準作戰規則">恢復老局長預設</button></div>';
   const presetBar =
     '<div class="roepre"><span class="roeprel">快捷作戰方案</span>' +
     ROE_PRESETS.map(
@@ -285,6 +308,7 @@ function roeHTML() {
     '<div class="roehd"><div><span class="hd" style="margin:0">作戰規則（ROE）戰術指揮中心</span><div class="sub">' +
     (isInc ? '編輯範圍：單案即時政策 · 立即生效於現場小組' : '編輯範圍：全域預設政策 · 自動保存於本機') +
     '</div></div><button data-roeclose="1">關閉</button></div>' +
+    roeLoreNote(curPre) +
     scopeBar +
     presetBar +
     '<div class="roegrid">' +
@@ -329,6 +353,7 @@ function roeHTML() {
       ['hold', '待機回報', '暫停前進並標記門鎖，待指揮官指示'],
     ]) +
     '</div></div>' +
+    roeLoreQuote('「隨手關門。我看過太多次門沒關，火從走廊追上來。」「破鎖不破板，門還能關。」') +
     '</section>' +
     '<section class="roesec">' +
     '<div class="roet"><span>情境四 · 入室戰術與高溫防呆</span><span class="sub">平衡推進速度與爆燃防護</span></div>' +

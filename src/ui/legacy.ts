@@ -1,0 +1,72 @@
+// 交接漣漪（見 docs/lore.md）：「老局長」三個字隨時間與玩家作為淡出，世界逐漸改談現任局長
+// 只讀取存檔狀態推算，不寫入存檔、不消耗模擬亂數
+
+import { opHash, opVolStrength } from '../opinion/helpers';
+import { opRuntime } from '../opinion/types';
+
+declare const NST0: number | undefined;
+
+/** 玩家在任內做過、會被局裡記住的事 */
+export interface LegacyActs {
+  day: number;
+  /** 增聘派遣員（開局 1 席） */
+  disp: number;
+  nurse: number;
+  cert: boolean;
+  emtp: boolean;
+  volTier: number;
+  /** 親自戰術指揮結案的次數 */
+  tac: number;
+  newStn: boolean;
+  morale: number;
+  /** 連任次數（第幾任） */
+  term: number;
+  /** 帶便當巡視分隊的累計次數 */
+  visits: number;
+}
+
+/** 讀出目前的作為（沒有存檔時回傳開局狀態） */
+export function legacyActs(): LegacyActs {
+  const S = opRuntime().S;
+  const nst0 = typeof NST0 === 'number' ? NST0 : 16;
+  return {
+    day: S?.day || 1,
+    disp: S?.cc?.disp ?? 1,
+    nurse: S?.cc?.nurse ?? 0,
+    cert: Boolean(S?.cert?.lastOpen),
+    emtp: Boolean(S?.hr?.emtp && S.hr.emtp !== 'keep'),
+    volTier: S ? opVolStrength().tier : 0,
+    tac: S?.stats?.tot?.tac || 0,
+    newStn: (S?.nst || nst0) > nst0,
+    morale: S?.hr?.morale ?? 70,
+    term: S?.term?.n || 1,
+    visits: S?.visit?.tot || 0,
+  };
+}
+
+/**
+ * 世界談論現任局長的程度（0 = 大家還在講老局長，1 = 說到「局長」就是你）
+ * 時間佔一半（約 50 天走完），另一半看作為：每做一件會被記住的事 +0.1；連任後直接是 1
+ */
+export function legacyShift(a: LegacyActs = legacyActs()): number {
+  if (a.term >= 2) return 1;
+  const time = Math.min(1, Math.max(0, (a.day - 1) / 50)) * 0.5;
+  const deeds = [
+    a.disp >= 2,
+    a.disp >= 4,
+    a.nurse >= 1,
+    a.cert,
+    a.emtp,
+    a.volTier >= 1,
+    a.tac >= 1,
+    a.tac >= 5,
+    a.newStn,
+    a.visits >= 5,
+  ].filter(Boolean).length;
+  return Math.min(1, time + Math.min(0.5, deeds * 0.1));
+}
+
+/** 這一則要用現任局長的說法嗎？依 shift 機率決定，同一個 seed 結果固定 */
+export function legacyNew(shift: number, seed: string): boolean {
+  return opHash('lg|' + seed) / 4294967296 < shift;
+}

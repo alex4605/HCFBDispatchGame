@@ -26,6 +26,7 @@ function drawDeptEms(g, W, H, t) {
   hqDeptShell(g, W, H, {
     accent: ohca ? '#ef4444' : '#38bdf8',
     wallTitle: '緊急救護科 · EMS 醫療指導室',
+    noClock: true,
     wallSub: '救護車待命 ' + idle + '/' + tot + ' 輛 · 全市 EMT-P ' + tp + ' 名',
     wallColor: ohca ? '#f87171' : '#38bdf8',
     leftTxt: '在席：救護科長 1 · 醫指醫師 1 · 教官 1',
@@ -210,30 +211,30 @@ function drawDeptRescue(g, W, H, t) {
   g.setLineDash([]);
   hqTxt(g, alarm ? '維修車道 · 緊急歸建' : '維修車道 · 例行保養', bx + bw / 2, 51, alarm ? '#fca5a5' : '#fde68a', 7.5);
   const vx = bx + bw / 2 - 6,
-    vy = 96,
-    vl = Math.min(110, bw - 34),
-    vw = 30;
-  // 車身
-  hqBox(g, vx - vl / 2, vy - vw / 2, vl, vw, '#b91c1c', '#fecaca', 3);
-  // 器材箱捲門分隔
-  g.strokeStyle = 'rgba(0,0,0,.35)';
-  g.lineWidth = 1;
-  for (let k = 1; k < 4; k++) {
-    g.beginPath();
-    g.moveTo(vx - vl / 2 + (k * vl * 0.7) / 4, vy - vw / 2);
-    g.lineTo(vx - vl / 2 + (k * vl * 0.7) / 4, vy + vw / 2);
-    g.stroke();
+    vy = 96;
+  // 維修中的車：全市車況最差的救災車（沒有就用一台預設水箱車），用戰術模式同一套車輛圖
+  let rv = null;
+  for (const u of S.units) {
+    if (u.gone || u.hq || u.code === '91' || u.code === '95' || u.code === '99' || u.code === '警') continue;
+    if (typeof fleetCond === 'function' && (!rv || fleetCond(u) < fleetCond(rv))) rv = u;
   }
-  // 駕駛室：保養時前傾（露出引擎），趕修時復位且警示燈閃
-  const cab = vl * 0.26,
-    tilt = alarm ? 0 : 10 + Math.sin(t * 0.5) * 1;
-  if (!alarm) hqBox(g, vx + vl / 2 - cab, vy - vw / 2 + 4, cab - 2, vw - 8, '#374151', '#6b7280', 2);
-  hqBox(g, vx + vl / 2 - cab + tilt, vy - vw / 2, cab, vw, '#991b1b', '#fecaca', 3);
-  const fl = Math.sin(t * 9) > 0;
-  g.fillStyle = alarm ? (fl ? '#ef4444' : '#3b82f6') : '#4b5563';
-  g.fillRect(vx + vl / 2 - cab + tilt + 2, vy - vw / 2 + 2, 3, vw / 2 - 2);
-  g.fillStyle = alarm ? (fl ? '#3b82f6' : '#ef4444') : '#4b5563';
-  g.fillRect(vx + vl / 2 - cab + tilt + 2, vy, 3, vw / 2 - 2);
+  const ru = rv
+    ? alarm
+      ? Object.assign({}, rv, { st: 'go' })
+      : Object.assign({}, rv, { st: 'oos' })
+    : { code: '11', id: -1, st: alarm ? 'go' : 'oos' };
+  const len = (typeof TAC_VLEN !== 'undefined' && TAC_VLEN[ru.code]) || 8;
+  const want = Math.min(110, bw - 34);
+  const [vl, vw] = typeof tacVehDim === 'function' ? tacVehDim(ru.code, want / len, 0, ru) : [want, 30];
+  // 駕駛室：保養時前傾露出引擎（車頭前方的引擎艙）
+  const cab = vl * 0.22;
+  if (!alarm) hqBox(g, vx + vl / 2 - cab, vy - vw / 2 + 3, cab + 6, vw - 6, '#374151', '#6b7280', 2);
+  g.save();
+  g.translate(vx, vy);
+  if (typeof tacVeh === 'function') tacVeh(g, ru, S.t || t, vl, vw, 0);
+  else hqBox(g, -vl / 2, -vw / 2, vl, vw, '#b91c1c', '#fecaca', 3);
+  g.restore();
+  if (rv) hqTxt(g, rv.cs + ' · 車況 ' + Math.round(fleetCond(rv)), vx, vy + vw / 2 + 22, 'rgba(226,232,240,.75)', 6.5);
   // 技士：保養時蹲在引擎旁（火花）；趕修時走向駕駛座
   if (!alarm) {
     const tx0 = vx + vl / 2 - cab + 4,

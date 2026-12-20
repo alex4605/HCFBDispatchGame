@@ -173,7 +173,7 @@ function saveApply(snap) {
 }
 
 /** 存檔格數；第 1 格沿用舊版存檔鍵，升級前的存檔不會遺失 */
-const SAVE_SLOTS = 3;
+const SAVE_SLOTS = 4;
 const saveKey = (slot) => (slot > 1 ? SAVE_KEY + '.' + slot : SAVE_KEY);
 /** 自動存檔寫入的格子（讀檔時改為該格） */
 let saveSlot = 1;
@@ -241,7 +241,7 @@ function saveStamp(ts) {
 
 let savePend = null;
 
-/** 秘書室的存檔區塊：三格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格 */
+/** 秘書室的存檔區塊：四格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格 */
 function saveHTML() {
   let pend = '';
   if (savePend) {
@@ -269,39 +269,32 @@ function saveHTML() {
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
     const cur = i === saveSlot;
+    // 空白格只留「存到此格」與「設為自動存檔」；有存檔的格子第二行放進度摘要
     rows +=
       '<div class="save-slot' +
       (cur ? ' on' : '') +
-      '"><div class="sec-lr"><span><b>第 ' +
+      (v ? '' : ' empty') +
+      '"><div class="save-hd"><b>第 ' +
       i +
       ' 格</b>' +
-      (cur ? ' <span class="tag" style="background:var(--blu)">自動存檔</span>' : '') +
-      ' ' +
-      (v ? saveDesc(v) : '<span class="sub">空白</span>') +
-      '</span><span class="mono">' +
-      (v ? saveStamp(v.ts) : '') +
-      '</span></div>' +
-      '<div class="row" style="justify-content:flex-start;gap:6px;padding:2px 0 0;flex-wrap:wrap">' +
+      (cur ? '<span class="tag" style="background:var(--blu)">自動存檔</span>' : '') +
+      (v ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>' : '<span class="sub">空白</span>') +
+      '</div>' +
+      (v ? '<div class="save-desc">' + saveDesc(v) + '</div>' : '') +
+      '<div class="save-btns">' +
       '<button data-save="save:' +
       i +
       '"' +
       (cur ? ' class="on"' : '') +
       '>💾 存到此格</button>' +
-      '<button data-save="load:' +
-      i +
-      '"' +
-      (v ? '' : ' disabled') +
-      '>讀取</button>' +
+      (v ? '<button data-save="load:' + i + '">讀取</button>' : '') +
       (cur ? '' : '<button data-save="auto:' + i + '">設為自動存檔</button>') +
-      '<button data-save="del:' +
-      i +
-      '"' +
-      (v ? '' : ' disabled') +
-      '>刪除</button></div></div>';
+      (v ? '<button data-save="del:' + i + '">刪除</button>' : '') +
+      '</div></div>';
   }
   const nAct = (S.inc || []).length;
   return (
-    '<div class="shopg">存檔管理 <span class="sub">（三格存檔；每日結算自動存到標示「自動存檔」的格子）</span></div>' +
+    '<div class="shopg">存檔管理 <span class="sub">（四格存檔；每日結算自動存到標示「自動存檔」的格子）</span></div>' +
     '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:6px;line-height:1.55">存檔只保存「生涯」：日數、經費、評鑑、車隊與分隊、改裝、訓練、自訂 ARR 等。<b>進行中的案件與在外車輛不會存入</b>，讀檔後從該日開頭、車輛全數在隊重新開始。' +
     (nAct ? '目前有 <b>' + nAct + '</b> 件進行中案件；想保留完整局面，建議處理完再存，或等每日結算自動存檔。' : '') +
     '</div>' +

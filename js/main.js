@@ -154,6 +154,7 @@ function ui() {
       const follow = !lb || lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 6;
       dh = c;
       morph($('detail'), c);
+      if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
       if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
         if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
         else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
@@ -660,6 +661,20 @@ cv.addEventListener('pointerup', (e) => {
     if (isMob()) setMobTab('detail');
     return;
   }
+  // 點到分隊：右欄顯示分隊平面圖（只看不改）
+  if (best === null && typeof stnHit === 'function') {
+    const si = stnHit(x, y, c);
+    if (si !== null) {
+      sel = null;
+      selU = null;
+      selStn = si;
+      dirty();
+      ui();
+      if (isMob()) setMobTab('detail');
+      return;
+    }
+  }
+  if (typeof selStn !== 'undefined') selStn = null;
   sel = best;
   selU = null;
   const bi = S.inc.find((i) => i.id === best);
@@ -872,7 +887,7 @@ function loop(ts) {
         if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
           if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
           else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
-        }
+        } else if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
       }
     }
     if (typeof sirenTick === 'function') sirenTick();

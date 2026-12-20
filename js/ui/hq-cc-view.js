@@ -1,4 +1,5 @@
-// 局本部・救災救護指揮中心（119 CAD）室內俯視圖繪製（6 席派遣員＋紅黃藍三色柱狀燈號＋主管席＋2 席分流護理師）
+// 局本部・救災救護指揮中心（119 CAD）室內俯視圖繪製（6 席派遣員＋紅黃藍三色柱狀燈號＋指揮科長席＋2 席分流護理師）
+// 背景（docs/lore.md）：派遣席編制六席，這幾年出缺沒補，空桌掛「出缺」牌；局長坐鎮時站在指揮科長身後拍板
 'use strict';
 
 // 繪製單一俯視坐姿人員（面向北方螢幕牆；role: 'chief' | 'disp' | 'nurse'）
@@ -125,7 +126,7 @@ function ccDrawStackLight(g, lx, ly, state, t, idx) {
 
 // 繪製單一作業席位（空席或有人入座；派遣席附掛三色柱狀燈號）
 function ccDrawDesk(g, x, y, w, h, opt) {
-  const { label, occ, role, t, idx, busy, accent, light, compact } = opt;
+  const { label, occ, role, t, idx, busy, accent, light, compact, vac } = opt;
   const lightTint =
     light === 'red'
       ? 'rgba(239,68,68,.18)'
@@ -245,7 +246,23 @@ function ccDrawDesk(g, x, y, w, h, opt) {
   g.textAlign = 'center';
   g.textBaseline = 'top';
   g.fillStyle = occ ? accent : 'rgba(157,154,146,.52)';
-  g.fillText(label + (occ ? '' : '·空'), x, y + h / 2 + (compact ? 19.5 : 23));
+  g.fillText(label + (occ ? '' : vac ? '' : '·空'), x, y + h / 2 + (compact ? 19.5 : 23));
+  // 出缺牌：有編制、沒人補的派遣席，桌上立一張小牌
+  if (!occ && vac) {
+    const pw = 15,
+      ph = 7.5,
+      py = y - h / 2 - ph + 1.5;
+    g.fillStyle = 'rgba(233,161,59,.22)';
+    g.strokeStyle = 'rgba(233,161,59,.7)';
+    g.lineWidth = 0.8;
+    scRR(g, x - pw / 2, py, pw, ph, 1.5);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#f0b55e';
+    g.font = '700 5.6px ' + FONT;
+    g.textBaseline = 'middle';
+    g.fillText('出缺', x, py + ph / 2 + 0.3);
+  }
 }
 
 // 依案件分類對應三色柱狀燈（火警→紅、救護→藍、救助與其他→黃）
@@ -413,7 +430,7 @@ function drawCCView() {
   g.fillStyle = 'rgba(125,179,232,.8)';
   g.fillText('派遣席 (' + cc.disp + '/6)', leftX + leftW / 2, 47);
   g.fillStyle = 'rgba(233,161,59,.88)';
-  g.fillText('主管席', midX, 92);
+  g.fillText('指揮科長席', midX, 92);
   g.fillStyle = 'rgba(93,202,165,.8)';
   g.fillText('護理席 (' + cc.nurse + '/2)', rightCx, 47);
 
@@ -438,6 +455,7 @@ function drawCCView() {
       accent: '#7db3e8',
       light,
       compact: true,
+      vac: !occ,
     });
   }
 
@@ -465,9 +483,9 @@ function drawCCView() {
     lx += 33;
   }
 
-  // 2) 中央主管席（玩家固定就座）
+  // 2) 中央指揮科長席（局長坐鎮時在其身後拍板）
   ccDrawDesk(g, midX, 122, Math.min(54, Math.max(46, W * 0.16)), 17, {
-    label: '主管（你）',
+    label: '指揮科長',
     occ: true,
     role: 'chief',
     t,
@@ -499,7 +517,7 @@ function drawCCView() {
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.fillStyle = '#9d9a92';
-  g.fillText('在席：主管 1 · 派遣員 ' + cc.disp + '/6 · 護理師 ' + cc.nurse + '/2', 11, H - 12.5);
+  g.fillText('在席：指揮科長 1 · 派遣員 ' + cc.disp + '/6 · 護理師 ' + cc.nurse + '/2', 11, H - 12.5);
   g.textAlign = 'right';
   g.fillStyle = cc.dispOn ? '#5dcaa5' : '#e9a13b';
   g.fillText(cc.dispOn ? '自動派遣 運作中' : '自動派遣 已暫停', W - 11, H - 12.5);

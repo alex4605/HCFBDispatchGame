@@ -260,12 +260,14 @@ function drawDeptSec(g, W, H, t) {
   // 中央捐贈點收區：棧板、紙箱、大型捐贈支票板與拍照
   const cx0 = W * 0.31,
     cw = W * 0.37;
-  g.setLineDash([3, 3]);
-  g.strokeStyle = nd ? 'rgba(245,158,11,.55)' : 'rgba(255,255,255,.12)';
-  g.lineWidth = 1;
-  g.strokeRect(cx0, 58, cw, 108);
-  g.setLineDash([]);
-  if (!nd) hqTxt(g, '捐贈點收區 · 空置', cx0 + cw / 2, 112, 'rgba(157,154,146,.5)');
+  if (nd) {
+    g.setLineDash([3, 3]);
+    g.strokeStyle = 'rgba(245,158,11,.55)';
+    g.lineWidth = 1;
+    g.strokeRect(cx0, 58, cw, 108);
+    g.setLineDash([]);
+  }
+  if (!nd) hqSecOffice(g, cx0, cw, t);
   else {
     hqTxt(g, '捐贈點交儀式', cx0 + cw / 2, 64, '#fbbf24');
     // 支票板（畫架）
@@ -335,6 +337,84 @@ function drawDeptSec(g, W, H, t) {
   }
 }
 
+/** 秘書室平時：歷任局長照片、主任秘書辦公桌、局長信箱（今日來信數，老局長來信那天有金色信封）、會客沙發 */
+function hqSecOffice(g, x, w, t) {
+  // 歷任局長照片（老局長那張在最右；續聘後加上你的）
+  const renew = S.term && S.term.n >= 2;
+  const nF = renew ? 4 : 3;
+  hqTxt(g, '歷任局長', x + w / 2, 60, 'rgba(203,213,225,.55)', 7.5);
+  for (let i = 0; i < nF; i++) {
+    const fx = x + w / 2 + (i - (nF - 1) / 2) * 17 - 6;
+    const cur = renew && i === nF - 1,
+      old = i === (renew ? nF - 2 : nF - 1);
+    hqBox(g, fx, 66, 12, 14, cur ? '#1e3a5f' : '#2a2a2a', cur ? '#e9a13b' : old ? '#c9a66b' : '#6b7280', 1);
+    g.fillStyle = cur ? '#e8c4a2' : 'rgba(203,213,225,.55)';
+    g.beginPath();
+    g.arc(fx + 6, 71, 2.4, 0, TAU);
+    g.fill();
+    g.fillRect(fx + 3, 74.5, 6, 3.5);
+  }
+  // 主任秘書辦公桌（面向門口）與桌牌
+  const dx = x + 10,
+    dw = Math.min(56, w * 0.5);
+  hqBox(g, dx, 92, dw, 16, '#3b2f25', '#a8805a', 2);
+  hqBox(g, dx + 4, 95, 14, 5, '#0d1117', null, 1);
+  g.fillStyle = 'rgba(125,179,232,.7)';
+  g.fillRect(dx + 5, 96, 12, 3);
+  g.fillStyle = '#f1f5f9';
+  for (let k = 0; k < 3; k++) g.fillRect(dx + 22 + k * 2, 95 - k * 0.8, 9, 6); // 公文
+  hqBox(g, dx + dw - 16, 102, 13, 4, '#e9a13b', null, 1);
+  hqDrawStaff(g, dx + dw / 2, 117, { ang: Math.PI, sleeve: '#1f2a44', trim: '#e9a13b', t, idx: 6, badge: 'gold' });
+  // 局長信箱：今天整理好的信
+  const L = hqMailToday();
+  const oldDay = L.some((m) => m.tone === 'old');
+  const mx = x + w - 26,
+    my = 90;
+  hqBox(g, mx, my, 20, 16, '#7f1d1d', '#f87171', 2);
+  g.fillStyle = '#111';
+  g.fillRect(mx + 4, my + 3, 12, 1.5);
+  hqTxt(g, '信箱', mx + 10, my + 11, '#fecaca', 7);
+  for (let i = 0; i < Math.min(4, L.length); i++) {
+    const gold = oldDay && i === 0;
+    hqBox(
+      g,
+      mx - 2 + i * 5,
+      my + 19 + (i % 2) * 2,
+      9,
+      6,
+      gold ? '#fbbf24' : '#f8fafc',
+      gold ? '#b45309' : '#94a3b8',
+      0.5,
+    );
+  }
+  if (L.length) {
+    g.fillStyle = '#ef4444';
+    g.beginPath();
+    g.arc(mx + 20, my, 4.5, 0, TAU);
+    g.fill();
+    hqTxt(g, String(L.length), mx + 20, my, '#fff', 7);
+  }
+  // 會客沙發與茶几（茶杯冒熱氣）
+  const sy = 140;
+  hqBox(g, x + 14, sy, w - 28, 9, '#475569', '#64748b', 3);
+  hqBox(g, x + w / 2 - 14, sy + 13, 28, 10, '#6b4f36', null, 2);
+  for (let k = 0; k < 2; k++) {
+    const cx = x + w / 2 - 6 + k * 12;
+    g.fillStyle = '#f1f5f9';
+    g.beginPath();
+    g.arc(cx, sy + 18, 2, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(241,245,249,' + (0.25 + 0.15 * Math.sin(t * 2 + k)).toFixed(2) + ')';
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(cx, sy + 15);
+    g.quadraticCurveTo(cx + 2, sy + 12, cx, sy + 9);
+    g.stroke();
+  }
+  hqBox(g, x + 4, sy + 6, 8, 16, '#475569', '#64748b', 3);
+  hqBox(g, x + w - 12, sy + 6, 8, 16, '#475569', '#64748b', 3);
+}
+
 // 3) 會計室（acct）：金庫＋出納櫃台點鈔＋理賠／預算會議
 function drawDeptAcct(g, W, H, t) {
   const nextBud = typeof econDailyBudget === 'function' ? econDailyBudget(S.day + 1, S.rep, S.nst) : 0;
@@ -345,7 +425,7 @@ function drawDeptAcct(g, W, H, t) {
     wallTitle: '會計室 · 歲計預算與保險理賠',
     wallSub: '現有經費 ' + fmtMoney(S.money) + ' · 明日預估 ' + fmtMoney(nextBud),
     wallColor: lowMoney ? '#f87171' : '#6ee7b7',
-    leftTxt: '在席：會計主任 1 · 佐理員 2' + (crashN ? ' · 保險公估 1' : ''),
+    leftTxt: '在席：會計主任 1 · 出納 1 · 佐理員 2' + (crashN ? ' · 保險公估 1' : ''),
     rightTxt: lowMoney ? '⚠ 經費吃緊 · 撙節會議' : crashN ? '車損理賠紀錄 ' + crashN + ' 件' : '財務收支平穩',
     rightColor: lowMoney ? '#f87171' : crashN ? '#f59e0b' : '#5dcaa5',
     alertTint: lowMoney ? `rgba(239,68,68,${(0.03 + 0.02 * Math.sin(t * 3)).toFixed(3)})` : null,
@@ -468,6 +548,29 @@ function drawDeptAcct(g, W, H, t) {
     if (lowMoney) hqBubble(g, rx + 22, my - 30, t, '#fca5a5', '!', 1);
     hqTxt(g, lowMoney ? '撙節會議' : '預算編列', rx, my + 46, lowMoney ? '#fca5a5' : 'rgba(203,213,225,.7)');
   }
+  // 佐理員座位：兩張併桌、計算機、帳冊與待核銷單據（車損理賠多時單據疊高）
+  const ax = W * 0.33,
+    aw = Math.min(W * 0.3, 110),
+    ay = 128;
+  hqBox(g, ax, ay, aw, 14, '#2f3a46', '#64748b', 2);
+  g.fillStyle = 'rgba(255,255,255,.18)';
+  g.fillRect(ax + aw / 2 - 0.5, ay + 1, 1, 12);
+  for (let k = 0; k < 2; k++) {
+    const sx = ax + (aw / 4) * (1 + k * 2);
+    hqBox(g, sx - 12, ay + 2, 9, 6, '#0d1117', null, 1);
+    g.fillStyle = 'rgba(110,231,183,.7)';
+    g.fillRect(sx - 11, ay + 3, 7, 4);
+    hqBox(g, sx + 1, ay + 3, 6, 8, '#d1d5db', null, 1); // 計算機
+    g.fillStyle = '#374151';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) g.fillRect(sx + 2 + c * 2.4, ay + 5.5 + r * 1.8, 1.4, 1);
+    const pile = Math.min(5, 1 + crashN);
+    for (let i = 0; i < pile; i++) {
+      g.fillStyle = i % 2 ? '#f8fafc' : '#e2e8f0';
+      g.fillRect(sx + 8 + (k ? -26 : 0), ay + 9 - i * 1.2, 8, 4);
+    }
+    hqDrawStaff(g, sx, ay + 22, { ang: 0, sleeve: '#21443a', trim: '#6ee7b7', t, idx: 3 + k, busy: true });
+  }
+  hqTxt(g, crashN ? '理賠核銷 · 單據 ' + crashN + ' 件' : '帳務核銷', ax + aw / 2, ay + 36, 'rgba(203,213,225,.7)');
 }
 
 // 4) 民力運用科（civil）：義消大隊部（態勢白板、裝備櫃、訓練墊、會議／表揚區）
@@ -690,14 +793,28 @@ function drawDeptCivil(g, W, H, t) {
 }
 
 // 統一入口：依目前局本部分頁繪製對應局處即時俯視圖
+/** 今天的局長信箱（畫面每一幀都要用，每天、每次士氣或經費變動才重算） */
+let HQ_MAIL_C = { key: '', v: /** @type {any[]} */ ([]) };
+function hqMailToday() {
+  if (typeof mailLetters !== 'function') return [];
+  const key = S.day + '|' + S.money + '|' + (S.hr ? Math.round(S.hr.morale || 0) : 0);
+  if (HQ_MAIL_C.key !== key) HQ_MAIL_C = { key, v: mailLetters() };
+  return HQ_MAIL_C.v;
+}
+
 function drawHQDeptView(tab) {
   const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('hqDeptView'));
   if (!cv) return;
-  const W = cv.clientWidth || 340,
+  // 辦公室放大：內容以 196 高的邏輯座標等比放大（邏輯寬度至少留 270），畫布高度跟著放大比例
+  const CW = cv.clientWidth || 340;
+  const s = Math.max(1, Math.min(1.35, CW / 270));
+  const CH = Math.round(196 * s);
+  if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
+  const W = CW / s,
     H = 196;
-  const d = window.devicePixelRatio || 1;
-  const pw = Math.round(W * d),
-    ph = Math.round(H * d);
+  const d = (window.devicePixelRatio || 1) * s;
+  const pw = Math.round(CW * (d / s)),
+    ph = Math.round(CH * (d / s));
   if (cv.width !== pw || cv.height !== ph) {
     cv.width = pw;
     cv.height = ph;

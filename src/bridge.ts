@@ -28,6 +28,7 @@ import {
   sfxRescue,
   sfxSave,
   sfxSeq,
+  sfxStation,
   sfxSetMaster,
   sfxSetVol,
   sfxShot,
@@ -87,7 +88,6 @@ import {
   setMapTrafficOn,
   toggleMapTrafficOn,
   trafficCrashFactor,
-  trafficDensityAt,
   trafficDensityXY,
   trafficDrawMap,
   trafficHudSummary,
@@ -184,6 +184,9 @@ import {
   opinionUpdate,
   registerOpinionHost,
 } from './opinion';
+import { opLoreComment, opLoreNews } from './opinion/lore';
+import { legacyActs, legacyNew, legacyShift } from './ui/legacy';
+import { mailHeader, mailLetters } from './ui/mailbox';
 
 /** 橋接至全域的唯讀常數／函式對照表（與 eslint.config.mjs 同步） */
 const READONLY_EXPORTS: Record<string, unknown> = {
@@ -206,6 +209,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxRadio,
   SFX_PASSKEY_SPEC,
   sfxPasskey,
+  sfxStation,
   SFX_PTT_SPEC,
   sfxPtt,
   sfxLowAir,
@@ -265,7 +269,6 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   trafficRebuildGrid,
   trafficStep,
   trafficPhase,
-  trafficDensityAt,
   trafficDensityXY,
   trafficUnitSlow,
   trafficSignalState,
@@ -399,6 +402,13 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opinionViral,
   opinionHeadlines,
   opinionComments,
+  opLoreNews,
+  opLoreComment,
+  legacyActs,
+  legacyShift,
+  legacyNew,
+  mailLetters,
+  mailHeader,
   opinionStatusLevel,
   opinionNewsHTML,
   opinionFeedHTML,
