@@ -502,7 +502,7 @@ function hqHTML() {
     (quick.length ? '<div class="hqqbar"><span class="sub">待辦：</span>' + quick.join('') + '</div>' : '') +
     '</div>' +
     (hqTab !== 'cc'
-      ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="196"></canvas></div>'
+      ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
       : '') +
     body
   );

@@ -1,93 +1,27 @@
 // 分隊平面圖第二階段：巡視時直接處理
 // 1) 帶便當水果巡視：每分隊每天一次，士氣小幅上升（同一天巡視越多分隊，效果越小）
-// 2) 巡視發現：每分隊每天一件看得到的小問題（空壓機、熱水器、洗衣機、抽油煙機、電腦、車輛小毛病、民眾洽公動線），可當場簽准經費處理
-// 3) 車輛：在分隊直接報停保養、復歸、大修延役、汰換（沿用車隊管理的處理方式）
-// 只在玩家按下按鈕時寫入 S.visit（存檔會一起保存）；不消耗模擬亂數，巡視發現由分隊與日數雜湊決定
+// 2) 加菜金：每分隊每 7 天可發一次，當天餐桌上會多幾道菜
+// 3) 隊員的聲音：巡視後聽到一則對局務的建言（附可處理的局本部分頁）與一則近期火警的感想
+//    修繕、耗材這類瑣事各分隊有自己的總務，不會拿來找局長
+// 4) 車輛：在分隊直接報停保養、復歸、大修延役、汰換（沿用車隊管理的處理方式）
+// 只在玩家按下按鈕時寫入 S.visit（存檔會一起保存）；不消耗模擬亂數，聽到哪一則由分隊與日數雜湊決定
 'use strict';
 
 /** 巡視便當費（萬） */
 const STN_VISIT_COST = 1;
 /** 同一天巡視第 n 間分隊的士氣效果 */
 const STN_VISIT_MOR = [0.8, 0.6, 0.4, 0.2];
+/** 加菜金（萬）、士氣、同一分隊間隔天數 */
+const STN_MEAL_COST = 3;
+const STN_MEAL_MOR = 1.2;
+const STN_MEAL_DAYS = 7;
 
-/**
- * 巡視發現的小問題：id、哪個房間、說明、處理方式、經費（萬）、效果
- * mor：士氣（hrMoraleEv）；veh：分隊車況最差的在隊車輛車況回升
- */
-const STN_FIND = [
-  {
-    id: 'comp',
-    room: '空壓機',
-    txt: '落地式空壓機的濾心和乾燥劑到期了，灌出來的氣瓶有油味。',
-    fix: '核撥濾心耗材',
-    cost: 3,
-    mor: 0.5,
-    done: '空壓機換好濾心，學長說氣瓶聞起來終於像空氣了。',
-  },
-  {
-    id: 'heat',
-    room: '澡堂',
-    txt: '澡堂熱水器壞了一台，火場回來要排隊等熱水。',
-    fix: '核撥熱水器更換',
-    cost: 6,
-    mor: 1,
-    done: '新熱水器裝好了。火場回來不用再排隊洗冷水。',
-  },
-  {
-    id: 'wash',
-    keep: 1,
-    room: '洗衣間',
-    txt: '洗衣間只有家用洗衣機，防火衣洗不乾淨，大家乾脆不洗。',
-    fix: '核撥防火衣專用洗衣機',
-    cost: 12,
-    mor: 1,
-    done: '防火衣專用洗衣機進場。分隊長貼了一張「火場回來，衣服先洗」。',
-  },
-  {
-    id: 'hood',
-    room: '廚房',
-    txt: '廚房抽油煙機吸不動，煮飯時整層樓都是油煙。',
-    fix: '核撥抽油煙機修繕',
-    cost: 2,
-    mor: 0.5,
-    done: '抽油煙機修好了。今晚輪值煮飯的學弟說要煮三杯雞慶祝。',
-  },
-  {
-    id: 'pc',
-    keep: 1,
-    room: '辦公室',
-    txt: '辦公室電腦開機要五分鐘，填案件紀錄表常當機重打。',
-    fix: '核撥電腦汰換',
-    cost: 5,
-    mor: 0.5,
-    done: '辦公室換了新電腦。紀錄表不會再當機，有人偷偷裝了遊戲，你假裝沒看到。',
-  },
-  {
-    id: 'desk',
-    keep: 1,
-    room: '值班台',
-    txt: '民眾洽公（借防災宣導品、問消防安全檢查）要穿過車庫才到得了值班台。',
-    fix: '核撥洽公窗口改善',
-    cost: 4,
-    mor: 0.3,
-    done: '值班台旁開了一個洽公窗口，民眾不用再穿過車庫。',
-  },
-  {
-    id: 'veh',
-    room: '車庫',
-    txt: '車庫裡一台車的幫浦異音、車門鉸鏈鬆了，隊員自己用束帶綁著。',
-    fix: '當場簽准小修',
-    cost: 8,
-    veh: 8,
-    done: '小修完成，車況回升。隊員把束帶收進抽屜，說下次還用得到。',
-  },
-];
-
-/** 巡視紀錄（玩家第一次巡視才建立）；up 為各分隊已添置的設備 */
+/** 巡視紀錄（玩家第一次巡視或發加菜金才建立）；meal 為各分隊上次發加菜金的日子 */
 function stnVisitState() {
-  if (!S.visit || typeof S.visit !== 'object') S.visit = { day: 0, n: 0, at: {}, fix: {}, tot: 0, up: {} };
+  if (!S.visit || typeof S.visit !== 'object') S.visit = { day: 0, n: 0, at: {}, tot: 0, meal: {} };
   const V = S.visit;
-  if (!V.up) V.up = {};
+  if (!V.at) V.at = {};
+  if (!V.meal) V.meal = {};
   if (V.day !== S.day) {
     V.day = S.day;
     V.n = 0;
@@ -101,41 +35,174 @@ function stnVisitInfo(si) {
   const today = V && V.day === S.day;
   return {
     visited: !!(V && V.at && V.at[si] === S.day),
-    fixed: !!(V && V.fix && V.fix[si] === S.day),
     n: today ? V.n : 0,
     tot: V ? V.tot || 0 : 0,
   };
 }
 
-/** 分隊已經添置的設備（防火衣洗衣機、新電腦、洽公窗口）：一次核撥，之後一直在 */
-function stnUpgrades(si) {
+/** 只讀：加菜金能不能發、還要等幾天、今天是不是加菜日 */
+function stnMealInfo(si) {
   const V = S.visit;
-  return (V && V.up && V.up[si]) || {};
+  const last = V && V.meal && V.meal[si] != null ? V.meal[si] : null;
+  const wait = last == null ? 0 : Math.max(0, last + STN_MEAL_DAYS - S.day);
+  return { ok: wait === 0, wait, today: last === S.day };
 }
 
-/** 分隊車況最差、可以小修的在隊車 */
-function stnWorstIdle(si) {
+/** 分隊與日數的雜湊（同一天同一分隊結果固定） */
+function stnHash(si, salt) {
+  const n = (SPOT[si] ? SPOT[si].n : String(si)) + salt;
+  let h = S.day * 2654435761;
+  for (let i = 0; i < n.length; i++) h = Math.imul(h ^ n.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** 分隊車況最差的車（只讀） */
+function stnWorstVeh(si) {
   let best = null;
+  if (typeof fleetCond !== 'function') return null;
   for (const u of stnUnits(si)) {
-    if (u.st !== 'idle' || u.code === '警' || typeof fleetCond !== 'function') continue;
-    if (fleetCond(u) >= 92) continue;
+    if (u.gone || u.code === '警') continue;
     if (!best || fleetCond(u) < fleetCond(best)) best = u;
   }
   return best;
 }
 
-/** 今天在這個分隊會看到的問題（分隊與日數雜湊；車輛小毛病只在有車可修時出現） */
-function stnFinding(si) {
-  const n = SPOT[si] ? SPOT[si].n : String(si);
-  let h = S.day * 2654435761;
-  for (let i = 0; i < n.length; i++) h = (h ^ n.charCodeAt(i)) * 16777619;
-  h >>>= 0;
-  const up = stnUpgrades(si);
-  const pool = STN_FIND.filter((f) => (f.id !== 'veh' || stnWorstIdle(si)) && !(f.keep && up[f.id]));
-  return pool.length ? pool[h % pool.length] : null;
+/**
+ * 對局務的建言：依目前全局狀態挑出隊員真的會講的事，附上處理的局本部分頁
+ * 回傳 { who, txt, tab?, go }
+ */
+function stnAdvice(si) {
+  const a = legacyActs();
+  const C = stnCrew(si);
+  const G = stnGear();
+  const wv = stnWorstVeh(si);
+  const o = [];
+  if (C.staff < C.auth)
+    o.push({
+      who: '小隊長',
+      txt:
+        '我們分隊編制 ' +
+        C.auth +
+        ' 人、現在只有 ' +
+        C.staff +
+        ' 人。輪休排不開，大家都在用補休換補休。能不能先把缺額補起來？',
+      tab: 'acct:hr',
+      go: '會計人事：招募與人員流向',
+    });
+  if (a.disp <= 1 && a.day >= 2)
+    o.push({
+      who: '值班隊員',
+      txt: '勤指中心只剩一兩個人在接電話，案件轉過來時常只有地址。多一點派遣員，我們出門前就知道要帶什麼。',
+      tab: 'cc',
+      go: '指揮中心：增聘派遣員',
+    });
+  if ((S.hr ? S.hr.morale : 70) < 60)
+    o.push({
+      who: '學長',
+      txt: '大家不是不做，是累。連續幾個大夜下來，連吃飯都在等出勤。勤休跟超勤費如果能動一下，會差很多。',
+      tab: 'acct:hr',
+      go: '會計人事：勤休制度・超勤費・心理支持',
+    });
+  if (!a.cert && !a.emtp && a.day >= 8)
+    o.push({
+      who: 'EMT-2 隊員',
+      txt: '我們這邊都是 EMT-2，遇到心跳停止只能壓胸電擊、等醫院。如果局裡願意開 EMT-P 的訓練名額，我想去考。',
+      tab: 'train',
+      go: '訓練中心：證照課程與 EMT-P 比例政策',
+    });
+  if (wv && fleetCond(wv) < 70)
+    o.push({
+      who: '駕駛',
+      txt:
+        wv.cs +
+        ' 的車況只剩 ' +
+        Math.round(fleetCond(wv)) +
+        '，出勤時幫浦跟煞車都要先拜拜。大修或汰換的預算，希望局裡排一下。',
+      tab: 'rescue',
+      go: '災害搶救科：車輛大修・汰換',
+    });
+  if (G.fire.suit === 'en469' && G.fire.boots === 'f2a' && a.day >= 6)
+    o.push({
+      who: '隊員',
+      txt: '防火衣還是舊款，夏天進一次火場出來整件濕透，熱衰竭的學弟上個月才送過醫院。新一代的透氣防火衣可以考慮嗎？',
+      tab: 'rescue:gear',
+      go: '災害搶救科：人員裝備整備',
+    });
+  if (a.volTier <= 0 && a.day >= 10)
+    o.push({
+      who: '分隊長',
+      txt: '轄區的義消大哥都很熱心，可是很多人沒受過入室訓練，只能在外面幫忙接水帶。民力那邊能不能多辦幾梯訓練？',
+      tab: 'civil',
+      go: '民力運用科：義消訓練',
+    });
+  if (a.tac <= 0 && a.day >= 12)
+    o.push({
+      who: '小隊長',
+      txt: '大火的時候現場常常各打各的。局長如果到場指揮，大家心裡比較有底。',
+      go: '有大案時，從案件詳情進入「⚔ 戰術指揮」',
+    });
+  if (!o.length)
+    o.push({
+      who: '分隊長',
+      txt: '最近人手、車子都還算穩，大家比較有心力練基本功。局長有空常來坐，弟兄會覺得被看見。',
+    });
+  return o[stnHash(si, 'adv') % o.length];
 }
 
-/** 巡視與處理 */
+/** 多久以前（今天、昨天、N 天前） */
+function stnAgo(d) {
+  const k = S.day - d;
+  return k <= 0 ? '今天' : k === 1 ? '昨天' : k + ' 天前';
+}
+
+/**
+ * 近期火警的感想：找最近 7 天離分隊最近的火警（只讀 S.stats.hist），依結果說不同的話；沒有火警時談平常的準備
+ * 回傳 { who, txt }
+ */
+function stnFireTalk(si) {
+  const hist = (S.stats && S.stats.hist) || [];
+  const P = SPOT[si] && SPOT[si].x;
+  let best = null,
+    bd = Infinity;
+  for (const h of hist) {
+    if (h.ck !== 'fire' || S.day - h.day > 7) continue;
+    const d = P ? Math.hypot((h.x || 0) - P[0], (h.y || 0) - P[1]) : 0;
+    if (d < bd) {
+      bd = d;
+      best = h;
+    }
+  }
+  const pick = stnHash(si, 'fire');
+  if (!best) {
+    const idle = [
+      '這幾天比較少火警，大家趁空檔把水帶重新捲過、空氣瓶都灌滿了。安靜的時候最要準備。',
+      '沒火警的日子在做消防安全檢查跟宣導。阿嬤家的延長線綁成一團，我們幫她拆了，她硬塞了一袋橘子。',
+      '最近都是救護比較多。火警少不是壞事，可是太久沒進火場，手會生，分隊長叫大家每天穿脫裝備練一次。',
+    ];
+    return { who: '隊員', txt: idle[pick % idle.length] };
+  }
+  const where = (best.addr ? best.addr + '那場' : '') + (best.nm || '火警');
+  const when = stnAgo(best.day);
+  const g = String(best.grade || '').toUpperCase();
+  let txt;
+  if (!best.ok)
+    txt =
+      when + where + '，我們到的時候火已經燒穿了。回來大家都沒怎麼講話，分隊長只說：下次早一點。那一句，大家都記著。';
+  else if (g === 'S' || g === 'A')
+    txt = when + where + '打得很漂亮，水線一條掩護一條，搜索也完整。收水帶的時候，連隔壁分隊的學長都過來拍肩膀。';
+  else if (g) txt = when + where + '算是撲滅了，可是現場水線有點亂，有一段沒人掩護。檢討會開了兩個小時，該講的都講了。';
+  else {
+    const ok = [
+      '，衣服到現在還有煙味。洗了兩次，學弟說聞到就想起那天的熱。',
+      '，水帶拉了三條，回來腰都直不起來。不過屋主出來跟我們鞠躬，那一下覺得值得。',
+      '，還好沒有人受傷。回來之後大家默默把空氣瓶灌滿、水帶整理好，等下一次。',
+    ];
+    txt = when + where + ok[pick % ok.length];
+  }
+  return { who: best.ok ? '隊員' : '小隊長', txt };
+}
+
+/** 巡視與加菜金 */
 function stnAct(act, si) {
   if (si == null || !SPOT[si]) return false;
   const name = stnName(si);
@@ -162,33 +229,27 @@ function stnAct(act, si) {
       '。';
     return true;
   }
-  if (act === 'fix') {
-    const I = stnVisitInfo(si);
-    const f = stnFinding(si);
-    if (!I.visited || I.fixed || !f) return false;
-    if (S.money < f.cost) {
-      msg = '經費不足（需 ' + fmtMoney(f.cost) + '）';
+  if (act === 'meal') {
+    if (!stnMealInfo(si).ok) return false;
+    if (S.money < STN_MEAL_COST) {
+      msg = '經費不足（需 ' + fmtMoney(STN_MEAL_COST) + '）';
       return false;
     }
     const V = stnVisitState();
-    S.money -= f.cost;
-    if (typeof acctLog === 'function') acctLog(f.veh ? 'maint' : 'bld', -f.cost);
-    V.fix[si] = S.day;
-    if (f.keep) V.up[si] = Object.assign({}, V.up[si], { [f.id]: 1 });
-    if (f.mor && typeof hrMoraleEv === 'function') hrMoraleEv(f.mor, name + f.room + '修繕');
-    if (f.veh) {
-      const u = stnWorstIdle(si);
-      if (u) u.cond = Math.min(100, (typeof fleetCond === 'function' ? fleetCond(u) : u.cond || 0) + f.veh);
-    }
-    msg = f.done + '（-' + fmtMoney(f.cost) + '）';
+    S.money -= STN_MEAL_COST;
+    if (typeof acctLog === 'function') acctLog('psy', -STN_MEAL_COST);
+    V.meal[si] = S.day;
+    if (typeof hrMoraleEv === 'function') hrMoraleEv(STN_MEAL_MOR, name + '加菜金');
+    msg = '發了加菜金給' + name + '。今晚輪值煮飯的學弟說要去市場買一整隻雞。（-' + fmtMoney(STN_MEAL_COST) + '）';
     return true;
   }
   return false;
 }
 
-/** 右欄：巡視與處理區塊 */
+/** 右欄：巡視、加菜金與隊員的聲音 */
 function stnActHTML(si) {
   const I = stnVisitInfo(si);
+  const M = stnMealInfo(si);
   let h = '<div class="hd mt">局長巡視</div><div class="stn-act">';
   if (!I.visited) {
     const d = STN_VISIT_MOR[Math.min(I.n, STN_VISIT_MOR.length - 1)];
@@ -203,33 +264,40 @@ function stnActHTML(si) {
       d +
       '。今天已巡視 ' +
       I.n +
-      ' 間；同一天跑越多間，效果越小。巡視後才看得到分隊的小問題。</span>';
-  } else {
-    h += '<div class="sub">今天已經來過了。</div>';
-    const f = stnFinding(si);
-    if (f) {
-      h +=
-        '<div class="stn-find' +
-        (I.fixed ? ' ok' : '') +
-        '"><b>🔎 ' +
-        esc(f.room) +
-        '</b> ' +
-        esc(I.fixed ? f.done : f.txt) +
-        (I.fixed
-          ? ''
-          : '<button data-stnv="fix:' +
-            si +
-            '"' +
-            (S.money < f.cost ? ' disabled' : '') +
-            '>' +
-            esc(f.fix) +
-            ' ' +
-            fmtMoney(f.cost) +
-            '</button><span class="sub">' +
-            (f.veh ? '車況最差的在隊車 +' + f.veh : '士氣 +' + f.mor) +
-            '</span>') +
-        '</div>';
-    }
+      ' 間；同一天跑越多間，效果越小。坐下來才聽得到大家想說的話。</span>';
+  } else h += '<div class="sub">今天已經來過了。</div>';
+  h +=
+    '<button data-stnv="meal:' +
+    si +
+    '"' +
+    (!M.ok || S.money < STN_MEAL_COST ? ' disabled' : '') +
+    '>🍗 發加菜金 ' +
+    fmtMoney(STN_MEAL_COST) +
+    '</button><span class="sub">' +
+    (M.today
+      ? '今天已經發過了，晚上加菜。'
+      : M.ok
+        ? '士氣 +' + STN_MEAL_MOR + '。每個分隊 ' + STN_MEAL_DAYS + ' 天一次。'
+        : '這個分隊 ' + M.wait + ' 天後才能再發。') +
+    '</span>';
+  if (I.visited) {
+    const A = stnAdvice(si),
+      F = stnFireTalk(si);
+    h +=
+      '<div class="stn-find"><b>💬 ' +
+      esc(A.who) +
+      '・對局務的建言</b> ' +
+      esc(A.txt) +
+      (A.tab
+        ? '<button class="trfold" data-hqtab="' + A.tab + '">' + esc(A.go) + ' →</button>'
+        : A.go
+          ? '<span class="sub">' + esc(A.go) + '</span>'
+          : '') +
+      '</div><div class="stn-find ok"><b>🔥 ' +
+      esc(F.who) +
+      '・近期火警</b> ' +
+      esc(F.txt) +
+      '</div>';
   }
   h += '</div>';
   // 人力與送訓沒有分隊層級的設定：指向能處理的地方

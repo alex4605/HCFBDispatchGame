@@ -4,25 +4,19 @@
 // 到著裝區穿防火衣戴頭盔，再走到駕駛室旁上車，倒數最後 2 秒車輛駛出。時間取自模擬，畫面只讀不寫
 'use strict';
 
-/** 房間裡的小狀態：巡視發現還沒處理的問題看得出來、處理過的設備留著 */
+/** 房間裡的小狀態：時段、洽公民眾、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
 function stnRoomFlags(si, C, lead, t) {
-  const f = typeof stnFinding === 'function' && typeof stnVisitInfo === 'function' ? stnFinding(si) : null;
-  const I = typeof stnVisitInfo === 'function' ? stnVisitInfo(si) : { fixed: false };
-  const up = typeof stnUpgrades === 'function' ? stnUpgrades(si) : {};
-  const open = (id) => f && f.id === id && !I.fixed;
   const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
   const day = hr >= 8 && hr < 18;
   const n = SPOT[si] ? SPOT[si].n.length : 0;
+  const G = stnGear();
   return {
     night: !day,
     civ: day && !lead && (Math.floor(t / 9) + n + si) % 4 === 0,
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
-    smoke: open('hood'),
-    gaming: !up.pc && C.readyN >= 9,
-    newPc: !!up.pc,
-    coldWater: open('heat'),
-    oily: open('comp'),
-    extractor: !!up.wash,
+    gaming: C.readyN >= 9,
+    feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
+    extractor: G.fire.suit === 'blend_drd',
   };
 }
 
@@ -153,10 +147,10 @@ function drawStnView() {
         gear = 1;
         walk = true;
       }
-      walkers.push({ x, y, a, gear, walk, i: i + u.id });
+      walkers.push({ x, y, a, gear, walk, i: i + u.id, kit: stnKitOf(u, i) });
     });
   });
-  stnDrawGearRack(g, L, hooks, taken, D);
+  stnDrawGearRack(g, L, hooks, taken, D, bays);
 
   // ── 一樓 ──
   const ctx = { t, lead, leadP, lampCol, L: Lr, D, C, ...F };
@@ -189,7 +183,7 @@ function drawStnView() {
   room(L.crew, '隊員寢室', () => {}, [L.door.crew], true);
   room(L.wash, '洗衣間', stnRmWash, [L.door.wash], true);
   beds.forEach((bd, k) => {
-    const [bx, by, bW, bH, top, rm] = bd;
+    const [bx, by, bW, bH, top, rm, fem] = bd;
     const vac = isVac(k);
     stnBox(g, bx, by, bW, bH, vac ? '#2a1d1d' : rm === 'boss' ? '#26303d' : '#1e2530', 2);
     g.fillStyle = '#4b5563';
@@ -211,9 +205,27 @@ function drawStnView() {
       return;
     }
     stnBox(g, bx + 2, top ? by + 1.5 : by + bH - 5, bW - 4, 3.5, '#cbd5e1', 1.5);
-    if (sleepIdx.includes(k)) stnSleeper(g, bx, by, bW, bH, top, k + 20);
+    if (sleepIdx.includes(k)) stnSleeper(g, bx, by, bW, bH, top, k + 20, fem);
     else stnBox(g, bx + 2, top ? by + bH - 7 : by + 2, bW - 4, 5, 'rgba(125,160,205,.45)', 1.5);
   });
+  // 女寢拉簾
+  const fb = beds.find((b) => b[6]);
+  if (fb) {
+    const cx = fb[0] - 1.5;
+    g.strokeStyle = 'rgba(244,114,182,.55)';
+    g.lineWidth = 1;
+    g.setLineDash([2, 1.5]);
+    g.beginPath();
+    g.moveTo(cx, L.crew.y + 11);
+    g.lineTo(cx, L.crew.y + L.crew.h - 3);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(244,114,182,.8)';
+    g.font = '600 6px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('女寢', fb[0] + fb[2] / 2, L.crew.y + L.crew.h / 2);
+  }
   // 隊員寢室置物櫃
   const C2 = L.crew,
     lockN = Math.max(2, Math.floor((C2.h - 26) / 8));
@@ -234,7 +246,8 @@ function drawStnView() {
     });
   });
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
-  for (const w of walkers) stnPerson(g, w.x, w.y, w.a, { i: w.i, gear: w.gear, walk: w.walk, t });
+  const G = stnGear();
+  for (const w of walkers) stnPerson(g, w.x, w.y, w.a, { i: w.i, gear: w.gear, walk: w.walk, t, kit: w.kit, G });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
 }
 
@@ -336,42 +349,68 @@ function stnDrawGarage(g, L, us, D, floor, t) {
   return bays;
 }
 
-/** 著裝區：每台車乘員一組頭盔與防火衣（帶隊官紅頭盔），被取走或車在外時空著；義消防火衣掛最後一格 */
-function stnDrawGearRack(g, L, hooks, taken, D) {
+/**
+ * 著裝區：每位乘員一格個人裝備櫃（帽、衣、鞋），救助編組多一個救助繩包；
+ * 顏色跟著局本部裝備線升級；被取走或車在外時空著。義消的橘色防火衣掛最後一格
+ */
+function stnDrawGearRack(g, L, hooks, taken, D, bays) {
   const W = L.W,
-    hy = L.cy0 + 5;
+    y0 = L.cy0 + 2;
+  const G = stnGear();
   stnRoom(g, 6, L.cy0, W - 12, L.ch0, '', 'rgba(255,255,255,.02)');
-  hooks.forEach((hs, bi) =>
+  hooks.forEach((hs, bi) => {
+    const u = bays[bi].u;
+    const cw = Math.min(11, bays[bi].bw / hs.length - 1.5);
     hs.forEach((hx, k) => {
-      g.fillStyle = 'rgba(148,163,184,.35)';
-      g.fillRect(hx - 0.5, hy - 4, 1, 3);
+      const kit = stnKitOf(u, k),
+        K = stnKitLook(kit, G);
+      // 櫃體
+      g.fillStyle = '#262c35';
+      g.fillRect(hx - cw / 2, y0, cw, 12);
+      g.strokeStyle = 'rgba(148,163,184,.3)';
+      g.lineWidth = 0.6;
+      g.strokeRect(hx - cw / 2 + 0.3, y0 + 0.3, cw - 0.6, 11.4);
       if (taken.has(bi + '|' + k)) return;
-      g.fillStyle = STN_GEAR;
+      // 頭盔（上層）
+      g.fillStyle = K.helmet;
       g.beginPath();
-      g.moveTo(hx - 3.2, hy - 1);
-      g.lineTo(hx + 3.2, hy - 1);
-      g.lineTo(hx + 2.4, hy + 4);
-      g.lineTo(hx - 2.4, hy + 4);
+      g.arc(hx - cw * 0.18, y0 + 3, 1.9, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = 'rgba(214,255,110,.8)';
-      g.fillRect(hx - 2.8, hy + 1.6, 5.6, 0.8);
-      g.fillStyle = k === 0 && hs.length >= 3 ? '#dc2626' : '#f2c230';
-      g.beginPath();
-      g.arc(hx, hy + 7, 2.2, 0, Math.PI * 2);
-      g.fill();
-    }),
-  );
+      if (K.ridge) {
+        g.fillStyle = K.ridge;
+        g.fillRect(hx - cw * 0.18 - 0.35, y0 + 1.2, 0.7, 3.6);
+      }
+      // 救助繩包／救護包（上層右）
+      if (kit === 'resc') {
+        g.fillStyle = '#ea580c';
+        g.fillRect(hx + cw * 0.08, y0 + 1.5, 2.6, 3);
+      } else if (kit === 'ems') {
+        g.fillStyle = '#dc2626';
+        g.fillRect(hx + cw * 0.08, y0 + 1.6, 2.8, 2.6);
+      }
+      // 衣服（中層）
+      g.fillStyle = K.coat;
+      g.fillRect(hx - cw / 2 + 1.2, y0 + 5.5, cw - 2.4, 3.2);
+      g.fillStyle = K.trim;
+      g.fillRect(hx - cw / 2 + 1.2, y0 + 7, cw - 2.4, 0.6);
+      // 鞋（下層，靴子插在褲管裡）
+      g.fillStyle = K.boots === '#14141a' ? '#0b0b0e' : K.boots;
+      g.fillRect(hx - 2.2, y0 + 9.4, 1.8, 2);
+      g.fillRect(hx + 0.4, y0 + 9.4, 1.8, 2);
+    });
+  });
   if (D.vol) {
-    const hx = W - 14;
+    const hx = W - 13;
+    g.fillStyle = '#262c35';
+    g.fillRect(hx - 4, y0, 8, 12);
+    g.fillStyle = '#f97316';
+    g.fillRect(hx - 3, y0 + 5.5, 6, 3.2);
+    g.fillStyle = 'rgba(214,255,110,.9)';
+    g.fillRect(hx - 3, y0 + 7, 6, 0.6);
     g.fillStyle = '#f97316';
     g.beginPath();
-    g.moveTo(hx - 3.2, hy - 1);
-    g.lineTo(hx + 3.2, hy - 1);
-    g.lineTo(hx + 2.4, hy + 5);
-    g.lineTo(hx - 2.4, hy + 5);
+    g.arc(hx - 1, y0 + 3, 1.8, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = 'rgba(214,255,110,.9)';
-    g.fillRect(hx - 2.8, hy + 2, 5.6, 0.9);
   }
 }
 

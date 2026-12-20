@@ -1,7 +1,7 @@
 // 分隊平面圖繪製工具（stn-view.js 的接續檔）：人物、房間外框、門、燈號、車輛、路徑
 // 房間配置與家具在 stn-rooms.js，整張圖由 stn-scene.js 組合
 // 出勤時（u.st === 'go' 且整裝倒數未完）：牆上燈號依案件類別亮起、播派遣音、馬路上方廣播案件與地址；
-// 人員從起居室起身（被喚醒的從二樓寢室下樓、召回的從馬路騎車回來）、到著裝區穿防火衣戴頭盔、走到駕駛室旁上車，
+// 人員從所在房間起身（被喚醒的從二樓寢室下樓、召回的從馬路騎車回來）、到著裝區換上裝備、走到駕駛室旁上車，
 // 倒數最後 2 秒車輛駛出。時間全部取自模擬（u.turn 隨戰略時間倒數），畫面只讀不寫
 'use strict';
 
@@ -13,7 +13,6 @@ const STN_TONED = new Set();
 const STN_LIGHT = { red: '#ef4444', blue: '#3b82f6', yellow: '#f5b81f' };
 const STN_HAIR = ['#1f1a17', '#3b2f2a', '#111111', '#4a3b2c', '#2a2522'];
 const STN_DUTY = '#2b4a7a'; // 勤務服（深藍）
-const STN_GEAR = '#b8935a'; // 防火衣（卡其）
 
 /** 整裝進度 0～1（開啟平面圖時已經在倒數的，以至少 7 秒估算起點） */
 function stnProg(u) {
@@ -26,81 +25,188 @@ function stnIncOf(u) {
   return u.inc == null ? null : S.inc.find((i) => i.id === u.inc) || null;
 }
 
-// ── 人物（俯視） ──
+// ── 裝備外觀（與戰術模式同一套顏色，跟著局本部裝備線升級） ──
+
+/** 目前全市配發的裝備等級（只讀，沒有紀錄時用預設） */
+function stnGear() {
+  const G = S.gear || {};
+  const f = G.fire || {},
+    e = G.ems || {},
+    r = G.rescue || {};
+  return {
+    fire: { helmet: f.helmet || 'en443', suit: f.suit || 'en469', boots: f.boots || 'f2a' },
+    ems: { helmet: e.helmet || 'cap', vest: e.vest || 'std' },
+    rescue: { helmet: r.helmet || 'abs', suit: r.suit || 'nomex' },
+  };
+}
 
 /**
- * 俯視的人：肩膀橢圓、雙臂、頭（髮色）；ang 為面向角度（0 朝右、-π/2 朝上）
- * o.gear 0～1：防火衣與頭盔；o.walk：走路時腳步交替；o.sit：坐著（手臂前伸）
+ * 各編組的裝備顏色：fire 滅火（藍色消防衣、黃盔）、lead 帶隊官（金色消防衣、白盔紅脊）、
+ * resc 救助（黃色救助服、救助盔）、ems 救護（背心、救護帽或岩盔）
+ */
+function stnKitLook(kit, G) {
+  G = G || stnGear();
+  const blend = G.fire.suit === 'blend_drd';
+  if (kit === 'ems') {
+    const v = G.ems.vest;
+    return {
+      coat: v === 'hiviz' ? '#bef264' : v === 'molle' ? '#1e3a5f' : '#2563eb',
+      trim: v === 'hiviz' ? '#f8fafc' : '#93c5fd',
+      helmet: G.ems.helmet === 'abs' ? '#f8fafc' : '#1e3a8a',
+      ridge: null,
+      boots: '#14141a',
+    };
+  }
+  if (kit === 'resc') {
+    const h = G.rescue.helmet;
+    return {
+      coat: G.rescue.suit === 'goretex' ? '#fde047' : '#eab308',
+      trim: '#f1f5f9',
+      helmet: h === 'kevlar' ? '#1f2937' : h === 'pchdpe' ? '#f97316' : '#f8fafc',
+      ridge: null,
+      boots: '#14141a',
+    };
+  }
+  const lead = kit === 'lead';
+  return {
+    coat: lead ? (blend ? '#d6a321' : '#e6b422') : blend ? '#1d4ed8' : '#1e3a8a',
+    trim: blend ? '#d9f99d' : lead ? '#e5e7eb' : '#facc15',
+    helmet: lead ? '#f8fafc' : '#f3c43b',
+    ridge: lead ? '#dc2626' : 'rgba(0,0,0,.18)',
+    boots: G.fire.boots === 'hi3' ? '#f59e0b' : '#14141a',
+    bone: G.fire.helmet === 'bone',
+  };
+}
+
+/** 這台車乘員的編組：救護車穿救護背心、救助器材車與特搜穿救助服，其餘穿消防衣（第一位是帶隊官） */
+function stnKitOf(u, k) {
+  if (typeof isAmb === 'function' && isAmb(u)) return 'ems';
+  if (u.code === '71' || u.code === '搜' || u.code === '72') return 'resc';
+  return k === 0 && stnCrewN(u) >= 3 ? 'lead' : 'fire';
+}
+
+/** 女性隊員（依人物編號固定，約五分之一） */
+function stnFemale(i) {
+  return ((i * 2654435761) >>> 0) % 5 === 0;
+}
+
+// ── 人物（俯視） ──
+
+/** 頭髮：男性短髮；女性綁馬尾或包頭（在頭的後方） */
+function stnHair(g, i, helmet) {
+  const col = STN_HAIR[i % STN_HAIR.length];
+  if (stnFemale(i)) {
+    g.fillStyle = col;
+    if ((i >> 3) % 2) {
+      // 馬尾
+      g.beginPath();
+      g.ellipse(0, 2.6 + (helmet ? 0.8 : 0), 0.9, 1.8, 0, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // 包頭
+      g.beginPath();
+      g.arc(0, 2.2 + (helmet ? 0.8 : 0), 1.2, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (helmet) return;
+    g.beginPath();
+    g.arc(0, 0, 2.2, -0.25, Math.PI + 0.25);
+    g.fill();
+    return;
+  }
+  if (helmet) return;
+  g.fillStyle = col;
+  g.beginPath();
+  g.arc(0, 0, 2.1, -0.1, Math.PI + 0.1);
+  g.fill();
+}
+
+/**
+ * 俯視的人：肩膀橢圓、雙臂、頭（髮色、女性綁頭髮）；ang 為面向角度（0 朝右、-π/2 朝上）
+ * o.gear 0～1：穿上裝備的程度；o.kit：fire／lead／resc／ems；o.walk 走路；o.sit 坐著（手臂前伸）
  */
 function stnPerson(g, x, y, ang, o) {
   const i = o.i || 0,
     gear = o.gear || 0;
+  const K = gear > 0 ? stnKitLook(o.kit || 'fire', o.G) : null;
   g.save();
   g.translate(x, y);
   g.rotate(ang + Math.PI / 2); // 本地座標：-y 為面向
   if (o.walk) {
-    // 腳步
     const s = Math.sin((o.t || 0) * 12 + i) * 1.6;
-    g.fillStyle = '#1a1a1a';
+    g.fillStyle = K && gear > 0.5 ? K.boots : '#1a1a1a';
     g.beginPath();
     g.ellipse(-1.5, -s, 1, 1.5, 0, 0, Math.PI * 2);
     g.ellipse(1.5, s, 1, 1.5, 0, 0, Math.PI * 2);
     g.fill();
   }
-  // 手臂
-  const body = gear > 0.5 ? STN_GEAR : o.col || STN_DUTY;
+  const fem = stnFemale(i);
+  const body = K && gear > 0.5 ? K.coat : o.col || STN_DUTY;
   g.fillStyle = body;
   // 坐著雙手前伸；走路時前後擺動；站著自然下垂
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
   const armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
+  const sh = fem ? 3.5 : 3.9;
   g.beginPath();
-  g.ellipse(-3.6, armL, 1.1, 2, 0, 0, Math.PI * 2);
-  g.ellipse(3.6, armR, 1.1, 2, 0, 0, Math.PI * 2);
+  g.ellipse(-sh + 0.3, armL, 1.05, 2, 0, 0, Math.PI * 2);
+  g.ellipse(sh - 0.3, armR, 1.05, 2, 0, 0, Math.PI * 2);
   g.fill();
-  // 肩膀
   g.beginPath();
-  g.ellipse(0, 0.4, 3.9, 2.3, 0, 0, Math.PI * 2);
+  g.ellipse(0, 0.4, sh, 2.3, 0, 0, Math.PI * 2);
   g.fill();
-  if (gear > 0.05) {
-    // 防火衣反光條：先出現在肩上，再整件換成卡其色
-    g.strokeStyle = 'rgba(214,255,110,' + (0.35 + 0.6 * gear).toFixed(2) + ')';
+  if (K && gear > 0.05) {
+    // 反光條：先出現在肩上，再整件換成裝備顏色
+    g.strokeStyle = K.trim;
+    g.globalAlpha = 0.35 + 0.6 * gear;
     g.lineWidth = 0.8;
     g.beginPath();
-    g.moveTo(-3.6, 1.2);
-    g.lineTo(3.6, 1.2);
+    g.moveTo(-sh + 0.3, 1.2);
+    g.lineTo(sh - 0.3, 1.2);
     g.stroke();
+    g.globalAlpha = 1;
   }
-  // 頭／頭盔
-  if (gear > 0.7) {
-    g.fillStyle = o.helmet || '#f2c230';
+  if (K && gear > 0.7) {
+    stnHair(g, i, true);
+    g.fillStyle = K.helmet;
     g.beginPath();
     g.ellipse(0, -0.2, 2.9, 3.2, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    g.fillRect(-0.4, -2.8, 0.8, 5);
+    if (K.ridge) {
+      g.fillStyle = K.ridge;
+      g.fillRect(-0.45, -2.8, 0.9, 5);
+    }
+    if (K.bone) {
+      g.fillStyle = '#38bdf8';
+      g.fillRect(-2.4, -0.6, 0.8, 0.8);
+      g.fillRect(1.6, -0.6, 0.8, 0.8);
+    }
   } else {
     g.fillStyle = '#d8b08c';
     g.beginPath();
     g.arc(0, -0.5, 2.1, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = STN_HAIR[i % STN_HAIR.length];
-    g.beginPath();
-    g.arc(0, 0, 2.1, -0.1, Math.PI + 0.1);
-    g.fill();
+    stnHair(g, i, false);
   }
   g.restore();
 }
 
-/** 床上睡覺的人：頭在枕頭上，棉被蓋到肩膀 */
-function stnSleeper(g, x, y, w, h, headTop, i) {
+/** 床上睡覺的人：頭在枕頭上，棉被蓋到肩膀；女性的長髮散在枕頭上 */
+function stnSleeper(g, x, y, w, h, headTop, i, fem) {
   const hx = x + w / 2,
     hy = headTop ? y + 4 : y + h - 4;
+  const col = STN_HAIR[i % STN_HAIR.length];
+  if (fem ?? stnFemale(i)) {
+    g.fillStyle = col;
+    g.beginPath();
+    g.ellipse(hx + 1.5, hy + (headTop ? -1 : 1), 3.2, 1.6, 0.3, 0, Math.PI * 2);
+    g.fill();
+  }
   g.fillStyle = '#d8b08c';
   g.beginPath();
   g.arc(hx, hy, 2, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = STN_HAIR[i % STN_HAIR.length];
+  g.fillStyle = col;
   g.beginPath();
   g.arc(hx, hy + (headTop ? -0.6 : 0.6), 2, headTop ? Math.PI : 0, headTop ? Math.PI * 2 : Math.PI);
   g.fill();

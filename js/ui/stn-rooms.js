@@ -9,7 +9,7 @@ function stnLayout(W, H) {
   const gy = 20,
     gh = 112,
     cy0 = gy + gh + 2, // 著裝區
-    ch0 = 16,
+    ch0 = 22,
     yA = cy0 + ch0 + 4, // 一樓前排
     hA = 88,
     h1 = yA + hA, // 一樓走廊
@@ -30,7 +30,7 @@ function stnLayout(W, H) {
     gh,
     cy0,
     ch0,
-    gearY: cy0 + 11,
+    gearY: cy0 + 17,
     yA,
     hA,
     h1Y: h1 + 4.5,
@@ -108,7 +108,9 @@ function stnBedsAll(L, crewN) {
     const row = Math.floor(k / per),
       c = k % per;
     if (row > 1) break;
-    out.push([C.x + 5 + c * (bw + gap), row ? C.y + C.h - bh - 4 : C.y + 13, bw, bh, !row, 'crew']);
+    // 人數夠時最靠窗的一排床是女寢（拉簾隔開）
+    const fem = per >= 3 && c === per - 1;
+    out.push([C.x + 5 + c * (bw + gap), row ? C.y + C.h - bh - 4 : C.y + 13, bw, bh, !row, 'crew', fem]);
   }
   return out;
 }
@@ -262,13 +264,6 @@ function stnRmDine(g, R, c) {
   stnBox(g, kx - 1, R.y + R.h - 16, 11, 13, '#cbd5e1', 1.5); // 冰箱
   g.fillStyle = '#94a3b8';
   g.fillRect(kx, R.y + R.h - 10, 9, 0.8);
-  // 抽油煙機（巡視發現沒修時冒煙）
-  if (c.smoke) {
-    g.fillStyle = 'rgba(203,213,225,' + (0.12 + 0.08 * Math.sin(t * 2)).toFixed(2) + ')';
-    g.beginPath();
-    g.arc(kx - 4, R.y + 22, 9 + Math.sin(t * 1.5) * 2, 0, Math.PI * 2);
-    g.fill();
-  }
   // 餐桌與椅子、桌上的菜
   const tx = R.x + 8,
     tw = R.w * 0.5;
@@ -284,6 +279,34 @@ function stnRmDine(g, R, c) {
   g.beginPath();
   g.arc(tx + tw / 2, R.y + 51, 1.6, 0, Math.PI * 2);
   g.fill();
+  // 局長發了加菜金：桌上多了大盤菜（整隻雞、一鍋湯）和飲料
+  if (c.feast) {
+    g.fillStyle = '#f8fafc';
+    g.beginPath();
+    g.ellipse(tx + tw * 0.33, R.y + 49, 4.5, 2.8, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#c2410c';
+    g.beginPath();
+    g.ellipse(tx + tw * 0.33, R.y + 49, 3, 1.8, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#94a3b8';
+    g.beginPath();
+    g.arc(tx + tw * 0.68, R.y + 49.5, 3.6, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fde68a';
+    g.beginPath();
+    g.arc(tx + tw * 0.68, R.y + 49.5, 2.6, 0, Math.PI * 2);
+    g.fill();
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = k % 2 ? '#a16207' : '#16a34a';
+      g.fillRect(tx + 4 + k * (tw / 4), R.y + 55, 1.6, 2.2);
+    }
+    g.fillStyle = 'rgba(250,204,21,.9)';
+    g.font = '600 6.5px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    g.fillText('加菜', tx + tw + 3, R.y + 47);
+  }
 }
 
 /** 辦公室（常常更像電腦室）：靠牆電腦桌、檔案櫃、印表機；有人打遊戲時螢幕特別花 */
@@ -297,7 +320,7 @@ function stnRmOffice(g, R, c) {
     const game = k === 1 && c.gaming;
     g.fillStyle = game
       ? 'hsl(' + Math.round((t * 120) % 360) + ',80%,60%)'
-      : D.fresh || c.newPc
+      : D.fresh
         ? 'rgba(125,211,252,.85)'
         : 'rgba(125,179,232,.55)';
     g.fillRect(dx + 4.6, R.y + 12, 7.8, 2);
@@ -351,13 +374,6 @@ function stnRmBath(g, R, c) {
       g.fill();
     }
   }
-  if (c.coldWater) {
-    g.fillStyle = 'rgba(96,165,250,.85)';
-    g.font = '600 6.5px ' + FONT;
-    g.textAlign = 'right';
-    g.textBaseline = 'bottom';
-    g.fillText('熱水器故障', R.x + R.w - 3, shy - 1);
-  }
 }
 
 /** 空壓機室：落地式空壓機（運轉時風扇轉動）、儲氣鋼瓶組、灌氣防護籠 */
@@ -399,13 +415,6 @@ function stnRmComp(g, R, c) {
     g.beginPath();
     g.arc(bx + 4 + k * 6, R.y + R.h - 8, 2.2, 0, Math.PI * 2);
     g.fill();
-  }
-  if (c.oily) {
-    g.fillStyle = 'rgba(245,158,11,.9)';
-    g.font = '600 6.5px ' + FONT;
-    g.textAlign = 'left';
-    g.textBaseline = 'top';
-    g.fillText('濾心到期', bx, by + 15);
   }
 }
 
@@ -460,7 +469,7 @@ function stnRmWash(g, R, c) {
   g.lineTo(R.x + R.w - 4, R.y + R.h - 14);
   g.stroke();
   for (let k = 0; k < Math.floor((R.w - 8) / 9); k++) {
-    g.fillStyle = k % 3 === 2 ? '#2b4a7a' : STN_GEAR;
+    g.fillStyle = k % 3 === 2 ? '#2b4a7a' : stnKitLook(k % 3 === 1 ? 'resc' : 'fire').coat;
     g.beginPath();
     g.moveTo(R.x + 6 + k * 9, R.y + R.h - 14);
     g.lineTo(R.x + 12 + k * 9, R.y + R.h - 14);
@@ -472,12 +481,27 @@ function stnRmWash(g, R, c) {
 
 /** 樓梯間：踏階、樓層標示 */
 function stnRmStair(g, R, L) {
+  // 樓梯旁一排救護背心櫃與救護頭盔（跟著救護裝備線升級變化）
+  const K = stnKitLook('ems');
+  const vy0 = R.y + 14,
+    vy1 = L.h1Y - 8;
+  for (let vy = vy0; vy + 9 <= vy1; vy += 10) {
+    stnBox(g, R.x + 2, vy, 10, 9, '#2a313b', 1);
+    g.fillStyle = K.coat;
+    g.fillRect(R.x + 3.5, vy + 1.5, 4.5, 6);
+    g.fillStyle = K.trim;
+    g.fillRect(R.x + 3.5, vy + 4, 4.5, 0.8);
+    g.fillStyle = K.helmet;
+    g.beginPath();
+    g.arc(R.x + 9.8, vy + 4.5, 1.7, 0, Math.PI * 2);
+    g.fill();
+  }
   g.strokeStyle = 'rgba(203,213,225,.22)';
   g.lineWidth = 1;
   for (let yy = R.y + 14; yy < R.y + R.h - 6; yy += 6) {
     if (Math.abs(yy - L.h1Y) < 6 || Math.abs(yy - L.h2Y) < 6) continue; // 樓層平台
     g.beginPath();
-    g.moveTo(R.x + 6, yy);
+    g.moveTo(R.x + (yy < L.h1Y ? 15 : 6), yy);
     g.lineTo(R.x + R.w - 6, yy);
     g.stroke();
   }

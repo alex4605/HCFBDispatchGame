@@ -796,11 +796,16 @@ function drawDeptCivil(g, W, H, t) {
 function drawHQDeptView(tab) {
   const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('hqDeptView'));
   if (!cv) return;
-  const W = cv.clientWidth || 340,
+  // 辦公室放大：內容以 196 高的邏輯座標等比放大（邏輯寬度至少留 270），畫布高度跟著放大比例
+  const CW = cv.clientWidth || 340;
+  const s = Math.max(1, Math.min(1.35, CW / 270));
+  const CH = Math.round(196 * s);
+  if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
+  const W = CW / s,
     H = 196;
-  const d = window.devicePixelRatio || 1;
-  const pw = Math.round(W * d),
-    ph = Math.round(H * d);
+  const d = (window.devicePixelRatio || 1) * s;
+  const pw = Math.round(CW * (d / s)),
+    ph = Math.round(CH * (d / s));
   if (cv.width !== pw || cv.height !== ph) {
     cv.width = pw;
     cv.height = ph;

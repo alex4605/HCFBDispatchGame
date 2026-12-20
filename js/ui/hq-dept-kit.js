@@ -70,7 +70,12 @@ function hqDeptShell(g, W, H, opt) {
   // 底部同步狀態列
   g.fillStyle = 'rgba(12,15,20,.9)';
   g.fillRect(5, H - 20, W - 10, 15);
+  // 左右兩段放不下時縮小字級（辦公室放大後邏輯寬度較窄）
+  let fs = 9;
   g.font = '500 9px ' + FONT;
+  const need = g.measureText(leftTxt).width + g.measureText(rightTxt).width + 30;
+  if (need > W) fs = Math.max(6, (9 * (W - 30)) / (need - 30));
+  g.font = '500 ' + fs.toFixed(2) + 'px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.fillStyle = '#9d9a92';

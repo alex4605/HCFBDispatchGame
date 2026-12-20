@@ -599,31 +599,35 @@ const visit60 = (() => {
     const ev1 = H.ev;
     stnAct('visit', 4);
     o.dimin = H.ev - ev1 < STN_VISIT_MOR[0] + 1e-9 && H.ev - ev1 > 0;
-    // 巡視後看得到問題，簽准後扣經費、當天不能再處理
-    const f = stnFinding(si);
-    const m1 = S.money;
-    o.fix = !!f && stnAct('fix', si) === true && S.money === m1 - f.cost && stnVisitInfo(si).fixed;
-    o.fixOnce = stnAct('fix', si) === false;
-    // 添置類設備：之後不再出現在巡視發現
-    S.visit.up[si] = { wash: 1, pc: 1, desk: 1 };
-    let again = false;
+    // 加菜金：扣 3 萬、士氣上升、7 天內同分隊不能再發，當天餐桌加菜
+    const m1 = S.money, ev2 = H.ev;
+    o.meal = stnAct('meal', si) === true && S.money === m1 - STN_MEAL_COST && H.ev > ev2 && stnMealInfo(si).today;
+    o.mealOnce = stnAct('meal', si) === false && stnMealInfo(si).wait === STN_MEAL_DAYS;
     const d0 = S.day;
-    for (let d = 1; d < 40; d++) { S.day = d; const g = stnFinding(si); if (g && (g.id === 'wash' || g.id === 'pc' || g.id === 'desk')) again = true; }
+    S.day = d0 + STN_MEAL_DAYS;
+    o.mealAgain = stnMealInfo(si).ok && !stnMealInfo(si).today;
     S.day = d0;
-    o.keep = !again;
+    // 巡視後聽到建言與火警感想：修繕瑣事不再出現；缺人時建言指向會計人事
+    const A = stnAdvice(si), F = stnFireTalk(si);
+    o.voice = !!A.txt && !!F.txt && typeof stnFinding === 'undefined';
+    o.advTab = !A.tab || ['acct:hr', 'cc', 'train', 'rescue', 'rescue:gear', 'civil'].includes(A.tab);
+    // 近期火警：放一筆離分隊最近的火警，感想會提到它
+    const st = statsEnsure();
+    st.hist.unshift({ id: 999, day: S.day, ck: 'fire', nm: '住宅火警', addr: '測試路1號', x: SPOT[si].x[0], y: SPOT[si].x[1], ok: 1, grade: 'A' });
+    o.fireTalk = stnFireTalk(si).txt.includes('測試路1號') && stnFireTalk(si).txt.includes('漂亮');
     // 右欄：巡視區塊與在隊車的報停按鈕
     sel = null; selU = null; selStn = si;
     const html = detailHTML();
-    o.panel = html.includes('局長巡視') && html.includes('data-oos=');
+    o.panel = html.includes('局長巡視') && html.includes('data-oos=') && html.includes('對局務的建言') && html.includes('近期火警') && html.includes('data-stnv="meal:');
     // 交接漣漪：巡視 5 次算一件會被記住的事
     S.visit.tot = 5;
     o.deed = legacyActs().visits === 5;
-    o.ok = o.noState && o.visit && o.once && o.dimin && o.fix && o.fixOnce && o.keep && o.panel && o.deed;
+    o.ok = o.noState && o.visit && o.once && o.dimin && o.meal && o.mealOnce && o.mealAgain && o.voice && o.advTab && o.fireTalk && o.panel && o.deed;
     return o;
   })()`);
 })();
 check(
-  '60. 分隊巡視第二階段：帶便當巡視每天每分隊一次（同天越多間效果越小）、巡視後看得到小問題並可當場簽准、添置的設備不再出現、右欄可直接報停車輛',
+  '60. 分隊巡視：帶便當巡視每天每分隊一次（同天越多間效果越小）、加菜金每分隊 7 天一次、巡視後聽到對局務的建言與近期火警感想（不再有修繕瑣事）、右欄可直接報停車輛',
   visit60.ok,
   visit60,
 );
