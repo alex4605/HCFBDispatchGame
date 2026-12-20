@@ -8,6 +8,7 @@ import {
   OP_USERS_BY_CAT,
   OP_VOL_COMMENTS,
 } from './corpus-comments';
+import { opLoreComment, opLoreNews } from './lore';
 import { OP_CIVIC_NEWS, OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from './corpus-news';
 import {
   OP_REPLY_POOLS,
@@ -484,10 +485,13 @@ export function opinionHeadlines(): OpHeadline[] {
     } else if (donItem) {
       fireItems.push(donItem);
     } else {
+      const mediaGood = opPickMediaGoodNews(st, newsSlot);
+      // 背景故事新聞（見 docs/lore.md）讓位給媒體正面報導
       const posPool = [
         opNewStationNews(st, newsSlot),
-        opPickMediaGoodNews(st, newsSlot),
+        mediaGood,
         opPickVolNews(st, newsSlot),
+        mediaGood ? null : opLoreNews(newsSlot),
         plItem,
       ].filter((x): x is OpHeadline => Boolean(x));
       if (posPool.length) {
@@ -671,13 +675,15 @@ export function opinionComments(slotOverride?: number): OpComment[] {
       }
     }
     if (!fireCards.length) {
+      const mediaGoodCmt = opPickMediaGoodComment(st, slot, usedUsers);
       const posPool = [
         opNewStationComment(st, slot, usedUsers),
-        opPickMediaGoodComment(st, slot, usedUsers),
+        mediaGoodCmt,
         opPickVolComment(st, slot, usedUsers),
         opFanpageComment(slot),
         opCommunityComment(slot),
         opPlayerMoreComment(OPINION.hist, slot, usedUsers),
+        mediaGoodCmt ? null : opLoreComment(slot, usedUsers),
       ].filter((x): x is OpComment => Boolean(x));
       if (posPool.length) {
         fireCards.push(posPool[(slot + daySeed) % posPool.length]);

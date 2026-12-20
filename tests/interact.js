@@ -6075,5 +6075,34 @@ check(
   zoom54,
 );
 
+const lore55 = (() => {
+  const sb = createAppSandbox({ seed: 55 });
+  return sb.run(`(() => {
+    const o = {};
+    const all = (f) => { const a = []; for (let s = 0; s < 60; s++) { const x = f(s); if (x) a.push(x.text); } return a.join('|'); };
+    S.day = 3;
+    const n3 = all((s) => opLoreNews(s)), c3 = all((s) => opLoreComment(s));
+    o.early = /新任局長|前消防局長|前局長/.test(n3) && /老局長|新局長/.test(c3);
+    o.n3 = n3.length; o.c3 = c3.length;
+    S.day = 22;
+    S.cc = Object.assign({}, S.cc, { disp: 1 });
+    const n22 = all((s) => opLoreNews(s)) + all((s) => opLoreComment(s));
+    o.short = n22.includes('一席') && n22.includes('EMT-P') && n22.includes('入室');
+    S.cc.disp = 3;
+    S.cert = Object.assign({}, S.cert, { lastOpen: { id: 'x', n: 'x', day: 20 } });
+    const after = all((s) => opLoreNews(s)) + all((s) => opLoreComment(s));
+    o.fixed = after.includes('增聘派遣員') && after.includes('重啟證照') && !after.includes('只開一席派遣台');
+    S.day = 4;
+    o.secLore = secChiefSay().lore === true && secChiefSay().h.includes('空桌');
+    o.ok = o.early && o.short && o.fixed && o.secLore;
+    return o;
+  })()`);
+})();
+check(
+  '55. 背景故事連動：上任初期新聞與貼文談老局長與新局長；勤指中心一席、證照停滯、義消不能入室會被討論，增聘派遣員與證照開班後說法改變；主秘依天數說交接閒談',
+  lore55.ok,
+  lore55,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);

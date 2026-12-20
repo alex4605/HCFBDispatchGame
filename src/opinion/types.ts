@@ -314,7 +314,8 @@ export interface OpGameStateLike {
   doh?: { c?: number };
   money?: number;
   pub?: { v?: number };
-  hr?: { morale?: number };
+  hr?: { morale?: number; emtp?: string };
+  cc?: { disp?: number; nurse?: number };
   emsFar?: Array<{ t: number; day: number; si: number; h: string; ok: number; pol: number; addr: string }>;
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string } | null;
   cert?: {
