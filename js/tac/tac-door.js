@@ -130,6 +130,7 @@ function tacDoorHeat(inc, B, x, cc, dt) {
     return;
   }
   d.st = d.m === 'plas' ? 'melt' : d.m === 'glass' ? 'brk' : 'burn';
+  if (d.st === 'brk') tacSfx(B, 'glassB');
   B.cd.delete(key);
   B.lk.delete(key);
   radio(
@@ -145,7 +146,8 @@ function tacDoorBrk(B, key, panel) {
     d.st = 'brk';
     if (panel) d.panel = 1;
   }
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.B === B && typeof sfxBreach === 'function') sfxBreach();
+  // 鐵撬連撬三下＋門框裂開；破開門板（斧頭）較重
+  tacSfx(B, 'forceD', !!panel);
 }
 // 變形的鐵門破壞較久
 const tacDoorHard = (B, key) => {

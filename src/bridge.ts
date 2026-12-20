@@ -38,6 +38,15 @@ import {
   sfxWater,
 } from './core/sfx';
 import {
+  sfxAmbStop,
+  sfxAmbTick,
+  sfxCutSaw,
+  sfxForceDoor,
+  sfxForceWin,
+  sfxGlassBurst,
+  sfxOpenWin,
+} from './core/sfx-scene';
+import {
   CHAT,
   CHAT_CRIT_RE,
   CHAT_STRESS_SPEC,
@@ -217,6 +226,13 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxShot,
   sfxFlashbang,
   sfxWater,
+  sfxGlassBurst,
+  sfxForceWin,
+  sfxOpenWin,
+  sfxForceDoor,
+  sfxCutSaw,
+  sfxAmbTick,
+  sfxAmbStop,
   sfxRescue,
   sfxClear,
   sfxSetMaster,

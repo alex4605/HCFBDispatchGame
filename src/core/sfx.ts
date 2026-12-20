@@ -288,19 +288,19 @@ interface PasskeySegment {
   hold: number;
 }
 
-/** 救命器「咕（0.8 秒）－啾（0.4 秒）－啾（0.42 秒）」聲學規格，整體約 1.7 秒（比實機稍快，遊戲裡聽起來較俐落） */
+/** 救命器「咕（0.6 秒）－啾（0.3 秒）－啾（0.32 秒）」聲學規格，整體約 1.3 秒（比實機快，遊戲裡聽起來較俐落） */
 export const SFX_PASSKEY_SPEC = {
-  bloop: { start: 0.0, dur: 0.8, f0: 350, f1: 650, atk: 0.025, hold: 0.9 } as PasskeySegment,
-  gap1: 0.04,
-  chirp1: { start: 0.84, dur: 0.38, f0: 1620, f1: 1920, atk: 0.01, hold: 0.72 } as PasskeySegment,
-  gap2: 0.04,
-  chirp2: { start: 1.26, dur: 0.42, f0: 1760, f1: 2100, atk: 0.01, hold: 0.72 } as PasskeySegment,
-  totalDur: 1.7,
+  bloop: { start: 0.0, dur: 0.6, f0: 350, f1: 650, atk: 0.02, hold: 0.9 } as PasskeySegment,
+  gap1: 0.03,
+  chirp1: { start: 0.63, dur: 0.3, f0: 1620, f1: 1920, atk: 0.008, hold: 0.72 } as PasskeySegment,
+  gap2: 0.03,
+  chirp2: { start: 0.96, dur: 0.32, f0: 1760, f1: 2100, atk: 0.008, hold: 0.72 } as PasskeySegment,
+  totalDur: 1.3,
 };
 
-/** 交 PASSKEY／SCBA 救命器開機自檢初始化聲（「咕－啾－啾」，共約 1.7 秒） */
+/** 交 PASSKEY／SCBA 救命器開機自檢初始化聲（「咕－啾－啾」，共約 1.3 秒） */
 export function sfxPasskey(): void {
-  const ac = sfxReady('radio', 1800, 'passkey');
+  const ac = sfxReady('radio', 1400, 'passkey');
   if (!ac) return;
   const S0 = SFX_PASSKEY_SPEC;
   const t0 = ac.currentTime + 0.008;
@@ -423,20 +423,59 @@ export function sfxPtt(kind?: string): void {
 }
 
 /** SCBA 殘壓警報聲（氣量跌破 25% 時清脆高頻雙響哨鳴） */
+/** 空氣呼吸器殘壓警報：連續不間斷的高頻警笛哨音約 3 秒（真實為持續鳴響至關閥，遊戲中鳴 3 秒提醒） */
+export const SFX_LOWAIR_DUR = 3;
 export function sfxLowAir(): void {
-  const ac = sfxReady('fx', 3800, 'lowair');
+  const ac = sfxReady('fx', SFX_LOWAIR_DUR * 1000 + 400, 'lowair');
   if (!ac) return;
-  sfxSeq(
-    ac,
-    [
-      [0, 0.065, 2920, 3080, 'sine', 0.82],
-      [0.085, 0.08, 3020, 3160, 'triangle', 0.72],
-    ],
-    0.095,
-  );
+  const t0 = ac.currentTime + 0.005;
+  const T = SFX_LOWAIR_DUR;
+  const master = ac.createGain();
+  master.gain.value = 0.085 * SFX.vol;
+  master.connect(ac.destination);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.85, t0 + 0.04);
+  g.gain.setValueAtTime(0.85, t0 + T - 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + T);
+  g.connect(master);
+  // 哨音主頻（約 3 kHz）帶輕微顫動；第二聲部略偏頻產生拍頻，聽起來像氣流吹哨而非電子嗶聲
+  const vib = ac.createOscillator();
+  const vg = ac.createGain();
+  vib.frequency.value = 11;
+  vg.gain.value = 45;
+  vib.connect(vg);
+  for (const [f, w, a] of [
+    [2980, 'sine', 0.75],
+    [3035, 'triangle', 0.35],
+  ] as const) {
+    const o = ac.createOscillator();
+    const og = ac.createGain();
+    o.type = w;
+    o.frequency.value = f;
+    vg.connect(o.frequency);
+    og.gain.value = a;
+    o.connect(og);
+    og.connect(g);
+    o.start(t0);
+    o.stop(t0 + T + 0.02);
+  }
+  // 氣流嘶聲
+  const n = ac.createBufferSource();
+  n.buffer = sfxNoiseBuf(ac, T, 2711, 0);
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 3000;
+  bp.Q.value = 6;
+  const ng = ac.createGain();
+  ng.gain.value = 0.25;
+  n.connect(bp);
+  bp.connect(ng);
+  ng.connect(g);
+  n.start(t0);
+  vib.start(t0);
+  vib.stop(t0 + T + 0.02);
 }
-
-/** 破門／破壞進入成功聲（低頻撞擊＋鎖舌脆裂濾波噪聲） */
 export function sfxBreach(): void {
   const ac = sfxReady('fx', 450, 'breach');
   if (!ac) return;

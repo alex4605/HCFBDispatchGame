@@ -3848,26 +3848,26 @@ function lint() {
       { emsGear: r.emsGear, airportPool: r.airportPool, errs: errs.slice(0, 3) },
     );
     ok(
-      '救命器聲響規格（咕約 0.8 秒 350→650 Hz＋啾約 0.4 秒＋啾約 0.4 秒 1400～2200 Hz，總長約 1.7 秒）',
+      '救命器聲響規格（咕約 0.6 秒 350→650 Hz＋啾約 0.3 秒＋啾約 0.3 秒 1400～2200 Hz，總長約 1.3 秒）',
       r.passkey.callOk &&
-        r.passkey.bloopDur >= 0.75 &&
-        r.passkey.bloopDur <= 0.85 &&
+        r.passkey.bloopDur >= 0.55 &&
+        r.passkey.bloopDur <= 0.65 &&
         r.passkey.bloopF[0] === 350 &&
         r.passkey.bloopF[1] === 650 &&
         r.passkey.gap1 >= 0.03 &&
         r.passkey.gap1 <= 0.08 &&
-        r.passkey.c1Dur >= 0.35 &&
-        r.passkey.c1Dur <= 0.45 &&
+        r.passkey.c1Dur >= 0.27 &&
+        r.passkey.c1Dur <= 0.35 &&
         r.passkey.c1F[0] >= 1400 &&
         r.passkey.c1F[1] <= 2200 &&
         r.passkey.gap2 >= 0.03 &&
         r.passkey.gap2 <= 0.08 &&
-        r.passkey.c2Dur >= 0.35 &&
-        r.passkey.c2Dur <= 0.45 &&
+        r.passkey.c2Dur >= 0.27 &&
+        r.passkey.c2Dur <= 0.35 &&
         r.passkey.c2F[0] >= 1400 &&
         r.passkey.c2F[1] <= 2200 &&
-        r.passkey.total >= 1.6 &&
-        r.passkey.total <= 1.8,
+        r.passkey.total >= 1.2 &&
+        r.passkey.total <= 1.4,
       r.passkey,
     );
     ok(
