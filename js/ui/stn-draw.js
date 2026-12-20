@@ -415,11 +415,16 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
 
 /** 新一筆出勤：播派遣音（只在平面圖開著時） */
 function stnTone(u, inc, p) {
-  const key = u.id + '|' + u.inc;
+  // 同一分隊同一案件只響一次（多台車一起出勤不重複響）
+  const key = u.si + '|' + u.inc;
   if (STN_TONED.has(key)) return;
   STN_TONED.add(key);
   if (STN_TONED.size > 200) STN_TONED.clear();
-  if (p < 0.6 && typeof sfxStation === 'function') sfxStation(inc ? ccCallLight(inc) : 'yellow');
+  // 打開分隊平面圖時剛好在整裝前段就響派遣音（與地圖上分隊警鈴同一套：火警急促電鈴、其他 Pi-Po）；整裝快結束才打開的不補響
+  if (p >= 0.85) return;
+  const light = inc ? ccCallLight(inc) : 'yellow';
+  if (typeof sfxStationBell === 'function') sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
+  else if (typeof sfxStation === 'function') sfxStation(light);
 }
 
 // ── 路徑 ──

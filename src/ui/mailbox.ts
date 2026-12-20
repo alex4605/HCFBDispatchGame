@@ -63,7 +63,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'ask',
       old: '局長，看到新的作戰規則了。老局長那套用了十幾年，學長們嘴上念，但都在照做。給我們一點時間。',
       now: '局長，新的作戰規則大家已經用順了。上次有學弟問以前是什麼樣子，學長想了半天才想起來。',
-      go: { label: '上方「ROE 規則」可調整或恢復老局長預設' },
+      go: { label: '上方「ROE 規則」可調整或恢復標準預設' },
     });
   // 勤指中心派遣席
   if (a.disp <= 1 && a.day >= 2)
