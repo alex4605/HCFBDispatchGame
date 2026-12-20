@@ -102,6 +102,7 @@ function stnClothCol(cloth, i) {
   if (cloth === 'gym') return (i >> 2) % 2 ? '#334155' : '#7f1d1d';
   if (cloth === 'vol') return '#ea580c';
   if (cloth === 'sub') return '#5b7290'; // 消防役男：灰藍色役男服
+  if (cloth === 'haz') return '#d4e157'; // 化學防護衣
   return STN_DUTY;
 }
 
@@ -164,7 +165,7 @@ function stnPerson(g, x, y, ang, o) {
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
   let armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
-  if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board') armL = armR = -2.6;
+  if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board' || pose === 'tool') armL = armR = -2.6;
   const sh = fem ? 3.5 : 3.9;
   // 運動背心露出手臂
   if (cloth === 'gym' && !(K && gear > 0.5)) g.fillStyle = '#d8b08c';
@@ -213,6 +214,18 @@ function stnPerson(g, x, y, ang, o) {
     g.beginPath();
     g.arc(1.5, -6.5, 0.7, 0, Math.PI * 2);
     g.fill();
+  } else if (pose === 'tool') {
+    // 油壓破壞器材（擴張器）
+    g.fillStyle = '#facc15';
+    g.fillRect(-1.6, -8, 3.2, 4.2);
+    g.fillStyle = '#374151';
+    const op = Math.abs(Math.sin((o.t || 0) * 1.6 + i)) * 1.4;
+    g.fillRect(-1.4 - op, -10.2, 1, 2.4);
+    g.fillRect(0.4 + op, -10.2, 1, 2.4);
+  } else if (pose === 'hazsuit') {
+    // 防護衣面罩
+    g.fillStyle = 'rgba(186,230,253,.85)';
+    g.fillRect(-1.6, -2.6, 3.2, 1.6);
   } else if (pose === 'board') {
     // 器材清點：手上拿著夾板，筆在上面打勾
     g.fillStyle = '#a16207';

@@ -141,3 +141,26 @@ const mor66 = (() => {
   })()`);
 })();
 check('66. 分隊士氣：殉職、受傷、國賠讓單一分隊偏低並隨時間回來；每件事只能親自慰問一次', mor66.ok, mor66);
+
+// 67. 分隊常訓與科室作息：常訓依車種；特搜天天練繩索；科室午休關燈、晚上下班（畫面只讀，不動模擬亂數）
+const dr67 = (() => {
+  const sb = createAppSandbox({ seed: 67 });
+  return sb.run(`(() => {
+    const o = {};
+    const usar = SPOT.findIndex((p) => /^特/.test(p.n));
+    o.usar = usar >= 0 && stnDrillKinds(usar).includes('rope') && !!stnDrillOf(usar);
+    const haz = SPOT.findIndex((p, si) => S.units.some((u) => u.si === si && u.code === '51'));
+    o.haz = haz < 0 || stnDrillKinds(haz).includes('haz');
+    let all = true;
+    for (let si = 0; si < SPOT.length; si++) {
+      const k = stnDrillOf(si);
+      if (k && !stnDrillKinds(si).includes(k)) all = false;
+    }
+    o.valid = all;
+    o.modes = hqOffMode('sec', 490) === 'brief' && hqOffMode('sec', 750) === 'nap' && hqOffMode('sec', 1300) === 'night' &&
+      hqOffMode('sec', 1100) === 'ot';
+    o.ok = o.usar && o.haz && o.valid && o.modes;
+    return o;
+  })()`);
+})();
+check('67. 分隊常訓依車種（特搜天天練繩索）；局本部科室有晨會、午休、加班、下班作息', dr67.ok, dr67);

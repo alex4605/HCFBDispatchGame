@@ -12,6 +12,7 @@ function stnRoomFlags(si, C) {
     night: !day,
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
     gaming: C.readyN >= 9,
+    ropeYard: typeof stnIsUsar === 'function' && stnIsUsar(si),
     feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
     extractor: G.fire.suit === 'blend_drd',
   };
@@ -141,6 +142,7 @@ const STN_MODE_TXT = {
   roll: '交接點名',
   brief: '勤前教育',
   check: '早上器材檢查：車輛保養、器材清點、氣瓶充填、救護車消毒補耗材',
+  drill: '常訓',
   aar: 'AAR 火場檢討',
   clean: '內務打掃',
   gym: '體能訓練',
@@ -156,7 +158,17 @@ function stnNowHTML(si, us) {
     const d = S.duties.find((x) => x.id === u.duty);
     if (d) outs.push(String(u.cs).slice(-4) + (d.rt ? ' 例行外出：' : ' 公務：') + d.n);
   }
-  const parts = [st.life.gameNight ? '夜間：有人聚在電腦室打遊戲' : STN_MODE_TXT[st.life.mode] || ''];
+  const L0 = st.life;
+  const parts = [
+    L0.gameNight
+      ? '夜間：有人聚在電腦室打遊戲'
+      : L0.mode === 'drill'
+        ? STN_DRILL_TXT[L0.drill] || '常訓'
+        : STN_MODE_TXT[L0.mode] || '',
+  ];
+  if (L0.tea) parts.push('交誼廳泡茶');
+  if (L0.drink) parts.push('休假的人留下來喝兩杯');
+  if (L0.stairRun) parts.push('有人穿消防衣自主走樓梯');
   if (st.life.afterFire) parts.push('火場衣物清洗、晾水帶');
   if (st.visitor) parts.push('洽公：' + st.visitor.why);
   if (st.vols.length) parts.push('義消 ' + st.vols.length + ' 人協勤');

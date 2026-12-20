@@ -640,7 +640,7 @@ const life61 = (() => {
     const real = gameMinOfDay;
     const at = (m) => { gameMinOfDay = () => m; return stnLife(si, null); };
     const visit0 = S.visit;
-    o.modes = at(450).mode === 'clean' && at(500).mode === 'brief' && at(1020).mode === 'gym' && at(1400).mode === 'night' && at(600).mode === 'day';
+    o.modes = at(450).mode === 'clean' && at(500).mode === 'brief' && at(1020).mode === 'gym' && at(1400).mode === 'night' && ['day', 'drill'].includes(at(600).mode);
     o.leadDay = (() => { gameMinOfDay = () => 1400; return stnLife(si, { id: 1 }).mode === 'day'; })();
     // 穿著：夜裡睡衣、健身運動服、白天勤務服
     o.cloth = stnCloth(at(1400), 'sit', 2) === 'pj' && stnCloth(at(1020), 'run', 1) === 'gym' && stnCloth(at(600), 'sit', 1) === 'duty';

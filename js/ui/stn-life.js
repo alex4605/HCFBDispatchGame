@@ -48,7 +48,8 @@ function stnFiCase(si) {
 
 /**
  * 分隊此刻在做什麼
- * mode：night 夜間、roll 交接點名、brief 勤前教育、check 器材檢查、aar 檢討、clean 打掃、gym 健身、day 平常
+ * mode：night 夜間、roll 交接點名、brief 勤前教育、check 器材檢查、drill 常訓（見 stn-drill.js）、aar 檢討、clean 打掃、gym 健身、day 平常
+ * 另有 tea 鄉間泡茶、drink 休假的人喝酒、stairRun 穿消防衣走樓梯
  */
 function stnLife(si, lead) {
   const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 720;
@@ -59,21 +60,35 @@ function stnLife(si, lead) {
   if (lead) return L;
   if (hr >= 22 || hr < 6) {
     L.mode = 'night';
-    // 士氣不差的晚上，偶爾一群人聚在電腦室打遊戲到半夜
-    L.gameNight = (hr >= 22 || hr < 1) && mor >= 50 && stnLifeHash(si, 'game') % 3 === 0;
+    // 士氣不差的晚上，偶爾一群人聚在電腦室打遊戲到半夜（都市分隊較常見）
+    const rural = typeof stnIsRural === 'function' && stnIsRural(si);
+    L.gameNight = (hr >= 22 || hr < 1) && mor >= 50 && stnLifeHash(si, 'game') % (rural ? 6 : 2) === 0;
   } else if (m >= 420 && m < 480) L.mode = 'clean';
   else if (m >= 480 && m < 495) L.mode = 'roll';
   else if (m >= 495 && m < 525) L.mode = 'brief';
   else if (m >= 525 && m < STN_CHECK_END) L.mode = 'check';
-  else if (m >= 780 && m < 820) L.mode = 'clean';
+  else if (m >= 600 && m < 690 && typeof stnDrillOf === 'function' && stnDrillOf(si)) {
+    L.mode = 'drill';
+    L.drill = stnDrillOf(si);
+  } else if (m >= 780 && m < 820) L.mode = 'clean';
   else if (hr === 14 && stnLocalFire(si, 1)) L.mode = 'aar';
   else if ((hr >= 16 && hr < 18) || (m >= 1170 && m < 1260)) L.mode = mor >= 40 ? 'gym' : 'day';
+  if (typeof stnIsRural === 'function' && L.mode !== 'night') {
+    const rural = stnIsRural(si);
+    // 鄉間分隊：下午在交誼廳泡茶
+    L.tea = rural && L.mode === 'day' && hr >= 14 && hr < 17;
+    // 晚上偶爾有休假的人留下來喝兩杯（鄉間較常見）
+    L.drink = hr >= 20 && hr < 22 && mor >= 45 && stnLifeHash(si, 'drink') % (rural ? 2 : 5) === 0;
+    // 士氣高：有人自主穿全套消防衣走樓梯
+    L.stairRun = mor >= 75 && hr === 15 && stnLifeHash(si, 'stair') % 2 === 0;
+  }
   return L;
 }
 
 /** 這個人現在穿什麼：duty 勤務服、civ 便服、pj 睡衣、gym 運動服 */
 function stnCloth(life, pose, i) {
   if (pose === 'run' || pose === 'lift' || pose === 'stretch') return 'gym';
+  if (pose === 'hazsuit') return 'haz';
   if (life.mode === 'night') return life.gameNight && i % 2 ? 'civ' : 'pj';
   if (life.hr >= 18 && (i * 7) % 3 === 0) return 'civ';
   return 'duty';
@@ -157,6 +172,7 @@ function stnLifeSeats(L, life, n, bays, cooking) {
   }
   if (life.mode === 'brief' || life.mode === 'aar') return { seats: pick(stnBriefSeats(L)), toBed: 0 };
   if (life.mode === 'roll') return { seats: pick(stnRollSeats(L, n)), toBed: 0 };
+  if (life.mode === 'drill') return { seats: pick(stnDrillSeats(L, bays, life.drill)), toBed: 0 };
   if (life.mode === 'check') {
     // 氣瓶一定要灌；其他人依車輛分配，車多人少時先顧前面幾台
     const cs = stnCheckSeats(L, bays);
