@@ -1971,6 +1971,24 @@ declare function speedWatch(st: {
 declare function speedWatchReset(): void;
 /** 手機版面判斷（src/ui/layout.ts） */
 declare const PHONE_MQ: string;
+/** 交接漣漪（src/ui/legacy.ts） */
+declare function legacyActs(): {
+  day: number;
+  disp: number;
+  nurse: number;
+  cert: boolean;
+  emtp: boolean;
+  volTier: number;
+  tac: number;
+  newStn: boolean;
+  morale: number;
+  term: number;
+};
+declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
+declare function legacyNew(shift: number, seed: string): boolean;
+/** 局長信箱（src/ui/mailbox.ts） */
+declare function mailLetters(): Array<{ k: string; from: string; subj: string; body: string; tone: 'ask' | 'thanks' | 'worry' }>;
+declare function mailHeader(): string;
 declare function isPhone(): boolean;
 /** 雙指縮放／平移（src/ui/pinch.ts） */
 interface ViewZoom {

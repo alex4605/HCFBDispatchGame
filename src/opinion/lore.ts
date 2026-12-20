@@ -1,7 +1,9 @@
 // 背景故事連動的新聞與貼文（見 docs/lore.md）：老局長退休、勤指中心缺人螺旋、證照送訓停滯、義消入室訓練
 // 上任頭兩週較常出現（仍以日常閒聊為主）；之後依遊戲狀態（增聘派遣員、證照開班、EMT-P 政策、義消戰力）切換說法。純展示，不消耗模擬 rng
 
-import { opHash, opPickUserForCat, opVolStrength } from './helpers';
+import { legacyActs, legacyNew, legacyShift } from '../ui/legacy';
+import type { LegacyActs } from '../ui/legacy';
+import { opHash, opPickUserForCat } from './helpers';
 import { opRuntime } from './types';
 import type { OpComment, OpHeadline, OpMood } from './types';
 
@@ -11,18 +13,32 @@ interface LoreState {
   certOpen: boolean;
   emtpPush: boolean;
   volTier: number;
+  /** 交接漣漪：0 還在談老局長，1 說到局長就是玩家 */
+  shift: number;
+  acts: LegacyActs;
 }
 
 function loreState(): LoreState | null {
-  const S = opRuntime().S;
-  if (!S) return null;
+  if (!opRuntime().S) return null;
+  const a = legacyActs();
   return {
-    day: S.day || 1,
-    disp: S.cc?.disp ?? 1,
-    certOpen: Boolean(S.cert?.lastOpen),
-    emtpPush: Boolean(S.hr?.emtp && S.hr.emtp !== 'keep'),
-    volTier: opVolStrength().tier,
+    day: a.day,
+    disp: a.disp,
+    certOpen: a.cert,
+    emtpPush: a.emtp,
+    volTier: a.volTier,
+    shift: legacyShift(a),
+    acts: a,
   };
+}
+
+/** 老局長時代的話題：隨交接漣漪淡出 */
+function oldEra(L: LoreState, k: string): boolean {
+  return !legacyNew(L.shift, k + '|' + L.day);
+}
+/** 現任局長時代的話題：隨交接漣漪浮現 */
+function newEra(L: LoreState, k: string): boolean {
+  return legacyNew(L.shift, k + '|' + L.day);
 }
 
 /** 出現頻率：上任頭兩週較常（新聞 1/2、貼文 1/3），之後偶爾（新聞 1/4、貼文 1/5），不擠掉日常閒聊 */
@@ -40,6 +56,18 @@ function loreNewsCands(L: LoreState): OpHeadline[] {
   }
   if (L.day <= 21)
     o.push({ tag: '專題', lv: 'info', text: '勤務指揮中心派遣員出缺多年難補，學者：24 小時輪班、最累的內勤沒人想去' });
+  // 現任局長時代：新聞開始以玩家的作為評價消防局
+  const A = L.acts;
+  if (A.tac >= 3 && newEra(L, 'n_tac'))
+    o.push({ tag: '人物', lv: 'good', text: '消防局長多次親赴火場坐鎮指揮，基層：熟悉的身影又回來了，只是換了一個人' });
+  if (A.disp >= 4 && newEra(L, 'n_disp'))
+    o.push({ tag: '議會', lv: 'good', text: '勤指中心派遣員補到 ' + A.disp + ' 席，議員：延誤案之後最有感的改變' });
+  if (A.tac <= 0 && L.day >= 25 && newEra(L, 'n_notac'))
+    o.push({
+      tag: '專題',
+      lv: 'info',
+      text: '新任消防局長少見於火場，改從制度與調度著手，基層看法分歧但多表示「派遣變順了」',
+    });
   if (L.disp >= 2) o.push({ tag: '市政', lv: 'good', text: '消防局勤指中心增聘派遣員，空了多年的派遣台陸續有人入座' });
   else if (L.day >= 8)
     o.push({ tag: '議會', lv: 'info', text: '議員質疑消防局勤指中心每班仍只開一席派遣台，尖峰時段恐重演延誤' });
@@ -73,16 +101,18 @@ const LORE_FF_USERS: readonly (readonly [string, string])[] = [
 
 function lorePostCands(L: LoreState): LorePost[] {
   const o: LorePost[] = [];
+  const A = L.acts;
   if (L.day <= 10) {
     o.push(['livelihood', 'neu', '新局長上任了，希望不要再有那種等很久才有車的事 🙏']);
-    o.push(['ff', 'pos', '老局長退休那天我們整個分隊站在門口，他一個一個拍肩膀，好幾個學長都哭了 QQ']);
     o.push(['livelihood', 'neu', '聽說新局長是外地調來的，不知道熟不熟港都的巷子 🤔']);
     o.push(['livelihood', 'neu', '議會又在問延誤案了，拜託先讓新局長做事啦']);
   }
-  if (L.day <= 21) {
+  // 老局長時代的懷念：隨交接漣漪淡出
+  if (oldEra(L, 'c_bye') && L.day <= 30)
+    o.push(['ff', 'pos', '老局長退休那天我們整個分隊站在門口，他一個一個拍肩膀，好幾個學長都哭了 QQ']);
+  if (oldEra(L, 'c_hat'))
     o.push(['livelihood', 'pos', '我家巷口那場火，老局長本人有來，戴著白帽站在最前面，鄰居到現在還在講']);
-    o.push(['ff', 'neu', '老局長真的很照顧外勤，這點沒人能說什麼。只是勤指中心那邊……大家懂的']);
-  }
+  if (oldEra(L, 'c_cc')) o.push(['ff', 'neu', '老局長真的很照顧外勤，這點沒人能說什麼。只是勤指中心那邊……大家懂的']);
   if (L.disp >= 2) o.push(['ff', 'pos', '家人在勤指中心，說終於來了新同事，今天可以準時回家吃飯了 😭']);
   else if (L.day >= 4) o.push(['livelihood', 'neg', '昨天打 119 響好幾聲才接，聽說勤指中心一班只開得出一席……']);
   if (L.certOpen || L.emtpPush) o.push(['ff', 'pos', '學長終於被送去受訓了，分隊這陣子會比較硬，但大家都支持']);
@@ -90,8 +120,20 @@ function lorePostCands(L: LoreState): LorePost[] {
   if (L.volTier >= 1) o.push(['vol', 'pos', '義消入室訓練終於開了！總隊長在群組發了超長一段話 😂']);
   else if (L.day >= 20) {
     o.push(['vol', 'neu', '當義消三年了，火場還是只能在外面拉水帶，有點想進去幫忙 QQ']);
-    o.push(['vol', 'neu', '老局長每年義消大會都來每一桌敬酒，人真的超好。只是我們的人還是進不去']);
+    if (oldEra(L, 'c_volbar'))
+      o.push(['vol', 'neu', '老局長每年義消大會都來每一桌敬酒，人真的超好。只是我們的人還是進不去']);
   }
+  // 現任局長時代：大家開始談玩家做過的事（好壞都有）
+  if (A.tac >= 1 && newEra(L, 'c_tac1')) o.push(['ff', 'pos', '那場火局長本人在無線電上，聲音超穩，收隊時大家都在講']);
+  if (A.tac >= 5 && newEra(L, 'c_tac5'))
+    o.push(['livelihood', 'pos', '我們這區的火場又看到局長本人了，現在這個局長也是會下來的那種']);
+  if (A.tac <= 0 && L.day >= 25 && newEra(L, 'c_notac'))
+    o.push(['ff', 'neu', '新局長沒下過火場，但勤指中心那邊說派遣變順了。每個局長做法不一樣啦']);
+  if (A.morale < 55 && newEra(L, 'c_mor')) o.push(['ff', 'neg', '新局長上任到現在，超勤還是沒少。不是要罵，就是累']);
+  if (A.morale >= 82 && newEra(L, 'c_morhi')) o.push(['ff', 'pos', '最近分隊氣氛很好，學長說好久沒這樣了']);
+  if (A.newStn && newEra(L, 'c_stn')) o.push(['livelihood', 'pos', '我們這區終於有新分隊了，聽說是現在這個局長拍板的']);
+  if (L.shift >= 0.45 && L.shift < 0.85 && newEra(L, 'c_turn'))
+    o.push(['livelihood', 'neu', '現在說到「消防局長」，大家講的已經是新的那位了吧？時間過得真快']);
   return o;
 }
 

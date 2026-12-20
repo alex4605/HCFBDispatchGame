@@ -6104,5 +6104,38 @@ check(
   lore55,
 );
 
+const legacy56 = (() => {
+  const sb = createAppSandbox({ seed: 56 });
+  return sb.run(`(() => {
+    const o = {};
+    S.day = 2;
+    S.cc = Object.assign({}, S.cc, { disp: 1, nurse: 0 });
+    const s0 = legacyShift();
+    o.start = s0 < 0.1;
+    const m0 = mailLetters();
+    o.mail0 = m0.length >= 2 && m0.some((m) => m.k === 'disp' && m.body.includes('老局長')) && mailHeader().includes('老局長');
+    // 50 天後、做過幾件事：世界改談現任局長
+    S.day = 60;
+    S.cc.disp = 4;
+    S.cert = Object.assign({}, S.cert, { lastOpen: { id: 'x', n: 'x', day: 30 } });
+    statsEnsure().tot.tac = 6;
+    const s1 = legacyShift();
+    o.late = s1 >= 0.85;
+    o.mail1 = !mailHeader().includes('老局長') && mailLetters().some((m) => m.k === 'tac5' || m.k === 'disp2' || m.k === 'certok');
+    let oldN = 0, newN = 0;
+    for (let s = 0; s < 400; s++) { const c = opLoreComment(s); if (c) { if (c.text.includes('老局長')) oldN++; if (/局長本人|現在這個局長|新的那位/.test(c.text)) newN++; } }
+    o.posts = newN > oldN;
+    o.oldN = oldN; o.newN = newN;
+    o.chief = typeof secLegacySay === 'function' && (S.day = 60, secLegacySay().length > 0);
+    o.ok = o.start && o.mail0 && o.late && o.mail1 && o.posts && o.chief;
+    return o;
+  })()`);
+})();
+check(
+  '56. 交接漣漪：開局大家談老局長，局長信箱由老局長設立；隨天數與作為（增聘派遣員、證照、親自指揮）世界改談現任局長，信件、貼文與主秘台詞跟著變',
+  legacy56.ok,
+  legacy56,
+);
+
 console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
 process.exit(failCount ? 1 : 0);

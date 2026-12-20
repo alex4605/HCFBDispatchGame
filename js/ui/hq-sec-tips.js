@@ -132,6 +132,60 @@ const SEC_LORE = {
   35: '義消都是下了班、放下家裡的事趕來的。他們不在意有沒有錢，在意的是到了現場能不能真的幫上忙。入室防護訓練與「義消+」，在民力運用科。',
 };
 
+/**
+ * 交接閒談結束後（第 36 天起每 5 天）：主秘說說局裡怎麼談論現任局長，依玩家作為挑一句
+ * 交接漣漪（legacyShift）越高，「老局長」越少被提起
+ */
+function secLegacySay() {
+  if ((S.day | 0) <= 35 || S.day % 5 || typeof legacyActs !== 'function') return '';
+  const a = legacyActs(),
+    sh = legacyShift(a),
+    c = [];
+  if (sh >= 0.75)
+    c.push('前幾天聽到分隊長跟新進隊員說「局長以前也這樣講」——他說的是您。老局長三個字，現在大家比較少提了。');
+  if (sh >= 0.6) c.push('老局長打電話來，說他最近在學釣魚。他沒問局裡的事，我想這代表他放心了。');
+  if (a.tac >= 3) c.push('無線電裡「局長在線上」這句，現在大家聽到不會笑了，會坐直。');
+  if (a.tac <= 0) c.push('您到現在還沒親自下場過。分隊長們已經不問了，他們說新局長有新局長的做法。我覺得這是稱讚。');
+  if (a.disp >= 4) c.push('指揮科長最近會準時下班了。他說還不太習慣。');
+  else if (a.disp <= 1) c.push('勤指中心的出缺牌還掛著。指揮科長沒說什麼，只是每天交班時會把牌子擦一擦。');
+  if (a.cert || a.emtp) c.push('救護科長說，他已經很久沒寫「俟人力充足後再行辦理」了。');
+  if (a.volTier >= 1)
+    c.push('義消總隊長上週來局裡，沒有要求什麼，只是來說謝謝。這是我第一次看到他來局裡不是為了要東西。');
+  if (a.morale < 55)
+    c.push(
+      '分隊那邊最近抱怨變多了。以前大家會說「老局長在就好了」，現在說的是「局長應該知道吧」。至少他們是在跟您說話了。',
+    );
+  return c.length ? c[S.day % c.length] : '';
+}
+
+/** 局長信箱（老局長任內設立）：隊員寫給局長的信，依目前狀態產生（見 src/ui/mailbox.ts） */
+function secMailHTML() {
+  if (typeof mailLetters !== 'function') return '';
+  const L = mailLetters();
+  if (!L.length) return '';
+  const ic = { ask: '✉️', thanks: '💌', worry: '⚠️' };
+  return (
+    '<div class="shopg">📮 局長信箱 <span class="sub">' +
+    esc(mailHeader()) +
+    '</span></div><div class="mailbox">' +
+    L.map(
+      (m) =>
+        '<div class="mail ' +
+        m.tone +
+        '"><div class="mail-hd"><b>' +
+        ic[m.tone] +
+        ' ' +
+        esc(m.subj) +
+        '</b><span class="sub">' +
+        esc(m.from) +
+        '</span></div><div class="mail-bd">' +
+        esc(m.body) +
+        '</div></div>',
+    ).join('') +
+    '</div>'
+  );
+}
+
 /** 第一次在實際案件親自進入戰術指揮：主任秘書的反應（只出現一次，存在瀏覽器，不影響模擬） */
 function secLoreTacFirst() {
   try {
@@ -174,6 +228,8 @@ function secChiefSay() {
       h: '局長，目前有 <b class="mono">' + dons + '</b> 件民間捐贈案等著辦理，捐贈者在等回覆，請盡早在下方處理。',
       tip: false,
     };
+  const lg = secLegacySay();
+  if (lg && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lg), tip: false, lore: true };
   const lore = SEC_LORE[S.day | 0];
   if (lore && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lore), tip: false, lore: true };
   const i = ((((S.day || 0) + SEC_TIP_OFF) % SEC_TIPS.length) + SEC_TIPS.length) % SEC_TIPS.length;
