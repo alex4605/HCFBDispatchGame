@@ -572,6 +572,8 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
         const actMsg =
           lockE && lockE.gate ? '，剪鎖／破門開通中。' : isPanel ? '，破壞門板搶入中。' : '，破壞門鎖進入中。';
         radio(inc, q.cs, lockNm + actMsg);
+        // 鐵捲門以圓盤切割機切開；閘門剪鎖（鐵撬／破壞剪）
+        if (lockE) tacSfx(B, lockE.gate ? 'forceD' : 'saw');
       }
       q.frc = (q.frc || 0) + dt;
       q.mt = 0;

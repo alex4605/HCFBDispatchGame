@@ -9,7 +9,8 @@ const SIREN_R = 32; // 戰術畫面：剩餘路程（格）小於此值才聽得
 const SIREN_MAP_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到路過出勤車警笛
 const SIREN_ST_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到分隊準備出勤警鈴
 const SIREN_MAXV = 8; // 同時發聲上限（取最近的幾台）
-const SIREN_POL_T = 20; // RTF 警力增援倒數最後幾秒開始聽得到
+const SIREN_POL_T = 20;
+const SIREN_STN_R = 14; // 分隊平面圖：出勤車離開分隊多遠（格）後警笛完全聽不到 // RTF 警力增援倒數最後幾秒開始聽得到
 // 各警笛與分隊出勤鈴型式
 const SIREN_TYPE = {
   hilo: {
@@ -358,16 +359,53 @@ function sirenWantedMap() {
   }
   return out.sort((a, b) => b[2] - a[2]).slice(0, SIREN_MAXV);
 }
+// 分隊平面圖開著時：本分隊剛出勤的車輛警笛由近而遠漸弱（依離開分隊的直線距離），往哪邊開就往哪邊偏
+function sirenWantedStn(si) {
+  const st = typeof SPOT !== 'undefined' ? SPOT[si] : null;
+  if (!st || !st.p) return [];
+  const out = [];
+  for (const u of S.units) {
+    if (u.si !== si || (u.st !== 'go' && u.st !== 'tx') || u.turn > 0) continue;
+    const dx = u.x - st.p[0],
+      d = Math.hypot(dx, u.y - st.p[1]);
+    if (d >= SIREN_STN_R) continue;
+    const v = Math.pow(1 - d / SIREN_STN_R, 1.6);
+    const pan = Math.max(-0.85, Math.min(0.85, dx / 6));
+    out.push(['sv' + u.id, isAmb(u) ? 'hilo' : 'wail', v, u.id | 0, pan]);
+  }
+  return out.sort((a, b) => b[2] - a[2]).slice(0, SIREN_MAXV);
+}
+// 戰術畫面火場環境音：燃燒（全場火勢總量）與出水（射水中的水線數），約每 0.25 秒更新
+let sirenAmbT = 0;
+function sirenAmb(live) {
+  if (typeof sfxAmbTick !== 'function') return;
+  const B = live && TAC.open ? TAC.B : null;
+  if (!B || !B.cells) {
+    sfxAmbTick(0, 0);
+    return;
+  }
+  const now = performance.now();
+  if (now - sirenAmbT < 250) return;
+  sirenAmbT = now;
+  let h = 0;
+  for (const x of B.cells) if (x && x.h > 0.04) h += x.h;
+  if (B.rfCells) for (const x of B.rfCells) if (x && x.h > 0.04) h += x.h;
+  let n = 0;
+  for (const q of B.sq || []) if (q.line && q.pf > 0 && TAC_WET[q.task] && !(q.burst > 0) && !q.down) n++;
+  sfxAmbTick(h > 0 ? 1 - Math.exp(-h / 2.5) : 0, n ? Math.min(1, 0.45 + 0.18 * n) : 0);
+}
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {
   const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
   const live =
     SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !(typeof mgmtHeld === 'function' && mgmtHeld());
+  sirenAmb(!paused && !(typeof mgmtHeld === 'function' && mgmtHeld()));
   if (!live) {
     for (const [k, o] of [...SIREN.v]) if (!k.startsWith('preview-')) sirenKill(k, o);
     return;
   }
-  const want = TAC.open ? (inc ? sirenWanted(inc) : []) : sirenWantedMap();
+  const stnOpen = !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
+  const want = TAC.open ? (inc ? sirenWanted(inc) : []) : stnOpen ? sirenWantedStn(selStn) : sirenWantedMap();
   if (!want.length && !SIREN.v.size) return;
   const ac = sirenCtx();
   if (!ac) return;
