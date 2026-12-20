@@ -115,7 +115,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
   if (!a.cert && !a.emtp && a.day >= 8)
     o.push({
       k: 'cert',
-      from: '外勤分隊 EMT-1 隊員',
+      from: '外勤分隊 EMT-2 隊員',
       subj: '想報名受訓',
       tone: 'ask',
       old: '局長您好，我想考 EMT-P 已經三年了。老局長每次都說等人補齊再送，我知道他是為了分隊好，可是我真的很想學。',

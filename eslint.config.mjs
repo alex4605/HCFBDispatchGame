@@ -189,7 +189,7 @@ export default [
     },
   },
   {
-    files: ['tests/*.js'],
+    files: ['tests/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'commonjs',

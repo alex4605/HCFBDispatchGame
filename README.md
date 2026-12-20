@@ -649,7 +649,8 @@ git push origin v1.1.0
 │                           # 接續檔在 legacy-scripts.json 緊接主檔之後，打包後仍是同一個全域範圍
 ├── types.d.ts              # 全域型別（tsc --noEmit 檢查 js/；已遷移到 src/ 的資料表以 import() 型別宣告）
 └── tests/
-    ├── interact.js         # 核心互動、路況、LOD、確定性、新功能整合
+    ├── interact.js         # 核心互動測試入口（依序載入 interact/*.js）
+    ├── interact/           # 測試殼 harness.js 與各主題互動測試
     ├── regress.js          # 回歸測試主程式
     └── golden.json         # 確定性模擬雜湊基準
 ```

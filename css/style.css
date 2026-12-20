@@ -629,7 +629,7 @@ header .chip-traffic:hover b{text-decoration:underline}
 
 /* 分隊平面圖（局長巡視第一階段：只看不改） */
 .stnwrap{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin:4px 0 6px}
-#stnView{display:block;width:100%;height:248px}
+#stnView{display:block;width:100%;height:340px}
 .stn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .stn-grid>div{background:var(--pnl2);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 7px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12px}
 .stn-grid i{font-style:normal;color:var(--fg3);font-size:10.5px;width:100%}
