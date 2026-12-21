@@ -236,6 +236,7 @@
   "js/ui/panel-detail-parts.js",
   "js/tac/tac-cmds.js",
   "js/tac/tac-siren.js",
+  "js/tac/tac-siren-amb.js",
   "js/tac/tac-view.js",
   "js/tac/tac-ics.js",
   "js/tac/tac-draw-bld.js",

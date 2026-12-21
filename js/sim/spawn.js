@@ -479,7 +479,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.hin = hy.cl === 3 ? 600 : hy.cl === 2 ? 480 : hy.cl ? 340 : 0;
     // 水源選擇：消防栓夠近直接佔水 → 附近有河道、湖泊、魚塭就吸水（幫浦車吸水管或移動式抽水機）→
     // 長距離中繼（最多 2 輛中繼車，不能從深山一路拉到市區）→ 再遠才用水庫車循環送水（大車進不去時幫浦車往返運水）
-    // 中繼台數依 A3 水力公式：雙線 65 mm 供水，每台幫浦車可克服 9 kgf/cm² 的摩擦損失（約 250 m）
+    // 中繼台數依水力公式：雙線 65 mm 供水，每台幫浦車可克服 9 kgf/cm² 的摩擦損失（約 250 m）
     const relayN = hy.h ? wspRelayNeed(wspM(hy.d)) : 99,
       wt = nearWater(inc.x, inc.y, 3);
     if (relayN > 0 && wt && (relayN > WATER_RELAY_MAX || wt.d <= 2)) {

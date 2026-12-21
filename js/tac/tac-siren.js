@@ -2,15 +2,17 @@
 // 1) 戰術畫面：前往本案的車輛越接近現場聲音越大，到場即關閉；多台同時趕到時各自發聲、互相重疊
 // 2) 戰略地圖最放大圖層（cell() >= SC_MAP）：靠近出勤趕赴中的車輛聽到該車警笛（到場即關）；靠近準備出勤中的分隊聽到出勤警鈴
 //    - 救護／救助出勤：燈鄧登鄧・類日本救護車 Pi-Po 雙音交替（960 Hz / 770 Hz）
-//    - 火警出勤：類台鐵關門非常急促的高頻電鈴聲（約 12.5 Hz 連續急響）
+//    - 火警出勤：類台鐵關門非常急促的高頻電鈴聲（每秒 16 次連續急響）
+// 3) 分隊平面圖：本分隊出勤車的警笛由近而遠漸弱
+// 4) 警笛型式依車種：救護車 Hi-Lo；雲梯車、水庫車機械式 Wail 較快；升級底盤的 11 車電子式 Wail；其他機械式 Wail
 'use strict';
 const SIREN_KEY = 'hcfb.siren';
 const SIREN_R = 32; // 戰術畫面：剩餘路程（格）小於此值才聽得到
 const SIREN_MAP_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到路過出勤車警笛
 const SIREN_ST_R = 11; // 最放大地圖圖層：距鏡頭中心（格）小於此值聽到分隊準備出勤警鈴
 const SIREN_MAXV = 8; // 同時發聲上限（取最近的幾台）
-const SIREN_POL_T = 20;
-const SIREN_STN_R = 14; // 分隊平面圖：出勤車離開分隊多遠（格）後警笛完全聽不到 // RTF 警力增援倒數最後幾秒開始聽得到
+const SIREN_POL_T = 20; // 警力增援倒數最後幾秒開始聽得到
+const SIREN_STN_R = 14; // 分隊平面圖：出勤車離開分隊多遠（格）後警笛完全聽不到
 // 各警笛與分隊出勤鈴型式
 const SIREN_TYPE = {
   hilo: {
@@ -40,6 +42,34 @@ const SIREN_TYPE = {
     dev: 420,
     cut: 2400,
     q: 1.0,
+  },
+  // 雲梯車（21／31）、水庫車（61）：機械式 Wail 週期較短，起落較快
+  wailF: {
+    wave: 'square',
+    wave2: 'triangle',
+    mix: [0.55, 0.45],
+    f: 1040,
+    spread: 4,
+    lfo: 'triangle',
+    lf: 0.36,
+    lfSpread: 0.03,
+    dev: 400,
+    cut: 2400,
+    q: 1.0,
+  },
+  // 較新的 11 車（升級底盤）：電子式 Wail，方波較亮，升到頂端時陡升成尖銳高音再緩降
+  wailE: {
+    wave: 'square',
+    wave2: 'sawtooth',
+    mix: [0.6, 0.4],
+    f: 1120,
+    spread: 4,
+    lfo: 'ewail',
+    lf: 0.26,
+    lfSpread: 0.03,
+    dev: 520,
+    cut: 3400,
+    q: 1.3,
   },
   yelp: {
     wave: 'square',
@@ -167,6 +197,31 @@ function sirenBellLfo(ac, rateHz) {
   src.loop = true;
   return src;
 }
+/** 電子式 Wail 掃頻：前段緩升、接近頂端陡升成尖峰，之後較慢降回（-1～+1，一個週期） */
+function sirenEwailLfo(ac, period, rateMul) {
+  const sr = ac.sampleRate || 44100;
+  const len = Math.max(64, Math.round(sr * period));
+  const up = Math.round(len * 0.42);
+  const buf = ac.createBuffer(1, len, sr);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const x = i < up ? Math.pow(i / up, 2.6) : Math.pow(1 - (i - up) / (len - up), 1.4);
+    ch[i] = x * 2 - 1;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.playbackRate.value = rateMul;
+  return src;
+}
+/** 依車種決定警笛：救護車 Hi-Lo；雲梯車與水庫車較快的 Wail；升級底盤的 11 車電子式 Wail；其他機械式 Wail */
+function sirenTypeOf(u) {
+  if (isAmb(u)) return 'hilo';
+  const code = u.code;
+  if (code === '21' || code === '31' || code === '61') return 'wailF';
+  if (code === '11' && typeof tacVehLv === 'function' && tacVehLv(u) >= 2) return 'wailE';
+  return 'wail';
+}
 function sirenVoice(ty, seed, initPan) {
   const ac = sirenCtx();
   if (!ac) return null;
@@ -210,6 +265,8 @@ function sirenVoice(ty, seed, initPan) {
     const rateMul = 1 + ((seed % 5) - 2) * (P.lfSpread || 0.03);
     if (P.lfo === 'pulse' && P.hiDur && P.loDur) {
       lfo = sirenPulseLfo(ac, P.hiDur, P.loDur, rateMul);
+    } else if (P.lfo === 'ewail') {
+      lfo = sirenEwailLfo(ac, 1 / P.lf, rateMul);
     } else {
       const lo = ac.createOscillator();
       lo.type = /** @type {OscillatorType} */ (P.lfo);
@@ -289,7 +346,7 @@ function sirenWanted(inc) {
     const d = u.path.length;
     if (d >= SIREN_R) continue;
     const v = Math.pow(1 - d / SIREN_R, 2);
-    out.push(['u' + u.id, isAmb(u) ? 'hilo' : 'wail', v, u.id | 0]);
+    out.push(['u' + u.id, sirenTypeOf(u), v, u.id | 0]);
   }
   // 非 RTF（含一般警戒／交管／DOA 與精神急症）支援警力：倒數最後 20 秒由遠而近的警車 Yelp 警笛聲
   if (inc.pol === 1 && inc.polT > 0 && inc.polT < SIREN_POL_T) {
@@ -344,7 +401,7 @@ function sirenWantedMap() {
     if (d >= SIREN_MAP_R) continue;
     const v = Math.pow(1 - d / SIREN_MAP_R, 1.7);
     const pan = Math.max(-0.85, Math.min(0.85, (u.x + 0.5 - cx) / SIREN_MAP_R));
-    out.push(['mu' + u.id, isAmb(u) ? 'hilo' : 'wail', v, u.id | 0, pan]);
+    out.push(['mu' + u.id, sirenTypeOf(u), v, u.id | 0, pan]);
   }
   for (const [si, ty] of stPrep) {
     const st = typeof SPOT !== 'undefined' ? SPOT[si] : null;
@@ -371,7 +428,7 @@ function sirenWantedStn(si) {
     if (d >= SIREN_STN_R) continue;
     const v = Math.pow(1 - d / SIREN_STN_R, 1.6);
     const pan = Math.max(-0.85, Math.min(0.85, dx / 6));
-    out.push(['sv' + u.id, isAmb(u) ? 'hilo' : 'wail', v, u.id | 0, pan]);
+    out.push(['sv' + u.id, sirenTypeOf(u), v, u.id | 0, pan]);
   }
   return out.sort((a, b) => b[2] - a[2]).slice(0, SIREN_MAXV);
 }
@@ -444,8 +501,10 @@ function sirenAmbTac(B) {
   }
   const rigs = inc ? onScene(inc).filter((u) => !isAmb(u)).length : 0;
   const rpm = Math.min(1, np * 0.3);
+  const fire = h > 0 ? 1 - Math.exp(-h / 2.5) : 0;
   return {
-    fire: h > 0 ? 1 - Math.exp(-h / 2.5) : 0,
+    ...sirenAmbTac2(inc, B, fire),
+    fire,
     water: n ? Math.min(1, 0.45 + 0.18 * n) : 0,
     pump: rigs ? 0.5 + 0.5 * rpm : 0,
     pumpRpm: rpm,
@@ -542,15 +601,17 @@ function sirenAmb(live) {
   if (typeof sfxAmbTick !== 'function') return;
   const B = live && TAC.open ? TAC.B : null;
   const stn = live && !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
-  if (!(B && B.cells) && !stn) {
+  if (!live || (TAC.open && !(B && B.cells))) {
     sirenEngOn.clear();
     sfxAmbTick(null);
     return;
   }
+  if (!stn) sirenEngOn.clear();
   const now = performance.now();
   if (now - sirenAmbT < 250) return;
   sirenAmbT = now;
-  sfxAmbTick(B && B.cells ? sirenAmbTac(B) : sirenAmbStn(selStn));
+  const lv = B ? sirenAmbTac(B) : stn ? sirenAmbStn(selStn) : sirenAmbMap();
+  sfxAmbTick(sirenAddWx(lv, stn));
 }
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {

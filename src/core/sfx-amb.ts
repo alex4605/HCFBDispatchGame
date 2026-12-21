@@ -3,13 +3,8 @@
 // 正壓排煙送風機、繩索系統架設（橫渡、立坑三腳架、垂降）
 // 每畫格以各聲部的強度（0 = 關）呼叫 sfxAmbTick，音量與轉速平滑變化；只讀畫面狀態，不用模擬亂數
 import { SFX, sfxCtx, sfxNoiseBuf } from './sfx';
-
-interface AmbVoice {
-  src: AudioScheduledSourceNode[];
-  g: GainNode;
-  /** 依強度調整聲部參數（例如引擎轉速） */
-  set?: (ac: AudioContext, x: number, p: number) => void;
-}
+import { type AmbVoice, ambMaster, ambOutNode, loopNoise, voiceOut } from './sfx-amb-core';
+import { AMB_SPEC2, type AmbKey2 } from './sfx-amb2';
 /** 各環境聲部的強度 0～1；pumpRpm 為引擎轉速 0（怠速）～1（全速加壓） */
 export interface SfxAmbLevels {
   fire?: number;
@@ -22,10 +17,20 @@ export interface SfxAmbLevels {
   ppv?: number;
   rig?: number;
   extg?: number;
+  radio?: number;
+  crowd?: number;
+  smoke?: number;
+  hydr?: number;
+  rsaw?: number;
+  csaw?: number;
+  boat?: number;
+  rain?: number;
+  wind?: number;
+  phones?: number;
+  desk?: number;
 }
-type AmbKey = 'fire' | 'water' | 'pump' | 'pass' | 'hyd' | 'traffic' | 'ppv' | 'rig' | 'extg';
+type AmbKey = 'fire' | 'water' | 'pump' | 'pass' | 'hyd' | 'traffic' | 'ppv' | 'rig' | 'extg' | AmbKey2;
 const AMB_V = new Map<AmbKey, AmbVoice>();
-let ambOut: GainNode | null = null;
 // 劈啪聲：稀疏、大小不一的短脈衝（木材爆裂）
 function crackleBuf(ac: AudioContext, dur: number, seed: number): AudioBuffer {
   const sr = ac.sampleRate || 44100;
@@ -42,26 +47,6 @@ function crackleBuf(ac: AudioContext, dur: number, seed: number): AudioBuffer {
     for (let k = 0; k < n && i + k < len; k++) ch[i + k] += (rnd() * 2 - 1) * a * Math.pow(1 - k / n, 2);
   }
   return buf;
-}
-function loopNoise(ac: AudioContext, buf: AudioBuffer): AudioBufferSourceNode {
-  const s = ac.createBufferSource();
-  s.buffer = buf;
-  s.loop = true;
-  return s;
-}
-function ambMaster(ac: AudioContext): GainNode {
-  if (!ambOut) {
-    ambOut = ac.createGain();
-    ambOut.connect(ac.destination);
-  }
-  ambOut.gain.setTargetAtTime(SFX.vol, ac.currentTime, 0.1);
-  return ambOut;
-}
-function voiceOut(ac: AudioContext): GainNode {
-  const g = ac.createGain();
-  g.gain.value = 0;
-  g.connect(ambMaster(ac));
-  return g;
 }
 function makeFire(ac: AudioContext): AmbVoice {
   const g = ac.createGain();
@@ -412,6 +397,7 @@ const AMB_SPEC: Record<AmbKey, [number, (ac: AudioContext) => AmbVoice]> = {
   ppv: [0.09, makePpv],
   rig: [0.12, makeRig],
   extg: [0.1, makeExtg],
+  ...AMB_SPEC2,
 };
 function ambKill(k: AmbKey): void {
   const v = AMB_V.get(k);
@@ -455,5 +441,6 @@ export function sfxAmbTick(lv: SfxAmbLevels | null): void {
     v.g.gain.setTargetAtTime(peak * Math.min(1, x), ac.currentTime, 0.4);
     if (v.set) v.set(ac, x, Math.max(0, Math.min(1, lv.pumpRpm || 0)));
   }
-  if (ambOut) ambOut.gain.setTargetAtTime(SFX.vol, ac.currentTime, 0.1);
+  const mo = ambOutNode();
+  if (mo) mo.gain.setTargetAtTime(SFX.vol, ac.currentTime, 0.1);
 }

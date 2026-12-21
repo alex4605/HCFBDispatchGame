@@ -348,7 +348,7 @@ interface Incident {
   draft?: number;
   drN?: string;
   hin?: number;
-  /** 供水計畫（js/sim/wsp.js；設計 docs/design-water-road.md） */
+  /** 供水計畫（js/sim/wsp.js） */
   wsp?: WaterPlan;
   addr: string;
   addrHint?: string;
@@ -1914,6 +1914,7 @@ declare function sfxHydrant(kind?: string): void;
 declare function sfxGun(kind?: string, n?: number, pan?: number): void;
 declare function sfxDog(kind?: string, pan?: number): void;
 declare function sfxCat(kind?: string, pan?: number): void;
+declare function sfxSmokeChirp(pan?: number): void;
 declare function sfxAmbTick(
   lv: {
     fire?: number;
@@ -1926,6 +1927,17 @@ declare function sfxAmbTick(
     ppv?: number;
     rig?: number;
     extg?: number;
+    radio?: number;
+    crowd?: number;
+    smoke?: number;
+    hydr?: number;
+    rsaw?: number;
+    csaw?: number;
+    boat?: number;
+    rain?: number;
+    wind?: number;
+    phones?: number;
+    desk?: number;
   } | null,
 ): void;
 declare function sfxAmbStop(): void;

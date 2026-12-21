@@ -181,7 +181,7 @@ function stepWater(inc, dt, first) {
     if (first) {
       const oc = onScene(inc).filter((u) => u.st === 'work');
       const boss = oc.filter((u) => u.code === '41')[0] || oc.filter((u) => CODE[u.code].cap)[0] || first;
-      // 前線可帶線數（A3 lineCap）：進水量加水箱緩衝、出水口數
+      // 前線可帶線數（lineCap）：進水量加水箱緩衝、出水口數
       const want = Math.min(recLines(inc), Math.max(1, wspLineCap(inc)));
       const tp0 = tankPool(inc),
         lowW = tp0[1] && tp0[0] / tp0[1] < 0.25 && inflow < inc.lines * LPS;
@@ -411,7 +411,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
         if (airKind && st.cpapOn) em *= 1.14;
         if (em > vMul) vMul = em;
       } else if (kCls === '救助' || kCls === '車禍') {
-        // 電池式破壞器材對重型車輛較弱（規格 B4）：大客車案全算重型、連環車禍一半、國道三成
+        // 電池式破壞器材對重型車輛較弱：大客車案全算重型、連環車禍一半、國道三成
         const hw = MVC_HEAVY_W[inc.k] || 0,
           exM = hw ? (st.extrHeavy || st.extrMult || 1) * hw + (st.extrMult || 1) * (1 - hw) : st.extrMult || 1;
         let rm = Math.max(exM, st.srchMult || 1, st.chainMult || 1, st.ropeMult || 1, st.roboFront ? 1.25 : 1);
