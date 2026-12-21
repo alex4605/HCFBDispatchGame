@@ -5,6 +5,7 @@
 import { SFX, sfxCtx, sfxNoiseBuf } from './sfx';
 import { type AmbVoice, ambMaster, ambOutNode, loopNoise, voiceOut } from './sfx-amb-core';
 import { AMB_SPEC2, type AmbKey2 } from './sfx-amb2';
+import { AMB_SPEC3, type AmbKey3 } from './sfx-fire';
 /** 各環境聲部的強度 0～1；pumpRpm 為引擎轉速 0（怠速）～1（全速加壓） */
 export interface SfxAmbLevels {
   fire?: number;
@@ -28,8 +29,13 @@ export interface SfxAmbLevels {
   wind?: number;
   phones?: number;
   desk?: number;
+  fireSyn?: number;
+  fireLi?: number;
+  steam?: number;
+  stream?: number;
+  foam?: number;
 }
-type AmbKey = 'fire' | 'water' | 'pump' | 'pass' | 'hyd' | 'traffic' | 'ppv' | 'rig' | 'extg' | AmbKey2;
+type AmbKey = 'fire' | 'water' | 'pump' | 'pass' | 'hyd' | 'traffic' | 'ppv' | 'rig' | 'extg' | AmbKey2 | AmbKey3;
 const AMB_V = new Map<AmbKey, AmbVoice>();
 // 劈啪聲：稀疏、大小不一的短脈衝（木材爆裂）
 function crackleBuf(ac: AudioContext, dur: number, seed: number): AudioBuffer {
@@ -72,6 +78,7 @@ function makeFire(ac: AudioContext): AmbVoice {
   rg.connect(g);
   // 劈啪聲（兩段不同長度的迴圈錯開，避免聽出規律）
   const srcs: AudioScheduledSourceNode[] = [roar];
+  const cgs: GainNode[] = [];
   for (const [d, sd, f] of [
     [3.1, 1201, 1800],
     [4.7, 3307, 3200],
@@ -85,11 +92,20 @@ function makeFire(ac: AudioContext): AmbVoice {
     c.connect(hp);
     hp.connect(cg);
     cg.connect(g);
+    cgs.push(cg);
     srcs.push(c);
   }
   srcs.push(lfo);
   for (const s of srcs) s.start();
-  return { src: srcs, g };
+  // 依火勢調整音色：小火以劈啪聲為主，越大轟鳴越低沉厚重、起伏越快
+  const set = (a: AudioContext, x: number): void => {
+    const t = a.currentTime;
+    lp.frequency.setTargetAtTime(220 + 520 * x, t, 0.8);
+    rg.gain.setTargetAtTime(0.35 + 0.75 * x, t, 0.8);
+    lfo.frequency.setTargetAtTime(0.3 + 0.5 * x, t, 1);
+    for (const cg of cgs) cg.gain.setTargetAtTime(0.75 - 0.35 * x, t, 0.8);
+  };
+  return { src: srcs, g, set };
 }
 function makeWater(ac: AudioContext): AmbVoice {
   const g = ac.createGain();
@@ -398,6 +414,7 @@ const AMB_SPEC: Record<AmbKey, [number, (ac: AudioContext) => AmbVoice]> = {
   rig: [0.12, makeRig],
   extg: [0.1, makeExtg],
   ...AMB_SPEC2,
+  ...AMB_SPEC3,
 };
 function ambKill(k: AmbKey): void {
   const v = AMB_V.get(k);

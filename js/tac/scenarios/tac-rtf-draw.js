@@ -312,6 +312,7 @@ function tacRtfOverlay(g, G, B, vf, t) {
     }
     g.restore();
   }
+  tacRtfHazDraw(g, G, B, vf, t);
 }
 
 // 近身揮砍弧（滋事者紅、警棍藍白）、辣椒水橘霧（s.spray）與電擊槍（兩條細導線＋電弧）

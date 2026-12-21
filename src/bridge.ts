@@ -38,6 +38,7 @@ import {
 import { sfxAmbStop, sfxAmbTick } from './core/sfx-amb';
 import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';
 import { sfxSmokeChirp } from './core/sfx-amb2';
+import { sfxFireEvt } from './core/sfx-fire';
 import {
   sfxAmbDoor,
   sfxBackdraft,
@@ -247,6 +248,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxDog,
   sfxCat,
   sfxSmokeChirp,
+  sfxFireEvt,
   sfxAmbTick,
   sfxAmbStop,
   sfxRescue,

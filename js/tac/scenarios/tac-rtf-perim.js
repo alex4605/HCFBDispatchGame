@@ -158,9 +158,10 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     g.save();
     g.translate(cx, cy);
     g.rotate(rot);
-    tacRtfCar(g, p.tier, len, wid, flash, parked ? bSide : 0, p.id, T, p.hmmwv, bSide);
+    if (p.tier === 'aladder') tacRtfLadTruck(g, len, wid, flash, T, S.t - (p.arrT || 0) > 4);
+    else tacRtfCar(g, p.tier, len, wid, flash, parked ? bSide : 0, p.id, T, p.hmmwv, bSide);
     g.restore();
-    if (!parked) continue;
+    if (!parked || p.tier === 'aladder') continue;
     // 4) 車旁戒護：員警蹲在開啟的車門後持槍警戒；特勤／步兵／後備留一名隊員於車旁持步槍警戒
     const isMil = p.tier === 'marine' || p.tier === 'infantry' || p.tier === 'reserve';
     const ga = Math.atan2(bcy - cy, bcx - cx) + Math.sin(T * 1.2 + i) * 0.12;
@@ -200,6 +201,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
               infantry: '步兵悍馬',
               reserve: '後備悍馬',
               marine: '悍馬',
+              aladder: '攻堅梯車',
             })[k] || k) + cnt[k],
         )
         .join(' ');
@@ -250,7 +252,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
 
 // 外圍警用／軍用車輛停車規劃：每條道路依車道寬切出固定車位（等間距、不重疊），車位依「離建物中心遠近」排序；
 // 車輛依裝甲等級（陸戰悍馬＞步兵悍馬／維安裝甲車＞後備悍馬／霹靂廂型車＞巡邏車）再依到場先後分配，排不下的移到畫面外
-const TAC_POL_ARMOR = { marine: 4, infantry: 3, npasog: 3, reserve: 2, swat: 2, patrol: 1 };
+const TAC_POL_ARMOR = { aladder: 5, marine: 4, infantry: 3, npasog: 3, reserve: 2, swat: 2, patrol: 1 };
 const TAC_POL_VD = {
   patrol: [5, 2],
   swat: [6, 2.3],
@@ -258,6 +260,7 @@ const TAC_POL_VD = {
   infantry: [4.9, 2.3],
   reserve: [4.9, 2.3],
   marine: [4.9, 2.3],
+  aladder: [8.2, 2.5],
 }; // 實車長寬（公尺）
 function tacRtfPerimPlan(G, B, R, roadSides, seg) {
   const bd = G.band,
@@ -290,7 +293,11 @@ function tacRtfPerimPlan(G, B, R, roadSides, seg) {
       }
   }
   slots.sort((a, b) => a.d - b.d);
-  const ord = R.pol.slice().sort((a, b) => (TAC_POL_ARMOR[b.tier] || 1) - (TAC_POL_ARMOR[a.tier] || 1) || a.id - b.id);
+  // 攻堅梯車到場後跟警車一起停外圍（排在最靠近現場的車位）
+  const lv = R.hz && R.hz.lad && R.hz.lad.veh;
+  const ord = (lv ? R.pol.concat([lv]) : R.pol.slice()).sort(
+    (a, b) => (TAC_POL_ARMOR[b.tier] || 1) - (TAC_POL_ARMOR[a.tier] || 1) || a.id - b.id,
+  );
   const on = [],
     off = [];
   ord.forEach((p, i) => {

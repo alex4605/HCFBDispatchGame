@@ -630,12 +630,13 @@ function tacAdj(B, f, c, opt) {
     noLad = isBot || !!(opt && opt.noLad);
   if (f === B.F && B.rfCells) {
     const r = (typeof tacRoofNb === 'function' ? tacRoofNb(B, c) : B.L.N[c].nb).map((x) => [B.F, x]);
-    if (tacStair(B, c) && !(B.cz && B.cz.has(B.F - 1))) r.push([B.F - 1, c]);
+    if (tacStair(B, c) && !(B.cz && B.cz.has(B.F - 1)) && !(B.sbar && B.sbar[B.F - 1])) r.push([B.F - 1, c]);
     return r;
   }
   const r = tacNb(B, f, c).map((x) => [f, x]);
   if (tacStair(B, c)) {
-    const ok = (x) => !(B.cz && B.cz.has(x));
+    // B.sbar：樓梯間路障（以下層樓號為鍵，擋住上下兩層之間的樓梯）
+    const ok = (x) => !(B.cz && B.cz.has(x)) && !(B.sbar && B.sbar[Math.min(f, x)]);
     if (f > 0 && ok(f - 1)) r.push([f - 1, c]);
     if (f < B.F - 1 && ok(f + 1)) r.push([f + 1, c]);
     if (f === B.F - 1 && !B.out && B.rfCells && !isBot) r.push([B.F, c]);
@@ -700,7 +701,7 @@ function tacPath(B, f0, c0, tf, tc, opt) {
   if (goal === start) return [];
   const isBot = !!(opt && opt.ty === 'robot'),
     noLad = opt === true || isBot || !!(opt && opt.noLad);
-  let pv = (B.cz ? B.cz.size : 0) * 31 + (B.ents ? B.ents.length : 0);
+  let pv = (B.cz ? B.cz.size : 0) * 31 + (B.ents ? B.ents.length : 0) + (B.sbar ? 7919 : 0);
   if (B.ents) for (let i = 0; i < B.ents.length; i++) if (B.ents[i].shop && B.ents[i].lock) pv += 1024 * (i + 1);
   if (B.ladders && B.ladders.length) {
     let lo = 0;

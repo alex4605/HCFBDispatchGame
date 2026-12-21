@@ -12,6 +12,15 @@ const sirenBoatAt = new WeakMap();
 /** @type {WeakMap<object, number>} */
 const sirenBoatT = new WeakMap();
 let sirenChirpT = 0;
+/** 火場住警器是否還在響：室內火勢還小（大火燒毀或被水淹就不響），且還沒被入室小組按下靜音 @param {any} B */
+function tacAlarmRinging(B) {
+  if (!B || B.alarmOff || !(B.F > 0) || (B.traf && B.traf.rd)) return false;
+  if (B.rtf && B.rtf.alarmT > 0) return true; // 嫌犯按下的火警發信機
+  let h = 0;
+  for (const x of B.cells) if (x && x.h > 0.04) h += x.h;
+  const fire = h > 0 ? 1 - Math.exp(-h / 2.5) : 0;
+  return fire > 0.02 && fire < 0.55;
+}
 /** 颱風／豪雨強度：{rain, wind}（特殊日中段最強） */
 function sirenWx() {
   const cur = S.sday && S.sday.cur;
@@ -33,7 +42,7 @@ function sirenAmbTac2(inc, B, fire) {
   else if (pts >= 3) out.crowd = Math.min(0.8, 0.15 + 0.1 * pts);
   // 住警器：火勢還小的時候在響；火大了（燒毀或被水淹）就聽不到
   const indoor = B.F > 0 && !(B.traf && B.traf.rd);
-  if (indoor && fire > 0.02 && fire < 0.55) out.smoke = 1;
+  if (tacAlarmRinging(B)) out.smoke = 1;
   else if (indoor && !fire && inc && inc.id % 4 === 1 && typeof sfxSmokeChirp === 'function') {
     if (!sirenChirpT) sirenChirpT = now + 6000;
     if (now >= sirenChirpT) {
