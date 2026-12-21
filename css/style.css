@@ -172,6 +172,7 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .ccsay{display:inline-block;margin-top:3px;color:var(--fg2);font-style:italic}
 #ccView{display:block;width:100%;height:252px;border-radius:5px}
 #hqDeptView{display:block;width:100%;height:220px;border-radius:5px}
+#tcView{display:block;width:100%;height:200px;border-radius:5px}
 .hqnewst{width:100%;text-align:left;padding:9px 10px;line-height:1.45;border-color:rgba(233,161,59,.45);background:rgba(233,161,59,.08)}
 .hqnewst:hover:not(:disabled){background:rgba(233,161,59,.16);border-color:var(--amb)}
 .hqnewst{white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;max-width:100%}
@@ -239,6 +240,15 @@ main.sw.mapc #mapbar button{padding:2px 8px}
 .trfold:hover{text-decoration:underline}
 .trsteps{margin:4px 0 0;padding-left:20px}.trsteps li{margin:2px 0}
 .trlv .trgoal{opacity:.85}
+.trpath{position:relative;padding-left:14px;margin-top:4px}
+.trpath::before{content:'';position:absolute;left:5px;top:16px;bottom:16px;width:2px;background:linear-gradient(var(--amb),#3f7d66)}
+.trpath .trlv{position:relative}
+.trpath .trlv::before{content:'';position:absolute;left:-13px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--pnl2);border:2px solid var(--amb)}
+.trpath .trlv.ok::before{background:#3f7d66;border-color:#5dcaa5}
+.trfork-h{margin:2px 0 0 1px;padding-left:14px;font-size:11.5px;color:var(--amb);position:relative}
+.trbranch{margin:6px 0 4px 6px;padding-left:10px;border-left:2px dashed rgba(245,158,11,.45)}
+.trbranch.mtn{border-left-color:rgba(74,222,128,.45)}
+.trbranch .hd{margin-top:2px}
 /* 局本部採購區段標題 */
 .shopg{font-size:11px;color:var(--fg3);margin:9px 0 4px;letter-spacing:.05em}
 /* 戰略層：待回覆的請求閃爍提醒 */

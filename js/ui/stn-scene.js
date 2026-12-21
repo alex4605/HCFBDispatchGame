@@ -159,6 +159,33 @@ function stnDrawRoad(g, W) {
   g.setLineDash([]);
 }
 
+// 返隊倒車入庫：返隊途中最後約 2.5 格從門外倒車進來，停好前到隊就接著倒完（約 2.5 秒）
+const STN_BACK_R = 2.5;
+/** @type {Map<number, number>} 車輛回到車庫的時間（performance.now）；只在平面圖開著時記 */
+const STN_HOME_T = new Map();
+/** @type {Map<number, string>} 上一畫格的在隊狀態 */
+const STN_WAS = new Map();
+/** 倒車入庫的位移比例（0 = 停好；1 = 還在門外），沒有在倒車時回傳 null */
+function stnBackIn(u) {
+  const w = stnUnitWhere(u),
+    was = STN_WAS.get(u.id);
+  STN_WAS.set(u.id, w);
+  const now = performance.now();
+  if (u.st === 'back') {
+    const sp = SPOT[u.si];
+    const d = sp && sp.p ? Math.hypot(u.x - sp.p[0], u.y - sp.p[1]) : 99;
+    return d < STN_BACK_R ? 0.35 + 0.65 * (d / STN_BACK_R) : null;
+  }
+  if (w === 'home' && was === 'out') STN_HOME_T.set(u.id, now);
+  const t0 = STN_HOME_T.get(u.id);
+  if (t0 === undefined || w !== 'home') return null;
+  const k = (now - t0) / 2500;
+  if (k >= 1) {
+    STN_HOME_T.delete(u.id);
+    return null;
+  }
+  return 0.35 * (1 - k) * (1 - k);
+}
 /** 車庫：每輛配屬車一格，車頭朝鐵捲門；回傳各車位 */
 function stnDrawGarage(g, L, us, D, floor, t) {
   const W = L.W,
@@ -195,9 +222,11 @@ function stnDrawGarage(g, L, us, D, floor, t) {
   for (const b of bays) {
     const { u, x, y, cx, cy, sz } = b;
     const w = stnUnitWhere(u),
-      prep = stnLeave(u);
+      prep = stnLeave(u),
+      back = stnBackIn(u),
+      shop = typeof depotNeeds === 'function' && depotNeeds(u);
     if (y < gy + 10) {
-      const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' ? 1 : 0;
+      const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null ? 1 : 0;
       g.fillStyle = '#8a8a84';
       g.fillRect(x + 3, gy - 2, bw - 6, 4 * (1 - up) + 1);
     }
@@ -205,8 +234,10 @@ function stnDrawGarage(g, L, us, D, floor, t) {
     g.setLineDash([3, 3]);
     g.strokeRect(x + 2, y + 2, bw - 4, bh - 4);
     g.setLineDash([]);
-    if (w !== 'out' || prep) {
-      const out = prep && u.turn < 2 ? (1 - u.turn / 2) * (cy + bh) : 0;
+    if ((w !== 'out' && !shop) || prep || back !== null) {
+      // 全員上車後才開出車庫（stn-plan.js 的人員在進度 84% 前坐好）
+      const pg = prep ? stnProg(u) : 0;
+      const out = back !== null ? back * (cy + bh) : pg > 0.86 ? ((pg - 0.86) / 0.14) * (cy + bh) : 0;
       g.save();
       g.beginPath();
       g.rect(0, 0, W, gy + gh);
@@ -218,13 +249,23 @@ function stnDrawGarage(g, L, us, D, floor, t) {
     g.font = '700 8px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
-    if (w === 'fix') {
+    if (shop) {
+      // 車在訓練中心保養廠：車位空著
+      g.fillStyle = '#fbbf24';
+      g.font = '700 8.5px ' + FONT;
+      g.textBaseline = 'middle';
+      g.fillText(String(u.cs).slice(-4), cx, cy - 7);
+      g.fillText(depotWaiting(u) ? '🔧 保養廠排隊' : '🔧 保養廠施工', cx, cy + 6);
+    } else if (w === 'fix') {
       g.fillStyle = 'rgba(15,23,42,.6)';
       g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
       g.fillStyle = '#fbbf24';
       g.font = '700 9px ' + FONT;
       g.textBaseline = 'middle';
       g.fillText('🔧 維修', cx, cy);
+    } else if (back !== null) {
+      g.fillStyle = '#fbbf24';
+      g.fillText('倒車入庫', cx, y + bh - 3);
     } else if (w === 'out' && !prep) {
       g.fillStyle = 'rgba(148,163,184,.75)';
       g.font = '600 8.5px ' + FONT;

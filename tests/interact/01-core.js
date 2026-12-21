@@ -353,8 +353,9 @@ const stratCheck = sb.run(`(() => {
     }
   }
   // 驗證一般車多緩行（非完全停滯）不會觸發遇塞車無線電回報
-  const prevTJam = S.t;
-  S.t = DAY_LEN * 0.28;
+  // 剛發生、只封部分車道的車禍：車多緩行但沒完全停住
+  const slowFakeInc = { id: 99987, k: 'pileup', x: jamRoadX, y: jamRoadY, ax: jamRoadX, ay: jamRoadY, pol: 0, pm: { lvl: 3 } };
+  S.inc.push(slowFakeInc);
   trafficRebuildGrid(true);
   u0.x = jamRoadX;
   u0.y = jamRoadY;
@@ -364,26 +365,35 @@ const stratCheck = sb.run(`(() => {
   const slowLogBefore = inc.log.length;
   const slowMul = trafficUnitSlow(u0, K(jamRoadX, jamRoadY));
   const slowNoRadioOk = slowMul < 0.92 && inc.log.length === slowLogBefore;
-  S.t = prevTJam;
+  S.inc = S.inc.filter(x => x.id !== 99987);
 
-  const jamFakeInc = { id: 99988, k: 'pileup', x: jamRoadX, y: jamRoadY, ax: jamRoadX, ay: jamRoadY, pol: 0, pm: { lvl: 3 } };
+  // 連環車禍封閉全部車道（rdq 1）、回堵已累積幾輪：車陣完全停滯
+  const jamFakeInc = { id: 99988, k: 'pileup', x: jamRoadX, y: jamRoadY, ax: jamRoadX, ay: jamRoadY, pol: 0, rdq: 1, pm: { lvl: 3 } };
   S.inc.push(jamFakeInc);
   trafficRebuildGrid(true);
+  for (let i = 0; i < 4; i++) trafficRebuildGrid(false);
   u0.x = jamRoadX;
   u0.y = jamRoadY;
   u0.st = 'go';
   u0.jam = 0;
   u0._jamRepAt = undefined;
   const logLenBefore = inc.log.length;
+  // 剛停下來不回報：完全停滯持續 8 秒以上才呼叫安民
+  trafficUnitSlow(u0, K(jamRoadX, jamRoadY));
+  const jamWaitOk = inc.log.length === logLenBefore;
+  const tJam0 = S.t;
+  S.t += 9;
   trafficUnitSlow(u0, K(jamRoadX, jamRoadY));
   // 連續同格呼叫應受冷卻保護不重複洗版
   trafficUnitSlow(u0, K(jamRoadX, jamRoadY));
+  S.t = tJam0;
   S.inc = S.inc.filter(x => x.id !== 99988);
   trafficRebuildGrid(true);
   const jamLogs = inc.log.slice(logLenBefore).map(l => l.s);
   const expectedRoad = roadNameAt(jamRoadX, jamRoadY, false);
   const jamRadioOk =
     slowNoRadioOk &&
+    jamWaitOk &&
     jamLogs.length === 1 &&
     jamLogs[0].includes('安民，' + u0.cs + '呼叫，' + u0.cs + '於' + expectedRoad + '上遇塞車') &&
     jamLogs[0].includes('完全停滯');

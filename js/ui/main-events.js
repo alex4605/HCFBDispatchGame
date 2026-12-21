@@ -162,7 +162,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.tctab) {
-    TC_TAB = D.tctab === 'lv' ? 'lv' : 'cert';
+    TC_TAB = D.tctab === 'lv' || D.tctab === 'depot' ? D.tctab : 'cert';
     dirty();
     ui();
     return true;

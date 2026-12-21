@@ -177,7 +177,7 @@ function drawDeptEms(g, W, H, t) {
   }
 }
 
-// 6) 災害搶救科（rescue）：車輛維修工場＋戰術磁鐵板＋氣瓶充填站
+// 6) 災害搶救科（rescue）：車輛規劃室（改裝藍圖、保養廠進度）＋戰術磁鐵板＋氣瓶充填站
 function drawDeptRescue(g, W, H, t) {
   let tot = 0,
     idle = 0;
@@ -193,82 +193,89 @@ function drawDeptRescue(g, W, H, t) {
     alarm = frCalls > 0;
   hqDeptShell(g, W, H, {
     accent: '#e2564f',
-    wallTitle: '災害搶救科 · 車輛整備工場與戰術規劃',
+    wallTitle: '災害搶救科 · 車輛規劃與戰術規劃',
     wallSub: '救災車輛待命 ' + idle + '/' + tot + ' 輛 · 轄區分隊 ' + S.nst + ' 處',
     wallColor: '#f87171',
-    leftTxt: '在席：搶救科長 1 · 車輛技士 2',
-    rightTxt: alarm ? '火警／救助 ' + frCalls + ' 件 · 整備車趕修歸建' : '救災車隊全線待命 · 例行保養',
+    leftTxt: '在席：搶救科長 1 · 車輛規劃 1（技士在訓練中心保養廠）',
+    rightTxt: alarm ? '火警／救助 ' + frCalls + ' 件 · 保養廠趕修歸建' : '救災車隊全線待命',
     rightColor: alarm ? '#f87171' : '#5dcaa5',
   });
-  // 左側維修車道：水泥地、黃線、維修中的水箱車
+  // 左側：車輛規劃室（改裝設計藍圖＋訓練中心保養廠進度看板）；實體維修在訓練中心保養廠
   const bx = 12,
     bw = Math.round(W * 0.52);
-  hqBox(g, bx, 42, bw, 124, '#1b1e23', 'rgba(250,204,21,.25)', 3);
-  g.setLineDash([5, 4]);
-  g.strokeStyle = 'rgba(250,204,21,.55)';
-  g.lineWidth = 1.2;
-  g.strokeRect(bx + 8, 66, bw - 16, 60);
-  g.setLineDash([]);
-  hqTxt(g, alarm ? '維修車道 · 緊急歸建' : '維修車道 · 例行保養', bx + bw / 2, 51, alarm ? '#fca5a5' : '#fde68a', 7.5);
-  const vx = bx + bw / 2 - 6,
-    vy = 96;
-  // 維修中的車：全市車況最差的救災車（沒有就用一台預設水箱車），用戰術模式同一套車輛圖
-  let rv = null;
-  for (const u of S.units) {
-    if (u.gone || u.hq || u.code === '91' || u.code === '95' || u.code === '99' || u.code === '警') continue;
-    if (typeof fleetCond === 'function' && (!rv || fleetCond(u) < fleetCond(rv))) rv = u;
+  hqBox(g, bx, 42, bw, 124, '#151b26', 'rgba(147,197,253,.25)', 3);
+  hqTxt(g, '車輛規劃室 · 採購與改裝設計', bx + bw / 2, 51, '#bfdbfe', 7.5);
+  // 繪圖桌：藍圖上畫目前改裝範本的車（藍線框）
+  const tx = bx + 8,
+    ty = 58,
+    tw = bw - 16,
+    th = 52;
+  hqBox(g, tx, ty, tw, th, '#1e3a8a', 'rgba(191,219,254,.55)', 2);
+  g.strokeStyle = 'rgba(191,219,254,.16)';
+  g.lineWidth = 0.6;
+  for (let k = 1; k < 8; k++) {
+    g.beginPath();
+    g.moveTo(tx + (k * tw) / 8, ty + 2);
+    g.lineTo(tx + (k * tw) / 8, ty + th - 2);
+    g.stroke();
   }
-  const ru = rv
-    ? alarm
-      ? Object.assign({}, rv, { st: 'go' })
-      : Object.assign({}, rv, { st: 'oos' })
-    : { code: '11', id: -1, st: alarm ? 'go' : 'oos' };
-  const len = (typeof TAC_VLEN !== 'undefined' && TAC_VLEN[ru.code]) || 8;
-  const want = Math.min(110, bw - 34);
-  const [vl, vw] = typeof tacVehDim === 'function' ? tacVehDim(ru.code, want / len, 0, ru) : [want, 30];
-  // 駕駛室：保養時前傾露出引擎（車頭前方的引擎艙）
-  const cab = vl * 0.22;
-  if (!alarm) hqBox(g, vx + vl / 2 - cab, vy - vw / 2 + 3, cab + 6, vw - 6, '#374151', '#6b7280', 2);
+  for (let k = 1; k < 4; k++) {
+    g.beginPath();
+    g.moveTo(tx + 2, ty + (k * th) / 4);
+    g.lineTo(tx + tw - 2, ty + (k * th) / 4);
+    g.stroke();
+  }
+  const codes = ['11', '21', '61', '71', '31', '57'];
+  const bpCode = codes[Math.floor(t / 6) % codes.length];
+  const bl = Math.min(tw * 0.7, 96),
+    bwid = bl * 0.26;
   g.save();
-  g.translate(vx, vy);
-  if (typeof tacVeh === 'function') tacVeh(g, ru, S.t || t, vl, vw, 0);
-  else hqBox(g, -vl / 2, -vw / 2, vl, vw, '#b91c1c', '#fecaca', 3);
+  g.translate(tx + tw / 2, ty + th / 2);
+  g.globalAlpha = 0.55;
+  if (typeof tacVeh === 'function') tacVeh(g, { code: bpCode, id: -3, st: 'oos' }, S.t || t, bl, bwid, 0);
+  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(219,234,254,.9)';
+  g.lineWidth = 1;
+  g.strokeRect(-bl / 2, -bwid / 2, bl, bwid);
+  // 尺寸標註
+  g.beginPath();
+  g.moveTo(-bl / 2, bwid / 2 + 6);
+  g.lineTo(bl / 2, bwid / 2 + 6);
+  g.stroke();
   g.restore();
-  if (rv) hqTxt(g, rv.cs + ' · 車況 ' + Math.round(fleetCond(rv)), vx, vy + vw / 2 + 22, 'rgba(226,232,240,.75)', 6.5);
-  // 技士：保養時蹲在引擎旁（火花）；趕修時走向駕駛座
-  if (!alarm) {
-    const tx0 = vx + vl / 2 - cab + 4,
-      ty0 = vy + vw / 2 + 10;
-    hqDrawStaff(g, tx0, ty0, { sleeve: '#1e3a8a', trim: '#f59e0b', t, idx: 1, chair: false, pose: 'hold' });
-    for (let k = 0; k < 5; k++) {
-      const ph = (t * 3 + k * 0.21) % 1;
-      g.fillStyle = 'rgba(253,224,71,' + (1 - ph).toFixed(2) + ')';
-      g.fillRect(tx0 + Math.cos(k * 2.3) * ph * 9, ty0 - 12 + Math.sin(k * 2.3) * ph * 7 - ph * 4, 1.4, 1.4);
+  hqTxt(g, bpCode + ' 車系改裝範本', tx + tw / 2, ty + th - 4, 'rgba(219,234,254,.85)', 6.5);
+  hqDrawStaff(g, tx + tw - 14, ty + th + 9, {
+    sleeve: '#1e3a8a',
+    trim: '#93c5fd',
+    t,
+    idx: 4,
+    chair: false,
+    pose: 'point',
+  });
+  // 保養廠進度看板：每個車位一格，排隊數在下方
+  const D = typeof depotState === 'function' ? depotState() : { on: [], q: [], bays: 3 };
+  const py = ty + th + 20,
+    pw = (tw - 30) / D.bays;
+  hqTxt(
+    g,
+    '訓練中心保養廠 施工 ' + D.on.length + '/' + D.bays + (D.q.length ? ' · 排隊 ' + D.q.length : ''),
+    bx + bw / 2 - 12,
+    py - 3,
+    D.q.length ? '#fca5a5' : '#86efac',
+    6.5,
+  );
+  for (let k = 0; k < D.bays; k++) {
+    const u = D.on[k],
+      x = tx + k * pw;
+    hqBox(g, x, py, pw - 4, 26, u ? '#3f2d12' : '#1f2937', u ? '#f59e0b' : 'rgba(255,255,255,.12)', 2);
+    hqTxt(g, u ? String(u.cs).slice(-5) : '空車位', x + (pw - 4) / 2, py + 10, u ? '#fde68a' : '#64748b', 6.5);
+    if (u) {
+      const p = depotProg(u);
+      g.fillStyle = '#f59e0b';
+      g.fillRect(x + 3, py + 18, (pw - 10) * Math.max(0.05, p), 3);
+      hqTxt(g, u.oosReason, x + (pw - 4) / 2, py + 25, 'rgba(253,230,138,.7)', 5.5);
     }
-    hqDrawStaff(g, vx - vl / 2 + 14, vy - vw / 2 - 10, {
-      ang: Math.PI,
-      sleeve: '#1e3a8a',
-      trim: '#94a3b8',
-      t,
-      idx: 2,
-      chair: false,
-      pose: 'hold',
-    });
-  } else {
-    const k = (t * 0.5) % 1;
-    hqDrawStaff(g, vx - vl / 2 + k * vl, vy + vw / 2 + 10, {
-      ang: Math.PI / 2,
-      sleeve: '#1e3a8a',
-      trim: '#f59e0b',
-      t,
-      idx: 1,
-      chair: false,
-      pose: 'stand',
-    });
   }
-  // 工具推車
-  hqBox(g, bx + 10, 134, 26, 14, '#7f1d1d', '#fca5a5', 2);
-  for (let k = 0; k < 3; k++) hqBox(g, bx + 13 + k * 8, 137, 5, 8, ['#94a3b8', '#f59e0b', '#64748b'][k], null, 1);
 
   // 右上：戰術磁鐵板（每件火警／救助一顆閃爍磁鐵；有案時科長站板前指揮）
   const rx = bx + bw + 8,

@@ -92,7 +92,8 @@ function fleetBreak(u) {
   u.oosT = 120;
   u.oosReason = '故障送修';
   u.cond = Math.max(0, fleetCond(u) - 2);
-  msg = u.cs + ' 發動後故障無法出勤（車況 ' + Math.round(u.cond) + '），已送修（-' + fmtMoney(cost) + '）';
+  msg =
+    u.cs + ' 發動後故障無法出勤（車況 ' + Math.round(u.cond) + '），已拖往訓練中心保養廠（-' + fmtMoney(cost) + '）';
   return true;
 }
 

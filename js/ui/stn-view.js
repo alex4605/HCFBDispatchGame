@@ -60,7 +60,7 @@ function stnUnitState(u) {
   const w = stnUnitWhere(u);
   if (stnDrillHeld(u)) return '報停：' + u.oosReason;
   if (w === 'home') return '在隊待命';
-  if (w === 'fix') return '維修中';
+  if (w === 'fix') return (typeof depotTxt === 'function' && depotTxt(u)) || '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
   if (u.duty != null && (u.st === 'dgo' || u.st === 'duty')) {
     const d = S.duties.find((x) => x.id === u.duty);

@@ -118,7 +118,7 @@ export function trafficPhase(simTime?: number): TrafficPhaseInfo {
     return {
       id: 'morning_rush',
       label: '早尖峰',
-      base: 0.43 + 0.27 * wave,
+      base: 0.36 + 0.2 * wave,
       color: '#f2b138',
       tide: 'inbound',
       tideLabel: '進城潮汐',
@@ -140,7 +140,7 @@ export function trafficPhase(simTime?: number): TrafficPhaseInfo {
     return {
       id: 'evening_rush',
       label: '晚尖峰',
-      base: 0.47 + 0.32 * wave,
+      base: 0.4 + 0.22 * wave,
       color: '#f05a54',
       tide: 'outbound',
       tideLabel: '出城潮汐',
@@ -785,7 +785,8 @@ export function trafficUnitSlow(u: TrafficUnitLike, tk: number): number {
 
   // 鳴笛執勤車於中低車流可由民車禮讓通行；分隊出車口享有輕微優先號誌禮讓
   const stnBonus = emergency && stationNearMask[tk] ? 0.05 : 0;
-  const thresh = (emergency ? (big ? 0.34 : 0.4) : 0.22) + stnBonus;
+  // 鳴笛車：民車會靠邊讓道，中度車流幾乎不受影響，要到車多到讓不開才明顯變慢
+  const thresh = (emergency ? (big ? 0.5 : 0.56) : 0.22) + stnBonus;
   if (dens <= thresh) {
     u.jam = 0;
     return 1;
@@ -793,7 +794,7 @@ export function trafficUnitSlow(u: TrafficUnitLike, tk: number): number {
 
   // BPR 風格非線性延滯：進入高負荷區後延滯迅速上升，重型車輛受限更明顯
   const norm = Math.min(1, (dens - thresh) / (1 - thresh));
-  const alpha = emergency ? (big ? 2.15 : 1.55) : 2.3;
+  const alpha = emergency ? (big ? 1.6 : 1.15) : 2.3;
   let mul = 1 / (1 + alpha * Math.pow(norm, 1.45));
 
   // V2X 優先號誌／主動防撞系統可緩解部分路口回堵
@@ -805,17 +806,19 @@ export function trafficUnitSlow(u: TrafficUnitLike, tk: number): number {
   if (corr > 0) mul = mul + (1 - mul) * corr * 0.8;
 
   mul = Math.max(0.3, Math.min(1, mul));
-  u.jam = mul <= 0.62 ? 2 : mul <= 0.84 ? 1 : 0;
+  u.jam = mul <= 0.5 ? 2 : mul <= 0.8 ? 1 : 0;
 
-  // 僅於車陣完全停滯（極重度回堵 dens>=0.90 或卡死紅燈車陣動彈不得）時才以無線電向安民回報，一般車多緩行不佔用頻道
-  const standstill = u.jam === 2 && (dens >= 0.9 || (u.sigWait === 2 && dens >= 0.78));
+  // 只有車陣完全停滯（極重度回堵、或卡在紅燈車陣裡動彈不得）連續 8 秒以上才向安民回報，每趟最多一次；
+  // 一般車多緩行不佔用頻道
+  const standstill = u.jam === 2 && (dens >= 0.93 || (u.sigWait === 2 && dens >= 0.85));
   if (emergency && u.inc != null && standstill && world.onJamRadio) {
     const now = world.getSimTime();
-    if (u._jamRepAt === undefined || now - u._jamRepAt >= 90) {
+    if (u._jamStill0 === undefined) u._jamStill0 = now;
+    if (u._jamRepAt === undefined && now - u._jamStill0 >= 8) {
       u._jamRepAt = now;
       world.onJamRadio(u, tk, u.jam, dens);
     }
-  }
+  } else u._jamStill0 = undefined;
   return mul;
 }
 

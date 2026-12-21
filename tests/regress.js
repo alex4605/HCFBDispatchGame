@@ -3853,24 +3853,24 @@ function lint() {
     ok(
       '救命器聲響規格（咕約 0.6 秒 350→650 Hz＋啾約 0.3 秒＋啾約 0.3 秒 1400～2200 Hz，總長約 1.3 秒）',
       r.passkey.callOk &&
-        r.passkey.bloopDur >= 0.55 &&
-        r.passkey.bloopDur <= 0.65 &&
+        r.passkey.bloopDur >= 0.48 &&
+        r.passkey.bloopDur <= 0.58 &&
         r.passkey.bloopF[0] === 350 &&
         r.passkey.bloopF[1] === 650 &&
         r.passkey.gap1 >= 0.03 &&
         r.passkey.gap1 <= 0.08 &&
-        r.passkey.c1Dur >= 0.27 &&
-        r.passkey.c1Dur <= 0.35 &&
+        r.passkey.c1Dur >= 0.23 &&
+        r.passkey.c1Dur <= 0.31 &&
         r.passkey.c1F[0] >= 1400 &&
         r.passkey.c1F[1] <= 2200 &&
         r.passkey.gap2 >= 0.03 &&
         r.passkey.gap2 <= 0.08 &&
-        r.passkey.c2Dur >= 0.27 &&
-        r.passkey.c2Dur <= 0.35 &&
+        r.passkey.c2Dur >= 0.24 &&
+        r.passkey.c2Dur <= 0.32 &&
         r.passkey.c2F[0] >= 1400 &&
         r.passkey.c2F[1] <= 2200 &&
-        r.passkey.total >= 1.2 &&
-        r.passkey.total <= 1.4,
+        r.passkey.total >= 1.05 &&
+        r.passkey.total <= 1.2,
       r.passkey,
     );
     ok(
@@ -3963,14 +3963,14 @@ function lint() {
         r.rtfPolAndSfx.sAvg > r.rtfPolAndSfx.pAvg + 8 &&
         r.rtfPolAndSfx.nAvg > r.rtfPolAndSfx.sAvg + 4 &&
         r.rtfPolAndSfx.pttOrdDur >= 0.04 &&
-        r.rtfPolAndSfx.pttOrdDur <= 0.08 &&
+        r.rtfPolAndSfx.pttOrdDur <= 0.12 &&
         r.rtfPolAndSfx.pttDispDur >= 0.04 &&
-        r.rtfPolAndSfx.pttDispDur <= 0.08 &&
+        r.rtfPolAndSfx.pttDispDur <= 0.12 &&
         r.rtfPolAndSfx.pttGapMax < 0.02 &&
         r.rtfPolAndSfx.pttAtk >= 0.001 &&
         r.rtfPolAndSfx.pttAtk <= 0.003 &&
         r.rtfPolAndSfx.pttDecMin >= 0.03 &&
-        r.rtfPolAndSfx.pttDecMax <= 0.06 &&
+        r.rtfPolAndSfx.pttDecMax <= 0.08 &&
         r.rtfPolAndSfx.pttFMin >= 1300 &&
         r.rtfPolAndSfx.pttFMax <= 1900 &&
         r.rtfPolAndSfx.pttFiltOk &&

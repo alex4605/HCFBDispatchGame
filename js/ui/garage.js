@@ -669,11 +669,20 @@ function garageRender() {
             if (!x.cfg) vehInitUnit(x, false, !!x.cafs);
             if (!vehSameCfg(x.cfg, GAR.draft)) {
               vehApplyToUnit(x, GAR.draft);
+              if (typeof depotRefit === 'function') depotRefit(x);
               n++;
             }
           }
           GAR.notice =
-            '已完成批次改裝：' + n + ' 輛待命 ' + cls.short + ' 套用新配置（共支出 ' + fmtMoney(bs.totCost) + '）';
+            '已採購批次改裝：' +
+            n +
+            ' 輛待命 ' +
+            cls.short +
+            ' 送訓練中心保養廠施工（共支出 ' +
+            fmtMoney(bs.totCost) +
+            '；同時施工 ' +
+            (typeof DEPOT_BAYS === 'number' ? DEPOT_BAYS : 3) +
+            ' 輛，其餘排隊）';
           msg = GAR.notice;
           dirty();
           ui();
@@ -690,8 +699,11 @@ function garageRender() {
           acctLog('veh', -cost);
           vehApplyToUnit(u, GAR.draft);
           GAR.draft = vehCloneCfg(u.cfg);
-          GAR.notice = '已完工！' + u.cs + ' 改裝完成（扣除 ' + fmtMoney(cost) + '），新裝備已投入待命。';
-          msg = u.cs + ' 改裝完成（-' + fmtMoney(cost) + '）';
+          const shop = typeof depotRefit === 'function' && depotRefit(u);
+          GAR.notice = shop
+            ? u.cs + ' 改裝案已採購（扣除 ' + fmtMoney(cost) + '），車輛送訓練中心保養廠施工，完工後回分隊待命。'
+            : '已完工！' + u.cs + ' 改裝完成（扣除 ' + fmtMoney(cost) + '），新裝備已投入待命。';
+          msg = u.cs + (shop ? ' 改裝送保養廠施工（-' : ' 改裝完成（-') + fmtMoney(cost) + '）';
           dirty();
           ui();
         }

@@ -82,6 +82,8 @@ interface Unit {
   turnTier?: number;
   oosT: number;
   oosReason?: string;
+  /** 送進訓練中心保養廠的時間（S.t），排隊先後用 */
+  dq?: number;
   /** 拖著這台艇的車（出勤時掛上）、這趟出勤的拖車、艇下水／機器人卸載完成的時間 */
   towBy?: number;
   towId?: number;
@@ -2140,6 +2142,7 @@ interface Unit {
   evp?: number;
   _rerouteAt?: number;
   _jamRepAt?: number;
+  _jamStill0?: number;
   _sigStopT?: number;
   _sigKey?: number;
   _sigRepAt?: number;

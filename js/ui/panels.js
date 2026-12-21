@@ -253,7 +253,12 @@ function unitHTML(u, inRoster) {
         ? ' <span class="badge" style="color:#f2b138">🚗 車多緩行</span>'
         : '') +
     (u.turn > 0 ? '（整裝中 ' + Math.ceil(u.turn) + ' 秒）' : '') +
-    (u.st === 'oos' ? '（' + (u.oosReason ? u.oosReason + '・' : '') + Math.ceil(u.oosT) + ' 秒後復歸）' : '') +
+    (u.st === 'oos'
+      ? '（' +
+        (typeof depotWaiting === 'function' && depotWaiting(u)
+          ? depotTxt(u) + '・修理時間 ' + Math.ceil(u.oosT) + ' 秒）'
+          : (u.oosReason ? u.oosReason + '・' : '') + Math.ceil(u.oosT) + ' 秒後復歸）')
+      : '') +
     (u.mode
       ? ' · ' +
         u.mode +

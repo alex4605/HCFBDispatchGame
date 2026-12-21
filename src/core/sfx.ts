@@ -288,17 +288,17 @@ interface PasskeySegment {
   hold: number;
 }
 
-/** 救命器「咕（0.6 秒）－啾（0.3 秒）－啾（0.32 秒）」聲學規格，整體約 1.3 秒（比實機快，遊戲裡聽起來較俐落） */
+/** 救命器「咕（0.52 秒）－啾（0.26 秒）－啾（0.28 秒）」聲學規格，整體約 1.1 秒（比實機快，遊戲裡聽起來較俐落） */
 export const SFX_PASSKEY_SPEC = {
-  bloop: { start: 0.0, dur: 0.6, f0: 350, f1: 650, atk: 0.02, hold: 0.9 } as PasskeySegment,
+  bloop: { start: 0.0, dur: 0.52, f0: 350, f1: 650, atk: 0.018, hold: 0.9 } as PasskeySegment,
   gap1: 0.03,
-  chirp1: { start: 0.63, dur: 0.3, f0: 1620, f1: 1920, atk: 0.008, hold: 0.72 } as PasskeySegment,
+  chirp1: { start: 0.55, dur: 0.26, f0: 1620, f1: 1920, atk: 0.008, hold: 0.72 } as PasskeySegment,
   gap2: 0.03,
-  chirp2: { start: 0.96, dur: 0.32, f0: 1760, f1: 2100, atk: 0.008, hold: 0.72 } as PasskeySegment,
-  totalDur: 1.3,
+  chirp2: { start: 0.84, dur: 0.28, f0: 1760, f1: 2100, atk: 0.008, hold: 0.72 } as PasskeySegment,
+  totalDur: 1.12,
 };
 
-/** 交 PASSKEY／SCBA 救命器開機自檢初始化聲（「咕－啾－啾」，共約 1.3 秒） */
+/** 交 PASSKEY／SCBA 救命器開機自檢初始化聲（「咕－啾－啾」，共約 1.1 秒） */
 export function sfxPasskey(): void {
   const ac = sfxReady('radio', 1400, 'passkey');
   if (!ac) return;
@@ -350,16 +350,16 @@ interface PttToneSeg {
 /** 無線電拍馬音（Short crisp digital beep / transient click-tone）聲學規格 */
 export const SFX_PTT_SPEC = {
   order: {
-    t1: { start: 0.0, atk: 0.002, decay: 0.036, f0: 1480, f1: 1620 } as PttToneSeg,
+    t1: { start: 0.0, atk: 0.002, decay: 0.05, f0: 1480, f1: 1620 } as PttToneSeg,
     gap: 0.01,
-    t2: { start: 0.022, atk: 0.002, decay: 0.038, f0: 1740, f1: 1810 } as PttToneSeg,
-    totalDur: 0.062,
+    t2: { start: 0.03, atk: 0.002, decay: 0.058, f0: 1740, f1: 1810 } as PttToneSeg,
+    totalDur: 0.09,
   },
   disp: {
-    t1: { start: 0.0, atk: 0.002, decay: 0.032, f0: 1380, f1: 1460 } as PttToneSeg,
+    t1: { start: 0.0, atk: 0.002, decay: 0.046, f0: 1380, f1: 1460 } as PttToneSeg,
     gap: 0.012,
-    t2: { start: 0.03, atk: 0.002, decay: 0.044, f0: 1720, f1: 1850 } as PttToneSeg,
-    totalDur: 0.076,
+    t2: { start: 0.04, atk: 0.002, decay: 0.064, f0: 1720, f1: 1850 } as PttToneSeg,
+    totalDur: 0.106,
   },
   hpFreq: 900,
   bpFreq: 1650,
