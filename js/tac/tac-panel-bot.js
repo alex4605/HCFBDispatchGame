@@ -755,6 +755,9 @@ function tacGlobHTML(inc, B) {
     ' title="到場標準作業（點一下切換：全部 → 安全後勤 → 關）。全部：沒被你下過令的小組自動攻擊、佔水、搜索、編 RIT，你一下令該組就歸你指揮，待命 30 秒後交回 SOP；安全後勤：SOP 只管佔水、救護、RIT，攻擊與搜索都由你下令">🤖 SOP ' +
     (B.sop === 1 ? '全部' : B.sop === 2 ? '安全後勤' : '關') +
     '</button>' +
+    (tacAlarmRinging(B) && B.sq.some((q) => q.f >= 0 && !q.down)
+      ? '<button data-talarm="1" title="由入室小組按下住警器的靜音鍵，現場不再被警報聲干擾（火大了或被水淹本來就會停）">🔕 關閉住警器</button>'
+      : '') +
     '<button data-tord="evac" class="evac" title="所有入室小組立即撤出建物，人員清點">⚠ 全員撤出</button></div>';
   return h;
 }

@@ -1307,6 +1307,8 @@ interface Cell {
 interface TacticalState {
   /** 戒護水線已壓制過火勢 */
   cvlK?: number;
+  /** 住警器已被入室小組按下靜音 */
+  alarmOff?: number;
 }
 interface TacticalUIState {
   /** 戰略因素面板展開 */
@@ -1925,6 +1927,7 @@ declare function sfxGun(kind?: string, n?: number, pan?: number): void;
 declare function sfxDog(kind?: string, pan?: number): void;
 declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
+declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
 declare function sfxAmbTick(
   lv: {
     fire?: number;

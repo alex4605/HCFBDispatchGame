@@ -475,14 +475,48 @@ function sirenDogs(inc) {
   sirenDogT = now + (kind === 'k9' ? 14000 : 6000) + (h % 6000);
   sfxDog(kind, ((h % 9) - 4) / 6);
 }
+// 塑膠／合成材料為主的空間用途（燃燒聲較尖銳、夾雜熔滴爆響）
+const SIREN_SYN_K = { shelf: 1, rack: 1, store: 1, machine: 1, shop: 1, stall: 1 };
+// 火場單發音效的節奏（只影響聲音，用畫面時間的雜湊，不碰模擬亂數）
+let sirenFireSd = 0,
+  sirenSteamWas = 0;
+function sirenFireRnd() {
+  if (!sirenFireSd) sirenFireSd = (performance.now() * 7919) >>> 0 || 1;
+  sirenFireSd = (sirenFireSd * 1664525 + 1013904223) >>> 0;
+  return sirenFireSd / 0xffffffff;
+}
+/** 每 0.25 秒：依火勢偶爾響起木樑嘎吱、瓶罐爆開、天花板掉落；水柱剛打進火點時一聲「嘶——」 */
+function sirenFireEvts(B, fire, syn, steam) {
+  if (typeof sfxFireEvt !== 'function') return;
+  const pan = (sirenFireRnd() - 0.5) * 1.2;
+  if (steam > 0.12 && sirenSteamWas < 0.05) sfxFireEvt('hit', pan);
+  sirenSteamWas = steam;
+  if (fire < 0.08) return;
+  const r = sirenFireRnd();
+  if (r < 0.012 * fire) sfxFireEvt('creak', pan);
+  else if (r < 0.012 * fire + 0.02 * fire * syn) sfxFireEvt('pop', pan);
+  else if (fire > 0.5 && r > 1 - 0.01 * fire) sfxFireEvt('fall', pan);
+}
 function sirenAmbTac(B) {
   const inc = S.inc.find((i) => i.id === TAC.id);
   sirenHydSfx(inc, B);
   sirenDogs(inc);
-  let h = 0;
-  for (const x of B.cells) if (x && x.h > 0.04) h += x.h;
+  let h = 0,
+    hSyn = 0,
+    hLi = 0,
+    hWet = 0;
+  for (const x of B.cells) {
+    if (!x || !(x.h > 0.04)) continue;
+    h += x.h;
+    // 燃燒物分類：鋰電池、塑膠／合成材料（貨架、倉儲、機械、深層堆積物）、其餘以木作家具為主
+    if (x.li) hLi += x.h;
+    else if (x.deep || SIREN_SYN_K[tacK(B, x.f, x.c)]) hSyn += x.h;
+    if (x.wet) hWet += x.h;
+  }
   if (B.rfCells) for (const x of B.rfCells) if (x && x.h > 0.04) h += x.h;
   let n = 0,
+    nHeavy = 0,
+    nFoam = 0,
     np = 0,
     pass = 0,
     hyd = 0,
@@ -498,14 +532,24 @@ function sirenAmbTac(B) {
     if (!q.line || !(q.pf > 0) || !TAC_WET[q.task] || q.burst > 0 || q.down) continue;
     n++;
     if (q.src === 'pump') np++;
+    if (q.foam) nFoam++;
+    else if (TAC_WET2[q.task] || q.task === 'master' || q.ty === 'ladder') nHeavy++;
   }
   const rigs = inc ? onScene(inc).filter((u) => !isAmb(u)).length : 0;
   const rpm = Math.min(1, np * 0.3);
   const fire = h > 0 ? 1 - Math.exp(-h / 2.5) : 0;
+  const steam = hWet > 0 && n ? 1 - Math.exp(-hWet / 0.6) : 0;
+  sirenFireEvts(B, fire, h > 0 ? hSyn / h : 0, steam);
+  const nHand = n - nHeavy - nFoam;
   return {
     ...sirenAmbTac2(inc, B, fire),
     fire,
-    water: n ? Math.min(1, 0.45 + 0.18 * n) : 0,
+    fireSyn: h > 0 ? fire * Math.min(1, (hSyn / h) * 1.3) : 0,
+    fireLi: hLi > 0 ? Math.min(1, 0.4 + hLi) : 0,
+    steam,
+    water: nHand ? Math.min(1, 0.45 + 0.18 * nHand) : 0,
+    stream: nHeavy ? Math.min(1, 0.55 + 0.2 * nHeavy) : 0,
+    foam: nFoam ? Math.min(1, 0.5 + 0.2 * nFoam) : 0,
     pump: rigs ? 0.5 + 0.5 * rpm : 0,
     pumpRpm: rpm,
     pass,

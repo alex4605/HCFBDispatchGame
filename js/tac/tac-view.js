@@ -760,6 +760,7 @@ const TAC_CLICK = [
   'tdcs',
   'tdw',
   'tsop',
+  'talarm',
   'tunsop',
   'tsug',
   'tsugall',
@@ -969,6 +970,11 @@ document.getElementById('tac').addEventListener('click', (e) => {
       if (!nxt) (B.staffOff || (B.staffOff = {}))[D.trole] = 1;
       else if (B.staffOff) delete B.staffOff[D.trole];
       tacRoleSet(ic, B, D.trole, nxt);
+    }
+    if (D.talarm && !B.alarmOff) {
+      const q = B.sq.find((x) => x.f >= 0 && !x.down);
+      B.alarmOff = 1;
+      radio(ic, q ? q.cs : '現場', '住警器已按下靜音，警報解除，現場通訊恢復清楚。');
     }
     if (D.tsop) {
       B.sop = B.sop === 1 ? 2 : B.sop === 2 ? 0 : 1;
