@@ -3577,7 +3577,7 @@ function lint() {
             cam.y = (gy + 0.5) * c - ch / 2;
           };
           centerOn(uFire.x, uFire.y);
-          const mapTruckOn = sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id && x[1] === 'wail');
+          const mapTruckOn = sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id && /^wail/.test(x[1]));
           // 車輛到場（work）後警笛立即關閉
           uFire.st = 'work';
           const mapTruckOff = !sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id);
