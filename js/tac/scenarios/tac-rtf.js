@@ -376,6 +376,7 @@ function tacRtfPickSweep(B, R, p) {
     if (x.ty !== 'room' || (B.L.N[x.c] && B.L.N[x.c].court)) continue;
     const k = x.f * B.W + x.c;
     if (R.swept.has(k)) continue;
+    if (tacRtfSmoky(B, x.f, x.c)) continue; // 煙熱中的空間等消防處理後再清
     const taken = R.pol.some((o) => o !== p && o.tgtK === k && o.state === 'sweep');
     cand.push({ x, k, taken });
   }
@@ -385,7 +386,7 @@ function tacRtfPickSweep(B, R, p) {
     bestD = 999;
   for (const o of pool) {
     const same = o.x.f === p.f && o.x.c === p.c;
-    const pt = same ? null : tacPath(B, p.f, p.c, o.x.f, o.x.c);
+    const pt = same ? null : tacRtfPolPath(B, p.f, p.c, o.x.f, o.x.c);
     if (!same && (!pt || !pt.length)) continue;
     const d = same ? 0 : pt.length;
     if (d < bestD) {

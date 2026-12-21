@@ -494,6 +494,8 @@ function tacReport(inc, B) {
   if (Object.keys(B.expL).length) notes.push('火勢延燒至鄰棟');
   if (B.dws) notes.push('傷患在現場等待後送時死亡 ' + B.dws + ' 名');
   if (B.cz) notes.push('發生樓板坍塌');
+  if (B.rtf && B.rtf.hz && B.rtf.hz.lit)
+    notes.push('事後鑑識：嫌犯在' + tacNm(B, B.rtf.hz.lit.f, B.rtf.hz.lit.c) + '蓄意縱火');
   if (!notes.length) notes.push('無明顯缺失');
   const nf = tacNoFire(B);
   const rescTxt = B.resc + ' / ' + B.tx + (B.noTx ? '（免送醫 ' + B.noTx + '）' : '');

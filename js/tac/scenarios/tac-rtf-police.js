@@ -543,8 +543,10 @@ function tacRtfClearPhase(inc, B, R, ex, dt) {
         if (R.pol.some((o) => o !== p && o.tgtK === k && (o.state === 'aid' || o.state === 'carry'))) continue;
         if (B.sq.some((q) => !q.down && (q.task === 'search' || q.task === 'rtf') && q.f === x.f && q.c === x.c))
           continue;
+        // 煙熱中的傷患留給消防救出
+        if (tacRtfSmoky(B, x.f, x.c)) continue;
         const same = x.f === p.f && x.c === p.c,
-          pt = same ? null : tacPath(B, p.f, p.c, x.f, x.c);
+          pt = same ? null : tacRtfPolPath(B, p.f, p.c, x.f, x.c);
         if (!same && !pt.length) continue;
         const d = same ? 0 : pt.length;
         if (d < bestD) {

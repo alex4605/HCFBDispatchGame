@@ -15,6 +15,7 @@ let sirenChirpT = 0;
 /** 火場住警器是否還在響：室內火勢還小（大火燒毀或被水淹就不響），且還沒被入室小組按下靜音 @param {any} B */
 function tacAlarmRinging(B) {
   if (!B || B.alarmOff || !(B.F > 0) || (B.traf && B.traf.rd)) return false;
+  if (B.rtf && B.rtf.alarmT > 0) return true; // 嫌犯按下的火警發信機
   let h = 0;
   for (const x of B.cells) if (x && x.h > 0.04) h += x.h;
   const fire = h > 0 ? 1 - Math.exp(-h / 2.5) : 0;

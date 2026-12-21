@@ -853,6 +853,8 @@ interface TacticalState {
   sc?: ScenarioMeta;
   water?: any;
   rtf?: any;
+  /** 樓梯間路障：以下層樓號為鍵 */
+  sbar?: Record<number, number>;
   psych?: any;
   eod?: any;
   sar?: any;

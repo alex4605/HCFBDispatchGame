@@ -624,7 +624,7 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
     const wp = tacWinPt(G, l.c, l.side),
       dv = TAC_SDV[l.side],
       isTgt = vf === l.f,
-      len = l.kind === 'aerial' ? 40 : 26;
+      len = l.kind === 'aerial' ? 40 : l.kind === 'assault' ? 34 : 26;
     const ex = wp[0] + dv[0] * len,
       ey = wp[1] + dv[1] * len,
       nx = -dv[1] * 4.2,
@@ -632,7 +632,7 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
       hz = l.side === 'n' || l.side === 's';
     g.save();
     g.globalAlpha = isTgt ? 1 : 0.42;
-    g.strokeStyle = l.kind === 'aerial' ? '#facc15' : '#e2e8f0';
+    g.strokeStyle = l.kind === 'aerial' ? '#facc15' : l.kind === 'assault' ? '#60a5fa' : '#e2e8f0';
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(wp[0] + nx, wp[1] + ny);
@@ -654,7 +654,15 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
         if (hz) g.fillRect(wp[0] - t * 0.16, wp[1] - 3, t * 0.32, 6);
         else g.fillRect(wp[0] - 3, wp[1] - t * 0.16, 6, t * 0.32);
       }
-      const tag = blocked ? '✂️自動剪鐵窗' : l.kind === 'aerial' ? '🪜雲梯出入口' : '🪜雙節梯出入口';
+      const tag = blocked
+        ? '✂️自動剪鐵窗'
+        : l.kind === 'aerial'
+          ? '🪜雲梯出入口'
+          : l.kind === 'assault'
+            ? '🪜攻堅梯車'
+            : l.pol
+              ? '🪜警方借用雙節梯'
+              : '🪜雙節梯出入口';
       g.font = '600 9px ' + FONT;
       const tw3 = g.measureText(tag).width + 8,
         mx = ex + dv[0] * 12,

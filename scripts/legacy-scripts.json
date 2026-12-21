@@ -141,6 +141,7 @@
   "js/tac/scenarios/tac-rtf-civ.js",
   "js/tac/scenarios/tac-rtf-ai.js",
   "js/tac/scenarios/tac-rtf-police.js",
+  "js/tac/scenarios/tac-rtf-hazard.js",
   "js/tac/scenarios/tac-sc6.js",
   "js/tac/scenarios/tac-rtf-draw.js",
   "js/tac/scenarios/tac-rtf-threat.js",

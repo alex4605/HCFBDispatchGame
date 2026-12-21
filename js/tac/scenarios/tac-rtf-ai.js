@@ -12,11 +12,21 @@ const tacRtfObscured = (R, f, c) => R.smokes.some((sm) => sm.f === f && sm.c ===
 function tacRtfWalk(B, p, f, c, dt, mul) {
   p.mt -= dt;
   if (p.mt > 0) return false;
-  const pt = tacPath(B, p.f, p.c, f, c);
-  if (!pt.length) return false;
+  const spd = (TAC_POL_TIER[p.tier] || TAC_POL_TIER.patrol).spd * (mul || 1);
+  // 有煙時避開煙熱；樓梯被路障擋住時改走外牆梯子（tac-rtf-hazard.js）
+  const pt = tacRtfPolPath(B, p.f, p.c, f, c);
+  if (!pt.length) {
+    if (f < 0 || (p.f === f && p.c === c)) return false;
+    const hop = tacRtfLadHop(B, p, f, c);
+    if (!hop) return false;
+    p.f = hop.f;
+    p.c = hop.c;
+    p.mt = hop.climb ? spd * 6 : spd;
+    return true;
+  }
   p.f = pt[0][0];
   p.c = pt[0][1];
-  p.mt = (TAC_POL_TIER[p.tier] || TAC_POL_TIER.patrol).spd * (mul || 1);
+  p.mt = spd;
   return true;
 }
 // 員警把傷患搬到入口交給救護；回傳是否已交接
@@ -89,6 +99,13 @@ function tacRtfStep(inc, B, dt) {
       }
     }
   }
+  tacRtfHazStep(
+    inc,
+    B,
+    R,
+    R.threats.filter((t) => t.state !== 'down'),
+    dt,
+  );
   const activeT = R.threats.filter((t) => t.state !== 'down');
   const e0 = B.ents[0] || { c: 0 },
     ex = { f: tacEF(B, e0), c: e0.c };
@@ -618,7 +635,9 @@ function tacRtfThreatDisrupt(inc, B, R, t, dt) {
     );
   } else if (!R.alarmT && r < 0.55) {
     R.alarmT = 18;
-    radio(inc, '警方指揮', '干擾通報：嫌犯刻意按下火警發信機觸發警鈴混淆視聽（現場確認無火煙）！');
+    // 多半是干擾；極少數其實已在附近縱火，警方要等查證才知道（查無火煙才會回報）
+    radio(inc, '警方指揮', '干擾通報：嫌犯按下火警發信機觸發警鈴，警方查證有無火煙中！');
+    tacRtfAlarmPressed(inc, B, R, t);
   } else if (R.mode === 'standoff' && !t.nade && r > 0.97) {
     t.nade = 1;
     R.smokes.push({ kind: 'smoke', f: t.f, c: t.c, t: 26, maxT: 26 });
