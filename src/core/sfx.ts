@@ -183,39 +183,42 @@ export function sfxSeq(ac: AudioContext, notes: readonly SfxNote[], baseGain?: n
   }
 }
 
-/** 119 新進線提示音（依火警／重大案件／一般勤務區分音色） */
-export function sfxCall(lv: number, cat?: string): void {
+/** 119 新進線提示音（依火警／重大案件／一般勤務區分音色）；n 為報案通數，幾通就響幾聲（最多 8 聲） */
+export function sfxCall(lv: number, cat?: string, n?: number): void {
   const ac = sfxReady('call', 1500);
   if (!ac) return;
+  let one: SfxNote[];
+  let gain: number;
   if (lv >= 3 || cat === '重大') {
-    sfxSeq(
-      ac,
-      [
-        [0, 0.11, 784, 784, 'triangle', 1],
-        [0.12, 0.11, 988, 988, 'triangle', 1],
-        [0.24, 0.22, 1175, 1175, 'triangle', 1.05],
-      ],
-      0.13,
-    );
+    one = [
+      [0, 0.11, 784, 784, 'triangle', 1],
+      [0.12, 0.11, 988, 988, 'triangle', 1],
+      [0.24, 0.22, 1175, 1175, 'triangle', 1.05],
+    ];
+    gain = 0.13;
   } else if (cat === '火警') {
-    sfxSeq(
-      ac,
-      [
-        [0, 0.13, 659, 659, 'triangle', 0.95],
-        [0.14, 0.2, 880, 880, 'triangle', 1],
-      ],
-      0.12,
-    );
+    one = [
+      [0, 0.13, 659, 659, 'triangle', 0.95],
+      [0.14, 0.2, 880, 880, 'triangle', 1],
+    ];
+    gain = 0.12;
   } else {
-    sfxSeq(
-      ac,
-      [
-        [0, 0.09, 698, 698, 'sine', 0.85],
-        [0.1, 0.14, 880, 880, 'sine', 0.78],
-      ],
-      0.1,
-    );
+    one = [
+      [0, 0.09, 698, 698, 'sine', 0.85],
+      [0.1, 0.14, 880, 880, 'sine', 0.78],
+    ];
+    gain = 0.1;
   }
+  sfxSeq(ac, sfxCallNotes(one, n), gain);
+}
+
+/** 把一聲提示音重複 n 次（每聲間隔 0.22 秒），回傳整串音符 */
+export function sfxCallNotes(one: readonly SfxNote[], n?: number): SfxNote[] {
+  const k = Math.max(1, Math.min(8, Math.round(n || 1)));
+  const len = Math.max(...one.map((x) => x[0] + x[1]));
+  const out: SfxNote[] = [];
+  for (let i = 0; i < k; i++) for (const x of one) out.push([x[0] + i * (len + 0.22), x[1], x[2], x[3], x[4], x[5]]);
+  return out;
 }
 
 /** 重大事件警報音（danger: MAYDAY／閃燃／爆燃／崩塌／衝突昇階；warn: 一般警示） */

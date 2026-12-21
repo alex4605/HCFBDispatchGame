@@ -90,6 +90,7 @@ const MAIN_CLICK = [
   'trainskip',
   'trbrief',
   'dtab',
+  'stnhq',
   'rf',
   'ru',
   'ruc',
@@ -173,6 +174,21 @@ function handleHqClick(D) {
     TC_TAB = D.tctab === 'lv' || D.tctab === 'depot' ? D.tctab : 'cert';
     dirty();
     ui();
+    return true;
+  }
+  if (D.stnhq) {
+    // 局本部頁的「成德分隊平面圖」：成德分隊與局本部同址，地圖上點擊會開局本部
+    const si = SPOT.findIndex((s) => s.n === '成德');
+    if (D.stnhq === 'back') {
+      selStn = null;
+      hqFocus();
+    } else if (si >= 0) {
+      sel = null;
+      selU = null;
+      selStn = si;
+      dirty();
+      ui();
+    }
     return true;
   }
   if (D.hqtab) {

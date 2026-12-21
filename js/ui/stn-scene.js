@@ -40,7 +40,8 @@ function drawStnView() {
   }
   const leadInc = lead ? stnIncOf(lead) : null;
   const lampCol = lead ? STN_LIGHT[leadInc ? ccCallLight(leadInc) : 'yellow'] : null;
-  const floor = D.fresh ? 'rgba(148,197,255,.06)' : 'rgba(255,255,255,.035)';
+  const kind = stnKind(si);
+  const floor = D.fresh ? 'rgba(148,197,255,.06)' : STN_KIND_FLOOR[kind] || 'rgba(255,255,255,.035)';
   // 有出勤時一律照出勤畫面；其餘每遊戲分鐘才重算一次
   const life = lead
     ? { ...st.life, mode: 'day', gameNight: false, run: 0, tea: false, drink: false, stairRun: false }
@@ -53,7 +54,7 @@ function drawStnView() {
 
   g.fillStyle = '#12161c';
   g.fillRect(0, 0, W, H);
-  stnDrawRoad(g, W);
+  stnKindRoad(g, W, kind);
   const bays = stnDrawGarage(g, L, us, D, floor, t);
   stnLamp(g, W - 14, L.gy + 8, lampCol, t);
 
@@ -100,9 +101,10 @@ function drawStnView() {
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('三樓', 8, L.h3Y - 4.5);
-  if (F.ropeYard) room(L.gym, '繩索訓練場', stnRmRope, [L.door.gym], true);
-  else room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
-  room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
+  const kg = stnKindGym(kind),
+    kb = stnKindBrief(kind);
+  room(L.gym, kg ? kg[0] : '健身房', kg ? kg[1] : stnRmGym, [L.door.gym], true);
+  room(L.brief, kb ? kb[0] : '勤教室', kb ? kb[1] : stnRmBrief, [L.door.brief], true);
   stnDrawDorm(g, L, P);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
