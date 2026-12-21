@@ -1,5 +1,5 @@
 // 追加案類的模擬邏輯（資料在 js/data/kinds-more.js）
-// 1) 無意義電話：亂罵、癲癇已醒、代叫疑裝病、失智長者來電。增聘派遣員會協助研判（約八成準），
+// 1) 非緊急來電：亂罵、癲癇已醒、代叫疑裝病、失智長者來電。增聘派遣員會協助研判（約八成準），
 //    但多數仍以派車確認為主；到場確認無緊急需求就改為「簽署拒送」，救護車不後送。
 // 2) 轉報待命（高鐵行控／機場塔台）、收容人戒護就醫、出勤車禍傷者：依病況池抽主訴。
 // 3) 鋰電池火警（廢車場、垃圾場、電動機車）：結案後可能復燃，稍後在原地再成案。
@@ -14,7 +14,7 @@ const SHORE_POL_P = 0.55; // 岸際搜索沒做完時，議員關切的機率
 const SHORE_QUIT_REP = 6;
 const RELIGHT_P = { site: 0.4, car: 0.25 }; // 鋰電池復燃機率（電池堆／電動機車）
 const UCRASH_P = { severe: 0.75, mild: 0.35 }; // 出勤車禍在現場成立傷者案件的機率
-const DISP_HINT_ACC = 0.8; // 增聘派遣員研判無意義電話的準確率
+const DISP_HINT_ACC = 0.8; // 增聘派遣員研判非緊急來電的準確率
 const LI_CAR_DLG = [
   ['騎樓下一台電動機車在充電，突然冒煙噴火', '旁邊停了一整排機車，火越燒越大'],
   ['地下室機車停車格有台電動機車起火，一直有爆裂聲', '煙很濃，管理員已經在疏散'],
@@ -37,7 +37,7 @@ function cxAlsUp(inc) {
   if (gi >= 0) inc.need[gi] = mkGroup('ems', inc.need[gi].n, 1, inc.need[gi].items);
 }
 
-/** makeInc 建立案件時：抽病況、決定是否為無意義電話、鋰電池變體 */
+/** makeInc 建立案件時：抽病況、決定是否為非緊急來電、鋰電池變體 */
 function caseXSpawn(inc, d) {
   const pm = inc.pm;
   if (d.ccPool && !d.call) {
@@ -78,7 +78,7 @@ function cxDispHint(inc, add) {
 }
 
 /**
- * 無意義電話與酒醉路倒的受理對話；回傳 true 表示已處理
+ * 非緊急來電與酒醉路倒的受理對話；回傳 true 表示已處理
  * @param {any} inc @param {any} d @param {(w: string, s: string, f?: any) => void} add
  */
 function nsLog(inc, d, add) {
@@ -192,7 +192,7 @@ function nsLog(inc, d, add) {
   return false;
 }
 
-/** 無意義電話的回撥查證；回傳 null 表示不是這類案件 */
+/** 非緊急來電的回撥查證；回傳 null 表示不是這類案件 */
 function nsCallback(inc) {
   const d = KIND[inc.k];
   const pm = inc.pm;
