@@ -766,6 +766,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       const wasShut = B.cd.has(dk);
       if (wasShut) {
         B.cd.delete(dk);
+        tacSfx(B, 'doorOpen');
         if (q.task !== 'exit') tacDoorIn(inc, B, q, farCel, hotHandle || dpDoneK === dk ? 'dctrl' : tacEntryMode(B, q));
       }
       if (roe.doorPass === 'close' && !tacDGone(B, dk) && !(B.dm && B.dm.get(dk) && B.dm.get(dk).panel)) {

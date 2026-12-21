@@ -329,7 +329,7 @@ function draw() {
   }
   const vehLod = mapVehLod(c);
   for (const u of S.units) {
-    if (u.st === 'idle' || u.st === 'oos' || u.st === 'away') {
+    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !(typeof mrOnRoad === 'function' && mrOnRoad(u)))) {
       _MAP_VEH_VIS.delete(u.id);
       continue;
     }
@@ -701,7 +701,8 @@ function mapUnitHit(x, y) {
   let best = null,
     bd = 0.5;
   for (const u of S.units) {
-    if (u.st === 'idle' || u.st === 'oos' || u.st === 'away') continue;
+    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !(typeof mrOnRoad === 'function' && mrOnRoad(u))))
+      continue;
     if (mapInGarage(u)) continue;
     const [ux, uy] = mapUnitPos(u, c);
     const d = Math.hypot(ux / c - x, uy / c - y);

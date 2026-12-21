@@ -242,6 +242,8 @@ function tacDPulse(inc, B, q, y, key, dt, info) {
   }
   const ph = q.dpT % TAC_DP.cyc,
     cyc = Math.floor(q.dpT / TAC_DP.cyc);
+  // 每一輪開門的瞬間：開門→短促射水→關門
+  if (ph < TAC_DP.open && !q.dpO) tacSfx(B, 'dpulse');
   q.dpO = ph < TAC_DP.open;
   if (!q.dpS) {
     q.dpS = 1;
