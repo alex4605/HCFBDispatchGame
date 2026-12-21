@@ -278,6 +278,7 @@ function tacFire(inc, B, dt) {
     if (x.h > 0.55 && !x.wcr && nd.win && x.f >= B.bf) x.wcr = 1;
     if (x.h > 0.9 && !x.v && x.wcr && nd.win && x.f >= B.bf && rng() < dt * 0.014) {
       x.v = 1;
+      tacSfx(B, 'glassB');
       radio(inc, '安全官', tacNm(B, x.f, x.c) + '窗戶受熱爆裂，濃煙火舌竄出窗外！');
     }
     if (x.fu > 0 && x.h > 0.02) {
@@ -317,6 +318,7 @@ function tacFire(inc, B, dt) {
       x.gh = 1;
       x.char = Math.max(x.char || 0, 0.68);
       x.soot = Math.max(x.soot || 0, 0.82); // 閃燃只發生在有牆、有頂的空間；可燃裝潢的門檻較低
+      tacSfx(B, 'fo');
       radio(inc, '安全官', tacNm(B, x.f, x.c) + '發生閃燃！');
       const crew = B.sq.some((q) => q.f === x.f && q.c === x.c && !q.down);
       if (crew) B.foN = (B.foN || 0) + 1;
@@ -386,6 +388,7 @@ function tacFire(inc, B, dt) {
                 if (up.ae > 0.14 && !up.wcr) up.wcr = 1;
                 if (up.ae > 0.35 && !up.v) {
                   up.v = 1;
+                  tacSfx(B, 'glassB');
                   radio(inc, '安全官', tacNm(B, x.f, x.c) + '火舌沿外牆上竄，烤破' + tacNm(B, x.f + 1, x.c) + '窗戶！');
                 }
               }

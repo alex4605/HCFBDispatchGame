@@ -2778,7 +2778,8 @@ function lint() {
             sfxPtt('disp');
             sfxLowAir();
             sfxBreach();
-            sfxShot(true);
+            sfxGun('rifle');
+            sfxGun('smg');
             sfxFlashbang();
             sfxWater();
             sfxRescue();
@@ -2886,7 +2887,7 @@ function lint() {
             brawlEmsRefuseOk = false,
             brawlPickPatrol = false;
           const gWin = globalThis;
-          const prevShot = typeof gWin.sfxShot === 'function' ? gWin.sfxShot : null;
+          const prevShot = typeof gWin.sfxGun === 'function' ? gWin.sfxGun : null;
           if (bR) {
             tacRtfReinforce(bIc, bB, bR, 0.5);
             const initQPatrol = bR.polQ.every((q) => q.tier === 'patrol');
@@ -2923,13 +2924,15 @@ function lint() {
               brawlDraw1 = false;
             }
             if (prevShot)
-              gWin.sfxShot = () => {
+              gWin.sfxGun = () => {
                 brawlNoGunSfx = false;
               };
             try {
               for (let s = 0; s < 260; s++) {
                 for (const q of bR.polQ) q.eta = Math.min(q.eta, 0.15);
                 tacRtfStep(bIc, bB, 0.5);
+                // 槍聲由 tac-siren.js 依新出現的射擊統一發出：街頭快打全是近身肢體衝突，不該有槍聲
+                if (typeof gWin.sirenShots === 'function') gWin.sirenShots();
                 if (bR.cleared) {
                   brawlCleared = true;
                   break;
@@ -2948,7 +2951,7 @@ function lint() {
                 Array.isArray(bSop) &&
                 bSop.some((x) => x.tx.includes('衝突'));
             } finally {
-              if (prevShot) gWin.sfxShot = prevShot;
+              if (prevShot) gWin.sfxGun = prevShot;
               tacClose('test');
             }
             brawlNoGunSfx = brawlNoGunSfx && initQPatrol;
@@ -3574,7 +3577,7 @@ function lint() {
             cam.y = (gy + 0.5) * c - ch / 2;
           };
           centerOn(uFire.x, uFire.y);
-          const mapTruckOn = sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id && x[1] === 'wail');
+          const mapTruckOn = sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id && /^wail/.test(x[1]));
           // 車輛到場（work）後警笛立即關閉
           uFire.st = 'work';
           const mapTruckOff = !sirenWantedMap().some((x) => x[0] === 'mu' + uFire.id);
@@ -3848,26 +3851,26 @@ function lint() {
       { emsGear: r.emsGear, airportPool: r.airportPool, errs: errs.slice(0, 3) },
     );
     ok(
-      '救命器聲響規格（咕約 0.8 秒 350→650 Hz＋啾約 0.4 秒＋啾約 0.4 秒 1400～2200 Hz，總長約 1.7 秒）',
+      '救命器聲響規格（咕約 0.6 秒 350→650 Hz＋啾約 0.3 秒＋啾約 0.3 秒 1400～2200 Hz，總長約 1.3 秒）',
       r.passkey.callOk &&
-        r.passkey.bloopDur >= 0.75 &&
-        r.passkey.bloopDur <= 0.85 &&
+        r.passkey.bloopDur >= 0.55 &&
+        r.passkey.bloopDur <= 0.65 &&
         r.passkey.bloopF[0] === 350 &&
         r.passkey.bloopF[1] === 650 &&
         r.passkey.gap1 >= 0.03 &&
         r.passkey.gap1 <= 0.08 &&
-        r.passkey.c1Dur >= 0.35 &&
-        r.passkey.c1Dur <= 0.45 &&
+        r.passkey.c1Dur >= 0.27 &&
+        r.passkey.c1Dur <= 0.35 &&
         r.passkey.c1F[0] >= 1400 &&
         r.passkey.c1F[1] <= 2200 &&
         r.passkey.gap2 >= 0.03 &&
         r.passkey.gap2 <= 0.08 &&
-        r.passkey.c2Dur >= 0.35 &&
-        r.passkey.c2Dur <= 0.45 &&
+        r.passkey.c2Dur >= 0.27 &&
+        r.passkey.c2Dur <= 0.35 &&
         r.passkey.c2F[0] >= 1400 &&
         r.passkey.c2F[1] <= 2200 &&
-        r.passkey.total >= 1.6 &&
-        r.passkey.total <= 1.8,
+        r.passkey.total >= 1.2 &&
+        r.passkey.total <= 1.4,
       r.passkey,
     );
     ok(

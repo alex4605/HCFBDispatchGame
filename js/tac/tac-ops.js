@@ -573,6 +573,7 @@ function tacEMS(inc, B, dt) {
         if (th.p) {
           const n = u.carryP.length,
             red = u.carryP.some((p) => p.sev === 'red');
+          tacSfx(B, 'ambClose');
           u.path = th.p;
           u.st = 'tx';
           u.txT = 0;
@@ -643,6 +644,7 @@ function tacEMS(inc, B, dt) {
         (typeof tacRoadLoadM === 'function' ? tacRoadLoadM(B, u) : 1)) /
       bestTri;
     u.carryP = take;
+    tacSfx(B, 'ambOpen');
     u.load = (u.code === '95' ? (B.st.triage ? 6 : 9) : B.st.triage ? 4 : 7) * lm;
   }
   B.ambT = (B.ambT || 0) - dt;

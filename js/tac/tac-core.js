@@ -763,8 +763,30 @@ function tacOpenWin(inc, B, x, cs, how) {
   if (x.v) return;
   x.v = 1;
   x.vHow = how || 'break';
+  tacSfx(B, x.vHow === 'open' ? 'openW' : 'forceW');
   if (tacVL(x)) tacBackdraft(inc, B, x, 1, '開口瞬間');
   else tacEarlyVent(inc, B, x);
+}
+// 火場單發音效：只在玩家正看著這個戰術畫面時發聲（不用模擬亂數，不影響結果）
+/** @type {Record<string, (a?: boolean) => void>} */
+const TAC_SFX = {
+  glassB: () => sfxGlassBurst(),
+  forceW: () => sfxForceWin(),
+  openW: () => sfxOpenWin(),
+  forceD: (a) => sfxForceDoor(a),
+  saw: () => sfxCutSaw(),
+  fo: () => sfxFlashover(),
+  bd: () => sfxBackdraft(),
+  ambOpen: () => sfxAmbDoor(true),
+  ambClose: () => sfxAmbDoor(false),
+  doorOpen: () => sfxDoorOpen(),
+  dpulse: () => sfxDoorPulse(TAC_DP.open),
+};
+/** @param {TacticalState} B @param {string} k @param {boolean} [a] */
+function tacSfx(B, k, a) {
+  if (typeof TAC === 'undefined' || !TAC.open || TAC.B !== B || typeof sfxGlassBurst !== 'function') return;
+  const fn = TAC_SFX[k];
+  if (fn) fn(a);
 }
 // 通風控制燃燒（悶燒缺氧）：突然進氣會爆燃
 /** @param {Cell} x */
@@ -776,6 +798,7 @@ function tacBackdraft(inc, B, x, dmg, how, extra) {
   x.fl = 1;
   x.char = Math.max(x.char || 0, 0.72);
   x.soot = Math.max(x.soot || 0, 0.85);
+  tacSfx(B, 'bd');
   radio(inc, '安全官', tacNm(B, x.f, x.c) + (how || '') + '發生爆燃（Backdraft）！');
   B.bdN = (B.bdN || 0) + 1;
   tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '爆燃（Backdraft）', 1);

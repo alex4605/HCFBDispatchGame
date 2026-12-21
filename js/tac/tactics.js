@@ -1,6 +1,6 @@
 // 戰術指揮：水線與水壓分配、單案戰術步進、外部火源與義消編組
 'use strict';
-// 水線分配：依下令先後，最多 lineCap 條（A3：進水量＋水箱緩衝、出水口數；與戰略層自動佈線共用），爆管時少 1 線
+// 水線分配：依下令先後，最多 lineCap 條（進水量＋水箱緩衝、出水口數；與戰略層自動佈線共用），爆管時少 1 線
 function tacCap(inc) {
   if (!waterOK(inc)) return 0;
   return Math.max(0, wspLineCap(inc) - (inc.burst > 0 ? 1 : 0));

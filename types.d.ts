@@ -113,6 +113,10 @@ interface Unit {
   txT?: number;
   awayT?: number;
   awayTo?: string | null;
+  /** 支援外縣市行程：out 前往邊界、far 在外縣市、in 返回分隊 */
+  awPh?: 'out' | 'far' | 'in';
+  /** 支援外縣市進出轄區的邊界：n 北界、e 東界 */
+  awSide?: 'n' | 'e';
   load?: number;
   /** 鳳凰救護義消第三人隨車協勤（升級 3 人 ALS 編組與 Scoop & Run） */
   volEms?: number;
@@ -344,7 +348,7 @@ interface Incident {
   draft?: number;
   drN?: string;
   hin?: number;
-  /** 供水計畫（js/sim/wsp.js；設計 docs/design-water-road.md） */
+  /** 供水計畫（js/sim/wsp.js） */
   wsp?: WaterPlan;
   addr: string;
   addrHint?: string;
@@ -1893,9 +1897,50 @@ declare function sfxStation(cls?: string): void;
 declare function sfxPtt(kind?: string): void;
 declare function sfxLowAir(): void;
 declare function sfxBreach(): void;
-declare function sfxShot(heavy?: boolean): void;
 declare function sfxFlashbang(): void;
 declare function sfxWater(): void;
+declare function sfxGlassBurst(): void;
+declare function sfxForceWin(): void;
+declare function sfxOpenWin(): void;
+declare function sfxForceDoor(panel?: boolean): void;
+declare function sfxCutSaw(): void;
+declare function sfxFlashover(): void;
+declare function sfxBackdraft(): void;
+declare function sfxEngineStart(pan?: number): void;
+declare function sfxAmbDoor(open?: boolean): void;
+declare function sfxDoorOpen(): void;
+declare function sfxDoorPulse(openSec?: number): void;
+declare function sfxHydrant(kind?: string): void;
+declare function sfxGun(kind?: string, n?: number, pan?: number): void;
+declare function sfxDog(kind?: string, pan?: number): void;
+declare function sfxCat(kind?: string, pan?: number): void;
+declare function sfxSmokeChirp(pan?: number): void;
+declare function sfxAmbTick(
+  lv: {
+    fire?: number;
+    water?: number;
+    pump?: number;
+    pumpRpm?: number;
+    pass?: number;
+    hyd?: number;
+    traffic?: number;
+    ppv?: number;
+    rig?: number;
+    extg?: number;
+    radio?: number;
+    crowd?: number;
+    smoke?: number;
+    hydr?: number;
+    rsaw?: number;
+    csaw?: number;
+    boat?: number;
+    rain?: number;
+    wind?: number;
+    phones?: number;
+    desk?: number;
+  } | null,
+): void;
+declare function sfxAmbStop(): void;
 declare function sfxRescue(): void;
 declare function sfxClear(): void;
 declare function sfxSetMaster(on: boolean): void;

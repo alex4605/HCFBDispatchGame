@@ -132,6 +132,7 @@ function drawStnView() {
   if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnDrawLifeExtras(g, L, life, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
+  if (typeof stnDrawPets === 'function') stnDrawPets(g, L, life, lead, t, si, us);
   const G = stnGear();
   for (const w of walkers)
     stnPerson(g, w.x, w.y, w.a, {

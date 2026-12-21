@@ -294,6 +294,7 @@ function tacExtFire(inc, B, dt) {
       E.h = E.fu <= 0 ? Math.max(0, E.h - dt * 0.02) : Math.min(1, E.h + dt * 0.002);
       if (E.h > 0.4 && !x.v) {
         x.v = 1;
+        tacSfx(B, 'glassB');
         radio(inc, '安全官', tacNm(B, E.f, E.c) + '窗戶受熱破裂，室外機火勢燒進室內！');
       }
       if (x.fu > 0) x.h = Math.min(1, Math.max(x.h, 0.02) + dt * 0.005 * E.h);

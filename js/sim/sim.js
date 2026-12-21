@@ -172,6 +172,8 @@ function stepCC(dt) {
 function stepUnit(u, dt) {
   // 支援外縣市：派出期間不在轄區，時間到返回分隊待命
   if (u.st === 'away') {
+    // 有行程階段的支援車隊：整裝、開往邊界、外縣市、返隊（mutual-road.js）
+    if (u.awPh && typeof mrAwayStep === 'function' && mrAwayStep(u, dt)) return;
     u.awayT -= dt;
     if (u.awayT <= 0) {
       u.st = 'idle';

@@ -308,7 +308,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     (shr.shorMult || 1) *
     (lfb.liftMult || 1)
   ).toFixed(3);
-  // 電池式破壞器材（規格 B4）：小客車與油壓相同加成；大客車、大貨車只有油壓的 0.8 倍
+  // 電池式破壞器材：小客車與油壓相同加成；大客車、大貨車只有油壓的 0.8 倍
   const elecTool =
     (bySlot.cutter === VEH_ITEMS.cutter.tiers.elec ? 1 : 0) +
     (bySlot.spreader === VEH_ITEMS.spreader.tiers.elec ? 1 : 0);
@@ -388,7 +388,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     safetyTier,
     pumpMult: pm.pumpMult || 1.0,
     supplyMult: +((sub.supplyMult || 1) * (wtk.tankBonus || 1)).toFixed(3),
-    // 大口徑供水帶（供水計畫 A3）：到場時供水鏈改用 LDH 摩擦係數
+    // 大口徑供水帶：到場時供水鏈改用 LDH 摩擦係數
     ldh: wtk.ldh ? 1 : 0,
     foamSys: fm.foam || 0 || (rn.roboCafs ? 1 : 0),
     cafs: fm.cafs || 0 || (rn.roboCafs ? 1 : 0),

@@ -572,6 +572,8 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
         const actMsg =
           lockE && lockE.gate ? '，剪鎖／破門開通中。' : isPanel ? '，破壞門板搶入中。' : '，破壞門鎖進入中。';
         radio(inc, q.cs, lockNm + actMsg);
+        // 鐵捲門以圓盤切割機切開；閘門剪鎖（鐵撬／破壞剪）
+        if (lockE) tacSfx(B, lockE.gate ? 'forceD' : 'saw');
       }
       q.frc = (q.frc || 0) + dt;
       q.mt = 0;
@@ -764,6 +766,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       const wasShut = B.cd.has(dk);
       if (wasShut) {
         B.cd.delete(dk);
+        tacSfx(B, 'doorOpen');
         if (q.task !== 'exit') tacDoorIn(inc, B, q, farCel, hotHandle || dpDoneK === dk ? 'dctrl' : tacEntryMode(B, q));
       }
       if (roe.doorPass === 'close' && !tacDGone(B, dk) && !(B.dm && B.dm.get(dk) && B.dm.get(dk).panel)) {

@@ -234,6 +234,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       lc.h = Math.max(hzRm ? 0.06 : lc.fu > 0.1 ? 0.2 : 0, lc.h - dt * 0.14 * eff * q.pf);
       if (hzRm) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
       lc.wet = 1;
+      if (!lc.v) tacSfx(B, 'glassB');
       lc.v = 1;
       q.wk += dt;
     }
@@ -362,6 +363,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       if (q.line && eff > 0 && q.pf > 0) {
         lc.h = Math.max(0, lc.h - dt * 0.06 * eff * q.pf * lm);
         lc.wet = 1;
+        if (!lc.v) tacSfx(B, 'glassB');
         lc.v = 1;
         if (shd) lc.gh = Math.max(0, (lc.gh || 0) - dt * 0.08);
         if (lc.h < 0.03) {

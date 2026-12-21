@@ -171,6 +171,7 @@ function stnViewHTML(si) {
   const D = stnDecor(si, C);
   if (L.cup) notes.push('值班台上多備了一個杯子：老局長以前常半夜拎豆漿來。');
   if (L.dog) notes.push('門口那隻黑狗叫「水帶」，警鈴一響牠總是第一個衝到車庫。');
+  if (typeof stnPetNotes === 'function') notes.push(...stnPetNotes(si));
   if (D.hose) notes.push('新式車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');
   if (D.poster) notes.push('起居室牆上貼了隊員小孩畫的消防車，電視旁多了一盆有人在澆的植物。');
   else if (D.mess) notes.push('起居室有點亂：便當盒沒收、紙箱疊在牆角。大家最近太累了。');
@@ -217,7 +218,7 @@ function stnPrep(u) {
 
 /** 正要開出車庫：案件出勤整裝，或公務／例行外出（不響警鈴、不著消防衣） */
 function stnLeave(u) {
-  return (u.st === 'go' || u.st === 'dgo') && u.turn > 0;
+  return ((u.st === 'go' || u.st === 'dgo') && u.turn > 0) || (typeof mrPrep === 'function' && mrPrep(u));
 }
 
 /** 每台車的乘員數（出勤時由派遣決定；在隊時依車種估計） */

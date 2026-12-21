@@ -1,5 +1,5 @@
-// 供水計畫：候選水源、改接、加中繼、水源狀況（A6）與水源組長的供水鏈管理（A5）
-// 設計見 docs/design-water-road.md。所有隨機都用案件自己的確定性亂數（wspRnd），不呼叫全域 rng()，
+// 供水計畫：候選水源、改接、加中繼、水源狀況與水源組長的供水鏈管理
+// 所有隨機都用案件自己的確定性亂數（wspRnd），不呼叫全域 rng()，
 // 這樣水源狀況不會改變其他案件與系統的亂數序列。
 'use strict';
 
@@ -334,7 +334,7 @@ function wspDown(inc) {
 }
 
 /**
- * 每秒（由 stepWater 呼叫）：水源狀況（A6）、斷水計時、管理者自動調整與提早預警
+ * 每秒（由 stepWater 呼叫）：水源狀況、斷水計時、管理者自動調整與提早預警
  * @param {Incident} inc @param {number} dt @param {Unit} first
  */
 function wspStep(inc, dt, first) {

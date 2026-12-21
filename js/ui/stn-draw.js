@@ -448,6 +448,9 @@ function stnTone(u, inc, p) {
   const light = inc ? ccCallLight(inc) : 'yellow';
   if (typeof sfxStationBell === 'function') sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
   else if (typeof sfxStation === 'function') sfxStation(light);
+  // 門口的黑狗「水帶」一聽到警鈴就跟著吠
+  if (typeof sfxDog === 'function' && typeof stnLore === 'function' && stnLore(u.si).dog)
+    setTimeout(() => sfxDog('bark', 0.4), 700);
 }
 
 // ── 路徑 ──
