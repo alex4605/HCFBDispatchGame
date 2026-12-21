@@ -84,6 +84,8 @@ interface Unit {
   oosReason?: string;
   /** 送進訓練中心保養廠的時間（S.t），排隊先後用 */
   dq?: number;
+  /** 出勤中採購的改裝設定：回到待命後換裝並送保養廠 */
+  refitCfg?: any;
   /** 拖著這台艇的車（出勤時掛上）、這趟出勤的拖車、艇下水／機器人卸載完成的時間 */
   towBy?: number;
   towId?: number;
@@ -1030,7 +1032,9 @@ interface GameState {
   /** 危險物品管理科：列管場所、檢查紀錄、罰鍰累計 */
   hr?: {
     rot: string; rest: number; ot: string; morale: number;
-    st: Array<{ auth: number; staff: number }>;
+    st: Array<{ auth: number; staff: number; tgt?: number }>;
+    /** 局內機動員額：分隊下修編制空出、尚未分配的員額 */
+    pool?: number;
     pipe: Array<{ si: number; n: number; day: number }>;
     attrAcc: number; recallH: number; short: number;
     q?: number; xinAcc?: number; tpOutAcc?: number; tpInAcc?: number;

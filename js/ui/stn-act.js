@@ -221,6 +221,12 @@ function stnAct(act, si, arg) {
           : name + '：' + (LB[arg] || arg) + ' 在火警時提前出車';
     return true;
   }
+  if ((act === 'estp' || act === 'estm' || act === 'estr') && typeof hrEstSet === 'function') {
+    const n = act === 'estr' ? 0 : (act === 'estp' ? 1 : -1) * (Number(arg) || 1);
+    const note = hrEstSet(si, n);
+    msg = name + '：目標編制 ' + hrEstGet(si).tgt + ' 人' + (note ? '，' + note : '');
+    return true;
+  }
   if (act === 'visit') {
     const I = stnVisitInfo(si);
     if (I.visited) return false;
@@ -389,7 +395,45 @@ function stnCfgHTML(si) {
     '</button>' +
     (cfg.set ? '<button data-stnv="reset:' + si + '">恢復預設</button>' : '') +
     '</div>';
+  if (typeof hrEstGet === 'function' && !hrPortSi(si)) h += stnEstHTML(si);
   return h;
+}
+
+/** 分隊編制調整：目標、核定、現員、受訓中；上修超出局內機動員額的部分要等議會審議 */
+function stnEstHTML(si) {
+  const E = hrEstGet(si);
+  const gap = Math.max(0, E.tgt - E.auth),
+    vac = Math.max(0, E.auth - E.staff - E.pipe),
+    over = Math.max(0, E.staff - E.auth);
+  const b = (act, n, l, dis) =>
+    '<button data-stnv="' + act + ':' + si + ':' + n + '"' + (dis ? ' disabled' : '') + '>' + l + '</button>';
+  return (
+    '<div class="hd mt">分隊編制</div><div class="sub">目標 <b>' +
+    E.tgt +
+    '</b> 人' +
+    (E.set ? '（預設 ' + E.def + '）' : '（預設）') +
+    ' · 核定 ' +
+    E.auth +
+    ' · 現員 ' +
+    E.staff +
+    (E.pipe ? ' · 受訓中 ' + E.pipe : '') +
+    (gap ? ' · <span style="color:var(--amb)">待議會核增 ' + gap + '</span>' : '') +
+    (vac ? ' · <span style="color:var(--amb)">缺編 ' + vac + '（招募中）</span>' : '') +
+    (over ? ' · 超編 ' + over : '') +
+    '<br>上修先動用局內機動員額（目前 ' +
+    E.pool +
+    ' 人），不夠的要等議會員額審議（' +
+    hrCouncilIn() +
+    ' 天後）；核定後由會計人事招募、消防學校結訓分發，會先缺人一段時間。下修的員額回到局內機動員額，多出的人調往缺人的分隊。</div><div class="stn-cfg">' +
+    b('estm', 5, '−5', E.tgt <= HR_EST_MIN) +
+    b('estm', 1, '−1', E.tgt <= HR_EST_MIN) +
+    b('estp', 1, '+1', E.tgt >= E.max) +
+    b('estp', 5, '+5', E.tgt >= E.max) +
+    (E.set ? b('estr', 0, '恢復預設', false) : '') +
+    '<span class="sub">上限 ' +
+    E.max +
+    ' 人（全車滿編兩班輪替）</span></div>'
+  );
 }
 
 /** 車輛列的處理按鈕：報停保養／復歸，車況不佳時顯示大修與汰換 */

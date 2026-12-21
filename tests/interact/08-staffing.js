@@ -278,3 +278,94 @@ check(
   dep70.ok,
   dep70,
 );
+
+// 71. 分隊編制調整：下修員額進局內機動員額、超編的人調往缺人的分隊；上修先用機動員額，不夠的缺口送議會核增
+const est71 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    const H = hrEnsure();
+    const sis = [];
+    for (let si = 0; si < S.nst && sis.length < 3; si++) if (!hrPortSi(si) && H.st[si] && H.st[si].auth >= 12) sis.push(si);
+    const [a, b, c] = sis;
+    const tot0 = H.st.reduce((n, s) => n + (s ? s.staff : 0), 0);
+    const A0 = hrEstGet(a), B0 = hrEstGet(b), C0 = hrEstGet(c);
+    // 下修 a 三人：核定 -3、機動員額 +3，現員總數不變
+    hrEstSet(a, -3);
+    o.down = H.st[a].auth === A0.auth - 3 && H.pool === 3 && H.st[a].tgt === A0.tgt - 3;
+    o.keepStaff = H.st.reduce((n, s) => n + (s ? s.staff : 0), 0) === tot0;
+    // 上修 b 兩人：用機動員額，馬上核定
+    hrEstSet(b, 2);
+    o.usePool = H.st[b].auth === B0.auth + 2 && H.pool === 1;
+    // 上修 c 五人：機動員額只剩 1，其餘 4 人成為待議會核增的缺口
+    hrEstSet(c, 5);
+    o.gap = H.st[c].auth === C0.auth + 1 && H.pool === 0 && hrWant(c) - H.st[c].auth === 4;
+    o.req = hrReqAmount('need').gap >= 4;
+    // 議會關係良好時審議核增
+    S.hz = S.hz || {};
+    S.hz.rel = Object.assign(S.hz.rel || {}, { pol: 90 });
+    H.req = 'need';
+    hrCouncil();
+    o.council = H.st[c].auth === hrEstGet(c).tgt;
+    // 恢復預設
+    hrEstSet(c, 0);
+    o.reset = H.st[c].tgt === undefined;
+    // 存檔保留目標編制與機動員額
+    const snap = saveSnapshot();
+    o.saved = snap.s.hr.st[a].tgt === A0.tgt - 3 && 'pool' in snap.s.hr;
+    o.ok = sis.length === 3 && o.down && o.keepStaff && o.usePool && o.gap && o.req && o.council && o.reset && o.saved;
+    return o;
+  })()`);
+})();
+check('71. 分隊編制：下修進局內機動員額、上修先用機動員額，缺口送議會審議核增；目標編制隨存檔保存', est71.ok, est71);
+
+// 72. 車隊共通化與預算連動：同規格車越多保養費與送修時間越低；車隊平均造價提高捐贈額度；新設分隊依模板編列預算並以模板交車
+const flt72 = (() => {
+  const sb = createAppSandbox({ seed: 6 });
+  return sb.run(`(() => {
+    const o = {};
+    const u0 = S.units.find((u) => u.code === '11' && fleetCounted(u));
+    const f0 = fleetCommonFac(u0), m0 = fleetMaintOf(u0), r0 = fleetRepairT(u0, 1200);
+    for (let k = 0; k < 4; k++) {
+      const x = addU(u0.si, '11', false);
+      vehApplyToUnit(x, u0.cfg);
+    }
+    const f1 = fleetCommonFac(u0);
+    o.n = [f0.n, f1.n];
+    o.cheaper = f1.cost < f0.cost && fleetMaintOf(u0) < m0 && f1.cost >= 1 - FLEET_COMMON_COST;
+    o.faster = fleetRepairT(u0, 1200) < r0;
+    // 捐贈：同一組亂數，車隊平均造價 ×1.5 時預算也跟著放大
+    const p0 = econFleetPremium();
+    rngSeed(11);
+    const d0 = econPickDonation(150);
+    const tv = vehTotalValue;
+    vehTotalValue = (u) => ((CODE[u.code] && CODE[u.code].c) || 0) * 1.5;
+    o.prem = econFleetPremium();
+    rngSeed(11);
+    const d1 = econPickDonation(150);
+    vehTotalValue = tv;
+    o.don = [d0.budget, d1.budget];
+    o.donUp = o.prem === 1.5 && d1.budget > d0.budget && Math.abs(d1.budget - (d0.budget / p0) * 1.5) <= 15;
+    // 新設分隊：模板加了選配 → 預算上升，成立後交的車就是模板規格
+    const c0 = econNewStationCost();
+    const tpl = vehFactoryCfg('11', true);
+    VEH_STORE.templates['11'] = vehCloneCfg(tpl);
+    VEH_STORE.autoApply['11'] = true;
+    const c1 = econNewStationCost();
+    o.cost = [c0.total, c1.total, c1.extra];
+    o.costUp = c1.extra > 0 && c1.total === c0.total + c1.extra;
+    S.money = c1.total + 100;
+    const si = S.nst;
+    handleHqClick({ newst: '1' });
+    const nu = S.units.find((u) => u.si === si && u.code === '11');
+    o.paid = S.nst === si + 1 && S.money === 100;
+    o.tplCar = !!nu && vehSameCfg(nu.cfg, vehNormalizeCfg('11', tpl));
+    o.ok = o.cheaper && o.faster && o.donUp && o.costUp && o.paid && o.tplCar;
+    return o;
+  })()`);
+})();
+check(
+  '72. 同規格車越多保養費越低、送修越快；車隊平均造價提高捐贈額度；新設分隊依車輛模板編列預算並以模板交車',
+  flt72.ok,
+  flt72,
+);

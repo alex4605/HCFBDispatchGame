@@ -89,7 +89,7 @@ function fleetBreak(u) {
   S.money -= cost;
   if (typeof acctLog === 'function') acctLog('maint', -cost);
   u.st = 'oos';
-  u.oosT = 120;
+  u.oosT = typeof fleetRepairT === 'function' ? fleetRepairT(u, 120) : 120;
   u.oosReason = '故障送修';
   u.cond = Math.max(0, fleetCond(u) - 2);
   msg =
@@ -117,19 +117,22 @@ function fleetService(u) {
 }
 
 /** 單車每日維護費 */
-function fleetMaintOf(u) {
+function fleetMaintOf(u, m) {
   const val = typeof vehTotalValue === 'function' ? vehTotalValue(u) : CODE[u.code].c || 0;
-  return val * FLEET_MAINT_K * (0.6 + (100 - fleetCond(u)) / 100) * (u.rsv === 1 ? 0.3 : 1);
+  // 同規格車越多，零件共用、技師熟手，保養費越低（js/sim/fleet-common.js）
+  const com = typeof fleetCommonFac === 'function' ? fleetCommonFac(u, m).cost : 1;
+  return val * FLEET_MAINT_K * (0.6 + (100 - fleetCond(u)) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
 }
 
 /** 每日：自然老化、扣維護費 */
 function fleetDaily() {
   fleetEnsure();
   let cost = 0;
+  const cm = typeof fleetCommonMap === 'function' ? fleetCommonMap() : null;
   for (const u of S.units) {
     if (!fleetCounted(u)) continue;
     u.cond = Math.max(0, Math.round((fleetCond(u) - FLEET_AGE * (u.rsv === 1 ? 0.5 : 1)) * 10) / 10);
-    cost += fleetMaintOf(u);
+    cost += fleetMaintOf(u, cm);
   }
   cost = Math.round(cost);
   if (cost > 0) {
@@ -214,7 +217,7 @@ function fleetAct(act, id) {
     u.cond = I.cap;
     u.ovh = (u.ovh || 0) + 1;
     u.st = 'oos';
-    u.oosT = 240;
+    u.oosT = typeof fleetRepairT === 'function' ? fleetRepairT(u, 240) : 240;
     u.oosReason = '大修延役';
     msg = u.cs + ' 送廠大修延役，車況恢復至 ' + I.cap + '（-' + fmtMoney(I.cost) + '）';
   } else if (act === 'replace') {
@@ -325,8 +328,14 @@ function fleetSummaryHTML() {
     else if (c < FLEET_BREAK_AT) old++;
     if (u.rsv) rsv++;
   }
-  let maint = 0;
-  for (const u of us) maint += fleetMaintOf(u);
+  let maint = 0,
+    save = 0;
+  const cm = typeof fleetCommonMap === 'function' ? fleetCommonMap() : null;
+  for (const u of us) {
+    const m = fleetMaintOf(u, cm);
+    maint += m;
+    if (cm) save += m / fleetCommonFac(u, cm).cost - m;
+  }
   let h =
     '<div class="shopg">車隊車況（汰換與延役）</div><div class="ems-skill"><div class="sub">全市 ' +
     us.length +
@@ -342,7 +351,13 @@ function fleetSummaryHTML() {
     FLEET_BREAK_AT +
     ' 時出勤可能故障、車禍風險上升，' +
     FLEET_STOP_AT +
-    ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。</div></div>';
+    ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。</div>' +
+    (save >= 1
+      ? '<div class="sub">規格共通化：同車種同配件的車越多，零件共用、技師熟手，保養費最多省 30%、送修時間最多快 25%（4 輛同規格享一半折扣、16 輛享四分之三）；目前每日省下約 <b class="mono" style="color:var(--grn)">' +
+        fmtMoney(Math.round(save)) +
+        '</b></div>'
+      : '') +
+    '</div>';
   h += '<div class="flt-list">';
   for (const u of sorted.slice(0, 10))
     h +=

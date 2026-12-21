@@ -357,16 +357,24 @@ function hqMgmtHTML() {
   if (S.nst < SPOT.length) {
     const n2 = SPOT[S.nst].n,
       rur = SABS[n2] || SABSN[n2];
+    const nc = econNewStationCost(S.nst);
     h += '<div class="shopg">成立新分隊</div>';
     h +=
       '<button data-newst="1" class="hqnewst"' +
-      (S.money < ECON.newStation ? ' disabled' : '') +
+      (S.money < nc.total ? ' disabled' : '') +
       '>' +
       '<b>成立 ' +
       n2 +
       '分隊</b> <span class="mono" style="color:var(--amb)">' +
-      fmtMoney(ECON.newStation) +
+      fmtMoney(nc.total) +
       '</span><br>' +
+      (nc.extra
+        ? '<span class="sub">廳舍 ' +
+          fmtMoney(nc.base) +
+          '＋依車輛模板加購選配 ' +
+          fmtMoney(nc.extra) +
+          '（可至「局本部車輛改裝中心」調整範本或關閉自動套用）</span><br>'
+        : '') +
       '<span class="sub">廳舍與基本編制：標準幫浦車 1 輛、救護車 1 輛、警備車 1 輛' +
       (rur ? '、越野警備車 1 輛（鄉間分隊）' : '') +
       '；其餘車輛可自購或等待民間捐贈，成立後自動重編大隊轄區</span></button>';

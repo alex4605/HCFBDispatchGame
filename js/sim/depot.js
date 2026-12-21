@@ -8,7 +8,7 @@ const DEPOT_TIERS = [
   { bays: 3, cost: 0, days: 0, upkeep: 0, n: '原有廠房' },
   { bays: 5, cost: 450, days: 1, upkeep: 6, n: '加蓋兩個車位與舉升機' },
   { bays: 7, cost: 800, days: 2, upkeep: 12, n: '擴建第二棟廠房' },
-  { bays: 9, cost: 1200, days: 2, upkeep: 18, n: '增設烤漆房與夜間班' },
+  { bays: 10, cost: 1300, days: 2, upkeep: 20, n: '增設烤漆房與夜間班' },
 ];
 /** 目前車位數 */
 function depotBays() {
@@ -62,6 +62,12 @@ function depotNeeds(u) {
 function depotTick() {
   const list = [];
   for (const u of S.units) {
+    // 出勤中採購的改裝：回到待命就送廠
+    if (u.refitCfg && u.st === 'idle' && !u.gone) {
+      vehApplyToUnit(u, u.refitCfg);
+      delete u.refitCfg;
+      depotRefit(u);
+    }
     if (depotNeeds(u)) {
       if (u.dq === undefined) u.dq = S.t;
       list.push(u);
@@ -90,6 +96,16 @@ function depotRefit(u) {
   u.oosT = DEPOT_REFIT_S;
   u.oosReason = '改裝施工';
   return true;
+}
+/** 改裝採購：待命中的車馬上換裝並送保養廠；出勤或報停中的車記下待裝設定，回到待命後由 depotTick 送廠（回傳是否已送廠） */
+function depotRefitCfg(u, cfg) {
+  if (u.st === 'idle') {
+    delete u.refitCfg;
+    vehApplyToUnit(u, cfg);
+    return depotRefit(u);
+  }
+  u.refitCfg = vehCloneCfg(cfg);
+  return false;
 }
 /** 狀態文字：施工中／排第幾 */
 function depotTxt(u) {

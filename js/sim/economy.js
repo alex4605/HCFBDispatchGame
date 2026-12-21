@@ -354,7 +354,9 @@ function econPickDonation(rep) {
     else fixedSt = pick(validSts);
   }
   const pickSt = fixedSt != null ? fixedSt : validSts[0] || 0;
-  const budget = Math.round((item.bMin + rng() * (item.bMax - item.bMin)) / 10) * 10;
+  // 捐贈方參考局內車隊的平均造價：車隊配得越好，捐的車也得跟上規格
+  const prem = typeof econFleetPremium === 'function' ? econFleetPremium() : 1;
+  const budget = Math.round(((item.bMin + rng() * (item.bMax - item.bMin)) * prem) / 10) * 10;
   const kindLbl = dKind === 'temple' ? '廟宇善信' : dKind === 'corp' ? '企業公益' : '熱心民眾';
   return {
     id: uid++,
@@ -543,6 +545,7 @@ function econTriggerCrash(u) {
   } else {
     u.st = 'oos';
     u.oosT = 180 + Math.round(rng() * 120);
+    if (typeof fleetRepairT === 'function') u.oosT = fleetRepairT(u, u.oosT);
     u.oosReason = '事故大修';
     if (SPOT[u.si] && SPOT[u.si].x) {
       u.x = SPOT[u.si].x[0];

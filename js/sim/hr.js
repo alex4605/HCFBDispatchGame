@@ -595,6 +595,9 @@ function hrCrashMult() {
 /** 分隊依車輛座位推算的需求編制 */
 function hrWant(si) {
   if (hrPortSi(si)) return 0;
+  // 玩家設定的目標編制（hr-est.js）優先
+  const st = S.hr && S.hr.st && S.hr.st[si];
+  if (st && st.tgt != null) return st.tgt;
   return Math.max(6, Math.ceil(hrStationSeats(si) * HR_AUTH_K * hrAuthFrac(si)));
 }
 
