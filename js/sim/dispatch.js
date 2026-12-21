@@ -43,6 +43,15 @@ function dutyCands(dd) {
     .sort((a, b) => a.e - b.e)
     .map((o) => o.u);
 }
+/**
+ * 緊急出勤的整裝時間（遊戲秒）：聽到出勤鈴、著裝、上車、繫好安全帶後才開出車庫，白天約 7～11 秒；
+ * 夜間（23～06 時）從寢室起床、下樓再著裝，另加 3～7 秒
+ */
+function turnoutS() {
+  const r = rng();
+  const h = typeof gameMinOfDay === 'function' ? Math.floor(gameMinOfDay() / 60) : 12;
+  return 7 + r * 4 + (h >= 23 || h < 6 ? 3 + r * 4 : 0);
+}
 /** 指派公務勤務：成功回傳車輛 @param {any} dd @param {Unit} u */
 function dutySend(dd, u) {
   const p = chase(getF(dd, modeOf(u.code)), u);
@@ -631,7 +640,7 @@ function send(inc, u, mode) {
             (u.vstats ? u.vstats.k9Turn || 1 : 1) *
             (typeof certNapTurn === 'function' ? certNapTurn(u) : 1),
         )
-      : 5 + rng() * 4;
+      : turnoutS();
   if (rtDiv) {
     u.turn = 1 + rng();
     radio(inc, u.cs, '中斷例行外出，由現地直接前往。');
@@ -642,6 +651,7 @@ function send(inc, u, mode) {
   u.sigWait = 0;
   u.evp = 0;
   u._jamRepAt = undefined;
+  u._jamStill0 = undefined;
   u._sigStopT = 0;
   u._sigKey = undefined;
   u._sigRepAt = undefined;

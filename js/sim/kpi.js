@@ -130,8 +130,7 @@ function kpiNewStationPreview() {
   const si = S.nst;
   const p = SPOT[si];
   if (!p) return null;
-  const codes = ['11', '91', '警'];
-  if ((typeof SABS !== 'undefined' && SABS[p.n]) || (typeof SABSN !== 'undefined' && SABSN[p.n])) codes.push('43');
+  const codes = econNewStationCodes(si);
   const b0 = econDailyBudget(S.day, S.rep, S.nst).gross,
     b1 = econDailyBudget(S.day, S.rep, S.nst + 1).gross;
   const seats = codes.reduce((s, c) => s + ((typeof HR_SEATS !== 'undefined' && HR_SEATS[c]) || 2), 0);
@@ -148,7 +147,8 @@ function kpiNewStationPreview() {
   const fleet =
     typeof FLEET_MAINT_K === 'number' ? codes.reduce((s, c) => s + (CODE[c].c || 0) * FLEET_MAINT_K * 0.6, 0) : 0;
   const net = Math.round(b1 - b0 - burden - ot - fleet);
-  const payback = net > 0 ? Math.ceil(ECON.newStation / net) : 0;
+  const cost0 = typeof econNewStationCost === 'function' ? econNewStationCost(si).total : ECON.newStation;
+  const payback = net > 0 ? Math.ceil(cost0 / net) : 0;
   // 最近 7 天落在新分隊轄區的案件
   const rs = kpiEnsure().rec.filter((r) => r.d > S.day - 7 && kpiHome(r.x, r.y, si + 1) === si);
   const late = rs.filter((r) => r.l).length,

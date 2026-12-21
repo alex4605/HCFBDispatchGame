@@ -284,6 +284,16 @@ function hqHrCouncilHTML() {
   const col = pol >= 60 ? 'var(--grn)' : pol >= 35 ? 'var(--amb)' : 'var(--red)';
   const R = hrReqAmount(H.req);
   let h = '<div class="shopg">議會員額審議</div>';
+  // 分隊編制調整（分隊巡視頁）：上修的缺口計入本期請增，下修空出的員額留在局內機動員額
+  let setN = 0;
+  for (const st of H.st) if (st && st.tgt != null) setN++;
+  if (setN || H.pool)
+    h +=
+      '<div class="sub">已調整 ' +
+      setN +
+      ' 個分隊的目標編制（在分隊巡視頁設定）；局內機動員額 ' +
+      (H.pool | 0) +
+      ' 人，分隊上修時優先動用，不必等議會。</div>';
   h +=
     '<div class="ems-skill"><div class="ems-skill-hd"><b style="color:' +
     col +

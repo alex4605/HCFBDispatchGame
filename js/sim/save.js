@@ -65,6 +65,7 @@ const SAVE_U_SKIP = new Set([
   'evp',
   '_rerouteAt',
   '_jamRepAt',
+  '_jamStill0',
   '_sigStopT',
   '_sigKey',
   '_sigRepAt',
@@ -154,6 +155,7 @@ function saveApply(snap) {
     u.evp = 0;
     delete u._rerouteAt;
     delete u._jamRepAt;
+    delete u._jamStill0;
     delete u._sigStopT;
     delete u._sigKey;
     delete u._sigRepAt;

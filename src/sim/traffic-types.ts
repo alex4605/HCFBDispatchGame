@@ -45,6 +45,7 @@ export interface TrafficUnitLike {
   evp?: number;
   _rerouteAt?: number;
   _jamRepAt?: number;
+  _jamStill0?: number;
   _sigStopT?: number;
   _sigKey?: number;
   _sigRepAt?: number;

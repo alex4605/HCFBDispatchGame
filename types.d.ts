@@ -82,6 +82,10 @@ interface Unit {
   turnTier?: number;
   oosT: number;
   oosReason?: string;
+  /** 送進訓練中心保養廠的時間（S.t），排隊先後用 */
+  dq?: number;
+  /** 出勤中採購的改裝設定：回到待命後換裝並送保養廠 */
+  refitCfg?: any;
   /** 拖著這台艇的車（出勤時掛上）、這趟出勤的拖車、艇下水／機器人卸載完成的時間 */
   towBy?: number;
   towId?: number;
@@ -431,6 +435,10 @@ interface GameState {
   donDone: any[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
+  /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／9 個車位） */
+  depotLv?: number;
+  /** 施工中的保養廠擴建工程：完工等級與完工日 */
+  depotBuild?: { lv: number; done: number };
   fleetLast?: number;
   cert?: {
     open: Record<string, number>;
@@ -1024,7 +1032,9 @@ interface GameState {
   /** 危險物品管理科：列管場所、檢查紀錄、罰鍰累計 */
   hr?: {
     rot: string; rest: number; ot: string; morale: number;
-    st: Array<{ auth: number; staff: number }>;
+    st: Array<{ auth: number; staff: number; tgt?: number }>;
+    /** 局內機動員額：分隊下修編制空出、尚未分配的員額 */
+    pool?: number;
     pipe: Array<{ si: number; n: number; day: number }>;
     attrAcc: number; recallH: number; short: number;
     q?: number; xinAcc?: number; tpOutAcc?: number; tpInAcc?: number;
@@ -2140,6 +2150,7 @@ interface Unit {
   evp?: number;
   _rerouteAt?: number;
   _jamRepAt?: number;
+  _jamStill0?: number;
   _sigStopT?: number;
   _sigKey?: number;
   _sigRepAt?: number;

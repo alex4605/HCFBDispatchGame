@@ -155,6 +155,7 @@ function ui() {
       dh = c;
       morph($('detail'), c);
       if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
+      if (typeof drawTCView === 'function') drawTCView();
       if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
         if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
         else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
@@ -888,6 +889,7 @@ function loop(ts) {
           if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
           else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
         } else if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
+        else if (typeof drawTCView === 'function') drawTCView();
       }
     }
     if (typeof sirenTick === 'function') sirenTick();

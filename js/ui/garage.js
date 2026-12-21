@@ -281,15 +281,19 @@ function garageBatchStats(code, cfg) {
   const list = garageOwnedUnits(code);
   const idle = list.filter((u) => u.st === 'idle');
   let diffN = 0,
+    busyN = 0,
     totCost = 0;
-  for (const u of idle) {
+  // 待命車馬上送保養廠；出勤或報停中的車也一併採購，回到待命後自動送廠施工
+  for (const u of list) {
     if (!u.cfg) vehInitUnit(u, false, !!u.cafs);
-    if (!vehSameCfg(u.cfg, cfg)) {
+    const want = u.refitCfg || u.cfg;
+    if (!vehSameCfg(want, cfg)) {
       diffN++;
-      totCost += vehDiffCost(code, u.cfg, cfg);
+      if (u.st !== 'idle') busyN++;
+      totCost += vehDiffCost(code, want, cfg);
     }
   }
-  return { tot: list.length, idleN: idle.length, diffN, totCost };
+  return { tot: list.length, idleN: idle.length, diffN, busyN, totCost };
 }
 
 function garageUnitSummary(x) {
@@ -663,17 +667,26 @@ function garageRender() {
           S.money -= bs.totCost;
           acctLog('veh', -bs.totCost);
           vehSetTemplate(code, GAR.draft);
-          let n = 0;
+          let n = 0,
+            later = 0;
           for (const x of garageOwnedUnits(code)) {
-            if (x.st !== 'idle') continue;
             if (!x.cfg) vehInitUnit(x, false, !!x.cafs);
-            if (!vehSameCfg(x.cfg, GAR.draft)) {
-              vehApplyToUnit(x, GAR.draft);
-              n++;
-            }
+            if (vehSameCfg(x.refitCfg || x.cfg, GAR.draft)) continue;
+            if (depotRefitCfg(x, GAR.draft)) n++;
+            else later++;
           }
           GAR.notice =
-            '已完成批次改裝：' + n + ' 輛待命 ' + cls.short + ' 套用新配置（共支出 ' + fmtMoney(bs.totCost) + '）';
+            '已採購批次改裝：' +
+            n +
+            ' 輛待命 ' +
+            cls.short +
+            ' 送訓練中心保養廠施工' +
+            (later ? '，' + later + ' 輛出勤或報停中的車回到待命後自動送廠' : '') +
+            '（共支出 ' +
+            fmtMoney(bs.totCost) +
+            '；同時施工 ' +
+            (typeof depotBays === 'function' ? depotBays() : 3) +
+            ' 輛，其餘排隊）';
           msg = GAR.notice;
           dirty();
           ui();
@@ -684,14 +697,19 @@ function garageRender() {
       if (act === 'applyunit' && !readOnly && u) {
         const ev = vehEval(code, GAR.draft);
         if (!ev || !ev.valid) return;
-        const cost = vehDiffCost(code, u.cfg, GAR.draft);
+        const cost = vehDiffCost(code, u.refitCfg || u.cfg, GAR.draft);
         if (S.money >= cost) {
           S.money -= cost;
           acctLog('veh', -cost);
-          vehApplyToUnit(u, GAR.draft);
-          GAR.draft = vehCloneCfg(u.cfg);
-          GAR.notice = '已完工！' + u.cs + ' 改裝完成（扣除 ' + fmtMoney(cost) + '），新裝備已投入待命。';
-          msg = u.cs + ' 改裝完成（-' + fmtMoney(cost) + '）';
+          const shop = depotRefitCfg(u, GAR.draft);
+          GAR.draft = vehCloneCfg(u.refitCfg || u.cfg);
+          GAR.notice = shop
+            ? u.cs + ' 改裝案已採購（扣除 ' + fmtMoney(cost) + '），車輛送訓練中心保養廠施工，完工後回分隊待命。'
+            : u.cs +
+              ' 改裝案已採購（扣除 ' +
+              fmtMoney(cost) +
+              '），車輛目前出勤或報停中，回到待命後自動送訓練中心保養廠施工。';
+          msg = u.cs + (shop ? ' 改裝送保養廠施工（-' : ' 改裝已採購，回隊後送廠（-') + fmtMoney(cost) + '）';
           dirty();
           ui();
         }

@@ -72,7 +72,8 @@ function stationSite(s, i, c) {
   ctx.fillRect(-h, -h, c, c); // 場區鋪面
   // 車庫：挑幾台主力車（幫浦、雲梯、救助、救護…依編制優先序）各佔一個車庫，在隊時車頭露出車庫門，出勤時車庫門關上
   const prep = (u) => stPrep(s, u);
-  const at = (u) => u.st === 'idle' || u.st === 'oos' || prep(u);
+  const at = (u) =>
+    u.st === 'idle' || (u.st === 'oos' && !(typeof depotNeeds === 'function' && depotNeeds(u))) || prep(u);
   const n = Math.max(2, Math.min(4, Math.ceil(us.length / 2))),
     dw = (c * 0.86) / n,
     doorY = -h * 0.92 + c * 0.5;

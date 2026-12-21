@@ -1,4 +1,4 @@
-// 局本部人物與事件頭像立繪（主任秘書：慈祥的中高年男子、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表）
+// 局本部人物與事件頭像立繪（主任秘書：慈祥的中高年男子、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表、訓練中心總教官）
 // 以輕量內嵌 SVG 繪製，供民力運用科、督察室、火災預防科之建議卡與裁示彈窗使用
 'use strict';
 
@@ -11,6 +11,7 @@ const HQ_PORTRAIT_META = {
   vol_cadre: { n: '義消總隊幹部', col: '#fb923c', brd: 'rgba(249,115,22,.55)', bg: 'rgba(36,22,16,.75)' },
   owner: { n: '列管場所業者／企業代表', col: '#93c5fd', brd: 'rgba(147,197,253,.5)', bg: 'rgba(18,26,38,.75)' },
   sec_chief: { n: '主任秘書', col: '#a7f3d0', brd: 'rgba(52,211,153,.5)', bg: 'rgba(14,32,28,.75)' },
+  tc_instr: { n: '訓練中心總教官', col: '#fca5a5', brd: 'rgba(239,68,68,.5)', bg: 'rgba(36,16,16,.78)' },
 };
 
 function portraitHqAvatarSVG(role, sz) {
@@ -189,6 +190,40 @@ function portraitHqAvatarSVG(role, sz) {
       '<path d="M43.2 43.6 Q42.2 46.6 44 48.6 M52.8 43.6 Q53.8 46.6 52 48.6" stroke="rgba(150,90,60,.32)" stroke-width="0.7" fill="none"/>' +
       '<path d="M44.6 46.4 Q48 49.4 51.4 46.4" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
       '<path d="M45.6 46.9 Q48 48.5 50.4 46.9 Z" fill="rgba(255,255,255,.55)"/>';
+  } else if (role === 'tc_instr') {
+    // 訓練中心總教官：曬黑的中年男子、平頭、深藍訓練 T 恤「教官」、紅色教官帽、頸掛哨子、腋下夾著舊頭盔
+    body =
+      '<defs><linearGradient id="hqG_tci" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3b1d1d"/><stop offset="100%" stop-color="#160c0c"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_tci)"/>' +
+      // 背景：訓練塔剪影
+      '<rect x="72" y="8" width="16" height="50" fill="rgba(255,255,255,.06)"/>' +
+      '<path d="M74 16 H86 M74 26 H86 M74 36 H86 M74 46 H86" stroke="rgba(255,255,255,.08)" stroke-width="1.2"/>' +
+      // 結實的肩膀＋深藍 T 恤
+      '<path d="M12 96 L18 64 Q24 54 38 52 L58 52 Q72 54 78 64 L84 96 Z" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>' +
+      '<path d="M40 52 Q48 58 56 52" stroke="#334155" stroke-width="2" fill="none"/>' +
+      '<rect x="34" y="66" width="18" height="8" rx="1.5" fill="#b91c1c"/>' +
+      '<text x="43" y="72" text-anchor="middle" fill="#fef2f2" font-size="5.4" font-weight="700">教官</text>' +
+      // 哨子與掛繩
+      '<path d="M41 52 Q44 62 52 64 Q57 61 56 52" stroke="#facc15" stroke-width="1.1" fill="none"/>' +
+      '<rect x="50" y="62.5" width="6" height="3.6" rx="1.6" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>' +
+      // 腋下的舊頭盔
+      '<ellipse cx="74" cy="78" rx="11" ry="8.5" fill="#facc15" stroke="#a16207" stroke-width="1"/>' +
+      '<path d="M63 80 Q74 86 85 80" stroke="#a16207" stroke-width="1.6" fill="none"/>' +
+      '<rect x="70" y="72" width="8" height="3" rx="1" fill="#1e3a8a"/>' +
+      // 頸、臉（曬黑）、平頭與教官帽
+      '<rect x="42.5" y="44" width="11" height="9" rx="3" fill="#b9825d"/>' +
+      '<ellipse cx="48" cy="35" rx="12.5" ry="13" fill="#c99067"/>' +
+      '<path d="M34 30 Q35 15 48 14 Q61 15 62 30 Q61 23 48 22 Q35 23 34 30 Z" fill="#991b1b"/>' +
+      '<path d="M33 29 Q48 33 63 29 L64 31 Q48 36 32 31 Z" fill="#7f1d1d"/>' +
+      '<rect x="44" y="17" width="8" height="4" rx="1" fill="#facc15"/>' +
+      // 濃眉、笑眼、八字鬍、爽朗的笑
+      '<path d="M39.5 33 L45 32.3 M51 32.3 L56.5 33" stroke="#1c1917" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M40.5 36.5 Q42.5 35 44.5 36.5 M51.5 36.5 Q53.5 35 55.5 36.5" stroke="#1c1917" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M42.5 41.6 Q48 39.6 53.5 41.6" stroke="#292524" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M43.5 43.5 Q48 47.8 52.5 43.5 Z" fill="#7f1d1d"/>' +
+      '<path d="M44.5 43.8 Q48 45.4 51.5 43.8 Z" fill="#f8fafc"/>' +
+      '<path d="M37 40 Q38.5 42 40 41 M56 41 Q57.5 42 59 40" stroke="rgba(120,60,40,.45)" stroke-width="0.9" fill="none"/>';
   } else {
     // prev_insp: 火災預防科安檢員／火調官
     body =

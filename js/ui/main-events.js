@@ -66,6 +66,7 @@ const MAIN_CLICK = [
   'flt',
   'stnv',
   'tctab',
+  'depotx',
   'cert',
   'emsx',
   'newst',
@@ -161,8 +162,15 @@ function handleHqClick(D) {
     ui();
     return true;
   }
+  if (D.depotx) {
+    const e = depotExpand();
+    msg = e || '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[S.depotBuild.lv].bays + ' 個';
+    dirty();
+    ui();
+    return true;
+  }
   if (D.tctab) {
-    TC_TAB = D.tctab === 'lv' ? 'lv' : 'cert';
+    TC_TAB = D.tctab === 'lv' || D.tctab === 'depot' ? D.tctab : 'cert';
     dirty();
     ui();
     return true;
@@ -614,15 +622,13 @@ function handleHqClick(D) {
     return true;
   }
   if (D.newst) {
-    if (S.money >= ECON.newStation && S.nst < SPOT.length) {
-      S.money -= ECON.newStation;
-      acctLog('station', -ECON.newStation);
+    const nc = S.nst < SPOT.length ? econNewStationCost(S.nst) : null;
+    if (nc && S.money >= nc.total) {
+      S.money -= nc.total;
+      acctLog('station', -nc.total);
       const i = S.nst++;
-      addU(i, '11');
-      addU(i, '91');
-      addU(i, '警');
-      // 鄉間分隊另配越野警備車；其餘車輛由局庫增購或待民間捐贈充實
-      if (SABS[SPOT[i].n] || SABSN[SPOT[i].n]) addU(i, '43');
+      // 基本配車依車輛模板（開啟自動套用者）交車；鄉間分隊另配越野警備車，其餘車輛由局庫增購或待民間捐贈充實
+      for (const c of econNewStationCodes(i)) addU(i, c, true);
       if (typeof hrOnNewStation === 'function') hrOnNewStation(i);
       // 輿情用：新分隊開幕打卡文
       S.opNew = { k: 'stn', day: S.day, t: S.t, cs: '', n: '', st: SPOT[i].n };
@@ -631,7 +637,8 @@ function handleHqClick(D) {
         '已成立 ' +
         SPOT[i].n +
         '分隊（-' +
-        fmtMoney(ECON.newStation) +
+        fmtMoney(nc.total) +
+        (nc.extra ? '，含模板選配 ' + fmtMoney(nc.extra) : '') +
         '，配屬 1 幫浦 1 救護 1 警備' +
         (SABS[SPOT[i].n] || SABSN[SPOT[i].n] ? ' 1 越野警備' : '') +
         '）' +

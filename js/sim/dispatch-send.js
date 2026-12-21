@@ -312,6 +312,7 @@ function home(u) {
   u.sigWait = 0;
   u.evp = 0;
   u._jamRepAt = undefined;
+  u._jamStill0 = undefined;
   u._sigStopT = 0;
   u._sigKey = undefined;
   u._sigRepAt = undefined;

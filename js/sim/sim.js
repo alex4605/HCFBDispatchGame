@@ -25,6 +25,7 @@ function step0(dt) {
     if (typeof councilDaily === 'function') councilDaily();
     if (typeof termDaily === 'function') termDaily();
     if (typeof syncDaily === 'function') syncDaily();
+    if (typeof depotDaily === 'function') depotDaily();
     if (typeof econDailyTick === 'function') econDailyTick();
     if (typeof sdayDaily === 'function') sdayDaily();
     if (typeof pubDaily === 'function') pubDaily();
@@ -67,6 +68,7 @@ function step0(dt) {
   if (typeof hrStep === 'function') hrStep(dt);
   if (typeof fleetStep === 'function') fleetStep(dt);
   if (typeof trafficStep === 'function') trafficStep(dt);
+  if (typeof depotTick === 'function') depotTick();
   for (const u of S.units) stepUnit(u, dt);
   if (S.units.some((u) => u.gone)) {
     S.units = S.units.filter((u) => !u.gone);
@@ -183,6 +185,8 @@ function stepUnit(u, dt) {
     return;
   }
   if (u.st === 'oos') {
+    // 保養廠車位滿：排隊中的車報停計時不動（depot.js）
+    if (typeof depotWaiting === 'function' && depotWaiting(u)) return;
     u.oosT -= dt;
     if (u.oosT <= 0) {
       if (u.oosReason === '例行保養' && typeof fleetService === 'function') fleetService(u);

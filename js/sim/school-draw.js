@@ -1,68 +1,19 @@
 // 消防學校（楠林）、警察局訓練中心與田埔山域訓練場：地圖園區細節（放大時）與現場動態動畫（由 school.js 拆出）
 'use strict';
 // CROP 代碼：
-// 13 訓練塔、14 教室宿舍、15 操場、16 報廢消防車停車場、17 火災模擬屋
+// 13 教學大樓＋訓練高塔、14 教室宿舍、15 操場（含火災模擬屋）、16／17 臨路一排：保養廠＋舊車／事故車停車場（17 為訓練案件位置）
 // 18 警訓主大樓／室內靶場、19 警訓戰術模擬場／警車區
 // 20 山域防火線演練區、21 山坡建物防護模擬屋、22 山域大傷集結與停機坪、23 山域演訓整備車道
 function schoolDetail(k, cp, px, py, c) {
-  if (cp === 16) {
-    // 報廢消防車：褪色、鏽斑，兩排停放
+  if (cp === 16 || cp === 17) {
+    // 臨路一排：保養廠＋除役舊車／事故車停車場複合區（2 格寬，建物與車輛在 school-draw2.js 的 tcLive 畫）
     ctx.fillStyle = '#3a3936';
     ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    ctx.strokeStyle = 'rgba(230,220,180,.35)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(px + (c * i) / 3, py + c * 0.04);
-      ctx.lineTo(px + (c * i) / 3, py + c * 0.96);
-      ctx.stroke();
-    }
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 2; j++) {
-        if (hsh(k, i * 2 + j) < 0.15) continue;
-        const x = px + c * (i / 3 + 0.04),
-          y = py + c * (0.06 + j * 0.5),
-          w = c * 0.25,
-          h = c * 0.4;
-        ctx.fillStyle = ['#8a3f37', '#7a4038', '#954a3c', '#6e3a34'][(hsh(k, i + j * 3 + 9) * 4) | 0];
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = 'rgba(60,50,40,.5)';
-        ctx.fillRect(x + w * 0.1, y + h * (0.3 + 0.4 * hsh(k, i + j + 20)), w * 0.5, h * 0.15);
-        ctx.fillStyle = 'rgba(20,30,40,.6)';
-        ctx.fillRect(x + w * 0.12, y + h * 0.04, w * 0.76, h * 0.16);
-      }
-    return;
-  }
-  if (cp === 17) {
-    // 火災模擬屋：水泥屋、燻黑窗口
-    ctx.fillStyle = '#55504a';
-    ctx.fillRect(px + c * 0.1, py + c * 0.1, c * 0.8, c * 0.8);
-    ctx.fillStyle = '#2a2522';
-    for (const [a, b] of [
-      [0.2, 0.2],
-      [0.6, 0.2],
-      [0.2, 0.6],
-      [0.6, 0.6],
-    ])
-      ctx.fillRect(px + c * a, py + c * b, c * 0.2, c * 0.16);
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.fillRect(px + c * 0.18, py + c * 0.12, c * 0.25, c * 0.08);
     return;
   }
   if (cp === 13) {
-    // 訓練塔：多層水泥塔、外掛梯
-    ctx.fillStyle = '#6a6660';
-    ctx.fillRect(px + c * 0.18, py + c * 0.18, c * 0.64, c * 0.64);
-    ctx.fillStyle = '#4a4742';
-    ctx.fillRect(px + c * 0.28, py + c * 0.28, c * 0.44, c * 0.44);
-    ctx.strokeStyle = '#c8c0a8';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    for (let i = 0; i < 5; i++) {
-      ctx.beginPath();
-      ctx.moveTo(px + c * 0.84, py + c * (0.2 + i * 0.15));
-      ctx.lineTo(px + c * 0.94, py + c * (0.2 + i * 0.15));
-      ctx.stroke();
-    }
+    // 教學大樓與合建的訓練高塔
+    tcClassTower(px, py, c);
     return;
   }
   if (cp === 14) {
@@ -92,6 +43,7 @@ function schoolDetail(k, cp, px, py, c) {
       ctx.arc(px + c * 0.15, py + c * 0.15, c * 0.05, 0, TAU);
       ctx.fill();
     }
+    tcBurnHouseDraw(k, c);
     return;
   }
   if (cp === 18) {
@@ -216,78 +168,7 @@ function schoolLive(c) {
   const T = S.t,
     r = Math.max(2.5, c * 0.05);
   if (SCHOOL) {
-    const yard = SCHOOL.cells.filter((q) => CROP[K(q[0], q[1])] === 15);
-    if (yard.length) {
-      const xs = yard.map((q) => q[0]),
-        ys = yard.map((q) => q[1]),
-        x0 = Math.min(...xs) * c + c * 0.15,
-        y0 = Math.min(...ys) * c + c * 0.15,
-        x1 = (Math.max(...xs) + 1) * c - c * 0.15,
-        y1 = (Math.max(...ys) + 1) * c - c * 0.15;
-      const per = 2 * (x1 - x0 + (y1 - y0));
-      for (let i = 0; i < 10; i++) {
-        let d = (((T * c * 0.25 + (i * per) / 10) % per) + per) % per,
-          x,
-          y;
-        if (d < x1 - x0) {
-          x = x0 + d;
-          y = y0;
-        } else if ((d -= x1 - x0) < y1 - y0) {
-          x = x1;
-          y = y0 + d;
-        } else if ((d -= y1 - y0) < x1 - x0) {
-          x = x1 - d;
-          y = y1;
-        } else {
-          d -= x1 - x0;
-          x = x0;
-          y = y1 - d;
-        }
-        ctx.fillStyle = '#1e2c52';
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = '#f3c43b';
-        ctx.beginPath();
-        ctx.arc(x, y, r * 0.6, 0, TAU);
-        ctx.fill();
-      }
-      const q = yard[Math.min(1, yard.length - 1)],
-        hx = q[0] * c + c * 0.2,
-        hy = q[1] * c + c * 0.6,
-        ph = (T * 0.4) % 1;
-      ctx.strokeStyle = 'rgba(125,179,232,.85)';
-      ctx.lineWidth = Math.max(1.5, c * 0.03);
-      ctx.beginPath();
-      ctx.moveTo(hx, hy);
-      ctx.lineTo(hx + c * 0.5 * Math.min(1, ph * 2), hy);
-      ctx.stroke();
-      for (let i = 0; i < 3; i++) {
-        ctx.fillStyle = '#f3c43b';
-        ctx.beginPath();
-        ctx.arc(hx + c * (0.15 + i * 0.15) * Math.min(1, ph * 2), hy - c * 0.06, r * 0.8, 0, TAU);
-        ctx.fill();
-      }
-      if (ph > 0.5) {
-        ctx.fillStyle = 'rgba(200,225,250,.5)';
-        for (let i = 0; i < 6; i++) {
-          const p2 = (T * 2 + i / 6) % 1;
-          ctx.beginPath();
-          ctx.arc(hx + c * 0.55 + p2 * c * 0.35, hy - p2 * c * 0.2, r * (0.5 + p2), 0, TAU);
-          ctx.fill();
-        }
-      }
-    }
-    const tw = SCHOOL.cells.find((q) => CROP[K(q[0], q[1])] === 13);
-    if (tw && Math.sin(T * 0.3) > 0.3) {
-      for (let i = 0; i < 4; i++) {
-        const p2 = (T * 0.5 + i / 4) % 1;
-        ctx.fillStyle = 'rgba(150,150,155,' + (0.4 * (1 - p2)).toFixed(2) + ')';
-        ctx.beginPath();
-        ctx.arc(tw[0] * c + c * 0.5 + p2 * c * 0.3, tw[1] * c + c * 0.3 - p2 * c * 0.6, c * (0.08 + p2 * 0.15), 0, TAU);
-        ctx.fill();
-      }
-    }
+    if (typeof tcLive === 'function') tcLive(c, T);
   }
   if (POL_TC) {
     const cq = POL_TC.cells.find((q) => CROP[K(q[0], q[1])] === 19);

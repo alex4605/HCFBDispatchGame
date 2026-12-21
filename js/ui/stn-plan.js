@@ -88,7 +88,8 @@ function stnPlan(L, us, C, D, F, life, bays) {
       duty = u.st === 'dgo',
       tier = duty ? 0 : u.turnTier || 0;
     hooks[bi].forEach((hx, i) => {
-      const q = p - i * 0.035;
+      // 全員約在整裝進度 84% 前上車坐好，之後車輛才開出車庫
+      const q = (p - i * 0.035) * 1.17;
       if (q > 0.45) taken.add(bi + '|' + i);
       if (q > 0.82) return; // 已上車
       let pts;
