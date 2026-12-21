@@ -14,7 +14,6 @@ import {
   sfxCall,
   sfxClear,
   sfxCtx,
-  sfxFlashbang,
   sfxLowAir,
   sfxNoiseBuf,
   sfxPasskey,
@@ -31,14 +30,13 @@ import {
   sfxStation,
   sfxSetMaster,
   sfxSetVol,
-  sfxShot,
   sfxSyncHeaderBtn,
   sfxToggleChannel,
   sfxUnlock,
   sfxWater,
 } from './core/sfx';
 import { sfxAmbStop, sfxAmbTick } from './core/sfx-amb';
-import { sfxDog, sfxFlashbangRing, sfxGun } from './core/sfx-arms';
+import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';
 import {
   sfxAmbDoor,
   sfxBackdraft,
@@ -230,7 +228,6 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxPtt,
   sfxLowAir,
   sfxBreach,
-  sfxShot,
   sfxFlashbang,
   sfxWater,
   sfxGlassBurst,
@@ -246,8 +243,8 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxDoorPulse,
   sfxHydrant,
   sfxGun,
-  sfxFlashbangRing,
   sfxDog,
+  sfxCat,
   sfxAmbTick,
   sfxAmbStop,
   sfxRescue,

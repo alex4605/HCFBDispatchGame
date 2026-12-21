@@ -1897,7 +1897,6 @@ declare function sfxStation(cls?: string): void;
 declare function sfxPtt(kind?: string): void;
 declare function sfxLowAir(): void;
 declare function sfxBreach(): void;
-declare function sfxShot(heavy?: boolean): void;
 declare function sfxFlashbang(): void;
 declare function sfxWater(): void;
 declare function sfxGlassBurst(): void;
@@ -1913,8 +1912,8 @@ declare function sfxDoorOpen(): void;
 declare function sfxDoorPulse(openSec?: number): void;
 declare function sfxHydrant(kind?: string): void;
 declare function sfxGun(kind?: string, n?: number, pan?: number): void;
-declare function sfxFlashbangRing(): void;
 declare function sfxDog(kind?: string, pan?: number): void;
+declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxAmbTick(
   lv: {
     fire?: number;

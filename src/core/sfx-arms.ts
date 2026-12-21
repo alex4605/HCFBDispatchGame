@@ -88,7 +88,7 @@ export function sfxGun(kind?: SfxGunKind | string, n?: number, pan?: number): vo
   for (let i = 0; i < cnt; i++) oneShot(ac, dst, t0 + i * gap, k, 5101 + sd * 7 + i * 31);
 }
 /** 震撼彈：極強的爆響＋爆風，之後是耳鳴般的高頻嗡聲慢慢退去 */
-export function sfxFlashbangRing(): void {
+export function sfxFlashbang(): void {
   const ac = sfxReady('fx', 800, 'flashbang');
   if (!ac) return;
   const t0 = ac.currentTime + 0.004;
@@ -184,4 +184,70 @@ export function sfxDog(kind?: string, pan?: number): void {
   const gap = big ? 0.26 : 0.17;
   for (let i = 0; i < n; i++)
     bark(ac, dst, t0 + i * gap + (i === n - 1 ? 0.04 : 0), f0 * (1 - i * 0.03), big ? 0.17 : 0.1, 0.9);
+}
+
+/** 貓叫：「喵～」鼻音共振的上滑再下滑；purr=低沉呼嚕聲 */
+export function sfxCat(kind?: string, pan?: number): void {
+  const ac = sfxReady('fx', 1200, 'cat');
+  if (!ac) return;
+  const t0 = ac.currentTime + 0.005;
+  const dst = out(ac, 0.07, pan);
+  if (kind === 'purr') {
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = 26;
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 300;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.8, t0 + 0.3);
+    g.gain.setValueAtTime(0.8, t0 + 1.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2);
+    const am = ac.createOscillator();
+    am.frequency.value = 1.1;
+    const ag = ac.createGain();
+    ag.gain.value = 0.35;
+    am.connect(ag);
+    ag.connect(g.gain);
+    o.connect(lp);
+    lp.connect(g);
+    g.connect(dst);
+    o.start(t0);
+    am.start(t0);
+    o.stop(t0 + 2.05);
+    am.stop(t0 + 2.05);
+    return;
+  }
+  const o = ac.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(520, t0);
+  o.frequency.linearRampToValueAtTime(760, t0 + 0.22);
+  o.frequency.exponentialRampToValueAtTime(430, t0 + 0.62);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.7, t0 + 0.06);
+  g.gain.setValueAtTime(0.7, t0 + 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.64);
+  // 「咪」→「啊」→「嗚」：第一共振峰由低往高再往低
+  const f1 = ac.createBiquadFilter();
+  f1.type = 'bandpass';
+  f1.Q.value = 4;
+  f1.frequency.setValueAtTime(900, t0);
+  f1.frequency.linearRampToValueAtTime(1600, t0 + 0.25);
+  f1.frequency.linearRampToValueAtTime(800, t0 + 0.6);
+  const f2 = ac.createBiquadFilter();
+  f2.type = 'bandpass';
+  f2.Q.value = 6;
+  f2.frequency.value = 2900;
+  const g2 = ac.createGain();
+  g2.gain.value = 0.4;
+  o.connect(f1);
+  o.connect(f2);
+  f2.connect(g2);
+  f1.connect(g);
+  g2.connect(g);
+  g.connect(dst);
+  o.start(t0);
+  o.stop(t0 + 0.66);
 }

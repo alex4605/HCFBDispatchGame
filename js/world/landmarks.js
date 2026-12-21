@@ -583,43 +583,6 @@ function lmkLabels(c, x0, x1, y0, y1) {
     ctx.fillText(lb, lx, ly + 0.5);
   }
 }
-// 高架高鐵：灰色高架橋面、軌道與橋墩（不論縮放都畫，縮小時只畫一條線）
-function drawTHSR(c, x0, x1, y0, y1) {
-  if (!THSR.length) return;
-  ctx.save();
-  for (let n = 0; n < THSR.length; n++) {
-    const [x, y] = THSR[n];
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
-    const nx = THSR[n + 1],
-      px = (x + 0.5) * c,
-      py = (y + 0.5) * c,
-      qx = nx ? (nx[0] + 0.5) * c : px,
-      qy = nx ? (nx[1] + 0.5) * c : py - c;
-    ctx.strokeStyle = 'rgba(20,20,18,.45)';
-    ctx.lineWidth = Math.max(2, c * 0.34);
-    ctx.beginPath();
-    ctx.moveTo(px + c * 0.06, py + c * 0.06);
-    ctx.lineTo(qx + c * 0.06, qy + c * 0.06);
-    ctx.stroke();
-    ctx.strokeStyle = '#9a9a94';
-    ctx.lineWidth = Math.max(1.5, c * 0.28);
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(qx, qy);
-    ctx.stroke();
-    if (c >= 14) {
-      ctx.strokeStyle = 'rgba(60,60,58,.8)';
-      ctx.lineWidth = Math.max(1, c * 0.02);
-      for (const o of [-0.06, 0.06]) {
-        ctx.beginPath();
-        ctx.moveTo(px + o * c, py);
-        ctx.lineTo(qx + o * c, qy);
-        ctx.stroke();
-      }
-    }
-  }
-  ctx.restore();
-}
 // 地標專屬案件：抽到的案類若適合某類地標，約三成機率改發生在該地標（地址寫地標名稱）
 const LMK_KIND = {
   beach: ['drown', 'heat', 'faint', 'sport', 'mob'],

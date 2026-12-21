@@ -513,66 +513,8 @@ export function sfxBreach(): void {
 }
 
 /** RTF 現場遠距槍響（室內隔牆悶響，heavy=true 為長槍／衝鋒槍，false 為手槍） */
-export function sfxShot(heavy?: boolean): void {
-  const ac = sfxReady('fx', 190, 'shot');
-  if (!ac) return;
-  const t0 = ac.currentTime + 0.003;
-  const dur = heavy ? 0.12 : 0.085;
-  const master = ac.createGain();
-  master.gain.value = (heavy ? 0.12 : 0.095) * SFX.vol;
-  master.connect(ac.destination);
-
-  const src = ac.createBufferSource();
-  src.buffer = sfxNoiseBuf(ac, dur, heavy ? 9011 : 5527, 2.1);
-  const lp = ac.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(heavy ? 1800 : 2400, t0);
-  lp.frequency.exponentialRampToValueAtTime(420, t0 + dur);
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0.95, t0);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(lp);
-  lp.connect(g);
-  g.connect(master);
-  src.start(t0);
-}
 
 /** 特勤震撼彈悶爆聲（攻堅破門瞬間低頻衝擊波） */
-export function sfxFlashbang(): void {
-  const ac = sfxReady('fx', 800, 'flashbang');
-  if (!ac) return;
-  const t0 = ac.currentTime + 0.004;
-  const master = ac.createGain();
-  master.gain.value = 0.16 * SFX.vol;
-  master.connect(ac.destination);
-
-  const boom = ac.createOscillator();
-  const bg = ac.createGain();
-  boom.type = 'sine';
-  boom.frequency.setValueAtTime(165, t0);
-  boom.frequency.exponentialRampToValueAtTime(36, t0 + 0.24);
-  bg.gain.setValueAtTime(0.0001, t0);
-  bg.gain.linearRampToValueAtTime(1, t0 + 0.008);
-  bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
-  boom.connect(bg);
-  bg.connect(master);
-  boom.start(t0);
-  boom.stop(t0 + 0.28);
-
-  const blast = ac.createBufferSource();
-  blast.buffer = sfxNoiseBuf(ac, 0.26, 8821, 1.5);
-  const lp = ac.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(2200, t0);
-  lp.frequency.exponentialRampToValueAtTime(320, t0 + 0.25);
-  const ng = ac.createGain();
-  ng.gain.setValueAtTime(0.7, t0);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
-  blast.connect(lp);
-  lp.connect(ng);
-  ng.connect(master);
-  blast.start(t0);
-}
 
 /** 水線出水／佔水供水建立聲（短促水壓湧流掃頻） */
 export function sfxWater(): void {

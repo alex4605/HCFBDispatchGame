@@ -457,6 +457,20 @@ function sirenAmbTac(B) {
     extg,
   };
 }
+// 分隊平面圖的動物聲：隊貓偶爾喵一聲或呼嚕，警鈴響時不叫；特搜在隊時搜救犬玩拋接偶爾興奮地吠
+let sirenPetT = 0;
+function sirenPets(si, prep) {
+  const now = performance.now();
+  if (!sirenPetT || sirenPetT - now > 60000) sirenPetT = now + 4000;
+  if (prep || now < sirenPetT) return;
+  const h = ((now * 7919) | 0) >>> 0;
+  sirenPetT = now + 9000 + (h % 12000);
+  const cat = typeof stnCatOf === 'function' ? stnCatOf(si) : null;
+  const k9 = typeof stnK9Home === 'function' && stnK9Home(si, stnUnits(si));
+  if (k9 && (!cat || h % 2)) {
+    if (typeof sfxDog === 'function') sfxDog('bark', -0.2);
+  } else if (cat && typeof sfxCat === 'function') sfxCat(h % 3 ? 'meow' : 'purr', -0.4);
+}
 function sirenAmbStn(si) {
   let prep = 0;
   for (const u of S.units) {
@@ -471,6 +485,7 @@ function sirenAmbStn(si) {
     const u = S.units.find((x) => x.id === id);
     if (!u || u.st !== 'go' || !(u.turn > 0)) sirenEngOn.delete(id);
   }
+  sirenPets(si, prep);
   return prep ? { pump: Math.min(1, 0.45 + 0.15 * prep), pumpRpm: 0 } : null;
 }
 // RTF 槍聲：每畫格檢查新出現的射擊（同一射手同一畫格算一次點放），依射手的武器發出對應槍聲

@@ -2778,7 +2778,8 @@ function lint() {
             sfxPtt('disp');
             sfxLowAir();
             sfxBreach();
-            sfxShot(true);
+            sfxGun('rifle');
+            sfxGun('smg');
             sfxFlashbang();
             sfxWater();
             sfxRescue();
@@ -2886,7 +2887,7 @@ function lint() {
             brawlEmsRefuseOk = false,
             brawlPickPatrol = false;
           const gWin = globalThis;
-          const prevShot = typeof gWin.sfxShot === 'function' ? gWin.sfxShot : null;
+          const prevShot = typeof gWin.sfxGun === 'function' ? gWin.sfxGun : null;
           if (bR) {
             tacRtfReinforce(bIc, bB, bR, 0.5);
             const initQPatrol = bR.polQ.every((q) => q.tier === 'patrol');
@@ -2923,13 +2924,15 @@ function lint() {
               brawlDraw1 = false;
             }
             if (prevShot)
-              gWin.sfxShot = () => {
+              gWin.sfxGun = () => {
                 brawlNoGunSfx = false;
               };
             try {
               for (let s = 0; s < 260; s++) {
                 for (const q of bR.polQ) q.eta = Math.min(q.eta, 0.15);
                 tacRtfStep(bIc, bB, 0.5);
+                // 槍聲由 tac-siren.js 依新出現的射擊統一發出：街頭快打全是近身肢體衝突，不該有槍聲
+                if (typeof gWin.sirenShots === 'function') gWin.sirenShots();
                 if (bR.cleared) {
                   brawlCleared = true;
                   break;
@@ -2948,7 +2951,7 @@ function lint() {
                 Array.isArray(bSop) &&
                 bSop.some((x) => x.tx.includes('衝突'));
             } finally {
-              if (prevShot) gWin.sfxShot = prevShot;
+              if (prevShot) gWin.sfxGun = prevShot;
               tacClose('test');
             }
             brawlNoGunSfx = brawlNoGunSfx && initQPatrol;
