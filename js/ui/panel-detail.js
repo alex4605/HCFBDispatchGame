@@ -2,6 +2,8 @@
 'use strict';
 const FOLD = {};
 let dTab = 'ov';
+/** 各案件已看過的紀錄則數（純介面狀態，不寫入存檔） */
+const LOG_SEEN = new Map();
 const fh = (k, t, mt, x) =>
   '<div class="hd fold' +
   (mt ? ' mt' : '') +
@@ -72,6 +74,9 @@ function detailHTML() {
     ovAlert = (inc.req ? 1 : 0) + blk.length;
   const el = S.t - inc.t0,
     visN = inc.log.filter((l) => l.t <= el).length;
+  // 紀錄分頁徽章只顯示「未讀」則數（看過紀錄分頁就歸零），避免累計則數被誤認為案件數
+  if (dTab === 'log' || !LOG_SEEN.has(inc.id)) LOG_SEEN.set(inc.id, dTab === 'log' ? visN : 0);
+  const unread = Math.max(0, visN - (LOG_SEEN.get(inc.id) || 0));
   let h =
     '<div class="dtop">' +
     mm +
@@ -179,8 +184,8 @@ function detailHTML() {
     (dTab === 'log' ? ' on' : '') +
     '" data-dtab="log">現場與紀錄<span class="dbdg">' +
     asg.length +
-    '車·' +
-    visN +
+    ' 車' +
+    (unread && dTab !== 'log' ? ' · 新 ' + unread : '') +
     '</span></button>' +
     '</div></div>';
   if (dTab === 'ov') {

@@ -210,6 +210,7 @@
   "js/ui/stn-drill.js",
   "js/ui/stn-plan.js",
   "js/ui/stn-scene.js",
+  "js/ui/stn-kind.js",
   "js/ui/stn-pets.js",
   "js/ui/stn-act.js",
   "js/ui/hq-dept-kit.js",

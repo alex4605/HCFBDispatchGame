@@ -12,7 +12,6 @@ function stnRoomFlags(si, C) {
     night: !day,
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
     gaming: C.readyN >= 9,
-    ropeYard: typeof stnIsUsar === 'function' && stnIsUsar(si),
     feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
     extractor: G.fire.suit === 'blend_drd',
   };

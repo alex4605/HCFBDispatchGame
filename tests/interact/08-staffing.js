@@ -418,3 +418,30 @@ check(
   snd73.ok,
   snd73,
 );
+
+// 75. 進線音幾通響幾聲（最多 8 聲）；分隊類型（機場、港務、特搜、成德）平面圖有不同的房間；港務人力依車輛數估算；紀錄徽章只顯示未讀
+const stn75 = (() => {
+  const sb = createAppSandbox({ seed: 75 });
+  return sb.run(`(() => {
+    const o = {};
+    const one = [[0, 0.1, 700], [0.12, 0.1, 880]];
+    o.rings = [1, 2, 3, 12].map((n) => sfxCallNotes(one, n).length / one.length);
+    const idx = (n) => SPOT.findIndex((s) => s.n === n);
+    o.kinds = ['機場', '港務一', '特一', '成德', '苓和'].map((n) => stnKind(idx(n)));
+    o.gym = o.kinds.map((k) => (stnKindGym(k) || ['健身房'])[0]);
+    const pc = stnCrew(idx('港務一'));
+    o.port = [pc.staff, pc.on];
+    o.ok =
+      o.rings.join() === '1,2,3,8' &&
+      o.kinds.join() === 'air,port,usar,hq,' &&
+      new Set(o.gym).size === 5 &&
+      pc.staff > 0 && pc.on > 0 &&
+      (stnKindBrief('usar') || [])[0] === '特搜器材倉儲';
+    return o;
+  })()`);
+})();
+check(
+  '75. 進線音依報案通數響幾聲；機場、港務、特搜、成德分隊平面圖各有特殊房間，港務人力依車輛數估算',
+  stn75.ok,
+  stn75,
+);

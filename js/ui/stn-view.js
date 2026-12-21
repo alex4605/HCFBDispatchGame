@@ -71,8 +71,12 @@ function stnUnitState(u) {
 
 /** 人力數字（只讀 hrShift / hrDeployed） */
 function stnCrew(si) {
-  const sh = typeof hrShift === 'function' ? hrShift(si) : { on: 0, awake: 0, away: 0, staff: 0, auth: 0 };
-  const dep = typeof hrDeployed === 'function' ? hrDeployed(si) : 0;
+  let sh = typeof hrShift === 'function' ? hrShift(si) : { on: 0, awake: 0, away: 0, staff: 0, auth: 0 };
+  let dep = typeof hrDeployed === 'function' ? hrDeployed(si) : 0;
+  if (stnKind(si) === 'port' && !sh.staff) {
+    sh = stnPortCrew(si, sh);
+    dep = sh.dep;
+  }
   const inSt = Math.max(0, sh.on - dep);
   // 消防役男：在隊的人數（扣掉跟救護車出勤的）
   const subN = typeof stnSubN === 'function' ? stnSubN(si) : 0,
@@ -110,12 +114,15 @@ function stnViewHTML(si) {
       ? '機場消防隊'
       : /^特/.test(sp.n)
         ? '特種搜救分隊'
-        : '';
+        : sp.n === '成德'
+          ? '與局本部同址'
+          : '';
   let h =
     '<div class="hd">🚒 ' +
     esc(stnName(si)) +
     (kind ? ' <span class="sub">' + kind + '</span>' : '') +
     '</div>' +
+    (sp.n === '成德' ? '<button data-stnhq="back" class="trfold" style="margin:0 0 6px">🏛 回局本部</button>' : '') +
     '<div class="stnwrap"><canvas id="stnView" width="340" height="' +
     STN_H +
     '"></canvas></div>' +

@@ -115,7 +115,7 @@ function stationSite(s, i, c) {
         u,
       );
   });
-  ctx.fillStyle = s.n === '機場' ? '#6a5a2a' : isPortSt(s.n) ? '#1d5560' : '#7a3428';
+  ctx.fillStyle = s.n === '機場' ? '#6a5a2a' : isPortSt(s.n) ? '#1d5560' : /^特/.test(s.n) ? '#5a4a3a' : '#7a3428';
   ctx.fillRect(-h * 0.92, -h * 0.92, c * 0.92, c * 0.5); // 屋頂（蓋住車身後段）
   ctx.fillStyle = 'rgba(255,255,255,.08)';
   ctx.fillRect(-h * 0.92, -h * 0.92, c * 0.92, c * 0.08);
@@ -157,6 +157,7 @@ function stationSite(s, i, c) {
       ctx.restore();
     }
   }
+  stSiteRoof(s.n, c, h);
   // 旗桿
   ctx.fillStyle = '#ddd';
   ctx.fillRect(h * 0.82, -h * 0.2, c * 0.015, c * 0.3);
@@ -599,5 +600,81 @@ function siteOverlay(c, x0, x1, y0, y1, hospDrawnU) {
     const s = SPOT[i];
     if (!s.p || s.p[0] < x0 - 1 || s.p[0] > x1 + 1 || s.p[1] < y0 - 1 || s.p[1] > y1 + 1) continue;
     stationSite(s, i, c);
+  }
+}
+
+/** 特殊分隊的屋頂：機場有瞭望塔與黃黑警示帶、港務有雷達桅杆與錨徽、特搜有橘色帶與繩索訓練架（在分隊座標系內畫） */
+function stSiteRoof(n, c, h) {
+  const rx = -h * 0.92,
+    ry = -h * 0.92,
+    rw = c * 0.92,
+    rh = c * 0.5;
+  if (n === '機場') {
+    // 屋簷黃黑警示帶
+    for (let k = 0; k < 12; k++) {
+      ctx.fillStyle = k % 2 ? '#111' : '#eab308';
+      ctx.fillRect(rx + (k * rw) / 12, ry + rh - c * 0.035, rw / 12, c * 0.035);
+    }
+    // 瞭望塔：玻璃八角塔頂
+    const tx = rx + rw * 0.8,
+      ty = ry + rh * 0.38,
+      r = c * 0.085;
+    ctx.fillStyle = '#3d4a55';
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+      ctx.lineTo(tx + Math.cos(a) * r, ty + Math.sin(a) * r);
+    }
+    ctx.fill();
+    ctx.fillStyle = 'rgba(125,211,252,.75)';
+    ctx.beginPath();
+    ctx.arc(tx, ty, r * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    // 風向袋
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(rx + rw * 0.08, ry + rh * 0.2, c * 0.08, c * 0.025);
+  } else if (/^港務/.test(n)) {
+    // 雷達桅杆
+    const mx = rx + rw * 0.82,
+      my = ry + rh * 0.4;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(mx - c * 0.01, my - c * 0.01, c * 0.02, c * 0.02);
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate((performance.now() / 1000) * 1.5);
+    ctx.fillRect(-c * 0.07, -c * 0.008, c * 0.14, c * 0.016);
+    ctx.restore();
+    // 錨徽
+    const ax = rx + rw * 0.18,
+      ay = ry + rh * 0.45;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = Math.max(1, c * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - c * 0.06);
+    ctx.lineTo(ax, ay + c * 0.05);
+    ctx.moveTo(ax - c * 0.035, ay - c * 0.03);
+    ctx.lineTo(ax + c * 0.035, ay - c * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(ax, ay + c * 0.01, c * 0.045, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else if (/^特/.test(n)) {
+    // 橘色識別帶
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(rx, ry + rh * 0.55, rw, c * 0.04);
+    // 繩索訓練鋼架（俯視：方框與交叉斜撐）
+    const fx = rx + rw * 0.72,
+      fy = ry + rh * 0.12,
+      fw = rw * 0.2,
+      fh = rh * 0.34;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = Math.max(1, c * 0.012);
+    ctx.strokeRect(fx, fy, fw, fh);
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + fw, fy + fh);
+    ctx.moveTo(fx + fw, fy);
+    ctx.lineTo(fx, fy + fh);
+    ctx.stroke();
   }
 }

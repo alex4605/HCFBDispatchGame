@@ -1903,7 +1903,8 @@ declare function sfxSeq(
   notes: ReadonlyArray<readonly [number, number, number, number?, OscillatorType?, number?]>,
   baseGain?: number,
 ): void;
-declare function sfxCall(lv: number, cat?: string): void;
+declare function sfxCall(lv: number, cat?: string, n?: number): void;
+declare function sfxCallNotes(one: readonly (readonly [number, number, number, number?, OscillatorType?, number?])[], n?: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;

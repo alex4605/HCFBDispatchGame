@@ -495,7 +495,7 @@ function hqHTML() {
       : '') +
     '<div class="sub hq-cur" style="margin-top:2px">' +
     cur[1] +
-    ' · 點選下方各局處切換業務</div>' +
+    ' · 點選下方各局處切換業務 <button data-stnhq="1" class="trfold">🚒 成德分隊平面圖</button></div>' +
     '<div class="hqtabs">' +
     HQ_TABS.map(([k, full, short]) => {
       const cnt =
