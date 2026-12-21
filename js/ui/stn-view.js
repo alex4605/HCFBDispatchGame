@@ -217,7 +217,7 @@ function stnPrep(u) {
 
 /** 正要開出車庫：案件出勤整裝，或公務／例行外出（不響警鈴、不著消防衣） */
 function stnLeave(u) {
-  return (u.st === 'go' || u.st === 'dgo') && u.turn > 0;
+  return ((u.st === 'go' || u.st === 'dgo') && u.turn > 0) || (typeof mrPrep === 'function' && mrPrep(u));
 }
 
 /** 每台車的乘員數（出勤時由派遣決定；在隊時依車種估計） */

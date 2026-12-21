@@ -37,13 +37,20 @@ import {
   sfxUnlock,
   sfxWater,
 } from './core/sfx';
+import { sfxAmbStop, sfxAmbTick } from './core/sfx-amb';
+import { sfxDog, sfxFlashbangRing, sfxGun } from './core/sfx-arms';
 import {
-  sfxAmbStop,
-  sfxAmbTick,
+  sfxAmbDoor,
+  sfxBackdraft,
   sfxCutSaw,
+  sfxDoorOpen,
+  sfxDoorPulse,
+  sfxEngineStart,
+  sfxFlashover,
   sfxForceDoor,
   sfxForceWin,
   sfxGlassBurst,
+  sfxHydrant,
   sfxOpenWin,
 } from './core/sfx-scene';
 import {
@@ -231,6 +238,16 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxOpenWin,
   sfxForceDoor,
   sfxCutSaw,
+  sfxFlashover,
+  sfxBackdraft,
+  sfxEngineStart,
+  sfxAmbDoor,
+  sfxDoorOpen,
+  sfxDoorPulse,
+  sfxHydrant,
+  sfxGun,
+  sfxFlashbangRing,
+  sfxDog,
   sfxAmbTick,
   sfxAmbStop,
   sfxRescue,

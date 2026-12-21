@@ -551,14 +551,23 @@ function mrSend(r) {
     return false;
   }
   for (const u of us) {
-    u.st = 'away';
     u.awayT = r.dur;
     u.awayTo = r.from;
     if (u.code === '91') crewUp(u, 'BLS');
+    mrDepart(u, r.from);
   }
   r.sent = 1;
   r.us = us.map((u) => u.id);
-  msg = '已派 ' + us.map((u) => u.cs).join('、') + ' 支援' + r.from + '，約 ' + Math.round(r.dur / 60) + ' 分鐘後返隊';
+  msg =
+    '已派 ' +
+    us.map((u) => u.cs).join('、') +
+    ' 支援' +
+    r.from +
+    '：整裝後由' +
+    (mrSide(r.from) === 'e' ? '東界' : '北界國道') +
+    '出轄區，支援約 ' +
+    Math.round(r.dur / 60) +
+    ' 分鐘';
   return true;
 }
 function mrHTML(r, mm) {
@@ -585,7 +594,19 @@ function mrHTML(r, mm) {
       '<div class="sub" style="margin-top:6px">支援中：' +
       S.units
         .filter((u) => r.us.includes(u.id))
-        .map((u) => u.cs + (u.st === 'away' ? '（剩 ' + fmt(u.awayT) + '）' : '（已返隊）'))
+        .map(
+          (u) =>
+            u.cs +
+            (u.st !== 'away'
+              ? '（已返隊）'
+              : u.awPh === 'out'
+                ? u.turn > 0
+                  ? '（整裝中）'
+                  : '（前往轄區邊界）'
+                : u.awPh === 'in'
+                  ? '（返隊途中）'
+                  : '（剩 ' + fmt(u.awayT) + '）'),
+        )
         .join('、') +
       '</div>';
   else {

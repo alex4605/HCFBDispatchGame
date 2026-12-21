@@ -178,7 +178,7 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
         R.flashes.push({ f: bestT.f, x: tp[0], y: tp[1], t: 0.75, maxT: 0.75 });
         if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
           if (typeof sfxBreach === 'function') sfxBreach();
-          if (typeof sfxFlashbang === 'function') sfxFlashbang();
+          if (typeof sfxFlashbangRing === 'function') sfxFlashbangRing();
         }
         radio(inc, p.cs, '破門成功！投擲震撼彈突入' + tacNm(B, bestT.f, bestT.c) + '攻堅！');
       }
@@ -226,15 +226,7 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
           t: (useSpray ? 0.44 : 0.24) + bi * 0.08,
           maxT: (useSpray ? 0.44 : 0.24) + bi * 0.08,
         });
-      if (
-        R.mode !== 'psych' &&
-        !tacRtfIsBrawl(R.mode) &&
-        typeof TAC !== 'undefined' &&
-        TAC.open &&
-        TAC.id === inc.id &&
-        typeof sfxShot === 'function'
-      )
-        sfxShot(p.tier !== 'patrol');
+      // 槍聲由 tac-siren.js 依射手武器（手槍／衝鋒槍／突擊步槍）統一發出
       p.recT = 0.12;
       p.recI = mi;
       if (S.t - (R.lastComT || 0) >= 14) {

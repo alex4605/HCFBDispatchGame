@@ -208,3 +208,37 @@ const tow68 = (() => {
   })()`);
 })();
 check('68. 救生艇要拖車才能出勤並一起到場、人力推艇下水較久；雲梯常訓時車輛報停且可復歸', tow68.ok, tow68);
+
+// 69. 派車支援外縣市：先在分隊整裝，再沿道路開到地圖邊界（東部縣市走東界、其餘走北界）離開轄區，時間到由同一邊界開回分隊
+const mr69 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    o.sideE = mrSide('南屏縣') === 'e' && mrSide('洄瀾縣') === 'e';
+    o.sideN = mrSide('中都市') === 'n' && mrSide('府城市') === 'n';
+    const r = { id: 999001, from: '中都市', n: '大樓火災', need: [{ c: '11', n: 1 }], rep: 6, left: 120, dur: 60, sent: 0, us: [] };
+    S.mr = [r];
+    o.sent = mrSend(r);
+    const u = S.units.find((v) => v.id === r.us[0]);
+    const st = SPOT[u.si];
+    o.prep = u.st === 'away' && u.awPh === 'out' && u.turn > 0 && stnLeave(u) && !mrOnRoad(u);
+    const E = mrEdge('n');
+    let road = 0, far = -1, inb = -1, home = -1, minD = 1e9;
+    for (let k = 0; k < 60000 && home < 0; k++) {
+      step(0.1);
+      if (mrOnRoad(u)) road++;
+      if (u.awPh === 'out' || u.awPh === 'in') minD = Math.min(minD, Math.hypot(u.x - E.x[0], u.y - E.x[1]));
+      if (far < 0 && u.awPh === 'far') far = S.t;
+      if (inb < 0 && u.awPh === 'in') inb = S.t;
+      if (u.st === 'idle') home = S.t;
+    }
+    o.road = road > 10;
+    o.reachedEdge = minD < 1.01;
+    o.order = far > 0 && inb > far && home > inb;
+    o.atStn = Math.round(u.x) === st.x[0] && Math.round(u.y) === st.x[1];
+    o.done = !S.mr.length;
+    o.ok = o.sideE && o.sideN && o.sent && o.prep && o.road && o.reachedEdge && o.order && o.atStn && o.done;
+    return o;
+  })()`);
+})();
+check('69. 支援外縣市的車由車庫整裝出發、沿路開到北界／東界離開轄區，結束後由同一邊界開回分隊', mr69.ok, mr69);

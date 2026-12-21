@@ -318,6 +318,7 @@ function tacFire(inc, B, dt) {
       x.gh = 1;
       x.char = Math.max(x.char || 0, 0.68);
       x.soot = Math.max(x.soot || 0, 0.82); // 閃燃只發生在有牆、有頂的空間；可燃裝潢的門檻較低
+      tacSfx(B, 'fo');
       radio(inc, '安全官', tacNm(B, x.f, x.c) + '發生閃燃！');
       const crew = B.sq.some((q) => q.f === x.f && q.c === x.c && !q.down);
       if (crew) B.foN = (B.foN || 0) + 1;
