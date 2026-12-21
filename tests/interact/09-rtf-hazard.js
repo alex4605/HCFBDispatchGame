@@ -38,6 +38,7 @@ function rtfRun(mode) {
       if (mode === 'smoke' && R.pol.some((p) => !p.carry && p.f >= 0 && tacRtfSmoky(B, p.f, p.c) && p.mt <= 0)) polIn++;
     }
     o.lad = R.hz.lad ? R.hz.lad.kind || 'none' : '';
+    o.veh = !!(R.hz.lad && R.hz.lad.veh && R.hz.lad.veh.tier === 'aladder');
     o.ladAt = Math.round(ladAt * 0.05);
     o.smkDown = R.threats.some((x) => x.smkDown);
     o.barrGone = !R.hz.barr && !B.sbar;
@@ -79,6 +80,8 @@ const ok74 =
   r74.pump.blocked &&
   r74.nopump.closed &&
   r74.nopump.lad === 'assault' &&
+  r74.nopump.veh &&
+  !r74.pump.veh &&
   r74.smoke.closed &&
   r74.smoke.smkDown &&
   r74.smoke.polIn === 0 &&
@@ -89,7 +92,7 @@ const ok74 =
   arson74.quiet &&
   arson74.ringing;
 check(
-  '74. RTF 不卡關：樓梯路障時借幫浦車雙節梯、無幫浦車改請攻堅梯車、太高則破除路障；嫌犯困在濃煙中嗆倒改列傷患（員警不進煙熱區）；按警鈴可能縱火且警方不回報查無火煙',
+  '74. RTF 不卡關：樓梯路障時借幫浦車雙節梯、無幫浦車改請攻堅梯車（到場停外圍車位、特勤扛梯架設）、太高則破除路障；嫌犯困在濃煙中嗆倒改列傷患（員警不進煙熱區）；按警鈴可能縱火且警方不回報查無火煙',
   ok74,
   { ...r74, arson74 },
 );

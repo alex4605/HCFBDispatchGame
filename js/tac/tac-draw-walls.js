@@ -659,7 +659,7 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
         : l.kind === 'aerial'
           ? '🪜雲梯出入口'
           : l.kind === 'assault'
-            ? '🪜攻堅梯車'
+            ? '🪜攻堅梯'
             : l.pol
               ? '🪜警方借用雙節梯'
               : '🪜雙節梯出入口';

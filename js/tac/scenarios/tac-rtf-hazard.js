@@ -223,7 +223,18 @@ function tacRtfBarrStep(inc, B, R, hz, activeT, dt) {
   }
   if (hz.lad && hz.lad.eta > 0) {
     hz.lad.eta -= dt;
-    if (hz.lad.eta <= 0) tacRtfLadRaise(inc, B, hz);
+    if (hz.lad.eta <= 0) {
+      if (hz.lad.kind === 'assault' && !hz.lad.veh) {
+        // 攻堅梯車到場：跟其他警車一起停在外圍車位，特勤卸下梯具扛到窗下架設
+        hz.lad.veh = { id: 9001, tier: 'aladder', arrT: S.t };
+        hz.lad.eta = 20;
+        radio(
+          inc,
+          '維安特勤',
+          '攻堅梯車到場停靠外圍，卸下攻堅梯扛往' + tacNm(B, hz.lad.f, hz.lad.c) + '窗下架設（約 20 秒）！',
+        );
+      } else tacRtfLadRaise(inc, B, hz);
+    }
   }
   hz.chkT = (hz.chkT || 0) - dt;
   if (hz.chkT > 0) return;
@@ -372,6 +383,44 @@ function tacRtfHazDraw(g, G, B, vf, t) {
   }
   const L = hz.lad;
   if (!L || L.none) return;
+  // 特勤兩人扛著攻堅梯從梯車走到窗下（每層都看得到街道）
+  const V = L.veh;
+  if (V && L.eta > 0 && V.pkx !== undefined && S.t - V.arrT > 4) {
+    const wp = tacWinPt(G, L.c, L.side),
+      dv = TAC_SDV[L.side],
+      tx = wp[0] + dv[0] * 30,
+      ty = wp[1] + dv[1] * 30;
+    const u = Math.min(1, (S.t - V.arrT - 4) / 12);
+    // 沿建物外圍（封鎖線內側）繞行到窗下，不穿越建物
+    const at = tacRtfRingAt(G, [V.pkx, V.pky], [tx, ty], u);
+    const px = at[0],
+      py = at[1];
+    const ang = u < 1 ? at[2] : Math.atan2(-dv[1], -dv[0]);
+    const ur = tacPR(G.t),
+      ll = 28;
+    g.save();
+    g.translate(px, py);
+    g.rotate(ang);
+    g.strokeStyle = '#e2e8f0';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-ll / 2, -2.5);
+    g.lineTo(ll / 2, -2.5);
+    g.moveTo(-ll / 2, 2.5);
+    g.lineTo(ll / 2, 2.5);
+    for (let k = -ll / 2 + 2; k < ll / 2; k += 3.5) {
+      g.moveTo(k, -2.5);
+      g.lineTo(k, 2.5);
+    }
+    g.stroke();
+    for (const ox of [-ll * 0.38, ll * 0.38]) {
+      g.save();
+      g.translate(ox, 0);
+      tacRtfOfficer(g, 'swat', ur, { step: u < 1 ? Math.sin(S.t * 9 + ox) : 0, gun: null });
+      g.restore();
+    }
+    g.restore();
+  }
   if (L.eta > 0) {
     // 架梯中／車輛來的路上：窗口閃爍標示
     if (vf !== L.f) return;
@@ -381,36 +430,149 @@ function tacRtfHazDraw(g, G, B, vf, t) {
     g.font = '700 9px ' + FONT;
     g.textAlign = 'center';
     g.fillStyle = '#93c5fd';
-    g.fillText((L.kind === 'assault' ? '攻堅梯車到場 ' : '借用雙節梯 ') + Math.ceil(L.eta) + 's', wp[0], wp[1] - 10);
+    g.fillText(
+      (L.kind !== 'assault' ? '借用雙節梯 ' : L.veh ? '特勤架設攻堅梯 ' : '攻堅梯車到場 ') + Math.ceil(L.eta) + 's',
+      wp[0],
+      wp[1] - 10,
+    );
     g.restore();
     return;
   }
-  if (L.kind !== 'assault' || vf < L.f) return;
-  // 攻堅梯車：停在梯腳外側的深藍色車身＋車頂梯架
-  const wp = tacWinPt(G, L.c, L.side),
-    dv = TAC_SDV[L.side],
-    d = 34 + 66; // 梯腳外側、避開「攻堅梯車」標籤
-  const cx = wp[0] + dv[0] * d,
-    cy = wp[1] + dv[1] * d;
-  g.save();
-  g.translate(cx, cy);
-  g.rotate(Math.atan2(dv[1], dv[0]) + Math.PI / 2);
-  g.fillStyle = '#1e3a8a';
-  g.fillRect(-9, -15, 18, 30);
-  g.fillStyle = '#0f172a';
-  g.fillRect(-8, -15, 16, 7);
-  g.strokeStyle = '#cbd5e1';
-  g.lineWidth = 1.3;
-  g.strokeRect(-5, -4, 10, 17);
-  for (let y = -2; y < 13; y += 3) {
-    g.beginPath();
-    g.moveTo(-5, y);
-    g.lineTo(5, y);
-    g.stroke();
+}
+
+/** 攻堅梯車俯視圖（車頭朝 +x）：深藍車身、駕駛艙與警示燈、車頂長梯滑軌（梯具卸下後只剩空滑軌）、兩側特勤踏板 */
+function tacRtfLadTruck(g, len, wid, flash, T, ladOut) {
+  const hl = len / 2,
+    hw = wid / 2;
+  g.fillStyle = 'rgba(0,0,0,.36)';
+  scRR(g, -hl + 2, -hw + 2.2, len, wid, wid * 0.12);
+  g.fill();
+  // 輪胎（三軸）
+  g.fillStyle = '#0b0f14';
+  for (const x of [hl * 0.6, -hl * 0.35, -hl * 0.65]) {
+    g.fillRect(x - len * 0.05, -hw - 1, len * 0.1, 2.2);
+    g.fillRect(x - len * 0.05, hw - 1.2, len * 0.1, 2.2);
   }
-  g.fillStyle = Math.floor(t * 3) % 2 ? '#ef4444' : '#3b82f6';
-  g.fillRect(-7, -15, 4, 2);
-  g.fillStyle = Math.floor(t * 3) % 2 ? '#3b82f6' : '#ef4444';
-  g.fillRect(3, -15, 4, 2);
+  // 兩側特勤踏板（灰色防滑鋁板）
+  g.fillStyle = '#64748b';
+  g.fillRect(-hl * 0.55, -hw - 1.6, len * 0.5, 1.6);
+  g.fillRect(-hl * 0.55, hw, len * 0.5, 1.6);
+  // 車身
+  g.fillStyle = '#16233f';
+  scRR(g, -hl, -hw, len, wid, wid * 0.12);
+  g.fill();
+  // 駕駛艙（前段，較亮的海軍藍）＋擋風玻璃
+  g.fillStyle = '#1e3a8a';
+  scRR(g, hl * 0.42, -hw, hl * 0.58, wid, wid * 0.14);
+  g.fill();
+  g.fillStyle = 'rgba(186,230,253,.45)';
+  g.fillRect(hl * 0.8, -hw * 0.78, len * 0.045, wid * 0.78);
+  // 車頂警示燈條（紅藍交替）
+  const on = flash % 2;
+  g.fillStyle = on ? '#ef4444' : '#7f1d1d';
+  g.fillRect(hl * 0.5, -hw * 0.7, len * 0.035, wid * 0.32);
+  g.fillStyle = on ? '#1e3a8a' : '#3b82f6';
+  g.fillRect(hl * 0.5, hw * 0.38, len * 0.035, wid * 0.32);
+  // 車頂長梯滑軌（兩條銀色導軌），梯具還在車上時畫出踏棍並延伸過車頭（攻堅梯前端）
+  g.strokeStyle = '#94a3b8';
+  g.lineWidth = 1.1;
+  const r0 = -hl * 0.92,
+    r1 = ladOut ? hl * 0.4 : hl * 1.08,
+    y = hw * 0.34;
+  g.beginPath();
+  g.moveTo(r0, -y);
+  g.lineTo(r1, -y);
+  g.moveTo(r0, y);
+  g.lineTo(r1, y);
+  g.stroke();
+  if (!ladOut) {
+    g.strokeStyle = '#e2e8f0';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    for (let x = r0 + 2; x < r1; x += Math.max(2.4, len * 0.045)) {
+      g.moveTo(x, -y);
+      g.lineTo(x, y);
+    }
+    g.stroke();
+  } else {
+    // 梯具已卸下：滑軌上的固定座
+    g.fillStyle = '#475569';
+    for (const x of [-hl * 0.7, -hl * 0.1]) g.fillRect(x - 1, -y - 1, 2, y * 2 + 2);
+  }
+  // 車尾門與「維安特勤」字樣
+  g.fillStyle = '#0f172a';
+  g.fillRect(-hl, -hw * 0.8, len * 0.03, wid * 0.8 * 2);
+  g.fillStyle = 'rgba(248,250,252,.85)';
+  g.font = '700 ' + Math.max(4.5, wid * 0.22).toFixed(1) + 'px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.save();
+  g.translate(-hl * 0.45, 0);
+  // 車頭朝左時字會倒過來：轉正
+  const tf = g.getTransform ? g.getTransform() : null;
+  if (tf && tf.a < 0) g.rotate(Math.PI);
+  g.fillText('維安特勤', 0, 0);
   g.restore();
+}
+
+/** 沿建物外圍矩形（外擴 m）由 a 走到 b，回傳進度 u 時的 [x, y, 前進方向] */
+function tacRtfRingAt(G, a, b, u) {
+  const m = 22,
+    x0 = G.bx - m,
+    y0 = G.by - m,
+    x1 = G.bx + G.bw + m,
+    y1 = G.by + G.bh + m,
+    W = x1 - x0,
+    H = y1 - y0,
+    P = 2 * (W + H);
+  const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // 投影到外圍矩形上，回傳周長座標（左上角起順時針）
+  const proj = (p) => {
+    const x = cl(p[0], x0, x1),
+      y = cl(p[1], y0, y1);
+    const d = [y - y0, x1 - x, y1 - y, x - x0],
+      k = d.indexOf(Math.min(...d));
+    return k === 0 ? x - x0 : k === 1 ? W + (y - y0) : k === 2 ? W + H + (x1 - x) : 2 * W + H + (y1 - y);
+  };
+  const at = (sv) => {
+    const v = ((sv % P) + P) % P;
+    if (v <= W) return [x0 + v, y0];
+    if (v <= W + H) return [x1, y0 + v - W];
+    if (v <= 2 * W + H) return [x1 - (v - W - H), y1];
+    return [x0, y1 - (v - 2 * W - H)];
+  };
+  const sa = proj(a),
+    sb = proj(b);
+  let d = (((sb - sa) % P) + P) % P;
+  if (d > P / 2) d -= P;
+  // 路線：起點 → 外圍矩形 → 沿外圍 → 終點
+  const pts = [a, at(sa)];
+  const corners = [0, W, W + H, 2 * W + H].map((c) => c);
+  const steps = [];
+  for (const c of corners)
+    for (const cc of [c, c + P, c - P]) {
+      const off = cc - sa;
+      if ((d > 0 && off > 0 && off < d) || (d < 0 && off < 0 && off > d)) steps.push(off);
+    }
+  steps.sort((p, q) => (d > 0 ? p - q : q - p));
+  for (const off of steps) pts.push(at(sa + off));
+  pts.push(at(sb), b);
+  let tot = 0;
+  const seg = [];
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    seg.push(l);
+    tot += l;
+  }
+  let r = u * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (r <= seg[i] || i === seg.length - 1) {
+      const f = seg[i] ? Math.min(1, r / seg[i]) : 1,
+        p = pts[i],
+        q = pts[i + 1];
+      return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, Math.atan2(q[1] - p[1], q[0] - p[0])];
+    }
+    r -= seg[i];
+  }
+  return [b[0], b[1], 0];
 }
