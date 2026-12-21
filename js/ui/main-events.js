@@ -66,6 +66,7 @@ const MAIN_CLICK = [
   'flt',
   'stnv',
   'tctab',
+  'depotx',
   'cert',
   'emsx',
   'newst',
@@ -157,6 +158,13 @@ function handleHqClick(D) {
   }
   if (D.dtab) {
     dTab = D.dtab;
+    dirty();
+    ui();
+    return true;
+  }
+  if (D.depotx) {
+    const e = depotExpand();
+    msg = e || '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[S.depotBuild.lv].bays + ' 個';
     dirty();
     ui();
     return true;

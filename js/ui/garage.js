@@ -681,7 +681,7 @@ function garageRender() {
             ' 送訓練中心保養廠施工（共支出 ' +
             fmtMoney(bs.totCost) +
             '；同時施工 ' +
-            (typeof DEPOT_BAYS === 'number' ? DEPOT_BAYS : 3) +
+            (typeof depotBays === 'function' ? depotBays() : 3) +
             ' 輛，其餘排隊）';
           msg = GAR.notice;
           dirty();

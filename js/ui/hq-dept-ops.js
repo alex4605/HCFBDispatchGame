@@ -268,12 +268,19 @@ function drawDeptRescue(g, W, H, t) {
     const u = D.on[k],
       x = tx + k * pw;
     hqBox(g, x, py, pw - 4, 26, u ? '#3f2d12' : '#1f2937', u ? '#f59e0b' : 'rgba(255,255,255,.12)', 2);
-    hqTxt(g, u ? String(u.cs).slice(-5) : '空車位', x + (pw - 4) / 2, py + 10, u ? '#fde68a' : '#64748b', 6.5);
+    hqTxt(
+      g,
+      u ? String(u.cs).slice(pw < 26 ? -2 : -5) : pw < 26 ? '空' : '空車位',
+      x + (pw - 4) / 2,
+      py + 10,
+      u ? '#fde68a' : '#64748b',
+      6.5,
+    );
     if (u) {
       const p = depotProg(u);
       g.fillStyle = '#f59e0b';
       g.fillRect(x + 3, py + 18, (pw - 10) * Math.max(0.05, p), 3);
-      hqTxt(g, u.oosReason, x + (pw - 4) / 2, py + 25, 'rgba(253,230,138,.7)', 5.5);
+      if (pw >= 26) hqTxt(g, u.oosReason, x + (pw - 4) / 2, py + 25, 'rgba(253,230,138,.7)', 5.5);
     }
   }
 

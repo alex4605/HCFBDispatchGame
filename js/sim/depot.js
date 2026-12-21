@@ -1,8 +1,43 @@
 // 訓練中心保養廠（楠林消防學校旁，與訓練中心同一廳舍辦公）
 // 局本部災害搶救科照舊負責規劃、採購與改裝設計；實際的維修、保養、大修與改裝施工都送到保養廠做。
-// 保養廠同時只能施工 DEPOT_BAYS 輛，其餘依送廠先後排隊，排隊中的車報停計時不動（只讀寫車輛欄位 u.dq，不用亂數）
+// 保養廠同時能施工的車數看擴建等級（3／5／7／9 個車位），其餘依送廠先後排隊，排隊中的車報停計時不動
+// （只讀寫車輛欄位 u.dq 與 S.depotLv、S.depotBuild，不用亂數）
 'use strict';
-const DEPOT_BAYS = 3;
+/** 擴建等級：車位數、工程費（萬）、工期（天）、每日維護（萬） */
+const DEPOT_TIERS = [
+  { bays: 3, cost: 0, days: 0, upkeep: 0, n: '原有廠房' },
+  { bays: 5, cost: 450, days: 1, upkeep: 6, n: '加蓋兩個車位與舉升機' },
+  { bays: 7, cost: 800, days: 2, upkeep: 12, n: '擴建第二棟廠房' },
+  { bays: 9, cost: 1200, days: 2, upkeep: 18, n: '增設烤漆房與夜間班' },
+];
+/** 目前車位數 */
+function depotBays() {
+  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) | 0)].bays;
+}
+/** 擴建工程的每日維護費（economy.js 併入廳舍維護） */
+function depotUpkeep() {
+  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) | 0)].upkeep;
+}
+/** 發包下一級擴建：扣工程費，工期滿後跨日完工（施工期間車位數不變）；回傳錯誤訊息或空字串 */
+function depotExpand() {
+  const lv = S.depotLv | 0,
+    T = DEPOT_TIERS[lv + 1];
+  if (!T) return '保養廠已擴建到最大規模';
+  if (S.depotBuild) return '擴建工程施工中';
+  if (S.money < T.cost) return '經費不足（需 ' + fmtMoney(T.cost) + '）';
+  S.money -= T.cost;
+  if (typeof acctLog === 'function') acctLog('depot', -T.cost);
+  S.depotBuild = { lv: lv + 1, done: S.day + T.days };
+  return '';
+}
+/** 跨日：擴建工程完工 */
+function depotDaily() {
+  const B = S.depotBuild;
+  if (!B || S.day < B.done) return;
+  S.depotLv = B.lv;
+  delete S.depotBuild;
+  msg = '🔧 訓練中心保養廠擴建完工：車位增為 ' + depotBays() + ' 個';
+}
 /** 要進保養廠的報停原因（常訓報停、清消、報廢等留在分隊或不需維修） */
 const DEPOT_WHY = {
   故障送修: 1,
@@ -33,8 +68,9 @@ function depotTick() {
     } else if (u.dq !== undefined) delete u.dq;
   }
   list.sort((a, b) => a.dq - b.dq || a.id - b.id);
-  DEPOT_ON = new Set(list.slice(0, DEPOT_BAYS).map((u) => u.id));
-  DEPOT_Q = list.slice(DEPOT_BAYS).map((u) => u.id);
+  const n = depotBays();
+  DEPOT_ON = new Set(list.slice(0, n).map((u) => u.id));
+  DEPOT_Q = list.slice(n).map((u) => u.id);
 }
 /** 排隊等車位中（報停計時暫停） */
 function depotWaiting(u) {
@@ -45,7 +81,7 @@ function depotState() {
   const byId = new Map(S.units.map((u) => [u.id, u]));
   const on = [...DEPOT_ON].map((id) => byId.get(id)).filter((u) => u && depotNeeds(u));
   const q = DEPOT_Q.map((id) => byId.get(id)).filter((u) => u && depotNeeds(u));
-  return { on, q, bays: DEPOT_BAYS };
+  return { on, q, bays: depotBays() };
 }
 /** 改裝完成後送保養廠施工（待命中的車才送；出勤中的車回隊後由玩家再按） */
 function depotRefit(u) {

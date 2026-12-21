@@ -25,6 +25,7 @@ function step0(dt) {
     if (typeof councilDaily === 'function') councilDaily();
     if (typeof termDaily === 'function') termDaily();
     if (typeof syncDaily === 'function') syncDaily();
+    if (typeof depotDaily === 'function') depotDaily();
     if (typeof econDailyTick === 'function') econDailyTick();
     if (typeof sdayDaily === 'function') sdayDaily();
     if (typeof pubDaily === 'function') pubDaily();

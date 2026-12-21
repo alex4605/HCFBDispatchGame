@@ -433,6 +433,10 @@ interface GameState {
   donDone: any[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
+  /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／9 個車位） */
+  depotLv?: number;
+  /** 施工中的保養廠擴建工程：完工等級與完工日 */
+  depotBuild?: { lv: number; done: number };
   fleetLast?: number;
   cert?: {
     open: Record<string, number>;

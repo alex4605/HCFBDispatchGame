@@ -50,12 +50,13 @@ function tcLotLabel(F, c, u, v, s, col, sz) {
   ctx.fillText(s, x * c, y * c);
 }
 
-/** 保養廠（剖面俯視，屋頂拿掉）：三個車位與舉升機、內牆工具櫃、尾端辦公室與料件庫，捲門朝路全開 */
+/** 保養廠（剖面俯視，屋頂拿掉）：車位（3～9 個，看擴建等級）與舉升機、內牆工具櫃、尾端辦公室與料件庫，捲門朝路全開 */
 function tcDepotDraw(F, c) {
   const L = F.len * c,
     h = TC_DEPOT_V * c,
     bayL = L * 0.8,
-    bw = bayL / 3;
+    N = depotBays(),
+    bw = bayL / N;
   ctx.fillStyle = '#3b3f45';
   ctx.fillRect(0, 0, L, h);
   ctx.fillStyle = '#9aa3ad';
@@ -64,27 +65,27 @@ function tcDepotDraw(F, c) {
   ctx.fillRect(L - c * 0.025, 0, c * 0.025, h);
   ctx.fillRect(bayL, 0, c * 0.02, h);
   ctx.fillStyle = '#6b7280';
-  for (let i = 0; i < 3; i++) ctx.fillRect(i * bw + c * 0.05, 0, bw - c * 0.1, c * 0.018);
+  for (let i = 0; i < N; i++) ctx.fillRect(i * bw + bw * 0.12, 0, bw * 0.76, c * 0.018);
   ctx.strokeStyle = 'rgba(250,204,21,.6)';
   ctx.lineWidth = Math.max(1, c * 0.006);
-  for (let i = 0; i <= 3; i++) {
+  for (let i = 0; i <= N; i++) {
     ctx.beginPath();
     ctx.moveTo(i * bw + c * 0.02, c * 0.03);
     ctx.lineTo(i * bw + c * 0.02, h - c * 0.05);
     ctx.stroke();
   }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < N; i++) {
     const cx = (i + 0.5) * bw;
     ctx.fillStyle = '#2563eb';
     for (const sx of [-1, 1])
       for (const sy of [0.12, 0.38]) ctx.fillRect(cx + sx * bw * 0.3 - c * 0.012, c * sy, c * 0.024, c * 0.03);
     ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(cx - bw * 0.4, h - c * 0.07, c * 0.08, c * 0.03);
+    ctx.fillRect(cx - bw * 0.4, h - c * 0.07, bw * 0.3, c * 0.03);
     ctx.fillStyle = '#78716c';
-    ctx.fillRect(cx + bw * 0.1, h - c * 0.065, c * 0.12, c * 0.025);
+    ctx.fillRect(cx + bw * 0.1, h - c * 0.065, bw * 0.3, c * 0.025);
     ctx.fillStyle = 'rgba(0,0,0,.22)';
     ctx.beginPath();
-    ctx.ellipse(cx, c * 0.28, c * 0.05, c * 0.03, 0.4, 0, TAU);
+    ctx.ellipse(cx, c * 0.28, Math.min(c * 0.05, bw * 0.25), c * 0.03, 0.4, 0, TAU);
     ctx.fill();
   }
   // 尾端辦公室與料件庫：辦公桌、輪胎堆
@@ -200,13 +201,13 @@ function tcDepotCars(F, c, T) {
   if (typeof depotState !== 'function') return null;
   const D = depotState();
   const ppm = c / 35,
-    bw = (F.len * c * 0.8) / 3;
-  D.on.slice(0, 3).forEach((u, i) => {
+    bw = (F.len * c * 0.8) / D.bays;
+  D.on.forEach((u, i) => {
     const x = (i + 0.5) * bw,
       y = TC_DEPOT_V * c * 0.5;
     let [L, W] = typeof tacVehDim === 'function' ? tacVehDim(u.code, ppm * 1.1, 0, u) : [c * 0.2, c * 0.07];
     L = Math.min(L, TC_DEPOT_V * c * 0.82);
-    W = Math.min(W, c * 0.13);
+    W = Math.min(W, c * 0.13, bw * 0.6);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 2);

@@ -14,7 +14,7 @@ function drawTCView() {
   if (!cv) return;
   const CW = cv.clientWidth || 340;
   const s = Math.max(1, Math.min(1.35, CW / 270));
-  const H = TC_TAB === 'depot' ? 200 : 176;
+  const H = TC_TAB === 'depot' ? 24 + Math.ceil(depotBays() / tcDepotCols(depotBays())) * 176 : 176;
   const CH = Math.round(H * s);
   if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
   const W = CW / s;
@@ -33,7 +33,11 @@ function drawTCView() {
   else drawTCClass(g, W, H, t);
 }
 
-/** 保養廠內部：後牆工具板、工具櫃、輪胎架、空壓機；三個車位各有舉升機，施工中的車與技士；門口排隊的車 */
+/** 保養廠內部每排車位數：3 個車位一排；擴建後一排最多 5 個 */
+function tcDepotCols(n) {
+  return n <= 5 ? n : Math.ceil(n / 2);
+}
+/** 保養廠內部：後牆工具板、工具櫃、輪胎架、空壓機；每個車位有舉升機，施工中的車與技士 */
 function drawTCDepotIn(g, W, H, t) {
   g.fillStyle = '#2b2f35';
   g.fillRect(0, 0, W, H);
@@ -52,8 +56,9 @@ function drawTCDepotIn(g, W, H, t) {
   hqTxt(g, '訓練中心保養廠', 6, 7, '#fde68a', 7, 'left');
   const D = typeof depotState === 'function' ? depotState() : { on: [], q: [], bays: 3 };
   hqTxt(g, '施工 ' + D.on.length + ' / ' + D.bays + '・排隊 ' + D.q.length, W - 6, 7, '#e2e8f0', 6.5, 'right');
-  const bw = (W - 16) / 3;
-  for (let i = 0; i < 3; i++) {
+  const cols = tcDepotCols(D.bays),
+    bw = (W - 16) / cols;
+  for (let i = 0; i < cols; i++) {
     const x = 8 + i * bw;
     hqBox(g, x + 2, 12, 16, 7, '#b91c1c', 'rgba(0,0,0,.4)', 1);
     g.fillStyle = '#94a3b8';
@@ -68,11 +73,11 @@ function drawTCDepotIn(g, W, H, t) {
     g.fill();
   }
   hqBox(g, W - 9, 30, 7, 14, '#1d4ed8', null, 1);
-  // 三個車位
-  const top = 24,
-    bh = H - top - 24;
-  for (let i = 0; i < 3; i++) {
-    const x = 8 + i * bw,
+  // 車位（擴建後每排最多 5 個，多的排第二排）
+  const bh = 152;
+  for (let i = 0; i < D.bays; i++) {
+    const top = 24 + Math.floor(i / cols) * 176,
+      x = 8 + (i % cols) * bw,
       cx = x + bw / 2;
     g.strokeStyle = 'rgba(250,204,21,.55)';
     g.lineWidth = 1;
@@ -138,7 +143,7 @@ function drawTCDepotIn(g, W, H, t) {
     // 車位看板：車號、原因、進度
     const p = typeof depotProg === 'function' ? depotProg(u) : 0.5;
     hqBox(g, x + 4, top + bh + 3, bw - 8, 17, '#1c1917', '#f59e0b', 2);
-    hqTxt(g, String(u.cs) + '・' + why, cx, top + bh + 8.5, '#fde68a', 6);
+    hqTxt(g, bw < 80 ? String(u.cs) : String(u.cs) + '・' + why, cx, top + bh + 8.5, '#fde68a', 6);
     g.fillStyle = '#f59e0b';
     g.fillRect(x + 8, top + bh + 14, (bw - 16) * Math.max(0.04, p), 3);
   }
@@ -246,6 +251,7 @@ function tcDepotHTML() {
     '<div class="sub">與訓練中心同一廳舍辦公。局本部災害搶救科照舊負責規劃、採購與改裝設計；故障送修、事故大修、大修延役、例行保養與改裝施工都在這裡做，同時只能施工 ' +
     D.bays +
     ' 輛，其餘依送廠先後排隊（排隊中修理時間不會減少）。</div>';
+  h += tcDepotExpandHTML(D);
   h += '<div class="hd mt">施工中（' + D.on.length + ' / ' + D.bays + '）</div>';
   if (!D.on.length) h += '<div class="sub">車位空著。</div>';
   for (const u of D.on)
@@ -274,4 +280,50 @@ function tcDepotHTML() {
       ' 秒</span></div>';
   });
   return h;
+}
+
+/** 保養廠擴建卡：目前規模、施工中的工程、下一級的費用／工期／維護費；排隊多時提醒 */
+function tcDepotExpandHTML(D) {
+  const lv = S.depotLv | 0,
+    T = DEPOT_TIERS[lv + 1],
+    B = S.depotBuild;
+  let h =
+    '<div class="trlv"><div class="row" style="padding:0"><b>🏗️ 廠房規模：' +
+    DEPOT_TIERS[lv].n +
+    '（' +
+    D.bays +
+    ' 個車位）</b></div>';
+  if (B)
+    h +=
+      '<div class="sub">擴建工程施工中：' +
+      DEPOT_TIERS[B.lv].n +
+      '，預計第 ' +
+      (B.done + 1) +
+      ' 天開工前完工（車位增為 ' +
+      DEPOT_TIERS[B.lv].bays +
+      ' 個）。施工期間照常維修。</div>';
+  else if (T)
+    h +=
+      '<div class="row" style="padding:4px 0 0"><span class="sub">下一級：' +
+      T.n +
+      '，車位 ' +
+      D.bays +
+      ' → ' +
+      T.bays +
+      '・工期 ' +
+      T.days +
+      ' 天・每日維護 ' +
+      fmtMoney(T.upkeep) +
+      '</span><button data-depotx="1"' +
+      (S.money < T.cost ? ' disabled' : '') +
+      '>擴建（' +
+      fmtMoney(T.cost) +
+      '）</button></div>';
+  else h += '<div class="sub">已擴建到最大規模。</div>';
+  if (!B && T && D.q.length >= Math.max(2, D.bays - 1))
+    h +=
+      '<div class="note" style="margin-top:4px">⚠️ 排隊 ' +
+      D.q.length +
+      ' 輛：車隊變大後送修量跟著增加，考慮擴建廠房。</div>';
+  return h + '</div>';
 }

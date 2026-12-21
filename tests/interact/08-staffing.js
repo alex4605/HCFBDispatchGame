@@ -242,3 +242,39 @@ const mr69 = (() => {
   })()`);
 })();
 check('69. 支援外縣市的車由車庫整裝出發、沿路開到北界／東界離開轄區，結束後由同一邊界開回分隊', mr69.ok, mr69);
+
+// 70. 保養廠：車位滿了依送廠先後排隊、排隊中修理時間不動；擴建扣工程費、施工中不能重複發包，跨日完工後車位增加、排隊的車開始施工；維護費併入廳舍維護
+const dep70 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    const us = S.units.filter((u) => u.st === 'idle' && u.code !== '艇').slice(0, 5);
+    us.forEach((u, i) => { u.st = 'oos'; u.oosT = 999; u.oosReason = '故障送修'; S.t += 0.01; depotTick(); });
+    const D0 = depotState();
+    o.bays0 = D0.bays === 3 && D0.on.length === 3 && D0.q.length === 2;
+    o.fifo = D0.q[0] === us[3] && D0.q[1] === us[4];
+    const t4 = us[4].oosT;
+    step(1);
+    o.waitFrozen = us[4].oosT === t4 && us[0].oosT < 999;
+    S.money = 5000;
+    const b0 = econDailyBudget(S.day, S.rep, S.nst).bld;
+    o.err0 = depotExpand() === '';
+    o.paid = S.money === 5000 - DEPOT_TIERS[1].cost;
+    o.noDouble = depotExpand() === '擴建工程施工中';
+    const dn = S.depotBuild.done;
+    o.stillThree = depotBays() === 3;
+    for (let k = 0; k < 20000 && S.day <= dn; k++) step(0.5);
+    const D1 = depotState();
+    o.done = S.depotLv === 1 && !S.depotBuild && D1.bays === 5 && D1.on.includes(us[3]) && D1.on.includes(us[4]);
+    o.upkeep = econDailyBudget(S.day, S.rep, S.nst).bld - b0 === DEPOT_TIERS[1].upkeep;
+    S.money = 0;
+    o.poor = /經費不足/.test(depotExpand());
+    o.ok = o.bays0 && o.fifo && o.waitFrozen && o.err0 && o.paid && o.noDouble && o.stillThree && o.done && o.upkeep && o.poor;
+    return o;
+  })()`);
+})();
+check(
+  '70. 保養廠車位滿就排隊（修理時間暫停）；擴建扣款、不重複發包、跨日完工後車位 3 → 5，排隊車開始施工並加計維護費',
+  dep70.ok,
+  dep70,
+);

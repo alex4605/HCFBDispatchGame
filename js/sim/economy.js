@@ -43,8 +43,8 @@ function econDailyBudget(day, rep, nst) {
   const extraDisp = Math.max(0, (cc.disp | 0) - 1);
   const nurse = cc.nurse | 0;
   const upkeep = extraDisp * ECON.ccDispUpkeep + nurse * ECON.ccNurseUpkeep;
-  // 分隊廳舍維護與折舊：分隊越多，房子越多要修
-  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0);
+  // 分隊廳舍維護與折舊：分隊越多，房子越多要修（保養廠擴建後的維護費也算在這裡）
+  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0) + (typeof depotUpkeep === 'function' ? depotUpkeep() : 0);
   return {
     day: d,
     base,
