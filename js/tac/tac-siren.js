@@ -575,6 +575,7 @@ function sirenAmbStn(si) {
     prep++;
     if (!sirenEngOn.has(u.id)) {
       sirenEngOn.add(u.id);
+      sfxRollDoor();
       sfxEngineStart(((u.id % 5) - 2) / 4);
     }
   }
@@ -641,6 +642,7 @@ function sirenAmb(live) {
   const stn = live && !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
   if (!live || (TAC.open && !(B && B.cells))) {
     sirenEngOn.clear();
+    sfxAmbMuffle(false);
     sfxAmbTick(null);
     return;
   }
@@ -654,7 +656,9 @@ function sirenAmb(live) {
     return;
   }
   const lv = B ? sirenAmbTac(B) : stn ? sirenAmbStn(selStn) : sirenAmbMap();
-  sfxAmbTick(sirenAddWx(lv, stn));
+  const all = sirenAddWx(lv, stn);
+  if (!B) sfxAmbMuffle(false);
+  sfxAmbTick(B ? tacSmokeAmb(B, all) : all);
 }
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {

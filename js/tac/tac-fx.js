@@ -267,6 +267,7 @@ function tfxCaption(g, a, L) {
 }
 /** 每幀最後：閃光與震動（所有戰術畫面共用） */
 function tacFxFrame() {
+  tacQuakeStep();
   const now = performance.now(),
     f = TFX.flash;
   if (f && now - f.t < f.d) {

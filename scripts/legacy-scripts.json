@@ -93,6 +93,8 @@
   "js/tac/tac-core.js",
   "js/tac/tac-say.js",
   "js/tac/tac-sky.js",
+  "js/tac/tac-fire-fx.js",
+  "js/tac/tac-tic.js",
   "js/tac/tac-boom.js",
   "js/tac/tac-fx.js",
   "js/tac/tac-init.js",

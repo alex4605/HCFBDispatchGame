@@ -482,13 +482,14 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
         const pushed = !!B.ppv,
           nP = pushed ? 5 : 3,
           rng2 = pushed ? 52 : 30;
+        const puff = tacSmokeCol(x).puff;
         if (x.s > 0.05 || x.h > 0.2)
           for (let k = 0; k < nP; k++) {
             const ph = (T * (pushed ? 1.5 : 0.6) + k / nP) % 1;
             g.fillStyle =
               x.h > 0.5 && k === 0
                 ? 'rgba(255,120,40,' + (0.6 * (1 - ph)).toFixed(2) + ')'
-                : 'rgba(120,122,128,' + ((x.s * 0.6 + 0.1) * (1 - ph)).toFixed(3) + ')';
+                : 'rgba(' + puff + ',' + ((x.s * 0.6 + 0.1) * (1 - ph)).toFixed(3) + ')';
             g.beginPath();
             const spr = pushed ? 0.12 : 0.3;
             g.arc(

@@ -38,6 +38,7 @@ const TAC_CLICK = [
   'telev',
   'tspd',
   'tsnd',
+  'ttic',
   'text',
   'tret',
   'twsp',
@@ -156,6 +157,13 @@ document.getElementById('tac').addEventListener('click', (e) => {
   if (D.troad) {
     TAC.road = !TAC.road;
     TAC.rv = null;
+    tTopH = '';
+    tacUI();
+    return;
+  }
+  if (D.ttic) {
+    const ic = S.inc.find((i) => i.id === TAC.id);
+    if (ic && ic.tac) tacTicToggle(ic.tac);
     tTopH = '';
     tacUI();
     return;
@@ -437,6 +445,8 @@ document.addEventListener('keydown', (e) => {
     paused = !paused;
     if (!paused) TAC.pmsg = '';
     $('btnPause').textContent = paused ? '繼續' : '暫停';
+  } else if (k === '0') {
+    tacTicToggle(inc.tac);
   } else if (/^[1-9]$/.test(k)) {
     const q = inc.tac.sq[+k - 1];
     if (q) tacSel(inc.tac, q.u);

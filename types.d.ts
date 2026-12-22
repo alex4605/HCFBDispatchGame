@@ -893,6 +893,8 @@ interface TacticalUIState {
   hits: any[];
   spd: number;
   autoPause: boolean;
+  /** 熱顯像視角開關 */
+  tic?: boolean;
   ms: Array<number | string>;
   vf?: number;
   tab?: string;
@@ -1944,6 +1946,9 @@ declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
 declare function sfxBlast(big?: number, far?: boolean): void;
 declare function sfxCollapse(big?: number, far?: boolean): void;
+declare function sfxQuake(big?: number): void;
+declare function sfxRollDoor(): void;
+declare function sfxAmbMuffle(on: boolean): void;
 declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
 declare function sfxAmbTick(
   lv: {

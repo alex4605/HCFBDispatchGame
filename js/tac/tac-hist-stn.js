@@ -137,6 +137,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   }
 
   tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T);
+  tacSkyHistStn(g, inc, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
 
   const Bs = tacHistBoards(inc);
 
@@ -184,6 +185,8 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   else if (stnKey === 'air') tacHistStnAir(g, W, H, inc, T, X);
   else if (stnKey === 'family') tacHistStnFamily(g, W, H, inc, T, X);
   else if (stnKey === 'lz') tacHistStnLz(g, W, H, inc, T, X);
+
+  tacSkyHistStnRain(g, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
 
   // 站點視圖底部即時無線電 Chatter 條
   const rY = H - radioH - 6;

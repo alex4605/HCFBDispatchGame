@@ -290,6 +290,8 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     for (const a of R.ambActors) tacHistDrawStreetAmb(g, G, a, T);
   }
 
+  tacSkyHistOv(g, inc, G, W, hdrH, botAreaY);
+
   // 8) 繪製外圍 8 個參數化可運用空間（含真實街景底紋、專屬地標標記與 9 種站點徽章）
   const activeStn = (HS.drag && HS.drag.stnKey) || M.selStn;
   for (const sp of M.spaces) {

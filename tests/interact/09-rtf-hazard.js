@@ -311,3 +311,114 @@ check(
   sky85.ok,
   sky85,
 );
+
+// ===== 86. 火與水的細節、熱顯像與濃煙、地震、淹水（js/tac/tac-fire-fx.js、tac-tic.js）=====
+const fx86 = (() => {
+  const sb = createAppSandbox({ seed: 86 });
+  return sb.run(`(() => {
+    const o = {};
+    let clock = 100000;
+    performance.now = () => clock;
+    const inc = spawnK({ k: 'mfire' });
+    inc.rev = true;
+    S.spawn = 999;
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let i = 0; i < 60000 && !(inc.tac && inc.tac.sq.length >= 3); i++) { step(0.05); if (inc.rev && !inc.tac) tacInit(inc); }
+    const B = inc.tac;
+    SKYFX.on = true;
+    TAC.open = true; TAC.id = inc.id; TAC.B = B; TAC.vf = B.bf; TAC.road = false;
+    let used = 0;
+    const r0 = rng;
+    rng = () => { used++; return r0(); };
+    const n = B.L.N.find((a) => a.wins && a.wins.length && a.ty === 'room'), c = n.c, x = tacCel(B, B.bf, c);
+    // 煙：燒旺時黑、射水幾秒後轉白、停水慢慢變回來
+    Object.assign(x, { h: 0.9, s: 0.7, v: 1, bd: 1, wet: 0, vic: 1, srch: 0 });
+    const lum = () => +tacSmokeCol(x).puff.split(',')[0];
+    S.t += 20; lum(); S.t += 20;
+    const black = lum();
+    x.wet = 1; for (let i = 0; i < 4; i++) { S.t += 1; lum(); }
+    const white = lum();
+    x.wet = 0; S.t += 3;
+    const back = lum();
+    o.smoke = black < 80 && white > 190 && back < white && back > black;
+    const cnt = { fire: 0, steam: 0 }, fg = tacFlameGlow, em = tacEmbers;
+    tacFlameGlow = (...a) => { cnt.fire++; fg(...a); };
+    let ember = 0;
+    tacEmbers = (...a) => { ember++; em(...a); };
+    const G = tacGeo(B), g = tctx;
+    for (const y of B.cells) if (y !== x) y.h = 0;
+    B.exp = B.exp || {};
+    const e0 = { ...B.exp };
+    for (const s of TAC_SIDES) B.exp[s] = 0;
+    tacFireFx(g, B, G, B.bf);
+    const tongue = cnt.fire;
+    o.tongue = tongue > 0 && ember === n.wins.length;
+    B.exp.n = 0.6; cnt.fire = 0;
+    tacFireFx(g, B, G, B.bf);
+    o.brand = cnt.fire > tongue;
+    x.v = 0; B.exp.n = 0; cnt.fire = 0;
+    tacFireFx(g, B, G, B.bf);
+    o.closed = cnt.fire === 0;
+    tacFlameGlow = fg; tacEmbers = em; Object.assign(B.exp, e0);
+    // 熱顯像：只有在屋內、有 TIC 的小組能開；沒搜到的人不畫，搜到的才畫；隔著關上的門看不到
+    const q = B.sq.find((a) => a.ty !== 'robot');
+    Object.assign(q, { f: -1, down: 0, vcfg: { ...(q.vcfg || {}), ticLv: 1 } });
+    TAC.sq = q.u;
+    o.out = !tacTicBtn(B) && (tacTicToggle(B), !TAC.tic);
+    Object.assign(q, { f: B.bf, c });
+    tacTicToggle(B);
+    o.on = TAC.tic && /熱顯像中/.test(tacTicBtn(B)) && tacTicOn(B, B.bf) === q && !tacTicOn(B, B.bf + 1);
+    q.vcfg.ticLv = 0; o.noTic = !tacTicOn(B, B.bf); q.vcfg.ticLv = 1;
+    let sig = [];
+    const spr = skySpr;
+    skySpr = (...a) => { sig.push(a[0]); return spr(...a); };
+    Object.assign(x, { h: 0, gh: 0 });
+    const look = () => { sig = []; tacTicDraw(g, B, G, B.bf); return sig.length; };
+    x.vic = 0; const none = look();
+    x.vic = 1; x.srch = 0; const hid = look();
+    x.srch = 1; const seen = look();
+    skySpr = spr;
+    o.fog = none === hid && seen > hid;
+    const see = tacTicSee(B, q);
+    o.wall = see.has(c) && [...see].every((a) => a === c || tacNb(B, q.f, c).includes(a)) && see.size < B.L.N.length;
+    // 濃煙裡：呼吸聲、其他聲音變小
+    x.s = 0.9;
+    const lv = tacSmokeAmb(B, { fire: 0.8, pass: 1 });
+    o.ear = lv.breath > 0.5 && lv.fire < 0.8 && lv.pass === 1;
+    x.s = 0.1;
+    o.clear = tacSmokeAmb(B, { fire: 0.8 }).fire === 0.8;
+    // 地震：每次只搖一下、有聲音
+    let rum = 0;
+    const qk = sfxQuake, cur0 = (S.sday = S.sday || {}).cur;
+    sfxQuake = () => rum++;
+    S.sday.cur = { k: 'quake', lv: 1, t0: S.t, t1: S.t + 99 };
+    TFX.shake = null;
+    const snap = JSON.stringify(B.cells);
+    for (let i = 0; i < 12; i++) { drawTac(); clock += 400; }
+    o.quake = rum === 1 && !!tacQuake;
+    S.sday.cur = { k: 'quake', lv: 0, t0: S.t + 1, t1: S.t + 99 };
+    S.t += 1; drawTac();
+    o.after = rum === 2;
+    S.sday.cur = cur0; sfxQuake = qk;
+    o.pure = used === 0 && JSON.stringify(B.cells) === snap;
+    TAC.tic = false;
+    rng = r0;
+    // 淹水：水退就不畫
+    const f = spawnK({ k: 'flood' });
+    f.rev = true; tacInit(f);
+    let fills = 0;
+    const F = f.tac, fk = new Proxy(g, { get: (t, k) => (k === 'fillRect' ? () => { fills++; } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]), set: (t, k, v) => ((t[k] = v), true) });
+    TAC.id = f.id; TAC.B = F; TAC.vf = 0;
+    F.water.floodLv = 0.85; tacFloodDraw(fk, F, tacGeo(F)); const wet = fills;
+    fills = 0; F.water.floodLv = 0; tacFloodDraw(fk, F, tacGeo(F));
+    o.flood = wet > 3 && fills === 0;
+    TAC.open = false;
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check(
+  '86. 破窗火舌、火星與鄰棟飛火；射水後黑煙轉白；熱顯像只看得到所在空間與門開著的隔壁、不顯示還沒搜到的人；濃煙裡變悶並有呼吸聲；餘震搖晃落灰；淹水流動；不影響模擬',
+  fx86.ok,
+  fx86,
+);

@@ -94,3 +94,53 @@ export function sfxCollapse(big = 1, far?: boolean): void {
   noiseHit(ac, m, t + hit, 0.8 + 1.4 * big, 5147, 'bandpass', 1300, 0.6, 0.32, 1.2);
   rubble(ac, m, t + hit + 0.15, 1.2 + 1.3 * big, Math.round(12 + 10 * big), 5153);
 }
+/** 地震：低沉的隆隆聲由小變大再退去，門窗與物品跟著震動 @param big 規模（餘震約 0.8，主震約 1.4） */
+export function sfxQuake(big = 1): void {
+  const ac = sfxReady('fx', 3000, 'quake');
+  if (!ac) return;
+  const t = ac.currentTime + 0.005;
+  const m = out(ac, 0.13 + 0.05 * big);
+  const d = 2.4 + 2 * big;
+  for (let i = 0; i < 5; i++) {
+    const at = t + (d * i) / 6;
+    const k = Math.sin((Math.PI * (i + 1)) / 6);
+    boom(ac, m, at, 46 + 8 * (i % 2), 26, d / 3, 0.75 * k);
+    noiseHit(ac, m, at, d / 3, 8101 + i, 'lowpass', 190, 0.7, 1.1 * k, 1);
+  }
+  // 門窗、櫥櫃喀啦作響
+  for (let i = 0; i < 26; i++) {
+    const u = (i + 0.5 * (i % 3)) / 27;
+    const f = 1700 + ((i * 577) % 1900);
+    noiseHit(ac, m, t + 0.25 + u * (d - 0.6), 0.035, 8201 + i, 'bandpass', f, 5, 0.5 * Math.sin(Math.PI * u), 2);
+  }
+}
+/** 車庫鐵捲門捲起：馬達低鳴、葉片一節節卡進捲箱，最後撞到頂 */
+export function sfxRollDoor(): void {
+  const ac = sfxReady('fx', 2600, 'rollDoor');
+  if (!ac) return;
+  const t = ac.currentTime + 0.005;
+  const m = out(ac, 0.13);
+  const d = 2.3;
+  const o = ac.createOscillator();
+  const lp = ac.createBiquadFilter();
+  const g = ac.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(62, t);
+  o.frequency.linearRampToValueAtTime(96, t + 0.35);
+  lp.type = 'lowpass';
+  lp.frequency.value = 520;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.4, t + 0.15);
+  g.gain.setValueAtTime(0.4, t + d);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25);
+  o.connect(lp);
+  lp.connect(g);
+  g.connect(m);
+  o.start(t);
+  o.stop(t + d + 0.3);
+  for (let i = 0; i < 26; i++) {
+    const at = t + 0.1 + (d - 0.1) * Math.pow(i / 26, 0.88);
+    noiseHit(ac, m, at, 0.05, 8301 + i, 'bandpass', 900 + ((i * 389) % 900), 2.4, 0.75, 2);
+  }
+  noiseHit(ac, m, t + d, 0.12, 8347, 'bandpass', 420, 1.6, 1.3, 2);
+}

@@ -568,11 +568,12 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       }
     }
     if (x.s > 0.03) {
-      g.fillStyle = 'rgba(66,68,74,' + (0.12 + 0.68 * x.s).toFixed(3) + ')';
+      const sc = tacSmokeCol(x);
+      g.fillStyle = 'rgba(' + sc.base + ',' + (0.12 + (0.68 - 0.2 * sc.w) * x.s).toFixed(3) + ')';
       g.fillRect(r[0], r[1], r[2], r[3]);
       for (let k = 0; k < 3; k++) {
         const ph = (T * 0.15 + k / 3 + n.c * 0.13) % 1;
-        g.fillStyle = 'rgba(120,122,128,' + (x.s * 0.18).toFixed(3) + ')';
+        g.fillStyle = 'rgba(' + sc.puff + ',' + (x.s * (0.18 + 0.14 * sc.w)).toFixed(3) + ')';
         g.beginPath();
         g.arc(
           r[0] + r[2] * (0.2 + 0.6 * ph),
@@ -584,5 +585,6 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         g.fill();
       }
     }
+    tacSteamDraw(g, r, x, t, n.c + vf * 31);
   }
 }

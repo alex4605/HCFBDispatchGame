@@ -56,6 +56,7 @@ function drawStnView() {
   g.fillRect(0, 0, W, H);
   stnKindRoad(g, W, kind);
   const bays = stnDrawGarage(g, L, us, D, floor, t);
+  stnSweep(g, L, bays);
   stnLamp(g, W - 14, L.gy + 8, lampCol, t);
 
   // ── 人員配置（stn-plan.js） ──
@@ -199,6 +200,32 @@ function stnBackIn(u) {
     return null;
   }
   return 0.35 * (1 - k) * (1 - k);
+}
+/** 整裝出勤的車警示燈亮起：兩道紅光繞著車頭掃過車庫 */
+function stnSweep(g, L, bays) {
+  if (!SKYFX.on) return;
+  g.save();
+  g.beginPath();
+  g.rect(6, L.gy, L.W - 12, L.gh);
+  g.clip();
+  g.globalCompositeOperation = 'lighter';
+  const R = L.gh * 1.5;
+  for (const b of bays) {
+    if (!stnPrep(b.u) || stnProg(b.u) > 0.97) continue;
+    const y = b.cy - b.sz.L * 0.32,
+      gr = g.createRadialGradient(b.cx, y, 2, b.cx, y, R);
+    gr.addColorStop(0, 'rgba(255,60,48,.42)');
+    gr.addColorStop(1, 'rgba(255,40,36,0)');
+    g.fillStyle = gr;
+    for (let k = 0; k < 2; k++) {
+      const a = S.t * 4.2 + (b.u.id % 7) + k * Math.PI;
+      g.beginPath();
+      g.moveTo(b.cx, y);
+      g.arc(b.cx, y, R, a - 0.3, a + 0.3);
+      g.fill();
+    }
+  }
+  g.restore();
 }
 /** 車庫：每輛配屬車一格，車頭朝鐵捲門；回傳各車位 */
 function stnDrawGarage(g, L, us, D, floor, t) {
