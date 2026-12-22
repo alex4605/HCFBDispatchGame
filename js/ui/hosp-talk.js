@@ -40,6 +40,14 @@ const HOSP_EMS_LINES = {
   ],
 };
 
+/** 精神專科門禁：救護組員與保全 */
+const HOSP_GUARD_LINES = [
+  ['學長，身上的剪刀、束帶剪先放籃子。', '好，走的時候再拿。'],
+  ['推床先過，人再走一次金屬門。', '了解，前面那道門關了再開這道。'],
+  ['它又叫了…是我的皮帶。', '每個人都這樣，沒事，過吧。'],
+  ['打火機、鑰匙也要登記喔。', '都在這袋，家屬等一下來領。'],
+];
+
 /** 院內的人 @type {Record<string, string[][]>} */
 const HOSP_ED_LINES = {
   nurse: [
@@ -73,6 +81,12 @@ const HOSP_ED_LINES = {
     ['等三個小時了…', '急診就是這樣，嚴重的先看。'],
     ['沒位子坐了。', '去那邊靠牆，走道不要擋。'],
   ],
+  guard: [
+    ['來，一個一個來，口袋的東西先拿出來。'],
+    ['裡面那道門關好了，我才能開外面這道。'],
+    ['進出都走這裡，沒有別的門喔。'],
+    ['訪客請先登記，外套也麻煩過一下。'],
+  ],
   psy: [
     ['先坐下來，慢慢講，不急。'],
     ['環境安靜一點，他會比較安定。', '好，我把電視關小聲。'],
@@ -81,9 +95,10 @@ const HOSP_ED_LINES = {
   ],
 };
 
-/** 目前這位救護組員會說什麼 @param {string} k 交接階段 @param {boolean} crit @param {boolean} busy */
-function hospEmsLines(k, crit, busy) {
+/** 目前這位救護組員會說什麼 @param {string} k 交接階段 @param {boolean} crit @param {boolean} busy @param {boolean} [psy] */
+function hospEmsLines(k, crit, busy, psy) {
   const T = HOSP_EMS_LINES;
+  if (psy && k === 'tri') return HOSP_GUARD_LINES;
   if (k === 'tri') return crit ? T.triCrit : busy ? T.triBusy : T.tri;
   if (k === 'doc') return crit ? T.docCrit : T.doc;
   return k === 'sign' && !crit ? T.sign : [];

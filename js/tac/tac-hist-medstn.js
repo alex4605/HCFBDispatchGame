@@ -358,6 +358,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
           u.path = th.p;
           u.st = 'tx';
           u.txT = 0;
+          hospBoard(u, inc, true, carry);
           unpark(u);
           if (inc.train && u.trainee) u.trInc = inc.id;
           u.inc = null;

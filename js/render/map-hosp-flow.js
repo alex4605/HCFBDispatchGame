@@ -289,13 +289,14 @@ function hospCarOut(o, L) {
   return { ...hospAlong(pts, o.s / hospLen(pts), 3.2), mv: 1 };
 }
 
-/** 病人要送去哪：危急進急救室，其他到觀察床；回傳床邊位置 @param {any} u @param {number} n 暫停格編號 @param {any} R 房間（hospRooms） */
+/** 病人要送去哪：依到院時排定的床；沒有紀錄（演訓、舊存檔）時危急進急救室、其他到觀察床 @param {any} u @param {number} n 暫停格編號 @param {any} R 房間（hospRooms） */
 function hospBedFor(u, n, R) {
-  const inc = u.inc != null ? findInc(u.inc) : null,
-    crit = u.hcrit || (inc && inc.pm && (inc.pm.als || inc.pm.ohca));
-  const L = crit && R.resus.length ? R.resus : R.beds;
-  const src = L[n % L.length];
-  return { ...src, crit: !!crit, src };
+  const p = (S.hospPt || []).find((x) => x.u === u.id),
+    crit = p ? !!p.c : !!u.hcrit,
+    resus = p ? p.pl[0][0] === 'resus' : crit;
+  const L = resus && R.resus.length ? R.resus : R.beds;
+  const src = L[(p ? (resus ? p.b : p.e) : n) % L.length];
+  return { ...src, crit, src };
 }
 
 /**
@@ -308,7 +309,10 @@ function hospCrew(u, a, car, L, R, s) {
     b0 = Math.max(0, a.bay);
   const tail = [car.x - Math.cos(car.hd) * 4, car.y - Math.sin(car.hd) * 4],
     door = [L.door, L.hall.y - 0.3],
-    tri = [L.door - 0.4 - (q0 % 2) * 1.5, L.hall.y + 2.8 + (q0 >> 1) * 2.6],
+    // 精神專科只有一個出入口：先直直走完門禁再轉彎
+    inn = [L.door, L.hall.y + (R.psy ? HOSP_GATE_H + 0.4 : 0.3)],
+    tri = [R.tri.x - (q0 % 2) * 1.5, R.tri.y + (q0 >> 1) * 2.6],
+    load = !u.hpt || u.hpt.length > 0, // 隨車支援的車推的是空床
     bed = hospBedFor(u, b0, R),
     bedAt = [bed.x + bed.w / 2, bed.y + (bed.up ? bed.h + 0.9 : -0.9)],
     desk = [R.sign.x + (b0 % 4) * 1.1, R.sign.y];
@@ -321,13 +325,13 @@ function hospCrew(u, a, car, L, R, s) {
     out.man.push({ x: v.x - cx * 1.5, y: v.y - cy * 1.5, a: v.hd }, { x: v.x + cx * 1.5, y: v.y + cy * 1.5, a: v.hd });
   };
   const toBed = [tri, [tri[0], L.walk], [bedAt[0], L.walk], bedAt];
-  if (s.k === 'off') push(walk([tail, [tail[0], L.hall.y - 1.2], [L.door, L.hall.y - 1.2], door, tri], s.p), 1);
-  else if (s.k === 'tri') push({ x: tri[0], y: tri[1], hd: Math.PI / 2 }, 1);
+  if (s.k === 'off') push(walk([tail, [tail[0], L.hall.y - 1.2], [L.door, L.hall.y - 1.2], door, inn, tri], s.p), load);
+  else if (s.k === 'tri') push({ x: tri[0], y: tri[1], hd: Math.PI / 2 }, load);
   else if (s.k === 'doc') {
     const q = Math.min(1, s.p / 0.5);
-    push(walk(toBed, q), q < 1 ? 1 : 0);
+    push(walk(toBed, q), load && q < 1 ? 1 : 0);
     // 駕駛離開去移車
-    const d = walk([tri, door, [car.x, L.laneIn + 1.6]], s.p / 0.3);
+    const d = walk([tri, inn, door, [car.x, L.laneIn + 1.6]], s.p / 0.3);
     if (car.mv || s.p >= 0.3) out.man.length = 1;
     else out.man[1] = { x: d.x, y: d.y, a: d.hd };
     if (q >= 1) out.man[0] = { x: bedAt[0] - 0.7, y: bedAt[1], a: 0 };
@@ -336,7 +340,10 @@ function hospCrew(u, a, car, L, R, s) {
     out.man.push(s.p < 0.35 ? { x: d.x, y: d.y, a: d.hd } : { x: desk[0], y: desk[1], a: Math.PI / 2, clip: 1 });
     out.st = { x: R.sign.x - 1.8 - (b0 >> 2) * 2.3, y: L.walk + 1 - (b0 % 4) * 0.85, a: 0, pat: 0 };
   } else if (s.k === 'end') {
-    const v = walk([desk, [L.door, L.walk], door, [L.side - 1, L.hall.y - 1.1], [L.aisle, L.hall.y - 1.1], tail], s.p);
+    const v = walk(
+      [desk, [L.door, L.walk], inn, door, [L.side - 1, L.hall.y - 1.1], [L.aisle, L.hall.y - 1.1], tail],
+      s.p,
+    );
     if (s.p < 0.92) push(v, 0);
   }
   return out;

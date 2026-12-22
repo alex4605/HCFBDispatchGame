@@ -12,7 +12,7 @@ const HOSPV_TOP = 9.4; // 上方救護車道的深度
 /** 各級醫院後排的專科空間 @type {Record<string, string[]>} */
 const HOSPV_ROOMS = {
   heavy: ['心導管室', '電腦斷層', '手術室', '加護病房'],
-  mid: ['電腦斷層', 'X光室', '藥局'],
+  mid: ['電腦斷層', 'X光室', '手術室', '加護病房'],
   basic: ['X光室', '注射室', '藥局'],
   psych: ['會談室', '活動室', '藥局'],
 };
@@ -32,6 +32,7 @@ function hospvPlan(E) {
     n = E.edBeds - Q.beds.length,
     rows = Math.ceil(n / 16);
   let y = hall.y + hall.h + 0.4;
+  const backY = y;
   for (let r = 0; r < rows; r++)
     for (let i = 0; i < Math.min(16, n - r * 16); i++)
       back.push({
@@ -42,7 +43,9 @@ function hospvPlan(E) {
         up: r % 2,
       });
   if (rows) y += rows * 4 + 0.6;
-  return { L, Q, back, backY: hall.y + hall.h + 0.4, roomY: y, H: y + 7.2 };
+  // 專科空間前面留一條走道，推床從大廳右側的通道過來
+  y += 1.5;
+  return { L, Q, back, backY, roomY: y, H: y + 7.2 };
 }
 
 const hospvH = (/** @type {number} */ hi) => Math.round((hospvPlan(hospLoad(hi)).H * 340) / HOSPV_W);
@@ -71,10 +74,25 @@ function hospvUnits(hi) {
   return { here, way };
 }
 
-/** 這台車送的是不是危急個案 @param {any} u */
-function hospCrit(u) {
-  const inc = u.inc != null ? findInc(u.inc) : null;
-  return !!(u.hcrit || (inc && inc.pm && (inc.pm.als || inc.pm.ohca)));
+/** 車上載的是誰 @param {any} u */
+function hospvLoadName(u) {
+  if (!u.hpt) return u.hcrit ? '危急個案' : '一般個案';
+  if (!u.hpt.length) return '隨車支援';
+  const p = u.hpt.find((/** @type {any} */ x) => x.c) || u.hpt[0];
+  return hospPtName(p) + (u.hpt.length > 1 ? ' 等 ' + u.hpt.length + ' 人' : '');
+}
+
+/** 推床進出專科空間的路徑（由房間往走道方向） @param {any} P hospvPlan @param {string} tier */
+function hospvWay(P, tier) {
+  const names = HOSPV_ROOMS[tier] || HOSPV_ROOMS.basic,
+    rw = (HOSPV_W - 1.6) / names.length,
+    nm = /** @type {Record<string, string>} */ ({ or: '手術室', ct: '電腦斷層', cath: '心導管室', icu: '加護病房' });
+  return (/** @type {string} */ loc) => {
+    const i = names.indexOf(nm[loc]);
+    if (i < 0) return null;
+    const x = 0.8 + i * rw + rw * 0.8;
+    return [[x - rw * 0.2, P.roomY + 3.2], [x, P.roomY + 1.6], [x, P.roomY - 0.75], [HOSPV_W - 1.55, P.roomY - 0.75]]; // prettier-ignore
+  };
 }
 
 /** 右欄：急診平面圖與量能 @param {number} hi */
@@ -93,7 +111,7 @@ function hospViewHTML(hi) {
     (sub ? '<span class="sub">' + sub + '</span>' : '') +
     '</div>';
   const row = (/** @type {any} */ u, /** @type {string} */ s, /** @type {string} */ cls) =>
-    '<div class="stn-u ' + cls + '"><b>' + esc(u.cs) + '</b><span>' + (hospCrit(u) ? '危急個案' : '一般個案') + '</span><span class="stn-st">' + s + '</span></div>'; // prettier-ignore
+    '<div class="stn-u ' + cls + '"><b>' + esc(u.cs) + '</b><span>' + hospvLoadName(u) + '</span><span class="stn-st">' + s + '</span></div>'; // prettier-ignore
   let o =
     '<div class="hd">🏥 ' +
     esc(H.n) +
@@ -109,7 +127,11 @@ function hospViewHTML(hi) {
     '<div class="stn-now' +
     (E.status === 'normal' ? '' : ' hot') +
     '">' +
-    (E.edPct >= 70 ? '急診壅塞：救護車到院後，檢傷會等比較久。' : '急診順暢：到院後可以很快接手。') +
+    (!E.resusAvail
+      ? (E.tier === 'psych' ? '保護室' : '急救室') + '滿床：危急病人送來要等床，交接會比較久。'
+      : E.edPct >= 70
+        ? '急診壅塞：救護車到院後，檢傷會等比較久。'
+        : '急診順暢：到院後可以很快接手。') +
     '</div><div class="stn-grid">' +
     cell('急診床', E.edUsed + ' / ' + E.edBeds, E.edPct + '%') +
     cell(
@@ -119,12 +141,25 @@ function hospViewHTML(hi) {
     ) +
     cell('送醫途中', U.way.length) +
     cell('院內交接', U.here.length) +
+    (E.orCap
+      ? cell('手術室', E.or + ' / ' + E.orCap, E.or > E.orCap ? '已加開' : E.or ? '手術中' : '待命') +
+        cell('加護病房', E.icu + ' / ' + E.icuCap, E.cathCap ? '心導管室 ' + E.cath + ' / ' + E.cathCap : '')
+      : '') +
     '</div>';
   if (U.here.length || U.way.length) {
     o += '<div class="hd mt">救護車</div><div class="stn-units">';
     for (const u of U.here) o += row(u, hospStage(u).s[2], 'on');
     for (const u of U.way) o += row(u, '送醫途中', 'out');
     o += '</div>';
+  }
+  // 送來的病人現在在哪：危急的排前面
+  const pts = E.pts.slice().sort((a, b) => b.p.c - a.p.c || b.p.t - a.p.t);
+  if (pts.length) {
+    o += '<div class="hd mt">送來的病人（' + pts.length + '）</div><div class="stn-units">';
+    for (const { p, loc } of pts.slice(0, 8))
+      o += '<div class="stn-u ' + (p.c ? 'out' : 'on') + '"><b>' + hospPtName(p) + '</b><span>' + esc(p.cs) + ' 送達</span><span class="stn-st">' + hospLocName(loc, E.tier) + '</span></div>'; // prettier-ignore
+    o += '</div>';
+    if (pts.length > 8) o += '<div class="sub">另有 ' + (pts.length - 8) + ' 人在院。</div>';
   }
   return o + '<div class="sub stn-note">收治能力：' + E.caps.map(esc).join('、') + '</div>';
 }

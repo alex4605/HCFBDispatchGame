@@ -7,7 +7,7 @@ let hospSnap = /** @type {any} */ (null);
 let hospSnapT = -1;
 let hospSnapS = /** @type {any} */ (null);
 function hospLoad(hi) {
-  if (!hospSnap || hospSnapS !== S || Math.abs(S.t - hospSnapT) >= 5) {
+  if (!hospSnap || hospSnapS !== S || Math.abs(S.t - hospSnapT) >= 1) {
     hospSnap = emocSnapshot();
     hospSnapT = S.t;
     hospSnapS = S;
@@ -24,7 +24,7 @@ function hospRooms(L, E) {
     rw = 4.6,
     resus = [],
     beds = [];
-  const nR = psy ? 2 : E.resusCap;
+  const nR = E.resusCap;
   for (let i = 0; i < nR; i++) resus.push({ x: h.x + h.w - (i + 1) * rw + 1.3, y: h.y + 0.9, w: 1.7, h: 2.6, up: 1 });
   const bh = 3,
     by = h.y + h.h - bh,
@@ -42,6 +42,9 @@ function hospRooms(L, E) {
     by,
     st: { x: stX, y: by - 0.2, w: stW, h: bh - 0.4 },
     sign: { x: stX + 1, y: by - 1 },
+    // 檢傷桌、推床停的位置；精神專科要先過門禁，所以往內移
+    desk: { x: L.door + (psy ? 3.9 : 1.1), y: h.y + 1.9 },
+    tri: { x: L.door + (psy ? 0 : -0.4), y: h.y + (psy ? HOSP_GATE_H + 1.3 : 2.8) },
   };
 }
 
@@ -118,6 +121,13 @@ function hospGround(G, L) {
   for (const y of L.bays.concat(L.bays[L.bays.length - 1] + 3.2))
     G.R(L.bayX - 3.3, y - 1.66, 6.6, 0.12, 'rgba(250,204,21,.55)');
   G.T('救護車暫停', L.bayX, 8.7, 1.1, 'rgba(250,204,21,.8)', 600);
+  // 綠帶的行道樹
+  for (let x = 2; x < W - 1; x += 4.6) {
+    ctx.fillStyle = '#2f6b45';
+    ctx.beginPath();
+    ctx.arc(G.X(x), G.Y(0.35), 0.75 * G.m, 0, TAU);
+    ctx.fill();
+  }
   // 剩的空間停一般車
   for (let y = L.bays[L.bays.length - 1] + 3.6, k = 0; y + 1.2 < D - 0.6; y += 2.8, k++)
     siteTruck(G.X(L.bayX), G.Y(y), Math.PI, 4.4 * G.m, 1.8 * G.m, ['#4b5563', '#64748b', '#57534e'][k % 3], null);
@@ -144,6 +154,12 @@ function hospMain(G, L, E) {
     G.R(x + w * 0.4 + i * 2.6 + 0.3, y + 1.9, 1.3, 0.9, '#5c6873');
   }
   G.R(x + w * 0.42, y + h - 5, 5, 3.4, '#98a4af');
+  G.R(x + w * 0.42 + 0.5, y + h - 4.5, 4, 2.4, '#b4bec7');
+  // 採光罩與太陽能板
+  G.R(x + w * 0.4, y + 4.2, 6.5, 1.8, '#6f9fb8');
+  for (let i = 0; i < 4; i++) G.R(x + w * 0.4 + 0.15 + i * 1.6, y + 4.35, 1.4, 1.5, '#a5cde0');
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < Math.floor((w * 0.32) / 2.1); i++) G.R(x + 1.2 + i * 2.1, y + h - 3.1 + r * 1.2, 1.9, 1, i % 2 ? '#27496d' : '#2c5380'); // prettier-ignore
   if (E.tier !== 'heavy') return;
   // 重度級醫院才有直升機坪
   const hx = G.X(x + w * 0.82),
@@ -161,34 +177,19 @@ function hospMain(G, L, E) {
   G.T('H', x + w * 0.82, cy + 0.2, Math.min(5.2, h * 0.36), '#fff');
 }
 
-/** 第 i 張床有沒有人：占用的床平均散開 @param {number} i @param {number} n 總床數 @param {number} on 占用數 */
-const hospBedOn = (i, n, on) => (i * (n % 7 ? 7 : 5)) % n < on;
-
-/** 交接中的病人要用的床：過床前空著、過床後有人 @param {any} Q @param {any} E @param {ReadonlyArray<{ u: any, a: any, s: any }>} crews */
-function hospOccupy(Q, E, crews) {
-  const M = new Map();
-  Q.resus.forEach((/** @type {any} */ b, /** @type {number} */ i) => M.set(b, i < E.resusUsed));
-  Q.beds.forEach((/** @type {any} */ b, /** @type {number} */ i) => M.set(b, hospBedOn(i, E.edBeds, E.edUsed)));
-  for (const { u, a, s } of crews) {
-    const b = hospBedFor(u, Math.max(0, a.bay), Q).src;
-    if (['arr', 'off', 'tri'].includes(s.k) || (s.k === 'doc' && s.p < 0.5)) M.set(b, false);
-    else if (s.k !== 'clean') M.set(b, true);
-  }
-  return M;
-}
-
-/** 急診大廳：掀開屋頂看得到檢傷站、急救室、觀察床與醫護站 @param {HospPen} G @param {HospLay} L @param {any} E @param {ReturnType<typeof hospRooms>} Q @param {Map<any, boolean>} occ 各床是否有人 */
+/** 急診大廳：掀開屋頂看得到檢傷站、急救室、觀察床與醫護站 @param {HospPen} G @param {HospLay} L @param {any} E @param {ReturnType<typeof hospRooms>} Q @param {Map<any, { c: number } | false>} occ 各床是誰 */
 function hospHall(G, L, E, Q, occ) {
   const h = L.hall,
     wall = '#6b7a88';
   G.R(h.x - 0.35, h.y - 0.35, h.w + 0.7, h.h + 0.7, wall);
   G.R(h.x, h.y, h.w, h.h, '#cfd8dd');
   G.R(h.x, L.walk - 0.9, h.w, 1.9, '#dde5e9');
-  // 自動門
-  G.R(L.door - 1.6, h.y - 0.4, 3.2, 0.5, '#7dd3fc');
+  hospHallDeco(G, L, Q);
+  // 自動門（精神專科是鐵門，見 hospPsyGate）
+  if (!Q.psy) G.R(L.door - 1.6, h.y - 0.4, 3.2, 0.5, '#7dd3fc');
   // 候診區
-  const wx = h.x + 0.8,
-    wn = Math.floor((L.door - 3.2 - wx) / 1.1);
+  const wx = h.x + 3.4,
+    wn = Math.floor((L.door - (Q.psy ? 4 : 3.2) - wx) / 1.1);
   for (let r = 0; r < 2; r++)
     for (let i = 0; i < wn; i++) {
       G.R(wx + i * 1.1, h.y + 1.1 + r * 1.7, 0.85, 0.8, '#5b8fb0');
@@ -196,10 +197,11 @@ function hospHall(G, L, E, Q, occ) {
         G.man(wx + i * 1.1 + 0.42, h.y + 1.5 + r * 1.7, Math.PI / 2, ['#475569', '#7c5a4a', '#4d7c5b'][(i + r) % 3], '#3b2f2a', 'sit'); // prettier-ignore
     }
   // 檢傷站
-  G.R(L.door + 1.1, h.y + 1.9, 2.4, 0.9, '#e9a13b');
-  G.R(L.door + 1.7, h.y + 2.1, 0.7, 0.45, '#1f2937');
-  G.man(L.door + 2.3, h.y + 1.3, Math.PI / 2, '#5dcaa5', '#3b2f2a');
-  G.T('檢傷', L.door + 2.3, h.y + 3.4, 1, '#8a5a12');
+  const dk = Q.desk;
+  G.R(dk.x, dk.y, 2.4, 0.9, '#e9a13b');
+  G.R(dk.x + 0.6, dk.y + 0.2, 0.7, 0.45, '#1f2937');
+  G.man(dk.x + 1.2, dk.y - 0.6, Math.PI / 2, '#5dcaa5', '#3b2f2a');
+  G.T('檢傷', dk.x + 1.2, dk.y - 1.35, 0.9, '#8a5a12');
   // 急救室（精神專科為保護室）
   Q.resus.forEach((b, i) => {
     const rx = h.x + h.w - (i + 1) * Q.rw;
@@ -208,7 +210,13 @@ function hospHall(G, L, E, Q, occ) {
     G.R(rx, h.y + Q.rh, Q.rw * 0.55, 0.2, wall);
     hospBed(G, b, !!occ.get(b), '#f3b4ae');
     G.R(rx + Q.rw - 0.9, h.y + 1, 0.5, 0.9, '#334155');
-    if (occ.get(b)) G.man(rx + 3.6, h.y + 2.4, Math.PI, '#2f7d8c', '#3b2f2a');
+    if (occ.get(b)) {
+      // 急救中：床的兩側都有人，監視器有波形
+      const sway = Math.sin(S.t * 5 + i) * 0.08;
+      G.man(rx + 3.6, h.y + 2.4 + sway, Math.PI, '#2f7d8c', '#3b2f2a');
+      G.man(rx + 0.8, h.y + 1.9 - sway, 0, '#f8fafc', '#3b2f2a');
+      G.R(rx + Q.rw - 0.85, h.y + 1.1 + ((S.t * 0.8) % 0.6), 0.4, 0.1, '#4ade80');
+    }
     G.T(Q.psy ? '保護室' : '急救室', rx + Q.rw / 2 + 0.2, h.y + Q.rh + 0.9, 0.9, '#a03a33');
   });
   // 觀察床與隔簾
@@ -251,19 +259,19 @@ function hospSpray(u, vl, vw) {
   }
 }
 
-/** 流程圖示：圓底一個字，外圈是這一步的進度；放大時旁邊寫全名 @param {number} x @param {number} y @param {{ p: number, s: readonly any[] }} st @param {number} r @param {boolean} full @param {boolean} [left] 文字往左邊寫 */
-function hospTag(x, y, st, r, full, left = false) {
+/** 流程圖示：圓底一個字，外圈是這一步的進度；放大時旁邊寫全名 @param {number} x @param {number} y @param {{ p: number, s: readonly any[] }} st @param {number} r @param {boolean} full */
+function hospTag(x, y, st, r, full) {
   const s = st.s;
   ctx.textBaseline = 'middle';
   if (full) {
     ctx.font = '600 10px ' + FONT;
     const w = ctx.measureText(s[2]).width;
     ctx.fillStyle = 'rgba(10,10,9,.8)';
-    rr(left ? x - w - r - 7 : x - 2, y - r, w + r + 9, r * 2, 4);
+    rr(x - 2, y - r, w + r + 9, r * 2, 4);
     ctx.fill();
     ctx.fillStyle = '#f1f5f9';
     ctx.textAlign = 'left';
-    ctx.fillText(s[2], left ? x - w - r - 3 : x + r + 3, y + 0.5);
+    ctx.fillText(s[2], x + r + 3, y + 0.5);
   }
   ctx.fillStyle = s[3];
   ctx.beginPath();
@@ -316,7 +324,7 @@ function hospCrewDraw(G, u, w, g = ctx) {
     g.fillStyle = w.st.pat ? '#f8fafc' : '#cbd5e1';
     g.fillRect(-0.95, -0.28, 1.9, 0.56);
     if (w.st.pat) {
-      g.fillStyle = u.hcrit ? '#f3b4ae' : '#bcd3ec';
+      g.fillStyle = hospCrit(u) ? '#f3b4ae' : '#bcd3ec';
       g.fillRect(-0.45, -0.26, 1.3, 0.52);
       g.fillStyle = '#d9a77f';
       g.beginPath();
@@ -370,7 +378,7 @@ function hospSite(H, c, hospDrawnU) {
       p = hospCar(u, a, L, s);
     if (p) list.push({ u, a, s, p });
   }
-  hospHall(G, L, E, Q, hospOccupy(Q, E, list));
+  hospHall(G, L, E, Q, hospOccupy(Q, E, hi, list));
   for (const { u, p, s } of list) veh(u, p, hospDoor(s), s.k === 'arr' ? 1 - p.x / 12 : 0);
   for (const [id, o] of HOSP_OUT) {
     const u = o.hi === hi ? findUnit(id) : null;
@@ -378,15 +386,25 @@ function hospSite(H, c, hospDrawnU) {
     const p = hospCarOut(o, L);
     veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
-  for (const { u, a, s, p } of list)
-    if (s.k !== 'clean' && s.k !== 'arr') hospCrewDraw(G, u, hospCrew(u, a, p, L, Q, s));
+  hospMoves(G, L, Q, hi, [], null);
+  hospWalkIn(G, L, Q, hi, S.t);
+  const near = [];
+  const crews = [];
+  for (const { u, a, s, p } of list) {
+    if (s.k === 'clean' || s.k === 'arr') continue;
+    const w = hospCrew(u, a, p, L, Q, s);
+    crews.push(/** @type {const} */ ([u, w]));
+    for (const q of w.man) near.push([q.x, q.y]);
+  }
+  if (Q.psy) hospPsyGate(G, L, near);
+  for (const [u, w] of crews) hospCrewDraw(G, u, w);
   hospCanopy(G, L, Q.psy);
-  // 車道上的標籤放在車子上方，暫停格的放在車頭左側，不蓋住車
+  // 車道上的標籤放在車子上方，暫停格的放在車子下方的空隙，不蓋住車和急救室
   for (const { p, s } of list) {
     const bay = p.x > L.side + 3,
       full = c >= 110,
       r = c >= 48 ? 7 : 5;
-    hospTag(G.X(bay ? p.x - 4 : p.x - 1.5), G.Y(p.y - (bay ? 0 : 2.9)), s, r, full, bay);
+    hospTag(G.X(bay && !full ? p.x - 4 : p.x - 1.5), G.Y(p.y + (bay ? (full ? 1.72 : 0) : -2.9)), s, r, full);
   }
 
   // 名稱與急診使用率

@@ -572,6 +572,7 @@ function tacEMS(inc, B, dt) {
           u.path = th.p;
           u.st = 'tx';
           u.txT = 0;
+          hospBoard(u, inc, true, u.carryP);
           unpark(u);
           if (inc.train && u.trainee) u.trInc = inc.id;
           u.inc = null;

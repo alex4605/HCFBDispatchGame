@@ -370,6 +370,7 @@ function orientUnitToPath(u, p) {
   }
 }
 function release(inc, ok) {
+  let first = true;
   onScene(inc)
     .slice()
     .forEach((u) => {
@@ -382,6 +383,8 @@ function release(inc, ok) {
       if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
+        hospBoard(u, inc, first);
+        first = false;
         emsGoreMark(u, inc);
         emsFarReq(u, inc);
         const tp = toHosp(u).p;

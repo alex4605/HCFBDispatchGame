@@ -627,8 +627,11 @@ function medReports(inc, nm, first) {
             '%，途中持續監測。',
         );
       }
+      let lead = true;
       for (const u of onScene(inc).slice()) {
         if (!isAmb(u) || u.st !== 'work') continue;
+        hospBoard(u, inc, lead);
+        lead = false;
         emsGoreMark(u, inc);
         emsFarReq(u, inc);
         const th = toHosp(u),

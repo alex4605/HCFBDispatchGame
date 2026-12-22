@@ -57,6 +57,8 @@ interface Unit {
   hTo?: number;
   /** 後送個案須專科處置 */
   hcrit?: number;
+  /** 車上載的病人：病情類別與是否危急（js/sim/hosp-patients.js） */
+  hpt?: Array<{ d: string; c: number }>;
   /** 血汙案件：返隊後報停清消（js/sim/ems-far.js） */
   gore?: number;
   /** 最近一次回程加油的日子 */
@@ -471,6 +473,10 @@ interface GameState {
     spk?: number;
     rum?: number;
   };
+  /** 送到醫院、還在院內的病人與動線（js/sim/hosp-patients.js） */
+  hospPt?: any[];
+  /** 病人流水號 */
+  hospPtN?: number;
   emsX?: {
     ref: number;
     refLog: Array<{ day: number; from: string; to: string; why: string }>;

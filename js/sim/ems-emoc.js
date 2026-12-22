@@ -127,32 +127,40 @@ function emocSnapshot() {
 
   const inbound = list.map(() => 0);
   const inboundCrit = list.map(() => 0);
+  const txCrit = list.map(() => 0);
   const handover = list.map(() => 0);
   const handoverCrit = list.map(() => 0);
+  // 現場直接後送的車才計入占床估算；一般送醫途中的車只列入後送數，不提前占床
+  const load = list.map(() => 0);
 
   const incById = new Map();
   for (const inc of S.inc || []) incById.set(inc.id, inc);
 
   for (const u of S.units || []) {
     if (!isEmsCode(u.code)) continue;
-    if (u.st === 'tx' && u.path && u.path.length) {
+    if ((u.st === 'tx' || u.st === 'hosp') && u.path && u.path.length) {
       const last = u.path[u.path.length - 1];
       const hi = emocNearestHospIdx(last[0], last[1]);
       if (hi >= 0 && hi < list.length) {
         inbound[hi]++;
-        const inc = u.inc != null ? incById.get(u.inc) : null;
-        if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
-          inboundCrit[hi]++;
+        const inc = u.inc != null ? incById.get(u.inc) : null,
+          crit = inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)));
+        if (u.st === 'tx') {
+          load[hi] += crit ? 0.13 : 0.07;
+          if (crit) txCrit[hi]++;
         }
+        if (crit || hospCrit(u)) inboundCrit[hi]++;
       }
     } else if (u.st === 'give' || u.st === 'clean') {
       const hi = emocNearestHospIdx(u.x, u.y);
       if (hi >= 0 && hi < list.length) {
         handover[hi]++;
+        load[hi] += 0.05;
         if (u.st === 'give') {
           const inc = u.inc != null ? incById.get(u.inc) : null;
           if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
-            handoverCrit[hi]++;
+            load[hi] += 0.06;
+            if (!(S.hospPt || []).some((p) => p.u === u.id)) handoverCrit[hi]++;
           }
         }
       }
@@ -170,13 +178,15 @@ function emocSnapshot() {
   const hospitals = list.map((h, idx) => {
     const meta = emocHospMeta(idx, h.n);
     const wave = 0.05 * Math.sin(dayFrac * Math.PI * 2 + meta.phase + (S.day || 1) * 0.7);
-    const liveLoad = inbound[idx] * 0.07 + handover[idx] * 0.05 + (inboundCrit[idx] + handoverCrit[idx]) * 0.06;
-    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + liveLoad));
+    const pts = hospPts(idx);
+    const at = (/** @type {string} */ loc) => pts.filter((x) => x.loc === loc).length;
+    const cap = HOSP_CAP[meta.tier];
+    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + load[idx]));
     const edPct = Math.round(edRatio * 100);
-    const edUsed = Math.min(meta.edBeds, Math.max(1, Math.round(meta.edBeds * edRatio)));
+    const edUsed = Math.min(meta.edBeds, Math.max(1, at('ed'), Math.round(meta.edBeds * edRatio)));
 
-    // 急救室占用：實際後送／交接中之危急個案 + 高峰時段背景他院轉入／自行就醫急重症
-    const liveCrit = inboundCrit[idx] + handoverCrit[idx];
+    // 急救室占用：救護車送來、還躺在急救室的病人 + 現場直接後送而預留的床 + 高峰時段自行就醫的急重症
+    const liveCrit = at('resus') + txCrit[idx] + handoverCrit[idx];
     const ambientCrit =
       edPct >= 82
         ? 1
@@ -223,6 +233,14 @@ function emocSnapshot() {
       inbound: inbound[idx],
       inboundCrit: inboundCrit[idx],
       handover: handover[idx],
+      ct: at('ct'),
+      or: at('or'),
+      orCap: cap.or,
+      cath: at('cath'),
+      cathCap: cap.cath,
+      icu: at('icu'),
+      icuCap: cap.icu,
+      pts,
       caps: meta.caps,
       status,
       statusLabel,
