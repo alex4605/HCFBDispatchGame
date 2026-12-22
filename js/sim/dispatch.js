@@ -365,7 +365,7 @@ function reveal(inc, u) {
       '我們是社區防災士，正在現場安全區進行初期輕搜救與民眾疏導；裝備與訓練有限，請消防隊接手主攻與重型搜救！',
     );
   }
-  if (inc.pol === 0 && !inc.train && polNeedsAuto(inc)) callPol(inc);
+  if (inc.pol === POL_ST.none && !inc.train && polNeedsAuto(inc)) callPol(inc);
   if (caseXReveal(inc, u)) return;
   if (d.call && unclearReveal(inc, u)) return;
   if (d.fake) {

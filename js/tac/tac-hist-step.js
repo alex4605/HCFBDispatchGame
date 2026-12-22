@@ -79,7 +79,7 @@ function tacHistToggleMorgue(inc, silent) {
       radio(inc, '現場', '遺體暫時放置處已撤除。');
     }
   } else {
-    const can = inc.pol === 2 || Bs.some((B) => B.st && B.st.icp);
+    const can = inc.pol === POL_ST.here || Bs.some((B) => B.st && B.st.icp);
     if (!can) {
       if (!silent) msg = '開設遺體暫置處需警方到場協助圍設，或任一分區已開設指揮站';
       return false;
@@ -107,7 +107,7 @@ function tacHistToggleMorgue(inc, silent) {
       msg = '遺體暫時放置處開設完成（' + TAC_SDN[side] + '側）';
       radio(
         inc,
-        inc.pol === 2 ? '110' : '指揮站',
+        inc.pol === POL_ST.here ? '110' : '指揮站',
         '已於' +
           TAC_SDN[side] +
           '側隱蔽區搭設遺體暫時放置處與隱私圍幕' +

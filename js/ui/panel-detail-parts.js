@@ -289,9 +289,9 @@ function dMedRescue(inc, d) {
       if (isDoa) {
         h +=
           '<div class="row" style="padding:3px 0"><span class="sub">不予急救・不後送（現場保全交警方相驗）</span><span class="tag" style="background:' +
-          (inc.pol === 2 ? 'var(--blu)' : 'var(--amb)') +
+          (inc.pol === POL_ST.here ? 'var(--blu)' : 'var(--amb)') +
           '">' +
-          (inc.pol === 2 ? '警方已保全' : '待警保全') +
+          (inc.pol === POL_ST.here ? '警方已保全' : '待警保全') +
           '</span></div>';
       } else {
         h +=

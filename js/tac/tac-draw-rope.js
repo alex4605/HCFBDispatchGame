@@ -13,7 +13,7 @@ const TAC_ROPE_SET = new WeakSet();
 function tacRopeHas(B, q) {
   if (B.rtf || B.psych || B.out || !tacIn(q) || q.vol || q.mil || q.tcert || TAC_ROPE_SKIP[q.task]) return false;
   if (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.ty === 'ems' || q.ty === 'med') return false;
-  const u = S.units.find((x) => x.id === q.u);
+  const u = findUnit(q.u);
   return !!u && carries(u).includes('照明索');
 }
 

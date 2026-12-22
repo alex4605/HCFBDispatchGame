@@ -282,7 +282,7 @@ function sdayStep(dt) {
     if (u.tempEnd && (u.st === 'idle' || u.st === 'oos')) u.gone = 1;
     if (u.vol && u.st === 'work' && !u.volOn) {
       u.volOn = 1;
-      const ic = S.inc.find((i) => i.id === u.inc);
+      const ic = findInc(u.inc);
       if (ic) {
         ic.left = Math.min(ic.max + 60, ic.left + 12 * u.volG);
         ic.max = Math.max(ic.max, ic.left);

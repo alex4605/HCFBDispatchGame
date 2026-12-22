@@ -610,7 +610,7 @@ function hqVehGridHTML(kind) {
     us = S.ix.bySt[si] || [],
     cnt = (c) => us.filter((u) => u.code === c).length;
   let h = '';
-  const nu = hqLastBuy != null && S.units.find((u) => u.id === hqLastBuy);
+  const nu = hqLastBuy != null && findUnit(hqLastBuy);
   if (nu && vehSupports(nu.code))
     h +=
       '<div class="hqnew"><span>🚒 已增購 <b class="mono">' +

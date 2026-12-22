@@ -26,7 +26,7 @@ function tacAckTone(B, q) {
   if (q.fat > 0.6) return 'tired';
   if (q.refill) return 'rest';
   // 士氣只看本局分隊的車；義消、自衛編組與外縣市支援用一般語氣
-  const u = S.units.find((v) => v.id === q.u);
+  const u = findUnit(q.u);
   if (!u || u.ma || !SPOT[u.si] || !S.hr) return 'norm';
   const m = S.hr.morale + stnMorOff(u.si);
   return m < 45 ? 'low' : m >= 75 ? 'high' : 'norm';
@@ -36,7 +36,7 @@ function tacAck(B, id) {
   const now = performance.now(),
     q = B.sq.find((x) => x.u === id);
   if (!q || q.down || q.gone || q.ty === 'robot' || !tfxLive(B) || TFX.out || tacFxFocus() > 0) return;
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || tacRoadOn(inc)) return;
   if (now - TAC_ACK.last < TAC_ACK_GAP || now - (TAC_ACK.at.get(id) ?? -1e9) < TAC_ACK_SAME) return;
   if (TAC_ACK.at.size > 80) TAC_ACK.at.clear();

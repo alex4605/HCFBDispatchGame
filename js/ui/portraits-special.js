@@ -334,9 +334,9 @@ function portraitRtfHTML(inc, B, opt) {
   } else {
     const pol = inc ? inc.pol | 0 : 0;
     badge =
-      pol >= 2
+      pol >= POL_ST.here
         ? '<span style="color:#7dd3fc;font-weight:600">🛡 警方已在場戒護・可進戰術編組 RTF</span>'
-        : pol === 1
+        : pol === POL_ST.going
           ? '<span style="color:#fbbf24;font-weight:600">🚓 警方快打部隊趕赴中（' +
             Math.ceil((inc && inc.polT) || 0) +
             's）</span>'

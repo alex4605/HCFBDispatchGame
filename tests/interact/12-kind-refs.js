@@ -48,6 +48,8 @@ const refs100 = (() => {
     }
     for (const m of t.matchAll(new RegExp('\\[([^\\[\\]]+)\\]\\.includes\\(' + INC, 'g')))
       for (const q of m[1].matchAll(/'(\w+)'/g)) if (!kinds.has(q[1])) o.bad.push('沒有這個案類 ' + q[1] + ' ' + at(m));
+    for (const m of t.matchAll(/\binc\.(?:pol|epa|dc|msu) *(?:[!=]==|[<>]=?|=) *-?\d/g))
+      o.bad.push('支援狀態要用 POL_ST／EPA_ST／DOC_ST 的名稱 ' + at(m));
     for (const m of t.matchAll(/\bcls [!=]== '([^']+)'/g))
       if (/[\u4e00-\u9fff]/.test(m[1]) && !cls.has(m[1])) o.bad.push('沒有這個類別 ' + at(m));
     for (const m of t.matchAll(/\b(?:u|un|unit|u0)\.st [!=]== '(\w+)'/g))
@@ -62,7 +64,7 @@ const refs100 = (() => {
   return o;
 })();
 check(
-  '100. 代號檢查：不用正規式猜案類，提到的案類、類別、車輛狀態都存在；小朋友報案時病人不當成兒童',
+  '100. 代號檢查：不用正規式猜案類，提到的案類、類別、車輛狀態都存在，支援狀態用名稱；小朋友報案時病人不當成兒童',
   refs100.ok,
   refs100,
 );

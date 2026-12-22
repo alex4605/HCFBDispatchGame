@@ -32,9 +32,9 @@ function portraitDoaHTML(inc, opt) {
   const pol = inc ? inc.pol | 0 : 0;
   const isCrime = !!(inc && inc.k === 'doacrime');
   const polBadge =
-    pol >= 2
+    pol >= POL_ST.here
       ? '<span style="color:#4ade80;font-weight:600">🚓 警方已到場保全現場</span>'
-      : pol === 1
+      : pol === POL_ST.going
         ? '<span style="color:#fbbf24;font-weight:600">🚓 警方趕赴保全中（' +
           Math.ceil((inc && inc.polT) || 0) +
           's）</span>'
@@ -150,7 +150,7 @@ function portraitEodHTML(inc, B, opt) {
   const E = B && B.eod ? B.eod : null;
   const pol = inc ? inc.pol | 0 : 0;
   const disarmed = !!(E && E.disarmed);
-  const working = !!(E && E.found && !disarmed && E.pol >= 2);
+  const working = !!(E && E.found && !disarmed && E.pol >= POL_ST.here);
   let badge;
   if (disarmed) badge = '<span style="color:#4ade80;font-weight:600">✓ 防爆小組已安全拆解排除</span>';
   else if (working)
@@ -160,7 +160,7 @@ function portraitEodHTML(inc, B, opt) {
       '%）</span>';
   else if (E && E.found)
     badge =
-      pol === 1
+      pol === POL_ST.going
         ? '<span style="color:#fbbf24;font-weight:600">🚓 已偵檢確認・防爆小組趕赴中（' +
           Math.ceil((inc && inc.polT) || 0) +
           's）</span>'
@@ -168,9 +168,9 @@ function portraitEodHTML(inc, B, opt) {
   else if (E) badge = '<span style="color:#fbbf24;font-weight:600">🤖 待機器人／化災組遠距偵檢（禁近身）</span>';
   else
     badge =
-      pol >= 2
+      pol >= POL_ST.here
         ? '<span style="color:#38bdf8;font-weight:600">🚓 警方防爆警戒中・待遠距偵檢</span>'
-        : pol === 1
+        : pol === POL_ST.going
           ? '<span style="color:#fbbf24;font-weight:600">🚓 警方防爆小組趕赴中（' +
             Math.ceil((inc && inc.polT) || 0) +
             's）</span>'
@@ -244,8 +244,9 @@ function portraitEpaHTML(inc, B, opt) {
   const chemKnown = !!(B && B.chemK && B.chem);
   const dwnWarn = !!(B && B.dwn && B.dwn.r > 0.05 && B.dwn.mode !== 'evac');
   let badge;
-  if (st >= 3) badge = '<span style="color:#4ade80;font-weight:600">✓ 應變隊已到場（A 級偵檢／止漏／除污）</span>';
-  else if (st === 2)
+  if (st >= EPA_ST.here)
+    badge = '<span style="color:#4ade80;font-weight:600">✓ 應變隊已到場（A 級偵檢／止漏／除污）</span>';
+  else if (st === EPA_ST.going)
     badge =
       '<span style="color:#c4b5fd;font-weight:600">🚐 偵檢車與除污車趕赴中（' +
       Math.ceil((inc && inc.epaT) || 0) +
@@ -409,7 +410,7 @@ function portraitCitHTML(inc, B, opt) {
         ? '<span style="color:#4ade80;font-weight:600">✓ 警方已隔離上銬施暴方</span>'
         : P.polArrived
           ? '<span style="color:#c4b5fd;font-weight:600">👮 警方戒護牽制施暴方中</span>'
-          : pol === 1
+          : pol === POL_ST.going
             ? '<span style="color:#fbbf24;font-weight:600">🚓 警方趕赴隔離中（' +
               Math.ceil((inc && inc.polT) || 0) +
               's）</span>'
@@ -426,7 +427,7 @@ function portraitCitHTML(inc, B, opt) {
       desc = '協助核對病史、就醫與用藥紀錄，共同判定是否符合強制就醫要件或社區轉銜。';
     } else {
       badge =
-        pol === 1
+        pol === POL_ST.going
           ? '<span style="color:#fbbf24;font-weight:600">🚓 隨警方同步趕赴中（' +
             Math.ceil((inc && inc.polT) || 0) +
             's）</span>'
@@ -435,9 +436,9 @@ function portraitCitHTML(inc, B, opt) {
     }
   } else {
     badge =
-      pol >= 2
+      pol >= POL_ST.here
         ? '<span style="color:#4ade80;font-weight:600">✓ 警方與協同單位已到場支援</span>'
-        : pol === 1
+        : pol === POL_ST.going
           ? '<span style="color:#fbbf24;font-weight:600">🚓 警方與衛生局趕赴中（' +
             Math.ceil((inc && inc.polT) || 0) +
             's）</span>'
@@ -521,22 +522,23 @@ function portraitForcedWitnessHTML(inc, B, opt) {
   let badge;
   if (witOK && !noWit) badge = '<span style="color:#4ade80;font-weight:600">✓ 警方已到場會同見證・可破門進入</span>';
   else if (noWit) badge = '<span style="color:#fbbf24;font-weight:600">⚠ 緊急避難／逾時先行破門（事後補警紀錄）</span>';
-  else if (pol >= 2) badge = '<span style="color:#4ade80;font-weight:600">✓ 警方已到場會同・可進行破壞開門</span>';
-  else if (pol === 1)
+  else if (pol >= POL_ST.here)
+    badge = '<span style="color:#4ade80;font-weight:600">✓ 警方已到場會同・可進行破壞開門</span>';
+  else if (pol === POL_ST.going)
     badge =
       '<span style="color:#fbbf24;font-weight:600">🚓 門外待命・警方趕赴會同中（' +
       Math.ceil((inc && inc.polT) || 0) +
       's）</span>';
   else badge = '<span style="color:#f87171;font-weight:600">🔒 住宅反鎖・依規定須轉報 110 會同破門</span>';
   const sz = opt.compact ? 64 : 84;
-  const stCol = witOK && !noWit ? '#4ade80' : pol >= 2 ? '#4ade80' : '#fbbf24';
+  const stCol = witOK && !noWit ? '#4ade80' : pol >= POL_ST.here ? '#4ade80' : '#fbbf24';
   const svg =
     '<svg viewBox="0 0 96 96" width="' +
     sz +
     '" height="' +
     sz +
     '" style="flex:0 0 auto;border-radius:6px;background:#141820;border:1px solid ' +
-    (pol >= 2 || (witOK && !noWit) ? 'rgba(74,222,128,.55)' : 'rgba(251,191,36,.55)') +
+    (pol >= POL_ST.here || (witOK && !noWit) ? 'rgba(74,222,128,.55)' : 'rgba(251,191,36,.55)') +
     '" aria-label="破門警方會同見證立繪">' +
     '<defs>' +
     '<linearGradient id="witBg" x1="0" y1="0" x2="0" y2="1">' +
@@ -580,7 +582,7 @@ function portraitForcedWitnessHTML(inc, B, opt) {
     '#fde68a',
     badge,
     '非立即燃燒之住宅反鎖破門須會同警方見證；唯屋內受困者生命危急時可依緊急避難先行進入。',
-    pol >= 2 || (witOK && !noWit) ? 'rgba(74,222,128,.4)' : 'rgba(251,191,36,.42)',
+    pol >= POL_ST.here || (witOK && !noWit) ? 'rgba(74,222,128,.4)' : 'rgba(251,191,36,.42)',
     'rgba(18,24,36,.78)',
   );
 }

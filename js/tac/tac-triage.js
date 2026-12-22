@@ -82,7 +82,7 @@ function tacTriMkSq(B, o) {
 }
 // 開設檢傷官（tacStnOpen 呼叫）：uid 為擔任的救護車
 function tacTriStart(inc, B, uid) {
-  const u = S.units.find((x) => x.id === uid);
+  const u = findUnit(uid);
   if (!u) return;
   let q = B.sq.find((x) => x.u === uid);
   if (!q) {

@@ -492,8 +492,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         if (x.doa) {
           const dcx = r[0] + r[2] * 0.5,
             dcy = r[1] + r[3] * 0.55;
-          tacVicDraw(g, dcx, dcy, tacVicSc(t), 0.12, { pose: 'doa', pol: inc.pol >= 2, seed: n.c, T });
-          if (inc.pol >= 2) {
+          tacVicDraw(g, dcx, dcy, tacVicSc(t), 0.12, { pose: 'doa', pol: inc.pol >= POL_ST.here, seed: n.c, T });
+          if (inc.pol >= POL_ST.here) {
             g.save();
             g.strokeStyle = '#facc15';
             g.lineWidth = 2;
@@ -512,13 +512,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             g.restore();
             tacForensic(g, dcx + VL * 0.4, dcy - VL * 0.95, ur, T + n.c);
           }
-          const dlb = inc.pol >= 2 ? '明顯死亡・警方保全' : '明顯死亡・待警保全';
+          const dlb = inc.pol >= POL_ST.here ? '明顯死亡・警方保全' : '明顯死亡・待警保全';
           g.font = '600 9.5px ' + FONT;
           const dtw = g.measureText(dlb).width + 8;
           g.fillStyle = 'rgba(15,23,42,.88)';
           scRR(g, dcx - dtw / 2, r[1] + r[3] - 18, dtw, 14, 3);
           g.fill();
-          g.fillStyle = inc.pol >= 2 ? '#facc15' : '#e2e8f0';
+          g.fillStyle = inc.pol >= POL_ST.here ? '#facc15' : '#e2e8f0';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           g.fillText(dlb, dcx, r[1] + r[3] - 11);

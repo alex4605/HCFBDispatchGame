@@ -556,7 +556,7 @@ function hazAuto() {
   for (let i = S.duties.length - 1; i >= 0; i--) {
     const d = S.duties[i];
     if (!d.haz) continue;
-    const u = S.units.find((x) => x.id === d.unit);
+    const u = findUnit(d.unit);
     if (!u || u.duty !== d.id) {
       S.duties.splice(i, 1);
       if (u && u.duty === d.id) u.duty = null;

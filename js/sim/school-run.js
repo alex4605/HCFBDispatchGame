@@ -16,7 +16,7 @@ function trainStart(lv) {
   if (L.secs) inc.pm.secs = L.secs;
   if (L.tfl) inc.tfl = L.tfl.slice();
   if (L.epa) {
-    inc.epa = 3;
+    inc.epa = EPA_ST.here;
     inc.epaTr = 1;
     inc.epaB = epaBase();
   }
@@ -142,7 +142,7 @@ function trainStart(lv) {
 function trainEnd(why) {
   const lv = TRAIN.lv;
   const L = lv ? TRAIN_LV[lv - 1] : null;
-  const inc = S.inc.find((i) => i.id === TRAIN.inc);
+  const inc = findInc(TRAIN.inc);
   if (TAC.open && TAC.id === TRAIN.inc) tacClose(why);
   if (inc) {
     release(inc, 0);
@@ -159,7 +159,7 @@ function trainEnd(why) {
 // 每幀：車到場後自動進入戰術指揮、檢查目標、失敗條件
 function trainStep() {
   if (!TRAIN.inc) return;
-  const inc = S.inc.find((i) => i.id === TRAIN.inc);
+  const inc = findInc(TRAIN.inc);
   if (!inc) {
     TRAIN.inc = null;
     return;

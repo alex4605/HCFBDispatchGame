@@ -493,7 +493,7 @@ function tacWaterStep(inc, B, dt) {
   if (W.mode === 'swift' || W.mode === 'mob') {
     for (const q of B.sq) {
       if (q.down || q.task !== 'bsrch' || q.f !== 0 || q.ty === 'robot') continue;
-      const u = S.units.find((v) => v.id === q.u);
+      const u = findUnit(q.u);
       const cut = u && u.si >= 0 ? 0.6 * certFrac('r1', u.si) : 0;
       if (rng() < dt * 0.00025 * (W.flow + W.rise) * (1 - cut))
         tacDown(inc, B, q, u && isBoat(u.code) ? '救生艇翻覆落水' : '下水救援時遭急流捲入');

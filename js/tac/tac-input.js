@@ -54,7 +54,7 @@ function tacZoomSync() {
   if (on && tacZoomBtn.textContent !== t) tacZoomBtn.textContent = t;
 }
 function tacZoomBy(f, sx, sy, dx, dy) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   if (tacRoadOn(inc)) {
     tacRoadZoom(f);
@@ -67,7 +67,7 @@ attachPinch(tcv, {
   start: () => {
     TAC.drag = null;
     TAC.hov = null;
-    const inc = S.inc.find((i) => i.id === TAC.id);
+    const inc = findInc(TAC.id);
     if (inc && inc.hist) {
       inc.hist.drag = null;
       if (inc.hist.routes) inc.hist.routes._drawing = null;
@@ -80,7 +80,7 @@ attachPinch(tcv, {
 });
 tcv.addEventListener('pointermove', (e) => {
   const { x, y } = tacPt(e);
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (inc && inc.hist && inc.hist.view === 'ov') {
     if (tacHistPtrMove(inc, x, y)) return;
   }
@@ -99,7 +99,7 @@ tcv.addEventListener(
   'wheel',
   (e) => {
     if (TAC.open) e.preventDefault();
-    const inc = TAC.open && S.inc.find((i) => i.id === TAC.id);
+    const inc = TAC.open && findInc(TAC.id);
     if (inc && tacRoadOn(inc)) tacRoadZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2);
     else if (inc && e.ctrlKey) {
       // 觸控板捏合（瀏覽器送出 ctrl＋滾輪）：以游標為中心縮放
@@ -111,7 +111,7 @@ tcv.addEventListener(
 );
 // 畫面點擊：未選指令時左鍵房間＝查看並釘選房況，右鍵或雙擊＝下智慧預設指令；已選指令時左鍵直接下令
 tcv.addEventListener('pointerdown', (e) => {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   const B = inc.tac,
     { x, y } = tacPt(e);
@@ -174,7 +174,7 @@ tcv.addEventListener('pointerdown', (e) => {
   tcv.setPointerCapture(e.pointerId);
 });
 tcv.addEventListener('pointerup', (e) => {
-  const inc0 = S.inc.find((i) => i.id === TAC.id);
+  const inc0 = findInc(TAC.id);
   if (inc0 && inc0.hist && inc0.hist.view === 'ov') {
     const { x: x0, y: y0 } = tacPt(e);
     if (tacHistPtrUp(inc0, x0, y0)) return;
@@ -187,7 +187,7 @@ tcv.addEventListener('pointerup', (e) => {
   const d = TAC.drag;
   TAC.drag = null;
   if (!d) return;
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   const B = inc.tac;
   if (Math.hypot(d.x1 - d.x0, d.y1 - d.y0) > 8) {
@@ -245,7 +245,7 @@ tcv.addEventListener('pointerup', (e) => {
 });
 tcv.addEventListener('pointercancel', () => {
   TAC.drag = null;
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (inc && inc.hist) {
     inc.hist.drag = null;
     if (inc.hist.routes) inc.hist.routes._drawing = null;
@@ -261,21 +261,21 @@ tcv.addEventListener('pointercancel', () => {
       if (el.closest('button')) return;
       const item = el.closest('[data-thdrag]');
       if (!item) return;
-      const inc = S.inc.find((i) => i.id === TAC.id);
+      const inc = findInc(TAC.id);
       if (!inc || !inc.hist || inc.hist.view !== 'ov') return;
       tacHistStartDragFromUI(inc, item.dataset.thdrag, e);
     });
   }
   window.addEventListener('pointermove', (e) => {
     if (!TAC.open) return;
-    const inc = S.inc.find((i) => i.id === TAC.id);
+    const inc = findInc(TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
     const { x, y } = tacPt(e);
     tacHistPtrMove(inc, x, y);
   });
   window.addEventListener('pointerup', (e) => {
     if (!TAC.open) return;
-    const inc = S.inc.find((i) => i.id === TAC.id);
+    const inc = findInc(TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
     const { x, y } = tacPt(e);
     tacHistPtrUp(inc, x, y);

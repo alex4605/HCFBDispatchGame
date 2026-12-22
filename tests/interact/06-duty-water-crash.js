@@ -872,7 +872,7 @@ const roadCheck44 = (() => {
     const extrOk = Math.abs(mH - 0.8 / 1.96) < 0.01 && Math.abs(mC - 1) < 0.01 && zero >= 15 && mNear > mFar && Math.abs(mFar - mNear * 0.6) < 0.01;
     // 塞車：全線封閉回堵比單車道長；後到車輛接近現場變慢
     const pol0 = inc.pol;
-    inc.pol = 1;
+    inc.pol = POL_ST.going;
     rd.clMan = 0; tacRoadTpl(B, 'full', 1); rd.qv = 0;
     for (let t = 0; t < 120; t++) tacRdQueue(inc, B);
     const qFull = rd.qL;
@@ -907,10 +907,10 @@ const roadCheck44 = (() => {
     const tLow = T(10), tHigh = T(90);
     const sm = syncMult;
     syncMult = (k) => (k === 'hwp' ? 2 : 1);
-    inc.pol = 0; callPol(inc);
+    inc.pol = POL_ST.none; callPol(inc);
     const pHwy = inc.polT;
     const city = spawnK({ k: 'rtc' });
-    city.pol = 0; callPol(city);
+    city.pol = POL_ST.none; callPol(city);
     const pCity = city.polT;
     syncMult = sm;
     const syncOk = tLow > tHigh && pHwy >= 50 && pCity <= 45 && SYNC_AG.hwp && SYNC_AG.fwb && /國道警察/.test(syncHTML()) && /高公局/.test(syncHTML());
@@ -1072,7 +1072,7 @@ const roadCheck46 = (() => {
         if (t === 400) { rd.tma = 2; rd.tmaP = { x: rd.Z + 20, ln: rd.wk[0], a: 0 }; rd.tow = 2; tacRoadAuto(inc, B); }
         ticks++;
         const us = tacRdUnits(inc), box = tacRdObst(B).map((o) => ({ n: 'obs', l: o.ln, a: o.x - o.h, b: o.x + o.h }));
-        if (inc.pol === 2) { const pp = tacRdPolPos(inc, B, tacRoadRisk(inc, B).warnX); box.push({ n: '警方', l: pp.ln, a: pp.x - pp.h, b: pp.x + pp.h }); }
+        if (inc.pol === POL_ST.here) { const pp = tacRdPolPos(inc, B, tacRoadRisk(inc, B).warnX); box.push({ n: '警方', l: pp.ln, a: pp.x - pp.h, b: pp.x + pp.h }); }
         for (const id in rd.pos) {
           const u = us.find((v) => String(v.id) === id);
           if (u) box.push({ n: u.name, l: rd.pos[id].ln, a: rd.pos[id].x - tacRdLen(u) / 2, b: rd.pos[id].x + tacRdLen(u) / 2 });

@@ -108,7 +108,7 @@ if (window.ResizeObserver)
     if (TAC.open) sizeTac();
   }).observe(document.getElementById('tacMid'));
 function tacClose(why) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (inc) tacHistOnClose(inc);
   if (inc && inc.tac && !why) radio(inc, '受理', '指揮中心退出戰術畫面，現場戰術交由 AI 指揮官。');
   TAC.open = false;
@@ -305,7 +305,7 @@ function tacFloor(B, d) {
   TAC.hov = null;
 }
 function tacCmd(k) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc) return;
   const B = inc.tac;
   if (k === 'evac') {

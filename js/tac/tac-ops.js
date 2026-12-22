@@ -106,11 +106,11 @@ function tacStnPick(inc, B, k, auto) {
   const d = tacStnDef(k);
   if (k === 'morgue') {
     if (!tacIsHistoric(inc, B)) return { why: '僅歷史性重大案件需開設遺體暫置處' };
-    if (inc.pol === 2 || B.st.icp) return { u: null };
+    if (inc.pol === POL_ST.here || B.st.icp) return { u: null };
     return { why: '需警方到場協助圍設或先開設指揮站' };
   }
   if (k === 'media' && !B.st.icp) return { why: '需先開設指揮站' };
-  if (k === 'media' && inc.pol === 2) return { u: null };
+  if (k === 'media' && inc.pol === POL_ST.here) return { u: null };
   if (k === 'fwd' && (!B.st.icp || B.F - B.bf < 5)) return { why: !B.st.icp ? '需先開設指揮站' : '五層以上建物才需要' };
   if (d.staff) {
     if (!B.st.icp) return { why: '需先開設指揮站（由幕僚開設）' };
@@ -177,7 +177,7 @@ function tacStnPick(inc, B, k, auto) {
     const okQ = (q) => !q || (!q.down && !q.carry && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'hold'));
     const sel = !auto && TAC.sq != null ? B.sq.find((x) => x.u === TAC.sq) : null;
     if (sel && d.codes.includes(sel.code)) {
-      const u = S.units.find((x) => x.id === sel.u);
+      const u = findUnit(sel.u);
       if (u && !u.load && !tacStnBusy(B, u.id) && okQ(sel)) return { u: u.id };
     }
     for (const code of d.codes)
@@ -231,7 +231,7 @@ function tacStnOpen(inc, B, k, quiet) {
   }
   if (k === 'air') B.airOff = 0;
   if (tacStnDef(k).drv) {
-    const u = S.units.find((x) => x.id === r.u);
+    const u = findUnit(r.u);
     tacEvt(inc, B, 'milestone', '開設' + tacStnDef(k).n);
     const cpId = u && u.cfg && u.cfg.body ? u.cfg.body.comp : 'mech';
     const cpNm =
@@ -261,7 +261,7 @@ function tacStnOpen(inc, B, k, quiet) {
     radio(inc, q.cs, '攜帶備用氣瓶前往' + tacFlr(B, B.fwd.f) + '設置前進指揮所。');
     return true;
   }
-  const u = S.units.find((x) => x.id === r.u);
+  const u = findUnit(r.u);
   const t99 = u && u.code === '99' && u.cfg && u.cfg.body ? u.cfg.body.medtent : 'tent';
   const tentNm = t99 === 'neg_tent' ? '速充式負壓帳' : t99 === 'canopy' ? '醫療天幕' : '醫療帳篷';
   const tentNote =
@@ -432,13 +432,13 @@ function tacStnStep(inc, B, dt) {
       continue;
     }
     if (s.u !== null && !B.sq.some((q) => (q.epa || q.vol || q.sdb || q.tcert) && q.u === s.u)) {
-      const u = S.units.find((x) => x.id === s.u);
+      const u = findUnit(s.u);
       if (!u || u.inc !== inc.id || u.st !== 'work') tacStnClose(inc, B, k, '人員離場，站點關閉');
-    } else if (k === 'media' && inc.pol !== 2) tacStnClose(inc, B, k, '警方離場，關閉');
+    } else if (k === 'media' && inc.pol !== POL_ST.here) tacStnClose(inc, B, k, '警方離場，關閉');
   }
   // 沒有聯訪處：有受困者的案件，媒體與家屬聚集，第 90 秒起每 90 秒扣評鑑（最多 4 次）
   // 警方到場：由警方協助自動開設聯訪處（不必先開設指揮站；結案評鑑只 +1，自己開設的 +2）
-  if (inc.pol === 2 && !B.st.media && !B.done && B.vtot) {
+  if (inc.pol === POL_ST.here && !B.st.media && !B.done && B.vtot) {
     B.st.media = { u: null, side: B.arr, t: S.t, staff: 0, auto: 1 };
     tacEvt(inc, B, 'milestone', '警方協助開設聯訪處');
     radio(inc, '110', '警方協助於' + TAC_SDN[B.arr] + '側封鎖線外開設聯訪處，統一對媒體與家屬發布。');

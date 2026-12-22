@@ -46,7 +46,7 @@ $('zSwap').onclick = () => {
   drawScene();
   applySwap();
   size();
-  const inc = S.inc.find((x) => x.id === sel);
+  const inc = findInc(sel);
   if (inc && scMode === 'map' && !inc.wf) flyTo(inc);
   msg = SCM_LB[scMode][1].split('（')[0];
   dirty();
@@ -266,7 +266,7 @@ cv.addEventListener('pointerup', (e) => {
   selStn = null;
   sel = best;
   selU = null;
-  const bi = S.inc.find((i) => i.id === best);
+  const bi = findInc(best);
   if (bi && scMode === 'map' && !bi.wf && c < SC_MAP) flyTo(bi);
   dirty();
   if (best !== null && isMob()) setMobTab('detail');
@@ -274,7 +274,7 @@ cv.addEventListener('pointerup', (e) => {
 // 地圖現場模式：雙擊放大中的案件進入戰術指揮
 cv.addEventListener('dblclick', () => {
   if (cell() < SC_MAP) return;
-  const inc = S.inc.find((x) => x.id === sel);
+  const inc = findInc(sel);
   if (inc && tacHas(inc) && (tacUnlocked() || inc.train)) {
     fly = null;
     tacOpen(inc);
@@ -301,7 +301,7 @@ window.addEventListener('resize', () => {
 });
 // 雙擊現場畫面進入戰術指揮
 scv.addEventListener('dblclick', () => {
-  const inc = S.inc.find((x) => x.id === sel);
+  const inc = findInc(sel);
   if (inc && tacHas(inc) && (tacUnlocked() || inc.train)) {
     tacOpen(inc);
     dirty();
@@ -388,7 +388,7 @@ registerUiHost({
     ui();
   },
   focusUnit: (id) => {
-    const u = S.units.find((x) => x.id === id);
+    const u = findUnit(id);
     if (!u) return;
     rosterOn = false;
     rsh = '';
@@ -399,7 +399,7 @@ registerUiHost({
     ui();
   },
   openTac: (id) => {
-    const inc = S.inc.find((x) => x.id === id);
+    const inc = findInc(id);
     if (!inc || !(tacUnlocked() || inc.train)) return false;
     tacOpen(inc);
     dirty();

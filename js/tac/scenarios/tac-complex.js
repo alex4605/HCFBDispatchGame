@@ -529,15 +529,15 @@ function tacComplexStep(inc, B, dt) {
       const crowdLeft = B.cells.some((x) => (x.crowd || 0) > 0.3);
       E.pol = inc.pol;
       // 爆裂物拆解由刑事局防爆小組（隨警方出動）執行：警方未到場前只能偵檢、劃設管制區與疏導
-      if (inc.pol < 2) {
-        if (inc.pol === 0) callPol(inc);
+      if (inc.pol < POL_ST.here) {
+        if (inc.pol === POL_ST.none) callPol(inc);
         if (!(E.polW > S.t)) {
           E.polW = S.t + 25;
           radio(
             inc,
             '指揮官',
             '已確認爆裂物特徵，拆解須由刑事局防爆小組執行（隨警方出動' +
-              (inc.pol === 1 ? '，' + tacRS(inc.polT) + '到場' : '') +
+              (inc.pol === POL_ST.going ? '，' + tacRS(inc.polT) + '到場' : '') +
               '），消防維持管制區外警戒，任何人不得接近。',
           );
         }

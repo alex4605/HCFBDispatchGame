@@ -1257,7 +1257,7 @@ module.exports = async (b) => {
           B0.lost = 2;
           tacHistStep(incH, 1);
           const expBefore = incH.hist.morgue.exposed;
-          incH.pol = 2;
+          incH.pol = POL_ST.here;
           const morgOpenOk =
             tacHistToggleMorgue(incH, true) &&
             incH.hist.morgue.open === 1 &&

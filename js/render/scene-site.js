@@ -74,7 +74,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.closePath();
         g.fill();
       }
-      if (inc.pol === 2) {
+      if (inc.pol === POL_ST.here) {
         g.strokeStyle = 'rgba(233,161,59,.75)';
         g.lineWidth = Math.max(1.4, c * 0.06);
         g.setLineDash([c * 0.18, c * 0.12]);

@@ -357,7 +357,7 @@ function tacSecMove(inc, B, j) {
       why = q.cs + ' 正在搬運傷患，送到傷患集結處後才能轉移';
       continue;
     }
-    const u = S.units.find((x) => x.id === q.u);
+    const u = findUnit(q.u);
     if (!u) continue;
     u.tsec = j;
     u.tsecT = S.t + TAC_SECMV;

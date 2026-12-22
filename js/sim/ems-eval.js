@@ -170,7 +170,7 @@ function emsEvaluateCase(inc, ok, opt) {
           factors.push('找出可逆病因（疑似' + c.n + '）並對因給藥');
         } else if (c.rev) factors.push('研判疑似' + c.n + '，但未核定對應藥物，無法對因處置');
       }
-      if (inc.dc === 2 && (g.k === 'high' || g.k === 'mid')) {
+      if (inc.dc === DOC_ST.here && (g.k === 'high' || g.k === 'mid')) {
         score += 3;
         factors.push('Doctor Car 投入救活度' + g.n + '的個案');
       }
@@ -193,7 +193,7 @@ function emsEvaluateCase(inc, ok, opt) {
       score += 3;
       factors.push(
         '醫師到場（' +
-          (inc.msu === 2 ? '行動中風救護車' : inc.dc === 2 ? 'Doctor Car' : '特搜醫療組') +
+          (inc.msu === DOC_ST.here ? '行動中風救護車' : inc.dc === DOC_ST.here ? 'Doctor Car' : '特搜醫療組') +
           '）直接授權處置' +
           (applied.docFix ? '，並在現場更正初判' : ''),
       );

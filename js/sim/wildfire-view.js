@@ -741,7 +741,7 @@ function wfClick(inc, D) {
     const id = +D.wfu,
       a = W.as[id] || (W.as[id] = { sec: 'head', task: 'brk' });
     a.man = 1;
-    const u = S.units.find((x) => x.id === id);
+    const u = findUnit(id);
     if (D.wfs) a.sec = D.wfs;
     if (D.wft && u && wfPump(u)) a.task = a.task === 'water' ? 'brk' : 'water';
     if (!a.task) a.task = u && wfPump(u) ? 'water' : 'brk';

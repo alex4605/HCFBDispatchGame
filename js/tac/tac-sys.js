@@ -317,7 +317,7 @@ function tacTrafStep(inc, B, dt) {
   }
   const blk = B.sq.some((q) => (q.ty === 'pump' || q.ty === 'ladder') && q.tside === T.up && !q.tmv);
   T.blk = blk;
-  T.ok = inc.pol === 2 ? 1 : 0;
+  T.ok = inc.pol === POL_ST.here ? 1 : 0;
   if (blk || T.ok) return;
   const ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c].lane && !B.L.N[q.c].shd);
   if (ex.length && !T.w) {

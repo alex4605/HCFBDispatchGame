@@ -37,7 +37,7 @@ function stratAI(dt) {
       inc.powT = 30 + rng() * 30;
       radio(inc, '受理', '（AI 代理）已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
     }
-    if ((d.pol || polNeedsAuto(inc)) && inc.pol === 0) callPol(inc);
+    if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
     // 化災案件：通報環保署化災應變隊（加油站除外，多半不需要）
     if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     // 已交給轄區分隊善後、進入收整階段或指揮官剛撤回車輛：不再自動補派回現場

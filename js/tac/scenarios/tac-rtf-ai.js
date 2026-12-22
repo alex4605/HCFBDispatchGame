@@ -364,7 +364,7 @@ function tacRtfReinforce(inc, B, R, dt) {
     R.nextPolT = 0;
     return;
   }
-  if (R.mode === 'psych' && inc.pol < 2) return;
+  if (R.mode === 'psych' && inc.pol < POL_ST.here) return;
   if (!Array.isArray(R.polQ)) R.polQ = [];
 
   // 1) 推進所有在途警力倒數，到場者即刻投入現場

@@ -194,5 +194,5 @@ function tacCbAI(inc, B, free, take) {
     }
   }
   const R = B.dwn;
-  if (R && R.r > 0.05 && !R.mode) tacDwSet(inc, B, inc.pol === 2 ? 'evac' : 'shelter');
+  if (R && R.r > 0.05 && !R.mode) tacDwSet(inc, B, inc.pol === POL_ST.here ? 'evac' : 'shelter');
 }

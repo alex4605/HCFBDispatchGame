@@ -94,7 +94,7 @@ function tacIcsNode(inc, B, nd, cls) {
       tip = tip.replace(/檢傷站/g, '檢傷區').replace(/醫療站/g, '醫療區');
     }
     if (o) {
-      const u = S.units.find((x) => x.id === o.u);
+      const u = findUnit(o.u);
       st =
         (o.staff
           ? '幕僚'

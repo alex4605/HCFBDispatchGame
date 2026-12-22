@@ -454,7 +454,7 @@ function draw() {
   epaDraw(ctx, c);
   // 地圖現場模式：選取中的車輛外框
   if (fa >= 1 && selU && liveU.has(selU)) {
-    const u = S.units.find((x) => x.id === selU);
+    const u = findUnit(selU);
     if (u) {
       const [ux, uy] = mapUnitPos(u, c);
       ctx.strokeStyle = '#fff';

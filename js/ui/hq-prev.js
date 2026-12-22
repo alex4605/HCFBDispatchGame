@@ -208,7 +208,7 @@ function hqHazHTML() {
       '</span></div><div class="sec-log">';
     for (const s of ss) {
       const busy = S.duties.find((d) => d.haz === s.id),
-        bu = busy && S.units.find((u) => u.id === busy.unit),
+        bu = busy && findUnit(busy.unit),
         dl = H.dlg.some((g) => g.site === s.id);
       const tag = (c, t) => '<span class="tag" style="background:' + c + '">' + t + '</span>';
       const st =
@@ -410,7 +410,7 @@ function hqFiHTML() {
     h += '<div class="sec-log">';
     for (const c of open) {
       const busy = S.duties.find((d) => d.fi === c.id),
-        bu = busy && S.units.find((u) => u.id === busy.unit),
+        bu = busy && findUnit(busy.unit),
         left = c.due - S.day;
       const st =
         c.st === 'lab'

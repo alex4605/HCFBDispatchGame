@@ -442,13 +442,13 @@ function tacDwStep(inc, B, dt) {
   if (!(B.leak && B.leak.on)) r *= 0.4;
   D.r = r;
   // 化學品飄向下風處：自動轉報 110 協助疏散與交通管制（不論玩家或 AI 指揮）
-  if (r > 0.06 && inc.pol === 0 && !D.polAsk) {
+  if (r > 0.06 && inc.pol === POL_ST.none && !D.polAsk) {
     D.polAsk = 1;
     callPol(inc);
     radio(inc, '指揮官', '化學品往下風處飄散，已轉報 110 協助下風處民眾疏散與交通管制。');
   }
   // 警方到場後，原本就地避難的下風處民眾改為疏散
-  if (D.mode === 'shelter' && inc.pol === 2 && r > 0.05) {
+  if (D.mode === 'shelter' && inc.pol === POL_ST.here && r > 0.05) {
     D.mode = '';
     tacDwSet(inc, B, 'evac');
   }
@@ -483,8 +483,12 @@ function tacDwSet(inc, B, mode) {
   if (mode === 'evac') {
     if (D.mode === 'evac' || D.mode === 'evac0') return;
     D.mode = 'evac0';
-    D.t = S.t + (inc.pol === 2 ? 60 : 120);
-    radio(inc, '指揮官', '下風處民眾開始疏散' + (inc.pol === 2 ? '，請警方協助管制。' : '（警方未到場，進度較慢）。'));
+    D.t = S.t + (inc.pol === POL_ST.here ? 60 : 120);
+    radio(
+      inc,
+      '指揮官',
+      '下風處民眾開始疏散' + (inc.pol === POL_ST.here ? '，請警方協助管制。' : '（警方未到場，進度較慢）。'),
+    );
   } else {
     D.mode = 'shelter';
     radio(inc, '指揮官', '廣播下風處民眾就地避難：關閉門窗與空調，待在室內。');

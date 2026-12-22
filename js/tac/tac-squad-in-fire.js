@@ -1,0 +1,163 @@
+// 戰術小組室內作業：射水攻擊、侷限、防護、守線與殘火處理
+'use strict';
+
+/** 同一層離自己最近、符合條件又沒有別組在做同樣任務的空間；屋頂依分區順序找 */
+function tacNearFree(B, q, task, ok) {
+  const free = (x) => ok(x) && !B.sq.some((y) => y !== q && y.task === task && y.tf === q.f && y.tc === x.c);
+  if (q.f === B.F && B.rfCells) return (B.rfCells.find(free) || {}).c ?? null;
+  return tacNear(B, q.f, q.c, free);
+}
+
+/** 射水每秒能壓下多少火勢：水量、泡沫是否對症、車輛裝備、人數 */
+function tacAttackPow(q, cl, foam, eff, solMod, cmd) {
+  const atkM = q.vcfg
+    ? (q.vcfg.pumpMult || 1) *
+      (foam ? (q.vcfg.foamPow || 1) * (q.vcfg.foamChemMult || 1) : 1) *
+      (q.vcfg.arffPow || 1) *
+      (q.vcfg.roboPow || 1) *
+      (q.vcfg.mistPow || 1)
+    : 1;
+  const fo = cl.fuel
+    ? foam
+      ? q.cafs
+        ? 1.05
+        : 1.25
+      : 0.3
+    : foam
+      ? q.code === '57' || q.code === '機'
+        ? 1.3
+        : 1.25
+      : 1;
+  return 0.085 * eff * q.pf * fo * solMod * atkM * (q.n / 3) * cmd;
+}
+
+/** 水霧也會冷卻相鄰空間（禁水性物質外洩處除外） */
+function tacAttackCoolNb(B, q, pw, wrK, dt) {
+  const nbs = q.f === B.F ? tacRoofNb(B, q.c) : B.L.N[q.c].nb;
+  for (const cc of nbs) {
+    const nb = tacCel(B, q.f, cc);
+    if (nb && !(wrK && (nb.cz || 0) > 0.12 && !nb.cover && !nb.neu)) {
+      nb.h = Math.max(0, nb.h - dt * pw * 0.2);
+      if (nb.h < 0.02) nb.h = 0;
+    }
+  }
+}
+
+/** 本室已撲滅：推進到同層最近的火點，沒有就原地守線 */
+function tacAttackNext(inc, B, q, wrK) {
+  const best = tacNearFree(
+    B,
+    q,
+    'attack',
+    (x) => x.h > 0.05 && (q.f === B.F || !(wrK && (x.cz || 0) > 0.12 && !x.cover && !x.neu)),
+  );
+  if (best !== null) q.tc = best;
+  else {
+    q.task = 'hold';
+    q.tf = q.f;
+    q.tc = q.c;
+    radio(inc, q.cs, tacFlr(B, q.f) + ' 火勢已撲滅，原地守線。');
+  }
+}
+
+/** 攻擊火點 */
+function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
+  if (!(q.line && eff > 0 && q.pf > 0)) return;
+  if (rng() < dt * 0.1) tacSay(q, 'attack', B);
+  // 泡沫瞄由 ROE 統一決定（自動依火種／全程泡沫／禁用泡沫）
+  const foam = tacFoamUse(B, q, cl);
+  q.foam = foam ? 1 : 0;
+  const isWr = !!(B.chem && tacCP(B.chem).wr && (cl.cz || 0) > 0.12 && !cl.cover && !cl.neu);
+  if (B.chemK && isWr) {
+    q.task = 'hold';
+    q.tf = q.f;
+    q.tc = q.c;
+    radio(inc, q.cs, tacNm(B, q.f, q.c) + '檢出禁水性物質（' + B.chem.n + '），立即停止射水，改候乾砂覆蓋！');
+    return;
+  }
+  const solMod = tacSolarAttackMod(inc, B, q, cl).mult;
+  if (foam && q.vcfg && q.vcfg.ecoBonus) B._f3Eco = 1;
+  const pw = tacAttackPow(q, cl, foam, eff, solMod, cmd);
+  tacSteam(inc, B, q, cl, pw, dt);
+  cl.wet = 1;
+  if (!isWr) {
+    cl.h = Math.max(0, cl.h - dt * pw);
+    if (foam && cl.emb > 0) cl.emb = Math.max(0, cl.emb - dt * 0.05);
+    if (cl.h < 0.03) {
+      cl.h = 0;
+      cl.dw = 1;
+    }
+  }
+  const wrK = B.chemK && B.chem && tacCP(B.chem).wr;
+  tacAttackCoolNb(B, q, pw, wrK, dt);
+  if (cl.h < 0.03) tacAttackNext(inc, B, q, wrK);
+}
+
+/** 殘火處理：翻開夾層、家具與天花板，徹底澆熄餘燼（含屋頂分區） */
+function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
+  if (!cl.emb) {
+    const nx = tacNearFree(B, q, 'overhaul', (x) => x.emb && x.h < 0.05);
+    if (nx !== null) {
+      q.tc = nx;
+      return;
+    }
+    if (q.f < B.F && tacNextFloor(inc, B, q, 'overhaul')) return;
+    q.task = 'idle';
+    radio(inc, q.cs, tacFlr(B, q.f) + ' 殘火處理完成。');
+    return;
+  }
+  const ow = tacOvhWet(B, cl),
+    hasW = q.line && q.pf > 0;
+  if (ow && !hasW && !q.ovW) {
+    q.ovW = 1;
+    radio(inc, q.cs, tacNm(B, q.f, q.c) + '是深層悶燒，需要水線邊翻邊灑水，沒有水線很慢。');
+  }
+  if (hasW) cl.wet = 1;
+  q.wk += dt * (q.ty === 'pump' ? 1 : 0.6) * (q.n / 3) * cmd * (ow && !hasW ? 0.35 : 1);
+  if (q.wk >= 8) {
+    q.wk = 0;
+    q.ovW = 0;
+    cl.emb = 0;
+    cl.ovh = 1;
+    radio(inc, q.cs, tacNm(B, q.f, q.c) + '殘火處理完成，確認無餘燼。');
+  }
+}
+
+/** 防護射水：守住這個空間不讓火延燒進來 */
+function tacInGuard(_inc, B, q, cl, dt, eff) {
+  if (q.line && eff > 0 && q.pf > 0) {
+    cl.wet = 1;
+    cl.h = Math.max(0, cl.h - dt * 0.03 * eff * q.pf);
+    if (cl.h < 0.02) cl.h = 0;
+  }
+  if (B.out && q.line && eff > 0 && q.pf > 0)
+    for (const o of B.L.N[q.c].wl.concat(B.L.N[q.c].nb)) if (B.L.N[o].walled) tacCel(B, q.f, o).wet = 1;
+}
+
+/** 侷限火勢：在火點附近對本室與相鄰房間射水降溫、濕潤，阻止延燒過來 */
+function tacInConfine(_inc, B, q, cl, dt, eff, cmd) {
+  if (q.line && eff > 0 && q.pf > 0) {
+    const pw = 0.035 * eff * q.pf * (q.n / 3) * cmd;
+    cl.wet = 1;
+    cl.h = Math.max(0, cl.h - dt * pw * 1.5);
+    if (cl.h < 0.02) cl.h = 0;
+    const nd = B.L.N[q.c];
+    for (const o of nd.nb.concat(nd.wl)) {
+      const y = tacCel(B, q.f, o);
+      if (y.ty === 'stair') continue;
+      y.wet = 1;
+      if (y.h > 0) y.h = Math.max(0, y.h - dt * pw);
+      if (y.pre) y.pre = Math.max(0, y.pre - dt * 0.01);
+    }
+  }
+}
+
+/** 守線：同層復燃立即再攻擊 */
+function tacInHold(_inc, B, q) {
+  const c = tacNear(B, q.f, q.c, (x) => x.h > 0.05);
+  if (c !== null) {
+    q.task = 'attack';
+    q.tc = c;
+    q.lt = S.t;
+  }
+}

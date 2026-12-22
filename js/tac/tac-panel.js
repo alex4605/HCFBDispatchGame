@@ -317,13 +317,13 @@ function tacSideHTML(inc) {
       '毒化災應變隊',
       !inc.epa
         ? '<button data-tepa="1">呼叫毒化災應變隊</button>'
-        : inc.epa === 1
+        : inc.epa === EPA_ST.muster
           ? '集結中 ' + tacRF(inc.epaT)
-          : inc.epa === 2
+          : inc.epa === EPA_ST.going
             ? '前往中 ' + tacRS(inc.epaT)
             : '<b style="color:var(--grn)">已到場</b>',
     );
-    if (inc.epa > 0) h += portraitEpaHTML(inc, B, { compact: 1 });
+    if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, B, { compact: 1 });
     if (B.wind && !tacCbOn(B)) h += rw('風向', B.wind.nm);
     h += tacCbHTML(inc, B);
     h += '</div>';
@@ -753,7 +753,7 @@ function tacSideHTML(inc) {
 }
 
 function tacUI() {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   const tacEl = $('tac');
   const mp = TAC.mPane || '';

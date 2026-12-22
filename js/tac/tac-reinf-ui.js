@@ -159,13 +159,13 @@ function tacReinfHTML(inc, B, nf) {
   const Kx = KIND[inc.k];
   h += '<div class="hd mt">外部支援</div><div class="tords">';
   h +=
-    inc.pol === 0
+    inc.pol === POL_ST.none
       ? '<button data-text="pol"' +
         (Kx.pol ? ' class="on"' : '') +
         ' title="轉報 110：警方協助管制、隔離施暴方或戒護">🚓 轉報 110</button>'
       : tag(
-          inc.pol === 1 ? '🚓 警方出動中 ' + tacRS(inc.polT) : '🚓 警方已到場',
-          inc.pol === 1 ? 'var(--amb)' : 'var(--grn)',
+          inc.pol === POL_ST.going ? '🚓 警方出動中 ' + tacRS(inc.polT) : '🚓 警方已到場',
+          inc.pol === POL_ST.going ? 'var(--amb)' : 'var(--grn)',
         );
   h +=
     inc.pow === 0
@@ -182,8 +182,12 @@ function tacReinfHTML(inc, B, nf) {
       ' title="環境部／港都毒化災應變隊（集結約 5～8 分鐘，自備 A/B/C 級防護與偵檢止漏裝備）">☣️ 毒化災應變隊</button>'
     : tag(
         '☣️ 毒化災應變隊：' +
-          (inc.epa === 1 ? '集結中 ' + tacRF(inc.epaT) : inc.epa === 2 ? '前往中 ' + tacRS(inc.epaT) : '已到場'),
-        inc.epa === 3 ? 'var(--grn)' : '#b9a0ee',
+          (inc.epa === EPA_ST.muster
+            ? '集結中 ' + tacRF(inc.epaT)
+            : inc.epa === EPA_ST.going
+              ? '前往中 ' + tacRS(inc.epaT)
+              : '已到場'),
+        inc.epa === EPA_ST.here ? 'var(--grn)' : '#b9a0ee',
       );
   const dead = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
   if (Kx.cls === '救護' && !dead)
@@ -194,7 +198,8 @@ function tacReinfHTML(inc, B, nf) {
             '❤️ 急救先鋒' + (inc.pio === 1 ? '前往中 ' + tacRS(inc.pioT) : inc.pio === 2 ? '壓胸中' : '無響應／已解除'),
           );
   h += '</div>';
-  if (Kx.pol && inc.pol < 2) h += '<div class="sub" style="color:var(--amb)">此類案件需要警方到場協助。</div>';
+  if (Kx.pol && inc.pol < POL_ST.here)
+    h += '<div class="sub" style="color:var(--amb)">此類案件需要警方到場協助。</div>';
   if ((Kx.pow || B.pwScn) && inc.pow < 2) h += '<div class="sub" style="color:var(--amb)">未確認斷電前不得射水。</div>';
   // ---- 跨縣市支援 ----
   if (maAny(inc)) {
@@ -234,7 +239,7 @@ function tacExtCall(inc, B, k) {
 }
 // 送醫車輛：交接清消完成後返回本案
 function tacRetTog(inc, id) {
-  const u = S.units.find((x) => x.id === id);
+  const u = findUnit(id);
   if (!u) return;
   u.retInc = u.retInc === inc.id ? 0 : inc.id;
   if (u.retInc) radio(inc, '受理', u.cs + ' 醫院交接、清消完成後直接返回現場支援。');

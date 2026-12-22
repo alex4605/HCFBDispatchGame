@@ -22,7 +22,7 @@ function epaBase() {
 }
 function epaCall(inc, ai) {
   if (inc.epa) return;
-  inc.epa = 1;
+  inc.epa = EPA_ST.muster;
   inc.epaT = 300 + rng() * 180;
   inc.epaB = epaBase();
   radio(
@@ -33,24 +33,24 @@ function epaCall(inc, ai) {
 }
 // 狀態：1 集結中 → 2 前往現場 → 3 到場
 function epaStep(inc, dt) {
-  if (!inc.epa || inc.epa === 3) return;
+  if (!inc.epa || inc.epa === EPA_ST.here) return;
   // 協作默契只影響集結（確認化學品資訊與路線），不影響路程
-  inc.epaT -= inc.epa === 1 ? dt / syncMult('epa') : dt;
+  inc.epaT -= inc.epa === EPA_ST.muster ? dt / syncMult('epa') : dt;
   if (inc.epaT > 0) return;
-  if (inc.epa === 1) {
-    inc.epa = 2;
+  if (inc.epa === EPA_ST.muster) {
+    inc.epa = EPA_ST.going;
     const d = Math.hypot(inc.x - inc.epaB[0], inc.y - inc.epaB[1]);
     inc.epaT0 = inc.epaT = 40 + d * 2.2;
     radio(inc, '毒化隊', '毒化災應變隊集結完成，偵檢車與除污車出發，預估 ' + Math.ceil(inc.epaT) + ' 秒到場。');
   } else {
-    inc.epa = 3;
+    inc.epa = EPA_ST.here;
     syncOp('epa');
     radio(inc, '毒化隊', '毒化災應變隊到場（配備攜帶式 FTIR／拉曼光譜儀），可協助快速化物辨識、氣體偵檢、止漏與除污。');
   }
 }
 // 地圖上的位置：集結中在駐地，前往中沿直線移動
 function epaPos(inc) {
-  const k = inc.epa === 2 ? Math.max(0, 1 - inc.epaT / inc.epaT0) : inc.epa === 3 ? 1 : 0;
+  const k = inc.epa === EPA_ST.going ? Math.max(0, 1 - inc.epaT / inc.epaT0) : inc.epa === EPA_ST.here ? 1 : 0;
   return [inc.epaB[0] + (inc.x - inc.epaB[0]) * k, inc.epaB[1] + (inc.y - inc.epaB[1]) * k];
 }
 // 大地圖標示：駐地集結（脈動圈與倒數）、前往中的車隊（虛線指向案件）、到場（案件旁標記）
@@ -61,7 +61,7 @@ function epaDraw(ctx, c) {
       x = (p[0] + 0.5) * c,
       y = (p[1] + 0.5) * c,
       s = Math.max(8, c * 0.62);
-    if (inc.epa === 2) {
+    if (inc.epa === EPA_ST.going) {
       ctx.strokeStyle = 'rgba(175,169,236,.6)';
       ctx.lineWidth = Math.max(1, c * 0.06);
       ctx.setLineDash([4, 4]);
@@ -71,7 +71,7 @@ function epaDraw(ctx, c) {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (inc.epa === 1) {
+    if (inc.epa === EPA_ST.muster) {
       const pl = 0.5 + 0.5 * Math.sin(S.t * 3);
       ctx.strokeStyle = 'rgba(175,169,236,' + (0.3 + 0.5 * pl).toFixed(2) + ')';
       ctx.lineWidth = 2;
@@ -79,8 +79,8 @@ function epaDraw(ctx, c) {
       ctx.arc(x, y, s * (0.9 + 0.3 * pl), 0, TAU);
       ctx.stroke();
     }
-    const ox = inc.epa === 3 ? c * 0.75 : 0,
-      oy = inc.epa === 3 ? -c * 0.75 : 0;
+    const ox = inc.epa === EPA_ST.here ? c * 0.75 : 0,
+      oy = inc.epa === EPA_ST.here ? -c * 0.75 : 0;
     ctx.fillStyle = '#7f77dd';
     rr(x + ox - s / 2, y + oy - s / 2, s, s, 3);
     ctx.fill();
@@ -94,8 +94,8 @@ function epaDraw(ctx, c) {
       ctx.textBaseline = 'middle';
       ctx.fillText('毒', x + ox, y + oy);
     }
-    if (c >= 18 && inc.epa < 3) {
-      const lb = inc.epa === 1 ? '毒化隊集結 ' + fmt(inc.epaT) : '毒化隊 ' + Math.ceil(inc.epaT) + ' 秒';
+    if (c >= 18 && inc.epa < EPA_ST.here) {
+      const lb = inc.epa === EPA_ST.muster ? '毒化隊集結 ' + fmt(inc.epaT) : '毒化隊 ' + Math.ceil(inc.epaT) + ' 秒';
       ctx.font = '500 ' + Math.max(10, c * 0.26) + 'px ' + FONT;
       const tw = ctx.measureText(lb).width + 8;
       ctx.fillStyle = 'rgba(0,0,0,.8)';

@@ -147,7 +147,7 @@ function handleHqClick(D) {
   }
   if (D.opfocus) {
     const id = +D.opfocus;
-    const inc = S.inc.find((x) => x.id === id);
+    const inc = findInc(id);
     if (inc) {
       selInc(inc.id);
       if (isMob()) setMobTab('detail');

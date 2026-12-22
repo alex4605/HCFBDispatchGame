@@ -24,7 +24,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
     tacRtfCar(g, B.mil.tier || 'infantry', len, wid, flash, 1, 77, T, B.mil.veh, 1);
     g.restore();
   }
-  if (inc.pol < 2) return;
+  if (inc.pol < POL_ST.here) return;
   const role = polRoleOf(inc);
   const seg = {
     n: [bd.w[0] + bd.w[2], bd.e[0]],
@@ -176,7 +176,7 @@ function drawTac() {
     tfxShakeStep(performance.now());
     return;
   }
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   const vz = inc && inc.tac ? tacVz(inc) : null;
   if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
     viewClamp(vz, tW, tH);
@@ -191,7 +191,7 @@ function drawTac() {
 }
 
 function drawTacView() {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) {
     const b = TAC.B;
     tacClose(

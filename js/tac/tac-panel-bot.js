@@ -84,7 +84,7 @@ function tacGear(B, q) {
     if (gs && gs.stabVest) eg.unshift('防刺背心');
     return eg.join('、');
   }
-  const uObj = S && S.units ? S.units.find((x) => x.id === q.u) : null;
+  const uObj = S && S.units ? findUnit(q.u) : null;
   const eq = uObj ? carries(uObj) : EQ[q.code] || [],
     g = [];
   for (const [k, n] of TAC_PORT) {

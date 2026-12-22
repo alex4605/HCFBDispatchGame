@@ -387,7 +387,7 @@ function tacPlug(inc, B, q, dt) {
 }
 // 毒化災應變隊到場：加入一組（自備 A／B／C 級，不受化災車套數限制）
 function tacEpaSync(inc, B) {
-  if (inc.epa !== 3 || B.sq.some((q) => q.epa)) return;
+  if (inc.epa !== EPA_ST.here || B.sq.some((q) => q.epa)) return;
   B.sq.push({
     u: 'epa',
     epa: 1,
@@ -453,7 +453,9 @@ function tacHazHints(inc, B, add) {
   if (B.chem && !B.chemK)
     add(
       1,
-      '疑似化學品洩漏：派化災組' + (inc.epa === 3 ? '或毒化災應變隊' : '') + '化物辨識，辨識前進入熱區一律著 A 級。',
+      '疑似化學品洩漏：派化災組' +
+        (inc.epa === EPA_ST.here ? '或毒化災應變隊' : '') +
+        '化物辨識，辨識前進入熱區一律著 A 級。',
     );
   if (B.leak && B.leak.on) {
     const lc = tacCel(B, B.leak.f, B.leak.c),
@@ -474,7 +476,7 @@ function tacHazHints(inc, B, add) {
           ? '車輛漏油：派救助組或幫浦組「止漏」（止漏膠泥、木塞、拔電瓶線，約 1～2 分鐘），地面油料以「中和／覆蓋」撒木屑、吸油棉吸附；禁止火源，備妥水線或滅火器。'
           : B.chem.fuel
             ? '油料持續外洩：先關閉緊急遮斷並止漏，泡沫車壓制油火（射水會擴大油火）。'
-            : '洩漏持續：派員著適當防護止漏' + (inc.epa === 3 ? '（毒化災應變隊最快）' : '') + '。',
+            : '洩漏持續：派員著適當防護止漏' + (inc.epa === EPA_ST.here ? '（毒化災應變隊最快）' : '') + '。',
       );
   }
   if (

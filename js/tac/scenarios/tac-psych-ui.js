@@ -91,7 +91,7 @@ function tacPsychSideHTML(inc, B) {
       ';border-left:3px solid ' +
       (warnStyle ? '#f59e0b' : '#38bdf8') +
       ';color:var(--fg)">' +
-      (inc.pol === 0
+      (inc.pol === POL_ST.none
         ? warnStyle
           ? '<b>⚠ 警方' +
             (waitHealth ? '與衛生局' : '') +
@@ -332,7 +332,7 @@ function tacPsychHints(inc, B, add) {
   }
   if (!P.polArrived && P.prof.polMode === 'dispatch') {
     const wH = P.healthPlan && tacPsychCollabMeta(P.healthPlan).waitWithPol;
-    if (inc.pol === 0)
+    if (inc.pol === POL_ST.none)
       add(
         1,
         '⚠ 警方' +

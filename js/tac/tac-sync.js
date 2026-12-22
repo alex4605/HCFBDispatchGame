@@ -72,7 +72,7 @@ function tacSync(inc) {
   tacVolSync(inc, B);
   B.sq = B.sq.filter((q) => {
     if (q.epa || q.vol || q.sdb || q.tcert) return true;
-    const u = S.units.find((x) => x.id === q.u);
+    const u = findUnit(q.u);
     if (
       u &&
       u.inc === inc.id &&

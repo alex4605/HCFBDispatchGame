@@ -103,7 +103,7 @@ function tacRdQueue(inc, B) {
     own = rd.cl.filter((l) => l >= 0 && l < rd.ln).length,
     open = rd.tpl === 'contra' ? 0.7 : Math.max(0, rd.ln - own);
   let cap = open * 0.5 * city * (own ? 0.85 : 1);
-  if (!open && inc.pol === 2) cap = dem * 0.6; // 警方在上游引導下交流道／改道
+  if (!open && inc.pol === POL_ST.here) cap = dem * 0.6; // 警方在上游引導下交流道／改道
   rd.qv = Math.max(0, Math.min(900, (rd.qv || 0) + dem - cap));
   if (open >= rd.ln && rd.qv > 0) rd.qv = Math.max(0, rd.qv - rd.ln * 0.4); // 全開後慢慢消化
   rd.qL = Math.round((rd.qv * 7.5) / rd.ln);
@@ -129,12 +129,12 @@ function tacRdQueue(inc, B) {
  */
 function tacRdApproachM(u) {
   if (u.st !== 'go' || !u.path || u.path.length > 4 || u.inc == null) return 1;
-  const inc = S.inc.find((i) => i.id === u.inc),
+  const inc = findInc(u.inc),
     rd = inc && inc.tac && inc.tac.traf && inc.tac.traf.rd;
   if (!rd || !rd.qL) return 1;
   let m = rd.shd ? 1 / (1 + rd.qL / 1500) : 1 / (1 + rd.qL / 400);
   if (tacRdAllClosed(rd) && !rd.shd) m *= 0.7;
-  if (inc.pol === 2) m = Math.min(1, m * 1.3);
+  if (inc.pol === POL_ST.here) m = Math.min(1, m * 1.3);
   return Math.max(rd.shd ? 0.6 : 0.35, m);
 }
 
@@ -253,7 +253,7 @@ function tacRdFwbStep(inc, B) {
   }
   if (rd.tma === 1 && --rd.tmaT <= 0) {
     rd.tma = 2;
-    const blk = rd.risk && rd.risk.blk != null ? S.units.find((u) => u.id === rd.risk.blk) : null;
+    const blk = rd.risk && rd.risk.blk != null ? findUnit(rd.risk.blk) : null;
     rd.tmaP = { x: rd.Z + 25, ln: rd.wk[0], a: 0 };
     radio(
       inc,

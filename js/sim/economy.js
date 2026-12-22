@@ -501,7 +501,7 @@ function econTriggerCrash(u) {
   // 安全釋放該車原本執行中的案件或公務，避免流程卡死
   caseXCrash(u, severe);
   if (u.inc != null) {
-    const ic = S.inc.find((x) => x.id === u.inc);
+    const ic = findInc(u.inc);
     if (ic) {
       if (u.st === 'tx') {
         radio(ic, u.cs, '後送途中發生交通事故，病患無大礙，已由鄰近救護車接駁送醫，本車退出勤務。');

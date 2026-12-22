@@ -64,7 +64,7 @@ function tacPsychAI(inc, B, free) {
   if (!P || P.transported || P.phase === 'rtf') return;
   if (
     !P.polArrived &&
-    inc.pol === 0 &&
+    inc.pol === POL_ST.none &&
     (P.prof.polMode === 'dispatch' || (P.prof.polMode === 'optional' && P.viol >= 72))
   )
     callPol(inc);

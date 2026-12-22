@@ -407,10 +407,10 @@ function tacRoadRisk(inc, B) {
   if (blkU) warnX = Math.max(warnX, rd.pos[blkU.id].x + 20);
   if (tma) warnX = Math.max(warnX, rd.tmaP.x + 20);
   // 回堵時車尾也要預警：沒有警方在車尾疏導，所需長度隨排隊長度往上游延伸
-  const needQ = need + (inc.pol === 2 ? 0 : 0.5 * Math.min(rd.qL || 0, 800));
+  const needQ = need + (inc.pol === POL_ST.here ? 0 : 0.5 * Math.min(rd.qL || 0, 800));
   const cov = Math.max(0, Math.min(1, (warnX - rd.Z) / needQ + (rd.cms ? 0.35 : 0))),
     warnF = TAC_RD_PWARN * cov,
-    polF = inc.pol === 2 ? TAC_RD_PPOL : 0,
+    polF = inc.pol === POL_ST.here ? TAC_RD_PPOL : 0,
     P = 1 - (1 - blkF) * (1 - warnF) * (1 - polF),
     ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c] && B.L.N[q.c].lane && !B.L.N[q.c].shd),
     n = ex.length + openN,

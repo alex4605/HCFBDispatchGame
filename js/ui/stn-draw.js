@@ -22,7 +22,7 @@ function stnProg(u) {
 }
 
 function stnIncOf(u) {
-  return u.inc == null ? null : S.inc.find((i) => i.id === u.inc) || null;
+  return u.inc == null ? null : findInc(u.inc) || null;
 }
 
 // ── 裝備外觀（與戰術模式同一套顏色，跟著局本部裝備線升級） ──

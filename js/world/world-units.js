@@ -1,5 +1,13 @@
 // 世界：車輛與分隊（呼號、改隸、新增車輛、大隊編組、分隊人力）、重置與路名查詢
 'use strict';
+/** 依編號找進行中的案件（已結案或沒有編號回傳 undefined） @param {number | null | undefined} id @returns {Incident | undefined} */
+function findInc(id) {
+  return S.inc.find((x) => x.id === id);
+}
+/** 依編號找車輛（義消、毒化隊等現場小組的編號是字串，找不到車） @param {number | string | null | undefined} id @returns {Unit | undefined} */
+function findUnit(id) {
+  return S.units.find((x) => x.id === id);
+}
 // 下一輛的呼號：同車種依序編號（11、12、13…），與其他車種撞號時再往後跳
 function unitCsNext(si, code) {
   const st = SPOT[si],
@@ -443,7 +451,7 @@ function reset(seed) {
     medianCut: (k, d) => ((MEDB[k] >> d) & 1) === 1,
     onJamRadio: (u) => {
       if (u.inc == null) return;
-      const inc = S.inc.find((x) => x.id === u.inc);
+      const inc = findInc(u.inc);
       if (!inc) return;
       const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
       const rn = roadNameAt(Math.round(u.x), Math.round(u.y), onHw);
@@ -451,7 +459,7 @@ function reset(seed) {
     },
     onRerouteRadio: (u, savedPct) => {
       if (u.inc == null) return;
-      const inc = S.inc.find((x) => x.id === u.inc);
+      const inc = findInc(u.inc);
       if (!inc) return;
       if (isEmsCase(inc)) return;
       const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
@@ -464,7 +472,7 @@ function reset(seed) {
     },
     onSignalRadio: (u, _tk, kind) => {
       if (u.inc == null) return;
-      const inc = S.inc.find((x) => x.id === u.inc);
+      const inc = findInc(u.inc);
       if (!inc) return;
       const rn = roadNameAt(Math.round(u.x), Math.round(u.y), false);
       if (kind === 'outage') {

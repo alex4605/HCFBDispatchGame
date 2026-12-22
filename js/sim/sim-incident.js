@@ -42,7 +42,7 @@ function stepIncident(i, dt) {
     if (inc.tac) tacIncident(inc, dt, first, flow);
   } else if (inc.tac) tacIncident(inc, dt, first, flow);
   else {
-    const waitPol = (Kd.pol || !!(inc.pm && inc.pm.dead)) && inc.pol < 2 && inc.ph >= 1,
+    const waitPol = (Kd.pol || !!(inc.pm && inc.pm.dead)) && inc.pol < POL_ST.here && inc.ph >= 1,
       waitPow = Kd.pow && inc.pow < 2 && inc.ph >= 1;
     const tacHold = Kd.tac && inc.clr > 0 && inc.ph >= (Kd.clrPh !== undefined ? Kd.clrPh : 3);
     const gm = inc.ph >= 0 ? phaseMiss(inc) : null;
@@ -262,10 +262,10 @@ const MVC_HEAVY_W = { buscrash: 1, pileup: 0.5, hiway: 0.3 };
 // 外部單位：警方到場、電力公司斷電、高危情境淨空的倒數與通報
 function stepAgencies(inc, Kd, dt, first) {
   emsDcTick(inc, dt);
-  if (inc.pol === 1) {
+  if (inc.pol === POL_ST.going) {
     inc.polT -= dt;
     if (inc.polT <= 0) {
-      inc.pol = 2;
+      inc.pol = POL_ST.here;
       inc.polAt = S.t;
       syncOp(KIND[inc.k] && KIND[inc.k].z === 'hiway' ? 'hwp' : 'pol');
       const pr = polRoleOf(inc);
@@ -438,7 +438,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       bon *
       flow *
       (inc.slow || 1) *
-      (inc.epa === 3 ? 1.25 : 1) *
+      (inc.epa === EPA_ST.here ? 1.25 : 1) *
       (inc.dai && inc.dai !== 'none' ? 1.18 : 1) *
       (emsOhcaDcHold(inc) ? 0.3 : 1) *
       pioMul *
@@ -764,7 +764,7 @@ function closeIncident(inc, i) {
       '查證完畢，查無火煙與傷患，研判為' + (inc.pm.mal ? '惡作劇謊報，建議轉報 110 究辦' : '善意誤報') + '。',
     );
   }
-  if (Kd.hoax && inc.pm.mal && inc.pol === 2) {
+  if (Kd.hoax && inc.pm.mal && inc.pol === POL_ST.here) {
     S.score += 65;
     rg += repGain(1.4);
     tail += '；惡意謊報移送警方究辦';

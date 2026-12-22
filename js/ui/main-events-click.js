@@ -10,7 +10,7 @@
  */
 /** 名冊移撥（拖曳或選單）：成功後重繪，失敗顯示原因 @param {number} id @param {number} si */
 function rosterRehome(id, si) {
-  const u = S.units.find((x) => x.id === id);
+  const u = findUnit(id);
   if (!u) return;
   const why = unitRehome(u, si);
   if (why) msg = (u.cs || '') + ' 無法移撥：' + why;
@@ -40,7 +40,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.ucenter) {
     const uid2 = +D.ucenter;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     rosterOn = false;
     rsh = '';
     if (u) {
@@ -79,7 +79,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.oos) {
     const uid2 = +D.oos;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u && u.st === 'idle') {
       u.st = 'oos';
       u.oosT = 60;
@@ -117,7 +117,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.ret) {
     const uid2 = +D.ret;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (oosCanReturn(u)) {
       u.st = 'idle';
       u.oosT = 0;
@@ -172,7 +172,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.duty) {
     const uid2 = +D.duty;
-    const u = S.units.find((x) => x.id === uid2),
+    const u = findUnit(uid2),
       d = S.duties.find((x) => x.id === sel);
     if (u && d && !d.unit && !dutySend(d, u)) msg = u.cs + ' 無法抵達勤務地點';
     dirty();
@@ -442,7 +442,7 @@ function handleIncidentClick(inc, D) {
   }
   if (D.rc) {
     const uid2 = +D.rc;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u) {
       u.inc = null;
       crewDown(u);
@@ -455,7 +455,7 @@ function handleIncidentClick(inc, D) {
   }
   if (D.send) {
     const uid2 = +D.send;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u && u.st === 'idle') {
       send(inc, u, D.mode || null);
       sfxPtt('disp');
@@ -489,7 +489,7 @@ function bindMainClickRouter() {
 
     const up = el.closest('[data-up]');
     if (up) {
-      const incUp = S.inc.find((x) => x.id === sel);
+      const incUp = findInc(sel);
       if (incUp) {
         msg = '';
         const al = (incUp.al || 0) | 0;
@@ -510,7 +510,7 @@ function bindMainClickRouter() {
     if (handleHqClick(D)) return;
     if (handleRosterUnitClick(D, b)) return;
 
-    const wi = S.inc.find((x) => x.id === sel);
+    const wi = findInc(sel);
     if (wi && wfClick(wi, D)) {
       dirty();
       return;

@@ -383,16 +383,16 @@ function tacStructStep(inc, B, dt) {
     if (x && x.sl >= 1) {
       if (!x.doa) {
         x.doa = 1;
-        if (inc.pol === 0) callPol(inc);
+        if (inc.pol === POL_ST.none) callPol(inc);
         radio(
           inc,
           '現場',
           tacNm(B, B.chk.f, B.chk.c) +
             '確認住戶已明顯死亡，依規定不予急救，維持現場原狀' +
-            (inc.pol === 2 ? '，已交由警方封鎖保全與相驗。' : '，等候警方到場封鎖保全。'),
+            (inc.pol === POL_ST.here ? '，已交由警方封鎖保全與相驗。' : '，等候警方到場封鎖保全。'),
         );
       }
-      B.chk.pol = inc.pol >= 2 ? 1 : 0;
+      B.chk.pol = inc.pol >= POL_ST.here ? 1 : 0;
     }
   }
   B.sc2T = (B.sc2T || 0) - dt;

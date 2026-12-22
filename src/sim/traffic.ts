@@ -3,6 +3,7 @@
 // 沿路網 BFS 蔓延之事故回堵衝擊波、塞車遲滯消散、BPR 體積延滯降速曲線、受限 A* 避塞改道，
 // 以及中觀幹道路口號誌週期、V2X 緊急優先綠波（EVP）、鳴笛闖紅燈減速確認／車陣卡線與停電全暗路口風險。
 
+import { POL_ST } from '../data/support-states';
 import { sdayTrafficProfile } from './traffic-sday';
 import type {
   TrafficJam,
@@ -667,7 +668,7 @@ export function trafficRebuildGrid(instant = true): void {
       inc.k === 'tanker';
     const lvl = Number(inc.pm?.lvl || 0);
     // 警方到場後逐步建立交通管制：初到場先疏導（約緩解兩成），約 90 秒後完成管制、開設緊急車道（緩解六成）
-    const ctrl = inc.pol >= 2 ? Math.min(1, 0.35 + (Math.max(0, nowT - (inc.polAt ?? nowT)) / 90) * 0.65) : 0;
+    const ctrl = inc.pol >= POL_ST.here ? Math.min(1, 0.35 + (Math.max(0, nowT - (inc.polAt ?? nowT)) / 90) * 0.65) : 0;
     if (!isRoadInc && lvl < 2) {
       if (ctrl > 0) incidentCtrl.set(inc.id, { x: ax, y: ay, r: 6 + Math.round(8 * ctrl), ctrl }); // 管制範圍隨部署擴大至聯外道路
       continue;
@@ -679,7 +680,7 @@ export function trafficRebuildGrid(instant = true): void {
 
     const polFactor = 1 - 0.6 * ctrl;
     const stagedN = onSceneCount.get(inc.id) || 0;
-    const crowdAdd = inc.pol >= 2 ? 0 : Math.min(0.14, Math.max(0, stagedN - 3) * 0.035);
+    const crowdAdd = inc.pol >= POL_ST.here ? 0 : Math.min(0.14, Math.max(0, stagedN - 3) * 0.035);
     // 車禍道路場面封路越多、回堵越長（戰術道路模型寫入 inc.rdq）
     const rdq = isRoadInc ? Math.max(0, Math.min(1, Number(inc.rdq) || 0)) : 0;
     const sev = Math.min(0.9, ((isRoadInc ? 0.76 : 0.48 + lvl * 0.08) + crowdAdd) * polFactor * (1 + 0.35 * rdq));

@@ -369,7 +369,7 @@ function tacCmdInfo(B, qs, why) {
         : '點下方指令（<b class="otg">◎</b> 需點目標、<b class="onw">⚡</b> 立即執行）；未選指令時，左鍵房間看房況，右鍵或雙擊下智慧預設指令';
     let sg = '';
     if (qs.length === 1 && qs[0].task === 'idle') {
-      const ic = S.inc.find((i) => i.id === TAC.id),
+      const ic = findInc(TAC.id),
         s = ic && tacSuggest(ic, B, qs[0]);
       if (s) sg = ' <button data-tsug="1" class="sugb">💡 建議：' + esc(s[3]) + '</button>';
     }

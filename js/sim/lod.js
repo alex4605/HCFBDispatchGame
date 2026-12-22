@@ -64,10 +64,7 @@ function lodRegister(inc, B, q, kind, reasonOverride) {
   const unitId = q ? q.u : 0;
   // 分隊士氣：出事的分隊另外記一筆（js/sim/hr-stn.js）
   stnMorEv(
-    stnMorSiOf(
-      S.units.find((x) => x.id === unitId),
-      inc,
-    ),
+    stnMorSiOf(findUnit(unitId), inc),
     kind,
     kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
   );
