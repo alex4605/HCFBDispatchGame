@@ -74,7 +74,6 @@ function hrDaily() {
   H.log.unshift({
     day: S.day,
     ot: paid,
-    burden,
     short: H.short,
     morale: H.morale,
     quit,

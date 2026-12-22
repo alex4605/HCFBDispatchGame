@@ -220,10 +220,6 @@ function tacWuiStep(inc, B, dt, first) {
         S.rep -= 2;
         radio(inc, '受理', tacNm(B, 0, c.c) + '遭山火延燒（評鑑 -2）。');
         tacEvt(inc, B, 'danger', tacNm(B, 0, c.c) + '燒毀', 1);
-        if (S.rep <= 0) {
-          S.rep = 0;
-          S.over = true;
-        }
       } else {
         radio(inc, '安全官', tacNm(B, 0, c.c) + '遭山火延燒！');
       }

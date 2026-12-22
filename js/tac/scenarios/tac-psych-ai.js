@@ -56,7 +56,7 @@ function tacPsychOutside(inc, B, q) {
             : '經完整醫療鑑別與要件評估，救護人員完成保護性約束並安全擔架送醫' + accTxt + '！';
   radio(inc, q.cs, desc);
   tacEvt(inc, B, 'victim', P.prof.patLbl + '已安全登上救護車送醫' + accTxt);
-  if (P.resolution === 'voluntary' && !P.sootheMoved) S.rep = Math.min(100, S.rep + (acc.length ? 1.5 : 1));
+  if (P.resolution === 'voluntary' && !P.sootheMoved) repGain(acc.length ? 1.5 : 1);
 }
 
 function tacPsychAI(inc, B, free) {

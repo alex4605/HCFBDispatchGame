@@ -571,7 +571,6 @@ function certSkillCheck(inc, dt, first) {
     radio(inc, first.cs, '現場人員未受過' + c.n + '，以基本技術處置，作業較慢。');
     return;
   }
-  inc.skLow = on.id;
   inc.req = {
     t: 'need',
     s: '現場人員多未受過' + c.n + '，請求具' + c.n + '的分隊支援（建議' + SPOT[u.si].n + '）。',

@@ -610,7 +610,6 @@ function tacHistFamilyProcess(inc, silent) {
   const take = Math.max(1, Math.min(3, H.family.waiting || 1));
   H.family.waiting = Math.max(0, H.family.waiting - take);
   H.family.reunited += take;
-  H.family.calmed++;
   H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - 0.55);
   H.family.cd = 12;
   repGain(1);

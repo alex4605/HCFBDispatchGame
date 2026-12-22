@@ -231,7 +231,6 @@ function tacRtfHurtFire(inc, B, R, t, q) {
   tacRtfRevealZone(B, t.f, t.c);
   const wasShift = !!(q.hotLagT > 0 || q.rtfPh === 'retreat');
   q.hotLagT = 0;
-  q.hotLagMax = 0;
   let armor = q.vcfg && q.vcfg.rtfArmor ? q.vcfg.rtfArmor : 0;
   for (const u of onScene(inc)) if (u.st === 'work' && u.vstats && u.vstats.rtfArmor > armor) armor = u.vstats.rtfArmor;
   const emsG = q.ty === 'ems' ? hqGearStats().ems : null;

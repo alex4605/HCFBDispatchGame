@@ -94,7 +94,6 @@ function addU(si, code, useTpl) {
 /** 扣評鑑（不低於 0），扣到 0 即遊戲結束 */
 function repLose(n) {
   S.rep = Math.max(0, S.rep - n);
-  if (S.rep <= 0) S.over = true;
 }
 
 function repGain(base) {

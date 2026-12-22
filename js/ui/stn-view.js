@@ -85,7 +85,6 @@ function stnCrew(si) {
     ...sh,
     dep,
     inSt,
-    subN,
     subIn,
     deskN: Math.min(inSt, 1),
     readyN: Math.max(0, Math.min(inSt, sh.awake - dep) - 1),

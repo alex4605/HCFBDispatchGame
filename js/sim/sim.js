@@ -13,6 +13,12 @@ function step(dt) {
     simStepping = false;
   }
 }
+/** 評鑑歸零即去職：全程式只在這裡判斷，扣分的地方只管扣 */
+function repCheck() {
+  if (S.rep > 0) return;
+  S.rep = 0;
+  S.over = true;
+}
 /** @param {number} dt */
 function step0(dt) {
   if (S.over) return;
@@ -44,6 +50,7 @@ function step0(dt) {
     statsDaily();
     stageDaily();
     dayRepDaily();
+    repCheck(); // 先判斷再自動存檔，不把已去職的局面存進去
     saveAuto();
   }
   if (!TRAIN.inc) {
@@ -86,6 +93,7 @@ function step0(dt) {
   if (TAC.open) stratAI(dt);
   else stepCC(dt);
   for (let i = S.inc.length - 1; i >= 0; i--) stepIncident(i, dt);
+  repCheck();
 }
 // 指揮中心增聘人力（派遣員自動派遣、分流護理師線上急救分流）
 /** @param {number} dt */
@@ -474,10 +482,6 @@ function stepDuties(dt) {
       msg = '公務未派遣：' + d.n + '（評鑑 -3）';
       S.duties.splice(i, 1);
       if (sel === d.id) sel = null;
-      if (S.rep <= 0) {
-        S.rep = 0;
-        S.over = true;
-      }
     }
   }
 }

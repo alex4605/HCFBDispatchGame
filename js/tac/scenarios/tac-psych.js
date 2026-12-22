@@ -269,7 +269,7 @@ function tacPsychUnlockDoor(inc, B, P, byQ) {
   }
   P.pat.speech = '好…我相信你們，我把門鎖打開了…';
   P.pat.speechT = 4;
-  S.rep = Math.min(100, S.rep + 0.8);
+  repGain(0.8);
   radio(
     inc,
     byQ ? byQ.cs : '現場回報',
@@ -364,7 +364,7 @@ function tacPsychDecline(inc, B) {
   const eq = B.sq.find((q) => q.ty === 'ems' && !q.down);
   radio(inc, eq ? eq.cs : '現場回報', '【' + P.prof.declineLbl + '】' + desc + '（有效避免不必要送醫，評鑑 +1）！');
   tacEvt(inc, B, 'milestone', P.prof.declineLbl);
-  S.rep = Math.min(100, S.rep + 1);
+  repGain(1);
   msg = '已完成【' + P.prof.declineLbl + '】安全結案';
 }
 

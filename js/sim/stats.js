@@ -218,9 +218,7 @@ function statsRecord(inc, ok, repDelta) {
     repD: +(repDelta || 0).toFixed(1),
     grade: repObj ? repObj.grade : '',
     avg: repObj ? repObj.avg : 0,
-    emsGrade: inc.emsRating ? inc.emsRating.grade : '',
     emsGradeLabel: inc.emsRating ? inc.emsRating.label : '',
-    emsScore: inc.emsRating ? inc.emsRating.score : 0,
     repObj,
   });
   if (st.hist.length > STATS_HIST) st.hist.length = STATS_HIST;

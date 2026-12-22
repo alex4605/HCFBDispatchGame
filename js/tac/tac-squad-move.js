@@ -620,10 +620,6 @@ function tacSquad(inc, B, q, dt, eff) {
       tacEvt(inc, B, 'danger', '殉職：' + q.cs, 1);
       lodRegister(inc, B, q, 'lodd');
       q.gone = 1;
-      if (S.rep <= 0) {
-        S.rep = 0;
-        S.over = true;
-      }
     }
     return;
   }

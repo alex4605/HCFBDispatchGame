@@ -186,10 +186,6 @@ function tacDustBlast(inc, B, x, why) {
   tacEvt(inc, B, 'danger', '二次粉塵爆炸：' + tacNm(B, f, x.c) + '（' + why + '）', 1, [f, x.c]);
   S.rep -= 5;
   B.viol.dust = 1;
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
   for (const c of near) {
     const y = tacCel(B, f, c);
     if (y.fu > 0) y.h = Math.max(y.h, c === x.c ? 0.75 : 0.35);

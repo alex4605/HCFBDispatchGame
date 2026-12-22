@@ -587,10 +587,6 @@ function tacFire(inc, B, dt) {
         S.rep -= 3 * x.vic;
         radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名罹難（評鑑 -' + 3 * x.vic + '）。');
         x.vic = 0;
-        if (S.rep <= 0) {
-          S.rep = 0;
-          S.over = true;
-        }
       }
     }
   }

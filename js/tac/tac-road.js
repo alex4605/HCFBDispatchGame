@@ -424,14 +424,12 @@ function tacRoadRisk(inc, B) {
     n,
     ex,
     blkU,
-    blkF,
     cov,
     warnX,
     pol: polF > 0,
     openN,
     tma,
     adj,
-    needQ,
     lv: pTot > 0.002 ? 2 : pTot > 0.0004 ? 1 : 0,
   };
 }

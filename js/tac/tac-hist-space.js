@@ -59,10 +59,8 @@ function tacHistTrafficCaps(inc) {
   const yijiaoCap = P ? P.yijiaoCap || 0 : 0;
   return {
     trafficCap,
-    usedTraffic,
     freeTraffic: Math.max(0, trafficCap - usedTraffic),
     yijiaoCap,
-    usedYijiao,
     freeYijiao: Math.max(0, yijiaoCap - usedYijiao),
   };
 }
@@ -361,7 +359,6 @@ function tacHistMapEnsure(inc) {
       outbound: [], // 主醫療站①出場往醫院動線
       outbound2: [], // 第二醫療站②出場往醫院動線
       posts: {}, // { 'gx,gy': 'traffic' | 'yijiao' } 路口交警／義交站崗
-      ambAnim: [],
       ambActors: [],
       fireActors: [],
       civActors: [],
@@ -374,7 +371,6 @@ function tacHistMapEnsure(inc) {
         mitigatedOverlaps: [],
         trafficPosts: 0,
         hospExit: null,
-        hospExit2: null,
         flowMult: 1,
         fireMult: 1,
         status: '尚未規劃消救／救護動線',
@@ -400,7 +396,6 @@ function tacHistMapEnsure(inc) {
       pairSel: null,
       nextPairId: 1,
       nextOrder: 1,
-      regTotal: 0,
       txTotal: 0,
       nextPid: 1,
       triOfficer: { active: 1, done: 0, upgraded: 0, downgraded: 0 },
@@ -413,7 +408,7 @@ function tacHistMapEnsure(inc) {
   if (!H.med.triOfficer) H.med.triOfficer = { active: 1, done: 0, upgraded: 0, downgraded: 0 };
 
   if (!H.family) {
-    H.family = { waiting: 0, reunited: 0, intrusionRisk: 0, calmed: 0, cd: 0 };
+    H.family = { waiting: 0, reunited: 0, intrusionRisk: 0, cd: 0 };
   }
   if (!H.lz) {
     H.lz = { heli: { st: 'idle', p: 0, mode: '', cd: 0, pid: null, airliftN: 0, supplyN: 0 } };
@@ -598,11 +593,10 @@ function tacHistSyncStations(inc) {
       for (const B of Bs) {
         if (!B.st) B.st = {};
         if (!B.st[k]) {
-          B.st[k] = { u: repUid, side: sp.side, t: S.t, staff: 0, histOv: 1, spaceId: sp.id };
+          B.st[k] = { u: repUid, side: sp.side, t: S.t, staff: 0, histOv: 1 };
         } else {
           B.st[k].side = sp.side;
           B.st[k].histOv = 1;
-          B.st[k].spaceId = sp.id;
           if (repUid && !B.st[k].u) B.st[k].u = repUid;
         }
       }

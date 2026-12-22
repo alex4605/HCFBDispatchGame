@@ -270,12 +270,6 @@ function emsProtoEffects() {
   const u = emsProtoEnsure().unlocked;
   let spd = 0;
   let rosc = 0;
-  let qual = 0;
-  let trauma = 0;
-  let resp = 0;
-  let cardiac = 0;
-  let stroke = 0;
-  let neuro = 0;
   let count = 0;
   for (const n of EMS_PROTO_TREE) {
     if (!u[n.id]) continue;
@@ -283,12 +277,6 @@ function emsProtoEffects() {
     const b = n.bonus || {};
     spd += b.spd || 0;
     rosc += b.rosc || 0;
-    qual += b.qual || 0;
-    trauma += b.trauma || 0;
-    resp += b.resp || 0;
-    cardiac += b.cardiac || 0;
-    stroke += b.stroke || 0;
-    neuro += b.neuro || 0;
   }
   return {
     count,
@@ -296,12 +284,6 @@ function emsProtoEffects() {
     // 顯示用：套用單案上限後的最大可能值（實際依病況、器材與 EMT-P 能力而定）
     spdMult: 1 + Math.min(EMS_SYS_SPD_CAP + EMS_ORDER_SPD_CAP, spd),
     roscBonus: Math.min(EMS_ROSC_CAP, rosc),
-    qualBonus: qual,
-    traumaMult: 1 + trauma,
-    respMult: 1 + resp,
-    cardiacMult: 1 + cardiac,
-    strokeMult: 1 + stroke,
-    neuroMult: 1 + neuro,
   };
 }
 
@@ -541,6 +523,8 @@ function emsAppliedOrders(inc, unitsOpt) {
     mult: 1,
     rosc: 0,
     qual: 0,
+    sysRaw: 0,
+    ordRaw: 0,
     tags: [],
     lv: 0,
     held: [],
@@ -714,6 +698,9 @@ function emsAppliedOrders(inc, unitsOpt) {
     noDoc,
     rosc: Math.min(EMS_ROSC_CAP, rosc),
     qual,
+    // 上限前的加總：升級前效果預估用來算還剩多少空間
+    sysRaw: sys,
+    ordRaw: extra,
     tags: Array.from(ct.tags),
     lv: ct.lv,
     held,

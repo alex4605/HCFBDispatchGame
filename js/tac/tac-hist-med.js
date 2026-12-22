@@ -416,7 +416,6 @@ function tacHistRouteEval(inc) {
     mitigatedOverlaps,
     trafficPosts: activeTrafficPosts + activeYijiaoPosts,
     hospExit: o1.hospExit,
-    hospExit2: o2.hospExit,
     flowMult,
     fireMult,
     status,

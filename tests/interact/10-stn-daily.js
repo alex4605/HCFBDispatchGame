@@ -355,3 +355,31 @@ check(
   field94.ok,
   field94,
 );
+
+const review95 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 評鑑歸零：不論哪裡扣的，下一步就去職，且不寫入自動存檔
+    S.rep = -5; S.over = false; step(0.05);
+    o.over = S.over === true && S.rep === 0;
+    S.over = false; S.rep = 0.5; step(0.05);
+    o.alive = S.over === false;
+    // 評鑑超過 100 時，加分不會把它壓回 100
+    S.rep = 135;
+    const g = repGain(1);
+    o.gain = g > 0 && S.rep > 135;
+    // 醫囑效果預估：當時加成已到上限就不再顯示能省時間，還有空間時照算
+    const n = EMS_PROTO_TREE.find((x) => EMS_ORDER_IND[x.id] && !x.defaultUnlocked && x.bonus);
+    const rec = (ord) => ({ ...emsEvalEnsure().log[0], id: 1, day: S.day, ok: true, crit: true, lv: 2, tags: EMS_ORDER_IND[n.id].tags.slice(), ids: [], sc: 100, mult: 1 + Math.min(EMS_ORDER_SPD_CAP, ord), ord, sys: 0 });
+    emsEvalEnsure().log = [rec(0)]; const free = emsProtoPreview(n.id);
+    emsEvalEnsure().log = [rec(EMS_ORDER_SPD_CAP + 0.1)]; const full = emsProtoPreview(n.id);
+    const old = rec(0); delete old.mult; delete old.ord; delete old.sys;
+    emsEvalEnsure().log = [old]; const legacy = emsProtoPreview(n.id);
+    o.pv = free.n === 1 && free.sec > 0 && full.n === 1 && full.sec === 0 && legacy.sec > 0;
+    o.sec = [free, full, legacy];
+    o.ok = o.over && o.alive && o.gain && o.pv;
+    return o;
+  })()`);
+})();
+check('95. 評鑑歸零一律去職；評鑑超過 100 加分不倒扣；醫囑效果預估扣掉加成上限', review95.ok, review95);

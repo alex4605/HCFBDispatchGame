@@ -6,17 +6,17 @@
 // 地面道路樣式（依 RG）：w 路寬（格寬比例）、col 路面、cl 中線（yy 雙黃實線＝分向限制線、y 黃虛線＝分向線）、ed 路緣
 // 近看標線（臺灣道路交通標誌標線號誌設置規則）：ln 車道線（白虛線，距中線公尺）、eg 路面邊線（白實線，距路緣公尺）
 const RSTY = {};
-RSTY[RGK.PROV] = { w: 0.8, col: '#5d594e', cl: 'yy', ed: 'rgba(235,230,215,.35)', ln: [3.5], eg: 1.2 };
-RSTY[RGK.CNTY] = { w: 0.66, col: '#545045', cl: 'y', ed: 'rgba(235,230,215,.25)', eg: 1 };
-RSTY[RGK.CITY] = { w: 0.6, col: '#43423c', cl: 'y', ed: '', eg: 1 };
-RSTY[RGK.TWN] = { w: 0.48, col: '#4b473d', cl: 'y', ed: '', eg: 0.6 };
-RSTY[RGK.IND] = { w: 0.32, col: '#5e5442', cl: '', ed: '' };
-RSTY[RGK.PATH] = { w: 0.24, col: '#3f3d37', cl: '', ed: '' };
-RSTY[RGK.UND] = { w: 0.56, col: '#2b2a25', cl: '', ed: '' };
-RSTY[RGK.RAMP] = { w: 0.46, col: '#676050', cl: '', ed: '' };
-RSTY[RGK.TWY] = { w: 0.66, col: '#2f3034', cl: 't', ed: '' }; // 滑行道：深色道面、黃色中線、藍色邊燈
-RSTY[RGK.AIRS] = { w: 0.4, col: '#4a4a46', cl: '', ed: '' }; // 機場聯絡道
-const CITY_MAIN = { w: 0.78, col: '#4a4943', cl: 'yy', ed: '', ln: [3.4], eg: 1 };
+RSTY[RGK.PROV] = { w: 0.8, col: '#5d594e', cl: 'yy', ln: [3.5], eg: 1.2 };
+RSTY[RGK.CNTY] = { w: 0.66, col: '#545045', cl: 'y', eg: 1 };
+RSTY[RGK.CITY] = { w: 0.6, col: '#43423c', cl: 'y', eg: 1 };
+RSTY[RGK.TWN] = { w: 0.48, col: '#4b473d', cl: 'y', eg: 0.6 };
+RSTY[RGK.IND] = { w: 0.32, col: '#5e5442', cl: '' };
+RSTY[RGK.PATH] = { w: 0.24, col: '#3f3d37', cl: '' };
+RSTY[RGK.UND] = { w: 0.56, col: '#2b2a25', cl: '' };
+RSTY[RGK.RAMP] = { w: 0.46, col: '#676050', cl: '' };
+RSTY[RGK.TWY] = { w: 0.66, col: '#2f3034', cl: 't' }; // 滑行道：深色道面、黃色中線、藍色邊燈
+RSTY[RGK.AIRS] = { w: 0.4, col: '#4a4a46', cl: '' }; // 機場聯絡道
+const CITY_MAIN = { w: 0.78, col: '#4a4943', cl: 'yy', ln: [3.4], eg: 1 };
 // 市區或鄉鎮聚落（路口畫行人穿越道、停止線退到穿越道外）
 const mapUrban = (x, y) => inCity(x, y) || RTOWN.some((t) => Math.hypot(x - t.c[0], y - t.c[1]) <= t.r + 1);
 const isHW = (k) => RD[k] === 4 || HWL[k] || (RD[k] === 7 && HG[k]);

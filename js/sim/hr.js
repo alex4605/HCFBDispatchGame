@@ -269,7 +269,7 @@ function hrShift(si) {
   const norm = Math.max(0, Math.floor(shift * (1 - leave)));
   const on = H.stop ? avail : norm;
   const awake = Math.floor((norm * (24 - H.rest)) / 24);
-  return { on, awake, recallCap: 0, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
+  return { on, awake, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
 }
 
 /** 各分隊出勤中佔用人數 */

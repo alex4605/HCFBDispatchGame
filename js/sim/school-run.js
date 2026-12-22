@@ -239,7 +239,6 @@ function trainStep() {
     (B.water.ropes.length > 0 || B.sq.some((q) => q.task === 'bsrch' || q.task === 'trv' || q.task === 'throw'))
   )
     B.trSwr = 1;
-  if (B.rtf && B.sq.some((q) => q.rtfLock || q.task === 'rtf')) B.trRtf = 1;
   // 大量傷病患教學：傷患人數上限、傷勢不低於黃色，避免一開場就有人來不及處置
   if (L.vicCap && !B.trCap) {
     B.trCap = 1;

@@ -170,10 +170,6 @@ function tacIncident0(inc, dt, first, flow) {
       const half = B.burnt > B.R * B.F * 0.5;
       if (half && !inc.train) {
         S.rep -= 5;
-        if (S.rep <= 0) {
-          S.rep = 0;
-          S.over = true;
-        }
       }
       if (B.hoax)
         radio(
@@ -492,7 +488,6 @@ function tacVolSync(inc, B) {
       vol: 1,
       sk: v.sk,
       civMask: v.civMask || 0,
-      civSec: v.sec || 'urban',
       cs: v.cs,
       code: '義',
       ty,

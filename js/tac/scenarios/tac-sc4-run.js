@@ -44,10 +44,6 @@ function tacSc4Step(inc, B, dt) {
               '，傷重不治（評鑑 -3）。',
           );
           tacEvt(inc, B, 'danger', '受困者墜落罹難', 1);
-          if (S.rep <= 0) {
-            S.rep = 0;
-            S.over = true;
-          }
         }
       }
     }

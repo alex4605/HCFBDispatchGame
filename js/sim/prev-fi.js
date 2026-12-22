@@ -360,10 +360,6 @@ function fiDaily() {
       fiLog(c.n + '：未辦理宣導活動，結案');
     }
   }
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
   F.fx = F.fx.filter((f) => S.day <= f.until);
   if (S.day % FI_AWARD_D === 0) fiAward();
   F.cases = F.cases.filter((c) => !(c.st === 'done' || c.st === 'fail') || S.day - c.day < 12);

@@ -424,10 +424,7 @@ function tacTcertStep(inc, B, dt) {
   // 玩家未手動接管時，主動持續安全區輕搜救與疏導
   if (!q.pc) {
     const tg = tacTcertPickTarget(B, q);
-    if (tg && tacOrder(inc, q, tg.k, tg.x.f, tg.x.c, 1)) {
-      if (tg.k === 'search') T2.lastAct = '輕搜救 ' + tacNm(B, tg.x.f, tg.x.c);
-      else T2.lastAct = '疏導 ' + tacNm(B, tg.x.f, tg.x.c);
-    }
+    if (tg) tacOrder(inc, q, tg.k, tg.x.f, tg.x.c, 1);
   }
 }
 

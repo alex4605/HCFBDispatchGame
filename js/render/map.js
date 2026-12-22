@@ -210,7 +210,6 @@ function mapUnitVisual(u, c) {
       t: now,
       x: u.x,
       y: u.y,
-      lastP0: u.path && u.path[0] ? [u.path[0][0], u.path[0][1]] : null,
       arc: null,
     };
     _MAP_VEH_VIS.set(u.id, vis);
@@ -312,7 +311,6 @@ function mapUnitVisual(u, c) {
       vis.y = u.y;
     }
   }
-  vis.lastP0 = p0 ? [p0[0], p0[1]] : null;
   const fx = useLane || inTurn ? vis.ox : 0,
     fy = useLane || inTurn ? vis.oy : 0;
   return { cx: (u.x + 0.5 + fx) * c, cy: (u.y + 0.5 + fy) * c, hd: vis.hd };

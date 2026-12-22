@@ -53,14 +53,12 @@ function econDailyBudget(day, rep, nst) {
     civFac,
     polFac,
     yrFac,
-    rawGross,
     gross,
     cap,
     capped,
     upkeep,
     bld,
     net: gross - upkeep - bld,
-    extraDisp,
     nurse,
   };
 }
@@ -414,7 +412,6 @@ function econFinalizeDonation(donId, code, si, cfg) {
   const u = addU(si, code, false);
   vehApplyToUnit(u, cfg);
   u.donor = don.donor;
-  u.donDay = S.day;
   S.donations.splice(idx, 1);
   S.donDone = S.donDone || [];
   const stLbl = ST_FULL[SPOT[si].n] || SPOT[si].n + '分隊';

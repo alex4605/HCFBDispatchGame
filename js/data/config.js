@@ -77,7 +77,6 @@ const ECON = {
   dailyBudgetCap: 2500,
   // 每多一個分隊，市府預算上限再加（規模越大人事越重，51 隊全蓋滿時上限約 4350）
   capPerSt: 80,
-  emtpHire: 120,
   ccDispHire: 280,
   ccDispUpkeep: 18,
   ccNurseHire: 260,

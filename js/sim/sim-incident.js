@@ -107,10 +107,6 @@ function stepIncident(i, dt) {
     release(inc, 0);
     S.inc.splice(i, 1);
     if (sel === inc.id) sel = null;
-    if (S.rep <= 0) {
-      S.rep = 0;
-      S.over = true;
-    }
   }
 }
 // 水源：佔水、佈線增減、爆管、水箱收支、水庫車補水；回傳出水效率（0 表示沒水可打）

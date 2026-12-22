@@ -353,10 +353,6 @@ function tacExpo(inc, B, dt) {
       inc.pay = Math.round(inc.pay * 0.85);
       radio(inc, '受理', '火勢延燒至' + TAC_SDN[s] + '側鄰棟（評鑑 -6），請加強防護並注意鄰棟住戶疏散。');
       tacEvt(inc, B, 'danger', '延燒至' + TAC_SDN[s] + '側鄰棟', 1);
-      if (S.rep <= 0) {
-        S.rep = 0;
-        S.over = true;
-      }
     }
   }
 }

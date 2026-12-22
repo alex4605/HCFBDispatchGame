@@ -47,7 +47,7 @@ Object.assign(TACK, {
   stuck: { f: [1, 1], lay: 'yard', yard: 'csite', k: [2, 3], b: 0, out: 1, nofire: 1, sc: 'crane', mach: 1, stuck: 1 },
   // 4 個全新複合案類
   bessfire: { f: [1, 1], lay: 'yard', yard: 'cargo', k: [3, 3], b: 0, out: 1, sc: 'cargo', bess: 1 },
-  scaffold: { f: [6, 10], lay: 'corridor', k: [3, 3], b: 0, nofire: 1, sc: 'ledge', scaff: 1 },
+  scaffold: { f: [6, 10], lay: 'corridor', k: [3, 3], b: 0, nofire: 1, sc: 'ledge' },
   nightmkt: { f: [1, 1], lay: 'yard', yard: 'nightmkt', k: [3, 3], b: 0, out: 1, sc: 'nightmkt', secs: 'nightmkt' },
   subchem: { f: [1, 1], lay: 'yard', yard: 'rail', k: [3, 4], b: 0, out: 1, sc: 'rail', mrt: 1, subchem: 1 },
 });
@@ -395,7 +395,7 @@ function tacSc7Post(inc, B, T, seed) {
     pk = (a) => a[Math.floor(R() * a.length)];
   let d = 0;
   if (k === 'bessfire') {
-    B.bess = { reign: 0, coolT: 0 };
+    B.bess = { reign: 0 };
     B.pwScn = 1;
     const conts = rooms.filter((n) => n.kind === 'cont');
     for (const n of conts) {

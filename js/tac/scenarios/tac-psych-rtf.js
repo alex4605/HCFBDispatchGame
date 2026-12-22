@@ -114,7 +114,6 @@ function tacPsychEscalateRTF(inc, B, reason) {
     polQSeq: 0,
     polWant: 0,
     wave: rtfPol.length,
-    waitPol: noPol ? 1 : 0,
     zones: {},
     cleared: 0,
     t0: S.t,

@@ -167,7 +167,6 @@ function tacLayout(T, K, kind, two) {
       L.GH = 4.2;
       L.hv = 'deep';
       L.nm = '長條街屋';
-      L.canShop = 1;
       add({ ty: 'stair', gx: 0, gy: 1.3, gw: SW, gh: 0.95 });
       add({ ty: 'hall', gx: SW, gy: 1.3, gw: L.GW - SW, gh: 0.95 });
       room(0, 0, L.GW, 1.3, 'living');
@@ -181,7 +180,6 @@ function tacLayout(T, K, kind, two) {
       L.GH = 3.2;
       L.hv = 'wide';
       L.nm = '寬面透天';
-      L.canShop = 1;
       const y0 = 0.95 + R() * 0.18,
         y1 = y0 + 0.95,
         hw = 0.48;
@@ -204,7 +202,6 @@ function tacLayout(T, K, kind, two) {
       L.hv = 'studio_house';
       L.nm = '透天分租套房';
       L.thinW = 1;
-      L.canShop = 1;
       const ch = 0.42,
         y0 = 0.82,
         y1 = y0 + ch,
@@ -231,7 +228,6 @@ function tacLayout(T, K, kind, two) {
       L.GH = 3;
       L.hv = 'std';
       L.nm = '獨棟透天';
-      L.canShop = 1;
       const hw = 0.45,
         y0 = 0.9 + R() * 0.25,
         y1 = y0 + 0.95;
@@ -283,7 +279,7 @@ function tacLayout(T, K, kind, two) {
     core(0, 0, L.GH, Math.max(0.3, cy0 - 0.15), 0.8);
     const hl = cuts(SW, cx0, 0.8, 1.3);
     for (let i = 0; i < hl.length - 1; i++) add({ ty: 'hall', gx: hl[i], gy: cy0, gw: hl[i + 1] - hl[i], gh: aw });
-    add({ ty: 'hall', gx: cx0, gy: cy0, gw: aw, gh: aw, hub: 1 });
+    add({ ty: 'hall', gx: cx0, gy: cy0, gw: aw, gh: aw });
     const hr = cuts(cx1, we, 0.8, 1.3);
     for (let i = 0; i < hr.length - 1; i++) add({ ty: 'hall', gx: hr[i], gy: cy0, gw: hr[i + 1] - hr[i], gh: aw });
     add({ ty: 'hall', gx: cx0, gy: 0, gw: aw, gh: cy0 });
@@ -520,7 +516,7 @@ function tacLayout(T, K, kind, two) {
       coreL(0, y0, y1, R() < 0.5);
       const hw1 = cuts(SW, cx, 0.85, 1.3);
       for (let i = 0; i < hw1.length - 1; i++) add({ ty: 'hall', gx: hw1[i], gy: y0, gw: hw1[i + 1] - hw1[i], gh: ch });
-      add({ ty: 'hall', gx: cx, gy: y0, gw: ch, gh: ch, hub: 1 });
+      add({ ty: 'hall', gx: cx, gy: y0, gw: ch, gh: ch });
       const hw2 = cuts(cx1, L.GW, 0.85, 1.3);
       for (let i = 0; i < hw2.length - 1; i++) add({ ty: 'hall', gx: hw2[i], gy: y0, gw: hw2[i + 1] - hw2[i], gh: ch });
       add({ ty: 'hall', gx: cx, gy: 0, gw: ch, gh: y0 });
@@ -551,7 +547,7 @@ function tacLayout(T, K, kind, two) {
       coreL(0, y0, y1, true);
       const hh = cuts(SW, vx0, 0.85, 1.3);
       for (let i = 0; i < hh.length - 1; i++) add({ ty: 'hall', gx: hh[i], gy: y0, gw: hh[i + 1] - hh[i], gh: ch });
-      add({ ty: 'hall', gx: vx0, gy: y0, gw: ch, gh: ch, hub: 1 });
+      add({ ty: 'hall', gx: vx0, gy: y0, gw: ch, gh: ch });
       const vEnd = two ? H - SW : H;
       const vh = cuts(y1, vEnd, 0.85, 1.35);
       for (let i = 0; i < vh.length - 1; i++) add({ ty: 'hall', gx: vx0, gy: vh[i], gw: ch, gh: vh[i + 1] - vh[i] });

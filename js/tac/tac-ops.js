@@ -549,10 +549,6 @@ function tacEMS(inc, B, dt) {
       S.rep -= 3;
       radio(inc, '救護組', '一名傷患在現場等待後送期間死亡（評鑑 -3）。');
       tacEvt(inc, B, 'danger', '傷患等待後送期間死亡');
-      if (S.rep <= 0) {
-        S.rep = 0;
-        S.over = true;
-      }
     }
   }
   // 歷史性案件由總覽集中醫療站（tacHistMedStep）統一裝載後送；作業區僅於無集中佇列時才處理舊有路邊載運

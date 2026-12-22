@@ -155,7 +155,6 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
           org: q.als ? P.organic.alsTxt : P.organic.blsTxt,
           legal: '【緊急送醫】當事人意識不清併呼吸偏慢，已暢通呼吸道、給氧並收齊現場藥袋，立即擔架搬運緊急送醫！',
           nurse: '',
-          byAls: !!q.als,
         };
         q.psychCarry = 1;
         q.carry = 1;
@@ -264,7 +263,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
         }
         P.health.speechT = 4.5;
       }
-      P.assessReport = { org: orgStr + (fixStr ? ' ' + fixStr : ''), legal: legalStr, nurse: nurseStr, byAls: !!q.als };
+      P.assessReport = { org: orgStr + (fixStr ? ' ' + fixStr : ''), legal: legalStr, nurse: nurseStr };
       radio(
         inc,
         q.cs,
@@ -376,7 +375,6 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
       } else if (gt.kind === 'pol') {
         obj.f = df;
         obj.c = dc;
-        obj.guided = 1;
         const wasEsc = obj.behavior === 'escalate';
         const holdF =
           (gt.holdFam != null &&

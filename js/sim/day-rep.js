@@ -109,7 +109,6 @@ function dayRepDaily() {
     pub0: Math.round(b.pub),
     pub1: Math.round(n.pub),
     pol1: Math.round(n.pol),
-    mor1: Math.round(n.mor),
     ovh: S.depotAuto && S.depotAuto.day === d ? S.depotAuto.n : 0,
     yr: yr ? { met: yr.met, all: yr.goals.length } : null,
     term: null,

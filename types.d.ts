@@ -313,7 +313,6 @@ interface WaterPlan {
   rlT?: number;
   tkW?: number;
   drT?: number;
-  fltT?: number;
   /** 大轉小、自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
   wye?: number;
   wat?: number;
@@ -452,7 +451,6 @@ interface GameState {
   dayRep?: { b: any; list: any[] };
   /** 施工中的保養廠擴建工程：完工等級與完工日 */
   depotBuild?: { lv: number; done: number };
-  fleetLast?: number;
   cert?: {
     open: Record<string, number>;
     tgt: Record<string, number>;
@@ -476,7 +474,6 @@ interface GameState {
     refLog: Array<{ day: number; from: string; to: string; why: string }>;
     coord: number;
     offload: number;
-    offN: number;
     stress: number;
     psy: string;
     tor: number;
@@ -636,7 +633,6 @@ interface Squad {
   rookie?: number;
   vol?: number;
   civMask?: number;
-  civSec?: string;
   usar?: number;
   epa?: number;
   sdb?: number;
@@ -1032,9 +1028,7 @@ interface GameState {
       repD: number;
       grade: string;
       avg: number;
-      emsGrade?: string;
       emsGradeLabel?: string;
-      emsScore?: number;
       repObj: any;
     }>;
     nextId: number;
@@ -1193,7 +1187,6 @@ interface Unit {
   temp?: number;
   /** 受贈車：捐贈者與受贈日 */
   donor?: string;
-  donDay?: number;
   /** 警備車外型（van 廂型、sedan 轎車、suv 休旅）；_dp 公務派車暫存路徑 */
   pv?: string; _dp?: any;
 }
@@ -1247,7 +1240,7 @@ interface TacticalState {
   /** 消防學校訓練目標旗標 */
   /** 預防宣導在戰術畫面的效果：fiEsc 自行避難人數、fiAlarm 住警器提早發現；strat 戰略因素快取 */
   fiEsc?: number; fiAlarm?: number; strat?: any; stratK?: string;
-  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trMd?: number; trMdT?: number; trRtf?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
+  trAtk?: number; trSrch?: number; trCap?: number; trCare?: number; trRit?: number; trMd?: number; trMdT?: number; trStab?: number; trStab0?: Set<string>; trSwr?: number;
   pitGm?: number; rtcPow?: number; trHiStand?: number; trHiTac?: number; trPitPpv?: number; trBrk?: number; trWuiDef?: number; wuiPass?: number;
   /** 火災預防科安檢結果對本戰術現場造成的實體影響清單 */
   hzFx?: Array<{ n: string; fx: string; bad?: number }>;
@@ -1543,7 +1536,6 @@ interface HistRouteMetrics {
   mitigatedOverlaps: string[];
   trafficPosts: number;
   hospExit: HistHospExit | null;
-  hospExit2: HistHospExit | null;
   flowMult: number;
   fireMult: number;
   status: string;
@@ -1576,7 +1568,6 @@ interface HistRoutes {
   outbound: Array<[number, number]>;
   outbound2: Array<[number, number]>;
   posts: Record<string, 'traffic' | 'yijiao' | ''>;
-  ambAnim: HistRouteActor[];
   ambActors: HistRouteActor[];
   fireActors: HistRouteActor[];
   civActors: HistRouteActor[];
@@ -1592,7 +1583,6 @@ interface HistMedPatient {
   id: number;
   secIdx: number;
   sev: TriageSeverity;
-  initSev: TriageSeverity;
   hp: number;
   cont: number;
   ct?: number;
@@ -1629,7 +1619,6 @@ interface HistMedState {
   pairSel: number | null;
   nextPairId: number;
   nextOrder: number;
-  regTotal: number;
   txTotal: number;
   nextPid: number;
   triOfficer: HistMedTriOfficer;
@@ -1673,7 +1662,6 @@ interface HistFamilyState {
   waiting: number;
   reunited: number;
   intrusionRisk: number;
-  calmed: number;
   cd: number;
 }
 
@@ -1784,7 +1772,6 @@ interface HistState {
   /** 事故層級：0 多分區事故評估中、1 已宣告歷史性案件 */
   lv?: number;
   lvT?: number;
-  lvAt?: number;
   /** 預定站點：空間勘查完成後進駐 */
   want?: Record<string, { sp: string; auto: number }>;
   /** 待勘查空間佇列 */
@@ -1823,9 +1810,7 @@ interface LodCase {
   facts: {
     noRit: boolean;
     noAcc: boolean;
-    noIcp: boolean;
     earlyV: boolean;
-    basicGear: boolean;
     list: string[];
     faults: number;
   };

@@ -675,7 +675,6 @@ function tacLayPost(inc, B) {
   const front = L.N.filter((n) => n.ty === 'room' && !n.court && n.kind !== 'bath' && n.edge.includes(pickS));
   if (!front.length) return;
   L.arcade = pickS;
-  L.shopF = 1;
   if (isHouse)
     L.nm =
       L.hv === 'deep'

@@ -369,7 +369,6 @@ function civMetrics(secKey) {
     senior,
     volpCap,
     volpRate,
-    rawVolp,
     capped,
     etaMin,
     etaMax,

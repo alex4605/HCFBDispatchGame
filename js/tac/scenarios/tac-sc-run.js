@@ -125,10 +125,6 @@ function tacScBlast(inc, B, x, why) {
   tacEvt(inc, B, 'danger', '氣爆：' + tacNm(B, f, x.c) + '（' + why + '）', 1, [f, x.c]);
   S.rep -= 4;
   B.viol.blast = 1;
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
   for (const c of near) {
     const y = tacCel(B, f, c);
     if (y.fu > 0) y.h = Math.max(y.h, c === x.c ? 0.7 : 0.3);

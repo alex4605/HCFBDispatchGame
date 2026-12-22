@@ -213,7 +213,7 @@ function emsAdvOnSuccess(inc, applied) {
   }
   if (!thx) return;
   A.thx++;
-  S.rep = Math.min(100, S.rep + 1);
+  repGain(1);
   pubAdd(1, '救護感謝函');
   hrMoraleEv(1, '救護感謝函');
   uiToast('收到感謝函', (inc.addr || '') + ' · ' + kd.n, 'ok');
