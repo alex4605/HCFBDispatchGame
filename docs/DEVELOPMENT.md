@@ -101,7 +101,7 @@ npm run build:web           # 網頁發布包：build/web/（GitHub Pages）與 
 npm run build               # 打包＋語法＋manifest／rng 檢查＋ESLint＋型別＋Prettier
 npm run format              # Prettier 格式化
 
-npm run test:interact       # 76 項核心互動與整合測試
+npm run test:interact       # 79 項核心互動與整合測試
 npm run test:fast           # 快速回歸（load / web / det / map / dispatch / rules / school / sday / haz / save …）
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試

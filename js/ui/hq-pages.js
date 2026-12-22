@@ -13,7 +13,7 @@ function hqCCIntro(cc) {
     cc.disp +
     ' 席</b>' +
     (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
-    '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（5～6 席可平行處理多案並顯著加速派遣），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
+    '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
   const sh = typeof legacyShift === 'function' ? legacyShift() : 0;
   if (cc.disp <= 1 && sh < 0.4)
     t +=
@@ -72,6 +72,7 @@ function hqCCHTML() {
       (cc.nurseOn ? '開啟中（點擊暫停）' : '已暫停（點擊開啟）') +
       '</span></button>';
   h += '</div>';
+  h += ccLoadHTML();
   if (typeof ccMoodLine === 'function') h += '<div class="sub" style="margin:6px 0">' + ccMoodLine() + '</div>';
   h += hqArrHTML();
   return h;
@@ -167,6 +168,7 @@ function hqSecHTML() {
     '%</b>）。</div>';
   if (typeof stageSecHTML === 'function') h += stageSecHTML();
   if (typeof hqTermHTML === 'function') h += hqTermHTML();
+  if (typeof dayRepHqHTML === 'function') h += dayRepHqHTML();
   if (typeof pubSetSpk === 'function') {
     const P = pubEnsure();
     h += '<div class="shopg">新聞發言人</div><div class="buy hqbuy ems-train">';

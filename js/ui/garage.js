@@ -681,7 +681,7 @@ function garageRender() {
             ' 輛待命 ' +
             cls.short +
             ' 送訓練中心保養廠施工' +
-            (later ? '，' + later + ' 輛出勤或報停中的車回到待命後自動送廠' : '') +
+            (later ? '，' + later + ' 輛出勤中、或為了留車應變的，之後分批自動送廠' : '') +
             '（共支出 ' +
             fmtMoney(bs.totCost) +
             '；同時施工 ' +
@@ -708,7 +708,7 @@ function garageRender() {
             : u.cs +
               ' 改裝案已採購（扣除 ' +
               fmtMoney(cost) +
-              '），車輛目前出勤或報停中，回到待命後自動送訓練中心保養廠施工。';
+              '），車輛目前無法送廠（出勤、報停或廠內已滿），之後自動送訓練中心保養廠施工。';
           msg = u.cs + (shop ? ' 改裝送保養廠施工（-' : ' 改裝已採購，回隊後送廠（-') + fmtMoney(cost) + '）';
           dirty();
           ui();

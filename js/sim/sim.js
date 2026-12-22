@@ -43,6 +43,7 @@ function step0(dt) {
     if (typeof fleetDaily === 'function') fleetDaily();
     if (typeof statsDaily === 'function') statsDaily();
     if (typeof stageDaily === 'function') stageDaily();
+    if (typeof dayRepDaily === 'function') dayRepDaily();
     if (typeof saveAuto === 'function') saveAuto();
   }
   if (!TRAIN.inc) {
@@ -69,6 +70,7 @@ function step0(dt) {
   if (typeof fleetStep === 'function') fleetStep(dt);
   if (typeof trafficStep === 'function') trafficStep(dt);
   if (typeof depotTick === 'function') depotTick();
+  if (typeof depotAutoStep === 'function') depotAutoStep(dt);
   for (const u of S.units) stepUnit(u, dt);
   if (S.units.some((u) => u.gone)) {
     S.units = S.units.filter((u) => !u.gone);
@@ -96,9 +98,9 @@ function stepCC(dt) {
   // 派遣員士氣：倦怠時派遣變慢、只派最低限度；熱忱時較快、預先加派
   const ccm = typeof ccMorale === 'function' ? ccMorale() : 60;
   if (typeof ccPaceMult === 'function') cc.t *= ccPaceMult(ccm);
-  let dispDone = 0;
-  const dispMax = cc.disp >= 5 ? 2 : 1;
-  for (const inc of S.inc) {
+  // 每席派出一件後要忙一段時間（js/sim/cc-load.js）；滿線時案件排隊，嚴重的先派
+  let free = ccFree();
+  for (const inc of ccOrder()) {
     if (inc.train || !addrKnown(inc)) continue;
     const d = KIND[inc.k];
     // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播急救先鋒，以及生產／外傷線上指導
@@ -119,7 +121,7 @@ function stepCC(dt) {
         inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
       }
     }
-    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（5～6 席可平行處理 2 案）
+    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
     // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
     const noAuto = (typeof incNoAutoDisp === 'function' && incNoAutoDisp(inc)) || inc.rcHold > S.t;
     const notifyOk = typeof ccNotifyReady !== 'function' || ccNotifyReady(inc, ccm);
@@ -132,11 +134,15 @@ function stepCC(dt) {
       if ((d.pol || (typeof polNeedsAuto === 'function' && polNeedsAuto(inc))) && inc.pol === 0) callPol(inc);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
-    if (cc.disp > 0 && cc.dispOn && dispDone < dispMax && !noAuto) {
+    if (cc.disp > 0 && cc.dispOn && !noAuto) {
       if (inc.req) answer(inc, true, false);
       if (!onScene(inc).length) {
         const waitTriage = inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.nurseTriage.action && S.t - inc.t0 < 18;
-        if (!waitTriage) {
+        const n0 = ccUnits(inc);
+        if (n0) delete inc.ccHold;
+        if (!waitTriage && free <= 0) {
+          if (!n0 && inc.ccHold === undefined) inc.ccHold = S.t;
+        } else if (!waitTriage) {
           // 玩家自訂過此案類 ARR：自動派遣改依 ARR 初派
           if (typeof arrCustom === 'function' && arrCustom(arrKey(inc))) {
             arrSend(inc);
@@ -147,25 +153,37 @@ function stepCC(dt) {
           }
           auto(inc);
           reindex();
-          dispDone++;
+          // 有派出車才佔席（車還在路上的案件不重複計）；沒有車可派就換下一件
+          if (ccUnits(inc) > n0) {
+            ccNoteWait(inc);
+            ccTake(n0 ? CC_JOB_REFILL : ccJobT(), ccm);
+            free--;
+          }
         }
-      } else if (inc.rev && cc.disp >= 2 && (typeof ccRefillOk !== 'function' || ccRefillOk(ccm))) {
+      } else if (free > 0 && inc.rev && cc.disp >= 2 && (typeof ccRefillOk !== 'function' || ccRefillOk(ccm))) {
         const fw = fill(inc, 0);
         if (inc.need.some((g, idx) => fw[idx] < g.n)) {
+          const n0 = ccUnits(inc);
           auto(inc);
           reindex();
-          dispDone++;
+          if (ccUnits(inc) > n0) {
+            ccTake(CC_JOB_REFILL, ccm);
+            free--;
+          }
         }
       }
     }
   }
+  // 有案件在排隊：席位一空就接，不等下一輪
+  if (S.inc.some((x) => x.ccHold !== undefined)) cc.t = Math.min(cc.t, 1.5);
   // 公務勤務：增聘派遣員在案件之後代為指派（保留各分隊應變量，時限將到才不保留）
   if (cc.disp > 0 && cc.dispOn)
     for (const dd of S.duties) {
-      if (dispDone >= dispMax) break;
+      if (free <= 0) break;
       if (!dd.unit && dutyAutoSend(dd, true)) {
         msg = '（增聘派遣員）已指派公務：' + dd.n;
-        dispDone++;
+        ccTake(CC_JOB_DUTY, ccm);
+        free--;
       }
     }
 }

@@ -252,6 +252,7 @@ function tcDepotHTML() {
     D.bays +
     ' 輛，其餘依送廠先後排隊（排隊中修理時間不會減少）。</div>';
   h += tcDepotExpandHTML(D);
+  h += depotAutoHTML();
   h += '<div class="hd mt">施工中（' + D.on.length + ' / ' + D.bays + '）</div>';
   if (!D.on.length) h += '<div class="sub">車位空著。</div>';
   for (const u of D.on)

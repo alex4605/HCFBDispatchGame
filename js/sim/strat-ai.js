@@ -11,7 +11,7 @@ function stratAI(dt) {
     if (!H.stop && H.stopFor !== hrDisasterKey()) hrStopOrder(1);
   }
   // 車隊：待命車況過差時汰換新車（AI 代理維持基本出勤量能）
-  if (typeof fleetAct === 'function')
+  if (typeof fleetAct === 'function' && depotRoom() > 0)
     for (const u of S.units)
       if (u.st === 'idle' && fleetCounted(u) && fleetCond(u) < 22 && S.money > fleetReplaceCost(u) * 3) {
         fleetAct('replace', u.id);

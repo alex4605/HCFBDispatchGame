@@ -470,3 +470,82 @@ const cnt76 = (() => {
   })()`);
 })();
 check('76. 手機案件徽章與案件清單標題數字一致，分隊例行外出不計入', cnt76.ok, cnt76);
+
+// 77. 派遣席負荷：1 席派出一件後要忙一陣子，第二件排隊；席位空了就接，嚴重的先派；6 席可同時派；建議席數開局 1、全開 6
+const seat77 = (() => {
+  const run = (disp) => {
+    const sb = createAppSandbox({ seed: 5 });
+    return sb.run(`(() => {
+      S.spawn = 9999; S.dspawn = 9999; S.inc = []; S.duties = [];
+      S.cc.disp = ${disp}; S.cc.dispOn = 1; S.cc.busy = []; S.cc.t = 0;
+      for (let g = 0; g < 200 && S.inc.length < 3; g++) { spawn(); S.inc = S.inc.filter((i) => !ccUnits(i) && KIND[i.k].cls === '救護' && !i.nurseTriage); }
+      for (const i of S.inc) i.rev = 1;
+      stepCC(0.1); reindex();
+      const first = S.inc.filter((i) => ccUnits(i) > 0).length, held = S.inc.filter((i) => i.ccHold !== undefined).length;
+      for (let k = 0; k < 1200 && S.inc.some((i) => !ccUnits(i) && !onScene(i).length) ; k++) step(0.05);
+      const all = S.inc.every((i) => ccUnits(i) > 0);
+      const w = ccSeatsWant(), n0 = S.nst; S.nst = SPOT.length; const w51 = ccSeatsWant(); S.nst = n0;
+      return { first, held, all, w, w51, load: /派遣席負荷/.test(ccLoadHTML()) };
+    })()`);
+  };
+  const a = run(1),
+    b = run(6);
+  return {
+    a,
+    b,
+    ok: a.first === 1 && a.held === 2 && a.all && b.first === 3 && !b.held && a.w === 1 && a.w51 === 6 && a.load,
+  };
+})();
+check('77. 派遣席負荷：1 席逐件派遣、其餘排隊後補派，6 席可同時派；建議席數開局 1、51 隊 6', seat77.ok, seat77);
+
+// 78. 自動排程大修：車況低於門檻自動送廠、不超過車位數、每隊留同型車；特殊日與經費不足時暫停；手動送修有上限
+const auto78 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    S.spawn = 9999; S.dspawn = 9999; S.inc = []; S.duties = []; S.money = 30000;
+    fleetEnsure();
+    const F = S.units.filter(fleetCounted);
+    for (const u of F) { u.cond = 40; u.ovh = 0; }
+    const run = (n) => { for (let i = 0; i < n; i++) { depotTick(); depotAutoStep(5); } depotTick(); };
+    const out = () => F.filter(depotNeeds);
+    S.money = 400; run(5); o.poor = out().length === 0;
+    S.money = 30000; S.sday = S.sday || {}; const c0 = S.sday.cur; S.sday.cur = { k: 'x' }; run(5); o.sday = out().length === 0; S.sday.cur = c0;
+    run(40);
+    o.bays = out().length === depotBays();
+    // 沒有同型車留隊的，每隊最多一輛
+    const alone = {};
+    for (const u of out()) if (!F.some((x) => x.si === u.si && x.code === u.code && !depotNeeds(x))) alone[u.si] = (alone[u.si] || 0) + 1;
+    o.mate = Object.values(alone).every((n) => n <= 1);
+    for (const u of F) if (u.st === 'idle') fleetAct('ovh', u.id);
+    o.cap = out().length === depotBays() * 2 && /已排滿/.test(msg);
+    for (const u of F) { u.st = 'idle'; u.oosT = 0; u.oosReason = ''; u.ovh = 6; u.cond = 40; }
+    depotTick(); run(5);
+    o.worn = out().length === 0 && depotWornOut().length === F.length;
+    depotAutoSet('rep'); run(5);
+    o.rep = out().length > 0 && out().every((u) => u.cond === 100);
+    depotAutoSet('on'); o.off = !S.depotAuto.on;
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check('78. 自動排程大修：不超過車位、留同型車、特殊日與缺錢暫停；手動送修滿額擋下；可自動汰換', auto78.ok, auto78);
+
+// 79. 局長日報：換日產生、含市長目標與續聘步調、最多三項預警、保留 7 天、可存讀檔
+const rep79 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    for (let i = 0; i < 9; i++) { S.day = i + 2; S.pub = Object.assign({}, S.pub, { v: 60 - i * 7 }); dayRepDaily(); }
+    const L = S.dayRep.list, r = L[0];
+    o.keep = L.length === 7 && r.day === 9;
+    o.goals = r.term.gs.length === 3 && r.term.need === 7;
+    o.warn = r.warn.length >= 1 && r.warn.length <= 3 && r.warn.some((w) => /民意/.test(w.s));
+    S.cc.lateD = 10; S.cc.lateN = 4; S.nst = 30; S.day = 11; dayRepDaily();
+    o.seat = S.dayRep.list[0].warn.some((w) => w.go === 'cc' && /建議增到/.test(w.s));
+    o.html = /市長目標/.test(dayRepBody(S.dayRep.list[0])) && /近|第 10 天/.test(dayRepHqHTML());
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check('79. 局長日報：市長目標進度、續聘步調、派遣席與民意預警，保留 7 天', rep79.ok, rep79);

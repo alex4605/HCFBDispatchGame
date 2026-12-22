@@ -188,6 +188,7 @@ function ui() {
   }
   if (typeof opinionUpdate === 'function') opinionUpdate();
   if (typeof guideTick === 'function') guideTick();
+  if (typeof dayRepTick === 'function') dayRepTick();
   if (typeof detNavTick === 'function') detNavTick();
 }
 function center(o) {

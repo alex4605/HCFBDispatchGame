@@ -205,6 +205,11 @@ function fleetAct(act, id) {
     msg = u.cs + ' 執勤中，返隊後才能處理';
     return false;
   }
+  // 廠內已滿就先不收，避免一次送太多、整個轄區沒車可派
+  if ((act === 'ovh' || act === 'replace') && !depotNeeds(u) && depotRoom() <= 0) {
+    msg = '保養廠已排滿，' + u.cs + ' 請等有空位再送（可開自動排程）';
+    return false;
+  }
   if (act === 'ovh') {
     const I = fleetOvhInfo(u);
     if (!I.ok) {
@@ -358,6 +363,7 @@ function fleetSummaryHTML() {
         '</b></div>'
       : '') +
     '</div>';
+  h += depotAutoHTML();
   h += '<div class="flt-list">';
   for (const u of sorted.slice(0, 10))
     h +=
