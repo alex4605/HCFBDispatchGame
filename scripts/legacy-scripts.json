@@ -256,6 +256,8 @@
   "js/render/map-gate.js",
   "js/render/map-draw.js",
   "js/render/map-fly.js",
+  "js/render/map-hosp-flow.js",
+  "js/render/map-hosp.js",
   "js/render/map-sites.js",
   "js/render/scene-kit.js",
   "js/render/scene.js",

@@ -248,3 +248,47 @@ const ui108 = createAppSandbox({ seed: 11 }).run(`(() => {
   return o;
 })()`);
 check('108. 樓層概況列出臨窗呼救；處理完關報告即回指揮中心；捐贈捷徑；改裝預覽框', ui108.ok, ui108);
+
+// 到院交接的畫面：流程順序、壅塞時間全在檢傷、移車讓出車道、離院動畫；純畫面不動模擬
+const hosp109 = createAppSandbox({ seed: 12 }).run(`(() => {
+  const o = {};
+  const A = S.units.filter((u) => isAmb(u)).slice(0, 2);
+  const H = HOSP[0], L0 = hospLay(H);
+  const put = (u) => { u.st = 'give'; u.x = H.x[0]; u.y = H.x[1]; u.path = []; u.turn = 0; };
+  // 走一趟流程：基本 10 秒＋壅塞 8 秒
+  const u = A[0];
+  put(u); hospHandStart(u, 18, 8, 0);
+  hospTick();
+  const seq = [], at = {}, a = HOSP_AT.get(u.id);
+  for (let e = 0; e <= 18; e += 0.1) {
+    u.wait = 18 - e;
+    const s = hospStage(u), p = hospCar(u, a, L0, s);
+    if (seq[seq.length - 1] !== s.k) seq.push(s.k);
+    (at[s.k] = at[s.k] || []).push([p.x, p.y]);
+  }
+  o.seq = seq.join() === 'arr,off,tri,doc,sign,end';
+  o.jam = Math.abs(at.tri.length * 0.1 - 9.6) < 0.3 && Math.abs(at.off.length * 0.1 - 1.4) < 0.3;
+  o.move = at.tri.every((p) => p[0] === L0.slots[0]) && at.sign.every((p) => p[0] === L0.bayX);
+  // 前車還在檢傷：後車停後面一格；前車移走後，新來的車可以停進同一格
+  u.wait = 12;
+  put(A[1]); hospHandStart(A[1], 18, 8, 0); A[1].wait = 18; hospTick();
+  const behind = HOSP_AT.get(A[1].id).slot;
+  A[1].st = 'idle'; hospTick(); u.wait = 1; put(A[1]); hospTick();
+  o.free = behind === 1 && HOSP_AT.get(A[1].id).slot === 0 && HOSP_AT.get(A[1].id).bay !== a.bay;
+  // 離院
+  u.st = 'back'; u.path = [[H.x[0] - 1, H.x[1]]]; hospTick();
+  o.out = HOSP_OUT.has(u.id) && !HOSP_AT.has(u.id);
+  // 每間醫院都畫得出來、車位都在院區內，而且不動模擬狀態
+  const s0 = JSON.stringify(S.units), r0 = RNG_ST;
+  o.all = HOSP.every((h) => {
+    const L = hospLay(h), Q = hospRooms(L, hospLoad(HOSP.indexOf(h)));
+    hospSite(h, 60, new Set()); hospIcons(20);
+    return L.slots.length >= 3 && L.bays.length >= 3 && Q.beds.length >= 4 && Q.resus.length >= 1 &&
+      L.slots.every((x) => x > 2 && x < L.side) && L.bays.every((y) => y + 1.5 < L.D) &&
+      L.hall.y + L.hall.h <= L.D && Q.resus.every((b) => b.x > L.door);
+  });
+  o.pure = JSON.stringify(S.units) === s0 && RNG_ST === r0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('109. 到院交接畫面依流程走；壅塞時間在檢傷；移車讓出急診車道；純畫面', hosp109.ok, hosp109);
