@@ -4,11 +4,13 @@
 
 /** 每台車這次交接的總秒數、壅塞多等的秒數與額外處置的秒數 @type {WeakMap<object, { T: number, ex: number, down: number }>} */
 const HOSP_HAND = new WeakMap();
-/** 院區裡的車：停在急診車道第幾格（slot）、移車後第幾格（bay），-1 為沒有位置 @type {Map<number, { hi: number, slot: number, bay: number, sx: number, sy: number, hd: number }>} */
+/** 院區裡的車：停在急診車道第幾格（slot）、移車後第幾格（bay），-1 為沒有位置 @type {Map<number, { hi: number, slot: number, bay: number, sx: number, sy: number }>} */
 const HOSP_AT = new Map();
-/** 離院中的車 @type {Map<number, { hi: number, slot: number, bay: number, t: number, d: number }>} */
+/** 離院中的車：t 為已播秒數、s 為開出暫停格後走了幾公尺、trail 為車子實際在路上走過的點（院區公尺座標） @type {Map<number, { hi: number, slot: number, bay: number, t: number, s: number, trail: number[][] }>} */
 const HOSP_OUT = new Map();
-const HOSP_OUT_T = 3;
+const HOSP_BACK_T = 0.9; // 倒車出格的秒數
+/** 快到院、正由馬路彎進急診車道的車；x、y、hd 為開始彎的位置，r 為當時離終點幾格，at 為最後畫在哪 @type {Map<number, { hi: number, r: number, x: number, y: number, hd: number, at: number[] }>} */
+const HOSP_IN = new Map();
 let hospT = -1;
 
 /** 交接開始時記下時間組成（由 emsHandoverWait 呼叫） @param {any} u @param {number} T @param {number} ex @param {number} down */
@@ -94,6 +96,76 @@ function hospMoved(u, a) {
   return a.slot < 0 || s.k === 'clean' || s.k === 'sign' || s.k === 'end' || (s.k === 'doc' && s.p > 0.75);
 }
 
+const HOSP_GATE_Y = 5; // 急診車道入口中線（院區公尺座標）
+
+/** 送醫的車是否已經開到這間醫院門前的最後一段路 @param {any} u @param {number} hi */
+function hospNear(u, hi) {
+  if ((u.st !== 'hosp' && u.st !== 'tx') || !u.path || u.path.length > 1) return false;
+  const e = HOSP[hi].x;
+  return (
+    (!u.path.length || (u.path[0][0] === e[0] && u.path[0][1] === e[1])) && Math.hypot(u.x - e[0], u.y - e[1]) <= 0.7
+  );
+}
+
+/** 到院前最後一段：由所在車道直接彎進急診車道，不會先開過頭 @param {any} u @param {any} v mapUnitVisual 的結果 @param {number} c */
+function hospInVis(u, v, c) {
+  if (c < MAP_LOD_ALIGN || (u.st !== 'hosp' && u.st !== 'tx') || !u.path || u.path.length > 1) return null;
+  let g = HOSP_IN.get(u.id);
+  const hi = g ? g.hi : HOSP.findIndex((_, i) => hospNear(u, i));
+  if (hi < 0) return null;
+  const H = HOSP[hi],
+    m = c / 20,
+    r = Math.hypot(u.x - H.x[0], u.y - H.x[1]);
+  if (!g) {
+    const x = v.cx / m - H.p[0] * 20,
+      y = v.cy / m - H.p[1] * 20;
+    g = { hi, r: Math.max(0.05, r), x, y, hd: v.hd, at: [x, y] };
+    HOSP_IN.set(u.id, g);
+  }
+  const p = Math.max(0, Math.min(1, 1 - r / g.r)),
+    k = Math.hypot(1 - g.x, HOSP_GATE_Y - g.y) * 0.45,
+    X = [g.x, g.x + Math.cos(g.hd) * k, 1 - k, 1],
+    Y = [g.y, g.y + Math.sin(g.hd) * k, HOSP_GATE_Y, HOSP_GATE_Y],
+    q = 1 - p;
+  const bz = (/** @type {number[]} */ A) => q ** 3 * A[0] + 3 * q * q * p * A[1] + 3 * q * p * p * A[2] + p ** 3 * A[3],
+    dz = (/** @type {number[]} */ A) => q * q * (A[1] - A[0]) + 2 * q * p * (A[2] - A[1]) + p * p * (A[3] - A[2]);
+  g.at = [bz(X), bz(Y)];
+  return { cx: (H.p[0] * 20 + g.at[0]) * m, cy: (H.p[1] * 20 + g.at[1]) * m, hd: Math.atan2(dz(Y), dz(X)), k: 1, a: 1 };
+}
+
+/** 離院要走的路線：外側車道開到路口、轉上馬路，再接實際走過的路 @param {any} o @param {ReturnType<typeof hospLay>} L */
+function hospOutPath(o, L) {
+  const pts =
+    o.bay >= 0
+      ? [[L.aisle, L.bays[o.bay] + 2.6], [L.aisle, L.laneOut]]
+      : [[L.slots[o.slot], L.laneIn], [L.aisle, L.laneIn], [L.aisle, L.laneOut]]; // prettier-ignore
+  if (o.trail.length) pts.push([o.trail[0][0], L.laneOut], ...o.trail);
+  else pts.push([-1, L.laneOut]);
+  return pts;
+}
+const hospLen = (/** @type {number[][]} */ pts) => {
+  let n = 0;
+  for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return n;
+};
+
+/** 離院動畫走一步；追上實際位置就結束（回傳 true） @param {any} u @param {any} o @param {number} dt */
+function hospOutStep(u, o, dt) {
+  o.t += dt;
+  const H = HOSP[o.hi],
+    v = mapUnitVisual(u, MAP_SIG_CELL_M * 3),
+    x = v.cx / 3 - H.p[0] * 20,
+    y = v.cy / 3 - H.p[1] * 20,
+    l = o.trail[o.trail.length - 1];
+  // 醫院門前那一格不記：車道出口比那裡更近路口
+  if (l ? Math.hypot(x - l[0], y - l[1]) > 0.8 : y < 0 || y > 14 || x > 1) o.trail.push([x, y]);
+  const t = o.t - (o.bay >= 0 ? HOSP_BACK_T : 0);
+  if (t <= 0) return false;
+  const gap = hospLen(hospOutPath(o, hospLay(H))) - o.s;
+  o.s += Math.max(0, gap) * (1 - Math.exp(-dt * gateEase(t / 0.8) * (0.9 + t * t * 0.6)));
+  return (o.trail.length > 0 && gap < 1.5) || o.t > 12;
+}
+
 /** 每幀先跑一次：到院的車分配格位，離院的車開始離場動畫 */
 function hospTick() {
   const dt = S.t - hospT;
@@ -101,15 +173,23 @@ function hospTick() {
   if (dt < 0 || dt > 3) {
     HOSP_AT.clear();
     HOSP_OUT.clear();
+    HOSP_IN.clear();
   }
   for (const [id, a] of HOSP_AT) {
     const u = findUnit(id);
     if (u && (u.st === 'give' || u.st === 'clean')) continue;
     HOSP_AT.delete(id);
     if (u && MAP_MOVING_ST.has(u.st) && (a.slot >= 0 || a.bay >= 0))
-      HOSP_OUT.set(id, { hi: a.hi, slot: a.slot, bay: a.bay, t: S.t, d: HOSP_OUT_T * gateRate });
+      HOSP_OUT.set(id, { hi: a.hi, slot: a.slot, bay: a.bay, t: 0, s: 0, trail: [] });
   }
-  for (const [id, o] of HOSP_OUT) if (S.t - o.t >= o.d || !findUnit(id)) HOSP_OUT.delete(id);
+  for (const [id, o] of HOSP_OUT) {
+    const u = findUnit(id);
+    if (!u || !MAP_MOVING_ST.has(u.st) || hospOutStep(u, o, dt / gateRate)) HOSP_OUT.delete(id);
+  }
+  for (const [id, g] of HOSP_IN) {
+    const u = findUnit(id);
+    if (!u || (u.st !== 'give' && u.st !== 'clean' && !hospNear(u, g.hi))) HOSP_IN.delete(id);
+  }
   for (const u of S.units) {
     if ((u.st !== 'give' && u.st !== 'clean') || HOSP_AT.has(u.id)) continue;
     const hi = hospIdxOf(u);
@@ -122,17 +202,16 @@ function hospTick() {
       ub.add(a.bay);
       if (!hospMoved(findUnit(id), a)) us.add(a.slot);
     }
-    const v = _MAP_VEH_VIS.get(u.id),
-      p = HOSP[hi].p,
-      near = v && Math.hypot(v.x - u.x, v.y - u.y) < 1.5;
+    // 接著彎進來的位置繼續開；沒看到彎進來的（例如剛讀檔）就由入口開始
+    const g = HOSP_IN.get(u.id);
     HOSP_AT.set(u.id, {
       hi,
       slot: u.st === 'clean' ? -1 : hospFree(L.slots.length, us),
       bay: hospFree(L.bays.length, ub),
-      sx: ((near ? v.x + v.ox : u.x) + 0.5 - p[0]) * 20,
-      sy: ((near ? v.y + v.oy : u.y) + 0.5 - p[1]) * 20,
-      hd: near ? v.hd : 0,
+      sx: g ? Math.min(1, g.at[0]) : 1,
+      sy: g ? g.at[1] : HOSP_GATE_Y,
     });
+    HOSP_IN.delete(u.id);
   }
 }
 
@@ -186,7 +265,7 @@ function hospCar(u, a, L, s) {
   if (s.k === 'arr') {
     // 先走車道中間，超過後面停著的車再靠進雨遮
     const end = slot ? [[slot[0] - 7, 4.6], slot] : toBay;
-    return { ...hospAlong([[a.sx, a.sy], [-1.5, 5], ...end], 1 - (1 - s.p) ** 2), mv: 1 };
+    return { ...hospAlong([[a.sx, a.sy], [2, HOSP_GATE_Y], ...end], 1 - (1 - s.p) ** 2), mv: 1 };
   }
   if (!slot || !bay) return rest(/** @type {number[]} */ (slot || bay));
   if (s.k === 'off' || s.k === 'tri') return rest(slot);
@@ -199,23 +278,15 @@ function hospCar(u, a, L, s) {
   return rest(bay);
 }
 
-/** 離院：由暫停格倒車出來，沿外側車道開回路上，最後接到真正在行駛的位置 @param {any} o @param {ReturnType<typeof hospLay>} L @param {number} tx @param {number} ty @param {number} thd */
-function hospCarOut(o, L, tx, ty, thd) {
-  const p = Math.max(0, Math.min(1, (S.t - o.t) / o.d)),
-    back = 0.3;
-  let v;
-  if (o.bay >= 0) {
-    const by = L.bays[o.bay];
-    if (p < back) {
-      v = hospAlong([[L.bayX, by], [L.aisle, by], [L.aisle, by + 2.6]], gateEase(p / back)); // prettier-ignore
-      return { x: v.x, y: v.y, hd: v.hd + Math.PI, mv: 1 };
-    }
-    v = hospAlong([[L.aisle, by + 2.6], [L.aisle, L.laneOut], [-3, L.laneOut], [tx, ty]], gateEase((p - back) / (1 - back)), 2.4); // prettier-ignore
-  } else {
-    const x = L.slots[o.slot];
-    v = hospAlong([[x, L.laneIn], [L.aisle, L.laneIn], [L.aisle, L.laneOut], [-3, L.laneOut], [tx, ty]], gateEase(p), 2.4); // prettier-ignore
+/** 離院：由暫停格倒車出來，沿外側車道轉上馬路，再跟上實際行駛的位置 @param {any} o @param {ReturnType<typeof hospLay>} L */
+function hospCarOut(o, L) {
+  if (o.bay >= 0 && o.t < HOSP_BACK_T) {
+    const by = L.bays[o.bay],
+      v = hospAlong([[L.bayX, by], [L.aisle, by], [L.aisle, by + 2.6]], gateEase(o.t / HOSP_BACK_T)); // prettier-ignore
+    return { x: v.x, y: v.y, hd: v.hd + Math.PI, mv: 1 };
   }
-  return { x: v.x, y: v.y, hd: gateAng(v.hd, thd, gateEase((p - 0.85) / 0.15)), mv: 1 };
+  const pts = hospOutPath(o, L);
+  return { ...hospAlong(pts, o.s / hospLen(pts), 3.2), mv: 1 };
 }
 
 /** 病人要送去哪：危急進急救室，其他到觀察床；回傳床邊位置 @param {any} u @param {number} n 暫停格編號 @param {any} R 房間（hospRooms） */

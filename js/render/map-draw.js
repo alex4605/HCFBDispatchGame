@@ -352,7 +352,7 @@ function draw() {
     // 整裝出動中（分隊門口倒數未完）：車還在車庫裡，跑完出勤進度環才出現在馬路上
     if (mapInGarage(u)) continue;
     const vis0 = gi || mapUnitVisual(u, c),
-      gt = gi || gateOutVis(u, vis0, c),
+      gt = gi || hospInVis(u, vis0, c) || gateOutVis(u, vis0, c),
       vis = gt || vis0;
     const cx = vis.cx,
       cy = vis.cy,

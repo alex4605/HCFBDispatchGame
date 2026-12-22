@@ -292,3 +292,45 @@ const hosp109 = createAppSandbox({ seed: 12 }).run(`(() => {
   return o;
 })()`);
 check('109. 到院交接畫面依流程走；壅塞時間在檢傷；移車讓出急診車道；純畫面', hosp109.ok, hosp109);
+
+// 急診車道的轉入與轉出：由南北兩邊都直接彎進入口、不開過頭；離院先上馬路再跟著實際路線，不穿越街廓
+const lane110 = createAppSandbox({ seed: 13 }).run(`(() => {
+  const o = { in: true, out: true, jump: true };
+  const u = S.units.find((x) => isAmb(x));
+  HOSP.forEach((H, hi) => {
+    for (const from of [-1, 1]) {
+      HOSP_AT.clear(); HOSP_OUT.clear(); HOSP_IN.clear(); _MAP_VEH_VIS.delete(u.id);
+      u.st = 'hosp'; u.x = H.x[0]; u.hd = from < 0 ? Math.PI / 2 : -Math.PI / 2; u.path = [[H.x[0], H.x[1]]];
+      let last = null, end = null;
+      const see = (x, y, d) => { if (last && Math.hypot(x - last[0], y - last[1]) > d) o.jump = false; last = [x, y]; };
+      for (let r = 1; r >= 0; r -= 0.05) {
+        S.t += 0.05; u.y = H.x[1] + from * r; hospTick();
+        const g = hospInVis(u, mapUnitVisual(u, 60), 60);
+        if (!g) continue;
+        end = [g.cx / 3 - H.p[0] * 20, g.cy / 3 - H.p[1] * 20, g.hd];
+        see(end[0], end[1], 4);
+        // 北來的車不會先開到入口以南再折返
+        if (from < 0 && end[1] > HOSP_GATE_Y + 0.5) o.in = false;
+      }
+      if (!end || Math.abs(end[1] - HOSP_GATE_Y) > 0.6 || Math.abs(end[2]) > 0.2) o.in = false;
+      u.x = H.x[0]; u.y = H.x[1]; u.path = []; u.st = 'give'; u.wait = 1; hospTick();
+      const a = HOSP_AT.get(u.id);
+      if (Math.abs(a.sy - HOSP_GATE_Y) > 0.6 || HOSP_IN.has(u.id)) o.in = false;
+      // 離院往北或往南
+      u.st = 'back'; last = null;
+      u.path = [[H.x[0], H.x[1] + from * 3]];
+      for (let i = 0; i < 200; i++) {
+        S.t += 0.05; if (i > 5) u.y += from * 0.06; hospTick();
+        const q = HOSP_OUT.get(u.id);
+        if (!q) break;
+        const p = hospCarOut(q, hospLay(H));
+        see(p.x, p.y, 6);
+        if (p.x < H.w * 20 && p.x > 0.5 && p.y < 0) o.out = false;
+        if (i === 199) o.out = false;
+      }
+    }
+  });
+  o.ok = o.in && o.out && o.jump;
+  return o;
+})()`);
+check('110. 救護車由馬路直接彎進急診車道、離院轉上馬路跟著實際路線，沒有瞬移', lane110.ok, lane110);

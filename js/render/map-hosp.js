@@ -332,9 +332,14 @@ function hospSite(H, c, hospDrawnU) {
   hospGround(G, L);
   hospMain(G, L, E);
   hospHall(G, L, E, Q);
-  const veh = (/** @type {any} */ u, /** @type {any} */ p, /** @type {number} */ door) => {
+  const veh = (/** @type {any} */ u, /** @type {any} */ p, /** @type {number} */ door, road = 0) => {
     if (hospDrawnU) hospDrawnU.add(u.id);
-    const [vl, vw] = tacVehDim(u.code, G.m, 0, u, true);
+    // 中倍率的路上車輛畫得比實際大：進出院區時大小漸變銜接
+    const D = tacVehDim(u.code, G.m, 0, u, true),
+      D1 = gateRoadDim(u, c),
+      k = Math.max(0, Math.min(1, road)),
+      vl = D[0] + (D1[0] - D[0]) * k,
+      vw = D[1] + (D1[1] - D[1]) * k;
     ctx.save();
     ctx.translate(G.X(p.x), G.Y(p.y));
     ctx.rotate(p.hd);
@@ -351,15 +356,15 @@ function hospSite(H, c, hospDrawnU) {
     const s = hospStage(u),
       p = hospCar(u, a, L, s);
     if (!p) continue;
-    veh(u, p, hospDoor(s));
+    veh(u, p, hospDoor(s), s.k === 'arr' ? 1 - p.x / 12 : 0);
     if (s.k !== 'clean' && s.k !== 'arr') crews.push(/** @type {const} */ ([u, hospCrew(u, a, p, L, Q, s)]));
     tags.push(/** @type {const} */ ([p, s]));
   }
   for (const [id, o] of HOSP_OUT) {
     const u = o.hi === hi ? findUnit(id) : null;
     if (!u) continue;
-    const v = mapUnitVisual(u, c);
-    veh(u, hospCarOut(o, L, (v.cx - G.X(0)) / G.m, (v.cy - G.Y(0)) / G.m, v.hd), 0);
+    const p = hospCarOut(o, L);
+    veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
   for (const [u, w] of crews) hospCrewDraw(G, u, w);
   hospCanopy(G, L, Q.psy);
