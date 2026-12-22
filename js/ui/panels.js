@@ -247,7 +247,7 @@ function unitHTML(u, inRoster) {
     '<div class="sub" style="margin:6px 0">狀態：<span style="color:' +
     ST[u.st][1] +
     '">● ' +
-    ST[u.st][0] +
+    unitStName(u) +
     '</span>' +
     (u.jam >= 2
       ? ' <span class="badge" style="color:#f05a54">🚧 嚴重塞車</span>'

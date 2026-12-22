@@ -81,7 +81,7 @@ function hqEmocPtHTML(hs) {
       hs.icuCap +
       '</div>';
   // 還在急救或處置中的排前面，最多三位
-  const rank = (/** @type {any} */ x) => ['resus', 'ct', 'or', 'cath', 'icu', 'ed'].indexOf(x.loc);
+  const rank = (/** @type {any} */ x) => ['resus', 'ct', 'or', 'cath', 'icu', 'ed', 'obs'].indexOf(x.loc);
   for (const x of crit.sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b)).slice(0, 3))
     h +=
       '<div class="sub">· ' +
@@ -183,6 +183,9 @@ function hqEmocHTML() {
       '%;background:' +
       barCol +
       '"></i></div>' +
+      '<div class="sub mono">' +
+      hs.zones.map((z) => z.n.replace('急診', '') + ' ' + z.used + '/' + z.cap).join(' · ') +
+      '</div>' +
       '</div>' +
       '</div>' +
       hqEmocPtHTML(hs) +

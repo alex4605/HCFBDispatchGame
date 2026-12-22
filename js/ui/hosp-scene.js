@@ -104,6 +104,10 @@ function hospvLane(G, L, hi, t) {
       put(u, p, hospDoor(s), s.s[3]);
       crews.push({ u, a, s, p });
     }
+    if (u.docH === hi) {
+      const p = hospMedCar(u, L, hi);
+      if (p) put(u, p, 0, '#0f766e');
+    }
     const o = HOSP_OUT.get(u.id);
     if (o && o.hi === hi && o.t < HOSPV_OUT_T) put(u, hospvCarOut(o, L), 0, '#15803d');
   }
@@ -122,8 +126,8 @@ function hospvLane(G, L, hi, t) {
   return crews;
 }
 
-/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t */
-function hospvRooms(G, P, E, hi, t) {
+/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {(q: number[], tag: string) => void} say */
+function hospvRooms(G, P, E, hi, t, say) {
   const on = /** @type {Record<string, number>} */ ({ ct: 0, or: 0, cath: 0, icu: 0 });
   for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x.t0) >= 1) on[x.loc]++;
   P.rooms.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
@@ -131,7 +135,7 @@ function hospvRooms(G, P, E, hi, t) {
     G.R(r.x, r.y, r.w, 5.6, i % 2 ? '#d5dde2' : '#dfe6ea');
     hospDoorWall(G, r.x, r.y, r.w, r.w * 0.38);
     G.R(r.x + r.w - 0.1, r.y, 0.2, 5.6, G.st.wall);
-    hospvRoom(G, r.n, r.x, r.y + 0.2, r.w, E, on, t);
+    hospvRoom(G, r.n, r.x, r.y + 0.2, r.w, E, on, t, say);
     G.T(r.n, r.x + r.w / 2, r.y + 5.1, 0.95, '#475569');
   });
 }
@@ -149,17 +153,21 @@ function hospvRounds(G, Q, hi, t) {
 }
 
 /**
- * 對話：院內一組、救護組員與院內人員一組
- * @param {any} G @param {any} P @param {number} hi @param {number} t @param {any[]} spk 院內可以說話的人 @param {any[]} ems 交接中的組員
+ * 對話：院內上半部、下半部各一組，救護組員與院內人員一組；正在講電話時優先
+ * @param {any} G @param {any} P @param {number} hi @param {number} t @param {any[]} spk 院內可以說話的人 @param {any[]} ems 交接中的組員 @param {any[]} calls 電話中的話
  * @param {{ psy: boolean, busy: boolean, crit: boolean }} o
  */
-function hospvTalk(G, P, hi, t, spk, ems, o) {
+function hospvTalk(G, P, hi, t, spk, ems, calls, o) {
   const { L, Q } = P,
     { g, m } = G,
     W = HOSPV_W * m,
     used = /** @type {any[]} */ ([]),
     draw = (/** @type {any} */ b) => talkDraw(g, b, W, 9, 7, used);
-  draw(talkNow('ed' + hi, t, spk, (tag) => hospEdLines(tag, o), 0.75));
+  for (const c of calls) draw(c);
+  const mid = G.Y(Q.rows[1].ay - 1.5),
+    lines = (/** @type {string} */ tag) => hospEdLines(tag, o);
+  if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75)); // prettier-ignore
+  draw(talkNow('edb' + hi, t, spk.filter((x) => x.y >= mid), lines, 0.7)); // prettier-ignore
   const e = ems.find((x) => hospEmsLines(x.k, x.crit, o.busy, o.psy).length);
   if (!e) return;
   // 對話的另一方：檢傷護理師（精神專科為保全）、護理站，其餘是旁邊的醫師
@@ -199,15 +207,20 @@ function drawHospView() {
   const crews = hospvLane(G, L, hi, t),
     occ = hospOccupy(Q, E, hi, crews);
   hospHall(G, L, E, Q, occ, t);
-  hospvRooms(G, P, E, hi, t);
+  const spk = /** @type {any[]} */ ([]),
+    say = (/** @type {number[]} */ q, /** @type {string} */ tag) =>
+      spk.push({ x: G.X(q[0]), y: G.Y(q[1]), tag, rm: tag });
+  hospvRooms(G, P, E, hi, t, say);
   const of = hospOffice(G, Q, hi, t);
   hospMoves(G, L, Q, hi, hospvWay(P));
   hospWalkIn(G, L, Q, hi, t);
   hospvRounds(G, Q, hi, t);
-
-  const spk = /** @type {any[]} */ ([]),
-    say = (/** @type {number[]} */ q, /** @type {string} */ tag) =>
-      spk.push({ x: G.X(q[0]), y: G.Y(q[1]), tag, rm: tag });
+  hospGuardOut(G, L, t, say);
+  hospLearnDraw(G, P, E, hi, t, say);
+  hospMedPair(G, P, hi, t, say);
+  hospCathTeam(G, P, hi, t, say);
+  // 病床旁的醫護與留觀區家屬
+  for (const b of Q.beds) if (occ.get(b)) say([b.x + 0.75, b.y + b.h / 2], b.z > 1 ? 'kin' : 'ward');
   const por = hospTriage(G, L, Q, crews);
   if (por) say(por, 'porter');
   // 交接中的組員
@@ -238,7 +251,7 @@ function drawHospView() {
     G.man(q[0], q[1], Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
     say(q, 'wait');
   });
-  hospvTalk(G, P, hi, t, spk, ems, {
+  hospvTalk(G, P, hi, t, spk, ems, hospCalls(G, P, hi, t, E, of.duty), {
     psy: Q.psy,
     busy: E.edPct >= 75,
     crit: crews.some((c) => c.s.k !== 'clean' && hospCrit(c.u)),

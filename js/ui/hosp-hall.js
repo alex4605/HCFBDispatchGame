@@ -99,6 +99,18 @@ function hospNurseDesk(G, Q) {
   G.T('護理站', x + w / 2, k === 'u' ? y + h - 0.2 : y - 0.55, 0.9, '#334155');
 }
 
+/** 留觀床的床邊：小櫃子；有些床有家屬坐著陪 @param {any} G @param {any} b @param {boolean} on */
+function hospObsSide(G, b, on) {
+  const y = b.up ? b.y + 0.9 : b.y + 1;
+  G.R(b.x + b.w + 0.06, y, 0.34, 0.5, '#c9b18c');
+  const n = Math.floor(b.x * 5 + b.y * 3);
+  if (on && hsh(n, 61) < 0.3)
+    G.man(b.x + b.w + 0.25, b.up ? b.y + 1.85 : b.y + 0.5, Math.PI, HOSP_KIN[n % HOSP_KIN.length], HOSP_PT_HAIR[n % HOSP_PT_HAIR.length], 'sit'); // prettier-ignore
+}
+
+/** 家屬的衣服 */
+const HOSP_KIN = ['#7c5a4a', '#4d7c5b', '#475569', '#8a5a83', '#a16207'];
+
 /** 病房門口牆：靠走道那一側留門 @param {any} G @param {number} x @param {number} y @param {number} w @param {number} gap 門寬（靠右） */
 const hospDoorWall = (G, x, y, w, gap) => G.R(x, y, w - gap, 0.2, G.st.wall);
 
@@ -118,27 +130,49 @@ function hospAuxRoom(G, Q) {
   G.T(Q.psy ? '治療室' : '清創室', x + w / 2, y - 0.55, 0.9, '#475569');
 }
 
-/** 急救室（精神專科為保護室）：開口朝大廳走道，救護推床直接推進去 @param {any} G @param {any} Q @param {Map<any, { c: number } | false>} occ @param {number} t */
+/** 急救室（精神專科為保護室）：左側留給救護推床，右牆是落地式超音波、電擊器急救車、監視器與呼吸器 @param {any} G @param {any} Q @param {Map<any, { c: number } | false>} occ @param {number} t */
 function hospResus(G, Q, occ, t) {
   const y = Q.yB,
     n = Q.psy ? '保護室' : '急救室';
   Q.resus.forEach((/** @type {any} */ b, /** @type {number} */ i) => {
-    const x = b.x - 1.3;
+    const x = b.x - 1.3,
+      on = !!occ.get(b);
     G.R(x, y, Q.rw, Q.rh, Q.psy ? '#e6dff0' : '#f3dcd9');
     G.R(x, y, 0.2, Q.rh, G.st.wall);
     G.R(x + 3.4, y, Q.rw - 3.4, 0.2, G.st.wall);
     G.R(x, y + Q.rh, Q.rw, 0.2, G.st.wall);
-    hospBed(G, b, occ.get(b));
-    G.R(x + Q.rw - 0.75, y + 2.6, 0.5, 0.9, '#334155');
     G.T(n, x + Q.rw / 2 + 0.2, y - 0.55, 0.9, '#a03a33');
-    if (!occ.get(b)) return;
-    // 急救中：床的兩側都有人，監視器有波形
+    if (Q.psy) {
+      // 保護室：軟墊牆、固定床，沒有會傷人的東西，門邊有觀察窗
+      G.R(x + 0.2, y + Q.rh - 0.35, Q.rw - 0.2, 0.35, '#cfc3e0');
+      G.R(x + Q.rw - 0.35, y + 0.2, 0.35, Q.rh - 0.2, '#cfc3e0');
+      G.R(x + 3.8, y - 0.02, 1, 0.24, '#bae6fd');
+      hospBed(G, b, occ.get(b));
+      if (on) G.staff(x + 3.9, y + 1, Math.PI * 0.75, 'nurse', i + 3, { clip: 1 });
+      return;
+    }
+    // 床正上方的手術燈光圈
+    if (on) G.R(b.x - 0.2, b.y - 0.1, b.w + 0.4, b.h + 0.2, 'rgba(254,249,195,.55)');
+    hospBed(G, b, occ.get(b));
+    hospEcho(G, x + 4.35, y + 0.4, on, t);
+    hospDefib(G, x + 4.35, y + 1.6, on, t);
+    hospMonitor(G, x + 4.5, y + 2.75, on, t, 1);
+    hospVent(G, x + 4.4, y + 3.7, on, t);
+    // 牆上氧氣與抽吸
+    G.R(x + 1.5, y + Q.rh - 0.28, 1.4, 0.2, '#94a3b8');
+    G.R(x + 1.7, y + Q.rh - 0.32, 0.22, 0.28, '#22c55e');
+    G.R(x + 2.3, y + Q.rh - 0.32, 0.22, 0.28, '#facc15');
+    if (!on) return;
+    // 急救中：床的兩側都有人
     const sway = Math.sin(t * 5 + i) * 0.08;
     G.staff(x + 3.6, y + 2 + sway, Math.PI, 'scrub', i + 2, { pose: 'aid' });
+    G.staff(x + 3.6, y + 3.3, Math.PI, 'doc', i + 5, {});
     G.staff(x + 0.8, y + 2.8 - sway, 0, 'nurse', i * 3 + 3, { pose: 'hands' });
-    G.R(x + Q.rw - 0.7, y + 2.7 + ((t * 0.8) % 0.6), 0.4, 0.1, '#4ade80');
   });
 }
+
+/** 各分區的地色與字色，依分區編號（0 內科、1 外科、2 起留觀） */
+const HOSP_ZONE_COL = [['#2b5c8a', 'rgba(43,92,138,.07)'], ['#9a5b1f', 'rgba(200,120,40,.10)'], ['#2f7a5b', 'rgba(47,122,91,.12)'], ['#7a4a9a', 'rgba(122,74,154,.10)']]; // prettier-ignore
 
 /** 各排病床、隔簾、走道與分區標示；沒有床的位置停推車 @param {any} G @param {any} L @param {any} Q @param {Map<any, { c: number } | false>} occ */
 function hospBeds(G, L, Q, occ) {
@@ -146,18 +180,25 @@ function hospBeds(G, L, Q, occ) {
   Q.rows.forEach((/** @type {any} */ v, /** @type {number} */ r) => {
     G.R(x0, v.ay - 0.9, L.iw, 1.8, G.st.aisle);
     if (v.up) G.R(x0, v.y - 0.35, L.iw, 0.2, G.st.wall);
+  });
+  // 地板全鋪完才寫分區名稱，免得被對面那排的走道蓋掉
+  Q.rows.forEach((/** @type {any} */ v, /** @type {number} */ r) => {
     // 第一排被護理站隔開：標示放在床比較多的那一側，不跟護理站的字疊在一起
     const side = G.st.st >= 3;
     const row = Q.beds.filter((/** @type {any} */ b) => b.y === v.y && (r || b.x < Q.st.x === side));
-    for (const z of [1, 0]) {
-      const xs = row.filter((/** @type {any} */ b) => b.z === z).map((/** @type {any} */ b) => b.x + 0.75);
+    for (const v2 of Q.zones) {
+      const col = HOSP_ZONE_COL[v2.z],
+        bs = row.filter((/** @type {any} */ b) => b.z === v2.z);
+      if (!bs.length) continue;
       // 兩排共用一條走道時，標示分別靠近自己那一排
-      if (xs.length) G.T(Q.psy ? '觀察床' : z ? '急診外傷' : '急診內科', (xs[0] + xs[xs.length - 1]) / 2, v.ay + (r ? (v.up ? -0.55 : 0.55) : 0), 0.9, z ? '#9a5b1f' : '#2b5c8a'); // prettier-ignore
+      G.T(v2.n, (bs[0].x + bs[bs.length - 1].x) / 2 + 0.75, v.ay + (r ? (v.up ? -0.55 : 0.55) : 0), 0.9, col[0]);
     }
   });
   for (const b of Q.beds) {
+    G.R(b.x - 0.36, b.y - 0.15, 2.33, b.h + 0.3, HOSP_ZONE_COL[b.z][1]);
     G.R(b.x - 0.42, b.y, 0.12, b.h, G.st.cur);
     hospBed(G, b, occ.get(b));
+    if (b.z > 1) hospObsSide(G, b, !!occ.get(b));
   }
   Q.carts.forEach((/** @type {any} */ b, /** @type {number} */ i) => {
     const k = i % 3;
@@ -191,6 +232,9 @@ function hospHall(G, L, E, Q, occ, t) {
   G.R(dk.x, dk.y, 2.4, 0.9, '#e9a13b');
   G.R(dk.x + 0.6, dk.y + 0.2, 0.7, 0.45, '#1f2937');
   G.staff(dk.x + 1.2, dk.y - 0.6, Math.PI / 2, 'nurse', E.edBeds, { pose: 'hands' });
+  // 檢傷用的生理監視器與心電圖機
+  hospMonitor(G, dk.x - 0.75, dk.y - 0.05, true, t, 0);
+  if (!Q.psy) hospEcgCart(G, dk.x - 0.85, dk.y + 1.15);
   G.T('檢傷', dk.x + 1.2, dk.y - 1.45, 0.9, '#8a5a12');
   hospResus(G, Q, occ, t);
   if (Q.aux) hospAuxRoom(G, Q);

@@ -29,6 +29,8 @@ const HOSP_STAGE = [
 ];
 /** 危急個案不停檢傷 */
 const HOSP_RUSH = /** @type {const} */ (['tri', '急', '推進急救室', '#b91c1c', 0.16]);
+/** 心臟主訴在檢傷做心電圖 */
+const HOSP_ECG = /** @type {const} */ (['tri', '心', '檢傷・做心電圖', '#b91c1c', 0.16]);
 const HOSP_CLEAN = /** @type {const} */ (['clean', '清', '清消', '#0e7490', 1]);
 
 /** 目前走到哪一步；p 為這一步的進度。壅塞多等的時間全算在檢傷 @param {any} u */
@@ -41,7 +43,11 @@ function hospStage(u) {
   for (const s of HOSP_STAGE) {
     const d = base * s[4] + (s[0] === 'tri' ? r.ex : s[0] === 'doc' ? r.down : 0);
     if (el < d || s[0] === 'end')
-      return { k: s[0], p: Math.min(1, el / d), s: s[0] === 'tri' && hospCrit(u) ? HOSP_RUSH : s };
+      return {
+        k: s[0],
+        p: Math.min(1, el / d),
+        s: s[0] !== 'tri' ? s : hospCath(u) ? HOSP_ECG : hospCrit(u) ? HOSP_RUSH : s,
+      };
     el -= d;
   }
   return { k: 'end', p: 1, s: HOSP_STAGE[5] };

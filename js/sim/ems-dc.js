@@ -157,5 +157,5 @@ function emsDcTick(inc, dt) {
 function emsCaseHasDoctor(inc, units) {
   if (inc && (inc.dc === DOC_ST.here || inc.msu === DOC_ST.here)) return true;
   const P = emsProtoEnsure().unlocked;
-  return !!P.doctor_car && units.some((u) => u.code === '99' && u.st !== 'idle');
+  return !!P.doctor_car && units.some((u) => u.code === '99' && u.st !== 'idle' && u.docH == null);
 }

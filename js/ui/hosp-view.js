@@ -10,12 +10,12 @@ const HOSPV_W = 24; // 畫面寬度對應的公尺數；各院比例相同，規
 const HOSPV_TOP = 12.4; // 上方暫停格與救護車道的深度
 const HOSPV_PX = 340; // 右欄的畫布寬度
 
-/** 各級醫院後排的專科空間 @type {Record<string, string[]>} */
+/** 各級醫院後排的專科空間，一列一組 @type {Record<string, string[][]>} */
 const HOSPV_ROOMS = {
-  heavy: ['心導管室', '電腦斷層', '手術室', '加護病房'],
-  mid: ['電腦斷層', 'X光室', '手術室', '加護病房'],
-  basic: ['X光室', '注射室', '藥局'],
-  psych: ['會談室', '活動室', '藥局'],
+  heavy: [['心導管室', '電腦斷層'], ['手術室', '藥局'], ['加護病房']], // prettier-ignore
+  mid: [['電腦斷層', 'X光室', '藥局'], ['手術室', '加護病房']], // prettier-ignore
+  basic: [['X光室', '注射室', '藥局']],
+  psych: [['會談室', '活動室', '藥局']],
 };
 
 /** 配置只跟是哪間醫院與床數有關，算過就留著 @type {Map<string, ReturnType<typeof hospvPlanNew>>} */
@@ -29,7 +29,7 @@ function hospvPlan(E) {
 
 /**
  * 平面配置（公尺），由上往下：暫停格與車道、候診與檢傷、急救室與醫局、各排病床、專科空間；右側主走道貫穿（鏡射的醫院在左側）
- * L 車道與大廳外框，Q 大廳隔間；床的 ay 為床尾走道、z 為 1 是急診外傷、rs 為 1 是急救室
+ * L 車道與大廳外框，Q 大廳隔間；床的 ay 為床尾走道、z 為分區（1 外科、0 內科、2 起為留觀區）、rs 為 1 是急救室
  * @param {any} E 量能
  */
 function hospvPlanNew(E) {
@@ -41,8 +41,8 @@ function hospvPlanNew(E) {
     ex = x0 + 21.95,
     door = 8,
     walk = y0 + 5.9,
-    rw = 4.6,
-    rh = 4.2,
+    rw = 5.4,
+    rh = 5,
     yB = walk + 1.6;
   const slots = [18.6, 11.8, 5, -1.8, -8.6],
     bays = [0, 1, 2, 3, 4, 5].map((i) => 3 + i * 3.5);
@@ -57,36 +57,49 @@ function hospvPlanNew(E) {
     office = { x: ox, y: yB, w: iw - rw0 - aux, h: rh },
     resus = [];
   for (let i = 0; i < E.resusCap; i++) resus.push({ rs: 1, x: r0 + i * rw + 1.3, y: yB + 1.5, w: 1.7, h: 2.5, up: 0 });
-  // 病床：第一排夾著護理站，之後每排 9 床，兩排共用一條走道
+  // 病床：第一排夾著護理站，之後每排 9 床，兩排共用一條走道；留觀區各自從新的一排開始
   const beds = [],
     carts = [],
-    rows = [{ y: yB + rh + 2.3, ay: yB + rh + 1.2, up: 0 }],
-    surg = Math.max(4, Math.round(E.edBeds / 3)),
+    rows = [],
+    zones = emocZones(emocHospMeta(-1, E.name)),
     pitch = 2.33;
-  for (let left = E.edBeds - 6, r = 1; left > 0; left -= 9, r++) {
-    const y = rows[0].y + 2.9 + ((r - 1) >> 1) * 7.8 + (r % 2 ? 0 : 4.9);
-    rows.push({ y, ay: r % 2 ? y + 3.65 : y - 1.25, up: r % 2 });
-  }
-  rows.forEach((v, r) => {
-    for (let i = 0; i < (r ? 9 : 6); i++) {
-      const b = { x: x0 + 0.2 + i * pitch + (!r && i >= style.st ? 7.05 : 0), w: 1.5, h: 2.4, ...v };
-      if (beds.length < E.edBeds) beds.push({ ...b, z: !psy && beds.length < surg ? 1 : 0 });
-      else carts.push(b);
+  const addRow = () => {
+    const r = rows.length,
+      y0 = yB + rh + 2.3,
+      y = r ? y0 + 2.9 + ((r - 1) >> 1) * 7.8 + (r % 2 ? 0 : 4.9) : y0;
+    rows.push({ y, ay: r % 2 ? y + 3.65 : y - 1.25, up: r % 2, n: 0 });
+  };
+  const put = () => {
+    const r = rows.length - 1,
+      { n: i, ...v } = rows[r];
+    rows[r].n++;
+    return { x: x0 + 0.2 + i * pitch + (!r && i >= style.st ? 7.05 : 0), w: 1.5, h: 2.4, ...v };
+  };
+  const full = () => rows[rows.length - 1].n >= (rows.length > 1 ? 9 : 6);
+  const rest = () => {
+    while (!full()) carts.push(put());
+  };
+  addRow();
+  for (const v of zones) {
+    if (v.z > 1 && rows[rows.length - 1].n) {
+      rest();
+      addRow();
     }
-  });
+    for (let i = 0; i < v.cap; i++) {
+      if (full()) addRow();
+      beds.push({ ...put(), z: v.z });
+    }
+  }
+  rest();
   const st = { x: x0 + 0.2 + style.st * pitch, y: rows[0].y - 0.2, w: 6.6, h: 2.6 };
-  // 專科空間：四間排成兩列，三間排一列，前面各留一條走道
+  // 專科空間：一列一到三間，前面各留一條走道
   const last = rows[rows.length - 1],
-    names = (HOSPV_ROOMS[E.tier] || HOSPV_ROOMS.basic).slice(),
-    nc = names.length > 3 ? 2 : names.length,
+    names = (HOSPV_ROOMS[E.tier] || HOSPV_ROOMS.basic).map((v) => (style.rev ? v.slice().reverse() : v)),
     roomY = Math.max(last.y + 2.4, last.ay) + 1.5;
   if (style.rev) names.reverse();
-  const rooms = names.map((n, i) => ({
-    n,
-    x: x0 + (i % nc) * (iw / nc),
-    y: roomY + Math.floor(i / nc) * 7,
-    w: iw / nc,
-  }));
+  const rooms = names.flatMap((v, k) =>
+    v.map((n, i) => ({ n, x: x0 + (i * iw) / v.length, y: roomY + k * 7, w: iw / v.length })),
+  );
   const bottom = rooms[rooms.length - 1].y + 5.6;
   return {
     st: style,
@@ -102,7 +115,7 @@ function hospvPlanNew(E) {
       laneOut: 7.6,
       walk,
     },
-    Q: { psy, rw, rh, yB, resus, beds, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
+    Q: { psy, rw, rh, yB, resus, beds, zones, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
     H: bottom + 0.6,
   };
 }
@@ -116,23 +129,26 @@ function hospHit(x, y, c) {
   return i < 0 ? null : i;
 }
 
-/** 這間醫院相關的救護車：院內的與正在送來的 @param {number} hi */
+/** 這間醫院相關的車：院內的、正在送來的、來接醫師的特搜醫療組 @param {number} hi */
 function hospvUnits(hi) {
   const x = HOSP[hi].x,
     here = [],
-    way = [];
+    way = [],
+    med = [];
   for (const u of S.units) {
     if ((u.st === 'give' || u.st === 'clean') && hospIdxOf(u) === hi) here.push(u);
+    else if (u.docH === hi) med.push(u);
     else if ((u.st === 'hosp' || u.st === 'tx') && u.path && u.path.length) {
       const e = u.path[u.path.length - 1];
       if (e[0] === x[0] && e[1] === x[1]) way.push(u);
     }
   }
-  return { here, way };
+  return { here, way, med };
 }
 
 /** 車上載的是誰 @param {any} u */
 function hospvLoadName(u) {
+  if (u.code === '99') return '特搜醫療組';
   if (!u.hpt) return u.hcrit ? '危急個案' : '一般個案';
   if (!u.hpt.length) return '隨車支援';
   const p = u.hpt.find((/** @type {any} */ x) => x.c) || u.hpt[0];
@@ -198,6 +214,7 @@ function hospViewHTML(hi) {
         : '急診順暢：到院後可以很快接手。') +
     '</div><div class="stn-grid">' +
     cell('急診床', E.edUsed + ' / ' + E.edBeds, E.edPct + '%') +
+    (E.zones.length > 1 ? E.zones.map((/** @type {any} */ z) => cell(z.n, z.used + ' / ' + z.cap)).join('') : '') +
     cell(
       E.tier === 'psych' ? '保護室' : '急救室',
       E.resusUsed + ' / ' + E.resusCap,
@@ -211,10 +228,11 @@ function hospViewHTML(hi) {
       : '') +
     (dc ? cell('Doctor Car', dc === 1 ? '待命中' : '出勤中', dc === 1 ? '醫師、護理師各一' : '') : '') +
     '</div>';
-  if (U.here.length || U.way.length) {
+  if (U.here.length || U.way.length || U.med.length) {
     o += '<div class="hd mt">救護車</div><div class="stn-units">';
     for (const u of U.here) o += row(u, hospStage(u).s[2], 'on');
     for (const u of U.way) o += row(u, '送醫途中', 'out');
+    for (const u of U.med) o += row(u, unitStName(u), 'out');
     o += '</div>';
   }
   // 送來的病人現在在哪：危急的排前面
@@ -226,5 +244,6 @@ function hospViewHTML(hi) {
     o += '</div>';
     if (pts.length > 8) o += '<div class="sub">另有 ' + (pts.length - 8) + ' 人在院。</div>';
   }
-  return o + '<div class="sub stn-note">收治能力：' + E.caps.map(esc).join('、') + '</div>';
+  const ln = hospLearnText(hi, E);
+  return o + '<div class="sub stn-note">收治能力：' + E.caps.map(esc).join('、') + (ln ? '。今天有' + ln : '') + '</div>'; // prettier-ignore
 }

@@ -580,6 +580,7 @@ function crewUp(u, mode) {
   return true;
 }
 function crewDown(u) {
+  u.docOn = undefined;
   u._eq = null;
   hrDirty();
   u.mode = null;
@@ -626,8 +627,8 @@ function send(inc, u, mode) {
   if (!crewUp(u, mode)) return false;
   if (rtDiv) stnRtDivert(u);
   fleetWear(u);
-  u.path = p;
-  orientUnitToPath(u, p);
+  u.path = medSend(u, inc) || p;
+  orientUnitToPath(u, u.path);
   u.st = 'go';
   u.tsec = undefined;
   u.tsecT = 0;
@@ -657,6 +658,7 @@ function send(inc, u, mode) {
       radio(inc, u.cs, '當班人力已全數出勤，由停休返隊人員補位，約 ' + Math.round(u.turn) + ' 秒後出動。');
   }
   if (u.code === '搜') radio(inc, u.cs, '特搜人員與搜救犬集結中，預計 ' + Math.round(u.turn) + ' 秒後出發。');
+  if (u.docH != null) radio(inc, u.cs, '先到' + HOSP[u.docH].n + '接醫師、護理師，再前往現場。');
   let cnt = 0;
   for (const v of S.units) if (v.inc === inc.id) cnt++;
   u.off = cnt - 1;

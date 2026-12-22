@@ -84,7 +84,7 @@ const HOSP_ED_LINES = {
   ],
   porter: [
     ['借過，推床借過。'],
-    ['下一位送內科還是外傷？', '外傷，左邊那排。'],
+    ['下一位送內科還是外科？', '外科，左邊那排。'],
     ['空床補好了，兩張都在這。'],
     ['斷層打來叫人了。', '好，我推過去。'],
     ['今天走兩萬步了。', '才中午欸。'],
@@ -140,7 +140,7 @@ function hospEmsLines(k, crit, busy, psy) {
 function hospEdLines(tag, o) {
   const T = HOSP_ED_LINES;
   if (tag === 'wait') return o.busy ? T.wait.concat(T.waitBusy) : T.wait;
-  if (tag !== 'nurse') return T[tag] || [];
+  if (tag !== 'nurse') return T[tag] || HOSP_WARD_LINES[tag] || [];
   if (o.psy) return T.psy;
   return T.nurse.concat(o.busy ? T.busy : o.crit ? [] : T.calm);
 }

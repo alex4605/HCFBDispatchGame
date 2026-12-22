@@ -5,10 +5,12 @@
 /** 病人換位置時推床走多久（秒） */
 const HOSP_MOVE_T = 4;
 
-/** 急診床的位置：外傷、內科分開編號（精神專科不分） @param {{ e: number, z?: number }} p @param {any} Q */
-function hospEdBed(p, Q) {
-  const L = Q.beds.filter((/** @type {any} */ b) => Q.psy || b.z === (p.z ? 1 : 0));
-  return L[p.e % L.length];
+/** 病人的床：急救室、急診外科或內科（精神專科不分）、留觀區；在專科空間時回傳 null @param {any} p @param {string} loc @param {any} Q */
+function hospBedAt(p, loc, Q) {
+  if (loc === 'resus' && Q.resus.length) return Q.resus[(p.b || 0) % Q.resus.length];
+  if (loc !== 'ed' && loc !== 'obs') return null;
+  const L = Q.beds.filter((/** @type {any} */ b) => Q.psy || (loc === 'obs' ? b.z > 1 : b.z === (p.z ? 1 : 0)));
+  return L[((loc === 'obs' ? p.o : p.e) || 0) % L.length];
 }
 
 /** 由床邊走到主走道的路徑；急救室直接開在大廳走道上 @param {any} b @param {any} L */
@@ -28,7 +30,7 @@ function hospBedFor(u, n, Q) {
   const p = (S.hospPt || []).find((x) => x.u === u.id),
     crit = p ? !!p.c : !!u.hcrit,
     resus = p ? p.pl[0][0] === 'resus' : crit,
-    src = resus && Q.resus.length ? Q.resus[(p ? p.b : n) % Q.resus.length] : hospEdBed(p || { e: n }, Q);
+    src = hospBedAt(p || { e: n, b: n }, resus ? 'resus' : 'ed', Q);
   return { ...src, crit, src };
 }
 
@@ -38,10 +40,9 @@ function hospBedFor(u, n, Q) {
  * @returns {Map<any, { c: number } | false>}
  */
 function hospOccupy(Q, E, hi, crews) {
-  const M = new Map(),
-    all = Q.beds;
+  const M = new Map();
   for (const { p, loc, t0, i } of hospPts(hi)) {
-    const b = loc === 'resus' ? Q.resus[p.b % Q.resus.length] : loc === 'ed' ? hospEdBed(p, Q) : null;
+    const b = hospBedAt(p, loc, Q);
     if (b) M.set(b, i && hospMoveP(t0) < 1 ? false : { c: p.c });
   }
   // 還沒過床的：床先留著
@@ -61,7 +62,12 @@ function hospOccupy(Q, E, hi, crews) {
     }
   };
   fill(Q.resus, E.resusUsed, 1);
-  fill(all, E.edUsed, 0);
+  for (const v of E.zones)
+    fill(
+      Q.beds.filter((/** @type {any} */ b) => b.z === v.z),
+      v.used,
+      0,
+    );
   return M;
 }
 
@@ -76,8 +82,7 @@ function hospMoves(G, L, Q, hi, room) {
   for (const { p, loc, t0, i } of hospPts(hi)) {
     const q = hospMoveP(t0);
     if (!i || q >= 1) continue;
-    const way = (/** @type {string} */ at) =>
-      room(at) || hospWayBed(at === 'resus' ? Q.resus[p.b % Q.resus.length] : hospEdBed(p, Q), L);
+    const way = (/** @type {string} */ at) => room(at) || hospWayBed(hospBedAt(p, at, Q), L);
     const v = hospAlong([...way(p.pl[i - 1][0]), ...way(loc).reverse()], gateEase(q), 0.7);
     hospGurney(G, v, p.c, p.n, S.t);
   }

@@ -1,4 +1,4 @@
-// 急診俯視圖的到院流程：檢傷區換床、傳送員送往急診內科或外傷；危急個案不停檢傷，直接推進急救室過床
+// 急診俯視圖的到院流程：檢傷區換床、傳送員送往急診內科或外科；危急個案不停檢傷，直接推進急救室過床
 'use strict';
 
 /** 檢傷第 i 格：救護推床停的位置，空床在右手邊 @param {any} Q @param {number} i */
@@ -6,7 +6,7 @@ const hospLane = (Q, i) => ({ x: Q.lanes[i % 2][0], y: Q.lanes[i % 2][1] + (i >>
 const HOSP_SPARE_DX = 1.05;
 
 /** 這台車載的病人是不是直接進急救室 @param {any} u @param {any} bed hospBedFor 的結果 */
-const hospRush = (u, bed) => !!bed.crit && !!bed.rs && !(u.hpt && !u.hpt.length);
+const hospRush = (u, bed) => !!bed.crit && !!bed.rs && !hospCath(u) && !(u.hpt && !u.hpt.length);
 
 /** 兩點之間 @param {any} a @param {any} b @param {number} q */
 const hospMix = (a, b, q) => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, a: a.a });
@@ -28,10 +28,11 @@ function hospCrew(u, a, car, L, Q, s, t) {
     rx = bed.x - 0.74,
     ry = bed.y + bed.h / 2 + 0.1;
   /** @type {any} */
-  const w = { st: null, man: [], mv: false, solo: false, bed: null, pat: null, staff: [] };
+  const w = { st: null, man: [], mv: false, solo: false, bed: null, pat: null, staff: [], ecg: null };
   const C = {
     w, car, L, Q, bed, rush, lane, ym, up, t, p: s.p, id: u.id % 40,
     load: !(u.hpt && !u.hpt.length), // 隨車支援的車推的是空床
+    ecg: !!u.hpt && u.hpt.some((/** @type {any} */ x) => x.ecg), // 心臟主訴：換床後先做心電圖
     tail,
     inn: [[tail[0], L.hall.y - 1.1], [L.door, L.hall.y - 1.1], [L.door, L.hall.y - 0.3], [L.door, ym]],
     // 換床的兩端：救護推床 → 醫院的床
@@ -77,11 +78,12 @@ const HOSP_CREW = {
       return;
     }
     // 換床：數一二三，把病人從救護推床移到醫院的床
-    const near = p >= 0.5 && C.load,
-      over = C.load && p >= 0.62;
-    w.solo = p >= 0.5;
+    const p0 = C.ecg ? 0.12 : 0.5,
+      near = p >= p0 && C.load,
+      over = C.load && p >= p0 + 0.12;
+    w.solo = p >= p0;
     w.st = { ...from, pat: C.load && !over ? 1 : 0 };
-    if (over) w.pat = hospMix(from, to, gateEase(Math.min(1, (p - 0.62) / 0.3)));
+    if (over) w.pat = hospMix(from, to, gateEase(Math.min(1, (p - p0 - 0.12) / 0.3)));
     if (!near) w.man.push({ x: from.x, y: from.y + 1.5, a: up }, { x: from.x, y: from.y - 1.5, a: -up });
     else {
       w.man.push({ x: from.x - 0.62, y: from.y - 0.45, a: 0, lift: 1 });
@@ -93,6 +95,7 @@ const HOSP_CREW = {
     w.bed = { ...to, pat: 0 };
     w.staff.push([to.x + 0.85, to.y - 0.4, Math.PI, 'nurse', id, { pose: near ? 'hands' : '', clip: near ? 0 : 1 }]);
     w.staff.push([to.x, to.y + 1.55, up, 'porter', id, { pose: 'hands' }]);
+    if (C.ecg && p > p0 + 0.42) w.ecg = { ...to, p: (p - p0 - 0.42) / (0.58 - p0) };
   },
   // 隨車的組員把空推床拉到旁邊放好，再到床邊跟醫師交班；駕駛回車上移車。同時傳送員把病人送去床位
   doc(C) {
@@ -168,6 +171,7 @@ function hospCrewDraw(G, u, w) {
   if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd');
   if (w.st) hospCot(G, w.st, crit);
   if (w.pat) hospPatient(G, w.pat, crit);
+  if (w.ecg) hospEcgOn(G, w.ecg);
   for (const s of w.staff) G.staff(...s);
   w.man.forEach((/** @type {any} */ q, /** @type {number} */ i) => {
     const mv = q.mv !== undefined ? !!q.mv : w.mv && !w.solo;

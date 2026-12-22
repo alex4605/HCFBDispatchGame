@@ -238,6 +238,10 @@ function stepUnit(u, dt) {
     u.turn -= dt;
     return;
   }
+  if (u.docT > 0 && u.st === 'go') {
+    medLoad(u, dt);
+    return;
+  }
   if (u.wait > 0) {
     u.wait -= dt;
     if (u.wait <= 0) {
@@ -391,6 +395,7 @@ function stepUnit(u, dt) {
       u._sigStopT = 0;
       u._sigKey = undefined;
       if (u.st === 'go') {
+        if (medStop(u)) return;
         if (!u.parked && stagePark(u)) u.parked = 1;
         else {
           u.parked = 1;
@@ -439,6 +444,7 @@ function stepUnit(u, dt) {
     u._sigStopT = 0;
     u._sigKey = undefined;
     if (u.st === 'go') {
+      if (medStop(u)) return;
       if (!u.parked && stagePark(u)) u.parked = 1;
       else {
         u.parked = 1;

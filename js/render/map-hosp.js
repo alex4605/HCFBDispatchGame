@@ -13,7 +13,15 @@ function hospLoad(hi) {
     hospSnapS = S;
   }
   return (
-    hospSnap.hospitals[hi] || { tier: 'basic', resusCap: 1, resusUsed: 0, edPct: 50, edBeds: 12, status: 'normal' }
+    hospSnap.hospitals[hi] || {
+      tier: 'basic',
+      resusCap: 1,
+      resusUsed: 0,
+      edPct: 50,
+      edBeds: 12,
+      zones: [],
+      status: 'normal',
+    }
   );
 }
 

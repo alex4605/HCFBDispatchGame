@@ -19,21 +19,30 @@ const hospFloral = (id, st) => ((id % 3 !== 1) !== !!st.few ? HOSP_FLORAL[st.fl[
 
 /**
  * 一位院內人員（面向 +x，原點在身體中心）
- * @param {CanvasRenderingContext2D} g @param {number} r @param {string} role nurse 護理師、doc 醫師（白袍）、scrub 醫師（深藍刷手服）、or 手術室、guard 保全、tech 放射師與行政、porter 傳送員
- * @param {number} id 決定花色與髮型 @param {{ step?: number, pose?: string, t?: number, clip?: number, dc?: number, st?: HospStyle }} o dc 為 Doctor Car 背心、st 為醫院的制服
+ * @param {CanvasRenderingContext2D} g @param {number} r @param {string} role nurse 護理師、doc 醫師（白袍）、scrub 醫師（深藍刷手服）、or 手術室、guard 保全、tech 放射師與行政、porter 傳送員、sn 護理實習生（全白）、emt 救護實習生（淡藍刷手服）、usar 換上特搜服裝的醫護
+ * @param {number} id 決定花色與髮型 @param {{ step?: number, pose?: string, t?: number, clip?: number, dc?: number, tel?: number, st?: HospStyle }} o dc 為 Doctor Car 背心、st 為醫院的制服
  */
 function hospStaffBody(g, r, role, id, o) {
   const st = o.st || HOSP_STYLE_BASE,
     fl = role === 'nurse' ? hospFloral(id, st) : null;
   const top = fl
     ? fl[0]
-    : { doc: '#f8fafc', or: HOSP_OR_GREEN, guard: '#27364f', tech: '#7c9ab5', porter: st.porter }[role] || st.scrub;
+    : {
+        doc: '#f8fafc',
+        or: HOSP_OR_GREEN,
+        guard: '#27364f',
+        tech: '#7c9ab5',
+        sn: '#ffffff',
+        emt: '#a9d3f0',
+        usar: '#e8590c',
+        porter: st.porter,
+      }[role] || st.scrub;
   const step = o.step || 0;
   tacPShadow(g, r);
-  tacPFeet(g, r, step, role === 'guard' ? '#111827' : '#f1f5f9', null);
+  tacPFeet(g, r, step, role === 'guard' || role === 'usar' ? '#111827' : '#f1f5f9', null);
   const pose = o.clip ? 'hands' : o.pose || '';
   // 短袖：手臂露膚色；白袍與手術衣是長袖
-  const long = role === 'doc' || role === 'or' || role === 'guard';
+  const long = role === 'doc' || role === 'or' || role === 'guard' || role === 'usar';
   tacPArms(g, r, pose, step, long ? top : '#dba982', role === 'or' ? '#d8e7ee' : '#dba982', 0.32, o.t);
   tacPTorso(g, r, top, 'rgba(15,23,42,.35)');
   tacPClip(g, r, () => {
@@ -52,6 +61,20 @@ function hospStaffBody(g, r, role, id, o) {
     } else if (role === 'guard') {
       g.fillStyle = '#facc15';
       g.fillRect(-r * 0.4, -r * 1.2, r * 0.16, r * 2.4);
+    }
+    if (role === 'usar') {
+      // 特搜服：反光條與背後的白十字
+      g.fillStyle = '#fef08a';
+      g.fillRect(r * 0.2, -r * 1.1, r * 0.16, r * 2.2);
+      g.fillStyle = '#f8fafc';
+      g.fillRect(-r * 0.62, -r * 0.12, r * 0.5, r * 0.24);
+      g.fillRect(-r * 0.48, -r * 0.3, r * 0.22, r * 0.6);
+    } else if (role === 'sn' || role === 'emt') {
+      // 實習生：領口與識別證
+      g.fillStyle = role === 'sn' ? '#93c5fd' : '#1d4ed8';
+      g.fillRect(r * 0.3, -r * 0.34, r * 0.12, r * 0.68);
+      g.fillStyle = '#facc15';
+      g.fillRect(r * 0.42, r * 0.3, r * 0.2, r * 0.26);
     }
     if (o.dc) {
       // Doctor Car 出勤背心：桃紅底、反光條
@@ -84,7 +107,7 @@ function hospStaffBody(g, r, role, id, o) {
   // 頭：手術帽、保全帽或頭髮
   const cap = role === 'or' ? '#2b7a55' : role === 'guard' ? '#0f172a' : '';
   g.fillStyle = cap || HOSP_HAIR[id % HOSP_HAIR.length];
-  if (!cap && role === 'nurse' && id % 4 !== 3) {
+  if (!cap && (role === 'nurse' || role === 'sn') && id % 4 !== 3) {
     // 包頭或馬尾
     g.beginPath();
     g.arc(-r * 0.56, 0, r * (id % 2 ? 0.22 : 0.28), 0, TAU);
@@ -93,6 +116,11 @@ function hospStaffBody(g, r, role, id, o) {
   g.beginPath();
   g.arc(0, 0, r * 0.52, 0, TAU);
   g.fill();
+  if (o.tel) {
+    // 話筒貼在耳邊
+    g.fillStyle = '#111827';
+    g.fillRect(-r * 0.1, r * 0.42, r * 0.62, r * 0.24);
+  }
   if (role === 'or' || role === 'guard') {
     g.fillStyle = role === 'or' ? '#a7d3e8' : '#1e293b';
     g.beginPath();

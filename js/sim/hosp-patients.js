@@ -26,6 +26,7 @@ const HOSP_LOC = {
   cath: '心導管處置中',
   icu: '加護病房',
   ed: '急診觀察',
+  obs: '留觀區',
 };
 /** 各級醫院的手術室、心導管室與加護病床數 @type {Record<string, { or: number, cath: number, icu: number }>} */
 const HOSP_CAP = {
@@ -47,7 +48,7 @@ const HOSP_ROUTE = {
   ob: [['resus', 5]],
   tox: [['resus', 12], ['icu', 60]], // prettier-ignore
   hbo: [['resus', 10]],
-  '': [['resus', 8], ['ed', 30]], // prettier-ignore
+  '': [['resus', 8], ['ed', 12], ['obs', 25]], // prettier-ignore
 };
 
 /** 案件的病情類別 @param {any} inc */
@@ -57,6 +58,20 @@ function hospDept(inc) {
   if (pm.ohca || pm.ohcaRosc) return pm.ohcaRosc ? 'rosc' : 'ohca';
   return (M && M.team) || KIND[inc.k].team || (PSY_HOSP_K.has(inc.k) ? 'psy' : '');
 }
+
+/** 心臟相關的主訴：到院後在檢傷做心電圖 */
+const HOSP_ECG_TAGS = ['acs', 'arrhythmia', 'svt', 'wct', 'brady', 'avbHigh', 'syncope'];
+
+/** 要不要在檢傷做心電圖 @param {any} inc @param {string} d */
+const hospEcg = (inc, d) => {
+  if (d) return d === 'cath' ? 1 : 0;
+  if (!inc.pm || inc.pm.cc === undefined) return 0;
+  const T = emsCaseTags(inc).tags;
+  return HOSP_ECG_TAGS.some((t) => T.has(t)) ? 1 : 0;
+};
+
+/** 車上是心肌梗塞或胸痛的病人：先在檢傷做心電圖，不直接推進急救室 @param {any} u */
+const hospCath = (u) => !!u.hpt && u.hpt.some((/** @type {any} */ p) => p.d === 'cath');
 
 /** 屬於外傷的病情標籤（emsCaseTags） */
 const HOSP_SURG_TAGS = ['minorTrauma', 'traumaMajor', 'fracture', 'crush', 'burn'];
@@ -84,7 +99,7 @@ function hospBoard(u, inc, first, carry) {
     u.hpt = carry.map((p) => ({ d: d2, c: p.sev === 'red' ? 1 : 0, z: hospZone(inc, d2) }));
   } else if (first) {
     const pm = inc.pm || {};
-    u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d) }];
+    u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d), ecg: hospEcg(inc, d) }]; // prettier-ignore
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
 }
 
@@ -127,13 +142,13 @@ function hospAdmit(u, hi, T) {
     const z = v.z ? 1 : 0;
     const free = (/** @type {string} */ loc, /** @type {string} */ f) => {
       let i = 0;
-      while (here.some((x) => x.loc === loc && x.p[f] === i && (f === 'b' || x.p.z === z))) i++;
+      while (here.some((x) => x.loc === loc && x.p[f] === i && (f !== 'e' || x.p.z === z))) i++;
       return i;
     };
     /** @type {Array<[string, number]>} */
-    let route = [['ed', 45]];
+    let route = v.d || !z ? [['ed', 25], ['obs', 25]] : [['ed', 45]]; // prettier-ignore
     if (tier === 'psych')
-      route = n % 2 ? [['resus', 20], ['ed', 40]] : route; // prettier-ignore
+      route = n % 2 ? [['resus', 20], ['ed', 40]] : [['ed', 45]]; // prettier-ignore
     else if (v.c) {
       route = HOSP_ROUTE[v.d] || HOSP_ROUTE[''];
       // 這裡做不了的處置：穩定後轉到重度級醫院
@@ -151,10 +166,22 @@ function hospAdmit(u, hi, T) {
       t: S.t,
       b: free('resus', 'b'),
       e: free('ed', 'e'),
+      o: free('obs', 'o'),
+      ecg: v.ecg,
+      T,
       pl: route.map(([loc, s]) => [loc, +(t += s * k).toFixed(1)]),
     });
   }
   if (L.length > 120) L.splice(0, L.length - 120);
+}
+
+/** 留觀的病人在哪一區（依床號由一區排起） @param {any} meta @param {any} p */
+function hospObsZone(meta, p) {
+  const obs = meta.zones.slice(2);
+  let n = p.o % obs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0),
+    i = 0;
+  while (n >= obs[i]) n -= obs[i++];
+  return 2 + i;
 }
 
 /** 病人的顯示名稱 @param {{ d: string, c: number, z?: number }} p */
@@ -168,6 +195,6 @@ const hospLocName = (loc, tier, z) =>
       : '觀察床'
     : loc === 'ed'
       ? z
-        ? '急診外傷'
+        ? '急診外科'
         : '急診內科'
       : HOSP_LOC[loc] || loc;
