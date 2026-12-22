@@ -102,6 +102,7 @@ import { VEH_ITEMS } from './data/veh-items';
 import { VEH_CLASSES, VEH_CLASS_CODES } from './data/veh-classes';
 import { CERTS, CERT_BY, CERT_CATS, CERT_TGT } from './data/certs';
 import { MED } from './data/protocols-med';
+import { EMS_PROTO_OLD_ID } from './data/ems-tree-combo';
 import { EMS_EQUIP_REQS, EMS_PROTO_TIERS, EMS_PROTO_TREE } from './data/ems-tree';
 import {
   OPINION,
@@ -242,6 +243,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   EMS_PROTO_TIERS,
   EMS_EQUIP_REQS,
   EMS_PROTO_TREE,
+  EMS_PROTO_OLD_ID,
   // core/storage
   storageAvailable,
   // sim/speed

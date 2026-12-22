@@ -1378,6 +1378,8 @@ interface GameState {
   };
   emsAdv?: { log: Array<{ day: number; t: number; k: string; n: string; addr: string; thx: number }>; thx: number; dohDay?: number };
   emsProto?: {
+    /** 舊代號已併入合併後的節點 */
+    mg?: number;
     unlocked: Record<string, number>;
     /** 已遷移為兩階段（1＝線上醫療指導、2＝預立醫囑）的存檔標記 */
     lv2?: number;
@@ -2246,3 +2248,4 @@ declare const MED: MedCase[];
 declare const EMS_PROTO_TIERS: string[];
 declare const EMS_EQUIP_REQS: Record<string, import('./src/data/ems-tree').EmsEquipReq>;
 declare const EMS_PROTO_TREE: import('./src/data/ems-tree').EmsProtoNode[];
+declare const EMS_PROTO_OLD_ID: Record<string, string>;

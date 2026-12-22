@@ -210,7 +210,7 @@ function emsEvaluateCase(inc, ok, opt) {
       factors.push('已核定「' + m0.name + '」但到場救護車未裝配「' + m0.equip + '」未能啟動');
     }
     // 品質加成：僅計本案實際發揮的訓練與醫囑節點
-    if (applied.qual > 0) score += Math.min(6, Math.round(applied.qual * 0.3));
+    if (applied.qual > 0) score += Math.min(6, Math.round(applied.qual * 0.17));
 
     // 差分診斷：看出禁忌並避開加分；沒看出來照一般流程給藥，過半機率釀成處置失誤
     if (applied.tags.includes('nat')) {
@@ -363,31 +363,38 @@ function emsProtoPreview(id) {
   if (!node) return null;
   const recs = emsEvalRecent(7);
   if (!recs.length) return { n: 0, tot: 0, sec: 0, rosc: 0, ht: 0 };
-  const ind = EMS_ORDER_IND[id];
-  const b = node.bonus || {};
+  // 須醫師到場的項目不列入預估（多數案件沒有醫師）；尚缺前置判讀能力的也不算
+  const ords = emsNodeOwnOrders(node).filter((o) => EMS_ORDER_IND[o.id] && (!o.need || emsProtoHas(o.need)));
+  const b = node.parts || !ords.length ? node.bonus || {} : {};
   let n = 0;
   let sec = 0;
   let rosc = 0;
   let ht = 0;
   for (const r of recs) {
-    let g;
-    if (ind) {
-      if ((ind.minLv || 0) > (r.lv || 0)) continue;
-      const m = ind.tags.filter((t) => r.tags.includes(t));
+    let raw = 0,
+      ro = 0,
+      g = 0;
+    const hit = [];
+    for (const o of ords) {
+      const ind = EMS_ORDER_IND[o.id];
+      const m = (ind.minLv || 0) > (r.lv || 0) ? [] : ind.tags.filter((t) => r.tags.includes(t));
       if (!m.length) continue;
-      g = emsCapLeft(r.ord, emsOrderGain(node, m), EMS_ORDER_SPD_CAP);
-    } else if (b.spd || b.qual) {
-      // 系統面訓練：須 EMT-P 到場，以危急或高級救護案件估算
-      if (!(r.crit || (r.lv || 0) >= 1)) continue;
-      g = emsCapLeft(r.sys, b.spd || 0, EMS_SYS_SPD_CAP);
-    } else continue;
+      hit.push(o.id);
+      raw += emsOrderGain(o, m);
+      ro += (o.bonus && o.bonus.rosc) || 0;
+    }
+    if (hit.length) g = emsCapLeft(r.ord, raw, EMS_ORDER_SPD_CAP);
+    // 系統面訓練：須 EMT-P 到場，以危急或高級救護案件估算
+    const sysHit = !!(b.spd || b.qual) && (r.crit || (r.lv || 0) >= 1);
+    if (sysHit) g += emsCapLeft(r.sys, b.spd || 0, EMS_SYS_SPD_CAP);
+    if (!hit.length && !sysHit) continue;
     n++;
     sec += emsPrevSec(r, g);
     if (r.ohca && !r.rosc && r.sv !== undefined) {
-      if (b.rosc) rosc += Math.min(0.5, r.sv * 2 * b.rosc);
+      if (ro) rosc += Math.min(0.5, r.sv * 2 * ro);
       // 可逆病因：本項是對因處置且當時沒處理到
       const c = r.ht && EMS_OHCA_HT[r.ht];
-      if (c && c.rev && !r.htFix && c.fix.includes(id)) {
+      if (c && c.rev && !r.htFix && c.fix.some((x) => hit.includes(x))) {
         ht++;
         rosc += Math.min(0.5, r.sv * 0.9 + 0.05);
       }
@@ -405,7 +412,9 @@ function certPreview(cid) {
   const c = CERT_BY[cid];
   if (!c) return null;
   const recs = emsEvalRecent(7);
-  const nodes = EMS_PROTO_TREE.filter((x) => x.cert === cid || x.certB === cid);
+  const nodes = emsProtoIdx()
+    .list.map((x) => x.o)
+    .filter((x) => x.cert === cid || x.certB === cid);
   let n = 0;
   let sec = 0;
   let ord = 0;

@@ -10,7 +10,8 @@ let emsTreeSel = 'acls_recert';
 // ═══════════════════════════════════════════════════════════════
 
 function emsTreeOpen(nodeId) {
-  if (nodeId && emsProtoNode(nodeId)) emsTreeSel = nodeId;
+  const n = nodeId && emsProtoNode(nodeId);
+  if (n) emsTreeSel = n.id;
   emsTreeOn = true;
   emsTreeRender();
 }
@@ -471,6 +472,7 @@ function emsTreeRender() {
         emsEsc(selNode.contra) +
         '</b></div>'
       : '') +
+    (selNode.ctl ? '<div><span>管制藥品級別</span><b>第 ' + selNode.ctl + ' 級</b></div>' : '') +
     equipHtml +
     priceHtml +
     pvHtml +
@@ -483,6 +485,7 @@ function emsTreeRender() {
     '<p class="ems-insp-desc">' +
     emsEsc(selNode.desc) +
     '</p>' +
+    emsTreePartsHTML(selNode) +
     '<div class="ems-insp-sec">前置需求（點擊跳轉）</div>' +
     prereqHtml +
     '<div class="ems-insp-act">' +
@@ -492,6 +495,39 @@ function emsTreeRender() {
     '</div>' +
     '</div>';
   emsTreeScroll(el, keep, keepIns, selNode.id);
+}
+
+/** 節點包含的用藥或處置：各自的劑量、適應症、禁忌與啟動條件 */
+function emsTreePartsHTML(n) {
+  if (!n.parts) return '';
+  const on = emsProtoHas(n.id);
+  return (
+    '<div class="ems-insp-sec">包含項目（一次核定）</div>' +
+    n.parts
+      .map((p) => {
+        const eq = p.reqEquip ? EMS_EQUIP_REQS[p.reqEquip] : null;
+        const cond = [
+          p.md ? '須醫師到場' : '',
+          p.msu ? '須 MSU 到場' : '',
+          p.need ? '須先核定「' + emsProtoNode(p.need).name + '」' + (on && emsProtoHas(p.need) ? ' ✓' : '') : '',
+          eq ? '需' + eq.short : '',
+        ].filter(Boolean);
+        return (
+          '<details class="ems-part"><summary><b>' +
+          emsEsc(p.name) +
+          '</b>' +
+          (cond.length ? '<span class="sub">' + emsEsc(cond.join(' · ')) + '</span>' : '') +
+          '</summary><div class="ems-insp-kv"><div><span>劑量</span><b class="mono">' +
+          emsEsc(p.dose) +
+          '</b></div><div><span>適應症</span><b>' +
+          emsEsc(p.indication) +
+          '</b></div><div><span>禁忌與注意</span><b style="color:var(--amb);font-weight:500">' +
+          emsEsc(p.contra) +
+          '</b></div></div></details>'
+        );
+      })
+      .join('')
+  );
 }
 
 /** 醫囑樹檢視：auto 依螢幕寬度（手機用清單）、tree 樹狀圖、list 分層清單 */

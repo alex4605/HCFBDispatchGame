@@ -21,10 +21,13 @@ function emsDohEnsure() {
 function emsDohGate(id) {
   const n = emsProtoNode(id);
   if (!n || n.defaultUnlocked || n.col === 0) return 100;
-  const sev = (EMS_ORDER_RISK[id] || [0])[0];
+  const rk = emsNodeRisk(id),
+    sev = rk ? rk.sev : 0;
   const big = n.px && n.px.sys >= 500 ? 6 : 0;
   const md = n.md || n.msu ? 4 : 0;
-  return Math.max(15, Math.min(100, 100 - 7 * n.col - 4 * sev - big - md));
+  // 第二級管制藥品（Fentanyl）審查較嚴
+  const ctl = n.ctl === 2 ? 8 : 0;
+  return Math.max(15, Math.min(100, 100 - 7 * n.col - 4 * sev - big - md - ctl));
 }
 
 /** 衛生局是否核准：lv 為要核定的層次（1 線上醫療指導／單階段、2 升級預立醫囑） */
@@ -54,7 +57,8 @@ function emsDohRevWhy(left) {
 
 /** 醫囑是否暫停中 @param {string} id */
 function emsDohSusp(id) {
-  const d = S.doh && S.doh.susp ? S.doh.susp[id] : 0;
+  const n = emsProtoNode(id);
+  const d = n && S.doh && S.doh.susp ? S.doh.susp[n.id] : 0;
   return !!d && d > (S.day || 1);
 }
 
@@ -91,14 +95,15 @@ function emsDohOnError(err) {
   if (err.sev >= 4) {
     emsDohBump(10, '國賠：' + err.name);
     const U = emsProtoEnsure().unlocked;
-    const base = err.id;
-    if (!U[base]) return '';
+    const nd = emsProtoNode(err.id);
+    if (!nd || !U[nd.id]) return '';
+    const base = nd.id;
     if (emsOlmcIds().has(base) && U[base] >= 2) {
       U[base] = 1;
-      return '；衛生局要求「' + (emsProtoNode(base) || { name: base }).name + '」退回線上醫療指導';
+      return '；衛生局要求「' + nd.name + '」退回線上醫療指導';
     }
     emsDohEnsure().susp[base] = (S.day || 1) + 3;
-    return '；衛生局暫停「' + (emsProtoNode(base) || { name: base }).name + '」3 日';
+    return '；衛生局暫停「' + nd.name + '」3 日';
   }
   if (err.sev === 3) emsDohBump(3, '處置缺失：' + err.name);
   return '';

@@ -5,6 +5,7 @@
 // 預立醫囑科技樹（Prehospital Standing Orders Tech Tree）
 // ═══════════════════════════════════════════════════════════════
 
+import { EMS_PROTO_TREE_COMBO } from './ems-tree-combo';
 import { EMS_PROTO_TREE_PHARM } from './ems-tree-pharm';
 export const EMS_PROTO_TIERS = [
   '基礎認證核心學門',
@@ -159,6 +160,24 @@ export const EMS_EQUIP_REQS: Record<string, EmsEquipReq> = {
   },
 };
 
+/** 節點內的單項用藥或處置：適應症對照、禁忌、失誤風險都以這裡的 id 登記 */
+export interface EmsProtoPart {
+  id: string;
+  name: string;
+  dose: string;
+  indication: string;
+  contra: string;
+  md?: number;
+  msu?: number;
+  /** 另須核定的節點（例如 Prasugrel 須先有 12 導程判讀） */
+  need?: string;
+  /** 沒填就沿用節點的證照與器材 */
+  cert?: string;
+  certB?: string;
+  reqEquip?: string;
+  bonus: EmsProtoNode['bonus'];
+}
+
 export interface EmsProtoNode {
   id: string;
   name: string;
@@ -181,6 +200,10 @@ export interface EmsProtoNode {
   cert?: string;
   /** 加成證照（效果依現場持證比例最多 +25%） */
   certB?: string;
+  /** 管制藥品級別（2～4）；第二級審查較嚴 */
+  ctl?: number;
+  /** 一次核定包含的多項用藥或處置；沒有時節點本身就是一項醫囑 */
+  parts?: EmsProtoPart[];
   effectLabel: string;
   desc: string;
   bonus: {
@@ -196,58 +219,7 @@ export interface EmsProtoNode {
 }
 
 export const EMS_PROTO_TREE: EmsProtoNode[] = [
-  // ═══ Col 0: Root ═══
-  {
-    id: 'acls_recert',
-    name: '高級心臟救命術再認證',
-    dose: 'ACLS 每 2 年定期複訓與筆試術科考核',
-    indication: '到院前高級救命術（ALS）法定核心資格；涵蓋心律判讀、高品質 CPR、氣道處置與急救給藥。',
-    contra: '認證逾期者不得執行預立醫囑給藥與手動電氣治療，須改依線上醫療指導或 BLS 規範處置。',
-    branch: '核心認證',
-    col: 0,
-    row: 4,
-    prereqs: [],
-    px: { s: 0, sys: 0, tr: 0 },
-    defaultUnlocked: true,
-    effectLabel: '現行基準已核定',
-    desc: '維持全市 EMT-P 與線上醫療指導團隊之 ACLS 標準化流程再認證，為所有預立醫囑、基礎診斷學、手動電氣治療與進階藥理之制度基石。',
-    bonus: {},
-  },
-
-  // ═══ Col 1: Pre-unlocked baseline protocols + foundational gateways ═══
-  {
-    id: 'epi_ohca',
-    name: 'Epinephrine (IVP)',
-    dose: '1 mg #1 IV/IO q3–5min（稀釋 1:10,000）',
-    indication:
-      '到院前心肺功能停止（OHCA）：不可電擊心律（Asystole／PEA）應儘早給藥；可電擊心律（VF／pVT）於第 2 次去顫後給藥。',
-    contra: 'OHCA 無絕對禁忌；須確認 IV／IO 暢通並於推注後以 20 mL 生理食鹽水沖管及抬高肢體，避免外滲。',
-    branch: '現行預立',
-    col: 0,
-    row: 0,
-    prereqs: [],
-    px: { s: 0, sys: 0, tr: 0 },
-    defaultUnlocked: true,
-    effectLabel: '現行預立已上線 · OHCA 標準升壓',
-    desc: '現行已核定之預立醫療流程：OHCA 確立靜脈或骨針管路後每 3–5 分鐘給予 Epinephrine 1 mg IVP，藉由 α 受體收縮周邊血管提升冠狀動脈灌流壓。',
-    bonus: {},
-  },
-  {
-    id: 'amio_arr',
-    name: 'Amiodarone',
-    dose: '300 mg（150 mg #2）IV/IO → 次劑 150 mg',
-    indication: '經至少 3 次去顫電擊仍持續或反覆發作之頑強性心室顫動（VF）或無脈性心室頻脈（pVT）。',
-    contra: '有脈搏之多型性心室頻脈（Torsades de Pointes）或明顯 QT 延長禁用；ROSC 後須留意低血壓與心搏過緩。',
-    branch: '現行預立',
-    col: 0,
-    row: 1.1,
-    prereqs: [],
-    px: { s: 0, sys: 0, tr: 0 },
-    defaultUnlocked: true,
-    effectLabel: '現行預立已上線 · 開啟 Atropine / Adenosine',
-    desc: '現行已核定之預立醫療流程：針對多次去顫後仍持續之頑強性 VF／pVT，首劑靜脈推注 Amiodarone 150 mg #2（300 mg），並作為進階抗心律不整藥物之銜接基石。',
-    bonus: {},
-  },
+  ...EMS_PROTO_TREE_COMBO,
   {
     id: 'manual_defib',
     name: '手動電擊',
@@ -279,9 +251,9 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     row: 6.6,
     prereqs: [],
     px: { s: 0, sys: 30, tr: 1.5 },
-    effectLabel: '救護處置 +3% · 開啟心肌梗塞判讀與 POCUS 路線',
+    effectLabel: '救護處置 +2% · 開啟心肌梗塞判讀與 POCUS 路線',
     desc: '強化救護技術員對急重症臨床表徵與危險徵象之判讀能力，將單純「照表操課」升級為以臨床證據為導向的到院前醫療評估。',
-    bonus: { spd: 0.03, qual: 2 },
+    bonus: { spd: 0.02, qual: 2 },
   },
   {
     id: 'basic_pharm',
@@ -294,9 +266,9 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     row: 10.5,
     prereqs: [],
     px: { s: 0, sys: 30, tr: 1.5 },
-    effectLabel: '救護處置 +3% · 解鎖基礎給藥與管制藥制度',
+    effectLabel: '救護處置 +2% · 解鎖基礎給藥與管制藥制度',
     desc: '建立全市 EMT-P 基礎藥理考核、給藥五對標準作業與線上醫指回報機制，全面開啟第一線預立給藥科技線。',
-    bonus: { spd: 0.03, qual: 2 },
+    bonus: { spd: 0.02, qual: 2 },
   },
 
   // ═══ Col 2: Arrhythmia Meds, Electrical Upgrades, STEMI / POCUS, Basic Meds & Controlled Governance ═══
@@ -311,7 +283,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     branch: '心律給藥',
     col: 1,
     row: 0,
-    prereqs: ['amio_arr'],
+    prereqs: ['acls_recert'],
     cert: 'acls',
     px: { s: 0.05, sys: 0, tr: 0.5 },
     effectLabel: '緩脈與中毒處置 +5% · 評鑑 +2',
@@ -329,7 +301,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     branch: '心律給藥',
     col: 1,
     row: 1.1,
-    prereqs: ['amio_arr'],
+    prereqs: ['acls_recert'],
     cert: 'acls',
     px: { s: 0.15, sys: 0, tr: 0.6 },
     effectLabel: '心律不整處置 +6% · 救護評鑑 +2',
@@ -387,7 +359,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     row: 3.3,
     prereqs: ['basic_diag'],
     px: { s: 0, sys: 60, tr: 1.0 },
-    effectLabel: '心肌梗塞處置 +6% · 解鎖 Aspirin / NTG / Prasugrel',
+    effectLabel: '心肌梗塞處置 +6% · 開放 Prasugrel（須先核定抗血小板藥）',
     desc: 'EMT-P 定期複訓 12 導程判讀：ST 段上升分型、Sgarbossa 準則、後壁與右心室梗塞、Wellens，現場判讀正確才能避開差分禁忌並提早通報心導管團隊。',
     bonus: { cardiac: 0.06, qual: 3 },
   },
@@ -400,14 +372,14 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     contra: '超音波檢查不得中斷高品質 CPR（僅限換手檢查脈搏之 10 秒內掃描心臟切面）；需救護車配備超音波儀器方可執行。',
     branch: '診斷學門',
     col: 2,
-    row: 4.4,
+    row: 3.3,
     prereqs: ['basic_diag'],
     cert: 'pocus1',
     px: { s: 0, sys: 20, tr: 0.5 },
     reqEquip: 'ultrasound',
-    effectLabel: '危急評估 +4% · 解鎖 eFAST 創傷超音波（需超音波）',
+    effectLabel: '危急評估 +2% · 解鎖 eFAST 創傷超音波（需超音波）',
     desc: '完成標準化到院前超音波影像訓練與案例審核，將「聽診器外的第二雙眼睛」帶上救護車，開啟 eFAST、BLUE 與 RUSH 協議。',
-    bonus: { spd: 0.04, qual: 3 },
+    bonus: { spd: 0.02, qual: 3 },
   },
   {
     id: 'epi_im',
@@ -443,24 +415,6 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     bonus: { resp: 0.07, spd: 0.02 },
   },
   {
-    id: 'd50w_gluc',
-    name: 'D50W / D10W 葡萄糖靜注',
-    dose: 'D50W 20–40 mL 或 D10W 100–250 mL IV 滴定',
-    indication:
-      '指尖血糖檢測確認低血糖（< 60–70 mg/dL）合併意識模糊、嗜睡、抽搐、行為異常或類中風單側無力，且無法安全口服糖水者。',
-    contra:
-      '推注前必確認靜脈留置針回血通暢（D50W 高張外滲易致組織壞死，臨床優先稀釋或改用 D10W 滴注）；10 分鐘後複測血糖與意識。',
-    branch: '基礎給藥',
-    col: 1,
-    row: 8.8,
-    prereqs: ['basic_pharm'],
-    certB: 'amls',
-    px: { s: 0.05, sys: 0, tr: 0.3 },
-    effectLabel: '意識與急症處置 +5% · 處置 +2%',
-    desc: '快速矯正危及腦神經之嚴重低血糖，常於到院前數分鐘內使病患完全恢復意識並排除假性腦中風（Stroke Mimic），避免誤啟中風溶栓流程。',
-    bonus: { neuro: 0.05, spd: 0.02, qual: 2 },
-  },
-  {
     id: 'txa',
     name: 'Tranexamic Acid (TXA)',
     dose: '1 g IV/IO 稀釋 100 mL 慢滴 10 分鐘',
@@ -469,7 +423,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     contra: '受傷超過 3 小時後給藥反增出血死亡風險故禁止啟用；推注過快易誘發低血壓，且不可與血品或含鈣溶液同管路混合。',
     branch: '基礎給藥',
     col: 1,
-    row: 11,
+    row: 9.9,
     prereqs: ['basic_pharm'],
     certB: 'phtls',
     px: { s: 0.2, sys: 0, tr: 0.4 },
@@ -487,7 +441,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
       '給藥目標為「恢復有效自發呼吸（RR ≥ 10）」而非完全喚醒；過度拮抗可能誘發急性戒斷劇烈躁動、嘔吐嗆咳或暴力，給藥前應優先 BVM 給氧。',
     branch: '基礎給藥',
     col: 1,
-    row: 9.9,
+    row: 8.8,
     prereqs: ['basic_pharm'],
     certB: 'amls',
     px: { s: 0.4, sys: 0, tr: 0.3 },
@@ -505,7 +459,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
       '重度活動性肝衰竭、已知藥物過敏或近 4 小時內已服用過量乙醯胺酚成藥者禁用；注意 24 小時最大劑量上限（成人 4 g）。',
     branch: '基礎給藥',
     col: 1,
-    row: 12.1,
+    row: 11,
     prereqs: ['basic_pharm'],
     px: { s: 0.2, sys: 0, tr: 0.3 },
     effectLabel: '救護品質評分 +3 · 處置 +2%',
@@ -521,7 +475,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     contra: '疑似機械性腸阻塞、消化道穿孔、嗜鉻細胞瘤或曾對本藥發生錐體外症候群（EPS／急性肌張力不全）者禁用。',
     branch: '基礎給藥',
     col: 1,
-    row: 13.2,
+    row: 12.1,
     prereqs: ['basic_pharm'],
     px: { s: 0.02, sys: 0, tr: 0.2 },
     effectLabel: '救護品質評分 +2 · 處置 +2%',
