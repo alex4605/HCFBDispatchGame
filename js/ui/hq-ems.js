@@ -126,6 +126,9 @@ function hqEmocHTML() {
       '">' +
       hs.statusLabel +
       '</span>' +
+      '<button data-hospv="' +
+      hs.idx +
+      '">看急診</button>' +
       '</div>' +
       '<div class="emoc-row">' +
       '<div class="emoc-resus"><span class="sub">急救室（' +

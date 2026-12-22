@@ -29,7 +29,7 @@ function hospRooms(L, E) {
   const bh = 3,
     by = h.y + h.h - bh,
     stW = Math.min(8, h.w * 0.27),
-    stX = h.x + h.w * 0.42;
+    stX = h.x + (h.w - stW) / 2;
   for (let x = h.x + 0.4; x + 2.3 < h.x + h.w; x += 2.5)
     if (x + 2.3 < stX - 0.6 || x > stX + stW + 0.6) beds.push({ x: x + 0.35, y: by + 0.4, w: 1.5, h: 2.4, up: 0 });
   return {
@@ -161,8 +161,24 @@ function hospMain(G, L, E) {
   G.T('H', x + w * 0.82, cy + 0.2, Math.min(5.2, h * 0.36), '#fff');
 }
 
-/** 急診大廳：掀開屋頂看得到檢傷站、急救室、觀察床與醫護站 @param {HospPen} G @param {HospLay} L @param {any} E @param {ReturnType<typeof hospRooms>} Q */
-function hospHall(G, L, E, Q) {
+/** 第 i 張床有沒有人：占用的床平均散開 @param {number} i @param {number} n 總床數 @param {number} on 占用數 */
+const hospBedOn = (i, n, on) => (i * (n % 7 ? 7 : 5)) % n < on;
+
+/** 交接中的病人要用的床：過床前空著、過床後有人 @param {any} Q @param {any} E @param {ReadonlyArray<{ u: any, a: any, s: any }>} crews */
+function hospOccupy(Q, E, crews) {
+  const M = new Map();
+  Q.resus.forEach((/** @type {any} */ b, /** @type {number} */ i) => M.set(b, i < E.resusUsed));
+  Q.beds.forEach((/** @type {any} */ b, /** @type {number} */ i) => M.set(b, hospBedOn(i, E.edBeds, E.edUsed)));
+  for (const { u, a, s } of crews) {
+    const b = hospBedFor(u, Math.max(0, a.bay), Q).src;
+    if (['arr', 'off', 'tri'].includes(s.k) || (s.k === 'doc' && s.p < 0.5)) M.set(b, false);
+    else if (s.k !== 'clean') M.set(b, true);
+  }
+  return M;
+}
+
+/** 急診大廳：掀開屋頂看得到檢傷站、急救室、觀察床與醫護站 @param {HospPen} G @param {HospLay} L @param {any} E @param {ReturnType<typeof hospRooms>} Q @param {Map<any, boolean>} occ 各床是否有人 */
+function hospHall(G, L, E, Q, occ) {
   const h = L.hall,
     wall = '#6b7a88';
   G.R(h.x - 0.35, h.y - 0.35, h.w + 0.7, h.h + 0.7, wall);
@@ -190,16 +206,15 @@ function hospHall(G, L, E, Q) {
     G.R(rx, h.y, Q.rw, Q.rh, Q.psy ? '#e6dff0' : '#f3dcd9');
     G.R(rx, h.y, 0.2, Q.rh, wall);
     G.R(rx, h.y + Q.rh, Q.rw * 0.55, 0.2, wall);
-    hospBed(G, b, i < E.resusUsed, '#f3b4ae');
+    hospBed(G, b, !!occ.get(b), '#f3b4ae');
     G.R(rx + Q.rw - 0.9, h.y + 1, 0.5, 0.9, '#334155');
-    if (i < E.resusUsed) G.man(rx + 3.6, h.y + 2.4, Math.PI, '#2f7d8c', '#3b2f2a');
+    if (occ.get(b)) G.man(rx + 3.6, h.y + 2.4, Math.PI, '#2f7d8c', '#3b2f2a');
     G.T(Q.psy ? '保護室' : '急救室', rx + Q.rw / 2 + 0.2, h.y + Q.rh + 0.9, 0.9, '#a03a33');
   });
   // 觀察床與隔簾
-  const on = Math.round((Q.beds.length * E.edPct) / 100);
-  Q.beds.forEach((b, i) => {
+  Q.beds.forEach((b) => {
     G.R(b.x - 0.45, Q.by + 0.2, 0.12, Q.bh - 0.2, '#7fb5a8');
-    hospBed(G, b, (i * 5) % Q.beds.length < on, '#bcd3ec');
+    hospBed(G, b, !!occ.get(b), '#bcd3ec');
   });
   // 醫護站：左端是簽紀錄表的位置
   const s = Q.st;
@@ -288,27 +303,27 @@ function hospIcons(c) {
   });
 }
 
-/** 推床與組員 @param {HospPen} G @param {any} u @param {ReturnType<typeof hospCrew>} w */
-function hospCrewDraw(G, u, w) {
+/** 推床與組員 @param {HospPen} G @param {any} u @param {ReturnType<typeof hospCrew>} w @param {CanvasRenderingContext2D} [g] 畫布，預設大地圖 */
+function hospCrewDraw(G, u, w, g = ctx) {
   const m = G.m;
   if (w.st) {
-    ctx.save();
-    ctx.translate(G.X(w.st.x), G.Y(w.st.y));
-    ctx.rotate(w.st.a);
-    ctx.scale(m, m);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-1.05, -0.36, 2.1, 0.72);
-    ctx.fillStyle = w.st.pat ? '#f8fafc' : '#cbd5e1';
-    ctx.fillRect(-0.95, -0.28, 1.9, 0.56);
+    g.save();
+    g.translate(G.X(w.st.x), G.Y(w.st.y));
+    g.rotate(w.st.a);
+    g.scale(m, m);
+    g.fillStyle = '#64748b';
+    g.fillRect(-1.05, -0.36, 2.1, 0.72);
+    g.fillStyle = w.st.pat ? '#f8fafc' : '#cbd5e1';
+    g.fillRect(-0.95, -0.28, 1.9, 0.56);
     if (w.st.pat) {
-      ctx.fillStyle = u.hcrit ? '#f3b4ae' : '#bcd3ec';
-      ctx.fillRect(-0.45, -0.26, 1.3, 0.52);
-      ctx.fillStyle = '#d9a77f';
-      ctx.beginPath();
-      ctx.arc(-0.68, 0, 0.24, 0, TAU);
-      ctx.fill();
+      g.fillStyle = u.hcrit ? '#f3b4ae' : '#bcd3ec';
+      g.fillRect(-0.45, -0.26, 1.3, 0.52);
+      g.fillStyle = '#d9a77f';
+      g.beginPath();
+      g.arc(-0.68, 0, 0.24, 0, TAU);
+      g.fill();
     }
-    ctx.restore();
+    g.restore();
   }
   for (const q of w.man) G.man(q.x, q.y, q.a, '#c2410c', '#f8fafc', q.clip ? 'clip' : '');
 }
@@ -331,7 +346,6 @@ function hospSite(H, c, hospDrawnU) {
     Q = hospRooms(L, E);
   hospGround(G, L);
   hospMain(G, L, E);
-  hospHall(G, L, E, Q);
   const veh = (/** @type {any} */ u, /** @type {any} */ p, /** @type {number} */ door, road = 0) => {
     if (hospDrawnU) hospDrawnU.add(u.id);
     // 中倍率的路上車輛畫得比實際大：進出院區時大小漸變銜接
@@ -348,28 +362,27 @@ function hospSite(H, c, hospDrawnU) {
     if (u.st === 'clean' && G.det) hospSpray(u, vl, vw);
     ctx.restore();
   };
-  const tags = [],
-    crews = [];
+  const list = [];
   for (const u of S.units) {
     const a = HOSP_AT.get(u.id);
     if (!a || a.hi !== hi) continue;
     const s = hospStage(u),
       p = hospCar(u, a, L, s);
-    if (!p) continue;
-    veh(u, p, hospDoor(s), s.k === 'arr' ? 1 - p.x / 12 : 0);
-    if (s.k !== 'clean' && s.k !== 'arr') crews.push(/** @type {const} */ ([u, hospCrew(u, a, p, L, Q, s)]));
-    tags.push(/** @type {const} */ ([p, s]));
+    if (p) list.push({ u, a, s, p });
   }
+  hospHall(G, L, E, Q, hospOccupy(Q, E, list));
+  for (const { u, p, s } of list) veh(u, p, hospDoor(s), s.k === 'arr' ? 1 - p.x / 12 : 0);
   for (const [id, o] of HOSP_OUT) {
     const u = o.hi === hi ? findUnit(id) : null;
     if (!u) continue;
     const p = hospCarOut(o, L);
     veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
-  for (const [u, w] of crews) hospCrewDraw(G, u, w);
+  for (const { u, a, s, p } of list)
+    if (s.k !== 'clean' && s.k !== 'arr') hospCrewDraw(G, u, hospCrew(u, a, p, L, Q, s));
   hospCanopy(G, L, Q.psy);
   // 車道上的標籤放在車子上方，暫停格的放在車頭左側，不蓋住車
-  for (const [p, s] of tags) {
+  for (const { p, s } of list) {
     const bay = p.x > L.side + 3,
       full = c >= 110,
       r = c >= 48 ? 7 : 5;

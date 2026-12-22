@@ -334,3 +334,40 @@ const lane110 = createAppSandbox({ seed: 13 }).run(`(() => {
   return o;
 })()`);
 check('110. 救護車由馬路直接彎進急診車道、離院轉上馬路跟著實際路線，沒有瞬移', lane110.ok, lane110);
+
+// 急診內部畫面：點醫院開右欄、各級配置、床位與量能一致、交接中的組員與看板入口；純畫面
+const er111 = createAppSandbox({ seed: 14 }).run(`(() => {
+  const o = {};
+  const A = S.units.filter((x) => isAmb(x)).slice(0, 3);
+  o.hit = HOSP.every((H, i) => hospHit(H.p[0] + 0.5, H.p[1] + 0.5, 20) === i) && hospHit(HOSP[0].p[0] - 4, HOSP[0].p[1] - 4, 60) === null;
+  const kinds = new Set();
+  o.beds = HOSP.every((H, i) => {
+    const E = hospLoad(i), P = hospvPlan(E), n = P.Q.beds.length + P.back.length;
+    kinds.add(HOSPV_ROOMS[E.tier].join());
+    let on = 0;
+    for (let k = 0; k < n; k++) if (hospBedOn(k, E.edBeds, E.edUsed)) on++;
+    return n === E.edBeds && on === E.edUsed && P.back.every((b) => b.x > 0.8 && b.x + b.w < HOSPV_W - 0.8 && b.y > P.backY && b.y + b.h < P.roomY);
+  });
+  // 一般級與精神專科的床一排放得下
+  o.kinds = kinds.size === 4 && !hospvPlan(hospLoad(1)).back.length && !hospvPlan(hospLoad(6)).back.length;
+  // 三台車在不同階段
+  const H = HOSP[0];
+  A.forEach((u, i) => { u.st = 'give'; u.x = H.x[0]; u.y = H.x[1]; u.path = []; hospHandStart(u, 10, 0, 0); u.wait = 9.5 - i * 3.5; });
+  hospTick();
+  sel = null; selU = null; selStn = null; selHosp = 0;
+  const s0 = JSON.stringify(S.units), r0 = RNG_ST;
+  const h = detailHTML();
+  o.html = h.includes('hospView') && A.every((u) => h.includes(u.cs)) && h.includes('重度') && /院內交接<\\/i><b class="mono">3</.test(h);
+  const L = hospvPlan(hospLoad(0)).L;
+  o.car = A.every((u) => { for (let p = 0; p <= 1; p += 0.05) for (const k of ['arr', 'off', 'tri', 'doc', 'sign', 'end']) { const c = hospvCar(HOSP_AT.get(u.id), L, { k, p }); if (!c || !isFinite(c.x + c.y + c.hd) || c.y > 9 || c.x > HOSPV_W) return false; } return true; });
+  for (let i = 0; i < HOSP.length; i++) { selHosp = i; drawHospView(); }
+  o.pure = JSON.stringify(S.units) === s0 && RNG_ST === r0;
+  // 開了別的頁面就收起來
+  selHosp = 0; sel = HQ_ID; detailHTML(); o.close = selHosp === null; sel = null;
+  // 對話：危急個案不開玩笑
+  o.talk = hospEmsLines('sign', true, false).length === 0 && hospEmsLines('tri', false, true) !== hospEmsLines('tri', false, false) &&
+    !hospEdLines('nurse', { psy: false, busy: false, crit: true }).some((l) => l[0].includes('乖乖')) && hospEdLines('nurse', { psy: true, busy: false, crit: false }).length > 0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('111. 急診內部畫面：點醫院開啟、床數與量能一致、四種配置、組員對話；純畫面', er111.ok, er111);

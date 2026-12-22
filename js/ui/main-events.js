@@ -91,6 +91,7 @@ const MAIN_CLICK = [
   'trbrief',
   'dtab',
   'stnhq',
+  'hospv',
   'rf',
   'ru',
   'ruc',
@@ -195,6 +196,22 @@ function handleHqClick(D) {
       dirty();
       ui();
     }
+    return true;
+  }
+  if (D.hospv) {
+    // 緊急救護科的醫院量能看板：開啟該院急診平面圖
+    if (D.hospv === 'back') {
+      selHosp = null;
+      hqFocus('ems');
+      return true;
+    }
+    sel = null;
+    selU = null;
+    selStn = null;
+    selHosp = +D.hospv;
+    selHospHq = true;
+    dirty();
+    ui();
     return true;
   }
   if (D.hqtab) {

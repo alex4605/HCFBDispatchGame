@@ -257,12 +257,17 @@ cv.addEventListener('pointerup', (e) => {
       sel = null;
       selU = null;
       selStn = si;
+      selHosp = null;
       dirty();
       ui();
       if (isMob()) setMobTab('detail');
       return;
     }
   }
+  // 點到醫院：右欄顯示急診內部
+  const hh = best === null ? hospHit(x, y, c) : null;
+  selHosp = hh;
+  selHospHq = false;
   selStn = null;
   sel = best;
   selU = null;
@@ -270,7 +275,8 @@ cv.addEventListener('pointerup', (e) => {
   callAnswer(bi);
   if (bi && scMode === 'map' && !bi.wf && c < SC_MAP) flyTo(bi);
   dirty();
-  if (best !== null && isMob()) setMobTab('detail');
+  if (hh !== null) ui();
+  if ((best !== null || hh !== null) && isMob()) setMobTab('detail');
 });
 // 地圖現場模式：雙擊放大中的案件進入戰術指揮
 cv.addEventListener('dblclick', () => {
@@ -476,6 +482,7 @@ function loop(ts) {
           if (hqTab === 'cc') drawCCView();
           else if (hqTab !== 'cc') drawHQDeptView(hqTab);
         } else if (selStn !== null) drawStnView();
+        else if (selHosp !== null) drawHospView();
         else drawTCView();
       }
     }

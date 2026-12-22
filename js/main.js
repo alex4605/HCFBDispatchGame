@@ -153,6 +153,7 @@ function ui() {
       dh = c;
       morph($('detail'), c);
       if (selStn !== null) drawStnView();
+      else if (selHosp !== null) drawHospView();
       drawTCView();
       if (sel === HQ_ID) {
         if (hqTab === 'cc') drawCCView();

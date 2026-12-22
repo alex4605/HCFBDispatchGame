@@ -294,7 +294,8 @@ function hospBedFor(u, n, R) {
   const inc = u.inc != null ? findInc(u.inc) : null,
     crit = u.hcrit || (inc && inc.pm && (inc.pm.als || inc.pm.ohca));
   const L = crit && R.resus.length ? R.resus : R.beds;
-  return { ...L[n % L.length], crit: !!crit };
+  const src = L[n % L.length];
+  return { ...src, crit: !!crit, src };
 }
 
 /**
