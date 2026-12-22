@@ -584,7 +584,7 @@ function tacFire(inc, B, dt) {
       );
       if (x.vh <= 0) {
         B.lost += x.vic;
-        S.rep -= 3 * x.vic;
+        repLose(3 * x.vic, '受困者罹難', inc);
         radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名罹難（評鑑 -' + 3 * x.vic + '）。');
         x.vic = 0;
       }

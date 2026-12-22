@@ -96,7 +96,7 @@ function stepIncident(i, dt) {
   }
   if (inc.left <= 0) {
     const pen0 = sdayPen(inc);
-    S.rep -= pen0;
+    repLose(pen0, '案件逾時', inc);
     msg = '逾時：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 -' + pen0 + '）';
     opinionEvent('timeout', inc, { pen: pen0 });
     pubOnCase('timeout', inc, pen0);
@@ -727,24 +727,24 @@ function closeIncident(inc, i) {
   if (inc.pm.ohca) {
     if (inc.dai === 'cpr') {
       S.score += 90;
-      rg += repGain(2.4);
+      rg += repGain(2.4, 'OHCA 處置', inc);
     } else if (inc.pio !== 2) {
-      S.rep -= 3;
+      repLose(3, 'OHCA 未實施 DA-CPR', inc);
       tail = '；OHCA 未實施 DA-CPR，預後不佳（評鑑 -3）';
     }
     if (inc.pio === 2) {
       S.score += 70;
-      rg += repGain(inc.pioAed ? 2.2 : 1.4);
+      rg += repGain(inc.pioAed ? 2.2 : 1.4, 'OHCA 處置', inc);
       tail += '；急救先鋒提前接手 CPR' + (inc.pioAed ? '＋AED' : '');
     }
     if (onScene(inc).some((u) => u.vstats && u.vstats.lucasOn)) {
       S.score += 50;
-      rg += repGain(1.2);
+      rg += repGain(1.2, 'OHCA 處置', inc);
       tail += '；LUCAS 自動 CPR 持續高品質按壓';
     }
     if (inc.pm.ohcaRosc) {
       S.score += 120;
-      rg += repGain(2.6);
+      rg += repGain(2.6, 'OHCA 處置', inc);
       tail += '；病患恢復自發性循環（ROSC）';
     }
   }
@@ -753,7 +753,7 @@ function closeIncident(inc, i) {
     ((Kd.cls === '火警' || EPA_K(inc.k)) && onScene(inc).some((u) => u.vstats && u.vstats.ecoBonus))
   ) {
     S.score += 45;
-    rg += repGain(1.1);
+    rg += repGain(1.1, '環保泡沫', inc);
     tail += '；F3 無氟環保泡沫零汙染評鑑加分';
   }
   if (Kd.hoax && !inc.tac) {
@@ -766,12 +766,12 @@ function closeIncident(inc, i) {
   }
   if (Kd.hoax && inc.pm.mal && inc.pol === POL_ST.here) {
     S.score += 65;
-    rg += repGain(1.4);
+    rg += repGain(1.4, '惡意謊報移送', inc);
     tail += '；惡意謊報移送警方究辦';
   }
   S.score += Math.round((inc.pay || 400) / 10);
   S.solved++;
-  rg += repGain(1.2 + (KIND[inc.k].lv || 0) * 0.55);
+  rg += repGain(1.2 + (KIND[inc.k].lv || 0) * 0.55, '案件結案', inc);
   const emsEval = emsEvaluateCase(inc, 1);
   if (emsEval) tail += '；救護評等：' + emsEval.label;
   msg = '結案：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 +' + rg.toFixed(1) + '）' + tail;

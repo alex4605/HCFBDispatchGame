@@ -179,7 +179,7 @@ function hazDecide(id, opt) {
       hazFine(s, g.fine, '駁回寬限，依法處分：罰鍰 ' + g.fine + ' 萬，勒令停工改善 3 日');
       s.shut = S.day + 3;
       s.re = S.day + 3;
-      S.rep -= 0.5;
+      repLose(0.5, '列管場所裁示');
       hazRel('pol', -4);
       return '已勒令 ' + s.n + ' 停工改善 3 日（罰鍰 ' + g.fine + ' 萬）';
     case 'grace:cond': {
@@ -208,13 +208,13 @@ function hazDecide(id, opt) {
       hazLog(s, '同意寬限至第 ' + s.re + ' 日複查');
       return '已同意 ' + s.n + ' 寬限 7 日';
     case 'gift:law':
-      S.rep += 0.5;
+      repAdd(0.5, '列管場所裁示');
       hazRel('med', 4);
       hazRel('pol', -1);
       hazLog(s, '禮品退回並簽報政風室');
       return '已退回 ' + s.n + ' 的禮品並簽報政風（評鑑 +0.5）';
     case 'gift:return':
-      S.rep += 0.2;
+      repAdd(0.2, '列管場所裁示');
       hazRel('med', 1);
       hazLog(s, '當場婉拒退回禮品並口頭告誡，照常排定安檢');
       return '已婉拒退回 ' + s.n + ' 禮品並告誡業者（評鑑 +0.2）';
@@ -235,7 +235,7 @@ function hazDecide(id, opt) {
       S.money -= g.fine;
       acctLog('fine', -g.fine);
       H.fineTot -= g.fine;
-      S.rep -= 1;
+      repLose(1, '業者訴願成立');
       hazLog(s, '訴願成立，原處分撤銷並退還罰鍰 ' + g.fine + ' 萬（評鑑 -1）');
       return s.n + ' 訴願成立，退還罰鍰 ' + g.fine + ' 萬（評鑑 -1）';
     }
@@ -344,7 +344,7 @@ function hazDecide(id, opt) {
 // 關說、隱匿屬於「被揭露」的追究：依媒體信任加重或減輕，並記入關係；寬限、檢舉未處理屬於行政疏失，固定扣分
 function hazBlame(inc, s) {
   const pen = (n, t) => {
-    S.rep -= n;
+    repLose(n, '列管場所事故追究');
     hazLog(s, t + '（評鑑 -' + n + '）');
     msg = t + '：' + s.n + '（評鑑 -' + n + '）';
   };

@@ -76,7 +76,7 @@ function emsUnitHasEquip(u, reqKey) {
   if (!reqKey) return true;
   const spec = EMS_EQUIP_REQS[reqKey];
   if (!spec) return true;
-  if (!u || (u.code !== '91' && u.code !== '95' && u.code !== '99')) return false;
+  if (!u || !isEmsCode(u.code)) return false;
   return spec.check(u);
 }
 

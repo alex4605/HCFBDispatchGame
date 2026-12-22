@@ -449,7 +449,7 @@ function tacStnStep(inc, B, dt) {
       B.mediaT = 90;
       if ((B.mediaN || 0) < 4) {
         B.mediaN = (B.mediaN || 0) + 1;
-        S.rep -= 1;
+        repLose(1, '現場沒有統一發布', inc);
         radio(inc, '受理', '媒體與家屬在封鎖線外聚集詢問，現場沒有聯訪處統一發布（評鑑 -1）。');
       }
     }
@@ -546,7 +546,7 @@ function tacEMS(inc, B, dt) {
       B.pts.splice(B.pts.indexOf(p), 1);
       B.lost++;
       B.dws = (B.dws || 0) + 1;
-      S.rep -= 3;
+      repLose(3, '傷患等待後送死亡', inc);
       radio(inc, '救護組', '一名傷患在現場等待後送期間死亡（評鑑 -3）。');
       tacEvt(inc, B, 'danger', '傷患等待後送期間死亡');
     }
@@ -626,7 +626,7 @@ function tacEMS(inc, B, dt) {
       const cn = take.filter((p) => p.cont > 0).length;
       if (cn) {
         B.ctx = (B.ctx || 0) + cn;
-        S.rep -= cn;
+        repLose(cn, '傷患未除污送醫', inc);
         tacEvt(inc, B, 'warn', '受污染傷患未除污即送醫（' + u.cs + '）');
         radio(inc, '受理', u.cs + '載運未除污的受污染傷患，救護車與急診受到污染（評鑑 -' + cn + '）！');
       }

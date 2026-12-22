@@ -606,9 +606,9 @@ function tacSquad(inc, B, q, dt, eff) {
     if (q.hp <= 0) {
       B.lodd++;
       B.mayday = Math.max(0, B.mayday - 1);
-      S.rep -= 12;
+      repLose(12, '隊員殉職', inc);
       S.score -= 200;
-      msg = '消防人員殉職：' + q.cs + '（評鑑 -12）';
+      msg = '消防人員殉職：' + q.cs + (inc.train ? '（訓練，不計評鑑）' : '（評鑑 -12）');
       radio(inc, '受理', q.cs + ' 隊員搶救無效，現場全員默哀，請各組確實人員清點。');
       const u = findUnit(q.u);
       if (u) {

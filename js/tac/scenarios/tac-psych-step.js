@@ -37,7 +37,7 @@ function tacPsychStep(inc, B, dt) {
     P.injT = (P.injT || 0) + dt;
     if (P.injT > 90 && !P.injLate) {
       P.injLate = 1;
-      S.rep = Math.max(0, S.rep - 2);
+      repLose(2, '自傷患者未及時止血', inc);
       radio(inc, '現場警告', '自傷患者出血超過 90 秒未止血，意識逐漸模糊（評鑑 -2）！請盡快派救護組止血急救！');
     }
   }

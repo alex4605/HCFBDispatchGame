@@ -195,7 +195,7 @@ function termReview(T) {
     T.cut = (T.cut | 0) + 1;
   }
   T.budMul = Math.round(Math.max(TERM_MUL_MIN, Math.min(TERM_MUL_MAX, mul)) * 100) / 100;
-  S.rep = Math.max(0, S.rep + met * 3 - miss * 3);
+  repAdd(met * 3 - miss * 3, '市長年度考核');
   polAdd(met * 2 - miss * 2);
   T.met += met;
   const row = {

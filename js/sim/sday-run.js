@@ -47,8 +47,8 @@ function sdaySettle() {
     rg = 0;
   if (denom && rate >= 0.9) {
     money += (big ? 600 : 300) * cm;
-    rg = repGain((big ? 8 : 4) * cm);
-  } else if (denom && rate >= 0.75) rg = repGain((big ? 3 : 1.5) * cm);
+    rg = repGain((big ? 8 : 4) * cm, '特殊日應變');
+  } else if (denom && rate >= 0.75) rg = repGain((big ? 3 : 1.5) * cm, '特殊日應變');
   S.money += money;
   acctLog('sday', money);
   // 撐過災害：表現好全隊有成就感；表現差則挫折（停休命令的辛苦另計）
@@ -151,7 +151,7 @@ function sdayAbortDrill(inc) {
   const idx = S.inc.indexOf(inc);
   if (idx >= 0) S.inc.splice(idx, 1);
   if (sel === inc.id) sel = null;
-  S.rep = Math.max(0, Math.round((S.rep + ac.rep) * 10) / 10);
+  repAdd(ac.rep, '特殊日案件裁示');
   const H = hazEnsure();
   if (H && H.rel) {
     polAdd(ac.pol);

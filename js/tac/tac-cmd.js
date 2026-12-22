@@ -71,7 +71,8 @@ function tacStruct(inc, B, dt) {
     for (const x of B.cells)
       if (B.cz.has(x.f) && x.vic) {
         B.lost += x.vic;
-        S.rep -= 3 * x.vic;
+        repLose(3 * x.vic, '受困者罹難', inc);
+        radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名遭坍塌罹難（評鑑 -' + 3 * x.vic + '）。');
         x.vic = 0;
       }
     for (const x of B.cells)

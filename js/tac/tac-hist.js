@@ -24,7 +24,7 @@ function tacHistSecShort(inc, B, i) {
 }
 
 function tacHistVehIc(code) {
-  if (code === '91' || code === '95' || code === '99') return '🚑';
+  if (isEmsCode(code)) return '🚑';
   if (code === '71' || code === '搜') return '🛠';
   if (code === '41' || code === '指') return '🚩';
   if (code === '51') return '☣';

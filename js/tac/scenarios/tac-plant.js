@@ -182,9 +182,9 @@ function tacDustBlast(inc, B, x, why) {
     near = [x.c].concat(B.L.N[x.c].nb, B.L.N[x.c].wl);
   x.dust = 0;
   x.rub = 1;
-  radio(inc, '安全官', tacNm(B, f, x.c) + '發生二次粉塵爆炸（' + why + '）！全員檢查人數！');
+  radio(inc, '安全官', tacNm(B, f, x.c) + '發生二次粉塵爆炸（' + why + '）！全員檢查人數（評鑑 -5）！');
   tacEvt(inc, B, 'danger', '二次粉塵爆炸：' + tacNm(B, f, x.c) + '（' + why + '）', 1, [f, x.c]);
-  S.rep -= 5;
+  repLose(5, '二次粉塵爆炸', inc);
   B.viol.dust = 1;
   for (const c of near) {
     const y = tacCel(B, f, c);

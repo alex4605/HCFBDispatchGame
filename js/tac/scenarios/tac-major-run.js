@@ -33,7 +33,7 @@ function tacMajorStep(inc, B, dt) {
           tacEvt(inc, B, 'warn', '受困者墜落（救生氣墊接住）');
         } else {
           B.lost++;
-          S.rep -= 3;
+          repLose(3, '受困者罹難', inc);
           radio(
             inc,
             '安全官',

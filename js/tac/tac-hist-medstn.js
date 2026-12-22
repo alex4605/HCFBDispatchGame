@@ -313,7 +313,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
         oB.lost = (oB.lost || 0) + 1;
         oB.dws = (oB.dws || 0) + 1;
       }
-      S.rep = Math.max(0, S.rep - 3);
+      repLose(3, '傷患等待後送死亡', inc);
       radio(inc, '醫療站', '傷患 #' + p.id + ' 於醫療站待送期間不治（評鑑 -3）。');
       continue;
     }

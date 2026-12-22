@@ -301,7 +301,7 @@ function lodDecide(id, optKey, autoReason) {
   if (opt.pol) relMsgs.push(hazRel('pol', opt.pol));
   if (opt.med) relMsgs.push(hazRel('med', opt.med));
   if (opt.rep) {
-    S.rep = Math.max(0, S.rep + opt.rep);
+    repAdd(opt.rep, '傷亡案處理');
   }
   if (opt.mor) hrMorale(opt.mor);
   if (opt.hide) {
@@ -359,12 +359,12 @@ function lodDaily() {
       c.st = 'inv';
       c.invMode = 'int';
       c.invDoneDay = S.day + 1;
-      repLose(3);
+      repLose(3, '傷亡案逾期未調查');
       hazRel('pol', -4);
       hazRel('med', -5);
       msg = '⚠ ' + c.cs + ' 傷亡案逾期未啟動調查，議會與媒體介入關切（評鑑 -3、議會 -4、媒體 -5），督察室已強制立案。';
     } else if (c.st === 'report' && S.day > c.decDue) {
-      repLose(2);
+      repLose(2, '傷亡案逾期未裁示');
       hazRel('med', -4);
       lodDecide(c.id, 'std', '調查報告逾期未裁示（評鑑 -2、媒體 -4），系統依法定標準核定');
     }

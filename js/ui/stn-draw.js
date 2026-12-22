@@ -81,7 +81,7 @@ function stnKitLook(kit, G) {
 /** 這台車乘員的編組：救護車穿救護背心、救助器材車與特搜穿救助服，其餘穿消防衣（第一位是帶隊官） */
 function stnKitOf(u, k) {
   if (isAmb(u)) return 'ems';
-  if (u.code === '71' || u.code === '搜' || u.code === '72') return 'resc';
+  if (u.code === '71' || u.code === '搜') return 'resc';
   return k === 0 && stnCrewN(u) >= 3 ? 'lead' : 'fire';
 }
 

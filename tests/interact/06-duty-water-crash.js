@@ -379,7 +379,7 @@ const syncCheck37 = (() => {
   return s37.run(`(() => {
     S.sync = null;
     const Y = syncEnsure();
-    const startOk = Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
+    const startOk = Object.keys(SYNC_AG).join() === 'pol,er' && Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
     // 1) 實際合作累積，每天有上限
     for (let i = 0; i < 50; i++) syncOp('pol');
     const capOk = Math.abs(Y.pol.v - (SYNC_START + SYNC_DAY_CAP)) < 0.01 && syncMult('pol') < 1;
@@ -387,19 +387,28 @@ const syncCheck37 = (() => {
     syncOp('pol');
     const nextDay = Y.pol.v > SYNC_START + SYNC_DAY_CAP;
     // 2) 久未合作生疏，但不低於下限
-    const v0 = Y.tpc.v;
+    const v0 = Y.er.v;
     S.day += 5;
     syncDaily();
-    const decayOk = Y.tpc.v < v0;
-    Y.tpc.v = SYNC_FLOOR;
+    const decayOk = Y.er.v < v0;
+    Y.er.v = SYNC_FLOOR;
     syncDaily();
-    const floorOk = Y.tpc.v === SYNC_FLOOR && syncMult('tpc') > 1;
+    const floorOk = Y.er.v === SYNC_FLOOR && syncErMult() > 1;
     // 3) 聯合演練：花錢、冷卻
     S.money = 5000;
-    const m0 = S.money, e0 = Y.epa.v;
-    const d1 = syncDrill('epa');
-    const d2 = syncDrill('epa');
-    const drillOk = d1 && !d2 && Y.epa.v === e0 + SYNC_DRILL.gain && S.money === m0 - SYNC_AG.epa.cost && /天後/.test(syncDrillQuote('epa').why);
+    const m0 = S.money, e0 = Y.er.v;
+    const d1 = syncDrill('er');
+    const d2 = syncDrill('er');
+    const drillOk = d1 && !d2 && Y.er.v === e0 + SYNC_DRILL.gain && S.money === m0 - SYNC_AG.er.cost && /天後/.test(syncDrillQuote('er').why) && !syncDrill('tpc');
+    // 3b) 其他單位只分三級：第一個月普通、常合作變熟悉、一個月沒合作變生疏；舊存檔的默契值自動換掉
+    S.sync.tpc = { v: 80, day: 1, got: 0, drill: -99 };
+    const lvs = [syncLv('tpc')];
+    for (let i = 0; i < SYNC_LV_HI; i++) { S.day++; syncOp('tpc'); syncOp('tpc'); }
+    lvs.push(syncLv('tpc'));
+    const mHi = syncMult('tpc');
+    S.day += SYNC_LV_DAYS; syncDaily();
+    lvs.push(syncLv('tpc'));
+    const lvOk = lvs.join() === '1,2,0' && mHi === 0.9 && syncMult('tpc') === 1.1 && /窗口/.test(syncNote('tpc')) && S.sync.tpc.ds.length === 0;
     // 4) 默契影響警方到場預估
     const polT = (v) => {
       Y.pol.v = v;
@@ -419,8 +428,8 @@ const syncCheck37 = (() => {
     // 6) 介面
     const html = syncHTML();
     const uiOk = /外部協作默契/.test(html) && /聯合演練/.test(html) && /毒化災應變隊/.test(html) && /各急診/.test(html) && /不熟|流程/.test(html);
-    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && polOk && erOk && uiOk;
-    return { ok, startOk, capOk, nextDay, decayOk, floorOk, drillOk, polOk, lo, hi: hi.t, erOk, er0, er1, uiOk };
+    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill/g) || []).length === 2 && polOk && erOk && uiOk;
+    return { ok, startOk, capOk, nextDay, decayOk, floorOk, drillOk, lvs, lvOk, polOk, lo, hi: hi.t, erOk, er0, er1, uiOk };
   })()`);
 })();
 check(
@@ -736,10 +745,10 @@ const wspCheck42 = (() => {
     // 自來水公司：壓力不足的栓恢復、水量提高、協作默契累積
     const s0 = wspSrc(inc);
     s0.flt = 'low';
-    const lowSup = wspSupply(inc), sv0 = syncVal('wat'), r = wspClick(inc, 'u');
+    const lowSup = wspSupply(inc), sv0 = syncEnsure().wat.ds.length, r = wspClick(inc, 'u');
     const reqOk = r === '' && inc.wsp.wat === 1 && inc.wsp.watT > 60;
     for (let t = 0; t < 600 && inc.wsp.wat === 1; t++) wspStepLdhTwin(inc, 1, pumps[0]);
-    const watOk = inc.wsp.wat === 2 && !s0.flt && wspSupply(inc) > lowSup && syncVal('wat') > sv0 && /自來水公司已加壓/.test(wspCardHTML(inc, 3 * LPS, 3));
+    const watOk = inc.wsp.wat === 2 && !s0.flt && wspSupply(inc) > lowSup && syncEnsure().wat.ds.length > sv0 && /自來水公司已加壓/.test(wspCardHTML(inc, 3 * LPS, 3));
     // 水源組長：主鏈斷水、進水不夠時自動加開第二條鏈
     inc.wsp.auto = true;
     inc.wsp.burst = 99;
@@ -903,8 +912,8 @@ const roadCheck44 = (() => {
     const tmaOk = !!R0.blkU && rd.tma === 2 && R1.tma && !R1.blkU && R1.P >= R0.P - 1e-9;
     // 默契：高公局默契高，防撞車與標誌較快；國道案件的警方改讀國道警察默契
     syncEnsure();
-    const T = (v) => { S.sync.fwb.v = v; const b = { traf: { rd: { sd: 7 } } }; tacRdFwbInit(inc, b); return b.traf.rd.tmaT; };
-    const tLow = T(10), tHigh = T(90);
+    const T = (n) => { S.sync.fwb = { from: S.day - 99, ds: Array.from({ length: n }, () => S.day) }; const b = { traf: { rd: { sd: 7 } } }; tacRdFwbInit(inc, b); return b.traf.rd.tmaT; };
+    const tLow = T(0), tHigh = T(SYNC_LV_HI);
     const sm = syncMult;
     syncMult = (k) => (k === 'hwp' ? 2 : 1);
     inc.pol = POL_ST.none; callPol(inc);
@@ -913,7 +922,7 @@ const roadCheck44 = (() => {
     city.pol = POL_ST.none; callPol(city);
     const pCity = city.polT;
     syncMult = sm;
-    const syncOk = tLow > tHigh && pHwy >= 50 && pCity <= 45 && SYNC_AG.hwp && SYNC_AG.fwb && /國道警察/.test(syncHTML()) && /高公局/.test(syncHTML());
+    const syncOk = tLow > tHigh && pHwy >= 50 && pCity <= 45 && SYNC_LV_AG.hwp && SYNC_LV_AG.fwb && /國道警察/.test(syncHTML()) && /高公局/.test(syncHTML());
     const ok = statOk && fwbOk && laneOk && extrOk && jamOk && openOk && towOk && tmaOk && syncOk;
     return { ok, statOk, fwbOk, laneOk, hydN, elecN, extrOk, mH, mC, zero, mFar, mNear, jamOk, qFull, qOne, mFull, mOne, openOk, o1, o2, o3, towOk, tmaOk, syncOk, tLow, tHigh, pHwy, pCity };
   })()`);

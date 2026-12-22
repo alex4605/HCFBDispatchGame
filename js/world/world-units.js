@@ -98,19 +98,6 @@ function addU(si, code, useTpl) {
   S.units.push(u);
   return u;
 }
-// 評鑑：累積制，增加有邊際效應（評鑑越高，同樣的表現加得越少）；扣分不打折，歸零即失去指揮權
-/** 扣評鑑（不低於 0），扣到 0 即遊戲結束 */
-function repLose(n) {
-  S.rep = Math.max(0, S.rep - n);
-}
-
-function repGain(base) {
-  if (base <= 0) return 0;
-  const g = (base * 150) / (150 + Math.max(0, S.rep));
-  S.rep += g;
-  S.repLast = { g, t: S.t };
-  return g;
-}
 // 救災救護大隊平均分配與動態新編：依一般分隊數每約 5 隊編成一個大隊，以地理分群＋人數平衡分配（各大隊所屬分隊數差不超過 1），隨新設分隊自動重算並在達門檻時成立新大隊與配置行動指揮車
 const BRIG_N = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 function assignBrigades(K) {

@@ -359,7 +359,7 @@ function maCall(inc, key) {
     }
   }
   if (ec.usesCredit) S.maCredit = Math.max(0, (S.maCredit || 0) - 1);
-  else if (ec.cost > 0) S.rep -= ec.cost;
+  else if (ec.cost > 0) repLose(ec.cost, '請求外縣市支援');
   const cnt = {};
   for (const [c, st] of us) {
     addU(si, c);
@@ -512,7 +512,7 @@ function mrStep(dt) {
       continue;
     }
     if (S.units.filter((u) => r.us.includes(u.id)).every((u) => u.st !== 'away')) {
-      const g = repGain(r.rep);
+      const g = repGain(r.rep, '支援外縣市');
       S.score += r.rep * 25;
       S.maCredit = (S.maCredit || 0) + 1;
       msg = '支援' + r.from + '（' + r.n + '）完成返隊：評鑑 +' + g.toFixed(1) + '、獲跨縣市互助信用 +1';

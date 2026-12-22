@@ -661,7 +661,7 @@ function tacSideHTML(inc) {
   // 傷患集結與後送
   const cnt = { red: 0, yellow: 0, green: 0 };
   for (const p of B.pts) cnt[p.sev]++;
-  const amb = onScene(inc).filter((u) => u.code === '91' && u.st === 'work'),
+  const amb = onScene(inc).reduce((a, u) => a + (u.st === 'work' ? ambSeats(u) : 0), 0),
     ambF = tacAmbFree(inc, B);
   h +=
     '<div class="hd mt">傷患集結與後送</div><div class="row" style="padding:2px 0;flex-wrap:wrap;gap:6px"><span>' +
@@ -672,11 +672,11 @@ function tacSideHTML(inc) {
     '</span> <span class="tag" style="background:var(--grn)">綠 ' +
     cnt.green +
     '</span></span>' +
-    '<span class="sub">救護車 可用 ' +
+    '<span class="sub">救護車還能載 ' +
     ambF +
-    ' / 在場 ' +
-    amb.length +
-    ' · 已送醫 ' +
+    ' / 全部 ' +
+    amb +
+    ' 人 · 已送醫 ' +
     B.tx +
     (B.noTx ? ' · 免送醫 ' + B.noTx : '') +
     '</span>' +

@@ -327,7 +327,7 @@ function tacMobCivStep(inc, B, dt) {
         cv.state = 'dead';
         cv.revealed = 1;
         B.lost++;
-        S.rep -= 3;
+        repLose(3, '受困者罹難', inc);
         radio(inc, '受理', tacNm(B, cv.f, cv.c) + '一名待救民眾不治（評鑑 -3）。');
         tacEvt(inc, B, 'danger', '民眾罹難：' + tacNm(B, cv.f, cv.c));
         continue;

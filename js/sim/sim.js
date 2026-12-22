@@ -320,7 +320,7 @@ function stepUnit(u, dt) {
     } else {
       d.run -= dt;
       if (d.run <= 0) {
-        const g = repGain(d.rep || 2);
+        const g = repGain(d.rep || 2, '公務完成');
         S.score += d.sc || 50;
         msg = '公務完成：' + d.n + '（評鑑 +' + g.toFixed(1) + '）';
         if (d.haz) hazInspDone(d);
@@ -478,7 +478,7 @@ function stepDuties(dt) {
     if (d.unit) continue;
     if (!TAC.open) d.left -= dt; // 戰術畫面開著時公務時限暫停
     if (d.left <= 0) {
-      S.rep -= 3;
+      repLose(3, '公務未派遣');
       msg = '公務未派遣：' + d.n + '（評鑑 -3）';
       S.duties.splice(i, 1);
       if (sel === d.id) sel = null;

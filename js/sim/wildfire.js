@@ -34,6 +34,8 @@ const wfNight = () => {
   const d = (((S.t % DAY_LEN) + DAY_LEN) % DAY_LEN) / DAY_LEN;
   return d > 0.62 && d < 0.95;
 };
+// 可以排進火線的車：救護、指揮與水庫車只在後方支援
+const wfCrewU = (u) => !isEmsCode(u.code) && !['41', '指', '61'].includes(u.code);
 const wfPump = (u) => !!CODE[u.code].cap && u.code !== '61';
 function wfInit(inc) {
   // 起火點：離報案地點最近的林地（不是道路）
@@ -311,7 +313,7 @@ function wfStep(inc, dt) {
       W.hit.add(k);
       W.lost++;
       const pen = inc.wfWarn ? 0.5 : 1;
-      S.rep -= pen;
+      repLose(pen, '山火延燒民宅', inc);
       radio(
         inc,
         '受理',
@@ -490,7 +492,7 @@ function wfAuto(inc, W, bySec) {
   const re = !(W.aiT > S.t);
   if (re) W.aiT = S.t + 30;
   const cnt = { head: 0, left: 0, right: 0, tail: 0 },
-    us = onScene(inc).filter((u) => u.st === 'work' && u.code !== '91' && u.code !== '41' && u.code !== '61');
+    us = onScene(inc).filter((u) => u.st === 'work' && wfCrewU(u));
   for (const u of us) {
     const a = W.as[u.id];
     if (a && a.task === 'water' && (a.man || !re) && bySec[a.sec].length) cnt[a.sec]++;

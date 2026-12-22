@@ -25,6 +25,7 @@
   "js/world/world.js",
   "js/world/world-path.js",
   "js/world/world-units.js",
+  "js/sim/rep.js",
   "js/world/world-rural.js",
   "js/world/world-north.js",
   "js/world/airport.js",

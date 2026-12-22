@@ -132,10 +132,10 @@ function lodRiskHit(inc, u, kind, why) {
     u.oosT = oos;
   } else u.oosAfter = oos;
   if (kind === 'lodd') {
-    repLose(12);
+    repLose(12, '隊員殉職', inc);
     msg = '🕯️ 因公殉職：' + u.cs + ' 隊員' + why.replace(/殉職$/, '') + '，不幸殉職（評鑑 -12）';
   } else if (kind === 'death') {
-    repLose(4);
+    repLose(4, '隊員因公死亡', inc);
     msg = '⚫ 因公死亡：' + u.cs + ' 隊員' + why + '，送醫不治（評鑑 -4）';
   } else msg = '🩹 因公受傷：' + u.cs + ' 隊員' + why + '，返隊後報停';
   if (inc) radio(inc, u.cs, kind === 'injury' ? '隊員' + why + '，已送醫。' : '隊員送醫急救中！');

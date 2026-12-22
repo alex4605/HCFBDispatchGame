@@ -183,7 +183,7 @@ function drawDeptRescue(g, W, H, t) {
     idle = 0;
   const fires = [];
   for (const u of S.units) {
-    if (u.code !== '91' && u.code !== '95' && u.code !== '99') {
+    if (!isEmsCode(u.code)) {
       tot++;
       if (u.st === 'idle') idle++;
     }

@@ -208,11 +208,11 @@ function handleIncidentClick(inc, D) {
     const ag = KIND[inc.k].defl;
     if (inc.pm.special) {
       inc.defl = 1;
-      S.rep -= 4;
+      repLose(4, '轉報被退回', inc);
       msg = ag + '回覆：現場有人受傷或危及安全，仍應由消防處理（評鑑 -4）';
       radio(inc, '受理', ag + '回覆本案涉及人員受傷，不予受理，請消防隊續處。');
     } else {
-      const g = repGain(0.8);
+      const g = repGain(0.8, '轉報他機關', inc);
       S.score += 30;
       S.solved++;
       msg = '已轉報' + ag + '受理：' + KIND[inc.k].n + ' ' + inc.addr + '（評鑑 +' + g.toFixed(1) + '）';
@@ -246,7 +246,7 @@ function handleIncidentClick(inc, D) {
     msg = r.msg;
     if (r.closePrank) {
       // 證實惡作劇：免派車結案
-      const g = repGain(0.6);
+      const g = repGain(0.6, '查證惡作劇', inc);
       S.score += 20;
       S.solved++;
       statsRecord(inc, 1, g);
@@ -266,7 +266,7 @@ function handleIncidentClick(inc, D) {
         nt.nonUrgent = 0;
         nt.action = 'escalated';
         inc.pm.als = true;
-        S.rep -= 3;
+        repLose(3, '分流後病況惡化', inc);
         // 藏著的危急病況浮現（例如頭暈其實是小腦中風）：改判主訴
         const M0 = inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
         const hi = M0 && M0.hidTo ? medIdxByImp(M0.hidTo) : -1;
@@ -287,7 +287,7 @@ function handleIncidentClick(inc, D) {
         });
         msg = '分流複評警示：' + (inc.nm || KIND[inc.k].n) + ' 症狀惡化' + hidTxt + '，仍須派遣救護車！（評鑑 -3）';
       } else {
-        const g = repGain(0.9);
+        const g = repGain(0.9, '護理師分流', inc);
         S.score += 45;
         S.solved++;
         S.nurseSaved = (S.nurseSaved || 0) + 1;

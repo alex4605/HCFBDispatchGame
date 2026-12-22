@@ -57,7 +57,7 @@ function tacMciAmb(inc, B, max, n, minP) {
   const amb = onScene(inc)
     .concat(S.units.filter((u) => u.inc === inc.id && u.st === 'go'))
     .filter((u) => !u.load)
-    .reduce((a, u) => a + (u.code === '95' ? 3 : u.code === '91' ? 1 : 0), 0);
+    .reduce((a, u) => a + ambSeats(u), 0);
   for (let i = 0; i < n && amb + i < Math.min(max, Math.ceil(left / 2)); i++) tacReinf(inc, B, 'amb');
 }
 function tacIndusLay(T, K, L, add, room, cuts, R) {
