@@ -153,7 +153,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     if (v.ghost) g.globalAlpha = 0.45;
     g.translate(x, y);
     g.rotate(v.vert ? -Math.PI / 2 : Math.PI); // 車頭朝行駛方向
-    tacVeh(g, u, T, v.len, v.wid, ar < 1 ? 0.35 + (1 - ease) * 0.65 : 0);
+    tacVehOut(g, u, T, v.len, v.wid, ar < 1 ? 0.35 + (1 - ease) * 0.65 : 0);
     if (!v.ghost) {
       TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid, gs: v.gs, ar };
       if (ar >= 1) tacVehOps(g, inc, B, u, v, T, tacPR(G.t));

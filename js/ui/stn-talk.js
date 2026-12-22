@@ -105,7 +105,7 @@ function stnTalkLines(si, life, tag) {
         : [['分隊你好，請說。'], ['您要洽公嗎？這邊請。'], ['出入登記簿填一下。'], ['無線電測試，收訊正常。']],
   }[tag];
   if (!T) return [];
-  const o = T.slice();
+  const o = T.concat(STN_TALK_ADD[tag] || [], stnTalkCtx(si, life, tag));
   // 依實際狀態加話題
   if (tag === 'sofa' || tag === 'dine' || tag === 'duty') {
     const mor = S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;

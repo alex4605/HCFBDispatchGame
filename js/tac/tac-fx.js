@@ -259,10 +259,10 @@ function tfxCaption(g, a, L) {
   g.textBaseline = 'middle';
   g.fillStyle = '#f3f1ea';
   g.font = '700 22px ' + FONT;
-  g.fillText(L[0], tW / 2, tH / 2 - 14, tW - 30);
+  tacTxtFit(g, L[0], tW / 2, tH / 2 - 14, tW - 30);
   g.fillStyle = 'rgba(243,241,234,.72)';
   g.font = '500 14px ' + FONT;
-  g.fillText(L[1], tW / 2, tH / 2 + 16, tW - 30);
+  tacTxtFit(g, L[1], tW / 2, tH / 2 + 16, tW - 30);
   g.restore();
 }
 /** 每幀最後：閃光與震動（所有戰術畫面共用） */

@@ -68,7 +68,7 @@ function tacTicDraw(g, B, G, vf) {
   g.fillRect(G.bx - 5, G.by - 5, G.bw + 10, G.bh + 10);
   const dot = (x, y, r, k, a) => {
     g.globalAlpha = a;
-    g.drawImage(skySpr(tacTicCol(k), 1), x - r, y - r, r * 2, r * 2);
+    skyPut(g, skySpr(tacTicCol(k), 1), x, y, r);
     g.globalAlpha = 1;
   };
   for (const n of B.L.N) {

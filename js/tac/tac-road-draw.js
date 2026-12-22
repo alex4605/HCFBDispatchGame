@@ -278,7 +278,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     // 車頭朝下游（對向車道反向）；斜停時車頭偏向封閉車道外側
     g.rotate((G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + ((p.a || 0) * Math.PI) / 180);
     if (d) g.globalAlpha = 0.7;
-    tacVeh(g, u, T, len, wid, 0);
+    tacVehOut(g, u, T, len, wid, 0);
     g.restore();
     // 導引車箭頭燈
     if (role === 'warn' || (R.warnX === p.x && p.x > rd.Z + 30 && !isAmb(u))) {

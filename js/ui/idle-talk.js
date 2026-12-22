@@ -29,7 +29,7 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
     ph = t - slot * TALK_PER;
   let c = TALK_CUR.get(key);
   if (!c || c.slot !== slot) {
-    c = { slot, ln: null, prev: c ? c.id : '' };
+    c = { slot, ln: null, said: c ? c.said : [] };
     TALK_CUR.set(key, c);
     const h = talkHash(key + '|' + slot);
     if (spk.length && (h % 1000) / 1000 < rate) {
@@ -44,10 +44,12 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
           mate = p;
         }
       }
-      const pool = lines(A.tag).filter((l) => (l.length === 1 || mate) && l[0] !== c.prev);
+      const all = lines(A.tag).filter((l) => l.length === 1 || mate),
+        fresh = all.filter((l) => !c.said.includes(l[0])),
+        pool = fresh.length ? fresh : all.filter((l) => l[0] !== c.said[0]);
       if (pool.length) {
         c.ln = pool[talkHash(key + '#' + slot) % pool.length];
-        c.id = c.ln[0];
+        c.said = [c.ln[0], ...c.said].slice(0, 8);
         c.pA = [A.x, A.y];
         c.pB = mate ? [mate.x, mate.y] : null;
       }

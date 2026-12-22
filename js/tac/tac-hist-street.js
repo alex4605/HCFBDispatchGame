@@ -202,7 +202,7 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
     g.font = '700 8.5px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('🚧 ' + blk.why.slice(0, 6), cx, cy + 7, cw - 6);
+    tacTxtFit(g, (cw < 60 ? '' : '🚧 ') + blk.why.slice(0, 6), cx, cy + 7, cw - 6);
     g.restore();
     return;
   }
@@ -252,10 +252,16 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
     g.font = '700 9.5px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(arr + ' 🏥 ' + he.name.slice(0, 5), cx, ry + ch * 0.36, cw - 14);
+    tacTxtFit(
+      g,
+      (cw < 60 ? '' : arr + ' 🏥 ') + he.name.slice(0, cw < 60 ? 4 : 5),
+      cx,
+      ry + ch * 0.36,
+      cw < 60 ? cw - 9 : cw - 14,
+    );
     g.fillStyle = '#6ee7b7';
     g.font = '600 8.5px ' + FONT;
-    g.fillText('聯外往醫院 · ' + he.etaMin + '分', cx, ry + ch * 0.68, cw - 14);
+    tacTxtFit(g, (cw < 60 ? '🏥 ' : '聯外往醫院 · ') + he.etaMin + '分', cx, ry + ch * 0.68, cw - 14);
   }
   g.restore();
 }

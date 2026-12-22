@@ -369,6 +369,7 @@ function draw() {
         mapVehSimple(ctx, u, S.t, vl, vw, mv, lightOn, true);
       } else {
         tacVeh(ctx, u, S.t, vl, vw, mv ? 0.75 : 0);
+        skyVeh(ctx, u, vl, vw, lightOn);
       }
       ctx.restore();
       labelY = cy + Math.max(vw * 0.72 + 5, 10);
@@ -383,6 +384,7 @@ function draw() {
       ctx.translate(cx, cy);
       ctx.rotate(uhd);
       mapVehSimple(ctx, u, S.t, sl, sw, mv, lightOn, afloat);
+      if (!afloat) skyVeh(ctx, u, sl, sw, lightOn);
       ctx.restore();
       badgeDx = Math.max(8, sl * 0.34);
       badgeDy = -Math.max(11, sw * 0.85 + 5);

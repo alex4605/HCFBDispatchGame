@@ -20,7 +20,7 @@ function tacHistStnIcp(g, W, H, inc, T, X) {
       g.save();
       g.translate(vx, my);
       g.rotate(-Math.PI / 2);
-      tacVeh(g, cvP, T, d[0], d[1], 0);
+      tacHistVeh(g, cvP, T, d);
       g.restore();
       g.fillStyle = '#e2e8f0';
       g.font = '600 9.5px ' + FONT;
@@ -204,7 +204,7 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
   tacHistDrawPerson2D(g, tx + triW / 2, zoneTop + 50, '#0284c7', '#fde047', -Math.PI / 2);
   g.fillStyle = '#fde68a';
   g.font = '600 9px ' + FONT;
-  g.fillText('檢傷官 (已分流 ' + M.triOfficer.done + ')', tx + triW / 2, zoneTop + 65, triW - 8);
+  tacTxtFit(g, '檢傷官 (已分流 ' + M.triOfficer.done + ')', tx + triW / 2, zoneTop + 65, triW - 8);
 
   // 門口排隊等待二次檢傷之擔架俯視
   const inW = Math.min(triW - 8, cotW);
@@ -219,13 +219,13 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
   if (!intakeShow.length) {
     g.fillStyle = '#64748b';
     g.font = '9px ' + FONT;
-    g.fillText('入口暢通待接傷患', tx + triW / 2, zoneTop + 108, triW - 8);
+    tacTxtFit(g, '入口暢通待接傷患', tx + triW / 2, zoneTop + 108, triW - 8);
   }
   // 若未設家屬等候區且闖入風險高，門口外畫焦急家屬警示
   if (HS.family && HS.family.intrusionRisk > 0.45) {
     g.fillStyle = '#fca5a5';
     g.font = '700 9px ' + FONT;
-    g.fillText('⚠ 家屬聚集入口', tx + triW / 2, zoneTop + zoneH - 12, triW - 6);
+    tacTxtFit(g, '⚠ 家屬聚集入口', tx + triW / 2, zoneTop + zoneH - 12, triW - 6);
   }
 
   // 2) 中央：紅／黃／綠區純患者＋照護者 2D 俯視（依診所隔間／室內行軍床／戶外帳篷做差分）
@@ -276,7 +276,7 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     g.font = '700 10.5px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    g.fillText(lbl + ' (' + list.length + ')', zx + 8, zoneTop + 14, zoneW - 14);
+    tacTxtFit(g, lbl + ' (' + list.length + ')', zx + 8, zoneTop + 14, zoneW - 14);
 
     // 該區醫療官站位
     tacHistDrawPerson2D(g, zx + zoneW - 16, zoneTop + 15, '#1e3a8a', helCol, Math.PI);
@@ -340,7 +340,7 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     const vx = gateX + (ai - 1) * Mm(7.6);
     g.save();
     g.translate(vx, curbY);
-    tacVeh(g, u, T, d[0], d[1], 0);
+    tacVehOut(g, u, T, d[0], d[1], 0);
     if (loading) tacAmbDoors(g, u, d[0], d[1], 1, 'all');
     g.restore();
     g.fillStyle = loading ? '#fde68a' : '#e2e8f0';
@@ -352,13 +352,14 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     g.fillStyle = loading ? '#fde68a' : '#cbd5e1';
     g.font = '600 9.5px ' + FONT;
     g.textBaseline = 'middle';
-    g.fillText(u.cs + (loading ? ' 裝載中' : ' 待命'), bx + bayW / 2, zoneTop + 58 + ai * 16, bayW - 8);
+    tacTxtFit(g, u.cs + (loading ? ' 裝載中' : ' 待命'), bx + bayW / 2, zoneTop + 58 + ai * 16, bayW - 8);
   });
   g.fillStyle = '#64748b';
   g.font = '9px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(
+  tacTxtFit(
+    g,
     showAmbs.length ? '↓ 門前紅線區裝載' : '無可用 91/95',
     bx + bayW / 2,
     zoneTop + 58 + showAmbs.length * 16 + 4,
@@ -493,7 +494,7 @@ function tacHistStnRehab(g, W, H, inc, T, X) {
       g.fillStyle = '#f1f5f9';
       g.font = '600 9.5px ' + FONT;
       g.textAlign = 'center';
-      g.fillText(rec.cs + (rec.st === 'in' ? ' 進入' : rec.st === 'out' ? ' 歸隊' : ''), sx, sy + 12, 56);
+      tacTxtFit(g, rec.cs + (rec.st === 'in' ? ' 進入' : rec.st === 'out' ? ' 歸隊' : ''), sx, sy + 12, 56);
       g.fillStyle = 'rgba(255,255,255,.12)';
       g.fillRect(sx - 20, sy + 18, 40, 3);
       g.fillStyle = rec.fat > 0.6 ? '#ef4444' : '#34d399';
@@ -536,7 +537,8 @@ function tacHistStnStage(g, W, H, inc, T, X) {
   g.font = '700 11px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(
+  tacTxtFit(
+    g,
     (lined ? '🅿 停車場既有車格' : '🅿 空地自由停放') + '（點擊車輛立即投入最缺兵力分區）',
     VS.ax + 10,
     VS.ay + topPad - 12,
@@ -584,6 +586,6 @@ function tacHistStnStage(g, W, H, inc, T, X) {
   g.fillStyle = '#a7f3d0';
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(info, ix + 7, ck.y - 13, iw - 12);
+  tacTxtFit(g, info, ix + 7, ck.y - 13, iw - 12);
   g.restore();
 }

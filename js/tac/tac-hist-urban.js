@@ -690,7 +690,7 @@ function tacHistDrawUrbanBlock(g, rx, ry, w, h, seed, opts) {
     g.font = '600 8px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
-    g.fillText(shopNames[(o.gx + o.gy) % shopNames.length], rx + 4, ry + h - 2.5, w - 16);
+    tacTxtFit(g, shopNames[(o.gx + o.gy) % shopNames.length], rx + 4, ry + h - 2.5, w - 16);
   }
   g.restore();
 }
@@ -851,7 +851,7 @@ function tacHistDrawArterialRoad(g, x, y, w, h, horiz, dirSign, label, T, seed) 
     g.font = '700 8px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(label, cx, cy, bw - 6);
+    tacTxtFit(g, label, cx, cy, bw - 6);
   }
   g.restore();
 }

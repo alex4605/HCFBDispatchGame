@@ -51,7 +51,7 @@ function tacBlastDraw(g, p, u, ms) {
   const [x, y] = p;
   const puff = (rgb, a, px, py, r) => {
     g.globalAlpha = Math.max(0, Math.min(1, a));
-    g.drawImage(skySpr(rgb, 0.9), px - r, py - r, r * 2, r * 2);
+    skyPut(g, skySpr(rgb, 0.9), px, py, r);
   };
   // 濃煙：火球收縮時接著翻出來
   const q = (ms - 250) / 3900;
@@ -125,12 +125,12 @@ function tacDustDraw(g, p, R, t, ms, al, sd) {
       d = Math.sqrt(hsh(i + s0, 92)) * sp,
       r = Math.max(t * 0.7, R[0] * 0.3) * (0.7 + 0.6 * hsh(i + s0, 93)) * (0.7 + 0.5 * k);
     g.globalAlpha = a * (0.75 + 0.25 * hsh(i + s0, 94));
-    g.drawImage(
+    skyPut(
+      g,
       skySpr(i % 3 ? '156,144,126' : '112,102,90', 0.95),
-      p[0] + Math.cos(an) * d * R[0] - r,
-      p[1] + Math.sin(an) * d * R[1] - r,
-      r * 2,
-      r * 2,
+      p[0] + Math.cos(an) * d * R[0],
+      p[1] + Math.sin(an) * d * R[1],
+      r,
     );
   }
 }

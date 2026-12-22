@@ -150,7 +150,7 @@ function tacHistStnAir(g, W, H, inc, T, X) {
       g.save();
       g.translate(vx, my);
       g.rotate(-Math.PI / 2);
-      tacVeh(g, u71P, T, d[0], d[1], 0);
+      tacHistVeh(g, u71P, T, d);
       g.restore();
       g.fillStyle = '#e2e8f0';
       g.font = '600 9.5px ' + FONT;
@@ -248,10 +248,11 @@ function tacHistStnAir(g, W, H, inc, T, X) {
     g.fillStyle = '#f1f5f9';
     g.font = '700 9.5px ' + FONT;
     g.textAlign = 'center';
-    g.fillText(b.lbl, bx + bw / 2, py + 14, bw - 8);
+    tacTxtFit(g, b.lbl, bx + bw / 2, py + 14, bw - 8);
     g.fillStyle = b.info && b.info.far ? '#fca5a5' : '#94a3b8';
     g.font = '600 9px ' + FONT;
-    g.fillText(
+    tacTxtFit(
+      g,
       '存量 ' + Math.round(b.pct) + '% · 距' + (b.info ? b.info.lbl + '(' + b.info.d + '格)' : '--'),
       bx + bw / 2,
       py + 30,
@@ -324,7 +325,7 @@ function tacHistStnFamily(g, W, H, inc, T, X) {
   g.font = '700 11px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('📋 傷患送醫去向與失聯名單查詢板（點擊核對安撫）', cx, ay + 51, wbW - 14);
+  tacTxtFit(g, '📋 傷患送醫去向與失聯名單查詢板（點擊核對安撫）', cx, ay + 51, wbW - 14);
   g.fillStyle = '#94a3b8';
   g.font = '600 9.5px ' + FONT;
   g.fillText('等候查詢 ' + F.waiting + ' 組 · 已核對安撫 ' + F.reunited + ' 組', cx, ay + 66);
@@ -451,7 +452,8 @@ function tacHistStnLz(g, W, H, inc, T, X) {
   g.fillStyle = polOk ? '#6ee7b7' : '#fca5a5';
   g.font = '700 11px ' + FONT;
   g.textAlign = 'center';
-  g.fillText(
+  tacTxtFit(
+    g,
     !polOk
       ? '⚠ 警戒警力不足，請於右側調派警力淨空降落場周邊'
       : heli.st === 'idle'

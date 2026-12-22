@@ -41,13 +41,7 @@ function tacSteamDraw(g, r, x, t, seed) {
       k = i + seed + Math.floor(v) * 13,
       s = t * (0.12 + 0.34 * ph);
     g.globalAlpha = a * 0.75 * Math.sin(Math.PI * Math.min(1, ph * 1.15));
-    g.drawImage(
-      im,
-      r[0] + r[2] * (0.15 + 0.7 * hsh(k, 62)) - s,
-      r[1] + r[3] * (0.25 + 0.6 * hsh(k, 63)) - t * 0.35 * ph - s,
-      s * 2,
-      s * 2,
-    );
+    skyPut(g, im, r[0] + r[2] * (0.15 + 0.7 * hsh(k, 62)), r[1] + r[3] * (0.25 + 0.6 * hsh(k, 63)) - t * 0.35 * ph, s);
   }
   g.restore();
 }
@@ -283,12 +277,12 @@ function tacQuakeDust(g, B, G, vf) {
       g.globalAlpha = tacQuake.a * Math.min(1, m / 200) * Math.pow(1 - u, 1.5) * 0.8;
       for (let j = 0; j < 4; j++) {
         const z = G.t * (0.1 + 0.28 * u) * (0.7 + 0.6 * hsh(k * 3 + j, 124));
-        g.drawImage(
+        skyPut(
+          g,
           im,
-          p[0] + (hsh(k * 3 + j, 125) - 0.5) * G.t * (0.2 + 0.5 * u) - z,
-          p[1] + (hsh(k * 3 + j, 126) - 0.5) * G.t * (0.2 + 0.5 * u) - z,
-          z * 2,
-          z * 2,
+          p[0] + (hsh(k * 3 + j, 125) - 0.5) * G.t * (0.2 + 0.5 * u),
+          p[1] + (hsh(k * 3 + j, 126) - 0.5) * G.t * (0.2 + 0.5 * u),
+          z,
         );
       }
       // 小碎片：先落下的幾粒

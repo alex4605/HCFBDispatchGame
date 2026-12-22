@@ -81,6 +81,13 @@ function dispStnLines(inc, mood) {
 
 /** 整裝時各種心情會講的話 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
 function turnLines(mood, inc, amb, hr) {
+  const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '';
+  return turnBase(mood, inc, amb, hr).concat(
+    turnMore(mood, !!inc && TURN_GRAVE.test(inc.k), { fire: cls === '火警', ems: cls === '救護' }),
+  );
+}
+/** 基本句 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
+function turnBase(mood, inc, amb, hr) {
   const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '',
     grave = !!inc && TURN_GRAVE.test(inc.k),
     night = hr >= 23 || hr < 6,

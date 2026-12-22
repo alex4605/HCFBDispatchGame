@@ -641,10 +641,21 @@ const say81 = (() => {
     // 各時段、各類人的句子都取得到
     const tags = { roll: ['roll', 'rollB'], brief: ['brief', 'briefB'], aar: ['aar', 'aarB'], drill: ['drill'], clean: ['clean'], check: ['check'], gym: ['gym'], night: ['game', 'duty'], day: ['sofa', 'dine', 'pc', 'cook', 'vol', 'duty'] };
     o.lines = Object.keys(tags).every((m) => tags[m].every((g) => stnTalkLines(0, { mode: m, hr: 12, m: 720 }, g).length > 1));
+    // 依場所與處境的補充句；同一段時間不重複
+    const say = (B, q, k) => tacSayLines(B, { f: 0, c: 0, fat: 0, air: 1, line: true, ...q }, k).join();
+    const F = (k) => ({ T: TACK[k], k, bf: 0, F: 6, peak: 1, cells: [{ f: 0, c: 0, h: 0.6, s: 0.9 }], L: { N: [{}] } });
+    o.place = /床號/.test(say(F('nursing'), { f: -1 }, 'search')) && !/床號/.test(say(F('fact'), { f: -1 }, 'search')) && /貨架/.test(say(F('fact'), { f: -1 }, 'search'));
+    o.tired = /沒力/.test(say(F('mfire'), { f: -1, fat: 0.9 }, 'attack')) && !/沒力/.test(say(F('mfire'), { f: -1 }, 'attack'));
+    const many = [];
+    for (let i = 0; i < 12; i++) many.push(['句' + i]);
+    const heard = [];
+    for (let t = 0; t < 600; t += 1) { const b = talkNow('t81b', t, [{ x: 0, y: 0, tag: 'a' }], () => many, 1); if (b && heard[heard.length - 1] !== b.s) heard.push(b.s); }
+    o.vary = heard.length > 40 && heard.every((s, i) => !heard.slice(Math.max(0, i - 8), i).includes(s));
+    o.dup = [STN_TALK_ADD, CC_TALK_ADD, HQ_OFF_TALK].every((T) => Object.values(T).every((l) => new Set(l.map((x) => x[0])).size === l.length)) && Object.values(TAC_SAY).every((l) => new Set(l).size === l.length);
     o.pure = JSON.stringify(S) === st;
-    const src = [stnDrawTalk, stnTalkLines, talkNow, hqDrawTalk, ccDrawTalk, hqOffWalk, stnAmbWalk].map(String).join('');
+    const src = [stnTalkCtx, turnMore, ccTalkCtx, hqTalkCtx, tacSayCtx, tacChatMore, stnDrawTalk, stnTalkLines, talkNow, hqDrawTalk, ccDrawTalk, hqOffWalk, stnAmbWalk].map(String).join('');
     o.noRng = !/\\brng\\(/.test(src);
-    o.ok = !o.bad.length && o.kinds > 40 && ['fire', 'road', 'chat', 'gone', 'lines', 'pure', 'noRng'].every((k) => o[k]);
+    o.ok = !o.bad.length && o.kinds > 40 && ['fire', 'road', 'chat', 'gone', 'lines', 'place', 'tired', 'vary', 'dup', 'pure', 'noRng'].every((k) => o[k]);
     return o;
   })()`);
 })();

@@ -96,6 +96,11 @@ function tacAmbClosedDoors(g, L, W, lv, AG, kind) {
 }
 // 不開警示燈的勤務狀態（與路況系統的不鳴笛車一致）
 const TAC_LIGHT_OFF_ST = new Set(['idle', 'oos', 'back', 'dgo', 'duty', 'fill', 'filling']);
+/** 現場室外的車：畫車，再依夜色與雨勢變暗、亮燈 */
+function tacVehOut(g, u, T, L, W, mv) {
+  tacVeh(g, u, T, L, W, mv);
+  skyVeh(g, u, L, W, !TAC_LIGHT_OFF_ST.has(u.st));
+}
 function tacVeh(g, u, T, L, W, mv) {
   if (u.code === '警') {
     tacPvCar(g, u, T, L, W, mv);

@@ -195,6 +195,18 @@ function tacLightBar(g, bx, bw, hw, W, lp, off, strobe, lv) {
 // 車側警示燈：xs 為沿車身的位置，並在路面投出光暈
 // col2=null：消防／救護傳統燈具，僅紅色明暗交替；hi=true：高亮度 LED 爆閃（紅／col2 雙連閃交替＋白色光芯）；
 // 其他（警車）：紅色與 col2 交替
+/** 第 i 組、某一側的車側燈在一輪中的位置（0–1） @param {boolean} sync 左右同步 */
+const tacSidePh = (ph, i, sy, sync) => (ph + i * 0.5 + (sy > 0 && !sync ? 0.25 : 0)) % 1;
+/** 車側燈此刻的顏色，熄滅時為空字串 @param {number} p @param {string | null} col2 @param {boolean} hi @param {boolean} wIns 插入白光 */
+function tacSideCol(p, col2, hi, wIns) {
+  if (hi) {
+    if (p < 0.16 || (p > 0.22 && p < 0.38)) return '#ff2424';
+    if (wIns && ((p > 0.4 && p < 0.46) || (p > 0.9 && p < 0.96))) return '#ffffff';
+    return p >= 0.5 && (p < 0.66 || (p > 0.72 && p < 0.88)) ? col2 || '#2f6bff' : '';
+  }
+  if (col2) return p < 0.5 ? '#ff3b30' : col2;
+  return p < 0.5 ? '#ff3b30' : '';
+}
 function tacSideLights(g, xs, hw, W, ph, col2, hi, opt) {
   const sync = !!(opt && opt.sync),
     wIns = !!(opt && opt.white);
@@ -202,26 +214,11 @@ function tacSideLights(g, xs, hw, W, ph, col2, hi, opt) {
     lh = Math.max(1.2, W * 0.07);
   for (let i = 0; i < xs.length; i++)
     for (const sy of [-1, 1]) {
-      const p = (ph + i * 0.5 + (sy > 0 && !sync ? 0.25 : 0)) % 1,
-        x = xs[i],
-        y = sy * (hw - lh / 2);
-      let lit, col, dim;
-      if (hi) {
-        const a = p < 0.16 || (p > 0.22 && p < 0.38),
-          b = p >= 0.5 && (p < 0.66 || (p > 0.72 && p < 0.88));
-        const w = wIns && ((p > 0.4 && p < 0.46) || (p > 0.9 && p < 0.96));
-        lit = a || b || w;
-        col = a ? '#ff2424' : w ? '#ffffff' : col2 || '#2f6bff';
-        dim = 'rgba(70,24,30,.9)';
-      } else if (col2) {
-        lit = true;
-        col = p < 0.5 ? '#ff3b30' : col2;
-        dim = col;
-      } else {
-        lit = p < 0.5;
-        col = '#ff3b30';
-        dim = 'rgba(110,22,22,.9)';
-      }
+      const x = xs[i],
+        y = sy * (hw - lh / 2),
+        now = tacSideCol(tacSidePh(ph, i, sy, sync), col2, hi, wIns),
+        lit = !!now,
+        col = now || '';
       if (lit) {
         const rad = W * (hi ? 0.62 : 0.45),
           rgb = col === '#ff3b30' || col === '#ff2424' ? '255,48,40' : col === '#ffffff' ? '255,255,255' : '47,107,255';
@@ -233,7 +230,7 @@ function tacSideLights(g, xs, hw, W, ph, col2, hi, opt) {
         g.arc(x, sy * hw, rad, 0, TAU);
         g.fill();
       }
-      g.fillStyle = lit ? col : dim;
+      g.fillStyle = lit ? col : hi ? 'rgba(70,24,30,.9)' : 'rgba(110,22,22,.9)';
       g.fillRect(x - lw / 2, y - lh / 2, lw, lh);
       if (lit && hi) {
         g.fillStyle = '#fff';

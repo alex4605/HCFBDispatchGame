@@ -201,7 +201,7 @@ function stnBackIn(u) {
   }
   return 0.35 * (1 - k) * (1 - k);
 }
-/** 整裝出勤的車警示燈亮起：兩道紅光繞著車頭掃過車庫 */
+/** 整裝出勤的車警示燈亮起：LED 燈把車庫一閃一閃照紅，舊式旋轉燈才是兩道紅光繞著掃 */
 function stnSweep(g, L, bays) {
   if (!SKYFX.on) return;
   g.save();
@@ -213,12 +213,19 @@ function stnSweep(g, L, bays) {
   for (const b of bays) {
     if (!stnPrep(b.u) || stnProg(b.u) > 0.97) continue;
     const y = b.cy - b.sz.L * 0.32,
+      F = skyLamps(b.u, tacUidN(b.u.id)),
       gr = g.createRadialGradient(b.cx, y, 2, b.cx, y, R);
     gr.addColorStop(0, 'rgba(255,60,48,.42)');
     gr.addColorStop(1, 'rgba(255,40,36,0)');
     g.fillStyle = gr;
+    if (F.an === null) {
+      g.globalAlpha = 0.8 * skyLampK(F);
+      g.fillRect(b.cx - R, y - R, R * 2, R * 2);
+      continue;
+    }
+    g.globalAlpha = 1;
     for (let k = 0; k < 2; k++) {
-      const a = S.t * 4.2 + (b.u.id % 7) + k * Math.PI;
+      const a = F.an + k * Math.PI;
       g.beginPath();
       g.moveTo(b.cx, y);
       g.arc(b.cx, y, R, a - 0.3, a + 0.3);

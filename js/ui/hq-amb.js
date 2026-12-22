@@ -128,7 +128,16 @@ function hqDrawTalk(g, W, H, tab, d, t) {
     );
   talkDraw(
     g,
-    talkNow('off' + tab, t + TALK_PER / 2, lo, () => (evL && mode !== 'nap' ? evL : HQ_OFF_TALK[mode] || []), 0.75),
+    talkNow(
+      'off' + tab,
+      t + TALK_PER / 2,
+      lo,
+      () =>
+        evL && mode !== 'nap'
+          ? evL
+          : (HQ_OFF_TALK[mode] || []).concat(mode === 'work' || mode === 'ot' ? hqTalkCtx() : []),
+      0.75,
+    ),
     W,
     7,
     7,
@@ -310,7 +319,13 @@ function ccDrawTalk(g, W, cc, sortedInc, dCols, dRows, midX, rightCx, nRows, t) 
   };
   talkDraw(
     g,
-    talkNow('cc' + (n ? 1 : 0), t, spk, (k) => T[k] || [], n ? 0.6 : 0.8),
+    talkNow(
+      'cc' + (n ? 1 : 0),
+      t,
+      spk,
+      (k) => (T[k] || []).concat(CC_TALK_ADD[k] || [], k === 'idle' ? ccTalkCtx() : []),
+      n ? 0.6 : 0.8,
+    ),
     W,
     8.5,
     9,

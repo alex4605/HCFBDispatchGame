@@ -422,3 +422,57 @@ check(
   fx86.ok,
   fx86,
 );
+
+// ===== 87. 夜晚與雨天的車輛（js/render/sky-veh.js）=====
+const veh87 = (() => {
+  const sb = createAppSandbox({ seed: 87 });
+  return sb.run(`(() => {
+    const o = {};
+    let used = 0;
+    const r0 = rng;
+    rng = () => { used++; return r0(); };
+    const u = S.units.find((a) => a.code === '11');
+    const see = { body: 0, beam: 0, shaft: 0, sum: 0 };
+    const gx = { save() {}, restore() {}, translate() {}, rotate() {}, globalAlpha: 1,
+      fillRect() {}, beginPath() {}, moveTo() {}, arcTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {}, roundRect() {}, arc() {}, rect() {},
+      fill() { see.body = this.globalAlpha; }, drawImage(im) { if (im === skyBeam()) see.beam = this.globalAlpha; else if (im === skyShaft()) see.shaft++; else see.sum++; } };
+    const look = (d, rain, lights) => {
+      S.t = (Math.floor(S.t / DAY_LEN) + 1 + d) * DAY_LEN;
+      S.sday = { ...S.sday, cur: rain ? { k: 'typhoon', lv: 1, t0: S.t - 50, t1: S.t + 50 } : null };
+      Object.assign(see, { body: 0, beam: 0, shaft: 0, sum: 0 });
+      gx.globalAlpha = 1;
+      skyVeh(gx, u, 60, 20, lights);
+      return { ...see };
+    };
+    const day = look(0.3, 0, true), night = look(0.75, 0, true), dayRain = look(0.3, 1, true), wet = look(0.75, 1, true), off = look(0.75, 1, false);
+    o.day = !day.body && !day.sum;
+    o.dim = night.body > 0.4 && dayRain.body > 0.15 && wet.body > night.body;
+    o.beam = !night.beam && !night.shaft && dayRain.beam > 0 && wet.beam > dayRain.beam && wet.shaft === 0;
+    // 旋轉燈具才有掃動的光束；LED 照亮四周，亮暗跟燈條序列走
+    const old = { ...u, trainee: true };
+    const uu = u.trainee;
+    u.trainee = true;
+    o.halogen = look(0.75, 1, true).shaft === 2; u.trainee = uu;
+    const F = skyLamps(u, u.id), P = skyLamps(old, u.id);
+    o.led = F.an === null && P.an !== null && F.l >= 0 && F.l <= 1 && tacSideCol(0.1, null, false, false) === '#ff3b30' && tacSideCol(0.6, null, false, false) === '';
+    o.off = off.body > 0.4 && !off.beam && !off.shaft && !off.sum;
+    // 室內場地裡的車不受影響
+    let out = 0;
+    const sv = skyVeh;
+    skyVeh = () => out++;
+    TAC_HIST_OUTDOOR = false; tacHistVeh(tctx, u, 0, [60, 20]);
+    const inside = out;
+    TAC_HIST_OUTDOOR = true; tacHistVeh(tctx, u, 0, [60, 20]);
+    o.indoor = inside === 0 && out === 1;
+    skyVeh = sv;
+    o.pure = used === 0;
+    rng = r0;
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check(
+  '87. 夜晚與雨天車身跟著變暗；下雨時車頭燈才照出光柱；舊式旋轉燈掃動、LED 照亮四周；沒開燈的車與室內場地不畫；不影響模擬',
+  veh87.ok,
+  veh87,
+);

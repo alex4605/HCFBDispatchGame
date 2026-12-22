@@ -65,6 +65,10 @@ function skySpr(rgb, a) {
   g.fillRect(0, 0, 64, 64);
   return (SKY_SPR[k] = cv);
 }
+/** 以 (x, y) 為中心貼一個半徑 r 的圖塊 */
+function skyPut(g, im, x, y, r) {
+  g.drawImage(im, x - r, y - r, r * 2, r * 2);
+}
 /** 全市燈火：路燈、住家窗光、濕路面反光三張底圖，第一次用到時才畫 */
 let SKY_LIT = null;
 function skyLit() {
@@ -94,7 +98,7 @@ function skyLit() {
         const big = RD[k] >= 4;
         if (hsh(k, 50) > (city ? 0.3 : 0.82)) {
           const r = P * (big ? 1.15 : 0.85);
-          gr.drawImage(lamp, px + P / 2 - r, py + P / 2 - r, r * 2, r * 2);
+          skyPut(gr, lamp, px + P / 2, py + P / 2, r);
           gr.fillStyle = 'rgba(255,226,180,.75)';
           gr.fillRect(px + 1, py + 1, 1.2, 1.2);
         }
@@ -259,7 +263,7 @@ function skyPlume(c, x0, x1, y0, y1, id, x, y, sev, burn, w, al) {
       r = u * (1.3 + 1.5 * nf) * sev * (0.6 + 0.4 * burn);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = al * fl * (0.25 + 0.75 * nf) * (0.35 + 0.65 * burn);
-    ctx.drawImage(skySpr('255,120,40', 0.7), cx - r, cy - r, r * 2, r * 2);
+    skyPut(ctx, skySpr('255,120,40', 0.7), cx, cy, r);
     ctx.globalCompositeOperation = 'source-over';
   }
   // 煙團：下風處越飄越大越淡；濃煙隨壓制轉為白色水氣。底圖很暗，濃煙用灰褐色才看得出來，根部另疊深色
@@ -275,9 +279,9 @@ function skyPlume(c, x0, x1, y0, y1, id, x, y, sev, burn, w, al) {
       r = u * (0.5 + 1.9 * ph) * (0.6 + 0.4 * sev),
       a = al * Math.min(1, ph * 7) * Math.pow(1 - ph, 0.8) * (0.5 + 0.35 * burn);
     ctx.globalAlpha = a * burn;
-    ctx.drawImage(ph < 0.35 ? core : black, px - r, py - r, r * 2, r * 2);
+    skyPut(ctx, ph < 0.35 ? core : black, px, py, r);
     ctx.globalAlpha = a * (1 - burn) * 0.6 + a * burn * 0.12;
-    ctx.drawImage(white, px - r, py - r, r * 2, r * 2);
+    skyPut(ctx, white, px, py, r);
   }
   ctx.restore();
 }
@@ -285,12 +289,14 @@ function skyPlume(c, x0, x1, y0, y1, id, x, y, sev, burn, w, al) {
 function mapSkyBeacon(u, cx, cy, c) {
   const nf = dayNF();
   if (nf < 0.1) return;
-  const red = Math.sin(S.t * 11 + u.id * 1.7) > 0,
-    r = Math.max(15, Math.min(c * 1.1, 46));
+  const F = skyLamps(u, tacUidN(u.id)),
+    r = Math.max(15, Math.min(c * 1.1, 46)) * (F.hi ? 1.15 : 1),
+    // 只有爆閃燈的車側燈有藍光
+    blue = F.hi && !F.ems && (F.t * 6.5) % 1 >= 0.5;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.6 * nf;
-  ctx.drawImage(skySpr(red ? '255,52,48' : '60,120,255', 0.75), cx - r, cy - r, r * 2, r * 2);
+  ctx.globalAlpha = 0.6 * nf * skyLampK(F);
+  skyPut(ctx, skySpr(blue ? '60,120,255' : '255,52,48', 0.75), cx, cy, r);
   ctx.restore();
 }
 
@@ -339,26 +345,28 @@ function skyBolt(wx) {
   if (hsh(b, 21) > (wx.wind ? 0.45 : 0.3) || t < 0 || t > 0.6) return 0;
   return t < 0.12 ? 1 - t * 5 : t < 0.2 ? 0.1 : Math.max(0, 0.75 - (t - 0.2) * 1.9);
 }
-function mapSkyWeather() {
-  const t = skyClock(),
-    wx = sirenWx();
-  if (!wx) return;
+/** 雨絲（遠近兩層）與閃電 @param {number} T 雨的時鐘 @param {number} a 雨絲濃度 @param {number} fa 閃電亮度 */
+function skyRainFall(g, wx, T, x0, y0, x1, y1, a, fa) {
   const D = 240,
     lean = wx.wind ? 1 : 0;
+  g.globalAlpha = Math.min(1, a);
   for (let k = 0; k < 2; k++) {
     const v = (k ? 760 : 520) * (0.8 + 0.4 * wx.rain),
-      dy = (t * v) % D,
-      dx = (((-t * v * lean) % D) + D) % D,
+      dy = (T * v) % D,
+      dx = (((-T * v * lean) % D) + D) % D,
       im = skyRainTile(lean, k ? 22 : 13, k ? 0.42 : 0.28);
-    ctx.globalAlpha = Math.min(1, 0.35 + 0.6 * wx.rain);
-    for (let x = dx - D; x < cw; x += D) for (let y = dy - D; y < ch; y += D) ctx.drawImage(im, x, y);
+    for (let x = x0 + dx - D; x < x1; x += D) for (let y = y0 + dy - D; y < y1; y += D) g.drawImage(im, x, y);
   }
-  ctx.globalAlpha = 1;
+  g.globalAlpha = 1;
   const f = skyBolt(wx);
-  if (f > 0.01) {
-    ctx.fillStyle = 'rgba(206,222,255,' + (0.24 * f).toFixed(3) + ')';
-    ctx.fillRect(0, 0, cw, ch);
-  }
+  if (f <= 0.01) return;
+  g.fillStyle = 'rgba(206,222,255,' + (fa * f).toFixed(3) + ')';
+  g.fillRect(x0, y0, x1 - x0, y1 - y0);
+}
+function mapSkyWeather() {
+  const T = skyClock(),
+    wx = sirenWx();
+  if (wx) skyRainFall(ctx, wx, T, 0, 0, cw, ch, 0.35 + 0.6 * wx.rain, 0.24);
 }
 /** 地震開始時的搖晃：移動整張地圖畫布 */
 let skyShook = false;
