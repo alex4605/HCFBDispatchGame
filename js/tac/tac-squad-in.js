@@ -775,6 +775,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
       dn.air = Math.max(dn.air, ritAir);
       dn.low = 1;
       B.mayday = Math.max(0, B.mayday - 1);
+      tacFxSaved(B, q, dn);
       dn.task = 'exit';
       dn.tf = -1;
       dn.tc = 0;

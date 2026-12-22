@@ -897,6 +897,7 @@ function tacDown(inc, B, q, why) {
     B.noRit++;
     radio(inc, '受理', '現場未編成 RIT！請立即指派小組救援 ' + q.cs + '。');
   }
+  tacFxMayday(B, q, why);
 }
 // 已發現但還沒有人去搬的受困者（換瓶回來的小組優先去接手）
 function tacKnownVic(B, q) {

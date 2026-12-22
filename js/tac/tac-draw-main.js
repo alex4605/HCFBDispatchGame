@@ -172,6 +172,10 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
 
 // 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
 function drawTac() {
+  if (tacOutroDraw()) {
+    tfxShakeStep(performance.now());
+    return;
+  }
   const inc = S.inc.find((i) => i.id === TAC.id);
   const vz = inc && inc.tac ? tacVz(inc) : null;
   if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
@@ -182,6 +186,7 @@ function drawTac() {
     drawTacView();
     tctx.restore();
   } else drawTacView();
+  tacFxFrame();
   tacZoomSync();
 }
 
@@ -355,4 +360,5 @@ function drawTacView() {
       8,
     );
   }
+  tacFxDraw(g, B, G, vf);
 }

@@ -6,9 +6,10 @@ function tacEvt(inc, B, ty, s, pause) {
   B.ev = B.ev || [];
   B.ev.push({ t: S.t - (B.t0 || S.t), ty, s });
   if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
-    if (ty === 'danger') sfxAlert('danger');
+    if (ty === 'danger' && !/^殉職/.test(s)) sfxAlert('danger');
     else if (ty === 'warn') sfxAlert('warn');
     else if (ty === 'milestone') sfxRadio(1);
+    tacFxEvt(B, ty, s);
   }
   if (pause && TAC.open && TAC.id === inc.id && TAC.autoPause !== false) {
     paused = true;

@@ -112,6 +112,7 @@ function tacClose(why) {
   if (inc) tacHistOnClose(inc);
   if (inc && inc.tac && !why) radio(inc, '受理', '指揮中心退出戰術畫面，現場戰術交由 AI 指揮官。');
   TAC.open = false;
+  tacOutroEnd();
   TAC.id = null;
   TAC.sq = null;
   TAC.ord = null;

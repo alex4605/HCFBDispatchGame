@@ -785,7 +785,7 @@ function closeIncident(inc, i) {
   msg = '結案：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 +' + rg.toFixed(1) + '）' + tail;
   opinionEvent('close', inc, { rg, tail });
   pubOnCase('close', inc, 0);
-  if (!inc.train) sfxClear();
+  if (!inc.train && !(inc.tac && inc.tac.lodd)) sfxClear(); // 有人殉職就不放結案音
   fiOnClose(inc);
   if (inc.sd) sdayDone(inc, 1);
   statsRecord(inc, 1, rg);

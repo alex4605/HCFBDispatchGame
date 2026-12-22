@@ -92,6 +92,7 @@
   "js/sim/sday-comp.js",
   "js/tac/tac-core.js",
   "js/tac/tac-say.js",
+  "js/tac/tac-fx.js",
   "js/tac/tac-init.js",
   "js/tac/tac-orders.js",
   "js/tac/tac-ems.js",

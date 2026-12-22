@@ -648,6 +648,11 @@ function sirenAmb(live) {
   const now = performance.now();
   if (now - sirenAmbT < 250) return;
   sirenAmbT = now;
+  const fx = B ? tacFxAmb() : null;
+  if (fx) {
+    sfxAmbTick(fx);
+    return;
+  }
   const lv = B ? sirenAmbTac(B) : stn ? sirenAmbStn(selStn) : sirenAmbMap();
   sfxAmbTick(sirenAddWx(lv, stn));
 }
@@ -655,7 +660,7 @@ function sirenAmb(live) {
 function sirenTick() {
   const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
   const live = SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !mgmtHeld();
-  sirenAmb(!paused && !mgmtHeld());
+  sirenAmb((!paused && !mgmtHeld()) || tacFxFocus() > 0);
   if (!live) {
     for (const [k, o] of [...SIREN.v]) if (!k.startsWith('preview-')) sirenKill(k, o);
     return;

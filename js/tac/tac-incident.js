@@ -260,7 +260,7 @@ function tacIncident0(inc, dt, first, flow) {
       tacEvt(inc, B, 'milestone', '結案');
       B.report = tacReport(inc, B);
       if (!sec) inc._tacRep = B.report;
-      if (B.played) tacShowRep(B.report);
+      if (B.played && (sec || !tacOutro(inc, B, B.report))) tacShowRep(B.report);
     }
   } else B.doneT = 0;
   if (sec) return;

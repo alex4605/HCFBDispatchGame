@@ -157,3 +157,91 @@ check(
   sky83.ok,
   sky83,
 );
+
+// ===== 84. 戰術畫面的關鍵時刻（js/tac/tac-fx.js）=====
+const fx84 = (() => {
+  const sb = createAppSandbox({ seed: 84 });
+  return sb.run(`(() => {
+    const o = {};
+    let clock = 100000;
+    performance.now = () => clock;
+    const inc = spawnK({ k: 'mfire' });
+    S.spawn = 999;
+    sendLv(inc, 2);
+    reindex();
+    auto(inc);
+    for (let n = 0; n < 20000 && !(inc.rev && inc.tac && inc.tac.sq.filter((x) => x.ty !== 'robot' && tacSquadStn(x)).length >= 3); n++) {
+      step(0.05);
+      if (inc.rev && !inc.tac) tacInit(inc);
+    }
+    const B = inc.tac;
+    const own = B ? B.sq.filter((x) => x.ty !== 'robot' && tacSquadStn(x)) : [];
+    if (own.length < 3) return { n: own.length, ok: false };
+    const [q, r, z] = own;
+    // 沒在看這個現場：不演
+    tacFxEvt(B, 'collapse', '1F 樓板坍塌');
+    tacFxMayday(B, q, '空氣瓶耗盡');
+    o.hidden = !TFX.shake && !TFX.say.length && !TFX.focus;
+    TAC.open = true; TAC.id = inc.id; TAC.B = B; TAC.vf = 0; TAC.autoPause = true; paused = false;
+    SKYFX.on = true;
+    // 每一種倒地原因都有對應的喊法
+    const whys = ['空氣瓶耗盡', '空間迷向、氣瓶低壓', '高溫受困', '蒸汽燙傷', '遭遇閃燃', '遭天花板掉落物砸傷', '二次崩塌', '粉塵爆炸', '氣爆', 'BLEVE 火球', '遭後方來車撞擊', '下水救援時遭急流捲入', '化學暴露', '防護衣受熱損壞', '遭坍塌壓困', '遭武裝嫌犯攻擊倒地'];
+    o.why = whys.every((w) => TAC_MD_WHY.some((x) => x[0].test(w)));
+    // 呼救內容：三次 MAYDAY、分隊與代號、樓層位置、原因；指揮站與 RIT 回話；切到出事樓層
+    q.f = 1; q.c = 0; r.task = 'rit';
+    let used = 0;
+    const r0 = rng;
+    tacDown(inc, B, q, '空氣瓶耗盡');
+    const L = TFX.say.find((x) => x.u === q.u).L;
+    o.lines = L[0] === 'MAYDAY、MAYDAY、MAYDAY！' && L[1].includes(tacSquadStn(q) + ' ' + q.cs) && /分隊/.test(L[1]) && L[1].includes(tacNm(B, 1, 0)) && /氣瓶.*請求救援/.test(L[2]);
+    o.reply = TFX.say.some((x) => !x.u && /靜默/.test(x.L[0])) && TFX.say.some((x) => x.u === r.u && /RIT 收到/.test(x.L[0]));
+    o.floor = paused && TAC.vf === 1;
+    clock += 1000;
+    o.amb = tacFxFocus() === 1 && tacFxAmb().breath === 1 && !tacFxAmb().fire;
+    // 第二組倒地：指揮站不重複回
+    rng = () => { used++; return r0(); };
+    z.f = 1; z.c = 0;
+    tacFxMayday(B, z, '高溫受困');
+    o.once = TFX.say.filter((x) => !x.u).length === 1;
+    drawTac();
+    clock += 8000;
+    o.fade = tacFxFocus() === 0 && tacFxAmb() === null;
+    paused = false;
+    tacFxSaved(B, r, q);
+    o.saved = TFX.say.some((x) => x.u === r.u && x.L[0].includes(q.cs));
+    // 震動與閃光：提示類不震，關閉後不震
+    TFX.shake = TFX.flash = null;
+    tacFxEvt(B, 'danger', '決策：是否撤出'); tacFxEvt(B, 'danger', 'BLEVE 警戒（槽體）');
+    o.calm = !TFX.shake;
+    tacFxEvt(B, 'danger', tacFlr(B, TAC.vf) + '-1 室爆燃（Backdraft）');
+    o.boom = !!TFX.shake && !!TFX.flash;
+    drawTac(); o.moved = /translate/.test(tcv.style.transform || '');
+    clock += 3000; drawTac(); o.still = !tcv.style.transform;
+    SKYFX.on = false; TFX.shake = TFX.flash = null;
+    tacFxEvt(B, 'collapse', '1F 樓板坍塌');
+    o.off = !TFX.shake && !TFX.flash;
+    // 收尾：先演再出報告；離開畫面時直接出報告；殉職沒有對白
+    const el = document.getElementById('tacRep');
+    B.played = 1; el.hidden = true; q.down = 0;
+    const rep = tacReport(inc, B);
+    o.out = tacOutro(inc, B, rep) && el.hidden;
+    drawTac(); clock += 1000; drawTac(); o.wait = el.hidden && !!TFX.out;
+    S.inc = S.inc.filter((x) => x !== inc);
+    clock += 5000; drawTac();
+    o.rep = !el.hidden && !TFX.out;
+    S.inc.push(inc); TAC.open = true; TAC.id = inc.id; TAC.B = B; el.hidden = true;
+    B.lodd = 1; tacOutro(inc, B, rep);
+    o.lodd = TFX.out.say.length === 0 && Object.keys(tacFxAmb()).length === 0;
+    tacClose();
+    o.leave = !el.hidden && !TFX.out && !tacOutro(inc, B, rep);
+    rng = r0;
+    o.pure = used === 0;
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check(
+  '84. 戰術關鍵時刻：MAYDAY 喊出分隊、代號、樓層與原因，指揮站與 RIT 回話、暫停時切到出事樓層；閃燃爆炸震動可關閉；結案先收尾再出報告，殉職時安靜；不影響模擬',
+  fx84.ok,
+  fx84,
+);

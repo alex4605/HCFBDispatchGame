@@ -6,7 +6,7 @@ import { SFX, sfxNoiseBuf, sfxReady } from './sfx';
 import { type AmbVoice, ambBake, ambRnd, loopNoise, voiceOut } from './sfx-amb-core';
 
 export type AmbKey2 =
-  'radio' | 'crowd' | 'smoke' | 'hydr' | 'rsaw' | 'csaw' | 'boat' | 'rain' | 'wind' | 'phones' | 'desk';
+  'radio' | 'crowd' | 'smoke' | 'hydr' | 'rsaw' | 'csaw' | 'boat' | 'rain' | 'wind' | 'breath' | 'phones' | 'desk';
 
 /** 二階共振器（模擬聲道共鳴峰）：每次呼叫推進一個取樣 */
 function reson(f: number, sr: number, r: number): (x: number) => number {
@@ -354,6 +354,32 @@ function makeWind(ac: AudioContext): AmbVoice {
     set: (a, x) => howl.gain.setTargetAtTime(0.4 + 1.4 * x, a.currentTime, 1),
   };
 }
+// MAYDAY：空氣呼吸器裡急促的呼吸（供氣閥吸氣的嘶聲＋較低的吐氣）
+function makeBreath(ac: AudioContext): AmbVoice {
+  const g = voiceOut(ac);
+  const s = loopNoise(
+    ac,
+    ambBake(ac, 3.6, (ch, sr) => {
+      const rnd = ambRnd(6151);
+      const puff = (t0: number, dur: number, amp: number, k: number): void => {
+        const a = Math.floor(t0 * sr),
+          n = Math.floor(dur * sr);
+        let lp = 0;
+        for (let i = 0; i < n && a + i < ch.length; i++) {
+          lp += (rnd() * 2 - 1 - lp) * k;
+          ch[a + i] += lp * amp * Math.pow(Math.sin((Math.PI * i) / n), 0.7);
+        }
+      };
+      for (const t of [0.05, 1.85]) {
+        puff(t, 0.62, 0.75, 0.75);
+        puff(t + 0.78, 0.8, 1.5, 0.16);
+      }
+    }),
+  );
+  chain(s, filt(ac, 'lowpass', 4200), filt(ac, 'highpass', 220), g);
+  s.start();
+  return { src: [s], g };
+}
 // 119 受理台：其他席位此起彼落的電話鈴（電子顫音，響 1 秒停 2 秒），遠近不一
 function makePhones(ac: AudioContext): AmbVoice {
   const g = voiceOut(ac);
@@ -421,6 +447,7 @@ export const AMB_SPEC2: Record<AmbKey2, [number, (ac: AudioContext) => AmbVoice]
   boat: [0.1, makeBoat],
   rain: [0.1, makeRain],
   wind: [0.1, makeWind],
+  breath: [0.12, makeBreath],
   phones: [0.025, makePhones],
   desk: [0.05, makeDesk],
 };

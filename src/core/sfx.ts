@@ -678,7 +678,7 @@ export function sfxPopHTML(): string {
       '戰術與最放大地圖的車輛警笛（到場關閉），以及分隊準備出勤鈴（救護救助雙音／火警急促鈴）',
       sirOn,
     ) +
-    row('flash', '畫面震動與閃光', '地震時地圖搖晃、雷雨時的閃電', host.SKYFX ? host.SKYFX.on : true) +
+    row('flash', '畫面震動與閃光', '地震搖晃、雷雨閃電，以及戰術畫面的閃燃與爆炸', host.SKYFX ? host.SKYFX.on : true) +
     '</div>' +
     '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div>'
   );
