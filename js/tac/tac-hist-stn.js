@@ -101,7 +101,8 @@ function tacHistDrawStationView(g, W, H, inc, T) {
     const wTxt = ws === 'up' ? '上風' : ws === 'down' ? (sp.indoor ? '下風（室內抗煙）' : '⚠下風露天') : '側風';
     g.fillStyle = '#94a3b8';
     g.font = '11px ' + FONT;
-    g.fillText(
+    tacTxtFit(
+      g,
       sp.ic +
         ' ' +
         sp.name +
@@ -137,6 +138,8 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   }
 
   tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T);
+  tacSkyHistStn(g, inc, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
+  if (TAC_HIST_OUTDOOR) skyScene(g, 'h' + inc.id + sp.id, null, 0.6); // 四角有照明燈
 
   const Bs = tacHistBoards(inc);
 
@@ -163,7 +166,8 @@ function tacHistDrawStationView(g, W, H, inc, T) {
       g.font = '700 10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(
+      tacTxtFit(
+        g,
         '⚠ 分區僅 ' + Math.round(VS.wm) + '×' + Math.round(VS.hm) + ' m，不足 45 m 安全區：旋翼下洗恐吹動鄰區帳篷',
         VS.ax + VS.aw / 2,
         VS.ay + VS.ah - 19,
@@ -185,6 +189,8 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   else if (stnKey === 'family') tacHistStnFamily(g, W, H, inc, T, X);
   else if (stnKey === 'lz') tacHistStnLz(g, W, H, inc, T, X);
 
+  tacSkyHistStnRain(g, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
+
   // 站點視圖底部即時無線電 Chatter 條
   const rY = H - radioH - 6;
   const lastC = HS.chatter && HS.chatter.last;
@@ -200,7 +206,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   g.font = '600 10.5px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(rText, pad + 10, rY + radioH / 2, W - pad * 2 - 20);
+  tacTxtFit(g, rText, pad + 10, rY + radioH / 2, W - pad * 2 - 20);
   g.restore();
 }
 

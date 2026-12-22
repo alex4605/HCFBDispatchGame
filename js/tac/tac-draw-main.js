@@ -172,6 +172,10 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
 
 // 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
 function drawTac() {
+  if (tacOutroDraw()) {
+    tfxShakeStep(performance.now());
+    return;
+  }
   const inc = S.inc.find((i) => i.id === TAC.id);
   const vz = inc && inc.tac ? tacVz(inc) : null;
   if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
@@ -182,6 +186,7 @@ function drawTac() {
     drawTacView();
     tctx.restore();
   } else drawTacView();
+  tacFxFrame();
   tacZoomSync();
 }
 
@@ -213,10 +218,12 @@ function drawTacView() {
   }
   if (inc.hist && inc.hist.view === 'stn') {
     tacHistDrawStationView(g, tW, tH, inc, T);
+    skySceneEnd();
     return;
   }
   if (tacRoadOn(inc)) {
     tacRoadDraw(g, tW, tH, inc, B, T);
+    skySceneEnd();
     return;
   }
   const G = tacGeo(B),
@@ -229,130 +236,38 @@ function drawTacView() {
   g.fillStyle = '#0d1015';
   g.fillRect(0, 0, tW, tH);
   tacDrawSurroundings(g, G, B, T);
+  tacSkyGround(g, inc, B, G, vf);
+  tacRunoffOut(g, B, G, vf);
+  skyCrewStart(g);
+  skyScene(
+    g,
+    't' + inc.id,
+    B.out || vf >= B.F ? null : (x, y) => x > G.bx && y > G.by && x < G.bx + G.bw && y < G.by + G.bh,
+  );
   const TP = tacDrawVehicles(g, inc, B, G, T);
   if (vf >= B.F) tacDrawRoof(g, inc, B, G, L, t, T);
   else tacDrawFloor(g, inc, B, G, L, vf, t, T);
+  tacRunoff(g, B, G, vf);
+  tacFloodDraw(g, B, G);
+  tacSkyLight(g, B, G, vf);
+  tacFireFx(g, B, G, vf);
   tacDrawPoliceSupport(g, inc, B, G, vf, T);
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
+  tacDrawRopes(g, B, G, vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
+  skySceneEnd();
+  tacQuakeDust(g, B, G, vf);
+  tacTicDraw(g, B, G, vf);
+  tacSkyWeather(g, B, G, vf);
   tacDrawFloorSidebar(g, B, G, vf, T);
   tacDrawChatter(g, inc, B, G);
-  // 提示列（手機窄螢幕改為精簡標題，避免桌面鍵鼠提示文字溢出）
-  const isMob = tW <= 680;
-  g.font = (isMob ? '11px ' : '12px ') + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'top';
-  g.fillStyle = 'rgba(236,234,227,.85)';
-  const sq = B.sq.find((q) => q.u === TAC.sq);
-  const titleTxt = B.out
-    ? '場區平面' + (B.wind && (!tacNoFire(B) || B.chem) ? '（' + B.wind.nm + '）' : '')
-    : vf >= B.F
-      ? '屋頂'
-      : tacFlr(B, vf) +
-        ' 平面' +
-        (L.nm ? ' · ' + L.nm : '') +
-        (vf < B.bf ? '（地下室：無對外窗）' : vf === B.bf && L.arcade ? '（1F 騎樓店面）' : '');
-  const hintTxt = isMob
-    ? ''
-    : sq
-      ? TAC.ord
-        ? '【' +
-          sq.cs +
-          '】' +
-          (tacTN(B, TAC.ord) || TAC.ord) +
-          '：' +
-          ((TAC_ORD.find((o) => o[0] === TAC.ord) || [])[3] || '').split('｜')[1] +
-          '（Esc 取消）'
-        : '【' + sq.cs + '】左鍵查房況 · 右鍵／雙擊下智慧指令；選下方指令再左鍵點目標'
-      : '點選小組或車輛（或按 1–9）；左鍵房間查房況；左側／[ ] 切換樓層';
-  const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
-  g.fillText(hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
-  // 坍塌樓層：整層斜線遮罩
-  if (B.cz && B.cz.has(vf)) {
-    g.save();
-    g.beginPath();
-    g.rect(G.bx, G.by, G.bw, G.bh);
-    g.clip();
-    g.fillStyle = 'rgba(60,20,15,.55)';
-    g.fillRect(G.bx, G.by, G.bw, G.bh);
-    g.strokeStyle = 'rgba(255,90,60,.35)';
-    g.lineWidth = 3;
-    for (let k = -G.bh; k < G.bw; k += 22) {
-      g.beginPath();
-      g.moveTo(G.bx + k, G.by + G.bh);
-      g.lineTo(G.bx + k + G.bh, G.by);
-      g.stroke();
-    }
-    g.restore();
-    g.fillStyle = '#ff8a6a';
-    g.font = '700 18px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('樓板坍塌・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
-  }
-  // 樓梯間：前進指揮所（2D 裝備圖示）、消防專用升降機
-  if (vf < B.F) {
-    const r0 = G.r(0);
-    g.font = '600 10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    if (B.fwd && vf === B.fwd.f) {
-      if (tacFwdOK(B)) tacStnDraw(g, 'fwd', r0[0] + r0[2] / 2, r0[1] - 14, T, B);
-      g.fillStyle = tacFwdOK(B) ? '#5dcaa5' : '#9d9a92';
-      g.fillText(
-        '前進指揮所' + (tacFwdOK(B) ? '（瓶 ' + (B.st.air ? '∞' : B.fwd.stock) + '）' : ''),
-        r0[0] + r0[2] / 2,
-        r0[1] - (tacFwdOK(B) ? 27 : 2),
-      );
-    }
-    if (B.elev && vf >= B.bf) {
-      g.fillStyle = B.elOn && vf <= tacElevTop(B) ? '#7db3e8' : '#6b6960';
-      g.textBaseline = 'top';
-      g.fillText(B.elOn && vf <= tacElevTop(B) ? '升降機 ●' : '升降機', r0[0] + r0[2] / 2, r0[1] + r0[3] + 2);
-    }
-  }
-  // 框選框
-  if (TAC.drag && Math.hypot(TAC.drag.x1 - TAC.drag.x0, TAC.drag.y1 - TAC.drag.y0) > 8) {
-    const d = TAC.drag;
-    g.strokeStyle = '#e9a13b';
-    g.lineWidth = 1.5;
-    g.setLineDash([5, 4]);
-    g.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(233,161,59,.08)';
-    g.fillRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
-  }
-  // 事件暫停橫幅
-  if (paused && TAC.pmsg) {
-    g.font = (isMob ? '600 11px ' : '600 12px ') + FONT;
-    const tx = '⏸ ' + TAC.pmsg + (isMob ? '' : '　（空白鍵繼續）'),
-      sideEnd = G.sw > 0 ? G.sx + G.sw + 8 : 8,
-      tw = Math.min(tW - sideEnd - 8, g.measureText(tx).width + 24),
-      bx = Math.max(sideEnd, sideEnd + (tW - sideEnd - tw) / 2),
-      by = tH - 30;
-    g.fillStyle = 'rgba(120,24,20,.9)';
-    g.fillRect(bx, by, tw, 22);
-    g.fillStyle = '#fff';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(tx, bx + tw / 2, by + 11, tw - 10);
-  }
+  tacDrawHint(g, B, G, vf);
+  tacDrawCollapsed(g, B, G, vf);
+  tacDrawStairTags(g, B, G, vf, T);
+  tacDrawDragBox(g);
+  tacDrawPauseBar(g, G);
   tacDrawHoverCard(g, inc, B, G, L, vf);
-  if (B.mayday) {
-    g.fillStyle = 'rgba(226,86,79,' + (0.6 + 0.4 * Math.sin(T * 8)).toFixed(2) + ')';
-    g.font = '700 14px ' + FONT;
-    g.textAlign = 'right';
-    g.fillText(
-      'MAYDAY × ' +
-        B.mayday +
-        '　' +
-        B.sq
-          .filter((q) => q.down)
-          .map((q) => q.cs + ' ' + tacFlr(B, q.f))
-          .join('、'),
-      tW - 10,
-      8,
-    );
-  }
+  tacDrawMaydayLine(g, B, T);
+  tacFxDraw(g, B, G, vf);
 }

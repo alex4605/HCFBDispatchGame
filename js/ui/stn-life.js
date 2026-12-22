@@ -3,7 +3,7 @@
 //       16–18 與 19:30–21 健身、22–06 夜間只有值宿醒著（某些晚上一群人在電腦室打遊戲）
 // 穿著：白天勤務服；傍晚有人換便服；夜裡睡衣；健身穿運動服；出勤才穿現場裝備
 // 洽公民眾：救護紀錄表、申請住警器、交消防防護計畫、問路、帶小朋友看消防車；轄區有火調案時有人來做火災筆錄；
-//          民意高時有人送飲料點心。義消協勤人數依協勤率，年紀依板塊青壯年比例
+//          民意高時有人送飲料點心；隊員的家人帶小朋友來找人見 stn-family.js。義消協勤人數依協勤率，年紀依板塊青壯年比例
 'use strict';
 
 /** 離 (x, y) 最近的分隊 */
@@ -196,6 +196,8 @@ const STN_CIV_WHY = {
 /** 此刻來洽公的民眾（白天約三分之一的時段有人；問路到晚上九點） */
 function stnVisitor(si, life) {
   const { m, hr } = life;
+  const fam = stnFamily(si, life);
+  if (fam) return fam;
   if (hr < 8 || hr >= 21 || life.mode === 'brief' || life.mode === 'roll') return null;
   const slot = Math.floor(m / 35);
   const h = stnLifeHash(si, 'civ' + slot);
@@ -232,6 +234,12 @@ function stnVols(si, life) {
   return out;
 }
 
+/** 看消防車的小朋友站在哪台車旁邊 @returns {number[] | null} */
+function stnKidsAt(L, bays) {
+  const b = bays.find((x) => stnUnitWhere(x.u) === 'home') || bays[0];
+  return b ? [Math.min(L.W - 20, b.cx + b.sz.W / 2 + 7), b.cy + 8] : null;
+}
+
 /** 畫洽公民眾：站在洽公窗口，旁邊一個說明事由的小標籤；帶小朋友的在車庫看車，送點心的手上拎一箱 */
 function stnDrawVisitor(g, L, bays, v, t) {
   const R = L.desk;
@@ -247,10 +255,9 @@ function stnDrawVisitor(g, L, bays, v, t) {
   let px = R.x + 10,
     py = R.y + 18;
   if (v.k === 'kids') {
-    const b = bays.find((x) => stnUnitWhere(x.u) === 'home') || bays[0];
-    if (!b) return;
-    px = Math.min(L.W - 20, b.cx + b.sz.W / 2 + 7);
-    py = b.cy + 8;
+    const at = stnKidsAt(L, bays);
+    if (!at) return;
+    [px, py] = at;
     stnPerson(g, px, py, Math.PI, { i: 11, t, col });
     for (let k = 0; k < v.kids; k++) {
       g.save();

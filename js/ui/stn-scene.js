@@ -8,8 +8,9 @@ function drawStnView() {
   const cv = /** @type {HTMLCanvasElement | null} */ (document.getElementById('stnView'));
   if (!cv || selStn === null) return;
   const si = selStn;
+  const us = stnUnits(si);
   const W = cv.clientWidth || 340,
-    H = STN_H;
+    H = stnViewH(us.length);
   const d = window.devicePixelRatio || 1;
   const pw = Math.round(W * d),
     ph = Math.round(H * d);
@@ -21,10 +22,9 @@ function drawStnView() {
   if (!g) return;
   g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
-  const us = stnUnits(si);
   const st = stnState(si, us);
   const { C, D, Lr } = st;
-  const L = stnKindLayout(stnLayout(W, H), stnKind(si));
+  const L = stnKindLayout(stnLayout(W, H, stnLevels(us.length)), stnKind(si));
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
@@ -49,13 +49,15 @@ function drawStnView() {
   const F = { ...st.F };
   if (life.gameNight) F.gaming = true;
   if (life.mode === 'night') F.cooking = false;
-  const visitor = lead ? null : st.visitor;
+  const visitor = lead ? null : st.visitor,
+    fam = st.visitor && st.visitor.k === 'fam' ? st.visitor : null;
   const vols = st.vols;
 
   g.fillStyle = '#12161c';
   g.fillRect(0, 0, W, H);
   stnKindRoad(g, W, kind);
   const bays = stnDrawGarage(g, L, us, D, floor, t);
+  stnSweep(g, L, bays);
   stnLamp(g, W - 14, L.gy + 8, lampCol, t);
 
   // ── 人員配置（stn-plan.js） ──
@@ -110,7 +112,9 @@ function drawStnView() {
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
   // ── 待命的人 ──
+  const famIn = !!fam && !lead && stnFamTake(fam, ready);
   if (!lead) stnAmbWalk(L, ready, life, t, si);
+  life.con = lead ? '' : stnConNow(si, life, L, ready);
   ready.forEach((s, k) => {
     const [x, y, a, pose, rm, walk, item] = s;
     if (pose === 'shower') {
@@ -129,6 +133,7 @@ function drawStnView() {
     });
     if (pose === 'carry') stnAmbCarry(g, x, y, a, item);
   });
+  stnDrawConsole(g, L, si, life, ready, t);
   // 協勤的義消：交誼廳電視旁，年紀大的白髮
   const volSpk = [];
   const vx0 = L.desk.x + L.desk.w * 0.48 + 44;
@@ -143,7 +148,8 @@ function drawStnView() {
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   stnDrawPets(g, L, life, lead, t, si, us);
   // 洽公標籤畫在貓狗之後，才不會被蓋住
-  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
+  if (fam) stnDrawFamily(g, L, fam, st.life, famIn, !!lead, t);
+  else if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnAmbFront(g, L, P, bays, life, F, t, lead);
   const G = stnGear();
   for (const w of walkers)
@@ -158,7 +164,8 @@ function drawStnView() {
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
   if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) && !lead)
-    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
+    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t, bays, famIn);
+  if (fam && lead) stnFamBye(g, L, fam, st.life, leadP);
 }
 
 function stnDrawRoad(g, W) {
@@ -200,61 +207,130 @@ function stnBackIn(u) {
   }
   return 0.35 * (1 - k) * (1 - k);
 }
-/** 車庫：每輛配屬車一格，車頭朝鐵捲門；回傳各車位 */
+/** 整裝出勤的車警示燈亮起：LED 燈把車庫一閃一閃照紅，舊式旋轉燈才是兩道紅光繞著掃 */
+function stnSweep(g, L, bays) {
+  if (!SKYFX.on) return;
+  g.save();
+  g.beginPath();
+  g.rect(6, L.gy, L.W - 12, L.gh);
+  g.clip();
+  g.globalCompositeOperation = 'lighter';
+  const R = STN_GH * 1.5;
+  for (const b of bays) {
+    if (!stnPrep(b.u) || stnProg(b.u) > 0.97) continue;
+    const y = b.cy - b.sz.L * 0.32,
+      F = skyLamps(b.u, tacUidN(b.u.id)),
+      gr = g.createRadialGradient(b.cx, y, 2, b.cx, y, R);
+    gr.addColorStop(0, 'rgba(255,60,48,.42)');
+    gr.addColorStop(1, 'rgba(255,40,36,0)');
+    g.fillStyle = gr;
+    if (F.an === null) {
+      g.globalAlpha = 0.8 * skyLampK(F);
+      g.fillRect(b.cx - R, y - R, R * 2, R * 2);
+      continue;
+    }
+    g.globalAlpha = 1;
+    for (let k = 0; k < 2; k++) {
+      const a = F.an + k * Math.PI;
+      g.beginPath();
+      g.moveTo(b.cx, y);
+      g.arc(b.cx, y, R, a - 0.3, a + 0.3);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+/** 兩層車庫之間的車道：後層的車由這裡繞出去 */
+function stnDrawLane(g, W, y) {
+  g.fillStyle = '#23272e';
+  g.fillRect(6, y, W - 12, STN_LANE);
+  g.strokeStyle = 'rgba(250,204,21,.4)';
+  g.lineWidth = 1;
+  g.setLineDash([8, 6]);
+  g.beginPath();
+  g.moveTo(74, y + STN_LANE / 2);
+  g.lineTo(W - 24, y + STN_LANE / 2);
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(203,213,225,.6)';
+  g.font = '600 8px ' + FONT;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillText('後層車庫車道', 12, y + STN_LANE / 2);
+  g.fillText('▶', W - 20, y + STN_LANE / 2);
+}
+/** 車庫：每輛配屬車一格，車頭朝鐵捲門；車多的分隊分前後兩層，各有鐵捲門。回傳各車位 */
 function stnDrawGarage(g, L, us, D, floor, t) {
   const W = L.W,
-    gy = L.gy,
-    gh = L.gh;
-  const n = Math.max(1, us.length),
-    rows = n > 10 ? 2 : 1,
-    perRow = Math.ceil(n / rows),
+    n = Math.max(1, us.length),
+    perRow = Math.ceil(n / L.lv),
     bw = (W - 16) / perRow,
-    bh = (gh - 16) / rows,
-    rail = gy + gh - 6;
-  stnRoom(g, 6, gy, W - 12, gh, '', floor);
-  g.strokeStyle = 'rgba(0,0,0,.35)';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(10, gy + gh - 2);
-  g.lineTo(W - 10, gy + gh - 2);
-  g.stroke();
-  if (D.hose) {
-    g.strokeStyle = 'rgba(148,163,184,.55)';
+    bh = STN_GH - 16;
+  for (let r = 0; r < L.lv; r++) {
+    const gy = L.gy + r * (STN_GH + STN_LANE);
+    if (r) stnDrawLane(g, W, gy - STN_LANE);
+    stnRoom(g, 6, gy, W - 12, STN_GH, '', floor);
+    g.strokeStyle = 'rgba(0,0,0,.35)';
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(10, rail);
-    g.lineTo(W - 10, rail);
+    g.moveTo(10, gy + STN_GH - 2);
+    g.lineTo(W - 10, gy + STN_GH - 2);
+    g.stroke();
+    if (!D.hose) continue;
+    g.strokeStyle = 'rgba(148,163,184,.55)';
+    g.beginPath();
+    g.moveTo(10, gy + STN_GH - 6);
+    g.lineTo(W - 10, gy + STN_GH - 6);
     g.stroke();
   }
   const bays = us.map((u, i) => {
     const r = Math.floor(i / perRow),
-      c = i % perRow;
-    const x = 8 + c * bw,
-      y = gy + 6 + r * bh;
-    return { u, x, y, bw, cx: x + bw / 2, cy: y + bh / 2 + 2, sz: stnVehSize(u, bh - 14, Math.min(bw - 10, 26)) };
+      x = 8 + (i % perRow) * bw,
+      gy = L.gy + r * (STN_GH + STN_LANE),
+      y = gy + 6;
+    return {
+      u,
+      r,
+      gy,
+      x,
+      y,
+      bw,
+      cx: x + bw / 2,
+      cy: y + bh / 2 + 2,
+      sz: stnVehSize(u, bh - 14, Math.min(bw - 10, 26)),
+    };
   });
   for (const b of bays) {
-    const { u, x, y, cx, cy, sz } = b;
+    const { u, x, y, gy, cx, cy, sz } = b,
+      rail = gy + STN_GH - 6,
+      top = b.r ? gy - STN_LANE : 0; // 後層的車開到車道為止
     const w = stnUnitWhere(u),
       prep = stnLeave(u),
       back = stnBackIn(u),
       shop = depotNeeds(u);
-    if (y < gy + 10) {
-      const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null ? 1 : 0;
-      g.fillStyle = '#8a8a84';
-      g.fillRect(x + 3, gy - 2, bw - 6, 4 * (1 - up) + 1);
-    }
+    const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null || stnSvcKind(u) === 'wash' ? 1 : 0;
+    g.fillStyle = '#8a8a84';
+    g.fillRect(x + 3, gy - 2, bw - 6, 4 * (1 - up) + 1);
     g.strokeStyle = 'rgba(250,204,21,.32)';
     g.setLineDash([3, 3]);
     g.strokeRect(x + 2, y + 2, bw - 4, bh - 4);
     g.setLineDash([]);
-    if ((w !== 'out' && !shop) || prep || back !== null) {
-      // 全員上車後才開出車庫（stn-plan.js 的人員在進度 84% 前坐好）
-      const pg = prep ? stnProg(u) : 0;
-      const out = back !== null ? back * (cy + bh) : pg > 0.86 ? ((pg - 0.86) / 0.14) * (cy + bh) : 0;
+    const svc = stnSvcKind(u);
+    if (svc) {
       g.save();
       g.beginPath();
-      g.rect(0, 0, W, gy + gh);
+      g.rect(0, top, W, gy + STN_GH - top);
+      g.clip();
+      stnDrawSvc(g, b, y + bh - 2, t);
+      g.restore();
+    } else if ((w !== 'out' && !shop) || prep || back !== null) {
+      // 全員上車後才開出車庫（stn-plan.js 的人員在進度 84% 前坐好）
+      const pg = prep ? stnProg(u) : 0,
+        run = cy - top + bh;
+      const out = back !== null ? back * run : pg > 0.86 ? ((pg - 0.86) / 0.14) * run : 0;
+      g.save();
+      g.beginPath();
+      g.rect(0, top, W, gy + STN_GH - top);
       g.clip();
       stnDrawVeh(g, u, cx, cy, sz, t, out, D.hose ? rail : undefined);
       g.restore();
@@ -270,6 +346,18 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.textBaseline = 'middle';
       g.fillText(String(u.cs).slice(-4), cx, cy - 7);
       g.fillText(depotWaiting(u) ? '🔧 保養廠排隊' : '🔧 保養廠施工', cx, cy + 6);
+    } else if (svc) {
+      // 清消、檢修：車身中段標車號與目前在做什麼
+      const s = svc === 'wash' ? STN_WASH_TXT[stnWashStage(u)] : '隊上檢修',
+        ly = b.cy - (svc === 'wash' ? STN_WASH_OUT * 0.8 : 0);
+      stnBox(g, cx - bw * 0.42, ly - 9, bw * 0.84, 19, 'rgba(15,23,42,.88)', 2);
+      g.textBaseline = 'middle';
+      g.font = '700 ' + Math.min(8, bw * 0.17).toFixed(1) + 'px ' + FONT;
+      g.fillStyle = '#e2e8f0';
+      g.fillText(u.cs, cx, ly - 4, bw * 0.78);
+      g.font = '700 ' + Math.min(7, (bw * 0.78) / s.length).toFixed(1) + 'px ' + FONT;
+      g.fillStyle = '#7dd3fc';
+      g.fillText(s, cx, ly + 5);
     } else if (w === 'fix') {
       g.fillStyle = 'rgba(15,23,42,.6)';
       g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
@@ -324,7 +412,7 @@ function stnPaintGearRack(g, L, hooks, taken, D, bays) {
   stnRoom(g, 6, L.cy0, W - 12, L.ch0, '', 'rgba(255,255,255,.02)');
   hooks.forEach((hs, bi) => {
     const u = bays[bi].u;
-    const cw = Math.min(11, bays[bi].bw / hs.length - 1.5);
+    const cw = Math.min(11, bays[bi].bw / L.lv / hs.length - 1.5);
     hs.forEach((hx, k) => {
       const kit = stnKitOf(u, k),
         K = stnKitLook(kit, G);

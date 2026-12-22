@@ -2,7 +2,7 @@
 // 119 進線提示音、重大事件警報（MAYDAY／閃燃／爆燃／結構／衝突昇階）、無線電重要節點短音，並與警笛（tac-siren.js）共用音量與主開關
 
 export type SfxChannel = 'call' | 'alert' | 'radio' | 'fx' | 'chat';
-export type SfxToggleTarget = SfxChannel | 'siren';
+export type SfxToggleTarget = SfxChannel | 'siren' | 'flash';
 export type SfxNote = readonly [
   startSec: number,
   durSec: number,
@@ -32,6 +32,8 @@ interface LegacyAudioHost {
   sirenSyncGain?: () => void;
   sirenStopAll?: () => void;
   sirenToggle?: () => void;
+  SKYFX?: { on: boolean };
+  skyFxToggle?: () => void;
   chatFlush?: () => void;
 }
 
@@ -245,22 +247,6 @@ export function sfxAlert(kind?: string): void {
       0.1,
     );
   }
-}
-
-/**
- * 分隊派遣音（局長巡視分隊平面圖時才會聽到）：上揚的三段提示音
- * 火警較急（鋸齒波、四段），救護與其他為三段三角波
- */
-export function sfxStation(cls?: string): void {
-  const ac = sfxReady('alert', 2400, 'station');
-  if (!ac) return;
-  const fire = cls === 'red';
-  const base = cls === 'blue' ? 660 : fire ? 520 : 590;
-  const wave: OscillatorType = fire ? 'sawtooth' : 'triangle';
-  const n = fire ? 4 : 3;
-  const notes: SfxNote[] = [];
-  for (let i = 0; i < n; i++) notes.push([i * 0.32, 0.26, base * (1 + i * 0.25), base * (1.12 + i * 0.25), wave, 0.7]);
-  sfxSeq(ac, notes, fire ? 0.08 : 0.1);
 }
 
 /** 無線電重要節點短音（prio=1 里程碑雙響，prio=0 輕微通話提示） */
@@ -595,6 +581,10 @@ export function sfxToggleChannel(ch: string): void {
     if (typeof host.sirenToggle === 'function') host.sirenToggle();
     return;
   }
+  if (ch === 'flash') {
+    if (typeof host.skyFxToggle === 'function') host.skyFxToggle();
+    return;
+  }
   if (ch === 'call' || ch === 'alert' || ch === 'radio' || ch === 'fx' || ch === 'chat') {
     SFX[ch] = !SFX[ch];
     sfxSave();
@@ -672,6 +662,7 @@ export function sfxPopHTML(): string {
       '戰術與最放大地圖的車輛警笛（到場關閉），以及分隊準備出勤鈴（救護救助雙音／火警急促鈴）',
       sirOn,
     ) +
+    row('flash', '畫面震動與閃光', '地震搖晃、雷雨閃電，以及戰術畫面的閃燃與爆炸', host.SKYFX ? host.SKYFX.on : true) +
     '</div>' +
     '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div>'
   );

@@ -80,6 +80,7 @@ function tacTopHTML(inc) {
         '</button>',
     ).join('') +
     '</span>' +
+    (B ? tacTicBtn(B) : '') +
     '<button data-tsnd="1"' +
     (SIREN.on && (typeof SFX === 'undefined' || SFX.on) ? ' class="on"' : '') +
     ' title="快速開關警笛音效（Hi-Lo／Wail／Yelp）">' +

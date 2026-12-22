@@ -12,7 +12,7 @@ function master(ac: AudioContext, g: number): GainNode {
   return m;
 }
 // 濾波後的噪音短擊
-function noiseHit(
+export function noiseHit(
   ac: AudioContext,
   out: AudioNode,
   t: number,
@@ -73,7 +73,7 @@ function thump(ac: AudioContext, out: AudioNode, t: number, f0: number, gain: nu
   o.stop(t + 0.16);
 }
 // 玻璃碎裂：高頻破裂聲＋數十片碎玻璃落地的叮噹聲
-function shatter(ac: AudioContext, out: AudioNode, t: number, seed: number, big: number): void {
+export function shatter(ac: AudioContext, out: AudioNode, t: number, seed: number, big: number): void {
   noiseHit(ac, out, t, 0.18 + 0.12 * big, seed, 'highpass', 2600, 0.7, 0.9, 2.2);
   noiseHit(ac, out, t, 0.08, seed + 5, 'bandpass', 5200, 2.5, 0.6, 1.4);
   let sd = seed;

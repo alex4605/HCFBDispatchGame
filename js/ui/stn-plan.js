@@ -70,7 +70,9 @@ function stnPlan(L, us, C, D, F, life, bays) {
   const hooks = bays.map((b) => {
     const nC = stnCrewN(b.u),
       hs = [];
-    for (let k = 0; k < nC; k++) hs.push(b.x + (b.bw * (k + 0.5)) / nC);
+    // 兩層車庫時，前後兩台車的裝備櫃各佔一半寬
+    const w = b.bw / L.lv;
+    for (let k = 0; k < nC; k++) hs.push(b.x + b.r * w + (w * (k + 0.5)) / nC);
     return hs;
   });
   const walkers = [];
@@ -124,7 +126,12 @@ function stnPlan(L, us, C, D, F, life, bays) {
         a = -Math.PI / 2;
         gear = Math.min(1, (q - 0.42) / 0.2);
       } else {
-        [x, y, a] = stnAlong([[hx, L.gearY], [hx + side * 3, L.cy0 - 2], cab], (q - 0.66) / 0.16);
+        // 前層的車：沿著車格邊線穿過後層，不從別台車上走過去
+        const way =
+          L.lv > 1 && !b.r
+            ? [[hx, L.gearY], [b.x + 1, L.cy0 - 4], [b.x + 1, b.gy + STN_GH - 4], cab]
+            : [[hx, L.gearY], [hx + side * 3, L.cy0 - 2], cab];
+        [x, y, a] = stnAlong(way, (q - 0.66) / 0.16);
         gear = 1;
         walk = true;
       }
@@ -181,7 +188,7 @@ function stnNowHTML(si, us) {
   if (L0.drink) parts.push('休假的人留下來喝兩杯');
   if (L0.stairRun) parts.push('有人穿消防衣自主走樓梯');
   if (st.life.afterFire) parts.push('火場衣物清洗、晾水帶');
-  if (st.visitor) parts.push('洽公：' + st.visitor.why);
+  if (st.visitor) parts.push((st.visitor.k === 'fam' ? '家人來訪：' : '洽公：') + st.visitor.why);
   if (st.vols.length) parts.push('義消 ' + st.vols.length + ' 人協勤');
   parts.push(...outs);
   return '<div class="stn-now">' + parts.map(esc).join('・') + '</div>';

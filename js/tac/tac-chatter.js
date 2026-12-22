@@ -85,6 +85,7 @@ function tacChatterLine(inc, B, T) {
     talk.push('…發生什麼事…', '…救護車來了，讓一下…', '…好可怕喔…', '…不要擠啦…');
     if (!media) rumor.push('…聽說有人死掉了…', '…好像是有人在打架…', '…我同學說是被車撞的…');
   }
+  talk.push(...tacChatMore(B, fire));
   if (media) talk.push('…剛剛發言人有出來講了…', '…記者會說還在搜索…');
 
   let pool;

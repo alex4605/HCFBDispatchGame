@@ -1,6 +1,7 @@
 /* 戰術指揮畫面、管制牌看板、指令列、ICS 架構圖與結案報告 */
 #tac{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 #tac[hidden]{display:none}
+body.tacfx #toastStack{opacity:0;pointer-events:none}
 #tacTop{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;padding:7px 14px;overflow:hidden;white-space:nowrap;background:var(--pnl);border-bottom:1px solid var(--line);flex:none}
 #tacTop .tt{font-size:15px;font-weight:700;color:var(--amb)}
 #tacTop .strat{font-size:12px;color:var(--blu)}

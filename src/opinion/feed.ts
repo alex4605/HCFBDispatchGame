@@ -29,8 +29,8 @@ export function opStripKao(text: string): string {
 /** 死亡、家暴、爆裂物、暴力、OHCA 等嚴肅案件：留言不配顏文字 */
 export function opIsSerious(k: string, kind: OpIncKind, nm?: string): boolean {
   if (kind === 'eod' || kind === 'viol' || kind === 'ohca') return true;
-  if (/^(?:odor|dv|suicide|jump|drown|death|corpse)/.test(k)) return true;
-  return /死|輕生|家暴|親密關係|爆裂物|自殺|墜樓|溺/.test(String(nm || ''));
+  if (/^(?:odor|dv|suic|crisis|selfharm|psych|campus|overdose|doa|shore|drown)/.test(k)) return true;
+  return /死|輕生|家暴|親密關係|爆裂物|自殺|墜樓|溺|殉職/.test(String(nm || ''));
 }
 
 // ===== 案件留言三段組合（開頭＋現場描述＋結尾，依時段與天氣替換） =====
@@ -467,7 +467,7 @@ export function opIsSeriousComment(tgt: OpComment): boolean {
   if (tgt.resiliencePost || tgt.style === 'drill' || tgt.style === 'sighting') return false;
   if (tgt.severePost || tgt.quakeFlood || tgt.familyThanks || tgt.dispatchIssue) return true;
   if (tgt.mood === 'neg') return true;
-  return /OHCA|倒地|壓胸|輕生|家暴|爆裂物|身亡|殉職|報平安|捐款|延誤/.test(tgt.text);
+  return /OHCA|倒地|壓胸|輕生|家暴|爆裂物|身亡|殉職|報平安|捐款|延誤|一路好走|1925|家屬/.test(tgt.text);
 }
 
 /** 依貼文類型、平台來源與嚴肅度選出最適配的回文（零 rng 消耗） */

@@ -1,0 +1,265 @@
+// 分隊日常畫面：家人來訪、交誼廳遊戲機、清消與檢修、保養廠分階段施工；都不能動到模擬
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const daily89 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    let used = 0;
+    const r0 = rng; rng = () => { used++; return r0(); };
+    const g = Object.create(document.createElement('canvas').getContext('2d')); g.getTransform = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+    const W = 340, H = stnViewH(6), L = stnLayout(W, H, 1);
+    const life = (m, mode) => ({ m, hr: Math.floor(m / 60), mode: mode || 'day' });
+    // 家人：爸爸或媽媽來都會有、可帶一到兩個小孩；夜裡與白天不來
+    const day0 = S.day, seen = {};
+    let n = 0, hit = 0, night = 0;
+    for (let d = 0; d < 60; d++) for (let si = 0; si < 6; si++) {
+      S.day = d;
+      for (const m of [970, 1060, 1150]) {
+        const v = stnFamily(si, life(m)); n++;
+        if (!v) continue;
+        hit++; seen[v.why] = 1; seen['k' + v.kids] = 1; seen[v.act] = v;
+        if (stnVisitor(si, life(m)).k !== 'fam') night++;
+      }
+      if (stnFamily(si, life(1300, 'night')) || stnFamily(si, life(700))) night++;
+    }
+    o.fam = seen['媽媽帶小朋友來找爸爸'] && seen['爸爸帶小朋友來找媽媽'] && seen.k1 && seen.k2 && STN_FAM_DO.every((a) => seen[a]) && !night;
+    o.rate = hit / n > 0.08 && hit / n < 0.3;
+    // 稱呼跟著人走；人不在隊時講的是等待的話
+    const vs = STN_FAM_DO.map((a) => seen[a]);
+    o.call = vs.every((v) => ['kid', 'me', 'mate'].every((tag) => [true, false].every((here) =>
+      stnFamLines(v, tag, here).every((l) => l.every((s) => !s.includes('#') && !s.includes(v.mom ? '爸爸' : '媽媽'))))));
+    // 回話的人是被問的那位
+    const spk = [{ x: 0, y: 0, tag: 'mate', rm: 'f', to: 'me' }, { x: 5, y: 0, tag: 'kid', rm: 'f', to: 'me' }, { x: 30, y: 0, tag: 'me', rm: 'f', to: 'me' }];
+    o.to = [0, 1, 2, 3, 4, 5, 6, 7].every((i) => {
+      const key = 'x' + i, a = talkNow(key, i * TALK_PER + 2, spk, () => [['問', '答']], 1), b = talkNow(key, i * TALK_PER + 6, spk, () => [['問', '答']], 1);
+      return !b || b.x === 30 || a.x === 30;
+    });
+    for (const v of vs) for (const here of [true, false]) for (const al of [true, false]) {
+      const li = life(v.at + 30);
+      S.t = ((v.at + 30 - GAME_DAY_START_MIN + 1440) % 1440) / 1440 * DAY_LEN;
+      stnDrawFamily(g, L, v, li, here, al, 1); stnFamTalk(g, L, 0, v, li, here, 1, []); stnFamBye(g, L, v, li, 0.8);
+    }
+    // 遊戲機：每個分隊固定一家，兩家都有；晚上會玩、上午不玩；粉色角色只在 N 家
+    const B = [...Array(12)].map((_, i) => stnConBrand(i));
+    const sofa = [[L.desk.x + 90, L.desk.y + L.desk.h - 16, 0, 'sit', 'desk']], games = new Set();
+    let bad = 0;
+    for (let d = 0; d < 30; d++) for (let si = 0; si < 12; si++) {
+      S.day = d;
+      const c = stnConNow(si, life(1150), L, sofa);
+      if (c) { games.add(c); if (!STN_CON_GAMES[B[si]].includes(c)) bad++; }
+      if (stnConNow(si, life(600), L, sofa) || stnConNow(si, life(1150), L, [])) bad++;
+    }
+    o.con = B.includes('s') && B.includes('n') && !bad && games.size === 6;
+    o.pink = STN_CON_GAMES.n.some((k) => STN_CON_TALK[k].some((l) => l[0].includes('粉色角色'))) && !STN_CON_GAMES.s.some((k) => STN_CON_TALK[k].some((l) => l[0].includes('粉色')));
+    for (const k of [...games, '']) for (const si of [B.indexOf('s'), B.indexOf('n')]) stnDrawConsole(g, L, si, { con: k }, sofa, 1);
+    S.day = day0;
+    // 清消三階段、隊上檢修；送保養廠的不在分隊畫
+    const u = S.units.find((x) => isAmb(x)), f = S.units.find((x) => x.code === '11'), bk = [u.st, u.oosT, u.oosReason, f.st, f.oosT, f.oosReason];
+    u.st = 'oos'; u.oosReason = '清消';
+    const st = [55, 25, 8].map((s) => { u.oosT = s; stnDrawGarage(g, L, [u], {}, '#000', 1); return stnWashStage(u); });
+    f.st = 'oos'; f.oosT = 60; f.oosReason = '';
+    const fx = stnSvcKind(f); stnDrawGarage(g, L, [f], {}, '#000', 1);
+    f.oosReason = '故障送修';
+    o.wash = st.join() === '0,1,2' && stnSvcKind(u) === 'wash' && fx === 'fix' && stnSvcKind(f) === '';
+    // 保養廠：六種原因各三階段，都畫得出來
+    const names = new Set();
+    for (const w in DEPOT_WHY) for (const p of [0, 0.2, 0.5, 0.8, 1]) names.add(w + svcWork(g, { ...f, oosReason: w }, 100, 34, 1, p, 1, 20));
+    o.svc = names.size === 18;
+    [u.st, u.oosT, u.oosReason, f.st, f.oosT, f.oosReason] = bk;
+    // 每一類碎碎念與日常對話都非空
+    o.talk = ['sofa', 'dine', 'con', 'pc', 'gym'].every((k) => stnMutter(0, life(1150), k).length > 2);
+    o.pure = used === 0;
+    rng = r0;
+    o.ok = Object.values(o).every(Boolean);
+    for (const k in o) o[k] = !!o[k];
+    return o;
+  })()`);
+})();
+check(
+  '89. 分隊日常：媽媽／爸爸帶小朋友探班、回話的是被問的人；交誼廳 S 家或 N 家遊戲機；清消三階段、隊上檢修、保養廠六種施工各三階段；不影響模擬',
+  daily89.ok,
+  daily89,
+);
+
+const lines90 = (() => {
+  const sb = createAppSandbox({ seed: 6 });
+  return sb.run(`(() => {
+    const o = {};
+    statsEnsure();
+    const st = JSON.stringify(S);
+    // 每一段 1～4 句、每句不超過 24 字；同一張表沒有重複的開場
+    const all = [], flat = (x) => { if (Array.isArray(x) && typeof x[0] === 'string') all.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(flat); };
+    [STN_LINES, STN_LINES_WHEN, STN_LINES_HOUR, STN_LINES_KIND, STN_LINES_GAG, STN_LINES_CAT, STN_LINES_SUB, STN_LINES_AFTER, STN_LINES_FAM, STN_LINES_VISIT, HQ_TALK, HQ_OFF_TALK, CC_LINES, CC_LINES_WHEN].forEach(flat);
+    const bad = all.filter((l) => l.length > 4 || l.some((s) => !s || s.length > 24));
+    o.shape = !bad.length && all.length > 500;
+    if (bad.length) o.bad = bad.slice(0, 5);
+    const op = all.map((l) => l[0]), dup = op.filter((s, i) => op.indexOf(s) !== i);
+    o.uniq = !dup.length;
+    if (dup.length) o.dup = dup.slice(0, 8);
+    o.long = all.filter((l) => l.length > 2).length > 80;
+    // 三、四句的對話：兩人輪流講完才換下一段，跳著看也接得上
+    const spk = [{ x: 0, y: 0, tag: 'a' }, { x: 20, y: 0, tag: 'a' }], L4 = [['一', '二', '三', '四']];
+    const seq = [1, 6, 11, 16].map((t) => talkNow('t90', t, spk, () => L4, 1));
+    o.turns = seq.map((b) => b && b.s).join('') === '一二三四' && seq[0].x === seq[2].x && seq[1].x === seq[3].x && seq[0].x !== seq[1].x;
+    o.next = talkNow('t90', 21, spk, () => [['新的']], 1).s === '新的';
+    o.alone = talkNow('t90b', 1, spk.slice(0, 1), () => L4, 1) === null;
+    // 老梗：每隊固定兩種、不同隊不一樣
+    const g0 = JSON.stringify(stnGags(0));
+    o.gag = g0 === JSON.stringify(stnGags(0)) && stnGags(3).length === 6 && new Set([...Array(12)].map((_, i) => JSON.stringify(stnGags(i)))).size > 6;
+    // 剛結束的案件：只有附近分隊聊；火警要真的打過火；結果不好時語氣不同；過一陣子就不提
+    const h = { day: S.day, t: S.t, k: 'mfire', ck: 'fire', ok: 1, x: SPOT[0].x[0], y: SPOT[0].x[1], repObj: { grade: 'A' } }, old = statsEnsure().hist;
+    S.stats.hist = [h];
+    const si = stnNearest(h.x, h.y), A = () => stnAfterLines(si);
+    o.after = A() === STN_LINES_AFTER.fire && !stnAfterLines(si + 1).length;
+    h.repObj = null; o.after = o.after && !A().length;
+    h.ok = 0; o.after = o.after && A() === STN_LINES_AFTER.bad;
+    o.quiet = stnTalkLines(si, { mode: 'day', hr: 12, m: 720 }, 'sofa') === STN_LINES_AFTER.bad && stnMutter(si, { mode: 'day', hr: 12, m: 720 }, 'gym').length === STN_MUTTER_QUIET.length;
+    h.t = S.t - DAY_LEN; o.after = o.after && !A().length;
+    S.stats.hist = old;
+    // 看時段與場合
+    const T = (m, tag, mode) => stnTalkLines(0, { mode: mode || 'day', hr: Math.floor(m / 60), m }, tag).map((l) => l[0]).join();
+    o.time = /誰有買早餐/.test(T(430, 'sofa')) && !/誰有買早餐/.test(T(900, 'sofa')) && /衣服褲子先擺好/.test(T(1350, 'sofa')) && /衣服褲子先擺好/.test(T(120, 'sofa')) && /凌晨最怕/.test(T(120, 'duty', 'night')) && !/凌晨最怕/.test(T(700, 'duty'));
+    // 重大傷病不開玩笑、不抱怨
+    const J = [...TURN_LINES.joke, ...TURN_LINES.lo];
+    o.grave = ['lo', 'mid', 'hi'].every((m) => { const l = turnLines(m, { k: 'ohca' }, true, 12); return l.length > 2 && !l.some((s) => J.includes(s)); });
+    o.kids = !!stnKidsAt(stnLayout(340, stnViewH(4), 1), [{ u: S.units[0], cx: 40, cy: 60, sz: { W: 20, L: 60 } }]) && stnKidsAt({}, []) === null;
+    o.pure = JSON.stringify(S) === st;
+    o.ok = ['shape', 'uniq', 'long', 'turns', 'next', 'alone', 'gag', 'after', 'quiet', 'time', 'grave', 'kids', 'pure'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '90. 對話台詞：三四句輪流講完、每隊固定老梗、聊剛結束的案件與時段話題；開場不重複，重大傷病不開玩笑',
+  lines90.ok,
+  lines90,
+);
+
+const city91 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 分類一律完整比對：煮食、倒塌、侷限空間、電擊不能被當成化災或公用設施
+    const kd = (k) => opIncKind({ k });
+    o.kind = !['cook', 'cookodor', 'collapse', 'confined'].some((k) => kd(k) === 'chem') && kd('electro') !== 'util' &&
+      ['co', 'gas', 'nh3leak', 'tanker'].every((k) => kd(k) === 'chem') && kd('powerline') === 'util';
+    // 沒有事時不提；有事才出現，而且不影響模擬
+    S.inc = []; OPINION.hist.length = 0; S.sday = S.sday || {}; S.sday.cur = null; S.sday.sched = null;
+    const news = () => { const r = []; for (let i = 0; i < 12; i++) { S.t = i * 35; r.push(...opinionHeadlines().map((h) => h.text)); } return r.join('\\n'); };
+    const posts = () => { const r = []; for (let i = 0; i < 40; i++) { S.t = i * 35; r.push(...opinionComments().map((c) => c.text)); } return r.join('\\n'); };
+    const n0 = news(), p0 = posts();
+    o.calm = !/保養廠外|派遣台滿線|殉職|第 \\d 波/.test(n0 + p0);
+    S.cc = Object.assign(S.cc || {}, { lateD: S.day, lateN: 4 });
+    o.late = /派遣台滿線/.test(news());
+    S.cc.lateN = 0;
+    const L = S.units.slice(0, 7), was = L.map((u) => u.st);
+    L.forEach((u, i) => { u.st = 'oos'; u.dq = i; });
+    o.depot = /4 輛在保養廠外等車位/.test(news());
+    L.forEach((u, i) => { u.st = was[i]; delete u.dq; });
+    S.sday.cur = { k: 'typhoon', comp: 'storm', ci: 1, name: '測試颱風', lv: 2, t0: 0, end: 1e6 };
+    o.comp = /第 2 波/.test(news());
+    S.sday.cur = null;
+    S.lod = Object.assign(S.lod || {}, { cases: [{ kind: 'lodd', day: S.day }], hist: [] });
+    const nm = news(), pm = posts();
+    o.mourn = /殉職/.test(nm) && /一路好走|鞠躬|站了一分鐘|裝備還掛在/.test(pm);
+    S.lod.cases = [];
+    const st = JSON.stringify(S);
+    const save = S.t; news(); posts(); S.t = save;
+    o.pure = JSON.stringify(S) === st;
+    // 照明索：只有配備的車、路線上有濃煙才拉，煙散了仍留著，離開建物才收
+    let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
+    tacOpen(inc);
+    const B = inc.tac; let q = null;
+    for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
+    o.rope = !!q && carries(S.units.find((u) => u.id === q.u)).includes('照明索') && !B.sq.some((x) => x.code === '16' && tacRopeOn(B, x));
+    if (q) {
+      const smk = [];
+      for (const p of tacRopePath(B, q)) { const x = tacCel(B, p[0], p[1]); smk.push([x, x.s]); x.s = 0; }
+      const q2 = Object.assign({}, q);
+      o.stay = tacRopeOn(B, q) && !tacRopeOn(B, q2);
+      smk.forEach(([x, s]) => { x.s = s; });
+      const task = q.task; q.task = 'rit'; o.stay = o.stay && !tacRopeOn(B, q); q.task = task;
+    }
+    // 燈序：由入口往裡，綠燈的下一顆是紅燈
+    const cols = [], G = { beginPath() {}, arc() {}, fill() { cols.push(this.fillStyle); } };
+    tacRopeLamps(G, [[0, 0], [60, 0], [60, 60]], 8, 0);
+    const seq = cols.filter((_, i) => i % 2).map((c) => (/^rgba\\(74/.test(c) ? 'g' : /^rgba\\(250|^rgba\\(248,250/.test(c) ? 'w' : 'r')).join('');
+    o.seq = seq.startsWith('rwwwgrwwwg');
+    // 背架氣量燈：只有最高級背架
+    o.led = tacAirCol(0.9) !== tacAirCol(0.4) && tacAirCol(0.4) !== tacAirCol(0.1);
+    o.ok = ['kind', 'calm', 'late', 'depot', 'comp', 'mourn', 'pure', 'rope', 'stay', 'seq', 'led'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '91. 輿情跟上現況（保養廠排隊、派遣台滿線、複合災害、悼念），分類不誤判；照明索只在濃煙中拉設、綠燈向出口；背架氣量燈',
+  city91.ok,
+  city91,
+);
+
+const gear92 = (() => {
+  const sb = createAppSandbox({ seed: 11 });
+  return sb.run(`(() => {
+    paused = true;
+    const o = {};
+    // 記錄繪圖指令，比較各等級畫出來是否不同
+    const rec = (f) => {
+      const ops = [], grad = { addColorStop(a, b) { ops.push(a + b); } };
+      const g = new Proxy({}, {
+        get: (t, k) => (k in t ? t[k] : k === 'createRadialGradient' || k === 'createLinearGradient' ? (...a) => (ops.push(a.join()), grad)
+          : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { ops.push(String(k) + a.join()); }),
+        set: (t, k, v) => { ops.push(String(k) + '=' + v); t[k] = v; return true; },
+      });
+      f(g);
+      return ops.join('|');
+    };
+    const uniq = (a) => new Set(a).size === a.length;
+    o.prop = [['search', 4], ['spread', 2], ['cutter', 2], ['detect', 3]].every(([act, n]) =>
+      uniq(Array.from({ length: n }, (_, gl) => rec((g) => tacPProp(g, 7, act, 1.3, gl)))));
+    o.cush = uniq([0, 1, 2].map((l) => rec((g) => tacCushDraw(g, 0, 0, 0, 1, l, 1)))) &&
+      rec((g) => tacCushDraw(g, 0, 0, 0, 0.3, 0, 1)) !== rec((g) => tacCushDraw(g, 0, 0, 0, 1, 0, 1));
+    // 等級來自車輛改造
+    const u16 = S.units.find((u) => u.code === '16'), q = { ty: 'resc', f: -1, c: 0, u: u16.id, vcfg: { ticLv: 3, elecTool: 1, standoffSpec: 1, identMult: 1.8 } }, B = {};
+    const lv = (v, a, pr, x) => tacGearLv(B, Object.assign({}, q, { vcfg: Object.assign({}, q.vcfg, v) }, x || {}), a, pr), id = { l: '化災偵檢' };
+    o.lv = lv({}, 'search') === 3 && lv({}, 'spread') === 1 && lv({ elecTool: 0 }, 'spread') === 0 && lv({ elecTool: 0 }, 'spread', null, { ty: 'eng' }) === undefined &&
+      lv({}, 'detect', id) === 2 && lv({ standoffSpec: 0 }, 'detect', id) === 1 && lv({ standoffSpec: 0, identMult: 1 }, 'detect', id) === 0;
+    // 地圖現場 OHCA：徒手壓胸與 LUCAS 不同，ROSC 後機器停下；不動模擬
+    const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a);
+    const amb = S.units.find((u) => isAmb(u) && u.tp) || S.units.find((u) => isAmb(u));
+    const mk = (pm) => { const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm }); i.log = []; S.inc = [i]; amb.inc = i.id; amb.st = 'work'; amb.at = S.t - 9; amb.x = i.ax; amb.y = i.ay; amb.path = []; i.rev = 1; reindex(); return i; };
+    const i1 = mk({ ohca: true, als: true, cc: 24 }), st0 = JSON.stringify(S);
+    const dr = () => rec((g) => scOhca(g, i1, onScene(i1), 84, (x) => x * 84, (y) => y * 84, false));
+    const vs0 = amb.vstats;
+    amb.vstats = Object.assign({}, vs0, { lucasOn: 0 }); const man = dr();
+    amb.vstats = Object.assign({}, vs0, { lucasOn: 1 }); const mach = dr();
+    i1.pm.ohcaRosc = 1; const rosc = dr(); i1.pm.ohcaRosc = 0;
+    amb.vstats = vs0;
+    o.lucas = man.length > 200 && uniq([man, mach, rosc]) && JSON.stringify(S) === st0;
+    // 生命徵象：非危急不顯示不報；危急報過才看得到；5G 即時顯示
+    const P = emsProtoEnsure().unlocked; delete P.tele5g;
+    const bls = mk({ cc: MED.findIndex((m) => m.lv === 0 && !m.dead), ohca: false, als: false });
+    const D = Object.assign({}, KIND[bls.k]), html = (i) => dMedRescue(i, D) + portraitEmsHTML(i);
+    medReports(bls, '初步評估', amb);
+    o.hid = !!bls.pm.vs1 && vsShown(bls) === null && !html(bls).includes('HR ') && html(bls).includes('非危急不另回報') && !bls.log.some((e) => /HR \\d/.test(e.s));
+    P.tele5g = 1;
+    const seed0 = JSON.stringify(S), h5 = html(bls);
+    o.live = vsShown(bls).live && h5.includes('5G 即時') && h5.includes('HR ') && JSON.stringify(S) === seed0;
+    amb.st = 'go'; o.leave = vsShown(bls) === null; amb.st = 'work';
+    delete P.tele5g;
+    const cr = mk({ cc: MED.findIndex((m) => m.lv === 1), ohca: false, als: true });
+    medReports(cr, '初步評估', amb);
+    o.crit0 = vsShown(cr) === null && html(cr).includes('危急個案會以無線電回報');
+    medReports(cr, '車內照護', amb);
+    o.crit1 = cr.log.some((e) => e.s.includes('危急個案：') && e.s.includes('HR ')) && html(cr).includes('無線電回報') && html(cr).includes('HR ' + cr.pm.vsR.hr);
+    o.ok = ['prop', 'cush', 'lv', 'lucas', 'hid', 'live', 'leave', 'crit0', 'crit1'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '92. 手持器材各等級在現場看得出差別（熱顯像、破壞器材、光譜儀、氣墊、LUCAS）；生命徵象平常不顯示、危急才報、5G 救護車即時顯示',
+  gear92.ok,
+  gear92,
+);

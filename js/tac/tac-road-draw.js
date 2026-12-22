@@ -141,6 +141,8 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     zb = Math.min(G.bot, G.ly(zl) + G.lw / 2);
   g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
+  tacSkyRoadGround(g, G, W);
+  skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRdWreckLayer(g, G, B, T);
   // 交通錐：封閉車道邊界從作業區下游端一路到預警端，上游端斜向收窄
@@ -277,7 +279,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     // 車頭朝下游（對向車道反向）；斜停時車頭偏向封閉車道外側
     g.rotate((G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + ((p.a || 0) * Math.PI) / 180);
     if (d) g.globalAlpha = 0.7;
-    tacVeh(g, u, T, len, wid, 0);
+    tacVehOut(g, u, T, len, wid, 0);
     g.restore();
     // 導引車箭頭燈
     if (role === 'warn' || (R.warnX === p.x && p.x > rd.Z + 30 && !isAmb(u))) {
@@ -299,6 +301,30 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     g.fillText(lab, x, ly);
     TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }
+  // 破壞救援中：油壓要從救助車拉動力管到事故車，電池式不必
+  for (const q of B.sq) {
+    const p = q.task === 'extr' && q.f >= 0 && !q.down ? rd.pos[q.u] : null;
+    if (!p || (q.ty !== 'resc' && !q.usar)) continue;
+    const x = tacCel(B, q.f, q.c),
+      ex = G.sx(0),
+      ey = G.ly(rd.wk.length ? rd.wk[0] : 0);
+    if (tacGearLv(B, q, 'cutter', null) === 0 && x) {
+      const px = G.sx(p.x),
+        py = G.ly(p.ln);
+      for (const [w, col] of [
+        [3, '#111827'],
+        [1.2, '#f59e0b'],
+      ]) {
+        g.strokeStyle = String(col);
+        g.lineWidth = Number(w);
+        g.beginPath();
+        g.moveTo(px, py);
+        g.quadraticCurveTo((px + ex) / 2, Math.max(py, ey) + G.lw * 0.45, ex, ey);
+        g.stroke();
+      }
+    }
+  }
+  tacSkyRoadTop(g, W, G);
   // 上方：說明、範本、縮放；下方：防護狀態與風險等級
   g.textAlign = 'left';
   g.textBaseline = 'middle';

@@ -170,13 +170,12 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // 火勢規模、作業進度與風向（後面多處共用）
     const sev = d.fire ? Math.min(1.7, 0.7 + (inc.pm.area || 60) / 300) : 0.8;
     const prog = Math.min(1, inc.work / inc.dur);
-    const wind = (inc.id * 0.83) % TAU;
-    const wx = Math.cos(wind),
-      wy = Math.sin(wind);
+    const [wx, wy] = skyWind(inc);
     // 災點：火焰與濃煙
     scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy);
     // 車輛
     scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
+    scOhca(g, inc, crew, c, X, Y, onMap);
     // 車輛警示燈地面光暈
     scBeaconGlow(g, crew, nf, c, X, Y);
     // 階段專屬作業特效

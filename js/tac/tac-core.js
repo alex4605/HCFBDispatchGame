@@ -622,7 +622,7 @@ function tacBackdraft(inc, B, x, dmg, how, extra) {
   tacSfx(B, 'bd');
   radio(inc, '安全官', tacNm(B, x.f, x.c) + (how || '') + '發生爆燃（Backdraft）！');
   B.bdN = (B.bdN || 0) + 1;
-  tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '爆燃（Backdraft）', 1);
+  tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '爆燃（Backdraft）', 1, [x.f, x.c]);
   for (const q of B.sq) {
     const near = q === extra || (tacIn(q) && q.f === x.f && (q.c === x.c || B.L.N[x.c].nb.includes(q.c)));
     if (near && q.ty !== 'robot' && !q.down) {

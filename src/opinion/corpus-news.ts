@@ -1,5 +1,6 @@
 // 港都日常無關消防之新聞跑馬燈語料庫（戰南北、隱藏美食邪教論戰、濕度髮型災情、無俚頭協尋、都市奇聞，零 rng 消耗）
 
+import { OP_CIVIC_NEWS_FRESH } from './corpus-fresh';
 import { OP_CIVIC_NEWS_B } from './corpus-news-b';
 import type { OpCivicNewsItem, OpSeasonKey, OpSeasonNewsItem, OpSpecialNewsItem } from './types';
 
@@ -564,6 +565,7 @@ export const OP_CIVIC_NEWS: readonly OpCivicNewsItem[] = [
   },
 
   ...OP_CIVIC_NEWS_B,
+  ...OP_CIVIC_NEWS_FRESH,
 ];
 
 /** 媒體關係良好時偶爾刊登的消防局正面新聞專題（媒體信任度低時不出現） */

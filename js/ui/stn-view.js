@@ -124,8 +124,10 @@ function stnViewHTML(si) {
     '</div>' +
     (sp.n === '成德' ? '<button data-stnhq="back" class="trfold" style="margin:0 0 6px">🏛 回局本部</button>' : '') +
     '<div class="stnwrap"><canvas id="stnView" width="340" height="' +
-    STN_H +
-    '"></canvas></div>' +
+    stnViewH(us.length) +
+    '" style="height:' +
+    stnViewH(us.length) +
+    'px"></canvas></div>' +
     stnNowHTML(si, us) +
     '<div class="stn-grid">' +
     '<div><i>編制／現員</i><b class="mono">' +
@@ -193,7 +195,7 @@ function stnViewHTML(si) {
 
 // ── 共用：擺設條件與出勤判斷（繪製在 stn-draw.js） ──
 
-/** 平面圖畫布高度（px） */
+/** 平面圖畫布高度（px）；車庫兩層時見 stnViewH */
 const STN_H = 500;
 
 /** 會隨玩家作為改變的擺設 */

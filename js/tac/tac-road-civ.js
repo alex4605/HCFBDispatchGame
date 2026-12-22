@@ -192,6 +192,7 @@ function tacRdCivCar(g, k, len, wid, col, o) {
       g.fill();
     }
   }
+  skyCar(g, 'civ', len, wid, SKY_CIV_H[k] || 0);
 }
 
 /** 事故分布構造名稱（場景生成時寫在 B.L.crash） */

@@ -128,6 +128,7 @@ const SIREN = {
     }
   })(),
 };
+Object.assign(globalThis, { SIREN }); // const 不會掛上全域物件，音效設定面板從這裡讀開關狀態
 function sirenToggle() {
   SIREN.on = !SIREN.on;
   try {
@@ -574,6 +575,7 @@ function sirenAmbStn(si) {
     prep++;
     if (!sirenEngOn.has(u.id)) {
       sirenEngOn.add(u.id);
+      sfxRollDoor();
       sfxEngineStart(((u.id % 5) - 2) / 4);
     }
   }
@@ -640,6 +642,7 @@ function sirenAmb(live) {
   const stn = live && !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
   if (!live || (TAC.open && !(B && B.cells))) {
     sirenEngOn.clear();
+    sfxAmbMuffle(false);
     sfxAmbTick(null);
     return;
   }
@@ -647,14 +650,21 @@ function sirenAmb(live) {
   const now = performance.now();
   if (now - sirenAmbT < 250) return;
   sirenAmbT = now;
+  const fx = B ? tacFxAmb() : null;
+  if (fx) {
+    sfxAmbTick(fx);
+    return;
+  }
   const lv = B ? sirenAmbTac(B) : stn ? sirenAmbStn(selStn) : sirenAmbMap();
-  sfxAmbTick(sirenAddWx(lv, stn));
+  const all = sirenAddWx(lv, stn);
+  if (!B) sfxAmbMuffle(false);
+  sfxAmbTick(B ? tacSmokeAmb(B, all) : all);
 }
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {
   const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
   const live = SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !mgmtHeld();
-  sirenAmb(!paused && !mgmtHeld());
+  sirenAmb((!paused && !mgmtHeld()) || tacFxFocus() > 0);
   if (!live) {
     for (const [k, o] of [...SIREN.v]) if (!k.startsWith('preview-')) sirenKill(k, o);
     return;

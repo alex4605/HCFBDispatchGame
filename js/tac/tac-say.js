@@ -401,6 +401,15 @@ Object.assign(TAC_SAY, {
  * @param {any} B @param {Squad} q @param {string} k @returns {string[]}
  */
 function tacSayLines(B, q, k) {
+  const own = tacSayBase(B, q, k);
+  if (!B || !own.length) return own;
+  const more = tacSayCtx(B, q, k),
+    nf = tacNoFire(B);
+  const ok = more.filter((s) => (!nf || !TAC_SAY_FIRE.test(s)) && (q.line || !TAC_SAY_LINE.test(s)));
+  return ok.length ? own.concat(ok) : own;
+}
+/** 依任務與現場類型的句子（不含當下處境） @param {any} B @param {Squad} q @param {string} k @returns {string[]} */
+function tacSayBase(B, q, k) {
   const base = TAC_SAY[k] || [];
   if (!B) return base;
   const nf = tacNoFire(B),
@@ -421,16 +430,17 @@ function tacSayLines(B, q, k) {
   return base.filter((s) => !TAC_SAY_FIRE.test(s) && (q.line || !TAC_SAY_LINE.test(s)));
 }
 
-/** 冒一句對話泡泡；同一組至少間隔 12 秒，不連續講同一句 @param {Squad} q @param {string} k @param {any} B */
+/** 各現場最近講過的句子，避免翻來覆去同幾句 @type {WeakMap<object, string[]>} */
+const TAC_SAID = new WeakMap();
+/** 冒一句對話泡泡；同一組至少間隔 12 秒，現場最近講過的句子先跳過 @param {Squad} q @param {string} k @param {any} B */
 function tacSay(q, k, B) {
   if (q.sayT && S.t - q.sayT < 12) return;
   const a = tacSayLines(B, q, k);
   if (!a.length) return;
   q.sayT = S.t;
-  // 現場已經有人剛講過同一句：換下一句
-  const last = B ? B.sayL : '';
+  const said = (B && TAC_SAID.get(B)) || [];
   let i = Math.floor(rng() * a.length);
-  if (a[i] === last) i = (i + 1) % a.length;
-  if (B) B.sayL = a[i];
+  for (let n = 1; n < a.length && said.includes(a[i]); n++) i = (i + 1) % a.length;
+  if (B) TAC_SAID.set(B, [a[i], ...said].slice(0, 10));
   q.say = { s: a[i], t: performance.now() };
 }

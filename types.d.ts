@@ -746,7 +746,6 @@ interface ScenarioMeta {
 /** 戰術指揮現場狀態（B，inc.tac） */
 interface TacticalState {
   /** 現場最近一句對話泡泡（避免連續重複） */
-  sayL?: string;
   /** 總樓層數（含地下室） */
   F: number;
   /** 地下室層數（也是 1F 的索引） */
@@ -893,6 +892,8 @@ interface TacticalUIState {
   hits: any[];
   spd: number;
   autoPause: boolean;
+  /** 熱顯像視角開關 */
+  tic?: boolean;
   ms: Array<number | string>;
   vf?: number;
   tab?: string;
@@ -1866,7 +1867,6 @@ declare function rng(): number;
 declare function rngFresh(): number;
 
 // core/sfx.ts
-declare const SFX_KEY: string;
 declare const SFX: {
   on: boolean;
   vol: number;
@@ -1905,22 +1905,12 @@ declare const SFX_PTT_SPEC: {
   bpFreq: number;
   bpQ: number;
 };
-declare function sfxSave(): void;
 declare function sfxCtx(): AudioContext | null;
-declare function sfxUnlock(): void;
-declare function sfxReady(ch?: 'call' | 'alert' | 'radio' | 'fx' | 'chat', cdMs?: number, cdKey?: string): AudioContext | null;
-declare function sfxNoiseBuf(ac: AudioContext, durSec: number, seed0: number, decayPow?: number): AudioBuffer;
-declare function sfxSeq(
-  ac: AudioContext,
-  notes: ReadonlyArray<readonly [number, number, number, number?, OscillatorType?, number?]>,
-  baseGain?: number,
-): void;
 declare function sfxCall(lv: number, cat?: string, n?: number): void;
 declare function sfxCallNotes(one: readonly (readonly [number, number, number, number?, OscillatorType?, number?])[], n?: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;
-declare function sfxStation(cls?: string): void;
 declare function sfxPtt(kind?: string): void;
 declare function sfxLowAir(): void;
 declare function sfxBreach(): void;
@@ -1942,6 +1932,11 @@ declare function sfxGun(kind?: string, n?: number, pan?: number): void;
 declare function sfxDog(kind?: string, pan?: number): void;
 declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
+declare function sfxBlast(big?: number, far?: boolean): void;
+declare function sfxCollapse(big?: number, far?: boolean): void;
+declare function sfxQuake(big?: number): void;
+declare function sfxRollDoor(): void;
+declare function sfxAmbMuffle(on: boolean): void;
 declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
 declare function sfxAmbTick(
   lv: {
@@ -1968,15 +1963,10 @@ declare function sfxAmbTick(
     desk?: number;
   } | null,
 ): void;
-declare function sfxAmbStop(): void;
 declare function sfxRescue(): void;
 declare function sfxClear(): void;
-declare function sfxSetMaster(on: boolean): void;
-declare function sfxSetVol(v: number | string): void;
-declare function sfxToggleChannel(ch: string): void;
 declare function sfxSyncHeaderBtn(): void;
 declare function sfxPopHTML(): string;
-declare function sfxPopRender(): void;
 declare function sfxPopToggle(): void;
 declare function sfxPopClose(): void;
 
@@ -2001,26 +1991,15 @@ declare const CHAT_STRESS_SPEC: ReadonlyArray<{
   pauseMul: number;
   volBoost: number;
 }>;
-declare const CHAT_CRIT_RE: RegExp;
-declare const CHAT_URG_RE: RegExp;
-declare const CHAT_VOW: ReadonlyArray<readonly [number, number, number]>;
-declare const CHAT_TONE: ReadonlyArray<readonly [number, number, number]>;
-declare function chatHash(str: string): number;
 declare function chatStress(
   s: string,
   opt?: { bg?: boolean; strat?: number; urgent?: boolean; stress?: number } | null,
 ): 0 | 1 | 2;
-declare function chatVoice(cs?: string): { f0: number; rate: number; fk: number };
-declare function chatSyllables(
-  s: string,
-  seed?: number,
-): Array<{ p?: number; v?: number; tn?: number; c?: boolean; d?: number }>;
 declare function chatSpeak(
   cs: string,
   s: string,
   opt?: { bg?: boolean; strat?: number; urgent?: boolean; stress?: number } | null,
 ): number;
-declare function chatPump(): void;
 declare function chatSay(
   cs?: string,
   s?: string,
@@ -2030,9 +2009,6 @@ declare function chatFlush(): void;
 
 // ui/dom.ts
 declare function $(id: string): any;
-declare function sameKey(a: HTMLElement, b: HTMLElement): boolean;
-declare function patchEl(a: Element, b: Element): void;
-declare function patchKids(a: Node, b: Node): void;
 declare function morph(el: Element | null, html: string): void;
 
 // ui/toast.ts & ui/density.ts & ui/host.ts
@@ -2043,7 +2019,6 @@ declare function uiToast(
   durationMs?: number,
 ): void;
 declare function uiDensityGet(): 'comfortable' | 'compact';
-declare function uiDensitySet(mode: 'comfortable' | 'compact', silent?: boolean): 'comfortable' | 'compact';
 declare function uiDensityToggle(): 'comfortable' | 'compact';
 declare function registerUiHost(host: Record<string, any>): void;
 
@@ -2055,8 +2030,6 @@ declare function helpToggle(): void;
 declare function migrateStorageKeys(store?: Storage | null): number;
 /** localStorage 是否可讀寫（src/core/storage.ts） */
 declare function storageAvailable(): boolean;
-/** 戰略模式速度（src/sim/speed.ts） */
-declare const SIM_SPEEDS: readonly [1, 2, 4];
 declare function getSimSpeed(): 1 | 2 | 4;
 declare function setSimSpeed(v: number): 1 | 2 | 4;
 declare function stepSimSpeed(dir: 1 | -1, cycle?: boolean): 1 | 2 | 4;
@@ -2083,7 +2056,6 @@ declare function legacyActs(): {
   term: number;
 };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
-declare function legacyNew(shift: number, seed: string): boolean;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{
   k: string;
@@ -2121,7 +2093,6 @@ type HistPhaseEvent =
   | { t: 'svStart'; sp: HistSpace }
   | { t: 'svDone'; sp: HistSpace; fail: boolean }
   | { t: 'built'; sp: HistSpace; k: string };
-declare const TAC_HIST_PRE: readonly string[];
 declare const TAC_HIST_SETUP_T: Readonly<Record<string, number>>;
 declare const TAC_HIST_SV_MAX: number;
 declare const TAC_HIST_AUTO_DECLARE_T: number;
@@ -2131,20 +2102,14 @@ declare function tacHistLocked(h: { lv?: number } | null | undefined, k: string)
 declare function tacHistSvOf(sp: HistSpace | null | undefined): 0 | 1 | 2 | 3;
 declare function tacHistRdy(sp: HistSpace | null | undefined, k: string): number;
 declare function tacHistSvDur(sp: HistSpace): number;
-declare function tacHistSetupDur(sp: HistSpace, k: string): number;
 declare function histSvFail(incId: number | string, sp: HistSpace): boolean;
 declare function histEscRec(o: { secs: number; vic: number; staged: number; big: boolean; t: number }): boolean;
 declare function histSvBegin(sp: HistSpace): void;
 declare function histSvActive(spaces: readonly HistSpace[]): number;
 declare function histPhaseAdvance(incId: number | string, spaces: HistSpace[], queue: string[], dt: number): HistPhaseEvent[];
-declare function helpHTML(): string;
-declare function helpRender(): void;
 
 // ui/cmd-palette.ts
 declare var cmdPaletteOn: boolean;
-declare function cmdPaletteOpen(): void;
-declare function cmdPaletteClose(): void;
-declare function cmdPaletteToggle(): void;
 
 // sim/traffic.ts
 interface Unit {
@@ -2176,7 +2141,6 @@ interface Unit {
 declare function roadNameAt(x: number, y: number, onHw?: boolean): string;
 declare var mapTrafficOn: boolean;
 declare function registerTrafficWorld(adapter: Record<string, any>): void;
-declare function trafficReset(): void;
 declare function trafficRebuildGrid(instant?: boolean): void;
 declare function trafficStep(dt: number): void;
 declare function trafficPhase(simTime?: number): {
@@ -2237,7 +2201,6 @@ declare function toggleMapTrafficOn(): boolean;
 
 // sim/acct.ts
 declare const ACCT_CAT: Readonly<Record<string, readonly [string, '收入' | '支出' | '收支']>>;
-declare const ACCT_KEEP: number;
 declare function registerAcctState(getter: () => { day: number; acct?: GameState['acct'] } | null): void;
 declare function acctLog(cat: string, amt: number): void;
 declare function acctSum(c: Record<string, number> | null | undefined): { inc: number; out: number; net: number };
@@ -2250,8 +2213,6 @@ declare const OPINION: {
   feedKey: string;
   built: boolean;
 };
-declare const OP_USERS: ReadonlyArray<readonly [string, string]>;
-declare const OP_USERS_BY_CAT: Readonly<Record<string, ReadonlyArray<readonly [string, string]>>>;
 declare const OP_CIVIC_NEWS: ReadonlyArray<{ tag: string; cat: string; tod: string; text: string }>;
 declare const OP_CIVIC_COMMENTS: ReadonlyArray<{
   cat: string;
@@ -2262,12 +2223,6 @@ declare const OP_CIVIC_COMMENTS: ReadonlyArray<{
 }>;
 declare const OP_REPLY_POOLS: Record<string, readonly string[]>;
 declare function opPickReply(tgt: Record<string, any>, activeIds: ReadonlySet<number>, seed: string): string;
-declare const OP_MEDIA_GOOD_NEWS: ReadonlyArray<{ tag: string; lv: string; text: string }>;
-declare const OP_MEDIA_GOOD_COMMENTS: readonly string[];
-declare const OP_VOL_NEWS: ReadonlyArray<{ tag: string; lv: string; text: string }>;
-declare const OP_VOL_COMMENTS: readonly string[];
-declare const OP_SEASON_NEWS: Readonly<Record<string, ReadonlyArray<{ tag: string; text: string }>>>;
-declare const OP_SEASON_COMMENTS: Readonly<Record<string, ReadonlyArray<{ mood: string; text: string }>>>;
 declare function opinionReset(): void;
 declare function opinionEvent(
   type: string,
@@ -2283,8 +2238,6 @@ declare function opinionHeadlines(): Array<Record<string, any>>;
 declare function opinionComments(slotOverride?: number): Array<Record<string, any>>;
 declare function opinionFeedTick(): Array<Record<string, any>>;
 declare function opinionStatusLevel(): 'ok' | 'warn' | 'crit';
-declare function opinionNewsHTML(items: ReadonlyArray<Record<string, any>>): string;
-declare function opinionFeedHTML(comments: ReadonlyArray<Record<string, any>>): string;
 declare function opinionUpdate(): void;
 declare function opinionToggle(): void;
 declare function registerOpinionHost(host: Record<string, any>): void;

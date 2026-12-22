@@ -8,13 +8,38 @@ export interface AmbVoice {
   set?: (ac: AudioContext, x: number, p: number) => void;
 }
 let ambOut: GainNode | null = null;
+let ambLp: BiquadFilterNode | null = null;
+let muffled = false;
 export function ambMaster(ac: AudioContext): GainNode {
   if (!ambOut) {
     ambOut = ac.createGain();
-    ambOut.connect(ac.destination);
+    ambLp = ac.createBiquadFilter();
+    ambLp.type = 'lowpass';
+    ambLp.frequency.value = 20000;
+    ambOut.connect(ambLp);
+    ambLp.connect(ac.destination);
   }
   ambOut.gain.setTargetAtTime(SFX.vol, ac.currentTime, 0.1);
   return ambOut;
+}
+/** 爆炸後耳朵悶住：環境音高頻先被蓋掉，sec 秒後慢慢恢復 */
+export function ambDuck(ac: AudioContext, sec: number): void {
+  if (!ambLp) return;
+  const f = ambLp.frequency,
+    t = ac.currentTime;
+  f.cancelScheduledValues(t);
+  f.setValueAtTime(260, t);
+  f.setValueAtTime(260, t + sec);
+  f.exponentialRampToValueAtTime(muffled ? 900 : 20000, t + sec + 2.5);
+}
+/** 戴面罩身在濃煙裡：環境音高頻一直悶著，離開後恢復 */
+export function sfxAmbMuffle(on: boolean): void {
+  if (on === muffled || !ambLp || !ambOut) return;
+  muffled = on;
+  const f = ambLp.frequency,
+    t = ambOut.context.currentTime;
+  f.cancelScheduledValues(t);
+  f.setTargetAtTime(on ? 900 : 20000, t, 0.35);
 }
 /** 已建立的總輸出（還沒建立時為 null） */
 export function ambOutNode(): GainNode | null {

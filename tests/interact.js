@@ -14,5 +14,6 @@ require('./interact/06-duty-water-crash');
 require('./interact/07-scene-lore');
 require('./interact/08-staffing');
 require('./interact/09-rtf-hazard');
+require('./interact/10-stn-daily');
 
 summary();

@@ -243,6 +243,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
       g.restore();
     }
   }
+  skyCar(g, id, len, wid, tier === 'patrol' ? 0 : tier === 'swat' || isMil ? 1 : 2, tier === 'patrol');
 }
 
 // SUV 型警車（車頭朝 +x）：白色車身、深藍短引擎蓋與尾門、長車頂＋車頂行李架、後座側窗、車側藍色飾條與「警察」字樣

@@ -176,6 +176,9 @@ export interface OpUnitLike {
   volG?: unknown;
   trainee?: number | boolean;
   gone?: boolean | number;
+  /** 送進保養廠的時間（在廠或排隊中才有） */
+  dq?: number;
+  cfg?: { body?: { chassis?: number } };
   awayTo?: string | null;
 }
 
@@ -299,7 +302,14 @@ export interface OpGameStateLike {
     need?: Array<{ c: string; n?: number }>;
   }>;
   sday?: {
-    cur?: { k: string; lv?: number; t0?: number; prep?: Record<string, number | boolean> } | null;
+    cur?: {
+      k: string;
+      comp?: string;
+      ci?: number;
+      lv?: number;
+      t0?: number;
+      prep?: Record<string, number | boolean>;
+    } | null;
     sched?: {
       k: string;
       lv?: number;
@@ -316,12 +326,19 @@ export interface OpGameStateLike {
   money?: number;
   pub?: { v?: number };
   hr?: { morale?: number; emtp?: string };
-  cc?: { disp?: number; nurse?: number };
+  cc?: { disp?: number; nurse?: number; lateD?: number; lateN?: number };
+  depotLv?: number;
+  depotBuild?: { lv: number; done: number };
+  council?: {
+    cur?: { day: number; rate: number; late: number; good: number; ans?: string; worst?: { si: number } | null } | null;
+  };
+  lod?: { cases?: Array<{ kind?: string; day?: number }>; hist?: Array<{ kind?: string; day?: number }> };
+  duties?: Array<{ rt?: string; unit?: number | null }>;
   stats?: { tot?: { tac?: number; ok?: number } };
   term?: { n?: number; yr?: number };
   visit?: { tot?: number; meal?: Record<number, number> };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
-  fi?: { cases?: Array<{ st?: string }> };
+  fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };
   gear?: { fire?: { suit?: string } };
   emsFar?: Array<{ t: number; day: number; si: number; h: string; ok: number; pol: number; addr: string }>;
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string } | null;

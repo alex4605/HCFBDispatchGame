@@ -21,7 +21,8 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
   g.font = '700 11px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(
+  tacTxtFit(
+    g,
     '🅿 集結區（' + TAC_SDN[HS.stageSide] + '側 · 待命 ' + staged.length + ' 車' + volTxt + '）',
     pad + 10,
     dockY + 14,
@@ -63,7 +64,7 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
       g.font = '600 9.5px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(u.cs, ux + slotW / 2, bayY + bayH - 2, slotW - 8);
+      tacTxtFit(g, u.cs, ux + slotW / 2, bayY + bayH - 2, slotW - 8);
     }
   } else {
     g.fillStyle = '#94a3b8';
@@ -71,7 +72,8 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const rStat = R.metrics ? R.metrics.status : '';
-    g.fillText(
+    tacTxtFit(
+      g,
       '🚑 ' +
         rStat +
         ' · 二檢 ' +
@@ -100,7 +102,8 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
   g.font = '700 10.5px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(
+  tacTxtFit(
+    g,
     '📦 氣' + Math.round(L.air) + '% · 醫' + Math.round(L.med) + '% · 飲' + Math.round(L.rehab) + '%',
     lx + 10,
     dockY + 14,
@@ -112,7 +115,7 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
       : '尚未設氣瓶暨輜重區';
   g.fillStyle = ld && ld.warnFar ? '#fbbf24' : '#94a3b8';
   g.font = '600 9.5px ' + FONT;
-  g.fillText(distLine, lx + 10, dockY + 31, logiW - 20);
+  tacTxtFit(g, distLine, lx + 10, dockY + 31, logiW - 20);
 
   const sbH = 22,
     sbY = dockY + dockH - sbH - 6,
@@ -167,6 +170,39 @@ function tacHistFit(g, s, w) {
   const arr = Array.from(s);
   while (arr.length > 1 && g.measureText(arr.join('') + '…').width > w) arr.pop();
   return arr.join('') + '…';
+}
+
+/**
+ * 寫一行不超過 w 的字：太長先等比例縮小字級（最多縮到八成），還是放不下才截斷加「…」
+ * @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y @param {number} w
+ */
+function tacTxtFit(g, s, x, y, w) {
+  const n = g.measureText(s).width;
+  if (!(n > w)) return g.fillText(s, x, y);
+  const f = g.font;
+  g.font = f.replace(/([\d.]+)px/, (_, p) => Math.max(p * 0.8, (p * w) / n).toFixed(2) + 'px');
+  g.fillText(tacHistFit(g, s, w), x, y);
+  g.font = f;
+}
+
+/**
+ * 寫一行；放不下就縮小一點折成兩行，回傳第二行多占的高度（一行就放得下時為 0）
+ * @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y @param {number} w
+ */
+function tacTxt2(g, s, x, y, w) {
+  if (g.measureText(s).width <= w * 1.25) {
+    tacTxtFit(g, s, x, y, w);
+    return 0;
+  }
+  const f = g.font,
+    arr = Array.from(s);
+  g.font = f.replace(/([\d.]+)px/, (_, p) => Math.max(8, p * 0.85).toFixed(1) + 'px');
+  let n = arr.length;
+  while (n > 1 && g.measureText(arr.slice(0, n).join('')).width > w) n--;
+  g.fillText(arr.slice(0, n).join(''), x, y - 1);
+  g.fillText(tacHistFit(g, arr.slice(n).join('').trim(), w), x, y + 10);
+  g.font = f;
+  return 10;
 }
 
 // ===== 總覽畫布點擊、拖放站點與手拉路線互動 =====

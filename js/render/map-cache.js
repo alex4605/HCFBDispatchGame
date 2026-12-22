@@ -13,6 +13,7 @@ let mapViewC = 0; // 上一幀的比例
 function mapBgReset() {
   bgScale = 0;
   MAP_VIEW.c = 0;
+  SKY_CACHE.ok = false;
 }
 
 /** 貼上放大底圖；比例還在變動時回傳 false，由呼叫端直接繪製 @param {number} c */

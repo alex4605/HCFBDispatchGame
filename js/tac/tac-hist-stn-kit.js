@@ -34,6 +34,10 @@ function tacHistFitW(wm, V) {
 /** @type {{ x: number, y: number } | null} */
 let TAC_HIST_GATE = null;
 let TAC_HIST_OUTDOOR = false;
+/** 場地裡的車：露天場地才受夜色與雨影響 @param {number[]} d 車長、車寬 */
+function tacHistVeh(g, u, T, d) {
+  (TAC_HIST_OUTDOOR ? tacVehOut : tacVeh)(g, u, T, d[0], d[1], 0);
+}
 // 露天站點支援設備（真實尺寸）：拖車式照明燈塔 3×1.5 m、發電機 2.5×1.2 m（含電纜）、流動廁所 1.2×1.2 m ×2
 function tacHistDrawSupportKit(g, x0, y0, T, seed) {
   const M = (m) => m * TAC_HIST_PPM;
@@ -302,7 +306,7 @@ function tacHistDrawStagingLoose(g, R, units, T, ppm, gate, hits) {
     g.save();
     g.translate(vx, vy);
     g.rotate(Math.PI / 2 + ja);
-    tacVeh(g, u, T, d[0], d[1], 0);
+    tacHistVeh(g, u, T, d);
     g.restore();
     g.fillStyle = 'rgba(2,6,23,.78)';
     g.font = '700 9.5px ' + FONT;
@@ -387,7 +391,7 @@ function tacHistDrawStagingLined(g, R, units, T, ppm, hits) {
     g.save();
     g.translate(x, vy);
     g.rotate(row.r ? -Math.PI / 2 : Math.PI / 2);
-    tacVeh(g, u, T, d[0], d[1], 0);
+    tacHistVeh(g, u, T, d);
     g.restore();
     g.fillStyle = 'rgba(2,6,23,.78)';
     g.fillRect(x - span * stW * 0.5 + 1, row.r ? yTop + stD - 13 : yTop + 1, span * stW - 2, 12);
@@ -395,7 +399,7 @@ function tacHistDrawStagingLined(g, R, units, T, ppm, hits) {
     g.font = '700 9px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(u.cs, x, row.r ? yTop + stD - 7 : yTop + 7, span * stW + 8);
+    tacTxtFit(g, u.cs, x, row.r ? yTop + stD - 7 : yTop + 7, span * stW + 8);
     if (hits)
       TAC.hits.push({
         t: 'hstn_stg',
@@ -529,6 +533,7 @@ function tacHistDrawPerson2D(g, x, y, coatCol, helmetCol, ang, vest, cap) {
   g.beginPath();
   g.arc(-1.1, -1.1, 1.3, 0, TAU);
   g.fill();
+  skyMan(g, 5.2, !!vest);
   g.restore();
 }
 
