@@ -489,7 +489,7 @@ function handleHqClick(D) {
   }
   if (D.sdgo) {
     const [k2, l2] = String(D.sdgo).split(':');
-    const er = sdaySchedule(k2, +l2, true);
+    const er = sdaySchedule(k2, l2 === 'c' ? 'c' : +l2, true);
     if (er) msg = er;
     dirty();
     ui();

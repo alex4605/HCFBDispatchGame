@@ -102,14 +102,15 @@ function stepIncident(i, dt) {
     return;
   }
   if (inc.left <= 0) {
-    S.rep -= inc.pen;
-    msg = '逾時：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 -' + inc.pen + '）';
-    if (typeof opinionEvent === 'function') opinionEvent('timeout', inc, { pen: inc.pen });
-    if (typeof pubOnCase === 'function') pubOnCase('timeout', inc, inc.pen);
+    const pen0 = typeof sdayPen === 'function' ? sdayPen(inc) : inc.pen;
+    S.rep -= pen0;
+    msg = '逾時：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 -' + pen0 + '）';
+    if (typeof opinionEvent === 'function') opinionEvent('timeout', inc, { pen: pen0 });
+    if (typeof pubOnCase === 'function') pubOnCase('timeout', inc, pen0);
     if (typeof caseXTimeout === 'function') caseXTimeout(inc);
     if (inc.sd && typeof sdayDone === 'function') sdayDone(inc, 0);
     if (typeof emsEvaluateCase === 'function') emsEvaluateCase(inc, 0);
-    if (typeof statsRecord === 'function') statsRecord(inc, 0, -inc.pen);
+    if (typeof statsRecord === 'function') statsRecord(inc, 0, -pen0);
     release(inc, 0);
     S.inc.splice(i, 1);
     if (sel === inc.id) sel = null;

@@ -549,3 +549,59 @@ const rep79 = (() => {
   })()`);
 })();
 check('79. 局長日報：市長目標進度、續聘步調、派遣席與民意預警，保留 7 天', rep79.ok, rep79);
+
+// 80. 複合災害：依分隊數解鎖、三波接續共用應變措施、災害量隨規模放大、逾時扣分有上限、讀檔由下一波接續
+const comp80 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    const o = {};
+    S.day = 21; S.t = 20 * DAY_LEN + 1; S.money = 50000; S.spawn = 9999; S.dspawn = 9999; S.inc = []; S.duties = [];
+    sdayS().next = 9999;
+    o.lock = /25 隊/.test(sdaySchedule('storm', 'c', false)) && !sdayCompOpen().length && sdayScale() === 1;
+    while (S.nst < 25) { const i = S.nst++; for (const c of econNewStationCodes(i)) addU(i, c, true); hrOnNewStation(i); }
+    reindex();
+    o.open = sdayCompOpen().join() === 'storm' && sdayScale() > 1.2;
+    o.sched = sdaySchedule('storm', 'c', false) === '' && S.sday.sched.comp === 'storm';
+    const key0 = hrDisasterKey();
+    const T1 = ccJobT();
+    sdayPrep('eoc'); sdayPrep('power'); sdayPrep('boat'); sdayPrep('usar');
+    o.prep = !!S.sday.sched.prep.eoc && !!S.sday.sched.prep.power && !!S.sday.sched.prep.boat && !S.sday.sched.prep.usar;
+    const seen = [];
+    let gaps = 0, resume = null, eoc = false, key = true, hud = '';
+    for (let n = 0; n < 30000 && (S.sday.sched || S.sday.cur || S.sday.wrap); n++) {
+      step(0.1);
+      const c = S.sday.cur;
+      if (!c) continue;
+      if (!eoc) eoc = ccJobT() < T1 * 0.7;
+      if (hrDisasterKey() !== key0) key = false;
+      if (seen[seen.length - 1] !== c.k) seen.push(c.k);
+      if (c.gap && !c.seenGap) {
+        c.seenGap = 1; gaps++;
+        hud = hud || sdayHud();
+        if (!resume) {
+          const keep = S.sday;
+          S.sday = JSON.parse(JSON.stringify(keep));
+          sdayAfterLoad();
+          const q = S.sday.sched;
+          resume = !S.sday.cur && q && q.comp === 'storm' && q.ci === 1 && q.k === 'rain' && !!q.prep.eoc;
+          S.sday = keep;
+        }
+      }
+      if (!c.gap) c.seenGap = 0;
+    }
+    o.seq = seen.join() === 'typhoon,rain,outage' && gaps === 2;
+    o.eoc = eoc; o.key = key; o.resume = resume; o.hud = /下一波/.test(hud);
+    const L = S.sday.log[0];
+    o.log = L && L.comp === 'storm' && L.n > 20 && /颱風水患複合災害/.test(sdayHQHTML());
+    S.sday.cur = { id: 9, k: 'rain', lv: 1, prep: {}, st: { rep0: 100 } };
+    let sum = 0;
+    for (let i = 0; i < 40; i++) sum += sdayPen({ pen: 8 });
+    o.cap = Math.round(sum) === 60;
+    S.sday.cur = null;
+    o.normal = sdayPen({ pen: 8 }) === 8;
+    o.seen = seen; o.n = L && L.n;
+    o.ok = ['lock', 'open', 'sched', 'prep', 'seq', 'eoc', 'key', 'resume', 'hud', 'log', 'cap', 'normal'].every((k) => o[k]);
+    return o;
+  })()`);
+})();
+check('80. 複合災害：依規模解鎖、三波接續共用應變與停休命令、讀檔接續、進線隨規模放大、扣分有上限', comp80.ok, comp80);

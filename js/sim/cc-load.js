@@ -14,7 +14,9 @@ const CC_SEATS_MAX = 6;
 /** 派出一件案件的佔席秒數 */
 function ccJobT() {
   const f = Math.max(0, (S.nst | 0) - NST0) / Math.max(1, SPOT.length - NST0);
-  return CC_JOB_T * (1 + CC_JOB_NET * f);
+  const cur = S.sday && S.sday.cur;
+  // 開設應變中心：各局處分擔通報與追蹤，每席更快騰出手
+  return CC_JOB_T * (1 + CC_JOB_NET * f) * (cur && cur.prep && cur.prep.eoc ? SDAY_EOC_JOB : 1);
 }
 
 /** 各席忙到什麼時候（清掉已經空下來的） */

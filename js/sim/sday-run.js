@@ -22,9 +22,9 @@ function sdayEnd() {
     }
   }
   msg =
-    SDAY[cur.k].ic +
+    sdayEvIc(cur) +
     ' ' +
-    sdayName(cur.k, cur.lv) +
+    sdayEvName(cur) +
     (cur.k === 'wildfire' ? '鋒面降雨移入，' : cur.k === 'resilience' ? '演習時段結束，' : '解除，') +
     (cur.k === 'resilience' ? '演習課目收尾中（尚有 ' : '災害案件收尾中（尚有 ') +
     S.inc.filter((i) => i.sd === cur.id).length +
@@ -40,12 +40,15 @@ function sdaySettle() {
     abort = st.abort || 0,
     denom = done + abort,
     rate = denom ? st.ok / denom : 1;
-  let money = st.ok * (cur.lv ? 40 : 25),
+  // 複合災害波數多、時間長，達標獎勵加倍
+  const big = cur.comp || cur.lv,
+    cm = cur.comp ? 2 : 1;
+  let money = st.ok * (big ? 40 : 25),
     rg = 0;
   if (denom && rate >= 0.9) {
-    money += cur.lv ? 600 : 300;
-    rg = repGain(cur.lv ? 8 : 4);
-  } else if (denom && rate >= 0.75) rg = repGain(cur.lv ? 3 : 1.5);
+    money += (big ? 600 : 300) * cm;
+    rg = repGain((big ? 8 : 4) * cm);
+  } else if (denom && rate >= 0.75) rg = repGain((big ? 3 : 1.5) * cm);
   S.money += money;
   acctLog('sday', money);
   // 撐過災害：表現好全隊有成就感；表現差則挫折（停休命令的辛苦另計）
@@ -69,12 +72,16 @@ function sdaySettle() {
     rep: Math.round(rg * 10) / 10,
     grade: rate >= 0.9 ? 'A' : rate >= 0.75 ? 'B' : rate >= 0.5 ? 'C' : 'D',
   };
+  if (cur.comp) {
+    r.comp = cur.comp;
+    sdayCompAfter(cur, r.grade);
+  }
   s.log.unshift(r);
   s.log.length = Math.min(s.log.length, 8);
   msg =
-    SDAY[cur.k].ic +
+    sdayEvIc(cur) +
     ' ' +
-    sdayName(cur.k, cur.lv) +
+    sdayEvName(cur) +
     '結算：處理 ' +
     st.ok +
     '/' +
@@ -169,7 +176,9 @@ function sdayAbortDrill(inc) {
 }
 // 依權重挑選案類並在對應位置進線；應變措施調整時限與作業時間
 function sdaySpawn(cur, forceK) {
-  const E = SDAY[cur.k],
+  // 複合災害：後面幾波混入前一波的餘波案件
+  const ek = !forceK && cur.comp && cur.pk && rng() < SDAY_COMP_MIX ? cur.pk : cur.k;
+  const E = SDAY[ek],
     P = cur.prep;
   let e;
   if (forceK) {
@@ -207,11 +216,13 @@ function sdaySpawn(cur, forceK) {
           }
         : e[2] === 'f'
           ? (x, y) => D[K(x, y)] <= (cur.lv ? 5 : 3) && (cur.lv || inCity(x, y))
-          : cur.area
-            ? (x, y) => sdayInArea(cur, x, y) && inCity(x, y)
-            : (x, y) => inCity(x, y);
+          : e[2] === 'i'
+            ? (x, y) => zoneOf(x, y) === 'industry'
+            : cur.area
+              ? (x, y) => sdayInArea(cur, x, y) && inCity(x, y)
+              : (x, y) => inCity(x, y);
   const ov = { pm: {} },
-    dl = SDAY_DLG[cur.k] && SDAY_DLG[cur.k][k];
+    dl = SDAY_DLG[ek] && SDAY_DLG[ek][k];
   if (k === 'smokerep') {
     const real = rng() < (cur.lv ? 0.22 : 0.18);
     ov.pm.real = real ? 1 : 0;
@@ -286,6 +297,7 @@ function sdayStep(dt) {
   if (!cur) return;
   if (!SDS) sdayGrid(cur);
   if (S.t >= cur.t1) {
+    if (cur.comp && sdayCompStep(cur)) return;
     sdayEnd();
     return;
   }
@@ -295,7 +307,7 @@ function sdayStep(dt) {
   cur.sp -= dt * Math.max(0.15, f);
   if (cur.sp <= 0) {
     sdaySpawn(cur);
-    cur.sp = SDAY[cur.k].iv[cur.lv] * (0.6 + rng() * 0.8) * (cur.prep.warn ? 1.33 : 1);
+    cur.sp = (SDAY[cur.k].iv[cur.lv] * (0.6 + rng() * 0.8) * (cur.prep.warn ? 1.33 : 1)) / sdayScale();
   }
 }
 // 結案／逾時統計（sim-incident.js 呼叫）
@@ -392,6 +404,7 @@ function sdayAfterLoad() {
   SDS = null;
   SDIMG = null;
   if (!s) return;
+  if (s.cur && s.cur.comp && !s.sched) s.sched = sdayCompResume(s.cur);
   s.cur = null;
   s.wrap = null;
   if (s.sched && s.sched.at < S.t) s.sched.at = S.t + 20;
@@ -402,6 +415,13 @@ function sdayHud() {
   if (!s) return '';
   if (s.cur) {
     const c = s.cur;
+    if (c.gap) return sdayEvIc(c) + ' 下一波 ' + Math.max(0, Math.ceil(c.gap - S.t)) + ' 秒';
+    if (c.comp) {
+      const w = SDAY_COMP[c.comp].st.length;
+      return (
+        sdayEvIc(c) + ' ' + (c.ci + 1) + '/' + w + ' ' + SDAY[c.k].n + ' ' + Math.max(0, Math.ceil(c.t1 - S.t)) + ' 秒'
+      );
+    }
     return SDAY[c.k].ic + ' ' + sdayName(c.k, c.lv) + ' 剩 ' + Math.max(0, Math.ceil(c.t1 - S.t)) + ' 秒';
   }
   if (s.sched && !s.sched.hide) {
@@ -520,9 +540,9 @@ function sdayHQHTML() {
   if (s.wrap)
     h +=
       '<div class="sub" style="margin-bottom:4px">' +
-      SDAY[s.wrap.k].ic +
+      sdayEvIc(s.wrap) +
       ' ' +
-      sdayName(s.wrap.k, s.wrap.lv) +
+      sdayEvName(s.wrap) +
       (s.wrap.k === 'resilience' ? '演習時段結束，收尾中：剩 ' : '已解除，收尾中：剩 ') +
       S.inc.filter((i) => i.sd === s.wrap.id).length +
       ' 件（已結案 ' +
@@ -532,17 +552,23 @@ function sdayHQHTML() {
       (s.wrap.st.abort ? '、終止演習 ' + s.wrap.st.abort : '') +
       '）</div>';
   if (ev && !(ev.hide && !s.cur)) {
-    const E = SDAY[ev.k],
-      on = !!s.cur;
+    const on = !!s.cur;
     h +=
       '<div class="note" style="border-color:rgba(233,161,59,.45);background:rgba(233,161,59,.08)">' +
-      E.ic +
+      sdayEvIc(ev) +
       ' <b>' +
-      sdayName(ev.k, ev.lv) +
+      sdayEvName(ev) +
       '</b> ' +
+      (ev.comp
+        ? '（' +
+          SDAY_COMP[ev.comp].st
+            .map((x, i) => (i === (ev.ci | 0) ? '<b>' + sdayName(x[0], x[1]) + '</b>' : sdayName(x[0], x[1])))
+            .join(' → ') +
+          '） '
+        : '') +
       (on
-        ? '進行中，剩 ' +
-          Math.ceil(s.cur.t1 - S.t) +
+        ? (s.cur.gap ? '兩波空檔，剩 ' : '進行中，剩 ') +
+          Math.ceil((s.cur.gap || s.cur.t1) - S.t) +
           ' 秒 · 已進線 ' +
           s.cur.st.n +
           ' 件（結案 ' +
@@ -557,12 +583,13 @@ function sdayHQHTML() {
           Math.ceil(ev.at - S.t) +
           ' 秒後' +
           (ev.k === 'outage' ? '停電' : ev.k === 'resilience' ? '開始演習' : '影響本市')) +
+      (ev.hit && ev.hit.length ? ' · 受災分隊：' + ev.hit.map((i) => SPOT[i].n).join('、') : '') +
       (ev.man ? ' <span class="sub">（演練挑戰）</span>' : '') +
       '</div>';
     h += '<div class="buy hqbuy">';
     for (const p in SDAY_PREP) {
       const P = SDAY_PREP[p];
-      if (P.ev && !P.ev.includes(ev.k)) continue;
+      if (!sdayPrepFits(P, ev)) continue;
       const c = sdayPrepCost(p, ev.lv),
         done = !!ev.prep[p];
       h +=
@@ -619,6 +646,7 @@ function sdayHQHTML() {
       '</span></button>';
   }
   h += '</div>';
+  h += sdayCompHQ(!!ev || !!s.wrap);
   const simOpen = typeof UI_FOLD !== 'undefined' && !!UI_FOLD.sdaySim;
   h +=
     '<div class="shopg" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
@@ -631,7 +659,7 @@ function sdayHQHTML() {
     h +=
       '<div class="shopg">災害情境演練挑戰 <span class="sub">（立即發布預警；結算與隨機災害相同）</span></div><div class="buy hqbuy">';
     for (const k in SDAY) {
-      if (k === 'resilience') continue;
+      if (k === 'resilience' || SDAY[k].sub) continue;
       for (let lv = 0; lv < 2; lv++) {
         const lock = !!ev || !!s.wrap || (lv && S.day < 20);
         h +=
@@ -670,9 +698,9 @@ function sdayHQHTML() {
         '<div class="sec-lr"><span>第 ' +
         r.day +
         ' 日 ' +
-        SDAY[r.k].ic +
+        sdayEvIc(r) +
         ' ' +
-        sdayName(r.k, r.lv) +
+        sdayEvName(r) +
         (r.man ? '（演練）' : '') +
         ' · 處理 ' +
         r.ok +

@@ -88,6 +88,7 @@
   "js/sim/mutual-road.js",
   "js/sim/sday.js",
   "js/sim/sday-run.js",
+  "js/sim/sday-comp.js",
   "js/tac/tac-core.js",
   "js/tac/tac-init.js",
   "js/tac/tac-orders.js",

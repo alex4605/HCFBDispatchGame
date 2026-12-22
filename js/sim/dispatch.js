@@ -59,7 +59,7 @@ function dutySend(dd, u) {
   u.path = p;
   if (typeof orientUnitToPath === 'function') orientUnitToPath(u, p);
   u.st = 'dgo';
-  u.turn = 5 + rng() * 4;
+  u.turn = 5 + rng() * 4 + (typeof sdayHitTurn === 'function' ? sdayHitTurn(u) : 0);
   u.duty = dd.id;
   u.inc = null;
   dd.unit = u.id;

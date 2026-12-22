@@ -135,7 +135,11 @@ const SDAY = {
 };
 // 應變措施（萬元；重大等級 ×1.5）。ev 限定事件類型
 const SDAY_PREP = {
-  eoc: { n: '開設災害應變中心', c: 300, d: '一級開設：本次災害案件處理時限 +30%' },
+  eoc: {
+    n: '開設災害應變中心',
+    c: 300,
+    d: '一級開設：本次災害案件處理時限 +30%，各局處分擔通報，派遣席每件佔席時間 -40%',
+  },
   vol: {
     n: '義消待命編組',
     c: 400,
@@ -372,18 +376,29 @@ function sdayDaily() {
   const r = rng() * 5.2,
     k = r < 1 ? 'typhoon' : r < 2.2 ? 'rain' : r < 3.0 ? 'quake' : r < 4.1 ? 'outage' : 'wildfire';
   const lv = S.day >= 20 && rng() < 0.35 ? 1 : 0;
-  sdaySchedule(k, lv, false);
+  // 規模夠大後，部分特殊日改為複合災害（js/sim/sday-comp.js）
+  const co = S.day >= 20 ? sdayCompOpen() : [];
+  if (co.length && rng() < SDAY_COMP_P) sdaySchedule(co[Math.floor(rng() * co.length)], 'c', false);
+  else sdaySchedule(k, lv, false);
   s.next = S.day + 10 + Math.floor(rng() * 6);
 }
 // 排入一場災害（手動演練挑戰或隨機），預警期間可啟動應變措施
 function sdaySchedule(k, lv, man) {
   const s = sdayS(),
-    E = SDAY[k];
+    C = lv === 'c' ? SDAY_COMP[k] : null,
+    comp = C ? k : null;
+  if (C) {
+    if (S.nst < C.nst) return C.n + '需 ' + C.nst + ' 隊以上規模';
+    k = C.st[0][0];
+    lv = C.st[0][1];
+  }
+  const E = SDAY[k];
   if (s.sched || s.cur) return '已有災害進行中或預警中';
   if (s.wrap) return '上一場災害收尾中，完成結算後才能再開演練';
   if (lv && S.day < 20) return '重大等級第 20 日後開放';
   const lead = k === 'quake' ? (man ? 25 : 30 + rng() * 120) : E.lead[lv];
   s.sched = { k, lv, at: S.t + lead, ann: S.t, man: !!man, hide: k === 'quake', prep: {} };
+  if (comp) Object.assign(s.sched, { comp, ci: 0 });
   if (k !== 'quake')
     msg =
       E.ic +
@@ -402,7 +417,7 @@ function sdayPrep(p) {
     ev = s.cur || s.sched,
     P = SDAY_PREP[p];
   if (!ev || !P || (ev.hide && !s.cur)) return;
-  if (P.ev && !P.ev.includes(ev.k)) return;
+  if (!sdayPrepFits(P, ev)) return;
   if (ev.prep[p]) return;
   const c = sdayPrepCost(p, ev.lv);
   if (S.money < c) {
@@ -412,7 +427,7 @@ function sdayPrep(p) {
   S.money -= c;
   acctLog('sday', -c);
   ev.prep[p] = 1;
-  if (p === 'power' && s.cur) {
+  if (p === 'power' && s.cur && s.cur.k === 'outage') {
     const c2 = s.cur;
     c2.t1 = c2.t0 + (c2.t1 - c2.t0) * 0.65;
   }
@@ -548,14 +563,22 @@ function sdayBegin() {
     lv: sc.lv,
     man: sc.man,
     t0: S.t,
-    t1: S.t + E.dur[sc.lv] * (sc.prep.power ? 0.65 : 1),
+    t1: S.t + E.dur[sc.lv] * (sc.k === 'outage' && sc.prep.power ? 0.65 : 1),
+    ann: sc.ann,
     sp: 4,
     prep: sc.prep,
     st: { n: 0, ok: 0, fail: 0, abort: 0, sF: 0, sR: 0, rep0: S.rep },
     area: null,
   };
+  if (sc.comp) Object.assign(cur, { comp: sc.comp, ci: sc.ci | 0, pk: sc.pk, wt: S.t });
   s.cur = cur;
+  sdayStage(cur);
+}
+/** 一波災害開始：影響範圍、道路減速與第一批案件（單一災害只有一波） */
+function sdayStage(cur) {
+  const E = SDAY[cur.k];
   SDIMG = null;
+  cur.area = null;
   if (cur.k === 'outage') {
     if (cur.lv) cur.area = [OX, OY, OX + CITY, OY + CITY];
     else {
@@ -580,8 +603,9 @@ function sdayBegin() {
             ? '：全市演習課目展開（無人機 UXO、空襲防護、紅軍反特攻）；若車輛吃緊可隨時於案件中「終止演習」'
             : '：災害應變開始') +
     (cur.k === 'wildfire' || cur.k === 'resilience' ? '' : '，請注意大量進線');
+  if (cur.comp) sdayCompEnter(cur);
   if (cur.k === 'quake') {
-    const n = E.burst[cur.lv] + (cur.prep.warn ? -1 : 0);
+    const n = Math.round(E.burst[cur.lv] * sdayScale()) + (cur.prep.warn ? -1 : 0);
     for (let i = 0; i < n; i++) sdaySpawn(cur);
   } else if (cur.k === 'resilience') {
     // 立即展開三項核心演習課目：無人機未爆彈 UXO、重要設施紅軍反特攻、空襲建物火警

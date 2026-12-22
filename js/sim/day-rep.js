@@ -51,6 +51,17 @@ function dayRepWarn(rep, tm, d) {
       go: 'sec',
       b: '秘書室',
     });
+  const ev = S.sday && (S.sday.cur || (S.sday.sched && !S.sday.sched.hide ? S.sday.sched : null));
+  if (ev && ev.comp) {
+    const nx = S.sday.cur ? sdayCompNext(ev) : [ev.k, ev.lv];
+    if (nx)
+      w.push({
+        p: 7,
+        s: sdayEvName(ev) + '：下一波是' + sdayName(nx[0], nx[1]) + '，應變措施可先啟動。',
+        go: 'mgmt',
+        b: '災害管理科',
+      });
+  }
   const late = ccLateN(d),
     want = ccSeatsWant();
   if (late > 0)
