@@ -148,14 +148,19 @@ export function helpHTML(): string {
     '<div class="roesec"><div class="roet"><span>戰術指揮（現場導覽與選組）</span><span class="sub">' +
     (inTac ? '目前畫面' : '進入戰術畫面時生效') +
     '</span></div>' +
+    helpRow('左鍵', '選取：點小組選組、拖曳框選多組、點房間看房況') +
+    helpRow(
+      '右鍵',
+      '指示：點房間或道路，列出這一組能做的事，最上面是推薦行動，其他依類別收在子選單；點看板上的小組牌，則是換裝、RIT 等不用選地點的指令',
+    ) +
     helpRow('1–9', '依編號快速選取現場小組') +
     helpRow('Tab', '多區指揮切換下一個分區；單區時選取下一個閒置小組') +
     helpRow('Shift+Tab|`', '快速循環選取尚未指派任務的閒置小組') +
     helpRow('[|]|PgUp|PgDn', '切換檢視樓層（往下一層／往上一層）') +
     helpRow('Space', '暫停／繼續戰術時間') +
-    helpRow('Esc', '依序取消待點指令 → 取消釘選空間 → 返回指揮中心') +
+    helpRow('Esc', '依序關閉右鍵選單 → 取消待點指令 → 取消釘選空間 → 返回指揮中心') +
     '</div></div>' +
-    '<div class="roesec"><div class="roet"><span>戰術指令快捷鍵</span><span class="sub">先選小組再按鍵，點地圖空間即下令</span></div>' +
+    '<div class="roesec"><div class="roet"><span>戰術指令快捷鍵</span><span class="sub">先選小組再按鍵，再點空間</span></div>' +
     '<div class="hlpgrps">' +
     helpTacCmdHTML() +
     '</div></div>' +

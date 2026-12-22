@@ -56,6 +56,11 @@ function dayRepBody(r) {
     (r.ovh ? '<span>自動大修 ' + r.ovh + ' 輛</span>' : '') +
     '</div>';
   if (r.why && r.why.length) h += dayRepWhy('評鑑為什麼變', r.why);
+  if (r.ems)
+    h +=
+      '<div class="dr-w"><span>🚑 本週救護品質：' +
+      esc(r.ems) +
+      '</span><button data-dayrep="go:ems">看檢討</button></div>';
   if (r.yr) h += '<div class="dr-yr">年度考核：施政目標達成 ' + r.yr.met + ' / ' + r.yr.all + '</div>';
   h +=
     '<div class="dr-h">第 ' +
@@ -181,7 +186,10 @@ function dayRepAct(k) {
   } else if (k.startsWith('go:')) {
     const t = k.slice(3);
     if (t === 'depot') tcOpen(undefined, 'depot');
-    else hqFocus(t);
+    else {
+      if (t === 'ems') hqEmsTab = 'eval';
+      hqFocus(t);
+    }
     if (isMob()) {
       DAYREP.open = false;
       setMobTab('detail');

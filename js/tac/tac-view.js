@@ -120,6 +120,7 @@ function tacClose(why) {
   TAC.pin = null;
   TAC.lastClk = null;
   TAC.mPane = '';
+  tacMenuClose();
   const tacEl = document.getElementById('tac');
   tacEl.hidden = true;
   tacEl.dataset.mpane = '';
@@ -127,7 +128,7 @@ function tacClose(why) {
   size();
   dirty();
 }
-// 點空間時的智慧預設指令（右鍵或雙擊觸發）：依小組類型、場景與該空間狀態
+// 點空間時的推薦行動（滑鼠右鍵選單第一項；觸控連點兩下）：依小組類型、場景與該空間狀態
 function tacDefault(B, q, f, c) {
   if (f < 0) return q.ty === 'vent' ? 'ppv' : 'exit';
   const x = tacCel(B, f, c),
@@ -300,6 +301,7 @@ function tacSel(B, id) {
   tacAck(B, id);
 }
 function tacFloor(B, d) {
+  tacMenuClose();
   TAC.vf = Math.max(0, Math.min(B.F, TAC.vf + d));
   TAC.pin = null;
   TAC.hov = null;

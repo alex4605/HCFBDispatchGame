@@ -1,10 +1,8 @@
 // ═══════════════════════════════════════════════════════════════
-// 救護評鑑「追蹤後續」：玩家標記個案，1～2 日後回報到院後的結果（出院、神經預後、死亡等）
+// 危急個案追蹤：OHCA、心肌梗塞、中風、重大外傷自動列管，1～2 日後得知到院後的結果
+// 結果累積到每週的救護品質檢討（ems-week.js），平時不跳通知
 // 結果由案件 id 雜湊決定（不消耗 rng()），讓處置品質與預後連在一起，作為學習回饋
 // ═══════════════════════════════════════════════════════════════
-
-/** 同時追蹤上限 */
-const EMS_FU_MAX = 6;
 
 /** 評等對預後的基礎影響 */
 const EMS_FU_GRADE = { exc: 0.12, good: 0.06, norm: 0, def: -0.12, liab: -0.25 };
@@ -22,31 +20,22 @@ function emsFuRec(id) {
   return ev.log.find((r) => r && r.id === id) || null;
 }
 
-/** 本紀錄可否追蹤（未分流、有到院、資料足夠） */
-function emsFuCan(r) {
-  return !!(r && r.ok && !r.diverted && r.hosp && Array.isArray(r.tags) && !r.fu);
-}
+/** 自動追蹤的病類 */
+const EMS_FU_CATS = ['ohca', 'acs', 'stroke', 'trauma'];
 
-/** 標記追蹤：1～2 日後回報 */
-function emsFuAdd(id) {
-  const F = emsFuEnsure();
-  const r = emsFuRec(id);
-  if (!emsFuCan(r)) return '此紀錄無法追蹤（分流、未送醫或已追蹤）';
-  if (F.q.some((x) => x.id === id)) return '已在追蹤中';
-  if (F.q.length >= EMS_FU_MAX) return '同時最多追蹤 ' + EMS_FU_MAX + ' 案';
-  const due = (S.day || 1) + 1 + (emsIdHash(id, 77) < 0.5 ? 0 : 1);
-  // 存一份案件摘要：評鑑清單只留最近 80 件，追蹤期間可能被擠掉
-  F.q.push({ id, due, r: Object.assign({}, r) });
+/** 案件評鑑後呼叫：危急且有送醫的個案自動列管（現場終止急救的不列，結果已經確定） */
+function emsFuAuto(r) {
+  if (r.diverted || r.tor || !r.crit || !Array.isArray(r.tags) || !EMS_FU_CATS.includes(emsFuCat(r))) return;
+  // 逾時沒救到的直接計入本週，不然最該檢討的反而不見
+  if (!r.ok) {
+    emsWkAdd(Object.assign({}, r, { cz: ['over'] }), 0);
+    return;
+  }
+  const due = (S.day || 1) + 1 + (emsIdHash(r.id, 77) < 0.5 ? 0 : 1);
+  // 存一份摘要：評鑑清單只留最近 80 件，追蹤期間可能被擠掉
+  const { factors, addr, ...brief } = r;
+  emsFuEnsure().q.push({ id: r.id, due, r: brief });
   r.fuDue = due;
-  return '已追蹤「' + r.name + '」，Day ' + due + ' 回報後續';
-}
-
-/** 取消追蹤 */
-function emsFuDel(id) {
-  const F = emsFuEnsure();
-  F.q = F.q.filter((x) => x.id !== id);
-  const r = emsFuRec(id);
-  if (r) delete r.fuDue;
 }
 
 /** 依標籤找主要病類 */
@@ -165,9 +154,8 @@ function emsFuOutcome(r) {
 /** 預後顏色：良好綠、部分恢復黃、不良紅 */
 const emsFuColor = (good) => (good === 2 ? 'var(--grn)' : good === 1 ? 'var(--amb)' : 'var(--red)');
 
-/** 每日：到期的追蹤回報結果 */
+/** 每日：到期的個案得知結果，累積到本週檢討 */
 function emsFuDaily() {
-  if (!S.emsFu || !S.emsFu.q || !S.emsFu.q.length) return;
   const F = emsFuEnsure();
   const day = S.day || 1;
   const keep = [];
@@ -188,7 +176,8 @@ function emsFuDaily() {
     F.log.unshift({ id: x.id, name: r.name, day0: r.day, grade: r.grade, fu });
     if (F.log.length > 12) F.log.length = 12;
     F.done++;
-    uiToast('個案追蹤：' + r.name, o.txt, o.good === 2 ? 'ok' : o.good === 1 ? 'info' : 'warn');
+    emsWkAdd(r, o.good);
   }
   F.q = keep;
+  emsWkDaily();
 }

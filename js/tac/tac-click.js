@@ -93,6 +93,7 @@ const TAC_CLICK = [
   'tsfx',
   'thelp',
   'tmpane',
+  'tcmdbar',
   'tmcancel',
 ];
 const TAC_CLICK_SEL = TAC_CLICK.map((k) => '[data-' + k + ']').join(',');
@@ -105,6 +106,10 @@ document.getElementById('tac').addEventListener('click', (e) => {
     tTopH = tBotH = tSideH = '';
     tacUI();
     requestAnimationFrame(sizeTac);
+    return;
+  }
+  if (D.tcmdbar) {
+    tacBarToggle();
     return;
   }
   if (D.tmcancel) {
@@ -394,6 +399,7 @@ document.addEventListener('keydown', (e) => {
   const inc = findInc(TAC.id);
   if (!inc) return;
   const k = e.key.toLowerCase();
+  if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
     if (roeOn) {
       roeClose();

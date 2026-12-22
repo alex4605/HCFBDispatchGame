@@ -222,7 +222,13 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
 }
 
 function tacDrawHoverCard(g, inc, B, G, L, vf) {
-  // 空間參數提示框（滑鼠停留或左鍵釘選查看的空間，支援 RF 屋頂分區）
+  // 空間參數提示框（滑鼠停留或釘選查看的空間，支援 RF 屋頂分區）
+  if (TAC.mnu && TAC.mnu.f === vf) {
+    const r = G.r(TAC.mnu.c);
+    g.strokeStyle = 'rgba(243,196,59,.95)';
+    g.lineWidth = 2;
+    g.strokeRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4);
+  }
   const hv = TAC.pin && TAC.pin.f === vf ? TAC.pin : TAC.hov;
   if (hv && (vf < B.F || (vf === B.F && B.rfCells))) {
     const h0 =

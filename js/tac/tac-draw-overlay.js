@@ -29,8 +29,10 @@ function tacDrawHint(g, B, G, vf) {
           '：' +
           ((TAC_ORD.find((o) => o[0] === TAC.ord) || [])[3] || '').split('｜')[1] +
           '（Esc 取消）'
-        : '【' + sq.cs + '】左鍵查房況 · 右鍵／雙擊下智慧指令；選下方指令再左鍵點目標'
-      : '點選小組或車輛（或按 1–9）；左鍵房間查房況；左側／[ ] 切換樓層';
+        : '【' +
+          sq.cs +
+          (TAC.touch ? '】點兩下房間下預設行動；或選下方指令再點目標' : '】左鍵選取／看房況 · 右鍵點房間或道路下指示')
+      : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
   const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
   tacTxtFit(g, hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
 }

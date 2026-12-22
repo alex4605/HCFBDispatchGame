@@ -1333,7 +1333,8 @@ interface TacticalUIState {
   mPane?: string;
   /** 車禍道路配置模式、道路視圖（縮放與平移）、道路視圖按鈕區 */
   road?: boolean; rv?: any; rdHits?: any[];
-  B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
+  B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
+  mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
   lblPre?: number[][];
@@ -1379,6 +1380,8 @@ interface GameState {
     q: Array<{ id: number; due: number; r?: any }>;
     log: Array<{ id: number; name: string; day0: number; grade: string; fu: { day: number; txt: string; good: number; why: string } }>;
     done: number;
+    /** 每週救護品質檢討（js/sim/ems-week.js）：本週起始日、累積中、已完成 */
+    wk?: { d0: number; cur: any; list: any[] };
   };
   emsAdv?: { log: Array<{ day: number; t: number; k: string; n: string; addr: string; thx: number }>; thx: number; dohDay?: number };
   emsProto?: {

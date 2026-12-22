@@ -76,10 +76,8 @@ function stationSite(s, i, c) {
   const n = Math.max(2, Math.min(4, Math.ceil(us.length / 2))),
     dw = (c * 0.86) / n,
     doorY = -h * 0.92 + c * 0.5;
-  const bay = us
-    .slice()
-    .sort((a, b) => +prep(b) - +prep(a) || stBayPri(a) - stBayPri(b) || a.id - b.id)
-    .slice(0, n);
+  const ord = us.slice().sort((a, b) => stBayPri(a) - stBayPri(b) || a.id - b.id);
+  const bay = gateBays(ord, n, (u) => prep(u) || !!gateIn(u), at);
   // 出勤準備進度：0＝剛派遣，1＝出動；最後 2 秒車輛駛出車庫
   const prog = (u) => {
     const t0 = Math.max(ST_TURN0.get(u.id) || 0, u.turn);
@@ -95,8 +93,24 @@ function stationSite(s, i, c) {
       let out = Math.min(L * 0.4, h - doorY - c * 0.04); // 車頭露出約四成
       if (prep(u)) {
         ST_TURN_U.add(u.id);
-        prog(u);
-        if (u.turn < 2) out += (1 - u.turn / 2) * (h - doorY + L * 0.2); // 駛出車庫
+        const p0 = prog(u);
+        if (ord.indexOf(u) >= n) out *= Math.min(1, p0 * 3); // 平常停在裡面的車：先從車庫深處開到門口
+        // 駛出車庫：起步慢、越開越快，位置交給出隊動畫接手（map-gate.js）
+        if (u.turn < 2) out += Math.pow(1 - u.turn / 2, 1.8) * (h - doorY + L * 0.2);
+        const ly = doorY + out - L / 2,
+          ca = Math.cos(a),
+          sa = Math.sin(a);
+        GATE_DOOR.set(u.id, {
+          x: s.p[0] + 0.5 + (bx * ca - ly * sa) / c,
+          y: s.p[1] + 0.5 + (bx * sa + ly * ca) / c,
+          hd: a + Math.PI / 2,
+          L: L / c,
+        });
+      } else if (gateIn(u)) {
+        // 借用車位的車倒進車庫深處，不留在門口
+        const deep = ord.indexOf(u) >= n ? out + L * 0.05 : 0;
+        gateInDraw(u, s, a, c, bx, doorY + out - deep - L / 2, L, Math.min(W, dw * 0.8));
+        return;
       }
       ctx.save();
       ctx.translate(bx, doorY + out - L / 2);

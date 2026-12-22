@@ -1,7 +1,7 @@
 'use strict';
 
 // 語言不通的報案（外籍旅客、移工、新住民）：疊加在一般救護與火警案件上
-// w：權重；tour：旅客為主（機場、車站、景點較多）；ems／fire：報案第一句；via：三方通譯管道
+// ask：派遣員自己會講時的問案句；w：權重；tour：旅客為主（機場、車站、景點較多）；ems／fire：報案第一句；via：三方通譯管道
 const LANG = [
   {
     k: 'en',
@@ -11,7 +11,11 @@ const LANG = [
     who: ['外籍旅客', '外籍教師', '外商員工'],
     ems: ['Help! My friend collapsed, he is breathing strangely!', 'Please, an ambulance! Someone is hurt here!'],
     fire: ['Fire! There is a fire in the building!', 'Hello? Fire, big fire, please come!'],
-    via: '派遣員英語通譯',
+    via: '觀光署旅遊熱線三方通譯',
+    ask: [
+      "119, I speak English. Is the patient breathing normally? Don't hang up, help is on the way.",
+      'OK, stay calm. I can help you. Tell me exactly what happened.',
+    ],
   },
   {
     k: 'ja',
@@ -22,6 +26,10 @@ const LANG = [
     ems: ['すみません！友達が倒れました！救急車をお願いします！', '助けてください、けが人がいます！'],
     fire: ['火事です！ホテルの部屋から煙が出ています！'],
     via: '觀光署旅遊熱線三方通譯',
+    ask: [
+      '119番です。日本語で大丈夫ですよ。落ち着いて、状況を教えてください。',
+      'はい、消防です。救急車はもう向かっています。意識はありますか？',
+    ],
   },
   {
     k: 'ko',

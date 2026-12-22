@@ -664,13 +664,28 @@ const newKindsCheck31 = (() => {
     const left0 = L1.left;
     const m = langInterp(L1, false);
     const interpOk = !!m && L1.pm.langOk === 1 && L1.left === Math.max(1, left0 - 15) && L1.log.some((e) => /^（通譯）/.test(e.s)) && L1.pm.unk === 0 && L1.pm.als === true && langInterp(L1, false) === null;
-    // 4) 英語＋增聘派遣員：直接問案
-    S.cc.disp = 2;
+    // 4) 派遣員士氣：倦怠一律轉接；普通會部分英語；高昂會大多數英語、部分日語；其他語言仍要通譯
+    S.cc.disp = 1;
+    const rate = (k, m) => {
+      const L = LANG.find((x) => x.k === k);
+      let n = 0;
+      for (let i = 0; i < 400; i++) if (langSelf({ id: 5000 + i, t0: 0 }, L, m)) n++;
+      return n / 400;
+    };
+    const R = { enLo: rate('en', 30), jaLo: rate('ja', 30), en: rate('en', 60), ja: rate('ja', 60), enHi: rate('en', 85), jaHi: rate('ja', 85), viHi: rate('vi', 85) };
+    const moodOk = !R.enLo && !R.jaLo && R.en > 0.35 && R.en < 0.65 && !R.ja && R.enHi > 0.75 && R.enHi < 1 && R.jaHi > 0.3 && R.jaHi < 0.6 && !R.viHi;
+    const self0 = langSelf;
+    langSelf = () => true;
     const L2 = mk(emsK[1]);
     L2.pm.lang = { k: 'en', who: '外籍旅客' }; L2.pm.langOk = 0; L2.pm.unk = 1; L2.pm.alsH = 0;
     L2.log = mkLog(L2.k, KIND[L2.k], L2);
     caseXLog(L2, KIND[L2.k]);
-    const enOk = L2.pm.langOk === 1 && L2.log.some((e) => /英語問案/.test(e.s));
+    const left2 = L2.left;
+    L2.pm.lang = { k: 'ja', who: '日本旅客' }; L2.pm.langOk = 0;
+    const enLog = L2.log;
+    caseXLog(L2, KIND[L2.k]);
+    langSelf = self0;
+    const enOk = moodOk && L2.pm.langOk === 1 && L2.left === left2 && enLog.some((e) => /直接以英語問案/.test(e.s)) && L2.log.some((e) => /日本語|消防です/.test(e.s));
     // 5) 沒通譯就到場：比手畫腳，危急者請求 ALS
     S.inc = [];
     const L3 = mk(emsK[0]);
@@ -707,7 +722,7 @@ const newKindsCheck31 = (() => {
     S.inc = [];
     const clearOk = cxRoadSlow(tks[0]) === 1 && S.blk[tks[0]] === undefined;
     const ok = rateOk && logOk && triageBlk && interpOk && enOk && revOk && sfOk && signOk && slowOk && clearOk;
-    return { ok, nCity, nAir, rateOk, logOk, triageBlk, interpOk, enOk, revOk, sfOk, sfN: sf && sf.pm.sfN, signOk, fell, hurt, slowOk, clearOk };
+    return { ok, nCity, nAir, rateOk, logOk, triageBlk, interpOk, enOk, R, revOk, sfOk, sfN: sf && sf.pm.sfN, signOk, fell, hurt, slowOk, clearOk };
   })()`);
 })();
 check(

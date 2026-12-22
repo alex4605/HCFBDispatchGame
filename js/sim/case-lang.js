@@ -34,6 +34,16 @@ function cxLangSpawn(inc, d) {
   }
 }
 
+/** 派遣員能自己問案的機率（英語、日語）：看士氣，沒心力時就直接轉通譯；席位 2 名以上比較容易有人會講 */
+const LANG_SELF = { std: { en: 0.5 }, warm: { en: 0.85, ja: 0.45 } };
+const LANG_SELF_MORE = 0.12;
+
+/** 這通電話派遣員能不能自己講；依案件編號雜湊決定，不用模擬亂數 */
+function langSelf(inc, L, m) {
+  const p = (LANG_SELF[ccMoodTier(m)] || {})[L.k] || 0;
+  return p > 0 && hrMoodRoll(hrMoodIncId(inc), 53) < p + (S.cc && S.cc.disp >= 2 ? LANG_SELF_MORE : 0);
+}
+
 const cxLangOf = (inc) => (inc.pm.lang ? LANG.find((L) => L.k === inc.pm.lang.k) : null);
 
 /** 受理紀錄改成外語：只聽得懂手機定位，其餘要靠通譯 */
@@ -50,10 +60,11 @@ function caseXLog(inc, d) {
   add('台', '您好，請問您在哪裡？Where are you?');
   add('民', pick(lines));
   add('台', '（系統）報案手機定位：' + (inc.addrCue || inc.addr || '定位中'), { addrLine: 1 });
-  add('台', '報案人為' + pm.lang.who + '，講' + L.n + '，可轉接' + L.via + '。');
+  const self = langSelf(inc, L);
+  if (self) add('台', '（' + L.n + '）' + L.ask[Math.floor(hrMoodRoll(hrMoodIncId(inc), 59) * L.ask.length)]);
+  add('台', '報案人為' + pm.lang.who + '，講' + L.n + (self ? '，派遣員可直接問案。' : '，可轉接' + L.via + '。'));
   inc.log = out;
-  // 增聘派遣員能直接以英語問案
-  if (L.k === 'en' && S.cc && S.cc.disp >= 2) langInterp(inc, true);
+  if (self) langInterp(inc, true);
 }
 
 /** 轉接三方通譯：花一點受理時間，問出完整案情 */
@@ -65,11 +76,11 @@ function langInterp(inc, free) {
   if (!free) inc.left = Math.max(1, inc.left - LANG_INTERP_T);
   const T = Math.max(0.5, S.t - inc.t0);
   const push = (s) => inc.log.push({ w: '台', s, t: T });
-  push(free ? '（派遣員改以英語問案）' : '（轉接' + L.via + '）');
-  for (const e of pm.langLog || []) if (e.w !== '台' && !e.addrLine) push('（通譯）' + e.s);
+  push(free ? '（派遣員直接以' + L.n + '問案，不必轉接通譯）' : '（轉接' + L.via + '）');
+  for (const e of pm.langLog || []) if (e.w !== '台' && !e.addrLine) push((free ? '（問案）' : '（通譯）') + e.s);
   unkResolveCall(inc);
   const M = pm.cc !== undefined ? MED[pm.cc] : null;
-  return (free ? '英語問案' : '三方通譯') + '完成' + (M ? '：' + M.n : '');
+  return (free ? L.n + '問案' : '三方通譯') + '完成' + (M ? '：' + M.n : '');
 }
 
 /** 到場：沒先通譯的，靠手勢與翻譯 App 了解；嚴重度到場才曉得 */

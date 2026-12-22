@@ -114,9 +114,15 @@ function dayRepDaily() {
     pol1: Math.round(n.pol),
     ovh: S.depotAuto && S.depotAuto.day === d ? S.depotAuto.n : 0,
     yr: yr ? { met: yr.met, all: yr.goals.length } : null,
+    ems: null,
     term: null,
     warn: [],
   };
+  const wk = emsWkFresh();
+  if (wk) {
+    const c = emsWkTop(wk)[0];
+    rep.ems = emsWkSum(wk) + (c ? '。最常見原因：' + EMS_WK_CAUSE[c[0]].n : '');
+  }
   const tm = dayRepTerm();
   rep.term = {
     yr: tm.yr,
