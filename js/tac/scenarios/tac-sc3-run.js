@@ -158,7 +158,7 @@ function tacSc3Init(inc, B, T, put, seed) {
     B.oc = v0.c;
     const sm = tacSmall(B); // 小案件：漏油約 15%、一開始就起火約 5%（國道、連環車禍：40%、25%）
     // 車輛油箱破損漏油：少量汽油（禁火源、止漏、木屑吸附），不需要空氣呼吸器
-    const trFuel = !!(inc.train && typeof TRAIN_LV !== 'undefined' && TRAIN_LV[inc.train - 1]?.fuel);
+    const trFuel = !!(inc.train && TRAIN_LV[inc.train - 1]?.fuel);
     if (R() < (sm ? 0.15 : 0.4) || trFuel) {
       B.chem = Object.assign({}, TAC_FUEL, { n: '汽油（車輛油箱破損）', veh: 1, lv: 0 });
       B.chemK = 1;

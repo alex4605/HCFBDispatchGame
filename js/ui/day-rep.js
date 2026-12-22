@@ -107,13 +107,7 @@ function dayRepTick() {
   }
   if (DAYREP.open && !DAYREP.hold && performance.now() - DAYREP.t > DAYREP_FOLD_MS) DAYREP.open = false;
   const g = document.getElementById('guide');
-  const hide =
-    !r ||
-    DAYREP.closed ||
-    S.over ||
-    (typeof TAC !== 'undefined' && TAC.open) ||
-    (typeof TRAIN !== 'undefined' && !!TRAIN.inc) ||
-    (!!g && !g.hidden);
+  const hide = !r || DAYREP.closed || S.over || TAC.open || !!TRAIN.inc || (!!g && !g.hidden);
   if (hide) {
     if (el) el.hidden = true;
     return;

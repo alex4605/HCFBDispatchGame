@@ -198,7 +198,7 @@ function tacHistMedSetHosp(inc, pid, hospIdx, silent) {
   if (p.pairId) {
     for (const x of H.med.queue) if (x.pairId === p.pairId) x.hospIdx = hospIdx;
   }
-  const hObj = typeof HOSP !== 'undefined' && HOSP[hospIdx] ? HOSP[hospIdx] : null;
+  const hObj = HOSP[hospIdx] ? HOSP[hospIdx] : null;
   if (!silent) msg = '傷患 #' + p.id + ' 指定後送至 ' + (hObj ? hObj.n : '鄰近醫院');
   tSideH = '';
   return true;
@@ -357,8 +357,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
         u.load = 0;
         const carry = u.carryP || [];
         const bayIdx = u._histBay || (carry[0] && carry[0].bayIdx) || 1;
-        const targetHosp =
-          carry[0] && typeof HOSP !== 'undefined' && HOSP[carry[0].hospIdx] ? HOSP[carry[0].hospIdx] : null;
+        const targetHosp = carry[0] && HOSP[carry[0].hospIdx] ? HOSP[carry[0].hospIdx] : null;
         const th = targetHosp ? { h: targetHosp, p: chase(baseF(targetHosp, 0), u) } : toHosp(u);
         if (th && th.p) {
           const n = carry.length;
@@ -371,7 +370,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
           if (inc.train && u.trainee) u.trInc = inc.id;
           u.inc = null;
           M.txTotal += n;
-          if (th.h && typeof HOSP !== 'undefined') {
+          if (th.h) {
             const hi = HOSP.indexOf(th.h);
             if (hi >= 0) M.hospLoad[hi] = (M.hospLoad[hi] || 0) + n;
           }

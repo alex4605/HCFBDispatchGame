@@ -437,10 +437,8 @@ function tacBuild(inc, T) {
   tacDoorInit(inc, B);
   tacRoofInit(inc, B);
   tacWinBarInit(inc, B);
-  if (typeof ROE_GLOBAL !== 'undefined') {
-    B.roeCfg = roeClone(ROE_GLOBAL);
-    B.roe = B.roeCfg.entryMode;
-  }
+  B.roeCfg = roeClone(ROE_GLOBAL);
+  B.roe = B.roeCfg.entryMode;
   tacSdbInit(inc, B);
   tacTcertInit(inc, B);
   if (T.sc) tacScInit(inc, B, T);

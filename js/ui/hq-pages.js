@@ -305,7 +305,7 @@ function hqSecHTML() {
 // ④ 災害搶救科（車輛改裝中心、救災車輛增購與全市人員裝備整備統一入口）
 function hqRescueHTML() {
   const gs = hqGearSummary();
-  const tab = typeof hqRescTab !== 'undefined' ? hqRescTab : 'fleet';
+  const tab = hqRescTab;
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
   h += '<button class="' + (tab === 'fleet' ? 'on' : '') + '" data-resctab="fleet">車輛與改裝</button>';
   h +=
@@ -409,7 +409,7 @@ function hqPending() {
   const civil = civPending();
   const mgmt = S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)) ? 1 : 0;
   const lod = lodPending();
-  const insp = (typeof INSP !== 'undefined' ? INSP.err.length + INSP.stuck.length : 0) + lod;
+  const insp = INSP.err.length + INSP.stuck.length + lod;
   const parts = [];
   if (sec) parts.push('捐贈待審 ' + sec);
   if (prev) parts.push('火災預防 ' + prev);

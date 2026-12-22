@@ -580,7 +580,7 @@ function tacHistLaunchScenario(key) {
   const kind = def.kind || def.k;
   if (S.inc.some((i) => i.k === kind && (!def.secs || (i.pm && i.pm.secs === def.secs))))
     return '場上已有相同類型的歷史性案件正在處置中';
-  const apArea = typeof AP !== 'undefined' ? AP : null;
+  const apArea = AP;
   const where =
     kind === 'airlanding' && apArea
       ? (x, y) => x >= apArea.x0 && x <= apArea.x1 && y >= apArea.y0 && y <= apArea.y1

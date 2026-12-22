@@ -14,7 +14,7 @@ try {
   if (v && typeof v.i === 'number') GUIDE = { i: v.i, off: !!v.off, base: null };
 } catch {}
 // 測試模式（?pause=1）不顯示引導
-if (typeof RNG_QS !== 'undefined' && RNG_QS.get('pause') === '1') GUIDE.off = true;
+if (RNG_QS.get('pause') === '1') GUIDE.off = true;
 
 function guideSave() {
   try {
@@ -54,7 +54,7 @@ const GUIDE_STEPS = [
   {
     t: '前往訓練中心',
     d: '右上角「🎓 訓練中心」有指揮官訓練關卡與證照科技樹。通過第 1～3 關才能在案件中進入「⚔ 戰術指揮」，親自調度每個小組。',
-    done: () => typeof SCHOOL_ID !== 'undefined' && sel === SCHOOL_ID,
+    done: () => sel === SCHOOL_ID,
     goTxt: '開啟訓練中心',
     go: () => {
       tcOpen(undefined, 'lv');
@@ -64,7 +64,7 @@ const GUIDE_STEPS = [
   {
     t: '完成訓練第一關',
     d: '第一關是住宅初期火警加 1 名受困者。進場後右側「🧭 教官提示」會一步步告訴你要點哪個小組、按哪個指令；救出、送醫、滅火就過關。訓練期間不會進新案件。',
-    done: () => typeof TRAIN !== 'undefined' && !!TRAIN.pass[0],
+    done: () => !!TRAIN.pass[0],
     goTxt: '開始第一關',
     go: () => {
       tcOpen(undefined, 'lv');
@@ -117,7 +117,7 @@ const GUIDE_STEPS = [
 /** 目前引導步驟的快轉倍數（戰略畫面用；暫停、戰術畫面、訓練關卡不快轉） */
 function guideFF() {
   if (GUIDE.off || GUIDE.noFF || GUIDE.i >= GUIDE_STEPS.length) return 1;
-  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return 1;
+  if (TRAIN.inc) return 1;
   return GUIDE_STEPS[GUIDE.i].ff || 1;
 }
 
@@ -146,7 +146,7 @@ function guideAct(k) {
     uiToast('新手引導完成', '祝指揮順利！', 'ok');
   }
   guideSave();
-  if (typeof dirty === 'function') dirty();
+  dirty();
   ui();
 }
 
@@ -179,7 +179,7 @@ function guideTick() {
   }
   const mob = isMob();
   // 戰術畫面與手機版全螢幕醫囑樹時先收起，避免擋住操作按鈕
-  el.hidden = (typeof TAC !== 'undefined' && TAC.open) || (mob && typeof emsTreeOn !== 'undefined' && emsTreeOn);
+  el.hidden = TAC.open || (mob && emsTreeOn);
   const h =
     '<div class="guide-hd"><b>新手引導 ' +
     (GUIDE.i + 1) +

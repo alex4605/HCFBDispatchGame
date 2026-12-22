@@ -138,7 +138,7 @@ function tacRoe(B) {
   // 玩家沒在這個案件的戰術畫面（AI 指揮官接手）：「鎖門待機回報／敲門無人應門待機」與「禁用泡沫」都要等指揮官下令，
   // AI 不會下這種令，會讓小組在上鎖房門前反覆待機、油類火勢打不熄，案件卡在殘火處理無法結案；改為破鎖、依火種自動泡沫
   if (
-    !(typeof TAC !== 'undefined' && TAC.open && TAC.B === B) &&
+    !(TAC.open && TAC.B === B) &&
     (B.roeCfg.doorLock === 'hold' || B.roeCfg.doorLock === 'knock' || B.roeCfg.foamPolicy === 'off')
   ) {
     const c = B.roeCfg,

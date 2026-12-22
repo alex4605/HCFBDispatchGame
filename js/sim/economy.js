@@ -459,7 +459,7 @@ function econRejectDonation(donId) {
 function econStepCrash(u, dt) {
   if (!u || u.ma || u.trainee || u.gone || !u.path || !u.path.length) return false;
   if (isBoat(u.code) || u.code === '履' || (SPOT[u.si] && SPOT[u.si].n === '機場')) return false;
-  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return false;
+  if (TRAIN.inc) return false;
   if ((S.crashCd || 0) > 0) return false;
   const hot = u.st === 'go' || u.st === 'tx' || u.st === 'dgo';
   const warm = u.st === 'back' || u.st === 'fill';

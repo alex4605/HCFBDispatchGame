@@ -164,7 +164,7 @@ function drawDeptCivil(g, W, H, t) {
   const cg = civGlobalMetrics();
   const c = civEnsure();
   const cr = c && c.crisis,
-    def = cr && typeof CIV_CRISES !== 'undefined' ? CIV_CRISES[cr.type] : null,
+    def = cr ? CIV_CRISES[cr.type] : null,
     good = !!(def && def.good),
     hasCrisis = !!cr && !good;
   const leakWarn = !!(cg && (cg.u.leakRisk === 'high' || cg.r.leakRisk === 'high'));
@@ -407,14 +407,13 @@ function drawHQDeptView(tab) {
   g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
   HQ_SPK = [];
-  if (tab === 'stats' || (tab === 'insp' && typeof inspSub !== 'undefined' && inspSub === 'stats'))
-    drawDeptStats(g, W, H, t);
+  if (tab === 'stats' || (tab === 'insp' && inspSub === 'stats')) drawDeptStats(g, W, H, t);
   else if (tab === 'sec') drawDeptSec(g, W, H, t);
   else if (tab === 'acct') drawDeptAcct(g, W, H, t);
   else if (tab === 'civil') drawDeptCivil(g, W, H, t);
   else if (tab === 'ems') drawDeptEms(g, W, H, t);
   else if (tab === 'rescue') {
-    if (typeof hqRescTab !== 'undefined' && hqRescTab === 'gear') drawDeptGear(g, W, H, t);
+    if (hqRescTab === 'gear') drawDeptGear(g, W, H, t);
     else drawDeptRescue(g, W, H, t);
   } else if (tab === 'prev' || tab === 'haz' || tab === 'fi') drawDeptPrev(g, W, H, t);
   else if (tab === 'insp') drawDeptInsp(g, W, H, t);

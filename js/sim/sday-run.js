@@ -147,7 +147,7 @@ function sdayAbortDrill(inc) {
     crewDown(u);
     home(u);
   }
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) tacClose();
+  if (TAC.open && TAC.id === inc.id) tacClose();
   const idx = S.inc.indexOf(inc);
   if (idx >= 0) S.inc.splice(idx, 1);
   if (sel === inc.id) sel = null;
@@ -275,7 +275,7 @@ function sdaySpawn(cur, forceK) {
 }
 // 每幀：預警倒數、災害期間額外進線、解編返隊的義消車
 function sdayStep(dt) {
-  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return;
+  if (TRAIN.inc) return;
   const s = S.sday;
   if (!s) return;
   for (const u of S.units) {
@@ -647,7 +647,7 @@ function sdayHQHTML() {
   }
   h += '</div>';
   h += sdayCompHQ(!!ev || !!s.wrap);
-  const simOpen = typeof UI_FOLD !== 'undefined' && !!UI_FOLD.sdaySim;
+  const simOpen = !!UI_FOLD.sdaySim;
   h +=
     '<div class="shopg" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
     '<span>🧪 模擬演練 <span class="sub">（原本可能隨機發生之歷史性重大災難／特殊日情境）</span></span>' +

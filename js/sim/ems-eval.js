@@ -56,7 +56,7 @@ function emsEvalTierFromScore(score) {
  */
 function emsEvaluateCase(inc, ok, opt) {
   if (!inc || inc.train) return null;
-  const Kd = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
+  const Kd = KIND[inc.k];
   const isEms = (Kd && Kd.cls === '救護') || (inc.pm && (inc.pm.cc !== undefined || inc.pm.ohca));
   if (!isEms || (Kd && Kd.prank)) return null;
   if (inc.emsRating) return inc.emsRating;
@@ -393,7 +393,7 @@ function emsProtoPreview(id) {
  * @returns {{ n: number, tot: number, sec: number, ord: number } | null}
  */
 function certPreview(cid) {
-  const c = typeof CERT_BY !== 'undefined' ? CERT_BY[cid] : null;
+  const c = CERT_BY[cid];
   if (!c) return null;
   const recs = emsEvalRecent(7);
   const nodes = EMS_PROTO_TREE.filter((x) => x.cert === cid || x.certB === cid);

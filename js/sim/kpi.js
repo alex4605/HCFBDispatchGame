@@ -21,7 +21,7 @@ function kpiHome(x, y, nst) {
     bd = Infinity;
   for (let si = 0; si < n; si++) {
     const p = SPOT[si];
-    if (!p || (typeof SFIX !== 'undefined' && SFIX[p.n])) continue;
+    if (!p || SFIX[p.n]) continue;
     const d = (p.x[0] - x) ** 2 + (p.x[1] - y) ** 2;
     if (d < bd) {
       bd = d;
@@ -52,7 +52,7 @@ function kpiLatePub(inc, arr) {
 
 /** 結案或逾時時寫入到場紀錄 */
 function kpiRecord(inc) {
-  if (!inc || inc.train || inc.drill || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (!inc || inc.train || inc.drill || TRAIN.inc) return;
   const d = KIND[inc.k] || {};
   if (d.fake || d.duty || /^insp_/.test(inc.k)) return;
   const K = kpiEnsure();
@@ -133,7 +133,7 @@ function kpiNewStationPreview() {
   const codes = econNewStationCodes(si);
   const b0 = econDailyBudget(S.day, S.rep, S.nst).gross,
     b1 = econDailyBudget(S.day, S.rep, S.nst + 1).gross;
-  const seats = codes.reduce((s, c) => s + ((typeof HR_SEATS !== 'undefined' && HR_SEATS[c]) || 2), 0);
+  const seats = codes.reduce((s, c) => s + (HR_SEATS[c] || 2), 0);
   const auth = Math.max(6, Math.ceil(seats * (typeof HR_AUTH_K === 'number' ? HR_AUTH_K : 2.2)));
   let burden = 0,
     ot = 0;

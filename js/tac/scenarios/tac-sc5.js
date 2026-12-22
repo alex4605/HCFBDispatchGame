@@ -83,7 +83,7 @@ function tacSc5Post(inc, B, T) {
       if (!(x.vic > 0)) add(x, 1, 0.6);
       x.pin = 1;
     }
-    const trPw = !!(inc.train && typeof TRAIN_LV !== 'undefined' && TRAIN_LV[inc.train - 1]?.pwTrain);
+    const trPw = !!(inc.train && TRAIN_LV[inc.train - 1]?.pwTrain);
     if (trPw) {
       B.pwScn = 1;
       B.rtcPow = 1;

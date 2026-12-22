@@ -3,14 +3,14 @@
 
 // 8) 火災預防科（prev）：左 危物安檢股（偵測器充電架、業者來電）／右 火調實驗室與宣導股
 function drawDeptPrev(g, W, H, t) {
-  const sub = typeof prevSub !== 'undefined' ? prevSub : 'haz';
+  const sub = prevSub;
   const hz = S.hz || { sites: [], dlg: [] };
   const fi = S.fi || /** @type {any} */ ({ cases: [], fx: [] });
   const sites = hz.sites || [],
     dlgN = (hz.dlg || []).length,
     caseN = (fi.cases || []).length,
     campN = (fi.fx || []).length,
-    ev = fi.evt && typeof FI_EVT !== 'undefined' ? FI_EVT[fi.evt.k] : null;
+    ev = fi.evt ? FI_EVT[fi.evt.k] : null;
   hqDeptShell(g, W, H, {
     accent: sub === 'fi' ? '#f59e0b' : '#38bdf8',
     wallTitle: '火災預防科 · ' + (sub === 'fi' ? '火災調查與宣導股' : '危物安檢與業者列管股'),
@@ -175,7 +175,7 @@ function drawDeptPrev(g, W, H, t) {
 
 // 9) 督察室（insp）：遙測機櫃＋監看牆＋約談室
 function drawDeptInsp(g, W, H, t) {
-  const I = typeof INSP !== 'undefined' ? INSP : { err: [], stuck: [], fr: { n: 0, sum: 0, slow: 0 } };
+  const I = INSP;
   const errN = I.err.length,
     stuckN = I.stuck.length,
     lodN = lodPending(),

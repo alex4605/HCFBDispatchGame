@@ -220,7 +220,7 @@ function saveNewest() {
 }
 // 每日結算後自動存檔（訓練或評鑑歸零時不存）
 function saveAuto() {
-  if (S.over || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (S.over || TRAIN.inc) return;
   saveWrite(saveSnapshot());
 }
 

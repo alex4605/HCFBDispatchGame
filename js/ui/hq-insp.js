@@ -3,7 +3,7 @@
 let inspSub = 'stats';
 
 function hqInspHTML() {
-  const errCnt = typeof INSP !== 'undefined' ? INSP.err.length + INSP.stuck.length : 0;
+  const errCnt = INSP.err.length + INSP.stuck.length;
   const lodCnt = lodPending();
   const subBar =
     '<div class="prev-sub">' +

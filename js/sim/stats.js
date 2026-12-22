@@ -78,7 +78,7 @@ function statsClsKey(cls) {
 // 紀錄分隊出勤次數（不含外縣市支援、訓中）
 function statsOnDispatch(u) {
   if (!u || u.ma || u.trainee || u.hq || u.si == null || !SPOT[u.si]) return;
-  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return;
+  if (TRAIN.inc) return;
   const st = statsEnsure();
   const row = st.st[u.si] || (st.st[u.si] = { disp: 0, arr: 0, ok: 0 });
   row.disp++;
@@ -86,7 +86,7 @@ function statsOnDispatch(u) {
 
 // 紀錄首車到場時間與分隊到場次數
 function statsOnArrive(u, inc) {
-  if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (!inc || inc.train || TRAIN.inc) return;
   kpiOnArrive(u, inc);
   if (!inc.tArr) inc.tArr = S.t;
   if (!u || u.ma || u.trainee || u.hq || u.si == null || !SPOT[u.si]) return;
@@ -159,7 +159,7 @@ function statsExtractRep(inc) {
 
 // 案件結案或逾時時寫入執勤統計、熱區與歷史檔案
 function statsRecord(inc, ok, repDelta) {
-  if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (!inc || inc.train || TRAIN.inc) return;
   kpiRecord(inc);
   const st = statsEnsure();
   const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };

@@ -5,7 +5,7 @@
 function emsPortraitCat(inc) {
   if (!inc) return 'metabolic';
   const k = inc.k || '';
-  const M = inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const txt = ((M && M.n + ' ' + M.f + ' ' + M.imp) || '') + ' ' + (inc.nm || '');
 
   // 差分代碼優先：心肌梗塞的「梗塞」不可被當成呼吸道異物梗塞
@@ -199,8 +199,8 @@ const EMS_PORTRAIT_META = {
 function portraitEmsHTML(inc, opt) {
   opt = opt || {};
   if (!inc) return '';
-  const d = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
-  const M = inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const d = KIND[inc.k];
+  const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const cat = emsPortraitCat(inc);
   const base = EMS_PORTRAIT_META[cat] || EMS_PORTRAIT_META.metabolic;
   // 差分立繪只在到場評估後顯示（報案時還分不出前壁／下壁、哪個腦區）

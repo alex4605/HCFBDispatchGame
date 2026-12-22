@@ -99,7 +99,7 @@ function tacOpen(inc) {
   tTopH = tWarnH = tSideH = tBotH = '';
   tacUI();
   // 實際案件第一次親自下場：主任秘書的反應（訓練關卡不算）
-  if (!(typeof TRAIN !== 'undefined' && TRAIN.inc === inc.id)) secLoreTacFirst();
+  if (!(TRAIN.inc === inc.id)) secLoreTacFirst();
   sizeTac();
 }
 // 底部面板或視窗大小改變時，重算畫布大小

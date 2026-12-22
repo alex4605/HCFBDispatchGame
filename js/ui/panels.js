@@ -211,9 +211,7 @@ function logHTML(inc) {
         col +
         '">' +
         (isAnmin
-          ? typeof CC_CALLSIGN !== 'undefined'
-            ? CC_CALLSIGN
-            : '安民'
+          ? CC_CALLSIGN
           : l.w === '台'
             ? '受理'
             : l.w === '場'

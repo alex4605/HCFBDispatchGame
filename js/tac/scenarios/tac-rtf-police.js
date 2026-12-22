@@ -176,7 +176,7 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
         bestT.state = 'pinned';
         const tp = tacRtfPos(B, bestT);
         R.flashes.push({ f: bestT.f, x: tp[0], y: tp[1], t: 0.75, maxT: 0.75 });
-        if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
+        if (TAC.open && TAC.id === inc.id) {
           sfxBreach();
           sfxFlashbang();
         }

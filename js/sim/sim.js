@@ -243,7 +243,7 @@ function stepUnit(u, dt) {
           if (ic && ic.ph >= ic.phs.length - 2) ic.work = ic.dur;
           u.inc = null;
         }
-        if (u.trainee && u.trInc && typeof TRAIN !== 'undefined' && TRAIN.inc === u.trInc) {
+        if (u.trainee && u.trInc && TRAIN.inc === u.trInc) {
           const tic = S.inc.find((i) => i.id === u.trInc);
           if (tic) {
             const p = pathTo(u, tic);

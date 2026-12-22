@@ -18,7 +18,7 @@ function hqStatsHTML() {
   const total = T.ok + T.fail;
   const rate = total ? Math.round((T.ok / total) * 100) : 100;
   const avgArr = T.arrN ? Math.round(T.arrSum / T.arrN) : 0;
-  const heatOn = typeof mapHeatOn !== 'undefined' && mapHeatOn;
+  const heatOn = mapHeatOn;
 
   let h =
     '<div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding:0 0 6px">' +

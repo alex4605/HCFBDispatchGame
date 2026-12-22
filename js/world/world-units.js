@@ -320,19 +320,9 @@ function reset(seed) {
     }
   // 消防訓練中心、警訓中心與機場內部消防栓
   if (SCHOOL && !S.hyd.some((h) => h[0] === SCHOOL.x[0] && h[1] === SCHOOL.x[1])) S.hyd.push(SCHOOL.x.slice());
-  if (
-    typeof POL_TC !== 'undefined' &&
-    POL_TC &&
-    POL_TC.x &&
-    !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1])
-  )
+  if (POL_TC && POL_TC.x && !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1]))
     S.hyd.push(POL_TC.x.slice());
-  if (
-    typeof MTN_TC !== 'undefined' &&
-    MTN_TC &&
-    MTN_TC.x &&
-    !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1])
-  )
+  if (MTN_TC && MTN_TC.x && !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1]))
     S.hyd.push(MTN_TC.x.slice());
   airportHydrants();
   const roster = [
@@ -392,24 +382,20 @@ function reset(seed) {
   speedWatchReset();
   spdSync();
   zoom = 2;
-  if (typeof TRAIN !== 'undefined') {
-    TRAIN.inc = null;
-    TRAIN.lv = 0;
-  }
-  if (typeof TAC !== 'undefined') {
-    TAC.open = false;
-    TAC.id = null;
-  }
+  TRAIN.inc = null;
+  TRAIN.lv = 0;
+  TAC.open = false;
+  TAC.id = null;
   cam = { x: (SPOT[0].p[0] + 0.5) * cell() - cw / 2, y: (SPOT[0].p[1] + 0.5) * cell() - ch / 2 };
   clamp();
   registerAcctState(() => S);
   registerOpinionHost({
     getS: () => S,
-    getKIND: () => (typeof KIND !== 'undefined' ? KIND : undefined),
-    getSPOT: () => (typeof SPOT !== 'undefined' ? SPOT : undefined),
-    getST_FULL: () => (typeof ST_FULL !== 'undefined' ? ST_FULL : undefined),
-    getCODE: () => (typeof CODE !== 'undefined' ? CODE : undefined),
-    getSDAY: () => (typeof SDAY !== 'undefined' ? SDAY : undefined),
+    getKIND: () => KIND,
+    getSPOT: () => SPOT,
+    getST_FULL: () => ST_FULL,
+    getCODE: () => CODE,
+    getSDAY: () => SDAY,
     getDAY_LEN: () => (typeof DAY_LEN === 'number' ? DAY_LEN : 360),
     esc: (v) => esc(v),
     onScene: (inc) => onScene(inc),

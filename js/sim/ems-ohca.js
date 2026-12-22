@@ -24,7 +24,7 @@ const EMS_OHCA_GRADES = [
 function emsOhcaInit(inc) {
   const pm = inc.pm;
   if (pm.ohcaWit !== undefined) return;
-  const M = pm.cc !== undefined && typeof MED !== 'undefined' ? MED[pm.cc] : null;
+  const M = pm.cc !== undefined ? MED[pm.cc] : null;
   const imp = M ? (M.imp || '') + (M.n || '') : '';
   const kid = /kid|birth/.test(inc.k) || /小兒|嬰|兒童/.test(imp);
   pm.ohcaWit = rng() < (pm.ohcaShockable ? 0.72 : 0.42) ? 1 : 0;

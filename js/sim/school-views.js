@@ -9,7 +9,7 @@ function tcViewHTML() {
 
 /** 依目前分頁畫訓練中心室內俯視圖 */
 function drawTCView() {
-  if (typeof SCHOOL_ID === 'undefined' || sel !== SCHOOL_ID || TC_TAB === 'lv') return;
+  if (sel !== SCHOOL_ID || TC_TAB === 'lv') return;
   const cv = /** @type {HTMLCanvasElement | null} */ (document.getElementById('tcView'));
   if (!cv) return;
   const CW = cv.clientWidth || 340;
@@ -131,7 +131,7 @@ function drawTCClass(g, W, H, t) {
   }
   // 前方黑板與投影幕
   hqBox(g, 6, 4, W - 12, 20, '#1f3b2c', '#8b6b3d', 2);
-  const c = typeof CERT_BY !== 'undefined' && typeof CERT_SEL !== 'undefined' ? CERT_BY[CERT_SEL] : null;
+  const c = CERT_BY[CERT_SEL];
   const topic = c ? c.full || c.n : '消防安全基礎課程';
   hqBox(g, W / 2 - 64, 5, 128, 18, '#f8fafc', '#94a3b8', 1);
   hqTxt(g, String(topic).slice(0, 18), W / 2, 11, '#0f172a', 7);

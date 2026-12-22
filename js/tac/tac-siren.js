@@ -138,7 +138,7 @@ function sirenToggle() {
 }
 function sirenSyncGain() {
   if (SIREN.master && SIREN.ctx) {
-    const vol = typeof SFX !== 'undefined' ? SFX.vol : 0.7;
+    const vol = SFX.vol;
     SIREN.master.gain.setTargetAtTime(0.07 * vol, SIREN.ctx.currentTime, 0.05);
   }
 }
@@ -150,7 +150,7 @@ function sirenCtx() {
   try {
     SIREN.ctx = shared || new AC();
     SIREN.master = SIREN.ctx.createGain();
-    SIREN.master.gain.value = 0.07 * (typeof SFX !== 'undefined' ? SFX.vol : 0.7);
+    SIREN.master.gain.value = 0.07 * SFX.vol;
     SIREN.master.connect(SIREN.ctx.destination);
   } catch {
     SIREN.ctx = null;
@@ -321,7 +321,7 @@ function sirenStopAll() {
 }
 /** 試聽分隊出勤警鈴（st_fire 台鐵急促電鈴 1.8 秒／st_ems Pi-Po-Pi-Po 四聲 2.2 秒）；分隊平面圖出勤時也用這個 */
 function sfxStationBell(kind) {
-  if (typeof SFX !== 'undefined' && (!SFX.on || !SFX.unlocked)) return;
+  if (!SFX.on || !SFX.unlocked) return;
   const ty = kind === 'st_fire' ? 'st_fire' : 'st_ems';
   const ac = sirenCtx();
   if (!ac || ac.state === 'suspended') return;
@@ -372,9 +372,8 @@ function sirenWanted(inc) {
 }
 // 戰略地圖最放大圖層（cell() >= SC_MAP）：靠近出勤車輛聽警笛、靠近準備出勤分隊聽出勤警鈴
 function sirenWantedMap() {
-  if (typeof cam === 'undefined' || typeof cw === 'undefined' || typeof ch === 'undefined') return [];
   const c = cell();
-  const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
+  const minC = SC_MAP;
   if (!(c >= minC)) return [];
   const cx = (cam.x + cw / 2) / c,
     cy = (cam.y + ch / 2) / c;
@@ -399,7 +398,7 @@ function sirenWantedMap() {
     out.push(['mu' + u.id, sirenTypeOf(u), v, u.id | 0, pan]);
   }
   for (const [si, ty] of stPrep) {
-    const st = typeof SPOT !== 'undefined' ? SPOT[si] : null;
+    const st = SPOT[si];
     if (!st || !st.p) continue;
     const sx = st.p[0] + 0.5,
       sy = st.p[1] + 0.5;
@@ -413,7 +412,7 @@ function sirenWantedMap() {
 }
 // 分隊平面圖開著時：本分隊剛出勤的車輛警笛由近而遠漸弱（依離開分隊的直線距離），往哪邊開就往哪邊偏
 function sirenWantedStn(si) {
-  const st = typeof SPOT !== 'undefined' ? SPOT[si] : null;
+  const st = SPOT[si];
   if (!st || !st.p) return [];
   const out = [];
   for (const u of S.units) {
@@ -639,7 +638,7 @@ function sirenAmb(live) {
   if (live && TAC.open && TAC.B) sirenShots();
 
   const B = live && TAC.open ? TAC.B : null;
-  const stn = live && !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
+  const stn = live && !TAC.open && selStn !== null;
   if (!live || (TAC.open && !(B && B.cells))) {
     sirenEngOn.clear();
     sfxAmbMuffle(false);
@@ -663,13 +662,13 @@ function sirenAmb(live) {
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {
   const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
-  const live = SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !mgmtHeld();
+  const live = SIREN.on && SFX.on && !paused && !mgmtHeld();
   sirenAmb((!paused && !mgmtHeld()) || tacFxFocus() > 0);
   if (!live) {
     for (const [k, o] of [...SIREN.v]) if (!k.startsWith('preview-')) sirenKill(k, o);
     return;
   }
-  const stnOpen = !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
+  const stnOpen = !TAC.open && selStn !== null;
   const want = TAC.open ? (inc ? sirenWanted(inc) : []) : stnOpen ? sirenWantedStn(selStn) : sirenWantedMap();
   if (!want.length && !SIREN.v.size) return;
   const ac = sirenCtx();

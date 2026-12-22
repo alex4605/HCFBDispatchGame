@@ -288,14 +288,12 @@ function civEnsure() {
 /** 依分隊名稱判斷都市或鄉間板塊 */
 function civSectorOfStation(name) {
   if (!name) return 'urban';
-  return (typeof SABS !== 'undefined' && SABS[name]) || (typeof SABSN !== 'undefined' && SABSN[name])
-    ? 'rural'
-    : 'urban';
+  return SABS[name] || SABSN[name] ? 'rural' : 'urban';
 }
 
 /** 依災害座標判斷歸屬板塊（就近一般分隊） */
 function civSectorOfInc(inc) {
-  if (!inc || typeof SPOT === 'undefined' || !SPOT.length) return 'urban';
+  if (!inc || !SPOT.length) return 'urban';
   let best = null,
     bd = 1e9;
   for (const s of SPOT) {
@@ -453,7 +451,7 @@ function civGlobalMetrics() {
 
 /** 查詢指定分隊所屬板塊之鳳凰救護義消等級（0 未編成、1–3 級） */
 function civPhoenixLv(si) {
-  if (si == null || si < 0 || typeof SPOT === 'undefined' || !SPOT[si]) return 0;
+  if (si == null || si < 0 || !SPOT[si]) return 0;
   const nm = SPOT[si].n;
   if (/^特|^機場|^港務|^局本部/.test(nm)) return 0;
   const c = civEnsure();

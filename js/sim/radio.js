@@ -57,7 +57,7 @@ function radioNormText(s) {
 /** 評估案件當下緊急度（0 平穩例行／1 緊張加壓／2 危急高壓；不消耗模擬 rng） */
 function radioUrgency(inc) {
   if (!inc) return 0;
-  const Kd = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
+  const Kd = KIND[inc.k];
   const lim = Math.max(1, inc.max || 120);
   const leftR = typeof inc.left === 'number' ? inc.left / lim : 1;
   let urg = 0;
@@ -97,8 +97,7 @@ function radioUrgency(inc) {
   // 戰略層緊張指標：時限過半、二級以上、中大型案件、有人受困或危急傷病患
   if (leftR < 0.52 || (inc.al | 0) >= 2 || (Kd && Kd.lv >= 1)) urg = Math.max(urg, 1);
   if (inc.pm && inc.pm.trap > 0) urg = Math.max(urg, 1);
-  if (inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' && MED[inc.pm.cc] && MED[inc.pm.cc].lv >= 1)
-    urg = Math.max(urg, 1);
+  if (inc.pm && inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].lv >= 1) urg = Math.max(urg, 1);
   return urg;
 }
 
@@ -189,7 +188,7 @@ function radioFormatStrat(cs, s, urg) {
 // opt.raw：不套格式直接記錄（安民出勤指令、單位複誦）；opt.urg：額外指定緊急度
 function radio(inc, cs, s, opt) {
   const isCC = cs === '受理' || cs === CC_CALLSIGN;
-  const inTac = typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id;
+  const inTac = TAC.open && TAC.id === inc.id;
   const raw = !!(opt && opt.raw);
   const urg = Math.max(radioUrgency(inc), opt && opt.urg ? opt.urg : 0);
   // 重要回報：「安民，OO91呼叫。」→「安民回答。」→「OO91，……。」（同案 40 秒內不重複，避免洗版）
@@ -235,16 +234,16 @@ function radio(inc, cs, s, opt) {
   if (!inc.train) {
     const said = callAns ? CC_CALLSIGN + '，' + cs + '呼叫。' + CC_CALLSIGN + '回答。' + text : text;
     const stress = Math.max(urg, chatStress(said, opt));
-    const anyTac = typeof TAC !== 'undefined' && TAC.open;
+    const anyTac = TAC.open;
     if (anyTac) {
       if (TAC.id === inc.id) chatSay(isCC ? CC_CALLSIGN : cs, said, { stress });
     } else {
-      const isSel = typeof sel !== 'undefined' && sel === inc.id;
+      const isSel = sel === inc.id;
       chatSay(isCC ? CC_CALLSIGN : cs, said, { strat: 1, bg: !isSel, stress });
     }
   }
   if (cs === '指揮官' || cs === '安全官' || isCC) {
-    const cur = inTac || (typeof sel !== 'undefined' && sel === inc.id);
+    const cur = inTac || sel === inc.id;
     if (cur) sfxRadio(0);
   }
 }

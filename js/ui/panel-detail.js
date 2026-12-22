@@ -43,14 +43,14 @@ function detailHTML() {
     if (u) return mm + unitHTML(u);
   }
   // 分隊平面圖：選了案件、車輛或其他地點就不再顯示
-  if (typeof selStn !== 'undefined' && selStn !== null) {
+  if (selStn !== null) {
     if (sel === null && !selU) return mm + stnViewHTML(selStn);
     selStn = null;
   }
   if (sel === SCHOOL_ID) return mm + schoolHTML();
-  if (typeof POL_TC_ID !== 'undefined' && sel === POL_TC_ID) return mm + polTcHTML();
-  if (typeof MTN_TC_ID !== 'undefined' && sel === MTN_TC_ID) return mm + mtnTcHTML();
-  if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) return mm + hqHTML();
+  if (sel === POL_TC_ID) return mm + polTcHTML();
+  if (sel === MTN_TC_ID) return mm + mtnTcHTML();
+  if (sel === HQ_ID) return mm + hqHTML();
   const mr = (S.mr || []).find((x) => x.id === sel);
   if (mr) return mrHTML(mr, mm);
   const dy = S.duties.find((x) => x.id === sel);
@@ -285,8 +285,8 @@ function detailRevealed(inc, d, fw) {
   let h = '';
   // 立繪卡：明顯死亡（DOA）／OHCA 五態／急產／全 EMS 臨床立繪／急救先鋒／T-CERT／毒化隊／防爆 EOD／RTF 特勤／CIT 協同／破門會同
   const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
-  const scMeta = typeof TACK !== 'undefined' && TACK[inc.k] ? TACK[inc.k] : null;
-  const isCit = (inc.k === 'dv' || tacIsCitKind(inc.k)) && typeof portraitCitHTML === 'function';
+  const scMeta = TACK[inc.k] || null;
+  const isCit = inc.k === 'dv' || tacIsCitKind(inc.k);
   const ohcaPioShown = !isDoa && inc.pm && inc.pm.ohca && ohcaStageOf(inc) === 'pioneer';
   if (isDoa) h += portraitDoaHTML(inc);
   else if (inc.pm && inc.pm.ohca) h += portraitOhcaHTML(inc);

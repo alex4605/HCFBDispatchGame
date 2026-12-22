@@ -79,7 +79,7 @@ function spawn(o) {
   }
   // 案類組成不隨天數改變：一律使用完整候選池，依實際發生率權重抽選（spawn-freq.js）
   let pool = ((bigOK ? POOL : POOLB)[z] || POOL.city)[3] || ['ems'];
-  if (z === 'airport' && pool.length > 1 && typeof AIRPORT_SUB !== 'undefined') {
+  if (z === 'airport' && pool.length > 1) {
     const sub = AIRPORT_SUB[CROP[K(c[0], c[1])]];
     if (sub) {
       const sp = pool.filter((k) => sub.includes(k));
@@ -391,7 +391,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
               : '市區基地台';
   // 台灣 119 多元報地址方式：里程碑、地標前／附近、電力公司電箱／電桿編號、路燈編號、門牌
   const nearL = (() => {
-    if (typeof LMK === 'undefined' || LMK_NEXT) return null;
+    if (LMK_NEXT) return null;
     let b = null,
       bd = 7;
     for (const m of LMK) {
@@ -607,7 +607,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   if (inc.pm.ohca && !inc.pm.dead) initOhcaState(inc);
   evalNurseTriage(inc);
   // 戰術指揮會依報案內容調整建物，先選定這次的報案對話
-  if (!inc.pm.sc && typeof TAC_VAR !== 'undefined' && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
+  if (!inc.pm.sc && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
   if (d.defl) inc.pm.special = rng() < (d.spP || 0.4);
   // 電梯受困且內有急病：消防破門救出＋救護
   if (inc.pm.special && k === 'lift') {

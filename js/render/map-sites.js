@@ -301,7 +301,7 @@ function hospSite(H, c, hospDrawnU) {
   ctx.fillRect(ex + ew * 0.42, ey - Math.max(1.5, eh * 0.03), ew * 0.16, Math.max(1.5, eh * 0.03));
   ctx.fillStyle = '#c8332c';
   ctx.font = '700 ' + Math.max(7, Math.min(11, c * 0.12)) + 'px ' + FONT;
-  ctx.fillText(typeof HPSY !== 'undefined' && HPSY.has(H.n) ? '精神急診' : '急診 ER', ex + ew * 0.5, ey + cnH * 0.45);
+  ctx.fillText(HPSY.has(H.n) ? '精神急診' : '急診 ER', ex + ew * 0.5, ey + cnH * 0.45);
   // 車道行車方向線（底部進出車道）
   const laneY = ey + eh * 0.9;
   ctx.strokeStyle = 'rgba(250,204,21,.55)';

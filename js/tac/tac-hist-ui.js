@@ -69,30 +69,26 @@ function tacHistTabsHTML(inc) {
   }).join('');
 
   // 已設置於周邊空間的站點快捷 2D 視圖鈕
-  const stnBtns =
-    typeof TAC_HIST_STNS !== 'undefined'
-      ? TAC_HIST_STNS.filter(
-          (st) =>
-            ['icp', 'treat', 'treat2', 'rehab', 'stage', 'air', 'family', 'lz'].includes(st.k) &&
-            tacHistSpaceOf(inc, st.k),
-        )
-          .map(
-            (st) =>
-              '<button data-thstn="' +
-              st.k +
-              '" class="th-stntab' +
-              (isStn && H.stnView === st.k ? ' on' : '') +
-              '" title="進入「' +
-              st.n +
-              '」專屬 2D 俯視圖">' +
-              st.ic +
-              ' ' +
-              st.sh +
-              ((st.k === 'treat' || st.k === 'treat2') && medQ ? '<i>' + medQ + '</i>' : '') +
-              '</button>',
-          )
-          .join('')
-      : '';
+  const stnBtns = TAC_HIST_STNS.filter(
+    (st) =>
+      ['icp', 'treat', 'treat2', 'rehab', 'stage', 'air', 'family', 'lz'].includes(st.k) && tacHistSpaceOf(inc, st.k),
+  )
+    .map(
+      (st) =>
+        '<button data-thstn="' +
+        st.k +
+        '" class="th-stntab' +
+        (isStn && H.stnView === st.k ? ' on' : '') +
+        '" title="進入「' +
+        st.n +
+        '」專屬 2D 俯視圖">' +
+        st.ic +
+        ' ' +
+        st.sh +
+        ((st.k === 'treat' || st.k === 'treat2') && medQ ? '<i>' + medQ + '</i>' : '') +
+        '</button>',
+    )
+    .join('');
 
   return (
     '<span class="tsecs th-tsecs">' +
@@ -184,7 +180,7 @@ function tacHistNextSteps(inc) {
     };
     if (ei.rec) out.push(decl);
   }
-  const L = inc.train && typeof TRAIN_LV !== 'undefined' ? TRAIN_LV[inc.train - 1] : null;
+  const L = inc.train ? TRAIN_LV[inc.train - 1] : null;
   if (L && L.histTrain) {
     for (const g of L.goals) {
       if (g[1](inc, inc.tac)) continue;

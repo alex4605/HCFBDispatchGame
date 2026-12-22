@@ -172,7 +172,7 @@ const TAC_PSYCH_ORG = [
 
 function tacCitProf(k) {
   return (
-    (typeof TAC_CIT_PROFILES !== 'undefined' && TAC_CIT_PROFILES[k]) || {
+    TAC_CIT_PROFILES[k] || {
       title: '精神急症態勢（CIT 警消衛）',
       patLbl: '精神急症患者',
       collab: 'nurse',
@@ -186,7 +186,7 @@ function tacCitProf(k) {
 function tacPsychCollabMeta(h) {
   const role = (h && h.role) || 'nurse';
   return (
-    (typeof TAC_COLLAB_META !== 'undefined' && TAC_COLLAB_META[role]) || {
+    TAC_COLLAB_META[role] || {
       nm: '衛生局公衛護理師',
       short: '衛生局公衛師',
       col: '#0d9488',

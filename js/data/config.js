@@ -22,7 +22,7 @@ let OX = 0,
 const GAME_DAY_START_MIN = 6 * 60;
 /** 遊戲內一天中的分鐘數（0～1439） @param {number} [t] */
 function gameMinOfDay(t) {
-  const st = typeof t === 'number' ? t : typeof S !== 'undefined' && S ? S.t : 0;
+  const st = typeof t === 'number' ? t : S ? S.t : 0;
   const f = (((st % DAY_LEN) + DAY_LEN) % DAY_LEN) / DAY_LEN;
   return Math.floor(GAME_DAY_START_MIN + f * 1440) % 1440;
 }

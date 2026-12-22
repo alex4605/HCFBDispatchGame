@@ -130,8 +130,8 @@ function drawScene() {
 }
 // 現場圖層：現場面板與大地圖放大時共用。X、Y 把格座標換成畫布座標，x0~y1 是可見格範圍；onMap 時省略醫院、邊緣指標與抬頭
 function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
-  const prevOnMap = typeof _scOnMap !== 'undefined' ? _scOnMap : false;
-  if (typeof _scOnMap !== 'undefined') _scOnMap = !!onMap;
+  const prevOnMap = _scOnMap;
+  _scOnMap = !!onMap;
   try {
     const d = KIND[inc.k],
       crew = onScene(inc);
@@ -214,6 +214,6 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     scWaterStream(inc, g, c);
     return eff;
   } finally {
-    if (typeof _scOnMap !== 'undefined') _scOnMap = prevOnMap;
+    _scOnMap = prevOnMap;
   }
 }

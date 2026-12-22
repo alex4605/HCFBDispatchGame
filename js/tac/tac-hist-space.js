@@ -531,7 +531,7 @@ function tacHistCanPlace(inc, stnKey, space) {
     warn.push('下風露天煙霧區');
   }
   // 降落場需 45 m 見方安全區；與其他站共駐時依面寬檢查旋翼下洗風險
-  if ((stnKey === 'lz' || space.stations.includes('lz')) && typeof TAC_HIST_VENUE_M !== 'undefined') {
+  if (stnKey === 'lz' || space.stations.includes('lz')) {
     const vm = TAC_HIST_VENUE_M[space.ty];
     const nAfter = space.stations.length + (alreadyHere ? 0 : 1);
     if (vm && vm[1] < 45) warn.push('場地縱深不足 45 m 安全區');

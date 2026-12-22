@@ -38,7 +38,7 @@ let STAGE_ALL = false;
 try {
   STAGE_ALL = localStorage.getItem(STAGE_KEY) === 'all';
 } catch {}
-if (typeof RNG_QS !== 'undefined' && RNG_QS.get('pause') === '1') STAGE_ALL = true;
+if (RNG_QS.get('pause') === '1') STAGE_ALL = true;
 
 /** 子頁籤歸回所屬科室 */
 function stageNorm(tab) {
@@ -96,7 +96,7 @@ function stageSetAll(on) {
 
 /** 換日後呼叫：進入新階段時通知 */
 function stageDaily() {
-  if (STAGE_ALL || typeof S === 'undefined') return;
+  if (STAGE_ALL || !S) return;
   const lv = stageLv();
   if (lv <= (S.stageSeen | 0)) return;
   S.stageSeen = lv;

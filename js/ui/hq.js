@@ -14,15 +14,13 @@ try {
 const MGMT_TABS = ['sec', 'acct', 'ems', 'rescue'];
 // 局本部管理分頁是否真的在畫面上：手機切到地圖／案件分頁、或戰術畫面蓋住時，選取雖仍是局本部但已看不到，不再暫停
 function mgmtHqVisible() {
-  if (typeof sel === 'undefined' || sel !== HQ_ID || !MGMT_TABS.includes(hqTab)) return false;
-  if (typeof TAC !== 'undefined' && TAC.open) return false;
-  if (isMob() && typeof mobTab !== 'undefined' && mobTab !== 'hq' && mobTab !== 'detail') return false;
+  if (sel !== HQ_ID || !MGMT_TABS.includes(hqTab)) return false;
+  if (TAC.open) return false;
+  if (isMob() && mobTab !== 'hq' && mobTab !== 'detail') return false;
   return true;
 }
 function mgmtOpen() {
-  return (
-    (typeof garageOn !== 'undefined' && garageOn) || (typeof emsTreeOn !== 'undefined' && emsTreeOn) || mgmtHqVisible()
-  );
+  return garageOn || emsTreeOn || mgmtHqVisible();
 }
 function mgmtHeld() {
   return !mgmtRun && mgmtOpen();

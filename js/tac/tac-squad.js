@@ -82,8 +82,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
   const civFatM = q.civMask ? 0.85 : 1;
   const prevAir = q.air;
   if (q.mk) q.air -= ((dt / TAC_AIR) * q.airK) / (q.vcfg ? q.vcfg.airMult : 1) / (gs ? gs.fire.airMult : 1) / civAirM;
-  if (q.mk && prevAir >= 0.25 && q.air < 0.25 && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id)
-    sfxLowAir();
+  if (q.mk && prevAir >= 0.25 && q.air < 0.25 && TAC.open && TAC.id === inc.id) sfxLowAir();
   q.fat = Math.min(
     1.2,
     q.fat +

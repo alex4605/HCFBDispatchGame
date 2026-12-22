@@ -60,8 +60,7 @@ function fleetRepairT(u, sec) {
 function econNewStationCodes(i) {
   const p = SPOT[i];
   const codes = ['11', '91', '警'];
-  if (p && ((typeof SABS !== 'undefined' && SABS[p.n]) || (typeof SABSN !== 'undefined' && SABSN[p.n])))
-    codes.push('43');
+  if (p && (SABS[p.n] || SABSN[p.n])) codes.push('43');
   return codes;
 }
 

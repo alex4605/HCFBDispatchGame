@@ -382,7 +382,7 @@ function emsIdHash(id, salt) {
  * @returns {{ dx: string, read: string, mis: boolean, rev: boolean, need: string[], src: string }}
  */
 function emsDxRead(inc, unitsOpt) {
-  const M = inc && inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const M = inc && inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const dx = (M && M.dx) || '';
   const mr = EMS_DX_MISREAD[dx];
   if (!mr) return { dx, read: dx, mis: false, rev: false, need: [], src: '' };

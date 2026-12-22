@@ -463,25 +463,13 @@ function civTrainHTML(secKey) {
       '鳳凰救護義消',
       specTxt(
         'ems',
-        typeof CIV_SPEC_MAX !== 'undefined' ? CIV_SPEC_MAX.ems : 3,
+        CIV_SPEC_MAX.ems,
         m.specs.ems ? ' · 現時協勤約 ' + Math.round(civPhoenixRate(secKey) * 100) + '%' : '',
       ),
       CIV_SPEC_META.ems.desc,
     ],
-    [
-      '搜義',
-      '#b97122',
-      '山域／水域搜救義消',
-      specTxt('resc', typeof CIV_SPEC_MAX !== 'undefined' ? CIV_SPEC_MAX.resc : 2, ''),
-      CIV_SPEC_META.resc.desc,
-    ],
-    [
-      '資通',
-      '#3e7482',
-      '資通／後勤支援義消',
-      specTxt('log', typeof CIV_SPEC_MAX !== 'undefined' ? CIV_SPEC_MAX.log : 2, ''),
-      CIV_SPEC_META.log.desc,
-    ],
+    ['搜義', '#b97122', '山域／水域搜救義消', specTxt('resc', CIV_SPEC_MAX.resc, ''), CIV_SPEC_META.resc.desc],
+    ['資通', '#3e7482', '資通／後勤支援義消', specTxt('log', CIV_SPEC_MAX.log, ''), CIV_SPEC_META.log.desc],
   ];
   let h = civSecPickerHTML(secKey);
   h += '<div class="shopg">' + M.short + '板塊義消兵力編成（合併戰術動員）</div><div class="civ-roster">';
@@ -505,7 +493,7 @@ function civTrainHTML(secKey) {
   for (const d of CIV_TRAIN) {
     const cd = civCdLeft(secKey, d.k);
     const doneOnce = !!(d.once && m.maskEquipped);
-    const maxLv = d.spec && typeof CIV_SPEC_MAX !== 'undefined' ? CIV_SPEC_MAX[d.spec] || 2 : 2;
+    const maxLv = d.spec ? CIV_SPEC_MAX[d.spec] || 2 : 2;
     const maxSpec = !!(d.spec && (m.specs[d.spec] || 0) >= maxLv);
     const lowProf = !!(d.minProf && m.prof < d.minProf);
     const cost = d.k === 'mask_pkg' ? m.maskCost : d.cost;

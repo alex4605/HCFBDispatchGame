@@ -113,7 +113,7 @@ function draw() {
       ctx.setLineDash([]);
     }
   }
-  if (typeof POL_TC !== 'undefined' && POL_TC) {
+  if (POL_TC) {
     if (c < 34) box(POL_TC.x0, POL_TC.y0, POL_TC.w || 1, POL_TC.h || 2, '#1d4ed8', '警', '');
     if (sel === POL_TC_ID) {
       ctx.strokeStyle = '#93c5fd';
@@ -124,7 +124,7 @@ function draw() {
       ctx.setLineDash([]);
     }
   }
-  if (typeof MTN_TC !== 'undefined' && MTN_TC) {
+  if (MTN_TC) {
     if (c < 34) box(MTN_TC.x0, MTN_TC.y0, MTN_TC.w || 2, MTN_TC.h || 2, '#2f7d4a', '山', '山域訓練場');
     if (sel === MTN_TC_ID) {
       ctx.strokeStyle = '#86efac';
@@ -158,7 +158,7 @@ function draw() {
         1,
       );
     }
-  if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
+  if (sel === HQ_ID) {
     const hq = SPOT.find((s) => s.n === '成德'),
       cs = hq && (hq.cells || (hq.p ? [hq.p] : null));
     if (cs && cs.length) {
@@ -376,7 +376,7 @@ function draw() {
       labelY = cy + Math.max(vw * 0.72 + 5, 10);
     } else if (vehLod === 1) {
       // 次放大（20 <= c < SC_MAP）：車輛簡化俯視圖、面朝方向、尺寸固定清晰不用對齊車道
-      const st = typeof TAC_VSTYLE !== 'undefined' ? TAC_VSTYLE[u.code] || 'pump' : 'pump';
+      const st = TAC_VSTYLE[u.code] || 'pump';
       const longV = st === 'aerial' || st === 'platform' || st === 'tank' || st === 'bus' || st === 'arff';
       const shortV = st === 'amb' || st === 'cmd' || st === 'util' || st === 'util4' || st === 'robot';
       const sw = Math.max(9.5, Math.min(13.5, 8.2 + (c - MAP_LOD_MID) * 0.14));
@@ -412,7 +412,7 @@ function draw() {
         ctx.fillStyle = '#fff';
         ctx.font = '700 8.5px ' + FONT;
         ctx.fillText('塞', cx + badgeDx + 6.5, cy + badgeDy + 6);
-      } else if (u.evp && (c >= 14 || (typeof mapTrafficOn !== 'undefined' && mapTrafficOn && c >= 10))) {
+      } else if (u.evp && (c >= 14 || (mapTrafficOn && c >= 10))) {
         ctx.fillStyle = 'rgba(56,211,159,.92)';
         rr(cx + badgeDx, cy + badgeDy, 13, 12, 3);
         ctx.fill();

@@ -232,11 +232,11 @@ function pickKindW(pool, z) {
 // 進線頻率倍率：隨玩家目前成立的一般分隊數相對於開局 14 隊成比例上升（港務等特殊分隊不計）
 // 開局 14 隊 ×1.00（一天 360 秒約 9.5 件）、28 隊 ×2.00（約 19 件）、全 51 隊 ×3.64
 // 特殊日期間不適用：背景進線維持基準頻率，由 sday.js 控制災害進線。
-const SPAWN_PORT_N = typeof PORT_ROSTER !== 'undefined' ? PORT_ROSTER.length : 0;
+const SPAWN_PORT_N = PORT_ROSTER.length;
 const SPAWN_BASE_ST = NST0 - SPAWN_PORT_N;
 function spawnFreq() {
   if (S.sday && S.sday.cur) return 1;
-  const gen = ((typeof S !== 'undefined' && S && S.nst) || NST0) - SPAWN_PORT_N;
+  const gen = ((S && S.nst) || NST0) - SPAWN_PORT_N;
   return Math.max(SPAWN_BASE_ST, gen) / SPAWN_BASE_ST;
 }
 // 下一件一般進線的間隔（秒；基準平均約 38 秒，一天 DAY_LEN=360 秒約 9.5 件）

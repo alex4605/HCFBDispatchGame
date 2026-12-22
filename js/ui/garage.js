@@ -161,7 +161,7 @@ function garageClose() {
   const el = document.getElementById('garage');
   if (el) el.classList.remove('open');
   // 立即更新頂欄「管理中暫停」標示
-  if (typeof dirty === 'function') dirty();
+  dirty();
 }
 
 // 嘗試移動或放置選定器材至 (gx, gy)；若點到靠邊格位自動往內對齊
@@ -646,7 +646,7 @@ function garageRender() {
         if (!don) return;
         const res = econFinalizeDonation(don.id, code, GAR.donSt, GAR.draft);
         if (res.ok) {
-          if (typeof hqSecOpenId !== 'undefined' && hqSecOpenId === don.id) hqSecOpenId = null;
+          if (hqSecOpenId === don.id) hqSecOpenId = null;
           garageClose();
           dirty();
           ui();

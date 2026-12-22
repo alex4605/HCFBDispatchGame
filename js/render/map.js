@@ -375,7 +375,7 @@ function mapVehCadIcon(g, u, t, bw, bh, lightOn) {
 // 次放大（中倍率）：簡化俯視車輛造型（依 u.hd 面朝方向，尺寸固定清晰不壓縮到車道寬）
 function mapVehSimple(g, u, t, L, W, mv, lightOn, afloat) {
   const col = (CODE[u.code] && CODE[u.code].col) || '#e2564f';
-  const st = typeof TAC_VSTYLE !== 'undefined' ? TAC_VSTYLE[u.code] || 'pump' : 'pump';
+  const st = TAC_VSTYLE[u.code] || 'pump';
   const hl = L / 2,
     hw = W / 2;
   if (afloat || st === 'boat') {
@@ -499,6 +499,6 @@ function mapLightPat(u, st, t) {
 }
 /** 已派遣但仍在自家分隊整裝倒數（尚未駛出車庫） @param {Unit} u */
 function mapInGarage(u) {
-  const sp = u.st === 'go' && u.turn > 0 && typeof SPOT !== 'undefined' ? SPOT[u.si] : null;
+  const sp = u.st === 'go' && u.turn > 0 ? SPOT[u.si] : null;
   return !!(sp && sp.x && Math.abs(u.x - sp.x[0]) + Math.abs(u.y - sp.x[1]) < 1.5);
 }

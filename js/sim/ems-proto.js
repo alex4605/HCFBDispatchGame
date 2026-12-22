@@ -178,20 +178,19 @@ function emsProtoStatus(id) {
   const lv = emsProtoLv(id);
   if (lv === 2) return { state: 'unlocked', missing: [], canAfford: true };
   // 已在線上醫療指導階段：可再升級為預立醫囑
-  const dohOn = typeof emsDohOk === 'function';
   if (lv === 1)
     return {
       state: 'olmc',
       missing: [],
       canAfford: S.money >= emsProtoNextCost(id),
-      doh: dohOn && !emsDohOk(id, 2) ? emsDohGate(id) - EMS_DOH_LV2 : 0,
+      doh: !emsDohOk(id, 2) ? emsDohGate(id) - EMS_DOH_LV2 : 0,
     };
   const missing = n.prereqs.filter((pid) => !emsProtoHas(pid));
   const canAfford = S.money >= emsProtoNextCost(id);
   if (missing.length) return { state: 'locked', missing, canAfford };
   if (n.cert && !certOpened(n.cert)) return { state: 'locked', missing: [], canAfford, cert: n.cert };
-  if (dohOn && !emsDohOk(id, 1)) return { state: 'locked', missing: [], canAfford, doh: emsDohGate(id) };
-  const rev = dohOn && n.col > 0 ? emsDohRevLeft() : 0;
+  if (!emsDohOk(id, 1)) return { state: 'locked', missing: [], canAfford, doh: emsDohGate(id) };
+  const rev = n.col > 0 ? emsDohRevLeft() : 0;
   if (rev) return { state: 'locked', missing: [], canAfford, rev };
   return { state: 'available', missing: [], canAfford };
 }
@@ -487,8 +486,8 @@ function emsCaseTags(inc) {
   const tags = new Set();
   if (!inc || !inc.pm) return { lv: 0, tags, dead: false };
   const pm = inc.pm;
-  const M = pm.cc !== undefined && typeof MED !== 'undefined' ? MED[pm.cc] : null;
-  const Kd = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
+  const M = pm.cc !== undefined ? MED[pm.cc] : null;
+  const Kd = KIND[inc.k];
   const dead = !!(pm.dead || (M && M.dead && /明顯死亡/.test(M.imp || '')) || inc.k === 'doa' || inc.k === 'doacrime');
   let lv = M ? M.lv || 0 : (Kd && Kd.lv) || 0;
   if (pm.als && lv < 1) lv = 1;

@@ -402,7 +402,7 @@ function tacHistBuildHospExits(inc) {
   const exits = [];
   const usedSide = {};
   const list =
-    typeof HOSP !== 'undefined' && Array.isArray(HOSP) && HOSP.length
+    Array.isArray(HOSP) && HOSP.length
       ? HOSP.map((h, idx) => {
           const dx = h.p[0] - inc.x,
             dy = h.p[1] - inc.y;
@@ -410,7 +410,7 @@ function tacHistBuildHospExits(inc) {
           const side = Math.abs(dx) > Math.abs(dy) ? (dx >= 0 ? 'e' : 'w') : dy >= 0 ? 's' : 'n';
           return { idx, n: h.n, dx, dy, dist, side };
         })
-          .filter((o) => typeof HPSY === 'undefined' || !HPSY.has(o.n)) // 大量傷患不送精神專科
+          .filter((o) => !HPSY.has(o.n)) // 大量傷患不送精神專科
           .sort((a, b) => a.dist - b.dist)
       : [
           { idx: 0, n: '市立總醫院', dx: 0, dy: -12, dist: 12, side: 'n' },

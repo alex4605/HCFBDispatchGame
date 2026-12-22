@@ -14,7 +14,6 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (q._wasDress && !q.passSfx) {
     q.passSfx = 1;
     if (
-      typeof TAC !== 'undefined' &&
       TAC.open &&
       TAC.id === inc.id &&
       tacNeedSCBA(B) &&

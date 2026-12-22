@@ -528,7 +528,7 @@ function tacLines(inc, B, dt) {
     }
   }
   tacFlowShare(inc, B);
-  if (n > 0 && !tacWaterSfxSeen.has(B) && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
+  if (n > 0 && !tacWaterSfxSeen.has(B) && TAC.open && TAC.id === inc.id) {
     tacWaterSfxSeen.add(B);
     sfxWater();
   }

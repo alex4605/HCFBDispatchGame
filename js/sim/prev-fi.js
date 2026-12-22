@@ -558,8 +558,7 @@ function fiEvtFx(fx) {
   if (fx.cost) t.push('經費 -' + fx.cost + ' 萬');
   if (fx.give) t.push('罰鍰 +' + fx.give + ' 萬');
   if (fx.camp) t.push('免費辦理「' + FI_ACT[fx.camp].n.replace(/（.*$/, '') + '」');
-  if (fx.comp && typeof HAZ_T !== 'undefined')
-    t.push(HAZ_T[fx.comp.t].n + '合規 +' + Math.round(fx.comp.d * 100) + '%');
+  if (fx.comp) t.push(HAZ_T[fx.comp.t].n + '合規 +' + Math.round(fx.comp.d * 100) + '%');
   if (fx.med) t.push('媒體 ' + (fx.med > 0 ? '+' : '') + fx.med);
   if (fx.pol) t.push('議會 ' + (fx.pol > 0 ? '+' : '') + fx.pol);
   if (fx.rep) t.push('評鑑 +' + fx.rep);

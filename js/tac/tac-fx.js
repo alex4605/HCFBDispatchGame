@@ -17,7 +17,7 @@ const TFX = {
   shook: false,
   quiet: false,
 };
-const tfxLive = (B) => typeof TAC !== 'undefined' && TAC.open && TAC.B === B;
+const tfxLive = (B) => TAC.open && TAC.B === B;
 
 // ===== 震動與閃光 =====
 /** @param {number} a 震幅（像素） @param {number} d 長度（毫秒） */

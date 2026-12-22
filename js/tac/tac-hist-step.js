@@ -229,7 +229,7 @@ function tacHistStep(inc, dt) {
   const H = tacHistEnsure(inc);
   const stepDt = typeof dt === 'number' && dt > 0 ? dt : 0;
   const Bs = tacHistBoards(inc);
-  const activePlayer = typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id;
+  const activePlayer = TAC.open && TAC.id === inc.id;
 
   // 1) Staging Area 處理
   if (!activePlayer) {

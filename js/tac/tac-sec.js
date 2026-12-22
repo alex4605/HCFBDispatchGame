@@ -9,8 +9,7 @@ const TAC_SECMV = 25; // 轉移分區步行時間（遊戲秒）
 // 目前要過濾的分區：模擬或建板時由 tacSecCur 指定；戰術畫面互動（非模擬步進）時為玩家正在看的分區
 function tacSecOf(inc) {
   if (tacSecCur >= 0) return tacSecCur;
-  if (!simStepping && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id && inc.tac && inc.tac.sec)
-    return inc.tac.sec.i;
+  if (!simStepping && TAC.open && TAC.id === inc.id && inc.tac && inc.tac.sec) return inc.tac.sec.i;
   return -1;
 }
 // 分區定義：回傳 [{n 名稱, sh 短名, T 覆寫該分區的情境參數}]
@@ -111,7 +110,7 @@ function tacSecAssign(inc, init, nInit) {
       continue;
     }
     // 化災車（A／B 級防護衣）優先編入有毒化洩漏的分區
-    if (typeof TAC_PPEK !== 'undefined' && TAC_PPEK[u.code]) {
+    if (TAC_PPEK[u.code]) {
       const hz = Bs.find((B) => !B.done && B.chem && !B.chem.fuel);
       if (hz) {
         u.tsec = hz.sec.i;
@@ -188,8 +187,7 @@ function tacSecInit(inc, T) {
     }
   }
   const hz = inc.tacS.find((B) => B.chem && !B.chem.fuel);
-  if (hz && typeof TAC_PPEK !== 'undefined')
-    for (const u of tacSecRaw(inc)) if (u.st === 'work' && TAC_PPEK[u.code]) u.tsec = hz.sec.i;
+  if (hz) for (const u of tacSecRaw(inc)) if (u.st === 'work' && TAC_PPEK[u.code]) u.tsec = hz.sec.i;
   const fl = inc.tacS.find((B) => B.cells.some((x) => x.fuel && x.h >= 0.04) || (B.chem && B.chem.fuel && B.leak));
   if (fl)
     for (const u of tacSecRaw(inc)) if (u.st === 'work' && (u.code === '機' || u.code === '57')) u.tsec = fl.sec.i;
@@ -291,11 +289,7 @@ function tacSecStep(inc, dt, first, flow) {
   inc.tac = A;
   inc.lines = Math.max(1, lines);
   const n = inc.tacS.length,
-    trWait =
-      inc.train &&
-      typeof TRAIN_LV !== 'undefined' &&
-      TRAIN_LV[inc.train - 1] &&
-      !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, inc.tac)),
+    trWait = inc.train && TRAIN_LV[inc.train - 1] && !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, inc.tac)),
     done = !trWait && inc.tacS.every((B) => B.done) && !(inc.hist && tacHistTotalMedQueue(inc) > 0);
   const p = inc.tacS.reduce((a, B) => a + (B.done ? 1 : Math.min(0.96, B.p)), 0) / n;
   const w = inc.dur * (done ? 1 : Math.min(0.96, p));

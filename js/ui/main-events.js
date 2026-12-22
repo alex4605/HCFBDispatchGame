@@ -202,30 +202,29 @@ function handleHqClick(D) {
     const [tb, sub] = String(D.hqtab).split(':');
     // 證照與 EMT-P 已移到訓練中心
     if (tb === 'train') {
-      if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
+      if (emsTreeOn) emsTreeClose();
       tcOpen(D.cert);
       if (isMob()) setMobTab('detail');
       return true;
     }
     if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
     hqTab = tb;
-    if (tb === 'insp' && sub && typeof inspSub !== 'undefined') inspSub = sub;
-    if (tb === 'rescue' && typeof hqRescTab !== 'undefined')
-      hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
+    if (tb === 'insp' && sub) inspSub = sub;
+    if (tb === 'rescue') hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
     hqLastBuy = null;
-    if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
+    if (emsTreeOn) emsTreeClose();
     dirty();
     ui();
     return true;
   }
   if (D.resctab) {
-    if (typeof hqRescTab !== 'undefined') hqRescTab = /** @type {'fleet' | 'gear'} */ (D.resctab);
+    hqRescTab = /** @type {'fleet' | 'gear'} */ (D.resctab);
     dirty();
     ui();
     return true;
   }
   if (D.emstab) {
-    if (typeof hqEmsTab !== 'undefined') hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (D.emstab);
+    hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (D.emstab);
     dirty();
     ui();
     return true;
@@ -242,14 +241,13 @@ function handleHqClick(D) {
     return true;
   }
   if (D.emsevalf) {
-    if (typeof hqEmsEvalFilter !== 'undefined')
-      hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (D.emsevalf);
+    hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (D.emsevalf);
     dirty();
     ui();
     return true;
   }
   if (D.geartab) {
-    if (typeof hqGearTab !== 'undefined') hqGearTab = /** @type {'all' | 'fire' | 'rescue' | 'ems'} */ (D.geartab);
+    hqGearTab = /** @type {'all' | 'fire' | 'rescue' | 'ems'} */ (D.geartab);
     dirty();
     ui();
     return true;
@@ -261,7 +259,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.emsnode) {
-    if (typeof emsTreeSel !== 'undefined') emsTreeSel = D.emsnode;
+    emsTreeSel = D.emsnode;
     emsTreeRender();
     return true;
   }
@@ -289,7 +287,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.inspsub) {
-    if (typeof inspSub !== 'undefined') inspSub = D.inspsub;
+    inspSub = D.inspsub;
     dirty();
     ui();
     return true;
@@ -572,14 +570,14 @@ function handleHqClick(D) {
   }
   if (D.mgmtrun) {
     mgmtToggle();
-    if (typeof garageOn !== 'undefined' && garageOn) garageRender();
+    if (garageOn) garageRender();
     dh = '';
     ui();
     return true;
   }
   if (D.garage) {
     hqLastBuy = null;
-    if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
+    if (emsTreeOn) emsTreeClose();
     {
       const [k, v] = String(D.garage).split(':');
       if (k === 'u') garageOpen({ unitId: +v });

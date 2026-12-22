@@ -42,7 +42,7 @@ const TAC_ASK = [
 // 依情境調整指揮官提問用語，避免非火災案件問「火是從哪裡燒起來的？」
 function tacAskQ(B, k) {
   {
-    const o = typeof TAC_CIV_KIND !== 'undefined' && TAC_CIV_KIND[B.k];
+    const o = TAC_CIV_KIND[B.k];
     if (o && o.q && o.q[k]) return o.q[k];
   }
   if (k === 'who')

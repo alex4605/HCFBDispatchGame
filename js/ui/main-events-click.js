@@ -146,7 +146,7 @@ function handleRosterUnitClick(D, b) {
   if (D.gomtn) {
     sel = MTN_TC_ID;
     selU = null;
-    if (typeof MTN_TC !== 'undefined' && MTN_TC) center({ x: MTN_TC.p[0], y: MTN_TC.p[1] });
+    if (MTN_TC) center({ x: MTN_TC.p[0], y: MTN_TC.p[1] });
     if (isMob()) setMobTab('detail');
     dirty();
     return true;

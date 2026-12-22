@@ -24,7 +24,7 @@ function dShore(inc) {
 /** 語言不通卡：轉接三方通譯 */
 function dLang(inc) {
   const pm = inc && inc.pm;
-  if (!pm || !pm.lang || pm.langOk || inc.rev || typeof LANG === 'undefined') return '';
+  if (!pm || !pm.lang || pm.langOk || inc.rev) return '';
   const L = LANG.find((x) => x.k === pm.lang.k);
   if (!L) return '';
   return (

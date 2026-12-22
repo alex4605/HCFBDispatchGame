@@ -69,8 +69,7 @@ function tacHistStnDown(inc, B, k) {
 // 初始化／取得歷史性案件總指揮狀態（相容舊存檔補齊 Phase 2 欄位；一般教學 1～9 關不啟用總覽層）
 function tacHistEnsure(inc) {
   if (!inc || !tacIsHistoric(inc, inc.tac)) return null;
-  if (inc.train && !(typeof TRAIN_LV !== 'undefined' && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].histTrain))
-    return null;
+  if (inc.train && !(TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].histTrain)) return null;
   const B0 = tacHistRefBoard(inc);
   const arr = (B0 && B0.arr) || 's';
   if (!inc.hist) {
@@ -135,14 +134,14 @@ function tacHistCmdOf(inc, B) {
 
 // 判定某戰術板目前是否由玩家直接指揮（歷史性案件須該分區已 Take Over；一般案件維持原檢視即控制）
 function tacHistIsPlayerCmd(inc, B) {
-  if (typeof TAC === 'undefined' || !TAC.open || TAC.id !== inc.id) return false;
+  if (!TAC.open || TAC.id !== inc.id) return false;
   if (inc.hist) return tacHistCmdOf(inc, B) === 'player';
   return !B.sec || !!(inc.tacS && inc.tacS[inc.tacA] === B);
 }
 
 // 是否將新抵達現場的車輛先攔入待命集結區（僅玩家正在指揮該歷史案件且開啟攔截時啟用，確保背景 AI 與回歸測試不受阻）
 function tacHistHoldIncoming(inc) {
-  return !!(inc && inc.hist && inc.hist.stageHold && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id);
+  return !!(inc && inc.hist && inc.hist.stageHold && TAC.open && TAC.id === inc.id);
 }
 
 function tacHistStageUnits(inc) {
@@ -239,7 +238,7 @@ function tacHistAirUse(inc, B) {
 function tacHistPickBestSec(inc, u) {
   const Bs = tacHistBoards(inc);
   if (Bs.length <= 1) return 0;
-  if (typeof TAC_PPEK !== 'undefined' && TAC_PPEK[u.code]) {
+  if (TAC_PPEK[u.code]) {
     const hz = Bs.findIndex((B) => !B.done && B.chem && !B.chem.fuel);
     if (hz >= 0) return hz;
   }

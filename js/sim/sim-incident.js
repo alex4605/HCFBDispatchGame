@@ -479,7 +479,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
         if (first && SC[nm]) {
           const tx = pickFit(SC[nm], inc);
           if (tx) {
-            const inTac = typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id;
+            const inTac = TAC.open && TAC.id === inc.id;
             const raw = say(tx, first, inc);
             const cleanRaw = inTac && raw.startsWith(first.cs + ' ') ? raw.slice(first.cs.length + 1) : raw;
             const formatted = inTac
@@ -715,15 +715,12 @@ function stepChatter(inc, Kd, dt, first) {
         const boss = crew.filter((u) => u.code === '41');
         if (boss.length && rng() < 0.4) {
           const u2 = pick(boss),
-            pool = urg && typeof CMD_URG !== 'undefined' && CMD_URG[urg] ? CMD_URG[urg] : CMD,
+            pool = urg && CMD_URG[urg] ? CMD_URG[urg] : CMD,
             tx = pickFit(pool, inc);
           if (tx) radio(inc, u2.cs, say(tx, u2, inc));
         } else {
           const u2 = pick(crew),
-            uPool =
-              urg && typeof AMB_URG !== 'undefined'
-                ? (AMB_URG[Kd.cls] && AMB_URG[Kd.cls][urg]) || AMB_URG['其他'][urg]
-                : null,
+            uPool = urg ? (AMB_URG[Kd.cls] && AMB_URG[Kd.cls][urg]) || AMB_URG['其他'][urg] : null,
             tx = pickFit(uPool || AMB[Kd.cls] || AMB['其他'], inc);
           if (tx) radio(inc, u2.cs, say(tx, u2, inc));
         }

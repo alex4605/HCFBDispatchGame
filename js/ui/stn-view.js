@@ -26,7 +26,7 @@ function stnHit(x, y, c) {
 /** 分隊全名 */
 function stnName(si) {
   const n = SPOT[si] ? SPOT[si].n : '';
-  return (typeof ST_FULL !== 'undefined' && ST_FULL[n]) || n + '分隊';
+  return ST_FULL[n] || n + '分隊';
 }
 
 /** 配屬本分隊的車輛 */

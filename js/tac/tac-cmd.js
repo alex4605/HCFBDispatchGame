@@ -9,7 +9,7 @@
 function tacEvt(inc, B, ty, s, pause, at) {
   B.ev = B.ev || [];
   B.ev.push({ t: S.t - (B.t0 || S.t), ty, s });
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
+  if (TAC.open && TAC.id === inc.id) {
     const boom = tacFxEvt(B, ty, s, at); // 爆炸與倒塌有自己的聲音，不再疊警示音
     if (ty === 'danger' && !boom && !/^殉職/.test(s)) sfxAlert('danger');
     else if (ty === 'warn') sfxAlert('warn');

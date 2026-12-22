@@ -340,7 +340,7 @@ function drawDeptMgmt(g, W, H, t) {
     eoc = !!sd.cur,
     wrap = !eoc && !!sd.wrap;
   const ek = eoc ? sd.cur.k : warn ? sd.sched.k : '';
-  const sdn = ek && typeof SDAY !== 'undefined' && SDAY[ek] ? SDAY[ek].n : '';
+  const sdn = ek && SDAY[ek] ? SDAY[ek].n : '';
   const mode = eoc ? 'eoc' : warn ? 'warn' : wrap ? 'wrap' : 'norm';
   hqDeptShell(g, W, H, {
     accent: eoc ? '#ef4444' : warn ? '#f59e0b' : '#5dcaa5',

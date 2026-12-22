@@ -188,7 +188,7 @@ function schoolLive(c) {
       }
     }
   }
-  if (typeof MTN_TC !== 'undefined' && MTN_TC) {
+  if (MTN_TC) {
     const wu = MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
     if (wu) {
       // 建物防護水霧演練動畫

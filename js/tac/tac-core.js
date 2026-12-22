@@ -200,7 +200,7 @@ function tacVar(inc) {
   }
   if (inc.tfl) T.f = inc.tfl; // 地標超高層（88 天際大樓、50 層大樓）
   if (inc.pm && inc.pm.secs) T.secs = inc.pm.secs;
-  if (inc.train && typeof TRAIN_LV !== 'undefined' && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].secs) {
+  if (inc.train && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].secs) {
     T.secs = TRAIN_LV[inc.train - 1].secs;
     T.trainSecs = 1;
   }
@@ -605,7 +605,7 @@ const TAC_SFX = {
 };
 /** @param {TacticalState} B @param {string} k @param {boolean} [a] */
 function tacSfx(B, k, a) {
-  if (typeof TAC === 'undefined' || !TAC.open || TAC.B !== B) return;
+  if (!TAC.open || TAC.B !== B) return;
   const fn = TAC_SFX[k];
   if (fn) fn(a);
 }
@@ -711,10 +711,7 @@ function tacNm(B, f, c) {
   if (f < 0) return '屋外';
   if (B.out) return tacYardNm(B, c);
   if (f === B.F && B.rfCells && B.rfCells[c])
-    return (
-      '屋頂 ' +
-      (typeof TAC_RFK !== 'undefined' && TAC_RFK[B.rfCells[c].rfKind] ? TAC_RFK[B.rfCells[c].rfKind].n : '區域')
-    );
+    return '屋頂 ' + (TAC_RFK[B.rfCells[c].rfKind] ? TAC_RFK[B.rfCells[c].rfKind].n : '區域');
   const n = B.L.N[c];
   return (
     tacFlr(B, f) +

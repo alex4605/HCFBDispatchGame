@@ -175,7 +175,7 @@ function tacStnPick(inc, B, k, auto) {
   // 檢傷官：玩家選取中的救護組優先；救護組在場內待命也可以（不必回到車旁）
   if (k === 'triage') {
     const okQ = (q) => !q || (!q.down && !q.carry && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'hold'));
-    const sel = !auto && typeof TAC !== 'undefined' && TAC.sq != null ? B.sq.find((x) => x.u === TAC.sq) : null;
+    const sel = !auto && TAC.sq != null ? B.sq.find((x) => x.u === TAC.sq) : null;
     if (sel && d.codes.includes(sel.code)) {
       const u = S.units.find((x) => x.id === sel.u);
       if (u && !u.load && !tacStnBusy(B, u.id) && okQ(sel)) return { u: u.id };
@@ -478,7 +478,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
     if (rng() >= pAmb) {
       B.resc++;
       B.noTx = (B.noTx || 0) + 1;
-      if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) sfxRescue();
+      if (TAC.open && TAC.id === inc.id) sfxRescue();
       tacEvt(inc, B, 'victim', '安全疏散可行動民眾 1 名（無明顯傷勢，免送醫）');
       radio(inc, who || '現場', '已引導可行動民眾 1 名安全撤出，經現場評估無明顯傷勢、免送醫（不佔用救護車）。');
       return false;
@@ -491,7 +491,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
     B.pts.push({ id: (B.pid = (B.pid || 0) + 1), sev, hp: Math.min(1, v + 0.15), t: S.t, cont: cont || 0 });
   }
   B.resc++;
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) sfxRescue();
+  if (TAC.open && TAC.id === inc.id) sfxRescue();
   if (cont) radio(inc, '救護組', '救出的受困者受化學品污染，要先除污才能後送。');
   tacEvt(inc, B, 'victim', (opt && opt.walk ? '疏散民眾 1 名需送醫（' : '救出受困者 1 名（') + TAC_SEVN[sev] + '）');
   radio(
