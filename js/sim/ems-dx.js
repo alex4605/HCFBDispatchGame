@@ -388,9 +388,8 @@ function emsDxRead(inc, unitsOpt) {
   if (!mr) return { dx, read: dx, mis: false, rev: false, need: [], src: '' };
   const mis = emsIdHash(inc.id, 7) < mr[1];
   const units = Array.isArray(unitsOpt) ? unitsOpt : onScene(inc);
-  const unl = emsProtoEnsure().unlocked;
   const medic = emsCaseHasParamedic(units);
-  if (medic && mr[2].some((id) => unl[id])) return { dx, read: dx, mis, rev: mis, need: mr[2], src: '' };
+  if (medic && mr[2].some((id) => emsProtoHas(id))) return { dx, read: dx, mis, rev: mis, need: mr[2], src: '' };
   // 只有 EMT-2：ST 上升心肌梗塞的 12 導程交給醫療指導醫師群組，不分型
   if (!medic && /^stemi/.test(dx)) return { dx, read: 'teleAmi', mis: false, rev: false, need: mr[2], src: 'tele' };
   return { dx, read: mis ? mr[0] : dx, mis, rev: false, need: mr[2], src: medic ? 'tp' : 'emt' };

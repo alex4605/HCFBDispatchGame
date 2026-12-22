@@ -383,3 +383,38 @@ const review95 = (() => {
   })()`);
 })();
 check('95. 評鑑歸零一律去職；評鑑超過 100 加分不倒扣；醫囑效果預估扣掉加成上限', review95.ok, review95);
+
+// 96. 醫囑合併：舊存檔任一項已核定就整組核定；單項仍各自判斷醫師、判讀前置與禁忌；全開才到系統訓練上限
+const merge96 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    S.emsProto = { unlocked: { acls_recert: 2, epi_ohca: 2, amio_arr: 2, aspirin_po: 2, prasugrel: 1, cold_chain: 1, crit_pharm: 2, abx_steward: 2, norepi: 2, needle_cric: 1 }, lv2: 1 };
+    const U = emsProtoEnsure().unlocked;
+    o.save = U.antiplatelet === 2 && U.ctrl_drug === 1 && U.adv_pharm === 2 && U.abx === 2 && U.pressor === 2 && U.cric === 1 && !('aspirin_po' in U) && !('cold_chain' in U);
+    // 每個適應症與失誤風險都對得到單項醫囑，單項代號不重複
+    const ids = emsProtoIdx().list.map((x) => x.o.id);
+    o.idx = new Set(ids).size === ids.length && [...Object.keys(EMS_ORDER_IND), ...Object.keys(EMS_ORDER_RISK)].every((k) => ids.includes(k));
+    // Prasugrel 須先有 12 導程判讀；手指減壓與外科切開須醫師
+    const cc = MED.findIndex((m) => m.imp === '急性前壁心肌梗塞' || (EMS_MED_TAGS[m.imp] || []).join() === 'acs');
+    const med = { code: '91', tp: 1, st: 'work', cfg: vehFactoryCfg('91'), vstats: vehEval('91', vehFactoryCfg('91')).stats };
+    const inc = { id: 5, k: 'cardiac', pm: { cc, als: 1 }, log: [] };
+    const a = emsAppliedOrders(inc, [med]).ids; U.stemi_read = 2;
+    const b = emsAppliedOrders(inc, [med]).ids;
+    o.need = a.includes('aspirin_po') && !a.includes('prasugrel') && b.includes('aspirin_po') && b.includes('prasugrel');
+    const ch = { id: 6, k: 'cardiac', pm: { cc: MED.findIndex((m) => (EMS_MED_TAGS[m.imp] || []).includes('airway') && m.lv >= 1), als: 1 }, log: [] };
+    const c = emsAppliedOrders(ch, [med]), d = emsAppliedOrders({ ...ch, dc: 2 }, [med]);
+    o.md = c.ids.includes('needle_cric') && !c.ids.includes('surgical_cric') && d.ids.includes('surgical_cric');
+    // 國賠退回的是整個節點
+    U.electrolyte = 2; emsDohOnError({ id: 'ri_d50w', name: 'x', sev: 4 }); o.doh = U.electrolyte === 1;
+    // 系統訓練加總剛好等於上限
+    const sys = EMS_PROTO_TREE.filter((n) => !EMS_ORDER_IND[n.id]).reduce((t, n) => t + (n.bonus.spd || 0), 0);
+    o.cap = Math.abs(sys - EMS_SYS_SPD_CAP) < 1e-9;
+    emsTreeOpen('prasugrel'); const h = $('emsTreeModal').innerHTML;
+    o.ui = emsTreeSel === 'antiplatelet' && h.includes('包含項目') && h.includes('Prasugrel 60 mg PO'); emsTreeClose();
+    o.dbg = { a, b, c: c.ids, nd: c.noDoc, d: d.ids, sys };
+    o.ok = o.save && o.idx && o.need && o.md && o.doh && o.cap && o.ui;
+    return o;
+  })()`);
+})();
+check('96. 醫囑合併：舊存檔整組沿用、單項條件各自判斷、系統訓練全開才到上限', merge96.ok, merge96);

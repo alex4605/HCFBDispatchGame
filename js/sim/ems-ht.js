@@ -34,7 +34,7 @@ const EMS_OHCA_HT = {
     p: 0.015,
     clue: 0.5,
     tags: ['bbOd'],
-    fix: ['glucagon', 'calcium_gluconate'],
+    fix: ['glucagon', 'calcium_gluconate', 'ri_d50w'],
     rev: true,
     txt: '床邊有乙型阻斷劑空藥袋，家屬說他最近情緒很差',
   },

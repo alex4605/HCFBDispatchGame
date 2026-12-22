@@ -353,26 +353,26 @@ function hqEmsFuHTML(r) {
 
 /** 本醫囑能力門檻是否高於全市 EMT-P 能力值 */
 function emsSkillShort(id) {
-  if (!EMS_ORDER_RISK[id]) return false;
-  return EMS_ORDER_RISK[id][1] > emsSkillEnsure().skill;
+  const r = emsNodeRisk(id);
+  return !!r && r.need > emsSkillEnsure().skill;
 }
 
 /** 科技樹節點詳情：失誤風險與建議能力門檻 */
 function emsSkillReqHTML(id) {
-  if (!EMS_ORDER_RISK[id] || !EMS_ORDER_RISK[id][0]) return '';
-  const r = EMS_ORDER_RISK[id];
+  const r = emsNodeRisk(id);
+  if (!r || !r.sev) return '';
   const sk = emsSkillEnsure().skill;
-  const short = r[1] > sk;
-  const sevTxt = ['', '輕微', '輕度', '中度', '重度', '致命'][r[0]];
-  const pct = Math.round(emsOrderErrP(id, sk, false) * 1000) / 10;
+  const short = r.need > sk;
+  const sevTxt = ['', '輕微', '輕度', '中度', '重度', '致命'][r.sev];
+  const pct = Math.round(emsOrderErrP(r.id, sk, false) * 1000) / 10;
   return (
     '<div><span>失誤風險／建議 EMT-P 能力門檻</span><b style="color:' +
     (short ? 'var(--red)' : 'var(--grn)') +
     '">失誤後果' +
     sevTxt +
-    (r[0] >= 4 ? '（可能國賠）' : '') +
+    (r.sev >= 4 ? '（可能國賠）' : '') +
     ' · 門檻 ' +
-    r[1] +
+    r.need +
     ' · 目前能力 ' +
     Math.round(sk) +
     ' · 每次執行失誤率約 ' +
@@ -391,9 +391,7 @@ function hqEmsSkillHTML() {
   const sk = Math.round(P.skill);
   const col = sk >= 70 ? 'var(--grn)' : sk >= 45 ? 'var(--amb)' : 'var(--red)';
   const arrow = tg > sk ? '↗' : tg < sk ? '↘' : '→';
-  let shortN = 0;
-  const u = emsProtoEnsure().unlocked;
-  for (const id in EMS_ORDER_RISK) if (u[id] && EMS_ORDER_RISK[id][1] > P.skill) shortN++;
+  const shortN = emsSkillOrders().filter((id) => EMS_ORDER_RISK[id][1] > P.skill).length;
   let h = '<div class="shopg">EMT-P 能力值與教育訓練</div>';
   h +=
     '<div class="ems-skill"><div class="ems-skill-hd"><b style="color:' +

@@ -279,19 +279,17 @@ const certCheck14 = (() => {
     const openGate = emsProtoStatus('efast').state === 'available';
     const tor = emsProtoNode('tor');
     const torOk = !!tor && tor.prereqs.includes('manual_defib') && tor.cert === 'acls' && emsProtoNode('pocus_cert').cert === 'pocus1';
-    // 醫囑樹調整：TOR 與 LTOWB 同層；rt-PA 前須 MSU＋POCT；抗生素管理前須 POCT 並開出 Ceftriaxone／Cefazolin；止吐、HTS、Fentanyl
+    // 醫囑樹調整：TOR 與 LTOWB 同層；rt-PA 併入 MSU、抗生素併為一項且前置都有 POCT；Fentanyl 為第二級管制，排在 Tramadol 之後；外科環甲膜切開須醫師
     const pn = (id) => emsProtoNode(id);
     const treeOk =
       tor.col === pn('ltowb').col &&
-      ['msu', 'poct'].every((x) => pn('alteplase').prereqs.includes(x)) &&
-      pn('abx_steward').prereqs.includes('poct') &&
-      pn('ceftriaxone').prereqs.includes('abx_steward') &&
-      pn('cefazolin').prereqs.includes('abx_steward') &&
+      pn('alteplase').id === 'msu' && pn('msu').prereqs.includes('poct') &&
+      pn('ceftriaxone').id === 'abx' && pn('cefazolin').id === 'abx' && pn('abx').prereqs.includes('poct') &&
       pn('ondansetron').prereqs.includes('metoclopramide') &&
-      pn('fentanyl').col === pn('ketamine').col &&
+      pn('fentanyl').ctl === 2 && pn('fentanyl').prereqs.includes('tramadol') &&
       pn('hts').col === pn('ketamine').col &&
-      !!pn('needle_cric') &&
-      pn('surgical_cric').md === 1 &&
+      pn('needle_cric').id === 'cric' &&
+      pn('cric').parts.find((p) => p.id === 'surgical_cric').md === 1 &&
       pn('doctor_car').prereqs.includes('prehosp_md');
     // 價格：線上醫療指導＝藥材佈點（每分隊×分隊數）＋系統＋共用設備；升級預立醫囑＝教育訓練；IV Pump 只付一次
     const prA = emsProtoPrice('aspirin_po'),
@@ -308,7 +306,7 @@ const certCheck14 = (() => {
     S.money = 99999;
     emsDohEnsure().c = 5;
     emsDohEnsure().next = 0;
-    for (const id of ['basic_pharm', 'adv_pharm', 'ctrl_drug', 'prehosp_md', 'crit_pharm']) P2.unlocked[id] = 2;
+    for (const id of ['basic_pharm', 'adv_pharm', 'ctrl_drug', 'prehosp_md']) P2.unlocked[id] = 2;
     emsProtoUnlock('norepi');
     const pumpOnce = emsProtoPrice('alteplase').infra === 0;
     S.money = sv.m;
@@ -563,7 +561,7 @@ const newCheck15 = (() => {
     emsTreeOpen('amio_arr');
     emsTreeAct('f:on');
     const htm = $('emsTreeModal').innerHTML;
-    const listOk = htm.includes('ems-list') && htm.includes('data-emsnode="amio_arr"') && !htm.includes('ems-canvas"') && htm.includes('data-emstree="view:tree"');
+    const listOk = htm.includes('ems-list') && htm.includes('data-emsnode="acls_recert"') && !htm.includes('ems-canvas"') && htm.includes('data-emstree="view:tree"');
     emsTreeClose();
     emsTreeView = 'auto';
     return { ok: pvOk && pvNone && fuOk && fuUi && slotOk && delOk && saveUi && guideOk && listOk, pvOk, pv, pvNone, fuOk, m1, fu: r.fu, fuUi, slotOk, delOk, saveUi, guideOk, listOk };

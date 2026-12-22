@@ -42,7 +42,7 @@ const EMS_ORDER_RISK = {
   ketamine: [4, 60],
   pfc_care: [3, 60],
   acetaminophen: [1, 20],
-  d50w_gluc: [2, 30],
+  d50w_gluc: [1, 30],
   naloxone: [2, 30],
   midazolam: [4, 60],
   haloperidol: [3, 55],
@@ -85,12 +85,18 @@ function emsSkillEnsure() {
   return P;
 }
 
+/** 已核定、EMT-P 要會做的單項醫囑（須醫師到場的項目，成立到院前醫師制度後才列入） @returns {string[]} */
+function emsSkillOrders() {
+  const u = emsProtoEnsure().unlocked,
+    out = [];
+  for (const { n, o } of emsProtoIdx().list)
+    if (u[n.id] && EMS_ORDER_RISK[o.id] && (!o.md || u.prehosp_md) && (!o.need || u[o.need])) out.push(o.id);
+  return out;
+}
+
 /** 已核定醫囑之訓練負擔（各醫囑失誤嚴重度加總） */
 function emsSkillBurden() {
-  const u = emsProtoEnsure().unlocked;
-  let b = 0;
-  for (const id in EMS_ORDER_RISK) if (u[id]) b += EMS_ORDER_RISK[id][0];
-  return b;
+  return emsSkillOrders().reduce((b, id) => b + EMS_ORDER_RISK[id][0], 0);
 }
 
 // 養成難度：能力越高進步越慢（每日最多進步幾分，再乘上士氣積極度）；頂尖 EMS 要長期高士氣與專責教官
@@ -213,8 +219,7 @@ function emsRollOrderErrors(ids, doc) {
     if (p <= 0 || rng() >= p) continue;
     const sev = EMS_ORDER_RISK[id][0];
     if (!worst || sev > worst.sev) {
-      const n = emsProtoNode(id);
-      worst = { id, name: n ? n.name : id, sev };
+      worst = { id, name: emsOrderName(id), sev };
     }
   }
   return worst;

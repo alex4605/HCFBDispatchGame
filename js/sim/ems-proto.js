@@ -2,9 +2,73 @@
 // 預立醫囑核心：節點查詢、核定（價格／衛生局）、適應症與本案實際套用醫囑
 'use strict';
 
-/** 依 ID 查詢科技樹節點 */
+/** @type {{ byId: Map<string, any>, list: Array<{ n: any, o: any }> } | null} */
+let EMS_PROTO_IDX = null;
+/** 節點索引：節點、節點內用藥（parts）與舊代號都對到所屬節點；list 為所有可執行的單項醫囑（第一次用到時才建） */
+function emsProtoIdx() {
+  if (EMS_PROTO_IDX) return EMS_PROTO_IDX;
+  const byId = new Map(),
+    list = [];
+  for (const n of EMS_PROTO_TREE) {
+    byId.set(n.id, n);
+    for (const p of n.parts || []) {
+      byId.set(p.id, n);
+      // 用藥沒有自己的證照與器材時沿用節點的
+      list.push({
+        n,
+        o: Object.assign({}, p, {
+          cert: p.cert || n.cert,
+          certB: p.certB || n.certB,
+          reqEquip: p.reqEquip || n.reqEquip,
+        }),
+      });
+    }
+    if (!n.parts) list.push({ n, o: n });
+  }
+  for (const k in EMS_PROTO_OLD_ID) byId.set(k, byId.get(EMS_PROTO_OLD_ID[k]));
+  EMS_PROTO_IDX = { byId, list };
+  return EMS_PROTO_IDX;
+}
+
+/** 依 ID 查詢科技樹節點（節點內的用藥代號會回傳所屬節點） */
 function emsProtoNode(id) {
-  return EMS_PROTO_TREE.find((n) => n.id === id) || null;
+  return emsProtoIdx().byId.get(id) || null;
+}
+
+/** 單項醫囑（用藥或處置）的名稱 @param {string} id */
+function emsOrderName(id) {
+  const e = emsProtoIdx().list.find((x) => x.o.id === id);
+  return e ? e.o.name : id;
+}
+
+/** 節點內的單項醫囑；沒有 parts 時就是節點本身 @param {any} n @returns {any[]} */
+function emsNodeOrders(n) {
+  return n.parts || [n];
+}
+
+/**
+ * EMT-P 自己執行時要負責的單項醫囑：須醫師或 MSU 到場的由醫師執行，不算在能力門檻與審查內
+ * （整個節點都須醫師時仍全部列入）
+ */
+function emsNodeOwnOrders(n) {
+  const all = emsNodeOrders(n),
+    own = all.filter((o) => !o.md && !o.msu);
+  return own.length ? own : all;
+}
+
+/** 節點內能力門檻最高的一項醫囑（沒有失誤風險時為 null） @returns {{ id: string, sev: number, need: number } | null} */
+function emsNodeRisk(id) {
+  const n = emsProtoNode(id);
+  let best = null,
+    sev = 0;
+  for (const o of n ? emsNodeOwnOrders(n) : []) {
+    const r = EMS_ORDER_RISK[o.id];
+    if (!r) continue;
+    sev = Math.max(sev, r[0]);
+    if (!best || r[1] > best.need) best = { id: o.id, sev, need: r[1] };
+  }
+  if (best) best.sev = sev;
+  return best;
 }
 
 /** 檢查單一救護車輛是否具備指定的必要車載器材 */
@@ -39,7 +103,7 @@ function emsCaseHasEquip(inc, reqKey, unitsOpt) {
   return false;
 }
 
-/** 確保 S.emsProto 已初始化（含預設已解鎖之 ACLS、Epinephrine 1mg #1 IVP、Amiodarone 150mg #2 IVP） */
+/** 確保 S.emsProto 已初始化（含預設已核定之基礎高級救命術） */
 function emsProtoEnsure() {
   if (!S.emsProto || typeof S.emsProto !== 'object') {
     S.emsProto = { unlocked: {} };
@@ -52,6 +116,16 @@ function emsProtoEnsure() {
   if (!S.emsProto.lv2) {
     for (const k in U) if (U[k]) U[k] = 2;
     S.emsProto.lv2 = 1;
+  }
+  // 合併前的舊存檔：同組只要核定過任一項，整組就視為已核定（層次取最高）
+  if (!S.emsProto.mg) {
+    for (const k of Object.keys(U)) {
+      const n = emsProtoNode(k);
+      if (!n || n.id === k) continue;
+      U[n.id] = Math.max(U[n.id] || 0, U[k] || 0);
+      delete U[k];
+    }
+    S.emsProto.mg = 1;
   }
   for (const n of EMS_PROTO_TREE) {
     if (n.defaultUnlocked && !U[n.id]) U[n.id] = 2;
@@ -79,15 +153,17 @@ function emsOlmcIds() {
       }
   }
   const out = new Set();
-  for (const n of EMS_PROTO_TREE) if (EMS_ORDER_IND[n.id] && !after.has(n.id) && !n.defaultUnlocked) out.add(n.id);
+  for (const n of EMS_PROTO_TREE)
+    if (emsNodeOrders(n).some((o) => EMS_ORDER_IND[o.id]) && !after.has(n.id) && !n.defaultUnlocked) out.add(n.id);
   EMS_OLMC_CACHE = out;
   return out;
 }
 
-/** 醫囑層次：0 未核定、1 線上醫療指導（現場 EMT-P 須電話請示醫師）、2 預立醫囑 @param {string} id */
+/** 醫囑層次：0 未核定、1 線上醫療指導（現場 EMT-P 須電話請示醫師）、2 預立醫囑 @param {string} id 節點或用藥代號 */
 function emsProtoLv(id) {
-  const v = emsProtoEnsure().unlocked[id];
-  return v ? (v >= 2 || !emsOlmcIds().has(id) ? 2 : 1) : 0;
+  const n = emsProtoNode(id);
+  const v = n && emsProtoEnsure().unlocked[n.id];
+  return v ? (v >= 2 || !emsOlmcIds().has(n.id) ? 2 : 1) : 0;
 }
 /** 多項醫囑共用的設備：第一個用到的醫囑付費，之後免費（per：每輛高級救護車一台） */
 const EMS_INFRA = {
@@ -103,7 +179,7 @@ const EMS_OP_COST = {
   tele5g: 15,
   ltowb: 25,
   poct: 15,
-  cold_chain: 10,
+  ctrl_drug: 10,
   irb: 8,
   reboa: 10,
 };
@@ -135,10 +211,10 @@ function emsProtoPrice(id) {
     infra = inf.c * (inf.per === 'amb' ? Math.max(1, emsAlsAmbCount()) : nst);
     infraN = inf.n;
   }
-  const two = emsOlmcIds().has(id);
+  const two = !!n && emsOlmcIds().has(n.id);
   const r = (v) => (v > 0 ? Math.max(1, Math.round(v)) : 0);
   const first = r(stock + px.sys + infra + (two ? 0 : train));
-  const op = EMS_OP_COST[id] || 0;
+  const op = (n && EMS_OP_COST[n.id]) || 0;
   return { nst, stock, sys: px.sys, infra, infraN, train, two, first, second: two ? Math.max(1, r(train)) : 0, op };
 }
 /** 下一階段的費用（已是預立醫囑回傳 0） @param {string} id */
@@ -168,7 +244,8 @@ function emsDohWhy(gate) {
 
 /** 檢查指定預立醫療節點是否已解鎖 */
 function emsProtoHas(id) {
-  return !!emsProtoEnsure().unlocked[id];
+  const n = emsProtoNode(id);
+  return !!n && !!emsProtoEnsure().unlocked[n.id];
 }
 
 /** 檢查指定節點是否滿足前置條件並可解鎖 */
@@ -237,16 +314,16 @@ function emsProtoUnlock(id) {
   emsProtoEnsure().unlocked[n.id] = olmc ? 1 : 2;
   emsDohRevAdd(n.id);
   // 開放高風險醫囑：衛生局加強稽核
-  if ((EMS_ORDER_RISK[n.id] || [0])[0] >= 4) emsDohBump(2, '新開放高風險醫囑：' + n.name);
+  const rk = emsNodeRisk(n.id);
+  if (rk && rk.sev >= 4) emsDohBump(2, '新開放高風險醫囑：' + n.name);
   const eqNote =
     n.reqEquip && emsFleetEquipStats(n.reqEquip).ready === 0 && EMS_EQUIP_REQS[n.reqEquip]
       ? '（提醒：請至車輛改裝為救護車配賦「' + EMS_EQUIP_REQS[n.reqEquip].short + '」方可於現場啟動）'
       : '';
-  const rk = EMS_ORDER_RISK[n.id];
   const sk = emsSkillEnsure().skill;
   const skNote =
-    rk && rk[1] > sk
-      ? '（警告：全市 EMT-P 能力值 ' + Math.round(sk) + ' 低於本項建議門檻 ' + rk[1] + '，未加強教育訓練前容易出錯）'
+    rk && rk.need > sk
+      ? '（警告：全市 EMT-P 能力值 ' + Math.round(sk) + ' 低於本項建議門檻 ' + rk.need + '，未加強教育訓練前容易出錯）'
       : '';
   msg =
     (olmc ? '已核定線上醫療指導：「' : '已核定預立醫囑：「') +
@@ -265,7 +342,7 @@ function emsProtoUnlock(id) {
   return '';
 }
 
-/** 統計已解鎖的預立醫囑理論加總加成（預設 3 項基礎項均為 0，確保未研發時零飄移） */
+/** 統計已解鎖的預立醫囑理論加總加成（基礎項為 0，未核定其他項目時沒有加成） */
 function emsProtoEffects() {
   const u = emsProtoEnsure().unlocked;
   let spd = 0;
@@ -274,9 +351,10 @@ function emsProtoEffects() {
   for (const n of EMS_PROTO_TREE) {
     if (!u[n.id]) continue;
     count++;
-    const b = n.bonus || {};
-    spd += b.spd || 0;
-    rosc += b.rosc || 0;
+    for (const b of [n.bonus || {}, ...(n.parts || []).map((p) => p.bonus)]) {
+      spd += b.spd || 0;
+      rosc += b.rosc || 0;
+    }
   }
   return {
     count,
@@ -398,7 +476,7 @@ const EMS_ORDER_IND = {
   finger_decomp: { tags: ['chestShock', 'traumaArrest'], minLv: 1 },
   ltowb: { tags: ['hemorrhage', 'medBleed', 'traumaArrest'], minLv: 1 },
   calcium_gluconate: { tags: ['hyperk', 'ccbOd', 'bbOd'] },
-  ri_d50w: { tags: ['hyperk', 'ccbOd'] },
+  ri_d50w: { tags: ['hyperk', 'ccbOd', 'bbOd'] },
   tramadol: { tags: ['fracture', 'pain'] },
   ketamine: { tags: ['fractureMajor', 'traumaMajor', 'burn', 'crush'], minLv: 1 },
   pfc_care: { tags: ['traumaMajor', 'crush', 'burn'], minLv: 1 },
@@ -422,7 +500,7 @@ const EMS_ORDER_IND = {
   oxytocin: { tags: ['pph'] },
   sodium_bicarb: { tags: ['hyperk', 'crush'], minLv: 1 },
   push_epi: { tags: ['shock', 'rosc'], minLv: 1 },
-  glucagon: { tags: ['hypogly', 'bbOd'] },
+  glucagon: { tags: ['bbOd', 'hypogly'] },
   hydroxocobalamin: { tags: ['toxInhal'], minLv: 1 },
   nicardipine: { tags: ['htn', 'aortic'], minLv: 1 },
   labetalol: { tags: ['htn', 'eclampsia', 'aortic'], minLv: 1 },
@@ -578,9 +656,10 @@ function emsAppliedOrders(inc, unitsOpt) {
   const tele = !!unlocked.tele5g;
   const alsN = units.filter((u) => (u.code === '91' || u.code === '95' || u.code === '99') && u.tp && !u.volEms).length;
 
-  for (const n of EMS_PROTO_TREE) {
+  // node 為核定單位，n 為其中的單項用藥或處置
+  for (const { n: node, o: n } of emsProtoIdx().list) {
     const ind = EMS_ORDER_IND[n.id];
-    if (!ind || !unlocked[n.id]) continue;
+    if (!ind || !unlocked[node.id] || (n.need && !unlocked[n.need])) continue;
     if ((ind.minLv || 0) > ct.lv) continue;
     // 現場依判讀結果給藥：誤讀時會漏掉真正該給的（例如過敏性休克看成蕁麻疹，沒給腎上腺素）
     const matched = ind.tags.filter((t) => readTags.has(t));
@@ -629,7 +708,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     prof *= certCaseF(n.cert || n.certB, units, !n.cert);
     // 線上醫療指導：等醫師回覆才執行，處置延後（效益打六折），每項再多花一些現場時間
     let og = 1;
-    if (unlocked[n.id] === 1 && emsOlmcIds().has(n.id) && !doc) {
+    if (unlocked[node.id] === 1 && emsOlmcIds().has(node.id) && !doc) {
       olmc.push(n.name);
       og = tele ? 0.8 : 0.6;
     }
@@ -644,13 +723,10 @@ function emsAppliedOrders(inc, unitsOpt) {
     if (ct.tags.has('ohca')) rosc += 0.03;
   }
   // 輸注全血時同步補鈣（大量輸血檸檬酸鹽螯合）
-  if (ids.includes('ltowb') && unlocked.calcium_gluconate && !ids.includes('calcium_gluconate') && medic) {
-    const n = emsProtoNode('calcium_gluconate');
-    if (n) {
-      ids.push(n.id);
-      orders.push(n.name);
-      extra += 0.02;
-    }
+  if (ids.includes('ltowb') && emsProtoHas('calcium_gluconate') && !ids.includes('calcium_gluconate') && medic) {
+    ids.push('calcium_gluconate');
+    orders.push(emsOrderName('calcium_gluconate'));
+    extra += 0.02;
   }
   // 快速血型試劑卡與 LTOWB 全血輸注協同加成
   if (
@@ -667,7 +743,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     orders.push('快速血型定型協同');
   }
 
-  // 系統面訓練（診斷學、藥理學、管制藥品、冷鏈等非給藥節點）：須有 EMT-P 到場才發揮
+  // 系統面訓練（診斷學、藥理學、藥品管理等非給藥節點）：須有 EMT-P 到場才發揮
   let sys = 0;
   if (medic) {
     for (const n of EMS_PROTO_TREE) {

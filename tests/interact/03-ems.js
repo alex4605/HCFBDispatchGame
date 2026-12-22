@@ -297,7 +297,7 @@ const emsPhase1Check = (() => {
     const apP2 = emsAppliedOrders(preInc, [medic]);
     const apN2 = emsAppliedOrders(anaInc, [medic]);
     // 特殊差分：子癇誤判癲癇漏給硫酸鎂、巴拉刈誤判照給高濃度氧、高滲狀態誤判中風照給溶栓
-    Object.assign(Pp.unlocked, { magnesium_sulfate: 1, hfnc: 1, alteplase: 1 });
+    Object.assign(Pp.unlocked, { magnesium_sulfate: 1, hfnc: 1, msu: 1 });
     delete Pp.unlocked.basic_diag;
     const eclInc = medIncOf('子癇（妊娠高血壓併抽搐）', idFor('obEclampsia', true));
     const apEc = emsAppliedOrders(eclInc, [medic]);
@@ -437,7 +437,7 @@ const emsPhase2Check = (() => {
       h0.resusUsed >= 1 &&
       RNG_ST === rngBefore;
 
-    // 2) 預立醫囑科技樹：預設解鎖 3 項、含全部 43 節點與新支線、嚴格由左至右無重疊、硬體門檻驗證
+    // 2) 預立醫囑科技樹：預設核定基礎高級救命術、共 57 節點、嚴格由左至右無重疊、硬體門檻驗證
     emsProtoEnsure();
     const defaultOk =
       emsProtoHas('acls_recert') &&
@@ -447,39 +447,29 @@ const emsPhase2Check = (() => {
       emsProtoEffects().roscBonus === 0 &&
       emsProtoEffects().spdMult === 1;
     const reqNodes = [
-      'acls_recert', 'epi_ohca', 'amio_arr', 'manual_defib', 'basic_diag', 'basic_pharm',
-      'atropine_iv', 'adenosine_iv', 'sync_cardio', 'tcp', 'stemi_read', 'pocus_cert',
-      'epi_im', 'combivent', 'd50w_gluc', 'txa', 'naloxone', 'acetaminophen', 'metoclopramide', 'ctrl_drug',
-      'aspirin_po', 'ntg_sl', 'prasugrel', 'efast', 'dexamethasone', 'cpap_bipap', 'adv_pharm', 'midazolam', 'tramadol',
-      'blue_pocus', 'rush_pocus', 'needle_decomp', 'finger_decomp', 'hfnc', 'prehosp_md', 'haloperidol',
-      'magnesium_sulfate', 'calcium_gluconate', 'cold_chain', 'ketamine',
-      'crit_pharm', 'ltowb', 'rocuronium',
-      'ecpr', 'norepi', 'alteplase', 'abx_steward', 'vent_train', 'pfc_care', 'ri_d50w',
+      'acls_recert', 'manual_defib', 'basic_diag', 'basic_pharm', 'atropine_iv', 'adenosine_iv', 'sync_cardio', 'tcp', 'dsed',
+      'stemi_read', 'pocus_cert', 'epi_im', 'combivent', 'txa', 'naloxone', 'metoclopramide', 'ondansetron', 'antiplatelet', 'ntg_sl',
+      'efast', 'shock_lung_us', 'dexamethasone', 'cpap_bipap', 'hfnc', 'adv_pharm', 'ctrl_drug', 'tramadol', 'fentanyl', 'electrolyte',
+      'cric', 'decomp', 'glucagon', 'antihtn', 'pressor', 'abx', 'msu', 'prehosp_md', 'ltowb', 'rocuronium', 'ecpr', 'vent_train', 'pfc_care',
     ];
     const hasPrereq = (id, reqs) => {
       const n = emsProtoNode(id);
       return !!n && reqs.every((r) => n.prereqs.includes(r));
     };
     const lineageOk =
-      hasPrereq('atropine_iv', ['amio_arr']) &&
-      hasPrereq('adenosine_iv', ['amio_arr']) &&
+      EMS_PROTO_TREE.length === 57 &&
+      hasPrereq('atropine_iv', ['acls_recert']) &&
       hasPrereq('stemi_read', ['basic_diag']) &&
-      hasPrereq('aspirin_po', ['basic_diag']) &&
-      hasPrereq('prasugrel', ['stemi_read']) &&
-      hasPrereq('pocus_cert', ['basic_diag']) &&
       hasPrereq('efast', ['pocus_cert']) &&
-      hasPrereq('blue_pocus', ['pocus_cert']) &&
-      hasPrereq('rush_pocus', ['pocus_cert']) &&
-      hasPrereq('finger_decomp', ['prehosp_md', 'efast']) &&
-      hasPrereq('surgical_cric', ['prehosp_md', 'needle_cric']) &&
+      hasPrereq('shock_lung_us', ['efast']) &&
       hasPrereq('dexamethasone', ['epi_im']) &&
       hasPrereq('cpap_bipap', ['combivent']) &&
       hasPrereq('hfnc', ['cpap_bipap']) &&
-      hasPrereq('haloperidol', ['adv_pharm']) &&
-      hasPrereq('magnesium_sulfate', ['adv_pharm']) &&
-      hasPrereq('calcium_gluconate', ['adv_pharm']) &&
-      hasPrereq('ri_d50w', ['calcium_gluconate', 'cold_chain']) &&
-      hasPrereq('ecpr', ['doctor_car']) &&
+      hasPrereq('electrolyte', ['adv_pharm']) &&
+      hasPrereq('glucagon', ['electrolyte']) &&
+      hasPrereq('ecpr', ['doctor_car', 'pressor']) &&
+      emsProtoNode('fentanyl').col > emsProtoNode('tramadol').col &&
+      emsDohGate('fentanyl') < emsDohGate('tramadol') &&
       EMS_PROTO_TIERS.length === 8 &&
       EMS_PROTO_TIERS[5] === '到院前醫師與外科介入' &&
       EMS_PROTO_TIERS[7] === '前瞻與次世代救護' &&
@@ -487,7 +477,7 @@ const emsPhase2Check = (() => {
       EMS_PROTO_TREE.filter((n) => n.col === 5).every((n) => n.prereqs.includes('prehosp_md')) &&
       EMS_PROTO_TREE.filter((n) => n.col === 7).every((n) => n.prereqs.includes('irb')) &&
       emsProtoNode('cpap_bipap').col >= 2 &&
-      Math.abs(emsProtoNode('magnesium_sulfate').row - emsProtoNode('calcium_gluconate').row) <= 1.2;
+      Math.abs(emsProtoNode('magnesium_sulfate').row - emsProtoNode('electrolyte').row) <= 1.2;
 
     // 幾何拓樸不重疊與由左至右連線不回折檢查
     let topoOk = true;
@@ -510,9 +500,9 @@ const emsPhase2Check = (() => {
     S.money = 20000;
     const blockLtowb = emsProtoUnlock('ltowb');
     const blockEcpr = emsProtoUnlock('ecpr');
-    const blockRi = emsProtoUnlock('ri_d50w');
+    const blockRi = emsProtoUnlock('electrolyte');
     const prereqBlockedOk = Boolean(
-      blockLtowb && blockEcpr && blockRi && !emsProtoHas('ltowb') && !emsProtoHas('ecpr') && !emsProtoHas('ri_d50w'),
+      blockLtowb && blockEcpr && blockRi && !emsProtoHas('ltowb') && !emsProtoHas('ecpr') && !emsProtoHas('electrolyte'),
     );
 
     // 衛生局保守度：高於門檻時不核准；國賠會讓醫囑退回線上醫療指導；平安無事逐日下降
@@ -564,8 +554,8 @@ const emsPhase2Check = (() => {
       return out;
     };
     const unlocks = [
-      'manual_defib', 'stemi_read', 'aspirin_po', 'ntg_sl', 'prasugrel', 'ltowb', 'tcp', 'midazolam',
-      'ecpr', 'ri_d50w', 'vent_train', 'pfc_care',
+      'manual_defib', 'stemi_read', 'antiplatelet', 'ntg_sl', 'ltowb', 'tcp', 'midazolam',
+      'ecpr', 'electrolyte', 'vent_train', 'pfc_care',
     ].flatMap((id) => unlockDeep(id));
 
     // 2.5) 救護車新裝備（保冷箱、血型試劑卡、輸液加溫器、管制藥品櫃）與硬體門檻聯動驗證
@@ -764,7 +754,10 @@ const emsPhase2Check = (() => {
     P3.unlocked.dsed = 2;
     const dsed1 = emsAppliedOrders(refVf, [upg91]);
     // 5H5T：高血鉀疑似後才加 hyperk 標籤、才會給 CaGlu；給對藥 ROSC 較高；疑似可逆病因不得 TOR；心因性不加標籤
-    P3.unlocked.calcium_gluconate = 2;
+    // 前面的失誤測試會讓衛生局暫停整個項目，先解除
+    const htSusp = Object.keys(emsDohEnsure().susp);
+    emsDohEnsure().susp = {};
+    P3.unlocked.electrolyte = 2;
     const hkPm = Object.assign({}, unwAsy.pm, { ohcaHT: 'hyperk' });
     const hkHid = Object.assign({}, unwAsy, { id: 88100, pm: Object.assign({}, hkPm) });
     const hkSeen = Object.assign({}, unwAsy, { id: 88101, pm: Object.assign({}, hkPm, { ohcaCauseSeen: 1 }) });
@@ -785,7 +778,7 @@ const emsPhase2Check = (() => {
       emsCaseTags(cardSeen).tags.size === emsCaseTags(unwAsy).tags.size &&
       causeN > 240 && causeN < 320;
     const ohcaInfo = {
-      htOk, causeN,
+      htOk, causeN, htSusp,
       ecprCand: emsOhcaEcprCand(witVf),
       noWitCand: emsOhcaEcprCand(noWit),
       gHigh: emsOhcaGrade(witVf).k,
@@ -795,7 +788,7 @@ const emsPhase2Check = (() => {
       refused, accepted,
       dsedNeed2: dsed1.missingEquip.some((m) => m.id === 'dsed'),
       tele5gCol: emsProtoNode('tele5g').col,
-      newNodes: ['oxytocin', 'sodium_bicarb', 'push_epi', 'glucagon', 'hydroxocobalamin', 'nicardipine', 'labetalol', 'dsed'].every((id) => !!emsProtoNode(id) && !!EMS_ORDER_RISK[id]),
+      newNodes: ['oxytocin', 'sodium_bicarb', 'push_epi', 'glucagon', 'hydroxocobalamin', 'nicardipine', 'labetalol', 'dsed'].every((id) => !!emsProtoNode(id) && !!EMS_ORDER_IND[id] && !!EMS_ORDER_RISK[id]),
     };
     const ohcaOk =
       htOk && ohcaInfo.ecprCand && !ohcaInfo.noWitCand && ohcaInfo.gHigh === 'high' && ohcaInfo.gFutile === 'futile' && ohcaInfo.torOk &&
@@ -834,7 +827,7 @@ const emsPhase2Check = (() => {
       modalHtml.includes('禁忌症與臨床注意事項') &&
       modalHtml.includes('data-garage="tpl:91"') &&
       modalHtml.includes('<svg') &&
-      modalHtml.includes('data-emsnode="ri_d50w"');
+      modalHtml.includes('data-emsnode="electrolyte"');
     emsTreeClose();
     const modalClosedOk = emsTreeOn === false;
 
@@ -913,9 +906,9 @@ const emsPhase2Check = (() => {
     const tid = [...emsOlmcIds()].find((id) => emsProtoLv(id) === 0 && emsProtoStatus(id).state === 'available');
     const r1 = emsProtoUnlock(tid);
     const lv1 = emsProtoLv(tid), st1 = emsProtoStatus(tid).state;
-    const rk = EMS_ORDER_RISK[tid] || [3, 60];
-    const pOl = emsOrderErrP(tid, rk[1] - 30, false, true), pSo = emsOrderErrP(tid, rk[1] - 30, false, false);
-    const pOkHi = emsOrderErrP(tid, rk[1] + 20, false, true) === emsOrderErrP(tid, rk[1] + 20, false, false);
+    const tr = emsNodeRisk(tid), rk = [tr.sev, tr.need], ro = tr.id;
+    const pOl = emsOrderErrP(ro, rk[1] - 30, false, true), pSo = emsOrderErrP(ro, rk[1] - 30, false, false);
+    const pOkHi = emsOrderErrP(ro, rk[1] + 20, false, true) === emsOrderErrP(ro, rk[1] + 20, false, false);
     const r2 = emsProtoUnlock(tid);
     const twoOk =
       r1 === '' && lv1 === 1 && st1 === 'olmc' && pOl < pSo && pOkHi && r2 === '' && emsProtoLv(tid) === 2 &&

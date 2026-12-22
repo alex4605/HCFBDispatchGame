@@ -500,7 +500,7 @@ Object.assign(VEH_ITEMS, {
         coolerOn: 1,
         coolerSpd: 1.03,
         coolerStab: 0.96,
-        desc: '1×1 格｜附雲端溫度紀錄之 2–8°C 醫療恆溫保冷箱：啟動冷鏈管理、Rocuronium、Alteplase、RI+D50W 與 LTOWB 全血車載儲運必要硬體',
+        desc: '1×1 格｜附雲端溫度紀錄之 2–8°C 醫療恆溫保冷箱：啟動 Rocuronium、胰島素（電解質與代謝解毒）與 LTOWB 全血車載儲運必要硬體',
       },
     },
     order: ['none', 'med_cooler'],
