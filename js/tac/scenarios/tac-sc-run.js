@@ -122,7 +122,7 @@ function tacScBlast(inc, B, x, why) {
   const f = x.f,
     near = [x.c].concat(B.L.N[x.c].nb, B.L.N[x.c].wl);
   radio(inc, '安全官', tacNm(B, f, x.c) + '可燃氣體遭' + why + '引燃，發生氣爆！');
-  tacEvt(inc, B, 'danger', '氣爆：' + tacNm(B, f, x.c) + '（' + why + '）', 1);
+  tacEvt(inc, B, 'danger', '氣爆：' + tacNm(B, f, x.c) + '（' + why + '）', 1, [f, x.c]);
   S.rep -= 4;
   B.viol.blast = 1;
   if (S.rep <= 0) {

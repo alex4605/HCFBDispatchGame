@@ -959,7 +959,7 @@ function tacGas(inc, B) {
     y.h = Math.min(1, Math.max(y.h, 0.4) + 0.3);
   }
   radio(inc, '安全官', tacNm(B, B.gasF, B.gas) + '桶裝瓦斯爆炸！');
-  tacEvt(inc, B, 'danger', tacNm(B, B.gasF, B.gas) + '瓦斯桶爆炸', 1);
+  tacEvt(inc, B, 'danger', tacNm(B, B.gasF, B.gas) + '瓦斯桶爆炸', 1, [B.gasF, B.gas]);
   for (const q of B.sq)
     if (tacIn(q) && q.f === B.gasF && (q.c === B.gas || B.L.N[B.gas].nb.includes(q.c)) && q.ty !== 'robot' && !q.down) {
       const hm = tacHelmetDmgMult(q);

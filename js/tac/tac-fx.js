@@ -34,32 +34,30 @@ function tfxFlash(c, a, d) {
   if (!SKYFX.on || (TFX.flash && now - TFX.flash.t < 1500)) return;
   TFX.flash = { t: now, c, a, d };
 }
-/** 事件時間軸有新事件（tacEvt 呼叫）：依種類與內容決定演出 */
-function tacFxEvt(B, ty, s) {
-  if (!tfxLive(B)) return;
-  if (ty === 'collapse') {
-    sfxAlert('danger');
-    tfxShake(13, 1500);
-    return;
-  }
-  if (ty !== 'danger') return;
-  if (/^殉職/.test(s)) {
+/** 事件時間軸有新事件（tacEvt 呼叫）；回傳 true 表示已經播了爆炸或倒塌的聲音 */
+function tacFxEvt(B, ty, s, at) {
+  if (!tfxLive(B)) return false;
+  if (ty === 'danger' && /^殉職/.test(s)) {
     TFX.focus = { B, k: 'lodd', t: performance.now(), cs: s.replace(/^殉職：/, '') };
     TFX.say = [];
-    return;
+    return false;
   }
-  // 決策與警戒只是提示，還沒真的發生
-  if (/^決策|警戒/.test(s)) return;
-  // 不在目前看的樓層：只有悶響
-  const here = B.out || s.includes(tacFlr(B, TAC.vf)) ? 1 : 0.45;
-  if (/崩塌/.test(s)) tfxShake(9 * here, 1100);
-  else if (/閃燃/.test(s)) {
-    tfxShake(5 * here, 500);
-    if (here === 1) tfxFlash('255,176,96', 0.5, 650);
-  } else if (/爆|BLEVE/.test(s)) {
-    tfxShake(12 * here, 900);
-    if (here === 1) tfxFlash('255,236,206', 0.62, 520);
+  if (ty === 'danger' && /閃燃/.test(s) && !/^決策/.test(s)) {
+    const near = B.out || s.includes(tacFlr(B, TAC.vf));
+    tfxShake(near ? 5 : 2.5, 500);
+    if (near) tfxFlash('255,176,96', 0.5, 650);
+    return false;
   }
+  const b = tacBoom(B, ty, s, at);
+  if (!b) return false;
+  // 不在目前看的樓層：輕微震動、沒有閃光
+  const k = b.here ? 1 : 0.45;
+  if (b.k === 'dust') tfxShake((ty === 'collapse' ? 13 : 9) * k, ty === 'collapse' ? 1700 : 1100);
+  else {
+    tfxShake((b.big > 1 ? 15 : 12) * k, 700 + 250 * b.big);
+    if (b.here) tfxFlash('255,236,206', 0.62, 420);
+  }
+  return !b.own;
 }
 /** 每幀：移動戰術畫布 */
 function tfxShakeStep(now) {
@@ -227,6 +225,7 @@ function tacFxDraw(g, B, G, vf) {
     } else tfxCaption(g, a, [f.cs, '搶救無效，全員默哀']);
     g.restore();
   }
+  tacBoomDraw(g, B, G, vf);
   // 呼救對話：指揮站的話與看不到的樓層都放在平面圖上方
   TFX.say = TFX.say.filter((x) => x.B === B && x.t1 > now);
   let top = 20;

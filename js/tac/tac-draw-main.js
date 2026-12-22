@@ -234,13 +234,16 @@ function drawTacView() {
   g.fillStyle = '#0d1015';
   g.fillRect(0, 0, tW, tH);
   tacDrawSurroundings(g, G, B, T);
+  tacSkyGround(g, inc, B, G, vf);
   const TP = tacDrawVehicles(g, inc, B, G, T);
   if (vf >= B.F) tacDrawRoof(g, inc, B, G, L, t, T);
   else tacDrawFloor(g, inc, B, G, L, vf, t, T);
+  tacSkyLight(g, B, G, vf);
   tacDrawPoliceSupport(g, inc, B, G, vf, T);
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
+  tacSkyWeather(g, B, G, vf);
   tacDrawFloorSidebar(g, B, G, vf, T);
   tacDrawChatter(g, inc, B, G);
   // 提示列（手機窄螢幕改為精簡標題，避免桌面鍵鼠提示文字溢出）

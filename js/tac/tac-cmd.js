@@ -2,14 +2,18 @@
 // 結構穩定度與坍塌、消防專用升降機、前進指揮所
 'use strict';
 // 記錄事件；pause=1 時若玩家正在這個案件的戰術畫面，且開啟事件暫停，就暫停遊戲
-function tacEvt(inc, B, ty, s, pause) {
+/**
+ * @param {Incident} inc @param {TacticalState} B @param {string} ty @param {string} s @param {number|boolean} [pause]
+ * @param {number[]} [at] 發生位置 [樓層, 格]，給爆炸與倒塌的畫面用
+ */
+function tacEvt(inc, B, ty, s, pause, at) {
   B.ev = B.ev || [];
   B.ev.push({ t: S.t - (B.t0 || S.t), ty, s });
   if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
-    if (ty === 'danger' && !/^殉職/.test(s)) sfxAlert('danger');
+    const boom = tacFxEvt(B, ty, s, at); // 爆炸與倒塌有自己的聲音，不再疊警示音
+    if (ty === 'danger' && !boom && !/^殉職/.test(s)) sfxAlert('danger');
     else if (ty === 'warn') sfxAlert('warn');
     else if (ty === 'milestone') sfxRadio(1);
-    tacFxEvt(B, ty, s);
   }
   if (pause && TAC.open && TAC.id === inc.id && TAC.autoPause !== false) {
     paused = true;

@@ -245,3 +245,69 @@ check(
   fx84.ok,
   fx84,
 );
+
+// ===== 85. 爆炸與倒塌、現場的夜晚與雨天（js/tac/tac-boom.js、tac-sky.js）=====
+const sky85 = (() => {
+  const sb = createAppSandbox({ seed: 85 });
+  return sb.run(`(() => {
+    const o = {};
+    let clock = 100000;
+    performance.now = () => clock;
+    const inc = spawnK({ k: 'mfire' });
+    inc.rev = true;
+    tacInit(inc);
+    const B = inc.tac;
+    // 事件文字 → 演出種類：警戒、決策、一般危險不算
+    const kd = (s, ty) => { const b = tacBoomKind(ty || 'danger', s); return b ? b.k : ''; };
+    o.kind = kd('1F-3 廚房瓦斯桶爆炸') === 'blast' && kd('氣爆：1F-2（火花）') === 'blast' && kd('BLEVE：槽車') === 'blast' && kd('二次粉塵爆炸：2F（餘燼）') === 'blast' && kd('二次崩塌') === 'dust' && kd('3F 樓板坍塌', 'collapse') === 'dust' && !kd('BLEVE 警戒（槽車）') && !kd('決策：瓦斯桶爆炸風險') && !kd('無警力保護下暴力爆發！') && !kd('人員受傷') && !kd('未爆氣囊爆開', 'warn');
+    // 沒在看：不演
+    tacEvt(inc, B, 'danger', '瓦斯桶爆炸', 0, [0, 1]);
+    o.hidden = TAC_BOOMS.length === 0;
+    TAC.open = true; TAC.id = inc.id; TAC.B = B; TAC.vf = 0; TAC.road = false; SKYFX.on = true;
+    const heard = [], b0 = sfxBlast, c0 = sfxCollapse, a0 = sfxAlert;
+    sfxBlast = (big, far) => heard.push('blast' + (far ? '-far' : ''));
+    sfxCollapse = (big, far) => heard.push('fall' + (far ? '-far' : ''));
+    sfxAlert = () => heard.push('alert');
+    let used = 0;
+    const r0 = rng;
+    rng = () => { used++; return r0(); };
+    tacEvt(inc, B, 'danger', '瓦斯桶爆炸', 0, [0, 1]);
+    tacEvt(inc, B, 'danger', '瓦斯桶爆炸', 0, [1, 1]);
+    B.cz = new Set([1]);
+    tacEvt(inc, B, 'collapse', '2F 樓板坍塌', 0);
+    tacEvt(inc, B, 'danger', '人員受傷', 0);
+    o.sound = heard.join() === 'blast,blast-far,fall-far,alert';
+    for (const vf of [0, 1, B.F]) { TAC.vf = vf; for (let i = 0; i < 9; i++) { drawTac(); clock += 200; } }
+    clock += 9000;
+    tacEvt(inc, B, 'danger', '瓦斯桶爆炸', 0, [0, 1]);
+    o.clean = TAC_BOOMS.length === 1;
+    sfxBlast = b0; sfxCollapse = c0; sfxAlert = a0;
+    // 夜晚、颱風、停電：各樓層與屋頂都畫得出來，且不動狀態
+    const lit = { n: 0 }, gl = tacSkyGlow;
+    tacSkyGlow = (...a) => { lit.n++; gl(...a); };
+    const at = (d) => { S.t = (Math.floor(S.t / DAY_LEN) + 1 + d) * DAY_LEN; lit.n = 0; TAC.vf = 0; drawTac(); return lit.n; };
+    const day = at(0.3), night = at(0.75);
+    o.night = day === 0 && night > 0;
+    S.sday = S.sday || {};
+    const cur0 = S.sday.cur;
+    S.sday.cur = { k: 'typhoon', lv: 1, t0: S.t - 50, t1: S.t + 50 };
+    let drops = 0;
+    const rn = tacSkyRain;
+    tacSkyRain = (...a) => { drops++; rn(...a); };
+    const snap = JSON.stringify(B.cells);
+    for (const vf of [0, 1, B.F]) { TAC.vf = vf; drawTac(); }
+    o.rain = drops === 3;
+    S.sday.cur = cur0;
+    drawTac();
+    o.dry = drops === 3;
+    o.pure = used === 0 && JSON.stringify(B.cells) === snap;
+    rng = r0;
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check(
+  '85. 爆炸與倒塌有火球、揚塵與專屬音效（別的樓層只有悶響，警戒與決策不觸發）；現場隨大地圖有夜晚燈光與雨天；不影響模擬',
+  sky85.ok,
+  sky85,
+);

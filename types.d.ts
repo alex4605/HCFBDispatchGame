@@ -1942,6 +1942,8 @@ declare function sfxGun(kind?: string, n?: number, pan?: number): void;
 declare function sfxDog(kind?: string, pan?: number): void;
 declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
+declare function sfxBlast(big?: number, far?: boolean): void;
+declare function sfxCollapse(big?: number, far?: boolean): void;
 declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
 declare function sfxAmbTick(
   lv: {

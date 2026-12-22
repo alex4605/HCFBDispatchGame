@@ -69,7 +69,7 @@ function tacSc4Step(inc, B, dt) {
         const tg = B.cells.filter((x) => x.rub && !x.shore);
         if (tg.length) {
           radio(inc, '安全官', '邊坡又滑落一波土石！');
-          tacEvt(inc, B, 'danger', '二次崩塌', 1);
+          tacEvt(inc, B, 'danger', '二次崩塌', 1, [tg[0].f, tg[0].c]);
           for (const q of B.sq)
             if (tacIn(q) && !q.down && tg.some((x) => x.f === q.f && x.c === q.c)) {
               const hm = tacHelmetDmgMult(q);

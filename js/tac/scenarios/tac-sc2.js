@@ -415,7 +415,7 @@ function tacSc2Step(inc, B, dt) {
             (hm < 1 ? '（頭盔緩衝部分衝擊）' : '') +
             '！先架設支撐再進入。',
         );
-        tacEvt(inc, B, 'danger', '二次崩塌（' + q.cs + '）', 1);
+        tacEvt(inc, B, 'danger', '二次崩塌（' + q.cs + '）', 1, [q.f, q.c]);
         if (x.vic) x.vh -= 0.1;
         if (q.hp < 0.3) tacDown(inc, B, q, '二次崩塌');
       }

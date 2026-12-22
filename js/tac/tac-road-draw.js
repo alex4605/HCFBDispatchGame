@@ -141,6 +141,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     zb = Math.min(G.bot, G.ly(zl) + G.lw / 2);
   g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
+  tacSkyRoadGround(g, G, W);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRdWreckLayer(g, G, B, T);
   // 交通錐：封閉車道邊界從作業區下游端一路到預警端，上游端斜向收窄
@@ -299,6 +300,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     g.fillText(lab, x, ly);
     TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }
+  tacSkyRoadTop(g, W, G);
   // 上方：說明、範本、縮放；下方：防護狀態與風險等級
   g.textAlign = 'left';
   g.textBaseline = 'middle';

@@ -183,7 +183,7 @@ function tacDustBlast(inc, B, x, why) {
   x.dust = 0;
   x.rub = 1;
   radio(inc, '安全官', tacNm(B, f, x.c) + '發生二次粉塵爆炸（' + why + '）！全員檢查人數！');
-  tacEvt(inc, B, 'danger', '二次粉塵爆炸：' + tacNm(B, f, x.c) + '（' + why + '）', 1);
+  tacEvt(inc, B, 'danger', '二次粉塵爆炸：' + tacNm(B, f, x.c) + '（' + why + '）', 1, [f, x.c]);
   S.rep -= 5;
   B.viol.dust = 1;
   if (S.rep <= 0) {
