@@ -432,10 +432,7 @@ function certTacSq(u, ty) {
 function certCaseF(id, units, bonus) {
   if (!id || !CERT_BY[id]) return 1;
   if (!certOpened(id)) return bonus ? 1 : 0.5;
-  const amb = units.filter(
-    (u) =>
-      (u.code === '91' || u.code === '95' || u.code === '99') && typeof u.si === 'number' && u.si >= 0 && u.si < S.nst,
-  );
+  const amb = units.filter((u) => isEmsUnit(u) && typeof u.si === 'number' && u.si >= 0 && u.si < S.nst);
   if (!amb.length) return 1;
   let cov = 0;
   for (const u of amb) cov += certFrac(id, u.si);

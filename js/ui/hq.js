@@ -506,7 +506,7 @@ function hqStationSelectHTML(showEms) {
   for (let i = 0; i < S.nst; i++) {
     if (!shopOK(i)) continue;
     const us = (S.ix && S.ix.bySt[i]) || [];
-    const emsN = us.filter((u) => u.code === '91' || u.code === '95' || u.code === '99').length;
+    const emsN = us.filter((u) => isEmsUnit(u)).length;
     h +=
       '<option value="' +
       i +

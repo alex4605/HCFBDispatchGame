@@ -1,5 +1,30 @@
 // 改裝車庫 HTML 與效能指標渲染
 'use strict';
+
+/** 器材說明：規格文字＋對症效果（由 ems-gear.js 的規則產生） */
+function garDesc(slot, tier, t) {
+  const g = emsGearText(slot, tier);
+  return t.desc + (g ? '。' + g : '');
+}
+
+/** 救護車摘要：對症器材清單，滑過看對應病情 */
+function garEmsGearHTML(st) {
+  const L = Object.entries(st.kit).filter(([slot, tier]) =>
+    EMS_GEAR_RULES.some((R) => R.slot === slot && (R.fx[tier] || 0) > 0),
+  );
+  const extra = [st.coolerOn ? '保冷箱' : '', st.bloodTypeOn ? '血型卡' : '', st.ctrlBoxOn ? '管藥櫃' : ''].filter(
+    Boolean,
+  );
+  const gear = L.map(
+    ([slot, tier]) => '<span title="' + esc(emsGearText(slot, tier)) + '">' + emsGearName(slot, tier) + '</span>',
+  );
+  return (
+    '對症器材 <b>' +
+    (gear.length ? gear.join('、') : '僅出廠基本配備') +
+    '</b>' +
+    (extra.length ? ' · 醫囑用 ' + extra.join('、') : '')
+  );
+}
 function garagePerfItems(code, cls, st) {
   const out = [];
   if (!cls.noChassis) {
@@ -114,23 +139,7 @@ function garagePerfItems(code, cls, st) {
         '%</b>',
     );
     if (st.stairMult < 1) out.push('爬梯搬運 <b class="mono">-' + Math.round((1 - st.stairMult) * 100) + '%</b> 時間');
-    out.push('處置效率 <b class="mono">×' + st.emsSpd.toFixed(2) + '</b>');
-    const tags91 = [];
-    if (st.spineVac) tags91.push('抽吸擔架');
-    if (st.cpapOn) tags91.push('CPAP/HFNC');
-    if (st.traumaTac) tags91.push('戰術創傷');
-    if (st.lucasOn) tags91.push('LUCAS');
-    if (st.coolerOn) tags91.push('保冷箱');
-    if (st.bloodTypeOn) tags91.push('血型卡');
-    if (st.fluidWarmerOn) tags91.push('輸液加溫');
-    if (st.ctrlBoxOn) tags91.push('管藥櫃');
-    if (st.warmthLv >= 2) tags91.push('鋁毯');
-    out.push(
-      '惡化抑制 <b class="mono">-' +
-        Math.round((1 - st.emsStab) * 100) +
-        '%</b>' +
-        (tags91.length ? ' · ' + tags91.join('＋') : ''),
-    );
+    out.push(garEmsGearHTML(st));
     out.push('照護恢復 <b class="mono">×' + st.rehabBonus.toFixed(2) + '</b>');
   } else if (code === '95') {
     out.push(
@@ -147,45 +156,12 @@ function garagePerfItems(code, cls, st) {
         (st.o2Bus ? ' · 集中供氧匯流排' : ' · 獨立氧氣瓶') +
         '</b>',
     );
-    out.push('檢傷／處置 <b class="mono">×' + st.triSpd.toFixed(2) + ' / ×' + st.emsSpd.toFixed(2) + '</b>');
-    const tags95 = [];
-    if (st.spineVac) tags95.push('抽吸擔架');
-    if (st.cpapOn) tags95.push('CPAP/HFNC');
-    if (st.warmthLv >= 3) tags95.push('鋁毯烤燈');
-    if (st.traumaTac) tags95.push('戰術創傷');
-    if (st.lucasOn) tags95.push('LUCAS');
-    if (st.coolerOn) tags95.push('保冷箱');
-    if (st.bloodTypeOn) tags95.push('血型卡');
-    if (st.fluidWarmerOn) tags95.push('輸液加溫');
-    if (st.ctrlBoxOn) tags95.push('管藥櫃');
-    if (st.bloodOn) tags95.push('全血');
-    out.push(
-      '重症穩定 <b class="mono">-' +
-        Math.round((1 - st.emsStab) * 100) +
-        '%</b> 惡化' +
-        (tags95.length ? ' · ' + tags95.join('＋') : ''),
-    );
+    out.push('檢傷速度 <b class="mono">×' + st.triSpd.toFixed(2) + '</b>');
+    out.push(garEmsGearHTML(st));
   } else if (code === '99') {
     out.push('醫療收治 <b class="mono">×' + st.tentMult.toFixed(2) + '</b>' + (st.negPress ? ' · 負壓隔離' : ''));
     out.push('檢傷速度 <b class="mono">×' + st.triSpd.toFixed(2) + '</b>');
-    const tags99 = [];
-    if (st.spineVac) tags99.push('抽吸擔架');
-    if (st.cpapOn) tags99.push('CPAP');
-    if (st.warmthLv >= 3) tags99.push('烤燈');
-    if (st.traumaTac) tags99.push('戰術創傷');
-    if (st.lucasOn) tags99.push('LUCAS');
-    if (st.istatOn) tags99.push('i-STAT');
-    if (st.coolerOn) tags99.push('保冷箱');
-    if (st.bloodTypeOn) tags99.push('血型卡');
-    if (st.fluidWarmerOn) tags99.push('輸液加溫');
-    if (st.ctrlBoxOn) tags99.push('管藥櫃');
-    if (st.bloodOn) tags99.push('全血加溫');
-    out.push(
-      '重症穩定 <b class="mono">-' +
-        Math.round((1 - st.emsStab) * 100) +
-        '%</b> 惡化' +
-        (tags99.length ? ' · ' + tags99.join('＋') : ''),
-    );
+    out.push(garEmsGearHTML(st));
   } else if (code === '43' || code === '警') {
     if (code === '43') out.push('絞盤牽引 <b class="mono">×' + st.winchMult.toFixed(2) + '</b>');
     if (st.mistPow > 1) out.push('細水霧滅火 <b class="mono">×' + st.mistPow.toFixed(2) + '</b>');
@@ -565,7 +541,7 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
         '</span></div>' +
         '<div class="sub">' +
         (specParts.length ? specParts.join(' · ') + ' — ' : '') +
-        t.desc +
+        garDesc(bk, tk, t) +
         '</div>' +
         '</button>';
     }

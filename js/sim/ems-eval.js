@@ -66,7 +66,7 @@ function emsEvaluateCase(inc, ok, opt) {
   const isCrit = isEmsCritical(inc) || isOhca || !!(inc.pm && inc.pm.als);
   const needAls = isOhca || !!(inc.pm && inc.pm.als) || (inc.need || []).some((g) => g.als);
   const units = onScene(inc);
-  const hasAls = units.some((u) => (u.code === '91' || u.code === '95' || u.code === '99') && u.tp);
+  const hasAls = units.some((u) => isEmsUnit(u) && u.tp);
   const applied = emsAppliedOrders(inc, units);
 
   let hospName = '';
@@ -209,6 +209,7 @@ function emsEvaluateCase(inc, ok, opt) {
       const m0 = applied.missingEquip[0];
       factors.push('已核定「' + m0.name + '」但到場救護車未裝配「' + m0.equip + '」未能啟動');
     }
+    score += emsGearScore(applied.gear, factors);
     // 品質加成：僅計本案實際發揮的訓練與醫囑節點
     if (applied.qual > 0) score += Math.min(6, Math.round(applied.qual * 0.17));
 

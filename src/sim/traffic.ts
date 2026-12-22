@@ -641,7 +641,7 @@ export function trafficRebuildGrid(instant = true): void {
   const units = world.getUnits ? world.getUnits() : [];
   for (let i = 0; i < units.length; i++) {
     const u = units[i];
-    if (u.inc != null && (u.st === 'on' || u.st === 'work' || u.st === 'stage')) {
+    if (u.inc != null && u.st === 'work') {
       onSceneCount.set(u.inc, (onSceneCount.get(u.inc) || 0) + 1);
     }
   }

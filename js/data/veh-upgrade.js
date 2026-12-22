@@ -251,8 +251,8 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
   const stB = bDef.stretcher || VEH_BODY.stretcher.tiers.std;
   const stC = bDef.stairchair || { stairMult: 1.0 };
   const bLift = bDef.bus_lift || { loadMult: 1.0, handoverMult: 1.0, stairMult: 1.0, rehabBonus: 1.0 };
-  const bAc = bDef.bus_ac || { negPress: 0, busAcBonus: 1.0 };
-  const bO2 = bDef.bus_o2 || { o2Bus: 0, o2Stab: 1.0 };
+  const bAc = bDef.bus_ac || { negPress: 0 };
+  const bO2 = bDef.bus_o2 || { o2Bus: 0 };
   const lt = bDef.light || VEH_BODY.light.tiers.std;
   const sft = bDef.safety_sm || bDef.safety_md || bDef.safety_lg || { crashMult: 1.0, crashSev: 1.0 };
 
@@ -272,17 +272,14 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
   const k9 = bySlot.k9 || { k9Srch: 1.0, k9Turn: 1.0 };
   const ldt = bySlot.lifedet || { lifeMult: 1.0 };
   const shr = bySlot.shoring || { shorMult: 1.0 };
-  const us = bySlot.ultrasound || VEH_ITEMS.ultrasound.tiers.none;
-  const vnt = bySlot.vent || VEH_ITEMS.vent.tiers.none;
   const tri = bySlot.triage || { triSpd: 1.0 };
-  const airw = bySlot.airway || VEH_ITEMS.airway.tiers.none;
   const luc = bySlot.lucas || VEH_ITEMS.lucas.tiers.none;
   const ist = bySlot.istat || VEH_ITEMS.istat.tiers.none;
   const bld = bySlot.bloodwarmer || VEH_ITEMS.bloodwarmer.tiers.none;
-  const wrm = bySlot.warmth || { warmthLv: 1, warmStab: 1.0, warmSpd: 1.0 };
-  const trm = bySlot.trauma || { traumaSpd: 1.0, traumaStab: 1.0, traumaTac: 0 };
+  const wrm = bySlot.warmth || { warmthLv: 1 };
+  const trm = bySlot.trauma || { traumaTac: 0 };
   const cpap = bySlot.cpap || VEH_ITEMS.cpap.tiers.none;
-  const spn = bySlot.spine || { spineVac: 0, spineLoad: 1.0, spineStab: 1.0, bedSlowMult: 1.0 };
+  const spn = bySlot.spine || { spineVac: 0, spineLoad: 1.0, bedSlowMult: 1.0 };
   const spc = bySlot.specid || { identMult: 1.0, standoffSpec: 0 };
   const lfb = bySlot.liftbag || { liftMult: 1.0, liftAuto: 0 };
   const rpk = bySlot.ropekit || { ropeMult: 1.0, ropeElec: 0 };
@@ -290,13 +287,10 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
   const mst = bySlot.mistpack || VEH_ITEMS.mistpack.tiers.none;
   const wtk = bySlot.watertank_kit || { tankBonus: 1.0, ldh: 0 };
   const prx = bySlot.proxsuit || { heatRes: 1.0 };
-  const mon = bySlot.monitor || VEH_ITEMS.monitor.tiers.none;
   const clr = bySlot.cooler || VEH_ITEMS.cooler.tiers.none;
   const bty = bySlot.bloodtype || VEH_ITEMS.bloodtype.tiers.none;
   const flw = bySlot.fluidwarmer || VEH_ITEMS.fluidwarmer.tiers.none;
   const cbx = bySlot.ctrlbox || VEH_ITEMS.ctrlbox.tiers.none;
-  const aed = bySlot.aedkit || VEH_ITEMS.aedkit.tiers.none;
-  const iv = bySlot.ivkit || { ivSpd: 1.0, ivStab: 1.0 };
   const aux = bySlot.auxgen || VEH_ITEMS.auxgen.tiers.none;
   const pgen = bySlot.portgen || VEH_ITEMS.portgen.tiers.none;
 
@@ -316,49 +310,6 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
   const extrHeavy = elecTool ? +(extrHyd * 0.8).toFixed(3) : extrMult;
   const breakMult = +((cut.brk || 1) * (spr.brk || 1)).toFixed(3);
   const sawMult = +((saw.saw || 1) * (sab.saber || 1) * Math.pow(chn.chainMult || 1, 0.6)).toFixed(3);
-  const emsSpd = +(
-    (mon.emsSpd || 1) *
-    (aed.emsSpd || 1) *
-    (iv.ivSpd || 1) *
-    (us.usSpd || 1) *
-    (vnt.ventSpd || 1) *
-    (mt.tentMult || 1) *
-    (tri.triSpd || 1) *
-    (airw.airwaySpd || 1) *
-    (luc.lucasOn ? 1.2 : 1) *
-    (bld.bloodOn ? 1.25 : 1) *
-    (bAc.busAcBonus || 1) *
-    (bO2.o2Bus ? 1.12 : 1) *
-    (wrm.warmSpd || 1) *
-    (trm.traumaSpd || 1) *
-    (cpap.cpapSpd || 1) *
-    (clr.coolerSpd || 1) *
-    (bty.btSpd || 1) *
-    (flw.fwSpd || 1) *
-    (cbx.cbSpd || 1)
-  ).toFixed(3);
-  const emsStab = +(
-    (mon.emsStab || 1) *
-    (aed.emsStab || 1) *
-    (iv.ivStab || 1) *
-    (us.usStab || 1) *
-    (vnt.ventStab || 1) *
-    (mt.negPress ? 0.88 : 1) *
-    (bAc.negPress ? 0.84 : 1) *
-    (bO2.o2Stab || 1) *
-    (airw.airwayStab || 1) *
-    (luc.lucasOn ? 0.78 : 1) *
-    (ist.istatOn ? 0.78 : 1) *
-    (bld.bloodOn ? 0.7 : 1) *
-    (wrm.warmStab || 1) *
-    (trm.traumaStab || 1) *
-    (cpap.cpapStab || 1) *
-    (spn.spineStab || 1) *
-    (clr.coolerStab || 1) *
-    (bty.btStab || 1) *
-    (flw.fwStab || 1) *
-    (cbx.cbStab || 1)
-  ).toFixed(3);
   const srchCombined = +(
     (cls.itemKeys.includes('tic') ? tic.srch : 1) *
     (drn.droneSrch || 1) *
@@ -485,8 +436,8 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     tentMult: mt.tentMult || 1.0,
     negPress: mt.negPress || 0 || bAc.negPress || 0,
     triSpd: tri.triSpd || 1.0,
-    emsSpd,
-    emsStab,
+    // 器材對症（js/sim/ems-gear.js）
+    kit: emsGearKitOf(cfg),
     // 75 / 艇 / 履 純升級專屬
     ventMult: Math.max(f75.ventMult || 1.0, pfn.portFanMult || 1.0),
     ventCool: f75.ventCool || 0,

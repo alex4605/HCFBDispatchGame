@@ -222,6 +222,29 @@ function dWater(inc, d) {
   }
   return h;
 }
+/** 器材對症：到場後依現場判讀列出用上的器材與缺件，缺件時提示最近可加派的救護車 */
+function dEmsGear(inc) {
+  if (!inc.rev || !onScene(inc).some((u) => isEmsUnit(u) && (u.st === 'work' || u.st === 'tx'))) return '';
+  const G = emsAppliedOrders(inc).gear;
+  if (!G.hit.length && !G.miss.length) return '';
+  let h = '';
+  if (G.hit.length)
+    h +=
+      '<div class="sub" style="color:var(--grn)">✓ 器材對症：' +
+      G.hit.map((x) => esc(emsGearName(x.slot, x.tier)) + ' ' + emsGearPct(x.v)).join('、') +
+      '</div>';
+  for (const x of G.miss) {
+    const u = emsGearLender(inc, x.slot);
+    h +=
+      '<div class="sub" style="color:var(--amb)">✗ 缺' +
+      esc(emsGearName(x.slot, x.need)) +
+      '，處置 ' +
+      emsGearPct(x.v) +
+      (u ? '（可加派 ' + esc(u.cs) + '）' : '') +
+      '</div>';
+  }
+  return h;
+}
 function dMedRescue(inc, d) {
   let h = '';
   // 生命徵象 / 救助作業
@@ -273,6 +296,7 @@ function dMedRescue(inc, d) {
         sdx.imp +
         (sdx.note ? ' <span class="sub">（' + sdx.note + '）</span>' : '') +
         '</div></div>';
+      h += dEmsGear(inc);
       const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
       if (isDoa) {
         h +=

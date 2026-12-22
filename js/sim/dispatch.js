@@ -99,6 +99,8 @@ function match(g, u) {
 }
 const isAmbCode = (c) => c === '91' || c === '95';
 const isAmb = (u) => !!(u && isAmbCode(u.code));
+/** 救護單位：救護車、重型救護車與特搜醫療組（91／95／99） */
+const isEmsUnit = (u) => isAmb(u) || u.code === '99';
 const isAirportInc = (inc) => {
   if (!inc) return false;
   if (inc.z === 'airport') return true;

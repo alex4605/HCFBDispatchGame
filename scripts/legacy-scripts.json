@@ -64,6 +64,7 @@
   "js/sim/sync.js",
   "js/sim/ems-emoc.js",
   "js/sim/ems-tree-adv.js",
+  "js/sim/ems-gear.js",
   "js/sim/ems-proto.js",
   "js/sim/ems-skill.js",
   "js/sim/ems-eval.js",

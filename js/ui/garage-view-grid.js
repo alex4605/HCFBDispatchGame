@@ -194,7 +194,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
         '"' +
         (readOnly ? ' disabled' : '') +
         ' title="' +
-        esc(t.desc) +
+        esc(garDesc(sk, tk, t)) +
         '"><b>' +
         garLvTag(sk, meta, tk) +
         t.n +
