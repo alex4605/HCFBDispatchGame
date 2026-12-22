@@ -4,10 +4,18 @@
 // 座位格式 [x, y, 面向角度, 姿勢, 房間]
 'use strict';
 
-/** 版面（依畫布寬高計算，各房間 {x, y, w, h} 與門的位置） */
-function stnLayout(W, H) {
+/** 車輛超過這個數的分隊多一層車庫，車才不會縮到看不清楚 */
+const STN_LV_MAX = 10,
+  STN_GH = 112, // 一層車庫的高度
+  STN_LANE = 18; // 兩層車庫之間的車道
+/** 車庫有幾層 @param {number} n 配屬車輛數 */
+const stnLevels = (n) => (n > STN_LV_MAX ? 2 : 1);
+/** 平面圖高度：多一層車庫就往下加高 @param {number} n 配屬車輛數 */
+const stnViewH = (n) => STN_H + (stnLevels(n) - 1) * (STN_GH + STN_LANE);
+/** 版面（依畫布寬高計算，各房間 {x, y, w, h} 與門的位置） @param {number} [lv] 車庫層數 */
+function stnLayout(W, H, lv) {
   const gy = 20,
-    gh = 112,
+    gh = STN_GH + ((lv || 1) - 1) * (STN_GH + STN_LANE),
     cy0 = gy + gh + 2, // 著裝區
     ch0 = 22,
     yA = cy0 + ch0 + 4, // 一樓前排
@@ -31,6 +39,7 @@ function stnLayout(W, H) {
     H,
     gy,
     gh,
+    lv: lv || 1,
     cy0,
     ch0,
     gearY: cy0 + 17,

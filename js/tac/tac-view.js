@@ -279,7 +279,10 @@ function tacToggle(B, id) {
   const i = TAC.ms.indexOf(id);
   if (!TAC.ms.length && TAC.sq) TAC.ms = [TAC.sq];
   if (i >= 0) TAC.ms.splice(TAC.ms.indexOf(id), 1);
-  else TAC.ms.push(id);
+  else {
+    TAC.ms.push(id);
+    tacAck(B, id);
+  }
   TAC.sq = TAC.ms[0] || null;
   TAC.ord = null;
   TAC.guideTgt = null;
@@ -294,6 +297,7 @@ function tacSel(B, id) {
     const f = q.ty === 'ladder' ? (q.task !== 'idle' && q.lf !== undefined ? q.lf : -1) : q.f;
     if (f >= 0) TAC.vf = f;
   }
+  tacAck(B, id);
 }
 function tacFloor(B, d) {
   TAC.vf = Math.max(0, Math.min(B.F, TAC.vf + d));

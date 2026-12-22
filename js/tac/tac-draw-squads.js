@@ -11,6 +11,7 @@ function tacRoomAt(B, G, p) {
 }
 /** 各小組：人員、器材、名牌與進度 */
 function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
+  skyCrewChest(g, 't' + inc.id + '|' + vf);
   // 小組
   const fr = tacPR(t),
     slot = {};
@@ -444,7 +445,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     const now = performance.now(),
       BB = [];
     for (const q of B.sq) {
-      if (!q.say || now - q.say.t > 3000) continue;
+      if (!q.say || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
       const p = TAC.sqp[q.u];
       if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
       g.font = '600 11px ' + FONT;

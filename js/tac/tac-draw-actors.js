@@ -206,7 +206,7 @@ function tacCivFig(g, r, o) {
     g.arc(r * 0.14, 0, r * 0.85, 0, TAU);
     g.stroke();
   }
-  skyMan(g, r);
+  skyMan(g, r, false, !!o.crouch);
 }
 const TAC_VSHIRT = ['#5b8fb9', '#c97a63', '#5f9e86', '#c29a4b', '#8d74a8', '#6d8ea0'];
 const TAC_VPANT = ['#334155', '#3f3f46', '#475569', '#2e3440'];

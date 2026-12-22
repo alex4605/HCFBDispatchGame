@@ -238,6 +238,7 @@ function drawTacView() {
   tacDrawSurroundings(g, G, B, T);
   tacSkyGround(g, inc, B, G, vf);
   tacRunoffOut(g, B, G, vf);
+  skyCrewStart(g);
   skyScene(
     g,
     't' + inc.id,

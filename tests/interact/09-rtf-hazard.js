@@ -478,6 +478,24 @@ const veh87 = (() => {
     const near = [{ id: 'x', x: -20, y: 0, a: 0, c: 1, s: 0, W: 20, R: 150, high: 1, hd: 0.5 }];
     o.man = man([], null) > 0.3 && man(near, null) < man([], null) && man([], () => true) === 0;
     o.dark = skyRoomDark({ pwOn: false, bf: 1 }, 0, { s: 1 }) === 1 && skyRoomDark({ bf: 0 }, 1, { s: 0 }) < 0.7;
+    // 胸燈不照站著的人頭頂、照得到蹲著的人；救護車前燈與燈條各段都有光
+    SKY_CREW.now = []; skyCrewStart(gx); skyMan(gx, 5, false, true);
+    const lowN = SKY_CREW.heads.length;
+    skyMan(gx, 5, false, false);
+    o.chest = lowN === 0 && SKY_CREW.heads.length === 1;
+    skyCrewChest(gx, 'k'); skyCrewLamp(gx, [0, 0, 90, 90], 9, 9, 0, 5, 1, 0, true);
+    const one = SKY_CREW.now.length;
+    skyCrewLamp(gx, [0, 0, 90, 90], 9, 9, 0, 5, 1, 0, false);
+    o.chest = o.chest && one === 1 && SKY_CREW.now.length === 1;
+    const amb = S.units.find((x) => isAmb(x)), fire = S.units.find((x) => x.code === '11');
+    const clk = tacLightClock, sees = (u, lv, light) => {
+      const v = { ...u, trainee: 0, st: 'go', vstats: null, cfg: { body: { chassis: lv, light } } }, k = new Set();
+      for (let i = 0; i < 60; i++) { tacLightClock = () => i * 0.05; const F = skyLamps(v, 0); k.add([F.bar.L.map(Number).join(''), F.bar.R.map(Number).join(''), Number(F.front), F.w].join('/')); }
+      return [...k];
+    };
+    const a3 = sees(amb, 3), f2 = sees(fire, 2), f3 = sees(fire, 3), s2 = sees(fire, 2, 'strobe');
+    tacLightClock = clk;
+    o.lv23 = a3.includes('11/11/0/0') && a3.includes('00/00/1/0') && f2.includes('010/010/0/0') && f2.includes('111/111/0/0') && f3.includes('011/011/0/0') && f3.includes('100/100/0/0') && s2.some((x) => /1$/.test(x));
     // 室內場地裡的車不受影響
     let out = 0;
     const sv = skyVeh;
@@ -494,7 +512,80 @@ const veh87 = (() => {
   })()`);
 })();
 check(
-  '87. 夜晚與雨天車身跟著變暗；下雨時車頭燈才照出光柱；舊式旋轉燈掃動、LED 照亮四周；車頂亮不亮看車高，人員跟著變暗；沒開燈的車與室內場地不畫；不影響模擬',
+  '87. 夜晚與雨天車身跟著變暗；下雨時車頭燈才照出光柱；舊式旋轉燈掃動、LED 照亮四周；車頂亮不亮看車高，人員跟著變暗；胸燈不照頭頂；Lv.2、Lv.3 燈條各段與車前燈都有光；沒開燈的車與室內場地不畫；不影響模擬',
   veh87.ok,
   veh87,
+);
+
+// ===== 88. 選到小組的無線電回話；車多的分隊兩層車庫 =====
+const ack88 = (() => {
+  const sb = createAppSandbox({ seed: 88 });
+  return sb.run(`(() => {
+    const o = {};
+    let clock = 1e6;
+    performance.now = () => clock;
+    const inc = spawnK({ k: 'mfire' });
+    S.spawn = 999;
+    sendLv(inc, 2); reindex(); auto(inc);
+    const own = () => (inc.tac ? inc.tac.sq.filter((x) => x.ty !== 'robot' && tacSquadStn(x)) : []);
+    for (let n = 0; n < 20000 && !(inc.rev && own().length >= 3); n++) {
+      step(0.05);
+      if (inc.rev && !inc.tac) tacInit(inc);
+    }
+    if (own().length < 3) return { n: own().length, ok: false };
+    const B = inc.tac, [q, r, z] = own();
+    let used = 0;
+    const r0 = rng;
+    rng = () => { used++; return r0(); };
+    TAC.id = inc.id; TAC.B = B; TAC.open = false;
+    tacSel(B, q.u);
+    o.closed = !TFX.say.length;
+    TAC.open = true; B.out = 0;
+    const last = () => TFX.say.filter((x) => x.ack);
+    // 每次換一組，等冷卻過了再選
+    const say = (x, set) => { Object.assign(x, { f: -1, c: -1, carry: 0, fat: 0, refill: 0, air: 1, down: 0, gone: 0 }, set); clock += 11000; tacSel(B, x.u); return last()[0]; };
+    S.hr.morale = 60; S.stnMor = {};
+    const a = say(q, {});
+    o.name = !!a && a.u === q.u && a.L[0].includes(q.cs) && last().length === 1;
+    // 冷卻：同一組 10 秒內不重複；不同組可換人回話，但不會連珠炮
+    clock += 3000; TFX.say = []; tacSel(B, q.u);
+    o.same = !last().length;
+    tacSel(B, r.u); clock += 200; tacSel(B, z.u);
+    o.gap = last().length === 1 && last()[0].u === r.u;
+    clock += 1000; tacSel(B, z.u);
+    o.next = last().length === 1 && last()[0].u === z.u && tacAckOn(z.u) && !tacAckOn(r.u);
+    // 語氣：氣量、高溫、疲勞、士氣
+    const tone = (set, mor) => { S.hr.morale = mor || 60; Object.assign(q, { f: -1, c: -1, carry: 0, fat: 0, refill: 0, air: 1 }, set); return tacAckTone(B, q); };
+    const x0 = tacCel(B, 0, 0); x0.h = 0;
+    o.tone = tone({ f: 0, c: 0, air: 0.2 }) === 'air' && tone({ fat: 0.8 }) === 'tired' && tone({}, 30) === 'low' && tone({}, 90) === 'high' && tone({}) === 'norm' && tone({ carry: 1, air: 0.2 }) === 'carry';
+    x0.h = 0.6; o.tone = o.tone && tone({ f: 0, c: 0 }) === 'hot'; x0.h = 0;
+    o.air = /28%/.test(say(q, { f: 0, c: 0, air: 0.28 }).L[0]);
+    o.fill = Object.values(TAC_ACK_L).every((L) => L.every((s) => s.includes('#')));
+    // 倒地與 MAYDAY 靜默時不回
+    TFX.say = []; clock += 11000; q.down = 1; tacSel(B, q.u); q.down = 0;
+    TFX.focus = { B, k: 'mayday', t: clock - 1000, cs: '' }; tacSel(B, r.u);
+    o.quiet = !last().length;
+    TFX.focus = null;
+    drawTac();
+    o.pure = used === 0;
+    rng = r0;
+    // 車庫：超過 10 台才多一層，車的大小不縮
+    const g = Object.create(document.createElement('canvas').getContext('2d')); g.getTransform = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+    const lay = (n) => {
+      const us = Array.from({ length: n }, () => ({ ...S.units.find((x) => x.code === '11') })), L = stnLayout(340, stnViewH(n), stnLevels(n));
+      return { L, b: stnDrawGarage(g, L, us, {}, '#000', 0) };
+    };
+    const g8 = lay(8), g13 = lay(13);
+    o.one = g8.L.lv === 1 && stnViewH(10) === STN_H;
+    o.two = g13.L.lv === 2 && g13.b[0].sz.L >= g8.b[0].sz.L && g13.b[12].y > g13.b[0].y + STN_GH && g13.b[12].cy + g13.b[12].sz.L / 2 < g13.L.cy0 && g13.L.hG === g8.L.hG;
+    // 前後層同一欄的裝備櫃不重疊
+    o.rack = g13.b.every((b) => b.bw / g13.L.lv > 18);
+    o.ok = Object.values(o).every(Boolean);
+    return o;
+  })()`);
+})();
+check(
+  '88. 選到小組會報呼號回話，語氣反映氣量、高溫、疲勞與士氣；有冷卻、MAYDAY 時靜默、不影響模擬；超過 10 台車的分隊車庫多一層，車不縮小',
+  ack88.ok,
+  ack88,
 );

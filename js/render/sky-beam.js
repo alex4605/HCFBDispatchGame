@@ -189,9 +189,14 @@ function skyCar(g, id, L, W, h, pol) {
 }
 /**
  * 室外的人跟著變暗；站在車頭燈前就亮回來。反光條會反光，夜裡仍看得到人（座標原點在人身上、面向 +x）
- * @param {number} r 人的半徑 @param {boolean} [refl] 衣服有反光條
+ * @param {number} r 人的半徑 @param {boolean} [refl] 衣服有反光條 @param {boolean} [low] 蹲著，頭比胸燈低
  */
-function skyMan(g, r, refl) {
+function skyMan(g, r, refl, low) {
+  if (SKY_CREW.m && !low) {
+    const m = g.getTransform(),
+      o = SKY_CREW.m;
+    SKY_CREW.heads.push([(m.e - o.e) / o.a, (m.f - o.f) / o.a, r * 0.62]);
+  }
   const p = skyAt(g);
   if (!p || !SKY_OUT || (SKY_OUT.inside && SKY_OUT.inside(p[0], p[1]))) return;
   const nf = dayNF(),
@@ -242,12 +247,13 @@ function skyRoomDark(B, vf, x) {
   return Math.min(1, 0.3 + 0.3 * nf + (pow ? 0 : 0.2) + (vf < B.bf ? 0.25 : 0) + 0.5 * ((x && x.s) || 0));
 }
 /**
- * 入室人員的頭燈（窄而遠）與胸燈（寬而近）；煙越濃光束越明顯、照得越近，光不穿牆
+ * 入室人員的頭燈（窄而遠）；煙越濃光束越明顯、照得越近，光不穿牆。胸燈（寬而近）先記下，下一幀由 skyCrewChest 鋪在人的底下
  * @param {number[]} box 所在房間 x, y, w, h @param {number} a 面向 @param {number} fr 人的半徑
  * @param {number} dark 多暗 @param {number} smk 煙濃度 @param {boolean} chest 有沒有胸燈
  */
 function skyCrewLamp(g, box, x, y, a, fr, dark, smk, chest) {
   if (!SKYFX.on) return;
+  if (chest) SKY_CREW.now.push({ box, x, y, a, fr, dark, smk });
   g.save();
   g.beginPath();
   g.rect(box[0], box[1], box[2], box[3]);
@@ -258,14 +264,50 @@ function skyCrewLamp(g, box, x, y, a, fr, dark, smk, chest) {
   const R = fr * (15 - 7 * smk);
   g.globalAlpha = Math.min(1, dark * (0.42 + 0.4 * smk));
   g.drawImage(skyTorch(), fr * 0.4, -R * 0.3, R, R * 0.6);
-  if (chest) {
-    g.globalAlpha *= 0.85;
-    g.drawImage(skyTorch(), fr * 0.5, -R * 0.42, R * 0.6, R * 0.84);
-  }
   // 照在自己腳邊的散光
   g.globalAlpha = dark * 0.15;
   skyPut(g, skySpr('226,238,255', 0.7), fr * 1.2, 0, fr * 2.6);
   g.restore();
+}
+/**
+ * 胸燈掛在胸前，照得到地面、趴著與蹲著的人，照不到站著的人頭頂：鋪在所有隊員底下，並讓開先畫好的人的頭部
+ * m 為平面圖原點與比例，heads 為這一幀畫過、站著的人的頭部，now 為這一幀登記的胸燈
+ * @type {{ key: string, m: DOMMatrix | null, heads: number[][], now: any[] }}
+ */
+const SKY_CREW = { key: '', m: null, heads: [], now: [] };
+/** 開始畫平面圖 */
+function skyCrewStart(g) {
+  SKY_CREW.m = (g.getTransform && g.getTransform()) || null;
+  SKY_CREW.heads = [];
+}
+/** 畫隊員之前呼叫：鋪上一幀登記的胸燈 @param {string} key 案件與樓層，換了就不沿用 */
+function skyCrewChest(g, key) {
+  const list = SKY_CREW.key === key ? SKY_CREW.now : [],
+    heads = SKY_CREW.heads;
+  SKY_CREW.key = key;
+  SKY_CREW.now = [];
+  SKY_CREW.m = null;
+  if (!SKYFX.on) return;
+  for (const c of list) {
+    const R = c.fr * (9 - 4.2 * c.smk),
+      [bx, by, bw, bh] = c.box;
+    g.save();
+    for (const h of [null, ...heads.filter((p) => Math.hypot(p[0] - c.x, p[1] - c.y) < R + p[2])]) {
+      g.beginPath();
+      g.rect(bx, by, bw, bh);
+      if (h) {
+        g.moveTo(h[0] + h[2], h[1]);
+        g.arc(h[0], h[1], h[2], 0, TAU);
+      }
+      g.clip('evenodd');
+    }
+    g.globalCompositeOperation = 'lighter';
+    g.translate(c.x, c.y);
+    g.rotate(c.a);
+    g.globalAlpha = Math.min(1, c.dark * (0.4 + 0.35 * c.smk));
+    g.drawImage(skyTorch(), c.fr * 0.5, -R * 0.7, R, R * 1.4);
+    g.restore();
+  }
 }
 /** 頭盔上的燈頭亮點 */
 function skyLampDot(g, x, y, a, fr, dark) {

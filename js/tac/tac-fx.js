@@ -10,7 +10,7 @@ const TFX = {
   flash: null,
   /** 聚焦：MAYDAY 小組或殉職 @type {{B: any, k: string, t: number, cs: string} | null} */
   focus: null,
-  /** 呼救對話，依時間出現；u 為 0 代表指揮站 @type {{B: any, u: number, t0: number, t1: number, L: string[], red: boolean}[]} */
+  /** 呼救對話，依時間出現；u 為 0 代表指揮站 @type {{B: any, u: number, t0: number, t1: number, L: string[], red: boolean, ack?: boolean}[]} */
   say: [],
   /** 收尾演出 @type {any} */
   out: null,

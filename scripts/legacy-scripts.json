@@ -99,6 +99,7 @@
   "js/tac/tac-tic.js",
   "js/tac/tac-boom.js",
   "js/tac/tac-fx.js",
+  "js/tac/tac-ack.js",
   "js/tac/tac-init.js",
   "js/tac/tac-orders.js",
   "js/tac/tac-orders-do.js",

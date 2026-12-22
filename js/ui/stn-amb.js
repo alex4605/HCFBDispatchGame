@@ -77,9 +77,7 @@ function stnAmbBack(g, L, life, t, lead) {
 
 /** 房間裡的固定擺設，補在原本空著的角落；快取成點陣圖，不用每張畫面重畫 */
 function stnAmbProps(g, L) {
-  stnBlit(g, 'props|' + L.W + '|' + (L.cache ? 1 : 0), 0, L.desk.y, L.W, STN_H - L.desk.y, (gg) =>
-    stnPaintProps(gg, L),
-  );
+  stnBlit(g, 'props|' + L.W + '|' + (L.cache ? 1 : 0), 0, L.desk.y, L.W, L.H - L.desk.y, (gg) => stnPaintProps(gg, L));
 }
 
 function stnPaintProps(g, L) {
