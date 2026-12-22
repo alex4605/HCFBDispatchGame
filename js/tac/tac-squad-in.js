@@ -8,7 +8,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
     return;
   }
   if (k === 'attack') {
-    if (q.line && eff > 0 && q.pf > 0 && rng() < dt * 0.1) tacSay(q, 'attack');
+    if (q.line && eff > 0 && q.pf > 0 && rng() < dt * 0.1) tacSay(q, 'attack', B);
     if (q.line && eff > 0 && q.pf > 0) {
       // 泡沫瞄由 ROE 統一決定（自動依火種／全程泡沫／禁用泡沫）
       const foam = typeof tacFoamUse === 'function' ? tacFoamUse(B, q, cl) : false;
@@ -431,7 +431,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
       q.tf = -1;
       q.tc = 0;
       radio(inc, q.cs, '已關閉瓦斯閥並抱起瓦斯桶，正搬離至屋外安全區！');
-      tacSay(q, 'carrygas');
+      tacSay(q, 'carrygas', B);
     }
     return;
   }
@@ -450,7 +450,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
       (q.vcfg ? q.vcfg.srchMult : 1) *
       rW;
     if (!cl.vic && rng() < dt * 0.15)
-      tacSay(q, !tacTIC(q) && cl.s > 0.7 ? 'smoke' : k === 'search2' ? 'search2' : 'search');
+      tacSay(q, !tacTIC(q) && cl.s > 0.7 ? 'smoke' : k === 'search2' ? 'search2' : 'search', B);
     if (k === 'search' && cl.srch < 1) {
       cl.srch = Math.min(1, cl.srch + rate / 0.6);
       if (cl.srch >= 1) {
@@ -602,7 +602,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
       const how = amb ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '搬運撤出';
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名，' + how + '。');
       q.sayT = 0;
-      tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found');
+      tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
       tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + '發現' + who + take + ' 名（' + q.cs + '）');
       return;
     }
@@ -689,7 +689,7 @@ function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
       q.wk = 0;
       tacOpenWin(inc, B, cl, q.cs, needB ? 'break' : 'open');
       q.task = 'idle';
-      tacSay(q, needB ? 'vent' : tacNoFire(B) || cl.s < 0.08 ? 'ventClean' : 'ventOpen');
+      tacSay(q, needB ? 'vent' : tacNoFire(B) || cl.s < 0.08 ? 'ventClean' : 'ventOpen', B);
       radio(
         inc,
         q.cs,

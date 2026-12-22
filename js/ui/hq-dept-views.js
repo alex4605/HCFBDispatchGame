@@ -825,6 +825,7 @@ function drawHQDeptView(tab) {
   if (!g) return;
   g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
+  HQ_SPK = [];
   if (tab === 'stats' || (tab === 'insp' && typeof inspSub !== 'undefined' && inspSub === 'stats'))
     drawDeptStats(g, W, H, t);
   else if (tab === 'sec') drawDeptSec(g, W, H, t);
@@ -841,5 +842,8 @@ function drawHQDeptView(tab) {
   if (OH) {
     g.translate(0, H);
     drawHQOffice(g, W, tab === 'haz' || tab === 'fi' ? 'prev' : tab, t);
+    g.setTransform(d, 0, 0, d, 0, 0);
   }
+  hqDrawTalk(g, W, H, tab === 'haz' || tab === 'fi' ? 'prev' : tab, d, t);
+  HQ_SPK = null;
 }

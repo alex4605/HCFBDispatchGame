@@ -745,6 +745,8 @@ interface ScenarioMeta {
 
 /** 戰術指揮現場狀態（B，inc.tac） */
 interface TacticalState {
+  /** 現場最近一句對話泡泡（避免連續重複） */
+  sayL?: string;
   /** 總樓層數（含地下室） */
   F: number;
   /** 地下室層數（也是 1F 的索引） */

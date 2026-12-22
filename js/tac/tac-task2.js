@@ -108,7 +108,7 @@ function tacDcoolStep(inc, B, q, dt) {
   if (!q.dcS) {
     q.dcS = 1;
     radio(inc, q.cs, '門控冷卻開始：開門、短促射水、關門，冷卻' + nm + '（約 ' + tacParam(B, y).temp + ' °C）。');
-    tacSay(q, 'dcool');
+    tacSay(q, 'dcool', B);
   }
   if (ph < TAC_DP.open) {
     const pw = (dt / TAC_DP.open) * q.pf * Math.min(1.2, q.n / 3);
@@ -124,7 +124,7 @@ function tacDcoolStep(inc, B, q, dt) {
     if (y.h > 0.6) q.hp = Math.max(0.35, q.hp - pw * 0.01 * y.h);
   } // 開門的瞬間會被熱氣撲到
   else if (!B.lk.has(key)) B.cd.add(key);
-  if (rng() < dt * 0.08) tacSay(q, 'dcool');
+  if (rng() < dt * 0.08) tacSay(q, 'dcool', B);
   if (q.dkT > 60 && y.h > 0.5 && !q.dcW) {
     q.dcW = 1;
     radio(inc, q.cs, nm + '門控冷卻壓不住，火勢仍大，建議入室攻擊。');
@@ -247,7 +247,7 @@ function tacVeisStep(inc, B, q, dt) {
         (lk ? '：門有通風口、玻璃窗或已損壞，煙熱還是會進來，加快搜索' : '') +
         '。',
     );
-    tacSay(q, 'veis');
+    tacSay(q, 'veis', B);
     return;
   }
   if (q.vp === 2) {

@@ -710,7 +710,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     if (q.f >= 0 && ns[0] > q.f && rng() < 0.3) {
       const curC = tacCel(B, q.f, q.c);
       const stSmk = !tacNoFire(B) && ((curC && curC.s > 0.12) || (farCel && farCel.s > 0.12));
-      tacSay(q, stSmk ? 'stairSmoke' : 'stair');
+      tacSay(q, stSmk ? 'stairSmoke' : 'stair', B);
     }
     if (pf === B.F - 1 && ns[0] === B.F && !B.roof) {
       B.roof = 1;
@@ -949,7 +949,7 @@ function tacSquad(inc, B, q, dt, eff) {
             : k === 'roof' && noSmk
               ? 'roofClean'
               : k;
-    tacSay(q, sk);
+    tacSay(q, sk, B);
   }
   if (k === 'tri') {
     tacTriTask(inc, B, q, cl, dt);

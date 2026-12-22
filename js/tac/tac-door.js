@@ -272,7 +272,7 @@ function tacDPulse(inc, B, q, y, key, dt, info) {
           tacParam(B, y).temp +
           ' °C）。',
       );
-    tacSay(q, 'dpulse');
+    tacSay(q, 'dpulse', B);
   }
   if (cyc > q.dpN) {
     q.dpN = cyc;
@@ -300,7 +300,7 @@ function tacDPulse(inc, B, q, y, key, dt, info) {
       radio(inc, q.cs, tacNm(B, y.f, y.c) + '脈衝射水溫度降不下來，火點還在燒，直接入室攻擊。');
       return false;
     }
-    if (rng() < 0.4) tacSay(q, 'dpulse');
+    if (rng() < 0.4) tacSay(q, 'dpulse', B);
   }
   if (ph < TAC_DP.open) {
     const pw = (dt / TAC_DP.open) * q.pf * Math.min(1.2, q.n / 3);
@@ -359,7 +359,7 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
     q.cSwpT = 0;
     q.cSwpI = info;
     radio(inc, q.cs, tacNm(B, y.f, y.c) + '沒有門，入室前先掃射天花板，將上方掉落物掃落並冷卻煙層。');
-    tacSay(q, 'csweep');
+    tacSay(q, 'csweep', B);
   }
   q.cSwpT += dt;
   q.mt = 0;

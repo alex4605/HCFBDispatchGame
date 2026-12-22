@@ -571,7 +571,7 @@ function tacCbTask(inc, B, q, k, cl, dt) {
     q.tf = -1;
     q.tc = 0;
     q.sayT = 0;
-    tacSay(q, 'found');
+    tacSay(q, 'found', B);
     radio(inc, q.cs, '快速救援：抓到受困者 ' + take + ' 名，立即撤出熱區！');
     tacEvt(inc, B, 'victim', '快速救援 ' + take + ' 名（' + tacNm(B, q.f, q.c) + '）');
     return true;

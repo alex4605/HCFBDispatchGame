@@ -148,7 +148,14 @@ function stnPerson(g, x, y, ang, o) {
   const K = gear > 0 ? stnKitLook(o.kit || 'fire', o.G) : null;
   g.save();
   g.translate(x, y);
-  g.rotate(ang + Math.PI / 2); // 本地座標：-y 為面向
+  // 待著的人會慢慢晃、偶爾轉頭看旁邊；吃飯的手會夾菜
+  let look = 0;
+  if (!o.walk && !gear && o.t) {
+    const q = Math.sin(o.t * 0.37 + i * 2.3);
+    look =
+      Math.sin(o.t * 0.9 + i * 1.7) * 0.05 + (q > 0.82 ? (i % 2 ? 1 : -1) * Math.min(1, (q - 0.82) * 12) * 0.4 : 0);
+  }
+  g.rotate(ang + Math.PI / 2 + look); // 本地座標：-y 為面向
   if (o.walk) {
     const s = Math.sin((o.t || 0) * 12 + i) * 1.6;
     g.fillStyle = K && gear > 0.5 ? K.boots : '#1a1a1a';
@@ -166,6 +173,7 @@ function stnPerson(g, x, y, ang, o) {
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
   let armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
+  if (o.eat) armR = -2.4 + Math.max(0, Math.sin((o.t || 0) * 2.4 + i * 1.3)) * 2;
   if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board' || pose === 'tool') armL = armR = -2.6;
   const sh = fem ? 3.5 : 3.9;
   // 運動背心露出手臂

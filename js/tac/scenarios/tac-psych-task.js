@@ -225,7 +225,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
         P.emo = Math.max(18, P.emo - dt * (isEms ? (q.als ? 4.6 : 3.4) : 2.9) * m);
         P.viol = Math.max(0, P.viol - dt * (isEms ? (q.als ? 3.2 : 2.2) : 1.9) * m);
       }
-      if (rng() < dt * 0.35) tacSay(q, 'deesc');
+      if (rng() < dt * 0.35) tacSay(q, 'deesc', B);
       if (q.wk >= need) {
         q.wk = 0;
         P.deescN++;
@@ -284,7 +284,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
       0,
       P.viol - dt * (isEms ? (q.als ? 3.8 : 2.7) : 2.3) * (hostileNear ? 0.55 : 1) * (polEscNear ? 0.5 : 1),
     );
-    if (rng() < dt * 0.35) tacSay(q, 'deesc');
+    if (rng() < dt * 0.35) tacSay(q, 'deesc', B);
     if (q.wk >= need) {
       q.wk = 0;
       P.deescN++;
@@ -316,7 +316,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
 
   if (k === 'assess' && P.phase === 'injured') {
     q.wk = (q.wk || 0) + dt * (q.als ? 1.25 : 1) * spdMult;
-    if (rng() < dt * 0.35) tacSay(q, 'assess');
+    if (rng() < dt * 0.35) tacSay(q, 'assess', B);
     if (q.wk >= (q.als ? 5 : 6.8)) {
       q.wk = 0;
       P.bleedCtl = 1;
@@ -344,7 +344,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
     const nurseM = P.health && P.health.coAssess ? 1.22 : 1;
     q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult * nurseM;
     if (P.health && P.health.coAssess) P.emo = Math.max(10, P.emo - dt * 1.2);
-    if (rng() < dt * 0.35) tacSay(q, 'assess');
+    if (rng() < dt * 0.35) tacSay(q, 'assess', B);
     if (q.wk >= need) {
       q.wk = 0;
       P.assessed = 1;
@@ -505,7 +505,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
     }
     const need = q.psychNeed || 2.4;
     q.wk = (q.wk || 0) + dt * (isEms ? (q.als ? 1.15 : 1) * spdMult : 1);
-    if (rng() < dt * 0.4) tacSay(q, 'guide');
+    if (rng() < dt * 0.4) tacSay(q, 'guide', B);
     if (q.wk >= need) {
       q.wk = 0;
       const df = gt.destF,
@@ -762,7 +762,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
   if (k === 'restrain') {
     const need = q.psychNeed || 6.5;
     q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult;
-    if (rng() < dt * 0.4) tacSay(q, 'restrain');
+    if (rng() < dt * 0.4) tacSay(q, 'restrain', B);
     if (!P.handedOver && P.emo > 62 && !q._resChk && q.wk > need * 0.45) {
       q._resChk = 1;
       const noPol = P.prof.polMode !== 'none' && (!P.polArrived || !P.pol.length || inc.pol < 2);

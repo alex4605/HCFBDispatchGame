@@ -108,7 +108,7 @@ function drawHQOffice(g, W, tab, t) {
   const [nm, col] = HQ_OFF_DEPT[tab] || ['局本部', '#7db3e8'];
   const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 600;
   const mode = hqOffMode(tab, m);
-  const slot = Math.floor(m / 15);
+  const slot = Math.floor(m / HQ_OFF_SLOT);
   // 地毯與牆
   g.fillStyle = '#18202c';
   g.fillRect(0, 0, W, H);
@@ -167,14 +167,14 @@ function drawHQOffice(g, W, tab, t) {
       if (eat) hqBox(g, s.cx - 3, s.top ? mid - 6 : mid + 2.5, 6, 4, '#b45309', '#1f2937', 1);
       continue;
     }
-    // 辦公：每 15 分鐘換一件事
+    // 辦公：每 45 分鐘換一件事
     const act = hqOffHash(tab + '|' + s.i + '|' + slot + '|' + (S.day || 0)) % 10;
     if (mode === 'work' && act === 0) {
-      standers.push({ x: W - 18, y: 46, ang: Math.PI / 2, o }); // 去影印
+      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, W - 18, 46, Math.PI / 2, t), o }); // 去影印
       continue;
     }
     if (mode === 'work' && act === 1) {
-      standers.push({ x: bx + 5, y: 60, ang: -Math.PI / 2, o }); // 去倒水
+      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, bx + 5, 59, 0, t), o }); // 去倒水
       continue;
     }
     if (mode === 'work' && act === 2) {
@@ -189,6 +189,7 @@ function drawHQOffice(g, W, tab, t) {
       continue;
     }
     hqOffStaff(g, s.cx, py, ang, { ...o, busy: act !== 3, pose: act === 3 ? 'phone' : 'type' });
+    if (act === 3) hqRing(g, s.cx + 6, py, t + s.i, col);
   }
   // 科長：晨會時站在桌前、平日坐著、會議與午休時不在座位
   if (mode === 'work' || mode === 'ot') hqOffStaff(g, bx + 25, 41, 0, { ...boss, pose: 'type' });
@@ -213,7 +214,9 @@ function drawHQOffice(g, W, tab, t) {
       });
     });
   }
-  for (const p of standers) hqOffStaff(g, p.x, p.y, p.ang, { ...p.o, busy: false, chair: false, pose: 'stand' });
+  for (const p of standers)
+    hqOffStaff(g, p.x, p.y, p.ang, { ...p.o, busy: false, chair: false, pose: 'stand', walk: !!p.walk });
+  hqOffAmb(g, W, bx, x0, m, mode, standers, t);
   const tag = (txt, c) => {
     hqBox(g, x0 + (n * cw) / 2 - 36, mid - 6, 72, 12, 'rgba(15,23,42,.92)', c, 3);
     hqTxt(g, txt, x0 + (n * cw) / 2, mid, c, 7);

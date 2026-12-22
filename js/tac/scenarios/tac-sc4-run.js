@@ -186,7 +186,7 @@ function tacSc4Task(inc, B, q, k, cl, dt) {
     }
     cl.h = Math.max(0, cl.h - dt * 0.03 * (cl.k === 'ebox' ? 1.5 : cl.rfKind === 'solar' ? 1.6 : 1));
     cl.co2T = S.t + 6;
-    if (rng() < dt * 0.05) tacSay(q, 'attack');
+    if (rng() < dt * 0.05) tacSay(q, 'attack', B);
     return;
   }
   if (k === 'clear') {

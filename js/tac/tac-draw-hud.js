@@ -868,6 +868,10 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   }
   // 對話泡泡：入室小組喊話（約 3 秒）
   {
+    // 雙指放大時只看得到一部分，泡泡收進可見範圍
+    const vz = typeof tacVz === 'function' && !tacRoadOn(inc) ? tacVz(inc) : null,
+      vx0 = vz && viewZoomed(vz) ? vz.x : 0,
+      vx1 = vx0 + (typeof tW === 'number' ? tW : 900) / (vz && viewZoomed(vz) ? vz.z : 1);
     const now = performance.now(),
       BB = [];
     for (const q of B.sq) {
@@ -876,7 +880,8 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
       g.font = '600 11px ' + FONT;
       const w = g.measureText(q.say.s).width + 12,
-        bx = p[0] - w / 2;
+        bx = Math.max(vx0 + 3, Math.min(vx1 - w - 3, p[0] - w / 2)),
+        tip = Math.max(bx + 8, Math.min(bx + w - 8, p[0]));
       let by = p[1] - fr * 4 - 24;
       while (BB.some((r) => bx < r[0] + r[2] && bx + w > r[0] && by < r[1] + 20 && by + 20 > r[1])) by -= 22;
       BB.push([bx, by, w]); // 泡泡重疊就往上疊
@@ -886,14 +891,14 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       scRR(g, bx, by, w, 18, 6);
       g.fill();
       g.beginPath();
-      g.moveTo(p[0] - 4, by + 18);
-      g.lineTo(p[0] + 4, by + 18);
-      g.lineTo(p[0], by + 24);
+      g.moveTo(tip - 4, by + 18);
+      g.lineTo(tip + 4, by + 18);
+      g.lineTo(tip, by + 24);
       g.fill();
       g.fillStyle = '#1a1a18';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(q.say.s, p[0], by + 9.5);
+      g.fillText(q.say.s, bx + w / 2, by + 9.5);
       g.globalAlpha = 1;
     }
   }

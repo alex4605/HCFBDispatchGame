@@ -106,11 +106,13 @@ function drawStnView() {
   if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
   room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
   stnDrawDorm(g, L, P);
+  stnAmbBack(g, L, life, t, lead);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
   // ── 待命的人 ──
+  if (!lead) stnAmbWalk(L, ready, life, t, si);
   ready.forEach((s, k) => {
-    const [x, y, a, pose] = s;
+    const [x, y, a, pose, rm, walk, item] = s;
     if (pose === 'shower') {
       stnPerson(g, x, y, a, { i: k + 1, t, col: '#d8b08c' });
       return;
@@ -122,19 +124,27 @@ function drawStnView() {
       col: pose === 'cook' ? '#e5e7eb' : undefined,
       cloth: stnCloth(life, pose, k + 1),
       pose,
+      walk: !!walk,
+      eat: rm === 'dine' && pose === 'sit' && stnMealHour(life),
     });
+    if (pose === 'carry') stnAmbCarry(g, x, y, a, item);
   });
   // 協勤的義消：交誼廳電視旁，年紀大的白髮
+  const volSpk = [];
   const vx0 = L.desk.x + L.desk.w * 0.48 + 44;
   vols.forEach((v, k) => {
     const vx = vx0 + (k % 2) * 10,
       vy = L.desk.y + 44 + Math.floor(k / 2) * 11;
-    if (vx < L.desk.x + L.desk.w - 6) stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
+    if (vx >= L.desk.x + L.desk.w - 6) return;
+    stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
+    volSpk.push({ x: vx, y: vy, tag: 'vol', rm: 'desk' });
   });
-  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnDrawLifeExtras(g, L, life, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   if (typeof stnDrawPets === 'function') stnDrawPets(g, L, life, lead, t, si, us);
+  // 洽公標籤畫在貓狗之後，才不會被蓋住
+  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
+  stnAmbFront(g, L, P, bays, life, F, t, lead);
   const G = stnGear();
   for (const w of walkers)
     stnPerson(g, w.x, w.y, w.a, {
@@ -147,6 +157,7 @@ function drawStnView() {
       cloth: w.sub ? 'sub' : undefined,
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
+  else stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
 }
 
 function stnDrawRoad(g, W) {

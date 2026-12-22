@@ -605,3 +605,51 @@ const comp80 = (() => {
   })()`);
 })();
 check('80. 複合災害：依規模解鎖、三波接續共用應變與停休命令、讀檔接續、進線隨規模放大、扣分有上限', comp80.ok, comp80);
+
+// 81. 對話泡泡：無火救助現場不說煙、火與水線；火場照舊；俯視圖平時有人閒聊、出勤時收起，畫面不動存檔與模擬亂數
+const say81 = (() => {
+  const sb = createAppSandbox({ seed: 81 });
+  return sb.run(`(() => {
+    const o = { bad: [], kinds: 0 };
+    const FIRE = /煙|火(?!車)|燒|燃|燙|燼|降溫|高溫|水線|水帶|瞄子|射水/;
+    const NF = ['search', 'search2', 'smoke', 'hold', 'guard', 'force', 'forceClean', 'dctrl', 'exit', 'exitNoLine', 'locate', 'found', 'carry', 'ladder', 'pitchlad', 'aeriallad', 'escort', 'veis', 'buddy', 'rit'];
+    for (const k in TACK) {
+      if (!TACK[k].nofire) continue;
+      o.kinds++;
+      const B = { T: TACK[k], peak: 0, cells: [], extHeat: [] };
+      const q = { f: -1, c: -1, line: false };
+      if (!tacNoFire(B)) { o.bad.push('nf:' + k); continue; }
+      for (const key of NF) for (const s of tacSayLines(B, q, key)) if (FIRE.test(s)) o.bad.push(k + ':' + key + ':' + s);
+      for (const key of ['search', 'force', 'hold', 'smoke']) if (!tacSayLines(B, q, key).length) o.bad.push('空:' + k + ':' + key);
+    }
+    const H = { T: TACK.house || {}, peak: 1, cells: [{ h: 0.6, s: 0.9 }] };
+    o.fire = tacSayLines(H, { f: -1, c: -1, line: true }, 'smoke') === TAC_SAY.smoke;
+    o.road = tacSayLines({ T: TACK.rtc, peak: 0, cells: [] }, { f: -1, c: -1 }, 'search').some((s) => /車/.test(s));
+    // 閒聊
+    const spk = [{ x: 0, y: 0, tag: 'a' }, { x: 20, y: 0, tag: 'a' }];
+    const L = () => [['問', '答'], ['再問', '再答']];
+    const st = JSON.stringify(S);
+    let q = 0, a = 0, gone = 0;
+    for (let t = 0; t < 400; t += 0.5) {
+      const b = talkNow('t81', t, spk, L);
+      if (!b) continue;
+      if (/問/.test(b.s)) q++; else a++;
+    }
+    for (let t = 400; t < 600; t += 0.5) if (talkNow('t81', t, t % 10 < 1 ? spk : [], L) && t % 10 >= 1) gone++;
+    o.chat = q > 20 && a > 20;
+    o.gone = gone === 0;
+    // 各時段、各類人的句子都取得到
+    const tags = { roll: ['roll', 'rollB'], brief: ['brief', 'briefB'], aar: ['aar', 'aarB'], drill: ['drill'], clean: ['clean'], check: ['check'], gym: ['gym'], night: ['game', 'duty'], day: ['sofa', 'dine', 'pc', 'cook', 'vol', 'duty'] };
+    o.lines = Object.keys(tags).every((m) => tags[m].every((g) => stnTalkLines(0, { mode: m, hr: 12, m: 720 }, g).length > 1));
+    o.pure = JSON.stringify(S) === st;
+    const src = [stnDrawTalk, stnTalkLines, talkNow, hqDrawTalk, ccDrawTalk, hqOffWalk, stnAmbWalk].map(String).join('');
+    o.noRng = !/\\brng\\(/.test(src);
+    o.ok = !o.bad.length && o.kinds > 40 && ['fire', 'road', 'chat', 'gone', 'lines', 'pure', 'noRng'].every((k) => o[k]);
+    return o;
+  })()`);
+})();
+check(
+  '81. 對話泡泡：救助現場不喊煙火與水線、火場照舊；俯視圖平時一問一答，人離開就收起，不動存檔與亂數',
+  say81.ok,
+  say81,
+);
