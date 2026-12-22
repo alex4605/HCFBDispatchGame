@@ -11,8 +11,6 @@ const DISP_LEN = [1.4, 1.2, 2.6, 1.3]; // 收到派遣四句各自的長度（�
 const DISP_CHAT = new Map();
 /** 整裝碎碎念目前的句子 @type {Map<string, any>} */
 const TURN_CUR = new Map();
-/** 這類案件不開玩笑 */
-const TURN_GRAVE = /ohca|kid|mci|crisis|suic|selfharm|crowd|collapse|dv|terror|wolf|tactical/;
 
 /** 士氣分級：lo 低落／mid 平穩／hi 高昂 */
 function turnMood(m) {
@@ -153,7 +151,7 @@ const TURN_LINES = {
 /** 整裝時各種心情會講的話；重大傷病不開玩笑 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
 function turnLines(mood, inc, amb, hr) {
   const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '',
-    grave = !!inc && TURN_GRAVE.test(inc.k),
+    grave = !!inc && (KIND_SET.grave.has(inc.k) || !!(inc.pm && inc.pm.ohca)),
     night = hr >= 23 || hr < 6,
     meal = stnMealHour({ hr }),
     fire = cls === '火警';

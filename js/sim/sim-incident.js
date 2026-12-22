@@ -258,8 +258,6 @@ function stepWater(inc, dt, first) {
   return flow;
 }
 /** 戰略層車禍案類的重型車輛權重（大客車、大貨車） */
-/** 保暖器材有幫助的救助案（落水、山域、失溫） */
-const WARM_KINDS = /^(drown|swift|mob|kayak|mrescue|hypothermia)$/;
 const MVC_HEAVY_W = { buscrash: 1, pileup: 0.5, hiway: 0.3 };
 // 外部單位：警方到場、電力公司斷電、高危情境淨空的倒數與通報
 function stepAgencies(inc, Kd, dt, first) {
@@ -394,7 +392,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
         const hw = MVC_HEAVY_W[inc.k] || 0,
           exM = hw ? (st.extrHeavy || st.extrMult || 1) * hw + (st.extrMult || 1) * (1 - hw) : st.extrMult || 1;
         let rm = Math.max(exM, st.srchMult || 1, st.chainMult || 1, st.ropeMult || 1, st.roboFront ? 1.25 : 1);
-        if (WARM_KINDS.test(inc.k) && st.warmthLv >= 2) rm *= 1.06;
+        if (KIND_SET.warmRescue.has(inc.k) && st.warmthLv >= 2) rm *= 1.06;
         if (rm > vMul) vMul = rm;
       } else if (kCls === '火警') {
         const fm = Math.max(

@@ -63,7 +63,7 @@ function caseXReveal(inc, u) {
     return true;
   }
   // 救溺第一時間未尋獲（戰略 AI 處理）：岸際未見溺者，結案後轉岸際搜索
-  if (SHORE_K.test(inc.k) && !inc.tac && !inc.train && !inc.sd && rng() < SHORE_MISS_P) {
+  if (KIND_SET.shoreMiss.has(inc.k) && !inc.tac && !inc.train && !inc.sd && rng() < SHORE_MISS_P) {
     pm.swept = 1;
     pm.noTx = 1;
     pm.als = false;

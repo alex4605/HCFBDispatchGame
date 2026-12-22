@@ -26,7 +26,7 @@ function emsOhcaInit(inc) {
   if (pm.ohcaWit !== undefined) return;
   const M = pm.cc !== undefined ? MED[pm.cc] : null;
   const imp = M ? (M.imp || '') + (M.n || '') : '';
-  const kid = /kid|birth/.test(inc.k) || /小兒|嬰|兒童/.test(imp);
+  const kid = KIND_SET.childPatient.has(inc.k) || /小兒|嬰|兒童/.test(imp);
   pm.ohcaWit = rng() < (pm.ohcaShockable ? 0.72 : 0.42) ? 1 : 0;
   const r = rng();
   pm.ohcaNf = pm.ohcaWit ? 1 + r * 5 : 10 + r * 30;
@@ -225,7 +225,7 @@ function emsAdvOnSuccess(inc, applied) {
  */
 function emsTorCheck(inc, emsList, hasPio) {
   if (!emsProtoHas('tor')) return false;
-  if (/trauma|drown|mob|kayak|swift|dive|kid|birth|hypo|co$|overdose/.test(inc.k)) return false;
+  if (KIND_SET.noTor.has(inc.k)) return false;
   if (inc.pm.ohcaShockable || (inc.pm.ohcaShocks || 0) > 0 || (hasPio && inc.pioAed)) return false;
   if (!emsList.some((u) => u.tp && !u.volEms)) return false;
   // 救活度中以上（有目擊、旁人 CPR、可電擊）不得終止急救

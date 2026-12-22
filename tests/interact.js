@@ -16,5 +16,6 @@ require('./interact/08-staffing');
 require('./interact/09-rtf-hazard');
 require('./interact/10-stn-daily');
 require('./interact/11-gear-talk');
+require('./interact/12-kind-refs');
 
 summary();

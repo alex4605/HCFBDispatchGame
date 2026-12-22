@@ -1,4 +1,5 @@
 // 輿情系統的狀態：案件紀錄、被轉傳的現場畫面、目前熱度模式的評估（純展示層，不耗用模擬 rng）
+import { KIND_SET } from '../data/kind-groups';
 import { opIncKind, opSdayInfo, opShortAddr } from './helpers';
 import {
   opRuntime,
@@ -143,7 +144,7 @@ export function opAnalyzeState(): OpStateAnalysis {
     const trap = x.inc.pm?.trap || 0;
     const mci = x.inc.pm?.mci || 0;
     const k = String(x.inc.k || '');
-    const catKind = /collapse|gasblast|terror|airlanding|derail|mci|skyscraper/.test(k);
+    const catKind = KIND_SET.newsDisaster.has(k);
     // 須達大規模人命威脅／多人受困／大量傷病患，或三級以上極端複合巨災才觸發報平安與捐款文；
     // 一般二級資源回收場、工廠或倉庫火警（無大量受困／傷亡）僅維持火警快訊，不誤觸發捐款潮
     return trap >= 4 || mci >= 6 || (al >= 3 && trap >= 2) || (catKind && (al >= 3 || trap >= 3 || mci >= 4));

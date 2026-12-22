@@ -272,7 +272,7 @@ const addrCheck26 = (() => {
         const o = inc.addrKind === 'pole' || inc.addrKind === 'lamp';
         if (o) odd++;
         const d = KIND[inc.k] || {};
-        const out = !!d.road || !!d.wild || SPAWN_OUTDOOR.test(inc.k);
+        const out = !!d.road || !!d.wild || KIND_SET.outdoor.has(inc.k);
         if (out) { outN++; if (o) outOdd++; } else { inN++; if (o) inOdd++; }
       }
     }

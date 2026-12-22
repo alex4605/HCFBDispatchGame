@@ -284,7 +284,7 @@ function tacHistScenIncPool(inc) {
   const k = inc.k || '';
   if (TAC_HIST_SCEN_INC[k]) return TAC_HIST_SCEN_INC[k];
   if (['tunnel', 'tanker', 'majorind', 'subchem'].includes(k)) return TAC_HIST_SCEN_INC.haz;
-  if (['crowd', 'stampede', 'buscrash', 'mci', 'foodpois'].includes(k)) return TAC_HIST_SCEN_INC.mci;
+  if (['crowd', 'buscrash', 'mci', 'foodpois'].includes(k)) return TAC_HIST_SCEN_INC.mci;
   return TAC_HIST_SCEN_INC.mci;
 }
 

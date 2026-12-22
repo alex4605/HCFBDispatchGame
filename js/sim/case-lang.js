@@ -6,7 +6,6 @@ const LANG_P = 0.04; // 一般地區
 const LANG_P_HOT = 0.15; // 機場、地標（觀光客多）
 const LANG_P_IND = 0.08; // 工業區（移工多）
 const LANG_INTERP_T = 15; // 三方通譯花掉的受理時間
-const LANG_SKIP = /^(ohca|doa|doacrime|dead)$/;
 
 /** 依地區挑語言：觀光區偏旅客語言，工業區偏移工語言 */
 function cxLangPick(tour, mig) {
@@ -21,7 +20,7 @@ function cxLangSpawn(inc, d) {
   const pm = inc.pm;
   if (d.cls !== '救護' && d.cls !== '火警') return;
   if (d.police || d.call || d.stby || d.prank || d.ns || d.lmkOnly || inc.train || inc.sd) return;
-  if (pm.ohca || pm.dead || pm.ns || LANG_SKIP.test(inc.k)) return;
+  if (pm.ohca || pm.dead || pm.ns || KIND_SET.langSkip.has(inc.k)) return;
   const tour = inc.z === 'airport' || /^lmk/.test(inc.addrKind || '');
   const mig = inc.z === 'industry';
   if (rng() >= (tour ? LANG_P_HOT : mig ? LANG_P_IND : LANG_P)) return;

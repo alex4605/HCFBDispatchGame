@@ -1,5 +1,6 @@
 // 輿情進階：滾動留言動態（新留言上推＋回覆）、案件留言三段組合、嚴肅案件去顏文字、派遣失誤反應、跨天後續與每週回顧（純展示層，零 rng 消耗）
 
+import { KIND_SET } from '../data/kind-groups';
 import { opHash, opPickUserForCat, opShortAddr, opTimeOfDay, opUnitLabel, opUnitRoad } from './helpers';
 import {
   opRuntime,
@@ -29,7 +30,7 @@ export function opStripKao(text: string): string {
 /** 死亡、家暴、爆裂物、暴力、OHCA 等嚴肅案件：留言不配顏文字 */
 export function opIsSerious(k: string, kind: OpIncKind, nm?: string): boolean {
   if (kind === 'eod' || kind === 'viol' || kind === 'ohca') return true;
-  if (/^(?:odor|dv|suic|crisis|selfharm|psych|campus|overdose|doa|shore|drown)/.test(k)) return true;
+  if (KIND_SET.newsSerious.has(k)) return true;
   return /死|輕生|家暴|親密關係|爆裂物|自殺|墜樓|溺|殉職/.test(String(nm || ''));
 }
 
@@ -213,12 +214,12 @@ function fireCause(a: OpArchEntry, h: number): string {
 
 /** 前一天的案件是否值得寫後續（死亡、家暴等敏感案件不追；一般救護只追成功救回的 OHCA） */
 function followWorthy(a: OpArchEntry): boolean {
-  if (/^(?:odor|dv|suicide|jump|death|corpse)/.test(a.k)) return false;
+  if (KIND_SET.newsNoFollow.has(a.k)) return false;
   if (a.type === 'timeout') return true;
   if (a.ohca) return a.goodClose;
   if (a.kind === 'fire' || a.trap > 0) return true;
   if (a.kind === 'chem') return a.lv >= 1 || a.goodClose;
-  if (a.kind === 'ems') return /mci|大量傷病患/.test(a.k + a.name);
+  if (a.kind === 'ems') return KIND_SET.newsMci.has(a.k) || /大量傷病患/.test(a.name);
   if (a.kind === 'duty') return false;
   return a.lv >= 1;
 }
@@ -239,9 +240,9 @@ export function opFollowUpNews(store: OpOpinionStore, day: number, newsSlot: num
     text = `昨天${where}「${a.name}」，起火原因待火調鑑定，初步研判疑似${fireCause(a, h)}`;
   } else if (a.ohca) {
     text = `昨天${where}倒地民眾經路人與救護員接力急救送醫，家屬今天到分隊道謝`;
-  } else if (/mci|大量傷病患/.test(a.k + a.name)) {
+  } else if (KIND_SET.newsMci.has(a.k) || /大量傷病患/.test(a.name)) {
     text = `昨天${where}「${a.name}」傷者已分送各醫院治療，相關單位調查事故原因`;
-  } else if (/事故|車禍|追撞|翻覆|出軌|rtc|moto|pileup|hiway|bus|derail/.test(a.k + a.name)) {
+  } else if (KIND_SET.newsTraffic.has(a.k) || /事故|車禍|追撞|翻覆|出軌/.test(a.name)) {
     text = `昨天${where}「${a.name}」傷者已送醫治療，事故原因由警方調查中`;
   } else if (a.trap > 0 || a.kind === 'rescue') {
     text = `昨天${where}「${a.name}」受困民眾已救出送醫，消防局提醒遇險先撥 119 別自行冒險`;

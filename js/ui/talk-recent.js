@@ -86,7 +86,7 @@ function talkFill(T, e) {
 }
 
 /** 這件事能不能拿來說笑 @param {any} e */
-const talkGrave = (e) => e.f === 'bad' || e.f === 'dead' || TURN_GRAVE.test(e.k || '');
+const talkGrave = (e) => e.f === 'bad' || e.f === 'dead' || KIND_SET.grave.has(e.k || '');
 
 /** 分隊剛發生、該優先聊的事 @param {number} si @returns {string[][]} */
 function stnHotLines(si) {
@@ -151,7 +151,7 @@ function ccHotLines() {
   if (!h || S.t - h.t > DAY_LEN / 12 || S.t < h.t) return [];
   const e = { t: h.t, ad: talkPlace(h.addr) };
   return talkFill(
-    h.ok ? (TURN_GRAVE.test(h.k) ? CC_RECENT.grave : CC_RECENT[h.ck] || CC_RECENT.ems) : CC_RECENT.bad,
+    h.ok ? (KIND_SET.grave.has(h.k) ? CC_RECENT.grave : CC_RECENT[h.ck] || CC_RECENT.ems) : CC_RECENT.bad,
     e,
   );
 }

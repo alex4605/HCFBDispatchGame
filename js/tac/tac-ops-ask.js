@@ -74,35 +74,9 @@ function tacCivInit(inc, B) {
 }
 // 現場民眾的身分（依建物用途或案類）
 function tacCivWho(inc) {
-  const k = inc.k;
   if (inc.tac && inc.tac.sdb) return '自衛消防隊';
-  return /nursing|hospfire/.test(k)
-    ? '護理人員'
-    : /fact|warehouse|chemfire|tinfire|wastefire|majorind|gasstn|chem|machine/.test(k)
-      ? '員工'
-      : /dept|market/.test(k)
-        ? '店員'
-        : /dorm/.test(k)
-          ? '移工'
-          : /drown|swift|flood|rip|fishing|diveacc/.test(k)
-            ? '目擊民眾'
-            : /active|hostage|standoff/.test(k)
-              ? '逃出民眾'
-              : /rtc|pileup|buscrash|kidcar|car/.test(k)
-                ? '目擊駕駛'
-                : /train/.test(k)
-                  ? '站務員'
-                  : /schoollab/.test(k)
-                    ? '老師'
-                    : /pool/.test(k)
-                      ? '救生員'
-                      : /crane|sinkhole|sewer|confined|drainfall/.test(k)
-                        ? '工班領班'
-                        : /crowd|elec|powerline|foodpois/.test(k)
-                          ? '現場人員'
-                          : /hifire|skyscraper|lift|height|balcony|forced/.test(k)
-                            ? '管理員'
-                            : '住戶';
+  const w = CIV_WHO.find((x) => x[1].has(inc.k));
+  return w ? w[0] : '住戶';
 }
 // 進入戰術畫面時，民眾先主動描述現場基本狀況（像 119 報案通話）；之後的詢問也接在同一段對話
 function tacCivOpen(inc, B) {

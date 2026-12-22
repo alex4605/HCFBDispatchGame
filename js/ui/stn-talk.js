@@ -33,7 +33,9 @@ function stnAfterLines(si) {
   const h = S.stats && S.stats.hist && S.stats.hist[0];
   if (!h || S.t - h.t > DAY_LEN / 6 || stnNearest(h.x || 0, h.y || 0) !== si) return [];
   if (!h.ok) return STN_LINES_AFTER.bad;
-  if (TURN_GRAVE.test(h.k) || (h.ck === 'fire' && !h.repObj)) return [];
+  const e = stnMemOf(si)[0];
+  if (e && e.f === 'dead') return [];
+  if (KIND_SET.grave.has(h.k) || (h.ck === 'fire' && !h.repObj)) return [];
   return STN_LINES_AFTER[h.ck] || [];
 }
 

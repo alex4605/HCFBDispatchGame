@@ -152,22 +152,19 @@ const emsGearName = (slot, tier) => {
   return T && tier !== 'none' ? T.short || T.n : G ? G.label : slot;
 };
 
-/** 這條規則缺件時，補哪個等級有效（最便宜的有效等級） */
-const emsGearNeed = (R) => Object.keys(R.fx).find((t) => R.fx[t] > 0) || '';
-
 /**
  * 依病情標籤與到場車輛計算器材效果
  * @param {Set<string>} tags 病情標籤（現場判讀結果）
  * @param {Unit[]} units
  * @param {boolean} crit 危急個案才計缺件
- * @returns {{ sum: number, mult: number, hit: Array<{ slot: string, tier: string, v: number }>, miss: Array<{ slot: string, need: string, v: number }> }}
+ * @returns {{ sum: number, mult: number, hit: Array<{ slot: string, tier: string, v: number }>, miss: Array<{ slot: string, v: number }> }}
  */
 function emsGearFor(tags, units, crit) {
   const out = {
     sum: 0,
     mult: 1,
     hit: /** @type {Array<{ slot: string, tier: string, v: number }>} */ ([]),
-    miss: /** @type {Array<{ slot: string, need: string, v: number }>} */ ([]),
+    miss: /** @type {Array<{ slot: string, v: number }>} */ ([]),
   };
   if (!tags.size) return out;
   const kits = [];
@@ -193,7 +190,7 @@ function emsGearFor(tags, units, crit) {
       }
     }
     if (best > 0) out.hit.push({ slot: R.slot, tier, v: best });
-    else if (best < 0 && crit && med) out.miss.push({ slot: R.slot, need: emsGearNeed(R), v: best });
+    else if (best < 0 && crit && med) out.miss.push({ slot: R.slot, v: best });
     else continue;
     out.sum += best;
   }
@@ -237,47 +234,19 @@ function emsGearScore(G, factors) {
   }
   if (G.miss.length) {
     d -= Math.min(8, G.miss.length * 4);
-    factors.push(
-      '危急個案缺關鍵器材：' +
-        G.miss
-          .slice(0, 2)
-          .map((m) => emsGearName(m.slot, m.need))
-          .join('、'),
-    );
+    factors.push('部分器材不對症');
   }
   return d;
 }
 
-/** 缺件時，最近一輛待命中、裝有該器材的救護車（給案件面板提示加派） */
-function emsGearLender(inc, slot) {
-  let bu = null,
-    bd = Infinity;
-  const ok = EMS_GEAR_RULES.filter((R) => R.slot === slot);
-  for (const u of S.units) {
-    if (u.st !== 'idle' || !isEmsUnit(u) || !u.vstats || !u.vstats.kit) continue;
-    const t = u.vstats.kit[slot] || 'none';
-    if (!ok.some((R) => (R.fx[t] || 0) > 0)) continue;
-    const d = (u.x - inc.ax) ** 2 + (u.y - inc.ay) ** 2;
-    if (d < bd) {
-      bd = d;
-      bu = u;
-    }
-  }
-  return bu;
-}
-
-/** 戰術畫面的傷患沒有個別診斷：依災害型態推定常見傷情 */
-const EMS_SCENE_WATER = /^(drown|swift|mob|kayak|flood|diveacc|ship)$/;
-const EMS_SCENE_CRUSH = /^(collapse|gasblast|dustexp|crane|scaffold|machine|train|derail|slide)$/;
-const EMS_SCENE_MVC = /^(rtc|hiway|pileup|buscrash)$/;
 function emsSceneTags(inc) {
   const d = KIND[inc.k] || {};
   const tags = new Set(inc.pm && inc.pm.cc !== undefined ? emsCaseTags(inc).tags : []);
   if (EPA_K(inc.k)) tags.add('toxInhal');
   if (d.cls === '火警') tags.add('toxInhal').add('burn');
-  if (EMS_SCENE_WATER.test(inc.k)) tags.add('hypotherm');
-  if (EMS_SCENE_CRUSH.test(inc.k)) tags.add('crush').add('hemorrhage');
-  if (EMS_SCENE_MVC.test(inc.k)) tags.add('traumaMajor').add('fracture');
+  if (KIND_SET.sceneWet.has(inc.k)) tags.add('hypotherm');
+  if (KIND_SET.sceneCrush.has(inc.k)) tags.add('crush').add('hemorrhage');
+  if (KIND_SET.sceneCrash.has(inc.k)) tags.add('traumaMajor').add('fracture');
   if (d.tac) tags.add('hemorrhage');
   if (d.mci) tags.add('mci');
   return tags;

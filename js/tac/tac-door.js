@@ -18,7 +18,7 @@ function tacDoorMat(B, f, a, b, key) {
   const k = tacK(B, f, rm.c);
   if (k === 'bath') return r < 0.3 ? 'louv' : 'plas';
   if (k === 'store' || k === 'mech')
-    return r < 0.35 ? 'louv' : /fact|warehouse|chem|tin|farm/.test(B.k || '') || k === 'mech' ? 'steel' : 'wood';
+    return r < 0.35 ? 'louv' : KIND_SET.steelDoor.has(B.k || '') || k === 'mech' ? 'steel' : 'wood';
   if (/^(shop|mart|shelf|food|lobby|stall)$/.test(k)) return r < 0.8 ? 'glass' : 'gwin';
   if (/^(office|yoff|clinic|nurse|act)$/.test(k)) return r < 0.4 ? 'gwin' : r < 0.55 ? 'glass' : 'wood';
   if (/^(ward|care)$/.test(k)) return r < 0.45 ? 'gwin' : 'wood';

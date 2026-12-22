@@ -3,7 +3,6 @@
 'use strict';
 
 const SHORE_MISS_P = 0.3; // AI 處理救溺時，第一時間未尋獲的固定機率
-const SHORE_K = /^(drown|swift|mob|kayak)$/;
 const SHORE_POL_P = 0.55; // 岸際搜索沒做完時，議員關切的機率
 const SHORE_QUIT_REP = 6;
 /** 戰術畫面：溺者漂到下游邊界無處再漂，視為被沖走 */

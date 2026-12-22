@@ -1,8 +1,5 @@
 // 案件進線 spawn()
 'use strict';
-// 戶外現場案類（報案人多半在路上，常以電桿、電箱、路燈編號報位置）
-const SPAWN_OUTDOOR =
-  /^(forest|grassfire|elec|powerline|tree|sinkhole|drainfall|drown|swift|mob|kayak|fishing|diveacc|hypothermia|mrescue|search|slide|tentfire|brawl|armedfight|crowd|lonewolf|heat|sport|kidcar|animal)$/;
 // 案件候選災點快取：地圖生成（含消防學校）後呼叫
 let SPAWNC = [];
 function spawnCands() {
@@ -365,11 +362,11 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
         ({ 10: '航廈大廳', 11: '滑行道／停機坪', 12: '塔台周邊', 19: '貨運站', 20: '修護保養廠', 21: '油庫' }[
           CROP[K(c[0], c[1])]
         ] ||
-          (/^(lift|crowd|alarm|smoke|hazmat)$/.test(k)
+          (KIND_SET.airTerminal.has(k)
             ? '航廈大廳'
-            : /^(fact|warehouse|machine|fall|elec|electro|burn|chem|odor)$/.test(k)
+            : KIND_SET.airHangar.has(k)
               ? '修護保養廠'
-              : /^(aircraft|airlanding|truckfire|carfire|tanker)$/.test(k)
+              : KIND_SET.airApron.has(k)
                 ? '滑行道／停機坪'
                 : pick(['航廈大廳', '滑行道／停機坪', '修護保養廠'])))
       : z === 'forest'
@@ -408,14 +405,14 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   const r0 = rng();
   // 戶外／路上的案件（車禍、山區、水域、電線、路樹等）報案人才常看電桿、路燈編號報位置；
   // 在家或建物內的案件報案人通常知道門牌，只有路過的目擊者偶爾報電桿／路燈
-  const outdoor = !!d.road || !!d.wild || SPAWN_OUTDOOR.test(k);
+  const outdoor = !!d.road || !!d.wild || KIND_SET.outdoor.has(k);
   const poleP = outdoor ? 0.42 : z === 'forest' || z === 'rural' ? 0.1 : 0.04;
   const lampP = outdoor ? 0.25 : 0.03;
   if (LMK_NEXT || z === 'airport') {
     inc.addr = baseAddr;
     inc.addrKind = 'lmk';
     inc.addrCue = baseAddr;
-  } else if (z === 'hiway' && !(d.fire && !d.wild && !/car|truck|tank|tunnel|gasstn/.test(k))) {
+  } else if (z === 'hiway' && !(d.fire && !d.wild && !KIND_SET.hiwayFire.has(k))) {
     const dir = pick(['南下', '北上', '東向', '西向']),
       km = 10 + Math.floor(rng() * 360) + '.' + Math.floor(rng() * 10) + 'K';
     const cue = hwName(c[0], c[1]) + dir + ' ' + km;
@@ -683,7 +680,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     !inc.sd &&
     !(S.sday && S.sday.cur) &&
     (z === 'city' || z === 'rural') &&
-    /^(collapse|flood|slide|mfire|crowd|tree|sinkhole|mci)$/.test(k) &&
+    KIND_SET.villageChief.has(k) &&
     rng() < 0.14
   ) {
     inc.tcert = 1;

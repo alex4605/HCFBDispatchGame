@@ -166,7 +166,7 @@ function tacFoamUse(B, q, cl) {
   if (pol === 'always') return true;
   if (cl && (cl.fuel || cl.pool || cl.li)) return true;
   if (B && B.chem && B.chem.fuel) return true;
-  if (B && /^(chemfire|tanker|gasstn|airlanding|evfire|carfire)$/.test(B.k || '')) return true;
+  if (B && KIND_SET.foam.has(B.k || '')) return true;
   if (!cl && B && B.cells && B.cells.some((x) => (x.fuel || x.pool || x.li) && x.h > 0.02)) return true;
   return false;
 }

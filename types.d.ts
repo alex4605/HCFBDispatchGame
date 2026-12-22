@@ -2243,6 +2243,8 @@ declare const VEH_BODY: typeof import('./src/data/veh-catalog').VEH_BODY & Recor
 declare const VEH_ITEMS: typeof import('./src/data/veh-items').VEH_ITEMS & Record<string, any>;
 declare const VEH_CLASSES: typeof import('./src/data/veh-classes').VEH_CLASSES & Record<string, any>;
 declare const VEH_CLASS_CODES: string[];
+declare const KIND_SET: typeof import('./src/data/kind-groups').KIND_SET;
+declare const CIV_WHO: typeof import('./src/data/kind-groups').CIV_WHO;
 declare const CERTS: import('./src/data/certs').CertDef[];
 declare const CERT_BY: Record<string, import('./src/data/certs').CertDef>;
 declare const CERT_CATS: typeof import('./src/data/certs').CERT_CATS;

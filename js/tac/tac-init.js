@@ -344,7 +344,7 @@ function tacBuild(inc, T) {
   // 上鎖：建物約半數入口是鐵捲門或上鎖的鐵門（露天場區改由 tacOutPerimInit 依圍籬／開放邊界處理）；約 15% 的房門上鎖，需破壞進入
   if (!B.out) for (const e of B.ents) e.lock = rng() < (e.shop ? 0.85 : e.ramp ? 0.3 : 0.5) ? 1 : 0;
   // 窗戶可否直接開啟（開窗為主、破壞為輔）：超高層／百貨多為固定玻璃帷幕，其餘建物多數可推開開啟，少數為固定窗或卡死
-  const wFixP = /^(skyscraper|deptfire)$/.test(inc.k) ? 0.75 : 0.18;
+  const wFixP = KIND_SET.curtainWall.has(inc.k) ? 0.75 : 0.18;
   for (const x of B.cells) {
     const n = L.N[x.c];
     if (n && n.win && x.f >= bf) x.wFix = rng() < wFixP ? 1 : 0;

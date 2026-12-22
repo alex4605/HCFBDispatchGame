@@ -8,10 +8,14 @@ const CERT_CAP_INST = 12; // 火搶教官班全面持證時的額外名額
 const CERT_CAP_RINST = 6; // 救助師資班全面持證時的額外名額
 const CERT_FX_CAP = 0.45; // 單案證照作業加成上限
 
-/** 案類比對：預先編譯正規式 */
+/** 效果條目 → 案類代號集合（資料裡以空白分隔）；主訴差分代碼（m）仍以正規式比對 */
+const CERT_KS = /** @type {Record<string, Set<string>>} */ ({});
 const CERT_RX = /** @type {Record<string, RegExp>} */ ({});
 for (const c of CERTS)
-  for (const f of c.fx || []) for (const r of [f.k, f.m]) if (r && !CERT_RX[r]) CERT_RX[r] = new RegExp(r);
+  for (const f of c.fx || []) {
+    if (f.k) CERT_KS[f.k] = new Set(f.k.split(' '));
+    if (f.m) CERT_RX[f.m] = new RegExp(f.m);
+  }
 
 /** 持證比例快取（每日、送訓結訓、政策變更時重建） */
 let CERT_FR = /** @type {Record<string, number[]> | null} */ (null);
@@ -367,7 +371,7 @@ function certDaily() {
 
 /** 案類是否符合證照效果條目 */
 function certFxHit(f, inc, Kd) {
-  if (f.k) return CERT_RX[f.k].test(inc.k);
+  if (f.k) return CERT_KS[f.k].has(inc.k);
   // 依主訴差分代碼（例如小兒 p*）
   if (f.m) {
     const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;

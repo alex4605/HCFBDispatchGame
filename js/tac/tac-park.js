@@ -51,7 +51,7 @@ const TAC_VGAP = 2;
 const TAC_VWID = { 91: 2.1, 95: 2.5, 99: 2.1, 41: 2, 警: 1.9, 43: 1.9, 履: 1.6, 16: 2.3, 機: 3, 艇: 2.2 };
 function tacMPU(inc, B) {
   const d = KIND[inc.k];
-  return d.fac || /warehouse|chemfire|wastefire/.test(inc.k) ? 10 : B.F >= 7 || /dept|hosp/.test(inc.k) ? 8 : 4.5;
+  return d.fac || KIND_SET.hugeSite.has(inc.k) ? 10 : B.F >= 7 || KIND_SET.largeSite.has(inc.k) ? 8 : 4.5;
 }
 function tacParkModel(inc, B) {
   const L = B.L,
@@ -284,7 +284,7 @@ const TAC_HAND = { attack: 1, confine: 1, guard: 1, dcool: 1, hold: 1, cover: 1,
 const tacKitNeed = (q) => !!(q.hf && q.hf.k === 'veh' && !q.hl && !q.down && q.f < 0);
 /** @returns {TacStep[]} */
 function tacKitSteps(B, q) {
-  const big = q.task === 'cover' || /^(hifire|fact|market|warehouse|chemfire)$/.test(B.k || '');
+  const big = q.task === 'cover' || KIND_SET.bigHose.has(B.k || '');
   const noz = big
     ? tacKit(q, [/2\.5 吋瞄子/, /1\.5 吋瞄子/, /瞄/], '瞄子')
     : tacKit(q, [/1\.5 吋瞄子/, /2\.5 吋瞄子/, /瞄/], '瞄子');

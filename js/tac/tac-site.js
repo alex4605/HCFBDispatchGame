@@ -59,7 +59,7 @@ function tacSite(inc, B) {
   // 送水口在最寬的道路一側
   // 連結送水管：七層以上，或五、六層的大型場所（百貨、醫院、機構、超高層）
   B.sp =
-    B.F - B.bf >= 7 || (B.F - B.bf >= 5 && /dept|hosp|sky|nursing/.test(B.k || ''))
+    B.F - B.bf >= 7 || (B.F - B.bf >= 5 && KIND_SET.standpipe.has(B.k || ''))
       ? { side: roads.slice().sort((a, b) => sd[b].road - sd[a].road)[0], on: 0, u: null }
       : null;
 }

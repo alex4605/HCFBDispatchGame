@@ -182,10 +182,10 @@ const TAC_SAY_SC_ADD = {
     found: ['腿在噴血，止血帶先上！'],
   },
 };
-/** 起火的地方不同，喊的話也不同 @type {[RegExp, Record<string, string[]>][]} */
+/** 起火的地方不同，喊的話也不同 @type {[ReadonlySet<string>, Record<string, string[]>][]} */
 const TAC_SAY_KIND = [
   [
-    /^(fact|warehouse|tinfire|farmfire|cargo|dust)/,
+    KIND_SET.sayPlant,
     {
       search: ['機台多，繞著牆走！', '貨架快倒了，不要從中間過！', '打卡鐘看一下，今天幾個人上班！'],
       attack: ['貨堆裡面還在燒，水打深一點！', '鐵皮在變形，注意頭上！'],
@@ -195,7 +195,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(hifire|skyscraper|deptfire|dorm)/,
+    KIND_SET.sayTower,
     {
       search: ['住戶名冊拿到了，逐層核對！', '一扇一扇敲，門縫塞毛巾的裡面有人！'],
       attack: ['走道很長，水帶留餘裕！', '從室內消防栓接水！'],
@@ -205,7 +205,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(hospfire|nursing)/,
+    KIND_SET.careFacility,
     {
       search: ['床號對一下，這間應該有四床！', '臥床的先帶，會走的跟護理師！', '拉鈴亮的那間先去！'],
       attack: ['氧氣總開關關了沒？先確認！'],
@@ -215,7 +215,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(market|nightmkt)/,
+    KIND_SET.sayMarket,
     {
       search: ['攤位底下看一下，有人會躲進去！', '鐵捲門後面有住人，敲一敲！'],
       attack: ['棚子連在一起，切斷它！', '瓦斯桶在攤子下面，先冷卻！'],
@@ -224,7 +224,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(evfire|bessfire|acfire|solarfire|elec|powerline|scrapfire)/,
+    KIND_SET.sayElec,
     {
       attack: ['電池會復燃，水不要停！', '保持距離，先確認斷電！'],
       hold: ['溫度還在上來，繼續冷卻！', '有嘶嘶聲就退！'],
@@ -233,7 +233,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(chemfire|tanker|gasstn|subchem|gasblast)/,
+    KIND_SET.sayFuel,
     {
       attack: ['先降溫桶槽，再處理火！', '泡沫鋪滿，不要打散它！'],
       hold: ['安全閥在叫，準備撤！'],
@@ -242,7 +242,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(grassfire|forest|tentfire|joss)/,
+    KIND_SET.sayWild,
     {
       attack: ['從火尾打進去，不要站火頭前面！', '風要轉了，先看退路！'],
       hold: ['樹根下面還紅紅的，再澆一次！'],
@@ -251,7 +251,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(carfire|truckfire|tunnel)/,
+    KIND_SET.sayVehicle,
     {
       attack: ['從側面打，不要站車頭車尾！', '引擎蓋撬開一點，水打進去！'],
       guard: ['輪胎會爆，站遠一點！', '後面的車熄火，人先離開！'],
@@ -260,7 +260,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^(cook|cookodor|alarm|smokerep|smoke)/,
+    KIND_SET.sayKitchen,
     {
       search: ['先看廚房，瓦斯爐有沒有關！', '是不是鍋子燒乾了？聞聞看！', '住警器還在叫，順著聲音找！'],
       hold: ['鍋子拿到水槽，窗戶打開！'],
@@ -268,7 +268,7 @@ const TAC_SAY_KIND = [
     },
   ],
   [
-    /^ship$/,
+    KIND_SET.sayShip,
     {
       search: ['艙門編號記下來，裡面長得都一樣！', '船員名單拿到了嗎？'],
       attack: ['水不要打太多，船會傾！', '隔壁艙壁摸一下，會傳熱！'],
@@ -286,7 +286,7 @@ const TAC_SAY_CTX_K = new Set(['search', 'search2', 'attack', 'stair', 'hold', '
 /** 依這一刻的處境多出來的話：場所、樓層、天色、下雨、疲勞、氣瓶 @param {any} B @param {any} q @param {string} k @returns {string[]} */
 function tacSayCtx(B, q, k) {
   const o = [];
-  for (const [re, T] of TAC_SAY_KIND) if (T[k] && B.k && re.test(B.k)) o.push(...T[k]);
+  for (const [ks, T] of TAC_SAY_KIND) if (T[k] && B.k && ks.has(B.k)) o.push(...T[k]);
   if (!TAC_SAY_CTX_K.has(k) || !B.k) return o;
   // 剛發生的事放兩份，比平常的話更容易被提起
   const ev = tacSayEvt(B);
