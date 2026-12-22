@@ -211,7 +211,12 @@ function turnTalkNow(key, t, spk, mood, lines, skip) {
       if (pool.length && (h % 1000) / 1000 < rate[k]) {
         const p = pool[(h >>> 10) % pool.length];
         const l = lines(p).filter((s) => s !== old && !(other && other.s === s));
-        if (l.length) c = { slot, s: l[talkHash(ck + '#' + slot) % l.length], id: p.id, uid: p.uid };
+        const s = talkPick(
+          l.map((x) => [x]),
+          talkHash(ck + '#' + slot),
+          t,
+        );
+        if (s) c = { slot, s: s[0], id: p.id, uid: p.uid };
       }
       TURN_CUR.set(ck, c);
     }

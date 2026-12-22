@@ -60,6 +60,7 @@ function stnTalkCtx(si, life, tag) {
   const ev = S.sday && (S.sday.cur || (S.sday.sched && !S.sday.sched.hide ? S.sday.sched : null));
   if (ev && ev.k !== 'resilience')
     o.push([sdayName(ev.k, ev.lv) + (S.sday.cur ? '還沒結束，裝備放手邊。' : '要來了，裝備先檢查。'), '收到。']);
+  o.push(...stnOldLines(si));
   if (tag === 'duty') return o;
   // 以下是隊員之間才會聊的
   const mor = turnMorale(si),
@@ -85,6 +86,14 @@ function stnTalkLines(si, life, tag) {
   if (tag === 'dine') o.push(...STN_LINES_WHEN[stnMealHour(life) ? 'meal' : 'rest']);
   if (tag === 'duty') o.push(...STN_LINES_WHEN[life.mode === 'night' ? 'dutyNight' : 'dutyDay']);
   return tag === 'sofa' || tag === 'dine' || tag === 'duty' ? o.concat(stnTalkCtx(si, life, tag)) : o;
+}
+
+/** 剛發生的事、新聞話題、貓狗正在做的事：優先聊 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
+function stnTalkHot(si, life, tag) {
+  if (!['sofa', 'dine', 'duty', 'game', 'cook', 'pc'].includes(tag)) return [];
+  const ev = stnHotLines(si);
+  if (stnQuiet(si) || (ev.length && talkGrave(stnMemOf(si)[0]))) return ev;
+  return [...ev, ...(tag === 'sofa' || tag === 'dine' || tag === 'duty' ? talkNews(si) : []), ...stnPetLines(si)];
 }
 
 /** 這類人此刻的自言自語 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
@@ -117,7 +126,14 @@ function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t, bays, famIn) {
     .map((s, k) => ({ x: s[0], y: s[1], tag: life.con && stnConSeat(L, s) ? 'con' : stnTalkTag(s, k, life), rm: s[4] }))
     .concat(vols)
     .filter((s) => s.tag);
-  const a = talkNow('stn' + si, t, spk, (tag) => stnTalkLines(si, life, tag), 0.85);
+  const a = talkNow(
+    'stn' + si,
+    t,
+    spk,
+    (tag) => stnTalkLines(si, life, tag),
+    0.85,
+    (tag) => stnTalkHot(si, life, tag),
+  );
   // 值班台錯開半段，不和隊上同時開口
   const b = talkNow(
     'duty' + si + (visitor ? visitor.k : ''),
@@ -125,6 +141,7 @@ function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t, bays, famIn) {
     duty,
     (tag) => (tag === 'visit' ? vt : desk ? [] : stnTalkLines(si, life, tag)),
     desk ? 0.9 : 0.4,
+    (tag) => (desk ? [] : stnTalkHot(si, life, tag)),
   );
   // 碎碎念：另一個人自言自語，和對話錯開
   const c = talkNow(

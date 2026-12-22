@@ -26,6 +26,7 @@ export const OPINION: OpOpinionStore = {
 /** 開新局時重置輿情紀錄 */
 export function opinionReset(): void {
   OPINION.viral = [];
+  OPINION.news = [];
   OPINION.hist.length = 0;
   OPINION.arch.length = 0;
   OPINION.feed.length = 0;

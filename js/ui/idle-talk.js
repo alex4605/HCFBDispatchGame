@@ -7,6 +7,25 @@ const TALK_PER = TALK_SAY * 2; // 一輪（一問一答）的長度；三、四�
 /** 各畫面目前的對話 @type {Map<string, any>} */
 const TALK_CUR = new Map();
 
+const TALK_COOL = 300; // 同一段話講過之後的冷卻（現實秒數）；分隊、科室、指揮中心共用，換畫面也不會馬上重聽
+/** 每段話（以第一句為代號）上次講的時間 @type {Map<string, number>} */
+const TALK_HEARD = new Map();
+
+/** 還在冷卻中 @param {string[]} l @param {number} t */
+const talkCooling = (l, t) => TALK_HEARD.has(l[0]) && Math.abs(t - (TALK_HEARD.get(l[0]) || 0)) < TALK_COOL;
+
+/** 從池子挑一段沒在冷卻的；全部都講過時，挑最久沒講的 @param {string[][]} pool @param {number} h 雜湊 @param {number} t @returns {string[] | null} */
+function talkPick(pool, h, t) {
+  if (!pool.length) return null;
+  const fresh = pool.filter((l) => !talkCooling(l, t));
+  const l = fresh.length
+    ? fresh[h % fresh.length]
+    : pool.reduce((a, b) => ((TALK_HEARD.get(b[0]) || 0) < (TALK_HEARD.get(a[0]) || 0) ? b : a));
+  TALK_HEARD.set(l[0], t);
+  if (TALK_HEARD.size > 1500) for (const [k, v] of TALK_HEARD) if (Math.abs(t - v) >= TALK_COOL) TALK_HEARD.delete(k);
+  return l;
+}
+
 /** 穩定雜湊 @param {string} s */
 function talkHash(s) {
   let h = 2166136261;
@@ -22,13 +41,14 @@ function talkHash(s) {
  * @param {Array<{ x: number, y: number, tag: string, rm?: string, to?: string }>} spk 可以說話的人；rm 相同才會互相回話，有 to 時只由那一類人回話
  * @param {(tag: string) => string[][]} lines 某類人可說的對話：一句，或兩人輪流的二到四句
  * @param {number} [rate] 有人說話的比例
+ * @param {(tag: string) => string[][]} [hot] 剛發生、該優先聊的話題；還沒講過的有六成機率先講，講過就回到平常的池子
  * @returns {{ x: number, y: number, s: string, a: number } | null}
  */
-function talkNow(key, t, spk, lines, rate = 0.8) {
+function talkNow(key, t, spk, lines, rate = 0.8, hot) {
   const slot = Math.floor(t / TALK_PER);
   let c = TALK_CUR.get(key);
   if (!c || slot < c.slot || slot >= c.slot + c.n) {
-    c = { slot, n: 1, ln: null, said: c ? c.said : [], at: [] };
+    c = { slot, n: 1, ln: null, at: [] };
     TALK_CUR.set(key, c);
     const h = talkHash(key + '|' + slot);
     if (spk.length && (h % 1000) / 1000 < rate) {
@@ -43,14 +63,12 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
           mate = p;
         }
       }
-      const all = lines(A.tag).filter((l) => l.length === 1 || mate),
-        // 台詞少的場合只避開最近講過的七成，才不會全部都算講過
-        recent = c.said.slice(0, Math.max(1, Math.floor(all.length * 0.7))),
-        pool = all.filter((l) => !recent.includes(l[0]));
-      if (pool.length) {
-        c.ln = pool[talkHash(key + '#' + slot) % pool.length];
+      const can = (/** @type {string[]} */ l) => l.length === 1 || !!mate,
+        h2 = talkHash(key + '#' + slot);
+      const now = hot && h2 % 10 < 6 ? hot(A.tag).filter((l) => can(l) && !talkCooling(l, t)) : [];
+      c.ln = talkPick(now.length ? now : lines(A.tag).filter(can), h2 >>> 4, t);
+      if (c.ln) {
         c.n = Math.ceil(c.ln.length / 2);
-        c.said = [c.ln[0], ...c.said].slice(0, 12);
         c.at = [A, mate].map((p) => p && [p.x, p.y]);
       }
     }

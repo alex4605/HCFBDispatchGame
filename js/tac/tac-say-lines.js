@@ -288,6 +288,9 @@ function tacSayCtx(B, q, k) {
   const o = [];
   for (const [re, T] of TAC_SAY_KIND) if (T[k] && B.k && re.test(B.k)) o.push(...T[k]);
   if (!TAC_SAY_CTX_K.has(k) || !B.k) return o;
+  // 剛發生的事放兩份，比平常的話更容易被提起
+  const ev = tacSayEvt(B);
+  o.push(...ev, ...ev);
   const inside = !B.out && q.f >= 0,
     wx = sirenWx();
   if (inside && q.f < B.bf) o.push('地下室只有一個出口，記住方向！', '下面沒有窗，無線電收訊不好！');

@@ -149,6 +149,7 @@ function caseXTimeout(inc) {
 function caseXCrash(u, severe) {
   hrMorale(-1);
   lodRiskCrash(u, severe);
+  stnRemember(u.si, { f: 'crash', u: u.cs || u.code });
   if (rng() >= (severe ? UCRASH_P.severe : UCRASH_P.mild)) return;
   const trap = severe && rng() < 0.3;
   cxQueue(trap ? 'rtc' : 'ucrash', Math.round(u.x), Math.round(u.y), 1, {

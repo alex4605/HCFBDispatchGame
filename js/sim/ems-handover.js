@@ -116,6 +116,7 @@ function emsHospRefuse(u) {
   X.refLog.push({ day: S.day, from: HOSP[hi].n, to: HOSP[to].n, why });
   if (X.refLog.length > 20) X.refLog.shift();
   emsStress(0.3);
+  stnRemember(u.si, { f: 'refuse', h: HOSP[hi].n, h2: HOSP[to].n });
   msg = (u.cs || u.code) + '：' + HOSP[hi].n + '拒收（' + why + '），改送' + HOSP[to].n;
   return true;
 }

@@ -102,6 +102,7 @@ git push origin v1.1.0
   - `tac-watrtf` 水域救助與 RTF 的整合調度
   - `tac-complex` 積水、爆裂物、鬥毆、山搜、儲能貨櫃、鷹架、夜市氣爆等
   - `tac-plant` 液氨外洩、粉塵爆炸
+- **對話泡泡的記憶**：分隊跑過的案件記在 `js/ui/talk-recent.js`（只在記憶體，不進存檔），台詞在 `talk-lines-recent.js`；`talkNow` 的 `hot` 是剛發生的話題，講過的話共用 5 分鐘冷卻（`TALK_COOL`）。現場的事件記憶、戶外過濾與一問一答在 `js/tac/tac-say-reply.js`。貓狗此刻在做什麼在 `js/ui/stn-pet-acts.js`。這些都不能用 `rng()` 或改 `S`。
 - **救護器材對症**：器材對處置速度、評核與戰術惡化的影響全部寫在 `js/sim/ems-gear.js` 的 `EMS_GEAR_RULES`（器材格 × 病情標籤 → 加減），改裝說明與案件面板由同一張表產生；不要在器材資料另外寫速度倍率，也不要用案件代號猜病情。
 - **醫囑節點與單項用藥分開**：節點（`EMS_PROTO_TREE`）是核定與收費單位；一個節點可用 `parts` 包含多項用藥，適應症、禁忌與失誤風險一律以單項代號登記。查單項用 `emsProtoIdx().list`，`emsProtoHas(id)` 兩種代號都收。改節點代號時在 `EMS_PROTO_OLD_ID` 補舊代號，舊存檔才對得到。
 - **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。

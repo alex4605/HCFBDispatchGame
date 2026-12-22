@@ -2200,6 +2200,8 @@ declare function acctSum(c: Record<string, number> | null | undefined): { inc: n
 declare const OPINION: {
   collapsed: boolean;
   hist: Array<Record<string, any>>;
+  viral?: Array<Record<string, any>>;
+  news?: Array<{ tag: string; lv: string; text: string }>;
   newsKey: string;
   feedKey: string;
   built: boolean;
@@ -2214,6 +2216,7 @@ declare const OP_CIVIC_COMMENTS: ReadonlyArray<{
 }>;
 declare const OP_REPLY_POOLS: Record<string, readonly string[]>;
 declare function opPickReply(tgt: Record<string, any>, activeIds: ReadonlySet<number>, seed: string): string;
+declare function opShortAddr(addr: unknown, casual?: boolean): string;
 declare function opinionReset(): void;
 declare function opinionEvent(
   type: string,
