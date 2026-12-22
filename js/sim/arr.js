@@ -50,10 +50,10 @@ function arrDefault(k) {
   });
 }
 /** 玩家自訂過的案類 @param {string} k */
-const arrCustom = (k) => !!(S.arr && S.arr[k]);
+const arrCustom = (k) => !!(S.arr && S.arr[k] && !(KIND[k] && KIND[k].disguise));
 /** @param {string} k @returns {Array<[string,number,number?]>} */
 function arrGet(k) {
-  const o = S.arr && S.arr[k];
+  const o = arrCustom(k) && S.arr[k];
   return o ? o.map((x) => /** @type {[string,number,number?]} */ (x.slice())) : arrDefault(k);
 }
 /** 這個案件適用的 ARR 鍵 @param {Incident} inc */
@@ -61,13 +61,18 @@ function arrKey(inc) {
   const pm = inc.pm || {};
   if (pm.dead) return '@dead';
   if (pm.ohca) return '@ohca';
+  // 惡作劇偽裝成某個案類時，照那個案類的編組
+  const d = KIND[inc.k];
+  if (d && d.disguise && inc.nm) for (const k in KIND) if (KIND[k].n === inc.nm && !KIND[k].disguise) return k;
   return inc.k;
 }
 /** 這個案件的 ARR 編組（含危急主訴升 ALS） @param {Incident} inc */
 function arrFor(inc) {
   const key = arrKey(inc),
     l = arrGet(key);
-  if (key === inc.k && inc.pm && inc.pm.als && !l.some((x) => x[0] === '91' && x[2])) {
+  const d = KIND[inc.k],
+    als = (inc.pm && inc.pm.als) || (d && d.disguise && inc.need.some((g) => g.als));
+  if (key === inc.k && als && !l.some((x) => x[0] === '91' && x[2])) {
     const i = l.findIndex((x) => x[0] === '91');
     if (i >= 0) l[i] = ['91', l[i][1], 1];
   }

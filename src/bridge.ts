@@ -101,6 +101,7 @@ import { VEH_BODY, VEH_CATS, VEH_TPL_KEY } from './data/veh-catalog';
 import { VEH_ITEMS } from './data/veh-items';
 import { VEH_CLASSES, VEH_CLASS_CODES } from './data/veh-classes';
 import { CIV_WHO, KIND_SET } from './data/kind-groups';
+import { DOC_ST, EPA_ST, POL_ST } from './data/support-states';
 import { CERTS, CERT_BY, CERT_CATS, CERT_TGT } from './data/certs';
 import { MED } from './data/protocols-med';
 import { EMS_PROTO_OLD_ID } from './data/ems-tree-combo';
@@ -138,6 +139,9 @@ import { mailHeader, mailLetters } from './ui/mailbox';
 /** 橋接至全域的唯讀常數／函式對照表（與 eslint.config.mjs 同步） */
 const READONLY_EXPORTS: Record<string, unknown> = {
   CIV_WHO,
+  DOC_ST,
+  EPA_ST,
+  POL_ST,
   KIND_SET,
   // core/rng
   rngSeed,

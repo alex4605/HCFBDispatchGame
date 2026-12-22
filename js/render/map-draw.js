@@ -36,6 +36,14 @@ function mapScaleBar(c) {
   ctx.fillText('20m（1格） · 綠段 3.4m 車道', x, y - 13);
   ctx.restore();
 }
+/** 中倍率簡化車輛的長寬（像素） */
+function mapVehSimpleDim(u, c) {
+  const st = TAC_VSTYLE[u.code] || 'pump';
+  const longV = st === 'aerial' || st === 'platform' || st === 'tank' || st === 'bus' || st === 'arff';
+  const shortV = st === 'amb' || st === 'cmd' || st === 'util' || st === 'util4' || st === 'robot';
+  const sw = Math.max(9.5, Math.min(13.5, 8.2 + (c - MAP_LOD_MID) * 0.14));
+  return [sw * (longV ? 2.75 : shortV ? 2.05 : 2.38), sw];
+}
 function draw() {
   const c = cell(),
     m = Math.min(c, 44); // m：標記尺寸上限，放大時地圖細節變多但圖示不再無限放大
@@ -47,19 +55,14 @@ function draw() {
     x1 = Math.min(N - 1, Math.ceil((cam.x + cw) / c));
   const y0 = Math.max(0, Math.floor(cam.y / c)),
     y1 = Math.min(N - 1, Math.ceil((cam.y + ch) / c));
-  if (bgScale !== c && (!bgScale || performance.now() - zoomT > 140) && !bakeBG()) bgScale = 0;
   // 現場模式：門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
   const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
   if (!mapSkyCached(c, fa)) {
-    if (bgScale) ctx.drawImage(bgc, 0, 0, N * c, N * c);
-    else if (!mapViewDraw(c)) {
-      drawTerrain(c, x0, x1, y0, y1);
-      gridLines(c, x0, x1, y0, y1);
-    }
+    const sharp = mapBaseDraw(c, x0, x1, y0, y1);
     mapSkyGround(c, x0, x1, y0, y1, fa);
-    mapSkyStore(c, fa);
+    mapSkyStore(c, fa, sharp);
   }
-  if (!bgScale) mapFlareDraw(c, x0, x1, y0, y1);
+  mapFlareDraw(c, x0, x1, y0, y1);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
   mapSignalsDraw(ctx, c, x0, x1, y0, y1);
@@ -141,6 +144,7 @@ function draw() {
   if (c < 34) for (const lm of LMK) box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
   const hospDrawnU = new Set();
   ST_TURN_U.clear();
+  gateTick();
   if (c >= 34) siteOverlay(c, x0, x1, y0, y1, hospDrawnU);
   if (c < 34) HOSP.forEach((h) => box(h.p[0], h.p[1], h.w || 1, h.h || 1, '#1a6bb8', '醫', h.n));
   if (c < 34)
@@ -336,14 +340,18 @@ function draw() {
   const vehLod = mapVehLod(c);
   skyScene(ctx, 'map' + c);
   for (const u of S.units) {
-    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u))) {
+    // 回隊中：俯視圖由分隊那層畫倒車入庫，縮小時圖示滑進分隊
+    const gi = c < 34 ? gateInVis(u, c) : null;
+    if (!gi && (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u)))) {
       _MAP_VEH_VIS.delete(u.id);
       continue;
     }
     if (hospDrawnU.has(u.id) || ST_TURN_U.has(u.id) || (fa >= 1 && liveU.has(u.id))) continue;
     // 整裝出動中（分隊門口倒數未完）：車還在車庫裡，跑完出勤進度環才出現在馬路上
     if (mapInGarage(u)) continue;
-    const vis = mapUnitVisual(u, c);
+    const vis0 = gi || mapUnitVisual(u, c),
+      gt = gi || gateOutVis(u, vis0, c),
+      vis = gt || vis0;
     const cx = vis.cx,
       cy = vis.cy,
       uhd = vis.hd;
@@ -351,7 +359,8 @@ function draw() {
       afloat = !RD[wk] && TR[wk] === 1;
     const mv = MAP_MOVING_ST.has(u.st),
       lightOn = MAP_LIGHT_ST.has(u.st);
-    const fadeOut = fa > 0 && liveU.has(u.id) ? 1 - fa : 1;
+    const fadeOut = (fa > 0 && liveU.has(u.id) ? 1 - fa : 1) * (gt ? gt.a : 1),
+      gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
     ctx.save();
     if (fadeOut < 1) ctx.globalAlpha = fadeOut;
@@ -366,6 +375,7 @@ function draw() {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(uhd);
+      if (gk !== 1) ctx.scale(gk, gk);
       if (afloat) {
         mapVehSimple(ctx, u, S.t, vl, vw, mv, lightOn, true);
       } else {
@@ -376,14 +386,11 @@ function draw() {
       labelY = cy + Math.max(vw * 0.72 + 5, 10);
     } else if (vehLod === 1) {
       // 次放大（20 <= c < SC_MAP）：車輛簡化俯視圖、面朝方向、尺寸固定清晰不用對齊車道
-      const st = TAC_VSTYLE[u.code] || 'pump';
-      const longV = st === 'aerial' || st === 'platform' || st === 'tank' || st === 'bus' || st === 'arff';
-      const shortV = st === 'amb' || st === 'cmd' || st === 'util' || st === 'util4' || st === 'robot';
-      const sw = Math.max(9.5, Math.min(13.5, 8.2 + (c - MAP_LOD_MID) * 0.14));
-      const sl = sw * (longV ? 2.75 : shortV ? 2.05 : 2.38);
+      const [sl, sw] = mapVehSimpleDim(u, c);
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(uhd);
+      if (gk !== 1) ctx.scale(gk, gk);
       mapVehSimple(ctx, u, S.t, sl, sw, mv, lightOn, afloat);
       if (!afloat) skyVeh(ctx, u, sl, sw, lightOn);
       ctx.restore();
@@ -396,6 +403,7 @@ function draw() {
         bh = Math.max(10.5, Math.min(15, c * 0.72 + 4));
       ctx.save();
       ctx.translate(cx, cy);
+      if (gk !== 1) ctx.scale(gk, gk);
       mapVehCadIcon(ctx, u, S.t, bw, bh, lightOn);
       ctx.restore();
       badgeDx = bw * 0.5 + 1;
@@ -454,7 +462,7 @@ function draw() {
   epaDraw(ctx, c);
   // 地圖現場模式：選取中的車輛外框
   if (fa >= 1 && selU && liveU.has(selU)) {
-    const u = S.units.find((x) => x.id === selU);
+    const u = findUnit(selU);
     if (u) {
       const [ux, uy] = mapUnitPos(u, c);
       ctx.strokeStyle = '#fff';

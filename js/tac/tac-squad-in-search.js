@@ -1,0 +1,302 @@
+// 戰術小組室內作業：搜索與帶出受困者、屋頂救援、RIT 救援隊員
+'use strict';
+
+/** 改成往屋外走的任務（撤出、搬運） */
+function tacInGoOut(q, task) {
+  q.task = task;
+  q.tf = -1;
+  q.tc = 0;
+}
+
+/** 帶著受困者往外走：能自己走的徒步引導，其餘搬運（q.carry 等由呼叫端先填） */
+function tacInCarryOut(q, amb, mask) {
+  q.escort = amb ? 1 : 0;
+  q.buddyMask = mask ? 1 : 0;
+  q._escSay = 0;
+  q._bmSay = 0;
+  q._escHotW = 0;
+  q.escWait = 0;
+  tacInGoOut(q, 'carry');
+}
+
+/** 這一格每次推進多少搜索進度：車種、瓦礫、房型、濃煙、人數 */
+function tacInSearchRate(B, q, cl, dt, cmd) {
+  const rW = q.ty === 'resc' ? hqGearStats().rescue.workMult : 1;
+  return (
+    (dt /
+      (q.ty === 'resc' ? 5 : 8) /
+      (cl.rub ? (q.usar ? 1.2 : q.ty === 'resc' ? 2.5 : 4) * (cl.shore ? 0.7 : 1) : 1) /
+      (q.usar ? 1.3 : 1) /
+      (TAC_RK[tacK(B, q.f, q.c)] || { sr: 1 }).sr /
+      (1 + cl.s * (tacTIC(q) ? 0.6 : 1.5)) /
+      tacLowPost(cl)) *
+    (q.n / 3) *
+    cmd *
+    (q.vcfg ? q.vcfg.srchMult : 1) *
+    rW
+  );
+}
+
+/** 初期搜索進度；搜完可能發現桶裝瓦斯 */
+function tacInSearchPrim(inc, B, q, cl, rate) {
+  cl.srch = Math.min(1, cl.srch + rate / 0.6);
+  if (cl.srch >= 1) {
+    if (!cl.sl) tacPrim(B, cl, 0);
+    if (B.gas !== undefined && !B.gasK && !B.gasX && !B.gasOut && q.f === B.gasF && q.c === B.gas) {
+      B.gasK = 1;
+      radio(
+        inc,
+        q.cs,
+        '搜索時在' + tacNm(B, B.gasF, B.gas) + '發現桶裝瓦斯！高溫下有爆炸風險，建議降溫後執行「搬離瓦斯桶」。',
+      );
+      tacEvt(inc, B, 'warn', '發現桶裝瓦斯（' + tacNm(B, B.gasF, B.gas) + '）');
+    }
+  }
+}
+
+/** 次級搜索進度；搜完可能找到初搜遺漏的人 */
+function tacInSearchSec(inc, B, q, cl, rate) {
+  cl.s2 = Math.min(1, cl.s2 + rate / 1.4);
+  if (cl.s2 >= 1) {
+    cl.sl = 2;
+    cl.srch = 1;
+    if (cl.hid && cl.rub && !cl.loc && B.sq.some((y) => (y.ty === 'resc' || y.usar) && y.task !== 'rit' && !y.down)) {
+      if (!cl.hidW) {
+        cl.hidW = 1;
+        radio(
+          inc,
+          q.cs,
+          tacNm(B, q.f, q.c) + '瓦礫深處目視、呼叫都找不到人，建議以生命探測（搜救犬、音響生命探測器）確認。',
+        );
+      }
+    } else if (cl.hid) {
+      radio(
+        inc,
+        q.cs,
+        tacNm(B, q.f, q.c) +
+          (cl.rub ? '以敲擊呼叫法在瓦礫中' : '次級搜索') +
+          '發現初搜遺漏的受困者 ' +
+          cl.hid +
+          ' 名！',
+      );
+      cl.vic += cl.hid;
+      cl.hid = 0;
+    }
+  }
+}
+
+/** 本組氣量夠不夠把人帶到安全處；不夠回傳 true */
+function tacInSearchAirLow(B, q, cl, isAmb) {
+  const fw = tacFwdOK(B) && q.f > B.fwd.f && (B.fwd.stock > 0 || B.st.air);
+  const sf = q.mkF >= 0 && q.mkF < q.f ? q.mkF : null;
+  let need,
+    needScba = !!q.mk;
+  if (isAmb) {
+    const ep = tacEscortExitPath(B, q);
+    if (ep.length) {
+      let airS = 0;
+      for (const p of ep) {
+        if (p[0] < 0) continue;
+        const y = tacCel(B, p[0], p[1]);
+        const smk = tacEscortSmoky(y);
+        if (smk) needScba = true;
+        airS += smk ? 2.4 * 2.0 : needScba ? 2.0 * 1.05 : 0;
+      }
+      need = airS / TAC_AIR + 0.04;
+    } else need = 0.18;
+  } else {
+    const xp = fw
+      ? tacPath(B, q.f, q.c, B.fwd.f, tacNearStair(B, B.fwd.f, 0))
+      : sf !== null
+        ? tacPath(B, q.f, q.c, sf, tacNearStair(B, sf, 0))
+        : tacPath(B, q.f, q.c, -1, 0);
+    if (xp.some((p) => p[0] >= 0 && !tacSafe(tacCel(B, p[0], p[1])))) needScba = true;
+    need = (xp.length * 2.6 * 1.3 * ((cl.bedv || 0) > 0 ? (tacBedSlow(q) / 1.5) * 1.45 : 1.3)) / TAC_AIR + 0.05;
+  }
+  return needScba && q.air < need;
+}
+
+/** 氣量不足：回報位置後撤出，由後續小組接手 */
+function tacInSearchAirOut(inc, B, q, cl, isAmb) {
+  q.prev = null;
+  tacInGoOut(q, 'exit');
+  radio(
+    inc,
+    q.cs,
+    tacNm(B, q.f, q.c) +
+      '發現受困者 ' +
+      cl.vic +
+      ' 名，本組氣量不足以' +
+      (isAmb ? '引導撤出' : '搬運') +
+      '，回報位置撤出，請後續小組接手。',
+  );
+}
+
+/** 受困者被壓住或夾住：回報需要的作業（每格一次） */
+function tacInSearchPin(inc, B, q, cl) {
+  if (!(cl.pin > 0 && !tacPinFree(cl) && !cl.pinW)) return;
+  cl.pinW = 1;
+  radio(
+    inc,
+    q.cs,
+    tacNm(B, q.f, q.c) +
+      '受困者被' +
+      (cl.rub ? '倒塌結構壓住' : '車體夾住') +
+      '，需要' +
+      (cl.rub ? '支撐後頂升' : '車輛穩固後破壞救援') +
+      '。',
+  );
+}
+
+/** 找到人：決定搬運或引導，帶離現場 */
+function tacInSearchTake(inc, B, q, cl) {
+  const lb = (cl.lbv || 0) > 0,
+    bed = lb || (cl.bedv || 0) > 0;
+  const amb = !bed && tacVicAmbulatory(cl);
+  const take = bed ? 1 : Math.min(tacPinFree(cl), q.n >= 4 ? 2 : 1);
+  cl.vic -= take;
+  if (lb) {
+    cl.lbv--;
+    if (q.n < 4)
+      radio(
+        inc,
+        q.cs,
+        '脫困傷患要上' +
+          (B._bedSlowMult && B._bedSlowMult < 1 ? '抽吸式固定擔架' : '長背板、頸圈固定') +
+          '，4 人以上抬比較穩，本組只有 ' +
+          q.n +
+          ' 人，搬運會較慢。',
+      );
+  } else if (bed) {
+    cl.bedv--;
+    if (q.n < 4) radio(inc, q.cs, '臥床病患要 4 人以上抬，本組只有 ' + q.n + ' 人，搬運會很慢。');
+  }
+  q.cbed = bed ? 1 : 0;
+  q.carry = take;
+  q.cvh = cl.vh;
+  q.cvc = cl.vcz || 0;
+  tacInCarryOut(q, amb, amb && tacCanBuddyMask(q) && tacEscortSmoky(cl));
+  const who = amb ? '可行動民眾 ' : '受困者 ';
+  const how = amb ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '搬運撤出';
+  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名，' + how + '。');
+  q.sayT = 0;
+  tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
+  tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + '發現' + who + take + ' 名（' + q.cs + '）');
+}
+
+/** 本格搜完：找同層下一間，沒有就往下一層 */
+function tacInSearchNext(inc, B, q, k) {
+  const lv = k === 'search' ? 1 : 2;
+  const best = tacNear(
+    B,
+    q.f,
+    q.c,
+    (x) =>
+      (x.ty === 'room' || (lv === 2 && ((B.L.N[x.c] && B.L.N[x.c].trk) || x.hid > 0))) &&
+      x.sl < lv &&
+      x.h < tacHotLim(q) &&
+      (q.sk !== 'vol' || tacVolClean(x)) &&
+      !B.sq.some((y) => y !== q && y.task === k && y.tf === q.f && y.tc === x.c),
+  );
+  if (best !== null) q.tc = best;
+  else if (!tacNextFloor(inc, B, q, k)) {
+    q.task = 'idle';
+    radio(inc, q.cs, tacFlr(B, q.f) + (k === 'search' ? ' 初期搜索完成。' : ' 次級搜索完成，本層確認淨空。'));
+  }
+}
+
+/** 初期搜索（search）與次級搜索（search2） */
+function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
+  const rate = tacInSearchRate(B, q, cl, dt, cmd);
+  if (!cl.vic && rng() < dt * 0.15)
+    tacSay(q, !tacTIC(q) && cl.s > 0.7 ? 'smoke' : k === 'search2' ? 'search2' : 'search', B);
+  if (k === 'search' && cl.srch < 1) {
+    tacInSearchPrim(inc, B, q, cl, rate);
+    return;
+  }
+  // 已由他人（如警方逐室清場、通報）確認過但尚未標記初搜的空間：到場即完成初搜，避免小組原地重複指派同一空間
+  if (k === 'search' && !cl.sl) tacPrim(B, cl, 0);
+  if (k === 'search2' && cl.sl < 2) {
+    tacInSearchSec(inc, B, q, cl, rate);
+    return;
+  }
+  if (cl.vic > 0) {
+    const isAmb = tacVicAmbulatory(cl);
+    if (tacInSearchAirLow(B, q, cl, isAmb)) {
+      tacInSearchAirOut(inc, B, q, cl, isAmb);
+      return;
+    }
+  }
+  tacInSearchPin(inc, B, q, cl);
+  if (tacPinFree(cl) > 0) tacInSearchTake(inc, B, q, cl);
+  else tacInSearchNext(inc, B, q, k);
+}
+
+/** 登上屋頂救援避難民眾 */
+function tacInRoofRes(inc, B, q, _cl, dt) {
+  q.wk += dt;
+  if (q.wk < 5) return;
+  q.wk = 0;
+  if (!B.roofS) {
+    B.roofS = 1;
+    radio(inc, q.cs, '已登上屋頂，' + (B.roofV ? '發現避難民眾 ' + B.roofV + ' 名。' : '屋頂無人。'));
+  }
+  if (B.roofV > 0) {
+    const take = Math.min(B.roofV, q.n >= 4 ? 2 : 1),
+      amb = (B.roofH === undefined ? 1 : B.roofH) >= 0.55;
+    B.roofV -= take;
+    q.carry = take;
+    q.cbed = 0;
+    q.cvh = B.roofH;
+    tacInCarryOut(q, amb, false);
+    radio(
+      inc,
+      q.cs,
+      '自屋頂' +
+        (amb ? '徒步引導可行動民眾 ' : '搬運民眾 ') +
+        take +
+        ' 名下樓' +
+        (amb ? '（優先走無煙路線）' : '') +
+        '。',
+    );
+  } else q.task = 'idle';
+}
+
+/** RIT 找到倒下的隊員：接氣、協同撤出 */
+function tacInRitGo(inc, B, q, _cl, dt) {
+  const dn = B.sq.find((x) => x.u === q.resc);
+  if (!dn || !dn.down || dn.gone) {
+    tacInGoOut(q, 'rit');
+    return;
+  }
+  if (dn.f !== q.f || dn.c !== q.c) {
+    q.tf = dn.f;
+    q.tc = dn.c;
+    return;
+  }
+  q.wk += dt;
+  const ritSpd = (q.vcfg ? q.vcfg.ritSpd || 1 : 1) * hqGearStats().fire.ritDragMult,
+    ritAir = q.vcfg ? q.vcfg.ritAir || 0.7 : 0.7,
+    ritHp = q.vcfg ? q.vcfg.ritHp || 0.5 : 0.5;
+  if (q.wk >= 4 / ritSpd) {
+    q.wk = 0;
+    dn.down = 0;
+    dn.hp = Math.max(dn.hp, ritHp);
+    dn.air = Math.max(dn.air, ritAir);
+    dn.low = 1;
+    B.mayday = Math.max(0, B.mayday - 1);
+    tacFxSaved(B, q, dn);
+    tacInGoOut(dn, 'exit');
+    dn.prev = null;
+    tacInGoOut(q, 'exit');
+    q.prev = { task: 'rit', tf: -1, tc: 0 };
+    radio(
+      inc,
+      q.cs,
+      'RIT 已接觸 ' +
+        dn.cs +
+        '，' +
+        (ritSpd > 1.2 ? '以高壓快充管快速接氣並拉起混紡衣拖拉帶，迅速協同撤出。' : '更換備用氣瓶，協同撤出。'),
+    );
+  }
+}

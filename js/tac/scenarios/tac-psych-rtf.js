@@ -98,10 +98,10 @@ function tacPsychEscalateRTF(inc, B, reason) {
     P.health.speech = '衝突昇階，' + cm.short + '退往門外安全區！';
     P.health.speechT = 3.5;
   }
-  const noPol = !P.polArrived || !P.pol.length || inc.pol < 2;
-  if (noPol && inc.pol === 0) {
+  const noPol = !P.polArrived || !P.pol.length || inc.pol < POL_ST.here;
+  if (noPol && inc.pol === POL_ST.none) {
     callPol(inc);
-    if (inc.pol === 1) inc.polT = Math.min(inc.polT || 25, 20);
+    if (inc.pol === POL_ST.going) inc.polT = Math.min(inc.polT || 25, 20);
   }
   B.rtf = {
     mode: 'psych',

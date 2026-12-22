@@ -10,7 +10,7 @@
  */
 /** 名冊移撥（拖曳或選單）：成功後重繪，失敗顯示原因 @param {number} id @param {number} si */
 function rosterRehome(id, si) {
-  const u = S.units.find((x) => x.id === id);
+  const u = findUnit(id);
   if (!u) return;
   const why = unitRehome(u, si);
   if (why) msg = (u.cs || '') + ' 無法移撥：' + why;
@@ -40,7 +40,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.ucenter) {
     const uid2 = +D.ucenter;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     rosterOn = false;
     rsh = '';
     if (u) {
@@ -79,7 +79,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.oos) {
     const uid2 = +D.oos;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u && u.st === 'idle') {
       u.st = 'oos';
       u.oosT = 60;
@@ -117,7 +117,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.ret) {
     const uid2 = +D.ret;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (oosCanReturn(u)) {
       u.st = 'idle';
       u.oosT = 0;
@@ -172,7 +172,7 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.duty) {
     const uid2 = +D.duty;
-    const u = S.units.find((x) => x.id === uid2),
+    const u = findUnit(uid2),
       d = S.duties.find((x) => x.id === sel);
     if (u && d && !d.unit && !dutySend(d, u)) msg = u.cs + ' 無法抵達勤務地點';
     dirty();
@@ -208,11 +208,11 @@ function handleIncidentClick(inc, D) {
     const ag = KIND[inc.k].defl;
     if (inc.pm.special) {
       inc.defl = 1;
-      S.rep -= 4;
+      repLose(4, '轉報被退回', inc);
       msg = ag + '回覆：現場有人受傷或危及安全，仍應由消防處理（評鑑 -4）';
       radio(inc, '受理', ag + '回覆本案涉及人員受傷，不予受理，請消防隊續處。');
     } else {
-      const g = repGain(0.8);
+      const g = repGain(0.8, '轉報他機關', inc);
       S.score += 30;
       S.solved++;
       msg = '已轉報' + ag + '受理：' + KIND[inc.k].n + ' ' + inc.addr + '（評鑑 +' + g.toFixed(1) + '）';
@@ -246,9 +246,10 @@ function handleIncidentClick(inc, D) {
     msg = r.msg;
     if (r.closePrank) {
       // 證實惡作劇：免派車結案
-      const g = repGain(0.6);
+      const g = repGain(0.6, '查證惡作劇', inc);
       S.score += 20;
       S.solved++;
+      inc.nm = KIND[inc.k].n;
       statsRecord(inc, 1, g);
       release(inc, 0);
       S.inc.splice(S.inc.indexOf(inc), 1);
@@ -266,7 +267,7 @@ function handleIncidentClick(inc, D) {
         nt.nonUrgent = 0;
         nt.action = 'escalated';
         inc.pm.als = true;
-        S.rep -= 3;
+        repLose(3, '分流後病況惡化', inc);
         // 藏著的危急病況浮現（例如頭暈其實是小腦中風）：改判主訴
         const M0 = inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
         const hi = M0 && M0.hidTo ? medIdxByImp(M0.hidTo) : -1;
@@ -287,7 +288,7 @@ function handleIncidentClick(inc, D) {
         });
         msg = '分流複評警示：' + (inc.nm || KIND[inc.k].n) + ' 症狀惡化' + hidTxt + '，仍須派遣救護車！（評鑑 -3）';
       } else {
-        const g = repGain(0.9);
+        const g = repGain(0.9, '護理師分流', inc);
         S.score += 45;
         S.solved++;
         S.nurseSaved = (S.nurseSaved || 0) + 1;
@@ -442,7 +443,7 @@ function handleIncidentClick(inc, D) {
   }
   if (D.rc) {
     const uid2 = +D.rc;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u) {
       u.inc = null;
       crewDown(u);
@@ -455,7 +456,7 @@ function handleIncidentClick(inc, D) {
   }
   if (D.send) {
     const uid2 = +D.send;
-    const u = S.units.find((x) => x.id === uid2);
+    const u = findUnit(uid2);
     if (u && u.st === 'idle') {
       send(inc, u, D.mode || null);
       sfxPtt('disp');
@@ -489,7 +490,7 @@ function bindMainClickRouter() {
 
     const up = el.closest('[data-up]');
     if (up) {
-      const incUp = S.inc.find((x) => x.id === sel);
+      const incUp = findInc(sel);
       if (incUp) {
         msg = '';
         const al = (incUp.al || 0) | 0;
@@ -510,7 +511,7 @@ function bindMainClickRouter() {
     if (handleHqClick(D)) return;
     if (handleRosterUnitClick(D, b)) return;
 
-    const wi = S.inc.find((x) => x.id === sel);
+    const wi = findInc(sel);
     if (wi && wfClick(wi, D)) {
       dirty();
       return;

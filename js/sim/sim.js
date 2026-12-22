@@ -139,7 +139,7 @@ function stepCC(dt) {
         inc.powT = 30 + rng() * 30;
         radio(inc, '受理', '（增聘派遣員）已自動通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
       }
-      if ((d.pol || polNeedsAuto(inc)) && inc.pol === 0) callPol(inc);
+      if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
     if (cc.disp > 0 && cc.dispOn && !noAuto) {
@@ -247,12 +247,12 @@ function stepUnit(u, dt) {
         u.wait = 14;
       } else {
         if (u.st === 'clean' && u.inc != null) {
-          const ic = S.inc.find((i) => i.id === u.inc);
+          const ic = findInc(u.inc);
           if (ic && ic.ph >= ic.phs.length - 2) ic.work = ic.dur;
           u.inc = null;
         }
         if (u.trainee && u.trInc && TRAIN.inc === u.trInc) {
-          const tic = S.inc.find((i) => i.id === u.trInc);
+          const tic = findInc(u.trInc);
           if (tic) {
             const p = pathTo(u, tic);
             u.inc = tic.id;
@@ -267,7 +267,7 @@ function stepUnit(u, dt) {
         }
         // 戰術畫面指定「完成後返回現場」：清消完直接回到原案件
         if (u.st === 'clean' && u.retInc) {
-          const ric = S.inc.find((i) => i.id === u.retInc);
+          const ric = findInc(u.retInc);
           u.retInc = 0;
           const p = ric && !ric.wrap && pathTo(u, ric);
           if (p && p.length) {
@@ -291,7 +291,7 @@ function stepUnit(u, dt) {
     const cap = CODE[u.code].cap;
     u.tank = Math.min(cap, u.tank + FILLRATE * dt);
     if (u.tank >= cap) {
-      const inc2 = S.inc.find((i) => i.id === u.back);
+      const inc2 = findInc(u.back);
       if (inc2) {
         const p = pathTo(u, inc2);
         if (p) {
@@ -320,7 +320,7 @@ function stepUnit(u, dt) {
     } else {
       d.run -= dt;
       if (d.run <= 0) {
-        const g = repGain(d.rep || 2);
+        const g = repGain(d.rep || 2, '公務完成');
         S.score += d.sc || 50;
         msg = '公務完成：' + d.n + '（評鑑 +' + g.toFixed(1) + '）';
         if (d.haz) hazInspDone(d);
@@ -478,7 +478,7 @@ function stepDuties(dt) {
     if (d.unit) continue;
     if (!TAC.open) d.left -= dt; // 戰術畫面開著時公務時限暫停
     if (d.left <= 0) {
-      S.rep -= 3;
+      repLose(3, '公務未派遣');
       msg = '公務未派遣：' + d.n + '（評鑑 -3）';
       S.duties.splice(i, 1);
       if (sel === d.id) sel = null;

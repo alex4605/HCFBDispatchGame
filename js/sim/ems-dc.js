@@ -87,17 +87,17 @@ function emsMsuHome() {
 function emsDcTick(inc, dt) {
   if (inc.train || !isEmsCase(inc)) return;
   // 到場倒數
-  if (inc.dc === 1) {
+  if (inc.dc === DOC_ST.going) {
     inc.dcT = (inc.dcT || 0) - dt;
     if (inc.dcT <= 0) {
-      inc.dc = 2;
+      inc.dc = DOC_ST.here;
       radio(inc, 'Doctor Car', (inc.dcH || '醫院') + ' Doctor Car 到場，醫師接手現場醫療指揮。');
     }
   }
-  if (inc.msu === 1) {
+  if (inc.msu === DOC_ST.going) {
     inc.msuT = (inc.msuT || 0) - dt;
     if (inc.msuT <= 0) {
-      inc.msu = 2;
+      inc.msu = DOC_ST.here;
       radio(inc, '行動中風救護車', 'MSU 到場，車上電腦斷層準備掃描，神經內科遠距會診連線中。');
     }
   }
@@ -113,7 +113,7 @@ function emsDcTick(inc, dt) {
         const D = emsDcEnsure();
         D.busy[h.i] = inc.id;
         D.n++;
-        inc.dc = 1;
+        inc.dc = DOC_ST.going;
         inc.dcT = EMS_DC_BASE + h.d * EMS_DC_PER;
         inc.dcH = HOSP[h.i].n || (EMOC_HOSP_META[h.i] && EMOC_HOSP_META[h.i].name) || '醫院';
         radio(
@@ -122,7 +122,7 @@ function emsDcTick(inc, dt) {
           why + '，已向' + inc.dcH + '請求 Doctor Car 支援，醫師預估 ' + Math.ceil(inc.dcT) + ' 秒到場。',
         );
       } else {
-        inc.dc = -1;
+        inc.dc = DOC_ST.busy;
         radio(inc, '分流護理師', why + '，但各重度級醫院的 Doctor Car 都在其他現場，無法支援。');
       }
     }
@@ -136,7 +136,7 @@ function emsDcTick(inc, dt) {
         hp = h.p || [h.x, h.y];
       D.msu = inc.id;
       D.nMsu++;
-      inc.msu = 1;
+      inc.msu = DOC_ST.going;
       inc.msuT = EMS_DC_BASE + Math.hypot(hp[0] - inc.x, hp[1] - inc.y) * EMS_DC_PER;
       radio(
         inc,
@@ -144,7 +144,7 @@ function emsDcTick(inc, dt) {
         '疑似急性腦中風，已請求行動中風救護車（MSU）支援，預估 ' + Math.ceil(inc.msuT) + ' 秒到場。',
       );
     } else {
-      inc.msu = -1;
+      inc.msu = DOC_ST.busy;
       radio(inc, '分流護理師', '疑似急性腦中風，但 MSU 正在其他現場，請依中風流程直送醫院。');
     }
   }
@@ -155,7 +155,7 @@ function emsDcTick(inc, dt) {
  * @param {Incident | null | undefined} inc @param {Unit[]} units
  */
 function emsCaseHasDoctor(inc, units) {
-  if (inc && (inc.dc === 2 || inc.msu === 2)) return true;
+  if (inc && (inc.dc === DOC_ST.here || inc.msu === DOC_ST.here)) return true;
   const P = emsProtoEnsure().unlocked;
   return !!P.doctor_car && units.some((u) => u.code === '99' && u.st !== 'idle');
 }

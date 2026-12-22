@@ -162,7 +162,7 @@ function drawStnView() {
       cloth: w.sub ? 'sub' : undefined,
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
-  if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) && !lead)
+  if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t, ready) && !lead)
     stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t, bays, famIn);
   if (fam && lead) stnFamBye(g, L, fam, st.life, leadP);
 }
@@ -467,7 +467,7 @@ function stnPaintGearRack(g, L, hooks, taken, D, bays) {
 
 /** 派遣廣播：馬路上方報案件類別、地址與出勤車號（太長時捲動） */
 function stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t) {
-  const kn = leadInc && KIND[leadInc.k] ? KIND[leadInc.k].n : '出勤';
+  const kn = leadInc && KIND[leadInc.k] ? caseNm(leadInc) : '出勤';
   const addr = leadInc ? (!addrKnown(leadInc) ? '位置確認中' : leadInc.addr || '') : '';
   const who = preps.map((u) => String(u.cs).slice(-4)).join('、');
   const txt = '📢 ' + kn + (addr ? '・' + addr : '') + '　' + who + ' 出勤';

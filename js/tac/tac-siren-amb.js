@@ -83,7 +83,7 @@ function sirenAmbTacSite(inc, B, fire) {
   if (now - w.saw < 900) out.csaw = 1;
   return out;
 }
-/** 戰略地圖（119 受理台）環境音 */
+/** 戰略地圖（119 受理台）環境音：phones 幾支電話還沒接、desk 幾個人在通話（沒有案件時只剩小聲的鍵盤） */
 function sirenAmbMap() {
   let pend = 0,
     act = 0;
@@ -92,7 +92,8 @@ function sirenAmbMap() {
     act++;
     if (!S.units.some((u) => u.inc === i.id)) pend++;
   }
-  return { phones: pend ? Math.min(1, 0.35 + 0.22 * pend) : 0, desk: act ? Math.min(1, 0.3 + 0.08 * act) : 0.15 };
+  // 第一件是局長正在看的那通（進線時已響過提示音），第二件起才有電話在旁邊響
+  return { phones: Math.min(3, Math.max(0, pend - 1)), desk: act ? Math.min(5, act) : 0.4 };
 }
 /** 把雨聲／風聲加進環境音強度（室內減半） */
 function sirenAddWx(lv, indoor) {

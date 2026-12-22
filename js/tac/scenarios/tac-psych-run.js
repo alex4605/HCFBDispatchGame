@@ -559,7 +559,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
     if (rng() < dt * 0.4) tacSay(q, 'restrain', B);
     if (!P.handedOver && P.emo > 62 && !q._resChk && q.wk > need * 0.45) {
       q._resChk = 1;
-      const noPol = P.prof.polMode !== 'none' && (!P.polArrived || !P.pol.length || inc.pol < 2);
+      const noPol = P.prof.polMode !== 'none' && (!P.polArrived || !P.pol.length || inc.pol < POL_ST.here);
       if (P.viol >= (noPol ? 58 : 72) && rng() < (noPol ? 0.72 : 0.55)) {
         q.wk = 0;
         q.task = 'exit';

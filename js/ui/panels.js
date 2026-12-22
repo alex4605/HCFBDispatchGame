@@ -43,7 +43,7 @@ function incBlockers(i) {
   if (!i.rev || i.tac) return [];
   const d = KIND[i.k],
     out = [];
-  if (d.pol && i.pol === 0) out.push({ k: 'pol', l: '未轉報 110' });
+  if (d.pol && i.pol === POL_ST.none) out.push({ k: 'pol', l: '未轉報 110' });
   if (d.pow && i.pow === 0) out.push({ k: 'pow', l: '未通報電力公司斷電' });
   if (d.w && i.dry) out.push({ k: 'dry', l: '水箱見底' });
   const gm = i.ph >= 0 ? phaseMiss(i) : null;
@@ -68,7 +68,7 @@ function callsHTML() {
       .map((i) => i.id);
   }
   const list = callOrd
-    .map((id) => S.inc.find((i) => i.id === id))
+    .map((id) => findInc(id))
     .filter(Boolean)
     .concat(S.inc.filter((i) => callOrd.indexOf(i.id) < 0));
   for (const i of list) {
@@ -85,7 +85,7 @@ function callsHTML() {
     if (!i.rev && i.nurseTriage && i.nurseTriage.nonUrgent)
       meta.push('<span style="color:#5dcaa5;font-weight:600">🩺 TTAS ' + i.nurseTriage.ttas + ' 非緊急</span>');
     if (i.pm && i.pm.ohcaRosc) meta.push('<span style="color:#4ade80;font-weight:600">💚 ROSC</span>');
-    if (i.rev && d.pol && i.pol === 1) meta.push('警方出動中');
+    if (i.rev && d.pol && i.pol === POL_ST.going) meta.push('警方出動中');
     if (i.rev && d.pow && i.pow === 1) meta.push('電力公司處理中');
     if (i.note) meta.push(esc(i.note));
     const alerts = [];
@@ -233,7 +233,7 @@ function logHTML(inc) {
   return out.join('') + '</div></div>';
 }
 function unitHTML(u, inRoster) {
-  const inc = S.inc.find((i) => i.id === u.inc),
+  const inc = findInc(u.inc),
     dy = S.duties.find((x) => x.id === u.duty);
   let h =
     '<div class="hd">車輛資料</div><div class="mono" style="font-size:15px">' +

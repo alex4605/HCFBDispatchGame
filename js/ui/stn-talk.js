@@ -95,7 +95,12 @@ function stnTalkHot(si, life, tag) {
   if (!['sofa', 'dine', 'duty', 'game', 'cook', 'pc'].includes(tag)) return [];
   const ev = stnHotLines(si);
   if (stnQuiet(si) || (ev.length && talkGrave(stnMemOf(si)[0]))) return ev;
-  return [...ev, ...(tag === 'sofa' || tag === 'dine' || tag === 'duty' ? talkNews(si) : []), ...stnPetLines(si)];
+  return [
+    ...ev,
+    ...stnStandbyLines(si),
+    ...(tag === 'sofa' || tag === 'dine' || tag === 'duty' ? talkNews(si) : []),
+    ...stnPetLines(si),
+  ];
 }
 
 /** 這類人此刻的自言自語 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
@@ -106,6 +111,11 @@ function stnMutter(si, life, tag) {
     const m = turnMorale(si);
     if (m < 45) o.push(...STN_MUTTER_MOOD.lo, ...STN_MUTTER_MOOD.lo);
     else if (m >= 75) o.push(...STN_MUTTER_MOOD.hi);
+    o.push(
+      ...stnStandbyLines(si)
+        .filter((l) => l.length === 1)
+        .map((l) => l[0]),
+    );
     if (sirenWx()) o.push('雨聲好催眠…', '襪子又濕了。');
     if (life.hr >= 22 || life.hr < 5) o.push('這麼晚了，家裡都睡了吧。');
     if (S.units.some((u) => u.si === si && stnSvcKind(u) === 'wash')) o.push('消毒水味道飄進來了…', '辛苦清車的了。');
@@ -142,7 +152,7 @@ function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t, bays, famIn) {
     t + TALK_PER / 2,
     duty,
     (tag) => (tag === 'visit' ? vt : desk ? [] : stnTalkLines(si, life, tag)),
-    desk ? 0.9 : 0.4,
+    desk ? 0.9 : stnStandby(si).homeF + stnStandby(si).homeE ? 0.4 : 0.8, // 車都出去了，值班的人特別愛碎念
     (tag) => (desk ? [] : stnTalkHot(si, life, tag)),
   );
   // 碎碎念：另一個人自言自語，和對話錯開

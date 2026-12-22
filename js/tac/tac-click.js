@@ -93,6 +93,7 @@ const TAC_CLICK = [
   'tsfx',
   'thelp',
   'tmpane',
+  'tcmdbar',
   'tmcancel',
 ];
 const TAC_CLICK_SEL = TAC_CLICK.map((k) => '[data-' + k + ']').join(',');
@@ -107,6 +108,10 @@ document.getElementById('tac').addEventListener('click', (e) => {
     requestAnimationFrame(sizeTac);
     return;
   }
+  if (D.tcmdbar) {
+    tacBarToggle();
+    return;
+  }
   if (D.tmcancel) {
     TAC.ord = null;
     TAC.guideTgt = null;
@@ -118,7 +123,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   msg = '';
-  const ic = S.inc.find((i) => i.id === TAC.id);
+  const ic = findInc(TAC.id);
   if (ic && ic.tac) {
     const B = ic.tac;
     if (D.tamb) tacAmbReq(ic, B);
@@ -162,7 +167,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   if (D.ttic) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic && ic.tac) tacTicToggle(ic.tac);
     tTopH = '';
     tacUI();
@@ -188,7 +193,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   if (D.troe) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic && ic.tac) {
       ic.tac.roe = D.troe;
       ic.tac.roeSet = 1;
@@ -328,7 +333,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   if (D.tfl) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic && ic.tac) {
       tacFloor(ic.tac, +D.tfl);
       tacUI();
@@ -336,7 +341,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   if (D.texit) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic && ic.hist) {
       const now = Date.now();
       if (ic.hist.exitArmAt && now < ic.hist.exitArmAt) {
@@ -361,12 +366,12 @@ document.getElementById('tac').addEventListener('click', (e) => {
     return;
   }
   if (D.thand) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic && ic.tac) tacHandoff(ic, ic.tac);
     return;
   }
   if (D.tabdrill) {
-    const ic = S.inc.find((i) => i.id === TAC.id);
+    const ic = findInc(TAC.id);
     if (ic) sdayAbortDrill(ic);
     return;
   }
@@ -376,7 +381,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     $('btnPause').textContent = paused ? '繼續' : '暫停';
   }
   if (D.tsq) {
-    const inc = S.inc.find((i) => i.id === TAC.id);
+    const inc = findInc(TAC.id);
     if (inc) {
       const id = /^\d+$/.test(D.tsq) ? +D.tsq : D.tsq;
       if (e.shiftKey || e.ctrlKey || e.metaKey) tacToggle(inc.tac, id);
@@ -391,9 +396,10 @@ document.addEventListener('keydown', (e) => {
   if (!TAC.open || /INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName)) return;
   if (helpOn) return;
   if (sfxPopOn) return;
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc) return;
   const k = e.key.toLowerCase();
+  if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
     if (roeOn) {
       roeClose();

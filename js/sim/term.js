@@ -89,11 +89,16 @@ function termExec(y) {
   return { inc, out, rate: inc > 0 ? Math.min(1.5, out / inc) : 1 };
 }
 
+/** 局長上任的第一個年度 */
+const termFirstYear = (T) => T.n === 1 && T.yr === 1;
+
 /** 為新年度挑 3 項目標：市長重點必列，另抽兩項 */
 function termPickGoals(T) {
   const M = TERM_MAYORS[T.mayor] || TERM_MAYORS[0];
-  const keys = Object.keys(TERM_GOALS).filter((k) => k !== M.pref);
-  const out = [M.pref];
+  // 新設分隊要 4,800 萬：上任第一年就算一毛不花，也要到年底才勉強存得到，所以第一年不列
+  const can = (/** @type {string} */ k) => k !== 'nst' || !termFirstYear(T);
+  const keys = Object.keys(TERM_GOALS).filter((k) => k !== M.pref && can(k));
+  const out = can(M.pref) ? [M.pref] : [];
   let i = 0;
   while (out.length < 3 && keys.length) {
     const j = Math.floor(termRoll((S.seed | 0) * 31 + T.n * 7 + T.yr, 40 + i++) * keys.length);
@@ -134,6 +139,8 @@ function termEnsure() {
   }
   const T = S.term;
   if (!Array.isArray(T.log)) T.log = [];
+  // 舊存檔第一年已經抽到新設分隊、還沒蓋的：重抽
+  if (termFirstYear(T) && T.y.goals.includes('nst') && (S.nst | 0) <= T.y.nst0) T.y.goals = termPickGoals(T);
   if (!(T.budMul > 0)) T.budMul = 1;
   return T;
 }
@@ -195,7 +202,7 @@ function termReview(T) {
     T.cut = (T.cut | 0) + 1;
   }
   T.budMul = Math.round(Math.max(TERM_MUL_MIN, Math.min(TERM_MUL_MAX, mul)) * 100) / 100;
-  S.rep = Math.max(0, S.rep + met * 3 - miss * 3);
+  repAdd(met * 3 - miss * 3, '市長年度考核');
   polAdd(met * 2 - miss * 2);
   T.met += met;
   const row = {

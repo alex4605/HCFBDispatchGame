@@ -238,7 +238,7 @@ function emsApplyOrderError(inc, err) {
     P.err.paid += amt;
     S.money -= amt;
     acctLog('emsLiab', -amt);
-    S.rep = Math.max(0, S.rep - 3);
+    repLose(3, '救護國賠', inc);
     pubAdd(-2, '救護國賠');
     hrMoraleEv(-2, '救護國賠');
     {
@@ -258,7 +258,7 @@ function emsApplyOrderError(inc, err) {
     uiToast('救護國賠', err.name + ' 處置失誤 · -' + fmtMoney(amt), 'err');
   } else if (err.sev === 3) {
     P.err.mod++;
-    S.rep = Math.max(0, S.rep - 1);
+    repLose(1, '救護處置失誤', inc);
     emsDohOnError(err);
   } else {
     P.err.minor++;

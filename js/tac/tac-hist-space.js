@@ -32,8 +32,8 @@ function tacHistPolSupEnsure(inc) {
 function tacHistPoliceCap(inc) {
   if (!inc) return 0;
   let base = 1;
-  if (inc.pol === 2) base = inc.k === 'terror' || (inc.tacS && inc.tacS.length >= 3) ? 6 : 4;
-  else if (inc.pol === 1) base = 2;
+  if (inc.pol === POL_ST.here) base = inc.k === 'terror' || (inc.tacS && inc.tacS.length >= 3) ? 6 : 4;
+  else if (inc.pol === POL_ST.going) base = 2;
   const P = inc.hist && inc.hist.polSup;
   if (!P) return base;
   // 保安大隊每組可抵 2 處空間封鎖管制；一般時間增援 1:1

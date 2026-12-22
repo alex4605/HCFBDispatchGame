@@ -99,8 +99,11 @@ function match(g, u) {
 }
 const isAmbCode = (c) => c === '91' || c === '95';
 const isAmb = (u) => !!(u && isAmbCode(u.code));
+/** 一趟能載幾位傷患：救護車 1、大傷巴士 3、其他車不載 */
+const ambSeats = (u) => (u.code === '95' ? 3 : isAmb(u) ? 1 : 0);
 /** 救護單位：救護車、重型救護車與特搜醫療組（91／95／99） */
-const isEmsUnit = (u) => isAmb(u) || u.code === '99';
+const isEmsCode = (c) => isAmbCode(c) || c === '99';
+const isEmsUnit = (u) => !!(u && isEmsCode(u.code));
 const isAirportInc = (inc) => {
   if (!inc) return false;
   if (inc.z === 'airport') return true;
@@ -365,7 +368,7 @@ function reveal(inc, u) {
       '我們是社區防災士，正在現場安全區進行初期輕搜救與民眾疏導；裝備與訓練有限，請消防隊接手主攻與重型搜救！',
     );
   }
-  if (inc.pol === 0 && !inc.train && polNeedsAuto(inc)) callPol(inc);
+  if (inc.pol === POL_ST.none && !inc.train && polNeedsAuto(inc)) callPol(inc);
   if (caseXReveal(inc, u)) return;
   if (d.call && unclearReveal(inc, u)) return;
   if (d.fake) {

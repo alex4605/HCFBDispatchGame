@@ -91,7 +91,9 @@ function hazEnsure() {
 const HAZ_OLD_D = 30; // 舊案被翻出的追溯期（日）
 const HAZ_REL_N = { pol: '議會關係', med: '媒體信任' };
 /** 調整關係值（0～100），回傳變動說明文字 @param {'pol'|'med'} k @param {number} d */
-function hazRel(k, d) {
+/** @param {string} k @param {number} d @param {any} [inc] 戰術現場要帶，訓練案才不會計入 */
+function hazRel(k, d, inc) {
+  if (inc && inc.train) return ''; // 訓練案不影響關係
   const r = hazEnsure().rel;
   r[k] = Math.max(0, Math.min(100, r[k] + d));
   return HAZ_REL_N[k] + (d > 0 ? ' +' : ' ') + d;
@@ -131,7 +133,7 @@ function hazExpose(o, how) {
     s = hazSite(o.site),
     pen = Math.round(T.pen * hazMedK());
   H.old = H.old.filter((x) => x !== o);
-  S.rep -= pen;
+  repLose(pen, '弊案曝光');
   pubAdd(-3, '弊案曝光');
   hazRel('med', T.med);
   if (T.pol) hazRel('pol', T.pol);
@@ -167,10 +169,10 @@ function hazRelDaily() {
   if (r.med >= 65 && rng() < 0.06) fiInvite();
   // 媒體：信任低 → 負面專題；信任高 → 正面報導
   if (r.med < 30 && rng() < 0.06) {
-    S.rep -= 2;
+    repLose(2, '媒體負面專題');
     msg = '媒體專題質疑消防局稽查不力（評鑑 -2）';
   } else if (r.med >= 75 && rng() < 0.08) {
-    S.rep += 1;
+    repAdd(1, '媒體正面報導');
     msg = '媒體報導消防局公安稽查成效（評鑑 +1）';
   }
   // 緩慢回歸：議會關係回歸民意值（民意 70 → 議會慢慢升到 70），媒體信任回歸中性
@@ -460,7 +462,7 @@ function hazDaily() {
       const o = H.old.find((x) => x.t === 'gift' && x.site === s.id);
       if (o) hazExpose(o, '檢查人員收禮遭檢舉、政風介入');
       else {
-        S.rep -= 6;
+        repLose(6, '弊案曝光');
         hazLog(s, '檢查人員收受業者禮品遭檢舉，政風介入調查（評鑑 -6）');
       }
     } else if (s.gift && S.day > s.gift) s.gift = 0;
@@ -556,7 +558,7 @@ function hazAuto() {
   for (let i = S.duties.length - 1; i >= 0; i--) {
     const d = S.duties[i];
     if (!d.haz) continue;
-    const u = S.units.find((x) => x.id === d.unit);
+    const u = findUnit(d.unit);
     if (!u || u.duty !== d.id) {
       S.duties.splice(i, 1);
       if (u && u.duty === d.id) u.duty = null;
@@ -680,7 +682,7 @@ function hazGood(s) {
   s.good = (s.good || 0) + 1;
   if (!s.demo && s.good >= HAZ_DEMO_N) {
     s.demo = 1;
-    const g = repGain(0.8);
+    const g = repGain(0.8, '示範場所授證');
     hazRel('med', 2);
     hazLog(s, '連續 ' + HAZ_DEMO_N + ' 次檢查合格，授證「自主管理示範場所」（評鑑 +' + g.toFixed(1) + '）');
     msg = '火災預防科：' + s.n + ' 獲頒自主管理示範場所';

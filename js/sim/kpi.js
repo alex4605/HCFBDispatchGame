@@ -112,7 +112,7 @@ function kpiDaily() {
   }
   const dv = sm.rate - KPI_GOAL;
   const dRep = Math.round(Math.max(-4, Math.min(3, dv * 30)) * 10) / 10;
-  S.rep = Math.max(0, S.rep + dRep);
+  repAdd(dRep, '到場時間達成率');
   const w = sm.worst && SPOT[sm.worst.si] ? sm.worst : null;
   K.last = {
     day,

@@ -252,7 +252,7 @@ function tacPsychInit(inc, B, T) {
     addPol(1, 'escalate', pf, patC, 0.26, 0.22, 0);
   } else if (prof.polMode === 'present') {
     // 警方轉報案件（酒醉／拘束不適／戒護送醫）：警方已於現場
-    if (inc.pol < 2) inc.pol = 2;
+    if (inc.pol < POL_ST.here) inc.pol = POL_ST.here;
     const polCnt = inc.k === 'polesc' || R() < 0.65 ? 2 : 1;
     for (let i = 0; i < polCnt; i++) {
       const pr = R();
@@ -343,8 +343,8 @@ function tacPsychInit(inc, B, T) {
     vehsPlan.push({ kind: 'health', id: 9, col: civCols[Math.floor(R() * civCols.length)] });
   }
 
-  if (isTrain7 && inc.pol < 2) inc.pol = 2;
-  const polHere = prof.polMode === 'none' || prof.polMode === 'present' || isTrain7 || inc.pol >= 2;
+  if (isTrain7 && inc.pol < POL_ST.here) inc.pol = POL_ST.here;
+  const polHere = prof.polMode === 'none' || prof.polMode === 'present' || isTrain7 || inc.pol >= POL_ST.here;
   const pol = polHere ? polPlan : [];
   const health = healthPlan && (!tacPsychCollabMeta(healthPlan).waitWithPol || polHere) ? healthPlan : null;
   const vehs = polHere

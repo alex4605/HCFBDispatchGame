@@ -5,7 +5,7 @@ function tacPsychStep(inc, B, dt) {
   const P = B.psych;
   if (!P || P.transported) return;
   // 警方到場時，巡邏警網與隨警同步之公衛人員抵達現場
-  if (!P.polArrived && P.prof.polMode !== 'none' && inc.pol >= 2) tacPsychArrivePolHealth(inc, B);
+  if (!P.polArrived && P.prof.polMode !== 'none' && inc.pol >= POL_ST.here) tacPsychArrivePolHealth(inc, B);
   const pat = P.pat;
   // 現場已無可用救護組：自動向指揮中心請求增派救護車
   if (!B.sq.some((q) => q.ty === 'ems' && !q.down)) {
@@ -37,7 +37,7 @@ function tacPsychStep(inc, B, dt) {
     P.injT = (P.injT || 0) + dt;
     if (P.injT > 90 && !P.injLate) {
       P.injLate = 1;
-      S.rep = Math.max(0, S.rep - 2);
+      repLose(2, '自傷患者未及時止血', inc);
       radio(inc, '現場警告', '自傷患者出血超過 90 秒未止血，意識逐漸模糊（評鑑 -2）！請盡快派救護組止血急救！');
     }
   }

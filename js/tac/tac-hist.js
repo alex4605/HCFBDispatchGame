@@ -24,7 +24,7 @@ function tacHistSecShort(inc, B, i) {
 }
 
 function tacHistVehIc(code) {
-  if (code === '91' || code === '95' || code === '99') return '🚑';
+  if (isEmsCode(code)) return '🚑';
   if (code === '71' || code === '搜') return '🛠';
   if (code === '41' || code === '指') return '🚩';
   if (code === '51') return '☣';
@@ -215,11 +215,11 @@ function tacHistEvacMult(inc) {
   const H = inc.hist;
   const boost = H.ev && H.ev.evacBoost ? H.ev.evacBoost : 1;
   if (H.routes && H.routes.metrics && (H.routes.metrics.validIn || H.routes.metrics.validOut)) {
-    return H.routes.metrics.flowMult * (inc.pol === 2 ? 0.9 : 1) * boost;
+    return H.routes.metrics.flowMult * (inc.pol === POL_ST.here ? 0.9 : 1) * boost;
   }
   if (!H.evacSide) return 1;
   if (H.evacSide === H.stageSide) return 0.92 * boost; // 與集結區同側，略有交錯擁擠
-  return 0.72 * (inc.pol === 2 ? 0.85 : 1) * boost; // 獨立分流後送專用道（警方交管與記者會宣導再加速）
+  return 0.72 * (inc.pol === POL_ST.here ? 0.85 : 1) * boost; // 獨立分流後送專用道（警方交管與記者會宣導再加速）
 }
 
 function tacHistAirMult(inc, B) {

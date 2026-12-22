@@ -191,7 +191,7 @@ function tacRelayAI(inc, B, free, take) {
 }
 // 繪製：中繼車與被中繼車之間的虛線
 function tacRelayDraw(g) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac || !TAC.tp) return;
   const B = inc.tac;
   for (const r of B.sq) {

@@ -46,7 +46,7 @@ function emsHandoverWait(u) {
   const h = snap && hi >= 0 ? snap.hospitals[hi] : null;
   if (h) {
     let extra = Math.max(0, Math.min(1, (h.edPct - 70) / 30)) * 1.6;
-    const inc = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+    const inc = u.inc != null ? findInc(u.inc) : null;
     if (inc && inc.pm && (inc.pm.als || inc.pm.ohca) && h.resusAvail === 0) extra += 0.5;
     const X = emsXEnsure();
     if (X.coord) extra *= 0.5;
@@ -55,7 +55,7 @@ function emsHandoverWait(u) {
       X.offload += base * extra;
     }
   }
-  const ci = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+  const ci = u.inc != null ? findInc(u.inc) : null;
   const down = emsCaseDownWait(ci);
   return Math.max(4, Math.round(base * f)) + down;
 }

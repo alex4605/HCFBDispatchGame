@@ -24,7 +24,7 @@ function turnMorale(si) {
 
 /** 唸給大家聽的案件內容：與畫面上的廣播同樣只講已知資訊 */
 function dispCaseTxt(inc) {
-  const n = KIND[inc.k] ? KIND[inc.k].n : '出勤';
+  const n = KIND[inc.k] ? caseNm(inc) : '出勤';
   const known = addrKnown(inc);
   const a = known ? String(inc.addr || '') : '位置還在確認';
   return n + (a ? '，' + (a.length > 18 ? a.slice(0, 17) + '…' : a) : '') + '！';
@@ -189,12 +189,13 @@ function turnLines(mood, inc, amb, hr) {
  * 整裝碎碎念：最多兩句同時冒；說話的人走動、上車時泡泡跟著
  * @param {Array<{ id: string, uid: any, x: number, y: number }>} spk
  * @param {(p: any) => string[]} lines
+ * @param {string} [skip] 正在講派遣對話的人
+ * @param {{ spk: any[], pairs: (p: any) => Array<{ first: string, l: string[] }> }} [stay] 留守的人，和出勤的人一來一往
  */
-function turnTalkNow(key, t, spk, mood, lines, skip) {
+function turnTalkNow(key, t, spk, mood, lines, skip, stay) {
   const rate = mood === 'lo' ? [0.95, 0.75] : mood === 'hi' ? [0.9, 0.6] : [0.4, 0],
     out = [];
   for (let k = 0; k < 2; k++) {
-    if (!rate[k]) continue;
     const tt = t + (k * TURN_SLOT) / 2,
       slot = Math.floor(tt / TURN_SLOT),
       e = tt - slot * TURN_SLOT,
@@ -205,9 +206,23 @@ function turnTalkNow(key, t, spk, mood, lines, skip) {
         other = TURN_CUR.get(key + '|' + (1 - k));
       const old = c ? c.s : '';
       c = { slot, s: '', id: '', uid: null };
-      const pool = spk.filter((p) => p.id !== skip && !(other && other.s && other.id === p.id));
+      // 上一句是對著別人講的：換對方回話
+      if (k && other && other.re) {
+        c = { slot, s: other.re, id: other.to.id, uid: other.to.uid };
+        other.re = '';
+        TURN_CUR.set(ck, c);
+      }
+      const pool = c.s ? [] : spk.filter((p) => p.id !== skip && !(other && other.s && other.id === p.id));
       if (pool.length && (h % 1000) / 1000 < rate[k]) {
         const p = pool[(h >>> 10) % pool.length];
+        const h2 = talkHash(ck + '&' + slot);
+        const q = !k && stay && stay.spk.length && h2 % 10 < 5 ? turnPairPick(p, stay, h2 >>> 4, t) : null;
+        if (q) {
+          c = { slot, ...q };
+          TURN_CUR.set(ck, c);
+          k--; // 重新走一次，畫出剛選好的這句
+          continue;
+        }
         const l = lines(p).filter((s) => s !== old && !(other && other.s === s));
         const s = talkPick(
           l.map((x) => [x]),
@@ -220,14 +235,29 @@ function turnTalkNow(key, t, spk, mood, lines, skip) {
     }
     if (!c.s) continue;
     // 上車後改由車頭冒出泡泡
-    const p = spk.find((q) => q.id === c.id) || spk.find((q) => q.id === 'cab' + c.uid);
+    const p = spk.concat(stay ? stay.spk : []).find((q) => q.id === c.id) || spk.find((q) => q.id === 'cab' + c.uid);
     if (p) out.push({ x: p.x, y: p.y, s: c.s, a: Math.max(0, Math.min(1, e / 0.15, (TURN_SLOT - 0.2 - e) / 0.25)) });
   }
   return out;
 }
 
+/** 出勤的人與留守的人配成一段：回傳先講的那句與等一下的回話 */
+function turnPairPick(p, stay, h, t) {
+  const all = stay.pairs(p);
+  const l = talkPick(
+    all.map((x) => x.l),
+    h,
+    t,
+  );
+  if (!l) return null;
+  const q = stay.spk[(h >>> 8) % stay.spk.length],
+    go = (all.find((x) => x.l === l) || all[0]).first === 'go',
+    a = go ? p : q;
+  return { s: l[0], id: a.id, uid: a.uid, re: l[1], to: go ? q : p };
+}
+
 /** 分隊平面圖：收到派遣的對話與整裝碎碎念；回傳是否還在講（講完前不插入平時的閒聊） */
-function stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) {
+function stnDrawTurnout(g, L, si, preps, walkers, bays, C, t, ready) {
   const key = 'stn' + si,
     mood = turnMood(turnMorale(si)),
     spk = walkers.filter((w) => w.id).map((w) => ({ id: w.id, uid: w.uid, x: w.x, y: w.y }));
@@ -263,6 +293,11 @@ function stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) {
   }
   if (!preps.length) return on;
   const hr = Math.floor(gameMinOfDay() / 60);
+  // 留守的人：值班台與醒著的隊員
+  const stay = (ready || [])
+    .filter((s) => s[3] !== 'shower' && !s[5])
+    .map((s, k) => ({ id: 'stay' + k, uid: null, x: s[0], y: s[1] }));
+  if (C.deskN) stay.push({ id: 'desk', uid: null, x: L.desk.x + 20, y: L.desk.y + 40 });
   const say = turnTalkNow(
     key,
     t,
@@ -273,6 +308,10 @@ function stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) {
       return u ? turnLines(mood, stnIncOf(u), isAmb(u), hr) : [];
     },
     chat && chat.data ? chat.data.id : '',
+    {
+      spk: stay,
+      pairs: (p) => turnPairs(stnIncOf(preps.find((x) => x.id === p.uid) || preps[0]), stnMealHour({ hr })),
+    },
   );
   for (const b of say) talkDraw(g, b, L.W, 8, 6, used);
   return true;

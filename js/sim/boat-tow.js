@@ -45,7 +45,7 @@ function boatHitch(inc, u, tow) {
  * @returns {boolean} 這一步已處理完（不必再自己移動）
  */
 function boatTowStep(u) {
-  const tow = S.units.find((x) => x.id === (u.towBy || u.towId));
+  const tow = findUnit(u.towBy || u.towId);
   if (!tow || u.st === 'idle' || u.st === 'oos') {
     u.towBy = 0;
     u.towId = 0;
@@ -71,7 +71,7 @@ function boatTowStep(u) {
     u.turn = 0;
   } else if (u.st === 'go') {
     // 拖車被改派走了：艇自己想辦法到場
-    const inc = S.inc.find((i) => i.id === u.inc);
+    const inc = findInc(u.inc);
     const p = inc && pathTo(u, inc);
     if (p) u.path = p;
   }

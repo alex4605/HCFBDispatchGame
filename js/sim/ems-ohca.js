@@ -91,7 +91,7 @@ function emsOhcaEcprCand(inc) {
 
 /** Doctor Car 前往 OHCA 現場中：救護人員持續 CPR 等醫師到場 */
 function emsOhcaDcHold(inc) {
-  return !!(inc && inc.dc === 1 && inc.pm && inc.pm.ohca && !inc.pm.ohcaRosc && !inc.pm.ohcaRoscRolled);
+  return !!(inc && inc.dc === DOC_ST.going && inc.pm && inc.pm.ohca && !inc.pm.ohcaRosc && !inc.pm.ohcaRoscRolled);
 }
 
 /** Doctor Car 選案：救活度中以上 */
@@ -185,8 +185,8 @@ function emsAdvKind(inc, applied) {
   if (pm.ohcaEcpr && pm.ohcaRosc) return { k: 'ecpr', n: 'ECPR 葉克膜急救' };
   if (pm.ohcaDsed && pm.ohcaRosc) return { k: 'dsed', n: '雙重序貫電擊' };
   if (ids.includes('reboa')) return { k: 'reboa', n: 'REBOA 主動脈球囊止血' };
-  if (inc.msu === 2 && ids.includes('alteplase')) return { k: 'msu', n: '行動中風救護車現場溶栓' };
-  if (inc.dc === 2 && (pm.ohca ? pm.ohcaRosc : ids.length >= 2)) return { k: 'dc', n: 'Doctor Car 醫師到場' };
+  if (inc.msu === DOC_ST.here && ids.includes('alteplase')) return { k: 'msu', n: '行動中風救護車現場溶栓' };
+  if (inc.dc === DOC_ST.here && (pm.ohca ? pm.ohcaRosc : ids.length >= 2)) return { k: 'dc', n: 'Doctor Car 醫師到場' };
   if (ids.includes('drone_aed') && pm.ohcaRosc) return { k: 'drone', n: '無人機 AED' };
   return null;
 }
@@ -213,7 +213,7 @@ function emsAdvOnSuccess(inc, applied) {
   }
   if (!thx) return;
   A.thx++;
-  repGain(1);
+  repGain(1, '救護感謝函');
   pubAdd(1, '救護感謝函');
   hrMoraleEv(1, '救護感謝函');
   uiToast('收到感謝函', (inc.addr || '') + ' · ' + kd.n, 'ok');

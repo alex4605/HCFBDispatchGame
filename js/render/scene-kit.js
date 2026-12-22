@@ -59,7 +59,7 @@ function spark(g, x, y, r, col, n, t, spread) {
 function emsSafe(inc) {
   const d = KIND[inc.k];
   if (d.tac && inc.clr > 0) return false;
-  if (d.pol && inc.pol < 2) return false;
+  if (d.pol && inc.pol < POL_ST.here) return false;
   if (d.fire) return inc.ph >= 3;
   if (d.k === 'hazmat') return inc.ph >= 3;
   return true;

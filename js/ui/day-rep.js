@@ -17,6 +17,10 @@ const DAYREP_ST = {
 /** 有號數字 */
 const dayRepSg = (n, f) => (n >= 0 ? '+' : '-') + (f ? f(Math.abs(n)) : Math.abs(n));
 
+/** 評鑑變動原因一行 @param {string} t @param {Array<{w:string, d:number}>} L */
+const dayRepWhy = (t, L) =>
+  '<div class="dr-yr">' + t + '：' + L.map((x) => esc(x.w) + ' ' + dayRepSg(x.d)).join('、') + '</div>';
+
 /** 日報內容（卡片與秘書室共用） @param {any} r */
 function dayRepBody(r) {
   const T = r.term,
@@ -51,6 +55,12 @@ function dayRepBody(r) {
     '</i></span>' +
     (r.ovh ? '<span>自動大修 ' + r.ovh + ' 輛</span>' : '') +
     '</div>';
+  if (r.why && r.why.length) h += dayRepWhy('評鑑為什麼變', r.why);
+  if (r.ems)
+    h +=
+      '<div class="dr-w"><span>🚑 本週救護品質：' +
+      esc(r.ems) +
+      '</span><button data-dayrep="go:ems">看檢討</button></div>';
   if (r.yr) h += '<div class="dr-yr">年度考核：施政目標達成 ' + r.yr.met + ' / ' + r.yr.all + '</div>';
   h +=
     '<div class="dr-h">第 ' +
@@ -80,6 +90,12 @@ function dayRepBody(r) {
       ((TERM_GOALS[g.k] || {}).low ? '≤' : '≥') +
       g.t +
       '</b></div>';
+  const dn = r === (S.dayRep.list || [])[0] ? (S.donations || []).length : 0;
+  if (dn)
+    h +=
+      '<div class="dr-w"><span>🎁 有 ' +
+      dn +
+      ' 件捐贈車等你規劃交車</span><button data-dayrep="go:sec">去辦理</button></div>';
   for (const w of r.warn)
     h +=
       '<div class="dr-w"><span>⚠ ' +
@@ -146,6 +162,8 @@ function dayRepHqHTML() {
     '<div class="shopg">局長日報 <button data-dayrep="off" class="trfold">換日自動顯示：' +
     (DAYREP.off ? '關' : '開') +
     '</button></div>';
+  const now = repWhyList();
+  if (now.length) h += dayRepWhy('今天到目前的評鑑變動', now);
   if (!L.length) return h + '<div class="sub">第一份日報會在第一天結束後送到。</div>';
   L.forEach((r, i) => {
     h +=
@@ -174,7 +192,10 @@ function dayRepAct(k) {
   } else if (k.startsWith('go:')) {
     const t = k.slice(3);
     if (t === 'depot') tcOpen(undefined, 'depot');
-    else hqFocus(t);
+    else {
+      if (t === 'ems') hqEmsTab = 'eval';
+      hqFocus(t);
+    }
     if (isMob()) {
       DAYREP.open = false;
       setMobTab('detail');

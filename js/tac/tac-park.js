@@ -146,7 +146,7 @@ const TAC_KIT_C = new WeakMap();
 function tacKitList(q) {
   let a = TAC_KIT_C.get(q);
   if (!a) {
-    const u = S.units.find((y) => y.id === q.u);
+    const u = findUnit(q.u);
     a = u ? carries(u) : [];
     TAC_KIT_C.set(q, a);
   }

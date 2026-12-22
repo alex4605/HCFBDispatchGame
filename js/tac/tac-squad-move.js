@@ -247,7 +247,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     } else {
       // 破門救援／異味破門：住宅戶門依規定會同警方到場才破門；受困者生命徵象惡化（緊急避難）或久候逾時才先行破門
       if (lockD && B.sc && (B.sc.k === 'forced' || B.sc.k === 'odor') && !B.witOK && q.ty !== 'robot') {
-        if (inc.pol >= 2) {
+        if (inc.pol >= POL_ST.here) {
           B.witOK = 1;
           radio(inc, q.cs, '警方已到場會同，' + tacNm(B, q.f, ns[1]) + '戶門開始破壞進入。');
           tacEvt(inc, B, 'milestone', '警方會同破門');
@@ -267,7 +267,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
             );
             tacEvt(inc, B, 'warn', '未會同警方先行破門');
           } else {
-            if (inc.pol === 0) callPol(inc);
+            if (inc.pol === POL_ST.none) callPol(inc);
             if (!B._witMsg || S.t - B._witMsg > 25) {
               B._witMsg = S.t;
               radio(
@@ -275,7 +275,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
                 q.cs,
                 tacNm(B, q.f, ns[1]) +
                   '戶門反鎖，依規定會同警方破門，門外待命持續呼叫（警方' +
-                  (inc.pol === 1 ? ' ' + tacRS(inc.polT) + '到場）。' : '轉報中）。'),
+                  (inc.pol === POL_ST.going ? ' ' + tacRS(inc.polT) + '到場）。' : '轉報中）。'),
               );
             }
             q.frc = 0;
@@ -606,11 +606,11 @@ function tacSquad(inc, B, q, dt, eff) {
     if (q.hp <= 0) {
       B.lodd++;
       B.mayday = Math.max(0, B.mayday - 1);
-      S.rep -= 12;
+      repLose(12, '隊員殉職', inc);
       S.score -= 200;
-      msg = '消防人員殉職：' + q.cs + '（評鑑 -12）';
+      msg = '消防人員殉職：' + q.cs + (inc.train ? '（訓練，不計評鑑）' : '（評鑑 -12）');
       radio(inc, '受理', q.cs + ' 隊員搶救無效，現場全員默哀，請各組確實人員清點。');
-      const u = S.units.find((x) => x.id === q.u);
+      const u = findUnit(q.u);
       if (u) {
         u.inc = null;
         crewDown(u);
@@ -753,7 +753,7 @@ function tacOutside(inc, B, q) {
     radio(inc, q.cs, '撤出建物，前往' + TAC_SDN[q.side] + '側除污站除污。');
   }
   if (q.inj && !q.down) {
-    const u = S.units.find((x) => x.id === q.u);
+    const u = findUnit(q.u);
     radio(inc, q.cs, '受傷隊員已撤出送醫，本車人力不足，報停返隊。');
     tacEvt(inc, B, 'warn', q.cs + ' 隊員受傷送醫，報停');
     lodRegister(inc, B, q, 'injury');

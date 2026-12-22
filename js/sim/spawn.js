@@ -594,6 +594,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.pm.als = M2.lv >= 1;
     inc.pm.ohca = M2.lv === 2;
   } else if (d.call) unclearSpawn(inc, d);
+  if (d.hoax) inc.nm = d.disguise[0];
   caseXSpawn(inc, d);
   if (ov) {
     if (ov.sc) inc.pm.sc = ov.sc;

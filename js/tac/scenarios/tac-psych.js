@@ -269,7 +269,7 @@ function tacPsychUnlockDoor(inc, B, P, byQ) {
   }
   P.pat.speech = '好…我相信你們，我把門鎖打開了…';
   P.pat.speechT = 4;
-  repGain(0.8);
+  repGain(0.8, '勸導患者開門', inc);
   radio(
     inc,
     byQ ? byQ.cs : '現場回報',
@@ -364,7 +364,7 @@ function tacPsychDecline(inc, B) {
   const eq = B.sq.find((q) => q.ty === 'ems' && !q.down);
   radio(inc, eq ? eq.cs : '現場回報', '【' + P.prof.declineLbl + '】' + desc + '（有效避免不必要送醫，評鑑 +1）！');
   tacEvt(inc, B, 'milestone', P.prof.declineLbl);
-  repGain(1);
+  repGain(1, '避免不必要送醫', inc);
   msg = '已完成【' + P.prof.declineLbl + '】安全結案';
 }
 
@@ -394,13 +394,13 @@ function tacPsychPickGuide(B, code) {
   if (!P) return;
   const [kind, id] = String(code).split(':');
   if (kind === 'decline') {
-    const inc = S.inc.find((i) => i.id === TAC.id);
+    const inc = findInc(TAC.id);
     if (inc) tacPsychDecline(inc, B);
     return;
   }
   if (kind === 'callpol') {
-    const inc = S.inc.find((i) => i.id === TAC.id);
-    if (inc && inc.pol === 0) {
+    const inc = findInc(TAC.id);
+    if (inc && inc.pol === POL_ST.none) {
       callPol(inc);
       const withH = !!(P.healthPlan && tacPsychCollabMeta(P.healthPlan).waitWithPol);
       msg = withH ? '已轉報 110，警方與衛生局人員將同步趕赴現場' : '已轉報 110，警方巡邏警網正趕赴現場支援';
@@ -444,7 +444,7 @@ function tacPsychPickGuide(B, code) {
 // 側欄「派員警牽制」：自動挑一組沒在牽制的員警（優先昇階員警），由現場可指揮編組協調前往該名家屬／施暴方身旁
 function tacPsychPickHold(B, famId) {
   const P = B.psych,
-    inc = S.inc.find((i) => i.id === TAC.id);
+    inc = findInc(TAC.id);
   if (!P || !inc) return;
   const f = P.fams.find((x) => String(x.id) === String(famId));
   if (!f) return;
@@ -516,7 +516,7 @@ function tacPsychImpulse(inc, B) {
         q.wk = 0;
         q.psychTgt = null;
       }
-    S.rep = Math.max(0, S.rep - 4);
+    repLose(4, '患者情緒失控', inc);
     radio(
       inc,
       '現場警告',
@@ -540,7 +540,7 @@ function tacPsychImpulse(inc, B) {
       q.wk = 0;
       q.psychTgt = null;
     }
-  S.rep = Math.max(0, S.rep - 2);
+  repLose(2, '患者情緒失控', inc);
   const w = tacPsychWpn(P);
   radio(
     inc,

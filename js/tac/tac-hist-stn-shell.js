@@ -714,8 +714,8 @@ function tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T) {
   }
 
   // 下風露天煙霧飄移提醒
-  if (!sp.indoor && tacHistHasPlume(TAC.id ? S.inc.find((i) => i.id === TAC.id) : null)) {
-    const inc = S.inc.find((i) => i.id === TAC.id);
+  if (!sp.indoor && tacHistHasPlume(TAC.id ? findInc(TAC.id) : null)) {
+    const inc = findInc(TAC.id);
     if (inc && tacHistWindStatus(inc, sp.side) === 'down') {
       g.fillStyle = 'rgba(148,163,184,.14)';
       for (let i = 0; i < 4; i++) {

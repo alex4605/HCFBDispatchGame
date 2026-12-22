@@ -642,7 +642,7 @@ function wfPanel(inc) {
   h +=
     '<div class="sub" style="margin:2px 0 4px">點分區把該車派過去；點任務切換地面水線（幫浦車，需道路 2 格內）與防火線。</div>';
   for (const u of onScene(inc)) {
-    if (u.st !== 'work' || u.code === '91' || u.code === '41' || u.code === '61') continue;
+    if (u.st !== 'work' || !wfCrewU(u)) continue;
     const a = as[u.id] || {};
     h +=
       '<div class="row" style="gap:4px"><span class="mono" style="min-width:56px">' +
@@ -741,7 +741,7 @@ function wfClick(inc, D) {
     const id = +D.wfu,
       a = W.as[id] || (W.as[id] = { sec: 'head', task: 'brk' });
     a.man = 1;
-    const u = S.units.find((x) => x.id === id);
+    const u = findUnit(id);
     if (D.wfs) a.sec = D.wfs;
     if (D.wft && u && wfPump(u)) a.task = a.task === 'water' ? 'brk' : 'water';
     if (!a.task) a.task = u && wfPump(u) ? 'water' : 'brk';

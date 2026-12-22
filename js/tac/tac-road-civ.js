@@ -481,7 +481,7 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     const p = rd.pos[u.id];
     if (p) add(p.ln, p.x - tacRdLen(u) / 2, p.x + tacRdLen(u) / 2);
   }
-  if (inc.pol === 2) {
+  if (inc.pol === POL_ST.here) {
     const pp = tacRdPolPos(inc, B, warnX);
     add(pp.ln, pp.x - pp.h, pp.x + pp.h);
   }

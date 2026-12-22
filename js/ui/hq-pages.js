@@ -87,10 +87,11 @@ function hqArrHTML() {
     '<div class="shopg">ARR 派遣編組 <span class="sub">（已自訂 ' +
     nCus +
     ' 類）</span></div><div class="sub" style="margin-bottom:6px">案件詳情「派遣」分頁最上方的「依 ARR 派遣」會照這裡的編組初派。自訂過的案類，增聘派遣員自動派遣時也改依 ARR 初派；之後仍依現場回報補足缺口。救護案件依主訴分流：心跳停止與明顯死亡使用下方兩組專屬 ARR，其他危急主訴會把 BLS 救護車升為 ALS。</div>';
+  // 查明前不知道真相的案類（惡作劇、謊報）不列：派遣時照報案內容編組
   /** @type {Array<[string, string[]]>} */
   const groups = [['主訴', Object.keys(ARR_VIRT)]];
   for (const cls of ['救護', '火警', '救助', '其他', '公務'])
-    groups.push([cls, Object.keys(KIND).filter((k) => KIND[k].cls === cls && !KIND[k].hoax)]);
+    groups.push([cls, Object.keys(KIND).filter((k) => KIND[k].cls === cls && !KIND[k].disguise)]);
   const opts =
     '<option value="">＋車種</option>' +
     ARR_CODES.map((c) => '<option value="' + c + '">' + esc(LB[c] || c) + '</option>').join('');
@@ -156,11 +157,11 @@ function hqArrHTML() {
 
 // ①-B 秘書室（公務預算預估、民間／廟宇／企業捐贈待辦佇列、交車與車損理賠紀錄）
 function hqSecHTML() {
-  const dons = S.donations || [],
-    done = S.donDone || [];
+  const dons = S.donations || [];
   const donCh = Math.round(econDonChance() * 100);
   let h =
     secChiefHTML() +
+    (dons.length ? hqDonHTML() : '') + // 有捐贈待辦就放最上面
     secMailHTML() +
     '<div class="sub" style="margin-bottom:6px">公務預算、撥款與保險理賠帳務已移至<b>會計室</b>。民意越高，民間捐贈意願越高（目前日捐贈觸發率約 <b>' +
     donCh +
@@ -192,112 +193,7 @@ function hqSecHTML() {
       ' 則。媒體關係越差，負面消息對民意的衝擊越大。</div>';
   }
 
-  h +=
-    '<div class="shopg">民間／廟宇／企業捐贈意向排程 <span class="sub">（待處理 ' +
-    dons.length +
-    ' / 8 · 點擊卡片展開辦理）</span></div>';
-  if (!dons.length) {
-    h +=
-      '<div class="sub" style="padding:8px 10px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px;line-height:1.55">目前尚無排隊中之民間捐贈案。民意 45 以上起跳、越高越常有廟宇、企業與熱心市民主動來函表達捐贈意向；捐什麼車則看評鑑（115／145 以上有機會捐大型救災車）。</div>';
-  } else {
-    h += '<div class="sec-list">';
-    for (const d of dons) {
-      const open = hqSecOpenId === d.id;
-      const codeTxt = d.fixedCode
-        ? CODE[d.fixedCode].n + '（捐方指定）'
-        : '自選車種（' +
-          d.allowCodes
-            .slice(0, 4)
-            .map((c) => CODE[c].n)
-            .join('／') +
-          (d.allowCodes.length > 4 ? '…' : '') +
-          '）';
-      const stTxt =
-        d.fixedSt != null
-          ? (ST_FULL[SPOT[d.fixedSt].n] || SPOT[d.fixedSt].n + '分隊') + '（捐方指定）'
-          : '局本部自選配屬分隊';
-      const kCls = d.kind === 'temple' ? 'tm' : d.kind === 'corp' ? 'cp' : 'ct';
-      h +=
-        '<div class="sec-card' +
-        (open ? ' open' : '') +
-        '">' +
-        '<button class="sec-ctop" data-donopen="' +
-        d.id +
-        '">' +
-        '<div class="sec-ct1"><span class="sec-tag ' +
-        kCls +
-        '">' +
-        d.kindLbl +
-        '</span><b>' +
-        esc(d.donor) +
-        '</b><span class="mono" style="color:var(--amb)">' +
-        fmtMoney(d.budget) +
-        '</span></div>' +
-        '<div class="sub sec-ct2">第 ' +
-        d.day +
-        ' 日來函 · ' +
-        esc(codeTxt) +
-        ' · ' +
-        esc(stTxt) +
-        '</div>' +
-        '</button>';
-      if (open) {
-        h +=
-          '<div class="sec-cbody">' +
-          '<div class="sub" style="line-height:1.5;color:var(--fg)">「' +
-          esc(d.note) +
-          '」</div>' +
-          '<div class="kv" style="margin:6px 0">' +
-          '<div><b>捐贈預算額度</b><span class="mono" style="color:var(--grn)">' +
-          fmtMoney(d.budget) +
-          '</span></div>' +
-          '<div><b>超額選配規則</b>超出部分可由局庫自籌補貼</div>' +
-          '<div><b>車種條件</b>' +
-          esc(codeTxt) +
-          '</div>' +
-          '<div><b>駐地分隊</b>' +
-          esc(stTxt) +
-          '</div>' +
-          '</div>' +
-          '<div class="row" style="justify-content:flex-start;gap:6px;padding:0">' +
-          '<button data-doncfg="' +
-          d.id +
-          '" class="on">🔧 進入改裝中心規劃規格與交車</button>' +
-          '<button data-donrej="' +
-          d.id +
-          '">函復婉謝</button>' +
-          '</div></div>';
-      }
-      h += '</div>';
-    }
-    h += '</div>';
-  }
-
-  if (done.length) {
-    h +=
-      '<div class="shopg">近期受贈交車名錄 <span class="sub">（最近 ' +
-      Math.min(6, done.length) +
-      ' 筆）</span></div><div class="sec-log">';
-    for (const r of done.slice(0, 6)) {
-      h +=
-        '<div class="sec-lr"><span>第 ' +
-        r.day +
-        ' 日 · <b>' +
-        esc(r.cs) +
-        '</b>（' +
-        CODE[r.code].n +
-        ' → ' +
-        esc(r.st) +
-        '）<span class="sub">｜' +
-        esc(r.donor) +
-        '</span></span>' +
-        '<span class="mono">' +
-        (r.copay > 0 ? '補貼 ' + fmtMoney(r.copay) : '全額受贈') +
-        '</span></div>';
-    }
-    h += '</div>';
-  }
-
+  h += (dons.length ? '' : hqDonHTML()) + hqDonDoneHTML();
   h += saveHTML();
   return h;
 }
@@ -323,6 +219,14 @@ function hqRescueHTML() {
   h += '<div class="sub" style="margin-bottom:6px">管理滅火、救助與特種車輛採購及全車系改裝整備。</div>';
   h +=
     '<button data-garage="tpl:11" class="hqgarbtn"><span class="hqgar-t">🔧 局本部車輛改裝中心</span><span class="hqgar-s">全 20 車系出廠範本・車體升級・2D 器材櫃網格客製</span></button>';
+  const dn = (S.donations || []).length;
+  if (dn)
+    h +=
+      '<button class="hqgarbtn" ' +
+      hqDonGo() +
+      '><span class="hqgar-t">🎁 有 ' +
+      dn +
+      ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
   h += '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false);
   h += hqVehGridHTML('rescue');
   h += fleetSummaryHTML();
@@ -458,7 +362,7 @@ function hqHTML() {
   else if (hqTab === 'rescue') body = hqRescueHTML();
   else body = hqMgmtHTML();
   const quick = [];
-  if (P.sec) quick.push('<button class="hqqa" data-hqtab="sec">🎁 捐贈待審 ' + P.sec + '</button>');
+  if (P.sec) quick.push('<button class="hqqa" ' + hqDonGo() + '>🎁 捐贈待審 ' + P.sec + '</button>');
   if (P.prev) quick.push('<button class="hqqa" data-hqtab="prev">⚗ 火災預防 ' + P.prev + '</button>');
   if (P.civil) quick.push('<button class="hqqa err" data-hqtab="civil">⚠ 民力危機 ' + P.civil + '</button>');
   if (P.lod) quick.push('<button class="hqqa err" data-hqtab="insp:lod">⚖️ 傷亡調查 ' + P.lod + '</button>');

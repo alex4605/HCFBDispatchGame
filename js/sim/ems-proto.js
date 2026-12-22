@@ -76,7 +76,7 @@ function emsUnitHasEquip(u, reqKey) {
   if (!reqKey) return true;
   const spec = EMS_EQUIP_REQS[reqKey];
   if (!spec) return true;
-  if (!u || (u.code !== '91' && u.code !== '95' && u.code !== '99')) return false;
+  if (!u || !isEmsCode(u.code)) return false;
   return spec.check(u);
 }
 
@@ -665,7 +665,7 @@ function emsAppliedOrders(inc, unitsOpt) {
       continue;
     }
     // 須醫師的處置：Doctor Car 自帶器材（例如 ECPR 的葉克膜與監視器），不受救護車裝配限制
-    if (n.reqEquip && !(n.md && inc.dc === 2) && !emsCaseHasEquip(inc, n.reqEquip, units)) {
+    if (n.reqEquip && !(n.md && inc.dc === DOC_ST.here) && !emsCaseHasEquip(inc, n.reqEquip, units)) {
       const eq = EMS_EQUIP_REQS[n.reqEquip];
       missingEquip.push({ id: n.id, name: n.name, equip: eq ? eq.short : n.reqEquip });
       continue;
@@ -678,7 +678,7 @@ function emsAppliedOrders(inc, unitsOpt) {
       missingEquip.push({ id: n.id, name: n.name, equip: '第二組 EMT-P 與電擊器' });
       continue;
     }
-    if ((n.md && !doc) || (n.msu && inc.msu !== 2)) {
+    if ((n.md && !doc) || (n.msu && inc.msu !== DOC_ST.here)) {
       noDoc.push(n.name);
       continue;
     }

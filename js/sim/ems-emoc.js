@@ -134,7 +134,7 @@ function emocSnapshot() {
   for (const inc of S.inc || []) incById.set(inc.id, inc);
 
   for (const u of S.units || []) {
-    if (u.code !== '91' && u.code !== '95' && u.code !== '99') continue;
+    if (!isEmsCode(u.code)) continue;
     if (u.st === 'tx' && u.path && u.path.length) {
       const last = u.path[u.path.length - 1];
       const hi = emocNearestHospIdx(last[0], last[1]);

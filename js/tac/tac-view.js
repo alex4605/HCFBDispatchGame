@@ -105,10 +105,12 @@ function tacOpen(inc) {
 // 底部面板或視窗大小改變時，重算畫布大小
 if (window.ResizeObserver)
   new ResizeObserver(() => {
-    if (TAC.open) sizeTac();
+    if (!TAC.open) return;
+    sizeTac();
+    drawTac(); // 改尺寸會清空畫布，馬上補畫，不留一幀空白
   }).observe(document.getElementById('tacMid'));
 function tacClose(why) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (inc) tacHistOnClose(inc);
   if (inc && inc.tac && !why) radio(inc, '受理', '指揮中心退出戰術畫面，現場戰術交由 AI 指揮官。');
   TAC.open = false;
@@ -120,6 +122,7 @@ function tacClose(why) {
   TAC.pin = null;
   TAC.lastClk = null;
   TAC.mPane = '';
+  tacMenuClose();
   const tacEl = document.getElementById('tac');
   tacEl.hidden = true;
   tacEl.dataset.mpane = '';
@@ -127,7 +130,7 @@ function tacClose(why) {
   size();
   dirty();
 }
-// 點空間時的智慧預設指令（右鍵或雙擊觸發）：依小組類型、場景與該空間狀態
+// 點空間時的推薦行動（滑鼠右鍵選單第一項；觸控連點兩下）：依小組類型、場景與該空間狀態
 function tacDefault(B, q, f, c) {
   if (f < 0) return q.ty === 'vent' ? 'ppv' : 'exit';
   const x = tacCel(B, f, c),
@@ -300,12 +303,13 @@ function tacSel(B, id) {
   tacAck(B, id);
 }
 function tacFloor(B, d) {
+  tacMenuClose();
   TAC.vf = Math.max(0, Math.min(B.F, TAC.vf + d));
   TAC.pin = null;
   TAC.hov = null;
 }
 function tacCmd(k) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc) return;
   const B = inc.tac;
   if (k === 'evac') {

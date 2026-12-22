@@ -120,7 +120,7 @@ function tacGearMember(B, q, i, n, fr, T) {
   if (v.ar !== undefined && v.ar < 1) return { hide: 1 };
   if (k === 'muster' || k === 'walk') {
     // 由駕駛艙門下車走到車側列隊；隊長站到隊伍外側面向隊員清點（從車停妥才開始下車）
-    const uu = S.units.find((x) => x.id === q.u),
+    const uu = findUnit(q.u),
       since = uu && Number.isFinite(uu.at) ? (S.t - uu.at - 1.5) / 1.2 : 1;
     const e = k === 'walk' ? 1 : Math.max(0, Math.min(1, Math.min(sp * 1.8, since) - i * 0.18));
     const cab = [v.len * 0.3, F.bs * (v.wid / 2 + fr * 0.4)];

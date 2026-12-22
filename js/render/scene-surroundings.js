@@ -158,7 +158,7 @@ function scHeader(inc, g, d, crew, nf, eff) {
   );
   g.textAlign = 'right';
   g.fillStyle = '#9d9a92';
-  if (!emsSafe(inc) && crew.some((u) => u.code === '91')) {
+  if (!emsSafe(inc) && crew.some(isAmb)) {
     g.fillStyle = '#e9a13b';
     g.fillText('救護組待命中', scW - 8, 10);
     g.fillStyle = '#9d9a92';

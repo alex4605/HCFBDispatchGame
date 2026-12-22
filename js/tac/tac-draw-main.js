@@ -24,7 +24,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
     tacRtfCar(g, B.mil.tier || 'infantry', len, wid, flash, 1, 77, T, B.mil.veh, 1);
     g.restore();
   }
-  if (inc.pol < 2) return;
+  if (inc.pol < POL_ST.here) return;
   const role = polRoleOf(inc);
   const seg = {
     n: [bd.w[0] + bd.w[2], bd.e[0]],
@@ -176,7 +176,7 @@ function drawTac() {
     tfxShakeStep(performance.now());
     return;
   }
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   const vz = inc && inc.tac ? tacVz(inc) : null;
   if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
     viewClamp(vz, tW, tH);
@@ -190,19 +190,23 @@ function drawTac() {
   tacZoomSync();
 }
 
+/** 完成後離開戰術畫面的一句摘要 */
+const tacDoneTxt = (b) =>
+  (b.burnt > b.R * b.F * 0.5 ? '建物燒毀' : '戰術指揮完成') +
+  '：救出 ' +
+  b.resc +
+  ' 名' +
+  (b.burnt ? '、燒毀 ' + b.burnt + ' 室' : '') +
+  (b.lost ? '、罹難 ' + b.lost + ' 名' : '') +
+  (b.lodd ? '、殉職 ' + b.lodd + ' 組' : '');
+
 function drawTacView() {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) {
     const b = TAC.B;
     tacClose(
       b && b.done
-        ? (b.burnt > b.R * b.F * 0.5 ? '建物燒毀' : '戰術指揮完成') +
-            '：救出 ' +
-            b.resc +
-            ' 名' +
-            (b.burnt ? '、燒毀 ' + b.burnt + ' 室' : '') +
-            (b.lost ? '、罹難 ' + b.lost + ' 名' : '') +
-            (b.lodd ? '、殉職 ' + b.lodd + ' 組' : '')
+        ? tacDoneTxt(b)
         : tacNoFire(b)
           ? '戰術指揮失敗：案件逾時，未能完成現場處置'
           : '戰術指揮失敗：案件逾時，火勢未能控制',

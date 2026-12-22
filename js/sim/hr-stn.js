@@ -9,7 +9,7 @@ const STN_FIRE_ORDER = ['11', '57', '16', '61', '21', '31', '71', '75', '51', '�
 
 /** 不列入火警編組排序的車（救護與特搜另外處理） */
 function stnOrderable(code) {
-  return code !== '91' && code !== '95' && code !== '99' && code !== '搜';
+  return !isEmsCode(code) && code !== '搜';
 }
 
 /** 分隊配屬（計入人力）的車輛：依分隊分組快取，車隊變動時重建 */

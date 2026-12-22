@@ -385,8 +385,8 @@ function tacHistPressPick(inc, idx, silent) {
   if (idx === 0) {
     if (cleanMorgue) {
       E.pressGood = 1;
-      repGain(2);
-      hazRel('med', 4 + mediaExpBonus);
+      repGain(2, '現場輿情處置', inc);
+      hazRel('med', 4 + mediaExpBonus, inc);
       if (!silent) {
         msg = '聯訪記者會透明獲肯定（評鑑 +2、媒體信任 +' + (4 + mediaExpBonus) + '）';
         radio(
@@ -396,8 +396,8 @@ function tacHistPressPick(inc, idx, silent) {
         );
       }
     } else {
-      S.rep = Math.max(0, S.rep - 1);
-      hazRel('med', -3);
+      repLose(1, '現場輿情處置', inc);
+      hazRel('med', -3, inc);
       if (!silent) {
         msg = '現場遺體未妥善隔離遭媒體拍攝（評鑑 -1）';
         radio(
@@ -408,7 +408,7 @@ function tacHistPressPick(inc, idx, silent) {
       }
     }
   } else if (idx === 1) {
-    hazRel('med', -1);
+    hazRel('med', -1, inc);
     if (!silent) {
       msg = '已請警方擴大封鎖，待搜救穩定後統一發布';
       radio(inc, '聯訪處', '收到，已請警方擴大封鎖管制並安撫家屬，待搜救階段完成後再行說明。');
@@ -418,7 +418,7 @@ function tacHistPressPick(inc, idx, silent) {
     if (sepEvac) {
       E.pressGood = 1;
       E.evacBoost = 0.9;
-      repGain(2);
+      repGain(2, '現場輿情處置', inc);
       if (!silent) {
         msg = '市民配合禮讓後送專用道（評鑑 +2、後送再加速 10%）';
         radio(
@@ -428,7 +428,7 @@ function tacHistPressPick(inc, idx, silent) {
         );
       }
     } else {
-      repGain(1);
+      repGain(1, '現場輿情處置', inc);
       if (!silent) {
         msg = '已對外呼籲禮讓救災動線（評鑑 +1；規劃獨立後送道可再加速）';
         radio(inc, '聯訪處', '已透過媒體呼籲民眾勿圍觀並禮讓救護車輛通行（評鑑 +1）。');
@@ -476,110 +476,110 @@ function tacHistMediaIncPick(inc, idx, silent) {
   let note;
   if (ev.id === 'breach') {
     if (idx === 0) {
-      repGain(hasMedia ? 1 : 0);
-      hazRel('med', hasMedia ? 2 : 1);
+      repGain(hasMedia ? 1 : 0, '現場輿情處置', inc);
+      hazRel('med', hasMedia ? 2 : 1, inc);
       note = '警方已柔性引導記者返回聯訪區（秩序恢復）';
     } else if (idx === 1) {
-      hazRel('med', 1);
+      hazRel('med', 1, inc);
       note = '指揮部發言官現場說明，媒體已停止靠近傷患區';
     } else {
-      hazRel('med', -3);
+      hazRel('med', -3, inc);
       note = '已強制清場擴大封鎖（媒體信任 -3）';
     }
   } else if (ev.id === 'rumor') {
     if (idx === 0) {
-      repGain(hasMedia ? 2 : 1);
-      hazRel('med', hasMedia ? 3 : 1);
+      repGain(hasMedia ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', hasMedia ? 3 : 1, inc);
       if (H.family) H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - 0.2);
       note = hasMedia ? '聯訪背板即時發布查核名單成功止謠（評鑑 +2）' : '已發布澄清數據（評鑑 +1）';
     } else if (idx === 1) {
-      repGain(hasFam ? 1 : 0);
+      repGain(hasFam ? 1 : 0, '現場輿情處置', inc);
       if (H.family) H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - (hasFam ? 0.45 : 0.15));
       note = hasFam ? '已於家屬等候區張貼最新名單，家屬情緒大幅穩定' : '已書面澄清名單（開設家屬等候區效果更佳）';
     } else {
-      hazRel('med', -2);
+      hazRel('med', -2, inc);
       note = '已專注前線搶救，網路傳言持續發酵（媒體信任 -2）';
     }
   } else if (ev.id === 'delay') {
     if (idx === 0) {
-      repGain(hasIcp ? 1 : 0);
-      hazRel('med', hasIcp ? 3 : 1);
+      repGain(hasIcp ? 1 : 0, '現場輿情處置', inc);
+      hazRel('med', hasIcp ? 3 : 1, inc);
       note = '公開各作業區部署與安全規劃，獲現場媒體理解';
     } else if (idx === 1) {
-      hazRel('med', 1);
+      hazRel('med', 1, inc);
       note = '已建立定時說明節奏，現場提問暫歇';
     } else {
-      hazRel('med', -1);
+      hazRel('med', -1, inc);
       note = '簡短回應後結束聯訪';
     }
   } else if (ev.id === 'hotzone') {
     if (idx === 0) {
-      repGain(2);
-      hazRel('med', 1);
+      repGain(2, '現場輿情處置', inc);
+      hazRel('med', 1, inc);
       note = '堅守熱區安全紀律獲安全官與民眾肯定（評鑑 +2）';
     } else if (idx === 1) {
-      hazRel('med', 3);
+      hazRel('med', 3, inc);
       note = '安全官陪同於外圍安全側定點取景，媒體滿意度提升';
     } else {
-      S.rep = Math.max(0, S.rep - 1);
-      hazRel('med', 1);
+      repLose(1, '現場輿情處置', inc);
+      hazRel('med', 1, inc);
       note = '警戒線邊緣拍攝干擾水線作業（評鑑 -1）';
     }
   } else if (ev.id === 'gb_dual' || ev.id === 'mc_traffic') {
     if (idx === 0) {
       const ok = hasTreat2 || hasTraffic || postsN > 0;
-      repGain(ok ? 2 : 1);
-      hazRel('med', ok ? 3 : 1);
+      repGain(ok ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', ok ? 3 : 1, inc);
       if (ok) E.evacBoost = Math.min(E.evacBoost || 1, 0.9);
       note = ok
         ? '雙醫療分流與路口交管即時見效（評鑑 +2、後送加速 10%）'
         : '已加強外環交管引導（設第二醫療站或部署交警效果更佳）';
     } else if (idx === 1) {
-      repGain(1);
-      hazRel('med', 2);
+      repGain(1, '現場輿情處置', inc);
+      hazRel('med', 2, inc);
       note = '已協調外環改道與集結緩衝，舒緩醫療站門口車流（評鑑 +1）';
     } else {
-      S.rep = Math.max(0, S.rep - 1);
-      hazRel('med', -1);
+      repLose(1, '現場輿情處置', inc);
+      hazRel('med', -1, inc);
       note = '現場車流回堵影響回場節奏（評鑑 -1）';
     }
   } else if (ev.id === 'dr_list' || ev.id === 'ap_manifest' || ev.id === 'tr_hoax') {
     if (idx === 0) {
       const ok = hasFam || hasMedia || hasBao || hasIcp;
-      repGain(ok ? 2 : 1);
-      hazRel('med', ok ? 3 : 2);
+      repGain(ok ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', ok ? 3 : 2, inc);
       if (H.family) H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - (hasFam || hasBao ? 0.35 : 0.15));
       note = ok ? '跨站聯動統一發布查核資訊，有效穩住現場秩序（評鑑 +2）' : '已統一窗口說明現況（評鑑 +1）';
     } else if (idx === 1) {
-      repGain(hasFam || hasBao ? 2 : 1);
-      hazRel('med', 2);
+      repGain(hasFam || hasBao ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', 2, inc);
       if (H.family) H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - 0.25);
       note = '已優先協助家屬與外圍警戒核對，現場情緒平穩';
     } else {
-      if (ev.id === 'tr_hoax') S.rep = Math.max(0, S.rep - 1);
-      hazRel('med', -2);
+      if (ev.id === 'tr_hoax') repLose(1, '現場輿情處置', inc);
+      hazRel('med', -2, inc);
       note = '資訊溝通不足引發家屬與媒體質疑（媒體信任 -2）';
     }
   } else {
     // 通用案類專屬情境（gb_pipe, dr_power, ap_fuel, cl_silence, cl_heavy, tr_live, hz_plume, hz_runoff, mc_walkin）
     if (idx === 0) {
       const bonus = ev.id === 'gb_pipe' ? hasBao || postsN > 0 : ev.id === 'mc_walkin' ? hasTraffic || hasFam : true;
-      repGain(bonus ? 2 : 1);
-      hazRel('med', bonus ? 3 : 2);
+      repGain(bonus ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', bonus ? 3 : 2, inc);
       if (H.family && (ev.id === 'dr_power' || ev.id === 'mc_walkin')) {
         H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - 0.25);
       }
       note = '總指揮裁示兼顧安全底線與現場管制，獲各單位與社會肯定（評鑑 +' + (bonus ? 2 : 1) + '）';
     } else if (idx === 1) {
       const extra = ev.id === 'cl_heavy' && hasFireIn ? 2 : 1;
-      repGain(extra);
-      hazRel('med', 2);
+      repGain(extra, '現場輿情處置', inc);
+      hazRel('med', 2, inc);
       if (ev.id === 'mc_walkin') E.evacBoost = Math.min(E.evacBoost || 1, 0.92);
       note = '已採取穩健協調方案，維持現場作業順暢（評鑑 +' + extra + '）';
     } else {
       const severe = ['dr_power', 'cl_heavy', 'tr_live'].includes(ev.id);
-      S.rep = Math.max(0, S.rep - (severe ? 2 : 1));
-      hazRel('med', -2);
+      repLose(severe ? 2 : 1, '現場輿情處置', inc);
+      hazRel('med', -2, inc);
       note = severe ? '處置冒進引發安全官與輿論強烈質疑（評鑑 -2）' : '忽略外圍風險引發輿情不滿（評鑑 -1）';
     }
   }
@@ -612,8 +612,8 @@ function tacHistFamilyProcess(inc, silent) {
   H.family.reunited += take;
   H.family.intrusionRisk = Math.max(0, H.family.intrusionRisk - 0.55);
   H.family.cd = 12;
-  repGain(1);
-  hazRel('med', 1);
+  repGain(1, '現場輿情處置', inc);
+  hazRel('med', 1, inc);
   if (!silent) {
     msg = '家屬等候區完成 ' + take + ' 組家屬名單核對與安撫（評鑑 +1、醫療站干擾下降）';
     radio(inc, '家屬等候區', '已完成 ' + take + ' 組家屬送醫去向查核並引導至室內休息，現場秩序穩定。');

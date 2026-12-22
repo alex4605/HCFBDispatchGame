@@ -334,10 +334,10 @@ function fiDaily() {
       c.actDue = S.day + FI_ACT_D;
       F.nDone++;
       (F.per = F.per || { done: 0, fail: 0, save: 0 }).done++;
-      const g = repGain(c.hi ? 2 : 1.2);
+      const g = repGain(c.hi ? 2 : 1.2, '火災原因鑑定');
       // 縱火案：鑑定結果協助警方鎖定嫌犯破案
       if ((c.find || [])[0] === 'arson') {
-        const g2 = repGain(1.5);
+        const g2 = repGain(1.5, '協助縱火案破案');
         if (S.hz) hazRel('med', 4);
         fiLog(c.n + '：火調鑑定協助警方鎖定縱火嫌犯，破案（評鑑 +' + g2.toFixed(1) + '）');
       }
@@ -348,7 +348,7 @@ function fiDaily() {
       F.nFail++;
       (F.per = F.per || { done: 0, fail: 0, save: 0 }).fail++;
       const p = c.hi ? 4 : 2;
-      S.rep -= p;
+      repLose(p, '火災調查逾期');
       if (S.hz) {
         hazRel('med', -5);
         hazRel('pol', -3);
@@ -420,7 +420,7 @@ function fiSaved(inc) {
   const a = fx.includes('smoke') ? 'smoke' : fx.includes('escape') ? 'escape' : '';
   if (!a || !FI_HOME.includes(inc.k) || (inc.tac && inc.tac.lost > 0) || fiH(inc, 7) >= 0.5) return;
   const F = fiEnsure(),
-    g = repGain(1);
+    g = repGain(1, '防火宣導救援', inc);
   F.nSave = (F.nSave || 0) + 1;
   (F.per = F.per || { done: 0, fail: 0, save: 0 }).save++;
   if (S.hz) hazRel('med', 3);
@@ -604,7 +604,7 @@ function fiEvtDecide(opt) {
     if (fx.med) hazRel('med', Math.sign(fx.med) * Math.max(1, Math.round(Math.abs(fx.med) / 2)));
     if (fx.pol) hazRel('pol', fx.pol);
   }
-  if (fx.rep) repGain(fx.rep);
+  if (fx.rep) repGain(fx.rep, '火災預防事件');
   F.evt = null;
   const t = e.n + '：' + o[1] + '（' + fiEvtFx(fx) + '）';
   fiLog(t);
@@ -624,7 +624,7 @@ function fiAward() {
   if (tier) {
     S.money += tier[1];
     acctLog('budget', tier[1]);
-    const g = repGain(tier[2]);
+    const g = repGain(tier[2], '金安獎');
     if (H) hazRel('med', 5);
     fiLog('金安獎評比「' + tier[0] + '」：公務預算 +' + tier[1] + ' 萬（評鑑 +' + g.toFixed(1) + '）');
     msg = '🏅 火災預防科獲金安獎「' + tier[0] + '」，公務預算 +' + tier[1] + ' 萬';

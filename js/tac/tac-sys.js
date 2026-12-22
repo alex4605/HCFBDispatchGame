@@ -268,9 +268,9 @@ function tacBleve(inc, B) {
   const bv = B.bv;
   bv.boom = 1;
   bv.p = 1;
-  radio(inc, '安全官', bv.n + '發生 BLEVE！火球與破片波及半徑內所有人員！');
+  radio(inc, '安全官', bv.n + '發生 BLEVE！火球與破片波及半徑內所有人員（評鑑 -8）！');
   tacEvt(inc, B, 'danger', 'BLEVE：' + bv.n, 1, [bv.f, bv.c]);
-  S.rep -= 8;
+  repLose(8, 'BLEVE 爆炸', inc);
   B.viol.bleve = 1;
   const d = (c) => tacGd(B, bv.c, c);
   for (const y of B.cells) {
@@ -281,8 +281,8 @@ function tacBleve(inc, B) {
     y.s = 1;
     if (y.vic > 0) {
       B.lost += y.vic;
-      S.rep -= 3 * y.vic;
-      radio(inc, '受理', tacNm(B, y.f, y.c) + '受困者 ' + y.vic + ' 名遭 BLEVE 波及罹難。');
+      repLose(3 * y.vic, '受困者罹難', inc);
+      radio(inc, '受理', tacNm(B, y.f, y.c) + '受困者 ' + y.vic + ' 名遭 BLEVE 波及罹難（評鑑 -' + 3 * y.vic + '）。');
       y.vic = 0;
       y.hid = 0;
     }
@@ -317,7 +317,7 @@ function tacTrafStep(inc, B, dt) {
   }
   const blk = B.sq.some((q) => (q.ty === 'pump' || q.ty === 'ladder') && q.tside === T.up && !q.tmv);
   T.blk = blk;
-  T.ok = inc.pol === 2 ? 1 : 0;
+  T.ok = inc.pol === POL_ST.here ? 1 : 0;
   if (blk || T.ok) return;
   const ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c].lane && !B.L.N[q.c].shd);
   if (ex.length && !T.w) {

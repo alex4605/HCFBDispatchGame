@@ -66,7 +66,7 @@ function tacAI(inc, B, dt, M) {
   // 現場需要警方警戒／交管／保全或人潮疏導時，自動通報 110 到場
   if (
     !inc.train &&
-    inc.pol === 0 &&
+    inc.pol === POL_ST.none &&
     (B.traf || (B.sc && /^(crowd|odor|forced|eod|haz|rail|mvc|sink)$/.test(B.sc.k)) || polNeedsAuto(inc))
   ) {
     callPol(inc);

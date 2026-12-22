@@ -183,7 +183,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 民車車流（依車流模型動態產生）
   tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR);
   // 警方：到場後停在預警端前方路肩或封閉車道
-  if (inc.pol === 2) {
+  if (inc.pol === POL_ST.here) {
     g.save();
     const pp = tacRdPolPos(inc, B, warnX),
       pl = pp.ln,
@@ -399,7 +399,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
       '　' +
       (R.warnX > rd.Z + 30 ? '✓ 交通錐與導引' : '✗ 上游沒有預警') +
       '　' +
-      (inc.pol === 2 ? '✓ 警方交管' : inc.pol === 1 ? '… 警方趕赴中' : '✗ 未請警方') +
+      (inc.pol === POL_ST.here ? '✓ 警方交管' : inc.pol === POL_ST.going ? '… 警方趕赴中' : '✗ 未請警方') +
       (R.openN ? '　⚠ 有車停在開放車道' : '') +
       (amUp.length ? '　⚠ ' + amUp.map((u) => u.cs).join('、') + ' 停在作業區或上游，裝載離場較慢' : '') +
       (tacRdAllClosed(rd) ? '　本向全線封閉' : '') +
@@ -471,7 +471,7 @@ function tacRoadPtr(k, inc, x, y, e) {
     else rd.tmaP.a = rd.tmaP.a ? 0 : 20;
     return true;
   }
-  const u = S.units.find((o) => o.id === d.id);
+  const u = findUnit(d.id);
   if (!u) return true;
   if (d.mv) {
     tacRoadPlace(inc, B, u, d.m, d.l);

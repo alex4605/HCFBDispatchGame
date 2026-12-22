@@ -79,7 +79,7 @@ function tacIncidentStep(inc, dt, first, flow) {
     B.roofH -= dt * (ts * 0.004 + 0.0004);
     if (B.roofH <= 0) {
       B.lost += B.roofV;
-      S.rep -= 3 * B.roofV;
+      repLose(3 * B.roofV, '受困者罹難', inc);
       radio(inc, '受理', '屋頂避難民眾 ' + B.roofV + ' 名罹難（評鑑 -' + 3 * B.roofV + '）。');
       B.roofV = 0;
     }
@@ -169,7 +169,7 @@ function tacIncidentStep(inc, dt, first, flow) {
       B.burnt = B.cells.filter((x) => x.ty === 'room' && x.fu < 0.3).length;
       const half = B.burnt > B.R * B.F * 0.5;
       if (half && !inc.train) {
-        S.rep -= 5;
+        repLose(5, '火場燒毀過半', inc);
       }
       if (B.hoax)
         radio(
@@ -202,13 +202,13 @@ function tacIncidentStep(inc, dt, first, flow) {
             (B.burnt ? '，燒毀 ' + B.burnt + ' 室' : '') +
             '。',
         );
-      if (B.st.media) repGain(B.st.media.auto ? 1 : 2);
+      if (B.st.media) repGain(B.st.media.auto ? 1 : 2, '現場聯訪處', inc);
       // 遺體暫置處加分：多分區案件每案只計一次
       if (B.st.morgue && !inc.morgueRep) {
         inc.morgueRep = 1;
         const clash =
           inc.hist && inc.hist.zones && inc.hist.zones.media && inc.hist.zones.media === inc.hist.zones.morgue;
-        if (!clash) repGain(1);
+        if (!clash) repGain(1, '遺體尊嚴處理', inc);
       }
       // 親自指揮的戰術案件：為唯一專案獎金來源（依結案等級、案件等級與親自指揮比例核發，萬元計）
       const pf = tacPlayF(B),
@@ -217,7 +217,7 @@ function tacIncidentStep(inc, dt, first, flow) {
       if (inc.hist && !sec && !inc.train) tacHistLogRecord(inc, B.report0 || tacReport(inc, B));
       B.pf = pf;
       if (rg) {
-        const g = repGain(rg),
+        const g = repGain(rg, '現場指揮評等', inc),
           bn = Math.round(
             { S: 160, A: 110, B: 60, C: 25 }[gd] *
               (1 + (KIND[inc.k].lv || 0) * 0.3) *

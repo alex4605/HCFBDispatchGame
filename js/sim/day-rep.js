@@ -91,6 +91,8 @@ function dayRepDaily() {
   const b = D.b,
     n = dayRepSnap(),
     d = S.day - 1;
+  const why = repWhyList();
+  S.repWhy = {};
   D.b = n;
   if (!b) return;
   const st = statsEnsure().days.find((x) => x.day === d) || { ok: 0, fail: 0 };
@@ -104,6 +106,7 @@ function dayRepDaily() {
     rate: K.n ? Math.round(K.rate * 100) : null,
     rep0: Math.round(b.rep),
     rep1: Math.round(n.rep),
+    why,
     money0: Math.round(b.money),
     money1: Math.round(n.money),
     pub0: Math.round(b.pub),
@@ -111,9 +114,15 @@ function dayRepDaily() {
     pol1: Math.round(n.pol),
     ovh: S.depotAuto && S.depotAuto.day === d ? S.depotAuto.n : 0,
     yr: yr ? { met: yr.met, all: yr.goals.length } : null,
+    ems: null,
     term: null,
     warn: [],
   };
+  const wk = emsWkFresh();
+  if (wk) {
+    const c = emsWkTop(wk)[0];
+    rep.ems = emsWkSum(wk) + (c ? '。最常見原因：' + EMS_WK_CAUSE[c[0]].n : '');
+  }
   const tm = dayRepTerm();
   rep.term = {
     yr: tm.yr,

@@ -120,8 +120,8 @@ function polNeedsAuto(inc) {
 }
 // 轉報 110：手動按鈕與編組／首車自動轉報共用
 function callPol(inc) {
-  if (inc.pol !== 0) return;
-  inc.pol = 1;
+  if (inc.pol !== POL_ST.none) return;
+  inc.pol = POL_ST.going;
   // 國道案件由國道警察負責（各自的協作默契）
   const hwy = KIND[inc.k] && KIND[inc.k].z === 'hiway',
     pk = hwy ? 'hwp' : 'pol';
@@ -301,7 +301,7 @@ function hospFor(x, y, inc) {
 function toHosp(u) {
   // 醫院拒收後改送指定的重度級醫院
   const dh = emsRedirDest(u);
-  const inc = !dh && u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+  const inc = !dh && u.inc != null ? findInc(u.inc) : null;
   const h = dh || hospFor(Math.round(u.x), Math.round(u.y), inc).h;
   return { h, p: h ? chase(baseF(h, 0), u) : null };
 }
@@ -435,7 +435,7 @@ function parkArms(inc) {
   return inc.pk;
 }
 function stagePark(u) {
-  const inc = S.inc.find((i) => i.id === u.inc);
+  const inc = findInc(u.inc);
   if (!inc) return false;
   const pk = parkArms(inc),
     used = new Set(),
@@ -533,10 +533,10 @@ function arrive(u) {
   u.at = S.t;
   u.rtn = 0;
   if (u.lead) {
-    const ic = S.inc.find((i) => i.id === u.inc);
+    const ic = findInc(u.inc);
     if (ic) radio(ic, u.cs, stName(u).replace(/分隊.*$/, '') + '分隊帶隊官隨車到場，率隊進入內圈作業。');
   }
-  const inc = S.inc.find((i) => i.id === u.inc);
+  const inc = findInc(u.inc);
   if (!inc) return;
   statsOnArrive(u, inc);
   const lnSaid = boatArrive(u, inc);

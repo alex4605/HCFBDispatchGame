@@ -182,7 +182,7 @@ function tacSyncFoam(B) {
 let roeOn = false,
   roeScope = 'global';
 function roeCurInc() {
-  return TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
+  return TAC.open ? findInc(TAC.id) : null;
 }
 function roeOpen(scope) {
   const inc = roeCurInc();

@@ -26,7 +26,7 @@ function cxShorePol(inc, why) {
 /** 玩家提早結束岸際搜索 */
 function shoreQuit(inc) {
   if (!inc || inc.k !== 'shore') return false;
-  S.rep -= SHORE_QUIT_REP;
+  repLose(SHORE_QUIT_REP, '提早結束岸際搜索', inc);
   statsRecord(inc, 0, -SHORE_QUIT_REP);
   release(inc, 0);
   S.inc.splice(S.inc.indexOf(inc), 1);

@@ -33,7 +33,7 @@ function tacMajorStep(inc, B, dt) {
           tacEvt(inc, B, 'warn', '受困者墜落（救生氣墊接住）');
         } else {
           B.lost++;
-          S.rep -= 3;
+          repLose(3, '受困者罹難', inc);
           radio(
             inc,
             '安全官',
@@ -50,7 +50,7 @@ function tacMajorStep(inc, B, dt) {
   if (sc === 'crowd') {
     for (const x of B.cells) {
       if (x.crowd > 0.3 && x.vic > 0) x.vh -= dt * 0.0015 * x.crowd;
-      if (inc.pol === 2 && x.crowd > 0.3) x.crowd = Math.max(0.28, x.crowd - dt * 0.008);
+      if (inc.pol === POL_ST.here && x.crowd > 0.3) x.crowd = Math.max(0.28, x.crowd - dt * 0.008);
     }
   }
   if (sc === 'elec' && B.ebx !== undefined) {
@@ -186,7 +186,7 @@ function tacMajorTask(inc, B, q, k, cl, dt) {
     return;
   }
   if (k === 'clear') {
-    cl.crowd = Math.max(0, cl.crowd - dt * 0.025 * Math.min(1.3, q.n / 3) * (inc.pol === 2 ? 1.6 : 1));
+    cl.crowd = Math.max(0, cl.crowd - dt * 0.025 * Math.min(1.3, q.n / 3) * (inc.pol === POL_ST.here ? 1.6 : 1));
     if (cl.crowd <= 0.3) {
       q.task = 'idle';
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '人潮疏導完成，可以進入搜救。');

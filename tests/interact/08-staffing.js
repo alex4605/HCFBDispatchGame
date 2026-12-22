@@ -419,12 +419,15 @@ check(
   snd73,
 );
 
-// 75. 進線音幾通響幾聲（最多 8 聲）；分隊類型（機場、港務、特搜、成德）平面圖有不同的房間；港務人力依車輛數估算；紀錄徽章只顯示未讀
+// 75. 進線音幾通響幾聲（最多 8 聲）；受理台環境音依案件數決定幾支電話、幾個人在講話；分隊類型（機場、港務、特搜、成德）平面圖有不同的房間；港務人力依車輛數估算；紀錄徽章只顯示未讀
 const stn75 = (() => {
   const sb = createAppSandbox({ seed: 75 });
   return sb.run(`(() => {
     const o = {};
     const one = [[0, 0.1, 700], [0.12, 0.1, 880]];
+    const inc0 = S.inc;
+    o.desk = [0, 1, 2, 4, 9].map((n) => { S.inc = Array.from({ length: n }, (_, i) => ({ id: -1 - i, k: 'mfire' })); const a = sirenAmbMap(); return a.phones + '/' + a.desk; }).join(' ');
+    S.inc = inc0;
     o.rings = [1, 2, 3, 12].map((n) => sfxCallNotes(one, n).length / one.length);
     const idx = (n) => SPOT.findIndex((s) => s.n === n);
     o.kinds = ['機場', '港務一', '特一', '成德', '苓和'].map((n) => stnKind(idx(n)));
@@ -439,6 +442,7 @@ const stn75 = (() => {
     o.port = [pc.staff, pc.on];
     o.ok =
       o.rings.join() === '1,2,3,8' &&
+      o.desk === '0/0.4 0/1 1/2 3/4 3/5' &&
       o.kinds.join() === 'air,port,usar,hq,' &&
       new Set(o.gym).size === 5 &&
       pc.staff > 0 && pc.on > 0 &&

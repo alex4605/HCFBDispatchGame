@@ -361,7 +361,7 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
       tv = TAC.tv[q.u],
       hd = tv ? (tv.vert ? -Math.PI / 2 : Math.PI) : 0,
       vl = tv ? tv.len : 40,
-      uu = S.units.find((y) => y.id === q.u),
+      uu = findUnit(q.u),
       plat = !!(uu && TAC_VSTYLE[uu.code] === 'platform'),
       w = q.task === 'roofres' ? mid[q.lside] : q.task === 'roof' ? tacDoor(G, q.lside) : tacWinPt(G, q.lc, q.lside);
     const [bx, by] = tacLadBase(q, tp),

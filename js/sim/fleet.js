@@ -169,7 +169,7 @@ function fleetStep(dt) {
         msg = '備用車 ' + r.cs + ' 頂替送修中的 ' + p.cs + ' 恢復待命';
       }
     } else if (r.rsv === 2) {
-      const p = S.units.find((x) => x.id === r.sub);
+      const p = findUnit(r.sub);
       if (!p || p.gone) {
         r.rsv = 0;
         r.sub = null;
@@ -197,7 +197,7 @@ function fleetReplaceCost(u) {
 
 /** 車隊管理動作 */
 function fleetAct(act, id) {
-  const u = S.units.find((x) => x.id === id);
+  const u = findUnit(id);
   if (!u || !fleetCounted(u)) return false;
   const busy = u.st !== 'idle' && !(u.st === 'oos' && u.oosReason !== '事故大修');
   if (busy && act !== 'scrap') {

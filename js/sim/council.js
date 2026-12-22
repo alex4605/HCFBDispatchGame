@@ -39,14 +39,14 @@ function councilWeek(lo, hi) {
 /** 換日後呼叫：評鑑淡化、承諾追蹤、質詢逾期、每週出週報 */
 function councilDaily() {
   const C = councilEnsure();
-  if (S.rep > 100) S.rep -= (S.rep - 100) * REP_FADE;
+  if (S.rep > 100) repLose((S.rep - 100) * REP_FADE, '高評鑑自然回落');
   // 承諾增設分隊：兌現或跳票
   const P = C.promise;
   if (P) {
     if (S.nst >= P.n) {
       C.promise = null;
       polAdd(3);
-      S.rep += 4;
+      repAdd(4, '兌現設隊承諾');
       councilNote(
         '兌現承諾：' + (SPOT[P.n - 1] ? SPOT[P.n - 1].n + '分隊' : '新分隊') + '如期成立',
         '議會關係 +3、評鑑 +4',
@@ -131,7 +131,7 @@ function councilAnswer(k, auto) {
     msg = '局長承諾 ' + CWK_PROMISE_D + ' 天內增設分隊（議會關係 +2）';
   } else if (k === 'rpt') {
     const okRep = S.rep >= 120;
-    S.rep = Math.max(0, S.rep - 5);
+    repLose(5, '提出政績報告');
     polAdd(okRep ? 2 : -1);
     R.ans = 'rpt';
     msg = okRep
@@ -171,7 +171,7 @@ function spbRequest() {
   const Q = spbQuote();
   if (!Q.ok) return false;
   const C = councilEnsure();
-  S.rep -= SPB_COST;
+  repLose(SPB_COST, '申請特別預算');
   S.money += Q.amt;
   acctLog('special', Q.amt);
   C.spb = { day: S.day, amt: Q.amt };

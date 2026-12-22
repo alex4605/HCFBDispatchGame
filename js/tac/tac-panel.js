@@ -317,13 +317,13 @@ function tacSideHTML(inc) {
       '毒化災應變隊',
       !inc.epa
         ? '<button data-tepa="1">呼叫毒化災應變隊</button>'
-        : inc.epa === 1
+        : inc.epa === EPA_ST.muster
           ? '集結中 ' + tacRF(inc.epaT)
-          : inc.epa === 2
+          : inc.epa === EPA_ST.going
             ? '前往中 ' + tacRS(inc.epaT)
             : '<b style="color:var(--grn)">已到場</b>',
     );
-    if (inc.epa > 0) h += portraitEpaHTML(inc, B, { compact: 1 });
+    if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, B, { compact: 1 });
     if (B.wind && !tacCbOn(B)) h += rw('風向', B.wind.nm);
     h += tacCbHTML(inc, B);
     h += '</div>';
@@ -661,7 +661,7 @@ function tacSideHTML(inc) {
   // 傷患集結與後送
   const cnt = { red: 0, yellow: 0, green: 0 };
   for (const p of B.pts) cnt[p.sev]++;
-  const amb = onScene(inc).filter((u) => u.code === '91' && u.st === 'work'),
+  const amb = onScene(inc).reduce((a, u) => a + (u.st === 'work' ? ambSeats(u) : 0), 0),
     ambF = tacAmbFree(inc, B);
   h +=
     '<div class="hd mt">傷患集結與後送</div><div class="row" style="padding:2px 0;flex-wrap:wrap;gap:6px"><span>' +
@@ -672,11 +672,11 @@ function tacSideHTML(inc) {
     '</span> <span class="tag" style="background:var(--grn)">綠 ' +
     cnt.green +
     '</span></span>' +
-    '<span class="sub">救護車 可用 ' +
+    '<span class="sub">救護車還能載 ' +
     ambF +
-    ' / 在場 ' +
-    amb.length +
-    ' · 已送醫 ' +
+    ' / 全部 ' +
+    amb +
+    ' 人 · 已送醫 ' +
     B.tx +
     (B.noTx ? ' · 免送醫 ' + B.noTx : '') +
     '</span>' +
@@ -753,7 +753,7 @@ function tacSideHTML(inc) {
 }
 
 function tacUI() {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   const tacEl = $('tac');
   const mp = TAC.mPane || '';

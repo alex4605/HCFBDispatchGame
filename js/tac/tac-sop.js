@@ -241,19 +241,19 @@ function tacAlerts(inc, B) {
         '現場尚未斷電（' + (inc.pow === 1 ? '電力公司前往斷電中' : '請於側欄通知斷電') + '）：帶電區禁止射水或進入軌道',
     });
   if (
-    (B.traf && inc.pol < 2 && !B.traf.ok) ||
-    (B.sc && B.sc.k === 'crowd' && B.cells.some((x) => x.crowd > 0.5) && inc.pol < 2)
+    (B.traf && inc.pol < POL_ST.here && !B.traf.ok) ||
+    (B.sc && B.sc.k === 'crowd' && B.cells.some((x) => x.crowd > 0.5) && inc.pol < POL_ST.here)
   )
     out.push({
       lv: 'warn',
-      tx: '現場待警方支援交通管制／人潮疏導（' + (inc.pol === 1 ? '警方趕赴中' : '建議請求 110 支援') + '）',
+      tx: '現場待警方支援交通管制／人潮疏導（' + (inc.pol === POL_ST.going ? '警方趕赴中' : '建議請求 110 支援') + '）',
     });
-  if (B.dwn && B.dwn.r > 0.05 && inc.pol < 2 && B.dwn.mode !== 'evac')
+  if (B.dwn && B.dwn.r > 0.05 && inc.pol < POL_ST.here && B.dwn.mode !== 'evac')
     out.push({
       lv: 'warn',
       tx:
         '化學品往下風處飄散：下風處民眾疏散需警方協助管制（' +
-        (inc.pol === 1 ? '警方趕赴中 ' + tacRS(inc.polT) : '請轉報 110') +
+        (inc.pol === POL_ST.going ? '警方趕赴中 ' + tacRS(inc.polT) : '請轉報 110') +
         '），警方到場前只能就地避難',
     });
   if (B.hyd && !tacHydOK(inc, B) && B.sq.some((q) => q.ty === 'pump') && B.cells.some((x) => x.h > 0.05))

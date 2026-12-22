@@ -125,9 +125,9 @@ function dExternal(inc) {
   h +=
     fh('ext', '外部支援', 1) + '<div class="row" style="padding:0;gap:6px;justify-content:flex-start;flex-wrap:wrap">';
   h +=
-    inc.pol === 0
+    inc.pol === POL_ST.none
       ? '<button data-ext="pol"' + (inc.rev && Kx.pol ? ' class="on"' : '') + '>轉報 110</button>'
-      : inc.pol === 1
+      : inc.pol === POL_ST.going
         ? '<span class="tag" style="background:var(--amb)">警方出動中 ' + Math.ceil(inc.polT) + ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">警方已到場</span>';
   h +=
@@ -141,16 +141,16 @@ function dExternal(inc) {
     ? '<button data-ext="epa"' +
       (EPA_K(inc.k) ? ' class="on"' : '') +
       ' title="環境部毒化災應變隊：所有案件皆可主動呼叫，集結約 5～8 分鐘，精通化物辨識、氣體偵檢、止漏與除污">呼叫毒化災應變隊</button>'
-    : inc.epa === 1
+    : inc.epa === EPA_ST.muster
       ? '<span class="tag" style="background:#7f77dd;color:#fff">毒化隊集結中 ' + fmt(inc.epaT) + '</span>'
-      : inc.epa === 2
+      : inc.epa === EPA_ST.going
         ? '<span class="tag" style="background:#7f77dd;color:#fff">毒化隊前往中 ' + Math.ceil(inc.epaT) + ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">毒化災應變隊已到場</span>';
   if (EPA_K(inc.k) && !inc.epa)
     h += '<span class="sub">建議呼叫毒化災應變隊（集結約 5～8 分鐘，精通化物辨識、止漏與除污）</span>';
   if (Kx.defl && !inc.defl && !inc.train) h += '<button data-defl="1">轉報' + Kx.defl + '</button>';
   if (Kx.police) h += '<span class="sub">本案由警方轉報，現場已有警力</span>';
-  if (inc.rev && Kx.pol && inc.pol < 2) {
+  if (inc.rev && Kx.pol && inc.pol < POL_ST.here) {
     const citPre = tacIsCitKind(inc.k);
     const preMsg =
       inc.k === 'dv'
@@ -186,11 +186,11 @@ function dExternal(inc) {
             : '<span class="tag" style="background:#3a3a35;color:var(--fg2)">急救先鋒無響應／已解除</span>';
     // Doctor Car／MSU：由分流護理師向醫院請求，玩家無法主動派遣
     const dcTag = (v, t, nm, col) =>
-      v === 1
+      v === DOC_ST.going
         ? '<span class="tag" style="background:' + col + '">' + nm + ' 前往中 ' + Math.ceil(t || 0) + ' 秒</span>'
-        : v === 2
+        : v === DOC_ST.here
           ? '<span class="tag" style="background:var(--grn)">' + nm + ' 到場</span>'
-          : v === -1
+          : v === DOC_ST.busy
             ? '<span class="tag" style="background:#3a3a35;color:var(--fg2)">' + nm + ' 無法支援</span>'
             : '';
     h += dcTag(inc.dc, inc.dcT, '🩺 Doctor Car', '#be185d') + dcTag(inc.msu, inc.msuT, '🧠 MSU', '#7c3aed');
@@ -327,7 +327,7 @@ function dPackages(inc, d) {
       '<div class="pkg"><button data-arrsend="1" style="grid-column:1/-1;border-color:var(--grn)"' +
       (av[0] === 0 ? ' disabled' : '') +
       ' title="在局本部「救災救護指揮中心」可自訂各案類 ARR"><b>依 ARR 派遣</b> <span class="sub">' +
-      esc(arrName(ak)) +
+      esc(ARR_VIRT[ak] ? arrName(ak) : caseNm(inc)) +
       (cus ? '（自訂）' : '') +
       '</span><br><span class="sub">' +
       esc(arrText(al)) +

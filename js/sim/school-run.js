@@ -16,7 +16,7 @@ function trainStart(lv) {
   if (L.secs) inc.pm.secs = L.secs;
   if (L.tfl) inc.tfl = L.tfl.slice();
   if (L.epa) {
-    inc.epa = 3;
+    inc.epa = EPA_ST.here;
     inc.epaTr = 1;
     inc.epaB = epaBase();
   }
@@ -142,7 +142,7 @@ function trainStart(lv) {
 function trainEnd(why) {
   const lv = TRAIN.lv;
   const L = lv ? TRAIN_LV[lv - 1] : null;
-  const inc = S.inc.find((i) => i.id === TRAIN.inc);
+  const inc = findInc(TRAIN.inc);
   if (TAC.open && TAC.id === TRAIN.inc) tacClose(why);
   if (inc) {
     release(inc, 0);
@@ -159,7 +159,7 @@ function trainEnd(why) {
 // 每幀：車到場後自動進入戰術指揮、檢查目標、失敗條件
 function trainStep() {
   if (!TRAIN.inc) return;
-  const inc = S.inc.find((i) => i.id === TRAIN.inc);
+  const inc = findInc(TRAIN.inc);
   if (!inc) {
     TRAIN.inc = null;
     return;
@@ -376,12 +376,15 @@ function trainCoach(inc, B) {
   if (!B.trAtk) {
     const p = pick('pump', '幫浦組');
     if (p) return '① ' + p;
+    if (tacBarMouse() && TAC.ord !== 'attack')
+      return '② 右鍵點畫面中冒火的房間，選最上面的「入室攻擊」：小組會拉水線進屋壓制火勢。';
     if (TAC.ord !== 'attack') return '② 在指令列按「入室攻擊」（快捷鍵 A）。';
     return '③ 點畫面中冒火的房間：小組會拉水線進屋壓制火勢。';
   }
   if (!B.trSrch) {
     const p = pick('resc', '救助組');
     if (p) return '④ 很好，水線已進攻。接著' + p;
+    if (tacBarMouse() && TAC.ord !== 'search') return '⑤ 右鍵點有門的房間，選「初期搜索」；搜完會自動往同層下一間找。';
     if (TAC.ord !== 'search') return '⑤ 按「初期搜索」（快捷鍵 S）。';
     return '⑥ 點有門的房間開始搜索；搜完會自動往同層下一間找。';
   }

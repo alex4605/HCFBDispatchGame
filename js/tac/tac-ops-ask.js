@@ -30,7 +30,7 @@ function tacAmbReq(inc, B, quiet) {
 const tacAmbFree = (inc, B) =>
   onScene(inc)
     .filter((u) => isAmb(u) && u.st === 'work' && !tacStnBusy(B, u.id) && !u.load)
-    .reduce((a, u) => a + (u.code === '95' ? 3 : 1), 0);
+    .reduce((a, u) => a + ambSeats(u), 0);
 // 現場民眾：剛到場時有避難出來的住戶或管理員可詢問屋內資訊（答案可能不完全正確）
 const TAC_ASK = [
   { k: 'who', q: '裡面還有人嗎？在哪裡？' },

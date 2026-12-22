@@ -107,6 +107,8 @@ button.hand:hover{background:#234f40}
 .tih{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline}
 .tih .go{color:var(--amb)}.tih .no{color:var(--red)}
 .tif{display:flex;flex-wrap:wrap;gap:1px 12px;color:var(--fg2)}
+/* 滑鼠操作：說明列固定高度，滑過不同指令時下方按鈕與平面圖不會跳動 */
+@media (hover:hover) and (pointer:fine) and (min-width:761px){.tinfo.tfix{height:56px;box-sizing:border-box}.tfix .tidesc{overflow-y:auto}}
 .tif i{font-style:normal;color:var(--fg3);font-size:10px;margin-right:3px}
 .tgrps{display:flex;flex-wrap:wrap;gap:3px;flex:none}
 .tgrp{display:flex;flex-wrap:wrap;gap:2px;align-items:center;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:5px;padding:2px 3px}
@@ -433,6 +435,26 @@ button.hand:hover{background:#234f40}
  /* 頂欄：總指揮總覽按鈕只留圖示與名稱 */
  #tacTop .th-ov i{display:none}
 }
+/* 右鍵選單 */
+#tacMenu{position:fixed;z-index:96;min-width:210px;max-width:300px;padding:5px;background:var(--pnl);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow-lg);font-size:13px}
+#tacMenu[hidden]{display:none}
+#tacMenu button{display:flex;align-items:center;gap:7px;width:100%;padding:5px 8px;border:0;border-radius:5px;background:none;color:var(--fg);text-align:left;font-size:13px;line-height:1.3}
+#tacMenu button:hover,#tacMenu button:focus-visible{background:var(--pnl2)}
+#tacMenu button.def{background:color-mix(in srgb,var(--amb) 22%,transparent);font-weight:600}
+#tacMenu button.def:hover{background:color-mix(in srgb,var(--amb) 36%,transparent)}
+#tacMenu .emo{flex:none;width:18px;font-style:normal;text-align:center}
+#tacMenu button span{flex:1}
+#tacMenu small{color:var(--fg2);font-size:11px;font-weight:400}
+.tgrps.pcfold{display:none}
+.tinfo>.tb-minbtn{margin-left:auto;align-self:center;flex:none}
+.tmn-s{position:relative}
+.tmn-s.on>button{background:var(--pnl2)}
+.tmn-fly{display:none;position:absolute;left:100%;top:-6px;z-index:1;width:max-content;min-width:170px;max-width:280px;padding:5px;background:var(--pnl);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--shadow-lg)}
+.tmn-s.on>.tmn-fly{display:block}
+.tmn-fly.lft{left:auto;right:100%}
+.tmn-t{display:flex;justify-content:space-between;gap:10px;padding:3px 8px 6px}
+.tmn-t span{color:var(--fg2);font-size:12px}
+.tmn-no{padding:3px 8px;color:var(--fg2);font-size:11.5px;line-height:1.45}
 /* 雙指縮放後的倍率／還原鈕 */
 #tacZoomBtn{position:absolute;top:8px;right:8px;z-index:5;min-height:32px;padding:4px 10px;font-size:12px;font-weight:600;border-radius:8px;background:rgba(15,23,42,.88);border:1px solid #38bdf8;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #tacZoomBtn[hidden]{display:none}

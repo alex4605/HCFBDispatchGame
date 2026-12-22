@@ -27,7 +27,7 @@ const gear97 = (() => {
       const inc = makeInc(k, cP[0], cP[1], 'city', true, { ax: cP[1][0], ay: cP[1][1], F: {} }, {});
       const v = S.units.find((x) => x.st === 'idle'), old = { ...v };
       Object.assign(v, { code, st: 'work', inc: inc.id, vstats: { ...v.vstats, ...vs } });
-      inc.rev = 1; inc.ph = 1; inc.epa = 0; inc.work = 0.01; S.inc.push(inc); reindex();
+      inc.rev = 1; inc.ph = 1; inc.epa = EPA_ST.none; inc.work = 0.01; S.inc.push(inc); reindex();
       const n = inc.need.reduce((a, g) => a + g.n, 0);
       stepProgress(inc, 0.01, v, n, n, 1, 1, 1, true, false, false);
       const r = (inc.work - 0.01) / 0.01;

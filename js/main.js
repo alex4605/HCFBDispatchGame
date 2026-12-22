@@ -202,7 +202,7 @@ function dirty() {
 function selInc(id) {
   sel = id;
   selU = null;
-  const o = /** @type {any} */ (S.inc.find((x) => x.id === sel) || S.duties.find((x) => x.id === sel));
+  const o = /** @type {any} */ (findInc(sel) || S.duties.find((x) => x.id === sel));
   if (o) {
     if (scMode === 'map' && S.inc.includes(o) && !o.wf) flyTo(o);
     else center(o);

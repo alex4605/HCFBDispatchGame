@@ -39,7 +39,7 @@ function detailHTML() {
   // 提示列固定輸出（無訊息時隱藏），避免它出現或消失時把後面的節點整排往後擠、打斷輸入中的欄位
   const mm = '<div class="note"' + (msg ? '' : ' hidden') + '>' + esc(msg) + '</div>';
   if (selU) {
-    const u = S.units.find((x) => x.id === selU);
+    const u = findUnit(selU);
     if (u) return mm + unitHTML(u);
   }
   // 分隊平面圖：選了案件、車輛或其他地點就不再顯示
@@ -55,7 +55,7 @@ function detailHTML() {
   if (mr) return mrHTML(mr, mm);
   const dy = S.duties.find((x) => x.id === sel);
   if (dy) return dutyDetailHTML(dy, mm);
-  const inc = S.inc.find((x) => x.id === sel);
+  const inc = findInc(sel);
   if (!inc)
     return (
       mm +
@@ -205,7 +205,7 @@ function detailHTML() {
       h += dLang(inc);
       if (inc.tcert) h += portraitTcertHTML(inc);
       if (inc.pio > 0 && !ohcaPioPre) h += portraitPioneerHTML(inc);
-      if (inc.epa > 0) h += portraitEpaHTML(inc, inc.tac);
+      if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
       h += logHTML(inc);
     }
     h += dExternal(inc);
@@ -255,7 +255,7 @@ function dutyDetailHTML(dy, mm) {
     (dy.unit ? '' : ' · 應派時限 ' + fmt(dy.left)) +
     '</div>';
   if (dy.unit) {
-    const u = S.units.find((x) => x.id === dy.unit);
+    const u = findUnit(dy.unit);
     h +=
       '<div class="sub">執行中：' +
       (u ? u.cs : '') +
@@ -304,9 +304,9 @@ function detailRevealed(inc, d, fw) {
           TB.sq.find((x) => x.mil),
         ),
       });
-    else if (inc.drill && inc.pol >= 2 && !(TB && TB.rtf)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
+    else if (inc.drill && inc.pol >= POL_ST.here && !(TB && TB.rtf)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
   }
-  if (inc.epa > 0) h += portraitEpaHTML(inc, inc.tac);
+  if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
   if (scMeta && scMeta.sc === 'eod') h += portraitEodHTML(inc, inc.tac);
   if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);

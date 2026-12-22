@@ -187,6 +187,7 @@ function radioFormatStrat(cs, s, urg) {
 
 // opt.raw：不套格式直接記錄（安民出勤指令、單位複誦）；opt.urg：額外指定緊急度
 function radio(inc, cs, s, opt) {
+  if (inc.train) s = String(s || '').replace(/（評鑑 [+-][\d.]+）/g, ''); // 訓練不計評鑑
   const isCC = cs === '受理' || cs === CC_CALLSIGN;
   const inTac = TAC.open && TAC.id === inc.id;
   const raw = !!(opt && opt.raw);

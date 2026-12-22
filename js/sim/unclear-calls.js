@@ -34,7 +34,17 @@ function unclearSpawn(inc, d) {
     }
   }
   if (d.disguise) inc.nm = pick(d.disguise);
+  // 說是叫不醒、無意識的惡作劇：需求和真的案件一樣要 ALS，不能從派遣建議看出是假的
+  if (d.call === 'prank' && /叫不醒|無意識/.test(inc.nm)) inc.need = mkItems('ems', 1, 1);
   pm.kidRel = pick(['阿嬤', '阿公', '媽媽', '爸爸']);
+}
+
+/** 此刻對外的案名：到場查明前只講報案人說的，不洩漏是惡作劇或謊報 @param {any} inc */
+function caseNm(inc) {
+  const d = KIND[inc.k];
+  if (!d) return inc.nm || '案件';
+  if (d.disguise) return inc.nm || (inc.rev ? d.n : d.disguise[0]);
+  return inc.rev ? inc.nm || d.n : d.n;
 }
 
 /**
@@ -240,7 +250,7 @@ function unclearReveal(inc, u) {
   if (d.prank) {
     inc.nm = d.n;
     inc.dur = Math.min(inc.dur, 6);
-    inc.need = inc.need.slice(0, 1);
+    inc.need = mkItems('ems', 1, 0, ['擔架']); // 沒有人病危，不必再等 ALS
     radio(
       inc,
       u.cs,

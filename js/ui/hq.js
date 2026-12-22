@@ -3,7 +3,6 @@
 const HQ_ID = -9;
 let hqTab = 'cc';
 /** @type {number | null} */
-let hqSecOpenId = null;
 /** @type {number | null} */
 let hqLastBuy = null;
 // 管理畫面暫停：秘書室（捐贈）、購車分頁與改裝車庫開著時，預設停止遊戲時間；玩家可切換為「時間持續」並記住設定
@@ -610,7 +609,7 @@ function hqVehGridHTML(kind) {
     us = S.ix.bySt[si] || [],
     cnt = (c) => us.filter((u) => u.code === c).length;
   let h = '';
-  const nu = hqLastBuy != null && S.units.find((u) => u.id === hqLastBuy);
+  const nu = hqLastBuy != null && findUnit(hqLastBuy);
   if (nu && vehSupports(nu.code))
     h +=
       '<div class="hqnew"><span>🚒 已增購 <b class="mono">' +

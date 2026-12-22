@@ -177,9 +177,17 @@ function tacCmdHTML(inc, B) {
         : '') +
       '</div>';
   return (
-    '<div class="tinfo">' +
+    '<div class="tinfo' +
+    (tacBarHidden() ? '' : ' tfix') +
+    '">' +
     tacCmdInfo(B, qs, why) +
+    (tacBarMouse()
+      ? '<button data-tcmdbar="1" class="tb-minbtn" title="平面圖上按右鍵就能下同樣的指令">' +
+        (tacBarHidden() ? '▴ 展開指令列' : '▾ 收合指令列') +
+        '</button>'
+      : '') +
     '</div><div class="tgrps' +
+    (tacBarHidden() ? ' pcfold' : '') +
     (TAC.mAll ? '' : ' mfold') +
     '">' +
     h +
@@ -363,13 +371,16 @@ function tacCmdInfo(B, qs, why) {
   sel = '<div class="tisel">' + sel + '</div>';
   if (!o) {
     const tip = !qs.length
-      ? '先選小組：點看板上的牌、畫面上的人員或按 1–9；拖曳可框選多組；左鍵點房間可查看房況'
+      ? '先選小組：點看板上的牌、畫面上的人員或按 1–9；拖曳可框選多組；滑鼠停在房間上可看房況'
       : TAC.hord === 'evac'
         ? '⚠ 全員撤出：所有入室小組立即撤出建物，人員清點'
-        : '點下方指令（<b class="otg">◎</b> 需點目標、<b class="onw">⚡</b> 立即執行）；未選指令時，左鍵房間看房況，右鍵或雙擊下智慧預設指令';
+        : tacBarHidden()
+          ? '在平面圖上右鍵點房間或道路下指示，最上面是推薦行動；右鍵點小組牌＝換裝、RIT 等不用選地點的指令'
+          : '點下方指令（<b class="otg">◎</b> 需點目標、<b class="onw">⚡</b> 立即執行）' +
+            (TAC.touch ? '；未選指令時，點房間看房況、點兩下下預設行動' : '；或直接在平面圖上右鍵點房間或道路');
     let sg = '';
     if (qs.length === 1 && qs[0].task === 'idle') {
-      const ic = S.inc.find((i) => i.id === TAC.id),
+      const ic = findInc(TAC.id),
         s = ic && tacSuggest(ic, B, qs[0]);
       if (s) sg = ' <button data-tsug="1" class="sugb">💡 建議：' + esc(s[3]) + '</button>';
     }

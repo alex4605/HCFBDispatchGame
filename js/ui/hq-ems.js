@@ -229,7 +229,7 @@ function hqEmsEvalHTML() {
   }
   h += '</div>';
 
-  h += hqEmsFuListHTML();
+  h = hqEmsWkHTML() + h;
   const rows = hqEmsEvalFilter === 'all' ? ev.log : ev.log.filter((r) => r.grade === hqEmsEvalFilter);
   h +=
     '<div class="ems-eval-hd"><span class="sub">累計評核 ' +
@@ -288,67 +288,119 @@ function hqEmsEvalHTML() {
   return h;
 }
 
-/** 追蹤中與近期回報的個案（評鑑清單只顯示最近 30 件，追蹤結果另列） */
-function hqEmsFuListHTML() {
-  const F = S.emsFu;
-  if (!F || (!F.q.length && !F.log.length)) return '';
-  let h = '<div class="ems-fu-box"><div class="shopg">個案追蹤（' + F.q.length + ' / ' + EMS_FU_MAX + '）</div>';
-  for (const x of F.q)
+/** 和上週比較的小字；up 為數字越大越好 */
+function hqEmsWkCmp(now, prev, unit, up) {
+  if (prev == null) return '';
+  const d = now - prev;
+  const col = !d ? 'var(--fg2)' : d > 0 === up ? 'var(--grn)' : 'var(--red)';
+  return (
+    ' <i style="color:' + col + '">（上週 ' + prev + unit + (d ? (d > 0 === up ? '，進步' : '，退步') : '') + '）</i>'
+  );
+}
+
+/** 一週檢討的內容；prev 為前一週（沒有則不比較） */
+function hqEmsWkBody(w, prev, links) {
+  const avg = (x) => (x && x.arrN ? Math.round(x.arr / x.arrN) : null);
+  let h =
+    '<div class="ems-wk-n"><span>康復 <b style="color:var(--grn)">' +
+    w.good +
+    '</b></span><span>部分恢復 <b style="color:var(--amb)">' +
+    w.part +
+    '</b></span><span>不良 <b style="color:var(--red)">' +
+    w.bad +
+    '</b></span></div>' +
+    '<div class="sub">康復率 ' +
+    emsWkPct(w) +
+    '%' +
+    hqEmsWkCmp(emsWkPct(w), prev ? emsWkPct(prev) : null, '%', true) +
+    (avg(w) == null ? '' : ' · 平均到場 ' + avg(w) + ' 秒' + hqEmsWkCmp(avg(w), avg(prev), ' 秒', false)) +
+    (w.n < 4 || (prev && prev.n < 4) ? ' · 件數少，僅供參考' : '') +
+    '</div>';
+  const top = emsWkTop(w).slice(0, 3);
+  if (!top.length) return h + '<div class="sub">全部康復，沒有要改善的地方。</div>';
+  h += '<div class="sub ems-wk-t">沒有完全康復的原因（一件可能有好幾個）</div>';
+  for (const [k, n] of top) {
+    const c = EMS_WK_CAUSE[k];
     h +=
-      '<div class="sub">⏳ ' +
-      emsEsc(x.r ? x.r.name : '#' + x.id) +
-      ' · Day ' +
-      x.due +
-      ' 回報 <button class="ems-clrbtn" data-emsfu="del:' +
-      x.id +
-      '">取消</button></div>';
-  for (const l of F.log.slice(0, 5)) {
-    const col = emsFuColor(l.fu.good);
-    h +=
-      '<div class="sub"><b style="color:' +
-      col +
-      '">●</b> ' +
-      emsEsc(l.name) +
-      '（Day ' +
-      l.day0 +
-      ' · ' +
-      emsEvalTierOf(l.grade).label +
-      '）：' +
-      emsEsc(l.fu.txt) +
+      '<div class="ems-wk-c"><div><b>' +
+      c.n +
+      '</b> ' +
+      n +
+      ' 件' +
+      hqEmsWkCmp(n, prev ? prev.cz[k] || 0 : null, ' 件', false) +
+      '<br><span class="sub">' +
+      c.tip +
+      '</span></div>' +
+      (links && c.go
+        ? '<button ' + (c.go === 'tree' ? 'data-emstree="open"' : 'data-hqtab="' + c.go + '"') + '>' + c.b + '</button>'
+        : '') +
       '</div>';
   }
+  return h;
+}
+
+/** 每週救護品質檢討：最近一週、進行中的一週與較早的紀錄 */
+function hqEmsWkHTML() {
+  const K = emsWkEnsure();
+  const F = emsFuEnsure();
+  const L = K.list;
+  const left = Math.max(1, EMS_WK_LEN - ((S.day || 1) - K.d0));
+  const range = (w) => '第 ' + w.d0 + '～' + w.d1 + ' 天';
+  let h = '<div class="ems-fu-box"><div class="shopg">每週救護品質檢討</div>';
+  if (L.length) h += '<b>' + range(L[0]) + '</b>' + hqEmsWkBody(L[0], L[1], true);
+  h +=
+    '<div class="sub">OHCA、心肌梗塞、中風與重大外傷會自動追蹤到院後的結果。本週已知結果 ' +
+    K.cur.n +
+    ' 件、等待中 ' +
+    F.q.length +
+    ' 件，' +
+    left +
+    ' 天後出下一份檢討。</div>';
+  if (F.log.length) {
+    h += '<details><summary class="sub">最近的個案結果</summary>';
+    for (const l of F.log.slice(0, 8))
+      h +=
+        '<div class="sub"><b style="color:' +
+        emsFuColor(l.fu.good) +
+        '">●</b> ' +
+        emsEsc(l.name) +
+        '（第 ' +
+        l.day0 +
+        ' 天）：' +
+        emsEsc(l.fu.txt) +
+        '</div>';
+    h += '</details>';
+  }
+  for (let i = 1; i < L.length; i++)
+    h +=
+      '<details><summary class="sub">' +
+      range(L[i]) +
+      ' · 康復率 ' +
+      emsWkPct(L[i]) +
+      '%</summary>' +
+      hqEmsWkBody(L[i], L[i + 1], false) +
+      '</details>';
   return h + '</div>';
 }
 
-/** 評鑑紀錄的「追蹤後續」按鈕與結果 */
+/** 評鑑紀錄的到院後結果 */
 function hqEmsFuHTML(r) {
-  if (r.fu) {
-    const col = emsFuColor(r.fu.good);
-    return (
-      '<div class="ems-fu" style="border-color:' +
-      col +
-      '"><b style="color:' +
-      col +
-      '">後續（Day ' +
-      r.fu.day +
-      '）</b> ' +
-      emsEsc(r.fu.txt) +
-      '<br><span class="sub">關鍵：' +
-      emsEsc(r.fu.why) +
-      '</span></div>'
-    );
-  }
-  if (r.fuDue)
-    return (
-      '<div class="ems-fu-row"><span class="sub">追蹤中 · Day ' +
-      r.fuDue +
-      ' 回報</span><button class="ems-clrbtn" data-emsfu="del:' +
-      r.id +
-      '">取消</button></div>'
-    );
-  if (emsFuCan(r))
-    return '<div class="ems-fu-row"><button class="ems-clrbtn" data-emsfu="add:' + r.id + '">追蹤後續</button></div>';
-  return '';
+  if (r.fuDue) return '<div class="ems-fu-row"><span class="sub">到院結果第 ' + r.fuDue + ' 天得知</span></div>';
+  if (!r.fu) return '';
+  const col = emsFuColor(r.fu.good);
+  return (
+    '<div class="ems-fu" style="border-color:' +
+    col +
+    '"><b style="color:' +
+    col +
+    '">到院後（第 ' +
+    r.fu.day +
+    ' 天）</b> ' +
+    emsEsc(r.fu.txt) +
+    '<br><span class="sub">關鍵：' +
+    emsEsc(r.fu.why) +
+    '</span></div>'
+  );
 }
 
 /** 本醫囑能力門檻是否高於全市 EMT-P 能力值 */

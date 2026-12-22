@@ -8,7 +8,7 @@
 const TAC_HIST_ART_NOM = { icp: 16, treat: 24, rehab: 16, air: 14, morgue: 16, media: 22 };
 
 function tacHistArtInc() {
-  return S && S.inc && TAC.id ? S.inc.find((i) => i.id === TAC.id) : null;
+  return S && S.inc && TAC.id ? findInc(TAC.id) : null;
 }
 
 // 繪製站點實景：(cx, cy) 為佔地中心（像素），wm 為佔地寬（公尺）；回傳 false 表示無此素材

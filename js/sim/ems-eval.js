@@ -78,6 +78,8 @@ function emsEvaluateCase(inc, ok, opt) {
 
   /** @type {string[]} */
   const factors = [];
+  /** @type {string[]} 可以改善的原因（EMS_WK_CAUSE 的鍵），供每週救護品質檢討統計 */
+  const cz = [];
   let score = 64;
   /** @type {{ id: string, name: string, sev: number } | null} */
   let err = null;
@@ -112,6 +114,7 @@ function emsEvaluateCase(inc, ok, opt) {
     if (arr > 0) {
       const pts = arr <= T[0] ? T[4] : arr <= T[1] ? T[5] : arr <= T[2] ? T[6] : arr > T[3] ? T[7] : 0;
       score += pts;
+      if (pts < 0) cz.push('late');
       factors.push(
         (isCrit ? '危急個案' : '') +
           (pts >= T[5] ? '到場迅速' : pts > 0 ? '到場時效尚可' : pts < 0 ? '到場偏慢' : '到場時效普通') +
@@ -131,6 +134,7 @@ function emsEvaluateCase(inc, ok, opt) {
         factors.push('EMT-P 到場執行高級救命術');
       } else {
         score -= 14;
+        cz.push('noAls');
         factors.push('危急案缺乏 EMT-P 支援');
       }
     }
@@ -170,7 +174,7 @@ function emsEvaluateCase(inc, ok, opt) {
           factors.push('找出可逆病因（疑似' + c.n + '）並對因給藥');
         } else if (c.rev) factors.push('研判疑似' + c.n + '，但未核定對應藥物，無法對因處置');
       }
-      if (inc.dc === 2 && (g.k === 'high' || g.k === 'mid')) {
+      if (inc.dc === DOC_ST.here && (g.k === 'high' || g.k === 'mid')) {
         score += 3;
         factors.push('Doctor Car 投入救活度' + g.n + '的個案');
       }
@@ -180,6 +184,7 @@ function emsEvaluateCase(inc, ok, opt) {
       }
       if (inc.dai !== 'cpr' && inc.pio !== 2) {
         score -= 22;
+        cz.push('noCpr');
         factors.push('OHCA 未實施 DA-CPR 且無先鋒介入，延誤黃金時間');
       }
     }
@@ -193,7 +198,7 @@ function emsEvaluateCase(inc, ok, opt) {
       score += 3;
       factors.push(
         '醫師到場（' +
-          (inc.msu === 2 ? '行動中風救護車' : inc.dc === 2 ? 'Doctor Car' : '特搜醫療組') +
+          (inc.msu === DOC_ST.here ? '行動中風救護車' : inc.dc === DOC_ST.here ? 'Doctor Car' : '特搜醫療組') +
           '）直接授權處置' +
           (applied.docFix ? '，並在現場更正初判' : ''),
       );
@@ -207,6 +212,7 @@ function emsEvaluateCase(inc, ok, opt) {
     }
     if (applied.missingEquip && applied.missingEquip.length) {
       const m0 = applied.missingEquip[0];
+      cz.push('gear');
       factors.push('已核定「' + m0.name + '」但到場救護車未裝配「' + m0.equip + '」未能啟動');
     }
     score += emsGearScore(applied.gear, factors);
@@ -243,6 +249,7 @@ function emsEvaluateCase(inc, ok, opt) {
       score -= 4;
       factors.push('依初判處置，漏給：' + applied.missed.slice(0, 2).join('、'));
     }
+    if ((rd.read !== rd.dx && rd.src !== 'tele') || applied.missed.length || applied.misHeld.length) cz.push('dx');
     // 傳染病：升級防護、救護車終期消毒；潛水傷害：改送高壓氧中心
     const dn = EMS_DX_DOWN[rd.dx];
     if (dn && rd.read !== rd.dx && /^if/.test(rd.dx)) {
@@ -269,6 +276,7 @@ function emsEvaluateCase(inc, ok, opt) {
     }
     if (err) {
       const P = emsSkillEnsure();
+      cz.push('err');
       if (err.sev >= 4) {
         score = Math.min(score, 22);
         factors.push(
@@ -313,6 +321,9 @@ function emsEvaluateCase(inc, ok, opt) {
     factors,
     diverted: !!opts.diverted,
     err: err ? { name: err.name, sev: err.sev } : null,
+    cz,
+    arr: inc.tArr >= inc.t0 ? Math.round(inc.tArr - inc.t0) : 0,
+    tor: !!(inc.pm && inc.pm.tor),
     // 升級前效果預估與後續追蹤用：主訴、標籤、現場作業秒數、OHCA 救活度與病因
     k: inc.k,
     cc: inc.pm && inc.pm.cc !== undefined ? inc.pm.cc : undefined,
@@ -334,6 +345,7 @@ function emsEvaluateCase(inc, ok, opt) {
   ev.counts[tier.key] = (ev.counts[tier.key] || 0) + 1;
   ev.log.unshift(rec);
   if (ev.log.length > 80) ev.log.length = 80;
+  emsFuAuto(rec);
   return rec;
 }
 

@@ -522,18 +522,32 @@ const newCheck15 = (() => {
     const pvOk = pv.n >= 1 && pv.ht === 1 && pv.rosc > 0 && emsPreviewText(pv, '本項').includes('可逆病因');
     const pvNone = emsProtoPreview('alteplase').n === 0;
     // 2) 追蹤後續：加入、到期回報、結果固定（雜湊決定，不耗 rng）
-    const m1 = emsFuAdd(90001);
-    const m2 = emsFuAdd(90001);
+    // 危急四類自動列管；非危急、分流與現場終止急救不列
+    S.emsFu = null;
+    emsWkEnsure().d0 = S.day - 5;
+    ev.log[1].crit = ev.log[0].crit = true;
+    ev.log[1].cz = ['late', 'noCpr'];
+    ev.log[1].arr = 40;
+    for (const x of [{ tor: true }, { diverted: true }, { crit: false }, { tags: ['pain'], ohca: false }]) emsFuAuto(Object.assign({}, ev.log[1], x));
+    const skipOk = !S.emsFu.q.length && !emsWkEnsure().cur.n;
+    emsFuAuto(Object.assign({}, ev.log[1], { ok: false }));
+    const overOk = !S.emsFu.q.length && emsWkEnsure().cur.bad === 1 && emsWkEnsure().cur.cz.over === 1;
+    emsWkEnsure().cur = emsWkNew();
+    emsFuAuto(ev.log[1]);
     const q = S.emsFu.q[0];
     const o1 = JSON.stringify(emsFuOutcome(ev.log[1]));
     const o2 = JSON.stringify(emsFuOutcome(ev.log[1]));
-    S.day = q.due;
-    emsFuDaily();
+    while (S.day < q.due) { S.day++; emsFuDaily(); }
     const r = emsFuRec(90001);
-    const fuOk = /Day/.test(m1) && m2 === '已在追蹤中' && o1 === o2 && !!r.fu && S.emsFu.q.length === 0 && S.emsFu.log.length === 1 && /死亡/.test(r.fu.txt);
-    emsFuAdd(90002);
+    const fuOk = skipOk && overOk && o1 === o2 && !!r.fu && S.emsFu.q.length === 0 && S.emsFu.log.length === 1 && /死亡/.test(r.fu.txt);
+    // 每週檢討：滿 7 天結算、原因與連結、和上週比較
+    const K = emsWkEnsure();
+    K.list.push({ d0: 0, d1: 0, n: 4, good: 3, part: 1, bad: 0, arr: 80, arrN: 4, cz: { late: 1 } });
+    while (!(K.cur.n === 0 && K.list.length > 1)) { S.day++; emsFuDaily(); }
+    const w = K.list[0];
+    const wkOk = w.n === 1 && w.bad === 1 && w.cz.late === 1 && w.cz.noCpr === 1 && emsWkTop(w)[0][0] === 'late' && emsWkFresh() === w;
     const evHtml = hqEmsEvalHTML();
-    const fuUi = evHtml.includes('個案追蹤') && evHtml.includes('data-emsfu="del:90002"');
+    const fuUi = wkOk && evHtml.includes('每週救護品質檢討') && evHtml.includes('data-hqtab="ems:ops"') && evHtml.includes('上週 75%，退步') && !evHtml.includes('data-emsfu');
     // 3) 四格存檔：各格獨立、讀檔後自動存檔改到該格、刪除只刪該格
     for (const k of [SAVE_KEY, SAVE_KEY + ".2", SAVE_KEY + ".3"]) localStorage.removeItem(k);
     saveAction('save:2');
@@ -564,7 +578,7 @@ const newCheck15 = (() => {
     const listOk = htm.includes('ems-list') && htm.includes('data-emsnode="acls_recert"') && !htm.includes('ems-canvas"') && htm.includes('data-emstree="view:tree"');
     emsTreeClose();
     emsTreeView = 'auto';
-    return { ok: pvOk && pvNone && fuOk && fuUi && slotOk && delOk && saveUi && guideOk && listOk, pvOk, pv, pvNone, fuOk, m1, fu: r.fu, fuUi, slotOk, delOk, saveUi, guideOk, listOk };
+    return { ok: pvOk && pvNone && fuOk && fuUi && slotOk && delOk && saveUi && guideOk && listOk, pvOk, pv, pvNone, fuOk, skipOk, wkOk, w, fu: r.fu, fuUi, slotOk, delOk, saveUi, guideOk, listOk };
   })()`);
 })();
 check('15. 升級前效果預估、評鑑追蹤後續、四格存檔、新手引導、醫囑樹分層清單', newCheck15.ok, newCheck15);

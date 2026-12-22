@@ -93,7 +93,7 @@ function scEmsStaging(inc, g, ambV, cmdV, c, X, Y) {
     const safe = (function () {
       const dd = KIND[inc.k];
       if (dd.tac && inc.clr > 0) return false;
-      if (dd.pol && inc.pol < 2) return false;
+      if (dd.pol && inc.pol < POL_ST.here) return false;
       if (dd.fire) return inc.ph >= 3;
       return true;
     })();

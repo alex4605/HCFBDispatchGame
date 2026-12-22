@@ -350,14 +350,14 @@ function sirenWanted(inc) {
     out.push(['u' + u.id, sirenTypeOf(u), v, u.id | 0]);
   }
   // 非 RTF（含一般警戒／交管／DOA 與精神急症）支援警力：倒數最後 20 秒由遠而近的警車 Yelp 警笛聲
-  if (inc.pol === 1 && inc.polT > 0 && inc.polT < SIREN_POL_T) {
+  if (inc.pol === POL_ST.going && inc.polT > 0 && inc.polT < SIREN_POL_T) {
     out.push(['pol-' + inc.id, 'yelp', Math.pow(1 - inc.polT / SIREN_POL_T, 2), (inc.id | 0) + 7]);
   }
   // RTF 警力增援：同時在路上的 1～3 組警力凡進入倒數 20 秒內各自發出由遠而近的 Yelp 警笛聲
   for (const B of inc.tacS || [inc.tac]) {
     const R = B && B.rtf;
     if (!R || R.pol.length >= R.maxPol || R.cleared) continue;
-    if (R.mode === 'psych' && inc.pol < 2) continue;
+    if (R.mode === 'psych' && inc.pol < POL_ST.here) continue;
     const secI = B.sec ? B.sec.i : 0;
     if (Array.isArray(R.polQ) && R.polQ.length) {
       for (const e of R.polQ) {
@@ -382,7 +382,7 @@ function sirenWantedMap() {
   const stPrep = new Map();
   for (const u of S.units) {
     if (u.st === 'go' && u.turn > 0) {
-      const inc = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+      const inc = u.inc != null ? findInc(u.inc) : null;
       const Kd = inc && KIND[inc.k];
       const isFire = !!(Kd && (/火警/.test(Kd.cls) || Kd.w));
       const prev = stPrep.get(u.si);
@@ -491,7 +491,7 @@ function sirenFireEvts(B, fire, syn, steam) {
   else if (fire > 0.5 && r > 1 - 0.01 * fire) sfxFireEvt('fall', pan);
 }
 function sirenAmbTac(B) {
-  const inc = S.inc.find((i) => i.id === TAC.id);
+  const inc = findInc(TAC.id);
   sirenHydSfx(inc, B);
   sirenDogs(inc);
   let h = 0,
@@ -579,7 +579,7 @@ function sirenAmbStn(si) {
     }
   }
   for (const id of [...sirenEngOn]) {
-    const u = S.units.find((x) => x.id === id);
+    const u = findUnit(id);
     if (!u || u.st !== 'go' || !(u.turn > 0)) sirenEngOn.delete(id);
   }
   sirenPets(si, prep);
@@ -661,7 +661,7 @@ function sirenAmb(live) {
 }
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {
-  const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
+  const inc = TAC.open ? findInc(TAC.id) : null;
   const live = SIREN.on && SFX.on && !paused && !mgmtHeld();
   sirenAmb((!paused && !mgmtHeld()) || tacFxFocus() > 0);
   if (!live) {

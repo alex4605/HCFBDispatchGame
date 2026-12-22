@@ -217,7 +217,7 @@ function tacWuiStep(inc, B, dt, first) {
       c.lostF = 1;
       B.homeLost = (B.homeLost || 0) + 1;
       if (!inc.train) {
-        S.rep -= 2;
+        repLose(2, '山火延燒民宅', inc);
         radio(inc, '受理', tacNm(B, 0, c.c) + '遭山火延燒（評鑑 -2）。');
         tacEvt(inc, B, 'danger', tacNm(B, 0, c.c) + '燒毀', 1);
       } else {
@@ -251,7 +251,7 @@ function tacWuiStep(inc, B, dt, first) {
       W.svH = (W.svH || 0) + sv;
       W.lsH = (W.lsH || 0) + hs.length - sv;
       if (B.played && sv && B.whMax > 0.3) {
-        const g = repGain(sv * 0.8);
+        const g = repGain(sv * 0.8, '建物防護成功', inc);
         radio(inc, '受理', '建物防護成果：評鑑 +' + g.toFixed(1) + '。');
       }
       // 建物防護結案報告：財損以保住的民宅比例計

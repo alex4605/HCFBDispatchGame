@@ -35,7 +35,7 @@ function radioDutyWord(inc, u) {
 function radioFlushDispatch() {
   radioDqPending = false;
   for (const [id, list] of RADIO_DQ) {
-    const inc = S.inc.find((i) => i.id === id);
+    const inc = findInc(id);
     if (!inc) continue;
     // 依分隊分組
     const bySi = new Map();
@@ -99,7 +99,7 @@ function radioFlushDispatch() {
             ' 人，由' +
             radioLeader(si, chief) +
             '帶隊出勤，' +
-            KIND[inc.k].n +
+            caseNm(inc) +
             (urg >= 2 ? '！' : '。'),
           { raw: 1 },
         );
@@ -556,7 +556,7 @@ function fitState(inc) {
     als,
     amb,
     cmd,
-    pol: inc.pol === 2 || !!d.police || !!d.tac,
+    pol: inc.pol === POL_ST.here || !!d.police || !!d.tac,
     trap: inc.pm.trap > 0,
     eff: effLines(inc),
     out: !!(OUTK[inc.k] || d.wild || inc.z === 'hiway' || inc.z === 'forest'),

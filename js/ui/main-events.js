@@ -77,7 +77,6 @@ const MAIN_CLICK = [
   'cctog',
   'hqtab',
   'hqgear',
-  'donopen',
   'doncfg',
   'donrej',
   'arrgrp',
@@ -147,7 +146,7 @@ function handleHqClick(D) {
   }
   if (D.opfocus) {
     const id = +D.opfocus;
-    const inc = S.inc.find((x) => x.id === id);
+    const inc = findInc(id);
     if (inc) {
       selInc(inc.id);
       if (isMob()) setMobTab('detail');
@@ -210,6 +209,7 @@ function handleHqClick(D) {
     if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
     hqTab = tb;
     if (tb === 'insp' && sub) inspSub = sub;
+    if (tb === 'ems' && sub) hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (sub);
     if (tb === 'rescue') hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
@@ -225,17 +225,6 @@ function handleHqClick(D) {
   }
   if (D.emstab) {
     hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (D.emstab);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emsfu) {
-    const [op, sid] = D.emsfu.split(':');
-    const id = Number(sid);
-    if (op === 'add') {
-      const m = emsFuAdd(id);
-      uiToast('個案追蹤', m, 'info');
-    } else emsFuDel(id);
     dirty();
     ui();
     return true;
@@ -507,20 +496,12 @@ function handleHqClick(D) {
     ui();
     return true;
   }
-  if (D.donopen) {
-    const id = +D.donopen;
-    hqSecOpenId = hqSecOpenId === id ? null : id;
-    dirty();
-    ui();
-    return true;
-  }
   if (D.doncfg) {
     garageOpen({ mode: 'donate', donId: +D.doncfg });
     return true;
   }
   if (D.donrej) {
     econRejectDonation(+D.donrej);
-    if (hqSecOpenId === +D.donrej) hqSecOpenId = null;
     dirty();
     ui();
     return true;

@@ -15,7 +15,7 @@ const civOpt = (k, t, d, fx, tone, cost) => ({ k, t, tone, cost, fx, sub: d + '�
 function civApplyFx(s, fx) {
   for (const k of ['rel', 'prof', 'info', 'youth']) if (fx[k]) s[k] = civClamp(+(s[k] + fx[k]).toFixed(2), 0, 100);
   if (fx.pol || fx.med) civAdjPolMed(fx.pol || 0, fx.med || 0);
-  if (fx.rep) S.rep = Math.max(5, S.rep + fx.rep);
+  if (fx.rep) repAdd(fx.rep, '民力運用事件');
   if (fx.give) {
     S.money += fx.give;
     acctLog('civil', fx.give);
@@ -188,7 +188,7 @@ function civDecideCrisis(optKey) {
       summary = '改制分級唯讀推播並完成講習（資訊 -10、關係 -4、' + civAdjPolMed(0, -2) + '）';
     } else if (optKey === 'hush') {
       s.rel = civClamp(s.rel + 3, 0, 100);
-      S.rep = Math.max(5, S.rep - 3);
+      repLose(3, '民力運用事件');
       summary = '低調壓下風波（關係 +3、評鑑 -3、' + civAdjPolMed(-6, -8) + '）';
     } else {
       s.info = civClamp(s.info - 8, 15, 100);
@@ -210,7 +210,7 @@ function civDecideCrisis(optKey) {
       summary = '建立統一發言與延遲細項推播（資訊 -9、關係 -3、' + civAdjPolMed(0, 2) + '）';
     } else if (optKey === 'coord') {
       s.rel = civClamp(s.rel + 2, 0, 100);
-      S.rep = Math.max(5, S.rep - 2);
+      repLose(2, '民力運用事件');
       summary = '協調撤稿更正（關係 +2、評鑑 -2、' + civAdjPolMed(-5, -6) + '）';
     } else {
       s.info = civClamp(s.info - 6, 15, 100);
@@ -240,7 +240,7 @@ function civDecideCrisis(optKey) {
     if (optKey === 'refuse') {
       s.prof = civClamp(s.prof + 3, 0, 100);
       s.rel = civClamp(s.rel - 5, 0, 100);
-      S.rep += 2;
+      repAdd(2, '民力運用事件');
       summary = '依規回絕關說並公開遴選（專業 +3、評鑑 +2、關係 -5、' + civAdjPolMed(-7, 4) + '）';
     } else if (optKey === 'honor') {
       s.rel = civClamp(s.rel + 6, 0, 100);
@@ -250,7 +250,7 @@ function civDecideCrisis(optKey) {
       s.prof = civClamp(s.prof - 6, 0, 100);
       S.money += 80;
       acctLog('bonus', 80);
-      S.rep = Math.max(5, S.rep - 3);
+      repLose(3, '民力運用事件');
       summary = '順水推舟換取配合款 +80萬（關係 +5、專業 -6、評鑑 -3、' + civAdjPolMed(7, -6) + '）';
     } else {
       s.rel = civClamp(s.rel + 4, 0, 100);

@@ -336,7 +336,7 @@ function tacComplexHints(inc, B, add) {
     if (!B.zone) add(0, '可疑爆裂物尚未劃設安全警戒區：請派組執行「劃設管制區」。');
     if (B.cells.some((x) => (x.crowd || 0) > 0.3)) add(1, '現場仍有圍觀群眾，請執行「人潮疏導」淨空區域。');
     if (!B.eod.found) add(1, '請派消防機器人（履）或化災組（51）對可疑包裹執行「化物辨識」偵檢。');
-    else if (!B.eod.disarmed && !(B.eod.pol >= 2))
+    else if (!B.eod.disarmed && !(B.eod.pol >= POL_ST.here))
       add(0, '爆裂物拆解須由刑事局防爆小組執行：請轉報 110，警方與防爆小組到場前任何人不得接近包裹。');
     else if (!B.eod.disarmed) add(2, '防爆小組拆解作業中（' + Math.round(B.eod.disarm * 100) + '%），請維持封鎖警戒。');
     return;
@@ -683,7 +683,7 @@ function tacComplexOverlay(g, G, B, vf, t) {
     g.beginPath();
     g.arc(p[0], p[1], 10 + pu * 18, 0, TAU);
     g.stroke();
-    if (B.eod.found && B.eod.pol >= 2) {
+    if (B.eod.found && B.eod.pol >= POL_ST.here) {
       tacK9EodTeam(g, p, B.eod.k9 || 0, t);
       tacEodTeam(g, p, B.eod.disarm || 0, t);
     }

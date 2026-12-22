@@ -322,11 +322,11 @@ interface WaterPlan {
 }
 interface Incident {
   id: number;
-  /** Doctor Car：1 前往中、2 到場、-1 請求未果 */
+  /** Doctor Car 狀態，見 DOC_ST */
   dc?: number;
   dcT?: number;
   dcH?: string;
-  /** 行動中風救護車：1 前往中、2 到場、-1 請求未果 */
+  /** 行動中風救護車狀態，見 DOC_ST */
   msu?: number;
   msuT?: number;
   /** 報案人拒絕或無法執行 DA-CPR */
@@ -375,6 +375,7 @@ interface Incident {
   ph: number;
   req: any;
   reqT: number;
+  /** 警方狀態，見 POL_ST */
   pol: number;
   polT: number;
   polAt?: number;
@@ -407,6 +408,7 @@ interface Incident {
   ma?: Record<string, any>;
   /** 救護案件五等品質評價（優秀／良好／普通／缺失／國賠） */
   emsRating?: any;
+  /** 毒化隊狀態，見 EPA_ST */
   epa?: number;
   epaT?: number;
   tcert?: number;
@@ -502,6 +504,8 @@ interface GameState {
   mr?: any[];
   brigMap?: Record<number, number>;
   repLast?: { g: number; t: number };
+  /** 今天評鑑變動的原因彙整（js/sim/rep.js），換日寫進局長日報後清空 */
+  repWhy?: Record<string, number>;
   civ?: any;
   nurseSaved?: number;
 }
@@ -961,8 +965,8 @@ interface GameState {
   stageUp?: number;
   stageSeen?: number;
   stageOpen?: Record<string, number>;
-  /** 外部協作默契（js/sim/sync.js）：v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日 */
-  sync?: Record<string, { v: number; day: number; got: number; last?: number; drill: number }>;
+  /** 外部協作默契（js/sim/sync.js）：警方與急診用 v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日；其他單位只記 from 起算日、ds 近期合作日 */
+  sync?: Record<string, any>;
   /** 分隊勤務編組（js/sim/hr-stn.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
   stnCfg?: Record<number, { order: string[]; amb: boolean }>;
   /** 分隊事件士氣偏移（js/sim/hr-stn.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
@@ -1329,7 +1333,8 @@ interface TacticalUIState {
   mPane?: string;
   /** 車禍道路配置模式、道路視圖（縮放與平移）、道路視圖按鈕區 */
   road?: boolean; rv?: any; rdHits?: any[];
-  B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
+  B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
+  mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
   lblPre?: number[][];
@@ -1375,6 +1380,8 @@ interface GameState {
     q: Array<{ id: number; due: number; r?: any }>;
     log: Array<{ id: number; name: string; day0: number; grade: string; fu: { day: number; txt: string; good: number; why: string } }>;
     done: number;
+    /** 每週救護品質檢討（js/sim/ems-week.js）：本週起始日、累積中、已完成 */
+    wk?: { d0: number; cur: any; list: any[] };
   };
   emsAdv?: { log: Array<{ day: number; t: number; k: string; n: string; addr: string; thx: number }>; thx: number; dohDay?: number };
   emsProto?: {
@@ -2243,6 +2250,9 @@ declare const VEH_BODY: typeof import('./src/data/veh-catalog').VEH_BODY & Recor
 declare const VEH_ITEMS: typeof import('./src/data/veh-items').VEH_ITEMS & Record<string, any>;
 declare const VEH_CLASSES: typeof import('./src/data/veh-classes').VEH_CLASSES & Record<string, any>;
 declare const VEH_CLASS_CODES: string[];
+declare const POL_ST: typeof import('./src/data/support-states').POL_ST;
+declare const EPA_ST: typeof import('./src/data/support-states').EPA_ST;
+declare const DOC_ST: typeof import('./src/data/support-states').DOC_ST;
 declare const KIND_SET: typeof import('./src/data/kind-groups').KIND_SET;
 declare const CIV_WHO: typeof import('./src/data/kind-groups').CIV_WHO;
 declare const CERTS: import('./src/data/certs').CertDef[];

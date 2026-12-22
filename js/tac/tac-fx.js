@@ -100,7 +100,7 @@ const TAC_MD_WHY = [
 ];
 /** 小組所屬分隊的全名；民間、自衛編組等沒有分隊的回傳空字串 */
 function tacSquadStn(q) {
-  const u = S.units.find((x) => x.id === q.u);
+  const u = findUnit(q.u);
   return u && SPOT[u.si] ? stnName(u.si) : '';
 }
 /** 呼救三句：代號、誰在哪裡、發生什麼事 @returns {string[]} */

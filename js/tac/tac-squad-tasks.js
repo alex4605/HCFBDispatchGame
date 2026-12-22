@@ -1,9 +1,9 @@
-// 戰術小組屋內外作業執行（tacSquadOutTask／tacSquadInTask）
+// 戰術小組屋外作業執行（tacSquadOutTask；室內作業見 tac-squad-in.js）
 'use strict';
 // 屋外小組作業：休整換瓶、正壓排煙、入口破門／門控、砲塔、過渡射水、送水口、架梯／VEIS／氣墊與雲梯任務
 function tacSquadOutTask(inc, B, q, k, dt, eff) {
   if (q.hp < 1) q.hp = Math.min(1, q.hp + dt * 0.03);
-  const rehabU = B.st.rehab && B.st.rehab.u != null ? S.units.find((x) => x.id === B.st.rehab.u) : null;
+  const rehabU = B.st.rehab && B.st.rehab.u != null ? findUnit(B.st.rehab.u) : null;
   const logSup = (B.volLog || 0) > 0 ? 1.3 : 1;
   const rhHist = tacHistRehabMult(inc, B);
   const rehabMul = (rehabU && rehabU.vstats ? rehabU.vstats.rehabBonus || 1 : 1) * logSup * rhHist;

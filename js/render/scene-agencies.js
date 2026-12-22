@@ -99,7 +99,7 @@ function scPolFleet(inc, d, role) {
 }
 
 function scPolice(inc, g, d, c, X, Y, cx, cy) {
-  if (!(inc.pol === 2 || d.police) || c < 12) return;
+  if (!(inc.pol === POL_ST.here || d.police) || c < 12) return;
   const ppm = scPpm(c);
   const role = polRoleOf(inc);
   // 警用車輛：依真實車長車寬（巡邏車 4.7×1.85m、SUV 警車 4.9×1.95m、特勤廂型 5.5×2.05m、警用機車 2.15×0.88m）停在固定車位；各車閃燈模式不同
@@ -197,7 +197,7 @@ function scPowerTruck(inc, g, c, X, Y) {
 
 /** 環保署化災應變隊偵檢車（集結完成到場後） */
 function scEpaTruck(inc, g, c, X, Y) {
-  if (inc.epa !== 3 || c < 12) return;
+  if (inc.epa !== EPA_ST.here || c < 12) return;
   const sp = scAgSpot(inc, 'epa');
   if (!sp) return;
   const ppm = scPpm(c),
@@ -225,8 +225,8 @@ function scDoctorCar(inc, g, c, X, Y) {
   if (c < 12) return;
   /** @type {Array<{ on: boolean, tag: string, L0: number, body: string, band: string, lbl: string }>} */
   const cars = [
-    { on: inc.dc === 2, tag: 'dcar', L0: 4.6, body: '#f5f5f4', band: '#be185d', lbl: 'Doctor Car' },
-    { on: inc.msu === 2, tag: 'msu', L0: 7.4, body: '#f8fafc', band: '#7c3aed', lbl: '行動中風救護車' },
+    { on: inc.dc === DOC_ST.here, tag: 'dcar', L0: 4.6, body: '#f5f5f4', band: '#be185d', lbl: 'Doctor Car' },
+    { on: inc.msu === DOC_ST.here, tag: 'msu', L0: 7.4, body: '#f8fafc', band: '#7c3aed', lbl: '行動中風救護車' },
   ];
   for (const { on, tag, L0, body, band, lbl } of cars) {
     if (!on) continue;

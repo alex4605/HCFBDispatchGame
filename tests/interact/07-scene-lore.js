@@ -30,7 +30,7 @@ const crashCheck47 = (() => {
         for (let b = a + 1; b < ws.length; b++)
           if (ws[a].ln === ws[b].ln && ws[a].x - ws[a].h < ws[b].x + ws[b].h - 0.01 && ws[b].x - ws[b].h < ws[a].x + ws[a].h - 0.01) { bad = 'wreck'; break; }
       // 民車：不同範本、回堵、時段都畫一次
-      inc.pol = 2;
+      inc.pol = POL_ST.here;
       for (const [tpl, q, T] of [['two', 0, 3.1], ['one', 0, 17.4], ['full', 0, 40], ['two', 60, 8.8], ['one', 120, 55.5]]) {
         if (bad) break;
         tacRoadTpl(B, tpl, 1);
