@@ -697,7 +697,7 @@ cv.addEventListener('dblclick', () => {
 function size() {
   const w = $('mapwrap');
   dpr = window.devicePixelRatio || 1;
-  bgScale = 0;
+  mapBgReset();
   cw = w.clientWidth;
   ch = w.clientHeight;
   base = Math.max(13, Math.min(cw, ch) / 25);

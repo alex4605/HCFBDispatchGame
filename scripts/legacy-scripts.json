@@ -187,6 +187,7 @@
   "js/tac/tac-lad-civ.js",
   "js/sim/strat-ai.js",
   "js/render/map-bg.js",
+  "js/render/map-cache.js",
   "js/render/map-roads.js",
   "js/render/map-signals.js",
   "js/render/map-hydrants.js",

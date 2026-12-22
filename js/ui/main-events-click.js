@@ -517,7 +517,7 @@ function bindMainClickRouter() {
     }
     if (b.id === 'rs') {
       reset();
-      bgScale = 0;
+      mapBgReset();
       dirty();
       return;
     }

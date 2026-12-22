@@ -378,6 +378,23 @@ function certFxHit(f, inc, Kd) {
   return false;
 }
 
+/** 案類＋主訴對應到的證照與加成；只取決於靜態資料，算過一次就記住 */
+const CERT_FX_HIT = new Map();
+/** @param {Incident} inc @returns {Array<[any, number]>} */
+function certFxOf(inc, Kd) {
+  const key = inc.k + '|' + (inc.pm ? inc.pm.cc : '');
+  let L = CERT_FX_HIT.get(key);
+  if (L) return L;
+  L = [];
+  for (const c of CERTS) {
+    let w = 0;
+    for (const f of c.fx || []) if (f.w > w && certFxHit(f, inc, Kd)) w = f.w;
+    if (w) L.push([c, w]);
+  }
+  CERT_FX_HIT.set(key, L);
+  return L;
+}
+
 /** 戰略作業速度加成：到場車輛所屬分隊的持證比例 × 證照效果 */
 function certWorkMult(inc) {
   const Kd = KIND[inc.k];
@@ -387,11 +404,8 @@ function certWorkMult(inc) {
   );
   if (!us.length) return 1;
   let sum = 0;
-  for (const c of CERTS) {
-    if (!c.fx || !certOpened(c.id)) continue;
-    let w = 0;
-    for (const f of c.fx) if (f.w > w && certFxHit(f, inc, Kd)) w = f.w;
-    if (!w) continue;
+  for (const [c, w] of certFxOf(inc, Kd)) {
+    if (!certOpened(c.id)) continue;
     let cov = 0;
     for (const u of us) cov += certFrac(c.id, u.si);
     sum += (w * cov) / us.length;

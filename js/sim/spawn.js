@@ -20,16 +20,21 @@ function spawnCands() {
       if (near && !inFacility(x, y)) SPAWNC.push([x, y]);
     }
 }
+/** 鄰近已有案件、不能再出案的格（逐案件畫出範圍，不必每個候選格比對所有案件） @returns {Uint8Array} */
+function spawnBlocked() {
+  const bk = new Uint8Array(NN);
+  for (const i of S.inc) {
+    const r = i.foot ? 5 : 3;
+    for (let x = Math.max(0, Math.floor(i.x - r) + 1); x < i.x + r && x < N; x++)
+      for (let y = Math.max(0, Math.floor(i.y - r) + 1); y < i.y + r && y < N; y++) bk[K(x, y)] = 1;
+  }
+  return bk;
+}
 // o（特殊日用）：{k 指定案類, where(x,y) 限定位置, ov 報案對話／參數覆寫}
 function spawn(o) {
   // 候選災點（臨路的非道路陸地格）在地圖生成後快取一次，這裡只排除鄰近已有案件的格
-  let cand = SPAWNC.filter(
-    (c) =>
-      !S.inc.some((i) => {
-        const r = i.foot ? 5 : 3;
-        return Math.abs(i.x - c[0]) < r && Math.abs(i.y - c[1]) < r;
-      }),
-  );
+  const bk = spawnBlocked();
+  let cand = SPAWNC.filter((c) => !bk[K(c[0], c[1])]);
   if (o && o.where) {
     const c2 = cand.filter((c) => o.where(c[0], c[1]));
     if (c2.length) cand = c2;

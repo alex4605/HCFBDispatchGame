@@ -50,8 +50,11 @@ function draw() {
   if (bgScale !== c && (!bgScale || performance.now() - zoomT > 140) && !bakeBG()) bgScale = 0;
   if (bgScale) ctx.drawImage(bgc, 0, 0, N * c, N * c);
   else {
-    drawTerrain(c, x0, x1, y0, y1);
-    gridLines(c, x0, x1, y0, y1);
+    if (!mapViewDraw(c)) {
+      drawTerrain(c, x0, x1, y0, y1);
+      gridLines(c, x0, x1, y0, y1);
+    }
+    mapFlareDraw(c, x0, x1, y0, y1);
   }
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   if (typeof trafficDrawMap === 'function') trafficDrawMap(ctx, c, x0, x1, y0, y1);
