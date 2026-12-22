@@ -205,6 +205,7 @@
   "js/render/map-signals.js",
   "js/render/map-hydrants.js",
   "js/render/map.js",
+  "js/render/map-sky.js",
   "js/render/map-draw.js",
   "js/render/map-sites.js",
   "js/render/scene-kit.js",

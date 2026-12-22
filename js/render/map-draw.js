@@ -48,14 +48,18 @@ function draw() {
   const y0 = Math.max(0, Math.floor(cam.y / c)),
     y1 = Math.min(N - 1, Math.ceil((cam.y + ch) / c));
   if (bgScale !== c && (!bgScale || performance.now() - zoomT > 140) && !bakeBG()) bgScale = 0;
-  if (bgScale) ctx.drawImage(bgc, 0, 0, N * c, N * c);
-  else {
-    if (!mapViewDraw(c)) {
+  // 現場模式：門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
+  const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
+  if (!mapSkyCached(c, fa)) {
+    if (bgScale) ctx.drawImage(bgc, 0, 0, N * c, N * c);
+    else if (!mapViewDraw(c)) {
       drawTerrain(c, x0, x1, y0, y1);
       gridLines(c, x0, x1, y0, y1);
     }
-    mapFlareDraw(c, x0, x1, y0, y1);
+    mapSkyGround(c, x0, x1, y0, y1, fa);
+    mapSkyStore(c, fa);
   }
+  if (!bgScale) mapFlareDraw(c, x0, x1, y0, y1);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
   mapSignalsDraw(ctx, c, x0, x1, y0, y1);
@@ -200,8 +204,7 @@ function draw() {
   // 放大到門檻以上：畫面內的案件直接在地圖上畫出現場圖層（車輛、水線、人員、火煙），與現場面板共用繪製
   const live = new Set(),
     liveU = new Set();
-  // 門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
-  const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
+  mapSkyFires(c, x0, x1, y0, y1, fa);
   if (fa > 0) {
     const X = (v) => v * c,
       nf = dayNF() * fa;
@@ -351,6 +354,7 @@ function draw() {
     if (fadeOut <= 0.01) continue;
     ctx.save();
     if (fadeOut < 1) ctx.globalAlpha = fadeOut;
+    if (lightOn) mapSkyBeacon(u, cx, cy, c);
     let badgeDx = 0,
       badgeDy = 0,
       labelY = 0;
@@ -459,6 +463,8 @@ function draw() {
     }
   }
   ctx.restore();
+  mapSkyWeather();
+  mapSkyQuake();
   EDGE.length = 0;
   if (fa >= 1) {
     mapEdgeTags(c, x0, x1, y0, y1);
@@ -741,6 +747,7 @@ function mapNight(c, x0, x1, y0, y1, nf) {
         px = x * c,
         py = y * c,
         s = SH[k];
+      if (skyDark(x, y)) continue; // 停電區沒有路燈與窗光
       if (r) {
         if (r <= 3 && hsh(k, 50) > (inCity(x, y) ? 0.55 : 0.85)) {
           const gx = px + c * 0.08,

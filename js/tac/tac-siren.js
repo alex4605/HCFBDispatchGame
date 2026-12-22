@@ -128,6 +128,7 @@ const SIREN = {
     }
   })(),
 };
+Object.assign(globalThis, { SIREN }); // const 不會掛上全域物件，音效設定面板從這裡讀開關狀態
 function sirenToggle() {
   SIREN.on = !SIREN.on;
   try {

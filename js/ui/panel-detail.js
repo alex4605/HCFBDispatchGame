@@ -183,8 +183,11 @@ function detailHTML() {
     '" data-dtab="log">現場與紀錄<span class="dbdg">' +
     asg.length +
     ' 車' +
-    (unread && dTab !== 'log' ? ' · 新 ' + unread : '') +
-    '</span></button>' +
+    '</span>' +
+    (unread && dTab !== 'log'
+      ? '<span class="dnew" title="未讀紀錄 ' + unread + ' 則">' + (unread > 99 ? '99+' : unread) + '</span>'
+      : '') +
+    '</button>' +
     '</div></div>';
   if (dTab === 'ov') {
     if (inc.wf) h += wfPanel(inc);

@@ -96,3 +96,64 @@ check(
   ok74,
   { ...r74, arson74 },
 );
+
+// ===== 83. 大地圖天色、煙火與天氣（js/render/map-sky.js）=====
+const sky83 = (() => {
+  const sb = createAppSandbox({ seed: 83 });
+  return sb.run(`(() => {
+    const o = {};
+    const at = (h) => { S.t += (DAY_LEN * ((((h * 60 - gameMinOfDay()) % 1440) + 1440) % 1440)) / 1440; };
+    at(12); o.noon = skyTint()[3] < 0.005 && dayNF() === 0;
+    at(18.5); const du = skyTint(); o.dusk = du[3] > 0.03 && du[0] > du[2];
+    at(5.9); const da = skyTint(); o.dawn = da[3] > 0.03 && da[2] > da[0];
+    at(20); const h20 = skyHome(); at(3); o.home = h20 === 1 && skyHome() < 0.6;
+    // 停電：範圍內陸續熄燈，範圍外不受影響
+    S.sday = sdayS();
+    S.sday.cur = { id: 9, k: 'outage', lv: 0, t0: S.t, t1: S.t + 60, prep: {}, st: {}, area: [40, 40, 72, 72] };
+    const cnt = () => { let n = 0; for (let x = 40; x < 72; x += 8) for (let y = 40; y < 72; y += 8) if (skyDark(x, y)) n++; return n; };
+    S.t += 2.5; const mid = cnt(); S.t += 3;
+    o.outage = mid > 0 && mid < 16 && cnt() === 16 && !skyDark(39, 50) && !skyDark(72, 50);
+    // 未到場的火警不畫煙；到場後畫，結案後留一會兒再散
+    S.sday.cur = null;
+    const inc = spawnK({ k: 'mfire' });
+    const real = skyPlume, calls = [];
+    skyPlume = (...a) => calls.push([a[5], a[9]]);
+    const fires = () => { calls.length = 0; mapSkyFires(16, 0, N - 1, 0, N - 1, 0); return calls.find((x) => x[0] === inc.id); };
+    inc.known = 1; inc.rev = false;
+    const before = fires();
+    inc.rev = true;
+    const knew = addrKnown(inc), on = fires();
+    inc.work = inc.dur * 0.9;
+    const late = fires();
+    S.inc = S.inc.filter((x) => x !== inc);
+    const left = fires();
+    S.t += 20;
+    o.fire = !before && (!knew || (!!on && on[1] > late[1] && !!left && left[1] === 0 && !fires()));
+    o.knew = knew;
+    skyPlume = real;
+    // 閃電與搖晃可關閉
+    const bolts = () => { let n = 0; const t = S.t; for (let i = 0; i < 4000; i++) { S.t = t + i * 0.05; if (skyBolt({ rain: 1, wind: 1 }) > 0) n++; } S.t = t; return n; };
+    SKYFX.on = true; o.bolt = bolts() > 0;
+    S.sday.cur = { k: 'quake', lv: 1, t0: S.t - 1, t1: S.t + 60, prep: {}, st: {} };
+    paused = false;
+    mapSkyQuake(); o.shake = /translate/.test(cv.style.transform || '');
+    skyFxToggle(); mapSkyQuake();
+    o.off = !SKYFX.on && bolts() === 0 && !cv.style.transform && sfxPopHTML().includes('data-sfxtog="flash" class=""');
+    // 完整畫一輪不改變遊戲狀態、不消耗亂數
+    S.sday.cur = { id: 9, k: 'typhoon', lv: 1, t0: S.t - 30, t1: S.t + 30, prep: {}, st: {} };
+    const snap = () => JSON.stringify([S.t, S.inc.length, S.units.map((u) => [u.x, u.y, u.st]), S.rep, S.money]);
+    const s0 = snap(), r0 = rng;
+    let used = 0;
+    rng = () => { used++; return r0(); };
+    for (const z of [5, 16, 40, 60]) { zoom = z / base; draw(); draw(); }
+    rng = r0;
+    o.pure = snap() === s0 && used === 0;
+    o.ok = o.noon && o.dusk && o.dawn && o.home && o.outage && o.fire && o.knew && o.bolt && o.shake && o.off && o.pure;
+    return o;
+  })()`);
+})();
+check(
+  '83. 大地圖：黃昏偏橘清晨偏冷、深夜窗光變少；停電區陸續熄燈；到場後才看得到煙柱、隨壓制變白、結案後散去；閃電與地震搖晃可關閉；繪製不改狀態',
+  sky83.ok,
+  sky83,
+);
