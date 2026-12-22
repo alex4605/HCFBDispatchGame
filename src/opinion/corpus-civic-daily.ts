@@ -1,7 +1,7 @@
-// 日常無關消防社群評論池（續）：接在 corpus-civic-b.ts 之後
+// 日常無關消防社群評論池：便當、通勤等日常小事；接在 corpus-civic-life.ts 之後
 import type { OpCivicCommentItem } from './types';
 
-export const OP_CIVIC_COMMENTS_C: readonly OpCivicCommentItem[] = [
+export const OP_CIVIC_COMMENTS_DAILY: readonly OpCivicCommentItem[] = [
   {
     cat: 'livelihood',
     mood: 'pos',

@@ -1,4 +1,4 @@
-// 局本部俯視圖（續）：會計室、民力運用科（由 hq-dept-views.js 拆出）
+// 局本部科室俯視圖：會計室、民力運用科，以及各科室的繪製入口 drawHQDeptView
 'use strict';
 // 3) 會計室（acct）：金庫＋出納櫃台點鈔＋理賠／預算會議
 function drawDeptAcct(g, W, H, t) {

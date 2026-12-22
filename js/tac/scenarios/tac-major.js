@@ -1,5 +1,5 @@
-// 戰術指揮：第二優先擴充勤務——鐵路事故、捷運／輕軌事故、路面坍陷、邊坡崩塌、高空受困、幼童受困陽台外、
-// 航空器事故、客機迫降、變電箱起火、人潮推擠、大量傷病患。沿用 tac-sc3.js 的車輛穩固／破壞救援與大量傷病患加派救護車
+// 戰術指揮：軌道、崩塌、高空與大量傷病患場景——鐵路事故、捷運／輕軌事故、路面坍陷、邊坡崩塌、高空受困、幼童受困陽台外、
+// 航空器事故、客機迫降、變電箱起火、人潮推擠、大量傷病患。沿用 tac-indus.js 的車輛穩固／破壞救援與大量傷病患加派救護車
 'use strict';
 Object.assign(TACK, {
   train: { f: [1, 1], lay: 'yard', yard: 'rail', k: [3, 4], b: 0, out: 1, nofire: 1, sc: 'rail' },
@@ -63,7 +63,7 @@ Object.assign(TAC_YFU, {
 });
 Object.assign(TAC_TASK, { cush: '救生氣墊', rope: '繩索救援', extg: '滅火器', clear: '人潮疏導' });
 // ===== 版面 =====
-function tacSc4Lay(T, K, L, add, room, cuts, R) {
+function tacMajorLay(T, K, L, add, room, cuts, R) {
   const { lanes, row } = tacLayKit(L, add, room, cuts, /home|shopf|lobby|fuse|nose|tail/);
   // 一列裡依序放置指定寬度的節點，其餘補成車道
   const seq = (y0, y1, x0, parts, o) => {
@@ -270,14 +270,14 @@ function tacSc4Lay(T, K, L, add, room, cuts, R) {
   return false;
 }
 // ===== 初始化 =====
-function tacSc4Init(inc, B, T, put, seed) {
+function tacMajorInit(inc, B, T, put, seed) {
   const sc = T.sc,
     R = rng,
     N = B.L.N,
     rooms = N.filter((n) => n.ty === 'room' && !n.court),
     cel = (f, c) => tacCel(B, f, c),
     pk = (a) => a[Math.floor(R() * a.length)];
-  const sides = (m) => tacSc3Sides(B, m);
+  const sides = (m) => tacIndusSides(B, m);
   if (sc === 'rail') {
     B.lk.clear();
     B.cd.clear();

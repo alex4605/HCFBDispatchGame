@@ -1,4 +1,4 @@
-// 第二批持續環境音（Web Audio 即時合成，不需音檔）：
+// 現場與指揮中心的持續環境音（Web Audio 即時合成，不需音檔）：
 // 指揮站無線電雜訊與通話、大量傷患現場的人群嘈雜與哭喊、住警器 T3 警報、
 // 破壞器材（油壓剪／擴張器、圓盤切割機、鏈鋸）、船外機、雨聲、颱風風聲、119 受理台（電話鈴、多線對話與鍵盤）
 // 聲音內容用固定種子事先烘好，只讀畫面狀態，不用模擬亂數
@@ -437,7 +437,7 @@ function makeDesk(ac: AudioContext): AmbVoice {
   return { src: [s], g };
 }
 
-export const AMB_SPEC2: Record<AmbKey2, [number, (ac: AudioContext) => AmbVoice]> = {
+export const AMB_SPEC_SCENE: Record<AmbKey2, [number, (ac: AudioContext) => AmbVoice]> = {
   radio: [0.07, makeRadio],
   crowd: [0.11, makeCrowd],
   smoke: [0.035, makeSmoke],

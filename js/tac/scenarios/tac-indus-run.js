@@ -1,7 +1,7 @@
-// 化學洩漏、實驗室、吊車倒塌、人孔受困：初始化、任務執行與戰術 AI（資料表見 tac-sc3.js）
+// 化學洩漏、實驗室、吊車倒塌、人孔受困：初始化、任務執行與戰術 AI（資料表見 tac-indus.js）
 'use strict';
 // ===== 初始化 =====
-function tacSc3Sides(B, m) {
+function tacIndusSides(B, m) {
   const sd = {};
   for (const s of TAC_SIDES) sd[s] = m[s];
   B.sd = sd;
@@ -15,8 +15,19 @@ function tacSc3Sides(B, m) {
   if (!sd[B.arr] || !sd[B.arr].road) B.arr = B.ents[0].side;
   if (B.hyd && !sd[B.hyd.side].road) B.hyd.side = B.arr;
 }
-const TAC_CHEMS3 = ['氨氣', '氯氣', '鹽酸', '硫酸', '氫氟酸', '氫氧化鈉（液鹼）', '甲苯', '丙酮', '甲醇', '金屬鈉'];
-function tacSc3Init(inc, B, T, put, seed) {
+const TAC_CHEMS_INDUS = [
+  '氨氣',
+  '氯氣',
+  '鹽酸',
+  '硫酸',
+  '氫氟酸',
+  '氫氧化鈉（液鹼）',
+  '甲苯',
+  '丙酮',
+  '甲醇',
+  '金屬鈉',
+];
+function tacIndusInit(inc, B, T, put, seed) {
   const sc = T.sc,
     t = tacTxt(inc),
     R = rng,
@@ -28,7 +39,7 @@ function tacSc3Init(inc, B, T, put, seed) {
   if (sc === 'chem') {
     const wf = B.L.var === 'wharf';
     if (wf) B.sea = 1;
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       e: { road: 2, big: true, nm: '廠區道路' },
       w: { road: 2, big: true, nm: '廠區道路' },
       n: { road: 0, big: false, nm: wf ? '工業區' : '廠外民宅' },
@@ -54,7 +65,7 @@ function tacSc3Init(inc, B, T, put, seed) {
         ? '氯氣'
         : /酸/.test(t)
           ? pk(['鹽酸', '硫酸', '氫氟酸'])
-          : pk(TAC_CHEMS3);
+          : pk(TAC_CHEMS_INDUS);
     B.chem = chemOf(nm);
     B.chemK = 0;
     B.leak = { f: 0, c: src.c, on: 1 };
@@ -126,7 +137,7 @@ function tacSc3Init(inc, B, T, put, seed) {
     const V = B.L.var || '',
       city = V === 'city',
       mtn = V === 'mtn';
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       e: { road: city ? 2 : 4, big: true, nm: city ? '市區道路' : mtn ? '山區道路' : '國道車道' },
       w: { road: city ? 2 : 4, big: true, nm: city ? '市區道路' : mtn ? '山區道路' : '國道車道' },
       n: { road: 0, big: false, nm: city ? '騎樓店面' : mtn ? '邊坡' : /v/.test(V) ? '高架護欄外' : '護欄外' },
@@ -191,7 +202,7 @@ function tacSc3Init(inc, B, T, put, seed) {
   if (sc === 'crane') {
     B.lk.clear();
     const rdv = B.L.var === 'road';
-    tacSc3Sides(
+    tacIndusSides(
       B,
       rdv
         ? {
@@ -262,7 +273,7 @@ function tacSc3Init(inc, B, T, put, seed) {
   return false;
 }
 // 人孔掉落（沿用侷限空間）：只有一人掉落，約六成管道內沒有有害氣體
-function tacSc3Post(inc, B) {
+function tacIndusPost(inc, B) {
   if (inc.k !== 'drainfall' || !B.sc || B.sc.k !== 'pit') return;
   const vs = B.cells.filter((x) => x.vic > 0);
   for (const x of vs.slice(1)) {
@@ -287,7 +298,7 @@ function tacSc3Post(inc, B) {
     '，再由救助組架三腳架、繫救援繩下去救人。';
 }
 // ===== 車輛穩固、破壞救援 =====
-function tacSc3Can(B, q, k, f, c) {
+function tacIndusCan(B, q, k, f, c) {
   if (k === 'cvl') return tacRdCvlCan(B, q, f, c);
   if (k !== 'stab' && k !== 'extr') return null;
   if (q.ty === 'robot' || q.ty === 'ladder') return '此組無法執行';
@@ -305,7 +316,7 @@ function tacSc3Can(B, q, k, f, c) {
   if (q.ty !== 'resc' && !q.usar && q.ty !== 'pump') return '破壞救援需要救助組、特搜或幫浦組的破壞器材';
   return '';
 }
-function tacSc3Task(inc, B, q, k, cl, dt) {
+function tacIndusTask(inc, B, q, k, cl, dt) {
   if (k === 'cvl') {
     tacRdCvlTask(inc, B, q, dt);
     return;
@@ -334,7 +345,7 @@ function tacSc3Task(inc, B, q, k, cl, dt) {
 // 搜索時被夾住的受困者不能直接搬運
 const tacPinFree = (x) => Math.max(0, x.vic - (x.pin || 0));
 // ===== 戰術 AI =====
-function tacSc3AI(inc, B, free, take) {
+function tacIndusAI(inc, B, free, take) {
   const sc = B.sc.k;
   // 受困類情境；以及任何出現瓦礫壓住受困者的現場（氣爆、恐攻爆炸區的生命探測找到被壓住的人）
   const resc = /^(mvc|crane|rail|sink|air|crowd|collapse)$/.test(sc);
@@ -389,7 +400,7 @@ function tacSc3AI(inc, B, free, take) {
   }
 }
 // ===== 現場民眾 =====
-function tacSc3Civ(inc, B, k) {
+function tacIndusCiv(inc, B, k) {
   const sc = B.sc && B.sc.k;
   if (!/chem|lab|mvc|crane/.test(sc || '')) return undefined;
   if (sc === 'lab')
@@ -424,7 +435,7 @@ function tacSc3Civ(inc, B, k) {
     layout: '吊臂倒在工區中間，旁邊的鷹架也歪了。',
   }[k];
 }
-const tacSc3Done = (B) =>
+const tacIndusDone = (B) =>
   ({
     chem: '化學品止漏、受污染人員除污完畢',
     lab: '實驗室藥劑已處理、受污染學生都已除污送醫',
@@ -432,7 +443,7 @@ const tacSc3Done = (B) =>
     crane: '受困工人都已救出、傷患後送完畢',
   })[B.sc && B.sc.k] || '';
 // ===== 繪製 =====
-function tacSc3Draw(g, G, B, n, x, r, k, dark) {
+function tacIndusDraw(g, G, B, n, x, r, k, dark) {
   const t = G.t;
   if (k === 'wharf') {
     g.fillStyle = dark ? '#1e1c19' : '#5a5a58';
@@ -531,7 +542,7 @@ function tacSc3Draw(g, G, B, n, x, r, k, dark) {
   return k === 'tankc' || k === 'rackp' || k === 'proc';
 }
 // 被夾住的受困者與穩固、支撐狀態（畫在車輛、瓦礫之上）
-function tacSc3Pin(g, B, x, r) {
+function tacIndusPin(g, B, x, r) {
   if (x.pin > 0) {
     g.fillStyle = 'rgba(226,86,79,.92)';
     g.font = '600 10px ' + FONT;
@@ -550,22 +561,22 @@ function tacSc3Pin(g, B, x, r) {
 }
 
 registerTacScenario({
-  id: 'sc3',
+  id: 'indus',
   priority: 30,
-  lay: tacSc3Lay,
-  init: tacSc3Init,
-  post: tacSc3Post,
-  can: tacSc3Can,
+  lay: tacIndusLay,
+  init: tacIndusInit,
+  post: tacIndusPost,
+  can: tacIndusCan,
   task: (inc, B, q, k, cl, dt) => {
     if (k === 'stab' || k === 'extr' || k === 'cvl') {
-      tacSc3Task(inc, B, q, k, cl, dt);
+      tacIndusTask(inc, B, q, k, cl, dt);
       return true;
     }
     return false;
   },
-  ai: tacSc3AI,
-  civ: tacSc3Civ,
-  done: tacSc3Done,
-  draw: tacSc3Draw,
-  postDraw: tacSc3Pin,
+  ai: tacIndusAI,
+  civ: tacIndusCiv,
+  done: tacIndusDone,
+  draw: tacIndusDraw,
+  postDraw: tacIndusPin,
 });

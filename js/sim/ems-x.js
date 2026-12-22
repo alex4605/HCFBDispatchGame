@@ -189,7 +189,6 @@ function emsXDaily() {
   emsStress(-(1 + EMSX_PSY[X.psy].dec + 4 * pfa));
   X.offDay = Math.round(X.offload);
   X.offload = 0;
-  X.offN = 0;
 }
 
 /** 心理支持方案與分流協調員設定 */

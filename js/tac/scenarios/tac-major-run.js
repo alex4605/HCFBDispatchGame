@@ -1,9 +1,9 @@
-// 第二優先擴充勤務的每幀更新、拒絕、任務、AI、民眾與繪製
-// 由 tac-sc4.js 拆出：載入順序緊接在 tac-sc4.js 之後（同一個全域範圍，函式與常數照原順序）
+// 軌道、崩塌、高空與大量傷病患場景的每幀更新、拒絕、任務、AI、民眾與繪製
+// 由 tac-major.js 拆出：載入順序緊接在 tac-major.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
 // ===== 每幀：電力、墜落、人群、二次崩塌、變電箱 =====
-function tacSc4Step(inc, B, dt) {
+function tacMajorStep(inc, B, dt) {
   const sc = B.sc && B.sc.k;
   if (!sc) return;
   B.pwOn = !!B.pwScn && inc.pow !== 2;
@@ -78,7 +78,7 @@ function tacSc4Step(inc, B, dt) {
   }
 }
 // ===== 拒絕：帶電、人群 =====
-function tacSc4Refuse(B, q, k, f, c, rt) {
+function tacMajorRefuse(B, q, k, f, c, rt) {
   const sc = B.sc && B.sc.k;
   if (!sc || k === 'exit') return '';
   if (
@@ -99,7 +99,7 @@ function tacSc4Refuse(B, q, k, f, c, rt) {
   return '';
 }
 // ===== 新任務：救生氣墊、繩索救援、滅火器、人潮疏導 =====
-function tacSc4Can(B, q, k, f, c) {
+function tacMajorCan(B, q, k, f, c) {
   if (!/^(cush|rope|extg|clear)$/.test(k)) return null;
   if (q.ty === 'robot' || q.ty === 'ladder') return '此組無法執行';
   if (k === 'cush') {
@@ -125,8 +125,8 @@ function tacSc4Can(B, q, k, f, c) {
   }
   return '';
 }
-function tacSc4RopeOrder(inc, B, q, f, c, quiet) {
-  const why = tacSc4Can(B, q, 'rope', f, c);
+function tacMajorRopeOrder(inc, B, q, f, c, quiet) {
+  const why = tacMajorCan(B, q, 'rope', f, c);
   if (why) {
     if (!quiet) tacNo(inc, q, why);
     return false;
@@ -144,7 +144,7 @@ function tacSc4RopeOrder(inc, B, q, f, c, quiet) {
     radio(inc, q.cs, '收到，到' + tacFlr(B, tf) + '窗口架設繩索系統，垂降救援' + tacNm(B, f, c) + '外的受困者。');
   return true;
 }
-function tacSc4Task(inc, B, q, k, cl, dt) {
+function tacMajorTask(inc, B, q, k, cl, dt) {
   if (k === 'rope') {
     const T = q.rT,
       x = T && tacCel(B, T.f, T.c);
@@ -206,7 +206,7 @@ function tacCushBest(inc, q) {
     }
   return { spd, fire };
 }
-function tacSc4Cush(inc, B, q, dt) {
+function tacMajorCush(inc, B, q, dt) {
   const { spd: cSpd, fire: cFire } = tacCushBest(inc, q);
   q.wk += dt * cSpd;
   if (q.wk < 15) return;
@@ -222,7 +222,7 @@ function tacSc4Cush(inc, B, q, dt) {
   tacEvt(inc, B, 'milestone', '救生氣墊架設');
 }
 // ===== 側欄：電力、救生氣墊、人群 =====
-function tacSc4HTML(inc, B) {
+function tacMajorHTML(inc, B) {
   const sc = B.sc && B.sc.k;
   if (!sc) return '';
   let h = '';
@@ -273,7 +273,7 @@ function tacPowReq(inc, B, quiet) {
   );
 }
 // ===== 戰術 AI =====
-function tacSc4AI(inc, B, free, take) {
+function tacMajorAI(inc, B, free, take) {
   const sc = B.sc && B.sc.k;
   if (!sc) return;
   if (B.pwScn && !inc.pow) tacPowReq(inc, B, 1);
@@ -304,7 +304,7 @@ function tacSc4AI(inc, B, free, take) {
       }
       if (x.ledge === 2) {
         const r = free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.6);
-        if (r && tacSc4RopeOrder(inc, B, r, x.f, x.c, 1)) take(r);
+        if (r && tacMajorRopeOrder(inc, B, r, x.f, x.c, 1)) take(r);
       }
     }
   }
@@ -333,7 +333,7 @@ function tacSc4AI(inc, B, free, take) {
   }
 }
 // ===== 現場民眾 =====
-function tacSc4Civ(inc, B, k) {
+function tacMajorCiv(inc, B, k) {
   const sc = B.sc && B.sc.k;
   if (!/^(rail|sink|ledge|air|elec|crowd)$/.test(sc || '')) return undefined;
   const rWho =
@@ -395,7 +395,7 @@ function tacSc4Civ(inc, B, k) {
 // 軌道電源名稱：輕軌（港都環狀輕軌為車載超級電容）、捷運第三軌、國鐵電車線
 const tacRailPw = (B) =>
   B.T && B.T.lrt ? '輕軌車輛電源' : B.L.var === 'mrt' && !(B.T && B.T.tra) ? '第三軌' : '電車線';
-const tacSc4Done = (B) =>
+const tacMajorDone = (B) =>
   ({
     rail: '受困者都已救出、傷患後送完畢',
     sink: '受困者都已救出',
@@ -405,7 +405,7 @@ const tacSc4Done = (B) =>
     crowd: '傷患都已救出、後送完畢',
   })[B.sc && B.sc.k] || '';
 // ===== 繪製 =====
-function tacSc4Draw(g, G, B, n, x, r, k, dark) {
+function tacMajorDraw(g, G, B, n, x, r, k, dark) {
   const t = G.t;
   if (n.trk) {
     g.strokeStyle = '#8a857a';
@@ -551,7 +551,7 @@ function tacSc4Draw(g, G, B, n, x, r, k, dark) {
   return false;
 }
 // 繪製：懸在窗外（外牆吊籠、陽台欄杆外）的受困者
-function tacSc4LedgeDraw(g, G, B, vf, T) {
+function tacMajorLedgeDraw(g, G, B, vf, T) {
   if (!B.ledgeSc || vf >= B.F) return;
   for (const n of B.L.N) {
     const x = tacCel(B, vf, n.c);
@@ -694,32 +694,32 @@ function tacTrainDraw(g, B, n, r, k, dark) {
 }
 
 registerTacScenario({
-  id: 'sc4',
+  id: 'major',
   priority: 40,
-  lay: tacSc4Lay,
-  init: tacSc4Init,
-  step: tacSc4Step,
-  can: tacSc4Can,
-  refuse: tacSc4Refuse,
-  preOrder: (inc, B, q, k, f, c, quiet) => (k === 'rope' ? tacSc4RopeOrder(inc, B, q, f, c, quiet) : null),
+  lay: tacMajorLay,
+  init: tacMajorInit,
+  step: tacMajorStep,
+  can: tacMajorCan,
+  refuse: tacMajorRefuse,
+  preOrder: (inc, B, q, k, f, c, quiet) => (k === 'rope' ? tacMajorRopeOrder(inc, B, q, f, c, quiet) : null),
   outTask: (inc, B, q, k, dt) => {
     if (k === 'cush') {
-      tacSc4Cush(inc, B, q, dt);
+      tacMajorCush(inc, B, q, dt);
       return true;
     }
     return false;
   },
   task: (inc, B, q, k, cl, dt) => {
     if (k === 'rope' || k === 'extg' || k === 'clear') {
-      tacSc4Task(inc, B, q, k, cl, dt);
+      tacMajorTask(inc, B, q, k, cl, dt);
       return true;
     }
     return false;
   },
-  ai: tacSc4AI,
-  civ: tacSc4Civ,
-  done: tacSc4Done,
-  structHTML: tacSc4HTML,
-  draw: tacSc4Draw,
-  overlay: tacSc4LedgeDraw,
+  ai: tacMajorAI,
+  civ: tacMajorCiv,
+  done: tacMajorDone,
+  structHTML: tacMajorHTML,
+  draw: tacMajorDraw,
+  overlay: tacMajorLedgeDraw,
 });

@@ -43,7 +43,7 @@ Object.assign(TAC_RK, {
   fsign: { n: '倒塌招牌', fk: 0.2, sr: 0.6 },
 });
 // 開場：依案類調整現成場景（回傳受困者人數的增減）
-function tacSc5Post(inc, B, T) {
+function tacMinorPost(inc, B, T) {
   const k = inc.k,
     R = rng,
     N = B.L.N,
@@ -268,7 +268,7 @@ function tacSc5Post(inc, B, T) {
   return d;
 }
 // 每幀：車內高溫、倒塌路樹／招牌受困解除同步標記已清理
-function tacSc5Step(inc, B, dt) {
+function tacMinorStep(inc, B, dt) {
   for (const x of B.cells) if (x.kidc && x.vic > 0) x.vh -= dt * 0.002;
   if (B.treeC !== undefined && !B.treeClr && B.treePinInit) {
     const x = tacCel(B, 0, B.treeC);
@@ -276,7 +276,7 @@ function tacSc5Step(inc, B, dt) {
   }
 }
 // 能力：允許對無受困者的倒塌路樹／招牌執行「破壞救援」（鏈鋸鋸除／移除）
-function tacSc5Can(B, q, k, f, c) {
+function tacMinorCan(B, q, k, f, c) {
   if (B.treeC === undefined || k !== 'extr' || f !== 0 || c !== B.treeC) return null;
   if (B.treeClr) return B.treeSign ? '倒塌招牌已移除' : '倒塌路樹已清除';
   if (q.ty === 'robot' || q.ty === 'ladder') return '此組無法執行';
@@ -285,7 +285,7 @@ function tacSc5Can(B, q, k, f, c) {
   return '';
 }
 // 拒絕：機台沒斷電、電線帶電、倒塌招牌勾掛電線未斷電
-function tacSc5Refuse(B, q, k, f, c, rt) {
+function tacMinorRefuse(B, q, k, f, c, rt) {
   if (B.mach && B.pwOn && k === 'extr')
     return '拒絕：機台還沒斷電上鎖（LOTO），拆解時可能再轉動；先通知廠方斷電（側欄）';
   if (B.rtcPow && B.pwOn && /^(stab|extr|care)$/.test(k))
@@ -300,7 +300,7 @@ function tacSc5Refuse(B, q, k, f, c, rt) {
   return '';
 }
 // 任務：對無壓困者的倒塌路樹／招牌執行鏈鋸鋸除與移除（8 秒，救助／特搜較快）
-function tacSc5Task(inc, B, q, k, cl, dt) {
+function tacMinorTask(inc, B, q, k, cl, dt) {
   if (B.treeC === undefined || k !== 'extr' || cl.c !== B.treeC || cl.pin > 0) return false;
   if (B.treeClr) {
     q.task = 'idle';
@@ -322,7 +322,7 @@ function tacSc5Task(inc, B, q, k, cl, dt) {
   return true;
 }
 // 戰術 AI：無人壓困的路樹／招牌自動指派救助或幫浦組鋸除移除
-function tacSc5AI(inc, B, free, take) {
+function tacMinorAI(inc, B, free, take) {
   if (B.treeC === undefined || B.treeClr || B.pwOn) return;
   const x = tacCel(B, 0, B.treeC);
   if (!x || x.pin > 0) return;
@@ -334,12 +334,12 @@ function tacSc5AI(inc, B, free, take) {
     radio(inc, r.cs, '前往' + tacNm(B, 0, B.treeC) + (B.treeSign ? '拆除倒塌招牌。' : '以鏈鋸清除倒塌路樹。'));
   }
 }
-function tacSc5ReadyDone(B) {
+function tacMinorReadyDone(B) {
   if (B.treeC !== undefined && !B.treeClr) return false;
   return true;
 }
 // 繪製：掉落電線、機台、帳篷、倒塌路樹與倒塌招牌
-function tacSc5Draw(g, G, B, n, x, r, k, dark) {
+function tacMinorDraw(g, G, B, n, x, r, k, dark) {
   if (k === 'ftree' || k === 'fsign') {
     g.fillStyle = dark ? '#161614' : '#2d2d2a';
     g.fillRect(r[0], r[1], r[2], r[3]);
@@ -505,14 +505,14 @@ function tacSc5Draw(g, G, B, n, x, r, k, dark) {
 }
 
 registerTacScenario({
-  id: 'sc5',
+  id: 'minor',
   priority: 50,
-  post: tacSc5Post,
-  step: tacSc5Step,
-  can: tacSc5Can,
-  refuse: tacSc5Refuse,
-  task: tacSc5Task,
-  ai: tacSc5AI,
-  readyDone: tacSc5ReadyDone,
-  draw: tacSc5Draw,
+  post: tacMinorPost,
+  step: tacMinorStep,
+  can: tacMinorCan,
+  refuse: tacMinorRefuse,
+  task: tacMinorTask,
+  ai: tacMinorAI,
+  readyDone: tacMinorReadyDone,
+  draw: tacMinorDraw,
 });

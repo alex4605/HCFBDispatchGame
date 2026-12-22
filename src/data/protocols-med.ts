@@ -1,5 +1,5 @@
 // 救護主訴資料表（MED）：報案主訴、生命徵象、差分、轉送與處置需求
-import { MED_B } from './protocols-med-b';
+import { MED_SCENE } from './protocols-med-scene';
 /** @type {MedCase[]} */
 export const MED = [
   {
@@ -559,5 +559,5 @@ export const MED = [
     av: 'A',
     dead: 0,
   },
-  ...MED_B,
+  ...MED_SCENE,
 ];

@@ -2,14 +2,14 @@
 'use strict';
 
 // ===== 結案條件、進度、提示、民眾問答 =====
-function tacSc6ReadyDone(B) {
+function tacWatRtfReadyDone(B) {
   if (B.rtf && B.rtf.threats.some((t) => t.state !== 'down')) return false;
   if (B.rtf && B.rtf.pol.some((p) => p.carry > 0)) return false;
   if (B.sq.some((q) => q.bCarry && q.bCarry.length)) return false;
   return true;
 }
 
-function tacSc6Prog(B) {
+function tacWatRtfProg(B) {
   if (!B.rtf) return null;
   const totT = B.rtf.threats.length || 1;
   const thP = B.rtf.threats.reduce((a, t) => a + (t.state === 'down' ? 1 : 1 - t.hp), 0) / totT;
@@ -17,7 +17,7 @@ function tacSc6Prog(B) {
   return Math.min(0.98, 0.55 * thP + 0.45 * vicP);
 }
 
-function tacSc6Done(B) {
+function tacWatRtfDone(B) {
   if (B.water) return '水域搜救完成，所有落水／受困人員均已救出並交由救護處置';
   if (B.rtf)
     return B.rtf.polinj
@@ -28,7 +28,7 @@ function tacSc6Done(B) {
   return '';
 }
 
-function tacSc6Hints(inc, B, add) {
+function tacWatRtfHints(inc, B, add) {
   if (B.water && B.water.mode !== 'flood') {
     const v = B.cells.filter((x) => x.vic > 0);
     if (v.some((x) => x.sub) && !B.sq.some((q) => q.ty === 'boat'))
@@ -80,7 +80,7 @@ function tacSc6Hints(inc, B, add) {
   }
 }
 
-function tacSc6Civ(inc, B, k) {
+function tacWatRtfCiv(inc, B, k) {
   if (B.water) {
     if (k === 'open')
       return B.water.mode === 'fishing'
@@ -153,7 +153,7 @@ function tacSc6Civ(inc, B, k) {
 }
 
 // ===== 側欄狀態區塊 & 懸停資訊 =====
-function tacSc6HTML(inc, B) {
+function tacWatRtfHTML(inc, B) {
   if (B.water) {
     const W = B.water,
       dirN = W.dir > 0 ? '向東 →' : '← 向西',
@@ -321,7 +321,7 @@ const TAC_POL_ST = {
   clear: '淨空警戒',
 };
 
-function tacSc6Rows(B, x) {
+function tacWatRtfRows(B, x) {
   const out = [];
   if (B.water) {
     const n = B.L.N[x.c];
@@ -395,7 +395,7 @@ function tacSc6Rows(B, x) {
 }
 
 // ===== 2D 畫面繪製（水域地形＋流向＋LKP＋橫渡繩；RTF 熱暖冷區＋威脅＋自主警力＋護衛連線） =====
-function tacSc6Draw(g, G, B, n, x, r, k, dark, rnd) {
+function tacWatRtfDraw(g, G, B, n, x, r, k, dark, rnd) {
   if (!B.water || !k) return false;
   const t = G.t || 0;
   const colMap = {
@@ -478,7 +478,7 @@ function tacSc6Draw(g, G, B, n, x, r, k, dark, rnd) {
   return true;
 }
 
-function tacSc6Overlay(g, G, B, vf, T) {
+function tacWatRtfOverlay(g, G, B, vf, T) {
   const t = T || 0;
   // 水域疊加層：流向箭頭、橫渡繩索、LKP 漣漪圈
   if (B.water && vf === 0) {
@@ -549,31 +549,31 @@ function tacSc6Overlay(g, G, B, vf, T) {
 }
 
 registerTacScenario({
-  id: 'sc6',
+  id: 'watrtf',
   priority: 60,
-  lay: tacSc6Lay,
-  init: tacSc6Init,
-  step: tacSc6Step,
-  can: tacSc6Can,
-  refuse: tacSc6Refuse,
-  order: tacSc6Order,
+  lay: tacWatRtfLay,
+  init: tacWatRtfInit,
+  step: tacWatRtfStep,
+  can: tacWatRtfCan,
+  refuse: tacWatRtfRefuse,
+  order: tacWatRtfOrder,
   task: (inc, B, q, k, cl, dt) => {
     if (k === 'bsrch' || k === 'throw' || k === 'trv' || k === 'rtf') {
-      tacSc6Task(inc, B, q, k, cl, dt);
+      tacWatRtfTask(inc, B, q, k, cl, dt);
       return true;
     }
     return false;
   },
-  outside: tacSc6Outside,
-  next: (B, q) => (B.water ? tacSc6Next(B, q) : undefined),
-  ai: tacSc6AI,
-  readyDone: tacSc6ReadyDone,
-  prog: tacSc6Prog,
-  done: tacSc6Done,
-  hints: tacSc6Hints,
-  civ: tacSc6Civ,
-  sideHTML: tacSc6HTML,
-  rows: tacSc6Rows,
-  draw: tacSc6Draw,
-  overlay: tacSc6Overlay,
+  outside: tacWatRtfOutside,
+  next: (B, q) => (B.water ? tacWatRtfNext(B, q) : undefined),
+  ai: tacWatRtfAI,
+  readyDone: tacWatRtfReadyDone,
+  prog: tacWatRtfProg,
+  done: tacWatRtfDone,
+  hints: tacWatRtfHints,
+  civ: tacWatRtfCiv,
+  sideHTML: tacWatRtfHTML,
+  rows: tacWatRtfRows,
+  draw: tacWatRtfDraw,
+  overlay: tacWatRtfOverlay,
 });

@@ -1,4 +1,4 @@
-// 戰術指揮：優先二級擴充勤務——隧道火警、船舶火警、貨櫃場火警、建物倒塌、破門救援、異味破門、電梯受困
+// 戰術指揮：特殊構造場景——隧道火警、船舶火警、貨櫃場火警、建物倒塌、破門救援、異味破門、電梯受困
 'use strict';
 Object.assign(TACK, {
   tunnel: { f: [1, 1], lay: 'yard', yard: 'tunnel', k: [3, 3], b: 0, out: 1, sc: 'tunnel' },
@@ -23,7 +23,7 @@ Object.assign(TAC_YFU, { bus: 1.2, cfs: 1.5, cont: 1.3, xp: 0 });
 const TAC_SCY = { road: 1, pit: 1, tunnel: 1, cargo: 1 };
 Object.assign(TAC_TASK, { shore: '架設支撐' });
 // 版面：隧道（上方避難坑道、兩處避難連絡通道、主隧道兩車道）、貨櫃場（車道與貨櫃排）
-function tacSc2Lay(T, K, L, add, room, cuts, R) {
+function tacStructLay(T, K, L, add, room, cuts, R) {
   const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
   const lanes = (x0, x1, y0, y1, o) => {
     if (x1 - x0 < 0.05) return;
@@ -120,7 +120,7 @@ function tacSc2Lay(T, K, L, add, room, cuts, R) {
   return false;
 }
 // 初始化：回傳 true 表示已處理
-function tacSc2Init(inc, B, T, put, seed) {
+function tacStructInit(inc, B, T, put, seed) {
   const sc = T.sc,
     t = tacTxt(inc),
     R = rng,
@@ -366,7 +366,7 @@ function tacSc2Init(inc, B, T, put, seed) {
   return false;
 }
 // 每幀：船體熱傳導、二次崩塌、危險品貨櫃、電梯內不適
-function tacSc2Step(inc, B, dt) {
+function tacStructStep(inc, B, dt) {
   const sc = B.sc.k;
   if (sc === 'ship')
     for (const x of B.cells) {
@@ -433,7 +433,7 @@ function tacSc2Step(inc, B, dt) {
   }
 }
 // 拒絕命令：機艙 CO₂ 放射後、電梯未斷電
-function tacSc2Refuse(B, q, k, f, c, rt) {
+function tacStructRefuse(B, q, k, f, c, rt) {
   const sc = B.sc.k;
   if (
     sc === 'ship' &&
@@ -464,7 +464,7 @@ function tacShoreCan(B, q, f, c) {
   return '';
 }
 // 戰術 AI：倒塌先支撐再搜救
-function tacSc2AI(inc, B, free, take) {
+function tacStructAI(inc, B, free, take) {
   if (B.sc.k === 'collapse' || B.sc.k === 'dust') {
     const tg = B.cells.filter(
       (x) =>
@@ -481,7 +481,7 @@ function tacSc2AI(inc, B, free, take) {
   }
 }
 // 現場民眾（回傳 undefined 表示交給一般情境處理）
-function tacSc2Civ(inc, B, k) {
+function tacStructCiv(inc, B, k) {
   const sc = B.sc.k,
     vr = B.cells.filter((x) => x.vic > 0),
     nm = (x) => tacNm(B, x.f, x.c);
@@ -549,7 +549,7 @@ function tacSc2Civ(inc, B, k) {
           : '這棟' + (B.F - B.bf) + '層，樓梯在旁邊。';
   return '';
 }
-const tacSc2Done = (B) =>
+const tacStructDone = (B) =>
   ({
     tunnel: '隧道內火勢撲滅、受困民眾都已救出',
     cargo: '貨櫃火勢撲滅、殘火處理完成',
@@ -560,7 +560,7 @@ const tacSc2Done = (B) =>
     lift: '已斷電開門，受困民眾全部救出',
   })[B.sc.k];
 // 繪製：貨櫃、避難連絡通道
-function tacSc2Draw(g, G, B, n, x, r, k, dark, rnd) {
+function tacStructDraw(g, G, B, n, x, r, k, dark, rnd) {
   const t = G.t;
   if (k === 'cont') {
     const col = dark ? '#1e1c19' : ['#9a4a3a', '#3a6a9a', '#4a7a4a', '#a08a3a'][n.c % 4];
@@ -716,14 +716,14 @@ function tacLayPost(inc, B) {
 }
 
 registerTacScenario({
-  id: 'sc2',
+  id: 'struct',
   priority: 20,
-  lay: tacSc2Lay,
-  init: tacSc2Init,
-  step: tacSc2Step,
-  refuse: tacSc2Refuse,
-  ai: tacSc2AI,
-  civ: tacSc2Civ,
-  done: tacSc2Done,
-  draw: tacSc2Draw,
+  lay: tacStructLay,
+  init: tacStructInit,
+  step: tacStructStep,
+  refuse: tacStructRefuse,
+  ai: tacStructAI,
+  civ: tacStructCiv,
+  done: tacStructDone,
+  draw: tacStructDraw,
 });

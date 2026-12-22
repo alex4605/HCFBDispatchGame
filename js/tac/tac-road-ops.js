@@ -143,7 +143,7 @@ function tacRdApproachM(u) {
  * @param {Incident} inc @param {TacticalState} B
  * @returns {string} 結果
  */
-function tacRoadOpen1(inc, B) {
+function tacRoadOpenLane(inc, B) {
   const rd = B.traf.rd,
     cand = rd.cl.filter((l) => l >= 0 && !rd.wk.includes(l));
   let l = null;
@@ -266,12 +266,12 @@ function tacRdFwbStep(inc, B) {
 }
 
 /** 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {TacticalState} B */
-function tacRoadStep2(inc, B) {
+function tacRoadOpsStep(inc, B) {
   const rd = B.traf.rd;
   if (!rd.tool) rd.tool = 'mix';
   tacRdHydSync(inc, B);
   tacRdQueue(inc, B);
   tacRdTowStep(inc, B);
   tacRdFwbStep(inc, B);
-  tacRoadStep3(inc, B);
+  tacRoadHazStep(inc, B);
 }

@@ -1,9 +1,9 @@
 // 擴充成熟機制場景的能力、拒絕、下令、執行、SOP／AI、面板與繪製
-// 由 tac-sc7.js 拆出：載入順序緊接在 tac-sc7.js 之後（同一個全域範圍，函式與常數照原順序）
+// 由 tac-complex.js 拆出：載入順序緊接在 tac-complex.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
 // ===== 能力／拒絕／下令／執行 =====
-function tacSc7Can(B, q, k, f, c) {
+function tacComplexCan(B, q, k, f, c) {
   if (k === 'drain') {
     if (!B.water || B.water.mode !== 'flood') return '此現場非積水抽水勤務';
     if (q.ty !== 'pump') return '需要幫浦車／水庫車或移動式幫浦執行抽水排水';
@@ -34,7 +34,7 @@ function tacSc7Can(B, q, k, f, c) {
   return null;
 }
 
-function tacSc7Refuse(B, q, k, f, c, rt) {
+function tacComplexRefuse(B, q, k, f, c, rt) {
   if (B.eod && !B.eod.disarmed && k !== 'exit' && k !== 'ident' && k !== 'clear' && k !== 'zone' && q.ty !== 'robot') {
     if (c === B.eod.c || rt.some((p) => p[1] === B.eod.c))
       return '拒絕：可疑爆裂物尚未由防爆小組拆解排除，人員不可貿然靠近（請先派機器人或化災組偵檢並淨空人潮）';
@@ -45,7 +45,7 @@ function tacSc7Refuse(B, q, k, f, c, rt) {
   return '';
 }
 
-function tacSc7Order(inc, B, q, k, f, c, quiet) {
+function tacComplexOrder(inc, B, q, k, f, c, quiet) {
   if (k === 'drain') {
     q.prev = null;
     q.wk = 0;
@@ -97,7 +97,7 @@ function tacFloodDrainMult(inc, q) {
   return +m.toFixed(2);
 }
 
-function tacSc7Task(inc, B, q, k, cl, dt) {
+function tacComplexTask(inc, B, q, k, cl, dt) {
   // 抽水排水（屋外）
   if (k === 'drain') {
     if (!B.water || B.water.mode !== 'flood') {
@@ -193,7 +193,7 @@ function tacSc7Task(inc, B, q, k, cl, dt) {
 }
 
 // ===== SOP / AI =====
-function tacSc7AI(inc, B, free, take, M) {
+function tacComplexAI(inc, B, free, take, M) {
   if (B.water && B.water.mode === 'flood') {
     if (B.pwOn && !inc.pow) {
       tacPowReq(inc, B, 1);
@@ -294,13 +294,13 @@ function tacSc7AI(inc, B, free, take, M) {
 }
 
 // ===== 結案條件、進度、提示、民眾問答 =====
-function tacSc7ReadyDone(B) {
+function tacComplexReadyDone(B) {
   if (B.eod && !B.eod.disarmed) return false;
   if (B.water && B.water.mode === 'flood' && B.water.floodLv > 0.25) return false;
   return true;
 }
 
-function tacSc7Prog(B) {
+function tacComplexProg(B) {
   if (B.eod) {
     const z = B.zone ? 0.2 : 0,
       cl = B.cells.some((x) => (x.crowd || 0) > 0.3) ? 0 : 0.2,
@@ -316,14 +316,14 @@ function tacSc7Prog(B) {
   return null;
 }
 
-function tacSc7Done(B) {
+function tacComplexDone(B) {
   if (B.eod) return '可疑爆裂物已由防爆小組安全拆解排除，現場警戒解除';
   if (B.water && B.water.mode === 'flood') return '地下道積水抽排完成，受困車輛與民眾全數安全脫困';
   if (B.sar) return B.sc.done || '山區搜救完成，受困與失聯人員全數尋獲撤出';
   return '';
 }
 
-function tacSc7Hints(inc, B, add) {
+function tacComplexHints(inc, B, add) {
   if (B.water && B.water.mode === 'flood') {
     if (B.pwOn) add(0, '地下道配電箱帶電中：請先於側欄通知電力公司斷電，方可安全啟動抽水！');
     if (B.water.floodLv > 0.25 && !B.sq.some((q) => q.task === 'drain'))
@@ -355,7 +355,7 @@ function tacSc7Hints(inc, B, add) {
   }
 }
 
-function tacSc7Civ(inc, B, k) {
+function tacComplexCiv(inc, B, k) {
   if (B.eod) {
     if (k === 'open')
       return ['廣場那邊有個沒人認領的紙箱跟提袋，剛剛好像聽到滴答聲！', '大家還在圍觀拍照，拜託趕快把人疏散開來！'];
@@ -392,7 +392,7 @@ function tacSc7Civ(inc, B, k) {
 }
 
 // ===== 側欄狀態區塊 & 懸停資訊 =====
-function tacSc7HTML(inc, B) {
+function tacComplexHTML(inc, B) {
   if (B.water && B.water.mode === 'flood') {
     const lv = Math.round((B.water.floodLv || 0) * 100);
     const drainQs = B.sq.filter((q) => q.task === 'drain' && !q.down);
@@ -482,7 +482,7 @@ function tacSc7HTML(inc, B) {
   return '';
 }
 
-function tacSc7Rows(B, x) {
+function tacComplexRows(B, x) {
   const out = [];
   if (B.eod && x.c === B.eod.c) {
     out.push([
@@ -509,7 +509,7 @@ function tacSc7Rows(B, x) {
 }
 
 // ===== 2D 畫面繪製 =====
-function tacSc7Draw(g, G, B, n, x, r, k, dark, rnd) {
+function tacComplexDraw(g, G, B, n, x, r, k, dark, rnd) {
   if (k === 'eodbox') {
     g.fillStyle = dark ? '#181816' : '#33363b';
     g.fillRect(r[0], r[1], r[2], r[3]);
@@ -672,7 +672,7 @@ function tacEodTeam(g, p, pr, t) {
   }
   g.restore();
 }
-function tacSc7Overlay(g, G, B, vf, t) {
+function tacComplexOverlay(g, G, B, vf, t) {
   if (vf !== 0) return;
   if (B.eod && !B.eod.disarmed) {
     const p = G.ctr(B.eod.c),
@@ -709,25 +709,25 @@ function tacSc7Overlay(g, G, B, vf, t) {
 }
 
 registerTacScenario({
-  id: 'sc7',
+  id: 'complex',
   priority: 70,
-  lay: tacSc7Lay,
-  init: tacSc7Init,
-  post: tacSc7Post,
-  step: tacSc7Step,
-  can: tacSc7Can,
-  refuse: tacSc7Refuse,
-  order: tacSc7Order,
-  outTask: (inc, B, q, k, dt) => k === 'drain' && tacSc7Task(inc, B, q, k, null, dt),
-  task: tacSc7Task,
-  ai: tacSc7AI,
-  readyDone: tacSc7ReadyDone,
-  prog: tacSc7Prog,
-  done: tacSc7Done,
-  hints: tacSc7Hints,
-  civ: tacSc7Civ,
-  sideHTML: tacSc7HTML,
-  rows: tacSc7Rows,
-  draw: tacSc7Draw,
-  overlay: tacSc7Overlay,
+  lay: tacComplexLay,
+  init: tacComplexInit,
+  post: tacComplexPost,
+  step: tacComplexStep,
+  can: tacComplexCan,
+  refuse: tacComplexRefuse,
+  order: tacComplexOrder,
+  outTask: (inc, B, q, k, dt) => k === 'drain' && tacComplexTask(inc, B, q, k, null, dt),
+  task: tacComplexTask,
+  ai: tacComplexAI,
+  readyDone: tacComplexReadyDone,
+  prog: tacComplexProg,
+  done: tacComplexDone,
+  hints: tacComplexHints,
+  civ: tacComplexCiv,
+  sideHTML: tacComplexHTML,
+  rows: tacComplexRows,
+  draw: tacComplexDraw,
+  overlay: tacComplexOverlay,
 });

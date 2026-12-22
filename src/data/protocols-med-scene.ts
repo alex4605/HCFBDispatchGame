@@ -1,6 +1,6 @@
-// 救護主訴資料表（下）：接在 protocols-med.ts 的 MED 之後，順序不可更動（索引被引用）
+// 救護主訴資料表：外傷、事故現場與情緒危機等；接在 protocols-med.ts 的 MED 之後，順序不可更動（索引被引用）
 
-export const MED_B = [
+export const MED_SCENE = [
   {
     lv: 1,
     n: '注射後過敏',

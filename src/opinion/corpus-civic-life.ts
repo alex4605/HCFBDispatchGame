@@ -1,8 +1,8 @@
-// 日常無關消防社群評論池（下）：3C 科技、濕度髮型、遺失物協尋、都市日常
-import { OP_CIVIC_COMMENTS_C } from './corpus-civic-c';
+// 日常無關消防社群評論池：3C 科技、濕度髮型、遺失物協尋、都市日常
+import { OP_CIVIC_COMMENTS_DAILY } from './corpus-civic-daily';
 import type { OpCivicCommentItem } from './types';
 
-export const OP_CIVIC_COMMENTS_B: readonly OpCivicCommentItem[] = [
+export const OP_CIVIC_COMMENTS_LIFE: readonly OpCivicCommentItem[] = [
   // ===== 3C／遊戲／科技日常（不指名具體遊戲與品牌） =====
   {
     cat: 'tech',
@@ -414,5 +414,5 @@ export const OP_CIVIC_COMMENTS_B: readonly OpCivicCommentItem[] = [
     tod: 'all',
     text: '社恐人生最高難度關卡：理髮師剪完問「這樣滿意嗎」，就算內心已經大崩潰嘴巴還是會自動回「很棒謝謝」QQ',
   },
-  ...OP_CIVIC_COMMENTS_C,
+  ...OP_CIVIC_COMMENTS_DAILY,
 ];

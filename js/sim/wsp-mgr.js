@@ -390,7 +390,6 @@ function wspStep(inc, dt, first) {
  * @param {Incident} inc @param {WaterSource} s @param {string} cs @param {number} [main] 主鏈（被車擋住時延長佔水）
  */
 function wspFltRoll(inc, s, cs, main) {
-  const w = wspOf(inc);
   s.chk = 1;
   if (wspNext(inc) >= WS_FLT_P) return;
   const t = wspNext(inc);

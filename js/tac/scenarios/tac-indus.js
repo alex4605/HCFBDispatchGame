@@ -1,5 +1,5 @@
-// 戰術指揮：第一優先擴充勤務——化學物質洩漏（化工廠區）、學校實驗室藥劑外洩、國道多車事故（連環車禍、國道事故、遊覽車車禍）、
-// 吊車倒塌與大型工安意外、人孔掉落受困。化災部分沿用 CBRNE 核心（cbrne.js），倒塌沿用支撐（tac-sc2.js），人孔沿用侷限空間（tac-sc.js）
+// 戰術指揮：工業與重大交通場景——化學物質洩漏（化工廠區）、學校實驗室藥劑外洩、國道多車事故（連環車禍、國道事故、遊覽車車禍）、
+// 吊車倒塌與大型工安意外、人孔掉落受困。化災部分沿用 CBRNE 核心（cbrne.js），倒塌沿用支撐（tac-struct.js），人孔沿用侷限空間（tac-vehgas.js）
 'use strict';
 Object.assign(TACK, {
   chem: { f: [1, 1], lay: 'yard', yard: 'plant', k: [3, 4], b: 0, out: 1, nofire: 1, sc: 'chem' },
@@ -29,7 +29,7 @@ Object.assign(TAC_YFU, { wharf: 0, tankc: 0.3, rackp: 0.2, proc: 1, crane: 0.3, 
 Object.assign(TAC_TASK, { stab: '車輛穩固', extr: '破壞救援', cvl: '戒護水線' });
 EPA_KS.push('majorind');
 // ===== 版面 =====
-// 場區版面共用工具（tac-sc3、tac-sc4）：lane 一段車道、lanes 依長度切成多段車道、row 一整列空間（walled 為有牆的用途）
+// 場區版面共用工具（tac-indus、tac-major）：lane 一段車道、lanes 依長度切成多段車道、row 一整列空間（walled 為有牆的用途）
 function tacLayKit(L, add, room, cuts, walled) {
   const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
   const lanes = (x0, x1, y0, y1, o) => {
@@ -60,7 +60,7 @@ function tacMciAmb(inc, B, max, n, minP) {
     .reduce((a, u) => a + (u.code === '95' ? 3 : u.code === '91' ? 1 : 0), 0);
   for (let i = 0; i < n && amb + i < Math.min(max, Math.ceil(left / 2)); i++) tacReinf(inc, B, 'amb');
 }
-function tacSc3Lay(T, K, L, add, room, cuts, R) {
+function tacIndusLay(T, K, L, add, room, cuts, R) {
   const { lanes, row } = tacLayKit(L, add, room, cuts, /home|proc|yoff/);
   const sh = (a) => {
     for (let i = a.length - 1; i > 0; i--) {

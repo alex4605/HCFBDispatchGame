@@ -503,7 +503,7 @@ const k9Check39 = (() => {
     const B = { eod: { c: 0, found: 1, disarm: 0, disarmed: 0, polCall: 0, warnT: 0 }, cells: [], sq: [], zone: 1, ev: [] };
     let stepOk = true;
     try {
-      for (let i = 0; i < 20; i++) tacSc7Step(inc, B, 1);
+      for (let i = 0; i < 20; i++) tacComplexStep(inc, B, 1);
     } catch (e) {
       stepOk = String(e);
     }
@@ -885,14 +885,14 @@ const roadCheck44 = (() => {
     inc.pol = pol0;
     // 逐步開放：先開非作業車道；作業車道要等拖吊
     tacRoadTpl(B, 'full', 1);
-    const o1 = tacRoadOpen1(inc, B), o2 = tacRoadOpen1(inc, B), o3 = tacRoadOpen1(inc, B);
+    const o1 = tacRoadOpenLane(inc, B), o2 = tacRoadOpenLane(inc, B), o3 = tacRoadOpenLane(inc, B);
     const openOk = /開放第/.test(o1) && /開放第/.test(o2) && /拖吊/.test(o3) && rd.cl.filter((l) => l >= 0).join() === '0';
     // 拖吊
     rd.tow = 0;
     tacRoadTow(inc, B);
     const towT0 = rd.towT;
     for (let t = 0; t < 2000 && rd.tow !== 3; t++) tacRdTowStep(inc, B);
-    const o4 = tacRoadOpen1(inc, B);
+    const o4 = tacRoadOpenLane(inc, B);
     const towOk = towT0 > 0 && rd.tow === 3 && /開放第/.test(o4) && !rd.cl.some((l) => l >= 0);
     // 高公局防撞緩衝車：到場後換下屏障車，防護不降
     tacRoadTpl(B, 'two', 1); rd.clMan = 0;
@@ -957,7 +957,7 @@ const roadCheck45 = (() => {
     // 電動車：穩固完成後斷高壓、等電容放電，期間不能破壞
     x.vhz = { ev: 1 }; const sTxt = tacRdStabDone(inc, B, q, x);
     const mHv = tacRdHzM(inc, B, q, x);
-    for (let t = 0; t < TAC_RD_HVW; t++) tacRoadStep3(inc, B);
+    for (let t = 0; t < TAC_RD_HVW; t++) tacRoadHazStep(inc, B);
     const mHv2 = tacRdHzM(inc, B, q, x);
     // 沒先穩固就破壞電動車：可能觸電
     x.stab = 0; let shock = 0;
@@ -966,14 +966,14 @@ const roadCheck45 = (() => {
     const evOk = /電容放電/.test(sTxt) && mHv === 0 && mHv2 === 1 && shock > 0 && shock < 30;
     // 電池熱失控：破壞暫停、受困者惡化；沒人冷卻 40 秒起火
     x.vhz = { bat: 1, trT: 1 }; x.vh = 0.9;
-    tacRoadStep3(inc, B);
+    tacRoadHazStep(inc, B);
     const trOn = x.vhz.tr === 1, mTr = tacRdHzM(inc, B, q, x);
-    for (let t = 0; t < TAC_RD_TRIGN; t++) tacRoadStep3(inc, B);
+    for (let t = 0; t < TAC_RD_TRIGN; t++) tacRoadHazStep(inc, B);
     const ign = x.h >= 0.35, vhDrop = x.vh < 0.9;
     // 一直沒冷卻：起火後約 2 分鐘電池燒完，恢復破壞（不會卡死）
     const vz0 = x.vhz;
     x.vhz = { bat: 1, tr: 1, trC: 0, trU: TAC_RD_TRIGN };
-    for (let t = 0; t < TAC_RD_TRBURN; t++) tacRoadStep3(inc, B);
+    for (let t = 0; t < TAC_RD_TRBURN; t++) tacRoadHazStep(inc, B);
     const burnOut = !x.vhz.tr && x.vhz.done === 1;
     x.vhz = vz0;
     // 戒護水線：幫浦組才能佈、要點事故車；停太遠拉不到；佈好 15 秒後充水
@@ -995,9 +995,9 @@ const roadCheck45 = (() => {
     for (let t = 0; t < 40; t++) tacRdCvlTask(inc, B, pump, 0.5);
     const cvlOn = pump.cvlOn === 1 && tacRdCvl(B) === pump;
     // 有水線：火勢立即壓制、熱失控冷卻 60 秒後停止
-    for (let t = 0; t < 10; t++) tacRoadStep3(inc, B);
+    for (let t = 0; t < 10; t++) tacRoadHazStep(inc, B);
     const knock = x.h === 0;
-    for (let t = 0; t < TAC_RD_TRCOOL; t++) tacRoadStep3(inc, B);
+    for (let t = 0; t < TAC_RD_TRCOOL; t++) tacRoadHazStep(inc, B);
     const cooled = !x.vhz.tr && (x.vhz.done === 1 || x.vhz.re === 1);
     const trOk = trOn && mTr === 0 && ign && vhDrop && knock && cooled;
     // 離開任務就不算充水
@@ -1031,7 +1031,7 @@ const roadCheck45 = (() => {
     Object.assign(x, { vh: 0.4, dec: '', decA: 0, redD: 0 });
     tacRescStep(inc, B, 0.05);
     const sopFull = !B.dec && x.dec === 'full' && x.decA === 1;
-    x.vh = 0.15; tacRoadStep3(inc, B);
+    x.vh = 0.15; tacRoadHazStep(inc, B);
     const sopFast = x.dec === 'fast';
     B.played = pl0; TAC.open = op0; TAC.id = id0;
     const decOk = asked && pickFast && Math.abs(mFast - 1.6) < 1e-9 && hurt > 0 && hurt < 40 && keep && Math.abs(mFull - 0.8) < 1e-9 && fullSafe && sopFull && sopFast && /完整拆頂/.test(tacRdHzTag(B, Object.assign({}, x, { dec: 'full' })));

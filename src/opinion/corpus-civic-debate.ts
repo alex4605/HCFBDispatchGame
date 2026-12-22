@@ -1,7 +1,7 @@
-// 日常無關消防社群評論池（上）：戰南北、飲食聖戰、生活派系
+// 日常無關消防社群評論池：戰南北、飲食聖戰、生活派系
 import type { OpCivicCommentItem } from './types';
 
-export const OP_CIVIC_COMMENTS_A: readonly OpCivicCommentItem[] = [
+export const OP_CIVIC_COMMENTS_DEBATE: readonly OpCivicCommentItem[] = [
   // ===== 戰南北／飲食聖戰／無俚頭生活派系 =====
   {
     cat: 'debate',

@@ -1,5 +1,5 @@
-// 第一批擴充場景：侷限空間空氣、每幀（氣爆、油池、送風）、能力、AI、民眾與車輛繪製
-// 由 tac-sc.js 拆出：載入順序緊接在 tac-sc.js 之後（同一個全域範圍，函式與常數照原順序）
+// 車輛與氣體場景：侷限空間空氣、每幀（氣爆、油池、送風）、能力、AI、民眾與車輛繪製
+// 由 tac-vehgas.js 拆出：載入順序緊接在 tac-vehgas.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
 // 侷限空間的空氣：管道內缺氧（濃度越高含氧越低）；送風機運轉時快速稀釋
@@ -13,7 +13,7 @@ function tacScAir(B) {
 // 每幀：氣體引燃與氣爆、油池泡沫覆蓋與引燃、侷限空間送風與偵測
 // 小案件：案類等級 0（車禍受困、兒童受困車內等），漏油、起火機率與引燃速度都較低
 const tacSmall = (B) => !!(B.T && B.T.small) || (KIND[B.k] && (KIND[B.k].lv || 0) === 0);
-function tacSc1Step(inc, B, dt) {
+function tacVehGasStep(inc, B, dt) {
   const sc = B.sc.k;
   if (sc === 'pit') {
     if (B.ppv)
@@ -145,13 +145,13 @@ function tacScBlast(inc, B, x, why) {
   B.dmg = Math.max(B.dmg, 0.35);
 }
 // 能力限制：機器人不能下人孔；坑道的氣源無法止漏
-function tacSc1Can(B, q, k, f, c) {
+function tacVehGasCan(B, q, k, f, c) {
   if (!B.sc || f === undefined || f < 0) return '';
   if (B.sc.k === 'pit' && q.ty === 'robot' && (B.L.N[c].pipe || B.L.N[c].hole)) return '機器人無法進入人孔';
   return '';
 }
 // 拒絕命令：侷限空間程序、可燃氣體環境
-function tacSc1Refuse(B, q, k, f, c, rt) {
+function tacVehGasRefuse(B, q, k, f, c, rt) {
   if (B.sc.k === 'pit' && k !== 'exit' && k !== 'gas' && rt.some((p) => B.L.N[p[1]].pipe)) {
     if (q.ty !== 'resc' && !q.usar) return '拒絕：侷限空間要由救助組（三腳架、救援繩索與供氣設備）進入';
     if (!B.pitGm) return '拒絕：侷限空間還沒做氣體偵測，依規定不得進入（先對人孔做氣體偵測）';
@@ -177,14 +177,14 @@ function tacSc1Refuse(B, q, k, f, c, rt) {
   return '';
 }
 // 戰術 AI：可燃氣體改門控、侷限空間送風、通風排除氣體、油池泡沫覆蓋、毒氣中救人換裝
-function tacSc1SafetyAI(inc, B) {
+function tacVehGasSafetyAI(inc, B) {
   if (B.chem && B.chem.lelk && !B.blasted && B.sc.k !== 'pit' && (B.roe || 'force') === 'force' && !B.roeSet) {
     B.roeSet = 1;
     B.roe = 'dctrl';
     radio(inc, '安全官', '可燃氣體外洩，禁用會產生火花的破壞器材與電器，各組改採門控進入（手動器材）！');
   }
 }
-function tacSc1AI(inc, B, free, take) {
+function tacVehGasAI(inc, B, free, take) {
   const sc = B.sc.k;
   // 侷限空間只能由救助組進入：現場沒有救助組（或特搜）時請求增援，在途的不重複請求
   if (
@@ -242,7 +242,7 @@ function tacSc1AI(inc, B, free, take) {
   }
 }
 // 現場民眾的說法（非火災情境）
-function tacSc1Civ(inc, B, k) {
+function tacVehGasCiv(inc, B, k) {
   // 只回答本模組負責的情境；其他情境（航空器、列車、群眾事故…）交給各自模組，避免答非所問（例如航空器事故回答泳池加氯機外洩）
   if (!B.sc || !['car', 'truck', 'tanker', 'gas', 'co', 'pit', 'pool'].includes(B.sc.k)) return undefined;
   const sc = B.sc.k,
@@ -334,7 +334,7 @@ function tacSc1Civ(inc, B, k) {
   return '';
 }
 // 結案時的現場回報（sc1 預設回報）
-const tacSc1Done = (B) =>
+const tacVehGasDone = (B) =>
   B.sc.k === 'pit'
     ? '受困人員都已救出，侷限空間作業結束'
     : B.sc.k === 'car' || B.sc.k === 'truck'
@@ -396,7 +396,7 @@ function tacLongVeh(g, B, n, r, realL, col, dark, draw) {
   if (!dark && draw) draw(x0, y0, len, wid, pt && pt.gx > n.gx);
 }
 // 繪製：場區的車輛、騎樓店面、人孔、地下管道、邊坡
-function tacSc1Draw(g, G, B, n, x, r, k, dark, rnd) {
+function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
   const t = G.t,
     col = (c) => (dark ? '#1e1c19' : c);
   if (k === 'car') tacCarRow(g, r, dark, rnd);
@@ -577,16 +577,16 @@ function tacSc1Draw(g, G, B, n, x, r, k, dark, rnd) {
 }
 
 registerTacScenario({
-  id: 'sc1',
+  id: 'vehgas',
   priority: 10,
-  lay: tacSc1Lay,
-  init: tacSc1Init,
-  step: tacSc1Step,
-  canFallback: tacSc1Can,
-  refuse: tacSc1Refuse,
-  safetyAI: tacSc1SafetyAI,
-  ai: tacSc1AI,
-  civ: tacSc1Civ,
-  done: tacSc1Done,
-  draw: tacSc1Draw,
+  lay: tacVehGasLay,
+  init: tacVehGasInit,
+  step: tacVehGasStep,
+  canFallback: tacVehGasCan,
+  refuse: tacVehGasRefuse,
+  safetyAI: tacVehGasSafetyAI,
+  ai: tacVehGasAI,
+  civ: tacVehGasCiv,
+  done: tacVehGasDone,
+  draw: tacVehGasDraw,
 });

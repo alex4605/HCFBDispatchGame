@@ -452,7 +452,7 @@ function tacRdRng(rd) {
 function tacRoadStep(inc, B) {
   const T = B.traf,
     rd = T.rd;
-  tacRoadStep2(inc, B);
+  tacRoadOpsStep(inc, B);
   tacRoadAuto(inc, B);
   const R = tacRoadRisk(inc, B);
   // 存檔只留數值（不放車輛與小組物件）

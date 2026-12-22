@@ -437,7 +437,7 @@ function tacRoadPtr(k, inc, x, y, e) {
         const why = tacRoadTpl(B, h.id.slice(4));
         if (why) msg = why;
       } else if (h.id.startsWith('tool:')) tacRoadTool(inc, B, h.id.slice(5));
-      else if (h.id === 'open1') msg = tacRoadOpen1(inc, B);
+      else if (h.id === 'open1') msg = tacRoadOpenLane(inc, B);
       else if (h.id === 'tow') {
         const why = tacRoadTow(inc, B);
         if (why) msg = why;

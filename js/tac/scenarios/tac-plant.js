@@ -55,7 +55,7 @@ const TAC_NH3 = {
 const TAC_DUSTK = 0.35;
 const tacDustCells = (B) => B.cells.filter((x) => (x.dust || 0) > 0);
 
-function tacSc8Init(inc, B, T, put, seed) {
+function tacPlantInit(inc, B, T, put, seed) {
   const sc = T.sc;
   if (sc !== 'nh3' && sc !== 'dust') return false;
   const N = B.L.N,
@@ -146,7 +146,7 @@ function tacSc8Init(inc, B, T, put, seed) {
 }
 
 // 每秒：粉塵區被打濕後積塵降低；火延燒進去或直線水柱打在積塵上會二次爆炸
-function tacSc8Step(inc, B, dt) {
+function tacPlantStep(inc, B, dt) {
   if (!B.sc || B.sc.k !== 'dust') return;
   for (const x of tacDustCells(B))
     if (x.wet && x.dust > 0) {
@@ -206,7 +206,7 @@ function tacDustBlast(inc, B, x, why) {
 }
 
 // 拒絕：積塵還沒打濕前不准對粉塵區直線射水
-function tacSc8Refuse(B, q, k, f, c) {
+function tacPlantRefuse(B, q, k, f, c) {
   if (!B.sc || B.sc.k !== 'dust' || k !== 'attack' || f === undefined || f < 0) return '';
   const x = tacCel(B, f, c);
   if (x && (x.dust || 0) >= TAC_DUSTK && q.ty !== 'robot')
@@ -219,7 +219,7 @@ function tacSc8Refuse(B, q, k, f, c) {
 }
 
 // 戰術 AI：粉塵區靠近火點時，優先派水線去侷限火勢（打濕積塵）
-function tacSc8AI(inc, B, free, take) {
+function tacPlantAI(inc, B, free, take) {
   if (!B.sc || B.sc.k !== 'dust') return;
   const fire = (x) => x.h > 0.05 || B.L.N[x.c].nb.some((o) => tacCel(B, x.f, o).h > 0.05);
   const ds = tacDustCells(B).filter(
@@ -246,13 +246,13 @@ function tacSc8AI(inc, B, free, take) {
     }
   }
 }
-function tacSc8SafetyAI(inc, B) {
+function tacPlantSafetyAI(inc, B) {
   if (!B.sc || B.sc.k !== 'dust' || B.dsWarn) return;
   B.dsWarn = 1;
   radio(inc, '安全官', '粉塵爆炸現場：禁止對積塵區直接用直線水柱，先打濕；瓦礫區與受損結構旁設安全距離。');
 }
 
-function tacSc8Hints(inc, B, add) {
+function tacPlantHints(inc, B, add) {
   if (!B.sc) return;
   if (B.sc.k === 'dust') {
     const ds = tacDustCells(B).filter((x) => x.dust >= TAC_DUSTK);
@@ -270,7 +270,7 @@ function tacSc8Hints(inc, B, add) {
     add(1, '液氨持續外洩：派 A 級防護的化災組關閉氨機房主閥（止漏），再通風排除。');
 }
 
-function tacSc8Civ(inc, B, k) {
+function tacPlantCiv(inc, B, k) {
   if (!B.sc) return undefined;
   const sc = B.sc.k;
   if (sc === 'nh3') {
@@ -308,7 +308,7 @@ function tacSc8Civ(inc, B, k) {
   return undefined;
 }
 
-const tacSc8Done = (B) =>
+const tacPlantDone = (B) =>
   B.sc.k === 'nh3'
     ? '液氨止漏完成、凍庫通風後氨氣濃度正常'
     : B.sc.k === 'dust'
@@ -316,7 +316,7 @@ const tacSc8Done = (B) =>
       : '';
 
 // 繪製：粉塵區顯示積塵程度
-function tacSc8PostDraw(g, B, x, r) {
+function tacPlantPostDraw(g, B, x, r) {
   if (!B.sc || B.sc.k !== 'dust' || !(x.dust > 0)) return;
   g.save();
   g.fillStyle = 'rgba(214,196,150,' + (0.08 + x.dust * 0.22) + ')';
@@ -334,15 +334,15 @@ function tacSc8PostDraw(g, B, x, r) {
 }
 
 registerTacScenario({
-  id: 'sc8',
+  id: 'plant',
   priority: 80,
-  init: tacSc8Init,
-  step: tacSc8Step,
-  refuse: tacSc8Refuse,
-  safetyAI: tacSc8SafetyAI,
-  ai: tacSc8AI,
-  hints: tacSc8Hints,
-  civ: tacSc8Civ,
-  done: tacSc8Done,
-  postDraw: tacSc8PostDraw,
+  init: tacPlantInit,
+  step: tacPlantStep,
+  refuse: tacPlantRefuse,
+  safetyAI: tacPlantSafetyAI,
+  ai: tacPlantAI,
+  hints: tacPlantHints,
+  civ: tacPlantCiv,
+  done: tacPlantDone,
+  postDraw: tacPlantPostDraw,
 });

@@ -103,7 +103,7 @@ Object.assign(TAC_YFU, {
 });
 
 // ===== 版面：山區搜救（sar）、夜市攤販區（nightmkt） =====
-function tacSc7Lay(T, K, L, add, room, cuts, R) {
+function tacComplexLay(T, K, L, add, room, cuts, R) {
   const { lanes, row } = tacLayKit(L, add, room, cuts, /shopf|hut/);
   if (T.yard === 'sar') {
     L.GW = 4.4 + K * 0.35;
@@ -171,7 +171,7 @@ function tacSc7Lay(T, K, L, add, room, cuts, R) {
 }
 
 // ===== 初始化：eod / sar / nightmkt =====
-function tacSc7Init(inc, B, T, put, seed) {
+function tacComplexInit(inc, B, T, put, seed) {
   const sc = T.sc,
     R = rng,
     N = B.L.N,
@@ -181,7 +181,7 @@ function tacSc7Init(inc, B, T, put, seed) {
   if (sc === 'eod') {
     B.lk.clear();
     B.cd.clear();
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       e: { road: 2, big: true, nm: '廣場道路' },
       w: { road: 2, big: true, nm: '廣場道路' },
       n: { road: 2, big: true, nm: '幹道' },
@@ -218,7 +218,7 @@ function tacSc7Init(inc, B, T, put, seed) {
     B.lk.clear();
     B.cd.clear();
     const sm = T.sarmode || 'mrescue';
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       n: { road: 2, big: false, nm: '登山口產業道路' },
       s: { road: 0, big: false, nm: '深山稜線' },
       e: { road: 0, big: false, nm: '林地邊坡' },
@@ -303,7 +303,7 @@ function tacSc7Init(inc, B, T, put, seed) {
   if (sc === 'nightmkt') {
     B.lk.clear();
     B.cd.clear();
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       n: { road: 2, big: true, nm: '外圍幹道' },
       s: { road: 2, big: true, nm: '夜市入口道路' },
       e: { road: 2, big: false, nm: '巷道' },
@@ -386,7 +386,7 @@ function tacSc7Init(inc, B, T, put, seed) {
 }
 
 // ===== 後處理（bessfire / scaffold / stuck / subchem） =====
-function tacSc7Post(inc, B, T, seed) {
+function tacComplexPost(inc, B, T, seed) {
   const k = inc.k,
     R = rng,
     N = B.L.N,
@@ -521,7 +521,7 @@ function tacSc7Post(inc, B, T, seed) {
 }
 
 // ===== 每幀更新 =====
-function tacSc7Step(inc, B, dt) {
+function tacComplexStep(inc, B, dt) {
   // 1) 爆裂物／可疑包裹：偵檢完成後由防爆小組自動拆解
   if (B.eod) {
     const E = B.eod;

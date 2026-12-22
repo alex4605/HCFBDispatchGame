@@ -827,7 +827,7 @@ module.exports = async (b) => {
             }
             drawTac();
             const bPor = portraitRtfHTML(bIc, bB, { compact: 1 });
-            const bHtml = tacSc6HTML(bIc, bB);
+            const bHtml = tacWatRtfHTML(bIc, bB);
             const bSop = tacCloseItems(bIc, bB);
             brawlDrawOk =
               brawlDraw1 &&
@@ -909,10 +909,10 @@ module.exports = async (b) => {
           tB &&
           tB.pwScn &&
           tB.pwOn &&
-          /帶電|斷電/.test(tacSc5Refuse(tB, { ty: 'resc' }, 'extr', 0, tB.treeC, [[0, tB.treeC]]))
+          /帶電|斷電/.test(tacMinorRefuse(tB, { ty: 'resc' }, 'extr', 0, tB.treeC, [[0, tB.treeC]]))
         );
-        const treeCanOk = !!(tB && tacSc5Can(tB, { ty: 'resc' }, 'extr', 0, tB.treeC) === '');
-        const treeNotReady = !!(tB && !tacSc5ReadyDone(tB));
+        const treeCanOk = !!(tB && tacMinorCan(tB, { ty: 'resc' }, 'extr', 0, tB.treeC) === '');
+        const treeNotReady = !!(tB && !tacMinorReadyDone(tB));
         let treeDrawOk = true;
         try {
           tacOpen(trS);
@@ -921,7 +921,7 @@ module.exports = async (b) => {
           tB.pwOn = false;
           const clT = tacCel(tB, 0, tB.treeC);
           if (clT) clT.pin = 0;
-          tacSc5Task(trS, tB, qMock, 'extr', clT, 6);
+          tacMinorTask(trS, tB, qMock, 'extr', clT, 6);
           drawTac();
         } catch {
           treeDrawOk = false;
@@ -935,7 +935,7 @@ module.exports = async (b) => {
           treeCanOk &&
           treeNotReady &&
           tB.treeClr === 1 &&
-          tacSc5ReadyDone(tB) &&
+          tacMinorReadyDone(tB) &&
           treeDrawOk
         );
         rmInc(trS);

@@ -1,4 +1,4 @@
-// 戰術指揮：擴充勤務——車輛火災（汽機車、國道火燒車）、油罐／化槽車翻覆、瓦斯外洩、一氧化碳中毒、
+// 戰術指揮：車輛與氣體場景——車輛火災（汽機車、國道火燒車）、油罐／化槽車翻覆、瓦斯外洩、一氧化碳中毒、
 // 侷限空間（下水道硫化氫、侷限空間救援）、游泳池氯氣外洩。沿用建物／場區節點模型、化學品濃度與氣體偵測
 'use strict';
 Object.assign(TACK, {
@@ -149,7 +149,7 @@ function tacScAdj(a, b, door, wall, L) {
   }
   return false;
 }
-function tacSc1Lay(T, K, L, add, room, cuts, R) {
+function tacVehGasLay(T, K, L, add, room, cuts, R) {
   const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
   const lanes = (x0, x1, y0, y1, o) => {
     if (x1 - x0 < 0.05) return;
@@ -344,7 +344,7 @@ function tacSc1Lay(T, K, L, add, room, cuts, R) {
   return true;
 }
 // 初始化（sc1 專屬案類）：起火點、氣源、受困者、周邊道路
-function tacSc1Init(inc, B, T, put, seed) {
+function tacVehGasInit(inc, B, T, put, seed) {
   const sc = T.sc,
     t = tacTxt(inc),
     R = rng,

@@ -1,7 +1,7 @@
-// 預立醫囑各節點（下）：接在 ems-tree.ts 的 EMS_PROTO_TREE 之後
+// 預立醫囑節點：管制藥、進階藥理與超音波協議；接在 ems-tree.ts 的 EMS_PROTO_TREE 之後
 import type { EmsProtoNode } from './ems-tree';
 
-export const EMS_PROTO_TREE_B: EmsProtoNode[] = [
+export const EMS_PROTO_TREE_PHARM: EmsProtoNode[] = [
   {
     id: 'ctrl_drug',
     name: '管制藥品管理制度',

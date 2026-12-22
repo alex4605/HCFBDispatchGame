@@ -5,7 +5,7 @@
 // 預立醫囑科技樹（Prehospital Standing Orders Tech Tree）
 // ═══════════════════════════════════════════════════════════════
 
-import { EMS_PROTO_TREE_B } from './ems-tree-b';
+import { EMS_PROTO_TREE_PHARM } from './ems-tree-pharm';
 export const EMS_PROTO_TIERS = [
   '基礎認證核心學門',
   '東亞主流預立醫囑',
@@ -528,5 +528,5 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     desc: '迅速緩解急性眩暈、腸胃炎或止痛藥引發之劇烈嘔吐，減少車內嘔吐嗆咳與氣道阻塞風險。',
     bonus: { spd: 0.02, qual: 2 },
   },
-  ...EMS_PROTO_TREE_B,
+  ...EMS_PROTO_TREE_PHARM,
 ];

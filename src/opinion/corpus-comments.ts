@@ -1,8 +1,8 @@
 // 港都日常無關消防之社群輿情評論語料庫（帳號池、戰南北、隱藏美食邪教、濕度頭髮崩潰日記、無俚頭遺失物協尋，零 rng 消耗）
 
 import { OP_CIVIC_COMMENTS_FRESH } from './corpus-fresh';
-import { OP_CIVIC_COMMENTS_A } from './corpus-civic-a';
-import { OP_CIVIC_COMMENTS_B } from './corpus-civic-b';
+import { OP_CIVIC_COMMENTS_DEBATE } from './corpus-civic-debate';
+import { OP_CIVIC_COMMENTS_LIFE } from './corpus-civic-life';
 import type { OpCivicCommentItem, OpSeasonCommentItem, OpSeasonKey, OpUserPair } from './types';
 
 /** 通用社群帳號池（作為各主題帳號池回退與消防事件直擊來源） */
@@ -110,8 +110,8 @@ export const OP_USERS_BY_CAT: Readonly<Record<string, readonly OpUserPair[]>> = 
  * cat: 對應 OP_USERS_BY_CAT；mood: neu/pos；tod: all/morning/day/evening/night
  */
 export const OP_CIVIC_COMMENTS: readonly OpCivicCommentItem[] = [
-  ...OP_CIVIC_COMMENTS_A,
-  ...OP_CIVIC_COMMENTS_B,
+  ...OP_CIVIC_COMMENTS_DEBATE,
+  ...OP_CIVIC_COMMENTS_LIFE,
   ...OP_CIVIC_COMMENTS_FRESH,
 ];
 

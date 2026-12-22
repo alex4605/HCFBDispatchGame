@@ -1,8 +1,8 @@
-// 日常無關消防新聞跑馬燈池（下半部：都市奇聞、氣象、生活之後各類），由 corpus-news.ts 依原順序併入 OP_CIVIC_NEWS
+// 日常無關消防新聞跑馬燈池（都市奇聞、氣象、生活之後各類），由 corpus-news.ts 依原順序併入 OP_CIVIC_NEWS
 
 import type { OpCivicNewsItem } from './types';
 
-export const OP_CIVIC_NEWS_B: readonly OpCivicNewsItem[] = [
+export const OP_CIVIC_NEWS_LIFE: readonly OpCivicNewsItem[] = [
   // ===== 無俚頭都市奇聞／氣象／生活 =====
   {
     tag: '氣象',

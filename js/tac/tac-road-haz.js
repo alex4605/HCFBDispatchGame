@@ -223,8 +223,8 @@ function tacRdRed(inc, B, x) {
   if (!ask) tacRdDecide(inc, B, i, 'full', 1);
 }
 
-/** 每秒：危害、戒護水線、脫困決策（在 tacRoadStep2 呼叫） @param {Incident} inc @param {TacticalState} B */
-function tacRoadStep3(inc, B) {
+/** 每秒：危害、戒護水線、脫困決策（在 tacRoadOpsStep 呼叫） @param {Incident} inc @param {TacticalState} B */
+function tacRoadHazStep(inc, B) {
   const rd = B.traf.rd;
   if (!rd.hzI) tacRdHzInit(inc, B);
   const cv = tacRdCvl(B);

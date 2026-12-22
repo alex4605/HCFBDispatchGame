@@ -1,7 +1,7 @@
-// 消防人員證照目錄（下）：接在 certs.ts 的 CERTS 之後
+// 消防人員證照目錄：水域進階、化災、緊急救護、指揮與無人機；接在 certs.ts 的 CERTS 之後
 import type { CertDef } from './certs';
 
-export const CERTS_B: CertDef[] = [
+export const CERTS_EMS_CMD: CertDef[] = [
   {
     id: 'irb2',
     n: '急流船艇進階班',

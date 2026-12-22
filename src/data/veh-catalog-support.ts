@@ -1,6 +1,6 @@
-// 車體本體升級定義（下半部：機器人模組、空壓、擔架、大傷巴士、無線電、燈具、安全系統），由 veh-catalog.ts 依原順序併入 VEH_BODY
+// 車體本體升級定義（機器人模組、空壓、擔架、大傷巴士、無線電、燈具、安全系統），由 veh-catalog.ts 依原順序併入 VEH_BODY
 
-export const VEH_BODY_B = {
+export const VEH_BODY_SUPPORT = {
   robomod: {
     label: '機器人核心模組抉擇',
     tiers: {

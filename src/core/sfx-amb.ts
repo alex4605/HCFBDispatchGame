@@ -4,7 +4,7 @@
 // 每畫格以各聲部的強度（0 = 關）呼叫 sfxAmbTick，音量與轉速平滑變化；只讀畫面狀態，不用模擬亂數
 import { SFX, sfxCtx, sfxNoiseBuf } from './sfx';
 import { type AmbVoice, ambMaster, ambOutNode, loopNoise, voiceOut } from './sfx-amb-core';
-import { AMB_SPEC2, type AmbKey2 } from './sfx-amb2';
+import { AMB_SPEC_SCENE, type AmbKey2 } from './sfx-amb-scene';
 import { AMB_SPEC3, type AmbKey3 } from './sfx-fire';
 /** 各環境聲部的強度 0～1；pumpRpm 為引擎轉速 0（怠速）～1（全速加壓） */
 export interface SfxAmbLevels {
@@ -414,7 +414,7 @@ const AMB_SPEC: Record<AmbKey, [number, (ac: AudioContext) => AmbVoice]> = {
   ppv: [0.09, makePpv],
   rig: [0.12, makeRig],
   extg: [0.1, makeExtg],
-  ...AMB_SPEC2,
+  ...AMB_SPEC_SCENE,
   ...AMB_SPEC3,
 };
 function ambKill(k: AmbKey): void {

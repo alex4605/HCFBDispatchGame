@@ -1,4 +1,4 @@
-// 戰術場景模組註冊表：統一管理 sc1～sc7（及後續擴充場景）的生命週期、指令、AI、UI 與繪製分派
+// 戰術場景模組註冊表：統一管理各場景（vehgas、struct、indus、major、minor、watrtf、complex、plant）的生命週期、指令、AI、UI 與繪製分派
 'use strict';
 
 /** @type {TacScenarioModule[]} 依 priority 升冪排序（供 post／step／structHTML／rows／postDraw／overlay） */

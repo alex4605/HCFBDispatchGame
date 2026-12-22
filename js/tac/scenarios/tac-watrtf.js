@@ -2,13 +2,13 @@
 'use strict';
 
 // ===== 初始化與每幀更新調度 =====
-function tacSc6Init(inc, B, T, put) {
+function tacWatRtfInit(inc, B, T, put) {
   if (T.sc === 'water') return tacWaterInit(inc, B, T, put);
   if (T.sc === 'rtf') return tacRtfInit(inc, B, T, put);
   return false;
 }
 
-function tacSc6Step(inc, B, dt) {
+function tacWatRtfStep(inc, B, dt) {
   if (B.water) {
     tacWaterStep(inc, B, dt);
     return;
@@ -17,7 +17,7 @@ function tacSc6Step(inc, B, dt) {
 }
 
 // ===== 能力檢查、拒絕規則與下令 =====
-function tacSc6Can(B, q, k, f, c) {
+function tacWatRtfCan(B, q, k, f, c) {
   if (q.rtfLock) return '該組正由警方護衛執行 RTF 任務，暫時不受消防單獨控制';
   if (q.tcert && (k === 'throw' || k === 'trv' || k === 'bsrch'))
     return 'T-CERT 防災士未受水域救援訓練，拋繩與橫渡請交由消防水域救援人員';
@@ -67,7 +67,7 @@ function tacSc6Can(B, q, k, f, c) {
   return null;
 }
 
-function tacSc6Refuse(B, q, k, f, c, rt) {
+function tacWatRtfRefuse(B, q, k, f, c, rt) {
   if (B.water && q.ty !== 'boat' && k !== 'exit' && k !== 'throw' && k !== 'trv') {
     if (!tacWCanLand(B, c))
       return (
@@ -79,7 +79,8 @@ function tacSc6Refuse(B, q, k, f, c, rt) {
       q.f >= 0 ? [{ c: q.c }] : B.ents.filter((e) => e.side === sd).concat(B.ents.filter((e) => e.side !== sd));
     if (
       !es.some(
-        (e) => e.c === c || (tacWCanLand(B, e.c) && tacSc6Path(B, 0, e.c, 0, c, (ff, cc) => tacWCanLand(B, cc)).length),
+        (e) =>
+          e.c === c || (tacWCanLand(B, e.c) && tacWatRtfPath(B, 0, e.c, 0, c, (ff, cc) => tacWCanLand(B, cc)).length),
       )
     )
       return '拒絕：前往' + tacNm(B, 0, c) + '須經過深水／急流不可徒步涉水，請派遣救生艇或先架設橫渡繩索';
@@ -102,7 +103,7 @@ function tacSc6Refuse(B, q, k, f, c, rt) {
   return '';
 }
 
-function tacSc6Order(inc, B, q, k, f, c, quiet) {
+function tacWatRtfOrder(inc, B, q, k, f, c, quiet) {
   if (k === 'rtf') {
     const R = B.rtf;
     if (!R || R.cleared) return false;
@@ -197,7 +198,7 @@ function tacSc6Order(inc, B, q, k, f, c, quiet) {
 }
 
 // ===== 任務執行（bsrch / throw / trv / rtf） =====
-function tacSc6Task(inc, B, q, k, cl, dt) {
+function tacWatRtfTask(inc, B, q, k, cl, dt) {
   if (k === 'bsrch') {
     if (!cl) return;
     // 若已載滿 2 名或目標格沒人且車上有人：直接開回北岸交接
@@ -384,7 +385,7 @@ function tacSc6Task(inc, B, q, k, cl, dt) {
 }
 
 // 戶外交接（救生艇靠岸卸載多名落水者 ＋ RTF 返抵冷區自動解除鎖控）
-function tacSc6Outside(inc, B, q) {
+function tacWatRtfOutside(inc, B, q) {
   if (q.bCarry && q.bCarry.length) {
     while (q.bCarry.length) {
       const c0 = q.bCarry.shift();
@@ -399,7 +400,7 @@ function tacSc6Outside(inc, B, q) {
 }
 
 // ===== 戰術 AI（SOP 自動模式支援水域與 RTF） =====
-function tacSc6AI(inc, B, free, take, M) {
+function tacWatRtfAI(inc, B, free, take, M) {
   if (B.water) {
     const vics = B.cells.filter((x) => x.vic > 0);
     if (!vics.length) return;

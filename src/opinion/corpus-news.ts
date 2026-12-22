@@ -1,7 +1,7 @@
 // 港都日常無關消防之新聞跑馬燈語料庫（戰南北、隱藏美食邪教論戰、濕度髮型災情、無俚頭協尋、都市奇聞，零 rng 消耗）
 
 import { OP_CIVIC_NEWS_FRESH } from './corpus-fresh';
-import { OP_CIVIC_NEWS_B } from './corpus-news-b';
+import { OP_CIVIC_NEWS_LIFE } from './corpus-news-life';
 import type { OpCivicNewsItem, OpSeasonKey, OpSeasonNewsItem, OpSpecialNewsItem } from './types';
 
 /**
@@ -564,7 +564,7 @@ export const OP_CIVIC_NEWS: readonly OpCivicNewsItem[] = [
     text: '外地旅客見港都待轉區塞滿機車大開眼界，在地騎士笑稱「這是早上的機車同學會」',
   },
 
-  ...OP_CIVIC_NEWS_B,
+  ...OP_CIVIC_NEWS_LIFE,
   ...OP_CIVIC_NEWS_FRESH,
 ];
 
