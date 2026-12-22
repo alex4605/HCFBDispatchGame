@@ -1904,8 +1904,9 @@ declare const SFX_PTT_SPEC: {
   bpQ: number;
 };
 declare function sfxCtx(): AudioContext | null;
-declare function sfxCall(lv: number, cat?: string, n?: number): void;
-declare function sfxCallNotes(one: readonly (readonly [number, number, number, number?, OscillatorType?, number?])[], n?: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
+declare function sfxCall(lv: number, cat?: string): void;
+declare function sfxRings(n: number): void;
+declare function sfxRingNotes(n: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;
@@ -1957,7 +1958,6 @@ declare function sfxAmbTick(
     boat?: number;
     rain?: number;
     wind?: number;
-    phones?: number;
     desk?: number;
   } | null,
 ): void;

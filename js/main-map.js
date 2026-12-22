@@ -267,6 +267,7 @@ cv.addEventListener('pointerup', (e) => {
   sel = best;
   selU = null;
   const bi = findInc(best);
+  callAnswer(bi);
   if (bi && scMode === 'map' && !bi.wf && c < SC_MAP) flyTo(bi);
   dirty();
   if (best !== null && isMob()) setMobTab('detail');

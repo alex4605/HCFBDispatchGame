@@ -185,8 +185,8 @@ export function sfxSeq(ac: AudioContext, notes: readonly SfxNote[], baseGain?: n
   }
 }
 
-/** 119 新進線提示音（依火警／重大案件／一般勤務區分音色）；n 為報案通數，幾通就響幾聲（最多 8 聲） */
-export function sfxCall(lv: number, cat?: string, n?: number): void {
+/** 119 新進線提示音（依火警／重大案件／一般勤務區分音色），只響一次；同時進線幾通在點開案件時由 sfxRings 播 */
+export function sfxCall(lv: number, cat?: string): void {
   const ac = sfxReady('call', 1500);
   if (!ac) return;
   let one: SfxNote[];
@@ -211,15 +211,20 @@ export function sfxCall(lv: number, cat?: string, n?: number): void {
     ];
     gain = 0.1;
   }
-  sfxSeq(ac, sfxCallNotes(one, n), gain);
+  sfxSeq(ac, one, gain);
 }
 
-/** 把一聲提示音重複 n 次（每聲間隔 0.22 秒），回傳整串音符 */
-export function sfxCallNotes(one: readonly SfxNote[], n?: number): SfxNote[] {
-  const k = Math.max(1, Math.min(8, Math.round(n || 1)));
-  const len = Math.max(...one.map((x) => x[0] + x[1]));
+/** 點開還沒派遣的案件：同時進線幾通，電話就響幾聲 */
+export function sfxRings(n: number): void {
+  const ac = sfxReady('call', 400, 'rings');
+  if (ac) sfxSeq(ac, sfxRingNotes(n), 0.08);
+}
+
+/** 電話響 n 聲的音符：每聲是約四分之一秒的電子顫音，聲與聲之間明顯停頓 */
+export function sfxRingNotes(n: number): SfxNote[] {
   const out: SfxNote[] = [];
-  for (let i = 0; i < k; i++) for (const x of one) out.push([x[0] + i * (len + 0.22), x[1], x[2], x[3], x[4], x[5]]);
+  for (let i = 0; i < Math.max(1, Math.round(n || 1)); i++)
+    for (let k = 0; k < 6; k++) out.push([i * 0.5 + k * 0.04, 0.045, k % 2 ? 1400 : 1150, undefined, 'sine', 0.8]);
   return out;
 }
 
@@ -646,7 +651,7 @@ export function sfxPopHTML(): string {
     pct +
     '%</b></div>' +
     '<div class="sfxlist">' +
-    row('call', '119 進線提示音', '新案件進線時依火警／重大／一般案件提示', SFX.call) +
+    row('call', '119 進線提示音', '新案件進線時提示一次；點開還沒派遣的案件時，同時進線幾通就響幾聲', SFX.call) +
     row('alert', '緊急事件警報', 'MAYDAY、閃燃、爆燃、結構警告與衝突昇階', SFX.alert) +
     row('radio', '無線電／PASS 音效', '俐落數位拍馬音、交 PASSKEY 初始化聲與通聯節點', SFX.radio) +
     row(
