@@ -1,27 +1,35 @@
 // 醫院俯視圖的病人與門禁：病床占用、病人在院內移動、精神專科的單一出入口（鐵門、金屬探測門、保全）、院內走動的人
-// 大地圖與急診內部畫面共用；座標都用公尺，只讀 S.hospPt 不寫
+// 座標都用公尺，只讀 S.hospPt 不寫
 'use strict';
 
 /** 病人換位置時推床走多久（秒） */
 const HOSP_MOVE_T = 4;
 
-/** 急診床的位置：醫護站左側是急診外傷，右側與後排是急診內科（精神專科不分） @param {{ e: number, z?: number }} p @param {any} Q */
+/** 急診床的位置：外傷、內科分開編號（精神專科不分） @param {{ e: number, z?: number }} p @param {any} Q */
 function hospEdBed(p, Q) {
-  const all = Q.beds.concat(Q.back),
-    L = Q.psy ? all : all.filter((/** @type {any} */ b) => (Q.beds.includes(b) && b.x < Q.st.x) === !!p.z);
-  return (L.length ? L : all)[p.e % (L.length || all.length)];
+  const L = Q.beds.filter((/** @type {any} */ b) => Q.psy || b.z === (p.z ? 1 : 0));
+  return L[p.e % L.length];
 }
 
-/** 通往後方的走道位置 @param {any} L @param {any} Q */
-const hospExitX = (L, Q) => (Q.low ? Q.st.x + Q.st.w + 0.6 : L.hall.x + L.hall.w - 0.75);
+/** 由床邊走到主走道的路徑；急救室直接開在大廳走道上 @param {any} b @param {any} L */
+function hospWayBed(b, L) {
+  const x = b.x + b.w / 2;
+  return b.rs ? [[x, b.y - 0.9], [x, L.walk], [L.ex, L.walk]] : [[x, b.ay], [L.ex, b.ay]]; // prettier-ignore
+}
 
-/** 由床邊走到大廳走道的路徑；後排的床繞右側通道。exit 為真時一路走到右側通道 @param {any} b @param {any} L @param {any} Q @param {boolean} [exit] */
-function hospWayBed(b, L, Q, exit) {
-  const x = b.x + b.w / 2,
-    y = b.y + (b.up ? b.h + 0.9 : -0.9),
-    ex = hospExitX(L, Q);
-  if (Q.back.includes(b.src || b)) return [[x, y], [ex, y], [ex, L.walk]]; // prettier-ignore
-  return exit ? [[x, y], [x, L.walk], [ex, L.walk]] : [[x, y], [x, L.walk]]; // prettier-ignore
+/** 由檢傷區（x 位置）推到床邊的路徑 @param {any} b @param {any} L @param {number} x */
+function hospWayIn(b, L, x) {
+  const way = hospWayBed(b, L).reverse();
+  return [[x, L.walk], ...(b.rs ? way.slice(1) : [[L.ex, L.walk], ...way])];
+}
+
+/** 病人要送去哪：依到院時排定的床；沒有紀錄（演訓、舊存檔）時危急進急救室、其他到觀察床 @param {any} u @param {number} n 暫停格編號 @param {any} Q */
+function hospBedFor(u, n, Q) {
+  const p = (S.hospPt || []).find((x) => x.u === u.id),
+    crit = p ? !!p.c : !!u.hcrit,
+    resus = p ? p.pl[0][0] === 'resus' : crit,
+    src = resus && Q.resus.length ? Q.resus[(p ? p.b : n) % Q.resus.length] : hospEdBed(p || { e: n }, Q);
+  return { ...src, crit, src };
 }
 
 /**
@@ -31,7 +39,7 @@ function hospWayBed(b, L, Q, exit) {
  */
 function hospOccupy(Q, E, hi, crews) {
   const M = new Map(),
-    all = Q.beds.concat(Q.back);
+    all = Q.beds;
   for (const { p, loc, t0, i } of hospPts(hi)) {
     const b = loc === 'resus' ? Q.resus[p.b % Q.resus.length] : loc === 'ed' ? hospEdBed(p, Q) : null;
     if (b) M.set(b, i && hospMoveP(t0) < 1 ? false : { c: p.c });
@@ -39,7 +47,7 @@ function hospOccupy(Q, E, hi, crews) {
   // 還沒過床的：床先留著
   for (const { u, a, s } of crews) {
     const b = hospBedFor(u, Math.max(0, a.bay), Q),
-      at = !Q.lanes ? 0.5 : hospRush(u, b) ? 0 : HOSP_VIEW_BED;
+      at = hospRush(u, b) ? 0 : HOSP_VIEW_BED;
     if (['arr', 'off', 'tri'].includes(s.k) || (s.k === 'doc' && s.p < at)) M.set(b.src, false);
   }
   const fill = (/** @type {any[]} */ L, /** @type {number} */ on, /** @type {number} */ c) => {
@@ -53,7 +61,7 @@ function hospOccupy(Q, E, hi, crews) {
     }
   };
   fill(Q.resus, E.resusUsed, 1);
-  fill(all, all.length < E.edBeds ? Math.round((E.edUsed * all.length) / E.edBeds) : E.edUsed, 0);
+  fill(all, E.edUsed, 0);
   return M;
 }
 
@@ -61,44 +69,26 @@ function hospOccupy(Q, E, hi, crews) {
 const hospMoveP = (t0) => Math.min(1, (S.t - t0) / (HOSP_MOVE_T * gateRate));
 
 /**
- * 正在院內移動的病人：由醫護推床，沿走道與右側通道前往下一站
- * @param {any} G @param {any} L @param {any} Q @param {number} hi @param {((loc: string, k: number) => number[][] | null) | null} room 後方空間的路徑；大地圖沒有內部，推進後方通道就結束
+ * 正在院內移動的病人：由醫護推床，沿主走道前往下一站
+ * @param {any} G @param {any} L @param {any} Q @param {number} hi @param {(loc: string) => number[][] | null} room 專科空間的路徑
  */
 function hospMoves(G, L, Q, hi, room) {
-  const h = L.hall,
-    ex = hospExitX(L, Q);
   for (const { p, loc, t0, i } of hospPts(hi)) {
     const q = hospMoveP(t0);
     if (!i || q >= 1) continue;
-    const from = p.pl[i - 1][0];
-    const way = (/** @type {string} */ at) => {
-      const b = at === 'resus' ? Q.resus[p.b % Q.resus.length] : at === 'ed' ? hospEdBed(p, Q) : null;
-      if (b) return hospWayBed(b, L, Q, true);
-      const r = room && room(at, p.n);
-      return r ? [...r, [ex, h.y + h.h], [ex, L.walk]] : [[ex, h.y + h.h + 0.4], [ex, L.walk]]; // prettier-ignore
-    };
-    const a = way(from),
-      z = way(loc);
-    // 兩端都在後方就不必繞回大廳
-    if (a.length + z.length === 4 && !room) continue;
-    const cut = room && !['resus', 'ed'].includes(from) && !['resus', 'ed'].includes(loc);
-    const pts = cut ? [...a.slice(0, -2), ...z.slice(0, -2).reverse()] : [...a, ...z.slice(0, -1).reverse()];
-    const v = hospAlong(pts, gateEase(q), 0.7);
+    const way = (/** @type {string} */ at) =>
+      room(at) || hospWayBed(at === 'resus' ? Q.resus[p.b % Q.resus.length] : hospEdBed(p, Q), L);
+    const v = hospAlong([...way(p.pl[i - 1][0]), ...way(loc).reverse()], gateEase(q), 0.7);
     hospGurney(G, v, p.c, p.n, S.t);
   }
 }
 
-/** 推床與前後兩名推床的人 @param {any} G @param {{ x: number, y: number, hd: number }} v @param {number} c 危急 @param {number} id @param {number} t */
+/** 院內移動：傳送員推床，頭朝前進方向 @param {any} G @param {{ x: number, y: number, hd: number }} v @param {number} c 危急 @param {number} id @param {number} t */
 function hospGurney(G, v, c, id, t) {
   const cx = Math.cos(v.hd),
-    cy = Math.sin(v.hd),
-    vert = Math.abs(cy) > 0.7,
-    w = vert ? 0.72 : 2.1,
-    l = vert ? 2.1 : 0.72;
-  G.R(v.x - w / 2, v.y - l / 2, w, l, '#64748b');
-  G.R(v.x - w / 2 + 0.09, v.y - l / 2 + 0.09, w - 0.18, l - 0.18, c ? '#f3b4ae' : '#bcd3ec');
-  G.R(v.x - cx * 0.7 - 0.24, v.y - cy * 0.7 - 0.24, 0.48, 0.48, '#d9a77f');
-  // 傳送員推床、護理師隨行；危急病人另有醫師跟著
+    cy = Math.sin(v.hd);
+  hospCot(G, { x: v.x, y: v.y, a: v.hd + Math.PI, pat: 1 }, !!c);
+  // 護理師隨行；危急病人另有醫師跟著
   G.staff(v.x - cx * 1.5, v.y - cy * 1.5, v.hd, 'porter', id, { step: hospStep(t), pose: 'hands' });
   G.staff(v.x + cx * 0.3 - cy * 0.75, v.y + cy * 0.3 + cx * 0.75, v.hd, 'nurse', id + 1, { step: hospStep(t, 2) });
   if (c) G.staff(v.x + cx * 0.3 + cy * 0.75, v.y + cy * 0.3 - cx * 0.75, v.hd, 'doc', id, { step: hospStep(t, 4) });
@@ -154,23 +144,24 @@ function hospPsyGate(G, L, near) {
 function hospHallDeco(G, L, Q) {
   const h = L.hall,
     y = L.walk;
-  // 地面引導線：紅往急救室、黃往觀察床、綠往掛號
-  const rx = h.x + h.w - Q.resus.length * Q.rw;
-  G.R(L.door + 0.8, y - 0.55, rx + 1.6 - L.door - 0.8, 0.12, 'rgba(200,60,50,.55)');
-  G.R(L.door + 0.8, y - 0.3, h.x + h.w - L.door - 3, 0.12, 'rgba(214,158,46,.6)');
+  // 地面引導線：紅往急救室、黃沿主走道往病床、綠往掛號
+  const rx = Q.resus[0].x + 0.8;
+  G.R(Math.min(rx, L.door), y - 0.55, Math.abs(rx - L.door), 0.12, 'rgba(200,60,50,.55)');
+  G.R(L.door + 0.8, y - 0.3, L.ex - L.door - 0.8, 0.12, 'rgba(214,158,46,.6)');
+  G.R(L.ex, y - 0.3, 0.12, h.y + h.h - y - 6, 'rgba(214,158,46,.6)');
   G.R(h.x + 1.2, y - 0.3, L.door - h.x - 2, 0.12, 'rgba(47,133,90,.55)');
   // 掛號批價：靠左牆的櫃檯，面對候診椅
-  G.R(h.x + 2, h.y + 0.6, 0.6, 3.6, '#a9835c');
+  G.R(h.x + 2, h.y + 0.6, 0.6, 3.6, G.st.wood);
   for (let i = 0; i < 2; i++) {
     G.R(h.x + 2.1, h.y + 1 + i * 1.8, 0.4, 0.8, '#1f2937');
     G.staff(h.x + 1.1, h.y + 1.4 + i * 1.8, 0, 'tech', i, { pose: 'hands' });
   }
   G.T('掛號', h.x + 1.5, h.y + 4.35, 0.8, '#2f6b4a', 600);
-  // 門邊的輪椅
-  const wx = L.door - (Q.psy ? 3.2 : 2.6);
+  // 牆邊的輪椅
+  const wx = h.x + h.w - 1.1;
   for (let i = 0; i < 2; i++) {
-    G.R(wx - i * 0.1, h.y + 4.3 + i * 0.95 - (Q.psy ? 0 : 0.2), 0.7, 0.55, '#334155');
-    G.R(wx - i * 0.1 + 0.1, h.y + 4.35 + i * 0.95 - (Q.psy ? 0 : 0.2), 0.45, 0.45, '#5b8fb0');
+    G.R(wx, h.y + 0.6 + i * 0.95, 0.7, 0.55, '#334155');
+    G.R(wx + 0.1, h.y + 0.65 + i * 0.95, 0.45, 0.45, '#5b8fb0');
   }
 }
 
@@ -181,14 +172,14 @@ function hospWalkIn(G, L, Q, hi, t) {
     n = Math.floor(t / per + hi * 0.37),
     b = Q.beds[(n * 5 + hi) % Q.beds.length],
     tri = [Q.desk.x + 1.2, Q.desk.y + 1.7],
-    seat = [L.hall.x + 4.4, L.hall.y + 3.9];
+    seat = [L.hall.x + 5.2, L.hall.y + 4.3];
   const shirt = ['#7c5a4a', '#4d7c5b', '#475569', '#8a5a83'][n % 4];
   if (q < 0.25) {
     const v = hospAlong([seat, [seat[0], L.walk], [tri[0], L.walk], tri], q / 0.25, 0.5);
     G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
   } else if (q < 0.45) G.man(tri[0], tri[1], -Math.PI / 2, shirt, '#3b2f2a');
   else if (q < 0.85) {
-    const pts = [tri, [tri[0], L.walk + 0.4], [b.x + 0.7, L.walk + 0.4], [b.x + 0.7, b.y - 0.9]],
+    const pts = [tri, ...hospWayIn(b, L, tri[0])],
       k = (q - 0.45) / 0.4,
       v = hospAlong(pts, k, 0.5),
       w = hospAlong(pts, Math.min(1, k + 0.05), 0.5);

@@ -61,7 +61,7 @@ function hospIdxOf(u) {
   return bi;
 }
 
-/** 急診院區平面（公尺；原點在院區左上角，車輛由左側道路進出）：上方車道、下方急診大廳、右側救護車暫停區 @param {any} H */
+/** 急診院區平面（公尺；原點在院區左上角，車輛由左側道路進出）：上方車道、下方急診大樓、右側救護車暫停區 @param {any} H */
 function hospLay(H) {
   const W = (H.w || 1) * 20,
     D = (H.h || 1) * 20,
@@ -70,7 +70,7 @@ function hospLay(H) {
     bays = [];
   for (let x = side - 5; x > 3 && slots.length < 5; x -= 7.4) slots.push(x);
   for (let y = 11.2; y < D - 1.5 && bays.length < 6; y += 3.2) bays.push(y);
-  const hall = { x: 0.8, y: 8.8, w: side - 1.4, h: D > 25 ? 13.4 : D - 9.4 };
+  const hall = { x: 0.8, y: 8.8, w: side - 1.4, h: D - 9.4 };
   return {
     W,
     D,
@@ -83,7 +83,6 @@ function hospLay(H) {
     door: hall.x + hall.w * 0.45,
     laneIn: 6.3,
     laneOut: 2.5,
-    walk: hall.y + 5.6, // 大廳裡的走道
   };
 }
 
@@ -290,93 +289,4 @@ function hospCarOut(o, L) {
   }
   const pts = hospOutPath(o, L);
   return { ...hospAlong(pts, o.s / hospLen(pts), 3.2), mv: 1 };
-}
-
-/** 病人要送去哪：依到院時排定的床；沒有紀錄（演訓、舊存檔）時危急進急救室、其他到觀察床 @param {any} u @param {number} n 暫停格編號 @param {any} R 房間（hospRooms） */
-function hospBedFor(u, n, R) {
-  const p = (S.hospPt || []).find((x) => x.u === u.id),
-    crit = p ? !!p.c : !!u.hcrit,
-    resus = p ? p.pl[0][0] === 'resus' : crit;
-  const src = resus && R.resus.length ? R.resus[(p ? p.b : n) % R.resus.length] : hospEdBed(p || { e: n }, R);
-  return { ...src, crit, src };
-}
-
-/**
- * 組員與推床的位置（公尺）：st 推床（pat 為有病人）、man 兩名救護員（第二位是駕駛）
- * @param {any} u @param {any} a HOSP_AT 的紀錄 @param {any} car hospCar 的結果 @param {ReturnType<typeof hospLay>} L @param {any} R @param {{ k: string, p: number }} s
- */
-function hospCrew(u, a, car, L, R, s) {
-  // 同時有好幾組人時錯開位置：檢傷排隊、不同床、櫃檯前並排
-  const q0 = Math.max(0, a.slot),
-    b0 = Math.max(0, a.bay);
-  const tail = [car.x - Math.cos(car.hd) * 4, car.y - Math.sin(car.hd) * 4],
-    door = [L.door, L.hall.y - 0.3],
-    // 精神專科只有一個出入口：先直直走完門禁再轉彎
-    inn = [L.door, L.hall.y + (R.psy ? HOSP_GATE_H + 0.4 : 0.3)],
-    load = !u.hpt || u.hpt.length > 0, // 隨車支援的車推的是空床
-    bed = hospBedFor(u, b0, R),
-    way = hospWayBed(bed, L, R),
-    bedAt = way[0],
-    // 危急個案不停檢傷，直接到急救室
-    rush = load && !!bed.crit && !!bed.up,
-    tri = rush ? bedAt : [R.tri.x - (q0 % 2) * 1.5, R.tri.y + (q0 >> 1) * 2.6],
-    desk = [R.sign.x + (b0 % 4) * 1.1, R.sign.y];
-  // mv：正在走動；solo：床已經放下，兩人各做各的
-  const mv = s.k === 'off' || s.k === 'end' || (s.k === 'doc' && s.p < 0.5) || (s.k === 'sign' && s.p < 0.35);
-  const out = {
-    st: /** @type {any} */ (null),
-    man: /** @type {any[]} */ ([]),
-    mv,
-    solo: (s.k === 'doc' && s.p >= 0.5) || s.k === 'sign',
-  };
-  const walk = (/** @type {number[][]} */ pts, /** @type {number} */ q) => hospAlong(pts, q, 0.6);
-  const push = (/** @type {any} */ v, pat) => {
-    out.st = { x: v.x, y: v.y, a: v.hd, pat };
-    const cx = Math.cos(v.hd),
-      cy = Math.sin(v.hd);
-    out.man.push({ x: v.x - cx * 1.5, y: v.y - cy * 1.5, a: v.hd }, { x: v.x + cx * 1.5, y: v.y + cy * 1.5, a: v.hd });
-  };
-  const toBed = [tri, [tri[0], L.walk], ...way.slice().reverse()];
-  if (s.k === 'off')
-    push(
-      walk(
-        [
-          tail,
-          [tail[0], L.hall.y - 1.2],
-          [L.door, L.hall.y - 1.2],
-          door,
-          inn,
-          ...(rush
-            ? [
-                [inn[0], L.walk],
-                [bedAt[0], L.walk],
-              ]
-            : []),
-          tri,
-        ],
-        s.p,
-      ),
-      load,
-    );
-  else if (s.k === 'tri') push({ x: tri[0], y: tri[1], hd: rush ? -Math.PI / 2 : Math.PI / 2 }, load);
-  else if (s.k === 'doc') {
-    const q = Math.min(1, s.p / 0.5);
-    push(rush ? { x: tri[0], y: tri[1], hd: -Math.PI / 2 } : walk(toBed, q), load && q < 1 ? 1 : 0);
-    // 駕駛離開去移車
-    const d = walk([tri, inn, door, [car.x, L.laneIn + 1.6]], s.p / 0.3);
-    if (car.mv || s.p >= 0.3) out.man.length = 1;
-    else out.man[1] = { x: d.x, y: d.y, a: d.hd };
-    if (q >= 1) out.man[0] = { x: bedAt[0] - 0.7, y: bedAt[1], a: 0 };
-  } else if (s.k === 'sign') {
-    const d = walk([...way, [desk[0], L.walk], desk], s.p / 0.35);
-    out.man.push(s.p < 0.35 ? { x: d.x, y: d.y, a: d.hd } : { x: desk[0], y: desk[1], a: Math.PI / 2, clip: 1 });
-    out.st = { x: R.sign.x - 1.8 - (b0 >> 2) * 2.3, y: L.walk + 1 - (b0 % 4) * 0.85, a: 0, pat: 0 };
-  } else if (s.k === 'end') {
-    const v = walk(
-      [desk, [L.door, L.walk], inn, door, [L.side - 1, L.hall.y - 1.1], [L.aisle, L.hall.y - 1.1], tail],
-      s.p,
-    );
-    if (s.p < 0.92) push(v, 0);
-  }
-  return out;
 }
