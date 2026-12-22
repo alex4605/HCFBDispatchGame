@@ -99,11 +99,9 @@ function skyVeh(g, u, L, W, lights) {
   const a0 = g.globalAlpha,
     id = tacUidN(u.id);
   g.save();
-  // 車身：跟周圍地面一樣暗
-  g.globalAlpha = a0 * (0.5 * nf + rain * (0.26 - 0.14 * nf));
-  g.fillStyle = '#060b18';
-  scRR(g, -L / 2, -W / 2, L, W, W * 0.2);
-  g.fill();
+  // 車身：跟周圍地面一樣暗；車夠矮才會被別車的車頭燈照亮車頂
+  skyDimCar(g, L, W);
+  skyRoofLit(g, u.id, L, W, skyVehH(u));
   // 車頂的水光與濺起的雨花
   if (rain && W > 7) {
     g.globalAlpha = a0 * 0.34 * rain;
@@ -117,11 +115,11 @@ function skyVeh(g, u, L, W, lights) {
       g.fillRect(L * (hsh(k, 142) - 0.5) * 0.9 - z, W * (hsh(k, 143) - 0.5) * 0.8 - z, z * 2, z * 2);
     }
   }
-  if (lights) skyVehBeams(g, u, id, L, W, a0, nf, rain, /^(go|dgo|tx|back)$/.test(u.st) ? 0.5 : 0.24);
+  if (lights) skyVehBeams(g, u, id, L, W, a0, nf, rain);
   g.restore();
 }
-/** 燈具本身發亮；下雨時空氣中的雨滴把光束照出來（hd 頭燈光柱濃度：停在現場的車隊頭尾相接，光柱淡一點） */
-function skyVehBeams(g, u, id, L, W, a0, nf, rain, hd) {
+/** 燈具本身發亮；下雨時空氣中的雨滴把光束照出來（車頭燈光柱在 sky-beam.js；停在現場的車隊頭尾相接，光柱淡一點） */
+function skyVehBeams(g, u, id, L, W, a0, nf, rain) {
   const k = Math.max(nf, 0.45 * rain),
     F = skyLamps(u, id),
     red = skySpr('255,46,40', 0.7);
@@ -131,20 +129,9 @@ function skyVehBeams(g, u, id, L, W, a0, nf, rain, hd) {
   const h = W * 0.2,
     lamp = skySpr('255,240,205', 0.7);
   for (const y of [-0.34, 0.34]) skyPut(g, lamp, L / 2, W * y, h);
+  skyBeamAdd(g, u.id, L, W, u.code === '警' ? 0 : 1, /^(go|dgo|tx|back)$/.test(u.st) ? 0.5 : 0.24);
   if (!rain) return;
-  // 車頭燈光柱與光柱裡被照亮的雨滴
-  const R = Math.min(190, L * 1.9),
-    q = rain * (0.3 + 0.7 * nf);
-  g.globalAlpha = a0 * hd * q;
-  g.drawImage(skyBeam(), L / 2, -W * 1.5, R, W * 3);
-  g.fillStyle = '#fff2d2';
-  for (let i = 0; i < 16; i++) {
-    const v = skyT * 3 + hsh(i, 144),
-      n = i + id * 5 + Math.floor(v) * 19,
-      d = 0.06 + 0.8 * hsh(n, 145);
-    g.globalAlpha = a0 * q * (1 - d) * Math.sin(Math.PI * (v % 1));
-    g.fillRect(L / 2 + R * d, W * (0.3 + 1.1 * d) * (hsh(n, 146) - 0.5) * 2, 1.4, 1.4);
-  }
+  const q = rain * (0.3 + 0.7 * nf);
   if (F.an === null) return;
   // 旋轉鹵素燈：左右兩顆，光束錯開半圈，在雨幕裡掃
   const D = Math.min(150, L * 1.25);

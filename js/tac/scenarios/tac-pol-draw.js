@@ -368,4 +368,5 @@ function tacRtfOfficer(g, tier, ur, o) {
       g.fillRect(r * 0.38, -r * 0.34, r * 0.22, r * 0.68);
     }
   }
+  skyMan(g, r);
 } // 護目鏡

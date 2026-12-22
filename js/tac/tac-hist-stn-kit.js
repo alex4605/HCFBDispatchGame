@@ -533,6 +533,7 @@ function tacHistDrawPerson2D(g, x, y, coatCol, helmetCol, ang, vest, cap) {
   g.beginPath();
   g.arc(-1.1, -1.1, 1.3, 0, TAU);
   g.fill();
+  skyMan(g, 5.2, !!vest);
   g.restore();
 }
 

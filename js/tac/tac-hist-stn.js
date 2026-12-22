@@ -139,6 +139,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
 
   tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T);
   tacSkyHistStn(g, inc, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
+  if (TAC_HIST_OUTDOOR) skyScene(g, 'h' + inc.id + sp.id, null, 0.6); // 四角有照明燈
 
   const Bs = tacHistBoards(inc);
 

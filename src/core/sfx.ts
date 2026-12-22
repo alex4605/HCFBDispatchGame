@@ -249,22 +249,6 @@ export function sfxAlert(kind?: string): void {
   }
 }
 
-/**
- * 分隊派遣音（局長巡視分隊平面圖時才會聽到）：上揚的三段提示音
- * 火警較急（鋸齒波、四段），救護與其他為三段三角波
- */
-export function sfxStation(cls?: string): void {
-  const ac = sfxReady('alert', 2400, 'station');
-  if (!ac) return;
-  const fire = cls === 'red';
-  const base = cls === 'blue' ? 660 : fire ? 520 : 590;
-  const wave: OscillatorType = fire ? 'sawtooth' : 'triangle';
-  const n = fire ? 4 : 3;
-  const notes: SfxNote[] = [];
-  for (let i = 0; i < n; i++) notes.push([i * 0.32, 0.26, base * (1 + i * 0.25), base * (1.12 + i * 0.25), wave, 0.7]);
-  sfxSeq(ac, notes, fire ? 0.08 : 0.1);
-}
-
 /** 無線電重要節點短音（prio=1 里程碑雙響，prio=0 輕微通話提示） */
 export function sfxRadio(prio?: number | boolean): void {
   const ac = sfxReady('radio', prio ? 1200 : 3600);

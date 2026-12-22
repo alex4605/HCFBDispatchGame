@@ -183,7 +183,14 @@ function tacPHaz(g, r, lv, o) {
 //      armor iiia|plate、stab 防刺背心、scba、step、kit、pose、down、
 //      emsR 救護分工：als 高級救護技術員（金色肩帶＋ALS 臂章）、vol 鳳凰救護義消（淡藍制服＋淡藍帽）
 function tacMan(g, x, y, r, col, a, opt) {
-  opt = opt || {};
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  tacManBody(g, r, col, opt || {});
+  skyMan(g, r, true);
+  g.restore();
+}
+function tacManBody(g, r, col, opt) {
   const rookie = !!opt.rookie,
     gs = rookie ? null : hqGearStats();
   const role = opt.role || 'fire',
@@ -194,27 +201,21 @@ function tacMan(g, x, y, r, col, a, opt) {
     pose = act || opt.pose || '',
     step = act ? 0 : opt.step || 0,
     t = opt.t || 0;
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
   tacPShadow(g, r);
   if (haz) {
     tacPHaz(g, r, haz, { step, pose, t });
     if (armor) tacPArmor(g, r, armor, '#facc15');
     tacPProp(g, r, act, t);
-    g.restore();
     return;
   }
   if (role === 'tcert') {
     tacManTcert(g, r, { pose, step, t });
     tacPProp(g, r, act, t);
-    g.restore();
     return;
   }
   if (role === 'ems') {
     tacManEms(g, r, gs, { pose, step, t, kit: act ? undefined : opt.kit, armor, stab, rookie, emsR: opt.emsR || '' });
     tacPProp(g, r, act, t);
-    g.restore();
     return;
   }
   // ---- 滅火編組（消防衣帽鞋）／救助編組（救助服＋救助盔）／菜鳥（固定訓練裝） ----
@@ -368,7 +369,6 @@ function tacMan(g, x, y, r, col, a, opt) {
     }
   }
   tacPProp(g, r, act, t);
-  g.restore();
 }
 
 // 救護人員：只依救護裝備線變化；RTF／精神急症高危現場另顯示防刺背心或防彈衣

@@ -218,10 +218,12 @@ function drawTacView() {
   }
   if (inc.hist && inc.hist.view === 'stn') {
     tacHistDrawStationView(g, tW, tH, inc, T);
+    skySceneEnd();
     return;
   }
   if (tacRoadOn(inc)) {
     tacRoadDraw(g, tW, tH, inc, B, T);
+    skySceneEnd();
     return;
   }
   const G = tacGeo(B),
@@ -236,6 +238,11 @@ function drawTacView() {
   tacDrawSurroundings(g, G, B, T);
   tacSkyGround(g, inc, B, G, vf);
   tacRunoffOut(g, B, G, vf);
+  skyScene(
+    g,
+    't' + inc.id,
+    B.out || vf >= B.F ? null : (x, y) => x > G.bx && y > G.by && x < G.bx + G.bw && y < G.by + G.bh,
+  );
   const TP = tacDrawVehicles(g, inc, B, G, T);
   if (vf >= B.F) tacDrawRoof(g, inc, B, G, L, t, T);
   else tacDrawFloor(g, inc, B, G, L, vf, t, T);
@@ -247,6 +254,7 @@ function drawTacView() {
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
+  skySceneEnd();
   tacQuakeDust(g, B, G, vf);
   tacTicDraw(g, B, G, vf);
   tacSkyWeather(g, B, G, vf);

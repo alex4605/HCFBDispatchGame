@@ -334,6 +334,7 @@ function draw() {
     }
   }
   const vehLod = mapVehLod(c);
+  skyScene(ctx, 'map' + c);
   for (const u of S.units) {
     if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u))) {
       _MAP_VEH_VIS.delete(u.id);
@@ -449,6 +450,7 @@ function draw() {
     }
     ctx.restore();
   }
+  skySceneEnd();
   epaDraw(ctx, c);
   // 地圖現場模式：選取中的車輛外框
   if (fa >= 1 && selU && liveU.has(selU)) {

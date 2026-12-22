@@ -433,7 +433,7 @@ const veh87 = (() => {
     rng = () => { used++; return r0(); };
     const u = S.units.find((a) => a.code === '11');
     const see = { body: 0, beam: 0, shaft: 0, sum: 0 };
-    const gx = { save() {}, restore() {}, translate() {}, rotate() {}, globalAlpha: 1,
+    const gx = { ellipse() {}, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), setTransform() {}, clip() {}, save() {}, restore() {}, translate() {}, rotate() {}, globalAlpha: 1,
       fillRect() {}, beginPath() {}, moveTo() {}, arcTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {}, roundRect() {}, arc() {}, rect() {},
       fill() { see.body = this.globalAlpha; }, drawImage(im) { if (im === skyBeam()) see.beam = this.globalAlpha; else if (im === skyShaft()) see.shaft++; else see.sum++; } };
     const look = (d, rain, lights) => {
@@ -441,7 +441,8 @@ const veh87 = (() => {
       S.sday = { ...S.sday, cur: rain ? { k: 'typhoon', lv: 1, t0: S.t - 50, t1: S.t + 50 } : null };
       Object.assign(see, { body: 0, beam: 0, shaft: 0, sum: 0 });
       gx.globalAlpha = 1;
-      skyVeh(gx, u, 60, 20, lights);
+      // 光柱用上一幀登記的車頭燈，畫兩幀
+      for (let k = 0; k < 2; k++) { skyScene(gx, 't87' + lights); gx.globalAlpha = 1; skyVeh(gx, u, 60, 20, lights); skySceneEnd(); }
       return { ...see };
     };
     const day = look(0.3, 0, true), night = look(0.75, 0, true), dayRain = look(0.3, 1, true), wet = look(0.75, 1, true), off = look(0.75, 1, false);
@@ -452,10 +453,31 @@ const veh87 = (() => {
     const old = { ...u, trainee: true };
     const uu = u.trainee;
     u.trainee = true;
-    o.halogen = look(0.75, 1, true).shaft === 2; u.trainee = uu;
+    o.halogen = look(0.75, 1, true).shaft === 4; u.trainee = uu;
     const F = skyLamps(u, u.id), P = skyLamps(old, u.id);
     o.led = F.an === null && P.an !== null && F.l >= 0 && F.l <= 1 && tacSideCol(0.1, null, false, false) === '#ff3b30' && tacSideCol(0.6, null, false, false) === '';
     o.off = off.body > 0.4 && !off.beam && !off.shaft && !off.sum;
+    // 車高：大車燈照亮警車車頂、救護車一點點、消防車照不到；人在燈前較亮，室內的人不變暗
+    const roof = (h, high) => {
+      let a = 0, d = 0;
+      const g2 = { ...gx, clip() { d = 1; }, drawImage() { a = Math.max(a, d * this.globalAlpha); } };
+      SKY_LAST = { key: 'r', beams: [{ id: 'x', x: -60, y: 0, a: 0, c: 1, s: 0, W: 20, R: 150, high, hd: 0.5 }] };
+      skyScene(g2, 'r'); d = 0; a = 0;
+      g2.globalAlpha = 1;
+      skyRoofLit(g2, 'y', 60, 20, h);
+      SKY_OUT = null;
+      return a;
+    };
+    S.t = (Math.floor(S.t / DAY_LEN) + 1.75) * DAY_LEN;
+    o.roof = roof(0, 1) > 0.4 && roof(1, 1) > 0 && roof(1, 1) < 0.2 && roof(2, 1) === 0 && roof(2, 0) === 0 && roof(0, 0) < roof(0, 1);
+    const man = (beams, inside) => {
+      SKY_LAST = { key: 'm', beams };
+      skyScene(gx, 'm', inside); see.body = 0; gx.globalAlpha = 1; skyMan(gx, 5); SKY_OUT = null;
+      return see.body;
+    };
+    const near = [{ id: 'x', x: -20, y: 0, a: 0, c: 1, s: 0, W: 20, R: 150, high: 1, hd: 0.5 }];
+    o.man = man([], null) > 0.3 && man(near, null) < man([], null) && man([], () => true) === 0;
+    o.dark = skyRoomDark({ pwOn: false, bf: 1 }, 0, { s: 1 }) === 1 && skyRoomDark({ bf: 0 }, 1, { s: 0 }) < 0.7;
     // 室內場地裡的車不受影響
     let out = 0;
     const sv = skyVeh;
@@ -472,7 +494,7 @@ const veh87 = (() => {
   })()`);
 })();
 check(
-  '87. 夜晚與雨天車身跟著變暗；下雨時車頭燈才照出光柱；舊式旋轉燈掃動、LED 照亮四周；沒開燈的車與室內場地不畫；不影響模擬',
+  '87. 夜晚與雨天車身跟著變暗；下雨時車頭燈才照出光柱；舊式旋轉燈掃動、LED 照亮四周；車頂亮不亮看車高，人員跟著變暗；沒開燈的車與室內場地不畫；不影響模擬',
   veh87.ok,
   veh87,
 );

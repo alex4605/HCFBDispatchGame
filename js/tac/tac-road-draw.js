@@ -142,6 +142,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
   tacSkyRoadGround(g, G, W);
+  skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRdWreckLayer(g, G, B, T);
   // 交通錐：封閉車道邊界從作業區下游端一路到預警端，上游端斜向收窄

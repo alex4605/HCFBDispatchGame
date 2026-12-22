@@ -295,6 +295,7 @@ function tacPsychDrawCivCar(g, len, wid, col) {
   g.fillStyle = '#dc2626';
   g.fillRect(-hl, -hw * 0.72, 1.4, hw * 0.34);
   g.fillRect(-hl, hw * 0.38, 1.4, hw * 0.34);
+  skyCar(g, 'civ', len, wid, 0);
 }
 
 // 計算精神急症門外市道已停放車輛（警車／巡邏機車／衛生局公務車）之無重疊停放位置，避開已到場之救護／消防車輛、門外待命人員與站點帳篷

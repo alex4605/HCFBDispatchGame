@@ -53,6 +53,7 @@ function tacStnMan(g, x, y, a, body, head, it, T, id) {
   g.beginPath();
   g.arc(0, 0, r * 0.55, 0, TAU);
   g.fill();
+  skyMan(g, r);
   g.restore();
 }
 // 交通錐（俯視）
