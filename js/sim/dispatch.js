@@ -99,6 +99,8 @@ function match(g, u) {
 }
 const isAmbCode = (c) => c === '91' || c === '95';
 const isAmb = (u) => !!(u && isAmbCode(u.code));
+/** 救護單位：救護車、重型救護車與特搜醫療組（91／95／99） */
+const isEmsUnit = (u) => isAmb(u) || u.code === '99';
 const isAirportInc = (inc) => {
   if (!inc) return false;
   if (inc.z === 'airport') return true;
@@ -260,7 +262,7 @@ function lineInfo(inc, noz) {
     // 供水管線：摩擦損失由幫浦車分段克服（不影響瞄子壓力），但管線越長能送的水量越少
     const P = wspPumpsInChain(inc),
       hs = wspHoses(ws.m),
-      fl = Math.round(Math.ceil(hs / Math.max(1, P)) * wspFL1(WS_DES_LPM) * 10) / 10,
+      fl = Math.round(Math.ceil(hs / Math.max(1, P)) * wspLineLoss(WS_DES_LPM) * 10) / 10,
       cap = Math.round(wspChainCap(ws.m, P, ws.elev)),
       sh = hydShare(inc);
     if (hs > 2)

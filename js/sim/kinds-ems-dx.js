@@ -1,7 +1,7 @@
 // 專屬救護案類接上主訴池：中風、癲癇、氣喘、低血糖在案類表只有報案對話、沒有主訴（MED），
 // 另替昏厥、藥物過量、食物中毒、婦科急症加上內科差分的報案對話；
 // 嚴重度與立繪都停在預設值；這裡替既有對話補上主訴索引，並加上創傷、小兒差分的報案對話。
-// 須在 kinds-extra.js（案類定義）與 med-extra.js、med-medical.js（主訴擴充）之後載入。
+// 須在 kinds-local.js（案類定義）與 med-nonurgent.js、med-medical.js（主訴擴充）之後載入。
 'use strict';
 
 (function () {

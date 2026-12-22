@@ -713,12 +713,12 @@ const wspCheck42 = (() => {
     // 帶 LDH 的車到場：約 45 秒後改鋪大口徑供水帶
     const sup0 = wspSupply(inc);
     pumps[pumps.length - 1].vstats = { ldh: 1 };
-    for (let t = 0; t < 50; t++) wspStepP3(inc, 1, pumps[0]);
+    for (let t = 0; t < 50; t++) wspStepLdhTwin(inc, 1, pumps[0]);
     const ldhOk = wspChain(inc).hose === 'ldh' && wspSupply(inc) >= sup0;
     // 雙鏈：另一支栓，自己的佔水時間，出水後兩鏈相加
     const supA = wspSupply(inc), why2 = wspClick(inc, 'd'), c2 = inc.wsp.chains[1];
     const openOk = why2 === '' && !!c2 && !c2.on && wspSupply(inc) === supA && c2.src !== (inc.wsp.sel || 0);
-    for (let t = 0; t < 70 && c2 && !c2.on; t++) wspStepP3(inc, 1, pumps[0]);
+    for (let t = 0; t < 70 && c2 && !c2.on; t++) wspStepLdhTwin(inc, 1, pumps[0]);
     const s2 = c2 ? inc.wsp.src[c2.src] : null;
     const dualOk = !!c2 && c2.on === 1 && (s2.flt === 'dry' || wspSupply(inc) > supA) && wspRoles(inc, pumps).sup2.length >= 1;
     const html2 = wspCardHTML(inc, 3 * LPS, wspLineCap(inc));
@@ -738,14 +738,14 @@ const wspCheck42 = (() => {
     s0.flt = 'low';
     const lowSup = wspSupply(inc), sv0 = syncVal('wat'), r = wspClick(inc, 'u');
     const reqOk = r === '' && inc.wsp.wat === 1 && inc.wsp.watT > 60;
-    for (let t = 0; t < 600 && inc.wsp.wat === 1; t++) wspStepP3(inc, 1, pumps[0]);
+    for (let t = 0; t < 600 && inc.wsp.wat === 1; t++) wspStepLdhTwin(inc, 1, pumps[0]);
     const watOk = inc.wsp.wat === 2 && !s0.flt && wspSupply(inc) > lowSup && syncVal('wat') > sv0 && /自來水公司已加壓/.test(wspCardHTML(inc, 3 * LPS, 3));
     // 水源組長：主鏈斷水、進水不夠時自動加開第二條鏈
     inc.wsp.auto = true;
     inc.wsp.burst = 99;
     inc.wsp.p3T = 0;
     inc.lines = 4;
-    wspOffP3(inc, inc.wsp);
+    wspOffTune(inc, inc.wsp);
     const offOk = !!inc.wsp.chains[1] && inc.wsp.ivN >= 1;
     inc.wsp.burst = 0;
     const ok = ldhF && ldhOk && openOk && dualOk && card2 && closeOk && wyeOk && wyeOff && reqOk && watOk && offOk;

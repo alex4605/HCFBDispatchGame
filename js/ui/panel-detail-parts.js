@@ -222,6 +222,17 @@ function dWater(inc, d) {
   }
   return h;
 }
+/** 器材對症：到場後依現場判讀列出用上的器材（缺的不列） */
+function dEmsGear(inc) {
+  if (!inc.rev || !onScene(inc).some((u) => isEmsUnit(u) && (u.st === 'work' || u.st === 'tx'))) return '';
+  const G = emsAppliedOrders(inc).gear;
+  if (!G.hit.length) return '';
+  return (
+    '<div class="sub" style="color:var(--grn)">✓ 器材對症：' +
+    G.hit.map((x) => esc(emsGearName(x.slot, x.tier)) + ' ' + emsGearPct(x.v)).join('、') +
+    '</div>'
+  );
+}
 function dMedRescue(inc, d) {
   let h = '';
   // 生命徵象 / 救助作業
@@ -273,6 +284,7 @@ function dMedRescue(inc, d) {
         sdx.imp +
         (sdx.note ? ' <span class="sub">（' + sdx.note + '）</span>' : '') +
         '</div></div>';
+      h += dEmsGear(inc);
       const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
       if (isDoa) {
         h +=

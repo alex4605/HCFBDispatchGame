@@ -470,7 +470,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     const now = performance.now(),
       BB = [];
     for (const q of B.sq) {
-      if (!q.say || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
+      if (!q.say || now < q.say.t || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
       const p = TAC.sqp[q.u];
       if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
       g.font = '600 11px ' + FONT;

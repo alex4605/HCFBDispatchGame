@@ -250,7 +250,7 @@ function tacHistPickBestSec(inc, u) {
     );
     if (fl >= 0) return fl;
   }
-  const amb = u.code === '91' || u.code === '95' || u.code === '99';
+  const amb = isEmsUnit(u);
   const resc = u.code === '71' || u.code === '搜';
   let best = -1,
     bv = -1;

@@ -100,6 +100,8 @@ export interface OpOpinionStore {
   built: boolean;
   /** 現場畫面／謠言被拍下轉傳（民意扣分事件的可見版本） */
   viral?: OpViralEntry[];
+  /** 跑馬燈現在播的標題（分隊與辦公室的閒聊會提到） */
+  news?: OpHeadline[];
 }
 
 export interface OpViralEntry {

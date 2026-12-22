@@ -381,7 +381,7 @@ function release(inc, ok) {
       unpark(u);
       if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx) {
         u.hTo = undefined;
-        u.hcrit = inc.pm.als || inc.pm.ohca || /trauma|stroke|stemi/.test(inc.k) ? 1 : 0;
+        u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
         emsGoreMark(u, inc);
         emsFarReq(u, inc);
         const tp = toHosp(u).p;

@@ -199,7 +199,7 @@ const MA_RESC = [
   'terror',
 ];
 // 三級火警才能請求（有火警分級的看分級，其他火警看案類等級）；署特搜、輪值 Strike Force 另可支援重大救助
-function maLvl3(inc) {
+function maThirdAlarm(inc) {
   const d = KIND[inc.k];
   if (d.cls !== '火警') return false;
   return (inc.pm.lvl !== undefined ? inc.pm.lvl : d.lv || 0) >= 3;
@@ -225,7 +225,7 @@ const MA_EMS = [
 ];
 function maTypeOK(inc, t) {
   const d = KIND[inc.k];
-  if (t === 'big') return maLvl3(inc) && !d.wild;
+  if (t === 'big') return maThirdAlarm(inc) && !d.wild;
   if (t === 'wild') return !!d.wild || inc.k === 'forest';
   if (t === 'resc') return MA_RESC.includes(inc.k) || (d.cls === '救助' && (d.lv || 0) >= 2);
   if (t === 'ems') return !!d.mci || MA_EMS.includes(inc.k);
@@ -236,7 +236,7 @@ const maOK = (inc, key) => {
   const D = MA_DEF[key];
   if (!D) return false;
   if (D.t) return maTypeOK(inc, D.t);
-  return maLvl3(inc) || MA_RESC.includes(inc.k);
+  return maThirdAlarm(inc) || MA_RESC.includes(inc.k);
 };
 // 行動指揮車（MCV）在場：才能協調跨縣市支援單位
 const maMCV = (inc) => onScene(inc).some((u) => u.code === '指' && u.st === 'work');

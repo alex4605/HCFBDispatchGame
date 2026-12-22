@@ -403,9 +403,13 @@ Object.assign(TAC_SAY, {
 function tacSayLines(B, q, k) {
   const own = tacSayBase(B, q, k);
   if (!B || !own.length) return own;
-  const more = tacSayCtx(B, q, k),
+  const more = tacSayCtx(B, q, k).concat(tacSayAsks(B, q, k)),
     nf = tacNoFire(B);
-  const ok = more.filter((s) => (!nf || !TAC_SAY_FIRE.test(s)) && (q.line || !TAC_SAY_LINE.test(s)));
+  const yard = !!(B.out || (B.T && B.T.out));
+  const ok = more.filter(
+    (s) =>
+      (!nf || !TAC_SAY_FIRE.test(s)) && (q.line || !TAC_SAY_LINE.test(s)) && (!yard || nf || !TAC_SAY_ROOM.test(s)),
+  );
   return ok.length ? own.concat(ok) : own;
 }
 /** 依任務與現場類型的句子（不含當下處境） @param {any} B @param {Squad} q @param {string} k @returns {string[]} */
@@ -415,6 +419,12 @@ function tacSayBase(B, q, k) {
   const nf = tacNoFire(B),
     cl = q.f >= 0 && q.c >= 0 ? tacCel(B, q.f, q.c) : null;
   if (!nf) {
+    // 戶外火場：沒有房間、樓梯與門窗
+    if (B.out || B.T.out) {
+      if (k === 'escort' || k === 'escortClean') return TAC_SAY_OUT;
+      const o = base.filter((s) => !TAC_SAY_ROOM.test(s)).concat(TAC_SAY_YARD[k] || []);
+      return o.length ? o : base;
+    }
     // 火場：這一處已經沒火沒煙時，不再喊看不到、壓低身體、往無煙方向
     if ((cl && (cl.s > 0.08 || cl.h > 0.05)) || B.cells.some((x) => x.h > 0.05)) return base;
     const calm = base.filter((s) => !/煙|能見度|壓低|很燙|溫度很高|別讓火/.test(s));
@@ -425,7 +435,7 @@ function tacSayBase(B, q, k) {
   // 呼叫端依門窗狀況改用的變體，仍以原任務找場景台詞
   if (B.out && (k === 'escort' || k === 'escortClean')) return TAC_SAY_OUT;
   const kk = k === 'forceClean' ? 'force' : k === 'exitNoLine' ? 'exit' : k;
-  const own = sc[kk] || TAC_SAY_NF[kk];
+  const own = (TAC_SAY_ONLY[B.k] || {})[kk] || sc[kk] || TAC_SAY_NF[kk];
   if (own) return own;
   return base.filter((s) => !TAC_SAY_FIRE.test(s) && (q.line || !TAC_SAY_LINE.test(s)));
 }
@@ -439,8 +449,13 @@ function tacSay(q, k, B) {
   if (!a.length) return;
   q.sayT = S.t;
   const said = (B && TAC_SAID.get(B)) || [];
-  let i = Math.floor(rng() * a.length);
-  for (let n = 1; n < a.length && said.includes(a[i]); n++) i = (i + 1) % a.length;
-  if (B) TAC_SAID.set(B, [a[i], ...said].slice(0, 10));
-  q.say = { s: a[i], t: performance.now() };
+  // 沒講過的先講；全部講過時挑最久以前講的
+  const fresh = a.filter((s) => !said.includes(s)),
+    r = rng();
+  const s = fresh.length
+    ? fresh[Math.floor(r * fresh.length)]
+    : a.reduce((x, y) => (said.indexOf(y) > said.indexOf(x) ? y : x));
+  if (B) TAC_SAID.set(B, [s, ...said.filter((x) => x !== s)].slice(0, 40));
+  q.say = { s, t: performance.now() };
+  if (B) tacSayAnswer(B, q, k, s);
 }

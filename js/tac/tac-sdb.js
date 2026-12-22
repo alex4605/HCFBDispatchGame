@@ -44,7 +44,7 @@ function tacSdbInit(inc, B) {
         B.cd.add(k);
       }
     if (burn.length) S2.act.push('起火房間的門已關上', '用滅火器初期滅火', '樓梯間防火門已確認關閉');
-    if (/nursing|hospfire/.test(inc.k) && !B.staff) B.staff = { n: 2, t: 20 };
+    if (KIND_SET.careFacility.has(inc.k) && !B.staff) B.staff = { n: 2, t: 20 };
     S2.act.push('人員清點完成');
   } else if (lv === 'avg') {
     let c = 0;

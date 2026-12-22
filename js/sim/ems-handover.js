@@ -1,0 +1,122 @@
+// 到院交接：急診壓床（醫院越滿交接越久，EMOC 分流協調員可減半）、醫院拒收改送重度級醫院
+'use strict';
+
+/** 醫院座標（左上格） */
+const emsXHospXY = (H) => (H && H.p ? H.p : [0, 0]);
+
+/** EMOC 快照快取（每 5 秒模擬時間更新一次，避免每次交接重算） */
+let EMSX_SNAP = /** @type {any} */ (null);
+let EMSX_SNAP_T = -1;
+function emsXSnap() {
+  if (!EMSX_SNAP || Math.abs(S.t - EMSX_SNAP_T) >= 5 || EMSX_SNAP_S !== S) {
+    EMSX_SNAP = emocSnapshot();
+    EMSX_SNAP_T = S.t;
+    EMSX_SNAP_S = S;
+  }
+  return EMSX_SNAP;
+}
+let EMSX_SNAP_S = /** @type {any} */ (null);
+
+/** 最近醫院索引 */
+function emsXHospAt(x, y) {
+  let bi = -1,
+    bd = 1e9;
+  for (let i = 0; i < HOSP.length; i++) {
+    const p = emsXHospXY(HOSP[i]);
+    const d = Math.abs(p[0] - x) + Math.abs(p[1] - y);
+    if (d < bd) {
+      bd = d;
+      bi = i;
+    }
+  }
+  return bi;
+}
+
+/**
+ * 到院交接等待秒數：基本 9 秒 × 車載交接倍率 × 急診壅塞倍率
+ * 急診使用率超過 70% 起逐步加長，滿載最多 2.6 倍；危急個案遇急救室滿床再加 0.5 倍；分流協調員讓壅塞延誤減半
+ */
+function emsHandoverWait(u) {
+  // 協作默契：與急診交接格式越一致，檢傷越快接手
+  const base = 9 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
+  syncOp('er');
+  let f = 1;
+  const snap = emsXSnap();
+  const hi = HOSP.length ? emsXHospAt(Math.round(u.x), Math.round(u.y)) : -1;
+  const h = snap && hi >= 0 ? snap.hospitals[hi] : null;
+  if (h) {
+    let extra = Math.max(0, Math.min(1, (h.edPct - 70) / 30)) * 1.6;
+    const inc = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+    if (inc && inc.pm && (inc.pm.als || inc.pm.ohca) && h.resusAvail === 0) extra += 0.5;
+    const X = emsXEnsure();
+    if (X.coord) extra *= 0.5;
+    f += extra;
+    if (extra > 0) {
+      X.offload += base * extra;
+    }
+  }
+  const ci = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
+  const down = emsCaseDownWait(ci);
+  return Math.max(4, Math.round(base * f)) + down;
+}
+
+/** 改送目的地：醫院拒收後指定的重度級醫院 */
+function emsRedirDest(u) {
+  return u.hTo != null && HOSP[u.hTo] ? HOSP[u.hTo] : null;
+}
+
+/** 須專科處置的個案（心導管、中風、重大創傷、OHCA） */
+const emsNeedsSpec = (u) => !!u.hcrit;
+
+/**
+ * 到院時醫院拒收（低機率）：急診塞不下或該院無對應專科醫師時，改送最近有量能的重度級醫院
+ * 回傳 true 表示已改道，呼叫端不要進入交接
+ */
+function emsHospRefuse(u) {
+  if (u.hTo != null || !HOSP.length) return false;
+  const snap = emsXSnap();
+  if (!snap) return false;
+  const hi = emsXHospAt(Math.round(u.x), Math.round(u.y));
+  const h = snap.hospitals[hi];
+  if (!h || h.tier === 'heavy' || h.tier === 'psych') return false;
+  let p = 0;
+  let why = '';
+  if (h.edPct >= 95) {
+    p += 0.08;
+    why = '急診滿床塞不下';
+  }
+  if (emsNeedsSpec(u) && (h.resusAvail === 0 || h.tier === 'basic')) {
+    p += 0.06;
+    why = why || '無對應專科醫師';
+  }
+  if (!p || rng() >= p) return false;
+  let to = -1,
+    td = 1e9;
+  const fp = emsXHospXY(HOSP[hi]);
+  for (const o of snap.hospitals) {
+    if (o.tier !== 'heavy' || o.idx >= HOSP.length || o.edPct >= 98) continue;
+    const q = emsXHospXY(HOSP[o.idx]);
+    const d = Math.abs(q[0] - fp[0]) + Math.abs(q[1] - fp[1]);
+    if (d < td) {
+      td = d;
+      to = o.idx;
+    }
+  }
+  if (to < 0) return false;
+  u.hTo = to;
+  const r = toHosp(u);
+  if (!r.p || !r.p.length) {
+    u.hTo = undefined;
+    return false;
+  }
+  u.path = r.p;
+  orientUnitToPath(u, r.p);
+  const X = emsXEnsure();
+  X.ref++;
+  X.refLog.push({ day: S.day, from: HOSP[hi].n, to: HOSP[to].n, why });
+  if (X.refLog.length > 20) X.refLog.shift();
+  emsStress(0.3);
+  stnRemember(u.si, { f: 'refuse', h: HOSP[hi].n, h2: HOSP[to].n });
+  msg = (u.cs || u.code) + '：' + HOSP[hi].n + '拒收（' + why + '），改送' + HOSP[to].n;
+  return true;
+}

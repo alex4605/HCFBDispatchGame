@@ -526,7 +526,7 @@ function sirenAmbTac(B) {
     n++;
     if (q.src === 'pump') np++;
     if (q.foam) nFoam++;
-    else if (TAC_WET2[q.task] || q.task === 'master' || q.ty === 'ladder') nHeavy++;
+    else if (TAC_WET_HEAVY[q.task] || q.task === 'master' || q.ty === 'ladder') nHeavy++;
   }
   const rigs = inc ? onScene(inc).filter((u) => !isAmb(u)).length : 0;
   const rpm = Math.min(1, np * 0.3);
@@ -535,7 +535,7 @@ function sirenAmbTac(B) {
   sirenFireEvts(B, fire, h > 0 ? hSyn / h : 0, steam);
   const nHand = n - nHeavy - nFoam;
   return {
-    ...sirenAmbTac2(inc, B, fire),
+    ...sirenAmbTacSite(inc, B, fire),
     fire,
     fireSyn: h > 0 ? fire * Math.min(1, (hSyn / h) * 1.3) : 0,
     fireLi: hLi > 0 ? Math.min(1, 0.4 + hLi) : 0,

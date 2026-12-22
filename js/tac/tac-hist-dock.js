@@ -189,7 +189,7 @@ function tacTxtFit(g, s, x, y, w) {
  * 寫一行；放不下就縮小一點折成兩行，回傳第二行多占的高度（一行就放得下時為 0）
  * @param {CanvasRenderingContext2D} g @param {string} s @param {number} x @param {number} y @param {number} w
  */
-function tacTxt2(g, s, x, y, w) {
+function tacTxtWrap(g, s, x, y, w) {
   if (g.measureText(s).width <= w * 1.25) {
     tacTxtFit(g, s, x, y, w);
     return 0;

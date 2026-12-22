@@ -384,28 +384,17 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
     let vMul = 1;
     const kCls = KIND[inc.k].cls,
       gsP = hqGearStats();
-    const warmKind = /hypo|drown|swift|mob|mrescue|boat|fall|water/.test(inc.k);
-    const tacTraumaKind = /trauma|rtc|brawl|armed|lone|terror|stab|shoot|crash|roll/.test(inc.k);
-    const spineKind = /trauma|rtc|fall|moto|stair|bath|bike|sport|crash|collapse|crane/.test(inc.k);
-    const airKind = /smoke|co|choke|asthma|resp|cardiac|ohca/.test(inc.k);
     for (const u of onScene(inc)) {
       if (!onDuty(u) || !u.vstats) continue;
       const st = u.vstats;
-      if (kCls === '救護') {
-        let em = (st.emsSpd || 1) / ((st.loadMult || 1) * (st.stairMult || 1));
-        if (warmKind && st.warmthLv >= 2) em *= st.warmthLv >= 3 ? 1.14 : 1.07;
-        if (tacTraumaKind && st.traumaTac) em *= 1.12;
-        if (spineKind && st.spineVac) em *= 1.1;
-        if (airKind && st.cpapOn) em *= 1.14;
-        if (em > vMul) vMul = em;
-      } else if (kCls === '救助' || kCls === '車禍') {
+      if (kCls === '救助') {
         // 電池式破壞器材對重型車輛較弱：大客車案全算重型、連環車禍一半、國道三成
         const hw = MVC_HEAVY_W[inc.k] || 0,
           exM = hw ? (st.extrHeavy || st.extrMult || 1) * hw + (st.extrMult || 1) * (1 - hw) : st.extrMult || 1;
         let rm = Math.max(exM, st.srchMult || 1, st.chainMult || 1, st.ropeMult || 1, st.roboFront ? 1.25 : 1);
-        if (warmKind && st.warmthLv >= 2) rm *= 1.06;
+        if (KIND_SET.warmRescue.has(inc.k) && st.warmthLv >= 2) rm *= 1.06;
         if (rm > vMul) vMul = rm;
-      } else if (/火警/.test(kCls)) {
+      } else if (kCls === '火警') {
         const fm = Math.max(
           st.pumpMult || 1,
           (st.foamPow || 1) * (st.foamChemMult || 1),
@@ -416,7 +405,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
           st.roboVent ? 1.18 : 1,
         );
         if (fm > vMul) vMul = fm;
-      } else if (/化災|毒|洩漏/.test(kCls)) {
+      } else if (EPA_K(inc.k)) {
         const hm = Math.max(st.detMult || 1, st.identMult || 1, st.deconMult || 1, st.foamChemMult || 1);
         if (hm > vMul) vMul = hm;
       }
@@ -427,9 +416,9 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       }
     }
     if (gsP) {
-      if (kCls === '救護') vMul *= gsP.ems.spdMult / (gsP.ems.loadMult * gsP.ems.stairMult);
-      else if (kCls === '救助' || kCls === '車禍') vMul *= gsP.rescue.workMult;
-      else if (/火警/.test(kCls)) vMul *= gsP.fire.cmdMult;
+      if (kCls === '救護') vMul *= gsP.ems.spdMult;
+      else if (kCls === '救助') vMul *= gsP.rescue.workMult;
+      else if (kCls === '火警') vMul *= gsP.fire.cmdMult;
     }
     if ((kCls === '救護' || inc.pm.cc !== undefined) && onScene(inc).some((u) => onDuty(u) && isAmb(u) && u.volEms)) {
       vMul *= 1.3;
@@ -438,7 +427,9 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
     vMul *= certWorkMult(inc);
     if (kCls === '救護' || inc.pm.cc !== undefined) {
       const ord = emsAppliedOrders(inc);
-      if (ord.mult !== 1) vMul *= ord.mult;
+      vMul *= ord.mult;
+      // 器材對症與搬運器材（ems-gear.js）：用不上的病情沒有加成
+      if (kCls === '救護') vMul *= ord.gear.mult * emsMoveMult(inc);
     }
     inc.work +=
       dt *
@@ -759,7 +750,7 @@ function closeIncident(inc, i) {
   }
   if (
     (inc.tac && inc.tac._f3Eco) ||
-    (/火警|化災|毒|洩漏/.test(Kd.cls) && onScene(inc).some((u) => u.vstats && u.vstats.ecoBonus))
+    ((Kd.cls === '火警' || EPA_K(inc.k)) && onScene(inc).some((u) => u.vstats && u.vstats.ecoBonus))
   ) {
     S.score += 45;
     rg += repGain(1.1);

@@ -82,9 +82,7 @@ function emsUnitHasEquip(u, reqKey) {
 
 /** 統計全市救護車隊（91 / 95 / 99）對此器材的裝配就緒數 */
 function emsFleetEquipStats(reqKey) {
-  const units = (S && Array.isArray(S.units) ? S.units : []).filter(
-    (u) => u.code === '91' || u.code === '95' || u.code === '99',
-  );
+  const units = (S && Array.isArray(S.units) ? S.units : []).filter((u) => isEmsUnit(u));
   if (!reqKey) return { ready: units.length, total: units.length };
   let ready = 0;
   for (const u of units) {
@@ -191,7 +189,7 @@ function emsOpDaily() {
 }
 /** 有 EMT-P 的高級救護車數（91／95／99） */
 function emsAlsAmbCount() {
-  return (S.units || []).filter((u) => u.code === '91' || u.code === '95' || u.code === '99').length;
+  return (S.units || []).filter((u) => isEmsUnit(u)).length;
 }
 /**
  * 醫囑價格拆解（萬元）：藥材佈點（每分隊 × 分隊數）、系統建置、共用設備、教育訓練（每分隊 × 分隊數）
@@ -574,9 +572,7 @@ function emsCaseTags(inc) {
 
 /** 現場是否有可執行預立醫囑的 EMT-P（鳳凰義消補位之三人編組不算，車上並無高級救護技術員） */
 function emsCaseHasParamedic(units) {
-  return units.some(
-    (u) => (u.code === '91' || u.code === '95' || u.code === '99') && u.tp && !u.volEms && u.st !== 'idle',
-  );
+  return units.some((u) => isEmsUnit(u) && u.tp && !u.volEms && u.st !== 'idle');
 }
 
 /** 單一醫囑節點對本案的加成：取符合標籤所屬分科之最大分科加成，否則退回節點 spd */
@@ -611,6 +607,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     missed: [],
     read: { dx: '', read: '', mis: false, rev: false, need: [], src: '' },
     peds: false,
+    gear: { sum: 0, mult: 1, hit: [], miss: [] },
   };
   if (!inc || !inc.pm) return empty;
   const units = Array.isArray(unitsOpt) ? unitsOpt : onScene(inc);
@@ -654,7 +651,7 @@ function emsAppliedOrders(inc, unitsOpt) {
   const susp = [];
   // 5G 遠距救護車：醫師直接看影像，線上醫療指導較快、效益較高
   const tele = !!unlocked.tele5g;
-  const alsN = units.filter((u) => (u.code === '91' || u.code === '95' || u.code === '99') && u.tp && !u.volEms).length;
+  const alsN = units.filter((u) => isEmsUnit(u) && u.tp && !u.volEms).length;
 
   // node 為核定單位，n 為其中的單項用藥或處置
   for (const { n: node, o: n } of emsProtoIdx().list) {
@@ -785,5 +782,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     missed,
     read: rd,
     peds: /^p/.test(rd.dx),
+    // 器材對症（ems-gear.js）
+    gear: emsGearCase(inc, readTags, units, ct.lv),
   };
 }

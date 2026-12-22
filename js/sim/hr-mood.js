@@ -4,8 +4,6 @@
 const HR_MOOD_LO = 50; // 低於此士氣開始出現倦怠（burnout）行為
 const HR_MOOD_HI = 68; // 高於此士氣開始出現暖心舉動
 const HR_MOOD_PMAX = 0.32; // 士氣極端時每件案件發生機率上限
-const HR_MOOD_CRISIS_K = /psych|crisis|suicall|suicide|jump|rant|dv/;
-const HR_MOOD_DRUNK_K = /drunk|rant|psych/;
 
 /**
  * 適用案件：any 全部／ems 救護／fr 火警與救助／crisis 精神與危機／drunk 酒醉與精神／lang 語言不通
@@ -306,8 +304,8 @@ function hrMoodFits(on, inc, cls) {
   if (on === 'lang') return !!(inc.pm && inc.pm.lang);
   if (on === 'ems') return cls === '救護';
   if (on === 'fr') return cls === '火警' || cls === '救助';
-  if (on === 'crisis') return HR_MOOD_CRISIS_K.test(k);
-  if (on === 'drunk') return HR_MOOD_DRUNK_K.test(k);
+  if (on === 'crisis') return KIND_SET.moodCrisis.has(k);
+  if (on === 'drunk') return KIND_SET.moodDrunk.has(k);
   return false;
 }
 

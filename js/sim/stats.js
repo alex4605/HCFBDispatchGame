@@ -161,6 +161,7 @@ function statsExtractRep(inc) {
 function statsRecord(inc, ok, repDelta) {
   if (!inc || inc.train || TRAIN.inc) return;
   kpiRecord(inc);
+  stnRememberCase(inc, ok);
   const st = statsEnsure();
   const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };
   const ck = statsClsKey(Kd.cls);

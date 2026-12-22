@@ -379,7 +379,7 @@ function hqClsCol(cls) {
   return cls === '火警' ? '#ef4444' : cls === '救護' ? '#38bdf8' : cls === '救助' ? '#f59e0b' : '#94a3b8';
 }
 // 民力：日常承辦桌（兩席面對面）
-function hqDesk2(g, x, y, t) {
+function hqDeskCivil(g, x, y, t) {
   hqBox(g, x - 26, y - 8, 52, 16, '#222a34', '#e9a13b', 3);
   g.fillStyle = '#e2e8f0';
   g.fillRect(x - 6, y - 4, 7, 6);

@@ -29,7 +29,7 @@ function sirenWx() {
   const x = (0.45 + 0.55 * Math.sin(Math.PI * Math.max(0, Math.min(1, p)))) * (cur.lv ? 1 : 0.8);
   return { rain: x, wind: cur.k === 'typhoon' ? x : 0 };
 }
-function sirenAmbTac2(inc, B, fire) {
+function sirenAmbTacSite(inc, B, fire) {
   const out = {};
   const Kd = inc ? KIND[inc.k] : null;
   const crew = inc ? onScene(inc) : [];

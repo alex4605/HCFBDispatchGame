@@ -124,7 +124,7 @@ function sdayAbortCost(inc) {
   const realBusy =
     realInc.some((x) => {
       const K = KIND[x.k];
-      return (K && (K.fire || K.cls === '火警' || K.cls === '搶救' || K.cls === '化災')) || x.pen >= 10;
+      return (K && (K.fire || K.cls === '火警' || EPA_K(x.k))) || x.pen >= 10;
     }) || realInc.length >= 2;
   if (realBusy) return { rep: -0.5, pol: -1, med: 1, realBusy: true };
   const major = inc.k === 'terror' || inc.k === 'tactical' || inc.k === 'collapse' || inc.k === 'mci';

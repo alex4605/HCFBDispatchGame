@@ -209,7 +209,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // ===== 化災：區劃、插旗、除污走廊、A/B/C 級防護 =====
     scHazmat(inc, g, d, crew, fx, fy, c, X, Y, cx, cy);
     sceneFx(g, inc, d, crew, c, cx, cy);
-    sceneFx2(g, inc, d, crew, c, X, Y, cx, cy);
+    sceneRescueFx(g, inc, d, crew, c, X, Y, cx, cy);
     // 空中水柱（畫在車輛與人員之上，避免被遮住）
     scWaterStream(inc, g, c);
     return eff;

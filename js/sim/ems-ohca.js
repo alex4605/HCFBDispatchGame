@@ -26,7 +26,7 @@ function emsOhcaInit(inc) {
   if (pm.ohcaWit !== undefined) return;
   const M = pm.cc !== undefined ? MED[pm.cc] : null;
   const imp = M ? (M.imp || '') + (M.n || '') : '';
-  const kid = /kid|birth/.test(inc.k) || /小兒|嬰|兒童/.test(imp);
+  const kid = KIND_SET.childPatient.has(inc.k) || /小兒|嬰|兒童/.test(imp);
   pm.ohcaWit = rng() < (pm.ohcaShockable ? 0.72 : 0.42) ? 1 : 0;
   const r = rng();
   pm.ohcaNf = pm.ohcaWit ? 1 + r * 5 : 10 + r * 30;
@@ -217,4 +217,30 @@ function emsAdvOnSuccess(inc, applied) {
   pubAdd(1, '救護感謝函');
   hrMoraleEv(1, '救護感謝函');
   uiToast('收到感謝函', (inc.addr || '') + ' · ' + kd.n, 'ok');
+}
+
+/**
+ * TOR 終止急救：OHCA 未達 ROSC 時檢查是否符合條件；符合時現場終止急救、免送醫，回傳 true
+ * 條件：已核定 TOR、非創傷／溺水／兒童、全程不可電擊且未經電擊、現場有 EMT-P；執行機率依現場 ACLS 持證比例
+ */
+function emsTorCheck(inc, emsList, hasPio) {
+  if (!emsProtoHas('tor')) return false;
+  if (KIND_SET.noTor.has(inc.k)) return false;
+  if (inc.pm.ohcaShockable || (inc.pm.ohcaShocks || 0) > 0 || (hasPio && inc.pioAed)) return false;
+  if (!emsList.some((u) => u.tp && !u.volEms)) return false;
+  // 救活度中以上（有目擊、旁人 CPR、可電擊）不得終止急救
+  if (!emsOhcaTorOk(inc)) return false;
+  const f = certCaseF('acls', emsList);
+  if (rng() >= f) return false;
+  inc.pm.tor = 1;
+  inc.work = Math.max(inc.work || 0, inc.dur);
+  emsXEnsure().tor++;
+  emsStress(1);
+  const cs = (emsList[0] && emsList[0].cs) || '現場';
+  radio(
+    inc,
+    cs,
+    '已完成高級救命術仍無 ROSC，符合 TOR 終止急救條件，經線上醫療指導醫師同意於現場終止急救，通報轄區派出所相驗並陪伴家屬。',
+  );
+  return true;
 }

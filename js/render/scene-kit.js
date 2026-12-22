@@ -104,7 +104,7 @@ function sceneFx(g, inc, d, crew, c, cx, cy) {
   }
 }
 // 現場動畫第二層：救助碎屑
-function sceneFx2(g, inc, d, crew, c, X, Y, cx, cy) {
+function sceneRescueFx(g, inc, d, crew, c, X, Y, cx, cy) {
   if (c < 11 || !inc.rev) return;
   const T = S.t;
   if (!crew.some((u) => u.st === 'work')) return;

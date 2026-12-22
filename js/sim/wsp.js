@@ -42,7 +42,7 @@ const wspHoses = (m) => Math.ceil(m / WS_HOSE_M);
 const wspHC = (h) => (h === 'ldh' ? WS_CLDH : WS_C65);
 const wspHN = (h) => (h === 'ldh' ? 1 : WS_SUP_N);
 /** 每條水帶在流量 q（L/min）下的摩擦損失 @param {number} q @param {string} [h] 水帶種類（預設 65 mm） */
-const wspFL1 = (q, h) => wspHC(h) * (q / 100) ** 2;
+const wspLineLoss = (q, h) => wspHC(h) * (q / 100) ** 2;
 /**
  * 中繼台數：供水鏈上每台幫浦車可用的壓力 = 出水壓 − 下一台的進水餘壓；
  * 需要的幫浦車數 = ceil((總摩擦損失 + 高低差) / 每台可用壓力)，扣掉佔水車就是中繼台數。
@@ -51,7 +51,7 @@ const wspFL1 = (q, h) => wspHC(h) * (q / 100) ** 2;
  */
 function wspRelayNeed(m, elev, h) {
   // 設計流量：雙線 65 mm 各 950 L/min；LDH 單線送同樣的總量
-  const need = wspHoses(m) * wspFL1((WS_DES_LPM * WS_SUP_N) / wspHN(h), h) + Math.max(0, elev || 0) * WS_ELEV_P;
+  const need = wspHoses(m) * wspLineLoss((WS_DES_LPM * WS_SUP_N) / wspHN(h), h) + Math.max(0, elev || 0) * WS_ELEV_P;
   return Math.max(0, Math.ceil(need / (WS_PUMP_P - WS_RES_P)) - 1);
 }
 /**
@@ -204,7 +204,7 @@ function wspPumpN(inc) {
   return p;
 }
 /** 第二條鏈可用的幫浦車數：主鏈編滿後還要留至少一台攻擊車 @param {Incident} inc */
-function wspPump2(inc) {
+function wspTwinPumps(inc) {
   const c = wspOf(inc).chains[1];
   return c ? Math.max(0, Math.min(c.n, wspPumpN(inc) - wspChain(inc).n - 1)) : 0;
 }
@@ -265,12 +265,12 @@ function wspSrcSup(inc, s, P, hose, sh) {
   return Math.min(q * sh, wspChainCap(s.m, P, s.elev, hose));
 }
 /** 第二條供水鏈送來的水（雙鏈）：要等主鏈的幫浦車都編滿，多出來的才給第二條鏈 @param {Incident} inc */
-function wspSup2(inc) {
+function wspTwinSupply(inc) {
   const w = wspOf(inc),
     c = w.chains[1];
   if (!c || !c.on) return 0;
   const s = w.src[c.src],
-    p = wspPump2(inc);
+    p = wspTwinPumps(inc);
   if (!s || p < 1) return 0;
   return wspSrcSup(inc, s, Math.min(c.n, p), c.hose, wspShareOf(inc, s));
 }
@@ -288,7 +288,7 @@ function wspSupply(inc, P) {
     w.burst > 0 || w.clog > 0
       ? 0
       : wspSrcSup(inc, s, P === undefined ? wspPumpsInChain(inc) : P, w.chains[0].hose, wspShare(inc));
-  return v + wspSup2(inc);
+  return v + wspTwinSupply(inc);
 }
 /** 大轉小的用水倍率 @param {Incident} inc */
 const wspWyeW = (inc) => (inc.wsp && inc.wsp.wye ? WS_WYE_W : 1);

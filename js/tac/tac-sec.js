@@ -1,6 +1,6 @@
 // 戰術指揮：分區指揮（大型現場切成多個戰術板）
 // 例：列車出軌分「前段車廂（第 1～5 節）」「後段車廂（第 6～10 節）」；複合式恐怖攻擊分「襲擊區」「爆炸區」「毒化區」（tac-terror.js）。每個分區是一個完整的戰術板（inc.tacS），
-// inc.tac 永遠指向玩家目前檢視的分區；模擬時輪流把 inc.tac 換成各分區跑一次 tacIncident0。
+// inc.tac 永遠指向玩家目前檢視的分區；模擬時輪流把 inc.tac 換成各分區跑一次 tacIncidentStep。
 // 車輛以 u.tsec 編入分區（到場時自動依需求分配），onScene(inc) 在處理某分區時只回傳該分區的車；
 // 小組可「轉移分區」（徒步，數十秒後到位）；玩家沒在看的分區由戰術 AI 代理；全部分區完成才結案。
 'use strict';
@@ -129,7 +129,7 @@ function tacSecAssign(inc, init, nInit) {
         continue;
       }
     }
-    const amb = u.code === '91' || u.code === '95' || u.code === '99';
+    const amb = isEmsUnit(u);
     const resc = u.code === '71' || u.code === '搜';
     let best = -1,
       bv = -1;
@@ -258,7 +258,7 @@ function tacSecStep(inc, dt, first, flow) {
           f1 = u;
           break;
         }
-      tacIncident0(inc, dt, f1 || first, flow);
+      tacIncidentStep(inc, dt, f1 || first, flow);
       lines += B.nLines || 0;
     } finally {
       tacSecCur = -1;

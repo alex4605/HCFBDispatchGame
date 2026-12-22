@@ -16,7 +16,7 @@ function tacIncident(inc, dt, first, flow) {
       const prevHid = tacHistBoardId;
       if (inc.hist) tacHistBoardId = inc.id;
       try {
-        tacIncident0(inc, dt, first, flow);
+        tacIncidentStep(inc, dt, first, flow);
       } finally {
         tacHistBoardId = prevHid;
       }
@@ -25,7 +25,7 @@ function tacIncident(inc, dt, first, flow) {
     tacAIRun = 0;
   }
 }
-function tacIncident0(inc, dt, first, flow) {
+function tacIncidentStep(inc, dt, first, flow) {
   const B = inc.tac,
     sec = B.sec;
   // 分區指揮：案件層級的事（現場請求倒數、進度彙整）只做一次，由 tacSecStep 處理彙整

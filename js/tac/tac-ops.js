@@ -506,18 +506,18 @@ function tacPatient(inc, B, vh, who, cont, opt) {
 const TAC_SEVN = { red: '紅', yellow: '黃', green: '綠' },
   TAC_SEVP = { red: 0, yellow: 1, green: 2 };
 function tacEMS(inc, B, dt) {
-  // 等待中惡化：醫療站處置可大幅減緩，檢傷官也能減緩紅色；91 升級監視器／IVIO 輸液包與 99 醫療帳篷進一步穩固傷患
+  // 等待中惡化：醫療站處置可大幅減緩，檢傷官也能減緩紅色；對症的救護器材與 99 醫療帳篷進一步穩固傷患
   const emsG = hqGearStats().ems;
-  let bestStab = emsG ? emsG.stabMult : 1,
-    bestTri = 1,
+  // 惡化速度：器材對得上這類災害的傷情才抑制得住，缺關鍵器材反而較快（ems-gear.js）
+  const medU = onScene(inc).filter((u) => u.st === 'work');
+  let stab = (emsG ? emsG.stabMult : 1) / emsGearFor(emsSceneTags(inc), medU, true).mult;
+  if (medU.some((u) => u.code === '95' && u.vstats && u.vstats.negPress)) stab *= 0.9;
+  let bestTri = 1,
     bestTent = 1,
     bestStair = emsG ? emsG.stairMult : 1,
     bestBed = 1;
   for (const u of onScene(inc)) {
     if (u.st === 'work' && u.vstats) {
-      const stStab =
-        (u.vstats.emsStab || 1) * (emsG ? emsG.stabMult : 1) * (u.code === '95' && u.vstats.negPress ? 0.9 : 1);
-      if (stStab < bestStab) bestStab = stStab;
       if (u.vstats.triSpd > bestTri) bestTri = u.vstats.triSpd;
       const stStair = (u.vstats.stairMult || 1) * (emsG ? emsG.stairMult : 1);
       if (stStair < bestStair) bestStair = stStair;
@@ -535,7 +535,7 @@ function tacEMS(inc, B, dt) {
     let r = p.sev === 'red' ? 0.006 : p.sev === 'yellow' ? 0.0018 : 0;
     if (B.st.treat) r *= 0.3 * hmTreat;
     else if (B.st.triage && p.sev === 'red') r *= 0.75 * Math.min(1.2, Math.max(0.9, hmTreat));
-    if (bestStab < 1) r *= bestStab;
+    r *= stab;
     if (has99) r *= 0.42 / bestTent; // 特搜醫療組（大傷包＋醫療帳篷／負壓帳）在場：現場醫療處置與帳篷收治
     p.hp -= dt * r;
     if (p.sev === 'yellow' && p.hp < 0.4) {

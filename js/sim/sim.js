@@ -8,7 +8,7 @@ function step(dt) {
   try {
     // 上一輪派遣的出勤指令先播報，維持「出勤 → 途中回報」的通聯順序
     if (RADIO_DQ.size) radioFlushDispatch();
-    step0(dt);
+    stepCore(dt);
   } finally {
     simStepping = false;
   }
@@ -20,7 +20,7 @@ function repCheck() {
   S.over = true;
 }
 /** @param {number} dt */
-function step0(dt) {
+function stepCore(dt) {
   if (S.over) return;
   reindex();
   S.t += dt;

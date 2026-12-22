@@ -242,6 +242,7 @@ export function opinionUpdate(): void {
   const nk = headlines.map((h) => `${h.tag}:${h.lv}:${h.text}`).join('|');
   if (nk !== OPINION.newsKey) {
     OPINION.newsKey = nk;
+    OPINION.news = headlines;
     const tr = document.getElementById('opTrack');
     if (tr) tr.innerHTML = opinionNewsHTML(headlines);
   }

@@ -6,7 +6,7 @@ function tacWinBarInit(inc, B) {
   B.winBars = {};
   B.ladders = [];
   if (B.out) return;
-  const oldRes = /^(mfire|dorm|cook|cookodor|hifire|acfire|gasblast|alarm)$/.test(B.k || '');
+  const oldRes = KIND_SET.oldHouse.has(B.k || '');
   const pFlat = oldRes ? 0.3 : 0.1,
     pProt = oldRes ? 0.14 : 0.04;
   for (let f = B.bf; f < B.F; f++) {

@@ -145,8 +145,7 @@ function drawStnView() {
     volSpk.push({ x: vx, y: vy, tag: 'vol', rm: 'desk' });
   });
   stnDrawLifeExtras(g, L, life, t);
-  if (Lr.dog) stnDrawDog(g, L, W, lead, t);
-  stnDrawPets(g, L, life, lead, t, si, us);
+  stnDrawPets(g, { L, W, life, lead: !!lead, t, si, us, bays, ready, dog: Lr.dog });
   // 洽公標籤畫在貓狗之後，才不會被蓋住
   if (fam) stnDrawFamily(g, L, fam, st.life, famIn, !!lead, t);
   else if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
@@ -464,24 +463,6 @@ function stnPaintGearRack(g, L, hooks, taken, D, bays) {
     g.arc(hx - 1, y0 + 3, 1.8, 0, Math.PI * 2);
     g.fill();
   }
-}
-
-/** 門口的黑狗「水帶」：平時趴在交誼廳，警鈴一響就衝到車庫門口 */
-function stnDrawDog(g, L, W, lead, t) {
-  const dx = lead ? W - 30 + Math.sin(t * 6) * 2 : L.desk.x + L.desk.w - 22 + Math.sin(t * 0.7) * 2,
-    dy = lead ? L.gy + 8 : L.yA + 52;
-  g.fillStyle = '#0b0b0b';
-  scRR(g, dx - 6, dy - 2.5, 12, 5, 2.5);
-  g.fill();
-  g.beginPath();
-  g.arc(dx + 6, dy - 1, 2.8, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = '#0b0b0b';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(dx - 6, dy);
-  g.lineTo(dx - 9, dy + Math.sin(t * (lead ? 14 : 3)) * 2);
-  g.stroke();
 }
 
 /** 派遣廣播：馬路上方報案件類別、地址與出勤車號（太長時捲動） */

@@ -1,0 +1,123 @@
+// 案類分組：需要「這幾種案類」的判斷都寫在這裡，逐一列出完整代號，不用正規式猜（kid 會連 kidcall 一起抓到）
+// 用法：KIND_SET.water.has(inc.k)。代號打錯、案類改名或刪除時，測試 100（tests/interact/12-kind-refs.js）會指出來
+
+const set = (s: string): ReadonlySet<string> => new Set(s.split(/\s+/).filter(Boolean));
+
+export const KIND_SET = {
+  // ── 進線與地址 ──
+  /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
+  outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
+    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal`),
+  /** 機場案件的地點 */
+  airTerminal: set('lift crowd alarm smoke hazmat'),
+  airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
+  airApron: set('aircraft airlanding truckfire carfire tanker'),
+  /** 會燒在國道上的火警，地址報公里數 */
+  hiwayFire: set('carfire truckfire tanker cargo tunnel gasstn'),
+  /** 里長可能一起到場關心的災情 */
+  villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
+  /** 語言不通不適用（當事人無法對話） */
+  langSkip: set('doa doacrime traumaohca'),
+  /** 稽查公務 */
+  insp: set('insp_fw insp_eq insp_ws'),
+
+  // ── 救護 ──
+  /** 病人是兒童；小朋友「報案」（kidcall、kidunres）的病人是家人，不算 */
+  childPatient: set('kidfever kidcar birth'),
+  /** 不適用現場終止急救：創傷、溺水、兒童、低體溫、中毒等可逆原因 */
+  noTor: set(`traumaohca majortrauma drown mob kayak swift diveacc kidfever kidcar birth hypothermia hypogly co
+    overdose`),
+  /** 送醫須專科處置 */
+  needSpecialist: set('majortrauma traumaohca stroke'),
+  /** 兒童墜落、受困車內：處理的人心理負擔較重 */
+  childTrauma: set('kidcar balcony'),
+  /** 現場環境帶來的傷情 */
+  sceneWet: set('drown swift mob kayak flood diveacc ship'),
+  sceneCrush: set('collapse gasblast dustexp crane scaffold machine train derail slide'),
+  sceneCrash: set('rtc hiway pileup buscrash'),
+  /** 保暖裝備有幫助的救助 */
+  warmRescue: set('drown swift mob kayak mrescue hypothermia'),
+
+  // ── 救助與人員安全 ──
+  /** 第一時間可能未尋獲，轉岸際搜索 */
+  shoreMiss: set('drown swift mob kayak'),
+  /** 職災類別：水域、遭受暴力 */
+  riskWater: set('drown swift mob kayak flood shore'),
+  riskViolence: set('drunk drunkdown psych crisis suicall inmate rant brawl armedfight'),
+  /** 隊員態度特別容易被看見：情緒危機、酒醉 */
+  moodCrisis: set('psych crisis suicall rant dv'),
+  moodDrunk: set('drunk drunkdown psych rant'),
+  /** 不拿來說笑的案件 */
+  grave: set(`traumaohca kidfever kidcar kidcall kidunres suicall selfharm crisis collapse tactical crowd lonewolf
+    terror mci dv`),
+
+  // ── 戰術現場 ──
+  /** 每格較大的廠區、較大的大樓 */
+  hugeSite: set('warehouse chemfire wastefire'),
+  largeSite: set('deptfire hospfire'),
+  /** 五、六層就有連結送水管的大型場所 */
+  standpipe: set('deptfire hospfire skyscraper nursing'),
+  /** 多為固定玻璃帷幕 */
+  curtainWall: set('skyscraper deptfire'),
+  /** 儲藏室、機房多為鋼門 */
+  steelDoor: set('fact warehouse chem chemfire subchem tinfire farmfire'),
+  /** 老舊住宅格局 */
+  oldHouse: set('mfire dorm cook cookodor hifire acfire gasblast alarm'),
+  /** 先用 2.5 吋大口徑水線 */
+  bigHose: set('hifire fact market warehouse chemfire'),
+  /** 泡沫有用的火 */
+  foam: set('chemfire tanker gasstn airlanding evfire carfire'),
+  /** 有護理人員在場的機構 */
+  careFacility: set('nursing hospfire'),
+
+  // ── 現場喊話依場所補充 ──
+  sayPlant: set('fact warehouse tinfire farmfire cargo dustexp'),
+  sayTower: set('hifire skyscraper deptfire dorm'),
+  sayMarket: set('market nightmkt'),
+  sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
+  sayFuel: set('chemfire tanker gasstn subchem gasblast'),
+  sayWild: set('grassfire forest tentfire joss'),
+  sayVehicle: set('carfire truckfire tunnel'),
+  sayKitchen: set('cook cookodor alarm smokerep smoke'),
+  sayShip: set('ship'),
+
+  // ── 新聞與輿情 ──
+  newsViolence: set('brawl armedfight polinj terror lonewolf tactical'),
+  newsChem: set('chem chemfire gas gasstn gasblast poolgas co nh3leak subchem odor tanker dustexp'),
+  newsUtility: set('tree smokerep powerline elec flood sinkhole slide'),
+  newsDuty: set('insp_fw insp_eq insp_ws bee animal hoax alarm'),
+  newsTraffic: set('rtc polrtc moto pileup hiway buscrash derail bikefall ucrash'),
+  newsMci: set('mci'),
+  /** 死亡、自傷、家暴等：留言不配顏文字 */
+  newsSerious: set('odor dv suicall crisis selfharm psych campus overdose doa doacrime shore drown'),
+  /** 隔天不做後續報導 */
+  newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
+  /** 災情擴大時觸發報平安與捐款話題 */
+  newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
+};
+
+/** 現場可以詢問的民眾是誰；沒列到的是住戶 */
+export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
+  ['護理人員', set('nursing hospfire')],
+  [
+    '員工',
+    set('fact warehouse chemfire tinfire wastefire majorind gasstn chem machine cargo nh3leak dustexp bessfire'),
+  ],
+  ['店員', set('deptfire market')],
+  ['攤商', set('nightmkt')],
+  ['移工', set('dorm')],
+  [
+    '目擊民眾',
+    set('drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf'),
+  ],
+  ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
+  ['站務員', set('train transit derail subchem')],
+  ['機場人員', set('aircraft airlanding')],
+  ['船員', set('ship')],
+  ['老師', set('schoollab campus')],
+  ['救生員', set('poolgas')],
+  ['工班領班', set('crane sinkhole sewer confined drainfall scaffold fall')],
+  ['現場人員', set('crowd elec powerline foodpois mci terror')],
+  ['同行山友', set('mrescue search hypothermia tentfire')],
+  ['管理員', set('hifire skyscraper lift height balcony forced')],
+];

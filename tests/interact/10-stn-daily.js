@@ -123,7 +123,7 @@ const lines90 = (() => {
     o.time = /誰有買早餐/.test(T(430, 'sofa')) && !/誰有買早餐/.test(T(900, 'sofa')) && /衣服褲子先擺好/.test(T(1350, 'sofa')) && /衣服褲子先擺好/.test(T(120, 'sofa')) && /凌晨最怕/.test(T(120, 'duty', 'night')) && !/凌晨最怕/.test(T(700, 'duty'));
     // 重大傷病不開玩笑、不抱怨
     const J = [...TURN_LINES.joke, ...TURN_LINES.lo];
-    o.grave = ['lo', 'mid', 'hi'].every((m) => { const l = turnLines(m, { k: 'ohca' }, true, 12); return l.length > 2 && !l.some((s) => J.includes(s)); });
+    o.grave = ['lo', 'mid', 'hi'].every((m) => { const l = turnLines(m, { k: 'ems', pm: { ohca: 1 } }, true, 12); return l.length > 2 && !l.some((s) => J.includes(s)); });
     o.kids = !!stnKidsAt(stnLayout(340, stnViewH(4), 1), [{ u: S.units[0], cx: 40, cy: 60, sz: { W: 20, L: 60 } }]) && stnKidsAt({}, []) === null;
     o.pure = JSON.stringify(S) === st;
     o.ok = ['shape', 'uniq', 'long', 'turns', 'next', 'alone', 'gag', 'after', 'quiet', 'time', 'grave', 'kids', 'pure'].every((k) => o[k] === true);

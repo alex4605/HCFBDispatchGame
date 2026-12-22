@@ -1,6 +1,6 @@
 // 救護差分診斷：主訴 → 病況標籤、差分禁忌、現場判讀（判讀複訓、醫療指導上傳）與到院後停駐
 // - 由 ems-proto.js 的 emsCaseTags／emsAppliedOrders／emsEvaluateCase 呼叫；全部零 rng()（誤讀依案號雜湊固定）
-// - 新增差分：MED（med-extra.js、med-medical.js、med-special.js）加 dx，這裡補標籤、禁忌與誤讀，立繪在 portraits-ems-dx.js
+// - 新增差分：MED（med-nonurgent.js、med-medical.js、med-special.js）加 dx，這裡補標籤、禁忌與誤讀，立繪在 portraits-ems-dx.js
 'use strict';
 
 /** MED 印象診斷 → 病況標籤（OHCA 另依心律／ROSC 狀態加標籤） */

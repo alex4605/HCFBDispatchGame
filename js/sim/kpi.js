@@ -42,7 +42,7 @@ function kpiOnArrive(u, inc) {
 function kpiLatePub(inc, arr) {
   if (inc.train || inc.drill) return;
   const d = KIND[inc.k] || {};
-  if (d.fake || d.duty || /^insp_/.test(inc.k) || inc.k === 'hoax') return;
+  if (d.fake || d.duty || KIND_SET.insp.has(inc.k) || inc.k === 'hoax') return;
   const crit = isEmsCritical(inc);
   const T = crit ? EMS_ARR_CRIT[3] : EMS_ARR_STD[3];
   if (!(arr > T)) return;
@@ -54,7 +54,7 @@ function kpiLatePub(inc, arr) {
 function kpiRecord(inc) {
   if (!inc || inc.train || inc.drill || TRAIN.inc) return;
   const d = KIND[inc.k] || {};
-  if (d.fake || d.duty || /^insp_/.test(inc.k)) return;
+  if (d.fake || d.duty || KIND_SET.insp.has(inc.k)) return;
   const K = kpiEnsure();
   const arr = inc.tArr && inc.tArr >= inc.t0 ? Math.round(inc.tArr - inc.t0) : -1;
   const h = kpiHome(inc.x, inc.y);

@@ -5,9 +5,6 @@
 // 戰術模式的隊員傷亡由 MAYDAY 與 RIT 機制決定，這裡不重複抽
 'use strict';
 
-const LOD_WATER_K = /^(drown|swift|mob|kayak|flood|shore)$/;
-const LOD_VIOL_K = /brawl|drunk|psych|crisis|suicall|inmate|rant|armedfight|stab/;
-
 /** 各類職災：基礎受傷率（每案）、受傷後殉職機率、受傷原因、殉職原因、降低風險的證照 */
 const LOD_RISK = {
   fire: {
@@ -69,9 +66,9 @@ const LOD_RISK = {
 function lodRiskCat(inc) {
   const d = KIND[inc.k];
   if (!d) return '';
-  if (LOD_WATER_K.test(inc.k)) return 'water';
+  if (KIND_SET.riskWater.has(inc.k)) return 'water';
   if (d.cls === '火警') return 'fire';
-  if (LOD_VIOL_K.test(inc.k)) return 'emsViol';
+  if (KIND_SET.riskViolence.has(inc.k)) return 'emsViol';
   if (d.cls === '救助') return 'resc';
   if (d.cls === '救護') return 'ems';
   return '';

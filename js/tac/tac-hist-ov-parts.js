@@ -45,7 +45,7 @@ function tacHistDrawOvSpaces(g, inc, HS, G, T) {
       g.font = '600 10px ' + FONT;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      const n2 = tacTxt2(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+      const n2 = tacTxtWrap(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
       if (svTag) {
         g.fillStyle = sv === 1 ? '#7dd3fc' : sv === 3 ? 'rgba(252,165,165,.8)' : 'rgba(148,163,184,.75)';
         g.font = '600 9px ' + FONT;
@@ -103,7 +103,7 @@ function tacHistDrawOvSpaces(g, inc, HS, G, T) {
     g.font = '700 10.5px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    const n2 = tacTxt2(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
+    const n2 = tacTxtWrap(g, (sp.special ? '★' : '') + sp.ic + ' ' + sp.name, sx + 5, sy + 11, sw - 10);
 
     // 固定參數精簡文字
     const metaStr =

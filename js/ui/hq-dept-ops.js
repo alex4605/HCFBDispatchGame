@@ -9,7 +9,7 @@ function drawDeptEms(g, W, H, t) {
     ohca = 0;
   const amb = [];
   for (const u of S.units) {
-    if (u.code === '91' || u.code === '95' || u.code === '99') {
+    if (isEmsUnit(u)) {
       tot++;
       if (u.st === 'idle') idle++;
       amb.push(u.st === 'idle');

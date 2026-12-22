@@ -1,8 +1,7 @@
 // 分隊平面圖的動物：
-// - 隊貓：約三分之一的分隊養貓，依遊戲時段換地方（值班台機器上取暖、辦公室窗台、餐桌下、裝備庫房、夜裡睡隊員床尾），
-//   警鈴一響就縮到餐桌底下瞪大眼睛
+// - 隊貓：約三分之一的分隊養貓；警鈴一響就縮到餐桌底下瞪大眼睛
 // - 搜救犬：特搜分隊在隊時，領犬員在交誼廳空地陪搜救犬玩拋接（丟球→狗衝出去叼回→放在腳邊），出勤時跟著特搜一起走
-// 只讀遊戲時間與分隊雜湊，不用模擬亂數
+// 這裡是造型與拋接；貓狗此刻在做什麼、怎麼走過去在 stn-pet-acts.js。不用模擬亂數
 'use strict';
 const STN_CAT_NM = ['小橘', '煤球', '警報', '水管', '豆漿', '乾粉', '虎斑', '雲梯'];
 const STN_CAT_COL = [
@@ -83,20 +82,6 @@ function stnCatSprite(g, x, y, cat, pose, t) {
     g.fillRect(0.4, ey, hide ? 0.9 : 0.6, hide ? 0.9 : 0.5);
   }
   g.restore();
-}
-/** 隊貓此刻的位置與姿勢（遊戲時段 + 分隊雜湊決定，每 20 分鐘換一次地方） */
-function stnCatSpot(L, cat, life, lead) {
-  if (lead) return [L.dine.x + L.dine.w * 0.5, L.dine.y + L.dine.h * 0.5 + 2, 'hide'];
-  if (life && life.mode === 'night') return [L.crew.x + L.crew.w * 0.2, L.crew.y + L.crew.h * 0.42, 'sleep'];
-  const m = gameMinOfDay();
-  const k = (Math.floor(m / 20) + cat.h) % 5;
-  return [
-    [L.desk.x + 30, L.desk.y + 16, 'sleep'], // 值班台機器上取暖
-    [L.office.x + L.office.w - 10, L.office.y + 10, 'sit'], // 辦公室窗台
-    [L.dine.x + L.dine.w * 0.5, L.dine.y + L.dine.h * 0.5 + 2, 'sleep'], // 餐桌下
-    [L.store.x + L.store.w - 9, L.store.y + L.store.h - 9, 'sleep'], // 裝備庫房紙箱
-    [L.desk.x + L.desk.w * 0.62, L.desk.y + L.desk.h - 14, 'sit'], // 交誼廳地上
-  ][k];
 }
 /** 搜救犬：牧羊犬配色，跑動時四腳交替 */
 function stnK9Sprite(g, x, y, ang, run, t) {
@@ -195,20 +180,12 @@ function stnDrawK9Play(g, L, t, si) {
   g.arc(ball[0], ball[1], 1.4, 0, Math.PI * 2);
   g.fill();
 }
-/** 分隊平面圖畫動物（貓、搜救犬） */
-function stnDrawPets(g, L, life, lead, t, si, us) {
-  const cat = stnCatOf(si);
-  if (cat) {
-    const [x, y, pose] = stnCatSpot(L, cat, life, lead);
-    stnCatSprite(g, x, y, cat, pose, t);
-  }
-  if (!lead && stnK9Home(si, us)) stnDrawK9Play(g, L, t, si);
-}
 /** 分隊說明：有貓、有搜救犬時多一句 */
 function stnPetNotes(si) {
   const out = [];
   const cat = stnCatOf(si);
-  if (cat) out.push('隊上養了一隻貓叫「' + cat.nm + '」，最愛趴在值班台機器上取暖；警鈴一響就鑽到餐桌底下。');
+  if (cat)
+    out.push('隊上養了一隻貓叫「' + cat.nm + '」，最愛趴在值班台機器上取暖、把杯子推下桌；警鈴一響就鑽到餐桌底下。');
   if (stnIsUsar(si)) out.push('搜救犬跟著特搜一起值勤：沒出勤時，領犬員常在交誼廳陪牠玩拋接，維持搜索動機。');
   return out;
 }

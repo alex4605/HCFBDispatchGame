@@ -72,6 +72,7 @@ function hqDrawTalk(g, W, H, tab, d, t) {
           ? evL
           : (HQ_OFF_TALK[mode] || []).concat(mode === 'work' || mode === 'ot' ? hqTalkCtx() : []),
       0.75,
+      () => (!evL && (mode === 'work' || mode === 'ot') ? talkNews() : []),
     ),
     W,
     7,
@@ -240,6 +241,7 @@ function ccDrawTalk(g, W, cc, sortedInc, dCols, dRows, midX, rightCx, nRows, t) 
       spk,
       (k) => (CC_LINES[k] || []).concat(k === 'idle' ? ccTalkCtx() : []),
       n ? 0.6 : 0.8,
+      (k) => (k === 'idle' ? ccHotLines().concat(talkNews()) : []),
     ),
     W,
     8.5,
