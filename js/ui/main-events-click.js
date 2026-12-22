@@ -517,7 +517,7 @@ function bindMainClickRouter() {
     }
     if (b.id === 'rs') {
       reset();
-      mapBgReset();
+      mapBgReset(true);
       dirty();
       return;
     }

@@ -423,7 +423,11 @@ function vsShown(inc) {
       live: true,
     };
   }
-  return pm.vsR ? { v: pm.vsR, live: false } : null;
+  if (pm.vsR) return { v: pm.vsR, live: false };
+  // 舊存檔沒有記下報過哪一組：ROSC、送醫前預告，以及有平面圖的危急案件都已經報過
+  const M = pm.cc !== undefined ? MED[pm.cc] : null,
+    said = pm.ohcaRosc || (inc.fl && inc.fl.hospPre) || (!isEmsCase(inc) && (pm.ohca || pm.als || (M && M.lv >= 1)));
+  return v && said ? { v: pm.roscVs || v, live: false } : null;
 }
 
 /** 本案收縮壓（優先用現場量測） @param {Incident} inc */

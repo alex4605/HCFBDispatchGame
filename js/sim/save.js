@@ -348,7 +348,7 @@ function saveAction(key) {
       const err = saveApply(p.v);
       if (!err && p.slot) saveSetSlot(p.slot);
       msg = err ? '讀檔失敗：' + err : '已讀取' + p.from + '：' + saveDesc(p.v);
-      mapBgReset();
+      mapBgReset(true);
       return;
     }
   }

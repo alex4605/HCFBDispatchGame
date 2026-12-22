@@ -221,6 +221,7 @@ function portraitEmsHTML(inc, opt) {
   const seen = vsShown(inc),
     vs = seen && seen.v;
   const isCrit = isEmsCritical(inc);
+  const alsOn = onScene(inc).some((u) => (u.st === 'work' || u.st === 'tx') && isAmb(u) && u.tp);
   const fr = inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
 
   const title = inc.rev && M ? sd.imp || M.n : inc.nm || (d ? d.n : '緊急救護');
@@ -230,7 +231,11 @@ function portraitEmsHTML(inc, opt) {
       : '<span style="color:#86efac;font-weight:600">🚑 一般救護進線 · 派遣救護車前往評估</span>'
     : isCrit
       ? '<span style="color:#f87171;font-weight:600">🚨 危急個案 · ' +
-        (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : 'ALS 急救處置中') +
+        (vs
+          ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%'
+          : alsOn
+            ? 'ALS 急救處置中'
+            : '基本救命處置中，現場無 EMT-P') +
         '</span>'
       : '<span style="color:#86efac;font-weight:600">✓ 一般個案 · ' +
         (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : '現場評估處置中') +

@@ -322,7 +322,7 @@ function tacFire(inc, B, dt) {
       radio(inc, '安全官', tacNm(B, x.f, x.c) + '發生閃燃！');
       const crew = B.sq.some((q) => q.f === x.f && q.c === x.c && !q.down);
       if (crew) B.foN = (B.foN || 0) + 1;
-      tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '閃燃' + (crew ? '（有小組在內）' : ''), crew);
+      tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '閃燃' + (crew ? '（有小組在內）' : ''), crew, [x.f, x.c]);
       for (const q of B.sq)
         if (q.f === x.f && q.c === x.c && q.ty !== 'robot' && !q.down) {
           q.hp = Math.max(0.2, q.hp - 0.4);

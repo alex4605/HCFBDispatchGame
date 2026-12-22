@@ -9,8 +9,9 @@ const MAP_VIEW_MAX = 24e6; // 快取像素上限；超過就不留邊
 const MAP_VIEW = { c: 0, x: 0, y: 0, w: 0, h: 0 };
 let mapViewC = 0; // 上一幀的比例
 
-/** 底圖失效（視窗大小、讀檔、重開局） */
-function mapBgReset() {
+/** 底圖失效（視窗大小、讀檔、重開局） @param {boolean} [world] 地圖也換了：全市燈火底圖要重畫 */
+function mapBgReset(world) {
+  if (world) SKY_LIT = null;
   bgScale = 0;
   MAP_VIEW.c = 0;
   SKY_CACHE.ok = false;

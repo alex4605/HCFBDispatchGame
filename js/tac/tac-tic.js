@@ -13,7 +13,8 @@ function tacTicOn(B, vf) {
 }
 function tacTicToggle(B) {
   const q = tacTicSq(B);
-  TAC.tic = !TAC.tic && !!q;
+  // 以畫面上是否真的在熱顯像為準：切到別的樓層後按一次就回來
+  TAC.tic = !tacTicOn(B, TAC.vf) && !!q;
   if (TAC.tic) TAC.vf = q.f;
 }
 /** 頂列按鈕 */

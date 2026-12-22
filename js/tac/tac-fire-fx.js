@@ -2,7 +2,11 @@
 // 只讀模擬狀態來畫圖，不用 rng()、不改遊戲狀態
 'use strict';
 /** 屋外風向；還沒決定風向的現場回傳 null（tacOWind 會抽亂數，畫面不能呼叫） @returns {{d: number[], v: number} | null} */
-const tacFxWind = (B) => B.wind || B.owind || null;
+const tacFxWind = (B) => {
+  const w = B.wind || B.owind;
+  // 歷史事件風向突變後的風只有方向，風力取中等
+  return !w ? null : Number.isFinite(w.v) ? w : { ...w, v: 0.5 };
+};
 
 /** 每格最近有沒有射到水：射水時 1.5 秒內升到 1，停水後約 7 秒退回 0 @type {WeakMap<object, {t: number, w: number}>} */
 const TAC_WETV = new WeakMap();

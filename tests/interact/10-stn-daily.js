@@ -263,3 +263,53 @@ check(
   gear92.ok,
   gear92,
 );
+
+const fix93 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    paused = false;
+    const o = {};
+    // MAYDAY：RIT 去救別組時不會說馬上進去
+    const nm0 = tacNm; tacNm = () => '1F 客廳';
+    const say = (resc) => {
+      const B = { F: 14, bf: 0, sq: [{ u: 1, cs: '甲', f: 0, c: 0 }, { u: 2, cs: 'R', task: 'ritgo', resc, f: 0, c: 0 }] };
+      TAC.open = true; TAC.B = B; TFX.say = [];
+      tacFxMayday(B, B.sq[0], '氣瓶用盡');
+      return TFX.say.map((x) => x.L.join('')).join('|');
+    };
+    o.rit = say(1).includes('馬上進去') && !say(9).includes('馬上進去') && say(9).includes('RIT 還在救別組');
+    tacNm = nm0;
+    // 文字編號的小組不會喊出 undefined
+    TFX.say = [];
+    o.wait = ['vol:旗山', 'sdb', 'epa', 'tcert', 5].every((u) => typeof (tacMdWait({}, { u }, 9000 * 111) || [])[0] === 'string');
+    // 閃燃：11 樓的不會讓 1 樓強烈震動
+    const flash = (f) => { const B = { F: 14, bf: 0, sq: [] }; TAC.open = true; TAC.B = B; TAC.vf = 0; TFX.flash = null; tacFxEvt(B, 'danger', (f + 1) + 'F 客廳閃燃', [f, 0]); return !!TFX.flash; };
+    o.floor = flash(0) && !flash(10);
+    // 風向突變後的風沒有風力，火舌與火星仍有座標
+    const w = tacFxWind({ owind: { d: [1, 0], nm: '西風' } }), xs = [];
+    tacEmbers({ save() {}, restore() {}, fillRect(...a) { xs.push(...a); }, beginPath() {}, arc(...a) { xs.push(...a); }, fill() {}, drawImage() {} }, [10, 10], [1, 0], w, 6, 40, 3);
+    o.wind = xs.length > 0 && xs.every(Number.isFinite) && tacFxWind({}) === null;
+    // 熱顯像：切到別樓層後按一次就回來
+    const q = { u: 1, f: 2, c: 0 }, sq0 = tacTicSq;
+    tacTicSq = () => q; TAC.tic = true; TAC.vf = 1; tacTicToggle({});
+    o.tic = TAC.tic === true && TAC.vf === 2; tacTicToggle({}); o.tic = o.tic && TAC.tic === false;
+    tacTicSq = sq0; TAC.open = false; TAC.B = null;
+    // 換地圖才重畫燈火底圖
+    const a = skyLit(); mapBgReset(); const b = skyLit(); mapBgReset(true); o.lit = a === b && skyLit() !== a;
+    // 立繪：沒有 EMT-P 不說 ALS 處置中；舊存檔報過的生命徵象看得到
+    const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a), amb = S.units.find((u) => isAmb(u)), tp0 = amb.tp;
+    const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm: { cc: MED.findIndex((m) => m.lv === 1), als: true, ohca: false } });
+    S.inc = [i]; amb.inc = i.id; amb.st = 'work'; i.rev = 1; reindex(); delete emsProtoEnsure().unlocked.tele5g;
+    amb.tp = 0; o.als = portraitEmsHTML(i).includes('現場無 EMT-P') && !portraitEmsHTML(i).includes('ALS 急救處置中');
+    amb.tp = 1; o.als = o.als && portraitEmsHTML(i).includes('ALS 急救處置中'); amb.tp = tp0;
+    i.pm.vs1 = { bt: 36, hr: 120, bp: '90/50', sp: 90, av: 'V' };
+    o.old = vsShown(i) === null; i.fl = i.fl || {}; i.fl.hospPre = 1; o.old = o.old && vsShown(i).v.hr === 120;
+    o.ok = ['rit', 'wait', 'floor', 'wind', 'tic', 'lit', 'als', 'old'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '93. 健檢修正：RIT 救別組不誤報、文字編號小組的呼救、11 樓閃燃不震 1 樓、風向突變後火星仍在、熱顯像一次切回、換地圖重畫燈火、沒有 EMT-P 不說 ALS、舊存檔生命徵象',
+  fix93.ok,
+  fix93,
+);
