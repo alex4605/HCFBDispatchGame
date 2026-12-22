@@ -1,0 +1,371 @@
+// 戰略地圖：現場模式的案件標籤、鏡頭飛行、邊緣提示、小地圖與點選判定（由 map-draw.js 拆出）
+'use strict';
+// 地圖現場模式的門檻（每格像素）
+const SC_MAP = 56,
+  SC_FADE = 12;
+// 現場模式下的案件標籤：案類、報數與受困、作業進度，畫在災點上方
+function mapIncTag(inc, d, c, m) {
+  const cx = (inc.x + 0.5) * c,
+    cy = (inc.y + 0.5) * c - c * 1.15;
+  const lb =
+    (inc.rev ? d.n : '未到場 · 災情未明') +
+    (inc.rev && inc.pm.lvl > 1 ? '　第' + inc.pm.lvl + '報' : '') +
+    (inc.rev && inc.pm.trap > 0 ? '　困' + inc.pm.trap : '');
+  ctx.font = '600 ' + Math.max(11, m * 0.3) + 'px ' + FONT;
+  const tw = ctx.measureText(lb).width + 16,
+    th = Math.max(18, m * 0.48),
+    col = inc.rev ? d.col : C.unk;
+  ctx.fillStyle = 'rgba(10,10,9,.82)';
+  rr(cx - tw / 2, cy - th / 2, tw, th, 4);
+  ctx.fill();
+  ctx.fillStyle = col;
+  ctx.fillRect(cx - tw / 2, cy - th / 2, 4, th);
+  const fr = Math.max(0, Math.min(1, inc.work > 0 ? inc.work / inc.dur : inc.left / inc.max));
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  ctx.fillRect(cx - tw / 2 + 4, cy + th / 2 - 3, tw - 4, 3);
+  ctx.fillStyle = col;
+  ctx.fillRect(cx - tw / 2 + 4, cy + th / 2 - 3, (tw - 4) * fr, 3);
+  ctx.fillStyle = '#eceae3';
+  ctx.fillText(lb, cx + 2, cy - 1);
+  if (sel === inc.id) {
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    rr(cx - tw / 2 - 3, cy - th / 2 - 3, tw + 6, th + 6, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+// 現場圖層的文字原本隨格子放大；地圖放大時格子很大，用代理把字級限制在 max 像素內
+function fontCap(g, max) {
+  if (g._cap && g._capMax === max) return g._cap;
+  g._capMax = max;
+  return (g._cap = new Proxy(g, {
+    get: (o, k) => {
+      const v = o[k];
+      return typeof v === 'function' ? v.bind(o) : v;
+    },
+    set: (o, k, v) => {
+      if (k === 'font') v = String(v).replace(/([\d.]+)px/, (a, n) => Math.min(+n, max) + 'px');
+      o[k] = v;
+      return true;
+    },
+  }));
+}
+// 選取案件時鏡頭飛到現場：縮放以對數內插、中心點以緩動內插，約 0.7 秒
+let fly = null;
+const FLY_C = 84; // 飛到現場時的每格像素（高於 SC_MAP，進入地圖現場模式）
+function flyTo(o) {
+  const c0 = cell(),
+    z1 = Math.max(zoom, Math.min(6, FLY_C / base));
+  fly = {
+    t0: -1,
+    dur: 0.7,
+    z0: zoom,
+    z1,
+    x0: (cam.x + cw / 2) / c0,
+    y0: (cam.y + ch / 2) / c0,
+    x1: o.x + 0.5,
+    y1: o.y + 0.5,
+  };
+}
+function flyStep(ts) {
+  if (!fly) return;
+  if (fly.t0 < 0) fly.t0 = ts;
+  const k = Math.min(1, (ts - fly.t0) / 1000 / fly.dur),
+    e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  zoom = fly.z0 * Math.pow(fly.z1 / fly.z0, e);
+  zoomT = performance.now();
+  const c = cell(),
+    wx = fly.x0 + (fly.x1 - fly.x0) * e,
+    wy = fly.y0 + (fly.y1 - fly.y0) * e;
+  cam.x = wx * c - cw / 2;
+  cam.y = wy * c - ch / 2;
+  clamp();
+  if (k >= 1) fly = null;
+}
+// 畫面外案件的邊緣指標（地圖現場模式）：貼在畫面邊緣指向案件，點按飛過去
+const EDGE = [];
+function mapEdgeTags(c, x0, x1, y0, y1) {
+  const mx = cw / 2,
+    my = ch / 2,
+    pad = 22;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const inc of S.inc) {
+    const sx = (inc.x + 0.5) * c - cam.x,
+      sy = (inc.y + 0.5) * c - cam.y;
+    if (sx > -c * 0.5 && sx < cw + c * 0.5 && sy > -c * 0.5 && sy < ch + c * 0.5) continue;
+    const dx = sx - mx,
+      dy = sy - my,
+      k = Math.min((mx - pad) / Math.max(1e-6, Math.abs(dx)), (my - pad) / Math.max(1e-6, Math.abs(dy)));
+    const ex = mx + dx * k,
+      ey = my + dy * k,
+      d = KIND[inc.k],
+      col = inc.rev ? d.col : C.unk,
+      a = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.rotate(a);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(9, -6);
+    ctx.lineTo(9, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(10,10,9,.85)';
+    ctx.beginPath();
+    ctx.arc(ex, ey, 12, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = sel === inc.id ? '#fff' : col;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#eceae3';
+    ctx.font = '600 12px ' + FONT;
+    ctx.fillText(inc.rev ? d.ch : '？', ex, ey + 0.5);
+    ctx.font = '500 10px ' + FONT;
+    const lb = inc.rev ? d.n : '未到場',
+      tw = ctx.measureText(lb).width + 6,
+      ly = ey + (ey > ch - 40 ? -22 : 22);
+    ctx.fillStyle = 'rgba(10,10,9,.8)';
+    rr(ex - tw / 2, ly - 7, tw, 14, 3);
+    ctx.fill();
+    ctx.fillStyle = '#b9b5ac';
+    ctx.fillText(lb, ex, ly);
+    EDGE.push({ x: ex, y: ey, id: inc.id });
+  }
+}
+// 全市縮圖（地圖現場模式右下角）：顯示目前視野與各案件，點按移動視野
+const MINI = { cv: null, key: '', x: 0, y: 0, s: 0 };
+function miniMap(c) {
+  const s = Math.min(150, Math.max(96, Math.min(cw, ch) * 0.22)),
+    x = cw - s - 12,
+    y = ch - s - 12;
+  MINI.x = x;
+  MINI.y = y;
+  MINI.s = s;
+  const key = s + ',' + dpr + ',' + S.mapV;
+  if (MINI.key !== key) {
+    MINI.key = key;
+    const mc = MINI.cv || (MINI.cv = document.createElement('canvas'));
+    mc.width = Math.round(s * dpr);
+    mc.height = Math.round(s * dpr);
+    const g = mc.getContext('2d'),
+      q = (s * dpr) / N;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const k = K(i, j),
+          tt = TR[k];
+        g.fillStyle = RD[k]
+          ? RD[k] === 4
+            ? '#6a6050'
+            : '#3a3a35'
+          : tt === 1
+            ? '#14324a'
+            : tt === 2
+              ? '#1c3322'
+              : tt === 3
+                ? '#263040'
+                : tt === 4
+                  ? '#26282c'
+                  : tt === 5
+                    ? '#242d1c'
+                    : tt === 6
+                      ? '#173540'
+                      : tt === 7
+                        ? '#33373d'
+                        : '#1c1c1a';
+        g.fillRect(i * q, j * q, q + 0.5, q + 0.5);
+      }
+  }
+  ctx.fillStyle = 'rgba(10,10,9,.85)';
+  rr(x - 4, y - 4, s + 8, s + 8, 6);
+  ctx.fill();
+  ctx.drawImage(MINI.cv, x, y, s, s);
+  const q = s / N;
+  for (const inc of S.inc) {
+    const d = KIND[inc.k];
+    ctx.fillStyle = inc.rev ? d.col : C.unk;
+    ctx.beginPath();
+    ctx.arc(x + (inc.x + 0.5) * q, y + (inc.y + 0.5) * q, sel === inc.id ? 4 : 2.6, 0, TAU);
+    ctx.fill();
+    if (sel === inc.id) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x + (cam.x / c) * q, y + (cam.y / c) * q, Math.max(3, (cw / c) * q), Math.max(3, (ch / c) * q));
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 0.5, y - 0.5, s + 1, s + 1);
+}
+// 地圖現場模式的點按判定：縮圖（回傳 true 表示已處理）與邊緣指標
+function mapOverlayHit(sx, sy) {
+  if (cell() < SC_MAP) return false;
+  if (MINI.s && sx >= MINI.x - 4 && sx <= MINI.x + MINI.s + 4 && sy >= MINI.y - 4 && sy <= MINI.y + MINI.s + 4) {
+    const c = cell(),
+      q = MINI.s / N,
+      wx = Math.max(0, Math.min(N, (sx - MINI.x) / q)),
+      wy = Math.max(0, Math.min(N, (sy - MINI.y) / q));
+    fly = null;
+    cam.x = wx * c - cw / 2;
+    cam.y = wy * c - ch / 2;
+    clamp();
+    return true;
+  }
+  for (const e of EDGE)
+    if (Math.hypot(sx - e.x, sy - e.y) < 16) {
+      selInc(e.id);
+      return true;
+    }
+  return false;
+}
+// 地圖現場模式點選車輛：回傳最近的現場車輛 id（同步右側車道對齊座標）
+function mapUnitHit(x, y) {
+  const c = cell();
+  let best = null,
+    bd = 0.5;
+  for (const u of S.units) {
+    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u))) continue;
+    if (mapInGarage(u)) continue;
+    const [ux, uy] = mapUnitPos(u, c);
+    const d = Math.hypot(ux / c - x, uy / c - y);
+    if (d < bd) {
+      bd = d;
+      best = u.id;
+    }
+  }
+  return best;
+}
+// 地圖現場模式的夜間：整體壓暗、住家窗光、路燈；窗光位置與街廓細節的建物量體一致
+let _lampGlow = null;
+function mapNight(c, x0, x1, y0, y1, nf) {
+  ctx.fillStyle = 'rgba(8,12,28,' + (0.55 * nf).toFixed(3) + ')';
+  ctx.fillRect(x0 * c, y0 * c, (x1 - x0 + 1) * c, (y1 - y0 + 1) * c);
+  if (c < 34) return;
+  if (!_lampGlow) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,210,140,.32)');
+    gr.addColorStop(1, 'rgba(255,210,140,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    _lampGlow = cv;
+  }
+  const fl = 0.75 + 0.25 * Math.sin(S.t * 0.7),
+    rad = c * 0.6,
+    lampCol = 'rgba(255,230,180,' + (0.9 * nf).toFixed(2) + ')';
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++) {
+      const k = K(x, y),
+        t = TR[k],
+        r = RD[k],
+        px = x * c,
+        py = y * c,
+        s = SH[k];
+      if (skyDark(x, y)) continue; // 停電區沒有路燈與窗光
+      if (r) {
+        if (r <= 3 && hsh(k, 50) > (inCity(x, y) ? 0.55 : 0.85)) {
+          const gx = px + c * 0.08,
+            gy = py + c * 0.08;
+          ctx.save();
+          ctx.globalAlpha = nf;
+          ctx.drawImage(_lampGlow, gx - rad, gy - rad, rad * 2, rad * 2);
+          ctx.restore();
+          ctx.fillStyle = lampCol;
+          ctx.fillRect(gx - 1.5, gy - 1.5, 3, 3);
+        }
+        continue;
+      }
+      if (t !== 0) continue;
+      ctx.fillStyle = 'rgba(255,206,130,' + (0.75 * nf * fl).toFixed(3) + ')';
+      if (inCity(x, y)) {
+        const g = c * 0.07,
+          n = s < 0.4 ? 3 : 2,
+          q = (c - g * 2) / n;
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < n; j++) {
+            if (hsh(k, i * 3 + j) < 0.18 || hsh(k, i * 3 + j + 60) < 0.45) continue;
+            const bx = px + g + i * q + q * 0.08,
+              by = py + g + j * q + q * 0.08,
+              bw = q * (0.62 + 0.3 * hsh(k, i + j * 5 + 9)),
+              bh = q * (0.62 + 0.3 * hsh(k, i * 7 + j + 4));
+            for (let w = 0; w < 3; w++)
+              if (hsh(k, i * 9 + j * 3 + w + 70) > 0.4)
+                ctx.fillRect(
+                  bx + bw * (0.15 + w * 0.27),
+                  by + bh * (0.3 + 0.3 * hsh(k, w + 80)),
+                  Math.max(1.5, bw * 0.12),
+                  Math.max(1.5, bh * 0.1),
+                );
+          }
+      } else if (hsh(k, 40) > 0.35) {
+        ctx.fillRect(
+          px + c * (0.2 + 0.5 * hsh(k, 41)),
+          py + c * (0.25 + 0.4 * hsh(k, 42)),
+          Math.max(2, c * 0.07),
+          Math.max(2, c * 0.06),
+        );
+      }
+    }
+}
+
+// 地名：鄉鎮、港屏溪、台灣海峽（中低倍率時顯示，放大後隱藏）
+function mapLabels(c) {
+  const al = Math.min(1, (40 - c) / 12);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lb = (s, x, y, sz, col, rot) => {
+    ctx.save();
+    ctx.translate(x * c, y * c);
+    if (rot) ctx.rotate(rot);
+    ctx.font = '600 ' + sz + 'px ' + FONT;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(8,8,7,' + (0.7 * al).toFixed(2) + ')';
+    ctx.strokeText(s, 0, 0);
+    ctx.fillStyle = col.replace('A', (al * 0.85).toFixed(2));
+    ctx.fillText(s, 0, 0);
+    ctx.restore();
+  };
+  for (const t of RTOWN) lb(t.n + '區', t.c[0] + 0.5, t.c[1] - t.r - 1.2, 13, 'rgba(236,230,210,A)');
+  const usz = c < 7 ? 11 : 12;
+  /** @type {Array<[string,number,number]>} */
+  const UDIST = [
+    ['岡原', 52, 3],
+    ['燕坪', 71, 12],
+    ['左屯', 14, 10],
+    ['楠林', 37, 6],
+    ['仁和', 54, 28],
+    ['鼓嶺', 17, 39],
+    ['三榮', 45, 42],
+    ['鳥柏', 83, 42],
+    ['鹽洲', 17, 58],
+    ['前鑫', 28, 58],
+    ['新榮', 44, 59],
+    ['苓和', 62, 56],
+    ['鳳岡', 93, 62],
+    ['旗洲', 9, 84],
+    ['前津', 31, 75],
+    ['小澳', 52, 89],
+    ['大埕', 90, 91],
+  ];
+  for (const [nm, dx, dy] of UDIST) lb(nm + '區', OX + dx, OY + dy, usz, 'rgba(232,226,208,A)');
+  lb('高 屏 溪', riverX(84) + 0.5, 84, 13, 'rgba(125,179,232,A)', Math.PI / 2);
+  lb('台 灣 海 峽', 5, OY + 62, 13, 'rgba(125,179,232,A)', Math.PI / 2);
+  lb('台 灣 海 峽', OX + 12, OY + 128, 13, 'rgba(125,179,232,A)');
+  lb('山　區', OX + 128, OY + 14, 13, 'rgba(140,190,140,A)');
+  lb('屏 東', Math.min(N - 3, riverX(OY + 110) + 6), OY + 110, 13, 'rgba(200,200,180,A)', Math.PI / 2);
+  lb('二 仁 溪', OX + 40, 3.5, 12, 'rgba(125,179,232,A)');
+  lb('林港工業區', OX + 93, OY + 131, 12, 'rgba(200,205,215,A)');
+  for (const v of FVIL) lb(v.n, v.p[0] + 0.5, v.p[1] + (v.p[1] < 8 ? 2.2 : -1.2), 11, 'rgba(160,200,230,A)');
+  if (SCHOOL) lb('消防訓練中心', SCHOOL.p[0] + 0.5, SCHOOL.y0 - 0.6, 12, 'rgba(190,170,240,A)');
+  ctx.restore();
+}
