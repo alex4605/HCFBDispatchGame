@@ -222,6 +222,7 @@ Object.assign(KIND, {
     z: 'city',
     cls: '其他',
     hoax: 1,
+    disguise: ['民眾通報·狀況不明'],
     base: [G(['11', '16'], 1, '幫浦車')],
     dur: 5,
     pay: 180,

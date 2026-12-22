@@ -1,6 +1,18 @@
 // 戰術畫面：樓層側欄與滑鼠懸停資訊卡（自 tac-draw-hud.js 拆出）
 'use strict';
 
+/** 某層看得到、還沒救出的待救民眾：win 在窗邊呼救、n 總數（沒被發現的不算，不破壞戰場迷霧） */
+function tacCivFloor(B, f) {
+  let n = 0,
+    win = 0;
+  for (const v of B.civs || [])
+    if (v.f === f && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed)) {
+      n++;
+      if (v.atWin) win++;
+    }
+  return { n, win };
+}
+
 function tacDrawFloorSidebar(g, B, G, vf, T) {
   if (!G.sw || G.sw <= 0) return;
   const slim = G.sw < 90;
@@ -141,6 +153,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
     const hasHint =
       (f === B.hint && B.cells.some((x) => x.f === f && (x.vic || x.hid) && x.srch < 1)) ||
       B.cells.some((x) => x.f === f && x.rep && x.srch < 1);
+    const civ = tacCivFloor(B, f);
     const hasLad = !!(B.ladders && B.ladders.some((l) => l.ready && l.f === f));
     const hasCz = !!(B.cz && B.cz.has(f));
 
@@ -161,9 +174,10 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
       if (twoRow) {
         const dots = [];
         if (hasCz) dots.push(['坍', '#ff5a4a']);
+        if (civ.win) dots.push(['呼', '#fbbf24']);
         if (mh > 0.05) dots.push(['火', '#ff8a5a']);
         else if (emb) dots.push(['燼', '#f08a3c']);
-        if (vic) dots.push(['困', '#ff6a5a']);
+        if (vic || civ.n > civ.win) dots.push(['困', '#ff6a5a']);
         else if (hasHint) dots.push(['人', '#e9a13b']);
         if (hasLad) dots.push(['梯', '#5dcaa5']);
         if (dots.length) {
@@ -196,9 +210,11 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
     }
     // 摘要：火勢與溫度、煙、受困、未搜索、餘燼
     const parts = [];
+    if (civ.win) parts.push(['👋呼救 ' + civ.win, '#fbbf24']);
     if (mh > 0.05) parts.push(['火 ' + tmax + '°C', '#ff8a5a']);
     else if (ms > 0.15) parts.push([smk(ms), '#b5b2aa']);
-    if (vic) parts.push(['受困 ' + vic, '#ff6a5a']);
+    const trap = vic + civ.n - civ.win;
+    if (trap) parts.push(['受困 ' + trap, '#ff6a5a']);
     else if (f === B.hint && B.cells.some((x) => x.f === f && (x.vic || x.hid) && x.srch < 1))
       parts.push(['通報有人', '#e9a13b']);
     if (B.cells.some((x) => x.f === f && x.rep && x.srch < 1)) parts.push(['民眾指稱', '#e9a13b']);

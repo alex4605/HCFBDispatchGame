@@ -1,19 +1,38 @@
 // 改裝車庫：2D 器材櫃網格、規格等級標籤、頁尾結算與整頁組裝（自 js/ui/garage-view.js 拆出）
 'use strict';
 
+/** 選好的器材放在滑鼠所在格會佔哪些格、放不放得下 @param {boolean} [readOnly] */
+function garagePrevCells(readOnly) {
+  const cells = new Set(),
+    code = garageCurCode(),
+    it = GAR.selSlot && GAR.draft ? GAR.draft.items.find((x) => x.slot === GAR.selSlot) : null;
+  if (!it || !GAR.hover || readOnly) return { cells, ok: false };
+  const GD = vehGrid(code, GAR.draft.body),
+    d = vehItemDim(it.slot, it.tier, it.rot);
+  if (!d.w || !d.h) return { cells, ok: false };
+  const cx = Math.max(0, Math.min(GD.w - d.w, GAR.hover.x));
+  const cy = Math.max(0, Math.min(GD.h - d.h, GAR.hover.y));
+  for (let dy = 0; dy < d.h; dy++) for (let dx = 0; dx < d.w; dx++) cells.add(cx + dx + ',' + (cy + dy));
+  return { cells, ok: vehCanPlace(code, GAR.draft.items, it.slot, it.tier, cx, cy, it.rot, it.slot, GAR.draft.body) };
+}
+
+/** 滑鼠移動時只更新格子的預覽框；整頁重畫會讓畫面一閃一閃 */
+function garageHoverPaint() {
+  const el = document.getElementById('garage');
+  if (!el) return;
+  const p = garagePrevCells();
+  for (const c of /** @type {NodeListOf<HTMLButtonElement>} */ (el.querySelectorAll('[data-gcell]'))) {
+    const on = !c.disabled && p.cells.has(c.dataset.gcell);
+    c.classList.toggle('pv-ok', on && p.ok);
+    c.classList.toggle('pv-bad', on && !p.ok);
+  }
+}
+
 function garageGridHTML(code, cls, ev, readOnly) {
   const GD = vehGrid(code, GAR.draft.body);
   const selIt = GAR.selSlot ? GAR.draft.items.find((x) => x.slot === GAR.selSlot) : null;
   const selDim = selIt ? vehItemDim(selIt.slot, selIt.tier, selIt.rot) : null;
-  const prevCells = new Set();
-  let prevOk = false;
-  if (selIt && GAR.hover && !readOnly && selDim && selDim.w && selDim.h) {
-    const cx = Math.max(0, Math.min(GD.w - selDim.w, GAR.hover.x));
-    const cy = Math.max(0, Math.min(GD.h - selDim.h, GAR.hover.y));
-    prevOk = vehCanPlace(code, GAR.draft.items, selIt.slot, selIt.tier, cx, cy, selIt.rot, selIt.slot, GAR.draft.body);
-    for (let dy = 0; dy < selDim.h; dy++)
-      for (let dx = 0; dx < selDim.w; dx++) prevCells.add(cy + dy + ',' + (cx + dx));
-  }
+  const pvw = garagePrevCells(readOnly);
   let h =
     '<div class="gsec-h"><b>器材櫃空間配置（2D Grid）</b><span class="sub">' +
     cls.short +
@@ -53,10 +72,10 @@ function garageGridHTML(code, cls, ev, readOnly) {
   h += '<div class="gcab-wrap"><div class="gcab" style="--gw:' + GD.w + ';--gh:' + GD.h + ';--cp:' + cellPx + 'px">';
   for (let y = 0; y < GD.h; y++) {
     for (let x = 0; x < GD.w; x++) {
-      const pv = prevCells.has(y + ',' + x);
+      const pv = pvw.cells.has(x + ',' + y);
       h +=
         '<button class="gcell' +
-        (pv ? (prevOk ? ' pv-ok' : ' pv-bad') : '') +
+        (pv ? (pvw.ok ? ' pv-ok' : ' pv-bad') : '') +
         '" style="grid-column:' +
         (x + 1) +
         ';grid-row:' +

@@ -2,7 +2,7 @@
 // - call：受理對話由 unclear-calls.js 產生（小孩講不清楚地址、背景笑聲、網路電話號碼……）
 // - ccPool：[印象診斷, 權重]，真正病況在 spawn 時抽，到場或回撥查證後才知道
 // - unk：嚴重度隱藏（小朋友說不清楚，只知道「不舒服」）；到場發現危急再請求 ALS
-// - disguise：派遣台看到的案名（惡作劇／謊報不會自己寫「惡作劇」）
+// - disguise：查明前對外的案名（惡作劇／謊報不會自己寫「惡作劇」）；一律用 caseNm() 取名，不直接讀 KIND[k].n
 'use strict';
 
 Object.assign(KIND, {

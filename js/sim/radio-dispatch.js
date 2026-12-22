@@ -99,7 +99,7 @@ function radioFlushDispatch() {
             ' 人，由' +
             radioLeader(si, chief) +
             '帶隊出勤，' +
-            KIND[inc.k].n +
+            caseNm(inc) +
             (urg >= 2 ? '！' : '。'),
           { raw: 1 },
         );

@@ -177,7 +177,9 @@ function tacCmdHTML(inc, B) {
         : '') +
       '</div>';
   return (
-    '<div class="tinfo">' +
+    '<div class="tinfo' +
+    (tacBarHidden() ? '' : ' tfix') +
+    '">' +
     tacCmdInfo(B, qs, why) +
     (tacBarMouse()
       ? '<button data-tcmdbar="1" class="tb-minbtn" title="平面圖上按右鍵就能下同樣的指令">' +

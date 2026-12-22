@@ -190,19 +190,23 @@ function drawTac() {
   tacZoomSync();
 }
 
+/** 完成後離開戰術畫面的一句摘要 */
+const tacDoneTxt = (b) =>
+  (b.burnt > b.R * b.F * 0.5 ? '建物燒毀' : '戰術指揮完成') +
+  '：救出 ' +
+  b.resc +
+  ' 名' +
+  (b.burnt ? '、燒毀 ' + b.burnt + ' 室' : '') +
+  (b.lost ? '、罹難 ' + b.lost + ' 名' : '') +
+  (b.lodd ? '、殉職 ' + b.lodd + ' 組' : '');
+
 function drawTacView() {
   const inc = findInc(TAC.id);
   if (!inc || !inc.tac) {
     const b = TAC.B;
     tacClose(
       b && b.done
-        ? (b.burnt > b.R * b.F * 0.5 ? '建物燒毀' : '戰術指揮完成') +
-            '：救出 ' +
-            b.resc +
-            ' 名' +
-            (b.burnt ? '、燒毀 ' + b.burnt + ' 室' : '') +
-            (b.lost ? '、罹難 ' + b.lost + ' 名' : '') +
-            (b.lodd ? '、殉職 ' + b.lodd + ' 組' : '')
+        ? tacDoneTxt(b)
         : tacNoFire(b)
           ? '戰術指揮失敗：案件逾時，未能完成現場處置'
           : '戰術指揮失敗：案件逾時，火勢未能控制',

@@ -107,6 +107,8 @@ button.hand:hover{background:#234f40}
 .tih{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline}
 .tih .go{color:var(--amb)}.tih .no{color:var(--red)}
 .tif{display:flex;flex-wrap:wrap;gap:1px 12px;color:var(--fg2)}
+/* 滑鼠操作：說明列固定高度，滑過不同指令時下方按鈕與平面圖不會跳動 */
+@media (hover:hover) and (pointer:fine) and (min-width:761px){.tinfo.tfix{height:56px;box-sizing:border-box}.tfix .tidesc{overflow-y:auto}}
 .tif i{font-style:normal;color:var(--fg3);font-size:10px;margin-right:3px}
 .tgrps{display:flex;flex-wrap:wrap;gap:3px;flex:none}
 .tgrp{display:flex;flex-wrap:wrap;gap:2px;align-items:center;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:5px;padding:2px 3px}

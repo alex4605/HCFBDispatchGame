@@ -14,7 +14,9 @@ tcv.addEventListener('contextmenu', (e) => e.preventDefault());
     };
   tb.addEventListener('mouseover', (e) => {
     const b = evEl(e).closest('[data-tord]');
-    hv(b ? b.dataset.tord : null);
+    // 經過按鈕之間的縫隙不清掉，說明文字才不會一直換來換去
+    if (b) hv(b.dataset.tord);
+    else if (!evEl(e).closest('.tgrps')) hv(null);
   });
   tb.addEventListener('mouseleave', () => hv(null));
 }

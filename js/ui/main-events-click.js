@@ -249,6 +249,7 @@ function handleIncidentClick(inc, D) {
       const g = repGain(0.6, '查證惡作劇', inc);
       S.score += 20;
       S.solved++;
+      inc.nm = KIND[inc.k].n;
       statsRecord(inc, 1, g);
       release(inc, 0);
       S.inc.splice(S.inc.indexOf(inc), 1);

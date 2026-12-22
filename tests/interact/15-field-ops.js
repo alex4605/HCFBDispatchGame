@@ -1,0 +1,250 @@
+'use strict';
+// 右鍵選單、車輛進出隊動畫、惡作劇案名不外洩、出勤相關對話、第一年施政目標
+const { check, createAppSandbox } = require('./harness');
+
+const menu104 = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  S.inc = []; S.spawn = 999;
+  let inc = null;
+  for (let i = 0; i < 40 && !(inc && inc.k === 'mfire'); i++) { spawn({ k: 'mfire' }); inc = S.inc[S.inc.length - 1]; }
+  sendLv(inc, 2); reindex(); auto(inc);
+  for (let n = 0; !inc.rev && n < 20000; n++) step(0.05);
+  tacInit(inc);
+  for (let i = 0; i < 600; i++) step(0.05);
+  tacOpen(inc);
+  const B = inc.tac;
+  const all = B.sq.filter((q) => !q.down);
+  const hits = [];
+  for (const x of B.cells) if (x.f < B.F) hits.push({ t: 'cell', f: x.f, c: x.c });
+  for (const s of TAC_SIDES) hits.push({ t: 'side', s });
+  // 推薦的行動不能是會被拒絕的；清單上可以做的，逐項檢查也要通過
+  let rec = 0, bad = 0, can = 0, no = 0;
+  for (const q of all) for (const h of hits) {
+    const k = tacDefOrd(B, q, h);
+    if (k) { rec++; if (tacMenuWhy(B, q, k, h)) bad++; }
+    const L = tacMenuList(B, [q], h);
+    can += L.can.length;
+    no += L.no.length;
+    if (L.no.some((x) => !x.why)) bad++;
+  }
+  o.rec = rec; o.bad = bad; o.can = can; o.no = no;
+  o.list = rec > 20 && !bad && can > rec && no > 0;
+  // 選推薦行動：小組真的接到那個命令
+  const hot = hits.find((h) => h.t === 'cell' && all.some((q) => tacDefOrd(B, q, h) === 'attack')) || hits[0];
+  const q1 = all.find((q) => ['attack', 'search', 'move'].includes(tacDefOrd(B, q, hot)));
+  const k1 = tacDefOrd(B, q1, hot);
+  tacSel(B, q1.u);
+  tacMenuOpen(inc, hot, { clientX: 10, clientY: 10 }, 0, 0);
+  const html = tacMenuEl.innerHTML;
+  o.top = html.indexOf('data-tmenu="def"') > 0 && html.indexOf('data-tmenu="def"') === html.indexOf('data-tmenu=') && html.includes('推薦');
+  tacMenuPick('def');
+  o.k1 = k1; o.task = q1.task;
+  o.pick = q1.task === k1 && q1.pc === 1 && !tacMenuAt && tacMenuEl.hidden === true;
+  // 小組牌的選單只列不用選地點的指令
+  tacMenuOpen(inc, { t: 'sq' }, { clientX: 10, clientY: 10 }, 0, 0);
+  const own = [...tacMenuEl.innerHTML.matchAll(/data-tmenu="(\\w+)"/g)].map((m) => m[1]);
+  o.own = own.length > 0 && own.every((k) => !TAC_NEEDT[k] && k !== 'def');
+  o.close = tacMenuClose() && !tacMenuClose();
+  tacClose();
+  return Object.assign(o, { ok: o.list && o.top && o.pick && o.own && o.close });
+})()`);
+check('104. 戰術右鍵選單：第一項是做得到的推薦行動，做不到的寫原因，小組牌列出不用選地點的指令', menu104.ok, menu104);
+
+const gate105 = createAppSandbox({ seed: 8 }).run(`(() => {
+  const o = {};
+  S.inc = []; S.duties = []; reindex();
+  const u = S.units.find((x) => x.st === 'idle' && x.code === '11' && SPOT[x.si].x);
+  const s = SPOT[u.si];
+  GATE.clear(); GATE_WAS.clear(); gateT = S.t; gateRate = 1;
+  gateTick();
+  // 出隊：從分隊開始、到行駛位置結束，途中每一步都很小
+  u.st = 'go'; u.turn = 0; u.path = [[s.x[0], s.x[1]], [s.x[0] + 1, s.x[1]]];
+  gateTick();
+  o.start = !!GATE.get(u.id) && GATE.get(u.id).dir === 'out';
+  const road = { cx: (s.x[0] + 0.5) * 40, cy: (s.x[1] + 0.5) * 40, hd: 0 };
+  let prev = gateOutVis(u, road, 40), jump = 0;
+  o.from = Math.hypot(prev.cx / 40 - s.p[0] - 0.5, prev.cy / 40 - s.p[1] - 0.5) < 0.01;
+  while (GATE.get(u.id)) {
+    const v = gateOutVis(u, road, 40);
+    jump = Math.max(jump, Math.hypot(v.cx - prev.cx, v.cy - prev.cy));
+    prev = v;
+    S.t += 1 / 60;
+    gateTick();
+  }
+  o.jump = jump;
+  o.out = jump < 2 && Math.hypot(prev.cx - road.cx, prev.cy - road.cy) < 1;
+  // 回隊：剛停好就開始倒車入庫，播完清掉；隔很久才更新（讀檔、切回視窗）不補播
+  u.x = s.x[0]; u.y = s.x[1]; u.st = 'back'; gateTick();
+  _MAP_VEH_VIS.set(u.id, { x: u.x, y: u.y, ox: 0, oy: 0, hd: 0, t: S.t });
+  u.st = 'idle'; u.path = [];
+  gateTick();
+  o.in = !!gateIn(u);
+  for (let i = 0; i < 400 && gateIn(u); i++) { S.t += 1 / 60; gateTick(); }
+  o.end = !gateIn(u);
+  u.st = 'go'; S.t += 60; gateTick();
+  o.skip = !GATE.size;
+  // 平常停在裡面的車：借用沒車的位子
+  const L = [{ id: 1, h: 1 }, { id: 2, h: 0 }, { id: 3, m: 1 }];
+  o.bays = gateBays(L, 2, (x) => !!x.m, (x) => !!x.h).map((x) => x.id).join() === '1,3';
+  return Object.assign(o, { ok: o.start && o.from && o.out && o.in && o.end && o.skip && o.bays });
+})()`);
+check('105. 戰略地圖進出隊：由車庫平順併入車流、回隊倒車入庫，讀檔後不補播', gate105.ok, gate105);
+
+// 惡作劇與謊報：到場查明前，派遣面板、無線電、分隊廣播都不能出現真相
+const hide106 = createAppSandbox({ seed: 9 }).run(`(() => {
+  const bad = [];
+  let cPos = null;
+  for (const c of SPAWNC) {
+    for (const d of DIR) { const ax = c[0] + d[0], ay = c[1] + d[1]; if (inCity(c[0], c[1]) && cls(ax, ay)) { cPos = { c, a: [ax, ay] }; break; } }
+    if (cPos) break;
+  }
+  const mk = (k) => makeInc(k, cPos.c, cPos.a, 'city', true, { ax: cPos.a[0], ay: cPos.a[1], F: {} });
+  const ks = Object.keys(KIND).filter((k) => KIND[k].disguise);
+  const said = [];
+  for (const k of ks) for (let i = 0; i < 8; i++) {
+    const inc = mk(k), nm = KIND[k].n;
+    S.inc = [inc];
+    reindex();
+    const u = S.units.find((x) => x.st === 'idle' && x.code === '91');
+    RADIO_DQ.set(inc.id, S.units.filter((x) => x.si === u.si && x.st === 'idle').slice(0, 2).map((x) => [x, 1]));
+    radioFlushDispatch();
+    const all = {
+      arr: dPackages(inc, KIND[k]),
+      radio: inc.log.map((e) => e.s).join('|'),
+      talk: dispCaseTxt(inc),
+      name: caseNm(inc),
+    };
+    if (!/帶隊出勤/.test(all.radio)) bad.push(k + ':no-radio');
+    for (const w in all) if (all[w].includes(nm)) bad.push(k + ':' + w);
+    if (/叫不醒|無意識/.test(inc.nm) && k === 'prank' && !(inc.need.some((g) => g.als) && arrFor(inc).some((x) => x[2]))) bad.push(k + ':als');
+    said.push(k + '/' + all.name);
+  }
+  // 玩家改過「家人叫不醒」的編組，偽裝成它的惡作劇也照同一套
+  arrEdit('kidunres', 'add', '11');
+  let same = 0;
+  for (let i = 0; i < 40 && !same; i++) {
+    const p = mk('prank');
+    if (p.nm === KIND.kidunres.n) same = arrText(arrFor(p)) === arrText(arrGet('kidunres')) ? 1 : 2;
+  }
+  arrEdit('kidunres', 'reset');
+  hqArrOpen = '救護';
+  const ed = hqArrHTML();
+  const edOk = !ks.some((k) => ed.includes(KIND[k].n)) && ed.includes(KIND.kidunres.n);
+  // 到場查明後才正名；BLS 到場就能處理，不再等 ALS
+  const u = S.units.find((x) => x.st === 'idle' && x.code === '91');
+  u.tp = 0;
+  const p = mk('prank');
+  p.need = mkItems('ems', 1, 1);
+  S.inc = [p];
+  u.inc = p.id; u.st = 'go'; u.x = p.ax; u.y = p.ay;
+  reindex();
+  arrive(u);
+  const after = caseNm(p) === KIND.prank.n && !p.need.some((g) => g.als);
+  return { ok: !bad.length && same === 1 && edOk && after, bad: [...new Set(bad)], same, edOk, after, said: [...new Set(said)] };
+})()`);
+check('106. 惡作劇與謊報：到場前 ARR、無線電與分隊廣播只顯示報案內容，到場才正名', hide106.ok, hide106);
+
+// 出勤相關的分隊對話與第一年施政目標
+const standby107 = createAppSandbox({ seed: 10 }).run(`(() => {
+  const o = {};
+  const cnt = (si, f) => S.units.filter((u) => u.si === si && u.code !== '警' && !u.ma && !u.hq && f(u)).length;
+  const si = [...Array(S.nst).keys()].find((i) => cnt(i, (u) => !isEmsUnit(u)) >= 2 && cnt(i, isEmsUnit) >= 1);
+  const us = S.units.filter((u) => u.si === si && u.code !== '警' && !u.ma && !u.hq);
+  for (const u of us) { u.st = 'idle'; u.duty = null; u.inc = null; }
+  const save = JSON.stringify(S.units);
+  const has = (k) => STANDBY_LINES[k].some((l) => stnStandbyLines(si).includes(l));
+  o.idle = !stnStandbyLines(si).length;
+  // 一台消防車出去：剩下的人是一備
+  const inc = { id: 77001, k: 'trash', t0: S.t, pm: {}, log: [], need: [] };
+  S.inc = [inc];
+  const go = (u) => { u.st = 'work'; u.inc = inc.id; u.turn = 0; };
+  go(us.find((u) => !isEmsUnit(u)));
+  reindex();
+  o.first = has('fire') && !has('ems') && !has('none') && stnStandbyLines(si).some((l) => /一備…拜託不要響/.test(l[0]));
+  us.forEach(go);
+  reindex();
+  o.none = has('none') && !has('fire') && !has('one') && stnStandbyLines(si).some((l) => l[0] === '好啊，都派光光。');
+  inc.pm.ohca = true;
+  o.grave = has('grave') && !has('none') && turnPairs(inc, true).every((x) => TURN_PAIR.grave.includes(x.l));
+  inc.pm.ohca = false;
+  o.bye = turnPairs(inc, false).some((x) => /買飲料/.test(x.l[0])) && !turnPairs(inc, false).some((x) => TURN_PAIR.goMeal.includes(x.l));
+  // 一來一往：先講的人是出勤或留守的一方，回話的是另一方，緊接在後
+  TURN_CUR.clear(); TALK_HEARD.clear();
+  const A = [{ id: 'a', uid: 1, x: 0, y: 0 }], B = [{ id: 'stay0', uid: null, x: 99, y: 9 }];
+  const heard = [];
+  for (let t = 3000; t < 3240; t += 0.1)
+    for (const b of turnTalkNow('t107', t, A, 'hi', () => [], '', { spk: B, pairs: () => turnPairs(inc, false) }))
+      if (!heard.length || !heard.slice(-2).some((h) => h.s === b.s && h.x === b.x)) heard.push({ s: b.s, x: b.x });
+  const P = Object.values(TURN_PAIR).flat();
+  o.pairs = heard.length > 10 && heard.filter((h) => P.some((l) => l[0] === h.s)).every((h) => {
+    const i = heard.indexOf(h), n = heard[i + 1];
+    return !n || (n.x !== h.x && P.some((l) => l[0] === h.s && l[1] === n.s));
+  });
+  const all = [...Object.values(STANDBY_LINES).flat(), ...P];
+  o.shape = all.every((l) => l.length <= 4 && l.every((s) => s && s.length <= 24)) && P.every((l) => l.length === 2);
+  for (const u of us) { u.st = 'idle'; u.inc = null; }
+  o.pure = JSON.stringify(S.units) === save;
+  // 施政目標：上任第一年不會抽到新設分隊，之後才會；舊存檔重抽
+  let first = 0, later = 0, three = true;
+  for (let m = 0; m < TERM_MAYORS.length; m++) for (let s = 0; s < 40; s++) {
+    S.seed = s;
+    const g1 = termPickGoals({ n: 1, yr: 1, mayor: m }), g2 = termPickGoals({ n: 1, yr: 2, mayor: m });
+    if (g1.includes('nst')) first++;
+    if (g2.includes('nst')) later++;
+    if (new Set(g1).size !== 3 || new Set(g2).size !== 3) three = false;
+  }
+  o.term = !first && later > 40 && three;
+  const T = termEnsure();
+  T.y.goals = ['nst', 'pub', 'mor'];
+  o.old = !termEnsure().y.goals.includes('nst') && S.term.y.goals.length === 3;
+  o.ok = ['idle', 'first', 'none', 'grave', 'bye', 'pairs', 'shape', 'pure', 'term', 'old'].every((k) => o[k]);
+  if (!o.pairs) o.heard = heard.slice(0, 12);
+  return o;
+})()`);
+check(
+  '107. 出勤對話：一備、全隊出光、出門時一來一往，重大案件不開玩笑；第一年施政目標不列新設分隊',
+  standby107.ok,
+  standby107,
+);
+
+// 臨窗呼救上樓層概況、關結案報告就回指揮中心、捐贈捷徑、改裝格子只更新預覽框
+const ui108 = createAppSandbox({ seed: 11 }).run(`(() => {
+  const o = {};
+  spawn({ k: 'mfire' });
+  const inc = S.inc[S.inc.length - 1];
+  inc.rev = 1; tacInit(inc);
+  const B = inc.tac;
+  const n0 = tacCivFloor(B, 1).n;
+  B.civs = (B.civs || []).concat([
+    { f: 1, c: 0, state: 'window', atWin: 1, revealed: 1, hp: 1 },
+    { f: 1, c: 0, state: 'alert', atWin: 0, revealed: 0, hp: 1 },
+    { f: 1, c: 0, state: 'shelter', atWin: 0, revealed: 1, hp: 1 },
+    { f: 1, c: 0, state: 'rescued', atWin: 1, revealed: 1, hp: 1 },
+  ]);
+  const cf = tacCivFloor(B, 1);
+  o.civ = cf.n === n0 + 2 && cf.win === 1;
+  // 沒處理完的分區還在：只關報告；全部完成：回指揮中心
+  tacOpen(inc);
+  B.done = 0; tacRepClose();
+  const stay = TAC.open;
+  const B2 = { done: 0 };
+  B.done = 1; inc.tacS = [B, B2]; tacRepClose();
+  const stay2 = TAC.open;
+  B2.done = 1; tacRepClose();
+  o.close = stay && stay2 && !TAC.open && /戰術指揮完成|建物燒毀/.test(msg);
+  // 捐贈：一件直達規劃頁，多件到秘書室且排在信箱之前
+  S.donations = []; const d1 = econTryDonate(true);
+  const one = hqDonGo() === 'data-doncfg="' + d1.id + '"';
+  econTryDonate(true);
+  const h = hqSecHTML();
+  o.don = one && hqDonGo() === 'data-hqtab="sec"' && h.split('捐贈待辦').length === 2 && h.indexOf('捐贈待辦') < h.indexOf('新聞發言人') && h.split('data-doncfg').length === 3 && /捐贈車等你/.test(hqRescueHTML());
+  // 改裝預覽框
+  garageOpen({ mode: 'tpl', cls: '11' });
+  const it = GAR.draft.items.find((x) => x.x >= 0);
+  GAR.selSlot = it.slot; GAR.hover = { x: it.x, y: it.y };
+  const p = garagePrevCells(), d = vehItemDim(it.slot, it.tier, it.rot);
+  o.gar = p.ok && p.cells.size === d.w * d.h && p.cells.has(it.x + ',' + it.y) && !garagePrevCells(true).cells.size;
+  o.ok = o.civ && o.close && o.don && o.gar;
+  return o;
+})()`);
+check('108. 樓層概況列出臨窗呼救；處理完關報告即回指揮中心；捐贈捷徑；改裝預覽框', ui108.ok, ui108);

@@ -327,7 +327,7 @@ function dPackages(inc, d) {
       '<div class="pkg"><button data-arrsend="1" style="grid-column:1/-1;border-color:var(--grn)"' +
       (av[0] === 0 ? ' disabled' : '') +
       ' title="在局本部「救災救護指揮中心」可自訂各案類 ARR"><b>依 ARR 派遣</b> <span class="sub">' +
-      esc(arrName(ak)) +
+      esc(ARR_VIRT[ak] ? arrName(ak) : caseNm(inc)) +
       (cus ? '（自訂）' : '') +
       '</span><br><span class="sub">' +
       esc(arrText(al)) +

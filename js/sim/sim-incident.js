@@ -756,6 +756,7 @@ function closeIncident(inc, i) {
     rg += repGain(1.1, '環保泡沫', inc);
     tail += '；F3 無氟環保泡沫零汙染評鑑加分';
   }
+  if (Kd.hoax) inc.nm = Kd.n; // 查證完才正名
   if (Kd.hoax && !inc.tac) {
     const u0 = onScene(inc)[0];
     radio(

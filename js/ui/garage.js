@@ -430,13 +430,13 @@ function garageRender() {
     const [x, y] = c.dataset.gcell.split(',').map(Number);
     if (!GAR.hover || GAR.hover.x !== x || GAR.hover.y !== y) {
       GAR.hover = { x, y };
-      garageRender();
+      garageHoverPaint();
     }
   });
   el.addEventListener('pointerleave', () => {
     if (GAR.hover) {
       GAR.hover = null;
-      if (garageOn) garageRender();
+      if (garageOn) garageHoverPaint();
     }
   });
   el.addEventListener('click', (e) => {
@@ -646,7 +646,6 @@ function garageRender() {
         if (!don) return;
         const res = econFinalizeDonation(don.id, code, GAR.donSt, GAR.draft);
         if (res.ok) {
-          if (hqSecOpenId === don.id) hqSecOpenId = null;
           garageClose();
           dirty();
           ui();

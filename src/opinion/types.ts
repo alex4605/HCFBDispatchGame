@@ -128,6 +128,8 @@ export interface OpSdayInfo {
 }
 
 export interface OpKindLike {
+  /** 查明前對外的案名（惡作劇、謊報） */
+  disguise?: string[];
   n?: string;
   cls?: string;
   lv?: number;
@@ -135,6 +137,8 @@ export interface OpKindLike {
 }
 
 export interface OpIncidentLike {
+  /** 已有車到場 */
+  rev?: number | boolean;
   id: number;
   k?: string;
   nm?: string;

@@ -105,7 +105,9 @@ function tacOpen(inc) {
 // 底部面板或視窗大小改變時，重算畫布大小
 if (window.ResizeObserver)
   new ResizeObserver(() => {
-    if (TAC.open) sizeTac();
+    if (!TAC.open) return;
+    sizeTac();
+    drawTac(); // 改尺寸會清空畫布，馬上補畫，不留一幀空白
   }).observe(document.getElementById('tacMid'));
 function tacClose(why) {
   const inc = findInc(TAC.id);

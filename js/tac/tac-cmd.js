@@ -627,8 +627,15 @@ function tacShowRep(r) {
     '</div></div>';
   el.hidden = false;
 }
+/** 關閉結案報告；這個現場已經全部處理完就直接回指揮中心，不必等收整倒數（多分區要每一區都完成，訓練由教官流程收尾） */
+function tacRepClose() {
+  document.getElementById('tacRep').hidden = true;
+  const inc = TAC.open ? findInc(TAC.id) : null;
+  if (!inc || !inc.tac || inc.train) return;
+  if ((inc.tacS || [inc.tac]).every((b) => b.done)) tacClose(tacDoneTxt(inc.tac));
+}
 document.addEventListener('click', (e) => {
   if (evEl(e).closest('[data-rclose]')) {
-    document.getElementById('tacRep').hidden = true;
+    tacRepClose();
   }
 });

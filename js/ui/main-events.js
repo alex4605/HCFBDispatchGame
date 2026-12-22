@@ -77,7 +77,6 @@ const MAIN_CLICK = [
   'cctog',
   'hqtab',
   'hqgear',
-  'donopen',
   'doncfg',
   'donrej',
   'arrgrp',
@@ -497,20 +496,12 @@ function handleHqClick(D) {
     ui();
     return true;
   }
-  if (D.donopen) {
-    const id = +D.donopen;
-    hqSecOpenId = hqSecOpenId === id ? null : id;
-    dirty();
-    ui();
-    return true;
-  }
   if (D.doncfg) {
     garageOpen({ mode: 'donate', donId: +D.doncfg });
     return true;
   }
   if (D.donrej) {
     econRejectDonation(+D.donrej);
-    if (hqSecOpenId === +D.donrej) hqSecOpenId = null;
     dirty();
     ui();
     return true;

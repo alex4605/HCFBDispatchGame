@@ -269,12 +269,16 @@ export function opIncidentComment(item: OpActiveItem, slot: number, idx: number,
   let mood: OpMood = item.urg >= 2 || item.major ? 'urg' : 'neu';
   let generic = false;
 
-  const own = opKindPosts(k, {
-    ad,
-    nm,
-    meal: { morning: '買早餐', day: '買便當', evening: '買晚餐', night: '買宵夜' }[opTimeOfDay()],
-    when: opTimeOfDay() === 'night' ? '半夜' : '大白天',
-  });
+  // 惡作劇與謊報：消防車到場前，網友也不會知道是假的
+  const own =
+    Kd?.disguise && !inc.rev
+      ? null
+      : opKindPosts(k, {
+          ad,
+          nm,
+          meal: { morning: '買早餐', day: '買便當', evening: '買晚餐', night: '買宵夜' }[opTimeOfDay()],
+          when: opTimeOfDay() === 'night' ? '半夜' : '大白天',
+        });
   if (own) {
     pool = own.pool;
     if (own.mood) mood = own.mood;
