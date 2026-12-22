@@ -309,7 +309,7 @@ function tacRtfOfficer(g, tier, ur, o) {
     g.fill();
     if (mil) {
       const hpal = isMar ? TAC_MARINE_CAMO : isInf ? TAC_INF_CAMO : TAC_RES_CAMO;
-      tacPClip2(g, r * 0.04, 0, r * 0.56, () =>
+      tacPolClip(g, r * 0.04, 0, r * 0.56, () =>
         tacPCamo(g, -r * 0.6, -r * 0.6, r * 1.3, r * 1.2, hpal, Math.max(0.7, r * 0.22)),
       );
     }

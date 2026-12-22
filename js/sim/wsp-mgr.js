@@ -189,7 +189,7 @@ function wspAddRelay(inc, who) {
  * 優先不同管網（同管網會互相分流）
  * @param {Incident} inc
  */
-function wspPick2(inc) {
+function wspTwinPick(inc) {
   const w = wspOf(inc),
     cur = wspSrc(inc),
     n0 = w.chains[0].n,
@@ -213,12 +213,12 @@ function wspPick2(inc) {
  * @param {Incident} inc @param {string} [who]
  * @returns {string} 不能開的原因；空字串表示成功
  */
-function wspOpen2(inc, who) {
+function wspTwinOpen(inc, who) {
   const w = wspOf(inc),
     s0 = wspSrc(inc);
   if (w.chains[1]) return '已經有第二條供水鏈';
   if (!w.chains[0].n || !(s0.kind === 'draft' || /^hyd/.test(s0.kind))) return '水庫車循環或往返運水不能另開供水鏈';
-  const s = wspPick2(inc);
+  const s = wspTwinPick(inc);
   if (!s) return '沒有可用的第二水源，或現場幫浦車不夠（主鏈＋第二條鏈＋至少一台攻擊車）';
   const r = wspNeedRelay(s, w.chains[0].hose);
   w.chains[1] = {
@@ -250,7 +250,7 @@ function wspOpen2(inc, who) {
   return '';
 }
 /** 收回第二條供水鏈 @param {Incident} inc */
-function wspClose2(inc) {
+function wspTwinClose(inc) {
   const w = wspOf(inc);
   if (!w.chains[1]) return '沒有第二條供水鏈';
   w.chains.length = 1;
@@ -304,9 +304,9 @@ function wspClick(inc, v) {
     v === 'r'
       ? wspAddRelay(inc, 'player')
       : v === 'd'
-        ? wspOpen2(inc, 'player')
+        ? wspTwinOpen(inc, 'player')
         : v === 'x'
-          ? wspClose2(inc)
+          ? wspTwinClose(inc)
           : v === 'w'
             ? wspWye(inc, 'player')
             : v === 'u'
@@ -345,7 +345,7 @@ function wspStep(inc, dt, first) {
   if (!first) return;
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) wspFltRoll(inc, s, first.cs, 1);
-  wspStepP3(inc, dt, first);
+  wspStepLdhTwin(inc, dt, first);
   if (inc.hooked) {
     // 供水管線爆管（越長越容易）、吸水點堵塞與水位下降
     if (w.burst > 0) {
@@ -405,7 +405,7 @@ function wspFltRoll(inc, s, cs, main) {
  * 大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場
  * @param {Incident} inc @param {number} dt @param {Unit} first
  */
-function wspStepP3(inc, dt, first) {
+function wspStepLdhTwin(inc, dt, first) {
   const w = wspOf(inc),
     ch = w.chains[0];
   // 帶 LDH 的車到場：佔水完成後約 45 秒改鋪大口徑供水帶（第二條鏈一起換）
@@ -425,7 +425,7 @@ function wspStepP3(inc, dt, first) {
     }
   }
   const c = w.chains[1];
-  if (c && !c.on && wspPump2(inc) >= 1) {
+  if (c && !c.on && wspTwinPumps(inc) >= 1) {
     c.hk = (c.hk || 0) - dt;
     if (c.hk <= 0) {
       c.on = 1;
@@ -501,7 +501,7 @@ function wspManage(inc, dt, mgr) {
       w.ivN = (w.ivN || 0) + 1;
     }
   }
-  if (mgr === 'off' && w.auto && inc.hooked) wspOffP3(inc, w);
+  if (mgr === 'off' && w.auto && inc.hooked) wspOffTune(inc, w);
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
     const use = effLines(inc) * LPS,
@@ -517,7 +517,7 @@ function wspManage(inc, dt, mgr) {
  * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈；水量充足但出水口不夠時改大轉小，水不夠時收回
  * @param {Incident} inc @param {WaterPlan} w
  */
-function wspOffP3(inc, w) {
+function wspOffTune(inc, w) {
   if (w.p3T > S.t) return;
   const use = effLines(inc) * LPS * wspWyeW(inc),
     inflow = inflowOf(inc),
@@ -526,10 +526,10 @@ function wspOffP3(inc, w) {
     !w.chains[1] &&
     inflow < use &&
     (wspDown(inc) || ch.relayN >= WS_RELAY_MAX || wspPumpN(inc) > ch.n + 1) &&
-    wspPick2(inc)
+    wspTwinPick(inc)
   ) {
     w.p3T = S.t + 30;
-    if (!wspOpen2(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
+    if (!wspTwinOpen(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
     return;
   }
   const outL = effLines(inc) >= pumpsOn(inc) * 2 && effLines(inc) < recLines(inc);

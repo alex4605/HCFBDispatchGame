@@ -2,7 +2,7 @@
 'use strict';
 
 // 圓形 clip（頭盔迷彩）
-function tacPClip2(g, x, y, rad, fn) {
+function tacPolClip(g, x, y, rad, fn) {
   g.save();
   g.beginPath();
   g.arc(x, y, rad, 0, TAU);

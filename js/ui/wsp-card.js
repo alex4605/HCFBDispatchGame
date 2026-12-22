@@ -28,11 +28,11 @@ function wspCardHTML(inc, use, cap, tac) {
     lv = down || (s.flt === 'dry' && !inc.hooked) ? 2 : (inc.hooked ? inflow : est) < use ? 1 : s.flt ? 1 : 0;
   // 每段供水線：最長一段的摩擦損失與餘壓（65 mm 雙線或 LDH 單線、目前流量）
   const c2 = w.chains[1],
-    est0 = Math.max(0, est - (inc.hooked ? wspSup2(inc) : 0)),
+    est0 = Math.max(0, est - (inc.hooked ? wspTwinSupply(inc) : 0)),
     hs = wspHoses(s.m),
     seg = Math.ceil(hs / Math.max(1, P)),
     qLine = (Math.max(est0, 1) * WS_LPM) / wspHN(ch.hose),
-    fl = seg * wspFL1(qLine, ch.hose),
+    fl = seg * wspLineLoss(qLine, ch.hose),
     res = WS_PUMP_P - fl,
     segLv = res < WS_RES_P ? 2 : res < WS_RES_P + 2 ? 1 : 0,
     chip = (t, c) => '<span class="wck"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</span>',
@@ -88,7 +88,7 @@ function wspCardHTML(inc, use, cap, tac) {
   if (c2) {
     const s2 = w.src[c2.src],
       sp2 = roles.sup2 || [],
-      lv2 = !s2 || s2.flt === 'dry' ? 2 : c2.on ? (wspPump2(inc) < 1 ? 2 : 0) : 1;
+      lv2 = !s2 || s2.flt === 'dry' ? 2 : c2.on ? (wspTwinPumps(inc) < 1 ? 2 : 0) : 1;
     row2 =
       chip('💧 ' + (s2 ? wspSrcName(s2) + ' ' + s2.m + ' m' : '—'), wspCol(s2 && s2.flt ? 2 : 0)) +
       link(lv2) +
@@ -98,7 +98,9 @@ function wspCardHTML(inc, use, cap, tac) {
     row2 +=
       link(lv2) +
       chip(
-        c2.on ? '送水 ' + wspLpm(wspSup2(inc)) + ' L/min' : '佔水中 約 ' + Math.max(0, Math.round(c2.hk || 0)) + ' 秒',
+        c2.on
+          ? '送水 ' + wspLpm(wspTwinSupply(inc)) + ' L/min'
+          : '佔水中 約 ' + Math.max(0, Math.round(c2.hk || 0)) + ' 秒',
         wspCol(lv2),
       );
   }
@@ -185,7 +187,7 @@ function wspCardHTML(inc, use, cap, tac) {
   // 進階：第二條鏈、大轉小、自來水公司
   if (c2) btn.push('<button ' + da + '="x">收回第二條供水鏈</button>');
   else if (ch.n && inc.hooked) {
-    const s2 = wspPick2(inc);
+    const s2 = wspTwinPick(inc);
     btn.push(
       '<button ' +
         da +

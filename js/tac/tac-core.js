@@ -435,7 +435,7 @@ const tacQN = (B, q) => (q.task === 'search' && q.hsr ? TAC_TASK.hsearch : tacTN
 const TAC_WET = { dcool: 1, confine: 1, attack: 1, sky: 1, hold: 1, trans: 1, guard: 1, hydro: 1, cover: 1, master: 1 };
 // 用水量較大的任務：占用兩條水線的流量
 /** @type {Record<string, number>} */
-const TAC_WET2 = { sky: 1 };
+const TAC_WET_HEAVY = { sky: 1 };
 // 門的開關：關上的門延燒與煙的流動都大幅降低（人員通過時會打開）
 /** @param {TacticalState} B @param {number} f @param {number} a @param {number} b */
 const tacDK = (B, f, a, b) => f * B.W * B.W + Math.min(a, b) * B.W + Math.max(a, b);

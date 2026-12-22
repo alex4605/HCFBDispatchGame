@@ -414,7 +414,7 @@ function tacLines(inc, B, dt) {
         radio(inc, '機關員', '關閉' + d.cs + '放下水線的出水口，改供' + q.cs + '。');
       }
     }
-    if (n >= L || (TAC_WET2[q.task] && n + 2 > L)) break;
+    if (n >= L || (TAC_WET_HEAVY[q.task] && n + 2 > L)) break;
     if (q.task === 'sky') {
       if (q.tmv || q.tside !== q.ws) continue;
       q.src = 'pump';
@@ -507,7 +507,7 @@ function tacLines(inc, B, dt) {
     }
     if (ln.src === 'sp') spN++;
     q.line = 1;
-    n += TAC_WET2[q.task] ? 2 : 1;
+    n += TAC_WET_HEAVY[q.task] ? 2 : 1;
     q.src = ln.src;
     q.len = ln.len;
     q.pf = ln.pf;

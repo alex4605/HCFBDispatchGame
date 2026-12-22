@@ -370,7 +370,7 @@ function drawDeptCivil(g, W, H, t) {
       pose: 'hold',
       badge: 'gold',
     });
-    hqDesk2(g, ex, 136, t);
+    hqDeskCivil(g, ex, 136, t);
   }
 }
 
