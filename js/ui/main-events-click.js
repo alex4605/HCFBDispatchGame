@@ -168,7 +168,7 @@ function handleRosterUnitClick(D, b) {
       trainFold(D.trbrief);
       ui();
     }
-    return true; // 戰術側欄的同一按鈕由 tac-view.js 處理
+    return true; // 戰術側欄的同一按鈕由 tac-click.js 處理
   }
   if (D.duty) {
     const uid2 = +D.duty;

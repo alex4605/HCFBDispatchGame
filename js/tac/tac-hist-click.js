@@ -68,7 +68,7 @@ function tacMob() {
   return isPhone();
 }
 
-// 歷史性案件按鈕點擊處理（供 tac-view.js 統一分派）
+// 歷史性案件按鈕點擊處理（供 tac-click.js 統一分派）
 function tacHistClick(inc, D) {
   if (!inc || !inc.tac) return false;
   if (D.thov) {
