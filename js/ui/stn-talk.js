@@ -37,6 +37,9 @@ function stnAfterLines(si) {
   return STN_LINES_AFTER[h.ck] || [];
 }
 
+/** 轄區剛有結果不好的案件：大家安靜一點，不開玩笑也不打電動 @param {number} si */
+const stnQuiet = (si) => stnAfterLines(si) === STN_LINES_AFTER.bad;
+
 /** 交誼廳、餐桌、值班台依實際狀況多出來的話題 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
 function stnTalkCtx(si, life, tag) {
   const hr = life.hr | 0,
@@ -77,6 +80,7 @@ function stnTalkCtx(si, life, tag) {
 /** 這個分隊此刻各類人會聊的話 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
 function stnTalkLines(si, life, tag) {
   if (tag === 'con') return stnConLines(si, life.con);
+  if (tag !== 'duty' && stnQuiet(si)) return STN_LINES_AFTER.bad;
   const o = [...(STN_LINES[tag] || [])];
   if (tag === 'dine') o.push(...STN_LINES_WHEN[stnMealHour(life) ? 'meal' : 'rest']);
   if (tag === 'duty') o.push(...STN_LINES_WHEN[life.mode === 'night' ? 'dutyNight' : 'dutyDay']);
@@ -85,6 +89,7 @@ function stnTalkLines(si, life, tag) {
 
 /** 這類人此刻的自言自語 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
 function stnMutter(si, life, tag) {
+  if (stnQuiet(si)) return STN_MUTTER_QUIET.map((s) => [s]);
   const o = [...(STN_MUTTER[tag] || [])];
   if (tag === 'sofa' || tag === 'dine') {
     const m = turnMorale(si);

@@ -115,6 +115,7 @@ const lines90 = (() => {
     o.after = A() === STN_LINES_AFTER.fire && !stnAfterLines(si + 1).length;
     h.repObj = null; o.after = o.after && !A().length;
     h.ok = 0; o.after = o.after && A() === STN_LINES_AFTER.bad;
+    o.quiet = stnTalkLines(si, { mode: 'day', hr: 12, m: 720 }, 'sofa') === STN_LINES_AFTER.bad && stnMutter(si, { mode: 'day', hr: 12, m: 720 }, 'gym').length === STN_MUTTER_QUIET.length;
     h.t = S.t - DAY_LEN; o.after = o.after && !A().length;
     S.stats.hist = old;
     // 看時段與場合
@@ -125,7 +126,7 @@ const lines90 = (() => {
     o.grave = ['lo', 'mid', 'hi'].every((m) => { const l = turnLines(m, { k: 'ohca' }, true, 12); return l.length > 2 && !l.some((s) => J.includes(s)); });
     o.kids = !!stnKidsAt(stnLayout(340, stnViewH(4), 1), [{ u: S.units[0], cx: 40, cy: 60, sz: { W: 20, L: 60 } }]) && stnKidsAt({}, []) === null;
     o.pure = JSON.stringify(S) === st;
-    o.ok = ['shape', 'uniq', 'long', 'turns', 'next', 'alone', 'gag', 'after', 'time', 'grave', 'kids', 'pure'].every((k) => o[k] === true);
+    o.ok = ['shape', 'uniq', 'long', 'turns', 'next', 'alone', 'gag', 'after', 'quiet', 'time', 'grave', 'kids', 'pure'].every((k) => o[k] === true);
     return o;
   })()`);
 })();

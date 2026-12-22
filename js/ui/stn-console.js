@@ -12,7 +12,7 @@ const stnConSeat = (L, s) => s[4] === 'desk' && s[3] === 'sit' && s[1] > L.desk.
 /** 此刻在玩哪一款；沒人玩時回傳空字串 @param {number} si @param {any} life @param {any[]} ready */
 function stnConNow(si, life, L, ready) {
   const { hr } = life;
-  if ((life.mode !== 'day' && life.mode !== 'gym') || life.tea) return '';
+  if ((life.mode !== 'day' && life.mode !== 'gym') || life.tea || stnQuiet(si)) return '';
   if (hr !== 12 && (hr < 18 || hr >= 22)) return '';
   const h = stnLifeHash(si, 'con' + (hr >> 1));
   if (h % 5 > 2 || !ready.some((s) => stnConSeat(L, s))) return '';
