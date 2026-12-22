@@ -50,8 +50,12 @@ function incBlockers(i) {
   if (gm && gm.length) out.push({ k: 'eq', l: '缺' + gm[0] });
   return out;
 }
+/** 進線案件數：清單標題與手機「案件」徽章共用；分隊例行外出不列在清單，也不計入 */
+function callsN() {
+  return S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
+}
 function callsHTML() {
-  const nAll = S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
+  const nAll = callsN();
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
   if (!nAll) out.push('<div class="sub cempty">目前無受理案件，待命監聽 119 進線中…</div>');
   // 依剩餘時間排序，但滑鼠停在列表上時凍結順序、平常每 2 秒才重排，避免點下去的瞬間換位

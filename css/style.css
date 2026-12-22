@@ -346,6 +346,16 @@ header .chip-traffic:hover b{text-decoration:underline}
 .mob-only{display:none}
 .hdr-extra{display:contents}
 .hq-grp{display:inline-flex;gap:6px}
+.hdr-more{display:contents}
+/* 桌面寬度放不下一整排時：名冊、ROE、說明、全螢幕收進 ☰ 選單，頂欄維持單排 */
+@media (max-width:1760px){
+ header{position:relative}
+ #btnMobMenu{display:inline-flex;order:1}
+ .hdr-more{display:none;position:absolute;top:calc(100% + 4px);right:14px;z-index:45;grid-template-columns:1fr 1fr;gap:6px;min-width:220px;padding:8px;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow-lg)}
+ #app.mob-menu-open .hdr-more{display:grid}
+}
+@media (max-width:1500px){#btnSfx .sfx-lbl,header .brand span{display:none}}
+@media (max-width:1180px){header .chip-score,header .chip-traffic{display:none}}
 
 /* ===== 手機版戰略指揮中心 UI Overhaul（<= 820px，桌面版完全不受影響） ===== */
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
@@ -373,6 +383,7 @@ header .chip-traffic:hover b{text-decoration:underline}
  .hdr-extra{display:none;position:fixed;top:calc(46px + env(safe-area-inset-top));right:8px;z-index:45;background:var(--pnl);border:1px solid var(--line2);border-radius:10px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.72);grid-template-columns:repeat(2,minmax(108px,1fr));gap:6px;min-width:236px}
  #app.mob-menu-open .hdr-extra{display:grid}
  .hdr-extra button{min-height:40px;font-size:12.5px;justify-content:center}
+ .hdr-more,#app.mob-menu-open .hdr-more{display:contents}
  .hq-grp{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
  /* 單視窗主區域：依底部導覽分頁只顯示單一全高工作區 */
  main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden}

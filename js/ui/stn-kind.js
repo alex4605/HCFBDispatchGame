@@ -29,10 +29,16 @@ function stnKindGym(kind) {
   return null;
 }
 
-/** 三樓右側：特搜的勤教室改成器材倉儲（集結貨櫃與支撐木材） */
-function stnKindBrief(kind) {
-  if (kind === 'usar') return ['特搜器材倉儲', stnRmCache];
-  return null;
+/** 特搜三樓左側隔成繩索訓練場與器材倉儲（L.cache），右側勤教室照常 */
+function stnKindLayout(L, kind) {
+  if (kind !== 'usar') return L;
+  const G = L.gym,
+    w = Math.round(G.w * 0.62);
+  L.cache = { x: G.x + w + 2, y: G.y, w: G.w - w - 2, h: G.h };
+  L.gym = { x: G.x, y: G.y, w, h: G.h };
+  L.door.gym = L.gym.x + w * 0.8;
+  L.door.cache = L.cache.x + L.cache.w * 0.7;
+  return L;
 }
 
 /** 門前路面：機場是機坪滑行道，港務是碼頭岸壁，其餘是一般道路 */
@@ -173,7 +179,7 @@ function stnRmBridge(g, R, c) {
 
 /** 特搜器材倉儲：集結貨櫃、支撐木材、棧板與破壞器材箱 */
 function stnRmCache(g, R) {
-  const cw = Math.min(30, R.w * 0.28);
+  const cw = (R.w - 16) / 2;
   for (let k = 0; k < 2; k++) {
     stnBox(g, R.x + 6 + k * (cw + 4), R.y + 13, cw, 16, k ? '#1d4ed8' : '#ea580c', 1);
     g.strokeStyle = 'rgba(0,0,0,.35)';
@@ -188,9 +194,14 @@ function stnRmCache(g, R) {
   // 支撐木材
   for (let j = 0; j < 5; j++) stnBox(g, R.x + 6, R.y + 34 + j * 3, R.w * 0.45, 2, '#a16207', 0.5);
   // 棧板上的器材箱
-  stnBox(g, R.x + R.w * 0.58, R.y + 34, R.w * 0.34, 16, '#57534e', 1);
-  for (let k = 0; k < 3; k++) stnBox(g, R.x + R.w * 0.6 + k * 9, R.y + 36, 7, 5, '#f97316', 1);
-  for (let k = 0; k < 3; k++) stnBox(g, R.x + R.w * 0.6 + k * 9, R.y + 43, 7, 5, '#16a34a', 1);
+  const px = R.x + R.w * 0.55,
+    pw = R.w * 0.45 - 6,
+    bw = (pw - 6) / 2;
+  stnBox(g, px, R.y + 34, pw, 16, '#57534e', 1);
+  for (let k = 0; k < 2; k++) {
+    stnBox(g, px + 2 + k * (bw + 2), R.y + 36, bw, 5, '#f97316', 1);
+    stnBox(g, px + 2 + k * (bw + 2), R.y + 43, bw, 5, '#16a34a', 1);
+  }
 }
 
 /** 港務消防隊的人力由港務公司自聘，不在本局人事編制：平面圖依車輛數估一班人力 */

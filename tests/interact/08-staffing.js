@@ -429,6 +429,12 @@ const stn75 = (() => {
     const idx = (n) => SPOT.findIndex((s) => s.n === n);
     o.kinds = ['機場', '港務一', '特一', '成德', '苓和'].map((n) => stnKind(idx(n)));
     o.gym = o.kinds.map((k) => (stnKindGym(k) || ['健身房'])[0]);
+    // 特搜三樓：訓練場、器材倉儲、勤教室並存且不重疊
+    const L = stnKindLayout(stnLayout(340, STN_H), 'usar');
+    o.usar =
+      L.gym.x + L.gym.w < L.cache.x && L.cache.x + L.cache.w <= L.brief.x && L.brief.w > 80 &&
+      L.door.gym < L.gym.x + L.gym.w && L.door.cache > L.cache.x &&
+      !stnKindLayout(stnLayout(340, STN_H), '').cache;
     const pc = stnCrew(idx('港務一'));
     o.port = [pc.staff, pc.on];
     o.ok =
@@ -436,7 +442,7 @@ const stn75 = (() => {
       o.kinds.join() === 'air,port,usar,hq,' &&
       new Set(o.gym).size === 5 &&
       pc.staff > 0 && pc.on > 0 &&
-      (stnKindBrief('usar') || [])[0] === '特搜器材倉儲';
+      o.usar;
     return o;
   })()`);
 })();
@@ -445,3 +451,22 @@ check(
   stn75.ok,
   stn75,
 );
+
+// 76. 手機「案件」徽章與案件清單標題是同一個數字：例行外出不計入
+const cnt76 = (() => {
+  const sb = createAppSandbox({ seed: 76 });
+  return sb.run(`(() => {
+    const o = {};
+    S.duties.push({ ...S.duties[0], id: 987601, rt: 1 }, { ...S.duties[0], id: 987602, rt: 1 });
+    const rt = S.duties.filter((d) => d.rt).length;
+    dirty();
+    ui();
+    o.badge = Number(document.getElementById('mobCallCnt').textContent) || 0;
+    o.head = Number((callsHTML().match(/ccnt">(\\d+)</) || [])[1]);
+    o.rt = rt;
+    o.all = S.inc.length + S.duties.length + (S.mr || []).length;
+    o.ok = o.rt >= 2 && o.badge === o.head && o.head === o.all - o.rt;
+    return o;
+  })()`);
+})();
+check('76. 手機案件徽章與案件清單標題數字一致，分隊例行外出不計入', cnt76.ok, cnt76);

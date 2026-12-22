@@ -308,6 +308,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 #toastStack{position:fixed;right:14px;bottom:16px;z-index:95;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(320px,calc(100vw - 28px))}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .toast{pointer-events:auto;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);padding:9px 12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:2px;animation:toastIn var(--dur-fast) var(--ease-out)}
+#toastStack.is-tac .toast{pointer-events:none}
 .toast.ok{border-color:var(--grn-line)}
 .toast.warn{border-color:var(--amb-line)}
 .toast.err{border-color:var(--red-line)}

@@ -134,7 +134,7 @@ function ui() {
   {
     const mc = $('mobCallCnt');
     if (mc) {
-      const cnt = S.inc.length + S.duties.length;
+      const cnt = callsN();
       const urg = S.inc.some((i) => i.req || !onScene(i).length);
       mc.hidden = !cnt;
       if (cnt) mc.textContent = cnt > 99 ? '99+' : String(cnt);

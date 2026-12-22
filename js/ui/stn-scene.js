@@ -24,7 +24,7 @@ function drawStnView() {
   const us = stnUnits(si);
   const st = stnState(si, us);
   const { C, D, Lr } = st;
-  const L = stnLayout(W, H);
+  const L = stnKindLayout(stnLayout(W, H), stnKind(si));
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
@@ -101,10 +101,10 @@ function drawStnView() {
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('三樓', 8, L.h3Y - 4.5);
-  const kg = stnKindGym(kind),
-    kb = stnKindBrief(kind);
+  const kg = stnKindGym(kind);
   room(L.gym, kg ? kg[0] : '健身房', kg ? kg[1] : stnRmGym, [L.door.gym], true);
-  room(L.brief, kb ? kb[0] : '勤教室', kb ? kb[1] : stnRmBrief, [L.door.brief], true);
+  if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
+  room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
   stnDrawDorm(g, L, P);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
