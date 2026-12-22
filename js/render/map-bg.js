@@ -24,10 +24,7 @@ function fit() {
   cam.y = (cell() * N - ch) / 2;
   clamp();
 }
-const bgc = document.createElement('canvas'),
-  bgx = bgc.getContext('2d');
-let bgScale = 0,
-  zoomT = 0; // zoomT：最後一次縮放時間，縮放中先拉伸舊底圖，停止後才重烤
+let zoomT = 0; // 最後一次縮放時間：縮放中先拉伸舊底圖，停止後才重畫（map-cache.js）
 function ctxSwap(n) {
   ctx = n;
 }
@@ -510,25 +507,6 @@ function airportDetail(x, y, k, px, py, c) {
     ctx.setLineDash([]);
   }
 }
-function bakeBG() {
-  const c = cell(),
-    px = Math.ceil(N * c);
-  if (px * dpr > 3600) {
-    bgScale = 0;
-    return false;
-  }
-  bgc.width = Math.round(px * dpr);
-  bgc.height = Math.round(px * dpr);
-  bgx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const g = ctx;
-  ctxSwap(bgx);
-  drawTerrain(c, 0, N - 1, 0, N - 1);
-  gridLines(c, 0, N - 1, 0, N - 1);
-  ctxSwap(g);
-  bgScale = c;
-  return true;
-}
-
 // 灌溉水圳：沿相鄰水圳格連線，遇道路畫成涵洞（短暗格）
 function drawCanal(x, y, px, py, c, r) {
   const w = Math.max(1, c * 0.09),

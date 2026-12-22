@@ -18,5 +18,6 @@ require('./interact/10-stn-daily');
 require('./interact/11-gear-talk');
 require('./interact/12-kind-refs');
 require('./interact/13-rep');
+require('./interact/14-map');
 
 summary();

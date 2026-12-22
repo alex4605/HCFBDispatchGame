@@ -47,19 +47,14 @@ function draw() {
     x1 = Math.min(N - 1, Math.ceil((cam.x + cw) / c));
   const y0 = Math.max(0, Math.floor(cam.y / c)),
     y1 = Math.min(N - 1, Math.ceil((cam.y + ch) / c));
-  if (bgScale !== c && (!bgScale || performance.now() - zoomT > 140) && !bakeBG()) bgScale = 0;
   // 現場模式：門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
   const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
   if (!mapSkyCached(c, fa)) {
-    if (bgScale) ctx.drawImage(bgc, 0, 0, N * c, N * c);
-    else if (!mapViewDraw(c)) {
-      drawTerrain(c, x0, x1, y0, y1);
-      gridLines(c, x0, x1, y0, y1);
-    }
+    const sharp = mapBaseDraw(c, x0, x1, y0, y1);
     mapSkyGround(c, x0, x1, y0, y1, fa);
-    mapSkyStore(c, fa);
+    mapSkyStore(c, fa, sharp);
   }
-  if (!bgScale) mapFlareDraw(c, x0, x1, y0, y1);
+  mapFlareDraw(c, x0, x1, y0, y1);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
   mapSignalsDraw(ctx, c, x0, x1, y0, y1);

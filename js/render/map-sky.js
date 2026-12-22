@@ -201,11 +201,11 @@ function mapSkyCached(c, fa) {
   }
   return false;
 }
-/** 鏡頭連續兩幀停在同一處才存，平移縮放途中不多花時間 */
-function mapSkyStore(c, fa) {
+/** 鏡頭連續兩幀停在同一處、底圖也已清楚才存，平移縮放途中不多花時間 */
+function mapSkyStore(c, fa, sharp) {
   const C = SKY_CACHE,
     pos = [c, cam.x, cam.y].join();
-  C.ok = C.last === pos;
+  C.ok = sharp && C.last === pos;
   C.last = pos;
   if (!C.ok) return;
   if (skc.width !== cv.width || skc.height !== cv.height) {
