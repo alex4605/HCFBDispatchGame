@@ -200,13 +200,7 @@ function tacSc4Task(inc, B, q, k, cl, dt) {
   }
 }
 function tacSc4Cush(inc, B, q, dt) {
-  let cSpd = q.vcfg && q.vcfg.cushSpd ? q.vcfg.cushSpd : 1,
-    cFire = q.vcfg && q.vcfg.cushFire ? 1 : 0;
-  for (const u of onScene(inc))
-    if (u.st === 'work' && u.vstats) {
-      if (u.vstats.cushSpd > cSpd) cSpd = u.vstats.cushSpd;
-      if (u.vstats.cushFire) cFire = 1;
-    }
+  const { spd: cSpd, fire: cFire } = tacCushBest(inc, q);
   q.wk += dt * cSpd;
   if (q.wk < 15) return;
   q.wk = 0;
@@ -554,7 +548,7 @@ function tacSc4LedgeDraw(g, G, B, vf, T) {
   if (!B.ledgeSc || vf >= B.F) return;
   for (const n of B.L.N) {
     const x = tacCel(B, vf, n.c);
-    if (!x.ledge || !(x.vic > 0) || !n.wins || !n.wins.length) continue;
+    if (!x.ledge || !n.wins || !n.wins.length) continue;
     const sd =
         n.wins.find((w) => B.sd[w] && B.sd[w].road && B.sd[w].big) ||
         n.wins.find((w) => B.sd[w] && B.sd[w].road) ||
@@ -564,6 +558,8 @@ function tacSc4LedgeDraw(g, G, B, vf, T) {
       px = w[0] + dv[0] * 14,
       py = w[1] + dv[1] * 14,
       sw = Math.sin(T * 3) * 2;
+    tacCushUnder(g, B, w[0] + dv[0] * 26, w[1] + dv[1] * 26, dv[0] ? Math.PI / 2 : 0, T);
+    if (!(x.vic > 0)) continue;
     if (x.ledge === 2) {
       g.strokeStyle = '#9a958a';
       g.lineWidth = 1.5;

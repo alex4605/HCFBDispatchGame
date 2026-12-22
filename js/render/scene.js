@@ -175,6 +175,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy);
     // 車輛
     scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
+    scOhca(g, inc, crew, c, X, Y, onMap);
     // 車輛警示燈地面光暈
     scBeaconGlow(g, crew, nf, c, X, Y);
     // 階段專屬作業特效

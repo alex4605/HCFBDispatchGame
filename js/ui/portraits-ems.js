@@ -217,7 +217,9 @@ function portraitEmsHTML(inc, opt) {
         art: dxA.art(),
       })
     : base;
-  const vs = (inc.pm && (inc.pm.vs2 || inc.pm.vs1)) || null;
+  // 生命徵象：只有 5G 即時串流或危急個案的無線電回報才看得到
+  const seen = vsShown(inc),
+    vs = seen && seen.v;
   const isCrit = isEmsCritical(inc);
   const fr = inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
 
@@ -230,14 +232,14 @@ function portraitEmsHTML(inc, opt) {
       ? '<span style="color:#f87171;font-weight:600">🚨 危急個案 · ' +
         (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : 'ALS 急救處置中') +
         '</span>'
-      : '<span style="color:#86efac;font-weight:600">✓ 生命徵象相對穩定 · ' +
+      : '<span style="color:#86efac;font-weight:600">✓ 一般個案 · ' +
         (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : '現場評估處置中') +
         '</span>';
 
   const subText =
     inc.rev && M
       ? '主訴：' + M.n + ' · 發現：' + sd.f + (sd.note ? '（' + sd.note + '）' : '') + '。'
-      : '依報案線索啟動救護處置流程，到場後回傳生命徵象並評估送醫醫院。';
+      : '依報案線索啟動救護處置流程，到場後評估並選擇送醫醫院。';
 
   const subCode = vs
     ? 'HR ' + (vs.hr || '—') + ' · Sp ' + (vs.sp || '—') + '%'

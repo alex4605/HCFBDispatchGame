@@ -301,6 +301,29 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     g.fillText(lab, x, ly);
     TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }
+  // 破壞救援中：油壓要從救助車拉動力管到事故車，電池式不必
+  for (const q of B.sq) {
+    const p = q.task === 'extr' && q.f >= 0 && !q.down ? rd.pos[q.u] : null;
+    if (!p || (q.ty !== 'resc' && !q.usar)) continue;
+    const x = tacCel(B, q.f, q.c),
+      ex = G.sx(0),
+      ey = G.ly(rd.wk.length ? rd.wk[0] : 0);
+    if (tacGearLv(B, q, 'cutter', null) === 0 && x) {
+      const px = G.sx(p.x),
+        py = G.ly(p.ln);
+      for (const [w, col] of [
+        [3, '#111827'],
+        [1.2, '#f59e0b'],
+      ]) {
+        g.strokeStyle = String(col);
+        g.lineWidth = Number(w);
+        g.beginPath();
+        g.moveTo(px, py);
+        g.quadraticCurveTo((px + ex) / 2, Math.max(py, ey) + G.lw * 0.45, ex, ey);
+        g.stroke();
+      }
+    }
+  }
   tacSkyRoadTop(g, W, G);
   // 上方：說明、範本、縮放；下方：防護狀態與風險等級
   g.textAlign = 'left';

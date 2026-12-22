@@ -396,6 +396,36 @@ function emsDxRead(inc, unitsOpt) {
   return { dx, read: mis ? mr[0] : dx, mis, rev: false, need: mr[2], src: medic ? 'tp' : 'emt' };
 }
 
+/** 現場有自家救護車且已開通 5G 遠距救護車：生命徵象即時串流到指揮中心 @param {any} inc */
+function vsStream(inc) {
+  return !!emsProtoEnsure().unlocked.tele5g && onScene(inc).some((u) => isAmb(u) && (u.st === 'work' || u.st === 'tx'));
+}
+/**
+ * 指揮中心看得到的生命徵象：5G 救護車即時串流；沒有 5G 時只有危急個案以無線電報過的那一組。只供顯示，零 rng() 呼叫
+ * @param {any} inc @returns {{ v: any, live: boolean } | null}
+ */
+function vsShown(inc) {
+  const pm = inc && inc.pm;
+  if (!pm) return null;
+  const v = pm.vs2 || pm.vs1;
+  if (v && vsStream(inc)) {
+    if (!v.hr) return { v, live: true };
+    // 監視器數字每兩秒小幅跳動
+    const k = Math.floor(S.t / 2),
+      j = (/** @type {number} */ i, /** @type {number} */ d) => Math.round((hsh(k, inc.id * 7 + i) * 2 - 1) * d),
+      bp = String(v.bp).split('/');
+    return {
+      v: Object.assign({}, v, {
+        hr: Math.max(1, v.hr + j(1, 2)),
+        sp: v.sp ? Math.min(100, v.sp + j(2, 1)) : v.sp,
+        bp: Math.max(1, (parseInt(bp[0]) || 0) + j(3, 2)) + '/' + Math.max(1, (parseInt(bp[1]) || 0) + j(4, 1)),
+      }),
+      live: true,
+    };
+  }
+  return pm.vsR ? { v: pm.vsR, live: false } : null;
+}
+
 /** 本案收縮壓（優先用現場量測） @param {Incident} inc */
 function emsCaseSbp(inc) {
   const pm = (inc && inc.pm) || {};

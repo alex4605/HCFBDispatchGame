@@ -144,7 +144,9 @@ function tacTicDraw(g, B, G, vf) {
     }
   }
   // 掃描線
-  g.fillStyle = 'rgba(0,0,0,.16)';
+  // 一般機型畫面較粗，高解析與個人型幾乎沒有掃描線
+  const lv = (q.vcfg && q.vcfg.ticLv) || 1;
+  g.fillStyle = 'rgba(0,0,0,' + (lv >= 3 ? 0.03 : lv === 2 ? 0.08 : 0.24) + ')';
   for (let y = G.by - 5; y < G.by + G.bh + 5; y += 4) g.fillRect(G.bx - 5, y, G.bw + 10, 1);
   // 十字與所在空間最高溫
   const c = tacCel(B, vf, q.c),
@@ -163,7 +165,11 @@ function tacTicDraw(g, B, G, vf) {
   g.textAlign = 'left';
   g.textBaseline = 'top';
   g.fillStyle = 'rgba(120,255,170,.95)';
-  g.fillText('TIC ' + q.cs + '　' + tacParam(B, c).temp + '°C', G.bx + 6, G.by + 6);
+  g.fillText(
+    (lv >= 3 ? '個人型 TIC ' : lv === 2 ? '高解析 TIC ' : 'TIC ') + q.cs + '　' + tacParam(B, c).temp + '°C',
+    G.bx + 6,
+    G.by + 6,
+  );
   g.restore();
 }
 /** 選取的小組正在濃煙裡（戴著面罩）：0～1 */

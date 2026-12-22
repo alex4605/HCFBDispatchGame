@@ -319,6 +319,7 @@
   "js/tac/tac-draw-lights.js",
   "js/tac/tac-draw-ops.js",
   "js/tac/tac-draw-crew.js",
+  "js/tac/tac-draw-gear.js",
   "js/tac/tac-draw-man.js",
   "js/tac/tac-draw-actors.js",
   "js/tac/tac-draw-stn.js",

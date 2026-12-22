@@ -194,11 +194,14 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           lat = moving ? ((i % 2) - 0.5) * fr * 1.1 : Math.sin(i * 2.1 + qun) * fr * 1.3;
         const ox = Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,
           oy = Math.sin(a) * (-i * fr * sp2) + Math.sin(a + Math.PI / 2) * lat + Math.sin(a) * gait * fr * 0.15;
-        const act =
+        let act =
           q.down || q.carry || q.psychCarry
             ? ''
             : tacSqAct(pr0, i, moving) ||
               (!moving && i === 0 && (q.task === 'idle' || q.task === 'station') ? 'radio' : '');
+        // 全組個人型熱顯像儀：每個人都在掃，不必一人看一人回報
+        if (act === 'radio' && i % 2 && !q.mil && q.vcfg && q.vcfg.ticLv >= 3 && tacSqAct(pr0, 0, moving) === 'search')
+          act = 'search';
         if (q.mil) {
           g.save();
           g.translate(p[0] + ox, p[1] + oy);
@@ -229,6 +232,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           kit: !isEms ? undefined : emsR === 'vol' ? 4 : emsR === 'als' ? 1 : i % 4,
           emsR,
           act,
+          gl: act ? tacGearLv(B, q, act, pr0) : undefined,
           t: T + i * 0.37 + qun * 0.11,
           pose:
             q.carry || q.psychCarry

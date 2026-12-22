@@ -199,3 +199,67 @@ check(
   city91.ok,
   city91,
 );
+
+const gear92 = (() => {
+  const sb = createAppSandbox({ seed: 11 });
+  return sb.run(`(() => {
+    paused = true;
+    const o = {};
+    // 記錄繪圖指令，比較各等級畫出來是否不同
+    const rec = (f) => {
+      const ops = [], grad = { addColorStop(a, b) { ops.push(a + b); } };
+      const g = new Proxy({}, {
+        get: (t, k) => (k in t ? t[k] : k === 'createRadialGradient' || k === 'createLinearGradient' ? (...a) => (ops.push(a.join()), grad)
+          : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { ops.push(String(k) + a.join()); }),
+        set: (t, k, v) => { ops.push(String(k) + '=' + v); t[k] = v; return true; },
+      });
+      f(g);
+      return ops.join('|');
+    };
+    const uniq = (a) => new Set(a).size === a.length;
+    o.prop = [['search', 4], ['spread', 2], ['cutter', 2], ['detect', 3]].every(([act, n]) =>
+      uniq(Array.from({ length: n }, (_, gl) => rec((g) => tacPProp(g, 7, act, 1.3, gl)))));
+    o.cush = uniq([0, 1, 2].map((l) => rec((g) => tacCushDraw(g, 0, 0, 0, 1, l, 1)))) &&
+      rec((g) => tacCushDraw(g, 0, 0, 0, 0.3, 0, 1)) !== rec((g) => tacCushDraw(g, 0, 0, 0, 1, 0, 1));
+    // 等級來自車輛改造
+    const u16 = S.units.find((u) => u.code === '16'), q = { ty: 'resc', f: -1, c: 0, u: u16.id, vcfg: { ticLv: 3, elecTool: 1, standoffSpec: 1, identMult: 1.8 } }, B = {};
+    const lv = (v, a, pr, x) => tacGearLv(B, Object.assign({}, q, { vcfg: Object.assign({}, q.vcfg, v) }, x || {}), a, pr), id = { l: '化災偵檢' };
+    o.lv = lv({}, 'search') === 3 && lv({}, 'spread') === 1 && lv({ elecTool: 0 }, 'spread') === 0 && lv({ elecTool: 0 }, 'spread', null, { ty: 'eng' }) === undefined &&
+      lv({}, 'detect', id) === 2 && lv({ standoffSpec: 0 }, 'detect', id) === 1 && lv({ standoffSpec: 0, identMult: 1 }, 'detect', id) === 0;
+    // 地圖現場 OHCA：徒手壓胸與 LUCAS 不同，ROSC 後機器停下；不動模擬
+    const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a);
+    const amb = S.units.find((u) => isAmb(u) && u.tp) || S.units.find((u) => isAmb(u));
+    const mk = (pm) => { const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm }); i.log = []; S.inc = [i]; amb.inc = i.id; amb.st = 'work'; amb.at = S.t - 9; amb.x = i.ax; amb.y = i.ay; amb.path = []; i.rev = 1; reindex(); return i; };
+    const i1 = mk({ ohca: true, als: true, cc: 24 }), st0 = JSON.stringify(S);
+    const dr = () => rec((g) => scOhca(g, i1, onScene(i1), 84, (x) => x * 84, (y) => y * 84, false));
+    const vs0 = amb.vstats;
+    amb.vstats = Object.assign({}, vs0, { lucasOn: 0 }); const man = dr();
+    amb.vstats = Object.assign({}, vs0, { lucasOn: 1 }); const mach = dr();
+    i1.pm.ohcaRosc = 1; const rosc = dr(); i1.pm.ohcaRosc = 0;
+    amb.vstats = vs0;
+    o.lucas = man.length > 200 && uniq([man, mach, rosc]) && JSON.stringify(S) === st0;
+    // 生命徵象：非危急不顯示不報；危急報過才看得到；5G 即時顯示
+    const P = emsProtoEnsure().unlocked; delete P.tele5g;
+    const bls = mk({ cc: MED.findIndex((m) => m.lv === 0 && !m.dead), ohca: false, als: false });
+    const D = Object.assign({}, KIND[bls.k]), html = (i) => dMedRescue(i, D) + portraitEmsHTML(i);
+    medReports(bls, '初步評估', amb);
+    o.hid = !!bls.pm.vs1 && vsShown(bls) === null && !html(bls).includes('HR ') && html(bls).includes('非危急不另回報') && !bls.log.some((e) => /HR \\d/.test(e.s));
+    P.tele5g = 1;
+    const seed0 = JSON.stringify(S), h5 = html(bls);
+    o.live = vsShown(bls).live && h5.includes('5G 即時') && h5.includes('HR ') && JSON.stringify(S) === seed0;
+    amb.st = 'go'; o.leave = vsShown(bls) === null; amb.st = 'work';
+    delete P.tele5g;
+    const cr = mk({ cc: MED.findIndex((m) => m.lv === 1), ohca: false, als: true });
+    medReports(cr, '初步評估', amb);
+    o.crit0 = vsShown(cr) === null && html(cr).includes('危急個案會以無線電回報');
+    medReports(cr, '車內照護', amb);
+    o.crit1 = cr.log.some((e) => e.s.includes('危急個案：') && e.s.includes('HR ')) && html(cr).includes('無線電回報') && html(cr).includes('HR ' + cr.pm.vsR.hr);
+    o.ok = ['prop', 'cush', 'lv', 'lucas', 'hid', 'live', 'leave', 'crit0', 'crit1'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '92. 手持器材各等級在現場看得出差別（熱顯像、破壞器材、光譜儀、氣墊、LUCAS）；生命徵象平常不顯示、危急才報、5G 救護車即時顯示',
+  gear92.ok,
+  gear92,
+);

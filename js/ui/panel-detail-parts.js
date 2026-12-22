@@ -228,33 +228,41 @@ function dMedRescue(inc, d) {
   if (!d.w && (d.cls === '救護' || d.carry || d.cls === '救助')) {
     if (!(d.cls === '救助' || d.tac) && inc.pm.cc !== undefined) {
       const M = MED[inc.pm.cc],
-        v1 = inc.pm.vs1,
-        v2 = inc.pm.vs2;
+        vs = vsShown(inc);
       const als = inc.pm.als || inc.need.some((gg) => gg.als);
       const hasALS = onScene(inc).some((u) => (u.st === 'work' || u.st === 'tx') && isAmb(u) && u.tp);
       const hf = hospFor(inc.ax, inc.ay, inc),
         hb = hf.h;
       h += fh('vital', '生命徵象', 1);
-      const row = (v, lb) =>
-        v
-          ? '<div class="row" style="padding:2px 0"><span class="mono" style="color:var(--fg2)">' +
-            lb +
-            '</span><span class="mono">BT ' +
-            v.bt +
-            '　HR ' +
-            (v.hr || '—') +
-            '　BP ' +
-            v.bp +
-            '　SpO₂ ' +
-            (v.sp || '—') +
-            (v.etco2 ? '　ETCO₂ ' + v.etco2 : '') +
-            '　AVPU ' +
-            v.av +
-            '</span></div>'
-          : '<div class="sub">' + lb + '：尚未測量</div>';
+      if (vs) {
+        const v = vs.v;
+        h +=
+          '<div class="row" style="padding:2px 0"><span class="mono" style="color:' +
+          (vs.live ? 'var(--grn)' : 'var(--fg2)') +
+          '">' +
+          (vs.live ? '● 5G 即時' : '無線電回報') +
+          '</span><span class="mono">BT ' +
+          v.bt +
+          '　HR ' +
+          (v.hr || '—') +
+          '　BP ' +
+          v.bp +
+          '　SpO₂ ' +
+          (v.sp || '—') +
+          (v.etco2 ? '　ETCO₂ ' + v.etco2 : '') +
+          '　AVPU ' +
+          v.av +
+          '</span></div>';
+      } else
+        h +=
+          '<div class="sub">' +
+          (vsStream(inc)
+            ? '5G 已連線，等待第一組量測'
+            : M.lv >= 1 || isEmsCritical(inc)
+              ? '尚未回報，危急個案會以無線電回報'
+              : '由現場救護員掌握，非危急不另回報（研發「5G 遠距救護車」後可即時顯示）') +
+          '</div>';
       const sdx = emsShownDx(inc);
-      h += row(v1, '第一組');
-      h += row(v2, inc.pm.ohcaRosc ? 'ROSC 回傳' : '第二組');
       h +=
         '<div class="kv" style="grid-template-columns:repeat(1,minmax(0,1fr))">' +
         '<div><b>主訴</b>' +

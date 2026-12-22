@@ -205,17 +205,17 @@ function tacManBody(g, r, col, opt) {
   if (haz) {
     tacPHaz(g, r, haz, { step, pose, t });
     if (armor) tacPArmor(g, r, armor, '#facc15');
-    tacPProp(g, r, act, t);
+    tacPProp(g, r, act, t, opt.gl);
     return;
   }
   if (role === 'tcert') {
     tacManTcert(g, r, { pose, step, t });
-    tacPProp(g, r, act, t);
+    tacPProp(g, r, act, t, opt.gl);
     return;
   }
   if (role === 'ems') {
     tacManEms(g, r, gs, { pose, step, t, kit: act ? undefined : opt.kit, armor, stab, rookie, emsR: opt.emsR || '' });
-    tacPProp(g, r, act, t);
+    tacPProp(g, r, act, t, opt.gl);
     return;
   }
   // ---- 滅火編組（消防衣帽鞋）／救助編組（救助服＋救助盔）／菜鳥（固定訓練裝） ----
@@ -368,7 +368,7 @@ function tacManBody(g, r, col, opt) {
       g.fill();
     }
   }
-  tacPProp(g, r, act, t);
+  tacPProp(g, r, act, t, opt.gl);
 }
 
 // 救護人員：只依救護裝備線變化；RTF／精神急症高危現場另顯示防刺背心或防彈衣

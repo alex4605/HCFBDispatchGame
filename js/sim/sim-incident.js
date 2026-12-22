@@ -558,6 +558,7 @@ function stepOhcaState(inc, dt, first) {
       inc.pm.ohcaStage = 'rosc';
       inc.pm.roscVs = rv;
       inc.pm.vs2 = rv;
+      inc.pm.vsR = rv;
       const cs = (emsList[0] && emsList[0].cs) || (first && first.cs) || '現場';
       radio(
         inc,
@@ -581,9 +582,12 @@ function medReports(inc, nm, first) {
     const M = MED[inc.pm.cc];
     const emsQuiet = isEmsCase(inc);
     const crit = isEmsCritical(inc);
+    // 只有危急個案以無線電報生命徵象；其餘由救護員自行掌握（開通 5G 救護車後指揮中心可即時看到）
+    const vsCall = !emsQuiet && !!(crit || inc.pm.ohca || inc.pm.als || M.lv >= 1);
     if (nm === '初步評估' && !inc.pm.vs1) {
       inc.pm.vs1 = vsOf(M, 0, 0);
-      if (!emsQuiet) {
+      if (vsCall) {
+        inc.pm.vsR = inc.pm.vs1;
         radio(
           inc,
           first.cs,
@@ -599,6 +603,8 @@ function medReports(inc, nm, first) {
             inc.pm.vs1.av +
             '。',
         );
+      }
+      if (!emsQuiet) {
         const sd = emsShownDx(inc);
         radio(inc, first.cs, '主要發現：' + sd.f + '，主懷疑 ' + sd.imp + '。');
       }
@@ -620,7 +626,8 @@ function medReports(inc, nm, first) {
               1,
               onScene(inc).some((u) => isAmb(u) && u.tp),
             );
-      if (!emsQuiet) {
+      if (vsCall) {
+        inc.pm.vsR = inc.pm.vs2;
         radio(
           inc,
           first.cs,
@@ -650,6 +657,7 @@ function medReports(inc, nm, first) {
             if (crit && !inc.fl.hospPre && !(M && /情緒危機/.test(M.n + M.imp))) {
               inc.fl.hospPre = 1;
               const vs = inc.pm.roscVs || inc.pm.vs2 || inc.pm.vs1;
+              inc.pm.vsR = vs;
               const etaSec = bp2.length / (CODE['91'] ? CODE['91'].s : 4);
               const etaMin = Math.max(2, Math.min(18, Math.round(etaSec / 3.5)));
               const hospNm = hb2 ? hb2.n : '後送醫院';

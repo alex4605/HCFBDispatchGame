@@ -205,7 +205,8 @@ function tacSqAct(pr, i, moving) {
   return a;
 }
 // 作業動作的手持器材／特效（畫在頭部之後，面向 +x）
-function tacPProp(g, r, act, t) {
+/** @param {number} [gl] 器材等級（見 tacGearLv） */
+function tacPProp(g, r, act, t, gl) {
   if (!act) return;
   t = t || 0;
   const lw = (v) => Math.max(0.5, r * v);
@@ -460,12 +461,15 @@ function tacPProp(g, r, act, t) {
       g.fill();
       g.restore();
     }
-    g.strokeStyle = '#111827';
-    g.lineWidth = lw(0.1);
-    g.beginPath();
-    g.moveTo(r * 0.8, r * 0.2);
-    g.quadraticCurveTo(r * 0.1, r * 1.1, -r * 1.3, r * 1.0);
-    g.stroke();
+    if (gl !== undefined) tacPJawsPow(g, r, t, gl);
+    else {
+      g.strokeStyle = '#111827';
+      g.lineWidth = lw(0.1);
+      g.beginPath();
+      g.moveTo(r * 0.8, r * 0.2);
+      g.quadraticCurveTo(r * 0.1, r * 1.1, -r * 1.3, r * 1.0);
+      g.stroke();
+    }
     // 擴張時鈑金變形的應力線／剪斷瞬間碎屑
     if (act === 'spread') {
       g.strokeStyle = 'rgba(226,232,240,' + (op * 1.2).toFixed(2) + ')';
@@ -517,24 +521,7 @@ function tacPProp(g, r, act, t) {
     g.stroke();
   } // 油壓管
   else if (act === 'search') {
-    // 熱顯像儀＋掃描光錐
-    const k = Math.sin(t * 2.6),
-      hx = r * 1.25,
-      hy = -r * (0.25 + k * 0.55);
-    const gr = g.createRadialGradient(hx, hy, r * 0.2, hx, hy, r * 4);
-    gr.addColorStop(0, 'rgba(253,224,71,.22)');
-    gr.addColorStop(1, 'rgba(253,224,71,0)');
-    g.fillStyle = gr;
-    g.beginPath();
-    g.moveTo(hx, hy);
-    g.arc(hx, hy, r * 4, k * 0.5 - 0.35, k * 0.5 + 0.35);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#f59e0b';
-    scRR(g, hx - r * 0.1, hy - r * 0.18, r * 0.42, r * 0.36, r * 0.08);
-    g.fill();
-    g.fillStyle = '#0f172a';
-    g.fillRect(hx + r * 0.22, hy - r * 0.1, r * 0.1, r * 0.2);
+    tacPTic(g, r, t, gl === undefined ? 1 : gl);
   } else if (act === 'aid') {
     // 胸外按壓節奏：綠色脈動環
     const k = Math.abs(Math.sin(t * 9));
@@ -543,7 +530,8 @@ function tacPProp(g, r, act, t) {
     g.beginPath();
     g.arc(r * 1.3, 0, r * (0.25 + k * 0.25), 0, TAU);
     g.stroke();
-  } else if (act === 'detect') {
+  } else if (act === 'detect' && gl !== undefined) tacPSpec(g, r, t, gl);
+  else if (act === 'detect') {
     g.fillStyle = '#1f2937';
     scRR(g, r * 1.05, -r * 0.32, r * 0.46, r * 0.4, r * 0.08);
     g.fill();
