@@ -207,6 +207,7 @@
   "js/render/scene-special.js",
   "js/ui/panels.js",
   "js/ui/idle-talk.js",
+  "js/ui/turnout-talk.js",
   "js/ui/hq-cc-view.js",
   "js/ui/hq-amb.js",
   "js/ui/stn-view.js",

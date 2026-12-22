@@ -399,7 +399,8 @@ function stnBlit(g, key, x, y, w, h, fn) {
     fn(cg);
     STN_BMP.set(k, c);
   }
-  g.drawImage(c, x, y, w, h);
+  // 以點陣的實際大小貼回，邊長有小數時才不會被縮放變糊
+  g.drawImage(c, x, y, c.width / d, c.height / d);
 }
 
 /** 停在車位的車：戰術模式同款車輛圖（車頭朝上、在隊時警示燈不亮）；新式車接廢氣排除管 */

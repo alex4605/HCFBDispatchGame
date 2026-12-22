@@ -511,7 +511,8 @@ function drawCCView() {
   }
 
   ccDrawAmb(g, W, midX, sortedInc, t);
-  ccDrawTalk(g, W, cc, sortedInc, dCols, dRows, midX, rightCx, nRows, t);
+  if (!ccDrawDispatch(g, W, cc, sortedInc, dCols, dRows, midX, t))
+    ccDrawTalk(g, W, cc, sortedInc, dCols, dRows, midX, rightCx, nRows, t);
 
   // 底部狀態列
   g.fillStyle = 'rgba(12,15,20,.9)';

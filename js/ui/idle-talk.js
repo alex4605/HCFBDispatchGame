@@ -64,8 +64,8 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
   return a > 0.02 ? { x: p[0], y: p[1], s, a } : null;
 }
 
-/** 畫一個泡泡：在人頭上方，超出畫面時往內收；太靠上緣時改畫在下方 */
-function talkDraw(g, b, W, sz, gap) {
+/** 畫一個泡泡：在人頭上方，超出畫面時往內收；太靠上緣時改畫在下方。used 記錄已畫的泡泡，重疊時往上錯開 */
+function talkDraw(g, b, W, sz, gap, used) {
   if (!b) return;
   g.save();
   g.globalAlpha = b.a;
@@ -73,9 +73,17 @@ function talkDraw(g, b, W, sz, gap) {
   const w = g.measureText(b.s).width + sz * 1.2,
     h = sz * 1.75,
     x = Math.max(3, Math.min(W - w - 3, b.x - w / 2)),
-    up = b.y - gap - h > 2,
-    y = up ? b.y - gap - h : b.y + gap,
-    tip = Math.max(x + 5, Math.min(x + w - 5, b.x));
+    up = b.y - gap - h > 2;
+  let y = up ? b.y - gap - h : b.y + gap;
+  if (used) {
+    for (let n = 0; n < 4; n++) {
+      const r = used.find((q) => x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] + 1 && y + h + 1 > q[1]);
+      if (!r) break;
+      y = up && r[1] - h - 2 > 2 ? r[1] - h - 2 : r[1] + r[3] + 2;
+    }
+    used.push([x, y, w, h]);
+  }
+  const tip = Math.max(x + 5, Math.min(x + w - 5, b.x));
   g.fillStyle = 'rgba(0,0,0,.35)';
   scRR(g, x + 0.8, y + 1, w, h, h * 0.35);
   g.fill();

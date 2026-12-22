@@ -653,3 +653,51 @@ check(
   say81.ok,
   say81,
 );
+
+// 82. 收到派遣的對話與整裝碎碎念：四句依序、同案只報一次；士氣低抱怨多、士氣高玩笑與熱血多、平穩時少；重大傷病不開玩笑
+const turn82 = (() => {
+  const sb = createAppSandbox({ seed: 82 });
+  return sb.run(`(() => {
+    const o = {};
+    const inc = spawnK({ k: 'mfire' });
+    const st = JSON.stringify(S);
+    const said = [];
+    const mk = (i) => ({ l: dispStnLines(i, 'mid') });
+    for (let t = 0; t < 30; t += 0.1) {
+      const c = dispChatNow('t82', t, [inc], mk);
+      if (c && said[said.length - 1] !== c.who + c.s) said.push(c.who + c.s);
+    }
+    o.said = said;
+    o.seq = said.length === 4 && /^0我們收到派遣了/.test(said[0]) && /^1.*什麼案件/.test(said[1]) &&
+      said[2].includes(KIND.mfire.n) && /^1好的/.test(said[3]);
+    // 地址還沒確認時不能先講出來
+    const hid = { ...inc, rev: 0, train: 0, addr: '祕密路9號', addrAt: 1e9, t0: S.t };
+    o.hide = !dispCaseTxt(hid).includes('祕密路') && dispCaseTxt({ ...hid, addrAt: undefined }).includes('祕密路');
+    const spk = [1, 2, 3].map((i) => ({ id: i + '|0', uid: i, x: i * 40, y: 0 }));
+    const cnt = (m) => {
+      let n = 0;
+      for (let t = 0; t < 300; t += 0.5) n += turnTalkNow('m' + m, t, spk, m, () => turnLines(m, inc, false, 10), '').length;
+      return n;
+    };
+    o.n = ['lo', 'mid', 'hi'].map(cnt);
+    o.freq = o.n[0] > o.n[1] * 2.5 && o.n[2] > o.n[1] * 2;
+    o.mood = turnMood(30) === 'lo' && turnMood(60) === 'mid' && turnMood(85) === 'hi';
+    const JOKE = /飲料|左腳|腿短|中樂透|帽子|偷看牌/;
+    o.joke = turnLines('hi', inc, false, 10).some((s) => JOKE.test(s)) && !turnLines('hi', { k: 'collapse' }, false, 10).some((s) => JOKE.test(s));
+    // 上車後泡泡改由車頭冒出
+    const cab = [{ id: 'cab1', uid: 1, x: 5, y: 7 }];
+    let hit = 0;
+    for (let t = 0; t < 60; t += 0.5) {
+      turnTalkNow('c', t, t % 2.6 < 1 ? [spk[0]] : cab, 'lo', () => ['哎'], '').forEach((b) => { if (b.x === 5 && b.y === 7) hit++; });
+    }
+    o.cab = hit > 5;
+    o.pure = JSON.stringify(S) === st;
+    o.ok = ['seq', 'hide', 'freq', 'mood', 'joke', 'cab', 'pure'].every((k) => o[k]);
+    return o;
+  })()`);
+})();
+check(
+  '82. 出勤對話：收到派遣四句依序且同案只報一次、未確認地址不外洩；碎碎念依士氣增減、重大案件不開玩笑',
+  turn82.ok,
+  turn82,
+);

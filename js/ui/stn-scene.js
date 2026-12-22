@@ -157,7 +157,8 @@ function drawStnView() {
       cloth: w.sub ? 'sub' : undefined,
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
-  else stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
+  if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) && !lead)
+    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
 }
 
 function stnDrawRoad(g, W) {

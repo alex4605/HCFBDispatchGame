@@ -130,7 +130,18 @@ function stnPlan(L, us, C, D, F, life, bays) {
       }
       // 救護車第三人是役男：穿役男服、不著消防衣
       const sub = !!u.sub && i === hooks[bi].length - 1;
-      walkers.push({ x, y, a, gear: sub || duty ? 0 : gear, walk, i: i + u.id, kit: stnKitOf(u, i), sub });
+      walkers.push({
+        id: duty ? '' : u.id + '|' + i,
+        uid: u.id,
+        x,
+        y,
+        a,
+        gear: sub || duty ? 0 : gear,
+        walk,
+        i: i + u.id,
+        kit: stnKitOf(u, i),
+        sub,
+      });
     });
   });
   return { ready, beds, isVac, sleepIdx, hooks, taken, walkers };
