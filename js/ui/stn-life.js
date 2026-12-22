@@ -234,6 +234,12 @@ function stnVols(si, life) {
   return out;
 }
 
+/** 看消防車的小朋友站在哪台車旁邊 @returns {number[] | null} */
+function stnKidsAt(L, bays) {
+  const b = bays.find((x) => stnUnitWhere(x.u) === 'home') || bays[0];
+  return b ? [Math.min(L.W - 20, b.cx + b.sz.W / 2 + 7), b.cy + 8] : null;
+}
+
 /** 畫洽公民眾：站在洽公窗口，旁邊一個說明事由的小標籤；帶小朋友的在車庫看車，送點心的手上拎一箱 */
 function stnDrawVisitor(g, L, bays, v, t) {
   const R = L.desk;
@@ -249,10 +255,9 @@ function stnDrawVisitor(g, L, bays, v, t) {
   let px = R.x + 10,
     py = R.y + 18;
   if (v.k === 'kids') {
-    const b = bays.find((x) => stnUnitWhere(x.u) === 'home') || bays[0];
-    if (!b) return;
-    px = Math.min(L.W - 20, b.cx + b.sz.W / 2 + 7);
-    py = b.cy + 8;
+    const at = stnKidsAt(L, bays);
+    if (!at) return;
+    [px, py] = at;
     stnPerson(g, px, py, Math.PI, { i: 11, t, col });
     for (let k = 0; k < v.kids; k++) {
       g.save();

@@ -651,9 +651,9 @@ const say81 = (() => {
     const heard = [];
     for (let t = 0; t < 600; t += 1) { const b = talkNow('t81b', t, [{ x: 0, y: 0, tag: 'a' }], () => many, 1); if (b && heard[heard.length - 1] !== b.s) heard.push(b.s); }
     o.vary = heard.length > 40 && heard.every((s, i) => !heard.slice(Math.max(0, i - 8), i).includes(s));
-    o.dup = [STN_TALK_ADD, CC_TALK_ADD, HQ_OFF_TALK].every((T) => Object.values(T).every((l) => new Set(l.map((x) => x[0])).size === l.length)) && Object.values(TAC_SAY).every((l) => new Set(l).size === l.length);
+    o.dup = [STN_LINES, STN_LINES_WHEN, STN_LINES_VISIT, STN_LINES_AFTER, CC_LINES, HQ_OFF_TALK].every((T) => Object.values(T).every((l) => new Set(l.map((x) => x[0])).size === l.length)) && Object.values(TAC_SAY).every((l) => new Set(l).size === l.length);
     o.pure = JSON.stringify(S) === st;
-    const src = [stnTalkCtx, turnMore, ccTalkCtx, hqTalkCtx, tacSayCtx, tacChatMore, stnDrawTalk, stnTalkLines, talkNow, hqDrawTalk, ccDrawTalk, hqOffWalk, stnAmbWalk].map(String).join('');
+    const src = [stnTalkCtx, stnAfterLines, stnGags, turnLines, ccTalkCtx, hqTalkCtx, tacSayCtx, tacChatMore, stnDrawTalk, stnTalkLines, talkNow, hqDrawTalk, ccDrawTalk, hqOffWalk, stnAmbWalk].map(String).join('');
     o.noRng = !/\\brng\\(/.test(src);
     o.ok = !o.bad.length && o.kinds > 40 && ['fire', 'road', 'chat', 'gone', 'lines', 'place', 'tired', 'vary', 'dup', 'pure', 'noRng'].every((k) => o[k]);
     return o;

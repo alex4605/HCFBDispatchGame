@@ -1,9 +1,9 @@
 // 俯視圖的閒聊泡泡：分隊、局本部各科室、指揮中心共用
-// 純畫面：用現實時間與雜湊選人選句，不讀寫存檔、不用模擬亂數；一段對話約 10 秒（一人說、旁邊的人回）
+// 純畫面：用現實時間與雜湊選人選句，不讀寫存檔、不用模擬亂數；兩個人輪流講，一句 5 秒、一段兩到四句
 'use strict';
 
-const TALK_PER = 10; // 一段對話的長度（秒）
-const TALK_A = 4.2; // 第一句顯示到幾秒；之後換回話
+const TALK_SAY = 5; // 一句話的長度（秒，含換人的空檔）
+const TALK_PER = TALK_SAY * 2; // 一輪（一問一答）的長度；三、四句的對話佔兩輪
 /** 各畫面目前的對話 @type {Map<string, any>} */
 const TALK_CUR = new Map();
 
@@ -20,16 +20,15 @@ function talkHash(s) {
  * @param {string} key 畫面代號（換分隊、換科室就是不同代號）
  * @param {number} t 秒
  * @param {Array<{ x: number, y: number, tag: string, rm?: string, to?: string }>} spk 可以說話的人；rm 相同才會互相回話，有 to 時只由那一類人回話
- * @param {(tag: string) => string[][]} lines 某類人可說的對話：[一句] 或 [一句, 回話]
+ * @param {(tag: string) => string[][]} lines 某類人可說的對話：一句，或兩人輪流的二到四句
  * @param {number} [rate] 有人說話的比例
  * @returns {{ x: number, y: number, s: string, a: number } | null}
  */
 function talkNow(key, t, spk, lines, rate = 0.8) {
-  const slot = Math.floor(t / TALK_PER),
-    ph = t - slot * TALK_PER;
+  const slot = Math.floor(t / TALK_PER);
   let c = TALK_CUR.get(key);
-  if (!c || c.slot !== slot) {
-    c = { slot, ln: null, said: c ? c.said : [] };
+  if (!c || slot < c.slot || slot >= c.slot + c.n) {
+    c = { slot, n: 1, ln: null, said: c ? c.said : [], at: [] };
     TALK_CUR.set(key, c);
     const h = talkHash(key + '|' + slot);
     if (spk.length && (h % 1000) / 1000 < rate) {
@@ -45,24 +44,25 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
         }
       }
       const all = lines(A.tag).filter((l) => l.length === 1 || mate),
-        fresh = all.filter((l) => !c.said.includes(l[0])),
-        pool = fresh.length ? fresh : all.filter((l) => l[0] !== c.said[0]);
+        // 台詞少的場合只避開最近講過的七成，才不會全部都算講過
+        recent = c.said.slice(0, Math.max(1, Math.floor(all.length * 0.7))),
+        pool = all.filter((l) => !recent.includes(l[0]));
       if (pool.length) {
         c.ln = pool[talkHash(key + '#' + slot) % pool.length];
-        c.said = [c.ln[0], ...c.said].slice(0, 8);
-        c.pA = [A.x, A.y];
-        c.pB = mate ? [mate.x, mate.y] : null;
+        c.n = Math.ceil(c.ln.length / 2);
+        c.said = [c.ln[0], ...c.said].slice(0, 12);
+        c.at = [A, mate].map((p) => p && [p.x, p.y]);
       }
     }
   }
   if (!c.ln) return null;
-  const second = ph >= TALK_A + 0.2;
-  const s = c.ln[second ? 1 : 0],
-    p = second ? c.pB : c.pA;
+  const ph = t - c.slot * TALK_PER,
+    k = Math.floor(ph / TALK_SAY),
+    s = c.ln[k],
+    p = c.at[k % 2];
   if (!s || !p || !spk.some((q) => Math.abs(q.x - p[0]) < 4 && Math.abs(q.y - p[1]) < 4)) return null;
-  const e = second ? ph - TALK_A - 0.2 : ph,
-    end = second ? TALK_PER - TALK_A - 1.2 : TALK_A;
-  const a = Math.min(1, e / 0.25, (end - e) / 0.4);
+  const e = ph - k * TALK_SAY,
+    a = Math.min(1, e / 0.25, (TALK_SAY - 0.7 - e) / 0.4);
   return a > 0.02 ? { x: p[0], y: p[1], s, a } : null;
 }
 

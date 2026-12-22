@@ -279,6 +279,19 @@ function tacVeh(g, u, T, L, W, mv) {
       g.lineTo(hl - noseL * 0.22, sy * hw * 0.3);
     }
     g.stroke();
+    // Lv.3 引擎蓋上的 119（從車前方看是正的）
+    const n119 = Math.min(noseL * 0.74, W * 0.34);
+    if (lv >= 3 && n119 >= 3.5) {
+      g.save();
+      g.translate(vanXh + noseL * 0.4, 0);
+      g.rotate(-Math.PI / 2);
+      g.fillStyle = u.code === '99' ? '#0f766e' : '#dc2626';
+      g.font = '900 ' + n119.toFixed(1) + 'px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('119', 0, 0);
+      g.restore();
+    }
     // 水箱罩與車標
     const grW = Math.max(1, noseL * 0.09);
     R(hl - grW, -hw * vanNw * 0.6, grW, hw * vanNw * 1.2, lv === 0 ? '#3a3e44' : '#1f2937');

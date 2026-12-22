@@ -1,6 +1,17 @@
 // 戰術車輛俯視圖：車身後段設備區（反光帶、捲門、各車種專屬設備，如雲梯、水砲、化災、救護艙）
 // 由 tac-draw-veh.js 的 tacVeh 呼叫；V 為 tacVeh 算好的車型參數（只讀）
 'use strict';
+/** 巴騰堡格紋：從 x 起長 len，由車緣 y 往內 d（有正負）；兩排紅黃交錯，車子太小時只畫一排 */
+function tacBattenburg(g, x, len, y, d) {
+  const rows = Math.abs(d) >= 2.4 ? 2 : 1,
+    h = d / rows,
+    n = Math.max(4, Math.round(len / Math.max(2.5, Math.abs(d) * 1.1))),
+    w = len / n;
+  g.fillStyle = '#fde047';
+  g.fillRect(x, y, len, d);
+  g.fillStyle = '#dc2626';
+  for (let r = 0; r < rows; r++) for (let i = r; i < n; i += 2) g.fillRect(x + i * w, y + r * h, w, h);
+}
 /** @param {CanvasRenderingContext2D} g @param {Unit} u @param {number} T @param {number} L @param {number} W @param {any} V */
 function tacVehBody(g, u, T, L, W, V) {
   const { AG, R, amb, bl, c, cabL, cabX, cfg, hl, hw, lv, red, satcom, st, x0 } = V;
@@ -444,11 +455,14 @@ function tacVehBody(g, u, T, L, W, V) {
             : '#d8362f';
     const stL = amb ? cabX - x0 : bl + cabL * 0.6,
       stL2 = amb ? cabX - x0 : bl + cabL * 0.3;
-    R(x0, -hw + W * 0.06, stL, W * 0.09, ambStripe);
-    R(x0, hw - W * 0.15, stL, W * 0.09, ambStripe);
-    if (lv >= 2) {
-      R(x0, -hw + W * 0.16, stL2, W * 0.035, lv >= 3 ? '#bef264' : '#facc15');
-      R(x0, hw - W * 0.195, stL2, W * 0.035, lv >= 3 ? '#bef264' : '#facc15');
+    // Lv.2 起的救護車：紅帶往內移，外側車緣貼紅黃相間的巴騰堡格紋（99 為綠色醫療塗裝，不貼）
+    const batt = lv >= 2 && c !== '99',
+      sy0 = batt ? 0.1 : 0.06;
+    for (const k of [-1, 1]) {
+      const band = (a, w, len, col) => R(x0, k < 0 ? -hw + W * a : hw - W * (a + w), len, W * w, col);
+      band(sy0, batt ? 0.07 : 0.09, stL, ambStripe);
+      if (lv >= 2) band(batt ? 0.175 : 0.16, 0.035, stL2, lv >= 3 ? '#bef264' : '#facc15');
+      if (batt) tacBattenburg(g, x0, stL, k * hw, -k * W * 0.1);
     }
     if (st === 'bus') {
       // 95 大傷巴士：側窗列＋Lv.0~Lv.3 車頂空調／高頂整流外觀差異＋負壓隔離空調＋集中供氧匯流排

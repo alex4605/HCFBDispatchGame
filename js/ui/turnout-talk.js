@@ -79,52 +79,59 @@ function dispStnLines(inc, mood) {
   ];
 }
 
-/** 整裝時各種心情會講的話 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
-function turnLines(mood, inc, amb, hr) {
-  const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '';
-  return turnBase(mood, inc, amb, hr).concat(
-    turnMore(mood, !!inc && TURN_GRAVE.test(inc.k), { fire: cls === '火警', ems: cls === '救護' }),
-  );
-}
-/** 基本句 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
-function turnBase(mood, inc, amb, hr) {
-  const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '',
-    grave = !!inc && TURN_GRAVE.test(inc.k),
-    night = hr >= 23 || hr < 6,
-    meal = stnMealHour({ hr });
-  const fire = cls === '火警',
-    ems = cls === '救護';
-  if (mood === 'lo') {
-    const a = [
-      '又是我們…',
-      '今天第幾趟了？',
-      '腰好痛…',
-      '我的假到底什麼時候准？',
-      '人就這麼少，還一直派。',
-      '先走再說啦…',
-      '靴子還是濕的…',
-    ];
-    if (night) a.push('我才剛睡著…', '這個時間還來…', '眼睛睜不開…');
-    if (meal) a.push('飯又不用吃了…', '泡麵又要爛掉了…');
-    if (amb) a.push('上一趟的紀錄還沒打完…', '擔架我來推，你去拿包包…');
-    if (fire) a.push('上次的衣服都還沒洗…', '這套好重…');
-    return grave ? ['唉…先救人再說。', '再累也得去。', '快點，這件不能等。'] : a;
-  }
-  const hot = ['走走走！', '交給我們！', '安全回來，一個都不能少！', '互相看一下裝備！', '動作快，有人在等我們！'];
-  if (fire) hot.push('水線我來拉！', '面罩檢查好，上！', '今天也要把人帶出來！');
-  if (ems) hot.push('AED 帶了，走！', '撐住，我們馬上到！');
-  if (cls === '救助') hot.push('撐開器上車了，走！', '等我們，馬上把人救出來！');
-  if (grave) return hot;
-  if (mood === 'mid')
-    return [
-      '安全帶繫好。',
-      '路線我看一下。',
-      '無線電開了沒？',
-      '手套帶了沒？',
-      '走了走了。',
-      ...(meal ? ['飯先蓋著。'] : []),
-    ];
-  const joke = [
+/** 整裝時的句子：lo 士氣低、mid 平穩、hot 熱血、joke 玩笑；後面接的字是額外條件 @type {Record<string, string[]>} */
+const TURN_LINES = {
+  lo: [
+    '又是我們…',
+    '今天第幾趟了？',
+    '腰好痛…',
+    '我的假到底什麼時候准？',
+    '人就這麼少，還一直派。',
+    '先走再說啦…',
+    '靴子還是濕的…',
+    '水還沒喝到一口…',
+    '我昨天也沒睡…',
+    '這個月第幾次了…',
+    '回來再抱怨，走。',
+    '拜託不要是誤報…',
+    '我膝蓋又在叫了…',
+    '下次換別隊好不好…',
+  ],
+  loNight: ['我才剛睡著…', '這個時間還來…', '眼睛睜不開…'],
+  loMeal: ['飯又不用吃了…', '泡麵又要爛掉了…'],
+  loAmb: ['上一趟的紀錄還沒打完…', '擔架我來推，你去拿包包…'],
+  loFire: ['上次的衣服都還沒洗…', '這套好重…'],
+  loGrave: ['唉…先救人再說。', '再累也得去。', '快點，這件不能等。'],
+  mid: [
+    '安全帶繫好。',
+    '路線我看一下。',
+    '無線電開了沒？',
+    '手套帶了沒？',
+    '走了走了。',
+    '導航開好了。',
+    '頭燈有電。',
+    '拉鍊拉到底。',
+    '我坐後面。',
+    '人齊了，關門！',
+    '瓦斯爐關了沒？',
+    '後面的坐好。',
+  ],
+  midMeal: ['飯先蓋著。'],
+  hot: [
+    '走走走！',
+    '交給我們！',
+    '安全回來，一個都不能少！',
+    '互相看一下裝備！',
+    '動作快，有人在等我們！',
+    '深呼吸，照平常練的做！',
+    '後面坐好，出發！',
+    '我先看水源，你看建物！',
+    '今天也一起去、一起回！',
+  ],
+  hotFire: ['水線我來拉！', '面罩檢查好，上！', '今天也要把人帶出來！', '空氣瓶滿的，走！', '到場先看煙，再看人！'],
+  hotEms: ['AED 帶了，走！', '撐住，我們馬上到！', '氧氣、擔架、包包，都有！', '家屬在門口等，看到人就停！'],
+  hotResc: ['撐開器上車了，走！', '等我們，馬上把人救出來！'],
+  joke: [
     '最後上車的請飲料！',
     '你的帽子戴反了啦！',
     '誰的鞋子？這是左腳！',
@@ -132,10 +139,52 @@ function turnBase(mood, inc, amb, hr) {
     '等我一下，腿短！',
     '司機大哥，今天溫柔一點！',
     '回來那局繼續，不准偷看牌！',
-  ];
-  if (meal) joke.push('雞腿幫我留著！', '誰都不准動我的便當！');
-  if (night) joke.push('夢到一半，剛要中樂透！', '我睡衣還穿在裡面！');
-  return hot.concat(joke);
+    '我的襪子是誰穿走了！',
+    '剛泡好的麵，幫我說聲再見！',
+    '你跑這麼快，常訓怎麼不這樣跑！',
+    '帥氣的留到最後上車！',
+    '我頭髮才剛洗好欸！',
+    '誰把我的扣子扣到你的外套上！',
+  ],
+  jokeMeal: ['雞腿幫我留著！', '誰都不准動我的便當！'],
+  jokeNight: ['夢到一半，剛要中樂透！', '我睡衣還穿在裡面！'],
+  rain: ['路滑，開慢一點！', '雨刷開最快！'],
+};
+/** 整裝時各種心情會講的話；重大傷病不開玩笑 @param {string} mood @param {any} inc @param {boolean} amb @param {number} hr @returns {string[]} */
+function turnLines(mood, inc, amb, hr) {
+  const cls = inc && KIND[inc.k] ? KIND[inc.k].cls : '',
+    grave = !!inc && TURN_GRAVE.test(inc.k),
+    night = hr >= 23 || hr < 6,
+    meal = stnMealHour({ hr }),
+    fire = cls === '火警';
+  /** @type {[string, any][]} */
+  const use =
+    mood === 'lo'
+      ? grave
+        ? [['loGrave', 1]]
+        : [
+            ['lo', 1],
+            ['loNight', night],
+            ['loMeal', meal],
+            ['loAmb', amb],
+            ['loFire', fire],
+          ]
+      : mood === 'mid' && !grave
+        ? [
+            ['mid', 1],
+            ['midMeal', meal],
+          ]
+        : [
+            ['hot', 1],
+            ['hotFire', fire],
+            ['hotEms', cls === '救護'],
+            ['hotResc', cls === '救助'],
+            ['joke', !grave],
+            ['jokeMeal', !grave && meal],
+            ['jokeNight', !grave && night],
+          ];
+  use.push(['rain', sirenWx()]);
+  return use.flatMap(([k, on]) => (on ? TURN_LINES[k] : []));
 }
 
 /**

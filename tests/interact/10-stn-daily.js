@@ -69,7 +69,7 @@ const daily89 = (() => {
     o.svc = names.size === 18;
     [u.st, u.oosT, u.oosReason, f.st, f.oosT, f.oosReason] = bk;
     // 每一類碎碎念與日常對話都非空
-    o.talk = Object.values(STN_DAILY).every((T) => T.every((l) => l.length <= 2 && l.every(Boolean))) && ['sofa', 'dine', 'con', 'pc', 'gym'].every((k) => stnMutter(0, life(1150), k).length > 2);
+    o.talk = ['sofa', 'dine', 'con', 'pc', 'gym'].every((k) => stnMutter(0, life(1150), k).length > 2);
     o.pure = used === 0;
     rng = r0;
     o.ok = Object.values(o).every(Boolean);
@@ -81,4 +81,56 @@ check(
   '89. 分隊日常：媽媽／爸爸帶小朋友探班、回話的是被問的人；交誼廳 S 家或 N 家遊戲機；清消三階段、隊上檢修、保養廠六種施工各三階段；不影響模擬',
   daily89.ok,
   daily89,
+);
+
+const lines90 = (() => {
+  const sb = createAppSandbox({ seed: 6 });
+  return sb.run(`(() => {
+    const o = {};
+    statsEnsure();
+    const st = JSON.stringify(S);
+    // 每一段 1～4 句、每句不超過 24 字；同一張表沒有重複的開場
+    const all = [], flat = (x) => { if (Array.isArray(x) && typeof x[0] === 'string') all.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(flat); };
+    [STN_LINES, STN_LINES_WHEN, STN_LINES_HOUR, STN_LINES_KIND, STN_LINES_GAG, STN_LINES_CAT, STN_LINES_SUB, STN_LINES_AFTER, STN_LINES_FAM, STN_LINES_VISIT, HQ_TALK, HQ_OFF_TALK, CC_LINES, CC_LINES_WHEN].forEach(flat);
+    const bad = all.filter((l) => l.length > 4 || l.some((s) => !s || s.length > 24));
+    o.shape = !bad.length && all.length > 500;
+    if (bad.length) o.bad = bad.slice(0, 5);
+    const op = all.map((l) => l[0]), dup = op.filter((s, i) => op.indexOf(s) !== i);
+    o.uniq = !dup.length;
+    if (dup.length) o.dup = dup.slice(0, 8);
+    o.long = all.filter((l) => l.length > 2).length > 80;
+    // 三、四句的對話：兩人輪流講完才換下一段，跳著看也接得上
+    const spk = [{ x: 0, y: 0, tag: 'a' }, { x: 20, y: 0, tag: 'a' }], L4 = [['一', '二', '三', '四']];
+    const seq = [1, 6, 11, 16].map((t) => talkNow('t90', t, spk, () => L4, 1));
+    o.turns = seq.map((b) => b && b.s).join('') === '一二三四' && seq[0].x === seq[2].x && seq[1].x === seq[3].x && seq[0].x !== seq[1].x;
+    o.next = talkNow('t90', 21, spk, () => [['新的']], 1).s === '新的';
+    o.alone = talkNow('t90b', 1, spk.slice(0, 1), () => L4, 1) === null;
+    // 老梗：每隊固定兩種、不同隊不一樣
+    const g0 = JSON.stringify(stnGags(0));
+    o.gag = g0 === JSON.stringify(stnGags(0)) && stnGags(3).length === 6 && new Set([...Array(12)].map((_, i) => JSON.stringify(stnGags(i)))).size > 6;
+    // 剛結束的案件：只有附近分隊聊；火警要真的打過火；結果不好時語氣不同；過一陣子就不提
+    const h = { day: S.day, t: S.t, k: 'mfire', ck: 'fire', ok: 1, x: SPOT[0].x[0], y: SPOT[0].x[1], repObj: { grade: 'A' } }, old = statsEnsure().hist;
+    S.stats.hist = [h];
+    const si = stnNearest(h.x, h.y), A = () => stnAfterLines(si);
+    o.after = A() === STN_LINES_AFTER.fire && !stnAfterLines(si + 1).length;
+    h.repObj = null; o.after = o.after && !A().length;
+    h.ok = 0; o.after = o.after && A() === STN_LINES_AFTER.bad;
+    h.t = S.t - DAY_LEN; o.after = o.after && !A().length;
+    S.stats.hist = old;
+    // 看時段與場合
+    const T = (m, tag, mode) => stnTalkLines(0, { mode: mode || 'day', hr: Math.floor(m / 60), m }, tag).map((l) => l[0]).join();
+    o.time = /誰有買早餐/.test(T(430, 'sofa')) && !/誰有買早餐/.test(T(900, 'sofa')) && /衣服褲子先擺好/.test(T(1350, 'sofa')) && /衣服褲子先擺好/.test(T(120, 'sofa')) && /凌晨最怕/.test(T(120, 'duty', 'night')) && !/凌晨最怕/.test(T(700, 'duty'));
+    // 重大傷病不開玩笑、不抱怨
+    const J = [...TURN_LINES.joke, ...TURN_LINES.lo];
+    o.grave = ['lo', 'mid', 'hi'].every((m) => { const l = turnLines(m, { k: 'ohca' }, true, 12); return l.length > 2 && !l.some((s) => J.includes(s)); });
+    o.kids = !!stnKidsAt(stnLayout(340, stnViewH(4), 1), [{ u: S.units[0], cx: 40, cy: 60, sz: { W: 20, L: 60 } }]) && stnKidsAt({}, []) === null;
+    o.pure = JSON.stringify(S) === st;
+    o.ok = ['shape', 'uniq', 'long', 'turns', 'next', 'alone', 'gag', 'after', 'time', 'grave', 'kids', 'pure'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '90. 對話台詞：三四句輪流講完、每隊固定老梗、聊剛結束的案件與時段話題；開場不重複，重大傷病不開玩笑',
+  lines90.ok,
+  lines90,
 );
