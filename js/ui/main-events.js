@@ -185,7 +185,7 @@ function handleHqClick(D) {
   }
   if (D.stnhq) {
     // 局本部頁的「成德分隊平面圖」：成德分隊與局本部同址，地圖上點擊會開局本部
-    const si = SPOT.findIndex((s) => s.n === '成德');
+    const si = SPOT.findIndex((s) => s.kind === 'hq');
     if (D.stnhq === 'back') {
       selStn = null;
       hqFocus();

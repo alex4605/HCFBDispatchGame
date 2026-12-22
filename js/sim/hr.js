@@ -127,7 +127,7 @@ function hrCounted(u) {
 }
 /** 港務消防隊：港務公司獨立招考，人員不佔本局編制，不受輪休與調派影響 @param {number} si */
 function hrPortSi(si) {
-  return !!(SPOT[si] && isPortSt(SPOT[si].n));
+  return stnKind(si) === 'port';
 }
 
 /** 出勤所需人數：救護車依編組模式（ALS 三人、大傷巴士多一人），其餘依車種 */

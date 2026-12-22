@@ -472,6 +472,7 @@ function build() {
   // 分隊與醫院
   SPOT = SNAME.map((n, i) => ({
     n,
+    kind: ST_KIND[n] || '',
     tp: STP[i],
     p: SABSN[n]
       ? null
@@ -499,7 +500,7 @@ function build() {
   spreadStations();
   // 成德分隊（局本部）：廳舍較大，佔 2 格（分隊車庫＋局本部辦公大樓），第二格取相鄰、非道路的陸地
   {
-    const hq = SPOT.find((s) => s.n === '成德');
+    const hq = SPOT.find((s) => s.kind === 'hq');
     if (hq && hq.p)
       for (const d of DIR) {
         const x = hq.p[0] + d[0],

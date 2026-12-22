@@ -189,7 +189,7 @@ cv.addEventListener('pointerup', (e) => {
   }
   // 點到局本部（成德分隊／局本部辦公大樓）於右欄開啟各局處選單
   if (best === null) {
-    const hq = SPOT.find((s) => s.n === '成德'),
+    const hq = SPOT.find((s) => s.kind === 'hq'),
       cs = hq && (hq.cells || (hq.p ? [hq.p] : null));
     if (
       cs &&

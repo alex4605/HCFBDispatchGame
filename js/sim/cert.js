@@ -59,7 +59,7 @@ function certCnt(id, si) {
   if (!c) return 0;
   if (id === 'emtp') return (S.tp && S.tp[si]) || 0;
   // NAP：特搜分隊全員持證，一般分隊人員須轉調特搜（擴編）才取得
-  if (c.usar) return SPOT[si] && /^特/.test(SPOT[si].n) ? certStaff(si) : 0;
+  if (c.usar) return stnKind(si) === 'usar' ? certStaff(si) : 0;
   if (c.init && c.pool !== 'tp') return certStaff(si);
   const tp = (S.tp && S.tp[si]) || 0;
   if (c.inP && c.pool === 'tp') return tp;
@@ -79,7 +79,7 @@ function certCnt(id, si) {
  */
 function certSeed(c, si) {
   if (c.init || c.rec || c.usar || c.base || c.id === 'emtp' || (c.inP && c.pool === 'tp')) return 0;
-  const usar = SPOT[si] && /^特/.test(SPOT[si].n);
+  const usar = stnKind(si) === 'usar';
   const r =
     usar && c.spU != null
       ? c.spU

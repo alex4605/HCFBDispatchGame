@@ -297,7 +297,7 @@ function civSectorOfInc(inc) {
   let best = null,
     bd = 1e9;
   for (const s of SPOT) {
-    if (!s || !s.p || /^特|^機場|^港務|^局本部/.test(s.n)) continue;
+    if (!stnReg(s) || !s.p) continue;
     const d = Math.hypot(s.p[0] - inc.x, s.p[1] - inc.y);
     if (d < bd) {
       bd = d;
@@ -452,8 +452,8 @@ function civGlobalMetrics() {
 /** 查詢指定分隊所屬板塊之鳳凰救護義消等級（0 未編成、1–3 級） */
 function civPhoenixLv(si) {
   if (si == null || si < 0 || !SPOT[si]) return 0;
+  if (!stnReg(SPOT[si])) return 0;
   const nm = SPOT[si].n;
-  if (/^特|^機場|^港務|^局本部/.test(nm)) return 0;
   const c = civEnsure();
   const secKey = civSectorOfStation(nm);
   return (c.sectors[secKey] && c.sectors[secKey].specs && c.sectors[secKey].specs.ems) || 0;

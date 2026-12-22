@@ -92,6 +92,8 @@ git push origin v1.1.0
 - **確定性**：模擬只用 `rng()`；同一種子必定得到同一結果（`det` 測試以雜湊比對）。輿情、音效等表現層用雜湊，不消耗模擬亂數。
 - **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
+- **判斷讀欄位，不比對中文文字**：站名、病況描述、案名只給人看。分隊類型讀 `SPOT[si].kind`（`stnKind(si)`、`stnReg(s)`），送醫預告的團隊讀 `MED`／`KIND` 的 `team`（對照 `EMS_TEAM`）。新增分隊或病況時一併填欄位。
+- **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
 
 ### 指令

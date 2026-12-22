@@ -199,6 +199,17 @@ function tacSc4Task(inc, B, q, k, cl, dt) {
     return;
   }
 }
+/** 現場最好的救生氣墊（含已在作業的車）@param {any} inc @param {Squad | null} q */
+function tacCushBest(inc, q) {
+  let spd = (q && q.vcfg && q.vcfg.cushSpd) || 1,
+    fire = q && q.vcfg && q.vcfg.cushFire ? 1 : 0;
+  for (const u of onScene(inc))
+    if (u.st === 'work' && u.vstats) {
+      spd = Math.max(spd, u.vstats.cushSpd || 1);
+      if (u.vstats.cushFire) fire = 1;
+    }
+  return { spd, fire };
+}
 function tacSc4Cush(inc, B, q, dt) {
   const { spd: cSpd, fire: cFire } = tacCushBest(inc, q);
   q.wk += dt * cSpd;

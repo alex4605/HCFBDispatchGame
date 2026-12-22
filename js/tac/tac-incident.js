@@ -356,7 +356,7 @@ function tacVolPlan(inc, B) {
   if (!initHit && !canAfterWork) return;
 
   // 呼號嚴格對應同板塊（優先選已開站分隊；若該板塊開站數不足 2 站，再補入同板塊未開站鄉鎮義消呼號）
-  const sameSec = (s) => s && s.p && !/^特|^機場|^港務|^局本部/.test(s.n) && civSectorOfStation(s.n) === secKey;
+  const sameSec = (s) => stnReg(s) && s.p && civSectorOfStation(s.n) === secKey;
   const estSt = SPOT.slice(0, S.nst)
     .filter(sameSec)
     .map((s) => /** @type {[number,string]} */ ([Math.hypot(s.p[0] - inc.x, s.p[1] - inc.y), s.n]))

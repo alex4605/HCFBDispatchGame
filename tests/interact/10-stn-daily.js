@@ -313,3 +313,45 @@ check(
   fix93.ok,
   fix93,
 );
+
+const field94 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 醫院團隊讀欄位：文字相似的病況不再報錯
+    const team = (dx) => { const M = MED.find((m) => m.dx === dx); return emsPrepTeam({ k: 'ems', pm: {} }, M); };
+    o.team = team('arJr') === '' && team('dvAge') === EMS_TEAM.hbo && team('trSpine') === EMS_TEAM.trauma && team('trSdh') === EMS_TEAM.trauma &&
+      team('strokeLvo') === EMS_TEAM.stroke && team('stemiInf') === EMS_TEAM.cath && team('ad') === EMS_TEAM.cvs && team('mdHhs') === '' && team('obPreE') === EMS_TEAM.ob;
+    o.kind = emsPrepTeam({ k: 'co', pm: {} }) === EMS_TEAM.tox && emsPrepTeam({ k: 'birth', pm: {} }) === EMS_TEAM.ob && emsPrepTeam({ k: 'ems', pm: { ohca: true } }).includes('OHCA');
+    o.keys = MED.every((m) => !m.team || EMS_TEAM[m.team]) && Object.values(KIND).every((d) => !d.team || EMS_TEAM[d.team]) &&
+      MED.every((m) => !m.dx || !/^(stroke|stemi)/.test(m.dx) || m.team === (m.dx.startsWith('stroke') ? 'stroke' : 'cath'));
+    // 分隊類型欄位
+    const by = (n) => SPOT.find((s) => s.n === n), want = { 特一: 'usar', 特二: 'usar', 機場: 'air', 港務一: 'port', 港務二: 'port', 成德: 'hq' };
+    o.st = SPOT.every((s) => s.kind === (want[s.n] || '')) && stnReg(by('成德')) && stnReg(by('苓和')) && !stnReg(by('特一')) && !stnReg(undefined) &&
+      S.units.every((u) => (u.lim || null) === ({ usar: 'usar', air: 'arff', port: 'port' }[SPOT[u.si].kind] || null));
+    // 近火防護衣與機器人模組真的有作用；原廠配備不變
+    const t = (code, body, tier) => {
+      const c = vehFactoryCfg(code);
+      if (body) c.body[body] = tier;
+      else if (tier) c.items = c.items.map((i) => (i.slot === 'proxsuit' ? Object.assign({}, i, { tier }) : i));
+      return tacHeatTough({ ty: code === '履' ? 'robot' : 'pump', vcfg: vehEval(code, c).stats });
+    };
+    o.heat = t('機') === 1 && t('機', '', 'lite') === 1.3 && t('履') === 1 && t('履', 'robomod', 'sensor') < 0.7 && tacHeatTough({}) === 1;
+    // 存檔不帶車輛性能，讀檔後重算結果相同；改裝與舊存檔也一樣
+    const u = S.units.find((x) => x.code === '11'), cfg = vehFactoryCfg('11');
+    cfg.body.pump = 'elec_ctrl'; vehApplyToUnit(u, cfg);
+    const before = JSON.stringify(S.units.map((x) => [x.cs, x.vstats])), sn = saveSnapshot();
+    o.slim = sn.units.every((x) => !('vstats' in x)) && JSON.stringify(sn).length < 90000;
+    const old = JSON.parse(JSON.stringify(sn)); old.units.forEach((x) => { x.vstats = { speedMult: 9 }; });
+    o.load = saveApply(sn) === '' && JSON.stringify(S.units.map((x) => [x.cs, x.vstats])) === before;
+    o.old = saveApply(old) === '' && JSON.stringify(S.units.map((x) => [x.cs, x.vstats])) === before;
+    o.len = JSON.stringify(sn).length;
+    o.ok = ['team', 'kind', 'keys', 'st', 'heat', 'slim', 'load', 'old'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '94. 醫院團隊與分隊類型讀欄位不猜文字；近火防護衣與機器人模組有實際效果；存檔不帶可重算的車輛性能、讀檔結果相同',
+  field94.ok,
+  field94,
+);

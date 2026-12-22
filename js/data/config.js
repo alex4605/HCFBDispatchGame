@@ -647,11 +647,17 @@ const STP = [
 ];
 // 位置固定、不參與均勻分布的分隊（特搜、離島、鄉鎮）
 const SFIX = { 特一: 1, 特二: 1, 旗洲: 1, 機場: 1, 港務一: 1, 港務二: 1 };
+/** 分隊類型：'air' 機場、'port' 港務、'usar' 特搜、'hq' 成德（局本部同址）；其餘為一般分隊（空字串）。
+ * 建圖時寫進 SPOT[si].kind，程式一律讀這個欄位，不從站名判斷 @type {Record<string, string>} */
+const ST_KIND = { 特一: 'usar', 特二: 'usar', 機場: 'air', 港務一: 'port', 港務二: 'port', 成德: 'hq' };
+/** 分隊類型 @param {number} si */
+const stnKind = (si) => (SPOT[si] ? SPOT[si].kind : '');
+/** 一般分隊（含成德）：不是特搜、機場、港務 @param {Station | undefined} s */
+const stnReg = (s) => !!s && (!s.kind || s.kind === 'hq');
 // 開局即成立的分隊數（含機場、港務消防隊）；之後由災害管理科依 SNAME 順序增設
 const NST0 = 16;
 // 港務消防隊：港務公司獨立招考的專責消防人員（不佔本局編制與人事），只派港區勤務；座標同 SABS 為市區原點座標（之後隨地圖整體平移）
 const PORT_ABS = { 港務一: [8, 86], 港務二: [26, 48] };
-const isPortSt = (n) => !!PORT_ABS[n];
 // 港務消防隊開局編制 [分隊索引, 車種]：化學車、泡沫車、水庫車（world.js 開局與 save.js 舊存檔補車共用）
 const PORT_ROSTER = /** @type {[number, string[]][]} */ ([
   [14, ['11', '51', '57', '61', '91']],

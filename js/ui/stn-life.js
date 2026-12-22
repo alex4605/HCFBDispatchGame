@@ -217,7 +217,7 @@ function stnVisitor(si, life) {
  */
 function stnVols(si, life) {
   const n = SPOT[si] ? SPOT[si].n : '';
-  if (/^港務|^機場|^特/.test(n)) return [];
+  if (!stnReg(SPOT[si])) return [];
   const key = civSectorOfStation(n);
   // 還沒有民力資料時用開局預設值（不建立存檔欄位）
   const has = !!(S.civ && S.civ.sectors && S.civ.sectors[key]);

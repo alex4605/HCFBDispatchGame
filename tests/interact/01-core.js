@@ -48,7 +48,7 @@ const lightChk = sb.run(`(() => {
   const rg = relGaugeHTML();
   const gaugeOk = (rg.match(/data-hq=/g) || []).length === 6 && /民意/.test(rg) && /義消/.test(rg);
   // 港務消防隊：開局即成立、獨立招考（不計人事）、只派港區；舊存檔索引遷移
-  const pu = S.units.filter((x) => SPOT[x.si] && isPortSt(SPOT[x.si].n));
+  const pu = S.units.filter((x) => stnKind(x.si) === 'port');
   const pInc = { id: -9, k: 'fire', x: PORT_ABS['港務一'][0] + 1, y: PORT_ABS['港務一'][1], z: 'port' };
   const cInc = { id: -8, k: 'fire', x: SPOT[13].p[0], y: SPOT[13].p[1], z: 'city' };
   const mig = saveMigrate({ v: 1, s: { nst: 20, tp: Array(51).fill(1), hr: { st: Array(20).fill({ auth: 9, staff: 9 }), pipe: [{ si: 15, to: 3 }] } }, units: [{ si: 13 }, { si: 14 }] });

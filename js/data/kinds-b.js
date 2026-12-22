@@ -418,6 +418,7 @@ Object.assign(KIND, {
   },
   co: {
     n: '一氧化碳中毒',
+    team: 'tox',
     ch: '氧',
     t: 150,
     col: '#c88fd0',
@@ -650,6 +651,7 @@ Object.assign(KIND, {
   },
   birth: {
     n: '到院前急產',
+    team: 'ob',
     ch: '產',
     t: 125,
     col: '#7fd0b0',

@@ -12,7 +12,7 @@ export const VEH_BODY_B = {
         cost: 0,
         roboEndure: 1.45,
         roboSens: 0,
-        desc: '大容量防爆電池＋強化水冷外殼：高溫熱區作戰續航 +45%、耐火耐爆大幅提升',
+        desc: '大容量防爆電池＋強化水冷外殼：高溫熱區比感測器模組多撐 45%',
       },
       sensor: {
         n: '高解析感測器',
@@ -22,7 +22,7 @@ export const VEH_BODY_B = {
         cost: 95,
         roboEndure: 1.0,
         roboSens: 1,
-        desc: '紅外線熱顯像雲台＋多氣體感測器：深入熱區即自動回傳火點與化學物質判讀（加速辨識＋搜救）',
+        desc: '紅外線熱顯像雲台＋多氣體感測器：深入熱區即自動回傳火點與化學物質判讀（加速辨識＋搜救），但沒有強化水冷，在高溫熱區較快受損',
       },
     },
     order: ['endure', 'sensor'],

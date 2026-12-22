@@ -154,23 +154,23 @@ const DONOR_CITIZENS = [
 function econDonationStations(code) {
   const out = [];
   for (let i = 0; i < S.nst; i++) {
-    const nm = SPOT[i] && SPOT[i].n;
-    if (!nm) continue;
+    if (!SPOT[i]) continue;
+    const kind = stnKind(i);
     if (code === '99' || code === '搜') {
-      if (/^特/.test(nm)) out.push(i);
+      if (kind === 'usar') out.push(i);
       continue;
     }
     if (code === '機') {
-      if (nm === '機場' || (!/^特/.test(nm) && !isPortSt(nm))) out.push(i);
+      if (kind === 'air' || stnReg(SPOT[i])) out.push(i);
       continue;
     }
-    if (nm === '機場') {
+    if (kind === 'air') {
       if (code === '95' || code === '91' || code === '71') out.push(i);
       continue;
     }
     // 港務消防隊車輛由港務公司編列，不接受民間捐贈
-    if (isPortSt(nm)) continue;
-    if (/^特/.test(nm)) {
+    if (kind === 'port') continue;
+    if (kind === 'usar') {
       if (['11', '16', '71', '43', '履', '41', '75'].includes(code)) out.push(i);
       continue;
     }
@@ -458,7 +458,7 @@ function econRejectDonation(donId) {
 // ===== 三、車輛出勤交通事故、安全輔助減險與變動保險理賠 =====
 function econStepCrash(u, dt) {
   if (!u || u.ma || u.trainee || u.gone || !u.path || !u.path.length) return false;
-  if (isBoat(u.code) || u.code === '履' || (SPOT[u.si] && SPOT[u.si].n === '機場')) return false;
+  if (isBoat(u.code) || u.code === '履' || stnKind(u.si) === 'air') return false;
   if (TRAIN.inc) return false;
   if ((S.crashCd || 0) > 0) return false;
   const hot = u.st === 'go' || u.st === 'tx' || u.st === 'dgo';

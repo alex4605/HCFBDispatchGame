@@ -132,6 +132,8 @@ interface Unit {
 /** 分隊資料（SPOT 元素） */
 interface Station {
   n: string;
+  /** 分隊類型：'air' 機場、'port' 港務、'usar' 特搜、'hq' 成德（局本部同址）、'' 一般 */
+  kind: string;
   p: [number, number];
   /** 接線點（道路格；地圖生成後才設定） */
   x?: [number, number];
@@ -221,6 +223,8 @@ interface MedCase {
   hidTo?: string;
   /** 差分代碼（STEMI 導程、中風腦區、主動脈剝離） */
   dx?: string;
+  /** 送醫前預告請醫院準備的團隊（EMS_TEAM 的鍵）；沒有就只請備急救室 */
+  team?: string;
   /** 一般救護進線抽中權重 */
   w?: number;
   /** 重量級病患：1 加派搬運人力、2 加派雲梯車 */

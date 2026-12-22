@@ -13,7 +13,7 @@ function stnHit(x, y, c) {
     bd = Math.max(0.9, 14 / c);
   for (let si = 0; si < S.nst; si++) {
     const sp = SPOT[si];
-    if (!sp || !sp.p || sp.n === '成德') continue;
+    if (!sp || !sp.p || sp.kind === 'hq') continue;
     const d = Math.hypot(sp.p[0] + 0.5 - x, sp.p[1] + 0.5 - y);
     if (d < bd) {
       bd = d;
@@ -108,21 +108,22 @@ function stnViewHTML(si) {
   const us = stnUnits(si),
     C = stnCrew(si),
     L = stnLore(si);
-  const kind = /^港務/.test(sp.n)
-    ? '港務消防隊（港務公司專責人員）'
-    : sp.n === '機場'
-      ? '機場消防隊'
-      : /^特/.test(sp.n)
-        ? '特種搜救分隊'
-        : sp.n === '成德'
-          ? '與局本部同址'
-          : '';
+  const kind =
+    sp.kind === 'port'
+      ? '港務消防隊（港務公司專責人員）'
+      : sp.kind === 'air'
+        ? '機場消防隊'
+        : sp.kind === 'usar'
+          ? '特種搜救分隊'
+          : sp.kind === 'hq'
+            ? '與局本部同址'
+            : '';
   let h =
     '<div class="hd">🚒 ' +
     esc(stnName(si)) +
     (kind ? ' <span class="sub">' + kind + '</span>' : '') +
     '</div>' +
-    (sp.n === '成德' ? '<button data-stnhq="back" class="trfold" style="margin:0 0 6px">🏛 回局本部</button>' : '') +
+    (sp.kind === 'hq' ? '<button data-stnhq="back" class="trfold" style="margin:0 0 6px">🏛 回局本部</button>' : '') +
     '<div class="stnwrap"><canvas id="stnView" width="340" height="' +
     stnViewH(us.length) +
     '" style="height:' +
@@ -209,7 +210,7 @@ function stnDecor(si, C) {
     mess: mor < 45,
     vac: Math.max(0, Math.min(6, (C.auth || 0) - (C.staff || 0))),
     board: !!(A && (A.cert || A.emtp)),
-    vol: !!(A && A.volTier >= 1) && !/^港務|^機場|^特/.test(SPOT[si] ? SPOT[si].n : ''),
+    vol: !!(A && A.volTier >= 1) && stnReg(SPOT[si]),
     hose: us.some((u) => stnNewVeh(u)),
     fresh: si >= nst0,
   };

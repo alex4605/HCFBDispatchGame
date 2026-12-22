@@ -69,6 +69,7 @@ const SAVE_U_SKIP = new Set([
   '_sigStopT',
   '_sigKey',
   '_sigRepAt',
+  'vstats', // 由 cfg 推導，讀檔時重算（vehApplyToUnit）
 ]);
 // 不屬於本市常備車隊的車輛：跨縣市支援、訓練車、已報廢
 const saveKeepUnit = (u) => !u.ma && !u.trainee && !u.gone && !u.temp;

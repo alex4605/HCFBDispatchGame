@@ -172,7 +172,7 @@ Object.assign(VEH_ITEMS, {
         p: 0,
         cost: 56,
         heatRes: 1.3,
-        desc: '2×1 格｜省 2 格減重 42 kg，高溫航油火場機動性與耐火防護 +30%',
+        desc: '2×1 格｜省 2 格減重 42 kg，高溫火場受熱傷害減為 1/1.3（耐熱 +30%）',
       },
     },
     order: ['std', 'lite'],

@@ -234,6 +234,7 @@ const KIND = {
   },
   majortrauma: {
     n: '重大創傷',
+    team: 'trauma',
     ch: '重',
     t: 130,
     col: C.red,
@@ -424,6 +425,7 @@ const KIND = {
   },
   overdose: {
     n: '疑似藥物過量',
+    team: 'tox',
     ch: '藥',
     t: 140,
     col: '#c88fd0',

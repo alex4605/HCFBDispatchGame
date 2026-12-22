@@ -152,14 +152,14 @@ function draw() {
         s.p[1],
         1,
         1,
-        s.n === '機場' ? '#b8902a' : isPortSt(s.n) ? '#1f7a8c' : '#a8431f',
+        s.kind === 'air' ? '#b8902a' : s.kind === 'port' ? '#1f7a8c' : '#a8431f',
         s.n,
         (s.cells ? '局本部 · ' : '') + '待 ' + (S.ix ? S.ix.idle[i] : 0),
         1,
       );
     }
   if (sel === HQ_ID) {
-    const hq = SPOT.find((s) => s.n === '成德'),
+    const hq = SPOT.find((s) => s.kind === 'hq'),
       cs = hq && (hq.cells || (hq.p ? [hq.p] : null));
     if (cs && cs.length) {
       const hx0 = Math.min(...cs.map((q) => q[0])),
