@@ -188,8 +188,8 @@ cv.addEventListener('pointerup', (e) => {
     }
   }
   // 點到局本部（成德分隊／局本部辦公大樓）於右欄開啟各局處選單
-  if (best === null && typeof HQ_ID !== 'undefined') {
-    const hq = SPOT.find((s) => s.n === '成德'),
+  if (best === null) {
+    const hq = SPOT.find((s) => s.kind === 'hq'),
       cs = hq && (hq.cells || (hq.p ? [hq.p] : null));
     if (
       cs &&
@@ -223,7 +223,6 @@ cv.addEventListener('pointerup', (e) => {
     return;
   }
   if (
-    typeof POL_TC !== 'undefined' &&
     POL_TC &&
     best === null &&
     x >= POL_TC.x0 &&
@@ -238,7 +237,6 @@ cv.addEventListener('pointerup', (e) => {
     return;
   }
   if (
-    typeof MTN_TC !== 'undefined' &&
     MTN_TC &&
     best === null &&
     x >= MTN_TC.x0 &&
@@ -265,7 +263,7 @@ cv.addEventListener('pointerup', (e) => {
       return;
     }
   }
-  if (typeof selStn !== 'undefined') selStn = null;
+  selStn = null;
   sel = best;
   selU = null;
   const bi = S.inc.find((i) => i.id === best);
@@ -322,17 +320,17 @@ if (RNG_QS.get('pause') === '1') paused = true;
   }
 }
 registerUiHost({
-  isTacOpen: () => Boolean(typeof TAC !== 'undefined' && TAC.open),
-  getTacGroups: () => (typeof TAC_GRP !== 'undefined' ? TAC_GRP : []),
+  isTacOpen: () => Boolean(TAC.open),
+  getTacGroups: () => TAC_GRP,
   syncTacTop: () => {
-    if (typeof TAC !== 'undefined' && TAC.open) {
+    if (TAC.open) {
       tTopH = '';
       tacUI();
     }
   },
   isPaused: () => paused,
   isHeatOn: () => Boolean(mapHeatOn),
-  isTrafficOn: () => Boolean(typeof mapTrafficOn !== 'undefined' && mapTrafficOn),
+  isTrafficOn: () => Boolean(mapTrafficOn),
   getIncidents: () => {
     const out = [];
     for (const inc of S.inc) {
@@ -473,10 +471,10 @@ function loop(ts) {
       draw();
       if ((++frameN & 1) === 0) {
         drawScene();
-        if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
+        if (sel === HQ_ID) {
           if (hqTab === 'cc') drawCCView();
           else if (hqTab !== 'cc') drawHQDeptView(hqTab);
-        } else if (typeof selStn !== 'undefined' && selStn !== null) drawStnView();
+        } else if (selStn !== null) drawStnView();
         else drawTCView();
       }
     }

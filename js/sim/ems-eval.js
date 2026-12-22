@@ -56,7 +56,7 @@ function emsEvalTierFromScore(score) {
  */
 function emsEvaluateCase(inc, ok, opt) {
   if (!inc || inc.train) return null;
-  const Kd = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
+  const Kd = KIND[inc.k];
   const isEms = (Kd && Kd.cls === '救護') || (inc.pm && (inc.pm.cc !== undefined || inc.pm.ohca));
   if (!isEms || (Kd && Kd.prank)) return null;
   if (inc.emsRating) return inc.emsRating;
@@ -318,6 +318,9 @@ function emsEvaluateCase(inc, ok, opt) {
     tags: applied.tags,
     lv: applied.lv,
     ids: applied.ids.slice(),
+    mult: applied.mult,
+    sys: applied.sysRaw,
+    ord: applied.ordRaw,
     sc: inc.tArr && S.t > inc.tArr ? Math.round(S.t - inc.tArr) : 0,
     sv: isOhca && inc.pm.ohcaSvR !== undefined ? Math.round(inc.pm.ohcaSvR * 100) / 100 : undefined,
     ht: isOhca && inc.pm.ohcaHT ? inc.pm.ohcaHT : undefined,
@@ -339,9 +342,15 @@ function emsEvalRecent(days) {
   return emsEvalEnsure().log.filter((r) => r && r.day > d0 && r.ok && !r.diverted && Array.isArray(r.tags));
 }
 
-/** 案件作業加速 g 倍時，現場作業省下的秒數 */
+/** 當時的處置倍率再加 g 時，現場作業省下的秒數 */
 function emsPrevSec(r, g) {
-  return r.sc > 0 && g > 0 ? r.sc * (1 - 1 / (1 + g)) : 0;
+  const m = r.mult || 1;
+  return r.sc > 0 && g > 0 ? r.sc * (1 - m / (m + g)) : 0;
+}
+
+/** 扣掉單案加成上限後，再加 g 實際還能增加多少（v 為當時已有的加總） */
+function emsCapLeft(v, g, cap) {
+  return Math.min(cap, (v || 0) + g) - Math.min(cap, v || 0);
 }
 
 /**
@@ -366,11 +375,11 @@ function emsProtoPreview(id) {
       if ((ind.minLv || 0) > (r.lv || 0)) continue;
       const m = ind.tags.filter((t) => r.tags.includes(t));
       if (!m.length) continue;
-      g = emsOrderGain(node, m);
+      g = emsCapLeft(r.ord, emsOrderGain(node, m), EMS_ORDER_SPD_CAP);
     } else if (b.spd || b.qual) {
       // 系統面訓練：須 EMT-P 到場，以危急或高級救護案件估算
       if (!(r.crit || (r.lv || 0) >= 1)) continue;
-      g = b.spd || 0;
+      g = emsCapLeft(r.sys, b.spd || 0, EMS_SYS_SPD_CAP);
     } else continue;
     n++;
     sec += emsPrevSec(r, g);
@@ -393,7 +402,7 @@ function emsProtoPreview(id) {
  * @returns {{ n: number, tot: number, sec: number, ord: number } | null}
  */
 function certPreview(cid) {
-  const c = typeof CERT_BY !== 'undefined' ? CERT_BY[cid] : null;
+  const c = CERT_BY[cid];
   if (!c) return null;
   const recs = emsEvalRecent(7);
   const nodes = EMS_PROTO_TREE.filter((x) => x.cert === cid || x.certB === cid);
@@ -412,7 +421,7 @@ function certPreview(cid) {
     n++;
     if (used) ord++;
     // 醫囑熟練度：開放門檻證照未開放時效果僅五成，加成證照最多 +25%
-    sec += emsPrevSec(r, w + (used ? 0.03 : 0));
+    sec += emsPrevSec(r, w + (used ? emsCapLeft(r.ord, 0.03, EMS_ORDER_SPD_CAP) : 0));
   }
   return { n, tot: recs.length, sec: n ? sec / n : 0, ord };
 }

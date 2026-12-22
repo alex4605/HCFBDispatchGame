@@ -130,7 +130,7 @@ function tacTaskProg(inc, B, q) {
   }
   if (q.dpK)
     return {
-      p: clamp((q.dpT || 0) / Math.max(1, typeof TAC_DP !== 'undefined' ? TAC_DP.cyc * 2 : 8)),
+      p: clamp((q.dpT || 0) / Math.max(1, TAC_DP.cyc * 2)),
       l: '門控脈衝',
       col: '#38bdf8',
     };

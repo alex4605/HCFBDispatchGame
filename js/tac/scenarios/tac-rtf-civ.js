@@ -134,10 +134,7 @@ function tacRtfCivPath(B, R, activeT, f0, c0, ef, ec) {
 // 警員交火負傷檢定（非常低機率；負傷員警改以倒地傷患等待 RTF／警消急救送醫）
 function tacRtfHurtPol(inc, B, R, p, ambush, t) {
   if (!p || p.n <= 1 || (R.polWounded || 0) >= (R.maxPolInj || 2)) return false;
-  const pw =
-    R.mode === 'psych' && t && typeof TAC_PSYCH_WPN !== 'undefined'
-      ? TAC_PSYCH_WPN[t.pwk] || TAC_PSYCH_WPN.fists
-      : null;
+  const pw = R.mode === 'psych' && t ? TAC_PSYCH_WPN[t.pwk] || TAC_PSYCH_WPN.fists : null;
   const prob =
     (ambush
       ? p.tier === 'patrol'
@@ -234,13 +231,11 @@ function tacRtfHurtFire(inc, B, R, t, q) {
   tacRtfRevealZone(B, t.f, t.c);
   const wasShift = !!(q.hotLagT > 0 || q.rtfPh === 'retreat');
   q.hotLagT = 0;
-  q.hotLagMax = 0;
   let armor = q.vcfg && q.vcfg.rtfArmor ? q.vcfg.rtfArmor : 0;
   for (const u of onScene(inc)) if (u.st === 'work' && u.vstats && u.vstats.rtfArmor > armor) armor = u.vstats.rtfArmor;
   const emsG = q.ty === 'ems' ? hqGearStats().ems : null;
   const stabOn = !!(emsG && emsG.stabVest);
-  const pw =
-    R.mode === 'psych' && typeof TAC_PSYCH_WPN !== 'undefined' ? TAC_PSYCH_WPN[t.pwk] || TAC_PSYCH_WPN.fists : null;
+  const pw = R.mode === 'psych' ? TAC_PSYCH_WPN[t.pwk] || TAC_PSYCH_WPN.fists : null;
   const noPolP = R.mode === 'psych' && (!R.pol || !R.pol.length);
   const isBlunt = (tacRtfIsBrawl(R.mode) || R.mode === 'psych') && !t.knife && !(pw && pw.blade);
   const hHitM = isBlunt ? tacHelmetHitMult(q, false) : 1;

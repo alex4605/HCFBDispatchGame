@@ -7,7 +7,7 @@ function drawDeptStats(g, W, H, t) {
   const total = T.ok + T.fail;
   const rate = total ? Math.round((T.ok / total) * 100) : 100;
   const avgArr = T.arrN ? Math.round(T.arrSum / T.arrN) : 0;
-  const heatOn = typeof mapHeatOn !== 'undefined' && mapHeatOn;
+  const heatOn = mapHeatOn;
   const nInc = S.inc.length,
     histN = st.hist ? st.hist.length : 0,
     surge = nInc >= 3,

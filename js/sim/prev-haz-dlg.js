@@ -377,8 +377,4 @@ function hazBlame(inc, s) {
     pen(Math.round(3 * hazMedK()), '事故後遭批隱匿違規名單');
     hazRel('med', -6);
   }
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
 }

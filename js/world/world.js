@@ -194,10 +194,10 @@ const inCity = (x, y) => x >= OX && y >= OY && x < OX + CITY && y < OY + CITY;
 function inFacility(x, y) {
   for (let i = 0; i < SPOT.length; i++) if (SPOT[i].p && SPOT[i].p[0] === x && SPOT[i].p[1] === y) return true;
   for (const h of HOSP) for (const q of h.cells || [h.p]) if (q[0] === x && q[1] === y) return true;
-  if (typeof SCHOOL !== 'undefined' && SCHOOL && SCHOOL.set && SCHOOL.set.has(K(x, y))) return true;
-  if (typeof POL_TC !== 'undefined' && POL_TC && POL_TC.set && POL_TC.set.has(K(x, y))) return true;
-  if (typeof MTN_TC !== 'undefined' && MTN_TC && MTN_TC.set && MTN_TC.set.has(K(x, y))) return true;
-  if (typeof LMKC !== 'undefined' && LMKC.has(K(x, y))) return true;
+  if (SCHOOL && SCHOOL.set && SCHOOL.set.has(K(x, y))) return true;
+  if (POL_TC && POL_TC.set && POL_TC.set.has(K(x, y))) return true;
+  if (MTN_TC && MTN_TC.set && MTN_TC.set.has(K(x, y))) return true;
+  if (LMKC.has(K(x, y))) return true;
   return false;
 }
 // 山坡郊區過渡帶：東北山區靠市區的一側約 7 格改為坡地住宅區（市區棋盤幹道延伸進來、次要道路稀疏）
@@ -275,15 +275,11 @@ function build() {
   SPOT = [];
   HOSP = [];
   AP = null;
-  if (typeof SCHOOL !== 'undefined') {
-    SCHOOL = null;
-    POL_TC = null;
-    MTN_TC = null;
-  }
-  if (typeof LMKC !== 'undefined') {
-    LMK = [];
-    LMKC.clear();
-  }
+  SCHOOL = null;
+  POL_TC = null;
+  MTN_TC = null;
+  LMK = [];
+  LMKC.clear();
   grid();
   RD.fill(0);
   TR.fill(0);
@@ -476,6 +472,7 @@ function build() {
   // 分隊與醫院
   SPOT = SNAME.map((n, i) => ({
     n,
+    kind: ST_KIND[n] || '',
     tp: STP[i],
     p: SABSN[n]
       ? null
@@ -503,7 +500,7 @@ function build() {
   spreadStations();
   // 成德分隊（局本部）：廳舍較大，佔 2 格（分隊車庫＋局本部辦公大樓），第二格取相鄰、非道路的陸地
   {
-    const hq = SPOT.find((s) => s.n === '成德');
+    const hq = SPOT.find((s) => s.kind === 'hq');
     if (hq && hq.p)
       for (const d of DIR) {
         const x = hq.p[0] + d[0],

@@ -228,7 +228,6 @@ function tacPsychInit(inc, B, T) {
       cs: '巡邏警網 ' + (idx + 1),
       n: 2,
       behavior,
-      origBehavior: behavior,
       f: ff,
       c: ff < 0 ? 0 : fc,
       vgx: pp[0] + ox,
@@ -237,7 +236,6 @@ function tacPsychInit(inc, B, T) {
       ox,
       oy,
       outSlot: outSlot || 0,
-      guided: 0,
       holdFam: null,
       accompanying: 0,
       boarded: 0,
@@ -311,8 +309,6 @@ function tacPsychInit(inc, B, T) {
       nm: cm.nm,
       f: hf,
       c: hc,
-      homeF: hf,
-      homeC: hc,
       outSlot: hSlot,
       vgx: hp[0] + (hf < 0 ? 0 : 0.22),
       vgy: hp[1] + (hf < 0 ? 0 : -0.18),
@@ -359,9 +355,7 @@ function tacPsychInit(inc, B, T) {
     emo,
     cog,
     viol,
-    emo0: emo,
     cog0: cog,
-    viol0: viol,
     scn,
     prof,
     incKind: inc.k,
@@ -568,7 +562,6 @@ function tacPsychArrivePolHealth(inc, B) {
     }
     B.rtf.polSeq = seq;
     B.rtf.wave = B.rtf.pol.length;
-    B.rtf.waitPol = 0;
     B.rtf.nextPolT = 10;
     if (B.rtf.pol.length < 2) tacRtfSpawnPol(inc, B, 'patrol', true);
     radio(

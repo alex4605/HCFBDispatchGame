@@ -17,7 +17,7 @@ const TFX = {
   shook: false,
   quiet: false,
 };
-const tfxLive = (B) => typeof TAC !== 'undefined' && TAC.open && TAC.B === B;
+const tfxLive = (B) => TAC.open && TAC.B === B;
 
 // ===== 震動與閃光 =====
 /** @param {number} a 震幅（像素） @param {number} d 長度（毫秒） */
@@ -43,7 +43,7 @@ function tacFxEvt(B, ty, s, at) {
     return false;
   }
   if (ty === 'danger' && /閃燃/.test(s) && !/^決策/.test(s)) {
-    const near = B.out || s.includes(tacFlr(B, TAC.vf));
+    const near = B.out || (!!at && at[0] === TAC.vf);
     tfxShake(near ? 5 : 2.5, 500);
     if (near) tfxFlash('255,176,96', 0.5, 650);
     return false;
@@ -125,10 +125,12 @@ function tacFxMayday(B, q, why) {
   add(q.u, 0, 6500, tacMaydayLines(B, q, why), true);
   // 同時多組倒地時，指揮站與 RIT 只回一次
   if (TFX.say.some((x) => !x.u)) return;
-  const r = B.sq.find((x) => x.task === 'ritgo' && !x.down);
+  // 只有真的來救這一組的 RIT 才會回話；正在救別組的不算
+  const rits = B.sq.filter((x) => x.task === 'ritgo' && !x.down),
+    r = rits.find((x) => x.resc === q.u);
   add(0, 2200, 4800, ['指揮站收到 MAYDAY！其他人保持靜默，回報人數！'], false);
   if (r) add(r.u, 3600, 3600, ['RIT 收到，馬上進去！撐住！'], false);
-  else add(0, 7000, 3500, ['現場沒有 RIT！最近的小組立刻過去支援！'], true);
+  else add(0, 7000, 3500, [(rits.length ? 'RIT 還在救別組' : '現場沒有 RIT') + '！最近的小組立刻過去支援！'], true);
 }
 /** RIT 接觸到倒地小組 */
 function tacFxSaved(B, r, dn) {
@@ -142,7 +144,7 @@ function tacFxSaved(B, r, dn) {
 const TAC_MD_WAIT = ['我們在這裡！聽 PASS 的聲音！', '有人聽到嗎？我們還在裡面！', '氣不多了，拜託快一點！'];
 function tacMdWait(B, q, now) {
   if (paused || TFX.say.some((x) => x.u === q.u)) return null;
-  const k = Math.floor(now / 9000) + q.u;
+  const k = Math.floor(now / 9000) + tacUidN(q.u); // 義消、自衛編組等小組的編號是文字
   return now % 9000 < 2800 ? [TAC_MD_WAIT[k % TAC_MD_WAIT.length]] : null;
 }
 /** 聚焦的強度 0～1（暫停中也照樣淡出） */

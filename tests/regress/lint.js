@@ -42,6 +42,11 @@ function lint() {
   const missDisk = loaded.filter((f) => !fs.existsSync(path.join(root, f)));
   const orphan = diskFiles.filter((f) => !loaded.includes(f));
   ok('scripts/legacy-scripts.json 腳本清單與檔案一致', !missDisk.length && !orphan.length, { missDisk, orphan });
+  // 檔名依內容命名：不用流水號（foo2.js、foo-b.js）；k9 是工作犬的正式名稱
+  const serial = [...diskFiles, ...Object.keys(tsSrc)].filter(
+    (f) => /(?:[0-9]|-[a-e])\.(?:js|ts)$/.test(f) && !/k9\.js$/.test(f),
+  );
+  ok('js/ 與 src/ 檔名不用流水號結尾', !serial.length, serial);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const bundlePath = path.join(root, 'dist/app.bundle.js');
   let bundleOk = /<script\s+src="dist\/app\.bundle\.js"><\/script>/.test(html) && fs.existsSync(bundlePath);

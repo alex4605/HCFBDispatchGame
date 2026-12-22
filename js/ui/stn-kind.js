@@ -2,16 +2,6 @@
 // 門前路面、地板色調與三樓特殊房間依類型不同；一般分隊照舊
 'use strict';
 
-/** 分隊類型：'air' 機場、'port' 港務、'usar' 特搜、'hq' 成德（局本部同址）、'' 一般分隊 */
-function stnKind(si) {
-  const n = SPOT[si] ? SPOT[si].n : '';
-  if (n === '機場') return 'air';
-  if (/^港務/.test(n)) return 'port';
-  if (/^特/.test(n)) return 'usar';
-  if (n === '成德') return 'hq';
-  return '';
-}
-
 /** 地板色調：機場偏琥珀、港務偏青、特搜偏橘、成德偏藍灰 */
 const STN_KIND_FLOOR = {
   air: 'rgba(250,204,21,.05)',

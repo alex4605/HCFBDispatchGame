@@ -13,7 +13,7 @@ function syncMobNav() {
   if (app.dataset.mobtab !== eff) app.dataset.mobtab = eff;
   const nav = $('mobNav');
   if (nav) {
-    const activeKey = eff === 'detail' && typeof HQ_ID !== 'undefined' && sel === HQ_ID ? 'hq' : eff;
+    const activeKey = eff === 'detail' && sel === HQ_ID ? 'hq' : eff;
     for (const btn of nav.querySelectorAll('button[data-mobtab]')) {
       btn.classList.toggle('on', btn.dataset.mobtab === activeKey);
     }
@@ -26,11 +26,11 @@ function setMobTab(tab) {
   if (tab === 'hq') hqFocus();
   syncMobNav();
   // 切分頁會改變「管理中暫停」是否成立，立即刷新頂欄標示
-  if (typeof dirty === 'function') dirty();
+  dirty();
   if (isMob()) {
     requestAnimationFrame(() => {
       size();
-      if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
+      if (sel === HQ_ID) {
         if (hqTab === 'cc') drawCCView();
         else if (hqTab !== 'cc') drawHQDeptView(hqTab);
       }
@@ -43,9 +43,7 @@ function ui() {
   reindex();
   // 平板：開啟局本部、訓練中心等長頁時加寬右側詳情欄（CSS 只在 821～1280px 生效）
   const mainW = document.querySelector('main');
-  const detW =
-    (typeof HQ_ID !== 'undefined' && sel === HQ_ID) ||
-    (typeof SCHOOL_ID !== 'undefined' && (sel === SCHOOL_ID || sel === POL_TC_ID || sel === MTN_TC_ID));
+  const detW = sel === HQ_ID || sel === SCHOOL_ID || sel === POL_TC_ID || sel === MTN_TC_ID;
   if (mainW && mainW.classList.contains('detw') !== detW) {
     mainW.classList.toggle('detw', detW);
     // 上下堆疊版面（821～1024px）：切到長頁時回到頂端，詳情欄就在眼前
@@ -154,9 +152,9 @@ function ui() {
       const follow = !lb || lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 6;
       dh = c;
       morph($('detail'), c);
-      if (typeof selStn !== 'undefined' && selStn !== null) drawStnView();
+      if (selStn !== null) drawStnView();
       drawTCView();
-      if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
+      if (sel === HQ_ID) {
         if (hqTab === 'cc') drawCCView();
         else if (hqTab !== 'cc') drawHQDeptView(hqTab);
         // 手機局處分頁為橫向捲動列：切換後把目前局處捲進畫面
@@ -235,11 +233,11 @@ $('calls').addEventListener('pointerleave', () => {
 // ↑／↓ 在進線案件間切換；空白鍵暫停／繼續（輸入框內不作用）
 document.addEventListener('keydown', (e) => {
   const inInput = /INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName);
-  if (e.key === 'Escape' && typeof helpOn !== 'undefined' && helpOn) {
+  if (e.key === 'Escape' && helpOn) {
     helpClose();
     return;
   }
-  if (e.key === 'Escape' && typeof sfxPopOn !== 'undefined' && sfxPopOn) {
+  if (e.key === 'Escape' && sfxPopOn) {
     sfxPopClose();
     return;
   }
@@ -248,19 +246,19 @@ document.addEventListener('keydown', (e) => {
     helpToggle();
     return;
   }
-  if (e.key === 'Escape' && typeof garageOn !== 'undefined' && garageOn) {
+  if (e.key === 'Escape' && garageOn) {
     garageTryClose();
     return;
   }
-  if (e.key === 'Escape' && typeof emsTreeOn !== 'undefined' && emsTreeOn) {
+  if (e.key === 'Escape' && emsTreeOn) {
     emsTreeClose();
     return;
   }
-  if (e.key === 'Escape' && typeof roeOn !== 'undefined' && roeOn) {
+  if (e.key === 'Escape' && roeOn) {
     roeClose();
     return;
   }
-  if (typeof garageOn !== 'undefined' && garageOn) {
+  if (garageOn) {
     if ((e.key === 'r' || e.key === 'R') && !inInput) {
       e.preventDefault();
       garageRotateSel();

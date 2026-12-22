@@ -27,8 +27,7 @@ function stnLifeHash(si, salt) {
 
 /** 特搜分隊（三樓是繩索訓練場） */
 function stnIsUsar(si) {
-  const p = SPOT[si];
-  return !!p && /^特/.test(p.n);
+  return stnKind(si) === 'usar';
 }
 
 /** 鄉間分隊 */

@@ -40,7 +40,7 @@ Object.assign(TAC_YFU, {
 Object.assign(TAC_TASK, { bsrch: '水面搜救', throw: '拋繩救援', trv: '橫渡繩索' });
 
 // ===== 版面：水域（溪流急流／海岸消波塊／開放水域） =====
-function tacSc6Lay(T, K, L, add, room, cuts, R) {
+function tacWatRtfLay(T, K, L, add, room, cuts, R) {
   if (T.yard !== 'water') return false;
   const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1, shore: 1 }, o || {}));
   const lanes = (x0, x1, y0, y1, o) => {
@@ -220,7 +220,7 @@ function tacWAdjShore(B, c) {
 }
 
 // 客製化 BFS（救生艇走下水坡道＋水域；陸地小組在水域模式僅走乾燥岸際或已架設橫渡繩索的格子）
-function tacSc6Path(B, f0, c0, tf, tc, allow) {
+function tacWatRtfPath(B, f0, c0, tf, tc, allow) {
   if (f0 === tf && c0 === tc) return [];
   const W = B.W,
     q = [[f0, c0]],
@@ -247,7 +247,7 @@ function tacSc6Path(B, f0, c0, tf, tc, allow) {
   return [];
 }
 
-function tacSc6Next(B, q) {
+function tacWatRtfNext(B, q) {
   if (!B.water) return undefined;
   if (q.f < 0 && q.tf < 0) return null;
   const allow = q.ty === 'boat' ? (f, c) => tacWCanBoat(B, c) : (f, c) => tacWCanLand(B, c);
@@ -261,7 +261,7 @@ function tacSc6Next(B, q) {
       bd = INF;
     if (q.tf >= 0)
       for (const e of B.ents) {
-        const p = tacSc6Path(B, 0, e.c, q.tf, q.tc, allow);
+        const p = tacWatRtfPath(B, 0, e.c, q.tf, q.tc, allow);
         const d = p.length || (e.c === q.tc ? 0 : 999);
         if (d < bd) {
           bd = d;
@@ -276,19 +276,19 @@ function tacSc6Next(B, q) {
     if (q.ty === 'boat') {
       const exitC = (B.L.N.find((n) => n.launch) || B.ents[0]).c;
       if (q.f === 0 && q.c === exitC) return [-1, 0];
-      const p = tacSc6Path(B, q.f, q.c, 0, exitC, allow);
+      const p = tacWatRtfPath(B, q.f, q.c, 0, exitC, allow);
       return p[0] || [-1, 0];
     }
     if (q.f === 0 && B.ents.some((e) => e.c === q.c)) return [-1, 0];
     let bestP = null;
     for (const e of B.ents) {
-      const p = tacSc6Path(B, q.f, q.c, 0, e.c, allow);
+      const p = tacWatRtfPath(B, q.f, q.c, 0, e.c, allow);
       if (p.length && (!bestP || p.length < bestP.length)) bestP = p;
     }
     return bestP ? bestP[0] : [-1, 0];
   }
   if (q.f === q.tf && q.c === q.tc) return null;
-  const p = tacSc6Path(B, q.f, q.c, q.tf, q.tc, allow);
+  const p = tacWatRtfPath(B, q.f, q.c, q.tf, q.tc, allow);
   return p[0] || null;
 }
 
@@ -311,7 +311,7 @@ function tacWaterInit(inc, B, T, put) {
   sd[os] = { road: 0, big: false, nm: v === 'coast' ? '外海' : v === 'river' ? '對岸' : '對岸水域' };
   sd.e = { road: 0, big: false, nm: v === 'river' ? '下游' : '水域' };
   sd.w = { road: 0, big: false, nm: v === 'river' ? '上游' : '水域' };
-  tacSc3Sides(B, sd);
+  tacIndusSides(B, sd);
   B.hyd = null;
   const dir = R() < 0.5 ? 1 : -1;
   const flow =
@@ -337,7 +337,7 @@ function tacWaterInit(inc, B, T, put) {
     return a.length ? pk(a) : pk(rooms.filter((n) => n.water) || rooms);
   };
   if (wm === 'flood') {
-    tacSc3Sides(B, {
+    tacIndusSides(B, {
       n: { road: 2, big: true, nm: '北側高處道路' },
       s: { road: 2, big: true, nm: '南側高處道路' },
       e: { road: 0, big: false, nm: '地下道護牆' },

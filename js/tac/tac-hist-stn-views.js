@@ -1,4 +1,4 @@
-// 歷史火場：站點 2D 俯視圖（指揮站、醫療站、後勤照護、待命集結；其餘在 tac-hist-stn-views2.js。自 tac-hist-stn.js 拆出）
+// 歷史火場：站點 2D 俯視圖（指揮站、醫療站、後勤照護、待命集結；其餘在 tac-hist-stn-views-support.js。自 tac-hist-stn.js 拆出）
 'use strict';
 
 /** 站點視圖：icp 站 */

@@ -43,8 +43,7 @@ function farSay(u, inc, s) {
     radio(ic, u.cs || u.code, s);
     return;
   }
-  if (!(typeof TAC !== 'undefined' && TAC.open))
-    chatSay(u.cs || u.code, CC_CALLSIGN + '，' + (u.cs || u.code) + '，' + s, { strat: 1, bg: true });
+  if (!TAC.open) chatSay(u.cs || u.code, CC_CALLSIGN + '，' + (u.cs || u.code) + '，' + s, { strat: 1, bg: true });
   msg = (u.cs || u.code) + '：' + s;
 }
 

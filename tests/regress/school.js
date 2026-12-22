@@ -110,7 +110,7 @@ module.exports = async (b) => {
       B8.rtcPow &&
       r8 &&
       vc8 &&
-      /帶電/.test(tacSc5Refuse(B8, r8, 'stab', 0, vc8.c, []))
+      /帶電/.test(tacMinorRefuse(B8, r8, 'stab', 0, vc8.c, []))
     );
     trainEnd('reset');
 

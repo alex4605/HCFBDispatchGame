@@ -317,7 +317,7 @@ function tacPsychStreetLayout(G, B, P) {
   const otherSides = roadSides.filter((s) => s !== arr);
   // 1) 收集所有已佔用空間：到場救護／消防車停放位（以 tacParkPlan 目標車位為準，避免駛入動畫時跳動）、畫面外標示、出入口待命帶與角隅站點
   const occ = [];
-  const inc = typeof S !== 'undefined' && S && S.inc ? S.inc.find((i) => i.id === TAC.id) : null;
+  const inc = S && S.inc ? S.inc.find((i) => i.id === TAC.id) : null;
   const PL = inc ? tacParkPlan(inc, B, G) : null;
   if (PL && PL.cars) {
     for (const c of PL.cars) {
@@ -328,7 +328,7 @@ function tacPsychStreetLayout(G, B, P) {
         occ.push({ x: PL.edge[s][0], y: PL.edge[s][1], hw: 42, hh: 14 });
       }
     }
-  } else if (typeof TAC !== 'undefined' && TAC.tp) {
+  } else if (TAC.tp) {
     for (const k of Object.keys(TAC.tp)) {
       const pt = TAC.tp[k];
       if (!Array.isArray(pt)) continue;

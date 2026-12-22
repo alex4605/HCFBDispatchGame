@@ -1,5 +1,5 @@
 // 戰術指揮：高危 RTF 疊加層繪製（熱／暖／冷區、乾粉雲與煙霧、俯視警員編組動畫、武裝威脅、彈道、外圍警車與封鎖線）
-// 模擬狀態由 tac-sc6.js 更新；本檔只讀取 B.rtf 繪圖
+// 模擬狀態由 tac-watrtf.js 更新；本檔只讀取 B.rtf 繪圖
 'use strict';
 // 警員／警車外觀（TAC_POL_LOOK、tacRtfOfficer、tacRtfCar、tacRtfMoto）見 tac-pol-draw.js
 const TAC_POL_TAG = {

@@ -26,7 +26,7 @@ function hqGearSummary() {
   let upg = 0;
   let tot = 0;
   for (const lk of ['fire', 'rescue', 'ems']) {
-    const ln = typeof HQ_GEAR_LINES !== 'undefined' ? HQ_GEAR_LINES[lk] : null;
+    const ln = HQ_GEAR_LINES[lk];
     if (!ln) continue;
     for (const it of ln.items) {
       tot++;
@@ -353,13 +353,13 @@ function hqEmsFuHTML(r) {
 
 /** 本醫囑能力門檻是否高於全市 EMT-P 能力值 */
 function emsSkillShort(id) {
-  if (typeof EMS_ORDER_RISK === 'undefined' || !EMS_ORDER_RISK[id]) return false;
+  if (!EMS_ORDER_RISK[id]) return false;
   return EMS_ORDER_RISK[id][1] > emsSkillEnsure().skill;
 }
 
 /** 科技樹節點詳情：失誤風險與建議能力門檻 */
 function emsSkillReqHTML(id) {
-  if (typeof EMS_ORDER_RISK === 'undefined' || !EMS_ORDER_RISK[id] || !EMS_ORDER_RISK[id][0]) return '';
+  if (!EMS_ORDER_RISK[id] || !EMS_ORDER_RISK[id][0]) return '';
   const r = EMS_ORDER_RISK[id];
   const sk = emsSkillEnsure().skill;
   const short = r[1] > sk;

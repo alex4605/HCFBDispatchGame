@@ -105,7 +105,8 @@ function stationSite(s, i, c) {
       ctx.restore();
     }
   });
-  ctx.fillStyle = s.n === '機場' ? '#6a5a2a' : isPortSt(s.n) ? '#1d5560' : /^特/.test(s.n) ? '#5a4a3a' : '#7a3428';
+  ctx.fillStyle =
+    s.kind === 'air' ? '#6a5a2a' : s.kind === 'port' ? '#1d5560' : s.kind === 'usar' ? '#5a4a3a' : '#7a3428';
   ctx.fillRect(-h * 0.92, -h * 0.92, c * 0.92, c * 0.5); // 屋頂（蓋住車身後段）
   ctx.fillStyle = 'rgba(255,255,255,.08)';
   ctx.fillRect(-h * 0.92, -h * 0.92, c * 0.92, c * 0.08);
@@ -147,7 +148,7 @@ function stationSite(s, i, c) {
       ctx.restore();
     }
   }
-  stSiteRoof(s.n, c, h);
+  stSiteRoof(s.kind, c, h);
   // 旗桿
   ctx.fillStyle = '#ddd';
   ctx.fillRect(h * 0.82, -h * 0.2, c * 0.015, c * 0.3);
@@ -301,7 +302,7 @@ function hospSite(H, c, hospDrawnU) {
   ctx.fillRect(ex + ew * 0.42, ey - Math.max(1.5, eh * 0.03), ew * 0.16, Math.max(1.5, eh * 0.03));
   ctx.fillStyle = '#c8332c';
   ctx.font = '700 ' + Math.max(7, Math.min(11, c * 0.12)) + 'px ' + FONT;
-  ctx.fillText(typeof HPSY !== 'undefined' && HPSY.has(H.n) ? '精神急診' : '急診 ER', ex + ew * 0.5, ey + cnH * 0.45);
+  ctx.fillText(HPSY.has(H.n) ? '精神急診' : '急診 ER', ex + ew * 0.5, ey + cnH * 0.45);
   // 車道行車方向線（底部進出車道）
   const laneY = ey + eh * 0.9;
   ctx.strokeStyle = 'rgba(250,204,21,.55)';
@@ -590,12 +591,12 @@ function siteOverlay(c, x0, x1, y0, y1, hospDrawnU) {
 }
 
 /** 特殊分隊的屋頂：機場有瞭望塔與黃黑警示帶、港務有雷達桅杆與錨徽、特搜有橘色帶與繩索訓練架（在分隊座標系內畫） */
-function stSiteRoof(n, c, h) {
+function stSiteRoof(kind, c, h) {
   const rx = -h * 0.92,
     ry = -h * 0.92,
     rw = c * 0.92,
     rh = c * 0.5;
-  if (n === '機場') {
+  if (kind === 'air') {
     // 屋簷黃黑警示帶
     for (let k = 0; k < 12; k++) {
       ctx.fillStyle = k % 2 ? '#111' : '#eab308';
@@ -619,7 +620,7 @@ function stSiteRoof(n, c, h) {
     // 風向袋
     ctx.fillStyle = '#f97316';
     ctx.fillRect(rx + rw * 0.08, ry + rh * 0.2, c * 0.08, c * 0.025);
-  } else if (/^港務/.test(n)) {
+  } else if (kind === 'port') {
     // 雷達桅杆
     const mx = rx + rw * 0.82,
       my = ry + rh * 0.4;
@@ -644,7 +645,7 @@ function stSiteRoof(n, c, h) {
     ctx.beginPath();
     ctx.arc(ax, ay + c * 0.01, c * 0.045, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
-  } else if (/^特/.test(n)) {
+  } else if (kind === 'usar') {
     // 橘色識別帶
     ctx.fillStyle = '#ea580c';
     ctx.fillRect(rx, ry + rh * 0.55, rw, c * 0.04);

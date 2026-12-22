@@ -139,7 +139,6 @@ function tacRtfSquadHotDelay(inc, B, R, dt) {
     if (q.down || q.ty === 'robot' || q.ty === 'boat') continue;
     if (q.task === 'exit' || q.rtfPh === 'retreat' || q.rtfPh === 'out') {
       q.hotLagT = 0;
-      q.hotLagMax = 0;
       continue;
     }
     const inHot = tacIn(q) && tacRtfZone(B, q.f, q.c) === 'hot';
@@ -150,21 +149,17 @@ function tacRtfSquadHotDelay(inc, B, R, dt) {
     const nextHot = q.mt > 0 && q.nf >= 0 && tacRtfZone(B, q.nf, q.nc) === 'hot';
     if (!inHot && !tgtHot && !nextHot) {
       q.hotLagT = 0;
-      q.hotLagMax = 0;
       continue;
     }
     const hf = inHot ? q.f : nextHot ? q.nf : q.tf,
       hc = inHot ? q.c : nextHot ? q.nc : q.tc;
     if (!(q.hotLagT > 0)) {
       q.hotLagT = 2.0 + rng() * 2.0;
-      q.hotLagMax = q.hotLagT;
-      q.hotSpot = { f: hf, c: hc };
       continue;
     }
     q.hotLagT -= dt;
     if (q.hotLagT <= 0) {
       q.hotLagT = 0;
-      q.hotLagMax = 0;
       tacRtfRevealZone(B, hf, hc);
       const pt = tacRtfCellPt(B, q.f >= 0 ? q.c : hc);
       R.marks.push({ f: q.f >= 0 ? q.f : hf, x: pt[0], y: pt[1], txt: '⚠熱區突變急撤', t: 5, maxT: 5 });

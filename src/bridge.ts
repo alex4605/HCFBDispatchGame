@@ -27,7 +27,7 @@ import {
 } from './core/sfx';
 import { sfxAmbTick } from './core/sfx-amb';
 import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';
-import { sfxSmokeChirp } from './core/sfx-amb2';
+import { sfxSmokeChirp } from './core/sfx-amb-scene';
 import { sfxAmbMuffle } from './core/sfx-amb-core';
 import { sfxBlast, sfxCollapse, sfxQuake, sfxRollDoor } from './core/sfx-blast';
 import { sfxFireEvt } from './core/sfx-fire';

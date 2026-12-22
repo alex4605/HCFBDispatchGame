@@ -248,7 +248,7 @@ function tacSolarAttackMod(inc, B, q, cl) {
     );
     tacEvt(inc, B, 'warn', '太陽能光電板帶電：射水受限（' + q.cs + '）');
   }
-  return { mult: q && q.vcfg && q.vcfg.ladInsul ? 0.42 : 0.28, block: false, elecWarn: true };
+  return { mult: q && q.vcfg && q.vcfg.ladInsul ? 0.42 : 0.28, block: false };
 }
 // 檢查屋頂是否仍有火或餘燼（用於結案與滅火判定）
 function tacRoofSumH(B) {

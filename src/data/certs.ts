@@ -1,7 +1,7 @@
 // 消防人員證照目錄（教育訓練科技樹）：七張初任證照於消防學校畢業時即具備；其餘須開辦課程、送訓取得
 // 持證以「分隊持證比例」計：各分隊持證人數 ÷ 可受訓母數（一般為現員，進階救護證照以 EMT-P 為母數）
 
-import { CERTS_B } from './certs-b';
+import { CERTS_EMS_CMD } from './certs-ems-cmd';
 export interface CertDef {
   id: string;
   /** 中文簡稱（科技樹節點與各頁內文一律使用） */
@@ -526,7 +526,7 @@ export const CERTS: CertDef[] = [
     d: '充氣急流船艇（IRB）操駕、碎浪區與溪流進出、落水者救起。',
     eff: '水域救溺 +10%，戰術救生艇 +10%',
   },
-  ...CERTS_B,
+  ...CERTS_EMS_CMD,
 ];
 
 /** 依 id 查證照 */

@@ -432,7 +432,7 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
     gg.restore();
   };
   // 在隊不動、警示燈不亮的車每次都長一樣：用點陣快取
-  const still = out === 0 && !stnPrep(u) && typeof TAC_LIGHT_OFF_ST !== 'undefined' && TAC_LIGHT_OFF_ST.has(u.st);
+  const still = out === 0 && !stnPrep(u) && TAC_LIGHT_OFF_ST.has(u.st);
   if (!still) return paint(g);
   const body = u.cfg && u.cfg.body ? JSON.stringify(u.cfg.body) : '';
   const lv = tacVehLv(u);

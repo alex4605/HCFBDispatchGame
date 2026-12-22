@@ -472,10 +472,6 @@ function hazDaily() {
       hazLog(s, '逾期未複查：業者未完成改善，合規率下降');
     }
   }
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
 }
 // 場所是否到期需檢查：待複查 > 合規低 > 超過例行週期；回傳排序分數（越大越優先），0 表示不需
 function hazDue(s) {

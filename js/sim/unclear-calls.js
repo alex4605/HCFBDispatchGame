@@ -193,7 +193,6 @@ function unclearCallback(inc) {
       // 不得拒絕派車，但可改派 BLS 救護車
       const gi = inc.need.findIndex((g) => g.k === 'ems');
       if (gi >= 0) inc.need[gi] = mkGroup('ems', inc.need[gi].n, 0, ['擔架', '生命徵象監視器（12 導程）']);
-      pm.cbAbuse = 1;
       return { msg: '回撥查證：疑似叫車代步，改派 BLS 救護車（依法仍須派車）', closePrank: false };
     }
     log('（回撥）對方說很不舒服，叫你們快點');

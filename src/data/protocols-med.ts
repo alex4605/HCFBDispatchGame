@@ -1,5 +1,5 @@
 // 救護主訴資料表（MED）：報案主訴、生命徵象、差分、轉送與處置需求
-import { MED_B } from './protocols-med-b';
+import { MED_SCENE } from './protocols-med-scene';
 /** @type {MedCase[]} */
 export const MED = [
   {
@@ -178,6 +178,7 @@ export const MED = [
     b: '快二十分鐘了，左手也麻麻的',
     f: '冒冷汗、面色蒼白，12 導程見 ST 段上升',
     imp: '疑似急性心肌梗塞',
+    team: 'cath',
     bt: 36.2,
     hr: 58,
     bp: '92/58',
@@ -192,6 +193,7 @@ export const MED = [
     b: '半小時前吃飯的時候還好好的',
     f: '右側肢體無力、口齒不清，FAST 三項陽性',
     imp: '疑似急性腦中風',
+    team: 'stroke',
     bt: 36.7,
     hr: 96,
     bp: '186/98',
@@ -360,6 +362,7 @@ export const MED = [
     b: '',
     f: '規則宮縮每二分鐘，胎頭未露出，羊水已破',
     imp: '足月待產',
+    team: 'ob',
     bt: 36.9,
     hr: 102,
     bp: '126/78',
@@ -374,6 +377,7 @@ export const MED = [
     b: '',
     f: '胎頭已露出，母體意識清楚，準備現場接生',
     imp: '到院前分娩',
+    team: 'ob',
     bt: 36.8,
     hr: 110,
     bp: '122/76',
@@ -388,6 +392,7 @@ export const MED = [
     b: '',
     f: '密閉空間暴露，頭痛噁心，血氧計數值不可靠',
     imp: '疑似一氧化碳中毒',
+    team: 'tox',
     bt: 36.4,
     hr: 108,
     bp: '134/82',
@@ -430,6 +435,7 @@ export const MED = [
     b: '',
     f: '被毆擊後胸痛，呼吸淺快，單側呼吸音減弱',
     imp: '疑似氣胸',
+    team: 'trauma',
     bt: 36.3,
     hr: 116,
     bp: '104/66',
@@ -514,6 +520,7 @@ export const MED = [
     b: '',
     f: '下水道作業後昏倒，呼吸淺快，皮膚無外傷',
     imp: '疑似硫化氫中毒',
+    team: 'tox',
     bt: 36.4,
     hr: 118,
     bp: '104/62',
@@ -529,6 +536,7 @@ export const MED = [
     b: '',
     f: '診所心電圖異常，胸悶持續二十分鐘',
     imp: '疑似急性冠心症',
+    team: 'cath',
     bt: 36.5,
     hr: 62,
     bp: '98/60',
@@ -551,5 +559,5 @@ export const MED = [
     av: 'A',
     dead: 0,
   },
-  ...MED_B,
+  ...MED_SCENE,
 ];

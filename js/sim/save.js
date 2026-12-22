@@ -69,6 +69,7 @@ const SAVE_U_SKIP = new Set([
   '_sigStopT',
   '_sigKey',
   '_sigRepAt',
+  'vstats', // 由 cfg 推導，讀檔時重算（vehApplyToUnit）
 ]);
 // 不屬於本市常備車隊的車輛：跨縣市支援、訓練車、已報廢
 const saveKeepUnit = (u) => !u.ma && !u.trainee && !u.gone && !u.temp;
@@ -220,7 +221,7 @@ function saveNewest() {
 }
 // 每日結算後自動存檔（訓練或評鑑歸零時不存）
 function saveAuto() {
-  if (S.over || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
+  if (S.over || TRAIN.inc) return;
   saveWrite(saveSnapshot());
 }
 
@@ -348,7 +349,7 @@ function saveAction(key) {
       const err = saveApply(p.v);
       if (!err && p.slot) saveSetSlot(p.slot);
       msg = err ? '讀檔失敗：' + err : '已讀取' + p.from + '：' + saveDesc(p.v);
-      mapBgReset();
+      mapBgReset(true);
       return;
     }
   }

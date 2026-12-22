@@ -5,11 +5,15 @@ function unitCsNext(si, code) {
   const st = SPOT[si],
     b = parseInt(code, 10);
   let same = S.units.filter((u) => u.si === si && u.code === code).length;
-  if (st.n === '機場' && code === '機') return '機消' + (same + 1);
+  if (st.kind === 'air' && code === '機') return '機消' + (same + 1);
   const mk = (k) =>
     st.n + (isNaN(b) ? code + (k ? String(k + 1) : '') : b + k > 99 ? code + '-' + (k + 1) : String(b + k));
   while (S.units.some((u) => u.cs === mk(same))) same++;
   return mk(same);
+}
+/** 獨立編制的車輛限定類別：特搜、機場、港務；一般分隊為 null @param {number} si */
+function stnLim(si) {
+  return { usar: 'usar', air: 'arff', port: 'port' }[stnKind(si)] || null;
 }
 // 名冊移撥：把待命中的車輛改隸其他分隊（呼號依新分隊重編）；回傳不能移撥的原因，可以移撥回傳 ''
 // 特搜、機場、港務消防隊各自獨立編制，不與一般分隊互相移撥；車種須是目標分隊可配置的車種
@@ -22,7 +26,7 @@ function unitRehomeWhy(u, si) {
   if (si === u.si) return '已是該分隊車輛';
   if (u.st !== 'idle') return '車輛須在隊待命才能移撥';
   const to = SPOT[si].n,
-    toLim = /^特/.test(to) ? 'usar' : to === '機場' ? 'arff' : isPortSt(to) ? 'port' : null;
+    toLim = stnLim(si);
   if ((u.lim || null) !== toLim) return '特搜、機場、港務消防隊為獨立編制，不與一般分隊互相移撥';
   if (!econDonationStations(u.code).includes(si) && !toLim)
     return (ST_FULL[to] || to + '分隊') + '不配置' + (LB[u.code] || u.code);
@@ -53,8 +57,8 @@ function addU(si, code, useTpl) {
       si,
       code,
       cs: unitCsNext(si, code),
-      usar: /^特/.test(st.n) ? 1 : 0,
-      lim: /^特/.test(st.n) ? 'usar' : st.n === '機場' ? 'arff' : isPortSt(st.n) ? 'port' : null,
+      usar: st.kind === 'usar' ? 1 : 0,
+      lim: stnLim(si),
       x: st.x[0],
       y: st.x[1],
       path: [],
@@ -90,7 +94,6 @@ function addU(si, code, useTpl) {
 /** 扣評鑑（不低於 0），扣到 0 即遊戲結束 */
 function repLose(n) {
   S.rep = Math.max(0, S.rep - n);
-  if (S.rep <= 0) S.over = true;
 }
 
 function repGain(base) {
@@ -104,7 +107,7 @@ function repGain(base) {
 const BRIG_N = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 function assignBrigades(K) {
   const reg = [];
-  for (let i = 0; i < S.nst; i++) if (!/^特|^機場|^港務/.test(SPOT[i].n)) reg.push(i);
+  for (let i = 0; i < S.nst; i++) if (stnReg(SPOT[i])) reg.push(i);
   const map = {};
   if (!reg.length) {
     S.brigMap = map;
@@ -164,7 +167,7 @@ function assignBrigades(K) {
 }
 function mcvBrigades() {
   const reg = [];
-  for (let i = 0; i < S.nst; i++) if (!/^特|^機場|^港務/.test(SPOT[i].n)) reg.push(i);
+  for (let i = 0; i < S.nst; i++) if (stnReg(SPOT[i])) reg.push(i);
   const want = Math.min(BRIG_N.length, Math.max(1, Math.floor((reg.length + 1) / 5)));
   const grp = assignBrigades(want);
   const mcvs = S.units.filter((u) => u.brig).sort((a, b) => a.brig - b.brig);
@@ -178,7 +181,7 @@ function mcvBrigades() {
     }
     sx /= Math.max(1, g.length);
     sy /= Math.max(1, g.length);
-    const pool = g.filter((i) => SPOT[i].n !== '成德' && !usedSi.has(i));
+    const pool = g.filter((i) => SPOT[i].kind !== 'hq' && !usedSi.has(i));
     const list = pool.length ? pool : g.filter((i) => !usedSi.has(i));
     const src = list.length ? list : g;
     return src
@@ -320,19 +323,9 @@ function reset(seed) {
     }
   // 消防訓練中心、警訓中心與機場內部消防栓
   if (SCHOOL && !S.hyd.some((h) => h[0] === SCHOOL.x[0] && h[1] === SCHOOL.x[1])) S.hyd.push(SCHOOL.x.slice());
-  if (
-    typeof POL_TC !== 'undefined' &&
-    POL_TC &&
-    POL_TC.x &&
-    !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1])
-  )
+  if (POL_TC && POL_TC.x && !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1]))
     S.hyd.push(POL_TC.x.slice());
-  if (
-    typeof MTN_TC !== 'undefined' &&
-    MTN_TC &&
-    MTN_TC.x &&
-    !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1])
-  )
+  if (MTN_TC && MTN_TC.x && !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1]))
     S.hyd.push(MTN_TC.x.slice());
   airportHydrants();
   const roster = [
@@ -392,24 +385,20 @@ function reset(seed) {
   speedWatchReset();
   spdSync();
   zoom = 2;
-  if (typeof TRAIN !== 'undefined') {
-    TRAIN.inc = null;
-    TRAIN.lv = 0;
-  }
-  if (typeof TAC !== 'undefined') {
-    TAC.open = false;
-    TAC.id = null;
-  }
+  TRAIN.inc = null;
+  TRAIN.lv = 0;
+  TAC.open = false;
+  TAC.id = null;
   cam = { x: (SPOT[0].p[0] + 0.5) * cell() - cw / 2, y: (SPOT[0].p[1] + 0.5) * cell() - ch / 2 };
   clamp();
   registerAcctState(() => S);
   registerOpinionHost({
     getS: () => S,
-    getKIND: () => (typeof KIND !== 'undefined' ? KIND : undefined),
-    getSPOT: () => (typeof SPOT !== 'undefined' ? SPOT : undefined),
-    getST_FULL: () => (typeof ST_FULL !== 'undefined' ? ST_FULL : undefined),
-    getCODE: () => (typeof CODE !== 'undefined' ? CODE : undefined),
-    getSDAY: () => (typeof SDAY !== 'undefined' ? SDAY : undefined),
+    getKIND: () => KIND,
+    getSPOT: () => SPOT,
+    getST_FULL: () => ST_FULL,
+    getCODE: () => CODE,
+    getSDAY: () => SDAY,
     getDAY_LEN: () => (typeof DAY_LEN === 'number' ? DAY_LEN : 360),
     esc: (v) => esc(v),
     onScene: (inc) => onScene(inc),

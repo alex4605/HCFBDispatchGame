@@ -5,7 +5,7 @@
 function emsPortraitCat(inc) {
   if (!inc) return 'metabolic';
   const k = inc.k || '';
-  const M = inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const txt = ((M && M.n + ' ' + M.f + ' ' + M.imp) || '') + ' ' + (inc.nm || '');
 
   // 差分代碼優先：心肌梗塞的「梗塞」不可被當成呼吸道異物梗塞
@@ -199,8 +199,8 @@ const EMS_PORTRAIT_META = {
 function portraitEmsHTML(inc, opt) {
   opt = opt || {};
   if (!inc) return '';
-  const d = typeof KIND !== 'undefined' ? KIND[inc.k] : null;
-  const M = inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const d = KIND[inc.k];
+  const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const cat = emsPortraitCat(inc);
   const base = EMS_PORTRAIT_META[cat] || EMS_PORTRAIT_META.metabolic;
   // 差分立繪只在到場評估後顯示（報案時還分不出前壁／下壁、哪個腦區）
@@ -221,6 +221,7 @@ function portraitEmsHTML(inc, opt) {
   const seen = vsShown(inc),
     vs = seen && seen.v;
   const isCrit = isEmsCritical(inc);
+  const alsOn = onScene(inc).some((u) => (u.st === 'work' || u.st === 'tx') && isAmb(u) && u.tp);
   const fr = inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
 
   const title = inc.rev && M ? sd.imp || M.n : inc.nm || (d ? d.n : '緊急救護');
@@ -230,7 +231,11 @@ function portraitEmsHTML(inc, opt) {
       : '<span style="color:#86efac;font-weight:600">🚑 一般救護進線 · 派遣救護車前往評估</span>'
     : isCrit
       ? '<span style="color:#f87171;font-weight:600">🚨 危急個案 · ' +
-        (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : 'ALS 急救處置中') +
+        (vs
+          ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%'
+          : alsOn
+            ? 'ALS 急救處置中'
+            : '基本救命處置中，現場無 EMT-P') +
         '</span>'
       : '<span style="color:#86efac;font-weight:600">✓ 一般個案 · ' +
         (vs ? 'HR ' + vs.hr + ' · BP ' + vs.bp + ' · SpO₂ ' + vs.sp + '%' : '現場評估處置中') +

@@ -12,7 +12,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
       q.pcI = 0;
       B.pcN = (B.pcN || 0) + 1;
       (B.pcU || (B.pcU = {}))[q.u] = 1;
-      if (!quiet && typeof TAC !== 'undefined' && TAC.open) sfxPtt('order');
+      if (!quiet && TAC.open) sfxPtt('order');
     }
   }
   return ok;

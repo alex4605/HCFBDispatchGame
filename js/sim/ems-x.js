@@ -15,7 +15,7 @@ const EMSX_COORD_COST = 30; // EMOC 分流協調員每日人事費（萬元）
 /** 確保延伸系統狀態 */
 function emsXEnsure() {
   if (!S.emsX || typeof S.emsX !== 'object')
-    S.emsX = { ref: 0, refLog: [], coord: 0, offload: 0, offN: 0, stress: 10, psy: 'cism', tor: 0 };
+    S.emsX = { ref: 0, refLog: [], coord: 0, offload: 0, stress: 10, psy: 'cism', tor: 0 };
   const X = S.emsX;
   if (!Array.isArray(X.refLog)) X.refLog = [];
   if (typeof X.ref !== 'number') X.ref = 0;
@@ -76,7 +76,6 @@ function emsHandoverWait(u) {
     f += extra;
     if (extra > 0) {
       X.offload += base * extra;
-      X.offN++;
     }
   }
   const ci = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
@@ -190,7 +189,6 @@ function emsXDaily() {
   emsStress(-(1 + EMSX_PSY[X.psy].dec + 4 * pfa));
   X.offDay = Math.round(X.offload);
   X.offload = 0;
-  X.offN = 0;
 }
 
 /** 心理支持方案與分流協調員設定 */

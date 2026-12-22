@@ -76,7 +76,6 @@ function tacRtfEscort(inc, B, R, p, activeT) {
   // 若 RTF 尚在熱區突變察覺延遲初期（> 0.6s），警組亦須短暫反應，避免瞬間無敵消弭突變風險
   if (nearT && q.rtfPh !== 'out' && q.rtfPh !== 'retreat' && (!(q.hotLagT > 0) || q.hotLagT <= 0.6)) {
     q.hotLagT = 0;
-    q.hotLagMax = 0;
     tacRtfRevealZone(B, q.f, q.c);
     tacRtfRevealZone(B, nearT.f, nearT.c);
     q.rtfPh = 'retreat';
@@ -176,7 +175,7 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
         bestT.state = 'pinned';
         const tp = tacRtfPos(B, bestT);
         R.flashes.push({ f: bestT.f, x: tp[0], y: tp[1], t: 0.75, maxT: 0.75 });
-        if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
+        if (TAC.open && TAC.id === inc.id) {
           sfxBreach();
           sfxFlashbang();
         }

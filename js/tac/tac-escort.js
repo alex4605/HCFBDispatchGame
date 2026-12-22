@@ -330,10 +330,6 @@ function tacMobCivStep(inc, B, dt) {
         S.rep -= 3;
         radio(inc, '受理', tacNm(B, cv.f, cv.c) + '一名待救民眾不治（評鑑 -3）。');
         tacEvt(inc, B, 'danger', '民眾罹難：' + tacNm(B, cv.f, cv.c));
-        if (S.rep <= 0) {
-          S.rep = 0;
-          S.over = true;
-        }
         continue;
       }
     }

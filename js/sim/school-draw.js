@@ -6,7 +6,7 @@
 // 20 山域防火線演練區、21 山坡建物防護模擬屋、22 山域大傷集結與停機坪、23 山域演訓整備車道
 function schoolDetail(k, cp, px, py, c) {
   if (cp === 16 || cp === 17) {
-    // 臨路一排：保養廠＋除役舊車／事故車停車場複合區（2 格寬，建物與車輛在 school-draw2.js 的 tcLive 畫）
+    // 臨路一排：保養廠＋除役舊車／事故車停車場複合區（2 格寬，建物與車輛在 school-closeup.js 的 tcLive 畫）
     ctx.fillStyle = '#3a3936';
     ctx.fillRect(px, py, c + 0.6, c + 0.6);
     return;
@@ -188,7 +188,7 @@ function schoolLive(c) {
       }
     }
   }
-  if (typeof MTN_TC !== 'undefined' && MTN_TC) {
+  if (MTN_TC) {
     const wu = MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
     if (wu) {
       // 建物防護水霧演練動畫

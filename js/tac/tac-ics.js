@@ -21,8 +21,7 @@ const TAC_HIST_KINDS = {
 };
 function tacIsHistoric(inc, B) {
   if (inc && (TAC_HIST_KINDS[inc.k] || (inc.tacS && inc.tacS.length > 1))) return true;
-  if (inc && typeof TACK !== 'undefined' && TACK[inc.k] && (TACK[inc.k].secs || TACK[inc.k].mci || TACK[inc.k].terror))
-    return true;
+  if (inc && TACK[inc.k] && (TACK[inc.k].secs || TACK[inc.k].mci || TACK[inc.k].terror)) return true;
   if (B && B.T && (B.T.mci || B.T.secs || B.T.terror)) return true;
   return false;
 }

@@ -346,7 +346,7 @@ function tacPvCar(g, u, T, L, W, mv) {
 }
 // 戰術現場雲梯組架設進度（ext 0→1；未架設回傳 -1）：0～.15 伸腳架、.15～.35 轉台旋轉起梯、.35～1 梯節伸出
 function tacLadExt(u) {
-  const B = typeof TAC !== 'undefined' && TAC.B;
+  const B = TAC.B;
   if (!B || !B.sq) return -1;
   const q = B.sq.find((y) => y.u === u.id && y.ty === 'ladder' && y.task !== 'idle' && y.lside && !y.tmv);
   return q ? q.ext || 0 : -1;

@@ -74,7 +74,6 @@ function hrDaily() {
   H.log.unshift({
     day: S.day,
     ot: paid,
-    burden,
     short: H.short,
     morale: H.morale,
     quit,
@@ -327,7 +326,7 @@ function hrEmtpDaily() {
 /** 特搜分隊（特一、特二） */
 function hrUsarSts() {
   const a = [];
-  for (let si = 0; si < S.nst; si++) if (SPOT[si] && /^特/.test(SPOT[si].n)) a.push(si);
+  for (let si = 0; si < S.nst; si++) if (stnKind(si) === 'usar') a.push(si);
   return a;
 }
 

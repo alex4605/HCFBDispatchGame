@@ -1,6 +1,13 @@
 // 小組每幀更新：室內人員的生命、氣瓶、疲勞與倒地判定
 'use strict';
 
+/** 高溫承受力（受熱傷害除以此值）：機場消防隊輕量化近火防護衣 ×1.3；
+ * 機器人以原廠高續航模組為基準，換成感測器模組後冷卻較弱（÷1.45） @param {any} q */
+function tacHeatTough(q) {
+  const v = q.vcfg;
+  if (!v) return 1;
+  return q.ty === 'robot' ? (v.roboEndure || 1.45) / 1.45 : v.heatRes || 1;
+}
 // 室內人員維生狀態：面罩、共生面罩、耗氣、疲勞、低壓／過熱自動撤退與倒地判定；回傳 true 表示小組已倒地／結束本幀
 function tacSquadVitals(inc, B, q, cl, dt, eff) {
   if (q.ty === 'ems' || B.psych) {
@@ -82,8 +89,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
   const civFatM = q.civMask ? 0.85 : 1;
   const prevAir = q.air;
   if (q.mk) q.air -= ((dt / TAC_AIR) * q.airK) / (q.vcfg ? q.vcfg.airMult : 1) / (gs ? gs.fire.airMult : 1) / civAirM;
-  if (q.mk && prevAir >= 0.25 && q.air < 0.25 && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id)
-    sfxLowAir();
+  if (q.mk && prevAir >= 0.25 && q.air < 0.25 && TAC.open && TAC.id === inc.id) sfxLowAir();
   q.fat = Math.min(
     1.2,
     q.fat +
@@ -208,7 +214,8 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     q.pf > 0.15 &&
     q.f === q.tf &&
     q.c === q.tc;
-  if (cl.h > 0.68) q.hp -= dt * (cl.h - 0.62) * (prot ? 0.015 : 0.07) * (gs ? gs.fire.fireDmgMult : 1);
+  if (cl.h > 0.68)
+    q.hp -= (dt * (cl.h - 0.62) * (prot ? 0.015 : 0.07) * (gs ? gs.fire.fireDmgMult : 1)) / tacHeatTough(q);
   // 沒有水線掩護、所在空間超過耐熱上限：自動撤退（搬運與 RIT 救援除外；機器人不受限）
   const keep =
     q.ty === 'robot' ||

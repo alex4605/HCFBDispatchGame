@@ -263,3 +263,123 @@ check(
   gear92.ok,
   gear92,
 );
+
+const fix93 = (() => {
+  const sb = createAppSandbox({ seed: 5 });
+  return sb.run(`(() => {
+    paused = false;
+    const o = {};
+    // MAYDAY：RIT 去救別組時不會說馬上進去
+    const nm0 = tacNm; tacNm = () => '1F 客廳';
+    const say = (resc) => {
+      const B = { F: 14, bf: 0, sq: [{ u: 1, cs: '甲', f: 0, c: 0 }, { u: 2, cs: 'R', task: 'ritgo', resc, f: 0, c: 0 }] };
+      TAC.open = true; TAC.B = B; TFX.say = [];
+      tacFxMayday(B, B.sq[0], '氣瓶用盡');
+      return TFX.say.map((x) => x.L.join('')).join('|');
+    };
+    o.rit = say(1).includes('馬上進去') && !say(9).includes('馬上進去') && say(9).includes('RIT 還在救別組');
+    tacNm = nm0;
+    // 文字編號的小組不會喊出 undefined
+    TFX.say = [];
+    o.wait = ['vol:旗山', 'sdb', 'epa', 'tcert', 5].every((u) => typeof (tacMdWait({}, { u }, 9000 * 111) || [])[0] === 'string');
+    // 閃燃：11 樓的不會讓 1 樓強烈震動
+    const flash = (f) => { const B = { F: 14, bf: 0, sq: [] }; TAC.open = true; TAC.B = B; TAC.vf = 0; TFX.flash = null; tacFxEvt(B, 'danger', (f + 1) + 'F 客廳閃燃', [f, 0]); return !!TFX.flash; };
+    o.floor = flash(0) && !flash(10);
+    // 風向突變後的風沒有風力，火舌與火星仍有座標
+    const w = tacFxWind({ owind: { d: [1, 0], nm: '西風' } }), xs = [];
+    tacEmbers({ save() {}, restore() {}, fillRect(...a) { xs.push(...a); }, beginPath() {}, arc(...a) { xs.push(...a); }, fill() {}, drawImage() {} }, [10, 10], [1, 0], w, 6, 40, 3);
+    o.wind = xs.length > 0 && xs.every(Number.isFinite) && tacFxWind({}) === null;
+    // 熱顯像：切到別樓層後按一次就回來
+    const q = { u: 1, f: 2, c: 0 }, sq0 = tacTicSq;
+    tacTicSq = () => q; TAC.tic = true; TAC.vf = 1; tacTicToggle({});
+    o.tic = TAC.tic === true && TAC.vf === 2; tacTicToggle({}); o.tic = o.tic && TAC.tic === false;
+    tacTicSq = sq0; TAC.open = false; TAC.B = null;
+    // 換地圖才重畫燈火底圖
+    const a = skyLit(); mapBgReset(); const b = skyLit(); mapBgReset(true); o.lit = a === b && skyLit() !== a;
+    // 立繪：沒有 EMT-P 不說 ALS 處置中；舊存檔報過的生命徵象看得到
+    const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a), amb = S.units.find((u) => isAmb(u)), tp0 = amb.tp;
+    const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm: { cc: MED.findIndex((m) => m.lv === 1), als: true, ohca: false } });
+    S.inc = [i]; amb.inc = i.id; amb.st = 'work'; i.rev = 1; reindex(); delete emsProtoEnsure().unlocked.tele5g;
+    amb.tp = 0; o.als = portraitEmsHTML(i).includes('現場無 EMT-P') && !portraitEmsHTML(i).includes('ALS 急救處置中');
+    amb.tp = 1; o.als = o.als && portraitEmsHTML(i).includes('ALS 急救處置中'); amb.tp = tp0;
+    i.pm.vs1 = { bt: 36, hr: 120, bp: '90/50', sp: 90, av: 'V' };
+    o.old = vsShown(i) === null; i.fl = i.fl || {}; i.fl.hospPre = 1; o.old = o.old && vsShown(i).v.hr === 120;
+    o.ok = ['rit', 'wait', 'floor', 'wind', 'tic', 'lit', 'als', 'old'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '93. 健檢修正：RIT 救別組不誤報、文字編號小組的呼救、11 樓閃燃不震 1 樓、風向突變後火星仍在、熱顯像一次切回、換地圖重畫燈火、沒有 EMT-P 不說 ALS、舊存檔生命徵象',
+  fix93.ok,
+  fix93,
+);
+
+const field94 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 醫院團隊讀欄位：文字相似的病況不再報錯
+    const team = (dx) => { const M = MED.find((m) => m.dx === dx); return emsPrepTeam({ k: 'ems', pm: {} }, M); };
+    o.team = team('arJr') === '' && team('dvAge') === EMS_TEAM.hbo && team('trSpine') === EMS_TEAM.trauma && team('trSdh') === EMS_TEAM.trauma &&
+      team('strokeLvo') === EMS_TEAM.stroke && team('stemiInf') === EMS_TEAM.cath && team('ad') === EMS_TEAM.cvs && team('mdHhs') === '' && team('obPreE') === EMS_TEAM.ob;
+    o.kind = emsPrepTeam({ k: 'co', pm: {} }) === EMS_TEAM.tox && emsPrepTeam({ k: 'birth', pm: {} }) === EMS_TEAM.ob && emsPrepTeam({ k: 'ems', pm: { ohca: true } }).includes('OHCA');
+    o.keys = MED.every((m) => !m.team || EMS_TEAM[m.team]) && Object.values(KIND).every((d) => !d.team || EMS_TEAM[d.team]) &&
+      MED.every((m) => !m.dx || !/^(stroke|stemi)/.test(m.dx) || m.team === (m.dx.startsWith('stroke') ? 'stroke' : 'cath'));
+    // 分隊類型欄位
+    const by = (n) => SPOT.find((s) => s.n === n), want = { 特一: 'usar', 特二: 'usar', 機場: 'air', 港務一: 'port', 港務二: 'port', 成德: 'hq' };
+    o.st = SPOT.every((s) => s.kind === (want[s.n] || '')) && stnReg(by('成德')) && stnReg(by('苓和')) && !stnReg(by('特一')) && !stnReg(undefined) &&
+      S.units.every((u) => (u.lim || null) === ({ usar: 'usar', air: 'arff', port: 'port' }[SPOT[u.si].kind] || null));
+    // 近火防護衣與機器人模組真的有作用；原廠配備不變
+    const t = (code, body, tier) => {
+      const c = vehFactoryCfg(code);
+      if (body) c.body[body] = tier;
+      else if (tier) c.items = c.items.map((i) => (i.slot === 'proxsuit' ? Object.assign({}, i, { tier }) : i));
+      return tacHeatTough({ ty: code === '履' ? 'robot' : 'pump', vcfg: vehEval(code, c).stats });
+    };
+    o.heat = t('機') === 1 && t('機', '', 'lite') === 1.3 && t('履') === 1 && t('履', 'robomod', 'sensor') < 0.7 && tacHeatTough({}) === 1;
+    // 存檔不帶車輛性能，讀檔後重算結果相同；改裝與舊存檔也一樣
+    const u = S.units.find((x) => x.code === '11'), cfg = vehFactoryCfg('11');
+    cfg.body.pump = 'elec_ctrl'; vehApplyToUnit(u, cfg);
+    const before = JSON.stringify(S.units.map((x) => [x.cs, x.vstats])), sn = saveSnapshot();
+    o.slim = sn.units.every((x) => !('vstats' in x)) && JSON.stringify(sn).length < 90000;
+    const old = JSON.parse(JSON.stringify(sn)); old.units.forEach((x) => { x.vstats = { speedMult: 9 }; });
+    o.load = saveApply(sn) === '' && JSON.stringify(S.units.map((x) => [x.cs, x.vstats])) === before;
+    o.old = saveApply(old) === '' && JSON.stringify(S.units.map((x) => [x.cs, x.vstats])) === before;
+    o.len = JSON.stringify(sn).length;
+    o.ok = ['team', 'kind', 'keys', 'st', 'heat', 'slim', 'load', 'old'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '94. 醫院團隊與分隊類型讀欄位不猜文字；近火防護衣與機器人模組有實際效果；存檔不帶可重算的車輛性能、讀檔結果相同',
+  field94.ok,
+  field94,
+);
+
+const review95 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 評鑑歸零：不論哪裡扣的，下一步就去職，且不寫入自動存檔
+    S.rep = -5; S.over = false; step(0.05);
+    o.over = S.over === true && S.rep === 0;
+    S.over = false; S.rep = 0.5; step(0.05);
+    o.alive = S.over === false;
+    // 評鑑超過 100 時，加分不會把它壓回 100
+    S.rep = 135;
+    const g = repGain(1);
+    o.gain = g > 0 && S.rep > 135;
+    // 醫囑效果預估：當時加成已到上限就不再顯示能省時間，還有空間時照算
+    const n = EMS_PROTO_TREE.find((x) => EMS_ORDER_IND[x.id] && !x.defaultUnlocked && x.bonus);
+    const rec = (ord) => ({ ...emsEvalEnsure().log[0], id: 1, day: S.day, ok: true, crit: true, lv: 2, tags: EMS_ORDER_IND[n.id].tags.slice(), ids: [], sc: 100, mult: 1 + Math.min(EMS_ORDER_SPD_CAP, ord), ord, sys: 0 });
+    emsEvalEnsure().log = [rec(0)]; const free = emsProtoPreview(n.id);
+    emsEvalEnsure().log = [rec(EMS_ORDER_SPD_CAP + 0.1)]; const full = emsProtoPreview(n.id);
+    const old = rec(0); delete old.mult; delete old.ord; delete old.sys;
+    emsEvalEnsure().log = [old]; const legacy = emsProtoPreview(n.id);
+    o.pv = free.n === 1 && free.sec > 0 && full.n === 1 && full.sec === 0 && legacy.sec > 0;
+    o.sec = [free, full, legacy];
+    o.ok = o.over && o.alive && o.gain && o.pv;
+    return o;
+  })()`);
+})();
+check('95. 評鑑歸零一律去職；評鑑超過 100 加分不倒扣；醫囑效果預估扣掉加成上限', review95.ok, review95);

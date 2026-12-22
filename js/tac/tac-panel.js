@@ -82,9 +82,9 @@ function tacTopHTML(inc) {
     '</span>' +
     (B ? tacTicBtn(B) : '') +
     '<button data-tsnd="1"' +
-    (SIREN.on && (typeof SFX === 'undefined' || SFX.on) ? ' class="on"' : '') +
+    (SIREN.on && SFX.on ? ' class="on"' : '') +
     ' title="快速開關警笛音效（Hi-Lo／Wail／Yelp）">' +
-    (SIREN.on && (typeof SFX === 'undefined' || SFX.on) ? '🔊' : '🔇') +
+    (SIREN.on && SFX.on ? '🔊' : '🔇') +
     ' 警笛</button>' +
     '<button data-tsfx="1" title="開啟完整音效與音量設定（119 進線、緊急警報、無線電、警笛）">🎛</button>' +
     (B && B.traf && B.traf.rd

@@ -382,7 +382,7 @@ function emsIdHash(id, salt) {
  * @returns {{ dx: string, read: string, mis: boolean, rev: boolean, need: string[], src: string }}
  */
 function emsDxRead(inc, unitsOpt) {
-  const M = inc && inc.pm && inc.pm.cc !== undefined && typeof MED !== 'undefined' ? MED[inc.pm.cc] : null;
+  const M = inc && inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
   const dx = (M && M.dx) || '';
   const mr = EMS_DX_MISREAD[dx];
   if (!mr) return { dx, read: dx, mis: false, rev: false, need: [], src: '' };
@@ -423,7 +423,11 @@ function vsShown(inc) {
       live: true,
     };
   }
-  return pm.vsR ? { v: pm.vsR, live: false } : null;
+  if (pm.vsR) return { v: pm.vsR, live: false };
+  // 舊存檔沒有記下報過哪一組：ROSC、送醫前預告，以及有平面圖的危急案件都已經報過
+  const M = pm.cc !== undefined ? MED[pm.cc] : null,
+    said = pm.ohcaRosc || (inc.fl && inc.fl.hospPre) || (!isEmsCase(inc) && (pm.ohca || pm.als || (M && M.lv >= 1)));
+  return v && said ? { v: pm.roscVs || v, live: false } : null;
 }
 
 /** 本案收縮壓（優先用現場量測） @param {Incident} inc */

@@ -127,7 +127,7 @@ function hrCounted(u) {
 }
 /** 港務消防隊：港務公司獨立招考，人員不佔本局編制，不受輪休與調派影響 @param {number} si */
 function hrPortSi(si) {
-  return !!(SPOT[si] && isPortSt(SPOT[si].n));
+  return stnKind(si) === 'port';
 }
 
 /** 出勤所需人數：救護車依編組模式（ALS 三人、大傷巴士多一人），其餘依車種 */
@@ -269,7 +269,7 @@ function hrShift(si) {
   const norm = Math.max(0, Math.floor(shift * (1 - leave)));
   const on = H.stop ? avail : norm;
   const awake = Math.floor((norm * (24 - H.rest)) / 24);
-  return { on, awake, recallCap: 0, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
+  return { on, awake, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
 }
 
 /** 各分隊出勤中佔用人數 */

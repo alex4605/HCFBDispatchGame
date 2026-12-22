@@ -13,12 +13,12 @@ function tacIncident(inc, dt, first, flow) {
     if (inc.tacS) tacSecStep(inc, dt, first, flow);
     else {
       if (inc.hist) tacHistStep(inc, dt);
-      const prevHid = typeof tacHistBoardId !== 'undefined' ? tacHistBoardId : null;
-      if (inc.hist && typeof tacHistBoardId !== 'undefined') tacHistBoardId = inc.id;
+      const prevHid = tacHistBoardId;
+      if (inc.hist) tacHistBoardId = inc.id;
       try {
         tacIncident0(inc, dt, first, flow);
       } finally {
-        if (typeof tacHistBoardId !== 'undefined') tacHistBoardId = prevHid;
+        tacHistBoardId = prevHid;
       }
     }
   } finally {
@@ -150,11 +150,7 @@ function tacIncident0(inc, dt, first, flow) {
     !tacVapLeft(B) &&
     tacScReadyDone(B);
   const trWait =
-    inc.train &&
-    !inc.tacS &&
-    typeof TRAIN_LV !== 'undefined' &&
-    TRAIN_LV[inc.train - 1] &&
-    !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, B));
+    inc.train && !inc.tacS && TRAIN_LV[inc.train - 1] && !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, B));
   if (
     !trWait &&
     out &&
@@ -174,10 +170,6 @@ function tacIncident0(inc, dt, first, flow) {
       const half = B.burnt > B.R * B.F * 0.5;
       if (half && !inc.train) {
         S.rep -= 5;
-        if (S.rep <= 0) {
-          S.rep = 0;
-          S.over = true;
-        }
       }
       if (B.hoax)
         radio(
@@ -345,10 +337,9 @@ function tacVolPlan(inc, B) {
   const bigScene = bigFire || isWildOrWater || (isResc && inc.pm && (inc.pm.lvl >= 2 || inc.pm.trap > 0)) || isEmsScn;
   if (!bigScene) return;
 
-  const hasCiv = typeof civSectorOfInc === 'function';
-  const secKey = hasCiv ? civSectorOfInc(inc) : 'urban';
-  const m = hasCiv ? civMetrics(secKey) : null;
-  const civ = hasCiv ? civEnsure() : null;
+  const secKey = civSectorOfInc(inc);
+  const m = civMetrics(secKey);
+  const civ = civEnsure();
   const crossBonus = civ && secKey === 'rural' && (civ.crossSupportUntil || 0) >= S.day ? 12 : 0;
 
   const isMajor = bigFire || isWildOrWater || (inc.pm && (inc.pm.lvl >= 2 || inc.pm.trap >= 3)) || inc.k === 'mci';
@@ -361,8 +352,7 @@ function tacVolPlan(inc, B) {
   if (!initHit && !canAfterWork) return;
 
   // 呼號嚴格對應同板塊（優先選已開站分隊；若該板塊開站數不足 2 站，再補入同板塊未開站鄉鎮義消呼號）
-  const sameSec = (s) =>
-    s && s.p && !/^特|^機場|^港務|^局本部/.test(s.n) && (!hasCiv || civSectorOfStation(s.n) === secKey);
+  const sameSec = (s) => stnReg(s) && s.p && civSectorOfStation(s.n) === secKey;
   const estSt = SPOT.slice(0, S.nst)
     .filter(sameSec)
     .map((s) => /** @type {[number,string]} */ ([Math.hypot(s.p[0] - inc.x, s.p[1] - inc.y), s.n]))
@@ -498,7 +488,6 @@ function tacVolSync(inc, B) {
       vol: 1,
       sk: v.sk,
       civMask: v.civMask || 0,
-      civSec: v.sec || 'urban',
       cs: v.cs,
       code: '義',
       ty,

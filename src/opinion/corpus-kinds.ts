@@ -558,6 +558,3 @@ export function opKindPosts(k: string, v: OpKindVars): { pool: string[]; mood?: 
   const r = BY_KIND.get(k);
   return r ? { pool: r.pool(v), mood: r.mood } : null;
 }
-
-/** 有專屬貼文的案件類型 */
-export const OP_KIND_KEYS: readonly string[] = [...BY_KIND.keys()];

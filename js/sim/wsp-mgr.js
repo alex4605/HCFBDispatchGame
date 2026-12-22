@@ -390,7 +390,6 @@ function wspStep(inc, dt, first) {
  * @param {Incident} inc @param {WaterSource} s @param {string} cs @param {number} [main] 主鏈（被車擋住時延長佔水）
  */
 function wspFltRoll(inc, s, cs, main) {
-  const w = wspOf(inc);
   s.chk = 1;
   if (wspNext(inc) >= WS_FLT_P) return;
   const t = wspNext(inc);
@@ -401,7 +400,6 @@ function wspFltRoll(inc, s, cs, main) {
   } else if (s.flt === 'low')
     radio(inc, cs, '這支消防栓壓力不足，出水只有一半左右，請考慮改接其他消防栓或加派水庫車。');
   else radio(inc, cs, '消防栓開了沒有水（管線檢修或故障），無法佔水！請改接其他水源。');
-  w.fltT = S.t;
 }
 /**
  * 大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場

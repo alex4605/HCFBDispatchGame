@@ -211,9 +211,7 @@ function logHTML(inc) {
         col +
         '">' +
         (isAnmin
-          ? typeof CC_CALLSIGN !== 'undefined'
-            ? CC_CALLSIGN
-            : '安民'
+          ? CC_CALLSIGN
           : l.w === '台'
             ? '受理'
             : l.w === '場'
@@ -438,7 +436,7 @@ function rosterHTML() {
         '<div class="rg">特種搜救大隊 <span class="sub">平時不出動一般救災救護，呼叫特一、特二時派遣</span></div>' + sr;
   }
   const reg = [];
-  for (let i = 0; i < S.nst; i++) if (!/^特|^機場|^港務/.test(SPOT[i].n)) reg.push(i);
+  for (let i = 0; i < S.nst; i++) if (stnReg(SPOT[i])) reg.push(i);
   const mcv = S.units.filter((u) => u.brig).sort((a, b) => a.brig - b.brig);
   if (!S.brigMap || Object.keys(S.brigMap).length !== reg.length) assignBrigades(Math.max(1, mcv.length));
   const grp = mcv.map(() => []);

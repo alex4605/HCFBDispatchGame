@@ -7,7 +7,7 @@
 const MR_TURN_S = 40; // 跨縣市支援整裝（不是緊急出勤：清點裝備、加滿油水）約 40～60 秒
 /** 請求縣市在本轄的哪個方向：東部與南屏走東界，其餘走北界（國道） */
 function mrSide(from) {
-  const r = typeof MA_ROT !== 'undefined' ? MA_ROT.find((x) => x[0] === from) : null;
+  const r = MA_ROT.find((x) => x[0] === from);
   if (r) return r[2] === 'e' ? 'e' : 'n';
   return /南屏|洄瀾|後山/.test(from || '') ? 'e' : 'n';
 }

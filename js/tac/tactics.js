@@ -528,7 +528,7 @@ function tacLines(inc, B, dt) {
     }
   }
   tacFlowShare(inc, B);
-  if (n > 0 && !tacWaterSfxSeen.has(B) && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
+  if (n > 0 && !tacWaterSfxSeen.has(B) && TAC.open && TAC.id === inc.id) {
     tacWaterSfxSeen.add(B);
     sfxWater();
   }
@@ -566,7 +566,6 @@ function tacFlowShare(inc, B) {
       (by.sp && B.sp && hydP.some((p) => p.u === B.sp.u) ? by.sp.reduce((b, q) => b + dem(q), 0) : 0);
   const hcap = tacHydCap(inc, B),
     hf = hydD > hcap ? Math.pow(hcap / hydD, 0.7) : 1;
-  B.fshH = { D: hydD, f: hf, cap: hcap };
   if (hf < 0.85 && !(B.fshHW > S.t)) {
     B.fshHW = S.t + 120;
     radio(

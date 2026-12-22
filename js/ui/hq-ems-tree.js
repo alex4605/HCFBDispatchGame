@@ -127,7 +127,7 @@ function emsTreeRender() {
     const p = posOf(n);
     const st = emsProtoStatus(n.id);
     const isSel = n.id === selNode.id;
-    const eqSpec = n.reqEquip && typeof EMS_EQUIP_REQS !== 'undefined' ? EMS_EQUIP_REQS[n.reqEquip] : null;
+    const eqSpec = n.reqEquip ? EMS_EQUIP_REQS[n.reqEquip] : null;
     const eqStat = n.reqEquip ? emsFleetEquipStats(n.reqEquip) : null;
     const eqMissing = !!(st.state === 'unlocked' && eqStat && eqStat.ready === 0);
     const two = emsOlmcIds().has(n.id);
@@ -258,7 +258,7 @@ function emsTreeRender() {
     prereqHtml += '</div>';
   }
 
-  const selEqSpec = selNode.reqEquip && typeof EMS_EQUIP_REQS !== 'undefined' ? EMS_EQUIP_REQS[selNode.reqEquip] : null;
+  const selEqSpec = selNode.reqEquip ? EMS_EQUIP_REQS[selNode.reqEquip] : null;
   const selEqStat = selNode.reqEquip ? emsFleetEquipStats(selNode.reqEquip) : null;
   let equipHtml = '';
   if (selEqSpec && selEqStat) {

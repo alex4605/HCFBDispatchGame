@@ -141,7 +141,7 @@ function tacHistDrawHeli(g, x, y, ang, ppm, T, spin, alt) {
 
 function _thVehUnit(actor, code) {
   const u =
-    typeof S !== 'undefined' && S.units
+    S && S.units
       ? S.units.find((x) => (actor.uid !== undefined && x.id === actor.uid) || (actor.cs && x.cs === actor.cs))
       : null;
   return u || { id: actor.uid || 0, code: actor.code || code, cs: actor.cs || '' };

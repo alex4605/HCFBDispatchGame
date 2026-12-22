@@ -148,7 +148,7 @@ function mapSigMoto(ctx, x, y, ang, s, col) {
 }
 
 function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
-  const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
+  const minC = SC_MAP;
   if (c < minC) return;
   const nodes = trafficSignalNodes();
   if (!nodes.length) return;
@@ -310,7 +310,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
 // 幹道方向閃光黃燈（路面「慢」字，減速慢行）、支道方向閃光紅燈（停止線與「停」字，停車再開）。
 // 多數小路口不設號誌，由路況系統決定哪些路口設置。
 function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
-  const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
+  const minC = SC_MAP;
   if (c < minC) return;
   const nodes = trafficFlashNodes();
   if (!nodes.length) return;

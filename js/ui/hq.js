@@ -14,15 +14,13 @@ try {
 const MGMT_TABS = ['sec', 'acct', 'ems', 'rescue'];
 // 局本部管理分頁是否真的在畫面上：手機切到地圖／案件分頁、或戰術畫面蓋住時，選取雖仍是局本部但已看不到，不再暫停
 function mgmtHqVisible() {
-  if (typeof sel === 'undefined' || sel !== HQ_ID || !MGMT_TABS.includes(hqTab)) return false;
-  if (typeof TAC !== 'undefined' && TAC.open) return false;
-  if (isMob() && typeof mobTab !== 'undefined' && mobTab !== 'hq' && mobTab !== 'detail') return false;
+  if (sel !== HQ_ID || !MGMT_TABS.includes(hqTab)) return false;
+  if (TAC.open) return false;
+  if (isMob() && mobTab !== 'hq' && mobTab !== 'detail') return false;
   return true;
 }
 function mgmtOpen() {
-  return (
-    (typeof garageOn !== 'undefined' && garageOn) || (typeof emsTreeOn !== 'undefined' && emsTreeOn) || mgmtHqVisible()
-  );
+  return garageOn || emsTreeOn || mgmtHqVisible();
 }
 function mgmtHeld() {
   return !mgmtRun && mgmtOpen();
@@ -81,9 +79,9 @@ const HQ_RESC_AP = [
 
 const shopOK = (i) => !!SPOT[i];
 function hqVehGroups(i, kind) {
-  const n = SPOT[i] && SPOT[i].n;
-  if (kind === 'ems') return n === '機場' ? HQ_EMS_AP : /^特/.test(n) ? HQ_EMS_USAR : HQ_EMS_REG;
-  return n === '機場' ? HQ_RESC_AP : /^特/.test(n) ? HQ_RESC_USAR : HQ_RESC_REG;
+  const n = stnKind(i);
+  if (kind === 'ems') return n === 'air' ? HQ_EMS_AP : n === 'usar' ? HQ_EMS_USAR : HQ_EMS_REG;
+  return n === 'air' ? HQ_RESC_AP : n === 'usar' ? HQ_RESC_USAR : HQ_RESC_REG;
 }
 function shopList(i) {
   return hqVehGroups(i, 'rescue').concat(hqVehGroups(i, 'ems'));
@@ -487,7 +485,7 @@ function hqFocus(tab) {
   if (tab) hqTab = tab;
   sel = HQ_ID;
   selU = null;
-  const hq = SPOT.find((s) => s.n === '成德');
+  const hq = SPOT.find((s) => s.kind === 'hq');
   if (hq && hq.p) {
     const p = hq.cells && hq.cells[1] ? hq.cells[1] : hq.p;
     center({ x: p[0], y: p[1] });

@@ -23,7 +23,6 @@ function tacHistMedPush(inc, B, p) {
     id: M.nextPid++,
     secIdx,
     sev,
-    initSev: sev,
     hp: p.hp !== undefined ? p.hp : 0.75,
     cont: p.cont || 0,
     t: S.t,
@@ -139,12 +138,10 @@ function tacHistMedTogglePair(inc, pid, silent) {
   if (!p1.reg && !(p1.cont > 0)) {
     p1.reg = true;
     p1.regProg = 1;
-    M.regTotal++;
   }
   if (!p.reg && !(p.cont > 0)) {
     p.reg = true;
     p.regProg = 1;
-    M.regTotal++;
   }
   if (!silent) {
     msg = '後送官已配對併車 #P' + pairId + '（#' + p1.id + ' ＋ #' + p.id + ' 同乘一車後送）';
@@ -162,7 +159,6 @@ function tacHistMedRegister(inc, pid, silent) {
   if (!p.reg) {
     p.reg = true;
     p.regProg = 1;
-    H.med.regTotal++;
     if (!silent) msg = '已完成傷患 #' + p.id + ' 後送登記（排入救護車裝載）';
   } else {
     p.pri = p.pri ? 0 : 1;
@@ -180,7 +176,6 @@ function tacHistMedRegAll(inc, silent) {
     if (!p.reg && !(p.cont > 0)) {
       p.reg = true;
       p.regProg = 1;
-      H.med.regTotal++;
       n++;
     }
   }
@@ -198,7 +193,7 @@ function tacHistMedSetHosp(inc, pid, hospIdx, silent) {
   if (p.pairId) {
     for (const x of H.med.queue) if (x.pairId === p.pairId) x.hospIdx = hospIdx;
   }
-  const hObj = typeof HOSP !== 'undefined' && HOSP[hospIdx] ? HOSP[hospIdx] : null;
+  const hObj = HOSP[hospIdx] ? HOSP[hospIdx] : null;
   if (!silent) msg = '傷患 #' + p.id + ' 指定後送至 ' + (hObj ? hObj.n : '鄰近醫院');
   tSideH = '';
   return true;
@@ -320,7 +315,6 @@ function tacHistMedStep(inc, dt, activePlayer) {
       }
       S.rep = Math.max(0, S.rep - 3);
       radio(inc, '醫療站', '傷患 #' + p.id + ' 於醫療站待送期間不治（評鑑 -3）。');
-      if (S.rep <= 0) S.over = true;
       continue;
     }
     if (!p.reg && !(p.cont > 0)) {
@@ -334,7 +328,6 @@ function tacHistMedStep(inc, dt, activePlayer) {
       p.regProg = Math.min(1, (p.regProg || 0) + dt * regSpd);
       if (p.regProg >= 1) {
         p.reg = true;
-        M.regTotal++;
       }
     }
   }
@@ -351,14 +344,12 @@ function tacHistMedStep(inc, dt, activePlayer) {
     if ((u.load || 0) > 0) {
       u.load = (u.load || 0) - dt;
       const act = H.routes.ambActors.find((a) => a.uid === u.id && a.st !== 'out');
-      if (act && act.st === 'load') act.loadT = Math.max(0, u.load);
 
       if (u.load <= 0) {
         u.load = 0;
         const carry = u.carryP || [];
         const bayIdx = u._histBay || (carry[0] && carry[0].bayIdx) || 1;
-        const targetHosp =
-          carry[0] && typeof HOSP !== 'undefined' && HOSP[carry[0].hospIdx] ? HOSP[carry[0].hospIdx] : null;
+        const targetHosp = carry[0] && HOSP[carry[0].hospIdx] ? HOSP[carry[0].hospIdx] : null;
         const th = targetHosp ? { h: targetHosp, p: chase(baseF(targetHosp, 0), u) } : toHosp(u);
         if (th && th.p) {
           const n = carry.length;
@@ -371,7 +362,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
           if (inc.train && u.trainee) u.trInc = inc.id;
           u.inc = null;
           M.txTotal += n;
-          if (th.h && typeof HOSP !== 'undefined') {
+          if (th.h) {
             const hi = HOSP.indexOf(th.h);
             if (hi >= 0) M.hospLoad[hi] = (M.hospLoad[hi] || 0) + n;
           }
@@ -495,8 +486,6 @@ function tacHistMedStep(inc, dt, activePlayer) {
         path: inPath,
         p: 0,
         spd: 0.56 / Math.max(0.6, evM),
-        loadT: u.load,
-        loadMax: u.load,
         patCount: take.length,
         hasRed: take.some((x) => x.sev === 'red'),
         hospNm: '',

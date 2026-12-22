@@ -153,7 +153,7 @@ function hrXferDaily(H, T) {
       '，調入僅 ' +
       i.n +
       ' 人';
-  return { out: o.n, outTp: o.tp, in: i.n, inTp: i.tp, inQ: i.q };
+  return { out: o.n, outTp: o.tp, in: i.n, inTp: i.tp };
 }
 
 /** 結訓新進人員併入素質 */

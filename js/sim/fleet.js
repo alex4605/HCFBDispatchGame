@@ -140,7 +140,6 @@ function fleetDaily() {
     S.money -= paid;
     if (paid) acctLog('maint', -paid);
   }
-  S.fleetLast = cost;
   return cost;
 }
 

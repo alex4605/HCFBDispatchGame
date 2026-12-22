@@ -43,9 +43,7 @@ function lodCollectFacts(B) {
   return {
     noRit,
     noAcc,
-    noIcp,
     earlyV,
-    basicGear,
     list,
     faults: (noRit ? 1 : 0) + (noAcc ? 1 : 0) + (noIcp ? 1 : 0) + (earlyV ? 1 : 0),
   };
@@ -307,7 +305,6 @@ function lodDecide(id, optKey, autoReason) {
   if (opt.med) relMsgs.push(hazRel('med', opt.med));
   if (opt.rep) {
     S.rep = Math.max(0, S.rep + opt.rep);
-    if (S.rep <= 0) S.over = true;
   }
   if (opt.mor) hrMorale(opt.mor);
   if (opt.hide) {

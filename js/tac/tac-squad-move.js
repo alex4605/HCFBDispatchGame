@@ -14,7 +14,6 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (q._wasDress && !q.passSfx) {
     q.passSfx = 1;
     if (
-      typeof TAC !== 'undefined' &&
       TAC.open &&
       TAC.id === inc.id &&
       tacNeedSCBA(B) &&
@@ -621,10 +620,6 @@ function tacSquad(inc, B, q, dt, eff) {
       tacEvt(inc, B, 'danger', '殉職：' + q.cs, 1);
       lodRegister(inc, B, q, 'lodd');
       q.gone = 1;
-      if (S.rep <= 0) {
-        S.rep = 0;
-        S.over = true;
-      }
     }
     return;
   }

@@ -178,7 +178,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   }
 
   // 各站點的 2D 俯視圖（tac-hist-stn-views.js）
-  const X = { HS, stnKey, meta, sp, hdrH, pad, radioH, botAreaY, vm, ppm, aw, ax, ay, V0, Mm, backW, Bs, slots, VS };
+  const X = { HS, stnKey, meta, sp, hdrH, pad, botAreaY, ppm, aw, ax, ay, V0, Mm, Bs, slots, VS };
   if (stnKey === 'icp') tacHistStnIcp(g, W, H, inc, T, X);
   else if (stnKey === 'treat' || stnKey === 'treat2') tacHistStnTreat(g, W, H, inc, T, X);
   else if (stnKey === 'rehab') tacHistStnRehab(g, W, H, inc, T, X);

@@ -25,15 +25,13 @@ function inspErr(e, src) {
       .slice(0, 6)
       .join('\n');
   const where = st.split('\n').find((l) => /\.js/.test(l)) || '';
-  const ctx =
-    typeof S !== 'undefined' && S
-      ? {
-          day: S.day,
-          t: Math.round(S.t || 0),
-          tac:
-            typeof TAC !== 'undefined' && TAC.open ? ((S.inc || []).find((i) => i.id === TAC.id) || {}).k || '?' : '',
-        }
-      : {};
+  const ctx = S
+    ? {
+        day: S.day,
+        t: Math.round(S.t || 0),
+        tac: TAC.open ? ((S.inc || []).find((i) => i.id === TAC.id) || {}).k || '?' : '',
+      }
+    : {};
   const old = INSP.err.find((x) => x.m === m && x.where === where);
   if (old) {
     old.n++;
@@ -58,7 +56,7 @@ function inspFrame(ms) {
   if (ms > 50) F.slow++;
 }
 function inspTick() {
-  if (typeof S === 'undefined' || !S || S.t - INSP.chkT < 2) return;
+  if (!S || S.t - INSP.chkT < 2) return;
   INSP.chkT = S.t;
   const live = new Set();
   for (const inc of S.inc) {

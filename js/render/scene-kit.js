@@ -45,7 +45,7 @@ let _scOnMap = false;
 /** 現場圖層每公尺像素數：大地圖模式嚴格對齊 20m/格 標線比例，獨立現場面板採 0.09*c */
 function scPpm(c, onMap) {
   const om = onMap !== undefined ? onMap : _scOnMap;
-  return om && typeof MAP_SIG_CELL_M !== 'undefined' ? c / MAP_SIG_CELL_M : c * 0.09;
+  return om ? c / MAP_SIG_CELL_M : c * 0.09;
 }
 function spark(g, x, y, r, col, n, t, spread) {
   for (let i = 0; i < n; i++) {

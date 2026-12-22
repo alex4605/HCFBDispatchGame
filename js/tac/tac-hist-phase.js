@@ -105,7 +105,6 @@ function tacHistDeclare(inc, silent) {
   const H = tacHistEnsure(inc);
   if (!H || tacHistLv(H) >= 1) return false;
   H.lv = 1;
-  H.lvAt = S.t;
   // 市府應變中心開設，警察局加派一組管制警力
   const P = tacHistPolSupEnsure(inc);
   if (P) P.baseBonus = (P.baseBonus || 0) + 1;

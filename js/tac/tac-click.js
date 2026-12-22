@@ -389,13 +389,13 @@ document.getElementById('tac').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (!TAC.open || /INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName)) return;
-  if (typeof helpOn !== 'undefined' && helpOn) return;
-  if (typeof sfxPopOn !== 'undefined' && sfxPopOn) return;
+  if (helpOn) return;
+  if (sfxPopOn) return;
   const inc = S.inc.find((i) => i.id === TAC.id);
   if (!inc) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') {
-    if (typeof roeOn !== 'undefined' && roeOn) {
+    if (roeOn) {
       roeClose();
       return;
     }

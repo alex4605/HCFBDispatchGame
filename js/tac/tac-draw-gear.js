@@ -159,17 +159,6 @@ function tacPSpec(g, r, t, lv) {
   g.restore();
 }
 
-/** 現場最好的救生氣墊（含已在作業的車）@param {any} inc @param {Squad | null} q */
-function tacCushBest(inc, q) {
-  let spd = (q && q.vcfg && q.vcfg.cushSpd) || 1,
-    fire = q && q.vcfg && q.vcfg.cushFire ? 1 : 0;
-  for (const u of onScene(inc))
-    if (u.st === 'work' && u.vstats) {
-      spd = Math.max(spd, u.vstats.cushSpd || 1);
-      if (u.vstats.cushFire) fire = 1;
-    }
-  return { spd, fire };
-}
 /** 窗下的救生氣墊：標準橘色單風機、快充雙風機、阻燃銀色表層；架設中隨進度鼓起
  * @param {number} k 充氣 0～1 @param {number} lv 0 標準、1 快充、2 阻燃快充 */
 function tacCushDraw(g, x, y, a, k, lv, T) {

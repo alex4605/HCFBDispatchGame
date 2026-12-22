@@ -268,15 +268,10 @@ function tacBleve(inc, B) {
   const bv = B.bv;
   bv.boom = 1;
   bv.p = 1;
-  B.bleve = 1;
   radio(inc, '安全官', bv.n + '發生 BLEVE！火球與破片波及半徑內所有人員！');
   tacEvt(inc, B, 'danger', 'BLEVE：' + bv.n, 1, [bv.f, bv.c]);
   S.rep -= 8;
   B.viol.bleve = 1;
-  if (S.rep <= 0) {
-    S.rep = 0;
-    S.over = true;
-  }
   const d = (c) => tacGd(B, bv.c, c);
   for (const y of B.cells) {
     if (y.f !== bv.f) continue;

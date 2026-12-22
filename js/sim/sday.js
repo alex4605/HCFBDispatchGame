@@ -370,7 +370,7 @@ function sdayFloodMap() {
 }
 // 排程：每日結算時檢查（訓練中不排；城鎮韌性防空演習為玩家主動發起，不隨機強制觸發）
 function sdayDaily() {
-  if (typeof TRAIN !== 'undefined' && TRAIN.inc) return;
+  if (TRAIN.inc) return;
   const s = sdayS();
   if (s.sched || s.cur || s.wrap || S.day < s.next) return;
   const r = rng() * 5.2,

@@ -90,7 +90,7 @@ const EMOC_HOSP_META = [
 
 /** 依座標找出最接近的醫院索引（供 EMOC 計算各院後送與交接量能，零 rng() 呼叫） */
 function emocNearestHospIdx(x, y) {
-  if (typeof HOSP === 'undefined' || !HOSP.length) return -1;
+  if (!HOSP.length) return -1;
   let best = 0;
   let bd = 1e18;
   for (let i = 0; i < HOSP.length; i++) {
@@ -118,9 +118,8 @@ function emocHospMeta(idx, name) {
  * 計算即時 EMOC 全市醫院急診態勢（純確定性計算，不消耗 rng()，完整維持模擬重現性）
  */
 function emocSnapshot() {
-  const list =
-    typeof HOSP !== 'undefined' && HOSP.length ? HOSP : EMOC_HOSP_META.map((m, i) => ({ n: m.name, x: i * 10, y: 0 }));
-  const dayLen = typeof DAY_LEN !== 'undefined' && DAY_LEN > 0 ? DAY_LEN : 480;
+  const list = HOSP.length ? HOSP : EMOC_HOSP_META.map((m, i) => ({ n: m.name, x: i * 10, y: 0 }));
+  const dayLen = DAY_LEN > 0 ? DAY_LEN : 480;
   const dayFrac = (((S.t % dayLen) + dayLen) % dayLen) / dayLen;
   // 模擬真實急診時段負荷曲線：白天緩升、傍晚至夜間 (17:00~22:30) 壅塞高峰、凌晨低谷
   const diurnal = 0.14 * Math.sin((dayFrac - 0.34) * Math.PI * 2) + 0.06 * Math.sin((dayFrac - 0.72) * Math.PI * 4);
