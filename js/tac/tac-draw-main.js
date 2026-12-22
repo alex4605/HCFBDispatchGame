@@ -254,6 +254,7 @@ function drawTacView() {
   tacDrawPoliceSupport(g, inc, B, G, vf, T);
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
+  tacDrawRopes(g, B, G, vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
   skySceneEnd();
   tacQuakeDust(g, B, G, vf);

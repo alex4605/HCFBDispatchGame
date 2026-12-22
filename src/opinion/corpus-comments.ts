@@ -1,5 +1,6 @@
 // 港都日常無關消防之社群輿情評論語料庫（帳號池、戰南北、隱藏美食邪教、濕度頭髮崩潰日記、無俚頭遺失物協尋，零 rng 消耗）
 
+import { OP_CIVIC_COMMENTS_FRESH } from './corpus-fresh';
 import { OP_CIVIC_COMMENTS_A } from './corpus-civic-a';
 import { OP_CIVIC_COMMENTS_B } from './corpus-civic-b';
 import type { OpCivicCommentItem, OpSeasonCommentItem, OpSeasonKey, OpUserPair } from './types';
@@ -108,7 +109,11 @@ export const OP_USERS_BY_CAT: Readonly<Record<string, readonly OpUserPair[]>> = 
  * 日常無關消防社群評論池（192 則，無俚頭戰南北／飲食聖戰／隱藏版美食／濕度髮型崩潰日記／遺失物協尋／都市日常吐槽）
  * cat: 對應 OP_USERS_BY_CAT；mood: neu/pos；tod: all/morning/day/evening/night
  */
-export const OP_CIVIC_COMMENTS: readonly OpCivicCommentItem[] = [...OP_CIVIC_COMMENTS_A, ...OP_CIVIC_COMMENTS_B];
+export const OP_CIVIC_COMMENTS: readonly OpCivicCommentItem[] = [
+  ...OP_CIVIC_COMMENTS_A,
+  ...OP_CIVIC_COMMENTS_B,
+  ...OP_CIVIC_COMMENTS_FRESH,
+];
 
 /** 媒體關係良好時偶爾出現的網友正面口碑留言 */
 export const OP_MEDIA_GOOD_COMMENTS: readonly string[] = [

@@ -10,6 +10,25 @@ function tacRoomAt(B, G, p) {
   return null;
 }
 /** 各小組：人員、器材、名牌與進度 */
+/** 氣量燈的顏色：過半綠、過四分之一黃、以下紅 @param {number} air 0–1 */
+const tacAirCol = (air) => (air >= 0.5 ? '74,222,128' : air >= 0.25 ? '251,191,36' : '248,72,66');
+/** 最高級背架（數位氣量顯示＋遙測 SCBA）背上的氣量燈：同伴從後面一眼看出剩多少氣；低於四分之一快閃 */
+function tacAirLed(g, x, y, a, r, air, T) {
+  const low = air < 0.25;
+  if (low && (T * 3) % 1 > 0.55) return;
+  const lx = x - Math.cos(a) * r * 0.86,
+    ly = y - Math.sin(a) * r * 0.86,
+    c = tacAirCol(air);
+  for (const [k, al] of [
+    [low ? 0.75 : 0.55, 0.3],
+    [0.25, 1],
+  ]) {
+    g.fillStyle = 'rgba(' + c + ',' + al + ')';
+    g.beginPath();
+    g.arc(lx, ly, r * k, 0, TAU);
+    g.fill();
+  }
+}
 function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   skyCrewChest(g, 't' + inc.id + '|' + vf);
   // 小組
@@ -195,10 +214,11 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           g.restore();
           continue;
         }
-        const ma = q.down ? a + Math.PI / 2 : a + gait * 0.18;
+        const ma = q.down ? a + Math.PI / 2 : a + gait * 0.18,
+          scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
         if (lampBox) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
         tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
-          scba: !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask'),
+          scba,
           step: gait,
           role,
           lead: i === 0 && !isEms && !isTc,
@@ -220,6 +240,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           down: !!q.down,
         });
         if (lampBox) skyLampDot(g, p[0] + ox, p[1] + oy, ma, fr, lampK);
+        if (scba && q.vcfg && q.vcfg.scbaLed) tacAirLed(g, p[0] + ox, p[1] + oy, ma, fr, q.air, T);
       }
       // 特搜搜救犬：瓦礫／倒塌／山搜現場隨領犬員，生命探測時鬆繩嗅聞、鎖定氣味趴下吠叫
       if (tacK9SarOn(B, q)) {

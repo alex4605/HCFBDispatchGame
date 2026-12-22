@@ -446,6 +446,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     airMult: scba.air || 1,
     fatMult: +((scba.fat || 1) * (hzs.hazFat || 1)).toFixed(3),
     scbaTele: scba.tele || 0 || cmdP.teleBoard || 0,
+    scbaLed: scba.tele || 0, // 背架上的氣量燈：只看背架本身
     ticLv: cls.itemKeys.includes('tic') ? tic.lv : 1,
     srchMult: srchCombined,
     droneTier: bySlot.drone ? cfg.items.find((x) => x.slot === 'drone').tier : 'none',

@@ -135,3 +135,67 @@ check(
   lines90.ok,
   lines90,
 );
+
+const city91 = (() => {
+  const sb = createAppSandbox({ seed: 7 });
+  return sb.run(`(() => {
+    const o = {};
+    // 分類一律完整比對：煮食、倒塌、侷限空間、電擊不能被當成化災或公用設施
+    const kd = (k) => opIncKind({ k });
+    o.kind = !['cook', 'cookodor', 'collapse', 'confined'].some((k) => kd(k) === 'chem') && kd('electro') !== 'util' &&
+      ['co', 'gas', 'nh3leak', 'tanker'].every((k) => kd(k) === 'chem') && kd('powerline') === 'util';
+    // 沒有事時不提；有事才出現，而且不影響模擬
+    S.inc = []; OPINION.hist.length = 0; S.sday = S.sday || {}; S.sday.cur = null; S.sday.sched = null;
+    const news = () => { const r = []; for (let i = 0; i < 12; i++) { S.t = i * 35; r.push(...opinionHeadlines().map((h) => h.text)); } return r.join('\\n'); };
+    const posts = () => { const r = []; for (let i = 0; i < 40; i++) { S.t = i * 35; r.push(...opinionComments().map((c) => c.text)); } return r.join('\\n'); };
+    const n0 = news(), p0 = posts();
+    o.calm = !/保養廠外|派遣台滿線|殉職|第 \\d 波/.test(n0 + p0);
+    S.cc = Object.assign(S.cc || {}, { lateD: S.day, lateN: 4 });
+    o.late = /派遣台滿線/.test(news());
+    S.cc.lateN = 0;
+    const L = S.units.slice(0, 7), was = L.map((u) => u.st);
+    L.forEach((u, i) => { u.st = 'oos'; u.dq = i; });
+    o.depot = /4 輛在保養廠外等車位/.test(news());
+    L.forEach((u, i) => { u.st = was[i]; delete u.dq; });
+    S.sday.cur = { k: 'typhoon', comp: 'storm', ci: 1, name: '測試颱風', lv: 2, t0: 0, end: 1e6 };
+    o.comp = /第 2 波/.test(news());
+    S.sday.cur = null;
+    S.lod = Object.assign(S.lod || {}, { cases: [{ kind: 'lodd', day: S.day }], hist: [] });
+    const nm = news(), pm = posts();
+    o.mourn = /殉職/.test(nm) && /一路好走|鞠躬|站了一分鐘|裝備還掛在/.test(pm);
+    S.lod.cases = [];
+    const st = JSON.stringify(S);
+    const save = S.t; news(); posts(); S.t = save;
+    o.pure = JSON.stringify(S) === st;
+    // 照明索：只有配備的車、路線上有濃煙才拉，煙散了仍留著，離開建物才收
+    let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'mfire' });
+    sendLv(inc, 2); reindex(); auto(inc);
+    let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
+    tacOpen(inc);
+    const B = inc.tac; let q = null;
+    for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
+    o.rope = !!q && carries(S.units.find((u) => u.id === q.u)).includes('照明索') && !B.sq.some((x) => x.code === '16' && tacRopeOn(B, x));
+    if (q) {
+      const smk = [];
+      for (const p of tacRopePath(B, q)) { const x = tacCel(B, p[0], p[1]); smk.push([x, x.s]); x.s = 0; }
+      const q2 = Object.assign({}, q);
+      o.stay = tacRopeOn(B, q) && !tacRopeOn(B, q2);
+      smk.forEach(([x, s]) => { x.s = s; });
+      const task = q.task; q.task = 'rit'; o.stay = o.stay && !tacRopeOn(B, q); q.task = task;
+    }
+    // 燈序：由入口往裡，綠燈的下一顆是紅燈
+    const cols = [], G = { beginPath() {}, arc() {}, fill() { cols.push(this.fillStyle); } };
+    tacRopeLamps(G, [[0, 0], [60, 0], [60, 60]], 8, 0);
+    const seq = cols.filter((_, i) => i % 2).map((c) => (/^rgba\\(74/.test(c) ? 'g' : /^rgba\\(250|^rgba\\(248,250/.test(c) ? 'w' : 'r')).join('');
+    o.seq = seq.startsWith('rwwwgrwwwg');
+    // 背架氣量燈：只有最高級背架
+    o.led = tacAirCol(0.9) !== tacAirCol(0.4) && tacAirCol(0.4) !== tacAirCol(0.1);
+    o.ok = ['kind', 'calm', 'late', 'depot', 'comp', 'mourn', 'pure', 'rope', 'stay', 'seq', 'led'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '91. 輿情跟上現況（保養廠排隊、派遣台滿線、複合災害、悼念），分類不誤判；照明索只在濃煙中拉設、綠燈向出口；背架氣量燈',
+  city91.ok,
+  city91,
+);

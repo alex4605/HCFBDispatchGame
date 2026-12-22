@@ -1,6 +1,7 @@
 // 輿情系統：現場事件連動生成器（案件頭條、現場直擊、特殊日、重大災情、車輛目擊、過度派遣、急救先鋒、罕見特種裝備作業）
 
 import { opComposeIncidentText, opIsSerious, opStripKao } from './feed';
+import { opKindPosts } from './corpus-kinds';
 import { opHash, opIncKind, opPickUserForCat, opShortAddr, opTimeOfDay, opUnitLabel, opUnitRoad } from './helpers';
 import {
   opRuntime,
@@ -268,126 +269,15 @@ export function opIncidentComment(item: OpActiveItem, slot: number, idx: number,
   let mood: OpMood = item.urg >= 2 || item.major ? 'urg' : 'neu';
   let generic = false;
 
-  if (k === 'odor') {
-    pool = [
-      '隔壁那個很和善的阿伯三天沒出門了，門縫還飄出怪味，好怕…已經報案了',
-      `${ad}樓梯間飄出一股說不上來的怪味，鄰居剛叫 119 來破門查看，希望裡面沒事 ><`,
-      `住${ad}樓下，剛剛消防隊跟里長上樓處理異味，好緊張希望阿伯只是出遠門忘了講…`,
-    ];
-    mood = 'urg';
-  } else if (k === 'forced') {
-    pool = [
-      `${ad}對面鄰居一直敲門都沒人應，聽說家裡長輩好像跌倒了，消防員剛上樓破門救援 QQ`,
-      `剛在${ad}看到消防隊扛器材進大樓破門，希望裡面的長輩平安無事 ><`,
-    ];
-    mood = 'urg';
-  } else if (k === 'dv') {
-    pool = [
-      '旁邊情侶吵架我聽到摔東西的聲音，已經報警了，希望不要出事 ><',
-      `${ad}樓上剛剛吵到整個走廊都聽得到，還碰一聲摔東西，警察跟救護車都剛到了 QQ`,
-      `住${ad}隔壁，剛才叫罵聲加砸東西聲超嚇人，還好鄰居很快幫忙報警了…`,
-    ];
-    mood = 'urg';
-  } else if (k === 'brawl' || k === 'armedfight' || k === 'drunk') {
-    pool = [
-      `${ad}外面有人喝太多吵起來還推擠，旁邊已經報警了，路過快繞免得掃到颱風尾 = =`,
-      `剛路過${ad}看到一排警車跟救護車，好像是有人起衝突，${{ morning: '買早餐', day: '買便當', evening: '買晚餐', night: '買宵夜' }[opTimeOfDay()]}差點嚇到 ><`,
-    ];
-    mood = k === 'armedfight' ? 'urg' : 'neu';
-  } else if (k === 'cook' || k === 'cookodor') {
-    pool = [
-      `${ad}隔壁煮湯忘記關火整個樓梯間都是焦味，住警器狂叫，還好鄰居馬上打 119！`,
-      `剛聞到${ad}飄出超濃燒焦味還以為失火了，結果好像是煮東西忘了關火，煮飯真的要記得關火 QQ`,
-    ];
-  } else if (k === 'alarm') {
-    pool = [
-      `${ad}樓上住警器逼逼叫了好久沒人開門，剛看到消防車來確認，希望只是誤報或煮焦而已 ><`,
-      `住${ad}附近聽到住警器響不停，消防員已經進去看狀況了，家裡裝住警器真的有差`,
-    ];
-  } else if (k === 'gas' || k === 'gasblast' || k === 'nightmkt') {
-    pool = [
-      `剛經過${ad}聞到超濃瓦斯味，消防車拉封鎖線了，千萬別點火或騎車硬闖！`,
-      `${ad}這邊瓦斯味重到頭暈，已經有人報案了，大家先退到上風處別圍觀 Σ( ° △ °|||)`,
-    ];
-    mood = 'urg';
-  } else if (k === 'co') {
-    pool = [
-      `熱水器裝在陽台千萬要開窗通風啊…剛看到${ad}救護車跟消防車一起趕來 QQ`,
-      `${ad}聽說疑似一氧化碳中毒，救護員已經進去了，大家家裡門窗記得留縫通風！`,
-    ];
-    mood = 'urg';
-  } else if (k === 'lift') {
-    pool = [
-      `剛看到消防員提著工具箱衝進${ad}，聽說是有人被關在電梯裡，希望快點救出來 ><`,
-      `${ad}大樓電梯好像卡在樓層中間了，已經有人通報 119 協助脫困`,
-    ];
-  } else if (k === 'kidcar' || k === 'balcony') {
-    pool = [
-      `${ad}剛剛超驚險，好像有小朋友受困，消防員已經到場處理中，拜託平安無事 QQ`,
-      `路過${ad}看到爸媽急得團團轉，消防人員正在小心協助小朋友脫困，加油！`,
-    ];
-    mood = 'urg';
-  } else if (k === 'ringstuck') {
-    pool = [
-      '剛剛看到有人手指卡住戒指拔不下來跑去求救，消防員拿小工具小心剪開，原來這也能找消防隊',
-      `${ad}聽說有人戒指卡太緊手指腫起來叫 119，睡前手會水腫真的別戴太緊啊 QQ`,
-    ];
-  } else if (k === 'snake') {
-    pool = [
-      `${ad}花盆後面居然鑽出一條蛇，鄰居嚇到原地起飛，還好專業人員來抓了 Σ( ° △ °|||)`,
-      `剛剛在${ad}騎樓看到蛇嚇得我手搖飲差點掉地上，還好已經通報處理了 ><`,
-    ];
-  } else if (k === 'bee') {
-    pool = [
-      `${ad}屋簷下那個虎頭蜂窩越長越大，剛剛看到全副武裝人員來摘除，經過快閃！`,
-      `路過${ad}看到工作人員在拆蜂窩，拉了小警戒線，騎車經過記得繞一下`,
-    ];
-  } else if (k === 'animal') {
-    pool = [
-      ad + '巷口有隻小貓卡在排水溝裡一直喵喵叫，好心路人叫救援人員來把牠抱出來了 (´・ω・`)',
-      `剛剛在${ad}看到救援人員小心翼翼把受困毛孩救出來，旁邊路人都在鼓掌 ヽ(✿ﾟ▽ﾟ)ノ`,
-    ];
-    mood = 'pos';
-  } else if (k === 'flood' || k === 'swift') {
-    pool = [
-      `${ad}這邊水已經淹到腳踝了，騎車過去排氣管都在咕嚕咕嚕冒泡，大家快改道 QQ`,
-      `咕嚕咕嚕…回報${ad}已經變小河了，看到消防隊架抽水機中，千萬別硬闖！`,
-    ];
-    mood = 'urg';
-  } else if (k === 'hoax') {
-    pool = [
-      `剛看到消防車衝去${ad}繞一圈什麼都沒有，聽說是惡作劇謊報…浪費救災資源真的母湯 = =`,
-      `${ad}好像是虛驚一場的誤報，消防車剛折返了，大家別亂打 119 啦`,
-    ];
-  } else if (k === 'insp_fw') {
-    pool = [
-      `${opTimeOfDay() === 'night' ? '半夜' : '大白天'}誰在${ad}放沖天炮吵到整條街狗都在叫，消防隊剛剛來勸導了 = =`,
-      `${ad}剛剛有人在巷口亂放鞭炮，差點嚇到路人，還好消防隊馬上來查察`,
-    ];
-  } else if (k === 'moto' || k === 'rtc' || k === 'pileup' || k === 'hiway' || k === 'buscrash') {
-    pool = [
-      `${ad}剛剛碰好大一聲好像有車禍，救護車跟消防車過來了，後面車陣排超長大家快繞`,
-      `路過${ad}看到車禍現場，救護人員已經在幫忙處置，這路口大家真的慢一點 QQ`,
-    ];
-  } else if (k === 'evfire' || k === 'bessfire' || k === 'carfire' || k === 'truckfire' || k === 'acfire') {
-    pool = [
-      `${ad}路邊突然冒出大量濃煙，好像是${nm}，經過快靠邊讓消防車進去！`,
-      `剛經過${ad}看到白煙直冒還聞到塑膠焦味，消防車已經趕到了，附近先繞道 ><`,
-    ];
-    mood = 'urg';
-  } else if (k === 'foodpois') {
-    pool = [`${ad}怎麼一次開來好幾台救護車，聽說好像是聚餐完好幾個人同時肚子痛送醫 Σ( ° △ °|||)`];
-  } else if (k === 'birth') {
-    pool = [`剛看到救護車急忙停在${ad}，聽說好像是孕婦臨時要生了，祝福母子均安 (´▽｀)`];
-    mood = 'pos';
-  } else if (k === 'watch') {
-    pool = [`${ad}剛剛救護車趕到找人，聽說是長輩摔倒智慧手錶自動幫忙打 119，科技真的救一命！`];
-  } else if (k === 'drown' || k === 'mob' || k === 'kayak' || k === 'fishing' || k === 'diveacc') {
-    pool = [
-      `${ad}水邊拉起封鎖線，剛看到拖著橡皮艇的救援車衝過去，風浪大真的別太靠水邊 QQ`,
-      `剛在${ad}附近聽到水岸警笛聲，好像有人落水救援中，拜託人平安救起來…`,
-    ];
-    mood = 'urg';
+  const own = opKindPosts(k, {
+    ad,
+    nm,
+    meal: { morning: '買早餐', day: '買便當', evening: '買晚餐', night: '買宵夜' }[opTimeOfDay()],
+    when: opTimeOfDay() === 'night' ? '半夜' : '大白天',
+  });
+  if (own) {
+    pool = own.pool;
+    if (own.mood) mood = own.mood;
   } else if (item.kind === 'eod') {
     pool = [
       `${ad}拉了好長一圈封鎖線，聽說有可疑包裹等防爆小組，經過快繞道`,

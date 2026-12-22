@@ -116,17 +116,19 @@ export function opShortAddr(addr: unknown, casual?: boolean): string {
 }
 
 /** 依案件代號與屬性精準分類（避免爆裂物、化災、公務誤判為救護案件） */
+const CHEM_KS = new Set('chem chemfire gas gasstn gasblast poolgas co nh3leak subchem odor tanker dustexp'.split(' '));
+/** 案件的大分類（決定新聞與貼文的說法）；代碼一律完整比對，避免 cook、collapse 被當成 co */
 export function opIncKind(inc: OpIncidentLike | null | undefined, Kd: OpKindLike | null | undefined): OpIncKind {
   const k = String(inc?.k || '');
   const cls = String(Kd?.cls || '');
   const nm = String(inc?.nm || Kd?.n || '');
   if (k === 'hazmat' || /爆裂物|防爆/.test(nm)) return 'eod';
   if (/active|hostage|brawl|polinj|terror|bomb|lonewolf|tactical|armedfight/.test(k)) return 'viol';
-  if (/chem|gas|co|nh3leak|subchem|odor|tanker|gasstn|dustexp/.test(k) || /化災/.test(cls)) return 'chem';
+  if (CHEM_KS.has(k) || /化災/.test(cls)) return 'chem';
   if (/火警/.test(cls) || Boolean(Kd?.w)) return 'fire';
   if (inc?.pm?.ohca) return 'ohca';
   if (/救助|搜救|水域|山域/.test(cls)) return 'rescue';
-  if (/tree|smokerep|powerline|elec|flood|sinkhole|slide/.test(k)) return 'util';
+  if (/^(?:tree|smokerep|powerline|elec|flood|sinkhole|slide)$/.test(k)) return 'util';
   if (cls === '公務' || /insp|hydchk|bee|animal|hoax|alarm/.test(k)) return 'duty';
   if (/救護/.test(cls) || inc?.pm?.cc !== undefined) return 'ems';
   return 'other';

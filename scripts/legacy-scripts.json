@@ -317,6 +317,7 @@
   "js/tac/tac-chatter.js",
   "js/tac/tac-draw.js",
   "js/tac/tac-draw-routes.js",
+  "js/tac/tac-draw-rope.js",
   "js/tac/tac-draw-overlay.js",
   "js/tac/tac-draw-main.js",
   "js/tac/tac-panel-bot.js",
