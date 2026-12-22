@@ -196,7 +196,7 @@ function tcCar(car, c) {
   }
   ctx.restore();
 }
-/** 保養廠施工中的車（舉升機上、車頭朝路）與技士、焊接火花 */
+/** 保養廠施工中的車（舉升機上、車頭朝路），依送修原因分階段施工（veh-service.js） */
 function tcDepotCars(F, c, T) {
   const D = depotState();
   const ppm = c / 35,
@@ -211,19 +211,8 @@ function tcDepotCars(F, c, T) {
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 2);
     tacVeh(ctx, Object.assign({}, u, { st: 'oos' }), S.t, L, W, 0);
+    svcWork(ctx, u, L, W, T, depotProg(u), Math.min(c / 110, (bw - W) / 2 / 9), (bw - W) / 2);
     ctx.restore();
-    tcPerson(x + bw * 0.32, y + Math.sin(T * 0.7 + i) * c * 0.06, Math.PI, c, {
-      i: i + 3,
-      t: T,
-      col: '#1e3a8a',
-      pose: 'tool',
-    });
-    if (Math.sin(T * 3 + i * 2) > 0.2)
-      for (let k = 0; k < 4; k++) {
-        const ph = (T * 4 + k * 0.25) % 1;
-        ctx.fillStyle = 'rgba(253,224,71,' + (1 - ph).toFixed(2) + ')';
-        ctx.fillRect(x + bw * 0.2 + Math.cos(k * 1.9) * ph * c * 0.04, y + Math.sin(k * 1.9) * ph * c * 0.03, 1.2, 1.2);
-      }
   });
   return D;
 }

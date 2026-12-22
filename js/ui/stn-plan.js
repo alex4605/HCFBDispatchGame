@@ -188,7 +188,7 @@ function stnNowHTML(si, us) {
   if (L0.drink) parts.push('休假的人留下來喝兩杯');
   if (L0.stairRun) parts.push('有人穿消防衣自主走樓梯');
   if (st.life.afterFire) parts.push('火場衣物清洗、晾水帶');
-  if (st.visitor) parts.push('洽公：' + st.visitor.why);
+  if (st.visitor) parts.push((st.visitor.k === 'fam' ? '家人來訪：' : '洽公：') + st.visitor.why);
   if (st.vols.length) parts.push('義消 ' + st.vols.length + ' 人協勤');
   parts.push(...outs);
   return '<div class="stn-now">' + parts.map(esc).join('・') + '</div>';

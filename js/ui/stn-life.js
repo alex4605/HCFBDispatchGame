@@ -3,7 +3,7 @@
 //       16–18 與 19:30–21 健身、22–06 夜間只有值宿醒著（某些晚上一群人在電腦室打遊戲）
 // 穿著：白天勤務服；傍晚有人換便服；夜裡睡衣；健身穿運動服；出勤才穿現場裝備
 // 洽公民眾：救護紀錄表、申請住警器、交消防防護計畫、問路、帶小朋友看消防車；轄區有火調案時有人來做火災筆錄；
-//          民意高時有人送飲料點心。義消協勤人數依協勤率，年紀依板塊青壯年比例
+//          民意高時有人送飲料點心；隊員的家人帶小朋友來找人見 stn-family.js。義消協勤人數依協勤率，年紀依板塊青壯年比例
 'use strict';
 
 /** 離 (x, y) 最近的分隊 */
@@ -196,6 +196,8 @@ const STN_CIV_WHY = {
 /** 此刻來洽公的民眾（白天約三分之一的時段有人；問路到晚上九點） */
 function stnVisitor(si, life) {
   const { m, hr } = life;
+  const fam = stnFamily(si, life);
+  if (fam) return fam;
   if (hr < 8 || hr >= 21 || life.mode === 'brief' || life.mode === 'roll') return null;
   const slot = Math.floor(m / 35);
   const h = stnLifeHash(si, 'civ' + slot);

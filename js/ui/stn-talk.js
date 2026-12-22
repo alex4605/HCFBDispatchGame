@@ -98,6 +98,7 @@ function stnTalkLines(si, life, tag) {
       ['你看，新聞又在播車禍。', '希望人沒事。'],
       ['學弟，考試準備得怎樣？', '…有在看啦。'],
     ],
+    con: stnConLines(si, life.con),
     vol: [['我上禮拜剛複訓完。', '辛苦了大哥！'], ['我店裡先讓我兒子顧。'], ['以前沒有這種撐開器喔。', '那怎麼辦？']],
     duty:
       life.mode === 'night'
@@ -105,7 +106,7 @@ function stnTalkLines(si, life, tag) {
         : [['分隊你好，請說。'], ['您要洽公嗎？這邊請。'], ['出入登記簿填一下。'], ['無線電測試，收訊正常。']],
   }[tag];
   if (!T) return [];
-  const o = T.concat(STN_TALK_ADD[tag] || [], stnTalkCtx(si, life, tag));
+  const o = T.concat(STN_TALK_ADD[tag] || [], STN_DAILY[tag] || [], stnTalkCtx(si, life, tag));
   // 依實際狀態加話題
   if (tag === 'sofa' || tag === 'dine' || tag === 'duty') {
     const mor = S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;
@@ -137,15 +138,16 @@ const STN_VISIT_TALK = {
 };
 
 /** 沒出勤時的對話泡泡：值班台一組、隊上一組 */
-function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t) {
+function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t, bays, famIn) {
   const px = L.desk.x + 20,
     py = L.desk.y + 40;
   const duty = C.deskN ? [{ x: px, y: py, tag: 'duty' }] : [];
-  if (visitor && visitor.k !== 'kids' && duty.length)
+  const fam = visitor && visitor.k === 'fam';
+  if (visitor && visitor.k !== 'kids' && !fam && duty.length)
     duty.unshift({ x: L.desk.x + 10, y: L.desk.y + 20, tag: 'visit' });
   const vt = visitor && STN_VISIT_TALK[visitor.k];
   const spk = ready
-    .map((s, k) => ({ x: s[0], y: s[1], tag: stnTalkTag(s, k, life), rm: s[4] }))
+    .map((s, k) => ({ x: s[0], y: s[1], tag: life.con && stnConSeat(L, s) ? 'con' : stnTalkTag(s, k, life), rm: s[4] }))
     .concat(vols)
     .filter((s) => s.tag);
   const a = talkNow('stn' + si, t, spk, (tag) => stnTalkLines(si, life, tag), 0.85);
@@ -157,6 +159,19 @@ function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t) {
     (tag) => (tag === 'visit' ? [vt] : vt && duty.length > 1 ? [] : stnTalkLines(si, life, tag)),
     vt ? 0.9 : 0.4,
   );
-  talkDraw(g, b, L.W, 8.5, 6);
-  talkDraw(g, a, L.W, 8.5, 6);
+  // 碎碎念：另一個人自言自語，和對話錯開
+  const c = talkNow(
+    'mut' + si,
+    t + TALK_PER * 0.75,
+    spk.filter((p) => !a || Math.hypot(p.x - a.x, p.y - a.y) > 30),
+    (tag) => stnMutter(si, life, tag),
+    0.55,
+  );
+  /** @type {any[]} */
+  const used = [];
+  if (fam) stnFamTalk(g, L, si, visitor, life, famIn, t, used);
+  talkDraw(g, b, L.W, 8.5, 6, used);
+  talkDraw(g, a, L.W, 8.5, 6, used);
+  stnSvcTalk(g, L, si, bays, t, used);
+  talkDraw(g, c, L.W, 8, 6, used);
 }

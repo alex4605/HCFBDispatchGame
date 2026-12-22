@@ -101,51 +101,17 @@ function drawTCDepotIn(g, W, H, t) {
     g.translate(cx, top + bh / 2);
     g.rotate(Math.PI / 2);
     tacVeh(g, Object.assign({}, u, { st: 'oos' }), 0, L0 * k, W0 * k, 0);
+    const p = depotProg(u),
+      side = (bw - W0 * k) / 2,
+      doing = svcWork(g, u, L0 * k, W0 * k, t + i, p, Math.min(1.25, side / 11), side);
     g.restore();
-    // 依原因畫施工：事故大修拆下的鈑件、改裝的新設備箱、保養的油盆
-    const why = u.oosReason;
-    if (why === '事故大修') {
-      hqBox(g, x + 5, top + bh - 16, 12, 8, '#7f1d1d', '#fca5a5', 1);
-      hqBox(g, x + 6, top + bh - 28, 9, 6, '#991b1b', null, 1);
-    } else if (why === '改裝施工') {
-      hqBox(g, x + 5, top + bh - 18, 13, 10, '#365314', '#a3e635', 1);
-    } else {
-      g.fillStyle = '#18181b';
-      g.beginPath();
-      g.ellipse(x + 11, top + bh - 12, 5, 3.5, 0, 0, TAU);
-      g.fill();
-    }
-    // 技士兩人：一人在車頭、一人在側邊用板手；焊接火花
-    const sw = Math.sin(t * 2 + i);
-    hqDrawStaff(g, cx + bw * 0.32, top + bh * 0.3 + sw * 6, {
-      ang: -Math.PI / 2,
-      sleeve: '#1e3a8a',
-      trim: '#fbbf24',
-      t,
-      idx: i * 2,
-      chair: false,
-      pose: 'hold',
-    });
-    hqDrawStaff(g, cx, top + bh * 0.08 + 6, {
-      ang: Math.PI,
-      sleeve: '#1e3a8a',
-      trim: '#fbbf24',
-      t,
-      idx: i * 2 + 1,
-      chair: false,
-    });
-    if (Math.sin(t * 3 + i * 2) > 0.1)
-      for (let q = 0; q < 6; q++) {
-        const ph = (t * 3 + q / 6) % 1;
-        g.fillStyle = 'rgba(253,224,71,' + (1 - ph).toFixed(2) + ')';
-        g.fillRect(cx + bw * 0.2 + Math.cos(q * 1.7) * ph * 12, top + bh * 0.45 + Math.sin(q * 1.7) * ph * 9, 1.3, 1.3);
-      }
     // 車位看板：車號、原因、進度
-    const p = depotProg(u);
     hqBox(g, x + 4, top + bh + 3, bw - 8, 17, '#1c1917', '#f59e0b', 2);
-    hqTxt(g, bw < 80 ? String(u.cs) : String(u.cs) + '・' + why, cx, top + bh + 8.5, '#fde68a', 6);
+    hqTxt(g, bw < 80 ? String(u.cs) : String(u.cs) + '・' + u.oosReason, cx, top + bh + 8.5, '#fde68a', 6);
     g.fillStyle = '#f59e0b';
     g.fillRect(x + 8, top + bh + 14, (bw - 16) * Math.max(0.04, p), 3);
+    hqBox(g, x + 4, top + 2, bw - 8, 9, 'rgba(15,23,42,.8)', null, 2);
+    hqTxt(g, doing, cx, top + 6.8, '#7dd3fc', bw < 70 ? 5.2 : 6.5);
   }
   if (!D.on.length && !D.q.length) hqTxt(g, '目前沒有送修車輛', W / 2, H - 10, '#64748b', 7);
 }

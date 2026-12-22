@@ -134,6 +134,9 @@ function stnTalkCtx(si, life, tag) {
   if (tag === 'dine') o.push(...STN_DINE_ADD[stnMealHour(life) ? 'meal' : 'rest']);
   if (tag !== 'sofa' && tag !== 'dine' && tag !== 'duty') return o;
   o.push(...(STN_KIND_TALK[stnKind(si)] || []));
+  if (tag !== 'duty' && stnFamily(si, life)) o.push(...STN_FAM_NEAR);
+  if (S.units.some((u) => u.si === si && stnSvcKind(u) === 'wash'))
+    o.push(['那台血跡很多，兩個人在後面清。', '等一下去幫忙刷擔架。']);
   if (wx) {
     o.push(['雨下成這樣，等一下車禍一定多。', '雨衣先掛門口。'], ['衣服都不會乾了…', '烘衣機在排隊。']);
     if (wx.wind) o.push(['外面招牌一直在響。', '等一下就是我們去拆。'], ['鐵捲門會不會被吹開？', '拿東西頂著。']);

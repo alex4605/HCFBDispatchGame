@@ -49,7 +49,8 @@ function drawStnView() {
   const F = { ...st.F };
   if (life.gameNight) F.gaming = true;
   if (life.mode === 'night') F.cooking = false;
-  const visitor = lead ? null : st.visitor;
+  const visitor = lead ? null : st.visitor,
+    fam = st.visitor && st.visitor.k === 'fam' ? st.visitor : null;
   const vols = st.vols;
 
   g.fillStyle = '#12161c';
@@ -111,7 +112,9 @@ function drawStnView() {
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
   // ── 待命的人 ──
+  const famIn = !!fam && !lead && stnFamTake(fam, ready);
   if (!lead) stnAmbWalk(L, ready, life, t, si);
+  life.con = lead ? '' : stnConNow(si, life, L, ready);
   ready.forEach((s, k) => {
     const [x, y, a, pose, rm, walk, item] = s;
     if (pose === 'shower') {
@@ -130,6 +133,7 @@ function drawStnView() {
     });
     if (pose === 'carry') stnAmbCarry(g, x, y, a, item);
   });
+  stnDrawConsole(g, L, si, life, ready, t);
   // 協勤的義消：交誼廳電視旁，年紀大的白髮
   const volSpk = [];
   const vx0 = L.desk.x + L.desk.w * 0.48 + 44;
@@ -144,7 +148,8 @@ function drawStnView() {
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
   stnDrawPets(g, L, life, lead, t, si, us);
   // 洽公標籤畫在貓狗之後，才不會被蓋住
-  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
+  if (fam) stnDrawFamily(g, L, fam, st.life, famIn, !!lead, t);
+  else if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnAmbFront(g, L, P, bays, life, F, t, lead);
   const G = stnGear();
   for (const w of walkers)
@@ -159,7 +164,8 @@ function drawStnView() {
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
   if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) && !lead)
-    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
+    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t, bays, famIn);
+  if (fam && lead) stnFamBye(g, L, fam, st.life, leadP);
 }
 
 function stnDrawRoad(g, W) {
@@ -302,14 +308,22 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       prep = stnLeave(u),
       back = stnBackIn(u),
       shop = depotNeeds(u);
-    const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null ? 1 : 0;
+    const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null || stnSvcKind(u) === 'wash' ? 1 : 0;
     g.fillStyle = '#8a8a84';
     g.fillRect(x + 3, gy - 2, bw - 6, 4 * (1 - up) + 1);
     g.strokeStyle = 'rgba(250,204,21,.32)';
     g.setLineDash([3, 3]);
     g.strokeRect(x + 2, y + 2, bw - 4, bh - 4);
     g.setLineDash([]);
-    if ((w !== 'out' && !shop) || prep || back !== null) {
+    const svc = stnSvcKind(u);
+    if (svc) {
+      g.save();
+      g.beginPath();
+      g.rect(0, top, W, gy + STN_GH - top);
+      g.clip();
+      stnDrawSvc(g, b, y + bh - 2, t);
+      g.restore();
+    } else if ((w !== 'out' && !shop) || prep || back !== null) {
       // 全員上車後才開出車庫（stn-plan.js 的人員在進度 84% 前坐好）
       const pg = prep ? stnProg(u) : 0,
         run = cy - top + bh;
@@ -332,6 +346,18 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.textBaseline = 'middle';
       g.fillText(String(u.cs).slice(-4), cx, cy - 7);
       g.fillText(depotWaiting(u) ? '🔧 保養廠排隊' : '🔧 保養廠施工', cx, cy + 6);
+    } else if (svc) {
+      // 清消、檢修：車身中段標車號與目前在做什麼
+      const s = svc === 'wash' ? STN_WASH_TXT[stnWashStage(u)] : '隊上檢修',
+        ly = b.cy - (svc === 'wash' ? STN_WASH_OUT * 0.8 : 0);
+      stnBox(g, cx - bw * 0.42, ly - 9, bw * 0.84, 19, 'rgba(15,23,42,.88)', 2);
+      g.textBaseline = 'middle';
+      g.font = '700 ' + Math.min(8, bw * 0.17).toFixed(1) + 'px ' + FONT;
+      g.fillStyle = '#e2e8f0';
+      g.fillText(u.cs, cx, ly - 4, bw * 0.78);
+      g.font = '700 ' + Math.min(7, (bw * 0.78) / s.length).toFixed(1) + 'px ' + FONT;
+      g.fillStyle = '#7dd3fc';
+      g.fillText(s, cx, ly + 5);
     } else if (w === 'fix') {
       g.fillStyle = 'rgba(15,23,42,.6)';
       g.fillRect(x + 2, y + 2, bw - 4, bh - 4);

@@ -19,7 +19,7 @@ function talkHash(s) {
  * 決定這一刻誰在說什麼；同一段對話中說話的人離開位置就結束
  * @param {string} key 畫面代號（換分隊、換科室就是不同代號）
  * @param {number} t 秒
- * @param {Array<{ x: number, y: number, tag: string, rm?: string }>} spk 可以說話的人；rm 相同才會互相回話
+ * @param {Array<{ x: number, y: number, tag: string, rm?: string, to?: string }>} spk 可以說話的人；rm 相同才會互相回話，有 to 時只由那一類人回話
  * @param {(tag: string) => string[][]} lines 某類人可說的對話：[一句] 或 [一句, 回話]
  * @param {number} [rate] 有人說話的比例
  * @returns {{ x: number, y: number, s: string, a: number } | null}
@@ -39,7 +39,7 @@ function talkNow(key, t, spk, lines, rate = 0.8) {
         bd = 60;
       for (const p of spk) {
         const d = Math.hypot(p.x - A.x, p.y - A.y);
-        if (p !== A && p.rm === A.rm && d > 3 && d < bd) {
+        if (p !== A && p.rm === A.rm && (!A.to || p.tag === A.to) && d > 3 && d < bd) {
           bd = d;
           mate = p;
         }
