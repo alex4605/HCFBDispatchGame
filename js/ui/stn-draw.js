@@ -80,7 +80,7 @@ function stnKitLook(kit, G) {
 
 /** 這台車乘員的編組：救護車穿救護背心、救助器材車與特搜穿救助服，其餘穿消防衣（第一位是帶隊官） */
 function stnKitOf(u, k) {
-  if (typeof isAmb === 'function' && isAmb(u)) return 'ems';
+  if (isAmb(u)) return 'ems';
   if (u.code === '71' || u.code === '搜' || u.code === '72') return 'resc';
   return k === 0 && stnCrewN(u) >= 3 ? 'lead' : 'fire';
 }
@@ -148,7 +148,14 @@ function stnPerson(g, x, y, ang, o) {
   const K = gear > 0 ? stnKitLook(o.kit || 'fire', o.G) : null;
   g.save();
   g.translate(x, y);
-  g.rotate(ang + Math.PI / 2); // 本地座標：-y 為面向
+  // 待著的人會慢慢晃、偶爾轉頭看旁邊；吃飯的手會夾菜
+  let look = 0;
+  if (!o.walk && !gear && o.t) {
+    const q = Math.sin(o.t * 0.37 + i * 2.3);
+    look =
+      Math.sin(o.t * 0.9 + i * 1.7) * 0.05 + (q > 0.82 ? (i % 2 ? 1 : -1) * Math.min(1, (q - 0.82) * 12) * 0.4 : 0);
+  }
+  g.rotate(ang + Math.PI / 2 + look); // 本地座標：-y 為面向
   if (o.walk) {
     const s = Math.sin((o.t || 0) * 12 + i) * 1.6;
     g.fillStyle = K && gear > 0.5 ? K.boots : '#1a1a1a';
@@ -166,6 +173,7 @@ function stnPerson(g, x, y, ang, o) {
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
   let armL = o.sit ? -2.4 : 0.4 + sw,
     armR = o.sit ? -2.4 : 0.4 - sw;
+  if (o.eat) armR = -2.4 + Math.max(0, Math.sin((o.t || 0) * 2.4 + i * 1.3)) * 2;
   if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board' || pose === 'tool') armL = armR = -2.6;
   const sh = fem ? 3.5 : 3.9;
   // 運動背心露出手臂
@@ -367,7 +375,6 @@ function stnLamp(g, x, y, col, t) {
 
 /** 車位內的車身尺寸（戰術模式同比例，縮到車位大小） */
 function stnVehSize(u, maxL, maxW) {
-  if (typeof tacVehDim !== 'function') return { L: maxL * 0.8, W: maxW * 0.6 };
   const [l1, w1] = tacVehDim(u.code, 1, 0, u, true);
   const k = Math.min(maxL / l1, maxW / w1);
   return { L: l1 * k, W: w1 * k };
@@ -391,7 +398,8 @@ function stnBlit(g, key, x, y, w, h, fn) {
     fn(cg);
     STN_BMP.set(k, c);
   }
-  g.drawImage(c, x, y, w, h);
+  // 以點陣的實際大小貼回，邊長有小數時才不會被縮放變糊
+  g.drawImage(c, x, y, c.width / d, c.height / d);
 }
 
 /** 停在車位的車：戰術模式同款車輛圖（車頭朝上、在隊時警示燈不亮）；新式車接廢氣排除管 */
@@ -420,18 +428,14 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
     gg.save();
     gg.translate(cx, y);
     gg.rotate(-Math.PI / 2);
-    if (typeof tacVeh === 'function') tacVeh(gg, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
-    else {
-      gg.fillStyle = '#c0392b';
-      gg.fillRect(-L / 2, -Wd / 2, L, Wd);
-    }
+    tacVeh(gg, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
     gg.restore();
   };
   // 在隊不動、警示燈不亮的車每次都長一樣：用點陣快取
   const still = out === 0 && !stnPrep(u) && typeof TAC_LIGHT_OFF_ST !== 'undefined' && TAC_LIGHT_OFF_ST.has(u.st);
   if (!still) return paint(g);
   const body = u.cfg && u.cfg.body ? JSON.stringify(u.cfg.body) : '';
-  const lv = typeof tacVehLv === 'function' ? tacVehLv(u) : 0;
+  const lv = tacVehLv(u);
   const m = Math.max(L, Wd) / 2 + 3;
   stnBlit(g, 'veh|' + u.id + '|' + u.code + '|' + u.st + '|' + lv + '|' + body, cx - m, y - m, m * 2, m * 2, paint);
 }
@@ -446,11 +450,9 @@ function stnTone(u, inc, p) {
   // 打開分隊平面圖時剛好在整裝前段就響派遣音（與地圖上分隊警鈴同一套：火警急促電鈴、其他 Pi-Po）；整裝快結束才打開的不補響
   if (p >= 0.85) return;
   const light = inc ? ccCallLight(inc) : 'yellow';
-  if (typeof sfxStationBell === 'function') sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
-  else if (typeof sfxStation === 'function') sfxStation(light);
+  sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
   // 門口的黑狗「水帶」一聽到警鈴就跟著吠
-  if (typeof sfxDog === 'function' && typeof stnLore === 'function' && stnLore(u.si).dog)
-    setTimeout(() => sfxDog('bark', 0.4), 700);
+  if (stnLore(u.si).dog) setTimeout(() => sfxDog('bark', 0.4), 700);
 }
 
 // ── 路徑 ──

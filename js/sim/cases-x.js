@@ -204,7 +204,7 @@ function nsCallback(inc) {
     pm.cbOk = 1;
     pm.als = !!pm.alsH;
     cxAlsUp(inc);
-    if (typeof evalNurseTriage === 'function') evalNurseTriage(inc);
+    evalNurseTriage(inc);
   };
   if (d.call === 'rant') {
     if (pm.ns && rng() < 0.6) {
@@ -374,9 +374,9 @@ function caseXClose(inc) {
         ? '岸際搜索於下游尋獲溺者遺體，已交付警方相驗並通知家屬。'
         : '搜索人員於下游岸邊尋獲溺者，尚有微弱呼吸，已交救護後送。',
     );
-    if (typeof pubAdd === 'function') pubAdd(0.3, '岸際搜索持續到尋獲，家屬感謝');
+    pubAdd(0.3, '岸際搜索持續到尋獲，家屬感謝');
   }
-  if (pm.ucrash && typeof hrMorale === 'function') {
+  if (pm.ucrash) {
     const fast = S.t - inc.t0 < 150;
     hrMorale(fast ? 2 : 1);
   }
@@ -386,15 +386,15 @@ function caseXClose(inc) {
 function caseXTimeout(inc) {
   if (inc.train) return;
   if (inc.k === 'shore') cxShorePol(inc, '岸際搜索逾時未完成');
-  if (inc.pm.ucrash && typeof hrMorale === 'function') hrMorale(-4);
+  if (inc.pm.ucrash) hrMorale(-4);
 }
 
 function cxShorePol(inc, why) {
   if (rng() >= SHORE_POL_P) return;
-  if (typeof polAdd === 'function') polAdd(-3);
-  if (typeof pubAdd === 'function') pubAdd(-0.6, why);
+  polAdd(-3);
+  pubAdd(-0.6, why);
   const t = '議員關切：「溺者都還沒找到，消防局就收隊了？」';
-  if (typeof uiToast === 'function') uiToast('議員關切', t + '（議會關係 -3）', 'err', 6000);
+  uiToast('議員關切', t + '（議會關係 -3）', 'err', 6000);
   msg = t + '（議會關係 -3）';
 }
 
@@ -402,7 +402,7 @@ function cxShorePol(inc, why) {
 function shoreQuit(inc) {
   if (!inc || inc.k !== 'shore') return false;
   S.rep -= SHORE_QUIT_REP;
-  if (typeof statsRecord === 'function') statsRecord(inc, 0, -SHORE_QUIT_REP);
+  statsRecord(inc, 0, -SHORE_QUIT_REP);
   release(inc, 0);
   S.inc.splice(S.inc.indexOf(inc), 1);
   msg = '已提早結束岸際搜索：' + inc.addr + '（評鑑 -' + SHORE_QUIT_REP + '）';
@@ -412,8 +412,8 @@ function shoreQuit(inc) {
 
 /** 出勤車禍：依嚴重度機率在車禍地點成立傷者案件，並先扣一點士氣（同仁受驚） */
 function caseXCrash(u, severe) {
-  if (typeof hrMorale === 'function') hrMorale(-1);
-  if (typeof lodRiskCrash === 'function') lodRiskCrash(u, severe);
+  hrMorale(-1);
+  lodRiskCrash(u, severe);
   if (rng() >= (severe ? UCRASH_P.severe : UCRASH_P.mild)) return;
   const trap = severe && rng() < 0.3;
   cxQueue(trap ? 'rtc' : 'ucrash', Math.round(u.x), Math.round(u.y), 1, {

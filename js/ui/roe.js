@@ -77,7 +77,7 @@ const ROE_PRESETS = [
  * 交接漣漪（legacyShift）越高，越少提到老局長
  */
 function roeOldEra() {
-  return typeof legacyShift !== 'function' || legacyShift() < 0.7;
+  return legacyShift() < 0.7;
 }
 function roeLoreNote(pre) {
   const old = roeOldEra();
@@ -160,7 +160,7 @@ function tacRoe(B) {
 }
 // 依 ROE 決定具備泡沫／CAFS 系統之車輛是否啟用泡沫瞄（不由單組指令手動切換）
 function tacFoamUse(B, q, cl) {
-  if (!q || typeof tacCanFoam !== 'function' || !tacCanFoam(q)) return false;
+  if (!q || !tacCanFoam(q)) return false;
   const pol = tacRoe(B).foamPolicy || 'auto';
   if (pol === 'off') return false;
   if (pol === 'always') return true;
@@ -173,8 +173,8 @@ function tacFoamUse(B, q, cl) {
 function tacSyncFoam(B) {
   if (!B || !B.sq) return;
   for (const q of B.sq) {
-    if (typeof tacCanFoam === 'function' && tacCanFoam(q)) {
-      const cl = q.f >= 0 && typeof tacCel === 'function' ? tacCel(B, q.f, q.c) : null;
+    if (tacCanFoam(q)) {
+      const cl = q.f >= 0 ? tacCel(B, q.f, q.c) : null;
       q.foam = tacFoamUse(B, q, cl) ? 1 : 0;
     } else q.foam = 0;
   }

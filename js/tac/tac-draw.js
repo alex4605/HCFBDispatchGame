@@ -156,7 +156,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     tacVeh(g, u, T, v.len, v.wid, ar < 1 ? 0.35 + (1 - ease) * 0.65 : 0);
     if (!v.ghost) {
       TAC.tv[u.id] = { x: v.x, y: v.y, vert: v.vert, s: v.s, len: v.len, wid: v.wid, gs: v.gs, ar };
-      if (ar >= 1 && typeof tacVehOps === 'function') tacVehOps(g, inc, B, u, v, T, tacPR(G.t));
+      if (ar >= 1) tacVehOps(g, inc, B, u, v, T, tacPR(G.t));
     } // 停妥位置（整裝隊員站位用）
     g.restore();
     g.fillStyle = 'rgba(236,234,227,' + (0.55 * ar).toFixed(2) + ')';
@@ -219,7 +219,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
       hz = s === 'n' || s === 's';
     const VS = G.vs || 4;
     const hAt = wspSrc(inc).at,
-      ty = B.hyd.draft ? 'd' : hAt && typeof mapHydType === 'function' ? mapHydType(hAt[0], hAt[1]) : 'a';
+      ty = B.hyd.draft ? 'd' : hAt ? mapHydType(hAt[0], hAt[1]) : 'a';
     // 遠離建物的外側路緣與往路內的法向量
     const edge = s === 'n' ? b[1] : s === 's' ? b[1] + b[3] : s === 'w' ? b[0] : b[0] + b[2];
     const inN = s === 'n' || s === 'w' ? 1 : -1;
@@ -533,14 +533,7 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
           g.stroke();
           g.setLineDash([]);
         }
-      } else if (
-        q.escort &&
-        q.carry > 0 &&
-        q.f >= 0 &&
-        q.tf < 0 &&
-        !q.escWait &&
-        typeof tacEscortExitPath === 'function'
-      ) {
+      } else if (q.escort && q.carry > 0 && q.f >= 0 && q.tf < 0 && !q.escWait) {
         const ep = tacEscortExitPath(B, q),
           on = ep.filter((p) => p[0] === vf);
         const lastIdx = ep.findIndex((p) => p[0] < 0),
@@ -568,7 +561,7 @@ function tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T) {
             } else g.lineTo(c[0], c[1]);
           }
           if (exitHere && started) {
-            const lads = typeof tacLadderOpenAt === 'function' ? tacLadderOpenAt(B, vf, prevExit[1]) : [];
+            const lads = tacLadderOpenAt(B, vf, prevExit[1]);
             const ent =
               vf <= B.bf ? B.ents.find((e) => e.c === prevExit[1] && tacEF(B, e) === vf && !(e.shop && e.lock)) : null;
             const exPt = ent ? tacEDoor(G, ent) : lads.length ? tacWinPt(G, prevExit[1], lads[0].side) : null;

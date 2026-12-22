@@ -45,7 +45,7 @@ function stnFiCase(si) {
  * 另有 tea 鄉間泡茶、drink 休假的人喝酒、stairRun 穿消防衣走樓梯
  */
 function stnLife(si, lead) {
-  const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 720;
+  const m = gameMinOfDay();
   const hr = Math.floor(m / 60);
   const mor = S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;
   // 轄區一天內有火警：洗衣間在洗火場衣物、裝備庫房晾水帶
@@ -54,7 +54,7 @@ function stnLife(si, lead) {
   if (hr >= 22 || hr < 6) {
     L.mode = 'night';
     // 士氣不差的晚上，偶爾一群人聚在電腦室打遊戲到半夜（都市分隊較常見）
-    const rural = typeof stnIsRural === 'function' && stnIsRural(si);
+    const rural = stnIsRural(si);
     L.gameNight = (hr >= 22 || hr < 1) && mor >= 50 && stnLifeHash(si, 'game') % (rural ? 6 : 2) === 0;
   } else if (m >= 420 && m < 480) L.mode = 'clean';
   else if (m >= 480 && m < 495) L.mode = 'roll';
@@ -66,7 +66,7 @@ function stnLife(si, lead) {
   } else if (m >= 780 && m < 820) L.mode = 'clean';
   else if (hr === 14 && stnLocalFire(si, 1)) L.mode = 'aar';
   else if ((hr >= 16 && hr < 18) || (m >= 1170 && m < 1260)) L.mode = mor >= 40 ? 'gym' : 'day';
-  if (typeof stnIsRural === 'function' && L.mode !== 'night') {
+  if (L.mode !== 'night') {
     const rural = stnIsRural(si);
     // 鄉間分隊：下午在交誼廳泡茶
     L.tea = rural && L.mode === 'day' && hr >= 14 && hr < 17;
@@ -120,7 +120,7 @@ function stnCheckSeats(L, bays) {
   const s = [];
   for (const b of bays) {
     if (stnUnitWhere(b.u) !== 'home') continue;
-    const amb = typeof isAmb === 'function' && isAmb(b.u);
+    const amb = isAmb(b.u);
     if (amb) s.push([b.cx + b.sz.W / 2 + 5, b.cy + 4, Math.PI, 'wash', 'desk']);
     else {
       s.push([b.cx, b.cy - b.sz.L / 2 - 4, Math.PI / 2, 'stand', 'desk']);
@@ -203,7 +203,7 @@ function stnVisitor(si, life) {
   const pool = hr >= 18 ? ['way'] : ['ems', 'alarm', 'plan', 'way', 'ems', 'alarm'];
   if (hr >= 9 && hr < 16) pool.push('kids');
   if (hr < 18 && stnFiCase(si)) pool.push('fire', 'fire');
-  const pv = typeof pubGet === 'function' ? pubGet() : 60;
+  const pv = pubGet();
   if (pv >= 70) pool.push('snack', 'snack');
   const k = pool[(h >>> 4) % pool.length];
   return { k, why: STN_CIV_WHY[k], kids: k === 'kids' ? 2 + ((h >>> 9) % 2) : 0 };
@@ -215,14 +215,13 @@ function stnVisitor(si, life) {
  */
 function stnVols(si, life) {
   const n = SPOT[si] ? SPOT[si].n : '';
-  if (/^港務|^機場|^特/.test(n) || typeof civCreateState !== 'function') return [];
-  const key = typeof civSectorOfStation === 'function' ? civSectorOfStation(n) : 'urban';
+  if (/^港務|^機場|^特/.test(n)) return [];
+  const key = civSectorOfStation(n);
   // 還沒有民力資料時用開局預設值（不建立存檔欄位）
   const has = !!(S.civ && S.civ.sectors && S.civ.sectors[key]);
   const sec = has ? S.civ.sectors[key] : civCreateState().sectors[key];
   if (!sec) return [];
-  const rate =
-    has && typeof civPhoenixRate === 'function' ? civPhoenixRate(key) : life.hr >= 8 && life.hr < 18 ? 0.21 : 0.29;
+  const rate = has ? civPhoenixRate(key) : life.hr >= 8 && life.hr < 18 ? 0.21 : 0.29;
   if (life.mode === 'night' && life.hr >= 0 && life.hr < 6) return [];
   const cnt = rate >= 0.45 ? 3 : rate >= 0.3 ? 2 : rate >= 0.18 ? 1 : 0;
   const out = [];

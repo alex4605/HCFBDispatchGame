@@ -21,7 +21,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"js/**/*.js\" \"scripts/*.js\" \"tests/**/*.js\" server.js eslint.config.mjs",
     "test:lint": "node tests/regress.js lint",
     "test:interact": "node tests/interact.js",
-    "test:fast": "node tests/regress.js load && node tests/regress.js web && node tests/regress.js det && node tests/regress.js map && node tests/regress.js dispatch && node tests/regress.js rules && node tests/regress.js school && node tests/regress.js wall && node tests/regress.js sday && node tests/regress.js haz && node tests/regress.js fi && node tests/regress.js sec && node tests/regress.js mci && node tests/regress.js normal && node tests/regress.js handoff && node tests/regress.js save",
+    "test:fast": "node tests/regress.js fast",
     "test:tac": "node tests/regress.js tac",
     "test:soak": "node tests/regress.js soak",
     "test": "npm run build && npm run test:interact && npm run test:fast && npm run test:tac"

@@ -116,7 +116,7 @@ function emsOhcaCauseCheck(inc, emsList) {
   const c = emsOhcaCause(inc);
   if (c.k === 'cardiac' || c.k === 'trauma') return;
   const als = emsList.some((u) => u.tp);
-  const skill = typeof emsSkillEnsure === 'function' ? emsSkillEnsure().skill : 50;
+  const skill = emsSkillEnsure().skill;
   const clue = emsIdHash(inc.id, 72) < c.clue;
   const h = emsIdHash(inc.id, 73);
   let how = '';

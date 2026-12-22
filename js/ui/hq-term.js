@@ -2,7 +2,6 @@
 'use strict';
 
 function hqTermHTML() {
-  if (typeof termEnsure !== 'function') return '';
   const T = termEnsure();
   const M = TERM_MAYORS[T.mayor] || TERM_MAYORS[0];
   const gs = termGoalState(T);

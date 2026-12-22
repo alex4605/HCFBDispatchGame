@@ -22,7 +22,7 @@ function emsEsc(s) {
 
 /** 統計三線人員裝備（消防・救助・救護）整體升級進度，供統一條目摘要顯示 */
 function hqGearSummary() {
-  const gs = typeof hqGearStore === 'function' ? hqGearStore() : { fire: {}, rescue: {}, ems: {} };
+  const gs = hqGearStore();
   let upg = 0;
   let tot = 0;
   for (const lk of ['fire', 'rescue', 'ems']) {
@@ -66,7 +66,7 @@ function hqGearUnifiedHTML() {
 
 /** EMOC 緊急醫療應變中心各院急診即時看板 */
 function hqEmocHTML() {
-  const snap = typeof emocSnapshot === 'function' ? emocSnapshot() : null;
+  const snap = emocSnapshot();
   if (!snap) return '<div class="sub">EMOC 資料載入中…</div>';
   let h = '<div class="emoc-kpi">';
   h +=
@@ -167,7 +167,7 @@ function hqEmocHTML() {
   h += '</div>';
   h +=
     '<div class="sub" style="margin-top:6px">重度急救責任醫院配置 2 間急救室並具心導管／腦中風／重大創傷與 ECPR 量能；中度與一般級配置 1 間急救室。</div>';
-  if (typeof emsXEnsure === 'function') {
+  {
     const X = emsXEnsure();
     h +=
       '<div class="shopg">轉送與交接</div><div class="ems-skill"><div class="sub">院際轉送由民間救護車執行；消防救護車遭拒收改送 <b class="mono">' +
@@ -202,7 +202,7 @@ function hqEmocHTML() {
 
 /** 救護品質五等評價（優秀／良好／普通／缺失／國賠）總覽與逐案稽核清單 */
 function hqEmsEvalHTML() {
-  const ev = typeof emsEvalEnsure === 'function' ? emsEvalEnsure() : null;
+  const ev = emsEvalEnsure();
   if (!ev) return '<div class="sub">救護評鑑資料載入中…</div>';
   const tot = ev.log.length;
   let h = '<div class="ems-eval-grid">';
@@ -346,7 +346,7 @@ function hqEmsFuHTML(r) {
       r.id +
       '">取消</button></div>'
     );
-  if (typeof emsFuCan === 'function' && emsFuCan(r))
+  if (emsFuCan(r))
     return '<div class="ems-fu-row"><button class="ems-clrbtn" data-emsfu="add:' + r.id + '">追蹤後續</button></div>';
   return '';
 }
@@ -385,7 +385,6 @@ function emsSkillReqHTML(id) {
 
 /** 車隊與 EMT-P 分頁：全市能力值、訓練負擔與教育訓練等級 */
 function hqEmsSkillHTML() {
-  if (typeof emsSkillEnsure !== 'function') return '';
   const P = emsSkillEnsure();
   const tg = emsSkillTarget();
   const bd = emsSkillBurden();
@@ -457,11 +456,10 @@ function hqEmsSkillHTML() {
   return h;
 }
 
-/** 緊急救護科主視圖（取代原 hqEmsHTML，整合 EMOC、預立醫囑科技樹入口、五等品質評鑑與車隊人員管理） */
+/** 緊急救護科主視圖（整合 EMOC、預立醫囑科技樹入口、五等品質評鑑與車隊人員管理） */
 function hqEmsFullHTML() {
-  const eff =
-    typeof emsProtoEffects === 'function' ? emsProtoEffects() : { count: 3, total: 26, roscBonus: 0, spdMult: 1 };
-  const ev = typeof emsEvalEnsure === 'function' ? emsEvalEnsure() : null;
+  const eff = emsProtoEffects();
+  const ev = emsEvalEnsure();
   const liabCnt = ev ? ev.counts.liab || 0 : 0;
   let tpTot = 0;
   for (let i = 0; i < S.nst; i++) tpTot += S.tp[i] || 0;
@@ -478,20 +476,14 @@ function hqEmsFullHTML() {
     '% · OHCA ROSC 最高 +' +
     Math.round(eff.roscBonus * 100) +
     '%' +
-    (typeof emsSkillEnsure === 'function'
-      ? ' · EMT-P 能力 <b class="mono">' + Math.round(emsSkillEnsure().skill) + '</b>'
-      : '') +
-    (typeof emsDohEnsure === 'function'
-      ? ' · 衛生局保守度 <b class="mono">' +
-        Math.round(emsDohEnsure().c) +
-        '</b>（' +
-        emsDohLabel(emsDohEnsure().c) +
-        '）'
-      : '') +
+    (' · EMT-P 能力 <b class="mono">' + Math.round(emsSkillEnsure().skill) + '</b>') +
+    (' · 衛生局保守度 <b class="mono">' +
+      Math.round(emsDohEnsure().c) +
+      '</b>（' +
+      emsDohLabel(emsDohEnsure().c) +
+      '）') +
     (S.emsAdv && S.emsAdv.thx ? ' · 感謝函 <b class="mono">' + S.emsAdv.thx + '</b> 封' : '') +
-    (typeof emsOpDaily === 'function' && emsOpDaily()
-      ? ' · 系統維運 <b class="mono">' + fmtMoney(emsOpDaily()) + '</b>/日'
-      : '') +
+    (emsOpDaily() ? ' · 系統維運 <b class="mono">' + fmtMoney(emsOpDaily()) + '</b>/日' : '') +
     '</span>' +
     '</button>';
 

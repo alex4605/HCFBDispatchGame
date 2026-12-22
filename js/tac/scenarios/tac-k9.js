@@ -209,7 +209,7 @@ function tacK9EodTeam(g, p, sw, t, r) {
   g.save();
   g.translate(hx, hy);
   g.rotate(done ? ha + Math.PI : da);
-  if (typeof tacRtfOfficer === 'function') tacRtfOfficer(g, 'patrol', r * 0.92, { step, gun: null });
+  tacRtfOfficer(g, 'patrol', r * 0.92, { step, gun: null });
   g.restore();
   g.save();
   g.translate(dx, dy);

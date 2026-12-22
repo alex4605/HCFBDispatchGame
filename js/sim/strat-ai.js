@@ -6,12 +6,12 @@ function stratAI(dt) {
   if (stratT > 0) return;
   stratT = 1.2;
   // 災害進行中：AI 代理下達停休命令（玩家已決定過則不覆寫）
-  if (S.sday && S.sday.cur && typeof hrStopOrder === 'function') {
+  if (S.sday && S.sday.cur) {
     const H = hrEnsure();
     if (!H.stop && H.stopFor !== hrDisasterKey()) hrStopOrder(1);
   }
   // 車隊：待命車況過差時汰換新車（AI 代理維持基本出勤量能）
-  if (typeof fleetAct === 'function')
+  if (depotRoom() > 0)
     for (const u of S.units)
       if (u.st === 'idle' && fleetCounted(u) && fleetCond(u) < 22 && S.money > fleetReplaceCost(u) * 3) {
         fleetAct('replace', u.id);
@@ -37,11 +37,11 @@ function stratAI(dt) {
       inc.powT = 30 + rng() * 30;
       radio(inc, '受理', '（AI 代理）已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
     }
-    if ((d.pol || (typeof polNeedsAuto === 'function' && polNeedsAuto(inc))) && inc.pol === 0) callPol(inc);
+    if ((d.pol || polNeedsAuto(inc)) && inc.pol === 0) callPol(inc);
     // 化災案件：通報環保署化災應變隊（加油站除外，多半不需要）
     if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     // 已交給轄區分隊善後、進入收整階段或指揮官剛撤回車輛：不再自動補派回現場
-    if ((typeof incNoAutoDisp === 'function' && incNoAutoDisp(inc)) || inc.rcHold > S.t) continue;
+    if (incNoAutoDisp(inc) || inc.rcHold > S.t) continue;
     // 派遣：火警先派分級編組，其餘依需求補足（已派出未到的車也算在內，不會重複派）
     if (!onScene(inc).length && d.cls === '火警' && !d.wild && !d.road && !(inc.al | 0)) {
       sendLv(inc, (inc.calls || 1) >= 4 ? 2 : 1);

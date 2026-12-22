@@ -99,7 +99,7 @@ function tacPsychEscalateRTF(inc, B, reason) {
     P.health.speechT = 3.5;
   }
   const noPol = !P.polArrived || !P.pol.length || inc.pol < 2;
-  if (noPol && inc.pol === 0 && typeof callPol === 'function') {
+  if (noPol && inc.pol === 0) {
     callPol(inc);
     if (inc.pol === 1) inc.polT = Math.min(inc.polT || 25, 20);
   }
@@ -141,11 +141,11 @@ function tacPsychEscalateRTF(inc, B, reason) {
     ffWounded: 0,
     maxPolInj: 1,
   };
-  if (!noPol && rtfPol.length < 2 && typeof tacRtfSpawnPol === 'function') tacRtfSpawnPol(inc, B, 'patrol', true);
-  if (typeof tacRtfZones === 'function') tacRtfZones(B, true);
+  if (!noPol && rtfPol.length < 2) tacRtfSpawnPol(inc, B, 'patrol', true);
+  tacRtfZones(B, true);
 
   // 室內的救護人員若與暴力目標同室（或無警力保護時處於相鄰空間），進行突發攻擊判定
-  const emsG = typeof hqGearStats === 'function' ? hqGearStats().ems : null;
+  const emsG = hqGearStats().ems;
   const atkLbl = targetPerp ? '施暴方' : '患者';
   for (const q of B.sq) {
     if (q.down || q.f < 0) continue;
@@ -153,8 +153,8 @@ function tacPsychEscalateRTF(inc, B, reason) {
     if (rel === 2 || (noPol && rel === 1)) {
       const w = tacPsychWpn(P),
         vest = q.ty === 'ems' && !!(emsG && emsG.stabVest);
-      const hHitM = typeof tacHelmetHitMult === 'function' ? tacHelmetHitMult(q, !!w.blade) : 1;
-      const hDmgM = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q, !!w.blade) : 1;
+      const hHitM = tacHelmetHitMult(q, !!w.blade);
+      const hDmgM = tacHelmetDmgMult(q, !!w.blade);
       const helmOn = hDmgM < 1;
       const baseHit = rel === 2 ? (noPol ? 0.88 : 0.55) : 0.42;
       const vestHitM = vest ? (noPol ? Math.min(1, emsG.stabHitMult * 1.18) : emsG.stabHitMult) : 1;
@@ -204,7 +204,7 @@ function tacPsychEscalateRTF(inc, B, reason) {
         );
         tacEvt(inc, B, 'danger', q.cs + ' 遭' + atkLbl + '以' + w.nm + '攻擊負傷' + (noPol ? '（無警力保護）' : ''));
         q.psyHitT = S.t + 8;
-        if (q.hp < 0.3 && typeof tacDown === 'function') {
+        if (q.hp < 0.3) {
           tacDown(inc, B, q, '遭' + atkLbl + '以' + w.nm + '攻擊重傷');
           continue;
         }

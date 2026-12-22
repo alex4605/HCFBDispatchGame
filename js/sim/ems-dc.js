@@ -37,13 +37,13 @@ function emsDcNeed(inc) {
   const pm = inc.pm || {};
   const Kd = KIND[inc.k] || {};
   if (pm.dead || pm.fake || Kd.fake) return '';
-  if (pm.ohca && !pm.ohcaRosc && (typeof emsOhcaWorthDc === 'function' ? emsOhcaWorthDc(inc) : pm.ohcaShockable))
+  if (pm.ohca && !pm.ohcaRosc && emsOhcaWorthDc(inc))
     return pm.ohcaWit
       ? '有人目擊倒下且很快開始壓胸的 OHCA，ECPR 與高級救命術仍有機會'
       : 'OHCA 心律與壓胸時間條件尚可，值得醫師到場搶救';
   if (Kd.trap && (pm.trap || 0) > 0 && !Kd.fire && (pm.lvl || 0) >= 2)
     return '受困時間預估很長，需醫師在現場鎮痛與壓砸處置';
-  if (typeof emsCaseTags === 'function') {
+  {
     const ct = emsCaseTags(inc);
     if (ct.tags.has('traumaMajor') && ct.tags.has('hemorrhage') && ct.tags.has('shock'))
       return '重大創傷合併出血性休克，需現場輸血與止血介入';
@@ -54,7 +54,6 @@ function emsDcNeed(inc) {
 
 /** 疑似急性腦中風（MSU 適應症） @param {Incident} inc */
 function emsMsuNeed(inc) {
-  if (typeof emsCaseTags !== 'function') return false;
   const ct = emsCaseTags(inc);
   return ct.tags.has('stroke') && !ct.dead;
 }
@@ -104,7 +103,7 @@ function emsDcTick(inc, dt) {
   }
   // 請求：須分流護理師在席、已派車；每案只判斷一次
   if (!emsDcNurseOn() || !S.units.some((u) => u.inc === inc.id)) return;
-  const P = typeof emsProtoEnsure === 'function' ? emsProtoEnsure().unlocked : {};
+  const P = emsProtoEnsure().unlocked;
   if (!inc.dc && P.doctor_car) {
     const why = emsDcNeed(inc);
     if (why) {
@@ -157,6 +156,6 @@ function emsDcTick(inc, dt) {
  */
 function emsCaseHasDoctor(inc, units) {
   if (inc && (inc.dc === 2 || inc.msu === 2)) return true;
-  const P = typeof emsProtoEnsure === 'function' ? emsProtoEnsure().unlocked : {};
+  const P = emsProtoEnsure().unlocked;
   return !!P.doctor_car && units.some((u) => u.code === '99' && u.st !== 'idle');
 }

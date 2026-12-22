@@ -1,10 +1,7 @@
 // 局本部 · 會計室：公務預算試算、每日收支帳（分科目）、累計收支、預算撥入與保險理賠紀錄
 'use strict';
 function hqAcctHTML() {
-  const nextB =
-    typeof econDailyBudget === 'function'
-      ? econDailyBudget(S.day + 1, S.rep, S.nst)
-      : { base: 320, stBonus: 0, repFac: 1, gross: 320, upkeep: 0, net: 320 };
+  const nextB = econDailyBudget(S.day + 1, S.rep, S.nst);
   const A = S.acct || { days: [], tot: {} },
     crashes = S.crashLog || [],
     blogs = S.budgetLog || [];
@@ -41,7 +38,7 @@ function hqAcctHTML() {
     (nextB.polFac || 1).toFixed(2) +
     '</div>' +
     '<div><b>民力關係係數（總隊 ' +
-    (typeof civGlobalMetrics === 'function' ? civGlobalMetrics().rel : 50) +
+    civGlobalMetrics().rel +
     '）</b><span style="color:' +
     ((nextB.civFac || 1) > 1 ? 'var(--grn)' : (nextB.civFac || 1) < 1 ? 'var(--red)' : 'var(--fg)') +
     '">×' +
@@ -76,7 +73,7 @@ function hqAcctHTML() {
     ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見秘書室「局長任期」）。</div>' +
     '</div>';
   // 特別預算：拿政績（評鑑）去爭取
-  if (typeof spbQuote === 'function') {
+  {
     const Q = spbQuote();
     const last = S.council && S.council.spb;
     h +=

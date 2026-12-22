@@ -48,8 +48,7 @@ function tacPsychSideHTML(inc, B) {
   const waitHealth = !!(P.healthPlan && tacPsychCollabMeta(P.healthPlan).waitWithPol);
   const waitHNm = waitHealth ? tacPsychCollabMeta(P.healthPlan).nm : '';
   let h = '<div class="hd mt">' + esc(P.prof.title) + '</div><div class="twater">';
-  if ((P.health || P.healthPlan || P.dvMode) && typeof portraitCitHTML === 'function')
-    h += portraitCitHTML(inc, B, { compact: 1 });
+  if (P.health || P.healthPlan || P.dvMode) h += portraitCitHTML(inc, B, { compact: 1 });
   h +=
     '<div class="row"><span>現場情境</span><b style="color:#c88fd0">' +
     esc(scm.nm) +
@@ -580,6 +579,6 @@ registerTacScenario({
     return out;
   },
   overlay(g, G, B, vf, T) {
-    if (B.psych && typeof tacPsychOverlay === 'function') tacPsychOverlay(g, G, B, vf, T);
+    if (B.psych) tacPsychOverlay(g, G, B, vf, T);
   },
 });

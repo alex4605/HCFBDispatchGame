@@ -23,14 +23,14 @@ function nearest(inc, codes, als, opt) {
   for (const u of S.units) {
     const arffSub = apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
     // 例行外出中的車可以直接改派（人已在車上）
-    const rt = u.st !== 'idle' && typeof stnRtOf === 'function' && !!stnRtOf(u);
+    const rt = u.st !== 'idle' && !!stnRtOf(u);
     if ((u.st !== 'idle' && !rt) || (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)))
       continue;
     if (!limOK(u, codes, opt, inc)) continue;
-    if (als && isAmb(u) && tpFree(u.si) <= 0 && !(typeof civHasPhoenix === 'function' && civHasPhoenix(u.si))) continue;
-    if (typeof fleetCanRun === 'function' && !fleetCanRun(u)) continue;
-    if (typeof boatNeedsTow === 'function' && boatNeedsTow(u) && !boatTowOf(u)) continue;
-    const hc = !rt && typeof hrCheck === 'function' ? hrCheck(u, !!als) : null;
+    if (als && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
+    if (!fleetCanRun(u)) continue;
+    if (boatNeedsTow(u) && !boatTowOf(u)) continue;
+    const hc = !rt ? hrCheck(u, !!als) : null;
     if (hc && !hc.ok) continue;
     let e = etaTo(u, inc);
     if (e === null) continue;
@@ -125,7 +125,7 @@ function callPol(inc) {
   // 國道案件由國道警察負責（各自的協作默契）
   const hwy = KIND[inc.k] && KIND[inc.k].z === 'hiway',
     pk = hwy ? 'hwp' : 'pol';
-  inc.polT = (25 + rng() * 20) * (inc.drillPolFast ? 0.5 : 1) * (typeof syncMult === 'function' ? syncMult(pk) : 1);
+  inc.polT = (25 + rng() * 20) * (inc.drillPolFast ? 0.5 : 1) * syncMult(pk);
   const role = polRoleOf(inc);
   const withHealth =
     inc.k === 'psych' || inc.k === 'crisis' || inc.k === 'suicall' || inc.k === 'selfharm' || inc.k === 'overdose';
@@ -147,7 +147,7 @@ function callPol(inc) {
               ? '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場協助外圍警戒與人潮疏導。'
               : '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場。',
   );
-  const sn = typeof syncNote === 'function' ? syncNote(pk) : '';
+  const sn = syncNote(pk);
   if (sn) radio(inc, CC_CALLSIGN, '安民補充' + sn + '。');
 }
 // 急救先鋒（志願 CPR／AED 人員）：依人口密度決定響應機率與到場時間
@@ -268,7 +268,7 @@ function psyHospOk(inc) {
   if (!inc || !PSY_HOSP_K.has(inc.k)) return false;
   const pm = inc.pm || {};
   if (pm.dead || pm.ohca || pm.als) return false;
-  return !(typeof isEmsCritical === 'function' && isEmsCritical(inc));
+  return !isEmsCritical(inc);
 }
 // 後送醫院：取車程最短者；面板顯示與實際後送共用
 // 精神專科（HPSY）只收 psyHospOk 個案，且車程在最近綜合醫院 1.5 倍內才優先送專科
@@ -300,7 +300,7 @@ function hospFor(x, y, inc) {
 }
 function toHosp(u) {
   // 醫院拒收後改送指定的重度級醫院
-  const dh = typeof emsRedirDest === 'function' ? emsRedirDest(u) : null;
+  const dh = emsRedirDest(u);
   const inc = !dh && u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
   const h = dh || hospFor(Math.round(u.x), Math.round(u.y), inc).h;
   return { h, p: h ? chase(baseF(h, 0), u) : null };
@@ -382,8 +382,8 @@ function release(inc, ok) {
       if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || /trauma|stroke|stemi/.test(inc.k) ? 1 : 0;
-        if (typeof emsGoreMark === 'function') emsGoreMark(u, inc);
-        if (typeof emsFarReq === 'function') emsFarReq(u, inc);
+        emsGoreMark(u, inc);
+        emsFarReq(u, inc);
         const tp = toHosp(u).p;
         if (tp && tp.length) {
           u.path = tp;
@@ -392,13 +392,13 @@ function release(inc, ok) {
           u.turn = 0;
         } else {
           u.path = [];
-          u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+          u.wait = emsHandoverWait(u);
           u.st = 'give';
           u.turn = 0;
         }
       } else {
         home(u);
-        if (typeof unitBackFuel === 'function') unitBackFuel(u, inc);
+        unitBackFuel(u, inc);
       }
     });
 }
@@ -538,9 +538,9 @@ function arrive(u) {
   }
   const inc = S.inc.find((i) => i.id === u.inc);
   if (!inc) return;
-  if (typeof statsOnArrive === 'function') statsOnArrive(u, inc);
-  const lnSaid = typeof boatArrive === 'function' && boatArrive(u, inc);
-  const ems = typeof isEmsCase === 'function' && isEmsCase(inc);
+  statsOnArrive(u, inc);
+  const lnSaid = boatArrive(u, inc);
+  const ems = isEmsCase(inc);
   if (!inc.rev) reveal(inc, u);
   else if (!lnSaid) radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
   if (isAmb(u)) {

@@ -5,7 +5,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
   if (q.hp < 1) q.hp = Math.min(1, q.hp + dt * 0.03);
   const rehabU = B.st.rehab && B.st.rehab.u != null ? S.units.find((x) => x.id === B.st.rehab.u) : null;
   const logSup = (B.volLog || 0) > 0 ? 1.3 : 1;
-  const rhHist = typeof tacHistRehabMult === 'function' ? tacHistRehabMult(inc, B) : 1;
+  const rhHist = tacHistRehabMult(inc, B);
   const rehabMul = (rehabU && rehabU.vstats ? rehabU.vstats.rehabBonus || 1 : 1) * logSup * rhHist;
   q.fat = Math.max(0, q.fat - dt / (B.st.rehab ? 16 / rehabMul : 80 / logSup));
   if (q.air < 1 && q.ty !== 'robot' && q.ty !== 'ladder') {
@@ -14,14 +14,14 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     if (!q.refill) {
       q.refill = B.st.air ? 'air' : q.cyl > 0 ? 'cyl' : 'none';
       if (q.refill === 'cyl') q.cyl--;
-      if (q.refill !== 'none' && typeof tacHistAirUse === 'function') tacHistAirUse(inc, B);
+      if (q.refill !== 'none') tacHistAirUse(inc, B);
       if (q.refill === 'none' && !q.noCyl) {
         q.noCyl = 1;
         radio(inc, q.cs, '車上備用氣瓶用完，現場沒有氣瓶充填區，無法換瓶！請派救助器材車（71）。');
       }
     }
     const ac = tacAirComp(inc);
-    const airM = typeof tacHistAirMult === 'function' ? tacHistAirMult(inc, B) : 1;
+    const airM = tacHistAirMult(inc, B);
     if (q.refill !== 'none') q.air = Math.min(1, q.air + (dt * airM) / (q.refill === 'air' ? ac.airTime : 7));
     if (q.refill === 'air' && ac.fatBonus > 0) q.fat = Math.max(0, q.fat - dt * ac.fatBonus * 0.12);
     if (q.air >= 1) q.refill = null;
@@ -252,7 +252,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     }
     return;
   }
-  if (typeof tacLadStep === 'function' && tacLadStep(inc, B, q, dt)) return;
+  if (tacLadStep(inc, B, q, dt)) return;
   if (k === 'veis') {
     tacVeisStep(inc, B, q, dt);
     return;
@@ -401,7 +401,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       q.wk += dt;
       if (q.wk >= 6) {
         q.wk = 0;
-        const isAmb = typeof tacVicAmbulatory === 'function' && tacVicAmbulatory(lc);
+        const isAmb = tacVicAmbulatory(lc);
         lc.vic--;
         tacPatient(inc, B, lc.vh, q.cs + ' 以雲梯', lc.vcz, isAmb ? { walk: 1 } : null);
       }
@@ -416,7 +416,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       q.wk += dt;
       if (q.wk >= 6) {
         q.wk = 0;
-        if (typeof tacRescueMobAtWin === 'function') tacRescueMobAtWin(inc, B, q.lf, q.lc, q.cs + ' 以雲梯');
+        tacRescueMobAtWin(inc, B, q.lf, q.lc, q.cs + ' 以雲梯');
       }
       return;
     }

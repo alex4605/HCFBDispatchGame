@@ -40,10 +40,10 @@ function kpiOnArrive(u, inc) {
 
 /** 首車明顯太晚到（超過救護評核「過慢」門檻）：民眾當下就有感，扣民意；危急個案門檻較嚴、扣較多 */
 function kpiLatePub(inc, arr) {
-  if (inc.train || inc.drill || typeof pubAdd !== 'function') return;
+  if (inc.train || inc.drill) return;
   const d = KIND[inc.k] || {};
   if (d.fake || d.duty || /^insp_/.test(inc.k) || inc.k === 'hoax') return;
-  const crit = typeof isEmsCritical === 'function' && isEmsCritical(inc);
+  const crit = isEmsCritical(inc);
   const T = crit ? EMS_ARR_CRIT[3] : EMS_ARR_STD[3];
   if (!(arr > T)) return;
   const amp = (crit ? 2 : 1) * (1 + (d.lv || 0) * 0.3 + (d.big ? 0.5 : 0));
@@ -137,17 +137,17 @@ function kpiNewStationPreview() {
   const auth = Math.max(6, Math.ceil(seats * (typeof HR_AUTH_K === 'number' ? HR_AUTH_K : 2.2)));
   let burden = 0,
     ot = 0;
-  if (typeof hrEnsure === 'function' && typeof HR_STAFF_DAY === 'number') {
+  if (typeof HR_STAFF_DAY === 'number') {
     const H = hrEnsure();
     let tot = 0;
     for (const s of H.st) if (s) tot += s.staff;
     burden = (Math.max(0, tot + auth - H.base) - Math.max(0, tot - H.base)) * HR_STAFF_DAY;
-    ot = typeof hrOtLocal === 'function' ? hrOtLocal(H.ot, auth) : 0;
+    ot = hrOtLocal(H.ot, auth);
   }
   const fleet =
     typeof FLEET_MAINT_K === 'number' ? codes.reduce((s, c) => s + (CODE[c].c || 0) * FLEET_MAINT_K * 0.6, 0) : 0;
   const net = Math.round(b1 - b0 - burden - ot - fleet);
-  const cost0 = typeof econNewStationCost === 'function' ? econNewStationCost(si).total : ECON.newStation;
+  const cost0 = econNewStationCost(si).total;
   const payback = net > 0 ? Math.ceil(cost0 / net) : 0;
   // 最近 7 天落在新分隊轄區的案件
   const rs = kpiEnsure().rec.filter((r) => r.d > S.day - 7 && kpiHome(r.x, r.y, si + 1) === si);

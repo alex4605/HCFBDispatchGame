@@ -386,11 +386,7 @@ function industryDetail(k, px, py, c) {
   } else {
     ctx.fillStyle = '#6a6e74';
     ctx.fillRect(px + c * 0.45, py + c * 0.2, c * 0.1, c * 0.6);
-    const f = 0.6 + 0.4 * Math.sin((S ? S.t : 0) * 6 + k);
-    ctx.fillStyle = 'rgba(255,150,60,' + (0.6 * f).toFixed(2) + ')';
-    ctx.beginPath();
-    ctx.ellipse(px + c * 0.5, py + c * 0.14, c * 0.08, c * 0.14 * f, 0, 0, TAU);
-    ctx.fill();
+    // 燃燒塔的火焰會跳動，由 mapFlareDraw 每幀另外畫
   }
 }
 // 機場：跑道標線與跑道頭、滑行道黃線、停機坪與飛機、航廈、圍籬

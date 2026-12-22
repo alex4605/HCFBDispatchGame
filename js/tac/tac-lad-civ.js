@@ -124,7 +124,7 @@ function tacLadCan(B, q, k, f, c) {
     if (f === undefined || f < 0) return '請點選有對外窗的房間';
     if (f < B.bf) return '地下室無法架設雲梯';
     if (f >= B.F) return '屋頂救援請使用「屋頂救援」指令';
-    const lmax = typeof tacLadMax === 'function' ? tacLadMax(q) : TAC_LADR[q.code] || 7;
+    const lmax = tacLadMax(q);
     if (f - B.bf >= lmax) return '超出雲梯車可達樓層（限 ' + lmax + 'F 以下）';
     const r = tacPickLadSide(B, q, f, c, true);
     return r.why || '';
@@ -228,7 +228,7 @@ function tacLadStep(inc, B, q, dt) {
           q.ladCut = 1;
           q.cutSide = q.ws;
           radio(inc, q.cs, '雙節梯已架妥至' + tacNm(B, q.lf, q.lc) + '窗口，遇一般鐵窗，立即自動剪除中！');
-          tacSay(q, 'pitchlad');
+          tacSay(q, 'pitchlad', B);
           return true;
         }
         B._pv = -1;
@@ -295,7 +295,7 @@ function tacLadStep(inc, B, q, dt) {
         q.wk = 0;
         q.cutSide = q.lside;
         radio(inc, q.cs, '直線雲梯已靠抵' + tacNm(B, q.lf, q.lc) + '窗口，遇一般鐵窗，梯端人員自動剪除鐵窗中！');
-        tacSay(q, 'aeriallad');
+        tacSay(q, 'aeriallad', B);
       }
       q.wk += dt;
       if (q.wk < 5.5) return true;
@@ -375,7 +375,7 @@ function tacVicAmbulatory(x) {
 function tacEscortExitPath(B, q) {
   if (!q || q.ty === 'robot' || q.f < 0) return [];
   const canBM = tacCanBuddyMask(q),
-    ppeLim = typeof tacPPEx === 'function' ? tacPPEx(q, 'move') : 0;
+    ppeLim = tacPPEx(q, 'move');
   const key = (f, c) => (f < 0 ? -1 : f * B.W + c),
     start = key(q.f, q.c);
   const dist = new Map([[start, 0]]),
@@ -434,7 +434,7 @@ function tacEscortExitPath(B, q) {
 function tacNeedCleanRetreat(B, q) {
   if (!q || q.ty === 'robot' || q.f < 0) return false;
   const cl = tacCel(B, q.f, q.c);
-  const ppeLim = typeof tacPPEx === 'function' ? tacPPEx(q, 'move') : 0;
+  const ppeLim = tacPPEx(q, 'move');
   const stdPath = tacPath(B, q.f, q.c, -1, 0, true); // 純地面入口標準撤退線
   // 情境 A：化災情境且化防服能力不足（所在處或撤退路徑有超標毒化區）
   const chemUnder = !!(
@@ -456,7 +456,7 @@ function tacNeedCleanRetreat(B, q) {
 function tacCleanExitPath(B, q) {
   // Dijkstra 尋找對本組最安全乾淨的脫困路徑（含已開通之架梯立體出口，嚴格排除機器人）
   const noLad = q.ty === 'robot',
-    ppeLim = typeof tacPPEx === 'function' ? tacPPEx(q, 'move') : 0;
+    ppeLim = tacPPEx(q, 'move');
   const key = (f, c) => (f < 0 ? -1 : f * B.W + c),
     start = key(q.f, q.c);
   const dist = new Map([[start, 0]]),
@@ -734,7 +734,7 @@ function tacMobCivStep(inc, B, dt) {
           (amb ? '徒步引導撤出' + (rescuer.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '擔架搬運撤出') +
           '！',
       );
-      if (typeof tacSay === 'function') tacSay(rescuer, amb ? (rescuer.buddyMask ? 'buddy' : 'escort') : 'found');
+      tacSay(rescuer, amb ? (rescuer.buddyMask ? 'buddy' : 'escort') : 'found', B);
       tacEvt(inc, B, 'victim', '接觸待救民眾 ' + taken.length + ' 名（' + tacNm(B, cv.f, cv.c) + '）');
       continue;
     }

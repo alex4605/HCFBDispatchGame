@@ -238,7 +238,7 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
   const don = garageCurDon();
   if (don) {
     const baseC = CODE[code].c,
-      extraV = typeof vehExtraValue === 'function' ? vehExtraValue(code, ev) : ev.value,
+      extraV = vehExtraValue(code, ev),
       totC = baseC + extraV,
       copay = Math.max(0, totC - don.budget),
       rem = Math.max(0, don.budget - totC);
@@ -378,7 +378,7 @@ function garageHTML() {
     noCh = !!cls.noChassis;
   let topStrip;
   if (isDon) {
-    const extraV = typeof vehExtraValue === 'function' ? vehExtraValue(code, ev) : ev.value,
+    const extraV = vehExtraValue(code, ev),
       totC = CODE[code].c + extraV,
       copay = Math.max(0, totC - don.budget);
     topStrip =

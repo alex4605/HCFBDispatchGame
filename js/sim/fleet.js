@@ -87,9 +87,9 @@ function fleetBreak(u) {
   const val = CODE[u.code].c || 300;
   const cost = Math.max(3, Math.round(val * 0.02));
   S.money -= cost;
-  if (typeof acctLog === 'function') acctLog('maint', -cost);
+  acctLog('maint', -cost);
   u.st = 'oos';
-  u.oosT = typeof fleetRepairT === 'function' ? fleetRepairT(u, 120) : 120;
+  u.oosT = fleetRepairT(u, 120);
   u.oosReason = '故障送修';
   u.cond = Math.max(0, fleetCond(u) - 2);
   msg =
@@ -118,9 +118,9 @@ function fleetService(u) {
 
 /** 單車每日維護費 */
 function fleetMaintOf(u, m) {
-  const val = typeof vehTotalValue === 'function' ? vehTotalValue(u) : CODE[u.code].c || 0;
+  const val = vehTotalValue(u);
   // 同規格車越多，零件共用、技師熟手，保養費越低（js/sim/fleet-common.js）
-  const com = typeof fleetCommonFac === 'function' ? fleetCommonFac(u, m).cost : 1;
+  const com = fleetCommonFac(u, m).cost;
   return val * FLEET_MAINT_K * (0.6 + (100 - fleetCond(u)) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
 }
 
@@ -128,7 +128,7 @@ function fleetMaintOf(u, m) {
 function fleetDaily() {
   fleetEnsure();
   let cost = 0;
-  const cm = typeof fleetCommonMap === 'function' ? fleetCommonMap() : null;
+  const cm = fleetCommonMap();
   for (const u of S.units) {
     if (!fleetCounted(u)) continue;
     u.cond = Math.max(0, Math.round((fleetCond(u) - FLEET_AGE * (u.rsv === 1 ? 0.5 : 1)) * 10) / 10);
@@ -138,7 +138,7 @@ function fleetDaily() {
   if (cost > 0) {
     const paid = Math.min(cost, Math.max(0, Math.floor(S.money)));
     S.money -= paid;
-    if (paid && typeof acctLog === 'function') acctLog('maint', -paid);
+    if (paid) acctLog('maint', -paid);
   }
   S.fleetLast = cost;
   return cost;
@@ -166,7 +166,7 @@ function fleetStep(dt) {
       if (p) {
         r.rsv = 2;
         r.sub = p.id;
-        if (typeof hrDirty === 'function') hrDirty();
+        hrDirty();
         msg = '備用車 ' + r.cs + ' 頂替送修中的 ' + p.cs + ' 恢復待命';
       }
     } else if (r.rsv === 2) {
@@ -177,7 +177,7 @@ function fleetStep(dt) {
       } else if (p.st !== 'oos' && fleetCond(p) > FLEET_STOP_AT) {
         r.rsv = 1;
         r.sub = null;
-        if (typeof hrDirty === 'function') hrDirty();
+        hrDirty();
       }
     }
   }
@@ -205,6 +205,11 @@ function fleetAct(act, id) {
     msg = u.cs + ' 執勤中，返隊後才能處理';
     return false;
   }
+  // 廠內已滿就先不收，避免一次送太多、整個轄區沒車可派
+  if ((act === 'ovh' || act === 'replace') && !depotNeeds(u) && depotRoom() <= 0) {
+    msg = '保養廠已排滿，' + u.cs + ' 請等有空位再送（可開自動排程）';
+    return false;
+  }
   if (act === 'ovh') {
     const I = fleetOvhInfo(u);
     if (!I.ok) {
@@ -213,18 +218,18 @@ function fleetAct(act, id) {
     }
     if (S.money < I.cost) return false;
     S.money -= I.cost;
-    if (typeof acctLog === 'function') acctLog('maint', -I.cost);
+    acctLog('maint', -I.cost);
     u.cond = I.cap;
     u.ovh = (u.ovh || 0) + 1;
     u.st = 'oos';
-    u.oosT = typeof fleetRepairT === 'function' ? fleetRepairT(u, 240) : 240;
+    u.oosT = fleetRepairT(u, 240);
     u.oosReason = '大修延役';
     msg = u.cs + ' 送廠大修延役，車況恢復至 ' + I.cap + '（-' + fmtMoney(I.cost) + '）';
   } else if (act === 'replace') {
     const c = fleetReplaceCost(u);
     if (S.money < c) return false;
     S.money -= c;
-    if (typeof acctLog === 'function') acctLog('veh', -c);
+    acctLog('veh', -c);
     fleetInit(u);
     u.st = 'oos';
     u.oosT = 120;
@@ -239,7 +244,7 @@ function fleetAct(act, id) {
       u.rsv = 1;
       msg = u.cs + ' 轉為備用車：不排入派遣、不佔分隊人力，維護費減七成，同型車送修時自動頂替';
     }
-    if (typeof hrDirty === 'function') hrDirty();
+    hrDirty();
   } else if (act === 'scrap') {
     if (u.st !== 'idle' && u.st !== 'oos') {
       msg = u.cs + ' 執勤中，返隊後才能報廢';
@@ -247,13 +252,13 @@ function fleetAct(act, id) {
     }
     const salvage = Math.round((CODE[u.code].c || 0) * 0.05);
     S.money += salvage;
-    if (salvage && typeof acctLog === 'function') acctLog('veh', salvage);
+    if (salvage) acctLog('veh', salvage);
     crewDown(u);
     u.gone = 1;
     u.st = 'oos';
     u.oosReason = '報廢';
     u.rsv = 0;
-    if (typeof hrDirty === 'function') hrDirty();
+    hrDirty();
     msg = u.cs + ' 辦理報廢，殘值拍賣 +' + fmtMoney(salvage);
   } else return false;
   return true;
@@ -330,7 +335,7 @@ function fleetSummaryHTML() {
   }
   let maint = 0,
     save = 0;
-  const cm = typeof fleetCommonMap === 'function' ? fleetCommonMap() : null;
+  const cm = fleetCommonMap();
   for (const u of us) {
     const m = fleetMaintOf(u, cm);
     maint += m;
@@ -358,6 +363,7 @@ function fleetSummaryHTML() {
         '</b></div>'
       : '') +
     '</div>';
+  h += depotAutoHTML();
   h += '<div class="flt-list">';
   for (const u of sorted.slice(0, 10))
     h +=

@@ -494,7 +494,7 @@ function tacWaterStep(inc, B, dt) {
     for (const q of B.sq) {
       if (q.down || q.task !== 'bsrch' || q.f !== 0 || q.ty === 'robot') continue;
       const u = S.units.find((v) => v.id === q.u);
-      const cut = u && typeof certFrac === 'function' && u.si >= 0 ? 0.6 * certFrac('r1', u.si) : 0;
+      const cut = u && u.si >= 0 ? 0.6 * certFrac('r1', u.si) : 0;
       if (rng() < dt * 0.00025 * (W.flow + W.rise) * (1 - cut))
         tacDown(inc, B, q, u && isBoat(u.code) ? '救生艇翻覆落水' : '下水救援時遭急流捲入');
     }
@@ -537,7 +537,7 @@ function tacWaterStep(inc, B, dt) {
             (W.mode === 'mob' && (m.gy + m.gh / 2 - curY) * offDir > 0.2),
         );
         // 下游已無水域可漂：溺者被沖出現場範圍，結案後轉岸際搜索
-        if (!down.length && typeof caseXSwept === 'function') {
+        if (!down.length) {
           x.edgeT = (x.edgeT || 0) + 1;
           if (x.edgeT >= 2) caseXSwept(inc, B, x);
         }

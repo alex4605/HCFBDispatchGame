@@ -20,7 +20,7 @@ function drawDeptEms(g, W, H, t) {
     if (KIND[inc.k].cls === '救護' || inc.pm.ohca) emsCalls++;
     if (inc.pm.ohca) ohca++;
   }
-  const eg = typeof hqGearStore === 'function' ? hqGearStore().ems : {};
+  const eg = hqGearStore().ems;
   const hasVest = eg && eg.vest && eg.vest !== 'none';
   const busyDay = emsCalls >= 3;
   hqDeptShell(g, W, H, {
@@ -232,7 +232,7 @@ function drawDeptRescue(g, W, H, t) {
   g.save();
   g.translate(tx + tw / 2, ty + th / 2);
   g.globalAlpha = 0.55;
-  if (typeof tacVeh === 'function') tacVeh(g, { code: bpCode, id: -3, st: 'oos' }, S.t || t, bl, bwid, 0);
+  tacVeh(g, { code: bpCode, id: -3, st: 'oos' }, S.t || t, bl, bwid, 0);
   g.globalAlpha = 1;
   g.strokeStyle = 'rgba(219,234,254,.9)';
   g.lineWidth = 1;
@@ -253,7 +253,7 @@ function drawDeptRescue(g, W, H, t) {
     pose: 'point',
   });
   // 保養廠進度看板：每個車位一格，排隊數在下方
-  const D = typeof depotState === 'function' ? depotState() : { on: [], q: [], bays: 3 };
+  const D = depotState();
   const py = ty + th + 20,
     pw = (tw - 30) / D.bays;
   hqTxt(
@@ -736,7 +736,7 @@ function drawDeptInsp(g, W, H, t) {
   const I = typeof INSP !== 'undefined' ? INSP : { err: [], stuck: [], fr: { n: 0, sum: 0, slow: 0 } };
   const errN = I.err.length,
     stuckN = I.stuck.length,
-    lodN = typeof lodPending === 'function' ? lodPending() : 0,
+    lodN = lodPending(),
     avgMs = I.fr.n ? I.fr.sum / I.fr.n : 16.7,
     fps = Math.min(120, Math.round(1000 / Math.max(8, avgMs)));
   const bad = errN > 0 || stuckN > 0 || lodN > 0;
@@ -840,7 +840,7 @@ function drawDeptInsp(g, W, H, t) {
 
 // 10) 人員裝備整備庫（gear）：消防・救助・救護三線個人防護裝備集中整備室
 function drawDeptGear(g, W, H, t) {
-  const sum = typeof hqGearSummary === 'function' ? hqGearSummary() : { upg: 0, tot: 12 };
+  const sum = hqGearSummary();
   hqDeptShell(g, W, H, {
     accent: '#7db3e8',
     wallTitle: '局本部裝備整備庫 · 消防／救助／救護個人裝備',

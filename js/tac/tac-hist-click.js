@@ -4,7 +4,7 @@
 // ===== 總指揮總覽：底部精簡指揮列 HTML =====
 function tacHistBotHTML(inc) {
   const H = tacHistEnsure(inc);
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const staged = tacHistStageUnits(inc);
   const medQ = H.med ? H.med.queue.length : 0;
   const medSp = tacHistSpaceOf(inc, 'treat');
@@ -68,7 +68,7 @@ function tacMob() {
   return isPhone();
 }
 
-// 歷史性案件按鈕點擊處理（供 tac-view.js 統一分派）
+// 歷史性案件按鈕點擊處理（供 tac-click.js 統一分派）
 function tacHistClick(inc, D) {
   if (!inc || !inc.tac) return false;
   if (D.thov) {
@@ -81,7 +81,7 @@ function tacHistClick(inc, D) {
     return true;
   }
   if (D.thstn) {
-    if (typeof tacHistOpenStation === 'function') tacHistOpenStation(inc, D.thstn);
+    tacHistOpenStation(inc, D.thstn);
     return true;
   }
   if (D.thlv) {
@@ -129,12 +129,12 @@ function tacHistClick(inc, D) {
     return true;
   }
   if (D.thambmode) {
-    if (typeof tacHistSetAmbMode === 'function') tacHistSetAmbMode(inc, D.thambmode);
+    tacHistSetAmbMode(inc, D.thambmode);
     return true;
   }
   if (D.thrauto) {
     const H = tacHistEnsure(inc);
-    if (H && H.routes && typeof tacHistRouteAutoOne === 'function') {
+    if (H && H.routes) {
       H.routes.mode = null;
       H.routes._anchorMode = null;
       tacHistRouteAutoOne(inc, 'out', true);
@@ -148,11 +148,11 @@ function tacHistClick(inc, D) {
     return true;
   }
   if (D.thtrfa) {
-    if (typeof tacHistAutoPostTraffic === 'function') tacHistAutoPostTraffic(inc);
+    tacHistAutoPostTraffic(inc);
     return true;
   }
   if (D.thpolreq) {
-    if (typeof tacHistReqPolSup === 'function') tacHistReqPolSup(inc, D.thpolreq);
+    tacHistReqPolSup(inc, D.thpolreq);
     return true;
   }
   if (D.thrmode) {
@@ -208,41 +208,41 @@ function tacHistClick(inc, D) {
     return true;
   }
   if (D.thmboost !== undefined) {
-    if (typeof tacHistMedBoostTreat === 'function') tacHistMedBoostTreat(inc, +D.thmboost);
+    tacHistMedBoostTreat(inc, +D.thmboost);
     return true;
   }
   if (D.thmord) {
     const [pid, dir] = String(D.thmord).split(':').map(Number);
-    if (typeof tacHistMedMoveOrder === 'function') tacHistMedMoveOrder(inc, pid, dir);
+    tacHistMedMoveOrder(inc, pid, dir);
     return true;
   }
   if (D.thmpair !== undefined) {
-    if (typeof tacHistMedTogglePair === 'function') tacHistMedTogglePair(inc, +D.thmpair);
+    tacHistMedTogglePair(inc, +D.thmpair);
     return true;
   }
-  if (D.thminc !== undefined && typeof tacHistMediaIncPick === 'function') {
+  if (D.thminc !== undefined) {
     tacHistMediaIncPick(inc, +D.thminc);
     return true;
   }
-  if (D.thfam && typeof tacHistFamilyProcess === 'function') {
+  if (D.thfam) {
     tacHistFamilyProcess(inc);
     return true;
   }
-  if (D.thlz && typeof tacHistLzCall === 'function') {
+  if (D.thlz) {
     tacHistLzCall(inc, D.thlz);
     return true;
   }
-  if (D.thvol && typeof tacHistVolAssign === 'function') {
+  if (D.thvol) {
     const [role, dStr] = String(D.thvol).split(':');
     tacHistVolAssign(inc, role, +dStr);
     return true;
   }
   if (D.thsrole) {
-    if (typeof tacHistToggleRoleAll === 'function') tacHistToggleRoleAll(inc, D.thsrole);
+    tacHistToggleRoleAll(inc, D.thsrole);
     return true;
   }
   if (D.threst) {
-    if (typeof tacHistRecallFatigued === 'function') tacHistRecallFatigued(inc);
+    tacHistRecallFatigued(inc);
     return true;
   }
   if (D.thauto) {
@@ -257,7 +257,7 @@ function tacHistClick(inc, D) {
     tacHistReqSupply(inc);
     return true;
   }
-  if (D.thpress !== undefined && typeof tacHistPressPick === 'function') {
+  if (D.thpress !== undefined) {
     tacHistPressPick(inc, +D.thpress);
     return true;
   }

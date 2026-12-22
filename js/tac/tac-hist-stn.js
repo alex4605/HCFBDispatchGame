@@ -5,10 +5,10 @@
 function tacHistOpenStation(inc, stnKey) {
   const H = tacHistEnsure(inc);
   if (!H) return false;
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
-  const sp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, stnKey) : null;
+  tacHistMapEnsure(inc);
+  const sp = tacHistSpaceOf(inc, stnKey);
   if (!sp) {
-    const meta = typeof tacHistStnMeta === 'function' ? tacHistStnMeta(stnKey) : null;
+    const meta = tacHistStnMeta(stnKey);
     msg = '請先將「' + (meta ? meta.n : stnKey) + '」拖放至周邊空間，再進入 2D 視圖';
     return false;
   }
@@ -27,7 +27,7 @@ function tacHistOpenStation(inc, stnKey) {
 function tacHistDrawStationView(g, W, H, inc, T) {
   const HS = tacHistEnsure(inc);
   if (!HS) return;
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const stnKey = HS.stnView || 'icp';
   const meta = tacHistStnMeta(stnKey) || { k: stnKey, ic: '🏛', n: '站點視圖', col: '#38bdf8' };
   const sp = tacHistSpaceOf(inc, stnKey);
@@ -243,7 +243,7 @@ function tacHistStnCanvasClick(inc, hit) {
     return true;
   }
   if (hit.t === 'hstn_fam') {
-    if (typeof tacHistFamilyProcess === 'function') tacHistFamilyProcess(inc);
+    tacHistFamilyProcess(inc);
     tacUI();
     return true;
   }

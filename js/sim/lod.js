@@ -57,24 +57,22 @@ function lodRegister(inc, B, q, kind, reasonOverride) {
   if (q && (q.ty === 'robot' || q.ma)) return null;
   const L = lodEnsure();
   if (!LOD_KIND_LBL[kind]) kind = 'injury';
-  if (typeof emsStress === 'function') emsStress(kind === 'lodd' ? 14 : kind === 'death' ? 10 : 3);
-  if (typeof hrMoraleEv === 'function')
-    hrMoraleEv(
-      kind === 'lodd' ? -8 : kind === 'death' ? -6 : -2,
-      kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
-    );
+  emsStress(kind === 'lodd' ? 14 : kind === 'death' ? 10 : 3);
+  hrMoraleEv(
+    kind === 'lodd' ? -8 : kind === 'death' ? -6 : -2,
+    kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
+  );
   const incId = inc ? inc.id : 0;
   const unitId = q ? q.u : 0;
   // 分隊士氣：出事的分隊另外記一筆（js/sim/hr-stn.js）
-  if (typeof stnMorEv === 'function')
-    stnMorEv(
-      stnMorSiOf(
-        S.units.find((x) => x.id === unitId),
-        inc,
-      ),
-      kind,
-      kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
-    );
+  stnMorEv(
+    stnMorSiOf(
+      S.units.find((x) => x.id === unitId),
+      inc,
+    ),
+    kind,
+    kind === 'lodd' ? '同袍殉職' : kind === 'death' ? '同袍因公死亡' : '同袍受傷',
+  );
   const cs = (q && q.cs) || '執勤人員';
   const incN = (inc && (inc.nm || (KIND[inc.k] && KIND[inc.k].n))) || '外勤勤務';
   const addr = (inc && inc.addr) || '轄區現場';
@@ -148,12 +146,10 @@ function lodStartInv(id, mode) {
       return false;
     }
     S.money -= fee;
-    if (typeof acctLog === 'function') acctLog('comp', -fee);
+    acctLog('comp', -fee);
     L.tot.paid += fee;
-    if (typeof hazRel === 'function') {
-      hazRel('med', 4);
-      hazRel('pol', 1);
-    }
+    hazRel('med', 4);
+    hazRel('pol', 1);
   }
   c.st = 'inv';
   c.invMode = mode;
@@ -303,20 +299,18 @@ function lodDecide(id, optKey, autoReason) {
 
   // 賠償與撫卹屬法定義務支出：允許經費暫時透支，避免卡死案件流程
   S.money -= opt.cost;
-  if (typeof acctLog === 'function') acctLog('comp', -opt.cost);
+  acctLog('comp', -opt.cost);
   L.tot.paid += opt.cost;
 
   const relMsgs = [];
-  if (typeof hazRel === 'function') {
-    if (opt.pol) relMsgs.push(hazRel('pol', opt.pol));
-    if (opt.med) relMsgs.push(hazRel('med', opt.med));
-  }
+  if (opt.pol) relMsgs.push(hazRel('pol', opt.pol));
+  if (opt.med) relMsgs.push(hazRel('med', opt.med));
   if (opt.rep) {
     S.rep = Math.max(0, S.rep + opt.rep);
     if (S.rep <= 0) S.over = true;
   }
-  if (opt.mor && typeof hrMorale === 'function') hrMorale(opt.mor);
-  if (opt.hide && typeof hazEnsure === 'function') {
+  if (opt.mor) hrMorale(opt.mor);
+  if (opt.hide) {
     const H = hazEnsure();
     if (H && Array.isArray(H.old)) {
       H.old.push({
@@ -372,14 +366,12 @@ function lodDaily() {
       c.invMode = 'int';
       c.invDoneDay = S.day + 1;
       repLose(3);
-      if (typeof hazRel === 'function') {
-        hazRel('pol', -4);
-        hazRel('med', -5);
-      }
+      hazRel('pol', -4);
+      hazRel('med', -5);
       msg = '⚠ ' + c.cs + ' 傷亡案逾期未啟動調查，議會與媒體介入關切（評鑑 -3、議會 -4、媒體 -5），督察室已強制立案。';
     } else if (c.st === 'report' && S.day > c.decDue) {
       repLose(2);
-      if (typeof hazRel === 'function') hazRel('med', -4);
+      hazRel('med', -4);
       lodDecide(c.id, 'std', '調查報告逾期未裁示（評鑑 -2、媒體 -4），系統依法定標準核定');
     }
   }

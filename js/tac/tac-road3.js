@@ -132,7 +132,7 @@ function tacRdHzM(inc, B, q, cl) {
     if (v.ev && !cl.stab && !q.evW) {
       q.evW = 1;
       if (tacRdHzRng(B.traf.rd) < 0.3) {
-        const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+        const hm = tacHelmetDmgMult(q);
         q.hp -= 0.2 * hm;
         (B.viol || (B.viol = {})).ev = 1;
         radio(inc, '安全官', tacNm(B, q.f, q.c) + '電動車沒先斷高壓就破壞，剪到高壓線，隊員觸電！');

@@ -194,7 +194,7 @@ function radio(inc, cs, s, opt) {
   const urg = Math.max(radioUrgency(inc), opt && opt.urg ? opt.urg : 0);
   // 重要回報：「安民，OO91呼叫。」→「安民回答。」→「OO91，……。」（同案 40 秒內不重複，避免洗版）
   const body0 = String(s || '').trim();
-  const emsRoutine = typeof isEmsCase === 'function' && isEmsCase(inc) && urg < 2;
+  const emsRoutine = isEmsCase(inc) && urg < 2;
   const callAns =
     !inTac &&
     !raw &&
@@ -232,9 +232,9 @@ function radio(inc, cs, s, opt) {
   inc.log.push(entry);
   if (inc.log.length > 70) inc.log.splice(0, inc.log.length - 50);
   // 背景無線電通聯聲：戰術畫面播本案通聯；戰略模式播安民勤務頻道通聯（依緊張度調整語速／音高／靜噪）
-  if (typeof chatSay === 'function' && !inc.train) {
+  if (!inc.train) {
     const said = callAns ? CC_CALLSIGN + '，' + cs + '呼叫。' + CC_CALLSIGN + '回答。' + text : text;
-    const stress = typeof chatStress === 'function' ? Math.max(urg, chatStress(said, opt)) : urg;
+    const stress = Math.max(urg, chatStress(said, opt));
     const anyTac = typeof TAC !== 'undefined' && TAC.open;
     if (anyTac) {
       if (TAC.id === inc.id) chatSay(isCC ? CC_CALLSIGN : cs, said, { stress });
@@ -243,7 +243,7 @@ function radio(inc, cs, s, opt) {
       chatSay(isCC ? CC_CALLSIGN : cs, said, { strat: 1, bg: !isSel, stress });
     }
   }
-  if (typeof sfxRadio === 'function' && (cs === '指揮官' || cs === '安全官' || isCC)) {
+  if (cs === '指揮官' || cs === '安全官' || isCC) {
     const cur = inTac || (typeof sel !== 'undefined' && sel === inc.id);
     if (cur) sfxRadio(0);
   }
@@ -363,7 +363,7 @@ function radioFlushDispatch() {
 // 出勤人數：救護車依實際編組（2～4 人），其餘依車種常態編制
 function radioCrew(u) {
   if (u.code === '91' || u.code === '95') return u.crew || 2;
-  return typeof crewOf === 'function' ? crewOf(u) : 3;
+  return crewOf(u);
 }
 
 const SC = {

@@ -22,12 +22,8 @@ function guideSave() {
   } catch {}
 }
 
-const guideEmsN = () =>
-  typeof emsProtoEnsure === 'function'
-    ? Object.values(emsProtoEnsure().unlocked).reduce((a, v) => a + (v ? 1 : 0), 0)
-    : 0;
+const guideEmsN = () => Object.values(emsProtoEnsure().unlocked).reduce((a, v) => a + (v ? 1 : 0), 0);
 const guideCertN = () => {
-  if (typeof certEnsure !== 'function') return 0;
   const C = certEnsure();
   return Object.keys(C.open).length + Object.keys(C.tgt).length + C.pipe.length;
 };
@@ -89,12 +85,11 @@ const GUIDE_STEPS = [
   {
     t: '核定第一項預立醫囑',
     d: '局本部 →「緊急救護」→ 預立醫囑科技樹。選一項看「效果預估」，經費足夠就核定，救護車到場就能執行。',
-    done: () =>
-      (typeof stageLocked === 'function' && stageLocked('ems')) || (!!GUIDE.base && guideEmsN() > GUIDE.base.ems),
+    done: () => stageLocked('ems') || (!!GUIDE.base && guideEmsN() > GUIDE.base.ems),
     goTxt: '開啟醫囑樹',
     go: () => {
       hqFocus('ems');
-      if (typeof emsTreeOpen === 'function') emsTreeOpen();
+      emsTreeOpen();
     },
   },
   {
@@ -142,17 +137,17 @@ function guideAct(k) {
   }
   if (k === 'skip') {
     GUIDE.off = true;
-    if (typeof uiToast === 'function') uiToast('已關閉新手引導', '按「?」速查表可重新開始', 'info');
+    uiToast('已關閉新手引導', '按「?」速查表可重新開始', 'info');
   } else if (k === 'next') GUIDE.i++;
   else if (k === 'go' && st && st.go) st.go();
   else if (k === 'ff') GUIDE.noFF = !GUIDE.noFF;
   if (GUIDE.i >= GUIDE_STEPS.length) {
     GUIDE.off = true;
-    if (typeof uiToast === 'function') uiToast('新手引導完成', '祝指揮順利！', 'ok');
+    uiToast('新手引導完成', '祝指揮順利！', 'ok');
   }
   guideSave();
   if (typeof dirty === 'function') dirty();
-  if (typeof ui === 'function') ui();
+  ui();
 }
 
 let guideHtml = '';
@@ -173,7 +168,7 @@ function guideTick() {
     GUIDE.base = null;
     guideSave();
     if (GUIDE.i >= GUIDE_STEPS.length) return guideTick();
-    if (typeof uiToast === 'function') uiToast('✓ ' + st.t, '下一步：' + GUIDE_STEPS[GUIDE.i].t, 'ok', 2200);
+    uiToast('✓ ' + st.t, '下一步：' + GUIDE_STEPS[GUIDE.i].t, 'ok', 2200);
     return guideTick();
   }
   if (!el) {
@@ -182,7 +177,7 @@ function guideTick() {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  const mob = typeof isMob === 'function' && isMob();
+  const mob = isMob();
   // 戰術畫面與手機版全螢幕醫囑樹時先收起，避免擋住操作按鈕
   el.hidden = (typeof TAC !== 'undefined' && TAC.open) || (mob && typeof emsTreeOn !== 'undefined' && emsTreeOn);
   const h =
@@ -193,7 +188,7 @@ function guideTick() {
     '</b><button data-guide="skip" title="關閉引導（? 速查表可重新開始）">✕</button></div>' +
     // 新手引導由主任秘書帶著走：左邊是主秘立繪
     '<div class="guide-bd">' +
-    (typeof portraitHqAvatarSVG === 'function' ? portraitHqAvatarSVG('sec_chief', mob ? 40 : 46) : '') +
+    portraitHqAvatarSVG('sec_chief', mob ? 40 : 46) +
     '<div class="guide-tx"><div class="guide-who">主任秘書</div><div class="guide-t">' +
     st.t +
     '</div><div class="guide-d">' +

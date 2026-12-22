@@ -3,7 +3,7 @@
 function tacInit(inc) {
   const T = tacVar(inc);
   // 分區指揮（大型現場切成多個戰術板，tac-sec.js；教學關卡僅於 T.trainSecs 明確啟用多分區）
-  if (T.secs && typeof tacSecInit === 'function' && (!inc.train || T.trainSecs)) {
+  if (T.secs && (!inc.train || T.trainSecs)) {
     tacSecInit(inc, T);
     return;
   }
@@ -435,18 +435,18 @@ function tacBuild(inc, T) {
   B.fwdF = Math.max(bf + 1, of >= bf + 3 ? of - 2 : bf + Math.floor((F - bf) / 2)); // 火在低樓層時設在建物中段，方便上方樓層搜索
   tacLayPost(inc, B);
   tacDoorInit(inc, B);
-  if (typeof tacRoofInit === 'function') tacRoofInit(inc, B);
-  if (typeof tacWinBarInit === 'function') tacWinBarInit(inc, B);
-  if (typeof roeClone === 'function' && typeof ROE_GLOBAL !== 'undefined') {
+  tacRoofInit(inc, B);
+  tacWinBarInit(inc, B);
+  if (typeof ROE_GLOBAL !== 'undefined') {
     B.roeCfg = roeClone(ROE_GLOBAL);
     B.roe = B.roeCfg.entryMode;
   }
   tacSdbInit(inc, B);
-  if (typeof tacTcertInit === 'function') tacTcertInit(inc, B);
+  tacTcertInit(inc, B);
   if (T.sc) tacScInit(inc, B, T);
-  if (B.out && typeof tacOutPerimInit === 'function') tacOutPerimInit(B, T);
+  if (B.out) tacOutPerimInit(B, T);
   tacDoorSyncLock(B);
-  if (typeof tacMobCivInit === 'function') tacMobCivInit(inc, B);
+  tacMobCivInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {
@@ -454,8 +454,8 @@ function tacBuild(inc, T) {
       if (x.s > 0) x.s *= 0.55;
     }
   }
-  if (typeof hazTacInit === 'function') hazTacInit(inc, B);
-  if (typeof fiTacInit === 'function') fiTacInit(inc, B);
+  hazTacInit(inc, B);
+  fiTacInit(inc, B);
   return B;
 }
 function tacInitRadio(inc, B, T) {
@@ -550,7 +550,7 @@ function tacSync(inc) {
       vcfg: u.vstats ? Object.assign({}, u.vstats) : null,
       usar: u.usar ? 1 : 0,
       ma: u.ma || null,
-      ck: typeof certTacSq === 'function' ? certTacSq(u, ty) : null,
+      ck: certTacSq(u, ty),
       als: isAls ? 1 : 0,
       volEms: isPsychEms && u.volEms ? 1 : 0,
       u: u.id,
@@ -589,12 +589,12 @@ function tacSync(inc) {
       fat: 0,
       cyl: 2,
     };
-    sq.foam = typeof tacFoamUse === 'function' && tacFoamUse(B, sq, null) ? 1 : 0;
+    sq.foam = tacFoamUse(B, sq, null) ? 1 : 0;
     B.sq.push(sq);
   }
   tacEpaSync(inc, B);
   tacSdbSync(inc, B);
-  if (typeof tacTcertSync === 'function') tacTcertSync(inc, B);
+  tacTcertSync(inc, B);
   // 集結區開設後，新到小組直接在集結區那側整裝待命
   if (B.st && B.st.stage)
     for (const q of B.sq)
@@ -619,7 +619,7 @@ function tacSync(inc) {
       B.sp.on = 0;
       B.sp.u = null;
     }
-    if (q.ty === 'ladder' && typeof tacClearAerialBy === 'function') tacClearAerialBy(B, q.u);
+    if (q.ty === 'ladder') tacClearAerialBy(B, q.u);
     return false;
   });
 }
@@ -629,7 +629,7 @@ function tacAdj(B, f, c, opt) {
   const isBot = !!(opt && opt.ty === 'robot'),
     noLad = isBot || !!(opt && opt.noLad);
   if (f === B.F && B.rfCells) {
-    const r = (typeof tacRoofNb === 'function' ? tacRoofNb(B, c) : B.L.N[c].nb).map((x) => [B.F, x]);
+    const r = tacRoofNb(B, c).map((x) => [B.F, x]);
     if (tacStair(B, c) && !(B.cz && B.cz.has(B.F - 1)) && !(B.sbar && B.sbar[B.F - 1])) r.push([B.F - 1, c]);
     return r;
   }
@@ -642,8 +642,7 @@ function tacAdj(B, f, c, opt) {
     if (f === B.F - 1 && !B.out && B.rfCells && !isBot) r.push([B.F, c]);
   }
   if (f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock))) r.push([-1, 0]);
-  else if (!noLad && f >= B.bf && f < B.F && typeof tacLadderOpenAt === 'function' && tacLadderOpenAt(B, f, c).length)
-    r.push([-1, 0]);
+  else if (!noLad && f >= B.bf && f < B.F && tacLadderOpenAt(B, f, c).length) r.push([-1, 0]);
   return r;
 }
 // 室外現場的「實體物件」格（車輛、建物、儲槽、攤位、堆料…）：動線不穿越，只能作為起點或目的地；草地、邊坡、人群、空車格等面狀區域可通行
@@ -707,7 +706,7 @@ function tacPath(B, f0, c0, tf, tc, opt) {
     let lo = 0;
     for (let i = 0; i < B.ladders.length; i++) {
       const l = B.ladders[i],
-        b = typeof tacWinBar === 'function' ? tacWinBar(B, l.f, l.c, l.side) : null;
+        b = tacWinBar(B, l.f, l.c, l.side);
       if (l.ready && (!b || b.type === 'none' || b.cut)) lo += (i + 1) * 131;
     }
     pv += lo * 17 + B.ladders.length * 7;
@@ -765,15 +764,15 @@ function tacNext(B, q) {
     const sn = tacScNext(B, q);
     if (sn !== undefined) return sn;
   }
-  if (typeof tacRetreatNext === 'function') {
+  {
     const rn = tacRetreatNext(B, q);
     if (rn !== undefined) return rn;
   }
-  if (q.hf && typeof tacHoseNext === 'function') {
+  if (q.hf) {
     const hn = tacHoseNext(B, q);
     if (hn !== undefined) return hn;
   }
-  if (q.rl && typeof tacReelNext === 'function') {
+  if (q.rl) {
     const rn = tacReelNext(B, q);
     if (rn !== undefined) return rn;
   }
@@ -790,7 +789,6 @@ function tacStepTime(B, q, ns) {
     (q.f < 0 && q.ent && q.ent.isLad) ||
     (ns[0] < 0 &&
       q.f >= 0 &&
-      typeof tacLadderOpenAt === 'function' &&
       tacLadderOpenAt(B, q.f, q.c).length > 0 &&
       !(q.f <= B.bf && B.ents.some((e) => e.c === q.c && tacEF(B, e) === q.f)));
   const openEdge = (q.f < 0 && q.ent && q.ent.free) || (ns[0] < 0 && B.openPerim);
@@ -819,7 +817,7 @@ function tacStepTime(B, q, ns) {
   if (cl && cl.f === B.F && cl.rfKind === 'tank') t *= 1.45; // 屋頂蓄水塔：物理障礙繞行較慢
   if (cl && q.ty !== 'robot') t *= tacLowPost(cl); // 煙層低：蹲低、爬行前進          // 濃煙中摸索前進：有 TIC 較快
   if (q.task === 'attack' && q.line) t *= 1.4;
-  if (q.hl && typeof tacHsr === 'function' && tacHsr(q)) t *= 1.3; // 帶線搜索：拖著水帶前進
+  if (q.hl && tacHsr(q)) t *= 1.3; // 帶線搜索：拖著水帶前進
   if (q.rl && q.rl.ph === 2) t *= 1.15; // 收線：沿水帶拖出
   if (q.carry && !viaLad) {
     t *= q.escort ? (q.buddyMask ? 1.2 : 1.1) : q.cbed ? tacBedSlow(q) * (B._bedSlowMult || 1) : 1.5;
@@ -835,7 +833,7 @@ function tacStepTime(B, q, ns) {
       (q.vcfg && q.vcfg.roboComm ? 0.76 : 1) *
       (q.vcfg && q.vcfg.roboFront && cl && cl.rub ? 0.72 : q.vcfg && q.vcfg.roboFront ? 0.88 : 1);
   }
-  const gs = typeof hqGearStats === 'function' ? hqGearStats() : null;
+  const gs = hqGearStats();
   if (gs && q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat')
     t *= q.ty === 'resc' ? gs.rescue.moveMult : gs.fire.moveMult;
   t *= tacSk(q).t * (q.ck ? q.ck.t : 1); // 能力分級：菜鳥、義消較慢，特搜較快；證照持證比例加成

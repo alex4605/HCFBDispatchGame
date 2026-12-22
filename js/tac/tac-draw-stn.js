@@ -702,7 +702,7 @@ function tacStnHist(g, k, T, B) {
 function tacStnDraw(g, k, cx, cy, T, B, inc) {
   // 一般案件：不設站，只是簡易劃設的分區（不畫底板）
   // 歷史性案件：正式設站，放大的俯視站點分區
-  const hist = typeof tacIsHistoric === 'function' && tacIsHistoric(inc, B);
+  const hist = tacIsHistoric(inc, B);
   if (k !== 'fwd') {
     g.save();
     g.translate(cx, cy);

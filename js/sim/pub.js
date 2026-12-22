@@ -57,7 +57,7 @@ function pubAdd(d, why) {
 
 /** 議會關係增減（0～100） */
 function polAdd(d) {
-  const H = typeof hazEnsure === 'function' ? hazEnsure() : S.hz;
+  const H = hazEnsure();
   if (H && H.rel) H.rel.pol = Math.max(0, Math.min(100, H.rel.pol + d));
 }
 
@@ -85,12 +85,12 @@ function pubLabel(v) {
 /** 每日：依前一日結案成功率趨近表現分數，留下紀錄 */
 function pubDaily() {
   const P = pubEnsure();
-  const st = typeof statsEnsure === 'function' ? statsEnsure() : null;
+  const st = statsEnsure();
   const row = st && st.days ? st.days.find((d) => d.day === S.day - 1) : null;
   const n = row ? row.ok + row.fail : 0;
   if (n > 0) {
     // 結案成功率為主，再加上基層服務態度（士氣長期低落或高昂，市民感受得到）
-    const manner = typeof hrMoodPubBias === 'function' ? hrMoodPubBias() : 0;
+    const manner = hrMoodPubBias();
     const perf = Math.max(0, Math.min(100, 50 + (row.ok / n - 0.9) * 300 + manner));
     const dv = (perf - P.v) * 0.12;
     P.v = Math.max(0, Math.min(100, P.v + dv));
@@ -101,7 +101,7 @@ function pubDaily() {
   if (spk.cost) {
     if (S.money >= spk.cost) {
       S.money -= spk.cost;
-      if (typeof acctLog === 'function') acctLog('pub', -spk.cost);
+      acctLog('pub', -spk.cost);
     } else P.spk = 0;
   }
   P.hist.push({ day: S.day - 1, v: Math.round(P.v * 10) / 10, d: Math.round(P.d * 10) / 10, why: P.why });
@@ -122,7 +122,7 @@ function pubRumor(inc, B) {
   const k = (PUB_SPK[P.spk] || PUB_SPK[0]).rum;
   P.rum++;
   pubAdd(-1.2 * k, '謠言流傳');
-  if (typeof opinionViral === 'function') opinionViral('rumor', inc);
+  opinionViral('rumor', inc);
   if (S.hz && S.hz.rel) S.hz.rel.med = Math.max(0, S.hz.rel.med - Math.max(1, Math.round(2 * k)));
   const nm = (KIND[inc.k] && KIND[inc.k].n) || '重大案件';
   const txt = rng() < 0.5 ? '傷亡人數被誇大轉傳' : '「消防隊見死不救」的剪輯影片被轉傳';
@@ -151,15 +151,12 @@ function pubTacStep(inc, B, dt) {
       P.win = 0;
       P.nWin++;
       pubAdd(-0.8, '窗口火煙未射水');
-      if (typeof opinionViral === 'function') opinionViral('win', inc);
+      opinionViral('win', inc);
       tacEvt(inc, B, 'warn', '圍觀民眾直播窗口冒火：「消防車到了怎麼還不射水？」民意下滑');
     }
   }
   // 2) 重大案件沒有開設聯訪處：媒體拿不到官方說法，謠言四起、媒體關係受損
-  if (
-    P.nRum < 2 &&
-    ((KIND[inc.k] && (KIND[inc.k].lv || 0) >= 2) || (typeof tacIsHistoric === 'function' && tacIsHistoric(inc, B)))
-  ) {
+  if (P.nRum < 2 && ((KIND[inc.k] && (KIND[inc.k].lv || 0) >= 2) || tacIsHistoric(inc, B))) {
     if (B.st && B.st.media) P.rum = 0;
     else P.rum = (P.rum || 0) + dt;
     if (P.rum >= PUB_RUM_T) {
@@ -176,12 +173,12 @@ function pubTacStep(inc, B, dt) {
       if (cv.pubT >= PUB_CIV_T) {
         cv.pubHit = 1;
         pubAdd(-0.7, '臨窗呼救久候');
-        if (typeof opinionViral === 'function') opinionViral('civ', inc);
+        opinionViral('civ', inc);
         tacEvt(inc, B, 'warn', '民眾在窗邊揮手呼救的畫面被拍下轉傳，民意下滑');
       }
     }
   // 4) 休息輪替的組數太多並持續一陣子（外界只看到「一堆消防員站著不動」）
-  if (P.nRest < 2 && typeof tacCat === 'function') {
+  if (P.nRest < 2) {
     let r = 0;
     for (const q of B.sq) if (tacCat(q) === 'rest') r++;
     const many = r >= 3 && r * 2 >= B.sq.length;
@@ -190,7 +187,7 @@ function pubTacStep(inc, B, dt) {
       P.rest = 0;
       P.nRest++;
       pubAdd(-0.6, '現場人員閒置觀感');
-      if (typeof opinionViral === 'function') opinionViral('rest', inc);
+      opinionViral('rest', inc);
       tacEvt(inc, B, 'warn', '網路流傳「現場一堆消防員在休息」的照片，民意下滑');
     }
   }
@@ -200,7 +197,7 @@ function pubTacStep(inc, B, dt) {
 function pubOnRefer(kind) {
   if (rng() < 0.35) {
     pubAdd(kind === 'animal' ? -0.5 : -0.4, kind === 'animal' ? '轉報動保處' : '認定非緊急');
-    if (typeof opinionViral === 'function') opinionViral('refer', null);
+    opinionViral('refer', null);
   }
 }
 

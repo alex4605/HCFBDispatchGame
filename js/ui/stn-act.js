@@ -59,7 +59,7 @@ function stnHash(si, salt) {
 /** 分隊車況最差的車（只讀） */
 function stnWorstVeh(si) {
   let best = null;
-  if (typeof fleetCond !== 'function') return null;
+
   for (const u of stnUnits(si)) {
     if (u.gone || u.code === '警') continue;
     if (!best || fleetCond(u) < fleetCond(best)) best = u;
@@ -206,12 +206,12 @@ function stnFireTalk(si) {
 function stnAct(act, si, arg) {
   if (si == null || !SPOT[si]) return false;
   const name = stnName(si);
-  if (act === 'cond' && typeof stnMorCond === 'function') {
+  if (act === 'cond') {
     if (!stnMorCond(si)) return false;
     msg = '到' + name + '坐了很久，沒說什麼大道理，只是聽大家說。走的時候分隊長送你到門口。';
     return true;
   }
-  if ((act === 'up' || act === 'amb' || act === 'reset') && typeof stnCfgSet === 'function') {
+  if (act === 'up' || act === 'amb' || act === 'reset') {
     stnCfgSet(si, act, arg);
     msg =
       act === 'amb'
@@ -221,7 +221,7 @@ function stnAct(act, si, arg) {
           : name + '：' + (LB[arg] || arg) + ' 在火警時提前出車';
     return true;
   }
-  if ((act === 'estp' || act === 'estm' || act === 'estr') && typeof hrEstSet === 'function') {
+  if (act === 'estp' || act === 'estm' || act === 'estr') {
     const n = act === 'estr' ? 0 : (act === 'estp' ? 1 : -1) * (Number(arg) || 1);
     const note = hrEstSet(si, n);
     msg = name + '：目標編制 ' + hrEstGet(si).tgt + ' 人' + (note ? '，' + note : '');
@@ -236,12 +236,12 @@ function stnAct(act, si, arg) {
     }
     const V = stnVisitState();
     S.money -= STN_VISIT_COST;
-    if (typeof acctLog === 'function') acctLog('psy', -STN_VISIT_COST);
+    acctLog('psy', -STN_VISIT_COST);
     const d = STN_VISIT_MOR[Math.min(V.n, STN_VISIT_MOR.length - 1)];
     V.at[si] = S.day;
     V.n++;
     V.tot = (V.tot || 0) + 1;
-    if (typeof hrMoraleEv === 'function') hrMoraleEv(d, '局長巡視分隊');
+    hrMoraleEv(d, '局長巡視分隊');
     msg =
       '帶便當和水果到' +
       name +
@@ -258,9 +258,9 @@ function stnAct(act, si, arg) {
     }
     const V = stnVisitState();
     S.money -= STN_MEAL_COST;
-    if (typeof acctLog === 'function') acctLog('psy', -STN_MEAL_COST);
+    acctLog('psy', -STN_MEAL_COST);
     V.meal[si] = S.day;
-    if (typeof hrMoraleEv === 'function') hrMoraleEv(STN_MEAL_MOR, name + '加菜金');
+    hrMoraleEv(STN_MEAL_MOR, name + '加菜金');
     msg = '發了加菜金給' + name + '。今晚輪值煮飯的學弟說要去市場買一整隻雞。（-' + fmtMoney(STN_MEAL_COST) + '）';
     return true;
   }
@@ -273,7 +273,7 @@ function stnActHTML(si) {
   const M = stnMealInfo(si);
   let h = '<div class="hd mt">局長巡視</div><div class="stn-act">';
   // 分隊士氣：全局士氣加上分隊出過的大事（殉職、受傷、國賠），約一個月慢慢回來
-  if (typeof stnMorOff === 'function' && S.hr) {
+  if (S.hr) {
     const off = stnMorOff(si),
       o = S.stnMor && S.stnMor[si];
     const mor = Math.round(Math.max(0, Math.min(100, S.hr.morale + off)));
@@ -343,7 +343,7 @@ function stnActHTML(si) {
       '</div>';
   }
   h += '</div>';
-  if (typeof stnCfgGet === 'function') h += stnCfgHTML(si);
+  h += stnCfgHTML(si);
   // 人力與送訓沒有分隊層級的設定：指向能處理的地方
   const C = stnCrew(si);
   const links = [];
@@ -360,8 +360,8 @@ function stnActHTML(si) {
 function stnCfgHTML(si) {
   const cfg = stnCfgGet(si),
     C = stnCrew(si);
-  const seats = typeof hrStationSeats === 'function' ? hrStationSeats(si) : 0;
-  const sub = typeof stnSubN === 'function' ? stnSubN(si) : 0;
+  const seats = hrStationSeats(si);
+  const sub = stnSubN(si);
   let h =
     '<div class="hd mt">分隊勤務編組</div><div class="sub">當班 <b>' +
     C.on +
@@ -395,7 +395,7 @@ function stnCfgHTML(si) {
     '</button>' +
     (cfg.set ? '<button data-stnv="reset:' + si + '">恢復預設</button>' : '') +
     '</div>';
-  if (typeof hrEstGet === 'function' && !hrPortSi(si)) h += stnEstHTML(si);
+  if (!hrPortSi(si)) h += stnEstHTML(si);
   return h;
 }
 
@@ -441,8 +441,8 @@ function stnUnitBtns(u) {
   let b = '';
   if (u.st === 'idle') b += '<button data-oos="' + u.id + '">報停保養</button>';
   else if (oosCanReturn(u)) b += '<button data-ret="' + u.id + '">復歸</button>';
-  const cond = typeof fleetCond === 'function' ? fleetCond(u) : 100;
-  if (cond < 70 && typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos')) {
+  const cond = fleetCond(u);
+  if (cond < 70 && (u.st === 'idle' || u.st === 'oos')) {
     const I = fleetOvhInfo(u),
       rc = fleetReplaceCost(u);
     if (I.ok)

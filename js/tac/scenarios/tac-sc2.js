@@ -383,7 +383,7 @@ function tacSc2Step(inc, B, dt) {
     if (x && x.sl >= 1) {
       if (!x.doa) {
         x.doa = 1;
-        if (inc.pol === 0 && typeof callPol === 'function') callPol(inc);
+        if (inc.pol === 0) callPol(inc);
         radio(
           inc,
           '現場',
@@ -403,7 +403,7 @@ function tacSc2Step(inc, B, dt) {
       if (!tacIn(q) || q.down || q.ty === 'robot') continue;
       const x = tacCel(B, q.f, q.c);
       if (x.rub && !x.shore && rng() < 0.004) {
-        const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+        const hm = tacHelmetDmgMult(q);
         q.hp -= 0.35 * hm;
         radio(
           inc,

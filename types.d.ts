@@ -146,6 +146,11 @@ interface CommandCenterStaff {
   dispOn: number;
   nurseOn: number;
   t: number;
+  /** 各席忙到的模擬時間（js/sim/cc-load.js） */
+  busy?: number[];
+  /** 當天因滿線等候過久的件數 */
+  lateD?: number;
+  lateN?: number;
 }
 
 /** 案件／車輛每幀索引快取（S.ix） */
@@ -435,8 +440,12 @@ interface GameState {
   donDone: any[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
-  /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／9 個車位） */
+  /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／10 個車位） */
   depotLv?: number;
+  /** 自動排程大修：開關、門檻、自動汰換、當天排入輛數 */
+  depotAuto?: { on: number; lv: string; rep: number; n: number; day: number };
+  /** 局長日報：昨日基準與近 7 天 */
+  dayRep?: { b: any; list: any[] };
   /** 施工中的保養廠擴建工程：完工等級與完工日 */
   depotBuild?: { lv: number; done: number };
   fleetLast?: number;
@@ -736,6 +745,8 @@ interface ScenarioMeta {
 
 /** 戰術指揮現場狀態（B，inc.tac） */
 interface TacticalState {
+  /** 現場最近一句對話泡泡（避免連續重複） */
+  sayL?: string;
   /** 總樓層數（含地下室） */
   F: number;
   /** 地下室層數（也是 1F 的索引） */
@@ -1117,6 +1128,7 @@ interface Incident {
   /** 交給轄區分隊善後旗標與手動撤回後 AI 補派冷卻時刻 */
   handed?: number;
   rcHold?: number;
+  ccHold?: number;
   /** 城鎮韌性演習旗標（可中途終止演習、反特攻紅軍假想敵、憲警加速） */
   drill?: number;
   drillOpfor?: number;

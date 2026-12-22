@@ -75,18 +75,20 @@ git push origin v1.1.0
 ├── scripts/
 │   ├── legacy-scripts.json # 傳統腳本載入順序（ESLint／打包共用）
 │   └── build-bundle.js     # esbuild 打包
-│                           # 過長的腳本拆成「主檔＋接續檔」（如 map-bg.js → map-roads.js、dispatch.js → dispatch-send.js），
+│                           # 過長的腳本拆成「主檔＋接續檔」（如 map-bg.js → map-roads.js、dispatch.js → dispatch-send.js、tac-view.js → tac-input.js → tac-click.js），
 │                           # 接續檔在 legacy-scripts.json 緊接主檔之後，打包後仍是同一個全域範圍
 ├── types.d.ts              # 全域型別（tsc --noEmit 檢查 js/；已遷移到 src/ 的資料表以 import() 型別宣告）
 └── tests/
     ├── interact.js         # 核心互動測試入口（依序載入 interact/*.js）
     ├── interact/           # 測試殼 harness.js 與各主題互動測試
-    ├── regress.js          # 回歸測試主程式
+    ├── regress.js          # 回歸測試入口（fast 會分給數個子行程同時跑，JOBS=1 改回逐項）
+    ├── regress/            # 各回歸項目與共用工具 common.js
     └── golden.json         # 確定性模擬雜湊基準
 ```
 
 ### 設計原則
 
+- **不用防護性的 `typeof 函式 === 'function'`**：所有腳本打包成同一範圍，頂層函式一定存在；只有可能尚未初始化的變數才需要檢查。
 - **確定性**：模擬只用 `rng()`；同一種子必定得到同一結果（`det` 測試以雜湊比對）。輿情、音效等表現層用雜湊，不消耗模擬亂數。
 - **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
@@ -101,7 +103,7 @@ npm run build:web           # 網頁發布包：build/web/（GitHub Pages）與 
 npm run build               # 打包＋語法＋manifest／rng 檢查＋ESLint＋型別＋Prettier
 npm run format              # Prettier 格式化
 
-npm run test:interact       # 75 項核心互動與整合測試
+npm run test:interact       # 82 項核心互動與整合測試
 npm run test:fast           # 快速回歸（load / web / det / map / dispatch / rules / school / sday / haz / save …）
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試

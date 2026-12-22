@@ -333,7 +333,7 @@ function tacRtfLadRaise(inc, B, hz) {
   });
   B._pv = -1;
   const x = tacCel(B, L.f, L.c);
-  if (x && !x.v && typeof tacOpenWin === 'function') tacOpenWin(inc, B, x, '警方');
+  if (x && !x.v) tacOpenWin(inc, B, x, '警方');
   radio(
     inc,
     '警方指揮',

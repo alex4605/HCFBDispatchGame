@@ -63,7 +63,7 @@ function garageLoadDraft() {
     if (don) {
       const code = don.fixedCode || GAR.donCode || don.allowCodes[0];
       GAR.donCode = vehSupports(code) ? code : '91';
-      const sts = typeof econDonationStations === 'function' ? econDonationStations(GAR.donCode) : [0];
+      const sts = econDonationStations(GAR.donCode);
       GAR.donSt = don.fixedSt != null ? don.fixedSt : sts.includes(GAR.donSt) ? GAR.donSt : sts[0] || 0;
       GAR.cls = GAR.donCode;
       GAR.cat = garageCatOf(GAR.donCode);
@@ -99,7 +99,7 @@ function garageOpen(opt) {
     GAR.mode = 'donate';
     GAR.donId = don.id;
     GAR.donCode = don.fixedCode || don.pickCode || don.allowCodes[0];
-    const sts = typeof econDonationStations === 'function' ? econDonationStations(GAR.donCode) : [0];
+    const sts = econDonationStations(GAR.donCode);
     GAR.donSt = don.fixedSt != null ? don.fixedSt : sts.includes(don.pickSt) ? don.pickSt : sts[0] || 0;
     GAR.cls = GAR.donCode;
     GAR.cat = garageCatOf(GAR.donCode);
@@ -359,7 +359,7 @@ function garageUnitSummary(x) {
 
 function garageDrawPreview() {
   const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('garPrev'));
-  if (!cv || !GAR.draft || typeof tacVeh !== 'function') return;
+  if (!cv || !GAR.draft) return;
   const ctx = cv.getContext('2d');
   if (!ctx) return;
   const code = garageCurCode(),
@@ -403,7 +403,7 @@ function garageDrawPreview() {
           : code === '95'
             ? 11.8
             : 13.5;
-  const [vL, vW] = typeof tacVehDim === 'function' ? tacVehDim(code, scale, 26, fakeU) : [120, 38];
+  const [vL, vW] = tacVehDim(code, scale, 26, fakeU);
   ctx.save();
   ctx.translate(W / 2, H / 2);
   tacVeh(ctx, fakeU, S.t || 0, Math.min(W - 24, vL), Math.min(H - 14, vW), 0.2);
@@ -460,7 +460,7 @@ function garageRender() {
       if (don && !don.fixedCode && don.allowCodes.includes(D.gdoncode)) {
         GAR.donCode = D.gdoncode;
         GAR.notice = '';
-        const sts = typeof econDonationStations === 'function' ? econDonationStations(GAR.donCode) : [0];
+        const sts = econDonationStations(GAR.donCode);
         if (don.fixedSt == null && !sts.includes(GAR.donSt)) GAR.donSt = sts[0] || 0;
         garageLoadDraft();
         garageRender();
@@ -644,10 +644,7 @@ function garageRender() {
       if (act === 'acceptdon' && GAR.mode === 'donate') {
         const don = garageCurDon();
         if (!don) return;
-        const res =
-          typeof econFinalizeDonation === 'function'
-            ? econFinalizeDonation(don.id, code, GAR.donSt, GAR.draft)
-            : { ok: false, err: '捐贈系統未載入' };
+        const res = econFinalizeDonation(don.id, code, GAR.donSt, GAR.draft);
         if (res.ok) {
           if (typeof hqSecOpenId !== 'undefined' && hqSecOpenId === don.id) hqSecOpenId = null;
           garageClose();
@@ -681,11 +678,11 @@ function garageRender() {
             ' 輛待命 ' +
             cls.short +
             ' 送訓練中心保養廠施工' +
-            (later ? '，' + later + ' 輛出勤或報停中的車回到待命後自動送廠' : '') +
+            (later ? '，' + later + ' 輛出勤中、或為了留車應變的，之後分批自動送廠' : '') +
             '（共支出 ' +
             fmtMoney(bs.totCost) +
             '；同時施工 ' +
-            (typeof depotBays === 'function' ? depotBays() : 3) +
+            depotBays() +
             ' 輛，其餘排隊）';
           msg = GAR.notice;
           dirty();
@@ -708,7 +705,7 @@ function garageRender() {
             : u.cs +
               ' 改裝案已採購（扣除 ' +
               fmtMoney(cost) +
-              '），車輛目前出勤或報停中，回到待命後自動送訓練中心保養廠施工。';
+              '），車輛目前無法送廠（出勤、報停或廠內已滿），之後自動送訓練中心保養廠施工。';
           msg = u.cs + (shop ? ' 改裝送保養廠施工（-' : ' 改裝已採購，回隊後送廠（-') + fmtMoney(cost) + '）';
           dirty();
           ui();

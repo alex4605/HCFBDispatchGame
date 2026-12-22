@@ -298,7 +298,7 @@ function tacBleve(inc, B) {
       q.hp -= 0.95 - (d(q.c) / bv.r) * 0.4;
       if (q.hp < 0.3) tacDown(inc, B, q, 'BLEVE 火球');
     } else if (!tacIn(q) && B.out && !q.wd) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp -= (bv.big ? 0.5 : 0.25) * hm;
       radio(inc, q.cs, '人員遭 BLEVE 破片與熱輻射波及' + (hm < 1 ? '（頭盔緩衝部分破片衝擊）' : '') + '！');
       if (q.hp < 0.3) tacDown(inc, B, q, 'BLEVE 破片');
@@ -335,7 +335,7 @@ function tacTrafStep(inc, B, dt) {
   }
   for (const q of ex)
     if (rng() < 0.004) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp -= 0.45 * hm;
       radio(inc, '安全官', '後方來車衝入作業區，撞及 ' + q.cs + (hm < 1 ? '（頭盔緩衝頭部衝擊）' : '') + '！');
       tacEvt(inc, B, 'danger', '後方來車撞入（' + q.cs + '）', 1);

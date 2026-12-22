@@ -5,14 +5,14 @@
 
 /** 房間裡的小狀態：時段、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
 function stnRoomFlags(si, C) {
-  const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const hr = civHourNow();
   const day = hr >= 8 && hr < 18;
   const G = stnGear();
   return {
     night: !day,
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
     gaming: C.readyN >= 9,
-    feast: typeof stnMealInfo === 'function' && stnMealInfo(si).today,
+    feast: stnMealInfo(si).today,
     extractor: G.fire.suit === 'blend_drd',
   };
 }
@@ -26,7 +26,7 @@ function stnState(si, us) {
   const key = [
     si,
     S.day,
-    typeof gameMinOfDay === 'function' ? gameMinOfDay() : 0,
+    gameMinOfDay(),
     S.money,
     mor,
     us.map((u) => u.id + u.st + (u.turn > 0 ? 't' : '')).join(','),
@@ -130,7 +130,18 @@ function stnPlan(L, us, C, D, F, life, bays) {
       }
       // 救護車第三人是役男：穿役男服、不著消防衣
       const sub = !!u.sub && i === hooks[bi].length - 1;
-      walkers.push({ x, y, a, gear: sub || duty ? 0 : gear, walk, i: i + u.id, kit: stnKitOf(u, i), sub });
+      walkers.push({
+        id: duty ? '' : u.id + '|' + i,
+        uid: u.id,
+        x,
+        y,
+        a,
+        gear: sub || duty ? 0 : gear,
+        walk,
+        i: i + u.id,
+        kit: stnKitOf(u, i),
+        sub,
+      });
     });
   });
   return { ready, beds, isVac, sleepIdx, hooks, taken, walkers };

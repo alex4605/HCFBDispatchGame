@@ -298,15 +298,15 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
             rows.push(['對外窗戶　' + ws[0], ws[1]]);
           }
         }
-        const bs = typeof tacRoomBarSummary === 'function' ? tacRoomBarSummary(B, h0.f, h0.c) : null;
+        const bs = tacRoomBarSummary(B, h0.f, h0.c);
         if (bs) {
           if (bs.hasProt) rows.push(['鐵窗　突出式外推鐵籠（禁止架梯，極度危險）', '#ff6a5a']);
           if (bs.hasFlat) rows.push(['鐵窗　一般平面鐵窗（架設雙節梯／雲梯時自動剪除）', '#f59e0b']);
           if (bs.hasCut && !bs.hasFlat) rows.push(['鐵窗　已剪除（窗口可出入）', '#5dcaa5']);
         }
-        const lads = typeof tacLadderAt === 'function' ? tacLadderAt(B, h0.f, h0.c) : [];
+        const lads = tacLadderAt(B, h0.f, h0.c);
         if (lads.length) {
-          const openL = typeof tacLadderOpenAt === 'function' ? tacLadderOpenAt(B, h0.f, h0.c).length > 0 : true;
+          const openL = tacLadderOpenAt(B, h0.f, h0.c).length > 0;
           rows.push([
             '固定出入口　' +
               lads.map((l) => (l.kind === 'aerial' ? '直線雲梯' : '雙節梯')).join('／') +

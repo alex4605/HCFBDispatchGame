@@ -364,7 +364,6 @@ function emsShownDx(inc, unitsOpt) {
 
 /** 到場救護車小兒救命術持證比例（PHPLS、PALS 取高者，0～1） */
 function emsPedsCov(units) {
-  if (typeof certCaseF !== 'function') return 0;
   return Math.max(certCaseF('phpls', units, true), certCaseF('pals', units, true)) * 4 - 4;
 }
 
@@ -388,7 +387,7 @@ function emsDxRead(inc, unitsOpt) {
   const mr = EMS_DX_MISREAD[dx];
   if (!mr) return { dx, read: dx, mis: false, rev: false, need: [], src: '' };
   const mis = emsIdHash(inc.id, 7) < mr[1];
-  const units = Array.isArray(unitsOpt) ? unitsOpt : typeof onScene === 'function' ? onScene(inc) : [];
+  const units = Array.isArray(unitsOpt) ? unitsOpt : onScene(inc);
   const unl = emsProtoEnsure().unlocked;
   const medic = emsCaseHasParamedic(units);
   if (medic && mr[2].some((id) => unl[id])) return { dx, read: dx, mis, rev: mis, need: mr[2], src: '' };

@@ -488,10 +488,10 @@ function mapVehSimple(g, u, t, L, W, mv, lightOn, afloat) {
 }
 /** 戰略地圖車輛的車頂燈號（沿用戰術畫面 tacLightPat；舊式旋轉燈以左右交替表示） */
 function mapLightPat(u, st, t) {
-  const lv = typeof tacVehLv === 'function' ? tacVehLv(u) : 1;
+  const lv = tacVehLv(u);
   const cfg = u.cfg && u.cfg.body ? u.cfg.body : null;
   const strobe = !!((u.vstats && u.vstats.strobe) || (cfg && cfg.light === 'strobe'));
-  if (typeof tacLightPat !== 'function' || (lv === 0 && !strobe)) {
+  if (lv === 0 && !strobe) {
     const on = (t * 2.2) % 1 < 0.5;
     return { n: 1, L: [on], R: [!on], col: ['#ff2d26'] };
   }

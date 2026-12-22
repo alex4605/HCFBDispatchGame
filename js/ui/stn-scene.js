@@ -24,7 +24,7 @@ function drawStnView() {
   const us = stnUnits(si);
   const st = stnState(si, us);
   const { C, D, Lr } = st;
-  const L = stnLayout(W, H);
+  const L = stnKindLayout(stnLayout(W, H), stnKind(si));
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
@@ -101,16 +101,18 @@ function drawStnView() {
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('三樓', 8, L.h3Y - 4.5);
-  const kg = stnKindGym(kind),
-    kb = stnKindBrief(kind);
+  const kg = stnKindGym(kind);
   room(L.gym, kg ? kg[0] : '健身房', kg ? kg[1] : stnRmGym, [L.door.gym], true);
-  room(L.brief, kb ? kb[0] : '勤教室', kb ? kb[1] : stnRmBrief, [L.door.brief], true);
+  if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
+  room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
   stnDrawDorm(g, L, P);
+  stnAmbBack(g, L, life, t, lead);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
   // ── 待命的人 ──
+  if (!lead) stnAmbWalk(L, ready, life, t, si);
   ready.forEach((s, k) => {
-    const [x, y, a, pose] = s;
+    const [x, y, a, pose, rm, walk, item] = s;
     if (pose === 'shower') {
       stnPerson(g, x, y, a, { i: k + 1, t, col: '#d8b08c' });
       return;
@@ -122,19 +124,27 @@ function drawStnView() {
       col: pose === 'cook' ? '#e5e7eb' : undefined,
       cloth: stnCloth(life, pose, k + 1),
       pose,
+      walk: !!walk,
+      eat: rm === 'dine' && pose === 'sit' && stnMealHour(life),
     });
+    if (pose === 'carry') stnAmbCarry(g, x, y, a, item);
   });
   // 協勤的義消：交誼廳電視旁，年紀大的白髮
+  const volSpk = [];
   const vx0 = L.desk.x + L.desk.w * 0.48 + 44;
   vols.forEach((v, k) => {
     const vx = vx0 + (k % 2) * 10,
       vy = L.desk.y + 44 + Math.floor(k / 2) * 11;
-    if (vx < L.desk.x + L.desk.w - 6) stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
+    if (vx >= L.desk.x + L.desk.w - 6) return;
+    stnPerson(g, vx, vy, Math.PI, { i: v.i, t, cloth: 'vol', old: v.old });
+    volSpk.push({ x: vx, y: vy, tag: 'vol', rm: 'desk' });
   });
-  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnDrawLifeExtras(g, L, life, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
-  if (typeof stnDrawPets === 'function') stnDrawPets(g, L, life, lead, t, si, us);
+  stnDrawPets(g, L, life, lead, t, si, us);
+  // 洽公標籤畫在貓狗之後，才不會被蓋住
+  if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
+  stnAmbFront(g, L, P, bays, life, F, t, lead);
   const G = stnGear();
   for (const w of walkers)
     stnPerson(g, w.x, w.y, w.a, {
@@ -147,6 +157,8 @@ function drawStnView() {
       cloth: w.sub ? 'sub' : undefined,
     });
   if (lead) stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t);
+  if (!stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) && !lead)
+    stnDrawTalk(g, L, si, life, ready, volSpk, visitor, C, t);
 }
 
 function stnDrawRoad(g, W) {
@@ -226,7 +238,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
     const w = stnUnitWhere(u),
       prep = stnLeave(u),
       back = stnBackIn(u),
-      shop = typeof depotNeeds === 'function' && depotNeeds(u);
+      shop = depotNeeds(u);
     if (y < gy + 10) {
       const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null ? 1 : 0;
       g.fillStyle = '#8a8a84';
@@ -387,11 +399,7 @@ function stnDrawDog(g, L, W, lead, t) {
 /** 派遣廣播：馬路上方報案件類別、地址與出勤車號（太長時捲動） */
 function stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t) {
   const kn = leadInc && KIND[leadInc.k] ? KIND[leadInc.k].n : '出勤';
-  const addr = leadInc
-    ? typeof addrKnown === 'function' && !addrKnown(leadInc)
-      ? '位置確認中'
-      : leadInc.addr || ''
-    : '';
+  const addr = leadInc ? (!addrKnown(leadInc) ? '位置確認中' : leadInc.addr || '') : '';
   const who = preps.map((u) => String(u.cs).slice(-4)).join('、');
   const txt = '📢 ' + kn + (addr ? '・' + addr : '') + '　' + who + ' 出勤';
   g.font = '700 9.5px ' + FONT;

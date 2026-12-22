@@ -29,7 +29,7 @@ function tacRtfOverlay(g, G, B, vf, t) {
     if (!r) continue;
     const k = vf * B.W + n.c;
     if (!R.cleared) {
-      const z = typeof tacRtfKnownZone === 'function' ? tacRtfKnownZone(B, vf, n.c) : tacRtfZone(B, vf, n.c);
+      const z = tacRtfKnownZone(B, vf, n.c);
       if (z !== 'cold') {
         const flashHot = z === 'hot' && R.justHot && R.justHot.has(k) && Math.floor(t * 6) % 2 === 0;
         g.fillStyle = z === 'hot' ? (flashHot ? 'rgba(239,68,68,.36)' : 'rgba(239,68,68,.22)') : 'rgba(245,158,11,.14)';

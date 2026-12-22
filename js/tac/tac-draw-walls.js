@@ -505,7 +505,7 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
         g.fillRect(rx, ry, rw, rh);
       }
       // 鐵窗繪製
-      const bar = typeof tacWinBar === 'function' ? tacWinBar(B, vf, n.c, w) : null;
+      const bar = tacWinBar(B, vf, n.c, w);
       if (bar && bar.type === 'protruding') {
         // 突出式外推鐵籠（禁止架梯）
         const dOut = 9;
@@ -646,7 +646,7 @@ function tacDrawFloorMarks(g, B, G, L, vf, t, T) {
     }
     g.stroke();
     if (isTgt) {
-      const bar = typeof tacWinBar === 'function' ? tacWinBar(B, l.f, l.c, l.side) : null,
+      const bar = tacWinBar(B, l.f, l.c, l.side),
         blocked = !l.ready || (bar && bar.type === 'flat' && !bar.cut);
       if (!blocked) {
         // 固定出入口標示條（翠綠色門檻，一眼識別為全隊可進出的固定出入口）

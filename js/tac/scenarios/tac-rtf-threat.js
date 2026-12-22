@@ -491,22 +491,15 @@ function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
       g.arc(cx, cy, ur * 1.75, 0, TAU);
       g.stroke();
     }
-    if (typeof tacVicDraw === 'function') {
-      // 躲藏：蹲低抱頭；逃離：大幅擺臂奔跑；反擊：出拳
-      tacVicDraw(g, cx, cy, ur, cv.ang || 0, {
-        pose: hiding ? 'crouch' : 'stand',
-        walk: gait,
-        run: !hiding && !fighting,
-        arms: hiding ? 'headhold' : fighting ? 'punch' : '',
-        seed: cv.seed || cv.id,
-        T,
-      });
-    } else {
-      g.fillStyle = fighting ? '#fb923c' : hiding ? '#94a3b8' : '#86efac';
-      g.beginPath();
-      g.arc(cx, cy, ur * 0.9, 0, TAU);
-      g.fill();
-    }
+    // 躲藏：蹲低抱頭；逃離：大幅擺臂奔跑；反擊：出拳
+    tacVicDraw(g, cx, cy, ur, cv.ang || 0, {
+      pose: hiding ? 'crouch' : 'stand',
+      walk: gait,
+      run: !hiding && !fighting,
+      arms: hiding ? 'headhold' : fighting ? 'punch' : '',
+      seed: cv.seed || cv.id,
+      T,
+    });
     const tag = fighting ? '✊反擊' : hiding ? '🫣躲藏' : '🏃逃離';
     const col = fighting ? '#fdba74' : hiding ? '#cbd5e1' : '#86efac';
     g.font = '600 8px ' + FONT;

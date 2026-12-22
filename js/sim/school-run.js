@@ -205,7 +205,7 @@ function trainStep() {
         }
       }
       inc.tac = prevTac;
-      if (typeof tacHistScanEsc === 'function') tacHistScanEsc(inc);
+      tacHistScanEsc(inc);
       radio(
         inc,
         '演習管制官',
@@ -216,7 +216,7 @@ function trainStep() {
           '）已於待命集結區報到，請總指揮先規劃後送路線並分派增援！',
       );
       tTopH = tSideH = tBotH = '';
-      if (typeof tacUI === 'function' && TAC.open) tacUI();
+      if (TAC.open) tacUI();
     }
   }
   if (TRAIN.lv <= 4 && !B.st.air && tacNeedSCBA(B)) {
@@ -356,7 +356,7 @@ function trainCoach(inc, B) {
   if (inc.train !== 1) return '';
   if (!B.sq.length) return '小組正在進場，到場後就可以下令。';
   const cur = B.sq.find((q) => q.u === TAC.sq);
-  const mob = typeof isMob === 'function' && isMob();
+  const mob = isMob();
   const pick = (ty, nm) => {
     if (cur && cur.ty === ty) return '';
     const i = B.sq.findIndex((q) => q.ty === ty && !q.down);

@@ -78,7 +78,6 @@ function tacHistDrawSupportKit(g, x0, y0, T, seed) {
   g.restore();
 }
 function tacHistDrawModule(g, k, cx, cy, wm, T, B) {
-  if (typeof tacStnHist !== 'function') return;
   if (TAC_HIST_OUTDOOR && wm >= 14 && k !== 'morgue')
     tacHistDrawSupportKit(
       g,
@@ -108,7 +107,7 @@ function tacHistDrawModule(g, k, cx, cy, wm, T, B) {
     g.restore();
   }
   // 歷史性案件實景素材（公尺繪製）優先，無對應者沿用制式站點素材
-  if (typeof tacHistDrawStnReal === 'function' && tacHistDrawStnReal(g, k, cx, cy, wm, T, B)) return;
+  if (tacHistDrawStnReal(g, k, cx, cy, wm, T, B)) return;
   g.save();
   g.translate(cx, cy);
   g.scale(s, s);
@@ -260,7 +259,7 @@ function tacHistDrawStagingLoose(g, R, units, T, ppm, gate, hits) {
   const pitchX = Mm(5.2);
   const cols = Math.max(1, Math.floor((R.aw - Mm(4)) / pitchX));
   const rowLenM = units.reduce((m, u) => {
-    const d = typeof tacVehDim === 'function' ? tacVehDim(u.code, 1, 0, u) : [8, 2.5];
+    const d = tacVehDim(u.code, 1, 0, u);
     return Math.max(m, d[0]);
   }, 7);
   const pitchY = Mm(rowLenM + 5);
@@ -297,16 +296,14 @@ function tacHistDrawStagingLoose(g, R, units, T, ppm, gate, hits) {
     const jx = (((hsh & 255) / 255) * 2 - 1) * Mm(0.5);
     const jy = ((((hsh >> 8) & 255) / 255) * 2 - 1) * Mm(0.8);
     const ja = ((((hsh >> 16) & 255) / 255) * 2 - 1) * 0.07;
-    const d = typeof tacVehDim === 'function' ? tacVehDim(u.code, ppm, 0, u) : [Mm(8), Mm(2.5)];
+    const d = tacVehDim(u.code, ppm, 0, u);
     const vx = x0 + c * pitchX + jx;
     const vy = y0 - r * pitchY + d[0] / 2 + jy;
-    if (typeof tacVeh === 'function') {
-      g.save();
-      g.translate(vx, vy);
-      g.rotate(Math.PI / 2 + ja);
-      tacVeh(g, u, T, d[0], d[1], 0);
-      g.restore();
-    }
+    g.save();
+    g.translate(vx, vy);
+    g.rotate(Math.PI / 2 + ja);
+    tacVeh(g, u, T, d[0], d[1], 0);
+    g.restore();
     g.fillStyle = 'rgba(2,6,23,.78)';
     g.font = '700 9.5px ' + FONT;
     const tw = Math.max(d[1] + 6, g.measureText(u.cs).width + 6);
@@ -380,20 +377,18 @@ function tacHistDrawStagingLined(g, R, units, T, ppm, hits) {
   for (let b = 0; b < bands; b++) for (let r = 0; r < 2; r++) slots.push({ b, r, c: 0 });
   let n = 0;
   for (const u of units) {
-    const d = typeof tacVehDim === 'function' ? tacVehDim(u.code, ppm, 0, u) : [Mm(8), Mm(2.5)];
+    const d = tacVehDim(u.code, ppm, 0, u);
     const span = d[0] > stD * 1.15 ? 2 : 1; // 長車（>6.3 m）頭尾越線，以兩格寬停放留足開門空間
     const row = slots.find((sl) => sl.c + span <= cols);
     if (!row) break;
     const x = gx0 + (row.c + span / 2) * stW;
     const yTop = gy0 + row.b * (pairH + aisle) + (row.r ? stD + aisle : 0);
     const vy = row.r ? yTop + stD - d[0] / 2 + Mm(0.3) : yTop + d[0] / 2 - Mm(0.3);
-    if (typeof tacVeh === 'function') {
-      g.save();
-      g.translate(x, vy);
-      g.rotate(row.r ? -Math.PI / 2 : Math.PI / 2);
-      tacVeh(g, u, T, d[0], d[1], 0);
-      g.restore();
-    }
+    g.save();
+    g.translate(x, vy);
+    g.rotate(row.r ? -Math.PI / 2 : Math.PI / 2);
+    tacVeh(g, u, T, d[0], d[1], 0);
+    g.restore();
     g.fillStyle = 'rgba(2,6,23,.78)';
     g.fillRect(x - span * stW * 0.5 + 1, row.r ? yTop + stD - 13 : yTop + 1, span * stW - 2, 12);
     g.fillStyle = '#fde68a';

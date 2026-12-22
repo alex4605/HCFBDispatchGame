@@ -18,10 +18,7 @@ const scPos = (u, c, X, Y) => [X(u.x + (u.ox || 0)) + c / 2, Y(u.y + (u.oy || 0)
 // 車輛車尾出水／進水口座標與向車尾後方延伸的導引點（車頭為 +hd、車尾為 -hd）
 function scVehRear(u, c, X, Y, extMul, latMul) {
   const [ux, uy] = scPos(u, c, X, Y);
-  const [L, W2] =
-    typeof tacVehDim === 'function'
-      ? tacVehDim(u.code, c * 0.09, c * 0.18, u)
-      : [c * (u.code === '95' ? 0.82 : 0.66), c * (u.code === '95' ? 0.38 : 0.34)];
+  const [L, W2] = tacVehDim(u.code, c * 0.09, c * 0.18, u);
   const hd = u.hd || 0;
   const rx = -Math.cos(hd),
     ry = -Math.sin(hd);

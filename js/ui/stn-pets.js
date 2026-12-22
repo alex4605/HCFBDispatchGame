@@ -88,7 +88,7 @@ function stnCatSprite(g, x, y, cat, pose, t) {
 function stnCatSpot(L, cat, life, lead) {
   if (lead) return [L.dine.x + L.dine.w * 0.5, L.dine.y + L.dine.h * 0.5 + 2, 'hide'];
   if (life && life.mode === 'night') return [L.crew.x + L.crew.w * 0.2, L.crew.y + L.crew.h * 0.42, 'sleep'];
-  const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 0;
+  const m = gameMinOfDay();
   const k = (Math.floor(m / 20) + cat.h) % 5;
   return [
     [L.desk.x + 30, L.desk.y + 16, 'sleep'], // 值班台機器上取暖

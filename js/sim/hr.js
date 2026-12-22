@@ -132,7 +132,7 @@ function hrPortSi(si) {
 
 /** 出勤所需人數：救護車依編組模式（ALS 三人、大傷巴士多一人），其餘依車種 */
 function hrNeed(u, als) {
-  if (typeof isAmb === 'function' && isAmb(u)) return (als ? 3 : 2) + (u.code === '95' ? 1 : 0);
+  if (isAmb(u)) return (als ? 3 : 2) + (u.code === '95' ? 1 : 0);
   return HR_SEATS[u.code] || 2;
 }
 
@@ -141,7 +141,7 @@ function hrSeatsOf(u) {
   // 公務勤務（檢查、宣導、演練）出車同樣佔用分隊人力
   if (!u.crew) return u.duty ? HR_SEATS[u.code] || 2 : 0;
   // 鳳凰志工、消防役男隨車不佔隊員人力
-  if (typeof isAmb === 'function' && isAmb(u)) return Math.max(0, u.crew - (u.volEms ? 1 : 0) - (u.sub ? 1 : 0));
+  if (isAmb(u)) return Math.max(0, u.crew - (u.volEms ? 1 : 0) - (u.sub ? 1 : 0));
   return HR_SEATS[u.code] || 2;
 }
 
@@ -228,7 +228,7 @@ function hrLeaveFrac() {
 /** 公務勤務與防火宣導佔用人數：執行中的勤務車組員、宣導活動頭兩天由最近分隊派 2 人 */
 function hrDutyAway(si) {
   let n = 0;
-  if (typeof fiEnsure === 'function' && typeof FI_ACT === 'object') {
+  if (typeof FI_ACT === 'object') {
     const F = fiEnsure();
     for (const f of F.fx || []) {
       const A = FI_ACT[f.a];
@@ -261,11 +261,11 @@ function hrShift(si) {
   const s = H.st[si] || { auth: 0, staff: 0 };
   const rot = HR_ROT[H.rot] || HR_ROT.d1;
   // 送訓（證照課程、EMT-P 特考、NAP 特搜訓練）與宣導勤務人員離開分隊勤務
-  const away = (typeof certAway === 'function' ? certAway(si) : 0) + hrDutyAway(si);
+  const away = certAway(si) + hrDutyAway(si);
   const avail = Math.max(0, s.staff - away);
   const shift = Math.floor(avail * rot.r);
   // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-stn.js）
-  const leave = hrLeaveFrac() + (typeof stnMorOff === 'function' ? Math.max(0, -stnMorOff(si)) * 0.002 : 0);
+  const leave = hrLeaveFrac() + Math.max(0, -stnMorOff(si)) * 0.002;
   const norm = Math.max(0, Math.floor(shift * (1 - leave)));
   const on = H.stop ? avail : norm;
   const awake = Math.floor((norm * (24 - H.rest)) / 24);
@@ -294,17 +294,12 @@ function hrCheck(u, als) {
   if (!hrCounted(u)) return { ok: true, delay: 0, tier: 0 };
   const sh = hrShift(u.si);
   // 分隊火警編組：替排序較前、還在隊的車與救護車留人（js/sim/hr-stn.js）
-  const need = hrDeployed(u.si) + hrNeed(u, als) + (typeof hrReserve === 'function' ? hrReserve(u) : 0);
+  const need = hrDeployed(u.si) + hrNeed(u, als) + hrReserve(u);
   if (need <= sh.awake) return { ok: true, delay: 0, tier: 0 };
   if (need <= sh.on - sh.stopX) return { ok: true, delay: HR_DELAY_WAKE, tier: 1 };
   if (need <= sh.on) return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   // 重大災害召回：全市有大量傷病患或重大案件時，各分隊以電話召回約四分之一的休假人員補位（不必下停休命令，出勤延遲同停休返隊）
-  if (
-    !S.hr.stop &&
-    typeof farCityBusy === 'function' &&
-    farCityBusy() &&
-    need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL)
-  )
+  if (!S.hr.stop && farCityBusy() && need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL))
     return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   return { ok: false, delay: 0, tier: 3 };
 }
@@ -369,7 +364,6 @@ function hrMoraleEv(d, why) {
 
 /** 民意對基層的影響：被罵或被肯定（民意 60 為中性，-4～+3） */
 function hrPubMor() {
-  if (typeof pubGet !== 'function') return 0;
   return Math.max(-4, Math.min(3, (pubGet() - 60) / 7));
 }
 
@@ -431,7 +425,7 @@ function hrMoraleTarget() {
   const under = fill < 0.9 ? (0.9 - fill) * 60 : 0;
   const stop = H.stop ? HR_STOP_MOR : 0;
   const short = H.short ? 8 : 0;
-  const psy = typeof emsStressMor === 'function' ? emsStressMor() : 0;
+  const psy = emsStressMor();
   const ev = H.ev || 0;
   const pub = hrPubMor();
   const parts = { base: 74, fat: -fat, pay, under: -under, recall: -stop, short: -short, psy: -psy, ev, pub };
@@ -454,14 +448,14 @@ function hrDaily() {
       H.short = 1;
     }
     S.money -= paid;
-    if (paid && typeof acctLog === 'function') acctLog('ot', -paid);
+    if (paid) acctLog('ot', -paid);
   }
   // 人事負擔：超出市府補助基準的員額由局內負擔（規模越大固定支出越高）
   const burden = hrBurden();
   if (burden > 0) {
     const pb = Math.min(burden, Math.max(0, Math.floor(S.money)));
     S.money -= pb;
-    if (pb && typeof acctLog === 'function') acctLog('staffBurden', -pb);
+    if (pb) acctLog('staffBurden', -pb);
     if (pb < burden) H.short = 1;
   }
   // 士氣（日常事件的短期加減每日消退一成五）
@@ -505,7 +499,7 @@ function hrDaily() {
     const c = n * HR_HIRE_COST;
     if (S.money < c) break;
     S.money -= c;
-    if (typeof acctLog === 'function') acctLog('hire', -c);
+    acctLog('hire', -c);
     H.pipe.push({ si, n, day: S.day + HR_TRAIN_DAYS });
     quota -= n;
     hired += n;
@@ -604,7 +598,7 @@ function hrWant(si) {
 /** 核定編制佔滿編的比例：鄉間分隊 1/2、其他 2/3 */
 function hrAuthFrac(si) {
   const n = SPOT[si] ? SPOT[si].n : '';
-  return typeof civSectorOfStation === 'function' && civSectorOfStation(n) === 'rural' ? HR_AUTH_RURAL : HR_AUTH_URBAN;
+  return civSectorOfStation(n) === 'rural' ? HR_AUTH_RURAL : HR_AUTH_URBAN;
 }
 
 /** 議會核准比例：關係 30～70 線性、70 以上全額；25～30 保底一成五，25 以下不核准 */
@@ -633,7 +627,7 @@ function hrCouncil() {
   const H = hrEnsure();
   const req = H.req;
   const R = hrReqAmount(req);
-  if (req === 'plus' && typeof hazRel === 'function') hazRel('pol', -3);
+  if (req === 'plus') hazRel('pol', -3);
   const pol = hrPol();
   const f = hrCouncilFrac(pol);
   let ok = Math.floor(R.n * f);
@@ -724,7 +718,7 @@ function hrEmtpDaily() {
     if (s && (S.tp[p.si] || 0) < s.staff) {
       S.tp[p.si] = (S.tp[p.si] || 0) + 1;
       grad++;
-      if (typeof emsSkillOnHire === 'function') emsSkillOnHire();
+      emsSkillOnHire();
     }
     return false;
   });
@@ -748,7 +742,7 @@ function hrEmtpDaily() {
       }
       if (bi < 0 || S.money < HR_EMTP_COST) break;
       S.money -= HR_EMTP_COST;
-      if (typeof acctLog === 'function') acctLog('emtpTrain', -HR_EMTP_COST);
+      acctLog('emtpTrain', -HR_EMTP_COST);
       H.tpPipe.push({ si: bi, day: S.day + HR_EMTP_DAYS });
       sent++;
     }
@@ -758,7 +752,7 @@ function hrEmtpDaily() {
   const pay = Math.round(tot * HR_EMTP_PAY);
   if (pay > 0 && S.money >= pay) {
     S.money -= pay;
-    if (typeof acctLog === 'function') acctLog('emtpPay', -pay);
+    acctLog('emtpPay', -pay);
   }
   return { grad, sent, pay };
 }
@@ -802,7 +796,7 @@ function hrUsarDaily() {
     }
     if (bi < 0 || S.money < HR_NAP_COST) break;
     S.money -= HR_NAP_COST;
-    if (typeof acctLog === 'function') acctLog('train', -HR_NAP_COST);
+    acctLog('train', -HR_NAP_COST);
     const s = H.st[bi];
     s.staff--;
     s.auth--;

@@ -10,7 +10,7 @@ function tacHistMedOfficersHTML(inc) {
   const yelL = M.queue.filter((p) => p.sev === 'yellow');
   const grnL = M.queue.filter((p) => p.sev === 'green');
   const unregN = M.queue.filter((p) => !p.reg && !(p.cont > 0)).length;
-  const ambs = typeof tacHistTransportAmbs === 'function' ? tacHistTransportAmbs(inc) : [];
+  const ambs = tacHistTransportAmbs(inc);
 
   let h =
     '<div class="th-spcard">' +
@@ -271,7 +271,7 @@ function tacHistVolPanelHTML(inc) {
 function tacHistStnSideHTML(inc) {
   const H = tacHistEnsure(inc);
   if (!H) return '';
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const k = H.stnView || 'icp';
   const meta = tacHistStnMeta(k) || { ic: '🏛', n: '站點', desc: '' };
   const sp = tacHistSpaceOf(inc, k);
@@ -474,7 +474,7 @@ function tacHistStnSideHTML(inc) {
   } else if (k === 'media') {
     h +=
       '<div class="hd mt">聯訪新聞發布與突發應變</div>' +
-      (typeof tacHistOpsAlertsHTML === 'function' ? tacHistOpsAlertsHTML(inc) : '') +
+      tacHistOpsAlertsHTML(inc) +
       '<div class="sub">' +
       (sp && sp.exposure === 'high'
         ? '目前位於高曝光空間，發布說明與處理突發提問可獲得額外媒體信任加成。'
@@ -496,7 +496,7 @@ function tacHistStnSideHTML(inc) {
         : '✓ 隱蔽條件良好，請維持足夠警戒警力防止圍觀闖入。') +
       '</div>';
   } else if (k === 'air') {
-    const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+    const ld = tacHistLogiDist(inc);
     const dRow = (nm, info) =>
       '<div class="th-urow"><b>' +
       nm +

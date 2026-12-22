@@ -1,0 +1,65 @@
+'use strict';
+const path = require('path');
+const { ok, SEED } = require('./common');
+
+/** @param {any} b 瀏覽器 */
+module.exports = async (b) => {
+  // 網頁發布包（GitHub Pages／itch.io）：最小化 bundle、雜湊檔名、載入畫面、封鎖本機儲存、zip 結構
+  const { buildWeb } = require('../../scripts/build-web.js');
+  const out = buildWeb();
+  const webURL = 'file://' + path.join(out.dir, 'index.html');
+  const zipBuf = require('fs').readFileSync(out.zip);
+  const zipNames = [];
+  for (let i = 0; i + 46 <= zipBuf.length; i++)
+    if (zipBuf.readUInt32LE(i) === 0x02014b50) {
+      const n = zipBuf.readUInt16LE(i + 28);
+      zipNames.push(zipBuf.toString('utf8', i + 46, i + 46 + n));
+    }
+  ok(
+    '發布包 zip 根目錄有 index.html 與雜湊命名的 bundle',
+    zipNames.includes('index.html') && zipNames.includes('dist/' + out.bundleName),
+    {
+      zipNames,
+    },
+  );
+  const run = async (opt) => {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+    if (opt.noStorage)
+      await ctx.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+          configurable: true,
+          get() {
+            throw new DOMException('Access is denied for this document.', 'SecurityError');
+          },
+        });
+      });
+    if (opt.noBundle) await ctx.route('**/dist/*.js', (r) => r.abort());
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(webURL + '?seed=' + SEED);
+    await p.waitForTimeout(opt.noBundle ? 500 : 2500);
+    const st = await p.evaluate(() => {
+      const boot = document.getElementById('boot');
+      return {
+        boot: boot ? boot.className || 'shown' : '',
+        bootTxt: boot ? boot.textContent.slice(0, 80) : '',
+        t: typeof S !== 'undefined' ? S.t : null,
+        toast: (document.getElementById('toastStack') || { textContent: '' }).textContent.includes('無法使用本機儲存'),
+        saveWarn: typeof saveHTML === 'function' ? saveHTML().includes('無法使用本機儲存') : null,
+      };
+    });
+    await ctx.close();
+    return { st, errs };
+  };
+  const a = await run({});
+  ok('發布包載入後移除載入畫面並持續模擬', !a.st.boot && a.st.t > 0 && !a.errs.length && !a.st.toast, a);
+  const n = await run({ noStorage: true });
+  ok(
+    '封鎖本機儲存（itch.io iframe／無痕）仍可遊玩並提示匯出存檔',
+    !n.st.boot && n.st.t > 0 && !n.errs.length && n.st.toast,
+    n,
+  );
+  const m = await run({ noBundle: true });
+  ok('bundle 載入失敗時載入畫面改顯示錯誤說明', m.st.boot === 'err' && m.st.bootTxt.includes('載入失敗'), m);
+};

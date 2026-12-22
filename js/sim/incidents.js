@@ -127,7 +127,7 @@ function initOhcaState(inc) {
   inc.pm.ohcaRoscRolled = 0;
   inc.pm.ohcaChkT = 0;
   inc.pm.roscVs = null;
-  if (typeof emsOhcaInit === 'function') emsOhcaInit(inc);
+  emsOhcaInit(inc);
 }
 // 讀取 OHCA 目前五態：arrest | pioneer | cpr_shock | cpr_nonshock | rosc
 function ohcaStageOf(inc) {
@@ -430,7 +430,7 @@ function calmPass(L, d, inc) {
   }
   for (let i = 0; i < out.length; i++) {
     out[i].t = i * 2.4;
-    if (typeof radioNormText === 'function') out[i].s = radioNormText(out[i].s);
+    out[i].s = radioNormText(out[i].s);
   }
   const ai = out.findIndex((x) => x.addrLine);
   inc.addrAt = d.police || d.gps || inc.train || ai < 0 ? 0 : out[ai].t;
@@ -472,14 +472,14 @@ function mkLog(k, d, inc) {
     p = inc.pm;
   if (!d.police) add('台', '119 消防隊，請說您的位置和狀況。');
   // 報案講不清楚（小朋友報案、惡作劇、SWATTING、謊報病情）
-  if (d.call && typeof unclearLog === 'function') {
+  if (d.call) {
     unclearLog(inc, d, add);
     return calmPass(L, d, inc);
   }
   if (d.fire) {
     // 報案人不一定講得準：約一成五誇大（慌張、說整棟在燒、說還有人），少數輕描淡寫（人在遠處看不清楚）
     // 以案件編號雜湊決定，不耗 rng；到場回報會說出實際狀況，讓派遣量是否恰當成為判斷題
-    const ch = typeof emsIdHash === 'function' ? emsIdHash(inc.id, 77) : 0.5;
+    const ch = emsIdHash(inc.id, 77);
     const claim = d.wild ? '' : ch < 0.15 ? 'up' : ch > 0.93 ? 'down' : '';
     if (claim) p.claim = claim;
     const realT = p.area < 80 ? 0 : p.area < 180 ? 1 : 2;

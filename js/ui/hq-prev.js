@@ -100,13 +100,11 @@ function hqHazHTML() {
       '</b><span class="sub">第 ' +
       (g.day + HAZ_DLG_D) +
       ' 日前未裁示即依法處理</span></div>' +
-      (typeof portraitHqAvatarSVG === 'function' && typeof portraitHazDlgRole === 'function'
-        ? '<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
-          portraitHqAvatarSVG(portraitHazDlgRole(g.t), 54) +
-          '<div style="min-width:0;flex:1">' +
-          esc(g.txt) +
-          '</div></div>'
-        : '<div style="margin:4px 0 6px">' + esc(g.txt) + '</div>') +
+      ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
+        portraitHqAvatarSVG(portraitHazDlgRole(g.t), 54) +
+        '<div style="min-width:0;flex:1">' +
+        esc(g.txt) +
+        '</div></div>') +
       '<div class="hz-opts">' +
       D.opt
         .map((o) => {
@@ -129,14 +127,12 @@ function hqHazHTML() {
         .join('') +
       '</div></div>';
   }
-  if (typeof portraitHqBannerHTML === 'function') {
-    h += portraitHqBannerHTML(
-      'prev_insp',
-      '列管危險物品場所自動巡檢與合規督導',
-      '合規率越高越少發生列管災情；近 ' + HAZ_FRESH_D + ' 日檢查合格場所於戰術畫面免化物辨識。',
-      { sz: 50 },
-    );
-  }
+  h += portraitHqBannerHTML(
+    'prev_insp',
+    '列管危險物品場所自動巡檢與合規督導',
+    '合規率越高越少發生列管災情；近 ' + HAZ_FRESH_D + ' 日檢查合格場所於戰術畫面免化物辨識。',
+    { sz: 50 },
+  );
   h +=
     '<div class="sec-box">' +
     '<div class="sec-h"><b>列管場所平均合規率</b><span class="mono" style="color:' +
@@ -311,13 +307,11 @@ function fiEvtHTML(F) {
     (e.good ? '機會 · ' : '') +
     left +
     ' 日內回覆</span></div>' +
-    (typeof portraitHqAvatarSVG === 'function' && typeof portraitFiEvtRole === 'function'
-      ? '<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
-        portraitHqAvatarSVG(portraitFiEvtRole(F.evt.k), 54) +
-        '<div class="sub" style="min-width:0;flex:1;margin:0">' +
-        esc(e.d) +
-        '</div></div>'
-      : '<div class="sub" style="margin:2px 0 6px">' + esc(e.d) + '</div>') +
+    ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
+      portraitHqAvatarSVG(portraitFiEvtRole(F.evt.k), 54) +
+      '<div class="sub" style="min-width:0;flex:1;margin:0">' +
+      esc(e.d) +
+      '</div></div>') +
     '<div class="hz-opts">' +
     e.opts
       .map(
@@ -356,19 +350,11 @@ function hqFiHTML() {
       ' · ' +
       c.why.map(esc).join('、') +
       '</div>' +
-      (typeof portraitHqAvatarSVG === 'function'
-        ? '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><div style="flex:0 0 auto">' +
-          portraitHqAvatarSVG('prev_insp', 52) +
-          '</div><div class="fi-find" style="min-width:0;flex:1;margin:0">' +
-          (c.find || ['wire'])
-            .map((f, i) => '<div>' + (i ? '▸ ' : '🔥 起火原因：') + FI_CAUSE[f].n + '</div>')
-            .join('') +
-          '</div></div>'
-        : '<div class="fi-find">' +
-          (c.find || ['wire'])
-            .map((f, i) => '<div>' + (i ? '▸ ' : '🔥 起火原因：') + FI_CAUSE[f].n + '</div>')
-            .join('') +
-          '</div>') +
+      ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><div style="flex:0 0 auto">' +
+        portraitHqAvatarSVG('prev_insp', 52) +
+        '</div><div class="fi-find" style="min-width:0;flex:1;margin:0">' +
+        (c.find || ['wire']).map((f, i) => '<div>' + (i ? '▸ ' : '🔥 起火原因：') + FI_CAUSE[f].n + '</div>').join('') +
+        '</div></div>') +
       '<div class="sub" style="margin:4px 0">依調查發現，可於火場周邊 ' +
       FI_FX_R +
       ' 格內辦理一項預防宣導：</div><div class="hz-opts">';

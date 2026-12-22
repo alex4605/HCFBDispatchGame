@@ -35,7 +35,7 @@ function epaCall(inc, ai) {
 function epaStep(inc, dt) {
   if (!inc.epa || inc.epa === 3) return;
   // 協作默契只影響集結（確認化學品資訊與路線），不影響路程
-  inc.epaT -= inc.epa === 1 && typeof syncMult === 'function' ? dt / syncMult('epa') : dt;
+  inc.epaT -= inc.epa === 1 ? dt / syncMult('epa') : dt;
   if (inc.epaT > 0) return;
   if (inc.epa === 1) {
     inc.epa = 2;
@@ -44,7 +44,7 @@ function epaStep(inc, dt) {
     radio(inc, '毒化隊', '毒化災應變隊集結完成，偵檢車與除污車出發，預估 ' + Math.ceil(inc.epaT) + ' 秒到場。');
   } else {
     inc.epa = 3;
-    if (typeof syncOp === 'function') syncOp('epa');
+    syncOp('epa');
     radio(inc, '毒化隊', '毒化災應變隊到場（配備攜帶式 FTIR／拉曼光譜儀），可協助快速化物辨識、氣體偵檢、止漏與除污。');
   }
 }

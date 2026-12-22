@@ -23,7 +23,7 @@ function setMobTab(tab) {
   mobTab = tab;
   const app = $('app');
   if (app) app.classList.remove('mob-menu-open');
-  if (tab === 'hq' && typeof hqFocus === 'function') hqFocus();
+  if (tab === 'hq') hqFocus();
   syncMobNav();
   // 切分頁會改變「管理中暫停」是否成立，立即刷新頂欄標示
   if (typeof dirty === 'function') dirty();
@@ -31,8 +31,8 @@ function setMobTab(tab) {
     requestAnimationFrame(() => {
       size();
       if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
-        if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
-        else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
+        if (hqTab === 'cc') drawCCView();
+        else if (hqTab !== 'cc') drawHQDeptView(hqTab);
       }
     });
   }
@@ -50,10 +50,10 @@ function ui() {
     mainW.classList.toggle('detw', detW);
     // 上下堆疊版面（821～1024px）：切到長頁時回到頂端，詳情欄就在眼前
     if (detW && !isPhone() && window.innerWidth <= 1024) window.scrollTo(0, 0);
-    if (typeof size === 'function') requestAnimationFrame(size);
+    requestAnimationFrame(size);
   }
-  const hqp = typeof hqPending === 'function' ? hqPending() : { total: (S.donations || []).length, tip: '' };
-  const trfSum = typeof trafficHudSummary === 'function' ? trafficHudSummary() : null;
+  const hqp = hqPending();
+  const trfSum = trafficHudSummary();
   const hs =
     S.day +
     '|' +
@@ -63,7 +63,7 @@ function ui() {
     '|' +
     Math.round(S.rep) +
     '|' +
-    Math.round(typeof pubGet === 'function' ? pubGet() : 0) +
+    Math.round(pubGet()) +
     '|' +
     S.score +
     '|' +
@@ -81,7 +81,7 @@ function ui() {
       Math.round(S.rep) + (S.repLast && S.t - S.repLast.t < 4 ? ' +' + S.repLast.g.toFixed(1) : '');
     $('hScore').textContent = S.score;
     const hp = $('hPub');
-    if (hp && typeof pubGet === 'function') {
+    if (hp) {
       const pv = Math.round(pubGet());
       hp.textContent = String(pv);
       hp.style.color = pv >= 65 ? 'var(--grn)' : pv >= 45 ? '' : 'var(--red)';
@@ -120,7 +120,7 @@ function ui() {
   }
   {
     const sb = $('btnSday'),
-      t = typeof sdayHud === 'function' ? sdayHud() : '';
+      t = sdayHud();
     if (sb) {
       if (sb.textContent !== t) sb.textContent = t;
       if (sb.hidden !== !t) sb.hidden = !t;
@@ -134,7 +134,7 @@ function ui() {
   {
     const mc = $('mobCallCnt');
     if (mc) {
-      const cnt = S.inc.length + S.duties.length;
+      const cnt = callsN();
       const urg = S.inc.some((i) => i.req || !onScene(i).length);
       mc.hidden = !cnt;
       if (cnt) mc.textContent = cnt > 99 ? '99+' : String(cnt);
@@ -154,11 +154,11 @@ function ui() {
       const follow = !lb || lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 6;
       dh = c;
       morph($('detail'), c);
-      if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
-      if (typeof drawTCView === 'function') drawTCView();
+      if (typeof selStn !== 'undefined' && selStn !== null) drawStnView();
+      drawTCView();
       if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
-        if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
-        else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
+        if (hqTab === 'cc') drawCCView();
+        else if (hqTab !== 'cc') drawHQDeptView(hqTab);
         // 手機局處分頁為橫向捲動列：切換後把目前局處捲進畫面
         if (hqTab !== hqTabSeen) {
           hqTabSeen = hqTab;
@@ -186,9 +186,10 @@ function ui() {
       rsh = '';
     }
   }
-  if (typeof opinionUpdate === 'function') opinionUpdate();
-  if (typeof guideTick === 'function') guideTick();
-  if (typeof detNavTick === 'function') detNavTick();
+  opinionUpdate();
+  guideTick();
+  dayRepTick();
+  detNavTick();
 }
 function center(o) {
   cam.x = (o.x + 0.5) * cell() - cw / 2;
@@ -242,7 +243,7 @@ document.addEventListener('keydown', (e) => {
     sfxPopClose();
     return;
   }
-  if (!inInput && e.key === '?' && typeof helpToggle === 'function') {
+  if (!inInput && e.key === '?') {
     e.preventDefault();
     helpToggle();
     return;
@@ -267,7 +268,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (TAC.open || inInput) return;
-  if ((e.key === 'r' || e.key === 'R') && typeof roeOpen === 'function') {
+  if (e.key === 'r' || e.key === 'R') {
     e.preventDefault();
     roeOpen('global');
     return;
@@ -326,7 +327,7 @@ function spdMajor(inc) {
 }
 /** 新手引導的自動加速倍數（沒有時為 1） */
 function spdGuide() {
-  return typeof guideFF === 'function' ? guideFF() : 1;
+  return guideFF();
 }
 /** 新手引導的自動加速是否正在主導目前速度 */
 function spdGuideOn() {
@@ -370,17 +371,17 @@ $('btnSpd').onclick = () => {
 };
 $('btnHQ').onclick = () => {
   closeMobMenu();
-  if (typeof hqFocus === 'function') hqFocus();
+  hqFocus();
   if (isMob()) setMobTab('detail');
 };
 $('btnTC').onclick = () => {
   closeMobMenu();
-  if (typeof tcOpen === 'function') tcOpen();
+  tcOpen();
   if (isMob()) setMobTab('detail');
 };
 $('btnSday').onclick = () => {
   closeMobMenu();
-  if (typeof hqFocus === 'function') hqFocus('mgmt');
+  hqFocus('mgmt');
   if (isMob()) setMobTab('detail');
 };
 $('btnRoster').onclick = () => {
@@ -392,17 +393,17 @@ $('btnRoster').onclick = () => {
 };
 $('btnRoe').onclick = () => {
   closeMobMenu();
-  if (typeof roeOpen === 'function') roeOpen('global');
+  roeOpen('global');
 };
 $('btnSfx').onclick = () => {
   closeMobMenu();
-  if (typeof sfxPopToggle === 'function') sfxPopToggle();
+  sfxPopToggle();
 };
 $('btnHelp').onclick = () => {
   closeMobMenu();
-  if (typeof helpToggle === 'function') helpToggle();
+  helpToggle();
 };
-if (typeof sfxSyncHeaderBtn === 'function') sfxSyncHeaderBtn();
+sfxSyncHeaderBtn();
 $('btnFs').onclick = () => {
   closeMobMenu();
   if (document.fullscreenElement) document.exitFullscreen();
@@ -469,18 +470,15 @@ if ($('zHeat')) {
   };
 }
 const toggleTrafficLayer = () => {
-  if (typeof toggleMapTrafficOn !== 'function') return false;
   const on = toggleMapTrafficOn();
   const zt = $('zTraf');
   if (zt) zt.classList.toggle('on', on);
-  if (typeof uiToast === 'function') {
-    uiToast(
-      '即時路況圖層',
-      on ? '已顯示道路即時路況色帶與回堵熱點' : '已隱藏路況色帶（背景路況模擬持續運作）',
-      'info',
-      2000,
-    );
-  }
+  uiToast(
+    '即時路況圖層',
+    on ? '已顯示道路即時路況色帶與回堵熱點' : '已隱藏路況色帶（背景路況模擬持續運作）',
+    'info',
+    2000,
+  );
   dirty();
   ui();
   return on;
@@ -663,7 +661,7 @@ cv.addEventListener('pointerup', (e) => {
     return;
   }
   // 點到分隊：右欄顯示分隊平面圖（只看不改）
-  if (best === null && typeof stnHit === 'function') {
+  if (best === null) {
     const si = stnHit(x, y, c);
     if (si !== null) {
       sel = null;
@@ -696,7 +694,7 @@ cv.addEventListener('dblclick', () => {
 function size() {
   const w = $('mapwrap');
   dpr = window.devicePixelRatio || 1;
-  bgScale = 0;
+  mapBgReset();
   cw = w.clientWidth;
   ch = w.clientHeight;
   base = Math.max(13, Math.min(cw, ch) / 25);
@@ -731,130 +729,128 @@ if (RNG_QS.get('pause') === '1') paused = true;
     mt = -25;
   }
 }
-if (typeof registerUiHost === 'function') {
-  registerUiHost({
-    isTacOpen: () => Boolean(typeof TAC !== 'undefined' && TAC.open),
-    getTacGroups: () => (typeof TAC_GRP !== 'undefined' ? TAC_GRP : []),
-    syncTacTop: () => {
-      if (typeof TAC !== 'undefined' && TAC.open) {
-        tTopH = '';
-        tacUI();
-      }
-    },
-    isPaused: () => paused,
-    isHeatOn: () => Boolean(mapHeatOn),
-    isTrafficOn: () => Boolean(typeof mapTrafficOn !== 'undefined' && mapTrafficOn),
-    getIncidents: () => {
-      const out = [];
-      for (const inc of S.inc) {
-        const kd = KIND[inc.k] || { n: inc.k, c: '' };
-        out.push({
-          id: inc.id,
-          title: inc.nm || inc.n || kd.n || inc.k,
-          addr: inc.addr || '',
-          cat: kd.c || '',
-          lvl: inc.pm?.lvl || 0,
-          urgent: Boolean(inc.req || !onScene(inc).length),
-          canTac: Boolean(tacUnlocked() || inc.train),
-          isDuty: false,
-        });
-      }
-      for (const d of S.duties) {
-        out.push({
-          id: d.id,
-          title: d.n || '公務勤務',
-          addr: d.addr || '',
-          cat: '公務',
-          lvl: 0,
-          urgent: !d.unit,
-          canTac: false,
-          isDuty: true,
-        });
-      }
-      return out;
-    },
-    getUnits: () =>
-      S.units.map((u) => {
-        const stInfo = ST[u.st];
-        const codeInfo = CODE[u.code];
-        return {
-          id: u.id,
-          cs: u.cs,
-          code: u.code,
-          typeName: codeInfo ? codeInfo.n : u.code,
-          stationName: SPOT[u.si]?.n || u.stn || '',
-          status: u.st,
-          statusLabel: stInfo ? stInfo[0] : u.st,
-        };
-      }),
-    selectIncident: (id) => {
-      selInc(id);
-      if (isMob()) setMobTab('detail');
-    },
-    selectDuty: (id) => {
-      sel = id;
-      selU = null;
-      const d = S.duties.find((x) => x.id === id);
-      if (d) center(d);
-      if (isMob()) setMobTab('detail');
-      dirty();
-      ui();
-    },
-    focusUnit: (id) => {
-      const u = S.units.find((x) => x.id === id);
-      if (!u) return;
-      rosterOn = false;
-      rsh = '';
-      selU = u.id;
-      if (isMob()) setMobTab('map');
-      center(u);
-      dirty();
-      ui();
-    },
-    openTac: (id) => {
-      const inc = S.inc.find((x) => x.id === id);
-      if (!inc || !(tacUnlocked() || inc.train)) return false;
-      tacOpen(inc);
-      dirty();
-      return true;
-    },
-    togglePause: () => {
-      const b = $('btnPause');
-      if (b) b.click();
-      return paused;
-    },
-    openHq: () => {
-      if (typeof hqFocus === 'function') hqFocus();
-    },
-    toggleRoster: () => {
-      const b = $('btnRoster');
-      if (b) b.click();
-    },
-    openRoe: () => {
-      if (typeof roeOpen === 'function') roeOpen();
-    },
-    openGarage: () => {
-      if (typeof garageOpen === 'function') garageOpen();
-    },
-    toggleHeat: () => {
-      const b = $('zHeat');
-      if (b) b.click();
-      return Boolean(mapHeatOn);
-    },
-    toggleTraffic: () => toggleTrafficLayer(),
-    swapView: () => {
-      const b = $('zSwap');
-      if (b) b.click();
-    },
-  });
-}
+registerUiHost({
+  isTacOpen: () => Boolean(typeof TAC !== 'undefined' && TAC.open),
+  getTacGroups: () => (typeof TAC_GRP !== 'undefined' ? TAC_GRP : []),
+  syncTacTop: () => {
+    if (typeof TAC !== 'undefined' && TAC.open) {
+      tTopH = '';
+      tacUI();
+    }
+  },
+  isPaused: () => paused,
+  isHeatOn: () => Boolean(mapHeatOn),
+  isTrafficOn: () => Boolean(typeof mapTrafficOn !== 'undefined' && mapTrafficOn),
+  getIncidents: () => {
+    const out = [];
+    for (const inc of S.inc) {
+      const kd = KIND[inc.k] || { n: inc.k, c: '' };
+      out.push({
+        id: inc.id,
+        title: inc.nm || inc.n || kd.n || inc.k,
+        addr: inc.addr || '',
+        cat: kd.c || '',
+        lvl: inc.pm?.lvl || 0,
+        urgent: Boolean(inc.req || !onScene(inc).length),
+        canTac: Boolean(tacUnlocked() || inc.train),
+        isDuty: false,
+      });
+    }
+    for (const d of S.duties) {
+      out.push({
+        id: d.id,
+        title: d.n || '公務勤務',
+        addr: d.addr || '',
+        cat: '公務',
+        lvl: 0,
+        urgent: !d.unit,
+        canTac: false,
+        isDuty: true,
+      });
+    }
+    return out;
+  },
+  getUnits: () =>
+    S.units.map((u) => {
+      const stInfo = ST[u.st];
+      const codeInfo = CODE[u.code];
+      return {
+        id: u.id,
+        cs: u.cs,
+        code: u.code,
+        typeName: codeInfo ? codeInfo.n : u.code,
+        stationName: SPOT[u.si]?.n || u.stn || '',
+        status: u.st,
+        statusLabel: stInfo ? stInfo[0] : u.st,
+      };
+    }),
+  selectIncident: (id) => {
+    selInc(id);
+    if (isMob()) setMobTab('detail');
+  },
+  selectDuty: (id) => {
+    sel = id;
+    selU = null;
+    const d = S.duties.find((x) => x.id === id);
+    if (d) center(d);
+    if (isMob()) setMobTab('detail');
+    dirty();
+    ui();
+  },
+  focusUnit: (id) => {
+    const u = S.units.find((x) => x.id === id);
+    if (!u) return;
+    rosterOn = false;
+    rsh = '';
+    selU = u.id;
+    if (isMob()) setMobTab('map');
+    center(u);
+    dirty();
+    ui();
+  },
+  openTac: (id) => {
+    const inc = S.inc.find((x) => x.id === id);
+    if (!inc || !(tacUnlocked() || inc.train)) return false;
+    tacOpen(inc);
+    dirty();
+    return true;
+  },
+  togglePause: () => {
+    const b = $('btnPause');
+    if (b) b.click();
+    return paused;
+  },
+  openHq: () => {
+    hqFocus();
+  },
+  toggleRoster: () => {
+    const b = $('btnRoster');
+    if (b) b.click();
+  },
+  openRoe: () => {
+    roeOpen();
+  },
+  openGarage: () => {
+    garageOpen();
+  },
+  toggleHeat: () => {
+    const b = $('zHeat');
+    if (b) b.click();
+    return Boolean(mapHeatOn);
+  },
+  toggleTraffic: () => toggleTrafficLayer(),
+  swapView: () => {
+    const b = $('zSwap');
+    if (b) b.click();
+  },
+});
 let faults = 0;
 let frameN = 0;
 function loop(ts) {
   const fms = ts - last,
     dt = Math.min(0.05, fms / 1000 || 0);
   last = ts;
-  if (fms > 0 && fms < 1000 && typeof inspFrame === 'function') inspFrame(fms);
+  if (fms > 0 && fms < 1000) inspFrame(fms);
   try {
     // 戰術畫面開著時整體時間放慢（戰略與戰術共用同一個時鐘）
     if (!paused && !mgmtHeld()) {
@@ -886,14 +882,14 @@ function loop(ts) {
       if ((++frameN & 1) === 0) {
         drawScene();
         if (typeof HQ_ID !== 'undefined' && sel === HQ_ID) {
-          if (hqTab === 'cc' && typeof drawCCView === 'function') drawCCView();
-          else if (hqTab !== 'cc' && typeof drawHQDeptView === 'function') drawHQDeptView(hqTab);
-        } else if (typeof selStn !== 'undefined' && selStn !== null && typeof drawStnView === 'function') drawStnView();
-        else if (typeof drawTCView === 'function') drawTCView();
+          if (hqTab === 'cc') drawCCView();
+          else if (hqTab !== 'cc') drawHQDeptView(hqTab);
+        } else if (typeof selStn !== 'undefined' && selStn !== null) drawStnView();
+        else drawTCView();
       }
     }
-    if (typeof sirenTick === 'function') sirenTick();
-    if (typeof inspTick === 'function') inspTick();
+    sirenTick();
+    inspTick();
     uiT += dt;
     if (uiT > 0.28) {
       uiT = 0;
@@ -911,7 +907,7 @@ function loop(ts) {
   } catch (err) {
     faults++;
     console.error(err);
-    if (typeof inspErr === 'function') inspErr(err, '主迴圈');
+    inspErr(err, '主迴圈');
     msg = '系統異常已跳過一次更新（' + faults + '）';
     mt = 0;
     dh = '';

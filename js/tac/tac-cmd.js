@@ -6,9 +6,9 @@ function tacEvt(inc, B, ty, s, pause) {
   B.ev = B.ev || [];
   B.ev.push({ t: S.t - (B.t0 || S.t), ty, s });
   if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
-    if (ty === 'danger' && typeof sfxAlert === 'function') sfxAlert('danger');
-    else if (ty === 'warn' && typeof sfxAlert === 'function') sfxAlert('warn');
-    else if (ty === 'milestone' && typeof sfxRadio === 'function') sfxRadio(1);
+    if (ty === 'danger') sfxAlert('danger');
+    else if (ty === 'warn') sfxAlert('warn');
+    else if (ty === 'milestone') sfxRadio(1);
   }
   if (pause && TAC.open && TAC.id === inc.id && TAC.autoPause !== false) {
     paused = true;
@@ -59,7 +59,7 @@ function tacStruct(inc, B, dt) {
     tacEvt(inc, B, 'collapse', fl + ' 樓板坍塌', 1);
     for (const q of B.sq)
       if (tacIn(q) && B.cz.has(q.f) && !q.down && q.ty !== 'robot') {
-        const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+        const hm = tacHelmetDmgMult(q);
         q.hp = Math.max(0.05, q.hp - 0.6 * hm);
         tacDown(inc, B, q, '遭坍塌壓困');
       }
@@ -259,7 +259,7 @@ const TAC_REQ = [
   ['tank', '水庫車', ['61']],
 ];
 function tacReinf(inc, B, k) {
-  if (typeof incNoAutoDisp === 'function' && incNoAutoDisp(inc)) return;
+  if (incNoAutoDisp(inc)) return;
   if (inc.train) {
     msg = '訓練關卡僅使用消防學校訓中編組，不派遣外勤分隊';
     return;
@@ -272,7 +272,7 @@ function tacReinf(inc, B, k) {
     msg = '目前無可用或可進場的' + r[1];
     return;
   }
-  const canAls = tpFree(u.si) > 0 || (typeof civHasPhoenix === 'function' && civHasPhoenix(u.si));
+  const canAls = tpFree(u.si) > 0 || civHasPhoenix(u.si);
   if (send(inc, u, k === 'amb' ? (wantA && canAls ? 'ALS' : 'BLS') : null)) {
     reindex();
     radio(inc, '受理', '現場請求增援' + r[1] + '，' + u.cs + ' 出動。');
@@ -307,8 +307,7 @@ function tacLvAvail(inc, to) {
           apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
         if (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)) continue;
         if (!limOK(u, codes, opt, inc)) continue;
-        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !(typeof civHasPhoenix === 'function' && civHasPhoenix(u.si)))
-          continue;
+        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
         if (etaTo(u, inc) === null) continue;
         used.add(u.id);
         n2 += u.code === '95' && codes.indexOf('91') >= 0 ? Math.min(3, it[1] - n2) : 1;
@@ -378,7 +377,7 @@ function tacStrat(inc, B) {
     if (t.length) L.push({ g: '車輛', n: '🚒 ' + q.cs, fx: t.join('、') });
   }
   // 個人裝備（依到場小組類型）
-  const gs = typeof hqGearStats === 'function' ? hqGearStats() : null;
+  const gs = hqGearStats();
   if (gs) {
     const has = (ty) =>
       sq.some((q) => (ty === 'fire' ? q.ty !== 'ems' && q.ty !== 'resc' && q.ty !== 'robot' : q.ty === ty));
@@ -480,7 +479,7 @@ function tacReport(inc, B) {
   const notes = [];
   tacCbRep(B, sc, notes);
   tacRescRep(B, sc, notes);
-  const histAar = inc && inc.hist && typeof tacHistReport === 'function' ? tacHistReport(inc, B, sc, notes) : null;
+  const histAar = inc && inc.hist ? tacHistReport(inc, B, sc, notes) : null;
   const avg = histAar
       ? (sc.time + sc.resc + sc.safe + sc.loss + sc.hist) / 5
       : (sc.time + sc.resc + sc.safe + sc.loss) / 4,

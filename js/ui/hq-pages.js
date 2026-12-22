@@ -13,8 +13,8 @@ function hqCCIntro(cc) {
     cc.disp +
     ' 席</b>' +
     (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
-    '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（5～6 席可平行處理多案並顯著加速派遣），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
-  const sh = typeof legacyShift === 'function' ? legacyShift() : 0;
+    '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
+  const sh = legacyShift();
   if (cc.disp <= 1 && sh < 0.4)
     t +=
       '<br><span class="ccsay">指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」</span>';
@@ -72,7 +72,8 @@ function hqCCHTML() {
       (cc.nurseOn ? '開啟中（點擊暫停）' : '已暫停（點擊開啟）') +
       '</span></button>';
   h += '</div>';
-  if (typeof ccMoodLine === 'function') h += '<div class="sub" style="margin:6px 0">' + ccMoodLine() + '</div>';
+  h += ccLoadHTML();
+  h += '<div class="sub" style="margin:6px 0">' + ccMoodLine() + '</div>';
   h += hqArrHTML();
   return h;
 }
@@ -81,7 +82,6 @@ function hqCCHTML() {
 let hqArrOpen = '';
 // 案類 ARR 編輯器：依案類分組，逐案類調整初派車種與數量（救護車可切換 ALS）
 function hqArrHTML() {
-  if (typeof arrGet !== 'function') return '';
   const nCus = S.arr ? Object.keys(S.arr).length : 0;
   let h =
     '<div class="shopg">ARR 派遣編組 <span class="sub">（已自訂 ' +
@@ -158,16 +158,17 @@ function hqArrHTML() {
 function hqSecHTML() {
   const dons = S.donations || [],
     done = S.donDone || [];
-  const donCh = typeof econDonChance === 'function' ? Math.round(econDonChance() * 100) : 0;
+  const donCh = Math.round(econDonChance() * 100);
   let h =
-    (typeof secChiefHTML === 'function' ? secChiefHTML() : '') +
-    (typeof secMailHTML === 'function' ? secMailHTML() : '') +
+    secChiefHTML() +
+    secMailHTML() +
     '<div class="sub" style="margin-bottom:6px">公務預算、撥款與保險理賠帳務已移至<b>會計室</b>。民意越高，民間捐贈意願越高（目前日捐贈觸發率約 <b>' +
     donCh +
     '%</b>）。</div>';
-  if (typeof stageSecHTML === 'function') h += stageSecHTML();
-  if (typeof hqTermHTML === 'function') h += hqTermHTML();
-  if (typeof pubSetSpk === 'function') {
+  h += stageSecHTML();
+  h += hqTermHTML();
+  h += dayRepHqHTML();
+  {
     const P = pubEnsure();
     h += '<div class="shopg">新聞發言人</div><div class="buy hqbuy ems-train">';
     for (const k in PUB_SPK) {
@@ -301,21 +302,9 @@ function hqSecHTML() {
   return h;
 }
 
-// ② 民力運用科（都市／鄉間雙板塊四維治理、專責分科訓練、活動排程、三～四難危機裁量與裝備同步）
-function hqCivilHTML() {
-  if (typeof hqCivilFullHTML === 'function') return hqCivilFullHTML();
-  return '<div class="sub">民力運用科資料載入中…</div>';
-}
-
-// ③ 緊急救護科（EMOC 醫院急診看板、預立醫囑科技樹、五等救護評鑑、車隊與 EMT-P）
-function hqEmsHTML() {
-  if (typeof hqEmsFullHTML === 'function') return hqEmsFullHTML();
-  return '<div class="sub">緊急救護科資料載入中…</div>';
-}
-
 // ④ 災害搶救科（車輛改裝中心、救災車輛增購與全市人員裝備整備統一入口）
 function hqRescueHTML() {
-  const gs = typeof hqGearSummary === 'function' ? hqGearSummary() : { upg: 0, tot: 0 };
+  const gs = hqGearSummary();
   const tab = typeof hqRescTab !== 'undefined' ? hqRescTab : 'fleet';
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
   h += '<button class="' + (tab === 'fleet' ? 'on' : '') + '" data-resctab="fleet">車輛與改裝</button>';
@@ -329,14 +318,14 @@ function hqRescueHTML() {
     '）</button>';
   h += '</div>';
   if (tab === 'gear') {
-    return h + (typeof hqGearUnifiedHTML === 'function' ? hqGearUnifiedHTML() : '');
+    return h + hqGearUnifiedHTML();
   }
   h += '<div class="sub" style="margin-bottom:6px">管理滅火、救助與特種車輛採購及全車系改裝整備。</div>';
   h +=
     '<button data-garage="tpl:11" class="hqgarbtn"><span class="hqgar-t">🔧 局本部車輛改裝中心</span><span class="hqgar-s">全 20 車系出廠範本・車體升級・2D 器材櫃網格客製</span></button>';
   h += '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false);
   h += hqVehGridHTML('rescue');
-  if (typeof fleetSummaryHTML === 'function') h += fleetSummaryHTML();
+  h += fleetSummaryHTML();
   return h;
 }
 
@@ -352,7 +341,7 @@ function hqMgmtHTML() {
     '（市府每日總撥款上限 ' +
     fmtMoney(econBudgetCap()) +
     '），日常進線頻率同步依分隊數成比例提升，目前 <b>×' +
-    (typeof spawnFreq === 'function' ? spawnFreq().toFixed(2) : '1.00') +
+    spawnFreq().toFixed(2) +
     '</b>）。</div>';
   if (S.nst < SPOT.length) {
     const n2 = SPOT[S.nst].n,
@@ -378,7 +367,7 @@ function hqMgmtHTML() {
       '<span class="sub">廳舍與基本編制：標準幫浦車 1 輛、救護車 1 輛、警備車 1 輛' +
       (rur ? '、越野警備車 1 輛（鄉間分隊）' : '') +
       '；其餘車輛可自購或等待民間捐贈，成立後自動重編大隊轄區</span></button>';
-    if (typeof kpiNewStationPreview === 'function') h += hqNewStPreviewHTML(kpiNewStationPreview());
+    h += hqNewStPreviewHTML(kpiNewStationPreview());
   }
   if (S.nst >= SPOT.length) {
     h +=
@@ -386,7 +375,7 @@ function hqMgmtHTML() {
       SPOT.length +
       ' 個分隊皆已成立完畢！</div>';
   }
-  if (typeof kpiSummary === 'function') h += hqKpiHTML();
+  h += hqKpiHTML();
   h += '<div class="shopg">規劃成立分隊進度</div><div class="hqstlist">';
   for (let i = NST0; i < SPOT.length; i++) {
     const nm = SPOT[i].n,
@@ -402,9 +391,9 @@ function hqMgmtHTML() {
       '</i></span>';
   }
   h += '</div>';
-  if (typeof syncHTML === 'function') h += syncHTML();
+  h += syncHTML();
   // 特殊日：預警、進行中或收尾時置頂，平時放在最下方
-  if (typeof sdayHQHTML === 'function') {
+  {
     const sd = sdayHQHTML();
     h = S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)) ? sd + h : h + sd;
   }
@@ -414,12 +403,12 @@ function hqMgmtHTML() {
 // 局本部各科待處理彙整（供頂欄「局本部」徽章、分頁紅點與快速跳轉條共用）
 function hqPending() {
   const sec = (S.donations || []).length;
-  const prevBase = typeof prevPending === 'function' ? prevPending() : 0;
+  const prevBase = prevPending();
   const fiOpen = ((S.fi && S.fi.cases) || []).filter((c) => c.st === 'open').length;
   const prev = prevBase + fiOpen;
-  const civil = typeof civPending === 'function' ? civPending() : 0;
+  const civil = civPending();
   const mgmt = S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)) ? 1 : 0;
-  const lod = typeof lodPending === 'function' ? lodPending() : 0;
+  const lod = lodPending();
   const insp = (typeof INSP !== 'undefined' ? INSP.err.length + INSP.stuck.length : 0) + lod;
   const parts = [];
   if (sec) parts.push('捐贈待審 ' + sec);
@@ -451,7 +440,7 @@ function hqHTML() {
   const cur = HQ_TABS.find((t) => t[0] === hqTab) || HQ_TABS[0];
   const P = hqPending();
   let body;
-  if (typeof stageLocked === 'function' && stageLocked(hqTab)) body = stageLockHTML(hqTab);
+  if (stageLocked(hqTab)) body = stageLockHTML(hqTab);
   else if (hqTab === 'cc') body = hqCCHTML();
   else if (hqTab === 'sec') body = hqSecHTML();
   else if (hqTab === 'acct')
@@ -464,8 +453,8 @@ function hqHTML() {
       (hqAhSub === 'hr' ? hqHrHTML() : hqAcctHTML());
   else if (hqTab === 'insp' || hqTab === 'stats') body = hqInspHTML();
   else if (hqTab === 'prev' || hqTab === 'haz' || hqTab === 'fi') body = hqPrevHTML();
-  else if (hqTab === 'civil') body = hqCivilHTML();
-  else if (hqTab === 'ems') body = hqEmsHTML();
+  else if (hqTab === 'civil') body = hqCivilFullHTML();
+  else if (hqTab === 'ems') body = hqEmsFullHTML();
   else if (hqTab === 'rescue') body = hqRescueHTML();
   else body = hqMgmtHTML();
   const quick = [];
@@ -521,9 +510,7 @@ function hqHTML() {
         '" title="' +
         full +
         '">' +
-        (typeof stageLocked === 'function' && stageLocked(k)
-          ? '<span style="opacity:.5">🔒' + short + '</span>'
-          : short) +
+        (stageLocked(k) ? '<span style="opacity:.5">🔒' + short + '</span>' : short) +
         (cnt ? '<span class="' + bCls + '">' + bTxt + '</span>' : '') +
         '</button>'
       );
@@ -592,7 +579,6 @@ function hqKpiHTML() {
 
 // 議會質詢週報（災害管理科）
 function hqCouncilHTML() {
-  if (typeof councilEnsure !== 'function') return '';
   const C = councilEnsure();
   const R = C.cur;
   let h = '<div class="shopg">議會週報</div><div class="kpi-box">';

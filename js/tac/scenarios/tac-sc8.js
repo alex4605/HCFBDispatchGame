@@ -202,7 +202,7 @@ function tacDustBlast(inc, B, x, why) {
   }
   for (const q of B.sq)
     if (tacIn(q) && q.f === f && near.includes(q.c) && q.ty !== 'robot' && !q.down) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp -= (q.c === x.c ? 0.65 : 0.35) * hm;
       if (q.hp < 0.3) tacDown(inc, B, q, '粉塵爆炸');
     }

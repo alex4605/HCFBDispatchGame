@@ -46,12 +46,16 @@ function incBlockers(i) {
   if (d.pol && i.pol === 0) out.push({ k: 'pol', l: '未轉報 110' });
   if (d.pow && i.pow === 0) out.push({ k: 'pow', l: '未通報電力公司斷電' });
   if (d.w && i.dry) out.push({ k: 'dry', l: '水箱見底' });
-  const gm = i.ph >= 0 && typeof phaseMiss === 'function' ? phaseMiss(i) : null;
+  const gm = i.ph >= 0 ? phaseMiss(i) : null;
   if (gm && gm.length) out.push({ k: 'eq', l: '缺' + gm[0] });
   return out;
 }
+/** 進線案件數：清單標題與手機「案件」徽章共用；分隊例行外出不列在清單，也不計入 */
+function callsN() {
+  return S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
+}
 function callsHTML() {
-  const nAll = S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
+  const nAll = callsN();
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
   if (!nAll) out.push('<div class="sub cempty">目前無受理案件，待命監聽 119 進線中…</div>');
   // 依剩餘時間排序，但滑鼠停在列表上時凍結順序、平常每 2 秒才重排，避免點下去的瞬間換位
@@ -255,7 +259,7 @@ function unitHTML(u, inRoster) {
     (u.turn > 0 ? '（整裝中 ' + Math.ceil(u.turn) + ' 秒）' : '') +
     (u.st === 'oos'
       ? '（' +
-        (typeof depotWaiting === 'function' && depotWaiting(u)
+        (depotWaiting(u)
           ? depotTxt(u) + '・修理時間 ' + Math.ceil(u.oosT) + ' 秒）'
           : (u.oosReason ? u.oosReason + '・' : '') + Math.ceil(u.oosT) + ' 秒後復歸）')
       : '') +
@@ -270,11 +274,10 @@ function unitHTML(u, inRoster) {
     (inc ? ' · 執行 ' + (inc.nm || KIND[inc.k].n) + ' ' + esc(inc.addr) : '') +
     (dy ? ' · ' + dy.n : '') +
     '</div>';
-  if (typeof fleetLineHTML === 'function' && typeof fleetCounted === 'function' && fleetCounted(u))
-    h += '<div class="sub">' + fleetLineHTML(u) + '</div>';
+  if (fleetCounted(u)) h += '<div class="sub">' + fleetLineHTML(u) + '</div>';
   if (u.donor) h += '<div class="sub" style="color:var(--amb)">🎁 受贈銘牌：' + esc(u.donor) + ' 敬贈</div>';
   if (CODE[u.code].cap) h += '<div class="sub">水箱 ' + Math.round(u.tank) + ' / ' + CODE[u.code].cap + ' L</div>';
-  if (typeof vehSummaryTags === 'function' && vehSupports(u.code)) {
+  if (vehSupports(u.code)) {
     const tags = vehSummaryTags(u);
     if (tags.length)
       h += '<div class="sub" style="margin-top:4px;color:var(--blu)">改裝配置：' + tags.map(esc).join(' · ') + '</div>';
@@ -297,12 +300,10 @@ function unitHTML(u, inRoster) {
     '</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">' +
-    (typeof vehSupports === 'function' && vehSupports(u.code)
-      ? '<button data-garage="u:' + u.id + '">局本部改裝</button>'
-      : '') +
+    (vehSupports(u.code) ? '<button data-garage="u:' + u.id + '">局本部改裝</button>' : '') +
     (u.st === 'idle' ? '<button data-oos="' + u.id + '">報停</button>' : '') +
     (oosCanReturn(u) ? '<button data-ret="' + u.id + '">復歸</button>' : '') +
-    (typeof fleetBtnHTML === 'function' && (u.st === 'idle' || u.st === 'oos') ? fleetBtnHTML(u) : '') +
+    (u.st === 'idle' || u.st === 'oos' ? fleetBtnHTML(u) : '') +
     (inRoster
       ? '<button data-ucenter="' + u.id + '">在地圖定位</button><button data-ruc="1">收起詳情</button>'
       : '<button data-uc="1">關閉</button>') +
@@ -519,12 +520,12 @@ const REL_GAUGES = [
 /** 各關係目前值與溫度計刻度（0～100） @param {string} k */
 function relGaugeVal(k) {
   const rel = S.hz && S.hz.rel ? S.hz.rel : null;
-  if (k === 'pub') return typeof pubGet === 'function' ? pubGet() : 60;
+  if (k === 'pub') return pubGet();
   if (k === 'pol') return rel ? rel.pol : 50;
   if (k === 'med') return rel ? rel.med : 50;
   if (k === 'mor') return S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;
   if (k === 'rep') return S.rep;
-  if (k === 'vol') return typeof civGlobalMetrics === 'function' && S.civ ? civGlobalMetrics().rel : 50;
+  if (k === 'vol') return S.civ ? civGlobalMetrics().rel : 50;
   return 50;
 }
 function relGaugeHTML() {

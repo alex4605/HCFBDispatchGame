@@ -149,19 +149,14 @@ function emsDaCpr(inc, who) {
   const T = S.t - inc.t0;
   const pre = who || '';
   // 派遣員士氣影響指導語氣與說服力
-  const ccm = typeof ccMorale === 'function' ? ccMorale() : 60;
+  const ccm = ccMorale();
   inc.log.push({
     w: '台',
-    s:
-      typeof ccDaCprLine === 'function'
-        ? ccDaCprLine(inc, pre, ccm)
-        : pre + '請把他平放在硬的地面上，兩手掌重疊壓在胸口正中央，跟著我的節奏用力壓。',
+    s: ccDaCprLine(inc, pre, ccm),
     t: T,
   });
   const kidCall = !!(inc.pm && inc.pm.kidRel);
-  const pAcc =
-    (kidCall ? 0.5 : (inc.pm && inc.pm.ohcaAge) > 75 ? 0.7 : 0.82) +
-    (typeof ccDaCprAdj === 'function' ? ccDaCprAdj(ccm) : 0);
+  const pAcc = (kidCall ? 0.5 : (inc.pm && inc.pm.ohcaAge) > 75 ? 0.7 : 0.82) + ccDaCprAdj(ccm);
   if (rng() < pAcc) {
     inc.log.push({ w: '民', s: '好…我在壓了，一、二、三、四…', t: T + 2 });
     inc.log.push({ w: '台', s: '很好，不要停，救護車快到了，到場前都要持續壓。', t: T + 4 });
@@ -212,14 +207,14 @@ function emsAdvOnSuccess(inc, applied) {
   A.log.unshift(rec);
   if (A.log.length > 20) A.log.length = 20;
   // 衛生局看到成果：每日最多記一次
-  if (typeof emsDohBump === 'function' && A.dohDay !== S.day) {
+  if (A.dohDay !== S.day) {
     A.dohDay = S.day;
     emsDohBump(-1, '前瞻救護成功：' + kd.n);
   }
   if (!thx) return;
   A.thx++;
   S.rep = Math.min(100, S.rep + 1);
-  if (typeof pubAdd === 'function') pubAdd(1, '救護感謝函');
-  if (typeof hrMoraleEv === 'function') hrMoraleEv(1, '救護感謝函');
-  if (typeof uiToast === 'function') uiToast('收到感謝函', (inc.addr || '') + ' · ' + kd.n, 'ok');
+  pubAdd(1, '救護感謝函');
+  hrMoraleEv(1, '救護感謝函');
+  uiToast('收到感謝函', (inc.addr || '') + ' · ' + kd.n, 'ok');
 }

@@ -205,7 +205,7 @@ function portraitEmsHTML(inc, opt) {
   const base = EMS_PORTRAIT_META[cat] || EMS_PORTRAIT_META.metabolic;
   // 差分立繪只在到場評估後顯示（報案時還分不出前壁／下壁、哪個腦區）
   // 現場判讀：EMT-P 未開設判讀複訓、或只有 EMT-2（上傳醫療指導）時，顯示的是現場判讀結果（可能判錯，不透露）
-  const rd = inc.rev && M && M.dx && typeof emsDxRead === 'function' ? emsDxRead(inc) : null;
+  const rd = inc.rev && M && M.dx ? emsDxRead(inc) : null;
   const sd = inc.rev && M ? emsShownDx(inc) : null;
   const shown = rd ? rd.read : M && M.dx;
   const dxA = inc.rev && shown ? EMS_DX_ART[shown] : null;
@@ -218,7 +218,7 @@ function portraitEmsHTML(inc, opt) {
       })
     : base;
   const vs = (inc.pm && (inc.pm.vs2 || inc.pm.vs1)) || null;
-  const isCrit = typeof isEmsCritical === 'function' ? isEmsCritical(inc) : !!(inc.pm && inc.pm.als);
+  const isCrit = isEmsCritical(inc);
   const fr = inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
 
   const title = inc.rev && M ? sd.imp || M.n : inc.nm || (d ? d.n : '緊急救護');

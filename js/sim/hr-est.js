@@ -53,7 +53,7 @@ function hrEstSet(si, d) {
         ? (use ? '；' : '') + '尚缺員額 ' + gap + ' 人，須送議會員額審議（' + hrCouncilIn() + ' 天後）'
         : '，由會計人事室招募補實');
   }
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   return note;
 }
 

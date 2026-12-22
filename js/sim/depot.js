@@ -1,6 +1,6 @@
 // 訓練中心保養廠（楠林消防學校旁，與訓練中心同一廳舍辦公）
 // 局本部災害搶救科照舊負責規劃、採購與改裝設計；實際的維修、保養、大修與改裝施工都送到保養廠做。
-// 保養廠同時能施工的車數看擴建等級（3／5／7／9 個車位），其餘依送廠先後排隊，排隊中的車報停計時不動
+// 保養廠同時能施工的車數看擴建等級（3／5／7／10 個車位），其餘依送廠先後排隊，排隊中的車報停計時不動
 // （只讀寫車輛欄位 u.dq 與 S.depotLv、S.depotBuild，不用亂數）
 'use strict';
 /** 擴建等級：車位數、工程費（萬）、工期（天）、每日維護（萬） */
@@ -26,7 +26,7 @@ function depotExpand() {
   if (S.depotBuild) return '擴建工程施工中';
   if (S.money < T.cost) return '經費不足（需 ' + fmtMoney(T.cost) + '）';
   S.money -= T.cost;
-  if (typeof acctLog === 'function') acctLog('depot', -T.cost);
+  acctLog('depot', -T.cost);
   S.depotBuild = { lv: lv + 1, done: S.day + T.days };
   return '';
 }
@@ -63,7 +63,7 @@ function depotTick() {
   const list = [];
   for (const u of S.units) {
     // 出勤中採購的改裝：回到待命就送廠
-    if (u.refitCfg && u.st === 'idle' && !u.gone) {
+    if (u.refitCfg && u.st === 'idle' && !u.gone && depotRoom() > 0 && depotCanSpare(u)) {
       vehApplyToUnit(u, u.refitCfg);
       delete u.refitCfg;
       depotRefit(u);
@@ -97,9 +97,9 @@ function depotRefit(u) {
   u.oosReason = '改裝施工';
   return true;
 }
-/** 改裝採購：待命中的車馬上換裝並送保養廠；出勤或報停中的車記下待裝設定，回到待命後由 depotTick 送廠（回傳是否已送廠） */
+/** 改裝採購：待命中的車馬上換裝並送保養廠；出勤或報停中、廠內已滿或送走會讓轄區缺車的，先記下待裝設定，由 depotTick 分批送廠（回傳是否已送廠） */
 function depotRefitCfg(u, cfg) {
-  if (u.st === 'idle') {
+  if (u.st === 'idle' && depotRoom() > 0 && depotCanSpare(u)) {
     delete u.refitCfg;
     vehApplyToUnit(u, cfg);
     return depotRefit(u);

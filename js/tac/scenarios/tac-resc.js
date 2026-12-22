@@ -127,14 +127,14 @@ function tacExtrStep(inc, B, q, cl, dt) {
     q.ex0 = 1;
     const R = rng();
     if (R < 0.25) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       cl.vh = Math.max(0.05, (cl.vh || 0.6) - 0.15);
       q.hp -= 0.1 * hm;
       radio(inc, '安全官', tacNm(B, q.f, q.c) + '車輛沒先穩固，破壞時車體晃動，受困者與隊員受傷！');
       tacEvt(inc, B, 'warn', '未先穩固車輛（' + q.cs + '）');
       (B.viol || (B.viol = {})).noStab = 1;
     } else if (R < 0.45 && !cl.ab) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       cl.ab = 1;
       cl.vh = Math.max(0.05, (cl.vh || 0.6) - 0.1);
       q.hp -= 0.15 * hm;
@@ -149,10 +149,7 @@ function tacExtrStep(inc, B, q, cl, dt) {
   }
   const n = B.sq.filter((y) => y.task === 'extr' && y.f === q.f && y.c === q.c && !y.down).length;
   // 車禍道路場面：油壓／電池器材的取捨（js/tac/tac-road2.js）
-  const rdM =
-    B.traf && B.traf.rd && typeof tacRdExtrM === 'function'
-      ? tacRdExtrM(inc, B, q, cl, dt) * tacRdHzM(inc, B, q, cl)
-      : 1;
+  const rdM = B.traf && B.traf.rd ? tacRdExtrM(inc, B, q, cl, dt) * tacRdHzM(inc, B, q, cl) : 1;
   cl.exP = (cl.exP || 0) + ((dt * tacExtrRate(q) * rdM) / (cl.rub ? 1.3 : 1)) * (cl.kidc ? 4 : 1);
   if (n > 1 && !cl.coW) {
     cl.coW = 1;
@@ -215,7 +212,7 @@ function tacExtrStep(inc, B, q, cl, dt) {
       tacEvt(inc, B, 'danger', '擠壓症候群（' + tacNm(B, q.f, q.c) + '）', 1);
     }
   } else if (crush) radio(inc, '救護組', '釋放前已預先輸液，受困者生命徵象穩定。');
-  if (B.traf && B.traf.rd && typeof tacRdRelease === 'function') tacRdRelease(inc, B, q, cl);
+  if (B.traf && B.traf.rd) tacRdRelease(inc, B, q, cl);
   cl.pin--;
   if (!cl.kidc) cl.lbv = (cl.lbv || 0) + 1;
   cl.pT = cl.pin > 0 ? cl.pT : 0;
@@ -352,7 +349,7 @@ function tacRescHTML(B) {
           (x.rub ? (x.shore ? ' · 已支撐' : ' · 未支撐') : x.stab ? ' · 已穩固' : ' · 未穩固') +
           (x.exP ? ' · 破壞 ' + Math.round(x.exP * 100) + '%' : '') +
           '</span></div>' +
-          (typeof tacRdHzTag === 'function' ? tacRdHzTag(B, x) : '')
+          tacRdHzTag(B, x)
         );
       })
       .join('') +

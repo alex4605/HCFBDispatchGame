@@ -27,7 +27,7 @@ function fleetCommonMap() {
   const byKey = {},
     byCode = {};
   for (const u of S.units) {
-    if (typeof fleetCounted === 'function' && !fleetCounted(u)) continue;
+    if (!fleetCounted(u)) continue;
     const k = fleetPartsKey(u);
     byKey[k] = (byKey[k] || 0) + 1;
     byCode[u.code] = (byCode[u.code] || 0) + 1;
@@ -67,7 +67,7 @@ function econNewStationCodes(i) {
 
 /** 車種模板超出出廠標配的選配費（未開啟自動套用則為 0） @param {string} code */
 function econTplExtra(code) {
-  if (typeof vehSupports !== 'function' || !vehSupports(code) || !VEH_STORE.autoApply[code]) return 0;
+  if (!vehSupports(code) || !VEH_STORE.autoApply[code]) return 0;
   // 與局本部購車同一套算法：出廠標配 → 模板的價差
   return Math.max(0, Math.round(vehDiffCost(code, vehFactoryCfg(code, false), vehGetTemplate(code))));
 }
@@ -85,10 +85,10 @@ function econFleetPremium() {
   let s = 0,
     n = 0;
   for (const u of S.units) {
-    if (typeof fleetCounted === 'function' && !fleetCounted(u)) continue;
+    if (!fleetCounted(u)) continue;
     const base = (CODE[u.code] && CODE[u.code].c) || 0;
     if (base <= 0) continue;
-    s += (typeof vehTotalValue === 'function' ? vehTotalValue(u) : base) / base;
+    s += vehTotalValue(u) / base;
     n++;
   }
   return n ? Math.max(1, Math.min(1.8, s / n)) : 1;

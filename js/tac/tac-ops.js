@@ -105,8 +105,7 @@ const tacStnBusy = (B, uid) => Object.values(B.st).some((s) => s && s.u === uid)
 function tacStnPick(inc, B, k, auto) {
   const d = tacStnDef(k);
   if (k === 'morgue') {
-    if (!(typeof tacIsHistoric === 'function' && tacIsHistoric(inc, B)))
-      return { why: '僅歷史性重大案件需開設遺體暫置處' };
+    if (!tacIsHistoric(inc, B)) return { why: '僅歷史性重大案件需開設遺體暫置處' };
     if (inc.pol === 2 || B.st.icp) return { u: null };
     return { why: '需警方到場協助圍設或先開設指揮站' };
   }
@@ -282,7 +281,7 @@ function tacStnClose(inc, B, k, why) {
   if (!s) return;
   delete B.st[k];
   if (k === 'morgue' && inc.hist && inc.hist.morgue) {
-    const Bs = typeof tacHistBoards === 'function' ? tacHistBoards(inc) : [B];
+    const Bs = tacHistBoards(inc);
     inc.hist.morgue.open = Bs.some((b) => b && b.st && b.st.morgue) ? 1 : 0;
   }
   if (k === 'triage') tacTriStop(inc, B);
@@ -301,7 +300,7 @@ const tacStaffUsed = (B) =>
 // 職務名額：指揮站開設後，每輛在場指揮車 2 名；資通後勤義消在場可額外提供幕僚協勤（最多 +2）
 function tacRoleSlots(inc, B) {
   if (!B.st.icp) return 0;
-  const pool = inc.hist && B.st.icp.histOv && typeof tacSecRaw === 'function' ? tacSecRaw(inc) : onScene(inc);
+  const pool = inc.hist && B.st.icp.histOv ? tacSecRaw(inc) : onScene(inc);
   let vehSlots = pool
     .filter((u) => u.st === 'work')
     .reduce((a, u) => a + (u.code === '41' ? 2 : u.code === '指' ? 4 + (u.vstats && u.vstats.cmdWall ? 1 : 0) : 0), 0);
@@ -399,7 +398,7 @@ function tacStnStep(inc, B, dt) {
   if (!B.st.air && !B.airOff && onScene(inc).some((u) => u.code === '71' && u.st === 'work'))
     tacStnOpen(inc, B, 'air', 1);
   // ROE 自動開設指揮站（41／行動指揮車到場）與依幕僚優先序自動分派
-  if (!B.done && typeof tacRoe === 'function') {
+  if (!B.done) {
     const roe = tacRoe(B);
     if (
       roe.autoIcp &&
@@ -479,20 +478,20 @@ function tacPatient(inc, B, vh, who, cont, opt) {
     if (rng() >= pAmb) {
       B.resc++;
       B.noTx = (B.noTx || 0) + 1;
-      if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id && typeof sfxRescue === 'function') sfxRescue();
+      if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) sfxRescue();
       tacEvt(inc, B, 'victim', '安全疏散可行動民眾 1 名（無明顯傷勢，免送醫）');
       radio(inc, who || '現場', '已引導可行動民眾 1 名安全撤出，經現場評估無明顯傷勢、免送醫（不佔用救護車）。');
       return false;
     }
   }
   const sev = v < 0.45 ? 'red' : v < 0.8 ? 'yellow' : 'green';
-  if (inc && inc.hist && typeof tacHistMedPush === 'function') {
+  if (inc && inc.hist) {
     tacHistMedPush(inc, B, { sev, hp: Math.min(1, v + 0.15), cont: cont || 0 });
   } else {
     B.pts.push({ id: (B.pid = (B.pid || 0) + 1), sev, hp: Math.min(1, v + 0.15), t: S.t, cont: cont || 0 });
   }
   B.resc++;
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id && typeof sfxRescue === 'function') sfxRescue();
+  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) sfxRescue();
   if (cont) radio(inc, '救護組', '救出的受困者受化學品污染，要先除污才能後送。');
   tacEvt(inc, B, 'victim', (opt && opt.walk ? '疏散民眾 1 名需送醫（' : '救出受困者 1 名（') + TAC_SEVN[sev] + '）');
   radio(
@@ -508,7 +507,7 @@ const TAC_SEVN = { red: '紅', yellow: '黃', green: '綠' },
   TAC_SEVP = { red: 0, yellow: 1, green: 2 };
 function tacEMS(inc, B, dt) {
   // 等待中惡化：醫療站處置可大幅減緩，檢傷官也能減緩紅色；91 升級監視器／IVIO 輸液包與 99 醫療帳篷進一步穩固傷患
-  const emsG = typeof hqGearStats === 'function' ? hqGearStats().ems : null;
+  const emsG = hqGearStats().ems;
   let bestStab = emsG ? emsG.stabMult : 1,
     bestTri = 1,
     bestTent = 1,
@@ -531,7 +530,7 @@ function tacEMS(inc, B, dt) {
   B._bedSlowMult = bestBed;
   const has99 =
     B.sq.some((q) => q.ty === 'med' && !tacIn(q)) || onScene(inc).some((u) => u.code === '99' && u.st === 'work');
-  const hmTreat = typeof tacHistTreatMult === 'function' ? tacHistTreatMult(inc, B) : 1;
+  const hmTreat = tacHistTreatMult(inc, B);
   for (const p of B.pts.slice()) {
     let r = p.sev === 'red' ? 0.006 : p.sev === 'yellow' ? 0.0018 : 0;
     if (B.st.treat) r *= 0.3 * hmTreat;
@@ -557,12 +556,12 @@ function tacEMS(inc, B, dt) {
     }
   }
   // 歷史性案件由總覽集中醫療站（tacHistMedStep）統一裝載後送；作業區僅於無集中佇列時才處理舊有路邊載運
-  if (inc && inc.hist && !B.pts.length && typeof tacHistMedStep === 'function') {
+  if (inc && inc.hist && !B.pts.length) {
     B.ambT = (B.ambT || 0) - dt;
     return;
   }
   // 救護車／大傷巴士裝載與後送（95 大傷巴士一次可載運 6 名傷患）
-  const evM = typeof tacHistEvacMult === 'function' ? tacHistEvacMult(inc) : 1;
+  const evM = tacHistEvacMult(inc);
   for (const u of onScene(inc)) {
     if (!isAmb(u) || u.st !== 'work' || tacStnBusy(B, u.id)) continue;
     if (u.load > 0) {
@@ -641,7 +640,7 @@ function tacEMS(inc, B, dt) {
         (emsG ? emsG.loadMult * emsG.stairMult : 1) *
         (u.volEms ? 0.72 : 1) *
         evM *
-        (typeof tacRoadLoadM === 'function' ? tacRoadLoadM(B, u) : 1)) /
+        tacRoadLoadM(B, u)) /
       bestTri;
     u.carryP = take;
     tacSfx(B, 'ambOpen');
@@ -963,7 +962,7 @@ function tacGas(inc, B) {
   tacEvt(inc, B, 'danger', tacNm(B, B.gasF, B.gas) + '瓦斯桶爆炸', 1);
   for (const q of B.sq)
     if (tacIn(q) && q.f === B.gasF && (q.c === B.gas || B.L.N[B.gas].nb.includes(q.c)) && q.ty !== 'robot' && !q.down) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp = Math.max(0.1, q.hp - 0.45 * hm);
       if (q.hp < 0.3) tacDown(inc, B, q, '瓦斯爆炸');
     }

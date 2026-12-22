@@ -54,7 +54,7 @@ function drawTCDepotIn(g, W, H, t) {
   g.fillStyle = '#4b5563';
   g.fillRect(0, 0, W, 20);
   hqTxt(g, '訓練中心保養廠', 6, 7, '#fde68a', 7, 'left');
-  const D = typeof depotState === 'function' ? depotState() : { on: [], q: [], bays: 3 };
+  const D = depotState();
   hqTxt(g, '施工 ' + D.on.length + ' / ' + D.bays + '・排隊 ' + D.q.length, W - 6, 7, '#e2e8f0', 6.5, 'right');
   const cols = tcDepotCols(D.bays),
     bw = (W - 16) / cols;
@@ -93,14 +93,14 @@ function drawTCDepotIn(g, W, H, t) {
     }
     // 舉起來的車（陰影放大一點表示離地）
     const lift = 0.5 + 0.5 * Math.sin(t * 0.3 + i);
-    const [L0, W0] = typeof tacVehDim === 'function' ? tacVehDim(u.code, 1, 0, u) : [8, 2.5];
+    const [L0, W0] = tacVehDim(u.code, 1, 0, u);
     const k = Math.min((bh * 0.8) / L0, (bw * 0.42) / W0);
     g.fillStyle = 'rgba(0,0,0,' + (0.25 + lift * 0.15).toFixed(2) + ')';
     g.fillRect(cx - (W0 * k) / 2 + 2 + lift * 2, top + bh / 2 - (L0 * k) / 2 + 3 + lift * 2, W0 * k, L0 * k);
     g.save();
     g.translate(cx, top + bh / 2);
     g.rotate(Math.PI / 2);
-    if (typeof tacVeh === 'function') tacVeh(g, Object.assign({}, u, { st: 'oos' }), 0, L0 * k, W0 * k, 0);
+    tacVeh(g, Object.assign({}, u, { st: 'oos' }), 0, L0 * k, W0 * k, 0);
     g.restore();
     // 依原因畫施工：事故大修拆下的鈑件、改裝的新設備箱、保養的油盆
     const why = u.oosReason;
@@ -141,7 +141,7 @@ function drawTCDepotIn(g, W, H, t) {
         g.fillRect(cx + bw * 0.2 + Math.cos(q * 1.7) * ph * 12, top + bh * 0.45 + Math.sin(q * 1.7) * ph * 9, 1.3, 1.3);
       }
     // 車位看板：車號、原因、進度
-    const p = typeof depotProg === 'function' ? depotProg(u) : 0.5;
+    const p = depotProg(u);
     hqBox(g, x + 4, top + bh + 3, bw - 8, 17, '#1c1917', '#f59e0b', 2);
     hqTxt(g, bw < 80 ? String(u.cs) : String(u.cs) + '・' + why, cx, top + bh + 8.5, '#fde68a', 6);
     g.fillStyle = '#f59e0b';
@@ -252,6 +252,7 @@ function tcDepotHTML() {
     D.bays +
     ' 輛，其餘依送廠先後排隊（排隊中修理時間不會減少）。</div>';
   h += tcDepotExpandHTML(D);
+  h += depotAutoHTML();
   h += '<div class="hd mt">施工中（' + D.on.length + ' / ' + D.bays + '）</div>';
   if (!D.on.length) h += '<div class="sub">車位空著。</div>';
   for (const u of D.on)

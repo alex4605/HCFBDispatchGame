@@ -96,21 +96,21 @@ function handleRosterUnitClick(D, b) {
   }
   if (D.emsx) {
     const [k, v] = String(D.emsx).split(':');
-    if (typeof emsXSet === 'function') emsXSet(k, v);
+    emsXSet(k, v);
     dirty();
     ui();
     return true;
   }
   if (D.stnv) {
     const [act, si, arg] = String(D.stnv).split(':');
-    if (typeof stnAct === 'function') stnAct(act, +si, arg);
+    stnAct(act, +si, arg);
     dirty();
     ui();
     return true;
   }
   if (D.flt) {
     const [act, id] = String(D.flt).split(':');
-    if (typeof fleetAct === 'function') fleetAct(act, +id);
+    fleetAct(act, +id);
     dirty();
     ui();
     return true;
@@ -168,7 +168,7 @@ function handleRosterUnitClick(D, b) {
       trainFold(D.trbrief);
       ui();
     }
-    return true; // 戰術側欄的同一按鈕由 tac-view.js 處理
+    return true; // 戰術側欄的同一按鈕由 tac-click.js 處理
   }
   if (D.duty) {
     const uid2 = +D.duty;
@@ -216,8 +216,8 @@ function handleIncidentClick(inc, D) {
       S.score += 30;
       S.solved++;
       msg = '已轉報' + ag + '受理：' + KIND[inc.k].n + ' ' + inc.addr + '（評鑑 +' + g.toFixed(1) + '）';
-      if (typeof pubOnRefer === 'function') pubOnRefer(/動保|農業/.test(ag) ? 'animal' : 'nonemg');
-      if (typeof statsRecord === 'function') statsRecord(inc, 1, g);
+      pubOnRefer(/動保|農業/.test(ag) ? 'animal' : 'nonemg');
+      statsRecord(inc, 1, g);
       release(inc, 0);
       S.inc.splice(S.inc.indexOf(inc), 1);
       if (sel === inc.id) sel = null;
@@ -230,18 +230,18 @@ function handleIncidentClick(inc, D) {
     dirty();
     return;
   }
-  if (D.lang && typeof langInterp === 'function') {
+  if (D.lang) {
     const r = langInterp(inc, false);
     if (r) msg = r;
     dirty();
     return;
   }
-  if (D.shend && typeof shoreQuit === 'function') {
+  if (D.shend) {
     if (shoreQuit(inc) && sel === inc.id) sel = null;
     dirty();
     return;
   }
-  if (D.cb && typeof unclearCanCallback === 'function' && unclearCanCallback(inc)) {
+  if (D.cb && unclearCanCallback(inc)) {
     const r = unclearCallback(inc);
     msg = r.msg;
     if (r.closePrank) {
@@ -249,7 +249,7 @@ function handleIncidentClick(inc, D) {
       const g = repGain(0.6);
       S.score += 20;
       S.solved++;
-      if (typeof statsRecord === 'function') statsRecord(inc, 1, g);
+      statsRecord(inc, 1, g);
       release(inc, 0);
       S.inc.splice(S.inc.indexOf(inc), 1);
       if (sel === inc.id) sel = null;
@@ -269,7 +269,7 @@ function handleIncidentClick(inc, D) {
         S.rep -= 3;
         // 藏著的危急病況浮現（例如頭暈其實是小腦中風）：改判主訴
         const M0 = inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
-        const hi = M0 && M0.hidTo && typeof medIdxByImp === 'function' ? medIdxByImp(M0.hidTo) : -1;
+        const hi = M0 && M0.hidTo ? medIdxByImp(M0.hidTo) : -1;
         if (hi >= 0) {
           inc.pm.cc = hi;
           // 已量過的生命徵象跟著惡化，避免「過敏性休克」卻 BP 150
@@ -291,7 +291,7 @@ function handleIncidentClick(inc, D) {
         S.score += 45;
         S.solved++;
         S.nurseSaved = (S.nurseSaved || 0) + 1;
-        if (typeof pubOnRefer === 'function') pubOnRefer('nonemg');
+        pubOnRefer('nonemg');
         msg =
           '分流護理師衛教結案：' +
           (inc.nm || KIND[inc.k].n) +
@@ -300,8 +300,8 @@ function handleIncidentClick(inc, D) {
           '（免派救護車，評鑑 +' +
           g.toFixed(1) +
           '）';
-        if (typeof emsEvaluateCase === 'function') emsEvaluateCase(inc, 1, { diverted: true });
-        if (typeof statsRecord === 'function') statsRecord(inc, 1, g);
+        emsEvaluateCase(inc, 1, { diverted: true });
+        statsRecord(inc, 1, g);
         release(inc, 0);
         S.inc.splice(S.inc.indexOf(inc), 1);
         if (sel === inc.id) sel = null;
@@ -361,7 +361,7 @@ function handleIncidentClick(inc, D) {
   }
   if (D.ma) {
     maCall(inc, D.ma);
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
@@ -374,13 +374,13 @@ function handleIncidentClick(inc, D) {
       inc.powT = 30 + rng() * 30;
       radio(inc, '受理', '已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
     }
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
   if (D.req) {
     answer(inc, D.req === '1', false);
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
@@ -407,20 +407,20 @@ function handleIncidentClick(inc, D) {
     msg = n2 ? '已解除 ' + n2 + ' 輛多餘車輛返隊' : '現場沒有多餘車輛';
     if (n2) {
       radio(inc, '受理', '現場多餘車輛 ' + n2 + ' 輛解除任務返隊。');
-      if (typeof sfxPtt === 'function') sfxPtt('disp');
+      sfxPtt('disp');
     }
     dirty();
     return;
   }
   if (D.abdrill) {
-    if (typeof sdayAbortDrill === 'function') sdayAbortDrill(inc);
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sdayAbortDrill(inc);
+    sfxPtt('disp');
     dirty();
     return;
   }
   if (D.arrsend) {
     if (!arrSend(inc) && !msg) msg = '此案類 ARR 目前沒有可派遣的車輛';
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
@@ -429,14 +429,14 @@ function handleIncidentClick(inc, D) {
     if (pi < 3) {
       if (!sendLv(inc, pi + 1) && !msg) msg = '已派遣' + LVN[(inc.al || 0) | 0] + '火警編組';
     } else sendPkg(inc, PKG[pi]);
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
   if (D.auto) {
     inc.rcHold = 0;
     auto(inc);
-    if (typeof sfxPtt === 'function') sfxPtt('disp');
+    sfxPtt('disp');
     dirty();
     return;
   }
@@ -448,7 +448,7 @@ function handleIncidentClick(inc, D) {
       crewDown(u);
       home(u);
       if (inc.rev) inc.rcHold = S.t + 60;
-      if (typeof sfxPtt === 'function') sfxPtt('disp');
+      sfxPtt('disp');
     }
     dirty();
     return;
@@ -458,7 +458,7 @@ function handleIncidentClick(inc, D) {
     const u = S.units.find((x) => x.id === uid2);
     if (u && u.st === 'idle') {
       send(inc, u, D.mode || null);
-      if (typeof sfxPtt === 'function') sfxPtt('disp');
+      sfxPtt('disp');
     }
     dirty();
   }
@@ -468,7 +468,7 @@ function handleIncidentClick(inc, D) {
 function bindMainClickRouter() {
   document.body.addEventListener('click', (e) => {
     const el = evEl(e);
-    if (el.id === 'emsTreeModal' && typeof emsTreeClose === 'function') {
+    if (el.id === 'emsTreeModal') {
       emsTreeClose();
       return;
     }
@@ -517,7 +517,7 @@ function bindMainClickRouter() {
     }
     if (b.id === 'rs') {
       reset();
-      bgScale = 0;
+      mapBgReset();
       dirty();
       return;
     }

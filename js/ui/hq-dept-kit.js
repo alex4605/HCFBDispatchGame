@@ -4,7 +4,7 @@
 // 通用辦公室地板、外牆、北側螢幕牆與底部狀態列
 function hqDeptShell(g, W, H, opt) {
   const { accent, wallTitle, wallSub, wallColor, leftTxt, rightTxt, rightColor, alertTint, noClock } = opt;
-  const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const hr = civHourNow();
   const night = hr < 6 || hr >= 19;
   g.fillStyle = '#10141a';
   g.fillRect(0, 0, W, H);
@@ -111,7 +111,7 @@ function hqWindows(g, W, H, hr) {
 
 // 指針時鐘（遊戲時間）
 function hqClock(g, x, y, r) {
-  const min = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 0;
+  const min = gameMinOfDay();
   g.fillStyle = '#e5e7eb';
   g.beginPath();
   g.arc(x, y, r, 0, TAU);
@@ -143,6 +143,7 @@ function hqClock(g, x, y, r) {
 
 // 繪製單一局處俯視辦公人員（支援任意朝向 ang 與制服配色）
 function hqDrawStaff(g, x, y, opt) {
+  hqSpkAdd(g, x, y, opt);
   const {
     ang = 0,
     sleeve = '#244166',
@@ -171,6 +172,15 @@ function hqDrawStaff(g, x, y, opt) {
   g.save();
   g.translate(x, y);
   g.rotate(ang + sway);
+  if (opt.walk) {
+    // 走路時前後交替的腳
+    const st = Math.sin(t * 9 + idx) * 3.2;
+    g.fillStyle = '#111827';
+    g.beginPath();
+    g.ellipse(-3.2, st, 1.9, 3, 0, 0, TAU);
+    g.ellipse(3.2, -st, 1.9, 3, 0, 0, TAU);
+    g.fill();
+  }
   if (chair) {
     g.fillStyle = '#232933';
     g.strokeStyle = '#485466';
@@ -351,6 +361,7 @@ function hqGuest(g, x, y, ang, t, i, pose) {
     sleeve: HQ_CIV[i % HQ_CIV.length],
     trim: 'rgba(255,255,255,.25)',
     hair: HQ_HAIR[i % HQ_HAIR.length],
+    guest: true,
     t,
     idx: i,
     busy: false,

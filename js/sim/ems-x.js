@@ -31,7 +31,6 @@ const emsXHospXY = (H) => (H && H.p ? H.p : [0, 0]);
 let EMSX_SNAP = /** @type {any} */ (null);
 let EMSX_SNAP_T = -1;
 function emsXSnap() {
-  if (typeof emocSnapshot !== 'function') return null;
   if (!EMSX_SNAP || Math.abs(S.t - EMSX_SNAP_T) >= 5 || EMSX_SNAP_S !== S) {
     EMSX_SNAP = emocSnapshot();
     EMSX_SNAP_T = S.t;
@@ -62,8 +61,8 @@ function emsXHospAt(x, y) {
  */
 function emsHandoverWait(u) {
   // 協作默契：與急診交接格式越一致，檢傷越快接手
-  const base = 9 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * (typeof syncErMult === 'function' ? syncErMult() : 1);
-  if (typeof syncOp === 'function') syncOp('er');
+  const base = 9 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
+  syncOp('er');
   let f = 1;
   const snap = emsXSnap();
   const hi = HOSP.length ? emsXHospAt(Math.round(u.x), Math.round(u.y)) : -1;
@@ -81,7 +80,7 @@ function emsHandoverWait(u) {
     }
   }
   const ci = u.inc != null ? S.inc.find((i) => i.id === u.inc) : null;
-  const down = typeof emsCaseDownWait === 'function' ? emsCaseDownWait(ci) : 0;
+  const down = emsCaseDownWait(ci);
   return Math.max(4, Math.round(base * f)) + down;
 }
 
@@ -135,7 +134,7 @@ function emsHospRefuse(u) {
     return false;
   }
   u.path = r.p;
-  if (typeof orientUnitToPath === 'function') orientUnitToPath(u, r.p);
+  orientUnitToPath(u, r.p);
   const X = emsXEnsure();
   X.ref++;
   X.refLog.push({ day: S.day, from: HOSP[hi].n, to: HOSP[to].n, why });
@@ -180,16 +179,14 @@ function emsXDaily() {
   if (cost > 0) {
     if (S.money >= cost) {
       S.money -= cost;
-      if (typeof acctLog === 'function') {
-        if (P.cost) acctLog('psy', -P.cost);
-        if (X.coord) acctLog('emsTrain', -EMSX_COORD_COST);
-      }
+      if (P.cost) acctLog('psy', -P.cost);
+      if (X.coord) acctLog('emsTrain', -EMSX_COORD_COST);
     } else {
       X.psy = 'none';
       X.coord = 0;
     }
   }
-  const pfa = typeof certCityFrac === 'function' && certOpened('pfa') ? certCityFrac('pfa') : 0;
+  const pfa = certOpened('pfa') ? certCityFrac('pfa') : 0;
   emsStress(-(1 + EMSX_PSY[X.psy].dec + 4 * pfa));
   X.offDay = Math.round(X.offload);
   X.offload = 0;
@@ -216,13 +213,13 @@ function emsXSet(key, val) {
  * 條件：已核定 TOR、非創傷／溺水／兒童、全程不可電擊且未經電擊、現場有 EMT-P；執行機率依現場 ACLS 持證比例
  */
 function emsTorCheck(inc, emsList, hasPio) {
-  if (typeof emsProtoHas !== 'function' || !emsProtoHas('tor')) return false;
+  if (!emsProtoHas('tor')) return false;
   if (/trauma|drown|mob|kayak|swift|dive|kid|birth|hypo|co$|overdose/.test(inc.k)) return false;
   if (inc.pm.ohcaShockable || (inc.pm.ohcaShocks || 0) > 0 || (hasPio && inc.pioAed)) return false;
   if (!emsList.some((u) => u.tp && !u.volEms)) return false;
   // 救活度中以上（有目擊、旁人 CPR、可電擊）不得終止急救
-  if (typeof emsOhcaTorOk === 'function' && !emsOhcaTorOk(inc)) return false;
-  const f = typeof certCaseF === 'function' ? certCaseF('acls', emsList) : 1;
+  if (!emsOhcaTorOk(inc)) return false;
+  const f = certCaseF('acls', emsList);
   if (rng() >= f) return false;
   inc.pm.tor = 1;
   inc.work = Math.max(inc.work || 0, inc.dur);

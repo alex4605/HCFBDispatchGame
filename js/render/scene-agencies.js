@@ -15,7 +15,7 @@ function scAgSpot(inc, tag) {
   if (!E) {
     // 尚未有消救車輛停靠時也要有停車點：以同一套停車點搜尋計算，但不寫回案件（不影響模擬狀態）
     let pk = inc.pk;
-    if (!pk && typeof parkArms === 'function') {
+    if (!pk) {
       pk = parkArms(inc);
       inc.pk = undefined;
     }
@@ -101,7 +101,7 @@ function scPolFleet(inc, d, role) {
 function scPolice(inc, g, d, c, X, Y, cx, cy) {
   if (!(inc.pol === 2 || d.police) || c < 12) return;
   const ppm = scPpm(c);
-  const role = typeof polRoleOf === 'function' ? polRoleOf(inc) : d.tac ? 'tac' : d.road ? 'traffic' : '';
+  const role = polRoleOf(inc);
   // 警用車輛：依真實車長車寬（巡邏車 4.7×1.85m、SUV 警車 4.9×1.95m、特勤廂型 5.5×2.05m、警用機車 2.15×0.88m）停在固定車位；各車閃燈模式不同
   const side = _scOnMap ? 0.14 : 0.22,
     hwy = d.z === 'hiway'; // 國道案件：國道警察塗裝

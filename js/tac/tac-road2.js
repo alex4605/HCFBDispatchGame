@@ -119,7 +119,7 @@ function tacRdQueue(inc, B) {
         (rd.qL >= 1000 ? (rd.qL / 1000).toFixed(1) + ' 公里' : rd.qL + ' 公尺') +
         '，陸續有民眾來電抱怨塞車；可以的話先開放部分車道。',
     );
-    if (typeof pubAdd === 'function' && !inc.train) pubAdd(-0.3, '車禍封路塞車');
+    if (!inc.train) pubAdd(-0.3, '車禍封路塞車');
   }
 }
 
@@ -194,10 +194,7 @@ function tacRoadTow(inc, B, auto) {
   if (rd.tow) return '拖吊車已經請了';
   rd.tow = 1;
   const hw = incHwy(inc);
-  rd.towT = Math.round(
-    (hw ? 120 + 80 * tacRdRng(rd) : 90 + 60 * tacRdRng(rd)) *
-      (typeof syncMult === 'function' ? syncMult(hw ? 'fwb' : 'pol') : 1),
-  );
+  rd.towT = Math.round((hw ? 120 + 80 * tacRdRng(rd) : 90 + 60 * tacRdRng(rd)) * syncMult(hw ? 'fwb' : 'pol'));
   radio(
     inc,
     CC_CALLSIGN,
@@ -233,7 +230,7 @@ function tacRdTowStep(inc, B) {
   } else if (rd.tow === 2 && --rd.towW <= 0) {
     rd.tow = 3;
     radio(inc, '拖吊', '事故車都已拖離，作業車道可以清掃後開放。');
-    if (typeof syncOp === 'function') syncOp(incHwy(inc) ? 'fwb' : 'pol');
+    syncOp(incHwy(inc) ? 'fwb' : 'pol');
   }
 }
 
@@ -242,7 +239,7 @@ function tacRdTowStep(inc, B) {
 function tacRdFwbInit(inc, B) {
   const rd = B.traf.rd;
   if (!incHwy(inc) || rd.tma) return;
-  const m = typeof syncMult === 'function' ? syncMult('fwb') : 1;
+  const m = syncMult('fwb');
   rd.tma = 1;
   rd.tmaT = Math.round((70 + 50 * tacRdRng(rd)) * m);
   rd.cmsT = Math.round(rd.tmaT * 0.4);
@@ -264,7 +261,7 @@ function tacRdFwbStep(inc, B) {
       '防撞緩衝車到場，停在作業區上游擔任屏障' + (blk ? '；' + blk.cs + ' 可以撤離屏障位置回去作業。' : '。'),
     );
     if (blk && rd.pos[blk.id] && !rd.pos[blk.id].man) delete rd.pos[blk.id]; // 交回自動配置
-    if (typeof syncOp === 'function') syncOp('fwb');
+    syncOp('fwb');
   }
 }
 
@@ -276,5 +273,5 @@ function tacRoadStep2(inc, B) {
   tacRdQueue(inc, B);
   tacRdTowStep(inc, B);
   tacRdFwbStep(inc, B);
-  if (typeof tacRoadStep3 === 'function') tacRoadStep3(inc, B);
+  tacRoadStep3(inc, B);
 }

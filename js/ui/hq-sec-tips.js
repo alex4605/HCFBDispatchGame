@@ -137,7 +137,7 @@ const SEC_LORE = {
  * 交接漣漪（legacyShift）越高，「老局長」越少被提起
  */
 function secLegacySay() {
-  if ((S.day | 0) <= 35 || S.day % 5 || typeof legacyActs !== 'function') return '';
+  if ((S.day | 0) <= 35 || S.day % 5) return '';
   const a = legacyActs(),
     sh = legacyShift(a),
     c = [];
@@ -163,7 +163,6 @@ function secLegacySay() {
  * 依交接漣漪與玩家作為決定說法，讓玩家留下的痕跡被說出來
  */
 function secEpilogueLines() {
-  if (typeof legacyActs !== 'function') return [];
   const a = legacyActs(),
     sh = legacyShift(a),
     out = !!(S.term && S.term.out),
@@ -191,18 +190,16 @@ function secEpilogueLines() {
 
 /** 連任時主秘的話（任期屆滿獲續聘） */
 function secTermRenewSay() {
-  if (typeof uiToast === 'function')
-    uiToast(
-      '主任秘書',
-      '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
-      'ok',
-      12000,
-    );
+  uiToast(
+    '主任秘書',
+    '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
+    'ok',
+    12000,
+  );
 }
 
 /** 局長信箱（老局長任內設立）：隊員寫給局長的信，依目前狀態產生（見 src/ui/mailbox.ts） */
 function secMailHTML() {
-  if (typeof mailLetters !== 'function') return '';
   const L = mailLetters();
   if (!L.length) return '';
   const ic = { ask: '✉️', thanks: '💌', worry: '⚠️', old: '🎣' };
@@ -242,13 +239,12 @@ function secLoreTacFirst() {
   } catch {
     return;
   }
-  if (typeof uiToast === 'function')
-    uiToast(
-      '主任秘書',
-      '無線電剛傳出「局長在線上」，勤指中心好幾個人笑了出來。看來港都的傳統，要延續下去了。',
-      'ok',
-      9000,
-    );
+  uiToast(
+    '主任秘書',
+    '無線電剛傳出「局長在線上」，勤指中心好幾個人笑了出來。看來港都的傳統，要延續下去了。',
+    'ok',
+    9000,
+  );
 }
 
 /** 「下一則」按了幾次（與日數相加決定顯示哪一則） */
@@ -257,7 +253,7 @@ let SEC_TIP_OFF = 0;
 /** 主任秘書這次要說的話：有待辦先提醒，沒事就分享 Tip */
 function secChiefSay() {
   if (S.money < 0) return { h: '局長，經費已經是赤字了，會計人事室那邊請您先看一下支出。', tip: false };
-  const lod = typeof lodPending === 'function' ? lodPending() : 0;
+  const lod = lodPending();
   if (lod)
     return {
       h: '局長，督察室有 <b class="mono">' + lod + '</b> 件因公傷亡案等您處理，逾期議會和媒體都會追問。',
@@ -266,9 +262,9 @@ function secChiefSay() {
   const C = S.council;
   if (C && C.cur && !C.cur.ans && S.day <= C.cur.due)
     return { h: '局長，議會這週的質詢還沒回覆，請到災害管理科看一下，逾期會被當成低調帶過。', tip: false };
-  const sg = typeof stageChiefSay === 'function' ? stageChiefSay() : '';
+  const sg = stageChiefSay();
   if (sg) return { h: esc(sg), tip: false };
-  const th = typeof termChiefHint === 'function' ? termChiefHint() : '';
+  const th = termChiefHint();
   if (th) return { h: th, tip: false };
   const dons = (S.donations || []).length;
   if (dons)

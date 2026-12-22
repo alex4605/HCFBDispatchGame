@@ -20,11 +20,7 @@ function tacTopHTML(inc) {
       : '');
   return (
     '<b class="tt">' +
-    (inc.drill
-      ? '🪖 演習指揮'
-      : typeof tacIsHistoric === 'function' && tacIsHistoric(inc, B)
-        ? '🏛 歷史性案件'
-        : '⚔ 戰術指揮') +
+    (inc.drill ? '🪖 演習指揮' : tacIsHistoric(inc, B) ? '🏛 歷史性案件' : '⚔ 戰術指揮') +
     '</b>' +
     '<span class="tadr" title="' +
     esc((inc.nm || KIND[inc.k].n) + ' · ' + inc.addr) +
@@ -146,8 +142,8 @@ function tacWarnHTML(inc) {
 }
 /** @param {Incident} inc */
 function tacSideHTML(inc) {
-  if (inc.hist && inc.hist.view === 'ov' && typeof tacHistSideHTML === 'function') return tacHistSideHTML(inc);
-  if (inc.hist && inc.hist.view === 'stn' && typeof tacHistStnSideHTML === 'function') return tacHistStnSideHTML(inc);
+  if (inc.hist && inc.hist.view === 'ov') return tacHistSideHTML(inc);
+  if (inc.hist && inc.hist.view === 'stn') return tacHistStnSideHTML(inc);
   const B = inc.tac,
     L = tacCapAll(inc, B),
     used = B.sq.filter((q) => q.line).length;
@@ -155,7 +151,7 @@ function tacSideHTML(inc) {
   for (const x of B.cells) if (x.ty === 'room' && x.sl < 1) unk++;
   let sumH = 0;
   for (const x of B.cells) sumH += x.h;
-  if (typeof tacRoofSumH === 'function') sumH += tacRoofSumH(B).sumH;
+  sumH += tacRoofSumH(B).sumH;
   const rit = B.sq.filter((q) => q.task === 'rit' || q.task === 'ritgo').map((q) => q.cs);
   // 精簡概況：一行
   const nf = tacNoFire(B),
@@ -228,7 +224,7 @@ function tacSideHTML(inc) {
     c12 = chip('現場', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('夾困', pn + ' 處', 'var(--amb)');
   } else c12 = chip('位置', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('狀態', '處置中');
   let h =
-    (typeof tacHistBannerHTML === 'function' ? tacHistBannerHTML(inc, B) : '') +
+    tacHistBannerHTML(inc, B) +
     '<div class="tstat">' +
     c12 +
     (B.psych
@@ -326,7 +322,7 @@ function tacSideHTML(inc) {
             ? '前往中 ' + tacRS(inc.epaT)
             : '<b style="color:var(--grn)">已到場</b>',
     );
-    if (inc.epa > 0 && typeof portraitEpaHTML === 'function') h += portraitEpaHTML(inc, B, { compact: 1 });
+    if (inc.epa > 0) h += portraitEpaHTML(inc, B, { compact: 1 });
     if (B.wind && !tacCbOn(B)) h += rw('風向', B.wind.nm);
     h += tacCbHTML(inc, B);
     h += '</div>';
@@ -449,11 +445,10 @@ function tacSideHTML(inc) {
   }
   sh += tacSysHTML(B);
   sh += tacSdbHTML(B);
-  if (typeof tacTcertHTML === 'function') sh += tacTcertHTML(B);
+  sh += tacTcertHTML(B);
   const chkDoa = !!(B.chk && tacCel(B, B.chk.f, B.chk.c).doa);
-  if (chkDoa && typeof portraitDoaHTML === 'function') sh += portraitDoaHTML(inc, { compact: 1 });
-  else if (B.sc && (B.sc.k === 'forced' || B.sc.k === 'odor') && typeof portraitForcedWitnessHTML === 'function')
-    sh += portraitForcedWitnessHTML(inc, B, { compact: 1 });
+  if (chkDoa) sh += portraitDoaHTML(inc, { compact: 1 });
+  else if (B.sc && (B.sc.k === 'forced' || B.sc.k === 'odor')) sh += portraitForcedWitnessHTML(inc, B, { compact: 1 });
   sh += tacScStructHTML(inc, B);
   if (B.lift)
     sh +=

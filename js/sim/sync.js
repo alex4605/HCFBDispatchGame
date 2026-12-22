@@ -132,7 +132,7 @@ function syncDrill(k) {
   if (!Q.ok) return false;
   const g = S.sync[k];
   S.money -= Q.cost;
-  if (typeof acctLog === 'function') acctLog('drill', -Q.cost);
+  acctLog('drill', -Q.cost);
   g.drill = S.day;
   g.last = S.day;
   g.v = Math.min(100, g.v + SYNC_DRILL.gain);

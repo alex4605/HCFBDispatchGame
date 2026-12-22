@@ -72,7 +72,7 @@ function tacSc4Step(inc, B, dt) {
           tacEvt(inc, B, 'danger', '二次崩塌', 1);
           for (const q of B.sq)
             if (tacIn(q) && !q.down && tg.some((x) => x.f === q.f && x.c === q.c)) {
-              const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+              const hm = tacHelmetDmgMult(q);
               q.hp -= 0.3 * hm;
               if (q.hp < 0.3) tacDown(inc, B, q, '二次崩塌');
             }
@@ -186,7 +186,7 @@ function tacSc4Task(inc, B, q, k, cl, dt) {
     }
     cl.h = Math.max(0, cl.h - dt * 0.03 * (cl.k === 'ebox' ? 1.5 : cl.rfKind === 'solar' ? 1.6 : 1));
     cl.co2T = S.t + 6;
-    if (rng() < dt * 0.05) tacSay(q, 'attack');
+    if (rng() < dt * 0.05) tacSay(q, 'attack', B);
     return;
   }
   if (k === 'clear') {

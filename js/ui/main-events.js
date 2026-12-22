@@ -67,6 +67,7 @@ const MAIN_CLICK = [
   'stnv',
   'tctab',
   'depotx',
+  'depotauto',
   'cert',
   'emsx',
   'newst',
@@ -129,19 +130,19 @@ const MAIN_CLICK_SEL = MAIN_CLICK.map((k) => '[data-' + k + ']').join(',') + ',#
  */
 function handleHqClick(D) {
   if (D.cwk) {
-    if (typeof councilAnswer === 'function') councilAnswer(D.cwk, false);
+    councilAnswer(D.cwk, false);
     dirty();
     ui();
     return true;
   }
   if (D.spbud) {
-    if (typeof spbRequest === 'function') spbRequest();
+    spbRequest();
     dirty();
     ui();
     return true;
   }
   if (D.optog) {
-    if (typeof opinionToggle === 'function') opinionToggle();
+    opinionToggle();
     return true;
   }
   if (D.opfocus) {
@@ -166,6 +167,12 @@ function handleHqClick(D) {
   if (D.depotx) {
     const e = depotExpand();
     msg = e || '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[S.depotBuild.lv].bays + ' 個';
+    dirty();
+    ui();
+    return true;
+  }
+  if (D.depotauto) {
+    depotAutoSet(D.depotauto);
     dirty();
     ui();
     return true;
@@ -195,7 +202,7 @@ function handleHqClick(D) {
     const [tb, sub] = String(D.hqtab).split(':');
     // 證照與 EMT-P 已移到訓練中心
     if (tb === 'train') {
-      if (typeof emsTreeOn !== 'undefined' && emsTreeOn && typeof emsTreeClose === 'function') emsTreeClose();
+      if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
       tcOpen(D.cert);
       if (isMob()) setMobTab('detail');
       return true;
@@ -206,7 +213,7 @@ function handleHqClick(D) {
     if (tb === 'rescue' && typeof hqRescTab !== 'undefined')
       hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
     hqLastBuy = null;
-    if (typeof emsTreeOn !== 'undefined' && emsTreeOn && typeof emsTreeClose === 'function') emsTreeClose();
+    if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
     dirty();
     ui();
     return true;
@@ -228,7 +235,7 @@ function handleHqClick(D) {
     const id = Number(sid);
     if (op === 'add') {
       const m = emsFuAdd(id);
-      if (typeof uiToast === 'function') uiToast('個案追蹤', m, 'info');
+      uiToast('個案追蹤', m, 'info');
     } else emsFuDel(id);
     dirty();
     ui();
@@ -248,35 +255,35 @@ function handleHqClick(D) {
     return true;
   }
   if (D.emstree) {
-    if (D.emstree === 'open' && typeof emsTreeOpen === 'function') emsTreeOpen();
-    else if (typeof emsTreeAct === 'function' && emsTreeAct(D.emstree)) return true;
-    else if (typeof emsTreeClose === 'function') emsTreeClose();
+    if (D.emstree === 'open') emsTreeOpen();
+    else if (emsTreeAct(D.emstree)) return true;
+    else emsTreeClose();
     return true;
   }
   if (D.emsnode) {
     if (typeof emsTreeSel !== 'undefined') emsTreeSel = D.emsnode;
-    if (typeof emsTreeRender === 'function') emsTreeRender();
+    emsTreeRender();
     return true;
   }
   if (D.hrpol) {
     const [k, v] = String(D.hrpol).split(':');
-    if (typeof hrSetPolicy === 'function') hrSetPolicy(k, v);
+    hrSetPolicy(k, v);
     dirty();
     ui();
     return true;
   }
   if (D.emstrain !== undefined) {
-    if (typeof emsSkillSetTrain === 'function') emsSkillSetTrain(Number(D.emstrain));
+    emsSkillSetTrain(Number(D.emstrain));
     dirty();
     ui();
     return true;
   }
   if (D.emsunlock) {
-    if (typeof emsProtoUnlock === 'function') {
+    {
       const err = emsProtoUnlock(D.emsunlock);
       if (err) msg = err;
     }
-    if (typeof emsTreeRender === 'function') emsTreeRender();
+    emsTreeRender();
     dirty();
     ui();
     return true;
@@ -289,14 +296,14 @@ function handleHqClick(D) {
   }
   if (D.lodstart) {
     const [id, mode] = String(D.lodstart).split(':');
-    if (typeof lodStartInv === 'function') lodStartInv(+id, /** @type {'int' | 'ext'} */ (mode));
+    lodStartInv(+id, /** @type {'int' | 'ext'} */ (mode));
     dirty();
     ui();
     return true;
   }
   if (D.loddec) {
     const [id, key] = String(D.loddec).split(':');
-    if (typeof lodDecide === 'function') lodDecide(+id, key);
+    lodDecide(+id, key);
     dirty();
     ui();
     return true;
@@ -318,7 +325,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.strep) {
-    if (typeof statsOpenRep === 'function') statsOpenRep(+D.strep);
+    statsOpenRep(+D.strep);
     dirty();
     ui();
     return true;
@@ -363,20 +370,20 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civsub) {
-    if (typeof civEnsure === 'function') civEnsure().ui.sub = D.civsub;
+    civEnsure().ui.sub = D.civsub;
     dirty();
     ui();
     return true;
   }
   if (D.civsec) {
-    if (typeof civEnsure === 'function') civEnsure().ui.sec = D.civsec;
+    civEnsure().ui.sec = D.civsec;
     dirty();
     ui();
     return true;
   }
   if (D.civtr) {
     const [secK, trK] = String(D.civtr).split(':');
-    if (typeof civRunTrain === 'function') {
+    {
       const err = civRunTrain(secK, trK);
       if (err) msg = err;
     }
@@ -386,7 +393,7 @@ function handleHqClick(D) {
   }
   if (D.civact) {
     const [secK, actK] = String(D.civact).split(':');
-    if (typeof civRunAct === 'function') {
+    {
       const err = civRunAct(secK, actK);
       if (err) msg = err;
     }
@@ -395,7 +402,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civcr) {
-    if (typeof civDecideCrisis === 'function') {
+    {
       const err = civDecideCrisis(D.civcr);
       if (err) msg = err;
     }
@@ -404,7 +411,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civproj) {
-    if (typeof civRunProj === 'function') {
+    {
       const err = civRunProj(D.civproj);
       if (err) msg = err;
     }
@@ -413,7 +420,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civmode) {
-    if (typeof civChiefSetMode === 'function') {
+    {
       const err = civChiefSetMode(D.civmode);
       if (err) msg = err;
     }
@@ -422,7 +429,7 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civres) {
-    if (typeof civChiefSetReserve === 'function') {
+    {
       const err = civChiefSetReserve(+D.civres);
       if (err) msg = err;
     }
@@ -431,10 +438,10 @@ function handleHqClick(D) {
     return true;
   }
   if (D.civchief) {
-    if (D.civchief === 'exec' && typeof civChiefExec === 'function') {
+    if (D.civchief === 'exec') {
       const err = civChiefExec(false);
       if (err) msg = err;
-    } else if (D.civchief === 'crisis' && typeof civChiefToggleCrisis === 'function') {
+    } else if (D.civchief === 'crisis') {
       civChiefToggleCrisis();
     }
     dirty();
@@ -482,13 +489,13 @@ function handleHqClick(D) {
   }
   if (D.sdgo) {
     const [k2, l2] = String(D.sdgo).split(':');
-    const er = sdaySchedule(k2, +l2, true);
+    const er = sdaySchedule(k2, l2 === 'c' ? 'c' : +l2, true);
     if (er) msg = er;
     dirty();
     ui();
     return true;
   }
-  if (D.hlaunch && typeof tacHistLaunchScenario === 'function') {
+  if (D.hlaunch) {
     const er = tacHistLaunchScenario(D.hlaunch);
     if (er) msg = er;
     dirty();
@@ -510,11 +517,11 @@ function handleHqClick(D) {
     return true;
   }
   if (D.doncfg) {
-    if (typeof garageOpen === 'function') garageOpen({ mode: 'donate', donId: +D.doncfg });
+    garageOpen({ mode: 'donate', donId: +D.doncfg });
     return true;
   }
   if (D.donrej) {
-    if (typeof econRejectDonation === 'function') econRejectDonation(+D.donrej);
+    econRejectDonation(+D.donrej);
     if (hqSecOpenId === +D.donrej) hqSecOpenId = null;
     dirty();
     ui();
@@ -572,8 +579,8 @@ function handleHqClick(D) {
   }
   if (D.garage) {
     hqLastBuy = null;
-    if (typeof emsTreeOn !== 'undefined' && emsTreeOn && typeof emsTreeClose === 'function') emsTreeClose();
-    if (typeof garageOpen === 'function') {
+    if (typeof emsTreeOn !== 'undefined' && emsTreeOn) emsTreeClose();
+    {
       const [k, v] = String(D.garage).split(':');
       if (k === 'u') garageOpen({ unitId: +v });
       else if (k === 'tpl') garageOpen({ mode: 'tpl', cls: v || '11' });
@@ -582,32 +589,32 @@ function handleHqClick(D) {
     return true;
   }
   if (D.syncdrill) {
-    if (typeof syncDrill === 'function') syncDrill(D.syncdrill);
+    syncDrill(D.syncdrill);
     dirty();
     ui();
     return true;
   }
   if (D.stage) {
-    if (typeof stageAct === 'function') stageAct(D.stage);
+    stageAct(D.stage);
     dirty();
     ui();
     return true;
   }
   if (D.sectip) {
-    if (typeof secTipNext === 'function') secTipNext();
+    secTipNext();
     dirty();
     ui();
     return true;
   }
   if (D.pubspk !== undefined) {
-    if (typeof pubSetSpk === 'function') pubSetSpk(D.pubspk);
+    pubSetSpk(D.pubspk);
     dirty();
     ui();
     return true;
   }
   if (D.hrplan) {
     const [k, v] = String(D.hrplan).split(':');
-    if (typeof hrSetPlan === 'function') hrSetPlan(k, v);
+    hrSetPlan(k, v);
     dirty();
     ui();
     return true;
@@ -615,9 +622,7 @@ function handleHqClick(D) {
   if (D.buy) {
     const c = D.buy;
     const tplExtra =
-      typeof vehSupports === 'function' && vehSupports(c) && VEH_STORE.autoApply[c]
-        ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c))
-        : 0;
+      vehSupports(c) && VEH_STORE.autoApply[c] ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c)) : 0;
     const totP = CODE[c].c + tplExtra;
     if (shopOK(shopSt) && shopList(shopSt).some((g) => g[1].includes(c)) && S.money >= totP) {
       S.money -= totP;
@@ -626,9 +631,9 @@ function handleHqClick(D) {
       hqLastBuy = u.id;
       // 輿情用：新車交車打卡文
       S.opNew = { k: 'veh', day: S.day, t: S.t, cs: u.cs, n: CODE[c].n, st: SPOT[shopSt].n };
-      if (typeof hrMoraleEv === 'function') hrMoraleEv(1, '新車到位');
+      hrMoraleEv(1, '新車到位');
       msg = '已增購 ' + u.cs + '（' + CODE[c].n + '，-' + fmtMoney(totP) + '）';
-      if (typeof hrWant === 'function' && S.hr && S.hr.st[shopSt]) {
+      if (S.hr && S.hr.st[shopSt]) {
         const gap = hrWant(shopSt) - S.hr.st[shopSt].auth;
         if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請至人事室送議會增員';
       }
@@ -645,7 +650,7 @@ function handleHqClick(D) {
       const i = S.nst++;
       // 基本配車依車輛模板（開啟自動套用者）交車；鄉間分隊另配越野警備車，其餘車輛由局庫增購或待民間捐贈充實
       for (const c of econNewStationCodes(i)) addU(i, c, true);
-      if (typeof hrOnNewStation === 'function') hrOnNewStation(i);
+      hrOnNewStation(i);
       // 輿情用：新分隊開幕打卡文
       S.opNew = { k: 'stn', day: S.day, t: S.t, cs: '', n: '', st: SPOT[i].n };
       const nb = mcvBrigades();

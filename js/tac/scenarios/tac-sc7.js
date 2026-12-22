@@ -530,7 +530,7 @@ function tacSc7Step(inc, B, dt) {
       E.pol = inc.pol;
       // 爆裂物拆解由刑事局防爆小組（隨警方出動）執行：警方未到場前只能偵檢、劃設管制區與疏導
       if (inc.pol < 2) {
-        if (inc.pol === 0 && typeof callPol === 'function') callPol(inc);
+        if (inc.pol === 0) callPol(inc);
         if (!(E.polW > S.t)) {
           E.polW = S.t + 25;
           radio(

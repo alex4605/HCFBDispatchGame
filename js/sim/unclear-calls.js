@@ -45,7 +45,7 @@ function unclearLog(inc, d, add) {
   const pm = inc.pm;
   const rel = pm.kidRel || '阿嬤';
   const M = pm.cc !== undefined ? MED[pm.cc] : null;
-  if (typeof nsLog === 'function' && nsLog(inc, d, add)) return;
+  if (nsLog(inc, d, add)) return;
   if (d.call === 'kid' || d.call === 'kidU') {
     const age = 5 + Math.floor(rng() * 5);
     const U = d.call === 'kidU';
@@ -160,7 +160,7 @@ function unclearCallback(inc) {
   const T = Math.max(0.5, S.t - inc.t0);
   const log = (s) => inc.log.push({ w: '台', s, t: T });
   const M = pm.cc !== undefined ? MED[pm.cc] : null;
-  const nsR = typeof nsCallback === 'function' ? nsCallback(inc) : null;
+  const nsR = nsCallback(inc);
   if (nsR) return nsR;
   if (d.call === 'kid' || d.call === 'kidU') {
     if (rng() < 0.55) {
@@ -216,7 +216,7 @@ function unkResolveCall(inc) {
     const gi = inc.need.findIndex((g) => g.k === 'ems');
     if (gi >= 0) inc.need[gi] = mkGroup('ems', inc.need[gi].n, 1, inc.need[gi].items);
   }
-  if (typeof evalNurseTriage === 'function') evalNurseTriage(inc);
+  evalNurseTriage(inc);
   return true;
 }
 

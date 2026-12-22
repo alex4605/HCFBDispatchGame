@@ -2,10 +2,7 @@
 'use strict';
 // 1) 執勤戰情室（stats）：案件影像牆＋GIS 熱區沙盤＋AAR 覆盤區
 function drawDeptStats(g, W, H, t) {
-  const st =
-    typeof statsEnsure === 'function'
-      ? statsEnsure()
-      : { tot: { ok: 0, fail: 0, arrN: 0, arrSum: 0 }, heat: [], hist: [] };
+  const st = statsEnsure();
   const T = st.tot || { ok: 0, fail: 0, arrN: 0, arrSum: 0 };
   const total = T.ok + T.fail;
   const rate = total ? Math.round((T.ok / total) * 100) : 100;
@@ -219,8 +216,8 @@ function drawDeptStats(g, W, H, t) {
 function drawDeptSec(g, W, H, t) {
   const dons = S.donations || [];
   const done = S.donDone || [];
-  const donCh = typeof econDonChance === 'function' ? Math.round(econDonChance() * 100) : 0;
-  const hasSave = typeof saveNewest === 'function' && !!saveNewest();
+  const donCh = Math.round(econDonChance() * 100);
+  const hasSave = !!saveNewest();
   const nd = dons.length;
   hqDeptShell(g, W, H, {
     accent: nd ? '#e9a13b' : '#7db3e8',
@@ -417,7 +414,7 @@ function hqSecOffice(g, x, w, t) {
 
 // 3) 會計室（acct）：金庫＋出納櫃台點鈔＋理賠／預算會議
 function drawDeptAcct(g, W, H, t) {
-  const nextBud = typeof econDailyBudget === 'function' ? econDailyBudget(S.day + 1, S.rep, S.nst) : 0;
+  const nextBud = econDailyBudget(S.day + 1, S.rep, S.nst);
   const crashN = (S.crashLog || []).length;
   const lowMoney = S.money < 300; // 單位：萬元（約一日預算）
   hqDeptShell(g, W, H, {
@@ -575,12 +572,9 @@ function drawDeptAcct(g, W, H, t) {
 
 // 4) 民力運用科（civil）：義消大隊部（態勢白板、裝備櫃、訓練墊、會議／表揚區）
 function drawDeptCivil(g, W, H, t) {
-  const gs =
-    typeof hqGearStore === 'function'
-      ? hqGearStore().fire
-      : { helmet: 'en443', suit: 'en469', boots: 'f2a', pass: 'std', ldv: 'vol_none' };
-  const cg = typeof civGlobalMetrics === 'function' ? civGlobalMetrics() : null;
-  const c = typeof civEnsure === 'function' ? civEnsure() : null;
+  const gs = hqGearStore().fire;
+  const cg = civGlobalMetrics();
+  const c = civEnsure();
   const cr = c && c.crisis,
     def = cr && typeof CIV_CRISES !== 'undefined' ? CIV_CRISES[cr.type] : null,
     good = !!(def && def.good),
@@ -796,7 +790,6 @@ function drawDeptCivil(g, W, H, t) {
 /** 今天的局長信箱（畫面每一幀都要用，每天、每次士氣或經費變動才重算） */
 let HQ_MAIL_C = { key: '', v: /** @type {any[]} */ ([]) };
 function hqMailToday() {
-  if (typeof mailLetters !== 'function') return [];
   const key = S.day + '|' + S.money + '|' + (S.hr ? Math.round(S.hr.morale || 0) : 0);
   if (HQ_MAIL_C.key !== key) HQ_MAIL_C = { key, v: mailLetters() };
   return HQ_MAIL_C.v;
@@ -809,7 +802,7 @@ function drawHQDeptView(tab) {
   const CW = cv.clientWidth || 340;
   const s = Math.max(1, Math.min(1.35, CW / 270));
   // 下方再接一條科室辦公區（Cubicle 與日常）
-  const OH = typeof drawHQOffice === 'function' ? HQ_OFF_H : 0;
+  const OH = HQ_OFF_H;
   const CH = Math.round((196 + OH) * s);
   if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
   const W = CW / s,
@@ -825,6 +818,7 @@ function drawHQDeptView(tab) {
   if (!g) return;
   g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
+  HQ_SPK = [];
   if (tab === 'stats' || (tab === 'insp' && typeof inspSub !== 'undefined' && inspSub === 'stats'))
     drawDeptStats(g, W, H, t);
   else if (tab === 'sec') drawDeptSec(g, W, H, t);
@@ -832,8 +826,7 @@ function drawHQDeptView(tab) {
   else if (tab === 'civil') drawDeptCivil(g, W, H, t);
   else if (tab === 'ems') drawDeptEms(g, W, H, t);
   else if (tab === 'rescue') {
-    if (typeof hqRescTab !== 'undefined' && hqRescTab === 'gear' && typeof drawDeptGear === 'function')
-      drawDeptGear(g, W, H, t);
+    if (typeof hqRescTab !== 'undefined' && hqRescTab === 'gear') drawDeptGear(g, W, H, t);
     else drawDeptRescue(g, W, H, t);
   } else if (tab === 'prev' || tab === 'haz' || tab === 'fi') drawDeptPrev(g, W, H, t);
   else if (tab === 'insp') drawDeptInsp(g, W, H, t);
@@ -841,5 +834,8 @@ function drawHQDeptView(tab) {
   if (OH) {
     g.translate(0, H);
     drawHQOffice(g, W, tab === 'haz' || tab === 'fi' ? 'prev' : tab, t);
+    g.setTransform(d, 0, 0, d, 0, 0);
   }
+  hqDrawTalk(g, W, H, tab === 'haz' || tab === 'fi' ? 'prev' : tab, d, t);
+  HQ_SPK = null;
 }

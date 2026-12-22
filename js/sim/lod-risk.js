@@ -97,12 +97,11 @@ function lodRiskMult(inc, cat, u) {
   for (const g of inc.need || []) n += g.n || 0;
   let m = cat === 'ems' || cat === 'emsViol' ? 1 : 0.5 + 0.2 * Math.min(10, n);
   let cut = 0;
-  if (typeof certFrac === 'function' && typeof certOpened === 'function')
-    for (const [id, w] of R.cert) if (certOpened(id)) cut += w * certFrac(id, u.si);
+  for (const [id, w] of R.cert) if (certOpened(id)) cut += w * certFrac(id, u.si);
   m *= 1 - Math.min(0.5, cut);
-  const H = typeof hrEnsure === 'function' ? hrEnsure() : null;
+  const H = hrEnsure();
   if (H && H.morale < 50) m *= 1 + (50 - H.morale) / 50; // 士氣低落、精神不集中
-  const fat = typeof hrWeekHours === 'function' ? Math.max(0, hrWeekHours() - HR_FAT_WK) : 0;
+  const fat = Math.max(0, hrWeekHours() - HR_FAT_WK);
   m *= 1 + fat / 40;
   if (cat === 'fire' && S.gear && S.gear.fire && S.gear.fire.suit === 'std') m *= 1.2;
   return m;
@@ -110,7 +109,7 @@ function lodRiskMult(inc, cat, u) {
 
 /** 結案時抽一次職災（AI 處理的案件） */
 function lodRiskClose(inc) {
-  if (!inc || inc.tac || inc.train || inc.drill || typeof lodRegister !== 'function') return null;
+  if (!inc || inc.tac || inc.train || inc.drill) return null;
   const cat = lodRiskCat(inc);
   if (!cat) return null;
   const u = lodRiskUnit(inc, cat);
@@ -120,7 +119,7 @@ function lodRiskClose(inc) {
   const dead = R.die > 0 && rng() < R.die;
   const why = pick(dead ? R.lodd : R.inj);
   // 高士氣：部分受傷是為了保護民眾（民意上升、網路聲援）
-  const guard = !dead && typeof hrMoodGuard === 'function' ? hrMoodGuard(inc, cat) : null;
+  const guard = !dead ? hrMoodGuard(inc, cat) : null;
   return lodRiskHit(inc, u, dead ? 'lodd' : 'injury', guard || why);
 }
 
@@ -142,14 +141,13 @@ function lodRiskHit(inc, u, kind, why) {
     repLose(4);
     msg = '⚫ 因公死亡：' + u.cs + ' 隊員' + why + '，送醫不治（評鑑 -4）';
   } else msg = '🩹 因公受傷：' + u.cs + ' 隊員' + why + '，返隊後報停';
-  if (inc && typeof radio === 'function')
-    radio(inc, u.cs, kind === 'injury' ? '隊員' + why + '，已送醫。' : '隊員送醫急救中！');
+  if (inc) radio(inc, u.cs, kind === 'injury' ? '隊員' + why + '，已送醫。' : '隊員送醫急救中！');
   return c;
 }
 
 /** 出勤車禍：嚴重事故車組成員可能受傷，少數因公死亡 */
 function lodRiskCrash(u, severe) {
-  if (!severe || !u || typeof lodRegister !== 'function') return null;
+  if (!severe || !u) return null;
   const r = rng();
   if (r < 0.03) return lodRiskHit(null, u, 'death', '出勤途中發生交通事故');
   if (r < 0.35) return lodRiskHit(null, u, 'injury', '出勤途中發生交通事故受傷');
@@ -158,7 +156,6 @@ function lodRiskCrash(u, severe) {
 
 /** 每日：長期超時勤務與停休命令可能導致執勤猝發疾病（過勞猝死） */
 function lodRiskDaily() {
-  if (typeof hrWeekHours !== 'function' || typeof lodRegister !== 'function') return null;
   const H = hrEnsure();
   const fat = Math.max(0, hrWeekHours() - HR_FAT_WK);
   const p = (fat / 28) * 0.006 + (H.stop ? 0.004 : 0);

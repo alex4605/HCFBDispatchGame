@@ -30,7 +30,7 @@ function econDailyBudget(day, rep, nst) {
   const extraSt = Math.max(0, ((nst != null ? nst : S.nst) | 0) - NST0);
   const stBonus = extraSt * ECON.stBonus;
   const repFac = econRepFactor(rep != null ? rep : S.rep);
-  const civFac = typeof civGlobalMetrics === 'function' ? civGlobalMetrics().budgetMul : 1;
+  const civFac = civGlobalMetrics().budgetMul;
   // 議會審議：評鑑換算的預算還要過議會這關（議會關係 50 → ×1.0；0 → ×0.8；100 → ×1.2）
   const polFac = econPolFactor();
   // 年度預算：去年用多少、施政目標達成多少，今年就編多少（js/sim/term.js 年終考核決定）
@@ -44,7 +44,7 @@ function econDailyBudget(day, rep, nst) {
   const nurse = cc.nurse | 0;
   const upkeep = extraDisp * ECON.ccDispUpkeep + nurse * ECON.ccNurseUpkeep;
   // 分隊廳舍維護與折舊：分隊越多，房子越多要修（保養廠擴建後的維護費也算在這裡）
-  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0) + (typeof depotUpkeep === 'function' ? depotUpkeep() : 0);
+  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0) + depotUpkeep();
   return {
     day: d,
     base,
@@ -181,9 +181,9 @@ function econDonationStations(code) {
 
 /** 捐贈觸發率看民意：市民與企業願不願意捐，看的是消防局在地方上的形象，不是評鑑分數 */
 function econDonChance() {
-  const p = typeof pubGet === 'function' ? pubGet() : 60;
+  const p = pubGet();
   const base = p < 45 ? 0 : p < 55 ? 0.15 : p < 65 ? 0.3 : p < 75 ? 0.45 : p < 85 ? 0.6 : 0.74;
-  const bonus = typeof civGlobalMetrics === 'function' ? civGlobalMetrics().donBonus : 0;
+  const bonus = civGlobalMetrics().donBonus;
   if (base <= 0 && bonus <= 0.04) return 0;
   return Math.max(0, Math.min(0.92, base + bonus));
 }
@@ -355,7 +355,7 @@ function econPickDonation(rep) {
   }
   const pickSt = fixedSt != null ? fixedSt : validSts[0] || 0;
   // 捐贈方參考局內車隊的平均造價：車隊配得越好，捐的車也得跟上規格
-  const prem = typeof econFleetPremium === 'function' ? econFleetPremium() : 1;
+  const prem = econFleetPremium();
   const budget = Math.round(((item.bMin + rng() * (item.bMax - item.bMin)) * prem) / 10) * 10;
   const kindLbl = dKind === 'temple' ? '廟宇善信' : dKind === 'corp' ? '企業公益' : '熱心民眾';
   return {
@@ -403,7 +403,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
   const ev = vehEval(code, cfg);
   if (!ev || !ev.valid) return { ok: false, err: '車輛配置未通過載重／電力／器材櫃檢查' };
   const baseCost = CODE[code].c;
-  const upgCost = typeof vehExtraValue === 'function' ? vehExtraValue(code, ev) : ev.value;
+  const upgCost = vehExtraValue(code, ev);
   const totCost = baseCost + upgCost;
   const copay = Math.max(0, totCost - don.budget);
   if (S.money < copay) return { ok: false, err: '局庫自籌補貼經費不足（需補貼 ' + fmtMoney(copay) + '）' };
@@ -441,7 +441,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
     stLbl +
     (copay > 0 ? '，超出預算部分由局庫自籌 ' + fmtMoney(copay) : '，全額由捐贈預算支應') +
     '！';
-  if (typeof hrMoraleEv === 'function') hrMoraleEv(1.5, '民間捐贈新車');
+  hrMoraleEv(1.5, '民間捐贈新車');
   return { ok: true, unit: u, copay, totCost };
 }
 
@@ -466,11 +466,11 @@ function econStepCrash(u, dt) {
   if (!hot && !warm) return false;
   const cm =
     (u.vstats && u.vstats.crashMult != null ? u.vstats.crashMult : 1) *
-    (typeof sdayCrashFactor === 'function' ? sdayCrashFactor(u) : 1) *
-    (typeof trafficCrashFactor === 'function' ? trafficCrashFactor(u) : 1) *
-    (typeof hrCrashMult === 'function' ? hrCrashMult() : 1) *
-    (typeof certCrashMult === 'function' ? certCrashMult() : 1) *
-    (typeof fleetCrashMult === 'function' ? fleetCrashMult(u) : 1);
+    sdayCrashFactor(u) *
+    trafficCrashFactor(u) *
+    hrCrashMult() *
+    certCrashMult() *
+    fleetCrashMult(u);
   const baseRate = hot ? 0.000072 : 0.000034;
   if (rng() < baseRate * cm * dt) {
     econTriggerCrash(u);
@@ -483,7 +483,7 @@ function econTriggerCrash(u) {
   S.crashCd = 210;
   const sevMult = u.vstats && u.vstats.crashSevMult != null ? u.vstats.crashSevMult : 1;
   const severe = rng() < 0.22 * sevMult;
-  const val = typeof vehTotalValue === 'function' ? vehTotalValue(u) : CODE[u.code] ? CODE[u.code].c : 500;
+  const val = vehTotalValue(u);
   // 4 種現實理賠結果（反映對方有無保險、財力與是否出險）
   const r = rng();
   let comp, tier;
@@ -502,7 +502,7 @@ function econTriggerCrash(u) {
   }
 
   // 安全釋放該車原本執行中的案件或公務，避免流程卡死
-  if (typeof caseXCrash === 'function') caseXCrash(u, severe);
+  caseXCrash(u, severe);
   if (u.inc != null) {
     const ic = S.inc.find((x) => x.id === u.inc);
     if (ic) {
@@ -545,7 +545,7 @@ function econTriggerCrash(u) {
   } else {
     u.st = 'oos';
     u.oosT = 180 + Math.round(rng() * 120);
-    if (typeof fleetRepairT === 'function') u.oosT = fleetRepairT(u, u.oosT);
+    u.oosT = fleetRepairT(u, u.oosT);
     u.oosReason = '事故大修';
     if (SPOT[u.si] && SPOT[u.si].x) {
       u.x = SPOT[u.si].x[0];

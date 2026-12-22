@@ -58,11 +58,7 @@ const tacGearing = (B, q) =>
 // 整裝進度 0~1
 function tacGearP(B, q) {
   if (!Number.isFinite(q.rdy)) return 1;
-  const fb = Math.max(
-    1,
-    (typeof tacDressN === 'function' ? tacDressN(B, q) : 4) +
-      (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0),
-  );
+  const fb = Math.max(1, tacDressN(B, q) + (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0));
   const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb);
   return Math.max(0, Math.min(1, 1 - (q.rdy - S.t) / dur));
 }

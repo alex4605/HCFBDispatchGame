@@ -177,8 +177,8 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
         const tp = tacRtfPos(B, bestT);
         R.flashes.push({ f: bestT.f, x: tp[0], y: tp[1], t: 0.75, maxT: 0.75 });
         if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) {
-          if (typeof sfxBreach === 'function') sfxBreach();
-          if (typeof sfxFlashbang === 'function') sfxFlashbang();
+          sfxBreach();
+          sfxFlashbang();
         }
         radio(inc, p.cs, '破門成功！投擲震撼彈突入' + tacNm(B, bestT.f, bestT.c) + '攻堅！');
       }

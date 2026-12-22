@@ -21,36 +21,37 @@ function step0(dt) {
   if (S.t > DAY_LEN * S.day) {
     S.day++;
     // 到場時間 KPI 先結算（影響評鑑與議會關係，進而影響當天撥入的預算）
-    if (typeof kpiDaily === 'function') kpiDaily();
-    if (typeof councilDaily === 'function') councilDaily();
-    if (typeof termDaily === 'function') termDaily();
-    if (typeof syncDaily === 'function') syncDaily();
-    if (typeof depotDaily === 'function') depotDaily();
-    if (typeof econDailyTick === 'function') econDailyTick();
-    if (typeof sdayDaily === 'function') sdayDaily();
-    if (typeof pubDaily === 'function') pubDaily();
-    if (typeof hazDaily === 'function') hazDaily();
-    if (typeof fiDaily === 'function') fiDaily();
-    if (typeof civDaily === 'function') civDaily();
-    if (typeof lodDaily === 'function') lodDaily();
-    if (typeof lodRiskDaily === 'function') lodRiskDaily();
-    if (typeof emsSkillDaily === 'function') emsSkillDaily();
-    if (typeof emsDohDaily === 'function') emsDohDaily();
-    if (typeof emsFuDaily === 'function') emsFuDaily();
-    if (typeof hrDaily === 'function') hrDaily();
-    if (typeof certDaily === 'function') certDaily();
-    if (typeof emsXDaily === 'function') emsXDaily();
-    if (typeof fleetDaily === 'function') fleetDaily();
-    if (typeof statsDaily === 'function') statsDaily();
-    if (typeof stageDaily === 'function') stageDaily();
-    if (typeof saveAuto === 'function') saveAuto();
+    kpiDaily();
+    councilDaily();
+    termDaily();
+    syncDaily();
+    depotDaily();
+    econDailyTick();
+    sdayDaily();
+    pubDaily();
+    hazDaily();
+    fiDaily();
+    civDaily();
+    lodDaily();
+    lodRiskDaily();
+    emsSkillDaily();
+    emsDohDaily();
+    emsFuDaily();
+    hrDaily();
+    certDaily();
+    emsXDaily();
+    fleetDaily();
+    statsDaily();
+    stageDaily();
+    dayRepDaily();
+    saveAuto();
   }
   if (!TRAIN.inc) {
     if (S.crashCd > 0) S.crashCd = Math.max(0, S.crashCd - dt);
     S.donT = (S.donT === undefined ? 105 : S.donT) - dt;
     if (S.donT <= 0) {
       S.donT = 135 + rng() * 75;
-      if (typeof econTryDonate === 'function') econTryDonate(false, false);
+      econTryDonate(false, false);
     }
   }
   if (!TRAIN.inc) S.spawn -= dt;
@@ -63,12 +64,13 @@ function step0(dt) {
     spawnDuty();
     S.dspawn = 130 + rng() * 80;
   }
-  if (typeof sdayStep === 'function') sdayStep(dt);
-  if (typeof caseXStep === 'function') caseXStep();
-  if (typeof hrStep === 'function') hrStep(dt);
-  if (typeof fleetStep === 'function') fleetStep(dt);
-  if (typeof trafficStep === 'function') trafficStep(dt);
-  if (typeof depotTick === 'function') depotTick();
+  sdayStep(dt);
+  caseXStep();
+  hrStep(dt);
+  fleetStep(dt);
+  trafficStep(dt);
+  depotTick();
+  depotAutoStep(dt);
   for (const u of S.units) stepUnit(u, dt);
   if (S.units.some((u) => u.gone)) {
     S.units = S.units.filter((u) => !u.gone);
@@ -76,9 +78,9 @@ function step0(dt) {
     reindex();
   }
   stepDuties(dt);
-  if (typeof hazAuto === 'function') hazAuto();
-  if (typeof stnRtAuto === 'function') stnRtAuto();
-  if (typeof stnDrillTick === 'function') stnDrillTick();
+  hazAuto();
+  stnRtAuto();
+  stnDrillTick();
   if (!TRAIN.inc) mrStep(dt);
   // 玩家在戰術畫面時，由戰略 AI 代理指揮中心；平時若有增聘派遣員／護理師則由指揮中心人力協助
   if (TAC.open) stratAI(dt);
@@ -94,11 +96,11 @@ function stepCC(dt) {
   if (cc.t > 0) return;
   cc.t = cc.disp >= 6 ? 1.6 : cc.disp >= 5 ? 2.1 : cc.disp >= 4 ? 2.8 : cc.disp >= 3 ? 4.5 : cc.disp === 2 ? 7 : 10;
   // 派遣員士氣：倦怠時派遣變慢、只派最低限度；熱忱時較快、預先加派
-  const ccm = typeof ccMorale === 'function' ? ccMorale() : 60;
-  if (typeof ccPaceMult === 'function') cc.t *= ccPaceMult(ccm);
-  let dispDone = 0;
-  const dispMax = cc.disp >= 5 ? 2 : 1;
-  for (const inc of S.inc) {
+  const ccm = ccMorale();
+  cc.t *= ccPaceMult(ccm);
+  // 每席派出一件後要忙一段時間（js/sim/cc-load.js）；滿線時案件排隊，嚴重的先派
+  let free = ccFree();
+  for (const inc of ccOrder()) {
     if (inc.train || !addrKnown(inc)) continue;
     const d = KIND[inc.k];
     // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播急救先鋒，以及生產／外傷線上指導
@@ -119,53 +121,69 @@ function stepCC(dt) {
         inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
       }
     }
-    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（5～6 席可平行處理 2 案）
+    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
     // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
-    const noAuto = (typeof incNoAutoDisp === 'function' && incNoAutoDisp(inc)) || inc.rcHold > S.t;
-    const notifyOk = typeof ccNotifyReady !== 'function' || ccNotifyReady(inc, ccm);
+    const noAuto = incNoAutoDisp(inc) || inc.rcHold > S.t;
+    const notifyOk = ccNotifyReady(inc, ccm);
     if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
       if (d.pow && inc.pow === 0) {
         inc.pow = 1;
         inc.powT = 30 + rng() * 30;
         radio(inc, '受理', '（增聘派遣員）已自動通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
       }
-      if ((d.pol || (typeof polNeedsAuto === 'function' && polNeedsAuto(inc))) && inc.pol === 0) callPol(inc);
+      if ((d.pol || polNeedsAuto(inc)) && inc.pol === 0) callPol(inc);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
-    if (cc.disp > 0 && cc.dispOn && dispDone < dispMax && !noAuto) {
+    if (cc.disp > 0 && cc.dispOn && !noAuto) {
       if (inc.req) answer(inc, true, false);
       if (!onScene(inc).length) {
         const waitTriage = inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.nurseTriage.action && S.t - inc.t0 < 18;
-        if (!waitTriage) {
+        const n0 = ccUnits(inc);
+        if (n0) delete inc.ccHold;
+        if (!waitTriage && free <= 0) {
+          if (!n0 && inc.ccHold === undefined) inc.ccHold = S.t;
+        } else if (!waitTriage) {
           // 玩家自訂過此案類 ARR：自動派遣改依 ARR 初派
-          if (typeof arrCustom === 'function' && arrCustom(arrKey(inc))) {
+          if (arrCustom(arrKey(inc))) {
             arrSend(inc);
             reindex();
           } else if (d.cls === '火警' && !d.wild && !d.road && !(inc.al | 0)) {
-            sendLv(inc, typeof ccFireLv === 'function' ? ccFireLv(inc, ccm) : (inc.calls || 1) >= 4 ? 2 : 1);
+            sendLv(inc, ccFireLv(inc, ccm));
             reindex();
           }
           auto(inc);
           reindex();
-          dispDone++;
+          // 有派出車才佔席（車還在路上的案件不重複計）；沒有車可派就換下一件
+          if (ccUnits(inc) > n0) {
+            ccNoteWait(inc);
+            ccTake(n0 ? CC_JOB_REFILL : ccJobT(), ccm);
+            free--;
+          }
         }
-      } else if (inc.rev && cc.disp >= 2 && (typeof ccRefillOk !== 'function' || ccRefillOk(ccm))) {
+      } else if (free > 0 && inc.rev && cc.disp >= 2 && ccRefillOk(ccm)) {
         const fw = fill(inc, 0);
         if (inc.need.some((g, idx) => fw[idx] < g.n)) {
+          const n0 = ccUnits(inc);
           auto(inc);
           reindex();
-          dispDone++;
+          if (ccUnits(inc) > n0) {
+            ccTake(CC_JOB_REFILL, ccm);
+            free--;
+          }
         }
       }
     }
   }
+  // 有案件在排隊：席位一空就接，不等下一輪
+  if (S.inc.some((x) => x.ccHold !== undefined)) cc.t = Math.min(cc.t, 1.5);
   // 公務勤務：增聘派遣員在案件之後代為指派（保留各分隊應變量，時限將到才不保留）
   if (cc.disp > 0 && cc.dispOn)
     for (const dd of S.duties) {
-      if (dispDone >= dispMax) break;
+      if (free <= 0) break;
       if (!dd.unit && dutyAutoSend(dd, true)) {
         msg = '（增聘派遣員）已指派公務：' + dd.n;
-        dispDone++;
+        ccTake(CC_JOB_DUTY, ccm);
+        free--;
       }
     }
 }
@@ -175,7 +193,7 @@ function stepUnit(u, dt) {
   // 支援外縣市：派出期間不在轄區，時間到返回分隊待命
   if (u.st === 'away') {
     // 有行程階段的支援車隊：整裝、開往邊界、外縣市、返隊（mutual-road.js）
-    if (u.awPh && typeof mrAwayStep === 'function' && mrAwayStep(u, dt)) return;
+    if (u.awPh && mrAwayStep(u, dt)) return;
     u.awayT -= dt;
     if (u.awayT <= 0) {
       u.st = 'idle';
@@ -186,10 +204,10 @@ function stepUnit(u, dt) {
   }
   if (u.st === 'oos') {
     // 保養廠車位滿：排隊中的車報停計時不動（depot.js）
-    if (typeof depotWaiting === 'function' && depotWaiting(u)) return;
+    if (depotWaiting(u)) return;
     u.oosT -= dt;
     if (u.oosT <= 0) {
-      if (u.oosReason === '例行保養' && typeof fleetService === 'function') fleetService(u);
+      if (u.oosReason === '例行保養') fleetService(u);
       u.st = 'idle';
       u.oosT = 0;
       u.oosReason = '';
@@ -199,7 +217,7 @@ function stepUnit(u, dt) {
   if (u.st === 'tx') {
     u.txT = (u.txT || 0) + dt;
     if (!u.path.length || u.txT > 150) {
-      u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+      u.wait = emsHandoverWait(u);
       u.st = 'give';
       u.clean = 1;
       u.txT = 0;
@@ -207,7 +225,7 @@ function stepUnit(u, dt) {
     }
   }
   // 被拖車拖著走的救生艇：跟著拖車移動
-  if ((u.towBy || u.towId) && typeof boatTowStep === 'function' && boatTowStep(u)) return;
+  if ((u.towBy || u.towId) && boatTowStep(u)) return;
   if (u.turn > 0) {
     u.turn -= dt;
     return;
@@ -256,7 +274,7 @@ function stepUnit(u, dt) {
           }
         }
         home(u);
-        if (typeof unitBackFuel === 'function') unitBackFuel(u, null);
+        unitBackFuel(u, null);
       }
     }
     return;
@@ -297,8 +315,8 @@ function stepUnit(u, dt) {
         const g = repGain(d.rep || 2);
         S.score += d.sc || 50;
         msg = '公務完成：' + d.n + '（評鑑 +' + g.toFixed(1) + '）';
-        if (d.haz && typeof hazInspDone === 'function') hazInspDone(d);
-        if (d.fi && typeof fiDutyDone === 'function') fiDutyDone(d);
+        if (d.haz) hazInspDone(d);
+        if (d.fi) fiDutyDone(d);
         // 駐點期間低機率轉成真實案件（煙火灼傷觀眾等），就近成案待派
         if (d.ev && rng() < d.ev[1]) {
           const ni = spawn({
@@ -325,14 +343,11 @@ function stepUnit(u, dt) {
     const t = u.path[0],
       tk = K(t[0], t[1]),
       tc = t[2] ? 4 : kcls(tk, modeOf(u.code)) || (HWL[tk] ? 4 : 2);
-    const sdMul = typeof sdayUnitSlow === 'function' ? sdayUnitSlow(u, tk) : SDS && modeOf(u.code) !== 2 ? SDS[tk] : 1;
-    const trfMul =
-      (typeof trafficUnitSlow === 'function' ? trafficUnitSlow(u, tk) : 1) *
-      (typeof cxRoadSlow === 'function' ? cxRoadSlow(tk) : 1) *
-      (typeof tacRdApproachM === 'function' ? tacRdApproachM(u) : 1);
-    const sigMul = typeof trafficStepSignal === 'function' ? trafficStepSignal(u, tk, dt) : 1;
-    if (sigMul > 0 && typeof econStepCrash === 'function' && econStepCrash(u, dt)) return;
-    if (u.jam === 2 && typeof trafficTryReroute === 'function') trafficTryReroute(u);
+    const sdMul = sdayUnitSlow(u, tk);
+    const trfMul = trafficUnitSlow(u, tk) * cxRoadSlow(tk) * tacRdApproachM(u);
+    const sigMul = trafficStepSignal(u, tk, dt);
+    if (sigMul > 0 && econStepCrash(u, dt)) return;
+    if (u.jam === 2) trafficTryReroute(u);
     const sp = CODE[u.code].s * MULT[tc] * (u.vstats ? u.vstats.speedMult : 1) * sdMul * trfMul * sigMul * dt;
     const dx = t[0] - u.x,
       dy = t[1] - u.y,
@@ -384,11 +399,11 @@ function stepUnit(u, dt) {
           home(u);
         }
       } else if (u.st === 'hosp') {
-        if (typeof emsHospRefuse === 'function' && emsHospRefuse(u)) return;
-        u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+        if (emsHospRefuse(u)) return;
+        u.wait = emsHandoverWait(u);
         u.st = 'give';
       } else if (u.st === 'tx') {
-        u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+        u.wait = emsHandoverWait(u);
         u.st = 'give';
         u.clean = 1;
       } else {
@@ -402,7 +417,7 @@ function stepUnit(u, dt) {
           u.oosAfter = 0;
           return;
         }
-        if (typeof unitGoreOos === 'function' && unitGoreOos(u)) return;
+        if (unitGoreOos(u)) return;
         if (rng() < 0.04) {
           u.st = 'oos';
           u.oosT = 45 + rng() * 45;
@@ -436,13 +451,13 @@ function stepUnit(u, dt) {
       u.st = 'idle';
       crewDown(u);
       u.tank = CODE[u.code].cap || 0;
-      if (typeof unitGoreOos === 'function') unitGoreOos(u);
+      unitGoreOos(u);
     } else if (u.st === 'hosp') {
-      if (typeof emsHospRefuse === 'function' && emsHospRefuse(u)) return;
-      u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+      if (emsHospRefuse(u)) return;
+      u.wait = emsHandoverWait(u);
       u.st = 'give';
     } else if (u.st === 'tx') {
-      u.wait = typeof emsHandoverWait === 'function' ? emsHandoverWait(u) : 9;
+      u.wait = emsHandoverWait(u);
       u.st = 'give';
       u.clean = 1;
     }

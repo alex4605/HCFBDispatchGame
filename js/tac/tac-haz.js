@@ -110,7 +110,7 @@ function tacChemStep(inc, B, dt) {
     if (B.chem.fuel && x.fu < 0.8) x.fu = 0.8; // 油品持續外洩，起火點撲不熄
     if (B.chem.fuel && x.h > 0.05) x.h = Math.max(x.h, x.wet ? 0.18 : 0.35);
   }
-  const isSol = typeof tacCP === 'function' && tacCP(B.chem).ph === 's';
+  const isSol = tacCP(B.chem).ph === 's';
   const N = B.cells.length,
     add = (B._cadd && B._cadd.length === N ? B._cadd : (B._cadd = new Float32Array(N))).fill(0);
   for (const x of B.cells) {

@@ -12,7 +12,7 @@ function tacIncident(inc, dt, first, flow) {
   try {
     if (inc.tacS) tacSecStep(inc, dt, first, flow);
     else {
-      if (inc.hist && typeof tacHistStep === 'function') tacHistStep(inc, dt);
+      if (inc.hist) tacHistStep(inc, dt);
       const prevHid = typeof tacHistBoardId !== 'undefined' ? tacHistBoardId : null;
       if (inc.hist && typeof tacHistBoardId !== 'undefined') tacHistBoardId = inc.id;
       try {
@@ -43,18 +43,18 @@ function tacIncident0(inc, dt, first, flow) {
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
   tacFire(inc, B, dt);
-  if (typeof tacRoofStep === 'function') tacRoofStep(inc, B, dt);
+  tacRoofStep(inc, B, dt);
   tacChemStep(inc, B, dt);
   tacScStep(inc, B, dt);
   tacSysStep(inc, B, dt);
   tacBvStep(inc, B, dt);
   tacTrafStep(inc, B, dt);
   tacVicMove(inc, B, dt);
-  if (typeof pubTacStep === 'function') pubTacStep(inc, B, dt);
-  if (typeof tacMobCivStep === 'function') tacMobCivStep(inc, B, dt);
+  pubTacStep(inc, B, dt);
+  tacMobCivStep(inc, B, dt);
   tacRelayStep(inc, B);
   tacSdbStep(inc, B);
-  if (typeof tacTcertStep === 'function') tacTcertStep(inc, B, dt);
+  tacTcertStep(inc, B, dt);
   tacLayStep(inc, B, dt);
   tacStaff(inc, B, dt);
   tacYardStep(inc, B, dt);
@@ -67,10 +67,7 @@ function tacIncident0(inc, dt, first, flow) {
     tacOnce(inc, B, 'water', '首線出水');
   }
   // AI 指揮時，到場就把現場民眾問一輪
-  const ply =
-    typeof tacHistIsPlayerCmd === 'function'
-      ? tacHistIsPlayerCmd(inc, B)
-      : TAC.open && TAC.id === inc.id && (!sec || inc.tacS[inc.tacA] === B);
+  const ply = tacHistIsPlayerCmd(inc, B);
   if (!ply && tacCivOn(B)) for (const a of TAC_ASK) tacAsk(inc, B, a.k);
   tacStnStep(inc, B, dt);
   tacEMS(inc, B, dt);
@@ -103,7 +100,7 @@ function tacIncident0(inc, dt, first, flow) {
     sumH += x.h;
     if (x.h >= 0.04) out = false;
   }
-  const rfs = typeof tacRoofSumH === 'function' ? tacRoofSumH(B) : { sumH: 0, out: true, emb: false };
+  const rfs = tacRoofSumH(B);
   sumH += rfs.sumH;
   if (!rfs.out) out = false;
   if (B.ext && B.ext.h > 0) {
@@ -120,7 +117,7 @@ function tacIncident0(inc, dt, first, flow) {
     tacOnce(inc, B, 'ctrl', '火勢控制（剩不到四分之一）');
   }
   if (B.peak > 0 && out && !B.once?.out) tacOnce(inc, B, 'out', '火勢撲滅');
-  let left = B.roofV + (typeof tacMobCivLeft === 'function' ? tacMobCivLeft(B) : 0);
+  let left = B.roofV + tacMobCivLeft(B);
   for (const x of B.cells) left += x.vic + x.hid;
   for (const q of B.sq) left += q.carry + (q.bCarry ? q.bCarry.length : 0);
   if (B.tri) left += B.tri.walk.length;
@@ -134,12 +131,11 @@ function tacIncident0(inc, dt, first, flow) {
     if (ck < hs.length) out = false;
   }
   // 結案條件：火全滅、受困者都已處置、傷患都已後送（或不治）；歷史性案件納入總覽醫療站該區傷患
-  const hSecIdx = inc.hist && typeof tacHistIdxOf === 'function' ? tacHistIdxOf(inc, B) : -1;
+  const hSecIdx = inc.hist ? tacHistIdxOf(inc, B) : -1;
   const hMedQ = inc.hist && inc.hist.med ? inc.hist.med.queue.filter((p) => p.secIdx === hSecIdx).length : 0;
-  const hLoading =
-    inc.hist && typeof tacSecRaw === 'function'
-      ? tacSecRaw(inc).filter((u) => u.load > 0 && u.carryP && u.carryP.some((p) => p.secIdx === hSecIdx)).length
-      : 0;
+  const hLoading = inc.hist
+    ? tacSecRaw(inc).filter((u) => u.load > 0 && u.carryP && u.carryP.some((p) => p.secIdx === hSecIdx)).length
+    : 0;
   const evac = B.pts.length + hMedQ + hLoading + onScene(inc).filter((u) => u.load > 0).length;
   // 主要目標達成（火已撲滅、受困者與現場傷患都已處置、沒有洩漏）：可交給轄區分隊善後
   B.hOK =
@@ -226,8 +222,7 @@ function tacIncident0(inc, dt, first, flow) {
       const pf = tacPlayF(B),
         gd = B.played && !inc.train && pf > 0 ? (B.report0 = tacReport(inc, B)).grade : '',
         rg = ({ S: 7, A: 5, B: 2.5, C: 1 }[gd] || 0) * pf * (sec ? 1 / inc.tacS.length : 1);
-      if (inc.hist && !sec && !inc.train && typeof tacHistLogRecord === 'function')
-        tacHistLogRecord(inc, B.report0 || tacReport(inc, B));
+      if (inc.hist && !sec && !inc.train) tacHistLogRecord(inc, B.report0 || tacReport(inc, B));
       B.pf = pf;
       if (rg) {
         const g = repGain(rg),
@@ -344,13 +339,13 @@ function tacVolPlan(inc, B) {
   const isFire = /火警/.test(kd.cls) && !B.out && !B.wui;
   const isWildOrWater = !!(B.wild || B.wui || B.water);
   const isResc = /救助/.test(kd.cls) || isWildOrWater;
-  const isEmsScn = !!(typeof tacEmsKind === 'function' && tacEmsKind(inc.k));
+  const isEmsScn = !!tacEmsKind(inc.k);
   const bigFire =
     isFire && ((inc.pm && inc.pm.lvl >= 2) || B.F >= 4 || B.L.N.filter((n) => n.ty === 'room').length * B.F >= 20);
   const bigScene = bigFire || isWildOrWater || (isResc && inc.pm && (inc.pm.lvl >= 2 || inc.pm.trap > 0)) || isEmsScn;
   if (!bigScene) return;
 
-  const hasCiv = typeof civMetrics === 'function' && typeof civSectorOfInc === 'function';
+  const hasCiv = typeof civSectorOfInc === 'function';
   const secKey = hasCiv ? civSectorOfInc(inc) : 'urban';
   const m = hasCiv ? civMetrics(secKey) : null;
   const civ = hasCiv ? civEnsure() : null;

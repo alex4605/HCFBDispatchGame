@@ -509,7 +509,7 @@ function tacSc4Init(inc, B, T, put, seed) {
     });
     // 有供水計畫就沿用（同一份水源）；機場案件多半沒有，才自己找最近的消防栓
     const ws = KIND[inc.k] && KIND[inc.k].w && inc.hy ? wspSrc(inc) : null,
-      hy = ws ? { h: ws.at, d: ws.d || 2 } : typeof nearHyd === 'function' ? nearHyd(inc) : null;
+      hy = ws ? { h: ws.at, d: ws.d || 2 } : nearHyd(inc);
     if (hy && hy.h && hy.d <= 8 && (!ws || wspHooks(inc))) {
       let hs = tacDirOf(hy.h[0] - inc.x, hy.h[1] - inc.y);
       if (!B.sd[hs] || !B.sd[hs].road) hs = B.arr;

@@ -139,7 +139,7 @@ const hrCheck12 = (() => {
     const usarOk = us.length === 2 && napBase && u1.sent === 2 && midT.staff === tot0.staff - 2 && midT.auth === tot0.auth - 2 && u2.grad === 2 && usStaff1 === usStaff0 + 2 && H.usarN === 2 && hrUsarFrac() > 0;
     hqTab = 'ems';
     hqEmsTab = 'ops';
-    const emsHtml = hqEmsHTML();
+    const emsHtml = hqEmsFullHTML();
     CERT_SEL = 'emtp';
     const trHtml = hqTrainHTML();
     CERT_SEL = 'nap';

@@ -55,8 +55,8 @@ const STN_RT_H1 = 16; // 最晚出發時間（傍晚前回隊）
 /** 分隊的例行外出種類（依分隊類型） */
 function stnRtKinds(si) {
   const p = SPOT[si];
-  if (!p || STN_RT_SKIP[p.n] || (typeof hrPortSi === 'function' && hrPortSi(si))) return [];
-  const rural = typeof civSectorOfStation === 'function' && civSectorOfStation(p.n) === 'rural';
+  if (!p || STN_RT_SKIP[p.n] || hrPortSi(si)) return [];
+  const rural = civSectorOfStation(p.n) === 'rural';
   if (rural) return ['mtnw', 'farm', 'insp'];
   const ks = ['water', 'edu', 'insp', 'show'];
   if (S.units.some((u) => u.si === si && u.code === '艇')) ks.push('port');
@@ -96,20 +96,12 @@ function stnRtTry(si) {
     R = STN_RT[kind];
   let u = null;
   for (const c of R.codes) {
-    u = S.units.find(
-      (v) =>
-        v.si === si &&
-        v.code === c &&
-        v.st === 'idle' &&
-        !v.temp &&
-        !v.lim &&
-        (typeof fleetCanRun !== 'function' || fleetCanRun(v)),
-    );
+    u = S.units.find((v) => v.si === si && v.code === c && v.st === 'idle' && !v.temp && !v.lim && fleetCanRun(v));
     if (u) break;
   }
   if (!u) return null;
   // 只用醒著、立即可出勤的人，而且不能動到火警編組要留的人
-  const hc = typeof hrCheck === 'function' ? hrCheck(u, false) : { ok: true, tier: 0 };
+  const hc = hrCheck(u, false);
   if (!hc.ok || hc.tier > 0) return null;
   const sp = stnRtSpot(si);
   if (!sp) return null;
@@ -136,13 +128,13 @@ function stnRtTry(si) {
   if (!path) return null;
   u._dp = path;
   dutyAssign(d, u);
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   return d;
 }
 
 /** 每 4 秒（遊戲時間）檢查一次：白天每個分隊每天至多一趟例行外出 */
 function stnRtAuto() {
-  if (TRAIN.inc || typeof dutyAssign !== 'function') return;
+  if (TRAIN.inc) return;
   const R = S.rtn || (S.rtn = { day: -1, done: {}, nextT: 0 });
   if (S.t < R.nextT) return;
   R.nextT = S.t + 4;
@@ -153,8 +145,7 @@ function stnRtAuto() {
   const m = gameMinOfDay();
   if (m < STN_RT_M0 || m >= STN_RT_H1 * 60) return;
   // 重大案件或災害進行中，大家都在隊待命
-  if ((typeof farCityBusy === 'function' && farCityBusy()) || (typeof hrDisaster === 'function' && hrDisaster()))
-    return;
+  if (farCityBusy() || hrDisaster()) return;
   if (rng() > 0.6) return;
   // 從隨機一個分隊開始輪，找到第一個今天還沒出門、而且出得去的
   const s0 = Math.floor(rng() * S.nst);

@@ -16,8 +16,7 @@ const MGMT_TABS = ['sec', 'acct', 'ems', 'rescue'];
 function mgmtHqVisible() {
   if (typeof sel === 'undefined' || sel !== HQ_ID || !MGMT_TABS.includes(hqTab)) return false;
   if (typeof TAC !== 'undefined' && TAC.open) return false;
-  if (typeof isMob === 'function' && isMob() && typeof mobTab !== 'undefined' && mobTab !== 'hq' && mobTab !== 'detail')
-    return false;
+  if (isMob() && typeof mobTab !== 'undefined' && mobTab !== 'hq' && mobTab !== 'detail') return false;
   return true;
 }
 function mgmtOpen() {
@@ -614,7 +613,7 @@ function hqVehGridHTML(kind) {
     cnt = (c) => us.filter((u) => u.code === c).length;
   let h = '';
   const nu = hqLastBuy != null && S.units.find((u) => u.id === hqLastBuy);
-  if (nu && typeof vehSupports === 'function' && vehSupports(nu.code))
+  if (nu && vehSupports(nu.code))
     h +=
       '<div class="hqnew"><span>🚒 已增購 <b class="mono">' +
       esc(nu.cs) +
@@ -634,9 +633,7 @@ function hqVehGridHTML(kind) {
     for (const c of cs) {
       const d = CODE[c];
       const tplExtra =
-        typeof vehSupports === 'function' && vehSupports(c) && VEH_STORE.autoApply[c]
-          ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c))
-          : 0;
+        vehSupports(c) && VEH_STORE.autoApply[c] ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c)) : 0;
       const totP = d.c + tplExtra;
       h +=
         '<button data-buy="' +

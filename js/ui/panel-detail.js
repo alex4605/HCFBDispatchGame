@@ -20,15 +20,13 @@ function detailHTML() {
   if (S.over)
     return (
       '<div style="text-align:center;padding:32px 0"><div style="font-size:17px">' +
-      (typeof termOverTitle === 'function' && termOverTitle() ? esc(termOverTitle()) : '評鑑歸零，指揮權移交') +
+      (termOverTitle() ? esc(termOverTitle()) : '評鑑歸零，指揮權移交') +
       '</div>' +
-      (typeof secEpilogueLines === 'function'
-        ? '<div class="epilogue">' +
-          secEpilogueLines()
-            .map((l) => '<p>' + esc(l) + '</p>')
-            .join('') +
-          '</div>'
-        : '') +
+      ('<div class="epilogue">' +
+        secEpilogueLines()
+          .map((l) => '<p>' + esc(l) + '</p>')
+          .join('') +
+        '</div>') +
       '<div class="sub" style="margin:10px 0">值勤 ' +
       S.day +
       ' 天 · 出勤 ' +
@@ -115,8 +113,8 @@ function detailHTML() {
     '</div>';
   if (tacHas(inc)) {
     const locked = !tacUnlocked() && !inc.train;
-    const isHist = typeof tacIsHistoric === 'function' && tacIsHistoric(inc, inc.tac);
-    const stgN = isHist && inc.hist && typeof tacHistStageUnits === 'function' ? tacHistStageUnits(inc).length : 0;
+    const isHist = tacIsHistoric(inc, inc.tac);
+    const stgN = isHist && inc.hist ? tacHistStageUnits(inc).length : 0;
     h +=
       '<div class="row" style="padding:5px 0 1px;flex-wrap:wrap;gap:6px">' +
       (locked
@@ -149,7 +147,7 @@ function detailHTML() {
             : '首車到場後可進入') +
       '</span></div>';
   }
-  if (inc.drill && typeof sdayAbortCost === 'function') {
+  if (inc.drill) {
     const ac = sdayAbortCost(inc);
     const costBits = [];
     if (ac.rep) costBits.push('評鑑 ' + (ac.rep > 0 ? '+' : '') + ac.rep);
@@ -193,20 +191,18 @@ function detailHTML() {
     if (inc.rev) h += detailRevealed(inc, d, fw);
     else {
       const isDoaPre = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
-      const ohcaPioPre =
-        !isDoaPre && inc.pm && inc.pm.ohca && typeof ohcaStageOf === 'function' && ohcaStageOf(inc) === 'pioneer';
-      if (isDoaPre && typeof portraitDoaHTML === 'function') h += portraitDoaHTML(inc);
-      else if (inc.pm && inc.pm.ohca && typeof portraitOhcaHTML === 'function') h += portraitOhcaHTML(inc);
-      else if (inc.k === 'birth' && typeof portraitBirthHTML === 'function') h += portraitBirthHTML(inc);
-      else if ((d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) && typeof portraitEmsHTML === 'function')
-        h += portraitEmsHTML(inc);
-      if (typeof dNurseTriage === 'function') h += dNurseTriage(inc);
-      if (typeof dCallback === 'function') h += dCallback(inc);
-      if (typeof dShore === 'function') h += dShore(inc);
-      if (typeof dLang === 'function') h += dLang(inc);
-      if (inc.tcert && typeof portraitTcertHTML === 'function') h += portraitTcertHTML(inc);
-      if (inc.pio > 0 && !ohcaPioPre && typeof portraitPioneerHTML === 'function') h += portraitPioneerHTML(inc);
-      if (inc.epa > 0 && typeof portraitEpaHTML === 'function') h += portraitEpaHTML(inc, inc.tac);
+      const ohcaPioPre = !isDoaPre && inc.pm && inc.pm.ohca && ohcaStageOf(inc) === 'pioneer';
+      if (isDoaPre) h += portraitDoaHTML(inc);
+      else if (inc.pm && inc.pm.ohca) h += portraitOhcaHTML(inc);
+      else if (inc.k === 'birth') h += portraitBirthHTML(inc);
+      else if (d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) h += portraitEmsHTML(inc);
+      h += dNurseTriage(inc);
+      h += dCallback(inc);
+      h += dShore(inc);
+      h += dLang(inc);
+      if (inc.tcert) h += portraitTcertHTML(inc);
+      if (inc.pio > 0 && !ohcaPioPre) h += portraitPioneerHTML(inc);
+      if (inc.epa > 0) h += portraitEpaHTML(inc, inc.tac);
       h += logHTML(inc);
     }
     h += dExternal(inc);
@@ -287,39 +283,31 @@ function detailRevealed(inc, d, fw) {
   // 立繪卡：明顯死亡（DOA）／OHCA 五態／急產／全 EMS 臨床立繪／急救先鋒／T-CERT／毒化隊／防爆 EOD／RTF 特勤／CIT 協同／破門會同
   const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
   const scMeta = typeof TACK !== 'undefined' && TACK[inc.k] ? TACK[inc.k] : null;
-  const isCit =
-    (inc.k === 'dv' || (typeof tacIsCitKind === 'function' && tacIsCitKind(inc.k))) &&
-    typeof portraitCitHTML === 'function';
-  const ohcaPioShown =
-    !isDoa && inc.pm && inc.pm.ohca && typeof ohcaStageOf === 'function' && ohcaStageOf(inc) === 'pioneer';
-  if (isDoa && typeof portraitDoaHTML === 'function') h += portraitDoaHTML(inc);
-  else if (inc.pm && inc.pm.ohca && typeof portraitOhcaHTML === 'function') h += portraitOhcaHTML(inc);
-  else if (inc.k === 'birth' && typeof portraitBirthHTML === 'function') h += portraitBirthHTML(inc);
-  else if (!isCit && (d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) && typeof portraitEmsHTML === 'function')
-    h += portraitEmsHTML(inc);
-  if (inc.pio > 0 && !isDoa && !ohcaPioShown && typeof portraitPioneerHTML === 'function')
-    h += portraitPioneerHTML(inc);
-  if (inc.tcert && typeof portraitTcertHTML === 'function') h += portraitTcertHTML(inc);
+  const isCit = (inc.k === 'dv' || tacIsCitKind(inc.k)) && typeof portraitCitHTML === 'function';
+  const ohcaPioShown = !isDoa && inc.pm && inc.pm.ohca && ohcaStageOf(inc) === 'pioneer';
+  if (isDoa) h += portraitDoaHTML(inc);
+  else if (inc.pm && inc.pm.ohca) h += portraitOhcaHTML(inc);
+  else if (inc.k === 'birth') h += portraitBirthHTML(inc);
+  else if (!isCit && (d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined))) h += portraitEmsHTML(inc);
+  if (inc.pio > 0 && !isDoa && !ohcaPioShown) h += portraitPioneerHTML(inc);
+  if (inc.tcert) h += portraitTcertHTML(inc);
   // 國軍：救災支援班到場時加上立繪；韌性演習期間外圍警戒由國軍替代部分警力時，加上警戒哨立繪
-  if (typeof portraitMilHTML === 'function') {
+  {
     const TB = inc.tac;
     if (TB && TB.mil && TB.mil.on && !TB.mil.gone)
       h += portraitMilHTML(inc, TB, {
-        mask:
-          typeof tacMilMask === 'function' &&
-          tacMilMask(
-            TB,
-            TB.sq.find((x) => x.mil),
-          ),
+        mask: tacMilMask(
+          TB,
+          TB.sq.find((x) => x.mil),
+        ),
       });
     else if (inc.drill && inc.pol >= 2 && !(TB && TB.rtf)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
   }
-  if (inc.epa > 0 && typeof portraitEpaHTML === 'function') h += portraitEpaHTML(inc, inc.tac);
-  if (scMeta && scMeta.sc === 'eod' && typeof portraitEodHTML === 'function') h += portraitEodHTML(inc, inc.tac);
-  if (scMeta && scMeta.sc === 'rtf' && typeof portraitRtfHTML === 'function') h += portraitRtfHTML(inc, inc.tac);
+  if (inc.epa > 0) h += portraitEpaHTML(inc, inc.tac);
+  if (scMeta && scMeta.sc === 'eod') h += portraitEodHTML(inc, inc.tac);
+  if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);
-  if (inc.k === 'forced' && typeof portraitForcedWitnessHTML === 'function')
-    h += portraitForcedWitnessHTML(inc, inc.tac);
+  if (inc.k === 'forced') h += portraitForcedWitnessHTML(inc, inc.tac);
   // 階段進度條
   h += dSteps(inc);
   // 本階段所需器材

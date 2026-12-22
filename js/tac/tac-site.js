@@ -107,8 +107,8 @@ function tacBestEnt(B, side, f, c, hose, q) {
     bd = INF;
   const isBot = !!(q && q.ty === 'robot');
   const pOpt = isBot ? { ty: 'robot' } : hose ? { noLad: true } : null;
-  const lim = q && !isBot && typeof tacHotLim === 'function' ? tacHotLim(q) : 0.55;
-  const ob = (pf, pc) => B.out && pf >= 0 && !(pf === f && pc === c) && typeof tacObst === 'function' && tacObst(B, pc);
+  const lim = q && !isBot ? tacHotLim(q) : 0.55;
+  const ob = (pf, pc) => B.out && pf >= 0 && !(pf === f && pc === c) && tacObst(B, pc);
   const pathScore = (f0, c0, p) => {
     if (hose) {
       let sc = p.length;
@@ -132,7 +132,7 @@ function tacBestEnt(B, side, f, c, hose, q) {
       if (i > 0 && i < full.length - 1 && ob(cf, cc)) sc += 8; // 室外：途中要穿越車輛、建物等實體物件，寧可繞到別側
       const y = tacCel(B, cf, cc);
       if (!y) continue;
-      if (q && !isBot && typeof tacHx === 'function' && tacHx(B, y) > lim) sc += 80;
+      if (q && !isBot && tacHx(B, y) > lim) sc += 80;
       sc += y.s * 3.5 + y.h * 12 + (y.gh || 0) * 6;
     }
     return sc;
@@ -142,7 +142,7 @@ function tacBestEnt(B, side, f, c, hose, q) {
       p = tacPath(B, ef, e.c, f, c, pOpt);
     if (p.length === 0 && (ef !== f || e.c !== c)) continue;
     // 室外開放邊界：入口格本身是車輛／建物等實體物件（又不是目標）時不從那裡切入
-    const ob0 = B.out && e.c !== c && typeof tacObst === 'function' && tacObst(B, e.c) ? 12 : 0;
+    const ob0 = B.out && e.c !== c && tacObst(B, e.c) ? 12 : 0;
     const d =
       ob0 +
       (hose
@@ -157,7 +157,7 @@ function tacBestEnt(B, side, f, c, hose, q) {
   if (!isBot && B.ladders && B.ladders.length) {
     for (const l of B.ladders) {
       if (!l.ready) continue;
-      const bar = typeof tacWinBar === 'function' ? tacWinBar(B, l.f, l.c, l.side) : null;
+      const bar = tacWinBar(B, l.f, l.c, l.side);
       if (bar && bar.type !== 'none' && !bar.cut) continue;
       const p = tacPath(B, l.f, l.c, f, c, pOpt);
       if (p.length === 0 && (l.f !== f || l.c !== c)) continue;
@@ -177,7 +177,7 @@ function tacBestEnt(B, side, f, c, hose, q) {
 function tacExitSide(B, q, c, f) {
   const ef = f === undefined ? B.bf : f;
   const es = B.ents.filter((e) => e.c === c && tacEF(B, e) === ef);
-  if (!es.length && typeof tacLadderOpenAt === 'function') {
+  if (!es.length) {
     const ls = tacLadderOpenAt(B, ef, c);
     if (ls.length) return (ls.find((l) => l.side === q.tside) || ls.find((l) => l.side === q.side) || ls[0]).side;
   }
@@ -615,7 +615,7 @@ function tacKitList(q) {
   let a = TAC_KIT_C.get(q);
   if (!a) {
     const u = S.units.find((y) => y.id === q.u);
-    a = u && typeof carries === 'function' ? carries(u) : [];
+    a = u ? carries(u) : [];
     TAC_KIT_C.set(q, a);
   }
   return a;

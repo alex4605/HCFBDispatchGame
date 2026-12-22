@@ -72,8 +72,7 @@ function stationSite(s, i, c) {
   ctx.fillRect(-h, -h, c, c); // 場區鋪面
   // 車庫：挑幾台主力車（幫浦、雲梯、救助、救護…依編制優先序）各佔一個車庫，在隊時車頭露出車庫門，出勤時車庫門關上
   const prep = (u) => stPrep(s, u);
-  const at = (u) =>
-    u.st === 'idle' || (u.st === 'oos' && !(typeof depotNeeds === 'function' && depotNeeds(u))) || prep(u);
+  const at = (u) => u.st === 'idle' || (u.st === 'oos' && !depotNeeds(u)) || prep(u);
   const n = Math.max(2, Math.min(4, Math.ceil(us.length / 2))),
     dw = (c * 0.86) / n,
     doorY = -h * 0.92 + c * 0.5;
@@ -91,7 +90,7 @@ function stationSite(s, i, c) {
   bay.forEach((u, k) => {
     if (!at(u)) return;
     const bx = -h * 0.86 + k * dw + dw / 2;
-    if (typeof tacVeh === 'function' && typeof tacVehDim === 'function') {
+    {
       const [L, W] = tacVehDim(u.code, mpx, 0, u);
       let out = Math.min(L * 0.4, h - doorY - c * 0.04); // 車頭露出約四成
       if (prep(u)) {
@@ -104,16 +103,7 @@ function stationSite(s, i, c) {
       ctx.rotate(Math.PI / 2);
       tacVeh(ctx, u, S.t, L, Math.min(W, dw * 0.8), 0);
       ctx.restore();
-    } else
-      siteTruck(
-        bx,
-        doorY,
-        Math.PI / 2,
-        c * 0.34,
-        Math.min(dw * 0.7, c * 0.16),
-        u.code === '91' ? '#efefe9' : '#c8332c',
-        u,
-      );
+    }
   });
   ctx.fillStyle = s.n === '機場' ? '#6a5a2a' : isPortSt(s.n) ? '#1d5560' : /^特/.test(s.n) ? '#5a4a3a' : '#7a3428';
   ctx.fillRect(-h * 0.92, -h * 0.92, c * 0.92, c * 0.5); // 屋頂（蓋住車身後段）
@@ -415,48 +405,44 @@ function hospSite(H, c, hospDrawnU) {
 
   const drawHospAmb = (u, ax, ay, ang, L, W, sideLabel) => {
     if (hospDrawnU) hospDrawnU.add(u.id);
-    if (typeof tacVeh === 'function') {
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.rotate(ang);
-      tacVeh(ctx, u, S.t, L, W, u.st === 'give' ? 0.55 : 0);
-      // 交接／清消時後門打開；交接中兩名救護員推擔架往急診門、清消中隊員在車尾噴灑消毒水霧
-      if (typeof tacAmbDoors === 'function') tacAmbDoors(ctx, u, L, W, 1, 'all');
-      if (c >= 40 && typeof tacStnMan === 'function') {
-        const T = S.t,
-          ph = (T * 0.12 + u.id * 0.37) % 1;
-        if (u.st === 'give' && ang === Math.PI / 2) {
-          const sl = L * 0.42,
-            sw = W * 0.42,
-            dist = Math.max(0, ay - L / 2 - ey - L * 0.32 - sl / 2 - 4),
-            sx = -L / 2 - L * 0.32 - Math.min(1, ph / 0.8) * dist;
-          if (ph < 0.92) {
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(sx - sl / 2, -sw / 2, sl, sw);
-            ctx.fillStyle = '#f1f5f9';
-            ctx.fillRect(sx - sl * 0.3, -sw * 0.36, sl * 0.6, sw * 0.72);
-            ctx.fillStyle = '#e0b48a';
-            ctx.beginPath();
-            ctx.arc(sx - sl * 0.32, 0, sw * 0.24, 0, TAU);
-            ctx.fill();
-            tacStnMan(ctx, sx - sl / 2 - 3, 0, 0, '#1e3a8a', '#f8fafc', '', T);
-            tacStnMan(ctx, sx + sl / 2 + 3, 0, Math.PI, '#1e3a8a', '#f8fafc', '', T);
-          }
-        } else if (u.st === 'clean') {
-          tacStnMan(ctx, -L / 2 - 4, W * 0.2, 0, '#1e3a8a', '#f8fafc', '', T);
-          for (let k = 0; k < 3; k++) {
-            const q = (T * 1.6 + k / 3 + u.id * 0.2) % 1;
-            ctx.fillStyle = 'rgba(186,230,253,' + (0.55 * (1 - q)).toFixed(2) + ')';
-            ctx.beginPath();
-            ctx.arc(-L / 2 + q * L * 0.25, W * 0.2 - q * W * 0.15, 1 + q * 2.5, 0, TAU);
-            ctx.fill();
-          }
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    tacVeh(ctx, u, S.t, L, W, u.st === 'give' ? 0.55 : 0);
+    // 交接／清消時後門打開；交接中兩名救護員推擔架往急診門、清消中隊員在車尾噴灑消毒水霧
+    tacAmbDoors(ctx, u, L, W, 1, 'all');
+    if (c >= 40) {
+      const T = S.t,
+        ph = (T * 0.12 + u.id * 0.37) % 1;
+      if (u.st === 'give' && ang === Math.PI / 2) {
+        const sl = L * 0.42,
+          sw = W * 0.42,
+          dist = Math.max(0, ay - L / 2 - ey - L * 0.32 - sl / 2 - 4),
+          sx = -L / 2 - L * 0.32 - Math.min(1, ph / 0.8) * dist;
+        if (ph < 0.92) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(sx - sl / 2, -sw / 2, sl, sw);
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillRect(sx - sl * 0.3, -sw * 0.36, sl * 0.6, sw * 0.72);
+          ctx.fillStyle = '#e0b48a';
+          ctx.beginPath();
+          ctx.arc(sx - sl * 0.32, 0, sw * 0.24, 0, TAU);
+          ctx.fill();
+          tacStnMan(ctx, sx - sl / 2 - 3, 0, 0, '#1e3a8a', '#f8fafc', '', T);
+          tacStnMan(ctx, sx + sl / 2 + 3, 0, Math.PI, '#1e3a8a', '#f8fafc', '', T);
+        }
+      } else if (u.st === 'clean') {
+        tacStnMan(ctx, -L / 2 - 4, W * 0.2, 0, '#1e3a8a', '#f8fafc', '', T);
+        for (let k = 0; k < 3; k++) {
+          const q = (T * 1.6 + k / 3 + u.id * 0.2) % 1;
+          ctx.fillStyle = 'rgba(186,230,253,' + (0.55 * (1 - q)).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc(-L / 2 + q * L * 0.25, W * 0.2 - q * W * 0.15, 1 + q * 2.5, 0, TAU);
+          ctx.fill();
         }
       }
-      ctx.restore();
-    } else {
-      siteTruck(ax, ay, ang, L, W, '#efefe9', u);
     }
+    ctx.restore();
     // 清消中微弱青色光環；高倍率顯示簡短狀態標牌
     if (u.st === 'clean' && c < 40) {
       ctx.strokeStyle = 'rgba(56,189,248,.65)';
@@ -482,7 +468,7 @@ function hospSite(H, c, hospDrawnU) {
   // 急診車道交接救護車（車尾朝急診雨遮、車頭朝向車道 +Math.PI/2）
   // 依救護車原始長寬比例（tacVehDim，與地圖上其他車輛同比例）放大到填滿車格
   const ambRatio = (u) => {
-    const d = typeof tacVehDim === 'function' ? tacVehDim(u.code, 1, 0, u) : [5.6, 2.1];
+    const d = tacVehDim(u.code, 1, 0, u);
     return d[1] / d[0];
   };
   erQueue.forEach((u, k) => {

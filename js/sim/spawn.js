@@ -20,16 +20,21 @@ function spawnCands() {
       if (near && !inFacility(x, y)) SPAWNC.push([x, y]);
     }
 }
+/** 鄰近已有案件、不能再出案的格（逐案件畫出範圍，不必每個候選格比對所有案件） @returns {Uint8Array} */
+function spawnBlocked() {
+  const bk = new Uint8Array(NN);
+  for (const i of S.inc) {
+    const r = i.foot ? 5 : 3;
+    for (let x = Math.max(0, Math.floor(i.x - r) + 1); x < i.x + r && x < N; x++)
+      for (let y = Math.max(0, Math.floor(i.y - r) + 1); y < i.y + r && y < N; y++) bk[K(x, y)] = 1;
+  }
+  return bk;
+}
 // o（特殊日用）：{k 指定案類, where(x,y) 限定位置, ov 報案對話／參數覆寫}
 function spawn(o) {
   // 候選災點（臨路的非道路陸地格）在地圖生成後快取一次，這裡只排除鄰近已有案件的格
-  let cand = SPAWNC.filter(
-    (c) =>
-      !S.inc.some((i) => {
-        const r = i.foot ? 5 : 3;
-        return Math.abs(i.x - c[0]) < r && Math.abs(i.y - c[1]) < r;
-      }),
-  );
+  const bk = spawnBlocked();
+  let cand = SPAWNC.filter((c) => !bk[K(c[0], c[1])]);
   if (o && o.where) {
     const c2 = cand.filter((c) => o.where(c[0], c[1]));
     if (c2.length) cand = c2;
@@ -83,9 +88,9 @@ function spawn(o) {
   }
   if (!pool.length) return;
   const k = pickKindW(pool, z);
-  if (typeof fiCut === 'function' && fiCut(k, c)) return;
+  if (fiCut(k, c)) return;
   {
-    const hi = typeof hazSpawn === 'function' && hazSpawn(k);
+    const hi = hazSpawn(k);
     if (hi) return hi;
   }
   {
@@ -111,7 +116,7 @@ function nearWater(x, y, r) {
         yy = y + dy;
       if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue;
       const k = K(xx, yy),
-        lm = typeof lmkAt === 'function' && lmkAt(xx, yy);
+        lm = lmkAt(xx, yy);
       const nm =
         TR[k] === 6
           ? '魚塭'
@@ -288,7 +293,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
               pen: d.pen,
             };
   const need = o.need;
-  const isHistSpawn = typeof tacIsHistoric === 'function' ? tacIsHistoric({ k }, null) : false;
+  const isHistSpawn = tacIsHistoric({ k }, null);
   // 訓練與城鎮韌性演習課目不套用歷史性案件自動處置的大幅拉長（演習有固定時段）
   const isTrainSpawn = !!(ov && (ov.train || ov.drill));
   const rawDur = Math.round(o.dur * DURX * (1 + o.need.reduce((a, g) => a + g.n, 0) / 12));
@@ -352,7 +357,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.y = a[1];
   }
   // 分區指揮的大型現場：沿道路佔 2～4 格
-  if (TACK[k] && TACK[k].secs && typeof tacSecFoot === 'function') inc.foot = tacSecFoot(inc);
+  if (TACK[k] && TACK[k].secs) inc.foot = tacSecFoot(inc);
   const baseAddr = LMK_NEXT
     ? LMK_NEXT.n + (LMK_NEXT.sub ? '（' + LMK_NEXT.sub + '）' : '')
     : z === 'airport'
@@ -591,16 +596,16 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.pm.cc = ci2;
     inc.pm.als = M2.lv >= 1;
     inc.pm.ohca = M2.lv === 2;
-  } else if (d.call && typeof unclearSpawn === 'function') unclearSpawn(inc, d);
-  if (typeof caseXSpawn === 'function') caseXSpawn(inc, d);
+  } else if (d.call) unclearSpawn(inc, d);
+  caseXSpawn(inc, d);
   if (ov) {
     if (ov.sc) inc.pm.sc = ov.sc;
     if (ov.nm) inc.nm = ov.nm;
     if (ov.pm) Object.assign(inc.pm, ov.pm);
   }
   if (inc.k === 'traumaohca' && !inc.pm.dead) inc.pm.ohca = true;
-  if (inc.pm.ohca && !inc.pm.dead && typeof initOhcaState === 'function') initOhcaState(inc);
-  if (typeof evalNurseTriage === 'function') evalNurseTriage(inc);
+  if (inc.pm.ohca && !inc.pm.dead) initOhcaState(inc);
+  evalNurseTriage(inc);
   // 戰術指揮會依報案內容調整建物，先選定這次的報案對話
   if (!inc.pm.sc && typeof TAC_VAR !== 'undefined' && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
   if (d.defl) inc.pm.special = rng() < (d.spP || 0.4);
@@ -636,8 +641,8 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   }
   inc.max = inc.left;
   inc.log = mkLog(k, d, inc);
-  if (typeof caseXLog === 'function') caseXLog(inc, d);
-  if (typeof ccMoodLog === 'function') ccMoodLog(inc);
+  caseXLog(inc, d);
+  ccMoodLog(inc);
   if (inc.calls >= 3) {
     const tBase = Math.max(6, (inc.addrAt || 0) + 1.2);
     const extra = [
@@ -666,7 +671,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     ];
     const m = Math.min(extra.length, inc.calls >= 6 ? 3 : inc.calls >= 4 ? 2 : 1);
     for (let i2 = 0; i2 < m; i2++) {
-      const msg = typeof radioNormText === 'function' ? radioNormText(extra[i2][1]) : extra[i2][1];
+      const msg = radioNormText(extra[i2][1]);
       inc.log.push({ w: '民', s: '（' + extra[i2][0] + '）' + msg, t: tBase + i2 * 5.5 });
     }
     inc.log.sort((a2, b2) => a2.t - b2.t);
@@ -689,9 +694,9 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
       t: (inc.log.length ? inc.log[inc.log.length - 1].t : 0) + 3,
     });
   }
-  if (typeof fiOnSpawn === 'function') fiOnSpawn(inc);
+  fiOnSpawn(inc);
   S.inc.push(inc);
-  if (typeof sfxCall === 'function' && !inc.train) {
+  if (!inc.train) {
     const kd = KIND[inc.k];
     sfxCall(inc.al || (kd && kd.lv) || 1, inc.sd ? '重大' : (kd && kd.cat) || '', inc.calls || 1);
   }

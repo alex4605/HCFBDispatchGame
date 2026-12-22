@@ -98,7 +98,7 @@ function tacHistChatterStep(inc, dt, activePlayer) {
   const M = H.med;
   const R = H.routes;
   const Bs = tacHistBoards(inc);
-  const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+  const ld = tacHistLogiDist(inc);
 
   if (M && M.intake.length > 0) {
     lines.push(['二次檢傷官', '醫療站入口接收作業區送出傷患 ' + M.intake.length + ' 名，正進行二次檢傷分流。']);
@@ -163,9 +163,7 @@ function tacHistChatterStep(inc, dt, activePlayer) {
   const pick = lines[H.chatter.idx % lines.length];
   H.chatter.idx++;
   H.chatter.last = { cs: pick[0], s: pick[1], t: S.t };
-  if (typeof chatSay === 'function') {
-    chatSay(pick[0], pick[1], { urgent: pick[0] === '紅區醫療官' || pick[0] === '降落場' });
-  }
+  chatSay(pick[0], pick[1], { urgent: pick[0] === '紅區醫療官' || pick[0] === '降落場' });
 }
 
 // 掃描各 AI 代理分區是否有緊急狀況需向總指揮求助
@@ -184,7 +182,7 @@ function tacHistScanEsc(inc) {
       why = '發生 MAYDAY 人員受困，請求總指揮立即接管或增援！';
       break;
     }
-    if (B.pts && B.pts.length >= 6 && typeof tacAmbFree === 'function' && tacAmbFree(inc, B) === 0) {
+    if (B.pts && B.pts.length >= 6 && tacAmbFree(inc, B) === 0) {
       sec = i;
       why = '傷患積壓 ' + B.pts.length + ' 名且救護車不足，請求由集結區調派救護支援！';
       break;
@@ -235,7 +233,7 @@ function tacHistOpsStep(inc, dt, activePlayer) {
   }
 
   // 1.5) 警力隨時間自動增援（轄區分局波次）＋ 申請之交通隊／保安大隊／義交到場結算
-  if (typeof tacHistPolSupEnsure === 'function') {
+  {
     const P = tacHistPolSupEnsure(inc);
     if (P) {
       if (P.reqTrafficCd > 0) P.reqTrafficCd = Math.max(0, P.reqTrafficCd - dt);
@@ -508,7 +506,7 @@ function tacHistReport(inc, B, sc, notes) {
     notes.push('有站點曾設於下風處受煙毒影響（' + dwN + ' 次警告），應隨時依風向移至上風側或室內空間');
   }
   const totLost = Bs.reduce((a, b) => a + (b.lost || 0), 0);
-  const morgSp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, 'morgue') : null;
+  const morgSp = tacHistSpaceOf(inc, 'morgue');
   const clash = (H.morgue.open && H.zones.media === H.zones.morgue) || !!(morgSp && morgSp.exposure === 'high');
   if (totLost > 0) {
     if (H.morgue.open && H.morgue.exposed === 0 && !clash) {

@@ -259,13 +259,7 @@ const TRAIN_LV = [
       ],
       [
         '自待命集結區分派全部待命車輛至前／後棟分區',
-        (inc) =>
-          !!(
-            inc.hist &&
-            inc.hist.trStgSent &&
-            typeof tacHistStageUnits === 'function' &&
-            tacHistStageUnits(inc).length === 0
-          ),
+        (inc) => !!(inc.hist && inc.hist.trStgSent && tacHistStageUnits(inc).length === 0),
       ],
       [
         '親自 Take Over 接管至少一個分區指揮',
@@ -274,14 +268,14 @@ const TRAIN_LV = [
       [
         '開設指揮站並於瓦礫區完成支撐架設',
         (inc) => {
-          const bs = typeof tacHistBoards === 'function' ? tacHistBoards(inc) : inc.tac ? [inc.tac] : [];
+          const bs = tacHistBoards(inc);
           return bs.some((b) => b.st && b.st.icp) && bs.some((b) => b.cells.some((x) => x.rub && x.shore));
         },
       ],
       [
         '兩分區受困者全數救出並送醫',
         (inc) => {
-          const bs = typeof tacHistBoards === 'function' ? tacHistBoards(inc) : inc.tac ? [inc.tac] : [];
+          const bs = tacHistBoards(inc);
           const vt = bs.reduce((a, b) => a + (b.vtot || 0), 0);
           const tx = bs.reduce((a, b) => a + (b.tx || 0) + (b.noTx || 0), 0);
           return bs.length >= 2 && vt > 0 && tx >= vt;
@@ -587,7 +581,7 @@ function tcOpen(certSel, tab) {
   sel = SCHOOL_ID;
   selU = null;
   TC_TAB = tab === 'lv' || tab === 'depot' ? tab : 'cert';
-  if (certSel && typeof certClick === 'function') certClick(certSel);
+  if (certSel) certClick(certSel);
   if (SCHOOL) center({ x: SCHOOL.p[0], y: SCHOOL.p[1] });
   dirty();
   ui();
@@ -607,7 +601,7 @@ function schoolHTML() {
     (TC_TAB === 'lv' ? ' class="on"' : '') +
     '>指揮官訓練關卡</button></div>';
   if (TC_TAB === 'depot') return tabs + tcViewHTML() + tcDepotHTML();
-  if (TC_TAB === 'cert' && typeof hqTrainHTML === 'function') return tabs + tcViewHTML() + hqTrainHTML();
+  if (TC_TAB === 'cert') return tabs + tcViewHTML() + hqTrainHTML();
   return tabs + schoolLvHTML();
 }
 
@@ -638,12 +632,9 @@ function tcInstrLine() {
 
 function schoolLvHTML() {
   const advDone = TRAIN.pass.slice(3).filter(Boolean).length;
-  let h =
-    typeof portraitHqBannerHTML === 'function'
-      ? portraitHqBannerHTML('tc_instr', esc(tcInstrLine()), '訓練期間暫停新案派發與倒數，不影響評鑑與經費。', {
-          sz: 62,
-        })
-      : '';
+  let h = portraitHqBannerHTML('tc_instr', esc(tcInstrLine()), '訓練期間暫停新案派發與倒數，不影響評鑑與經費。', {
+    sz: 62,
+  });
   h += foldTip(
     'school',
     '先走完基礎三堂取得現場指揮權，之後分支出專項技術、大型演習與田埔山域移地課程，可依興趣任選。',

@@ -24,7 +24,7 @@ function unitRehomeWhy(u, si) {
   const to = SPOT[si].n,
     toLim = /^特/.test(to) ? 'usar' : to === '機場' ? 'arff' : isPortSt(to) ? 'port' : null;
   if ((u.lim || null) !== toLim) return '特搜、機場、港務消防隊為獨立編制，不與一般分隊互相移撥';
-  if (typeof econDonationStations === 'function' && !econDonationStations(u.code).includes(si) && !toLim)
+  if (!econDonationStations(u.code).includes(si) && !toLim)
     return (ST_FULL[to] || to + '分隊') + '不配置' + (LB[u.code] || u.code);
   return '';
 }
@@ -40,7 +40,7 @@ function unitRehome(u, si) {
   u.y = SPOT[si].x[1];
   u.path = [];
   reindex();
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   msg = cs0 + '（' + LB[u.code] + '）由 ' + from + ' 移撥至 ' + stName(u) + '，新呼號 ' + u.cs;
   return '';
 }
@@ -80,9 +80,9 @@ function addU(si, code, useTpl) {
     })
   );
   if (code === '警') u.pv = PV_KEYS[(si + S.units.filter((x) => x.si === si && x.code === '警').length) % 3]; // 警備車外型（民車加警示燈），各分隊輪流配置
-  if (typeof vehInitUnit === 'function' && vehSupports(code)) vehInitUnit(u, !!useTpl, false);
+  if (vehSupports(code)) vehInitUnit(u, !!useTpl, false);
   // 開局車隊由 fleetEnsure 依車號推算車齡；之後新增的車輛（採購、新分隊、受贈）為新車
-  if (S.t > 0 && typeof fleetInit === 'function') fleetInit(u);
+  if (S.t > 0) fleetInit(u);
   S.units.push(u);
   return u;
 }
@@ -271,8 +271,8 @@ const onDuty = (u) => (u.st === 'work' && !(u.lnT > S.t)) || u.st === 'tx' || u.
 // 第一次呼叫沿用網址或載入時的種子；之後「重新開始」未指定種子時另取新種子
 let RESET_N = 0;
 function reset(seed) {
-  if (typeof radioResetDispatch === 'function') radioResetDispatch();
-  if (typeof opinionReset === 'function') opinionReset();
+  radioResetDispatch();
+  opinionReset();
   const first = !RESET_N++,
     sd = rngSeed(seed !== undefined ? seed : first ? RNG_SEED : rngFresh());
   build();
@@ -302,17 +302,10 @@ function reset(seed) {
       crashCd: 120,
       donT: 105,
       cc: { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1, t: 0 },
-      gear:
-        typeof hqGearDefaults === 'function'
-          ? hqGearDefaults()
-          : {
-              fire: { helmet: 'en443', suit: 'en469', boots: 'f2a', pass: 'std', ldv: 'vol_none' },
-              ems: { helmet: 'cap', vest: 'std', pants: 'cargo', boots: 'steel' },
-              rescue: { helmet: 'abs', suit: 'nomex' },
-            },
+      gear: hqGearDefaults(),
     })
   );
-  if (typeof civEnsure === 'function') civEnsure();
+  civEnsure();
   for (let x = 0; x < N; x++)
     for (let y = 0; y < N; y++) {
       const k = K(x, y);
@@ -341,7 +334,7 @@ function reset(seed) {
     !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1])
   )
     S.hyd.push(MTN_TC.x.slice());
-  if (typeof airportHydrants === 'function') airportHydrants();
+  airportHydrants();
   const roster = [
     [0, '11', '16', '71', '71', '99'],
     [1, '11', '16', '71', '99'],
@@ -367,7 +360,7 @@ function reset(seed) {
   for (const u of S.units)
     if (CAFS_CS.includes(u.cs)) {
       u.cafs = 1;
-      if (typeof vehInitUnit === 'function' && vehSupports(u.code)) vehInitUnit(u, false, true);
+      if (vehSupports(u.code)) vehInitUnit(u, false, true);
     }
   // 局本部（與成德分隊同一廳舍辦公）：局本部41、42 與局本部行動指揮車；特一、特二各有行動指揮車
   {
@@ -395,11 +388,9 @@ function reset(seed) {
   reindex();
   sel = selU = null;
   paused = false;
-  if (typeof setSimSpeed === 'function') {
-    setSimSpeed(1);
-    speedWatchReset();
-    if (typeof spdSync === 'function') spdSync();
-  }
+  setSimSpeed(1);
+  speedWatchReset();
+  spdSync();
   zoom = 2;
   if (typeof TRAIN !== 'undefined') {
     TRAIN.inc = null;
@@ -411,91 +402,87 @@ function reset(seed) {
   }
   cam = { x: (SPOT[0].p[0] + 0.5) * cell() - cw / 2, y: (SPOT[0].p[1] + 0.5) * cell() - ch / 2 };
   clamp();
-  if (typeof registerAcctState === 'function') registerAcctState(() => S);
-  if (typeof registerOpinionHost === 'function') {
-    registerOpinionHost({
-      getS: () => S,
-      getKIND: () => (typeof KIND !== 'undefined' ? KIND : undefined),
-      getSPOT: () => (typeof SPOT !== 'undefined' ? SPOT : undefined),
-      getST_FULL: () => (typeof ST_FULL !== 'undefined' ? ST_FULL : undefined),
-      getCODE: () => (typeof CODE !== 'undefined' ? CODE : undefined),
-      getSDAY: () => (typeof SDAY !== 'undefined' ? SDAY : undefined),
-      getDAY_LEN: () => (typeof DAY_LEN === 'number' ? DAY_LEN : 360),
-      esc: (v) => (typeof esc === 'function' ? esc(v) : String(v ?? '')),
-      onScene: (inc) => (typeof onScene === 'function' ? onScene(inc) : []),
-      radioUrgency: (inc) => (typeof radioUrgency === 'function' ? radioUrgency(inc) : 0),
-      sdayName: (k, lv) => (typeof sdayName === 'function' ? sdayName(k, lv) : k),
-      roadNameAt: (x, y, onHw) => (typeof roadNameAt === 'function' ? roadNameAt(x, y, onHw) : ''),
-      trafficHudSummary: () => (typeof trafficHudSummary === 'function' ? trafficHudSummary() : null),
-      size: () => {
-        if (typeof size === 'function') size();
-      },
-    });
-  }
-  if (typeof registerTrafficWorld === 'function') {
-    registerTrafficWorld({
-      N,
-      CITY,
-      dayLen: DAY_LEN,
-      getOX: () => OX,
-      getOY: () => OY,
-      RD,
-      HWL,
-      TR,
-      RG,
-      MULT,
-      getRC: () => RC,
-      getRR: () => RR,
-      getIncidents: () => S.inc,
-      getHospitals: () => HOSP,
-      getStations: () => SPOT,
-      getUnits: () => S.units,
-      getSdayKind: () => (S.sday && S.sday.cur ? S.sday.cur.k : null),
-      getSdayLevel: () => (S.sday && S.sday.cur ? S.sday.cur.lv || 0 : 0),
-      isOutageAt: (x, y) => {
-        const cur = S.sday && S.sday.cur;
-        if (!cur || cur.k !== 'outage') return false;
-        return typeof sdayInArea === 'function' ? sdayInArea(cur, x, y) : true;
-      },
-      getSimTime: () => S.t,
-      getSeed: () => S.seed || 1,
-      modeOf,
-      isBig,
-      canEnter,
-      linkOK,
-      medianCut: (k, d) => ((MEDB[k] >> d) & 1) === 1,
-      onJamRadio: (u) => {
-        if (u.inc == null || typeof radio !== 'function') return;
-        const inc = S.inc.find((x) => x.id === u.inc);
-        if (!inc) return;
-        const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
-        const rn = roadNameAt(Math.round(u.x), Math.round(u.y), onHw);
-        radio(inc, u.cs, '安民，' + u.cs + '呼叫，' + u.cs + '於' + rn + '上遇塞車，車陣完全停滯無法動彈。');
-      },
-      onRerouteRadio: (u, savedPct) => {
-        if (u.inc == null || typeof radio !== 'function') return;
-        const inc = S.inc.find((x) => x.id === u.inc);
-        if (!inc) return;
-        if (typeof isEmsCase === 'function' && isEmsCase(inc)) return;
-        const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
-        const rn = roadNameAt(Math.round(u.x), Math.round(u.y), onHw);
-        radio(
-          inc,
-          u.cs,
-          '安民，' + u.cs + '呼叫，' + u.cs + '於' + rn + '已啟動避塞改道（估計省時 ' + savedPct + '%）。',
-        );
-      },
-      onSignalRadio: (u, _tk, kind) => {
-        if (u.inc == null || typeof radio !== 'function') return;
-        const inc = S.inc.find((x) => x.id === u.inc);
-        if (!inc) return;
-        const rn = roadNameAt(Math.round(u.x), Math.round(u.y), false);
-        if (kind === 'outage') {
-          radio(inc, u.cs, '安民，' + u.cs + '呼叫，' + u.cs + '行經' + rn + '口遇停電號誌不亮，減速警戒通過中。');
-        }
-      },
-    });
-  }
+  registerAcctState(() => S);
+  registerOpinionHost({
+    getS: () => S,
+    getKIND: () => (typeof KIND !== 'undefined' ? KIND : undefined),
+    getSPOT: () => (typeof SPOT !== 'undefined' ? SPOT : undefined),
+    getST_FULL: () => (typeof ST_FULL !== 'undefined' ? ST_FULL : undefined),
+    getCODE: () => (typeof CODE !== 'undefined' ? CODE : undefined),
+    getSDAY: () => (typeof SDAY !== 'undefined' ? SDAY : undefined),
+    getDAY_LEN: () => (typeof DAY_LEN === 'number' ? DAY_LEN : 360),
+    esc: (v) => esc(v),
+    onScene: (inc) => onScene(inc),
+    radioUrgency: (inc) => radioUrgency(inc),
+    sdayName: (k, lv) => sdayName(k, lv),
+    roadNameAt: (x, y, onHw) => roadNameAt(x, y, onHw),
+    trafficHudSummary: () => trafficHudSummary(),
+    size: () => {
+      size();
+    },
+  });
+  registerTrafficWorld({
+    N,
+    CITY,
+    dayLen: DAY_LEN,
+    getOX: () => OX,
+    getOY: () => OY,
+    RD,
+    HWL,
+    TR,
+    RG,
+    MULT,
+    getRC: () => RC,
+    getRR: () => RR,
+    getIncidents: () => S.inc,
+    getHospitals: () => HOSP,
+    getStations: () => SPOT,
+    getUnits: () => S.units,
+    getSdayKind: () => (S.sday && S.sday.cur ? S.sday.cur.k : null),
+    getSdayLevel: () => (S.sday && S.sday.cur ? S.sday.cur.lv || 0 : 0),
+    isOutageAt: (x, y) => {
+      const cur = S.sday && S.sday.cur;
+      if (!cur || cur.k !== 'outage') return false;
+      return sdayInArea(cur, x, y);
+    },
+    getSimTime: () => S.t,
+    getSeed: () => S.seed || 1,
+    modeOf,
+    isBig,
+    canEnter,
+    linkOK,
+    medianCut: (k, d) => ((MEDB[k] >> d) & 1) === 1,
+    onJamRadio: (u) => {
+      if (u.inc == null) return;
+      const inc = S.inc.find((x) => x.id === u.inc);
+      if (!inc) return;
+      const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
+      const rn = roadNameAt(Math.round(u.x), Math.round(u.y), onHw);
+      radio(inc, u.cs, '安民，' + u.cs + '呼叫，' + u.cs + '於' + rn + '上遇塞車，車陣完全停滯無法動彈。');
+    },
+    onRerouteRadio: (u, savedPct) => {
+      if (u.inc == null) return;
+      const inc = S.inc.find((x) => x.id === u.inc);
+      if (!inc) return;
+      if (isEmsCase(inc)) return;
+      const onHw = Boolean(u.path && u.path[0] && u.path[0][2]);
+      const rn = roadNameAt(Math.round(u.x), Math.round(u.y), onHw);
+      radio(
+        inc,
+        u.cs,
+        '安民，' + u.cs + '呼叫，' + u.cs + '於' + rn + '已啟動避塞改道（估計省時 ' + savedPct + '%）。',
+      );
+    },
+    onSignalRadio: (u, _tk, kind) => {
+      if (u.inc == null) return;
+      const inc = S.inc.find((x) => x.id === u.inc);
+      if (!inc) return;
+      const rn = roadNameAt(Math.round(u.x), Math.round(u.y), false);
+      if (kind === 'outage') {
+        radio(inc, u.cs, '安民，' + u.cs + '呼叫，' + u.cs + '行經' + rn + '口遇停電號誌不亮，減速警戒通過中。');
+      }
+    },
+  });
 }
 
 let _routeNameMap = null;

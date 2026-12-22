@@ -20,7 +20,7 @@ function mrEdge(side) {
     MR_EDGE_N = N;
   }
   if (!MR_EDGE[side]) {
-    const e = typeof maEntry === 'function' ? maEntry(side) : null;
+    const e = maEntry(side);
     if (!e) return null;
     MR_EDGE[side] = { x: e };
   }
