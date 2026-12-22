@@ -27,6 +27,8 @@ const HOSP_STAGE = [
   ['sign', '簽', '等簽紀錄表', '#a16207', 0.16],
   ['end', '離', '準備離院', '#15803d', 0.12],
 ];
+/** 危急個案不停檢傷 */
+const HOSP_RUSH = /** @type {const} */ (['tri', '急', '推進急救室', '#b91c1c', 0.16]);
 const HOSP_CLEAN = /** @type {const} */ (['clean', '清', '清消', '#0e7490', 1]);
 
 /** 目前走到哪一步；p 為這一步的進度。壅塞多等的時間全算在檢傷 @param {any} u */
@@ -38,7 +40,8 @@ function hospStage(u) {
   let el = Math.max(0, r.T - (u.wait || 0));
   for (const s of HOSP_STAGE) {
     const d = base * s[4] + (s[0] === 'tri' ? r.ex : s[0] === 'doc' ? r.down : 0);
-    if (el < d || s[0] === 'end') return { k: s[0], p: Math.min(1, el / d), s };
+    if (el < d || s[0] === 'end')
+      return { k: s[0], p: Math.min(1, el / d), s: s[0] === 'tri' && hospCrit(u) ? HOSP_RUSH : s };
     el -= d;
   }
   return { k: 'end', p: 1, s: HOSP_STAGE[5] };
@@ -294,8 +297,7 @@ function hospBedFor(u, n, R) {
   const p = (S.hospPt || []).find((x) => x.u === u.id),
     crit = p ? !!p.c : !!u.hcrit,
     resus = p ? p.pl[0][0] === 'resus' : crit;
-  const L = resus && R.resus.length ? R.resus : R.beds;
-  const src = L[(p ? (resus ? p.b : p.e) : n) % L.length];
+  const src = resus && R.resus.length ? R.resus[(p ? p.b : n) % R.resus.length] : hospEdBed(p || { e: n }, R);
   return { ...src, crit, src };
 }
 
@@ -311,12 +313,22 @@ function hospCrew(u, a, car, L, R, s) {
     door = [L.door, L.hall.y - 0.3],
     // 精神專科只有一個出入口：先直直走完門禁再轉彎
     inn = [L.door, L.hall.y + (R.psy ? HOSP_GATE_H + 0.4 : 0.3)],
-    tri = [R.tri.x - (q0 % 2) * 1.5, R.tri.y + (q0 >> 1) * 2.6],
     load = !u.hpt || u.hpt.length > 0, // 隨車支援的車推的是空床
     bed = hospBedFor(u, b0, R),
-    bedAt = [bed.x + bed.w / 2, bed.y + (bed.up ? bed.h + 0.9 : -0.9)],
+    way = hospWayBed(bed, L, R),
+    bedAt = way[0],
+    // 危急個案不停檢傷，直接到急救室
+    rush = load && !!bed.crit && !!bed.up,
+    tri = rush ? bedAt : [R.tri.x - (q0 % 2) * 1.5, R.tri.y + (q0 >> 1) * 2.6],
     desk = [R.sign.x + (b0 % 4) * 1.1, R.sign.y];
-  const out = { st: /** @type {any} */ (null), man: /** @type {any[]} */ ([]) };
+  // mv：正在走動；solo：床已經放下，兩人各做各的
+  const mv = s.k === 'off' || s.k === 'end' || (s.k === 'doc' && s.p < 0.5) || (s.k === 'sign' && s.p < 0.35);
+  const out = {
+    st: /** @type {any} */ (null),
+    man: /** @type {any[]} */ ([]),
+    mv,
+    solo: (s.k === 'doc' && s.p >= 0.5) || s.k === 'sign',
+  };
   const walk = (/** @type {number[][]} */ pts, /** @type {number} */ q) => hospAlong(pts, q, 0.6);
   const push = (/** @type {any} */ v, pat) => {
     out.st = { x: v.x, y: v.y, a: v.hd, pat };
@@ -324,19 +336,39 @@ function hospCrew(u, a, car, L, R, s) {
       cy = Math.sin(v.hd);
     out.man.push({ x: v.x - cx * 1.5, y: v.y - cy * 1.5, a: v.hd }, { x: v.x + cx * 1.5, y: v.y + cy * 1.5, a: v.hd });
   };
-  const toBed = [tri, [tri[0], L.walk], [bedAt[0], L.walk], bedAt];
-  if (s.k === 'off') push(walk([tail, [tail[0], L.hall.y - 1.2], [L.door, L.hall.y - 1.2], door, inn, tri], s.p), load);
-  else if (s.k === 'tri') push({ x: tri[0], y: tri[1], hd: Math.PI / 2 }, load);
+  const toBed = [tri, [tri[0], L.walk], ...way.slice().reverse()];
+  if (s.k === 'off')
+    push(
+      walk(
+        [
+          tail,
+          [tail[0], L.hall.y - 1.2],
+          [L.door, L.hall.y - 1.2],
+          door,
+          inn,
+          ...(rush
+            ? [
+                [inn[0], L.walk],
+                [bedAt[0], L.walk],
+              ]
+            : []),
+          tri,
+        ],
+        s.p,
+      ),
+      load,
+    );
+  else if (s.k === 'tri') push({ x: tri[0], y: tri[1], hd: rush ? -Math.PI / 2 : Math.PI / 2 }, load);
   else if (s.k === 'doc') {
     const q = Math.min(1, s.p / 0.5);
-    push(walk(toBed, q), load && q < 1 ? 1 : 0);
+    push(rush ? { x: tri[0], y: tri[1], hd: -Math.PI / 2 } : walk(toBed, q), load && q < 1 ? 1 : 0);
     // 駕駛離開去移車
     const d = walk([tri, inn, door, [car.x, L.laneIn + 1.6]], s.p / 0.3);
     if (car.mv || s.p >= 0.3) out.man.length = 1;
     else out.man[1] = { x: d.x, y: d.y, a: d.hd };
     if (q >= 1) out.man[0] = { x: bedAt[0] - 0.7, y: bedAt[1], a: 0 };
   } else if (s.k === 'sign') {
-    const d = walk([bedAt, [bedAt[0], L.walk], [desk[0], L.walk], desk], s.p / 0.35);
+    const d = walk([...way, [desk[0], L.walk], desk], s.p / 0.35);
     out.man.push(s.p < 0.35 ? { x: d.x, y: d.y, a: d.hd } : { x: desk[0], y: desk[1], a: Math.PI / 2, clip: 1 });
     out.st = { x: R.sign.x - 1.8 - (b0 >> 2) * 2.3, y: L.walk + 1 - (b0 % 4) * 0.85, a: 0, pat: 0 };
   } else if (s.k === 'end') {

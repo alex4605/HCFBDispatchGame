@@ -344,7 +344,7 @@ const er111 = createAppSandbox({ seed: 14 }).run(`(() => {
   o.beds = HOSP.every((H, i) => {
     const E = hospLoad(i), P = hospvPlan(E), n = P.Q.beds.length + P.back.length;
     kinds.add(HOSPV_ROOMS[E.tier].join());
-    const M = hospOccupy(P.Q, E, i, [], P.back);
+    const M = hospOccupy(P.Q, E, i, []);
     const on = P.Q.beds.concat(P.back).filter((b) => M.get(b)).length;
     return n === E.edBeds && on === E.edUsed && P.back.every((b) => b.x > 0.8 && b.x + b.w < HOSPV_W - 0.8 && b.y > P.backY && b.y + b.h < P.roomY);
   });
@@ -427,3 +427,75 @@ const pt112 = createAppSandbox({ seed: 21 }).run(`(() => {
   return o;
 })()`);
 check('112. 院內病人動線：急救室→斷層→手術→加護，看板同步；精神專科單一出入口；純畫面', pt112.ok, pt112);
+
+// 院內人員與急診醫局：各院都有醫局且不蓋到檢傷與急救室；Doctor Car 核定後才有待命組，出勤時只剩上班的人；純畫面
+const st113 = createAppSandbox({ seed: 22 }).run(`(() => {
+  const o = {};
+  const run = (hi, map) => {
+    const E = hospLoad(hi), L0 = hospLay(HOSP[hi]), P = map ? { L: L0, Q: hospRooms(L0, E) } : hospvPlan(E), who = [];
+    const G = { R() {}, T() {}, man() {}, staff: (x, y, a, role, id, op) => who.push({ x, y, role, id, dc: op.dc || 0 }) };
+    const r = hospOffice(G, P.L, P.Q, hi, 3);
+    return { P, who, r, b: hospOfficeBox(P.L, P.Q) };
+  };
+  const all = HOSP.map((_, i) => run(i));
+  o.staffed = all.every((v) => v.who.some((w) => w.role === 'nurse') && v.who.some((w) => w.role === 'doc') && !v.who.some((w) => w.dc));
+  o.box = all.every((v) => v.b.x > v.P.Q.desk.x + 2.4 && v.P.Q.resus.every((q) => q.x > v.b.x + v.b.w) && v.who.every((w) => w.x > v.b.x && w.x < v.b.x + v.b.w));
+  o.map = HOSP.every((H, i) => !!hospOfficeBox(hospLay(H), hospRooms(hospLay(H), hospLoad(i))));
+  const hv = EMOC_HOSP_META.findIndex((m) => m.tier === 'heavy');
+  emsProtoEnsure().unlocked.doctor_car = 2;
+  o.only = HOSP.every((_, i) => !!hospDocCar(i) === (EMOC_HOSP_META[i].tier === 'heavy'));
+  // 大地圖的院區較小，也要同時有上班的醫師、護理師
+  o.mapStaff = HOSP.every((_, i) => { const w = run(i, true).who.filter((v) => !v.dc); return w.some((v) => v.role === 'doc') && w.some((v) => v.role === 'nurse'); });
+  const a = run(hv);
+  o.standby = hospDocCar(hv) === 1 && a.who.filter((w) => w.dc).length === 2 && a.who.filter((w) => !w.dc).length >= 3;
+  const inc = { id: 99991, k: 'x' };
+  S.inc.push(inc); emsDcEnsure().busy[hv] = inc.id;
+  const b = run(hv);
+  o.out = hospDocCar(hv) === 2 && !b.who.some((w) => w.dc) && b.who.length >= 3;
+  S.inc.pop();
+  o.back = hospDocCar(hv) === 1;
+  const s0 = JSON.stringify([S.units, S.emsDc, S.emsProto]), r0 = RNG_ST;
+  for (let i = 0; i < HOSP.length; i++) { selHosp = i; drawHospView(); }
+  o.pure = JSON.stringify([S.units, S.emsDc, S.emsProto]) === s0 && RNG_ST === r0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('113. 急診醫局與 Doctor Car 待命組：各院有醫師護理師、核定才待命、出勤時不在；純畫面', st113.ok, st113);
+
+// 急診俯視圖的到院流程：一般個案在檢傷換床、由傳送員送內科或外傷；危急個案直接進急救室過床，不經過檢傷格
+const vw114 = createAppSandbox({ seed: 23 }).run(`(() => {
+  const o = {};
+  const tag = (k, cc) => hospZone({ k, pm: { cc } }, '');
+  const ix = (n) => Object.keys(MED).find((i) => MED[i].imp === n);
+  o.zone = tag('ems', ix('單純外傷')) === 1 && tag('ems', ix('疑似手腕骨折')) === 1 && tag('ems', ix('發熱待查')) === 0 && tag('ems', ix('疑似闌尾炎')) === 0;
+  const u = S.units.find((x) => isAmb(x));
+  const go = (hi, d, c, z) => {
+    S.hospPt = []; HOSP_AT.clear();
+    const H = HOSP[hi]; u.st = 'give'; u.x = H.x[0]; u.y = H.x[1]; u.path = [];
+    u.hpt = [{ d, c, z }]; hospAdmit(u, hi, 10); HOSP_HAND.set(u, { T: 10, ex: 0, down: 0 }); u.wait = 10; hospTick();
+    const E = hospLoad(hi), P = hospvPlan(E), a = HOSP_AT.get(u.id), f = [];
+    for (let e = 1.45; e < 8.7; e += 0.05) {
+      u.wait = 10 - e;
+      const s = hospStage(u), car = hospvCar(a, P.L, s), w = hospCrewView(u, a, car, { ...P.L, side: P.L.door + 1, aisle: car.x }, P.Q, s, 1);
+      const occ = hospOccupy(P.Q, E, hi, [{ u, a, s }]);
+      // 病人只會在一個地方：救護推床、醫院的床、過床途中，或已經躺在床位上
+      const bed = hospBedFor(u, 0, P.Q).src, lie = occ.get(bed) ? 1 : 0;
+      f.push({ k: s.k, w, n: (w.st && w.st.pat ? 1 : 0) + (w.bed && w.bed.pat ? 1 : 0) + (w.pat ? 1 : 0) + lie, por: w.staff.some((x) => x[3] === 'porter') });
+    }
+    return { P, f, bed: hospBedFor(u, 0, P.Q), lane: hospLane(P.Q, Math.max(0, a.slot)) };
+  };
+  const one = (r) => r.f.every((x) => x.n === 1);
+  const surg = go(0, '', 0, 1), med = go(0, '', 0, 0), rush = go(0, 'trauma', 1, 1);
+  o.one = [surg, med, rush].every(one);
+  o.side = surg.bed.x < surg.P.Q.st.x && med.bed.x > med.P.Q.st.x;
+  o.swap = surg.f.some((x) => x.k === 'tri' && x.w.pat) && surg.f.some((x) => x.k === 'doc' && x.w.bed && x.w.bed.pat && x.por);
+  o.rush = rush.P.Q.resus.includes(rush.bed.src) && !rush.f.some((x) => x.por) && rush.f.some((x) => x.k === 'tri' && x.w.pat) &&
+    rush.f.filter((x) => x.k === 'tri').every((x) => x.w.st.x > rush.P.L.door + 1 && !(Math.abs(x.w.st.x - rush.lane.x) < 0.3 && x.w.st.y < rush.lane.y + 1));
+  // 沒有瞬移：推床與病人每 0.05 秒最多移動 3 公尺
+  o.jump = [surg, med, rush].every((r) => r.f.every((x, i) => { const y = r.f[i - 1]; return !i || !x.w.st || !y.w.st || Math.hypot(x.w.st.x - y.w.st.x, x.w.st.y - y.w.st.y) < 3; }));
+  const psy = go(6, 'psy', 0, 0);
+  o.psy = one(psy) && psy.lane.x > psy.P.L.door + HOSP_GATE_W + 1.5;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('114. 急診俯視圖：檢傷換床、傳送員送內科或外傷、危急直接進急救室，病人不重複不瞬移', vw114.ok, vw114);

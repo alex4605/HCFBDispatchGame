@@ -24,8 +24,12 @@ function hospvPlan(E) {
     bays = [];
   for (let i = 0; i < 5; i++) slots.push(HOSPV_W - 5.4 - i * 7.3);
   for (let i = 0; i < 6; i++) bays.push(3.8 + i * 6.7);
-  const L = { W: 42, D: 0, side: 0, slots, bays, hall, aisle: 0, bayX: 0, door: 15.5, laneIn: 6.6, laneOut: 2.5, walk: hall.y + 5.6 }; // prettier-ignore
+  const L = { W: 42, D: 0, side: 0, slots, bays, hall, aisle: 0, bayX: 0, door: 13, laneIn: 6.6, laneOut: 2.5, walk: hall.y + 5.6 }; // prettier-ignore
   const Q = hospRooms(L, E);
+  // 檢傷區兩格：救護推床停左邊、醫院空床在右邊；精神專科排在門禁後面
+  const lx = L.door + (Q.psy ? 6.1 : 1.7);
+  Q.lanes = [[lx, hall.y + 2.3], [lx + 2.6, hall.y + 2.3]]; // prettier-ignore
+  Q.desk.x = lx + 4.9;
   Q.beds.length = Math.min(Q.beds.length, E.edBeds);
   // 前排放不下的床排到後面，一排最多 16 床，床頭相對
   const back = [],
@@ -45,6 +49,7 @@ function hospvPlan(E) {
   if (rows) y += rows * 4 + 0.6;
   // 專科空間前面留一條走道，推床從大廳右側的通道過來
   y += 1.5;
+  Q.back = back;
   return { L, Q, back, backY, roomY: y, H: y + 7.2 };
 }
 
@@ -101,7 +106,8 @@ function hospViewHTML(hi) {
   if (!H) return '';
   const E = hospLoad(hi),
     U = hospvUnits(hi),
-    h = hospvH(hi);
+    h = hospvH(hi),
+    dc = hospDocCar(hi);
   const cell = (/** @type {string} */ a, /** @type {string | number} */ b, sub = '') =>
     '<div><i>' +
     a +
@@ -145,6 +151,7 @@ function hospViewHTML(hi) {
       ? cell('手術室', E.or + ' / ' + E.orCap, E.or > E.orCap ? '已加開' : E.or ? '手術中' : '待命') +
         cell('加護病房', E.icu + ' / ' + E.icuCap, E.cathCap ? '心導管室 ' + E.cath + ' / ' + E.cathCap : '')
       : '') +
+    (dc ? cell('Doctor Car', dc === 1 ? '待命中' : '出勤中', dc === 1 ? '醫師、護理師各一' : '') : '') +
     '</div>';
   if (U.here.length || U.way.length) {
     o += '<div class="hd mt">救護車</div><div class="stn-units">';
@@ -157,7 +164,7 @@ function hospViewHTML(hi) {
   if (pts.length) {
     o += '<div class="hd mt">送來的病人（' + pts.length + '）</div><div class="stn-units">';
     for (const { p, loc } of pts.slice(0, 8))
-      o += '<div class="stn-u ' + (p.c ? 'out' : 'on') + '"><b>' + hospPtName(p) + '</b><span>' + esc(p.cs) + ' 送達</span><span class="stn-st">' + hospLocName(loc, E.tier) + '</span></div>'; // prettier-ignore
+      o += '<div class="stn-u ' + (p.c ? 'out' : 'on') + '"><b>' + hospPtName(p) + '</b><span>' + esc(p.cs) + ' 送達</span><span class="stn-st">' + hospLocName(loc, E.tier, p.z) + '</span></div>'; // prettier-ignore
     o += '</div>';
     if (pts.length > 8) o += '<div class="sub">另有 ' + (pts.length - 8) + ' 人在院。</div>';
   }

@@ -16,7 +16,7 @@ const HOSP_DEPT = {
   tox: ['中毒', '中毒'],
   hbo: ['高壓氧個案', '高壓氧個案'],
   psy: ['精神急症', '精神個案'],
-  '': ['危急內科', '一般個案'],
+  '': ['危急內科', '內科個案'],
 };
 /** 院內位置的名稱 @type {Record<string, string>} */
 const HOSP_LOC = {
@@ -58,6 +58,17 @@ function hospDept(inc) {
   return (M && M.team) || KIND[inc.k].team || (PSY_HOSP_K.has(inc.k) ? 'psy' : '');
 }
 
+/** 屬於外傷的病情標籤（emsCaseTags） */
+const HOSP_SURG_TAGS = ['minorTrauma', 'traumaMajor', 'fracture', 'crush', 'burn'];
+
+/** 到急診要看外傷（1）還是內科（0）：依科別、病情標籤；沒有診斷的救助案件算外傷 @param {any} inc @param {string} d */
+function hospZone(inc, d) {
+  if (d) return d === 'trauma' || d === 'burn' ? 1 : 0;
+  if (!inc.pm || inc.pm.cc === undefined) return KIND[inc.k].cls === '救護' ? 0 : 1;
+  const T = emsCaseTags(inc).tags;
+  return HOSP_SURG_TAGS.some((t) => T.has(t)) ? 1 : 0;
+}
+
 /**
  * 離開現場時記下車上載的病人（u.hpt）。同一救護案件來兩台車時，只有第一台載病人，其他是隨車支援
  * @param {any} u @param {any} inc @param {boolean} first @param {any[] | null} [carry] 戰術現場裝載的傷患
@@ -70,11 +81,11 @@ function hospBoard(u, inc, first, carry) {
   const d = hospDept(inc);
   if (carry) {
     const d2 = d || (KIND[inc.k].cls === '火警' ? 'burn' : 'trauma');
-    u.hpt = carry.map((p) => ({ d: d2, c: p.sev === 'red' ? 1 : 0 }));
+    u.hpt = carry.map((p) => ({ d: d2, c: p.sev === 'red' ? 1 : 0, z: hospZone(inc, d2) }));
   } else if (first) {
     const pm = inc.pm || {};
-    u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0 }];
-  } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0 }];
+    u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d) }];
+  } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
 }
 
 /** 車上有沒有危急病人；沒有紀錄（演訓、舊存檔）時看舊的專科處置註記 @param {any} u */
@@ -112,10 +123,11 @@ function hospAdmit(u, hi, T) {
     const n = (S.hospPtN = (S.hospPtN || 0) + 1),
       k = 0.85 + 0.35 * hsh(n, 91),
       here = hospPts(hi);
-    // 這一床沒有人躺：找最小的空號
+    // 這一床沒有人躺：找最小的空號；急診床內科、外傷分開編
+    const z = v.z ? 1 : 0;
     const free = (/** @type {string} */ loc, /** @type {string} */ f) => {
       let i = 0;
-      while (here.some((x) => x.loc === loc && x.p[f] === i)) i++;
+      while (here.some((x) => x.loc === loc && x.p[f] === i && (f === 'b' || x.p.z === z))) i++;
       return i;
     };
     /** @type {Array<[string, number]>} */
@@ -135,6 +147,7 @@ function hospAdmit(u, hi, T) {
       cs: u.cs || u.code,
       d: v.d,
       c: v.c,
+      z,
       t: S.t,
       b: free('resus', 'b'),
       e: free('ed', 'e'),
@@ -144,8 +157,17 @@ function hospAdmit(u, hi, T) {
   if (L.length > 120) L.splice(0, L.length - 120);
 }
 
-/** 病人的顯示名稱 @param {{ d: string, c: number }} p */
-const hospPtName = (p) => (HOSP_DEPT[p.d] || HOSP_DEPT[''])[p.c ? 0 : 1];
+/** 病人的顯示名稱 @param {{ d: string, c: number, z?: number }} p */
+const hospPtName = (p) => (!p.d && p.z ? (p.c ? '重大外傷' : '外傷') : (HOSP_DEPT[p.d] || HOSP_DEPT[''])[p.c ? 0 : 1]);
 
-/** 病人位置的顯示名稱 @param {string} loc @param {string} tier */
-const hospLocName = (loc, tier) => (loc === 'resus' && tier === 'psych' ? '保護室' : HOSP_LOC[loc] || loc);
+/** 病人位置的顯示名稱 @param {string} loc @param {string} tier @param {number} [z] */
+const hospLocName = (loc, tier, z) =>
+  tier === 'psych'
+    ? loc === 'resus'
+      ? '保護室'
+      : '觀察床'
+    : loc === 'ed'
+      ? z
+        ? '急診外傷'
+        : '急診內科'
+      : HOSP_LOC[loc] || loc;

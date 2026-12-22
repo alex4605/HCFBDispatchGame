@@ -84,7 +84,13 @@ function hqEmocPtHTML(hs) {
   const rank = (/** @type {any} */ x) => ['resus', 'ct', 'or', 'cath', 'icu', 'ed'].indexOf(x.loc);
   for (const x of crit.sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b)).slice(0, 3))
     h +=
-      '<div class="sub">· ' + hospPtName(x.p) + '（' + emsEsc(x.p.cs) + '）：' + hospLocName(x.loc, hs.tier) + '</div>';
+      '<div class="sub">· ' +
+      hospPtName(x.p) +
+      '（' +
+      emsEsc(x.p.cs) +
+      '）：' +
+      hospLocName(x.loc, hs.tier, x.p.z) +
+      '</div>';
   if (crit.length > 3) h += '<div class="sub">· 另有 ' + (crit.length - 3) + ' 名危急病人在院</div>';
   return h && '<div style="margin-top:4px">' + h + '</div>';
 }

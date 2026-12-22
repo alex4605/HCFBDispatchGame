@@ -19,6 +19,18 @@ function hospvPen(g, m, t) {
       g.textBaseline = 'middle';
       g.fillText(str, x * m, y * m);
     },
+    /** 自訂畫法的人：以身體中心為原點、面向 +x */
+    fig(x, y, a, fn) {
+      g.save();
+      g.translate(x * m, y * m);
+      g.rotate(a);
+      g.scale(m * 0.15, m * 0.15);
+      fn(g, 3.1, t);
+      g.restore();
+    },
+    staff(x, y, a, role, id, o) {
+      this.fig(x, y, a, (g, r, t) => hospStaffBody(g, r, role, id, { t, ...o }));
+    },
     man(x, y, a, body, head, it = '') {
       g.save();
       g.translate(x * m, y * m);
@@ -58,11 +70,11 @@ function hospvRoom(G, n, x, y, w, E, on, t) {
       G.R(cx + 0.6, cy - 2.1, 2.4, 0.6, '#1e293b');
       if (busy) {
         G.R(cx + 0.8, cy - 1.95, 0.4 + ((t * 0.9) % 1.6), 0.12, '#4ade80');
-        G.man(cx + 0.7, cy + 1.2 + sw, -Math.PI / 2, '#2f7d8c', '#5eaaa0');
-        G.man(cx + 2, cy + 1.2 - sw, -Math.PI / 2, '#2f7d8c', '#5eaaa0');
+        G.staff(cx + 0.7, cy + 1.2 + sw, -Math.PI / 2, 'or', 1, { pose: 'hands' });
+        G.staff(cx + 2, cy + 1.2 - sw, -Math.PI / 2, 'or', 2, { pose: 'hands' });
       }
     } else G.R(cx - 0.4, cy - 1.7, 1.1, 1.1, '#64748b');
-    G.man(x + 1.2, cy + 1.6, 0, '#94a3b8', '#3b2f2a');
+    G.staff(x + 1.2, cy + 1.6, 0, 'tech', 3, { pose: 'hands' });
   } else if (n === '手術室') {
     const k = E.orCap || 1;
     for (let i = 0; i < k; i++) {
@@ -74,9 +86,9 @@ function hospvRoom(G, n, x, y, w, E, on, t) {
       // 開刀中：無影燈亮，兩側是主刀、助手，床頭是麻醉
       G.R(ox - 0.35, cy - 0.1, 0.7, 0.6, '#fef9c3');
       G.R(ox - 1.3, cy - 0.05, 0.5, 0.5, '#d9a77f');
-      G.man(ox + sw, cy - 0.75, Math.PI / 2, '#2f7d8c', '#5eaaa0');
-      G.man(ox + 0.5 - sw, cy + 1.2, -Math.PI / 2, '#2f7d8c', '#5eaaa0');
-      G.man(ox - 1.9, cy + 0.25, 0, '#6d4fc2', '#5eaaa0');
+      G.staff(ox + sw, cy - 0.85, Math.PI / 2, 'or', i, { pose: 'hands' });
+      G.staff(ox + 0.5 - sw, cy + 1.25, -Math.PI / 2, 'or', i + 1, { pose: 'hands' });
+      G.staff(ox - 1.95, cy + 0.2, 0, 'or', i + 2, {});
     }
   } else if (n === '加護病房') {
     const k = Math.floor((w - 0.6) / 2.4);
@@ -86,12 +98,22 @@ function hospvRoom(G, n, x, y, w, E, on, t) {
       G.R(bx + 1.5, y + 0.7, 0.4, 0.7, '#334155');
       if (i < on.icu) G.R(bx + 1.55, y + 0.8 + ((t * 0.7 + i * 0.3) % 0.5), 0.3, 0.08, '#4ade80');
     }
-    G.man(x + 1.5 + ((Math.sin(t * 0.3) + 1) / 2) * (w - 3), y + 3.9, 0, '#5dcaa5', '#3b2f2a', 'clip');
+    G.staff(
+      x + 1.5 + ((Math.sin(t * 0.3) + 1) / 2) * (w - 3),
+      y + 3.9,
+      Math.cos(t * 0.3) > 0 ? 0 : Math.PI,
+      'nurse',
+      1,
+      {
+        clip: 1,
+        step: hospStep(t),
+      },
+    );
   } else if (n === '藥局') {
     for (let i = 0; i < 3; i++)
       for (let k = 0; k < 5; k++) G.R(x + 1 + k * 1.3, y + 0.6 + i * 1.1, 1.1, 0.6, ['#86b6a4', '#d9b26a', '#b9a3cf'][(i + k) % 3]); // prettier-ignore
     G.R(x + 0.8, y + 4.1, w - 1.6, 0.6, '#8b6b4c');
-    G.man(cx, y + 3.5, Math.PI / 2, '#f8fafc', '#3b2f2a');
+    G.staff(cx, y + 3.5, Math.PI / 2, 'doc', 2, { pose: 'hands' });
   } else if (n === '注射室') {
     for (let i = 0; i < 4; i++) {
       G.R(x + 1.2 + i * 2.5, y + 1.2, 1.5, 1.6, '#5b8fb0');
@@ -104,7 +126,7 @@ function hospvRoom(G, n, x, y, w, E, on, t) {
     G.R(x + w - 2.6, y + 1.5, 1.3, 1.6, '#7fa38f');
     G.R(cx - 0.9, y + 1.6, 1.8, 1.4, '#a9835c');
     G.man(x + 1.9, y + 2.4, 0, '#7c5a4a', '#3b2f2a');
-    G.man(x + w - 2, y + 2.3, Math.PI, '#f8fafc', '#3b2f2a');
+    G.staff(x + w - 2, y + 2.3, Math.PI, 'doc', 1, { clip: 1 });
   } else {
     // 活動室：乒乓球桌
     G.R(cx - 2.2, cy - 1.2, 4.4, 2.4, '#2f7d5c');
@@ -218,7 +240,7 @@ function drawHospView() {
     G = hospvPen(g, m, t);
 
   const crews = hospvLane(g, G, L, hi, t);
-  const occ = hospOccupy(Q, E, hi, crews, P.back);
+  const occ = hospOccupy(Q, E, hi, crews);
   const on = /** @type {Record<string, number>} */ ({ ct: 0, or: 0, cath: 0, icu: 0 });
   for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x.t0) >= 1) on[x.loc]++;
   // 後排與專科空間的地板
@@ -229,7 +251,14 @@ function drawHospView() {
     hospBed(G, b, !!occ.get(b), '#bcd3ec');
     G.R(b.x - 0.5, b.y, 0.12, 2.4, '#7fb5a8');
   });
-  if (P.back.length) G.T('觀察區', HOSPV_W / 2, P.backY + 0.7, 0.95, '#475569');
+  // 通往後方的門
+  G.R(hospExitX(L, Q) - 0.75, L.hall.y + L.hall.h - 0.05, 1.45, 0.5, '#dde5e9');
+  if (Q.psy) G.T('觀察床', Q.beds[0].x + 6.6, Q.by - 0.45, 0.95, '#475569');
+  else {
+    G.T('急診外傷', L.hall.x + 7, Q.by - 0.45, 0.95, '#9a5b1f');
+    G.T('急診內科', Q.st.x + Q.st.w + 7, Q.by - 0.45, 0.95, '#2b5c8a');
+  }
+  if (P.back.length) G.T('急診內科 觀察區', HOSPV_W / 2, P.backY + 0.7, 0.95, '#2b5c8a');
   G.R(0.8, P.roomY - 1.4, HOSPV_W - 1.6, 1.3, '#dde5e9');
   const names = HOSPV_ROOMS[E.tier] || HOSPV_ROOMS.basic,
     rw = (HOSPV_W - 1.6) / names.length;
@@ -242,11 +271,13 @@ function drawHospView() {
     G.T(n, x + rw / 2, P.roomY + 5.3, 0.95, '#475569');
   });
 
-  hospMoves(G, L, Q, hi, P.back, hospvWay(P, E.tier));
+  const of = hospOffice(G, L, Q, hi, t);
+  hospMoves(G, L, Q, hi, hospvWay(P, E.tier));
   hospWalkIn(G, L, Q, hi, t);
 
   // 走動的醫護
-  const psy = Q.psy;
+  const psy = Q.psy,
+    dc = hospDocCar(hi);
   const spk = [],
     say = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ tag) =>
       spk.push({ x: x * m, y: y * m, tag, rm: tag });
@@ -254,8 +285,14 @@ function drawHospView() {
     const q = t * (0.05 + i * 0.017) + i * 0.4 + hi * 0.13,
       f = Math.abs((((q % 2) + 2) % 2) - 1),
       x = 4 + gateEase(f) * (HOSPV_W - 8);
-    G.man(x, Q.by - 1.9 + i * 0.8, q % 2 > 1 ? 0 : Math.PI, i ? '#f8fafc' : '#5dcaa5', '#3b2f2a', 'clip');
+    G.staff(x, Q.by - 1.9 + i * 0.8, ((q % 2) + 2) % 2 > 1 ? 0 : Math.PI, i ? 'doc' : 'nurse', i + hi, {
+      clip: 1,
+      step: f > 0.02 && f < 0.98 ? hospStep(t, i) : 0,
+    });
   }
+  // 檢傷區的空床與傳送員
+  const por = hospTriage(G, g, L, Q, crews);
+  if (por) say(por[0], por[1], 'porter');
   // 交接中的組員
   const ems = [],
     near = [],
@@ -263,23 +300,25 @@ function drawHospView() {
   for (const { u, a, s, p } of crews) {
     if (s.k === 'arr' || s.k === 'clean') continue;
     const tail = p.x - Math.cos(p.hd) * 4,
-      w = hospCrew(u, a, p, { ...L, side: L.door + 1, aisle: tail }, Q, s);
+      w = hospCrewView(u, a, p, { ...L, side: L.door + 1, aisle: tail }, Q, s, t);
     draws.push(/** @type {const} */ ([u, w]));
     for (const x of w.man) near.push([x.x, x.y]);
     const q = w.man[0];
-    if (q) ems.push({ x: q.x * m, y: q.y * m, k: s.k, crit: hospCrit(u) });
+    if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x * m, y: q.y * m, k: s.k, crit: hospCrit(u) });
   }
   if (psy) hospPsyGate(G, L, near);
-  for (const [u, w] of draws) hospCrewDraw(G, u, w, g);
+  for (const [u, w] of draws) hospCrewViewDraw(G, g, u, w);
   // 對話：院內一組、救護組員一組
   say(Q.st.x + 2.7, Q.st.y + 1.3, 'nurse');
   say(Q.st.x + 4.7, Q.st.y + 1.3, 'nurse');
   say(Q.desk.x + 1.2, Q.desk.y - 0.6, 'tri');
   if (psy) say(L.door + HOSP_GATE_W + 1.5, L.hall.y + 1.7, 'guard');
-  G.man(L.hall.x + 2.3, L.hall.y + 1.5, Math.PI / 2, '#7c5a4a', '#3b2f2a');
-  G.man(L.hall.x + 5.6, L.hall.y + 3.2, Math.PI / 2, '#475569', '#8b8f94');
-  say(L.hall.x + 2.3, L.hall.y + 1.5, 'wait');
-  say(L.hall.x + 5.6, L.hall.y + 3.2, 'wait');
+  for (const q of of.duty) say(q[0], q[1], dc === 2 ? 'officeOut' : 'office');
+  for (const q of of.dc) say(q[0], q[1], 'dcar');
+  G.man(L.hall.x + 4.9, L.hall.y + 1.5, Math.PI / 2, '#7c5a4a', '#3b2f2a');
+  G.man(L.hall.x + 8.2, L.hall.y + 3.2, Math.PI / 2, '#475569', '#8b8f94');
+  say(L.hall.x + 4.9, L.hall.y + 1.5, 'wait');
+  say(L.hall.x + 8.2, L.hall.y + 3.2, 'wait');
   const o = { psy, busy: E.edPct >= 75, crit: crews.some((c) => c.s.k !== 'clean' && hospCrit(c.u)) },
     used = /** @type {any[]} */ ([]);
   talkDraw(
@@ -294,7 +333,7 @@ function drawHospView() {
   if (e) {
     // 對話的另一方：檢傷護理師、床邊醫師或醫護站
     const to = psy && e.k === 'tri' ? [L.door + HOSP_GATE_W + 1.5, L.hall.y + 1.7] : e.k === 'tri' ? [Q.desk.x + 1.2, Q.desk.y - 0.6] : e.k === 'sign' ? [Q.st.x + 2.7, Q.st.y + 1.3] : [e.x / m + 1.6, e.y / m - 0.4]; // prettier-ignore
-    if (e.k === 'doc') G.man(to[0], to[1], Math.PI, '#f8fafc', '#3b2f2a');
+    if (e.k === 'doc') G.staff(to[0], to[1], Math.PI, 'doc', hi, { clip: 1 });
     const two = [
       { x: e.x, y: e.y, tag: 'ems', to: 'ed' },
       { x: to[0] * m, y: to[1] * m, tag: 'ed' },

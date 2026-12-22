@@ -26,14 +26,20 @@ function hospRooms(L, E) {
     beds = [];
   const nR = E.resusCap;
   for (let i = 0; i < nR; i++) resus.push({ x: h.x + h.w - (i + 1) * rw + 1.3, y: h.y + 0.9, w: 1.7, h: 2.6, up: 1 });
+  // 上排放不下急診醫局的小院區：右下角讓給醫局（hospOfficeBox），醫護站往右挪一點，左邊多排一張床
+  const low = !psy && h.x + h.w - nR * rw - L.door - 4.1 < 3;
   const bh = 3,
     by = h.y + h.h - bh,
     stW = Math.min(8, h.w * 0.27),
-    stX = h.x + (h.w - stW) / 2;
+    stX = h.x + (h.w - stW) / 2 + (low ? 0.8 : 0);
   for (let x = h.x + 0.4; x + 2.3 < h.x + h.w; x += 2.5)
-    if (x + 2.3 < stX - 0.6 || x > stX + stW + 0.6) beds.push({ x: x + 0.35, y: by + 0.4, w: 1.5, h: 2.4, up: 0 });
+    if (x + 2.3 < stX - 0.6 || (!low && x > stX + stW + 0.6))
+      beds.push({ x: x + 0.35, y: by + 0.4, w: 1.5, h: 2.4, up: 0 });
   return {
     psy,
+    low,
+    back: /** @type {any[]} */ ([]),
+    lanes: /** @type {number[][] | null} */ (null),
     rw,
     rh: 4,
     resus,
@@ -73,6 +79,19 @@ function hospPen(H, c) {
       ctx.textBaseline = 'middle';
       ctx.fillText(str, X(x), Y(y));
     },
+    /** 自訂畫法的人：以身體中心為原點、面向 +x */
+    fig(x, y, a, fn) {
+      if (c < 40) return;
+      ctx.save();
+      ctx.translate(X(x), Y(y));
+      ctx.rotate(a);
+      ctx.scale(m * 0.135, m * 0.135);
+      fn(ctx, 3.1, S.t);
+      ctx.restore();
+    },
+    staff(x, y, a, role, id, o) {
+      this.fig(x, y, a, (g, r, t) => hospStaffBody(g, r, role, id, { t, ...o }));
+    },
     man(x, y, a, body, head, it = '') {
       if (c < 40) return;
       ctx.save();
@@ -98,7 +117,7 @@ function hospBed(G, b, on, sheet) {
 }
 
 /** 鋪面、車道標線與右側救護車暫停區 @param {HospPen} G @param {HospLay} L */
-function hospGround(G, L) {
+function hospGround(G, L, hi) {
   const { W, D, side } = L;
   G.R(0, 0, W, D, '#2b3036');
   G.R(0, 0, W, 0.7, '#24402f');
@@ -129,8 +148,18 @@ function hospGround(G, L) {
     ctx.fill();
   }
   // 剩的空間停一般車
-  for (let y = L.bays[L.bays.length - 1] + 3.6, k = 0; y + 1.2 < D - 0.6; y += 2.8, k++)
+  const dc = hospDocCar(hi);
+  for (let y = L.bays[L.bays.length - 1] + 3.6, k = 0; y + 1.2 < D - 0.6; y += 2.8, k++) {
+    // 第一格留給 Doctor Car
+    if (!k && dc) {
+      G.R(L.bayX - 2.8, y - 1.25, 5.6, 0.12, '#be185d');
+      G.R(L.bayX - 2.8, y + 1.15, 5.6, 0.12, '#be185d');
+      if (dc === 1) hospDocCarVeh(G, L.bayX, y);
+      else G.T('Doctor Car 出勤', L.bayX, y, 0.8, '#f472b6');
+      continue;
+    }
     siteTruck(G.X(L.bayX), G.Y(y), Math.PI, 4.4 * G.m, 1.8 * G.m, ['#4b5563', '#64748b', '#57534e'][k % 3], null);
+  }
 }
 
 /** 急診後方的醫療大樓屋頂（院區夠深才有） @param {HospPen} G @param {HospLay} L @param {any} E */
@@ -164,7 +193,7 @@ function hospMain(G, L, E) {
   // 重度級醫院才有直升機坪
   const hx = G.X(x + w * 0.82),
     hy = G.Y(cy),
-    hr = Math.min(5.2, h * 0.36) * G.m;
+    hr = Math.min(5.2, h * 0.36, w * 0.155) * G.m;
   ctx.fillStyle = '#4a4e54';
   ctx.beginPath();
   ctx.arc(hx, hy, hr, 0, TAU);
@@ -174,7 +203,7 @@ function hospMain(G, L, E) {
   ctx.beginPath();
   ctx.arc(hx, hy, hr * 0.8, 0, TAU);
   ctx.stroke();
-  G.T('H', x + w * 0.82, cy + 0.2, Math.min(5.2, h * 0.36), '#fff');
+  G.T('H', x + w * 0.82, cy + 0.2, Math.min(5.2, h * 0.36, w * 0.155), '#fff');
 }
 
 /** 急診大廳：掀開屋頂看得到檢傷站、急救室、觀察床與醫護站 @param {HospPen} G @param {HospLay} L @param {any} E @param {ReturnType<typeof hospRooms>} Q @param {Map<any, { c: number } | false>} occ 各床是誰 */
@@ -200,21 +229,21 @@ function hospHall(G, L, E, Q, occ) {
   const dk = Q.desk;
   G.R(dk.x, dk.y, 2.4, 0.9, '#e9a13b');
   G.R(dk.x + 0.6, dk.y + 0.2, 0.7, 0.45, '#1f2937');
-  G.man(dk.x + 1.2, dk.y - 0.6, Math.PI / 2, '#5dcaa5', '#3b2f2a');
+  G.staff(dk.x + 1.2, dk.y - 0.6, Math.PI / 2, 'nurse', L.W + 1, { pose: 'hands' });
   G.T('檢傷', dk.x + 1.2, dk.y - 1.35, 0.9, '#8a5a12');
   // 急救室（精神專科為保護室）
   Q.resus.forEach((b, i) => {
     const rx = h.x + h.w - (i + 1) * Q.rw;
     G.R(rx, h.y, Q.rw, Q.rh, Q.psy ? '#e6dff0' : '#f3dcd9');
     G.R(rx, h.y, 0.2, Q.rh, wall);
-    G.R(rx, h.y + Q.rh, Q.rw * 0.55, 0.2, wall);
+    G.R(rx + Q.rw * 0.5, h.y + Q.rh, Q.rw * 0.5, 0.2, wall);
     hospBed(G, b, !!occ.get(b), '#f3b4ae');
     G.R(rx + Q.rw - 0.9, h.y + 1, 0.5, 0.9, '#334155');
     if (occ.get(b)) {
       // 急救中：床的兩側都有人，監視器有波形
       const sway = Math.sin(S.t * 5 + i) * 0.08;
-      G.man(rx + 3.6, h.y + 2.4 + sway, Math.PI, '#2f7d8c', '#3b2f2a');
-      G.man(rx + 0.8, h.y + 1.9 - sway, 0, '#f8fafc', '#3b2f2a');
+      G.staff(rx + 3.6, h.y + 2.4 + sway, Math.PI, 'scrub', i + 2, { pose: 'aid' });
+      G.staff(rx + 0.8, h.y + 1.9 - sway, 0, 'nurse', i * 3 + 3, { pose: 'hands' });
       G.R(rx + Q.rw - 0.85, h.y + 1.1 + ((S.t * 0.8) % 0.6), 0.4, 0.1, '#4ade80');
     }
     G.T(Q.psy ? '保護室' : '急救室', rx + Q.rw / 2 + 0.2, h.y + Q.rh + 0.9, 0.9, '#a03a33');
@@ -232,7 +261,7 @@ function hospHall(G, L, E, Q, occ) {
   G.R(s.x + 0.7, s.y + 0.1, 0.7, 0.5, '#fafaf5');
   for (let i = 0; i < 2; i++) {
     G.R(s.x + 2.2 + i * 2, s.y + 0.1, 1, 0.45, '#1f2937');
-    G.man(s.x + 2.7 + i * 2, s.y + 1.3, -Math.PI / 2, i ? '#5dcaa5' : '#f8fafc', '#3b2f2a');
+    G.staff(s.x + 2.7 + i * 2, s.y + 1.3, -Math.PI / 2, 'nurse', i + 4, { pose: 'hands' });
   }
   G.T('醫護站', s.x + s.w / 2, s.y + s.h - 0.2, 0.9, '#475569');
 }
@@ -311,29 +340,40 @@ function hospIcons(c) {
   });
 }
 
-/** 推床與組員 @param {HospPen} G @param {any} u @param {ReturnType<typeof hospCrew>} w @param {CanvasRenderingContext2D} [g] 畫布，預設大地圖 */
-function hospCrewDraw(G, u, w, g = ctx) {
+/** 推床或醫院的床（a 為腳的方向） @param {any} G @param {CanvasRenderingContext2D} g @param {{ x: number, y: number, a: number, pat: any }} s @param {boolean} crit @param {string} [body] 床架顏色 */
+function hospCot(G, g, s, crit, body = '#64748b') {
   const m = G.m;
-  if (w.st) {
-    g.save();
-    g.translate(G.X(w.st.x), G.Y(w.st.y));
-    g.rotate(w.st.a);
-    g.scale(m, m);
-    g.fillStyle = '#64748b';
-    g.fillRect(-1.05, -0.36, 2.1, 0.72);
-    g.fillStyle = w.st.pat ? '#f8fafc' : '#cbd5e1';
-    g.fillRect(-0.95, -0.28, 1.9, 0.56);
-    if (w.st.pat) {
-      g.fillStyle = hospCrit(u) ? '#f3b4ae' : '#bcd3ec';
-      g.fillRect(-0.45, -0.26, 1.3, 0.52);
-      g.fillStyle = '#d9a77f';
-      g.beginPath();
-      g.arc(-0.68, 0, 0.24, 0, TAU);
-      g.fill();
-    }
-    g.restore();
-  }
-  for (const q of w.man) G.man(q.x, q.y, q.a, '#c2410c', '#f8fafc', q.clip ? 'clip' : '');
+  g.save();
+  g.translate(G.X(s.x), G.Y(s.y));
+  g.rotate(s.a);
+  g.scale(m, m);
+  g.fillStyle = body;
+  g.fillRect(-1.05, -0.36, 2.1, 0.72);
+  g.fillStyle = s.pat ? '#f8fafc' : '#cbd5e1';
+  g.fillRect(-0.95, -0.28, 1.9, 0.56);
+  g.restore();
+  if (s.pat) hospPatient(G, g, s, crit);
+}
+
+/** 躺著的病人 @param {any} G @param {CanvasRenderingContext2D} g @param {{ x: number, y: number, a: number }} s @param {boolean} crit */
+function hospPatient(G, g, s, crit) {
+  g.save();
+  g.translate(G.X(s.x), G.Y(s.y));
+  g.rotate(s.a);
+  g.scale(G.m, G.m);
+  g.fillStyle = crit ? '#f3b4ae' : '#bcd3ec';
+  g.fillRect(-0.45, -0.26, 1.3, 0.52);
+  g.fillStyle = '#d9a77f';
+  g.beginPath();
+  g.arc(-0.68, 0, 0.24, 0, TAU);
+  g.fill();
+  g.restore();
+}
+
+/** 推床與組員（大地圖） @param {HospPen} G @param {any} u @param {ReturnType<typeof hospCrew>} w */
+function hospCrewDraw(G, u, w) {
+  if (w.st) hospCot(G, ctx, w.st, hospCrit(u));
+  w.man.forEach((q, i) => hospEmsMan(G, u, q, i, w.mv && !(i && w.solo), !!w.st && !w.solo));
 }
 
 /** 救護車後門開多大 @param {{ k: string, p: number }} s */
@@ -352,7 +392,7 @@ function hospSite(H, c, hospDrawnU) {
     L = hospLay(H),
     E = hospLoad(hi),
     Q = hospRooms(L, E);
-  hospGround(G, L);
+  hospGround(G, L, hi);
   hospMain(G, L, E);
   const veh = (/** @type {any} */ u, /** @type {any} */ p, /** @type {number} */ door, road = 0) => {
     if (hospDrawnU) hospDrawnU.add(u.id);
@@ -386,7 +426,8 @@ function hospSite(H, c, hospDrawnU) {
     const p = hospCarOut(o, L);
     veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
-  hospMoves(G, L, Q, hi, [], null);
+  hospOffice(G, L, Q, hi, S.t);
+  hospMoves(G, L, Q, hi, null);
   hospWalkIn(G, L, Q, hi, S.t);
   const near = [];
   const crews = [];
