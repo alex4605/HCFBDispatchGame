@@ -46,7 +46,7 @@ function tacPsychDrawPatrol(g, x, y, r, ang, beh, T) {
     g.save();
     g.translate(px, py);
     g.rotate(ang);
-    if (typeof tacRtfOfficer === 'function') {
+    {
       // 昇階：指著患者喝令；牽制：雙手前伸擋住家屬；CIT：掌心向下安撫；警戒：手扶腰帶
       const o =
         beh === 'escalate'
@@ -57,13 +57,6 @@ function tacPsychDrawPatrol(g, x, y, r, ang, beh, T) {
             ? { hands: 1 }
             : { step: beh === 'deesc' ? 0.3 * Math.sin(T * 2 + i) : 0 };
       tacRtfOfficer(g, 'patrol', r, o);
-    } else {
-      g.fillStyle = '#1e3a8a';
-      g.beginPath();
-      g.ellipse(0, 0, r * 0.8, r * 1.1, 0, 0, TAU);
-      g.fill();
-      g.fillStyle = '#252c38';
-      g.fillRect(-r * 0.5, -r * 0.8, r, r * 1.6);
     }
     // 行為臂章（左臂）
     g.fillStyle = arm;
@@ -324,7 +317,7 @@ function tacPsychStreetLayout(G, B, P) {
   // 1) 收集所有已佔用空間：到場救護／消防車停放位（以 tacParkPlan 目標車位為準，避免駛入動畫時跳動）、畫面外標示、出入口待命帶與角隅站點
   const occ = [];
   const inc = typeof S !== 'undefined' && S && S.inc ? S.inc.find((i) => i.id === TAC.id) : null;
-  const PL = inc && typeof tacParkPlan === 'function' ? tacParkPlan(inc, B, G) : null;
+  const PL = inc ? tacParkPlan(inc, B, G) : null;
   if (PL && PL.cars) {
     for (const c of PL.cars) {
       occ.push({ x: c.x, y: c.y, hw: (c.vert ? c.wid : c.len) / 2, hh: (c.vert ? c.len : c.wid) / 2 });
@@ -342,14 +335,14 @@ function tacPsychStreetLayout(G, B, P) {
     }
   }
   // 到達側出入口人員通道（避免擋住大門與門外警戒員警／公衛護理師）
-  if (typeof tacDoor === 'function') {
+  {
     const dr = tacDoor(G, arr),
       dv = TAC_SDV[arr] || [0, 1];
     const hz = arr === 'n' || arr === 's';
     occ.push({ x: dr[0] + dv[0] * 24, y: dr[1] + dv[1] * 24, hw: hz ? 34 : 18, hh: hz ? 18 : 34 });
   }
   // 已開設之站點帳篷（ICP 等）
-  if (B.st && typeof tacCorners === 'function') {
+  if (B.st) {
     const stN = Object.keys(B.st).filter((k) => B.st[k]).length;
     const crs = tacCorners(G, arr);
     for (let i = 0; i < Math.min(stN, crs.length); i++) {
@@ -485,10 +478,10 @@ function tacPsychDrawStreet(g, G, B, P, T) {
     g.rotate(sl.rot);
     let lbl = '';
     if (v.kind === 'patrol') {
-      if (typeof tacRtfCar === 'function') tacRtfCar(g, 'patrol', sl.len, sl.wid, flash, 0, v.id, T);
+      tacRtfCar(g, 'patrol', sl.len, sl.wid, flash, 0, v.id, T);
       lbl = '巡邏車';
     } else if (v.kind === 'moto') {
-      if (typeof tacRtfMoto === 'function') tacRtfMoto(g, sl.len, sl.wid, flash, v.id, T);
+      tacRtfMoto(g, sl.len, sl.wid, flash, v.id, T);
       lbl = '巡邏機車';
     } else if (v.kind === 'health') {
       tacPsychDrawCivCar(g, sl.len, sl.wid, v.col);

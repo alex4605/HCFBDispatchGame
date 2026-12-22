@@ -8,10 +8,6 @@ function tacHistLiveOf(inc, k) {
   return sp && tacHistRdy(sp, k) >= 1 ? sp : null;
 }
 
-function tacHistSvFail(inc, sp) {
-  return histSvFail(inc.id, sp);
-}
-
 function tacHistSvActive(H) {
   return H && H.map ? histSvActive(H.map.spaces) : 0;
 }
@@ -81,7 +77,7 @@ function tacHistSvDone(inc, sp, fail, loud) {
       msg = '「' + (meta ? meta.n : k) + '」預定地「' + sp.name + '」無法借用，請改選其他空間';
     }
   }
-  if (reAuto && typeof tacHistAutoPlanMap === 'function') tacHistAutoPlanMap(inc, true);
+  if (reAuto) tacHistAutoPlanMap(inc, true);
   tTopH = tSideH = tBotH = '';
 }
 
@@ -98,7 +94,7 @@ function tacHistEscInfo(inc) {
   const H = inc.hist;
   const Bs = tacHistBoards(inc);
   const vic = Bs.reduce((a, B) => a + (B.vtot || 0), 0);
-  const staged = typeof tacHistStageUnits === 'function' ? tacHistStageUnits(inc).length : 0;
+  const staged = tacHistStageUnits(inc).length;
   const big = inc.k === 'terror' || !!inc.mci || Bs.length >= 3;
   const o = { secs: Bs.length, vic, staged, big, t: (H && H.lvT) || 0 };
   return { secs: o.secs, vic, staged, rec: histEscRec(o) };
@@ -111,7 +107,7 @@ function tacHistDeclare(inc, silent) {
   H.lv = 1;
   H.lvAt = S.t;
   // 市府應變中心開設，警察局加派一組管制警力
-  const P = typeof tacHistPolSupEnsure === 'function' ? tacHistPolSupEnsure(inc) : null;
+  const P = tacHistPolSupEnsure(inc);
   if (P) P.baseBonus = (P.baseBonus || 0) + 1;
   radio(
     inc,
@@ -171,32 +167,4 @@ function tacHistPhaseProg(inc) {
   const qN = (H.svQ || []).length;
   if (qN) out.push('⏳ 另 ' + qN + ' 處待勘查');
   return out;
-}
-
-// 測試／除錯用：立即完成所有勘查與搭設
-function tacHistFinishAll(inc) {
-  const H = inc && inc.hist;
-  if (!H || !H.map) return;
-  if (tacHistLv(H) < 1) tacHistDeclare(inc, true);
-  for (let i = 0; i < 6; i++) {
-    if (H.svQ) {
-      for (const id of H.svQ.splice(0)) {
-        const sp = H.map.spaces.find((s) => s.id === id);
-        if (sp && tacHistSvOf(sp) === 0) histSvBegin(sp);
-      }
-    }
-    const act = H.map.spaces.filter((s) => s.sv === 1);
-    if (!act.length) break;
-    for (const sp of act) {
-      const fail = tacHistSvFail(inc, sp);
-      sp.sv = fail ? 3 : 2;
-      sp.svT = sp.svD;
-      tacHistSvDone(inc, sp, fail, false);
-    }
-  }
-  for (const sp of H.map.spaces) {
-    if (!sp.rdy) continue;
-    for (const k of Object.keys(sp.rdy)) sp.rdy[k] = 1;
-  }
-  tacHistSyncStations(inc);
 }

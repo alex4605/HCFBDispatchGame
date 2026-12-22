@@ -144,7 +144,7 @@ function tacHistStnAir(g, W, H, inc, T, X) {
     const [mx, my] = tacHistModPos(VS, P0, wpx, hpx);
     tacHistDrawModule(g, 'air', mx, my, wmF, T, Bs[0]);
     const u71P = tacSecRaw(inc).find((u) => u.st === 'work' && u.code === '71');
-    if (u71P && typeof tacVeh === 'function' && typeof tacVehDim === 'function') {
+    if (u71P) {
       const d = tacVehDim(u71P.code, TAC_HIST_PPM, 0, u71P);
       const vx = mx + wpx / 2 + Mm(2) + d[1] / 2;
       g.save();
@@ -166,10 +166,10 @@ function tacHistStnAir(g, W, H, inc, T, X) {
     ah = P1.h;
   const cx = ax + aw / 2,
     cy = ay + ah / 2;
-  const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+  const ld = tacHistLogiDist(inc);
   g.save();
   const u71 = tacSecRaw(inc).find((u) => u.st === 'work' && u.code === '71');
-  if (u71 && typeof tacVeh === 'function') {
+  if (u71) {
     g.save();
     g.translate(cx - 120, cy - 20);
     tacVeh(g, u71, T, 64, 22, 0);
@@ -261,12 +261,7 @@ function tacHistStnAir(g, W, H, inc, T, X) {
     const wave = Math.sin(T * 2.1 + i * 2.1);
     const dir = Math.cos(T * 2.1 + i * 2.1) >= 0 ? 0 : Math.PI;
     const cartX = bx + bw * 0.5 + wave * Math.min(28, bw * 0.24);
-    if (typeof tacHistDrawHaulVolunteer === 'function') {
-      tacHistDrawHaulVolunteer(g, cartX, py + 49, dir, b.k, false, haulVolN >= 2 && i === 0, T, i * 1.7);
-    } else {
-      g.fillStyle = b.col;
-      g.fillRect(cartX - 6, py + 46, 12, 6);
-    }
+    tacHistDrawHaulVolunteer(g, cartX, py + 49, dir, b.k, false, haulVolN >= 2 && i === 0, T, i * 1.7);
   });
   g.restore();
 }
@@ -290,13 +285,11 @@ function tacHistStnFamily(g, W, H, inc, T, X) {
     g.scale(s0, s0);
     g.fillStyle = 'rgba(15,23,42,.35)';
     g.fillRect(-42, -27, 84, 54);
-    if (typeof tacCanopy === 'function') tacCanopy(g, -40, -25, 80, 50, 'rgba(244,114,182,.14)', '#f472b6', 1);
+    tacCanopy(g, -40, -25, 80, 50, 'rgba(244,114,182,.14)', '#f472b6', 1);
     g.fillStyle = '#e2e8f0';
     g.fillRect(-14, -22, 28, 6);
-    if (typeof tacStnMan === 'function') {
-      tacStnMan(g, -7, -12, -Math.PI / 2, '#be185d', '#f8fafc', 'clip', T);
-      tacStnMan(g, 7, -12, -Math.PI / 2, '#be185d', '#f8fafc', '', T);
-    }
+    tacStnMan(g, -7, -12, -Math.PI / 2, '#be185d', '#f8fafc', 'clip', T);
+    tacStnMan(g, 7, -12, -Math.PI / 2, '#be185d', '#f8fafc', '', T);
     let seat = 0;
     for (let r = 0; r < 4; r++)
       for (let c = 0; c < 10; c++) {
@@ -304,7 +297,7 @@ function tacHistStnFamily(g, W, H, inc, T, X) {
           y = -2 + r * 7;
         g.fillStyle = '#475569';
         g.fillRect(x - 2.2, y - 1.4, 4.4, 3.6);
-        if (seat < Math.min(40, F0.waiting || 0) && typeof tacStnMan === 'function')
+        if (seat < Math.min(40, F0.waiting || 0))
           tacStnMan(g, x, y, -Math.PI / 2, ['#334155', '#7c2d12', '#1e3a5f', '#365314'][(r + c) % 4], '#e0b48a', '', T);
         seat++;
       }
@@ -383,7 +376,7 @@ function tacHistStnLz(g, W, H, inc, T, X) {
 
   // 實時風向袋（依戰區真實風向旋轉）
   const B0 = Bs[0];
-  const wVec = B0 && typeof tacOWind === 'function' ? tacOWind(B0) : { d: [1, 0], nm: '微風' };
+  const wVec = B0 ? tacOWind(B0) : { d: [1, 0], nm: '微風' };
   const wx = Math.min(VS.ax + VS.aw - 30, cx + safeA / 2 + Mm(2)),
     wy = Math.max(VS.ay + 40, cy - safeA / 2);
   g.save();

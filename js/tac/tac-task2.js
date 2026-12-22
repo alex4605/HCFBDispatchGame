@@ -157,8 +157,7 @@ function tacVeisCan(B, q, f, c) {
   const fl = f - B.bf;
   if (fl > 0 && q.ty !== 'ladder') return '2F 以上要由雲梯組架梯執行 VEIS';
   if (fl > 8) return 'VEIS 只做到 9F';
-  if (q.ty === 'ladder' && fl >= (typeof tacLadMax === 'function' ? tacLadMax(q) : TAC_LADR[q.code] || 7))
-    return '超出雲梯可達高度';
+  if (q.ty === 'ladder' && fl >= tacLadMax(q)) return '超出雲梯可達高度';
   if (q.ty !== 'ladder' && q.fat >= 0.85) return '拒絕：隊員體力透支，需先休息';
   if (tacVeisSide(B, q, c) == null) return '沒有大型車可停靠的道路，雲梯無法架設';
   return '';
@@ -271,7 +270,7 @@ function tacVeisStep(inc, B, q, dt) {
   if (q.vp === 3) {
     if (x.vic > 0) {
       const bed = (x.bedv || 0) > 0,
-        amb = !bed && typeof tacVicAmbulatory === 'function' && tacVicAmbulatory(x);
+        amb = !bed && tacVicAmbulatory(x);
       if (q.wk < (lad ? 8 : 6) * (bed ? 2 : 1)) return;
       q.wk = 0;
       x.vic--;
@@ -358,20 +357,11 @@ function tacTgtOK(B, q, k, f, c) {
       return f === B.F - 1 && !x.vv;
     case 'ladder':
     case 'master':
-      return (
-        room &&
-        road &&
-        (q.ty !== 'ladder' || fl < (typeof tacLadMax === 'function' ? tacLadMax(q) : TAC_LADR[q.code] || 7))
-      );
+      return room && road && (q.ty !== 'ladder' || fl < tacLadMax(q));
     case 'pitchlad':
-      return typeof tacLadCan === 'function' ? !tacLadCan(B, q, 'pitchlad', f, c) : wins && road && fl >= 0 && fl <= 2;
+      return !tacLadCan(B, q, 'pitchlad', f, c);
     case 'aeriallad':
-      return typeof tacLadCan === 'function'
-        ? !tacLadCan(B, q, 'aeriallad', f, c)
-        : wins &&
-            road &&
-            fl >= 0 &&
-            (q.ty !== 'ladder' || fl < (typeof tacLadMax === 'function' ? tacLadMax(q) : TAC_LADR[q.code] || 7));
+      return !tacLadCan(B, q, 'aeriallad', f, c);
     case 'shore':
       return !!x.rub;
     case 'care':
@@ -444,7 +434,7 @@ function tacTgtOK(B, q, k, f, c) {
   }
 }
 function tacTgtSet(B, qs, k, vf) {
-  const q = (typeof tacOrdWhy === 'function' && qs.find((x) => !tacOrdWhy(B, x, k))) || qs[0];
+  const q = qs.find((x) => !tacOrdWhy(B, x, k)) || qs[0];
   const ln = (B.ladders || []).length;
   const gk = k === 'guide' && TAC.guideTgt ? TAC.guideTgt.kind + TAC.guideTgt.id : '';
   const C = TAC.tgC;
@@ -472,7 +462,7 @@ function tacTgtSet(B, qs, k, vf) {
           for (const w of n.wins) {
             if (!(B.sd[w] && B.sd[w].road)) continue;
             if (isAer && tacCanSide(B, q, w)) continue;
-            const bar = typeof tacWinBar === 'function' ? tacWinBar(B, vf, n.c, w) : null;
+            const bar = tacWinBar(B, vf, n.c, w);
             if ((k === 'pitchlad' || k === 'aeriallad') && bar && bar.type === 'protruding') continue;
             if (
               (k === 'pitchlad' || k === 'aeriallad') &&

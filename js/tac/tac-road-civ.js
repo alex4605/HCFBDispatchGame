@@ -398,7 +398,7 @@ function tacRdWreckLayer(g, G, B, T) {
     }
   });
   // 漏油：第一台事故車下方的油漬
-  if (typeof tacRdFuelOn === 'function' && tacRdFuelOn(B) && all[0]) {
+  if (tacRdFuelOn(B) && all[0]) {
     const o = all[0];
     g.fillStyle = 'rgba(40,30,50,.55)';
     g.beginPath();

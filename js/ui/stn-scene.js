@@ -141,7 +141,7 @@ function drawStnView() {
   });
   stnDrawLifeExtras(g, L, life, t);
   if (Lr.dog) stnDrawDog(g, L, W, lead, t);
-  if (typeof stnDrawPets === 'function') stnDrawPets(g, L, life, lead, t, si, us);
+  stnDrawPets(g, L, life, lead, t, si, us);
   // 洽公標籤畫在貓狗之後，才不會被蓋住
   if (visitor) stnDrawVisitor(g, L, bays, visitor, t);
   stnAmbFront(g, L, P, bays, life, F, t, lead);
@@ -238,7 +238,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
     const w = stnUnitWhere(u),
       prep = stnLeave(u),
       back = stnBackIn(u),
-      shop = typeof depotNeeds === 'function' && depotNeeds(u);
+      shop = depotNeeds(u);
     if (y < gy + 10) {
       const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null ? 1 : 0;
       g.fillStyle = '#8a8a84';
@@ -399,11 +399,7 @@ function stnDrawDog(g, L, W, lead, t) {
 /** 派遣廣播：馬路上方報案件類別、地址與出勤車號（太長時捲動） */
 function stnDrawBroadcast(g, W, lead, leadInc, preps, lampCol, t) {
   const kn = leadInc && KIND[leadInc.k] ? KIND[leadInc.k].n : '出勤';
-  const addr = leadInc
-    ? typeof addrKnown === 'function' && !addrKnown(leadInc)
-      ? '位置確認中'
-      : leadInc.addr || ''
-    : '';
+  const addr = leadInc ? (!addrKnown(leadInc) ? '位置確認中' : leadInc.addr || '') : '';
   const who = preps.map((u) => String(u.cs).slice(-4)).join('、');
   const txt = '📢 ' + kn + (addr ? '・' + addr : '') + '　' + who + ' 出勤';
   g.font = '700 9.5px ' + FONT;

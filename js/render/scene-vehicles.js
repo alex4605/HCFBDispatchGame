@@ -12,20 +12,17 @@ function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
     const working = u.st === 'work',
       since = S.t - (u.at || 0),
       mvg = MAP_MOVING_ST.has(u.st);
-    if (onMap && typeof mapUnitVisual === 'function') {
+    if (onMap) {
       const vis = mapUnitVisual(u, c);
       ux = vis.cx;
       uy = vis.cy;
       uhd = vis.hd;
     }
-    const [L, W2] =
-      typeof tacVehDim === 'function'
-        ? tacVehDim(u.code, onMap && mapPpm > 0 ? mapPpm : c * 0.09, onMap ? 0 : c * 0.18, u, !!onMap)
-        : [c * (u.code === '95' ? 0.82 : 0.66), c * (u.code === '95' ? 0.38 : 0.34)];
+    const [L, W2] = tacVehDim(u.code, onMap && mapPpm > 0 ? mapPpm : c * 0.09, onMap ? 0 : c * 0.18, u, !!onMap);
     g.save();
     g.translate(ux, uy);
     g.rotate(uhd);
-    if (typeof tacVeh === 'function') tacVeh(g, u, S.t, L, W2, mvg ? 0.85 : 0);
+    tacVeh(g, u, S.t, L, W2, mvg ? 0.85 : 0);
     // 夜間行進頭燈長光束與現場作業細節（雲梯支撐腳、救助器材布、救護車後門、幫浦出水指示）
     if (!working && nf > 0.15) {
       const hb = g.createLinearGradient(L / 2, 0, L / 2 + c * 1.2, 0);
@@ -43,7 +40,7 @@ function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
     if (working) {
       if (u.code !== '艇' && u.code !== '履') {
         // 停車作業：雙黃燈（四角方向燈同步閃，約每秒 1.5 次），燈具嵌在車身四角、尺寸隨車寬
-        const hzOn = ((typeof tacLightClock === 'function' ? tacLightClock() : S.t) * 1.5 + u.id * 0.13) % 1 < 0.5,
+        const hzOn = (tacLightClock() * 1.5 + u.id * 0.13) % 1 < 0.5,
           lw = Math.max(1, W2 * 0.1),
           lh = Math.max(1.2, W2 * 0.16);
         for (const fx of [-1, 1])
@@ -106,20 +103,7 @@ function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
       }
       if (isAmb(u) && since > 0.25) {
         const op = Math.min(1, (since - 0.25) / 0.9);
-        if (typeof tacAmbDoors === 'function') {
-          tacAmbDoors(g, u, L, W2, op, 'all');
-        } else {
-          g.strokeStyle = '#e8e8e4';
-          g.lineWidth = Math.max(1, c * 0.045);
-          g.lineCap = 'round';
-          g.beginPath();
-          g.moveTo(-L / 2, -W2 * 0.4);
-          g.lineTo(-L / 2 - L * 0.2 * op, -W2 * 0.4 - W2 * 0.5 * op);
-          g.moveTo(-L / 2, W2 * 0.4);
-          g.lineTo(-L / 2 - L * 0.2 * op, W2 * 0.4 + W2 * 0.5 * op);
-          g.stroke();
-          g.lineCap = 'butt';
-        }
+        tacAmbDoors(g, u, L, W2, op, 'all');
       }
       if (d.w && CODE[u.code].cap && u.code !== '61' && inc.work < inc.dur) {
         g.fillStyle = 'rgba(125,200,255,' + (0.4 + 0.3 * Math.sin(S.t * 8 + u.id)).toFixed(2) + ')';

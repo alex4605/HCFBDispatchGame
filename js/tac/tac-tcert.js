@@ -42,7 +42,7 @@ function tacTcertCan(B, q, k, f, c) {
   if (!TAC_TCERTOK[k]) return who + '未受過專業消防訓練，限安全區輕搜救、搬運疏導與撤離（不執行滅火、破門或重型救助）';
   if (k === 'search' && f !== undefined && f >= 0) {
     const x = tacCel(B, f, c);
-    if (x && x.vic > 0 && x.pin > 0 && typeof tacPinFree === 'function' && tacPinFree(x) <= 0)
+    if (x && x.vic > 0 && x.pin > 0 && tacPinFree(x) <= 0)
       return '傷患受夾／重壓，超出' + who + '輕搜救能力，請改派消防救助組';
   }
   return '';
@@ -79,7 +79,7 @@ function tacTcertPickTarget(B, q) {
       x.ty === 'room' &&
       !B.L.N[x.c].court &&
       x.srch < 1 &&
-      !(x.pin > 0 && typeof tacPinFree === 'function' && tacPinFree(x) <= 0) &&
+      !(x.pin > 0 && tacPinFree(x) <= 0) &&
       !B.sq.some((y) => y !== q && y.task === 'search' && y.tf === x.f && y.tc === x.c)
     ) {
       cands.push({ k: 'search', x, pr: (x.f === B.bf ? 10 : 4) + (x.vic > 0 ? 5 : 0) });
@@ -259,9 +259,7 @@ function tacMilHTML(B) {
     '<div class="row"><span>🛡️ 防護</span><span>國軍制式 C 級 CBRN（防護面具＋濾毒罐、防護衣）' +
     (q && tacMilMask(B, q) ? '・<b style="color:#facc15">面具已戴上</b>' : '') +
     '</span></div>' +
-    (typeof portraitMilHTML === 'function'
-      ? portraitMilHTML(null, B, { compact: 1, st, mask: !!(q && tacMilMask(B, q)) })
-      : '')
+    portraitMilHTML(null, B, { compact: 1, st, mask: !!(q && tacMilMask(B, q)) })
   );
 }
 
@@ -452,6 +450,6 @@ function tacTcertHTML(B) {
     '</b>　' +
     st +
     '</span></div>';
-  if (typeof portraitTcertHTML === 'function') h += portraitTcertHTML({ tcert: 1, tcertN: T2.vil }, { compact: 1, st });
+  h += portraitTcertHTML({ tcert: 1, tcertN: T2.vil }, { compact: 1, st });
   return h;
 }

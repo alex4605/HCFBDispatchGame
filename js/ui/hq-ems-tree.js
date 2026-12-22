@@ -10,7 +10,7 @@ let emsTreeSel = 'acls_recert';
 // ═══════════════════════════════════════════════════════════════
 
 function emsTreeOpen(nodeId) {
-  if (nodeId && typeof emsProtoNode === 'function' && emsProtoNode(nodeId)) emsTreeSel = nodeId;
+  if (nodeId && emsProtoNode(nodeId)) emsTreeSel = nodeId;
   emsTreeOn = true;
   emsTreeRender();
 }
@@ -34,7 +34,7 @@ function emsTreeRender() {
     el.innerHTML = '';
     return;
   }
-  if (typeof emsProtoEnsure === 'function') emsProtoEnsure();
+  emsProtoEnsure();
   const eff = emsProtoEffects();
   const selNode = emsProtoNode(emsTreeSel) || EMS_PROTO_TREE[0];
   const selSt = emsProtoStatus(selNode.id);
@@ -128,7 +128,7 @@ function emsTreeRender() {
     const st = emsProtoStatus(n.id);
     const isSel = n.id === selNode.id;
     const eqSpec = n.reqEquip && typeof EMS_EQUIP_REQS !== 'undefined' ? EMS_EQUIP_REQS[n.reqEquip] : null;
-    const eqStat = n.reqEquip && typeof emsFleetEquipStats === 'function' ? emsFleetEquipStats(n.reqEquip) : null;
+    const eqStat = n.reqEquip ? emsFleetEquipStats(n.reqEquip) : null;
     const eqMissing = !!(st.state === 'unlocked' && eqStat && eqStat.ready === 0);
     const two = emsOlmcIds().has(n.id);
     const stTxt =
@@ -185,7 +185,7 @@ function emsTreeRender() {
   }
 
   // 手機版分層清單：依層級分段、可收合，並以狀態篩選（樹狀圖在小螢幕需要兩個方向捲動）
-  const listMode = emsTreeView === 'list' || (emsTreeView === 'auto' && typeof isMob === 'function' && isMob());
+  const listMode = emsTreeView === 'list' || (emsTreeView === 'auto' && isMob());
   let listHtml = '';
   if (listMode) {
     const FL = [
@@ -259,8 +259,7 @@ function emsTreeRender() {
   }
 
   const selEqSpec = selNode.reqEquip && typeof EMS_EQUIP_REQS !== 'undefined' ? EMS_EQUIP_REQS[selNode.reqEquip] : null;
-  const selEqStat =
-    selNode.reqEquip && typeof emsFleetEquipStats === 'function' ? emsFleetEquipStats(selNode.reqEquip) : null;
+  const selEqStat = selNode.reqEquip ? emsFleetEquipStats(selNode.reqEquip) : null;
   let equipHtml = '';
   if (selEqSpec && selEqStat) {
     const okEq = selEqStat.ready > 0;
@@ -303,27 +302,25 @@ function emsTreeRender() {
   const priceHtml = pxRows.length ? '<div><span>經費估算</span><b>' + pxRows.join('<br>') + '</b></div>' : '';
   // 尚未核定（或僅線上醫療指導）時：以最近 7 日實際案件回推效果
   const pvHtml =
-    selSt.state !== 'unlocked' && typeof emsProtoPreview === 'function'
+    selSt.state !== 'unlocked'
       ? '<div class="ems-pv"><span>效果預估</span><b>' +
         emsPreviewText(emsProtoPreview(selNode.id), '本項') +
         '</b></div>'
       : '';
   let actHtml;
   const selTwo = emsOlmcIds().has(selNode.id);
-  const dohC = typeof emsDohEnsure === 'function' ? emsDohEnsure().c : 0;
+  const dohC = emsDohEnsure().c;
   const dohRow =
-    typeof emsDohGate === 'function'
-      ? '<div><span>衛生局審查</span><b>審查門檻 ' +
-        emsDohGate(selNode.id) +
-        (selTwo ? '（升級預立醫囑 ' + (emsDohGate(selNode.id) - EMS_DOH_LV2) + '）' : '') +
-        ' · 目前保守度 ' +
-        Math.round(dohC) +
-        '（' +
-        emsDohLabel(dohC) +
-        '）' +
-        (emsDohSusp(selNode.id) ? '<br><span style="color:var(--red)">國賠後暫停中</span>' : '') +
-        '</b></div>'
-      : '';
+    '<div><span>衛生局審查</span><b>審查門檻 ' +
+    emsDohGate(selNode.id) +
+    (selTwo ? '（升級預立醫囑 ' + (emsDohGate(selNode.id) - EMS_DOH_LV2) + '）' : '') +
+    ' · 目前保守度 ' +
+    Math.round(dohC) +
+    '（' +
+    emsDohLabel(dohC) +
+    '）' +
+    (emsDohSusp(selNode.id) ? '<br><span style="color:var(--red)">國賠後暫停中</span>' : '') +
+    '</b></div>';
   if (selSt.doh) {
     actHtml =
       (selSt.state === 'olmc'
@@ -409,13 +406,11 @@ function emsTreeRender() {
     '<span class="mono" style="color:var(--amb)"><i class="ems-mhd-lb">現有經費 </i>' +
     fmtMoney(S.money) +
     '</span>' +
-    (typeof emsDohEnsure === 'function'
-      ? '<span class="mono" title="衛生局保守度：處置缺失與國賠會升高；一段時間平安無事會下降"><i class="ems-mhd-lb">衛生局保守度 </i><i class="mob-only">衛 </i>' +
-        Math.round(emsDohEnsure().c) +
-        '（' +
-        emsDohLabel(emsDohEnsure().c) +
-        '）</span>'
-      : '') +
+    ('<span class="mono" title="衛生局保守度：處置缺失與國賠會升高；一段時間平安無事會下降"><i class="ems-mhd-lb">衛生局保守度 </i><i class="mob-only">衛 </i>' +
+      Math.round(emsDohEnsure().c) +
+      '（' +
+      emsDohLabel(emsDohEnsure().c) +
+      '）</span>') +
     '<span class="sub mono ems-mhd-eff">處置最高 +' +
     Math.round((eff.spdMult - 1) * 100) +
     '% · ROSC 最高 +' +

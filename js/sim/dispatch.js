@@ -49,7 +49,7 @@ function dutyCands(dd) {
  */
 function turnoutS() {
   const r = rng();
-  const h = typeof gameMinOfDay === 'function' ? Math.floor(gameMinOfDay() / 60) : 12;
+  const h = Math.floor(gameMinOfDay() / 60);
   return 7 + r * 4 + (h >= 23 || h < 6 ? 3 + r * 4 : 0);
 }
 /** 指派公務勤務：成功回傳車輛 @param {any} dd @param {Unit} u */
@@ -57,9 +57,9 @@ function dutySend(dd, u) {
   const p = chase(getF(dd, modeOf(u.code)), u);
   if (!p) return null;
   u.path = p;
-  if (typeof orientUnitToPath === 'function') orientUnitToPath(u, p);
+  orientUnitToPath(u, p);
   u.st = 'dgo';
-  u.turn = 5 + rng() * 4 + (typeof sdayHitTurn === 'function' ? sdayHitTurn(u) : 0);
+  u.turn = 5 + rng() * 4 + sdayHitTurn(u);
   u.duty = dd.id;
   u.inc = null;
   dd.unit = u.id;
@@ -346,7 +346,7 @@ function pmText(inc) {
   return [];
 }
 function reveal(inc, u) {
-  if (typeof sdayReveal === 'function' && sdayReveal(inc, u)) return;
+  if (sdayReveal(inc, u)) return;
   if (inc.pm.fake) {
     inc.rev = 1;
     radio(inc, u.cs, '到達現場，當事人表示手錶掉落誤觸，無人受傷，任務取消。');
@@ -364,8 +364,8 @@ function reveal(inc, u) {
     );
   }
   if (inc.pol === 0 && !inc.train && polNeedsAuto(inc)) callPol(inc);
-  if (typeof caseXReveal === 'function' && caseXReveal(inc, u)) return;
-  if (d.call && typeof unclearReveal === 'function' && unclearReveal(inc, u)) return;
+  if (caseXReveal(inc, u)) return;
+  if (d.call && unclearReveal(inc, u)) return;
   if (d.fake) {
     radio(
       inc,
@@ -382,9 +382,9 @@ function reveal(inc, u) {
     return;
   }
   // 救護案件精簡無線電：正常個案僅報「到達現場」，避免冗長敘述洗版
-  if (typeof isEmsCase === 'function' && isEmsCase(inc)) {
+  if (isEmsCase(inc)) {
     const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || !!(inc.pm && inc.pm.dead);
-    const crit = typeof isEmsCritical === 'function' && isEmsCritical(inc);
+    const crit = isEmsCritical(inc);
     radio(
       inc,
       u.cs,
@@ -446,7 +446,7 @@ function reveal(inc, u) {
 function fireEvent(inc, u) {
   const list = EV[inc.phs[inc.ph]];
   if (!list || inc.req) return;
-  const ems = typeof isEmsCase === 'function' && isEmsCase(inc);
+  const ems = isEmsCase(inc);
   const pool = ems ? list.filter((x) => x.t !== 'note') : list;
   if (!pool.length) return;
   const e = pickFit(pool, inc, (x) => x.s);
@@ -461,12 +461,7 @@ function answer(inc, yes, timeout) {
   inc.req = null;
   inc.reqT = 0;
   if (r.t === 'note') {
-    if (!timeout)
-      radio(
-        inc,
-        CC_CALLSIGN,
-        typeof ccNoteReply === 'function' ? ccNoteReply(r.cs) : r.cs + '，安民收到，請持續回報。',
-      );
+    if (!timeout) radio(inc, CC_CALLSIGN, ccNoteReply(r.cs));
     return;
   }
   if (r.t === 'call') {
@@ -508,9 +503,7 @@ function answer(inc, yes, timeout) {
     }
     inc.pay = Math.round(inc.pay * 1.08);
     // 受訓不足請求：優先派具該專長的分隊
-    const u2 =
-      (r.cert && typeof certSkilledUnit === 'function' && certSkilledUnit(inc, r.cert, codes)) ||
-      nearest(inc, codes, r.als);
+    const u2 = (r.cert && certSkilledUnit(inc, r.cert, codes)) || nearest(inc, codes, r.als);
     const sent = u2 && send(inc, u2, isAmb(u2) ? (r.als ? 'ALS' : 'BLS') : null);
     if (!sent && !u2) msg = '無可調度的' + LB[r.c] + '，請自行指派';
     radio(
@@ -534,7 +527,7 @@ function suggested(inc) {
 }
 function crewUp(u, mode) {
   u._eq = null;
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   u.volEms = 0;
   if (!isAmb(u)) {
     u.mode = null;
@@ -544,7 +537,7 @@ function crewUp(u, mode) {
   }
   if (mode === 'ALS') {
     if (!u.trainee && tpFree(u.si) <= 0) {
-      if (typeof civHasPhoenix === 'function' && civHasPhoenix(u.si)) {
+      if (civHasPhoenix(u.si)) {
         u.volEms = 1;
         u.mode = 'ALS';
         u.crew = u.code === '95' ? 4 : 3;
@@ -561,7 +554,7 @@ function crewUp(u, mode) {
     u.res = !u.trainee;
     return true;
   }
-  if (!u.trainee && typeof civRollPhoenix === 'function' && civRollPhoenix(u.si, false)) {
+  if (!u.trainee && civRollPhoenix(u.si, false)) {
     u.volEms = 1;
     u.mode = 'ALS';
     u.crew = u.code === '95' ? 4 : 3;
@@ -573,7 +566,7 @@ function crewUp(u, mode) {
   u.crew = u.code === '95' ? 3 : 2;
   // 消防役男隨車：一般救護多一名役男幫忙搬運、壓胸（三人編組），分隊至少留一名顧值班台
   u.sub = 0;
-  if (u.code === '91' && !u.trainee && typeof stnSubCanRide === 'function' && stnSubCanRide(u.si) && rng() < 0.6) {
+  if (u.code === '91' && !u.trainee && stnSubCanRide(u.si) && rng() < 0.6) {
     u.sub = 1;
     u.crew = 3;
   }
@@ -583,7 +576,7 @@ function crewUp(u, mode) {
 }
 function crewDown(u) {
   u._eq = null;
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   u.mode = null;
   u.tp = false;
   u.crew = 0;
@@ -606,28 +599,28 @@ function send(inc, u, mode) {
     return false;
   }
   // 救生艇沒有拖車上不了路：同分隊要有一台在隊的警備車、越野警備車或小型消防車
-  const tow = typeof boatNeedsTow === 'function' && boatNeedsTow(u) ? boatTowOf(u) : null;
-  if (typeof boatNeedsTow === 'function' && boatNeedsTow(u) && !tow) {
+  const tow = boatNeedsTow(u) ? boatTowOf(u) : null;
+  if (boatNeedsTow(u) && !tow) {
     msg = u.cs + ' 無拖曳車輛（需同分隊警備車、越野警備車或小型消防車在隊）';
     return false;
   }
   // 例行外出中改派：人已在車上，不必再檢查分隊人力，出發也快
-  const rtDiv = u.st !== 'idle' && typeof stnRtOf === 'function' && !!stnRtOf(u);
+  const rtDiv = u.st !== 'idle' && !!stnRtOf(u);
   // 人力：清醒人員立即出動；不足時喚醒勤中休息人員（停休命令期間另有返隊人員補位），再不足則無法出勤
-  const hc = !rtDiv && typeof hrCheck === 'function' ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
+  const hc = !rtDiv ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
   if (!hc.ok) {
     msg = (SPOT[u.si] ? SPOT[u.si].n + '分隊' : u.cs) + '人力不足，' + u.cs + ' 無法出勤（當班人員皆已出勤）';
     return false;
   }
   // 車況：備用車與停駛車不派遣；老舊車出勤前可能故障送修
-  if (typeof fleetCanRun === 'function' && !fleetCanRun(u)) {
+  if (!fleetCanRun(u)) {
     msg = u.cs + (u.rsv === 1 ? ' 為備用車，未排入派遣' : ' 車況過差停駛中，須大修或汰換');
     return false;
   }
-  if (typeof fleetBreak === 'function' && fleetBreak(u)) return false;
+  if (fleetBreak(u)) return false;
   if (!crewUp(u, mode)) return false;
   if (rtDiv) stnRtDivert(u);
-  if (typeof fleetWear === 'function') fleetWear(u);
+  fleetWear(u);
   u.path = p;
   orientUnitToPath(u, p);
   u.st = 'go';
@@ -635,11 +628,7 @@ function send(inc, u, mode) {
   u.tsecT = 0;
   u.turn =
     u.code === '搜'
-      ? Math.round(
-          (26 + rng() * 18) *
-            (u.vstats ? u.vstats.k9Turn || 1 : 1) *
-            (typeof certNapTurn === 'function' ? certNapTurn(u) : 1),
-        )
+      ? Math.round((26 + rng() * 18) * (u.vstats ? u.vstats.k9Turn || 1 : 1) * certNapTurn(u))
       : turnoutS();
   if (rtDiv) {
     u.turn = 1 + rng();
@@ -668,7 +657,7 @@ function send(inc, u, mode) {
   u.off = cnt - 1;
   if (cnt <= 8) radioQueueDispatch(inc, u, etaTo(u, inc) + Math.round(u.turn));
   else if (cnt % 4 === 0) radio(inc, CC_CALLSIGN, '安民通報，已陸續增派，目前編組 ' + cnt + ' 車。');
-  if (typeof statsOnDispatch === 'function') statsOnDispatch(u);
+  statsOnDispatch(u);
   if (tow) boatHitch(inc, u, tow);
   return true;
 }

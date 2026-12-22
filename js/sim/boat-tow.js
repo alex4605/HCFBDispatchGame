@@ -21,13 +21,7 @@ function boatTowOf(u) {
   if (!boatNeedsTow(u)) return null;
   for (const c of BOAT_TOW_CODES) {
     const v = S.units.find(
-      (x) =>
-        x.si === u.si &&
-        x.code === c &&
-        !x.gone &&
-        x.st === 'idle' &&
-        (typeof fleetCanRun !== 'function' || fleetCanRun(x)) &&
-        (typeof hrCheck !== 'function' || hrCheck(x, false).ok),
+      (x) => x.si === u.si && x.code === c && !x.gone && x.st === 'idle' && fleetCanRun(x) && hrCheck(x, false).ok,
     );
     if (v) return v;
   }

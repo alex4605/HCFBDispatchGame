@@ -67,10 +67,7 @@ function tacAI(inc, B, dt, M) {
   if (
     !inc.train &&
     inc.pol === 0 &&
-    typeof callPol === 'function' &&
-    (B.traf ||
-      (B.sc && /^(crowd|odor|forced|eod|haz|rail|mvc|sink)$/.test(B.sc.k)) ||
-      (typeof polNeedsAuto === 'function' && polNeedsAuto(inc)))
+    (B.traf || (B.sc && /^(crowd|odor|forced|eod|haz|rail|mvc|sink)$/.test(B.sc.k)) || polNeedsAuto(inc))
   ) {
     callPol(inc);
   }
@@ -657,7 +654,7 @@ function tacAI(inc, B, dt, M) {
     }
     // 雲梯：窗口救援、屋頂救援（搜救組長或 AI）；屋頂排煙與外部射水（AI）
     if (q.ty === 'ladder' && (M.search || M.attack)) {
-      const reach = typeof tacLadMax === 'function' ? tacLadMax(q) : TAC_LADR[q.code] || 7;
+      const reach = tacLadMax(q);
       if (
         B.roofV > 0 &&
         !B.sq.some((y) => y.task === 'roofres' && y.ty === 'ladder') &&

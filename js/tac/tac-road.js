@@ -39,12 +39,12 @@ function mvcRoadKind(inc, B) {
 }
 /** 夜間（18:00～06:00） */
 const tacRdNight = () => {
-  const h = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const h = civHourNow();
   return h < 6 || h >= 18;
 };
 /** 依時段的車流量倍率 */
 function tacRdFlow() {
-  const h = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const h = civHourNow();
   return h < 6 ? 0.4 : (h >= 7 && h < 9) || (h >= 17 && h < 19) ? 1.3 : 1;
 }
 
@@ -138,7 +138,7 @@ function tacRoadInit(inc, B) {
       0,
   };
   B.traf.rd = rd;
-  if (typeof tacRdFwbInit === 'function') tacRdFwbInit(inc, B);
+  tacRdFwbInit(inc, B);
   tacRoadTpl(B, k === 'city' ? (rd.wk.length < rd.ln ? 'one' : 'full') : k === 'mtn' ? 'full' : 'two', 1);
   return rd;
 }
@@ -254,7 +254,7 @@ function tacRoadAuto(inc, B) {
     taken.push(blk);
     rd.pos[blk.id] = { x: rd.Z + 18, ln: near, a: 20 };
     const q = B.sq.find((s) => s.u === blk.id && (s.ty === 'pump' || s.ty === 'ladder'));
-    if (q && q.tside !== B.traf.up && !q.tmv && typeof tacTruck === 'function') tacTruck(inc, B, q, B.traf.up, 1);
+    if (q && q.tside !== B.traf.up && !q.tmv) tacTruck(inc, B, q, B.traf.up, 1);
   }
   // 導引車：還有空的大型車才派（至少要留一台幫浦車在作業區）
   const pumps = us.filter((u) => CODE[u.code].cap && u.code !== '61').length;
@@ -288,7 +288,7 @@ function tacRoadAuto(inc, B) {
 /** 同一車道上前後車的最小間隔（m） */
 const TAC_RD_GAP = 2;
 /** 車長（m） @param {Unit} u */
-const tacRdLen = (u) => (typeof tacVehDim === 'function' ? tacVehDim(u.code, 1, 0, u, true)[0] : 9);
+const tacRdLen = (u) => tacVehDim(u.code, 1, 0, u, true)[0];
 /** 事故車在道路上的位置（m，上游為正）與半長 @param {TacticalState} B @param {{c:number,l:number}} w */
 function tacRdWreckM(B, w) {
   const n = B.L.N[w.c],
@@ -414,7 +414,7 @@ function tacRoadRisk(inc, B) {
     P = 1 - (1 - blkF) * (1 - warnF) * (1 - polF),
     ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c] && B.L.N[q.c].lane && !B.L.N[q.c].shd),
     n = ex.length + openN,
-    adj = typeof tacRdAdjOpen === 'function' ? tacRdAdjOpen(rd) : 0,
+    adj = tacRdAdjOpen(rd),
     p1 = TAC_RD_BASE[rd.k] * tacRdFlow() * (tacRdNight() ? 1.4 : 1) * (1 + 0.6 * adj) * (1 - P),
     pTot = n ? 1 - Math.pow(1 - p1, n) : 0;
   return {
@@ -454,7 +454,7 @@ function tacRdRng(rd) {
 function tacRoadStep(inc, B) {
   const T = B.traf,
     rd = T.rd;
-  if (typeof tacRoadStep2 === 'function') tacRoadStep2(inc, B);
+  tacRoadStep2(inc, B);
   tacRoadAuto(inc, B);
   const R = tacRoadRisk(inc, B);
   // 存檔只留數值（不放車輛與小組物件）
@@ -490,7 +490,7 @@ function tacRoadStep(inc, B) {
   if (!R.ex.length || r >= R.pTot) return;
   const q = R.ex[Math.min(R.ex.length - 1, Math.floor((r / R.pTot) * R.n))];
   if (!q) return; // 撞到的是停在開放車道旁的人員：以示警為主，下一秒再判定
-  const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+  const hm = tacHelmetDmgMult(q);
   q.hp -= 0.45 * hm;
   rd.hit = (rd.hit || 0) + 1;
   radio(inc, '安全官', '後方來車衝入作業區，撞及 ' + q.cs + (hm < 1 ? '（頭盔緩衝頭部衝擊）' : '') + '！');
@@ -524,8 +524,7 @@ function tacRoadPlace(inc, B, u, x, ln) {
   rd.pos[u.id] = p;
   // 拉到上游當屏障的大型車，邏輯格上也移到上游那一側
   const q = B.sq.find((s) => s.u === u.id && (s.ty === 'pump' || s.ty === 'ladder'));
-  if (q && tacRdRole(rd, p) === 'blk' && q.tside !== B.traf.up && typeof tacTruck === 'function')
-    tacTruck(inc, B, q, B.traf.up, 1);
+  if (q && tacRdRole(rd, p) === 'blk' && q.tside !== B.traf.up) tacTruck(inc, B, q, B.traf.up, 1);
   B.traf.w = 0;
   B.traf.wo = 0;
 }

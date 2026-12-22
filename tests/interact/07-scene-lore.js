@@ -340,7 +340,7 @@ const histPhase53 = (() => {
     const mediaSp = sps.find((s) => s.accepts.includes('media'));
     o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
     o.baoLocked = !tacHistReqPolSup(inc, 'bao', true);
-    const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !tacHistSvFail(inc, s));
+    const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !histSvFail(inc.id, s));
     const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
     o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');
     run(sp0.svD + 0.5);
@@ -353,7 +353,7 @@ const histPhase53 = (() => {
     for (const s of rest.slice(0, 3)) tacHistSurvey(inc, s.id, true);
     o.conc = sps.filter((s) => s.sv === 1).length === 2 && H.svQ.length === 1;
     // 婉拒借用：洽借失敗的空間不能設站
-    const bad = sps.find((s) => s.sv !== 2 && tacHistSvFail(inc, s));
+    const bad = sps.find((s) => s.sv !== 2 && histSvFail(inc.id, s));
     if (bad) {
       tacHistSurvey(inc, bad.id, true);
       run(120);

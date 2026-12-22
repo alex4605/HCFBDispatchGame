@@ -291,7 +291,7 @@ function garageMetricsHTML(ev, noCh, noGrid) {
 }
 
 function garageDonLeftHTML(don, code) {
-  const sts = typeof econDonationStations === 'function' ? econDonationStations(code) : [0];
+  const sts = econDonationStations(code);
   let h =
     '<div class="gdon-side">' +
     '<div class="gdon-tag">' +

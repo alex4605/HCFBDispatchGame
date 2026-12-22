@@ -218,8 +218,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
     g.fillRect(-hl, -hw * 0.76, 1.3, wid * 0.2);
     g.fillRect(-hl, hw * 0.56, 1.3, wid * 0.2);
     tacPolLightBar(g, hl * 0.12, hw, wid, len * 0.05, on, polFlashMode(id, !!bSide), id);
-    if (typeof tacSideLights === 'function')
-      tacSideLights(g, [hl * 0.72, -hl * 0.78], hw, wid, tacLightClock() * 4 + (id || 0) * 0.37, '#3b82f6');
+    tacSideLights(g, [hl * 0.72, -hl * 0.78], hw, wid, tacLightClock() * 4 + (id || 0) * 0.37, '#3b82f6');
   } else if (tier === 'swat') tacPolVan(g, hl, hw, len, wid, on, T, id, variant);
   else if (isMil) tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier);
   else tacPolArmored(g, hl, hw, len, wid, on, T, id);
@@ -329,8 +328,7 @@ function tacPolSuv(g, hl, hw, len, wid, id, bSide) {
     g.fillStyle = sg[3] ? '#3b82f6' : '#10204a';
     g.fillRect(-hl * 0.98, hw * 0.32, len * 0.025, wid * 0.18);
   }
-  if (typeof tacSideLights === 'function')
-    tacSideLights(g, [hl * 0.62, -hl * 0.74], hw, wid, tacLightClock() * 4 + (id || 0) * 0.29, '#3b82f6');
+  tacSideLights(g, [hl * 0.62, -hl * 0.74], hw, wid, tacLightClock() * 4 + (id || 0) * 0.29, '#3b82f6');
 }
 
 /**
@@ -437,8 +435,7 @@ function tacPolHwp(g, hl, hw, len, wid, id, bSide) {
   g.fillRect(-hl, hw * 0.56, 1.3, wid * 0.24);
   tacPolLightBar(g, hl * 0.14, hw, wid, len * 0.05, 0, polFlashMode((id | 0) + 2, !!bSide), id);
   if (bSide) tacPolArrowBoard(g, wagon ? -hl * 0.78 : -hl * 0.56, hw, wid, len, id, bSide);
-  if (typeof tacSideLights === 'function')
-    tacSideLights(g, [hl * 0.7, -hl * 0.76], hw, wid, tacLightClock() * 4 + (id || 0) * 0.31, '#3b82f6');
+  tacSideLights(g, [hl * 0.7, -hl * 0.76], hw, wid, tacLightClock() * 4 + (id || 0) * 0.31, '#3b82f6');
 }
 
 /**

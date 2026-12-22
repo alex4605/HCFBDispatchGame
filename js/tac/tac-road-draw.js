@@ -181,7 +181,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 民車車流（依車流模型動態產生）
   tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR);
   // 警方：到場後停在預警端前方路肩或封閉車道
-  if (inc.pol === 2 && typeof tacRtfCar === 'function') {
+  if (inc.pol === 2) {
     g.save();
     const pp = tacRdPolPos(inc, B, warnX),
       pl = pp.ln,

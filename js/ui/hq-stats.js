@@ -12,7 +12,7 @@ const STATS_FILT = [
 ];
 
 function hqStatsHTML() {
-  const st = typeof statsEnsure === 'function' ? statsEnsure() : null;
+  const st = statsEnsure();
   if (!st) return '<div class="sub">戰情系統尚未初始化。</div>';
   const T = st.tot;
   const total = T.ok + T.fail;

@@ -400,7 +400,7 @@ function tacPsychPickGuide(B, code) {
   }
   if (kind === 'callpol') {
     const inc = S.inc.find((i) => i.id === TAC.id);
-    if (inc && inc.pol === 0 && typeof callPol === 'function') {
+    if (inc && inc.pol === 0) {
       callPol(inc);
       const withH = !!(P.healthPlan && tacPsychCollabMeta(P.healthPlan).waitWithPol);
       msg = withH ? '已轉報 110，警方與衛生局人員將同步趕赴現場' : '已轉報 110，警方巡邏警網正趕赴現場支援';
@@ -563,7 +563,7 @@ function tacPsychStep(inc, B, dt) {
   // 現場已無可用救護組：自動向指揮中心請求增派救護車
   if (!B.sq.some((q) => q.ty === 'ems' && !q.down)) {
     P.noEmsT = (P.noEmsT || 0) + dt;
-    if (P.noEmsT > 15 && !(P.reqAmbT > S.t) && !inc.train && typeof tacReinf === 'function') {
+    if (P.noEmsT > 15 && !(P.reqAmbT > S.t) && !inc.train) {
       P.reqAmbT = S.t + 90;
       radio(inc, '現場回報', '現場已無救護人員，當事人需評估與送醫，請求指揮中心增派救護車！');
       tacReinf(inc, B, 'amb');

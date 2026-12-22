@@ -188,8 +188,7 @@ function emsFuDaily() {
     F.log.unshift({ id: x.id, name: r.name, day0: r.day, grade: r.grade, fu });
     if (F.log.length > 12) F.log.length = 12;
     F.done++;
-    if (typeof uiToast === 'function')
-      uiToast('個案追蹤：' + r.name, o.txt, o.good === 2 ? 'ok' : o.good === 1 ? 'info' : 'warn');
+    uiToast('個案追蹤：' + r.name, o.txt, o.good === 2 ? 'ok' : o.good === 1 ? 'info' : 'warn');
   }
   F.q = keep;
 }

@@ -905,13 +905,13 @@ function tacSqPos(B, G, q, i) {
     if (f < 0) {
       if (q.ty === 'ladder') return null;
       // 停車整裝：在自己車側的器材箱前
-      if (typeof tacGearing === 'function' && tacGearing(B, q)) {
+      if (tacGearing(B, q)) {
         const gp = tacGearCtr(q, tacPR(G.t));
         if (gp) return gp;
       }
       if (B.st.decon && q.task === 'decon') {
         const dg = tacDeconGeom(G, B);
-        const actIds = typeof tacDeconAct === 'function' ? tacDeconAct(B) : B.dq ? [B.dq] : [];
+        const actIds = tacDeconAct(B);
         const ai = actIds.indexOf(q.u);
         if (ai >= 0 || (!actIds.length && !q.dqw)) {
           const cnt = Math.max(1, actIds.length);
@@ -973,13 +973,7 @@ function tacSqPos(B, G, q, i) {
   if (!q.mt || (q.nf === q.f && q.nc === q.c)) return p;
   let n = at(q.nf, q.nc);
   // 經由固定梯窗口撤出時，終點對齊該窗口外側梯端
-  if (
-    q.f >= 0 &&
-    q.nf < 0 &&
-    q.f === vf &&
-    typeof tacLadderOpenAt === 'function' &&
-    !(q.f <= B.bf && B.ents.some((e) => e.c === q.c && tacEF(B, e) === q.f))
-  ) {
+  if (q.f >= 0 && q.nf < 0 && q.f === vf && !(q.f <= B.bf && B.ents.some((e) => e.c === q.c && tacEF(B, e) === q.f))) {
     const ls = tacLadderOpenAt(B, q.f, q.c);
     if (ls.length) {
       const w = tacWinPt(G, q.c, ls[0].side),

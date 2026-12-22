@@ -90,7 +90,7 @@ function tacOpen(inc) {
   TAC.vz = null;
   stratT = 0;
   inc.tac.played = 1;
-  if (typeof tacHistOpen === 'function' && typeof tacIsHistoric === 'function' && tacIsHistoric(inc, inc.tac)) {
+  if (tacIsHistoric(inc, inc.tac)) {
     tacHistOpen(inc);
   }
   const tacEl = document.getElementById('tac');
@@ -99,8 +99,7 @@ function tacOpen(inc) {
   tTopH = tWarnH = tSideH = tBotH = '';
   tacUI();
   // 實際案件第一次親自下場：主任秘書的反應（訓練關卡不算）
-  if (typeof secLoreTacFirst === 'function' && !(typeof TRAIN !== 'undefined' && TRAIN.inc === inc.id))
-    secLoreTacFirst();
+  if (!(typeof TRAIN !== 'undefined' && TRAIN.inc === inc.id)) secLoreTacFirst();
   sizeTac();
 }
 // 底部面板或視窗大小改變時，重算畫布大小
@@ -110,7 +109,7 @@ if (window.ResizeObserver)
   }).observe(document.getElementById('tacMid'));
 function tacClose(why) {
   const inc = S.inc.find((i) => i.id === TAC.id);
-  if (inc && typeof tacHistOnClose === 'function') tacHistOnClose(inc);
+  if (inc) tacHistOnClose(inc);
   if (inc && inc.tac && !why) radio(inc, '受理', '指揮中心退出戰術畫面，現場戰術交由 AI 指揮官。');
   TAC.open = false;
   TAC.id = null;
@@ -344,7 +343,7 @@ function tacCmd(k) {
   qs.forEach((q, i) => {
     if (tacOrder(inc, q, k, k === 'roof' || k === 'roofres' ? B.F - 1 : -1, 0, i > 0)) ok++;
   });
-  if (ok && inc.hist && typeof tacHistCmdOf === 'function' && tacHistCmdOf(inc, B) === 'ai') {
+  if (ok && inc.hist && tacHistCmdOf(inc, B) === 'ai') {
     tacHistSetCmd(inc, tacHistIdxOf(inc, B), 'player');
   }
   if (qs.length > 1) msg = TAC_TASK[k] + '：' + ok + ' / ' + qs.length + ' 組受令';
@@ -432,7 +431,7 @@ attachPinch(tcv, {
 tcv.addEventListener('pointermove', (e) => {
   const { x, y } = tacPt(e);
   const inc = S.inc.find((i) => i.id === TAC.id);
-  if (inc && inc.hist && inc.hist.view === 'ov' && typeof tacHistPtrMove === 'function') {
+  if (inc && inc.hist && inc.hist.view === 'ov') {
     if (tacHistPtrMove(inc, x, y)) return;
   }
   if (inc && tacRoadOn(inc) && tacRoadPtr('move', inc, x, y, e)) return;
@@ -466,7 +465,7 @@ tcv.addEventListener('pointerdown', (e) => {
   if (!inc || !inc.tac) return;
   const B = inc.tac,
     { x, y } = tacPt(e);
-  if (inc.hist && inc.hist.view === 'ov' && typeof tacHistPtrDown === 'function') {
+  if (inc.hist && inc.hist.view === 'ov') {
     tacHistPtrDown(inc, x, y, e);
     return;
   }
@@ -477,7 +476,7 @@ tcv.addEventListener('pointerdown', (e) => {
     return;
   }
   const hit = TAC.hits.find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-  if (inc.hist && inc.hist.view === 'stn' && typeof tacHistStnCanvasClick === 'function') {
+  if (inc.hist && inc.hist.view === 'stn') {
     if (hit) tacHistStnCanvasClick(inc, hit);
     return;
   }
@@ -526,7 +525,7 @@ tcv.addEventListener('pointerdown', (e) => {
 });
 tcv.addEventListener('pointerup', (e) => {
   const inc0 = S.inc.find((i) => i.id === TAC.id);
-  if (inc0 && inc0.hist && inc0.hist.view === 'ov' && typeof tacHistPtrUp === 'function') {
+  if (inc0 && inc0.hist && inc0.hist.view === 'ov') {
     const { x: x0, y: y0 } = tacPt(e);
     if (tacHistPtrUp(inc0, x0, y0)) return;
   }
@@ -614,7 +613,7 @@ tcv.addEventListener('pointercancel', () => {
       if (!item) return;
       const inc = S.inc.find((i) => i.id === TAC.id);
       if (!inc || !inc.hist || inc.hist.view !== 'ov') return;
-      if (typeof tacHistStartDragFromUI === 'function') tacHistStartDragFromUI(inc, item.dataset.thdrag, e);
+      tacHistStartDragFromUI(inc, item.dataset.thdrag, e);
     });
   }
   window.addEventListener('pointermove', (e) => {
@@ -622,14 +621,14 @@ tcv.addEventListener('pointercancel', () => {
     const inc = S.inc.find((i) => i.id === TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
     const { x, y } = tacPt(e);
-    if (typeof tacHistPtrMove === 'function') tacHistPtrMove(inc, x, y);
+    tacHistPtrMove(inc, x, y);
   });
   window.addEventListener('pointerup', (e) => {
     if (!TAC.open) return;
     const inc = S.inc.find((i) => i.id === TAC.id);
     if (!inc || !inc.hist || inc.hist.view !== 'ov' || !inc.hist.drag) return;
     const { x, y } = tacPt(e);
-    if (typeof tacHistPtrUp === 'function') tacHistPtrUp(inc, x, y);
+    tacHistPtrUp(inc, x, y);
   });
 }
 function tacClick(inc, B, hit, e, x, y) {
@@ -741,7 +740,7 @@ function tacClick(inc, B, hit, e, x, y) {
     }
     if (tacOrder(inc, q, k, f, c2, i > 0, side, door)) ok++;
   });
-  if (ok && inc.hist && typeof tacHistCmdOf === 'function' && tacHistCmdOf(inc, B) === 'ai') {
+  if (ok && inc.hist && tacHistCmdOf(inc, B) === 'ai') {
     tacHistSetCmd(inc, tacHistIdxOf(inc, B), 'player');
   }
   if (qs.length > 1) msg = '下令 ' + ok + ' / ' + qs.length + ' 組';
@@ -882,14 +881,14 @@ document.getElementById('tac').addEventListener('click', (e) => {
       msg = wspClick(ic, D.twsp) || '供水鏈已調整';
       tSideH = '';
     }
-    if (typeof tacHistClick === 'function' && tacHistClick(ic, D)) {
+    if (tacHistClick(ic, D)) {
       tTopH = tWarnH = tBotH = tSideH = '';
       tacUI();
       return;
     }
     if (D.tsec !== undefined) {
       if (ic.tacS) tacSecSwitch(ic, +D.tsec);
-      else if (typeof tacHistInspect === 'function') tacHistInspect(ic, +D.tsec);
+      else tacHistInspect(ic, +D.tsec);
       tacUI();
       return;
     }
@@ -911,21 +910,21 @@ document.getElementById('tac').addEventListener('click', (e) => {
   }
   if (D.tsnd) {
     sirenToggle();
-    if (typeof sfxSyncHeaderBtn === 'function') sfxSyncHeaderBtn();
+    sfxSyncHeaderBtn();
     tTopH = '';
     tacUI();
     return;
   }
   if (D.tsfx) {
-    if (typeof sfxPopToggle === 'function') sfxPopToggle();
+    sfxPopToggle();
     return;
   }
   if (D.thelp) {
-    if (typeof helpToggle === 'function') helpToggle();
+    helpToggle();
     return;
   }
   if (D.troeopen) {
-    if (typeof roeOpen === 'function') roeOpen('inc');
+    roeOpen('inc');
     return;
   }
   if (D.troe) {
@@ -933,7 +932,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     if (ic && ic.tac) {
       ic.tac.roe = D.troe;
       ic.tac.roeSet = 1;
-      if (typeof tacRoe === 'function') tacRoe(ic.tac).entryMode = D.troe;
+      tacRoe(ic.tac).entryMode = D.troe;
       const desc =
         D.troe === 'dctrl'
           ? '門控進入（在門口反覆開關門、短促射水冷卻後才進去；較慢，悶燒空間不易爆燃）'
@@ -1049,7 +1048,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
       tBotH = '';
     }
     if (D.tpow) tacPowReq(ic, B);
-    if (D.tpg && B.psych && typeof tacPsychPickGuide === 'function') {
+    if (D.tpg && B.psych) {
       tacPsychPickGuide(B, D.tpg);
     }
   }
@@ -1108,7 +1107,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
   }
   if (D.tabdrill) {
     const ic = S.inc.find((i) => i.id === TAC.id);
-    if (ic && typeof sdayAbortDrill === 'function') sdayAbortDrill(ic);
+    if (ic) sdayAbortDrill(ic);
     return;
   }
   if (D.tpause) {
@@ -1146,7 +1145,7 @@ document.addEventListener('keydown', (e) => {
     } else if (TAC.pin) {
       TAC.pin = null;
       TAC.hov = null;
-    } else if (inc.hist && typeof tacHistOpenOverview === 'function') {
+    } else if (inc.hist) {
       // 歷史性案件按 Esc 僅退回總指揮總覽或取消手拉模式，絕不誤觸離開案件
       if (inc.hist.view !== 'ov') {
         tacHistOpenOverview(inc);
@@ -1163,7 +1162,7 @@ document.addEventListener('keydown', (e) => {
     } else tacClose();
   } else if (k === 'tab' || k === '`') {
     e.preventDefault();
-    if (k === 'tab' && !e.shiftKey && inc.hist && typeof tacHistBoards === 'function') {
+    if (k === 'tab' && !e.shiftKey && inc.hist) {
       const Bs = tacHistBoards(inc);
       if (inc.hist.view === 'ov') tacHistInspect(inc, 0);
       else if (inc.tacS && (inc.tacA || 0) + 1 < Bs.length) tacSecSwitch(inc, (inc.tacA || 0) + 1);

@@ -542,7 +542,7 @@ function tacPolVan(g, hl, hw, len, wid, on, T, id, variant) {
     g.restore();
   } else {
     tacPolLightBar(g, hl * 0.54, hw, wid, len * 0.04, on, polFlashMode((id | 0) + 3, false), id);
-    if (typeof tacSideLights === 'function') tacSideLights(g, [hl * 0.8, -hl * 0.86], hw, wid, t * 4, '#3b82f6');
+    tacSideLights(g, [hl * 0.8, -hl * 0.86], hw, wid, t * 4, '#3b82f6');
   }
 }
 

@@ -247,7 +247,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
       : med2Sp
         ? tacHistSpaceCtrl(med2Sp)
         : 0.9;
-  const hmTreat = typeof tacHistTreatMult === 'function' ? tacHistTreatMult(inc, Bs[0]) : 1;
+  const hmTreat = tacHistTreatMult(inc, Bs[0]);
   const hasEmsRole = Bs.some((B) => B.role && B.role.ems);
   const hasTriage = Bs.some((B) => B.st && B.st.triage);
   const volMed = H.vol ? H.vol.asg.med || 0 : 0;
@@ -340,7 +340,7 @@ function tacHistMedStep(inc, dt, activePlayer) {
   }
 
   // 2) 運輸型救護車裝載與發車（支援雙醫療站分流、集結接駁／直達模式，並於實際街道產生動態救護車）
-  const evM = typeof tacHistEvacMult === 'function' ? tacHistEvacMult(inc) : 1;
+  const evM = tacHistEvacMult(inc);
   const ambs = tacHistTransportAmbs(inc);
   const overlapKeys = new Set(
     ((H.routes && H.routes.metrics && H.routes.metrics.overlaps) || []).map((p) => p[0] + ',' + p[1]),

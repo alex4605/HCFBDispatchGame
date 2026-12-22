@@ -48,7 +48,6 @@ function hrSimulate(key, val) {
 /** 近期影響士氣的事件（殉職、議會刪減、撐過災害…） */
 /** 人員流向與素質：士氣低出 > 入、士氣高入 > 出 */
 function hrXferHTML(H) {
-  if (typeof hrXfRates !== 'function') return '';
   hrXfEnsure(H);
   const R = hrXfRates(H.morale);
   const staff = hrTotals().staff;
@@ -190,7 +189,7 @@ function hqHrHTML() {
     ' 秒），仍不足則該車無法出勤。平時不召回休假人員；只有災害預警或災害期間可於災害管理科下達停休命令，全體返隊（補位延遲約 ' +
     HR_DELAY_RECALL +
     ' 秒、返隊時數計超勤）。送訓、EMT-P 受訓、公務勤務與防火宣導都會佔用分隊人力。</div>';
-  if (typeof emsXEnsure === 'function') {
+  {
     const X = emsXEnsure();
     const st = Math.round(X.stress);
     const sc = st >= 60 ? 'var(--red)' : st >= 30 ? 'var(--amber)' : 'var(--green)';
@@ -314,7 +313,7 @@ function hqHrCouncilHTML() {
     ' 天送議會審議。議會關係 25 以下不核准（25～30 保底一成五），30 以下刪減三成出缺員額，70 以上全額核准。' +
     (R.gap ? ' <b style="color:var(--red)">目前全市需求缺口 ' + R.gap + ' 人。</b>' : '') +
     '</div></div>';
-  if (typeof pubGet === 'function') {
+  {
     const P = pubEnsure();
     const pv = Math.round(P.v);
     const last = P.hist.length ? P.hist[P.hist.length - 1] : null;

@@ -96,7 +96,7 @@ function dayRepBody(r) {
 function dayRepTick() {
   const r = S.dayRep && S.dayRep.list && S.dayRep.list[0];
   let el = document.getElementById('dayrep');
-  const mob = typeof isMob === 'function' && isMob();
+  const mob = isMob();
   if (r && r.day !== DAYREP.seen) {
     DAYREP.seen = r.day;
     // 手機先收成一行；有預警時標題會提示
@@ -181,7 +181,7 @@ function dayRepAct(k) {
     const t = k.slice(3);
     if (t === 'depot') tcOpen(undefined, 'depot');
     else hqFocus(t);
-    if (typeof isMob === 'function' && isMob()) {
+    if (isMob()) {
       DAYREP.open = false;
       setMobTab('detail');
     }

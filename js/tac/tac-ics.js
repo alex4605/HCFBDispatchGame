@@ -31,7 +31,7 @@ function tacStnLabel(k, inc, B) {
   if (k === 'triage') return hist ? '檢傷站' : '檢傷區';
   if (k === 'treat') return hist ? '醫療站' : '醫療區';
   if (k === 'media') return hist ? '聯訪處' : '聯訪區';
-  const def = typeof tacStnDef === 'function' ? tacStnDef(k) : null;
+  const def = tacStnDef(k);
   return def ? def.n : k;
 }
 // ===== ICS 架構圖 =====

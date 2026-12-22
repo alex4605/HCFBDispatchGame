@@ -130,7 +130,7 @@ function hrXfIn(H, T, m, base) {
       if (H.tpInAcc >= 1 && (S.tp[bi] || 0) < s.staff) {
         H.tpInAcc -= 1;
         S.tp[bi] = (S.tp[bi] || 0) + 1;
-        if (typeof emsSkillOnHire === 'function') emsSkillOnHire(HR_XF_TP_SKILL);
+        emsSkillOnHire(HR_XF_TP_SKILL);
         tp++;
       }
     }

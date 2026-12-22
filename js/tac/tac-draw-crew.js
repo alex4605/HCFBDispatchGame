@@ -774,7 +774,7 @@ function tacPHaz(g, r, lv, o) {
 function tacMan(g, x, y, r, col, a, opt) {
   opt = opt || {};
   const rookie = !!opt.rookie,
-    gs = rookie || typeof hqGearStats !== 'function' ? null : hqGearStats();
+    gs = rookie ? null : hqGearStats();
   const role = opt.role || 'fire',
     haz = opt.haz === 'A' || opt.haz === 'B' || opt.haz === 'C' ? opt.haz : '';
   const armor = opt.hiRisk ? opt.armor || '' : '',

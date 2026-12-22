@@ -22,10 +22,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
   // 可行動民眾徒步引導：遇濃煙時配戴共生面罩共用 SCBA（氣瓶消耗加快）；回無煙空間自動卸除
   if (q.escort && q.carry > 0) {
     const nextC = q.mt > 0 && q.nf >= 0 ? tacCel(B, q.nf, q.nc) : null;
-    const needBM =
-      typeof tacCanBuddyMask === 'function' &&
-      tacCanBuddyMask(q) &&
-      (tacEscortSmoky(cl) || (nextC && tacEscortSmoky(nextC)));
+    const needBM = tacCanBuddyMask(q) && (tacEscortSmoky(cl) || (nextC && tacEscortSmoky(nextC)));
     if (needBM) {
       q.buddyMask = 1;
       if (!q.mk && !B.wild) {
@@ -38,8 +35,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
         radio(inc, q.cs, '進入濃煙空間，為可行動民眾配戴共生面罩通過（SCBA 耗氣加快）！');
       }
     } else q.buddyMask = 0;
-    if (typeof tacEscortHot === 'function' && tacEscortHot(B, cl))
-      q.cvh = Math.max(0.2, (q.cvh === undefined ? 0.8 : q.cvh) - dt * 0.018);
+    if (tacEscortHot(B, cl)) q.cvh = Math.max(0.2, (q.cvh === undefined ? 0.8 : q.cvh) - dt * 0.018);
     else if (!q.buddyMask && cl.s > 0.28)
       q.cvh = Math.max(0.2, (q.cvh === undefined ? 0.8 : q.cvh) - dt * (cl.s - 0.25) * 0.008);
   } else q.buddyMask = 0;
@@ -81,20 +77,12 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     (1 + Math.max(0, cl.h - 0.15) * 0.5) *
     (cl.s > 0.7 ? 1.08 : 1) *
     (1 + q.fat * 0.3);
-  const gs = typeof hqGearStats === 'function' ? hqGearStats() : null;
+  const gs = hqGearStats();
   const civAirM = q.civMask ? 1.1 : 1;
   const civFatM = q.civMask ? 0.85 : 1;
   const prevAir = q.air;
   if (q.mk) q.air -= ((dt / TAC_AIR) * q.airK) / (q.vcfg ? q.vcfg.airMult : 1) / (gs ? gs.fire.airMult : 1) / civAirM;
-  if (
-    q.mk &&
-    prevAir >= 0.25 &&
-    q.air < 0.25 &&
-    typeof TAC !== 'undefined' &&
-    TAC.open &&
-    TAC.id === inc.id &&
-    typeof sfxLowAir === 'function'
-  )
+  if (q.mk && prevAir >= 0.25 && q.air < 0.25 && typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id)
     sfxLowAir();
   q.fat = Math.min(
     1.2,
@@ -268,14 +256,12 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       typeof TAC !== 'undefined' &&
       TAC.open &&
       TAC.id === inc.id &&
-      typeof tacNeedSCBA === 'function' &&
       tacNeedSCBA(B) &&
       q.ty !== 'robot' &&
       q.ty !== 'boat' &&
       !q.vol &&
       !q.sdb &&
-      !q.tcert &&
-      typeof sfxPasskey === 'function'
+      !q.tcert
     )
       sfxPasskey();
   }
@@ -289,14 +275,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   }
   const ns = tacNext(B, q);
   // 引導可行動民眾：前方若突然成為高溫區，禁止帶民眾進入並等待改道／降溫／架梯
-  if (
-    ns &&
-    ns[0] >= 0 &&
-    q.escort &&
-    q.carry > 0 &&
-    typeof tacEscortHot === 'function' &&
-    tacEscortHot(B, tacCel(B, ns[0], ns[1]))
-  ) {
+  if (ns && ns[0] >= 0 && q.escort && q.carry > 0 && tacEscortHot(B, tacCel(B, ns[0], ns[1]))) {
     q.mt = 0;
     q.nf = q.f;
     q.nc = q.c;
@@ -403,7 +382,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     return true;
   }
   // 接上肺力閥：在安全區邊界（燃燒門外、高樓起火層的直下層）停下來戴面罩、接肺力閥（預設 3 秒，輕量化肺力閥縮短）
-  const gsM = typeof hqGearStats === 'function' ? hqGearStats() : null;
+  const gsM = hqGearStats();
   if (ns && ns[0] >= 0 && !q.mt && tacMaskNeed(B, q, ns)) {
     q.mkT = (q.mkT || 0) + dt;
     q.nf = q.f;
@@ -418,10 +397,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (!ns) return false;
   q.nf = ns[0];
   q.nc = ns[1];
-  const roe =
-    typeof tacRoe === 'function'
-      ? tacRoe(B)
-      : { doorPass: 'close', doorLock: 'lock', hotAutoDctrl: true, entryMode: B.roe || 'force' };
+  const roe = tacRoe(B);
   const lockE = q.f < 0 && ns[0] >= 0 && q.ent && q.ent.lock ? q.ent : null;
   const lockDk = q.f >= 0 && ns[0] === q.f ? tacDK(B, q.f, q.c, ns[1]) : null;
   const lockD = !!(lockDk && B.lk.has(lockDk));
@@ -531,7 +507,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
             );
             tacEvt(inc, B, 'warn', '未會同警方先行破門');
           } else {
-            if (inc.pol === 0 && typeof callPol === 'function') callPol(inc);
+            if (inc.pol === 0) callPol(inc);
             if (!B._witMsg || S.t - B._witMsg > 25) {
               B._witMsg = S.t;
               radio(
@@ -559,10 +535,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       const need =
         ((q.ty === 'resc' ? 4 : q.ty === 'robot' ? 6 : 9) / (q.usar ? 1.6 : 1) / toolSpd) *
         (effMode === 'dctrl' ? 1.5 : 1) *
-        (lockD
-          ? tacDoorHard(B, lockDk) *
-            (isPanel && typeof tacDoorPanelMult === 'function' ? tacDoorPanelMult(B, lockDk) : 1)
-          : 1);
+        (lockD ? tacDoorHard(B, lockDk) * (isPanel ? tacDoorPanelMult(B, lockDk) : 1) : 1);
       if (!q.frc && !B.sq.some((y) => y !== q && y.frc > 0 && y.nf === ns[0] && y.nc === ns[1])) {
         const lockNm = lockE
           ? lockE.gate
@@ -625,7 +598,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
                     : '門鎖破壞完成。'),
             );
             tacDoorIn(inc, B, q, farCel, effMode);
-            if (typeof tacPsychOnDoorBreak === 'function') tacPsychOnDoorBreak(inc, B, lockDk, q);
+            tacPsychOnDoorBreak(inc, B, lockDk, q);
           }
         }
       }
@@ -800,7 +773,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
       if (risk && rng() < 0.28) {
         farCel.cSwp = 1;
         farCel.cSwpT = S.t;
-        q.hp = Math.max(0.2, q.hp - 0.12 * (typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1));
+        q.hp = Math.max(0.2, q.hp - 0.12 * tacHelmetDmgMult(q));
         radio(
           inc,
           q.cs,
@@ -846,8 +819,8 @@ function tacSquad(inc, B, q, dt, eff) {
     !(q.vcfg && q.vcfg.repeater) && (cmdRep || hasVolLog || B.sq.some((x) => !x.down && x.vcfg && x.vcfg.repeater))
       ? 1.07
       : 1;
-  const fireCmd = typeof hqGearStats === 'function' && q.ty !== 'robot' ? hqGearStats().fire.cmdMult : 1;
-  const icpW = typeof tacHistIcpMult === 'function' ? tacHistIcpMult(inc, B) : 1;
+  const fireCmd = q.ty !== 'robot' ? hqGearStats().fire.cmdMult : 1;
+  const icpW = tacHistIcpMult(inc, B);
   const inside = tacIn(q),
     cl = inside ? tacCel(B, q.f, q.c) : null,
     cmd =
@@ -885,7 +858,7 @@ function tacSquad(inc, B, q, dt, eff) {
         u.oosAfter = 900;
       }
       tacEvt(inc, B, 'danger', '殉職：' + q.cs, 1);
-      if (typeof lodRegister === 'function') lodRegister(inc, B, q, 'lodd');
+      lodRegister(inc, B, q, 'lodd');
       q.gone = 1;
       if (S.rep <= 0) {
         S.rep = 0;
@@ -1027,7 +1000,7 @@ function tacOutside(inc, B, q) {
     const u = S.units.find((x) => x.id === q.u);
     radio(inc, q.cs, '受傷隊員已撤出送醫，本車人力不足，報停返隊。');
     tacEvt(inc, B, 'warn', q.cs + ' 隊員受傷送醫，報停');
-    if (typeof lodRegister === 'function') lodRegister(inc, B, q, 'injury');
+    lodRegister(inc, B, q, 'injury');
     if (u) {
       u.inc = null;
       crewDown(u);

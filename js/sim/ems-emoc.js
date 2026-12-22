@@ -142,10 +142,7 @@ function emocSnapshot() {
       if (hi >= 0 && hi < list.length) {
         inbound[hi]++;
         const inc = u.inc != null ? incById.get(u.inc) : null;
-        if (
-          inc &&
-          ((typeof isEmsCritical === 'function' && isEmsCritical(inc)) || (inc.pm && (inc.pm.ohca || inc.pm.als)))
-        ) {
+        if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
           inboundCrit[hi]++;
         }
       }
@@ -155,10 +152,7 @@ function emocSnapshot() {
         handover[hi]++;
         if (u.st === 'give') {
           const inc = u.inc != null ? incById.get(u.inc) : null;
-          if (
-            inc &&
-            ((typeof isEmsCritical === 'function' && isEmsCritical(inc)) || (inc.pm && (inc.pm.ohca || inc.pm.als)))
-          ) {
+          if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
             handoverCrit[hi]++;
           }
         }

@@ -168,7 +168,7 @@ function schoolLive(c) {
   const T = S.t,
     r = Math.max(2.5, c * 0.05);
   if (SCHOOL) {
-    if (typeof tcLive === 'function') tcLive(c, T);
+    tcLive(c, T);
   }
   if (POL_TC) {
     const cq = POL_TC.cells.find((q) => CROP[K(q[0], q[1])] === 19);

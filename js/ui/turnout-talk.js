@@ -27,7 +27,7 @@ function turnMorale(si) {
 /** 唸給大家聽的案件內容：與畫面上的廣播同樣只講已知資訊 */
 function dispCaseTxt(inc) {
   const n = KIND[inc.k] ? KIND[inc.k].n : '出勤';
-  const known = typeof addrKnown !== 'function' || addrKnown(inc);
+  const known = addrKnown(inc);
   const a = known ? String(inc.addr || '') : '位置還在確認';
   return n + (a ? '，' + (a.length > 18 ? a.slice(0, 17) + '…' : a) : '') + '！';
 }
@@ -184,7 +184,7 @@ function stnDrawTurnout(g, L, si, preps, walkers, bays, C, t) {
   const chat = dispChatNow(key, t, C.deskN || spk.length ? incs : [], (inc) => {
     const u = preps.find((x) => x.inc === inc.id),
       who = spk.find((p) => p.uid === u.id) || spk[0];
-    const left = u.turn / (typeof getSimSpeed === 'function' ? getSimSpeed() : 1);
+    const left = u.turn / getSimSpeed();
     return {
       l: dispStnLines(inc, mood),
       data: who && { id: who.id, uid: who.uid },

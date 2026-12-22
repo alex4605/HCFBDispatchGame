@@ -338,7 +338,7 @@ function roadPass(c, x0, x1, y0, y1) {
   if (c >= 20) {
     ctx.lineCap = 'butt';
     const ppm = c / 20;
-    const sigSet = new Set(c >= 34 && typeof trafficSignalNodes === 'function' ? trafficSignalNodes() : []);
+    const sigSet = new Set(c >= 34 ? trafficSignalNodes() : []);
     // 一格的道路連線數（判斷路口；與路面同一套相鄰格規定）
     const nbr = (x, y) => (x < 0 || y < 0 || x >= N || y >= N || !surf(K(x, y)) ? 0 : roadLinks(x, y).length);
     for (const g of [RGK.TWN, RGK.CITY, RGK.CNTY, RGK.PROV, RGK.TWY]) {

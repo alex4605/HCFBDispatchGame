@@ -407,7 +407,7 @@ function tacCloseItems(inc, B) {
   if (B.wui) return [];
   const items = [];
   const nf = tacNoFire(B);
-  const rfs = typeof tacRoofSumH === 'function' ? tacRoofSumH(B) : { sumH: 0, out: true, emb: false };
+  const rfs = tacRoofSumH(B);
   const fireOut =
     !B.cells.some((x) => x.h >= 0.04) && rfs.out && !(B.ext && B.ext.h > 0) && !(B.rf && B.rf.h > 0 && !rfs.sumH);
   const embN = B.cells.filter((x) => x.emb).length + (rfs.emb ? 1 : 0);
@@ -449,7 +449,7 @@ function tacCloseItems(inc, B) {
       const cn = B.sq.filter((q) => q.cont && q.task !== 'station').length;
       items.push({ ok: cn === 0, tx: cn ? '待除污 ' + cn + ' 組' : '除污完成' });
     }
-    let left = B.roofV + (typeof tacMobCivLeft === 'function' ? tacMobCivLeft(B) : 0);
+    let left = B.roofV + tacMobCivLeft(B);
     for (const x of B.cells) left += x.vic + x.hid;
     for (const q of B.sq) left += q.carry + (q.bCarry ? q.bCarry.length : 0);
     if (B.tri) left += B.tri.walk.length;

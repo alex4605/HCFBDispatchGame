@@ -256,7 +256,7 @@ function tacDrawStations(g, inc, B, G, T) {
   // 排在各自那側道路的末端路口
   {
     // 每個路口依大小排成格子（每格 64×50；歷史性案件正式設站放大為 96×74），大的路口先用
-    const hist = typeof tacIsHistoric === 'function' && tacIsHistoric(inc, B),
+    const hist = tacIsHistoric(inc, B),
       SW0 = hist ? 96 : 64,
       SH0 = hist ? 74 : 50;
     const need = TAC_STN.filter(
@@ -293,8 +293,8 @@ function tacDrawStations(g, inc, B, G, T) {
       const sp = slots[i++ % slots.length],
         x = sp[0],
         y = sp[1];
-      const dw = hist && typeof tacHistStnDown === 'function' && tacHistStnDown(inc, B, d.k) ? ' ⚠下風' : '';
-      const lbl = (typeof tacStnLabel === 'function' ? tacStnLabel(d.k, inc, B) : d.n) + dw;
+      const dw = hist && tacHistStnDown(inc, B, d.k) ? ' ⚠下風' : '';
+      const lbl = tacStnLabel(d.k, inc, B) + dw;
       g.save();
       g.translate(x, y);
       g.scale(sc, sc);
@@ -326,7 +326,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     tacGasCylDraw(g, gx, gy, 1, 'safe', T);
   }
   // 傷患集結處（一般案件）／傷患轉運交接口（歷史性案件：轉送至總覽集中醫療站登記後送）
-  const histMedQ = inc && inc.hist && typeof tacHistTotalMedQueue === 'function' ? tacHistTotalMedQueue(inc) : 0;
+  const histMedQ = inc && inc.hist ? tacHistTotalMedQueue(inc) : 0;
   if (B.pts.length || (inc && inc.hist && histMedQ > 0) || onScene(inc).some((u) => u.load > 0)) {
     const e = B.ents.find((x) => x.side === B.arr) || B.ents[0],
       d = tacDoor(G, e.side),
@@ -505,13 +505,11 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             // 警方進入現場：員警守在門側、鑑識人員（白色防護衣）蹲在遺體旁拍照採證
             const ur = tacPR(t),
               VL = tacVicSc(t);
-            if (typeof tacRtfOfficer === 'function') {
-              g.save();
-              g.translate(r[0] + Math.max(ur * 1.6, r[2] * 0.16), r[1] + r[3] * 0.3);
-              g.rotate(0.5);
-              tacRtfOfficer(g, 'patrol', ur * 0.92, { step: 0, gun: null });
-              g.restore();
-            }
+            g.save();
+            g.translate(r[0] + Math.max(ur * 1.6, r[2] * 0.16), r[1] + r[3] * 0.3);
+            g.rotate(0.5);
+            tacRtfOfficer(g, 'patrol', ur * 0.92, { step: 0, gun: null });
+            g.restore();
             tacForensic(g, dcx + VL * 0.4, dcy - VL * 0.95, ur, T + n.c);
           }
           const dlb = inc.pol >= 2 ? '明顯死亡・警方保全' : '明顯死亡・待警保全';

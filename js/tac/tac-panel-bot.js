@@ -31,8 +31,8 @@ function tacNoz(B, q) {
   if (q.ty === 'ladder') return q.task === 'master' && q.line ? '雲梯瞄子' : '無';
   if (q.task === 'sky') return '車頂砲塔（朝天瞄）';
   if ((q.ty === 'pump' || q.vol) && (q.line || TAC_WET[q.task])) {
-    const cl = q.f >= 0 && typeof tacCel === 'function' ? tacCel(B, q.f, q.c) : null;
-    const useFoam = typeof tacFoamUse === 'function' ? tacFoamUse(B, q, cl) : false;
+    const cl = q.f >= 0 ? tacCel(B, q.f, q.c) : null;
+    const useFoam = tacFoamUse(B, q, cl);
     const sup = q.vol && q.lu ? B.sq.find((x) => x.u === q.lu) : null;
     const nz = useFoam
       ? '🫧 泡沫瞄（ROE）'
@@ -77,7 +77,7 @@ function tacGear(B, q) {
   if (q.mil) return '圓鍬工具組、簡易急救包、照明（無 SCBA／TIC；體能比照消防菜鳥）';
   if (q.tcert) return '簡易急救包、手電筒（無 TIC）';
   if (q.ty === 'ems') {
-    const gs = typeof hqGearStats === 'function' ? hqGearStats().ems : null;
+    const gs = hqGearStats().ems;
     const eg = [q.als ? 'ALS 進階急救包' : 'BLS 基礎救護包', '血糖血氧機'].concat(
       B.psych ? ['保護性約束帶'] : ['長背板', '頸圈'],
     );
@@ -85,7 +85,7 @@ function tacGear(B, q) {
     return eg.join('、');
   }
   const uObj = typeof S !== 'undefined' && S.units ? S.units.find((x) => x.id === q.u) : null;
-  const eq = uObj && typeof carries === 'function' ? carries(uObj) : EQ[q.code] || [],
+  const eq = uObj ? carries(uObj) : EQ[q.code] || [],
     g = [];
   for (const [k, n] of TAC_PORT) {
     if (!eq.includes(k)) continue;
@@ -178,10 +178,7 @@ function tacDoing(B, q) {
     overhaul: '翻搜中',
     force: '破壞中',
     dctrl: q.dcd ? '控門中' : '關門中',
-    vent:
-      q.f >= 0 && typeof tacWinBreakNeed === 'function' && tacWinBreakNeed(B, tacCel(B, q.f, q.c), 0)
-        ? '破窗排煙中'
-        : '開窗排煙中',
+    vent: q.f >= 0 && tacWinBreakNeed(B, tacCel(B, q.f, q.c), 0) ? '破窗排煙中' : '開窗排煙中',
     npv: '排煙中',
     hydro: '排煙中',
     gas: '偵測中',
@@ -221,7 +218,7 @@ function tacDoing(B, q) {
 /** @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {number} i */
 function tacTagHTML(inc, B, q, i) {
   const acc = tacAcc(B),
-    tele = !!((q.vcfg && q.vcfg.scbaTele) || (typeof hqGearStats === 'function' && hqGearStats().fire.telePass)),
+    tele = !!((q.vcfg && q.vcfg.scbaTele) || hqGearStats().fire.telePass),
     showAir = acc || tele,
     inT = tacIn(q) && q.inT ? S.t - q.inT : 0;
   const dn = tacDoing(B, q),
@@ -273,7 +270,7 @@ function tacTagHTML(inc, B, q, i) {
       '<span class="sub" style="color:var(--amb)" title="高溫、破門、爬樓梯、搬運或使用共生面罩共用氣瓶讓耗氣變快">耗氣×' +
       q.airK.toFixed(1) +
       '</span>';
-  const pr = typeof tacTaskProg === 'function' ? tacTaskProg(inc, B, q) : null;
+  const pr = tacTaskProg(inc, B, q);
   const prHtml = !pr
     ? ''
     : pr.wait
@@ -296,7 +293,7 @@ function tacTagHTML(inc, B, q, i) {
         (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '・進行中') +
         (pr.warn ? ' ⚠' + esc(pr.warn) : '') +
         '</span></div>';
-  const emsStab = q.ty === 'ems' && typeof hqGearStats === 'function' && hqGearStats().ems.stabVest;
+  const emsStab = q.ty === 'ems' && hqGearStats().ems.stabVest;
   const badges = [
     q.ty === 'ems'
       ? '<i class="ppe" style="background:' +
@@ -333,7 +330,7 @@ function tacTagHTML(inc, B, q, i) {
       : B.sop && q.pc && !q.rtfLock
         ? '<button class="unsop" data-tunsop="' + q.u + '" title="解除手動接管，交回 SOP 自動指揮">交回SOP</button>'
         : '',
-    typeof tacFoamUse === 'function' && tacFoamUse(B, q, q.f >= 0 ? tacCel(B, q.f, q.c) : null)
+    tacFoamUse(B, q, q.f >= 0 ? tacCel(B, q.f, q.c) : null)
       ? '<i class="ppe" style="background:#0e7490" title="依 ROE 策略自動出泡沫瞄（可於 ROE 設定頁切換）">🫧泡沫</i>'
       : '',
     q.cafs ? '<i class="ppe" style="background:#2a6a5a" title="CAFS：省水 35% 並依 ROE 自動出泡沫瞄">CAFS</i>' : '',
@@ -575,7 +572,7 @@ function tacCmdHTML(inc, B) {
       (TAC.allCmd ? '▴ 只顯示本案指令' : '▾ 全部指令（另有 ' + hid + ' 個）') +
       '</button></div>';
   // 手機直式：抽屜預設只列 6 個常用指令（正在選的、SOP 建議的、可下達的優先），其餘收進「全部指令」
-  const sug = qs.length === 1 && typeof tacSuggest === 'function' ? tacSuggest(inc, B, qs[0]) : null;
+  const sug = qs.length === 1 ? tacSuggest(inc, B, qs[0]) : null;
   const rank = (o) => {
     const k = o[0];
     if (TAC.ord === k) return -3;
@@ -740,8 +737,7 @@ function tacCmdRel(B, k) {
 /** @param {Incident} inc @param {TacticalState} B */
 function tacGlobHTML(inc, B) {
   let h = '';
-  const roe =
-    typeof tacRoe === 'function' ? tacRoe(B) : { doorPass: 'close', doorLock: 'lock', entryMode: B.roe || 'force' };
+  const roe = tacRoe(B);
   const lkN = { knock: '敲門', lock: '破鎖', panel: '破板', hold: '待機' }[roe.doorLock] || '破鎖';
   const dpN = roe.doorPass === 'close' ? '隨手關門' : '保持打開';
   h +=
@@ -835,8 +831,8 @@ function tacCmdInfo(B, qs, why) {
 }
 /** @param {Incident} inc */
 function tacBotHTML(inc) {
-  if (inc.hist && inc.hist.view === 'ov' && typeof tacHistBotHTML === 'function') return tacHistBotHTML(inc);
-  if (inc.hist && inc.hist.view === 'stn' && typeof tacHistStnBotHTML === 'function') return tacHistStnBotHTML(inc);
+  if (inc.hist && inc.hist.view === 'ov') return tacHistBotHTML(inc);
+  if (inc.hist && inc.hist.view === 'stn') return tacHistStnBotHTML(inc);
   const B = inc.tac;
   // 沒有小組的欄位縮窄，讓有小組的欄位寬一點
   /** @type {Array<[Squad, number]>} */
@@ -943,7 +939,7 @@ function tacBotHTML(inc) {
       '</span><button data-tmcancel="1">✕ 取消</button></div>';
   }
   // 訓練第一關：手機看不到側欄，教官提示改放在底部操作列上方
-  const coach = !TAC.ord && inc.train && typeof trainCoach === 'function' ? trainCoach(inc, B) : '';
+  const coach = !TAC.ord && inc.train ? trainCoach(inc, B) : '';
   if (coach) tgtBanner = '<div class="tmob-coach">🧭 ' + esc(coach) + '</div>';
   else if (!tgtBanner && msg) tgtBanner = '<div class="tmob-msg">' + esc(msg) + '</div>';
   const acc = tacAcc(B);
@@ -955,10 +951,7 @@ function tacBotHTML(inc) {
             const isSel = q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0;
             const st = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
             const hasAir = q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat' && q.ty !== 'ems';
-            const tele = !!(
-              (q.vcfg && q.vcfg.scbaTele) ||
-              (typeof hqGearStats === 'function' && hqGearStats().fire.telePass)
-            );
+            const tele = !!((q.vcfg && q.vcfg.scbaTele) || hqGearStats().fire.telePass);
             const airCol = q.air < 0.33 ? 'var(--red)' : q.air < 0.5 ? 'var(--amb)' : 'var(--grn)';
             const airBar =
               hasAir && (acc || tele)

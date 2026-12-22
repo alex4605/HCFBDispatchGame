@@ -39,11 +39,11 @@ function farLog() {
 /** 單位通聯：案件還在就記進案件通聯，否則只播勤務頻道聲並放頂部訊息 */
 function farSay(u, inc, s) {
   const ic = inc && S.inc.includes(inc) ? inc : null;
-  if (ic && typeof radio === 'function') {
+  if (ic) {
     radio(ic, u.cs || u.code, s);
     return;
   }
-  if (typeof chatSay === 'function' && !(typeof TAC !== 'undefined' && TAC.open))
+  if (!(typeof TAC !== 'undefined' && TAC.open))
     chatSay(u.cs || u.code, CC_CALLSIGN + '，' + (u.cs || u.code) + '，' + s, { strat: 1, bg: true });
   msg = (u.cs || u.code) + '：' + s;
 }
@@ -74,8 +74,8 @@ function emsFarReq(u, inc) {
   fl.farQ = 1;
   const pm = inc.pm || {};
   if (pm.dead || pm.ohca || pm.als || u.hcrit) return false;
-  if (typeof isEmsCritical === 'function' && isEmsCritical(inc)) return false;
-  if (typeof psyHospOk === 'function' && psyHospOk(inc)) return false;
+  if (isEmsCritical(inc)) return false;
+  if (psyHospOk(inc)) return false;
   if (farCityBusy()) return false;
   if (rng() >= FAR_P) return false;
   const rk = farHospRank(Math.round(u.x), Math.round(u.y));
@@ -102,15 +102,14 @@ function emsFarReq(u, inc) {
     const dPol = yes ? 0.6 : -1.2;
     polAdd(dPol);
     if (!yes) pubAdd(-0.3, '議員關心遠送');
-    if (typeof uiToast === 'function')
-      uiToast(
-        '議員關心：' + stN + '遠送' + far,
-        yes
-          ? '議員服務處來電請分隊幫忙，' + stN + '已同意遠送。議會關係 +' + dPol + '，但這台救護車會離開轄區比較久。'
-          : '家屬找議員服務處陳情「救護車不肯送」，議員要求說明拒絕遠送的理由。議會關係 ' + dPol + '。',
-        yes ? 'info' : 'warn',
-        8000,
-      );
+    uiToast(
+      '議員關心：' + stN + '遠送' + far,
+      yes
+        ? '議員服務處來電請分隊幫忙，' + stN + '已同意遠送。議會關係 +' + dPol + '，但這台救護車會離開轄區比較久。'
+        : '家屬找議員服務處陳情「救護車不肯送」，議員要求說明拒絕遠送的理由。議會關係 ' + dPol + '。',
+      yes ? 'info' : 'warn',
+      8000,
+    );
   }
   const L = farLog();
   L.unshift({ t: S.t, day: S.day, si: u.si, h: far, ok: yes ? 1 : 0, pol: polQ ? 1 : 0, addr: inc.addr || '' });

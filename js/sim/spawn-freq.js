@@ -213,7 +213,7 @@ function kindW(k, z) {
   if (d.z === z && KIND_ZB[z]) w *= KIND_ZB[z];
   const X = KIND_ZX[z];
   if (X && X.ks.includes(k)) w *= X.boost;
-  if (typeof hazKindMult === 'function') w *= hazKindMult(k); // 危險物品管理科：列管場所合規率
+  w *= hazKindMult(k); // 危險物品管理科：列管場所合規率
   return w;
 }
 // 從候選池依權重抽一個案類（候選池重複項目不影響權重）

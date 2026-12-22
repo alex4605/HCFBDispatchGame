@@ -570,7 +570,7 @@ function tacPsychArrivePolHealth(inc, B) {
     B.rtf.wave = B.rtf.pol.length;
     B.rtf.waitPol = 0;
     B.rtf.nextPolT = 10;
-    if (B.rtf.pol.length < 2 && typeof tacRtfSpawnPol === 'function') tacRtfSpawnPol(inc, B, 'patrol', true);
+    if (B.rtf.pol.length < 2) tacRtfSpawnPol(inc, B, 'patrol', true);
     radio(
       inc,
       '警方指揮',

@@ -44,7 +44,7 @@ function certEnsure() {
 
 /** 分隊現員 */
 function certStaff(si) {
-  const H = typeof hrEnsure === 'function' ? hrEnsure() : null;
+  const H = hrEnsure();
   return H && H.st[si] ? H.st[si].staff : 0;
 }
 
@@ -182,7 +182,7 @@ function certOpen(id) {
   const cost = c.open || 0;
   if (S.money < cost) return '經費不足（需 ' + fmtMoney(cost) + '）';
   S.money -= cost;
-  if (typeof acctLog === 'function') acctLog('train', -cost);
+  acctLog('train', -cost);
   const C = certEnsure();
   C.open[id] = 1;
   if (C.tgt[id] === undefined) C.tgt[id] = 1;
@@ -343,14 +343,14 @@ function certDaily() {
     }
     sent++;
   }
-  if (spend > 0 && typeof acctLog === 'function') acctLog('train', -Math.round(spend));
+  if (spend > 0) acctLog('train', -Math.round(spend));
   // 專業加給
   let pay = 0;
   for (const c of CERTS) if (c.pay && !c.init) pay += certTotal(c.id) * c.pay;
   pay = Math.round(pay);
   if (pay > 0 && S.money >= pay) {
     S.money -= pay;
-    if (typeof acctLog === 'function') acctLog('certPay', -pay);
+    acctLog('certPay', -pay);
   }
   C.last = {
     day: S.day,
@@ -445,7 +445,7 @@ function certCaseF(id, units, bonus) {
 
 /** 特搜集結時間倍率（NAP 認證） */
 function certNapTurn(u) {
-  if (typeof u.si !== 'number' || u.si < 0 || u.si >= S.nst || typeof hrUsarFrac !== 'function') return 1;
+  if (typeof u.si !== 'number' || u.si < 0 || u.si >= S.nst) return 1;
   return 1 - 0.35 * hrUsarFrac();
 }
 
@@ -474,7 +474,7 @@ function certWill(c) {
   if (!c) return 0;
   const b = certWillBase(c);
   if (b >= 1) return 1;
-  const H = typeof hrEnsure === 'function' ? hrEnsure() : null;
+  const H = hrEnsure();
   const mor = H && typeof H.morale === 'number' ? H.morale / 100 : 0.7;
   const w = b * (0.7 + 0.6 * mor) + (c.pay ? Math.min(0.08, c.pay * 3) : 0);
   return Math.max(0.05, Math.min(1, w));
@@ -533,9 +533,9 @@ function certSkilledUnit(inc, id, codes) {
     if (u.st !== 'idle' || typeof u.si !== 'number' || u.si < 0 || u.si >= S.nst) continue;
     if (codes.indexOf(u.code) < 0 && !(u.usar && codes.indexOf('搜') >= 0)) continue;
     if (certFrac(id, u.si) < CERT_SK_OK) continue;
-    if (typeof limOK === 'function' && !limOK(u, codes, null, inc)) continue;
-    if (typeof fleetCanRun === 'function' && !fleetCanRun(u)) continue;
-    const hc = typeof hrCheck === 'function' ? hrCheck(u, false) : null;
+    if (!limOK(u, codes, null, inc)) continue;
+    if (!fleetCanRun(u)) continue;
+    const hc = hrCheck(u, false);
     if (hc && !hc.ok) continue;
     const e = etaTo(u, inc);
     if (e === null || e >= bd) continue;

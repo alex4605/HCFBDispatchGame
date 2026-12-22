@@ -143,7 +143,7 @@ function sirenSyncGain() {
 }
 function sirenCtx() {
   if (SIREN.ctx) return SIREN.ctx;
-  const shared = typeof sfxCtx === 'function' ? sfxCtx() : null;
+  const shared = sfxCtx();
   const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
   if (!shared && !AC) return null;
   try {
@@ -219,7 +219,7 @@ function sirenTypeOf(u) {
   if (isAmb(u)) return 'hilo';
   const code = u.code;
   if (code === '21' || code === '31' || code === '61') return 'wailF';
-  if (code === '11' && typeof tacVehLv === 'function' && tacVehLv(u) >= 2) return 'wailE';
+  if (code === '11' && tacVehLv(u) >= 2) return 'wailE';
   return 'wail';
 }
 function sirenVoice(ty, seed, initPan) {
@@ -371,13 +371,7 @@ function sirenWanted(inc) {
 }
 // 戰略地圖最放大圖層（cell() >= SC_MAP）：靠近出勤車輛聽警笛、靠近準備出勤分隊聽出勤警鈴
 function sirenWantedMap() {
-  if (
-    typeof cell !== 'function' ||
-    typeof cam === 'undefined' ||
-    typeof cw === 'undefined' ||
-    typeof ch === 'undefined'
-  )
-    return [];
+  if (typeof cam === 'undefined' || typeof cw === 'undefined' || typeof ch === 'undefined') return [];
   const c = cell();
   const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
   if (!(c >= minC)) return [];
@@ -448,14 +442,14 @@ function sirenHydSfx(inc, B) {
   const was = sirenHydOn.get(B);
   sirenHydOn.set(B, on);
   // 第一次看到這個現場時只記狀態，避免切換畫面時誤播
-  if (!on || was !== false || typeof sfxHydrant !== 'function') return;
-  const at = typeof wspSrc === 'function' && inc ? wspSrc(inc).at : null;
-  sfxHydrant(B.hyd.draft ? 'd' : at && typeof mapHydType === 'function' ? mapHydType(at[0], at[1]) : 'a');
+  if (!on || was !== false) return;
+  const at = inc ? wspSrc(inc).at : null;
+  sfxHydrant(B.hyd.draft ? 'd' : at ? mapHydType(at[0], at[1]) : 'a');
 }
 // 現場狗叫：動物咬傷現場的狗吠、動物救援受困動物的哀鳴、特搜搜救犬偶爾吠叫（間隔用時鐘雜湊，不用亂數）
 let sirenDogT = 0;
 function sirenDogs(inc) {
-  if (!inc || typeof sfxDog !== 'function') return;
+  if (!inc) return;
   const kind =
     inc.k === 'dogbite'
       ? 'bark'
@@ -487,7 +481,6 @@ function sirenFireRnd() {
 }
 /** 每 0.25 秒：依火勢偶爾響起木樑嘎吱、瓶罐爆開、天花板掉落；水柱剛打進火點時一聲「嘶——」 */
 function sirenFireEvts(B, fire, syn, steam) {
-  if (typeof sfxFireEvt !== 'function') return;
   const pan = (sirenFireRnd() - 0.5) * 1.2;
   if (steam > 0.12 && sirenSteamWas < 0.05) sfxFireEvt('hit', pan);
   sirenSteamWas = steam;
@@ -568,11 +561,11 @@ function sirenPets(si, prep) {
   if (prep || now < sirenPetT) return;
   const h = ((now * 7919) | 0) >>> 0;
   sirenPetT = now + 9000 + (h % 12000);
-  const cat = typeof stnCatOf === 'function' ? stnCatOf(si) : null;
-  const k9 = typeof stnK9Home === 'function' && stnK9Home(si, stnUnits(si));
+  const cat = stnCatOf(si);
+  const k9 = stnK9Home(si, stnUnits(si));
   if (k9 && (!cat || h % 2)) {
-    if (typeof sfxDog === 'function') sfxDog('bark', -0.2);
-  } else if (cat && typeof sfxCat === 'function') sfxCat(h % 3 ? 'meow' : 'purr', -0.4);
+    sfxDog('bark', -0.2);
+  } else if (cat) sfxCat(h % 3 ? 'meow' : 'purr', -0.4);
 }
 function sirenAmbStn(si) {
   let prep = 0;
@@ -581,7 +574,7 @@ function sirenAmbStn(si) {
     prep++;
     if (!sirenEngOn.has(u.id)) {
       sirenEngOn.add(u.id);
-      if (typeof sfxEngineStart === 'function') sfxEngineStart(((u.id % 5) - 2) / 4);
+      sfxEngineStart(((u.id % 5) - 2) / 4);
     }
   }
   for (const id of [...sirenEngOn]) {
@@ -609,7 +602,7 @@ function sirenThreatGun(R, s) {
     bd = 1e9;
   for (const t of R.threats || []) {
     if (t.f !== s.f) continue;
-    const p = TAC.B && TAC.B.L && typeof tacRtfPos === 'function' ? tacRtfPos(TAC.B, t) : null;
+    const p = TAC.B && TAC.B.L ? tacRtfPos(TAC.B, t) : null;
     const d = p ? Math.hypot(p[0] - s.x0, p[1] - s.y0) : 0;
     if (d < bd) {
       bd = d;
@@ -627,7 +620,7 @@ function sirenThreatGun(R, s) {
 function sirenShots() {
   const B = TAC.B,
     R = B && B.rtf;
-  if (!R || !Array.isArray(R.shots) || typeof sfxGun !== 'function') return;
+  if (!R || !Array.isArray(R.shots)) return;
   const vol = new Set();
   for (const s of R.shots) {
     if (sirenShotSeen.has(s)) continue;
@@ -642,7 +635,7 @@ function sirenShots() {
 }
 function sirenAmb(live) {
   if (live && TAC.open && TAC.B) sirenShots();
-  if (typeof sfxAmbTick !== 'function') return;
+
   const B = live && TAC.open ? TAC.B : null;
   const stn = live && !TAC.open && typeof selStn !== 'undefined' && selStn !== null;
   if (!live || (TAC.open && !(B && B.cells))) {
@@ -660,9 +653,8 @@ function sirenAmb(live) {
 // 每畫格呼叫：依戰術畫面或放大地圖狀態增減聲部並平滑調整音量與立體聲定位
 function sirenTick() {
   const inc = TAC.open ? S.inc.find((i) => i.id === TAC.id) : null;
-  const live =
-    SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !(typeof mgmtHeld === 'function' && mgmtHeld());
-  sirenAmb(!paused && !(typeof mgmtHeld === 'function' && mgmtHeld()));
+  const live = SIREN.on && (typeof SFX === 'undefined' || SFX.on) && !paused && !mgmtHeld();
+  sirenAmb(!paused && !mgmtHeld());
   if (!live) {
     for (const [k, o] of [...SIREN.v]) if (!k.startsWith('preview-')) sirenKill(k, o);
     return;

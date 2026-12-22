@@ -57,7 +57,7 @@ function draw() {
     mapFlareDraw(c, x0, x1, y0, y1);
   }
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
-  if (typeof trafficDrawMap === 'function') trafficDrawMap(ctx, c, x0, x1, y0, y1);
+  trafficDrawMap(ctx, c, x0, x1, y0, y1);
   mapSignalsDraw(ctx, c, x0, x1, y0, y1);
   mapFlashDraw(ctx, c, x0, x1, y0, y1);
   routeShields(c, x0, x1, y0, y1);
@@ -192,10 +192,10 @@ function draw() {
       ctx.setLineDash([]);
     }
   }
-  if (typeof hazDrawMap === 'function') hazDrawMap(ctx, c);
-  if (typeof fiDrawMap === 'function') fiDrawMap(ctx, c);
-  if (typeof sdayDrawMap === 'function') sdayDrawMap(ctx, c, x0, x1, y0, y1);
-  if (typeof tacSecDrawMap === 'function') tacSecDrawMap(ctx, c);
+  hazDrawMap(ctx, c);
+  fiDrawMap(ctx, c);
+  sdayDrawMap(ctx, c, x0, x1, y0, y1);
+  tacSecDrawMap(ctx, c);
   wfDrawMap(ctx, c);
   // 放大到門檻以上：畫面內的案件直接在地圖上畫出現場圖層（車輛、水線、人員、火煙），與現場面板共用繪製
   const live = new Set(),
@@ -332,7 +332,7 @@ function draw() {
   }
   const vehLod = mapVehLod(c);
   for (const u of S.units) {
-    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !(typeof mrOnRoad === 'function' && mrOnRoad(u)))) {
+    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u))) {
       _MAP_VEH_VIS.delete(u.id);
       continue;
     }
@@ -357,16 +357,14 @@ function draw() {
     if (vehLod === 2) {
       // 最放大（c >= SC_MAP）：車輛細節俯視圖，嚴格對齊 20m/格 真實道路標線比例與平滑車頭方向
       const ppm = c / MAP_SIG_CELL_M;
-      const [vl, vw] = typeof tacVehDim === 'function' ? tacVehDim(u.code, ppm, 0, u, true) : [8 * ppm, 2.5 * ppm];
+      const [vl, vw] = tacVehDim(u.code, ppm, 0, u, true);
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(uhd);
       if (afloat) {
         mapVehSimple(ctx, u, S.t, vl, vw, mv, lightOn, true);
-      } else if (typeof tacVeh === 'function') {
-        tacVeh(ctx, u, S.t, vl, vw, mv ? 0.75 : 0);
       } else {
-        mapVehSimple(ctx, u, S.t, vl, vw, mv, lightOn, false);
+        tacVeh(ctx, u, S.t, vl, vw, mv ? 0.75 : 0);
       }
       ctx.restore();
       labelY = cy + Math.max(vw * 0.72 + 5, 10);
@@ -704,8 +702,7 @@ function mapUnitHit(x, y) {
   let best = null,
     bd = 0.5;
   for (const u of S.units) {
-    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !(typeof mrOnRoad === 'function' && mrOnRoad(u))))
-      continue;
+    if (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u))) continue;
     if (mapInGarage(u)) continue;
     const [ux, uy] = mapUnitPos(u, c);
     const d = Math.hypot(ux / c - x, uy / c - y);

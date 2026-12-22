@@ -848,7 +848,7 @@ const emsPhase2Check = (() => {
     const rescGearHtml = hqRescueHTML();
     hqTab = 'ems';
     hqEmsTab = 'ops';
-    const emsOpsHtml = hqEmsHTML();
+    const emsOpsHtml = hqEmsFullHTML();
     const gearUnifiedOk =
       noStandaloneGearTab &&
       rescFleetHtml.includes('data-resctab="gear"') &&

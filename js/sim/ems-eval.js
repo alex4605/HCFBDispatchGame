@@ -63,14 +63,14 @@ function emsEvaluateCase(inc, ok, opt) {
 
   const opts = opt || {};
   const isOhca = !!(inc.pm && inc.pm.ohca);
-  const isCrit = (typeof isEmsCritical === 'function' && isEmsCritical(inc)) || isOhca || !!(inc.pm && inc.pm.als);
+  const isCrit = isEmsCritical(inc) || isOhca || !!(inc.pm && inc.pm.als);
   const needAls = isOhca || !!(inc.pm && inc.pm.als) || (inc.need || []).some((g) => g.als);
-  const units = typeof onScene === 'function' ? onScene(inc) : [];
+  const units = onScene(inc);
   const hasAls = units.some((u) => (u.code === '91' || u.code === '95' || u.code === '99') && u.tp);
   const applied = emsAppliedOrders(inc, units);
 
   let hospName = '';
-  if (typeof hospFor === 'function') {
+  {
     const hf = hospFor(inc.ax, inc.ay, inc);
     if (hf && hf.h) hospName = hf.h.n;
   }
@@ -137,7 +137,7 @@ function emsEvaluateCase(inc, ok, opt) {
 
     if (isOhca) {
       // 救活度（ems-ohca.js）：依目擊、心律、壓胸時間分級，評鑑看的是「該救的有沒有救、救不回的有沒有正確處理」
-      const g = typeof emsOhcaGrade === 'function' ? emsOhcaGrade(inc) : { k: 'mid', n: '中' };
+      const g = emsOhcaGrade(inc);
       if (inc.dai === 'cpr' && inc.daiRef) factors.push('已啟動 DA-CPR，但報案人不敢或無法壓胸');
       else if (inc.dai === 'cpr') {
         score += 8;
@@ -163,7 +163,7 @@ function emsEvaluateCase(inc, ok, opt) {
       } else if (g.k === 'futile' || g.k === 'low') {
         factors.push('救活度' + g.n + '（未目擊或久未壓胸、不可電擊），未救回不列缺失');
       }
-      if (inc.pm.ohcaCauseSeen && typeof emsOhcaCause === 'function') {
+      if (inc.pm.ohcaCauseSeen) {
         const c = emsOhcaCause(inc);
         if (inc.pm.ohcaCauseFix) {
           score += 6;
@@ -284,15 +284,7 @@ function emsEvaluateCase(inc, ok, opt) {
   }
 
   // OHCA 結果依救活度設上限：可救的沒救回須檢討（最多良好）；救活度低的未救回、或正確 TOR 不受限
-  if (
-    ok &&
-    !opts.diverted &&
-    inc.pm &&
-    inc.pm.ohca &&
-    !inc.pm.ohcaRosc &&
-    !inc.pm.tor &&
-    typeof emsOhcaGrade === 'function'
-  ) {
+  if (ok && !opts.diverted && inc.pm && inc.pm.ohca && !inc.pm.ohcaRosc && !inc.pm.tor) {
     const gk = emsOhcaGrade(inc).k;
     if (gk === 'high') score = Math.min(score, 72);
     else if (gk === 'mid') score = Math.min(score, 82);
@@ -333,7 +325,7 @@ function emsEvaluateCase(inc, ok, opt) {
   };
 
   inc.emsRating = rec;
-  if (ok && !err && !opts.diverted && typeof emsAdvOnSuccess === 'function') emsAdvOnSuccess(inc, applied);
+  if (ok && !err && !opts.diverted) emsAdvOnSuccess(inc, applied);
   const ev = emsEvalEnsure();
   ev.counts[tier.key] = (ev.counts[tier.key] || 0) + 1;
   ev.log.unshift(rec);

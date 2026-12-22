@@ -14,7 +14,7 @@ function tacHistStnIcp(g, W, H, inc, T, X) {
     const [mx, my] = tacHistModPos(VS, P0, wpx, hpx);
     tacHistDrawModule(g, 'icp', mx, my, wmF, T, Bs[0]);
     const cvP = tacSecRaw(inc).find((u) => u.st === 'work' && (u.code === '41' || u.code === '指'));
-    if (cvP && typeof tacVeh === 'function' && typeof tacVehDim === 'function') {
+    if (cvP) {
       const d = tacVehDim(cvP.code, TAC_HIST_PPM, 0, cvP);
       const vx = mx + wpx / 2 + Mm(2) + d[1] / 2;
       g.save();
@@ -326,7 +326,7 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
   g.font = '600 8.5px ' + FONT;
   g.fillText('後送官', bx + 46, zoneTop + 34);
 
-  const ambs = typeof tacHistTransportAmbs === 'function' ? tacHistTransportAmbs(inc) : [];
+  const ambs = tacHistTransportAmbs(inc);
   const showAmbs = ambs
     .filter((u) => (u.load || 0) > 0)
     .concat(ambs.filter((u) => !((u.load || 0) > 0)))
@@ -336,15 +336,13 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     gateX = V0.ax + V0.aw / 2;
   showAmbs.forEach((u, ai) => {
     const loading = (u.load || 0) > 0;
-    const d = typeof tacVehDim === 'function' ? tacVehDim(u.code, TAC_HIST_PPM, 0, u) : [Mm(6), Mm(2.3)];
+    const d = tacVehDim(u.code, TAC_HIST_PPM, 0, u);
     const vx = gateX + (ai - 1) * Mm(7.6);
-    if (typeof tacVeh === 'function') {
-      g.save();
-      g.translate(vx, curbY);
-      tacVeh(g, u, T, d[0], d[1], 0);
-      if (loading && typeof tacAmbDoors === 'function') tacAmbDoors(g, u, d[0], d[1], 1, 'all');
-      g.restore();
-    }
+    g.save();
+    g.translate(vx, curbY);
+    tacVeh(g, u, T, d[0], d[1], 0);
+    if (loading) tacAmbDoors(g, u, d[0], d[1], 1, 'all');
+    g.restore();
     g.fillStyle = loading ? '#fde68a' : '#e2e8f0';
     g.font = '700 9px ' + FONT;
     g.textAlign = 'center';
@@ -367,10 +365,7 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     bayW - 8,
   );
   // 醫材補給推車搬運志工於底部通道往返
-  if (
-    typeof tacHistDrawHaulVolunteer === 'function' &&
-    ((HS.vol && HS.vol.asg && HS.vol.asg.haul > 0) || (HS.logi && HS.logi.med > 20))
-  ) {
+  if ((HS.vol && HS.vol.asg && HS.vol.asg.haul > 0) || (HS.logi && HS.logi.med > 20)) {
     const cyc = (T * 0.22) % 2;
     const back = cyc >= 1;
     const f = back ? 2 - cyc : cyc;
@@ -511,7 +506,7 @@ function tacHistStnRehab(g, W, H, inc, T, X) {
     }
   }
   // 飲水桶補給架＋搬運志工推車送水進照護區
-  if (typeof tacHistDrawHaulVolunteer === 'function') {
+  {
     const cyc = (T * 0.2) % 2;
     const back = cyc >= 1;
     const f = back ? 2 - cyc : cyc;

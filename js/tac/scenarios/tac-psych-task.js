@@ -184,8 +184,7 @@ function tacPsychOrder(inc, B, q, k, f, c, quiet) {
   else if (k === 'assess') {
     q.psychNeed = q.als ? 5.2 : 7.6;
     if (P.phase !== 'injured' && !P.doorLocked) tacPsychStartNurseAssess(inc, B, P);
-  } else if (k === 'restrain')
-    q.psychNeed = (q.als ? 5.2 : 7.8) * (typeof hqGearStats === 'function' && hqGearStats().ems.stabVest ? 0.86 : 1);
+  } else if (k === 'restrain') q.psychNeed = (q.als ? 5.2 : 7.8) * (hqGearStats().ems.stabVest ? 0.86 : 1);
   const colNote =
     k === 'assess' && P.health && P.phase !== 'injured' && !P.doorLocked
       ? '（' + P.health.nm + '同步入室會同評估）'
@@ -208,7 +207,7 @@ function tacPsychOrder(inc, B, q, k, f, c, quiet) {
 function tacPsychTask(inc, B, q, k, cl, dt) {
   const P = B.psych;
   if (!P) return false;
-  const emsG = typeof hqGearStats === 'function' ? hqGearStats().ems : null;
+  const emsG = hqGearStats().ems;
   const isEms = q.ty === 'ems';
   const spdMult = isEms && emsG ? emsG.spdMult : 1;
 
@@ -778,8 +777,8 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
         );
         return true;
       }
-      const hHitM = typeof tacHelmetHitMult === 'function' ? tacHelmetHitMult(q, false) : 1;
-      const hDmgM = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q, false) : 1;
+      const hHitM = tacHelmetHitMult(q, false);
+      const hDmgM = tacHelmetDmgMult(q, false);
       const helmOn = hDmgM < 1,
         vestOn = !!(emsG && emsG.stabVest);
       const hitP = Math.min(0.92, (noPol ? 0.8 : 0.45) * (emsG ? emsG.stabHitMult : 1) * hHitM);
@@ -802,7 +801,7 @@ function tacPsychTask(inc, B, q, k, cl, dt) {
             ? '約束過程中患者掙扎衝撞' + (noPol ? '（無警力協同壓制）' : '') + '，' + pLbl + '，救護員穩定完成壓制！'
             : '約束過程中患者劇烈掙扎' + (noPol ? '（現場缺乏警力保護）' : '') + '，未穿防刺背心與岩盔導致救護員負傷！',
         );
-        if (q.hp < 0.3 && typeof tacDown === 'function') {
+        if (q.hp < 0.3) {
           tacDown(inc, B, q, '無警力戒護下強制約束遭患者反抗重傷');
           return true;
         }
@@ -914,8 +913,7 @@ function tacPsychAI(inc, B, free) {
   if (
     !P.polArrived &&
     inc.pol === 0 &&
-    (P.prof.polMode === 'dispatch' || (P.prof.polMode === 'optional' && P.viol >= 72)) &&
-    typeof callPol === 'function'
+    (P.prof.polMode === 'dispatch' || (P.prof.polMode === 'optional' && P.viol >= 72))
   )
     callPol(inc);
   // 反鎖昏迷或隔門無回應：由救助／幫浦組破門（無消防車時自動請援）
@@ -925,12 +923,7 @@ function tacPsychAI(inc, B, free) {
       tacOrder(inc, fq, 'force', P.pat.f, P.pat.c, 1);
       return;
     }
-    if (
-      !B.sq.some((q) => q.ty !== 'ems' && q.ty !== 'ladder' && !q.down) &&
-      !(P.reqForceT > S.t) &&
-      !inc.train &&
-      typeof tacReinf === 'function'
-    ) {
+    if (!B.sq.some((q) => q.ty !== 'ems' && q.ty !== 'ladder' && !q.down) && !(P.reqForceT > S.t) && !inc.train) {
       P.reqForceT = S.t + 90;
       tacReinf(inc, B, 'resc');
     }

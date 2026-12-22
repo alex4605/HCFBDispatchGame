@@ -41,8 +41,8 @@ function tacHistRefBoard(inc) {
 function tacHistWindStatus(inc, side) {
   const B0 = tacHistRefBoard(inc);
   if (!B0 || !side) return 'cross';
-  if (typeof tacUpSide === 'function' && tacUpSide(B0) === side) return 'up';
-  if (typeof tacDownSide === 'function' && tacDownSide(B0, side)) return 'down';
+  if (tacUpSide(B0) === side) return 'up';
+  if (tacDownSide(B0, side)) return 'down';
   return 'cross';
 }
 
@@ -68,7 +68,7 @@ function tacHistStnDown(inc, B, k) {
 
 // 初始化／取得歷史性案件總指揮狀態（相容舊存檔補齊 Phase 2 欄位；一般教學 1～9 關不啟用總覽層）
 function tacHistEnsure(inc) {
-  if (!inc || typeof tacIsHistoric !== 'function' || !tacIsHistoric(inc, inc.tac)) return null;
+  if (!inc || !tacIsHistoric(inc, inc.tac)) return null;
   if (inc.train && !(typeof TRAIN_LV !== 'undefined' && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].histTrain))
     return null;
   const B0 = tacHistRefBoard(inc);
@@ -116,7 +116,7 @@ function tacHistEnsure(inc) {
     if (!H.cmds[i]) H.cmds[i] = 'ai';
     if (B && B.sec) B.sec.cmd = H.cmds[i];
   }
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   return H;
 }
 
@@ -163,13 +163,13 @@ function tacHistSecUnits(inc, secIdx) {
 function tacHistIcpMult(inc, B) {
   if (!inc || !inc.hist || !B || !B.st || !B.st.icp) return 1;
   const side = (inc.hist.zones && inc.hist.zones.icp) || B.st.icp.side;
-  const sp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, 'icp') : null;
+  const sp = tacHistSpaceOf(inc, 'icp');
   const spMatch = sp && sp.side === side;
   const ws = tacHistWindStatus(inc, side);
   let m = 1;
   if (ws === 'up') m = 1.06;
   else if (ws === 'down' && tacHistHasPlume(inc) && !(spMatch && sp.indoor)) m = 0.88;
-  if (spMatch && typeof tacHistSpaceCtrl === 'function') m *= tacHistSpaceCtrl(sp);
+  if (spMatch) m *= tacHistSpaceCtrl(sp);
   return m;
 }
 
@@ -179,13 +179,13 @@ function tacHistTreatMult(inc, B) {
   let m = 1;
   if (B && B.st && B.st.treat) {
     const side = (H.zones && H.zones.treat) || B.st.treat.side;
-    const sp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, 'treat') : null;
+    const sp = tacHistSpaceOf(inc, 'treat');
     const spMatch = sp && sp.side === side;
     const ws = tacHistWindStatus(inc, side);
     if (ws === 'up') m *= 0.85;
     else if (ws === 'down' && tacHistHasPlume(inc) && !(spMatch && sp.indoor)) m *= 1.55;
     if (spMatch && sp.ty === 'clinic') m *= 0.8;
-    if (spMatch && typeof tacHistSpaceCtrl === 'function') m /= tacHistSpaceCtrl(sp);
+    if (spMatch) m /= tacHistSpaceCtrl(sp);
   }
   if (H.logi && H.logi.med <= 15) m *= 1.35;
   return m;
@@ -197,13 +197,13 @@ function tacHistRehabMult(inc, B) {
   let m = 1;
   if (B && B.st && B.st.rehab) {
     const side = (H.zones && H.zones.rehab) || B.st.rehab.side;
-    const sp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, 'rehab') : null;
+    const sp = tacHistSpaceOf(inc, 'rehab');
     const spMatch = sp && sp.side === side;
     const ws = tacHistWindStatus(inc, side);
     if (ws === 'up') m *= 1.25;
     else if (ws === 'down' && tacHistHasPlume(inc) && !(spMatch && sp.indoor)) m *= 0.65;
     if (spMatch && sp.ty === 'shop') m *= 1.15;
-    if (spMatch && typeof tacHistSpaceCtrl === 'function') m *= tacHistSpaceCtrl(sp);
+    if (spMatch) m *= tacHistSpaceCtrl(sp);
   }
   if (H.vol && H.vol.asg && H.vol.asg.rehab > 0) m *= 1 + H.vol.asg.rehab * 0.08;
   if (H.logi && H.logi.rehab <= 10) m *= 0.55;
@@ -281,7 +281,7 @@ function tacHistAutoUpwind(inc, silent) {
   const H = tacHistEnsure(inc);
   const B0 = tacHistRefBoard(inc);
   if (!H || !B0) return false;
-  const up = typeof tacUpSide === 'function' ? tacUpSide(B0) || 'n' : 'n';
+  const up = tacUpSide(B0) || 'n';
   const sides = ['n', 'e', 's', 'w'];
   const nonDown = sides.filter((s) => tacHistWindStatus(inc, s) !== 'down');
   const roadSides = sides.filter((s) => B0.sd && B0.sd[s] && B0.sd[s].road);
@@ -292,10 +292,10 @@ function tacHistAutoUpwind(inc, silent) {
       safe[0] || pool[0] || nonDown.find((s) => !exclude.includes(s)) || sides.find((s) => !exclude.includes(s)) || up
     );
   };
-  if (typeof tacHistAutoPlanMap === 'function') tacHistAutoPlanMap(inc, true);
+  tacHistAutoPlanMap(inc, true);
   // 自動劃設的後送道已決定往哪側醫院出口時，集結區避開該側，兩者才真正分流
   H.evacSide = null;
-  const routeEvac = (typeof tacHistRouteEval === 'function' && tacHistRouteEval(inc) && H.evacSide) || null;
+  const routeEvac = (tacHistRouteEval(inc) && H.evacSide) || null;
   const stageS = pickOther(routeEvac ? [up, routeEvac] : [up], true);
   const evacS = routeEvac && routeEvac !== stageS ? routeEvac : pickOther([stageS], true);
   const mediaS = nonDown.find((s) => s !== evacS) || up;
@@ -376,7 +376,7 @@ function tacHistToggleMorgue(inc, silent) {
     }
     const side = H.zones.morgue || 's';
     Bs[0].st.morgue = { u: null, side, t: S.t, staff: 0, histOv: 1 };
-    if (typeof tacHistSyncStations === 'function') tacHistSyncStations(inc);
+    tacHistSyncStations(inc);
     if (!silent) {
       const clash = H.zones.media === side;
       msg = '遺體暫時放置處開設完成（' + TAC_SDN[side] + '側）';
@@ -524,22 +524,22 @@ function tacHistStep(inc, dt) {
   if (stepDt <= 0) return;
 
   // 1.2) 分階段開設：自動宣告、空間勘查／洽借、站點搭設進度
-  if (typeof tacHistPhaseStep === 'function') tacHistPhaseStep(inc, stepDt, activePlayer);
+  tacHistPhaseStep(inc, stepDt, activePlayer);
 
   // 1.5) 同步總覽站點效果至所有分區並推進集中醫療站後送
-  if (typeof tacHistSyncStations === 'function') tacHistSyncStations(inc);
-  if (typeof tacHistMedStep === 'function') tacHistMedStep(inc, stepDt, activePlayer);
+  tacHistSyncStations(inc);
+  tacHistMedStep(inc, stepDt, activePlayer);
 
   // 2) 戰區輜重消耗、氣瓶暨輜重區距離搬運（往醫療／照護／作業區）與補給車抵達
   const L = H.logi;
-  const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+  const ld = tacHistLogiDist(inc);
   const hasAirComp = Bs.some((B) => B.st && B.st.air);
   const volRehab = H.vol && H.vol.asg ? H.vol.asg.rehab || 0 : 0;
   if (hasAirComp && L.air < 100) {
     const airEff = ld ? 1 / Math.max(0.75, ld.toCore.mult) : 1;
     L.air = Math.min(100, L.air + stepDt * 1.85 * airEff);
   }
-  let ptsN = typeof tacHistTotalMedQueue === 'function' ? tacHistTotalMedQueue(inc) : 0,
+  let ptsN = tacHistTotalMedQueue(inc),
     rehabCrew = 0;
   for (const B of Bs) {
     if (B.pts && B.pts.length && (B.st.treat || B.st.triage)) ptsN += B.pts.length;
@@ -558,7 +558,7 @@ function tacHistStep(inc, dt) {
   }
 
   // 氣瓶暨輜重區實體搬運車／推車沿道路送往醫療區、照護區、作業區
-  if (ld && ld.airSp && typeof tacHistAdjRoads === 'function' && typeof tacHistRoadBFS === 'function') {
+  if (ld && ld.airSp) {
     if (!Array.isArray(L.hauls)) L.hauls = [];
     L._haulCd = Math.max(0, (L._haulCd || 0) - stepDt);
     const airR = tacHistAdjRoads(ld.airSp, inc)[0];
@@ -727,11 +727,11 @@ function tacHistStep(inc, dt) {
     ]) {
       if (H.windWarn[k]) continue;
       if (!Bs.some((B) => B.st && B.st[k])) continue;
-      const sp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, k) : null;
+      const sp = tacHistSpaceOf(inc, k);
       if (sp && sp.indoor && sp.side === H.zones[k]) continue;
       if (tacHistWindStatus(inc, H.zones[k]) === 'down') {
         H.windWarn[k] = 1;
-        const up = typeof tacUpSide === 'function' && tacHistRefBoard(inc) ? tacUpSide(tacHistRefBoard(inc)) : null;
+        const up = tacHistRefBoard(inc) ? tacUpSide(tacHistRefBoard(inc)) : null;
         radio(
           inc,
           '安全官',
@@ -746,7 +746,7 @@ function tacHistStep(inc, dt) {
       }
     }
   }
-  if (typeof tacHistOpsStep === 'function') tacHistOpsStep(inc, stepDt, activePlayer);
+  tacHistOpsStep(inc, stepDt, activePlayer);
 }
 
 // 立即將集結區內指定車輛派往分區 secIdx
@@ -778,7 +778,7 @@ function tacHistSendFromStage(inc, uid, secIdx, silent) {
     tacHistBoardId = prevHid;
     inc.tac = prevTac;
   }
-  if (typeof tacHistScanEsc === 'function') tacHistScanEsc(inc);
+  tacHistScanEsc(inc);
   const sh = tacHistSecShort(inc, B, secIdx);
   if (!silent) {
     msg = u.cs + ' 已派往【' + sh + '】';
@@ -839,7 +839,7 @@ function tacHistRecallToStage(inc, uid, silent) {
   // 解除非指揮站之站點佔用，避免殘留空站點
   if (B && B.st) {
     for (const k of Object.keys(B.st)) {
-      if (k !== 'icp' && B.st[k] && B.st[k].u === u.id && typeof tacStnClose === 'function') {
+      if (k !== 'icp' && B.st[k] && B.st[k].u === u.id) {
         tacStnClose(inc, B, k);
       }
     }

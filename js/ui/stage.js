@@ -75,7 +75,6 @@ function stageLocked(tab) {
 }
 
 function stagePending(tab) {
-  if (typeof hqPending !== 'function') return false;
   const P = hqPending();
   if (tab === 'insp') return P.lod > 0;
   return !!(tab in P && P[tab]);
@@ -101,8 +100,7 @@ function stageDaily() {
   const lv = stageLv();
   if (lv <= (S.stageSeen | 0)) return;
   S.stageSeen = lv;
-  if (lv > 1 && typeof uiToast === 'function')
-    uiToast('第 ' + lv + ' 階段「' + STAGES[lv - 1].n + '」開放', STAGES[lv - 1].say, 'ok', 12000);
+  if (lv > 1) uiToast('第 ' + lv + ' 階段「' + STAGES[lv - 1].n + '」開放', STAGES[lv - 1].say, 'ok', 12000);
 }
 
 /** 主任秘書：剛進入某階段的頭兩天介紹新開放的業務 */

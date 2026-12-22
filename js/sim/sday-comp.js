@@ -160,7 +160,7 @@ function sdayCompEnter(cur) {
     ' 波：' +
     C.say[cur.ci] +
     (cur.hit.length ? '。受災分隊（出勤較慢）：' + cur.hit.map((i) => SPOT[i].n).join('、') : '');
-  if (typeof uiToast === 'function') uiToast(C.n, C.say[cur.ci], 'warn', 6000);
+  uiToast(C.n, C.say[cur.ci], 'warn', 6000);
 }
 
 /** 一波結束：還有下一波就進入空檔；回傳 true 表示整場尚未結束 */
@@ -218,8 +218,8 @@ function sdayCompResume(cur) {
 function sdayCompAfter(cur, grade) {
   if (cur.man) return;
   const d = { A: 6, B: 2, C: -4, D: -8 }[grade] || 0;
-  if (typeof pubAdd === 'function') pubAdd(d, d > 0 ? '複合災害應變得當' : '複合災害應變不力');
-  if (typeof polAdd === 'function') polAdd(d / 2);
+  pubAdd(d, d > 0 ? '複合災害應變得當' : '複合災害應變不力');
+  polAdd(d / 2);
 }
 
 /** 災害管理科：複合災害演練按鈕 */

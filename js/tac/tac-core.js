@@ -204,7 +204,7 @@ function tacVar(inc) {
     T.secs = TRAIN_LV[inc.train - 1].secs;
     T.trainSecs = 1;
   }
-  if (typeof tacRtfScale === 'function') tacRtfScale(inc, T); // 高危情境：樓層與空間隨難度複雜化（tac-rtf.js）
+  tacRtfScale(inc, T); // 高危情境：樓層與空間隨難度複雜化（tac-rtf.js）
   return T;
 }
 // 此案件是否適用戰術指揮（氣爆只有建物那種報案才適用）
@@ -605,7 +605,7 @@ const TAC_SFX = {
 };
 /** @param {TacticalState} B @param {string} k @param {boolean} [a] */
 function tacSfx(B, k, a) {
-  if (typeof TAC === 'undefined' || !TAC.open || TAC.B !== B || typeof sfxGlassBurst !== 'function') return;
+  if (typeof TAC === 'undefined' || !TAC.open || TAC.B !== B) return;
   const fn = TAC_SFX[k];
   if (fn) fn(a);
 }
@@ -626,7 +626,7 @@ function tacBackdraft(inc, B, x, dmg, how, extra) {
   for (const q of B.sq) {
     const near = q === extra || (tacIn(q) && q.f === x.f && (q.c === x.c || B.L.N[x.c].nb.includes(q.c)));
     if (near && q.ty !== 'robot' && !q.down) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp = Math.max(0.15, q.hp - 0.35 * dmg * hm);
       if (q.hp < 0.3) tacDown(inc, B, q, '遭遇爆燃');
     }
@@ -667,11 +667,7 @@ function tacEarlyVent(inc, B, x) {
 // 入口或房門的開門方式：指定任務優先，其餘依 ROE（預設破壞進入）
 /** @param {TacticalState} B @param {Squad} q */
 const tacEntryMode = (B, q) =>
-  q.task === 'dctrl'
-    ? 'dctrl'
-    : q.task === 'force'
-      ? 'force'
-      : B.roe || (typeof tacRoe === 'function' ? tacRoe(B).entryMode : 'force');
+  q.task === 'dctrl' ? 'dctrl' : q.task === 'force' ? 'force' : B.roe || tacRoe(B).entryMode;
 // 對外窗戶狀態：無（沒有對外窗或地下室）／已開窗／已破窗或受熱爆裂／部分破損（受高溫龜裂）／完整（可開啟或固定窗）
 /** @param {TacticalState} B @param {Cell} x @param {LayoutNode} n */
 function tacWinSt(B, x, n) {

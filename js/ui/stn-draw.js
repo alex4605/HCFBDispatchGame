@@ -80,7 +80,7 @@ function stnKitLook(kit, G) {
 
 /** 這台車乘員的編組：救護車穿救護背心、救助器材車與特搜穿救助服，其餘穿消防衣（第一位是帶隊官） */
 function stnKitOf(u, k) {
-  if (typeof isAmb === 'function' && isAmb(u)) return 'ems';
+  if (isAmb(u)) return 'ems';
   if (u.code === '71' || u.code === '搜' || u.code === '72') return 'resc';
   return k === 0 && stnCrewN(u) >= 3 ? 'lead' : 'fire';
 }
@@ -375,7 +375,6 @@ function stnLamp(g, x, y, col, t) {
 
 /** 車位內的車身尺寸（戰術模式同比例，縮到車位大小） */
 function stnVehSize(u, maxL, maxW) {
-  if (typeof tacVehDim !== 'function') return { L: maxL * 0.8, W: maxW * 0.6 };
   const [l1, w1] = tacVehDim(u.code, 1, 0, u, true);
   const k = Math.min(maxL / l1, maxW / w1);
   return { L: l1 * k, W: w1 * k };
@@ -429,18 +428,14 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
     gg.save();
     gg.translate(cx, y);
     gg.rotate(-Math.PI / 2);
-    if (typeof tacVeh === 'function') tacVeh(gg, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
-    else {
-      gg.fillStyle = '#c0392b';
-      gg.fillRect(-L / 2, -Wd / 2, L, Wd);
-    }
+    tacVeh(gg, u, S.t || t, L, Wd, out > 0 ? 1 : 0);
     gg.restore();
   };
   // 在隊不動、警示燈不亮的車每次都長一樣：用點陣快取
   const still = out === 0 && !stnPrep(u) && typeof TAC_LIGHT_OFF_ST !== 'undefined' && TAC_LIGHT_OFF_ST.has(u.st);
   if (!still) return paint(g);
   const body = u.cfg && u.cfg.body ? JSON.stringify(u.cfg.body) : '';
-  const lv = typeof tacVehLv === 'function' ? tacVehLv(u) : 0;
+  const lv = tacVehLv(u);
   const m = Math.max(L, Wd) / 2 + 3;
   stnBlit(g, 'veh|' + u.id + '|' + u.code + '|' + u.st + '|' + lv + '|' + body, cx - m, y - m, m * 2, m * 2, paint);
 }
@@ -455,11 +450,9 @@ function stnTone(u, inc, p) {
   // 打開分隊平面圖時剛好在整裝前段就響派遣音（與地圖上分隊警鈴同一套：火警急促電鈴、其他 Pi-Po）；整裝快結束才打開的不補響
   if (p >= 0.85) return;
   const light = inc ? ccCallLight(inc) : 'yellow';
-  if (typeof sfxStationBell === 'function') sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
-  else if (typeof sfxStation === 'function') sfxStation(light);
+  sfxStationBell(light === 'red' ? 'st_fire' : 'st_ems');
   // 門口的黑狗「水帶」一聽到警鈴就跟著吠
-  if (typeof sfxDog === 'function' && typeof stnLore === 'function' && stnLore(u.si).dog)
-    setTimeout(() => sfxDog('bark', 0.4), 700);
+  if (stnLore(u.si).dog) setTimeout(() => sfxDog('bark', 0.4), 700);
 }
 
 // ── 路徑 ──

@@ -125,7 +125,7 @@ function wspSwitch(inc, i, who) {
   w.swN = (w.swN || 0) + 1;
   inc.hooked = 0;
   inc.hook = 0;
-  if (inc.tac && typeof tacHydPlace === 'function') tacHydPlace(inc, inc.tac);
+  if (inc.tac) tacHydPlace(inc, inc.tac);
   const p = pumpsOn(inc);
   radio(
     inc,
@@ -281,7 +281,7 @@ function wspWatReq(inc, who) {
   if (w.wat) return w.wat === 1 ? '自來水公司已在處理' : '自來水公司已經加壓';
   if (!w.src.some((s) => /^hyd/.test(s.kind))) return '這個現場沒有接消防栓';
   w.wat = 1;
-  w.watT = (WS_WAT_T + wspNext(inc) * 120) * (typeof syncMult === 'function' ? syncMult('wat') : 1);
+  w.watT = (WS_WAT_T + wspNext(inc) * 120) * syncMult('wat');
   radio(
     inc,
     '119',
@@ -289,7 +289,7 @@ function wspWatReq(inc, who) {
       '已通知自來水公司調度中心，協調管網加壓與緊急開閥，預計約 ' +
       Math.round(w.watT / 60) +
       ' 分鐘。' +
-      (typeof syncNote === 'function' ? syncNote('wat') : ''),
+      syncNote('wat'),
   );
   return '';
 }
@@ -324,7 +324,7 @@ function wspMgr(inc) {
   if (B.role.water) return 'off';
   // 戰術 AI 指揮（玩家沒在看這個現場）或 SOP 開著：由 SOP 處理（較慢）；玩家親自指揮又關掉 SOP：沒人管
   if (!(TAC.open && TAC.id === inc.id)) return 'ai';
-  return typeof tacSopOn === 'function' && tacSopOn(inc, B) ? 'ai' : 'none';
+  return tacSopOn(inc, B) ? 'ai' : 'none';
 }
 /** 主水源目前斷水中（故障、爆管、濾水器堵塞） @param {Incident} inc */
 function wspDown(inc) {
@@ -440,7 +440,7 @@ function wspStepP3(inc, dt, first) {
     w.watT = (w.watT || 0) - dt;
     if (w.watT <= 0) {
       w.wat = 2;
-      if (typeof syncOp === 'function') syncOp('wat');
+      syncOp('wat');
       let fix = 0;
       for (const s of w.src)
         if (/^hyd/.test(s.kind) && (s.flt === 'dry' || s.flt === 'low')) {

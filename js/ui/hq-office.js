@@ -106,7 +106,7 @@ function hqOffStaff(g, x, y, ang, o) {
 function drawHQOffice(g, W, tab, t) {
   const H = HQ_OFF_H;
   const [nm, col] = HQ_OFF_DEPT[tab] || ['局本部', '#7db3e8'];
-  const m = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 600;
+  const m = gameMinOfDay();
   const mode = hqOffMode(tab, m);
   const slot = Math.floor(m / HQ_OFF_SLOT);
   // 地毯與牆

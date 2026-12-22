@@ -132,7 +132,7 @@ function hazExpose(o, how) {
     pen = Math.round(T.pen * hazMedK());
   H.old = H.old.filter((x) => x !== o);
   S.rep -= pen;
-  if (typeof pubAdd === 'function') pubAdd(-3, '弊案曝光');
+  pubAdd(-3, '弊案曝光');
   hazRel('med', T.med);
   if (T.pol) hazRel('pol', T.pol);
   if (s) {
@@ -164,7 +164,7 @@ function hazRelDaily() {
     msg = '議員爭取消防安全補助：公務預算 +10 萬';
   }
   // 社區夥伴：媒體信任 65 以上，里長主動邀請到社區辦宣導（免費，效果依媒體信任加成）
-  if (r.med >= 65 && rng() < 0.06 && typeof fiInvite === 'function') fiInvite();
+  if (r.med >= 65 && rng() < 0.06) fiInvite();
   // 媒體：信任低 → 負面專題；信任高 → 正面報導
   if (r.med < 30 && rng() < 0.06) {
     S.rep -= 2;
@@ -175,10 +175,7 @@ function hazRelDaily() {
   }
   // 緩慢回歸：議會關係回歸民意值（民意 70 → 議會慢慢升到 70），媒體信任回歸中性
   for (const k of ['pol', 'med']) {
-    const tgt =
-      k === 'pol' && typeof pubGet === 'function'
-        ? Math.round(pubGet() + (typeof hrCouncilFace === 'function' ? hrCouncilFace() : 0) + hazRepFace())
-        : 50;
+    const tgt = k === 'pol' ? Math.round(pubGet() + hrCouncilFace() + hazRepFace()) : 50;
     const gap = tgt - r[k];
     // 議會：每日拉近差距一成；媒體信任：每日拉近一成二（沒事時回到中立的專業距離）；皆至少 1 點
     const step = Math.max(1, Math.round(Math.abs(gap) * (k === 'pol' ? 0.1 : 0.12)));
@@ -187,7 +184,6 @@ function hazRelDaily() {
 }
 /** 評鑑（帳面專業指標）對議會的交代：評鑑係數 ×0.55 → -4、×1.0 → 0、×1.35（上限）→ +5 */
 function hazRepFace() {
-  if (typeof econRepFactor !== 'function') return 0;
   const f = econRepFactor(S.rep) - 1;
   return Math.max(-4, Math.min(5, f >= 0 ? (f / 0.35) * 5 : f * 8));
 }
@@ -295,7 +291,7 @@ function hazTacInit(inc, B) {
     if (!B.out) {
       B.lk.clear();
       for (const e of B.ents || []) e.lock = 0;
-      if (typeof tacDoorSyncLock === 'function') tacDoorSyncLock(B);
+      tacDoorSyncLock(B);
     }
     const items = ['門禁全開、圖資齊全'];
     if (damped) items.push('自衛編組初期壓制（火煙 −25%）');
@@ -355,10 +351,7 @@ function hazTacInit(inc, B) {
       for (const n of B.L.N) {
         if (locked >= 2 || n.ty !== 'room' || n.court) continue;
         for (const o of n.nb) {
-          if (
-            B.L.N[o].ty !== 'room' &&
-            (typeof tacHasDoor === 'function' ? tacHasDoor(B, B.of, n.c, o) : !tacOpn(B, n.c, o, B.of))
-          ) {
+          if (B.L.N[o].ty !== 'room' && tacHasDoor(B, B.of, n.c, o)) {
             const key = tacDK(B, B.of, n.c, o);
             if (!B.lk.has(key)) {
               B.lk.add(key);
@@ -375,7 +368,7 @@ function hazTacInit(inc, B) {
         locked++;
       }
       if (locked) {
-        if (typeof tacDoorSyncLock === 'function') tacDoorSyncLock(B);
+        tacDoorSyncLock(B);
         reasons.push('逃生與通道門違規上鎖');
       }
     }

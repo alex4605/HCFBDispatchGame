@@ -40,7 +40,7 @@ function tacScInit(inc, B, T) {
     const vh = B.cells.map((x) => x.vh);
     for (let i = 0; i < n; i++) {
       tacChemStep(inc, B, 1);
-      if (air && typeof tacScAir === 'function') tacScAir(B);
+      if (air) tacScAir(B);
       if (sc === 'tanker') tacYardStep(inc, B, 1);
     }
     B.cells.forEach((x, i) => (x.vh = vh[i]));
@@ -77,7 +77,7 @@ function tacScInit(inc, B, T) {
   }
   if (B.L.varN && B.sc.brief) B.sc.brief = B.sc.brief.replace('：', '（' + B.L.varN + '）：');
   // 有馬路的場景都掛道路模型（js/tac/tac-road.js）
-  if (typeof tacRoadAttach === 'function') tacRoadAttach(inc, B);
+  tacRoadAttach(inc, B);
   vt += tacRescInit(B);
   B.vtot = vt;
   if (vt) {
@@ -261,7 +261,7 @@ function tacScHints(inc, B, add) {
 
 /** @param {Incident} inc @param {TacticalState} B @param {string} k */
 function tacScCiv(inc, B, k) {
-  if (typeof tacCivKind === 'function') {
+  {
     const a = tacCivKind(inc, B, k);
     if (a !== undefined) return a;
   }

@@ -442,7 +442,7 @@ function tacDwStep(inc, B, dt) {
   if (!(B.leak && B.leak.on)) r *= 0.4;
   D.r = r;
   // 化學品飄向下風處：自動轉報 110 協助疏散與交通管制（不論玩家或 AI 指揮）
-  if (r > 0.06 && inc.pol === 0 && !D.polAsk && typeof callPol === 'function') {
+  if (r > 0.06 && inc.pol === 0 && !D.polAsk) {
     D.polAsk = 1;
     callPol(inc);
     radio(inc, '指揮官', '化學品往下風處飄散，已轉報 110 協助下風處民眾疏散與交通管制。');

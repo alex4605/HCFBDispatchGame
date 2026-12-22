@@ -388,7 +388,7 @@ function tacSc6Outside(inc, B, q) {
   if (q.bCarry && q.bCarry.length) {
     while (q.bCarry.length) {
       const c0 = q.bCarry.shift();
-      if (typeof tacPatient === 'function') tacPatient(inc, B, c0.vh, q.cs);
+      tacPatient(inc, B, c0.vh, q.cs);
     }
     radio(inc, q.cs, '救生艇返抵岸邊，已將獲救人員交由救護組處置。');
     if (q.task === 'exit') q.task = 'idle';
@@ -683,7 +683,7 @@ function tacSc6HTML(inc, B) {
       '">🛡️ ' +
       (R.mode === 'fist' ? '街頭快打控場＋RTF 聯合救護' : '高危 RTF 聯合戒護') +
       '</div>';
-    if (typeof portraitRtfHTML === 'function') h += portraitRtfHTML(inc, B, { compact: 1 });
+    h += portraitRtfHTML(inc, B, { compact: 1 });
     h +=
       '<div class="sub">' +
       (R.mode === 'fist' ? '現場衝突：' : '威脅狀態：') +

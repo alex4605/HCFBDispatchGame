@@ -34,14 +34,14 @@ function ccFree() {
 
 /** 佔用一席 sec 秒（派遣員士氣影響快慢） */
 function ccTake(sec, m) {
-  ccBusy().push(S.t + sec * (typeof ccPaceMult === 'function' ? ccPaceMult(m) : 1));
+  ccBusy().push(S.t + sec * ccPaceMult(m));
 }
 
 /** 派遣順位：危急個案與大型災害先派，其餘照進線先後 */
 function ccOrder() {
   const pri = (inc) => {
     const d = KIND[inc.k] || {};
-    return (typeof isEmsCritical === 'function' && isEmsCritical(inc) ? 2 : 0) + (d.lv || 0) + (d.big ? 1 : 0);
+    return (isEmsCritical(inc) ? 2 : 0) + (d.lv || 0) + (d.big ? 1 : 0);
   };
   return S.inc
     .map((inc, i) => ({ inc, i, p: pri(inc) }))

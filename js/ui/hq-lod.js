@@ -2,17 +2,14 @@
 'use strict';
 
 function hqLodHTML() {
-  const L = typeof lodEnsure === 'function' ? lodEnsure() : { cases: [], hist: [], tot: { inj: 0, lodd: 0, paid: 0 } };
+  const L = lodEnsure();
   const T = L.tot || { inj: 0, lodd: 0, paid: 0 };
-  const pend = typeof lodPending === 'function' ? lodPending() : 0;
-  let h =
-    typeof portraitHqBannerHTML === 'function'
-      ? portraitHqBannerHTML(
-          'inspector',
-          '督察室職安事故調查與撫卹核定',
-          '專責承辦外勤人員因公受傷與殉職調查；報告公開程度與補償標準將在<b>經費、媒體信任、議會關係與評鑑士氣</b>間產生連動取捨。',
-        )
-      : '<div class="sub" style="margin-bottom:6px">督察室專責承辦外勤人員因公受傷與殉職之職安事故調查與撫卹核定。不同報告公開程度與補償標準將在<b>經費支出、媒體信任、議會關係與評鑑士氣</b>之間產生連動取捨。</div>';
+  const pend = lodPending();
+  let h = portraitHqBannerHTML(
+    'inspector',
+    '督察室職安事故調查與撫卹核定',
+    '專責承辦外勤人員因公受傷與殉職調查；報告公開程度與補償標準將在<b>經費、媒體信任、議會關係與評鑑士氣</b>間產生連動取捨。',
+  );
 
   // 統計摘要卡
   h +=
@@ -38,7 +35,7 @@ function hqLodHTML() {
     '</div>';
 
   // 顯示目前議會關係與媒體信任量表（方便局長權衡報告裁示）
-  if (typeof prevRelHTML === 'function') h += prevRelHTML();
+  h += prevRelHTML();
 
   const repCases = L.cases.filter((c) => c.st === 'report');
   const openCases = L.cases.filter((c) => c.st === 'open');
@@ -74,13 +71,11 @@ function hqLodHTML() {
         c.decDue +
         ' 日前未裁示將依法定標準核定</span></div>';
       h +=
-        typeof portraitHqAvatarSVG === 'function'
-          ? '<div style="display:flex;gap:8px;align-items:center;margin:5px 0 6px">' +
-            portraitHqAvatarSVG('inspector', 52) +
-            '<div style="min-width:0;flex:1">' +
-            esc(R.summary) +
-            '</div></div>'
-          : '<div style="margin:5px 0 6px">' + esc(R.summary) + '</div>';
+        '<div style="display:flex;gap:8px;align-items:center;margin:5px 0 6px">' +
+        portraitHqAvatarSVG('inspector', 52) +
+        '<div style="min-width:0;flex:1">' +
+        esc(R.summary) +
+        '</div></div>';
       // 客觀缺失清單
       if (R.findings && R.findings.length) {
         h +=

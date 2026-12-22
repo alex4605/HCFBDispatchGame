@@ -314,7 +314,7 @@ function hrMoodFits(on, inc, cls) {
 /** 貼上網：民意增減＋網路貼文 */
 function hrMoodPost(inc, k, d, posts, pos, why) {
   pubAdd(d, why);
-  if (typeof opinionViral === 'function') opinionViral('m_' + k, inc, { pool: posts, pos });
+  opinionViral('m_' + k, inc, { pool: posts, pos });
 }
 
 /** 結案時：依士氣判定車組是否把情緒外化到民眾身上 */

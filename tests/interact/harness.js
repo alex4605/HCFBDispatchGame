@@ -12,6 +12,32 @@ if (!fs.existsSync(BUNDLE_PATH)) {
   process.exit(1);
 }
 const BUNDLE_CODE = fs.readFileSync(BUNDLE_PATH, 'utf8');
+const TAC_HIST_FINISH_ALL = `function tacHistFinishAll(inc) {
+  const H = inc && inc.hist;
+  if (!H || !H.map) return;
+  if (tacHistLv(H) < 1) tacHistDeclare(inc, true);
+  for (let i = 0; i < 6; i++) {
+    if (H.svQ) {
+      for (const id of H.svQ.splice(0)) {
+        const sp = H.map.spaces.find((s) => s.id === id);
+        if (sp && tacHistSvOf(sp) === 0) histSvBegin(sp);
+      }
+    }
+    const act = H.map.spaces.filter((s) => s.sv === 1);
+    if (!act.length) break;
+    for (const sp of act) {
+      const fail = histSvFail(inc.id, sp);
+      sp.sv = fail ? 3 : 2;
+      sp.svT = sp.svD;
+      tacHistSvDone(inc, sp, fail, false);
+    }
+  }
+  for (const sp of H.map.spaces) {
+    if (!sp.rdy) continue;
+    for (const k of Object.keys(sp.rdy)) sp.rdy[k] = 1;
+  }
+  tacHistSyncStations(inc);
+}`;
 
 let passCount = 0;
 let failCount = 0;
@@ -564,6 +590,9 @@ function createAppSandbox(opts = {}) {
     "globalThis.spawnK = (o, n = 40) => { for (let i = 0; i < n; i++) { const x = spawn(o); if (x) return x; } throw new Error('spawnK：' + JSON.stringify(o) + ' 連續 ' + n + ' 次產生失敗'); };",
     ctx,
   );
+
+  // 測試用：立即完成歷史性案件的所有勘查與搭設
+  vm.runInContext(TAC_HIST_FINISH_ALL, ctx);
 
   return {
     ctx,

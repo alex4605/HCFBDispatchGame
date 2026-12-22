@@ -33,7 +33,7 @@ function tacRtfWalk(B, p, f, c, dt, mul) {
 function tacRtfCarryOut(inc, B, p, ex, dt, done, msg) {
   p.state = 'carry';
   if (p.f === ex.f && p.c === ex.c) {
-    if (typeof tacPatient === 'function') tacPatient(inc, B, p.cvh, p.cs);
+    tacPatient(inc, B, p.cvh, p.cs);
     p.carry = 0;
     p.cvh = 0.75;
     p.aidT = 0;

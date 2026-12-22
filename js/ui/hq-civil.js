@@ -55,19 +55,13 @@ function civCrisisHTML() {
         ? '已逾期 ' + age + ' 日（持續失分）'
         : '第 ' + cr.day + ' 日急件 · 請裁示') +
     '</span></div>' +
-    (typeof portraitHqAvatarSVG === 'function' && typeof portraitCivCrisisRole === 'function'
-      ? '<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
-        portraitHqAvatarSVG(portraitCivCrisisRole(cr.type), 56) +
-        '<div style="min-width:0;flex:1"><div class="civ-cr-title" style="margin:0">' +
-        esc(def.title) +
-        '</div><div class="sub civ-cr-desc" style="margin:2px 0 0">' +
-        esc(def.desc(secM.short)) +
-        '</div></div></div>'
-      : '<div class="civ-cr-title">' +
-        esc(def.title) +
-        '</div><div class="sub civ-cr-desc">' +
-        esc(def.desc(secM.short)) +
-        '</div>') +
+    ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
+      portraitHqAvatarSVG(portraitCivCrisisRole(cr.type), 56) +
+      '<div style="min-width:0;flex:1"><div class="civ-cr-title" style="margin:0">' +
+      esc(def.title) +
+      '</div><div class="sub civ-cr-desc" style="margin:2px 0 0">' +
+      esc(def.desc(secM.short)) +
+      '</div></div></div>') +
     '<div class="hz-opts">' +
     optsHTML +
     '</div></div>'
@@ -251,7 +245,6 @@ function civSecPickerHTML(secKey) {
 }
 
 function civChiefHTML() {
-  if (typeof civChiefAdvise !== 'function') return '';
   const c = civEnsure();
   const ch = c.chief;
   const adv = civChiefAdvise();
@@ -297,15 +290,11 @@ function civChiefHTML() {
     '">' +
     (adv.urgency === 'danger' ? '⚠ 急需處置' : adv.urgency === 'warn' ? '● 建議關注' : '✓ 運作穩健') +
     '</span></div>' +
-    (typeof portraitHqAvatarSVG === 'function'
-      ? '<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
-        portraitHqAvatarSVG('civ_chief', 56) +
-        '<div style="min-width:0;flex:1;font-size:12px;line-height:1.5"><b>科長評估：</b>' +
-        esc(adv.headline) +
-        '</div></div>'
-      : '<div style="font-size:12px;margin:4px 0 6px;line-height:1.5"><b>科長評估：</b>' +
-        esc(adv.headline) +
-        '</div>') +
+    ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
+      portraitHqAvatarSVG('civ_chief', 56) +
+      '<div style="min-width:0;flex:1;font-size:12px;line-height:1.5"><b>科長評估：</b>' +
+      esc(adv.headline) +
+      '</div></div>') +
     (nx
       ? '<div class="row" style="padding:5px 7px;margin:4px 0 6px;border-radius:5px;background:rgba(255,255,255,.04);gap:8px;align-items:center">' +
         '<div style="min-width:0;flex:1"><b>建議下一步：' +
@@ -475,11 +464,7 @@ function civTrainHTML(secKey) {
       specTxt(
         'ems',
         typeof CIV_SPEC_MAX !== 'undefined' ? CIV_SPEC_MAX.ems : 3,
-        m.specs.ems
-          ? ' · 現時協勤約 ' +
-              Math.round((typeof civPhoenixRate === 'function' ? civPhoenixRate(secKey) : 0.25) * 100) +
-              '%'
-          : '',
+        m.specs.ems ? ' · 現時協勤約 ' + Math.round(civPhoenixRate(secKey) * 100) + '%' : '',
       ),
       CIV_SPEC_META.ems.desc,
     ],
@@ -528,7 +513,7 @@ function civTrainHTML(secKey) {
     const dis = doneOnce || maxSpec || lowProf || cd > 0 || noCash;
     const specLv = d.spec ? m.specs[d.spec] || 0 : 0;
     const specPr = d.spec ? sp[d.spec] || 0 : 0;
-    const specStep = d.spec && !maxSpec && typeof civSpecStep === 'function' ? civSpecStep(secKey, d.spec) : 0;
+    const specStep = d.spec && !maxSpec ? civSpecStep(secKey, d.spec) : 0;
     const btnTxt = doneOnce
       ? '✓ 已配發'
       : maxSpec

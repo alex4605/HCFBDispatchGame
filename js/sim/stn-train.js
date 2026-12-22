@@ -34,7 +34,7 @@ function stnIsUsar(si) {
 /** 鄉間分隊 */
 function stnIsRural(si) {
   const p = SPOT[si];
-  return !!p && typeof civSectorOfStation === 'function' && civSectorOfStation(p.n) === 'rural';
+  return !!p && civSectorOfStation(p.n) === 'rural';
 }
 
 /** 這個分隊能練的項目（依配屬車種與 EMT-P 人數） */
@@ -93,8 +93,7 @@ function stnDrillTick() {
     R.day = S.day;
     R.done = {};
   }
-  const busy =
-    (typeof farCityBusy === 'function' && farCityBusy()) || (typeof hrDisaster === 'function' && hrDisaster());
+  const busy = farCityBusy() || hrDisaster();
   if (busy) {
     for (const u of S.units)
       if (stnDrillHeld(u)) {
@@ -116,12 +115,7 @@ function stnDrillTick() {
     }
     // 那台車在隊才開練；出勤中就等它回來（11:30 前）
     const u = S.units.find(
-      (v) =>
-        v.si === si &&
-        !v.gone &&
-        STN_DRILL_CODES[k].includes(v.code) &&
-        v.st === 'idle' &&
-        (typeof fleetCanRun !== 'function' || fleetCanRun(v)),
+      (v) => v.si === si && !v.gone && STN_DRILL_CODES[k].includes(v.code) && v.st === 'idle' && fleetCanRun(v),
     );
     if (!u) continue;
     u.st = 'oos';

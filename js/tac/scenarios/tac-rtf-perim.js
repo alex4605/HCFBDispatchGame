@@ -227,7 +227,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     g.fillText(l2, lx + tw / 2, ly + 16);
   }
   // 5) 冷區消防／救護集結點（消防車輛停於畫面外）
-  if (typeof tacCorners === 'function') {
+  {
     const cr = tacCorners(G, B.arr)[0];
     if (cr) {
       g.fillStyle = 'rgba(234,179,8,.14)';

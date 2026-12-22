@@ -103,7 +103,7 @@ const EMS_SKILL_RATE = [
 const EMS_SKILL_TOP = 86; // 士氣未達 EMS_SKILL_TOP_MOR 時能力值上限
 const EMS_SKILL_TOP_MOR = 70;
 
-const emsMorale = () => (typeof hrEnsure === 'function' ? hrEnsure().morale : 70);
+const emsMorale = () => hrEnsure().morale;
 
 /** 士氣＝EMT-P 積極度：士氣 80 為 1 倍、55 約 0.5 倍、30 以下只剩 0.2 倍 */
 function emsSkillEng() {
@@ -148,12 +148,12 @@ function emsSkillDaily() {
   const lv = EMS_TRAIN_LV[P.train] || EMS_TRAIN_LV[0];
   if (lv.cost) {
     S.money -= lv.cost;
-    if (typeof acctLog === 'function') acctLog('emsTrain', -lv.cost);
+    acctLog('emsTrain', -lv.cost);
   }
   const op = emsOpDaily();
   if (op) {
     S.money -= op;
-    if (typeof acctLog === 'function') acctLog('emsOp', -op);
+    acctLog('emsOp', -op);
   }
   const tg = emsSkillTarget();
   const s = P.skill;
@@ -195,7 +195,7 @@ function emsOrderErrP(id, skill, withMd, olmc) {
   if (withMd) p *= 0.5;
   // 線上醫療指導：超過能力時有醫師逐步把關，失誤率大幅下降（能力足夠時無差別）
   if (olmc && gap > 0) p *= EMS_OLMC_ERR;
-  if (typeof hrErrMult === 'function') p *= hrErrMult();
+  p *= hrErrMult();
   return Math.min(0.6, p);
 }
 
@@ -232,11 +232,11 @@ function emsApplyOrderError(inc, err) {
     P.err.sev++;
     P.err.paid += amt;
     S.money -= amt;
-    if (typeof acctLog === 'function') acctLog('emsLiab', -amt);
+    acctLog('emsLiab', -amt);
     S.rep = Math.max(0, S.rep - 3);
-    if (typeof pubAdd === 'function') pubAdd(-2, '救護國賠');
-    if (typeof hrMoraleEv === 'function') hrMoraleEv(-2, '救護國賠');
-    if (typeof stnMorEv === 'function') {
+    pubAdd(-2, '救護國賠');
+    hrMoraleEv(-2, '救護國賠');
+    {
       const au = S.units.find((x) => x.inc === inc.id && isAmb(x));
       stnMorEv(stnMorSiOf(au, inc), 'liab', '救護國賠');
     }
@@ -248,13 +248,13 @@ function emsApplyOrderError(inc, err) {
       '」處置失誤，賠償 ' +
       fmtMoney(amt) +
       '、評鑑 -3' +
-      (typeof emsDohOnError === 'function' ? emsDohOnError(err) : '') +
+      emsDohOnError(err) +
       '。請檢討 EMT-P 教育訓練與已核定醫囑範圍';
-    if (typeof uiToast === 'function') uiToast('救護國賠', err.name + ' 處置失誤 · -' + fmtMoney(amt), 'err');
+    uiToast('救護國賠', err.name + ' 處置失誤 · -' + fmtMoney(amt), 'err');
   } else if (err.sev === 3) {
     P.err.mod++;
     S.rep = Math.max(0, S.rep - 1);
-    if (typeof emsDohOnError === 'function') emsDohOnError(err);
+    emsDohOnError(err);
   } else {
     P.err.minor++;
   }

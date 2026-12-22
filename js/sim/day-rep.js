@@ -8,7 +8,7 @@ function dayRepSnap() {
     day: S.day,
     rep: S.rep,
     money: S.money,
-    pub: typeof pubGet === 'function' ? pubGet() : 50,
+    pub: pubGet(),
     mor: S.hr ? S.hr.morale : 70,
     pol: S.hz && S.hz.rel ? S.hz.rel.pol : 50,
   };
@@ -18,7 +18,7 @@ function dayRepSnap() {
 function dayRepTerm() {
   const T = termEnsure(),
     max = TERM_YRS * 3,
-    pub = typeof pubGet === 'function' ? pubGet() : 50;
+    pub = pubGet();
   const gs = termGoalState(T);
   const need = pub >= 65 ? Math.ceil(max * 0.4) : Math.ceil(max * 0.55);
   const now = gs.filter((g) => g.ok).length;

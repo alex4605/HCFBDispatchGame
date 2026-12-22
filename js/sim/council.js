@@ -55,7 +55,7 @@ function councilDaily() {
     } else if (S.day > P.due) {
       C.promise = null;
       polAdd(-8);
-      if (typeof pubAdd === 'function') pubAdd(-2, '承諾跳票');
+      pubAdd(-2, '承諾跳票');
       councilNote('議員痛批跳票：承諾的分隊沒有成立', '議會關係 -8、民意 -2', 'warn');
     }
   }
@@ -114,7 +114,7 @@ function councilDaily() {
 }
 
 function councilNote(title, detail, tone) {
-  if (typeof uiToast === 'function') uiToast(title, detail, tone, 9000);
+  uiToast(title, detail, tone, 9000);
   msg = title + '（' + detail + '）';
 }
 
@@ -139,7 +139,7 @@ function councilAnswer(k, auto) {
       : '政績報告說服力不足，議員不買單（評鑑 -5、議會關係 -1）';
   } else if (k === 'no') {
     polAdd(-4);
-    if (typeof pubAdd === 'function') pubAdd(-1, '質詢未回應');
+    pubAdd(-1, '質詢未回應');
     R.ans = 'no';
     msg = (auto ? '質詢逾期未回應' : '局長低調帶過質詢') + '（議會關係 -4、民意 -1）';
   } else return false;
@@ -154,16 +154,15 @@ function spbQuote() {
   const W = councilWeek(S.day - CWK_LEN, S.day - 1);
   const kpiF = W.n >= KPI_MIN_N ? (W.rate >= KPI_GOAL ? 1.1 : 0.9) : 1;
   const praise = C.cur && C.cur.good && S.day - C.cur.day < CWK_LEN ? 1.25 : 1;
-  const polF = typeof econPolFactor === 'function' ? econPolFactor() : 1;
+  const polF = econPolFactor();
   const amt = Math.round((SPB_BASE + Math.max(0, S.rep - SPB_MIN_REP) * 12) * polF * kpiF * praise);
-  const why =
-    typeof termSpbFrozen === 'function' && termSpbFrozen()
-      ? '議會關係低於 ' + TERM_FREEZE_POL + '，特別預算遭議會凍結'
-      : S.rep < SPB_MIN_REP
-        ? '評鑑需達 ' + SPB_MIN_REP + '（目前 ' + Math.round(S.rep) + '）'
-        : wait
-          ? wait + ' 天後才能再提案'
-          : '';
+  const why = termSpbFrozen()
+    ? '議會關係低於 ' + TERM_FREEZE_POL + '，特別預算遭議會凍結'
+    : S.rep < SPB_MIN_REP
+      ? '評鑑需達 ' + SPB_MIN_REP + '（目前 ' + Math.round(S.rep) + '）'
+      : wait
+        ? wait + ' 天後才能再提案'
+        : '';
   return { ok: !why, why, amt, cost: SPB_COST, polF, kpiF, praise, wait };
 }
 
@@ -174,7 +173,7 @@ function spbRequest() {
   const C = councilEnsure();
   S.rep -= SPB_COST;
   S.money += Q.amt;
-  if (typeof acctLog === 'function') acctLog('special', Q.amt);
+  acctLog('special', Q.amt);
   C.spb = { day: S.day, amt: Q.amt };
   msg = '市府核定特別預算 +' + fmtMoney(Q.amt) + '（耗用評鑑 ' + SPB_COST + '）';
   return true;

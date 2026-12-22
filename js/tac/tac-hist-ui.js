@@ -7,9 +7,9 @@ function tacHistTabsHTML(inc) {
   const H = tacHistEnsure(inc);
   const Bs = tacHistBoards(inc);
   if (!H || !Bs.length) return '';
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const stgN = tacHistStageUnits(inc).length;
-  const medQ = typeof tacHistTotalMedQueue === 'function' ? tacHistTotalMedQueue(inc) : 0;
+  const medQ = tacHistTotalMedQueue(inc);
   const isOv = H.view === 'ov';
   const isStn = H.view === 'stn';
   const lowLogi = H.logi && Math.min(H.logi.air, H.logi.med, H.logi.rehab) <= 25;
@@ -110,8 +110,8 @@ function tacHistBannerHTML(inc, B) {
   const i = tacHistIdxOf(inc, B),
     cmd = tacHistCmdOf(inc, B),
     stgN = tacHistStageUnits(inc).length,
-    medQ = typeof tacHistTotalMedQueue === 'function' ? tacHistTotalMedQueue(inc) : 0;
-  const medSp = typeof tacHistSpaceOf === 'function' ? tacHistSpaceOf(inc, 'treat') : null;
+    medQ = tacHistTotalMedQueue(inc);
+  const medSp = tacHistSpaceOf(inc, 'treat');
   const medBtn = medSp ? '<button data-thstn="treat">🩺 醫療站' + (medQ ? ' (' + medQ + ')' : '') + '</button>' : '';
   if (cmd === 'ai') {
     return (
@@ -150,7 +150,7 @@ function tacHistNextSteps(inc) {
   const H = tacHistEnsure(inc);
   if (!H) return [];
   const Bs = tacHistBoards(inc);
-  const E = typeof tacHistEvEnsure === 'function' ? tacHistEvEnsure(inc) : null;
+  const E = tacHistEvEnsure(inc);
   const out = [];
   if (E && E.escSec >= 0 && Bs[E.escSec])
     out.push({
@@ -308,10 +308,10 @@ function tacHistNextHTML(inc) {
 }
 function tacHistSideHTML(inc) {
   const H = tacHistEnsure(inc);
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const Bs = tacHistBoards(inc);
   const staged = tacHistStageUnits(inc);
-  const medQ = typeof tacHistTotalMedQueue === 'function' ? tacHistTotalMedQueue(inc) : H.med ? H.med.queue.length : 0;
+  const medQ = tacHistTotalMedQueue(inc);
   const totVic = Bs.reduce((a, B) => a + (B.vtot || 0), 0);
   const totResc = Bs.reduce((a, B) => a + (B.resc || 0), 0);
   const totTx = Bs.reduce((a, B) => a + (B.tx || 0), 0);
@@ -338,7 +338,7 @@ function tacHistSideHTML(inc) {
 
   let h =
     '<div class="msheet-hd mob-only"><b>🏛 歷史性案件總指揮</b><button data-tmpane="side">✕ 關閉</button></div>' +
-    (inc.train && typeof trainGoalsHTML === 'function' ? trainGoalsHTML(inc, 1) : '') +
+    (inc.train ? trainGoalsHTML(inc, 1) : '') +
     tacHistNextHTML(inc) +
     '<div class="th-hero">' +
     '<div class="th-hero-top"><b>🏛 全戰區指揮進度</b><span>' +
@@ -395,7 +395,7 @@ function tacHistSideHTML(inc) {
     rChip(!polShort, polShort > 0, '👮', polShort ? '缺警' + polShort : '警力', 'data-thotab="site"') +
     rChip(minLogi > 40, minLogi <= 25, '📦', minLogi <= 25 ? '輜重低' : '輜重', 'data-thotab="site"') +
     '</div></div>' +
-    (typeof tacHistOpsAlertsHTML === 'function' ? tacHistOpsAlertsHTML(inc) : '') +
+    tacHistOpsAlertsHTML(inc) +
     '<div class="ttabs">' +
     '<button data-thotab="cmd" class="' +
     (H.ovTab === 'cmd' ? 'on' : '') +
@@ -418,8 +418,8 @@ function tacHistSideHTML(inc) {
 
   if (H.ovTab === 'site') {
     const B0 = tacHistRefBoard(inc);
-    const w = B0 && typeof tacOWind === 'function' ? tacOWind(B0) : { nm: '無風' };
-    const up = B0 && typeof tacUpSide === 'function' ? tacUpSide(B0) : null;
+    const w = B0 ? tacOWind(B0) : { nm: '無風' };
+    const up = B0 ? tacUpSide(B0) : null;
     const M = H.map;
     const R = H.routes;
     const clash = H.morgue.open && H.zones.media === H.zones.morgue;
@@ -556,8 +556,8 @@ function tacHistSideHTML(inc) {
       '<div class="sub" style="margin-top:2px">提示：未拉線時直接點擊地圖上任一路口即可派駐／切換交警或義交。</div></div>';
 
     // 2.5) 警力隨時間增援＋申請交通隊／保安大隊／義交
-    const P = typeof tacHistPolSupEnsure === 'function' ? tacHistPolSupEnsure(inc) : null;
-    const tCaps = typeof tacHistTrafficCaps === 'function' ? tacHistTrafficCaps(inc) : null;
+    const P = tacHistPolSupEnsure(inc);
+    const tCaps = tacHistTrafficCaps(inc);
     if (P && tCaps) {
       const capAll = tacHistPoliceCap(inc);
       const usedAll = tacHistPoliceUsed(H);
@@ -726,7 +726,7 @@ function tacHistSideHTML(inc) {
       );
     };
     const hasAir = Bs.some((B) => B.st && B.st.air);
-    const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+    const ld = tacHistLogiDist(inc);
     h +=
       '<div class="hd mt">📦 氣瓶暨輜重搬運存量（距離不可過遠）</div><div class="th-card">' +
       bar(
@@ -769,7 +769,7 @@ function tacHistSideHTML(inc) {
         : '<span style="color:var(--amb)">尚未於地圖設站</span>') +
       '</div>' +
       '<div class="sub">作業區傷患先經門口二次檢傷，再由紅／黃／綠區醫療官照護，並由後送官規劃順位與同車併載。</div></div>' +
-      (typeof tacHistMedOfficersHTML === 'function' ? tacHistMedOfficersHTML(inc) : '');
+      tacHistMedOfficersHTML(inc);
   } else if (H.ovTab === 'rd') {
     h += '<div class="hd mt">全戰區無線電通聯</div><div class="tlog" style="max-height:none">';
     for (const l of inc.log.slice(-35).reverse())
@@ -889,7 +889,7 @@ function tacHistSideHTML(inc) {
       h +=
         '<div class="sub">目前待命集結區無車輛。新抵達的增援車將自動於此報到，或可自下方作業區調回車輛重新編組。</div>';
     }
-    if (typeof tacHistVolPanelHTML === 'function') h += tacHistVolPanelHTML(inc);
+    h += tacHistVolPanelHTML(inc);
 
     // 各分區已部署單位（精簡摺疊清單，可調回集結區）
     const totDep = Bs.reduce((a, _B, i) => a + tacHistSecUnits(inc, i).length, 0);

@@ -52,7 +52,7 @@ function stnCfgSet(si, act, arg) {
     }
   } else if (act === 'amb') c.amb = !c.amb;
   else if (act === 'reset') delete S.stnCfg[si];
-  if (typeof hrDirty === 'function') hrDirty();
+  hrDirty();
   return true;
 }
 
@@ -62,7 +62,7 @@ function stnCfgSet(si, act, arg) {
  * - 火警編組：排序較後的車出勤時，替還在隊、排序最前面的那台留一組人
  */
 function hrReserve(u) {
-  if (typeof isAmb === 'function' && isAmb(u)) return 0;
+  if (isAmb(u)) return 0;
   const cfg = stnCfgGet(u.si);
   let r = 0,
     ambDone = !cfg.amb,
@@ -70,7 +70,7 @@ function hrReserve(u) {
     br = cfg.order.indexOf(u.code);
   if (br < 0) br = 99;
   for (const v of hrStnUnits(u.si)) {
-    if (v === u || v.st !== 'idle' || (typeof fleetCanRun === 'function' && !fleetCanRun(v))) continue;
+    if (v === u || v.st !== 'idle' || !fleetCanRun(v)) continue;
     if (isAmb(v)) {
       if (!ambDone) {
         r += hrNeed(v, false);
@@ -95,9 +95,7 @@ function stnSubN(si) {
   for (const ch of p.n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const big = hrStationSeats(si) >= 24 ? 1 : 0;
   const n = 1 + ((h >>> 3) % 3) + big;
-  return typeof civSectorOfStation === 'function' && civSectorOfStation(p.n) === 'rural'
-    ? Math.min(2, n)
-    : Math.min(4, n);
+  return civSectorOfStation(p.n) === 'rural' ? Math.min(2, n) : Math.min(4, n);
 }
 
 /** 目前跟車出勤中的役男人數 */
@@ -151,13 +149,13 @@ function stnMorCond(si) {
   o.v = stnMorOff(si) * (1 - STN_MOR_COND);
   o.day = S.day;
   o.cond = 1;
-  if (typeof hrMoraleEv === 'function') hrMoraleEv(0.5, '局長親自慰問');
+  hrMoraleEv(0.5, '局長親自慰問');
   return true;
 }
 
 /** 分隊對應的事件分隊：車輛所屬分隊，沒有車時用最近的一般分隊 */
 function stnMorSiOf(u, inc) {
   if (u && typeof u.si === 'number' && u.si >= 0 && !u.ma) return u.si;
-  if (inc && typeof hrNearSt === 'function') return hrNearSt(inc.x, inc.y);
+  if (inc) return hrNearSt(inc.x, inc.y);
   return -1;
 }

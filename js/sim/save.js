@@ -159,7 +159,7 @@ function saveApply(snap) {
     delete u._sigStopT;
     delete u._sigKey;
     delete u._sigRepAt;
-    if (typeof vehSupports === 'function' && vehSupports(u.code) && u.cfg) vehApplyToUnit(u, u.cfg);
+    if (vehSupports(u.code) && u.cfg) vehApplyToUnit(u, u.cfg);
     maxId = Math.max(maxId, u.id);
   }
   for (const k in snap.s) if (!SAVE_S_SKIP.has(k)) S[k] = snap.s[k];
@@ -172,8 +172,8 @@ function saveApply(snap) {
   uid = Math.max(uid, snap.uid || 0, maxId + 1);
   S.ix = null;
   reindex();
-  if (typeof sdayAfterLoad === 'function') sdayAfterLoad();
-  if (typeof trafficRebuildGrid === 'function') trafficRebuildGrid();
+  sdayAfterLoad();
+  trafficRebuildGrid();
   return '';
 }
 

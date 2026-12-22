@@ -87,7 +87,7 @@ function statsOnDispatch(u) {
 // 紀錄首車到場時間與分隊到場次數
 function statsOnArrive(u, inc) {
   if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
-  if (typeof kpiOnArrive === 'function') kpiOnArrive(u, inc);
+  kpiOnArrive(u, inc);
   if (!inc.tArr) inc.tArr = S.t;
   if (!u || u.ma || u.trainee || u.hq || u.si == null || !SPOT[u.si]) return;
   const st = statsEnsure();
@@ -160,7 +160,7 @@ function statsExtractRep(inc) {
 // 案件結案或逾時時寫入執勤統計、熱區與歷史檔案
 function statsRecord(inc, ok, repDelta) {
   if (!inc || inc.train || (typeof TRAIN !== 'undefined' && TRAIN.inc)) return;
-  if (typeof kpiRecord === 'function') kpiRecord(inc);
+  kpiRecord(inc);
   const st = statsEnsure();
   const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };
   const ck = statsClsKey(Kd.cls);
@@ -240,5 +240,5 @@ function statsOpenRep(histId) {
     msg = '本案沒有歸檔的戰術結案報告';
     return;
   }
-  if (typeof tacShowRep === 'function') tacShowRep(h.repObj);
+  tacShowRep(h.repObj);
 }

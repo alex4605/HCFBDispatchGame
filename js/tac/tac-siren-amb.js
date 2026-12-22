@@ -43,7 +43,7 @@ function sirenAmbTac2(inc, B, fire) {
   // 住警器：火勢還小的時候在響；火大了（燒毀或被水淹）就聽不到
   const indoor = B.F > 0 && !(B.traf && B.traf.rd);
   if (tacAlarmRinging(B)) out.smoke = 1;
-  else if (indoor && !fire && inc && inc.id % 4 === 1 && typeof sfxSmokeChirp === 'function') {
+  else if (indoor && !fire && inc && inc.id % 4 === 1) {
     if (!sirenChirpT) sirenChirpT = now + 6000;
     if (now >= sirenChirpT) {
       sirenChirpT = now + 26000 + ((((now * 7919) | 0) >>> 0) % 14000);

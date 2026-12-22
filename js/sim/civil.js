@@ -499,7 +499,6 @@ function civLogAdd(text, tone) {
 }
 
 function civAdjPolMed(polDelta, medDelta) {
-  if (typeof hazRel !== 'function') return '';
   const parts = [];
   if (polDelta) parts.push(hazRel('pol', polDelta));
   // 媒體信任以事件驅動、互動不頻繁：民力日常事件對媒體的影響減半（至少 1 點）
@@ -602,7 +601,7 @@ function civRunTrain(secKey, trainKey) {
   } else if (def.k === 'mask_pkg') {
     s.maskEquipped = true;
     s.rel = civClamp(s.rel + 6, 0, 100);
-    if (c.sectors.urban.maskEquipped && c.sectors.rural.maskEquipped && typeof hqGearStore === 'function') {
+    if (c.sectors.urban.maskEquipped && c.sectors.rural.maskEquipped) {
       const fg = hqGearStore().fire;
       if (fg.ldv === 'vol_none') fg.ldv = 'all_ldv';
     }
@@ -682,7 +681,7 @@ function civRunAct(secKey, actKey) {
     const successP = civClamp((m.rel - 30) * 0.011 + m.senior * 0.0045, 0.12, 0.82);
     const hit = civRoll(701 + Math.round(S.t)) < successP;
     let gotDon = false;
-    if (hit && typeof econTryDonate === 'function') {
+    if (hit) {
       gotDon = !!econTryDonate(true, false);
     }
     note =

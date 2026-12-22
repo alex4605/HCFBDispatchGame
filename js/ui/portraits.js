@@ -253,7 +253,7 @@ function portraitEpaHTML(inc, B, opt) {
   else
     badge =
       '<span style="color:#c4b5fd;font-weight:600">⏱ 毒化災應變隊集結整備中（' +
-      (typeof fmt === 'function' ? fmt((inc && inc.epaT) || 0) : Math.ceil((inc && inc.epaT) || 0) + 's') +
+      fmt((inc && inc.epaT) || 0) +
       '）</span>';
   const desc =
     (chemKnown ? '已辨識：' + esc(B.chem.n) + '。' : '擅長快速 FTIR 化物辨識、止漏與除污，不消耗消防防護衣套數。') +

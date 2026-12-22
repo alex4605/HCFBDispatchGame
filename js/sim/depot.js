@@ -26,7 +26,7 @@ function depotExpand() {
   if (S.depotBuild) return '擴建工程施工中';
   if (S.money < T.cost) return '經費不足（需 ' + fmtMoney(T.cost) + '）';
   S.money -= T.cost;
-  if (typeof acctLog === 'function') acctLog('depot', -T.cost);
+  acctLog('depot', -T.cost);
   S.depotBuild = { lv: lv + 1, done: S.day + T.days };
   return '';
 }

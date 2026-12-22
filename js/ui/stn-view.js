@@ -60,7 +60,7 @@ function stnUnitState(u) {
   const w = stnUnitWhere(u);
   if (stnDrillHeld(u)) return '報停：' + u.oosReason;
   if (w === 'home') return '在隊待命';
-  if (w === 'fix') return (typeof depotTxt === 'function' && depotTxt(u)) || '維修中';
+  if (w === 'fix') return depotTxt(u) || '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
   if (u.duty != null && (u.st === 'dgo' || u.st === 'duty')) {
     const d = S.duties.find((x) => x.id === u.duty);
@@ -71,16 +71,16 @@ function stnUnitState(u) {
 
 /** 人力數字（只讀 hrShift / hrDeployed） */
 function stnCrew(si) {
-  let sh = typeof hrShift === 'function' ? hrShift(si) : { on: 0, awake: 0, away: 0, staff: 0, auth: 0 };
-  let dep = typeof hrDeployed === 'function' ? hrDeployed(si) : 0;
+  let sh = hrShift(si);
+  let dep = hrDeployed(si);
   if (stnKind(si) === 'port' && !sh.staff) {
     sh = stnPortCrew(si, sh);
     dep = sh.dep;
   }
   const inSt = Math.max(0, sh.on - dep);
   // 消防役男：在隊的人數（扣掉跟救護車出勤的）
-  const subN = typeof stnSubN === 'function' ? stnSubN(si) : 0,
-    subIn = Math.max(0, subN - (typeof stnSubOut === 'function' ? stnSubOut(si) : 0));
+  const subN = stnSubN(si),
+    subIn = Math.max(0, subN - stnSubOut(si));
   return {
     ...sh,
     dep,
@@ -94,7 +94,7 @@ function stnCrew(si) {
 
 /** 背景小細節：老局長時代還沒過去時，值班台多備一個杯子；某些分隊門口有狗 */
 function stnLore(si) {
-  const sh = typeof legacyShift === 'function' ? legacyShift() : 0;
+  const sh = legacyShift();
   const n = SPOT[si] ? SPOT[si].n : '';
   let h = 0;
   for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
@@ -149,13 +149,13 @@ function stnViewHTML(si) {
     C.away +
     '</b></div>' +
     '</div>' +
-    (typeof stnActHTML === 'function' ? stnActHTML(si) : '') +
+    stnActHTML(si) +
     '<div class="hd mt">配屬車輛（' +
     us.length +
     '）</div><div class="stn-units">';
   for (const u of us) {
     const w = stnUnitWhere(u),
-      cond = typeof fleetCond === 'function' ? fleetCond(u) : 100;
+      cond = fleetCond(u);
     h +=
       '<div class="stn-u ' +
       w +
@@ -170,7 +170,7 @@ function stnViewHTML(si) {
       '">車況 ' +
       Math.round(cond) +
       '</span>' +
-      (typeof stnUnitBtns === 'function' ? stnUnitBtns(u) : '') +
+      stnUnitBtns(u) +
       '</div>';
   }
   h += '</div>';
@@ -178,7 +178,7 @@ function stnViewHTML(si) {
   const D = stnDecor(si, C);
   if (L.cup) notes.push('值班台上多備了一個杯子：老局長以前常半夜拎豆漿來。');
   if (L.dog) notes.push('門口那隻黑狗叫「水帶」，警鈴一響牠總是第一個衝到車庫。');
-  if (typeof stnPetNotes === 'function') notes.push(...stnPetNotes(si));
+  notes.push(...stnPetNotes(si));
   if (D.hose) notes.push('新式車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');
   if (D.poster) notes.push('起居室牆上貼了隊員小孩畫的消防車，電視旁多了一盆有人在澆的植物。');
   else if (D.mess) notes.push('起居室有點亂：便當盒沒收、紙箱疊在牆角。大家最近太累了。');
@@ -198,7 +198,7 @@ const STN_H = 500;
 
 /** 會隨玩家作為改變的擺設 */
 function stnDecor(si, C) {
-  const A = typeof legacyActs === 'function' ? legacyActs() : null;
+  const A = legacyActs();
   const mor = S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;
   const us = stnUnits(si);
   const nst0 = typeof NST0 === 'number' ? NST0 : 16;
@@ -215,7 +215,7 @@ function stnDecor(si, C) {
 
 /** 新式車輛（底盤 Lv.2 以上）：停妥後接上廢氣排除管 */
 function stnNewVeh(u) {
-  return typeof tacVehLv === 'function' && tacVehLv(u) >= 2 && u.code !== '警';
+  return tacVehLv(u) >= 2 && u.code !== '警';
 }
 
 /** 出勤準備中（已派遣、整裝倒數未完） */
@@ -225,12 +225,12 @@ function stnPrep(u) {
 
 /** 正要開出車庫：案件出勤整裝，或公務／例行外出（不響警鈴、不著消防衣） */
 function stnLeave(u) {
-  return ((u.st === 'go' || u.st === 'dgo') && u.turn > 0) || (typeof mrPrep === 'function' && mrPrep(u));
+  return ((u.st === 'go' || u.st === 'dgo') && u.turn > 0) || mrPrep(u);
 }
 
 /** 每台車的乘員數（出勤時由派遣決定；在隊時依車種估計） */
 function stnCrewN(u) {
   if (u.crew) return Math.max(1, Math.min(4, u.crew));
-  if (typeof isAmb === 'function' && isAmb(u)) return 2;
+  if (isAmb(u)) return 2;
   return u.code === '警' ? 2 : 3;
 }

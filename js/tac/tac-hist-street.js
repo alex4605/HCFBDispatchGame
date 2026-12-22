@@ -438,7 +438,7 @@ function tacHistDrawStreetAmb(g, G, actor, T) {
 
   const isBus = actor.code === '95';
   const u = _thVehUnit(actor, isBus ? '95' : '91');
-  const dm = typeof tacVehDim === 'function' ? tacVehDim(u.code, TAC_HIST_PPM, 0, u) : [_thM(6), _thM(2.3)];
+  const dm = tacVehDim(u.code, TAC_HIST_PPM, 0, u);
   const len = dm[0],
     wid = dm[1];
 
@@ -453,17 +453,9 @@ function tacHistDrawStreetAmb(g, G, actor, T) {
     g.closePath();
     g.fill();
   }
-  if (typeof tacVeh === 'function') {
-    // 沿用戰術畫面真實比例救護車俯視圖（車型、塗裝、警示燈與戰術板一致）
-    tacVeh(g, u, T, len, wid, actor.st === 'load' ? 0 : 1);
-    if (actor.st === 'load' && typeof tacAmbDoors === 'function') tacAmbDoors(g, u, len, wid, 1, 'all');
-  } else {
-    g.fillStyle = isBus ? '#fef3c7' : '#f8fafc';
-    scRR(g, -len / 2, -wid / 2, len, wid, wid * 0.2);
-    g.fill();
-    g.fillStyle = isBus ? '#ea580c' : '#dc2626';
-    g.fillRect(-len / 2, -wid * 0.1, len, wid * 0.2);
-  }
+  // 沿用戰術畫面真實比例救護車俯視圖（車型、塗裝、警示燈與戰術板一致）
+  tacVeh(g, u, T, len, wid, actor.st === 'load' ? 0 : 1);
+  if (actor.st === 'load') tacAmbDoors(g, u, len, wid, 1, 'all');
   g.restore();
 
   // 車頂狀態小標（裝載中／送醫人數／塞車）
@@ -498,7 +490,7 @@ function tacHistDrawStreetFireVeh(g, G, actor, T) {
   g.rotate(pt.ang);
 
   const u = _thVehUnit(actor, actor.code || '11');
-  const dm = typeof tacVehDim === 'function' ? tacVehDim(u.code, TAC_HIST_PPM, 0, u) : [_thM(8.5), _thM(2.5)];
+  const dm = tacVehDim(u.code, TAC_HIST_PPM, 0, u);
   const len = dm[0],
     wid = dm[1];
 
@@ -511,14 +503,8 @@ function tacHistDrawStreetFireVeh(g, G, actor, T) {
   g.lineTo(len / 2, wid * 0.34);
   g.closePath();
   g.fill();
-  if (typeof tacVeh === 'function') {
-    // 沿用戰術畫面真實比例消防車俯視圖（依車種：水箱、雲梯、救助、化災…）
-    tacVeh(g, u, T, len, wid, 1);
-  } else {
-    g.fillStyle = '#dc2626';
-    scRR(g, -len / 2, -wid / 2, len, wid, wid * 0.2);
-    g.fill();
-  }
+  // 沿用戰術畫面真實比例消防車俯視圖（依車種：水箱、雲梯、救助、化災…）
+  tacVeh(g, u, T, len, wid, 1);
   g.restore();
 
   g.save();

@@ -338,7 +338,7 @@ function fiDaily() {
       // 縱火案：鑑定結果協助警方鎖定嫌犯破案
       if ((c.find || [])[0] === 'arson') {
         const g2 = repGain(1.5);
-        if (typeof hazRel === 'function' && S.hz) hazRel('med', 4);
+        if (S.hz) hazRel('med', 4);
         fiLog(c.n + '：火調鑑定協助警方鎖定縱火嫌犯，破案（評鑑 +' + g2.toFixed(1) + '）');
       }
       fiLog(c.n + '：鑑定完成，' + FI_CAUSE[(c.find || ['wire'])[0]].n + '（評鑑 +' + g.toFixed(1) + '）');
@@ -349,7 +349,7 @@ function fiDaily() {
       (F.per = F.per || { done: 0, fail: 0, save: 0 }).fail++;
       const p = c.hi ? 4 : 2;
       S.rep -= p;
-      if (typeof hazRel === 'function' && S.hz) {
+      if (S.hz) {
         hazRel('med', -5);
         hazRel('pol', -3);
       }
@@ -385,9 +385,9 @@ function fiAct(id, a) {
   acctLog('prev', -cost);
   c.st = 'done';
   c.act = a;
-  const m = typeof hazMedFx === 'function' ? +hazMedFx().toFixed(2) : 1; // 媒體信任高時願意協助宣傳
+  const m = +hazMedFx().toFixed(2); // 媒體信任高時願意協助宣傳
   fiEnsure().fx.push({ a, x: c.x, y: c.y, until: S.day + A.d, src: c.n, m });
-  if (typeof hazRel === 'function' && S.hz) hazRel('med', 2);
+  if (S.hz) hazRel('med', 2);
   fiLog(c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（媒體協助宣傳 ×' + m + '）' : ''));
   return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）';
 }
@@ -427,7 +427,7 @@ function fiSaved(inc) {
     g = repGain(1);
   F.nSave = (F.nSave || 0) + 1;
   (F.per = F.per || { done: 0, fail: 0, save: 0 }).save++;
-  if (typeof hazRel === 'function' && S.hz) hazRel('med', 3);
+  if (S.hz) hazRel('med', 3);
   const t =
     a === 'smoke'
       ? '住警器半夜響起，一家人及早逃出，住戶感謝消防局日前到社區宣導'
@@ -442,7 +442,7 @@ function fiInvite() {
   const p = c[Math.floor(rng() * c.length)],
     a = ['smoke', 'escape', 'unattended', 'elec'][Math.floor(rng() * 4)],
     A = FI_ACT[a],
-    m = typeof hazMedFx === 'function' ? +hazMedFx().toFixed(2) : 1;
+    m = +hazMedFx().toFixed(2);
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + A.d, src: '里長邀請', m });
   fiLog('里長邀請到社區辦理「' + A.n + '」（免費，' + A.d + ' 日）');
   msg = '社區夥伴：里長邀請消防局到社區辦理' + A.n;
@@ -452,7 +452,7 @@ function fiCampAt(a, src) {
   const c = SPAWNC.filter((p) => inCity(p[0], p[1]));
   if (!c.length || !FI_ACT[a]) return;
   const p = c[Math.floor(rng() * c.length)],
-    m = typeof hazMedFx === 'function' ? +hazMedFx().toFixed(2) : 1;
+    m = +hazMedFx().toFixed(2);
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + FI_ACT[a].d, src, m });
 }
 // ===== 預防科社區事件：不綁定列管場所的日常議題（多為正面機會），每件 3 日內回覆，逾期自然失效 =====
@@ -605,7 +605,7 @@ function fiEvtDecide(opt) {
   if (fx.camp) fiCampAt(fx.camp, e.n);
   if (fx.comp && S.hz)
     for (const x of S.hz.sites) if (x.t === fx.comp.t) x.comp = +Math.min(0.97, x.comp + fx.comp.d).toFixed(2);
-  if (typeof hazRel === 'function' && S.hz) {
+  if (S.hz) {
     if (fx.med) hazRel('med', Math.sign(fx.med) * Math.max(1, Math.round(Math.abs(fx.med) / 2)));
     if (fx.pol) hazRel('pol', fx.pol);
   }
@@ -630,7 +630,7 @@ function fiAward() {
     S.money += tier[1];
     acctLog('budget', tier[1]);
     const g = repGain(tier[2]);
-    if (typeof hazRel === 'function' && H) hazRel('med', 5);
+    if (H) hazRel('med', 5);
     fiLog('金安獎評比「' + tier[0] + '」：公務預算 +' + tier[1] + ' 萬（評鑑 +' + g.toFixed(1) + '）');
     msg = '🏅 火災預防科獲金安獎「' + tier[0] + '」，公務預算 +' + tier[1] + ' 萬';
   } else fiLog('金安獎評比：本期未獲獎（調查 ' + per.done + ' 件、宣導救援 ' + per.save + ' 件）');

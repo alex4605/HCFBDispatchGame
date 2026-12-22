@@ -72,7 +72,7 @@ function tacSc4Step(inc, B, dt) {
           tacEvt(inc, B, 'danger', '二次崩塌', 1);
           for (const q of B.sq)
             if (tacIn(q) && !q.down && tg.some((x) => x.f === q.f && x.c === q.c)) {
-              const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+              const hm = tacHelmetDmgMult(q);
               q.hp -= 0.3 * hm;
               if (q.hp < 0.3) tacDown(inc, B, q, '二次崩塌');
             }

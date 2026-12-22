@@ -41,7 +41,7 @@ const tacAmbLoading = (u) => u.load > 0 || !!(u.carryP && u.carryP.length);
 const tacEmsBusy = (q) =>
   !!q && ((q.task !== 'idle' && q.task !== 'hold' && q.task !== 'station') || q.carry > 0) && !q.down;
 // 是否配發 ABS 救護岩盔（可安全進入已支撐的瓦礫邊緣執行先期醫療處置）
-const tacEmsHasHelm = () => typeof hqGearStats === 'function' && hqGearStats().ems.helmet === 'abs';
+const tacEmsHasHelm = () => hqGearStats().ems.helmet === 'abs';
 // 救護組的安全區：無煙、無熱、無化災、氧氣正常（tacSafe），且不在起火油區或未支撐瓦礫處（配戴 ABS 岩盔可進已支撐瓦礫）
 const tacEmsSafe = (x) => !!x && tacSafe(x) && !(x.fuel > 0 && x.h > 0) && (!x.rub || (tacEmsHasHelm() && !!x.shore));
 // 能否下令；'' 表示交給其他檢查，非空字串為拒絕原因

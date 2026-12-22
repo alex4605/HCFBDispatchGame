@@ -10,7 +10,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
     ur = tacPR(G.t),
     flash = Math.floor(tacLightClock() * 6) % 2;
   // 國軍救災支援班（非假想敵場）若搭悍馬車抵達，停放於進場側道路旁
-  if (B.mil && B.mil.on && !B.mil.gone && B.mil.veh && typeof tacRtfCar === 'function') {
+  if (B.mil && B.mil.on && !B.mil.gone && B.mil.veh) {
     const s = B.arr && B.sd[B.arr] && B.sd[B.arr].road ? B.arr : roadSides[0],
       b = bd[s],
       hz = s === 'n' || s === 's';
@@ -25,7 +25,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
     g.restore();
   }
   if (inc.pol < 2) return;
-  const role = typeof polRoleOf === 'function' ? polRoleOf(inc) : '';
+  const role = polRoleOf(inc);
   const seg = {
     n: [bd.w[0] + bd.w[2], bd.e[0]],
     s: [bd.w[0] + bd.w[2], bd.e[0]],
@@ -120,7 +120,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
       const hvVar = drillMil
         ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[((inc.id | 0) + si) % (inc.drill ? 3 : 2)]
         : undefined;
-      if (ei === 0 && typeof tacRtfCar === 'function') {
+      if (ei === 0) {
         const len = Math.max(22, (G.vs || 8) * (drillMil ? 4.2 : 3.8)),
           wid = Math.max(10, (G.vs || 8) * (drillMil ? 1.95 : 1.65));
         const ar = Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5));
@@ -144,7 +144,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
         g.restore();
       }
       // 值勤員警／國軍警戒哨（重大災害交管揮指揮棒；韌性演習警戒持槍）
-      if (typeof tacRtfOfficer === 'function') {
+      {
         const ox = hz ? end + dir * 10 : b[0] + b[2] * 0.5,
           oy = hz ? b[1] + b[3] * 0.5 : end + dir * 10;
         const fa = hz ? (dir > 0 ? Math.PI : 0) : dir > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -173,7 +173,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
 // 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
 function drawTac() {
   const inc = S.inc.find((i) => i.id === TAC.id);
-  const vz = inc && inc.tac && typeof tacVz === 'function' ? tacVz(inc) : null;
+  const vz = inc && inc.tac ? tacVz(inc) : null;
   if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
     viewClamp(vz, tW, tH);
     const k = dpr * TAC_UIS;
@@ -182,7 +182,7 @@ function drawTac() {
     drawTacView();
     tctx.restore();
   } else drawTacView();
-  if (typeof tacZoomSync === 'function') tacZoomSync();
+  tacZoomSync();
 }
 
 function drawTacView() {
@@ -207,11 +207,11 @@ function drawTacView() {
   const B = inc.tac,
     g = tctx,
     T = S.t;
-  if (inc.hist && inc.hist.view === 'ov' && typeof tacHistDrawOverview === 'function') {
+  if (inc.hist && inc.hist.view === 'ov') {
     tacHistDrawOverview(g, tW, tH, inc, T);
     return;
   }
-  if (inc.hist && inc.hist.view === 'stn' && typeof tacHistDrawStationView === 'function') {
+  if (inc.hist && inc.hist.view === 'stn') {
     tacHistDrawStationView(g, tW, tH, inc, T);
     return;
   }

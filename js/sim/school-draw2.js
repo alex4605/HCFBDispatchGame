@@ -134,7 +134,7 @@ function tcLotCars(F) {
 function tcCar(car, c) {
   const ppm = c / 35;
   const u = { code: car.code, id: -100 - (car.h % 50), st: 'oos', trainee: 1 };
-  let [L, W] = typeof tacVehDim === 'function' ? tacVehDim(car.code, ppm * 1.15, 0, u) : [c * 0.25, c * 0.08];
+  let [L, W] = tacVehDim(car.code, ppm * 1.15, 0, u);
   L = Math.min(L, c * (1 - TC_DEPOT_V) * 0.88);
   W = Math.min(W, c * 0.16);
   ctx.save();
@@ -171,7 +171,7 @@ function tcCar(car, c) {
     ctx.restore();
     return;
   }
-  if (typeof tacVeh === 'function') tacVeh(ctx, u, 0, L, W, 0);
+  tacVeh(ctx, u, 0, L, W, 0);
   if (car.wreck) {
     ctx.fillStyle = 'rgba(20,16,14,.7)';
     ctx.beginPath();
@@ -198,20 +198,19 @@ function tcCar(car, c) {
 }
 /** 保養廠施工中的車（舉升機上、車頭朝路）與技士、焊接火花 */
 function tcDepotCars(F, c, T) {
-  if (typeof depotState !== 'function') return null;
   const D = depotState();
   const ppm = c / 35,
     bw = (F.len * c * 0.8) / D.bays;
   D.on.forEach((u, i) => {
     const x = (i + 0.5) * bw,
       y = TC_DEPOT_V * c * 0.5;
-    let [L, W] = typeof tacVehDim === 'function' ? tacVehDim(u.code, ppm * 1.1, 0, u) : [c * 0.2, c * 0.07];
+    let [L, W] = tacVehDim(u.code, ppm * 1.1, 0, u);
     L = Math.min(L, TC_DEPOT_V * c * 0.82);
     W = Math.min(W, c * 0.13, bw * 0.6);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 2);
-    if (typeof tacVeh === 'function') tacVeh(ctx, Object.assign({}, u, { st: 'oos' }), S.t, L, W, 0);
+    tacVeh(ctx, Object.assign({}, u, { st: 'oos' }), S.t, L, W, 0);
     ctx.restore();
     tcPerson(x + bw * 0.32, y + Math.sin(T * 0.7 + i) * c * 0.06, Math.PI, c, {
       i: i + 3,
@@ -359,7 +358,6 @@ function tcClassTower(px, py, c) {
 
 /** 一個學員／教官（地圖比例的俯視小人） */
 function tcPerson(x, y, ang, c, o) {
-  if (typeof stnPerson !== 'function') return;
   const s = c / 110;
   ctx.save();
   ctx.translate(x, y);

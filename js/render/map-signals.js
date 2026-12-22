@@ -149,7 +149,7 @@ function mapSigMoto(ctx, x, y, ang, s, col) {
 
 function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
   const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
-  if (c < minC || typeof trafficSignalNodes !== 'function') return;
+  if (c < minC) return;
   const nodes = trafficSignalNodes();
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;
@@ -311,7 +311,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
 // 多數小路口不設號誌，由路況系統決定哪些路口設置。
 function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
   const minC = typeof SC_MAP !== 'undefined' ? SC_MAP : 56;
-  if (c < minC || typeof trafficFlashNodes !== 'function') return;
+  if (c < minC) return;
   const nodes = trafficFlashNodes();
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;

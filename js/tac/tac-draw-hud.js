@@ -52,23 +52,22 @@ function tacTaskProg(inc, B, q) {
     return { pulse: 1, l: '除污中', col: '#38bdf8' };
   }
   if (k === 'dress') {
-    const need = typeof tacDressT === 'function' ? tacDressT(q, q.ppeT) : 10;
+    const need = tacDressT(q, q.ppeT);
     return { p: clamp((q.wk || 0) / Math.max(1, need)), l: '著裝中', col: '#a78bfa' };
   }
   if (!tacIn(q) && !tacReady(q)) {
     const fb = Math.max(
       1,
-      (q.epa ? 0 : typeof tacDressN === 'function' ? tacDressN(B, q) : 4) +
-        (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0),
+      (q.epa ? 0 : tacDressN(B, q)) + (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0),
     );
     const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb),
       p = clamp(1 - (q.rdy - S.t) / dur),
-      st = typeof tacDressStep === 'function' ? tacDressStep(B, q, p * dur, dur) : null;
+      st = tacDressStep(B, q, p * dur, dur);
     return st
       ? { p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#94a3b8' }
       : { p, l: '停車整裝', col: '#94a3b8' };
   }
-  if (!tacIn(q) && typeof tacKitNeed === 'function' && tacKitNeed(q)) {
+  if (!tacIn(q) && tacKitNeed(q)) {
     const st = tacKitProg(B, q);
     if (st) return { p: st.p, l: st.l, s: st.s, step: st.i + '/' + st.n, a: 'dress', col: '#60a5fa' };
   }
@@ -115,13 +114,13 @@ function tacTaskProg(inc, B, q) {
   }
   // 2. 行進中的門控／接面罩／破門／敲門／天花板掃射（非純步行，而是卡在門口作業）
   if (q.mkT > 0) {
-    const mt = typeof hqGearStats === 'function' ? hqGearStats().fire.maskTime : 3;
+    const mt = hqGearStats().fire.maskTime;
     return { p: clamp(q.mkT / Math.max(1, mt)), l: '接肺力閥', col: '#38bdf8' };
   }
   if (q.knk > 0) return { p: clamp(q.knk / 2.2), l: '敲門確認', col: '#fbbf24' };
   if (q.frc > 0) {
     const lockE = q.f < 0 && q.ent && q.ent.lock ? q.ent : null;
-    const gsM = typeof hqGearStats === 'function' ? hqGearStats() : null;
+    const gsM = hqGearStats();
     const spd =
       (q.vcfg ? (lockE ? q.vcfg.sawMult : q.vcfg.breakMult) : 1) *
       (q.ty === 'robot' && q.vcfg && q.vcfg.roboFront ? 1.35 : 1) *
@@ -269,9 +268,7 @@ function tacTaskProg(inc, B, q) {
       warn: cl && tacOvhWet(B, cl) && !(q.line && q.pf > 0) ? '無水慢' : '',
     };
   if (k === 'shore') {
-    const shM =
-      (q.vcfg ? q.vcfg.shorMult || 1 : 1) *
-      (typeof hqGearStats === 'function' && q.ty === 'resc' ? hqGearStats().rescue.workMult : 1);
+    const shM = (q.vcfg ? q.vcfg.shorMult || 1 : 1) * (q.ty === 'resc' ? hqGearStats().rescue.workMult : 1);
     return { p: clamp((q.wk || 0) / ((q.usar ? 14 : 20) / shM)), l: '架設支撐', col: '#fbbf24' };
   }
   if (k === 'stab') return { p: clamp((q.wk || 0) / tacRdStabT(cl)), l: '車輛穩固', col: '#fbbf24' };
@@ -329,7 +326,7 @@ function tacTaskProg(inc, B, q) {
     };
   }
   if (k === 'vent') {
-    const needB = typeof tacWinBreakNeed === 'function' && tacWinBreakNeed(B, cl, 0);
+    const needB = tacWinBreakNeed(B, cl, 0);
     const dur = needB ? (q.ty === 'vent' ? 2.5 : 4.5) / (q.vcfg ? q.vcfg.breakMult : 1) : q.ty === 'vent' ? 1.4 : 2.5;
     return { p: clamp((q.wk || 0) / dur), l: needB ? '破窗排煙' : '開窗排煙', col: needB ? '#f59e0b' : '#94a3b8' };
   }
@@ -348,8 +345,7 @@ function tacTaskProg(inc, B, q) {
   if (k === 'roof') return { p: clamp((q.wk || 0) / 4), l: '開關屋頂', col: '#94a3b8' };
   if (k === 'roofres') return { p: clamp((q.wk || 0) / 5), l: '屋頂搜救', col: '#4ade80' };
   if (k === 'ritgo') {
-    const rs =
-      (q.vcfg ? q.vcfg.ritSpd || 1 : 1) * (typeof hqGearStats === 'function' ? hqGearStats().fire.ritDragMult : 1);
+    const rs = (q.vcfg ? q.vcfg.ritSpd || 1 : 1) * hqGearStats().fire.ritDragMult;
     return { p: clamp((q.wk || 0) / (4 / rs)), l: 'RIT急救', col: '#ef4444' };
   }
   if (k === 'rope') return { p: clamp((q.wk || 0) / (q.usar ? 16 : 20)), l: '繩索垂降', col: '#4ade80' };
@@ -458,12 +454,11 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   let rtfArm = 0;
   if (hiRisk) {
     for (const q of B.sq) if (q.vcfg && q.vcfg.rtfArmor > rtfArm) rtfArm = q.vcfg.rtfArmor;
-    if (typeof onScene === 'function')
-      for (const u of onScene(inc))
-        if (u.st === 'work' && u.vstats && u.vstats.rtfArmor > rtfArm) rtfArm = u.vstats.rtfArmor;
+    for (const u of onScene(inc))
+      if (u.st === 'work' && u.vstats && u.vstats.rtfArmor > rtfArm) rtfArm = u.vstats.rtfArmor;
   }
   const armKind = rtfArm >= 0.7 ? 'plate' : rtfArm > 0 ? 'iiia' : '';
-  const gsD = typeof hqGearStats === 'function' ? hqGearStats() : null;
+  const gsD = hqGearStats();
   const now = performance.now(),
     fdt = Math.min(0.1, (now - (TAC.vt || now)) / 1000);
   TAC.vt = now;
@@ -562,7 +557,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.restore();
     } else {
       const pr0 = tacTaskProg(inc, B, q),
-        gear = typeof tacGearing === 'function' && tacGearing(B, q),
+        gear = tacGearing(B, q),
         isEms = q.ty === 'ems' || q.ty === 'med',
         isTc = !!q.tcert,
         role = isTc ? 'tcert' : q.ty === 'resc' ? 'rescue' : isEms ? 'ems' : 'fire',
@@ -613,7 +608,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
             ? ''
             : tacSqAct(pr0, i, moving) ||
               (!moving && i === 0 && (q.task === 'idle' || q.task === 'station') ? 'radio' : '');
-        if (q.mil && typeof tacRtfOfficer === 'function') {
+        if (q.mil) {
           g.save();
           g.translate(p[0] + ox, p[1] + oy);
           g.rotate(q.down ? a + Math.PI / 2 : a + gait * 0.18);
@@ -623,7 +618,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
             hands: !!(q.carry || q.task === 'search' || q.task === 'clear'),
             lead: i === 0,
             radio: act === 'radio' ? T : 0,
-            cbrn: typeof tacMilMask === 'function' && tacMilMask(B, q),
+            cbrn: tacMilMask(B, q),
           });
           g.restore();
           continue;
@@ -652,7 +647,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         });
       }
       // 特搜搜救犬：瓦礫／倒塌／山搜現場隨領犬員，生命探測時鬆繩嗅聞、鎖定氣味趴下吠叫
-      if (typeof tacK9SarOn === 'function' && tacK9SarOn(B, q)) {
+      if (tacK9SarOn(B, q)) {
         const srch = q.task === 'locate' || (!!B.sar && q.task === 'search');
         const d = tacK9SarPos(p, a, srch ? tgt : null, fr, T, srch ? (pr0 ? pr0.p || 0 : 0) : null, moving, qun);
         if (!d.off)
@@ -855,7 +850,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         q.ty !== 'robot' &&
         q.ty !== 'boat' &&
         q.ty !== 'ems' &&
-        (tacAcc(B) || (q.vcfg && q.vcfg.scbaTele) || (typeof hqGearStats === 'function' && hqGearStats().fire.telePass))
+        (tacAcc(B) || (q.vcfg && q.vcfg.scbaTele) || hqGearStats().fire.telePass)
       ) {
         g.fillStyle = 'rgba(0,0,0,.6)';
         g.fillRect(lx, ly + 1, 26, 3);
@@ -869,7 +864,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   // 對話泡泡：入室小組喊話（約 3 秒）
   {
     // 雙指放大時只看得到一部分，泡泡收進可見範圍
-    const vz = typeof tacVz === 'function' && !tacRoadOn(inc) ? tacVz(inc) : null,
+    const vz = !tacRoadOn(inc) ? tacVz(inc) : null,
       vx0 = vz && viewZoomed(vz) ? vz.x : 0,
       vx1 = vx0 + (typeof tW === 'number' ? tW : 900) / (vz && viewZoomed(vz) ? vz.z : 1);
     const now = performance.now(),

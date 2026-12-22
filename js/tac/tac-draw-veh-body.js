@@ -150,7 +150,7 @@ function tacVehBody(g, u, T, L, W, V) {
     const lw = W * 0.42;
     R(tx, -lw / 2, hl - tx - cabL * 0.25, lw, 'rgba(0,0,0,.3)');
     // 戰術現場架設中：腳架伸出、梯身離開梯床（升起的梯身在 tac-draw.js 依現場座標繪製）
-    const le = typeof tacLadExt === 'function' ? tacLadExt(u) : -1,
+    const le = tacLadExt(u),
       jk = le < 0 ? 0 : Math.min(1, 0.25 + le / 0.15),
       raised = le >= 0.15;
     const rungSp = Math.max(2.6, W * (cfg && (cfg.lad21 === '50' || cfg.lad31 === '70') ? 0.14 : 0.18));
@@ -548,7 +548,7 @@ function tacVehBody(g, u, T, L, W, V) {
     }
     g.fillStyle = '#fff';
     g.fillRect(sx - s * 0.07, -s * 0.6, s * 0.14, s * 1.2);
-    if (amb) tacAmbClosedDoors(g, L, W, lv, AG, typeof tacAmbDoorType === 'function' ? tacAmbDoorType(u) : 'barn');
+    if (amb) tacAmbClosedDoors(g, L, W, lv, AG, tacAmbDoorType(u));
     else R(-hl, -hw * 0.6, 1.4, W * 0.6, 'rgba(0,0,0,.35)');
     if (cfg && (cfg.stretcher === 'elec_lift' || cfg.bus_lift === 'hyd_lift')) {
       const lw2 = st === 'bus' ? W * 0.15 : W * 0.12,

@@ -4,7 +4,7 @@ function carries(u) {
   const a = (EQ[u.code] || []).filter((x) => EQCOM.indexOf(x) < 0);
   const com = EQCOM.slice();
   // 全 20 車系客製化改裝即時同步到車上裝載裝備清單（並透過 EQ_COMPAT 向上相容案件需求）
-  if (u.cfg && typeof vehSupports === 'function' && vehSupports(u.code)) {
+  if (u.cfg && vehSupports(u.code)) {
     const drop = (k) => {
       const idx = a.indexOf(k);
       if (idx >= 0) a.splice(idx, 1);

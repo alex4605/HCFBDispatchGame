@@ -52,7 +52,7 @@ function sdaySettle() {
   S.money += money;
   acctLog('sday', money);
   // 撐過災害：表現好全隊有成就感；表現差則挫折（停休命令的辛苦另計）
-  if (typeof hrMoraleEv === 'function' && denom && !cur.man) {
+  if (denom && !cur.man) {
     if (rate >= 0.9) hrMoraleEv(cur.lv ? 5 : 3, '撐過災害');
     else if (rate < 0.75) hrMoraleEv(-3, '災害應變挫敗');
   }
@@ -144,15 +144,15 @@ function sdayAbortDrill(inc) {
   for (const u of S.units) {
     if (u.inc !== inc.id) continue;
     u.inc = null;
-    if (typeof crewDown === 'function') crewDown(u);
+    crewDown(u);
     home(u);
   }
-  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id && typeof tacClose === 'function') tacClose();
+  if (typeof TAC !== 'undefined' && TAC.open && TAC.id === inc.id) tacClose();
   const idx = S.inc.indexOf(inc);
   if (idx >= 0) S.inc.splice(idx, 1);
   if (sel === inc.id) sel = null;
   S.rep = Math.max(0, Math.round((S.rep + ac.rep) * 10) / 10);
-  const H = typeof hazEnsure === 'function' ? hazEnsure() : S.hz;
+  const H = hazEnsure();
   if (H && H.rel) {
     polAdd(ac.pol);
     H.rel.med = Math.max(0, Math.min(100, H.rel.med + ac.med));
@@ -607,7 +607,7 @@ function sdayHQHTML() {
         '</span></button>';
     }
     h += '</div>';
-    if (typeof hrStopOrder === 'function') {
+    {
       const H = hrEnsure(),
         asked = H.stopFor === hrDisasterKey();
       h +=
@@ -655,7 +655,7 @@ function sdayHQHTML() {
     (simOpen ? '▴ 收合' : '▸ 展開') +
     '</button></div>';
   if (simOpen) {
-    if (typeof tacHistHqLaunchHTML === 'function') h += tacHistHqLaunchHTML();
+    h += tacHistHqLaunchHTML();
     h +=
       '<div class="shopg">災害情境演練挑戰 <span class="sub">（立即發布預警；結算與隨機災害相同）</span></div><div class="buy hqbuy">';
     for (const k in SDAY) {
@@ -690,7 +690,7 @@ function sdayHQHTML() {
     }
     h += '</div>';
   }
-  if (typeof tacHistHqLogHTML === 'function') h += tacHistHqLogHTML();
+  h += tacHistHqLogHTML();
   if (s.log.length) {
     h += '<div class="shopg">歷次災害結算</div><div class="sec-log">';
     for (const r of s.log) {

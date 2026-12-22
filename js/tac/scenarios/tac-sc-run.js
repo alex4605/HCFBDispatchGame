@@ -142,7 +142,7 @@ function tacScBlast(inc, B, x, why) {
   for (const y of B.cells) if (y.f === f) y.cz *= 0.1;
   for (const q of B.sq)
     if (tacIn(q) && q.f === f && near.includes(q.c) && q.ty !== 'robot' && !q.down) {
-      const hm = typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q) : 1;
+      const hm = tacHelmetDmgMult(q);
       q.hp -= (q.c === x.c ? 0.6 : 0.35) * hm;
       if (q.hp < 0.3) tacDown(inc, B, q, '氣爆');
     }

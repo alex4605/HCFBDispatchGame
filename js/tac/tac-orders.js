@@ -10,7 +10,7 @@ const tacHotLim = (q) =>
       : q.sdb
         ? 0.3
         : (q.rookie || q.sk === 'rookie' || q.sk === 'vol' || q.sk === 'volp' || q.sk === 'vol_log' ? 0.45 : 0.55) +
-          (typeof hqGearStats === 'function' ? hqGearStats().fire.hotAdd : 0);
+          hqGearStats().fire.hotAdd;
 // 殘火處理需要水線的空間：深層悶燒（堆積物）、鋰電池、油品、可燃物多的倉儲與賣場
 const tacOvhWet = (B, x) =>
   !!(x && (x.deep || x.li || x.fuel || (x.ty === 'room' && (TAC_RK[tacK(B, x.f, x.c)] || { fk: 1 }).fk >= 1.4)));
@@ -78,8 +78,7 @@ function tacRefuse(B, q, k, f, c) {
   )
     return '';
   {
-    const w =
-      tacSdbRefuse(B, q, k, f, c) || (typeof tacTcertRefuse === 'function' ? tacTcertRefuse(B, q, k, f, c) : '');
+    const w = tacSdbRefuse(B, q, k, f, c) || tacTcertRefuse(B, q, k, f, c);
     if (w) return w;
   }
   if (q.fat >= 0.85 && (f === undefined || f >= 0 || k === 'roof' || k === 'roofres'))
@@ -138,7 +137,7 @@ function tacCan(B, q, k, f, c) {
     const rs = tacRescCan(B, q, k, f, c);
     if (rs !== null) return rs;
   }
-  if (typeof tacLadCan === 'function') {
+  {
     const lc = tacLadCan(B, q, k, f, c);
     if (lc !== null) return lc;
   }
@@ -148,7 +147,7 @@ function tacCan(B, q, k, f, c) {
       tacHazCan(B, q, k) ||
       tacScCan(B, q, k, f, c) ||
       tacSdbCan(q, k) ||
-      (typeof tacTcertCan === 'function' ? tacTcertCan(B, q, k, f, c) : '');
+      tacTcertCan(B, q, k, f, c);
     if (w) return w;
   }
   if (tacIsBasicVol(q) && (TAC_VOLNO[k] || (k === 'dctrl' && f >= 0)))
@@ -422,7 +421,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
       q.pcI = 0;
       B.pcN = (B.pcN || 0) + 1;
       (B.pcU || (B.pcU = {}))[q.u] = 1;
-      if (!quiet && typeof TAC !== 'undefined' && TAC.open && typeof sfxPtt === 'function') sfxPtt('order');
+      if (!quiet && typeof TAC !== 'undefined' && TAC.open) sfxPtt('order');
     }
   }
   return ok;
@@ -571,8 +570,8 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   q._clnSay = 0;
   q.ladCut = 0;
   q.cutSide = null;
-  if (q.ty === 'ladder' && k !== 'aeriallad' && typeof tacClearAerialBy === 'function') tacClearAerialBy(B, q.u);
-  if (typeof tacLadOrder === 'function') {
+  if (q.ty === 'ladder' && k !== 'aeriallad') tacClearAerialBy(B, q.u);
+  {
     const lo = tacLadOrder(inc, B, q, k, f, c, quiet);
     if (lo !== null) return lo;
   }
@@ -876,7 +875,7 @@ function tacDown(inc, B, q, why) {
   q._escSay = 0;
   q._bmSay = 0;
   q._escHotW = 0;
-  if (typeof tacDPClear === 'function') tacDPClear(q);
+  tacDPClear(q);
   q.dpDone = null;
   q.cSwpK = null;
   q.cSwpI = null;

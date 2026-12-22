@@ -63,13 +63,13 @@ function certDetailHTML(c) {
   if (c.pre.length) h += '<span class="sub">前置：' + c.pre.map((q) => CERT_BY[q].n).join('、') + '</span>';
   h += '</div><div class="sub" style="margin:2px 0 6px">' + hrEsc(c.d) + '</div>';
   if (c.eff) h += '<div style="margin-bottom:6px">效果：<b>' + hrEsc(c.eff) + '</b>（依分隊持證比例）</div>';
-  if (typeof certPreview === 'function' && certCityFrac(c.id) < 0.95) {
+  if (certCityFrac(c.id) < 0.95) {
     const pv = certPreview(c.id);
     if (pv && (pv.n || EMS_PROTO_TREE.some((x) => x.cert === c.id || x.certB === c.id)))
       h += '<div class="sub crt-pv">效果預估（全市持證時）：' + emsPreviewText(pv, '本證照') + '</div>';
   }
   if (c.id === 'emtp') {
-    h += typeof hqEmtpPolicyHTML === 'function' ? hqEmtpPolicyHTML(hqEnsureSt()) : '';
+    h += hqEmtpPolicyHTML(hqEnsureSt());
   } else if (c.usar) {
     h += hqUsarXHTML();
   } else if (st === 'avail' || st === 'lock') {
@@ -256,7 +256,7 @@ function hqUsarXHTML() {
 
 /** 受訓意願提示：意願上限與目標是否送得滿 */
 function certWillHTML(c, tr) {
-  if (c.rec || c.usar || typeof certWill !== 'function') return '';
+  if (c.rec || c.usar) return '';
   const w = certWill(c);
   if (w >= 1) return '';
   const pct = Math.round(w * 100);

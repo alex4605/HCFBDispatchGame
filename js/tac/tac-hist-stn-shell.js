@@ -64,7 +64,7 @@ function tacHistDrawStnSurroundings(g, sp, W, H, hdrH, botY, ax, ay, aw, ah, T) 
   g.lineTo(ax + aw + walk + lane / 2, roadTop);
   g.stroke();
   g.setLineDash([]);
-  if (typeof tacHistDrawUrbanBlock === 'function') {
+  {
     const depth = M(34); // 街廓縱深（背對背兩排透天／公寓）
     if (blkL > 4) {
       // 左側：沿縱向切成多個街廓（每 40～60 m 一條 4 m 小巷）
@@ -173,7 +173,7 @@ function tacHistDrawStnSurroundings(g, sp, W, H, hdrH, botY, ax, ay, aw, ah, T) 
   g.fillText('⇄ 聯外幹道 12 m（救護／補給動線）', W - 14, Math.min(botY - 8, yC + M(1.8)));
 
   // 3) 人行道行道樹（每 8 m 一棵，樹冠半徑約 2.2 m）
-  if (typeof tacHistDrawTree2D === 'function') {
+  {
     const tr = Math.max(3, M(1.6));
     for (let x = ax - walk / 2, i = 0; x < ax + aw + walk; x += M(8), i++) {
       if (Math.abs(x - gateX) < M(12)) continue;
@@ -245,13 +245,7 @@ function tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T) {
   const carCols = ['#cbd5e1', '#64748b', '#1e293b', '#f8fafc', '#7f1d1d', '#1e3a8a', '#a8a29e'];
   // 樹冠（半徑公尺）
   const tree = (x, y, rm, seed) => {
-    if (typeof tacHistDrawTree2D === 'function') tacHistDrawTree2D(g, x, y, Math.max(5, M(rm)), seed);
-    else {
-      g.fillStyle = 'rgba(34,197,94,.3)';
-      g.beginPath();
-      g.arc(x, y, M(rm), 0, TAU);
-      g.fill();
-    }
+    tacHistDrawTree2D(g, x, y, Math.max(5, M(rm)), seed);
   };
   // 柱網（室內 8.4 m 跨距、柱 0.6 m）
   const columns = (bay) => {
@@ -720,11 +714,7 @@ function tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T) {
   }
 
   // 下風露天煙霧飄移提醒
-  if (
-    !sp.indoor &&
-    typeof tacHistHasPlume === 'function' &&
-    tacHistHasPlume(TAC.id ? S.inc.find((i) => i.id === TAC.id) : null)
-  ) {
+  if (!sp.indoor && tacHistHasPlume(TAC.id ? S.inc.find((i) => i.id === TAC.id) : null)) {
     const inc = S.inc.find((i) => i.id === TAC.id);
     if (inc && tacHistWindStatus(inc, sp.side) === 'down') {
       g.fillStyle = 'rgba(148,163,184,.14)';
@@ -756,7 +746,7 @@ function tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T) {
           [ax + aw, ay + ah * 0.5, 'e'],
         ]
   ).slice(0, Math.max(1, sp.exits || 1));
-  const polNeed = typeof tacHistSpacePolNeed === 'function' ? tacHistSpacePolNeed(sp) : 1;
+  const polNeed = tacHistSpacePolNeed(sp);
   const polHave = sp.police || 0;
   const guardedCnt = polHave >= polNeed ? exitPts.length : Math.min(exitPts.length, polHave * 2);
 

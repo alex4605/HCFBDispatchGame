@@ -17,7 +17,7 @@ const TERM_GOALS = {
     n: '到場時效達成率',
     t: (yr) => 0.7 + 0.03 * (yr - 1),
     v: (y) => {
-      const W = typeof kpiRange === 'function' ? kpiRange(y.d0, S.day - 1) : { n: 0, rate: 0 };
+      const W = kpiRange(y.d0, S.day - 1);
       return W.n >= 10 ? W.rate : null;
     },
     fmt: (x) => Math.round(x * 100) + '%',
@@ -25,7 +25,7 @@ const TERM_GOALS = {
   pub: {
     n: '民意',
     t: (yr) => 60 + 4 * (yr - 1),
-    v: () => (typeof pubGet === 'function' ? pubGet() : 50),
+    v: () => pubGet(),
     fmt: (x) => String(Math.round(x)),
   },
   mor: {
@@ -56,7 +56,7 @@ const TERM_GOALS = {
     n: '零因公殉職／死亡',
     t: () => 0,
     v: (y) => {
-      const L = typeof lodEnsure === 'function' ? lodEnsure().tot : { lodd: 0, death: 0 };
+      const L = lodEnsure().tot;
       return (L.lodd | 0) + (L.death | 0) - y.lod0;
     },
     fmt: (x) => x + ' 件',
@@ -75,7 +75,7 @@ const TERM_MAYORS = [
 ];
 
 function termRoll(a, b) {
-  return typeof hrMoodRoll === 'function' ? hrMoodRoll(a, b) : 0.5;
+  return hrMoodRoll(a, b);
 }
 
 /** 年度預算執行率：支出 ÷ 公務＋特別預算收入（年終繳回不計） */
@@ -103,7 +103,7 @@ function termPickGoals(T) {
 }
 
 function termNewYear(T, d0) {
-  const L = typeof lodEnsure === 'function' ? lodEnsure().tot : { lodd: 0, death: 0 };
+  const L = lodEnsure().tot;
   T.y = {
     d0,
     nst0: S.nst | 0,
@@ -158,7 +158,7 @@ function termDaysLeft(T) {
 
 /** 年終結餘：保留額與應繳回金額 */
 function termReturnQuote() {
-  const g = typeof econDailyBudget === 'function' ? econDailyBudget(S.day, S.rep, S.nst).gross : 600;
+  const g = econDailyBudget(S.day, S.rep, S.nst).gross;
   const keep = Math.round(g * TERM_KEEP_D);
   const over = Math.max(0, Math.floor(S.money) - keep);
   return { keep, ret: Math.round(over * TERM_RET) };
@@ -176,7 +176,7 @@ function termReview(T) {
   const R = termReturnQuote();
   if (R.ret > 0) {
     S.money -= R.ret;
-    if (typeof acctLog === 'function') acctLog('ret', -R.ret);
+    acctLog('ret', -R.ret);
   }
   // 議會關係過低：刪減員額（先刪派遣台加聘人力）
   let cut = '';
@@ -196,7 +196,7 @@ function termReview(T) {
   }
   T.budMul = Math.round(Math.max(TERM_MUL_MIN, Math.min(TERM_MUL_MAX, mul)) * 100) / 100;
   S.rep = Math.max(0, S.rep + met * 3 - miss * 3);
-  if (typeof polAdd === 'function') polAdd(met * 2 - miss * 2);
+  polAdd(met * 2 - miss * 2);
   T.met += met;
   const row = {
     n: T.n,
@@ -221,7 +221,7 @@ function termReview(T) {
     (R.ret ? '；結餘繳回 -' + fmtMoney(R.ret) : '') +
     (cut ? '；議會關係過低，' + cut : '');
   if (T.yr >= TERM_YRS) {
-    const pub = typeof pubGet === 'function' ? pubGet() : 50;
+    const pub = pubGet();
     const max = TERM_YRS * 3;
     const stay = T.met >= Math.ceil(max * 0.55) || (T.met >= Math.ceil(max * 0.4) && pub >= 65);
     row.end = stay ? 'stay' : 'out';
@@ -240,7 +240,7 @@ function termReview(T) {
         'good',
       );
       // 主秘的話（僅顯示，不影響模擬）
-      if (typeof secTermRenewSay === 'function') secTermRenewSay();
+      secTermRenewSay();
     } else {
       T.out = { day: S.day - 1, met: T.met, max, mayor: M.n };
       S.over = true;
@@ -255,8 +255,7 @@ function termReview(T) {
 }
 
 function councilNoteT(t, d, tone) {
-  if (typeof councilNote === 'function') councilNote(t, d, tone);
-  else msg = t + '（' + d + '）';
+  councilNote(t, d, tone);
 }
 
 /** 換日後呼叫（在撥入公務預算之前） */

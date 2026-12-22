@@ -237,14 +237,14 @@ function tacRtfHurtFire(inc, B, R, t, q) {
   q.hotLagMax = 0;
   let armor = q.vcfg && q.vcfg.rtfArmor ? q.vcfg.rtfArmor : 0;
   for (const u of onScene(inc)) if (u.st === 'work' && u.vstats && u.vstats.rtfArmor > armor) armor = u.vstats.rtfArmor;
-  const emsG = q.ty === 'ems' && typeof hqGearStats === 'function' ? hqGearStats().ems : null;
+  const emsG = q.ty === 'ems' ? hqGearStats().ems : null;
   const stabOn = !!(emsG && emsG.stabVest);
   const pw =
     R.mode === 'psych' && typeof TAC_PSYCH_WPN !== 'undefined' ? TAC_PSYCH_WPN[t.pwk] || TAC_PSYCH_WPN.fists : null;
   const noPolP = R.mode === 'psych' && (!R.pol || !R.pol.length);
   const isBlunt = (tacRtfIsBrawl(R.mode) || R.mode === 'psych') && !t.knife && !(pw && pw.blade);
-  const hHitM = isBlunt && typeof tacHelmetHitMult === 'function' ? tacHelmetHitMult(q, false) : 1;
-  const hDmgM = isBlunt && typeof tacHelmetDmgMult === 'function' ? tacHelmetDmgMult(q, false) : 1;
+  const hHitM = isBlunt ? tacHelmetHitMult(q, false) : 1;
+  const hDmgM = isBlunt ? tacHelmetDmgMult(q, false) : 1;
   const helmOn = hDmgM < 1;
   const prob = Math.min(
     0.94,

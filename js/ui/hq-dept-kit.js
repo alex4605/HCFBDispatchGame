@@ -4,7 +4,7 @@
 // 通用辦公室地板、外牆、北側螢幕牆與底部狀態列
 function hqDeptShell(g, W, H, opt) {
   const { accent, wallTitle, wallSub, wallColor, leftTxt, rightTxt, rightColor, alertTint, noClock } = opt;
-  const hr = typeof civHourNow === 'function' ? civHourNow() : 12;
+  const hr = civHourNow();
   const night = hr < 6 || hr >= 19;
   g.fillStyle = '#10141a';
   g.fillRect(0, 0, W, H);
@@ -111,7 +111,7 @@ function hqWindows(g, W, H, hr) {
 
 // 指針時鐘（遊戲時間）
 function hqClock(g, x, y, r) {
-  const min = typeof gameMinOfDay === 'function' ? gameMinOfDay() : 0;
+  const min = gameMinOfDay();
   g.fillStyle = '#e5e7eb';
   g.beginPath();
   g.arc(x, y, r, 0, TAU);

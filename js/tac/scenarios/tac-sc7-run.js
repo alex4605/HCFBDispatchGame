@@ -195,7 +195,7 @@ function tacSc7Task(inc, B, q, k, cl, dt) {
 // ===== SOP / AI =====
 function tacSc7AI(inc, B, free, take, M) {
   if (B.water && B.water.mode === 'flood') {
-    if (B.pwOn && !inc.pow && typeof tacPowReq === 'function') {
+    if (B.pwOn && !inc.pow) {
       tacPowReq(inc, B, 1);
     }
     if (B.water.floodLv > 0.05 && !B.sq.some((q) => q.task === 'drain')) {
@@ -236,7 +236,7 @@ function tacSc7AI(inc, B, free, take, M) {
     ) {
       B.reqEod = 1;
       tacReinf(inc, B, 'hazmat');
-      if (!inc.epa && typeof epaCall === 'function') epaCall(inc, 1);
+      if (!inc.epa) epaCall(inc, 1);
     }
     if (!E.found && !B.sq.some((q) => q.task === 'ident')) {
       const r = free.find((q) => q.ty === 'robot') || free.find((q) => q.ty === 'hazmat' || q.epa);
@@ -290,7 +290,7 @@ function tacSc7AI(inc, B, free, take, M) {
     }
     return;
   }
-  if (B.bess && B.pwOn && !inc.pow && typeof tacPowReq === 'function') tacPowReq(inc, B, 1);
+  if (B.bess && B.pwOn && !inc.pow) tacPowReq(inc, B, 1);
 }
 
 // ===== 結案條件、進度、提示、民眾問答 =====
@@ -429,7 +429,7 @@ function tacSc7HTML(inc, B) {
       '"><div class="tac-bh" style="color:' +
       (E.disarmed ? '#86efac' : '#fcd34d') +
       '">💣 爆裂物／防爆查處</div>';
-    if (typeof portraitEodHTML === 'function') h += portraitEodHTML(inc, B, { compact: 1 });
+    h += portraitEodHTML(inc, B, { compact: 1 });
     h +=
       '<div class="sub">管制警戒：' +
       (B.zone ? '<b style="color:#86efac">已封鎖</b>' : '<b style="color:#fbbf24">未劃設</b>') +
@@ -684,7 +684,7 @@ function tacSc7Overlay(g, G, B, vf, t) {
     g.arc(p[0], p[1], 10 + pu * 18, 0, TAU);
     g.stroke();
     if (B.eod.found && B.eod.pol >= 2) {
-      if (typeof tacK9EodTeam === 'function') tacK9EodTeam(g, p, B.eod.k9 || 0, t);
+      tacK9EodTeam(g, p, B.eod.k9 || 0, t);
       tacEodTeam(g, p, B.eod.disarm || 0, t);
     }
     if (B.eod.found) {

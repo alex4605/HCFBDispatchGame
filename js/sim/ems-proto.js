@@ -32,7 +32,7 @@ function emsFleetEquipStats(reqKey) {
 /** 檢查某案件現場（或傳入車組）是否至少有一輛救護車配備所需器材 */
 function emsCaseHasEquip(inc, reqKey, unitsOpt) {
   if (!reqKey) return true;
-  const list = Array.isArray(unitsOpt) ? unitsOpt : typeof onScene === 'function' && inc ? onScene(inc) : [];
+  const list = Array.isArray(unitsOpt) ? unitsOpt : inc ? onScene(inc) : [];
   for (const u of list) {
     if (emsUnitHasEquip(u, reqKey)) return true;
   }
@@ -189,8 +189,7 @@ function emsProtoStatus(id) {
   const missing = n.prereqs.filter((pid) => !emsProtoHas(pid));
   const canAfford = S.money >= emsProtoNextCost(id);
   if (missing.length) return { state: 'locked', missing, canAfford };
-  if (n.cert && typeof certOpened === 'function' && !certOpened(n.cert))
-    return { state: 'locked', missing: [], canAfford, cert: n.cert };
+  if (n.cert && !certOpened(n.cert)) return { state: 'locked', missing: [], canAfford, cert: n.cert };
   if (dohOn && !emsDohOk(id, 1)) return { state: 'locked', missing: [], canAfford, doh: emsDohGate(id) };
   const rev = dohOn && n.col > 0 ? emsDohRevLeft() : 0;
   if (rev) return { state: 'locked', missing: [], canAfford, rev };
@@ -208,10 +207,10 @@ function emsProtoUnlock(id) {
     if (st.doh) return emsDohWhy(st.doh);
     if (S.money < c2) return '經費不足（需 ' + fmtMoney(c2) + '）';
     S.money -= c2;
-    if (typeof acctLog === 'function') acctLog('gear', -c2);
+    acctLog('gear', -c2);
     emsProtoEnsure().unlocked[n.id] = 2;
     msg = '「' + n.name + '」升級為預立醫囑：EMT-P 依標準流程直接執行，不再逐案電話請示醫師';
-    if (typeof uiToast === 'function') uiToast('預立醫囑上線', n.name + ' · 免線上請示', 'ok');
+    uiToast('預立醫囑上線', n.name + ' · 免線上請示', 'ok');
     return '';
   }
   if (st.state === 'locked' && st.doh) return emsDohWhy(st.doh);
@@ -229,7 +228,7 @@ function emsProtoUnlock(id) {
   const c1 = emsProtoNextCost(id);
   if (S.money < c1) return '經費不足（需 ' + fmtMoney(c1) + '）';
   S.money -= c1;
-  if (typeof acctLog === 'function') acctLog('gear', -c1);
+  acctLog('gear', -c1);
   if (n.px && n.px.inf) {
     const P = emsProtoEnsure();
     P.infra = P.infra || {};
@@ -237,10 +236,9 @@ function emsProtoUnlock(id) {
   }
   const olmc = emsOlmcIds().has(n.id);
   emsProtoEnsure().unlocked[n.id] = olmc ? 1 : 2;
-  if (typeof emsDohRevAdd === 'function') emsDohRevAdd(n.id);
+  emsDohRevAdd(n.id);
   // 開放高風險醫囑：衛生局加強稽核
-  if (typeof emsDohBump === 'function' && (EMS_ORDER_RISK[n.id] || [0])[0] >= 4)
-    emsDohBump(2, '新開放高風險醫囑：' + n.name);
+  if ((EMS_ORDER_RISK[n.id] || [0])[0] >= 4) emsDohBump(2, '新開放高風險醫囑：' + n.name);
   const eqNote =
     n.reqEquip && emsFleetEquipStats(n.reqEquip).ready === 0 && EMS_EQUIP_REQS[n.reqEquip]
       ? '（提醒：請至車輛改裝為救護車配賦「' + EMS_EQUIP_REQS[n.reqEquip].short + '」方可於現場啟動）'
@@ -260,12 +258,11 @@ function emsProtoUnlock(id) {
     (olmc ? '；現場 EMT-P 須電話請示醫師後執行，可再升級為預立醫囑' : '') +
     eqNote +
     skNote;
-  if (typeof uiToast === 'function')
-    uiToast(
-      olmc ? '線上醫療指導上線' : '預立醫囑上線',
-      n.name + (eqNote ? ' · 需車載' + EMS_EQUIP_REQS[n.reqEquip].short : ' · ' + n.effectLabel),
-      'ok',
-    );
+  uiToast(
+    olmc ? '線上醫療指導上線' : '預立醫囑上線',
+    n.name + (eqNote ? ' · 需車載' + EMS_EQUIP_REQS[n.reqEquip].short : ' · ' + n.effectLabel),
+    'ok',
+  );
   return '';
 }
 
@@ -503,16 +500,16 @@ function emsCaseTags(inc) {
     if (pm.ohcaRosc) tags.add('rosc');
     // 頑固性 VF：電擊 3 次以上仍未恢復；ECPR 候選：依救活度分級（ems-ohca.js）
     if (pm.ohcaShockable && (pm.ohcaShocks || 0) >= 3 && !pm.ohcaRosc) tags.add('refractoryVf');
-    if (!pm.ohcaRosc && typeof emsOhcaEcprCand === 'function' && emsOhcaEcprCand(inc)) tags.add('ecprCand');
+    if (!pm.ohcaRosc && emsOhcaEcprCand(inc)) tags.add('ecprCand');
     if (inc.k === 'traumaohca' || (M && /創傷/.test(M.imp || ''))) tags.add('traumaArrest');
-    if (typeof emsOhcaCauseTags === 'function') for (const t of emsOhcaCauseTags(inc)) tags.add(t);
+    for (const t of emsOhcaCauseTags(inc)) tags.add(t);
   } else if (M && EMS_MED_TAGS[M.imp]) {
     for (const t of EMS_MED_TAGS[M.imp]) tags.add(t);
   } else {
     const txt = (M ? M.n + ' ' + M.imp : '') + ' ' + (inc.nm || '') + ' ' + (Kd ? Kd.n || '' : '');
     for (const [re, t] of EMS_TAG_FALLBACK) if (re.test(txt)) tags.add(t);
   }
-  if (lv >= 1 || (typeof isEmsCritical === 'function' && isEmsCritical(inc))) tags.add('crit');
+  if (lv >= 1 || isEmsCritical(inc)) tags.add('crit');
   return { lv, tags, dead };
 }
 
@@ -555,7 +552,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     peds: false,
   };
   if (!inc || !inc.pm) return empty;
-  const units = Array.isArray(unitsOpt) ? unitsOpt : typeof onScene === 'function' ? onScene(inc) : [];
+  const units = Array.isArray(unitsOpt) ? unitsOpt : onScene(inc);
   const ct = emsCaseTags(inc);
   if (ct.dead) return Object.assign({}, empty, { lv: 0 });
   const unlocked = emsProtoEnsure().unlocked;
@@ -573,7 +570,7 @@ function emsAppliedOrders(inc, unitsOpt) {
   let rosc = 0;
   let qual = 0;
   // 醫師到場（Doctor Car、MSU、特搜醫療組）：現場更正初判，並可執行須醫師的外科介入
-  const doc = typeof emsCaseHasDoctor === 'function' && emsCaseHasDoctor(inc, units);
+  const doc = emsCaseHasDoctor(inc, units);
   const rd0 = emsDxRead(inc, units);
   const docFix = doc && rd0.read !== rd0.dx;
   const rd = docFix ? Object.assign({}, rd0, { read: rd0.dx, mis: false }) : rd0;
@@ -614,7 +611,7 @@ function emsAppliedOrders(inc, unitsOpt) {
       missingEquip.push({ id: n.id, name: n.name, equip: eq ? eq.short : n.reqEquip });
       continue;
     }
-    if (typeof emsDohSusp === 'function' && emsDohSusp(n.id)) {
+    if (emsDohSusp(n.id)) {
       susp.push(n.name);
       continue;
     }
@@ -646,7 +643,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     const rk = EMS_ORDER_RISK[n.id];
     let prof = rk ? Math.max(0.3, Math.min(1.2, 0.5 + (skill - rk[1]) / 50)) : 1;
     // 證照：開放門檻證照依現場持證比例 0.5～1 倍；加成證照最多 +25%
-    if (typeof certCaseF === 'function') prof *= certCaseF(n.cert || n.certB, units, !n.cert);
+    prof *= certCaseF(n.cert || n.certB, units, !n.cert);
     // 線上醫療指導：等醫師回覆才執行，處置延後（效益打六折），每項再多花一些現場時間
     let og = 1;
     if (unlocked[n.id] === 1 && emsOlmcIds().has(n.id) && !doc) {

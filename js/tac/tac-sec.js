@@ -35,7 +35,7 @@ function tacSecDefs(inc, T) {
       },
     ];
   }
-  if (T.secs === 'terror' && typeof tacTerrorSecDefs === 'function') return tacTerrorSecDefs(inc);
+  if (T.secs === 'terror') return tacTerrorSecDefs(inc);
   if (T.secs === 'air') {
     return [
       { n: '機身搶救區（駕駛艙・客艙搜救）', sh: '機身區', T: { secAir: 'cabin' } },
@@ -101,7 +101,7 @@ function tacSecAssign(inc, init, nInit) {
   let rr = 0;
   for (const u of tacSecRaw(inc)) {
     if (u.st !== 'work' || u.tsec !== undefined) continue;
-    if (!init && typeof tacHistHoldIncoming === 'function' && tacHistHoldIncoming(inc)) {
+    if (!init && tacHistHoldIncoming(inc)) {
       u.tsec = -1;
       radio(inc, u.cs, '已抵達待命集結區（Staging Area）報到，待總指揮官指派前往分區。');
       continue;
@@ -245,7 +245,7 @@ function tacSecInit(inc, T) {
 }
 // 每幀：分區分配、完成分區人車轉移、逐區模擬，最後彙整進度與結案
 function tacSecStep(inc, dt, first, flow) {
-  if (inc.hist && typeof tacHistStep === 'function') tacHistStep(inc, dt);
+  if (inc.hist) tacHistStep(inc, dt);
   tacSecAssign(inc, false);
   tacSecAutoMove(inc);
   const A = inc.tac;
@@ -296,10 +296,7 @@ function tacSecStep(inc, dt, first, flow) {
       typeof TRAIN_LV !== 'undefined' &&
       TRAIN_LV[inc.train - 1] &&
       !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, inc.tac)),
-    done =
-      !trWait &&
-      inc.tacS.every((B) => B.done) &&
-      !(inc.hist && typeof tacHistTotalMedQueue === 'function' && tacHistTotalMedQueue(inc) > 0);
+    done = !trWait && inc.tacS.every((B) => B.done) && !(inc.hist && tacHistTotalMedQueue(inc) > 0);
   const p = inc.tacS.reduce((a, B) => a + (B.done ? 1 : Math.min(0.96, B.p)), 0) / n;
   const w = inc.dur * (done ? 1 : Math.min(0.96, p));
   if (w > inc.work) inc.work = w;
@@ -310,8 +307,7 @@ function tacSecStep(inc, dt, first, flow) {
   }
   if (done && !inc.secDone) {
     inc.secDone = 1;
-    if (inc.hist && !inc.train && typeof tacHistLogRecord === 'function')
-      tacHistLogRecord(inc, inc.tacS[0].report0 || tacReport(inc, inc.tacS[0]));
+    if (inc.hist && !inc.train) tacHistLogRecord(inc, inc.tacS[0].report0 || tacReport(inc, inc.tacS[0]));
     const r = (k) => inc.tacS.reduce((a, B) => a + (B[k] || 0), 0);
     radio(
       inc,
@@ -393,7 +389,7 @@ function tacSecMove(inc, B, j) {
 }
 // 戰術畫面頂部：分區頁籤（歷史性案件統一含總指揮總覽頁籤；其餘維持多區頁籤）
 function tacSecTabsHTML(inc) {
-  if (typeof tacIsHistoric === 'function' && typeof tacHistTabsHTML === 'function' && tacIsHistoric(inc, inc.tac)) {
+  if (tacIsHistoric(inc, inc.tac)) {
     return tacHistTabsHTML(inc);
   }
   if (!inc.tacS) return '';

@@ -286,7 +286,7 @@ function dMedRescue(inc, d) {
           '</span></div>';
       }
       if (inc.pm.ohca) {
-        const stg = typeof ohcaStageOf === 'function' ? ohcaStageOf(inc) : 'arrest';
+        const stg = ohcaStageOf(inc);
         const rhyMap = {
           vf: 'VF 心室顫動',
           pvt: 'pVT 無脈心室頻脈',
@@ -351,7 +351,7 @@ function dMedRescue(inc, d) {
 }
 /** 回撥查證卡（報案講不清楚：小朋友報案、疑似惡作劇或謊報） */
 function dCallback(inc) {
-  if (typeof unclearCanCallback !== 'function' || !unclearCanCallback(inc)) return '';
+  if (!unclearCanCallback(inc)) return '';
   return (
     '<div class="card" style="margin:6px 0;padding:8px 10px;border:1px solid rgba(148,163,184,.5);background:rgba(20,26,34,.85)">' +
     '<div style="color:#cbd5e1;font-weight:700;font-size:12px">📞 報案內容不清楚</div>' +
@@ -500,7 +500,7 @@ function dExternal(inc) {
   if (Kx.defl && !inc.defl && !inc.train) h += '<button data-defl="1">轉報' + Kx.defl + '</button>';
   if (Kx.police) h += '<span class="sub">本案由警方轉報，現場已有警力</span>';
   if (inc.rev && Kx.pol && inc.pol < 2) {
-    const citPre = typeof tacIsCitKind === 'function' && tacIsCitKind(inc.k);
+    const citPre = tacIsCitKind(inc.k);
     const preMsg =
       inc.k === 'dv'
         ? '警方未到場前可先行進入戰術指揮，但施暴方尚未隔離、直接接觸受傷風險極高；請儘速轉報 110 協助隔離施暴方'
@@ -567,8 +567,7 @@ function dPackages(inc, d) {
           apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
         if (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)) continue;
         if (!limOK(u, codes, opt, inc)) continue;
-        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !(typeof civHasPhoenix === 'function' && civHasPhoenix(u.si)))
-          continue;
+        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
         if (etaTo(u, inc) === null) continue;
         used.add(u.id);
         n2 += u.code === '95' && codes.indexOf('91') >= 0 ? Math.min(3, it[1] - n2) : 1;
@@ -668,7 +667,7 @@ function dPackages(inc, d) {
     );
   };
   // 案類 ARR：依案類（與報案主訴）預設的初派編組，可在救災救護指揮中心自訂
-  if (typeof arrFor === 'function') {
+  {
     const ak = arrKey(inc),
       al = arrFor(inc),
       av = availOf({ l: al }),
@@ -794,7 +793,7 @@ function dIndividual(inc) {
     if (unreach) btn = '<span class="sub">無法進場</span>';
     else if (isAmb(u)) {
       const free = tpFree(u.si);
-      const hasPh = free <= 0 && typeof civHasPhoenix === 'function' && civHasPhoenix(u.si);
+      const hasPh = free <= 0 && civHasPhoenix(u.si);
       const canAls = free > 0 || hasPh;
       const wantA = sg.some((g) => g.als && (g.c.indexOf('91') >= 0 || g.c.indexOf('95') >= 0));
       btn =

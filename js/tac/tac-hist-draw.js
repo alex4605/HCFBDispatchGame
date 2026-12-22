@@ -5,7 +5,7 @@
 function tacHistDrawOverview(g, W, H, inc, T) {
   const HS = tacHistEnsure(inc);
   if (!HS) return;
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const M = HS.map;
   const R = HS.routes;
   const Bs = tacHistBoards(inc);
@@ -93,9 +93,9 @@ function tacHistDrawOverview(g, W, H, inc, T) {
 
   // 風向羅盤
   const B0 = Bs[0];
-  if (B0 && typeof tacOWind === 'function') {
+  if (B0) {
     const w = tacOWind(B0);
-    const up = typeof tacUpSide === 'function' ? tacUpSide(B0) : null;
+    const up = tacUpSide(B0);
     const compX = W - pad - compW,
       compY = narrow ? 3 : 6,
       compH = narrow ? 24 : 28;
@@ -173,7 +173,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   }
 
   // 5) 繪製氣瓶暨輜重區至醫療／第二醫療／照護／作業區的搬運距離細虛線（提示距離不可太遠）
-  const ld = typeof tacHistLogiDist === 'function' ? tacHistLogiDist(inc) : null;
+  const ld = tacHistLogiDist(inc);
   if (ld && ld.airSp) {
     const ax = mapX + (ld.airSp.gx + 0.5) * cw;
     const ay = mapY + (ld.airSp.gy + 0.5) * ch;
@@ -725,12 +725,10 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
       g.fillStyle = 'rgba(30,41,59,.8)';
       scRR(g, ux + 2, bayY, slotW - 4, bayH, 4);
       g.fill();
-      if (typeof tacVeh === 'function') {
-        g.save();
-        g.translate(ux + slotW / 2, bayY + bayH * 0.42);
-        tacVeh(g, u, T, Math.min(slotW * 0.56, 30), Math.min(bayH * 0.34, 12), 0);
-        g.restore();
-      }
+      g.save();
+      g.translate(ux + slotW / 2, bayY + bayH * 0.42);
+      tacVeh(g, u, T, Math.min(slotW * 0.56, 30), Math.min(bayH * 0.34, 12), 0);
+      g.restore();
       g.fillStyle = '#e2e8f0';
       g.font = '600 9.5px ' + FONT;
       g.textAlign = 'center';
@@ -845,7 +843,7 @@ function tacHistFit(g, s, w) {
 function tacHistStartDragFromUI(inc, stnKey, e) {
   const H = tacHistEnsure(inc);
   if (!H) return false;
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
   const { x, y } = tacPt(e);
   H.drag = { stnKey, x0: x, y0: y, x, y, moved: true, fromUI: true };
   H.map.selStn = stnKey;
@@ -856,7 +854,7 @@ function tacHistStartDragFromUI(inc, stnKey, e) {
 function tacHistPtrDown(inc, x, y, e) {
   const H = tacHistEnsure(inc);
   if (!H || H.view !== 'ov') return false;
-  if (typeof tacHistMapEnsure === 'function') tacHistMapEnsure(inc);
+  tacHistMapEnsure(inc);
 
   // 1) 手拉／兩點接線路線模式（支援 fireIn / in / out / out2，自動 BFS 繞過封路格）
   if (H.routes && H.routes.mode) {
@@ -869,7 +867,7 @@ function tacHistPtrDown(inc, x, y, e) {
         return true;
       }
       const which = H.routes.mode;
-      const curArr = typeof tacHistRouteArr === 'function' ? tacHistRouteArr(H.routes, which) : H.routes.inbound;
+      const curArr = tacHistRouteArr(H.routes, which);
       // 兩點接線快捷：若前一點已定為單一起點，第二次點擊另一道路格立即 BFS 自動接線並完成！
       if (
         H.routes._anchorMode === which &&
@@ -924,7 +922,7 @@ function tacHistPtrDown(inc, x, y, e) {
   // 3) 非路線繪製模式時，直接點擊任一可通行路口道路格即可部署／切換交通隊警員或義交！
   if (!H.map || !H.map.selStn) {
     const gPos = tacHistGridAt(inc, x, y);
-    if (gPos && tacHistIsRoad(gPos.gx, gPos.gy, inc) && typeof tacHistToggleTrafficPost === 'function') {
+    if (gPos && tacHistIsRoad(gPos.gx, gPos.gy, inc)) {
       tacHistToggleTrafficPost(inc, gPos.gx, gPos.gy);
       tacUI();
       return true;
@@ -957,7 +955,7 @@ function tacHistPtrUp(inc, x, y) {
   if (!H || H.view !== 'ov') return false;
   if (H.routes && H.routes._drawing) {
     const which = H.routes._drawing;
-    const arr = typeof tacHistRouteArr === 'function' ? tacHistRouteArr(H.routes, which) : [];
+    const arr = tacHistRouteArr(H.routes, which);
     H.routes._drawing = null;
     if (arr && arr.length === 1) {
       // 僅輕點起點未拖曳：保留模式等待玩家點選第二個終點道路格自動連通
@@ -977,7 +975,7 @@ function tacHistPtrUp(inc, x, y) {
     const d = H.drag;
     H.drag = null;
     if (!d.moved && !d.fromUI) {
-      if (typeof tacHistOpenStation === 'function') tacHistOpenStation(inc, d.stnKey);
+      tacHistOpenStation(inc, d.stnKey);
       tacUI();
       return true;
     }
@@ -1061,7 +1059,7 @@ function tacHistCanvasClick(inc, hit) {
     return true;
   }
   if (hit.t === 'hstn_badge') {
-    if (typeof tacHistOpenStation === 'function') tacHistOpenStation(inc, hit.k);
+    tacHistOpenStation(inc, hit.k);
     tacUI();
     return true;
   }

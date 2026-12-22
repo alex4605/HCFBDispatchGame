@@ -6,11 +6,11 @@
 function portraitOhcaHTML(inc, opt) {
   opt = opt || {};
   const fr = inc && inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
-  const stage = typeof ohcaStageOf === 'function' ? ohcaStageOf(inc) : 'arrest';
+  const stage = ohcaStageOf(inc);
   const pm = (inc && inc.pm) || {};
   const hasDa = !!(inc && inc.dai === 'cpr');
   const hasPio = !!(inc && inc.pio === 2);
-  const hasLucas = !!(inc && typeof onScene === 'function' && onScene(inc).some((u) => u.vstats && u.vstats.lucasOn));
+  const hasLucas = !!(inc && onScene(inc).some((u) => u.vstats && u.vstats.lucasOn));
   const shocks = pm.ohcaShocks || 0;
   const rhy = pm.ohcaRhythm || (pm.ohcaShockable === 0 ? 'pea' : 'vf');
   const rvs = pm.roscVs || pm.vs2 || null;
