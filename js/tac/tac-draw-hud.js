@@ -381,8 +381,9 @@ function tacTaskProg(inc, B, q) {
 // 戰術畫布繪製單一作業進度條或阻塞標籤
 /**
  * @param {any[][]} [lbl] 這一幀已畫的文字框；有給就避開重疊（重疊時只畫進度條、不寫字）
+ * @param {boolean} [bare] 只畫進度條、不寫字
  */
-function tacDrawTaskBar(g, x, y, pr, T, lbl) {
+function tacDrawTaskBar(g, x, y, pr, T, lbl, bare) {
   g.save();
   if (pr.wait) {
     const tx = (pr.hold ? '⏸ ' : '⏳ ') + pr.wait;
@@ -420,6 +421,10 @@ function tacDrawTaskBar(g, x, y, pr, T, lbl) {
   } else {
     g.fillStyle = pr.col || '#34d399';
     g.fillRect(bx, by, Math.max(2, bw * (pr.p || 0)), bh);
+  }
+  if (bare) {
+    g.restore();
+    return;
   }
   const lb = (pr.s || pr.l) + (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '');
   g.font = '600 8.5px ' + FONT;

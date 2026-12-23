@@ -178,14 +178,9 @@ function tacCmdHTML(inc, B) {
       '</div>';
   return (
     '<div class="tinfo' +
-    (tacBarHidden() ? '' : ' tfix') +
+    (tacBarHidden() ? ' pcfold' : ' tfix') +
     '">' +
     tacCmdInfo(B, qs, why) +
-    (tacBarMouse()
-      ? '<button data-tcmdbar="1" class="tb-minbtn" title="平面圖上按右鍵就能下同樣的指令">' +
-        (tacBarHidden() ? '▴ 展開指令列' : '▾ 收合指令列') +
-        '</button>'
-      : '') +
     '</div><div class="tgrps' +
     (tacBarHidden() ? ' pcfold' : '') +
     (TAC.mAll ? '' : ' mfold') +
@@ -423,6 +418,71 @@ function tacCmdInfo(B, qs, why) {
     '</div></div>'
   );
 }
+/**
+ * 指令列收合時，看板表頭顯示的「已選」欄：選了誰、正在選哪個目標、待命時的建議（不另佔一列）
+ * @param {Incident} inc @param {TacticalState} B
+ */
+function tacSelBarHTML(inc, B) {
+  if (!tacBarHidden()) return '';
+  const qs = tacSelList(B),
+    o = TAC.ord && TAC.ord !== 'evac' && TAC_ORD.find((x) => x[0] === TAC.ord);
+  if (!qs.length) return '<span class="tbsel sub">點小組牌或平面圖人員選取，右鍵下指示</span>';
+  const who = qs.length === 1 ? qs[0].cs : qs.length + ' 組';
+  if (o) {
+    const on2 = B.out && TAC_OUTN[TAC.ord];
+    return (
+      '<span class="tbsel go">▶ <b>' + who + '</b>：' + (on2 ? on2[0] : o[1]) + '，請點畫面上的目標（Esc 取消）</span>'
+    );
+  }
+  const q = qs[0],
+    s = qs.length === 1 && q.task === 'idle' ? tacSuggest(inc, B, q) : null,
+    tip =
+      qs.length === 1
+        ? tacTagTip(B, q)
+        : qs
+            .slice(0, 6)
+            .map((x) => x.cs)
+            .join('、');
+  return (
+    '<span class="tbsel" title="' +
+    esc(tip) +
+    '">已選 <b>' +
+    who +
+    '</b> <span class="sub">' +
+    esc(tip) +
+    '</span></span>' +
+    (s ? '<button data-tsug="1" class="sugb">💡 建議：' + esc(s[3]) + '</button>' : '')
+  );
+}
+/** 小組的一行小標籤（看板收合時，以及待命組較多時使用） @param {TacticalState} B @param {Squad} q @param {number} i @param {any} sop @param {boolean} [bare] 不寫任務 */
+function tacChipHTML(B, q, i, sop, bare) {
+  const cls =
+    'mchip ty-' +
+    q.ty +
+    (q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0 ? ' sel' : '') +
+    (q.down ? ' dn' : '') +
+    (q.task === 'idle' && S.t - (q.seen || 0) < 15 ? ' new' : '');
+  const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
+  const sopTag =
+    sop && !q.pc
+      ? ' <i>SOP</i>'
+      : sop && q.pc
+        ? ' <button class="unsop" data-tunsop="' + q.u + '" title="交回 SOP">↩SOP</button>'
+        : '';
+  return (
+    '<span class="' +
+    cls +
+    '" data-tsq="' +
+    q.u +
+    '"><b>' +
+    (i < 9 ? i + 1 + ' ' : '') +
+    q.cs +
+    '</b> ' +
+    (bare ? '' : esc(stTxt)) +
+    sopTag +
+    '</span>'
+  );
+}
 /** @param {Incident} inc */
 function tacBotHTML(inc) {
   if (inc.hist && inc.hist.view === 'ov') return tacHistBotHTML(inc);
@@ -444,50 +504,32 @@ function tacBotHTML(inc) {
       ? '<button data-tidle="1" class="pendq" title="依序選取在屋外待命、等你下令的小組">⚑ 待分派 ' +
         idle.length +
         ' 組</button><button data-tsugall="1" title="每組套用畫面建議的任務">💡 全部套用建議</button>'
-      : '<span class="sub">沒有待分派的小組</span>') +
+      : '') +
     '<span class="sub">' +
     (sop
-      ? '🤖 SOP ' + (B.sop === 2 ? '安全後勤' : '自動') + '：' + nS + ' 組 · 你指揮：' + (B.sq.length - nS) + ' 組'
+      ? '🤖 SOP ' + (B.sop === 2 ? '安全後勤' : '自動') + ' ' + nS + ' 組・你 ' + (B.sq.length - nS) + ' 組'
       : '🤖 SOP 關閉：全部由你指揮') +
-    '</span><span class="sp"></span>' +
+    '</span>' +
+    tacSelBarHTML(inc, B) +
+    '<span class="sp"></span>' +
     tacSecMoveHTML(inc, B) +
     tacGlobHTML(inc, B) +
-    '<button data-tbmin="1" class="tb-minbtn">' +
-    (TAC.bmin ? '▴ 展開看板' : '▾ 收合看板') +
-    '</button></div>';
+    '<button data-tbmin="1" class="tb-minbtn" title="展開或收合小組看板">' +
+    (TAC.bmin ? '▴ 看板' : '▾ 看板') +
+    '</button>' +
+    (tacBarMouse()
+      ? '<button data-tcmdbar="1" class="tb-minbtn" title="展開或收合指令列；平面圖上按右鍵就能下同樣的指令">' +
+        (tacBarHidden() ? '▴ 指令列' : '▾ 指令列') +
+        '</button>'
+      : '') +
+    '</div>';
   if (TAC.bmin) {
-    const chips = B.sq.map((q, i) => {
-      const cls =
-        'mchip ty-' +
-        q.ty +
-        (q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0 ? ' sel' : '') +
-        (q.down ? ' dn' : '') +
-        (q.task === 'idle' && S.t - (q.seen || 0) < 15 ? ' new' : '');
-      const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
-      const sopTag =
-        sop && !q.pc
-          ? ' <i>SOP</i>'
-          : sop && q.pc
-            ? ' <button class="unsop" data-tunsop="' + q.u + '" title="交回 SOP">↩SOP</button>'
-            : '';
-      return (
-        '<span class="' +
-        cls +
-        '" data-tsq="' +
-        q.u +
-        '"><b>' +
-        (i < 9 ? i + 1 + ' ' : '') +
-        q.cs +
-        '</b> ' +
-        esc(stTxt) +
-        sopTag +
-        '</span>'
-      );
-    });
-    h += '<div class="tbmini">' + chips.join('') + '</div>';
+    h += '<div class="tbmini">' + B.sq.map((q, i) => tacChipHTML(B, q, i, sop)).join('') + '</div>';
   } else {
     h +=
-      '<div class="tboard" style="--cols:' +
+      '<div class="tboard' +
+      (B.sq.length >= 10 && tacBarHidden() ? ' big' : '') +
+      '" style="--cols:' +
       cols.map((x) => (x[1].length ? 'minmax(0,' + Math.min(3, 1 + x[1].length * 0.25) + 'fr)' : '72px')).join(' ') +
       '">';
     for (const [c, qs] of cols) {
@@ -500,8 +542,11 @@ function tacBotHTML(inc) {
         c[1] +
         ' <span>' +
         qs.length +
-        '</span></div><div class="tcards">' +
-        qs.map((x) => tacTagHTML(inc, B, x[0], x[1])).join('') +
+        '</span></div>' +
+        // 待命組多時改用小標籤，一次看得到全部
+        (c[0] === 'idle' && qs.length > 2
+          ? '<div class="tbmini">' + qs.map((x) => tacChipHTML(B, x[0], x[1], sop, true)).join('')
+          : '<div class="tcards">' + qs.map((x) => tacTagHTML(inc, B, x[0], x[1])).join('')) +
         '</div></div>';
     }
     h += '</div>';

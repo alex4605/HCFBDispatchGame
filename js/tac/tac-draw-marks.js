@@ -218,7 +218,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
           g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';
           g.textBaseline = 'top';
-          g.fillText('🔥起火點', r[0] + 4, r[1] + 18);
+          g.fillText('🔥起火點', r[0] + 4, r[1] + 8 + 10 * tacCardK());
         } else if (
           tacNoFire(B) &&
           !B.water &&

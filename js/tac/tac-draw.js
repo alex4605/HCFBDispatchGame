@@ -198,7 +198,9 @@ function tacDrawVehicles(g, inc, B, G, T) {
       g.rotate(-Math.PI / 2);
       g.textBaseline = 'middle';
       g.fillText(u.cs, 0, 0);
+      const cl = g.measureText(u.cs).width;
       g.restore();
+      preL.push([x + (v.s === 'w' ? lo + 1 : -lo - 11), y - cl / 2, 10, cl]);
     } else {
       g.textBaseline = v.s === 'n' ? 'bottom' : 'top';
       g.fillText(u.cs, x, v.s === 'n' ? y - lo : y + lo);

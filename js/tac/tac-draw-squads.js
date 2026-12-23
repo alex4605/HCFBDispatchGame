@@ -402,9 +402,13 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         T,
       );
     }
-    const pr = tacTaskProg(inc, B, q);
+    const pr = tacTaskProg(inc, B, q),
+      // 在自己的車旁整裝：車名已標在車上、步驟寫在看板，平面圖只畫進度條
+      atVeh = q.f < 0 && !sel && !q.down && !q.off && !tacReady(q);
     if (pr)
-      tacCard(g, p[0], p[1] + fr * 2.2, () => tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL));
+      tacCard(g, p[0], p[1] + fr * 2.2, () =>
+        tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL, atVeh),
+      );
     g.font = '10px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
@@ -426,11 +430,13 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       ly = p[1] - fr * 3,
       shown = true;
     const hitL = (y) => LBL.some((r) => lx < r[0] + r[2] && lx + lw > r[0] && y - lh < r[1] + r[3] && y > r[1]);
-    if (hitL(ly) && !sel && !q.down && q.task !== 'decon' && !q.escort) {
-      if (!hitL(ly - lh)) ly -= lh;
+    if (atVeh) shown = false;
+    else if (hitL(ly) && !sel && !q.down && q.task !== 'decon' && !q.escort) {
+      if (q.f < 0 && q.task === 'idle') shown = false;
+      else if (!hitL(ly - lh)) ly -= lh;
       else if (!hitL(ly + fr * 6 + lh)) ly += fr * 6 + lh;
-      else shown = q.f >= 0;
-    } // 屋外擠在一起時往上下讓位，仍重疊就不寫名字（選取、倒地、除污或引導民眾時一定顯示）
+      else shown = false;
+    } // 擠在一起時往上下讓位（屋外待命組不讓位），仍重疊就不寫名字（選取、倒地、除污或引導民眾時一定顯示）
     if (shown) {
       LBL.push([lx, ly - lh, lw, lh]);
       g.save();
