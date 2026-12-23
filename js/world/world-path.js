@@ -171,6 +171,8 @@ function baseF(place, m) {
   return place.F[m];
 }
 function etaTo(u, o) {
+  const med = medEta(u, o);
+  if (med !== null) return med;
   const f = getF(o, modeOf(u.code)),
     d = f.D[K(Math.round(u.x), Math.round(u.y))];
   return d === INF ? null : Math.round(d / CODE[u.code].s);

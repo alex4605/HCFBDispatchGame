@@ -153,6 +153,7 @@ function ui() {
       dh = c;
       morph($('detail'), c);
       if (selStn !== null) drawStnView();
+      else if (selHosp !== null) drawHospView();
       drawTCView();
       if (sel === HQ_ID) {
         if (hqTab === 'cc') drawCCView();
@@ -198,11 +199,25 @@ function center(o) {
 function dirty() {
   rh = dh = rsh = '';
 }
+/** 已經接聽過的案件：每件只在第一次點開時響 @type {WeakSet<object>} */
+const callHeard = new WeakSet();
+/** 點開案件要響幾聲：同時進線幾通就幾聲；點過、已派遣或訓練案不響 @param {any} inc */
+function callRings(inc) {
+  if (!inc || inc.train || callHeard.has(inc)) return 0;
+  callHeard.add(inc);
+  return S.units.some((u) => u.inc === inc.id) ? 0 : inc.calls || 1;
+}
+/** 點開案件時的電話聲 @param {any} inc */
+function callAnswer(inc) {
+  const n = callRings(inc);
+  if (n) sfxRings(n);
+}
 // 進線列表在按下時就選取（列表每 0.28 秒重繪，等放開才算點擊容易落空）
 function selInc(id) {
   sel = id;
   selU = null;
   const o = /** @type {any} */ (findInc(sel) || S.duties.find((x) => x.id === sel));
+  callAnswer(findInc(sel));
   if (o) {
     if (scMode === 'map' && S.inc.includes(o) && !o.wf) flyTo(o);
     else center(o);

@@ -307,6 +307,7 @@ function toHosp(u) {
 }
 function home(u) {
   unpark(u);
+  medDrop(u);
   u.lead = false;
   u.jam = 0;
   u.sigWait = 0;
@@ -370,6 +371,7 @@ function orientUnitToPath(u, p) {
   }
 }
 function release(inc, ok) {
+  let first = true;
   onScene(inc)
     .slice()
     .forEach((u) => {
@@ -382,6 +384,8 @@ function release(inc, ok) {
       if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
+        hospBoard(u, inc, first);
+        first = false;
         emsGoreMark(u, inc);
         emsFarReq(u, inc);
         const tp = toHosp(u).p;
@@ -524,6 +528,7 @@ function unpark(u) {
 }
 function arrive(u) {
   u.st = 'work';
+  medDrop(u);
   if (u.parkHd != null) u.hd = u.parkHd;
   u.jam = 0;
   u.sigWait = 0;

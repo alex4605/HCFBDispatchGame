@@ -1,210 +1,104 @@
 // @ts-check
-// 指揮中心面板按鈕事件路由器（依領域拆分為局本部／名冊訓練／案件派遣，與主迴圈解耦）
+// 指揮中心面板的按鈕：每個 data-xxx 屬性對應表裡一個同名的處理函式。新增按鈕只要在表裡加一項，不用另外登記
+// 本檔是局本部各科室的按鈕；車輛、名冊與案件的按鈕，以及點擊事件的掛載在 main-events-click.js
 'use strict';
 
-// 指揮中心面板的按鈕：點擊時依 data-* 屬性分派。新增按鈕屬性時要加進 MAIN_CLICK（tests/regress.js lint 會檢查）
-const MAIN_CLICK = [
-  'wsp',
-  'fold',
-  'mrsend',
-  'mrno',
-  'ma',
-  'wfpri',
-  'wfu',
-  'wfauto',
-  'wfheli',
-  'wfcrew',
-  'wfhs',
-  'wfcs',
-  'sel',
-  'u',
-  'uc',
-  'oos',
-  'ret',
-  'duty',
-  'pkg',
-  'note',
-  'auto',
-  'rc',
-  'send',
-  'req',
-  'ext',
-  'inspexp',
-  'inspclr',
-  'hzdlg',
-  'fiinv',
-  'fiact',
-  'fievt',
-  'prevsub',
-  'civsub',
-  'civsec',
-  'civtr',
-  'civact',
-  'civcr',
-  'civproj',
-  'civmode',
-  'civres',
-  'civchief',
-  'inspsub',
-  'lodstart',
-  'loddec',
-  'dai',
-  'defl',
-  'ntriage',
-  'cb',
-  'shend',
-  'lang',
-  'stand',
-  'abdrill',
-  'tac',
-  'buy',
-  'hrplan',
-  'pubspk',
-  'sectip',
-  'stage',
-  'syncdrill',
-  'flt',
-  'stnv',
-  'tctab',
-  'depotx',
-  'depotauto',
-  'cert',
-  'emsx',
-  'newst',
-  'cwk',
-  'spbud',
-  'cc',
-  'cctog',
-  'hqtab',
-  'hqgear',
-  'doncfg',
-  'donrej',
-  'arrgrp',
-  'arred',
-  'arrsend',
-  'rosterclose',
-  'gosch',
-  'gomtn',
-  'train',
-  'trainstop',
-  'trainskip',
-  'trbrief',
-  'dtab',
-  'stnhq',
-  'rf',
-  'ru',
-  'ruc',
-  'ucenter',
-  'garage',
-  'save',
-  'mgmtrun',
-  'sdprep',
-  'sdgo',
-  'hlaunch',
-  'stfilt',
-  'strep',
-  'stfocus',
-  'stloc',
-  'mapheat',
-  'mobtab',
-  'optog',
-  'opfocus',
-  'emstab',
-  'emstree',
-  'emsnode',
-  'emsunlock',
-  'emstrain',
-  'hrpol',
-  'emsevalf',
-  'emsfu',
-  'geartab',
-  'resctab',
-];
-const MAIN_CLICK_SEL = MAIN_CLICK.map((k) => '[data-' + k + ']').join(',') + ',#rs';
+/** 處理函式回傳這個值：畫面已經自己處理好，不用再重畫 */
+const CLICK_OWN = 1;
+/** 值可以是空字串的按鈕（空值也有意義） */
+const CLICK_BLANK = new Set(['emstrain', 'pubspk', 'trbrief']);
 
 /**
- * 處理局本部、統計、預防、民力、督察、存檔、特殊日、購車與人資操作
- * @param {DOMStringMap} D
- * @returns {boolean} 是否已消費該點擊事件
+ * 依按鈕的 data-* 屬性找到對應的處理函式並執行；同一顆按鈕有兩個屬性時，表裡排前面的優先
+ * @param {Record<string, (v: any, x: any, D: any) => any>} T
+ * @param {any} D 按鈕的 dataset
+ * @param {any} x 按鈕元素，或目前選取的案件
+ * @param {() => void} redraw
+ * @returns {boolean} 是否有對應的按鈕
  */
-function handleHqClick(D) {
-  if (D.cwk) {
-    councilAnswer(D.cwk, false);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.spbud) {
+function clickRun(T, D, x, redraw) {
+  const k = Object.keys(T).find((n) => D[n] || (D[n] !== undefined && CLICK_BLANK.has(n)));
+  if (!k) return false;
+  if (T[k](D[k], x, D) !== CLICK_OWN) redraw();
+  return true;
+}
+function clickRedraw() {
+  dirty();
+  ui();
+}
+
+/** 局本部、統計、預防、民力、督察、存檔、特殊日、購車與人資 @type {Record<string, (v: any, b: any, D: any) => any>} */
+const HQ_CLICK = {
+  cwk(v) {
+    councilAnswer(v, false);
+  },
+  spbud() {
     spbRequest();
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.optog) {
+  },
+  optog() {
     opinionToggle();
-    return true;
-  }
-  if (D.opfocus) {
-    const id = +D.opfocus;
-    const inc = findInc(id);
+    return CLICK_OWN;
+  },
+  opfocus(v) {
+    const inc = findInc(+v);
     if (inc) {
       selInc(inc.id);
       if (isMob()) setMobTab('detail');
     }
-    return true;
-  }
-  if (D.mobtab) {
-    setMobTab(D.mobtab);
-    return true;
-  }
-  if (D.dtab) {
-    dTab = D.dtab;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.depotx) {
+    return CLICK_OWN;
+  },
+  mobtab(v) {
+    setMobTab(v);
+    return CLICK_OWN;
+  },
+  dtab(v) {
+    dTab = v;
+  },
+  depotx() {
     const e = depotExpand();
     msg = e || '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[S.depotBuild.lv].bays + ' 個';
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.depotauto) {
-    depotAutoSet(D.depotauto);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.tctab) {
-    TC_TAB = D.tctab === 'lv' || D.tctab === 'depot' ? D.tctab : 'cert';
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.stnhq) {
+  },
+  depotauto(v) {
+    depotAutoSet(v);
+  },
+  tctab(v) {
+    TC_TAB = v === 'lv' || v === 'depot' ? v : 'cert';
+  },
+  stnhq(v) {
     // 局本部頁的「成德分隊平面圖」：成德分隊與局本部同址，地圖上點擊會開局本部
     const si = SPOT.findIndex((s) => s.kind === 'hq');
-    if (D.stnhq === 'back') {
+    if (v === 'back') {
       selStn = null;
       hqFocus();
     } else if (si >= 0) {
       sel = null;
       selU = null;
       selStn = si;
-      dirty();
-      ui();
+      clickRedraw();
     }
-    return true;
-  }
-  if (D.hqtab) {
-    const [tb, sub] = String(D.hqtab).split(':');
+    return CLICK_OWN;
+  },
+  hospv(v) {
+    // 緊急救護科的醫院量能看板：開啟該院急診平面圖
+    if (v === 'back') {
+      selHosp = null;
+      hqFocus('ems');
+      return CLICK_OWN;
+    }
+    sel = null;
+    selU = null;
+    selStn = null;
+    selHosp = +v;
+    selHospHq = true;
+  },
+  hqtab(v, b, D) {
+    const [tb, sub] = String(v).split(':');
     // 證照與 EMT-P 已移到訓練中心
     if (tb === 'train') {
       if (emsTreeOn) emsTreeClose();
       tcOpen(D.cert);
       if (isMob()) setMobTab('detail');
-      return true;
+      return CLICK_OWN;
     }
     if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
     hqTab = tb;
@@ -213,393 +107,223 @@ function handleHqClick(D) {
     if (tb === 'rescue') hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.resctab) {
-    hqRescTab = /** @type {'fleet' | 'gear'} */ (D.resctab);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emstab) {
-    hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (D.emstab);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emsevalf) {
-    hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (D.emsevalf);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.geartab) {
-    hqGearTab = /** @type {'all' | 'fire' | 'rescue' | 'ems'} */ (D.geartab);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emstree) {
-    if (D.emstree === 'open') emsTreeOpen();
-    else if (emsTreeAct(D.emstree)) return true;
-    else emsTreeClose();
-    return true;
-  }
-  if (D.emsnode) {
-    emsTreeSel = D.emsnode;
+  },
+  resctab(v) {
+    hqRescTab = /** @type {'fleet' | 'gear'} */ (v);
+  },
+  emstab(v) {
+    hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (v);
+  },
+  emsevalf(v) {
+    hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (v);
+  },
+  geartab(v) {
+    hqGearTab = /** @type {'all' | 'fire' | 'rescue' | 'ems'} */ (v);
+  },
+  emstree(v) {
+    if (v === 'open') emsTreeOpen();
+    else if (!emsTreeAct(v)) emsTreeClose();
+    return CLICK_OWN;
+  },
+  emsnode(v) {
+    emsTreeSel = v;
     emsTreeRender();
-    return true;
-  }
-  if (D.hrpol) {
-    const [k, v] = String(D.hrpol).split(':');
-    hrSetPolicy(k, v);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emstrain !== undefined) {
-    emsSkillSetTrain(Number(D.emstrain));
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emsunlock) {
-    {
-      const err = emsProtoUnlock(D.emsunlock);
-      if (err) msg = err;
-    }
+    return CLICK_OWN;
+  },
+  hrpol(v) {
+    const [k, to] = String(v).split(':');
+    hrSetPolicy(k, to);
+  },
+  emstrain(v) {
+    emsSkillSetTrain(Number(v));
+  },
+  emsunlock(v) {
+    msg = emsProtoUnlock(v) || msg;
     emsTreeRender();
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.inspsub) {
-    inspSub = D.inspsub;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.lodstart) {
-    const [id, mode] = String(D.lodstart).split(':');
+  },
+  inspsub(v) {
+    inspSub = v;
+  },
+  lodstart(v) {
+    const [id, mode] = String(v).split(':');
     lodStartInv(+id, /** @type {'int' | 'ext'} */ (mode));
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.loddec) {
-    const [id, key] = String(D.loddec).split(':');
+  },
+  loddec(v) {
+    const [id, key] = String(v).split(':');
     lodDecide(+id, key);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.inspexp) {
+  },
+  inspexp() {
     inspExport();
-    return true;
-  }
-  if (D.inspclr) {
+    return CLICK_OWN;
+  },
+  inspclr() {
     inspClear();
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.stfilt) {
-    statsFilter = D.stfilt;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.strep) {
-    statsOpenRep(+D.strep);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.stfocus) {
-    const sp = SPOT[+D.stfocus];
+  },
+  stfilt(v) {
+    statsFilter = v;
+  },
+  strep(v) {
+    statsOpenRep(+v);
+  },
+  stfocus(v) {
+    const sp = SPOT[+v];
     if (sp && sp.p) {
       if (isMob()) setMobTab('map');
       if (zoom < 14) setZoom(14);
       center({ x: sp.p[0], y: sp.p[1] });
     }
-    return true;
-  }
-  if (D.stloc) {
-    const [lx, ly] = D.stloc.split(',').map(Number);
+    return CLICK_OWN;
+  },
+  stloc(v) {
+    const [lx, ly] = v.split(',').map(Number);
     if (Number.isFinite(lx) && Number.isFinite(ly)) {
       if (isMob()) setMobTab('map');
       if (zoom < 14) setZoom(14);
       center({ x: lx, y: ly });
     }
-    return true;
-  }
-  if (D.mapheat) {
+    return CLICK_OWN;
+  },
+  mapheat() {
     mapHeatOn = !mapHeatOn;
     const zh = $('zHeat');
     if (zh) zh.classList.toggle('on', mapHeatOn);
     msg = mapHeatOn ? '地圖案件熱區與分隊負荷圖層已開啟' : '地圖案件熱區圖層已關閉';
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.fold) {
-    UI_FOLD[D.fold] = !UI_FOLD[D.fold];
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.prevsub) {
-    prevSub = D.prevsub;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civsub) {
-    civEnsure().ui.sub = D.civsub;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civsec) {
-    civEnsure().ui.sec = D.civsec;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civtr) {
-    const [secK, trK] = String(D.civtr).split(':');
-    {
-      const err = civRunTrain(secK, trK);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civact) {
-    const [secK, actK] = String(D.civact).split(':');
-    {
-      const err = civRunAct(secK, actK);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civcr) {
-    {
-      const err = civDecideCrisis(D.civcr);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civproj) {
-    {
-      const err = civRunProj(D.civproj);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civmode) {
-    {
-      const err = civChiefSetMode(D.civmode);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civres) {
-    {
-      const err = civChiefSetReserve(+D.civres);
-      if (err) msg = err;
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.civchief) {
-    if (D.civchief === 'exec') {
-      const err = civChiefExec(false);
-      if (err) msg = err;
-    } else if (D.civchief === 'crisis') {
-      civChiefToggleCrisis();
-    }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.hzdlg) {
-    const [a, b2] = D.hzdlg.split(':');
-    msg = hazDecide(+a, b2) || msg;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.fiinv) {
-    const e2 = fiInvestigate(+D.fiinv);
-    msg = e2 || '已派員前往火場勘查：' + (fiCase(+D.fiinv) || { n: '' }).n;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.fievt) {
-    msg = fiEvtDecide(D.fievt) || msg;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.fiact) {
-    const [a, b2] = D.fiact.split(':');
-    msg = fiAct(+a, b2) || msg;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.save) {
-    saveAction(D.save);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.sdprep) {
-    sdayPrep(D.sdprep);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.sdgo) {
-    const [k2, l2] = String(D.sdgo).split(':');
-    const er = sdaySchedule(k2, l2 === 'c' ? 'c' : +l2, true);
-    if (er) msg = er;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.hlaunch) {
-    const er = tacHistLaunchScenario(D.hlaunch);
-    if (er) msg = er;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.hqgear) {
-    const [gk, ik, tk] = String(D.hqgear).split(':');
+  },
+  prevsub(v) {
+    prevSub = v;
+  },
+  civsub(v) {
+    civEnsure().ui.sub = v;
+  },
+  civsec(v) {
+    civEnsure().ui.sec = v;
+  },
+  civtr(v) {
+    const [secK, trK] = String(v).split(':');
+    msg = civRunTrain(secK, trK) || msg;
+  },
+  civact(v) {
+    const [secK, actK] = String(v).split(':');
+    msg = civRunAct(secK, actK) || msg;
+  },
+  civcr(v) {
+    msg = civDecideCrisis(v) || msg;
+  },
+  civproj(v) {
+    msg = civRunProj(v) || msg;
+  },
+  civmode(v) {
+    msg = civChiefSetMode(v) || msg;
+  },
+  civres(v) {
+    msg = civChiefSetReserve(+v) || msg;
+  },
+  civchief(v) {
+    if (v === 'exec') msg = civChiefExec(false) || msg;
+    else if (v === 'crisis') civChiefToggleCrisis();
+  },
+  hzdlg(v) {
+    const [id, key] = v.split(':');
+    msg = hazDecide(+id, key) || msg;
+  },
+  fiinv(v) {
+    const e2 = fiInvestigate(+v);
+    msg = e2 || '已派員前往火場勘查：' + (fiCase(+v) || { n: '' }).n;
+  },
+  fievt(v) {
+    msg = fiEvtDecide(v) || msg;
+  },
+  fiact(v) {
+    const [id, key] = v.split(':');
+    msg = fiAct(+id, key) || msg;
+  },
+  save(v) {
+    saveAction(v);
+  },
+  sdprep(v) {
+    sdayPrep(v);
+  },
+  sdgo(v) {
+    const [k2, l2] = String(v).split(':');
+    msg = sdaySchedule(k2, l2 === 'c' ? 'c' : +l2, true) || msg;
+  },
+  hlaunch(v) {
+    msg = tacHistLaunchScenario(v) || msg;
+  },
+  hqgear(v) {
+    const [gk, ik, tk] = String(v).split(':');
     hqBuyGear(gk, ik, tk);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.doncfg) {
-    garageOpen({ mode: 'donate', donId: +D.doncfg });
-    return true;
-  }
-  if (D.donrej) {
-    econRejectDonation(+D.donrej);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.arrgrp) {
-    hqArrOpen = hqArrOpen === D.arrgrp ? '' : D.arrgrp;
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.arred) {
-    const [k, op, i] = D.arred.split('|');
+  },
+  doncfg(v) {
+    garageOpen({ mode: 'donate', donId: +v });
+    return CLICK_OWN;
+  },
+  donrej(v) {
+    econRejectDonation(+v);
+  },
+  arrgrp(v) {
+    hqArrOpen = hqArrOpen === v ? '' : v;
+  },
+  arred(v) {
+    const [k, op, i] = v.split('|');
     arrEdit(k, op, +i);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.cc) {
+  },
+  cc(v) {
     const cc = S.cc || (S.cc = { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1, t: 0 });
-    if (D.cc === 'disp' && cc.disp < 6 && S.money >= ECON.ccDispHire) {
+    if (v === 'disp' && cc.disp < 6 && S.money >= ECON.ccDispHire) {
       S.money -= ECON.ccDispHire;
       acctLog('staff', -ECON.ccDispHire);
       cc.disp++;
       cc.dispOn = 1;
       msg = '已增聘派遣員（在席 ' + cc.disp + '/6，維護費 ' + fmtMoney(ECON.ccDispUpkeep) + '/日）';
     }
-    if (D.cc === 'nurse' && cc.nurse < 2 && S.money >= ECON.ccNurseHire) {
+    if (v === 'nurse' && cc.nurse < 2 && S.money >= ECON.ccNurseHire) {
       S.money -= ECON.ccNurseHire;
       acctLog('staff', -ECON.ccNurseHire);
       cc.nurse++;
       cc.nurseOn = 1;
       msg = '已增聘分流護理師（在席 ' + cc.nurse + '/2，維護費 ' + fmtMoney(ECON.ccNurseUpkeep) + '/日）';
     }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.cctog) {
+  },
+  cctog(v) {
     const cc = S.cc;
     if (cc) {
-      if (D.cctog === 'disp') cc.dispOn = cc.dispOn ? 0 : 1;
-      if (D.cctog === 'nurse') cc.nurseOn = cc.nurseOn ? 0 : 1;
+      if (v === 'disp') cc.dispOn = cc.dispOn ? 0 : 1;
+      if (v === 'nurse') cc.nurseOn = cc.nurseOn ? 0 : 1;
     }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.mgmtrun) {
+  },
+  mgmtrun() {
     mgmtToggle();
     if (garageOn) garageRender();
     dh = '';
-    ui();
-    return true;
-  }
-  if (D.garage) {
+  },
+  garage(v) {
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
-    {
-      const [k, v] = String(D.garage).split(':');
-      if (k === 'u') garageOpen({ unitId: +v });
-      else if (k === 'tpl') garageOpen({ mode: 'tpl', cls: v || '11' });
-      else garageOpen();
-    }
-    return true;
-  }
-  if (D.syncdrill) {
-    syncDrill(D.syncdrill);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.stage) {
-    stageAct(D.stage);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.sectip) {
+    const [k, x] = String(v).split(':');
+    if (k === 'u') garageOpen({ unitId: +x });
+    else if (k === 'tpl') garageOpen({ mode: 'tpl', cls: x || '11' });
+    else garageOpen();
+    return CLICK_OWN;
+  },
+  syncdrill(v) {
+    syncDrill(v);
+  },
+  stage(v) {
+    stageAct(v);
+  },
+  sectip() {
     secTipNext();
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.pubspk !== undefined) {
-    pubSetSpk(D.pubspk);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.hrplan) {
-    const [k, v] = String(D.hrplan).split(':');
-    hrSetPlan(k, v);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.buy) {
-    const c = D.buy;
+  },
+  pubspk(v) {
+    pubSetSpk(v);
+  },
+  hrplan(v) {
+    const [k, to] = String(v).split(':');
+    hrSetPlan(k, to);
+  },
+  buy(v) {
+    const c = String(v);
     const tplExtra =
       vehSupports(c) && VEH_STORE.autoApply[c] ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c)) : 0;
     const totP = CODE[c].c + tplExtra;
@@ -617,11 +341,8 @@ function handleHqClick(D) {
         if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請至人事室送議會增員';
       }
     }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.newst) {
+  },
+  newst() {
     const nc = S.nst < SPOT.length ? econNewStationCost(S.nst) : null;
     if (nc && S.money >= nc.total) {
       S.money -= nc.total;
@@ -646,9 +367,8 @@ function handleHqClick(D) {
           ? '，並新成立 ' + nb.join('、') + '！'
           : '，每日公務預算基本額度 +' + fmtMoney(ECON.stBonus) + '。');
     }
-    dirty();
-    ui();
-    return true;
-  }
-  return false;
-}
+  },
+};
+
+/** @param {any} D @returns {boolean} 是否已消費該點擊事件 */
+const handleHqClick = (D) => clickRun(HQ_CLICK, D, null, clickRedraw);

@@ -213,7 +213,25 @@ export interface OpStateAnalysis {
   lowMed: boolean;
 }
 
+/** 一間醫院的急診現況 */
+export interface OpHospState {
+  n: string;
+  tier: string;
+  /** 急診占床率（%） */
+  ed: number;
+  /** 急救室滿床 */
+  full: boolean;
+  /** 院內交接中的救護車 */
+  here: number;
+  /** Doctor Car 出勤中 */
+  dc: boolean;
+  /** 剛有病人緊急做心導管 */
+  cath: boolean;
+}
+
 export interface OpHeadline {
+  /** 新聞點名的醫院 */
+  hosp?: string;
   tag: string;
   lv: OpNewsLevel;
   text: string;
@@ -230,6 +248,8 @@ export interface OpHeadline {
   sdayPrepPost?: 1;
   resiliencePost?: 1;
   hospBusyPost?: 1;
+  /** 依各醫院急診現況產生 */
+  hospPost?: 1;
   emsAdvPost?: 1;
   newStnPost?: 1;
   followUp?: 1;
@@ -260,6 +280,8 @@ export interface OpComment {
   quakeFlood?: 1;
   rareWorkPost?: 1;
   hospBusyPost?: 1;
+  /** 依各醫院急診現況產生 */
+  hospPost?: 1;
   emsAdvPost?: 1;
   busyCrewPost?: 1;
   newStnPost?: 1;
@@ -329,6 +351,7 @@ export interface OpGameStateLike {
     rel?: { med?: number; pol?: number };
   };
   doh?: { c?: number };
+  emsX?: { coord?: number; refLog?: Array<{ day: number; from: string; to: string }> };
   money?: number;
   pub?: { v?: number };
   hr?: { morale?: number; emtp?: string };
@@ -380,6 +403,7 @@ export interface OpRuntimeGlobals {
   sdayName?: (k: string, lv?: number) => string;
   roadNameAt?: (x: number, y: number, onHw?: boolean) => string;
   trafficHudSummary?: () => { label: string; jamCount: number; congestedPct: number } | null;
+  hospState?: () => OpHospState[];
   size?: () => void;
 }
 
@@ -397,6 +421,7 @@ export interface OpHostAdapter {
   sdayName?: (k: string, lv?: number) => string;
   roadNameAt?: (x: number, y: number, onHw?: boolean) => string;
   trafficHudSummary?: () => { label: string; jamCount: number; congestedPct: number } | null;
+  hospState?: () => OpHospState[];
   size?: () => void;
 }
 
@@ -425,6 +450,7 @@ export function opRuntime(): OpRuntimeGlobals {
     sdayName: opinionHost.sdayName || g.sdayName,
     roadNameAt: opinionHost.roadNameAt || g.roadNameAt,
     trafficHudSummary: opinionHost.trafficHudSummary || g.trafficHudSummary,
+    hospState: opinionHost.hospState || g.hospState,
     size: opinionHost.size || g.size,
   };
 }

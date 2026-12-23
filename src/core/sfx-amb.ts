@@ -28,7 +28,6 @@ export interface SfxAmbLevels {
   rain?: number;
   wind?: number;
   breath?: number;
-  phones?: number;
   desk?: number;
   fireSyn?: number;
   fireLi?: number;

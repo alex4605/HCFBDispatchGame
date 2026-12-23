@@ -3,7 +3,7 @@
 //   非火警室內現場偶爾聽到住警器沒電的「啾」聲、破壞脫困時的油壓器材（瓦礫堆改為圓盤切割機）、
 //   垂直排煙開孔的鏈鋸、救生艇船外機（移動時加速）
 // - 颱風／豪雨特殊日：各畫面都有雨聲，颱風再加風聲（分隊平面圖在室內，聲音較小）
-// - 戰略地圖（119 受理台）：尚未派遣的案件越多，其他席位的電話鈴越密；進行中的案件越多，多線對話越熱鬧
+// - 戰略地圖（119 受理台）：只有小聲的鍵盤，不放背景電話鈴與通話聲（進線提示音另由 sfxCall 播放）
 'use strict';
 /** @type {WeakMap<object, {ex: number, wk: number, t: number, saw: number}>} */
 const sirenWork = new WeakMap();
@@ -83,18 +83,8 @@ function sirenAmbTacSite(inc, B, fire) {
   if (now - w.saw < 900) out.csaw = 1;
   return out;
 }
-/** 戰略地圖（119 受理台）環境音：phones 幾支電話還沒接、desk 幾個人在通話（沒有案件時只剩小聲的鍵盤） */
-function sirenAmbMap() {
-  let pend = 0,
-    act = 0;
-  for (const i of S.inc) {
-    if (i.train) continue;
-    act++;
-    if (!S.units.some((u) => u.inc === i.id)) pend++;
-  }
-  // 第一件是局長正在看的那通（進線時已響過提示音），第二件起才有電話在旁邊響
-  return { phones: Math.min(3, Math.max(0, pend - 1)), desk: act ? Math.min(5, act) : 0.4 };
-}
+/** 戰略地圖（119 受理台）環境音：小聲的鍵盤，不隨案件數變化 */
+const sirenAmbMap = () => ({ desk: 0.4 });
 /** 把雨聲／風聲加進環境音強度（室內減半） */
 function sirenAddWx(lv, indoor) {
   const wx = sirenWx();

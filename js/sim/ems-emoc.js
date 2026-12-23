@@ -7,6 +7,7 @@
  * - 重度急救責任醫院：2 間急救室（可同時收治 2 名危急／OHCA 個案），具心導管／腦中風／重大創傷／ECPR 量能
  * - 中度急救責任醫院：1 間急救室，具一般急診／中度創傷／中風初評量能
  * - 一般級急救責任醫院：1 間急救室，以一般急診與初級處置為主
+ * zones 為急診床的分區：外科、內科、留觀區（越大間分越多區），合計等於 edBeds
  */
 const EMOC_HOSP_META = [
   {
@@ -16,6 +17,7 @@ const EMOC_HOSP_META = [
     tierShort: '重度',
     resusCap: 2,
     edBeds: 36,
+    zones: [8, 12, 8, 8],
     baseLoad: 0.56,
     phase: 0.2,
     caps: ['心導管 PCI', '腦中風', '重大創傷', 'ECPR'],
@@ -27,6 +29,7 @@ const EMOC_HOSP_META = [
     tierShort: '一般',
     resusCap: 1,
     edBeds: 12,
+    zones: [3, 3, 6],
     baseLoad: 0.4,
     phase: 1.4,
     caps: ['一般急診', '初級處置'],
@@ -38,6 +41,7 @@ const EMOC_HOSP_META = [
     tierShort: '重度',
     resusCap: 2,
     edBeds: 40,
+    zones: [10, 14, 8, 8],
     baseLoad: 0.61,
     phase: 2.3,
     caps: ['心導管 PCI', '腦中風', '重大創傷', 'ECPR'],
@@ -49,6 +53,7 @@ const EMOC_HOSP_META = [
     tierShort: '中度',
     resusCap: 1,
     edBeds: 22,
+    zones: [6, 8, 8],
     baseLoad: 0.48,
     phase: 3.1,
     caps: ['一般急診', '中度創傷', '中風初評'],
@@ -60,6 +65,7 @@ const EMOC_HOSP_META = [
     tierShort: '重度',
     resusCap: 2,
     edBeds: 38,
+    zones: [9, 13, 8, 8],
     baseLoad: 0.58,
     phase: 4.5,
     caps: ['心導管 PCI', '腦中風', '重大創傷', 'ECPR'],
@@ -71,6 +77,7 @@ const EMOC_HOSP_META = [
     tierShort: '中度',
     resusCap: 1,
     edBeds: 24,
+    zones: [6, 9, 9],
     baseLoad: 0.5,
     phase: 5.3,
     caps: ['一般急診', '中度創傷', '婦產科'],
@@ -82,11 +89,50 @@ const EMOC_HOSP_META = [
     tierShort: '精神',
     resusCap: 1,
     edBeds: 10,
+    zones: [0, 10],
     baseLoad: 0.42,
     phase: 6.1,
     caps: ['精神急診', '保護室'],
   },
 ];
+
+/** 急診分區的名稱；z 與床位、病人的分科編號相同（1 外科、0 內科、2 起為留觀區） @param {any} meta @returns {Array<{ z: number, n: string, cap: number }>} */
+function emocZones(meta) {
+  const [surg, med, ...obs] = meta.zones;
+  if (meta.tier === 'psych') return [{ z: 0, n: '觀察床', cap: med }];
+  return [
+    { z: 1, n: '急診外科', cap: surg },
+    { z: 0, n: '急診內科', cap: med },
+    ...obs.map((cap, i) => ({ z: 2 + i, n: obs.length > 1 ? '留觀' + '一二三'[i] + '區' : '留觀區', cap })),
+  ];
+}
+
+/** 各分區用了幾床：依床數比例分配，至少放得下已經送到那一區的病人；合計等於急診佔床 @param {any} meta @param {number} used @param {any[]} pts */
+function emocZoneUse(meta, used, pts) {
+  const L = emocZones(meta).map((v) => {
+    const min = pts.filter((x) =>
+      v.z > 1
+        ? x.loc === 'obs' && hospObsZone(meta, x.p) === v.z
+        : x.loc === 'ed' && (meta.tier === 'psych' || (x.p.z ? 1 : 0) === v.z),
+    ).length;
+    const w = (used * v.cap) / meta.edBeds;
+    return { ...v, min: Math.min(v.cap, min), w, used: Math.floor(w) };
+  });
+  const pick = (/** @type {(v: any) => number} */ f) => L.reduce((a, b) => (f(b) > f(a) ? b : a));
+  for (let n = used - L.reduce((a, v) => a + v.used, 0); n > 0; n--)
+    pick((v) => (v.used < v.cap ? v.w - v.used : -9)).used++;
+  for (const v of L)
+    while (v.used < v.min) {
+      const o = pick((x) => x.used - x.min);
+      if (o.used <= o.min) break;
+      o.used--;
+      v.used++;
+    }
+  return L.map(({ z, n, cap, used: u }) => ({ z, n, cap, used: u }));
+}
+
+/** 加護病房原本就住著的病人數（住院病人，不是救護車剛送來的） @param {number} idx @param {number} cap */
+const emocIcuBase = (idx, cap) => Math.round(cap * (0.35 + 0.3 * hsh(idx * 13 + (S.day || 1), 47)));
 
 /** 依座標找出最接近的醫院索引（供 EMOC 計算各院後送與交接量能，零 rng() 呼叫） */
 function emocNearestHospIdx(x, y) {
@@ -127,32 +173,40 @@ function emocSnapshot() {
 
   const inbound = list.map(() => 0);
   const inboundCrit = list.map(() => 0);
+  const txCrit = list.map(() => 0);
   const handover = list.map(() => 0);
   const handoverCrit = list.map(() => 0);
+  // 現場直接後送的車才計入占床估算；一般送醫途中的車只列入後送數，不提前占床
+  const load = list.map(() => 0);
 
   const incById = new Map();
   for (const inc of S.inc || []) incById.set(inc.id, inc);
 
   for (const u of S.units || []) {
     if (!isEmsCode(u.code)) continue;
-    if (u.st === 'tx' && u.path && u.path.length) {
+    if ((u.st === 'tx' || u.st === 'hosp') && u.path && u.path.length) {
       const last = u.path[u.path.length - 1];
       const hi = emocNearestHospIdx(last[0], last[1]);
       if (hi >= 0 && hi < list.length) {
         inbound[hi]++;
-        const inc = u.inc != null ? incById.get(u.inc) : null;
-        if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
-          inboundCrit[hi]++;
+        const inc = u.inc != null ? incById.get(u.inc) : null,
+          crit = inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)));
+        if (u.st === 'tx') {
+          load[hi] += crit ? 0.13 : 0.07;
+          if (crit) txCrit[hi]++;
         }
+        if (crit || hospCrit(u)) inboundCrit[hi]++;
       }
     } else if (u.st === 'give' || u.st === 'clean') {
       const hi = emocNearestHospIdx(u.x, u.y);
       if (hi >= 0 && hi < list.length) {
         handover[hi]++;
+        load[hi] += 0.05;
         if (u.st === 'give') {
           const inc = u.inc != null ? incById.get(u.inc) : null;
           if (inc && (isEmsCritical(inc) || (inc.pm && (inc.pm.ohca || inc.pm.als)))) {
-            handoverCrit[hi]++;
+            load[hi] += 0.06;
+            if (!(S.hospPt || []).some((p) => p.u === u.id)) handoverCrit[hi]++;
           }
         }
       }
@@ -170,13 +224,15 @@ function emocSnapshot() {
   const hospitals = list.map((h, idx) => {
     const meta = emocHospMeta(idx, h.n);
     const wave = 0.05 * Math.sin(dayFrac * Math.PI * 2 + meta.phase + (S.day || 1) * 0.7);
-    const liveLoad = inbound[idx] * 0.07 + handover[idx] * 0.05 + (inboundCrit[idx] + handoverCrit[idx]) * 0.06;
-    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + liveLoad));
+    const pts = hospPts(idx);
+    const at = (/** @type {string} */ loc) => pts.filter((x) => x.loc === loc).length;
+    const cap = HOSP_CAP[meta.tier];
+    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + load[idx]));
     const edPct = Math.round(edRatio * 100);
-    const edUsed = Math.min(meta.edBeds, Math.max(1, Math.round(meta.edBeds * edRatio)));
+    const edUsed = Math.min(meta.edBeds, Math.max(1, at('ed') + at('obs'), Math.round(meta.edBeds * edRatio)));
 
-    // 急救室占用：實際後送／交接中之危急個案 + 高峰時段背景他院轉入／自行就醫急重症
-    const liveCrit = inboundCrit[idx] + handoverCrit[idx];
+    // 急救室占用：救護車送來、還躺在急救室的病人 + 現場直接後送而預留的床 + 高峰時段自行就醫的急重症
+    const liveCrit = at('resus') + txCrit[idx] + handoverCrit[idx];
     const ambientCrit =
       edPct >= 82
         ? 1
@@ -220,9 +276,18 @@ function emocSnapshot() {
       edBeds: meta.edBeds,
       edUsed,
       edPct,
+      zones: emocZoneUse(meta, edUsed, pts),
       inbound: inbound[idx],
       inboundCrit: inboundCrit[idx],
       handover: handover[idx],
+      ct: at('ct'),
+      or: at('or'),
+      orCap: cap.or,
+      cath: at('cath'),
+      cathCap: cap.cath,
+      icu: Math.min(cap.icu, at('icu') + emocIcuBase(idx, cap.icu)),
+      icuCap: cap.icu,
+      pts,
       caps: meta.caps,
       status,
       statusLabel,

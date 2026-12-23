@@ -57,7 +57,11 @@ function emsHandoverWait(u) {
   }
   const ci = u.inc != null ? findInc(u.inc) : null;
   const down = emsCaseDownWait(ci);
-  return Math.max(4, Math.round(base * f)) + down;
+  const T = Math.max(4, Math.round(base * f)) + down;
+  hospHandStart(u, T, base * (f - 1), down);
+  hospAdmit(u, hi, T);
+  hospReviewMark(u, hi);
+  return T;
 }
 
 /** 改送目的地：醫院拒收後指定的重度級醫院 */

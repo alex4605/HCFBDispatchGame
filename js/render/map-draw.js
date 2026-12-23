@@ -145,8 +145,10 @@ function draw() {
   const hospDrawnU = new Set();
   ST_TURN_U.clear();
   gateTick();
+  hospTick();
   if (c >= 34) siteOverlay(c, x0, x1, y0, y1, hospDrawnU);
   if (c < 34) HOSP.forEach((h) => box(h.p[0], h.p[1], h.w || 1, h.h || 1, '#1a6bb8', '醫', h.n));
+  if (c < 34) hospIcons(c);
   if (c < 34)
     for (let i = 0; i < S.nst; i++) {
       const s = SPOT[i];
@@ -350,7 +352,7 @@ function draw() {
     // 整裝出動中（分隊門口倒數未完）：車還在車庫裡，跑完出勤進度環才出現在馬路上
     if (mapInGarage(u)) continue;
     const vis0 = gi || mapUnitVisual(u, c),
-      gt = gi || gateOutVis(u, vis0, c),
+      gt = gi || hospInVis(u, vis0, c) || gateOutVis(u, vis0, c),
       vis = gt || vis0;
     const cx = vis.cx,
       cy = vis.cy,

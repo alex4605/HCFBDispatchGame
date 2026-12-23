@@ -64,6 +64,37 @@ function hqGearUnifiedHTML() {
   return h;
 }
 
+/** 看板上一間醫院的手術室、心導管室、加護病房與危急病人動態 @param {any} hs */
+function hqEmocPtHTML(hs) {
+  const crit = hs.pts.filter((/** @type {any} */ x) => x.p.c);
+  let h = '';
+  if (hs.orCap)
+    h +=
+      '<div class="sub mono">手術室 ' +
+      hs.or +
+      '/' +
+      hs.orCap +
+      (hs.cathCap ? ' · 心導管室 ' + hs.cath + '/' + hs.cathCap : '') +
+      ' · 加護病房 ' +
+      hs.icu +
+      '/' +
+      hs.icuCap +
+      '</div>';
+  // 還在急救或處置中的排前面，最多三位
+  const rank = (/** @type {any} */ x) => ['resus', 'ct', 'or', 'cath', 'icu', 'ed', 'obs'].indexOf(x.loc);
+  for (const x of crit.sort((/** @type {any} */ a, /** @type {any} */ b) => rank(a) - rank(b)).slice(0, 3))
+    h +=
+      '<div class="sub">· ' +
+      hospPtName(x.p) +
+      '（' +
+      emsEsc(x.p.cs) +
+      '）：' +
+      hospLocName(x.loc, hs.tier, x.p.z) +
+      '</div>';
+  if (crit.length > 3) h += '<div class="sub">· 另有 ' + (crit.length - 3) + ' 名危急病人在院</div>';
+  return h && '<div style="margin-top:4px">' + h + '</div>';
+}
+
 /** EMOC 緊急醫療應變中心各院急診即時看板 */
 function hqEmocHTML() {
   const snap = emocSnapshot();
@@ -126,6 +157,9 @@ function hqEmocHTML() {
       '">' +
       hs.statusLabel +
       '</span>' +
+      '<button data-hospv="' +
+      hs.idx +
+      '">看急診</button>' +
       '</div>' +
       '<div class="emoc-row">' +
       '<div class="emoc-resus"><span class="sub">急救室（' +
@@ -149,8 +183,12 @@ function hqEmocHTML() {
       '%;background:' +
       barCol +
       '"></i></div>' +
+      '<div class="sub mono">' +
+      hs.zones.map((z) => z.n.replace('急診', '') + ' ' + z.used + '/' + z.cap).join(' · ') +
       '</div>' +
       '</div>' +
+      '</div>' +
+      hqEmocPtHTML(hs) +
       '<div class="emoc-ft">' +
       '<span class="sub mono">後送中 ' +
       hs.inbound +

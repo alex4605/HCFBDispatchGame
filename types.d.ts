@@ -57,6 +57,12 @@ interface Unit {
   hTo?: number;
   /** 後送個案須專科處置 */
   hcrit?: number;
+  /** 車上載的病人：病情類別與是否危急（js/sim/hosp-patients.js） */
+  hpt?: Array<{ d: string; c: number; z?: number; ecg?: number }>;
+  /** 特搜醫療組接醫師：要去的醫院、登車剩餘秒數、已上車的人來自哪一間（js/sim/med-team.js） */
+  docH?: number;
+  docT?: number;
+  docOn?: number;
   /** 血汙案件：返隊後報停清消（js/sim/ems-far.js） */
   gore?: number;
   /** 最近一次回程加油的日子 */
@@ -471,6 +477,10 @@ interface GameState {
     spk?: number;
     rum?: number;
   };
+  /** 送到醫院、還在院內的病人與動線（js/sim/hosp-patients.js） */
+  hospPt?: any[];
+  /** 病人流水號 */
+  hospPtN?: number;
   emsX?: {
     ref: number;
     refLog: Array<{ day: number; from: string; to: string; why: string }>;
@@ -981,6 +991,15 @@ interface GameState {
     at: Record<number, number>;
     meal?: Record<number, number>;
     tot: number;
+  };
+  /** 局長走訪醫院（js/ui/hosp-act.js）：各院上次聽取回饋、請飲料、探視的日子；n 為今天請了幾間 */
+  hvisit?: {
+    day: number;
+    n: number;
+    crew: number;
+    hear: Record<number, number>;
+    tea: Record<number, number>;
+    pt: Record<number, number>;
   };
   /** 局長任期與年度施政目標（js/sim/term.js） */
   term?: {
@@ -1904,8 +1923,9 @@ declare const SFX_PTT_SPEC: {
   bpQ: number;
 };
 declare function sfxCtx(): AudioContext | null;
-declare function sfxCall(lv: number, cat?: string, n?: number): void;
-declare function sfxCallNotes(one: readonly (readonly [number, number, number, number?, OscillatorType?, number?])[], n?: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
+declare function sfxCall(lv: number, cat?: string): void;
+declare function sfxRings(n: number): void;
+declare function sfxRingNotes(n: number): (readonly [number, number, number, number?, OscillatorType?, number?])[];
 declare function sfxAlert(kind?: string): void;
 declare function sfxRadio(prio?: number | boolean): void;
 declare function sfxPasskey(): void;
@@ -1957,7 +1977,6 @@ declare function sfxAmbTick(
     boat?: number;
     rain?: number;
     wind?: number;
-    phones?: number;
     desk?: number;
   } | null,
 ): void;
@@ -2208,7 +2227,7 @@ declare const OPINION: {
   collapsed: boolean;
   hist: Array<Record<string, any>>;
   viral?: Array<Record<string, any>>;
-  news?: Array<{ tag: string; lv: string; text: string }>;
+  news?: Array<{ tag: string; lv: string; text: string; hosp?: string; hospPost?: 1; hospBusyPost?: 1 }>;
   newsKey: string;
   feedKey: string;
   built: boolean;
@@ -2264,3 +2283,5 @@ declare const EMS_PROTO_TIERS: string[];
 declare const EMS_EQUIP_REQS: Record<string, import('./src/data/ems-tree').EmsEquipReq>;
 declare const EMS_PROTO_TREE: import('./src/data/ems-tree').EmsProtoNode[];
 declare const EMS_PROTO_OLD_ID: Record<string, string>;
+/** 急診俯視圖登記可以說話的人：位置（公尺）、類別、由哪一類人回話、同一組的代號 */
+type HospSay = (q: number[], tag: string, to?: string, rm?: string) => void;

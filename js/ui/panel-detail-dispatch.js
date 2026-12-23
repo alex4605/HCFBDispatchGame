@@ -410,7 +410,7 @@ function dOnScene(inc) {
             (u.volEms ? '（🦅鳳凰義消·Scoop&Run）' : u.tp ? '、EMT-P' : '、無 P')
           : '') +
         ' · ' +
-        ST[u.st][0] +
+        unitStName(u) +
         (u.jam >= 2 ? '（塞車）' : u.jam === 1 ? '（緩行）' : '') +
         (u.turn > 0 ? '（整裝）' : '') +
         '</span></span><button data-rc="' +

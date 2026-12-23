@@ -4,7 +4,7 @@
 //    - 救護／救助出勤：燈鄧登鄧・類日本救護車 Pi-Po 雙音交替（960 Hz / 770 Hz）
 //    - 火警出勤：類台鐵關門非常急促的高頻電鈴聲（每秒 16 次連續急響）
 // 3) 分隊平面圖：本分隊出勤車的警笛由近而遠漸弱
-// 4) 警笛型式依車種：救護車 Hi-Lo；雲梯車、水庫車機械式 Wail 較快；升級底盤的 11 車電子式 Wail；其他機械式 Wail
+// 4) 警笛型式依車種：救護車 Hi-Lo；雲梯車、水庫車機械式 Wail 較快；升級底盤的 11 車電子式 Wail；其他機械式 Wail；醫院的 Doctor Car 各院不同（hosp-doccar.js）
 'use strict';
 const SIREN_KEY = 'hcfb.siren';
 const SIREN_R = 32; // 戰術畫面：剩餘路程（格）小於此值才聽得到
@@ -82,6 +82,48 @@ const SIREN_TYPE = {
     lfSpread: 0.015,
     dev: 400,
     cut: 2600,
+    q: 1.1,
+  },
+  // 以下三種是醫院自己的 Doctor Car：低沉的慢速 Hi-Lo、老式慢速長鳴、短促的顫音
+  dcHilo: {
+    wave: 'triangle',
+    wave2: 'square',
+    mix: [0.7, 0.3],
+    f: 700,
+    spread: 0,
+    lfo: 'pulse',
+    hiDur: 0.7,
+    loDur: 0.7,
+    lf: 1,
+    lfSpread: 0,
+    dev: 110,
+    cut: 1900,
+    q: 0.9,
+  },
+  dcWail: {
+    wave: 'sawtooth',
+    wave2: 'triangle',
+    mix: [0.35, 0.65],
+    f: 760,
+    spread: 0,
+    lfo: 'triangle',
+    lf: 0.14,
+    lfSpread: 0,
+    dev: 300,
+    cut: 1700,
+    q: 0.8,
+  },
+  dcWarble: {
+    wave: 'square',
+    wave2: 'triangle',
+    mix: [0.45, 0.55],
+    f: 1240,
+    spread: 0,
+    lfo: 'triangle',
+    lf: 1.7,
+    lfSpread: 0,
+    dev: 210,
+    cut: 2900,
     q: 1.1,
   },
   // 分隊救護／救助出勤：Pi-Po-Pi-Po 四聲即停（960 Hz / 770 Hz 交替，每聲 0.55 秒，共 2.2 秒）
@@ -669,7 +711,9 @@ function sirenTick() {
     return;
   }
   const stnOpen = !TAC.open && selStn !== null;
-  const want = TAC.open ? (inc ? sirenWanted(inc) : []) : stnOpen ? sirenWantedStn(selStn) : sirenWantedMap();
+  const base = TAC.open ? (inc ? sirenWanted(inc) : []) : stnOpen ? sirenWantedStn(selStn) : sirenWantedMap();
+  // 醫院的 Doctor Car：分隊平面圖開著時聽不到
+  const want = stnOpen || (TAC.open && !inc) ? base : hospDcSirens(inc).concat(base).slice(0, SIREN_MAXV);
   if (!want.length && !SIREN.v.size) return;
   const ac = sirenCtx();
   if (!ac) return;

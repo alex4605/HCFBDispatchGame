@@ -1,12 +1,12 @@
 // 現場與指揮中心的持續環境音（Web Audio 即時合成，不需音檔）：
 // 指揮站無線電雜訊與通話、大量傷患現場的人群嘈雜與哭喊、住警器 T3 警報、
-// 破壞器材（油壓剪／擴張器、圓盤切割機、鏈鋸）、船外機、雨聲、颱風風聲、119 受理台（電話鈴、多線對話與鍵盤）
+// 破壞器材（油壓剪／擴張器、圓盤切割機、鏈鋸）、船外機、雨聲、颱風風聲、119 受理台的鍵盤聲
 // 聲音內容用固定種子事先烘好，只讀畫面狀態，不用模擬亂數
 import { SFX, sfxNoiseBuf, sfxReady } from './sfx';
 import { type AmbVoice, ambBake, ambRnd, loopNoise, voiceOut } from './sfx-amb-core';
 
 export type AmbKey2 =
-  'radio' | 'crowd' | 'smoke' | 'hydr' | 'rsaw' | 'csaw' | 'boat' | 'rain' | 'wind' | 'breath' | 'phones' | 'desk';
+  'radio' | 'crowd' | 'smoke' | 'hydr' | 'rsaw' | 'csaw' | 'boat' | 'rain' | 'wind' | 'breath' | 'desk';
 
 /** 二階共振器（模擬聲道共鳴峰）：每次呼叫推進一個取樣 */
 function reson(f: number, sr: number, r: number): (x: number) => number {
@@ -380,81 +380,24 @@ function makeBreath(ac: AudioContext): AmbVoice {
   s.start();
   return { src: [s], g };
 }
-/** 分軌聲部：每一軌各自循環，set 的強度 x 就是同時開幾軌（多出來的保持靜音） */
-function layered(ac: AudioContext, bufs: AudioBuffer[], out: AudioNode): Pick<AmbVoice, 'src' | 'set'> {
-  const gs: GainNode[] = [],
-    src: AudioBufferSourceNode[] = [];
-  for (const b of bufs) {
-    const s = loopNoise(ac, b),
-      g = ac.createGain();
-    g.gain.value = 0;
-    chain(s, g, out);
-    s.start();
-    gs.push(g);
-    src.push(s);
-  }
-  return {
-    src,
-    set: (c, x) => gs.forEach((g, i) => g.gain.setTargetAtTime(i < Math.floor(x) ? 1 : 0, c.currentTime, 0.25)),
-  };
-}
-// 119 受理台：還沒接的電話鈴（電子顫音，響 1 秒停 2 秒），遠近不一；強度就是幾支在響（最多 3 支）
-function makePhones(ac: AudioContext): AmbVoice {
-  const g = voiceOut(ac),
-    lp = filt(ac, 'lowpass', 3400);
-  lp.connect(g);
-  const bufs = (
-    [
-      [0.2, 0.6, 1150],
-      [1.4, 0.42, 980],
-      [2.3, 0.3, 1270],
-    ] as const
-  ).map(([off, amp, f]) =>
-    ambBake(ac, 3, (ch, sr, len) => {
-      const i0 = Math.floor(off * sr),
-        n = Math.floor(sr);
-      for (let k = 0; k < n; k++) {
-        const tri = Math.floor((k / sr) * 32) % 2 ? 1 : 1.22;
-        const e = Math.min(1, k / (sr * 0.01), (n - k) / (sr * 0.01));
-        ch[(i0 + k) % len] += Math.sin((2 * Math.PI * f * tri * k) / sr) * amp * e;
-      }
-    }),
-  );
-  return { ...layered(ac, bufs, lp), g };
-}
-// 119 受理台：鍵盤敲擊與偶爾的無線電靜噪一直有；通話聲依處理中案件數，一件就一個人在講（最多 5 人）
+// 119 受理台：只有小聲的鍵盤敲擊；電話只在進線時由 sfxCall 響一次，背景不放電話鈴與通話聲
 function makeDesk(ac: AudioContext): AmbVoice {
-  const g = voiceOut(ac),
-    lp = filt(ac, 'lowpass', 3200),
-    hp = filt(ac, 'highpass', 100);
-  chain(lp, hp, g);
-  const dur = 11,
-    rnd = ambRnd(6143);
-  const talk = [0, 1, 2, 3, 4].map((p) =>
-    ambBake(ac, dur, (ch, sr) => {
-      const f0 = p % 2 ? 210 + rnd() * 40 : 115 + rnd() * 30,
-        t0 = rnd() * 3,
-        amp = 0.18 + rnd() * 0.12;
-      speak(ch, sr, t0, 2 + rnd() * 3, rnd, f0, amp);
-      speak(ch, sr, t0 + 5.5, 2 + rnd() * 2.5, rnd, f0, amp);
-    }),
-  );
-  const keys = loopNoise(
+  const g = voiceOut(ac);
+  const dur = 11;
+  const s = loopNoise(
     ac,
     ambBake(ac, dur, (ch, sr) => {
+      const rnd = ambRnd(6143);
       // 鍵盤：一串串短促的喀喀聲
       for (let t = 0.4; t < dur - 1; t += 0.8 + rnd() * 1.6) {
         const m = 4 + Math.floor(rnd() * 10);
         for (let k = 0; k < m; k++) burst(ch, sr, t + k * (0.07 + rnd() * 0.08), 0.006, 0.35 + rnd() * 0.2, rnd);
       }
-      burst(ch, sr, 3.7, 0.12, 0.25, rnd);
-      burst(ch, sr, 8.9, 0.12, 0.25, rnd);
     }),
   );
-  chain(keys, lp);
-  keys.start();
-  const t = layered(ac, talk, lp);
-  return { src: [keys, ...t.src], g, set: t.set };
+  chain(s, filt(ac, 'lowpass', 3200), filt(ac, 'highpass', 100), g);
+  s.start();
+  return { src: [s], g };
 }
 
 export const AMB_SPEC_SCENE: Record<AmbKey2, [number, (ac: AudioContext) => AmbVoice]> = {
@@ -468,6 +411,5 @@ export const AMB_SPEC_SCENE: Record<AmbKey2, [number, (ac: AudioContext) => AmbV
   rain: [0.1, makeRain],
   wind: [0.1, makeWind],
   breath: [0.12, makeBreath],
-  phones: [0.015, makePhones],
   desk: [0.024, makeDesk],
 };

@@ -1,6 +1,7 @@
 // 路況引擎：出勤車輛的車禍風險與受限 A* 避塞改道（自 traffic.ts 拆出，只讀路況狀態）
 
-import { DIRS, densityGrid, isOutageAtCell, junctionMask, world } from './traffic';
+import { DIRS, densityGrid, junctionMask, world } from './traffic';
+import { isOutageAtCell } from './traffic-signal';
 import type { TrafficUnitLike } from './traffic-types';
 
 /** 路口號誌風險倍率（串接至 econStepCrash）：鳴笛闖紅燈與停電全暗路口風險上升，V2X EVP 綠波可完全抵消紅燈衝突 */
