@@ -20,12 +20,12 @@ function hospHandStart(u, T, ex, down) {
 
 /** 各階段：代號、圖示用字、說明、顏色、占基本時間的比例 @type {ReadonlyArray<readonly [string, string, string, string, number]>} */
 const HOSP_STAGE = [
-  ['arr', '到', '到院', '#2563a8', 0.14],
-  ['off', '送', '送病人進去', '#2563a8', 0.14],
-  ['tri', '檢', '檢傷', '#b45309', 0.16],
+  ['arr', '到', '到院', '#2563a8', 0.12],
+  ['off', '送', '送病人進去', '#2563a8', 0.18],
+  ['tri', '檢', '檢傷', '#b45309', 0.15],
   ['doc', '班', '醫師交班', '#6d4fc2', 0.28],
-  ['sign', '簽', '等簽紀錄表', '#a16207', 0.16],
-  ['end', '離', '準備離院', '#15803d', 0.12],
+  ['sign', '簽', '等簽紀錄表', '#a16207', 0.13],
+  ['end', '離', '準備離院', '#15803d', 0.14],
 ];
 /** 危急個案不停檢傷 */
 const HOSP_RUSH = /** @type {const} */ (['tri', '急', '推進急救室', '#b91c1c', 0.16]);
@@ -37,7 +37,7 @@ const HOSP_CLEAN = /** @type {const} */ (['clean', '清', '清消', '#0e7490', 1
 function hospStage(u) {
   if (u.st !== 'give') return { k: 'clean', p: 0, s: HOSP_CLEAN };
   // 讀檔後沒有紀錄：當作基本時間
-  const r = HOSP_HAND.get(u) || { T: Math.max(9, u.wait || 0), ex: 0, down: 0 };
+  const r = HOSP_HAND.get(u) || { T: Math.max(14, u.wait || 0), ex: 0, down: 0 };
   const base = r.T - r.ex - r.down;
   let el = Math.max(0, r.T - (u.wait || 0));
   for (const s of HOSP_STAGE) {

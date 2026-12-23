@@ -8,12 +8,12 @@ const civ79 = createAppSandbox({ seed: 41 }).run(`(() => {
   const g = document.createElement('canvas').getContext('2d');
   // 軍醫院官兵與民眾都有；其他醫院沒有軍人
   const n = {};
-  for (const H of HOSP) n[H.n] = ids.filter((i) => hospMilLook(hospStyle(H.n), i).mil).length;
+  for (const H of HOSP) n[H.n] = ids.filter((i) => hospPtLook(hospStyle(H.n), i).mil).length;
   const mil = HOSP.filter((H) => /軍/.test(H.n)).map((H) => H.n);
   o.two = mil.length === 2;
   o.some = mil.every((k) => n[k] > 60 && n[k] < 140);
   o.none = HOSP.every((H) => mil.includes(H.n) || n[H.n] === 0);
-  o.kid = !hospMilLook(hospStyle(mil[0]), 1, { kid: 1, mil: 1 }).mil;
+  o.kid = !hospPtLook(hospStyle(mil[0]), 1, { kid: 1, mil: 1 }).mil;
   // 同一個編號每次都長一樣，不同編號看得出差別
   o.same = ids.every((i) => JSON.stringify(civLook(i)) === JSON.stringify(civLook(i)));
   o.many = new Set(ids.map((i) => { const k = civLook(i); return [k.hs, k.coat, k.cut, k.hair].join(); })).size > 120;

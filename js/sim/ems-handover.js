@@ -33,12 +33,12 @@ function emsXHospAt(x, y) {
 }
 
 /**
- * 到院交接等待秒數：基本 9 秒 × 車載交接倍率 × 急診壅塞倍率
+ * 到院交接等待秒數：基本 14 秒 × 車載交接倍率 × 急診壅塞倍率
  * 急診使用率超過 70% 起逐步加長，滿載最多 2.6 倍；危急個案遇急救室滿床再加 0.5 倍；分流協調員讓壅塞延誤減半
  */
 function emsHandoverWait(u) {
   // 協作默契：與急診交接格式越一致，檢傷越快接手
-  const base = 9 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
+  const base = 14 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
   syncOp('er');
   let f = 1;
   const snap = emsXSnap();
@@ -57,7 +57,7 @@ function emsHandoverWait(u) {
   }
   const ci = u.inc != null ? findInc(u.inc) : null;
   const down = emsCaseDownWait(ci);
-  const T = Math.max(4, Math.round(base * f)) + down;
+  const T = Math.max(7, Math.round(base * f)) + down;
   hospHandStart(u, T, base * (f - 1), down);
   hospAdmit(u, hi, T);
   hospReviewMark(u, hi);

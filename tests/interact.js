@@ -33,5 +33,7 @@ require('./interact/25-site-art');
 require('./interact/26-hist-flow');
 require('./interact/27-map-cam');
 require('./interact/28-civ-figure');
+require('./interact/29-people-looks');
+require('./interact/30-hosp-flow');
 
 summary();

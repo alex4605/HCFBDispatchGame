@@ -2,13 +2,16 @@
 'use strict';
 
 /**
- * 躺著的身體：頭朝 +x、腳朝 -x，身長約 1.9 L；衣著與髮型見 civLook
- * @param {CanvasRenderingContext2D} g @param {number} L @param {any} k civLook 的結果
+ * 躺著的身體：頭朝 +x、腳朝 -x，身長約 1.9 L0（再乘上身高）；衣著與髮型見 civLook
+ * @param {CanvasRenderingContext2D} g @param {number} L0 @param {any} k civLook 的結果
  * @param {{ lie?: string, pale?: number, br?: number, wave?: number, gown?: string, blanket?: string, fold?: number, cast?: number, face?: number }} o
  *   lie 姿勢（supine 仰躺、side 側躺、prone 趴著）、pale 臉色蒼白、br 呼吸起伏、wave 舉手求救的擺動、gown 病人服顏色、
  *   blanket 被子顏色、fold 被子上緣位置、cast 1 為一腳打石膏露在被子外
  */
-function civLie(g, L, k, o) {
+function civLie(g, L0, k, o) {
+  // 高矮：頭的位置不變，腳往上縮；胖瘦：肩、腰與肚子的寬度
+  const L = L0 * k.ht,
+    wd = k.wd;
   const lie = o.lie || 'supine',
     skin = o.pale ? '#e9d8cd' : k.skin,
     top = o.gown || k.coat,
@@ -34,6 +37,7 @@ function civLie(g, L, k, o) {
       g.fill();
     };
   g.save();
+  g.translate(0.64 * (L0 - L), 0);
   g.lineCap = 'round';
   g.lineJoin = 'round';
   // 雙腿：仰躺微開、側躺彎曲、趴著一腳彎起；病人服露小腿
@@ -60,8 +64,8 @@ function civLie(g, L, k, o) {
     arm([0.32, 0.26, 0.12, 0.44, -0.12, 0.4]);
   } else if (lie === 'supine') arm(o.wave === undefined ? [0.32, -0.28, 0.08, -0.4, -0.14, -0.34] : [0.32, -0.28, 0.46, -0.44, 0.66 + w, -0.54 + w * 0.5]); // prettier-ignore
   // 軀幹：肩寬腰窄
-  const sh = (lie === 'side' ? 0.23 : k.fem ? 0.28 : 0.31) + br,
-    wa = lie === 'side' ? 0.17 : k.fem ? 0.2 : 0.23;
+  const sh = (lie === 'side' ? 0.23 : k.fem ? 0.28 : 0.31) * (0.5 + wd * 0.5) + br,
+    wa = Math.max(0.14, (lie === 'side' ? 0.17 : k.fem ? 0.2 : 0.23) * (wd * 2.1 - 1.1));
   g.beginPath();
   g.moveTo(L * 0.43, -L * 0.12);
   g.quadraticCurveTo(L * 0.42, -L * sh, L * 0.24, -L * sh);
@@ -98,8 +102,11 @@ function civLie(g, L, k, o) {
   if (o.blanket) {
     // 被子：上緣反折、中間一道腿的摺痕
     const f = o.fold === undefined ? 0.02 : o.fold;
+    // 被子大小跟著床，不跟著人
+    g.save();
+    g.translate(-0.64 * (L0 - L), 0);
     g.fillStyle = o.blanket;
-    scRR(g, -L * 0.95, -L * 0.36, L * (0.95 + f), L * 0.72, L * 0.07);
+    scRR(g, -L0 * 0.95, -L0 * 0.36, L0 * (0.95 + f), L0 * 0.72, L0 * 0.07);
     if (o.cast) {
       // 打石膏的腳露在外面
       g.fill();
@@ -108,17 +115,28 @@ function civLie(g, L, k, o) {
       dot(-0.95, -0.15, 0.06, 0.07, skin);
     } else g.fill();
     g.fillStyle = 'rgba(255,255,255,.5)';
-    g.fillRect(L * (f - 0.11), -L * 0.36, L * 0.11, L * 0.72);
+    g.fillRect(L0 * (f - 0.11), -L0 * 0.36, L0 * 0.11, L0 * 0.72);
     g.strokeStyle = 'rgba(15,23,42,.14)';
     g.lineWidth = L * 0.03;
     g.beginPath();
     g.moveTo(L * (f - 0.16), L * 0.02);
     g.quadraticCurveTo(-L * 0.5, L * (lie === 'side' ? 0.2 : 0.05), -L * 0.88, 0);
     g.stroke();
+    if (wd > 1.1) {
+      // 被子下的肚子
+      g.fillStyle = 'rgba(15,23,42,.07)';
+      g.beginPath();
+      g.ellipse(L * (f - 0.24), 0, L * 0.16, L * 0.26, 0, 0, TAU);
+      g.fill();
+    }
+    g.restore();
   }
   // 頭：仰躺看得到臉（閉眼、嘴），側躺與趴著多半是頭髮
   const hx = 0.64;
-  if (k.hs === 'long' || k.hs === 'bob') dot(hx + 0.08, 0, 0.21, 0.27, k.hair);
+  if (CIV_EARLESS.has(k.hs)) dot(hx + 0.08, 0, 0.21, k.hs === 'long' || k.hs === 'half' ? 0.28 : 0.25, k.hair);
+  else if (k.hs === 'braid' || k.hs === 'high')
+    limb([hx + 0.1, -0.08, hx + 0.2, -0.24, hx + 0.04, -0.34], 0.09, k.hair);
+  else if (k.hs === 'twin') for (const s of [-1, 1]) limb([hx + 0.06, s * 0.16, hx + 0.02, s * 0.33], 0.1, k.hair);
   else if (k.hs === 'pony') limb([hx + 0.12, 0.08, hx + 0.24, 0.24], 0.1, k.hair);
   else if (k.hs === 'bun') dot(hx + 0.23, 0, 0.09, 0.1, k.hair);
   dot(0.45, 0, 0.09, 0.08, skin);
@@ -129,7 +147,7 @@ function civLie(g, L, k, o) {
     const sy = lie === 'side' ? 0.05 : 0;
     dot(hx + 0.05, -sy, 0.2, 0.2, k.hair);
     dot(hx - 0.02, sy, 0.17, 0.165, skin);
-    if (k.hs === 'buzz' || k.hs === 'bald') dot(hx + 0.06, sy, 0.13, 0.15, skin);
+    if (k.hs === 'buzz' || k.hs === 'bald' || k.hs === 'balding') dot(hx + 0.06, sy, 0.13, 0.15, skin);
     if (lie === 'supine') {
       limb([hx + 0.02, -0.1, hx + 0.02, -0.05], 0.025, 'rgba(41,28,20,.8)');
       limb([hx + 0.02, 0.05, hx + 0.02, 0.1], 0.025, 'rgba(41,28,20,.8)');

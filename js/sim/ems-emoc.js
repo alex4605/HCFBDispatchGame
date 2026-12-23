@@ -320,12 +320,16 @@ function emocSnapshot() {
   const hospitals = list.map((h, idx) => {
     const meta = emocHospMeta(idx, h.n);
     const wave = 0.05 * Math.sin(dayFrac * Math.PI * 2 + meta.phase + (S.day || 1) * 0.7);
-    const pts = hospPts(idx);
+    const pts = hospPts(idx),
+      vis = hospVisitBeds(idx, meta); // 自行就醫、民間轉院與部隊送來的
     const at = (/** @type {string} */ loc) => pts.filter((x) => x.loc === loc).length;
     const cap = HOSP_CAP[meta.tier];
-    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + load[idx]));
+    const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + load[idx] + (vis.length - hospVisitAvg(meta)) / meta.edBeds)); // prettier-ignore
     const edPct = Math.round(edRatio * 100);
-    const edUsed = Math.min(meta.edBeds, Math.max(1, at('ed') + at('obs'), Math.round(meta.edBeds * edRatio)));
+    const edUsed = Math.min(
+      meta.edBeds,
+      Math.max(1, at('ed') + at('obs') + vis.length, Math.round(meta.edBeds * edRatio)),
+    );
 
     // 急救室占用：救護車送來、還躺在急救室的病人 + 現場直接後送而預留的床 + 高峰時段自行就醫的急重症
     const liveCrit = at('resus') + txCrit[idx] + handoverCrit[idx];
@@ -372,7 +376,7 @@ function emocSnapshot() {
       edBeds: meta.edBeds,
       edUsed,
       edPct,
-      zones: emocZoneUse(meta, edUsed, pts),
+      zones: emocZoneUse(meta, edUsed, [...pts, ...vis]),
       inbound: inbound[idx],
       inboundCrit: inboundCrit[idx],
       handover: handover[idx],

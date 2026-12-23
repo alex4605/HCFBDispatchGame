@@ -21,7 +21,7 @@ const hosp109 = createAppSandbox({ seed: 12 }).run(`(() => {
     (at[s.k] = at[s.k] || []).push([p.x, p.y]);
   }
   o.seq = seq.join() === 'arr,off,tri,doc,sign,end';
-  o.jam = Math.abs(at.tri.length * 0.1 - 9.6) < 0.3 && Math.abs(at.off.length * 0.1 - 1.4) < 0.3;
+  o.jam = Math.abs(at.tri.length * 0.1 - 9.6) < 0.3 && Math.abs(at.off.length * 0.1 - 1.8) < 0.3;
   o.move = at.tri.every((p) => p[0] === L0.slots[0]) && at.sign.every((p) => p[0] === L0.bayX);
   // 前車還在檢傷：後車停後面一格；前車移走後，新來的車可以停進同一格
   u.wait = 12;

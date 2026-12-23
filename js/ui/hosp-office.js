@@ -31,11 +31,11 @@ function hospOffice(G, Q, hi, t) {
     G.staff(cx, y + 1.45, -Math.PI / 2, i % 2 ? 'nurse' : i ? 'scrub' : 'doc', hi * 5 + i + 2, { pose: 'hands' });
     out.duty.push([cx, y + 1.45]);
   }
-  // 靠牆的出勤背包架：DMAT 包、特搜醫療組包（被接走時跟著出門）
+  // 靠牆的出勤背包架：DMAT 包、特搜醫療組包（被接走時跟著出門）；榮總不跟特搜，軍醫院兩種都沒有（野戰外科裝備在手術室旁）
   const bx = x + 2.1;
-  G.R(bx - 0.1, y + h - 0.95, 3.25, 0.95, '#8b7355');
-  hospBag(G, bx, y + h - 0.88, '#1d4ed8', 'DMAT');
-  if (!S.units.some((u) => u.docOn === hi || (u.docH === hi && u.docT > 0))) hospBag(G, bx + 1.75, y + h - 0.88, '#0f766e', '特搜'); // prettier-ignore
+  if (!G.st.mil) G.R(bx - 0.1, y + h - 0.95, 3.25, 0.95, '#8b7355');
+  if (!G.st.mil) hospBag(G, bx, y + h - 0.88, '#1d4ed8', 'DMAT');
+  if (medPartner(HOSP[hi].n) && !S.units.some((u) => u.docOn === hi || (u.docH === hi && u.docT > 0))) hospBag(G, bx + 1.75, y + h - 0.88, '#0f766e', '特搜'); // prettier-ignore
   if (ow > 5) {
     // 小圓桌、便當與咖啡機；一位護理師在兩者之間來回
     const tx = x + ow * 0.45;

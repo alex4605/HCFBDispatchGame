@@ -4,13 +4,16 @@
 /** 躺在這張床的人的編號（決定外觀） @param {{ x: number, y: number }} b */
 const hospBedId = (b) => Math.floor(b.x * 7 + b.y * 3);
 
-/** 病床（頭朝牆）；有人時躺著病人，旁邊吊點滴 @param {any} G @param {any} b @param {{ c: number } | false | undefined} on */
+/** 這張床上的人的編號：知道是哪位病人就用他的編號，走路、躺床與推走時是同一個人 @param {any} b @param {any} on */
+const hospBedWho = (b, on) => (on && on.id !== undefined ? on.id : hospBedId(b));
+
+/** 病床（頭朝牆）；有人時躺著病人，旁邊吊點滴 @param {any} G @param {any} b @param {{ c: number, id?: number } | false | undefined} on */
 function hospBed(G, b, on) {
   G.R(b.x, b.y, b.w, b.h, '#94a3b8');
   G.R(b.x + 0.12, b.y + 0.12, b.w - 0.24, b.h - 0.24, '#f1f5f9');
   G.R(b.x + 0.3, b.up ? b.y + 0.2 : b.y + b.h - 0.75, b.w - 0.6, 0.55, '#dbe4ee');
   if (!on) return;
-  const id = hospBedId(b);
+  const id = hospBedWho(b, on);
   hospMilKit(G, b, id);
   hospPatient(G, { x: b.x + b.w / 2, y: b.y + b.h / 2, a: b.up ? Math.PI / 2 : -Math.PI / 2 }, !!on.c, id);
   // 點滴架
@@ -39,7 +42,7 @@ const HOSP_PT_GOWN = ['#b4cee6', '#cddcc2', '#dfcbdd', '#e4d8b6'];
  */
 function hospPatient(G, s, crit, id = 0, own = 0) {
   const g = G.g,
-    k = civLook(id, hospMilLook(G.st, id)),
+    k = civLook(id + G.st.sd * 13, hospBedLook(G.st, id)),
     n = Math.floor(hsh(id + 1, 95) * 12),
     L = 6.8;
   G.at(s.x, s.y, s.a + Math.PI, 0.15, () => {
@@ -78,9 +81,14 @@ function hospPatient(G, s, crit, id = 0, own = 0) {
   });
 }
 
-/** 病床邊的軍靴與小帽：官兵的東西擺得整整齊齊 @param {any} G @param {any} b @param {number} id */
+/** 病床邊的東西：官兵的軍靴與小帽、榮民的帽子與拐杖 @param {any} G @param {any} b @param {number} id */
 function hospMilKit(G, b, id) {
-  const m = CIV_MIL[hospMilLook(G.st, id).mil];
+  const p = hospBedLook(G.st, id),
+    m = CIV_MIL[p.mil];
+  if (p.vet) {
+    G.R(b.x - 0.24, b.y + 0.7, 0.07, 1.3, '#78350f');
+    G.R(b.x - 0.3, b.up ? b.y + 0.3 : b.y + b.h - 0.6, 0.26, 0.26, CIV_VET.cap);
+  }
   if (!m) return;
   const y = b.up ? b.y + b.h - 0.55 : b.y + 0.15;
   G.R(b.x - 0.27, y, 0.2, 0.42, '#14110f');
@@ -114,14 +122,21 @@ function hospNurseDesk(G, Q) {
   G.T('護理站', x + w / 2, k === 'u' ? y + h - 0.2 : y - 0.55, 0.9, '#334155');
 }
 
-/** 留觀床的床邊：小櫃子；有些床有家屬坐著陪 @param {any} G @param {any} b @param {boolean} on */
+/** 留觀床的床邊：小櫃子；有些床有家屬坐著陪 @param {any} G @param {any} b @param {any} on 床上的人 */
 function hospObsSide(G, b, on) {
   const y = b.up ? b.y + 0.9 : b.y + 1;
   G.R(b.x + b.w + 0.06, y, 0.34, 0.5, '#c9b18c');
   const n = Math.floor(b.x * 5 + b.y * 3),
     k = on && hospKinAt(b);
-  if (k) G.civ(k[0], k[1], Math.PI, n + 40, { crouch: 1, arms: ['lap', 'phone', 'hands'][n % 3], cap: n % 2 });
+  if (!k) return;
+  // 官兵住院：陪在旁邊的常是衛勤兵
+  const m = hospMedicBy(G.st, hospBedWho(b, on));
+  if (m) G.civ(k[0], k[1], Math.PI, n + 40, { mil: m, medic: 1, cap: 0, arms: 'hands' });
+  else G.civ(k[0], k[1], Math.PI, n + 40, { crouch: 1, arms: ['lap', 'phone', 'hands'][n % 3], prop: n % 3 === 1 ? 'phone' : '', cap: n % 2 }); // prettier-ignore
 }
+
+/** 陪這一床病人的衛勤兵是哪個軍種；沒有回傳空字串 @param {HospStyle} st @param {number} id 病人的編號 */
+const hospMedicBy = (st, id) => (hsh(id, 89) < 0.6 ? hospBedLook(st, id).mil : '');
 
 /** 病房門口牆：靠走道那一側留門 @param {any} G @param {number} x @param {number} y @param {number} w @param {number} gap 門寬（靠右） */
 const hospDoorWall = (G, x, y, w, gap) => G.R(x, y, w - gap, 0.2, G.st.wall);
@@ -142,7 +157,7 @@ function hospAuxRoom(G, Q) {
   G.T(Q.psy ? '治療室' : '清創室', x + w / 2, y - 0.55, 0.9, '#475569');
 }
 
-/** 急救室（精神專科為保護室）：左側留給救護推床，右牆是落地式超音波、電擊器急救車、監視器與呼吸器 @param {any} G @param {any} Q @param {Map<any, { c: number } | false>} occ @param {number} t */
+/** 急救室（精神專科為保護室）：左側留給救護推床，右牆是落地式超音波、電擊器急救車、監視器與呼吸器 @param {any} G @param {any} Q @param {Map<any, { c: number, id?: number } | false>} occ @param {number} t */
 function hospResus(G, Q, occ, t) {
   const y = Q.yB,
     n = Q.psy ? '保護室' : '急救室';
@@ -186,7 +201,7 @@ function hospResus(G, Q, occ, t) {
 /** 各分區的地色與字色，依分區編號（0 內科、1 外科、2 起留觀） */
 const HOSP_ZONE_COL = [['#2b5c8a', 'rgba(43,92,138,.07)'], ['#9a5b1f', 'rgba(200,120,40,.10)'], ['#2f7a5b', 'rgba(47,122,91,.12)'], ['#7a4a9a', 'rgba(122,74,154,.10)']]; // prettier-ignore
 
-/** 各排病床、隔簾、走道與分區標示；沒有床的位置停推車 @param {any} G @param {any} L @param {any} Q @param {Map<any, { c: number } | false>} occ */
+/** 各排病床、隔簾、走道與分區標示；沒有床的位置停推車 @param {any} G @param {any} L @param {any} Q @param {Map<any, { c: number, id?: number } | false>} occ */
 function hospBeds(G, L, Q, occ) {
   const x0 = L.hall.x;
   Q.rows.forEach((/** @type {any} */ v, /** @type {number} */ r) => {
@@ -210,7 +225,7 @@ function hospBeds(G, L, Q, occ) {
     G.R(b.x - 0.36, b.y - 0.15, 2.33, b.h + 0.3, HOSP_ZONE_COL[b.z][1]);
     G.R(b.x - 0.42, b.y, 0.12, b.h, G.st.cur);
     hospBed(G, b, occ.get(b));
-    if (b.z > 1) hospObsSide(G, b, !!occ.get(b));
+    if (b.z > 1) hospObsSide(G, b, occ.get(b));
   }
   Q.carts.forEach((/** @type {any} */ b, /** @type {number} */ i) => {
     const k = i % 3;
@@ -219,14 +234,15 @@ function hospBeds(G, L, Q, occ) {
   });
 }
 
-/** 急診：候診、檢傷、急救室、病床與護理站 @param {any} G @param {any} L @param {any} E @param {any} Q @param {Map<any, { c: number } | false>} occ 各床是誰 @param {number} t */
+/** 急診：候診、檢傷、急救室、病床與護理站 @param {any} G @param {any} L @param {any} E @param {any} Q @param {Map<any, { c: number, id?: number } | false>} occ 各床是誰 @param {number} t */
 function hospHall(G, L, E, Q, occ, t) {
   const h = L.hall,
     { wall, floor, aisle } = G.st;
   G.R(h.x - 0.35, h.y - 0.35, h.w + 0.7, h.h + 0.7, wall);
   G.R(h.x, h.y, h.w, h.h, floor);
   G.R(h.x, L.walk - 1, h.w, 2, aisle);
-  G.R(L.ex - 0.8, L.walk - 1, 1.65, h.y + h.h - L.walk - 5, aisle);
+  G.R(L.ex - 0.8, L.walk - 1, 1.65, h.y + h.h - L.walk + 1, aisle);
+  hospLift(G, L);
   hospHallDeco(G, L, Q);
   // 自動門（精神專科是鐵門，見 hospPsyGate）
   if (!Q.psy) G.R(L.door - 1.6, h.y - 0.4, 3.2, 0.5, '#7dd3fc');

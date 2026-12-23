@@ -116,7 +116,7 @@ function hospvPlanNew(E) {
       laneOut: 7.6,
       walk,
     },
-    Q: { psy, rw, rh, yB, resus, beds, zones, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
+    Q: { st0: style, psy, rw, rh, yB, resus, beds, zones, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
     H: bottom + 0.6,
   };
 }
