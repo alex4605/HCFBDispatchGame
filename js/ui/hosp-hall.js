@@ -1,13 +1,17 @@
 // 急診大廳：候診、檢傷、急救室、觀察床與護理站，以及床、推床與躺著的病人（右欄急診俯視圖）
 'use strict';
 
+/** 躺在這張床的人的編號（決定外觀） @param {{ x: number, y: number }} b */
+const hospBedId = (b) => Math.floor(b.x * 7 + b.y * 3);
+
 /** 病床（頭朝牆）；有人時躺著病人，旁邊吊點滴 @param {any} G @param {any} b @param {{ c: number } | false | undefined} on */
 function hospBed(G, b, on) {
   G.R(b.x, b.y, b.w, b.h, '#94a3b8');
   G.R(b.x + 0.12, b.y + 0.12, b.w - 0.24, b.h - 0.24, '#f1f5f9');
   G.R(b.x + 0.3, b.up ? b.y + 0.2 : b.y + b.h - 0.75, b.w - 0.6, 0.55, '#dbe4ee');
   if (!on) return;
-  const id = Math.floor(b.x * 7 + b.y * 3);
+  const id = hospBedId(b);
+  hospMilKit(G, b, id);
   hospPatient(G, { x: b.x + b.w / 2, y: b.y + b.h / 2, a: b.up ? Math.PI / 2 : -Math.PI / 2 }, !!on.c, id);
   // 點滴架
   const y = b.up ? b.y + 0.35 : b.y + b.h - 0.6;
@@ -15,8 +19,8 @@ function hospBed(G, b, on) {
   G.R(b.x + b.w + 0.12, y + 0.04, 0.18, 0.18, on.c ? '#fca5a5' : '#e0f2fe');
 }
 
-/** 推床或醫院的床（a 為腳的方向） @param {any} G @param {{ x: number, y: number, a: number, pat: any }} s @param {boolean} crit @param {string} [body] 床架顏色 */
-function hospCot(G, s, crit, body = '#64748b') {
+/** 推床或醫院的床（a 為腳的方向） @param {any} G @param {{ x: number, y: number, a: number, pat: any }} s @param {boolean} crit @param {string} [body] 床架顏色 @param {number} [id] 病人的編號 */
+function hospCot(G, s, crit, body = '#64748b', id = 0) {
   const g = G.g;
   G.at(s.x, s.y, s.a, 1, () => {
     g.fillStyle = body;
@@ -24,52 +28,63 @@ function hospCot(G, s, crit, body = '#64748b') {
     g.fillStyle = s.pat ? '#f8fafc' : '#cbd5e1';
     g.fillRect(-0.95, -0.32, 1.9, 0.64);
   });
-  if (s.pat) hospPatient(G, s, crit);
+  if (s.pat) hospPatient(G, s, crit, id, 1);
 }
 
-const HOSP_PT_GOWN = ['#a9c4dd', '#c5d6b8', '#d8c3d6', '#d9cba6'];
-const HOSP_PT_HAIR = ['#3b2f2a', '#8b8f94', '#1c1917', '#d1d5db', '#51372a'];
+const HOSP_PT_GOWN = ['#b4cee6', '#cddcc2', '#dfcbdd', '#e4d8b6'];
 
-/** 躺著的病人：頭、肩膀、手臂，腰部以下蓋被子；危急的戴氧氣面罩、貼電擊貼片 @param {any} G @param {{ x: number, y: number, a: number }} s @param {boolean} crit @param {number} [id] */
-function hospPatient(G, s, crit, id = 0) {
+/**
+ * 躺著的病人（a 為腳的方向）：外觀由編號決定；床上的人換了病人服，剛送來的還穿自己的衣服。危急的戴氧氣面罩、貼電擊貼片
+ * @param {any} G @param {{ x: number, y: number, a: number }} s @param {boolean} crit @param {number} [id] @param {number} [own] 1 為穿自己的衣服
+ */
+function hospPatient(G, s, crit, id = 0, own = 0) {
   const g = G.g,
-    skin = '#d9a77f',
-    dot = (
-      /** @type {number} */ x,
-      /** @type {number} */ y,
-      /** @type {number} */ rx,
-      /** @type {number} */ ry,
-      /** @type {string} */ col,
-    ) => {
-      g.fillStyle = col;
-      g.beginPath();
-      g.ellipse(x, y, rx, ry, 0, 0, TAU);
-      g.fill();
-    };
-  G.at(s.x, s.y, s.a, 1, () => {
-    // 呼吸起伏
-    const br = Math.sin(G.t * (crit ? 3.2 : 1.7) + id) * 0.012;
-    dot(-0.24, 0, 0.27, 0.36 + br, HOSP_PT_GOWN[id % HOSP_PT_GOWN.length]);
-    for (const d of [-1, 1]) {
-      dot(-0.12, d * 0.36, 0.27, 0.085, skin);
-      dot(0.17, d * 0.32, 0.09, 0.08, skin);
-    }
+    k = civLook(id, hospMilLook(G.st, id)),
+    n = Math.floor(hsh(id + 1, 95) * 12),
+    L = 6.8;
+  G.at(s.x, s.y, s.a + Math.PI, 0.15, () => {
+    const R = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ c) => { g.fillStyle = c; g.fillRect(x * L, y * L, w * L, h * L); }; // prettier-ignore
+    civLie(g, L, k, {
+      lie: !crit && n < 3 ? 'side' : 'supine',
+      pale: crit ? 1 : 0,
+      br: Math.sin(G.t * (crit ? 3.2 : 1.7) + id) * 0.012,
+      // 官兵在床上穿軍綠或深藍的內衣
+      gown: own ? undefined : k.mil ? k.mil.tee : HOSP_PT_GOWN[k.sd % HOSP_PT_GOWN.length],
+      blanket: crit ? '#f3b4ae' : G.st.sheet,
+      fold: crit ? -0.16 : [0.02, 0.1, -0.08][n % 3],
+      cast: !crit && n === 7 ? 1 : 0,
+    });
     if (crit) {
-      g.fillStyle = '#f8fafc';
-      g.fillRect(-0.36, 0.06, 0.16, 0.12);
-      g.fillRect(-0.14, -0.2, 0.16, 0.12);
+      // 電擊貼片與導線、氧氣面罩
+      R(0.24, -0.2, 0.13, 0.15, '#f8fafc');
+      R(0.0, 0.08, 0.13, 0.15, '#f8fafc');
+      g.strokeStyle = '#64748b';
+      g.lineWidth = L * 0.025;
+      g.beginPath();
+      g.moveTo(L * 0.3, -L * 0.2);
+      g.quadraticCurveTo(L * 0.2, -L * 0.5, -L * 0.1, -L * 0.5);
+      g.stroke();
+      g.fillStyle = 'rgba(186,230,253,.92)';
+      g.beginPath();
+      g.ellipse(L * 0.55, 0, L * 0.1, L * 0.1, 0, 0, TAU);
+      g.fill();
+      return;
     }
-    g.fillStyle = crit ? '#f3b4ae' : G.st.sheet;
-    g.fillRect(0.06, -0.34, 0.86, 0.68);
-    g.fillStyle = 'rgba(255,255,255,.55)';
-    g.fillRect(0.06, -0.34, 0.12, 0.68);
-    // 被子下的雙腿
-    g.fillStyle = 'rgba(15,23,42,.1)';
-    g.fillRect(0.24, -0.02, 0.62, 0.04);
-    dot(-0.7, 0, 0.23, 0.22, HOSP_PT_HAIR[id % HOSP_PT_HAIR.length]);
-    dot(-0.64, 0, 0.18, 0.17, skin);
-    if (crit) dot(-0.56, 0, 0.09, 0.1, 'rgba(186,230,253,.95)');
+    if (n === 8 || n === 9) R(0.7, -0.17, 0.08, 0.34, '#f8fafc'); // 頭上包紗布
+    if (n === 4 || n === 5) R(0.545, -0.16, 0.03, 0.32, '#7dd3fc'); // 鼻導管
+    if (n === 10) R(0.02, 0.0, 0.16, 0.1, '#0f172a'); // 拿著手機
+    // 手背的點滴貼布
+    if (!own && n > 2) R(-0.18, -0.38, 0.08, 0.07, '#fefce8');
   });
+}
+
+/** 病床邊的軍靴與小帽：官兵的東西擺得整整齊齊 @param {any} G @param {any} b @param {number} id */
+function hospMilKit(G, b, id) {
+  const m = CIV_MIL[hospMilLook(G.st, id).mil];
+  if (!m) return;
+  const y = b.up ? b.y + b.h - 0.55 : b.y + 0.15;
+  G.R(b.x - 0.27, y, 0.2, 0.42, '#14110f');
+  G.R(b.x - 0.27, b.up ? y - 0.36 : y + 0.52, 0.22, 0.26, m.cap);
 }
 
 /** 護理站：左端是簽紀錄表的位置；各院樣式不同 @param {any} G @param {any} Q */
@@ -105,12 +120,8 @@ function hospObsSide(G, b, on) {
   G.R(b.x + b.w + 0.06, y, 0.34, 0.5, '#c9b18c');
   const n = Math.floor(b.x * 5 + b.y * 3),
     k = on && hospKinAt(b);
-  if (k)
-    G.man(k[0], k[1], Math.PI, HOSP_KIN[n % HOSP_KIN.length], HOSP_PT_HAIR[n % HOSP_PT_HAIR.length], 'sit'); // prettier-ignore
+  if (k) G.civ(k[0], k[1], Math.PI, n + 40, { crouch: 1, arms: ['lap', 'phone', 'hands'][n % 3], cap: n % 2 });
 }
-
-/** 家屬的衣服 */
-const HOSP_KIN = ['#7c5a4a', '#4d7c5b', '#475569', '#8a5a83', '#a16207'];
 
 /** 病房門口牆：靠走道那一側留門 @param {any} G @param {number} x @param {number} y @param {number} w @param {number} gap 門寬（靠右） */
 const hospDoorWall = (G, x, y, w, gap) => G.R(x, y, w - gap, 0.2, G.st.wall);
@@ -225,8 +236,11 @@ function hospHall(G, L, E, Q, occ, t) {
     const x = h.x + 3.2 + (i % nc),
       y = h.y + 0.5 + Math.floor(i / nc) * 1.4;
     G.R(x, y, 0.72, 0.7, G.st.seat);
-    if (hsh(i * 7 + E.edBeds, 17) < E.edPct / 110)
-      G.man(x + 0.36, y + 0.4, Math.PI / 2, ['#475569', '#7c5a4a', '#4d7c5b'][i % 3], '#3b2f2a', 'sit');
+    if (hsh(i * 7 + E.edBeds, 17) < E.edPct / 110) {
+      const n = i * 5 + E.idx * 11,
+        q = Math.floor(hsh(n, 96) * 8);
+      G.civ(x + 0.36, y + 0.4, Math.PI / 2, n, { crouch: 1, kid: q === 7, sick: ['mask', 'sling', 'head'][q] || '', arms: ['lap', 'lap', 'headhold', 'belly', 'phone', 'phone', 'lap', 'lap'][q], prop: q === 4 || q === 5 ? 'phone' : '' }); // prettier-ignore
+    }
   }
   // 檢傷站
   const dk = Q.desk;

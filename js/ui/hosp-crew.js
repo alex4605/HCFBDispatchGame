@@ -168,9 +168,9 @@ function hospPorterBack(C, q) {
 /** 畫出一組：救護推床、醫院的床、病人、組員與院內人員 @param {any} G @param {any} u @param {any} w */
 function hospCrewDraw(G, u, w) {
   const crit = hospCrit(u);
-  if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd');
-  if (w.st) hospCot(G, w.st, crit);
-  if (w.pat) hospPatient(G, w.pat, crit);
+  if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd', u.id);
+  if (w.st) hospCot(G, w.st, crit, undefined, u.id);
+  if (w.pat) hospPatient(G, w.pat, crit, u.id, 1);
   if (w.ecg) hospEcgOn(G, w.ecg);
   for (const s of w.staff) G.staff(...s);
   w.man.forEach((/** @type {any} */ q, /** @type {number} */ i) => {

@@ -38,6 +38,9 @@ function hospvPen(g, m, t, st) {
     fig: (x, y, a, fn) => at(x, y, a, k, () => fn(g, 3.1, t)),
     staff: (x, y, a, role, id, o) => at(x, y, a, k, () => hospStaffBody(g, 3.1, role, id, { t, st, ...o })),
     man: (x, y, a, body, head, it = '') => at(x, y, 0, k, () => tacStnMan(g, 0, 0, a, body, head, it, t)),
+    /** 民眾：外觀由編號決定；軍醫院有一部分是沒穿裝備的軍人（mil: 0 為一定是民眾、1 為一定是軍人） */
+    civ: (x, y, a, id, o = {}) =>
+      at(x, y, a, k, () => tacCivFig(g, 3.1, { seed: id, T: t, ...o, ...hospMilLook(st, id, o) })),
   };
 }
 
@@ -253,9 +256,17 @@ function drawHospView() {
   for (const q of of.dc) say(q, 'dcar');
   // 候診區兩位會聊天的病人
   const wait = [[L.hall.x + 3.6, L.hall.y + 5], [L.hall.x + 5, L.hall.y + 5]]; // prettier-ignore
+  // 軍醫院有些時段是兩位來看診的官兵在聊天
+  const slot = Math.floor(S.t / (DAY_LEN / 6)) + hi * 5,
+    mil = P.st.mil && hsh(slot, 97) < 0.6 ? P.st.mil : '';
   wait.forEach((q, i) => {
-    G.man(q[0], q[1], Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
-    say(q, 'wait');
+    G.civ(q[0], q[1], Math.PI / 2 + (i ? 0.35 : -0.35), slot * 2 + i, {
+      mil: mil ? 1 : 0,
+      kid: 0,
+      sick: ['', 'mask', 'sling'][(slot + i) % 3],
+      cap: 0,
+    });
+    say(q, mil === 'navy' ? 'milNavy' : mil ? 'milArmy' : 'wait');
   });
   const boss = hospBossDraw(G, L, Q, hi, t);
   if (boss) revs.push(boss);

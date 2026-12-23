@@ -72,7 +72,7 @@ const HOSPV_ROOM_ART = {
       G.R(bx - 0.28, y + 0.3, 0.08, 2.8, G.st.cur);
       if (!use || (i + E.idx) % 2) continue;
       G.R(bx + 0.35, y + 3.05, 0.65, 0.5, G.st.seat);
-      G.man(bx + 0.67, y + 3.3, -Math.PI / 2, HOSP_KIN[(i + E.idx) % HOSP_KIN.length], HOSP_PT_HAIR[i % HOSP_PT_HAIR.length], 'sit'); // prettier-ignore
+      G.civ(bx + 0.67, y + 3.3, -Math.PI / 2, i + E.idx * 3 + 60, { crouch: 1, arms: 'hands' });
       r.say([bx + 0.67, y + 3.3], 'icuKin');
     }
     // 巡床的護理師，與坐在中央監視台的護理師
@@ -86,7 +86,7 @@ const HOSPV_ROOM_ART = {
   },
   // 靠牆藥櫃、冰箱與發藥櫃檯；右下角是美沙東給藥窗口，喝完才離開
   藥局(G, r) {
-    const { x, y, w, t } = r,
+    const { x, y, w, t, E } = r,
       cx = x + w * 0.56,
       col = ['#86b6a4', '#d9b26a', '#b9a3cf', '#e2e8f0'];
     const n = Math.floor((w * 0.56 - 0.5) / 0.62);
@@ -108,7 +108,7 @@ const HOSPV_ROOM_ART = {
     r.say([cx - 0.65, y + 1.6], 'pharm', 'pharmC', 'ph');
     const q = Math.sin(t * 0.35);
     G.staff(x + 1.9 + (q + 1) * 0.3, y + 1.35, -Math.PI / 2, 'nurse', 6, { pose: 'hands', step: Math.abs(Math.cos(t * 0.35)) > 0.4 ? hospStep(t) * 0.4 : 0 }); // prettier-ignore
-    G.man(cx + 1.25, y + 1.6, Math.PI, '#4d7c5b', '#8b8f94');
+    G.civ(cx + 1.25, y + 1.6, Math.PI, E.idx + 80, { old: 1, arms: 'hands' });
     r.say([cx + 1.25, y + 1.6], 'pharmC', 'pharm', 'ph');
     // 美沙東
     const mx = x + w * 0.56 - 1.6;
@@ -116,19 +116,18 @@ const HOSPV_ROOM_ART = {
     G.R(cx, y + 3.1, 0.45, 1.25, '#5b7f95');
     G.R(cx + 0.12, y + 3.55, 0.18, 0.18, '#f472b6');
     G.staff(cx - 0.6, y + 3.7, 0, 'nurse', 8, { pose: 'hands' });
-    G.man(cx + 1.05, y + 3.7, Math.PI, '#475569', '#3b2f2a');
+    G.civ(cx + 1.05, y + 3.7, Math.PI, E.idx + 81, { mil: 0, old: 0, cut: 'hood' });
     r.say([cx - 0.6, y + 3.7], 'mmt', 'mmtC', 'mm');
     r.say([cx + 1.05, y + 3.7], 'mmtC', 'mmt', 'mm');
     G.T('美沙東', x + w - 1.35, y + 2.75, 0.8, '#2b5c78');
   },
   注射室(G, r) {
-    const { x, y, w } = r,
+    const { x, y, w, E } = r,
       n = Math.floor((w - 0.8) / 2.1);
     for (let i = 0; i < n; i++) {
       G.R(x + 0.8 + i * 2.1, y + 1.2, 1.4, 1.6, G.st.seat);
       G.R(x + 2.35 + i * 2.1, y + 0.9, 0.25, 0.9, '#94a3b8');
-      if (i % 2 === 0)
-        G.man(x + 1.5 + i * 2.1, y + 2, Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
+      if (i % 2 === 0) G.civ(x + 1.5 + i * 2.1, y + 2, Math.PI / 2, E.idx * 4 + i + 82, { crouch: 1, arms: 'lap' });
     }
     G.staff(x + w * 0.5, y + 3.7, -Math.PI / 2, 'nurse', 3, { clip: 1 });
     r.say([x + w * 0.5, y + 3.7], 'inj', 'injPt', 'inj');
@@ -139,7 +138,7 @@ const HOSPV_ROOM_ART = {
     G.R(x + 1.2, y + 0.8, 1.3, 3.2, '#7fa38f');
     G.R(x + w - 2.6, y + 1.5, 1.3, 1.6, '#7fa38f');
     G.R(cx - 0.9, y + 1.6, 1.8, 1.4, '#a9835c');
-    G.man(x + 1.9, y + 2.4, 0, '#7c5a4a', '#3b2f2a');
+    G.civ(x + 1.9, y + 2.4, 0, 83, { crouch: 1, arms: 'lap', old: 0 });
     G.staff(x + w - 2, y + 2.3, Math.PI, 'doc', 1, { clip: 1 });
     r.say([x + w - 2, y + 2.3], 'counsel', 'counselPt', 'counsel');
     r.say([x + 1.9, y + 2.4], 'counselPt', 'counsel', 'counsel');
@@ -149,8 +148,8 @@ const HOSPV_ROOM_ART = {
     // 乒乓球桌
     G.R(cx - 2.2, cy - 1.2, 4.4, 2.4, '#2f7d5c');
     G.R(cx - 0.06, cy - 1.4, 0.12, 2.8, '#f8fafc');
-    G.man(cx - 3, cy, 0, '#475569', '#3b2f2a');
-    G.man(cx + 3, cy + 0.4, Math.PI, '#4d7c5b', '#3b2f2a');
+    G.civ(cx - 3, cy, 0, 84, { arms: 'hands', old: 0 });
+    G.civ(cx + 3, cy + 0.4, Math.PI, 85, { arms: 'point', old: 0 });
   },
 };
 

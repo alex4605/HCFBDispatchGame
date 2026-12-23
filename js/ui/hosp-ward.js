@@ -178,19 +178,20 @@ function hospWalkIn(G, L, Q, hi, t) {
     b = Q.beds[(n * 5 + hi) % Q.beds.length],
     tri = [Q.desk.x + 1.2, Q.desk.y + 1.7],
     seat = [L.hall.x + 5.2, L.hall.y + 4.3];
-  const shirt = ['#7c5a4a', '#4d7c5b', '#475569', '#8a5a83'][n % 4];
+  const sick = ['', 'sling', 'mask', 'head'][n % 4],
+    o = { sick, walk: hospStep(t), arms: n % 4 ? '' : 'belly' };
   if (q < 0.25) {
     const v = hospAlong([seat, [seat[0], L.walk], [tri[0], L.walk], tri], q / 0.25, 0.5);
-    G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
+    G.civ(v.x, v.y, v.hd, n + 100, o);
   } else if (q < 0.57) {
-    G.man(tri[0], tri[1], -Math.PI / 2, shirt, '#3b2f2a');
+    G.civ(tri[0], tri[1], -Math.PI / 2, n + 100, { ...o, walk: 0 });
     return tri;
   } else if (q < 0.87) {
     const pts = [tri, ...hospWayIn(b, L, tri[0])],
       k = (q - 0.57) / 0.3,
       v = hospAlong(pts, k, 0.5),
       w = hospAlong(pts, Math.min(1, k + 0.05), 0.5);
-    G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
+    G.civ(v.x, v.y, v.hd, n + 100, o);
     if (k < 0.94) G.staff(w.x, w.y, w.hd, 'nurse', n, { clip: 1, step: hospStep(t) });
   }
   return null;

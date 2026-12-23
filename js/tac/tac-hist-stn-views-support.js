@@ -81,7 +81,12 @@ function tacHistStnFamily(g, W, H, inc, T, X) {
         g.fillStyle = '#475569';
         g.fillRect(x - 2.2, y - 1.4, 4.4, 3.6);
         if (seat < Math.min(40, F0.waiting || 0))
-          tacStnMan(g, x, y, -Math.PI / 2, ['#334155', '#7c2d12', '#1e3a5f', '#365314'][(r + c) % 4], '#e0b48a', '', T);
+          civAt(g, x, y, -Math.PI / 2, 3, {
+            seed: r * 10 + c,
+            T,
+            crouch: 1,
+            arms: ['lap', 'phone', 'headhold', 'lap'][(r + c * 3) % 4],
+          });
         seat++;
       }
     g.restore();

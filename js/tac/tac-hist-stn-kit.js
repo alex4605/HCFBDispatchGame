@@ -21,7 +21,7 @@ const TAC_HIST_VENUE_M = {
   overpass: [84, 34],
 };
 
-// 正式設站素材（tac-draw-actors.js tacStnHist：帳篷、站務車、氣瓶架、背板、隱私圍幕與人員）放大至真實尺寸：
+// 正式設站素材（tac-draw-stn-hist.js：帳篷、站務車、氣瓶架、背板、隱私圍幕與人員）放大至真實尺寸：
 // 素材 1 單位約 0.14 m，84 × 54 單位模組放大成 wm 公尺寬
 // 制式模組寬度不超過可用場地（扣除 2 m 邊距、深度依 84:54 長寬比；變電所／碼頭／貨櫃場扣除禁入或堆置帶）
 function tacHistFitW(wm, V) {
@@ -551,19 +551,17 @@ function tacHistDrawBed2D(g, x, y, w, h, p, sevCol, isClinic, isSel, T) {
 
   if (p) {
     // 躺臥傷患俯視人形（含保暖毛毯折線）
-    g.fillStyle = sevCol;
-    scRR(g, x + 13, y + 5, Math.max(12, w - 20), h - 10, 4);
-    g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.22)';
-    g.lineWidth = 0.8;
-    g.beginPath();
-    g.moveTo(x + 17, y + 5.5);
-    g.lineTo(x + 17, y + h - 5.5);
-    g.stroke();
-    g.fillStyle = '#fde68a';
-    g.beginPath();
-    g.arc(x + 9, y + h / 2, 4.2, 0, TAU);
-    g.fill();
+    const L = Math.min(w * 0.5, h * 1.08);
+    g.save();
+    g.translate(x + 2 + L * 0.94, y + h / 2);
+    g.rotate(Math.PI);
+    civLie(g, L, civLook(p.id), {
+      pale: p.hp < 0.35 ? 1 : 0,
+      br: Math.sin(T * 2 + p.id) * 0.012,
+      blanket: sevCol,
+      fold: -0.04,
+    });
+    g.restore();
 
     // 若已穩傷或已配對併車，加上點滴架與輸液袋標記
     if (p.stabilized || p.treatProg > 0.6) {
