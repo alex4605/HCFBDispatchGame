@@ -160,7 +160,7 @@ function tacIcsHTML(inc, B) {
   const icpOn = !!B.st.icp;
   let h =
     '<div class="hd mt">ICS 編組 <span class="sub">' +
-    (hist ? '🏛 歷史性案件 · ' : '一般戰術 · ') +
+    (inc.hist ? '🏛 歷史性案件 · ' : '一般戰術 · ') +
     '已開設 ' +
     onN +
     ' / ' +

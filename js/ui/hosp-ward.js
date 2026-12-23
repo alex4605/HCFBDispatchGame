@@ -3,7 +3,7 @@
 'use strict';
 
 /** 病人換位置時推床走多久（秒） */
-const HOSP_MOVE_T = 4;
+const HOSP_MOVE_T = 8;
 
 /** 病人的床：急救室、急診外科或內科（精神專科不分）、留觀區；在專科空間時回傳 null @param {any} p @param {string} loc @param {any} Q */
 function hospBedAt(p, loc, Q) {
@@ -37,13 +37,13 @@ function hospBedFor(u, n, Q) {
 /**
  * 每張床上是誰：先放救護車送來的病人，其餘依看板的占用數補滿
  * @param {any} Q @param {any} E @param {number} hi @param {ReadonlyArray<{ u: any, a: any, s: any }>} crews
- * @returns {Map<any, { c: number } | false>}
+ * @returns {Map<any, { c: number, id?: number } | false>}
  */
 function hospOccupy(Q, E, hi, crews) {
   const M = new Map();
   for (const { p, loc, t0, i } of hospPts(hi)) {
     const b = hospBedAt(p, loc, Q);
-    if (b) M.set(b, i && hospMoveP(t0) < 1 ? false : { c: p.c });
+    if (b) M.set(b, i && hospMoveP(t0) < 1 ? false : { c: p.c, id: p.n });
   }
   // 還沒過床的：床先留著
   for (const { u, a, s } of crews) {
@@ -51,11 +51,25 @@ function hospOccupy(Q, E, hi, crews) {
       at = hospRush(u, b) ? 0 : HOSP_VIEW_BED;
     if (['arr', 'off', 'tri'].includes(s.k) || (s.k === 'doc' && s.p < at)) M.set(b.src, false);
   }
+  // 自行到院的：躺上床才算；正在路上或剛離開的床先不給別人，常用的那幾床也最後才補
+  const meta = emocHospMeta(hi, E.name),
+    keep = new Map();
+  for (const p of hospVisits(hi, meta)) {
+    const b = hospBedAt(p, 'ed', Q);
+    if (S.t >= p.tb && S.t < p.te) M.set(b, { c: 0, id: hospVisitId(Q.st0, p) });
+    else keep.set(b, S.t < p.te || S.t < p.te + 15 ? 2 : 1);
+  }
+  for (const p of S.hospPt || []) {
+    const v = p.h === hi && hospPtGone(p),
+      b = v && S.t < v.t0 + 15 && hospBedAt(p, v.loc, Q);
+    if (b && !M.has(b)) keep.set(b, 2);
+  }
   const fill = (/** @type {any[]} */ L, /** @type {number} */ on, /** @type {number} */ c) => {
     let n = on - L.filter((b) => M.has(b)).length;
-    const k = L.length % 7 ? 7 : 5;
-    for (let i = 0; i < L.length && n > 0; i++) {
-      const b = L[(i * k + 3) % L.length];
+    const k = L.length % 7 ? 7 : 5,
+      seq = L.map((_, i) => L[(i * k + 3) % L.length]).sort((a, b) => (keep.get(a) || 0) - (keep.get(b) || 0));
+    for (const b of seq) {
+      if (n <= 0) break;
       if (M.has(b)) continue;
       M.set(b, { c });
       n--;
@@ -92,7 +106,7 @@ function hospMoves(G, L, Q, hi, room) {
 function hospGurney(G, v, c, id, t) {
   const cx = Math.cos(v.hd),
     cy = Math.sin(v.hd);
-  hospCot(G, { x: v.x, y: v.y, a: v.hd + Math.PI, pat: 1 }, !!c);
+  hospCot(G, { x: v.x, y: v.y, a: v.hd + Math.PI, pat: 1 }, !!c, undefined, id);
   // 護理師隨行；危急病人另有醫師跟著
   G.staff(v.x - cx * 1.5, v.y - cy * 1.5, v.hd, 'porter', id, { step: hospStep(t), pose: 'hands' });
   G.staff(v.x + cx * 0.3 - cy * 0.75, v.y + cy * 0.3 + cx * 0.75, v.hd, 'nurse', id + 1, { step: hospStep(t, 2) });
@@ -170,28 +184,21 @@ function hospHallDeco(G, L, Q) {
   }
 }
 
-/** 候診病人被叫號：起身到檢傷，再由護理師帶到觀察床；正在檢傷台前時回傳位置 @param {any} G @param {any} L @param {any} Q @param {number} hi @param {number} t */
-function hospWalkIn(G, L, Q, hi, t) {
-  const per = 38,
-    q = (t / per + hi * 0.37) % 1,
-    n = Math.floor(t / per + hi * 0.37),
-    b = Q.beds[(n * 5 + hi) % Q.beds.length],
-    tri = [Q.desk.x + 1.2, Q.desk.y + 1.7],
-    seat = [L.hall.x + 5.2, L.hall.y + 4.3];
-  const shirt = ['#7c5a4a', '#4d7c5b', '#475569', '#8a5a83'][n % 4];
-  if (q < 0.25) {
-    const v = hospAlong([seat, [seat[0], L.walk], [tri[0], L.walk], tri], q / 0.25, 0.5);
-    G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
-  } else if (q < 0.57) {
-    G.man(tri[0], tri[1], -Math.PI / 2, shirt, '#3b2f2a');
-    return tri;
-  } else if (q < 0.87) {
-    const pts = [tri, ...hospWayIn(b, L, tri[0])],
-      k = (q - 0.57) / 0.3,
-      v = hospAlong(pts, k, 0.5),
-      w = hospAlong(pts, Math.min(1, k + 0.05), 0.5);
-    G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
-    if (k < 0.94) G.staff(w.x, w.y, w.hd, 'nurse', n, { clip: 1, step: hospStep(t) });
+/**
+ * 候診區站著聊天的兩位：軍醫院多半是官兵，也有衛勤兵陪官兵、榮民跟官兵聊天；榮民多的醫院常是兩位榮民
+ * @param {HospStyle} st @param {number} slot 第幾個時段 @returns {{ id: number, tag: string, to?: string, o: any }[]}
+ */
+function hospWaitPair(st, slot) {
+  const h = hsh(slot, 97),
+    v = (/** @type {number} */ i, /** @type {string} */ tag, /** @type {any} */ o, to = '') => ({ id: slot * 2 + i, tag, to, o: { kid: 0, sick: ['', 'mask', 'sling'][(slot + i) % 3], ...o } }), // prettier-ignore
+    b = hospPtLook(st, slot, { mil: st.mil ? 1 : 0 }).mil;
+  const vet = { mil: 0, vet: 1, sick: '' };
+  if (st.mil && h < 0.4) {
+    const tag = { army: 'milArmy', navy: 'milNavy', marine: 'milMar' }[b];
+    return [v(0, tag, { mil: b }), v(1, tag, { mil: b })];
   }
-  return null;
+  if (st.mil && h < 0.6) return [v(0, 'milMed', { mil: b, medic: 1, sick: '' }, 'milPt'), v(1, 'milPt', { mil: b, sick: 'sling' }, 'milMed')]; // prettier-ignore
+  if (st.mil && h < 0.8) return [v(0, 'vetMil', vet, 'milPt'), v(1, 'milPt', { mil: b }, 'vetMil')];
+  if (st.vet > 0.1 && h > 0.85 - st.vet) return [v(0, 'vet', vet), v(1, 'vet', vet)];
+  return [v(0, 'wait', { mil: 0 }), v(1, 'wait', { mil: 0 })];
 }

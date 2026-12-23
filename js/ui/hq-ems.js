@@ -11,15 +11,6 @@ let hqGearTab = 'all';
 /** @type {'fleet' | 'gear'} */
 let hqRescTab = 'fleet';
 
-/** 轉義 HTML 特殊字元 */
-function emsEsc(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 /** 統計三線人員裝備（消防・救助・救護）整體升級進度，供統一條目摘要顯示 */
 function hqGearSummary() {
   const gs = hqGearStore();
@@ -87,7 +78,7 @@ function hqEmocPtHTML(hs) {
       '<div class="sub">· ' +
       hospPtName(x.p) +
       '（' +
-      emsEsc(x.p.cs) +
+      esc(x.p.cs) +
       '）：' +
       hospLocName(x.loc, hs.tier, x.p.z) +
       '</div>';
@@ -302,7 +293,7 @@ function hqEmsEvalHTML() {
       r.label +
       '</span>' +
       '<b class="ems-eval-nm">' +
-      emsEsc(r.name) +
+      esc(r.name) +
       '</b>' +
       '<span class="mono sub" style="margin-left:auto">Day ' +
       r.day +
@@ -311,14 +302,14 @@ function hqEmsEvalHTML() {
       ' 分</span>' +
       '</div>' +
       '<div class="sub">' +
-      emsEsc(r.addr) +
-      (r.hosp ? ' · 後送 ' + emsEsc(r.hosp) : '') +
+      esc(r.addr) +
+      (r.hosp ? ' · 後送 ' + esc(r.hosp) : '') +
       (r.rosc ? ' · <span style="color:var(--grn)">ROSC</span>' : '') +
       '</div>' +
       (r.orders && r.orders.length
-        ? '<div class="sub" style="color:var(--blu)">預立醫囑：' + emsEsc(r.orders.join('、')) + '</div>'
+        ? '<div class="sub" style="color:var(--blu)">預立醫囑：' + esc(r.orders.join('、')) + '</div>'
         : '') +
-      (r.factors && r.factors.length ? '<div class="ems-eval-fac">' + emsEsc(r.factors.join('；')) + '</div>' : '') +
+      (r.factors && r.factors.length ? '<div class="ems-eval-fac">' + esc(r.factors.join('；')) + '</div>' : '') +
       hqEmsFuHTML(r) +
       '</div>';
   }
@@ -401,11 +392,11 @@ function hqEmsWkHTML() {
         '<div class="sub"><b style="color:' +
         emsFuColor(l.fu.good) +
         '">●</b> ' +
-        emsEsc(l.name) +
+        esc(l.name) +
         '（第 ' +
         l.day0 +
         ' 天）：' +
-        emsEsc(l.fu.txt) +
+        esc(l.fu.txt) +
         '</div>';
     h += '</details>';
   }
@@ -434,9 +425,9 @@ function hqEmsFuHTML(r) {
     '">到院後（第 ' +
     r.fu.day +
     ' 天）</b> ' +
-    emsEsc(r.fu.txt) +
+    esc(r.fu.txt) +
     '<br><span class="sub">關鍵：' +
-    emsEsc(r.fu.why) +
+    esc(r.fu.why) +
     '</span></div>'
   );
 }
@@ -533,11 +524,11 @@ function hqEmsSkillHTML() {
       '"' +
       (P.train === i ? ' class="on"' : '') +
       '><b>' +
-      emsEsc(lv.n) +
+      esc(lv.n) +
       '</b> <span class="sub">' +
       (lv.cost ? '每日 ' + fmtMoney(lv.cost) : '免費') +
       '</span><br><span class="sub">' +
-      emsEsc(lv.d) +
+      esc(lv.d) +
       '</span></button>';
   });
   h += '</div>';

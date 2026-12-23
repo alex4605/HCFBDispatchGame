@@ -12,18 +12,13 @@ function tacHistTabsHTML(inc) {
   const medQ = tacHistTotalMedQueue(inc);
   const isOv = H.view === 'ov';
   const isStn = H.view === 'stn';
-  const lowLogi = H.logi && Math.min(H.logi.air, H.logi.med, H.logi.rehab) <= 25;
   const ovBtn =
     '<button data-thov="1" class="th-ov' +
     (isOv ? ' on' : '') +
-    (stgN || lowLogi ? ' has-stg' : '') +
+    (stgN ? ' has-stg' : '') +
     '" title="切換至歷史性案件總指揮空間總覽：拖放站點至周邊空間、手拉救護路線與調度兵力">' +
     '🏛 總指揮總覽<i>' +
-    (stgN
-      ? '🅿 集結 ' + stgN + ' 車'
-      : lowLogi
-        ? '📦 輜重偏低'
-        : Bs.length + ' 作業區' + (tacHistLv(H) < 1 ? '・評估中' : '')) +
+    (stgN ? '🅿 集結 ' + stgN + ' 車' : Bs.length + ' 作業區') +
     '</i></button>';
   const secBtns = Bs.map((B, i) => {
     const left = tacSecLeft(B),
@@ -56,7 +51,7 @@ function tacHistTabsHTML(inc) {
       pct +
       '%）">' +
       '<b>' +
-      esc(tacHistSecShort(inc, B, i)) +
+      esc(tacHistSecShort(inc, B)) +
       '</b><i>' +
       (B.done ? '✓ 完成' : st.join(' ')) +
       (B.mayday ? ' ⚠' : '') +
@@ -153,33 +148,13 @@ function tacHistNextSteps(inc) {
       t: tacHistSecName(inc, Bs[E.escSec], E.escSec) + ' 請求支援',
       w: E.escWhy,
       b: 'data-thtake="' + E.escSec + '"',
-      bl: '⚔ 接管' + tacHistSecShort(inc, Bs[E.escSec], E.escSec),
+      bl: '⚔ 接管' + tacHistSecShort(inc, Bs[E.escSec]),
       urg: 1,
     });
   const staged = tacHistStageUnits(inc);
   const routeOk = !!(H.routes.metrics.validIn && (H.routes.metrics.validOut || H.routes.metrics.validOut2));
   const firstAi = Bs.findIndex((B) => !B.done && tacHistCmdOf(inc, B) === 'ai');
-  // 事故升級：先以一般多分區事故處置，災情達標時建議宣告歷史性案件
   const W = H.want || {};
-  let decl = null;
-  if (tacHistLv(H) < 1) {
-    const ei = tacHistEscInfo(inc);
-    decl = {
-      t: ei.rec ? '災情擴大：宣告提升為歷史性案件' : '評估是否宣告歷史性案件',
-      w:
-        '目前 ' +
-        ei.secs +
-        ' 個分區、受困 ' +
-        ei.vic +
-        ' 人、集結待命 ' +
-        ei.staged +
-        ' 車。宣告後市府應變中心開設，可開設氣瓶區、聯訪處、家屬區、遺體暫置處、降落場並申請保安大隊。',
-      b: 'data-thlv="1"',
-      bl: '📣 宣告歷史性案件',
-      urg: ei.rec ? 1 : 0,
-    };
-    if (ei.rec) out.push(decl);
-  }
   const L = inc.train ? TRAIN_LV[inc.train - 1] : null;
   if (L && L.histTrain) {
     for (const g of L.goals) {
@@ -194,15 +169,14 @@ function tacHistNextSteps(inc) {
         o.w = '待命集結區的增援車要分派到分區才會投入搶救。';
         o.b = staged.length ? 'data-thbal="1"' : '';
         o.bl = '⚡ 平衡分派 ' + staged.length + ' 車';
-      } else if (/接管|Take Over/.test(n)) {
+      } else if (/親自指揮/.test(n)) {
         o.w = '分區由 AI 指揮官代理中；接管後進入該區戰術板親自指揮。';
         o.b = 'data-thtake="' + Math.max(0, firstAi) + '"';
-        o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)], Math.max(0, firstAi));
+        o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)]);
       } else if (/指揮站/.test(n)) o.w = '在已接管分區的戰術板 ICS 分頁開設指揮站，並派救助組在瓦礫區架設支撐。';
       else o.w = '各分區持續搶救，留意傷患後送與分區求援。';
       out.push(o);
     }
-    if (decl && !decl.urg) out.push(decl);
     return out;
   }
   if (!tacHistSpaceOf(inc, 'icp') && !W.icp)
@@ -212,7 +186,6 @@ function tacHistNextSteps(inc) {
       b: 'data-thdrag="icp"',
       bl: '📍 選擇位置',
     });
-  if (decl && !decl.urg) out.push(decl);
   if (staged.length)
     out.push({
       t: '分派集結區 ' + staged.length + ' 輛增援車',
@@ -236,10 +209,18 @@ function tacHistNextSteps(inc) {
       b: 'data-thauto="1"',
       bl: '🧭 智慧配置',
     });
+  const volN = H.vol.pool > 0 && tacHistVolNeed(inc);
+  if (volN && tacHistSpaceOf(inc, 'icp'))
+    out.push({
+      t: '指派待命志工（' + H.vol.pool + ' 名）',
+      w: volN.n + '：' + volN.fx + '。在指揮站的面板指派。',
+      b: 'data-thstn="icp"',
+      bl: '🚩 到指揮站指派',
+    });
   if (!out.length && firstAi >= 0)
     out.push({
       t: '各分區由 AI 指揮官代理中',
-      w: '現場已就緒。可在地圖分區卡上巡視或接管，並留意輜重與醫療後送。',
+      w: '現場已就緒。可在地圖分區卡上巡視或接管，並留意醫療後送。',
       b: '',
       bl: '',
     });
@@ -271,7 +252,7 @@ function tacHistSvCardHTML(inc, sp) {
       '%;background:#38bdf8"></i></div></div>'
     );
   }
-  if (sv === 3) return '<div class="th-svrow bad">✕ ' + esc(TAC_HIST_SV_NO[sp.ty] || '管理單位婉拒借用') + '</div>';
+  if (sv === 3) return '<div class="th-svrow bad">✕ ' + esc(tacHistNoWhy(sp)) + '</div>';
   const bld = sp.stations.filter((k) => tacHistRdy(sp, k) < 1);
   return (
     '<div class="th-svrow ok">✓ 已勘查可用' +

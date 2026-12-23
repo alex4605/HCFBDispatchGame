@@ -1,0 +1,276 @@
+// 戰術 AI：水源與攻擊——佔水、送水口、鄰棟防護、破門、避難梯門控、內攻、砲塔、過渡射水、排煙、殘火與收線
+'use strict';
+
+/** 水源：佔水、送水口、鄰棟防護 @param {any} A */
+function tacAiWater(A) {
+  const { inc, B, free, take } = A;
+  if (!tacHydOK(inc, B) && !B.sq.some((q) => q.tmv && q.tgt === B.hyd.side)) {
+    const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCanSide(B, q, B.hyd.side));
+    if (p && tacTruck(inc, B, p, B.hyd.side)) {
+      take(p);
+      radio(inc, p.cs, '前往' + TAC_SDN[B.hyd.side] + '側' + tacHydN(B) + (B.hyd.draft ? '吸水。' : '佔水。'));
+    }
+  }
+  if (B.sp && !B.sp.on && B.of - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
+    const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCan(B, q, 'stand', -1, 0));
+    if (p && tacOrder(inc, p, 'stand', -1, 0, 1)) {
+      take(p);
+      radio(inc, p.cs, '前往' + TAC_SDN[B.sp.side] + '側送水口加壓。');
+    }
+  }
+  for (const sd of Object.keys(B.exp)) {
+    if (B.exp[sd] < 0.35 || B.expL[sd] || A.spare <= 0 || B.sq.some((q) => q.task === 'cover' && q.cside === sd))
+      continue;
+    const p =
+      free.find((q) => q.vol && !tacIn(q) && !q.line && tacVolPump(B, null, sd)) ||
+      free.find((q) => q.ty === 'pump' && !tacIn(q) && !q.line);
+    if (p && tacOrder(inc, p, 'cover', -1, 0, 1, sd)) {
+      take(p);
+      A.spare--;
+    }
+  }
+}
+
+/** 入口都上鎖時先派救助組破壞 @param {any} A */
+function tacAiForce(A) {
+  const { inc, B, free, take } = A;
+  if (B.ents.length && B.ents.every((e) => e.lock) && !B.sq.some((y) => y.task === 'force')) {
+    const r =
+      free.find((q) => q.ty === 'resc' && !tacIn(q)) ||
+      free.find((q) => q.ty !== 'ladder' && q.ty !== 'robot' && !tacIn(q) && !q.line);
+    const e = r && B.ents.slice().sort((a, b) => tacWalk(r.side, a.side) - tacWalk(r.side, b.side))[0];
+    if (r && e && tacOrder(inc, r, 'force', -1, 0, 1, e.side)) take(r);
+  }
+}
+
+/** 兩座樓梯：離火點較遠的一座為避難梯，派員關上起火層與上一層避難梯的防火門 @param {any} A */
+function tacAiStairDoor(A) {
+  const { inc, B, free, take, burning } = A;
+  if (B.fd && B.of >= B.bf && !(B.T && B.T.nofire) && (burning.length || B.cells.some((x) => x.s > 0.15))) {
+    const st = B.L.N.filter((n) => n.ty === 'stair');
+    if (st.length > 1) {
+      if (B.evS === undefined) B.evS = st.slice().sort((a, b) => tacGd(B, b.c, B.oc) - tacGd(B, a.c, B.oc))[0].c;
+      for (const f of [B.of, B.of + 1]) {
+        if (f >= B.F || (B.evC && B.evC[f])) continue;
+        const bad = [...B.fd.values()].some((d) => d.f === f && d.s === B.evS && d.t !== 'auto' && d.t !== 'gone');
+        if (!bad) continue;
+        const r = free.find((q) => (q.ty === 'resc' || q.ty === 'vent' || q.ty === 'hazmat') && !q.line);
+        if (r && tacOrder(inc, r, 'dctrl', f, B.evS, 1)) {
+          (B.evC || (B.evC = {}))[f] = 1;
+          take(r);
+          radio(inc, r.cs, tacFlr(B, f) + '避難梯防火門關閉，確保避難路線無煙。');
+        }
+      }
+    }
+  }
+}
+
+/** 殘火處理：同層沒有火點了，就翻搜有餘燼的房間 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiOverhaul(A, q) {
+  const { inc, B, burning } = A;
+  if (q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat') {
+    const em = (B.rfCells ? B.cells.concat(B.rfCells) : B.cells)
+      .filter(
+        (x) =>
+          x.emb && x.h < 0.05 && !B.sq.some((y) => y !== q && y.task === 'overhaul' && y.tf === x.f && y.tc === x.c),
+      )
+      .sort((a, b) => Math.abs(a.f - (q.f < 0 ? B.bf : q.f)) - Math.abs(b.f - (q.f < 0 ? B.bf : q.f)));
+    const fireOnFloor = q.f >= 0 && burning.some((x) => x.f === q.f);
+    if (
+      em.length &&
+      !fireOnFloor &&
+      (q.ty !== 'pump' || !burning.length || q.task === 'hold') &&
+      tacOrder(inc, q, 'overhaul', em[0].f, em[0].c, 1)
+    )
+      return true;
+  }
+  return false;
+}
+
+/** 一般義消：優先接手 1F～2F 窗外過渡射水降溫（自現場警消幫浦車拉線，不入室），騰出正職內攻 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiVolTrans(A, q) {
+  const { inc, B, burning } = A;
+  if (q.sk === 'vol' && !tacIn(q) && !q.line && A.spare > 0 && tacVolPump(B)) {
+    const vt = burning.find(
+      (x) =>
+        x.h > 0.35 &&
+        !B.sq.some((y) => y.task === 'trans' && y.lf === x.f && y.lc === x.c) &&
+        !tacCan(B, q, 'trans', x.f, x.c),
+    );
+    if (vt && tacOrder(inc, q, 'trans', vt.f, vt.c, 1)) {
+      A.spare--;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 攻擊：幫浦組、機器人、義消+（自幫浦車拉線） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiAttack(A, q) {
+  const { inc, B, burning, entryOK } = A;
+  if (
+    (q.ty === 'pump' || q.ty === 'robot' || (q.sk === 'volp' && (tacVolPump(B) || (B.sp && B.sp.on)))) &&
+    (A.spare > 0 || q.line) &&
+    (entryOK || tacIn(q))
+  ) {
+    // 有受困者的空間優先壓制（先救人：把通往受困者的火打掉）
+    const nearV = (x) =>
+      B.cells.some(
+        (y) =>
+          y.f === x.f && y.vic > 0 && (y.srch >= 1 || y.rep || y.rub) && (y.c === x.c || B.L.N[x.c].nb.includes(y.c)),
+      )
+        ? 0
+        : 1;
+    const allB = burning
+      .filter((x) => q.ty !== 'robot' || x.f < B.F)
+      .sort((a, b) => (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) || nearV(a) - nearV(b))
+      .filter((x) => !B.sq.some((y) => y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c));
+    const ts = q.ty === 'robot' ? allB : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F'));
+    // 化災起火點：先由屋外砲塔／過渡射水壓制火勢（不讓人員暴露在熱區內）
+    const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.22) || ts[0];
+    if (
+      q.ty === 'pump' &&
+      !tacIn(q) &&
+      !q.line &&
+      ts.length &&
+      !(B.hyd && q.tside === B.hyd.side && B.sq.filter((x) => x.ty === 'pump' && x.tside === B.hyd.side).length < 2)
+    ) {
+      const t = ts[0],
+        bs = tacBestSide(B, q, t.f, t.c),
+        cur = tacLineTo(B, q, t.f, t.c);
+      if (bs && bs.side !== q.tside && (!cur || cur.len - bs.len >= 3) && !(cur && cur.src === 'sp')) {
+        tacTruck(inc, B, q, bs.side, 1);
+        radio(inc, q.cs, '移車至' + TAC_SDN[bs.side] + '側，縮短水帶佈線。');
+        return true;
+      }
+    }
+    // 1F～3F 已全面燃燒或化災火點、室內沒有小組：先以車頂砲塔快速壓制（占兩條水線）
+    if (
+      q.ty === 'pump' &&
+      !tacIn(q) &&
+      extT &&
+      (extT.h > 0.75 || (extT.hz || 0) >= 2) &&
+      A.spare >= 2 &&
+      !B.sq.some((y) => y.task === 'sky' || (tacIn(y) && y.f === extT.f)) &&
+      !tacCan(B, q, 'sky', extT.f, extT.c) &&
+      tacOrder(inc, q, 'sky', extT.f, extT.c, 1)
+    ) {
+      radio(inc, q.cs, '火勢猛烈，以車頂砲塔對' + tacNm(B, extT.f, extT.c) + '快速壓制。');
+      A.spare -= 2;
+      return true;
+    }
+    if (
+      (q.ty === 'pump' || q.sk === 'volp') &&
+      !tacIn(q) &&
+      extT &&
+      (extT.h > 0.5 || (extT.hz || 0) >= 2) &&
+      !tacCan(B, q, 'trans', extT.f, extT.c) &&
+      !B.sq.some((y) => y.task === 'trans' && y.lf === extT.f && y.lc === extT.c) &&
+      tacOrder(inc, q, 'trans', extT.f, extT.c, 1)
+    ) {
+      A.spare--;
+      return true;
+    }
+    // 若為無窗高危害火點且現場無機器人、已設除污站：允許幫浦組持水線強攻壓制後除污
+    const atkList = ts.length
+      ? ts
+      : B.st.decon &&
+          !B.sq.some((y) => y.ty === 'robot') &&
+          !B.cells.some((x) => (x.hz || 0) >= 2 && x.h > 0.22 && !tacCan(B, q, 'trans', x.f, x.c))
+        ? allB
+        : [];
+    let ok = false;
+    for (const t of atkList)
+      if (tacOrder(inc, q, 'attack', t.f, t.c, 1)) {
+        ok = true;
+        break;
+      }
+    if (ok) {
+      if (!q.line) A.spare--;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 水霧排煙：守線組所在空間濃煙仍重，又有窗可開 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiHydro(A, q) {
+  const { inc, B } = A;
+  return (
+    q.task === 'hold' &&
+    q.line &&
+    tacIn(q) &&
+    tacCel(B, q.f, q.c).s > 0.5 &&
+    !tacCan(B, q, 'hydro', q.f, q.c) &&
+    tacOrder(inc, q, 'hydro', q.f, q.c, 1)
+  );
+}
+
+/** 門控：水線不夠打所有火點時，派非幫浦組到火點旁的走廊把門關上控住 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiDoorCtrl(A, q) {
+  const { inc, B, burning } = A;
+  if ((q.ty === 'resc' || q.ty === 'vent') && A.spare <= 0 && burning.length > B.sq.filter((y) => y.line).length + 1) {
+    const fl = burning[0].f;
+    B.confF = B.confF || {};
+    if (!B.confF[fl]) {
+      const hn = B.L.N.find(
+        (n) => n.ty === 'hall' && n.nb.some((o) => tacCel(B, fl, o).h > 0.1) && tacCel(B, fl, n.c).h < 0.1,
+      );
+      if (hn && tacOrder(inc, q, 'dctrl', fl, hn.c, 1)) {
+        B.confF[fl] = 1;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** 排煙：配合射水破窗、正壓排煙；沒有火的空間負壓排煙 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiVent(A, q) {
+  const { inc, B } = A;
+  if (q.ty === 'vent') {
+    const atk = B.sq.find(
+      (y) => y.task === 'attack' && y.line && y.f === y.tf && y.c === y.tc && tacIn(y) && y.f >= B.bf,
+    );
+    if (atk && B.L.N[atk.c].wins && !tacCel(B, atk.f, atk.c).v && tacOrder(inc, q, 'vent', atk.f, atk.c, 1))
+      return true;
+    if (atk && !B.ppv && !tacIn(q) && tacOrder(inc, q, 'ppv', -1, 0, 1)) return true;
+    // 沒有火的空間濃煙或化學蒸氣仍重：在有窗的房間負壓排煙
+    const sm = B.cells
+      .filter(
+        (x) =>
+          x.ty === 'room' &&
+          x.f >= B.bf &&
+          (x.s > 0.6 || (B.chem && B.chem.vap && (x.cz || 0) > 0.08 && TAC_PPE[q.ppe || 'F'].p >= (x.hz || 0))) &&
+          x.h < 0.1 &&
+          B.L.N[x.c].wins &&
+          !B.npvS.has(x.f * B.W + x.c),
+      )
+      .sort((a, b) => b.s + (b.cz || 0) - (a.s + (a.cz || 0)))[0];
+    if (!atk && sm && tacOrder(inc, q, 'npv', sm.f, sm.c, 1)) return true;
+  }
+  return false;
+}
+
+/** 收回沒在用的水線：火勢撲滅後收拾現場；出水口都被地上的水線佔住時，放了 30 秒以上沒人接手的先收 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiReel(A, q) {
+  const { inc, B, burning } = A;
+  if (q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat' && q.ty !== 'ems' && !q.line) {
+    // 路線經過超過本組防護等級的化學品區域就不收（避免沒換裝走進污染區、又得去除污）
+    const ppe = B.chem ? tacPPEx(q, 'reel') : 9;
+    const live = (B.dl || []).filter(
+      (d) =>
+        d.live &&
+        !tacDlBusy(B, q, d) &&
+        !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)),
+    );
+    if (
+      live.length &&
+      (!burning.length || (A.spare - live.length <= 0 && live.some((d) => S.t - d.t > 30))) &&
+      !B.sq.some((y) => y.task === 'reel' && y.rl && y.rl.ph < 2) &&
+      tacOrder(inc, q, 'reel', -1, 0, 1)
+    )
+      return true;
+  }
+  return false;
+}

@@ -157,14 +157,14 @@ function emsTreeRender() {
     const body =
       '<span class="ems-node-st">' +
       stTxt +
-      (eqSpec ? ' · 需' + emsEsc(eqSpec.short) : '') +
+      (eqSpec ? ' · 需' + esc(eqSpec.short) : '') +
       (st.state === 'unlocked' && emsSkillShort(n.id) ? ' · 能力不足' : '') +
       '</span>' +
       '<b class="ems-node-nm">' +
-      emsEsc(n.name) +
+      esc(n.name) +
       '</b>' +
       '<span class="ems-node-sub">' +
-      emsEsc(n.dose) +
+      esc(n.dose) +
       '</span>';
     nodeBtn[n.id] = '<button type="button" class="' + cls + '" data-emsnode="' + n.id + '">' + body + '</button>';
     nodesHtml +=
@@ -249,7 +249,7 @@ function emsTreeRender() {
         '">' +
         '<span>' +
         (done ? '✓ ' : '○ ') +
-        emsEsc(pn.name) +
+        esc(pn.name) +
         '</span>' +
         '<span class="sub">' +
         (done ? '已完成' : '尚未解鎖') +
@@ -268,7 +268,7 @@ function emsTreeRender() {
       '<div><span>車載必要器材（實戰啟動條件）</span><b style="color:' +
       (okEq ? 'var(--grn)' : 'var(--amb)') +
       '">' +
-      emsEsc(selEqSpec.label) +
+      esc(selEqSpec.label) +
       ' · 全市 ' +
       selEqStat.ready +
       ' / ' +
@@ -287,7 +287,7 @@ function emsTreeRender() {
   if (pr.stock)
     pxRows.push('藥材佈點 ' + fmtMoney(pr.stock) + '（每分隊 ' + selNode.px.s + ' 萬 × ' + pr.nst + ' 隊）');
   if (pr.sys) pxRows.push('系統建置 ' + fmtMoney(pr.sys));
-  if (pr.infra) pxRows.push(emsEsc(pr.infraN) + ' ' + fmtMoney(pr.infra) + '（每輛高級救護車一台，其他醫囑共用）');
+  if (pr.infra) pxRows.push(esc(pr.infraN) + ' ' + fmtMoney(pr.infra) + '（每輛高級救護車一台，其他醫囑共用）');
   if (pr.train)
     pxRows.push(
       (pr.two ? '升級預立醫囑：' : '') +
@@ -354,7 +354,7 @@ function emsTreeRender() {
     actHtml =
       selEqSpec && selEqStat && selEqStat.ready === 0
         ? '<div class="ems-done-bar warn">已核定上線 · 尚需為救護車裝配「' +
-          emsEsc(selEqSpec.short) +
+          esc(selEqSpec.short) +
           '」方可發揮實戰效力</div>'
         : '<div class="ems-done-bar">✓ 已由醫療指導委員會核定' +
           (selTwo ? '為預立醫囑：EMT-P 依標準流程直接執行' : '上線') +
@@ -378,7 +378,7 @@ function emsTreeRender() {
       '<button type="button" class="ems-unlock-btn" data-hqtab="train" data-cert="sel:' +
       selSt.cert +
       '">需證照：' +
-      emsEsc(certLabel(selSt.cert)) +
+      esc(certLabel(selSt.cert)) +
       '（前往訓練中心開辦）</button>';
   } else {
     actHtml =
@@ -453,23 +453,23 @@ function emsTreeRender() {
     '</div>' +
     '<aside class="ems-insp">' +
     '<div class="ems-insp-br">' +
-    emsEsc(selNode.branch) +
+    esc(selNode.branch) +
     ' · ' +
     EMS_PROTO_TIERS[selNode.col] +
     '</div>' +
     '<h3>' +
-    emsEsc(selNode.name) +
+    esc(selNode.name) +
     '</h3>' +
     '<div class="ems-insp-kv">' +
     '<div><span>建議劑量／途徑規範</span><b class="mono">' +
-    emsEsc(selNode.dose) +
+    esc(selNode.dose) +
     '</b></div>' +
     '<div><span>到院前臨床適應症</span><b>' +
-    emsEsc(selNode.indication) +
+    esc(selNode.indication) +
     '</b></div>' +
     (selNode.contra
       ? '<div><span>禁忌症與臨床注意事項</span><b style="color:var(--amb);font-weight:500">' +
-        emsEsc(selNode.contra) +
+        esc(selNode.contra) +
         '</b></div>'
       : '') +
     (selNode.ctl ? '<div><span>管制藥品級別</span><b>第 ' + selNode.ctl + ' 級</b></div>' : '') +
@@ -479,11 +479,11 @@ function emsTreeRender() {
     dohRow +
     emsSkillReqHTML(selNode.id) +
     '<div><span>實戰效益</span><b style="color:var(--grn)">' +
-    emsEsc(selNode.effectLabel) +
+    esc(selNode.effectLabel) +
     '</b></div>' +
     '</div>' +
     '<p class="ems-insp-desc">' +
-    emsEsc(selNode.desc) +
+    esc(selNode.desc) +
     '</p>' +
     emsTreePartsHTML(selNode) +
     '<div class="ems-insp-sec">前置需求（點擊跳轉）</div>' +
@@ -514,15 +514,15 @@ function emsTreePartsHTML(n) {
         ].filter(Boolean);
         return (
           '<details class="ems-part"><summary><b>' +
-          emsEsc(p.name) +
+          esc(p.name) +
           '</b>' +
-          (cond.length ? '<span class="sub">' + emsEsc(cond.join(' · ')) + '</span>' : '') +
+          (cond.length ? '<span class="sub">' + esc(cond.join(' · ')) + '</span>' : '') +
           '</summary><div class="ems-insp-kv"><div><span>劑量</span><b class="mono">' +
-          emsEsc(p.dose) +
+          esc(p.dose) +
           '</b></div><div><span>適應症</span><b>' +
-          emsEsc(p.indication) +
+          esc(p.indication) +
           '</b></div><div><span>禁忌與注意</span><b style="color:var(--amb);font-weight:500">' +
-          emsEsc(p.contra) +
+          esc(p.contra) +
           '</b></div></div></details>'
         );
       })

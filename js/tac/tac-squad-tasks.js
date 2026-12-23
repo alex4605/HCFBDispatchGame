@@ -19,15 +19,13 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     if (!q.refill) {
       q.refill = B.st.air ? 'air' : q.cyl > 0 ? 'cyl' : 'none';
       if (q.refill === 'cyl') q.cyl--;
-      if (q.refill !== 'none') tacHistAirUse(inc, B);
       if (q.refill === 'none' && !q.noCyl) {
         q.noCyl = 1;
         radio(inc, q.cs, '車上備用氣瓶用完，現場沒有氣瓶充填區，無法換瓶！請派救助器材車（71）。');
       }
     }
     const ac = tacAirComp(inc);
-    const airM = tacHistAirMult(inc, B);
-    if (q.refill !== 'none') q.air = Math.min(1, q.air + (dt * airM) / (q.refill === 'air' ? ac.airTime : 7));
+    if (q.refill !== 'none') q.air = Math.min(1, q.air + dt / (q.refill === 'air' ? ac.airTime : 7));
     if (q.refill === 'air' && ac.fatBonus > 0) q.fat = Math.max(0, q.fat - dt * ac.fatBonus * 0.12);
     if (q.air >= 1) q.refill = null;
     return;

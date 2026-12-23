@@ -374,7 +374,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       ch = x.char || 0;
     TAC.hits.push({ t: 'cell', f: vf, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
     const kd = vf < B.F ? tacK(B, vf, n.c) : n.kind;
-    if (B.out) tacYardCell(g, G, B, n, x, r, T);
+    if (B.out) tacYardCell(g, G, B, n, x, r);
     else {
       g.fillStyle = burnt(x)
         ? '#13110f'

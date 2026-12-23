@@ -25,7 +25,7 @@ import { escHtml, evTargetEl } from './dom';
 import { getUiHost } from './host';
 
 /** 作者贊助頁 */
-export const KOFI_URL = 'https://ko-fi.com/F0H32BQUSS';
+const KOFI_URL = 'https://ko-fi.com/F0H32BQUSS';
 
 let helpOnState = false;
 let helpBound = false;
@@ -99,7 +99,7 @@ function helpTacCmdHTML(): string {
   return h;
 }
 
-export function helpHTML(): string {
+function helpHTML(): string {
   const inTac = Boolean(getUiHost()?.isTacOpen());
   const compact = uiDensityGet() === 'compact';
   return (
@@ -138,6 +138,8 @@ export function helpHTML(): string {
       '右鍵',
       '指示：點房間或道路，列出這一組能做的事，最上面是推薦行動，其他依類別收在子選單；點看板上的小組牌，則是換裝、RIT 等不用選地點的指令',
     ) +
+    helpRow('W|A|S|D', '移動地圖；也可以用滾輪（按住 Shift 為左右），或按住滑鼠中鍵拖曳') +
+    helpRow('+ / -', '放大／縮小地圖（同 Ctrl＋滾輪）；Home 看全圖') +
     helpRow('1–9', '依編號快速選取現場小組') +
     helpRow('Tab', '多區指揮切換下一個分區；單區時選取下一個閒置小組') +
     helpRow('Shift+Tab|`', '快速循環選取尚未指派任務的閒置小組') +
@@ -163,7 +165,7 @@ export function helpHTML(): string {
   );
 }
 
-export function helpRender(): void {
+function helpRender(): void {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
   const el = document.getElementById('helpModal');
   if (!el) return;

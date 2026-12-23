@@ -25,11 +25,11 @@ function tacSkyLamp(g, x, y, r, a) {
   tacSkyGlow(g, '255,206,150', x, y, r * 0.42, 0.4 * wx.rain * nf);
   tacSkyGlow(g, '255,200,130', x, y + r * 0.35, r * 0.11, 0.55 * nf, r * 0.55);
 }
-/** 只留室外：扣掉建物內部與左側樓層列；露天場區與屋頂整片都算室外 */
+/** 只留室外：扣掉建物內部；露天場區與屋頂整片都算室外 */
 function tacSkyClip(g, B, G, vf) {
-  const x0 = G.sw > 0 ? G.sx + G.sw + 4 : 0;
+  const v = TAC.vr;
   g.beginPath();
-  g.rect(x0, 0, tW - x0, tH);
+  g.rect(v.x, v.y, v.w, v.h);
   if (!B.out && vf < B.F) g.rect(G.bx, G.by, G.bw, G.bh);
   g.clip('evenodd');
 }
@@ -58,22 +58,24 @@ function tacSkyVehLights(g, nf, wet) {
   }
 }
 /** 地面（畫在四周道路之後、車輛之前）：變暗、路燈、車燈、窗光與火光 */
-function tacSkyGround(g, inc, B, G, vf) {
+function tacSkyGround(g, inc, B, G) {
   const nf = dayNF(),
     wx = sirenWx(),
-    x0 = G.sw > 0 ? G.sx + G.sw + 4 : 0;
+    v = TAC.vr;
   if (nf < 0.02 && !wx) return;
   g.save();
-  tacSkyDim(g, 0.5, 0.16, x0, 0, tW - x0, tH);
+  tacSkyDim(g, 0.5, 0.16, v.x, v.y, v.w, v.h);
   g.globalCompositeOperation = 'lighter';
   // 路燈：道路外側每隔一段一盞；停電時不亮
   if (nf > 0.02 && !skyDark(inc.x, inc.y))
     for (const s of TAC_SIDES) {
       if (!B.sd[s].road) continue;
       const b = G.band[s],
+        f = G.far[s],
         hz = s === 'n' || s === 's',
-        len = hz ? b[2] : b[3];
-      for (let a = 60; a < len; a += 170) {
+        len = hz ? f[0] + f[2] - b[0] : f[1] + f[3] - b[1];
+      for (let a = 60 - 170 * 4; a < len; a += 170) {
+        if (a < (hz ? f[0] - b[0] : f[1] - b[1])) continue;
         const x = hz ? b[0] + a : s === 'w' ? b[0] + 6 : b[0] + b[2] - 6,
           y = hz ? (s === 'n' ? b[1] + 6 : b[1] + b[3] - 6) : b[1] + a;
         tacSkyLamp(g, x, y, 62, 0.42);
@@ -165,7 +167,7 @@ function tacSkyWeather(g, B, G, vf) {
   if (!wx) return;
   g.save();
   tacSkyClip(g, B, G, vf);
-  tacSkyRain(g, wx, G.sw > 0 ? G.sx + G.sw + 4 : 0, 0, tW, tH);
+  tacSkyRain(g, wx, TAC.vr.x, TAC.vr.y, TAC.vr.x + TAC.vr.w, TAC.vr.y + TAC.vr.h);
   g.restore();
 }
 // ===== 道路事故（路面為橫向長條，沒有建物）=====

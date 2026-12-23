@@ -52,41 +52,81 @@ function fontCap(g, max) {
     },
   }));
 }
-// 選取案件時鏡頭飛到現場：縮放以對數內插、中心點以緩動內插，約 0.7 秒
+// 選取案件時鏡頭飛到現場：先拉遠、移過去、再拉近（距離越遠拉得越高；就在附近則直接滑過去）。
+// 貼著近景橫掃半張地圖時沿途的細節來不及畫；拉遠只用到現成的整張底圖，途中同時把目的地的近景先畫好（map-cache.js）
+/** @typedef {{ t0: number, dur: number, k: number, x0: number, y0: number, x1: number, y1: number, S: number, at: (s: number) => [number, number], c1: number, to: { x: number, y: number }, sheet: boolean }} MapFly */
+/** @type {MapFly | null} */
 let fly = null;
 const FLY_C = 84; // 飛到現場時的每格像素（高於 SC_MAP，進入地圖現場模式）
+const FLY_RHO = 1.3; // 拉遠的程度：越大飛得越高
+/**
+ * 拉遠再拉近的路徑（van Wijk 平滑縮放）：w 為畫面寬（格）、d 為距離（格）
+ * @param {number} w0 @param {number} w1 @param {number} d
+ * @returns {{ S: number, at: (s: number) => [number, number] }} 路徑長，以及走到 s 時的 [移動比例, 畫面寬]
+ */
+function flyPath(w0, w1, d) {
+  if (d < 0.01) {
+    const L = Math.log(w1 / w0);
+    return { S: Math.abs(L) / FLY_RHO, at: (s) => [1, w0 * Math.exp(L * s)] };
+  }
+  const p2 = FLY_RHO * FLY_RHO,
+    b = (w, sg) => (w1 * w1 - w0 * w0 + sg * p2 * p2 * d * d) / (2 * w * p2 * d),
+    r = (v) => -Math.asinh(v),
+    r0 = r(b(w0, 1)),
+    len = (r(b(w1, -1)) - r0) / FLY_RHO;
+  return {
+    S: len,
+    at: (s) => {
+      const q = r0 + FLY_RHO * len * s;
+      return [((w0 / p2) * (Math.cosh(r0) * Math.tanh(q) - Math.sinh(r0))) / d, (w0 * Math.cosh(r0)) / Math.cosh(q)];
+    },
+  };
+}
 function flyTo(o) {
   const c0 = cell(),
-    z1 = Math.max(zoom, Math.min(6, FLY_C / base));
+    c1 = Math.max(zoom, Math.min(6, FLY_C / base)) * base,
+    x0 = (cam.x + cw / 2) / c0,
+    y0 = (cam.y + ch / 2) / c0,
+    x1 = o.x + 0.5,
+    y1 = o.y + 0.5,
+    P = flyPath(cw / c0, cw / c1, Math.hypot(x1 - x0, y1 - y0)),
+    lim = (v, m) => (m < 0 ? m / 2 : Math.max(0, Math.min(m, v)));
   fly = {
     t0: -1,
-    dur: 0.7,
-    z0: zoom,
-    z1,
-    x0: (cam.x + cw / 2) / c0,
-    y0: (cam.y + ch / 2) / c0,
-    x1: o.x + 0.5,
-    y1: o.y + 0.5,
+    dur: Math.max(0.6, Math.min(1.3, P.S * 0.32)),
+    k: 0,
+    sheet: false,
+    x0,
+    y0,
+    x1,
+    y1,
+    ...P,
+    c1,
+    to: { x: lim(x1 * c1 - cw / 2, c1 * N - cw), y: lim(y1 * c1 - ch / 2, c1 * N - ch) },
   };
 }
 function flyStep(ts) {
   if (!fly) return;
   if (fly.t0 < 0) fly.t0 = ts;
-  const k = Math.min(1, (ts - fly.t0) / 1000 / fly.dur),
-    e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  zoom = fly.z0 * Math.pow(fly.z1 / fly.z0, e);
+  const k = (fly.k = Math.min(1, (ts - fly.t0) / 1000 / fly.dur)),
+    [e, w] = fly.at(k * k * (3 - 2 * k));
   zoomT = performance.now();
-  const c = cell(),
-    wx = fly.x0 + (fly.x1 - fly.x0) * e,
-    wy = fly.y0 + (fly.y1 - fly.y0) * e;
-  cam.x = wx * c - cw / 2;
-  cam.y = wy * c - ch / 2;
+  if (k >= 1) {
+    zoom = fly.c1 / base;
+    cam.x = fly.to.x;
+    cam.y = fly.to.y;
+    fly = null;
+    return;
+  }
+  zoom = cw / w / base;
+  const c = cell();
+  cam.x = (fly.x0 + (fly.x1 - fly.x0) * e) * c - cw / 2;
+  cam.y = (fly.y0 + (fly.y1 - fly.y0) * e) * c - ch / 2;
   clamp();
-  if (k >= 1) fly = null;
 }
 // 畫面外案件的邊緣指標（地圖現場模式）：貼在畫面邊緣指向案件，點按飛過去
 const EDGE = [];
-function mapEdgeTags(c, x0, x1, y0, y1) {
+function mapEdgeTags(c) {
   const mx = cw / 2,
     my = ch / 2,
     pad = 22;

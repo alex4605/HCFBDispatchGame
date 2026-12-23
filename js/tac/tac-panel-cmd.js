@@ -579,6 +579,9 @@ function tacBotHTML(inc) {
   h +=
     '<div class="tmob-dock mob-only">' +
     tgtBanner +
+    (tacHistReady(inc)
+      ? '<div class="th-mnext"><span><i>📣</i>現場規模很大，可以宣告歷史性案件</span><button data-thlv="1">📣 宣告</button></div>'
+      : '') +
     '<div class="tmob-sq">' +
     sqStrip +
     '</div>' +

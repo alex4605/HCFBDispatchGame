@@ -64,15 +64,11 @@ function stnFamPos(L, v, life) {
 function stnDrawFamily(g, L, v, life, here, alarm, t) {
   const Q = stnFamPos(L, v, life),
     still = !Q.walk;
-  const wave = alarm ? 'stretch' : '';
+  const wave = alarm ? 'both' : '',
+    step = Q.walk ? Math.sin(t * 9) : 0;
   if (here && !alarm) stnPerson(g, Q.me[0], Q.me[1], Math.PI, { i: stnFamI(20 + v.seed, v.mom), t });
-  stnPerson(g, Q.mate[0], Q.mate[1], Q.walk ? Q.dir : alarm ? -Math.PI / 2 : 0.4, {
-    i: stnFamI(60 + v.seed, !v.mom),
-    t,
-    col: v.mom ? '#0f766e' : '#be185d',
-    walk: Q.walk,
-    pose: wave,
-  });
+  const mate = { seed: 60 + v.seed, T: t, old: 0, hs: v.mom ? 'short' : 'pony', coat: v.mom ? '#0f766e' : '#be185d' };
+  civAt(g, Q.mate[0], Q.mate[1], Q.walk ? Q.dir : alarm ? -Math.PI / 2 : 0.4, STN_CIV_R, { ...mate, walk: step, arms: wave }); // prettier-ignore
   if (v.act === 'food' && !alarm) {
     // 便當袋：到了就交給隊員
     const p = still && here ? [Q.me[0] - 4.5, Q.me[1] - 3] : [Q.mate[0] + 4, Q.mate[1] + 2];
@@ -84,15 +80,16 @@ function stnDrawFamily(g, L, v, life, here, alarm, t) {
     const hop = still && !alarm && v.act !== 'hw' ? Math.abs(Math.sin(t * 3.4 + k * 1.3)) * 1.8 : 0;
     g.save();
     g.translate(p[0], p[1] - hop);
-    g.scale(0.68, 0.68);
-    stnPerson(g, 0, 0, Q.walk ? Q.dir : alarm ? -Math.PI / 2 : Math.sin(t * 0.8 + k) * 0.4, {
-      i: 90 + v.seed + k * 7,
-      t,
-      col: ['#facc15', '#38bdf8'][k],
-      walk: Q.walk,
-      sit: still && v.act === 'hw' && !alarm,
-      pose: wave || (still && here && v.act === 'hug' && !k ? 'stretch' : ''),
+    civAt(g, 0, 0, Q.walk ? Q.dir : alarm ? -Math.PI / 2 : Math.sin(t * 0.8 + k) * 0.4, STN_CIV_R, {
+      seed: 90 + v.seed + k * 7,
+      T: t,
+      kid: 1,
+      coat: ['#facc15', '#38bdf8'][k],
+      walk: step,
+      crouch: still && v.act === 'hw' && !alarm,
+      arms: wave || (still && here && v.act === 'hug' && !k ? 'open' : ''),
     });
+    g.scale(0.68, 0.68);
     if (v.act === 'hat' && here && still && !k) {
       // 戴著太大的消防頭盔
       g.fillStyle = '#facc15';

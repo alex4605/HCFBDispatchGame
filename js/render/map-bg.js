@@ -339,8 +339,6 @@ function terrainDetail(x, y, k, t, r, s, px, py, c) {
         ctx.fillRect(px + c * (0.1 + i * 0.42), py + c * (0.1 + j * 0.21), c * 0.36, c * 0.16);
       }
   } else if (t === 7) {
-    const z = ZONE[zoneAt(x - OX, y - OY)];
-    if (z) parkDetail(k, px, py, c, z[5] === 'sci');
-    else industryDetail(k, px, py, c);
+    if (zoneAt(x - OX, y - OY) < 0) industryDetail(k, px, py, c); // 工業區與科學園區由 parkPass 整塊廠區一起畫
   }
 }

@@ -56,7 +56,7 @@ function tacStnPat(g, x, y, a, tag) {
   g.restore();
 }
 // 歷史性案件（正式設站）：放大的俯視站點分區，約 ±42 × ±28
-function tacStnHist(g, k, T, B) {
+function tacStnHist(g, k, T) {
   const ff = '#2b2f36',
     ffH = '#f3c43b',
     ems = '#1e3a8a',
@@ -413,7 +413,7 @@ function tacStnDraw(g, k, cx, cy, T, B, inc) {
   if (k !== 'fwd') {
     g.save();
     g.translate(cx, cy);
-    const ok = hist ? tacStnHist(g, k, T, B) : tacStnSimple(g, k, T, B);
+    const ok = hist ? tacStnHist(g, k, T) : tacStnSimple(g, k, T);
     g.restore();
     if (ok) return;
   }

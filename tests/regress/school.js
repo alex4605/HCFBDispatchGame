@@ -171,7 +171,13 @@ module.exports = async (b) => {
     // 第 10 關：歷史性案件演習：建築倒塌（分 2 區）
     trainStart(10);
     const inc = S.inc.find((i) => i.id === TRAIN.inc);
-    for (let t = 0; t < 400 && !(TAC.open && inc.hist && inc.hist.trStgInit); t++) {
+    for (let t = 0; t < 1200 && !(TAC.open && tacHistReady(inc)); t++) {
+      step(0.05);
+      trainStep();
+    }
+    const initPlain = !inc.hist && !!inc.tacS && tacSideHTML(inc).includes('data-thlv');
+    tacHistDeclare(inc, true);
+    for (let t = 0; t < 400 && !(inc.hist && inc.hist.trStgInit); t++) {
       step(0.05);
       trainStep();
     }
@@ -219,6 +225,7 @@ module.exports = async (b) => {
       wuiInitOk,
       pass12,
       secN,
+      initPlain,
       initOv,
       initStg,
       stgAfter,
@@ -245,6 +252,7 @@ module.exports = async (b) => {
       rAll.wuiInitOk &&
       rAll.pass12 === 1 &&
       rAll.secN === 2 &&
+      rAll.initPlain &&
       rAll.initOv &&
       rAll.initStg === 3 &&
       rAll.stgAfter === 0 &&

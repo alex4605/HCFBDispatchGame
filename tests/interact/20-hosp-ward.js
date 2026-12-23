@@ -99,7 +99,7 @@ check('116. 心臟主訴在檢傷做心電圖，確診後通知心導管室、�
 const med117 = createAppSandbox({ seed: 33 }).run(`(() => {
   const o = {};
   const u = S.units.find((x) => x.code === '99' && x.st === 'idle');
-  const mk = () => { const inc = spawn({ k: 'mci' }); inc.dl = inc.left = 1e6; return inc; };
+  const mk = () => { let inc; for (let i = 0; i < 20 && !inc; i++) inc = spawn({ k: 'mci' }); inc.dl = inc.left = 1e6; return inc; };
   const inc = mk();
   const base = Math.round(getF(inc, modeOf('99')).D[K(Math.round(u.x), Math.round(u.y))] / CODE['99'].s), eta = etaTo(u, inc);
   o.eta = eta >= base + MED_LOAD_T;
@@ -215,8 +215,8 @@ check('119. 隨特搜出勤的醫護穿救助服；重度級醫院各有一台 D
 const talk120 = createAppSandbox({ seed: 36 }).run(`(() => {
   const o = { lines: true, mate: true, foot: true };
   hrEnsure().tpPipe = [{ si: 0, day: 99 }];
-  const all = [HOSP_ED_LINES, HOSP_WARD_LINES, HOSP_BED_LINES, HOSP_LIGHT_LINES].flatMap((T) => Object.values(T).flat());
-  o.many = all.length > 260 && new Set(all.map((l) => l[0])).size === all.length;
+  const all = [HOSP_ED_LINES, HOSP_WARD_LINES, HOSP_BED_LINES, HOSP_LIGHT_LINES, HOSP_EMS_LINES].flatMap((T) => Object.values(T).flat()).concat(HOSP_TOPICS.flat(), HOSP_RAIN_LINES, HOSP_HOUR_LINES.flatMap((x) => x[2]), Object.values(HOSP_OWN_LINES).flatMap((T) => Object.values(T).flat()));
+  o.many = all.length > 430 && new Set(all.map((l) => l[0])).size === all.length;
   o.shape = all.every((l) => l.length >= 1 && l.length <= 4 && l.every((s) => s.length > 0 && s.length <= 32));
   // 右欄的實際寬度，對話距離才準
   document.getElementById('hospView').clientWidth = HOSPV_PX;
@@ -243,6 +243,12 @@ const talk120 = createAppSandbox({ seed: 36 }).run(`(() => {
   Q.rows.forEach((row, r) => { let l = null; for (let t = 0; t < 160; t += 0.1) { const v = hospRoundAt(Q, r, 0, t); if (v.b.y !== row.y || Math.abs(v.y - row.ay) > 0.7 || (l && Math.abs(v.x - l.x) > 1.6)) o.foot = false; l = v; } });
   const c = { psy: false, busy: false, crit: true };
   o.crit = ['ptNurse', 'bNurse', 'office', 'nurse'].every((k) => HOSP_LIGHT_LINES[k].every((l) => !hospEdLines(k, c).includes(l) && hospEdLines(k, { ...c, crit: false }).includes(l)));
+  // 每間醫院都有自己的話題；每日話題各院不同、隔天換；玩笑話題與別院的話不會出現在不該出現的地方
+  o.own = HOSP.every((H, i) => HOSP_OWN_LINES[H.n] && Object.keys(HOSP_OWN_LINES[H.n]).every((tag) => HOSP_OWN_LINES[H.n][tag].every((l) => hospEdLines(tag, { psy: HPSY.has(H.n), busy: false, crit: true, hi: i }).includes(l) && !hospEdLines(tag, { ...c, hi: (i + 1) % HOSP.length }).includes(l)))) && Object.keys(HOSP_OWN_LINES).length === HOSP.length;
+  const tp = hospTopics(0); S.day++; const tq = hospTopics(0); S.day--;
+  o.topic = tp.length === 8 && tq.every((l) => !tp.includes(l)) && new Set(HOSP.map((_, i) => hospTopics(i)[0][0])).size > 4 && !hospEdLines('nurse', { ...c, hi: 0 }).includes(tp[0]) && hospEdLines('nurse', { ...c, crit: false, hi: 0 }).includes(tp[0]);
+  const t0 = S.t, has = (x) => hospLocalLines(0, 'nurse', true).includes(HOSP_HOUR_LINES[x][2][0]);
+  o.hour = [[8, 0], [12, 1], [18, 2], [23, 3], [3, 3]].every(([h, x]) => { S.t = ((h * 60 - GAME_DAY_START_MIN + 1440) % 1440) / 1440 * DAY_LEN + 0.1; return [0, 1, 2, 3].every((y) => has(y) === (y === x)); }); S.t = t0;
   o.ok = Object.values(o).every((v) => v === true); o.n = all.length;
   return o;
 })()`);

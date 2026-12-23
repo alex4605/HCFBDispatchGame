@@ -701,6 +701,7 @@ const histCalCheck = (() => {
     }
     reindex();
     tacInit(collapseInc);
+    tacHistDeclare(collapseInc, true);
     tacHistAutoUpwind(collapseInc);
     tacHistFinishAll(collapseInc);
     const tabsH = tacHistTabsHTML(collapseInc);
@@ -722,7 +723,7 @@ const histCalCheck = (() => {
       cmdH.includes('th-hero') &&
       cmdH.includes('th-ready') &&
       cmdH.includes('th-sbar') &&
-      cmdH.includes('th-dep-det') &&
+      cmdH.includes('data-thdep') &&
       siteH.includes('th-modebar') &&
       siteH.includes('th-palette') &&
       medH.includes('sev-red') &&

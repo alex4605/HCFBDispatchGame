@@ -333,15 +333,17 @@ const histPhase53 = (() => {
     inc.rev = 1;
     sendLv(inc, 2); reindex(); auto(inc); reindex();
     tacOpen(inc);
+    // 進場直接是戰術板：沒有總覽、側欄也不提歷史性案件；要發現第二處現場才能宣告
+    msg = ''; // 清掉「已啟動模擬」的提示
+    o.plain = !inc.hist && !tacHistOpenOverview(inc) && !inc.hist && tacSecTabsHTML(inc) === '' && !/歷史性/.test(tacTopHTML(inc) + tacSideHTML(inc));
+    if (inc.tacS) tacSecFind(inc);
+    else inc.lookT = HIST_LOOK_T; // 只有一處現場：看得出規模就能宣告
+    o.offer = tacSideHTML(inc).includes('data-thlv') && !tacSecTabsHTML(inc).includes('data-thov');
+    o.decl = tacHistDeclare(inc, true) && tacSecTabsHTML(inc).includes('data-thov');
     const H = inc.hist;
     if (!H) return o;
-    tacHistMapEnsure(inc);
-    o.lv0 = H.lv === 0;
     const sps = H.map.spaces;
     o.unknown = sps.filter((s) => s.sv === 0).length;
-    const mediaSp = sps.find((s) => s.accepts.includes('media'));
-    o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
-    o.baoLocked = !tacHistReqPolSup(inc, 'bao');
     const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !histSvFail(inc.id, s));
     const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
     o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');
@@ -361,8 +363,6 @@ const histPhase53 = (() => {
       run(120);
       o.refused = bad.sv === 3 && !tacHistCanPlace(inc, bad.accepts[0], bad).ok;
     } else o.refused = 'none';
-    // 宣告後解鎖
-    o.decl = tacHistDeclare(inc, true) && H.lv === 1 && tacHistCanPlace(inc, 'media', sps.find((s) => s.sv === 2 && s.accepts.includes('media')) || mediaSp).why.indexOf('宣告') < 0;
     // 智慧配置：已勘查空間直接搭設、未勘查的先派員，完成後自動進駐；留在原地的站保留進度
     tacHistAutoPlanMap(inc, true);
     const icpSp = tacHistSpaceOf(inc, 'icp');
@@ -372,13 +372,13 @@ const histPhase53 = (() => {
     o.autoDone = !!tacHistSpaceOf(inc, 'treat') && want.length === 0 && !!tacHistLiveOf(inc, 'treat');
     const bot = tacHistBotHTML(inc);
     o.mobDock = bot.includes('th-mdock') && bot.includes('data-tmpane="side"') && bot.includes('th-mnext');
-    o.ok = !o.err && o.mobDock && o.lv0 && o.unknown >= 6 && o.mediaLocked && o.baoLocked && o.pend && o.surveyed && o.building &&
+    o.ok = !o.err && o.mobDock && o.plain && o.offer && o.unknown >= 6 && o.pend && o.surveyed && o.building &&
       o.live && o.conc && o.refused && o.decl && o.keep && o.autoDone;
     return o;
   })()`);
 })();
 check(
-  '53. 歷史性案件分階段開設：一開始是多分區事故（媒體區、保安大隊鎖住），宣告後解鎖；周邊空間要先派員勘查／洽借（同時兩組、其餘排隊，部分空間會被婉拒），站點進駐後要搭設時間，搭好才生效；智慧配置會先派員勘查再自動進駐',
+  '53. 歷史性案件分階段開設：進場是一般戰術板，發現第二處現場後右側才能宣告，宣告後才有總覽；周邊空間要先派員勘查／洽借（同時兩組、其餘排隊，部分空間會被婉拒），站點進駐後要搭設時間，搭好才生效；智慧配置會先派員勘查再自動進駐',
   histPhase53.ok,
   histPhase53,
 );

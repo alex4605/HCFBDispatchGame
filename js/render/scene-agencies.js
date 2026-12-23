@@ -112,7 +112,7 @@ function scPolice(inc, g, d, c, X, Y, cx, cy) {
     g.save();
     g.translate(P.x, P.y);
     g.rotate(P.a);
-    if (type === 'moto') tacRtfMoto(g, 2.15 * ppm, 0.88 * ppm, (S.t * 7) | 0, i + 1, S.t);
+    if (type === 'moto') tacRtfMoto(g, 2.15 * ppm, 0.88 * ppm, (S.t * 7) | 0, i + 1);
     else if (type === 'van') tacRtfCar(g, 'swat', 5.5 * ppm, 2.05 * ppm, (S.t * 6) | 0, 0, i + 1, S.t);
     else {
       // 巡邏車約三分之一是 SUV 型（4.9×1.95m），山區、鄉間轄區多派 SUV

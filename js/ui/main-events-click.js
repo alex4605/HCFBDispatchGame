@@ -138,11 +138,12 @@ const UNIT_CLICK = {
     return CLICK_OWN;
   },
   trbrief(v, b) {
-    if (!b.closest('#tac')) {
+    // 戰術側欄的同一按鈕由 tac-click.js 處理；那邊重畫後按鈕可能已經被換掉（不在頁面上），不能再切一次
+    if (b.isConnected && !b.closest('#tac')) {
       trainFold(v);
       ui();
     }
-    return CLICK_OWN; // 戰術側欄的同一按鈕由 tac-click.js 處理
+    return CLICK_OWN;
   },
   duty(v) {
     const u = findUnit(+v),

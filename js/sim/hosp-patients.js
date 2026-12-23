@@ -35,6 +35,9 @@ const HOSP_CAP = {
   basic: { or: 0, cath: 0, icu: 0 },
   psych: { or: 0, cath: 0, icu: 0 },
 };
+/** 軍醫院：附設野戰外科（FRST）庫房，沒有 DMAT，偶爾收部隊自己送來的病人 */
+const HOSP_MILITARY = new Set(['陸軍港都總醫院', '國軍左屯總醫院']);
+
 /** 危急個案的院內動線：[位置, 秒]（一天 360 秒，15 秒約一小時） @type {Record<string, Array<[string, number]>>} */
 const HOSP_ROUTE = {
   ohca: [['resus', 14]],
@@ -134,7 +137,7 @@ function hospPts(hi) {
 /** 到院：為車上的病人排定動線與床位 @param {any} u @param {number} hi @param {number} T 這次交接的秒數 */
 function hospAdmit(u, hi, T) {
   if (!u.hpt || !u.hpt.length || hi < 0 || u.trainee) return;
-  const L = (S.hospPt = (S.hospPt || []).filter((p) => hospPtCur(p)));
+  const L = (S.hospPt = (S.hospPt || []).filter((p) => hospPtCur(p) || hospPtGone(p)));
   for (const p of L) if (p.u === u.id) p.u = null; // 上一趟的病人與這台車脫鉤
   const tier = emocHospMeta(hi, HOSP[hi] && HOSP[hi].n).tier,
     cap = HOSP_CAP[tier];

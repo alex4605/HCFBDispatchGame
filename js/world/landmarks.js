@@ -322,6 +322,17 @@ const LMK_DEF = [
     col: '#6a6a62',
     ic: '🌋',
   },
+  {
+    k: 'arts',
+    n: '偉武營藝文中心',
+    sub: '國家級劇場與都會公園',
+    w: 6,
+    h: 6,
+    at: 'arts',
+    near: ['鳳岡', -3, -5],
+    col: '#6a8a5a',
+    ic: '🎭',
+  },
 ];
 const lmkAt = (x, y) => LMKC.get(K(x, y));
 function placeLandmarks() {
@@ -463,6 +474,7 @@ const LMK_KIND = {
   cga: ['mob', 'ship', 'drown', 'heat'],
   budd: ['crowd', 'joss', 'heat', 'buscrash'],
   mud: ['grassfire', 'stuck', 'gas'],
+  arts: ['crowd', 'faint', 'lift', 'smoke', 'heat', 'sport', 'ems'],
 };
 /** 抽到這類場所後真的在那裡成案的比例：地點偏遠或本來就少見的，多半還是發生在別的地方（學校見 EDU_P） */
 const LMK_P = { power: 0.5, hot: 0.4, zoo: 0.5, ferry: 0.6, light: 0.4, cga: 0.3, budd: 0.5, mud: 0.3 };

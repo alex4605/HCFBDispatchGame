@@ -110,6 +110,7 @@ const HOLD = /** @type {Record<string, [number, number, number, number, number]>
   power: [Math.round(15.2 * MF), Math.round(80.8 * MF), 7, 5, 1], // 臨海發電廠
   afb: [42, -20, 26, 9, 1], // 岡原空軍基地與空軍官校
   army: [98, 62, 8, 6, 1], // 陸軍官校
+  arts: [87, 62, 6, 6, 1], // 偉武營藝文中心與都會公園：國道東側、鳳岡與苓和交界
   fghill: [106, 57, 6, 11, 0], // 鳳岡山：緊鄰官校右邊，中間沒有路
 });
 // 鳳岡山的山腳輪廓與稜線（以 HOLD.fghill 左上角為原點，格）：南北狹長，稜線偏西，東側是一道道支稜與凹谷

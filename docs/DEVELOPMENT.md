@@ -102,13 +102,24 @@ git push origin v1.1.0
   - `tac-watrtf` 水域救助與 RTF 的整合調度
   - `tac-complex` 積水、爆裂物、鬥毆、山搜、儲能貨櫃、鷹架、夜市氣爆等
   - `tac-plant` 液氨外洩、粉塵爆炸
+- **戰術版面**：`js/tac/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
+- **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
+- **切換案件的鏡頭**：`js/render/map-fly.js` 先拉遠、移過去、再拉近。途中底圖與天色只貼一張全市小圖（`mapFlySheet`），同時分幀畫好目的地的近景（`mapFlyAhead`），落地直接換上。改這裡之後要實際量每幀耗時：拉遠時若照平常畫天色層，反而比原本更慢。
 - **遠近景**：車輛與建物共用 `js/render/map-lod.js` 的 `mapLod(c)`：遠景（每格 < 20 px）只有圖示與色塊、中景（20～55）簡化輪廓、近景（56 以上）全部細節與動態。建物只寫一份細節畫法，包在 `lodArt(c, fn)` 裡，中景會自動略過實際尺寸太小的東西與文字；不想被略過的（車輛、進度環）用 `lodRaw`，停在建物裡的消防車用 `lodVeh`。機場與海、空軍基地、陸軍官校的遠景分區色塊在 `site-far.js`（改版面時要一起改）。不要在各檔另寫倍率門檻。
 - **醫院**：名單與位置在 `js/data/places-fixed.js`（棋盤定位的 `HIDX`、後加的 `HNEAR`；蓋在基地裡的用 `site` 指定保留地 `HOLD` 裡的位置），分級量能在 `js/sim/ems-emoc.js`，外觀在 `js/ui/hosp-style.js`，三處順序要一致；存檔記的是第幾家，新的一律加在最後。
+- **民眾與病人的俯視圖**：不戴頭盔的人一律用 `js/tac/tac-draw-civ.js` 的 `tacCivFig`／`civAt`（站、坐、走），躺著的用 `js/tac/tac-draw-lying.js` 的 `civLie`；外觀由編號決定（`civLook`），不用亂數。軍醫院在 `HOSP_STYLE` 標 `mil`，由 `hospPtLook` 依醫院比例決定誰是官兵（哪個軍種）、榮民或長者；醫護外觀在 `hospStaffLook`，分隊隊員的髮型與衣著在 `js/ui/stn-wear.js`。
+- **不經過 119 的急診病人**：`js/sim/hosp-visits.js` 的 `hospVisits` 由時刻與雜湊推算（自行就醫、民間轉院；軍醫院偶爾有部隊救護車），不存狀態、不用亂數；躺上床的由 `hospVisitBeds` 併入 `emocSnapshot`，只加減與平均的差，平均占床率不變。`hospPtGone` 決定 119 送來的病人療程結束後的去向；進出動畫在 `js/ui/hosp-comings.js`。特搜醫療組只找 `medPartner` 為真的醫院（軍醫院與精神專科除外）。
+- **急診對話的變化**：`js/ui/hosp-talk-topic.js` 放每日話題（各院每天兩個）、各醫院自己的話題（`HOSP_OWN_LINES`，新增醫院要補）、時段與雨天；`hospLocalLines` 依醫院挑，有危急個案時不聊玩笑話題。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。現成的車輛與人員素材用 `artAt` 縮放擺放。
+- **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
+- **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
+- **底圖快取**：`js/render/map-cache.js` 分塊、分幀烤底圖，新圖備好才換上；縮放與拖曳時用舊圖墊底，不會閃黑。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。
 - **評鑑**：只能用 `js/sim/rep.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。
+- **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
+- **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **室內小組任務**：`js/tac/tac-squad-in.js` 的 `TAC_IN_TASK` 依任務代號對應處理函式，實作分在 `-fire`、`-vent`、`-door`、`-search`；新增任務加一個函式並登記到表裡。
 - **對話泡泡的記憶**：分隊跑過的案件記在 `js/ui/talk-recent.js`（只在記憶體，不進存檔），台詞在 `talk-lines-recent.js`；`talkNow` 的 `hot` 是剛發生的話題，講過的話共用 5 分鐘冷卻（`TALK_COOL`）。現場的事件記憶、戶外過濾與一問一答在 `js/tac/tac-say-reply.js`。貓狗此刻在做什麼在 `js/ui/stn-pet-acts.js`。這些都不能用 `rng()` 或改 `S`。
 - **救護器材對症**：器材對處置速度、評核與戰術惡化的影響全部寫在 `js/sim/ems-gear.js` 的 `EMS_GEAR_RULES`（器材格 × 病情標籤 → 加減），改裝說明與案件面板由同一張表產生；不要在器材資料另外寫速度倍率，也不要用案件代號猜病情。

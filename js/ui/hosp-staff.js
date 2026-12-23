@@ -12,7 +12,34 @@ const HOSP_FLORAL = [
   ['#f1f5f9', '#3b82f6', '#f472b6'],
 ];
 const HOSP_OR_GREEN = '#17573c';
-const HOSP_HAIR = ['#2a1f1a', '#3b2f2a', '#51372a', '#1c1917'];
+/** 各職務的女性比例：護理師多半是女生，醫師一半一半 @type {Record<string, number>} */
+const HOSP_FEM = {
+  nurse: 0.88,
+  sn: 0.9,
+  doc: 0.5,
+  scrub: 0.5,
+  or: 0.55,
+  tech: 0.55,
+  porter: 0.3,
+  emt: 0.35,
+  guard: 0.15,
+};
+/** 上班的髮型：頭髮多半綁起來或夾起來 */
+const HOSP_HS_F = ['bun', 'pony', 'high', 'clip', 'braid', 'half', 'bob', 'bangs', 'pixie', 'twin', 'bun', 'pony'];
+
+/** 院內人員的外觀：同一個位置各院是不同的人；軍醫院少數人穿軍服上班 @param {string} role @param {number} id @param {HospStyle} st */
+function hospStaffLook(role, id, st) {
+  const n = id * 7 + st.sd * 31 + role.length * 3,
+    h = (/** @type {number} */ k) => hsh(n + 1, 200 + k),
+    fem = h(1) < (HOSP_FEM[role] || 0.5),
+    duty = st.mil && role !== 'guard' && role !== 'or' && role !== 'sn' && role !== 'emt' && h(2) < 0.12;
+  return {
+    ...civLook(n, { fem, old: 0, teen: 0, hs: fem ? HOSP_HS_F[Math.floor(h(3) * HOSP_HS_F.length)] : ['short', 'part', 'crop', 'mop', 'balding'][Math.floor(h(3) * 4.6)] }), // prettier-ignore
+    duty: duty ? CIV_MIL[st.mil] : null,
+    // 少數護理師戴花布帽
+    hat: role === 'nurse' && h(4) < 0.1,
+  };
+}
 
 /** 護理師穿哪一款花上衣（多數醫院約三分之二），其餘穿刷手服回傳 null @param {number} id @param {HospStyle} st */
 const hospFloral = (id, st) => ((id % 3 !== 1) !== !!st.few ? HOSP_FLORAL[st.fl[id % st.fl.length]] : null);
@@ -24,25 +51,31 @@ const hospFloral = (id, st) => ((id % 3 !== 1) !== !!st.few ? HOSP_FLORAL[st.fl[
  */
 function hospStaffBody(g, r, role, id, o) {
   const st = o.st || HOSP_STYLE_BASE,
-    fl = role === 'nurse' ? hospFloral(id, st) : null;
-  const top = fl
-    ? fl[0]
-    : {
-        doc: '#f8fafc',
-        or: HOSP_OR_GREEN,
-        guard: '#27364f',
-        tech: '#7c9ab5',
-        sn: '#ffffff',
-        emt: '#a9d3f0',
-        porter: st.porter,
-      }[role] || st.scrub;
+    look = hospStaffLook(role, id, st),
+    mil = look.duty,
+    fl = role === 'nurse' && !mil ? hospFloral(id + st.sd, st) : null;
+  if (look.fem) r *= 0.95;
+  const top =
+    mil && role !== 'doc'
+      ? mil.pal[0]
+      : fl
+        ? fl[0]
+        : {
+            doc: '#f8fafc',
+            or: HOSP_OR_GREEN,
+            guard: '#27364f',
+            tech: '#7c9ab5',
+            sn: '#ffffff',
+            emt: '#a9d3f0',
+            porter: st.porter,
+          }[role] || st.scrub;
   const step = o.step || 0;
   tacPShadow(g, r);
   tacPFeet(g, r, step, role === 'guard' ? '#111827' : '#f1f5f9', null);
   const pose = o.clip ? 'hands' : o.pose || '';
   // 短袖：手臂露膚色；白袍與手術衣是長袖
-  const long = role === 'doc' || role === 'or' || role === 'guard';
-  tacPArms(g, r, pose, step, long ? top : '#dba982', role === 'or' ? '#d8e7ee' : '#dba982', 0.32, o.t);
+  const long = role === 'doc' || role === 'or' || role === 'guard' || !!mil;
+  tacPArms(g, r, pose, step, long ? top : look.skin, role === 'or' ? '#d8e7ee' : look.skin, 0.32, o.t);
   tacPTorso(g, r, top, 'rgba(15,23,42,.35)');
   tacPClip(g, r, () => {
     if (fl) {
@@ -57,6 +90,9 @@ function hospStaffBody(g, r, role, id, o) {
       // 白袍敞開，裡面是刷手服
       g.fillStyle = st.scrub;
       g.fillRect(r * 0.25, -r * 0.24, r * 0.7, r * 0.48);
+      if (mil) tacPCamo(g, r * 0.25, -r * 0.24, r * 0.7, r * 0.48, mil.pal, r * 0.2);
+    } else if (mil) {
+      tacPCamo(g, -r, -r * 1.2, r * 2, r * 2.4, mil.pal, r * 0.28);
     } else if (role === 'guard') {
       g.fillStyle = '#facc15';
       g.fillRect(-r * 0.4, -r * 1.2, r * 0.16, r * 2.4);
@@ -96,18 +132,23 @@ function hospStaffBody(g, r, role, id, o) {
     g.fillStyle = '#f8fafc';
     g.fillRect(r * 0.78, -r * 0.38, r * 0.58, r * 0.76);
   }
-  // 頭：手術帽、保全帽或頭髮
-  const cap = role === 'or' ? '#2b7a55' : role === 'guard' ? '#0f172a' : '';
-  g.fillStyle = cap || HOSP_HAIR[id % HOSP_HAIR.length];
-  if (!cap && (role === 'nurse' || role === 'sn') && id % 4 !== 3) {
-    // 包頭或馬尾
+  // 頭：手術帽、保全帽、花布帽或各種髮型；軍服上臂有紅十字臂章
+  if (mil && role !== 'doc') civBand(g, r, r * 0.08, -r * 0.92);
+  const cap = role === 'or' ? '#2b7a55' : role === 'guard' ? '#0f172a' : look.hat ? HOSP_FLORAL[id % HOSP_FLORAL.length][0] : ''; // prettier-ignore
+  civHead(g, r, look, 0);
+  if (cap) {
+    g.fillStyle = cap;
     g.beginPath();
-    g.arc(-r * 0.56, 0, r * (id % 2 ? 0.22 : 0.28), 0, TAU);
+    g.ellipse(-r * 0.05, 0, r * 0.5, r * 0.52, 0, 0, TAU);
     g.fill();
+    if (look.hat)
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = HOSP_FLORAL[id % HOSP_FLORAL.length][1 + (i % 2)];
+        g.beginPath();
+        g.arc(r * (-0.05 + Math.cos(i * 0.9) * 0.3 * (i ? 1 : 0)), r * Math.sin(i * 0.9) * 0.3, r * 0.09, 0, TAU);
+        g.fill();
+      }
   }
-  g.beginPath();
-  g.arc(0, 0, r * 0.52, 0, TAU);
-  g.fill();
   if (o.tel) {
     // 話筒貼在耳邊
     g.fillStyle = '#111827';

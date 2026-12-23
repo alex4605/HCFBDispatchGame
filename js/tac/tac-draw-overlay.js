@@ -5,6 +5,8 @@ function tacDrawHint(g, B, G, vf) {
   const L = B.L;
   // 提示列（手機窄螢幕改為精簡標題，避免桌面鍵鼠提示文字溢出）
   const isMob = tW <= 680;
+  g.fillStyle = 'rgba(13,16,21,.72)';
+  g.fillRect(tacRailW(B), 0, tW, isMob ? 20 : 26);
   g.font = (isMob ? '11px ' : '12px ') + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'top';

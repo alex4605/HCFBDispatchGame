@@ -38,6 +38,9 @@ function hospvPen(g, m, t, st) {
     fig: (x, y, a, fn) => at(x, y, a, k, () => fn(g, 3.1, t)),
     staff: (x, y, a, role, id, o) => at(x, y, a, k, () => hospStaffBody(g, 3.1, role, id, { t, st, ...o })),
     man: (x, y, a, body, head, it = '') => at(x, y, 0, k, () => tacStnMan(g, 0, 0, a, body, head, it, t)),
+    /** 民眾：外觀由編號決定；軍醫院有一部分是沒穿裝備的軍人 */
+    civ: (x, y, a, id, o = {}) =>
+      at(x, y, a, k, () => tacCivFig(g, 3.1, { seed: id + st.sd * 13, T: t, ...o, ...hospPtLook(st, id, o) })),
   };
 }
 
@@ -127,9 +130,9 @@ function hospvLane(G, L, hi, t) {
   return crews;
 }
 
-/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {HospSay} say */
-function hospvRooms(G, P, E, hi, t, say) {
-  const on = /** @type {Record<string, number>} */ ({ ct: 0, or: 0, cath: 0, icu: 0 });
+/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {HospSay} say @param {number} ph 有出院的人正在藥局領藥 */
+function hospvRooms(G, P, E, hi, t, say, ph) {
+  const on = /** @type {Record<string, number>} */ ({ ph, ct: 0, or: 0, cath: 0, icu: 0 });
   for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x.t0) >= 1) on[x.loc]++;
   P.rooms.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     G.R(P.L.hall.x, r.y - 1.4, P.L.hall.w, 1.4, G.st.aisle);
@@ -156,7 +159,7 @@ function hospvTalk(G, P, hi, t, spk, ems, revs, calls, o) {
   for (const c of revs) draw(c);
   const mid = G.Y(Q.rows[0].y + 2.5),
     low = G.Y(P.rooms[0].y - 0.7),
-    lines = (/** @type {string} */ tag) => hospEdLines(tag, o);
+    lines = (/** @type {string} */ tag) => hospEdLines(tag, { ...o, hi });
   // 前場優先聊這間醫院的狀況與新聞
   if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75, (tag) => hospHotLines(hi, tag, o))); // prettier-ignore
   draw(talkNow('edb' + hi, t + 3, spk.filter((x) => x.y >= mid && x.y < low), lines, 0.85)); // prettier-ignore
@@ -204,13 +207,12 @@ function drawHospView() {
     say = /** @type {HospSay} */ (q, tag, to, rm = tag) => {
       spk.push({ x: G.X(q[0]), y: G.Y(q[1]), tag, rm, to });
     };
-  hospvRooms(G, P, E, hi, t, say);
+  const flow = hospFlow(P, hi);
+  hospvRooms(G, P, E, hi, t, say, flow.ph);
   const of = hospOffice(G, Q, hi, t);
   hospMoves(G, L, Q, hi, hospvWay(P));
-  const triPt = hospWalkIn(G, L, Q, hi, t);
-  if (triPt) say(triPt, 'triPt', 'tri', 'tri');
   hospvRounds(G, Q, occ, hi, t, say);
-  hospBedSay(Q, occ, say);
+  hospBedSay(Q, occ, say, P.st);
   hospGuardOut(G, L, t, say);
   hospLearnDraw(G, P, E, hi, t, say);
   hospMedPair(G, P, hi, t, say);
@@ -236,9 +238,11 @@ function drawHospView() {
     if (v) revs.push(v);
     else if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x, y: q.y, k: s.k, crit: hospCrit(u) });
   }
+  for (const v of flow.men) near.push([v.x, v.y]);
   const docs = hospDocRunAt(P, hi);
   for (const v of docs) near.push([v.x, v.y]);
   if (Q.psy) hospPsyGate(G, L, near);
+  hospFlowDraw(G, P, flow, t, say);
   hospDocRunDraw(G, docs, hi, t, say);
   for (const [u, w] of draws) hospCrewDraw(G, u, w);
 
@@ -253,9 +257,9 @@ function drawHospView() {
   for (const q of of.dc) say(q, 'dcar');
   // 候診區兩位會聊天的病人
   const wait = [[L.hall.x + 3.6, L.hall.y + 5], [L.hall.x + 5, L.hall.y + 5]]; // prettier-ignore
-  wait.forEach((q, i) => {
-    G.man(q[0], q[1], Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
-    say(q, 'wait');
+  hospWaitPair(P.st, Math.floor(S.t / (DAY_LEN / 6)) + hi * 5).forEach((v, i) => {
+    G.civ(wait[i][0], wait[i][1], Math.PI / 2 + (i ? 0.35 : -0.35), v.id, v.o);
+    say(wait[i], v.tag, v.to || v.tag);
   });
   const boss = hospBossDraw(G, L, Q, hi, t);
   if (boss) revs.push(boss);

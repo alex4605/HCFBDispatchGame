@@ -177,7 +177,7 @@ function tacRoadMarks(g, G, B) {
   for (const s of TAC_SIDES) {
     const d = B.sd[s];
     if (!d.road || d.road === 4 || d.road === 7 || d.nm === '碼頭') continue;
-    const b = G.band[s],
+    const b = G.far[s],
       hz = s === 'n' || s === 's';
     // 沿路座標 a、橫向座標 l；車道範圍扣掉靠建物側 7 px 人員通道
     const A0 = hz ? b[0] : b[1],

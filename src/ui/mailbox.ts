@@ -23,15 +23,15 @@ function roeChanged(): boolean {
 }
 
 /** old：退休的老局長偶爾來信關心（不在信箱的處理清單內，只是問候） */
-export type MailTone = 'ask' | 'thanks' | 'worry' | 'old';
+type MailTone = 'ask' | 'thanks' | 'worry' | 'old';
 
 /** 信件指向的處理位置：tab 為局本部分頁（data-hqtab），沒有 tab 時只顯示提示文字 */
-export interface MailGo {
+interface MailGo {
   tab?: string;
   label: string;
 }
 
-export interface MailLetter {
+interface MailLetter {
   k: string;
   from: string;
   subj: string;
@@ -316,7 +316,7 @@ const MAIL_SMALL: readonly MailDraft[] = [
  * 內容看玩家的作為與交接漣漪：越往後越少提「當年」，越多是在說「你」
  * 若信裡在問一件玩家能處理的事，一樣附上處理位置
  */
-export function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
+function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
   if (a.day < 6 || (a.day - 6) % 7 !== 0) return null;
   const from = '老局長（已退休）';
   const sign = '\n——退休的老傢伙';

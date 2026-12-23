@@ -508,6 +508,8 @@ const histCheck = sb.run(`(() => {
   auto(inc);
   reindex();
   tacOpen(inc);
+  const undecl = !inc.hist; // 進場時還不是歷史性案件，宣告後才有總覽
+  tacHistDeclare(inc, true);
   const H = inc.hist;
   if (!H) return { ok: false, noHist: true, k: inc.k, tacS: Boolean(inc.tacS) };
   tacHistMapEnsure(inc);
@@ -557,9 +559,9 @@ const histCheck = sb.run(`(() => {
   const movedRet = tacHistMedMoveOrder(inc, lastP.id, -1);
   const orderMovedOk = movedRet && lastP.order < ordBefore;
 
-  // 家屬等候區與降落場空運補給操作
+  // 家屬等候區與降落場空中後送操作
   tacHistFamilyProcess(inc);
-  tacHistLzCall(inc, 'supply');
+  tacHistLzCall(inc);
 
   // 測試總覽畫布繪製無錯
   const g = document.getElementById('tcv').getContext('2d');
@@ -574,8 +576,8 @@ const histCheck = sb.run(`(() => {
   })();
   tacClose();
   return {
-    ok: !errLaunch && mapReady && routesOk && ambDirect && polReinfOk && triagedOk && pairedOk && orderMovedOk && backFromStn,
-    mapReady, routesOk, ambDirect, polReinfOk, triagedOk, pairedOk, orderMovedOk, backFromStn,
+    ok: !errLaunch && undecl && mapReady && routesOk && ambDirect && polReinfOk && triagedOk && pairedOk && orderMovedOk && backFromStn,
+    undecl, mapReady, routesOk, ambDirect, polReinfOk, triagedOk, pairedOk, orderMovedOk, backFromStn,
   };
 })()`);
 check(

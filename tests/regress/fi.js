@@ -9,7 +9,12 @@ module.exports = async (b) => {
     const out = {};
     S.money = 9999;
     S.rep = 200;
-    const inc = window.spawnK({ k: 'market' });
+    // 抽到窄巷時大型案類會改成小案，重抽到真的是市場火警為止
+    let inc = null;
+    for (let i = 0; i < 20 && (!inc || inc.k !== 'market'); i++) {
+      if (inc) S.inc.splice(S.inc.indexOf(inc), 1);
+      inc = window.spawnK({ k: 'market' });
+    }
     out.made = !!inc;
     if (!inc) return out;
     closeIncident(inc, S.inc.indexOf(inc));

@@ -92,12 +92,23 @@ function siteLampsOf(m) {
       for (const y of [0.12, 0.88]) o.push([m.x0 + m.w * x, m.y0 + m.h * y, 1.1, '236,244,255']);
     return o.concat(lampRing(m, 0.1, 1.3, LAMP_WARM, 0.4));
   }
+  if (m.k === 'arts') {
+    // 屋頂孔洞透出的暖光、公園步道燈
+    /** @type {SiteLamp[]} */
+    const o = [];
+    for (const [x, y] of ARTS_HOLES) o.push([m.x0 + x, m.y0 + y, 0.8, LAMP_WARM]);
+    for (let i = 0; i < 9; i++) o.push([m.x0 + 0.5 + i * 0.62, m.y0 + 2.25 + 0.3 * Math.sin(i * 1.1), 0.4, LAMP_WARM]);
+    return o.concat(lampRing(m, 0.1, 1.2, LAMP_WARM, 0.4));
+  }
   return lampRing(m, 0.1, m.k === 'edu' ? 0.95 : 0.8, LAMP_WARM, 0.42);
 }
 /** 全部地標的燈；換地圖時 LMK 會是新的陣列，就重算 @type {{ of: any, L: Array<{ m: any, p: SiteLamp[] }> }} */
 let SITE_LAMPS = { of: null, L: [] };
 const siteLamps = () =>
-  (SITE_LAMPS.of === LMK ? SITE_LAMPS : (SITE_LAMPS = { of: LMK, L: LMK.map((m) => ({ m, p: siteLampsOf(m) })) })).L;
+  (SITE_LAMPS.of === LMK
+    ? SITE_LAMPS
+    : (SITE_LAMPS = { of: LMK, L: LMK.map((m) => ({ m, p: siteLampsOf(m) })).concat(parkLamps()) })
+  ).L;
 
 /** 把地標的燈印在遠景燈火底圖上 @param {CanvasRenderingContext2D} g @param {number} P 每格像素 */
 function siteLampsFar(g, P) {

@@ -21,7 +21,7 @@ function tacHistSurvey(inc, spId, silent) {
   const sv = tacHistSvOf(sp);
   if (sv === 2) return true;
   if (sv === 3) {
-    if (!silent) msg = sp.name + '：' + (TAC_HIST_SV_NO[sp.ty] || '管理單位婉拒借用') + '，請改選其他空間';
+    if (!silent) msg = sp.name + '：' + tacHistNoWhy(sp) + '，請改選其他空間';
     return false;
   }
   if (!H.svQ) H.svQ = [];
@@ -49,12 +49,13 @@ function tacHistSvBeginSay(inc, sp) {
 // 勘查結束：回報結果、預定站點進駐（玩家預定直接進駐，自動配置則重新配置）
 function tacHistSvDone(inc, sp, fail, loud) {
   const H = inc.hist;
+  if (fail) sp.stations = [];
   if (loud) {
     radio(
       inc,
       '勘查組',
       fail
-        ? '「' + sp.name + '」' + (TAC_HIST_SV_NO[sp.ty] || '管理單位婉拒借用') + '，無法使用，請改選其他空間。'
+        ? '「' + sp.name + '」' + tacHistNoWhy(sp) + '，無法使用，請改選其他空間。'
         : '「' +
             sp.name +
             '」勘查完成' +
@@ -89,22 +90,40 @@ function tacHistWant(inc, k, spId, auto) {
   return tacHistSurvey(inc, spId, !!auto);
 }
 
-// 災情指標與是否建議宣告
-function tacHistEscInfo(inc) {
+/** 宣告前已經在戰術板上開設的站點，換到總覽上同一側的空間繼續用 */
+function tacHistCarryStations(inc) {
   const H = inc.hist;
-  const Bs = tacHistBoards(inc);
-  const vic = Bs.reduce((a, B) => a + (B.vtot || 0), 0);
-  const staged = tacHistStageUnits(inc).length;
-  const big = inc.k === 'terror' || !!inc.mci || Bs.length >= 3;
-  const o = { secs: Bs.length, vic, staged, big, t: (H && H.lvT) || 0 };
-  return { secs: o.secs, vic, staged, rec: histEscRec(o) };
+  for (const k of ['icp', 'treat', 'rehab', 'air', 'media', 'morgue']) {
+    const B = tacHistBoards(inc).find((b) => b.st && b.st[k]);
+    if (!B) continue;
+    const ok = H.map.spaces.filter(
+        (s) => tacHistSvOf(s) !== 3 && !histSvFail(inc.id, s) && s.accepts.includes(k) && s.stations.length < s.size,
+      ),
+      sp = ok.find((s) => s.side === B.st[k].side) || ok[0];
+    if (!sp) continue;
+    sp.sv = 2;
+    sp.stations.push(k);
+    if (!sp.rdy) sp.rdy = {};
+    sp.rdy[k] = 1;
+  }
+  tacHistSyncStations(inc);
+  tacHistRouteEval(inc);
 }
 
-// 宣告提升為歷史性案件
+// 宣告提升為歷史性案件：這時才有總覽、周邊空間與集結區；玩家正在看的分區留給玩家指揮，其他交給分區 AI
 function tacHistDeclare(inc, silent) {
-  const H = tacHistEnsure(inc);
-  if (!H || tacHistLv(H) >= 1) return false;
-  H.lv = 1;
+  if (!tacHistCan(inc)) return false;
+  while (inc.tacS && inc.secFound < inc.tacS.length) tacSecFind(inc, true);
+  const mine = TAC.open && TAC.id === inc.id ? (inc.tacS ? inc.tacA : 0) : -1;
+  // 已經在現場的車留在原來的分區，不拉回集結區
+  if (!inc.tacS) for (const u of tacSecRaw(inc)) if (u.st === 'work' && u.tsec === undefined) u.tsec = 0;
+  const H = tacHistCreate(inc);
+  if (mine >= 0) {
+    H.cmds[mine] = 'player';
+    const B = tacHistBoards(inc)[mine];
+    if (B && B.sec) B.sec.cmd = 'player';
+  }
+  tacHistCarryStations(inc);
   // 市府應變中心開設，警察局加派一組管制警力
   const P = tacHistPolSupEnsure(inc);
   if (P) P.baseBonus = (P.baseBonus || 0) + 1;
@@ -113,19 +132,15 @@ function tacHistDeclare(inc, silent) {
     '總指揮',
     '宣告提升為歷史性案件：請求市府災害應變中心開設，警察局、衛生局及志工團體進駐；周邊空間由總指揮統一徵用。',
   );
-  if (!silent) msg = '📣 已宣告歷史性案件：可開設氣瓶區、聯訪處、家屬區、遺體暫置處、降落場並申請保安大隊';
-  tTopH = tSideH = tBotH = '';
+  if (!silent) msg = '📣 已宣告歷史性案件：左上角多了「總指揮總覽」，可以在周邊空間開設各種站點';
+  tTopH = tWarnH = tSideH = tBotH = '';
   return true;
 }
 
-// 每幀推進：自動宣告（背景 AI）、勘查倒數、勘查佇列、站點搭設
+// 每幀推進：勘查倒數、勘查佇列、站點搭設
 function tacHistPhaseStep(inc, dt, activePlayer) {
   const H = inc.hist;
   if (!H || !H.map || dt <= 0) return;
-  if (tacHistLv(H) < 1) {
-    H.lvT = (H.lvT || 0) + dt;
-    if (!activePlayer && H.lvT >= TAC_HIST_AUTO_DECLARE_T) tacHistDeclare(inc, true);
-  }
   if (!H.svQ) H.svQ = [];
   const loud = !!activePlayer;
   for (const e of histPhaseAdvance(inc.id, H.map.spaces, H.svQ, dt)) {

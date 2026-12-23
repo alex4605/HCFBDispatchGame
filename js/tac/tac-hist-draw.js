@@ -1,7 +1,7 @@
 // @ts-check
 // 歷史性案件空間沙盤總覽主渲染與拖曳點擊互動
 'use strict';
-// ===== 總指揮總覽：聯外幹道＋周遭民宅＋窄化真實馬路＋中央作業區＋周邊空間與專屬地標＋動態車流與搬運志工 =====
+// ===== 總指揮總覽：聯外幹道＋周遭民宅＋窄化真實馬路＋中央作業區＋周邊空間與專屬地標＋動態車流與志工 =====
 function tacHistDrawOverview(g, W, H, inc, T) {
   const HS = tacHistEnsure(inc);
   if (!HS) return;
@@ -16,7 +16,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.fillStyle = '#0b1118';
   g.fillRect(0, 0, W, H);
 
-  // 手機窄畫面或橫放矮畫面：精簡標題列、不畫底部集結／輜重列（改由下方觸控 Dock 與指揮面板處理）
+  // 手機窄畫面或橫放矮畫面：精簡標題列、不畫底部集結列（改由下方觸控 Dock 與指揮面板處理）
   const narrow = W < 600 || H < 420;
   const pad = Math.max(narrow ? 4 : 8, Math.min(16, W * 0.015));
   const hdrH = narrow ? 30 : 40;
@@ -172,42 +172,6 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     }
   }
 
-  // 5) 繪製氣瓶暨輜重區至醫療／第二醫療／照護／作業區的搬運距離細虛線（提示距離不可太遠）
-  const ld = tacHistLogiDist(inc);
-  if (ld && ld.airSp) {
-    const ax = mapX + (ld.airSp.gx + 0.5) * cw;
-    const ay = mapY + (ld.airSp.gy + 0.5) * ch;
-    const drawLink = (tx, ty, far, col) => {
-      g.save();
-      g.strokeStyle = far ? 'rgba(248,113,113,.55)' : col;
-      g.lineWidth = far ? 1.8 : 1.2;
-      g.setLineDash([4, 5]);
-      g.beginPath();
-      g.moveTo(ax, ay);
-      g.lineTo(tx, ty);
-      g.stroke();
-      g.setLineDash([]);
-      g.restore();
-    };
-    if (ld.medSp)
-      drawLink(mapX + (ld.medSp.gx + 0.5) * cw, mapY + (ld.medSp.gy + 0.5) * ch, ld.toMed.far, 'rgba(16,185,129,.35)');
-    if (ld.med2Sp)
-      drawLink(
-        mapX + (ld.med2Sp.gx + 0.5) * cw,
-        mapY + (ld.med2Sp.gy + 0.5) * ch,
-        ld.toMed.far,
-        'rgba(45,212,191,.35)',
-      );
-    if (ld.rehSp)
-      drawLink(
-        mapX + (ld.rehSp.gx + 0.5) * cw,
-        mapY + (ld.rehSp.gy + 0.5) * ch,
-        ld.toRehab.far,
-        'rgba(52,211,153,.32)',
-      );
-    drawLink(mapX + 4 * cw, mapY + 4 * ch, ld.toCore.far, 'rgba(96,165,250,.32)');
-  }
-
   // 6) 繪製四層分流動線：消救進場道（琥珀）、救護進場／接駁（天藍）、主後送①（翠綠）、副後送②（青綠）
   tacHistDrawRouteLine(g, G, R.fireIn, '#f59e0b', 'rgba(245,158,11,.22)', -4.2, T);
   tacHistDrawRouteLine(g, G, R.inbound, '#38bdf8', 'rgba(56,189,248,.22)', -1.4, T);
@@ -260,26 +224,9 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     }
   }
 
-  // 7) 繪製在窄馬路上奔馳的改道民車、消救消防車、救護車、推車搬運志工與穿梭志工
+  // 7) 繪製在窄馬路上奔馳的改道民車、消救消防車、救護車與穿梭志工
   if (R.civActors && R.civActors.length) {
     for (const ca of R.civActors) tacHistDrawStreetCiv(g, G, ca);
-  }
-  const haulVolN = HS.vol && HS.vol.asg ? HS.vol.asg.haul || 0 : 0;
-  if (HS.logi && HS.logi.hauls && HS.logi.hauls.length) {
-    HS.logi.hauls.forEach((hl, hi) => {
-      const pt = tacHistPathPoint(G, hl.path, hl.p);
-      const kind = hl.k || (hl.col === '#60a5fa' ? 'air' : hl.col === '#10b981' ? 'med' : 'rehab');
-      tacHistDrawHaulVolunteer(g, pt.x, pt.y, pt.ang, kind, !!hl.ret, haulVolN >= 2, T, hi * 1.9);
-      if (!hl.ret) {
-        g.save();
-        g.fillStyle = '#f8fafc';
-        g.font = '700 8px ' + FONT;
-        g.textAlign = 'center';
-        g.textBaseline = 'bottom';
-        g.fillText('🦺' + hl.lbl, pt.x, pt.y - 8);
-        g.restore();
-      }
-    });
   }
   tacHistDrawStreetVolunteers(g, G, inc, HS, T);
 
@@ -317,8 +264,8 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   tacTxtFit(g, rText, pad + 10, radioY + radioH / 2, W - pad * 2 - 20);
   g.restore();
 
-  // 11) 底部精簡 Dock：左側 Staging Area（車＋志工） ＋ 右側戰區輜重與距離效率（手機改用 HTML 觸控 Dock）
-  if (!narrow) tacHistDrawDock(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, R, ld, T);
+  // 11) 底部精簡 Dock：集結區車輛與志工（手機改用 HTML 觸控 Dock）
+  if (!narrow) tacHistDrawDock(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, R, T);
 
   // 12) 若正在手拉站點，於游標位置繪製半透明拖曳浮標
   tacHistDrawDragGhost(g, HS);

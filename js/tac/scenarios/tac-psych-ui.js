@@ -376,9 +376,7 @@ function tacPsychHints(inc, B, add) {
       );
     return;
   }
-  const badF = P.fams.filter(
-    (f) => (f.type === 'hostile' || f.type === 'agitate') && f.heldBy == null && tacPsychSameOrAdj(B, f, P.pat) > 0,
-  );
+  const badF = P.fams.filter((f) => tacPsychBadFam(B, f));
   if (badF.length)
     add(
       1,
@@ -421,7 +419,7 @@ registerTacScenario({
   priority: 65,
   init(inc, B, T) {
     if (T.sc !== 'psych') return false;
-    return tacPsychInit(inc, B, T);
+    return tacPsychInit(inc, B);
   },
   step(inc, B, dt) {
     if (B.psych) tacPsychStep(inc, B, dt);

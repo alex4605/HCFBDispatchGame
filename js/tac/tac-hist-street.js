@@ -313,9 +313,9 @@ function tacHistDrawSpaceBackdrop(g, sp, sx, sy, sw, sh) {
       tacHistDrawParkedCar(g, sx + sw - 18, sy + sh - 10, -Math.PI / 2, seed + 2, false);
     }
   } else if (sp.ty === 'shop') {
-    // 友善店家屋頂結構＋水塔＋紅白條紋遮雨棚＋門前停放機車
+    // 友善店家屋頂結構＋水塔＋各店招牌色的條紋遮雨棚＋門前停放機車
     tacHistDrawRoofBuilding(g, sx + 4, sy + 4, sw - 8, sh - 14, seed + 9, { outer: false });
-    g.fillStyle = '#b45309';
+    g.fillStyle = tacHistShopOf(sp).aw;
     g.fillRect(sx + 2, sy + sh - 8, sw - 4, 6);
     g.fillStyle = 'rgba(255,255,255,.34)';
     for (let x = sx + 5; x < sx + sw - 5; x += 9) g.fillRect(x, sy + sh - 8, 3.5, 6);

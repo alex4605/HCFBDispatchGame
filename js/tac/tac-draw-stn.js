@@ -1,5 +1,4 @@
 // 2D 俯視開設站點繪製（指揮站、集結區、充填區、照護區、檢傷、醫療站、前進指揮所、聯訪處）與氣瓶
-// 由 tac-draw-actors.js 拆出：載入順序緊接在 tac-draw-actors.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
 // ===== 2D 俯視開設站點繪製（指揮站、待命集結區、氣瓶充填區、後勤照護區、檢傷區／站、醫療區／站、前進指揮所、聯訪處）=====
@@ -70,7 +69,7 @@ function tacStnCone(g, x, y) {
   g.fill();
 }
 // 一般（非歷史性）案件的簡易分區：沒有帳篷與站體，只是路邊劃一塊地方、放幾樣器材、站著幾個人
-function tacStnSimple(g, k, T, B) {
+function tacStnSimple(g, k, T) {
   const ff = '#2b2f36',
     ffH = '#f3c43b',
     ems = '#1e3a8a',

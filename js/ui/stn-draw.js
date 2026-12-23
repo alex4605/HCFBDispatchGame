@@ -1,5 +1,5 @@
 // 分隊平面圖繪製工具（stn-view.js 的接續檔）：人物、房間外框、門、燈號、車輛、路徑
-// 房間配置與家具在 stn-rooms.js，整張圖由 stn-scene.js 組合
+// 隊員的髮型與衣著在 stn-wear.js，房間配置與家具在 stn-rooms.js，整張圖由 stn-scene.js 組合
 // 出勤時（u.st === 'go' 且整裝倒數未完）：牆上燈號依案件類別亮起、播派遣音、馬路上方廣播案件與地址；
 // 人員從所在房間起身（被喚醒的從二樓寢室下樓、召回的從馬路騎車回來）、到著裝區換上裝備、走到駕駛室旁上車，
 // 倒數最後 2 秒車輛駛出。時間全部取自模擬（u.turn 隨戰略時間倒數），畫面只讀不寫
@@ -11,8 +11,6 @@ const STN_T0 = new Map();
 const STN_TONED = new Set();
 
 const STN_LIGHT = { red: '#ef4444', blue: '#3b82f6', yellow: '#f5b81f' };
-const STN_HAIR = ['#1f1a17', '#3b2f2a', '#111111', '#4a3b2c', '#2a2522'];
-const STN_DUTY = '#2b4a7a'; // 勤務服（深藍）
 
 /** 整裝進度 0～1（開啟平面圖時已經在倒數的，以至少 7 秒估算起點） */
 function stnProg(u) {
@@ -85,57 +83,6 @@ function stnKitOf(u, k) {
   return k === 0 && stnCrewN(u) >= 3 ? 'lead' : 'fire';
 }
 
-/** 女性隊員（依人物編號固定，約五分之一） */
-function stnFemale(i) {
-  return ((i * 2654435761) >>> 0) % 5 === 0;
-}
-
-// ── 人物（俯視） ──
-
-/** 便服顏色 */
-const STN_CIV = ['#be185d', '#0f766e', '#a16207', '#4338ca', '#e5e7eb', '#525252', '#15803d'];
-
-/** 在隊穿著的上衣顏色：duty 勤務服、civ 便服、pj 睡衣、gym 運動背心、vol 義消背心 */
-function stnClothCol(cloth, i) {
-  if (cloth === 'civ') return STN_CIV[(i * 5 + 3) % STN_CIV.length];
-  if (cloth === 'pj') return (i >> 1) % 2 ? '#93c5fd' : '#c4b5fd';
-  if (cloth === 'gym') return (i >> 2) % 2 ? '#334155' : '#7f1d1d';
-  if (cloth === 'vol') return '#ea580c';
-  if (cloth === 'sub') return '#5b7290'; // 消防役男：灰藍色役男服
-  if (cloth === 'haz') return '#d4e157'; // 化學防護衣
-  if (cloth === 'cppe') return '#f1f5f9'; // C 級防護衣（白色連身）
-  return STN_DUTY;
-}
-
-/** 頭髮：男性短髮；女性綁馬尾或包頭（在頭的後方）；old 為白髮 */
-function stnHair(g, i, helmet, old) {
-  const col = old ? '#d1d5db' : STN_HAIR[i % STN_HAIR.length];
-  if (stnFemale(i)) {
-    g.fillStyle = col;
-    if ((i >> 3) % 2) {
-      // 馬尾
-      g.beginPath();
-      g.ellipse(0, 2.6 + (helmet ? 0.8 : 0), 0.9, 1.8, 0, 0, Math.PI * 2);
-      g.fill();
-    } else {
-      // 包頭
-      g.beginPath();
-      g.arc(0, 2.2 + (helmet ? 0.8 : 0), 1.2, 0, Math.PI * 2);
-      g.fill();
-    }
-    if (helmet) return;
-    g.beginPath();
-    g.arc(0, 0, 2.2, -0.25, Math.PI + 0.25);
-    g.fill();
-    return;
-  }
-  if (helmet) return;
-  g.fillStyle = col;
-  g.beginPath();
-  g.arc(0, 0, 2.1, -0.1, Math.PI + 0.1);
-  g.fill();
-}
-
 /**
  * 俯視的人：肩膀橢圓、雙臂、頭（髮色、女性綁頭髮）；ang 為面向角度（0 朝右、-π/2 朝上）
  * o.gear 0～1：穿上裝備的程度；o.kit：fire／lead／resc／ems；o.walk 走路；o.sit 坐著（手臂前伸）
@@ -167,7 +114,10 @@ function stnPerson(g, x, y, ang, o) {
   const fem = stnFemale(i);
   const pose = o.pose || '';
   const cloth = o.cloth || 'duty';
-  const body = K && gear > 0.5 ? K.coat : o.col || stnClothCol(cloth, i);
+  const W = stnWear(i),
+    plain = !(K && gear > 0.5) && !o.col,
+    duty = plain && cloth === 'duty';
+  const body = K && gear > 0.5 ? K.coat : o.col || (duty ? W.col : stnClothCol(cloth, i));
   g.fillStyle = body;
   // 坐著雙手前伸；走路時前後擺動；站著自然下垂
   const sw = o.walk ? Math.sin((o.t || 0) * 12 + i) * 1.2 : 0;
@@ -175,24 +125,28 @@ function stnPerson(g, x, y, ang, o) {
     armR = o.sit ? -2.4 : 0.4 - sw;
   if (o.eat) armR = -2.4 + Math.max(0, Math.sin((o.t || 0) * 2.4 + i * 1.3)) * 2;
   if (pose === 'mop' || pose === 'wash' || pose === 'lift' || pose === 'board' || pose === 'tool') armL = armR = -2.6;
-  const sh = fem ? 3.5 : 3.9;
-  // 運動背心露出手臂
-  if (cloth === 'gym' && !(K && gear > 0.5)) g.fillStyle = '#d8b08c';
+  const sh = (fem ? 3.5 : 3.9) * W.wd;
+  // 運動背心與短袖露出手臂
+  if (plain && (cloth === 'gym' || (duty && W.bare))) g.fillStyle = W.skin;
   const ax = pose === 'stretch' ? 2.2 : 0;
   g.beginPath();
   g.ellipse(-sh + 0.3 - ax, armL, 1.05, 2, ax ? Math.PI / 2 : 0, 0, Math.PI * 2);
   g.ellipse(sh - 0.3 + ax, armR, 1.05, 2, ax ? Math.PI / 2 : 0, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = body;
+  if (duty && W.bare === 1) {
+    // 短袖的袖子蓋住上臂
+    g.beginPath();
+    g.ellipse(-sh + 0.3 - ax, armL * 0.4 + 0.2, 1.15, 1.25, 0, 0, Math.PI * 2);
+    g.ellipse(sh - 0.3 + ax, armR * 0.4 + 0.2, 1.15, 1.25, 0, 0, Math.PI * 2);
+    g.fill();
+  }
   g.beginPath();
   g.ellipse(0, 0.4, sh, 2.3, 0, 0, Math.PI * 2);
   g.fill();
-  if (!(K && gear > 0.5) && !o.col) {
-    if (cloth === 'duty') {
-      // 勤務服左胸的局徽
-      g.fillStyle = '#facc15';
-      g.fillRect(-sh * 0.55, -0.6, 1, 1);
-    } else if (cloth === 'pj') {
+  if (plain) {
+    if (duty) stnDutyTrim(g, W, sh);
+    else if (cloth === 'pj') {
       g.strokeStyle = 'rgba(255,255,255,.55)';
       g.lineWidth = 0.4;
       for (const xx of [-2, 0, 2]) {
@@ -278,11 +232,12 @@ function stnPerson(g, x, y, ang, o) {
       g.fillRect(1.6, -0.6, 0.8, 0.8);
     }
   } else {
-    g.fillStyle = '#d8b08c';
+    g.fillStyle = W.skin;
     g.beginPath();
     g.arc(0, -0.5, 2.1, 0, Math.PI * 2);
     g.fill();
     stnHair(g, i, false, o.old);
+    if (duty && W.cap && !o.sit) stnCap(g);
   }
   g.restore();
 }

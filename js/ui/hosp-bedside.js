@@ -62,13 +62,14 @@ function hospvRounds(G, Q, occ, hi, t, say) {
 const hospKinAt = (b) =>
   b.z > 1 && hsh(Math.floor(b.x * 5 + b.y * 3), 61) < 0.3 ? [b.x + b.w + 0.25, b.up ? b.y + 1.85 : b.y + 0.5] : null;
 
-/** 陪病家屬與病人、急救室裡的團隊 @param {any} Q @param {Map<any, { c: number } | false>} occ @param {HospSay} say */
-function hospBedSay(Q, occ, say) {
+/** 陪病家屬與病人、急救室裡的團隊 @param {any} Q @param {Map<any, { c: number } | false>} occ @param {HospSay} say @param {HospStyle} st */
+function hospBedSay(Q, occ, say, st) {
   Q.beds.forEach((/** @type {any} */ b, /** @type {number} */ i) => {
     const k = occ.get(b) && hospKinAt(b);
     if (!k) return;
-    say(k, 'kin', 'kp', 'kin' + i);
-    say([b.x + 0.75, b.y + b.h / 2], 'kp', 'kin', 'kin' + i);
+    const m = hospMedicBy(st, hospBedWho(b, occ.get(b)));
+    say(k, m ? 'milMed' : 'kin', m ? 'milPt' : 'kp', 'kin' + i);
+    say([b.x + 0.75, b.y + b.h / 2], m ? 'milPt' : 'kp', m ? 'milMed' : 'kin', 'kin' + i);
   });
   if (Q.psy) return;
   Q.resus.forEach((/** @type {any} */ b, /** @type {number} */ i) => {

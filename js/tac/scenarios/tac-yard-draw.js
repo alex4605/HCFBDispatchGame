@@ -32,7 +32,7 @@ function tacYardBase(g, G, B) {
   g.restore();
 }
 // 繪製：各區（堆置物、化學桶、鋼瓶、辦公室、加油島、油槽、便利商店、車道）
-function tacYardCell(g, G, B, n, x, r, T) {
+function tacYardCell(g, G, B, n, x, r) {
   const t = G.t,
     ch = x.char || 0,
     burnt = (x.fu < 0.05 || ch >= 0.8) && n.ty === 'room';

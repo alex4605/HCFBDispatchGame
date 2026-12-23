@@ -176,16 +176,17 @@ function drawTac() {
     tfxShakeStep(performance.now());
     return;
   }
-  const inc = findInc(TAC.id);
-  const vz = inc && inc.tac ? tacVz(inc) : null;
-  if (vz && viewZoomed(vz) && !tacRoadOn(inc)) {
-    viewClamp(vz, tW, tH);
-    const k = dpr * TAC_UIS;
-    tctx.save();
-    tctx.setTransform(k * vz.z, 0, 0, k * vz.z, -vz.x * k * vz.z, -vz.y * k * vz.z);
-    drawTacView();
-    tctx.restore();
-  } else drawTacView();
+  tacPanStep();
+  const inc = findInc(TAC.id),
+    vz = inc && inc.tac ? tacVz(inc) : null,
+    map = !!vz && tacMapOn(inc);
+  if (map) tacCamBox(vz, inc);
+  if (vz) viewClamp(vz, tW, tH);
+  const cam = vz && !tacRoadOn(inc) ? vz : null;
+  tacCamVis(cam, map ? inc.tac : null);
+  // 總覽與站點畫面整張跟著縮放；平面圖自己分地圖與固定在螢幕上的介面
+  if (cam && !map && viewZoomed(cam)) tacInCam(tctx, cam, drawTacView);
+  else drawTacView();
   tacFxFrame();
   tacZoomSync();
 }
@@ -239,8 +240,22 @@ function drawTacView() {
   TAC.hits = [];
   g.fillStyle = '#0d1015';
   g.fillRect(0, 0, tW, tH);
+  tacInCam(g, tacVz(inc), () => tacDrawMap(g, inc, B, G, L, vf, t, T));
+  tacDrawFloorSidebar(g, B, G, vf, T);
+  tacDrawChatter(g, inc, B, G);
+  tacDrawHint(g, B, G, vf);
+  tacDrawPauseBar(g, G);
+  tacDrawMaydayLine(g, B, T);
+  // 房況卡與呼救聚焦跟著地圖位置，但要蓋在樓層列上面
+  tacInCam(g, tacVz(inc), () => {
+    tacDrawHoverCard(g, inc, B, G, L, vf);
+    tacFxDraw(g, B, G, vf);
+  });
+}
+/** 平面圖上會跟著鏡頭移動的一切 */
+function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacDrawSurroundings(g, G, B, T);
-  tacSkyGround(g, inc, B, G, vf);
+  tacSkyGround(g, inc, B, G);
   tacRunoffOut(g, B, G, vf);
   skyCrewStart(g);
   skyScene(
@@ -264,14 +279,7 @@ function drawTacView() {
   tacQuakeDust(g, B, G, vf);
   tacTicDraw(g, B, G, vf);
   tacSkyWeather(g, B, G, vf);
-  tacDrawFloorSidebar(g, B, G, vf, T);
-  tacDrawChatter(g, inc, B, G);
-  tacDrawHint(g, B, G, vf);
   tacDrawCollapsed(g, B, G, vf);
   tacDrawStairTags(g, B, G, vf, T);
   tacDrawDragBox(g);
-  tacDrawPauseBar(g, G);
-  tacDrawHoverCard(g, inc, B, G, L, vf);
-  tacDrawMaydayLine(g, B, T);
-  tacFxDraw(g, B, G, vf);
 }

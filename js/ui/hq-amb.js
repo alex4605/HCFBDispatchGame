@@ -89,7 +89,7 @@ function hqOffFrac() {
 }
 
 /** 從座位沿走道走到影印機、飲水機再走回來：前三成去、中間停留、後三成回 */
-function hqOffWalk(s, ax, tx, ty, ang, t) {
+function hqOffWalk(s, ax, tx, ty, ang) {
   const p = hqOffFrac(),
     sy = s.top ? 23 : 53,
     cy = s.top ? 14.5 : 58;

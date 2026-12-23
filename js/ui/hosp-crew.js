@@ -165,12 +165,16 @@ function hospPorterBack(C, q) {
   C.w.staff.push(q ? [x, y, v.hd, 'porter', C.id, { step: hospStep(C.t) }] : [x, y, v.hd + Math.PI, 'porter', C.id, { pose: 'hands' }]); // prettier-ignore
 }
 
+/** 車上這位病人的編號：到院後與床上是同一個人 @param {any} u */
+const hospPtId = (u) => ((S.hospPt || []).find((x) => x.u === u.id) || { n: u.id }).n;
+
 /** 畫出一組：救護推床、醫院的床、病人、組員與院內人員 @param {any} G @param {any} u @param {any} w */
 function hospCrewDraw(G, u, w) {
-  const crit = hospCrit(u);
-  if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd');
-  if (w.st) hospCot(G, w.st, crit);
-  if (w.pat) hospPatient(G, w.pat, crit);
+  const crit = hospCrit(u),
+    id = hospPtId(u);
+  if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd', id);
+  if (w.st) hospCot(G, w.st, crit, undefined, id);
+  if (w.pat) hospPatient(G, w.pat, crit, id, 1);
   if (w.ecg) hospEcgOn(G, w.ecg);
   for (const s of w.staff) G.staff(...s);
   w.man.forEach((/** @type {any} */ q, /** @type {number} */ i) => {

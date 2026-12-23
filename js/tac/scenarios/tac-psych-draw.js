@@ -167,31 +167,9 @@ function tacPsychDrawNurse(g, x, y, r, ang, col) {
   g.lineTo(r * 0.48, 0);
   g.lineTo(r * 0.1, r * 0.5);
   g.stroke(); // 識別證掛繩
-  tacCivHead(g, r, '#2b2118', 1);
+  civHead(g, r, civLook(5, { hs: 'pony', hair: '#2b2118' }));
   g.restore();
 }
-// 民眾式頭部（膚色＋髮型），給協同人員等不戴頭盔角色使用
-function tacCivHead(g, r, hair, hs) {
-  if (hs === 1) {
-    g.fillStyle = hair;
-    g.beginPath();
-    g.ellipse(-r * 0.22, 0, r * 0.5, r * 0.6, 0, 0, TAU);
-    g.fill();
-  }
-  g.fillStyle = '#e8c6ad';
-  g.beginPath();
-  g.arc(r * 0.12, 0, r * 0.5, 0, TAU);
-  g.fill();
-  g.fillStyle = hair;
-  g.beginPath();
-  g.arc(r * 0.04, 0, r * 0.5, Math.PI * 0.52, Math.PI * 1.48);
-  g.closePath();
-  g.fill();
-  g.beginPath();
-  g.ellipse(-r * 0.02, 0, r * 0.36, r * 0.47, 0, 0, TAU);
-  g.fill();
-}
-
 function tacPsychDrawGuideRing(g, x, y, rad, selected, T) {
   g.save();
   const pul = 0.55 + 0.45 * Math.sin(T * 8);
@@ -482,7 +460,7 @@ function tacPsychDrawStreet(g, G, B, P, T) {
       tacRtfCar(g, 'patrol', sl.len, sl.wid, flash, 0, v.id, T);
       lbl = '巡邏車';
     } else if (v.kind === 'moto') {
-      tacRtfMoto(g, sl.len, sl.wid, flash, v.id, T);
+      tacRtfMoto(g, sl.len, sl.wid, flash, v.id);
       lbl = '巡邏機車';
     } else if (v.kind === 'health') {
       tacPsychDrawCivCar(g, sl.len, sl.wid, v.col);

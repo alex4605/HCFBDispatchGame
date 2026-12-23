@@ -1,6 +1,9 @@
-// 特搜醫療組（99 車）出勤：先繞到附近的綜合醫院接一位醫師、一位護理師（換上特搜服裝、帶醫療組包），再前往現場
+// 特搜醫療組（99 車）出勤：先繞到附近配合的醫院接一位醫師、一位護理師（換上特搜服裝、帶醫療組包），再前往現場
 // 只算路程與登車時間，不用亂數。u.docH 要去接人的醫院、u.docT 登車剩餘秒數、u.docOn 已上車的人來自哪一間（回隊後清掉）
 'use strict';
+
+/** 跟特搜配合的醫院：精神專科與軍醫院不派人 @param {string} n */
+const medPartner = (n) => !HPSY.has(n) && !HOSP_MILITARY.has(n);
 
 /** 在醫院換裝、裝備上車的秒數 */
 const MED_LOAD_T = 10;
@@ -9,14 +12,14 @@ const MED_LOAD_T = 10;
 const medNeeds = (u, inc) =>
   u.code === '99' && !u.ma && !u.trainee && !inc.train && u.docOn == null && (u.st !== 'work' || u.docH != null);
 
-/** 繞去哪一間醫院總路程最短（精神專科除外）；到不了回傳 null @param {any} u @param {any} inc @returns {{ hi: number, d: number } | null} */
+/** 繞去哪一間醫院總路程最短（只找配合的醫院）；到不了回傳 null @param {any} u @param {any} inc @returns {{ hi: number, d: number } | null} */
 function medLeg(u, inc) {
   const m = modeOf(u.code),
     D = getF(inc, m).D,
     k = K(Math.round(u.x), Math.round(u.y));
   let best = null;
   HOSP.forEach((h, hi) => {
-    if (HPSY.has(h.n)) return;
+    if (!medPartner(h.n)) return;
     const d = baseF(h, m).D[k] + D[K(h.x[0], h.x[1])];
     if (d < INF && (!best || d < best.d)) best = { hi, d };
   });

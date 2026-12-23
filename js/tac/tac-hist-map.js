@@ -29,7 +29,7 @@ const TAC_HIST_SPACES = {
     exits: 2,
     indoor: 0,
     accepts: ['stage', 'treat', 'treat2', 'air', 'icp', 'rehab', 'lz'],
-    perk: '大車迴轉容易，集結、醫療、輜重與降落場皆順暢',
+    perk: '大車迴轉容易，集結、醫療與降落場皆順暢',
     col: '#262b35',
   },
   plaza: {
@@ -101,7 +101,7 @@ const TAC_HIST_SPACES = {
     exits: 1,
     indoor: 1,
     accepts: ['morgue', 'air', 'stage'],
-    perk: '單一出口低曝光，最適合遺體暫置或氣瓶輜重區',
+    perk: '單一出口低曝光，最適合遺體暫置或氣瓶充填區',
     col: '#23232a',
   },
   // ===== 案類專屬特殊地標空間 =====
@@ -115,7 +115,7 @@ const TAC_HIST_SPACES = {
     indoor: 0,
     special: 1,
     accepts: ['air', 'stage', 'morgue', 'icp'],
-    perk: '專屬地標：單一出口好管制，鄰近軸線利氣瓶輜重整備',
+    perk: '專屬地標：單一出口好管制，鄰近軸線利氣瓶充填',
     col: '#2b2938',
   },
   stationhall: {
@@ -167,7 +167,7 @@ const TAC_HIST_SPACES = {
     indoor: 0,
     special: 1,
     accepts: ['air', 'stage', 'lz', 'icp', 'morgue'],
-    perk: '專屬地標：重車硬地可設大型空壓輜重與降落場，低曝光',
+    perk: '專屬地標：重車硬地可設大型空壓機與降落場，低曝光',
     col: '#2a2a2f',
   },
   pier: {
@@ -206,7 +206,7 @@ const TAC_HIST_SPACES = {
     indoor: 1,
     special: 1,
     accepts: ['air', 'stage', 'rehab', 'morgue'],
-    perk: '專屬地標：遮風避雨又隱蔽，輜重整備與輪休抗煙害',
+    perk: '專屬地標：遮風避雨又隱蔽，氣瓶整備與輪休抗煙害',
     col: '#242730',
   },
 };
@@ -311,10 +311,10 @@ const TAC_HIST_STNS = [
   {
     k: 'air',
     ic: '📦',
-    n: '氣瓶暨輜重區',
-    sh: '輜重',
+    n: '氣瓶充填區',
+    sh: '氣瓶',
     col: '#60a5fa',
-    desc: '複合空壓灌充與全戰區輜重搬運樞紐，須搬運補給至醫療／照護／作業區（不可離太遠）',
+    desc: '複合空壓充填：各作業區的小組可以就近換瓶，不必回車上',
   },
   {
     k: 'media',

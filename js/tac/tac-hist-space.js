@@ -70,10 +70,6 @@ function tacHistReqPolSup(inc, kind) {
   const H = tacHistEnsure(inc);
   const P = tacHistPolSupEnsure(inc);
   if (!H || !P) return false;
-  if (kind === 'bao' && tacHistLv(H) < 1) {
-    msg = '保安警察大隊須宣告歷史性案件後由市府層級調度';
-    return false;
-  }
   const cfg = {
     traffic: {
       nKey: 'reqTrafficN',
@@ -271,7 +267,7 @@ function tacHistMapEnsure(inc) {
       blocked: [{ gx: 2, gy: 3, why: '現場封鎖線阻斷' }],
       spaces: ['stadium', 'overpass'],
     };
-    const pool = ['school', 'parking', 'plaza', 'clinic', 'shop', 'hall', 'park', 'underpass', 'clinic', 'parking'];
+    const pool = ['school', 'parking', 'plaza', 'clinic', 'shop', 'hall', 'park', 'underpass', 'shop', 'parking'];
     const idNum =
       typeof inc.id === 'number' && Number.isFinite(inc.id)
         ? Math.floor(inc.id)
@@ -298,9 +294,13 @@ function tacHistMapEnsure(inc) {
       }
     }
 
+    // 商家種類依案件輪替，同一案的兩家店不重複
+    const shopKs = Object.keys(TAC_HIST_SHOPS);
+    let shopI = Math.abs(idNum * 5 + Math.round(inc.x || 0) * 3 + Math.round(inc.y || 0));
     const spaces = pickedSlots.map((sl, i) => {
       const ty = types[i];
-      const def = TAC_HIST_SPACES[ty];
+      const shop = ty === 'shop' ? shopKs[(shopI += 4) % shopKs.length] : undefined;
+      const def = shop ? { ...TAC_HIST_SPACES.shop, ...TAC_HIST_SHOPS[shop] } : TAC_HIST_SPACES[ty];
       const side = sl[2] || tacHistCellSide(sl[0], sl[1]);
       return {
         id: 'sp_' + i,
@@ -308,6 +308,7 @@ function tacHistMapEnsure(inc) {
         gy: sl[1],
         side,
         ty,
+        shop,
         name: def.n,
         ic: def.ic,
         size: def.size,
@@ -403,12 +404,11 @@ function tacHistMapEnsure(inc) {
     H.family = { waiting: 0, reunited: 0, intrusionRisk: 0, cd: 0 };
   }
   if (!H.lz) {
-    H.lz = { heli: { st: 'idle', p: 0, mode: '', cd: 0, pid: null, airliftN: 0, supplyN: 0 } };
+    H.lz = { heli: { st: 'idle', p: 0, mode: '', cd: 0, pid: null, airliftN: 0 } };
   }
   if (!H.vol) {
-    H.vol = { total: 4, pool: 4, asg: { haul: 0, med: 0, rehab: 0, family: 0 }, musterT: 16, max: 12 };
+    H.vol = { total: 4, pool: 4, asg: { med: 0, rehab: 0, family: 0 }, musterT: 16, max: 12 };
   }
-  if (!H.logi.hauls) H.logi.hauls = [];
   if (!H.rehabLog) H.rehabLog = [];
   if (!H.chatter) H.chatter = { nextT: 6, idx: 0, last: null };
   if (!H.stnView) H.stnView = null;
@@ -418,9 +418,8 @@ function tacHistMapEnsure(inc) {
   if (!H.map.inited) {
     H.map.inited = 1;
     const arr = H.stageSide || 's';
-    const stgSp =
-      H.map.spaces.find((s) => s.side === arr && s.accepts.includes('stage')) ||
-      H.map.spaces.find((s) => s.accepts.includes('stage'));
+    const okS = H.map.spaces.filter((s) => s.accepts.includes('stage') && !histSvFail(inc.id, s)),
+      stgSp = okS.find((s) => s.side === arr) || okS[0];
     if (stgSp) {
       stgSp.sv = 2;
       stgSp.stations.push('stage');
@@ -449,49 +448,13 @@ function tacHistGridDist(spA, spB) {
   return Math.abs(spA.gx - spB.gx) + Math.abs(spA.gy - spB.gy);
 }
 
-// 計算氣瓶暨輜重區至醫療站／照護區／作業區的搬運距離與效率倍率（維持原有後勤難度節奏，僅等比適配 8x8 格距）
-function tacHistLogiDist(inc) {
-  const airSp = tacHistLiveOf(inc, 'air');
-  const medSp = tacHistLiveOf(inc, 'treat');
-  const med2Sp = tacHistLiveOf(inc, 'treat2');
-  const rehSp = tacHistLiveOf(inc, 'rehab');
-  const coreD = airSp ? tacHistGridDist(airSp, null) : 4;
-  let medD = airSp && medSp ? tacHistGridDist(airSp, medSp) : airSp ? 4 : 6;
-  if (airSp && med2Sp) medD = Math.min(medD, tacHistGridDist(airSp, med2Sp));
-  const rehD = airSp && rehSp ? tacHistGridDist(airSp, rehSp) : airSp ? 4 : 6;
-  const volHaul = inc && inc.hist && inc.hist.vol ? inc.hist.vol.asg.haul || 0 : 0;
-  const volBonus = 1 / (1 + volHaul * 0.18);
-  const toInfo = (d) => {
-    const rawM = d <= 3 ? 1.0 : d <= 5 ? 1.45 : 2.1;
-    const mult = Math.max(0.75, rawM * volBonus);
-    const lbl = d <= 3 ? '近' : d <= 5 ? '中' : '過遠';
-    return { d, mult, lbl, far: d >= 6 };
-  };
-  const toMed = toInfo(medD);
-  const toRehab = toInfo(rehD);
-  const toCore = toInfo(coreD);
-  return {
-    airSp,
-    medSp,
-    med2Sp,
-    rehSp,
-    toMed,
-    toRehab,
-    toCore,
-    warnFar: toMed.far || toRehab.far || toCore.far,
-  };
-}
-
 // 檢查站點是否可放置於指定空間；回傳 { ok, why, warn }
 function tacHistCanPlace(inc, stnKey, space) {
   if (!space) return { ok: false, why: '找不到目標空間' };
   const meta = tacHistStnMeta(stnKey);
   if (!meta) return { ok: false, why: '未知站點類型' };
-  if (tacHistLocked(inc.hist, stnKey)) {
-    return { ok: false, why: '「' + meta.n + '」須宣告歷史性案件後才能開設' };
-  }
   if (tacHistSvOf(space) === 3) {
-    return { ok: false, why: space.name + '：' + (TAC_HIST_SV_NO[space.ty] || '管理單位婉拒借用') };
+    return { ok: false, why: space.name + '：' + tacHistNoWhy(space) };
   }
   if (!space.accepts.includes(stnKey)) {
     return { ok: false, why: space.name + '不接受設置「' + meta.n + '」' };
@@ -519,7 +482,7 @@ function tacHistCanPlace(inc, stnKey, space) {
   }
   // 降落場需 45 m 見方安全區；與其他站共駐時依面寬檢查旋翼下洗風險
   if (stnKey === 'lz' || space.stations.includes('lz')) {
-    const vm = TAC_HIST_VENUE_M[space.ty];
+    const vm = tacHistVenueM(space);
     const nAfter = space.stations.length + (alreadyHere ? 0 : 1);
     if (vm && vm[1] < 45) warn.push('場地縱深不足 45 m 安全區');
     else if (vm && nAfter > 1 && vm[0] - 45 - 4 < 30 * (nAfter - 1))
@@ -536,13 +499,6 @@ function tacHistCanPlace(inc, stnKey, space) {
   }
   if (stnKey === 'family' && space.stations.includes('morgue')) {
     warn.push('不宜與遺體暫置處同空間');
-  }
-  if (stnKey === 'air') {
-    const medSp = tacHistSpaceOf(inc, 'treat');
-    const rehSp = tacHistSpaceOf(inc, 'rehab');
-    const dMed = medSp ? tacHistGridDist(space, medSp) : 0;
-    const dReh = rehSp ? tacHistGridDist(space, rehSp) : 0;
-    if (dMed >= 6 || dReh >= 6) warn.push('距醫療／照護過遠，輜重搬運變慢');
   }
   return { ok: true, why: '', warn };
 }

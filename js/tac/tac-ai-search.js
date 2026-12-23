@@ -1,0 +1,135 @@
+// 戰術 AI：搜救——已知受困者優先、初搜與次級搜索、屋頂避難民眾、雲梯救援與雲梯射水
+'use strict';
+
+/** 救人優先：已知有受困者（民眾指稱、瓦礫、已發現）而搜救人手不足時，沒分到水線的幫浦組先去救人 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiRescueFirst(A, q) {
+  const { inc, B, entryOK } = A;
+  if (q.ty === 'pump' && !q.line && !tacIn(q) && entryOK) {
+    const kv = B.cells.filter(
+      (x) =>
+        tacPinFree(x) > 0 &&
+        (x.srch >= 1 || x.rep || x.rub) &&
+        x.h < 0.45 &&
+        !B.sq.some((y) => y !== q && (y.task === 'search' || y.task === 'search2') && y.tf === x.f && y.tc === x.c),
+    );
+    const nS = B.sq.filter((y) => y.task === 'search' || y.task === 'carry').length;
+    const kt =
+      kv.length && nS < kv.length + 1 ? kv.slice(0, 4).find((t) => tacOrder(inc, q, 'search', t.f, t.c, 1)) : null;
+    if (kt) {
+      radio(inc, q.cs, '救人優先，前往' + tacNm(B, kt.f, kt.c) + '搜救。');
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 搜索：救助組（AI 指揮時幫浦組、排煙組與義消+也會搜；化災時化災組／化災應變隊於辨識止漏完成後或有受困者時亦可搜救） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiSearch(A, q) {
+  const { inc, B, M, free, entryOK } = A;
+  const hzHold = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)) && !B.vtot && (q.ty === 'hazmat' || q.epa));
+  if (
+    M.search &&
+    !hzHold &&
+    !B.water &&
+    !(B.rtf && !B.rtf.cleared) &&
+    (entryOK || tacIn(q)) &&
+    (q.ty === 'resc' ||
+      (M.attack && (q.ty === 'pump' || q.ty === 'vent' || q.sk === 'volp' || (B.chem && (q.ty === 'hazmat' || q.epa)))))
+  ) {
+    // 屋頂避難民眾：救助組優先，現場沒有救助組時由其他小組上屋頂
+    if (
+      B.roofV &&
+      !B.roofS &&
+      !B.sq.some((y) => y.task === 'roofres') &&
+      (q.ty === 'resc' || !B.sq.some((y) => y.ty === 'resc' && !y.down && free.includes(y))) &&
+      tacOrder(inc, q, 'roofres', B.F - 1, 0, 1)
+    )
+      return true;
+    if (B.roofS && B.roofV > 0 && !B.sq.some((y) => y.task === 'roofres') && tacOrder(inc, q, 'roofres', B.F - 1, 0, 1))
+      return true;
+    const un = B.cells.filter(
+      (x) =>
+        ((x.ty === 'room' && x.sl < 1) || tacPinFree(x) > 0) &&
+        x.h < 0.45 &&
+        !((x.hz || 0) > tacPPEx(q, 'search')) &&
+        !B.sq.some((y) => y !== q && y.task === 'search' && y.tf === x.f && y.tc === x.c),
+    );
+    // 搜索順序：受困通報樓層 → 起火層 → 上一層 → 下一層，再往外擴（上方略優先）
+    const pri = (x) =>
+      (x.vic > 0 && x.srch >= 1 ? -30 : 0) +
+      (x.rep ? -15 : 0) +
+      (x.rub ? -12 : 0) +
+      (x.f === B.hint ? -20 : 0) +
+      Math.abs(x.f - B.of) -
+      (x.f > B.of ? 0.5 : 0) +
+      tacGd(B, 0, x.c) * 0.1;
+    un.sort((a, b) => pri(a) - pri(b));
+    if (un.slice(0, 6).some((t) => tacOrder(inc, q, 'search', t.f, t.c, 1))) return true;
+    // 初搜都做完但人數還對不上：次級搜索（起火層與上方優先）
+    let found = B.resc + B.lost + B.roofV;
+    for (const x of B.cells) found += x.vic;
+    for (const y of B.sq) found += y.carry;
+    // 人數已對上但仍有漏搜者（例如自行逃生使總數下修）也要次級搜索，避免卡關
+    if (!un.length && (found < B.vtot || B.cells.some((x) => x.hid > 0))) {
+      const s2 = B.cells
+        .filter(
+          (x) =>
+            (x.ty === 'room' || (B.L.N[x.c] && B.L.N[x.c].trk) || x.hid > 0) &&
+            x.sl === 1 &&
+            x.h < 0.45 &&
+            !((x.hz || 0) > tacPPEx(q, 'search')) &&
+            !B.sq.some((y) => y !== q && y.task === 'search2' && y.tf === x.f && y.tc === x.c),
+        )
+        .sort((a, b) => pri(a) - pri(b) - ((a.ps || 0) - (b.ps || 0)) * 6);
+      // 次級搜索：初搜時煙最濃的房間最可能漏人，優先複查
+      if (s2.slice(0, 6).some((t) => tacOrder(inc, q, 'search2', t.f, t.c, 1))) return true;
+    }
+  }
+  return false;
+}
+
+/** 雲梯：窗口救援、屋頂救援（搜救組長或 AI）；屋頂排煙與外部射水（AI） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+function tacAiLadder(A, q) {
+  const { inc, B, M, burning } = A;
+  if (q.ty === 'ladder' && (M.search || M.attack)) {
+    const reach = tacLadMax(q);
+    if (
+      B.roofV > 0 &&
+      !B.sq.some((y) => y.task === 'roofres' && y.ty === 'ladder') &&
+      tacOrder(inc, q, 'roofres', B.F - 1, 0, 1)
+    )
+      return true;
+    const v = B.cells.find((x) => x.ty === 'room' && x.f >= B.bf && x.f - B.bf < reach && x.vic > 0 && x.srch >= 1);
+    if (v && tacOrder(inc, q, 'ladder', v.f, v.c, 1)) return true;
+    if (M.attack) {
+      const top = tacCel(B, B.F - 1, 0);
+      if (!B.roof && top.s > 0.5 && B.F - 1 - B.bf < reach && tacOrder(inc, q, 'roof', B.F - 1, 0, 1)) return true;
+      // 屋頂光電板、外牆室外機：雲梯射水
+      if (A.spare > 0 && B.rf && B.rf.h > 0 && !B.sq.some((y) => y.task === 'master' && y.lf === B.F - 1)) {
+        const tr = B.L.N.find((n) => n.ty === 'room' && n.wins && !tacCan(B, q, 'master', B.F - 1, n.c));
+        if (tr && tacOrder(inc, q, 'master', B.F - 1, tr.c, 1)) {
+          A.spare--;
+          return true;
+        }
+      }
+      if (
+        A.spare > 0 &&
+        B.ext &&
+        B.ext.h > 0 &&
+        !B.sq.some((y) => y.task === 'master' && y.lf === B.ext.f) &&
+        tacOrder(inc, q, 'master', B.ext.f, B.ext.c, 1)
+      ) {
+        A.spare--;
+        return true;
+      }
+      const ex = burning.find(
+        (x) => x.ty === 'room' && x.f >= B.bf && x.f - B.bf < reach && !B.sq.some((y) => tacIn(y) && y.f === x.f),
+      );
+      if (ex && A.spare > 0 && tacOrder(inc, q, 'master', ex.f, ex.c, 1)) {
+        A.spare--;
+        return true;
+      }
+    }
+  }
+  return false;
+}

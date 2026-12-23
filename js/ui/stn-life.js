@@ -240,6 +240,9 @@ function stnKidsAt(L, bays) {
   return b ? [Math.min(L.W - 20, b.cx + b.sz.W / 2 + 7), b.cy + 8] : null;
 }
 
+/** 分隊裡一般民眾的大小（與隊員同高） */
+const STN_CIV_R = 3.3;
+
 /** 畫洽公民眾：站在洽公窗口，旁邊一個說明事由的小標籤；帶小朋友的在車庫看車，送點心的手上拎一箱 */
 function stnDrawVisitor(g, L, bays, v, t) {
   const R = L.desk;
@@ -258,22 +261,20 @@ function stnDrawVisitor(g, L, bays, v, t) {
     const at = stnKidsAt(L, bays);
     if (!at) return;
     [px, py] = at;
-    stnPerson(g, px, py, Math.PI, { i: 11, t, col });
+    civAt(g, px, py, Math.PI, STN_CIV_R, { seed: 11, T: t, coat: col, old: 0 });
     for (let k = 0; k < v.kids; k++) {
-      g.save();
-      g.translate(px - 2 + k * 5, py - 10 - (k % 2) * 4);
-      g.scale(0.68, 0.68);
-      stnPerson(g, 0, 0, Math.PI + Math.sin(t + k) * 0.4, {
-        i: 13 + k * 5,
-        t,
-        col: ['#facc15', '#f472b6', '#38bdf8'][k % 3],
-      });
-      g.restore();
+      const a = Math.PI + Math.sin(t + k) * 0.4;
+      civAt(g, px - 2 + k * 5, py - 10 - (k % 2) * 4, a, STN_CIV_R, { seed: 13 + k * 5, T: t, kid: 1, arms: k ? '' : 'point', coat: ['#facc15', '#f472b6', '#38bdf8'][k % 3] }); // prettier-ignore
     }
     // 帶看的隊員
     stnPerson(g, px - 9, py - 16, 0, { i: 3, t });
   } else {
-    stnPerson(g, px, py, Math.PI / 2, { i: 7 + v.k.length, t, col });
+    civAt(g, px, py, Math.PI / 2, STN_CIV_R, {
+      seed: 7 + v.why.length * 3 + v.k.length,
+      T: t,
+      coat: col,
+      arms: v.k === 'way' ? 'point' : 'hands',
+    });
     if (v.k === 'snack') {
       stnBox(g, px + 3.5, py + 2, 6, 4.5, '#fde68a', 0.8);
       g.fillStyle = '#b45309';

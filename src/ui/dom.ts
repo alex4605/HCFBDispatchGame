@@ -13,7 +13,7 @@ export function $<T extends HTMLElement = HTMLElement>(id: string): T | null {
 }
 
 /** 比較兩個 DOM 元素的 data-* 鍵值是否一致；不同則視為不同元件整顆替換 */
-export function sameKey(a: HTMLElement, b: HTMLElement): boolean {
+function sameKey(a: HTMLElement, b: HTMLElement): boolean {
   const x = a.dataset;
   const y = b.dataset;
   for (const k in y) if (x[k] !== y[k]) return false;
@@ -22,7 +22,7 @@ export function sameKey(a: HTMLElement, b: HTMLElement): boolean {
 }
 
 /** 同步單一元素節點的屬性、表單值與子樹 */
-export function patchEl(a: Element, b: Element): void {
+function patchEl(a: Element, b: Element): void {
   const an = a.attributes;
   const bn = b.attributes;
   for (let i = an.length - 1; i >= 0; i--) if (!b.hasAttribute(an[i].name)) a.removeAttribute(an[i].name);
@@ -44,7 +44,7 @@ export function patchEl(a: Element, b: Element): void {
 }
 
 /** 逐一比對並就地更新子節點列表 */
-export function patchKids(a: Node, b: Node): void {
+function patchKids(a: Node, b: Node): void {
   let x = a.firstChild;
   let y = b.firstChild;
   while (y) {

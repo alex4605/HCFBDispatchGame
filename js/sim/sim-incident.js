@@ -115,7 +115,7 @@ function stepWater(inc, dt, first) {
   let flow = 1;
   if (Kd.w) {
     if (!inc.lines && first) inc.lines = recLines(inc);
-    tenderStep(inc, dt, first);
+    tenderStep(inc, dt);
     let tend = 0,
       pmp = 0;
     for (const u of onScene(inc))

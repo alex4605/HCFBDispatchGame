@@ -23,7 +23,12 @@ tcv.addEventListener('contextmenu', (e) => e.preventDefault());
 // 指標事件 → 戰術畫布座標（含寬螢幕放大與雙指縮放）
 function tacPt(e) {
   const r = tcv.getBoundingClientRect();
-  return viewToWorld(TAC.vz, (e.clientX - r.left) / TAC_UIS, (e.clientY - r.top) / TAC_UIS);
+  const inc = findInc(TAC.id),
+    sx = (e.clientX - r.left) / TAC_UIS,
+    sy = (e.clientY - r.top) / TAC_UIS,
+    map = inc && inc.tac && tacMapOn(inc);
+  // rail：指在左側樓層列上，不算點到底下的地圖
+  return { ...viewToWorld(tacRoadOn(inc) ? null : TAC.vz, sx, sy), sx, sy, rail: !!map && sx < tacRailW(inc.tac) };
 }
 // 目前畫面的縮放鍵（換畫面就重置縮放）；道路配置模式有自己的縮放
 function tacVzKey(inc) {
@@ -42,17 +47,21 @@ function tacVz(inc) {
 const tacZoomBtn = document.createElement('button');
 tacZoomBtn.id = 'tacZoomBtn';
 tacZoomBtn.hidden = true;
-tacZoomBtn.title = '還原縮放（兩指捏合縮放、兩指拖曳平移）';
+tacZoomBtn.title = '看全圖（Home 鍵）；滾輪或 WASD 移動，Ctrl＋滾輪或 ＋－ 縮放，手機用兩指';
 tacZoomBtn.onclick = () => {
-  if (TAC.vz) viewClamp(Object.assign(TAC.vz, { z: 1 }), tW, tH);
+  const inc = findInc(TAC.id);
+  if (inc && inc.tac) tacCamFit(inc);
   tacZoomSync();
 };
 tcv.parentElement.appendChild(tacZoomBtn);
 function tacZoomSync() {
-  const z = TAC.vz && viewZoomed(TAC.vz) ? TAC.vz.z : 1;
-  const on = z > 1.001;
+  const inc = findInc(TAC.id),
+    v = inc && inc.tac && !tacRoadOn(inc) ? TAC.vz : null,
+    h = v && tacMapOn(inc) ? tacCamHome(inc) : { z: 1, x: 0, y: 0 },
+    z = v ? v.z : 1;
+  const on = !!v && (Math.abs(z - h.z) > 0.01 || Math.hypot(v.x - h.x, v.y - h.y) > 24);
   if (tacZoomBtn.hidden === on) tacZoomBtn.hidden = !on;
-  const t = '🔍 ' + z.toFixed(1) + '× 還原';
+  const t = (Math.abs(z - 1) > 0.05 ? '🔍 ' + z.toFixed(1) + '×　' : '') + '⤢ 看全圖';
   if (on && tacZoomBtn.textContent !== t) tacZoomBtn.textContent = t;
 }
 function tacZoomBy(f, sx, sy, dx, dy) {
@@ -62,6 +71,7 @@ function tacZoomBy(f, sx, sy, dx, dy) {
     tacRoadZoom(f);
     return;
   }
+  if (tacMapOn(inc)) tacCamBox(tacVz(inc), inc);
   viewZoomAt(tacVz(inc), f, sx, sy, tW, tH, dx, dy);
   tacZoomSync();
 }
@@ -81,8 +91,13 @@ attachPinch(tcv, {
   },
 });
 tcv.addEventListener('pointermove', (e) => {
-  const { x, y } = tacPt(e);
+  const { x, y, rail } = tacPt(e);
   const inc = findInc(TAC.id);
+  if (TAC.mid) {
+    tacPan(TAC.mid.x - e.clientX, TAC.mid.y - e.clientY);
+    TAC.mid = { x: e.clientX, y: e.clientY };
+    return;
+  }
   if (inc && inc.hist && inc.hist.view === 'ov') {
     if (tacHistPtrMove(inc, x, y)) return;
   }
@@ -91,23 +106,35 @@ tcv.addEventListener('pointermove', (e) => {
     TAC.drag.x1 = x;
     TAC.drag.y1 = y;
   }
-  if (e.pointerType !== 'touch' && !TAC.pin) TAC.hov = { x, y };
+  if (e.pointerType !== 'touch' && !TAC.pin) TAC.hov = rail ? null : { x, y };
 });
 tcv.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'touch' && !TAC.pin) TAC.hov = null;
 });
-// 樓層只用按鈕（上方 ▲▼、左側樓層列）或 [ ] 鍵切換；滾輪不換層，避免誤觸
+// 樓層只用按鈕（上方 ▲▼、左側樓層列）或 [ ] 鍵切換；滾輪移動地圖、不換層，避免誤觸
 tcv.addEventListener(
   'wheel',
   (e) => {
     if (TAC.open) e.preventDefault();
     const inc = TAC.open && findInc(TAC.id);
-    if (inc && tacRoadOn(inc)) tacRoadZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2);
-    else if (inc && e.ctrlKey) {
-      // 觸控板捏合（瀏覽器送出 ctrl＋滾輪）：以游標為中心縮放
+    if (!inc) return;
+    tacMenuClose();
+    // 滾一格的距離各瀏覽器單位不同（像素、行、頁）
+    const u = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1,
+      dx = e.deltaX * u,
+      dy = e.deltaY * u;
+    if (e.ctrlKey) {
+      // Ctrl＋滾輪或觸控板捏合：以游標為中心縮放
       const r = tcv.getBoundingClientRect();
-      tacZoomBy(Math.exp(-e.deltaY * 0.01), (e.clientX - r.left) / TAC_UIS, (e.clientY - r.top) / TAC_UIS, 0, 0);
-    }
+      tacZoomBy(
+        Math.exp(-Math.max(-30, Math.min(30, dy)) * 0.01),
+        (e.clientX - r.left) / TAC_UIS,
+        (e.clientY - r.top) / TAC_UIS,
+        0,
+        0,
+      );
+    } else if (e.shiftKey && !dx) tacPan(dy, 0);
+    else tacPan(dx, dy);
   },
   { passive: false },
 );
@@ -117,7 +144,15 @@ tcv.addEventListener('pointerdown', (e) => {
   const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   const B = inc.tac,
-    { x, y } = tacPt(e);
+    P = tacPt(e),
+    { x, y } = P;
+  if (e.button === 1) {
+    // 按住滑鼠中鍵拖曳地圖
+    e.preventDefault();
+    TAC.mid = { x: e.clientX, y: e.clientY };
+    tcv.setPointerCapture(e.pointerId);
+    return;
+  }
   if (inc.hist && inc.hist.view === 'ov') {
     tacHistPtrDown(inc, x, y, e);
     return;
@@ -128,7 +163,7 @@ tcv.addEventListener('pointerdown', (e) => {
     tcv.setPointerCapture(e.pointerId);
     return;
   }
-  const hit = TAC.hits.find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+  const hit = tacHitAt(P);
   if (inc.hist && inc.hist.view === 'stn') {
     if (hit) tacHistStnCanvasClick(inc, hit);
     return;
@@ -139,7 +174,7 @@ tcv.addEventListener('pointerdown', (e) => {
   }
   // 選單開著時，左鍵點畫面只關選單，不下令
   if (tacMenuClose() && e.button !== 2) return;
-  if (e.button === 1) return;
+  if (P.rail && !hit) return;
   if (e.pointerType === 'touch') {
     TAC.hov = { x, y, pin: 1 };
     if (TAC.mPane === 'tools' || TAC.mPane === 'side') {
@@ -187,6 +222,10 @@ tcv.addEventListener('pointerdown', (e) => {
   tcv.setPointerCapture(e.pointerId);
 });
 tcv.addEventListener('pointerup', (e) => {
+  if (TAC.mid) {
+    TAC.mid = null;
+    return;
+  }
   const inc0 = findInc(TAC.id);
   if (inc0 && inc0.hist && inc0.hist.view === 'ov') {
     const { x: x0, y: y0 } = tacPt(e);
@@ -273,7 +312,7 @@ tcv.addEventListener('pointerup', (e) => {
   tacClick(inc, B, d.hit, d.x0, d.y0);
 });
 tcv.addEventListener('pointercancel', () => {
-  TAC.drag = null;
+  TAC.drag = TAC.mid = null;
   const inc = findInc(TAC.id);
   if (inc && inc.hist) {
     inc.hist.drag = null;
@@ -310,6 +349,12 @@ tcv.addEventListener('pointercancel', () => {
     tacHistPtrUp(inc, x, y);
   });
 }
+/** 指到什麼：樓層列（固定在螢幕上）只比對螢幕座標，其餘比對地圖座標 */
+const tacHitAt = (P) =>
+  TAC.hits.find((h) => {
+    const [x, y] = h.scr ? [P.sx, P.sy] : [P.x, P.y];
+    return !!h.scr === P.rail && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
+  });
 // 小組圖示疊在房間上時，以底下的空間為目標
 const tacSpotAt = (x, y) =>
   TAC.hits.find((h) => /^(cell|side|psychAct)$/.test(h.t) && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);

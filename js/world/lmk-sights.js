@@ -26,10 +26,12 @@ function sightPen(g) {
   };
   const pen = {
     R: (x, y, w, h, col) => {
+      if (siteCull && (x > siteCull[2] || y > siteCull[3] || x + w < siteCull[0] || y + h < siteCull[1])) return;
       g.fillStyle = col;
       g.fillRect(x, y, w, h);
     },
     O: (x, y, rx, ry, col, lw) => {
+      if (siteOff(x, y, Math.max(rx, ry) + (lw || 0))) return;
       g.beginPath();
       g.ellipse(x, y, rx, ry, 0, 0, TAU);
       if (lw) {
@@ -60,6 +62,7 @@ function sightPen(g) {
       pen.R(x, y, w, Math.min(0.04, h * 0.2), 'rgba(255,255,255,.22)');
     },
     T: (x, y, r) => {
+      if (siteOff(x, y, r * 1.4)) return;
       pen.O(x + r * 0.2, y + r * 0.25, r, r, 'rgba(0,0,0,.3)');
       pen.O(x, y, r, r, '#2f5a2c');
       pen.O(x - r * 0.25, y - r * 0.3, r * 0.5, r * 0.5, '#477a3c');
@@ -78,6 +81,8 @@ function sightPen(g) {
   return pen;
 }
 
+/** 偉武營大屋頂上的孔洞（格，相對左上角）：晚上會透光 */
+const ARTS_HOLES = [[1.75, 4.25], [2.75, 4.05], [3.3, 4.45], [4.25, 4.3], [2.3, 4.6]]; // prettier-ignore
 const SIGHT_ART = {
   lake: (s, W, H, m) => {
     s.R(0, 0, W, H, '#22391f');
@@ -529,6 +534,70 @@ const SIGHT_ART = {
     s.O(W / 2, 0.42, 0.13, 0.13, '#e8c060');
     s.R(0.15, H - 0.62, 0.85, 0.5, '#3a3a3c');
     for (let i = 0; i < 4; i++) s.R(0.2 + i * 0.2, H - 0.52, 0.12, 0.3, ['#e8e4d8', '#4a7ab0', '#c84a3a'][i % 3]); // 遊覽車
+  },
+  arts: (s, W, H) => {
+    // 上半是都會公園（草坪、水池、步道），下半是一整片起伏的白色大屋頂，南側屋頂斜下來當戶外劇場
+    s.R(0, 0, W, H, '#35492d');
+    s.O(1.5, 1.05, 1.15, 0.7, '#3f5a33');
+    s.O(4.6, 0.95, 1.0, 0.62, '#43603a');
+    s.O(3.05, 1.35, 0.62, 0.42, '#5a6a4a');
+    s.O(3.05, 1.35, 0.55, 0.36, '#2f6a78');
+    s.O(2.92, 1.28, 0.24, 0.12, 'rgba(255,255,255,.14)');
+    const path = [];
+    for (let i = 0; i <= 24; i++) path.push([(i * W) / 24, 2.25 + 0.3 * Math.sin(i * 0.41)]);
+    s.L(path, '#a89c84', 0.15);
+    s.L([[3.05, 0], [3.0, 0.9]], '#a89c84', 0.12); // prettier-ignore
+    s.L([[3.05, 1.78], [3.0, 2.7]], '#a89c84', 0.14); // prettier-ignore
+    s.trees(W, H, 0.42, 0.15, (x, y) => y > 2.35 || Math.hypot((x - 3.05) / 0.75, (y - 1.35) / 0.55) < 1 || (y > 1.9 && y < 2.6) || (Math.abs(x - 3.03) < 0.2 && y < 1)); // prettier-ignore
+    // 廣場鋪面與大屋頂：邊緣是起伏的曲線
+    s.R(0.15, 2.72, W - 0.3, H - 2.85, '#6f6b62');
+    const roof = (dx, dy, k) => {
+      const p = [];
+      for (let i = 0; i < 40; i++) {
+        const a = (i * TAU) / 40,
+          r = 1 + 0.045 * Math.sin(a * 5 + 0.7) + 0.03 * Math.cos(a * 3);
+        const q = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.45);
+        p.push([W / 2 + dx + q(Math.cos(a)) * 2.62 * r * k, 4.12 + dy + q(Math.sin(a)) * 1.16 * r * k]);
+      }
+      return p;
+    };
+    s.P(roof(0.12, 0.16, 1), 'rgba(0,0,0,.4)');
+    s.P(roof(0, 0, 1), '#cfd3d2');
+    s.P(roof(-0.03, -0.04, 0.95), '#dfe2e0');
+    // 屋頂的波浪稜線
+    for (let i = 0; i < 9; i++) {
+      const l = [];
+      for (let j = 0; j <= 14; j++)
+        l.push([0.65 + (j * 4.7) / 14, 3.2 + i * 0.23 + 0.09 * Math.sin(j * 0.75 + i * 0.8)]);
+      s.L(l, i % 2 ? 'rgba(120,130,134,.22)' : 'rgba(255,255,255,.35)', 0.035);
+    }
+    // 四座廳院突出的舞台塔
+    for (const [x, y, w, h] of [
+      [0.95, 3.5, 0.62, 0.5],
+      [2.1, 3.42, 0.5, 0.42],
+      [3.45, 3.5, 0.55, 0.44],
+      [4.55, 3.62, 0.5, 0.4],
+    ]) {
+      s.R(x + 0.06, y + 0.08, w, h, 'rgba(0,0,0,.25)');
+      s.R(x, y, w, h, '#b9bfc0');
+      s.R(x + 0.05, y + 0.05, w - 0.1, h - 0.1, '#c9cecd');
+    }
+    // 屋頂的孔洞，看得到底下的榕樹廣場
+    for (const [x, y] of ARTS_HOLES) {
+      s.O(x, y, 0.21, 0.15, '#8d9596');
+      s.O(x + 0.015, y + 0.02, 0.17, 0.12, '#4a4438');
+      s.O(x + 0.02, y + 0.03, 0.08, 0.06, '#3f6034');
+    }
+    // 戶外劇場：屋頂斜到地面的弧形看台，前面是草坪舞台
+    for (let q = 0; q < 6; q++) s.O(W / 2, 5.12, 0.95 - q * 0.12, 0.3 - q * 0.036, q % 2 ? '#c2c7c6' : '#a9b0b1');
+    s.O(W / 2, 5.18, 0.2, 0.08, '#7a5a3a');
+    s.R(0.15, 5.5, W - 0.3, 0.36, '#4a6a3a');
+    for (let i = 0; i < 12; i++) s.O(0.45 + i * 0.46, 5.68, 0.12, 0.12, i % 2 ? '#2f4f2b' : '#38602f');
+    // 卸貨道與遊覽車
+    s.R(0.25, 2.78, 1.6, 0.2, '#3a3a3c');
+    for (let i = 0; i < 3; i++) s.R(0.35 + i * 0.5, 2.82, 0.36, 0.12, ['#e8e4d8', '#4a7ab0', '#c84a3a'][i]);
+    // 廣場上的人
+    for (let i = 0; i < 16; i++) s.O(0.4 + 5.2 * hsh(i, 21), 5.32 + 0.12 * hsh(i, 22), 0.022, 0.022, ['#e8c060', '#d86a5a', '#7ab0d8', '#e8e4d8'][i % 4]); // prettier-ignore
   },
   mud: (s, W, H) => {
     // 泥火山：灰白惡地、冒泥的噴口與泥流、木棧道

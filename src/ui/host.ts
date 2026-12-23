@@ -1,7 +1,7 @@
 // TypeScript UI 模組與傳統腳本詞法作用域之間的安全橋接器
 // （傳統腳本中的 top-level let/const 不掛在 globalThis，由 js/main.js 啟動時註冊存取介面）
 
-export interface UiIncidentSummary {
+interface UiIncidentSummary {
   id: number;
   title: string;
   addr: string;
@@ -12,7 +12,7 @@ export interface UiIncidentSummary {
   isDuty: boolean;
 }
 
-export interface UiUnitSummary {
+interface UiUnitSummary {
   id: number;
   cs: string;
   code: string;
@@ -22,9 +22,9 @@ export interface UiUnitSummary {
   statusLabel: string;
 }
 
-export type TacCommandGroup = readonly [string, ReadonlyArray<readonly [string, string, string?, string?]>];
+type TacCommandGroup = readonly [string, ReadonlyArray<readonly [string, string, string?, string?]>];
 
-export interface UiRuntimeHost {
+interface UiRuntimeHost {
   isTacOpen: () => boolean;
   getTacGroups: () => ReadonlyArray<TacCommandGroup>;
   syncTacTop: () => void;
