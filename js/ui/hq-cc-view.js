@@ -397,7 +397,7 @@ function drawCCView() {
   g.fillStyle = '#9ecbf2';
   g.fillText('待命 ' + idleN + '/' + S.units.length + ' 輛', wx + seg * 2.5, wy + 11);
   g.fillStyle = '#9d9a92';
-  g.fillText('第 ' + S.day + ' 日 ' + fmt(S.t), wx + seg * 2.5, wy + 22);
+  g.fillText('第 ' + S.day + ' 日 ' + gameClock(), wx + seg * 2.5, wy + 22);
 
   // 區域地板標線：左翼（6 席派遣席）、中央（主管高台）、右翼（2 席護理分流席）
   const leftX = 9,

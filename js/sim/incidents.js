@@ -615,7 +615,11 @@ function mkLog(k, d, inc) {
     add(W, sc[1]);
     add('台', d.close || '收到，我們馬上安排派遣，請協助引導。');
   } else {
-    const sc = inc.pm.sc || pick(inc.pm.special && d.sp ? d.sp : d.dlg || [['現場狀況不明', '我也說不上來']]);
+    const sc =
+      inc.pm.sc ||
+      pick(
+        inc.pm.special && d.sp ? d.sp : (inc.z === 'airport' && d.dlgAp) || d.dlg || [['現場狀況不明', '我也說不上來']],
+      );
     const ln = Array.isArray(sc) ? sc : [sc];
     add('民', ln[0]);
     if (d.gps) {

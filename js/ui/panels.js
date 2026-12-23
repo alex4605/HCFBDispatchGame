@@ -115,7 +115,7 @@ function callsHTML() {
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        fmt(i.left) +
+        (i.train ? '訓練' : fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +

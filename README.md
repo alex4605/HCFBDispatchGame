@@ -24,7 +24,7 @@
 ## 快速開始
 
 - **線上遊玩**：[GitHub Pages](https://alex4605.github.io/HCFBDispatchGame/)，免安裝，桌機、平板、手機都能玩。
-- **第一次玩**：右下角的主任秘書會帶你走九步驟新手引導，也可以先看 **[5 分鐘上手](docs/QUICKSTART.md)**。
+- **第一次玩**：主任秘書會用地圖左上角的小卡片帶你走新手引導，也可以先看 **[5 分鐘上手](docs/QUICKSTART.md)**。
 - **本機遊玩**：`npm install && npm run bundle`，再用瀏覽器開啟 `index.html`。想自己改程式或架站，請看[開發與發布](docs/DEVELOPMENT.md)。
 - 網址加 `?seed=42` 可以重玩同一座城市與同一串案件。
 

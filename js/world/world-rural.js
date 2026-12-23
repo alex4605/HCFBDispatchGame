@@ -601,6 +601,16 @@ function roadGrades() {
     }
 }
 // 國道／快速道路名稱：依旁邊的高速公路格判斷
+/**
+ * 國道里程：依地圖位置換算，不會出現超過路線全長的里程
+ * 國道1號南北向（本市段 340K～372K），國道10號（0K～34K）與台88線（0K～22K）東西向
+ * @param {string} n 路線名 @param {number} x @param {number} y @returns {{ dir: string[], km: string }}
+ */
+function hwMile(n, x, y) {
+  const at = (a, b, k0, k1) => (k0 + Math.max(0, Math.min(1, (a - b[0]) / (b[1] - b[0]))) * (k1 - k0)).toFixed(1) + 'K';
+  if (n === '國道1號') return { dir: ['南下', '北上'], km: at(y, [0, 170], 340, 372) };
+  return { dir: ['東向', '西向'], km: n === '國道10號' ? at(x, [25, 150], 0, 34) : at(x, [90, 249], 0, 22) };
+}
 function hwName(x, y) {
   for (let d = 0; d <= 2; d++)
     for (let a = -d; a <= d; a++)

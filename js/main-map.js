@@ -457,8 +457,11 @@ function loop(ts) {
     trainStep();
     if (TAC.open) drawTac();
     else {
-      flyStep(ts);
-      draw();
+      // 手機版切到其他分頁時地圖收起、畫布寬高為 0：不畫地圖，後面的介面更新照常
+      if (cw > 0 && ch > 0) {
+        flyStep(ts);
+        draw();
+      }
       if ((++frameN & 1) === 0) {
         drawScene();
         if (sel === HQ_ID) {

@@ -168,6 +168,15 @@ function tacSuggest(inc, B, q) {
     .sort((a, b) => Math.abs(a.f - B.of) - Math.abs(b.f - B.of));
   for (const x of un.slice(0, 12))
     if (ok('search', x.f, x.c)) return ['search', x.f, x.c, tacTN(B, 'search') + ' ' + tacNm(B, x.f, x.c)];
+  // 初搜都做完、人數還對不上：次級搜索（起火層附近、初搜時煙最濃的房間優先，與 AI 指揮相同）
+  if (!un.length && q.ty !== 'robot' && tacNeedS2(B)) {
+    const s2 = tacS2Cells(B, q).sort(
+      (a, b) => Math.abs(a.f - B.of) - Math.abs(b.f - B.of) - ((a.ps || 0) - (b.ps || 0)) * 6,
+    );
+    for (const x of s2.slice(0, 12))
+      if (ok('search2', x.f, x.c))
+        return ['search2', x.f, x.c, tacTN(B, 'search2') + ' ' + tacNm(B, x.f, x.c) + '（人數還對不上）'];
+  }
   const e = B.cells.find((x) => x.emb && x.h < 0.05);
   if (e && q.ty !== 'robot' && ok('overhaul', e.f, e.c))
     return ['overhaul', e.f, e.c, '殘火處理 ' + tacNm(B, e.f, e.c)];

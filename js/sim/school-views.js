@@ -132,7 +132,10 @@ function drawTCClass(g, W, H, t) {
   // 前方黑板與投影幕
   hqBox(g, 6, 4, W - 12, 20, '#1f3b2c', '#8b6b3d', 2);
   const c = CERT_BY[CERT_SEL];
-  const topic = c ? c.full || c.n : '消防安全基礎課程';
+  // 座位人數就是真正在受訓的人數；沒有人受訓時教室空著，教官在備課
+  let away = 0;
+  for (let si = 0; si < S.nst; si++) away += certAway(si);
+  const topic = !away ? '今日沒有開班' : c ? c.full || c.n : '消防安全基礎課程';
   hqBox(g, W / 2 - 64, 5, 128, 18, '#f8fafc', '#94a3b8', 1);
   hqTxt(g, String(topic).slice(0, 18), W / 2, 11, '#0f172a', 7);
   // 投影片上的小圖：依時間換頁
@@ -179,8 +182,8 @@ function drawTCClass(g, W, H, t) {
         // 桌上的講義與筆電
         g.fillStyle = (n + j) % 3 ? '#f8fafc' : '#334155';
         g.fillRect(sx - 3, y + 1.5, 6, 4);
-        // 少數座位空著
-        if ((n * 7 + j * 3) % 11 === 4) continue;
+        // 依受訓人數坐滿，座位分散開來
+        if (((n * 2 + j) * 7) % (rows * cols * 2) >= away) continue;
         const nap = (n * 5 + j) % 13 === 2 && Math.sin(t * 0.5 + n) > 0.3;
         hqDrawStaff(g, sx, y + 14, {
           ang: nap ? 0.25 : 0,

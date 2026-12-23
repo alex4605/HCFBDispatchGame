@@ -169,7 +169,11 @@ function hqSecHTML() {
   h += stageSecHTML();
   {
     const gs = termGoalState(termEnsure());
-    h += cityLinkHTML('city', '施政目標', '今年達成 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項');
+    h += cityLinkHTML(
+      'city',
+      '施政目標',
+      '目前符合 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項，年終才結算',
+    );
   }
   h += dayRepHqHTML();
   {

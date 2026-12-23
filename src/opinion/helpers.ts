@@ -114,6 +114,13 @@ export function opShortAddr(addr: unknown, casual?: boolean): string {
   return s || '市區路段';
 }
 
+/** 對外的案名：首車到場確認前，新聞與網友只知道大類，不寫出真正案類（與進線清單的「待確認」一致） */
+export function opPublicName(inc: OpIncidentLike, Kd: OpKindLike | null | undefined): string {
+  if (inc.rev) return inc.nm || Kd?.n || '突發案件';
+  const c = String(Kd?.cls || '');
+  return c === '火警' ? '火警通報' : c === '救護' || c === '救助' ? `${c}案件` : '突發案件';
+}
+
 /** 依案件代號與屬性精準分類（避免爆裂物、化災、公務誤判為救護案件） */
 /** 案件的大分類（決定新聞與貼文的說法）；代碼一律完整比對，避免 cook、collapse 被當成 co */
 export function opIncKind(inc: OpIncidentLike | null | undefined, Kd: OpKindLike | null | undefined): OpIncKind {

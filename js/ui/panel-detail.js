@@ -93,7 +93,7 @@ function detailHTML() {
     '">' +
     esc(addrText(inc)) +
     ' · ' +
-    fmt(inc.left) +
+    (inc.train ? '訓練' : fmt(inc.left)) +
     '</span></div>' +
     '<div class="sub" style="margin-top:2px">同時進線 <span style="color:' +
     ((inc.calls || 1) >= 4 ? 'var(--amb)' : (inc.calls || 1) === 1 ? 'var(--fg3)' : 'var(--fg2)') +

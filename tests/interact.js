@@ -40,3 +40,4 @@ require('./interact/32-map-fly');
 require('./interact/33-flow-cam');
 
 summary();
+require('./interact/34-arr-guide');

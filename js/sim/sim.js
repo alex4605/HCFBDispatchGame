@@ -110,7 +110,7 @@ function stepCC(dt) {
   // 每席派出一件後要忙一段時間（js/sim/cc-load.js）；滿線時案件排隊，嚴重的先派
   let free = ccFree();
   for (const inc of ccOrder()) {
-    if (inc.train || !addrKnown(inc)) continue;
+    if (inc.train || !addrKnown(inc) || guideHold(inc)) continue;
     const d = KIND[inc.k];
     // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播急救先鋒，以及生產／外傷線上指導
     if (cc.nurse > 0 && cc.nurseOn) {

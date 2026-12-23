@@ -342,7 +342,7 @@ const stageCheck36 = (() => {
     const pageOk = /🔒/.test(html1) && /提前開放第 3 階段/.test(html1) && /全部開放/.test(html1);
     const chief1 = /歡迎上任/.test(secChiefSay().h);
     const guideStep = GUIDE_STEPS.find((g) => /預立醫囑/.test(g.t));
-    const guideOk = !!guideStep && guideStep.done();
+    const guideOk = !!guideStep && guideStep.skip() && !guideStep.done();
     S.day = 6;
     stageDaily();
     const lv2 = stageLv();

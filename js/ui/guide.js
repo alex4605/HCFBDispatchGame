@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// 新玩家引導：右下角小卡片，依玩家實際操作自動前進
+// 新玩家引導：小卡片（桌機在地圖左上角、手機在下方），依玩家實際操作自動前進
 // （選案件 → 派車 → 結案 → 訓練中心 → 訓練第一關 → 局本部 → 第一項醫囑 → 第一張證照 → 存檔）
 // 第一步沒有案件時讓第一件提早進線；「等案件結案」自動 4 倍速，減少空等
 // 進度存在瀏覽器（不寫進遊戲存檔、不影響模擬）；可略過，「?」速查表可重新開始
@@ -7,7 +7,7 @@
 
 const GUIDE_KEY = 'hcfb.guide';
 
-/** @type {{ i: number, off: boolean, base: { score: number, ems: number, cert: number } | null, noFF?: boolean }} */
+/** @type {{ i: number, off: boolean, base: { score: number, ems: number, cert: number } | null, noFF?: boolean, sent?: number | null }} */
 let GUIDE = { i: 0, off: false, base: null };
 try {
   const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || 'null');
@@ -31,7 +31,7 @@ const guideCertN = () => {
 /**
  * 每一步：t 標題、d 說明（手機版用 dm）、done 完成條件、go 「帶我去」按鈕
  * ff：這一步等待時自動快轉的倍數（玩家可關掉）
- * @type {Array<{ t: string, d: string, dm?: string, done: () => boolean, go?: () => void, goTxt?: string, ff?: number }>}
+ * @type {Array<{ t: string, d: string, dm?: string, done: () => boolean, skip?: () => boolean, go?: () => void, goTxt?: string, ff?: number }>}
  */
 const GUIDE_STEPS = [
   {
@@ -42,13 +42,19 @@ const GUIDE_STEPS = [
   },
   {
     t: '派車出勤',
-    d: '在案件詳情按「派遣建議」一次派出建議車組，或在 ARR 清單逐輛派遣。火警、救護、救助需要的車種不同，派錯車會拖慢作業。',
-    done: () => S.units.some((u) => u.inc != null && !u.ma),
+    d: '在案件詳情的「派遣編組」分頁按「依 ARR 派遣」，一次派出這類案件該出的車；也可以往下逐輛出動。火警、救護、救助需要的車種不同，派錯車會拖慢作業。這一件派遣員會先等您下令。',
+    done: () => {
+      // 玩家遲遲沒派、派遣員已經派齊：不用再按，直接往下走
+      const inc = GUIDE.sent == null && findInc(sel);
+      if (inc && onScene(inc).length && !arrRemain(inc).length) GUIDE.sent = inc.id;
+      return GUIDE.sent != null;
+    },
   },
   {
     t: '等案件結案',
     d: '車輛到場作業完成就會結案並得分。時限內沒處理完會扣評鑑，評鑑歸零就失去指揮權。這一步會自動以 4 倍速等待，結案後恢復正常速度。',
-    done: () => !!GUIDE.base && S.score > GUIDE.base.score,
+    // 等的是玩家自己派的那一件；重新整理後沒有記錄時，改看分數有沒有增加
+    done: () => (GUIDE.sent != null ? !findInc(GUIDE.sent) : !!GUIDE.base && S.score > GUIDE.base.score),
     ff: 4,
   },
   {
@@ -74,7 +80,7 @@ const GUIDE_STEPS = [
   },
   {
     t: '打開局本部',
-    d: '上方「局本部」管理經費、各局處與升級：指揮中心、緊急救護、人事、預防……都在這裡。',
+    d: '上方「局本部」管理經費、人力與升級。一開始只開放指揮中心與秘書室，其他科室由科長代理，會隨天數一間一間交給您。',
     done: () => sel === HQ_ID,
     goTxt: '開啟局本部',
     go: () => {
@@ -85,7 +91,8 @@ const GUIDE_STEPS = [
   {
     t: '核定第一項預立醫囑',
     d: '局本部 →「緊急救護」→ 預立醫囑科技樹。選一項看「效果預估」，經費足夠就核定，救護車到場就能執行。',
-    done: () => stageLocked('ems') || (!!GUIDE.base && guideEmsN() > GUIDE.base.ems),
+    skip: () => stageLocked('ems'), // 科室還沒開放時不出這一步，也不當成已完成
+    done: () => !!GUIDE.base && guideEmsN() > GUIDE.base.ems,
     goTxt: '開啟醫囑樹',
     go: () => {
       hqFocus('ems');
@@ -120,6 +127,11 @@ function guideFF() {
   if (TRAIN.inc) return 1;
   return GUIDE_STEPS[GUIDE.i].ff || 1;
 }
+
+/** 派遣員先等玩家下令：引導前兩步；時限用掉三成還沒派就照常自動派 @param {any} inc */
+const guideHold = (inc) => !GUIDE.off && GUIDE.i <= 1 && inc.left > inc.max * 0.7;
+/** 目前會走到的步驟（略過科室還沒開放的） */
+const guideList = () => GUIDE_STEPS.filter((s) => !s.skip || !s.skip());
 
 /** 從頭開始引導 */
 function guideRestart() {
@@ -161,6 +173,12 @@ function guideTick() {
   // 以開始本步驟當下的數值為基準，判斷「新增」
   if (!GUIDE.base) GUIDE.base = { score: S.score, ems: guideEmsN(), cert: guideCertN() };
   const st = GUIDE_STEPS[GUIDE.i];
+  if (st.skip && st.skip()) {
+    GUIDE.i++;
+    GUIDE.base = null;
+    guideSave();
+    return guideTick();
+  }
   // 第一步還沒有進線案件時，讓第一件案子提早進線，不必乾等
   if (GUIDE.i === 0 && !S.inc.length && S.spawn > 3) S.spawn = 3;
   if (st.done()) {
@@ -168,7 +186,8 @@ function guideTick() {
     GUIDE.base = null;
     guideSave();
     if (GUIDE.i >= GUIDE_STEPS.length) return guideTick();
-    uiToast('✓ ' + st.t, '下一步：' + GUIDE_STEPS[GUIDE.i].t, 'ok', 2200);
+    const nx = GUIDE_STEPS.slice(GUIDE.i).find((s) => !s.skip || !s.skip());
+    uiToast('✓ ' + st.t, nx ? '下一步：' + nx.t : '', 'ok', 2200);
     return guideTick();
   }
   if (!el) {
@@ -177,14 +196,15 @@ function guideTick() {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  const mob = isMob();
+  const mob = isMob(),
+    list = guideList();
   // 戰術畫面與手機版全螢幕醫囑樹時先收起，避免擋住操作按鈕
   el.hidden = TAC.open || (mob && emsTreeOn);
   const h =
     '<div class="guide-hd"><b>新手引導 ' +
-    (GUIDE.i + 1) +
+    (list.indexOf(st) + 1) +
     ' / ' +
-    GUIDE_STEPS.length +
+    list.length +
     '</b><button data-guide="skip" title="關閉引導（? 速查表可重新開始）">✕</button></div>' +
     // 新手引導由主任秘書帶著走：左邊是主秘立繪
     '<div class="guide-bd">' +
@@ -216,4 +236,11 @@ document.addEventListener('click', (e) => {
     e.target && /** @type {any} */ (e.target).closest ? /** @type {any} */ (e.target).closest('[data-guide]') : null
   );
   if (t && t.dataset.guide) guideAct(t.dataset.guide);
+  // 第二步「派車出勤」：玩家自己按了派遣鈕才算完成（自動派遣的不算）
+  if (GUIDE.off || GUIDE.i > 1) return;
+  const b = e.target && /** @type {any} */ (e.target).closest;
+  if (b && b.call(e.target, '[data-arrsend],[data-pkg],[data-up],[data-send],[data-auto]')) {
+    const inc = findInc(sel);
+    if (inc && onScene(inc).length) GUIDE.sent = inc.id;
+  }
 });
