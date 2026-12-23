@@ -103,45 +103,34 @@ function draw() {
       ctx.fillText(sub, cx, py + ph + Math.max(7, m * 0.28));
     }
   };
+  /** 選取中的園區：虛線外框 */
+  const selBox = (/** @type {any} */ F, /** @type {string} */ col) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    rr(F.x0 * c - 2, F.y0 * c - 2, F.w * c + 4, F.h * c + 4, Math.max(3, m * 0.2));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
   // 消防學校（楠林）與緊鄰之警訓中心（依實際佔地格數繪製，隨縮放等比例縮放）
   if (SCHOOL) {
     schoolLive(c);
     if (c < 34) box(SCHOOL.x0, SCHOOL.y0, SCHOOL.w || 2, SCHOOL.h || 2, '#6a4fb0', '校', '訓練中心');
-    if (sel === SCHOOL_ID) {
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      rr(SCHOOL.x0 * c - 2, SCHOOL.y0 * c - 2, (SCHOOL.w || 2) * c + 4, (SCHOOL.h || 2) * c + 4, Math.max(3, m * 0.2));
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    if (sel === SCHOOL_ID) selBox(SCHOOL, '#fff');
   }
   if (POL_TC) {
     if (c < 34) box(POL_TC.x0, POL_TC.y0, POL_TC.w || 1, POL_TC.h || 2, '#1d4ed8', '警', '');
-    if (sel === POL_TC_ID) {
-      ctx.strokeStyle = '#93c5fd';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      rr(POL_TC.x0 * c - 2, POL_TC.y0 * c - 2, (POL_TC.w || 1) * c + 4, (POL_TC.h || 2) * c + 4, Math.max(3, m * 0.2));
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    if (sel === POL_TC_ID) selBox(POL_TC, '#93c5fd');
   }
   if (MTN_TC) {
     if (c < 34) box(MTN_TC.x0, MTN_TC.y0, MTN_TC.w || 2, MTN_TC.h || 2, '#2f7d4a', '山', '山域訓練場');
-    if (sel === MTN_TC_ID) {
-      ctx.strokeStyle = '#86efac';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      rr(MTN_TC.x0 * c - 2, MTN_TC.y0 * c - 2, (MTN_TC.w || 2) * c + 4, (MTN_TC.h || 2) * c + 4, Math.max(3, m * 0.2));
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    if (sel === MTN_TC_ID) selBox(MTN_TC, '#86efac');
   }
   // 放大後：分隊、醫院、機場與地標改畫俯視圖（map-sites.js），否則依實際格數等比例縮放繪製
   drawTHSR(c, x0, x1, y0, y1);
   if (c >= 34) lmkLabels(c, x0, x1, y0, y1);
   if (c < 34) for (const lm of LMK) box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
+  if (sel === POL_HQ_ID && polHq()) selBox(polHq(), '#93c5fd');
   const hospDrawnU = new Set();
   ST_TURN_U.clear();
   gateTick();

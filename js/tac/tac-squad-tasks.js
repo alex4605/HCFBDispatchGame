@@ -45,6 +45,11 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     return;
   }
   if (q.prev) return;
+  // 人已經在建物外才接到撤出（例如正要進門時該區變成熱區）：不會再經過大門，直接轉為待命，否則會一直掛在「撤出中」、擋住收尾
+  if (k === 'exit') {
+    q.task = 'idle';
+    return;
+  }
   if (q.air >= 1) q.low = 0;
   if (k === 'ppv') {
     if (!B.ppv) {

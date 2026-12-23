@@ -124,6 +124,8 @@ const LMK_DEF = [
     ic: '🏖',
   },
   { k: 'arms', n: '兵工廠', sub: '管制區', w: 2, h: 2, near: ['大埕', 6, 4], any: 1, ban: 1, col: '#4a3a2a', ic: '💥' },
+  // 新地標一律加在最後：依序找空地，插在中間會讓舊存檔的其他地標換位置
+  { k: 'polhq', n: '港都市政府警察局', sub: '局本部', w: 2, h: 2, near: ['前津', 1, 1], col: '#1d4ed8', ic: '👮' },
 ];
 const lmkAt = (x, y) => LMKC.get(K(x, y));
 function placeLandmarks() {
@@ -228,6 +230,10 @@ function lmkDetail(L, px, py, c) {
     first = hz ? i === 0 : j === 0;
   ctx.fillStyle = '#3a3833';
   ctx.fillRect(px, py, c + 0.6, c + 0.6);
+  if (m.k === 'polhq') {
+    polHqDraw(m, i, j, px, py, c);
+    return;
+  }
   if (m.k === 'lake') {
     // 湖泊（澄碧湖、銀獅湖、荷池潭）：湖面、湖岸步道，中間一列是九曲橋
     ctx.fillStyle = '#24402c';

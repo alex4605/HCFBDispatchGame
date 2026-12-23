@@ -428,7 +428,7 @@ const syncCheck37 = (() => {
     // 6) 介面
     const html = syncHTML();
     const uiOk = /外部協作默契/.test(html) && /聯合演練/.test(html) && /毒化災應變隊/.test(html) && /各急診/.test(html) && /不熟|流程/.test(html);
-    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill/g) || []).length === 2 && polOk && erOk && uiOk;
+    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill="[a-z]+"/g) || []).join() === 'data-syncdrill="er"' && /data-gopol/.test(html) && /data-syncdrill="pol"/.test(polHqHTML()) && polOk && erOk && uiOk;
     return { ok, startOk, capOk, nextDay, decayOk, floorOk, drillOk, lvs, lvOk, polOk, lo, hi: hi.t, erOk, er0, er1, uiOk };
   })()`);
 })();

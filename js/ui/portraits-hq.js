@@ -1,4 +1,4 @@
-// 局本部人物與事件頭像立繪（主任秘書：慈祥的中高年男子、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表、訓練中心總教官）
+// 局本部人物與事件頭像立繪（主任秘書：慈祥的中高年男子、民力運用科科長、督察室調查官、火預科安檢／火調官、市議員、媒體記者、義消幹部、業者代表、訓練中心總教官、警察局聯絡官）
 // 以輕量內嵌 SVG 繪製，供民力運用科、督察室、火災預防科之建議卡與裁示彈窗使用
 'use strict';
 
@@ -12,6 +12,7 @@ const HQ_PORTRAIT_META = {
   owner: { n: '列管場所業者／企業代表', col: '#93c5fd', brd: 'rgba(147,197,253,.5)', bg: 'rgba(18,26,38,.75)' },
   sec_chief: { n: '主任秘書', col: '#a7f3d0', brd: 'rgba(52,211,153,.5)', bg: 'rgba(14,32,28,.75)' },
   tc_instr: { n: '訓練中心總教官', col: '#fca5a5', brd: 'rgba(239,68,68,.5)', bg: 'rgba(36,16,16,.78)' },
+  pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
 };
 
 function portraitHqAvatarSVG(role, sz) {
@@ -224,6 +225,47 @@ function portraitHqAvatarSVG(role, sz) {
       '<path d="M43.5 43.5 Q48 47.8 52.5 43.5 Z" fill="#7f1d1d"/>' +
       '<path d="M44.5 43.8 Q48 45.4 51.5 43.8 Z" fill="#f8fafc"/>' +
       '<path d="M37 40 Q38.5 42 40 41 M56 41 Q57.5 42 59 40" stroke="rgba(120,60,40,.45)" stroke-width="0.9" fill="none"/>';
+  } else if (role === 'pol_liaison') {
+    // 警察局聯絡官：藏青色警察制服與便帽、胸前警徽與臂章、肩上無線電、手上一疊轉報單
+    body =
+      '<defs><linearGradient id="hqG_plo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#1c2f57"/><stop offset="100%" stop-color="#0b1326"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_plo)"/>' +
+      // 背景：勤指中心的螢幕牆
+      '<rect x="4" y="8" width="24" height="15" rx="1.5" fill="rgba(147,197,253,.12)"/><rect x="68" y="8" width="24" height="15" rx="1.5" fill="rgba(147,197,253,.12)"/>' +
+      '<path d="M7 18 L13 13 L18 17 L25 11 M71 12 H88 M71 16 H84 M71 20 H86" stroke="rgba(147,197,253,.28)" stroke-width="1" fill="none"/>' +
+      // 制服上衣、立領、釦線與口袋
+      '<path d="M15 96 L21 62 Q26 54 38 52 L58 52 Q70 54 75 62 L81 96 Z" fill="#1b2a4a" stroke="#3b5488" stroke-width="0.9"/>' +
+      '<path d="M39 51 L48 60 L57 51 L59 56 L48 66 L37 56 Z" fill="#22365f"/>' +
+      '<path d="M48 64 V96" stroke="#0f1a30" stroke-width="1.1"/>' +
+      '<rect x="29" y="67" width="13" height="10" rx="1" fill="#16233f" stroke="#33487a" stroke-width="0.7"/>' +
+      '<path d="M29 70 H42" stroke="#33487a" stroke-width="0.7"/>' +
+      // 胸前警徽與名牌
+      '<path d="M56 65 L61 67 Q61 74 56 76.5 Q51 74 51 67 Z" fill="#e8c65a" stroke="#8a6a1c" stroke-width="0.7"/>' +
+      '<circle cx="56" cy="70.4" r="2" fill="#1e3a6e"/>' +
+      '<rect x="29.5" y="63.6" width="12" height="2.6" rx="0.5" fill="#dbe4f0"/>' +
+      // 肩章、臂章、肩上無線電
+      '<path d="M24 57 L35 54 L36 57 L25 60 Z M61 54 L72 57 L71 60 L60 57 Z" fill="#0f1a30" stroke="#c9a94a" stroke-width="0.6"/>' +
+      '<path d="M19.5 70 L25.5 69 L25 76 L21 78 Z" fill="#1d4ed8" stroke="#e8c65a" stroke-width="0.6"/>' +
+      '<rect x="62" y="59" width="6" height="8.5" rx="1.2" fill="#0a0f1a" stroke="#64748b" stroke-width="0.6"/><path d="M66.6 59 V52" stroke="#475569" stroke-width="1.1"/>' +
+      // 轉報單
+      '<rect x="63" y="73" width="20" height="17" rx="1.5" fill="#f1f5f9" transform="rotate(-7 73 81)"/>' +
+      '<path d="M66 78.6 L79 77 M66.5 82 L78 80.6 M67 85.4 L75 84.4" stroke="#3b82f6" stroke-width="1.2"/>' +
+      // 頭部
+      '<path d="M43 45 L43 53 Q48 57 53 53 L53 45 Z" fill="#dcb094"/>' +
+      '<ellipse cx="36.2" cy="38" rx="2.1" ry="3.2" fill="#e6bb9e"/><ellipse cx="59.8" cy="38" rx="2.1" ry="3.2" fill="#e6bb9e"/>' +
+      '<path d="M36.6 32 H59.4 L59.4 40 Q58 48.6 48 50.6 Q38 48.6 36.6 40 Z" fill="#efc7aa"/>' +
+      '<path d="M36.2 30 H38.6 L38.2 37 L36.4 36 Z M59.8 30 H57.4 L57.8 37 L59.6 36 Z" fill="#1c1c22"/>' +
+      // 藏青便帽與帽徽
+      '<path d="M34.6 29.5 Q34 15.5 48 15 Q62 15.5 61.4 29.5 Q48 26 34.6 29.5 Z" fill="#1b2a4a" stroke="#3b5488" stroke-width="0.8"/>' +
+      '<path d="M33.4 29.6 Q48 25.4 62.6 29.6 Q57 33 48 32.6 Q39 33 33.4 29.6 Z" fill="#101a31"/>' +
+      '<circle cx="48" cy="22" r="3" fill="#e8c65a"/><circle cx="48" cy="22" r="1.3" fill="#1e3a6e"/>' +
+      // 眉眼、鼻、微笑
+      '<path d="M40.2 34.6 L45.2 34.2 M50.8 34.2 L55.8 34.6" stroke="#1c1c22" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<circle cx="43" cy="37.8" r="1.25" fill="#111827"/><circle cx="53" cy="37.8" r="1.25" fill="#111827"/>' +
+      '<circle cx="43.4" cy="37.4" r="0.4" fill="#fff"/><circle cx="53.4" cy="37.4" r="0.4" fill="#fff"/>' +
+      '<path d="M48 38.6 Q46.9 42 48.4 42.4" stroke="rgba(150,90,60,.45)" stroke-width="0.8" fill="none"/>' +
+      '<path d="M44.4 45 Q48 47.2 51.6 45" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
   } else {
     // prev_insp: 火災預防科安檢員／火調官
     body =

@@ -104,6 +104,20 @@ const UNIT_CLICK = {
     if (SCHOOL) center({ x: SCHOOL.p[0], y: SCHOOL.p[1] });
     if (isMob()) setMobTab('detail');
   },
+  // 警察局局本部、警察局訓練中心
+  gopol() {
+    const F = polHq();
+    sel = POL_HQ_ID;
+    selU = null;
+    if (F) center({ x: F.p[0], y: F.p[1] });
+    if (isMob()) setMobTab('detail');
+  },
+  gopoltc() {
+    sel = POL_TC_ID;
+    selU = null;
+    if (POL_TC) center({ x: POL_TC.p[0], y: POL_TC.p[1] });
+    if (isMob()) setMobTab('detail');
+  },
   // 田埔山域訓練場
   gomtn() {
     sel = MTN_TC_ID;

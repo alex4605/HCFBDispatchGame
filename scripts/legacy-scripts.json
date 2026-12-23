@@ -397,6 +397,7 @@
   "js/sim/school-closeup.js",
   "js/sim/school-views.js",
   "js/world/landmarks.js",
+  "js/ui/pol-hq.js",
   "js/render/map-thsr.js",
   "js/sim/save.js",
   "js/ui/guide.js",

@@ -48,6 +48,8 @@ export interface CertDef {
   fx?: Array<{ k?: string; f?: string; c?: string; m?: string; w: number }>;
   /** 戰術小組作業加成：小組類型 → 全員持證時的加成 */
   tac?: Record<string, number>;
+  /** 警消合辦的課堂課程，在警察局局本部開班 */
+  pol?: boolean;
   /** 說明 */
   d: string;
   /** 效果摘要 */
