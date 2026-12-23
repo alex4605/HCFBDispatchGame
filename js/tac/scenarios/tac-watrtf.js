@@ -400,7 +400,7 @@ function tacWatRtfOutside(inc, B, q) {
 }
 
 // ===== 戰術 AI（SOP 自動模式支援水域與 RTF） =====
-function tacWatRtfAI(inc, B, free, take, M) {
+function tacWatRtfAI(inc, B, free, take) {
   if (B.water) {
     const vics = B.cells.filter((x) => x.vic > 0);
     if (!vics.length) return;

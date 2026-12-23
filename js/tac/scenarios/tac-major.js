@@ -270,7 +270,7 @@ function tacMajorLay(T, K, L, add, room, cuts, R) {
   return false;
 }
 // ===== 初始化 =====
-function tacMajorInit(inc, B, T, put, seed) {
+function tacMajorInit(inc, B, T, put) {
   const sc = T.sc,
     R = rng,
     N = B.L.N,

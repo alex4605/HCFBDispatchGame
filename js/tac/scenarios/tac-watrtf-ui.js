@@ -395,7 +395,7 @@ function tacWatRtfRows(B, x) {
 }
 
 // ===== 2D 畫面繪製（水域地形＋流向＋LKP＋橫渡繩；RTF 熱暖冷區＋威脅＋自主警力＋護衛連線） =====
-function tacWatRtfDraw(g, G, B, n, x, r, k, dark, rnd) {
+function tacWatRtfDraw(g, G, B, n, x, r, k, dark) {
   if (!B.water || !k) return false;
   const t = G.t || 0;
   const colMap = {

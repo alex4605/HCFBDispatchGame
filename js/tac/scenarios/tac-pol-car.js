@@ -227,7 +227,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
     tacSideLights(g, [hl * 0.72, -hl * 0.78], hw, wid, tacLightClock() * 4 + (id || 0) * 0.37, '#3b82f6');
   } else if (tier === 'swat') tacPolVan(g, hl, hw, len, wid, on, T, id, variant);
   else if (isMil) tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier);
-  else tacPolArmored(g, hl, hw, len, wid, on, T, id);
+  else tacPolArmored(g, hl, hw, len, wid, on);
   // 開啟的車門（約 55° 外開；廂型車為側滑門；開頂悍馬為帆布半門／無硬門）
   if (door && !(isMil && variant === 'open')) {
     if (tier === 'swat') {

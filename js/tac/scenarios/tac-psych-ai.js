@@ -1,5 +1,9 @@
 // 精神急症場景：場外處置與戰術 AI（由 tac-psych-run.js 拆出）
 'use strict';
+/** 與當事人同室或相鄰、沒有人看著的敵意或激化家屬 @param {any} B @param {any} f 家屬 */
+const tacPsychBadFam = (B, f) =>
+  (f.type === 'hostile' || f.type === 'agitate') && f.heldBy == null && tacPsychSameOrAdj(B, f, B.psych.pat) > 0;
+
 function tacPsychOutside(inc, B, q) {
   const P = B.psych;
   if (!P || !q.psychCarry) return;
@@ -111,9 +115,7 @@ function tacPsychAI(inc, B, free) {
     return;
   }
   // 1. 優先隔離同室的敵意家屬、激化家屬或昇階員警（各編組皆可執行引導）
-  const badFam = P.fams.find(
-    (f) => (f.type === 'hostile' || f.type === 'agitate') && f.heldBy == null && tacPsychSameOrAdj(B, f, P.pat) > 0,
-  );
+  const badFam = P.fams.find((f) => tacPsychBadFam(B, f));
   if (badFam) {
     hq._aiGuideTgt = {
       kind: 'fam',

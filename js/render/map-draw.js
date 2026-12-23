@@ -464,7 +464,7 @@ function draw() {
   mapSkyQuake();
   EDGE.length = 0;
   if (fa >= 1) {
-    mapEdgeTags(c, x0, x1, y0, y1);
+    mapEdgeTags(c);
     mapScaleBar(c);
     miniMap(c);
   }

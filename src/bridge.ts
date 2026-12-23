@@ -47,7 +47,7 @@ import {
   sfxOpenWin,
 } from './core/sfx-scene';
 import { CHAT, CHAT_STRESS_SPEC, chatFlush, chatSay, chatSpeak, chatStress } from './core/chatter';
-import { $, morph } from './ui/dom';
+import { $, escHtml, morph } from './ui/dom';
 import { uiToast } from './ui/toast';
 import { migrateStorageKeys } from './core/storage-migrate';
 import { storageAvailable } from './core/storage';
@@ -199,6 +199,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   chatFlush,
   // ui/dom
   $,
+  esc: escHtml,
   morph,
   // ui/toast, density, host, help, cmd-palette
   uiToast,

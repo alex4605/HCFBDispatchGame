@@ -51,7 +51,7 @@ function tacHistTabsHTML(inc) {
       pct +
       '%）">' +
       '<b>' +
-      esc(tacHistSecShort(inc, B, i)) +
+      esc(tacHistSecShort(inc, B)) +
       '</b><i>' +
       (B.done ? '✓ 完成' : st.join(' ')) +
       (B.mayday ? ' ⚠' : '') +
@@ -148,7 +148,7 @@ function tacHistNextSteps(inc) {
       t: tacHistSecName(inc, Bs[E.escSec], E.escSec) + ' 請求支援',
       w: E.escWhy,
       b: 'data-thtake="' + E.escSec + '"',
-      bl: '⚔ 接管' + tacHistSecShort(inc, Bs[E.escSec], E.escSec),
+      bl: '⚔ 接管' + tacHistSecShort(inc, Bs[E.escSec]),
       urg: 1,
     });
   const staged = tacHistStageUnits(inc);
@@ -172,7 +172,7 @@ function tacHistNextSteps(inc) {
       } else if (/親自指揮/.test(n)) {
         o.w = '分區由 AI 指揮官代理中；接管後進入該區戰術板親自指揮。';
         o.b = 'data-thtake="' + Math.max(0, firstAi) + '"';
-        o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)], Math.max(0, firstAi));
+        o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)]);
       } else if (/指揮站/.test(n)) o.w = '在已接管分區的戰術板 ICS 分頁開設指揮站，並派救助組在瓦礫區架設支撐。';
       else o.w = '各分區持續搶救，留意傷患後送與分區求援。';
       out.push(o);

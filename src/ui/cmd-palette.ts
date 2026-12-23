@@ -301,7 +301,7 @@ export function setCmdPaletteOn(v: boolean): void {
   else cmdPaletteClose();
 }
 
-export function cmdPaletteOpen(): void {
+function cmdPaletteOpen(): void {
   cmdPaletteOnState = true;
   cmdQuery = '';
   cmdActiveIdx = 0;
@@ -310,7 +310,7 @@ export function cmdPaletteOpen(): void {
   renderPaletteShell();
 }
 
-export function cmdPaletteClose(): void {
+function cmdPaletteClose(): void {
   if (!cmdPaletteOnState) return;
   cmdPaletteOnState = false;
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
@@ -321,7 +321,7 @@ export function cmdPaletteClose(): void {
   }
 }
 
-export function cmdPaletteToggle(): void {
+function cmdPaletteToggle(): void {
   if (cmdPaletteOnState) cmdPaletteClose();
   else cmdPaletteOpen();
 }

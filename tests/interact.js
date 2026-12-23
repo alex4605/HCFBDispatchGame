@@ -10,7 +10,7 @@ require('./interact/02-opinion-tac');
 require('./interact/03-ems');
 require('./interact/04-hq');
 require('./interact/05-ops');
-require('./interact/06-duty-water');
+require('./interact/06-duty');
 require('./interact/07-scene-lore');
 require('./interact/08-staffing');
 require('./interact/09-rtf-hazard');
@@ -35,5 +35,6 @@ require('./interact/27-map-cam');
 require('./interact/28-civ-figure');
 require('./interact/29-people-looks');
 require('./interact/30-hosp-flow');
+require('./interact/31-water-plan');
 
 summary();

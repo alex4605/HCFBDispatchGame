@@ -103,7 +103,7 @@ Object.assign(TAC_YFU, {
 });
 
 // ===== 版面：山區搜救（sar）、夜市攤販區（nightmkt） =====
-function tacComplexLay(T, K, L, add, room, cuts, R) {
+function tacComplexLay(T, K, L, add, room, cuts) {
   const { lanes, row } = tacLayKit(L, add, room, cuts, /shopf|hut/);
   if (T.yard === 'sar') {
     L.GW = 4.4 + K * 0.35;

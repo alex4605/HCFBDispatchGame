@@ -36,7 +36,7 @@ function tenderRate(inc) {
   return (tenderUnits(inc).length * CODE['61'].cap) / tenderCycle(inc);
 }
 // 每幀：架設水槽、在場的水庫車卸水
-function tenderStep(inc, dt, first) {
+function tenderStep(inc, dt) {
   if (!tenderOn(inc)) return;
   const T = inc.dk || (inc.dk = { v: 0, cap: DK_CAP, set: 0, on: 0 });
   const tks = onScene(inc).filter((u) => u.st === 'work' && u.code === '61');

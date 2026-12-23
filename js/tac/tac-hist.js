@@ -18,7 +18,7 @@ function tacHistSecName(inc, B, i) {
   return (inc && (inc.nm || (KIND[inc.k] && KIND[inc.k].n))) || '主災區 ' + (i + 1);
 }
 
-function tacHistSecShort(inc, B, i) {
+function tacHistSecShort(inc, B) {
   if (B && B.sec && B.sec.sh) return B.sec.sh;
   return '主災區';
 }

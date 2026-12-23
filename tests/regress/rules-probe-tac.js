@@ -205,7 +205,7 @@ module.exports = () => ({
         incH.hist.morgue.exposed === 0 &&
         incH.hist.morgue.bodies === 2;
       const morgIcsHist = tacIcsHTML(incH, B0).includes('遺體暫置處');
-      const morgDrawOk = !!tacStnHist(tctx, 'morgue', S.t, B0);
+      const morgDrawOk = !!tacStnHist(tctx, 'morgue', S.t);
       // 檢驗空間・動線分頁 HTML
       incH.hist.ovTab = 'site';
       const siteTabOk = tacSideHTML(incH).includes('後送①') && !tacSideHTML(incH).includes('輜重');

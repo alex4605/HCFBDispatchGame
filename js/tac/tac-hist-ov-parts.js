@@ -309,7 +309,7 @@ function tacHistDrawOvCore(g, inc, HS, G, Bs, T) {
     g.textBaseline = 'middle';
     tacTxtFit(
       g,
-      String.fromCharCode(65 + i) + (cardW < 130 ? ' ' : '區 · ') + tacHistSecShort(inc, B, i),
+      String.fromCharCode(65 + i) + (cardW < 130 ? ' ' : '區 · ') + tacHistSecShort(inc, B),
       cx + 8,
       cy + 14,
       cardW - (cardW < 130 ? 40 : 64),

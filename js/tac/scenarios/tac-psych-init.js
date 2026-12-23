@@ -1,6 +1,10 @@
 // 精神急症／CIT：開場建置（個案、家屬、警方與衛生局人員、場景）與警方抵達（由 tac-psych.js 拆出）
 'use strict';
-function tacPsychInit(inc, B, T) {
+/** 在場員警與行為，例如「左屯101（保護性管束・門外）」 @param {any[]} pol */
+const tacPsychPolNames = (pol) =>
+  pol.map((p) => p.cs + '（' + TAC_PSYCH_POL_META[p.behavior].badge + (p.f < 0 ? '・門外' : '') + '）').join('、');
+
+function tacPsychInit(inc, B) {
   const R = rng,
     N = B.L.N;
   const rooms = N.filter((n) => n.ty === 'room' && !n.court);
@@ -418,9 +422,7 @@ function tacPsychInit(inc, B, T) {
   const famSummary = fams.length
     ? fams.map((f) => f.nm + '（' + TAC_PSYCH_FAM_META[f.type].nm + '）').join('、')
     : '無家屬在場';
-  const polSummary = pol
-    .map((p) => p.cs + '（' + TAC_PSYCH_POL_META[p.behavior].badge + (p.f < 0 ? '・門外' : '') + '）')
-    .join('、');
+  const polSummary = tacPsychPolNames(pol);
   const lockBrief = doorLocked
     ? unresponsive
       ? ' ⚠ 房門反鎖且屋內呼喚無回應，請派救助／消防組破門進入救治！'
@@ -575,9 +577,7 @@ function tacPsychArrivePolHealth(inc, B) {
     );
     tacEvt(inc, B, 'milestone', '警力趕抵接手 RTF 壓制' + (newH ? '（' + newH.short + '同步到場）' : ''));
   } else {
-    const polSummary = P.pol
-      .map((p) => p.cs + '（' + TAC_PSYCH_POL_META[p.behavior].badge + (p.f < 0 ? '・門外' : '') + '）')
-      .join('、');
+    const polSummary = tacPsychPolNames(P.pol);
     radio(
       inc,
       '警方指揮',

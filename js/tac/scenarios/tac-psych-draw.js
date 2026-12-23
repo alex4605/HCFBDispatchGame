@@ -460,7 +460,7 @@ function tacPsychDrawStreet(g, G, B, P, T) {
       tacRtfCar(g, 'patrol', sl.len, sl.wid, flash, 0, v.id, T);
       lbl = '巡邏車';
     } else if (v.kind === 'moto') {
-      tacRtfMoto(g, sl.len, sl.wid, flash, v.id, T);
+      tacRtfMoto(g, sl.len, sl.wid, flash, v.id);
       lbl = '巡邏機車';
     } else if (v.kind === 'health') {
       tacPsychDrawCivCar(g, sl.len, sl.wid, v.col);

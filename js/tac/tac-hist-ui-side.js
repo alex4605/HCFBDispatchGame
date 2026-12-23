@@ -11,7 +11,7 @@ const tacHistSendBtns = (inc, Bs, u) =>
       '"' +
       (B.done ? ' disabled' : '') +
       '>→ ' +
-      esc(tacHistSecShort(inc, B, i)) +
+      esc(tacHistSecShort(inc, B)) +
       '</button>',
   ).join('');
 
@@ -437,7 +437,7 @@ function tacHistSideHTML(inc) {
         '<div class="th-chd"><b>' +
         String.fromCharCode(65 + i) +
         ' 區 · ' +
-        esc(tacHistSecShort(inc, B, i)) +
+        esc(tacHistSecShort(inc, B)) +
         '</b><span class="th-badge ' +
         (B.done ? 'done' : cmd) +
         '">' +
@@ -532,7 +532,7 @@ function tacHistSideHTML(inc) {
         us = tacHistSecUnits(inc, i);
       h +=
         '<div class="th-dep-g"><div class="th-dep-h">' +
-        esc(tacHistSecShort(inc, B, i)) +
+        esc(tacHistSecShort(inc, B)) +
         '（' +
         us.length +
         ' 車）</div>';

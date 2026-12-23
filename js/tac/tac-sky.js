@@ -58,7 +58,7 @@ function tacSkyVehLights(g, nf, wet) {
   }
 }
 /** 地面（畫在四周道路之後、車輛之前）：變暗、路燈、車燈、窗光與火光 */
-function tacSkyGround(g, inc, B, G, vf) {
+function tacSkyGround(g, inc, B, G) {
   const nf = dayNF(),
     wx = sirenWx(),
     v = TAC.vr;

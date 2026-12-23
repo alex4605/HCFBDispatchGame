@@ -76,7 +76,7 @@ function detNavAct(k) {
     if (!pop.hidden) return detNavClose();
     detNavHeads = detNavHeadings();
     pop.innerHTML = detNavHeads.length
-      ? detNavHeads.map((h, i) => '<button data-detnav="go:' + i + '">' + emsEsc(detNavLabel(h)) + '</button>').join('')
+      ? detNavHeads.map((h, i) => '<button data-detnav="go:' + i + '">' + esc(detNavLabel(h)) + '</button>').join('')
       : '<span class="sub">本頁沒有分段</span>';
     pop.hidden = false;
   } else if (k.startsWith('go:')) {

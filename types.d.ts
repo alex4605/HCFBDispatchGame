@@ -2003,6 +2003,7 @@ declare function chatFlush(): void;
 
 // ui/dom.ts
 declare function $(id: string): any;
+declare function esc(s: unknown): string;
 declare function morph(el: Element | null, html: string): void;
 
 // ui/toast.ts & ui/density.ts & ui/host.ts

@@ -345,7 +345,7 @@ function wspStep(inc, dt, first) {
   if (!first) return;
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) wspFltRoll(inc, s, first.cs, 1);
-  wspStepLdhTwin(inc, dt, first);
+  wspStepLdhTwin(inc, dt);
   if (inc.hooked) {
     // 供水管線爆管（越長越容易）、吸水點堵塞與水位下降
     if (w.burst > 0) {
@@ -403,9 +403,8 @@ function wspFltRoll(inc, s, cs, main) {
 }
 /**
  * 大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場
- * @param {Incident} inc @param {number} dt @param {Unit} first
- */
-function wspStepLdhTwin(inc, dt, first) {
+ * @param {Incident} inc @param {number} dt */
+function wspStepLdhTwin(inc, dt) {
   const w = wspOf(inc),
     ch = w.chains[0];
   // 帶 LDH 的車到場：佔水完成後約 45 秒改鋪大口徑供水帶（第二條鏈一起換）

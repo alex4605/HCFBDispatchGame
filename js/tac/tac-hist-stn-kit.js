@@ -115,7 +115,7 @@ function tacHistDrawModule(g, k, cx, cy, wm, T, B) {
   g.save();
   g.translate(cx, cy);
   g.scale(s, s);
-  tacStnHist(g, k, T, B || { st: {}, sq: [], pts: [], cells: [] });
+  tacStnHist(g, k, T);
   g.restore();
 }
 // 實體設施中心：靠近大門（南側）設立，前方保留 6 m 車輛進出／後送迴轉空間，避免深入場內

@@ -25,7 +25,7 @@ import { escHtml, evTargetEl } from './dom';
 import { getUiHost } from './host';
 
 /** 作者贊助頁 */
-export const KOFI_URL = 'https://ko-fi.com/F0H32BQUSS';
+const KOFI_URL = 'https://ko-fi.com/F0H32BQUSS';
 
 let helpOnState = false;
 let helpBound = false;
@@ -99,7 +99,7 @@ function helpTacCmdHTML(): string {
   return h;
 }
 
-export function helpHTML(): string {
+function helpHTML(): string {
   const inTac = Boolean(getUiHost()?.isTacOpen());
   const compact = uiDensityGet() === 'compact';
   return (
@@ -165,7 +165,7 @@ export function helpHTML(): string {
   );
 }
 
-export function helpRender(): void {
+function helpRender(): void {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
   const el = document.getElementById('helpModal');
   if (!el) return;

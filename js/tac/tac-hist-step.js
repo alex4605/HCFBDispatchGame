@@ -124,7 +124,7 @@ function tacHistSetCmd(inc, secIdx, mode) {
   const prev = H.cmds[secIdx] || 'ai';
   H.cmds[secIdx] = mode;
   if (B.sec) B.sec.cmd = mode;
-  const sh = tacHistSecShort(inc, B, secIdx);
+  const sh = tacHistSecShort(inc, B);
   if (mode === 'player') {
     H.trTook = 1;
     if (inc.tacS) tacSecSwitch(inc, secIdx);
@@ -325,7 +325,7 @@ function tacHistSendFromStage(inc, uid, secIdx, silent) {
     inc.tac = prevTac;
   }
   tacHistScanEsc(inc);
-  const sh = tacHistSecShort(inc, B, secIdx);
+  const sh = tacHistSecShort(inc, B);
   if (!silent) {
     msg = u.cs + ' 已派往【' + sh + '】';
     radio(inc, u.cs, '收到，自待命集結區出動投入【' + sh + '】支援！');

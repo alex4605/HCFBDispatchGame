@@ -400,13 +400,17 @@ function certFxOf(inc, Kd) {
   return L;
 }
 
+/** 現場作業中、算得出持證比例的本市車輛 */
+const certCrew = (inc) =>
+  onScene(inc).filter(
+    (u) => (u.st === 'work' || u.st === 'tx') && typeof u.si === 'number' && u.si >= 0 && u.si < S.nst && !u.ma,
+  );
+
 /** 戰略作業速度加成：到場車輛所屬分隊的持證比例 × 證照效果 */
 function certWorkMult(inc) {
   const Kd = KIND[inc.k];
   if (!Kd) return 1;
-  const us = onScene(inc).filter(
-    (u) => (u.st === 'work' || u.st === 'tx') && typeof u.si === 'number' && u.si >= 0 && u.si < S.nst && !u.ma,
-  );
+  const us = certCrew(inc);
   if (!us.length) return 1;
   let sum = 0;
   for (const [c, w] of certFxOf(inc, Kd)) {
@@ -503,9 +507,7 @@ function certSkillIds(inc, Kd) {
 
 /** 現場專長持證比例：各專長證照取現場人員平均，取最高者 */
 function certSkillOn(inc, ids) {
-  const us = onScene(inc).filter(
-    (u) => (u.st === 'work' || u.st === 'tx') && typeof u.si === 'number' && u.si >= 0 && u.si < S.nst && !u.ma,
-  );
+  const us = certCrew(inc);
   if (!us.length) return { v: 1, id: ids[0] };
   let best = { v: -1, id: ids[0] };
   for (const id of ids) {

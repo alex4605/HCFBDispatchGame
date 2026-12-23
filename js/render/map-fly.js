@@ -86,7 +86,7 @@ function flyStep(ts) {
 }
 // 畫面外案件的邊緣指標（地圖現場模式）：貼在畫面邊緣指向案件，點按飛過去
 const EDGE = [];
-function mapEdgeTags(c, x0, x1, y0, y1) {
+function mapEdgeTags(c) {
   const mx = cw / 2,
     my = ch / 2,
     pad = 22;

@@ -225,19 +225,13 @@ const HOSP_RAIN_LINES = [
 ];
 
 /** 今天這間醫院在聊的兩個話題 @param {number} hi @returns {string[][]} */
-function hospTopics(hi) {
-  const n = HOSP_TOPICS.length,
-    h = talkHash('hosp-topic' + hi);
-  return [0, 1].flatMap((i) => HOSP_TOPICS[(h + (S.day || 1) * 2 + i) % n]);
-}
+const hospTopics = (hi) => talkTopics(HOSP_TOPICS, 'hosp-topic' + hi, 2);
 
 /** 依醫院、時段、天氣與日子多出來的話；crit＝有危急個案，不聊玩笑話題 @param {number} hi @param {string} tag @param {boolean} crit @returns {string[][]} */
 function hospLocalLines(hi, tag, crit) {
   const own = (HOSP_OWN_LINES[HOSP[hi].n] || {})[tag] || [];
   if (tag !== 'nurse' && tag !== 'office') return own;
-  const hr = gameMinOfDay() / 60,
-    o = [...own];
-  for (const [a, b, l] of HOSP_HOUR_LINES) if ((hr >= a && hr < b) || hr + 24 < b) o.push(...l);
+  const o = [...own, ...talkHours(HOSP_HOUR_LINES, gameMinOfDay() / 60)];
   if (sirenWx()) o.push(...HOSP_RAIN_LINES);
   return crit ? o : o.concat(hospTopics(hi));
 }

@@ -179,7 +179,7 @@ function tacPolVan(g, hl, hw, len, wid, on, T, id, variant) {
 }
 
 // 維安特勤裝甲車：倒角裝甲車身、螺栓裝甲板、前推撞板、小型防彈窗、車頂旋轉射口與艙蓋、前角紅藍爆閃
-function tacPolArmored(g, hl, hw, len, wid, on, T, id) {
+function tacPolArmored(g, hl, hw, len, wid, on) {
   tacPolWheels(g, hl, hw, len, wid, [hl * 0.56, -hl * 0.56], 0.1, 0.11);
   g.fillStyle = '#3f3f46';
   g.fillRect(hl * 0.96, -hw * 0.86, len * 0.05, wid * 0.86); // 前推撞板
@@ -517,7 +517,7 @@ function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
 
 // 俯視警用速克達（臺灣常見 125cc 白色警用機車，車頭朝 +x）：小輪徑前後輪、前擋板與把手頭燈、平坦腳踏板、
 // 長座墊、車身側殼藍色警用飾條、後置警用置物箱與紅藍警示燈桿；所有部件以半寬 hw 為基準置中
-function tacRtfMoto(g, len, wid, flash, id, T) {
+function tacRtfMoto(g, len, wid, flash, id) {
   const hl = len / 2,
     hw = wid / 2,
     on = (flash + (id || 0)) % 2;

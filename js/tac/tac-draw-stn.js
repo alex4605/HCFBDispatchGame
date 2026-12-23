@@ -69,7 +69,7 @@ function tacStnCone(g, x, y) {
   g.fill();
 }
 // 一般（非歷史性）案件的簡易分區：沒有帳篷與站體，只是路邊劃一塊地方、放幾樣器材、站著幾個人
-function tacStnSimple(g, k, T, B) {
+function tacStnSimple(g, k, T) {
   const ff = '#2b2f36',
     ffH = '#f3c43b',
     ems = '#1e3a8a',

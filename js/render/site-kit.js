@@ -76,7 +76,7 @@ const artHmv = (g, x, y, a, id, v) =>
 /** 警車 @param {'patrol'|'swat'|'npasog'} k @param {string} [v] 差分 */
 const artPol = (g, x, y, a, k, id, v) =>
   artAt(g, x, y, a, k === 'patrol' ? 0.24 : 0.3, (q, L) => tacRtfCar(q, k, L, L * 0.43, 0, 0, id, 0, v));
-const artMoto = (g, x, y, a, id) => artAt(g, x, y, a, 0.1, (q, L) => tacRtfMoto(q, L, L * 0.42, 0, id, 0));
+const artMoto = (g, x, y, a, id) => artAt(g, x, y, a, 0.1, (q, L) => tacRtfMoto(q, L, L * 0.42, 0, id));
 /** 民車 @param {'sedan'|'suv'|'van'|'bus'|'truck'|'scoot'} k */
 const artCiv = (g, x, y, a, k, id) => {
   const L = k === 'bus' ? 0.55 : k === 'truck' ? 0.38 : k === 'scoot' ? 0.1 : 0.22,

@@ -36,7 +36,7 @@ function tacHistMedPush(inc, B, p) {
     order: M.nextOrder++,
     pairId: 0,
     hospIdx: bestHosp,
-    fromNm: tacHistSecShort(inc, B, secIdx),
+    fromNm: tacHistSecShort(inc, B),
   });
   return true;
 }

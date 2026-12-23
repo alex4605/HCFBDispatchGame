@@ -269,7 +269,7 @@ function tacCbStep(inc, B, dt) {
     if (x.neu && !(B.leak && B.leak.on && B.leak.f === x.f && B.leak.c === x.c)) x.cz = Math.max(0, x.cz - dt * 0.02);
     if (x.vic > 0 && x.hz) x.vcz = Math.max(x.vcz || 0, x.hz);
   }
-  tacZoneStep(inc, B, dt);
+  tacZoneStep(inc, B);
   tacDwStep(inc, B, dt);
   tacDkPat(inc, B, dt);
 }
@@ -278,7 +278,7 @@ const tacCbBar = (B, x) => (x.dike && tacCP(B.chem).ph === 'l' ? 0.3 : x.foam ||
 // ===== 管制區 =====
 // 熱區：有危害的區域（hz>0）；暖區：緊鄰熱區、除污站所在的緩衝帶；冷區：其餘（指揮站、集結區）
 // 劃設管制區後畫出三區；化學品辨識後 60 秒還沒劃設，記缺失
-function tacZoneStep(inc, B, dt) {
+function tacZoneStep(inc, B) {
   if (!tacCbOn(B)) return;
   if (!B.zone && B.chemK && B.chemKT === undefined) B.chemKT = S.t;
   if (!B.zone && B.chemKT !== undefined && S.t - B.chemKT > 60 && !(B.viol || {}).noZone) {

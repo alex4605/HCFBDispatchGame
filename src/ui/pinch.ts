@@ -71,7 +71,7 @@ export function viewZoomAt(
   return viewClamp(v, w, h);
 }
 
-export interface PinchHandlers {
+interface PinchHandlers {
   /** 第二指按下、手勢開始：取消一指已開始的操作 */
   start?: () => void;
   /** f：本次縮放倍率；cx/cy：兩指中點（client 座標）；dx/dy：中點位移（client 像素） */

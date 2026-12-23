@@ -128,7 +128,7 @@ function tacHistChatterStep(inc, dt, activePlayer) {
     if (!B.done && tacSecLeft(B) > 0) {
       lines.push([
         String.fromCharCode(65 + i) + '區指揮',
-        tacHistSecShort(inc, B, i) + '持續搜救中，尚有 ' + tacSecLeft(B) + ' 名受困待援，救出後直轉總覽醫療站。',
+        tacHistSecShort(inc, B) + '持續搜救中，尚有 ' + tacSecLeft(B) + ' 名受困待援，救出後直轉總覽醫療站。',
       ]);
       break;
     }
@@ -428,7 +428,7 @@ function tacHistOpsAlertsHTML(inc) {
         '<div class="th-esc"><div><b>📣 分區指揮官求助 · ' +
         String.fromCharCode(65 + E.escSec) +
         ' 區（' +
-        esc(tacHistSecShort(inc, B, E.escSec)) +
+        esc(tacHistSecShort(inc, B)) +
         '）</b><span>' +
         esc(E.escWhy) +
         '</span></div><button data-thtake="' +

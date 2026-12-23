@@ -29,11 +29,7 @@ function stnGags(si) {
 }
 
 /** 今天隊上在聊的三個話題：每隊不同，隔天換一批 @param {number} si @returns {string[][]} */
-function stnTopics(si) {
-  const n = STN_TOPICS.length,
-    h = talkHash('topic' + si);
-  return [0, 1, 2].flatMap((i) => STN_TOPICS[(h + (S.day || 1) * 3 + i) % n]);
-}
+const stnTopics = (si) => talkTopics(STN_TOPICS, 'topic' + si, 3);
 
 /** 轄區四小時內剛結束的案件有什麼好聊的；火警要真的打過火才講 @param {number} si @returns {string[][]} */
 function stnAfterLines(si) {
@@ -55,8 +51,7 @@ function stnTalkCtx(si, life, tag) {
     us = S.units.filter((u) => u.si === si && !u.gone),
     out = us.filter((u) => u.st !== 'idle' && u.st !== 'oos').length,
     wx = sirenWx(),
-    o = [...(STN_LINES_KIND[stnKind(si)] || [])];
-  for (const [a, b, l] of STN_LINES_HOUR) if ((hr >= a && hr < b) || hr + 24 < b) o.push(...l);
+    o = [...(STN_LINES_KIND[stnKind(si)] || []), ...talkHours(STN_LINES_HOUR, hr)];
   if (wx) {
     o.push(['雨下成這樣，等一下車禍一定多。', '雨衣先掛門口。'], ['衣服都不會乾了…', '烘衣機在排隊。']);
     if (wx.wind) o.push(['外面招牌一直在響。', '等一下就是我們去拆。'], ['鐵捲門會不會被吹開？', '拿東西頂著。']);

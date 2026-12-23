@@ -34,6 +34,16 @@ function talkHash(s) {
   return Math.imul(h, 2654435761) >>> 0;
 }
 
+/** 今天聊的幾個話題：每個地方不同、隔天換一批 @param {string[][][]} T 話題表 @param {string} key 地點代號 @param {number} n 幾個 @returns {string[][]} */
+function talkTopics(T, key, n) {
+  const o = [];
+  for (let i = 0; i < n; i++) o.push(...T[(talkHash(key) + (S.day || 1) * n + i) % T.length]);
+  return o;
+}
+
+/** 這個時段的台詞；結束超過 24 表示跨到隔天 @param {[number, number, string[][]][]} T @param {number} hr @returns {string[][]} */
+const talkHours = (T, hr) => T.flatMap(([a, b, l]) => ((hr >= a && hr < b) || hr + 24 < b ? l : []));
+
 /**
  * 決定這一刻誰在說什麼；同一段對話中說話的人離開位置就結束
  * @param {string} key 畫面代號（換分隊、換科室就是不同代號）

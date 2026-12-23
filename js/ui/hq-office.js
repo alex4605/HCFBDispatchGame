@@ -170,11 +170,11 @@ function drawHQOffice(g, W, tab, t) {
     // 辦公：每 45 分鐘換一件事
     const act = hqOffHash(tab + '|' + s.i + '|' + slot + '|' + (S.day || 0)) % 10;
     if (mode === 'work' && act === 0) {
-      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, W - 18, 46, Math.PI / 2, t), o }); // 去影印
+      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, W - 18, 46, Math.PI / 2), o }); // 去影印
       continue;
     }
     if (mode === 'work' && act === 1) {
-      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, bx + 5, 59, 0, t), o }); // 去倒水
+      standers.push({ ...hqOffWalk(s, x0 + n * cw + 3, bx + 5, 59, 0), o }); // 去倒水
       continue;
     }
     if (mode === 'work' && act === 2) {
