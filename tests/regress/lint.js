@@ -113,7 +113,7 @@ function lint() {
   ok('地圖選取保留 id 不重複', selIds.length >= 4 && !dupSel.length, { selIds, dupSel });
   const tackKeys = new Set();
   for (const [rel, code] of Object.entries(src)) {
-    if (!rel.startsWith('js/tac/')) continue;
+    if (!rel.startsWith('js/tac/') && rel !== 'js/data/tac-kinds.js') continue;
     for (const block of code.matchAll(/(?:const TACK\s*=\s*|Object\.assign\(\s*TACK,\s*)\{([\s\S]*?)\n?\}\)?;/g))
       for (const km of block[1].matchAll(/(?:^|[,\n\s])([a-z0-9_]+)\s*:\s*\{/g)) tackKeys.add(km[1]);
   }

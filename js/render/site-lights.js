@@ -37,20 +37,39 @@ function siteLampsOf(m) {
     const t = siteTurn(m),
       W = t & 1 ? m.h : m.w,
       H = t & 1 ? m.w : m.h,
-      o = lampRing(m, 0.12, 0.9, LAMP_COOL, 0.42).filter(
-        (q) => !(m.wet && m.wet.has(K(Math.floor(q[0]), Math.floor(q[1])))),
-      ),
+      o = lampRing(m, 0.12, 0.9, LAMP_COOL, 0.42).filter((q) => !m.wet || q[0] > m.x0 + m.fill), // 港池沒有圍牆
       add = (x, y, r, c) => {
         const p = sitePt(m, 1, t, x, y);
         o.push([p[0], p[1], r, c]);
       };
     if (m.base === 'afb') {
-      for (let x = 0.4; x < W - 0.3; x += 0.36) for (const y of [0.14, 0.78]) add(x, y, 0.12, '255,248,226');
-      for (let x = 0.7; x < W - 2; x += 1.1) add(x, 2.06, 0.62, LAMP_COOL);
-      add(W - 0.96, 1.46, 0.3, '160,220,255');
+      // 跑道燈另外畫（airfields）；這裡是停機坪、機堡、營區與官校校園的燈
+      for (let x = 1.4; x < 13; x += 1.9) add(x, 5.1, 1.1, LAMP_COOL);
+      for (let x = AFB_ACAD + 0.8; x < AFB_ACAD + 5.4; x += 1.5) add(x, 4.6, 0.8, LAMP_COOL);
+      for (let x = 0.9; x < 14; x += 1.3) add(x, 6.44, 0.5, LAMP_WARM);
+      for (let y = 4.9; y < H - 0.3; y += 0.7) for (const x of [5.56, 5.98]) add(AFB_ACAD + x, y, 0.42, LAMP_WARM);
+      for (let x = 6.6; x < 11.4; x += 0.9) add(AFB_ACAD + x, 6.0, 0.5, LAMP_WARM);
+      for (const y of [6.7, 8.66]) for (const x of [0.5, 4.6]) add(AFB_ACAD + x, y, 1.1, LAMP_COOL);
     } else if (m.base === 'navy') {
-      for (let y = 0.4; y < H; y += 0.7) if (!navyWet(m, t, 1.2, y)) add(1.2, y, 0.55, LAMP_WARM);
-      if (navyWet(m, t, 0.5, H / 2)) for (const y of [H * 0.2, H * 0.74]) add(0.8, y, 0.3, '255,236,190');
+      const e = m.fill;
+      for (const [x, y] of [
+        [1.2, 2.35],
+        [2.5, 5.5],
+        [1.2, 8.6],
+      ])
+        for (let q = x; q < e; q += 0.95) add(q, y, 0.55, LAMP_WARM);
+      for (let y = 0.5; y < H - 0.3; y += 0.8) add(e + 0.33, y, 0.6, LAMP_COOL);
+      for (let x = e + 1.2; x < W - 0.3; x += 1.1) add(x, 5.16, 0.5, LAMP_WARM);
+      add(0.27, 4.16, 0.4, RW_GREEN);
+      add(0.27, 6.94, 0.4, RW_RED);
+      // 海軍醫院：急診紅字、停車場與樓頂停機坪
+      for (const x of [3.3, 2.5, 1.7]) add(W - x, 2.5, 0.4, x === 2.5 ? '255,90,80' : LAMP_COOL);
+      for (let x = W - 4.4; x < W - 0.4; x += 1) add(x, 3.3, 0.45, LAMP_WARM);
+      for (let i = 0; i < 8; i++)
+        add(W - 2.48 + Math.cos(i * 0.785) * 0.5, 1.48 + Math.sin(i * 0.785) * 0.5, 0.12, RW_GREEN);
+      // 陸戰隊操場與車場
+      for (const x of [1.1, 4.4]) for (const y of [5.8, 8.8]) add(e + x, y, 1, LAMP_COOL);
+      for (const x of [7.7, 11.7]) for (const y of [7.1, 9.2]) add(e + x, y, 1.1, LAMP_COOL);
     } else add(W / 2, H / 2, 0.8, LAMP_WARM);
     return o;
   }
@@ -70,9 +89,10 @@ function siteLampsOf(m) {
   }
   return lampRing(m, 0.1, m.k === 'edu' ? 0.95 : 0.8, LAMP_WARM, 0.42);
 }
-/** 全部地標的燈 @type {Array<{ m: any, p: SiteLamp[] }> | null} */
-let SITE_LAMPS = null;
-const siteLamps = () => SITE_LAMPS || (SITE_LAMPS = LMK.map((m) => ({ m, p: siteLampsOf(m) })));
+/** 全部地標的燈；換地圖時 LMK 會是新的陣列，就重算 @type {{ of: any, L: Array<{ m: any, p: SiteLamp[] }> }} */
+let SITE_LAMPS = { of: null, L: [] };
+const siteLamps = () =>
+  (SITE_LAMPS.of === LMK ? SITE_LAMPS : (SITE_LAMPS = { of: LMK, L: LMK.map((m) => ({ m, p: siteLampsOf(m) })) })).L;
 
 /** 把地標的燈印在遠景燈火底圖上 @param {CanvasRenderingContext2D} g @param {number} P 每格像素 */
 function siteLampsFar(g, P) {
@@ -117,28 +137,35 @@ const RW_WHITE = '255,248,226',
   RW_GREEN = '60,255,140',
   RW_BLUE = '70,130,255',
   RW_AMBER = '255,190,70';
-/** PAPI 的位置：每個跑道頭在降落方向的左側，四個燈箱一排；第三個值由外到內為 0～3（機場座標） */
-function airportPapi() {
-  const [r0, r1] = AL.rx,
-    ry = AL.runways[0],
-    o = [];
+/**
+ * 飛行場：東西向跑道 09／27。r0～e 跑道起訖、ry 跑道、ty 平行滑行道（都是一格寬的左上角）、links 聯絡道的左緣、tower 塔台
+ * @typedef {{ r0: number, e: number, ry: number, ty: number, links: number[], tower: number[] }} Airfield
+ */
+/** 民用機場 @type {Airfield} */
+const AIR_CIV = {
+  r0: AL.rx[0],
+  e: AL.rx[1] + 1,
+  ry: AL.runways[0],
+  ty: AL.twys[0],
+  links: AL.links,
+  tower: [AL.tower[0] + 0.5, AL.tower[1] + 0.64],
+};
+/** PAPI 的位置：每個跑道頭在降落方向的左側，四個燈箱一排；第三個值由外到內為 0～3 @param {Airfield} F */
+function airfieldPapi(F) {
+  const o = [];
   for (let i = 0; i < 4; i++) {
-    o.push([r0 + 3.7, ry - 0.14 - (3 - i) * 0.17, i]); // 09 進場朝東，左側是北邊
-    o.push([r1 + 1 - 3.7, ry + 1.14 + (3 - i) * 0.17, i]); // 27 進場朝西，左側是南邊
+    o.push([F.r0 + 3.7, F.ry - 0.14 - (3 - i) * 0.17, i]); // 09 進場朝東，左側是北邊
+    o.push([F.e - 3.7, F.ry + 1.14 + (3 - i) * 0.17, i]); // 27 進場朝西，左側是南邊
   }
   return o;
 }
-/** 固定的機場燈（機場座標） @type {SiteLamp[] | null} */
-let AIR_LAMPS = null;
-function airportLamps() {
-  if (AIR_LAMPS) return AIR_LAMPS;
+/** 跑道、進場與滑行道燈 @param {Airfield} F @returns {SiteLamp[]} */
+function airfieldLamps(F) {
   /** @type {SiteLamp[]} */
   const o = [],
-    [r0, r1] = AL.rx,
-    e = r1 + 1,
-    ry = AL.runways[0],
-    ty = AL.twys[0],
-    mid = ry + 0.5;
+    { r0, e, ry, ty, links } = F,
+    mid = ry + 0.5,
+    south = ty > ry; // 滑行道在跑道哪一側
   // 跑道邊燈（最後一段轉黃）、中心線燈、著陸區燈
   for (let x = r0 + 0.5; x < e; x += 0.5)
     for (const y of [ry + 0.03, ry + 0.97]) o.push([x, y, 0.16, x < r0 + 4 || x > e - 4 ? RW_AMBER : RW_WHITE]);
@@ -161,16 +188,20 @@ function airportLamps() {
       for (let q = -2; q <= 2; q++) o.push([x, mid + q * (i === 3 ? 0.16 : 0.07), 0.1, RW_WHITE]);
     }
   // 滑行道：藍色邊燈、綠色中心線燈；聯絡道在跑道前有紅色停止燈
-  const link = (x) => AL.links.some((l) => x > l + 0.1 && x < l + 0.9);
-  for (let x = r0 + 0.2; x < e; x += 0.55) {
-    o.push([x, ty + 0.15, 0.11, RW_BLUE]);
-    if (!link(x)) o.push([x, ty + 0.85, 0.11, RW_BLUE]);
-  }
+  const link = (x) => links.some((l) => x > l + 0.1 && x < l + 0.9);
+  for (let x = r0 + 0.2; x < e; x += 0.55)
+    for (const q of [0.15, 0.85]) if (q > 0.5 === south || !link(x)) o.push([x, ty + q, 0.11, RW_BLUE]);
   for (let x = r0 + 0.3; x < e; x += 0.4) o.push([x, ty + 0.5, 0.06, RW_GREEN]);
-  for (const l of AL.links) {
-    for (let y = ty + 1.1; y < ry - 0.1; y += 0.3) for (const x of [l + 0.12, l + 0.88]) o.push([x, y, 0.11, RW_BLUE]);
-    for (let i = 0; i < 6; i++) o.push([l + 0.2 + i * 0.12, ry - 0.34, 0.08, RW_RED]);
+  for (const l of links) {
+    for (let y = south ? ry + 1.1 : ty + 1.1; y < (south ? ty : ry) - 0.1; y += 0.3)
+      for (const x of [l + 0.12, l + 0.88]) o.push([x, y, 0.11, RW_BLUE]);
+    for (let i = 0; i < 6; i++) o.push([l + 0.2 + i * 0.12, south ? ry + 1.34 : ry - 0.34, 0.08, RW_RED]);
   }
+  return o;
+}
+/** 民用機場的燈：飛行場加上航廈區 */
+function airportLamps() {
+  const o = airfieldLamps(AIR_CIV);
   // 停機坪高桿燈、航廈與停車場、油庫、圍界
   for (let x = 6.45; x < 20.4; x += 2.3) o.push([x, 5, 1.3, LAMP_COOL]);
   for (let x = 4.6; x < 21; x += 2.7) o.push([x, 1.5, 0.55, LAMP_WARM]);
@@ -181,24 +212,38 @@ function airportLamps() {
   for (const x of [35.2, 36.6, 37.9]) o.push([x, 2.15, 0.6, LAMP_WARM]);
   for (let i = 0; i < 8; i++)
     o.push([21.5 + Math.cos(i * 0.785) * 0.17, 2.64 + Math.sin(i * 0.785) * 0.17, 0.16, '150,226,255']);
-  return (AIR_LAMPS = o);
+  return o;
 }
-/** 機場燈光（每一幀）：跑道與滑行道燈、PAPI 兩白兩紅、進場順序閃光、塔台旋轉燈標 */
+/** 全部的飛行場：左上角、尺寸、燈與 PAPI；換地圖就重算 @type {{ of: any, L: any[] }} */
+let AIRFIELDS = { of: null, L: [] };
+function airfields() {
+  if (AIRFIELDS.of === LMK) return AIRFIELDS.L;
+  const o = [];
+  if (AP) o.push({ x: AP.x0, y: AP.y0, w: AP.x1 - AP.x0 + 1, h: AP.y1 - AP.y0 + 1, F: AIR_CIV, lamps: airportLamps() });
+  const b = LMK.find((m) => m.base === 'afb');
+  if (b) o.push({ x: b.x0, y: b.y0, w: b.w, h: b.h, F: AFB, lamps: airfieldLamps(AFB) });
+  AIRFIELDS = { of: LMK, L: o.map((f) => Object.assign(f, { papi: airfieldPapi(f.F) })) };
+  return AIRFIELDS.L;
+}
+/** 民用機場與空軍基地的飛行場燈光（每一幀） */
 function airportLights(c, x0, x1, y0, y1) {
   const nf = dayNF();
-  if (!AP || nf < 0.05 || c < 2.5 || AP.x0 > x1 || AP.x1 < x0 || AP.y0 > y1 || AP.y1 < y0) return;
-  if (skyDark(AP.x0, AP.y0)) return;
+  if (nf < 0.05 || c < 2.5) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of airfields())
+    if (f.x <= x1 && f.x + f.w > x0 && f.y <= y1 && f.y + f.h > y0 && !skyDark(f.x, f.y)) airfieldLights(c, f, nf);
+  ctx.restore();
+}
+/** 一座飛行場：跑道與滑行道燈、PAPI 兩白兩紅、進場順序閃光、塔台旋轉燈標 */
+function airfieldLights(c, f, nf) {
   const g = ctx,
-    X = AP.x0 * c,
-    Y = AP.y0 * c,
+    X = f.x * c,
+    Y = f.y * c,
     d = Math.max(0.55, c * 0.012),
-    [r0, r1] = AL.rx,
-    e = r1 + 1,
-    af = nf * Math.min(1, Math.max(0.28, (c - 2) / 9)), // 全市畫面上的機場不搶眼
-    mid = AL.runways[0] + 0.5;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  for (const [x, y, r, rgb] of airportLamps()) {
+    { r0, e, ry, tower } = f.F,
+    af = nf * Math.min(1, Math.max(0.28, (c - 2) / 9)); // 全市畫面上的機場不搶眼
+  for (const [x, y, r, rgb] of f.lamps) {
     const px = X + x * c,
       py = Y + y * c;
     if (px < cam.x - c || px > cam.x + cw + c || py < cam.y - c || py > cam.y + ch + c) continue;
@@ -206,7 +251,7 @@ function airportLights(c, x0, x1, y0, y1) {
     lampDot(g, px, py, Math.max(c < 5 ? 1 : 1.6, r * c), rgb, (r > 0.5 ? 0.6 : 1) * af, d);
   }
   // PAPI：正常下滑道是靠外兩盞白、靠跑道兩盞紅
-  for (const [x, y, i] of airportPapi())
+  for (const [x, y, i] of f.papi)
     lampDot(
       g,
       X + x * c,
@@ -225,7 +270,7 @@ function airportLights(c, x0, x1, y0, y1) {
         lampDot(
           g,
           X + ((s < 0 ? r0 : e) + s * i * 0.4) * c,
-          Y + mid * c,
+          Y + (ry + 0.5) * c,
           Math.max(3, c * 0.34),
           '240,246,255',
           nf * a,
@@ -237,12 +282,11 @@ function airportLights(c, x0, x1, y0, y1) {
     tw = Math.pow(Math.abs(b), 8);
   lampDot(
     g,
-    X + (AL.tower[0] + 0.5) * c,
-    Y + (AL.tower[1] + 0.64) * c,
+    X + tower[0] * c,
+    Y + tower[1] * c,
     Math.max(4, c * 1.2),
     b > 0 ? '255,255,255' : RW_GREEN,
     af * tw * 0.8,
     d,
   );
-  g.restore();
 }

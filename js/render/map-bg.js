@@ -32,7 +32,7 @@ function ctxSwap(n) {
 function gridLines(c, x0, x1, y0, y1) {
   roadPass(c, Math.max(0, x0 - 1), Math.min(N - 1, x1 + 1), Math.max(0, y0 - 1), Math.min(N - 1, y1 + 1));
   coastWorks(c, x0, x1, y0, y1);
-  if (c >= 10 && PYLON.length) drawPylons(c, x0, x1, y0, y1);
+  if (c >= MAP_LOD_MID && PYLON.length) drawPylons(c, x0, x1, y0, y1);
 }
 function drawTerrain(c, x0, x1, y0, y1) {
   for (let x = x0; x <= x1; x++)
@@ -44,7 +44,7 @@ function drawTerrain(c, x0, x1, y0, y1) {
         s = SH[k];
       if (t === 1) ctx.fillStyle = s < 0.5 ? '#0d2130' : '#0e2436';
       else if (t === 2) ctx.fillStyle = s < 0.5 ? '#15251a' : '#18291d';
-      else if (t === 3) ctx.fillStyle = s < 0.5 ? '#1c2430' : '#202836';
+      else if (t === 3) ctx.fillStyle = s < 0.5 ? '#2b333e' : '#303944';
       else if (t === 4)
         ctx.fillStyle = RUN[k]
           ? '#34343a'
@@ -88,7 +88,7 @@ function drawTerrain(c, x0, x1, y0, y1) {
       else ctx.fillStyle = s < 0.33 ? '#171716' : s < 0.66 ? '#1b1b19' : '#1f1f1c';
       ctx.fillRect(px, py, c + 0.6, c + 0.6);
       // 山坡郊區：淡淡的等高線
-      if (HILL[k] && c >= 10 && t !== 1 && !RD[k]) {
+      if (HILL[k] && c >= MAP_LOD_MID && t !== 1 && !RD[k]) {
         ctx.strokeStyle = 'rgba(170,180,120,' + (0.05 + 0.012 * HILL[k]).toFixed(3) + ')';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -101,21 +101,17 @@ function drawTerrain(c, x0, x1, y0, y1) {
         );
         ctx.stroke();
       }
-      if (RUN[k] && !RD[k] && c >= 6 && c < 14) {
-        ctx.fillStyle = 'rgba(235,235,225,.7)';
-        ctx.fillRect(px + c * 0.2, py + c * 0.47, c * 0.45, Math.max(1, c * 0.06));
-      }
-      if (t === 3 && c > 11 && s > 0.7) {
+      if (t === 3 && c >= MAP_LOD_MID && s > 0.7) {
         ctx.fillStyle = '#2c3a4a';
         ctx.fillRect(px + c * 0.2, py + c * 0.2, c * 0.6, c * 0.6);
       }
-      if (t === 2 && c > 11 && s > 0.74) {
+      if (t === 2 && c >= MAP_LOD_MID && s > 0.74) {
         ctx.fillStyle = '#1f3a25';
         ctx.beginPath();
         ctx.arc(px + c * 0.5, py + c * 0.5, c * 0.16, 0, TAU);
         ctx.fill();
       }
-      if (t === 1 && c > 11 && s > 0.62) {
+      if (t === 1 && c >= MAP_LOD_MID && s > 0.62) {
         ctx.fillStyle = 'rgba(125,179,232,.13)';
         ctx.fillRect(px + c * 0.18, py + c * 0.42, c * 0.34, Math.max(1, c * 0.07));
         ctx.fillRect(px + c * 0.58, py + c * 0.66, c * 0.24, Math.max(1, c * 0.07));
@@ -126,8 +122,15 @@ function drawTerrain(c, x0, x1, y0, y1) {
         ctx.fillRect(px, py, c + 0.6, c + 0.6);
       }
       if (CANAL[k] && c >= 8) drawCanal(x, y, px, py, c, r);
-      if (c >= 34) terrainDetail(x, y, k, t, r, s, px, py, c);
     }
+  if (c >= MAP_LOD_MID)
+    lodArt(c, () => {
+      for (let x = x0; x <= x1; x++)
+        for (let y = y0; y <= y1; y++) {
+          const k = K(x, y);
+          terrainDetail(x, y, k, TR[k], RD[k], SH[k], x * c, y * c, c);
+        }
+    });
   shorePass(c, x0, x1, y0, y1);
   sitePass(c, x0, x1, y0, y1);
 }
@@ -173,7 +176,7 @@ function terrainDetail(x, y, k, t, r, s, px, py, c) {
         ctx.fillRect(bx, by, bw, bh);
         ctx.fillStyle = 'rgba(255,255,255,.06)';
         ctx.fillRect(bx, by, bw, Math.max(1, bh * 0.12));
-        if (a > 0.8 && c >= 60) {
+        if (a > 0.8 && c >= SC_MAP) {
           ctx.fillStyle = 'rgba(255,214,140,.12)';
           ctx.fillRect(bx + bw * 0.25, by + bh * 0.35, bw * 0.15, bh * 0.12);
           ctx.fillRect(bx + bw * 0.6, by + bh * 0.6, bw * 0.15, bh * 0.12);

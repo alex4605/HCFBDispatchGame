@@ -259,8 +259,12 @@ function hospSite(H, c, hospDrawnU) {
     G = hospPen(ctx, H.p[0] * c, H.p[1] * c, c / 20),
     L = hospLay(H),
     E = hospLoad(hi);
-  hospGround(G, L, hi);
-  hospRoof(G, L, E);
+  lodArt(c, () => {
+    const A = hospPen(ctx, G.X(0), G.Y(0), G.m);
+    hospGround(A, L, hi);
+    hospRoof(A, L, E);
+  });
+  const near = mapLod(c) === 2;
   const veh = (/** @type {any} */ u, /** @type {any} */ p, /** @type {number} */ door, road = 0) => {
     if (hospDrawnU) hospDrawnU.add(u.id);
     // 中倍率的路上車輛畫得比實際大：進出院區時大小漸變銜接
@@ -272,9 +276,9 @@ function hospSite(H, c, hospDrawnU) {
     ctx.save();
     ctx.translate(G.X(p.x), G.Y(p.y));
     ctx.rotate(p.hd);
-    tacVeh(ctx, u, S.t, vl, vw, p.mv ? 0.75 : 0);
-    if (door > 0) tacAmbDoors(ctx, u, vl, vw, door, 'all');
-    if (u.st === 'clean' && c >= 48) hospSpray(u, vl, vw);
+    lodVeh(c, u, vl, vw, p.mv ? 0.75 : 0);
+    if (door > 0 && near) tacAmbDoors(ctx, u, vl, vw, door, 'all');
+    if (u.st === 'clean' && near) hospSpray(u, vl, vw);
     ctx.restore();
   };
   const list = [];
@@ -292,7 +296,7 @@ function hospSite(H, c, hospDrawnU) {
     const p = hospCarOut(o, L);
     veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
-  hospCanopy(G, L, E.tier === 'psych');
+  lodArt(c, () => hospCanopy(hospPen(ctx, G.X(0), G.Y(0), G.m), L, E.tier === 'psych'));
   // 車道上的標籤放在車子上方，暫停格的放在車子下方的空隙，不蓋住車
   for (const { p, s } of list) {
     const bay = p.x > L.side + 3,

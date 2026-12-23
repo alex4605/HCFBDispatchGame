@@ -1,4 +1,4 @@
-// 大地圖放大（每格 34 像素以上）時的設施俯視圖：分隊（車庫、待命車）與醫院；機場在 site-airport.js
+// 大地圖中、近景的設施俯視圖：分隊（車庫、待命車）與醫院；機場在 site-airport.js
 'use strict';
 // 俯視消防車（長 L、寬 W，車頭朝 +x）；褪色用於除役車
 function siteTruck(x, y, a, L, W, col, u) {
@@ -56,14 +56,12 @@ const stBayPri = (u) => {
   const k = ST_BAY.indexOf(u.code);
   return k < 0 ? 99 : k;
 };
-function stationSite(s, i, c) {
+function stationArt(s, us, c) {
   const cx = (s.p[0] + 0.5) * c,
     cy = (s.p[1] + 0.5) * c,
     ax = s.x[0] - s.p[0],
     ay = s.x[1] - s.p[1];
   const a = Math.atan2(ay, ax) - Math.PI / 2; // 旋轉後 +y 朝向道路
-  const us = S.ix ? S.ix.bySt[i].filter((u) => !u.ma && !u.trainee) : [],
-    idle = us.filter((u) => u.st === 'idle');
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(a);
@@ -109,14 +107,16 @@ function stationSite(s, i, c) {
       } else if (gateIn(u)) {
         // 借用車位的車倒進車庫深處，不留在門口
         const deep = ord.indexOf(u) >= n ? out + L * 0.05 : 0;
-        gateInDraw(u, s, a, c, bx, doorY + out - deep - L / 2, L, Math.min(W, dw * 0.8));
+        lodRaw(() => gateInDraw(u, s, a, c, bx, doorY + out - deep - L / 2, L, Math.min(W, dw * 0.8)));
         return;
       }
-      ctx.save();
-      ctx.translate(bx, doorY + out - L / 2);
-      ctx.rotate(Math.PI / 2);
-      tacVeh(ctx, u, S.t, L, Math.min(W, dw * 0.8), 0);
-      ctx.restore();
+      lodRaw(() => {
+        ctx.save();
+        ctx.translate(bx, doorY + out - L / 2);
+        ctx.rotate(Math.PI / 2);
+        lodVeh(c, u, L, Math.min(W, dw * 0.8));
+        ctx.restore();
+      });
     }
   });
   ctx.fillStyle =
@@ -134,7 +134,9 @@ function stationSite(s, i, c) {
         up = Math.min(1, p * 3.3);
       ctx.fillStyle = '#8a8a84';
       ctx.fillRect(x0, y0, dw * 0.84, c * 0.06 * (1 - up) + c * 0.015);
-      stPrepRing(-h * 0.86 + k * dw + dw / 2, doorY - c * 0.17, Math.max(5, dw * 0.26), p, u.turnTier || 0, a);
+      lodRaw(() =>
+        stPrepRing(-h * 0.86 + k * dw + dw / 2, doorY - c * 0.17, Math.max(5, dw * 0.26), p, u.turnTier || 0, a),
+      );
     } else if (u && at(u)) {
       ctx.fillStyle = '#14120f';
       ctx.fillRect(x0, y0, dw * 0.84, c * 0.015);
@@ -158,7 +160,7 @@ function stationSite(s, i, c) {
       ctx.save();
       ctx.translate(-h * 0.86 + k * dw + dw / 2, doorY + c * 0.08);
       ctx.rotate(-a);
-      ctx.fillText('🔧', 0, 0);
+      lodRaw(() => ctx.fillText('🔧', 0, 0));
       ctx.restore();
     }
   }
@@ -189,16 +191,22 @@ function stationSite(s, i, c) {
     ctx.textBaseline = 'middle';
     ctx.fillText('局本部', bx + c / 2, by + c / 2);
   }
+}
+function stationSite(s, i, c) {
+  const us = S.ix ? S.ix.bySt[i].filter((u) => !u.ma && !u.trainee) : [],
+    cx = (s.p[0] + 0.5) * c,
+    y0 = s.p[1] * c;
+  lodArt(c, () => stationArt(s, us, c));
   ctx.fillStyle = 'rgba(10,10,9,.75)';
-  const lb = (ST_FULL[s.n] || s.n + '分隊') + ' · 待命 ' + idle.length;
+  const lb = (ST_FULL[s.n] || s.n + '分隊') + ' · 待命 ' + us.filter((u) => u.st === 'idle').length;
   ctx.font = '600 11px ' + FONT;
   const tw = ctx.measureText(lb).width + 10;
-  rr(cx - tw / 2, cy - h - 17, tw, 15, 3);
+  rr(cx - tw / 2, y0 - 17, tw, 15, 3);
   ctx.fill();
   ctx.fillStyle = '#f0c8b8';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(lb, cx, cy - h - 9.5);
+  ctx.fillText(lb, cx, y0 - 9.5);
 }
 // 出勤準備進度環：灰底、紅色進度；人力不足時標示喚醒（🛏）或召回（🛵）
 function stPrepRing(x, y, r, p, tier, a) {

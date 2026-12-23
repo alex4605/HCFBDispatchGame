@@ -44,7 +44,7 @@ function drawHeatmap(c, x0, x1, y0, y1) {
     }
   }
   // 縮小時於高負荷分隊旁顯示出勤次數徽章，輔助增車／設站評估
-  if (c < 34 && st.st) {
+  if (c < MAP_LOD_MID && st.st) {
     let sum = 0,
       cnt = 0;
     for (let i = 0; i < S.nst; i++) {
@@ -80,12 +80,6 @@ function drawHeatmap(c, x0, x1, y0, y1) {
 const MAP_MOVING_ST = new Set(['go', 'dgo', 'back', 'hosp', 'tx', 'fill']);
 // 開警示燈的狀態：與路況系統的鳴笛車一致（出勤、送醫、後送）加上現場作業；返隊、公務、補水途中不開
 const MAP_LIGHT_ST = new Set(['go', 'hosp', 'tx', 'work']);
-// 三段縮放 LOD 門檻（每格像素 c）：<20 次次放大（橫向 CAD 圖標）、20~55 次放大（簡化俯視圖）、>=56 最放大（細節俯視圖＋標線真實比例＋現場示意圖）
-const MAP_LOD_MID = 20;
-const MAP_LOD_ALIGN = 34; // 路面車道標線開始顯示的門檻（與 map-bg.js 同步）
-function mapVehLod(c) {
-  return c >= SC_MAP ? 2 : c >= MAP_LOD_MID ? 1 : 0;
-}
 // 依所在道路真實幾何與標線計算右側車道中心偏移（公尺，垂直於行進方向右側）
 // 考量行進方向前後格，避免直行穿越寬幹道交會口時被橫交路寬拉偏而左右彈跳
 function mapLaneOffsetM(x, y, u, hdOverride) {

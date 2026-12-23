@@ -3,7 +3,7 @@
 'use strict';
 
 /** 長邊朝哪裡：直向的地就把圖轉 90 度（用旋轉而不是鏡射，字才不會反） @param {any} m */
-const siteTurn = (m) => (m.base === 'navy' ? navyTurn(m) : m.h > m.w ? 1 : 0);
+const siteTurn = (m) => (m.h > m.w ? 1 : 0);
 
 /** 在園區座標裡畫 @param {(s: any, W: number, H: number, m: any, g: any) => void} fn */
 function siteFrame(m, c, turn, fn) {
@@ -194,6 +194,43 @@ function siteFence(s, W, H, skip, x0) {
   if (!skip.includes('r')) s.R(W - 0.05, 0.035, 0.016, H - 0.07, '#a9a698');
 }
 
+/**
+ * 會記住哪裡已經蓋了東西的畫筆：矩形與圓形都記下佔地，最後用 plant 在空地上種樹
+ * @param {any} s
+ */
+function sitePlan(s) {
+  /** @type {number[][]} [x, y, 寬, 高] */
+  const used = [];
+  return Object.assign({}, s, {
+    used,
+    R: (x, y, w, h, col) => {
+      used.push([x, y, w, h]);
+      s.R(x, y, w, h, col);
+    },
+    B: (x, y, w, h, col) => {
+      used.push([x, y, w, h]);
+      s.B(x, y, w, h, col);
+    },
+    O: (x, y, rx, ry, col, lw) => {
+      used.push([x - rx, y - ry, rx * 2, ry * 2]);
+      s.O(x, y, rx, ry, col, lw);
+    },
+    /** 在 x、y、w、h 範圍內每隔 step 種一棵，避開已經蓋了東西的地方；r 為樹冠半徑 */
+    plant: (x, y, w, h, step, r) => {
+      for (let a = 0; a * step < w; a++)
+        for (let b = 0; b * step < h; b++) {
+          const q = hsh(a * 97 + b, 31),
+            k = r * (0.7 + 0.6 * q),
+            tx = x + (a + 0.5 + (q - 0.5) * 0.6) * step,
+            ty = y + (b + 0.5 + (hsh(a * 97 + b, 32) - 0.5) * 0.6) * step;
+          if (tx + k > x + w || ty + k > y + h) continue;
+          if (!used.some((u) => tx > u[0] - k && tx < u[0] + u[2] + k && ty > u[1] - k && ty < u[1] + u[3] + k))
+            s.T(tx, ty, k);
+        }
+    },
+  });
+}
+
 // ===== 哪些園區畫成整張圖 =====
 /** 回傳這個地標的整張畫法；一格大小的地標（百貨、量販、沙灘等）回傳 null，仍由 lmkDetail 畫 @param {any} m */
 function siteArtOf(m) {
@@ -203,16 +240,26 @@ function siteArtOf(m) {
     { polhq: polHqArt, city: cityHallArt, council: councilArt }[/** @type {'city'} */ (m.k)] || SIGHT_ART[m.k] || null
   );
 }
+/** 佔地特別大的基地（海軍、空軍）：遠景照分區畫成大色塊（site-far.js），不用一個圖示代表 @param {any} m */
+const siteBig = (m) => !!m.at && !!m.base;
 /** 地形之後呼叫：畫面範圍內的園區各畫一次 */
 function sitePass(c, x0, x1, y0, y1) {
-  const hit = (m, w, h) => m.x0 <= x1 && m.x0 + w > x0 && m.y0 <= y1 && m.y0 + h > y0;
-  if (AP && c >= 14 && hit(AP, AP.x1 - AP.x0 + 1, AP.y1 - AP.y0 + 1)) airportPass(c);
-  if (c < 34) return;
-  for (const m of LMK) {
-    const art = siteArtOf(m);
-    if (!art || !hit(m, m.w, m.h)) continue;
-    // 舊圖的直向版本是鏡射（渡輪站自己處理方向），沒有文字，維持原樣
-    if (art === SIGHT_ART[m.k]) sightDraw(m, c, art);
-    else siteFrame(m, c, siteTurn(m), art);
+  const far = mapLod(c) === 0,
+    hit = (m) => m.x0 <= x1 && m.x0 + m.w > x0 && m.y0 <= y1 && m.y0 + m.h > y0,
+    air = AP && { x0: AP.x0, y0: AP.y0, w: AP.x1 - AP.x0 + 1, h: AP.y1 - AP.y0 + 1 };
+  if (far) {
+    if (air && hit(air)) siteFar('airport', air, c);
+    for (const m of LMK) if (siteBig(m) && hit(m)) siteFar(m.base, m, c);
+    return;
   }
+  lodArt(c, () => {
+    if (air && hit(air)) airportPass(c);
+    for (const m of LMK) {
+      const art = siteArtOf(m);
+      if (!art || !hit(m)) continue;
+      // 舊圖的直向版本是鏡射（渡輪站自己處理方向），沒有文字，維持原樣
+      if (art === SIGHT_ART[m.k]) sightDraw(m, c, art);
+      else siteFrame(m, c, siteTurn(m), art);
+    }
+  });
 }

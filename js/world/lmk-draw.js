@@ -111,15 +111,26 @@ function lmkLabels(c, x0, x1, y0, y1) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const m of LMK) {
-    if (m.hid || m.x0 > x1 + 1 || m.x0 + m.w < x0 - 1 || m.y0 > y1 + 1 || m.y0 + m.h < y0 - 1) continue;
-    const lb = m.n + (m.sub ? '（' + m.sub + '）' : ''),
-      tw = ctx.measureText(lb).width + 10,
-      lx = (m.x0 + m.w / 2) * c,
-      ly = m.y0 * c + 6;
-    ctx.fillStyle = 'rgba(10,10,9,.78)';
-    rr(lx - tw / 2, ly - 8, tw, 16, 3);
-    ctx.fill();
-    ctx.fillStyle = '#eceae3';
-    ctx.fillText(lb, lx, ly + 0.5);
+    if (
+      m.hid ||
+      (c < MAP_LOD_ALIGN && m.w * m.h < 2) || // 單格地標的字比建物大，再拉近一點才標
+      (c < MAP_LOD_MID && !siteBig(m)) ||
+      m.x0 > x1 + 1 ||
+      m.x0 + m.w < x0 - 1 ||
+      m.y0 > y1 + 1 ||
+      m.y0 + m.h < y0 - 1
+    )
+      continue;
+    // parts：園區裡共構的單位各有一塊名牌
+    for (const [n, x, y] of [[m.n + (m.sub ? '（' + m.sub + '）' : ''), m.w / 2, 0], ...(m.parts || [])]) {
+      const tw = ctx.measureText(n).width + 10,
+        lx = (m.x0 + x) * c,
+        ly = (m.y0 + y) * c + 6;
+      ctx.fillStyle = 'rgba(10,10,9,.78)';
+      rr(lx - tw / 2, ly - 8, tw, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = '#eceae3';
+      ctx.fillText(n, lx, ly + 0.5);
+    }
   }
 }

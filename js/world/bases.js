@@ -1,79 +1,45 @@
-// 軍事基地與兵工廠：先照原本的小尺寸佔位，其他地標都放好之後再原地放大
+// 陸軍官校與兵工廠：先照原本的小尺寸佔位，其他地標都放好之後再原地放大
 // （直接改 LMK_DEF 的尺寸會把後面的地標擠到別處，舊存檔的地圖就對不上）
-// 海軍基地可以把臨海的水面一起圈進來當港池；水面格維持水域，不改成建地
-// 俯視圖在 render/site-bases.js
+// 海軍、空軍基地太大，生成地圖時就在 world-shape.js 的 HOLD 預留整塊地。俯視圖在 render/site-*.js
 'use strict';
 
-/** r：最遠可以離原位置幾格；sz：由大到小試的尺寸；sea：至少要有幾格港池 */
-const BASE_GROW = {
-  navy: {
-    r: 18,
-    sz: [
-      [5, 4],
-      [4, 4],
-      [5, 3],
-      [4, 3],
-    ],
-    sea: 2,
-  },
-  afb: {
-    r: 10,
-    sz: [
-      [8, 3],
-      [7, 3],
-      [6, 3],
-    ],
-    sea: 0,
-  },
-  army: { r: 9, sz: [[4, 3]], sea: 0 },
-  arms: { r: 9, sz: [[3, 3]], sea: 0 },
-};
+/** r：最遠可以離原位置幾格；w、h：放大後的尺寸 */
+const BASE_GROW = { army: { r: 9, w: 4, h: 3 }, arms: { r: 9, w: 3, h: 3 } };
 
-/** 基地能不能蓋在這格：回傳 1 陸地、2 港池、0 不行 @param {Set<number>} own 自己原本佔的格 */
-function baseCell(x, y, own, sea) {
-  if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return 0;
+/** 基地能不能蓋在這格 @param {Set<number>} own 自己原本佔的格 */
+function baseCell(x, y, own) {
+  if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
   const k = K(x, y);
-  if (own.has(k)) return 1;
-  if (RD[k] || HWL[k] || HG[k] || inFacility(x, y)) return 0;
-  if (sea && TR[k] === 1) return 2;
-  return TR[k] === 0 || TR[k] === 5 || TR[k] === 6 || (sea && TR[k] === 3) ? 1 : 0;
+  if (own.has(k)) return true;
+  return !RD[k] && !HWL[k] && !HG[k] && !inFacility(x, y) && !held(x, y) && (TR[k] === 0 || TR[k] === 5 || TR[k] === 6);
 }
 
 /** 在原位置附近找放得下的最近一塊地；找不到回傳 null */
 function baseFind(m, G, own) {
   const cx = m.x0 + m.w / 2,
     cy = m.y0 + m.h / 2;
-  for (const [a, b] of G.sz) {
-    let best = null,
-      bd = G.r;
-    for (const [w, h] of [
-      [a, b],
-      [b, a],
-    ])
-      for (let x0 = Math.floor(cx - G.r - w); x0 <= cx + G.r; x0++)
-        for (let y0 = Math.floor(cy - G.r - h); y0 <= cy + G.r; y0++) {
-          const d = Math.hypot(x0 + w / 2 - cx, y0 + h / 2 - cy);
-          if (d >= bd) continue;
-          const wet = [];
-          let ok = true;
-          for (let i = 0; i < w && ok; i++)
-            for (let j = 0; j < h && ok; j++) {
-              const c = baseCell(x0 + i, y0 + j, own, G.sea > 0);
-              if (!c) ok = false;
-              else if (c === 2) wet.push(K(x0 + i, y0 + j));
-            }
-          // 港池要夠停船，陸地至少佔四成，而且要有一般道路可以進出
-          if (!ok || wet.length < G.sea || wet.length > w * h * 0.6) continue;
-          let rd = false;
-          for (let i = 0; i < w; i++) rd = rd || baseRoad(x0 + i, y0 - 1) || baseRoad(x0 + i, y0 + h);
-          for (let j = 0; j < h; j++) rd = rd || baseRoad(x0 - 1, y0 + j) || baseRoad(x0 + w, y0 + j);
-          if (!rd) continue;
-          bd = d;
-          best = { x0, y0, w, h, wet: new Set(wet) };
-        }
-    if (best) return best;
-  }
-  return null;
+  let best = null,
+    bd = G.r;
+  for (const [w, h] of [
+    [G.w, G.h],
+    [G.h, G.w],
+  ])
+    for (let x0 = Math.floor(cx - G.r - w); x0 <= cx + G.r; x0++)
+      for (let y0 = Math.floor(cy - G.r - h); y0 <= cy + G.r; y0++) {
+        const d = Math.hypot(x0 + w / 2 - cx, y0 + h / 2 - cy);
+        if (d >= bd) continue;
+        let ok = true;
+        for (let i = 0; i < w && ok; i++) for (let j = 0; j < h && ok; j++) ok = baseCell(x0 + i, y0 + j, own);
+        if (!ok) continue;
+        // 要有一般道路可以進出
+        let rd = false;
+        for (let i = 0; i < w; i++) rd = rd || baseRoad(x0 + i, y0 - 1) || baseRoad(x0 + i, y0 + h);
+        for (let j = 0; j < h; j++) rd = rd || baseRoad(x0 - 1, y0 + j) || baseRoad(x0 + w, y0 + j);
+        if (!rd) continue;
+        bd = d;
+        best = { x0, y0, w, h };
+      }
+  return best;
 }
 const baseRoad = (x, y) => {
   const r = cls(x, y);
@@ -98,7 +64,7 @@ function baseGrow(was) {
         const k = K(B.x0 + i, B.y0 + j);
         m.cells.push([B.x0 + i, B.y0 + j]);
         LMKC.set(k, { m, i, j });
-        if (!B.wet.has(k)) TR[k] = 0;
+        TR[k] = 0;
       }
   }
 }

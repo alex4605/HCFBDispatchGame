@@ -38,11 +38,11 @@ const MIL_JET = /** @type {Array<[number, number]>} */ ([
   [-0.44, 0.04],
   [-0.5, 0.035],
 ]);
-/** 戰機：機翼、水平尾翼、座艙罩、翼尖飛彈與國徽 */
-function milJet(g, len) {
+/** 戰機：機翼、水平尾翼、座艙罩、翼尖飛彈與國徽；col 為機身色（教練機、展示機各有塗裝） */
+function milJet(g, len, col) {
   craftShadow(g, MIL_JET, len, len * 0.045);
-  craftHull(g, MIL_JET, len, '#98a2ab', 'rgba(30,38,46,.6)');
-  g.fillStyle = '#7e8993';
+  craftHull(g, MIL_JET, len, col || '#98a2ab', 'rgba(30,38,46,.6)');
+  g.fillStyle = col ? 'rgba(20,50,100,.45)' : '#7e8993';
   g.fillRect(-len * 0.46, -len * 0.03, len * 0.5, len * 0.06);
   g.fillStyle = '#4b5560';
   g.fillRect(-len * 0.44, -len * 0.007, len * 0.24, len * 0.014); // 垂直尾翼

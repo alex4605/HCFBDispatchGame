@@ -74,7 +74,7 @@ function draw() {
   mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const box = (x0, y0, w, h, col, t, sub, subOut) => {
+  const box = (x0, y0, w, h, col, t) => {
     const pad = Math.min(2, c * 0.12),
       px = x0 * c + pad,
       py = y0 * c + pad,
@@ -89,20 +89,10 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,255,255,.28)';
     ctx.lineWidth = 1;
     ctx.stroke();
-    const inSub = !!(sub && !subOut && c >= 22 && pw >= 32 && s2 >= 18);
     if (s2 >= 10) {
       ctx.fillStyle = '#fff';
       ctx.font = '500 ' + Math.min(s2 * (t.length > 1 ? 0.36 : 0.44), m * 0.76) + 'px ' + FONT;
-      ctx.fillText(t, cx, cy - (inSub ? s2 * 0.11 : 0));
-    }
-    if (inSub) {
-      ctx.fillStyle = 'rgba(235,240,248,.92)';
-      ctx.font = '400 ' + Math.max(9.5, Math.min(m * 0.3, pw / Math.max(2.6, sub.length * 1.05))) + 'px ' + FONT;
-      ctx.fillText(sub, cx, cy + s2 * 0.3);
-    } else if (sub && c >= 26) {
-      ctx.fillStyle = '#b9b5ac';
-      ctx.font = '400 ' + Math.max(9.5, m * 0.28) + 'px ' + FONT;
-      ctx.fillText(sub, cx, py + ph + Math.max(7, m * 0.28));
+      ctx.fillText(t, cx, cy);
     }
   };
   /** 選取中的園區：虛線外框 */
@@ -114,28 +104,29 @@ function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
   };
+  const far = mapLod(c) === 0;
   // 消防學校（楠林）與緊鄰之警訓中心（依實際佔地格數繪製，隨縮放等比例縮放）
   if (SCHOOL) {
     schoolLive(c);
-    if (c < 34) box(SCHOOL.x0, SCHOOL.y0, SCHOOL.w || 2, SCHOOL.h || 2, '#6a4fb0', '校', '訓練中心');
+    if (far) box(SCHOOL.x0, SCHOOL.y0, SCHOOL.w || 2, SCHOOL.h || 2, '#6a4fb0', '校');
     if (sel === SCHOOL_ID) selBox(SCHOOL, '#fff');
   }
   if (POL_TC) {
-    if (c < 34) box(POL_TC.x0, POL_TC.y0, POL_TC.w || 1, POL_TC.h || 2, '#1d4ed8', '警', '');
+    if (far) box(POL_TC.x0, POL_TC.y0, POL_TC.w || 1, POL_TC.h || 2, '#1d4ed8', '警');
     if (sel === POL_TC_ID) selBox(POL_TC, '#93c5fd');
   }
   if (MTN_TC) {
-    if (c < 34) box(MTN_TC.x0, MTN_TC.y0, MTN_TC.w || 2, MTN_TC.h || 2, '#2f7d4a', '山', '山域訓練場');
+    if (far) box(MTN_TC.x0, MTN_TC.y0, MTN_TC.w || 2, MTN_TC.h || 2, '#2f7d4a', '山');
     if (sel === MTN_TC_ID) selBox(MTN_TC, '#86efac');
   }
-  // 放大後：分隊、醫院、機場與地標改畫俯視圖（map-sites.js），否則依實際格數等比例縮放繪製
+  // 遠景：分隊、醫院與地標依實際格數畫成色塊圖示；中、近景改畫俯視圖（map-sites.js、site-kit.js）
   drawTHSR(c, x0, x1, y0, y1);
-  if (c >= 34) lmkLabels(c, x0, x1, y0, y1);
-  if (c < 34)
+  if (c >= 12) lmkLabels(c, x0, x1, y0, y1);
+  if (far)
     for (const lm of LMK) {
-      if (lm.hid) continue;
+      if (lm.hid || siteBig(lm)) continue;
       if (lm.k === 'lake' && lm.w * lm.h > 3) lakeFar(lm, c);
-      else box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
+      else box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic);
     }
   const pl = placeSel();
   if (pl) selBox(pl, '#93c5fd');
@@ -143,23 +134,14 @@ function draw() {
   ST_TURN_U.clear();
   gateTick();
   hospTick();
-  if (c >= 34) siteOverlay(c, x0, x1, y0, y1, hospDrawnU);
-  if (c < 34) HOSP.forEach((h) => box(h.p[0], h.p[1], h.w || 1, h.h || 1, '#1a6bb8', '醫', h.n));
-  if (c < 34) hospIcons(c);
-  if (c < 34)
+  if (!far) siteOverlay(c, x0, x1, y0, y1, hospDrawnU);
+  if (far) HOSP.forEach((h) => box(h.p[0], h.p[1], h.w || 1, h.h || 1, '#1a6bb8', '醫'));
+  if (far) hospIcons(c);
+  if (far)
     for (let i = 0; i < S.nst; i++) {
       const s = SPOT[i];
-      if (s.cells && s.cells[1]) box(s.cells[1][0], s.cells[1][1], 1, 1, '#4d5d72', '局', '局本部', 1);
-      box(
-        s.p[0],
-        s.p[1],
-        1,
-        1,
-        s.kind === 'air' ? '#b8902a' : s.kind === 'port' ? '#1f7a8c' : '#a8431f',
-        s.n,
-        (s.cells ? '局本部 · ' : '') + '待 ' + (S.ix ? S.ix.idle[i] : 0),
-        1,
-      );
+      if (s.cells && s.cells[1]) box(s.cells[1][0], s.cells[1][1], 1, 1, '#4d5d72', '局');
+      box(s.p[0], s.p[1], 1, 1, s.kind === 'air' ? '#b8902a' : s.kind === 'port' ? '#1f7a8c' : '#a8431f', s.n);
     }
   if (sel === HQ_ID) {
     const hq = SPOT.find((s) => s.kind === 'hq'),
@@ -338,11 +320,11 @@ function draw() {
       ctx.setLineDash([]);
     }
   }
-  const vehLod = mapVehLod(c);
+  const vehLod = mapLod(c);
   skyScene(ctx, 'map' + c);
   for (const u of S.units) {
     // 回隊中：俯視圖由分隊那層畫倒車入庫，縮小時圖示滑進分隊
-    const gi = c < 34 ? gateInVis(u, c) : null;
+    const gi = far ? gateInVis(u, c) : null;
     if (!gi && (u.st === 'idle' || u.st === 'oos' || (u.st === 'away' && !mrOnRoad(u)))) {
       _MAP_VEH_VIS.delete(u.id);
       continue;

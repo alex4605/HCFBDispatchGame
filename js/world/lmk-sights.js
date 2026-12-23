@@ -78,31 +78,6 @@ function sightPen(g) {
   return pen;
 }
 
-/** 湖岸輪廓：不規則的圓滑曲線（園區座標的點） */
-function lakeRim(W, H, e, grow) {
-  const p = [],
-    n = Math.max(28, (W + H) * 5);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU,
-      ca = Math.cos(a),
-      sa = Math.sin(a),
-      sq = Math.pow(Math.pow(Math.abs(ca), 3) + Math.pow(Math.abs(sa), 3), -1 / 3), // 介於圓與方之間
-      k = sq * (1 - e + 0.06 * Math.sin(a * 3 + W) + 0.035 * Math.sin(a * 7 + H)) + grow;
-    p.push([W / 2 + (ca * k * W) / 2, H / 2 + (sa * k * H) / 2]);
-  }
-  return p;
-}
-/** 低倍率地圖上的湖面（取代方塊圖示） */
-function lakeFar(m, c) {
-  ctx.save();
-  ctx.translate(m.x0 * c, m.y0 * c);
-  ctx.scale(c, c);
-  const s = sightPen(ctx);
-  s.R(0, 0, m.w, m.h, '#1c2f20');
-  s.P(lakeRim(m.w, m.h, 0.12, 0), '#17405a');
-  ctx.restore();
-}
-
 const SIGHT_ART = {
   lake: (s, W, H, m) => {
     s.R(0, 0, W, H, '#22391f');

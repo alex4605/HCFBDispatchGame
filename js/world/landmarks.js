@@ -126,10 +126,16 @@ const LMK_DEF = [
     n: '左屯海軍基地',
     base: 'navy',
     sub: '管制區',
-    w: 2,
-    h: 2,
+    w: 18,
+    h: 11,
+    at: 'navy',
     near: ['左屯', -16, 0],
     any: 1,
+    fill: 6, // 西側六欄是港池
+    parts: [
+      ['海軍醫院', 15.5, 0.2],
+      ['海軍陸戰隊基地', 12, 5.5],
+    ],
     col: '#3a4a3a',
     ic: '⚓',
   },
@@ -138,9 +144,10 @@ const LMK_DEF = [
     n: '岡原空軍基地',
     base: 'afb',
     sub: '管制區',
-    w: 8,
-    h: 3,
+    w: 26,
+    h: 9,
     at: 'afb',
+    parts: [['空軍官校', 20.2, 4.5]],
     near: ['岡原', -4, -7],
     any: 1,
     col: '#3a4a3a',
@@ -341,7 +348,7 @@ function placeLandmarks() {
       !HG[k] &&
       (TR[k] === 0 ||
         (any && (TR[k] === 5 || TR[k] === 6)) ||
-        ((sea || dock) && TR[k] === 3) ||
+        ((sea || dock || fill) && TR[k] === 3) ||
         (fill && TR[k] === 1 && !RIVS.has(k)) ||
         (hill && TR[k] === 2)) &&
       (at || !held(x, y)) &&
@@ -361,7 +368,7 @@ function placeLandmarks() {
     hill = d.hill ? 1 : 0;
     sea = d.sea ? 1 : 0;
     dock = d.dock ? 1 : 0;
-    fill = d.fill ? 1 : 0;
+    fill = d.fill || 0;
     at = d.at || '';
     const org = d.at ? [HOLD[d.at][0] + d.w / 2, HOLD[d.at][1] + d.h / 2] : d.pos;
     const cx = org ? OX + org[0] : s.p[0] + d.near[1],
@@ -374,8 +381,8 @@ function placeLandmarks() {
           [d.w, d.h],
           [d.h, d.w],
         ])
-      for (let x0 = Math.round(cx) - 12; x0 <= cx + 12; x0++)
-        for (let y0 = Math.round(cy) - 12; y0 <= cy + 12; y0++) {
+      for (let x0 = Math.round(cx) - Math.max(12, W); x0 <= cx + 12; x0++)
+        for (let y0 = Math.round(cy) - Math.max(12, H); y0 <= cy + 12; y0++) {
           const dd = Math.hypot(x0 + W / 2 - cx, y0 + H / 2 - cy);
           if (dd >= bd) continue;
           let ok = true;
@@ -419,8 +426,8 @@ function placeLandmarks() {
         m.cells.push([x, y]);
         LMKC.set(K(x, y), { m, i, j });
         was.set(K(x, y), TR[K(x, y)]);
-        if (fill && !i) (m.wet = m.wet || new Set()).add(K(x, y));
-        TR[K(x, y)] = fill && !i ? 1 : 0;
+        if (i < fill) (m.wet = m.wet || new Set()).add(K(x, y));
+        TR[K(x, y)] = i < fill ? 1 : 0;
       }
     LMK.push(m);
   }

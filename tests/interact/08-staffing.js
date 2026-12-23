@@ -106,7 +106,7 @@ const rt65 = (() => {
     const u = d && S.units.find((x) => x.id === d.unit);
     o.left = !!u && u.st === 'dgo' && stnRtOf(u) === d;
     o.notListed = !callsHTML().includes(d.n);
-    for (let k = 0; k < 400 && u.st !== 'duty'; k++) step(0.05);
+    for (let k = 0; k < 800 && u.st !== 'duty'; k++) step(0.05); // 路上會等紅燈，給 40 秒
     o.onDuty = u.st === 'duty';
     const inc = spawn({ k: 'mfire', where: (x, y) => Math.abs(x - u.x) + Math.abs(y - u.y) <= 8 });
     o.div = !!inc && send(inc, u, 'BLS') && u.inc === inc.id && u.turn < 3 && !S.duties.includes(d);

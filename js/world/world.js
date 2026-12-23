@@ -200,6 +200,34 @@ function inFacility(x, y) {
   if (LMKC.has(K(x, y))) return true;
   return false;
 }
+/**
+ * 在目標點附近放一家醫院：整塊空地、左邊緊鄰一般道路（急診車道的入口在左邊）
+ * @param {{ n: string, w: number, h: number, at?: [number, number], town?: string }} d
+ */
+function hospPlace(d) {
+  const [tx, ty] = d.at || RTOWN.find((t) => t.n === d.town).c,
+    ok = (x, y) => {
+      const k = K(x, y);
+      return !RD[k] && !HWL[k] && !HG[k] && (TR[k] === 0 || TR[k] === 5) && !held(x, y) && !inFacility(x, y);
+    };
+  let best = null,
+    bd = 1e9;
+  for (let x = Math.max(2, tx - 14); x <= Math.min(N - 4, tx + 14); x++)
+    for (let y = Math.max(2, ty - 14); y <= Math.min(N - 4, ty + 14); y++) {
+      const dd = Math.hypot(x - tx, y - ty),
+        r = cls(x - 1, y);
+      if (dd >= bd || r < 1 || r > 3 || cls(x, y + d.h)) continue;
+      let free = true;
+      for (let i = 0; i < d.w && free; i++) for (let j = 0; j < d.h && free; j++) free = ok(x + i, y + j);
+      if (!free) continue;
+      bd = dd;
+      best = [x, y];
+    }
+  if (!best) return;
+  const cells = [];
+  for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([best[0] + i, best[1] + j]);
+  HOSP.push({ n: d.n, p: best, w: d.w, h: d.h, cells });
+}
 function build() {
   OX = 0;
   OY = 0;
@@ -330,10 +358,12 @@ function build() {
     }
   for (const [x0, y0, w, h, ring] of HOLDS) {
     if (y0 < 0) continue;
-    for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 0;
+    for (let x = Math.max(0, x0); x < x0 + w; x++)
+      for (let y = y0; y < y0 + h; y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 0;
     if (ring)
       for (let x = x0 - 1; x <= x0 + w; x++)
-        for (let y = y0 - 1; y <= y0 + h; y++) if (!inHold(x, y) && TR[K(x, y)] !== 1) RD[K(x, y)] = RD[K(x, y)] || 2;
+        for (let y = y0 - 1; y <= y0 + h; y++)
+          if (x >= 0 && !inHold(x, y) && TR[K(x, y)] !== 1) RD[K(x, y)] = RD[K(x, y)] || 2;
   }
   // 機場：場內不鋪路，外圍一圈環場道路，西側航廈有連外道路
   {
@@ -557,6 +587,7 @@ function build() {
       for (let b = 0; b < h2; b++) if (px + a < N - 1 && py + b < N - 1) cells.push([px + a, py + b]);
     return { n, p: [px, py], w, h: h2, cells };
   });
+  for (const h of HNEAR) hospPlace(h);
   spreadStations();
   // 成德分隊（局本部）：廳舍較大，佔 2 格（分隊車庫＋局本部辦公大樓），第二格取相鄰、非道路的陸地
   {

@@ -155,7 +155,7 @@ function polTrainCell(cp, px, py, c) {
 }
 /** 警訓中心的動態：四人編組在模擬屋逐間搜索、學員練甩尾繞錐 */
 function polTrainLive(c, T) {
-  if (c < 44) return;
+  if (c < SC_MAP) return;
   const q = POL_TC && POL_TC.cells.find((p) => CROP[K(p[0], p[1])] === 19);
   if (!q) return;
   const ox = q[0] * c,

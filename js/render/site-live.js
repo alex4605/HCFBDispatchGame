@@ -21,85 +21,121 @@ function sitePutMan(x, y, a, c, tier, o) {
   tacRtfOfficer(ctx, tier, c * 0.025, o);
   ctx.restore();
 }
-/** 各基地的動線（基地座標）：car 巡邏車、run 跑步或行進的班兵；座標依長寬換算 */
+/** 繞操場跑的一圈 */
+const trackRun = (x, y, rx, ry) =>
+  Array.from({ length: 24 }, (_, i) => [
+    x + Math.cos((i * TAU) / 24) * rx * 0.88,
+    y + Math.sin((i * TAU) / 24) * ry * 0.88,
+  ]);
+/**
+ * 各基地的動線（基地座標）：cars 來回的巡邏車；runs 行進或跑步的班兵，loop 為繞圈
+ * @type {Record<string, (W: number, H: number, m: any) => { tier: string, cars: number[][][], runs: { p: number[][], loop?: boolean }[] }>}
+ */
 const BASE_LIVE = {
   navy: (W, H, m) => {
-    const e = navyWet(m, navyTurn(m), 0.5, H / 2) ? 1 : 0;
+    const e = m.fill;
     return {
       tier: 'marine',
-      car: [
-        [e + 0.4, H / 2],
-        [W - 0.3, H / 2],
+      cars: [
+        [
+          [e + 0.7, 5.31],
+          [W - 0.4, 5.31],
+        ],
+        [
+          [e + 4.8, 5.6],
+          [e + 4.8, H - 0.3],
+        ],
       ],
-      run: [
-        [e + 0.4, 0.2],
-        [e + 0.4, H - 0.2],
+      runs: [
+        { p: trackRun(e + 9.75, 8.12, 2.02, 1.02), loop: true },
+        {
+          p: [
+            [e + 0.33, 5.2],
+            [e + 0.33, H - 1.6],
+          ],
+        },
       ],
     };
   },
-  afb: (W) => ({
+  afb: (W, H) => ({
     tier: 'infantry',
-    car: [
-      [0.3, 1.1],
-      [W - 0.4, 1.1],
+    cars: [
+      [
+        [0.5, 6.59],
+        [13.9, 6.59],
+      ],
+      [
+        [AFB.r0 + 0.3, AFB.ty + 0.5],
+        [AFB.e - 0.3, AFB.ty + 0.5],
+      ],
     ],
-    run: [
-      [W - 1.8, 1.865],
-      [W - 0.6, 1.865],
+    runs: [
+      { p: trackRun(AFB_ACAD + 2.55, 7.68, 2.2, 1.02), loop: true },
+      {
+        p: [
+          [AFB_ACAD + 5.77, 4.8],
+          [AFB_ACAD + 5.77, H - 0.4],
+        ],
+      },
     ],
   }),
   army: (W, H) => ({
     tier: 'infantry',
-    car: [
-      [2.285, 0.2],
-      [2.285, H - 0.2],
+    cars: [
+      [
+        [2.285, 0.2],
+        [2.285, H - 0.2],
+      ],
     ],
-    run: Array.from({ length: 20 }, (_, i) => [
-      1.13 + Math.cos((i * TAU) / 20) * 0.88,
-      0.74 + Math.sin((i * TAU) / 20) * 0.53,
-    ]),
-    loop: true,
+    runs: [{ p: trackRun(1.13, 0.74, 0.98, 0.6), loop: true }],
   }),
   arms: (W) => ({
     tier: 'infantry',
-    car: [
-      [0.2, 1.765],
-      [W - 0.4, 1.765],
+    cars: [
+      [
+        [0.2, 1.765],
+        [W - 0.4, 1.765],
+      ],
     ],
-    run: [
-      [2.375, 0.2],
-      [2.375, 1.6],
+    runs: [
+      {
+        p: [
+          [2.375, 0.2],
+          [2.375, 1.6],
+        ],
+      },
     ],
   }),
 };
 /** 現場倍率才看得到；夜裡由呼叫端先壓暗（畫在 mapNight 之前） */
 function siteLive(c, x0, x1, y0, y1) {
-  if (c < 44) return;
+  if (c < SC_MAP) return;
   const T = S.t;
   for (const m of LMK) {
     if (!m.base || m.x0 > x1 || m.x0 + m.w <= x0 || m.y0 > y1 || m.y0 + m.h <= y0) continue;
     const t = siteTurn(m),
-      W = t & 1 ? m.h : m.w,
-      H = t & 1 ? m.w : m.h,
-      B = BASE_LIVE[m.base](W, H, m),
-      len = B.car.length > 1 ? Math.hypot(B.car[1][0] - B.car[0][0], B.car[1][1] - B.car[0][1]) : 1;
+      B = BASE_LIVE[m.base](t & 1 ? m.h : m.w, t & 1 ? m.w : m.h, m);
     // 巡邏悍馬車來回
-    const ph = (T * 0.12) / len,
-      back = Math.floor(ph) % 2,
-      w = sitePath(back ? B.car.slice().reverse() : B.car, ph, false),
-      p = sitePt(m, c, t, w[0], w[1]);
-    ctx.save();
-    ctx.translate(p[0], p[1]);
-    ctx.rotate(w[2] + p[2]);
-    ctx.translate(0, c * 0.045); // 靠右行駛
-    tacRtfCar(ctx, B.tier, c * 0.23, c * 0.11, 0, 0, 3, T, 'turret');
-    ctx.restore();
+    B.cars.forEach((P, n) => {
+      const ph = (T * 0.12) / Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) + n * 0.4,
+        w = sitePath(Math.floor(ph) % 2 ? P.slice().reverse() : P, ph, false),
+        p = sitePt(m, c, t, w[0], w[1]);
+      ctx.save();
+      ctx.translate(p[0], p[1]);
+      ctx.rotate(w[2] + p[2]);
+      ctx.translate(0, c * 0.045); // 靠右行駛
+      tacRtfCar(ctx, B.tier, c * 0.23, c * 0.11, 0, 0, 3 + n, T, 'turret');
+      ctx.restore();
+    });
     // 班兵兩路縱隊
-    for (let i = 0; i < 8; i++) {
-      const q = sitePath(B.run, T * (B.loop ? 0.02 : 0.035) - (i >> 1) * (B.loop ? 0.018 : 0.045), !!B.loop),
-        s = (i % 2 ? 1 : -1) * 0.032,
-        r = sitePt(m, c, t, q[0] - Math.sin(q[2]) * s, q[1] + Math.cos(q[2]) * s);
-      sitePutMan(r[0], r[1], q[2] + r[2], c, B.tier, { step: Math.sin(T * 7 + (i >> 1)), gun: 'rifle' });
+    for (const { p: P, loop } of B.runs) {
+      const L = P.reduce((a, q, i) => (i ? a + Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) : 0), 0);
+      for (let i = 0; i < 8; i++) {
+        const q = sitePath(P, (T * (loop ? 0.09 : 0.06) - (i >> 1) * 0.075) / L, !!loop),
+          s = (i % 2 ? 1 : -1) * 0.032,
+          r = sitePt(m, c, t, q[0] - Math.sin(q[2]) * s, q[1] + Math.cos(q[2]) * s);
+        sitePutMan(r[0], r[1], q[2] + r[2], c, B.tier, { step: Math.sin(T * 7 + (i >> 1)), gun: 'rifle' });
+      }
     }
   }
 }

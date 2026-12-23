@@ -146,7 +146,7 @@ const city91 = (() => {
     o.kind = !['cook', 'cookodor', 'collapse', 'confined'].some((k) => kd(k) === 'chem') && kd('electro') !== 'util' &&
       ['co', 'gas', 'nh3leak', 'tanker'].every((k) => kd(k) === 'chem') && kd('powerline') === 'util';
     // 沒有事時不提；有事才出現，而且不影響模擬
-    S.inc = []; OPINION.hist.length = 0; S.sday = S.sday || {}; S.sday.cur = null; S.sday.sched = null;
+    S.inc = []; OPINION.hist.length = 0; sdayS(); S.sday.cur = null; S.sday.sched = null;
     const news = () => { const r = []; for (let i = 0; i < 12; i++) { S.t = i * 35; r.push(...opinionHeadlines().map((h) => h.text)); } return r.join('\\n'); };
     const posts = () => { const r = []; for (let i = 0; i < 40; i++) { S.t = i * 35; r.push(...opinionComments().map((c) => c.text)); } return r.join('\\n'); };
     const n0 = news(), p0 = posts();

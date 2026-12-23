@@ -3,7 +3,7 @@
 // 每日結算時自動存檔；局本部「秘書室」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
 const SAVE_KEY = 'hcfb.save',
-  SAVE_VER = 3;
+  SAVE_VER = 4;
 // 只屬於當下進行狀態的欄位，不寫入存檔（讀檔後由新局重新產生）
 const SAVE_S_SKIP = new Set([
   'units',
@@ -108,16 +108,25 @@ function saveMigrate(snap) {
   if (snap.v === 2) {
     // 第 3 版：地圖由 200×200 改為 250×250，讀檔重建地圖後再換算座標（saveRemap）
     snap.v = 3;
-    snap.remap = 1;
+    snap.remap = 'scale';
+  }
+  if (snap.v === 3) {
+    // 第 4 版：海軍、空軍基地擴大，附近的道路與少數地標跟著移動；座標不變，但要檢查落點還能不能用
+    snap.v = 4;
+    snap.remap = snap.remap || 'fit';
   }
   return snap;
 }
 /** 舊地圖（200×200，市區 104 格，位移 10,50）的位置換算到新地圖的同一個相對位置 */
 const saveNewXY = (x, y) => [OX + ((x - 10) * CITY) / 104, OY + ((y - 50) * CITY) / 104];
-/** 第 2 版存檔：地圖重建後，把存有位置的紀錄搬到新地圖 */
-function saveRemap() {
+/**
+ * 舊版存檔：地圖重建後，把存有位置的紀錄搬到新地圖
+ * @param {'scale'|'fit'} how scale：第 2 版的小地圖，座標要換算；fit：第 3 版，座標照舊
+ */
+function saveRemap(how) {
   delete S.brigMap; // 大隊編組依新地圖的分隊位置重算
   const mv = (o) => {
+    if (how === 'fit') return;
     [o.x, o.y] = saveNewXY(o.x, o.y).map((v) => Math.max(0, Math.min(N - 1, Math.round(v))));
   };
   for (const r of (S.kpi && S.kpi.rec) || []) if (r) mv(r);
@@ -140,14 +149,19 @@ function saveRemap() {
           }
       return false;
     });
-  // 場所紀錄以「名稱＋位置」為鍵：同名場所只有一處的把案件紀錄接過去，其餘與安檢狀況重新開始
+  // 場所紀錄以「名稱＋位置」為鍵：位置沒變的照舊，同名場所只有一處的接過去，其餘重新開始
   if (S.ven) {
-    const log = {};
-    for (const [k, v] of Object.entries(S.ven.log || {})) {
-      const m = venues().filter((q) => q.n === k.replace(/\d+$/, ''));
-      if (m.length === 1) log[venueKey(m[0])] = v;
-    }
-    S.ven = { log, insp: {}, q: '' };
+    const vs = venues(),
+      keep = (/** @type {Record<string, any>} */ rec) => {
+        const o = {};
+        for (const [k, v] of Object.entries(rec || {})) {
+          const m = vs.filter((q) => q.n === k.replace(/\d+$/, ''));
+          if (how === 'fit' && m.some((q) => venueKey(q) === k)) o[k] = v;
+          else if (m.length === 1) o[venueKey(m[0])] = v;
+        }
+        return o;
+      };
+    S.ven = { log: keep(S.ven.log), insp: how === 'fit' ? keep(S.ven.insp) : {}, q: '' };
   }
 }
 function saveMigrate1(snap) {
@@ -214,7 +228,7 @@ function saveApply(snap) {
     maxId = Math.max(maxId, u.id);
   }
   for (const k in snap.s) if (!SAVE_S_SKIP.has(k)) S[k] = snap.s[k];
-  if (snap.remap) saveRemap();
+  if (snap.remap) saveRemap(snap.remap);
   // 舊版存檔沒有港務消防隊：依開局編制補上
   if (snap.portAdd)
     for (const [si, codes] of PORT_ROSTER) if (!S.units.some((u) => u.si === si)) for (const c of codes) addU(si, c);

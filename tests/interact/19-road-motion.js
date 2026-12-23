@@ -92,7 +92,7 @@ const lodAndFixCheck = (() => {
         vw72 < laneW72 &&
         vl72 > vw72 * 2;
     }
-    const lodTiersOk = mapVehLod(12) === 0 && mapVehLod(32) === 1 && mapVehLod(72) === 2;
+    const lodTiersOk = mapLod(12) === 0 && mapLod(32) === 1 && mapLod(72) === 2;
     // 6. CAD 配色三分類：救護(紅條/白底)、救助(紅條/黃底)、其他(黃條/紅底)
     const pEms = mapCadPalette('91'),
       pResc = mapCadPalette('71'),

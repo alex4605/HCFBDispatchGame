@@ -98,7 +98,7 @@ const ZONE = /** @type {[string, number, number, number, number, string][]} */ (
 const zoneAt = (x, y) => ZONE.findIndex((z) => x >= z[1] * MF && x < z[3] * MF && y >= z[2] * MF && y < z[4] * MF);
 // 保留給大型設施的整塊地：道路與巷弄不穿過；第 5 項為 1 時外圍鋪一圈路。[x0, y0, 寬, 高, 環路]（格，市區座標）
 const HOLD = /** @type {Record<string, [number, number, number, number, number]>} */ ({
-  navy: [0, 34, 9, 7, 0], // 左屯海軍基地
+  navy: [-3, 34, 18, 11, 1], // 左屯海軍基地（含陸戰隊基地、海軍醫院）；左邊幾欄是港池
   cheng: [Math.round(52 * MF), Math.round(17.6 * MF), 10, 8, 1], // 澄碧湖
   silver: [59, 12, 2, 1, 0], // 銀獅湖
   lotus: [11, 19, 4, 4, 1], // 荷池潭
@@ -108,7 +108,7 @@ const HOLD = /** @type {Record<string, [number, number, number, number, number]>
   univ: [59, 15, 4, 3, 1], // 大學
   tra: [66, 62, 4, 2, 0], // 港都車站
   power: [Math.round(15.2 * MF), Math.round(80.8 * MF), 7, 5, 1], // 臨海發電廠
-  afb: [46, -13, 9, 4, 0], // 岡原空軍基地
+  afb: [42, -20, 26, 9, 1], // 岡原空軍基地與空軍官校
 });
 const HOLDS = Object.values(HOLD);
 const inHold = (x, y) => HOLDS.some((h) => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3]);

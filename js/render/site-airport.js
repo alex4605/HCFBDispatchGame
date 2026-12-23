@@ -107,7 +107,7 @@ function airportArt(s, g) {
     s.R(x + 0.02, ry - 0.46, 0.1, 0.08, '#b3261e'); // 紅底等待牌
   }
   // PAPI 燈箱、風向袋、進場雷達、左右定位台
-  for (const [x, y] of airportPapi()) s.R(x - 0.05, y - 0.04, 0.1, 0.08, '#e07a2c');
+  for (const [x, y] of airfieldPapi(AIR_CIV)) s.R(x - 0.05, y - 0.04, 0.1, 0.08, '#e07a2c');
   s.O(20.5, 8.4, 0.2, 0.2, '#e8e4d8', 0.03);
   s.P(
     [

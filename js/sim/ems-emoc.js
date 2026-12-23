@@ -3,7 +3,7 @@
 'use strict';
 
 /**
- * 港都市 7 家醫院（6 家急救責任醫院＋1 家精神專科）分級與量能設定（對應 config.js HNAME / HSIZE）
+ * 港都市 12 家醫院（11 家急救責任醫院＋1 家精神專科）分級與量能設定（順序對應 data/places-fixed.js 的 HNAME 接 HNEAR）
  * - 重度急救責任醫院：2 間急救室（可同時收治 2 名危急／OHCA 個案），具心導管／腦中風／重大創傷／ECPR 量能
  * - 中度急救責任醫院：1 間急救室，具一般急診／中度創傷／中風初評量能
  * - 一般級急救責任醫院：1 間急救室，以一般急診與初級處置為主
@@ -24,15 +24,15 @@ const EMOC_HOSP_META = [
   },
   {
     name: '大仁醫院',
-    tier: 'basic',
-    tierLabel: '一般級急救責任醫院',
-    tierShort: '一般',
+    tier: 'mid',
+    tierLabel: '中度急救責任醫院',
+    tierShort: '中度',
     resusCap: 1,
-    edBeds: 12,
-    zones: [3, 3, 6],
-    baseLoad: 0.4,
+    edBeds: 22,
+    zones: [6, 8, 8],
+    baseLoad: 0.46,
     phase: 1.4,
-    caps: ['一般急診', '初級處置'],
+    caps: ['一般急診', '中度創傷', '中風初評'],
   },
   {
     name: '港都榮總',
@@ -93,6 +93,66 @@ const EMOC_HOSP_META = [
     baseLoad: 0.42,
     phase: 6.1,
     caps: ['精神急診', '保護室'],
+  },
+  {
+    name: '旗洲醫院',
+    tier: 'basic',
+    tierLabel: '一般級急救責任醫院',
+    tierShort: '一般',
+    resusCap: 1,
+    edBeds: 8,
+    zones: [2, 2, 4],
+    baseLoad: 0.3,
+    phase: 0.9,
+    caps: ['一般急診', '初級處置'],
+  },
+  {
+    name: '旗峰醫院',
+    tier: 'mid',
+    tierLabel: '中度急救責任醫院',
+    tierShort: '中度',
+    resusCap: 1,
+    edBeds: 20,
+    zones: [6, 7, 7],
+    baseLoad: 0.42,
+    phase: 2.7,
+    caps: ['一般急診', '中度創傷', '中風初評'],
+  },
+  {
+    name: '陸軍港都總醫院',
+    tier: 'mid',
+    tierLabel: '中度急救責任醫院',
+    tierShort: '中度',
+    resusCap: 1,
+    edBeds: 24,
+    zones: [8, 8, 8],
+    baseLoad: 0.45,
+    phase: 3.8,
+    caps: ['一般急診', '中度創傷', '高壓氧'],
+  },
+  {
+    name: '毅大醫院',
+    tier: 'heavy',
+    tierLabel: '重度急救責任醫院',
+    tierShort: '重度',
+    resusCap: 2,
+    edBeds: 36,
+    zones: [9, 12, 8, 7],
+    baseLoad: 0.55,
+    phase: 4.9,
+    caps: ['心導管 PCI', '腦中風', '重大創傷', 'ECPR'],
+  },
+  {
+    name: '港都聯合醫院',
+    tier: 'mid',
+    tierLabel: '中度急救責任醫院',
+    tierShort: '中度',
+    resusCap: 1,
+    edBeds: 22,
+    zones: [6, 8, 8],
+    baseLoad: 0.47,
+    phase: 5.8,
+    caps: ['一般急診', '中度創傷', '中風初評'],
   },
 ];
 

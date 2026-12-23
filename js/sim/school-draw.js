@@ -117,7 +117,9 @@ function schoolDetail(k, cp, px, py, c) {
 
 // 地圖現場模式：學員操演、訓練塔冒煙、警訓 CQB 與田埔山域訓練場演練動畫
 function schoolLive(c) {
-  if (c < 34) return;
+  if (c >= MAP_LOD_MID) lodArt(c, () => schoolLiveArt(c));
+}
+function schoolLiveArt(c) {
   const T = S.t,
     r = Math.max(2.5, c * 0.05);
   if (SCHOOL) {
