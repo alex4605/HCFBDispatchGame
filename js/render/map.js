@@ -215,10 +215,13 @@ function mapUnitVisual(u, c) {
     _MAP_VEH_VIS.set(u.id, vis);
   }
 
+  // 高速公路畫成連續曲線：位置與車頭都跟著曲線走，不套用格子路的轉角
+  const hw = moving ? hwPose(u) : null;
   // 偵測即將進入或剛通過的轉角並維護過彎貝茲弧
   const p0 = u.path && u.path.length >= 1 ? u.path[0] : null;
   const p1 = u.path && u.path.length >= 2 ? u.path[1] : null;
-  if (moving && p0 && p1) {
+  if (hw) vis.arc = null;
+  else if (moving && p0 && p1) {
     const d1x0 = p0[0] - u.x,
       d1y0 = p0[1] - u.y,
       l1 = Math.hypot(d1x0, d1y0);
@@ -283,7 +286,12 @@ function mapUnitVisual(u, c) {
     }
   }
 
-  if (!inTurn) {
+  if (hw) {
+    const offC = mapLaneOffsetAt(u.x, u.y, u, hw.hd, useLane);
+    thd = hw.hd;
+    tox = hw.x - u.x - Math.sin(thd) * offC;
+    toy = hw.y - u.y + Math.cos(thd) * offC;
+  } else if (!inTurn) {
     thd = moving ? (u.hd !== undefined ? u.hd : mapLookaheadHd(u)) : u.hd || 0;
     if (moving) {
       const offC = mapLaneOffsetAt(u.x, u.y, u, thd, useLane);
@@ -311,8 +319,8 @@ function mapUnitVisual(u, c) {
       vis.y = u.y;
     }
   }
-  const fx = useLane || inTurn ? vis.ox : 0,
-    fy = useLane || inTurn ? vis.oy : 0;
+  const fx = useLane || inTurn || hw ? vis.ox : 0,
+    fy = useLane || inTurn || hw ? vis.oy : 0;
   return { cx: (u.x + 0.5 + fx) * c, cy: (u.y + 0.5 + fy) * c, hd: vis.hd };
 }
 // 計算車輛於戰略地圖畫布的實際中心座標（含停車偏移或右側車道對齊）

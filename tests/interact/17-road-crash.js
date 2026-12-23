@@ -15,6 +15,8 @@ const roadCheck43 = (() => {
     while (!inc.rev && n < 20000) { step(0.05); n++; }
     tacOpen(inc);
     for (let t = 0; t < 1200; t++) step(0.05);
+    // 剛到場的車下一次更新才會排停車位
+    for (let t = 0; t < 100 && tacRdUnits(inc).some((u) => S.t - u.at < 2); t++) step(0.05);
     const B = inc.tac, rd = B && B.traf && B.traf.rd;
     if (!rd) return { ok: false, why: 'nord', k: inc.k, var: B && B.L.var };
     const kindOk = /^(fwy|viaduct)$/.test(rd.k) && rd.shd === 1 && rd.Z > 0;

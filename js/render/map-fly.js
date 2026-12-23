@@ -158,25 +158,26 @@ function miniMap(c) {
       for (let j = 0; j < N; j++) {
         const k = K(i, j),
           tt = TR[k];
-        g.fillStyle = RD[k]
-          ? RD[k] === 4
-            ? '#6a6050'
-            : '#3a3a35'
-          : tt === 1
-            ? '#14324a'
-            : tt === 2
-              ? '#1c3322'
-              : tt === 3
-                ? '#263040'
-                : tt === 4
-                  ? '#26282c'
-                  : tt === 5
-                    ? '#242d1c'
-                    : tt === 6
-                      ? '#173540'
-                      : tt === 7
-                        ? '#33373d'
-                        : '#1c1c1a';
+        g.fillStyle =
+          RD[k] && !TUNS.has(k)
+            ? RD[k] === 4
+              ? '#6a6050'
+              : '#3a3a35'
+            : tt === 1
+              ? '#14324a'
+              : tt === 2
+                ? '#1c3322'
+                : tt === 3
+                  ? '#263040'
+                  : tt === 4
+                    ? '#26282c'
+                    : tt === 5
+                      ? '#242d1c'
+                      : tt === 6
+                        ? '#173540'
+                        : tt === 7
+                          ? '#33373d'
+                          : '#1c1c1a';
         g.fillRect(i * q, j * q, q + 0.5, q + 0.5);
       }
   }
@@ -315,57 +316,4 @@ function mapNight(c, x0, x1, y0, y1, nf) {
         );
       }
     }
-}
-
-// 地名：鄉鎮、港屏溪、台灣海峽（中低倍率時顯示，放大後隱藏）
-function mapLabels(c) {
-  const al = Math.min(1, (40 - c) / 12);
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const lb = (s, x, y, sz, col, rot) => {
-    ctx.save();
-    ctx.translate(x * c, y * c);
-    if (rot) ctx.rotate(rot);
-    ctx.font = '600 ' + sz + 'px ' + FONT;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(8,8,7,' + (0.7 * al).toFixed(2) + ')';
-    ctx.strokeText(s, 0, 0);
-    ctx.fillStyle = col.replace('A', (al * 0.85).toFixed(2));
-    ctx.fillText(s, 0, 0);
-    ctx.restore();
-  };
-  for (const t of RTOWN) lb(t.n + '區', t.c[0] + 0.5, t.c[1] - t.r - 1.2, 13, 'rgba(236,230,210,A)');
-  const usz = c < 7 ? 11 : 12;
-  /** @type {Array<[string,number,number]>} */
-  const UDIST = [
-    ['岡原', 52, 3],
-    ['燕坪', 71, 12],
-    ['左屯', 14, 10],
-    ['楠林', 37, 6],
-    ['仁和', 54, 28],
-    ['鼓嶺', 17, 39],
-    ['三榮', 45, 42],
-    ['鳥柏', 83, 42],
-    ['鹽洲', 17, 58],
-    ['前鑫', 28, 58],
-    ['新榮', 44, 59],
-    ['苓和', 62, 56],
-    ['鳳岡', 93, 62],
-    ['旗洲', 9, 84],
-    ['前津', 31, 75],
-    ['小澳', 52, 89],
-    ['大埕', 90, 91],
-  ];
-  for (const [nm, dx, dy] of UDIST) lb(nm + '區', OX + dx, OY + dy, usz, 'rgba(232,226,208,A)');
-  lb('高 屏 溪', riverX(84) + 0.5, 84, 13, 'rgba(125,179,232,A)', Math.PI / 2);
-  lb('台 灣 海 峽', 5, OY + 62, 13, 'rgba(125,179,232,A)', Math.PI / 2);
-  lb('台 灣 海 峽', OX + 12, OY + 128, 13, 'rgba(125,179,232,A)');
-  lb('山　區', OX + 128, OY + 14, 13, 'rgba(140,190,140,A)');
-  lb('屏 東', Math.min(N - 3, riverX(OY + 110) + 6), OY + 110, 13, 'rgba(200,200,180,A)', Math.PI / 2);
-  lb('二 仁 溪', OX + 40, 3.5, 12, 'rgba(125,179,232,A)');
-  lb('林港工業區', OX + 93, OY + 131, 12, 'rgba(200,205,215,A)');
-  for (const v of FVIL) lb(v.n, v.p[0] + 0.5, v.p[1] + (v.p[1] < 8 ? 2.2 : -1.2), 11, 'rgba(160,200,230,A)');
-  if (SCHOOL) lb('消防訓練中心', SCHOOL.p[0] + 0.5, SCHOOL.y0 - 0.6, 12, 'rgba(190,170,240,A)');
-  ctx.restore();
 }

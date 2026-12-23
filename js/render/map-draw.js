@@ -63,6 +63,7 @@ function draw() {
     mapSkyStore(c, fa, sharp);
   }
   mapFlareDraw(c, x0, x1, y0, y1);
+  ferryDraw(c);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
   mapSignalsDraw(ctx, c, x0, x1, y0, y1);
@@ -129,7 +130,12 @@ function draw() {
   // 放大後：分隊、醫院、機場與地標改畫俯視圖（map-sites.js），否則依實際格數等比例縮放繪製
   drawTHSR(c, x0, x1, y0, y1);
   if (c >= 34) lmkLabels(c, x0, x1, y0, y1);
-  if (c < 34) for (const lm of LMK) if (!lm.hid) box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
+  if (c < 34)
+    for (const lm of LMK) {
+      if (lm.hid) continue;
+      if (lm.k === 'lake' && lm.w * lm.h > 3) lakeFar(lm, c);
+      else box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
+    }
   const pl = placeSel();
   if (pl) selBox(pl, '#93c5fd');
   const hospDrawnU = new Set();
@@ -355,7 +361,9 @@ function draw() {
       gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
     ctx.save();
-    if (fadeOut < 1) ctx.globalAlpha = fadeOut;
+    // 在過港隧道裡：畫成水面下的淡影
+    const under = TUNS.has(wk) ? 0.4 : 1;
+    if (fadeOut * under < 1) ctx.globalAlpha = fadeOut * under;
     if (lightOn) mapSkyBeacon(u, cx, cy, c);
     let badgeDx = 0,
       badgeDy = 0,

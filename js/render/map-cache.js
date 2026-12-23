@@ -170,7 +170,7 @@ function mapFlareDraw(c, x0, x1, y0, y1) {
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
       const k = K(x, y);
-      if (TR[k] !== 7 || RD[k] || hsh(k, 1) < 0.92 || lmkAt(x, y)) continue;
+      if (TR[k] !== 7 || RD[k] || hsh(k, 1) < 0.92 || lmkAt(x, y) || zoneAt(x - OX, y - OY) >= 0) continue;
       const f = 0.6 + 0.4 * Math.sin(S.t * 6 + k);
       ctx.fillStyle = 'rgba(255,150,60,' + (0.6 * f).toFixed(2) + ')';
       ctx.beginPath();

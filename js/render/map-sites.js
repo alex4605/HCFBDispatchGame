@@ -237,27 +237,28 @@ function airportSite(c, x0, x1, y0, y1) {
   ctx.font = '700 ' + Math.max(10, c * 0.3) + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  AL.runways.forEach((r, i) => {
+  AL.runways.forEach((r) => {
     ctx.save();
     ctx.translate(X(AL.rx[0]) + c * 1.5, Y(r) + c / 2);
     ctx.rotate(Math.PI / 2);
-    ctx.fillText(i ? '09L' : '09R', 0, 0);
+    ctx.fillText('09', 0, 0);
     ctx.restore();
     ctx.save();
     ctx.translate(X(AL.rx[1]) - c * 0.5, Y(r) + c / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText(i ? '27R' : '27L', 0, 0);
+    ctx.fillText('27', 0, 0);
     ctx.restore();
   });
-  // 登機門與空橋、停機坪上的客機
-  for (let j = AL.apron[2]; j <= AL.apron[3]; j += 2) {
-    const gx = X(AL.apron[0]),
-      gy = Y(j) + c / 2;
+  // 登機門與空橋、停機坪上的客機：航廈在北、機頭朝北靠橋
+  for (let i = AL.term[0]; i <= AL.term[1]; i += 2) {
+    const gx = X(i) + c / 2,
+      gy = Y(AL.apron[2]);
     ctx.fillStyle = '#8a8f96';
-    ctx.fillRect(gx - c * 0.1, gy - c * 0.05, c * 0.5, c * 0.1);
-    if (hsh(K(A.x0, A.y0 + j), 5) > 0.2) {
+    ctx.fillRect(gx - c * 0.3, gy - c * 0.1, c * 0.1, c * 0.6);
+    if (hsh(K(A.x0 + i, A.y0), 5) > 0.2) {
       ctx.save();
-      ctx.translate(gx + c * 1.35, gy);
+      ctx.translate(gx, gy + c * 1.15);
+      ctx.rotate(Math.PI / 2);
       ctx.fillStyle = '#e6e8ea';
       ctx.beginPath();
       ctx.ellipse(0, 0, c * 0.85, c * 0.11, 0, 0, TAU);
@@ -280,7 +281,7 @@ function airportSite(c, x0, x1, y0, y1) {
       ctx.lineTo(c * 0.78, c * 0.26);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = ['#1a5aa8', '#c8332c', '#2a8a5a'][(hsh(K(A.x0, A.y0 + j), 6) * 3) | 0];
+      ctx.fillStyle = ['#1a5aa8', '#c8332c', '#2a8a5a'][(hsh(K(A.x0 + i, A.y0), 6) * 3) | 0];
       ctx.fillRect(c * 0.72, -c * 0.03, c * 0.14, c * 0.06);
       ctx.restore();
     }

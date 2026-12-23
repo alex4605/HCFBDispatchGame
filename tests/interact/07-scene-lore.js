@@ -224,6 +224,8 @@ const hose51 = (() => {
     o.dropped = !!d && q.hl === 0 && d.f >= 0;
     o.noFlow = !q.line;
     // 改回射水：不會憑空冒出水線，要走去接手
+    // 別組都待命、不佔出水口（出水口不夠時，機關員會先關掉地上的水線，那是另一條規則）
+    for (const x of B.sq) if (x !== q) { x.hl = 0; x.line = 0; x.hoseTrail = null; x.task = 'idle'; }
     q.task = 'attack'; q.tf = f; q.tc = c;
     step(0.05);
     o.plan = q.hf ? q.hf.k : '';

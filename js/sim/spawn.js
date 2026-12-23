@@ -114,16 +114,7 @@ function nearWater(x, y, r) {
       if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue;
       const k = K(xx, yy),
         lm = lmkAt(xx, yy);
-      const nm =
-        TR[k] === 6
-          ? '魚塭'
-          : TR[k] === 1
-            ? xx < 12 || yy > N - 12
-              ? '海岸'
-              : '河道'
-            : lm && lm.m.k === 'lake'
-              ? lm.m.n
-              : null;
+      const nm = TR[k] === 6 ? '魚塭' : TR[k] === 1 ? waterName(xx, yy) : lm && lm.m.k === 'lake' ? lm.m.n : null;
       if (nm) b = { x: xx, y: yy, d, nm };
     }
   if (!b) return null;
@@ -376,7 +367,8 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
           ? '山區產業道路 ' + (1 + Math.floor(rng() * 30)) + 'K'
           : !inCity(c[0], c[1])
             ? ruralAddr(c[0], c[1])
-            : pick(RDN) + (rng() < 0.5 ? '路' : '街') + (1 + Math.floor(rng() * 500)) + '號';
+            : industryAddr(c[0], c[1]) ||
+              pick(RDN) + (rng() < 0.5 ? '路' : '街') + (1 + Math.floor(rng() * 500)) + '號';
   inc.addrHint =
     z === 'hiway'
       ? '國道沿線'

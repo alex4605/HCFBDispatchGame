@@ -31,8 +31,8 @@ function emsEvalEnsure() {
 }
 
 /** 首車到場時間標準（秒）：[很快, 快, 尚可, 過慢, 很快加分, 快加分, 尚可加分, 過慢扣分] */
-const EMS_ARR_STD = [18, 26, 36, 46, 10, 7, 3, -5];
-const EMS_ARR_CRIT = [16, 24, 32, 40, 10, 6, 2, -8];
+const EMS_ARR_STD = [20, 30, 45, 57, 10, 7, 3, -5];
+const EMS_ARR_CRIT = [18, 28, 40, 50, 10, 6, 2, -8];
 
 /** 依評等代號取得規格 */
 function emsEvalTierOf(key) {

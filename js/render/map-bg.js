@@ -31,6 +31,7 @@ function ctxSwap(n) {
 // 地形之上的線狀物：道路（依等級）與高壓電塔線；底圖烘焙與即時繪製共用
 function gridLines(c, x0, x1, y0, y1) {
   roadPass(c, Math.max(0, x0 - 1), Math.min(N - 1, x1 + 1), Math.max(0, y0 - 1), Math.min(N - 1, y1 + 1));
+  coastWorks(c, x0, x1, y0, y1);
   if (c >= 10 && PYLON.length) drawPylons(c, x0, x1, y0, y1);
 }
 function drawTerrain(c, x0, x1, y0, y1) {
@@ -120,13 +121,14 @@ function drawTerrain(c, x0, x1, y0, y1) {
         ctx.fillRect(px + c * 0.58, py + c * 0.66, c * 0.24, Math.max(1, c * 0.07));
       }
       const r = RD[k];
-      if (r && c < 4) {
+      if (r && c < 4 && !TUNS.has(k)) {
         ctx.fillStyle = r === 1 && !inCity(x, y) ? '#4a4433' : RCOL[r];
         ctx.fillRect(px, py, c + 0.6, c + 0.6);
       }
       if (CANAL[k] && c >= 8) drawCanal(x, y, px, py, c, r);
       if (c >= 34) terrainDetail(x, y, k, t, r, s, px, py, c);
     }
+  shorePass(c, x0, x1, y0, y1);
 }
 // 放大後的街廓細節：建物量體、道路標線、港區貨櫃、綠地樹冠（以格子雜湊決定，畫面穩定不閃動）
 function hsh(k, i) {
@@ -333,7 +335,39 @@ function terrainDetail(x, y, k, t, r, s, px, py, c) {
         ctx.fillRect(px + c * (0.1 + i * 0.42), py + c * (0.1 + j * 0.21), c * 0.36, c * 0.16);
       }
   } else if (t === 4) airportDetail(x, y, k, px, py, c);
-  else if (t === 7) industryDetail(k, px, py, c);
+  else if (t === 7) {
+    const z = ZONE[zoneAt(x - OX, y - OY)];
+    if (z) parkDetail(k, px, py, c, z[5] === 'sci');
+    else industryDetail(k, px, py, c);
+  }
+}
+// 加工區與科學園區：大面積廠房，科學園區的屋頂是白色無塵室，旁邊有氣體鋼瓶區與綠帶
+function parkDetail(k, px, py, c, sci) {
+  const a = hsh(k, 1),
+    R = (x, y, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(px + c * x, py + c * y, c * w, c * h);
+    };
+  R(0, 0, 1.01, 1.01, sci ? '#33402f' : '#34322d');
+  if (a < 0.12) {
+    // 停車場
+    R(0.06, 0.08, 0.88, 0.84, '#2c2c2e');
+    for (let i = 0; i < 12; i++)
+      if (hsh(k, i + 20) > 0.3)
+        R(0.12 + (i % 6) * 0.13, i > 5 ? 0.62 : 0.16, 0.08, 0.2, ['#8a8f98', '#6a3a34', '#3a5a7a'][i % 3]);
+    return;
+  }
+  R(0.1, 0.12, 0.88, 0.8, 'rgba(0,0,0,.35)');
+  R(0.05, 0.06, 0.88, 0.8, sci ? '#a9b2b8' : a < 0.5 ? '#6d7278' : '#5f6a5c');
+  if (sci) {
+    R(0.05, 0.06, 0.88, 0.05, '#d8dee2');
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) R(0.13 + i * 0.26, 0.2 + j * 0.3, 0.18, 0.18, '#7f8b94');
+    if (a > 0.7) for (let i = 0; i < 4; i++) R(0.14 + i * 0.09, 0.88, 0.05, 0.08, '#4a8ab0');
+  } else {
+    // 鋸齒屋頂與天窗、卸貨碼頭的貨車
+    for (let i = 0; i < 6; i++) R(0.09 + i * 0.14, 0.09, 0.03, 0.74, 'rgba(255,255,255,.13)');
+    if (a > 0.6) for (let i = 0; i < 3; i++) R(0.14 + i * 0.27, 0.86, 0.12, 0.1, ['#d8d6cc', '#c8823a', '#4a6a8a'][i]);
+  }
 }
 // 石化工業區：儲槽（圓頂、浮頂）、管架、廠房、燃燒塔
 function industryDetail(k, px, py, c) {

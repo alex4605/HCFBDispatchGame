@@ -8,9 +8,39 @@ let THSR = [],
 // hid：沒有納管的場所，地圖上看得到鐵皮屋，但不標名稱也不能點選；報案人只會說在田裡
 // base：軍事基地，先用這裡的小尺寸佔位，最後再放大（見 bases.js）
 const LMK_DEF = [
-  { k: 'tra', n: '港都車站', sub: '地下化車站', w: 2, h: 1, near: ['苓和', 0, -9], col: '#3f5a74', ic: '🚉' },
-  { k: 'hsr', n: '高鐵左屯站', sub: '高架車站', w: 2, h: 1, near: ['左屯', 2, -4], col: '#c8732c', ic: '🚄' },
-  { k: 'dome', n: '港都碩卵', sub: '室內體育館', w: 2, h: 1, near: ['左屯', 0, 5], col: '#6a7480', ic: '🏟' },
+  {
+    k: 'tra',
+    n: '港都車站',
+    sub: '地下化車站',
+    w: 4,
+    h: 2,
+    at: 'tra',
+    near: ['苓和', 0, -9],
+    col: '#3f5a74',
+    ic: '🚉',
+  },
+  {
+    k: 'hsr',
+    n: '高鐵左屯站',
+    sub: '高架車站',
+    w: 2,
+    h: 4,
+    at: 'hsr',
+    near: ['左屯', 2, -4],
+    col: '#c8732c',
+    ic: '🚄',
+  },
+  {
+    k: 'dome',
+    n: '港都碩卵',
+    sub: '室內體育館',
+    w: 3,
+    h: 2,
+    at: 'dome',
+    near: ['左屯', 0, 5],
+    col: '#6a7480',
+    ic: '🏟',
+  },
   { k: 'dept', n: '百貨公司', sub: '瀚森百貨', w: 1, h: 1, near: ['苓和', 3, 2], col: '#7a4a6a', ic: '🛍' },
   { k: 'dept', n: '百貨公司', sub: '萌世代', w: 2, h: 1, near: ['前津', -2, 3], col: '#7a4a6a', ic: '🛍' },
   { k: 'mart', n: '量販店', sub: '', w: 1, h: 1, near: ['鳳岡', -3, 2], col: '#2f6a5a', ic: '🛒' },
@@ -23,15 +53,16 @@ const LMK_DEF = [
   { k: 'edu', n: '國中', sub: '', w: 2, h: 1, near: ['鼓嶺', -2, -4], col: '#5a6a3a', ic: '🏫' },
   { k: 'edu', n: '高中', sub: '', w: 2, h: 1, near: ['苓和', -4, 4], col: '#5a6a3a', ic: '🏫' },
   { k: 'edu', n: '國小', sub: '', w: 1, h: 1, near: ['岡原', 2, 3], col: '#5a6a3a', ic: '🏫' },
-  { k: 'edu', n: '大學', sub: '', w: 2, h: 2, near: ['楠林', 5, -4], col: '#5a6a3a', ic: '🎓' },
+  { k: 'edu', n: '大學', sub: '', w: 4, h: 3, at: 'univ', near: ['楠林', 5, -4], col: '#5a6a3a', ic: '🎓' },
   // 市區與山區交界（山坡郊區）：澄碧湖、遊樂園、燕坪的大學
   {
     k: 'lake',
     n: '澄碧湖',
     sub: '風景區',
-    w: 3,
-    h: 3,
+    w: 10,
+    h: 8,
     near: ['港都長青', 5, -2],
+    at: 'cheng',
     nearH: 1,
     col: '#2a5a6a',
     ic: '🌊',
@@ -42,22 +73,36 @@ const LMK_DEF = [
     k: 'lake',
     n: '銀獅湖',
     sub: '湖泊公園',
-    w: 1,
+    w: 2,
     h: 1,
     near: ['港醫附設醫院', 2, -4],
+    at: 'silver',
     nearH: 1,
     col: '#2a5a6a',
     ic: '🌊',
   },
-  { k: 'lake', n: '荷池潭', sub: '風景區', w: 2, h: 1, near: ['左屯', -1, -3], col: '#2a5a6a', ic: '🌊', pag: 1 },
+  {
+    k: 'lake',
+    n: '荷池潭',
+    sub: '風景區',
+    w: 4,
+    h: 4,
+    at: 'lotus',
+    near: ['左屯', -1, -3],
+    col: '#2a5a6a',
+    ic: '🌊',
+    pag: 1,
+  },
   {
     k: 'amuse',
     n: '遊樂園',
     sub: '主題樂園',
-    w: 2,
-    h: 2,
-    near: ['港都長青', 7, -8],
+    w: 8,
+    h: 3,
+    near: ['港都長青', 16, -14],
     nearH: 1,
+    any: 1,
+    hill: 1,
     col: '#7a4a8a',
     ic: '🎡',
   },
@@ -83,7 +128,7 @@ const LMK_DEF = [
     sub: '管制區',
     w: 2,
     h: 2,
-    near: ['左屯', -8, 0],
+    near: ['左屯', -16, 0],
     any: 1,
     ban: 1,
     col: '#3a4a3a',
@@ -94,8 +139,9 @@ const LMK_DEF = [
     n: '岡原空軍基地',
     base: 'afb',
     sub: '管制區',
-    w: 5,
-    h: 2,
+    w: 8,
+    h: 3,
+    at: 'afb',
     near: ['岡原', -4, -7],
     any: 1,
     ban: 1,
@@ -145,6 +191,136 @@ const LMK_DEF = [
   { k: 'polhq', n: '港都市政府警察局', sub: '局本部', w: 2, h: 2, near: ['前津', 1, 1], col: '#1d4ed8', ic: '👮' },
   { k: 'city', n: '港都市政府', sub: '市政大樓', w: 2, h: 2, near: ['苓和', 1, -1], col: '#8a6a2a', ic: '🏛' },
   { k: 'council', n: '港都市議會', sub: '', w: 2, h: 2, near: ['鳳岡', 1, -1], col: '#6b3fa0', ic: '🗳' },
+  {
+    k: 'power',
+    n: '臨海發電廠',
+    sub: '火力電廠',
+    w: 7,
+    h: 5,
+    near: ['林港', -40, 0],
+    at: 'power',
+    any: 1,
+    col: '#5a4a3a',
+    ic: '🔌',
+  },
+  // pos：直接指定位置（市區座標，格）；dock：要同時臨水又臨路
+  {
+    k: 'stad',
+    n: '港都主場館',
+    sub: '大型體育場',
+    w: 5,
+    h: 4,
+    near: ['左屯', 8, -8],
+    at: 'stad',
+    col: '#3a5a4a',
+    ic: '🏟',
+  },
+  {
+    k: 'hot',
+    n: '寶萊溫泉區',
+    sub: '溫泉旅館',
+    w: 4,
+    h: 2,
+    near: ['六溪', 0, 0],
+    pos: [186, -13],
+    any: 1,
+    hill: 1,
+    col: '#8a4a3a',
+    ic: '♨',
+  },
+  {
+    k: 'zoo',
+    n: '鼓嶺山動物園',
+    sub: '',
+    w: 4,
+    h: 3,
+    near: ['鼓嶺', 0, 0],
+    pos: [14, 62],
+    any: 1,
+    hill: 1,
+    col: '#4a6a2a',
+    ic: '🐘',
+  },
+  {
+    k: 'light',
+    n: '旗后燈塔',
+    sub: '',
+    w: 1,
+    h: 1,
+    near: ['旗洲', 0, 0],
+    pos: [4, 76],
+    any: 1,
+    dock: 1,
+    col: '#8a8a8a',
+    ic: '🗼',
+  },
+  {
+    k: 'ferry',
+    n: '旗后渡輪站',
+    sub: '',
+    w: 1,
+    h: 2,
+    near: ['旗洲', 0, 0],
+    pos: [7, 82],
+    any: 1,
+    dock: 1,
+    col: '#2a5a8a',
+    ic: '⛴',
+  },
+  {
+    k: 'ferry',
+    n: '鼓嶺渡輪站',
+    sub: '',
+    w: 1,
+    h: 2,
+    near: ['鼓嶺', 0, 0],
+    pos: [12, 85],
+    any: 1,
+    dock: 1,
+    col: '#2a5a8a',
+    ic: '⛴',
+  },
+  // 海巡署南部分署：碼頭往港內填出去，巡防艇直接靠在西側（fill：可以填海、不轉向，最西一排留作船席水面）
+  {
+    k: 'cga',
+    n: '海巡署南部分署',
+    sub: '',
+    w: 3,
+    h: 4,
+    near: ['前津', 0, 0],
+    pos: [29.5, 109],
+    any: 1,
+    dock: 1,
+    fill: 1,
+    col: '#2a6a9a',
+    ic: '⚓',
+  },
+  {
+    k: 'budd',
+    n: '大佛園區',
+    sub: '宗教園區',
+    w: 4,
+    h: 4,
+    near: ['大榕', 0, 0],
+    pos: [158, 113],
+    any: 1,
+    hill: 1,
+    col: '#8a6a2a',
+    ic: '🛕',
+  },
+  {
+    k: 'mud',
+    n: '田埔泥火山',
+    sub: '自然公園',
+    w: 3,
+    h: 2,
+    near: ['田埔', 0, 0],
+    pos: [101, -39],
+    any: 1,
+    hill: 1,
+    col: '#6a6a62',
+    ic: '🌋',
+  },
 ];
 const lmkAt = (x, y) => LMKC.get(K(x, y));
 function placeLandmarks() {
@@ -153,8 +329,12 @@ function placeLandmarks() {
   THSR = [];
   // any：鄉間農地或魚塭也可（農地工廠、軍事基地）；用地改為建地
   // sea：沙灘，要臨海（不需臨路），港區、魚塭也可
-  let any = 0,
-    sea = 0;
+  let hill = 0,
+    any = 0,
+    sea = 0,
+    dock = 0,
+    fill = 0,
+    at = '';
   const was = new Map(); // 佔位前的地形，基地搬大之後要還原
   const land = (x, y) => {
     if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
@@ -163,7 +343,12 @@ function placeLandmarks() {
       !RD[k] &&
       !HWL[k] &&
       !HG[k] &&
-      (TR[k] === 0 || (any && (TR[k] === 5 || TR[k] === 6)) || (sea && TR[k] === 3)) &&
+      (TR[k] === 0 ||
+        (any && (TR[k] === 5 || TR[k] === 6)) ||
+        ((sea || dock) && TR[k] === 3) ||
+        (fill && TR[k] === 1 && !RIVS.has(k)) ||
+        (hill && TR[k] === 2)) &&
+      (at || !held(x, y)) &&
       !inFacility(x, y) &&
       !LMKC.has(k)
     );
@@ -177,19 +362,24 @@ function placeLandmarks() {
     const s = d.nearH ? HOSP.find((z) => z.n === d.near[0]) : SPOT.find((z) => z.n === d.near[0]);
     if (!s || !s.p) continue;
     any = d.any ? 1 : 0;
+    hill = d.hill ? 1 : 0;
     sea = d.sea ? 1 : 0;
-    const cx = s.p[0] + d.near[1],
-      cy = s.p[1] + d.near[2];
+    dock = d.dock ? 1 : 0;
+    fill = d.fill ? 1 : 0;
+    at = d.at || '';
+    const org = d.at ? [HOLD[d.at][0] + d.w / 2, HOLD[d.at][1] + d.h / 2] : d.pos;
+    const cx = org ? OX + org[0] : s.p[0] + d.near[1],
+      cy = org ? OY + org[1] : s.p[1] + d.near[2];
     let best = null,
       bd = 1e9;
-    for (const [W, H] of d.w === d.h
+    for (const [W, H] of d.w === d.h || d.at || d.fill
       ? [[d.w, d.h]]
       : [
           [d.w, d.h],
           [d.h, d.w],
         ])
-      for (let x0 = cx - 12; x0 <= cx + 12; x0++)
-        for (let y0 = cy - 12; y0 <= cy + 12; y0++) {
+      for (let x0 = Math.round(cx) - 12; x0 <= cx + 12; x0++)
+        for (let y0 = Math.round(cy) - 12; y0 <= cy + 12; y0++) {
           const dd = Math.hypot(x0 + W / 2 - cx, y0 + H / 2 - cy);
           if (dd >= bd) continue;
           let ok = true;
@@ -215,6 +405,11 @@ function placeLandmarks() {
             }
           }
           if (!rd) continue;
+          if (dock) {
+            let wet = 0;
+            for (let i = -1; i <= W; i++) for (let j = -1; j <= H; j++) if (ter(x0 + i, y0 + j) === 1) wet++;
+            if (!wet) continue;
+          }
           bd = dd;
           best = { x0, y0, w: W, h: H };
         }
@@ -228,7 +423,8 @@ function placeLandmarks() {
         m.cells.push([x, y]);
         LMKC.set(K(x, y), { m, i, j });
         was.set(K(x, y), TR[K(x, y)]);
-        TR[K(x, y)] = 0;
+        if (fill && !i) (m.wet = m.wet || new Set()).add(K(x, y));
+        TR[K(x, y)] = fill && !i ? 1 : 0;
       }
     LMK.push(m);
   }
@@ -243,287 +439,6 @@ function placeLandmarks() {
     }
   }
 }
-// 放大後的地標俯視圖（一格）
-function lmkDetail(L, px, py, c) {
-  const m = L.m,
-    i = L.i,
-    j = L.j,
-    hz = m.w >= m.h,
-    first = hz ? i === 0 : j === 0;
-  ctx.fillStyle = '#3a3833';
-  ctx.fillRect(px, py, c + 0.6, c + 0.6);
-  const own = m.base
-    ? baseDraw
-    : { polhq: polHqDraw, city: cityHallDraw, council: councilDraw }[/** @type {'city'} */ (m.k)];
-  if (own) {
-    own(m, i, j, px, py, c);
-    return;
-  }
-  if (m.k === 'lake') {
-    // 湖泊（澄碧湖、銀獅湖、荷池潭）：湖面、湖岸步道，中間一列是九曲橋
-    ctx.fillStyle = '#24402c';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    const e = c * 0.12,
-      l = i === 0 ? e : 0,
-      r = i === m.w - 1 ? e : 0,
-      t = j === 0 ? e : 0,
-      b = j === m.h - 1 ? e : 0;
-    ctx.fillStyle = '#16384e';
-    ctx.fillRect(px + l, py + t, c - l - r + 0.6, c - t - b + 0.6);
-    ctx.fillStyle = 'rgba(125,179,232,.16)';
-    ctx.fillRect(px + c * 0.2, py + c * 0.3, c * 0.3, Math.max(1, c * 0.04));
-    if (m.pag && i === 0 && j === 0) {
-      ctx.fillStyle = '#c8b48a';
-      ctx.fillRect(px + c * 0.6, py + c * 0.5, c * 0.4, Math.max(1, c * 0.05)); // 龍虎塔：湖面上兩座塔與九曲橋
-      for (const [q, cl] of /** @type {Array<[number,string]>} */ ([
-        [0.62, '#c84a3a'],
-        [0.82, '#e9a13b'],
-      ])) {
-        ctx.fillStyle = cl;
-        ctx.fillRect(px + c * q, py + c * 0.32, c * 0.12, c * 0.2);
-        ctx.fillStyle = '#4a3a2a';
-        ctx.fillRect(px + c * (q - 0.02), py + c * 0.3, c * 0.16, c * 0.04);
-      }
-    }
-    if (m.br && j === m.h >> 1) {
-      ctx.strokeStyle = '#c8b48a';
-      ctx.lineWidth = Math.max(1.5, c * 0.05);
-      ctx.beginPath();
-      for (let q = 0; q <= 4; q++) {
-        const xx = px + (c * q) / 4,
-          yy = py + c * (q % 2 ? 0.38 : 0.62);
-        q ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
-      }
-      ctx.stroke();
-    }
-    return;
-  }
-  if (m.k === 'amuse') {
-    // 遊樂園：摩天輪、雲霄飛車軌道、彩色遊樂設施
-    ctx.fillStyle = '#2e2a34';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    if (i === 0 && j === 0) {
-      const cx = px + c * 0.55,
-        cy = py + c * 0.55,
-        R = c * 0.36;
-      ctx.strokeStyle = '#d8d0e8';
-      ctx.lineWidth = Math.max(1, c * 0.03);
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, TAU);
-      ctx.stroke();
-      for (let q = 0; q < 8; q++) {
-        const a = (q * TAU) / 8;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-        ctx.stroke();
-        ctx.fillStyle = ['#e2564f', '#e9a13b', '#5dcaa5', '#7db3e8'][q % 4];
-        ctx.fillRect(cx + Math.cos(a) * R - c * 0.04, cy + Math.sin(a) * R - c * 0.04, c * 0.08, c * 0.08);
-      }
-    } else if ((i === 1 && j === 0) || (i === 0 && j === 1)) {
-      ctx.strokeStyle = '#e9a13b';
-      ctx.lineWidth = Math.max(1.5, c * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(px, py + c * 0.7);
-      ctx.bezierCurveTo(px + c * 0.3, py + c * 0.1, px + c * 0.6, py + c * 0.9, px + c, py + c * 0.3);
-      ctx.stroke();
-    } else {
-      for (let q = 0; q < 4; q++) {
-        ctx.fillStyle = ['#a04a8a', '#4a7aa8', '#c8a03a', '#3a8a6a'][q];
-        ctx.fillRect(px + c * (0.12 + 0.22 * q), py + c * (0.25 + 0.3 * (q % 2)), c * 0.16, c * 0.16);
-      }
-    }
-    return;
-  }
-  if (m.k === 't85' || m.k === 't50') {
-    // 超高層：塔樓量體（投影陰影）、屋頂停機坪
-    const big = m.k === 't85';
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.fillRect(px + c * 0.3, py + c * 0.3, c * 0.66, c * 0.66);
-    ctx.fillStyle = big ? '#8a8f98' : '#6f747c';
-    ctx.fillRect(px + c * 0.18, py + c * 0.12, c * 0.6, c * 0.66);
-    if (big) {
-      ctx.fillStyle = '#a8adb5';
-      ctx.fillRect(px + c * 0.3, py + c * 0.04, c * 0.36, c * 0.3);
-      ctx.fillStyle = '#c8a050';
-      ctx.fillRect(px + c * 0.44, py, c * 0.08, c * 0.12);
-    }
-    ctx.strokeStyle = '#e8c040';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    ctx.beginPath();
-    ctx.arc(px + c * 0.48, py + c * 0.5, c * 0.12, 0, TAU);
-    ctx.stroke();
-    ctx.fillStyle = '#e8c040';
-    ctx.font = '700 ' + Math.max(8, c * 0.14) + 'px ' + FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('H', px + c * 0.48, py + c * 0.5);
-  } else if (m.k === 'farm') {
-    // 農地工廠：鐵皮廠房、堆料、貨車
-    ctx.fillStyle = '#4d5a55';
-    ctx.fillRect(px + c * 0.06, py + c * 0.1, c * 0.7, c * 0.56);
-    ctx.strokeStyle = 'rgba(255,255,255,.12)';
-    ctx.lineWidth = 1;
-    for (let q = 1; q < 7; q++) {
-      ctx.beginPath();
-      ctx.moveTo(px + c * 0.06 + q * c * 0.1, py + c * 0.1);
-      ctx.lineTo(px + c * 0.06 + q * c * 0.1, py + c * 0.66);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#6a5a3a';
-    ctx.fillRect(px + c * 0.1, py + c * 0.72, c * 0.3, c * 0.18);
-    ctx.fillStyle = '#d8d6cc';
-    ctx.fillRect(px + c * 0.6, py + c * 0.74, c * 0.3, c * 0.12);
-  } else if (m.k === 'beach') {
-    // 海水浴場：沙灘、陽傘、救生台，臨海側有浪花
-    ctx.fillStyle = '#c8b280';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    const cols = ['#e05a3a', '#3a8ae0', '#e8c040'];
-    for (let q = 0; q < 3; q++) {
-      const ux = px + c * (0.25 + 0.25 * q),
-        uy = py + c * (0.3 + 0.2 * ((q + j) % 2));
-      ctx.fillStyle = cols[(q + j) % 3];
-      ctx.beginPath();
-      ctx.arc(ux, uy, c * 0.08, 0, TAU);
-      ctx.fill();
-    }
-    if (j === 1 || m.w * m.h === 1) {
-      ctx.fillStyle = '#d8d6cc';
-      ctx.fillRect(px + c * 0.7, py + c * 0.62, c * 0.1, c * 0.14);
-      ctx.fillStyle = '#c8332c';
-      ctx.fillRect(px + c * 0.68, py + c * 0.58, c * 0.14, c * 0.05);
-    }
-    for (let d = 0; d < 4; d++) {
-      const nx = m.x0 + i + DIR[d][0],
-        ny = m.y0 + j + DIR[d][1];
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N || TR[K(nx, ny)] !== 1) continue;
-      ctx.strokeStyle = 'rgba(240,245,250,.7)';
-      ctx.lineWidth = Math.max(1, c * 0.04);
-      ctx.beginPath();
-      if (DIR[d][0]) {
-        const ex = px + (DIR[d][0] > 0 ? c : 0);
-        ctx.moveTo(ex, py);
-        ctx.lineTo(ex, py + c);
-      } else {
-        const ey = py + (DIR[d][1] > 0 ? c : 0);
-        ctx.moveTo(px, ey);
-        ctx.lineTo(px + c, ey);
-      }
-      ctx.stroke();
-    }
-  } else if (m.k === 'tra') {
-    // 地下化車站：站前廣場、玻璃天篷（下方為月台）、出入口
-    ctx.fillStyle = '#4a4842';
-    ctx.fillRect(px + c * 0.04, py + c * 0.04, c * 0.92, c * 0.92);
-    ctx.fillStyle = 'rgba(150,200,235,.35)';
-    ctx.beginPath();
-    ctx.ellipse(px + c * (first ? 0.7 : 0.3), py + c * 0.5, c * 0.42, c * 0.3, 0, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(220,235,245,.5)';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    ctx.stroke();
-    ctx.fillStyle = '#2a2c30';
-    for (let q = 0; q < 2; q++) ctx.fillRect(px + c * (0.15 + q * 0.55), py + c * 0.82, c * 0.14, c * 0.1);
-    ctx.strokeStyle = 'rgba(255,255,255,.12)';
-    ctx.setLineDash([c * 0.06, c * 0.04]);
-    ctx.beginPath();
-    ctx.moveTo(px, py + c * 0.5);
-    ctx.lineTo(px + c, py + c * 0.5);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  } else if (m.k === 'hsr') {
-    // 高架車站：長條站體與月台雨棚
-    ctx.fillStyle = '#8a8a84';
-    ctx.fillRect(px, py + c * 0.2, c + 0.6, c * 0.6);
-    ctx.fillStyle = '#c8732c';
-    ctx.fillRect(px, py + c * 0.2, c + 0.6, c * 0.08);
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    for (let q = 0; q < 5; q++) ctx.fillRect(px + c * (0.06 + q * 0.19), py + c * 0.34, c * 0.12, c * 0.32);
-  } else if (m.k === 'dome') {
-    // 碩卵：橢圓屋頂（跨兩格）
-    const cx = hz ? px + (first ? c : 0) : px + c / 2,
-      cy = hz ? py + c / 2 : py + (first ? c : 0);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, c + 0.6, c + 0.6);
-    ctx.clip();
-    ctx.fillStyle = '#8a929c';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, hz ? c * 0.95 : c * 0.45, hz ? c * 0.45 : c * 0.95, 0, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.25)';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    for (let q = 1; q < 4; q++) {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, ((hz ? c * 0.95 : c * 0.45) * q) / 4, ((hz ? c * 0.45 : c * 0.95) * q) / 4, 0, 0, TAU);
-      ctx.stroke();
-    }
-    ctx.restore();
-  } else if (m.k === 'dept') {
-    // 百貨公司：大量體、屋頂設備、招牌
-    ctx.fillStyle = '#5a4a56';
-    ctx.fillRect(px + c * 0.04, py + c * 0.06, c * 0.92, c * 0.88);
-    ctx.fillStyle = '#7a6a76';
-    ctx.fillRect(px + c * 0.12, py + c * 0.14, c * 0.76, c * 0.6);
-    ctx.fillStyle = '#4a4a4e';
-    for (let q = 0; q < 3; q++) ctx.fillRect(px + c * (0.2 + q * 0.22), py + c * 0.24, c * 0.12, c * 0.12);
-    ctx.fillStyle = '#d8b050';
-    ctx.fillRect(px + c * 0.12, py + c * 0.8, c * 0.76, c * 0.06);
-  } else if (m.k === 'mart') {
-    // 量販店：大屋頂、屋頂停車場、賣場招牌
-    ctx.fillStyle = '#4a5a54';
-    ctx.fillRect(px + c * 0.04, py + c * 0.06, c * 0.92, c * 0.6);
-    ctx.fillStyle = '#e05a3a';
-    ctx.fillRect(px + c * 0.04, py + c * 0.06, c * 0.92, c * 0.06);
-    ctx.fillStyle = '#2c2b27';
-    ctx.fillRect(px + c * 0.04, py + c * 0.7, c * 0.92, c * 0.26);
-    ctx.fillStyle = 'rgba(255,255,255,.4)';
-    for (let q = 0; q < 6; q++) ctx.fillRect(px + c * (0.08 + q * 0.15), py + c * 0.72, Math.max(1, c * 0.01), c * 0.1);
-  } else if (m.k === 'edu') {
-    // 學校：ㄇ字形校舍＋操場跑道
-    if (first || m.w * m.h === 1) {
-      ctx.fillStyle = '#6a5a4a';
-      ctx.fillRect(px + c * 0.08, py + c * 0.08, c * 0.84, c * 0.2);
-      ctx.fillRect(px + c * 0.08, py + c * 0.08, c * 0.2, c * 0.7);
-      ctx.fillRect(px + c * 0.72, py + c * 0.08, c * 0.2, c * 0.7);
-      ctx.fillStyle = '#4a5a3a';
-      ctx.fillRect(px + c * 0.32, py + c * 0.34, c * 0.36, c * 0.56);
-      if (m.w * m.h === 1) {
-        ctx.strokeStyle = '#a85a42';
-        ctx.lineWidth = Math.max(1, c * 0.03);
-        ctx.strokeRect(px + c * 0.36, py + c * 0.42, c * 0.28, c * 0.42);
-      }
-    } else {
-      ctx.fillStyle = '#3d5a32';
-      ctx.fillRect(px + c * 0.04, py + c * 0.04, c * 0.92, c * 0.92);
-      ctx.strokeStyle = '#a85a42';
-      ctx.lineWidth = Math.max(2, c * 0.06);
-      ctx.beginPath();
-      ctx.ellipse(px + c * 0.5, py + c * 0.5, c * 0.36, c * 0.28, 0, 0, TAU);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(px + c * 0.49, py + c * 0.3, Math.max(1, c * 0.02), c * 0.4);
-    }
-  }
-}
-// 放大後的地標名稱（另一個繪製階段，避免被相鄰格蓋住）
-function lmkLabels(c, x0, x1, y0, y1) {
-  ctx.font = '600 11px ' + FONT;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const m of LMK) {
-    if (m.hid || m.x0 > x1 + 1 || m.x0 + m.w < x0 - 1 || m.y0 > y1 + 1 || m.y0 + m.h < y0 - 1) continue;
-    const lb = m.n + (m.sub ? '（' + m.sub + '）' : ''),
-      tw = ctx.measureText(lb).width + 10,
-      lx = (m.x0 + m.w / 2) * c,
-      ly = m.y0 * c + 6;
-    ctx.fillStyle = 'rgba(10,10,9,.78)';
-    rr(lx - tw / 2, ly - 8, tw, 16, 3);
-    ctx.fill();
-    ctx.fillStyle = '#eceae3';
-    ctx.fillText(lb, lx, ly + 0.5);
-  }
-}
 // 地標專屬案件：抽到的案類若適合某類地標，約三成機率改發生在該地標（地址寫地標名稱）；學校見 data/schools.js
 const LMK_KIND = {
   beach: ['drown', 'heat', 'faint', 'sport', 'mob'],
@@ -535,7 +450,18 @@ const LMK_KIND = {
   dome: ['crowd', 'mci', 'terror', 'heat', 'faint', 'sport', 'ems'],
   dept: ['deptfire', 'lift', 'crowd', 'faint', 'smoke'],
   mart: ['deptfire', 'lift', 'faint', 'choke', 'carfire'],
+  power: ['majorind', 'elec', 'electro', 'machine', 'fall', 'burn', 'chem'],
+  stad: ['crowd', 'mci', 'terror', 'heat', 'faint', 'sport', 'fireworks'],
+  hot: ['co', 'slide', 'heat', 'homefall', 'gas'],
+  zoo: ['animal', 'dogbite', 'snake', 'bee', 'heat'],
+  ferry: ['mob', 'drown', 'crowd', 'moto'],
+  light: ['fishing', 'mob'],
+  cga: ['mob', 'ship', 'drown', 'heat'],
+  budd: ['crowd', 'joss', 'heat', 'buscrash'],
+  mud: ['grassfire', 'stuck', 'gas'],
 };
+/** 抽到這類場所後真的在那裡成案的比例：地點偏遠或本來就少見的，多半還是發生在別的地方（學校見 EDU_P） */
+const LMK_P = { power: 0.5, hot: 0.4, zoo: 0.5, ferry: 0.6, light: 0.4, cga: 0.3, budd: 0.5, mud: 0.3 };
 /** 地址用的名稱：學校與量販店有好幾間，加上地區（鳳岡國小） */
 const lmkName = (m) => (m.sub ? m.n + '（' + m.sub + '）' : m.k === 'edu' || m.k === 'mart' ? m.near[0] + m.n : m.n);
 function lmkFor(k) {
@@ -546,8 +472,9 @@ function lmkFor(k) {
 }
 function lmkSpawn(k, force) {
   const m = (force || rng() < 0.35) && lmkFor(k);
-  if (!m || (m.k === 'edu' && !force && rng() >= EDU_P)) return null;
-  const cc = pick(m.cells),
+  const p = m && (m.k === 'edu' ? EDU_P : LMK_P[m.k]);
+  if (!m || (p && !force && rng() >= p)) return null;
+  const cc = pick(m.wet ? m.cells.filter((q) => !m.wet.has(K(q[0], q[1]))) : m.cells),
     aa = nbRoad(cc[0], cc[1]) || m.cells.map((q) => nbRoad(q[0], q[1])).find(Boolean);
   if (!aa) return null;
   LMK_NEXT = m;

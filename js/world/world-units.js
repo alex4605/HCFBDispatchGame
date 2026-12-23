@@ -581,7 +581,7 @@ function spreadStations() {
   const ok = (x, y) => {
     if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
     const k = K(x, y);
-    if (RD[k] || TR[k] === 1 || TR[k] === 2 || TR[k] === 3 || TR[k] === 4 || used.has(k)) return false;
+    if (RD[k] || TR[k] === 1 || TR[k] === 2 || TR[k] === 3 || TR[k] === 4 || held(x, y) || used.has(k)) return false;
     if (HOSP.some((h) => Math.abs(h.p[0] - x) < 4 && Math.abs(h.p[1] - y) < 4)) return false;
     for (let j = 0; j < 4; j++) {
       const r = cls(x + DIR[j][0], y + DIR[j][1]);

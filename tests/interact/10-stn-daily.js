@@ -169,12 +169,17 @@ const city91 = (() => {
     const save = S.t; news(); posts(); S.t = save;
     o.pure = JSON.stringify(S) === st;
     // 照明索：只有配備的車、路線上有濃煙才拉，煙散了仍留著，離開建物才收
-    let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'mfire' });
-    sendLv(inc, 2); reindex(); auto(inc);
-    let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
-    tacOpen(inc);
-    const B = inc.tac; let q = null;
-    for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
+    // 起火層與路線每件不同，不一定會走進濃煙：換一件火警再試，最多 6 件
+    let q = null, B = null;
+    for (let r = 0; r < 6 && !q; r++) {
+      let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'mfire' });
+      sendLv(inc, 2); reindex(); auto(inc);
+      let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
+      if (!S.inc.includes(inc)) continue;
+      tacOpen(inc);
+      B = inc.tac;
+      for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
+    }
     o.rope = !!q && carries(S.units.find((u) => u.id === q.u)).includes('照明索') && !B.sq.some((x) => x.code === '16' && tacRopeOn(B, x));
     if (q) {
       const smk = [];
