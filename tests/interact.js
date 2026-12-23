@@ -25,5 +25,6 @@ require('./interact/17-road-crash');
 require('./interact/18-hospital');
 require('./interact/19-road-motion');
 require('./interact/20-hosp-ward');
+require('./interact/21-hosp-social');
 
 summary();

@@ -992,6 +992,15 @@ interface GameState {
     meal?: Record<number, number>;
     tot: number;
   };
+  /** 局長走訪醫院（js/ui/hosp-act.js）：各院上次聽取回饋、請飲料、探視的日子；n 為今天請了幾間 */
+  hvisit?: {
+    day: number;
+    n: number;
+    crew: number;
+    hear: Record<number, number>;
+    tea: Record<number, number>;
+    pt: Record<number, number>;
+  };
   /** 局長任期與年度施政目標（js/sim/term.js） */
   term?: {
     n: number;
@@ -2218,7 +2227,7 @@ declare const OPINION: {
   collapsed: boolean;
   hist: Array<Record<string, any>>;
   viral?: Array<Record<string, any>>;
-  news?: Array<{ tag: string; lv: string; text: string }>;
+  news?: Array<{ tag: string; lv: string; text: string; hosp?: string; hospPost?: 1; hospBusyPost?: 1 }>;
   newsKey: string;
   feedKey: string;
   built: boolean;

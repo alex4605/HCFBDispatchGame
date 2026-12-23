@@ -1,4 +1,5 @@
 // 新聞跑馬燈：依目前熱度挑選頭條，並以日常新聞補滿
+import { opHospNews } from './hospital';
 import { opCityNews, opCompNews, opMournNews } from './city-life';
 import { opDispatchIssue, opDispatchIssueNews, opFollowUpNews, opWeeklyNews } from './feed';
 import { opHash, opShortAddr, opTimeOfDay } from './helpers';
@@ -132,7 +133,7 @@ export function opinionHeadlines(): OpHeadline[] {
   if (dpIss && fireItems.length < 3) fireItems.push(opDispatchIssueNews(dpIss));
   const maNews = opMutualAidNews(newsSlot);
   if (maNews && fireItems.length < 3) fireItems.push(maNews);
-  const hbNews = opHospBusyNews();
+  const hbNews = opHospBusyNews() || opHospNews(newsSlot, true);
   if (hbNews && fireItems.length < 3) fireItems.push(hbNews);
   const advNews = opEmsAdvNews();
   if (advNews && fireItems.length < 3) fireItems.push(advNews);
@@ -201,6 +202,7 @@ export function opinionHeadlines(): OpHeadline[] {
         opPickVolNews(st, newsSlot),
         mediaGood ? null : opLoreNews(newsSlot),
         mediaGood || newStn ? null : opCityNews(newsSlot),
+        mediaGood || newStn ? null : opHospNews(newsSlot, false),
         plItem,
       ].filter((x): x is OpHeadline => Boolean(x));
       if (posPool.length) {

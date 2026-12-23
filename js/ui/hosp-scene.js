@@ -143,20 +143,22 @@ function hospvRooms(G, P, E, hi, t, say) {
 
 /**
  * 對話：院內分前場、病床、專科空間三組，救護組員與院內人員一組；正在講電話時優先
- * @param {any} G @param {any} P @param {number} hi @param {number} t @param {any[]} spk 院內可以說話的人 @param {any[]} ems 交接中的組員 @param {any[]} calls 電話中的話
+ * @param {any} G @param {any} P @param {number} hi @param {number} t @param {any[]} spk 院內可以說話的人 @param {any[]} ems 交接中的組員 @param {any[]} revs 醫師交班後的短評 @param {any[]} calls 電話中的話
  * @param {{ psy: boolean, busy: boolean, crit: boolean }} o
  */
-function hospvTalk(G, P, hi, t, spk, ems, calls, o) {
+function hospvTalk(G, P, hi, t, spk, ems, revs, calls, o) {
   const { L, Q } = P,
     { g, m } = G,
     W = HOSPV_W * m,
     used = /** @type {any[]} */ ([]),
     draw = (/** @type {any} */ b) => talkDraw(g, b, W, 9, 7, used);
   for (const c of calls) draw(c);
+  for (const c of revs) draw(c);
   const mid = G.Y(Q.rows[0].y + 2.5),
     low = G.Y(P.rooms[0].y - 0.7),
     lines = (/** @type {string} */ tag) => hospEdLines(tag, o);
-  if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75)); // prettier-ignore
+  // 前場優先聊這間醫院的狀況與新聞
+  if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75, (tag) => hospHotLines(hi, tag, o))); // prettier-ignore
   draw(talkNow('edb' + hi, t + 3, spk.filter((x) => x.y >= mid && x.y < low), lines, 0.85)); // prettier-ignore
   draw(talkNow('edr' + hi, t + 6, spk.filter((x) => x.y >= low), lines, 0.7)); // prettier-ignore
   const e = ems.find((x) => hospEmsLines(x.k, x.crit, o.busy, o.psy).length);
@@ -218,14 +220,21 @@ function drawHospView() {
   // 交接中的組員
   const ems = [],
     near = [],
+    revs = /** @type {any[]} */ ([]),
     draws = [];
   for (const { u, a, s, p } of crews) {
+    if (s.k === 'clean') {
+      const v = hospReviewNow(G, { u, a, s, p }, null, L, Q, hi, t);
+      if (v) revs.push(v);
+    }
     if (s.k === 'arr' || s.k === 'clean') continue;
     const w = hospCrew(u, a, p, L, Q, s, t),
       q = w.man[0];
     draws.push(/** @type {const} */ ([u, w]));
     for (const x of w.man) near.push([x.x, x.y]);
-    if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x, y: q.y, k: s.k, crit: hospCrit(u) });
+    const v = hospReviewNow(G, { u, a, s, p }, w, L, Q, hi, t);
+    if (v) revs.push(v);
+    else if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x, y: q.y, k: s.k, crit: hospCrit(u) });
   }
   const docs = hospDocRunAt(P, hi);
   for (const v of docs) near.push([v.x, v.y]);
@@ -248,7 +257,9 @@ function drawHospView() {
     G.man(q[0], q[1], Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
     say(q, 'wait');
   });
-  hospvTalk(G, P, hi, t, spk, ems, hospCalls(G, P, hi, t, E, of.duty), {
+  const boss = hospBossDraw(G, L, Q, hi, t);
+  if (boss) revs.push(boss);
+  hospvTalk(G, P, hi, t, spk, ems, revs, hospCalls(G, P, hi, t, E, of.duty), {
     psy: Q.psy,
     busy: E.edPct >= 75,
     crit: crews.some((c) => c.s.k !== 'clean' && hospCrit(c.u)),

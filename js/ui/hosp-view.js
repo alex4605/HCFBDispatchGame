@@ -229,6 +229,7 @@ function hospViewHTML(hi) {
       : '') +
     (dc ? cell('Doctor Car', ['', '待命中', '出勤中', '出動中'][dc], dc === 1 ? '醫師、護理師各一' : '') : '') +
     '</div>';
+  o += hospActHTML(hi);
   if (U.here.length || U.way.length || U.med.length) {
     o += '<div class="hd mt">救護車</div><div class="stn-units">';
     for (const u of U.here) o += row(u, hospStage(u).s[2], 'on');

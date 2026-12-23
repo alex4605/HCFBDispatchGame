@@ -1,4 +1,5 @@
 // 網路即時評論：依目前熱度挑選貼文，並以日常閒聊補滿
+import { opHospComment } from './hospital';
 import { opCityComment, opCompComment, opMournComment } from './city-life';
 import { opDispatchIssue, opDispatchIssueComment, opWeeklyComment } from './feed';
 import { opHash, opPickUserForCat, opTimeOfDay } from './helpers';
@@ -92,7 +93,7 @@ export function opinionComments(slotOverride?: number): OpComment[] {
   const pioCard = opPioneerComment(st.active, slot, usedUsers);
   const maCard = opMutualAidComment(slot, usedUsers);
   const rareCard = opRareWorkComment(st.active, slot, usedUsers);
-  const hospCard = opHospBusyComment(slot, usedUsers);
+  const hospCard = opHospBusyComment(slot, usedUsers) || opHospComment(slot, true, usedUsers);
   const dpCmtIss = opDispatchIssue(OPINION, st.active);
   if (!st.severe) {
     if (dpCmtIss) fireCards.push(opDispatchIssueComment(dpCmtIss, slot, usedUsers));
@@ -197,6 +198,7 @@ export function opinionComments(slotOverride?: number): OpComment[] {
         opPlayerMoreComment(OPINION.hist, slot, usedUsers),
         mediaGoodCmt ? null : opLoreComment(slot, usedUsers),
         mediaGoodCmt || newStn ? null : opCityComment(slot, usedUsers),
+        mediaGoodCmt || newStn ? null : opHospComment(slot, false, usedUsers),
       ].filter((x): x is OpComment => Boolean(x));
       if (posPool.length) {
         fireCards.push(posPool[(slot + daySeed) % posPool.length]);

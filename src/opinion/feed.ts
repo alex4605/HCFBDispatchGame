@@ -351,6 +351,16 @@ export const OP_REPLY_POOLS = {
     '希望能把人力跟裝備補齊',
   ],
 
+  // 急診現況
+  hosp: [
+    '急診是看嚴重程度，不是先來先看',
+    '醫護辛苦了，真的',
+    '小感冒先去診所，把床留給需要的人',
+    '上次我也在那邊等很久，但重症真的馬上就處理',
+    '希望車上跟床上的人都平安',
+    '床位可以線上查就好了',
+  ],
+
   // 一般進行中／已結案案件直擊
   live: [
     '我也在附近，還在處理',
@@ -491,6 +501,10 @@ export function opPickReply(tgt: OpComment, activeIds: ReadonlySet<number>, seed
   }
   if (tgt.dispatchIssue || tgt.mood === 'neg') {
     const p = OP_REPLY_POOLS.critique;
+    return p[h % p.length];
+  }
+  if (tgt.hospPost) {
+    const p = OP_REPLY_POOLS.hosp;
     return p[h % p.length];
   }
   if (tgt.incId) {

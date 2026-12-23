@@ -101,6 +101,13 @@ function handleRosterUnitClick(D, b) {
     ui();
     return true;
   }
+  if (D.hospact) {
+    const [act, hi] = String(D.hospact).split(':');
+    hospAct(act, +hi);
+    dirty();
+    ui();
+    return true;
+  }
   if (D.stnv) {
     const [act, si, arg] = String(D.stnv).split(':');
     stnAct(act, +si, arg);

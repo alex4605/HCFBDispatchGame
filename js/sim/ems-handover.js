@@ -60,6 +60,7 @@ function emsHandoverWait(u) {
   const T = Math.max(4, Math.round(base * f)) + down;
   hospHandStart(u, T, base * (f - 1), down);
   hospAdmit(u, hi, T);
+  hospReviewMark(u, hi);
   return T;
 }
 

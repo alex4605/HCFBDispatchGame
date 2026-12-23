@@ -401,6 +401,7 @@ function reset(seed) {
     sdayName: (k, lv) => sdayName(k, lv),
     roadNameAt: (x, y, onHw) => roadNameAt(x, y, onHw),
     trafficHudSummary: () => trafficHudSummary(),
+    hospState: () => hospPublicState(),
     size: () => {
       size();
     },

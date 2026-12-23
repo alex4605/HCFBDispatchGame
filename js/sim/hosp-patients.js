@@ -101,6 +101,7 @@ function hospBoard(u, inc, first, carry) {
     const pm = inc.pm || {};
     u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d), ecg: hospEcg(inc, d) }]; // prettier-ignore
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
+  if (u.hpt) HOSP_BRIEF.set(u.hpt, inc);
 }
 
 /** 車上有沒有危急病人；沒有紀錄（演訓、舊存檔）時看舊的專科處置註記 @param {any} u */

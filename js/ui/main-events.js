@@ -92,6 +92,7 @@ const MAIN_CLICK = [
   'dtab',
   'stnhq',
   'hospv',
+  'hospact',
   'rf',
   'ru',
   'ruc',
