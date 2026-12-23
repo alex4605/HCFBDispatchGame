@@ -170,52 +170,25 @@ function trainStep() {
   }
   const B = inc.tac,
     L = TRAIN_LV[TRAIN.lv - 1];
-  // 歷史性案件教學關（第十關）：首幀將前後棟初始兵力平衡編組，並把 3 輛增援車置於待命集結區供總指揮演練調派
-  if (L.histTrain && L.stageN && inc.hist && !inc.hist.trStgInit && inc.tacS && inc.tacS.length >= 2) {
-    const trUs = S.units.filter((u) => u.inc === inc.id && u.st === 'work' && u.trainee);
-    if (trUs.length >= L.units.length) {
+  // 歷史性案件教學關（第十關）：宣告後把 3 輛增援車調到待命集結區，供總指揮演練分派
+  if (L.histTrain && L.stageN && inc.hist && !inc.hist.trStgInit) {
+    const cand = tacSecRaw(inc).filter((u) => u.trainee && !tacHistCanRecall(inc, u)),
+      pickN = ['95', '71', '91', '71', '91', '11'],
+      stg = [];
+    for (const c of pickN) {
+      const u = stg.length < L.stageN && cand.find((x) => x.code === c && !stg.includes(x));
+      if (u) stg.push(u);
+    }
+    for (const u of stg) tacHistRecallToStage(inc, u.id);
+    if (stg.length) {
       inc.hist.trStgInit = 1;
-      const byCode = (c) => trUs.filter((u) => u.code === c);
-      const p11 = byCode('11'),
-        r71 = byCode('71'),
-        a91 = byCode('91'),
-        b95 = byCode('95'),
-        cmdU = byCode('指');
-      if (cmdU[0]) cmdU[0].tsec = 0;
-      if (p11[0]) p11[0].tsec = 0;
-      if (p11[1]) p11[1].tsec = 1;
-      if (r71[0]) r71[0].tsec = 0;
-      if (r71[1]) r71[1].tsec = 1;
-      if (a91[0]) a91[0].tsec = 0;
-      if (a91[1]) a91[1].tsec = 1;
-      const toStage = [r71[2], a91[2], b95[0]].filter(Boolean);
-      for (const u of toStage) {
-        u.tsec = -1;
-        u.tsecT = 0;
-      }
-      const prevTac = inc.tac;
-      const prevCur = tacSecCur;
-      for (let i = 0; i < inc.tacS.length; i++) {
-        tacSecCur = i;
-        inc.tac = inc.tacS[i];
-        try {
-          tacSync(inc);
-        } finally {
-          tacSecCur = prevCur;
-        }
-      }
-      inc.tac = prevTac;
-      tacHistScanEsc(inc);
       radio(
         inc,
         '演習管制官',
-        '【歷史性案件演習開始】前棟／後棟分區各有先遣組並由分區 AI 代理，另有 ' +
-          toStage.length +
-          ' 輛增援車（' +
-          toStage.map((u) => u.cs).join('、') +
-          '）已於待命集結區報到，請總指揮先規劃後送路線並分派增援！',
+        '【歷史性案件演習】增援車 ' +
+          stg.map((u) => u.cs).join('、') +
+          ' 已在待命集結區報到，請總指揮先規劃後送路線，再把他們分派到兩個分區！',
       );
-      tTopH = tSideH = tBotH = '';
       if (TAC.open) tacUI();
     }
   }
@@ -378,14 +351,14 @@ function trainCoach(inc, B) {
     if (p) return '① ' + p;
     if (tacBarMouse() && TAC.ord !== 'attack')
       return '② 右鍵點畫面中冒火的房間，選最上面的「入室攻擊」：小組會拉水線進屋壓制火勢。';
-    if (TAC.ord !== 'attack') return '② 在指令列按「入室攻擊」（快捷鍵 A）。';
+    if (TAC.ord !== 'attack') return '② 在指令列按「入室攻擊」（快捷鍵 G）。';
     return '③ 點畫面中冒火的房間：小組會拉水線進屋壓制火勢。';
   }
   if (!B.trSrch) {
     const p = pick('resc', '救助組');
     if (p) return '④ 很好，水線已進攻。接著' + p;
     if (tacBarMouse() && TAC.ord !== 'search') return '⑤ 右鍵點有門的房間，選「初期搜索」；搜完會自動往同層下一間找。';
-    if (TAC.ord !== 'search') return '⑤ 按「初期搜索」（快捷鍵 S）。';
+    if (TAC.ord !== 'search') return '⑤ 按「初期搜索」（快捷鍵 T）。';
     return '⑥ 點有門的房間開始搜索；搜完會自動往同層下一間找。';
   }
   if (B.vtot > 0 && B.resc < B.vtot)
@@ -405,7 +378,7 @@ function trainGoalsHTML(inc, hist) {
     fold = hist ? 0 : TRAIN.gFold;
   if (hist && !TRAIN.hOpen)
     return (
-      '<div class="note" style="background:#1f3346;color:#d6e6f6;padding:5px 8px"><b>🎓 ' +
+      '<div class="note" style="background:#1f3346;color:#d6e6f6;padding:5px 8px;display:flow-root"><b>🎓 ' +
       esc(L.n) +
       '</b> <span class="mono">' +
       L.goals.map((g) => (g[1](inc, B) ? '●' : '○')).join('') +

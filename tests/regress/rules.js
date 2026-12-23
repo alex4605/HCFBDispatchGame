@@ -278,10 +278,11 @@ module.exports = async (b) => {
     r.tacBugAndHist,
   );
   ok(
-    '歷史性案件 Phase 1+2+3（總覽、集結區、分區 AI/Take Over、上風設站、後送道、遺體暫置、輜重、風向突變、記者會、戰區 AAR 與局本部啟動）',
+    '歷史性案件 Phase 1+2+3（總覽、集結區、分區 AI/Take Over、上風設站、後送道、遺體暫置、風向突變、記者會、戰區 AAR 與局本部啟動）',
     r.tacBugAndHist.histRes.ok === 1 &&
       r.tacBugAndHist.histRes.openView === 'ov' &&
-      r.tacBugAndHist.histRes.defAi0 &&
+      r.tacBugAndHist.histRes.plain &&
+      r.tacBugAndHist.histRes.mine0 &&
       r.tacBugAndHist.histRes.defAi1 &&
       r.tacBugAndHist.histRes.stagedNew &&
       r.tacBugAndHist.histRes.ovHits &&
@@ -300,10 +301,6 @@ module.exports = async (b) => {
       r.tacBugAndHist.histRes.morgOpenOk &&
       r.tacBugAndHist.histRes.morgIcsHist &&
       r.tacBugAndHist.histRes.morgDrawOk &&
-      r.tacBugAndHist.histRes.airDrop &&
-      r.tacBugAndHist.histRes.medDrop &&
-      r.tacBugAndHist.histRes.supReqOk &&
-      r.tacBugAndHist.histRes.supFullOk &&
       r.tacBugAndHist.histRes.siteTabOk &&
       r.tacBugAndHist.histRes.detailHistBtn &&
       r.tacBugAndHist.histRes.shiftOk &&

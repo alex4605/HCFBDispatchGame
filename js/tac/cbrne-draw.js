@@ -71,8 +71,8 @@ function tacDeconGeom(G, B) {
     h = hz ? 34 : 92;
   const rawX = mid[0] + dv[0] * pad + (hz ? G.bw * 0.26 : 0),
     rawY = mid[1] + dv[1] * pad + (hz ? 0 : G.bh * 0.26);
-  const x = Math.max(w / 2 + 14, Math.min((typeof tW === 'number' ? tW : 900) - w / 2 - 14, rawX));
-  const y = Math.max(h / 2 + 18, Math.min((typeof tH === 'number' ? tH : 600) - h / 2 - 22, rawY));
+  const x = Math.max(w / 2 + 14, Math.min((TAC.pl ? TAC.pl.w : tW) - w / 2 - 14, rawX));
+  const y = Math.max(h / 2 + 18, Math.min((TAC.pl ? TAC.pl.h : tH) - h / 2 - 22, rawY));
   // 熱端入口（面向建物側／偏向大門）與排隊方向、潔淨端與操作員位置
   const entX = hz ? x - w / 2 - 6 : x,
     entY = hz ? y : y - h / 2 - 6;

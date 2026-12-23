@@ -313,6 +313,10 @@ document.addEventListener('keydown', (e) => {
   const inc = findInc(TAC.id);
   if (!inc) return;
   const k = e.key.toLowerCase();
+  if (tacCamKey(e)) {
+    tacMenuClose();
+    return;
+  }
   if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
     if (roeOn) {
@@ -347,8 +351,8 @@ document.addEventListener('keydown', (e) => {
       if (inc.hist.view === 'ov') tacHistInspect(inc, 0);
       else if (inc.tacS && (inc.tacA || 0) + 1 < Bs.length) tacSecSwitch(inc, (inc.tacA || 0) + 1);
       else tacHistOpenOverview(inc);
-    } else if (k === 'tab' && !e.shiftKey && inc.tacS && inc.tacS.length > 1) {
-      const next = ((inc.tacA || 0) + 1) % inc.tacS.length;
+    } else if (k === 'tab' && !e.shiftKey && tacSecKnownN(inc) > 1) {
+      const next = ((inc.tacA || 0) + 1) % tacSecKnownN(inc);
       tacSecSwitch(inc, next);
     } else {
       const idle = inc.tac.sq.filter((q) => (q.task === 'idle' || q.task === 'hold') && !q.down && !q.gone);

@@ -56,6 +56,7 @@ function sizeTac() {
   tH = Math.floor(ch / TAC_UIS);
   tcv.style.width = cw + 'px';
   tcv.style.height = ch + 'px';
+  tacZoomBtn.style.right = Math.round(r.right - tcv.getBoundingClientRect().right) + 8 + 'px';
   tcv.width = Math.round(cw * dpr);
   tcv.height = Math.round(ch * dpr);
   tctx.setTransform(dpr * TAC_UIS, 0, 0, dpr * TAC_UIS, 0, 0);
@@ -88,11 +89,10 @@ function tacOpen(inc) {
   TAC.road = false;
   TAC.rv = null;
   TAC.vz = null;
+  TAC.pl = null;
+  tacPanKeys.clear();
   stratT = 0;
   inc.tac.played = 1;
-  if (tacIsHistoric(inc, inc.tac)) {
-    tacHistOpen(inc);
-  }
   const tacEl = document.getElementById('tac');
   tacEl.hidden = false;
   tacEl.dataset.mpane = '';
@@ -102,7 +102,7 @@ function tacOpen(inc) {
   if (!(TRAIN.inc === inc.id)) secLoreTacFirst();
   sizeTac();
 }
-// 底部面板或視窗大小改變時，重算畫布大小
+// 面板或視窗大小改變：只改看得到的範圍，地圖不重排（見 tac-cam.js）
 if (window.ResizeObserver)
   new ResizeObserver(() => {
     if (!TAC.open) return;

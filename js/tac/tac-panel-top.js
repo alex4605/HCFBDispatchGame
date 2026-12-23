@@ -20,7 +20,7 @@ function tacTopHTML(inc) {
       : '');
   return (
     '<b class="tt">' +
-    (inc.drill ? '🪖 演習指揮' : tacIsHistoric(inc, B) ? '🏛 歷史性案件' : '⚔ 戰術指揮') +
+    (inc.drill ? '🪖 演習指揮' : inc.hist ? '🏛 歷史性案件' : '⚔ 戰術指揮') +
     '</b>' +
     '<span class="tadr" title="' +
     esc((inc.nm || KIND[inc.k].n) + ' · ' + inc.addr) +

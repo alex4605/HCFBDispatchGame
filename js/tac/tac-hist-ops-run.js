@@ -2,8 +2,8 @@
 // 由 tac-hist-ops.js 拆出：載入順序緊接在 tac-hist-ops.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
-// ===== 降落場（Landing Zone / Helipad）：重症空中後送 & 緊急空投補給 =====
-function tacHistLzCall(inc, mode) {
+// ===== 降落場（Landing Zone / Helipad）：重症空中後送 =====
+function tacHistLzCall(inc) {
   const H = tacHistEnsure(inc);
   if (!H || !H.lz) return false;
   const lzSp = tacHistLiveOf(inc, 'lz');
@@ -20,49 +20,40 @@ function tacHistLzCall(inc, mode) {
   }
   const heli = H.lz.heli;
   if (heli.st !== 'idle') {
-    msg = '空勤直升機正在執行任務中（' + (heli.mode === 'airlift' ? '空中後送' : '空運補給') + '）';
+    msg = '空勤直升機正在執行任務中';
     return false;
   }
   if (heli.cd > 0) {
     msg = '空勤直升機航程整備冷卻中（剩 ' + Math.ceil(heli.cd) + ' 秒）';
     return false;
   }
-  if (mode === 'airlift') {
-    const cand = H.med.queue
-      .filter((p) => !(p.cont > 0))
-      .sort((a, b) => TAC_SEVP[a.sev] - TAC_SEVP[b.sev] || (b.pri || 0) - (a.pri || 0) || a.hp - b.hp)[0];
-    if (!cand) {
-      msg = '醫療站目前無可空運之待送傷患';
-      return false;
-    }
-    heli.st = 'inbound';
-    heli.p = 0;
-    heli.mode = 'airlift';
-    heli.pid = cand.id;
-    msg = '🚁 已申請空勤直升機降落，執行傷患 #' + cand.id + '（' + TAC_SEVN[cand.sev] + '）重症空中後送';
-    radio(
-      inc,
-      '降落場',
-      '降落場已淨空，空勤直升機預計數秒內進場，準備空中後送傷患 #' + cand.id + '（不受地面塞車影響）！',
-    );
-  } else {
-    heli.st = 'inbound';
-    heli.p = 0;
-    heli.mode = 'supply';
-    heli.pid = null;
-    msg = '🚁 已呼叫空運緊急輜重補給直飛降落場';
-    radio(inc, '降落場', '空運緊急補給直升機進場中，將攜帶高壓氣瓶、大傷血漿耗材與飲水空投至降落場。');
+  const cand = H.med.queue
+    .filter((p) => !(p.cont > 0))
+    .sort((a, b) => TAC_SEVP[a.sev] - TAC_SEVP[b.sev] || (b.pri || 0) - (a.pri || 0) || a.hp - b.hp)[0];
+  if (!cand) {
+    msg = '醫療站目前無可空運之待送傷患';
+    return false;
   }
+  heli.st = 'inbound';
+  heli.p = 0;
+  heli.mode = 'airlift';
+  heli.pid = cand.id;
+  msg = '🚁 已申請空勤直升機降落，執行傷患 #' + cand.id + '（' + TAC_SEVN[cand.sev] + '）重症空中後送';
+  radio(
+    inc,
+    '降落場',
+    '降落場已淨空，空勤直升機預計數秒內進場，準備空中後送傷患 #' + cand.id + '（不受地面塞車影響）！',
+  );
   tSideH = '';
   return true;
 }
 
-// ===== 待命集結區志工集結與指派（搬運／醫療／照護／家屬） =====
+// ===== 待命集結區志工集結與指派（醫療／照護／家屬） =====
 function tacHistVolAssign(inc, role, delta) {
   const H = tacHistEnsure(inc);
   if (!H || !H.vol || !H.vol.asg || !(role in H.vol.asg)) return false;
   const V = H.vol;
-  const roleNm = { haul: '輜重搬運', med: '醫療輔助', rehab: '照護補水', family: '家屬接待' };
+  const roleNm = { med: '醫療輔助', rehab: '照護補水', family: '家屬接待' };
   if (delta > 0) {
     if (V.pool <= 0) {
       msg = '集結區目前沒有可指派的待命志工';
@@ -93,7 +84,6 @@ function tacHistChatterStep(inc, dt, activePlayer) {
   const M = H.med;
   const R = H.routes;
   const Bs = tacHistBoards(inc);
-  const ld = tacHistLogiDist(inc);
 
   if (M && M.intake.length > 0) {
     lines.push(['二次檢傷官', '醫療站入口接收作業區送出傷患 ' + M.intake.length + ' 名，正進行二次檢傷分流。']);
@@ -111,14 +101,6 @@ function tacHistChatterStep(inc, dt, activePlayer) {
         : a.st === 'load'
           ? '已停靠醫療站裝載車道，正配合後送官上擔架。'
           : '正沿進場車道接近醫療站，請交管協助淨空路口。',
-    ]);
-  }
-  if (ld && ld.airSp) {
-    lines.push([
-      '輜重組',
-      ld.warnFar
-        ? '氣瓶暨輜重區距部分站點較遠，推車搬運耗時增加，建議調整位置或增派搬運志工。'
-        : '輜重推車正穩定往返醫療站、照護區與作業區補充氣瓶與耗材。',
     ]);
   }
   if (H.family) {
@@ -207,8 +189,6 @@ function tacHistOpsStep(inc, dt, activePlayer) {
   const H = tacHistEnsure(inc);
   const E = tacHistEvEnsure(inc);
   if (!H || !E) return;
-  const L = H.logi;
-  if (L && (L.air <= 0 || L.med <= 0 || L.rehab <= 0)) E.dryAny = 1;
   E.downWarnN = Math.max(E.downWarnN || 0, Object.keys(H.windWarn || {}).length);
   tacHistScanEsc(inc);
   if (dt <= 0) return;
@@ -343,28 +323,19 @@ function tacHistOpsStep(inc, dt, activePlayer) {
     } else if (heli.st === 'landed') {
       heli.p = Math.min(1, heli.p + dt * 0.28);
       if (heli.p >= 1) {
-        if (heli.mode === 'airlift') {
-          const idx = H.med.queue.findIndex((p) => p.id === heli.pid);
-          const pat = idx >= 0 ? H.med.queue.splice(idx, 1)[0] : H.med.queue.shift();
-          if (pat) {
-            if (pat.pairId) for (const x of H.med.queue) if (x.pairId === pat.pairId) x.pairId = 0;
-            const oB = Bs[pat.secIdx] || Bs[0];
-            if (oB) oB.tx = (oB.tx || 0) + 1;
-            H.med.txTotal++;
-            heli.airliftN++;
-            radio(
-              inc,
-              '空勤直升機',
-              '傷患 #' + pat.id + '（' + TAC_SEVN[pat.sev] + '）已登機起飛，直飛醫學中心創傷病房！',
-            );
-          }
-        } else if (heli.mode === 'supply') {
-          L.air = 100;
-          L.med = 100;
-          L.rehab = 100;
-          L.warnA = L.warnM = L.warnR = 0;
-          heli.supplyN++;
-          radio(inc, '空勤直升機', '緊急空運輜重物資已於降落場卸載完成，全戰區氣瓶／醫療／飲水補滿至 100%！');
+        const idx = H.med.queue.findIndex((p) => p.id === heli.pid);
+        const pat = idx >= 0 ? H.med.queue.splice(idx, 1)[0] : H.med.queue.shift();
+        if (pat) {
+          if (pat.pairId) for (const x of H.med.queue) if (x.pairId === pat.pairId) x.pairId = 0;
+          const oB = Bs[pat.secIdx] || Bs[0];
+          if (oB) oB.tx = (oB.tx || 0) + 1;
+          H.med.txTotal++;
+          heli.airliftN++;
+          radio(
+            inc,
+            '空勤直升機',
+            '傷患 #' + pat.id + '（' + TAC_SEVN[pat.sev] + '）已登機起飛，直飛醫學中心創傷病房！',
+          );
         }
         heli.st = 'outbound';
         heli.p = 0;
@@ -520,16 +491,11 @@ function tacHistReport(inc, B, sc, notes) {
     hs += 4;
     notes.push('✓ 開設家屬等候區妥善引導查核名單，避免家屬湧入醫療站');
   }
-  if (H.lz && H.lz.heli && (H.lz.heli.airliftN > 0 || H.lz.heli.supplyN > 0)) {
+  if (H.lz && H.lz.heli && H.lz.heli.airliftN > 0) {
     hs += 4;
-    notes.push('✓ 善用降落場空勤支援（空運後送 ' + H.lz.heli.airliftN + ' 人／空投 ' + H.lz.heli.supplyN + ' 次）');
+    notes.push('✓ 善用降落場空勤支援（空運後送 ' + H.lz.heli.airliftN + ' 人）');
   }
-  if (E.dryAny) {
-    hs -= 8;
-    notes.push('戰區輜重曾耗盡歸零，影響前線換瓶或穩傷效率');
-  } else {
-    hs += 5;
-  }
+  hs += 5;
   if (E.pressGood) hs += 5;
   sc.hist = Math.max(0, Math.min(100, Math.round(hs)));
 
@@ -541,7 +507,6 @@ function tacHistReport(inc, B, sc, notes) {
       ['戰區分區／親自接管', Bs.length + ' 區（接管 ' + takeN + ' 區）'],
       ['全區總救出／送醫', totResc + ' / ' + totTx + (totLost ? '（罹難 ' + totLost + '）' : '')],
       ['引導後送路線', H.evacSide ? TAC_SDN[H.evacSide] + '側' + (sepEvac ? '（獨立分流）' : '（同側）') : '未指定'],
-      ['戰區輜重補給', (H.logi.calls || 0) + ' 次' + (E.dryAny ? '（曾斷鏈）' : '（穩定）')],
     ],
   };
 }

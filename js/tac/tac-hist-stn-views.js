@@ -3,15 +3,12 @@
 
 /** 站點視圖：icp 站 */
 function tacHistStnIcp(g, W, H, inc, T, X) {
-  const { sp, hdrH, botAreaY, Mm, Bs, VS } = X;
-  // ===== 指揮站（ICP）依室內會議室 vs 露天指揮帳篷做 2D 差分 =====
-  // 實體設施（真實比例）＋站務資訊面板（固定字級）
-  const P0 = tacHistPanelRect(W, hdrH, botAreaY, 560, 340);
+  const { Mm, Bs, VS } = X;
   {
     const wmF = tacHistFitW(16, VS),
       wpx = Mm(wmF),
       hpx = (wpx * 54) / 84;
-    const [mx, my] = tacHistModPos(VS, P0, wpx, hpx);
+    const [mx, my] = tacHistModPos(VS, hpx);
     tacHistDrawModule(g, 'icp', mx, my, wmF, T, Bs[0]);
     const cvP = tacSecRaw(inc).find((u) => u.st === 'work' && (u.code === '41' || u.code === '指'));
     if (cvP) {
@@ -29,120 +26,6 @@ function tacHistStnIcp(g, W, H, inc, T, X) {
       g.fillText(cvP.cs, vx, my + d[0] / 2 + 3);
     }
   }
-  const P1 = tacHistDrawPanelBg(g, P0, '🚩 指揮站站務板（戰區狀態與幕僚編組）');
-  const ax = P1.x,
-    ay = P1.y,
-    aw = P1.w,
-    ah = P1.h;
-  const cx = ax + aw * 0.48,
-    cy = ay + ah * 0.52;
-  const tentW = Math.min(aw * 0.62, 340),
-    tentH = Math.min(ah * 0.58, 220);
-
-  g.save();
-  if (sp.indoor) {
-    // 室內會議室隔間與白板牆
-    g.fillStyle = 'rgba(30,41,59,.68)';
-    scRR(g, cx - tentW / 2, cy - tentH / 2, tentW, tentH, 6);
-    g.fill();
-    g.strokeStyle = '#7dd3fc';
-    g.lineWidth = 2.4;
-    g.stroke();
-    g.fillStyle = '#e2e8f0';
-    g.fillRect(cx - tentW * 0.3, cy - tentH / 2 + 4, tentW * 0.6, 5);
-  } else {
-    // 戶外指揮帳篷（帶四隅營繩柱）
-    g.fillStyle = 'rgba(14,116,144,.22)';
-    scRR(g, cx - tentW / 2, cy - tentH / 2, tentW, tentH, 10);
-    g.fill();
-    g.strokeStyle = '#38bdf8';
-    g.lineWidth = 2;
-    g.stroke();
-  }
-
-  const tbW = tentW * 0.56,
-    tbH = tentH * 0.46;
-  g.fillStyle = '#142030';
-  scRR(g, cx - tbW / 2, cy - tbH / 2, tbW, tbH, 6);
-  g.fill();
-  g.strokeStyle = 'rgba(56,189,248,.65)';
-  g.lineWidth = 1.4;
-  g.stroke();
-
-  const mW = tbW - 24,
-    mH = tbH - 22;
-  g.fillStyle = '#0c141d';
-  g.fillRect(cx - mW / 2, cy - mH / 2, mW, mH);
-  Bs.forEach((B, i) => {
-    const sw = mW / Math.max(1, Bs.length) - 4;
-    const sx = cx - mW / 2 + 2 + i * (sw + 4);
-    const fire = tacSecFire(B) >= 0.04;
-    g.fillStyle = B.done ? 'rgba(16,185,129,.35)' : fire ? 'rgba(239,68,68,.38)' : 'rgba(56,189,248,.25)';
-    g.fillRect(sx, cy - mH / 2 + 4, sw, mH - 8);
-    g.fillStyle = '#f8fafc';
-    g.font = '700 10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(String.fromCharCode(65 + i) + '區', sx + sw / 2, cy);
-  });
-
-  tacHistDrawPerson2D(g, cx, cy - tbH / 2 - 16, '#f59e0b', '#fef08a', Math.PI / 2);
-  g.fillStyle = '#fde68a';
-  g.font = '700 10.5px ' + FONT;
-  g.textAlign = 'center';
-  g.fillText('總指揮官', cx, cy - tbH / 2 - 30);
-
-  const roles = [
-    { rk: 'safety', rnm: '安全官', rx: cx - tbW / 2 - 38, ry: cy - 26, rcol: '#facc15' },
-    { rk: 'water', rnm: '水源組長', rx: cx - tbW / 2 - 38, ry: cy + 28, rcol: '#38bdf8' },
-    { rk: 'search', rnm: '搜索組長', rx: cx + tbW / 2 + 38, ry: cy - 26, rcol: '#fb923c' },
-    { rk: 'ems', rnm: '救護組長', rx: cx + tbW / 2 + 38, ry: cy + 28, rcol: '#34d399' },
-  ];
-  for (const { rk, rnm, rx, ry, rcol } of roles) {
-    const on = Bs.some((B) => B.role && B.role[rk]);
-    g.fillStyle = on ? 'rgba(30,58,74,.92)' : 'rgba(15,23,42,.72)';
-    scRR(g, rx - 30, ry - 20, 60, 40, 6);
-    g.fill();
-    g.strokeStyle = on ? rcol : 'rgba(148,163,184,.38)';
-    g.lineWidth = on ? 1.8 : 1;
-    if (!on) g.setLineDash([4, 3]);
-    g.stroke();
-    g.setLineDash([]);
-    if (on) tacHistDrawPerson2D(g, rx, ry - 5, '#1e3a5f', rcol, rx < cx ? 0 : Math.PI);
-    g.fillStyle = on ? '#f8fafc' : '#94a3b8';
-    g.font = '600 9.5px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(on ? rnm : '+ ' + rnm, rx, ry + 11);
-    TAC.hits.push({ t: 'hstn_role', role: rk, x: rx - 30, y: ry - 20, w: 60, h: 40 });
-  }
-
-  // 移動發電機與無線電中繼天線（帶訊號波紋）
-  const genX = ax + 34,
-    genY = ay + ah - 32;
-  g.fillStyle = '#b45309';
-  scRR(g, genX - 14, genY - 9, 28, 18, 3);
-  g.fill();
-  g.strokeStyle = '#fbbf24';
-  g.lineWidth = 1;
-  g.stroke();
-  g.fillStyle = '#fde68a';
-  g.font = '700 8px ' + FONT;
-  g.textAlign = 'center';
-  g.fillText('⚡發電', genX, genY);
-  const antX = ax + 34,
-    antY = ay + 48;
-  const rfR = 8 + ((T * 14) % 16);
-  g.strokeStyle = 'rgba(56,189,248,' + (0.45 * (1 - (rfR - 8) / 16)).toFixed(2) + ')';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.arc(antX, antY, rfR, 0, TAU);
-  g.stroke();
-  g.fillStyle = '#38bdf8';
-  g.beginPath();
-  g.arc(antX, antY, 3.5, 0, TAU);
-  g.fill();
-  g.restore();
 }
 
 /** 站點視圖：treat 站 */
@@ -365,162 +248,19 @@ function tacHistStnTreat(g, W, H, inc, T, X) {
     zoneTop + 58 + showAmbs.length * 16 + 4,
     bayW - 8,
   );
-  // 醫材補給推車搬運志工於底部通道往返
-  if ((HS.vol && HS.vol.asg && HS.vol.asg.haul > 0) || (HS.logi && HS.logi.med > 20)) {
-    const cyc = (T * 0.22) % 2;
-    const back = cyc >= 1;
-    const f = back ? 2 - cyc : cyc;
-    const vx = midX + 20 + f * Math.max(40, midW - 40);
-    const vy = ay + ah - 11;
-    tacHistDrawHaulVolunteer(g, vx, vy, back ? Math.PI : 0, 'med', back, false, T, 1.3);
-  }
   g.restore();
 }
 
 /** 站點視圖：rehab 站 */
 function tacHistStnRehab(g, W, H, inc, T, X) {
-  const { HS, sp, hdrH, botAreaY, Mm, Bs, VS } = X;
-  // ===== 後勤照護區（依場地 shop / hall / park / outdoor 差分設施＋人員編組進出動畫） =====
-  // 實體設施（真實比例）＋站務資訊面板（固定字級）
-  const P0 = tacHistPanelRect(W, hdrH, botAreaY, 520, 330);
+  const { Mm, Bs, VS } = X;
   {
     const wmF = tacHistFitW(16, VS),
       wpx = Mm(wmF),
       hpx = (wpx * 54) / 84;
-    const [mx, my] = tacHistModPos(VS, P0, wpx, hpx);
+    const [mx, my] = tacHistModPos(VS, hpx);
     tacHistDrawModule(g, 'rehab', mx, my, wmF, T, Bs[0]);
   }
-  const P1 = tacHistDrawPanelBg(g, P0, '🥤 後勤照護區輪休狀態');
-  const ax = P1.x,
-    ay = P1.y,
-    aw = P1.w,
-    ah = P1.h;
-  g.save();
-  const cx = ax + aw / 2,
-    cy = ay + ah / 2;
-  const canW = Math.min(aw * 0.8, 460),
-    canH = Math.min(ah * 0.74, 260);
-  const isShop = sp.ty === 'shop';
-  const isPark = sp.ty === 'park';
-
-  // 主照護空間外框（友善店家門市／公園涼亭／活動中心大廳／戶外降溫棚）
-  g.fillStyle = isShop ? 'rgba(217,119,6,.14)' : isPark ? 'rgba(34,197,94,.16)' : 'rgba(16,185,129,.14)';
-  scRR(g, cx - canW / 2, cy - canH / 2, canW, canH, isShop ? 4 : isPark ? 16 : 10);
-  g.fill();
-  g.strokeStyle = isShop ? '#f59e0b' : '#34d399';
-  g.lineWidth = 2;
-  g.stroke();
-
-  // 場地專屬設備
-  if (isShop) {
-    // 超商冷藏飲料櫃＋收銀櫃檯
-    g.fillStyle = '#0c4a6e';
-    scRR(g, cx - canW / 2 + 12, cy - canH / 2 + 12, canW - 24, 24, 3);
-    g.fill();
-    g.fillStyle = '#bae6fd';
-    g.font = '700 10.5px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('🧊 友善店家冷藏飲品櫃與空調座位區（補水 ' + Math.round(HS.logi.rehab) + '%）', cx, cy - canH / 2 + 24);
-  } else {
-    // 旋轉降溫水霧風扇 x2
-    for (const fx of [cx - canW / 2 + 28, cx + canW / 2 - 28]) {
-      const fy = cy - canH / 2 + 28;
-      g.save();
-      g.translate(fx, fy);
-      g.fillStyle = 'rgba(56,189,248,.18)';
-      g.beginPath();
-      g.arc(0, 0, 17, 0, TAU);
-      g.fill();
-      g.rotate(T * 7);
-      g.strokeStyle = '#7dd3fc';
-      g.lineWidth = 2.4;
-      for (let b = 0; b < 3; b++) {
-        g.rotate(TAU / 3);
-        g.beginPath();
-        g.moveTo(0, 0);
-        g.lineTo(11, 0);
-        g.stroke();
-      }
-      g.restore();
-    }
-    g.fillStyle = '#1e3a4a';
-    scRR(g, cx - 105, cy - canH / 2 + 14, 210, 26, 5);
-    g.fill();
-    g.fillStyle = '#a7f3d0';
-    g.font = '700 10.5px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const titleTxt = isPark
-      ? '🌳 公園涼亭飲水補給站（' + Math.round(HS.logi.rehab) + '%）'
-      : sp.indoor
-        ? '❄ 室內空調飲水輪休區（' + Math.round(HS.logi.rehab) + '%）'
-        : '🥤 降溫水霧與電解質補給（' + Math.round(HS.logi.rehab) + '%）';
-    g.fillText(titleTxt, cx, cy - canH / 2 + 27);
-  }
-
-  // 繪製固定休整座位（桌椅／長凳）與正在進場／休息／退場歸隊的小組動態
-  const logs = HS.rehabLog || [];
-  const chairs = 8;
-  const cols = 4;
-  const gapX = (canW - 60) / cols;
-  const entryX = cx;
-  const entryY = cy + canH / 2 + 12;
-
-  for (let i = 0; i < chairs; i++) {
-    const r = Math.floor(i / cols);
-    const c = i % cols;
-    const sx = cx - canW / 2 + 30 + gapX * (c + 0.5);
-    const sy = cy - 18 + r * 66;
-    g.fillStyle = isShop ? 'rgba(51,38,30,.88)' : 'rgba(15,23,42,.82)';
-    scRR(g, sx - 30, sy - 20, 60, 44, isShop ? 3 : 6);
-    g.fill();
-    g.strokeStyle = isShop ? 'rgba(245,158,11,.4)' : 'rgba(52,211,153,.4)';
-    g.lineWidth = 1;
-    g.stroke();
-
-    const rec = logs[i];
-    if (rec) {
-      let px = sx,
-        py = sy - 4;
-      if (rec.st === 'in') {
-        px = entryX + (sx - entryX) * rec.p;
-        py = entryY + (sy - 4 - entryY) * rec.p;
-      } else if (rec.st === 'out') {
-        px = sx + (entryX - sx) * rec.p;
-        py = sy - 4 + (entryY - (sy - 4)) * rec.p;
-      }
-      tacHistDrawPerson2D(g, px, py, '#334155', '#fbbf24', rec.st === 'out' ? Math.PI / 2 : -Math.PI / 2);
-      g.fillStyle = '#f1f5f9';
-      g.font = '600 9.5px ' + FONT;
-      g.textAlign = 'center';
-      tacTxtFit(g, rec.cs + (rec.st === 'in' ? ' 進入' : rec.st === 'out' ? ' 歸隊' : ''), sx, sy + 12, 56);
-      g.fillStyle = 'rgba(255,255,255,.12)';
-      g.fillRect(sx - 20, sy + 18, 40, 3);
-      g.fillStyle = rec.fat > 0.6 ? '#ef4444' : '#34d399';
-      g.fillRect(sx - 20, sy + 18, 40 * Math.min(1, rec.fat), 3);
-    } else {
-      g.fillStyle = '#64748b';
-      g.font = '9.5px ' + FONT;
-      g.textAlign = 'center';
-      g.fillText(isShop ? '空座位' : isPark ? '空長凳' : '空休位', sx, sy + 4);
-    }
-  }
-  // 飲水桶補給架＋搬運志工推車送水進照護區
-  {
-    const cyc = (T * 0.2) % 2;
-    const back = cyc >= 1;
-    const f = back ? 2 - cyc : cyc;
-    const vx = cx - canW * 0.36 + f * (canW * 0.72);
-    const vy = cy + canH / 2 - 12;
-    tacHistDrawHaulVolunteer(g, vx, vy, back ? Math.PI : 0, 'rehab', back, false, T, 2.7);
-  }
-  // 入口編組報到標示
-  g.fillStyle = '#6ee7b7';
-  g.font = '600 9.5px ' + FONT;
-  g.textAlign = 'center';
-  g.fillText('▲ 編組輪休出入口（退勤降溫 → 恢復歸隊）', cx, cy + canH / 2 + 12);
-  g.restore();
 }
 
 /** 站點視圖：stage 站 */
@@ -529,7 +269,7 @@ function tacHistStnStage(g, W, H, inc, T, X) {
   // ===== 待命集結區 =====
   // 操場／草地／廣場：車輛找空地自由停放（不另鋪柏油劃線）；停車場：沿用既有白線車格，大型車跨兩格
   const staged = tacHistStageUnits(inc);
-  const V = HS.vol || { total: 0, pool: 0, asg: { haul: 0, med: 0, rehab: 0, family: 0 } };
+  const V = HS.vol || { total: 0, pool: 0, asg: { med: 0, rehab: 0, family: 0 } };
   const lined = sp.ty === 'parking';
   const topPad = 30 + Mm(VS.resM || 0);
   g.save();
@@ -569,8 +309,6 @@ function tacHistStnStage(g, W, H, inc, T, X) {
     V.total +
     ' 名 · 待命 ' +
     V.pool +
-    ' · 輜重 ' +
-    V.asg.haul +
     ' · 醫療 ' +
     V.asg.med +
     ' · 照護 ' +

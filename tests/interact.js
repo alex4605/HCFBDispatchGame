@@ -30,5 +30,7 @@ require('./interact/22-pol-hq');
 require('./interact/23-places');
 require('./interact/24-world-map');
 require('./interact/25-site-art');
+require('./interact/26-hist-flow');
+require('./interact/27-map-cam');
 
 summary();

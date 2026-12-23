@@ -54,7 +54,6 @@ function tacHistMedBoostTreat(inc, pid) {
   p.stabilized = 1;
   p.treatProg = 1;
   p.hp = Math.min(1, p.hp + 0.14);
-  if (H.logi) H.logi.med = Math.max(0, H.logi.med - 1.5);
   msg = TAC_SEVN[p.sev] + '區醫療官已完成傷患 #' + p.id + ' 靜脈輸液與重點穩傷';
   tSideH = '';
   return true;

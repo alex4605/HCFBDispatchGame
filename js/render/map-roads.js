@@ -60,7 +60,12 @@ function roadSeg(px, py, c, ds, fill) {
   if (fill) {
     const w = ctx.lineWidth;
     ctx.fillStyle = ctx.strokeStyle;
-    ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+    // 路底收成圓頭，其他補滿中心方塊
+    if (ds.length === 1) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, w / 2, 0, TAU);
+      ctx.fill();
+    } else ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
   }
 }
 const isTurn = (ds) =>
@@ -168,6 +173,8 @@ function roadStraight(x, y, ds, c, hwd, own) {
 }
 function roadPass(c, x0, x1, y0, y1) {
   const buck = {};
+  /** @type {RoadEnd[]} */
+  const ends = [];
   const seams = []; // 平行並排道路的接縫（只記 +x、+y 方向，避免重複）
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
@@ -193,6 +200,8 @@ function roadPass(c, x0, x1, y0, y1) {
           }
           if (!stair) ds.cv = 1;
         }
+        const end = roadEndOf(x, y, k, ds);
+        if (end) ends.push(end);
         const g = RD[k] === 7 ? RGK.RAMP : RG[k] || RGK.CITY;
         (buck[g] = buck[g] || []).push([x, y, k, ds]);
       }
@@ -200,6 +209,7 @@ function roadPass(c, x0, x1, y0, y1) {
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
   const order = [RGK.PATH, RGK.IND, RGK.AIRS, RGK.TWY, RGK.TWN, RGK.CITY, RGK.UND, RGK.CNTY, RGK.PROV, RGK.RAMP];
+  roadEndPads(ends, c);
   // 路面
   for (const g of order) {
     const L = buck[g];
@@ -582,6 +592,7 @@ function roadPass(c, x0, x1, y0, y1) {
       }
     }
   }
+  roadEndTops(ends, c);
   hwPass(c, x0, x1, y0, y1);
   // 地下道：畫在平面國道之上，道路進入國道路面處的出入口（暗色洞口與擋土牆）
   if (c >= 12) {

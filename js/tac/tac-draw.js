@@ -3,8 +3,10 @@
 
 function tacDrawSurroundings(g, G, B, T) {
   // 四周：道路（含名稱與大型車限制）、鄰棟、水域
-  for (const s of ['w', 'e', 'n', 's']) {
-    const b = G.band[s],
+  tacFarTiles(g, G, B, T);
+  // 先畫鄰棟等地塊，道路疊在上面往外接續
+  for (const s of ['w', 'e', 'n', 's'].sort((a, b) => (B.sd[a].road ? 1 : 0) - (B.sd[b].road ? 1 : 0))) {
+    const b = G.far[s],
       d = B.sd[s];
     if (d.road) {
       g.fillStyle = d.big ? '#2a2a27' : '#232320';
@@ -65,6 +67,33 @@ function tacDrawSurroundings(g, G, B, T) {
       g.textAlign = 'left';
       g.fillText(lb, 0, 0);
       g.restore();
+    }
+  }
+}
+
+/** 四周再往外：移動地圖時看得到的街廓，比現場暗一階 */
+function tacFarTiles(g, G, B, T) {
+  const v = TAC.vr,
+    seen = (r) => r[0] < v.x + v.w && r[0] + r[2] > v.x && r[1] < v.y + v.h && r[1] + r[3] > v.y;
+  // 對街：跟其他沒有路的一側同類（農地邊的路，對面也是田），都沒有就畫民宅
+  const over = TAC_SIDES.map((s) => B.sd[s]).find((d) => !d.road && !TAC_BAND_HARD.has(d.nm));
+  for (const s of ['w', 'e', 'n', 's']) {
+    const d = B.sd[s],
+      hz = s === 'n' || s === 's',
+      nm = d.road ? (over ? over.nm : B.out ? '' : '民宅') : d.nm,
+      b = G.far[s],
+      w = 46,
+      sg = s === 'n' || s === 'w' ? -1 : 1,
+      e0 = sg < 0 ? (hz ? b[1] : b[0]) - w - (d.road ? 6 : 0) : (hz ? b[1] + b[3] : b[0] + b[2]) + (d.road ? 6 : 0);
+    if (!nm) continue;
+    for (let i = 0; i < 12; i++) {
+      const p = e0 + sg * i * w,
+        x = -((i * 37) % 90),
+        r = hz ? [b[0] + x, p, b[2] - x, w] : [p, b[1] + x, w, b[3] - x];
+      if (!seen(r)) break;
+      tacBandBg(g, r, { nm }, s, T);
+      g.fillStyle = 'rgba(8,10,14,.45)';
+      g.fillRect(r[0], r[1], r[2], r[3]);
     }
   }
 }
@@ -311,7 +340,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     g.textBaseline = 'middle';
     const hTxt = tacHydN(B) + ' ' + B.hyd.d + 'm' + (sup ? '' : B.hyd.draft ? '（未吸水）' : '（未佔水）');
     const hW = g.measureText(hTxt).width;
-    const cw = typeof tW === 'number' ? tW : g.canvas.clientWidth;
+    const cw = TAC.pl ? TAC.pl.w : tW;
     let hx = hz ? hp[0] : hp[0] - inN * 34;
     let hy = hz ? hp[1] - inN * 16 : hp[1] + 18;
     // 不要貼到畫面頂端的樓層標題列，也不要超出左右邊界（手機窄螢幕）

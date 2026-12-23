@@ -30,7 +30,7 @@ const maps = [1, 3, 7, 25, 42].map((seed) =>
     if (go(qz.x, 1).has(hubK)) bad.push('旗洲除了隧道還有別的路');
     // 特色設施
     const n = (k) => LMK.filter((m) => m.k === k).length;
-    for (const k of ['stad', 'hot', 'zoo', 'light', 'budd', 'mud', 'power', 'cga', 'amuse', 'dome', 'tra', 'hsr']) if (n(k) !== 1) bad.push(k + '=' + n(k));
+    for (const k of ['stad', 'hot', 'zoo', 'light', 'budd', 'mud', 'arts', 'power', 'cga', 'amuse', 'dome', 'tra', 'hsr']) if (n(k) !== 1) bad.push(k + '=' + n(k));
     if (n('ferry') !== 2 || n('lake') < 3) bad.push('渡輪或湖泊');
     if (!RESV || RESV.cells.length < 20) bad.push('水庫');
     // 海巡署：臨街一側是陸地、船席留在水面

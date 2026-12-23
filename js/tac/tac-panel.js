@@ -84,6 +84,7 @@ function tacSideHTML(inc) {
     c12 = chip('現場', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('夾困', pn + ' 處', 'var(--amb)');
   } else c12 = chip('位置', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('狀態', '處置中');
   let h =
+    tacHistOfferHTML(inc) +
     tacHistBannerHTML(inc, B) +
     '<div class="tstat">' +
     c12 +

@@ -1,6 +1,6 @@
 // @ts-check
 // 戰術指揮：歷史性案件站點實景俯視素材（以公尺繪製）
-// 指揮站／醫療站／後勤照護站／氣瓶暨輜重區／遺體暫置處／聯訪處，依標準佔地設計，
+// 指揮站／醫療站／後勤照護站／氣瓶充填區／遺體暫置處／聯訪處，依標準佔地設計，
 // 場地不足時整體等比縮小；人員、帳篷、桌椅、氣瓶、擔架皆為真實尺寸
 'use strict';
 
@@ -467,15 +467,13 @@ function tacHistArtRehab(g, A, W, D, t, B, HS) {
   A.label('後勤照護站', x0 + 8, y0 + 5.9, '#c4b5fd', 0.75);
 }
 
-// ===== 氣瓶暨輜重區：充填站（鋼瓶充氣保護籠）＋滿瓶／空瓶架＋輜重棧板＋手推車 =====
+// ===== 氣瓶充填區：充填站（鋼瓶充氣保護籠）＋滿瓶／空瓶架＋器材棧板＋手推車 =====
 function tacHistArtAir(g, A, W, D, t, B, HS) {
   void B;
   void HS;
   const x0 = -W / 2,
     y0 = -D / 2;
   A.rect(x0 + 0.3, y0 + 0.3, W - 0.6, D - 0.6, 'rgba(30,41,59,.3)');
-  const inc = tacHistArtInc();
-  const L = inc && inc.hist && inc.hist.logi ? inc.hist.logi : { air: 100, med: 100, rehab: 100 };
   // 充填保護籠（2.4 × 1.4 m）＋高壓軟管
   const cx = x0 + 1.5,
     cy = y0 + 1.5;
@@ -496,35 +494,24 @@ function tacHistArtAir(g, A, W, D, t, B, HS) {
   g.bezierCurveTo(cx + 3.5, cy + 0.7, cx + 3.5, cy + 2.6, cx + 4.6, cy + 2.6);
   g.stroke();
   A.label('充填站', cx + 1.2, cy + 2, 'rgba(226,232,240,.8)', 0.6);
-  // 滿瓶架（黃瓶，依存量）與空瓶區（灰瓶紅蓋）
-  const fullN = Math.round((Math.max(0, Math.min(100, L.air)) / 100) * 30);
-  for (let i = 0; i < 30; i++) {
-    const x = x0 + 7 + (i % 10) * 0.32,
-      y = y0 + 1.7 + Math.floor(i / 10) * 0.4;
-    if (i < fullN) A.cyl(x, y, '#facc15', '#16a34a');
-    else {
-      g.fillStyle = 'rgba(148,163,184,.25)';
-      g.beginPath();
-      g.arc(x, y, 0.1, 0, TAU);
-      g.fill();
-    }
-  }
+  // 滿瓶架（黃瓶）與空瓶區（灰瓶紅蓋）
+  for (let i = 0; i < 30; i++)
+    A.cyl(x0 + 7 + (i % 10) * 0.32, y0 + 1.7 + Math.floor(i / 10) * 0.4, '#facc15', '#16a34a');
   A.rect(x0 + 6.7, y0 + 1.2, 3.4, 0.12, '#64748b');
-  A.label('滿瓶 ' + Math.round(L.air) + '%', x0 + 8.5, y0 + 3.1, '#fde047', 0.6);
+  A.label('滿瓶', x0 + 8.5, y0 + 3.1, '#fde047', 0.6);
   for (let i = 0; i < 12; i++)
     A.cyl(x0 + 11.1 + (i % 6) * 0.32, y0 + 1.7 + Math.floor(i / 6) * 0.4, '#9ca3af', '#dc2626');
   A.label('空瓶', x0 + 12, y0 + 2.75, '#fca5a5', 0.6);
-  // 輜重棧板（醫材／飲水／照明耗材）依存量顯示箱數
-  const pal = [
-    ['醫材', L.med, '#e2e8f0'],
-    ['飲水', L.rehab, '#bfdbfe'],
-    ['耗材', 100, '#d6b98c'],
-  ];
-  pal.forEach(([nm, v, col], i) => {
+  // 器材棧板
+  [
+    ['照明', '#e2e8f0'],
+    ['破壞', '#bfdbfe'],
+    ['耗材', '#d6b98c'],
+  ].forEach(([nm, col], i) => {
     const px0 = x0 + 6.8 + i * 1.5,
       py0 = y0 + 3.9;
-    A.pallet(px0, py0, String(col), Math.max(1, Math.round((Number(v) / 100) * 4)));
-    A.label(String(nm), px0 + 0.6, py0 + 1.25, 'rgba(226,232,240,.75)', 0.5);
+    A.pallet(px0, py0, col, 4 - i);
+    A.label(nm, px0 + 0.6, py0 + 1.25, 'rgba(226,232,240,.75)', 0.5);
   });
   // 200 L 泡沫原液桶
   for (let i = 0; i < 3; i++) {
@@ -541,7 +528,7 @@ function tacHistArtAir(g, A, W, D, t, B, HS) {
     g.arc(x0 + 11.7 + i * 0.7, y0 + 4.3, 0.06, 0, TAU);
     g.fill();
   }
-  // 搬運手推車與輜重組（往返）
+  // 換瓶手推車（往返）
   const ph = (t * 0.12) % 1,
     back = ph > 0.5;
   const hx = x0 + 3 + (back ? 1 - ph : ph) * 2 * (W - 6);
@@ -549,7 +536,7 @@ function tacHistArtAir(g, A, W, D, t, B, HS) {
   for (let i = 0; i < 3; i++) A.cyl(hx - 0.3 + i * 0.3, y0 + D - 2.9, '#facc15', '#16a34a');
   A.man(hx + (back ? 0.8 : -0.8), y0 + D - 2.9, back ? Math.PI : 0, '#1e3a8a', '#facc15', '#bef264');
   A.man(x0 + 2.7, y0 + 3.8, -Math.PI / 2, '#1e293b', '#f8fafc', '#f97316');
-  A.label('氣瓶暨輜重區', x0 + W / 2, y0 + D - 0.9, '#7dd3fc', 0.7);
+  A.label('氣瓶充填區', x0 + W / 2, y0 + D - 0.9, '#7dd3fc', 0.7);
 }
 
 // ===== 遺體暫置處：不透明隱私圍幕（2 m 高圍板）＋遮蔽帳內屍袋列＋登錄桌＋警戒與消毒 =====

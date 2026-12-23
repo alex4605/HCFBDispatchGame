@@ -118,8 +118,8 @@ function detailHTML() {
     '</div>';
   if (tacHas(inc)) {
     const locked = !tacUnlocked() && !inc.train;
-    const isHist = tacIsHistoric(inc, inc.tac);
-    const stgN = isHist && inc.hist ? tacHistStageUnits(inc).length : 0;
+    const isHist = !!inc.hist;
+    const stgN = isHist ? tacHistStageUnits(inc).length : 0;
     h +=
       '<div class="row" style="padding:5px 0 1px;flex-wrap:wrap;gap:6px">' +
       (locked
@@ -138,17 +138,15 @@ function detailHTML() {
       '</button>' +
       '<span class="sub">' +
       (isHist
-        ? inc.hist
-          ? '🏛 歷史性案件總指揮' + (stgN ? ' · 集結待命 ' + stgN + ' 車' : '（分區指揮／上風設站／輜重）')
-          : tacOK(inc)
-            ? '🏛 歷史性案件：電腦自動處置將大幅拉長耗時，建議進入總指揮'
-            : '🏛 歷史性重大案件：首車到場後啟動總指揮（交由電腦處置將大幅拉長耗時）'
+        ? '🏛 歷史性案件總指揮' + (stgN ? ' · 集結待命 ' + stgN + ' 車' : '')
         : inc.tac
           ? TAC.open
             ? ''
             : '現場由 AI 指揮官處置'
           : tacOK(inc)
-            ? '親自指揮各小組；期間戰略 AI 代理派遣'
+            ? tacIsHistoric(inc, inc.tac)
+              ? '現場規模大，交給 AI 會拖很久，建議親自指揮'
+              : '親自指揮各小組；期間戰略 AI 代理派遣'
             : '首車到場後可進入') +
       '</span></div>';
   }

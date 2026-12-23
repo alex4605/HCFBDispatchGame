@@ -227,44 +227,43 @@ function tacHistMedOfficersHTML(inc) {
   return h;
 }
 
-// ===== 集結區志工調度共用面板（供集結區 2D 視圖與總覽側欄使用） =====
+// ===== 志工調派（指揮站面板） =====
+const HIST_VOL_ROLES = [
+  { k: 'med', stn: 'treat', n: '🩺 醫療輔助', fx: '每人讓醫療站檢傷快 16%' },
+  { k: 'rehab', stn: 'rehab', n: '🥤 照護補水', fx: '每人讓後勤照護區恢復快 8%' },
+  { k: 'family', stn: 'family', n: '👪 家屬接待', fx: '自動核對名單、安撫家屬，降低闖入醫療站的風險' },
+];
+/** 志工該派去哪：對應的站點開好了才有事做，回傳還沒派人的第一項 */
+const tacHistVolNeed = (inc) =>
+  HIST_VOL_ROLES.find((r) => !inc.hist.vol.asg[r.k] && !!tacHistLiveOf(inc, r.stn)) || null;
 function tacHistVolPanelHTML(inc) {
   const H = tacHistEnsure(inc);
   if (!H || !H.vol) return '';
   const V = H.vol;
-  const rows = [
-    ['haul', '📦 輜重搬運', '縮短搬運距離懲罰、加速推車補貨'],
-    ['med', '🩺 醫療輔助', '加快門口二次檢傷與登記速度'],
-    ['rehab', '🥤 照護補水', '提升輪休恢復並節省飲水消耗'],
-    ['family', '👪 家屬接待', '自動核對名單安撫家屬、防闖入'],
-  ];
   let h =
-    '<div class="hd mt">🦺 集結區志工調派（共 ' +
-    V.total +
-    ' 名 · 待命 ' +
-    V.pool +
-    ' 名）</div><div class="th-zlist">';
-  for (const [rk, rn, rd] of rows) {
+    '<div class="hd mt">🦺 志工調派（共 ' + V.total + ' 名 · 待命 ' + V.pool + ' 名）</div><div class="th-zlist">';
+  for (const { k, stn, n, fx } of HIST_VOL_ROLES) {
+    const live = !!tacHistLiveOf(inc, stn),
+      cnt = V.asg[k];
     h +=
       '<div class="th-zrow"><div class="th-znm"><b>' +
-      rn +
+      n +
       '（' +
-      V.asg[rk] +
+      cnt +
       '）</b><span>' +
-      rd +
+      (live ? fx : '「' + tacHistStnMeta(stn).n + '」開設後才有效果') +
       '</span></div><div class="th-polctl">' +
       '<button data-thvol="' +
-      rk +
+      k +
       ':-1"' +
-      (V.asg[rk] <= 0 ? ' disabled' : '') +
+      (cnt <= 0 ? ' disabled' : '') +
       '>－</button><button data-thvol="' +
-      rk +
+      k +
       ':1"' +
-      (V.pool <= 0 ? ' disabled' : '') +
+      (V.pool <= 0 || !live ? ' disabled' : '') +
       '>＋</button></div></div>';
   }
-  h += '</div>';
-  return h;
+  return h + '</div>';
 }
 
 // ===== 站點專屬右側操作面板 HTML =====
@@ -350,22 +349,28 @@ function tacHistStnSideHTML(inc) {
   if (k === 'treat' || k === 'treat2') {
     h += tacHistMedOfficersHTML(inc);
   } else if (k === 'icp') {
-    const B0 = Bs[0];
-    const slots = B0 ? tacRoleSlots(inc, B0) : 0;
-    const usedR = B0 ? Object.values(B0.role || {}).filter(Boolean).length : 0;
-    h += '<div class="hd mt">全戰區 ICS 幕僚編組（已派 ' + usedR + '/' + slots + '）</div><div class="th-zlist">';
+    const B0 = Bs.find((B) => B.st && B.st.icp),
+      slots = B0 ? tacRoleSlots(inc, B0) : 0,
+      usedR = B0 ? Object.values(B0.role || {}).filter(Boolean).length : 0;
+    h += tacHistVolPanelHTML(inc);
+    h +=
+      '<div class="hd mt">全戰區 ICS 幕僚編組（' +
+      (B0 ? '已派 ' + usedR + '/' + slots : '指揮站搭設完成後可指派') +
+      '）</div><div class="th-zlist">';
     for (const r of TAC_ROLE) {
       const on = Bs.some((B) => B.role && B.role[r.k]);
       h +=
         '<div class="th-zrow"><div class="th-znm"><b>' +
         esc(r.n) +
         '</b><span>' +
-        esc(r.d) +
+        esc(tacRStr(r.fx)) +
         '</span></div><button data-thsrole="' +
         r.k +
         '" class="' +
         (on ? 'on' : '') +
-        '">' +
+        '"' +
+        (B0 && (on || usedR < slots) ? '' : ' disabled') +
+        '>' +
         (on ? '✓ 在位' : '指派') +
         '</button></div>';
     }
@@ -398,27 +403,15 @@ function tacHistStnSideHTML(inc) {
         (used >= cap ? ' disabled' : '') +
         '>＋</button></div></div>';
     }
-    h +=
-      '</div><button data-thsup="1" class="th-btn-take" style="width:100%;margin-top:8px"' +
-      (H.logi.reqT > 0 ? ' disabled' : '') +
-      '>' +
-      (H.logi.reqT > 0 ? '🚚 補給車途中（' + Math.ceil(H.logi.reqT) + 's）' : '🚚 呼叫後勤輜重補給車') +
-      '</button>';
+    h += '</div>';
   } else if (k === 'rehab') {
     const fatigued = [];
     for (const B of Bs) for (const q of B.sq) if (!q.down && q.fat >= 0.45) fatigued.push({ q, B });
     h +=
       '<div class="hd mt">輪休降溫與飲水補給</div>' +
-      '<div class="sub">飲水補給存量：<b>' +
-      Math.round(H.logi.rehab) +
-      '%</b>' +
-      (sp && sp.ty === 'shop' ? ' · 友善店家空調加成 +15%' : '') +
-      '</div>' +
+      (tacHistShopOf(sp) ? '<div class="sub">' + esc(sp.name + '：' + sp.perk) + '</div>' : '') +
       '<div class="th-acts" style="margin:6px 0">' +
-      '<button data-threst="1" class="th-btn-take">🥤 召回高疲勞小組輪休</button>' +
-      '<button data-thsup="1"' +
-      (H.logi.reqT > 0 ? ' disabled' : '') +
-      '>🚚 補充輜重</button></div>' +
+      '<button data-threst="1" class="th-btn-take">🥤 召回高疲勞小組輪休</button></div>' +
       '<div class="hd mt">人員編組輪休狀態（目前 ' +
       (H.rehabLog ? H.rehabLog.length : 0) +
       ' 組出入）</div>';
@@ -459,7 +452,6 @@ function tacHistStnSideHTML(inc) {
         tacHistSendBtns(inc, Bs, u) +
         '</div></div>';
     }
-    h += tacHistVolPanelHTML(inc);
   } else if (k === 'media') {
     h +=
       '<div class="hd mt">聯訪新聞發布與突發應變</div>' +
@@ -485,37 +477,14 @@ function tacHistStnSideHTML(inc) {
         : '✓ 隱蔽條件良好，請維持足夠警戒警力防止圍觀闖入。') +
       '</div>';
   } else if (k === 'air') {
-    const ld = tacHistLogiDist(inc);
-    const dRow = (nm, info) =>
-      '<div class="th-urow"><b>' +
-      nm +
-      '</b><span style="color:' +
-      (info && info.far ? 'var(--red)' : 'var(--grn)') +
-      '">' +
-      (info ? '距離 ' + info.d + ' 格 · ' + info.lbl + (info.far ? '（⚠ 搬運耗時）' : '') : '尚未配置目標站') +
-      '</span></div>';
+    const usable = Bs.filter((B) => B.st && B.st.air).length;
     h +=
-      '<div class="hd mt">氣瓶充填與輜重搬運距離</div>' +
-      '<div class="sub">氣瓶 <b>' +
-      Math.round(H.logi.air) +
-      '%</b> · 醫材 <b>' +
-      Math.round(H.logi.med) +
-      '%</b> · 飲水 <b>' +
-      Math.round(H.logi.rehab) +
-      '%</b></div>' +
-      (ld
-        ? dRow('→ 醫療站（醫材）', ld.medSp ? ld.toMed : null) +
-          dRow('→ 照護區（飲水）', ld.rehSp ? ld.toRehab : null) +
-          dRow('→ 作業區（氣瓶）', ld.toCore)
-        : '') +
-      '<div class="sub" style="margin-top:4px">搬運志工支援：' +
-      (H.vol ? H.vol.asg.haul : 0) +
-      ' 名（可至集結區加派以抵銷搬運距離）</div>' +
-      '<button data-thsup="1" class="th-btn-take" style="width:100%;margin-top:6px"' +
-      (H.logi.reqT > 0 ? ' disabled' : '') +
-      '>' +
-      (H.logi.reqT > 0 ? '🚚 補給車途中（' + Math.ceil(H.logi.reqT) + 's）' : '🚚 請求後勤輜重補給車') +
-      '</button>';
+      '<div class="hd mt">氣瓶充填</div>' +
+      '<div class="sub">' +
+      (usable
+        ? '✓ 充填中：' + usable + ' 個作業區的小組換瓶時直接在現場換，不必回車上。'
+        : '搭設完成後，各作業區的小組就能在現場換瓶。') +
+      '</div>';
   } else if (k === 'family') {
     const F = H.family || { waiting: 0, reunited: 0, intrusionRisk: 0, cd: 0 };
     const riskPct = Math.round((F.intrusionRisk || 0) * 100);
@@ -539,16 +508,14 @@ function tacHistStnSideHTML(inc) {
       (H.vol ? H.vol.asg.family : 0) +
       ' 名（派駐志工可持續自動安撫並壓低闖入風險）</div>';
   } else if (k === 'lz') {
-    const heli = H.lz ? H.lz.heli : { st: 'idle', cd: 0, airliftN: 0, supplyN: 0 };
+    const heli = H.lz ? H.lz.heli : { st: 'idle', cd: 0, airliftN: 0 };
     const polOk = sp && (sp.police || 0) >= tacHistSpacePolNeed(sp);
     const busy = heli.st !== 'idle' || heli.cd > 0;
     h +=
       '<div class="hd mt">降落場空勤支援調度</div>' +
       '<div class="sub">累計空運重症：<b>' +
       heli.airliftN +
-      '</b> 人 · 空運補給：<b>' +
-      heli.supplyN +
-      '</b> 次</div>' +
+      '</b> 人</div>' +
       '<div class="sub" style="margin:4px 0;color:' +
       (polOk ? 'var(--grn)' : 'var(--red)') +
       '">' +
@@ -557,10 +524,7 @@ function tacHistStnSideHTML(inc) {
       '<div class="th-acts" style="margin-top:6px">' +
       '<button data-thlz="airlift" class="th-btn-take"' +
       (!polOk || busy || !H.med.queue.length ? ' disabled' : '') +
-      '>🚁 重症空中後送</button>' +
-      '<button data-thlz="supply"' +
-      (!polOk || busy ? ' disabled' : '') +
-      '>📦 空運緊急補給</button></div>' +
+      '>🚁 重症空中後送</button></div>' +
       (heli.st !== 'idle'
         ? '<div class="sub" style="margin-top:4px;color:var(--amb)">直升機執行中：' +
           (heli.st === 'inbound' ? '進場降落中…' : heli.st === 'landed' ? '地面裝卸作業中…' : '爬升離場中…') +
@@ -601,6 +565,17 @@ function tacHistStnBotHTML(inc) {
           '</button>',
       )
       .join('') +
-    '</div></div>'
+    '</div></div>' +
+    // 手機：桌面版底列隱藏，改用觸控 Dock（站點面板含志工、幕僚等操作）
+    '<div class="tmob-dock th-mdock mob-only"><div class="tmob-bar">' +
+    '<button data-tmpane="side" class="' +
+    (TAC.mPane === 'side' ? 'on' : '') +
+    '">📋 ' +
+    (curMeta ? curMeta.sh : '站點') +
+    '面板</button>' +
+    '<button data-thov="1">← 總覽</button>' +
+    '<button data-tmpane="tools" class="' +
+    (TAC.mPane === 'tools' ? 'on' : '') +
+    '">⚙ 工具</button></div></div>'
   );
 }

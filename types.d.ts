@@ -407,8 +407,13 @@ interface Incident {
   tfl?: [number, number];
   /** 戰術指揮現場狀態（進入戰術模式後建立） */
   tac?: TacticalState;
-  /** 歷史性案件總指揮狀態（空間總覽、周邊空間、手拉路線、集中醫療站、站點 2D 視圖、集結區、分區指揮權與輜重） */
+  /** 歷史性案件總指揮狀態（空間總覽、周邊空間、手拉路線、集中醫療站、站點 2D 視圖、集結區、分區指揮權） */
   hist?: HistState;
+  /** 已發現幾處現場（分區）；沒有這個欄位視為全部已知 */
+  secFound?: number;
+  secT?: number;
+  /** 單一現場的大型事故：現場已處置多久（宣告前要先看過規模） */
+  lookT?: number;
   /** 山火作戰圖狀態 */
   wf?: any;
   ma?: Record<string, any>;
@@ -1359,6 +1364,10 @@ interface TacticalUIState {
   lblPre?: number[][];
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;
+  /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/tac-cam.js） */
+  pl?: { key: string; ih: number; t: number; w: number; h: number } | null;
+  vr?: { x: number; y: number; w: number; h: number; xl: number };
+  mid?: { x: number; y: number } | null;
 }
 
 /** 危險物品列管場所（js/sim/prev-haz.js） */
@@ -1476,6 +1485,8 @@ interface HistSpace {
   gy: number;
   side: TacSide | string;
   ty: string;
+  /** 商家種類（ty 為 'shop' 時；js/tac/tac-hist-shops.js） */
+  shop?: string;
   name: string;
   ic: string;
   size: number;
@@ -1651,31 +1662,6 @@ interface HistMedState {
   triOfficer: HistMedTriOfficer;
 }
 
-/** 輜重搬運志工批次 */
-interface HistHaul {
-  kind: 'med' | 'rehab' | 'core' | string;
-  lbl: string;
-  col: string;
-  path: Array<[number, number]>;
-  p: number;
-  spd: number;
-  ret: boolean;
-}
-
-/** 氣瓶／醫材／後勤照護補給狀態 */
-interface HistLogiState {
-  air: number;
-  med: number;
-  rehab: number;
-  reqT: number;
-  calls: number;
-  warnA: number;
-  warnM: number;
-  warnR: number;
-  hauls?: HistHaul[];
-  _haulCd?: number;
-}
-
 /** 遺體暫置處狀態 */
 interface HistMorgueState {
   open: number;
@@ -1697,11 +1683,10 @@ interface HistLzState {
   heli: {
     st: 'idle' | 'in' | 'landed' | 'out' | string;
     p: number;
-    mode: '' | 'airlift' | 'supply' | string;
+    mode: '' | 'airlift' | string;
     cd: number;
     pid: number | null;
     airliftN: number;
-    supplyN: number;
   };
 }
 
@@ -1709,7 +1694,7 @@ interface HistLzState {
 interface HistVolState {
   total: number;
   pool: number;
-  asg: { haul: number; med: number; rehab: number; family: number };
+  asg: { med: number; rehab: number; family: number };
   musterT: number;
   max: number;
 }
@@ -1734,7 +1719,6 @@ interface HistEventState {
   evacBoost: number;
   escSec: number;
   escWhy: string;
-  dryAny: number;
   downWarnN: number;
   pressGood: number;
   [key: string]: any;
@@ -1774,7 +1758,6 @@ interface HistState {
   evacSide?: TacSide | null;
   zones?: Record<string, TacSide>;
   morgue?: HistMorgueState;
-  logi?: HistLogiState;
   windWarn?: Record<string, number>;
   ev?: HistEventState;
   map?: HistMap | null;
@@ -1792,9 +1775,8 @@ interface HistState {
   trStgSent?: number;
   trStgInit?: number;
   trTook?: number;
-  /** 事故層級：0 多分區事故評估中、1 已宣告歷史性案件 */
-  lv?: number;
-  lvT?: number;
+  /** 總覽「作業區部署車輛」是否展開（沒按過依車數決定） */
+  depOn?: boolean;
   /** 預定站點：空間勘查完成後進駐 */
   want?: Record<string, { sp: string; auto: number }>;
   /** 待勘查空間佇列 */
@@ -2107,15 +2089,11 @@ type HistPhaseEvent =
   | { t: 'built'; sp: HistSpace; k: string };
 declare const TAC_HIST_SETUP_T: Readonly<Record<string, number>>;
 declare const TAC_HIST_SV_MAX: number;
-declare const TAC_HIST_AUTO_DECLARE_T: number;
 declare const TAC_HIST_SV_NO: Readonly<Record<string, string>>;
-declare function tacHistLv(h: { lv?: number } | null | undefined): number;
-declare function tacHistLocked(h: { lv?: number } | null | undefined, k: string): boolean;
 declare function tacHistSvOf(sp: HistSpace | null | undefined): 0 | 1 | 2 | 3;
 declare function tacHistRdy(sp: HistSpace | null | undefined, k: string): number;
 declare function tacHistSvDur(sp: HistSpace): number;
 declare function histSvFail(incId: number | string, sp: HistSpace): boolean;
-declare function histEscRec(o: { secs: number; vic: number; staged: number; big: boolean; t: number }): boolean;
 declare function histSvBegin(sp: HistSpace): void;
 declare function histSvActive(spaces: readonly HistSpace[]): number;
 declare function histPhaseAdvance(incId: number | string, spaces: HistSpace[], queue: string[], dt: number): HistPhaseEvent[];

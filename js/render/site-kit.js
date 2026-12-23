@@ -5,6 +5,28 @@
 /** 長邊朝哪裡：直向的地就把圖轉 90 度（用旋轉而不是鏡射，字才不會反） @param {any} m */
 const siteTurn = (m) => (m.h > m.w ? 1 : 0);
 
+/** 這次只重畫地圖的哪一塊（格，[x0, y0, x1, y1]）；null 為全部。map-cache.js 分塊畫底圖時設定 @type {number[] | null} */
+let SITE_CLIP = null;
+/** 目前園區裡需要畫的範圍（園區座標）：範圍外的素材直接略過，不然每一小塊都要把整座基地的飛機車輛畫一遍 @type {number[] | null} */
+let siteCull = null;
+/** 以 (x, y) 為中心、半徑 r 的東西是不是在要畫的範圍外 */
+const siteOff = (x, y, r) =>
+  !!siteCull && (x + r < siteCull[0] || y + r < siteCull[1] || x - r > siteCull[2] || y - r > siteCull[3]);
+/** 把要畫的範圍換成園區座標 @param {any} m @param {number} turn */
+function siteCullSet(m, turn) {
+  siteCull = null;
+  if (!SITE_CLIP) return;
+  const [a, b, c, d] = SITE_CLIP.map((v, i) => v - (i & 1 ? m.y0 : m.x0));
+  siteCull =
+    turn === 1
+      ? [b, m.w - c, d, m.w - a]
+      : turn === 2
+        ? [m.w - c, m.h - d, m.w - a, m.h - b]
+        : turn === 3
+          ? [m.h - d, a, m.h - b, c]
+          : [a, b, c, d];
+}
+
 /** 在園區座標裡畫 @param {(s: any, W: number, H: number, m: any, g: any) => void} fn */
 function siteFrame(m, c, turn, fn) {
   const g = ctx,
@@ -20,7 +42,9 @@ function siteFrame(m, c, turn, fn) {
   else if (turn === 3) g.transform(0, -1, 1, 0, 0, m.h);
   g.lineCap = 'butt';
   g.lineJoin = 'round';
+  siteCullSet(m, turn);
   fn(sightPen(g), odd ? m.h : m.w, odd ? m.w : m.h, m, g);
+  siteCull = null;
   g.restore();
 }
 /** 園區座標換成地圖像素（會動的人車用）；回傳 [x, y, 圖面轉角] */
@@ -33,6 +57,7 @@ function sitePt(m, c, turn, x, y) {
 let PARKED = false;
 /** 把以像素為單位的素材縮到園區座標：a 朝向、len 長度（格）；fn 收到畫筆與標準長度 64 */
 function artAt(g, x, y, a, len, fn) {
+  if (siteOff(x, y, len)) return;
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -70,6 +95,7 @@ const artMan = (g, x, y, a, tier, o) => artAt(g, x, y, a, 0.2, (q) => tacRtfOffi
 
 /** 園區座標裡寫字；h 為字高（格）。字級小於 1 時瀏覽器排版會跑掉，所以用 40px 再縮小 */
 function siteText(g, x, y, a, txt, h, col) {
+  if (siteOff(x, y, h * txt.length)) return;
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -84,6 +110,7 @@ function siteText(g, x, y, a, txt, h, col) {
 
 /** 屋頂設備：冷氣機、不鏽鋼水塔、通風球，依 seed 散布 */
 function roofKit(s, x, y, w, h, seed) {
+  if (siteOff(x + w / 2, y + h / 2, (w + h) / 2)) return;
   const n = Math.min(9, Math.max(2, Math.round(w * h * 14)));
   for (let i = 0; i < n; i++) {
     const a = hsh(seed, i * 3 + 1),
@@ -177,6 +204,9 @@ function siteCourt(s, x, y, w, h, col) {
 }
 /** 大門：崗亭、紅白柵欄 @param {number} a 出口方向 */
 function siteGate(s, g, x, y, a) {
+  if (siteOff(x, y, 0.4)) return;
+  const cull = siteCull;
+  siteCull = null; // 以下座標以大門為原點
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -184,6 +214,7 @@ function siteGate(s, g, x, y, a) {
   s.R(-0.03, -0.24, 0.08, 0.08, '#33465a');
   for (let i = 0; i < 6; i++) s.R(0.02, -0.14 + i * 0.05, 0.018, 0.05, i % 2 ? '#f1f1ec' : '#c8332c');
   g.restore();
+  siteCull = cull;
 }
 /** 圍牆；skip 為不圍的邊（'l' 'r' 't' 'b'） */
 function siteFence(s, W, H, skip, x0) {
@@ -250,11 +281,13 @@ function sitePass(c, x0, x1, y0, y1) {
     air = AP && { x0: AP.x0, y0: AP.y0, w: AP.x1 - AP.x0 + 1, h: AP.y1 - AP.y0 + 1 };
   if (hit(hill)) hillPass(c);
   if (far) {
+    parkPass(c, x0, x1, y0, y1);
     if (air && hit(air)) siteFar('airport', air, c);
     for (const m of LMK) if (siteBig(m) && hit(m)) siteFar(m.base, m, c);
     return;
   }
   lodArt(c, () => {
+    parkPass(c, x0, x1, y0, y1);
     if (air && hit(air)) airportPass(c);
     for (const m of LMK) {
       const art = siteArtOf(m);

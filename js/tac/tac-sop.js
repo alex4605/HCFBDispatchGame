@@ -458,8 +458,8 @@ function tacCloseItems(inc, B) {
     if (evac > 0 || B.vtot > 0) items.push({ ok: evac === 0, tx: evac ? '待後送 ' + evac + ' 名' : '後送完成' });
     if (!tacScReadyDone(B)) items.push({ ok: false, tx: '情境作業中' });
   }
-  if (inc.tacS && inc.tacS.length > 1) {
-    const openOther = inc.tacS.filter((s) => s !== B && !s.done).length;
+  if (tacSecKnownN(inc) > 1) {
+    const openOther = tacSecKnownBs(inc).filter((s) => s !== B && !s.done).length;
     items.push({ ok: openOther === 0, tx: openOther ? '他區尚餘 ' + openOther : '全區完成' });
   }
   return items;

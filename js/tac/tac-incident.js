@@ -10,6 +10,7 @@ const tacVapLeft = (B) =>
 function tacIncident(inc, dt, first, flow) {
   tacAIRun = 1;
   try {
+    tacSecScout(inc, dt, first);
     if (inc.tacS) tacSecStep(inc, dt, first, flow);
     else {
       if (inc.hist) tacHistStep(inc, dt);

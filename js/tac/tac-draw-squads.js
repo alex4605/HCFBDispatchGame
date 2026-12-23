@@ -463,10 +463,9 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   }
   // 對話泡泡：入室小組喊話（約 3 秒）
   {
-    // 雙指放大時只看得到一部分，泡泡收進可見範圍
-    const vz = !tacRoadOn(inc) ? tacVz(inc) : null,
-      vx0 = vz && viewZoomed(vz) ? vz.x : 0,
-      vx1 = vx0 + (typeof tW === 'number' ? tW : 900) / (vz && viewZoomed(vz) ? vz.z : 1);
+    // 放大或移動時只看得到一部分，泡泡收進可見範圍
+    const vx0 = TAC.vr.xl,
+      vx1 = TAC.vr.x + TAC.vr.w;
     const now = performance.now(),
       BB = [];
     for (const q of B.sq) {

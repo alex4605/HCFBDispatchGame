@@ -118,38 +118,11 @@ function tacHistDrawModule(g, k, cx, cy, wm, T, B) {
   tacStnHist(g, k, T, B || { st: {}, sq: [], pts: [], cells: [] });
   g.restore();
 }
-// 站務資訊面板（固定字級，疊在畫面右上角；實體設施另以真實比例畫在場地內）
-function tacHistPanelRect(W, hdrH, botY, pw, ph) {
-  const w = Math.min(pw, W - 24),
-    h = Math.min(ph, botY - hdrH - 16);
-  return { x: W - w - 12, y: hdrH + 10, w, h };
-}
-function tacHistDrawPanelBg(g, P, title) {
-  g.save();
-  g.fillStyle = 'rgba(10,16,26,.9)';
-  scRR(g, P.x, P.y, P.w, P.h, 10);
-  g.fill();
-  g.strokeStyle = 'rgba(56,189,248,.5)';
-  g.lineWidth = 1.2;
-  g.stroke();
-  g.fillStyle = '#7dd3fc';
-  g.font = '700 10.5px ' + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'middle';
-  g.fillText(title, P.x + 12, P.y + 13);
-  g.restore();
-  return { x: P.x, y: P.y + 20, w: P.w, h: P.h - 20 };
-}
-// 實體設施中心：場地中央偏大門，若與資訊面板重疊則往左移
-function tacHistModPos(V, P, wpx, hpx) {
-  // 設施靠近大門（南側）設立：前方保留 6 m 車輛進出／後送迴轉空間，避免深入場內
-  const M = TAC_HIST_PPM;
-  let cx = V.ax + V.aw / 2;
-  const top = V.ay + (V.resM || 0) * M + hpx / 2 + M * 0.5;
-  const cy = Math.min(V.ay + V.ah - hpx / 2 - M * 0.5, Math.max(top, V.ay + V.ah - hpx / 2 - M * 6));
-  if (P && P.x < cx + wpx / 2 + 8 && P.y + P.h > cy - hpx / 2)
-    cx = Math.max(V.ax + wpx / 2 + 6, Math.min(cx, P.x - wpx / 2 - 10));
-  return [cx, cy];
+// 實體設施中心：靠近大門（南側）設立，前方保留 6 m 車輛進出／後送迴轉空間，避免深入場內
+function tacHistModPos(V, hpx) {
+  const M = TAC_HIST_PPM,
+    top = V.ay + (V.resM || 0) * M + hpx / 2 + M * 0.5;
+  return [V.ax + V.aw / 2, Math.min(V.ay + V.ah - hpx / 2 - M * 0.5, Math.max(top, V.ay + V.ah - hpx / 2 - M * 6))];
 }
 
 // ===== 同空間共駐：依各站實際所需面寬（公尺）沿場地長邊切分作業分區 =====
@@ -432,7 +405,7 @@ function tacHistDrawVolCheckin(g, R, V, T, B, ppm) {
     const row = Math.floor(i / 9);
     const px = mx - wpx / 2 - Mm(1.2) - (i % 9) * step;
     const py = my + Mm(1.2) - row * Math.max(10, Mm(1.1)) + Math.sin(T * 2 + i) * 0.6;
-    tacHistDrawVol2D(g, px, py, i % 3 === 0 ? 'haul' : i % 3 === 1 ? 'med' : 'pool', 0);
+    tacHistDrawVol2D(g, px, py, i % 3 === 1 ? 'med' : 'pool', 0);
   }
   return { x: mx - wpx / 2, y: my - hpx / 2, w: wpx, h: hpx };
 }
@@ -457,7 +430,7 @@ function tacHistDrawCoGhost(g, k, R, inc, T, B, ppm, sp) {
   } else {
     const modK = k === 'treat2' ? 'treat' : k === 'family' ? 'rehab' : k;
     const wm = tacHistFitW(TAC_HIST_STN_NEED_M[k] * 0.8 || 20, R);
-    const [mx, my] = tacHistModPos(R, null, wm * ppm, (wm * ppm * 54) / 84);
+    const [mx, my] = tacHistModPos(R, (wm * ppm * 54) / 84);
     tacHistDrawModule(g, modK, mx, my, wm, T, B);
   }
   g.globalAlpha = 1;
@@ -537,9 +510,8 @@ function tacHistDrawPerson2D(g, x, y, coatCol, helmetCol, ang, vest, cap) {
   g.restore();
 }
 
-// 志工俯視：義消（深藍制服＋螢光黃綠背心＋黃盔）、鳳凰志工（淺藍制服＋背心＋白帽）、照護／家屬接待志工（背心＋鴨舌帽）
+// 志工俯視：鳳凰志工（淺藍制服＋背心＋白帽）、照護／家屬接待志工（背心＋鴨舌帽）
 const TAC_HIST_VOL_LOOK = {
-  haul: ['#1e3a8a', '#facc15', '#bef264', false],
   med: ['#7dd3fc', '#f8fafc', '#bef264', true],
   rehab: ['#065f46', '#f8fafc', '#a3e635', true],
   family: ['#9d174d', '#fbcfe8', '#fda4af', true],

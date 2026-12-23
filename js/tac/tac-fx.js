@@ -174,8 +174,8 @@ function tfxBubble(g, p, L, red, a, tail) {
   g.font = '700 12px ' + FONT;
   const w = Math.max(...L.map((s) => g.measureText(s).width)) + 18,
     h = L.length * 17 + 9,
-    x = Math.max(4, Math.min(tW - w - 4, p[0] - w / 2)),
-    y = Math.max(4, p[1] - h - 8),
+    x = Math.max(TAC.vr.x + 4, Math.min(TAC.vr.x + TAC.vr.w - w - 4, p[0] - w / 2)),
+    y = Math.max(TAC.vr.y + 4, p[1] - h - 8),
     tip = Math.max(x + 10, Math.min(x + w - 10, p[0]));
   g.fillStyle = red ? '#c62f2a' : 'rgba(250,248,240,.97)';
   scRR(g, x, y, w, h, 7);
@@ -209,7 +209,7 @@ function tacFxDraw(g, B, G, vf) {
     g.save();
     g.fillStyle = 'rgba(4,6,10,' + (a * (f.k === 'lodd' ? 0.74 : 0.6)).toFixed(3) + ')';
     g.beginPath();
-    g.rect(0, 0, tW, tH);
+    g.rect(TAC.vr.x, TAC.vr.y, TAC.vr.w, TAC.vr.h);
     for (const p of at) {
       g.moveTo(p[0] + r * 8, p[1]);
       g.arc(p[0], p[1], r * 8, 0, TAU, true);
@@ -237,7 +237,14 @@ function tacFxDraw(g, B, G, vf) {
     else {
       const T = q ? ['📻 ' + L[0], ...L.slice(1)] : L.map((s) => '📻 ' + s);
       top += T.length * 17 + 14;
-      tfxBubble(g, [G.bx + G.bw / 2, top + 4], T, red, al, false);
+      tfxBubble(
+        g,
+        [Math.max(TAC.vr.xl, Math.min(TAC.vr.x + TAC.vr.w, G.bx + G.bw / 2)), TAC.vr.y + top + 4],
+        T,
+        red,
+        al,
+        false,
+      );
     }
   };
   // 呼救畫在最上層，不被回覆蓋住
@@ -257,6 +264,9 @@ function tacFxDraw(g, B, G, vf) {
 function tfxCaption(g, a, L) {
   g.save();
   g.globalAlpha = a;
+  const v = TAC.vr;
+  g.translate(v.x, v.y);
+  g.scale(v.w / tW, v.h / tH);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#f3f1ea';
@@ -334,7 +344,7 @@ function tacOutro(inc, B, rep) {
     d: lodd ? 4600 : 3200,
     im,
     say: tfxStack(
-      ok.map((q, i) => ({ p: TAC.sqp[q.u].slice(), s: L[(i + inc.id) % (L.length || 1)] })).filter((x) => x.s),
+      ok.map((q, i) => ({ p: tacToScr(TAC.sqp[q.u]), s: L[(i + inc.id) % (L.length || 1)] })).filter((x) => x.s),
     ),
     cap: lodd
       ? ['任務結束', '有人沒有回來，全員默哀']
@@ -368,6 +378,7 @@ function tacOutroDraw() {
     tacOutroEnd();
     return false;
   }
+  tacCamVis(null, null);
   const g = tctx,
     p = t / o.d,
     a = Math.min(1, t / 500);

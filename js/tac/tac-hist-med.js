@@ -446,7 +446,7 @@ function tacHistAutoPlanMap(inc, silent) {
 
   const scoreSpace = (sp, stnKey) => {
     if (!sp.accepts.includes(stnKey) || sp.stations.length >= sp.size) return -999;
-    if (tacHistSvOf(sp) === 3 || tacHistLocked(H, stnKey)) return -999;
+    if (tacHistSvOf(sp) === 3) return -999;
     // 玩家已預定的站點不重排
     if (H.want && H.want[stnKey]) return -999;
     if (stnKey === 'treat2' && sp.stations.includes('treat')) return -999;
@@ -455,7 +455,7 @@ function tacHistAutoPlanMap(inc, silent) {
     if (stnKey === 'icp' || stnKey === 'treat' || stnKey === 'treat2' || stnKey === 'rehab') {
       sc += ws === 'up' ? 35 : ws === 'cross' ? 12 : sp.indoor ? 4 : -40;
       if ((stnKey === 'treat' || stnKey === 'treat2') && (sp.ty === 'clinic' || sp.ty === 'stationhall')) sc += 24;
-      if (stnKey === 'rehab' && sp.ty === 'shop') sc += 14;
+      if (stnKey === 'rehab' && (tacHistShopOf(sp) || {}).reh) sc += 14;
       if (sp.indoor) sc += 8;
     }
     if (stnKey === 'treat2') {

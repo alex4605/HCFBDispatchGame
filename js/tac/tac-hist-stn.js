@@ -44,7 +44,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
 
   // 主 2D 場地矩形：依場地真實尺寸（公尺）取最大可容比例尺，場地維持真實長寬比置中；
   // 四周保留至少一段人行道＋鄰房，南側（大門）保留人行道與聯外道路可視帶
-  const vm = (sp && TAC_HIST_VENUE_M[sp.ty]) || [60, 40];
+  const vm = (sp && tacHistVenueM(sp)) || [60, 40];
   // 兩側與後方各保留：人行道 3 m＋巷道 6 m＋鄰房 8 m；南側保留人行道 3 m＋半條聯外道路 7 m
   const ppm = Math.max(1, Math.min((W - 8) / (vm[0] + 34), (botAreaY - hdrH - 4) / (vm[1] + 3 + 6 + 8 + 3 + 7)));
   TAC_HIST_PPM = ppm;
@@ -234,11 +234,6 @@ function tacHistStnCanvasClick(inc, hit) {
     tacUI();
     return true;
   }
-  if (hit.t === 'hstn_role') {
-    tacHistToggleRoleAll(inc, hit.role);
-    tacUI();
-    return true;
-  }
   if (hit.t === 'hstn_stg') {
     const u = S.units.find((x) => x.id === hit.uid && x.inc === inc.id);
     if (u) {
@@ -246,11 +241,6 @@ function tacHistStnCanvasClick(inc, hit) {
       tacHistSendFromStage(inc, u.id, idx);
       tacUI();
     }
-    return true;
-  }
-  if (hit.t === 'hstn_fam') {
-    tacHistFamilyProcess(inc);
-    tacUI();
     return true;
   }
   return false;

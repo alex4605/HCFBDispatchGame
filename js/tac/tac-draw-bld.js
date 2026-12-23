@@ -1,17 +1,22 @@
 // 戰術指揮繪製：版面幾何、出入口、停車位置、室內家具、炭化煙燻、騎樓與屋外水帶路徑
 'use strict';
+/** 道路不會穿過去的鄰側（地圖延伸段在這裡停住） */
+const TAC_BAND_HARD = new Set(['水域', '海面', '山體', '護欄外', '高架護欄外', '魚塭']);
 function tacGeo(B) {
-  const L = B.L,
+  // 地圖尺寸固定（TAC.pl），不跟著面板縮放重排
+  const PW = TAC.pl ? TAC.pl.w : tW,
+    PH = TAC.pl ? TAC.pl.h : tH,
+    L = B.L,
     mob = tW <= 680,
     sx = mob ? (B.out ? 0 : 4) : 8,
     sw = mob ? (B.out ? 0 : 44) : 146,
     top = mob ? 22 : 28,
     ax = sw > 0 ? sx + sw + (mob ? 6 : 16) : 4,
     ay = top,
-    aw = tW - ax - (mob ? 4 : 8),
-    ah = tH - ay - 6,
+    aw = PW - ax - (mob ? 4 : 8),
+    ah = PH - ay - 6,
     m = {},
-    rScale = mob ? Math.max(0.42, Math.min(0.7, tW / 760)) : 1,
+    rScale = mob ? Math.max(0.42, Math.min(0.7, PW / 760)) : 1,
     pad = mob ? 6 : 10;
   for (const s of TAC_SIDES) m[s] = B.sd[s].road ? Math.round((B.sd[s].big ? 116 : 72) * rScale) : mob ? 14 : 30; // 道路：外側兩排車位（窄路一排）、內側一條人員待命通道
   const t = Math.max(
@@ -28,7 +33,21 @@ function tacGeo(B) {
     w: [bx - pad - m.w, ay, m.w, ah],
     e: [bx + bw + pad, ay, m.e, ah],
   };
-  const sh = Math.max(mob ? 22 : 16, Math.min(50, (tH - top - 24) / (B.F + 1)));
+  const sh = Math.max(mob ? 22 : 16, Math.min(50, (Math.min(PH, tH) - top - 24) / (B.F + 1)));
+  // 移動地圖時看得到的延伸段：道路往外接續；遇到水域、山壁就停
+  const ex = Math.round(PW * 0.4),
+    ey = Math.round(PH * 0.4),
+    hard = (s) => !B.sd[s].road && TAC_BAND_HARD.has(B.sd[s].nm),
+    xa = hard('w') ? band.w[0] + band.w[2] : ax - ex - 164,
+    xb = hard('e') ? band.e[0] : ax + aw + ex,
+    ya = hard('n') ? band.n[1] + band.n[3] : ay - ey,
+    yb = hard('s') ? band.s[1] : ay + ah + ey,
+    far = {
+      n: B.sd.n.road ? [xa, band.n[1], xb - xa, m.n] : [ax - ex - 164, band.n[1], aw + ex * 2 + 164, m.n],
+      s: B.sd.s.road ? [xa, band.s[1], xb - xa, m.s] : [ax - ex - 164, band.s[1], aw + ex * 2 + 164, m.s],
+      w: B.sd.w.road ? [band.w[0], ya, m.w, yb - ya] : [band.w[0], ay - ey, m.w, ah + ey * 2],
+      e: B.sd.e.road ? [band.e[0], ya, m.e, yb - ya] : [band.e[0], ay - ey, m.e, ah + ey * 2],
+    };
   // 車輛比例尺（px／公尺）：消防車與現場車輛共用，依每格代表的公尺數與各側可停長度取最小，上限 16
   const mpu = (B.park && B.park.mpu) || 4.5,
     vs = Math.max(mob ? 3.2 : 4, Math.min(16, (bw + 20) / (L.GW * mpu + 16), (bh + 20) / (L.GH * mpu + 16)));
@@ -40,6 +59,7 @@ function tacGeo(B) {
     bw,
     bh,
     band,
+    far,
     sx,
     sw,
     sh,

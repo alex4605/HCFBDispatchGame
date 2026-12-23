@@ -52,13 +52,9 @@ import { uiToast } from './ui/toast';
 import { migrateStorageKeys } from './core/storage-migrate';
 import { storageAvailable } from './core/storage';
 import {
-  HIST_AUTO_DECLARE_T,
   HIST_SETUP_T,
   HIST_SV_MAX,
   HIST_SV_NO,
-  histEscRec,
-  histLocked,
-  histLv,
   histPhaseAdvance,
   histRdy,
   histSvActive,
@@ -275,15 +271,11 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   // sim/hist-phase（沿用傳統腳本的 tacHist* 名稱）
   TAC_HIST_SETUP_T: HIST_SETUP_T,
   TAC_HIST_SV_MAX: HIST_SV_MAX,
-  TAC_HIST_AUTO_DECLARE_T: HIST_AUTO_DECLARE_T,
   TAC_HIST_SV_NO: HIST_SV_NO,
-  tacHistLv: histLv,
-  tacHistLocked: histLocked,
   tacHistSvOf: histSvOf,
   tacHistRdy: histRdy,
   tacHistSvDur: histSvDur,
   histSvFail,
-  histEscRec,
   histSvBegin,
   histSvActive,
   histPhaseAdvance,

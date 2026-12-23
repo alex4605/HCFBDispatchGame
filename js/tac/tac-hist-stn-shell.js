@@ -234,13 +234,17 @@ function tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T) {
       label('舞台', ax + aw / 2, ay + M(2));
     } else if (sp.ty === 'shop') {
       // 南側騎樓（3.6 m 深，柱距 4 m）＋兩側貨架
-      g.fillStyle = 'rgba(217,119,6,.14)';
+      g.save();
+      g.globalAlpha *= 0.32;
+      g.fillStyle = tacHistShopOf(sp).aw;
       g.fillRect(ax, ay + ah - M(3.6), aw, M(3.6));
+      g.restore();
       g.fillStyle = 'rgba(148,163,184,.45)';
       for (let x = ax + M(0.3); x < ax + aw; x += M(4)) g.fillRect(x, ay + ah - M(0.8), M(0.6), M(0.6));
       g.fillStyle = 'rgba(100,116,139,.35)';
       g.fillRect(ax + M(0.5), ay + M(1), M(1.2), ah - M(6));
       g.fillRect(ax + aw - M(1.7), ay + M(1), M(1.2), ah - M(6));
+      tacHistShopFloor(g, sp, ax, ay, M);
       label('騎樓', ax + M(3), ay + ah - M(1.8));
     } else if (sp.ty === 'stationhall') {
       // 北側驗票閘門列＋售票機

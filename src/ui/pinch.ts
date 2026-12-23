@@ -8,6 +8,8 @@ export interface ViewZoom {
   y: number;
   /** 目前套用的畫面（換畫面時重置） */
   key?: string;
+  /** 可移動範圍與最小倍率（畫布座標）；沒有時限制在畫布內、最小 1 倍 */
+  box?: { x0: number; y0: number; x1: number; y1: number; min: number };
 }
 
 export const VIEW_ZOOM_MAX = 3;
@@ -16,9 +18,9 @@ export function viewZoomNew(key = ''): ViewZoom {
   return { z: 1, x: 0, y: 0, key };
 }
 
-/** 是否有縮放 */
+/** 是否有縮放或移動 */
 export function viewZoomed(v: ViewZoom | null | undefined): boolean {
-  return !!v && v.z > 1.001;
+  return !!v && (Math.abs(v.z - 1) > 0.001 || v.x !== 0 || v.y !== 0);
 }
 
 /** 螢幕（畫布邏輯）座標 → 縮放前的畫布座標 */
@@ -30,6 +32,15 @@ export function viewToWorld(v: ViewZoom | null | undefined, sx: number, sy: numb
 
 /** 讓檢視不超出畫布範圍 */
 export function viewClamp(v: ViewZoom, w: number, h: number): ViewZoom {
+  const b = v.box;
+  if (b) {
+    v.z = Math.max(b.min, Math.min(VIEW_ZOOM_MAX, v.z));
+    const fit = (p: number, a0: number, a1: number, len: number) =>
+      a1 - a0 <= len ? (a0 + a1 - len) / 2 : Math.max(a0, Math.min(a1 - len, p));
+    v.x = fit(v.x, b.x0, b.x1, w / v.z);
+    v.y = fit(v.y, b.y0, b.y1, h / v.z);
+    return v;
+  }
   v.z = Math.max(1, Math.min(VIEW_ZOOM_MAX, v.z));
   v.x = Math.max(0, Math.min(w - w / v.z, v.x));
   v.y = Math.max(0, Math.min(h - h / v.z, v.y));
@@ -54,7 +65,7 @@ export function viewZoomAt(
 ): ViewZoom {
   const wx = sx / v.z + v.x;
   const wy = sy / v.z + v.y;
-  v.z = Math.max(1, Math.min(VIEW_ZOOM_MAX, v.z * f));
+  v.z = Math.max(v.box ? v.box.min : 1, Math.min(VIEW_ZOOM_MAX, v.z * f));
   v.x = wx - sx / v.z - dx / v.z;
   v.y = wy - sy / v.z - dy / v.z;
   return viewClamp(v, w, h);

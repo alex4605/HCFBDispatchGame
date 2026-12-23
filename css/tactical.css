@@ -186,8 +186,10 @@ button.hand:hover{background:#234f40}
 .tdec button span{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
 .tmore{opacity:.85}
 .tgrps .tquick{display:none}
-#tacTop .tsecs{display:flex;align-items:stretch;gap:3px;flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#tacTop .tsecs{display:flex;align-items:stretch;gap:3px;flex-shrink:0;max-width:44vw;overflow-x:auto;scrollbar-width:none}
 #tacTop .tsecs::-webkit-scrollbar{display:none}
+/* 宣告後站點多，放不下時站點頁籤橫向捲動，離開鈕不會被擠出去 */
+#tacTop .tsecs:has(.th-ov){flex-shrink:1;min-width:290px}
 #tacTop .tsecs button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:3px 7px 4px;line-height:1.12;font-size:11.5px;border:1px solid #48505a;background:#1d2229;color:#dce3ec;border-radius:5px;cursor:pointer;font-weight:600;white-space:nowrap;flex-shrink:0;overflow:hidden;transition:border-color .15s,background .15s}
 #tacTop .tsecs button b{font-weight:700;font-size:11.5px;line-height:1.1}
 #tacTop .tsecs button i{font-style:normal;font-weight:400;font-size:9.5px;opacity:.82;font-variant-numeric:tabular-nums}
@@ -198,6 +200,8 @@ button.hand:hover{background:#234f40}
 #tacTop .tsecs .th-tsep{width:1px;align-self:stretch;margin:3px 2px;background:rgba(148,163,184,.28);flex-shrink:0}
 #tacTop .tsecs .th-tbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.08)}
 #tacTop .tsecs .th-tbar em{display:block;height:100%;transition:width .25s ease}
+/* 有分區頁籤時，頁籤優先：案件名稱縮短、戰略摘要讓位 */
+@media (min-width:821px) and (max-width:1700px){#tacTop:has(.tsecs) .strat,#tacTop:has(.tsecs) .tadr,#tacTop:has(.tsecs) .tfl-lbl,#tacTop:has(.tsecs) .chip-rep{display:none}}
 #tacTop:has(.tsecs) .tadr{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tacTop .tt-exit-desk{flex-shrink:0;white-space:nowrap}
 /* 歷史性案件：指揮權橫幅、全戰區進度卡、ICS 整備燈條、分區總覽卡、Staging Area 調派列 */
@@ -229,11 +233,6 @@ button.hand:hover{background:#234f40}
 .th-sbar{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#94a3b8;font-variant-numeric:tabular-nums}
 .th-sbar-tr{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .th-sbar-tr i{display:block;height:100%;border-radius:3px;transition:width .25s ease}
-.th-dep-det{margin-top:4px}
-.th-dep-det>summary{cursor:pointer;list-style:none;user-select:none}
-.th-dep-det>summary::-webkit-details-marker{display:none}
-.th-dep-det>summary::after{content:' ▾';opacity:.65;font-size:10px}
-.th-dep-det:not([open])>summary::after{content:' ▸'}
 .th-ban{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;margin-bottom:6px;border-radius:7px;font-size:11.5px;border:1px solid var(--line)}
 .th-ban.ai{background:rgba(14,165,233,.13);border-color:rgba(56,189,248,.45)}.th-ban.ply{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.55)}
 .th-ban-t{display:flex;flex-direction:column;gap:1px}.th-ban-t span{font-size:10.5px;opacity:.8}.th-ban-b{display:flex;gap:4px;flex-wrap:wrap}
@@ -255,8 +254,6 @@ button.hand:hover{background:#234f40}
 .th-zlist{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .th-zrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 6px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:11px}
 .th-znm{display:flex;flex-direction:column;gap:1px;min-width:0}.th-znm span{font-size:10px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.th-lrow{display:flex;flex-direction:column;gap:2px;margin-bottom:3px}.th-lhd{display:flex;justify-content:space-between;font-size:11px}
-.th-lbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.th-lbar i{display:block;height:100%;border-radius:3px}
 #tacSide .ttabs button{white-space:nowrap;padding:4px 5px;font-size:11px}
 .th-esc{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;margin-bottom:6px;border-radius:7px;background:rgba(220,38,38,.18);border:1px solid rgba(248,113,113,.7);font-size:11px}
 .th-esc>div{display:flex;flex-direction:column;gap:2px}.th-esc b{color:#fca5a5}.th-esc span{font-size:10.5px;color:#fecaca}.th-esc button{flex-shrink:0}
@@ -329,7 +326,8 @@ button.hand:hover{background:#234f40}
  #tacTop{flex-wrap:nowrap;gap:5px;padding:5px 8px;padding-top:max(5px,env(safe-area-inset-top));min-height:44px;overflow:visible;position:relative;z-index:66}
  #tacTop .tt,#tacTop .strat,#tacTop .tmsg,#tacTop .chip-time,#tacTop .chip-rep,#tacTop .handw,#tacTop .tt-exit-desk,#tacTop .tfl-lbl,#tacTop .sp{display:none}
  #tacTop .tadr{flex:1 1 auto;font-size:12.5px;font-weight:600;min-width:0}
- #tacTop .tsecs{max-width:34vw;overflow-x:auto;scrollbar-width:none}
+ #tacTop:has(.tsecs) .tadr{display:none}
+ #tacTop .tsecs,#tacTop .tsecs:has(.th-ov){max-width:none;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
  #tacTop .tsecs button{padding:2px 6px;font-size:11px}
  #tacTop .chip-prog{padding:2px 6px;gap:3px;border-radius:6px}
  #tacTop .chip-prog i{display:none}
@@ -413,9 +411,6 @@ button.hand:hover{background:#234f40}
 
 .th-next .th-prog{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:3px;padding-top:4px;border-top:1px dashed rgba(148,163,184,.3)}
 .th-next .th-prog i{font-style:normal;font-size:10.5px;color:#a5f3fc}
-.th-lockbar{grid-column:1/-1;font-size:11px;color:#cbd5e1;background:rgba(100,116,139,.18);border:1px dashed rgba(148,163,184,.4);border-radius:6px;padding:5px 7px;margin-bottom:5px;line-height:1.6}
-.th-lockbar button{margin:0 3px}
-.th-drag-item.lock{opacity:.45}
 .th-drag-item.building .th-di-l span{color:#fbbf24}
 .th-svrow{font-size:11.5px;color:#cbd5e1;margin:4px 0;display:flex;flex-direction:column;gap:4px}
 .th-svrow.ok{color:#6ee7b7}

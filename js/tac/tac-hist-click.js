@@ -81,18 +81,20 @@ const TAC_HIST_CLICK = {
     tacHistOpenStation(inc, v);
   },
   thlv(v, inc) {
-    tacHistDeclare(inc);
+    if (tacHistReady(inc)) tacHistDeclare(inc);
+  },
+  thsplit(v, inc) {
+    tacSecSplit(inc);
+  },
+  thdep(v, inc) {
+    const H = tacHistEnsure(inc);
+    if (H) H.depOn = !(H.depOn ?? tacSecRaw(inc).filter((u) => u.st === 'work' && u.tsec !== -1).length <= 6);
   },
   thsv(v, inc) {
     tacHistSurvey(inc, v);
   },
   thdrag(v, inc) {
     const H = tacHistEnsure(inc);
-    if (H && tacHistLocked(H, v)) {
-      const meta = tacHistStnMeta(v);
-      msg = '「' + (meta ? meta.n : v) + '」須宣告歷史性案件後才能開設';
-      return;
-    }
     if (H && H.map) {
       H.map.selStn = H.map.selStn === v ? null : v;
       if (H.routes) H.routes.mode = null;
@@ -202,7 +204,7 @@ const TAC_HIST_CLICK = {
     tacHistFamilyProcess(inc);
   },
   thlz(v, inc) {
-    tacHistLzCall(inc, v);
+    tacHistLzCall(inc);
   },
   thvol(v, inc) {
     const [role, dStr] = String(v).split(':');
@@ -219,9 +221,6 @@ const TAC_HIST_CLICK = {
   },
   thmorg(v, inc) {
     tacHistToggleMorgue(inc);
-  },
-  thsup(v, inc) {
-    tacHistReqSupply(inc);
   },
   thpress(v, inc) {
     tacHistPressPick(inc, +v);

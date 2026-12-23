@@ -127,8 +127,14 @@ module.exports = () => ({
       reindex();
       tacInit(incH);
       tacOpen(incH);
-      const openView = incH.hist && incH.hist.view;
-      const defAi0 = tacHistCmdOf(incH, incH.tacS[0]) === 'ai';
+      // 一進場是第一處現場的戰術板；發現第二處後宣告，才有總覽，手上的分區留給玩家
+      const plain = !incH.hist && !tacHistReady(incH);
+      tacSecFind(incH);
+      const ready = tacHistReady(incH);
+      tacHistDeclare(incH, true);
+      const openView = ready && incH.hist && incH.hist.view;
+      const mine0 = tacHistCmdOf(incH, incH.tacS[0]) === 'player';
+      tacHistSetCmd(incH, 0, 'ai');
       const defAi1 = tacHistCmdOf(incH, incH.tacS[1]) === 'ai';
       // 新到增援進入 Staging Area (u.tsec === -1)
       const uNew = avail[4];
@@ -148,10 +154,9 @@ module.exports = () => ({
         tacSideHTML(incH).includes('id="thsc0"') &&
         TAC.hits.some((h) => h.t === 'hbal') &&
         tacBotHTML(incH).includes('data-thauto') &&
-        TAC.hits.some((h) => h.t === 'hsup') &&
         TAC.hits.some((h) => h.t === 'hsite');
       const ovHtmlOk = tacSideHTML(incH).includes('待命集結區') && tacBotHTML(incH).includes('總指揮模式');
-      // Phase 2: 自動上風配置、後送分流倍率、上風/下風倍率、遺體暫置處與輜重補給
+      // Phase 2: 自動上風配置、後送分流倍率、上風/下風倍率、遺體暫置處
       const B0 = incH.tacS[0];
       B0.wind = { d: [0, 1], nm: '北風' }; // 上風=北(n)，下風=南(s)
       B0.cells[0].h = 0.5;
@@ -201,20 +206,9 @@ module.exports = () => ({
         incH.hist.morgue.bodies === 2;
       const morgIcsHist = tacIcsHTML(incH, B0).includes('遺體暫置處');
       const morgDrawOk = !!tacStnHist(tctx, 'morgue', S.t, B0);
-      // 戰區輜重消耗與補給車補滿
-      B0.pts.push({ id: 999, sev: 'red', hp: 0.9, t: S.t });
-      // 空氣站已由地圖同步開設時會自動灌充，故以「未設空氣站的分區」驗證換瓶消耗
-      const air0 = incH.hist.logi.air;
-      tacHistAirUse(incH, { st: {} });
-      const airDrop = incH.hist.logi.air < air0 || air0 === 0;
-      tacHistStep(incH, 10);
-      const medDrop = incH.hist.logi.med < 100;
-      const supReqOk = tacHistReqSupply(incH, true) && incH.hist.logi.reqT > 0;
-      tacHistStep(incH, 26);
-      const supFullOk = incH.hist.logi.air === 100 && incH.hist.logi.med === 100 && incH.hist.logi.rehab === 100;
-      // 檢驗空間・輜重分頁 HTML
+      // 檢驗空間・動線分頁 HTML
       incH.hist.ovTab = 'site';
-      const siteTabOk = tacSideHTML(incH).includes('後送①') && tacSideHTML(incH).includes('氣瓶暨輜重搬運存量');
+      const siteTabOk = tacSideHTML(incH).includes('後送①') && !tacSideHTML(incH).includes('輜重');
       incH.hist.ovTab = 'cmd';
       // Phase 3: 風向突變、聯訪記者會決策、分區 AI 緊急求助、戰區 AAR 第五維評分、戰史與局本部啟動
       const prevSel = sel;
@@ -272,7 +266,8 @@ module.exports = () => ({
       histRes = {
         ok: 1,
         openView,
-        defAi0,
+        plain,
+        mine0,
         defAi1,
         stagedNew,
         ovHits,
@@ -290,10 +285,6 @@ module.exports = () => ({
         morgOpenOk,
         morgIcsHist,
         morgDrawOk,
-        airDrop,
-        medDrop,
-        supReqOk,
-        supFullOk,
         siteTabOk,
         detailHistBtn,
         shiftOk,

@@ -1,5 +1,5 @@
 // 車禍道路場面：道路配置畫面（橫向道路帶狀，真實比例公尺；車道寬度放大以便操作）
-// 拖曳車輛改停車位置、點一下切換斜停、拖曳空白處平移、滾輪或按鈕縮放；上方按鈕選封路範本。
+// 拖曳車輛改停車位置、點一下切換斜停、拖曳空白處、滾輪或 A／D 平移，按鈕、＋－ 鍵或 Ctrl＋滾輪縮放；上方按鈕選封路範本。
 // 畫面不標示建議位置或建議預警長度，只畫出實際的車、交通錐、車流與風險等級。
 'use strict';
 
@@ -19,13 +19,22 @@ function tacRoadZoom(f) {
   if (!TAC.rv) return;
   TAC.rv.s = Math.max(0.6, Math.min(14, TAC.rv.s * f));
 }
+/** 沿路移動（螢幕像素，正值往右看） */
+function tacRoadPan(inc, d) {
+  if (!TAC.rv) return;
+  const sg = inc.tac.traf.up === 'w' ? -1 : 1;
+  TAC.rv.c = Math.max(-400, Math.min(1500, TAC.rv.c + (sg * d) / TAC.rv.s));
+}
 
 /** 版面幾何：x 公尺 ↔ 螢幕 x，車道 ↔ 螢幕 y @param {TacRoad} rd @param {string} up @param {number} W @param {number} H */
 function tacRoadGeo(rd, up, W, H) {
-  const v = tacRoadView(rd, W),
+  // 路面位置固定，面板縮放時不重排；真的放不下才往上移
+  const PH = TAC.pl ? TAC.pl.h : H,
+    v = tacRoadView(rd, W),
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
-    lw = Math.max(18, Math.min(28, (H - 150) / (rd.ln + rd.opp + rd.shd + 1))),
-    top = Math.max(84, H / 2 - ((rd.ln + rd.opp + rd.shd) * lw) / 2 - (rd.opp ? 4 : 0));
+    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1))),
+    tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0),
+    top = Math.max(84, Math.min(H - 44 - tall, PH / 2 - tall / 2));
   const sx = (m) => W / 2 + sg * (m - v.c) * v.s,
     mx = (x) => v.c + (x - W / 2) / (sg * v.s),
     row = (l) => (l < 0 ? 0 : l + rd.shd + (l >= rd.ln ? 0.3 : 0)), // 對向車道前留一點中線間隔
@@ -344,7 +353,11 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   );
   g.font = '10px ' + FONT;
   g.fillStyle = 'rgba(236,234,227,.6)';
-  g.fillText('拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處平移、滾輪縮放', 12, 34);
+  g.fillText(
+    '拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處、滾輪或 A／D 移動，＋－ 縮放',
+    12,
+    34,
+  );
   let bx = 12;
   const btn = (lab, id, on, dis) => {
     g.font = '11px ' + FONT;

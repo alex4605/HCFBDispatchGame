@@ -99,7 +99,7 @@ check('116. 心臟主訴在檢傷做心電圖，確診後通知心導管室、�
 const med117 = createAppSandbox({ seed: 33 }).run(`(() => {
   const o = {};
   const u = S.units.find((x) => x.code === '99' && x.st === 'idle');
-  const mk = () => { const inc = spawn({ k: 'mci' }); inc.dl = inc.left = 1e6; return inc; };
+  const mk = () => { let inc; for (let i = 0; i < 20 && !inc; i++) inc = spawn({ k: 'mci' }); inc.dl = inc.left = 1e6; return inc; };
   const inc = mk();
   const base = Math.round(getF(inc, modeOf('99')).D[K(Math.round(u.x), Math.round(u.y))] / CODE['99'].s), eta = etaTo(u, inc);
   o.eta = eta >= base + MED_LOAD_T;

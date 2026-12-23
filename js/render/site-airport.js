@@ -252,7 +252,9 @@ function airportPass(c) {
   g.scale(c, c);
   g.lineCap = 'butt';
   g.lineJoin = 'round';
+  siteCullSet({ x0: AP.x0, y0: AP.y0 }, 0);
   airportArt(sightPen(g), g);
+  siteCull = null;
   g.restore();
 }
 /** 設施名稱（字不隨夜色變暗） */

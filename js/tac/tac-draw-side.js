@@ -91,7 +91,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
           }
         }
       }
-      TAC.hits.push({ t: 'flr', f: B.F, x: 0, y: ry, w: railW, h: rh });
+      TAC.hits.push({ t: 'flr', scr: 1, f: B.F, x: 0, y: ry, w: railW, h: rh });
     } else {
       g.textAlign = 'left';
       g.font = '10px ' + FONT;
@@ -103,7 +103,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
         G.sx + 26,
         ry + rh / 2,
       );
-      TAC.hits.push({ t: 'flr', f: B.F, x: G.sx, y: ry, w: G.sw, h: rh });
+      TAC.hits.push({ t: 'flr', scr: 1, f: B.F, x: G.sx, y: ry, w: G.sw, h: rh });
     }
   }
   const smk = (v) => (v > 0.7 ? '濃煙' : v > 0.4 ? '中煙' : v > 0.15 ? '薄煙' : '');
@@ -192,7 +192,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
           }
         }
       }
-      TAC.hits.push({ t: 'flr', f, x: 0, y, w: railW, h });
+      TAC.hits.push({ t: 'flr', scr: 1, f, x: 0, y, w: railW, h });
       continue;
     }
 
@@ -233,7 +233,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
       g.fillText(pr[0], px, py);
       px += w + 6;
     }
-    TAC.hits.push({ t: 'flr', f, x: G.sx, y, w: G.sw, h });
+    TAC.hits.push({ t: 'flr', scr: 1, f, x: G.sx, y, w: G.sw, h });
   }
 }
 
@@ -408,14 +408,14 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
       g.font = (isMob ? '11px ' : '12px ') + FONT;
       const rowH = isMob ? 15 : 16;
       const rawW = Math.max(isMob ? 150 : 170, ...rows.map((r) => g.measureText(r[0]).width)) + 16 + (showBar ? 38 : 0),
-        bw = Math.min(tW - 12, rawW),
+        v = TAC.vr,
+        bw = Math.min(v.x + v.w - v.xl - 12, rawW),
         bh = Math.max(rows.length * rowH + 10, showBar ? 92 : 34);
       let bx = hv.x + 14,
         by = hv.y + 10;
-      if (bx + bw > tW - 6) bx = hv.x - bw - 10;
-      bx = Math.max(6, Math.min(tW - bw - 6, bx));
-      if (by + bh > tH - 6) by = tH - bh - 6;
-      by = Math.max(6, by);
+      if (bx + bw > v.x + v.w - 6) bx = hv.x - bw - 10;
+      bx = Math.max(v.xl + 6, Math.min(v.x + v.w - bw - 6, bx));
+      by = Math.max(v.y + 6, Math.min(v.y + v.h - bh - 6, by));
       g.save();
       g.fillStyle = 'rgba(12,12,11,.94)';
       g.fillRect(bx, by, bw, bh);

@@ -1,10 +1,9 @@
 // 歷史性案件總覽：待進駐站點列、拖放與點擊
 'use strict';
 
-// 底部集結區＋輜重列（桌面）
-function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
-  const logiW = Math.max(216, Math.min(290, (W - pad * 2) * 0.36));
-  const stgW = W - pad * 2 - logiW - 10;
+// 底部集結區列（桌面）
+function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, T) {
+  const stgW = W - pad * 2;
 
   g.save();
   g.fillStyle = '#151b23';
@@ -48,7 +47,7 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
   const bayY = dockY + 27;
   const bayH = dockH - 32;
   if (staged.length) {
-    const slots = Math.min(8, Math.max(4, Math.floor((stgW - 16) / 66)));
+    const slots = Math.min(14, Math.max(4, Math.floor((stgW - 16) / 66)));
     const slotW = (stgW - 16) / slots;
     for (let k = 0; k < Math.min(slots, staged.length); k++) {
       const u = staged[k];
@@ -85,57 +84,6 @@ function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, ld, T) {
       stgW - 20,
     );
   }
-  g.restore();
-
-  // 右側：輜重存量與搬運距離狀態
-  const lx = pad + stgW + 10;
-  const L = HS.logi;
-  g.save();
-  g.fillStyle = 'rgba(18,26,38,.95)';
-  scRR(g, lx, dockY, logiW, dockH, 8);
-  g.fill();
-  g.strokeStyle = Math.min(L.air, L.med, L.rehab) <= 25 || (ld && ld.warnFar) ? '#f59e0b' : 'rgba(56,189,248,.4)';
-  g.lineWidth = 1.2;
-  g.stroke();
-
-  g.fillStyle = '#7dd3fc';
-  g.font = '700 10.5px ' + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'middle';
-  tacTxtFit(
-    g,
-    '📦 氣' + Math.round(L.air) + '% · 醫' + Math.round(L.med) + '% · 飲' + Math.round(L.rehab) + '%',
-    lx + 10,
-    dockY + 14,
-    logiW - 20,
-  );
-  const distLine =
-    ld && ld.airSp
-      ? '輜重距：醫' + ld.toMed.lbl + ' · 照' + ld.toRehab.lbl + ' · 作' + ld.toCore.lbl
-      : '尚未設氣瓶暨輜重區';
-  g.fillStyle = ld && ld.warnFar ? '#fbbf24' : '#94a3b8';
-  g.font = '600 9.5px ' + FONT;
-  tacTxtFit(g, distLine, lx + 10, dockY + 31, logiW - 20);
-
-  const sbH = 22,
-    sbY = dockY + dockH - sbH - 6,
-    sbW = logiW - 20;
-  g.fillStyle = L.reqT > 0 ? 'rgba(30,41,59,.95)' : 'rgba(217,119,6,.92)';
-  scRR(g, lx + 10, sbY, sbW, sbH, 5);
-  g.fill();
-  g.strokeStyle = L.reqT > 0 ? '#38bdf8' : '#fbbf24';
-  g.lineWidth = 1;
-  g.stroke();
-  g.fillStyle = '#fff';
-  g.font = '600 10px ' + FONT;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(
-    L.reqT > 0 ? '🚚 補給車途中（' + Math.ceil(L.reqT) + 's）' : '🚚 請求後勤輜重補給',
-    lx + logiW / 2,
-    sbY + sbH / 2,
-  );
-  if (L.reqT <= 0) TAC.hits.push({ t: 'hsup', x: lx + 10, y: sbY, w: sbW, h: sbH });
   g.restore();
 }
 
@@ -391,11 +339,6 @@ function tacHistCanvasClick(inc, hit) {
   }
   if (hit.t === 'hauto') {
     tacHistAutoUpwind(inc);
-    tacUI();
-    return true;
-  }
-  if (hit.t === 'hsup') {
-    tacHistReqSupply(inc);
     tacUI();
     return true;
   }

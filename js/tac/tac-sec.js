@@ -98,7 +98,7 @@ function tacSecPin(B) {
 const tacSecRaw = (inc) => (S.ix && S.ix.m.get(inc.id)) || [];
 // 新到場（或轉移後無分區）的車：依需求與專長編入分區
 function tacSecAssign(inc, init, nInit) {
-  const Bs = inc.tacS,
+  const Bs = tacSecKnownBs(inc),
     n = nInit || Bs.length;
   let rr = 0;
   for (const u of tacSecRaw(inc)) {
@@ -169,12 +169,14 @@ function tacSecAutoMove(inc) {
     if (n) radio(inc, '受理', '【' + B.sec.sh + '】分區任務完成，' + n + ' 個單位轉往【' + to.sec.sh + '】支援。');
   }
 }
-// 建立分區：已到場的車先平均編入，再逐一建板
+// 建立分區：到場時只看得到第一處，已到場的車都編在那裡；其他分區等人員發現（tac-sec-find.js）
 function tacSecInit(inc, T) {
   const defs = tacSecDefs(inc, T);
   inc.tacS = [];
   inc.tacA = 0;
-  tacSecAssign(inc, true, defs.length);
+  inc.secFound = 1;
+  inc.secT = 0;
+  tacSecAssign(inc, true, 1);
   for (let i = 0; i < defs.length; i++) {
     tacSecCur = i;
     try {
@@ -185,14 +187,6 @@ function tacSecInit(inc, T) {
       tacSecCur = -1;
     }
   }
-  const hz = inc.tacS.find((B) => B.chem && !B.chem.fuel);
-  if (hz) for (const u of tacSecRaw(inc)) if (u.st === 'work' && TAC_PPEK[u.code]) u.tsec = hz.sec.i;
-  const fl = inc.tacS.find((B) => B.cells.some((x) => x.fuel && x.h >= 0.04) || (B.chem && B.chem.fuel && B.leak));
-  if (fl)
-    for (const u of tacSecRaw(inc)) if (u.st === 'work' && (u.code === '機' || u.code === '57')) u.tsec = fl.sec.i;
-  const pn = inc.tacS.slice().sort((a, b) => tacSecPin(b) - tacSecPin(a))[0];
-  if (pn && tacSecPin(pn) > 0)
-    for (const u of tacSecRaw(inc)) if (u.st === 'work' && (u.code === '71' || u.code === '搜')) u.tsec = pn.sec.i;
   for (const B of inc.tacS) {
     tacSecCur = B.sec.i;
     inc.tac = B;
@@ -203,42 +197,37 @@ function tacSecInit(inc, T) {
     }
   }
   inc.tac = inc.tacS[0];
-  const tot = inc.tacS.reduce((a, B) => a + B.vtot, 0),
-    pin = inc.tacS.reduce((a, B) => a + B.cells.reduce((b, x) => b + (x.pin || 0), 0), 0);
+  const B0 = inc.tac,
+    tot = B0.vtot,
+    pin = tacSecPin(B0);
   const lead =
     T.secs === 'terror'
       ? '複合式恐怖攻擊，啟動國安層級應變（警力最多 12 組，國防部支援陸戰隊特勤隊），'
       : T.secs === 'air'
         ? '大型客機迫降事故，同步進行機艙破拆搜救、機翼燃油泡沫壓制與草坪大量傷患檢傷，'
         : T.secs === 'nightmkt'
-          ? '夜市主街多點瓦斯桶連環氣爆，火勢與人潮橫跨東西兩段街區，'
+          ? '夜市主街瓦斯桶連環氣爆，人潮眾多，'
           : T.secs === 'dualbld'
-            ? '大型連棟市場火警，主棟全面燃燒並向相鄰連棟延燒，'
+            ? '大型市場火警，主棟全面燃燒，'
             : T.secs === 'collapse2'
-              ? '大型建築倒塌事故（分前棟主體／後棟樓板兩區），瓦礫結構不穩有二次崩塌風險，請先支撐後搜救，'
+              ? '大型建築倒塌事故，瓦礫結構不穩有二次崩塌風險，請先支撐後搜救，'
               : inc.pm.cars
                 ? '列車 ' + inc.pm.cars + ' 節車廂出軌，'
                 : '';
   radio(
     inc,
     '受理',
-    '指揮中心接管現場戰術指揮（分區指揮）：' +
+    '指揮中心接管現場戰術指揮：' +
       lead +
       (tot ? '傷患約 ' + tot + ' 名' + (pin ? '、' + pin + ' 名被夾住' : '') + '。' : '') +
-      '現場分為' +
-      inc.tacS.map((B) => '【' + B.sec.n + '】').join('、') +
-      '，各設分區指揮官；在戰術畫面上方切換分區（或按 Tab），小組可「轉移分區」互相支援，沒在看的分區由 AI 分區指揮官代理。',
+      '範圍很大，先處置【' +
+      B0.sec.sh +
+      '】，同時派人繞一圈確認還有沒有別的現場。',
   );
-  for (const B of inc.tacS) {
-    const br =
-      (B.sc && B.sc.brief) ||
-      (B.T && B.T.secBld === 'main'
-        ? '主棟攤商區全面燃燒，須儘速入室壓制火源並留意現場瓦斯桶，避免持續烘烤相鄰連棟！'
-        : B.T && B.T.secBld === 'adj'
-          ? '相鄰連棟受主棟高溫熱輻射影響已開始冒煙起火，請同步滅火、周界防護並疏散受困民眾！'
-          : '');
-    if (br) radio(inc, '受理', '【' + B.sec.sh + '】' + br);
-  }
+  const br =
+    (B0.sc && B0.sc.brief) ||
+    (B0.T && B0.T.secBld === 'main' ? '主棟攤商區全面燃燒，須儘速入室壓制火源並留意現場瓦斯桶！' : '');
+  if (br) radio(inc, '受理', br);
 }
 // 每幀：分區分配、完成分區人車轉移、逐區模擬，最後彙整進度與結案
 function tacSecStep(inc, dt, first, flow) {
@@ -277,7 +266,7 @@ function tacSecStep(inc, dt, first, flow) {
           tgt.h = Math.min(0.55, tgt.h + dt * 0.01);
           tgt.s = Math.min(0.85, tgt.s + dt * 0.012);
           b1.peak = Math.max(b1.peak || 0, tgt.h);
-          if (!b1.secExpW) {
+          if (!b1.secExpW && tacSecKnown(inc, 1)) {
             b1.secExpW = 1;
             radio(inc, '安全官', '【連棟延燒】前棟主火場強烈熱輻射正烘烤後棟外牆，請儘速派組至後棟滅火或防護！');
           }
@@ -320,6 +309,7 @@ function tacSecStep(inc, dt, first, flow) {
 function tacSecSwitch(inc, i) {
   const B = inc.tacS && inc.tacS[i];
   if (!B) return;
+  if (!tacSecKnown(inc, i)) return;
   if (inc.hist) inc.hist.view = 'sec';
   if (inc.tacA === i && TAC.B === B) {
     tTopH = tWarnH = tSideH = tBotH = '';
@@ -380,15 +370,13 @@ function tacSecMove(inc, B, j) {
     TAC.ord = null;
   }
 }
-// 戰術畫面頂部：分區頁籤（歷史性案件統一含總指揮總覽頁籤；其餘維持多區頁籤）
+// 戰術畫面頂部：分區頁籤（宣告歷史性案件後多出總指揮總覽；只知道一處現場時不顯示）
 function tacSecTabsHTML(inc) {
-  if (tacIsHistoric(inc, inc.tac)) {
-    return tacHistTabsHTML(inc);
-  }
-  if (!inc.tacS) return '';
+  if (inc.hist) return tacHistTabsHTML(inc);
+  if (tacSecKnownN(inc) < 2) return '';
   return (
     '<span class="tsecs">' +
-    inc.tacS
+    tacSecKnownBs(inc)
       .map((B, i) => {
         const left = tacSecLeft(B),
           fire = tacSecFire(B) >= 0.04,
@@ -423,10 +411,10 @@ function tacSecTabsHTML(inc) {
 }
 // 底部指令列：轉移分區
 function tacSecMoveHTML(inc, B) {
-  if (!inc.tacS || (!TAC.ms.length && TAC.sq == null)) return '';
+  if (tacSecKnownN(inc) < 2 || (!TAC.ms.length && TAC.sq == null)) return '';
   return (
     '<div class="tgrp">' +
-    inc.tacS
+    tacSecKnownBs(inc)
       .filter((T) => T !== B)
       .map(
         (T) =>
@@ -469,7 +457,7 @@ function tacSecFoot(inc) {
 }
 function tacSecDrawMap(ctx, c) {
   for (const inc of S.inc) {
-    if (!inc.foot) continue;
+    if (!inc.foot || tacSecKnownN(inc) < 2) continue; // 發現不只一處現場之後才標出範圍
     ctx.save();
     ctx.strokeStyle = 'rgba(226,75,74,.85)';
     ctx.setLineDash([5, 3]);

@@ -13,9 +13,9 @@ if (!fs.existsSync(BUNDLE_PATH)) {
 }
 const BUNDLE_CODE = fs.readFileSync(BUNDLE_PATH, 'utf8');
 const TAC_HIST_FINISH_ALL = `function tacHistFinishAll(inc) {
+  if (inc && !inc.hist) tacHistDeclare(inc, true);
   const H = inc && inc.hist;
   if (!H || !H.map) return;
-  if (tacHistLv(H) < 1) tacHistDeclare(inc, true);
   for (let i = 0; i < 6; i++) {
     if (H.svQ) {
       for (const id of H.svQ.splice(0)) {
