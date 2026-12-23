@@ -183,51 +183,33 @@ function navyYard(s, g, e) {
   siteLot(s, e + 5.62, 3.84, 1.38, 0.42, 7, '#4a4a44', (x, y, i) => artCiv(g, x, y, Math.PI / 2, i % 3 ? 'sedan' : 'suv', 60 + i)); // prettier-ignore
   siteLot(s, e + 5.62, 4.6, 1.38, 0.42, 7, '#4a4a44', (x, y, i) => artHmv(g, x, y, -Math.PI / 2, 11 + i, i % 2 ? 'hardtop' : 'turret')); // prettier-ignore
 }
-/** 海軍醫院：工字形病房大樓、樓頂停機坪、急診雨遮與救護車、庭園 */
+/** 海軍醫院樓頂停機坪：離右緣、離上緣（格） */
+const NAVY_PAD = [1.6, 3.12];
+/** 海軍醫院院區：右上角三格寬兩格高是急診大樓（hospSite 畫，左邊的路是對外車道），這裡畫後面的病房大樓、停車場與庭園 */
 function navyHospital(s, W, g) {
-  const x = W - 4.72;
+  const x = W - 4.72,
+    px = W - NAVY_PAD[0];
   s.R(x, 0.1, 4.62, 5.02, '#3b4a37');
   s.R(x, 0.1, 0.05, 5.02, '#52663f'); // 樹籬
-  s.R(x + 0.2, 3.02, 4.42, 0.22, MIL_ROAD);
-  s.R(x + 0.2, 2.6, 4.2, 0.42, '#4a4c50');
-  siteBlock(s, x + 0.45, 0.35, 0.72, 2.2, '#d3d9d8', 73);
-  siteBlock(s, x + 3.3, 0.35, 0.72, 2.2, '#d3d9d8', 74);
-  siteBlock(s, x + 0.45, 1.08, 3.57, 0.78, '#c4cccc', 75);
-  s.B(x + 1.62, 0.86, 1.24, 1.24, '#dfe4e3');
-  siteHelipad(s, x + 2.24, 1.48, 0.5);
-  siteText(g, x + 2.24, 0.62, 0, '海軍醫院', 0.27, 'rgba(236,242,240,.92)');
-  for (const q of [x + 0.81, x + 3.66]) {
-    s.O(q, 0.72, 0.17, 0.17, '#f4f6f5');
-    s.R(q - 0.11, 0.69, 0.22, 0.06, '#c8332c');
-    s.R(q - 0.03, 0.61, 0.06, 0.22, '#c8332c');
-  }
-  // 急診：紅色雨遮，救護車倒車進來
-  s.R(x + 1.5, 2.1, 1.5, 0.44, '#e9ecea');
-  s.R(x + 1.5, 2.46, 1.5, 0.08, '#c8332c');
-  siteText(g, x + 2.24, 2.32, 0, '急診', 0.2, '#c8332c');
-  for (const [q, v] of [
-    [1.75, 0],
-    [2.1, 0],
-    [2.75, 1],
-  ]) {
-    g.save();
-    g.translate(x + q, 2.78);
-    g.rotate(Math.PI / 2);
-    g.scale(v ? 0.048 : 0.05, 0.05);
-    hospDocCarTop(g, '', false, 0);
-    g.restore();
+  s.R(x + 0.72, 0, 4, 2.08, '#4a4c50'); // 急診大樓與車道的底
+  // 病房大樓：ㄇ字形，中間樓頂是停機坪
+  siteBlock(s, x + 1.85, 2.2, 2.6, 0.42, '#c4cccc', 75);
+  siteBlock(s, x + 1.85, 2.62, 0.5, 1.5, '#d3d9d8', 73);
+  siteBlock(s, x + 3.95, 2.62, 0.5, 1.5, '#d3d9d8', 74);
+  s.B(px - 0.52, NAVY_PAD[1] - 0.44, 1.04, 0.92, '#dfe4e3');
+  siteHelipad(s, px, NAVY_PAD[1], 0.4);
+  for (const q of [x + 2.1, x + 4.2]) {
+    s.O(q, 3.75, 0.17, 0.17, '#f4f6f5');
+    s.R(q - 0.11, 3.72, 0.22, 0.06, '#c8332c');
+    s.R(q - 0.03, 3.64, 0.06, 0.22, '#c8332c');
   }
   // 停車場、庭園與水池
-  siteLot(s, x + 0.25, 3.4, 2.5, 0.4, 12, '#4a4c50', (px, py, i) => i % 5 !== 3 && artCiv(g, px, py, i % 2 ? Math.PI / 2 : -Math.PI / 2, i % 4 ? 'sedan' : 'van', 80 + i)); // prettier-ignore
-  siteLot(s, x + 0.25, 4.0, 2.5, 0.4, 12, '#4a4c50', (px, py, i) => i % 4 !== 1 && artCiv(g, px, py, i % 3 ? -Math.PI / 2 : Math.PI / 2, i % 3 ? 'suv' : 'sedan', 95 + i)); // prettier-ignore
-  for (const [a, b] of [
-    [0.95, 0.62],
-    [0.8, 0.5],
-  ])
-    s.O(x + 3.72, 4.15, a * 0.8, b, a > 0.9 ? '#8f8a78' : '#4b6a3d');
-  s.O(x + 3.72, 4.15, 0.26, 0.2, '#b9b5a8');
-  s.O(x + 3.72, 4.15, 0.21, 0.15, '#2f6f8c');
-  s.R(x + 0.25, 4.62, 2.5, 0.05, '#8f8a78');
+  for (let r = 0; r < 4; r++)
+    siteLot(s, x + 0.2, 2.3 + r * 0.7, 1.4, 0.42, 7, '#4a4c50', (qx, qy, i) => (i + r) % 4 !== 3 && artCiv(g, qx, qy, (i + r) % 2 ? Math.PI / 2 : -Math.PI / 2, (i + r) % 3 ? 'sedan' : 'suv', 80 + r * 9 + i)); // prettier-ignore
+  s.O(px, 4.62, 0.9, 0.34, '#8f8a78');
+  s.O(px, 4.62, 0.76, 0.26, '#4b6a3d');
+  s.O(px, 4.62, 0.26, 0.15, '#b9b5a8');
+  s.O(px, 4.62, 0.21, 0.11, '#2f6f8c');
 }
 /** 陸戰隊基地：操場、兩棲車與戰車車場、下水坡道、營舍、田徑場與障礙場 */
 function navyMarines(s, W, H, g, e) {

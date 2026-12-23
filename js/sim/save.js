@@ -3,7 +3,7 @@
 // 每日結算時自動存檔；局本部「秘書室」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
 const SAVE_KEY = 'hcfb.save',
-  SAVE_VER = 4;
+  SAVE_VER = 5;
 // 只屬於當下進行狀態的欄位，不寫入存檔（讀檔後由新局重新產生）
 const SAVE_S_SKIP = new Set([
   'units',
@@ -115,13 +115,18 @@ function saveMigrate(snap) {
     snap.v = 4;
     snap.remap = snap.remap || 'fit';
   }
+  if (snap.v === 4) {
+    // 第 5 版：陸軍官校擴大並緊鄰鳳岡山，同樣只需檢查落點
+    snap.v = 5;
+    snap.remap = snap.remap || 'fit';
+  }
   return snap;
 }
 /** 舊地圖（200×200，市區 104 格，位移 10,50）的位置換算到新地圖的同一個相對位置 */
 const saveNewXY = (x, y) => [OX + ((x - 10) * CITY) / 104, OY + ((y - 50) * CITY) / 104];
 /**
  * 舊版存檔：地圖重建後，把存有位置的紀錄搬到新地圖
- * @param {'scale'|'fit'} how scale：第 2 版的小地圖，座標要換算；fit：第 3 版，座標照舊
+ * @param {'scale'|'fit'} how scale：第 2 版的小地圖，座標要換算；fit：第 3、4 版，座標照舊
  */
 function saveRemap(how) {
   delete S.brigMap; // 大隊編組依新地圖的分隊位置重算

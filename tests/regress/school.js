@@ -195,12 +195,14 @@ module.exports = async (b) => {
       for (const x of b.cells) {
         x.vic = 0;
         x.pin = 0;
+        x.hid = 0; // 掩埋未發現的也算已救出，否則不會結案
       }
       b.pts = [];
       b.resc = b.vtot;
       b.tx = b.vtot;
     }
-    for (let i = 0; i < 40 && TRAIN.inc; i++) {
+    // 全部完成後要穩定 3 秒才結案
+    for (let i = 0; i < 100 && TRAIN.inc; i++) {
       step(0.05);
       trainStep();
     }

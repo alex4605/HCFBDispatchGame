@@ -109,7 +109,28 @@ const HOLD = /** @type {Record<string, [number, number, number, number, number]>
   tra: [66, 62, 4, 2, 0], // 港都車站
   power: [Math.round(15.2 * MF), Math.round(80.8 * MF), 7, 5, 1], // 臨海發電廠
   afb: [42, -20, 26, 9, 1], // 岡原空軍基地與空軍官校
+  army: [98, 62, 8, 6, 1], // 陸軍官校
+  fghill: [106, 57, 6, 11, 0], // 鳳岡山：緊鄰官校右邊，中間沒有路
 });
+// 鳳岡山的山腳輪廓與稜線（以 HOLD.fghill 左上角為原點，格）：南北狹長，稜線偏西，東側是一道道支稜與凹谷
+const FG_FOOT = [
+  [2.6, 0.3], [3.9, 0.15], [4.6, 0.9], [4.1, 1.8], [5.2, 2.6], [5.85, 3.6], [4.8, 4.6], [5.3, 5.6], [5.95, 6.7],
+  [5.1, 7.6], [4.4, 8.3], [5.1, 9.3], [4.4, 10.4], [3.2, 10.85], [2.4, 10.0], [1.4, 10.7], [0.3, 9.9], [0.03, 8.6],
+  [0.03, 7.2], [0.05, 5.6], [0.9, 4.7], [0.35, 3.6], [1.4, 2.9], [1.0, 1.8], [1.9, 1.3],
+]; // prettier-ignore
+const FG_RIDGE = [[3.1, 1.2], [2.6, 2.6], [2.1, 4.0], [2.5, 5.4], [2.0, 6.8], [2.6, 8.2], [3.0, 9.5]]; // prettier-ignore
+/** 這一格是不是鳳岡山：格子裡有一部分落在山腳輪廓內就算（i、j 為第幾欄、第幾列） */
+const fgHillAt = (i, j) => {
+  const inside = (x, y) => {
+    let r = false;
+    FG_FOOT.forEach(([ax, ay], q) => {
+      const [bx, by] = FG_FOOT[(q + 1) % FG_FOOT.length];
+      if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) r = !r;
+    });
+    return r;
+  };
+  return [0.2, 0.5, 0.8].some((a) => [0.2, 0.5, 0.8].some((b) => inside(i + a, j + b)));
+};
 const HOLDS = Object.values(HOLD);
 const inHold = (x, y) => HOLDS.some((h) => x >= h[0] && y >= h[1] && x < h[0] + h[2] && y < h[1] + h[3]);
 /** 同上，座標為目前的地圖座標（位移前後都適用） */

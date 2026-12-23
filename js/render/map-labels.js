@@ -65,6 +65,7 @@ function mapLabels(c) {
   put('戀 河', 19.8, 28, 12, WATER, up);
   put('戀 河', 46, 9.6, 12, WATER);
   put('鼓 嶺 山', 4.6, 32.5, 12, HILLC);
+  lb('鳳 岡 山', OX + HOLD.fghill[0] + 3.6, OY + HOLD.fghill[1] + 5.6, 11, HILLC, up);
   put('山　區', 78, 14, 13, HILLC);
   put('中島', 9.8, 54, 12, PLANT);
   put('林港石化工業區', 56, 79, 12, PLANT);

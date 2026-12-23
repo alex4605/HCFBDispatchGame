@@ -240,13 +240,15 @@ function siteArtOf(m) {
     { polhq: polHqArt, city: cityHallArt, council: councilArt }[/** @type {'city'} */ (m.k)] || SIGHT_ART[m.k] || null
   );
 }
-/** 佔地特別大的基地（海軍、空軍）：遠景照分區畫成大色塊（site-far.js），不用一個圖示代表 @param {any} m */
+/** 佔地特別大的基地（海軍、空軍、陸軍官校）：遠景照分區畫成大色塊（site-far.js），不用一個圖示代表 @param {any} m */
 const siteBig = (m) => !!m.at && !!m.base;
 /** 地形之後呼叫：畫面範圍內的園區各畫一次 */
 function sitePass(c, x0, x1, y0, y1) {
   const far = mapLod(c) === 0,
     hit = (m) => m.x0 <= x1 && m.x0 + m.w > x0 && m.y0 <= y1 && m.y0 + m.h > y0,
+    hill = { x0: OX + HOLD.fghill[0], y0: OY + HOLD.fghill[1], w: HOLD.fghill[2], h: HOLD.fghill[3] },
     air = AP && { x0: AP.x0, y0: AP.y0, w: AP.x1 - AP.x0 + 1, h: AP.y1 - AP.y0 + 1 };
+  if (hit(hill)) hillPass(c);
   if (far) {
     if (air && hit(air)) siteFar('airport', air, c);
     for (const m of LMK) if (siteBig(m) && hit(m)) siteFar(m.base, m, c);

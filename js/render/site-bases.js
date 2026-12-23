@@ -1,4 +1,4 @@
-// 軍事基地俯視圖共用畫法（軍車擺放、方隊、營區道路、跑道、障礙場），以及陸軍官校、兵工廠；海軍、空軍基地在 site-navy.js、site-airbase.js
+// 軍事基地俯視圖共用畫法（軍車擺放、方隊、營區道路、跑道、障礙場），以及兵工廠；海軍、空軍基地與陸軍官校在 site-navy.js、site-airbase.js、site-army.js
 // 悍馬車與官兵沿用戰術畫面的素材，軍卡、裝甲車、飛機、軍艦在 mil-veh.js、mil-craft.js
 'use strict';
 
@@ -71,42 +71,6 @@ function milObstacles(s, x, y0, n, d) {
     for (let q = 0; q < 5; q++) s.R(x + 0.82 + q * 0.045, y, 0.008, 0.08, '#d8d6cc');
     s.R(x + 1.16, y, 0.03, 0.08, '#8a4a3a');
   }
-}
-
-// ===== 陸軍官校 =====
-function armyArt(s, W, H, m, g) {
-  s.R(0, 0, W + 0.1, H + 0.1, '#35452f');
-  milRoad(s, 0.1, 1.46, W - 0.1, 0.17);
-  milRoad(s, 2.2, 0.1, 0.17, H - 0.2);
-  // 田徑場與閱兵方隊、司令臺
-  siteTrack(s, 1.13, 0.74, 0.98, 0.6);
-  for (let i = 0; i < 3; i++) artSquad(g, 0.62 + i * 0.37, 0.62, 4, 4, i === 1 ? 'reserve' : 'infantry', -Math.PI / 2);
-  s.B(0.86, 0.08, 0.54, 0.12, '#b5b0a2');
-  s.R(0.86, 0.08, 0.54, 0.05, '#8a2f2a');
-  // 正門大樓（紅磚白飾）與教學樓
-  siteBlock(s, 2.52, 0.12, 1.34, 0.32, '#9a5b49', 91);
-  siteBlock(s, 3.02, 0.08, 0.34, 0.44, '#b0705b', 92);
-  milFlag(s, 3.18, 0.68);
-  s.R(2.52, 0.56, 1.34, 0.05, '#7c7768');
-  for (let i = 0; i < 3; i++) siteHut(s, 2.52, 0.84 + i * 0.2, 1.34, 0.14, '#6e7a63');
-  // 車場：戰車、裝甲車、軍卡、悍馬車
-  siteLot(s, 0.14, 1.72, 1.96, 0.5, 8, '#4a4a42', (x, y, i) =>
-    i < 4 ? artTank(g, x, y + 0.02, -Math.PI / 2, 61 + i, 0) : artApc(g, x, y, -Math.PI / 2, 61 + i, 0),
-  );
-  siteLot(s, 0.14, 2.38, 1.96, 0.46, 9, '#4a4a42', (x, y, i) =>
-    i < 5
-      ? artTruck(g, x, y, Math.PI / 2, i === 4 ? 'box' : i % 2 ? 'bench' : 'canvas', 71 + i)
-      : artHmv(g, x, y, Math.PI / 2, 71 + i, i % 3 === 0 ? 'open' : i % 3 === 1 ? 'hardtop' : 'turret'),
-  );
-  s.R(2.5, 1.74, 1.36, 0.52, '#6b5a3f');
-  milObstacles(s, 2.56, 1.79, 4, 0.115);
-  siteHall(s, 2.52, 2.42, 0.7, 0.42, '#6b7568');
-  siteBlock(s, 3.36, 2.42, 0.44, 0.42, '#8f8a7c', 95);
-  siteFence(s, W, H, '');
-  s.R(W - 0.07, 1.45, 0.1, 0.19, MIL_ROAD);
-  siteGate(s, g, W - 0.13, 1.56, 0);
-  artMan(g, W - 0.24, 1.4, 0, 'infantry', { gun: 'rifle' });
-  artMan(g, W - 0.24, 1.7, 0, 'infantry', { gun: 'rifle' });
 }
 
 // ===== 兵工廠 =====

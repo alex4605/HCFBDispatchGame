@@ -14,6 +14,13 @@ const maps = [1, 2, 3, 7, 11, 19, 25, 42].map((seed) =>
     if (LMKC.size !== seen.size) bad.push('殘留格');
     const area = (b) => { const m = LMK.find((q) => q.base === b); return m ? m.w * m.h : 0; };
     const navy = LMK.find((q) => q.base === 'navy');
+    // 官校右邊緊鄰鳳岡山：中間沒有路
+    const ar = LMK.find((q) => q.base === 'army');
+    const hl = { x: OX + HOLD.fghill[0], y: OY + HOLD.fghill[1], w: HOLD.fghill[2], h: HOLD.fghill[3] };
+    let hill = 0;
+    for (let x = hl.x; x < hl.x + hl.w; x++) for (let y = hl.y; y < hl.y + hl.h; y++) if (RD[K(x, y)]) bad.push('山上有路'); else if (TR[K(x, y)] === 2) hill++;
+    if (hl.x !== ar.x0 + ar.w) bad.push('官校沒有緊鄰山');
+    if (TR[K(ar.x0 + ar.w, ar.y0 + 2)] !== 2) bad.push('官校沒有緊鄰山');
     const bases = { navy: area('navy'), afb: area('afb'), army: area('army'), arms: area('arms'), wet: navy.wet ? navy.wet.size : 0 };
     const farms = LMK.filter((m) => m.hid);
     const dry = farms.every((m) => S.hyd.every((h) => Math.abs(m.p[0] - h[0]) + Math.abs(m.p[1] - h[1]) > 5));
@@ -21,11 +28,11 @@ const maps = [1, 2, 3, 7, 11, 19, 25, 42].map((seed) =>
     sel = null;
     const noHit = !placeHit(F.x0 + 0.5, F.y0 + 0.5) && sel === null;
     const civic = ['city', 'council', 'polhq'].every((k) => LMK.filter((m) => m.k === k).length === 1);
-    return { ok: !bad.length && bases.navy === 18 * 11 && bases.wet === 6 * 11 && bases.afb === 26 * 9 && bases.army >= 12 && bases.arms >= 9 && dry && noHit && civic, bad, bases, dry, noHit, civic, farms: farms.length };
+    return { ok: !bad.length && bases.navy === 18 * 11 && navy.cells.length === 18 * 11 - 8 && bases.wet === 6 * 11 && bases.afb === 26 * 9 && bases.army === 8 * 6 && hill >= 40 && hill < hl.w * hl.h && bases.arms >= 9 && dry && noHit && civic, bad, bases, dry, noHit, civic, farms: farms.length };
   })()`),
 );
 check(
-  '129. 地標配置：基地放大、海軍基地有港池、農地工廠不能點且附近沒消防栓、市府與議會都放得下，互不重疊',
+  '129. 地標配置：基地放大、官校緊鄰鳳岡山、海軍基地有港池、農地工廠不能點且附近沒消防栓、市府與議會都放得下，互不重疊',
   maps.every((r) => r.ok),
   maps,
 );
@@ -39,13 +46,18 @@ const hosp = [1, 3, 7, 11, 25, 42].map((seed) =>
       if (h.x[0] !== x - 1 || h.x[1] !== y || !RD[K(x - 1, y)]) bad.push(h.n + '入口');
       if (HOSP.some((q) => q !== h && Math.hypot(q.p[0] - x, q.p[1] - y) < 8)) bad.push(h.n + '太近');
     }
+    // 每家都有路開得進去（海軍醫院蓋在基地裡，走自己的對外車道）
+    const st = SPOT.find((q) => q.n === '鳳岡').x, F = getF({ x: st[0], y: st[1], ax: st[0], ay: st[1], id: 9e9 }, 0).D;
+    for (const h of HOSP) if (!(F[K(h.x[0], h.x[1])] < 1e8)) bad.push(h.n + '到不了');
+    const nv = LMK.find((m) => m.base === 'navy'), nh = HOSP.find((h) => h.n === '國軍左屯總醫院');
+    if (nh.p[0] + nh.w !== nv.x0 + nv.w || nh.p[1] !== nv.y0) bad.push('海軍醫院不在基地東北角');
     const tier = (t) => EMOC_HOSP_META.filter((m) => m.tier === t).length;
     const same = HOSP.every((h, i) => h.n === EMOC_HOSP_META[i].name);
-    return { ok: !bad.length && HOSP.length === 12 && same && tier('heavy') === 4 && tier('mid') === 6 && tier('basic') === 1 && tier('psych') === 1, bad, n: HOSP.length, same, t: ['heavy', 'mid', 'basic', 'psych'].map(tier) };
+    return { ok: !bad.length && HOSP.length === 15 && same && tier('heavy') === 4 && tier('mid') === 7 && tier('basic') === 3 && tier('psych') === 1, bad, n: HOSP.length, same, t: ['heavy', 'mid', 'basic', 'psych'].map(tier) };
   })()`),
 );
 check(
-  '139. 12 家醫院：分級正確，每張地圖都放得下、入口在左側馬路、彼此不擠在一起',
+  '139. 15 家醫院：分級正確，每張地圖都放得下、入口在左側馬路、彼此不擠在一起',
   hosp.every((r) => r.ok),
   hosp,
 );
@@ -186,7 +198,9 @@ check(
   coast133,
 );
 
-const mig = createAppSandbox({ seed: 25 }).run(`(() => {
+const mig = [3, 4].map((v) =>
+  createAppSandbox({ seed: 25 }).run(`(() => {
+  const V = ${v};
   const nv = LMK.find((m) => m.base === 'navy'), v = venues().find((m) => m.k === 'hsr');
   hazEnsure();
   const s0 = S.hz.sites[0], far = S.hz.sites.find((s) => !inFacility(s.x, s.y) && s !== s0), farAt = [far.x, far.y], farId = far.id;
@@ -196,7 +210,7 @@ const mig = createAppSandbox({ seed: 25 }).run(`(() => {
   S.kpi.rec.push({ day: 1, x: 40, y: 60 });
   const rec = S.kpi.rec.length - 1, id = s0.id, nu = S.units.length;
   const sn = saveSnapshot();
-  sn.v = 3;
+  sn.v = V;
   const err = saveApply(sn);
   const a = S.hz.sites.find((s) => s.id === id), b = S.hz.sites.find((s) => s.id === farId);
   const out = {
@@ -208,5 +222,10 @@ const mig = createAppSandbox({ seed: 25 }).run(`(() => {
     again: saveApply(saveSnapshot()) === '',
   };
   return { ok: Object.values(out).every(Boolean), err, out };
-})()`);
-check('141. 第 3 版存檔：基地擴大後照樣讀得進來，只有壓到營區的列管場所往外移，其他位置與紀錄不變', mig.ok, mig);
+})()`),
+);
+check(
+  '141. 第 3、4 版存檔：基地擴大後照樣讀得進來，只有壓到營區的列管場所往外移，其他位置與紀錄不變',
+  mig.every((r) => r.ok),
+  mig,
+);

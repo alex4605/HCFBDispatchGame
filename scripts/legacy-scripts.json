@@ -269,6 +269,7 @@
   "js/render/site-bases.js",
   "js/render/site-navy.js",
   "js/render/site-airbase.js",
+  "js/render/site-army.js",
   "js/render/site-schools.js",
   "js/render/site-police.js",
   "js/render/site-airport.js",

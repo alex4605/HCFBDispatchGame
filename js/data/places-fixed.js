@@ -183,8 +183,8 @@ const HSIZE = [
   [2, 1],
 ];
 /**
- * 後加的醫院：在目標點附近找一塊臨路的空地。at 為目標點（格，市區左上角為原點），town 為以鄉鎮中心為準
- * @type {{ n: string, w: number, h: number, at?: [number, number], town?: string }[]}
+ * 後加的醫院：在目標點附近找一塊臨路的空地。at 為目標點（格，市區左上角為原點），town 為以鄉鎮中心為準，site 為蓋在保留地裡（HOLD 的鍵、第幾欄、第幾列）
+ * @type {{ n: string, w: number, h: number, at?: [number, number], town?: string, site?: [string, number, number] }[]}
  */
 const HNEAR = [
   { n: '旗洲醫院', w: 2, h: 1, at: [Math.round(4.2 * MF), Math.round(51 * MF)] }, // 島上唯一的急診，一般級
@@ -192,4 +192,7 @@ const HNEAR = [
   { n: '陸軍港都總醫院', w: 2, h: 2, at: [Math.round(37.5 * MF), Math.round(34 * MF)] }, // 苓和與鳳岡之間，中度
   { n: '毅大醫院', w: 3, h: 2, at: [Math.round(43 * MF), Math.round(11 * MF)] }, // 燕坪，北側唯一的重度
   { n: '港都聯合醫院', w: 2, h: 2, at: [26, 38] }, // 鼓嶺，中度
+  { n: '國軍左屯總醫院', w: 3, h: 2, site: ['navy', 15, 0] }, // 海軍醫院：和左屯海軍基地共構，急診對外開放，中度
+  { n: '岡原醫院', w: 2, h: 2, at: [64, 5] }, // 市區北端，一般級
+  { n: '建祐醫院', w: 2, h: 1, town: '林港' }, // 石化工業區旁，一般級
 ];

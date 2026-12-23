@@ -83,11 +83,15 @@ const BASE_LIVE = {
     tier: 'infantry',
     cars: [
       [
-        [2.285, 0.2],
-        [2.285, H - 0.2],
+        [0.4, ARMY_ROAD.y],
+        [W - 0.4, ARMY_ROAD.y],
+      ],
+      [
+        [ARMY_ROAD.x, 0.3],
+        [ARMY_ROAD.x, H - 0.3],
       ],
     ],
-    runs: [{ p: trackRun(1.13, 0.74, 0.98, 0.6), loop: true }],
+    runs: [{ p: trackRun(...ARMY_TRACK), loop: true }],
   }),
   arms: (W) => ({
     tier: 'infantry',

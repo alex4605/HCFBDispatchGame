@@ -385,6 +385,7 @@ const snd73 = (() => {
     for (let t = 0; t < 40; t++) step(0.05);
     const B = inc.tac;
     if (!B) return { ok: false, why: 'notac' };
+    for (let t = 0; t < 8000 && !B.sq.length; t++) step(0.05); // 最先到的可能是救護車，等第一個消防小組
     for (const x of B.cells) { x.h = 0; x.wet = 0; x.li = 0; x.deep = 0; }
     const x = B.cells.find((c) => c.ty === 'room');
     x.h = 0.3;

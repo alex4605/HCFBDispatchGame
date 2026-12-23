@@ -62,14 +62,19 @@ function siteLampsOf(m) {
       for (let x = e + 1.2; x < W - 0.3; x += 1.1) add(x, 5.16, 0.5, LAMP_WARM);
       add(0.27, 4.16, 0.4, RW_GREEN);
       add(0.27, 6.94, 0.4, RW_RED);
-      // 海軍醫院：急診紅字、停車場與樓頂停機坪
-      for (const x of [3.3, 2.5, 1.7]) add(W - x, 2.5, 0.4, x === 2.5 ? '255,90,80' : LAMP_COOL);
-      for (let x = W - 4.4; x < W - 0.4; x += 1) add(x, 3.3, 0.45, LAMP_WARM);
+      // 海軍醫院：急診車道、停車場與樓頂停機坪
+      for (const y of [0.5, 1.5]) add(W - 3.92, y, 0.4, LAMP_COOL);
+      for (const y of [2.7, 3.6, 4.5]) for (const x of [4.4, 3.4]) add(W - x, y, 0.45, LAMP_WARM);
       for (let i = 0; i < 8; i++)
-        add(W - 2.48 + Math.cos(i * 0.785) * 0.5, 1.48 + Math.sin(i * 0.785) * 0.5, 0.12, RW_GREEN);
+        add(W - NAVY_PAD[0] + Math.cos(i * 0.785) * 0.4, NAVY_PAD[1] + Math.sin(i * 0.785) * 0.4, 0.12, RW_GREEN);
       // 陸戰隊操場與車場
       for (const x of [1.1, 4.4]) for (const y of [5.8, 8.8]) add(e + x, y, 1, LAMP_COOL);
       for (const x of [7.7, 11.7]) for (const y of [7.1, 9.2]) add(e + x, y, 1.1, LAMP_COOL);
+    } else if (m.base === 'army') {
+      for (const x of [0.4, 3.6]) for (const y of [0.95, 2.6]) add(x, y, 0.9, LAMP_COOL);
+      for (let x = 0.6; x < W - 0.3; x += 0.9) add(x, ARMY_ROAD.y, 0.45, LAMP_WARM);
+      for (const x of [4.35, 6.75]) add(x, 2.6, 0.9, LAMP_COOL);
+      for (const x of [4.5, 5.4, 6.3]) add(x, 3.88, 0.6, LAMP_COOL);
     } else add(W / 2, H / 2, 0.8, LAMP_WARM);
     return o;
   }

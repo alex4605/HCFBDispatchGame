@@ -132,10 +132,7 @@ const LMK_DEF = [
     near: ['左屯', -16, 0],
     any: 1,
     fill: 6, // 西側六欄是港池
-    parts: [
-      ['海軍醫院', 15.5, 0.2],
-      ['海軍陸戰隊基地', 12, 5.5],
-    ],
+    parts: [['海軍陸戰隊基地', 12, 5.5]],
     col: '#3a4a3a',
     ic: '⚓',
   },
@@ -158,8 +155,9 @@ const LMK_DEF = [
     n: '陸軍官校',
     base: 'army',
     sub: '管制區',
-    w: 2,
-    h: 2,
+    w: 8,
+    h: 6,
+    at: 'army',
     near: ['鳳岡', 4, 4],
     any: 1,
     col: '#3a4a3a',
@@ -356,6 +354,8 @@ function placeLandmarks() {
       !LMKC.has(k)
     );
   };
+  /** 共構在保留地裡、已經先蓋好的醫院與它的車道：基地範圍含括它，但不佔那幾格 */
+  const kept = (x, y) => !!at && held(x, y) && (inFacility(x, y) || RD[K(x, y)] > 0);
   const road = (x, y) => {
     if (sea) return x >= 0 && y >= 0 && x < N && y < N && TR[K(x, y)] === 1;
     const r = cls(x, y);
@@ -388,7 +388,7 @@ function placeLandmarks() {
           let ok = true;
           for (let i = 0; i < W && ok; i++)
             for (let j = 0; j < H; j++)
-              if (!land(x0 + i, y0 + j)) {
+              if (!land(x0 + i, y0 + j) && !kept(x0 + i, y0 + j)) {
                 ok = false;
                 break;
               }
@@ -423,6 +423,7 @@ function placeLandmarks() {
       for (let j = 0; j < best.h; j++) {
         const x = best.x0 + i,
           y = best.y0 + j;
+        if (kept(x, y)) continue;
         m.cells.push([x, y]);
         LMKC.set(K(x, y), { m, i, j });
         was.set(K(x, y), TR[K(x, y)]);

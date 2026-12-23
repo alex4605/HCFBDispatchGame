@@ -1,10 +1,10 @@
-// 陸軍官校與兵工廠：先照原本的小尺寸佔位，其他地標都放好之後再原地放大
+// 兵工廠：先照原本的小尺寸佔位，其他地標都放好之後再原地放大
 // （直接改 LMK_DEF 的尺寸會把後面的地標擠到別處，舊存檔的地圖就對不上）
-// 海軍、空軍基地太大，生成地圖時就在 world-shape.js 的 HOLD 預留整塊地。俯視圖在 render/site-*.js
+// 海軍、空軍基地與陸軍官校太大，生成地圖時就在 world-shape.js 的 HOLD 預留整塊地。俯視圖在 render/site-*.js
 'use strict';
 
 /** r：最遠可以離原位置幾格；w、h：放大後的尺寸 */
-const BASE_GROW = { army: { r: 9, w: 4, h: 3 }, arms: { r: 9, w: 3, h: 3 } };
+const BASE_GROW = { arms: { r: 9, w: 3, h: 3 } };
 
 /** 基地能不能蓋在這格 @param {Set<number>} own 自己原本佔的格 */
 function baseCell(x, y, own) {

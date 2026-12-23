@@ -144,6 +144,7 @@ const roadCheck44 = (() => {
     // 高公局防撞緩衝車：到場後換下屏障車，防護不降
     tacRoadTpl(B, 'two', 1); rd.clMan = 0;
     tacRoadReset(B); rd.tma = 1; rd.tmaT = 9999; tacRoadAuto(inc, B);
+    for (const q of B.sq) q.tmv = 0; // 剛到場的車都已停妥（移動中的車不算屏障）
     const R0 = tacRoadRisk(inc, B); rd.risk = { blk: R0.blkU ? R0.blkU.id : null };
     rd.tmaT = 1; tacRdFwbStep(inc, B); tacRoadAuto(inc, B);
     const R1 = tacRoadRisk(inc, B);

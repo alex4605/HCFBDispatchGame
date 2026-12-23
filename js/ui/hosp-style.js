@@ -28,6 +28,9 @@ const HOSP_STYLE = {
   陸軍港都總醫院: { mir: 1, st: 3, desk: 'u', rin: 1, wall: '#5c664e', floor: '#d5d8cc', aisle: '#e3e6da', wood: '#6b6a48', seat: '#66753f', cur: '#a9b58c', sheet: '#ccd6b8', fl: [4], few: 1, scrub: '#3f4f2f', porter: '#1d4ed8' }, // prettier-ignore
   毅大醫院: { mir: 1, st: 5, desk: 'island', rev: 1, wall: '#8a6d5a', floor: '#e6dcd2', aisle: '#f1e9e1', wood: '#a5653c', seat: '#c46a3a', cur: '#ecc3a0', sheet: '#f3dcc8', fl: [0, 5], scrub: '#115e59', porter: '#7c2d12' }, // prettier-ignore
   港都聯合醫院: { st: 4, desk: 'u', rin: 1, wall: '#5a7488', floor: '#d3dde6', aisle: '#e2eaf1', wood: '#7d7a6a', seat: '#4a78a8', cur: '#9fbfdc', sheet: '#c6d8ea', fl: [3, 1], scrub: '#274b7a', porter: '#65a30d' }, // prettier-ignore
+  國軍左屯總醫院: { mir: 1, st: 2, desk: 'island', wall: '#3f5f7a', floor: '#d6e0e8', aisle: '#e6eef4', wood: '#8a7a5a', seat: '#3a6a9a', cur: '#a9c6dd', sheet: '#d0e0ec', fl: [4, 3], scrub: '#1f3f66', porter: '#b45309' }, // prettier-ignore
+  岡原醫院: { st: 1, desk: 'bar', rev: 1, wall: '#8f6a78', floor: '#e6dade', aisle: '#f2e9ec', wood: '#b07f58', seat: '#b0607c', cur: '#e6bccb', sheet: '#f0d5de', fl: [5, 1], few: 1, scrub: '#7a2f4d', porter: '#0f766e' }, // prettier-ignore
+  建祐醫院: { mir: 1, st: 4, desk: 'bar', wall: '#7a7466', floor: '#e2ddcd', aisle: '#efebdf', wood: '#8a6236', seat: '#b8862f', cur: '#e6d3a0', sheet: '#efe3c0', fl: [0, 2], scrub: '#4a4458', porter: '#0369a1' }, // prettier-ignore
 };
 
 /** @param {string} name @returns {HospStyle} */

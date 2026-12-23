@@ -3,7 +3,7 @@
 'use strict';
 
 /**
- * 港都市 12 家醫院（11 家急救責任醫院＋1 家精神專科）分級與量能設定（順序對應 data/places-fixed.js 的 HNAME 接 HNEAR）
+ * 港都市 15 家醫院（14 家急救責任醫院＋1 家精神專科）分級與量能設定（順序對應 data/places-fixed.js 的 HNAME 接 HNEAR）
  * - 重度急救責任醫院：2 間急救室（可同時收治 2 名危急／OHCA 個案），具心導管／腦中風／重大創傷／ECPR 量能
  * - 中度急救責任醫院：1 間急救室，具一般急診／中度創傷／中風初評量能
  * - 一般級急救責任醫院：1 間急救室，以一般急診與初級處置為主
@@ -153,6 +153,42 @@ const EMOC_HOSP_META = [
     baseLoad: 0.47,
     phase: 5.8,
     caps: ['一般急診', '中度創傷', '中風初評'],
+  },
+  {
+    name: '國軍左屯總醫院',
+    tier: 'mid',
+    tierLabel: '中度急救責任醫院',
+    tierShort: '中度',
+    resusCap: 1,
+    edBeds: 24,
+    zones: [8, 8, 8],
+    baseLoad: 0.43,
+    phase: 1.9,
+    caps: ['一般急診', '中度創傷', '高壓氧'],
+  },
+  {
+    name: '岡原醫院',
+    tier: 'basic',
+    tierLabel: '一般級急救責任醫院',
+    tierShort: '一般',
+    resusCap: 1,
+    edBeds: 12,
+    zones: [3, 3, 6],
+    baseLoad: 0.4,
+    phase: 3.2,
+    caps: ['一般急診', '初級處置'],
+  },
+  {
+    name: '建祐醫院',
+    tier: 'basic',
+    tierLabel: '一般級急救責任醫院',
+    tierShort: '一般',
+    resusCap: 1,
+    edBeds: 10,
+    zones: [3, 3, 4],
+    baseLoad: 0.38,
+    phase: 4.4,
+    caps: ['一般急診', '初級處置'],
   },
 ];
 

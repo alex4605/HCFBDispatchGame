@@ -202,9 +202,21 @@ function inFacility(x, y) {
 }
 /**
  * 在目標點附近放一家醫院：整塊空地、左邊緊鄰一般道路（急診車道的入口在左邊）
- * @param {{ n: string, w: number, h: number, at?: [number, number], town?: string }} d
+ * @param {{ n: string, w: number, h: number, at?: [number, number], town?: string, site?: [string, number, number] }} d
  */
 function hospPlace(d) {
+  const add = (/** @type {number[]} */ p) => {
+    const cells = [];
+    for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([p[0] + i, p[1] + j]);
+    HOSP.push({ n: d.n, p, w: d.w, h: d.h, cells });
+  };
+  if (d.site) {
+    // 蓋在保留給基地的地上：左邊一欄鋪成對外車道，接到基地外圍的路
+    const [k, i, j] = d.site,
+      p = [HOLD[k][0] + i, HOLD[k][1] + j];
+    for (let y = p[1]; y < p[1] + d.h; y++) RD[K(p[0] - 1, y)] = 2;
+    return add(p);
+  }
   const [tx, ty] = d.at || RTOWN.find((t) => t.n === d.town).c,
     ok = (x, y) => {
       const k = K(x, y);
@@ -223,10 +235,7 @@ function hospPlace(d) {
       bd = dd;
       best = [x, y];
     }
-  if (!best) return;
-  const cells = [];
-  for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([best[0] + i, best[1] + j]);
-  HOSP.push({ n: d.n, p: best, w: d.w, h: d.h, cells });
+  if (best) add(best);
 }
 function build() {
   OX = 0;
@@ -364,6 +373,12 @@ function build() {
       for (let x = x0 - 1; x <= x0 + w; x++)
         for (let y = y0 - 1; y <= y0 + h; y++)
           if (x >= 0 && !inHold(x, y) && TR[K(x, y)] !== 1) RD[K(x, y)] = RD[K(x, y)] || 2;
+  }
+  // 鳳岡山：陸軍官校右邊的小山（保留地整平之後才堆）
+  {
+    const [hx, hy, hw, hh] = HOLD.fghill;
+    for (let i = 0; i < hw; i++) for (let j = 0; j < hh; j++) if (fgHillAt(i, j)) TR[K(hx + i, hy + j)] = 2;
+    for (let i = 0; i < hw; i++) RD[K(hx + i, hy + hh)] = RD[K(hx + i, hy + hh)] || 2; // 南側山腳的路，接上官校的環路
   }
   // 機場：場內不鋪路，外圍一圈環場道路，西側航廈有連外道路
   {
