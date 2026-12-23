@@ -57,19 +57,19 @@ const SIREN_TYPE = {
     cut: 2400,
     q: 1.0,
   },
-  // 較新的 11 車（升級底盤）：電子式 Wail，方波較亮，升到頂端時陡升成尖銳高音再緩降
+  // 較新的 11 車（升級底盤）：電子式 Wail，整體音域高、泛音多而尖銳，升到頂端時陡升、停在高音的時間較長
   wailE: {
     wave: 'square',
     wave2: 'sawtooth',
-    mix: [0.6, 0.4],
-    f: 1120,
+    mix: [0.42, 0.45],
+    f: 1420,
     spread: 4,
     lfo: 'ewail',
     lf: 0.26,
     lfSpread: 0.03,
-    dev: 520,
-    cut: 3400,
-    q: 1.3,
+    dev: 580,
+    cut: 6000,
+    q: 1.4,
   },
   yelp: {
     wave: 'square',
@@ -248,7 +248,7 @@ function sirenEwailLfo(ac, period, rateMul) {
   const buf = ac.createBuffer(1, len, sr);
   const ch = buf.getChannelData(0);
   for (let i = 0; i < len; i++) {
-    const x = i < up ? Math.pow(i / up, 2.6) : Math.pow(1 - (i - up) / (len - up), 1.4);
+    const x = i < up ? Math.pow(i / up, 1.8) : Math.pow(1 - (i - up) / (len - up), 1.1);
     ch[i] = x * 2 - 1;
   }
   const src = ac.createBufferSource();
