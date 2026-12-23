@@ -21,7 +21,7 @@ const BG_LOW = 1500; // 還沒有整張底圖時，先在背景烤一張這麼�
 let mvc = document.createElement('canvas');
 /** 換下來的視窗圖留著重用 */
 let mvSpare = document.createElement('canvas');
-/** 正在分塊重畫的視窗圖 @type {{ c: number, x: number, y: number, w: number, h: number, i: number, q: number[][] } | null} */
+/** 正在分塊重畫的視窗圖 @type {{ c: number, x: number, y: number, w: number, h: number, i: number, q: number[][], fly: MapFly | null } | null} */
 let mvNext = null;
 const MAP_VIEW_PAD = 0.2; // 每側留邊（視窗寬高的比例）
 const MAP_VIEW_MAX = 24e6; // 快取像素上限；超過就不留邊
@@ -33,6 +33,7 @@ function mapBgReset(world) {
   if (world) SKY_LIT = null;
   bgScale = 0;
   bgNext = null;
+  flyKey = '';
   MAP_VIEW.c = 0;
   mvNext = null;
   SKY_CACHE.ok = false;
@@ -113,9 +114,12 @@ function mapBaseDraw(c, x0, x1, y0, y1) {
     ctx.drawImage(bgc, 0, 0, N * c, N * c);
     return true;
   }
-  if (still && !fits) {
-    // 停在放大的比例：同比例只是平移就補畫新露出來的部分；比例剛變就分塊畫，畫完前先拉伸頂著
-    if (V.c === c || mapViewSlice(c, VIEW_MS_STILL)) return mapViewDraw(c);
+  if (fly) {
+    mapFlyAhead(fly);
+  } else if (still && !fits) {
+    // 停在放大的比例：同比例只是平移就補畫新露出來的部分；比例剛變或一下跳到遠處就分塊畫，畫完前先拉伸頂著
+    const near = V.c === c && mapViewRoom(V) > -Math.min(cw, ch) * dpr * 0.25;
+    if (near || mapViewSlice(c, VIEW_MS_STILL)) return mapViewDraw(c);
   } else if (!still && mapViewStale(c)) mapViewSlice(c, VIEW_MS);
   if (mapStretch(c)) return false;
   if (still) return mapViewDraw(c);
@@ -130,10 +134,13 @@ function mapViewStale(c) {
   return !!mvNext || !b || c / b > 1.25 || c / b < 0.75 || (c > 8 && mapLod(b) !== mapLod(c));
 }
 
-/** 視窗圖四邊還剩多少留邊（畫布像素，負的表示露出空白） @param {{ x: number, y: number, w: number, h: number }} V */
-function mapViewRoom(V) {
-  const l = Math.round((cam.x - V.x) * dpr),
-    t = Math.round((cam.y - V.y) * dpr);
+/** 目的地的視窗圖已經畫好 @param {MapFly} f */
+const mapViewAt = (f) => MAP_VIEW.c === f.c1 && mapViewRoom(MAP_VIEW, f.to) >= 0;
+
+/** 視窗圖四邊還剩多少留邊（畫布像素，負的表示露出空白） @param {{ x: number, y: number, w: number, h: number }} V @param {{ x: number, y: number }} [at] 鏡頭位置 */
+function mapViewRoom(V, at = cam) {
+  const l = Math.round((at.x - V.x) * dpr),
+    t = Math.round((at.y - V.y) * dpr);
   return Math.min(l, t, V.w - l - Math.round(cw * dpr), V.h - t - Math.round(ch * dpr));
 }
 
@@ -155,9 +162,10 @@ function mapViewDraw(c) {
   return true;
 }
 
-/** 開始畫下一張視窗圖：同比例時把舊圖還用得到的部分搬過來，只列出新露出來的範圍 @param {number} c */
+/** 開始畫下一張視窗圖：同比例時把舊圖還用得到的部分搬過來，只列出新露出來的範圍；飛行途中畫的是目的地 @param {number} c */
 function mapViewStart(c) {
   const V = MAP_VIEW,
+    at = fly ? fly.to : cam,
     pw = Math.round(cw * dpr),
     ph = Math.round(ch * dpr);
   let mx = Math.round(pw * MAP_VIEW_PAD),
@@ -176,8 +184,8 @@ function mapViewStart(c) {
       for (let j = 0; j < b; j++)
         for (let i = 0; i < a; i++) q.push([at(x0, x1, i, a), at(y0, y1, j, b), at(x0, x1, i + 1, a), at(y0, y1, j + 1, b)]); // prettier-ignore
     };
-  let x = cam.x - mx / dpr,
-    y = cam.y - my / dpr;
+  let x = at.x - mx / dpr,
+    y = at.y - my / dpr;
   mvSpare.width = w; // 順便清空
   mvSpare.height = h;
   const dx = Math.round((x - V.x) * dpr),
@@ -191,7 +199,7 @@ function mapViewStart(c) {
     if (dx) cut(dx > 0 ? r : 0, 0, dx > 0 ? w : l, h);
     if (dy) cut(l, dy > 0 ? h - dy : 0, r, dy > 0 ? h : -dy);
   } else cut(0, 0, w, h);
-  mvNext = { c, x, y, w, h, i: 0, q };
+  mvNext = { c, x, y, w, h, i: 0, q, fly };
 }
 
 /** 分塊重畫視窗圖：每次花 budget 毫秒，全部畫完就換上並回傳 true @param {number} c @param {number} budget */
@@ -200,6 +208,8 @@ function mapViewSlice(c, budget) {
     moving = performance.now() - zoomT <= BG_HOLD;
   // 比例又變很多（或停下來了，要剛好對上）：重頭畫
   if (mvNext && (moving ? Math.abs(Math.log(c / mvNext.c)) > 0.45 : mvNext.c !== c)) mvNext = null;
+  // 為飛行畫的：改飛別處，或中途停下、目的地不在眼前就作廢
+  if (mvNext && mvNext.fly !== fly && (fly || mapViewRoom(mvNext) < 0)) mvNext = null;
   if (!mvNext) mapViewStart(c);
   const V = mvNext,
     g = ctx,
@@ -229,12 +239,61 @@ function mapViewSlice(c, budget) {
     SITE_CLIP = null;
     ctxSwap(g);
   }
+  if (fly && fly.k < 0.5) return false; // 前半段還看得到出發地，過了一半再換上
   Object.assign(MAP_VIEW, { c: V.c, x: V.x, y: V.y, w: V.w, h: V.h });
   const old = mvc;
   mvc = mvSpare;
   mvSpare = old;
   mvNext = null;
   return true;
+}
+
+// ===== 飛行用的全市小圖 =====
+// 拉遠時每幀都把好幾張全市燈火混色疊滿畫面很慢；飛行一次先把底圖與天色合成一張，途中只貼這張
+const FLY_SHEET = 1250; // 邊長上限（畫布像素）
+const flyCv = document.createElement('canvas');
+let flyKey = ''; // 小圖合成時的狀況；連續切換案件、天色差不多時沿用
+function mapFlyKey() {
+  const cur = S.sday && S.sday.cur,
+    wx = sirenWx();
+  return [bgScale, Math.floor(S.t / 20), wx ? wx.rain.toFixed(1) : 0, cur ? cur.k + Math.floor(S.t / 3) : ''].join();
+}
+/** 合成全市小圖 */
+function mapFlyBake() {
+  const D = Math.min(FLY_SHEET, bgc.width),
+    g = ctx,
+    f = flyCv.getContext('2d');
+  flyCv.width = flyCv.height = D;
+  f.drawImage(bgc, 0, 0, D, D);
+  ctxSwap(f);
+  try {
+    mapSkyGround(D / N, 0, N - 1, 0, N - 1, 0);
+  } finally {
+    ctxSwap(g);
+  }
+}
+/**
+ * 飛行途中的底圖與天色：遠景只貼全市小圖，接近現場時淡出、換成平常的底圖；不適用時回傳 false，照平常畫
+ * @param {number} c @param {number} fa 現場模式淡入比例
+ */
+function mapFlySheet(c, x0, x1, y0, y1, fa) {
+  if (!fly || !bgScale || fa >= 1) return false;
+  if (!fly.sheet) {
+    fly.sheet = true;
+    const key = mapFlyKey();
+    if (key !== flyKey) mapFlyBake();
+    flyKey = key;
+  }
+  if (fa > 0) mapBaseDraw(c, x0, x1, y0, y1);
+  else mapFlyAhead(fly);
+  ctx.globalAlpha = 1 - fa;
+  ctx.drawImage(flyCv, 0, 0, N * c, N * c);
+  ctx.globalAlpha = 1;
+  return true;
+}
+/** 飛往案件途中，先把目的地的近景畫好 @param {MapFly} f */
+function mapFlyAhead(f) {
+  if (!bgFits(f.c1) && !mapViewAt(f)) mapViewSlice(f.c1, VIEW_MS);
 }
 
 /** 石化工業區燃燒塔的火焰（底圖快取是靜態的，火焰每幀畫） */
