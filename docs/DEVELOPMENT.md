@@ -102,6 +102,7 @@ git push origin v1.1.0
   - `tac-watrtf` 水域救助與 RTF 的整合調度
   - `tac-complex` 積水、爆裂物、鬥毆、山搜、儲能貨櫃、鷹架、夜市氣爆等
   - `tac-plant` 液氨外洩、粉塵爆炸
+- **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；基地、學校、警察單位、機場各在 `site-bases`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。

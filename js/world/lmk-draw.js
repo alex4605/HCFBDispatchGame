@@ -1,22 +1,12 @@
-// 地標俯視圖：一格大小的地標（百貨、量販、學校、超高層、海水浴場、農地工廠）與名稱標籤；佔多格的在 lmk-sights.js
+// 地標俯視圖：一格大小的地標（百貨、量販、超高層、海水浴場、農地工廠）與名稱標籤；整座園區的在 render/site-*.js 與 lmk-sights.js
 'use strict';
 // 放大後的地標俯視圖（一格）
 function lmkDetail(L, px, py, c) {
   const m = L.m,
     i = L.i,
-    j = L.j,
-    hz = m.w >= m.h,
-    first = hz ? i === 0 : j === 0;
+    j = L.j;
   ctx.fillStyle = '#3a3833';
   ctx.fillRect(px, py, c + 0.6, c + 0.6);
-  const own = m.base
-    ? baseDraw
-    : { polhq: polHqDraw, city: cityHallDraw, council: councilDraw }[/** @type {'city'} */ (m.k)] ||
-      (sightArt(m) && sightDraw);
-  if (own) {
-    own(m, i, j, px, py, c);
-    return;
-  }
   if (m.k === 't85' || m.k === 't50') {
     // 超高層：塔樓量體（投影陰影）、屋頂停機坪
     const big = m.k === 't85';
@@ -113,31 +103,6 @@ function lmkDetail(L, px, py, c) {
     ctx.fillRect(px + c * 0.04, py + c * 0.7, c * 0.92, c * 0.26);
     ctx.fillStyle = 'rgba(255,255,255,.4)';
     for (let q = 0; q < 6; q++) ctx.fillRect(px + c * (0.08 + q * 0.15), py + c * 0.72, Math.max(1, c * 0.01), c * 0.1);
-  } else if (m.k === 'edu') {
-    // 學校：ㄇ字形校舍＋操場跑道
-    if (first || m.w * m.h === 1) {
-      ctx.fillStyle = '#6a5a4a';
-      ctx.fillRect(px + c * 0.08, py + c * 0.08, c * 0.84, c * 0.2);
-      ctx.fillRect(px + c * 0.08, py + c * 0.08, c * 0.2, c * 0.7);
-      ctx.fillRect(px + c * 0.72, py + c * 0.08, c * 0.2, c * 0.7);
-      ctx.fillStyle = '#4a5a3a';
-      ctx.fillRect(px + c * 0.32, py + c * 0.34, c * 0.36, c * 0.56);
-      if (m.w * m.h === 1) {
-        ctx.strokeStyle = '#a85a42';
-        ctx.lineWidth = Math.max(1, c * 0.03);
-        ctx.strokeRect(px + c * 0.36, py + c * 0.42, c * 0.28, c * 0.42);
-      }
-    } else {
-      ctx.fillStyle = '#3d5a32';
-      ctx.fillRect(px + c * 0.04, py + c * 0.04, c * 0.92, c * 0.92);
-      ctx.strokeStyle = '#a85a42';
-      ctx.lineWidth = Math.max(2, c * 0.06);
-      ctx.beginPath();
-      ctx.ellipse(px + c * 0.5, py + c * 0.5, c * 0.36, c * 0.28, 0, 0, TAU);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(px + c * 0.49, py + c * 0.3, Math.max(1, c * 0.02), c * 0.4);
-    }
   }
 }
 // 放大後的地標名稱（另一個繪製階段，避免被相鄰格蓋住）

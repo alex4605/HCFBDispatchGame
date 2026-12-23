@@ -216,7 +216,7 @@ function tacSideLights(g, xs, hw, W, ph, col2, hi, opt) {
     for (const sy of [-1, 1]) {
       const x = xs[i],
         y = sy * (hw - lh / 2),
-        now = tacSideCol(tacSidePh(ph, i, sy, sync), col2, hi, wIns),
+        now = PARKED ? '' : tacSideCol(tacSidePh(ph, i, sy, sync), col2, hi, wIns),
         lit = !!now,
         col = now || '';
       if (lit) {

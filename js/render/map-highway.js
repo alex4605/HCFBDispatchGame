@@ -96,6 +96,7 @@ function hwPass(c, x0, x1, y0, y1) {
                   A = at(2.6, w * 0.34),
                   B = at(1.1, w * 0.72),
                   D = at(0, 1.05);
+                if (lmkAt(Math.floor(D[0] / c), Math.floor(D[1] / c))) continue; // 那一側是園區，沒有路可以接
                 ctx.beginPath();
                 ctx.moveTo(A[0], A[1]);
                 ctx.quadraticCurveTo(B[0], B[1], D[0], D[1]);

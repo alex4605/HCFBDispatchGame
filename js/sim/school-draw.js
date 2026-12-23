@@ -46,55 +46,8 @@ function schoolDetail(k, cp, px, py, c) {
     tcBurnHouseDraw(k, c);
     return;
   }
-  if (cp === 18) {
-    // 警察局訓練中心主大樓／室內靶場：深警藍屋頂與白色警徽標記
-    ctx.fillStyle = '#2a303a';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    ctx.fillStyle = '#243b61';
-    ctx.fillRect(px + c * 0.08, py + c * 0.1, c * 0.84, c * 0.8);
-    ctx.fillStyle = '#335080';
-    ctx.fillRect(px + c * 0.12, py + c * 0.14, c * 0.76, c * 0.14);
-    ctx.strokeStyle = 'rgba(191,219,254,.45)';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    ctx.strokeRect(px + c * 0.08, py + c * 0.1, c * 0.84, c * 0.8);
-    ctx.fillStyle = 'rgba(224,242,254,.8)';
-    ctx.font = '700 ' + Math.max(9, c * 0.24) + 'px ' + FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('警', px + c * 0.5, py + c * 0.55);
-    return;
-  }
-  if (cp === 19) {
-    // 警察戰術模擬屋（CQB）與警車演訓區
-    ctx.fillStyle = '#2f333b';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    ctx.fillStyle = '#4b5563';
-    ctx.fillRect(px + c * 0.08, py + c * 0.1, c * 0.44, c * 0.78);
-    ctx.strokeStyle = '#1f2937';
-    ctx.lineWidth = Math.max(1, c * 0.025);
-    ctx.beginPath();
-    ctx.moveTo(px + c * 0.08, py + c * 0.48);
-    ctx.lineTo(px + c * 0.42, py + c * 0.48);
-    ctx.moveTo(px + c * 0.3, py + c * 0.1);
-    ctx.lineTo(px + c * 0.3, py + c * 0.7);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(191,219,254,.3)';
-    ctx.lineWidth = 1;
-    for (let j = 0; j < 2; j++) {
-      const cx0 = px + c * 0.6,
-        cy0 = py + c * (0.15 + j * 0.42),
-        cw0 = c * 0.3,
-        ch0 = c * 0.28;
-      ctx.strokeRect(cx0 - c * 0.03, cy0 - c * 0.03, cw0 + c * 0.06, ch0 + c * 0.06);
-      ctx.fillStyle = '#e5e7eb';
-      ctx.fillRect(cx0, cy0, cw0, ch0);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cx0 + cw0 * 0.22, cy0, cw0 * 0.56, ch0);
-      ctx.fillStyle = '#3b82f6';
-      ctx.fillRect(cx0 + cw0 * 0.38, cy0 + ch0 * 0.2, cw0 * 0.12, ch0 * 0.6);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(cx0 + cw0 * 0.5, cy0 + ch0 * 0.2, cw0 * 0.12, ch0 * 0.6);
-    }
+  if (cp === 18 || cp === 19) {
+    polTrainCell(cp, px, py, c);
     return;
   }
   if (cp === 20) {
@@ -170,24 +123,7 @@ function schoolLive(c) {
   if (SCHOOL) {
     tcLive(c, T);
   }
-  if (POL_TC) {
-    const cq = POL_TC.cells.find((q) => CROP[K(q[0], q[1])] === 19);
-    if (cq) {
-      const ph = (T * 0.35) % 1;
-      for (let i = 0; i < 4; i++) {
-        const ox = cq[0] * c + c * (0.14 + 0.07 * i + ph * 0.14),
-          oy = cq[1] * c + c * (0.25 + (i % 2) * 0.14);
-        ctx.fillStyle = '#1d4ed8';
-        ctx.beginPath();
-        ctx.arc(ox, oy, r * 0.78, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = '#bfdbfe';
-        ctx.beginPath();
-        ctx.arc(ox, oy, r * 0.35, 0, TAU);
-        ctx.fill();
-      }
-    }
-  }
+  if (POL_TC) polTrainLive(c, T);
   if (MTN_TC) {
     const wu = MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
     if (wu) {

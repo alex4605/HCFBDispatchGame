@@ -7,7 +7,13 @@
 function tacPolLightBar(g, lx, hw, wid, lw, on, mode, id) {
   g.fillStyle = '#111827';
   g.fillRect(lx - lw / 2 - 0.4, -hw * 0.76, lw + 0.8, hw * 1.52);
-  const seg = mode ? tacPolFlashSegs(mode, tacLightClock() + (id || 0) * 0.137) : on ? [1, 1, 0, 0] : [0, 0, 1, 1];
+  const seg = PARKED
+    ? [0, 0, 0, 0]
+    : mode
+      ? tacPolFlashSegs(mode, tacLightClock() + (id || 0) * 0.137)
+      : on
+        ? [1, 1, 0, 0]
+        : [0, 0, 1, 1];
   const sh = hw * 0.34;
   const ys = [-hw * 0.72, -hw * 0.37, hw * 0.04, hw * 0.39];
   for (let i = 0; i < 4; i++) {

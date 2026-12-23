@@ -1,4 +1,4 @@
-// 大地圖放大（每格 34 像素以上）時的設施俯視圖：分隊（車庫、待命車）、機場（航廈空橋、飛機、塔台、滑行道）
+// 大地圖放大（每格 34 像素以上）時的設施俯視圖：分隊（車庫、待命車）與醫院；機場在 site-airport.js
 'use strict';
 // 俯視消防車（長 L、寬 W，車頭朝 +x）；褪色用於除役車
 function siteTruck(x, y, a, L, W, col, u) {
@@ -226,84 +226,8 @@ function stPrepRing(x, y, r, p, tier, a) {
   }
   ctx.restore();
 }
-// 機場：航廈登機門與空橋、停機坪上的飛機、塔台、滑行道連接線、跑道編號
-function airportSite(c, x0, x1, y0, y1) {
-  const A = AP;
-  if (!A || A.x1 < x0 || A.x0 > x1 || A.y1 < y0 || A.y0 > y1) return;
-  const X = (i) => (A.x0 + i) * c,
-    Y = (j) => (A.y0 + j) * c;
-  // 跑道編號與跑道中線燈
-  ctx.fillStyle = 'rgba(240,240,232,.85)';
-  ctx.font = '700 ' + Math.max(10, c * 0.3) + 'px ' + FONT;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  AL.runways.forEach((r) => {
-    ctx.save();
-    ctx.translate(X(AL.rx[0]) + c * 1.5, Y(r) + c / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillText('09', 0, 0);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(X(AL.rx[1]) - c * 0.5, Y(r) + c / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText('27', 0, 0);
-    ctx.restore();
-  });
-  // 登機門與空橋、停機坪上的客機：航廈在北、機頭朝北靠橋
-  for (let i = AL.term[0]; i <= AL.term[1]; i += 2) {
-    const gx = X(i) + c / 2,
-      gy = Y(AL.apron[2]);
-    ctx.fillStyle = '#8a8f96';
-    ctx.fillRect(gx - c * 0.3, gy - c * 0.1, c * 0.1, c * 0.6);
-    if (hsh(K(A.x0 + i, A.y0), 5) > 0.2) {
-      ctx.save();
-      ctx.translate(gx, gy + c * 1.15);
-      ctx.rotate(Math.PI / 2);
-      ctx.fillStyle = '#e6e8ea';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, c * 0.85, c * 0.11, 0, 0, TAU);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-c * 0.1, 0);
-      ctx.lineTo(c * 0.2, -c * 0.75);
-      ctx.lineTo(c * 0.38, -c * 0.75);
-      ctx.lineTo(c * 0.22, 0);
-      ctx.lineTo(c * 0.38, c * 0.75);
-      ctx.lineTo(c * 0.2, c * 0.75);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(c * 0.62, 0);
-      ctx.lineTo(c * 0.78, -c * 0.26);
-      ctx.lineTo(c * 0.86, -c * 0.26);
-      ctx.lineTo(c * 0.8, 0);
-      ctx.lineTo(c * 0.86, c * 0.26);
-      ctx.lineTo(c * 0.78, c * 0.26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = ['#1a5aa8', '#c8332c', '#2a8a5a'][(hsh(K(A.x0 + i, A.y0), 6) * 3) | 0];
-      ctx.fillRect(c * 0.72, -c * 0.03, c * 0.14, c * 0.06);
-      ctx.restore();
-    }
-  }
-  // 設施名稱（中倍率以上）
-  const lab = (s, i, j) => {
-    ctx.font = '600 11px ' + FONT;
-    const tw = ctx.measureText(s).width + 10;
-    ctx.fillStyle = 'rgba(10,10,9,.75)';
-    rr(X(i) - tw / 2, Y(j) - 8, tw, 15, 3);
-    ctx.fill();
-    ctx.fillStyle = '#e8dca8';
-    ctx.fillText(s, X(i), Y(j));
-  };
-  lab('港都國際機場 航廈', (AL.term[0] + AL.term[1] + 1) / 2, AL.term[2] - 0.6);
-  lab('塔台', AL.tower[0] + 0.5, AL.tower[1] - 0.3);
-  lab('貨運站', (AL.cargo[0] + AL.cargo[1] + 1) / 2, AL.cargo[2] - 0.4);
-  lab('修護棚廠', (AL.hangar[0] + AL.hangar[1] + 1) / 2, AL.hangar[2] - 0.4);
-  lab('油庫', (AL.fuel[0] + AL.fuel[1] + 1) / 2, AL.fuel[2] - 0.4);
-}
 function siteOverlay(c, x0, x1, y0, y1, hospDrawnU) {
-  airportSite(c, x0, x1, y0, y1);
+  airportNames(c, x0, x1, y0, y1);
   if (ST_TURN0.size) for (const u of S.units) if (!(u.turn > 0)) ST_TURN0.delete(u.id);
   if (ST_TURN0.size > 300) ST_TURN0.clear();
   for (const H of HOSP) {

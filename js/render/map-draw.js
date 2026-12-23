@@ -63,6 +63,7 @@ function draw() {
     mapSkyStore(c, fa, sharp);
   }
   mapFlareDraw(c, x0, x1, y0, y1);
+  siteLive(c, x0, x1, y0, y1);
   ferryDraw(c);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
@@ -207,10 +208,12 @@ function draw() {
   const live = new Set(),
     liveU = new Set();
   mapSkyFires(c, x0, x1, y0, y1, fa);
+  if (!(fa > 0)) airportLights(c, x0, x1, y0, y1);
   if (fa > 0) {
     const X = (v) => v * c,
       nf = dayNF() * fa;
     if (nf > 0.01) mapNight(c, x0, x1, y0, y1, nf);
+    airportLights(c, x0, x1, y0, y1);
     const g = fontCap(ctx, 15);
     for (const inc of S.inc) {
       if (inc.wf || inc.x < x0 - 3 || inc.x > x1 + 3 || inc.y < y0 - 3 || inc.y > y1 + 3) continue;

@@ -271,7 +271,7 @@ function mapNight(c, x0, x1, y0, y1, nf) {
         px = x * c,
         py = y * c,
         s = SH[k];
-      if (skyDark(x, y)) continue; // 停電區沒有路燈與窗光
+      if (skyDark(x, y) || TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 停電區、海底隧道沒有燈；地標與機場另外畫
       if (r) {
         if (r <= 3 && hsh(k, 50) > (inCity(x, y) ? 0.55 : 0.85)) {
           const gx = px + c * 0.08,
@@ -316,4 +316,5 @@ function mapNight(c, x0, x1, y0, y1, nf) {
         );
       }
     }
+  siteLampsNear(c, x0, x1, y0, y1, nf);
 }

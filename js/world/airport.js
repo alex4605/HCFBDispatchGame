@@ -15,6 +15,8 @@ const AL = {
   hangar: [29, 33, 2, 3],
   fuel: [35, 37, 2, 3],
 };
+/** 是不是在機場圍牆內：裡面沒有一般路燈、路口號誌與標線 */
+const onAirport = (x, y) => !!AP && x >= AP.x0 && x <= AP.x1 && y >= AP.y0 && y <= AP.y1;
 // 基礎地圖生成時呼叫（AP 已設定、場內道路已清除）
 function airportLayout() {
   const A = AP,

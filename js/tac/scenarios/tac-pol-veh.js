@@ -246,8 +246,9 @@ function tacPolArmored(g, hl, hw, len, wid, on, T, id) {
     g.fillStyle = col;
     g.fillRect(x, y, len * 0.035, wid * 0.1);
   };
-  fl(hl * 0.9, -hw * 0.92, on ? '#ef4444' : '#3f1212');
-  fl(hl * 0.9, hw * 0.92 - wid * 0.1, on ? '#1e3a8a' : '#3b82f6');
+  fl(hl * 0.9, -hw * 0.92, on && !PARKED ? '#ef4444' : '#3f1212');
+  fl(hl * 0.9, hw * 0.92 - wid * 0.1, on || PARKED ? '#1e3a8a' : '#3b82f6');
+  if (PARKED) return;
   const gr = g.createRadialGradient(hl, 0, 0, hl, 0, wid * 1.1);
   gr.addColorStop(0, on ? 'rgba(239,68,68,.26)' : 'rgba(59,130,246,.26)');
   gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -505,7 +506,7 @@ function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
   g.fillStyle = '#fef3c7';
   g.fillRect(hl - 1, -hw * 0.8, 1.2, wid * 0.13);
   g.fillRect(hl - 1, hw * 0.67, 1.2, wid * 0.13);
-  const ambOn = Math.floor(clk * 3.5 + (id || 0)) % 2 === 0;
+  const ambOn = !PARKED && Math.floor(clk * 3.5 + (id || 0)) % 2 === 0;
   g.fillStyle = ambOn ? '#f59e0b' : '#78350f';
   g.fillRect(hl * 0.9, -hw * 0.92, len * 0.035, wid * 0.08);
   g.fillRect(hl * 0.9, hw * 0.84, len * 0.035, wid * 0.08);
@@ -619,6 +620,7 @@ function tacRtfMoto(g, len, wid, flash, id, T) {
   g.stroke();
   g.fillStyle = '#1d4ed8';
   g.fillRect(-hl * 0.95, -hw * 0.1, hl * 0.26, hw * 0.2);
+  if (PARKED) return;
   g.fillStyle = on ? '#ef4444' : '#3f1010';
   g.fillRect(-hl * 0.78, -hw * 0.36, hl * 0.08, hw * 0.32);
   g.fillStyle = on ? '#1e3a8a' : '#3b82f6';

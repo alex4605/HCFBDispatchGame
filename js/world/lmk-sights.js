@@ -1,24 +1,20 @@
 // 佔好幾格的地標俯視圖：湖泊、車站、體育場館、大學校區、遊樂園、電廠、動物園、溫泉、大佛、泥火山
-// 每張圖都畫在園區座標（左上角為原點，一格＝1），由 sightDraw 裁成一格一格露出；直向擺放時把座標轉置
+// 每張圖都畫在園區座標（左上角為原點，一格＝1），由 sightDraw 放到地圖上
 'use strict';
 
-/** 這個地標有沒有整張的俯視圖；大學分兩種校區，其他學校畫在 lmk-draw.js @param {any} m */
-const sightArt = (m) => (m.k === 'edu' ? (m.w * m.h > 4 ? SIGHT_ART.univ : null) : SIGHT_ART[m.k] || null);
-
-function sightDraw(m, i, j, px, py, c) {
+/** 把整張圖畫在地標範圍內；直向擺放時把座標轉置（渡輪站自己處理方向） */
+function sightDraw(m, c, art) {
   const g = ctx,
-    up = m.h > m.w && m.k !== 'ferry',
-    W = up ? m.h : m.w,
-    H = up ? m.w : m.h;
+    up = m.h > m.w && m.k !== 'ferry';
   g.save();
+  g.translate(m.x0 * c, m.y0 * c);
   g.beginPath();
-  g.rect(px, py, c + 0.6, c + 0.6);
+  g.rect(0, 0, m.w * c + 0.6, m.h * c + 0.6);
   g.clip();
-  g.translate(px - i * c, py - j * c);
   if (up) g.transform(0, c, c, 0, 0, 0);
   else g.scale(c, c);
   g.lineCap = 'round';
-  sightArt(m)(sightPen(g), W, H, m);
+  art(sightPen(g), up ? m.h : m.w, up ? m.w : m.h, m);
   g.restore();
 }
 
@@ -299,55 +295,6 @@ const SIGHT_ART = {
       [W - 0.15, H - 0.35],
     ])
       s.O(x, y, 0.09, 0.09, '#e8e2c8');
-  },
-  univ: (s, W, H) => {
-    // 大學校區：中央大草坪、圖書館、系館、宿舍、操場
-    s.R(0, 0, W, H, '#35482c');
-    s.L(
-      [
-        [0, H * 0.5],
-        [W, H * 0.5],
-      ],
-      '#8c8470',
-      0.1,
-    );
-    s.L(
-      [
-        [W * 0.38, 0],
-        [W * 0.38, H],
-      ],
-      '#8c8470',
-      0.1,
-    );
-    s.L(
-      [
-        [W * 0.68, 0],
-        [W * 0.68, H],
-      ],
-      '#8c8470',
-      0.08,
-    );
-    s.trees(
-      W,
-      H,
-      0.4,
-      0.1,
-      (x, y) => Math.abs(y - H / 2) < 0.16 || Math.abs(x - W * 0.38) < 0.14 || Math.abs(x - W * 0.68) < 0.12,
-    );
-    s.R(W * 0.42, H * 0.56, W * 0.23, H * 0.38, '#4a7a3c');
-    s.B(W * 0.42, H * 0.1, W * 0.22, H * 0.3, '#b8a888');
-    s.R(W * 0.47, H * 0.16, W * 0.12, H * 0.18, 'rgba(120,180,215,.6)');
-    for (const [x, y, w, h] of [
-      [0.12, 0.15, 0.55, 0.34],
-      [0.12, 0.7, 1.05, 0.26],
-      [0.9, 0.15, 0.4, 0.45],
-    ])
-      s.B(x, y, w, h, '#8a6a54');
-    for (let i = 0; i < 3; i++) s.B(0.14 + i * 0.44, H * 0.62, 0.34, 0.24, '#9a9488');
-    for (let i = 0; i < 3; i++) s.B(0.14 + i * 0.44, H * 0.79, 0.34, 0.24, '#8a7f6c');
-    s.O(W * 0.845, H * 0.26, W * 0.125, H * 0.19, '#a85a42');
-    s.O(W * 0.845, H * 0.26, W * 0.09, H * 0.125, '#4a8a3f');
-    for (let i = 0; i < 2; i++) s.B(W * 0.72, H * (0.58 + i * 0.2), W * 0.23, H * 0.13, '#a39b8a');
   },
   amuse: (s, W, H) => {
     // 主題樂園：摩天輪、雲霄飛車、水上設施、旋轉木馬、美食街、停車場

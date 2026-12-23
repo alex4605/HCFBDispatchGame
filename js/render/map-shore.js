@@ -40,8 +40,8 @@ function shorePass(c, x0, x1, y0, y1) {
         v = q.map((p) => W[K(p[0], p[1])] - 0.5);
       const n = v.filter((a) => a > 0).length;
       if (!n || n === 4) continue;
-      // 直立碼頭（海巡署）不磨圓，岸線由地標自己畫
-      if (q.some((p) => (lmkAt(p[0], p[1]) || { m: {} }).m.fill)) continue;
+      // 直立碼頭（海軍基地、海巡署）不磨圓，岸線由園區自己畫
+      if (q.some((p) => (lmkAt(p[0], p[1]) || { m: {} }).m.wet)) continue;
       const ld = q.find((p) => TR[K(p[0], p[1])] !== 1);
       if (ld)
         for (const p of q) {

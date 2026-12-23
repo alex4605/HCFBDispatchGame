@@ -2,6 +2,7 @@
 
 import { OP_CIVIC_COMMENTS_FRESH } from './corpus-fresh';
 import { OP_CIVIC_COMMENTS_DEBATE } from './corpus-civic-debate';
+import { OP_CIVIC_COMMENTS_TOWN } from './corpus-civic-town';
 import { OP_CIVIC_COMMENTS_LIFE } from './corpus-civic-life';
 import type { OpCivicCommentItem, OpSeasonCommentItem, OpSeasonKey, OpUserPair } from './types';
 
@@ -111,6 +112,7 @@ export const OP_USERS_BY_CAT: Readonly<Record<string, readonly OpUserPair[]>> = 
  */
 export const OP_CIVIC_COMMENTS: readonly OpCivicCommentItem[] = [
   ...OP_CIVIC_COMMENTS_DEBATE,
+  ...OP_CIVIC_COMMENTS_TOWN,
   ...OP_CIVIC_COMMENTS_LIFE,
   ...OP_CIVIC_COMMENTS_FRESH,
 ];
