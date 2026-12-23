@@ -243,11 +243,7 @@ function tacHistPickBestSec(inc, u) {
     if (hz >= 0) return hz;
   }
   if (u.code === '機' || u.code === '57') {
-    const fl = Bs.findIndex(
-      (B) =>
-        !B.done &&
-        (B.cells.some((x) => x.fuel && (x.h >= 0.04 || x.emb)) || (B.chem && B.chem.fuel && B.leak && B.leak.on)),
-    );
+    const fl = Bs.findIndex(tacFuelSec);
     if (fl >= 0) return fl;
   }
   const amb = isEmsUnit(u);

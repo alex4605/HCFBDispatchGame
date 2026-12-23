@@ -51,11 +51,11 @@ function mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l0, l1) {
   ctx.fillRect(Math.min(xs[0], xs[1]), Math.min(ys[0], ys[1]), Math.abs(xs[1] - xs[0]), Math.abs(ys[1] - ys[0]));
 }
 // 路面文字（字頭朝路口，來車讀得到）；a 為距路口中心沿路距離（負值＝進入側）
-function mapSigText(ctx, cx, cy, dx, dy, a, l, txt, sz, col) {
+function mapSigText(ctx, cx, cy, dx, dy, a, l, txt, sz) {
   ctx.save();
   ctx.translate(cx + dx * a - dy * l, cy + dy * a + dx * l);
   ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-  ctx.fillStyle = col || 'rgba(236,234,226,.72)';
+  ctx.fillStyle = 'rgba(236,234,226,.72)';
   ctx.font = '700 ' + sz + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

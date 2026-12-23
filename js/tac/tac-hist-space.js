@@ -66,12 +66,12 @@ function tacHistTrafficCaps(inc) {
 }
 
 // 申請增援：'traffic'（交通隊）、'bao'（保安大隊）、'yijiao'（義交）
-function tacHistReqPolSup(inc, kind, silent) {
+function tacHistReqPolSup(inc, kind) {
   const H = tacHistEnsure(inc);
   const P = tacHistPolSupEnsure(inc);
   if (!H || !P) return false;
   if (kind === 'bao' && tacHistLv(H) < 1) {
-    if (!silent) msg = '保安警察大隊須宣告歷史性案件後由市府層級調度';
+    msg = '保安警察大隊須宣告歷史性案件後由市府層級調度';
     return false;
   }
   const cfg = {
@@ -108,26 +108,24 @@ function tacHistReqPolSup(inc, kind, silent) {
   }[kind];
   if (!cfg) return false;
   if (P[cfg.nKey] >= cfg.max) {
-    if (!silent) msg = cfg.lbl + '已達本次災害最大增援梯次（' + cfg.max + '/' + cfg.max + '）';
+    msg = cfg.lbl + '已達本次災害最大增援梯次（' + cfg.max + '/' + cfg.max + '）';
     return false;
   }
   if (P[cfg.cdKey] > 0) {
-    if (!silent) msg = cfg.lbl + '調度冷卻中（剩 ' + Math.ceil(P[cfg.cdKey]) + ' 秒）';
+    msg = cfg.lbl + '調度冷卻中（剩 ' + Math.ceil(P[cfg.cdKey]) + ' 秒）';
     return false;
   }
   P[cfg.nKey]++;
   P[cfg.cdKey] = cfg.cd;
   P.pending.push({ kind, eta: cfg.eta, qty: cfg.qty, lbl: cfg.lbl });
-  if (!silent) {
-    msg = '已申請「' + cfg.lbl + '」增援，預計 ' + cfg.eta + ' 秒抵達！';
-    radio(inc, '勤務中心', '收到總指揮增援請求，已通報' + cfg.lbl + '派員趕赴現場（' + cfg.desc + '）。');
-  }
+  msg = '已申請「' + cfg.lbl + '」增援，預計 ' + cfg.eta + ' 秒抵達！';
+  radio(inc, '勤務中心', '收到總指揮增援請求，已通報' + cfg.lbl + '派員趕赴現場（' + cfg.desc + '）。');
   tSideH = tBotH = '';
   return true;
 }
 
 // 在地圖某道路格切換部署交通隊／義交指揮交通（無 -> 交警 -> 義交 -> 撤哨）
-function tacHistToggleTrafficPost(inc, gx, gy, forceKind, silent) {
+function tacHistToggleTrafficPost(inc, gx, gy) {
   const H = tacHistEnsure(inc);
   if (!H || !H.routes || !tacHistIsRoad(gx, gy, inc)) return false;
   if (!H.routes.posts) H.routes.posts = {};
@@ -135,13 +133,11 @@ function tacHistToggleTrafficPost(inc, gx, gy, forceKind, silent) {
   const cur = H.routes.posts[key] || '';
   const caps = tacHistTrafficCaps(inc);
   let nxt;
-  if (forceKind !== undefined && forceKind !== null) {
-    nxt = forceKind;
-  } else if (!cur) {
+  if (!cur) {
     if (caps.freeTraffic > 0) nxt = 'traffic';
     else if (caps.freeYijiao > 0) nxt = 'yijiao';
     else {
-      if (!silent) msg = '尚無空餘交通隊或義交人力，請先於右側「警力・交管」申請增援';
+      msg = '尚無空餘交通隊或義交人力，請先於右側「警力・交管」申請增援';
       return false;
     }
   } else if (cur === 'traffic') {
@@ -149,19 +145,15 @@ function tacHistToggleTrafficPost(inc, gx, gy, forceKind, silent) {
   } else {
     nxt = '';
   }
-  if (nxt === 'traffic' && cur !== 'traffic' && caps.freeTraffic <= 0) return false;
-  if (nxt === 'yijiao' && cur !== 'yijiao' && caps.freeYijiao <= 0) return false;
   if (nxt) H.routes.posts[key] = nxt;
   else delete H.routes.posts[key];
   tacHistRouteEval(inc);
-  if (!silent) {
-    msg =
-      nxt === 'traffic'
-        ? '🚦 已於路口 (' + gx + ',' + gy + ') 部署【交通隊警員】指揮交通'
-        : nxt === 'yijiao'
-          ? '🦺 已於路口 (' + gx + ',' + gy + ') 部署【義交】揮棒疏導動線'
-          : '已撤除路口 (' + gx + ',' + gy + ') 交通指揮哨';
-  }
+  msg =
+    nxt === 'traffic'
+      ? '🚦 已於路口 (' + gx + ',' + gy + ') 部署【交通隊警員】指揮交通'
+      : nxt === 'yijiao'
+        ? '🦺 已於路口 (' + gx + ',' + gy + ') 部署【義交】揮棒疏導動線'
+        : '已撤除路口 (' + gx + ',' + gy + ') 交通指揮哨';
   tSideH = tBotH = '';
   return true;
 }
@@ -677,7 +669,7 @@ function tacHistPlaceStation(inc, stnKey, spaceId, silent) {
 }
 
 // 撤除已放置的戰區站點
-function tacHistRemoveStation(inc, stnKey, silent) {
+function tacHistRemoveStation(inc, stnKey) {
   const H = tacHistEnsure(inc);
   if (!H || !H.map) return false;
   let removed = false;
@@ -706,7 +698,7 @@ function tacHistRemoveStation(inc, stnKey, silent) {
   tacHistSyncStations(inc);
   tacHistRouteEval(inc);
   const meta = tacHistStnMeta(stnKey);
-  if (!silent && meta) {
+  if (meta) {
     msg = '已撤除「' + meta.n + '」';
     radio(inc, '總指揮', meta.n + '已自周邊空間撤收。');
   }
@@ -715,7 +707,7 @@ function tacHistRemoveStation(inc, stnKey, silent) {
 }
 
 // 調整某空間的警力管制配置（delta = +1 / -1）
-function tacHistAdjPolice(inc, spaceId, delta, silent) {
+function tacHistAdjPolice(inc, spaceId, delta) {
   const H = tacHistEnsure(inc);
   if (!H || !H.map) return false;
   const sp = H.map.spaces.find((s) => s.id === spaceId);
@@ -724,7 +716,7 @@ function tacHistAdjPolice(inc, spaceId, delta, silent) {
   const used = tacHistPoliceUsed(H);
   if (delta > 0) {
     if (used >= cap) {
-      if (!silent) msg = '可用管制警力已達上限（' + used + '/' + cap + ' 組），可於右側申請保安大隊或等待時間增援';
+      msg = '可用管制警力已達上限（' + used + '/' + cap + ' 組），可於右側申請保安大隊或等待時間增援';
       return false;
     }
     sp.police = (sp.police || 0) + 1;
@@ -732,7 +724,7 @@ function tacHistAdjPolice(inc, spaceId, delta, silent) {
     if (!(sp.police > 0)) return false;
     sp.police--;
   }
-  if (!silent) msg = sp.name + ' 警力管制調整為 ' + sp.police + ' 組（建議 ' + tacHistSpacePolNeed(sp) + ' 組）';
+  msg = sp.name + ' 警力管制調整為 ' + sp.police + ' 組（建議 ' + tacHistSpacePolNeed(sp) + ' 組）';
   tSideH = tBotH = '';
   return true;
 }

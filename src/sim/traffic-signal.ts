@@ -99,11 +99,10 @@ export function trafficSignalState(k: number, axis: TrafficSignalAxis, simTime?:
 export function trafficSignalLamp(
   k: number,
   axis: TrafficSignalAxis,
-  simTime?: number,
 ): { s: 'green' | 'yellow' | 'red' | 'outage' | 'evp' | 'none'; left: number } {
   if (!world || k < 0 || k >= junctionMask.length || !junctionMask[k]) return { s: 'none', left: 0 };
   if (isOutageAtCell(k)) return { s: 'outage', left: 0 };
-  const now = simTime !== undefined ? simTime : world.getSimTime();
+  const now = world.getSimTime();
   const evpUntil = evpActive.get(k);
   if (evpUntil !== undefined && evpUntil > now) return { s: 'evp', left: evpUntil - now };
   const offset = signalOffsetGrid[k] || 0;

@@ -1,5 +1,19 @@
 // 歷史性案件右側面板：指揮兵力、空間動線、醫療後送與無線電分頁（分頁列與下一步建議在 tac-hist-ui.js）
 'use strict';
+/** 集結區車輛送往各分區的按鈕 */
+const tacHistSendBtns = (inc, Bs, u) =>
+  Bs.map(
+    (B, i) =>
+      '<button data-thsend="' +
+      u.id +
+      ':' +
+      i +
+      '"' +
+      (B.done ? ' disabled' : '') +
+      '>→ ' +
+      esc(tacHistSecShort(inc, B, i)) +
+      '</button>',
+  ).join('');
 
 function tacHistSideHTML(inc) {
   const H = tacHistEnsure(inc);
@@ -565,18 +579,7 @@ function tacHistSideHTML(inc) {
           '</b><span>' +
           esc((CODE[u.code] && CODE[u.code].n) || u.code) +
           '</span></div><div class="th-ubtns">' +
-          Bs.map(
-            (B, i) =>
-              '<button data-thsend="' +
-              u.id +
-              ':' +
-              i +
-              '"' +
-              (B.done ? ' disabled' : '') +
-              '>→ ' +
-              esc(tacHistSecShort(inc, B, i)) +
-              '</button>',
-          ).join('') +
+          tacHistSendBtns(inc, Bs, u) +
           '</div></div>';
       }
       h += '</div>';

@@ -181,8 +181,8 @@ function tacK9SarOn(B, q) {
 }
 
 // 偵爆犬組：防爆小組到場後，領犬員牽偵爆犬繞可疑包裹外圈搜索二次爆裂物；完成後在管制區邊坐下待命
-function tacK9EodTeam(g, p, sw, t, r) {
-  r = r || 5.2;
+function tacK9EodTeam(g, p, sw, t) {
+  const r = 5.2;
   const done = sw >= 1,
     R = r * 6,
     ang = done ? Math.PI * 0.8 : -Math.PI / 2 + sw * TAU,

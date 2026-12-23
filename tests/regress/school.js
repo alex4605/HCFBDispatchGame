@@ -183,9 +183,9 @@ module.exports = async (b) => {
     inc.hist.ovTab = 'site';
     const hasIcsStrip = tacHistSideHTML(inc).includes('ICS 關鍵站點配置');
     inc.hist.ovTab = 'cmd';
-    tacHistAutoUpwind(inc, true);
+    tacHistAutoUpwind(inc);
     tacHistBalanceStage(inc, true);
-    tacHistSetCmd(inc, 0, 'player', true);
+    tacHistSetCmd(inc, 0, 'player');
     const stgAfter = tacHistStageUnits(inc).length;
     const B0 = inc.tacS[0];
     if (!B0.st.icp) tacStnOpen(inc, B0, 'icp');

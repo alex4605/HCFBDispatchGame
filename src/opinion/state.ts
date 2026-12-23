@@ -76,7 +76,6 @@ export function opinionEvent(
     rosc,
     trap,
     pio,
-    leftRatio,
     pen,
     rg,
     goodClose,

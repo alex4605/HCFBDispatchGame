@@ -341,7 +341,7 @@ const histPhase53 = (() => {
     o.unknown = sps.filter((s) => s.sv === 0).length;
     const mediaSp = sps.find((s) => s.accepts.includes('media'));
     o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
-    o.baoLocked = !tacHistReqPolSup(inc, 'bao', true);
+    o.baoLocked = !tacHistReqPolSup(inc, 'bao');
     const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !histSvFail(inc.id, s));
     const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
     o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');

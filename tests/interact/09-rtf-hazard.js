@@ -19,7 +19,7 @@ function rtfRun(mode) {
     if ('${mode}' === 'pump') for (let i = 0; i < 2000 && !B.sq.some((q) => q.ty === 'pump'); i++) step(0.05);
     const room = B.L.N.find((x) => x.ty === 'room' && x.wins && x.wins.length);
     for (const t of R.threats) { t.f = ex.f + 1; t.c = room.c; }
-    R.hz = { smk: 0, arson: 0, lit: null, barr: { f: ex.f }, lad: null, breachT: 0, unT: 0 };
+    R.hz = { smk: 0, arson: 0, lit: null, barr: { f: ex.f }, lad: null, unT: 0 };
     B.sbar = { [ex.f]: 1 };
     B._pv = -1;
     const mode = '${mode}';
@@ -60,7 +60,7 @@ const arson74 = (() => {
     tacInit(inc);
     const B = inc.tac, R = B.rtf, t = R.threats[0];
     const said = () => (inc.log || []).filter((x) => /查無火煙/.test(JSON.stringify(x))).length;
-    R.hz = { smk: 0, arson: 0, lit: null, barr: null, lad: null, breachT: 0, unT: 0 };
+    R.hz = { smk: 0, arson: 0, lit: null, barr: null, lad: null, unT: 0 };
     tacRtfAlarmPressed(inc, B, R, t);
     for (let i = 0; i < 400; i++) tacRtfHazStep(inc, B, R, R.threats, 0.05);
     const o = { decoyNote: said() >= 1 && !R.hz.lit };

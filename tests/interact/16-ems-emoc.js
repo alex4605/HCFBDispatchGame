@@ -330,7 +330,7 @@ const emsPhase2Check = (() => {
     u0.inc = dcInc.id;
     P3.unlocked.doctor_car = 2;
     const dcSave = S.emsDc;
-    S.emsDc = { busy: {}, msu: 0, n: 0, nMsu: 0 };
+    S.emsDc = { busy: {}, msu: 0, n: 0 };
     emsDcTick(dcInc, 0.1);
     const reqOk = dcInc.dc === 1 && dcInc.dcT > 0 && Object.values(S.emsDc.busy).includes(dcInc.id);
     emsDcTick(dcInc, 999);

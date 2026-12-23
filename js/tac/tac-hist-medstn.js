@@ -42,26 +42,26 @@ function tacHistMedPush(inc, B, p) {
 }
 
 // 區域醫療官主動處置（穩定生命徵象＋加速止血輸液）
-function tacHistMedBoostTreat(inc, pid, silent) {
+function tacHistMedBoostTreat(inc, pid) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return false;
   const p = H.med.queue.find((x) => x.id === pid);
   if (!p) return false;
   if (p.stabilized) {
-    if (!silent) msg = '傷患 #' + p.id + ' 已由該區醫療官完成重點穩傷';
+    msg = '傷患 #' + p.id + ' 已由該區醫療官完成重點穩傷';
     return false;
   }
   p.stabilized = 1;
   p.treatProg = 1;
   p.hp = Math.min(1, p.hp + 0.14);
   if (H.logi) H.logi.med = Math.max(0, H.logi.med - 1.5);
-  if (!silent) msg = TAC_SEVN[p.sev] + '區醫療官已完成傷患 #' + p.id + ' 靜脈輸液與重點穩傷';
+  msg = TAC_SEVN[p.sev] + '區醫療官已完成傷患 #' + p.id + ' 靜脈輸液與重點穩傷';
   tSideH = '';
   return true;
 }
 
 // 後送官調整後送先後順位（dir: -1 提前，+1 延後）
-function tacHistMedMoveOrder(inc, pid, dir, silent) {
+function tacHistMedMoveOrder(inc, pid, dir) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return false;
   const list = H.med.queue.slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || (a.order || a.id) - (b.order || b.id));
@@ -83,13 +83,13 @@ function tacHistMedMoveOrder(inc, pid, dir, silent) {
     a.pri = b.pri || 0;
     b.pri = tp;
   }
-  if (!silent) msg = '後送官已調整傷患 #' + pid + (dir < 0 ? ' 提前後送順位' : ' 延後後送順位');
+  msg = '後送官已調整傷患 #' + pid + (dir < 0 ? ' 提前後送順位' : ' 延後後送順位');
   tSideH = '';
   return true;
 }
 
 // 後送官勾選「同車併載配對」（允許 1 重+1 輕 或 2 輕傷併一輛 91；禁止 2 名紅區危急硬塞同車）
-function tacHistMedTogglePair(inc, pid, silent) {
+function tacHistMedTogglePair(inc, pid) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return false;
   const M = H.med;
@@ -101,7 +101,7 @@ function tacHistMedTogglePair(inc, pid, silent) {
     const oldId = p.pairId;
     for (const x of M.queue) if (x.pairId === oldId) x.pairId = 0;
     if (M.pairSel === pid) M.pairSel = null;
-    if (!silent) msg = '已解除併車組 #P' + oldId;
+    msg = '已解除併車組 #P' + oldId;
     tSideH = '';
     return true;
   }
@@ -109,7 +109,7 @@ function tacHistMedTogglePair(inc, pid, silent) {
   // 第一步：選取第一位併車對象
   if (!M.pairSel) {
     M.pairSel = pid;
-    if (!silent) msg = '已選取傷患 #' + pid + '，請再勾選另一名傷患完成同車併載配對';
+    msg = '已選取傷患 #' + pid + '，請再勾選另一名傷患完成同車併載配對';
     tSideH = '';
     return true;
   }
@@ -117,7 +117,7 @@ function tacHistMedTogglePair(inc, pid, silent) {
   // 再點自己 -> 取消選取
   if (M.pairSel === pid) {
     M.pairSel = null;
-    if (!silent) msg = '已取消併車選取';
+    msg = '已取消併車選取';
     tSideH = '';
     return true;
   }
@@ -126,7 +126,7 @@ function tacHistMedTogglePair(inc, pid, silent) {
   M.pairSel = null;
   if (!p1) return false;
   if (p1.sev === 'red' && p.sev === 'red') {
-    if (!silent) msg = '⚠ 兩名紅色危急傷患不可併載同一輛 91 救護車（需獨立高階監測）';
+    msg = '⚠ 兩名紅色危急傷患不可併載同一輛 91 救護車（需獨立高階監測）';
     tSideH = '';
     return false;
   }
@@ -143,15 +143,13 @@ function tacHistMedTogglePair(inc, pid, silent) {
     p.reg = true;
     p.regProg = 1;
   }
-  if (!silent) {
-    msg = '後送官已配對併車 #P' + pairId + '（#' + p1.id + ' ＋ #' + p.id + ' 同乘一車後送）';
-  }
+  msg = '後送官已配對併車 #P' + pairId + '（#' + p1.id + ' ＋ #' + p.id + ' 同乘一車後送）';
   tSideH = '';
   return true;
 }
 
 // 玩家完成後送登記／設優先
-function tacHistMedRegister(inc, pid, silent) {
+function tacHistMedRegister(inc, pid) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return false;
   const p = H.med.queue.find((x) => x.id === pid);
@@ -159,16 +157,16 @@ function tacHistMedRegister(inc, pid, silent) {
   if (!p.reg) {
     p.reg = true;
     p.regProg = 1;
-    if (!silent) msg = '已完成傷患 #' + p.id + ' 後送登記（排入救護車裝載）';
+    msg = '已完成傷患 #' + p.id + ' 後送登記（排入救護車裝載）';
   } else {
     p.pri = p.pri ? 0 : 1;
-    if (!silent) msg = p.pri ? '傷患 #' + p.id + ' 已設為最優先後送' : '已取消傷患 #' + p.id + ' 插隊優先';
+    msg = p.pri ? '傷患 #' + p.id + ' 已設為最優先後送' : '已取消傷患 #' + p.id + ' 插隊優先';
   }
   tSideH = '';
   return true;
 }
 
-function tacHistMedRegAll(inc, silent) {
+function tacHistMedRegAll(inc) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return 0;
   let n = 0;
@@ -179,12 +177,12 @@ function tacHistMedRegAll(inc, silent) {
       n++;
     }
   }
-  if (!silent) msg = n ? '已完成 ' + n + ' 名傷患後送登記' : '目前沒有待登記傷患';
+  msg = n ? '已完成 ' + n + ' 名傷患後送登記' : '目前沒有待登記傷患';
   tSideH = '';
   return n;
 }
 
-function tacHistMedSetHosp(inc, pid, hospIdx, silent) {
+function tacHistMedSetHosp(inc, pid, hospIdx) {
   const H = tacHistEnsure(inc);
   if (!H || !H.med) return false;
   const p = H.med.queue.find((x) => x.id === pid);
@@ -194,7 +192,7 @@ function tacHistMedSetHosp(inc, pid, hospIdx, silent) {
     for (const x of H.med.queue) if (x.pairId === p.pairId) x.hospIdx = hospIdx;
   }
   const hObj = HOSP[hospIdx] ? HOSP[hospIdx] : null;
-  if (!silent) msg = '傷患 #' + p.id + ' 指定後送至 ' + (hObj ? hObj.n : '鄰近醫院');
+  msg = '傷患 #' + p.id + ' 指定後送至 ' + (hObj ? hObj.n : '鄰近醫院');
   tSideH = '';
   return true;
 }

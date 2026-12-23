@@ -26,12 +26,12 @@ function repGain(base, why, inc) {
   return g;
 }
 
-/** 原因清單：依影響大小排序，太小的併成「其他」 @param {Record<string, number>} [src] @param {number} [max] */
-function repWhyList(src, max = 5) {
-  const L = Object.entries(src || S.repWhy || {})
+/** 原因清單：依影響大小排序，太小的併成「其他」 */
+function repWhyList() {
+  const L = Object.entries(S.repWhy || {})
     .map(([w, d]) => ({ w, d }))
     .sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-  const top = L.slice(0, max).filter((x) => Math.abs(x.d) >= 0.05);
+  const top = L.slice(0, 5).filter((x) => Math.abs(x.d) >= 0.05);
   const rest = L.filter((x) => !top.includes(x)).reduce((a, x) => a + x.d, 0);
   if (Math.abs(rest) >= 0.05) top.push({ w: '其他', d: rest });
   return top.map((x) => ({ w: x.w, d: Math.round(x.d * 10) / 10 }));

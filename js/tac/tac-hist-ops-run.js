@@ -3,29 +3,28 @@
 'use strict';
 
 // ===== 降落場（Landing Zone / Helipad）：重症空中後送 & 緊急空投補給 =====
-function tacHistLzCall(inc, mode, silent) {
+function tacHistLzCall(inc, mode) {
   const H = tacHistEnsure(inc);
   if (!H || !H.lz) return false;
   const lzSp = tacHistLiveOf(inc, 'lz');
   if (!lzSp) {
-    if (!silent)
-      msg = tacHistSpaceOf(inc, 'lz')
-        ? '降落場仍在搭設中，完成後才能起降'
-        : '請先將「降落場」配置於開闊空間（操場／停車場／體育館／碼頭等）';
+    msg = tacHistSpaceOf(inc, 'lz')
+      ? '降落場仍在搭設中，完成後才能起降'
+      : '請先將「降落場」配置於開闊空間（操場／停車場／體育館／碼頭等）';
     return false;
   }
   const need = tacHistSpacePolNeed(lzSp);
   if ((lzSp.police || 0) < need) {
-    if (!silent) msg = '降落場淨空警力不足（需 ' + need + ' 組警力管制周邊，避免旋翼下洗氣流傷及民眾）';
+    msg = '降落場淨空警力不足（需 ' + need + ' 組警力管制周邊，避免旋翼下洗氣流傷及民眾）';
     return false;
   }
   const heli = H.lz.heli;
   if (heli.st !== 'idle') {
-    if (!silent) msg = '空勤直升機正在執行任務中（' + (heli.mode === 'airlift' ? '空中後送' : '空運補給') + '）';
+    msg = '空勤直升機正在執行任務中（' + (heli.mode === 'airlift' ? '空中後送' : '空運補給') + '）';
     return false;
   }
   if (heli.cd > 0) {
-    if (!silent) msg = '空勤直升機航程整備冷卻中（剩 ' + Math.ceil(heli.cd) + ' 秒）';
+    msg = '空勤直升機航程整備冷卻中（剩 ' + Math.ceil(heli.cd) + ' 秒）';
     return false;
   }
   if (mode === 'airlift') {
@@ -33,44 +32,40 @@ function tacHistLzCall(inc, mode, silent) {
       .filter((p) => !(p.cont > 0))
       .sort((a, b) => TAC_SEVP[a.sev] - TAC_SEVP[b.sev] || (b.pri || 0) - (a.pri || 0) || a.hp - b.hp)[0];
     if (!cand) {
-      if (!silent) msg = '醫療站目前無可空運之待送傷患';
+      msg = '醫療站目前無可空運之待送傷患';
       return false;
     }
     heli.st = 'inbound';
     heli.p = 0;
     heli.mode = 'airlift';
     heli.pid = cand.id;
-    if (!silent) {
-      msg = '🚁 已申請空勤直升機降落，執行傷患 #' + cand.id + '（' + TAC_SEVN[cand.sev] + '）重症空中後送';
-      radio(
-        inc,
-        '降落場',
-        '降落場已淨空，空勤直升機預計數秒內進場，準備空中後送傷患 #' + cand.id + '（不受地面塞車影響）！',
-      );
-    }
+    msg = '🚁 已申請空勤直升機降落，執行傷患 #' + cand.id + '（' + TAC_SEVN[cand.sev] + '）重症空中後送';
+    radio(
+      inc,
+      '降落場',
+      '降落場已淨空，空勤直升機預計數秒內進場，準備空中後送傷患 #' + cand.id + '（不受地面塞車影響）！',
+    );
   } else {
     heli.st = 'inbound';
     heli.p = 0;
     heli.mode = 'supply';
     heli.pid = null;
-    if (!silent) {
-      msg = '🚁 已呼叫空運緊急輜重補給直飛降落場';
-      radio(inc, '降落場', '空運緊急補給直升機進場中，將攜帶高壓氣瓶、大傷血漿耗材與飲水空投至降落場。');
-    }
+    msg = '🚁 已呼叫空運緊急輜重補給直飛降落場';
+    radio(inc, '降落場', '空運緊急補給直升機進場中，將攜帶高壓氣瓶、大傷血漿耗材與飲水空投至降落場。');
   }
   tSideH = '';
   return true;
 }
 
 // ===== 待命集結區志工集結與指派（搬運／醫療／照護／家屬） =====
-function tacHistVolAssign(inc, role, delta, silent) {
+function tacHistVolAssign(inc, role, delta) {
   const H = tacHistEnsure(inc);
   if (!H || !H.vol || !H.vol.asg || !(role in H.vol.asg)) return false;
   const V = H.vol;
   const roleNm = { haul: '輜重搬運', med: '醫療輔助', rehab: '照護補水', family: '家屬接待' };
   if (delta > 0) {
     if (V.pool <= 0) {
-      if (!silent) msg = '集結區目前沒有可指派的待命志工';
+      msg = '集結區目前沒有可指派的待命志工';
       return false;
     }
     V.pool--;
@@ -80,7 +75,7 @@ function tacHistVolAssign(inc, role, delta, silent) {
     V.asg[role]--;
     V.pool++;
   }
-  if (!silent) msg = '已調整「' + roleNm[role] + '」志工為 ' + V.asg[role] + ' 名（集結待命 ' + V.pool + ' 名）';
+  msg = '已調整「' + roleNm[role] + '」志工為 ' + V.asg[role] + ' 名（集結待命 ' + V.pool + ' 名）';
   tSideH = '';
   return true;
 }

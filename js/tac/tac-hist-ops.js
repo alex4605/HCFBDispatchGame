@@ -315,7 +315,7 @@ function tacHistEvEnsure(inc) {
 }
 
 // 🌬 風向突變：將全區風向旋轉 90°～180°，迫使總指揮重新檢視上風處設站
-function tacHistWindShift(inc, silent) {
+function tacHistWindShift(inc) {
   const H = tacHistEnsure(inc);
   const E = tacHistEvEnsure(inc);
   const Bs = tacHistBoards(inc);
@@ -331,24 +331,22 @@ function tacHistWindShift(inc, silent) {
   E.windDone = 1;
   H.windWarn = {};
   const newUp = tacUpSide(B0);
-  if (!silent) {
-    msg = '🌬 風向突變：轉吹' + nxt.nm + '！請確認指揮站與醫療站位置';
-    radio(
-      inc,
-      '安全官',
-      '【風向突變】現場風向轉為' +
-        nxt.nm +
-        '（新上風處：' +
-        (newUp ? TAC_SDN[newUp] + '側' : '未知') +
-        '）！請總指揮立即檢視指揮站、醫療站與照護區是否落入下風側。',
-    );
-  }
+  msg = '🌬 風向突變：轉吹' + nxt.nm + '！請確認指揮站與醫療站位置';
+  radio(
+    inc,
+    '安全官',
+    '【風向突變】現場風向轉為' +
+      nxt.nm +
+      '（新上風處：' +
+      (newUp ? TAC_SDN[newUp] + '側' : '未知') +
+      '）！請總指揮立即檢視指揮站、醫療站與照護區是否落入下風側。',
+  );
   tSideH = tBotH = '';
   return true;
 }
 
 // 🎙 觸發聯訪處現場記者會決策
-function tacHistTriggerPress(inc, silent) {
+function tacHistTriggerPress(inc) {
   const E = tacHistEvEnsure(inc);
   if (!E || E.press || E.pressDone) return false;
   E.press = {
@@ -360,15 +358,13 @@ function tacHistTriggerPress(inc, silent) {
       ['強調跨分區聯防，呼籲民眾禮讓救護後送路線', '已指定獨立後送道時：評鑑 +2，且後送裝載再加速 10%'],
     ],
   };
-  if (!silent) {
-    radio(inc, '聯訪處', '媒體與家屬已聚集於聯訪處外，請總指揮官於側欄或聯訪處 2D 視圖裁示說明方針。');
-  }
+  radio(inc, '聯訪處', '媒體與家屬已聚集於聯訪處外，請總指揮官於側欄或聯訪處 2D 視圖裁示說明方針。');
   tSideH = '';
   return true;
 }
 
 // 處理聯訪記者會決策選項
-function tacHistPressPick(inc, idx, silent) {
+function tacHistPressPick(inc, idx) {
   const H = tacHistEnsure(inc);
   const E = tacHistEvEnsure(inc);
   if (!H || !E || !E.press) return false;
@@ -387,52 +383,42 @@ function tacHistPressPick(inc, idx, silent) {
       E.pressGood = 1;
       repGain(2, '現場輿情處置', inc);
       hazRel('med', 4 + mediaExpBonus, inc);
-      if (!silent) {
-        msg = '聯訪記者會透明獲肯定（評鑑 +2、媒體信任 +' + (4 + mediaExpBonus) + '）';
-        radio(
-          inc,
-          '聯訪處',
-          '總指揮透明公布救災數據且現場管控得宜，獲媒體與家屬肯定（評鑑 +2、媒體信任 +' + (4 + mediaExpBonus) + '）。',
-        );
-      }
+      msg = '聯訪記者會透明獲肯定（評鑑 +2、媒體信任 +' + (4 + mediaExpBonus) + '）';
+      radio(
+        inc,
+        '聯訪處',
+        '總指揮透明公布救災數據且現場管控得宜，獲媒體與家屬肯定（評鑑 +2、媒體信任 +' + (4 + mediaExpBonus) + '）。',
+      );
     } else {
       repLose(1, '現場輿情處置', inc);
       hazRel('med', -3, inc);
-      if (!silent) {
-        msg = '現場遺體未妥善隔離遭媒體拍攝（評鑑 -1）';
-        radio(
-          inc,
-          '聯訪處',
-          '記者會現場鏡頭意外拍到未隔離之罹難者區域引發抗議（評鑑 -1，請儘速開設遺體暫置處並與聯訪錯開）！',
-        );
-      }
+      msg = '現場遺體未妥善隔離遭媒體拍攝（評鑑 -1）';
+      radio(
+        inc,
+        '聯訪處',
+        '記者會現場鏡頭意外拍到未隔離之罹難者區域引發抗議（評鑑 -1，請儘速開設遺體暫置處並與聯訪錯開）！',
+      );
     }
   } else if (idx === 1) {
     hazRel('med', -1, inc);
-    if (!silent) {
-      msg = '已請警方擴大封鎖，待搜救穩定後統一發布';
-      radio(inc, '聯訪處', '收到，已請警方擴大封鎖管制並安撫家屬，待搜救階段完成後再行說明。');
-    }
+    msg = '已請警方擴大封鎖，待搜救穩定後統一發布';
+    radio(inc, '聯訪處', '收到，已請警方擴大封鎖管制並安撫家屬，待搜救階段完成後再行說明。');
   } else {
     const sepEvac = !!(H.evacSide && H.evacSide !== H.stageSide);
     if (sepEvac) {
       E.pressGood = 1;
       E.evacBoost = 0.9;
       repGain(2, '現場輿情處置', inc);
-      if (!silent) {
-        msg = '市民配合禮讓後送專用道（評鑑 +2、後送再加速 10%）';
-        radio(
-          inc,
-          '聯訪處',
-          '媒體即時推播避開' + TAC_SDN[H.evacSide] + '側救護後送路線，沿線交通更為順暢（評鑑 +2、後送再加速 10%）！',
-        );
-      }
+      msg = '市民配合禮讓後送專用道（評鑑 +2、後送再加速 10%）';
+      radio(
+        inc,
+        '聯訪處',
+        '媒體即時推播避開' + TAC_SDN[H.evacSide] + '側救護後送路線，沿線交通更為順暢（評鑑 +2、後送再加速 10%）！',
+      );
     } else {
       repGain(1, '現場輿情處置', inc);
-      if (!silent) {
-        msg = '已對外呼籲禮讓救災動線（評鑑 +1；規劃獨立後送道可再加速）';
-        radio(inc, '聯訪處', '已透過媒體呼籲民眾勿圍觀並禮讓救護車輛通行（評鑑 +1）。');
-      }
+      msg = '已對外呼籲禮讓救災動線（評鑑 +1；規劃獨立後送道可再加速）';
+      radio(inc, '聯訪處', '已透過媒體呼籲民眾勿圍觀並禮讓救護車輛通行（評鑑 +1）。');
     }
   }
   tSideH = tBotH = '';
@@ -440,7 +426,7 @@ function tacHistPressPick(inc, idx, silent) {
 }
 
 // ===== 聯訪區與案類專屬突發情境（優先出案類專屬題目，再混入通用聯訪事件，每案不重複） =====
-function tacHistTriggerMediaInc(inc, silent) {
+function tacHistTriggerMediaInc(inc) {
   const E = tacHistEvEnsure(inc);
   if (!E || E.mediaInc || E.press) return false;
   const scenPool = tacHistScenIncPool(inc).filter((x) => !E.mediaIncUsed.includes(x.id));
@@ -450,14 +436,12 @@ function tacHistTriggerMediaInc(inc, silent) {
   const pick = pool[Math.floor(rng() * pool.length)];
   E.mediaInc = pick;
   E.mediaIncUsed.push(pick.id);
-  if (!silent) {
-    radio(inc, '指揮中心', '【現場情境】' + pick.title.replace(/^[^\s]+\s/, '') + '，請總指揮官儘速裁處！');
-  }
+  radio(inc, '指揮中心', '【現場情境】' + pick.title.replace(/^[^\s]+\s/, '') + '，請總指揮官儘速裁處！');
   tSideH = '';
   return true;
 }
 
-function tacHistMediaIncPick(inc, idx, silent) {
+function tacHistMediaIncPick(inc, idx) {
   const H = tacHistEnsure(inc);
   const E = tacHistEvEnsure(inc);
   if (!H || !E || !E.mediaInc) return false;
@@ -583,28 +567,25 @@ function tacHistMediaIncPick(inc, idx, silent) {
       note = severe ? '處置冒進引發安全官與輿論強烈質疑（評鑑 -2）' : '忽略外圍風險引發輿情不滿（評鑑 -1）';
     }
   }
-  if (!silent) {
-    msg = note;
-    radio(inc, '聯訪處', note + '。');
-  }
+  msg = note;
+  radio(inc, '聯訪處', note + '。');
   tSideH = tBotH = '';
   return true;
 }
 
 // ===== 家屬等候區（Family Waiting Area）：穩輿情、核對失聯名單、防闖入醫療站 =====
-function tacHistFamilyProcess(inc, silent) {
+function tacHistFamilyProcess(inc) {
   const H = tacHistEnsure(inc);
   if (!H || !H.family) return false;
   const famSp = tacHistLiveOf(inc, 'family');
   if (!famSp) {
-    if (!silent)
-      msg = tacHistSpaceOf(inc, 'family')
-        ? '家屬等候區仍在搭設中'
-        : '請先於總覽將「家屬等候區」配置至周邊室內／低曝光空間';
+    msg = tacHistSpaceOf(inc, 'family')
+      ? '家屬等候區仍在搭設中'
+      : '請先於總覽將「家屬等候區」配置至周邊室內／低曝光空間';
     return false;
   }
   if (H.family.cd > 0) {
-    if (!silent) msg = '家屬接待人員正在核對名單中（剩 ' + Math.ceil(H.family.cd) + ' 秒）';
+    msg = '家屬接待人員正在核對名單中（剩 ' + Math.ceil(H.family.cd) + ' 秒）';
     return false;
   }
   const take = Math.max(1, Math.min(3, H.family.waiting || 1));
@@ -614,10 +595,8 @@ function tacHistFamilyProcess(inc, silent) {
   H.family.cd = 12;
   repGain(1, '現場輿情處置', inc);
   hazRel('med', 1, inc);
-  if (!silent) {
-    msg = '家屬等候區完成 ' + take + ' 組家屬名單核對與安撫（評鑑 +1、醫療站干擾下降）';
-    radio(inc, '家屬等候區', '已完成 ' + take + ' 組家屬送醫去向查核並引導至室內休息，現場秩序穩定。');
-  }
+  msg = '家屬等候區完成 ' + take + ' 組家屬名單核對與安撫（評鑑 +1、醫療站干擾下降）';
+  radio(inc, '家屬等候區', '已完成 ' + take + ' 組家屬送醫去向查核並引導至室內休息，現場秩序穩定。');
   tSideH = '';
   return true;
 }

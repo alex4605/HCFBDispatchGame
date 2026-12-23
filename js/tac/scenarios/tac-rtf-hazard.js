@@ -100,7 +100,7 @@ function tacRtfHazStep(inc, B, R, activeT, dt) {
   tacRtfBarrStep(inc, B, R, hz, activeT, dt);
 }
 function tacRtfHazInit(inc, B, R) {
-  const hz = { smk: 0, arson: 0, lit: null, barr: null, lad: null, breachT: 0, unT: 0 };
+  const hz = { smk: 0, arson: 0, lit: null, barr: null, lad: null, unT: 0 };
   if (!inc.train && (R.mode === 'standoff' || R.mode === 'active' || R.terror)) {
     if (rng() < TAC_RTF_ARSON_P) hz.arson = 1;
     const pb = TAC_RTF_BARR_P[R.terror ? 'terror' : R.mode] || 0;

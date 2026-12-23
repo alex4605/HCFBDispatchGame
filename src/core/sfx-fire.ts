@@ -4,22 +4,10 @@
 // 2) 單發：結構受熱的木樑嘎吱、噴罐／瓶罐受熱爆開、天花板材料掉落、水柱剛打進火點的「嘶——」
 // 只讀畫面狀態，不使用模擬亂數（rng），不影響模擬結果
 import { SFX, sfxNoiseBuf, sfxReady } from './sfx';
-import { type AmbVoice, ambBake, ambRnd, loopNoise, voiceOut } from './sfx-amb-core';
+import { type AmbVoice, ambBake, ambRnd, filt, gainN, loopNoise, voiceOut } from './sfx-amb-core';
 
 export type AmbKey3 = 'fireSyn' | 'fireLi' | 'steam' | 'stream' | 'foam';
 
-function filt(ac: AudioContext, type: BiquadFilterType, f: number, q?: number): BiquadFilterNode {
-  const b = ac.createBiquadFilter();
-  b.type = type;
-  b.frequency.value = f;
-  if (q !== undefined) b.Q.value = q;
-  return b;
-}
-function gainN(ac: AudioContext, v: number): GainNode {
-  const g = ac.createGain();
-  g.gain.value = v;
-  return g;
-}
 /** 稀疏的短脈衝（爆響、氣泡、熔滴）：dens 每秒個數，len 每個長度（秒） */
 function pops(ac: AudioContext, dur: number, seed: number, dens: number, len: number, tone: number): AudioBuffer {
   return ambBake(ac, dur, (ch, sr, n) => {

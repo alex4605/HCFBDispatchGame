@@ -78,3 +78,18 @@ export function ambBake(
   if (pk > 1) for (let i = 0; i < len; i++) ch[i] /= pk;
   return buf;
 }
+
+/** 濾波器節點 */
+export function filt(ac: AudioContext, type: BiquadFilterType, f: number, q?: number): BiquadFilterNode {
+  const b = ac.createBiquadFilter();
+  b.type = type;
+  b.frequency.value = f;
+  if (q !== undefined) b.Q.value = q;
+  return b;
+}
+/** 音量節點 */
+export function gainN(ac: AudioContext, v: number): GainNode {
+  const g = ac.createGain();
+  g.gain.value = v;
+  return g;
+}

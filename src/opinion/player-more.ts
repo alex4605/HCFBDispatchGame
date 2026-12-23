@@ -134,7 +134,6 @@ export function opCommunityComment(slot: number): OpComment | null {
     mood: 'pos',
     text: pick(COMMUNITY_POSTS, `cmt|${day}|${slot}`),
     incId: 0,
-    playerPost: 1,
   };
 }
 
@@ -147,7 +146,7 @@ export function opFanpageComment(slot: number): OpComment | null {
   const sea = opSeasonKey();
   const pool = [...FANPAGE_POSTS.all, ...FANPAGE_POSTS[sea], ...FANPAGE_POSTS[sea]];
   const pair = pick(FANPAGE, `fpu|${day}|${slot}`);
-  return { src: pair[0], user: pair[1], mood: 'pos', text: pick(pool, `fpt|${day}|${slot}`), incId: 0, playerPost: 1 };
+  return { src: pair[0], user: pair[1], mood: 'pos', text: pick(pool, `fpt|${day}|${slot}`), incId: 0 };
 }
 
 /** 經營連動貼文（民意、救護量、衛生局）：平靜時段的貼文候選之一 */
@@ -172,7 +171,6 @@ function playerMoreCands(hist: readonly OpHistEntry[], slot: number, usedUsers?:
     mood,
     text,
     incId: 0,
-    playerPost: 1,
   });
   // 民意高低
   const pv = S.pub?.v;
@@ -234,14 +232,12 @@ export function opPlayerMoreNews(newsSlot: number, hist: readonly OpHistEntry[] 
         ['議員質詢消防局：出勤時間與人力配置要給市民交代', '議會審預算砲火猛烈，消防局長被要求提出改善報告'],
         `nc|${day}`,
       ),
-      playerPost: 1,
     });
   else if (typeof pol === 'number' && pol >= 75)
     cands.push({
       tag: '議會',
       lv: 'good',
       text: pick(['議會跨黨派支持消防預算，議員肯定救災表現', '議員走訪分隊慰勞消防員，承諾爭取裝備經費'], `nc|${day}`),
-      playerPost: 1,
     });
   const med = S.hz?.rel?.med;
   if (typeof med === 'number' && med <= 30)
@@ -249,27 +245,25 @@ export function opPlayerMoreNews(newsSlot: number, hist: readonly OpHistEntry[] 
       tag: '地方焦點',
       lv: 'warn',
       text: '記者追問消防局說明前後不一，局方：將統一由發言人對外說明',
-      playerPost: 1,
     });
   const dc = S.doh?.c;
   if (typeof dc === 'number' && dc >= 80)
-    cands.push({ tag: '醫療', lv: 'warn', text: '衛生局從嚴審查到院前醫囑，新項目審查期拉長', playerPost: 1 });
+    cands.push({ tag: '醫療', lv: 'warn', text: '衛生局從嚴審查到院前醫囑，新項目審查期拉長' });
   if (typeof S.money === 'number' && S.money < 0)
-    cands.push({ tag: '市政', lv: 'warn', text: '消防局經費出現赤字，市府研議追加預算', playerPost: 1 });
+    cands.push({ tag: '市政', lv: 'warn', text: '消防局經費出現赤字，市府研議追加預算' });
   const pv = S.pub?.v;
   if (typeof pv === 'number' && pv >= 80)
-    cands.push({ tag: '地方', lv: 'good', text: '市民滿意度調查：消防局名列市府局處前段班', playerPost: 1 });
+    cands.push({ tag: '地方', lv: 'good', text: '市民滿意度調查：消防局名列市府局處前段班' });
   const rep = S.rep;
   if (typeof rep === 'number' && rep >= 150)
-    cands.push({ tag: '市政', lv: 'good', text: '消防局年度評核成績亮眼，市長公開肯定指揮中心團隊', playerPost: 1 });
+    cands.push({ tag: '市政', lv: 'good', text: '消防局年度評核成績亮眼，市長公開肯定指揮中心團隊' });
   else if (typeof rep === 'number' && rep <= 30)
-    cands.push({ tag: '市政', lv: 'warn', text: '消防局評核成績下滑，市長要求局長限期提出改善計畫', playerPost: 1 });
+    cands.push({ tag: '市政', lv: 'warn', text: '消防局評核成績下滑，市長要求局長限期提出改善計畫' });
   if (day > 1 && day % 30 === 0)
     cands.push({
       tag: '市政',
       lv: 'info',
       text: `新任消防局長上任滿 ${day} 天，記者整理這段期間的出勤與建設`,
-      playerPost: 1,
     });
   const fires = hist.filter((h) => h.type === 'close' && h.day === day && h.kind === 'fire').length;
   if (fires >= 4)
@@ -277,7 +271,6 @@ export function opPlayerMoreNews(newsSlot: number, hist: readonly OpHistEntry[] 
       tag: '防災',
       lv: 'info',
       text: `今日已有 ${fires} 起火警，消防局提醒市民注意用火與用電安全`,
-      playerPost: 1,
     });
   if (!cands.length || opHash(`pmn|${day}|${newsSlot}`) % 3 !== 0) return null;
   return cands[opHash(`pmnp|${day}|${newsSlot}`) % cands.length];

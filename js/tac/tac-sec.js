@@ -4,6 +4,9 @@
 // 車輛以 u.tsec 編入分區（到場時自動依需求分配），onScene(inc) 在處理某分區時只回傳該分區的車；
 // 小組可「轉移分區」（徒步，數十秒後到位）；玩家沒在看的分區由戰術 AI 代理；全部分區完成才結案。
 'use strict';
+/** 這個分區有油池火或燃油外洩（機場消防車、泡沫車優先編入） */
+const tacFuelSec = (B) =>
+  !B.done && (B.cells.some((x) => x.fuel && (x.h >= 0.04 || x.emb)) || (B.chem && B.chem.fuel && B.leak && B.leak.on));
 let tacSecCur = -1;
 const TAC_SECMV = 25; // 轉移分區步行時間（遊戲秒）
 // 目前要過濾的分區：模擬或建板時由 tacSecCur 指定；戰術畫面互動（非模擬步進）時為玩家正在看的分區
@@ -119,11 +122,7 @@ function tacSecAssign(inc, init, nInit) {
     }
     // 機場消防車／泡沫車優先編入有油池火或燃油外洩的分區
     if (u.code === '機' || u.code === '57') {
-      const fl = Bs.find(
-        (B) =>
-          !B.done &&
-          (B.cells.some((x) => x.fuel && (x.h >= 0.04 || x.emb)) || (B.chem && B.chem.fuel && B.leak && B.leak.on)),
-      );
+      const fl = Bs.find(tacFuelSec);
       if (fl) {
         u.tsec = fl.sec.i;
         continue;

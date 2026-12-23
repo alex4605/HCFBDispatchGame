@@ -3,7 +3,7 @@
 // 破壞器材（油壓剪／擴張器、圓盤切割機、鏈鋸）、船外機、雨聲、颱風風聲、119 受理台的鍵盤聲
 // 聲音內容用固定種子事先烘好，只讀畫面狀態，不用模擬亂數
 import { SFX, sfxNoiseBuf, sfxReady } from './sfx';
-import { type AmbVoice, ambBake, ambRnd, loopNoise, voiceOut } from './sfx-amb-core';
+import { type AmbVoice, ambBake, ambRnd, loopNoise, voiceOut, filt, gainN } from './sfx-amb-core';
 
 export type AmbKey2 =
   'radio' | 'crowd' | 'smoke' | 'hydr' | 'rsaw' | 'csaw' | 'boat' | 'rain' | 'wind' | 'breath' | 'desk';
@@ -92,18 +92,6 @@ function tone(ch: Float32Array, sr: number, t0: number, dur: number, f: number, 
     ch[i0 + k] += Math.sin((2 * Math.PI * f * k) / sr) * amp * e;
   }
 }
-function filt(ac: AudioContext, type: BiquadFilterType, f: number, q?: number): BiquadFilterNode {
-  const b = ac.createBiquadFilter();
-  b.type = type;
-  b.frequency.value = f;
-  if (q !== undefined) b.Q.value = q;
-  return b;
-}
-function gain(ac: AudioContext, v: number): GainNode {
-  const g = ac.createGain();
-  g.gain.value = v;
-  return g;
-}
 function osc(ac: AudioContext, type: OscillatorType, f: number): OscillatorNode {
   const o = ac.createOscillator();
   o.type = type;
@@ -163,7 +151,7 @@ function makeCrowd(ac: AudioContext): AmbVoice {
 function makeSmoke(ac: AudioContext): AmbVoice {
   const g = voiceOut(ac);
   const o = osc(ac, 'square', 3150);
-  const gate = gain(ac, 0);
+  const gate = gainN(ac, 0);
   const env = loopNoise(
     ac,
     ambBake(ac, 4, (ch, sr, len) => {
@@ -184,7 +172,7 @@ export function sfxSmokeChirp(pan?: number): void {
   const ac = sfxReady('fx', 8000, 'smkchirp');
   if (!ac) return;
   const t0 = ac.currentTime + 0.01;
-  const m = gain(ac, 0.05 * SFX.vol);
+  const m = gainN(ac, 0.05 * SFX.vol);
   m.connect(ac.destination);
   let dst: AudioNode = m;
   if (typeof pan === 'number') {
@@ -194,7 +182,7 @@ export function sfxSmokeChirp(pan?: number): void {
     dst = p;
   }
   const o = osc(ac, 'square', 3300);
-  const e = gain(ac, 0);
+  const e = gainN(ac, 0);
   e.gain.setValueAtTime(0, t0);
   e.gain.linearRampToValueAtTime(1, t0 + 0.004);
   e.gain.setValueAtTime(1, t0 + 0.06);
@@ -210,12 +198,12 @@ function makeHydr(ac: AudioContext): AmbVoice {
     e2 = osc(ac, 'square', 117);
   const el = filt(ac, 'lowpass', 420);
   chain(e1, el);
-  chain(e2, gain(ac, 0.3), el);
-  chain(el, gain(ac, 1.4), g);
+  chain(e2, gainN(ac, 0.3), el);
+  chain(el, gainN(ac, 1.4), g);
   const wh = osc(ac, 'sawtooth', 300);
-  const wg = gain(ac, 0.4);
+  const wg = gainN(ac, 0.4);
   const wob = osc(ac, 'sine', 0.18);
-  chain(wob, gain(ac, 40), wh.frequency);
+  chain(wob, gainN(ac, 40), wh.frequency);
   chain(wh, filt(ac, 'bandpass', 900, 2), wg, g);
   const crunch = loopNoise(
     ac,
@@ -244,7 +232,7 @@ function makeHydr(ac: AudioContext): AmbVoice {
       }
     }),
   );
-  chain(crunch, gain(ac, 2.2), g);
+  chain(crunch, gainN(ac, 2.2), g);
   for (const s of [e1, e2, wh, wob, crunch]) s.start();
   return { src: [e1, e2, wh, wob, crunch], g };
 }
@@ -255,22 +243,22 @@ function makeSaw(ac: AudioContext, f0: number, grind: number, chainF: number): A
     e2 = osc(ac, 'square', f0 * 2);
   const el = filt(ac, 'lowpass', f0 * 6, 1.4);
   chain(e1, el);
-  chain(e2, gain(ac, 0.35), el);
-  chain(el, gain(ac, 0.5), g);
+  chain(e2, gainN(ac, 0.35), el);
+  chain(el, gainN(ac, 0.5), g);
   // 吃料時轉速往下掉再拉回來
   const load = osc(ac, 'sine', 0.23);
-  const lg = gain(ac, f0 * 0.12);
+  const lg = gainN(ac, f0 * 0.12);
   chain(load, lg);
   lg.connect(e1.frequency);
-  const lg2 = gain(ac, f0 * 0.24);
+  const lg2 = gainN(ac, f0 * 0.24);
   chain(load, lg2, e2.frequency);
   const n = loopNoise(ac, sfxNoiseBuf(ac, 1.3, chainF ? 6271 : 2203, 0));
-  const ng = gain(ac, 0.45);
+  const ng = gainN(ac, 0.45);
   chain(n, filt(ac, 'bandpass', grind, chainF ? 1.2 : 2.5), ng, g);
   const srcs: AudioScheduledSourceNode[] = [e1, e2, load, n];
   if (chainF) {
     const am = osc(ac, 'square', chainF);
-    chain(am, gain(ac, 0.2), ng.gain);
+    chain(am, gainN(ac, 0.2), ng.gain);
     srcs.push(am);
   }
   for (const s of srcs) s.start();
@@ -283,8 +271,8 @@ function makeBoat(ac: AudioContext): AmbVoice {
     e2 = osc(ac, 'square', 140);
   const lp = filt(ac, 'lowpass', 520, 1.1);
   chain(e1, lp);
-  chain(e2, gain(ac, 0.3), lp);
-  chain(lp, gain(ac, 1.6), g);
+  chain(e2, gainN(ac, 0.3), lp);
+  chain(lp, gainN(ac, 1.6), g);
   const slap = loopNoise(
     ac,
     ambBake(ac, 5, (ch, sr, len) => {
@@ -297,7 +285,7 @@ function makeBoat(ac: AudioContext): AmbVoice {
       for (let t = 0.2; t < 4.6; t += 0.35 + rnd() * 0.6) burst(ch, sr, t, 0.08 + rnd() * 0.1, 0.35 + rnd() * 0.3, rnd);
     }),
   );
-  const sg = gain(ac, 1);
+  const sg = gainN(ac, 1);
   chain(slap, filt(ac, 'lowpass', 1800), sg, g);
   for (const s of [e1, e2, slap]) s.start();
   return {
@@ -316,9 +304,9 @@ function makeBoat(ac: AudioContext): AmbVoice {
 function makeRain(ac: AudioContext): AmbVoice {
   const g = voiceOut(ac);
   const hiss = loopNoise(ac, sfxNoiseBuf(ac, 2.1, 3119, 0));
-  chain(hiss, filt(ac, 'highpass', 2600), gain(ac, 0.35), g);
+  chain(hiss, filt(ac, 'highpass', 2600), gainN(ac, 0.35), g);
   const pat = loopNoise(ac, sfxNoiseBuf(ac, 1.7, 9431, 0));
-  chain(pat, filt(ac, 'bandpass', 800, 0.6), gain(ac, 0.45), g);
+  chain(pat, filt(ac, 'bandpass', 800, 0.6), gainN(ac, 0.45), g);
   const drops = loopNoise(
     ac,
     ambBake(ac, 3.3, (ch, sr) => {
@@ -327,7 +315,7 @@ function makeRain(ac: AudioContext): AmbVoice {
         burst(ch, sr, t, 0.002 + rnd() * 0.004, 0.2 + rnd() * 0.5, rnd);
     }),
   );
-  chain(drops, filt(ac, 'highpass', 1500), gain(ac, 0.35), g);
+  chain(drops, filt(ac, 'highpass', 1500), gainN(ac, 0.35), g);
   for (const s of [hiss, pat, drops]) s.start();
   return { src: [hiss, pat, drops], g };
 }
@@ -335,18 +323,18 @@ function makeRain(ac: AudioContext): AmbVoice {
 function makeWind(ac: AudioContext): AmbVoice {
   const g = voiceOut(ac);
   const n = loopNoise(ac, sfxNoiseBuf(ac, 2.7, 4517, 0));
-  const body = gain(ac, 2.4);
+  const body = gainN(ac, 2.4);
   chain(n, filt(ac, 'lowpass', 520), body, g);
   const gust1 = osc(ac, 'sine', 0.071),
     gust2 = osc(ac, 'sine', 0.133);
-  chain(gust1, gain(ac, 1.2), body.gain);
-  chain(gust2, gain(ac, 0.7), body.gain);
+  chain(gust1, gainN(ac, 1.2), body.gain);
+  chain(gust2, gainN(ac, 0.7), body.gain);
   const howlF = filt(ac, 'bandpass', 480, 9);
-  const howl = gain(ac, 0.8);
+  const howl = gainN(ac, 0.8);
   chain(n, howlF, howl, g);
   const sweep = osc(ac, 'sine', 0.09);
-  chain(sweep, gain(ac, 220), howlF.frequency);
-  chain(gust1, gain(ac, 0.4), howl.gain);
+  chain(sweep, gainN(ac, 220), howlF.frequency);
+  chain(gust1, gainN(ac, 0.4), howl.gain);
   for (const s of [n, gust1, gust2, sweep]) s.start();
   return {
     src: [n, gust1, gust2, sweep],

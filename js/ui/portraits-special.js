@@ -3,8 +3,7 @@
 'use strict';
 
 // B1. OHCA 五態專屬心電監測立繪卡（1.待救 / 2.急救先鋒到場 / 3.可電擊急救 / 4.不可電擊急救 / 5.ROSC 回傳 VS）
-function portraitOhcaHTML(inc, opt) {
-  opt = opt || {};
+function portraitOhcaHTML(inc) {
   const fr = inc && inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
   const stage = ohcaStageOf(inc);
   const pm = (inc && inc.pm) || {};
@@ -134,7 +133,7 @@ function portraitOhcaHTML(inc, opt) {
   if (shocks > 0) bits.push('累計電擊 ' + shocks + ' 次');
   if (hasLucas) bits.push('LUCAS 自動壓胸中');
   if (stage === 'rosc' && rvs) bits.push('意識 ' + rvs.av + ' · 準備 12 導程與目標體溫管理後送');
-  const sz = opt.compact ? 64 : 84;
+  const sz = 84;
   const svg =
     '<svg viewBox="0 0 96 96" width="' +
     sz +
@@ -194,8 +193,7 @@ function portraitOhcaHTML(inc, opt) {
 }
 
 // B2. 急產分娩／母嬰平安卡
-function portraitBirthHTML(inc, opt) {
-  opt = opt || {};
+function portraitBirthHTML(inc) {
   const hasGuide = !!(inc && inc.dai === 'birth');
   const fr = inc && inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
   const stage =
@@ -203,7 +201,7 @@ function portraitBirthHTML(inc, opt) {
   const badge = hasGuide
     ? '<span style="color:#4ade80;font-weight:600">✓ 線上生產指導中 · ' + stage + '</span>'
     : '<span style="color:#fbbf24;font-weight:600">📞 建議啟動「線上生產指導」 · ' + stage + '</span>';
-  const sz = opt.compact ? 64 : 84;
+  const sz = 84;
   const svg =
     '<svg viewBox="0 0 96 96" width="' +
     sz +

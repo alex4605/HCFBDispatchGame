@@ -196,8 +196,7 @@ const EMS_PORTRAIT_META = {
 };
 
 // 全 EMS 救護案件專屬臨床立繪卡（未到場顯示報案評估、到場後顯示即時生命徵象與主懷疑）
-function portraitEmsHTML(inc, opt) {
-  opt = opt || {};
+function portraitEmsHTML(inc) {
   if (!inc) return '';
   const d = KIND[inc.k];
   const M = inc.pm && inc.pm.cc !== undefined ? MED[inc.pm.cc] : null;
@@ -252,7 +251,7 @@ function portraitEmsHTML(inc, opt) {
       ? 'ALS PRIORITY'
       : 'BLS STANDBY';
 
-  const sz = opt.compact ? 64 : 84;
+  const sz = 84;
   const svg =
     '<svg viewBox="0 0 96 96" width="' +
     sz +

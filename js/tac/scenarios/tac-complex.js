@@ -191,7 +191,7 @@ function tacComplexInit(inc, B, T, put, seed) {
     const pkg = pk(cand.length ? cand : rooms);
     pkg.kind = 'eodbox';
     cel(0, pkg.c).k = 'eodbox';
-    B.eod = { c: pkg.c, found: 0, disarm: 0, disarmed: 0, polCall: 0, warnT: 0 };
+    B.eod = { c: pkg.c, found: 0, disarm: 0, disarmed: 0, warnT: 0 };
     for (const n of rooms) {
       const x = cel(0, n.c);
       x.sl = 2;

@@ -701,7 +701,7 @@ const histCalCheck = (() => {
     }
     reindex();
     tacInit(collapseInc);
-    tacHistAutoUpwind(collapseInc, true);
+    tacHistAutoUpwind(collapseInc);
     tacHistFinishAll(collapseInc);
     const tabsH = tacHistTabsHTML(collapseInc);
     const cmdH = tacHistSideHTML(collapseInc);

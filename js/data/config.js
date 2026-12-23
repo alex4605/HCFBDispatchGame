@@ -27,9 +27,9 @@ function gameMinOfDay(t) {
   const f = (((st % DAY_LEN) + DAY_LEN) % DAY_LEN) / DAY_LEN;
   return Math.floor(GAME_DAY_START_MIN + f * 1440) % 1440;
 }
-/** 遊戲內時刻字串 HH:MM @param {number} [t] */
-function gameClock(t) {
-  const m = gameMinOfDay(t);
+/** 遊戲內時刻字串 HH:MM */
+function gameClock() {
+  const m = gameMinOfDay();
   return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 const FONT = '"Noto Sans TC","PingFang TC",system-ui,sans-serif';

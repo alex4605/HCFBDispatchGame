@@ -311,8 +311,7 @@ function portraitEpaHTML(inc, B, opt) {
 }
 
 // A3. 急救先鋒（CPR／AED 志願者）
-function portraitPioneerHTML(inc, opt) {
-  opt = opt || {};
+function portraitPioneerHTML(inc) {
   const pio = inc ? inc.pio | 0 : 0;
   const aed = !!(inc && inc.pioAed);
   const badge =
@@ -327,7 +326,7 @@ function portraitPioneerHTML(inc, opt) {
           (aed ? ' · 攜帶 AED' : '') +
           '）</span>'
         : '<span style="color:#94a3b8">○ 尚未有周邊急救先鋒響應</span>';
-  const sz = opt.compact ? 64 : 84;
+  const sz = 84;
   const svg =
     '<svg viewBox="0 0 96 96" width="' +
     sz +

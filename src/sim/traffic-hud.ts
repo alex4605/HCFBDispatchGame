@@ -22,7 +22,6 @@ export function trafficHudSummary(): {
   avg: number;
   tide: string;
   congestedPct: number;
-  evpCount: number;
   tooltip: string;
 } {
   const phase = trafficPhase();
@@ -55,7 +54,7 @@ export function trafficHudSummary(): {
         ? ` · V2X 優先綠波 ${evpCount} 處啟動中`
         : ` · 幹道號誌 ${signalNodes.length} 處`;
   const tooltip = `即時路況與號誌（點擊切換地圖路況圖層）｜${baseLabel}（${phase.tideLabel}）· 平均負荷 ${avgPct}% · 壅塞路段 ${congestedPct}% · 活躍瓶頸 ${jamCount} 處${sigNote}`;
-  return { label, color, jamCount, avg: cityAvgDensity, tide: phase.tideLabel, congestedPct, evpCount, tooltip };
+  return { label, color, jamCount, avg: cityAvgDensity, tide: phase.tideLabel, congestedPct, tooltip };
 }
 
 export function trafficSnapshot(): {
