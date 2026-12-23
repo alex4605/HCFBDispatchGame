@@ -31,7 +31,7 @@ function hospOffice(G, Q, hi, t) {
     G.staff(cx, y + 1.45, -Math.PI / 2, i % 2 ? 'nurse' : i ? 'scrub' : 'doc', hi * 5 + i + 2, { pose: 'hands' });
     out.duty.push([cx, y + 1.45]);
   }
-  // 靠牆的出勤背包架：DMAT 包、特搜醫療組包（被接走時跟著出門）；榮總不跟特搜，軍醫院兩種都沒有（野戰外科裝備在手術室旁）
+  // 靠牆的出勤背包架：DMAT 包、特搜醫療組包（被接走時跟著出門）；軍醫院兩種都沒有（野戰外科裝備在手術室旁）
   const bx = x + 2.1;
   if (!G.st.mil) G.R(bx - 0.1, y + h - 0.95, 3.25, 0.95, '#8b7355');
   if (!G.st.mil) hospBag(G, bx, y + h - 0.88, '#1d4ed8', 'DMAT');

@@ -159,7 +159,7 @@ function hospvTalk(G, P, hi, t, spk, ems, revs, calls, o) {
   for (const c of revs) draw(c);
   const mid = G.Y(Q.rows[0].y + 2.5),
     low = G.Y(P.rooms[0].y - 0.7),
-    lines = (/** @type {string} */ tag) => hospEdLines(tag, o);
+    lines = (/** @type {string} */ tag) => hospEdLines(tag, { ...o, hi });
   // 前場優先聊這間醫院的狀況與新聞
   if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75, (tag) => hospHotLines(hi, tag, o))); // prettier-ignore
   draw(talkNow('edb' + hi, t + 3, spk.filter((x) => x.y >= mid && x.y < low), lines, 0.85)); // prettier-ignore

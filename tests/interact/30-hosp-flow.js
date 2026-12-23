@@ -1,4 +1,4 @@
-// 互動回歸測試 81：不經過 119 的急診病人、離開急診的去向、軍醫院與榮總不接特搜、交接時間
+// 互動回歸測試 81：不經過 119 的急診病人、離開急診的去向、軍醫院不接特搜、交接時間
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -60,12 +60,12 @@ const flow81 = createAppSandbox({ seed: 44 }).run(`(() => {
   for (const p of L) { S.t = p.pl[p.pl.length - 1][1] + 1; const g = hospPtGone(p); if (hospPtCur(p) || !g) o.stay = false; else how.add(g.how); }
   o.how = [...how].sort().join() === 'home,ward,xfer';
   S.t = T0; S.hospPt = [];
-  // 特搜醫療組只找配合的民間醫院；軍醫院沒有 DMAT 與特搜背包，有野戰外科庫房
-  o.usar = ['港都榮總', '陸軍港都總醫院', '國軍左屯總醫院'].every((n) => at(n) >= 0 && !medPartner(n)) && HOSP.filter((H) => medPartner(H.n)).length > 8;
+  // 特搜醫療組不找軍醫院，榮總會接；軍醫院沒有 DMAT 與特搜背包，有野戰外科庫房
+  o.usar = ['陸軍港都總醫院', '國軍左屯總醫院'].every((n) => at(n) >= 0 && !medPartner(n)) && medPartner('港都榮總') && HOSP.filter((H) => medPartner(H.n)).length > 8;
   const tags = (hi) => { const P = hospvPlan(hospLoad(hi)), s = [], G = { ...hospvPen(document.createElement('canvas').getContext('2d'), 14, 1, P.st), T: (x) => s.push(x) };
     hospOffice(G, P.Q, hi, 1); for (const r of P.rooms) hospvRoom(G, r.n, r.x, r.y, r.w, hospLoad(hi), { ct: 0, or: 0, cath: 0, icu: 0, ph: 0 }, 1, () => {}); return s; };
   const a = tags(mir), b = tags(0), c = tags(at('港都榮總'));
-  o.bags = !a.includes('DMAT') && !a.includes('特搜') && a.includes('FRST 庫房') && b.includes('DMAT') && b.includes('特搜') && c.includes('DMAT') && !c.includes('特搜') && !b.includes('FRST 庫房');
+  o.bags = !a.includes('DMAT') && !a.includes('特搜') && a.includes('FRST 庫房') && b.includes('DMAT') && b.includes('特搜') && c.includes('DMAT') && c.includes('特搜') && !b.includes('FRST 庫房');
   for (let i = 0; i < HOSP.length; i++) { selHosp = i; drawHospView(); }
   o.pure = RNG_ST === r0 && JSON.stringify(S.units.filter((x) => x !== u)) === JSON.stringify(JSON.parse(u0).filter((x) => x.id !== u.id));
   o.ok = Object.values(o).every(Boolean);
@@ -73,7 +73,7 @@ const flow81 = createAppSandbox({ seed: 44 }).run(`(() => {
   return o;
 })()`);
 check(
-  '81. 急診自行就醫、民間轉院與部隊救護車占床同步 EMOC；治療後上病房、領藥回家或轉院；軍醫院與榮總不接特搜',
+  '81. 急診自行就醫、民間轉院與部隊救護車占床同步 EMOC；治療後上病房、領藥回家或轉院；軍醫院不接特搜',
   flow81.ok,
   flow81,
 );

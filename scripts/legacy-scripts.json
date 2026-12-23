@@ -338,6 +338,7 @@
   "js/ui/stn-drill.js",
   "js/ui/stn-plan.js",
   "js/ui/stn-scene.js",
+  "js/ui/hosp-talk-topic.js",
   "js/ui/hosp-talk.js",
   "js/ui/hosp-talk-ward.js",
   "js/ui/hosp-talk-bed.js",

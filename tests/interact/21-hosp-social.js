@@ -118,7 +118,7 @@ check('124. 醫院現況會變成點名醫院的新聞與貼文，院內的人�
 // 分隊每日話題：格式一致、各隊不同、隔天換一批
 const topic125 = createAppSandbox({ seed: 44 }).run(`(() => {
   const o = {}, A = STN_TOPICS.flat();
-  o.shape = STN_TOPICS.length >= 18 && A.every((l) => l.length >= 1 && l.length <= 4 && l.every((s) => s.length && s.length <= 24));
+  o.shape = STN_TOPICS.length >= 28 && A.every((l) => l.length >= 1 && l.length <= 4 && l.every((s) => s.length && s.length <= 24));
   const old = new Set([STN_LINES, STN_LINES_WHEN].flatMap((T) => Object.values(T).flat()).map((l) => l[0]));
   o.uniq = new Set(A.map((l) => l[0])).size === A.length && A.every((l) => !old.has(l[0]));
   o.mut = Object.entries(STN_MUTTER_EXTRA).every(([k, v]) => v.every((s) => s.length <= 24 && !(STN_MUTTER[k] || []).includes(s)));
