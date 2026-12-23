@@ -17,6 +17,8 @@ function hqDonHTML() {
       '<div class="sub" style="padding:8px 10px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px;line-height:1.55">目前沒有捐贈案。民意 45 以上開始有廟宇、企業與熱心市民來函，越高越常見；捐什麼車則看評鑑（115／145 以上有機會捐大型救災車）。</div>'
     );
   h += '<div class="sec-list">';
+  /** @type {string[]} */
+  const cards = [];
   for (const d of dons) {
     const codeTxt = d.fixedCode
       ? CODE[d.fixedCode].n + '（捐方指定）'
@@ -32,30 +34,31 @@ function hqDonHTML() {
         ? (ST_FULL[SPOT[d.fixedSt].n] || SPOT[d.fixedSt].n + '分隊') + '（捐方指定）'
         : '分隊由局本部選';
     const kCls = d.kind === 'temple' ? 'tm' : d.kind === 'corp' ? 'cp' : 'ct';
-    h +=
+    cards.push(
       '<div class="sec-card"><div class="sec-ctop"><div class="sec-ct1"><span class="sec-tag ' +
-      kCls +
-      '">' +
-      d.kindLbl +
-      '</span><b>' +
-      esc(d.donor) +
-      '</b><span class="mono" style="color:var(--amb)" title="超出的部分由局庫補貼">' +
-      fmtMoney(d.budget) +
-      '</span></div><div class="sub sec-ct2">第 ' +
-      d.day +
-      ' 日來函 · ' +
-      esc(codeTxt) +
-      ' · ' +
-      esc(stTxt) +
-      '</div><div class="sub" style="line-height:1.5;color:var(--fg)">「' +
-      esc(d.note) +
-      '」</div><div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0"><button data-doncfg="' +
-      d.id +
-      '" class="on">🔧 規劃交車</button><button data-donrej="' +
-      d.id +
-      '">婉謝</button></div></div></div>';
+        kCls +
+        '">' +
+        d.kindLbl +
+        '</span><b>' +
+        esc(d.donor) +
+        '</b><span class="mono" style="color:var(--amb)" title="超出的部分由局庫補貼">' +
+        fmtMoney(d.budget) +
+        '</span></div><div class="sub sec-ct2">第 ' +
+        d.day +
+        ' 日來函 · ' +
+        esc(codeTxt) +
+        ' · ' +
+        esc(stTxt) +
+        '</div><div class="sub" style="line-height:1.5;color:var(--fg)">「' +
+        esc(d.note) +
+        '」</div><div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0"><button data-doncfg="' +
+        d.id +
+        '" class="on">🔧 規劃交車</button><button data-donrej="' +
+        d.id +
+        '">婉謝</button></div></div></div>',
+    );
   }
-  return h + '</div>';
+  return h + moreList('donList', cards, 3, '件') + '</div>';
 }
 
 /** 近期受贈交車名錄 */

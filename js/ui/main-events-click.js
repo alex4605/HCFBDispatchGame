@@ -415,6 +415,13 @@ function bindMainClickRouter() {
       appEl.classList.remove('mob-menu-open');
     }
 
+    if (el.closest('[data-hqoffice]')) {
+      hqOfficeToggle();
+      dirty();
+      ui();
+      return;
+    }
+
     const f = el.closest('[data-fold]');
     if (f && f.dataset.fold) {
       const k = f.dataset.fold;

@@ -612,9 +612,9 @@ function hqCivilFullHTML() {
   return (
     civCrisisHTML() +
     '<div class="prev-sub civ-sub">' +
-    b('ov', '📊 總覽與雙板塊') +
-    b('train', '🎯 訓練與專責分科') +
-    b('act', '🤝 活動與世代治理') +
+    b('ov', '📊 總覽') +
+    b('train', '🎯 訓練分科') +
+    b('act', '🤝 活動世代') +
     '</div>' +
     (sub === 'train' ? civTrainHTML(sec) : sub === 'act' ? civActHTML(sec) : civOverviewHTML())
   );

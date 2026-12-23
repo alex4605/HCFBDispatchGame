@@ -160,7 +160,7 @@ const pt112 = createAppSandbox({ seed: 21 }).run(`(() => {
     const q = hospPtCur(p), x = E(0), n = (l) => hospPts(0).filter((v) => v.loc === l).length;
     if (q && seen[seen.length - 1] !== q.loc) seen.push(q.loc);
     if (x.or !== n('or') || x.icu !== Math.min(x.icuCap, n('icu') + emocIcuBase(0, x.icuCap)) || x.ct !== n('ct') || x.resusUsed < Math.min(2, n('resus'))) sync = false;
-    if (k === 160) { selHosp = 0; sel = selU = selStn = null; const h = detailHTML(); o.panel = h.includes('手術中') && h.includes('重大外傷') && hqEmocHTML().includes('手術室'); drawHospView(); }
+    if (k === 160) { selHosp = 0; sel = selU = selStn = null; const h = detailHTML(); o.panel = h.includes('手術中') && h.includes('重大外傷') && (UI_FOLD.emoc0 = true, hqEmocHTML()).includes('手術室'); UI_FOLD.emoc0 = false; drawHospView(); }
   }
   o.sync = sync;
   o.route = seen.join() === 'resus,ct,or,icu' && hospPtCur(p) === null;

@@ -64,13 +64,17 @@ function hqAcctHTML() {
     (S.maCredit ? '（鄰縣支援免扣）' : '') +
     '</div>' +
     '</div>' +
-    '<div class="sub">日常案件與公務計入評鑑，評鑑越高每日預算越多（最高 ×1.35，高於 100 的部分每天淡化 10%）；市政府每日公務預算基本額度上限 ' +
-    fmtMoney(ECON.dailyBaseCap) +
-    '、總撥款上限 ' +
-    fmtMoney(econBudgetCap()) +
-    '，親自指揮戰術案件另核發專案獎金。年度預算「用多少、明年編多少」：年終結餘超過約 ' +
-    TERM_KEEP_D +
-    ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見市政府「局長任期」）。</div>' +
+    foldTip(
+      'acctRule',
+      '每日預算怎麼算、年底結餘會不會被收回',
+      '日常案件與公務計入評鑑，評鑑越高每日預算越多（最高 ×1.35，高於 100 的部分每天淡化 10%）；市政府每日公務預算基本額度上限 ' +
+        fmtMoney(ECON.dailyBaseCap) +
+        '、總撥款上限 ' +
+        fmtMoney(econBudgetCap()) +
+        '，親自指揮戰術案件另核發專案獎金。年度預算「用多少、明年編多少」：年終結餘超過約 ' +
+        TERM_KEEP_D +
+        ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見市政府「局長任期」）。',
+    ) +
     '</div>';
   h += cityLinkHTML('city', '特別預算', '評鑑夠高時可向市府提案');
   // 每日收支（最近 7 日，分科目）
@@ -82,26 +86,29 @@ function hqAcctHTML() {
     h += '<div class="sub" style="padding:6px 8px">尚無收支紀錄：每日結算撥入預算、採購或核發獎金後會開始記帳。</div>';
   else {
     h += '<div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const d of A.days.slice(0, 7)) {
       const t = acctSum(d.c);
-      h +=
+      rows.push(
         '<div class="sec-lr"><span><b>第 ' +
-        d.day +
-        ' 日</b> <span class="sub">收入 ' +
-        fmtMoney(t.inc) +
-        ' · 支出 ' +
-        fmtMoney(t.out) +
-        '</span></span>' +
-        mny(t.net) +
-        '</div>';
-      h +=
-        '<div class="acct-cats">' +
-        Object.keys(d.c)
-          .sort((a, b) => Math.abs(d.c[b]) - Math.abs(d.c[a]))
-          .map((k) => '<span>' + esc((ACCT_CAT[k] || [k])[0]) + ' ' + mny(d.c[k]) + '</span>')
-          .join('') +
-        '</div>';
+          d.day +
+          ' 日</b> <span class="sub">收入 ' +
+          fmtMoney(t.inc) +
+          ' · 支出 ' +
+          fmtMoney(t.out) +
+          '</span></span>' +
+          mny(t.net) +
+          '</div>' +
+          '<div class="acct-cats">' +
+          Object.keys(d.c)
+            .sort((a, b) => Math.abs(d.c[b]) - Math.abs(d.c[a]))
+            .map((k) => '<span>' + esc((ACCT_CAT[k] || [k])[0]) + ' ' + mny(d.c[k]) + '</span>')
+            .join('') +
+          '</div>',
+      );
     }
+    h += moreList('acctDays', rows, 2, '日');
     h += '</div>';
   }
   // 累計收支（依科目）
@@ -120,51 +127,59 @@ function hqAcctHTML() {
   }
   if (blogs.length) {
     h += '<div class="shopg">每日公務預算撥入紀錄</div><div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const b of blogs.slice(0, 7)) {
       const cf = b.civFac != null ? b.civFac : 1;
-      h +=
+      rows.push(
         '<div class="sec-lr"><span>第 ' +
-        b.day +
-        ' 日 · 評鑑 ' +
-        b.rep +
-        '（×' +
-        b.repFac.toFixed(2) +
-        '）' +
-        ' · 民力 <b style="color:' +
-        (cf > 1 ? 'var(--grn)' : cf < 1 ? 'var(--red)' : 'var(--fg2)') +
-        '">×' +
-        cf.toFixed(2) +
-        '</b>' +
-        (b.capped ? ' · <span class="sub">達上限</span>' : '') +
-        (b.upkeep ? ' · 扣維護 ' + fmtMoney(b.upkeep) : '') +
-        '</span>' +
-        '<span class="mono" style="color:var(--grn)">+' +
-        fmtMoney(b.net) +
-        '</span></div>';
+          b.day +
+          ' 日 · 評鑑 ' +
+          b.rep +
+          '（×' +
+          b.repFac.toFixed(2) +
+          '）' +
+          ' · 民力 <b style="color:' +
+          (cf > 1 ? 'var(--grn)' : cf < 1 ? 'var(--red)' : 'var(--fg2)') +
+          '">×' +
+          cf.toFixed(2) +
+          '</b>' +
+          (b.capped ? ' · <span class="sub">達上限</span>' : '') +
+          (b.upkeep ? ' · 扣維護 ' + fmtMoney(b.upkeep) : '') +
+          '</span>' +
+          '<span class="mono" style="color:var(--grn)">+' +
+          fmtMoney(b.net) +
+          '</span></div>',
+      );
     }
+    h += moreList('acctBud', rows, 3, '日');
     h += '</div>';
   }
   if (crashes.length) {
     h += '<div class="shopg">車輛出勤事故與保險理賠紀錄</div><div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const c of crashes.slice(0, 8)) {
-      h +=
+      rows.push(
         '<div class="sec-lr"><span>第 ' +
-        c.day +
-        ' 日 · <b style="color:' +
-        (c.severe ? 'var(--red)' : 'var(--amb)') +
-        '">' +
-        esc(c.cs) +
-        '</b>（' +
-        (c.severe ? '事故報廢' : '報停大修') +
-        '）<span class="sub">｜' +
-        esc(c.tier) +
-        '</span></span>' +
-        '<span class="mono" style="color:' +
-        (c.comp > 0 ? 'var(--grn)' : 'var(--fg3)') +
-        '">' +
-        (c.comp > 0 ? '+' + fmtMoney(c.comp) : '0萬') +
-        '</span></div>';
+          c.day +
+          ' 日 · <b style="color:' +
+          (c.severe ? 'var(--red)' : 'var(--amb)') +
+          '">' +
+          esc(c.cs) +
+          '</b>（' +
+          (c.severe ? '事故報廢' : '報停大修') +
+          '）<span class="sub">｜' +
+          esc(c.tier) +
+          '</span></span>' +
+          '<span class="mono" style="color:' +
+          (c.comp > 0 ? 'var(--grn)' : 'var(--fg3)') +
+          '">' +
+          (c.comp > 0 ? '+' + fmtMoney(c.comp) : '0萬') +
+          '</span></div>',
+      );
     }
+    h += moreList('acctCrash', rows, 4, '件');
     h += '</div>';
   }
   return h;

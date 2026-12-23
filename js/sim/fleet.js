@@ -351,29 +351,37 @@ function fleetSummaryHTML() {
     rsv +
     ' · 每日維護費約 <b class="mono">' +
     fmtMoney(Math.round(maint)) +
-    '</b></div><div class="sub">每次出勤與每日老化都會降低車況；低於 ' +
-    FLEET_BREAK_AT +
-    ' 時出勤可能故障、車禍風險上升，' +
-    FLEET_STOP_AT +
-    ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。</div>' +
+    '</b>' +
     (save >= 1
-      ? '<div class="sub">規格共通化：同車種同配件的車越多，零件共用、技師熟手，保養費最多省 30%、送修時間最多快 25%（4 輛同規格享一半折扣、16 輛享四分之三）；目前每日省下約 <b class="mono" style="color:var(--grn)">' +
-        fmtMoney(Math.round(save)) +
-        '</b></div>'
+      ? ' · 同規格共用省下 <b class="mono" style="color:var(--grn)">' + fmtMoney(Math.round(save)) + '</b>'
       : '') +
+    '</div>' +
+    foldTip(
+      'fltRule',
+      '車況、大修、備用車與規格共通化的規則',
+      '每次出勤與每日老化都會降低車況；低於 ' +
+        FLEET_BREAK_AT +
+        ' 時出勤可能故障、車禍風險上升，' +
+        FLEET_STOP_AT +
+        ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。<br>規格共通化：同車種同配件的車越多，零件共用、技師熟手，保養費最多省 30%、送修時間最多快 25%（4 輛同規格享一半折扣、16 輛享四分之三）。',
+    ) +
     '</div>';
   h += depotAutoHTML();
   h += '<div class="flt-list">';
+  /** @type {string[]} */
+  const rows = [];
   for (const u of sorted.slice(0, 10))
-    h +=
+    rows.push(
       '<div class="flt-row"><div><b class="mono">' +
-      u.cs +
-      '</b> <span class="sub">' +
-      CODE[u.code].n +
-      ' · ' +
-      fleetLineHTML(u) +
-      '</span></div><div class="row" style="justify-content:flex-start;gap:4px;padding:0;flex-wrap:wrap">' +
-      fleetBtnHTML(u) +
-      '</div></div>';
+        u.cs +
+        '</b> <span class="sub">' +
+        CODE[u.code].n +
+        ' · ' +
+        fleetLineHTML(u) +
+        '</span></div><div class="row" style="justify-content:flex-start;gap:4px;padding:0;flex-wrap:wrap">' +
+        fleetBtnHTML(u) +
+        '</div></div>',
+    );
+  h += moreList('fltRows', rows, 4, '輛');
   return h + '</div>';
 }

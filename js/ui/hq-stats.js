@@ -121,27 +121,31 @@ function hqStatsHTML() {
   } else {
     const maxD = Math.max(1, ...days.map((d) => d.ok + d.fail));
     h += '<div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const d of days) {
       const arrD = d.arrN ? Math.round(d.arrSum / d.arrN) : 0;
       const w = (v) => ((v / maxD) * 100).toFixed(1) + '%';
-      h +=
+      rows.push(
         '<div class="st-drow">' +
-        '<span class="mono st-day">D' +
-        d.day +
-        '</span>' +
-        '<span class="st-dbar">' +
-        (d.fire ? '<i style="width:' + w(d.fire) + ';background:#e2564f"></i>' : '') +
-        (d.ems ? '<i style="width:' + w(d.ems) + ';background:#5dcaa5"></i>' : '') +
-        (d.resc ? '<i style="width:' + w(d.resc) + ';background:#e9a13b"></i>' : '') +
-        (d.other ? '<i style="width:' + w(d.other) + ';background:#8d8a81"></i>' : '') +
-        '</span>' +
-        '<span class="mono st-dmeta">' +
-        d.ok +
-        '結' +
-        (d.fail ? '/<b style="color:var(--red)">' + d.fail + '逾</b>' : '') +
-        (arrD ? ' · ' + arrD + 's' : '') +
-        '</span></div>';
+          '<span class="mono st-day">D' +
+          d.day +
+          '</span>' +
+          '<span class="st-dbar">' +
+          (d.fire ? '<i style="width:' + w(d.fire) + ';background:#e2564f"></i>' : '') +
+          (d.ems ? '<i style="width:' + w(d.ems) + ';background:#5dcaa5"></i>' : '') +
+          (d.resc ? '<i style="width:' + w(d.resc) + ';background:#e9a13b"></i>' : '') +
+          (d.other ? '<i style="width:' + w(d.other) + ';background:#8d8a81"></i>' : '') +
+          '</span>' +
+          '<span class="mono st-dmeta">' +
+          d.ok +
+          '結' +
+          (d.fail ? '/<b style="color:var(--red)">' + d.fail + '逾</b>' : '') +
+          (arrD ? ' · ' + arrD + 's' : '') +
+          '</span></div>',
+      );
     }
+    h += moreList('stDays', rows, 5, '日');
     h += '</div>';
   }
 
@@ -163,29 +167,33 @@ function hqStatsHTML() {
     const maxS = Math.max(1, stRows[0].disp);
     const avgS = stRows.reduce((a, r) => a + r.disp, 0) / stRows.length;
     h += '<div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const r of stRows.slice(0, 8)) {
       const busy = r.disp >= Math.max(6, avgS * 1.35);
-      h +=
+      rows.push(
         '<div class="sec-lr st-srow">' +
-        '<span style="flex:1;min-width:0"><b>' +
-        esc(ST_FULL[r.n] || r.n + '分隊') +
-        '</b> <span class="sub">待命 ' +
-        r.idleU +
-        '/' +
-        r.totU +
-        (busy ? ' · <b style="color:var(--amb)">高負荷，建議增車</b>' : '') +
-        '</span><span class="hz-bar" style="width:100%"><i style="width:' +
-        Math.round((r.disp / maxS) * 100) +
-        '%;background:' +
-        (busy ? 'var(--amb)' : 'var(--blu)') +
-        '"></i></span></span>' +
-        '<span class="hz-act"><span class="mono">' +
-        r.disp +
-        ' 次</span><button data-stfocus="' +
-        r.i +
-        '" title="將地圖視角移至此分隊">定位</button></span>' +
-        '</div>';
+          '<span style="flex:1;min-width:0"><b>' +
+          esc(ST_FULL[r.n] || r.n + '分隊') +
+          '</b> <span class="sub">待命 ' +
+          r.idleU +
+          '/' +
+          r.totU +
+          (busy ? ' · <b style="color:var(--amb)">高負荷，建議增車</b>' : '') +
+          '</span><span class="hz-bar" style="width:100%"><i style="width:' +
+          Math.round((r.disp / maxS) * 100) +
+          '%;background:' +
+          (busy ? 'var(--amb)' : 'var(--blu)') +
+          '"></i></span></span>' +
+          '<span class="hz-act"><span class="mono">' +
+          r.disp +
+          ' 次</span><button data-stfocus="' +
+          r.i +
+          '" title="將地圖視角移至此分隊">定位</button></span>' +
+          '</div>',
+      );
     }
+    h += moreList('stRows', rows, 4, '個分隊');
     h += '</div>';
   }
 
@@ -228,42 +236,46 @@ function hqStatsHTML() {
     h += '<div class="sub" style="padding:4px 8px">此篩選條件下尚無結案紀錄。</div>';
   } else {
     h += '<div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const x of filtList.slice(0, 25)) {
       const col = x.ck === 'fire' ? '#e2564f' : x.ck === 'ems' ? '#5dcaa5' : x.ck === 'resc' ? '#e9a13b' : '#8d8a81';
-      h +=
+      rows.push(
         '<div class="sec-lr st-hrow">' +
-        '<span style="flex:1;min-width:0">' +
-        '<span class="mono sub">D' +
-        x.day +
-        '</span> ' +
-        '<span class="tag" style="background:' +
-        col +
-        ';color:#111">' +
-        esc(x.cls) +
-        '</span> ' +
-        '<b>' +
-        esc(x.nm) +
-        '</b>' +
-        (x.grade ? ' <b class="stg ' + x.grade.toLowerCase() + '">' + x.grade + ' ' + x.avg + '</b>' : '') +
-        '<br><span class="sub">' +
-        esc(x.addr) +
-        (x.arr ? ' · 首車 ' + x.arr + 's' : '') +
-        ' · ' +
-        (x.ok
-          ? '<span style="color:var(--grn)">結案' + (x.repD > 0 ? ' +' + x.repD : '') + '</span>'
-          : '<span style="color:var(--red)">逾時 ' + x.repD + '</span>') +
-        '</span></span>' +
-        '<span class="hz-act">' +
-        (x.repObj
-          ? '<button data-strep="' + x.id + '" class="on" title="重開此案的完整戰術結案報告">📋 報告</button>'
-          : '') +
-        '<button data-stloc="' +
-        x.x +
-        ',' +
-        x.y +
-        '" title="在地圖定位此案發生地點">⌖</button>' +
-        '</span></div>';
+          '<span style="flex:1;min-width:0">' +
+          '<span class="mono sub">D' +
+          x.day +
+          '</span> ' +
+          '<span class="tag" style="background:' +
+          col +
+          ';color:#111">' +
+          esc(x.cls) +
+          '</span> ' +
+          '<b>' +
+          esc(x.nm) +
+          '</b>' +
+          (x.grade ? ' <b class="stg ' + x.grade.toLowerCase() + '">' + x.grade + ' ' + x.avg + '</b>' : '') +
+          '<br><span class="sub">' +
+          esc(x.addr) +
+          (x.arr ? ' · 首車 ' + x.arr + 's' : '') +
+          ' · ' +
+          (x.ok
+            ? '<span style="color:var(--grn)">結案' + (x.repD > 0 ? ' +' + x.repD : '') + '</span>'
+            : '<span style="color:var(--red)">逾時 ' + x.repD + '</span>') +
+          '</span></span>' +
+          '<span class="hz-act">' +
+          (x.repObj
+            ? '<button data-strep="' + x.id + '" class="on" title="重開此案的完整戰術結案報告">📋 報告</button>'
+            : '') +
+          '<button data-stloc="' +
+          x.x +
+          ',' +
+          x.y +
+          '" title="在地圖定位此案發生地點">⌖</button>' +
+          '</span></div>',
+      );
     }
+    h += moreList('stHist', rows, 6, '件');
     h += '</div>';
   }
   return h;

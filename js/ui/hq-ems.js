@@ -131,18 +131,27 @@ function hqEmocHTML() {
         '</span>';
     }
     const barCol = hs.status === 'full' ? 'var(--red)' : hs.status === 'busy' ? 'var(--amb)' : 'var(--grn)';
-    h +=
+    // 一院一列：名稱、狀態、急救室與急診佔床；點開才列床位、危急病人與能力
+    const op = !!UI_FOLD['emoc' + hs.idx],
+      crit = hs.pts.filter((/** @type {any} */ x) => x.p.c).length;
+    const head =
       '<div class="emoc-card ' +
       hs.status +
       '">' +
-      '<div class="emoc-hd">' +
-      '<div class="emoc-nm"><b>' +
+      '<div class="emoc-hd"><button class="emoc-nm" data-fold="emoc' +
+      hs.idx +
+      '" aria-expanded="' +
+      op +
+      '" title="' +
+      (op ? '收合' : '展開床位、危急病人與能力') +
+      '"><b>' +
+      (op ? '▾ ' : '▸ ') +
       hs.name +
       '</b><span class="emoc-tier ' +
       hs.tier +
       '">' +
-      hs.tierLabel +
-      '</span></div>' +
+      hs.tierLabel.replace('急救責任醫院', '') +
+      '</span></button>' +
       '<span class="emoc-st ' +
       hs.status +
       '">' +
@@ -151,7 +160,36 @@ function hqEmocHTML() {
       '<button data-hospv="' +
       hs.idx +
       '">看急診</button>' +
-      '</div>' +
+      '</div>';
+    if (!op) {
+      h +=
+        head +
+        '<div class="emoc-line sub mono"><span>急救 <b' +
+        (hs.resusUsed >= hs.resusCap ? ' style="color:var(--red)"' : '') +
+        '>' +
+        hs.resusUsed +
+        '/' +
+        hs.resusCap +
+        '</b>' +
+        (hs.resusOverflow ? '＋' + hs.resusOverflow : '') +
+        '</span><span class="emoc-bar" title="' +
+        hs.zones.map((z) => z.n + ' ' + z.used + '/' + z.cap).join(' · ') +
+        '"><i style="width:' +
+        hs.edPct +
+        '%;background:' +
+        barCol +
+        '"></i></span><span>急診 ' +
+        hs.edUsed +
+        '/' +
+        hs.edBeds +
+        '</span>' +
+        (hs.inbound + hs.handover ? '<span>後送 ' + hs.inbound + '・交接 ' + hs.handover + '</span>' : '') +
+        (crit ? '<span style="color:var(--amb)">危急 ' + crit + '</span>' : '') +
+        '</div></div>';
+      continue;
+    }
+    h +=
+      head +
       '<div class="emoc-row">' +
       '<div class="emoc-resus"><span class="sub">急救室（' +
       hs.resusUsed +
@@ -280,39 +318,43 @@ function hqEmsEvalHTML() {
   }
 
   h += '<div class="ems-eval-list">';
+  /** @type {string[]} */
+  const cards = [];
   for (const r of rows.slice(0, 30)) {
     const tier = emsEvalTierOf(r.grade);
-    h +=
+    cards.push(
       '<div class="ems-eval-row">' +
-      '<div class="ems-eval-top">' +
-      '<span class="ems-grade" style="color:' +
-      tier.color +
-      ';border-color:' +
-      tier.color +
-      '">' +
-      r.label +
-      '</span>' +
-      '<b class="ems-eval-nm">' +
-      esc(r.name) +
-      '</b>' +
-      '<span class="mono sub" style="margin-left:auto">Day ' +
-      r.day +
-      ' · ' +
-      r.score +
-      ' 分</span>' +
-      '</div>' +
-      '<div class="sub">' +
-      esc(r.addr) +
-      (r.hosp ? ' · 後送 ' + esc(r.hosp) : '') +
-      (r.rosc ? ' · <span style="color:var(--grn)">ROSC</span>' : '') +
-      '</div>' +
-      (r.orders && r.orders.length
-        ? '<div class="sub" style="color:var(--blu)">預立醫囑：' + esc(r.orders.join('、')) + '</div>'
-        : '') +
-      (r.factors && r.factors.length ? '<div class="ems-eval-fac">' + esc(r.factors.join('；')) + '</div>' : '') +
-      hqEmsFuHTML(r) +
-      '</div>';
+        '<div class="ems-eval-top">' +
+        '<span class="ems-grade" style="color:' +
+        tier.color +
+        ';border-color:' +
+        tier.color +
+        '">' +
+        r.label +
+        '</span>' +
+        '<b class="ems-eval-nm">' +
+        esc(r.name) +
+        '</b>' +
+        '<span class="mono sub" style="margin-left:auto">Day ' +
+        r.day +
+        ' · ' +
+        r.score +
+        ' 分</span>' +
+        '</div>' +
+        '<div class="sub">' +
+        esc(r.addr) +
+        (r.hosp ? ' · 後送 ' + esc(r.hosp) : '') +
+        (r.rosc ? ' · <span style="color:var(--grn)">ROSC</span>' : '') +
+        '</div>' +
+        (r.orders && r.orders.length
+          ? '<div class="sub" style="color:var(--blu)">預立醫囑：' + esc(r.orders.join('、')) + '</div>'
+          : '') +
+        (r.factors && r.factors.length ? '<div class="ems-eval-fac">' + esc(r.factors.join('；')) + '</div>' : '') +
+        hqEmsFuHTML(r) +
+        '</div>',
+    );
   }
+  h += moreList('emsEval', cards, 6, '件');
   h += '</div>';
   return h;
 }
