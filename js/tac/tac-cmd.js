@@ -444,7 +444,7 @@ function tacReport(inc, B) {
     tc = B.tCtrl,
     dur = S.t - T0;
   const sc = {};
-  // 時效：首次出水與控火時間
+  const fired = B.peak > 0; // 現場真的起過火：沒有火就不評時效與燒毀
   // 時效：首次出水 30 秒內、火勢控制 3 分鐘內滿分，之後逐秒扣分；誤報看查證完成時間；外部火源（屋頂、外牆）也計入
   sc.time = B.hoax
     ? Math.max(0, Math.min(100, 100 - Math.max(0, dur - 120) * 0.25))
@@ -480,16 +480,22 @@ function tacReport(inc, B) {
     burnt = B.cells.filter((x) => x.ty === 'room' && x.fu < 0.3).length;
   sc.loss = Math.max(
     0,
-    100 - (burnt / Math.max(1, rooms)) * 120 - Object.keys(B.expL).length * 25 - (B.rkN || 0) * 5 - (B.cz ? 25 : 0),
+    100 -
+      (fired ? (burnt / Math.max(1, rooms)) * 120 : 0) -
+      Object.keys(B.expL).length * 25 -
+      (B.rkN || 0) * 5 -
+      (B.cz ? 25 : 0),
   );
   const notes = [];
   tacCbRep(B, sc, notes);
   tacRescRep(B, sc, notes);
   const histAar = inc && inc.hist ? tacHistReport(inc, B, sc, notes) : null;
-  const avg = histAar
-      ? (sc.time + sc.resc + sc.safe + sc.loss + sc.hist) / 5
-      : (sc.time + sc.resc + sc.safe + sc.loss) / 4,
-    grade = avg >= 90 ? 'S' : avg >= 80 ? 'A' : avg >= 65 ? 'B' : avg >= 50 ? 'C' : 'D';
+  // 本案用不到的項目不列入評等（誤報的時效看查證完成時間，仍要計）
+  const na = [];
+  if (!fired && !B.hoax) na.push('time');
+  if (!B.vtot && !B.lost) na.push('resc');
+  if (!fired && sc.loss >= 100) na.push('loss');
+  const { avg, grade, cap } = tacGrade(sc, na, B.lost || 0, B.lodd || 0);
   if (v.noRit) notes.push('有小組入室時尚未編成 RIT');
   if (v.noAcc) notes.push('入室時尚未設置人員管制板，無法掌握氣量');
   if (B.bdN) notes.push('發生爆燃 ' + B.bdN + ' 次：悶燒缺氧的空間應採門控進入、先射水降溫再開口');
@@ -527,6 +533,10 @@ function tacReport(inc, B) {
     dur,
     grade,
     avg: Math.round(avg),
+    cap,
+    na,
+    lost: B.lost || 0,
+    lodd: B.lodd || 0,
     sc,
     notes,
     sum: baseSum
@@ -562,16 +572,19 @@ function tacReport(inc, B) {
 function tacShowRep(r) {
   const el = document.getElementById('tacRep');
   if (!el) return;
-  const bar = (k, n) =>
-    '<div class="rrow"><span>' +
-    k +
-    '</span><span class="tbar"><i style="width:' +
-    Math.round(n) +
-    '%;background:' +
-    (n >= 80 ? 'var(--grn)' : n >= 60 ? 'var(--amb)' : 'var(--red)') +
-    '"></i></span><b>' +
-    Math.round(n) +
-    '</b></div>';
+  const na = r.na || [];
+  const bar = (k, n, key) =>
+    na.includes(key)
+      ? '<div class="rrow"><span>' + k + '</span><span class="sub">本案不計</span><b>—</b></div>'
+      : '<div class="rrow"><span>' +
+        k +
+        '</span><span class="tbar"><i style="width:' +
+        Math.round(n) +
+        '%;background:' +
+        (n >= 80 ? 'var(--grn)' : n >= 60 ? 'var(--amb)' : 'var(--red)') +
+        '"></i></span><b>' +
+        Math.round(n) +
+        '</b></div>';
   const col = {
     milestone: 'var(--blu)',
     mayday: 'var(--red)',
@@ -595,11 +608,12 @@ function tacShowRep(r) {
     '<span>' +
     r.avg +
     ' 分</span></div>' +
+    (r.cap ? '<div class="sub" style="margin-top:2px;color:var(--amb)">' + esc(r.cap) + '</div>' : '') +
     '<div class="rgrid"><div>' +
-    bar('時效', r.sc.time) +
-    bar('救援', r.sc.resc) +
+    bar('時效', r.sc.time, 'time') +
+    bar('救援', r.sc.resc, 'resc') +
     bar('安全', r.sc.safe) +
-    bar('財損控制', r.sc.loss) +
+    bar('財損控制', r.sc.loss, 'loss') +
     (r.sc.hist !== undefined ? bar('總指揮調度', r.sc.hist) : '') +
     '</div>' +
     '<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +

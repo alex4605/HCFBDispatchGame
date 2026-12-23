@@ -214,13 +214,14 @@ function tacIncidentStep(inc, dt, first, flow) {
       // 親自指揮的戰術案件：為唯一專案獎金來源（依結案等級、案件等級與親自指揮比例核發，萬元計）
       const pf = tacPlayF(B),
         gd = B.played && !inc.train && pf > 0 ? (B.report0 = tacReport(inc, B)).grade : '',
-        rg = ({ S: 7, A: 5, B: 2.5, C: 1 }[gd] || 0) * pf * (sec ? 1 / inc.tacS.length : 1);
+        // 評等門檻變嚴（見 tac-grade.js），各級獎勵相應拉近，整體獎金與評鑑不變
+        rg = ({ S: 7, A: 6.5, B: 4.5, C: 1.5 }[gd] || 0) * pf * (sec ? 1 / inc.tacS.length : 1);
       if (inc.hist && !sec && !inc.train) tacHistLogRecord(inc, B.report0 || tacReport(inc, B));
       B.pf = pf;
       if (rg) {
         const g = repGain(rg, '現場指揮評等', inc),
           bn = Math.round(
-            { S: 160, A: 110, B: 60, C: 25 }[gd] *
+            { S: 165, A: 150, B: 100, C: 40 }[gd] *
               (1 + (KIND[inc.k].lv || 0) * 0.3) *
               pf *
               (sec ? 1 / inc.tacS.length : 1),

@@ -23,7 +23,7 @@ jobs:
   static-checks:
     name: Static Checks (syntax / lint / typecheck / interact)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4

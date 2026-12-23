@@ -79,7 +79,7 @@ git push origin v1.1.0
 │                           # 接續檔在 legacy-scripts.json 緊接主檔之後，打包後仍是同一個全域範圍
 ├── types.d.ts              # 全域型別（tsc --noEmit 檢查 js/；已遷移到 src/ 的資料表以 import() 型別宣告）
 └── tests/
-    ├── interact.js         # 核心互動測試入口（依序載入 interact/*.js）
+    ├── interact.js         # 核心互動測試入口（自動找出 interact/NN-*.js，同時執行）
     ├── interact/           # 測試殼 harness.js 與各主題互動測試
     ├── regress.js          # 回歸測試入口（fast 會分給數個子行程同時跑，JOBS=1 改回逐項）
     ├── regress/            # 各回歸項目與共用工具 common.js
@@ -136,7 +136,7 @@ npm run build:web           # 網頁發布包：build/web/（GitHub Pages）與 
 npm run build               # 打包＋語法＋manifest／rng 檢查＋ESLint＋型別＋Prettier
 npm run format              # Prettier 格式化
 
-npm run test:interact       # 82 項核心互動與整合測試
+npm run test:interact       # 核心互動與整合測試（各檔同時執行；只跑部分：node tests/interact.js 34 35）
 npm run test:fast           # 快速回歸（load / web / det / map / dispatch / rules / school / sday / haz / save …）
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試

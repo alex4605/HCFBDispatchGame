@@ -199,6 +199,7 @@
   "js/tac/tac-park.js",
   "js/tac/tac-ops.js",
   "js/tac/tac-ops-ask.js",
+  "js/tac/tac-grade.js",
   "js/tac/tac-cmd.js",
   "js/tac/tac-cmd-panel.js",
   "js/tac/tac-haz.js",

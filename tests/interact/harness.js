@@ -39,15 +39,11 @@ const TAC_HIST_FINISH_ALL = `function tacHistFinishAll(inc) {
   tacHistSyncStations(inc);
 }`;
 
-let passCount = 0;
-let failCount = 0;
-
 function check(name, cond, detail) {
   if (cond) {
-    passCount++;
     console.log('PASS ' + name + (detail ? '  ' + JSON.stringify(detail) : ''));
   } else {
-    failCount++;
+    process.exitCode = 1;
     console.error('FAIL ' + name + (detail ? '  ' + JSON.stringify(detail) : ''));
   }
 }
@@ -606,9 +602,4 @@ function createAppSandbox(opts = {}) {
 }
 
 /** 印出總結並以失敗數決定結束碼 */
-function summary() {
-  console.log(failCount ? `${failCount} 項失敗（通過 ${passCount} 項）` : `全部 ${passCount} 項互動回歸測試通過`);
-  process.exit(failCount ? 1 : 0);
-}
-
-module.exports = { check, createAppSandbox, summary };
+module.exports = { check, createAppSandbox };

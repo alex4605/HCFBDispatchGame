@@ -1,44 +1,57 @@
 // 核心互動自動化回歸測試（零外部相依，以 Node VM + 互動式 DOM/Canvas 測試殼執行真實 dist/app.bundle.js）
 // 涵蓋：戰略路況車流與塞車改道、派遣與局本部／名冊／ROE／改裝、歷史性案件雙動線／警力增援／醫療站併車順位／防誤觸退出、Ctrl+K 指令面板、介面密度、通知中心、手機版分頁切換與確定性驗證
-// 測試殼在 tests/interact/harness.js，各主題測試在 tests/interact/*.js；新測試加在最後一個檔案或新開一個主題檔
+// 測試殼在 tests/interact/harness.js，各主題測試在 tests/interact/NN-*.js（自動找出，不必登記）；各檔互不相依，依 CPU 數同時執行
+// 只跑部分檔案：node tests/interact.js 34 35
 'use strict';
 
-const { summary } = require('./interact/harness');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
-require('./interact/01-core');
-require('./interact/02-opinion-tac');
-require('./interact/03-ems');
-require('./interact/04-hq');
-require('./interact/05-ops');
-require('./interact/06-duty');
-require('./interact/07-scene-lore');
-require('./interact/08-staffing');
-require('./interact/09-rtf-hazard');
-require('./interact/10-stn-daily');
-require('./interact/11-gear-talk');
-require('./interact/12-kind-refs');
-require('./interact/13-rep');
-require('./interact/14-map');
-require('./interact/15-field-ops');
-require('./interact/16-ems-emoc');
-require('./interact/17-road-crash');
-require('./interact/18-hospital');
-require('./interact/19-road-motion');
-require('./interact/20-hosp-ward');
-require('./interact/21-hosp-social');
-require('./interact/22-pol-hq');
-require('./interact/23-places');
-require('./interact/24-world-map');
-require('./interact/25-site-art');
-require('./interact/26-hist-flow');
-require('./interact/27-map-cam');
-require('./interact/28-civ-figure');
-require('./interact/29-people-looks');
-require('./interact/30-hosp-flow');
-require('./interact/31-water-plan');
-require('./interact/32-map-fly');
-require('./interact/33-flow-cam');
+const dir = path.join(__dirname, 'interact');
+const only = process.argv.slice(2);
+const files = fs
+  .readdirSync(dir)
+  .filter((f) => /^\d+-.*\.js$/.test(f) && (!only.length || only.includes(f.split('-')[0])))
+  .sort();
+const jobs = Math.max(1, Number(process.env.JOBS) || os.availableParallelism());
 
-summary();
-require('./interact/34-arr-guide');
-require('./interact/35-tac-layout');
+let pass = 0,
+  fail = 0,
+  next = 0;
+/** @type {string[]} */
+const bad = [];
+
+/** 執行一個測試檔：整檔跑完才印出，避免各檔輸出交錯 @param {string} f @returns {Promise<void>} */
+function runFile(f) {
+  return new Promise((done) => {
+    const t0 = Date.now();
+    let out = '';
+    const p = spawn(process.execPath, [path.join(dir, f)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (out += d));
+    p.on('close', (code) => {
+      const ok = (out.match(/^PASS /gm) || []).length,
+        ng = (out.match(/^FAIL /gm) || []).length;
+      pass += ok;
+      fail += ng;
+      // 中途當掉，或一項都沒檢查到，也算失敗
+      if (code || ng || !ok) bad.push(f + (ng ? '' : code ? '（中途錯誤）' : '（沒有任何檢查）'));
+      console.log('── ' + f + '（' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒）\n' + out.trimEnd());
+      done();
+    });
+  });
+}
+
+async function worker() {
+  while (next < files.length) await runFile(files[next++]);
+}
+
+Promise.all(Array.from({ length: Math.min(jobs, files.length) }, worker)).then(() => {
+  console.log('\n核心互動回歸測試完成：' + pass + ' PASS，' + fail + ' FAIL（' + files.length + ' 個檔案）');
+  if (bad.length || !files.length) {
+    console.error('未通過：' + (bad.join('、') || '找不到測試檔'));
+    process.exitCode = 1;
+  }
+});
