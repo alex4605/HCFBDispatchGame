@@ -21,6 +21,7 @@
   "js/data/med-special.js",
   "js/data/kinds-unclear.js",
   "js/data/kinds-referral.js",
+  "js/data/schools.js",
   "js/data/foreign-langs.js",
   "js/world/world.js",
   "js/world/world-path.js",

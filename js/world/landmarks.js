@@ -524,7 +524,7 @@ function lmkLabels(c, x0, x1, y0, y1) {
     ctx.fillText(lb, lx, ly + 0.5);
   }
 }
-// 地標專屬案件：抽到的案類若適合某類地標，約三成機率改發生在該地標（地址寫地標名稱）
+// 地標專屬案件：抽到的案類若適合某類地標，約三成機率改發生在該地標（地址寫地標名稱）；學校見 data/schools.js
 const LMK_KIND = {
   beach: ['drown', 'heat', 'faint', 'sport', 'mob'],
   t85: ['skyscraper', 'lift', 'ems', 'faint'],
@@ -535,15 +535,18 @@ const LMK_KIND = {
   dome: ['crowd', 'mci', 'terror', 'heat', 'faint', 'sport', 'ems'],
   dept: ['deptfire', 'lift', 'crowd', 'faint', 'smoke'],
   mart: ['deptfire', 'lift', 'faint', 'choke', 'carfire'],
-  edu: ['sport', 'faint', 'hypervent', 'brawl', 'kidfever', 'poolgas', 'schoolfood'],
 };
+/** 地址用的名稱：學校與量販店有好幾間，加上地區（鳳岡國小） */
+const lmkName = (m) => (m.sub ? m.n + '（' + m.sub + '）' : m.k === 'edu' || m.k === 'mart' ? m.near[0] + m.n : m.n);
 function lmkFor(k) {
-  const ms = LMK.filter((m) => LMK_KIND[m.k] && LMK_KIND[m.k].includes(k) && !S.inc.some((i) => i.lm === m.n + m.x0));
+  const ms = LMK.filter(
+    (m) => lmkKinds(m).includes(k) && (m.k !== 'edu' || schoolOpen(m)) && !S.inc.some((i) => i.lm === m.n + m.x0),
+  );
   return ms.length ? pick(ms) : null;
 }
 function lmkSpawn(k, force) {
   const m = (force || rng() < 0.35) && lmkFor(k);
-  if (!m) return null;
+  if (!m || (m.k === 'edu' && !force && rng() >= EDU_P)) return null;
   const cc = pick(m.cells),
     aa = nbRoad(cc[0], cc[1]) || m.cells.map((q) => nbRoad(q[0], q[1])).find(Boolean);
   if (!aa) return null;

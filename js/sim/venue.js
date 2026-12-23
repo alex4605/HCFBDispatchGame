@@ -130,17 +130,10 @@ const VENUE = {
     ],
   },
   edu: {
-    fl: '地上 4 層校舍',
-    top: 4,
-    main: 'kidfever',
+    // 規模、常見案件與現場提醒依學制不同，見 data/schools.js
     df: ['box', 'exit', 'lamp', 'bell'],
     rn: { n: '校護', at: '健康中心', h: [7, 17] },
     aed: '健康中心與體育館',
-    plan: [
-      '上下學時段校門口會塞，請校方先開側門。',
-      '找學務處要點名單，確認學生都出來了。',
-      '通知家長交給校方，現場不要讓家長進來。',
-    ],
   },
   lake: {
     fl: '開放水域與環湖步道',
@@ -168,7 +161,13 @@ const VENUE = {
     ],
   },
 };
-const VEN_EDU_FL = { 大學: ['地上 10 層，校區分散', 10], 高中: ['地上 5 層校舍', 5], 國中: ['地上 4 層校舍', 4] };
+/** 這個場所的搶救資料；學校依國小、國中、高中、大學各有一份 */
+const venueT = (m) => {
+  const T = VENUE[m.k];
+  if (m.k !== 'edu') return T;
+  const E = EDU_CASE[m.n];
+  return Object.assign({}, T, E, { rn: Object.assign({}, T.rn, E.at && { at: E.at }) });
+};
 
 /** 有搶救資料的地標 @returns {any[]} */
 const venues = () => LMK.filter((m) => VENUE[m.k]);

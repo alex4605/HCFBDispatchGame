@@ -89,3 +89,55 @@ const ven = createAppSandbox({ seed: 25 }).run(`(() => {
   return { ok: allOk && nurseOk && night && badOk && goodOk && dayOk && logOk && farmOk, n: vs.length, allOk, nurseOk, night, badOk, goodOk, dayOk, logOk, farmOk, addr: f && f.addr };
 })()`);
 check('131. 大型場所面板：搶救資料、安檢缺失影響、駐點醫護時段、案件紀錄；農地工廠進線時內容物不明', ven.ok, ven);
+
+const school132 = (() => {
+  const s = createAppSandbox({ seed: 7 });
+  return s.run(`(() => {
+    const o = {}, edu = LMK.filter((m) => m.k === 'edu'), lv = ['國小', '國中', '高中', '大學'];
+    const at = (h) => { S.t = DAY_LEN * 5 + ((h * 60 - GAME_DAY_START_MIN + 1440) % 1440) / 1440 * DAY_LEN; };
+    // 每一段報案內容的主訴都存在，案類也都是既有的；四種學制的組合不同
+    o.valid = lv.every((n) => Object.keys(EDU_CASE[n].calls).every((k) => KIND[k] && schoolLines({ k: 'edu', n }, k).every((x) => x[0] && x[1] && (KIND[k].dlgm ? x[2] >= 0 : x[2] === undefined))));
+    o.uniq = new Set(lv.map((n) => Object.keys(EDU_CASE[n].calls).join())).size === 4;
+    // 上午十點：每一所都抽得到，報案內容只用該學制的；地址帶地區
+    at(10);
+    const seen = {}, bad = [];
+    for (const k of new Set(lv.flatMap((n) => Object.keys(EDU_CASE[n].calls))))
+      for (let i = 0; i < 30; i++) {
+        const inc = lmkSpawn(k, true), m = inc && venueOf(inc);
+        if (!inc || !m) { bad.push([k, 'none']); break; }
+        const L = EDU_CASE[m.n];
+        if (m.k === 'edu') {
+          seen[m.n] = 1;
+          if (!L.calls[k]) bad.push([k, m.n]);
+          else if (!inc.pm.special && !L.calls[k].some((x) => x[0] === inc.pm.sc[0])) bad.push([k, m.n, inc.pm.sc[0]]);
+          if (!inc.addr.includes(m.sub ? m.sub : m.near[0] + m.n)) bad.push([k, inc.addr]);
+          if (KIND[k].dlgm && inc.pm.cc !== inc.pm.sc[2]) bad.push([k, 'cc']);
+        }
+        S.inc.length = 0;
+      }
+    o.bad = bad.slice(0, 5);
+    o.day = !bad.length && lv.every((n) => seen[n]);
+    // 半夜只剩大學；專屬案類不會跑到別的地方
+    at(23);
+    o.night = edu.every((m) => schoolOpen(m) === (m.n === '大學')) && !lmkFor('kidfever');
+    let nm = 0, un = 0;
+    for (let i = 0; i < 40; i++) { const inc = lmkSpawn('campus', true); if (inc) { un += venueOf(inc).n === '大學' ? 1 : 0; nm++; } S.inc.length = 0; }
+    o.only = nm === 40 && un === 40 && KIND.campus.lmkOnly === 'edu' && KIND.schoollab.lmkOnly === 'edu';
+    // 不是學校時仍用原本的報案內容
+    at(10);
+    const old = new Set(KIND.faint.dlgm.map((x) => x[0]));
+    let oc = 0;
+    for (let i = 0; i < 40; i++) { const inc = spawn({ k: 'faint' }); if (inc) { oc += old.has(inc.pm.sc[0]) ? 0 : 1; } S.inc.length = 0; }
+    o.other = oc === 0;
+    // 面板：各學制的規模與常見案件不同
+    const P = lv.map((n) => venueHTML(edu.find((m) => m.n === n)));
+    o.panel = new Set(P.map((h) => h.split('常見案件')[1].split('</div>')[0])).size === 4 && /地上 10 層/.test(P[3]) && /衛生保健組/.test(P[3]) && /地上 3 層/.test(P[0]);
+    o.ok = ['valid', 'uniq', 'day', 'night', 'only', 'other', 'panel'].every((k) => o[k] === true);
+    return o;
+  })()`);
+})();
+check(
+  '132. 各級學校：國小、國中、高中、大學各有自己的案件與報案內容，半夜只剩大學，地址寫得出是哪一所',
+  school132.ok,
+  school132,
+);

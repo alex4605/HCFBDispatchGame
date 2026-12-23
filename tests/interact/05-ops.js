@@ -704,7 +704,7 @@ const newKindsCheck31 = (() => {
       a2.inc = sf.id; a2.st = 'go'; a2.x = sf.ax; a2.y = sf.ay;
       reindex();
       arrive(a2);
-      sfOk = sf.pm.sfN >= 12 && sf.pm.sfN <= 35 && LMK_KIND.edu.includes('schoolfood');
+      sfOk = sf.pm.sfN >= 12 && sf.pm.sfN <= 35 && LMK.filter((m) => m.k === 'edu').every((m) => lmkKinds(m).includes('schoolfood'));
     }
     // 7) 強風招牌：拖太久會掉下來，部分砸傷路人
     S.inc = [];

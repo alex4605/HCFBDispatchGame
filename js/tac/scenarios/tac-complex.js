@@ -58,7 +58,7 @@ TAC_VAR.brawl = [
   [/KTV|酒店|夜店|酒吧|包廂/, { lay: 'corridor', k: [3, 3], site: 'ktv', kinds: ['ktv', 'ktv', 'lobby', 'bath'] }],
   [/夜市|熱炒|小吃|攤/, { lay: 'yard', yard: 'nightmkt', out: 1, site: 'nightmkt' }],
   [/路口|街頭|馬路|巷口|停車場|行車/, { lay: 'yard', yard: 'road', out: 1, site: 'road' }],
-  [/公園|廣場|廟口/, { lay: 'yard', yard: 'plaza', out: 1, site: 'plaza' }],
+  [/公園|廣場|廟口|籃球場/, { lay: 'yard', yard: 'plaza', out: 1, site: 'plaza' }],
 ];
 // 警方轉報衝突受傷：預設為路口街頭，若報案提及店門／商場／廣場則切換對應場地
 TAC_VAR.polinj = [

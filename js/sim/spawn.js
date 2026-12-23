@@ -359,7 +359,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   const baseAddr = hidL
     ? ruralAddr(c[0], c[1])
     : LMK_NEXT
-      ? LMK_NEXT.n + (LMK_NEXT.sub ? '（' + LMK_NEXT.sub + '）' : '')
+      ? lmkName(LMK_NEXT)
       : z === 'airport'
         ? '港都國際機場 ' +
           ({ 10: '航廈大廳', 11: '滑行道／停機坪', 12: '塔台周邊', 19: '貨運站', 20: '修護保養廠', 21: '油庫' }[
@@ -560,11 +560,13 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     if (o.pm.trap) n += 1;
     return Math.max(1, Math.min(24, n));
   })();
-  if (d.dlgm) {
+  const scl = schoolLines(LMK_NEXT, k), // 學校有各級專屬的報案內容
+    dlgm = d.dlgm && (scl || d.dlgm);
+  if (dlgm) {
     // 報案對話第 5 欄為權重（差分變體較罕見，預設 1）
-    let wr = rng() * d.dlgm.reduce((s, x) => s + (x[4] || 1), 0);
-    let sc2 = d.dlgm[d.dlgm.length - 1];
-    for (const x of d.dlgm) {
+    let wr = rng() * dlgm.reduce((s, x) => s + (x[4] || 1), 0);
+    let sc2 = dlgm[dlgm.length - 1];
+    for (const x of dlgm) {
       wr -= x[4] || 1;
       if (wr < 0) {
         sc2 = x;
@@ -614,8 +616,9 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   if (inc.pm.ohca && !inc.pm.dead) initOhcaState(inc);
   evalNurseTriage(inc);
   // 戰術指揮會依報案內容調整建物，先選定這次的報案對話
-  if (!inc.pm.sc && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
+  if (!inc.pm.sc && !scl && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
   if (d.defl) inc.pm.special = rng() < (d.spP || 0.4);
+  if (!inc.pm.sc && scl && !inc.pm.special) inc.pm.sc = pick(scl);
   // 電梯受困且內有急病：消防破門救出＋救護
   if (inc.pm.special && k === 'lift') {
     inc.nm = '電梯受困（內有急病）';

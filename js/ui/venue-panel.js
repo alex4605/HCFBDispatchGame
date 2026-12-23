@@ -1,8 +1,8 @@
 // 大型場所面板：搶救資料、安檢狀況、駐點醫護、發生過的案件
 'use strict';
 
-/** 顯示名稱：同名的學校、量販店加上地區 */
-const venueName = (m) => m.n + (m.sub ? '（' + m.sub + '）' : '') + (m.sub ? '' : '（' + m.near[0] + '）');
+/** 顯示名稱：沒寫地區的補上 */
+const venueName = (m) => (lmkName(m) === m.n ? m.n + '（' + m.near[0] + '）' : lmkName(m));
 
 /** 全市目前最高的雲梯可達樓層 */
 const venueLadF = () =>
@@ -25,15 +25,14 @@ function venueStns(m) {
 }
 
 function venueHTML(m) {
-  const T = VENUE[m.k],
-    edu = m.k === 'edu' ? VEN_EDU_FL[m.n] : null,
-    top = edu ? edu[1] : T.top,
+  const T = venueT(m),
+    top = T.top,
     V = venueEnsure();
   const kv = (a, b) => '<div><b>' + a + '</b>' + b + '</div>';
   const col = (c, s) => '<span style="color:var(--' + c + ')">' + s + '</span>';
   let h = '<div class="dh"><b>' + m.ic + ' ' + esc(venueName(m)) + '</b></div>';
 
-  h += '<div class="shopg">搶救資料</div><div class="sec-box"><div class="kv">' + kv('規模', edu ? edu[0] : T.fl);
+  h += '<div class="shopg">搶救資料</div><div class="sec-box"><div class="kv">' + kv('規模', T.fl);
   if (top > 1) {
     const f = venueLadF();
     h += kv(
@@ -49,6 +48,13 @@ function venueHTML(m) {
   if (T.df.length) h += kv('最近的消防栓', hy ? '約 ' + hy + ' 公尺' : col('amb', '附近沒有'));
   h += kv('最近的分隊', venueStns(m).join('、'));
   h += kv('AED', T.aed) + '</div>';
+  if (m.k === 'edu')
+    h +=
+      '<div class="sub" style="margin-top:4px"><b>常見案件</b>　' +
+      lmkKinds(m)
+        .map((k) => KIND[k].n)
+        .join('、') +
+      '</div>';
   const K0 = KIND[T.main];
   if (K0 && K0.base)
     h +=
