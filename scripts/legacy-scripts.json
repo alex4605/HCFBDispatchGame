@@ -144,6 +144,7 @@
   "js/tac/tac-hist-ops-run.js",
   "js/tac/tac-hist-ui.js",
   "js/tac/tac-hist-ui-side.js",
+  "js/ui/click-table.js",
   "js/tac/tac-hist-click.js",
   "js/tac/tac-hist-urban.js",
   "js/tac/tac-hist-urban-road.js",

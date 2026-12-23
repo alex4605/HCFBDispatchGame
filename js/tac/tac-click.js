@@ -1,396 +1,310 @@
-// 戰術畫面的按鈕（data-* 分派）與鍵盤快捷鍵
+// 戰術畫面的按鈕（對照表見 js/ui/click-table.js；歷史性案件的在 tac-hist-click.js）與鍵盤快捷鍵
 'use strict';
 
-// 戰術畫面的按鈕：點擊時依 data-* 屬性分派（新增時加進 TAC_CLICK）
-const TAC_CLICK = [
-  'tdec',
-  'tall',
-  'tmall',
-  'tpow',
-  'tdcm',
-  'tdcs',
-  'tdw',
-  'tsop',
-  'talarm',
-  'tunsop',
-  'tsug',
-  'tsugall',
-  'tidle',
-  'tbmin',
-  'tfin',
-  'tsys',
-  'troe',
-  'troeopen',
-  'tfl',
-  'ttab',
-  'tsq',
-  'tord',
-  'tpause',
-  'texit',
-  'thand',
-  'tabdrill',
-  'tamb',
-  'tstn',
-  'trole',
-  'task',
-  'treq',
-  'tlv',
-  'telev',
-  'tspd',
-  'tsnd',
-  'ttic',
-  'text',
-  'tret',
-  'twsp',
-  'troad',
-  'tap',
-  'tepa',
-  'tma',
-  'tpg',
-  'trbrief',
-  'tstrat',
-  'tsec',
-  'tsecmv',
-  'thov',
-  'thtake',
-  'thai',
-  'thsend',
-  'thret',
-  'thbal',
-  'thhold',
-  'thotab',
-  'thauto',
-  'thlv',
-  'thsv',
-  'thmorg',
-  'thsup',
-  'thpress',
-  'thstn',
-  'thdrag',
-  'thplace',
-  'thrm',
-  'thpol',
-  'thrmode',
-  'thrclr',
-  'thmreg',
-  'thmregall',
-  'thmhosp',
-  'thmpol',
-  'thmtab',
-  'thmboost',
-  'thmord',
-  'thmpair',
-  'thminc',
-  'thfam',
-  'thlz',
-  'thvol',
-  'thsrole',
-  'threst',
-  'thambmode',
-  'thrauto',
-  'thtrfa',
-  'thpolreq',
-  'tsfx',
-  'thelp',
-  'tmpane',
-  'tcmdbar',
-  'tmcancel',
-];
-const TAC_CLICK_SEL = TAC_CLICK.map((k) => '[data-' + k + ']').join(',');
-document.getElementById('tac').addEventListener('click', (e) => {
-  const b = evEl(e).closest(TAC_CLICK_SEL);
-  if (!b) return;
-  const D = b.dataset;
-  if (D.tmpane) {
-    TAC.mPane = TAC.mPane === D.tmpane ? '' : D.tmpane;
+/** 重畫戰術面板；CLICK_SOFT 時保留各區塊的內容快取，只換有變的部分 @param {any} r */
+function tacRedraw(r) {
+  if (r !== CLICK_SOFT) tTopH = tWarnH = tBotH = tSideH = '';
+  tacUI();
+}
+function tacPauseToggle() {
+  paused = !paused;
+  if (!paused) TAC.pmsg = '';
+  $('btnPause').textContent = paused ? '繼續' : '暫停';
+}
+/** 小組代號：車輛是數字，其餘（警察、義消等）是文字 @param {string} v */
+const tacSqId = (v) => (/^\d+$/.test(v) ? +v : v);
+
+/** 離開戰術畫面；歷史性案件要在 4 秒內點兩次 @param {any} inc */
+function tacExitClick(inc) {
+  const H = inc && inc.hist;
+  if (!H) {
+    tacClose();
+    return;
+  }
+  const now = Date.now();
+  if (H.exitArmAt && now < H.exitArmAt) {
+    H.exitArmAt = 0;
+    tacClose();
+    return;
+  }
+  H.exitArmAt = now + 4000;
+  msg = '防誤觸確認：4 秒內再點一次「返回指揮中心」即可離開歷史性案件';
+  tTopH = '';
+  tacUI();
+  setTimeout(() => {
+    if (inc.hist && inc.hist.exitArmAt && Date.now() >= inc.hist.exitArmAt) {
+      inc.hist.exitArmAt = 0;
+      tTopH = '';
+      if (TAC.open && TAC.id === inc.id) tacUI();
+    }
+  }, 4100);
+}
+
+/** 只動版面、不會清掉目前訊息的按鈕 @type {Record<string, (v: any, inc: any, e: any) => any>} */
+const TAC_PANE_CLICK = {
+  tmpane(v) {
+    TAC.mPane = TAC.mPane === v ? '' : v;
     tTopH = tBotH = tSideH = '';
     tacUI();
     requestAnimationFrame(sizeTac);
-    return;
-  }
-  if (D.tcmdbar) {
+    return CLICK_OWN;
+  },
+  tcmdbar() {
     tacBarToggle();
-    return;
-  }
-  if (D.tmcancel) {
+    return CLICK_OWN;
+  },
+};
+
+/** 畫面與操作設定；inc 可能不存在，e 為點擊事件 @type {Record<string, (v: any, inc: any, e: any) => any>} */
+const TAC_VIEW_CLICK = {
+  tmcancel() {
     TAC.ord = null;
     TAC.guideTgt = null;
     TAC.pin = null;
     TAC.hov = null;
     msg = '已取消目標選擇';
     tBotH = '';
-    tacUI();
-    return;
-  }
-  msg = '';
-  const ic = findInc(TAC.id);
-  if (ic && ic.tac) {
-    const B = ic.tac;
-    if (D.tamb) tacAmbReq(ic, B);
-    if (D.tsys) tacSysTog(ic, B, D.tsys);
-    if (D.task) tacAsk(ic, B, D.task);
-    if (D.treq) tacReinf(ic, B, D.treq);
-    if (D.tlv) tacUpgradeLv(ic, B, +D.tlv);
-    if (D.tepa) epaCall(ic);
-    if (D.text) tacExtCall(ic, B, D.text);
-    if (D.tret) tacRetTog(ic, +D.tret);
-    if (D.tma) maCall(ic, D.tma);
-    if (D.twsp) {
-      msg = wspClick(ic, D.twsp) || '供水鏈已調整';
-      tSideH = '';
-    }
-    if (tacHistClick(ic, D)) {
-      tTopH = tWarnH = tBotH = tSideH = '';
-      tacUI();
-      return;
-    }
-    if (D.tsec !== undefined) {
-      if (ic.tacS) tacSecSwitch(ic, +D.tsec);
-      else tacHistInspect(ic, +D.tsec);
-      tacUI();
-      return;
-    }
-    if (D.tsecmv !== undefined) tacSecMove(ic, B, +D.tsecmv);
-    if (D.telev && B.elev && !B.elOn && !(B.elT > 0)) {
-      B.elT = 10;
-      radio(ic, '受理', '消防專用升降機切換消防模式中。');
-    }
-  }
-  if (D.tspd) {
-    TAC.spd = +D.tspd;
-  }
-  if (D.troad) {
+    return CLICK_SOFT;
+  },
+  tspd(v) {
+    TAC.spd = +v;
+  },
+  troad() {
     TAC.road = !TAC.road;
     TAC.rv = null;
     tTopH = '';
-    tacUI();
-    return;
-  }
-  if (D.ttic) {
-    const ic = findInc(TAC.id);
-    if (ic && ic.tac) tacTicToggle(ic.tac);
+    return CLICK_SOFT;
+  },
+  ttic(v, inc) {
+    if (inc && inc.tac) tacTicToggle(inc.tac);
     tTopH = '';
-    tacUI();
-    return;
-  }
-  if (D.tsnd) {
+    return CLICK_SOFT;
+  },
+  tsnd() {
     sirenToggle();
     sfxSyncHeaderBtn();
     tTopH = '';
-    tacUI();
-    return;
-  }
-  if (D.tsfx) {
+    return CLICK_SOFT;
+  },
+  tsfx() {
     sfxPopToggle();
-    return;
-  }
-  if (D.thelp) {
+    return CLICK_OWN;
+  },
+  thelp() {
     helpToggle();
-    return;
-  }
-  if (D.troeopen) {
+    return CLICK_OWN;
+  },
+  troeopen() {
     roeOpen('inc');
-    return;
-  }
-  if (D.troe) {
-    const ic = findInc(TAC.id);
-    if (ic && ic.tac) {
-      ic.tac.roe = D.troe;
-      ic.tac.roeSet = 1;
-      tacRoe(ic.tac).entryMode = D.troe;
-      const desc =
-        D.troe === 'dctrl'
-          ? '門控進入（在門口反覆開關門、短促射水冷卻後才進去；較慢，悶燒空間不易爆燃）'
-          : '破壞進入（較快，悶燒空間容易爆燃）';
-      radio(ic, '受理', '進入方式 ROE：' + desc + '。');
-      tBotH = '';
-    }
-  }
-  if (D.tap) {
+    return CLICK_OWN;
+  },
+  tap() {
     TAC.autoPause = !TAC.autoPause;
-  }
-  if (D.tbmin) {
+  },
+  tbmin() {
     TAC.bmin = !TAC.bmin;
     tBotH = '';
-    tacUI();
-    return;
-  }
-  if (ic && ic.tac) {
-    const B = ic.tac;
-    if (D.tstn) {
-      if (B.st[D.tstn]) {
-        tacStnClose(ic, B, D.tstn);
-        if (D.tstn === 'air') B.airOff = 1;
-        if (D.tstn === 'icp') B.icpOff = 1;
-        if (D.tstn === 'stage') (B.staffOff || (B.staffOff = {})).stage = 1;
-      } else {
-        if (D.tstn === 'icp') B.icpOff = 0;
-        if (D.tstn === 'stage' && B.staffOff) delete B.staffOff.stage;
-        tacStnOpen(ic, B, D.tstn);
-      }
-    }
-    if (D.trole) {
-      const nxt = !B.role[D.trole];
-      if (!nxt) (B.staffOff || (B.staffOff = {}))[D.trole] = 1;
-      else if (B.staffOff) delete B.staffOff[D.trole];
-      tacRoleSet(ic, B, D.trole, nxt);
-    }
-    if (D.talarm && !B.alarmOff) {
-      const q = B.sq.find((x) => x.f >= 0 && !x.down);
-      B.alarmOff = 1;
-      radio(ic, q ? q.cs : '現場', '住警器已按下靜音，警報解除，現場通訊恢復清楚。');
-    }
-    if (D.tsop) {
-      B.sop = B.sop === 1 ? 2 : B.sop === 2 ? 0 : 1;
-      if (!B.sop) for (const q of B.sq) q.pc = 1;
-      radio(
-        ic,
-        '指揮官',
-        B.sop === 1
-          ? '各組依到場標準作業（SOP）行動，另有指示再下令。'
-          : B.sop === 2
-            ? 'SOP 只管安全與後勤（佔水、救護、RIT），攻擊與搜索由指揮官下令。'
-            : '取消 SOP，各組待命，等指揮官下令。',
-      );
-    }
-    if (D.tunsop) {
-      const id = /^\d+$/.test(D.tunsop) ? +D.tunsop : D.tunsop,
-        q = B.sq.find((x) => x.u === id);
-      if (q) {
-        q.pc = 0;
-        q.pcI = 0;
-        msg = q.cs + ' 已交回 SOP 接手';
-        radio(ic, '指揮官', q.cs + ' 交回標準作業（SOP）自動調度。');
-      }
-    }
-    if (D.tsug) {
-      const q = B.sq.find((x) => x.u === TAC.sq);
-      if (q && !tacDoSuggest(ic, B, q)) msg = q.cs + '：目前沒有合適的建議任務';
-    }
-    if (D.tsugall) {
-      let n = 0;
-      for (const q of tacIdleQ(ic, B)) if (tacDoSuggest(ic, B, q)) n++;
-      msg = n ? '已套用 ' + n + ' 組建議任務' : '目前沒有合適的建議任務';
-    }
-    if (D.tidle) {
-      const l = tacIdleQ(ic, B);
-      if (l.length) {
-        const i = l.findIndex((q) => q.u === TAC.sq);
-        tacSel(B, l[(i + 1) % l.length].u);
-      }
-    }
-    if (D.tfin) tacFinishGo(ic, B, D.tfin);
-    if (D.tdcm) {
-      const d = tacDcn(B);
-      d.mode = d.mode === 'dry' ? 'wet' : 'dry';
-      radio(
-        ic,
-        '除污站',
-        '除污方式改為' + (d.mode === 'dry' ? '乾除污（脫除外層防護衣、刷除、吸附）' : '濕除污（沖淋、中和）') + '。',
-      );
-    }
-    if (D.tdcs) {
-      const d = tacDcn(B),
-        ss = ['n', 'e', 's', 'w'];
-      if (ss.length) {
-        d.side = ss[(ss.indexOf(d.side) + 1) % ss.length];
-        if (B.st.decon) B.st.decon.side = d.side;
-        radio(
-          ic,
-          '除污站',
-          '除污站移到' + TAC_SDN[d.side] + '側' + (tacDownSide(B, d.side) ? '（下風處！）' : '') + '。',
-        );
-      }
-    }
-    if (D.tdw) tacDwSet(ic, B, D.tdw);
-    if (D.tdec !== undefined) tacDecPick(ic, B, +D.tdec);
-    if (D.tmall) {
-      TAC.mAll = !TAC.mAll;
-      tBotH = '';
-    }
-    if (D.tall) {
-      TAC.allCmd = !TAC.allCmd;
-      tBotH = '';
-    }
-    if (D.tpow) tacPowReq(ic, B);
-    if (D.tpg && B.psych) {
-      tacPsychPickGuide(B, D.tpg);
-    }
-  }
-  if (D.ttab) {
-    TAC.tab = D.ttab;
-    tacUI();
-    return;
-  }
-  if (D.tstrat) {
+    return CLICK_SOFT;
+  },
+  ttab(v) {
+    TAC.tab = v;
+    return CLICK_SOFT;
+  },
+  tstrat() {
     TAC.stratOp = !TAC.stratOp;
-    tacUI();
-    return;
-  }
-  if (D.trbrief !== undefined) {
-    trainFold(D.trbrief);
-    tacUI();
-    return;
-  }
-  if (D.tfl) {
-    const ic = findInc(TAC.id);
-    if (ic && ic.tac) {
-      tacFloor(ic.tac, +D.tfl);
-      tacUI();
+    return CLICK_SOFT;
+  },
+  trbrief(v) {
+    trainFold(v);
+    return CLICK_SOFT;
+  },
+  tfl(v, inc) {
+    if (!inc || !inc.tac) return CLICK_OWN;
+    tacFloor(inc.tac, +v);
+    return CLICK_SOFT;
+  },
+  texit(v, inc) {
+    tacExitClick(inc);
+    return CLICK_OWN;
+  },
+  thand(v, inc) {
+    if (inc && inc.tac) tacHandoff(inc, inc.tac);
+    return CLICK_OWN;
+  },
+  tabdrill(v, inc) {
+    if (inc) sdayAbortDrill(inc);
+    return CLICK_OWN;
+  },
+  tpause() {
+    tacPauseToggle();
+  },
+  tsq(v, inc, e) {
+    if (!inc) return;
+    if (e.shiftKey || e.ctrlKey || e.metaKey) tacToggle(inc.tac, tacSqId(v));
+    else tacSel(inc.tac, tacSqId(v));
+  },
+  tord(v) {
+    tacCmd(v);
+  },
+};
+
+/** 現場指揮：站台、職務、SOP、增援與外部單位；B 為目前的戰術面板 @type {Record<string, (v: any, inc: any, B: any) => any>} */
+const TAC_OPS_CLICK = {
+  tamb(v, inc, B) {
+    tacAmbReq(inc, B);
+  },
+  tsys(v, inc, B) {
+    tacSysTog(inc, B, v);
+  },
+  treq(v, inc, B) {
+    tacReinf(inc, B, v);
+  },
+  tlv(v, inc, B) {
+    tacUpgradeLv(inc, B, +v);
+  },
+  tepa(v, inc) {
+    epaCall(inc);
+  },
+  text(v, inc, B) {
+    tacExtCall(inc, B, v);
+  },
+  tret(v, inc) {
+    tacRetTog(inc, +v);
+  },
+  tma(v, inc) {
+    maCall(inc, v);
+  },
+  twsp(v, inc) {
+    msg = wspClick(inc, v) || '供水鏈已調整';
+  },
+  tsec(v, inc) {
+    if (inc.tacS) tacSecSwitch(inc, +v);
+    else tacHistInspect(inc, +v);
+    return CLICK_SOFT;
+  },
+  tsecmv(v, inc, B) {
+    tacSecMove(inc, B, +v);
+  },
+  telev(v, inc, B) {
+    if (!B.elev || B.elOn || B.elT > 0) return;
+    B.elT = 10;
+    radio(inc, '受理', '消防專用升降機切換消防模式中。');
+  },
+  tstn(v, inc, B) {
+    if (B.st[v]) {
+      tacStnClose(inc, B, v);
+      if (v === 'air') B.airOff = 1;
+      if (v === 'icp') B.icpOff = 1;
+      if (v === 'stage') (B.staffOff || (B.staffOff = {})).stage = 1;
+    } else {
+      if (v === 'icp') B.icpOff = 0;
+      if (v === 'stage' && B.staffOff) delete B.staffOff.stage;
+      tacStnOpen(inc, B, v);
     }
-    return;
-  }
-  if (D.texit) {
-    const ic = findInc(TAC.id);
-    if (ic && ic.hist) {
-      const now = Date.now();
-      if (ic.hist.exitArmAt && now < ic.hist.exitArmAt) {
-        ic.hist.exitArmAt = 0;
-        tacClose();
-        return;
-      }
-      ic.hist.exitArmAt = now + 4000;
-      msg = '防誤觸確認：4 秒內再點一次「返回指揮中心」即可離開歷史性案件';
-      tTopH = '';
-      tacUI();
-      setTimeout(() => {
-        if (ic && ic.hist && ic.hist.exitArmAt && Date.now() >= ic.hist.exitArmAt) {
-          ic.hist.exitArmAt = 0;
-          tTopH = '';
-          if (TAC.open && TAC.id === ic.id) tacUI();
-        }
-      }, 4100);
-      return;
+  },
+  trole(v, inc, B) {
+    const nxt = !B.role[v];
+    if (!nxt) (B.staffOff || (B.staffOff = {}))[v] = 1;
+    else if (B.staffOff) delete B.staffOff[v];
+    tacRoleSet(inc, B, v, nxt);
+  },
+  talarm(v, inc, B) {
+    if (B.alarmOff) return;
+    const q = B.sq.find((x) => x.f >= 0 && !x.down);
+    B.alarmOff = 1;
+    radio(inc, q ? q.cs : '現場', '住警器已按下靜音，警報解除，現場通訊恢復清楚。');
+  },
+  tsop(v, inc, B) {
+    B.sop = B.sop === 1 ? 2 : B.sop === 2 ? 0 : 1;
+    if (!B.sop) for (const q of B.sq) q.pc = 1;
+    radio(
+      inc,
+      '指揮官',
+      B.sop === 1
+        ? '各組依到場標準作業（SOP）行動，另有指示再下令。'
+        : B.sop === 2
+          ? 'SOP 只管安全與後勤（佔水、救護、RIT），攻擊與搜索由指揮官下令。'
+          : '取消 SOP，各組待命，等指揮官下令。',
+    );
+  },
+  tunsop(v, inc, B) {
+    const q = B.sq.find((x) => x.u === tacSqId(v));
+    if (q) {
+      q.pc = 0;
+      q.pcI = 0;
+      msg = q.cs + ' 已交回 SOP 接手';
+      radio(inc, '指揮官', q.cs + ' 交回標準作業（SOP）自動調度。');
     }
-    tacClose();
-    return;
-  }
-  if (D.thand) {
-    const ic = findInc(TAC.id);
-    if (ic && ic.tac) tacHandoff(ic, ic.tac);
-    return;
-  }
-  if (D.tabdrill) {
-    const ic = findInc(TAC.id);
-    if (ic) sdayAbortDrill(ic);
-    return;
-  }
-  if (D.tpause) {
-    paused = !paused;
-    if (!paused) TAC.pmsg = '';
-    $('btnPause').textContent = paused ? '繼續' : '暫停';
-  }
-  if (D.tsq) {
-    const inc = findInc(TAC.id);
-    if (inc) {
-      const id = /^\d+$/.test(D.tsq) ? +D.tsq : D.tsq;
-      if (e.shiftKey || e.ctrlKey || e.metaKey) tacToggle(inc.tac, id);
-      else tacSel(inc.tac, id);
+  },
+  tsug(v, inc, B) {
+    const q = B.sq.find((x) => x.u === TAC.sq);
+    if (q && !tacDoSuggest(inc, B, q)) msg = q.cs + '：目前沒有合適的建議任務';
+  },
+  tsugall(v, inc, B) {
+    let n = 0;
+    for (const q of tacIdleQ(inc, B)) if (tacDoSuggest(inc, B, q)) n++;
+    msg = n ? '已套用 ' + n + ' 組建議任務' : '目前沒有合適的建議任務';
+  },
+  tidle(v, inc, B) {
+    const l = tacIdleQ(inc, B);
+    if (l.length) {
+      const i = l.findIndex((q) => q.u === TAC.sq);
+      tacSel(B, l[(i + 1) % l.length].u);
     }
+  },
+  tfin(v, inc, B) {
+    tacFinishGo(inc, B, v);
+  },
+  tdcm(v, inc, B) {
+    const d = tacDcn(B);
+    d.mode = d.mode === 'dry' ? 'wet' : 'dry';
+    radio(
+      inc,
+      '除污站',
+      '除污方式改為' + (d.mode === 'dry' ? '乾除污（脫除外層防護衣、刷除、吸附）' : '濕除污（沖淋、中和）') + '。',
+    );
+  },
+  tdcs(v, inc, B) {
+    const d = tacDcn(B),
+      ss = ['n', 'e', 's', 'w'];
+    d.side = ss[(ss.indexOf(d.side) + 1) % ss.length];
+    if (B.st.decon) B.st.decon.side = d.side;
+    radio(inc, '除污站', '除污站移到' + TAC_SDN[d.side] + '側' + (tacDownSide(B, d.side) ? '（下風處！）' : '') + '。');
+  },
+  tdw(v, inc, B) {
+    tacDwSet(inc, B, v);
+  },
+  tdec(v, inc, B) {
+    tacDecPick(inc, B, +v);
+  },
+  tmall() {
+    TAC.mAll = !TAC.mAll;
+  },
+  tall() {
+    TAC.allCmd = !TAC.allCmd;
+  },
+  tpow(v, inc, B) {
+    tacPowReq(inc, B);
+  },
+  tpg(v, inc, B) {
+    if (B.psych) tacPsychPickGuide(B, v);
+  },
+};
+
+const TAC_CLICK_SEL = clickSel(TAC_PANE_CLICK, TAC_VIEW_CLICK, TAC_OPS_CLICK, TAC_HIST_CLICK);
+document.getElementById('tac').addEventListener('click', (e) => {
+  const b = evEl(e).closest(TAC_CLICK_SEL);
+  if (!b) return;
+  const D = b.dataset,
+    inc = findInc(TAC.id);
+  if (clickRun(TAC_PANE_CLICK, D, inc, tacRedraw, e)) return;
+  msg = '';
+  if (clickRun(TAC_VIEW_CLICK, D, inc, tacRedraw, e)) return;
+  if (inc && inc.tac) {
+    if (clickRun(TAC_HIST_CLICK, D, inc, tacRedraw, inc.tac)) return;
+    if (clickRun(TAC_OPS_CLICK, D, inc, tacRedraw, inc.tac)) return;
   }
-  if (D.tord) tacCmd(D.tord);
-  tTopH = tWarnH = tBotH = tSideH = '';
-  tacUI();
+  tacRedraw(0);
 });
 document.addEventListener('keydown', (e) => {
   if (!TAC.open || /INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName)) return;
@@ -448,9 +362,7 @@ document.addEventListener('keydown', (e) => {
     }
   } else if (k === ' ') {
     e.preventDefault();
-    paused = !paused;
-    if (!paused) TAC.pmsg = '';
-    $('btnPause').textContent = paused ? '繼續' : '暫停';
+    tacPauseToggle();
   } else if (k === '0') {
     tacTicToggle(inc.tac);
   } else if (/^[1-9]$/.test(k)) {
