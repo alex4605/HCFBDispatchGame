@@ -153,10 +153,10 @@ function postCands(S: OpGameStateLike, slot: number): Post[] {
   return o;
 }
 
-const toNews = (n: News): OpHeadline => ({ tag: n[0], lv: n[1], text: n[2], playerPost: 1 });
+const toNews = (n: News): OpHeadline => ({ tag: n[0], lv: n[1], text: n[2] });
 function toPost(p: Post, seed: string, used?: Set<string>): OpComment {
   const [src, user] = p[0] === 'ff' ? FF[opHash(seed) % FF.length] : opPickUserForCat(p[0], seed, used);
-  return { src, user, mood: p[1], text: p[2], incId: 0, playerPost: 1 };
+  return { src, user, mood: p[1], text: p[2], incId: 0 };
 }
 
 /** 平靜時段的現況新聞 */

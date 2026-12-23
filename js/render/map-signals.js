@@ -51,11 +51,11 @@ function mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l0, l1) {
   ctx.fillRect(Math.min(xs[0], xs[1]), Math.min(ys[0], ys[1]), Math.abs(xs[1] - xs[0]), Math.abs(ys[1] - ys[0]));
 }
 // 路面文字（字頭朝路口，來車讀得到）；a 為距路口中心沿路距離（負值＝進入側）
-function mapSigText(ctx, cx, cy, dx, dy, a, l, txt, sz, col) {
+function mapSigText(ctx, cx, cy, dx, dy, a, l, txt, sz) {
   ctx.save();
   ctx.translate(cx + dx * a - dy * l, cy + dy * a + dx * l);
   ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-  ctx.fillStyle = col || 'rgba(236,234,226,.72)';
+  ctx.fillStyle = 'rgba(236,234,226,.72)';
   ctx.font = '700 ' + sz + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -148,18 +148,16 @@ function mapSigMoto(ctx, x, y, ang, s, col) {
 }
 
 function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
-  const minC = SC_MAP;
-  if (c < minC) return;
+  if (c < SC_MAP) return;
   const nodes = trafficSignalNodes();
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;
-  const near = c >= minC;
   ctx.save();
   for (let i = 0; i < nodes.length; i++) {
     const k = nodes[i];
     const x = (k / N) | 0,
       y = k % N;
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
+    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
     const cx = (x + 0.5) * c,
       cy = (y + 0.5) * c;
     const J = mapSigJunction(x, y, c);
@@ -186,7 +184,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
           mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l1 - sw, l1); // 停等區兩側框線
           mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l0, l0 + sw);
         }
-        if (near && moto) {
+        if (moto) {
           mapSigMoto(
             ctx,
             cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.35,
@@ -218,18 +216,16 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
           mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l1 - sw, l1);
           mapSigRect(ctx, cx, cy, dx, dy, a0, a0 + sw, l0, l1);
           mapSigRect(ctx, cx, cy, dx, dy, a1 - sw, a1, l0, l1);
-          if (near) {
-            const mx = (a0 + a1) / 2,
-              ml = (l0 + l1) / 2;
-            mapSigMoto(
-              ctx,
-              cx + dx * mx - dy * ml,
-              cy + dy * mx + dx * ml,
-              Math.atan2(-dx, dy),
-              0.8 * ppm,
-              'rgba(236,234,226,.7)',
-            );
-          }
+          const mx = (a0 + a1) / 2,
+            ml = (l0 + l1) / 2;
+          mapSigMoto(
+            ctx,
+            cx + dx * mx - dy * ml,
+            cy + dy * mx + dx * ml,
+            Math.atan2(-dx, dy),
+            0.8 * ppm,
+            'rgba(236,234,226,.7)',
+          );
         }
       }
       if (!outArm && !inArm) continue;
@@ -264,7 +260,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
         }
       }
       // 行人號誌：遠端臂行人穿越道兩端（行人與橫交方向同時通行）
-      if (outArm && near) {
+      if (outArm) {
         const O = lamps[ax === 'ew' ? 'ns' : 'ew'];
         const go = O.s === 'green' || O.s === 'evp',
           blink = go && O.left < 6 && ((S.t * 2.5) | 0) % 2 === 1;
@@ -290,7 +286,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
       }
     }
     // 停電：路口中央交通錐提醒（號誌全暗，車輛須自行停等）
-    if (lamps.ew.s === 'outage' && near) {
+    if (lamps.ew.s === 'outage') {
       ctx.fillStyle = '#f97316';
       for (const [ox, oy] of [
         [-1, -1],
@@ -310,32 +306,20 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
 // 幹道方向閃光黃燈（路面「慢」字，減速慢行）、支道方向閃光紅燈（停止線與「停」字，停車再開）。
 // 多數小路口不設號誌，由路況系統決定哪些路口設置。
 function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
-  const minC = SC_MAP;
-  if (c < minC) return;
+  if (c < SC_MAP) return;
   const nodes = trafficFlashNodes();
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;
   const on = ((S.t * 1.6) | 0) % 2 === 0; // 約每秒閃一次
-  const near = true;
   ctx.save();
   for (let i = 0; i < nodes.length; i++) {
     const k = nodes[i];
     const x = (k / N) | 0,
       y = k % N;
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
+    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
     const main = trafficFlashMain(k);
     const cx = (x + 0.5) * c,
       cy = (y + 0.5) * c;
-    if (!near) {
-      // 中距離：路口一顆小閃燈
-      if (on) {
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(1.4, c * 0.07), 0, TAU);
-        ctx.fill();
-      }
-      continue;
-    }
     const J = mapSigJunction(x, y, c);
     // 有行人穿越道（市區、鄉鎮路口）時停止線與路面字退到穿越道外側
     const xw = mapUrban(x, y);

@@ -29,6 +29,7 @@ const HOSP_DC_LIVERY = {
   港醫附設醫院: { body: '#f8fafc', a: '#1d4ed8', b: '#38bdf8', pat: 'wave', lamp: 'led', siren: 'dcHilo' },
   港都榮總: { body: '#f7faf5', a: '#15803d', b: '#facc15', pat: 'check', lamp: 'dome', siren: 'dcWail' },
   港都長青: { body: '#fbf7ff', a: '#6d28d9', b: '#f472b6', pat: 'band', lamp: 'run', siren: 'dcWarble' },
+  毅大醫院: { body: '#fffaf3', a: '#c2410c', b: '#0f766e', pat: 'wave', lamp: 'dome', siren: 'dcHilo' },
 };
 const HOSP_DC_PLAIN = /** @type {const} */ ({ body: '#f5f5f4', a: '#be185d', b: '#f9a8d4', pat: 'band', lamp: 'led', siren: 'dcHilo' }); // prettier-ignore
 

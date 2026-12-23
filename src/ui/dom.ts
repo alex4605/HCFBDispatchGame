@@ -81,3 +81,21 @@ export function morph(el: Element | null, html: string): void {
   tpl.innerHTML = html;
   patchKids(el, tpl.content);
 }
+
+/** 文字放進 HTML 前跳脫 */
+export function escHtml(s: unknown): string {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** 事件目標元素（點到文字節點時取它的父元素） */
+export function evTargetEl(e: Event): Element | null {
+  const t = e.target;
+  if (!t) return null;
+  if (typeof Element !== 'undefined' && t instanceof Element) return t;
+  const maybeNode = t as { parentElement?: Element | null };
+  return maybeNode.parentElement ?? null;
+}

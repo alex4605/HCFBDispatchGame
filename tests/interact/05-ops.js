@@ -295,7 +295,7 @@ const kpiCheck27 = (() => {
     const A = SPOT[0].x, bSi = 1;
     const inc = { k: 'ems', x: A[0], y: A[1], t0: 10, tArr: 0 };
     kpiOnArrive({ si: bSi }, inc);
-    inc.tArr = 50;
+    inc.tArr = inc.t0 + KPI_T + 5;
     kpiRecord(inc);
     const r0 = S.kpi.rec[0];
     const crossOk = r0.c === 1 && r0.l === 1 && r0.h === kpiHome(A[0], A[1]) && r0.h !== bSi;
@@ -633,7 +633,8 @@ const newKindsCheck31 = (() => {
   return s31.run(`(() => {
     let cPos = null;
     for (const c of SPAWNC) {
-      if (!inCity(c[0], c[1])) continue;
+      // 一般地區：避開觀光地標附近（那裡外語報案本來就多）
+      if (!inCity(c[0], c[1]) || LMK.some((m) => Math.hypot(m.p[0] - c[0], m.p[1] - c[1]) < 9)) continue;
       for (const d of DIR) { const ax = c[0] + d[0], ay = c[1] + d[1]; if (cls(ax, ay)) { cPos = { c, a: [ax, ay] }; break; } }
       if (cPos) break;
     }

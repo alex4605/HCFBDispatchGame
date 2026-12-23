@@ -36,7 +36,7 @@ function tacStackWarn(inc, B, stk) {
 // 通風路徑（Flow Path）：計算「進氣口 → 火源 → 排氣口」的氣流壓差路徑
 // 沿火源朝排氣口的路徑會強力拉動熱煙與火舌加速延燒；上風進氣側則相對降溫
 const TAC_ESET = new Set(),
-  TAC_FP0 = { dEx: null, dIn: null, hotEdges: TAC_ESET, hotNodes: TAC_ESET };
+  TAC_FP0 = { dIn: null, hotEdges: TAC_ESET, hotNodes: TAC_ESET };
 function tacFlowPath(B, npv) {
   const W = B.W,
     F = B.F,
@@ -137,7 +137,7 @@ function tacFlowPath(B, npv) {
       }
     }
   }
-  return { dEx, dIn, hotEdges, hotNodes };
+  return { dIn, hotEdges, hotNodes };
 }
 // 受困者吸入火災煙氣的惡化速度：CO（煙濃、缺氧時高）與 HCN（合成材質多的空間高）
 function tacToxV(B, x) {

@@ -24,12 +24,7 @@ const TAC_SCY = { road: 1, pit: 1, tunnel: 1, cargo: 1 };
 Object.assign(TAC_TASK, { shore: '架設支撐' });
 // 版面：隧道（上方避難坑道、兩處避難連絡通道、主隧道兩車道）、貨櫃場（車道與貨櫃排）
 function tacStructLay(T, K, L, add, room, cuts, R) {
-  const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
-  const lanes = (x0, x1, y0, y1, o) => {
-    if (x1 - x0 < 0.05) return;
-    const hs = cuts(x0, x1, 1, 1.6);
-    for (let i = 0; i < hs.length - 1; i++) lane(hs[i], y0, hs[i + 1] - hs[i], y1 - y0, o);
-  };
+  const { lanes } = tacLayKit(L, add, room, cuts);
   const pk = (a) => a[Math.floor(R() * a.length)];
   if (T.yard === 'tunnel') {
     L.GW = 6.4 + K * 0.3;

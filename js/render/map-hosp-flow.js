@@ -117,7 +117,7 @@ function hospNear(u, hi) {
 
 /** 到院前最後一段：由所在車道直接彎進急診車道，不會先開過頭 @param {any} u @param {any} v mapUnitVisual 的結果 @param {number} c */
 function hospInVis(u, v, c) {
-  if (c < MAP_LOD_ALIGN || (u.st !== 'hosp' && u.st !== 'tx') || !u.path || u.path.length > 1) return null;
+  if (c < MAP_LOD_MID || (u.st !== 'hosp' && u.st !== 'tx') || !u.path || u.path.length > 1) return null;
   let g = HOSP_IN.get(u.id);
   const hi = g ? g.hi : HOSP.findIndex((_, i) => hospNear(u, i));
   if (hi < 0) return null;

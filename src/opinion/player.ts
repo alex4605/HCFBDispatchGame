@@ -114,7 +114,6 @@ export function opPlayerComment(
     mood,
     text,
     incId: 0,
-    playerPost: 1,
   });
 
   // ROSC：有人救回來，網友開心
@@ -328,7 +327,6 @@ export function opPlayerNews(
       tag: '暖新聞',
       lv: 'good',
       text: `${rosc.addr}民眾倒地失去心跳，救護員急救後恢復心跳送醫`,
-      playerPost: 1,
       hot: true,
     };
   }
@@ -338,24 +336,22 @@ export function opPlayerNews(
       tag: '火警',
       lv: 'good',
       text: `${fr.addr}火警，消防員入室救出 ${fr.trap} 名受困民眾`,
-      playerPost: 1,
       hot: true,
     };
   }
   const farP = (S.emsFar || []).find((e) => e.pol && typeof e.day === 'number' && day - e.day <= 1);
   if (farP && opHash(`pnfar|${farP.t}|${newsSlot}`) % 2 === 0) {
     return farP.ok
-      ? { tag: '地方', lv: 'good', text: `議員服務處協調，救護車破例遠送病患至${farP.h}`, playerPost: 1 }
+      ? { tag: '地方', lv: 'good', text: `議員服務處協調，救護車破例遠送病患至${farP.h}` }
       : {
           tag: '地方焦點',
           lv: 'warn',
           text: `家屬控救護車拒送${farP.h}，議員要求消防局說明遠送規定`,
-          playerPost: 1,
         };
   }
   const lo = S.cert?.lastOpen;
   if (lo && lo.n && typeof lo.day === 'number' && day - lo.day <= 1 && opHash(`pnl|${day}|${newsSlot}`) % 3 === 0) {
-    return { tag: '地方', lv: 'good', text: `消防局新開「${lo.n}」訓練課程，首梯學員本週進訓`, playerPost: 1 };
+    return { tag: '地方', lv: 'good', text: `消防局新開「${lo.n}」訓練課程，首梯學員本週進訓` };
   }
   const nw = S.opNew;
   if (
@@ -365,18 +361,17 @@ export function opPlayerNews(
     day - nw.day <= 1 &&
     opHash(`pnn|${day}|${newsSlot}`) % 3 === 0
   ) {
-    return { tag: '地方', lv: 'good', text: `${nw.st}分隊新增${nw.n}一輛，今日起投入勤務`, playerPost: 1 };
+    return { tag: '地方', lv: 'good', text: `${nw.st}分隊新增${nw.n}一輛，今日起投入勤務` };
   }
   const mor = S.hr?.morale;
   if (typeof mor === 'number' && mor <= 45 && opHash(`pnm|${day}|${newsSlot}`) % 3 === 0) {
-    return { tag: '地方焦點', lv: 'warn', text: '消防基層超勤嚴重，工會呼籲補足人力、落實休假', playerPost: 1 };
+    return { tag: '地方焦點', lv: 'warn', text: '消防基層超勤嚴重，工會呼籲補足人力、落實休假' };
   }
   if (volYouth() >= 58 && opHash(`pnv|${day}|${newsSlot}`) % 4 === 0) {
     return {
       tag: '地方',
       lv: 'good',
       text: VOL_YOUNG_NEWS[opHash(`pnvt|${day}`) % VOL_YOUNG_NEWS.length],
-      playerPost: 1,
     };
   }
   return opPlayerMoreNews(newsSlot, hist);

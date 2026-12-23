@@ -102,6 +102,9 @@ git push origin v1.1.0
   - `tac-watrtf` 水域救助與 RTF 的整合調度
   - `tac-complex` 積水、爆裂物、鬥毆、山搜、儲能貨櫃、鷹架、夜市氣爆等
   - `tac-plant` 液氨外洩、粉塵爆炸
+- **遠近景**：車輛與建物共用 `js/render/map-lod.js` 的 `mapLod(c)`：遠景（每格 < 20 px）只有圖示與色塊、中景（20～55）簡化輪廓、近景（56 以上）全部細節與動態。建物只寫一份細節畫法，包在 `lodArt(c, fn)` 裡，中景會自動略過實際尺寸太小的東西與文字；不想被略過的（車輛、進度環）用 `lodRaw`，停在建物裡的消防車用 `lodVeh`。機場與海、空軍基地、陸軍官校的遠景分區色塊在 `site-far.js`（改版面時要一起改）。不要在各檔另寫倍率門檻。
+- **醫院**：名單與位置在 `js/data/places-fixed.js`（棋盤定位的 `HIDX`、後加的 `HNEAR`；蓋在基地裡的用 `site` 指定保留地 `HOLD` 裡的位置），分級量能在 `js/sim/ems-emoc.js`，外觀在 `js/ui/hosp-style.js`，三處順序要一致；存檔記的是第幾家，新的一律加在最後。
+- **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。

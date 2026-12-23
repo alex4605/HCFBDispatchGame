@@ -64,17 +64,15 @@ function tacHistRouteArr(R, which) {
   return R.inbound;
 }
 
-function tacHistSetAmbMode(inc, mode, silent) {
+function tacHistSetAmbMode(inc, mode) {
   const H = tacHistEnsure(inc);
   if (!H || !H.routes) return false;
   H.routes.ambMode = mode === 'direct' ? 'direct' : 'stage';
   tacHistRouteEval(inc);
-  if (!silent) {
-    msg =
-      H.routes.ambMode === 'stage'
-        ? '🚑 救護調度改為【集結區接駁模式】：進場先進待命集結區，由集結區依序接駁醫療站載人離場'
-        : '🚑 救護調度改為【直達醫療站模式】：救護車由進場道直駛醫療站，裝載速度最快（須防門口塞車）';
-  }
+  msg =
+    H.routes.ambMode === 'stage'
+      ? '🚑 救護調度改為【集結區接駁模式】：進場先進待命集結區，由集結區依序接駁醫療站載人離場'
+      : '🚑 救護調度改為【直達醫療站模式】：救護車由進場道直駛醫療站，裝載速度最快（須防門口塞車）';
   tSideH = tBotH = '';
   return true;
 }

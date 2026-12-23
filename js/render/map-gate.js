@@ -152,12 +152,7 @@ function gateInDraw(u, s, a, c, bx, by, L, W) {
   ctx.save();
   ctx.translate(gateBez(x0, bx, bx, e), gateBez(y0, c, by, e));
   ctx.rotate(gateAng(g.hd - a, Math.PI / 2, gateEase(p / 0.55)));
-  tacVeh(ctx, u, S.t, Lk, Wk, 0);
-  // 中倍率的路上是簡化車輛：進門前淡出，換成車庫裡的細節造型
-  if (c < SC_MAP && k < 1) {
-    ctx.globalAlpha *= 1 - k;
-    mapVehSimple(ctx, u, S.t, Lk, Wk, false, false, false);
-  }
+  lodVeh(c, u, Lk, Wk);
   ctx.restore();
 }
 

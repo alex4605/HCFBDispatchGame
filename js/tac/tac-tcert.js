@@ -266,8 +266,9 @@ function tacMilHTML(B) {
 // 戰術板初始化：在消防隊到場前，模擬防災士已展開初期輕搜救，使玩家打開戰術畫面時即見其正在救災
 function tacTcertInit(inc, B) {
   tacMilInit(inc, B);
+  // 訓練課程只有學員，社區防災士不參加
   // 水域案件中僅「積水地下道」適合防災士協勤（勸阻車輛涉水、疏導圍觀）；溺水／溪流等仍交由專業水域救援
-  if (!inc || !inc.tcert || B.rtf || (B.water && B.water.mode !== 'flood') || B.psych) return;
+  if (!inc || !inc.tcert || inc.train || B.rtf || (B.water && B.water.mode !== 'flood') || B.psych) return;
   const vil = inc.tcertN || '社區';
   const n = tacRint(2, 4);
   const T2 = (B.tcert = {

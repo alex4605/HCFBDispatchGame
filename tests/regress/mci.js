@@ -46,7 +46,8 @@ module.exports = async (b) => {
       over: S.over ? 1 : 0,
     };
   };
-  const { p, errs } = await page(b);
+  // 種子 3：種子 1 在新地圖上，傷患在檢傷官就位前就救完了
+  const { p, errs } = await page(b, 3);
   const r = await p.evaluate(`(${MCI_RUN})('buscrash')`);
   ok(
     '大傷檢傷官（擴音呼叫、檢傷標記、志願者、結案）',

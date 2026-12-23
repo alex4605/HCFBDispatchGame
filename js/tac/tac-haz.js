@@ -98,6 +98,8 @@ const tacDressT = (q, lv) =>
           : lv === 'B'
             ? 35
             : 20) / (lv === 'F' ? 1 : q.vcfg && q.vcfg.hazSpd ? q.vcfg.hazSpd : 1);
+/** 油料外洩起火後多久會流光（模擬秒，×10＝現場時間） */
+const LEAK_BURN = 600;
 // 化學品洩漏：濃度 cz（0～1）由洩漏源向相鄰空間擴散，室外順風擴散較快；止漏後慢慢消散
 // 危害等級 hz：依濃度與化學品需要的防護等級換算（0 無、1 低、2 中、3 高）
 function tacChemStep(inc, B, dt) {
@@ -109,6 +111,11 @@ function tacChemStep(inc, B, dt) {
     x.cz = 1;
     if (B.chem.fuel && x.fu < 0.8) x.fu = 0.8; // 油品持續外洩，起火點撲不熄
     if (B.chem.fuel && x.h > 0.05) x.h = Math.max(x.h, x.wet ? 0.18 : 0.35);
+    // 油槽不是無限的：一直沒人堵得住、邊漏邊燒約 100 分鐘（現場時間）就流光，山區缺水時才不會永遠滅不掉
+    if (B.chem.fuel && x.h > 0.05 && (lk.burn = (lk.burn || 0) + dt) > LEAK_BURN) {
+      lk.on = 0;
+      radio(inc, '現場', tacNm(B, lk.f, lk.c) + '的油料已經燒光，不再外洩，剩下地面殘火。');
+    }
   }
   const isSol = tacCP(B.chem).ph === 's';
   const N = B.cells.length,

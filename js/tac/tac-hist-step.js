@@ -2,7 +2,7 @@
 // 歷史性案件：上風設站、遺體暫置、輜重補給、分區接管與每步更新（由 tac-hist.js 拆出）
 'use strict';
 // 一鍵自動依風向配置上風安全側、獨立後送分流路線、且分離聯訪處與遺體暫置處
-function tacHistAutoUpwind(inc, silent) {
+function tacHistAutoUpwind(inc) {
   const H = tacHistEnsure(inc);
   const B0 = tacHistRefBoard(inc);
   if (!H || !B0) return false;
@@ -38,30 +38,28 @@ function tacHistAutoUpwind(inc, silent) {
     for (const k of Object.keys(H.zones)) if (B.st[k]) B.st[k].side = H.zones[k];
     if (B.st.stage) B.st.stage.side = stageS;
   }
-  if (!silent) {
-    msg = '已自動完成上風設站、周邊空間配置與單向後送路線';
-    radio(
-      inc,
-      '總指揮',
-      '戰區配置完成：指揮／醫療／照護優先上風' +
-        TAC_SDN[up] +
-        '側；集結區' +
-        TAC_SDN[stageS] +
-        '側、單向救護進出場路線（往' +
-        TAC_SDN[evacS] +
-        '側醫院出口）分流；聯訪處（' +
-        TAC_SDN[mediaS] +
-        '側）與遺體暫置處（' +
-        TAC_SDN[morgueS] +
-        '側）已錯開。',
-    );
-  }
+  msg = '已自動完成上風設站、周邊空間配置與單向後送路線';
+  radio(
+    inc,
+    '總指揮',
+    '戰區配置完成：指揮／醫療／照護優先上風' +
+      TAC_SDN[up] +
+      '側；集結區' +
+      TAC_SDN[stageS] +
+      '側、單向救護進出場路線（往' +
+      TAC_SDN[evacS] +
+      '側醫院出口）分流；聯訪處（' +
+      TAC_SDN[mediaS] +
+      '側）與遺體暫置處（' +
+      TAC_SDN[morgueS] +
+      '側）已錯開。',
+  );
   tTopH = tSideH = tBotH = '';
   return true;
 }
 
 // 開設／撤除遺體暫時放置處（全戰區同步，並同步進出周邊低曝光空間）
-function tacHistToggleMorgue(inc, silent) {
+function tacHistToggleMorgue(inc) {
   const H = tacHistEnsure(inc);
   const Bs = tacHistBoards(inc);
   if (!H || !Bs.length) return false;
@@ -74,14 +72,12 @@ function tacHistToggleMorgue(inc, silent) {
       }
     }
     for (const B of Bs) if (B.st && B.st.morgue) delete B.st.morgue;
-    if (!silent) {
-      msg = '遺體暫時放置處已撤除';
-      radio(inc, '現場', '遺體暫時放置處已撤除。');
-    }
+    msg = '遺體暫時放置處已撤除';
+    radio(inc, '現場', '遺體暫時放置處已撤除。');
   } else {
     const can = inc.pol === POL_ST.here || Bs.some((B) => B.st && B.st.icp);
     if (!can) {
-      if (!silent) msg = '開設遺體暫置處需警方到場協助圍設，或任一分區已開設指揮站';
+      msg = '開設遺體暫置處需警方到場協助圍設，或任一分區已開設指揮站';
       return false;
     }
     H.morgue.open = 1;
@@ -102,20 +98,18 @@ function tacHistToggleMorgue(inc, silent) {
     const side = H.zones.morgue || 's';
     Bs[0].st.morgue = { u: null, side, t: S.t, staff: 0, histOv: 1 };
     tacHistSyncStations(inc);
-    if (!silent) {
-      const clash = H.zones.media === side;
-      msg = '遺體暫時放置處開設完成（' + TAC_SDN[side] + '側）';
-      radio(
-        inc,
-        inc.pol === POL_ST.here ? '110' : '指揮站',
-        '已於' +
-          TAC_SDN[side] +
-          '側隱蔽區搭設遺體暫時放置處與隱私圍幕' +
-          (moved ? '，已妥善移置 ' + moved + ' 名罹難者' : '') +
-          (clash ? '（⚠ 注意：與聯訪處同側，建議將聯訪處或遺體區改設至不同方位）' : '') +
-          '。',
-      );
-    }
+    const clash = H.zones.media === side;
+    msg = '遺體暫時放置處開設完成（' + TAC_SDN[side] + '側）';
+    radio(
+      inc,
+      inc.pol === POL_ST.here ? '110' : '指揮站',
+      '已於' +
+        TAC_SDN[side] +
+        '側隱蔽區搭設遺體暫時放置處與隱私圍幕' +
+        (moved ? '，已妥善移置 ' + moved + ' 名罹難者' : '') +
+        (clash ? '（⚠ 注意：與聯訪處同側，建議將聯訪處或遺體區改設至不同方位）' : '') +
+        '。',
+    );
   }
   tTopH = tSideH = tBotH = '';
   return true;
@@ -148,7 +142,7 @@ function tacHistReqSupply(inc, silent) {
 }
 
 // 切換分區指揮權（'player' = Take Over 接管；'ai' = 交回分區 AI 指揮官）
-function tacHistSetCmd(inc, secIdx, mode, silent) {
+function tacHistSetCmd(inc, secIdx, mode) {
   const H = tacHistEnsure(inc);
   const Bs = tacHistBoards(inc);
   const B = Bs[secIdx];
@@ -162,12 +156,12 @@ function tacHistSetCmd(inc, secIdx, mode, silent) {
     if (inc.tacS) tacSecSwitch(inc, secIdx);
     H.view = 'sec';
     B.played = 1;
-    if (!silent && prev !== 'player') {
+    if (prev !== 'player') {
       msg = '已接管【' + sh + '】分區指揮權';
       radio(inc, '指揮官', '總指揮接管【' + sh + '】直接指揮（Take Over），分區 AI 退居幕僚支援。');
     }
   } else {
-    if (!silent && prev !== 'ai') {
+    if (prev !== 'ai') {
       msg = '【' + sh + '】已交回分區 AI 指揮官';
       radio(inc, '分區指揮官', '收到，【' + sh + '】交回分區 AI 指揮官代理處置。');
     }
@@ -550,12 +544,12 @@ function tacHistCanRecall(inc, u) {
 }
 
 // 將分區內車輛調回待命集結區（Staging Area，u.tsec = -1）
-function tacHistRecallToStage(inc, uid, silent) {
+function tacHistRecallToStage(inc, uid) {
   const u = S.units.find((x) => x.id === uid && x.inc === inc.id && x.st === 'work');
   if (!u) return false;
   const why = tacHistCanRecall(inc, u);
   if (why) {
-    if (!silent) msg = u.cs + ' 無法調回集結區：' + why;
+    msg = u.cs + ' 無法調回集結區：' + why;
     return false;
   }
   const Bs = tacHistBoards(inc);
@@ -588,10 +582,8 @@ function tacHistRecallToStage(inc, uid, silent) {
   }
   if (TAC.sq === u.id) TAC.sq = null;
   TAC.ms = TAC.ms.filter((id) => id !== u.id);
-  if (!silent) {
-    msg = u.cs + ' 已調回待命集結區';
-    radio(inc, u.cs, '收到，已自原分區撤出並返回待命集結區（Staging Area）整備待派。');
-  }
+  msg = u.cs + ' 已調回待命集結區';
+  radio(inc, u.cs, '收到，已自原分區撤出並返回待命集結區（Staging Area）整備待派。');
   tTopH = tSideH = tBotH = '';
   return true;
 }

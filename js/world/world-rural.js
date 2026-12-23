@@ -4,19 +4,19 @@
 // 鄉鎮中心（分隊在中心右下一格，見 SABS）
 // 座標為相對市區左上角 (OX,OY)；每次生成地圖時由 RTOWN0 重設，位移後加上 (OX,OY)
 const RTOWN0 = [
-  [118, 62],
-  [131, 50],
-  [116, 94],
-  [78, 128],
-  [138, 21],
-  [41, -22],
-  [65, -18],
-  [22, -34],
-  [9, -44],
-  [86, -29],
-  [146, 46],
-  [160, 24],
-  [168, 68],
+  [Z(118), Z(62)],
+  [Z(131), Z(50)],
+  [Z(116), Z(94)],
+  [Z(78), Z(128)],
+  [Z(138), Z(21)],
+  [Z(41), Z(-22)],
+  [Z(65), Z(-18)],
+  [Z(22), Z(-34)],
+  [Z(9), Z(-44)],
+  [Z(86), Z(-29)],
+  [Z(146), Z(46)],
+  [Z(160), Z(24)],
+  [Z(168), Z(68)],
 ];
 const RTOWN = [
   { n: '旗峰', r: 5 },
@@ -33,11 +33,12 @@ const RTOWN = [
   { n: '甲嵐', r: 2 },
   { n: '茂谷', r: 2 },
 ];
-// 港屏溪：靠近地圖東緣（以東為南屏，只留一條邊），北段往西偏入山區
+// 港屏溪：貼著地圖東緣，對岸南屏縣只露出一條河灘地，沒有聚落
 const riverX = (y) =>
-  OX + 178 - Math.max(0, OY + 60 - y) * 0.35 + 3 * Math.sin((y - OY) / 9) + 1.2 * Math.sin((y - OY) / 3.7);
-const mtnEdge = (x) => OY + 36 + 5 * Math.sin((x - OX) / 6.5) + (x - OX >= 133 ? Math.min(x - OX - 133, 24) * 2.6 : 0); // 這條線以北為山區；越往東山區越往南延伸（到茂谷一帶為止，以南為溪岸平原）
-const seaEdge = (x) => OY + 141 + 2.4 * Math.sin((x - OX) / 11) + 1 * Math.sin((x - OX) / 5.5); // 南側海岸線（平滑起伏）
+  OX + Z(187) - Math.max(0, OY + Z(60) - y) * 0.06 + 3 * Math.sin((y - OY) / 9) + 1.2 * Math.sin((y - OY) / 3.7);
+const mtnEdge = (x) =>
+  OY + Z(36) + 5 * Math.sin((x - OX) / 6.5) + (x - OX >= Z(133) ? Math.min(x - OX - Z(133), 24) * 2.6 : 0); // 這條線以北為山區；越往東山區越往南延伸（到茂谷一帶為止，以南為溪岸平原）
+const seaEdge = (x) => OY + Z(145) + 2.4 * Math.sin((x - OX) / 11) + 1 * Math.sin((x - OX) / 5.5); // 南側海岸線（平滑起伏）
 function ruralTerrain() {
   for (let x = 0; x < N; x++)
     for (let y = 0; y < N; y++) {
@@ -45,8 +46,12 @@ function ruralTerrain() {
       const k = K(x, y),
         rx = riverX(y);
       if (TR[k] === 1) continue; // 先前畫好的海面（西南海岸）保留
+      if (x < 90 && swRound(x, y)) {
+        TR[k] = 1;
+        continue;
+      }
       let t = 5; // 預設農田
-      if (Math.abs(x - rx) < 1.6)
+      if (Math.abs(x - rx) < 1.6 + Math.max(0, y - Z(126)) * 0.1)
         t = 1; // 港屏溪
       else if (y > seaEdge(x) && x < rx)
         t = 1; // 南側海岸
@@ -64,8 +69,8 @@ function ruralTerrain() {
   }
   // 南側近海魚塭（成片）
   for (let i = 0; i < 16; i++) {
-    const cx = 30 + rng() * 75,
-      cy = 118 + rng() * 20,
+    const cx = 30 + rng() * Z(75),
+      cy = Z(118) + rng() * 20,
       rx = 2 + rng() * 3,
       ry = 1.5 + rng() * 2.5;
     for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
@@ -78,7 +83,7 @@ function ruralTerrain() {
   // 東側丘陵小樹林
   for (let i = 0; i < 10; i++) {
     const cx = CITY + 2 + rng() * 30,
-      cy = 60 + rng() * 60,
+      cy = Z(60) + rng() * 60,
       r = 1 + rng() * 2;
     for (let x = Math.floor(cx - r); x <= cx + r; x++)
       for (let y = Math.floor(cy - r); y <= cy + r; y++) {
@@ -86,11 +91,11 @@ function ruralTerrain() {
       }
   }
   // 林港石化工業區（TR 7）：林港東南、近海，儲槽與廠房
-  for (let x = 84; x <= 101; x++)
-    for (let y = 123; y <= 139; y++) {
+  for (let x = Z(84); x <= Z(101); x++)
+    for (let y = Z(123); y <= Z(139); y++) {
       const k = K(x, y);
       if (TR[k] === 1 || y > seaEdge(x) - 1) continue;
-      if ((x === 84 || x === 101 || y === 123) && Math.sin(x * 2.1 + y * 1.3) > 0.4) continue;
+      if ((x === Z(84) || x === Z(101) || y === Z(123)) && Math.sin(x * 2.1 + y * 1.3) > 0.4) continue;
       TR[k] = 7;
     }
   // 鄉鎮與聚落用地
@@ -107,7 +112,7 @@ function ruralTerrain() {
 // 鋪設一格鄉間道路：過河為橋、遇國道成交流道、山區降為產業道路；不降級既有較高等級道路
 // g：指定的道路等級（RGK.PROV 等），寫進 RGF 供分級使用；省道進山區不降級（台 27、台 20 可通大型車）
 function rset(x, y, c, g) {
-  if (x < 0 || y < 0 || x >= N || y >= N) return false;
+  if (x < 0 || y < 0 || x >= N || y >= N || held(x, y)) return false;
   const k = K(x, y),
     r = RD[k];
   if (TR[k] === 1 && !HG[k]) {
@@ -164,7 +169,7 @@ function routeAStar(a, b, c, g) {
   const cost = (x, y, k) => {
     const r = RD[k],
       t = TR[k];
-    if (t === 4 || inFacility(x, y)) return INF;
+    if (t === 4 || inFacility(x, y) || held(x, y)) return INF;
     if (t === 1 && !HG[k]) {
       if (r) return 0.4;
       if (c < 2) return INF;
@@ -281,56 +286,56 @@ function ruralRoads() {
     }
   }
   // 工業區道路：大街廓棋盤（每 4 格一條），再接到林港市區
-  for (let x = 84; x <= 101; x++)
-    for (let y = 123; y <= 139; y++) {
+  for (let x = Z(84); x <= Z(101); x++)
+    for (let y = Z(123); y <= Z(139); y++) {
       const k = K(x, y);
       if (TR[k] !== 7) continue;
-      if ((x - 84) % 5 === 0 || (y - 123) % 4 === 0) {
+      if ((x - Z(84)) % 5 === 0 || (y - Z(123)) % 4 === 0) {
         RD[k] = 2;
         RGF[k] = RGK.TWN;
       }
     }
-  rroad(T['林港'], [86, 127], 2, 0.05, RGK.TWN, '工業一路');
+  rroad(T['林港'], [Z(86), Z(127)], 2, 0.05, RGK.TWN, '工業一路');
   // 省道與縣道：市區邊緣接到各鄉鎮，再串連鄉鎮
   const edgeY = (y) => RR.reduce((b, v) => (Math.abs(v - y) < Math.abs(b - y) ? v : b), RR[0]);
   const edgeX = (x) => RC.reduce((b, v) => (Math.abs(v - x) < Math.abs(b - x) ? v : b), RC[0]);
   rroad([FYE, FY], T['旗峰'], 3, 0.08, RGK.PROV); // 國道十號端點接旗峰
-  rroad(cityEntry(CITY - 1, edgeY(74)), T['旗峰'], 3, 0.12, RGK.PROV, '台3'); // 台 3
+  rroad(cityEntry(CITY - 1, edgeY(Z(74))), T['旗峰'], 3, 0.12, RGK.PROV, '台3'); // 台 3
   rroad(T['旗峰'], T['美里'], 3, 0.12, RGK.CNTY, '縣184'); // 旗美公路
   rroad(T['旗峰'], T['大榕'], 3, 0.12, RGK.PROV, '台21'); // 台 21
-  rroad(cityEntry(CITY - 1, edgeY(92)), T['大榕'], 3, 0.12, RGK.PROV, '台29'); // 鳳岡—大榕
-  rroad(cityEntry(edgeX(58), CITY - 1), T['林港'], 3, 0.12, RGK.PROV, '台17'); // 台 17 沿海
-  rroad(cityEntry(edgeX(92), CITY - 1), T['林港'], 2, 0.12, RGK.CNTY, '縣188'); // 大埕—林港
+  rroad(cityEntry(CITY - 1, edgeY(Z(92))), T['大榕'], 3, 0.12, RGK.PROV, '台29'); // 鳳岡—大榕
+  rroad(cityEntry(edgeX(Z(58)), CITY - 1), T['林港'], 3, 0.12, RGK.PROV, '台17'); // 台 17 沿海
+  rroad(cityEntry(edgeX(Z(92)), CITY - 1), T['林港'], 2, 0.12, RGK.CNTY, '縣188'); // 大埕—林港
   rroad(T['林港'], T['大榕'], 2, 0.18, RGK.CNTY, '縣186'); // 沿港屏溪的縣道
-  rroad(cityEntry(CITY - 1, CITY - 1), [100, 112], 2, 0.2, RGK.TWN);
+  rroad(cityEntry(CITY - 1, CITY - 1), [Z(100), Z(112)], 2, 0.2, RGK.TWN);
   // 南港都（小澳、大埕、林港）稍微加密：市區南緣往海邊的鄉道與沿海道路
-  rroad(cityEntry(edgeX(40), CITY - 1), [44, 133], 2, 0.2, RGK.TWN, '港25');
-  rroad(cityEntry(edgeX(72), CITY - 1), [70, 134], 2, 0.2, RGK.TWN, '港26');
-  rroad([44, 133], [70, 134], 2, 0.15, RGK.TWN, '沿海路');
-  rroad([70, 134], T['林港'], 2, 0.12, RGK.TWN);
-  rroad(cityEntry(edgeX(100), CITY - 1), [108, 126], 2, 0.2, RGK.TWN);
-  rroad(T['旗峰'], [156, 104], 2, 0.2, RGK.TWN, '港30'); // 旗峰往東南到溪岸平原
-  rroad(T['大榕'], [166, 120], 2, 0.2, RGK.TWN, '港37'); // 大榕往東南的鄉道
-  rroad(T['美里'], [150, 72], 2, 0.2, RGK.TWN);
+  rroad(cityEntry(edgeX(Z(40)), CITY - 1), [Z(44), Z(133)], 2, 0.2, RGK.TWN, '港25');
+  rroad(cityEntry(edgeX(Z(72)), CITY - 1), [Z(70), Z(134)], 2, 0.2, RGK.TWN, '港26');
+  rroad([Z(44), Z(133)], [Z(70), Z(134)], 2, 0.15, RGK.TWN, '沿海路');
+  rroad([Z(70), Z(134)], T['林港'], 2, 0.12, RGK.TWN);
+  rroad(cityEntry(edgeX(Z(100)), CITY - 1), [Z(108), Z(126)], 2, 0.2, RGK.TWN);
+  rroad(T['旗峰'], [Z(156), Z(104)], 2, 0.2, RGK.TWN, '港30'); // 旗峰往東南到溪岸平原
+  rroad(T['大榕'], [Z(166), Z(120)], 2, 0.2, RGK.TWN, '港37'); // 大榕往東南的鄉道
+  rroad(T['美里'], [Z(150), Z(72)], 2, 0.2, RGK.TWN);
   // 溪岸平原（大榕以東）：省道往東過港屏溪到南屏，另有一條沿溪縣道
-  rroad(T['大榕'], [176, 108], 3, 0.1, RGK.PROV, '台22');
-  rroad([176, 108], [189, 109], 3, 0.05, RGK.PROV);
-  rroad([166, 120], [172, 86], 2, 0.15, RGK.CNTY, '縣181');
+  rroad(T['大榕'], [Z(176), Z(108)], 3, 0.1, RGK.PROV, '台22');
+  rroad([Z(176), Z(108)], [N - 1 - SHX, Z(109)], 3, 0.02, RGK.PROV, '台22');
+  rroad([Z(166), Z(120)], [Z(172), Z(86)], 2, 0.15, RGK.CNTY, '縣181');
   // 東側山區鄉鎮：杉嶺、甲嵐沿台 21，茂谷由六溪進出
   rroad(T['旗峰'], T['杉嶺'], 3, 0.12, RGK.PROV, '台21');
   rroad(T['杉嶺'], T['甲嵐'], 3, 0.18, RGK.PROV, '台21');
-  rroad(T['甲嵐'], [158, 0], 5, 0.25, RGK.IND);
+  rroad(T['甲嵐'], [Z(158), Z(0)], 5, 0.25, RGK.IND);
   rroad(T['甲嵐'], T['六溪'], 5, 0.25, RGK.IND, '台20');
   rroad(T['六溪'], T['茂谷'], 5, 0.22, RGK.IND, '港132');
-  rroad(T['茂谷'], [172, 86], 5, 0.2, RGK.IND);
+  rroad(T['茂谷'], [Z(172), Z(86)], 5, 0.2, RGK.IND);
   rroad(T['杉嶺'], T['美里'], 5, 0.22, RGK.IND, '港28');
   // 山區道路只有少數幾條：美里往六溪為省道（台 27，可通大型車），其餘為產業道路
   rroad(T['美里'], T['六溪'], 3, 0.22, RGK.PROV, '台27');
-  rroad(T['六溪'], [136, 2], 5, 0.25, RGK.IND, '台20');
+  rroad(T['六溪'], [Z(136), Z(2)], 5, 0.25, RGK.IND, '台20');
   // 市區東北山林：從市區邊緣兩條產業道路進山，接到台 20 與美里，不留死路
-  rroad(cityEntry(86, 30), T['六溪'], 5, 0.2, RGK.IND, '港36');
-  rroad(cityEntry(96, 12), [118, 14], 5, 0.2, RGK.IND);
-  rroad([118, 14], T['美里'], 5, 0.2, RGK.IND);
+  rroad(cityEntry(Z(86), Z(30)), T['六溪'], 5, 0.2, RGK.IND, '港36');
+  rroad(cityEntry(Z(96), Z(12)), [Z(118), Z(14)], 5, 0.2, RGK.IND);
+  rroad([Z(118), Z(14)], T['美里'], 5, 0.2, RGK.IND);
   // 農路：從鄉間道路分岔出去的短路，會轉彎、有些是死路
   const seeds = [];
   for (let x = 0; x < N; x++)
@@ -343,7 +348,7 @@ function ruralRoads() {
       if (rng() < 0.22) d = (d + (rng() < 0.5 ? 1 : 3)) % 4;
       const nx = x + DIR[d][0],
         ny = y + DIR[d][1];
-      if (nx < 1 || ny < 1 || nx >= N - 1 || ny >= N - 1 || inCity(nx, ny)) break;
+      if (nx < 1 || ny < 1 || nx >= N - 1 || ny >= N - 1 || inCity(nx, ny) || held(nx, ny)) break;
       const k = K(nx, ny);
       if (TR[k] === 1 || TR[k] === 2 || RD[k] === 4 || RD[k] === 7) break;
       x = nx;
@@ -402,13 +407,8 @@ const RADDR = {
   六溪: ['光復路', '中正路', '新威路', '荖溪路'],
 };
 function ruralAddr(x, y) {
-  for (let a = -1; a <= 1; a++)
-    for (let b = -1; b <= 1; b++) {
-      const xx = x + a,
-        yy = y + b;
-      if (xx >= 0 && yy >= 0 && xx < N && yy < N && TR[K(xx, yy)] === 7)
-        return '林港石化工業區 工業' + pick(['一', '二', '三', '四']) + '路' + (1 + Math.floor(rng() * 90)) + '號';
-    }
+  const ind = industryAddr(x, y);
+  if (ind) return ind;
   let b = RTOWN[0],
     bd = 1e9;
   for (const t of RTOWN) {
@@ -419,6 +419,8 @@ function ruralAddr(x, y) {
     }
   }
   const near = bd <= b.r + 1;
+  const ham = !near && hamletAt(x, y);
+  if (ham) return b.n + '區' + ham.n + ' ' + (1 + Math.floor(rng() * 160)) + '號';
   return (
     b.n +
     '區' +
@@ -466,7 +468,7 @@ function ruralDetail() {
         if (hill > 4 && b < 0.55) c = 3;
         else if (dq < 16 && b < 0.5) c = 2;
         else if (dm < 12 && b < 0.25) c = 4;
-        else if (y > 112 && b < 0.35) c = 6;
+        else if (y > OY + Z(100) && b < 0.35) c = 6;
         else if (b > 0.86) c = 5;
         else if (b > 0.8) c = 4;
         CROP[k] = c;
@@ -531,27 +533,28 @@ function ruralDetail() {
 }
 // 台 88 快速道路：國道一號往東，高架經大埕一帶到港屏溪（往南屏），沿途幾處匝道
 function expressway88() {
-  const y = RR.reduce((b, v) => (Math.abs(v - 68) < Math.abs(b - 68) ? v : b), RR[0]),
-    xe = Math.floor(riverX(y)) + 1,
-    cells = [];
-  for (let x = FX + 1; x <= xe; x++) {
-    layHW(x, y, RGK.EXP);
-    cells.push([x, y]);
-  }
-  const k0 = K(FX, y);
+  let xs = 0;
+  for (let x = Math.round(36 * MF); x < 44 * MF; x++) if (HG[K(x, bend(HW88, x))] === RGK.HWE) xs = x;
+  const xe = N - 1 - SHX, // 過港屏溪大橋往南屏，出地圖
+    cells = layBend(HW88, xs + 1, xe, false, RGK.EXP),
+    k0 = K(xs, bend(HW88, xs));
   RD[k0] = 7;
   HWL[k0] = 0; // 與國一系統交流道
-  // 匝道：與地面道路交會處設菱形匝道（RD 7），兩側補一格地面道路
-  const want = [86, CITY + 3, 118, 130];
-  for (const wx of want) {
-    let bx = -1;
-    for (let d = 0; d < 8 && bx < 0; d++)
-      for (const x of [wx + d, wx - d])
-        if (bx < 0 && x > FX && x < xe && HWL[K(x, y)] && RD[K(x, y)] >= 2 && RD[K(x, y)] <= 3) bx = x;
-    if (bx < 0) continue;
-    const k = K(bx, y);
-    RD[k] = 7;
-    HWL[k] = 0;
+  // 匝道：與地面道路交會處設菱形匝道（RD 7）
+  for (const u of [50, 63, 71, 84]) {
+    let bk = -1,
+      bd = 14;
+    for (const [x, y] of cells) {
+      const k = K(x, y),
+        d = Math.abs(x - u * MF);
+      if (d < bd && bendFlat(HW88, x) && HWL[k] && RD[k] >= 2 && RD[k] <= 3) {
+        bd = d;
+        bk = k;
+      }
+    }
+    if (bk < 0) continue;
+    RD[bk] = 7;
+    HWL[bk] = 0;
   }
   ROUTES.push({ n: '台88', g: RGK.EXP, cells });
 }
@@ -608,7 +611,9 @@ function hwName(x, y) {
         const k = K(xx, yy);
         if (HG[k] === RGK.EXP) return '台88線快速道路';
         if (HG[k]) {
-          return xx === FX ? '國道1號' : '國道10號';
+          return ROUTES.some((r) => r.n === '國1' && r.cells.some((q) => q[0] === xx && q[1] === yy))
+            ? '國道1號'
+            : '國道10號';
         }
       }
   return '國道1號';

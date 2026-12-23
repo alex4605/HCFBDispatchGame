@@ -550,7 +550,7 @@ export function opEmsAdvNews(): OpHeadline | null {
   const r = opEmsAdvRecent();
   if (!r) return null;
   const ad = opShortAddr(r.addr, false);
-  return { tag: '醫療突破', lv: 'good', emsAdvPost: 1, text: `${ad}：${OP_EMS_ADV_NEWS[r.k] || r.n + '成功'}` };
+  return { tag: '醫療突破', lv: 'good', text: `${ad}：${OP_EMS_ADV_NEWS[r.k] || r.n + '成功'}` };
 }
 
 /** 前瞻救護成功後，家屬上網貼感謝函 */
@@ -569,7 +569,6 @@ export function opEmsAdvComment(slot: number, usedUsers?: Set<string>): OpCommen
     mood: 'pos',
     text: pool[opHash(`eadv|${r.t}|${slot}`) % pool.length],
     incId: 0,
-    emsAdvPost: 1,
     familyThanks: 1,
   };
 }

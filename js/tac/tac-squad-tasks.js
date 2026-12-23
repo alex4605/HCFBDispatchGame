@@ -1,5 +1,10 @@
 // 戰術小組屋外作業執行（tacSquadOutTask；室內作業見 tac-squad-in.js）
 'use strict';
+/** 內外夾攻：射水房間與相鄰房間裡的入室小組，會被推回的熱煙燙到 */
+const tacPushHit = (B, q) =>
+  B.sq.filter(
+    (x) => tacIn(x) && x.f === q.lf && (x.c === q.lc || B.L.N[q.lc].nb.includes(x.c)) && x.ty !== 'robot' && !x.down,
+  );
 // 屋外小組作業：休整換瓶、正壓排煙、入口破門／門控、砲塔、過渡射水、送水口、架梯／VEIS／氣墊與雲梯任務
 function tacSquadOutTask(inc, B, q, k, dt, eff) {
   if (q.hp < 1) q.hp = Math.min(1, q.hp + dt * 0.03);
@@ -137,10 +142,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
         if (nb.h > 0.05) nb.h = Math.max(0, nb.h - dt * pw * 0.3);
       }
       q.wk += dt;
-      const hit = B.sq.filter(
-        (x) =>
-          tacIn(x) && x.f === q.lf && (x.c === q.lc || B.L.N[q.lc].nb.includes(x.c)) && x.ty !== 'robot' && !x.down,
-      );
+      const hit = tacPushHit(B, q);
       if (hit.length && !q.warn) {
         q.warn = 1;
         radio(
@@ -376,10 +378,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
           lc.dw = 1;
         }
         // 內外夾攻：同層、射水房間附近的入室小組會被推回的熱煙燙傷（具水簾防護模組可顯著降低熱害）
-        const hit = B.sq.filter(
-          (x) =>
-            tacIn(x) && x.f === q.lf && (x.c === q.lc || B.L.N[q.lc].nb.includes(x.c)) && x.ty !== 'robot' && !x.down,
-        );
+        const hit = tacPushHit(B, q);
         if (hit.length && !q.warn) {
           q.warn = 1;
           radio(inc, '安全官', '注意，' + tacFlr(B, q.lf) + ' 有入室小組，雲梯射水會把熱煙壓回室內，請協調內外攻擊！');

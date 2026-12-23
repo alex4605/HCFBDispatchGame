@@ -44,7 +44,7 @@ function drawHeatmap(c, x0, x1, y0, y1) {
     }
   }
   // 縮小時於高負荷分隊旁顯示出勤次數徽章，輔助增車／設站評估
-  if (c < 34 && st.st) {
+  if (c < MAP_LOD_MID && st.st) {
     let sum = 0,
       cnt = 0;
     for (let i = 0; i < S.nst; i++) {
@@ -80,12 +80,6 @@ function drawHeatmap(c, x0, x1, y0, y1) {
 const MAP_MOVING_ST = new Set(['go', 'dgo', 'back', 'hosp', 'tx', 'fill']);
 // 開警示燈的狀態：與路況系統的鳴笛車一致（出勤、送醫、後送）加上現場作業；返隊、公務、補水途中不開
 const MAP_LIGHT_ST = new Set(['go', 'hosp', 'tx', 'work']);
-// 三段縮放 LOD 門檻（每格像素 c）：<20 次次放大（橫向 CAD 圖標）、20~55 次放大（簡化俯視圖）、>=56 最放大（細節俯視圖＋標線真實比例＋現場示意圖）
-const MAP_LOD_MID = 20;
-const MAP_LOD_ALIGN = 34; // 路面車道標線開始顯示的門檻（與 map-bg.js 同步）
-function mapVehLod(c) {
-  return c >= SC_MAP ? 2 : c >= MAP_LOD_MID ? 1 : 0;
-}
 // 依所在道路真實幾何與標線計算右側車道中心偏移（公尺，垂直於行進方向右側）
 // 考量行進方向前後格，避免直行穿越寬幹道交會口時被橫交路寬拉偏而左右彈跳
 function mapLaneOffsetM(x, y, u, hdOverride) {
@@ -215,10 +209,13 @@ function mapUnitVisual(u, c) {
     _MAP_VEH_VIS.set(u.id, vis);
   }
 
+  // 高速公路畫成連續曲線：位置與車頭都跟著曲線走，不套用格子路的轉角
+  const hw = moving ? hwPose(u) : null;
   // 偵測即將進入或剛通過的轉角並維護過彎貝茲弧
   const p0 = u.path && u.path.length >= 1 ? u.path[0] : null;
   const p1 = u.path && u.path.length >= 2 ? u.path[1] : null;
-  if (moving && p0 && p1) {
+  if (hw) vis.arc = null;
+  else if (moving && p0 && p1) {
     const d1x0 = p0[0] - u.x,
       d1y0 = p0[1] - u.y,
       l1 = Math.hypot(d1x0, d1y0);
@@ -283,7 +280,12 @@ function mapUnitVisual(u, c) {
     }
   }
 
-  if (!inTurn) {
+  if (hw) {
+    const offC = mapLaneOffsetAt(u.x, u.y, u, hw.hd, useLane);
+    thd = hw.hd;
+    tox = hw.x - u.x - Math.sin(thd) * offC;
+    toy = hw.y - u.y + Math.cos(thd) * offC;
+  } else if (!inTurn) {
     thd = moving ? (u.hd !== undefined ? u.hd : mapLookaheadHd(u)) : u.hd || 0;
     if (moving) {
       const offC = mapLaneOffsetAt(u.x, u.y, u, thd, useLane);
@@ -311,8 +313,8 @@ function mapUnitVisual(u, c) {
       vis.y = u.y;
     }
   }
-  const fx = useLane || inTurn ? vis.ox : 0,
-    fy = useLane || inTurn ? vis.oy : 0;
+  const fx = useLane || inTurn || hw ? vis.ox : 0,
+    fy = useLane || inTurn || hw ? vis.oy : 0;
   return { cx: (u.x + 0.5 + fx) * c, cy: (u.y + 0.5 + fy) * c, hd: vis.hd };
 }
 // 計算車輛於戰略地圖畫布的實際中心座標（含停車偏移或右側車道對齊）

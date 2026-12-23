@@ -49,13 +49,13 @@ const RGN = [
 ];
 let ROUTES = []; // 有編號的路線：{n:'台3', g, cells}
 // 郊區：市區外圍（含機場一帶）與鄉間緊鄰市區的一圈，街廓較大、混有農地與工廠
-const SUBX = 74,
-  SUBY = 86;
+const SUBX = 100,
+  SUBY = 108;
 // 北側（岡原、橋尾以北）的郊區帶較寬，約 12 格才過渡到鄉間
 const isSub = (x, y) =>
   (x >= 0 && y >= 0 && x < N && y < N && HILL[K(x, y)] > 0) ||
   (inCity(x, y)
-    ? x - OX >= SUBX || y - OY >= SUBY
+    ? x - OX + 5 * Math.sin((y - OY) / 8) >= SUBX || y - OY + 4 * Math.sin((x - OX) / 9) >= SUBY
     : Math.max(OX - x, (x - OX - CITY + 1) * 0.8, (OY - y) * 0.75, (y - OY - CITY + 1) * 0.8) <= 9);
 const K = (x, y) => x * N + y;
 const RC = [],
@@ -200,81 +200,42 @@ function inFacility(x, y) {
   if (LMKC.has(K(x, y))) return true;
   return false;
 }
-// 山坡郊區過渡帶：東北山區靠市區的一側約 7 格改為坡地住宅區（市區棋盤幹道延伸進來、次要道路稀疏）
-// HILL 值代表坡度高低：市區側約 6 格為 1～4（山腳的低密度住宅，港都長青、澄碧湖在這一帶），原本山林的一側 5～11（坡地住宅、果園與樹林）
-function hillBelt() {
-  HILL.fill(0);
-  const bfs = (seed, into, D) => {
-    const dist = new Int16Array(N * N).fill(-1),
-      q = [];
-    for (let x = 0; x < CITY; x++)
-      for (let y = 0; y < CITY; y++) {
-        const k = K(x, y);
-        if (seed(k)) {
-          dist[k] = 0;
-          q.push(k);
-        }
-      }
-    for (let i = 0; i < q.length; i++) {
-      const k = q[i],
-        x = (k / N) | 0,
-        y = k % N;
-      if (dist[k] >= D) continue;
-      for (const d of DIR) {
-        const nx = x + d[0],
-          ny = y + d[1];
-        if (nx < 0 || ny < 0 || nx >= CITY || ny >= CITY) continue;
-        const nk = K(nx, ny);
-        if (dist[nk] >= 0 || !into(nk)) continue;
-        dist[nk] = dist[k] + 1;
-        q.push(nk);
-      }
-    }
-    return dist;
+/**
+ * 在目標點附近放一家醫院：整塊空地、左邊緊鄰一般道路（急診車道的入口在左邊）
+ * @param {{ n: string, w: number, h: number, at?: [number, number], town?: string, site?: [string, number, number] }} d
+ */
+function hospPlace(d) {
+  const add = (/** @type {number[]} */ p) => {
+    const cells = [];
+    for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([p[0] + i, p[1] + j]);
+    HOSP.push({ n: d.n, p, w: d.w, h: d.h, cells });
   };
-  const land = (k) => TR[k] !== 2 && TR[k] !== 1 && TR[k] !== 4;
-  const din = bfs(
-      (k) => land(k),
-      (k) => TR[k] === 2,
-      7,
-    ),
-    dout = bfs(
-      (k) => TR[k] === 2,
-      (k) => land(k),
-      6,
-    );
-  for (let k = 0; k < N * N; k++) {
-    if (din[k] > 0) {
-      HILL[k] = 4 + din[k];
-      TR[k] = 0;
-    } else if (dout[k] > 0) HILL[k] = Math.max(1, 5 - dout[k]);
+  if (d.site) {
+    // 蓋在保留給基地的地上：左邊一欄鋪成對外車道，接到基地外圍的路
+    const [k, i, j] = d.site,
+      p = [HOLD[k][0] + i, HOLD[k][1] + j];
+    for (let y = p[1]; y < p[1] + d.h; y++) RD[K(p[0] - 1, y)] = 2;
+    return add(p);
   }
-}
-// 鋪完道路後：坡地上沒有道路的地方，越往山上越多樹林與果園（成片），其餘為低密度住宅
-function hillCover() {
-  for (let x = 0; x < CITY; x++)
-    for (let y = 0; y < CITY; y++) {
-      const k = K(x, y),
-        d = HILL[k];
-      if (!d || RD[k]) continue;
-      const b = Math.abs((Math.sin(((x / 3) | 0) * 12.9898 + ((y / 3) | 0) * 78.233) * 43758.5453) % 1);
-      if (d <= 4) {
-        if (b < 0.04 * d) TR[k] = 5;
-        continue;
-      } // 山腳：偶有菜園果園
-      const e = d - 4;
-      if (b < 0.12 + 0.07 * e) TR[k] = 2;
-      else if (b < 0.3 + 0.05 * e) TR[k] = 5;
+  const [tx, ty] = d.at || RTOWN.find((t) => t.n === d.town).c,
+    ok = (x, y) => {
+      const k = K(x, y);
+      return !RD[k] && !HWL[k] && !HG[k] && (TR[k] === 0 || TR[k] === 5) && !held(x, y) && !inFacility(x, y);
+    };
+  let best = null,
+    bd = 1e9;
+  for (let x = Math.max(2, tx - 14); x <= Math.min(N - 4, tx + 14); x++)
+    for (let y = Math.max(2, ty - 14); y <= Math.min(N - 4, ty + 14); y++) {
+      const dd = Math.hypot(x - tx, y - ty),
+        r = cls(x - 1, y);
+      if (dd >= bd || r < 1 || r > 3 || cls(x, y + d.h)) continue;
+      let free = true;
+      for (let i = 0; i < d.w && free; i++) for (let j = 0; j < d.h && free; j++) free = ok(x + i, y + j);
+      if (!free) continue;
+      bd = dd;
+      best = [x, y];
     }
-}
-/** 西南海岸線：這一列從最西邊到第幾格是海（位移前的座標；港區以北沒有） @param {number} y */
-function swCoast(y) {
-  const y0 = 53 * MF,
-    y1 = 70 * MF,
-    wob = Math.sin(y / 3.4) + 0.6 * Math.sin(y / 1.9);
-  if (y < y0) return 0;
-  if (y < y1) return 1.5 * MF + 15.5 * MF * Math.pow((y - y0) / (y1 - y0), 0.85) + wob * Math.min(1, (y - y0) / 4);
-  return 17 * MF + (y - y1) * 0.18 + 2 * Math.sin((y - y1) / 7) + wob;
+  if (best) add(best);
 }
 function build() {
   OX = 0;
@@ -302,69 +263,129 @@ function build() {
   RG.fill(0);
   RGF.fill(0);
   ROUTES = [];
-  // 水域：蜿蜒河道 + 西南港灣
-  for (let y = 0; y < CITY; y++) {
-    const c = (9 + 4.5 * Math.sin(y / 7.5 / MF) + 1.5 * Math.sin(y / 3.1 / MF)) * MF;
-    for (let x = 0; x < CITY; x++) if (Math.abs(x - c) < 1.8) TR[K(x, y)] = 1;
-  }
-  // 西南海面：海岸線從港區西緣斜斜往東南收，出了市區再緩緩往南延伸（略有起伏）
-  for (let y = 0; y < N; y++) for (let x = 0; x < swCoast(y); x++) TR[K(x, y)] = 1;
-  // 市中心運河（戀河型）：由河道向東南蜿蜒
-  for (let x = Math.round(14 * MF); x < Math.round(40 * MF); x++) {
-    const cy = Math.round(34 * MF + 3 * Math.sin(x / 5));
-    for (let d = -1; d <= 0; d++) if (cy + d > 0 && cy + d < N) TR[K(x, cy + d)] = 1;
-  }
-  // 西側海岸線
-  for (let y = 0; y < 53 * MF; y++)
-    for (let x = 0; x < 2 + Math.round(1.5 * Math.sin(y / 6) + 1.5); x++) TR[K(x, y)] = 1;
+  TUN = [];
+  RESV = null;
+  // 海面：本島西岸以西都是海，旗洲另外是一座島
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < swCoast(y); x++) if (!inIsle(x, y) && !inMid(x, y) && !inPier(x, y)) TR[K(x, y)] = 1;
+  RIVS.clear();
+  rivCut(0, 0);
   // 山林：東北大片
-  for (let x = Math.round(44 * MF); x < CITY; x++)
-    for (let y = 0; y < CITY; y++) if (x - 44 * MF + y < 26 * MF) TR[K(x, y)] = 2;
-  for (let x = Math.round(53 * MF); x < CITY; x++) for (let y = 0; y < Math.round(28 * MF); y++) TR[K(x, y)] = 2;
+  const mt = [
+    [40, -6],
+    [44, -1],
+    [48, 6],
+    [52, 13],
+    [56, 19],
+    [60, 22.5],
+    [64, 23.5],
+  ];
+  for (let x = Math.round(40 * MF); x < CITY; x++)
+    for (let y = 0; y < coLerp(mt, x) + 3 * Math.sin(x / 5) + 1.5 * Math.sin(x / 2.1); y++)
+      if (TR[K(x, y)] !== 1) TR[K(x, y)] = 2;
   ruralTerrain();
+  for (let x = 0; x < 40; x++) for (let y = CITY; y < N; y++) if (inIsle(x, y)) TR[K(x, y)] = 0;
   hillBelt();
   // 南側丘陵
-  for (let x = Math.round(20 * MF); x < Math.round(32 * MF); x++)
-    for (let y = Math.round(58 * MF); y < CITY - 1; y++) if (rng() < 0.9) TR[K(x, y)] = 2;
-  // 港區：南側舊港與河岸貨櫃場
-  for (let x = Math.round(3 * MF); x < Math.round(18 * MF); x++)
-    for (let y = Math.round(50 * MF); y < Math.round(55 * MF); y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
-  // 碼頭順著斜向海岸往東南延伸
-  for (let y = Math.round(55 * MF); y < CITY; y++)
-    for (let x = Math.ceil(swCoast(y)); x < swCoast(y) + 3; x++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
-  for (let x = Math.round(13 * MF); x < Math.round(19 * MF); x++)
-    for (let y = Math.round(28 * MF); y < Math.round(33 * MF); y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
+  // 小澳南邊的長條丘陵：由機場南側往南延伸，和海岸平行
+  {
+    const RDG = [
+      [63.8, 35],
+      [70, 33],
+      [77, 30.5],
+      [84, 29.5],
+      [90, 30],
+    ];
+    for (let y = Math.round(63.8 * MF); y < 88 * MF; y++)
+      for (let x = Math.round(20 * MF); x < 42 * MF; x++) {
+        const v = y / MF,
+          w =
+            2.5 * MF * Math.min(1, Math.sqrt(Math.min(v - 63.6, 88 - v) / 4)) +
+            1.3 * Math.sin(y / 4.3) +
+            0.7 * Math.sin(y / 1.9 + x);
+        if (Math.abs(x - coLerp(RDG, y)) < w && (TR[K(x, y)] === 0 || TR[K(x, y)] === 5)) TR[K(x, y)] = 2;
+      }
+  }
+  // 鼓嶺山：夾在海軍基地與戀河出海口之間的臨海獨立山
+  for (let x = 0; x < 11 * MF; x++)
+    for (let y = Math.round(21 * MF); y < 40 * MF; y++)
+      if (
+        Math.hypot((x - 4.6 * MF - 0.1 * (y - 30 * MF)) / 3.7, (y - 30 * MF) / 7.4) +
+          0.12 * Math.sin(x * 0.8 + y * 0.5) <
+          MF &&
+        TR[K(x, y)] !== 1
+      )
+        TR[K(x, y)] = 2;
+  // 港區：中島整座都是大碼頭，本島沿內港一整排，旗洲內側南段是造船廠
+  for (let y = Math.round(37 * MF); y < 86 * MF; y++) {
+    const w = y > 58 * MF && y < 66 * MF ? 9 : y > 77 * MF && y < 80.2 * MF ? 6 : y > 73 * MF ? 3 : 4;
+    for (let x = 0; x < swCoast(y) + w; x++) {
+      const k = K(x, y);
+      if (inHold(x, y)) continue;
+      if (TR[k] !== 0 && TR[k] !== 5) continue;
+      if (inIsle(x, y)) {
+        if (y > 60 * MF && x > coLerp(CO_ISL, y) + 1) TR[k] = 3;
+      } else TR[k] = 3;
+    }
+  }
   // 機場：東南跑道與停機坪（東西向長方形）
-  for (let x = Math.round(45 * MF); x < Math.round(60 * MF); x++)
-    for (let y = Math.round(45 * MF); y < Math.round(55 * MF); y++) TR[K(x, y)] = 4;
+  for (let x = APX; x < APX + APW; x++) for (let y = APY; y < APY + APH; y++) TR[K(x, y)] = 4;
   // 郊區：市區外圍零星農地（以 4×4 區塊決定，成片）
   for (let x = 0; x < CITY; x++)
     for (let y = 0; y < CITY; y++) {
       const k = K(x, y);
       if (!isSub(x, y) || TR[k]) continue;
-      const b = (Math.sin((x >> 2) * 12.9898 + (y >> 2) * 78.233) * 43758.5453) % 1;
-      if (Math.abs(b) < 0.3) TR[k] = 5;
+      // 越往外圍農地越多，邊界用平滑起伏，不切成方塊
+      const e = Math.max(x - SUBX, y - SUBY) / 26,
+        b = Math.sin(x / 3.3 + 1.7 * Math.sin(y / 6.1)) + Math.sin(y / 2.9 + 1.3 * Math.sin(x / 5.3));
+      if (b > 1.45 - 0.75 * e) TR[k] = 5;
     }
+  for (let x = 0; x < CITY; x++) for (let y = 0; y < CITY; y++) if (inIsle(x, y) && TR[K(x, y)] === 5) TR[K(x, y)] = 0;
   const set = (x, y, c) => {
     if (x < 0 || y < 0 || x >= N || y >= N) return;
     const k = K(x, y);
-    if (TR[k] === 1) return; // 水域不鋪路
+    if (TR[k] === 1 || inHold(x, y)) return; // 水域與大型設施保留地不鋪路
     RD[k] = TR[k] === 2 ? 5 : c;
   }; // 山林一律降為產業道路
   // 山林裡只保留少數棋盤道路（每 4 條留 1 條），其餘不鋪
   // 郊區街廓較大：次要道路只留每 4 條 1 條；山林裡不鋪棋盤道路（另以幾條蜿蜒道路進山）
-  const keep = (i, x, y) => TR[K(x, y)] !== 2 && (!isSub(x, y) || i % 2 === 1 || i % 4 === 0);
+  const keep = (i, x, y) =>
+    (i % 2 === 1 || zoneAt(x, y) < 0) && TR[K(x, y)] !== 2 && (!isSub(x, y) || i % 2 === 1 || i % 4 === 0);
   for (let i = 0; i < RC.length; i++)
     for (let y = 0; y < CITY; y++) if (keep(i, RC[i], y)) set(RC[i], y, i % 2 ? 3 : 2);
   for (let i = 0; i < RR.length; i++)
     for (let x = 0; x < CITY; x++) if (keep(i, x, RR[i])) set(x, RR[i], i % 2 ? 3 : 2);
   hillCover();
+  for (let x = 0; x < CITY; x++)
+    for (let y = 0; y < CITY; y++) {
+      const k = K(x, y);
+      if (zoneAt(x, y) >= 0 && TR[k] !== 1 && TR[k] !== 4) {
+        TR[k] = 7;
+        HILL[k] = 0;
+        if (RD[k] === 5) RD[k] = 2;
+      }
+    }
+  for (const [x0, y0, w, h, ring] of HOLDS) {
+    if (y0 < 0) continue;
+    for (let x = Math.max(0, x0); x < x0 + w; x++)
+      for (let y = y0; y < y0 + h; y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 0;
+    if (ring)
+      for (let x = x0 - 1; x <= x0 + w; x++)
+        for (let y = y0 - 1; y <= y0 + h; y++)
+          if (x >= 0 && !inHold(x, y) && TR[K(x, y)] !== 1) RD[K(x, y)] = RD[K(x, y)] || 2;
+  }
+  // 鳳岡山：陸軍官校右邊的小山（保留地整平之後才堆）
+  {
+    const [hx, hy, hw, hh] = HOLD.fghill;
+    for (let i = 0; i < hw; i++) for (let j = 0; j < hh; j++) if (fgHillAt(i, j)) TR[K(hx + i, hy + j)] = 2;
+    for (let i = 0; i < hw; i++) RD[K(hx + i, hy + hh)] = RD[K(hx + i, hy + hh)] || 2; // 南側山腳的路，接上官校的環路
+  }
   // 機場：場內不鋪路，外圍一圈環場道路，西側航廈有連外道路
   {
-    const ax0 = Math.round(45 * MF),
-      ax1 = Math.round(60 * MF) - 1,
-      ay0 = Math.round(45 * MF),
-      ay1 = Math.round(55 * MF) - 1;
+    const ax0 = APX,
+      ax1 = APX + APW - 1,
+      ay0 = APY,
+      ay1 = APY + APH - 1;
     AP = { x0: ax0, x1: ax1, y0: ay0, y1: ay1 };
     for (let x = ax0; x <= ax1; x++) for (let y = ay0; y <= ay1; y++) RD[K(x, y)] = 0;
     for (let x = ax0 - 1; x <= ax1 + 1; x++)
@@ -374,6 +395,9 @@ function build() {
     airportLayout();
   }
   // 橋樑：部分幹道跨河；只跨窄水道（連續水面 5 格以內、兩岸都是陸地），不往海裡鋪
+  const ISL = new Set();
+  for (let x = 0; x < CITY; x++)
+    for (let y = 0; y < CITY; y++) if (inIsle(x, y) || (inMid(x, y) && y < 58 * MF)) ISL.add(K(x, y));
   const bridge = (cells) => {
     let i = 0;
     while (i < cells.length) {
@@ -383,7 +407,9 @@ function build() {
       }
       let j = i;
       while (j < cells.length && TR[cells[j]] === 1) j++;
-      if (i > 0 && j < cells.length && j - i <= 5) for (let q = i; q < j; q++) RD[cells[q]] = 6;
+      const isl = (k) => ISL.has(k);
+      if (i > 0 && j < cells.length && j - i <= 8 && !isl(cells[i - 1]) && !isl(cells[j]))
+        for (let q = i; q < j; q++) RD[cells[q]] = 6;
       i = j;
     }
   };
@@ -393,50 +419,91 @@ function build() {
     for (let x = 0; x < CITY; x++) a.push(K(x, y));
     bridge(a);
   }
-  for (let i2 = 2; i2 < RC.length; i2 += 3) {
+  for (let i2 = 3; i2 < RC.length; i2 += 2) {
     const x = RC[i2],
       a = [];
     for (let y = 0; y < CITY; y++) a.push(K(x, y));
     bridge(a);
   }
+  sprawl();
+  // 旗洲主街、中島港區道路：縱貫全島
+  for (const [ln, a, b] of /** @type {[number[][], number, number][]} */ ([
+    [CO_ISL, 36.6, 73.6],
+    [CO_MID, 48.6, 62],
+  ])) {
+    const y0 = Math.round(a * MF),
+      y1 = Math.round(b * MF);
+    let p = Math.round(coLerp(ln, y0));
+    for (let y = y0; y <= y1; y++) {
+      const c = Math.round(coLerp(ln, y));
+      for (let u = p; ; u += Math.sign(c - u)) {
+        if (TR[K(u, y)] !== 1) RD[K(u, y)] = 3;
+        if (u === c) break;
+      }
+      p = c;
+    }
+  }
+  // 過港隧道：旗洲南端到本島碼頭，唯一的陸路
+  {
+    const y = Math.round(70.5 * MF);
+    let x = Math.round(coLerp(CO_ISL, y));
+    while (TR[K(x, y)] !== 1) RD[K(x++, y)] = 3;
+    for (; TR[K(x, y)] === 1; x++) {
+      RD[K(x, y)] = 6;
+      TUN.push([x, y]);
+    }
+    for (let i = 0; i < 7; i++) RD[K(x + i, y)] = 3;
+    rroad([x + 6, y], cityEntry(Math.round(19 * MF), CITY - 1), 3, 0.1, RGK.CNTY, '過港路');
+    // 外港：碼頭主路、沿海往發電廠再到林港
+    const py = Math.round(78.6 * MF),
+      e = [Math.round(16 * MF), py],
+      pw = [HOLD.power[0] + HOLD.power[2], HOLD.power[1] - 1];
+    for (let i = Math.round(9.6 * MF); i <= e[0]; i++) if (TR[K(i, py)] !== 1) RD[K(i, py)] = 2;
+    rroad([x + 6, y], e, 3, 0.05, RGK.CNTY, '外港路');
+    rroad(e, pw, 3, 0.05, RGK.CNTY, '外港路');
+    rroad(pw, [Z(44), Z(133)], 2, 0.1, RGK.TWN, '沿海路');
+  }
   // 國道：南北 + 東西，交會處互通
-  FX = Math.round(41 * MF);
-  FY = RR[Math.round(9 * MF)] + 2;
-  // 國道一號止於市區南緣；國道十號向東延伸到旗峰。市區內高架（地面道路從橋下通過），郊區與鄉間為平面（交叉道路走地下道）
-  const c1 = [],
-    c10 = [];
-  for (let y = 0; y < CITY; y++) {
-    layHW(FX, y, RGK.HWE);
-    c1.push([FX, y]);
-  }
+  const yEnd = RR.reduce((b, v) => (Math.abs(v - 52.5 * MF) < Math.abs(b - 52.5 * MF) ? v : b), RR[0]);
+  const c1 = layBend(HW1, 0, yEnd, true, RGK.HWE);
   FYE = RTOWN[0].c[0] - 3;
-  for (let x = 0; x <= FYE; x++) {
-    if (x === FX) continue;
-    layHW(x, FY, inCity(x, FY) && !isSub(x, FY) ? RGK.HWE : RGK.HWG);
-    c10.push([x, FY]);
-  }
+  const c10 = layBend(HW10, Math.round(10 * MF), FYE, false, (x, y) =>
+    inCity(x, y) && !isSub(x, y) ? RGK.HWE : RGK.HWG,
+  );
+  FY = bend(HW10, FYE);
   RD[K(FYE, FY)] = 7;
   HWL[K(FYE, FY)] = 0;
   ROUTES.push({ n: '國1', g: RGK.HWE, cells: c1 }, { n: '國10', g: RGK.HWE, cells: c10 });
-  const rampY = [1, 4, 7, 12, 15, 18].map((i) => RR[Math.min(RR.length - 2, Math.round(i * MF))]),
-    rampX = [2, 5, 9, 13, 16].map((i) => RC[Math.min(RC.length - 2, Math.round(i * MF))]);
-  const ramp = (x, y) => {
+  const ramp = (x, y, vert) => {
     const k = K(x, y);
+    if (TR[k] === 1) return;
     RD[k] = 7;
     HWL[k] = 0;
+    for (const d of [-1, 1]) {
+      const q = vert ? K(x + d, y) : K(x, y + d);
+      if (!RD[q] && TR[q] !== 1) RD[q] = 2;
+    }
   };
-  for (const y of rampY) {
-    ramp(FX, y);
-    if (!RD[K(FX - 1, y)]) RD[K(FX - 1, y)] = 2;
-    if (!RD[K(FX + 1, y)]) RD[K(FX + 1, y)] = 2;
+  const flat = (L, pts, u) =>
+    L.filter((v) => bendFlat(pts, v)).reduce((b, v) => (Math.abs(v - u * MF) < Math.abs(b - u * MF) ? v : b), -999);
+  for (const u of [3, 11, 28, 35, 42, 47]) {
+    const y = flat(RR, HW1, u);
+    if (y >= 0 && y < yEnd) ramp(bend(HW1, y), y, true);
   }
-  for (const x of rampX) {
-    if (TR[K(x, FY)] === 1) continue;
-    ramp(x, FY);
-    if (!RD[K(x, FY - 1)]) RD[K(x, FY - 1)] = 2;
-    if (!RD[K(x, FY + 1)]) RD[K(x, FY + 1)] = 2;
+  ramp(bend(HW1, yEnd), yEnd, true);
+  for (const u of [10.5, 17, 31, 48, 59]) {
+    const x = flat(RC, HW10, u);
+    if (x >= 10 * MF) ramp(x, bend(HW10, x), false);
   }
-  ramp(FX, FY); // 國一與國十系統交流道
+  // 國一與國十系統交流道
+  {
+    const s1 = new Set(c1.map((q) => K(q[0], q[1]))),
+      q = c10.find((c) => s1.has(K(c[0], c[1])));
+    if (q) {
+      RD[K(q[0], q[1])] = 7;
+      HWL[K(q[0], q[1])] = 0;
+    }
+  }
   // 山區道路改在 ruralRoads() 以成本路徑鋪設（少數幾條，連到聚落或幹道，不留死路）
   // 巷弄
   for (let i = 0; i < 150; i++) {
@@ -451,7 +518,16 @@ function build() {
       const x = hz ? v : b,
         y = hz ? b : v,
         kk = K(x, y);
-      if (TR[kk] === 1 || RD[kk] === 4 || RD[kk] === 7 || HG[kk] || (isSub(x, y) && rng() < 0.75)) break;
+      if (
+        TR[kk] === 1 ||
+        TR[kk] === 7 ||
+        inHold(x, y) ||
+        RD[kk] === 4 ||
+        RD[kk] === 7 ||
+        HG[kk] ||
+        (isSub(x, y) && rng() < 0.75)
+      )
+        break;
       if (!RD[kk]) RD[kk] = TR[kk] === 2 ? 5 : 1;
     }
   }
@@ -466,7 +542,7 @@ function build() {
         yy = hz ? y : y + k2;
       if (xx > N - 2 || yy > N - 2) break;
       const kk = K(xx, yy);
-      if (TR[kk] === 1 || RD[kk] === 4 || RD[kk] === 7 || HG[kk]) break;
+      if (TR[kk] === 1 || inHold(xx, yy) || RD[kk] === 4 || RD[kk] === 7 || HG[kk]) break;
       if (!RD[kk]) RD[kk] = 1;
     }
   }
@@ -474,9 +550,22 @@ function build() {
   for (let x = Math.round(30 * MF); x < Math.round(42 * MF); x++)
     for (let y = Math.round(50 * MF); y < Math.round(58 * MF); y++) {
       const kk = K(x, y);
-      if (RD[kk] === 1 || (RD[kk] === 2 && rng() < 0.35)) RD[kk] = 0;
+      if (TR[kk] !== 4 && (RD[kk] === 1 || (RD[kk] === 2 && rng() < 0.35))) RD[kk] = 0;
     }
   ruralRoads();
+  // 鼓嶺山登山路：山腳兩頭各接市區道路，中間繞過山腰
+  {
+    const P = [
+      [9.5, 25],
+      [5.6, 25.5],
+      [4, 29.5],
+      [6, 34],
+      [10, 35.5],
+    ].map((q) => [Math.round(q[0] * MF), Math.round(q[1] * MF)]);
+    P[0] = cityEntry(P[0][0], P[0][1]);
+    P[4] = cityEntry(P[4][0], P[4][1]);
+    for (let i = 0; i < 4; i++) for (const q of routeAStar(P[i], P[i + 1], 5, RGK.IND)) rset(q[0], q[1], 5, RGK.IND);
+  }
   pruneIslands();
   // 分隊與醫院
   SPOT = SNAME.map((n, i) => ({
@@ -495,9 +584,16 @@ function build() {
   }));
   HOSP = HNAME.map((n, i) => {
     // 醫院量體夾在兩條棋盤道路之間，不壓到下一條路
-    const ci = Math.min(RC.length - 2, HIDX[i][0]),
-      ri = Math.min(RR.length - 2, HIDX[i][1]),
-      px = RC[ci] + 1,
+    let ci = Math.min(RC.length - 2, HIDX[i][0]);
+    const ri = Math.min(RR.length - 2, HIDX[i][1]);
+    const wetB = (c) => {
+      for (let x = RC[c]; x <= RC[c + 1]; x++)
+        for (let y = RR[ri]; y <= RR[ri + 1]; y++)
+          if (TR[K(x, y)] === 1 || TR[K(x, y)] === 4 || HG[K(x, y)] || held(x, y)) return true;
+      return false;
+    };
+    while (wetB(ci) && ci < RC.length - 3) ci++;
+    const px = RC[ci] + 1,
       py = RR[ri] + 1,
       w = Math.max(1, Math.min(HSIZE[i][0], RC[ci + 1] - px)),
       h2 = Math.max(1, Math.min(HSIZE[i][1], RR[ri + 1] - py)),
@@ -506,6 +602,7 @@ function build() {
       for (let b = 0; b < h2; b++) if (px + a < N - 1 && py + b < N - 1) cells.push([px + a, py + b]);
     return { n, p: [px, py], w, h: h2, cells };
   });
+  for (const h of HNEAR) hospPlace(h);
   spreadStations();
   // 成德分隊（局本部）：廳舍較大，佔 2 格（分隊車庫＋局本部辦公大樓），第二格取相鄰、非道路的陸地
   {
@@ -531,7 +628,7 @@ function build() {
   const places = SPOT.filter((s) => s.p).concat(HOSP);
   const prot = new Uint8Array(N * N);
   for (const s of places) {
-    if (!s.cells && TR[K(s.p[0], s.p[1])] === 1) s.p[0] += 2;
+    if (!s.cells) while (TR[K(s.p[0], s.p[1])] === 1 || HG[K(s.p[0], s.p[1])]) s.p[0] += 1;
     const list = s.cells || [s.p];
     for (const q of list) {
       const k = K(q[0], q[1]);

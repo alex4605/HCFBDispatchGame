@@ -150,12 +150,7 @@ function tacScAdj(a, b, door, wall, L) {
   return false;
 }
 function tacVehGasLay(T, K, L, add, room, cuts, R) {
-  const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
-  const lanes = (x0, x1, y0, y1, o) => {
-    if (x1 - x0 < 0.05) return;
-    const hs = cuts(x0, x1, 1, 1.6);
-    for (let i = 0; i < hs.length - 1; i++) lane(hs[i], y0, hs[i + 1] - hs[i], y1 - y0, o);
-  };
+  const { lanes } = tacLayKit(L, add, room, cuts);
   const pk = (a) => a[Math.floor(R() * a.length)];
   if (T.yard === 'pit') {
     // 侷限空間：工區旁人孔／路中人孔／化糞池（污水池），下方只能經人孔進出

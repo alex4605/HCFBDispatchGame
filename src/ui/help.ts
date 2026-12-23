@@ -21,6 +21,7 @@ import {
 } from '../core/sfx';
 import { chatSay } from '../core/chatter';
 import { uiDensityGet, uiDensityToggle } from './density';
+import { escHtml, evTargetEl } from './dom';
 import { getUiHost } from './host';
 
 /** 作者贊助頁 */
@@ -32,22 +33,6 @@ let closePaletteHook: (() => void) | null = null;
 
 export function registerPaletteCloseHook(fn: () => void): void {
   closePaletteHook = fn;
-}
-
-function escHtml(s: unknown): string {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function evTargetEl(e: Event): Element | null {
-  const t = e.target;
-  if (!t) return null;
-  if (typeof Element !== 'undefined' && t instanceof Element) return t;
-  const maybeNode = t as { parentElement?: Element | null };
-  return maybeNode.parentElement ?? null;
 }
 
 export function getHelpOn(): boolean {

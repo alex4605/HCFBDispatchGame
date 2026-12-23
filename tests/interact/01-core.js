@@ -56,7 +56,7 @@ const lightChk = sb.run(`(() => {
     S.nst === NST0 && pu.length === 8 && pu.every((x) => x.lim === 'port' && !hrCounted(x)) &&
     limOK(pu[0], ['11'], null, pInc) && !limOK(pu[0], ['11'], { lim: 'port' }, cInc) &&
     !send(cInc, pu[0], null) && hrWant(SNAME.indexOf('港務一')) === 0 &&
-    mig.v === 2 && mig.s.nst === 22 && mig.s.tp.length === 53 && mig.s.tp[14] === 0 && mig.s.hr.st.length === 22 &&
+    mig.v === SAVE_VER && mig.s.nst === 22 && mig.s.tp.length === 53 && mig.s.tp[14] === 0 && mig.s.hr.st.length === 22 &&
     mig.s.hr.pipe[0].si === 17 && mig.s.hr.pipe[0].to === 3 && mig.units[0].si === 13 && mig.units[1].si === 16;
   // 名冊移撥：待命車輛改隸其他分隊、呼號重編；特殊編制與出勤中車輛不可移撥
   const mvU = S.units.find((x) => SPOT[x.si].n === '前津' && x.code === '11' && x.st === 'idle');
@@ -523,14 +523,14 @@ const histCheck = sb.run(`(() => {
   const routesOk = m0.validFireIn && m0.validIn && m0.validOut;
 
   // 切換救護車進場模式（集結區／直達）
-  tacHistSetAmbMode(inc, 'direct', true);
+  tacHistSetAmbMode(inc, 'direct');
   const ambDirect = H.routes.ambMode === 'direct';
-  tacHistSetAmbMode(inc, 'stage', true);
+  tacHistSetAmbMode(inc, 'stage');
 
   // 申請交通隊／保大／義交增援並推演到場 + 自動派交管哨
   const capBefore = tacHistTrafficCaps(inc);
-  const reqT = tacHistReqPolSup(inc, 'traffic', true);
-  const reqY = tacHistReqPolSup(inc, 'yijiao', true);
+  const reqT = tacHistReqPolSup(inc, 'traffic');
+  const reqY = tacHistReqPolSup(inc, 'yijiao');
   // 同時送入 3 名傷患至二次檢傷口（H.med.intake）
   const B0 = tacHistBoards(inc)[0];
   tacHistMedPush(inc, B0, { sev: 'yellow', hp: 0.72, cont: 0 });
@@ -544,22 +544,22 @@ const histCheck = sb.run(`(() => {
   // 驗證二次檢傷完成進入 H.med.queue、批次登錄、同車併載配對與順位調整
   const qList = H.med.queue;
   const triagedOk = qList.length >= 3;
-  tacHistMedRegAll(inc, true);
+  tacHistMedRegAll(inc);
   const py = qList.find(x => x.sev === 'yellow') || qList[0];
   const pg = qList.find(x => x.id !== py.id && x.sev !== 'red') || qList[1];
   const pr = qList.find(x => x.id !== py.id && x.id !== pg.id) || qList[2];
-  tacHistMedTogglePair(inc, py.id, true);
-  tacHistMedTogglePair(inc, pg.id, true);
+  tacHistMedTogglePair(inc, py.id);
+  tacHistMedTogglePair(inc, pg.id);
   const pairedOk = Boolean(py && pg && py.pairId > 0 && py.pairId === pg.pairId);
   const sortedBefore = qList.slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || (a.order || a.id) - (b.order || b.id));
   const lastP = sortedBefore[sortedBefore.length - 1];
   const ordBefore = lastP.order;
-  const movedRet = tacHistMedMoveOrder(inc, lastP.id, -1, true);
+  const movedRet = tacHistMedMoveOrder(inc, lastP.id, -1);
   const orderMovedOk = movedRet && lastP.order < ordBefore;
 
   // 家屬等候區與降落場空運補給操作
-  tacHistFamilyProcess(inc, true);
-  tacHistLzCall(inc, 'supply', true);
+  tacHistFamilyProcess(inc);
+  tacHistLzCall(inc, 'supply');
 
   // 測試總覽畫布繪製無錯
   const g = document.getElementById('tcv').getContext('2d');

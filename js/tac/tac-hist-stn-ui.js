@@ -456,18 +456,7 @@ function tacHistStnSideHTML(inc) {
         ' ' +
         esc(u.cs) +
         '</b></div><div class="th-ubtns">' +
-        Bs.map(
-          (B, i) =>
-            '<button data-thsend="' +
-            u.id +
-            ':' +
-            i +
-            '"' +
-            (B.done ? ' disabled' : '') +
-            '>→ ' +
-            esc(tacHistSecShort(inc, B, i)) +
-            '</button>',
-        ).join('') +
+        tacHistSendBtns(inc, Bs, u) +
         '</div></div>';
     }
     h += tacHistVolPanelHTML(inc);

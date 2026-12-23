@@ -12,7 +12,7 @@ const EMS_DC_BASE = 18;
 const EMS_DC_PER = 0.9;
 
 function emsDcEnsure() {
-  if (!S.emsDc || typeof S.emsDc !== 'object') S.emsDc = { busy: {}, msu: 0, n: 0, nMsu: 0 };
+  if (!S.emsDc || typeof S.emsDc !== 'object') S.emsDc = { busy: {}, msu: 0, n: 0 };
   return S.emsDc;
 }
 
@@ -141,7 +141,6 @@ function emsDcTick(inc, dt) {
         h = HOSP[hi],
         hp = h.p || [h.x, h.y];
       D.msu = inc.id;
-      D.nMsu++;
       inc.msu = DOC_ST.going;
       inc.msuT = EMS_DC_BASE + Math.hypot(hp[0] - inc.x, hp[1] - inc.y) * EMS_DC_PER;
       radio(

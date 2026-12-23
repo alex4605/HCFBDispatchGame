@@ -37,7 +37,7 @@ export function uiDensityGet(): UiDensity {
   return currentDensity;
 }
 
-export function uiDensitySet(mode: UiDensity, silent = false): UiDensity {
+export function uiDensitySet(mode: UiDensity): UiDensity {
   const next: UiDensity = mode === 'compact' ? 'compact' : 'comfortable';
   currentDensity = next;
   applyDensityToDom(next);
@@ -48,14 +48,12 @@ export function uiDensitySet(mode: UiDensity, silent = false): UiDensity {
   } catch {
     // 忽略儲存空間寫入失敗
   }
-  if (!silent) {
-    uiToast(
-      '介面密度已切換',
-      next === 'compact' ? '已啟用緊湊模式（適合多案件高資訊密度作業）' : '已恢復標準模式',
-      'info',
-      2400,
-    );
-  }
+  uiToast(
+    '介面密度已切換',
+    next === 'compact' ? '已啟用緊湊模式（適合多案件高資訊密度作業）' : '已恢復標準模式',
+    'info',
+    2400,
+  );
   return currentDensity;
 }
 

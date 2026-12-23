@@ -9,10 +9,10 @@ const tacRtfNear = (B, o, f, c) => o.f === f && (o.c === c || B.L.N[o.c].nb.incl
 const tacRtfPos = (B, o) => (o.vgx !== undefined ? [o.vgx, o.vgy] : tacRtfCellPt(B, o.c));
 const tacRtfObscured = (R, f, c) => R.smokes.some((sm) => sm.f === f && sm.c === c);
 // 警組沿最短路徑前進一格（依編組速度節奏）；回傳是否移動
-function tacRtfWalk(B, p, f, c, dt, mul) {
+function tacRtfWalk(B, p, f, c, dt) {
   p.mt -= dt;
   if (p.mt > 0) return false;
-  const spd = (TAC_POL_TIER[p.tier] || TAC_POL_TIER.patrol).spd * (mul || 1);
+  const spd = (TAC_POL_TIER[p.tier] || TAC_POL_TIER.patrol).spd;
   // 有煙時避開煙熱；樓梯被路障擋住時改走外牆梯子（tac-rtf-hazard.js）
   const pt = tacRtfPolPath(B, p.f, p.c, f, c);
   if (!pt.length) {

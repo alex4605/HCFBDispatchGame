@@ -9,7 +9,7 @@ const { check, createAppSandbox } = require('./harness');
 const emsPhase2Check = (() => {
   const s2 = createAppSandbox({ seed: 37 });
   return s2.run(`(() => {
-    // 1) EMOC 急診監控：7 家醫院（含精神專科）、重度 2 急救室、中度/一般 1 急救室、即時後送連動且零 rng 消耗
+    // 1) EMOC 急診監控：15 家醫院（含精神專科）、重度 2 急救室、中度/一般 1 急救室、即時後送連動且零 rng 消耗
     const rngBefore = RNG_ST;
     const snap0 = emocSnapshot();
     const heavyOk = snap0.hospitals
@@ -33,7 +33,7 @@ const emsPhase2Check = (() => {
     const snap1 = emocSnapshot();
     const h0 = snap1.hospitals[0];
     const emocOk =
-      snap0.hospitals.length === HNAME.length && HNAME.length === 7 &&
+      snap0.hospitals.length === HOSP.length && HOSP.length === 15 &&
       (() => {
         // 勝旋醫院（精神專科）只收非危急精神個案；危急或一般個案改送綜合醫院
         const P = HOSP.find((h) => HPSY.has(h.n));
@@ -47,7 +47,7 @@ const emsPhase2Check = (() => {
       })() &&
       heavyOk &&
       nonHeavyOk &&
-      snap0.heavyResusCap === 6 &&
+      snap0.heavyResusCap === 8 &&
       h0.inbound >= 1 &&
       h0.inboundCrit >= 1 &&
       h0.resusUsed >= 1 &&
@@ -330,7 +330,7 @@ const emsPhase2Check = (() => {
     u0.inc = dcInc.id;
     P3.unlocked.doctor_car = 2;
     const dcSave = S.emsDc;
-    S.emsDc = { busy: {}, msu: 0, n: 0, nMsu: 0 };
+    S.emsDc = { busy: {}, msu: 0, n: 0 };
     emsDcTick(dcInc, 0.1);
     const reqOk = dcInc.dc === 1 && dcInc.dcT > 0 && Object.values(S.emsDc.busy).includes(dcInc.id);
     emsDcTick(dcInc, 999);

@@ -64,7 +64,6 @@ export function opSdayInfo(): OpSdayInfo | null {
       lv: cur.lv || 0,
       name: nm,
       prep: cur.prep || {},
-      remSec: 0,
       approach: 1,
       elapsedSec,
     };
@@ -87,7 +86,6 @@ export function opSdayInfo(): OpSdayInfo | null {
       lv,
       name: nm,
       prep: sc.prep || {},
-      remSec,
       approach,
       elapsedSec: 0,
     };
@@ -216,7 +214,7 @@ export function opVolStrength(): OpVolStrength {
   let tier: 0 | 1 | 2 = 0;
   if (specTot >= 7 || (avgRel >= 76 && avgProf >= 68) || baseBuilt || activeVolUnits >= 2) tier = 2;
   else if (specTot >= 4 || (avgRel >= 66 && avgProf >= 58) || activeVolUnits > 0) tier = 1;
-  return { tier, specTot, avgRel, avgProf, activeVolUnits };
+  return { tier };
 }
 
 /** 統計同時處於後送／醫院端救護車數量，反映急診壅塞與救護負荷 */

@@ -121,12 +121,12 @@ function tenderState(inc, u) {
   if (u.st === 'go') return u.rtn ? '滿載返回' : '前往現場';
   return ST[u.st] ? ST[u.st][0] : u.st;
 }
-function tenderHTML(inc, cls) {
+function tenderHTML(inc) {
   if (!tenderOn(inc)) return '';
   const T = inc.dk || { v: 0, cap: DK_CAP, on: 0 },
     us = tenderUnits(inc),
     rate = Math.round(tenderRate(inc));
-  const row = (a, b) => '<div class="' + (cls || 'row') + '"><span>' + a + '</span><span>' + b + '</span></div>';
+  const row = (a, b) => '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>';
   let h = row(
     '循環送水',
     '<span title="補水點（最近的消防栓）距離 ' +

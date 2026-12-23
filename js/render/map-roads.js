@@ -167,13 +167,12 @@ function roadStraight(x, y, ds, c, hwd, own) {
   }
 }
 function roadPass(c, x0, x1, y0, y1) {
-  const hd = []; // 每格的高速公路連線方向
   const buck = {};
   const seams = []; // 平行並排道路的接縫（只記 +x、+y 方向，避免重複）
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
       const k = K(x, y);
-      if (surf(k)) {
+      if (surf(k) && !TUNS.has(k)) {
         const ds = roadLinks(x, y);
         for (const i of [0, 2]) if (medRaw(x, y, i) && medParallel(x, y, i)) seams.push([x, y, i]);
         // 轉角的對角格也是道路時（兩條平行路相鄰）不斜切
@@ -196,18 +195,6 @@ function roadPass(c, x0, x1, y0, y1) {
         }
         const g = RD[k] === 7 ? RGK.RAMP : RG[k] || RGK.CITY;
         (buck[g] = buck[g] || []).push([x, y, k, ds]);
-      }
-      if (isHW(k)) {
-        const ds = [];
-        for (let i = 0; i < 4; i++) {
-          const a = x + DIR[i][0],
-            b = y + DIR[i][1];
-          if (a < 0 || b < 0 || a >= N || b >= N) continue;
-          const nk = K(a, b);
-          const fam = (g) => (g === RGK.EXP ? 2 : g ? 1 : 0); // 國道（高架、平面）同一族，快速道路另一族
-          if (isHW(nk) && (fam(HG[nk]) === fam(HG[k]) || RD[k] === 7 || RD[nk] === 7)) ds.push(i);
-        }
-        hd.push([x, y, k, ds]);
       }
     }
   ctx.lineCap = 'butt';
@@ -320,7 +307,7 @@ function roadPass(c, x0, x1, y0, y1) {
       const L = buck[g];
       if (!L) continue;
       for (const [x, y, k, ds] of L) {
-        if (RD[k] !== 6 || HWL[k]) continue;
+        if (RD[k] !== 6 || HWL[k] || TUNS.has(k)) continue;
         const s = sty(k),
           w = (c * s.w) / 2 + c * 0.04;
         ctx.fillStyle = 'rgba(200,196,184,.55)';
@@ -595,60 +582,7 @@ function roadPass(c, x0, x1, y0, y1) {
       }
     }
   }
-  // 高速公路：先畫平面段，再畫高架（含陰影）
-  ctx.lineCap = 'butt';
-  const hsty = (g) =>
-    g === RGK.EXP
-      ? { w: 0.74, col: '#5d5a66' }
-      : g === RGK.HWG
-        ? { w: 0.86, col: '#615a4b' }
-        : { w: 0.88, col: '#6b6454' };
-  for (const pass of [0, 1]) {
-    for (const [x, y, k, ds] of hd) {
-      const g = HG[k] || RGK.HWE,
-        el = g !== RGK.HWG;
-      if ((pass === 1) !== el) continue;
-      const s = hsty(g);
-      if (el && c >= 6) {
-        ctx.strokeStyle = 'rgba(0,0,0,.35)';
-        ctx.lineWidth = c * s.w;
-        ctx.save();
-        ctx.translate(c * 0.14, c * 0.16);
-        roadSeg(x * c, y * c, c, ds, 1);
-        ctx.restore();
-      }
-      ctx.strokeStyle = s.col;
-      ctx.lineWidth = Math.max(1.6, c * s.w);
-      roadSeg(x * c, y * c, c, ds, 1);
-    }
-    if (c >= 16)
-      for (const [x, y, k, ds] of hd) {
-        const g = HG[k] || RGK.HWE,
-          el = g !== RGK.HWG;
-        if ((pass === 1) !== el || ds.length > 2) continue;
-        const s = hsty(g);
-        ctx.strokeStyle = 'rgba(235,232,220,.45)';
-        ctx.lineWidth = Math.max(1, c * 0.02);
-        ctx.setLineDash([c * 0.2, c * 0.14]);
-        for (const o of [-0.17, 0.17]) {
-          ctx.save();
-          const hz = ds.some((d) => DIR[d][0]);
-          ctx.translate(hz ? 0 : o * c * s.w, hz ? o * c * s.w : 0);
-          roadSeg(x * c, y * c, c, ds);
-          ctx.restore();
-        }
-        ctx.setLineDash([]);
-        ctx.strokeStyle = el ? 'rgba(210,206,190,.5)' : 'rgba(140,170,110,.55)';
-        ctx.lineWidth = Math.max(1, c * 0.03);
-        for (const o of [-0.46, 0.46]) {
-          ctx.save();
-          const hz = ds.some((d) => DIR[d][0]);
-          ctx.translate(hz ? 0 : o * c * s.w, hz ? o * c * s.w : 0);
-          roadSeg(x * c, y * c, c, ds);
-          ctx.restore();
-        }
-      }
-  }
+  hwPass(c, x0, x1, y0, y1);
   // 地下道：畫在平面國道之上，道路進入國道路面處的出入口（暗色洞口與擋土牆）
   if (c >= 12) {
     const L = buck[RGK.UND] || [];

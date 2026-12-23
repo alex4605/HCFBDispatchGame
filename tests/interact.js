@@ -28,5 +28,7 @@ require('./interact/20-hosp-ward');
 require('./interact/21-hosp-social');
 require('./interact/22-pol-hq');
 require('./interact/23-places');
+require('./interact/24-world-map');
+require('./interact/25-site-art');
 
 summary();

@@ -224,6 +224,8 @@ const hose51 = (() => {
     o.dropped = !!d && q.hl === 0 && d.f >= 0;
     o.noFlow = !q.line;
     // 改回射水：不會憑空冒出水線，要走去接手
+    // 別組都待命、不佔出水口（出水口不夠時，機關員會先關掉地上的水線，那是另一條規則）
+    for (const x of B.sq) if (x !== q) { x.hl = 0; x.line = 0; x.hoseTrail = null; x.task = 'idle'; }
     q.task = 'attack'; q.tf = f; q.tc = c;
     step(0.05);
     o.plan = q.hf ? q.hf.k : '';
@@ -339,7 +341,7 @@ const histPhase53 = (() => {
     o.unknown = sps.filter((s) => s.sv === 0).length;
     const mediaSp = sps.find((s) => s.accepts.includes('media'));
     o.mediaLocked = !!mediaSp && !tacHistCanPlace(inc, 'media', mediaSp).ok;
-    o.baoLocked = !tacHistReqPolSup(inc, 'bao', true);
+    o.baoLocked = !tacHistReqPolSup(inc, 'bao');
     const sp0 = sps.find((s) => s.sv === 0 && s.accepts.includes('icp') && !histSvFail(inc.id, s));
     const run = (sec) => { for (let i = 0; i < sec * 10; i++) tacHistStep(inc, 0.1); };
     o.pend = !!tacHistPlaceStation(inc, 'icp', sp0.id, true) && !!H.want.icp && sp0.sv === 1 && !tacHistSpaceOf(inc, 'icp');

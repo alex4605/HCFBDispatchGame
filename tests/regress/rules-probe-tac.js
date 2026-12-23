@@ -158,7 +158,7 @@ module.exports = () => ({
       B0.st.icp = { u: null, side: 'n', t: S.t, staff: 0 };
       B0.st.treat = { u: null, side: 'n', t: S.t, staff: 0 };
       B0.st.rehab = { u: null, side: 'n', t: S.t, staff: 0 };
-      tacHistAutoUpwind(incH, true);
+      tacHistAutoUpwind(incH);
       const autoUpOk =
         incH.hist.zones.icp === 'n' &&
         incH.hist.zones.treat === 'n' &&
@@ -195,7 +195,7 @@ module.exports = () => ({
       const expBefore = incH.hist.morgue.exposed;
       incH.pol = POL_ST.here;
       const morgOpenOk =
-        tacHistToggleMorgue(incH, true) &&
+        tacHistToggleMorgue(incH) &&
         incH.hist.morgue.open === 1 &&
         incH.hist.morgue.exposed === 0 &&
         incH.hist.morgue.bodies === 2;
@@ -222,10 +222,10 @@ module.exports = () => ({
       const detailHistBtn = detailHTML().includes('進入歷史性案件總指揮');
       sel = prevSel;
       const prevWind = B0.wind.d.slice();
-      const shiftOk = tacHistWindShift(incH, true) && B0.wind.d[0] * prevWind[0] + B0.wind.d[1] * prevWind[1] <= 0.2;
-      tacHistAutoUpwind(incH, true);
-      const pressTrig = tacHistTriggerPress(incH, true) && tacSideHTML(incH).includes('現場聯合記者會');
-      const pressOk = tacHistPressPick(incH, 2, true) && incH.hist.ev.evacBoost === 0.9;
+      const shiftOk = tacHistWindShift(incH) && B0.wind.d[0] * prevWind[0] + B0.wind.d[1] * prevWind[1] <= 0.2;
+      tacHistAutoUpwind(incH);
+      const pressTrig = tacHistTriggerPress(incH) && tacSideHTML(incH).includes('現場聯合記者會');
+      const pressOk = tacHistPressPick(incH, 2) && incH.hist.ev.evacBoost === 0.9;
       B0.mayday = 1;
       tacHistScanEsc(incH);
       const escOk = incH.hist.ev.escSec === 0 && tacSideHTML(incH).includes('分區指揮官求助');
@@ -246,16 +246,16 @@ module.exports = () => ({
       const sentOk =
         tacHistSendFromStage(incH, uNew.id, 1, true) && uNew.tsec === 1 && incH.tacS[1].sq.some((q) => q.u === uNew.id);
       // 從分區 1 調回集結區
-      const recOk = tacHistRecallToStage(incH, uNew.id, true) && uNew.tsec === -1;
+      const recOk = tacHistRecallToStage(incH, uNew.id) && uNew.tsec === -1;
       // Take Over 分區 0，確認分區 0 為 player 而分區 1 仍為 ai
-      tacHistSetCmd(incH, 0, 'player', true);
+      tacHistSetCmd(incH, 0, 'player');
       const takeOk =
         incH.hist.view === 'sec' &&
         tacHistIsPlayerCmd(incH, incH.tacS[0]) === true &&
         tacHistIsPlayerCmd(incH, incH.tacS[1]) === false;
       const banOk = tacSideHTML(incH).includes('玩家親自指揮中');
       // 交回分區 AI
-      tacHistSetCmd(incH, 0, 'ai', true);
+      tacHistSetCmd(incH, 0, 'ai');
       const handBackOk = tacHistIsPlayerCmd(incH, incH.tacS[0]) === false;
       // 關閉戰術畫面時，集結區車輛自動平衡分派
       tacClose('test');

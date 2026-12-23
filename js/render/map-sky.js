@@ -94,6 +94,7 @@ function skyLit() {
         px = x * P,
         py = y * P,
         city = inCity(x, y);
+      if (TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 海底隧道沒有路燈；地標與機場的燈另外畫
       if (RD[k]) {
         const big = RD[k] >= 4;
         if (hsh(k, 50) > (city ? 0.3 : 0.82)) {
@@ -119,6 +120,7 @@ function skyLit() {
         gh.fillRect(px + 1 + (P - 3) * hsh(k, i + 64), py + 1 + (P - 3) * hsh(k, i + 68), w, w);
       }
     }
+  siteLampsFar(gr, P);
   return (SKY_LIT = { road, home, wet });
 }
 

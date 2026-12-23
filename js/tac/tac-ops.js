@@ -125,17 +125,17 @@ function tacStnPick(inc, B, k, auto) {
     const needHz = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)));
     const cleanFree = (q) =>
       !tacIn(q) && !q.down && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'rit') && !tacStnBusy(B, q.u);
+    // 屋外乾淨的支援組（幫浦／排煙／救助）
+    const support = (q) =>
+      (q.ty === 'pump' || q.ty === 'vent' || q.ty === 'resc') &&
+      !q.vol &&
+      !q.sdb &&
+      !q.tcert &&
+      !q.line &&
+      cleanFree(q);
     // 若還有偵檢／止漏需求，優先由屋外乾淨的幫浦／排煙／救助組操作除污站，保留化災／毒化災專責人員執行熱區作業
     if (needHz) {
-      const sup = B.sq.find(
-        (q) =>
-          (q.ty === 'pump' || q.ty === 'vent' || q.ty === 'resc') &&
-          !q.vol &&
-          !q.sdb &&
-          !q.tcert &&
-          !q.line &&
-          cleanFree(q),
-      );
+      const sup = B.sq.find(support);
       if (sup) return { u: sup.u };
     }
     if (!needHz || hzActive.length >= 2) {
@@ -147,15 +147,7 @@ function tacStnPick(inc, B, k, auto) {
         if (u && (!q || cleanFree(q))) return { u: u.id };
       }
     }
-    const sup = B.sq.find(
-      (q) =>
-        (q.ty === 'pump' || q.ty === 'vent' || q.ty === 'resc') &&
-        !q.vol &&
-        !q.sdb &&
-        !q.tcert &&
-        !q.line &&
-        cleanFree(q),
-    );
+    const sup = B.sq.find(support);
     if (sup) return { u: sup.u };
     // 僅當無支援組且非自動 SOP（玩家手動開設）或已無熱區任務時，才讓唯一的化災／環保組顧站
     if (!auto || !needHz) {

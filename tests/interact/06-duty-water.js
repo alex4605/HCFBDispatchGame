@@ -509,7 +509,7 @@ const k9Check39 = (() => {
       tacK9SarOn({ sar: {}, cells: [], sq: [] }, { usar: 1, f: -1, c: 0 });
     // 防爆現場：警方到場後偵爆犬搜索二次爆裂物，約 16 秒完成並回報
     const inc = { id: 99039, pol: 2, polT: 0, tac: 1, log: [], rl: [], u: [] };
-    const B = { eod: { c: 0, found: 1, disarm: 0, disarmed: 0, polCall: 0, warnT: 0 }, cells: [], sq: [], zone: 1, ev: [] };
+    const B = { eod: { c: 0, found: 1, disarm: 0, disarmed: 0, warnT: 0 }, cells: [], sq: [], zone: 1, ev: [] };
     let stepOk = true;
     try {
       for (let i = 0; i < 20; i++) tacComplexStep(inc, B, 1);

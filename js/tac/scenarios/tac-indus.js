@@ -29,8 +29,8 @@ Object.assign(TAC_YFU, { wharf: 0, tankc: 0.3, rackp: 0.2, proc: 1, crane: 0.3, 
 Object.assign(TAC_TASK, { stab: '車輛穩固', extr: '破壞救援', cvl: '戒護水線' });
 EPA_KS.push('majorind');
 // ===== 版面 =====
-// 場區版面共用工具（tac-indus、tac-major）：lane 一段車道、lanes 依長度切成多段車道、row 一整列空間（walled 為有牆的用途）
-function tacLayKit(L, add, room, cuts, walled) {
+// 場區版面共用工具（tac-indus、tac-major、tac-struct、tac-vehgas）：lane 一段車道、lanes 依長度切成多段車道、row 一整列空間（walled 為有牆的用途）
+function tacLayKit(L, add, room, cuts, walled = /^$/) {
   const lane = (gx, gy, gw, gh, o) => add(Object.assign({ ty: 'hall', gx, gy, gw, gh, lane: 1 }, o || {}));
   const lanes = (x0, x1, y0, y1, o) => {
     if (x1 - x0 < 0.05) return;

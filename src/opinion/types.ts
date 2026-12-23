@@ -57,7 +57,6 @@ export interface OpHistEntry {
   rosc: boolean;
   trap: number;
   pio: number;
-  leftRatio: number;
   pen: number;
   rg: number;
   goodClose: boolean;
@@ -122,7 +121,6 @@ export interface OpSdayInfo {
   lv: number;
   name: string;
   prep: Record<string, number | boolean>;
-  remSec: number;
   approach: number;
   elapsedSec: number;
 }
@@ -250,12 +248,10 @@ export interface OpHeadline {
   hospBusyPost?: 1;
   /** 依各醫院急診現況產生 */
   hospPost?: 1;
-  emsAdvPost?: 1;
   newStnPost?: 1;
   followUp?: 1;
   weekly?: 1;
   dispatchIssue?: 1;
-  playerPost?: 1;
 }
 
 export interface OpComment {
@@ -282,7 +278,6 @@ export interface OpComment {
   hospBusyPost?: 1;
   /** 依各醫院急診現況產生 */
   hospPost?: 1;
-  emsAdvPost?: 1;
   busyCrewPost?: 1;
   newStnPost?: 1;
   sdayPost?: 1;
@@ -290,7 +285,6 @@ export interface OpComment {
   sighting?: 1;
   dispatchIssue?: 1;
   weekly?: 1;
-  playerPost?: 1;
   style?: OpPostStyle;
 }
 
@@ -309,10 +303,6 @@ export interface OpUnitLabel {
 
 export interface OpVolStrength {
   tier: 0 | 1 | 2;
-  specTot: number;
-  avgRel: number;
-  avgProf: number;
-  activeVolUnits: number;
 }
 
 export interface OpGameStateLike {

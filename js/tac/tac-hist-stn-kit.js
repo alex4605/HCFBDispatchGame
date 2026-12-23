@@ -124,12 +124,12 @@ function tacHistPanelRect(W, hdrH, botY, pw, ph) {
     h = Math.min(ph, botY - hdrH - 16);
   return { x: W - w - 12, y: hdrH + 10, w, h };
 }
-function tacHistDrawPanelBg(g, P, title, col) {
+function tacHistDrawPanelBg(g, P, title) {
   g.save();
   g.fillStyle = 'rgba(10,16,26,.9)';
   scRR(g, P.x, P.y, P.w, P.h, 10);
   g.fill();
-  g.strokeStyle = col || 'rgba(56,189,248,.5)';
+  g.strokeStyle = 'rgba(56,189,248,.5)';
   g.lineWidth = 1.2;
   g.stroke();
   g.fillStyle = '#7dd3fc';

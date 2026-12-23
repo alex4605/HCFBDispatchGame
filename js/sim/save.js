@@ -3,7 +3,7 @@
 // 每日結算時自動存檔；局本部「秘書室」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
 const SAVE_KEY = 'hcfb.save',
-  SAVE_VER = 2;
+  SAVE_VER = 5;
 // 只屬於當下進行狀態的欄位，不寫入存檔（讀檔後由新局重新產生）
 const SAVE_S_SKIP = new Set([
   'units',
@@ -21,6 +21,7 @@ const SAVE_S_SKIP = new Set([
   'donT',
   'over',
   'seed',
+  'hyd', // 消防栓由種子重建
 ]);
 const SAVE_U_SKIP = new Set([
   'x',
@@ -74,6 +75,7 @@ const SAVE_U_SKIP = new Set([
 // 不屬於本市常備車隊的車輛：跨縣市支援、訓練車、已報廢
 const saveKeepUnit = (u) => !u.ma && !u.trainee && !u.gone && !u.temp;
 
+let saveTs = 0; // 上一次存檔的時間戳：同一毫秒連存兩格也分得出先後
 /** 目前遊戲狀態 → 可 JSON 化的存檔物件 */
 function saveSnapshot() {
   const s = {};
@@ -90,7 +92,9 @@ function saveSnapshot() {
     for (const k in u) if (!SAVE_U_SKIP.has(k)) o[k] = u[k];
     units.push(o);
   }
-  return JSON.parse(JSON.stringify({ v: SAVE_VER, ts: Date.now(), seed: S.seed, uid, s, units }));
+  return JSON.parse(
+    JSON.stringify({ v: SAVE_VER, ts: (saveTs = Math.max(Date.now(), saveTs + 1)), seed: S.seed, uid, s, units }),
+  );
 }
 
 /**
@@ -99,7 +103,73 @@ function saveSnapshot() {
  * @param {any} snap
  */
 function saveMigrate(snap) {
-  if (!snap || typeof snap !== 'object' || snap.v !== 1) return snap;
+  if (!snap || typeof snap !== 'object') return snap;
+  if (snap.v === 1) saveMigrate1(snap);
+  if (snap.v === 2) {
+    // 第 3 版：地圖由 200×200 改為 250×250，讀檔重建地圖後再換算座標（saveRemap）
+    snap.v = 3;
+    snap.remap = 'scale';
+  }
+  if (snap.v === 3) {
+    // 第 4 版：海軍、空軍基地擴大，附近的道路與少數地標跟著移動；座標不變，但要檢查落點還能不能用
+    snap.v = 4;
+    snap.remap = snap.remap || 'fit';
+  }
+  if (snap.v === 4) {
+    // 第 5 版：陸軍官校擴大並緊鄰鳳岡山，同樣只需檢查落點
+    snap.v = 5;
+    snap.remap = snap.remap || 'fit';
+  }
+  return snap;
+}
+/** 舊地圖（200×200，市區 104 格，位移 10,50）的位置換算到新地圖的同一個相對位置 */
+const saveNewXY = (x, y) => [OX + ((x - 10) * CITY) / 104, OY + ((y - 50) * CITY) / 104];
+/**
+ * 舊版存檔：地圖重建後，把存有位置的紀錄搬到新地圖
+ * @param {'scale'|'fit'} how scale：第 2 版的小地圖，座標要換算；fit：第 3、4 版，座標照舊
+ */
+function saveRemap(how) {
+  delete S.brigMap; // 大隊編組依新地圖的分隊位置重算
+  const mv = (o) => {
+    if (how === 'fit') return;
+    [o.x, o.y] = saveNewXY(o.x, o.y).map((v) => Math.max(0, Math.min(N - 1, Math.round(v))));
+  };
+  for (const r of (S.kpi && S.kpi.rec) || []) if (r) mv(r);
+  if (S.fi) for (const l of [S.fi.cases, S.fi.fx]) for (const o of l || []) mv(o);
+  // 列管場所要落在可以蓋房子、旁邊有路的格子；附近找不到就除名
+  if (S.hz && S.hz.sites)
+    S.hz.sites = S.hz.sites.filter((s) => {
+      mv(s);
+      for (let r = 0; r <= 8; r++)
+        for (let a = -r; a <= r; a++)
+          for (let b = -r; b <= r; b++) {
+            const x = s.x + a,
+              y = s.y + b;
+            if (Math.max(Math.abs(a), Math.abs(b)) !== r || x < 1 || y < 1 || x > N - 2 || y > N - 2) continue;
+            const k = K(x, y),
+              e = !RD[k] && (TR[k] === 0 || TR[k] === 3 || TR[k] === 7) && !inFacility(x, y) && nbRoad(x, y);
+            if (!e) continue;
+            Object.assign(s, { x, y, ax: e[0], ay: e[1] });
+            return true;
+          }
+      return false;
+    });
+  // 場所紀錄以「名稱＋位置」為鍵：位置沒變的照舊，同名場所只有一處的接過去，其餘重新開始
+  if (S.ven) {
+    const vs = venues(),
+      keep = (/** @type {Record<string, any>} */ rec) => {
+        const o = {};
+        for (const [k, v] of Object.entries(rec || {})) {
+          const m = vs.filter((q) => q.n === k.replace(/\d+$/, ''));
+          if (how === 'fit' && m.some((q) => venueKey(q) === k)) o[k] = v;
+          else if (m.length === 1) o[venueKey(m[0])] = v;
+        }
+        return o;
+      };
+    S.ven = { log: keep(S.ven.log), insp: how === 'fit' ? keep(S.ven.insp) : {}, q: '' };
+  }
+}
+function saveMigrate1(snap) {
   const AT = 14,
     sh = (si) => (typeof si === 'number' && si >= AT ? si + 2 : si);
   for (const u of snap.units || []) u.si = sh(u.si);
@@ -121,7 +191,6 @@ function saveMigrate(snap) {
   delete s.brigMap; // 大隊編組依新索引重算
   snap.v = 2;
   snap.portAdd = 1;
-  return snap;
 }
 
 /** 檢查存檔格式；回傳錯誤原因，沒問題回傳 '' */
@@ -164,6 +233,7 @@ function saveApply(snap) {
     maxId = Math.max(maxId, u.id);
   }
   for (const k in snap.s) if (!SAVE_S_SKIP.has(k)) S[k] = snap.s[k];
+  if (snap.remap) saveRemap(snap.remap);
   // 舊版存檔沒有港務消防隊：依開局編制補上
   if (snap.portAdd)
     for (const [si, codes] of PORT_ROSTER) if (!S.units.some((u) => u.si === si)) for (const c of codes) addU(si, c);

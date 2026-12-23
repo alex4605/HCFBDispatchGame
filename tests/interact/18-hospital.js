@@ -166,7 +166,7 @@ const pt112 = createAppSandbox({ seed: 21 }).run(`(() => {
   o.route = seen.join() === 'resus,ct,or,icu' && hospPtCur(p) === null;
   S.t = t0;
   // 一般級醫院沒有手術室：在急救室穩定後轉院
-  o.basic = put(A[3], 1, 'trauma', 1).pl.map((x) => x[0]).join() === 'resus' && put(A[3], 5, 'trauma', 1).pl.some((x) => x[0] === 'or');
+  o.basic = put(A[3], EMOC_HOSP_META.findIndex((m) => m.tier === 'basic'), 'trauma', 1).pl.map((x) => x[0]).join() === 'resus' && put(A[3], 5, 'trauma', 1).pl.some((x) => x[0] === 'or');
   // 精神專科：進出都經過門禁中線，且只有一個門
   const u = A[3], E6 = hospLoad(6), P = hospvPlan(E6);
   put(u, 6, 'psy', 0);

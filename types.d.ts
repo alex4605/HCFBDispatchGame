@@ -1391,7 +1391,7 @@ interface GameState {
   /** 歷史性案件結案戰史紀錄（js/tac/tac-hist-ops.js） */
   histLog?: HistLogEntry[];
   /** 緊急救護科預立醫囑科技樹解鎖狀態（js/sim/ems-proto.js） */
-  emsDc?: { busy: Record<string, number>; msu: number; n: number; nMsu: number };
+  emsDc?: { busy: Record<string, number>; msu: number; n: number };
   /** 衛生局保守度：c 0～100、暫停中的醫囑（到期日）、異動紀錄、最近出事日 */
   doh?: { c: number; susp: Record<string, number>; log: Array<{ day: number; d: number; why: string }>; bad: number; next?: number };
   /** 前瞻救護成功紀錄（新聞與感謝函） */
@@ -1434,7 +1434,6 @@ interface Squad {
 // ===== 歷史性案件（js/tac/tac-hist*.js）具體型別定義 =====
 
 /** 歷史性案件戰區站點鍵值 */
-type HistStationKey = 'icp' | 'stage' | 'treat' | 'treat2' | 'rehab' | 'air' | 'family' | 'media' | 'morgue' | 'lz';
 
 /** 歷史性案件總覽分頁 */
 type HistOvTab = 'cmd' | 'site' | 'med' | 'rd';
@@ -1738,16 +1737,12 @@ interface HistEventState {
   dryAny: number;
   downWarnN: number;
   pressGood: number;
-  scenDilT?: number;
-  scenDil?: { id: string; title: string; desc: string; opts: Array<{ k: string; l: string; [key: string]: any }>; [key: string]: any } | null;
-  scenDilUsed?: string[];
   [key: string]: any;
 }
 
 /** 歷史總覽站點拖曳狀態 */
 interface HistDragState {
   stnKey?: string;
-  fromSp?: string | null;
   mx?: number;
   my?: number;
   [key: string]: any;
