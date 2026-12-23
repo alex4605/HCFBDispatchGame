@@ -422,7 +422,8 @@ const fx86 = (() => {
     TAC.tic = false;
     rng = r0;
     // 淹水：水退就不畫
-    const f = spawnK({ k: 'flood' });
+    let f = spawnK({ k: 'flood' });
+    while (f.k !== 'flood') f = spawnK({ k: 'flood' }); // 大型車到不了的地點會改開一般救護案
     f.rev = true; tacInit(f);
     let fills = 0;
     const F = f.tac, fk = new Proxy(g, { get: (t, k) => (k === 'fillRect' ? () => { fills++; } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]), set: (t, k, v) => ((t[k] = v), true) });

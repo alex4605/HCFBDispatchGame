@@ -221,7 +221,8 @@ const TRAIN_LV = [
       ['開設指揮站', (inc, B) => !!B.st.icp],
       ['通知電力公司確認現場斷電', (inc) => inc.pow === 2],
       ['完成車輛穩固', (inc, B) => !!B.trStab],
-      ['救護編組醫療處置受困者', (inc, B) => !!B.trCare],
+      // 救助組先救出來、救護編組接手送醫的也算；不然人都救完了，這一項就永遠達不成
+      ['救護編組醫療處置受困者', (inc, B) => !!B.trCare || (B.vtot > 0 && B.tx + (B.noTx || 0) >= B.vtot)],
       ['破壞救援救出所有受困者', (inc, B) => B.vtot > 0 && B.resc >= B.vtot],
       ['所有傷患送醫', (inc, B) => B.vtot > 0 && B.tx + (B.noTx || 0) >= B.vtot],
     ],

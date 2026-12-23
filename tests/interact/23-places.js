@@ -141,3 +141,27 @@ check(
   school132.ok,
   school132,
 );
+
+const coast133 = [1, 2, 3, 7].map((seed) => {
+  const s = createAppSandbox({ seed });
+  return s.run(`(() => {
+    // 每一列從西邊數到第一格陸地；港區一帶到市區南緣，相鄰兩列最多差幾格、同一直線最多連續幾列
+    const edge = (y) => { let x = 0; while (x < N && TR[K(x, y)] === 1) x++; return x; };
+    let step = 0, run = 0, r = 0;
+    for (let y = OY + Math.round(45 * MF); y < OY + CITY + 10; y++) {
+      const d = Math.abs(edge(y) - edge(y - 1));
+      step = Math.max(step, d);
+      r = d ? 0 : r + 1;
+      run = Math.max(run, r);
+    }
+    const st = SPOT.filter((q) => q.p && /旗洲|港務/.test(q.n));
+    const D = getF({ x: SPOT[2].x[0], y: SPOT[2].x[1], ax: SPOT[2].x[0], ay: SPOT[2].x[1], id: 9e9 }, 0).D;
+    const reach = st.length === 3 && st.every((q) => D[K(q.x[0], q.x[1])] < 1e8);
+    return { ok: step <= 6 && run <= 10 && reach, step, run, reach };
+  })()`);
+});
+check(
+  '133. 西南海岸：港區往南順著斜岸收進來，沒有直角缺口；旗洲與港務分隊仍有路可到',
+  coast133.every((x) => x.ok),
+  coast133,
+);
