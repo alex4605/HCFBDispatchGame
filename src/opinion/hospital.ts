@@ -117,9 +117,10 @@ const fill = (s: string, x: Topic): string => s.replace(/\{h\}/g, x.h).replace(/
 
 /** 急診現況新聞；urgent 為會搶版面的壅塞類，否則為平靜時段的醫療新聞 */
 export function opHospNews(slot: number, urgent: boolean): OpHeadline | null {
-  const x = pickTopic(urgent, `hn|${slot}`);
   // 壅塞可能持續很久，隔輪才播，不要整晚都是同一則
-  if (!x || (opHash(`hng|${slot}`) >>> 4) % (urgent ? 2 : 3) !== 0) return null;
+  if ((opHash(`hng|${slot}`) >>> 4) % (urgent ? 2 : 3) !== 0) return null;
+  const x = pickTopic(urgent, `hn|${slot}`);
+  if (!x) return null;
   const [tag, lv, T] = NEWS[x.k];
   const o: OpHeadline = { tag, lv, hospPost: 1, text: fill(T[(opHash(`hnt|${slot}`) >>> 5) % T.length], x) };
   if (x.h) o.hosp = x.h;
@@ -128,8 +129,9 @@ export function opHospNews(slot: number, urgent: boolean): OpHeadline | null {
 
 /** 急診現況貼文 */
 export function opHospComment(slot: number, urgent: boolean, used?: Set<string>): OpComment | null {
+  if ((opHash(`hcg|${slot}`) >>> 4) % 3 !== 0) return null;
   const x = pickTopic(urgent, `hc|${slot}`);
-  if (!x || (opHash(`hcg|${slot}`) >>> 4) % 3 !== 0) return null;
+  if (!x) return null;
   const T = POSTS[x.k];
   const [who, mood, text] = T[(opHash(`hct|${slot}`) >>> 5) % T.length];
   const [src, user] =

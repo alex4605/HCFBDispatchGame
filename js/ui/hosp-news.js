@@ -102,7 +102,7 @@ function hospNowKinds(hi) {
     n = HOSP[hi].n,
     o = [];
   if (E.tier === 'psych') return o;
-  if (hospVisitInfo(hi).teaToday) o.push('tea');
+  if (hospTeaToday(hi)) o.push('tea');
   if (E.edPct >= 90) o.push('full');
   if (E.resusUsed >= E.resusCap) o.push('resus');
   if (hospRefToday(n, 'from')) o.push('refFrom');

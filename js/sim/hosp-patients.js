@@ -107,6 +107,9 @@ function hospBoard(u, inc, first, carry) {
 /** 車上有沒有危急病人；沒有紀錄（演訓、舊存檔）時看舊的專科處置註記 @param {any} u */
 const hospCrit = (u) => (u.hpt ? u.hpt.some((/** @type {any} */ p) => p.c) : !!u.hcrit);
 
+/** 車上病情最重的一位（車上要有病人） @param {any} u */
+const hospMainPt = (u) => u.hpt.find((/** @type {any} */ p) => p.c) || u.hpt[0];
+
 /** 病人現在在院內哪裡；t0 為到這裡的時刻，i 為第幾站。已離開急診體系則回傳 null @param {any} p */
 function hospPtCur(p) {
   let t0 = p.t;

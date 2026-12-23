@@ -38,7 +38,7 @@ function hospReqCall(hi, t, E) {
 function hospAlsCall(hi, t, E) {
   for (const u of hospvUnits(hi).way) {
     if (!u.hpt || !u.hpt.length || !(hospCrit(u) || u.mode === 'ALS')) continue;
-    const nm = hospPtName(u.hpt.find((/** @type {any} */ x) => x.c) || u.hpt[0]);
+    const nm = hospPtName(hospMainPt(u));
     const c = hospCallNow(u.hpt, t, [E.name + '急診您好。', '好。……好。', '等等 119 會送' + nm + '過來。', u.hpt.some((/** @type {any} */ x) => x.c) ? '好，急救室我先準備。' : '好，我留一床。']); // prettier-ignore
     if (c) return c;
   }

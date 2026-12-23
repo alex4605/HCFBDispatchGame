@@ -2,12 +2,6 @@
 // 由 main-events.js 拆出：載入順序緊接在 main-events.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
-/**
- * 處理名冊、車輛保養／歸隊、互助支援、消防學校訓練與公務派遣
- * @param {DOMStringMap} D
- * @param {HTMLElement} b
- * @returns {boolean} 是否已消費該點擊事件
- */
 /** 名冊移撥（拖曳或選單）：成功後重繪，失敗顯示原因 @param {number} id @param {number} si */
 function rosterRehome(id, si) {
   const u = findUnit(id);
@@ -18,29 +12,24 @@ function rosterRehome(id, si) {
   dirty();
   ui();
 }
-function handleRosterUnitClick(D, b) {
-  if (D.rf) {
-    rosterFilter = D.rf;
+
+/** 名冊、車輛保養／歸隊、互助支援、消防學校訓練與公務派遣；b 為按鈕元素 @type {Record<string, (v: any, b: any, D: any) => any>} */
+const UNIT_CLICK = {
+  rf(v) {
+    rosterFilter = v;
     rsh = '';
-    ui();
-    return true;
-  }
-  if (D.ru) {
-    const id = +D.ru;
+  },
+  ru(v) {
+    const id = +v;
     rosterSelU = rosterSelU === id ? null : id;
     rsh = '';
-    ui();
-    return true;
-  }
-  if (D.ruc) {
+  },
+  ruc() {
     rosterSelU = null;
     rsh = '';
-    ui();
-    return true;
-  }
-  if (D.ucenter) {
-    const uid2 = +D.ucenter;
-    const u = findUnit(uid2);
+  },
+  ucenter(v) {
+    const u = findUnit(+v);
     rosterOn = false;
     rsh = '';
     if (u) {
@@ -48,170 +37,131 @@ function handleRosterUnitClick(D, b) {
       if (isMob()) setMobTab('map');
       center(u);
     }
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.mrsend) {
-    const mrId = +D.mrsend;
-    const r = (S.mr || []).find((x) => x.id === mrId);
+  },
+  mrsend(v) {
+    const r = (S.mr || []).find((x) => x.id === +v);
     if (r) mrSend(r);
-    dirty();
-    return true;
-  }
-  if (D.mrno) {
-    const mrId = +D.mrno;
-    S.mr = (S.mr || []).filter((x) => x.id !== mrId);
+  },
+  mrno(v) {
+    S.mr = (S.mr || []).filter((x) => x.id !== +v);
     sel = null;
     msg = '已婉拒支援請求';
-    dirty();
-    return true;
-  }
-  if (D.rosterclose) {
+  },
+  rosterclose() {
     rosterOn = false;
     rsh = '';
-    return true;
-  }
-  if (D.uc) {
+    return CLICK_OWN;
+  },
+  uc() {
     selU = null;
-    dirty();
-    return true;
-  }
-  if (D.oos) {
-    const uid2 = +D.oos;
-    const u = findUnit(uid2);
+  },
+  oos(v) {
+    const u = findUnit(+v);
     if (u && u.st === 'idle') {
       u.st = 'oos';
       u.oosT = 60;
       u.oosReason = '例行保養';
     }
-    dirty();
-    return true;
-  }
-  if (D.cert) {
-    certClick(D.cert);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.emsx) {
-    const [k, v] = String(D.emsx).split(':');
-    emsXSet(k, v);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.hospact) {
-    const [act, hi] = String(D.hospact).split(':');
+  },
+  cert(v) {
+    certClick(v);
+  },
+  emsx(v) {
+    const [k, to] = String(v).split(':');
+    emsXSet(k, to);
+  },
+  hospact(v) {
+    const [act, hi] = String(v).split(':');
     hospAct(act, +hi);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.stnv) {
-    const [act, si, arg] = String(D.stnv).split(':');
+  },
+  stnv(v) {
+    const [act, si, arg] = String(v).split(':');
     stnAct(act, +si, arg);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.flt) {
-    const [act, id] = String(D.flt).split(':');
+  },
+  flt(v) {
+    const [act, id] = String(v).split(':');
     fleetAct(act, +id);
-    dirty();
-    ui();
-    return true;
-  }
-  if (D.ret) {
-    const uid2 = +D.ret;
-    const u = findUnit(uid2);
+  },
+  ret(v) {
+    const u = findUnit(+v);
     if (oosCanReturn(u)) {
       u.st = 'idle';
       u.oosT = 0;
       u.oosReason = '';
     }
-    dirty();
-    return true;
-  }
-  if (D.sel) {
+  },
+  sel(v, b) {
     if (!b.closest('#calls')) {
-      selInc(+D.sel);
+      selInc(+v);
       if (isMob()) setMobTab('detail');
     }
-    return true;
-  }
+    return CLICK_OWN;
+  },
   // 消防學校
-  if (D.gosch) {
+  gosch() {
     sel = SCHOOL_ID;
     selU = null;
     if (SCHOOL) center({ x: SCHOOL.p[0], y: SCHOOL.p[1] });
     if (isMob()) setMobTab('detail');
-    dirty();
-    return true;
-  }
+  },
   // 田埔山域訓練場
-  if (D.gomtn) {
+  gomtn() {
     sel = MTN_TC_ID;
     selU = null;
     if (MTN_TC) center({ x: MTN_TC.p[0], y: MTN_TC.p[1] });
     if (isMob()) setMobTab('detail');
-    dirty();
-    return true;
-  }
-  if (D.train) {
-    trainStart(+D.train);
-    return true;
-  }
-  if (D.trainstop) {
+  },
+  train(v) {
+    trainStart(+v);
+    return CLICK_OWN;
+  },
+  trainstop() {
     trainEnd('已放棄訓練。');
-    return true;
-  }
-  if (D.trainskip) {
+    return CLICK_OWN;
+  },
+  trainskip() {
     trainSkip();
-    return true;
-  }
-  if (D.trbrief !== undefined) {
+    return CLICK_OWN;
+  },
+  trbrief(v, b) {
     if (!b.closest('#tac')) {
-      trainFold(D.trbrief);
+      trainFold(v);
       ui();
     }
-    return true; // 戰術側欄的同一按鈕由 tac-click.js 處理
-  }
-  if (D.duty) {
-    const uid2 = +D.duty;
-    const u = findUnit(uid2),
+    return CLICK_OWN; // 戰術側欄的同一按鈕由 tac-click.js 處理
+  },
+  duty(v) {
+    const u = findUnit(+v),
       d = S.duties.find((x) => x.id === sel);
     if (u && d && !d.unit && !dutySend(d, u)) msg = u.cs + ' 無法抵達勤務地點';
-    dirty();
-    return true;
-  }
-  return false;
+  },
+};
+
+/** 免派車、在勤指中心就結案：記統計並移出案件清單 @param {any} inc @param {number} g 得到的評鑑分數 */
+function incCloseByDesk(inc, g) {
+  statsRecord(inc, 1, g);
+  release(inc, 0);
+  S.inc.splice(S.inc.indexOf(inc), 1);
+  if (sel === inc.id) sel = null;
 }
 
-/**
- * 處理選中案件的勤務派遣、線上指導（DAI）、跨單位協調與接管現場指揮
- * @param {Incident} inc
- * @param {DOMStringMap} D
- */
-function handleIncidentClick(inc, D) {
-  if (D.tac) {
+/** 選中案件的勤務派遣、線上指導（DAI）、跨單位協調與接管現場指揮 @type {Record<string, (v: any, inc: any, D: any) => any>} */
+const INC_CLICK = {
+  tac(v, inc) {
     if (tacUnlocked() || inc.train) tacOpen(inc);
     else msg = '需先通過消防學校三關訓練，才能接管現場指揮權';
-    dirty();
-    return;
-  }
-  if (D.note) {
+  },
+  note(v, inc) {
     const el = $('note'),
       er = $('nerr');
     if (!el.value.trim()) {
       if (er) er.textContent = '輸入內容後再儲存';
-      return;
+      return CLICK_OWN;
     }
     inc.note = el.value.trim().slice(0, 30);
-    dirty();
-    return;
-  }
-  if (D.defl && !inc.defl) {
+  },
+  defl(v, inc) {
+    if (inc.defl) return CLICK_OWN;
     const ag = KIND[inc.k].defl;
     if (inc.pm.special) {
       inc.defl = 1;
@@ -224,31 +174,20 @@ function handleIncidentClick(inc, D) {
       S.solved++;
       msg = '已轉報' + ag + '受理：' + KIND[inc.k].n + ' ' + inc.addr + '（評鑑 +' + g.toFixed(1) + '）';
       pubOnRefer(/動保|農業/.test(ag) ? 'animal' : 'nonemg');
-      statsRecord(inc, 1, g);
-      release(inc, 0);
-      S.inc.splice(S.inc.indexOf(inc), 1);
-      if (sel === inc.id) sel = null;
+      incCloseByDesk(inc, g);
     }
-    dirty();
-    return;
-  }
-  if (D.wsp) {
-    msg = wspClick(inc, D.wsp) || '供水鏈已調整';
-    dirty();
-    return;
-  }
-  if (D.lang) {
-    const r = langInterp(inc, false);
-    if (r) msg = r;
-    dirty();
-    return;
-  }
-  if (D.shend) {
+  },
+  wsp(v, inc) {
+    msg = wspClick(inc, v) || '供水鏈已調整';
+  },
+  lang(v, inc) {
+    msg = langInterp(inc, false) || msg;
+  },
+  shend(v, inc) {
     if (shoreQuit(inc) && sel === inc.id) sel = null;
-    dirty();
-    return;
-  }
-  if (D.cb && unclearCanCallback(inc)) {
+  },
+  cb(v, inc) {
+    if (!unclearCanCallback(inc)) return CLICK_OWN;
     const r = unclearCallback(inc);
     msg = r.msg;
     if (r.closePrank) {
@@ -257,19 +196,15 @@ function handleIncidentClick(inc, D) {
       S.score += 20;
       S.solved++;
       inc.nm = KIND[inc.k].n;
-      statsRecord(inc, 1, g);
-      release(inc, 0);
-      S.inc.splice(S.inc.indexOf(inc), 1);
-      if (sel === inc.id) sel = null;
+      incCloseByDesk(inc, g);
       msg += '（評鑑 +' + g.toFixed(1) + '）';
     }
-    dirty();
-    return;
-  }
-  if (D.ntriage && inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.rev) {
+  },
+  ntriage(v, inc) {
+    if (!(inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.rev)) return CLICK_OWN;
     const nt = inc.nurseTriage;
     const T = S.t - inc.t0;
-    if (D.ntriage === 'advise') {
+    if (v === 'advise') {
       if (nt.hiddenCrit) {
         nt.nonUrgent = 0;
         nt.action = 'escalated';
@@ -309,12 +244,9 @@ function handleIncidentClick(inc, D) {
           g.toFixed(1) +
           '）';
         emsEvaluateCase(inc, 1, { diverted: true });
-        statsRecord(inc, 1, g);
-        release(inc, 0);
-        S.inc.splice(S.inc.indexOf(inc), 1);
-        if (sel === inc.id) sel = null;
+        incCloseByDesk(inc, g);
       }
-    } else if (D.ntriage === 'defer' && nt.action !== 'defer') {
+    } else if (v === 'defer' && nt.action !== 'defer') {
       nt.action = 'defer';
       inc.left += 120;
       inc.max = Math.max(inc.max, inc.left);
@@ -325,11 +257,10 @@ function handleIncidentClick(inc, D) {
       });
       msg = '已列為次優先緩派：' + (inc.nm || KIND[inc.k].n) + '（應派時限 +120 秒）';
     }
-    dirty();
-    return;
-  }
-  if (D.dai && !inc.dai) {
-    const m = D.dai,
+  },
+  dai(v, inc) {
+    if (inc.dai) return CLICK_OWN;
+    const m = v,
       T = S.t - inc.t0;
     if (m === 'dead') {
       inc.dai = 'none';
@@ -364,35 +295,27 @@ function handleIncidentClick(inc, D) {
       inc.log.push({ w: '台', s: line, t: T });
       inc.log.push({ w: '民', s: '好，我照做。', t: T + 2 });
     }
-    dirty();
-    return;
-  }
-  if (D.ma) {
-    maCall(inc, D.ma);
+  },
+  ma(v, inc) {
+    maCall(inc, v);
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.ext) {
-    if (D.ext === 'pol') callPol(inc);
-    if (D.ext === 'epa') epaCall(inc);
-    if (D.ext === 'pio') callPioneer(inc);
-    if (D.ext === 'pow' && inc.pow === 0) {
+  },
+  ext(v, inc) {
+    if (v === 'pol') callPol(inc);
+    if (v === 'epa') epaCall(inc);
+    if (v === 'pio') callPioneer(inc);
+    if (v === 'pow' && inc.pow === 0) {
       inc.pow = 1;
       inc.powT = 30 + rng() * 30;
       radio(inc, '受理', '已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
     }
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.req) {
-    answer(inc, D.req === '1', false);
+  },
+  req(v, inc) {
+    answer(inc, v === '1', false);
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.stand) {
+  },
+  stand(v, inc) {
     const keep = new Set();
     const cnt = inc.need.map(() => 0);
     for (const u of onScene(inc)) {
@@ -417,40 +340,29 @@ function handleIncidentClick(inc, D) {
       radio(inc, '受理', '現場多餘車輛 ' + n2 + ' 輛解除任務返隊。');
       sfxPtt('disp');
     }
-    dirty();
-    return;
-  }
-  if (D.abdrill) {
+  },
+  abdrill(v, inc) {
     sdayAbortDrill(inc);
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.arrsend) {
+  },
+  arrsend(v, inc) {
     if (!arrSend(inc) && !msg) msg = '此案類 ARR 目前沒有可派遣的車輛';
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.pkg) {
-    const pi = +D.pkg;
+  },
+  pkg(v, inc) {
+    const pi = +v;
     if (pi < 3) {
       if (!sendLv(inc, pi + 1) && !msg) msg = '已派遣' + LVN[(inc.al || 0) | 0] + '火警編組';
     } else sendPkg(inc, PKG[pi]);
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.auto) {
+  },
+  auto(v, inc) {
     inc.rcHold = 0;
     auto(inc);
     sfxPtt('disp');
-    dirty();
-    return;
-  }
-  if (D.rc) {
-    const uid2 = +D.rc;
-    const u = findUnit(uid2);
+  },
+  rc(v, inc) {
+    const u = findUnit(+v);
     if (u) {
       u.inc = null;
       crewDown(u);
@@ -458,19 +370,26 @@ function handleIncidentClick(inc, D) {
       if (inc.rev) inc.rcHold = S.t + 60;
       sfxPtt('disp');
     }
-    dirty();
-    return;
-  }
-  if (D.send) {
-    const uid2 = +D.send;
-    const u = findUnit(uid2);
+  },
+  send(v, inc, D) {
+    const u = findUnit(+v);
     if (u && u.st === 'idle') {
       send(inc, u, D.mode || null);
       sfxPtt('disp');
     }
-    dirty();
-  }
-}
+  },
+};
+/** @param {any} inc @param {any} D */
+const handleIncidentClick = (inc, D) => clickRun(INC_CLICK, D, inc, dirty);
+
+/** 山林火災的按鈕由 wfClick（wildfire-view.js）處理 */
+const WF_CLICK = ['wfpri', 'wfu', 'wfauto', 'wfheli', 'wfcrew', 'wfhs', 'wfcs'];
+const MAIN_CLICK_SEL =
+  [HQ_CLICK, UNIT_CLICK, INC_CLICK]
+    .flatMap((T) => Object.keys(T))
+    .concat(WF_CLICK)
+    .map((k) => '[data-' + k + ']')
+    .join(',') + ',#rs';
 
 /** 掛載指揮中心全域點擊與表單事件分派 */
 function bindMainClickRouter() {
@@ -516,7 +435,7 @@ function bindMainClickRouter() {
     const D = b.dataset;
 
     if (handleHqClick(D)) return;
-    if (handleRosterUnitClick(D, b)) return;
+    if (clickRun(UNIT_CLICK, D, b, clickRedraw)) return;
 
     const wi = findInc(sel);
     if (wi && wfClick(wi, D)) {

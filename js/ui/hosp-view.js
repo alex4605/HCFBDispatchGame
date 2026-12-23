@@ -152,7 +152,7 @@ function hospvLoadName(u) {
   if (u.code === '99') return '特搜醫療組';
   if (!u.hpt) return u.hcrit ? '危急個案' : '一般個案';
   if (!u.hpt.length) return '隨車支援';
-  const p = u.hpt.find((/** @type {any} */ x) => x.c) || u.hpt[0];
+  const p = hospMainPt(u);
   return hospPtName(p) + (u.hpt.length > 1 ? ' 等 ' + u.hpt.length + ' 人' : '');
 }
 

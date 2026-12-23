@@ -151,11 +151,9 @@ function hospOutPath(o, L) {
   else pts.push([-1, L.laneOut]);
   return pts;
 }
-const hospLen = (/** @type {number[][]} */ pts) => {
-  let n = 0;
-  for (let i = 1; i < pts.length; i++) n += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  return n;
-};
+/** 折線各段長度 @param {number[][]} pts */
+const hospSegs = (pts) => pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+const hospLen = (/** @type {number[][]} */ pts) => hospSegs(pts).reduce((a, b) => a + b, 0);
 
 /** 離院動畫走一步；追上實際位置就結束（回傳 true） @param {any} u @param {any} o @param {number} dt */
 function hospOutStep(u, o, dt) {
@@ -225,13 +223,8 @@ function hospTick() {
 
 /** 沿折線走到比例 q 的位置；前後各取一小段平均，轉角自然變圓。rev 為倒車 @param {number[][]} pts @param {number} q @param {number} [r] */
 function hospAlong(pts, q, r = 1.8) {
-  const seg = [];
-  let len = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    seg.push(d);
-    len += d;
-  }
+  const seg = hospSegs(pts),
+    len = seg.reduce((a, b) => a + b, 0);
   const at = (s) => {
     s = Math.max(0, Math.min(len, s));
     for (let i = 0; i < seg.length; i++) {

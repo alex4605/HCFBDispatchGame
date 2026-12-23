@@ -52,6 +52,9 @@ function hospVisitState() {
   return V;
 }
 
+/** 今天請過這間醫院喝飲料 @param {number} hi */
+const hospTeaToday = (hi) => !!S.hvisit && S.hvisit.tea[hi] === S.day;
+
 /** 只讀：這間醫院現在能做哪些互動 @param {number} hi */
 function hospVisitInfo(hi) {
   const V = S.hvisit,
@@ -60,7 +63,6 @@ function hospVisitInfo(hi) {
   return {
     heard: !!V && V.hear[hi] === S.day,
     wait: tea == null ? 0 : Math.max(0, tea + HOSP_TEA_DAYS - S.day),
-    teaToday: tea === S.day,
     sync: HOSP_TEA_SYNC[V && V.day === S.day ? V.n : 0] || 0,
     crews: hospvUnits(hi).here.length,
     crewed: !!V && V.crew === S.day,
@@ -195,7 +197,7 @@ function hospActHTML(hi) {
     'tea',
     '🧋 請急診喝飲料 ' + fmtMoney(HOSP_TEA_COST),
     I.wait > 0 || S.money < HOSP_TEA_COST,
-    I.teaToday
+    hospTeaToday(hi)
       ? '今天請過了，護理站還有兩杯。'
       : I.wait
         ? '這間 ' + I.wait + ' 天後才能再請。'
@@ -213,7 +215,7 @@ function hospActHTML(hi) {
 /** 護理站桌上的飲料，與站在護理站前的局長；回傳說話中的泡泡 @param {any} G @param {any} L @param {any} Q @param {number} hi @param {number} t */
 function hospBossDraw(G, L, Q, hi, t) {
   const st = Q.st;
-  if (hospVisitInfo(hi).teaToday)
+  if (hospTeaToday(hi))
     for (let i = 0; i < 4; i++) {
       G.R(st.x + 3.05 + i * 0.36, st.y + 0.12, 0.27, 0.42, ['#c98d5a', '#e9c9a0', '#8fbf8a', '#c98d5a'][i]);
       G.R(st.x + 3.15 + i * 0.36, st.y - 0.06, 0.07, 0.24, '#dc2626');

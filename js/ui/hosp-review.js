@@ -155,7 +155,7 @@ const HOSP_REV_MEM = new WeakMap();
 
 /** 這趟屬於哪些情境；空陣列表示不評 @param {any} u @param {any} inc @param {string} tier @returns {string[]} */
 function hospReviewKinds(u, inc, tier) {
-  const p = u.hpt.find((/** @type {any} */ x) => x.c) || u.hpt[0],
+  const p = hospMainPt(u),
     late = inc.tArr > 0 && inc.tArr - inc.t0 > KPI_T,
     r = emsFuRec(inc.id);
   if (p.d === 'ohca') return ['ohca'];
