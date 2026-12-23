@@ -481,6 +481,13 @@ function hqBuyGear(lineKey, itemKey, tierId) {
 
 // 取得局本部（成德分隊）座標並選取開啟右欄局處選單
 function hqFocus(tab) {
+  // 市政府、市議會不在局本部裡，直接帶到地圖上的建築
+  if (PLACE[tab]) {
+    placeGo(tab);
+    dirty();
+    ui();
+    return;
+  }
   if (tab) hqTab = tab;
   sel = HQ_ID;
   selU = null;

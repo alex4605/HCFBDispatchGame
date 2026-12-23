@@ -167,7 +167,10 @@ function hqSecHTML() {
     donCh +
     '%</b>）。</div>';
   h += stageSecHTML();
-  h += hqTermHTML();
+  {
+    const gs = termGoalState(termEnsure());
+    h += cityLinkHTML('city', '施政目標', '今年達成 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項');
+  }
   h += dayRepHqHTML();
   {
     const P = pubEnsure();
@@ -372,6 +375,7 @@ function hqHTML() {
         (S.sday && S.sday.cur ? '特殊日應變中' : '特殊日預警') +
         '</button>',
     );
+  if (councilAsk()) quick.push('<button class="hqqa" data-goplace="council">🗳 議會質詢待回應</button>');
   const inspErr = P.insp - P.lod;
   if (inspErr > 0) quick.push('<button class="hqqa err" data-hqtab="insp:diag">🔎 督察異常 ' + inspErr + '</button>');
   return (
@@ -478,10 +482,18 @@ function hqKpiHTML() {
       ' 件靠跨區支援</span></div>';
   h +=
     '<div class="sub">分隊同時能出的車受人力限制，轄區分隊忙線時只能由鄰近分隊跨區支援，首車明顯變慢。每日依前一天達成率調整評鑑；議會每 7 天依上週達成率出週報（達標表揚、未達標質詢）。</div></div>';
-  return h + hqCouncilHTML();
+  const ask = councilAsk();
+  return (
+    h +
+    cityLinkHTML(
+      'council',
+      '議會週報',
+      ask ? '<span style="color:var(--red)">有質詢待回應，第 ' + ask.due + ' 天前</span>' : '目前沒有待回應的質詢',
+    )
+  );
 }
 
-// 議會質詢週報（災害管理科）
+// 議會質詢週報（顯示在市議會面板）
 function hqCouncilHTML() {
   const C = councilEnsure();
   const R = C.cur;

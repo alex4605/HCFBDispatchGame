@@ -104,13 +104,13 @@ const UNIT_CLICK = {
     if (SCHOOL) center({ x: SCHOOL.p[0], y: SCHOOL.p[1] });
     if (isMob()) setMobTab('detail');
   },
-  // 警察局局本部、警察局訓練中心
-  gopol() {
-    const F = polHq();
-    sel = POL_HQ_ID;
-    selU = null;
-    if (F) center({ x: F.p[0], y: F.p[1] });
+  // 市政府、市議會、警察局局本部與大型場所；警察局訓練中心
+  goplace(v) {
+    placeGo(v);
     if (isMob()) setMobTab('detail');
+  },
+  venchk(v) {
+    venueQueue(v);
   },
   gopoltc() {
     sel = POL_TC_ID;

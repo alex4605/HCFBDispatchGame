@@ -207,13 +207,12 @@ cv.addEventListener('pointerup', (e) => {
       return;
     }
   }
-  // 點到消防學校、警察局訓練中心、山域訓練場或警察局局本部
+  // 點到消防學校、警察局訓練中心或山域訓練場
   if (best === null)
     for (const [id, F] of /** @type {Array<[number, any]>} */ ([
       [SCHOOL_ID, SCHOOL],
       [POL_TC_ID, POL_TC],
       [MTN_TC_ID, MTN_TC],
-      [POL_HQ_ID, polHq()],
     ])) {
       if (!F || x < F.x0 || x > F.x0 + F.w || y < F.y0 || y > F.y0 + F.h) continue;
       sel = id;
@@ -222,6 +221,13 @@ cv.addEventListener('pointerup', (e) => {
       if (isMob()) setMobTab('detail');
       return;
     }
+  // 點到市政府、市議會、警察局或大型場所
+  if (best === null && placeHit(x, y)) {
+    dirty();
+    ui();
+    if (isMob()) setMobTab('detail');
+    return;
+  }
   // 點到分隊：右欄顯示分隊平面圖（只看不改）
   if (best === null) {
     const si = stnHit(x, y, c);

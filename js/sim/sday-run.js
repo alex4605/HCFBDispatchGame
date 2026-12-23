@@ -279,7 +279,8 @@ function sdayStep(dt) {
   const s = S.sday;
   if (!s) return;
   for (const u of S.units) {
-    if (u.tempEnd && (u.st === 'idle' || u.st === 'oos')) u.gone = 1;
+    // 義消的車任務結束就地解散；途中出車禍退出案件的，也不會留在地圖上
+    if (u.vol && u.inc == null && (u.st === 'idle' || u.st === 'oos')) u.gone = 1;
     if (u.vol && u.st === 'work' && !u.volOn) {
       u.volOn = 1;
       const ic = findInc(u.inc);

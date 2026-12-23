@@ -12,6 +12,7 @@ const HQ_PORTRAIT_META = {
   owner: { n: '列管場所業者／企業代表', col: '#93c5fd', brd: 'rgba(147,197,253,.5)', bg: 'rgba(18,26,38,.75)' },
   sec_chief: { n: '主任秘書', col: '#a7f3d0', brd: 'rgba(52,211,153,.5)', bg: 'rgba(14,32,28,.75)' },
   tc_instr: { n: '訓練中心總教官', col: '#fca5a5', brd: 'rgba(239,68,68,.5)', bg: 'rgba(36,16,16,.78)' },
+  city_sec: { n: '市長室幕僚', col: '#fcd34d', brd: 'rgba(217,164,65,.55)', bg: 'rgba(36,28,14,.78)' },
   pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
 };
 
@@ -225,6 +226,30 @@ function portraitHqAvatarSVG(role, sz) {
       '<path d="M43.5 43.5 Q48 47.8 52.5 43.5 Z" fill="#7f1d1d"/>' +
       '<path d="M44.5 43.8 Q48 45.4 51.5 43.8 Z" fill="#f8fafc"/>' +
       '<path d="M37 40 Q38.5 42 40 41 M56 41 Q57.5 42 59 40" stroke="rgba(120,60,40,.45)" stroke-width="0.9" fill="none"/>';
+  } else if (role === 'city_sec') {
+    // 市長室幕僚：齊肩短髮、米色西裝外套、識別證掛繩，手上抱著行程平板
+    body =
+      '<defs><linearGradient id="hqG_cty" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#4a3a1c"/><stop offset="100%" stop-color="#1c160b"/></linearGradient></defs>' +
+      '<rect width="96" height="96" fill="url(#hqG_cty)"/>' +
+      // 背景：市政大樓的窗
+      '<path d="M6 10 H26 V34 H6 Z M70 10 H90 V34 H70 Z" fill="rgba(252,211,77,.10)"/>' +
+      '<path d="M16 10 V34 M6 22 H26 M80 10 V34 M70 22 H90" stroke="rgba(252,211,77,.22)" stroke-width="1"/>' +
+      '<path d="M33 46 Q31 20 48 19 Q65 20 63 46 Q62 52 57 53 H39 Q34 52 33 46 Z" fill="#2b2220"/>' +
+      '<path d="M16 96 L22 63 Q27 55 39 53 L57 53 Q69 55 74 63 L80 96 Z" fill="#c9b48c" stroke="#8d7a55" stroke-width="0.9"/>' +
+      '<path d="M40 53 L48 74 L56 53 Z" fill="#f8fafc"/>' +
+      '<path d="M39 53 L33 66 L46 82 L48 74 Z M57 53 L63 66 L50 82 L48 74 Z" fill="#b59f74"/>' +
+      '<path d="M41 54 L47 78 M55 54 L49 78" stroke="#b91c1c" stroke-width="1.3" fill="none"/>' +
+      '<rect x="42.5" y="77" width="11" height="13" rx="1.4" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.7"/>' +
+      '<rect x="45.5" y="79.5" width="5" height="5" fill="#fcd34d"/><path d="M44.5 87 H51.5" stroke="#64748b" stroke-width="1"/>' +
+      '<g transform="rotate(8 74 78)"><rect x="63" y="66" width="21" height="25" rx="2" fill="#1f2937" stroke="#64748b" stroke-width="0.8"/>' +
+      '<rect x="65" y="68" width="17" height="21" fill="#e0f2fe"/><path d="M67 72 H80 M67 76 H78 M67 80 H80 M67 84 H74" stroke="#0369a1" stroke-width="1.1"/></g>' +
+      '<path d="M43 45 V53 Q48 58 53 53 V45 Z" fill="#e3b99c"/>' +
+      '<path d="M37 33 Q37 26 48 26 Q59 26 59 33 V39 Q58 48 48 50 Q38 48 37 39 Z" fill="#f2ccb0"/>' +
+      '<path d="M36 38 Q35 23 48 23 Q61 23 60 38 Q57 31 45 27.5 Q42 33 36 38 Z" fill="#2b2220"/>' +
+      '<path d="M40.5 34.4 Q43 33 45.4 34.2 M50.6 34.2 Q53 33 55.5 34.4" stroke="#2b2220" stroke-width="1" fill="none"/>' +
+      '<circle cx="43.2" cy="37.4" r="1.35" fill="#111827"/><circle cx="52.8" cy="37.4" r="1.35" fill="#111827"/>' +
+      '<path d="M44.4 43.6 Q48 46.2 51.6 43.6" stroke="#a3483c" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
   } else if (role === 'pol_liaison') {
     // 警察局聯絡官：藏青色警察制服與便帽、胸前警徽與臂章、肩上無線電、手上一疊轉報單
     body =

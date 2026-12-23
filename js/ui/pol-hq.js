@@ -2,10 +2,6 @@
 // 警車位置由 110 掌握，本局只收得到「已受理」與「已到場」兩種回報，所以面板不顯示警力在哪
 'use strict';
 
-// 選取用的保留負數 id（-7～-10 見 school.js 與 hq.js）
-const POL_HQ_ID = -11;
-const polHq = () => LMK.find((m) => m.k === 'polhq') || null;
-
 /** 警消合辦的課堂課程 */
 const POL_CERTS = CERTS.filter((c) => c.pol);
 

@@ -1,10 +1,12 @@
 // 地標設施：港都車站（地下化）、高鐵左屯站與高架高鐵、碩卵、百貨公司、量販店、學校、88 天際大樓、50 層大樓、農地工廠、
-// 軍事基地與兵工廠（管制區，平時不能進入、不會發生一般案件）。各佔 1～4 格，放在相關分隊附近、臨路的空地
+// 軍事基地與兵工廠（管制區，平時不能進入、不會發生一般案件；放大與繪製在 bases.js）。各佔 1～4 格，放在相關分隊附近、臨路的空地
 'use strict';
 let LMK = [];
 const LMKC = new Map(); // LMKC：格 → {m:地標, i}
 let THSR = [],
   LMK_NEXT = null; // THSR：高架高鐵經過的格（由高鐵站往北到地圖邊緣）；LMK_NEXT：正在建立的地標案件（makeInc 用來寫地址）
+// hid：沒有納管的場所，地圖上看得到鐵皮屋，但不標名稱也不能點選；報案人只會說在田裡
+// base：軍事基地，先用這裡的小尺寸佔位，最後再放大（見 bases.js）
 const LMK_DEF = [
   { k: 'tra', n: '港都車站', sub: '地下化車站', w: 2, h: 1, near: ['苓和', 0, -9], col: '#3f5a74', ic: '🚉' },
   { k: 'hsr', n: '高鐵左屯站', sub: '高架車站', w: 2, h: 1, near: ['左屯', 2, -4], col: '#c8732c', ic: '🚄' },
@@ -68,15 +70,16 @@ const LMK_DEF = [
   { k: 't85', n: '88 天際大樓', sub: '超高層', w: 1, h: 1, near: ['苓和', -3, 6], col: '#8a6a3a', ic: '🏙' },
   { k: 't50', n: '50 層大樓', sub: '', w: 1, h: 1, near: ['前津', 3, -6], col: '#6a5a4a', ic: '🏢' },
   { k: 't50', n: '50 層大樓', sub: '', w: 1, h: 1, near: ['鼓嶺', 4, -2], col: '#6a5a4a', ic: '🏢' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 1, h: 1, near: ['路田', 4, 4], any: 1, col: '#5a5a4a', ic: '🏭' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 2, h: 1, near: ['湖濱', -3, 3], any: 1, col: '#5a5a4a', ic: '🏭' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 1, h: 1, near: ['大榕', 4, -3], any: 1, col: '#5a5a4a', ic: '🏭' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 2, h: 1, near: ['仁和', 5, -2], any: 1, col: '#5a5a4a', ic: '🏭' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 1, h: 1, near: ['林港', -6, -4], any: 1, col: '#5a5a4a', ic: '🏭' },
-  { k: 'farm', n: '農地工廠', sub: '', w: 1, h: 1, near: ['阿荷', 3, 3], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 1, h: 1, near: ['路田', 4, 4], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 2, h: 1, near: ['湖濱', -3, 3], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 1, h: 1, near: ['大榕', 4, -3], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 2, h: 1, near: ['仁和', 5, -2], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 1, h: 1, near: ['林港', -6, -4], any: 1, col: '#5a5a4a', ic: '🏭' },
+  { k: 'farm', n: '農地工廠', hid: 1, sub: '', w: 1, h: 1, near: ['阿荷', 3, 3], any: 1, col: '#5a5a4a', ic: '🏭' },
   {
     k: 'mil',
     n: '左屯海軍基地',
+    base: 'navy',
     sub: '管制區',
     w: 2,
     h: 2,
@@ -89,6 +92,7 @@ const LMK_DEF = [
   {
     k: 'afb',
     n: '岡原空軍基地',
+    base: 'afb',
     sub: '管制區',
     w: 5,
     h: 2,
@@ -101,6 +105,7 @@ const LMK_DEF = [
   {
     k: 'mil',
     n: '陸軍官校',
+    base: 'army',
     sub: '管制區',
     w: 2,
     h: 2,
@@ -123,9 +128,23 @@ const LMK_DEF = [
     col: '#b8a070',
     ic: '🏖',
   },
-  { k: 'arms', n: '兵工廠', sub: '管制區', w: 2, h: 2, near: ['大埕', 6, 4], any: 1, ban: 1, col: '#4a3a2a', ic: '💥' },
+  {
+    k: 'arms',
+    n: '兵工廠',
+    base: 'arms',
+    sub: '管制區',
+    w: 2,
+    h: 2,
+    near: ['大埕', 6, 4],
+    any: 1,
+    ban: 1,
+    col: '#4a3a2a',
+    ic: '💥',
+  },
   // 新地標一律加在最後：依序找空地，插在中間會讓舊存檔的其他地標換位置
   { k: 'polhq', n: '港都市政府警察局', sub: '局本部', w: 2, h: 2, near: ['前津', 1, 1], col: '#1d4ed8', ic: '👮' },
+  { k: 'city', n: '港都市政府', sub: '市政大樓', w: 2, h: 2, near: ['苓和', 1, -1], col: '#8a6a2a', ic: '🏛' },
+  { k: 'council', n: '港都市議會', sub: '', w: 2, h: 2, near: ['鳳岡', 1, -1], col: '#6b3fa0', ic: '🗳' },
 ];
 const lmkAt = (x, y) => LMKC.get(K(x, y));
 function placeLandmarks() {
@@ -136,6 +155,7 @@ function placeLandmarks() {
   // sea：沙灘，要臨海（不需臨路），港區、魚塭也可
   let any = 0,
     sea = 0;
+  const was = new Map(); // 佔位前的地形，基地搬大之後要還原
   const land = (x, y) => {
     if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1) return false;
     const k = K(x, y);
@@ -207,10 +227,12 @@ function placeLandmarks() {
           y = best.y0 + j;
         m.cells.push([x, y]);
         LMKC.set(K(x, y), { m, i, j });
+        was.set(K(x, y), TR[K(x, y)]);
         TR[K(x, y)] = 0;
       }
     LMK.push(m);
   }
+  baseGrow(was);
   // 高架高鐵：由高鐵站往北延伸到地圖邊緣（高架，不影響地面道路）
   const h = LMK.find((m) => m.k === 'hsr');
   if (h) {
@@ -230,8 +252,11 @@ function lmkDetail(L, px, py, c) {
     first = hz ? i === 0 : j === 0;
   ctx.fillStyle = '#3a3833';
   ctx.fillRect(px, py, c + 0.6, c + 0.6);
-  if (m.k === 'polhq') {
-    polHqDraw(m, i, j, px, py, c);
+  const own = m.base
+    ? baseDraw
+    : { polhq: polHqDraw, city: cityHallDraw, council: councilDraw }[/** @type {'city'} */ (m.k)];
+  if (own) {
+    own(m, i, j, px, py, c);
     return;
   }
   if (m.k === 'lake') {
@@ -349,28 +374,6 @@ function lmkDetail(L, px, py, c) {
     ctx.fillRect(px + c * 0.1, py + c * 0.72, c * 0.3, c * 0.18);
     ctx.fillStyle = '#d8d6cc';
     ctx.fillRect(px + c * 0.6, py + c * 0.74, c * 0.3, c * 0.12);
-  } else if (m.k === 'afb' && (m.w >= m.h ? j === 0 : i === 0)) {
-    // 空軍基地跑道：一排格子畫成跑道，兩端跑道頭標線
-    const hz2 = m.w >= m.h,
-      end0 = hz2 ? i === 0 : j === 0,
-      end1 = hz2 ? i === m.w - 1 : j === m.h - 1;
-    ctx.fillStyle = '#2f3236';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    ctx.fillStyle = '#3e4246';
-    if (hz2) ctx.fillRect(px, py + c * 0.22, c + 0.6, c * 0.56);
-    else ctx.fillRect(px + c * 0.22, py, c * 0.56, c + 0.6);
-    ctx.fillStyle = 'rgba(240,240,232,.7)';
-    if (hz2) {
-      ctx.fillRect(px + c * 0.2, py + c * 0.48, c * 0.35, Math.max(1, c * 0.04));
-      if (end0 || end1)
-        for (let q = 0; q < 4; q++)
-          ctx.fillRect(px + (end0 ? c * 0.06 : c * 0.82), py + c * (0.27 + q * 0.12), c * 0.12, c * 0.05);
-    } else {
-      ctx.fillRect(px + c * 0.48, py + c * 0.2, Math.max(1, c * 0.04), c * 0.35);
-      if (end0 || end1)
-        for (let q = 0; q < 4; q++)
-          ctx.fillRect(px + c * (0.27 + q * 0.12), py + (end0 ? c * 0.06 : c * 0.82), c * 0.05, c * 0.12);
-    }
   } else if (m.k === 'beach') {
     // 海水浴場：沙灘、陽傘、救生台，臨海側有浪花
     ctx.fillStyle = '#c8b280';
@@ -408,74 +411,6 @@ function lmkDetail(L, px, py, c) {
       }
       ctx.stroke();
     }
-  } else if (m.k === 'mil' || m.k === 'arms' || m.k === 'afb') {
-    // 管制區：圍牆與斜線、營舍（或彈藥庫土堆）、車輛
-    ctx.fillStyle = m.k === 'mil' ? '#34402f' : '#3e362a';
-    ctx.fillRect(px, py, c + 0.6, c + 0.6);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, c + 0.6, c + 0.6);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(220,80,60,.25)';
-    ctx.lineWidth = Math.max(1, c * 0.03);
-    for (let q = -4; q < 4; q++) {
-      ctx.beginPath();
-      ctx.moveTo(px + q * c * 0.3, py + c);
-      ctx.lineTo(px + q * c * 0.3 + c, py);
-      ctx.stroke();
-    }
-    ctx.restore();
-    if (m.n === '陸軍官校' && (i + j) % 2 === 1) {
-      ctx.fillStyle = '#4a5a3a';
-      ctx.fillRect(px + c * 0.08, py + c * 0.08, c * 0.84, c * 0.84);
-      ctx.strokeStyle = '#a85a42';
-      ctx.lineWidth = Math.max(2, c * 0.05);
-      ctx.beginPath();
-      ctx.ellipse(px + c * 0.5, py + c * 0.5, c * 0.34, c * 0.26, 0, 0, TAU);
-      ctx.stroke();
-    } else if (m.k === 'mil' || m.k === 'afb') {
-      ctx.fillStyle = '#5a6450';
-      for (let q = 0; q < 3; q++) ctx.fillRect(px + c * 0.12, py + c * (0.14 + q * 0.26), c * 0.46, c * 0.16);
-      ctx.fillStyle = '#4a5a3a';
-      ctx.fillRect(px + c * 0.68, py + c * 0.2, c * 0.18, c * 0.1);
-      ctx.fillRect(px + c * 0.68, py + c * 0.4, c * 0.18, c * 0.1);
-    } else {
-      ctx.fillStyle = '#5a4e3a';
-      for (let q = 0; q < 2; q++)
-        for (let r = 0; r < 2; r++) {
-          ctx.beginPath();
-          ctx.ellipse(px + c * (0.3 + q * 0.4), py + c * (0.3 + r * 0.4), c * 0.14, c * 0.1, 0, 0, TAU);
-          ctx.fill();
-        }
-    }
-    ctx.strokeStyle = '#c8c4b8';
-    ctx.setLineDash([c * 0.05, c * 0.04]);
-    ctx.lineWidth = Math.max(1, c * 0.025);
-    if (i === 0) {
-      ctx.beginPath();
-      ctx.moveTo(px + 1, py);
-      ctx.lineTo(px + 1, py + c);
-      ctx.stroke();
-    }
-    if (i === m.w - 1) {
-      ctx.beginPath();
-      ctx.moveTo(px + c - 1, py);
-      ctx.lineTo(px + c - 1, py + c);
-      ctx.stroke();
-    }
-    if (j === 0) {
-      ctx.beginPath();
-      ctx.moveTo(px, py + 1);
-      ctx.lineTo(px + c, py + 1);
-      ctx.stroke();
-    }
-    if (j === m.h - 1) {
-      ctx.beginPath();
-      ctx.moveTo(px, py + c - 1);
-      ctx.lineTo(px + c, py + c - 1);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
   } else if (m.k === 'tra') {
     // 地下化車站：站前廣場、玻璃天篷（下方為月台）、出入口
     ctx.fillStyle = '#4a4842';
@@ -577,7 +512,7 @@ function lmkLabels(c, x0, x1, y0, y1) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const m of LMK) {
-    if (m.x0 > x1 + 1 || m.x0 + m.w < x0 - 1 || m.y0 > y1 + 1 || m.y0 + m.h < y0 - 1) continue;
+    if (m.hid || m.x0 > x1 + 1 || m.x0 + m.w < x0 - 1 || m.y0 > y1 + 1 || m.y0 + m.h < y0 - 1) continue;
     const lb = m.n + (m.sub ? '（' + m.sub + '）' : ''),
       tw = ctx.measureText(lb).width + 10,
       lx = (m.x0 + m.w / 2) * c,
@@ -627,5 +562,6 @@ function lmkSpawn(k, force) {
     inc.nm = KIND[k].n + '（' + m.n + '）';
   } // 戰術畫面的樓層數（模擬範圍）
   if (m.k === 'tra' && k === 'smoke') inc.nm = '地下車站濃煙';
+  venueSpawn(inc, m);
   return inc;
 }

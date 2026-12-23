@@ -36,6 +36,7 @@ function stepCore(dt) {
     sdayDaily();
     pubDaily();
     hazDaily();
+    venueDaily();
     fiDaily();
     civDaily();
     lodDaily();

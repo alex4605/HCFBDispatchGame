@@ -464,8 +464,8 @@ const councilCheck29 = (() => {
     councilDaily();
     const C = S.council, R = C.cur;
     const badOk = R && !R.good && R.rate === 50 && R.late === 14 && R.worst && R.worst.si === hA && R.due === 10;
-    const html = hqMgmtHTML();
-    const htmlOk = html.includes('議會週報') && html.includes('data-cwk="st"') && html.includes('data-cwk="rpt"') && html.includes('data-cwk="no"');
+    const html = councilHTML();
+    const htmlOk = html.includes('議會週報') && /有質詢待回應/.test(hqMgmtHTML()) && !hqMgmtHTML().includes('data-cwk') && html.includes('data-cwk="st"') && html.includes('data-cwk="rpt"') && html.includes('data-cwk="no"');
     // 承諾增設分隊：議會 +2；期限內成立 → 兌現
     councilAnswer('st');
     const promOk = R.ans === 'st' && H.rel.pol === 52 && C.promise && C.promise.n === S.nst + 1 && C.promise.due === 22;
@@ -505,7 +505,7 @@ const councilCheck29 = (() => {
     const did = spbRequest();
     const spbOk = !q0.ok && /評鑑需達/.test(q0.why) && q1.ok && q1.praise === 1.25 && did && S.money === m0 + q1.amt && S.rep === 135 && !spbQuote().ok && spbQuote().wait === 7 && spbRequest() === false;
     const acctHtml = hqAcctHTML();
-    const acctOk = acctHtml.includes('data-spbud="1"') && acctHtml.includes('特別預算');
+    const acctOk = !acctHtml.includes('data-spbud="1"') && cityHallHTML().includes('data-spbud="1"') && acctHtml.includes('特別預算');
     // 評鑑淡化：高於 100 的部分每天淡化 10%
     S.council.cur = null; S.day = 30; S.rep = 200;
     councilDaily();

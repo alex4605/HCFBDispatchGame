@@ -5,11 +5,11 @@ const { check, createAppSandbox } = require('./harness');
 const place = [1, 2, 3, 7, 19, 25].map((seed) => {
   const s = createAppSandbox({ seed });
   return s.run(`(() => {
-    const m = polHq();
+    const m = LMK.find((q) => q.k === 'polhq');
     if (!m) return { ok: false, why: '沒有放到地圖上' };
     const bad = m.cells.filter(([x, y]) => RD[K(x, y)] || TR[K(x, y)] || SPOT.some((q) => q.p && q.p[0] === x && q.p[1] === y));
     const others = LMK.filter((q) => q !== m).flatMap((q) => q.cells.map((c) => c.join()));
-    return { ok: m.w === 2 && m.h === 2 && !bad.length && LMK[LMK.length - 1] === m && !m.cells.some((c) => others.includes(c.join())), p: m.p };
+    return { ok: m.w === 2 && m.h === 2 && !bad.length && !m.cells.some((c) => others.includes(c.join())), p: m.p };
   })()`);
 });
 check(
@@ -20,7 +20,7 @@ check(
 
 const panel = createAppSandbox({ seed: 25 }).run(`(() => {
   S.money = 5000;
-  sel = POL_HQ_ID; selU = null;
+  placeGo('polhq');
   const h0 = detailHTML();
   const baseOk = /警察局（局本部）/.test(h0) && /警察局聯絡官頭像/.test(h0) && /目前沒有轉報/.test(h0) && /位置由 110 掌握/.test(h0);
   // 默契不同，聯絡官講的話不同

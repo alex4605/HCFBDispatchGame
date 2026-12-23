@@ -1,0 +1,91 @@
+// 地圖上可以點開的地標：軍事基地放大、農地工廠不標示、市政府與市議會、大型場所搶救資料
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const maps = [1, 2, 3, 7, 11, 19, 25, 42].map((seed) =>
+  createAppSandbox({ seed }).run(`(() => {
+    const bad = [], seen = new Set();
+    for (const m of LMK) for (const [x, y] of m.cells) {
+      const k = K(x, y), wet = m.wet && m.wet.has(k);
+      if (seen.has(k) || RD[k] || HWL[k] || TR[k] !== (wet ? 1 : m.k === 'beach' ? TR[k] : 0) || LMKC.get(k).m !== m) bad.push(m.n + x + ',' + y);
+      if (SPOT.some((q) => q.p && q.p[0] === x && q.p[1] === y)) bad.push(m.n + '壓到分隊');
+      seen.add(k);
+    }
+    if (LMKC.size !== seen.size) bad.push('殘留格');
+    const area = (b) => { const m = LMK.find((q) => q.base === b); return m ? m.w * m.h : 0; };
+    const navy = LMK.find((q) => q.base === 'navy');
+    const bases = { navy: area('navy'), afb: area('afb'), army: area('army'), arms: area('arms'), wet: navy.wet ? navy.wet.size : 0 };
+    const farms = LMK.filter((m) => m.hid);
+    const dry = farms.every((m) => S.hyd.every((h) => Math.abs(m.p[0] - h[0]) + Math.abs(m.p[1] - h[1]) > 5));
+    const F = farms[0];
+    sel = null;
+    const noHit = !placeHit(F.x0 + 0.5, F.y0 + 0.5) && sel === null;
+    const civic = ['city', 'council', 'polhq'].every((k) => LMK.filter((m) => m.k === k).length === 1);
+    return { ok: !bad.length && bases.navy >= 12 && bases.wet >= 2 && bases.afb >= 18 && bases.army >= 12 && bases.arms >= 9 && dry && noHit && civic, bad, bases, dry, noHit, civic, farms: farms.length };
+  })()`),
+);
+check(
+  '129. 地標配置：基地放大、海軍基地有港池、農地工廠不能點且附近沒消防栓、市府與議會都放得下，互不重疊',
+  maps.every((r) => r.ok),
+  maps,
+);
+
+const civic = createAppSandbox({ seed: 25 }).run(`(() => {
+  STAGE_ALL = true;
+  const go = (k) => { hqFocus(k); return detailHTML(); };
+  const c1 = go('city');
+  const cityOk = placeSel().k === 'city' && /局長任期與施政目標/.test(c1) && /data-spbud/.test(c1) && /市長室幕僚頭像/.test(c1);
+  const c2 = go('council');
+  const counOk = placeSel().k === 'council' && /議會週報/.test(c2) && /議會員額審議/.test(c2) && /data-hrplan="req:/.test(c2);
+  // 局本部只留入口，不再重複放操作
+  const pages = ['sec', 'acct', 'hr', 'mgmt'].map((t) => { hqFocus('cc'); hqTab = t; if (t === 'acct') hqAhSub = 'acct'; return hqHTML(); });
+  const movedOk = pages.every((h) => !/data-spbud|data-cwk|data-hrplan="req:|歷年考核|年終考核：/.test(h) && /data-goplace="(city|council)"/.test(h));
+  // 有質詢時，局本部待辦列直接帶過去
+  S.council.cur = { day: 8, due: 10, rate: 40, n: 5, late: 3, good: 0, ans: null, worst: null };
+  const askOk = /議會質詢待回應/.test(hqHTML()) && /data-cwk="no"/.test(councilHTML());
+  // 還沒開放的階段照樣鎖住
+  STAGE_ALL = false; S.day = 1; S.stageOpen = {};
+  const lockOk = !/data-spbud/.test(cityHallHTML()) && !/data-cwk/.test(councilHTML()) && /提前開放/.test(councilHTML());
+  return { ok: cityOk && counOk && movedOk && askOk && lockOk, cityOk, counOk, movedOk, askOk, lockOk };
+})()`);
+check('130. 市政府與市議會：施政目標、特別預算、週報質詢、員額審議都搬過去，局本部只留入口', civic.ok, civic);
+
+const ven = createAppSandbox({ seed: 25 }).run(`(() => {
+  const vs = venues();
+  // 每一處都開得起來
+  const html = vs.map((m) => { placePick(m); return detailHTML(); });
+  const allOk = vs.length >= 25 && html.every((h) => /搶救資料/.test(h) && /駐點醫護/.test(h) && /發生過的案件/.test(h) && !/undefined|NaN|Infinity/.test(h));
+  const at = (k) => vs.find((m) => m.k === k);
+  S.t = DAY_LEN * (S.day - 1) + DAY_LEN * 0.2; // 上午
+  const nurseOk = venueNurseOn(at('edu')) && venueNurseOn(at('hsr')) && !venueNurseOn(at('t85')) && /校護/.test(venueHTML(at('edu'))) && /車站護理師/.test(venueHTML(at('hsr')));
+  const night = !venueNurseOn(at('edu'), S.t + DAY_LEN * 0.6);
+  // 安檢：缺失讓火警變慢並告知，合格則變快
+  const D = at('dept'), I = venueInsp(D);
+  Object.assign(I, { d: S.day, def: ['exit'], due: S.day + 2 });
+  const mk = () => { const i = { k: 'deptfire', dur: 100, log: [], id: 9e6, t0: S.t, pm: {}, need: [], addr: '' }; venueSpawn(i, D); return i; };
+  const b = mk(), badOk = Math.abs(b.dur - 110) < 1e-6 && JSON.stringify(b.log).includes('安全門前堆放雜物') && /有缺失/.test(venueHTML(D));
+  I.def = [];
+  const g = mk(), goodOk = Math.abs(g.dur - 92) < 1e-6 && /合格/.test(venueHTML(D));
+  // 每日檢查：指定的優先、一天一處、到期自動複查；不動用模擬亂數
+  const T = vs.filter((m) => VENUE[m.k].df.length && m !== D).find((m) => !venueInsp(m).def.length);
+  Object.assign(venueInsp(D), { def: ['exit'], due: S.day + 1 });
+  venueQueue(venueKey(T));
+  S.day++;
+  const rs = String(RNG_ST);
+  venueDaily();
+  const dayOk = venueInsp(T).d === S.day && !venueInsp(D).def.length && S.ven.q === '' && rs === String(RNG_ST);
+  // 案件紀錄：結案與失敗都記
+  const inc = lmkSpawn('deptfire', true);
+  const own = venueOf(inc);
+  placePick(own);
+  const now = /處理中/.test(detailHTML());
+  venueRecord(inc, 0);
+  S.inc.splice(S.inc.indexOf(inc), 1);
+  const logOk = now && /處置逾時/.test(venueHTML(own)) && S.ven.log[venueKey(own)].length === 1;
+  // 農地工廠：沒有名稱、受理提醒內容物不明
+  LMK.filter((m) => !m.hid).forEach((m) => (m.k = 'x' + m.k));
+  const f = lmkSpawn('farmfire', true);
+  const farmOk = !!f && !f.addr.startsWith('農地工廠') && /鐵皮工廠/.test(f.addr) && venueOf(f) === null && JSON.stringify(f.log).includes('沒有列管資料');
+  return { ok: allOk && nurseOk && night && badOk && goodOk && dayOk && logOk && farmOk, n: vs.length, allOk, nurseOk, night, badOk, goodOk, dayOk, logOk, farmOk, addr: f && f.addr };
+})()`);
+check('131. 大型場所面板：搶救資料、安檢缺失影響、駐點醫護時段、案件紀錄；農地工廠進線時內容物不明', ven.ok, ven);

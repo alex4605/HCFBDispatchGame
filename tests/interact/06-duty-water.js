@@ -428,7 +428,7 @@ const syncCheck37 = (() => {
     // 6) 介面
     const html = syncHTML();
     const uiOk = /外部協作默契/.test(html) && /聯合演練/.test(html) && /毒化災應變隊/.test(html) && /各急診/.test(html) && /不熟|流程/.test(html);
-    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill="[a-z]+"/g) || []).join() === 'data-syncdrill="er"' && /data-gopol/.test(html) && /data-syncdrill="pol"/.test(polHqHTML()) && polOk && erOk && uiOk;
+    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill="[a-z]+"/g) || []).join() === 'data-syncdrill="er"' && /data-goplace="polhq"/.test(html) && /data-syncdrill="pol"/.test(polHqHTML()) && polOk && erOk && uiOk;
     return { ok, startOk, capOk, nextDay, decayOk, floorOk, drillOk, lvs, lvOk, polOk, lo, hi: hi.t, erOk, er0, er1, uiOk };
   })()`);
 })();
@@ -582,7 +582,11 @@ const wspCheck40 = (() => {
     let lcOk = false, lc = null;
     if (far) {
       far.hooked = 1;
+      // 只留這一件：前面連開幾百件會共用同一管網，分流後兩者都變成下限，看不出中繼的差別
+      const all = S.inc;
+      S.inc = [far];
       const full = wspSupply(far, wspChain(far).n), short = wspSupply(far, 1);
+      S.inc = all;
       const capL = (v) => Math.max(1, Math.floor(v / LPS));
       lc = [Math.round(full), Math.round(short)];
       lcOk = short < full && capL(short) <= capL(full);
@@ -631,7 +635,7 @@ const wspCheck41 = (() => {
     for (let i = 0; i < 300 && !inc; i++) {
       spawn({ k: wk[i % wk.length] });
       const o = S.inc[S.inc.length - 1];
-      if (o && o.wsp && /^hyd/.test(o.wsp.src[0].kind) && wspAlts(o).length >= 3) inc = o;
+      if (o && o.wsp && /^hyd/.test(o.wsp.src[0].kind) && wspAlts(o).filter((a) => wspNeedRelay(a) <= 2).length >= 3) inc = o;
       else S.inc.pop();
     }
     if (!inc) return { ok: false, why: 'noinc' };

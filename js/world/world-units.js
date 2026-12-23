@@ -316,6 +316,8 @@ function reset(seed) {
       )
         S.hyd.push([x, y]);
     }
+  // 農地工廠蓋在田裡，附近沒有拉過消防水管
+  S.hyd = S.hyd.filter((h) => !LMK.some((m) => m.hid && Math.abs(m.p[0] - h[0]) + Math.abs(m.p[1] - h[1]) <= 5));
   // 消防訓練中心、警訓中心與機場內部消防栓
   if (SCHOOL && !S.hyd.some((h) => h[0] === SCHOOL.x[0] && h[1] === SCHOOL.x[1])) S.hyd.push(SCHOOL.x.slice());
   if (POL_TC && POL_TC.x && !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1]))

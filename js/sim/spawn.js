@@ -355,25 +355,28 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   }
   // 分區指揮的大型現場：沿道路佔 2～4 格
   if (TACK[k] && TACK[k].secs) inc.foot = tacSecFoot(inc);
-  const baseAddr = LMK_NEXT
-    ? LMK_NEXT.n + (LMK_NEXT.sub ? '（' + LMK_NEXT.sub + '）' : '')
-    : z === 'airport'
-      ? '港都國際機場 ' +
-        ({ 10: '航廈大廳', 11: '滑行道／停機坪', 12: '塔台周邊', 19: '貨運站', 20: '修護保養廠', 21: '油庫' }[
-          CROP[K(c[0], c[1])]
-        ] ||
-          (KIND_SET.airTerminal.has(k)
-            ? '航廈大廳'
-            : KIND_SET.airHangar.has(k)
-              ? '修護保養廠'
-              : KIND_SET.airApron.has(k)
-                ? '滑行道／停機坪'
-                : pick(['航廈大廳', '滑行道／停機坪', '修護保養廠'])))
-      : z === 'forest'
-        ? '山區產業道路 ' + (1 + Math.floor(rng() * 30)) + 'K'
-        : !inCity(c[0], c[1])
-          ? ruralAddr(c[0], c[1])
-          : pick(RDN) + (rng() < 0.5 ? '路' : '街') + (1 + Math.floor(rng() * 500)) + '號';
+  const hidL = LMK_NEXT && LMK_NEXT.hid; // 沒納管的農地工廠：沒有正式名稱，報案人只說得出在哪片田裡
+  const baseAddr = hidL
+    ? ruralAddr(c[0], c[1])
+    : LMK_NEXT
+      ? LMK_NEXT.n + (LMK_NEXT.sub ? '（' + LMK_NEXT.sub + '）' : '')
+      : z === 'airport'
+        ? '港都國際機場 ' +
+          ({ 10: '航廈大廳', 11: '滑行道／停機坪', 12: '塔台周邊', 19: '貨運站', 20: '修護保養廠', 21: '油庫' }[
+            CROP[K(c[0], c[1])]
+          ] ||
+            (KIND_SET.airTerminal.has(k)
+              ? '航廈大廳'
+              : KIND_SET.airHangar.has(k)
+                ? '修護保養廠'
+                : KIND_SET.airApron.has(k)
+                  ? '滑行道／停機坪'
+                  : pick(['航廈大廳', '滑行道／停機坪', '修護保養廠'])))
+        : z === 'forest'
+          ? '山區產業道路 ' + (1 + Math.floor(rng() * 30)) + 'K'
+          : !inCity(c[0], c[1])
+            ? ruralAddr(c[0], c[1])
+            : pick(RDN) + (rng() < 0.5 ? '路' : '街') + (1 + Math.floor(rng() * 500)) + '號';
   inc.addrHint =
     z === 'hiway'
       ? '國道沿線'
@@ -392,6 +395,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     let b = null,
       bd = 7;
     for (const m of LMK) {
+      if (m.hid) continue;
       const mx = m.x0 + m.w / 2,
         my = m.y0 + m.h / 2,
         dd = Math.abs(c[0] - mx) + Math.abs(c[1] - my);
@@ -408,7 +412,12 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   const outdoor = !!d.road || !!d.wild || KIND_SET.outdoor.has(k);
   const poleP = outdoor ? 0.42 : z === 'forest' || z === 'rural' ? 0.1 : 0.04;
   const lampP = outdoor ? 0.25 : 0.03;
-  if (LMK_NEXT || z === 'airport') {
+  if (hidL) {
+    const cue = '田中間一間鐵皮工廠';
+    inc.addr = cue + '（' + baseAddr + '）';
+    inc.addrKind = 'lmk_near';
+    inc.addrCue = cue;
+  } else if (LMK_NEXT || z === 'airport') {
     inc.addr = baseAddr;
     inc.addrKind = 'lmk';
     inc.addrCue = baseAddr;

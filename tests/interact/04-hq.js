@@ -148,7 +148,7 @@ const hrCheck12 = (() => {
     // 5) 人事室分頁
     hqTab = 'hr';
     const html = hqHTML();
-    const uiOk = html.includes('基層士氣') && html.includes('data-hrpol="rot:d1"') && html.includes('各分隊人力') && html.includes('data-hrplan="req:plus"') && emtpUiOk;
+    const uiOk = html.includes('基層士氣') && html.includes('data-hrpol="rot:d1"') && html.includes('各分隊人力') && councilHTML().includes('data-hrplan="req:plus"') && emtpUiOk;
     return { ok: seeded && tierOk && refused && policyOk && dailyOk && arriveOk && effOk && uiOk && councilOk && emtpOk && tpAwayOk && usarOk,
       councilOk, c1, c2, c3, emtpOk, r1, r2, tpAwayOk, usarOk, napBase, u1, u2, otModelOk, P1, P2, face1, face2, faceC, noDisaster, stopOn, stopOff,
       seeded, tierOk, tiers, t0: t0.tier, refused, policyOk, dailyOk, arriveOk, effOk, uiOk };
@@ -498,7 +498,7 @@ const certCheck14 = (() => {
     const ui3 = hqEmocHTML();
     const tabsOk = HQ_TABS.some((t) => t[2] === '會計人事') && !HQ_TABS.some((t) => t[0] === 'hr' || t[0] === 'train');
     const uiOk = tabsOk && sel === SCHOOL_ID && /NAP/.test(ui1) && ui1.includes('data-cert="sel:ff2"') && ui1.includes('INSARAG') && ui1.includes('data-tctab="lv"') &&
-      ui2.includes('data-emsx="psy:pro"') && ui2.includes('民意輿情') && ui2.includes('data-hqtab="acct:acct"') && ui3.includes('data-emsx="coord:1"');
+      ui2.includes('data-emsx="psy:pro"') && councilHTML().includes('民意輿情') && ui2.includes('data-hqtab="acct:acct"') && ui3.includes('data-emsx="coord:1"');
     return { ok: initOk && listOk && openOk && awayOk && gradOk && gateOk && openGate && torOk && treeOk && priceOk && pumpOnce && iftOk && bundleOk && recOk && preOk && tpAwayOk && pubOk && handOk && stOk && morOk && psyOk && uiOk,
       initOk, inits, listOk, n: CERTS.length, openOk, openErr, awayOk, away, gradOk, gateOk, gate, openGate, torOk, treeOk, priceOk, pumpOnce, iftOk, refused, bundleOk, recOk, preOk, tpAwayOk, pubOk, pubDown, pubUp, polUp, polDown, winHit, transOk, rumOk, mediaOk, ampOk, referOk, virOk, polBudOk, repFaceOk, burdenOk, paidOk, lapseOk, evOk, capOk, fee, bad, good, spk, hiGain, handOk, w1, w2, stOk, morOk, psyOk, uiOk, tabsOk };
   })()`);

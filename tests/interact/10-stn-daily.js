@@ -138,7 +138,7 @@ check(
 
 const city91 = (() => {
   // 種子要挑到有濃煙的火警，照明索才會拉出來
-  const sb = createAppSandbox({ seed: 8 });
+  const sb = createAppSandbox({ seed: 14 });
   return sb.run(`(() => {
     const o = {};
     // 分類一律完整比對：煮食、倒塌、侷限空間、電擊不能被當成化災或公用設施

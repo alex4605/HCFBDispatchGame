@@ -129,8 +129,9 @@ function draw() {
   // 放大後：分隊、醫院、機場與地標改畫俯視圖（map-sites.js），否則依實際格數等比例縮放繪製
   drawTHSR(c, x0, x1, y0, y1);
   if (c >= 34) lmkLabels(c, x0, x1, y0, y1);
-  if (c < 34) for (const lm of LMK) box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
-  if (sel === POL_HQ_ID && polHq()) selBox(polHq(), '#93c5fd');
+  if (c < 34) for (const lm of LMK) if (!lm.hid) box(lm.x0, lm.y0, lm.w || 1, lm.h || 1, lm.col, lm.ic, lm.n);
+  const pl = placeSel();
+  if (pl) selBox(pl, '#93c5fd');
   const hospDrawnU = new Set();
   ST_TURN_U.clear();
   gateTick();

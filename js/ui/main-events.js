@@ -319,7 +319,7 @@ const HQ_CLICK = {
       msg = '已增購 ' + u.cs + '（' + CODE[c].n + '，-' + fmtMoney(totP) + '）';
       if (S.hr && S.hr.st[shopSt]) {
         const gap = hrWant(shopSt) - S.hr.st[shopSt].auth;
-        if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請至人事室送議會增員';
+        if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請到市議會提員額案';
       }
     }
   },

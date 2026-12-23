@@ -204,7 +204,7 @@ function syncHTML() {
     '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。警方與急診最常合作，默契靠聯合出勤、到院交接與聯合演練累積，超過 3 天沒合作會慢慢生疏（最低 ' +
     SYNC_FLOOR +
     '）。</div><div class="sec-box"><div class="kv">';
-  h += syncAgRow('pol', '<button data-gopol="1" class="trfold">前往警察局</button>') + syncAgRow('er');
+  h += syncAgRow('pol', '<button data-goplace="polhq" class="trfold">前往警察局</button>') + syncAgRow('er');
   h +=
     '</div></div><div class="sub" style="margin:6px 0 4px">其他單位依近 ' +
     SYNC_LV_DAYS +
