@@ -61,7 +61,7 @@ function tacMarkRubble(g, B, G, L, vf) {
         g.restore();
       }
       g.fillStyle = 'rgba(233,161,59,.9)';
-      g.font = '600 10px ' + FONT;
+      g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
       g.fillText('瓦礫', r[0] + r[2] / 2, r[1] + r[3] - 4);
@@ -79,7 +79,7 @@ function tacMarkExtFire(g, B, G, vf, t, T) {
       fr = t * (up ? 0.12 : 0.2) * B.ext.h * (0.85 + 0.2 * Math.sin(T * 9));
     tacFlameGlow(g, fx, fy, fr * 1.8, up ? 0.55 : 1);
     g.fillStyle = '#ff8a6a';
-    g.font = '600 10px ' + FONT;
+    g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(
@@ -198,7 +198,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
       // 民眾提供的資訊：指稱有人、瓦斯桶、起火點
       if (x.rep && x.srch < 1) {
         g.fillStyle = 'rgba(233,161,59,.9)';
-        g.font = '600 10px ' + FONT;
+        g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'bottom';
         g.fillText('民眾指稱有人', r[0] + r[2] / 2, r[1] + r[3] - 6);
@@ -215,7 +215,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
           (B.peak > 0 || B.cells.some((y) => y.h > 0.02) || (B.ext && B.ext.h > 0) || (B.rf && B.rf.h > 0))
         ) {
           g.fillStyle = 'rgba(255,120,80,.95)';
-          g.font = '600 10px ' + FONT;
+          g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';
           g.textBaseline = 'top';
           g.fillText('🔥起火點', r[0] + 4, r[1] + 18);
@@ -229,7 +229,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
           const sck = B.sc && B.sc.k,
             lb = sck === 'pit' ? '⬇人孔入口' : sck === 'lift' ? '🛗受困電梯' : '📍通報位置';
           g.fillStyle = 'rgba(125,179,232,.95)';
-          g.font = '600 10px ' + FONT;
+          g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';
           g.textBaseline = 'top';
           g.fillText(lb, r[0] + 4, r[1] + 18);
@@ -237,7 +237,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
       }
       if (B.dcN && B.dcN.has(key)) {
         g.fillStyle = '#e9a13b';
-        g.font = '600 10px ' + FONT;
+        g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'bottom';
         g.fillText('門控', r[0] + r[2] / 2, r[1] + r[3] - 4);
@@ -254,7 +254,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
           g.fill();
         }
         g.fillStyle = 'rgba(255,140,60,.85)';
-        g.font = '600 10px ' + FONT;
+        g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'right';
         g.textBaseline = 'bottom';
         g.fillText('餘燼', r[0] + r[2] - 4, r[1] + r[3] - 4);
@@ -354,7 +354,7 @@ function tacMarkWins(g, B, G, L, vf, T) {
         }
         g.stroke();
         g.fillStyle = '#ff8a6a';
-        g.font = '600 8.5px ' + FONT;
+        g.font = '600 ' + 8.5 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText('鐵籠', p[0] + dv[0] * 15, p[1] + dv[1] * 13);
@@ -423,7 +423,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
       g.stroke();
       if ((T * 2.5) % 1 < 0.75) {
         g.fillStyle = '#fbbf24';
-        g.font = '600 9.5px ' + FONT;
+        g.font = '600 ' + 9.5 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText('👋臨窗呼救', wp[0] + dv[0] * 24, wp[1] + dv[1] * 16);
@@ -437,7 +437,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
         T,
       });
       g.fillStyle = '#7dd3fc';
-      g.font = '600 9.5px ' + FONT;
+      g.font = '600 ' + 9.5 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
       g.fillText('關門待救', ct[0] + t * 0.12, ct[1] + t * 0.1 - 8);
@@ -491,12 +491,13 @@ function tacMarkLadders(g, B, G, vf, t) {
             : l.pol
               ? '🪜警方借用雙節梯'
               : '🪜雙節梯出入口';
-      g.font = '600 9px ' + FONT;
-      const tw3 = g.measureText(tag).width + 8,
+      const ck = tacCardK();
+      g.font = '600 ' + 9 * ck + 'px ' + FONT;
+      const tw3 = g.measureText(tag).width + 8 * ck,
         mx = ex + dv[0] * 12,
         my = ey + dv[1] * 10;
       g.fillStyle = 'rgba(15,18,22,.88)';
-      scRR(g, mx - tw3 / 2, my - 6.5, tw3, 13, 3);
+      scRR(g, mx - tw3 / 2, my - 6.5 * ck, tw3, 13 * ck, 3 * ck);
       g.fill();
       g.fillStyle = blocked ? '#f59e0b' : '#5dcaa5';
       g.textAlign = 'center';

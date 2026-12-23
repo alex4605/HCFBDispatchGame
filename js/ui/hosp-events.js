@@ -91,7 +91,7 @@ function hospCathTeam(G, P, hi, t, say) {
     if (p.h !== hi || p.d !== 'cath' || p.pl.length < 2 || p.pl[1][0] !== 'cath') continue;
     const go = p.pl[0][1], // 病人離開急救室的時刻
       dt = S.t - go;
-    if (dt < -6.5 || dt > HOSP_MOVE_T * gateRate) continue;
+    if (dt < -14 || dt > hospMoveT(p, 1)) continue;
     const bed = hospBedAt(p, 'resus', Q),
       out = [[-2, HOSPV_TOP - 1], [L.door, HOSPV_TOP - 1], [L.door, L.walk]], // prettier-ignore
       way = hospvWay(P)('cath') || [],
@@ -109,13 +109,13 @@ function hospCathTeam(G, P, hi, t, say) {
       return [v.x, v.y];
     };
     // 甲：進心導管室後換上手術衣
-    const qa = (dt + 6.5) / 5;
+    const qa = (dt + 14) / 13;
     run([...out, ...inn, [room.x + room.w * 0.62, room.y + 3.6]], qa, 1, qa < 1 ? 'doc' : 'or');
     // 乙：先看病人
     if (dt < 0.4) {
-      const at = run([...out, [door[0], L.walk], door, side], (dt + 6) / 3, 2, 'doc');
-      if (dt > -3) say(at, 'cardio');
-    } else run([side, door, [door[0], L.walk], ...inn], (dt - 0.4) / (HOSP_MOVE_T * gateRate - 0.4), 2, 'doc');
+      const at = run([...out, [door[0], L.walk], door, side], (dt + 13) / 8, 2, 'doc');
+      if (dt > -5) say(at, 'cardio');
+    } else run([side, door, [door[0], L.walk], ...inn], (dt - 0.4) / (hospMoveT(p, 1) - 0.4), 2, 'doc');
   }
 }
 

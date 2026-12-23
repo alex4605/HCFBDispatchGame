@@ -1367,7 +1367,7 @@ interface TacticalUIState {
   /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/tac-cam.js） */
   pl?: { key: string; ih: number; t: number; w: number; h: number } | null;
   vr?: { x: number; y: number; w: number; h: number; xl: number };
-  mid?: { x: number; y: number } | null;
+  mid?: { x: number; y: number; on: boolean } | null;
 }
 
 /** 危險物品列管場所（js/sim/prev-haz.js） */

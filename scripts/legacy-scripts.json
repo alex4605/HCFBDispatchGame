@@ -364,6 +364,7 @@
   "js/ui/hosp-office.js",
   "js/ui/hosp-rooms.js",
   "js/ui/hosp-crew.js",
+  "js/ui/hosp-trip.js",
   "js/ui/hosp-bedside.js",
   "js/ui/hosp-learn.js",
   "js/ui/hosp-events.js",

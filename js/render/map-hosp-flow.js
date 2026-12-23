@@ -20,38 +20,61 @@ function hospHandStart(u, T, ex, down) {
 
 /** 各階段：代號、圖示用字、說明、顏色、占基本時間的比例 @type {ReadonlyArray<readonly [string, string, string, string, number]>} */
 const HOSP_STAGE = [
-  ['arr', '到', '到院', '#2563a8', 0.12],
-  ['off', '送', '送病人進去', '#2563a8', 0.18],
-  ['tri', '檢', '檢傷', '#b45309', 0.15],
-  ['doc', '班', '醫師交班', '#6d4fc2', 0.28],
-  ['sign', '簽', '等簽紀錄表', '#a16207', 0.13],
-  ['end', '離', '準備離院', '#15803d', 0.14],
+  ['arr', '到', '到院', '#2563a8', 0.07],
+  ['off', '送', '送病人進去', '#2563a8', 0.24],
+  ['tri', '檢', '檢傷', '#b45309', 0.12],
+  ['doc', '班', '醫師交班', '#6d4fc2', 0.17],
+  ['sign', '簽', '等簽紀錄表', '#a16207', 0.11],
+  ['end', '離', '準備離院', '#15803d', 0.29],
 ];
 /** 危急個案不停檢傷 */
-const HOSP_RUSH = /** @type {const} */ (['tri', '急', '推進急救室', '#b91c1c', 0.16]);
+const HOSP_RUSH = /** @type {const} */ (['tri', '急', '推進急救室', '#b91c1c', 0.12]);
 /** 心臟主訴在檢傷做心電圖 */
-const HOSP_ECG = /** @type {const} */ (['tri', '心', '檢傷・做心電圖', '#b91c1c', 0.16]);
+const HOSP_ECG = /** @type {const} */ (['tri', '心', '檢傷・做心電圖', '#b91c1c', 0.12]);
 const HOSP_CLEAN = /** @type {const} */ (['clean', '清', '清消', '#0e7490', 1]);
 
-/** 目前走到哪一步；p 為這一步的進度。壅塞多等的時間全算在檢傷 @param {any} u */
-function hospStage(u) {
-  if (u.st !== 'give') return { k: 'clean', p: 0, s: HOSP_CLEAN };
-  // 讀檔後沒有紀錄：當作基本時間
-  const r = HOSP_HAND.get(u) || { T: Math.max(14, u.wait || 0), ex: 0, down: 0 };
-  const base = r.T - r.ex - r.down;
-  let el = Math.max(0, r.T - (u.wait || 0));
+/** 各步驟開始的秒數（T 為結束）；壅塞多等的時間全算在檢傷 @param {{ T: number, ex: number, down: number }} r */
+function hospStarts(r) {
+  const base = r.T - r.ex - r.down,
+    o = /** @type {Record<string, number>} */ ({});
+  let t = 0;
   for (const s of HOSP_STAGE) {
-    const d = base * s[4] + (s[0] === 'tri' ? r.ex : s[0] === 'doc' ? r.down : 0);
-    if (el < d || s[0] === 'end')
-      return {
-        k: s[0],
-        p: Math.min(1, el / d),
-        s: s[0] !== 'tri' ? s : hospCath(u) ? HOSP_ECG : hospCrit(u) ? HOSP_RUSH : s,
-      };
-    el -= d;
+    o[s[0]] = t;
+    t += base * s[4] + (s[0] === 'tri' ? r.ex : s[0] === 'doc' ? r.down : 0);
   }
-  return { k: 'end', p: 1, s: HOSP_STAGE[5] };
+  o.T = t;
+  return o;
 }
+
+/** 到院後幾秒換好床、開始交班 @param {any} u @param {number} T */
+function hospHandGo(u, T) {
+  const r = HOSP_HAND.get(u);
+  return hospStarts(r && r.T === T ? r : { T, ex: 0, down: 0 }).doc;
+}
+
+/** 目前走到哪一步；p 為這一步的進度、el 為到院後幾秒、t0 為各步驟開始的秒數 @param {any} u */
+function hospStage(u) {
+  // 讀檔後沒有紀錄：當作基本時間
+  const r = HOSP_HAND.get(u) || { T: Math.max(HAND_BASE, u.wait || 0), ex: 0, down: 0 },
+    t0 = hospStarts(r);
+  if (u.st !== 'give') return { k: 'clean', p: 0, s: HOSP_CLEAN, el: t0.T, t0 };
+  const el = Math.max(0, r.T - (u.wait || 0));
+  let i = HOSP_STAGE.length - 1;
+  while (i && el < t0[HOSP_STAGE[i][0]]) i--;
+  const s = HOSP_STAGE[i],
+    k = s[0],
+    end = i + 1 < HOSP_STAGE.length ? t0[HOSP_STAGE[i + 1][0]] : t0.T;
+  return {
+    k,
+    p: Math.min(1, (el - t0[k]) / (end - t0[k])),
+    s: k !== 'tri' ? s : hospCath(u) ? HOSP_ECG : hospCrit(u) ? HOSP_RUSH : s,
+    el,
+    t0,
+  };
+}
+
+/** 車停在暫停格等著離開或清消：警示燈關掉 @param {any} u */
+const hospParked = (u) => u.st === 'clean' || (u.st === 'give' && ['sign', 'end'].includes(hospStage(u).k));
 
 /** 這台車在哪一間醫院（院區旁 3 格內最近的），沒有則 -1 @param {any} u */
 function hospIdxOf(u) {
@@ -270,12 +293,9 @@ function hospCar(u, a, L, s) {
   }
   if (!slot || !bay) return rest(/** @type {number[]} */ (slot || bay));
   if (s.k === 'off' || s.k === 'tri') return rest(slot);
-  if (s.k === 'doc' && s.p < 0.9) {
-    // 前三成：駕駛由檢傷站走回車上
-    const q = (s.p - 0.3) / 0.6;
-    if (q <= 0) return rest(slot);
-    return { ...hospAlong([slot, [slot[0] + 3, L.laneIn - 0.9], ...toBay], gateEase(q)), mv: 1 };
-  }
+  // 駕駛在檢傷時就回到車上了，交班時移車
+  if (s.k === 'doc' && s.p < 0.95)
+    return { ...hospAlong([slot, [slot[0] + 3, L.laneIn - 0.9], ...toBay], gateEase(s.p / 0.95)), mv: 1 };
   return rest(bay);
 }
 

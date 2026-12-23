@@ -1,4 +1,4 @@
-// 軍事基地俯視圖共用畫法（軍車擺放、方隊、營區道路、跑道、障礙場），以及兵工廠；海軍、空軍基地與陸軍官校在 site-navy.js、site-airbase.js、site-army.js
+// 軍事基地俯視圖共用畫法（軍車擺放、營區道路、跑道、障礙場），以及兵工廠；海軍、空軍基地與陸軍官校在 site-navy.js、site-airbase.js、site-army.js
 // 悍馬車與官兵沿用戰術畫面的素材，軍卡、裝甲車、飛機、軍艦在 mil-veh.js、mil-craft.js
 'use strict';
 
@@ -8,15 +8,6 @@ const artTruck = (g, x, y, a, kind, id) => milV(g, x, y, a, 0.36, 0.36, (q, L, w
 const artApc = (g, x, y, a, id, turn) => milV(g, x, y, a, 0.37, 0.4, (q, L, w) => milApc(q, L, w, id, turn));
 const artTank = (g, x, y, a, id, turn) => milV(g, x, y, a, 0.4, 0.45, (q, L, w) => milTank(q, L, w, id, turn));
 const artAmph = (g, x, y, a, id) => milV(g, x, y, a, 0.4, 0.42, (q, L, w) => milAmph(q, L, w, id));
-/** 排好的方隊：rows 列、cols 行，帶隊官站在前面 */
-function artSquad(g, x, y, rows, cols, tier, a) {
-  for (let r = 0; r < rows; r++)
-    for (let q = 0; q < cols; q++) artMan(g, x + q * 0.085, y + r * 0.085, a, tier, { gun: 'rifle' });
-  const cx = x + ((cols - 1) * 0.085) / 2,
-    cy = y + ((rows - 1) * 0.085) / 2,
-    d = (Math.abs(Math.cos(a)) * (cols - 1) + Math.abs(Math.sin(a)) * (rows - 1)) * 0.0425 + 0.13;
-  artMan(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, a + Math.PI, tier, {});
-}
 const MIL_ROAD = '#45463f';
 /** 營區道路 */
 const milRoad = (s, x, y, w, h) => {

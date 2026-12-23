@@ -9,7 +9,7 @@
 const LOD_RISK = {
   fire: {
     n: '火場',
-    p: 0.03,
+    p: 0.012,
     die: 0.035,
     inj: ['搶救中遭落下物砸傷', '火場高溫熱衰竭', '破壞入室時割傷', '水線操作扭傷', '濃煙吸入嗆傷'],
     lodd: ['火場內部搶救時遭閃燃波及殉職', '建物局部倒塌遭壓困殉職', '入室搜救空氣瓶耗盡殉職'],
@@ -20,7 +20,7 @@ const LOD_RISK = {
   },
   resc: {
     n: '救助',
-    p: 0.02,
+    p: 0.008,
     die: 0.03,
     inj: ['破壞器材操作時夾傷', '車禍現場遭來車擦撞', '搬運傷患時腰部扭傷', '高處作業墜落受傷'],
     lodd: ['車禍救助時遭後方來車撞擊殉職', '倒塌現場二次崩塌殉職'],
@@ -32,7 +32,7 @@ const LOD_RISK = {
   },
   water: {
     n: '救生',
-    p: 0.035,
+    p: 0.015,
     die: 0.06,
     inj: ['下水救援時遭漂流物撞傷', '急流中失溫', '救生艇操作時撞傷', '岸際搜索時滑落受傷'],
     lodd: ['下水救援時遭急流捲入殉職', '救生艇翻覆殉職'],
@@ -44,14 +44,14 @@ const LOD_RISK = {
   },
   ems: {
     n: '救護',
-    p: 0.01,
+    p: 0.003,
     die: 0,
     inj: ['搬運病患下樓時腰部扭傷', '處置時遭針扎（血液暴露）', '遭病患家屬推擠受傷', '車內照護時急煞撞傷'],
     cert: [['phtls', 0.15]],
   },
   emsViol: {
     n: '救護（暴力）',
-    p: 0.05,
+    p: 0.02,
     die: 0.01,
     inj: ['遭酒醉病患毆打受傷', '遭精神病患攻擊受傷', '遭民眾持械攻擊受傷'],
     lodd: ['執行救護時遭持刀攻擊殉職'],
@@ -147,8 +147,8 @@ function lodRiskHit(inc, u, kind, why) {
 function lodRiskCrash(u, severe) {
   if (!severe || !u) return null;
   const r = rng();
-  if (r < 0.03) return lodRiskHit(null, u, 'death', '出勤途中發生交通事故');
-  if (r < 0.35) return lodRiskHit(null, u, 'injury', '出勤途中發生交通事故受傷');
+  if (r < 0.015) return lodRiskHit(null, u, 'death', '出勤途中發生交通事故');
+  if (r < 0.16) return lodRiskHit(null, u, 'injury', '出勤途中發生交通事故受傷');
   return null;
 }
 

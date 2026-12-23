@@ -1,4 +1,4 @@
-// 戰術畫面的輸入：指標、雙指縮放、拖曳框選與點擊平面圖
+// 戰術畫面的輸入：指標、滾輪與雙指縮放、拖曳移動鏡頭、Shift＋拖曳框選與點擊平面圖
 'use strict';
 
 tcv.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -47,7 +47,7 @@ function tacVz(inc) {
 const tacZoomBtn = document.createElement('button');
 tacZoomBtn.id = 'tacZoomBtn';
 tacZoomBtn.hidden = true;
-tacZoomBtn.title = '看全圖（Home 鍵）；滾輪或 WASD 移動，Ctrl＋滾輪或 ＋－ 縮放，手機用兩指';
+tacZoomBtn.title = '看全圖（Home 鍵）；滾輪或 ＋－ 縮放，按住左／右鍵拖曳或 WASD 移動，手機用兩指';
 tacZoomBtn.onclick = () => {
   const inc = findInc(TAC.id);
   if (inc && inc.tac) tacCamFit(inc);
@@ -93,10 +93,21 @@ attachPinch(tcv, {
 tcv.addEventListener('pointermove', (e) => {
   const { x, y, rail } = tacPt(e);
   const inc = findInc(TAC.id);
-  if (TAC.mid) {
-    tacPan(TAC.mid.x - e.clientX, TAC.mid.y - e.clientY);
-    TAC.mid = { x: e.clientX, y: e.clientY };
-    return;
+  const M = TAC.mid;
+  if (M) {
+    // 左／右鍵按著要移動超過幾個像素才算拖曳，免得手抖點不到
+    if (!M.on && Math.hypot(e.clientX - M.x, e.clientY - M.y) > 5) {
+      M.on = true;
+      TAC.drag = null;
+      TAC.pin = null;
+      tcv.style.cursor = 'grabbing';
+    }
+    if (M.on) {
+      tacPan(M.x - e.clientX, M.y - e.clientY);
+      M.x = e.clientX;
+      M.y = e.clientY;
+      return;
+    }
   }
   if (inc && inc.hist && inc.hist.view === 'ov') {
     if (tacHistPtrMove(inc, x, y)) return;
@@ -111,7 +122,7 @@ tcv.addEventListener('pointermove', (e) => {
 tcv.addEventListener('pointerleave', (e) => {
   if (e.pointerType !== 'touch' && !TAC.pin) TAC.hov = null;
 });
-// 樓層只用按鈕（上方 ▲▼、左側樓層列）或 [ ] 鍵切換；滾輪移動地圖、不換層，避免誤觸
+// 樓層只用按鈕（上方 ▲▼、左側樓層列）或 [ ] 鍵切換；滾輪只縮放地圖、不換層，避免誤觸
 tcv.addEventListener(
   'wheel',
   (e) => {
@@ -123,22 +134,25 @@ tcv.addEventListener(
     const u = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1,
       dx = e.deltaX * u,
       dy = e.deltaY * u;
-    if (e.ctrlKey) {
-      // Ctrl＋滾輪或觸控板捏合：以游標為中心縮放
+    if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+      // Shift＋滾輪或觸控板左右滑：橫向移動
+      tacPan(dx || dy, 0);
+    } else {
+      // 以游標為中心縮放；觸控板捏合（帶 Ctrl）每次的量比較小
       const r = tcv.getBoundingClientRect();
       tacZoomBy(
-        Math.exp(-Math.max(-30, Math.min(30, dy)) * 0.01),
+        Math.exp(e.ctrlKey ? -Math.max(-30, Math.min(30, dy)) * 0.01 : -Math.max(-100, Math.min(100, dy)) * 0.0016),
         (e.clientX - r.left) / TAC_UIS,
         (e.clientY - r.top) / TAC_UIS,
         0,
         0,
       );
-    } else if (e.shiftKey && !dx) tacPan(dy, 0);
-    else tacPan(dx, dy);
+    }
   },
   { passive: false },
 );
-// 滑鼠：左鍵只管選取（小組、房況），右鍵只管指示（開選單，第一項是推薦行動）；已用快捷鍵選好指令時，左右鍵都是指定目標
+// 滑鼠：左鍵只管選取（小組、房況），右鍵只管指示（放開時開選單，第一項是推薦行動）；已用快捷鍵選好指令時，左右鍵都是指定目標
+// 左鍵或右鍵按著拖曳是移動鏡頭；Shift＋左鍵拖曳框選小組（Ctrl＋拖曳是加選）
 // 觸控：點空間＝查看並釘選房況，連點兩下＝下預設行動
 tcv.addEventListener('pointerdown', (e) => {
   const inc = findInc(TAC.id);
@@ -149,7 +163,7 @@ tcv.addEventListener('pointerdown', (e) => {
   if (e.button === 1) {
     // 按住滑鼠中鍵拖曳地圖
     e.preventDefault();
-    TAC.mid = { x: e.clientX, y: e.clientY };
+    TAC.mid = { x: e.clientX, y: e.clientY, on: true };
     tcv.setPointerCapture(e.pointerId);
     return;
   }
@@ -164,6 +178,10 @@ tcv.addEventListener('pointerdown', (e) => {
     return;
   }
   const hit = tacHitAt(P);
+  if (e.pointerType !== 'touch' && !P.rail && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    TAC.mid = { x: e.clientX, y: e.clientY, on: false };
+    tcv.setPointerCapture(e.pointerId);
+  }
   if (inc.hist && inc.hist.view === 'stn') {
     if (hit) tacHistStnCanvasClick(inc, hit);
     return;
@@ -209,24 +227,27 @@ tcv.addEventListener('pointerdown', (e) => {
     tacUI();
     return;
   }
-  if (e.button === 2 && TAC.ord) {
-    TAC.pin = null;
-    tacClick(inc, B, tacSpotAt(x, y), x, y);
-    return;
-  }
-  if (e.button === 2) {
-    tacMenuAsk(inc, e, x, y);
-    return;
-  }
-  TAC.drag = { x0: x, y0: y, x1: x, y1: y, add: e.shiftKey || e.ctrlKey || e.metaKey, hit };
+  if (e.button === 2) return; // 放開時沒有拖曳才開選單
+  TAC.drag = { x0: x, y0: y, x1: x, y1: y, add: e.ctrlKey || e.metaKey, hit };
   tcv.setPointerCapture(e.pointerId);
 });
 tcv.addEventListener('pointerup', (e) => {
-  if (TAC.mid) {
-    TAC.mid = null;
+  const inc0 = findInc(TAC.id),
+    M = TAC.mid;
+  TAC.mid = null;
+  if (M && M.on) {
+    tcv.style.cursor = '';
     return;
   }
-  const inc0 = findInc(TAC.id);
+  if (M && e.button === 2) {
+    if (!inc0 || !inc0.tac || (inc0.hist && inc0.hist.view === 'stn')) return;
+    const { x, y } = tacPt(e);
+    if (TAC.ord) {
+      TAC.pin = null;
+      tacClick(inc0, inc0.tac, tacSpotAt(x, y), x, y);
+    } else tacMenuAsk(inc0, e, x, y);
+    return;
+  }
   if (inc0 && inc0.hist && inc0.hist.view === 'ov') {
     const { x: x0, y: y0 } = tacPt(e);
     if (tacHistPtrUp(inc0, x0, y0)) return;
@@ -313,6 +334,7 @@ tcv.addEventListener('pointerup', (e) => {
 });
 tcv.addEventListener('pointercancel', () => {
   TAC.drag = TAC.mid = null;
+  tcv.style.cursor = '';
   const inc = findInc(TAC.id);
   if (inc && inc.hist) {
     inc.hist.drag = null;

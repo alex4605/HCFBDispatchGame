@@ -3,7 +3,7 @@
 'use strict';
 
 /** 病人換位置時推床走多久（秒） */
-const HOSP_MOVE_T = 8;
+const HOSP_MOVE_T = 16;
 
 /** 病人的床：急救室、急診外科或內科（精神專科不分）、留觀區；在專科空間時回傳 null @param {any} p @param {string} loc @param {any} Q */
 function hospBedAt(p, loc, Q) {
@@ -43,14 +43,15 @@ function hospOccupy(Q, E, hi, crews) {
   const M = new Map();
   for (const { p, loc, t0, i } of hospPts(hi)) {
     const b = hospBedAt(p, loc, Q);
-    if (b) M.set(b, i && hospMoveP(t0) < 1 ? false : { c: p.c, id: p.n });
+    if (!b) continue;
+    // 還在推過來、還沒過床的：床先留著
+    const v = i ? null : hospTripAt(p, b, Q),
+      way = i ? hospMoveP({ p, i, t0 }) < 1 : v ? v.e < v.t2 : p.go !== undefined && S.t < p.go;
+    M.set(b, way ? false : { c: p.c, id: p.n });
   }
-  // 還沒過床的：床先留著
-  for (const { u, a, s } of crews) {
-    const b = hospBedFor(u, Math.max(0, a.bay), Q),
-      at = hospRush(u, b) ? 0 : HOSP_VIEW_BED;
-    if (['arr', 'off', 'tri'].includes(s.k) || (s.k === 'doc' && s.p < at)) M.set(b.src, false);
-  }
+  // 剛到院、還沒換床的
+  for (const { u, a, s } of crews)
+    if (['arr', 'off', 'tri'].includes(s.k)) M.set(hospBedFor(u, Math.max(0, a.bay), Q).src, false);
   // 自行到院的：躺上床才算；正在路上或剛離開的床先不給別人，常用的那幾床也最後才補
   const meta = emocHospMeta(hi, E.name),
     keep = new Map();
@@ -85,8 +86,10 @@ function hospOccupy(Q, E, hi, crews) {
   return M;
 }
 
-/** 換位置的動畫進度（戰略快轉時跟著拉長） @param {number} t0 */
-const hospMoveP = (t0) => Math.min(1, (S.t - t0) / (HOSP_MOVE_T * gateRate));
+/** 換到第 i 站要推多久：戰略快轉時跟著拉長，但不超過待在那一站的時間 @param {any} p @param {number} i */
+const hospMoveT = (p, i) => Math.min(HOSP_MOVE_T * gateRate, (p.pl[i][1] - p.pl[i - 1][1]) * 0.9);
+/** 換位置的動畫進度 @param {{ p: any, i: number, t0: number }} x hospPts 的一筆 */
+const hospMoveP = ({ p, i, t0 }) => (i ? Math.min(1, (S.t - t0) / hospMoveT(p, i)) : 1);
 
 /**
  * 正在院內移動的病人：由醫護推床，沿主走道前往下一站
@@ -94,7 +97,7 @@ const hospMoveP = (t0) => Math.min(1, (S.t - t0) / (HOSP_MOVE_T * gateRate));
  */
 function hospMoves(G, L, Q, hi, room) {
   for (const { p, loc, t0, i } of hospPts(hi)) {
-    const q = hospMoveP(t0);
+    const q = hospMoveP({ p, i, t0 });
     if (!i || q >= 1) continue;
     const way = (/** @type {string} */ at) => room(at) || hospWayBed(hospBedAt(p, at, Q), L);
     const v = hospAlong([...way(p.pl[i - 1][0]), ...way(loc).reverse()], gateEase(q), 0.7);

@@ -408,7 +408,8 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
       g.font = (isMob ? '11px ' : '12px ') + FONT;
       const rowH = isMob ? 15 : 16;
       const rawW = Math.max(isMob ? 150 : 170, ...rows.map((r) => g.measureText(r[0]).width)) + 16 + (showBar ? 38 : 0),
-        v = TAC.vr,
+        v = tacCardVr(hv.x, hv.y), // 地圖放大時卡片縮回原本大小
+        ck = tacCardK(),
         bw = Math.min(v.x + v.w - v.xl - 12, rawW),
         bh = Math.max(rows.length * rowH + 10, showBar ? 92 : 34);
       let bx = hv.x + 14,
@@ -417,6 +418,8 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
       bx = Math.max(v.xl + 6, Math.min(v.x + v.w - bw - 6, bx));
       by = Math.max(v.y + 6, Math.min(v.y + v.h - bh - 6, by));
       g.save();
+      g.translate(hv.x * (1 - ck), hv.y * (1 - ck));
+      g.scale(ck, ck);
       g.fillStyle = 'rgba(12,12,11,.94)';
       g.fillRect(bx, by, bw, bh);
       g.strokeStyle = 'rgba(255,255,255,.18)';

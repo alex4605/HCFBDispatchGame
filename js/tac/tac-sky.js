@@ -36,7 +36,7 @@ function tacSkyClip(g, B, G, vf) {
 /** 這輛車的警示燈此刻多亮（熄燈狀態為 0） @param {number | string} id */
 function tacSkyLampK(id) {
   const u = S.units.find((x) => String(x.id) === String(id));
-  return u && TAC_LIGHT_OFF_ST.has(u.st) ? 0 : skyLampK(skyLamps(u, tacUidN(id)));
+  return u && tacLightOff(u) ? 0 : skyLampK(skyLamps(u, tacUidN(id)));
 }
 /** 停妥或行進中車輛的車頭燈與警示燈 @param {boolean} wet 濕地倒影 */
 function tacSkyVehLights(g, nf, wet) {

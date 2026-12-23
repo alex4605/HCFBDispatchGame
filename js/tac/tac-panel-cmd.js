@@ -371,7 +371,7 @@ function tacCmdInfo(B, qs, why) {
   sel = '<div class="tisel">' + sel + '</div>';
   if (!o) {
     const tip = !qs.length
-      ? '先選小組：點看板上的牌、畫面上的人員或按 1–9；拖曳可框選多組；滑鼠停在房間上可看房況'
+      ? '先選小組：點看板上的牌、畫面上的人員或按 1–9；Shift＋拖曳可框選多組；滑鼠停在房間上可看房況'
       : TAC.hord === 'evac'
         ? '⚠ 全員撤出：所有入室小組立即撤出建物，人員清點'
         : tacBarHidden()

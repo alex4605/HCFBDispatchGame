@@ -21,7 +21,7 @@ const hosp109 = createAppSandbox({ seed: 12 }).run(`(() => {
     (at[s.k] = at[s.k] || []).push([p.x, p.y]);
   }
   o.seq = seq.join() === 'arr,off,tri,doc,sign,end';
-  o.jam = Math.abs(at.tri.length * 0.1 - 9.6) < 0.3 && Math.abs(at.off.length * 0.1 - 1.8) < 0.3;
+  o.jam = Math.abs(at.tri.length * 0.1 - 9.3) < 0.3 && Math.abs(at.off.length * 0.1 - 2.6) < 0.3;
   o.move = at.tri.every((p) => p[0] === L0.slots[0]) && at.sign.every((p) => p[0] === L0.bayX);
   // 前車還在檢傷：後車停後面一格；前車移走後，新來的車可以停進同一格
   u.wait = 12;
@@ -171,10 +171,11 @@ const pt112 = createAppSandbox({ seed: 21 }).run(`(() => {
   const u = A[3], E6 = hospLoad(6), P = hospvPlan(E6);
   put(u, 6, 'psy', 0);
   let gate = 0, wall = true;
+  const Z = hospStarts({ T: HAND_BASE, ex: 0, down: 0 });
   for (const k of ['off', 'end']) {
     let last = null;
     for (let i = 0; i <= 200; i++) {
-      const w = hospCrew(u, { slot: 0, bay: 0 }, { x: 30, y: 6.6, hd: 0, mv: 0 }, P.L, P.Q, { k, p: i / 200 }, 1);
+      const w = hospCrew(u, { slot: 0, bay: 0 }, { x: 30, y: 6.6, hd: 0, mv: 0 }, P.L, P.Q, { k, p: i / 200, t0: Z, el: Z[k] + ((k === 'off' ? Z.tri : Z.T) - Z[k]) * (i / 200) });
       const m = w.man[0];
       if (!m) continue;
       if (last && (last.y - P.L.hall.y) * (m.y - P.L.hall.y) < 0) { gate++; if (Math.abs(m.x - P.L.door) > 1.3) wall = false; }
@@ -232,28 +233,31 @@ const vw114 = createAppSandbox({ seed: 23 }).run(`(() => {
   const ix = (n) => Object.keys(MED).find((i) => MED[i].imp === n);
   o.zone = tag('ems', ix('單純外傷')) === 1 && tag('ems', ix('疑似手腕骨折')) === 1 && tag('ems', ix('發熱待查')) === 0 && tag('ems', ix('疑似闌尾炎')) === 0;
   const u = S.units.find((x) => isAmb(x));
+  const T = HAND_BASE, T0 = S.t;
   const go = (hi, d, c, z) => {
-    S.hospPt = []; HOSP_AT.clear();
+    S.t = T0; S.hospPt = []; HOSP_AT.clear();
     const H = HOSP[hi]; u.st = 'give'; u.x = H.x[0]; u.y = H.x[1]; u.path = [];
-    u.hpt = [{ d, c, z }]; hospAdmit(u, hi, 10); HOSP_HAND.set(u, { T: 10, ex: 0, down: 0 }); u.wait = 10; hospTick();
+    u.hpt = [{ d, c, z }]; hospAdmit(u, hi, T); HOSP_HAND.set(u, { T, ex: 0, down: 0 }); u.wait = T; hospTick();
     const E = hospLoad(hi), P = hospvPlan(E), a = HOSP_AT.get(u.id), f = [];
-    for (let e = 1.45; e < 8.7; e += 0.05) {
-      u.wait = 10 - e;
-      const s = hospStage(u), car = hospvCar(a, P.L, s), w = hospCrew(u, a, car, P.L, P.Q, s, 1);
-      const occ = hospOccupy(P.Q, E, hi, [{ u, a, s }]);
+    for (let e = T * 0.1; e < T * 0.98; e += 0.05) {
+      u.wait = T - e; S.t = T0 + e;
+      const s = hospStage(u), car = hospvCar(a, P.L, s), w = hospCrew(u, a, car, P.L, P.Q, s);
+      const crews = [{ u, a, s }], occ = hospOccupy(P.Q, E, hi, crews), tr = hospTrips(P, hi, crews);
       // 病人只會在一個地方：救護推床、醫院的床、過床途中，或已經躺在床位上
       const bed = hospBedFor(u, 0, P.Q).src, lie = occ.get(bed) ? 1 : 0;
-      f.push({ k: s.k, w, n: (w.st && w.st.pat ? 1 : 0) + (w.bed && w.bed.pat ? 1 : 0) + (w.pat ? 1 : 0) + lie, por: w.staff.some((x) => x[3] === 'porter') });
+      f.push({ k: s.k, w, gone: S.t >= S.hospPt[0].pl[0][1], n: (w.st && w.st.pat ? 1 : 0) + (w.bed && w.bed.pat ? 1 : 0) + (w.pat ? 1 : 0) + tr.filter((v) => v.bed.pat || v.pat).length + lie, tr,
+        por: w.staff.some((x) => x[3] === 'porter') });
     }
     return { P, f, bed: hospBedFor(u, 0, P.Q), lane: hospLane(P.Q, Math.max(0, a.slot)) };
   };
-  const one = (r) => r.f.every((x) => x.n === 1);
+  // 離開第一站之後改由轉床動畫（hospMoves）畫
+  const one = (r) => r.f.every((x) => x.n === 1 || x.gone);
   const surg = go(0, '', 0, 1), med = go(0, '', 0, 0), rush = go(0, 'trauma', 1, 1);
   o.one = [surg, med, rush].every(one);
   o.side = surg.bed.z === 1 && med.bed.z === 0 && !surg.bed.rs && !med.bed.rs;
-  o.swap = surg.f.some((x) => x.k === 'tri' && x.w.pat) && surg.f.some((x) => x.k === 'doc' && x.w.bed && x.w.bed.pat && x.por);
-  o.rush = rush.P.Q.resus.includes(rush.bed.src) && !rush.f.some((x) => x.por) && rush.f.some((x) => x.k === 'tri' && x.w.pat) &&
-    rush.f.filter((x) => x.k === 'tri').every((x) => x.w.st.y > rush.P.L.walk - 0.5);
+  o.swap = surg.f.some((x) => x.k === 'tri' && x.w.pat) && surg.f.some((x) => x.k === 'doc' && x.tr.some((v) => v.bed.pat && v.mv && v.man.length));
+  o.rush = rush.P.Q.resus.includes(rush.bed.src) && !rush.f.some((x) => x.por || x.tr.length) && rush.f.some((x) => x.k === 'tri' && x.w.pat) &&
+    rush.f.filter((x) => x.w.pat).every((x) => x.w.st.y > rush.P.L.walk - 0.5);
   // 沒有瞬移：推床與病人每 0.05 秒最多移動 3 公尺
   o.jump = [surg, med, rush].every((r) => r.f.every((x, i) => { const y = r.f[i - 1]; return !i || !x.w.st || !y.w.st || Math.hypot(x.w.st.x - y.w.st.x, x.w.st.y - y.w.st.y) < 3; }));
   const psy = go(6, 'psy', 0, 0);

@@ -37,5 +37,6 @@ require('./interact/29-people-looks');
 require('./interact/30-hosp-flow');
 require('./interact/31-water-plan');
 require('./interact/32-map-fly');
+require('./interact/33-flow-cam');
 
 summary();

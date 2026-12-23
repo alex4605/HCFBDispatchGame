@@ -266,10 +266,14 @@ cv.addEventListener('dblclick', () => {
     dirty();
   }
 });
+/** 地圖畫布配合版面大小；大小沒變就不動，免得白白清掉畫面（點設施時閃一下）。變了就立刻重畫，不留一幀空白 */
 function size() {
-  const w = $('mapwrap');
-  dpr = window.devicePixelRatio || 1;
-  mapBgReset();
+  const w = $('mapwrap'),
+    d = window.devicePixelRatio || 1;
+  if (d === dpr && w.clientWidth === cw && w.clientHeight === ch && cv.width === Math.round(cw * d)) return;
+  if (d !== dpr) mapBgReset();
+  SKY_CACHE.ok = false;
+  dpr = d;
   cw = w.clientWidth;
   ch = w.clientHeight;
   base = Math.max(13, Math.min(cw, ch) / 25);
@@ -279,6 +283,7 @@ function size() {
   clamp();
   const swEl = document.getElementById('scenewrap');
   if (swEl && swEl.style.display !== 'none') sizeScene();
+  if (S) draw();
 }
 window.addEventListener('resize', () => {
   size();
@@ -294,7 +299,7 @@ scv.addEventListener('dblclick', () => {
 });
 size();
 reset();
-size();
+mapBgReset(true);
 // 測試用：?pause=1 載入後先暫停，避免即時畫面迴圈在測試開始前推進模擬
 if (RNG_QS.get('pause') === '1') paused = true;
 {

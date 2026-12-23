@@ -15,6 +15,7 @@ const HOSPV_PX = 340; // 右欄的畫布寬度
 const HOSPV_ROOMS = {
   heavy: [['心導管室', '電腦斷層'], ['手術室', '藥局'], ['加護病房']], // prettier-ignore
   mid: [['電腦斷層', 'X光室', '藥局'], ['手術室', '加護病房']], // prettier-ignore
+  midCath: [['心導管室', '電腦斷層', 'X光室'], ['手術室', '加護病房', '藥局']], // prettier-ignore
   basic: [['X光室', '注射室', '藥局']],
   psych: [['會談室', '活動室', '藥局']],
 };
@@ -95,7 +96,9 @@ function hospvPlanNew(E) {
   const st = { x: x0 + 0.2 + style.st * pitch, y: rows[0].y - 0.2, w: 6.6, h: 2.6 };
   // 專科空間：一列一到三間，前面各留一條走道
   const last = rows[rows.length - 1],
-    names = (HOSPV_ROOMS[E.tier] || HOSPV_ROOMS.basic).map((v) => (style.rev ? v.slice().reverse() : v)),
+    names = (HOSPV_ROOMS[E.tier === 'mid' && E.cathCap ? 'midCath' : E.tier] || HOSPV_ROOMS.basic).map((v) =>
+      style.rev ? v.slice().reverse() : v,
+    ),
     roomY = Math.max(last.y + 2.4, last.ay) + 1.5;
   if (style.rev) names.reverse();
   const rooms = names.flatMap((v, k) =>
@@ -116,7 +119,7 @@ function hospvPlanNew(E) {
       laneOut: 7.6,
       walk,
     },
-    Q: { st0: style, psy, rw, rh, yB, resus, beds, zones, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
+    Q: { st0: style, walk, ex, psy, rw, rh, yB, resus, beds, zones, carts, rows, st, office, aux: aux && { x: style.rin ? x0 + iw - aux : x0, w: aux }, lanes, desk: { x: lx + 6.2, y: y0 + 1.9 } }, // prettier-ignore
     H: bottom + 0.6,
   };
 }

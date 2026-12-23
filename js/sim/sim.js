@@ -249,7 +249,7 @@ function stepUnit(u, dt) {
       if (u.clean) {
         u.clean = 0;
         u.st = 'clean';
-        u.wait = 14;
+        u.wait = HAND_CLEAN;
       } else {
         if (u.st === 'clean' && u.inc != null) {
           const ic = findInc(u.inc);

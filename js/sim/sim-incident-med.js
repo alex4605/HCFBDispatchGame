@@ -144,8 +144,17 @@ function medReports(inc, nm, first) {
         );
       }
       let lead = true;
-      for (const u of onScene(inc).slice()) {
-        if (!isAmb(u) || u.st !== 'work') continue;
+      // 病人只有一位：危急時由高級救護員那台車送，其他車收完裝備就返隊
+      const cars = onScene(inc).filter((u) => isAmb(u) && u.st === 'work');
+      if (crit) cars.sort((a, b) => (b.tp ? 1 : 0) - (a.tp ? 1 : 0));
+      for (const u of cars) {
+        if (hospSent(inc)) {
+          u.inc = null;
+          unpark(u);
+          home(u);
+          unitBackFuel(u, inc);
+          continue;
+        }
         hospBoard(u, inc, lead);
         lead = false;
         emsGoreMark(u, inc);
@@ -154,6 +163,7 @@ function medReports(inc, nm, first) {
           bp2 = th.p,
           hb2 = th.h;
         if (bp2) {
+          inc.pm.sent = 1;
           u.path = bp2;
           u.st = 'tx';
           u.txT = 0;

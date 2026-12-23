@@ -381,10 +381,11 @@ function release(inc, ok) {
       }
       u.inc = null;
       unpark(u);
-      if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx) {
+      if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx && !hospSent(inc)) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
         hospBoard(u, inc, first);
+        inc.pm.sent = 1;
         first = false;
         emsGoreMark(u, inc);
         emsFarReq(u, inc);

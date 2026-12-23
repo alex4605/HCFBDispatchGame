@@ -195,7 +195,7 @@ function hqEmocHTML() {
   }
   h += '</div>';
   h +=
-    '<div class="sub" style="margin-top:6px">重度急救責任醫院配置 2 間急救室並具心導管／腦中風／重大創傷與 ECPR 量能；中度與一般級配置 1 間急救室。</div>';
+    '<div class="sub" style="margin-top:6px">重度急救責任醫院配置 2 間急救室並具心導管／腦中風／重大創傷與 ECPR 量能；中度與一般級配置 1 間急救室，部分中度級醫院另有重度級能力（各院右下角標示）。</div>';
   {
     const X = emsXEnsure();
     h +=

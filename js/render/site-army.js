@@ -16,9 +16,6 @@ function armyParade(s, g) {
   s.B(1.2, 0.84, 1.6, 0.2, '#b5b0a2');
   s.R(1.2, 0.84, 1.6, 0.08, '#8a2f2a');
   milFlag(s, 3.3, 1.02);
-  for (let r = 0; r < 2; r++)
-    for (let i = 0; i < 4; i++)
-      artSquad(g, 0.55 + i * 0.84, 1.4 + r * 0.72, 5, 6, r && i > 1 ? 'reserve' : 'infantry', -Math.PI / 2);
 }
 /** 學生宿舍、田徑場、體育館與游泳池 */
 function armyDorms(s) {

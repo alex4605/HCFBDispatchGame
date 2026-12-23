@@ -9,7 +9,7 @@ const { check, createAppSandbox } = require('./harness');
 const emsPhase2Check = (() => {
   const s2 = createAppSandbox({ seed: 37 });
   return s2.run(`(() => {
-    // 1) EMOC 急診監控：15 家醫院（含精神專科）、重度 2 急救室、中度/一般 1 急救室、即時後送連動且零 rng 消耗
+    // 1) EMOC 急診監控：15 家醫院（含精神專科）、重度與有急診重度級能力的 2 急救室、其他 1 急救室、即時後送連動且零 rng 消耗
     const rngBefore = RNG_ST;
     const snap0 = emocSnapshot();
     const heavyOk = snap0.hospitals
@@ -17,7 +17,7 @@ const emsPhase2Check = (() => {
       .every((h) => h.resusCap === 2);
     const nonHeavyOk = snap0.hospitals
       .filter((h) => h.tier !== 'heavy')
-      .every((h) => h.resusCap === 1);
+      .every((h) => h.resusCap === (hospAdv(EMOC_HOSP_META[h.idx], 'ed') ? 2 : 1));
     const amb = S.units.find((u) => u.code === '91');
     const targetH = HOSP[0];
     const critInc = {

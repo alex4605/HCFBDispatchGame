@@ -431,7 +431,7 @@ function draw() {
     // 次放大與最放大皆顯示完整車輛呼號；次次放大已在橫向 CAD 圖標內顯示呼號數字代碼
     if (vehLod >= 1) {
       const lb = u.cs + (u.mode ? ' ' + u.mode : '');
-      const fsz = vehLod === 2 ? 10.5 : Math.max(9.5, Math.min(11, c * 0.32));
+      const fsz = vehLod === 2 ? 10.5 * mapTagK(c) : Math.max(9.5, Math.min(11, c * 0.32));
       ctx.font = '600 ' + fsz + 'px ' + FONT;
       const tw = ctx.measureText(lb).width + 6;
       const th = Math.round(fsz + 4);

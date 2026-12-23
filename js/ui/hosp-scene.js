@@ -59,7 +59,7 @@ function hospvCar(a, L, s) {
     return drive([[-5, L.laneIn - 0.5], ...end], 1 - (1 - s.p) ** 2);
   }
   if (s.k === 'off' || s.k === 'tri' || !bay) return rest();
-  if (slot && s.k === 'doc' && s.p < 0.9) return s.p <= 0.3 ? rest() : drive([slot, ...toBay], gateEase((s.p - 0.3) / 0.6)); // prettier-ignore
+  if (slot && s.k === 'doc' && s.p < 0.95) return drive([slot, ...toBay], gateEase(s.p / 0.95));
   return { x: bay[0], y: bay[1], hd: -Math.PI / 2, mv: 0 };
 }
 
@@ -133,7 +133,7 @@ function hospvLane(G, L, hi, t) {
 /** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {HospSay} say @param {number} ph 有出院的人正在藥局領藥 */
 function hospvRooms(G, P, E, hi, t, say, ph) {
   const on = /** @type {Record<string, number>} */ ({ ph, ct: 0, or: 0, cath: 0, icu: 0 });
-  for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x.t0) >= 1) on[x.loc]++;
+  for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x) >= 1) on[x.loc]++;
   P.rooms.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     G.R(P.L.hall.x, r.y - 1.4, P.L.hall.w, 1.4, G.st.aisle);
     G.R(r.x, r.y, r.w, 5.6, i % 2 ? '#d5dde2' : '#dfe6ea');
@@ -168,8 +168,8 @@ function hospvTalk(G, P, hi, t, spk, ems, revs, calls, o) {
   if (!e) return;
   // 對話的另一方：檢傷護理師（精神專科為保全）、護理站，其餘是旁邊的醫師
   let to = [e.x + 1.6, e.y - 0.4];
-  if (e.k === 'tri') to = o.psy ? [L.door + HOSP_GATE_W + 1.5, L.hall.y + 1.7] : [Q.desk.x + 1.2, Q.desk.y - 0.6];
-  else if (e.k === 'sign') to = [Q.st.x + 2.2, Q.st.y + 1.3];
+  if (e.k === 'tri' || e.k === 'sign')
+    to = o.psy ? [L.door + HOSP_GATE_W + 1.5, L.hall.y + 1.7] : [Q.desk.x + 1.2, Q.desk.y - 0.6];
   else if (e.k === 'doc') G.staff(to[0], to[1], Math.PI, 'doc', hi, { clip: 1 });
   const two = [
     { x: G.X(e.x), y: G.Y(e.y), tag: 'ems', to: 'ed' },
@@ -217,7 +217,8 @@ function drawHospView() {
   hospLearnDraw(G, P, E, hi, t, say);
   hospMedPair(G, P, hi, t, say);
   hospCathTeam(G, P, hi, t, say);
-  const por = hospTriage(G, L, Q, crews);
+  const trips = hospTrips(P, hi, crews),
+    por = hospTriage(G, L, Q, crews, trips);
   if (por) say(por, 'porter');
   // 交接中的組員
   const ems = [],
@@ -230,10 +231,10 @@ function drawHospView() {
       if (v) revs.push(v);
     }
     if (s.k === 'arr' || s.k === 'clean') continue;
-    const w = hospCrew(u, a, p, L, Q, s, t),
+    const w = hospCrew(u, a, p, L, Q, s),
       q = w.man[0];
     draws.push(/** @type {const} */ ([u, w]));
-    for (const x of w.man) near.push([x.x, x.y]);
+    for (const x of w.man) if (x) near.push([x.x, x.y]);
     const v = hospReviewNow(G, { u, a, s, p }, w, L, Q, hi, t);
     if (v) revs.push(v);
     else if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x, y: q.y, k: s.k, crit: hospCrit(u) });
@@ -244,6 +245,7 @@ function drawHospView() {
   if (Q.psy) hospPsyGate(G, L, near);
   hospFlowDraw(G, P, flow, t, say);
   hospDocRunDraw(G, docs, hi, t, say);
+  hospTripDraw(G, trips, t);
   for (const [u, w] of draws) hospCrewDraw(G, u, w);
 
   say([Q.st.x + 2.2, Q.st.y + 1.3], 'nurse');

@@ -300,16 +300,17 @@ function tacDrawStations(g, inc, B, G, T) {
       g.scale(sc, sc);
       tacStnDraw(g, d.k, 0, 0, T, B, inc);
       g.restore();
-      g.font = '600 9.5px ' + FONT;
-      const tw2 = g.measureText(lbl).width + 8;
+      const ck = tacCardK();
+      g.font = '600 ' + 9.5 * ck + 'px ' + FONT;
+      const tw2 = g.measureText(lbl).width + 8 * ck;
       g.fillStyle = dw ? 'rgba(127,29,29,.9)' : 'rgba(18,18,16,.84)';
       const ly = y + (hist && d.k !== 'fwd' ? 29 : 15) * sc;
-      scRR(g, x - tw2 / 2, ly, tw2, 13, 3);
+      scRR(g, x - tw2 / 2, ly, tw2, 13 * ck, 3 * ck);
       g.fill();
       g.fillStyle = dw ? '#fca5a5' : '#eceae3';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(lbl, x, ly + 6.5);
+      g.fillText(lbl, x, ly + 6.5 * ck);
     }
   }
 }
@@ -475,12 +476,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
               tacTriDrawTag(g, x, r[0] + r[2] / 2, r[1] + r[3] - 11);
             } else {
               const lb = '受困 ' + x.vic + (x.bedv ? '（臥床 ' + x.bedv + '）' : '');
-              g.font = '600 10px ' + FONT;
-              const tw = g.measureText(lb).width + 8,
+              const ck = tacCardK();
+              g.font = '600 ' + 10 * ck + 'px ' + FONT;
+              const tw = g.measureText(lb).width + 8 * ck,
                 tx = r[0] + r[2] / 2,
-                ty = r[1] + r[3] - 11;
+                ty = r[1] + r[3] - 11 * ck;
               g.fillStyle = 'rgba(16,12,12,.82)';
-              scRR(g, tx - tw / 2, ty - 7, tw, 14, 3);
+              scRR(g, tx - tw / 2, ty - 7 * ck, tw, 14 * ck, 3 * ck);
               g.fill();
               g.fillStyle = x.vh < 0.5 ? '#ff5a4a' : '#fbbf24';
               g.textAlign = 'center';
@@ -513,19 +515,20 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             tacForensic(g, dcx + VL * 0.4, dcy - VL * 0.95, ur, T + n.c);
           }
           const dlb = inc.pol >= POL_ST.here ? '明顯死亡・警方保全' : '明顯死亡・待警保全';
-          g.font = '600 9.5px ' + FONT;
-          const dtw = g.measureText(dlb).width + 8;
+          const ck = tacCardK();
+          g.font = '600 ' + 9.5 * ck + 'px ' + FONT;
+          const dtw = g.measureText(dlb).width + 8 * ck;
           g.fillStyle = 'rgba(15,23,42,.88)';
-          scRR(g, dcx - dtw / 2, r[1] + r[3] - 18, dtw, 14, 3);
+          scRR(g, dcx - dtw / 2, r[1] + r[3] - 18 * ck, dtw, 14 * ck, 3 * ck);
           g.fill();
           g.fillStyle = inc.pol >= POL_ST.here ? '#facc15' : '#e2e8f0';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          g.fillText(dlb, dcx, r[1] + r[3] - 11);
+          g.fillText(dlb, dcx, r[1] + r[3] - 11 * ck);
         }
         if (!x.vic && !x.doa && !B.wild && !(B.sc && B.out) && !n.court) {
           g.fillStyle = x.sl >= 2 ? 'rgba(93,202,165,.75)' : 'rgba(233,161,59,.75)';
-          g.font = '600 10px ' + FONT;
+          g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';
           g.textBaseline = 'top';
           g.fillText(x.sl >= 2 ? '次搜✓' : '初搜', r[0] + 4, r[1] + 4);
@@ -546,7 +549,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         g.fillText('?', r[0] + r[2] / 2, r[1] + r[3] / 2);
       }
       g.fillStyle = 'rgba(236,234,227,.45)';
-      g.font = '10px ' + FONT;
+      g.font = 10 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'right';
       g.textBaseline = 'top';
       if (B.out) {

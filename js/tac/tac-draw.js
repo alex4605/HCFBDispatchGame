@@ -189,7 +189,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     } // 停妥位置（整裝隊員站位用）
     g.restore();
     g.fillStyle = 'rgba(236,234,227,' + (0.55 * ar).toFixed(2) + ')';
-    g.font = '9px ' + FONT;
+    g.font = 9 * tacCardK() + 'px ' + FONT;
     g.textAlign = 'center';
     const lo = v.wid / 2 + 4;
     if (v.vert) {

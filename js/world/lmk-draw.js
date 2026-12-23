@@ -107,7 +107,8 @@ function lmkDetail(L, px, py, c) {
 }
 // 放大後的地標名稱（另一個繪製階段，避免被相鄰格蓋住）
 function lmkLabels(c, x0, x1, y0, y1) {
-  ctx.font = '600 11px ' + FONT;
+  const k = mapTagK(c);
+  ctx.font = '600 ' + 11 * k + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const m of LMK) {
@@ -123,11 +124,11 @@ function lmkLabels(c, x0, x1, y0, y1) {
       continue;
     // parts：園區裡共構的單位各有一塊名牌
     for (const [n, x, y] of [[m.n + (m.sub ? '（' + m.sub + '）' : ''), m.w / 2, 0], ...(m.parts || [])]) {
-      const tw = ctx.measureText(n).width + 10,
+      const tw = ctx.measureText(n).width + 10 * k,
         lx = (m.x0 + x) * c,
         ly = (m.y0 + y) * c + 6;
       ctx.fillStyle = 'rgba(10,10,9,.78)';
-      rr(lx - tw / 2, ly - 8, tw, 16, 3);
+      rr(lx - tw / 2, ly - 8 * k, tw, 16 * k, 3);
       ctx.fill();
       ctx.fillStyle = '#eceae3';
       ctx.fillText(n, lx, ly + 0.5);

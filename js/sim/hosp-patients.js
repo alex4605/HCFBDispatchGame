@@ -35,6 +35,26 @@ const HOSP_CAP = {
   basic: { or: 0, cath: 0, icu: 0 },
   psych: { or: 0, cath: 0, icu: 0 },
 };
+/** 這項能力是不是重度級 @param {any} meta @param {'ed' | 'stroke' | 'ami' | 'trauma' | 'icu'} k */
+const hospAdv = (meta, k) => meta.tier === 'heavy' || (meta.adv || []).includes(k);
+
+/** 某醫院的手術室、心導管室與加護病床數：中度級另有重度級能力的照重度級算 @param {any} meta */
+function hospCap(meta) {
+  const c = HOSP_CAP[meta.tier],
+    h = HOSP_CAP.heavy;
+  return {
+    or: hospAdv(meta, 'trauma') ? h.or : c.or,
+    cath: hospAdv(meta, 'ami') ? h.cath : c.cath,
+    icu: hospAdv(meta, 'icu') ? h.icu : c.icu,
+  };
+}
+
+/** 各種危急病情看的是哪一項能力，其餘看急診 @type {Record<string, 'stroke' | 'ami' | 'trauma'>} */
+const HOSP_ADV_DEPT = { stroke: 'stroke', cath: 'ami', cvs: 'ami', trauma: 'trauma', burn: 'trauma' };
+
+/** 這間醫院有沒有收這類危急病人的重度級能力 @param {any} meta @param {string} d 病情類別 */
+const hospTakes = (meta, d) => hospAdv(meta, HOSP_ADV_DEPT[d] || 'ed');
+
 /** 軍醫院：附設野戰外科（FRST）庫房，沒有 DMAT，偶爾收部隊自己送來的病人 */
 const HOSP_MILITARY = new Set(['陸軍港都總醫院', '國軍左屯總醫院']);
 
@@ -42,16 +62,16 @@ const HOSP_MILITARY = new Set(['陸軍港都總醫院', '國軍左屯總醫院']
 const HOSP_ROUTE = {
   ohca: [['resus', 14]],
   rosc: [['resus', 12], ['icu', 150]], // prettier-ignore
-  trauma: [['resus', 9], ['ct', 6], ['or', 45], ['icu', 150]], // prettier-ignore
+  trauma: [['resus', 9], ['ct', 18], ['or', 45], ['icu', 150]], // prettier-ignore
   burn: [['resus', 11], ['or', 25], ['icu', 150]], // prettier-ignore
   gyn: [['resus', 7], ['or', 30], ['icu', 45]], // prettier-ignore
-  cvs: [['resus', 7], ['ct', 5], ['or', 60], ['icu', 170]], // prettier-ignore
-  cath: [['resus', 7], ['cath', 20], ['icu', 100]], // prettier-ignore
-  stroke: [['resus', 5], ['ct', 6], ['icu', 100]], // prettier-ignore
+  cvs: [['resus', 7], ['ct', 18], ['or', 60], ['icu', 170]], // prettier-ignore
+  cath: [['resus', 16], ['cath', 24], ['icu', 100]], // prettier-ignore
+  stroke: [['resus', 5], ['ct', 18], ['icu', 100]], // prettier-ignore
   ob: [['resus', 5]],
   tox: [['resus', 12], ['icu', 60]], // prettier-ignore
   hbo: [['resus', 10]],
-  '': [['resus', 8], ['ed', 12], ['obs', 25]], // prettier-ignore
+  '': [['resus', 8], ['ed', 22], ['obs', 25]], // prettier-ignore
 };
 
 /** 案件的病情類別 @param {any} inc */
@@ -88,7 +108,7 @@ function hospZone(inc, d) {
 }
 
 /**
- * 離開現場時記下車上載的病人（u.hpt）。同一救護案件來兩台車時，只有第一台載病人，其他是隨車支援
+ * 離開現場時記下車上載的病人（u.hpt）。同一救護案件來兩台車時只有第一台載病人，其他的直接返隊（hospSent）
  * @param {any} u @param {any} inc @param {boolean} first @param {any[] | null} [carry] 戰術現場裝載的傷患
  */
 function hospBoard(u, inc, first, carry) {
@@ -106,6 +126,9 @@ function hospBoard(u, inc, first, carry) {
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
   if (u.hpt) HOSP_BRIEF.set(u.hpt, inc);
 }
+
+/** 救護案件的病人已經由別台車送走：這台車不必再跑一趟醫院 @param {any} inc */
+const hospSent = (inc) => !inc.train && isEmsCase(inc) && !!(inc.pm && inc.pm.sent);
 
 /** 車上有沒有危急病人；沒有紀錄（演訓、舊存檔）時看舊的專科處置註記 @param {any} u */
 const hospCrit = (u) => (u.hpt ? u.hpt.some((/** @type {any} */ p) => p.c) : !!u.hcrit);
@@ -139,9 +162,10 @@ function hospAdmit(u, hi, T) {
   if (!u.hpt || !u.hpt.length || hi < 0 || u.trainee) return;
   const L = (S.hospPt = (S.hospPt || []).filter((p) => hospPtCur(p) || hospPtGone(p)));
   for (const p of L) if (p.u === u.id) p.u = null; // 上一趟的病人與這台車脫鉤
-  const tier = emocHospMeta(hi, HOSP[hi] && HOSP[hi].n).tier,
-    cap = HOSP_CAP[tier];
-  for (const v of u.hpt) {
+  const meta = emocHospMeta(hi, HOSP[hi] && HOSP[hi].n),
+    tier = meta.tier,
+    cap = hospCap(meta);
+  u.hpt.forEach((/** @type {any} */ v, /** @type {number} */ i) => {
     const n = (S.hospPtN = (S.hospPtN || 0) + 1),
       k = 0.85 + 0.35 * hsh(n, 91),
       here = hospPts(hi);
@@ -153,15 +177,19 @@ function hospAdmit(u, hi, T) {
       return i;
     };
     /** @type {Array<[string, number]>} */
-    let route = v.d || !z ? [['ed', 25], ['obs', 25]] : [['ed', 45]]; // prettier-ignore
+    let route = v.d || !z ? [['ed', 38], ['obs', 25]] : [['ed', 55]]; // prettier-ignore
     if (tier === 'psych')
-      route = n % 2 ? [['resus', 20], ['ed', 40]] : [['ed', 45]]; // prettier-ignore
+      route = n % 2 ? [['resus', 30], ['ed', 40]] : [['ed', 55]]; // prettier-ignore
     else if (v.c) {
       route = HOSP_ROUTE[v.d] || HOSP_ROUTE[''];
       // 這裡做不了的處置：穩定後轉到重度級醫院
       if (route.some((r) => r[0] in cap && !cap[/** @type {'or'} */ (r[0])])) route = [['resus', 14]];
+      // 中風只做得了初評的醫院：照完電腦斷層就轉院
+      else if (v.d === 'stroke' && !hospAdv(meta, 'stroke')) route = route.slice(0, 2);
     }
-    let t = S.t + T * 0.6;
+    // 換好床才出發；同車的下一位隔幾秒再推
+    const go = Math.floor((S.t + hospHandGo(u, T) + i * 5) * 100) / 100;
+    let t = go;
     L.push({
       n,
       h: hi,
@@ -176,9 +204,11 @@ function hospAdmit(u, hi, T) {
       o: free('obs', 'o'),
       ecg: v.ecg,
       T,
+      go,
+      rush: !i && v.c && route[0][0] === 'resus' && !hospCath(u) ? 1 : 0,
       pl: route.map(([loc, s]) => [loc, +(t += s * k).toFixed(1)]),
     });
-  }
+  });
   if (L.length > 120) L.splice(0, L.length - 120);
 }
 

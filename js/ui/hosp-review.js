@@ -216,8 +216,7 @@ function hospReviewNow(G, c, w, L, Q, hi, t) {
   if (k === 'clean' && !HOSP_REV_CALL.has(c.u.hpt)) return null;
   const b = hospCallNow(c.u.hpt, t, v.l, HOSP_REV_CALL);
   if (!b) return null;
-  const at = hospWayBed(hospBedFor(c.u, Math.max(0, c.a.bay), Q), L)[0],
-    doc = [at[0] + 0.9, at[1] - 0.4],
+  const doc = [Q.lanes[0][0] + 2.6 + (Math.max(0, c.a.bay) % 3) * 2.5, L.walk + 0.3],
     man = w && w.man[0] ? [w.man[0].x, w.man[0].y] : [c.p.x, c.p.y];
   G.staff(doc[0], doc[1], Math.PI, 'doc', hi, { clip: 1 });
   const q = b.i % 2 ? man : doc;

@@ -173,9 +173,19 @@ function hwIndex() {
 function hwPose(u) {
   const nx = u.path && u.path[0],
     k = K(Math.round(u.x), Math.round(u.y));
-  if (!nx || !HG[k] || !(nx[2] || RD[k] === 4)) return null;
+  if (!nx || !HG[k]) return null;
   const at = hwIndex().get(k);
   if (!at) return null;
+  // 高架底下可能另有平面道路：下一個路徑點要在同一條高速公路上、而且走的是高架層、主線或交流道才算
+  const near = (/** @type {any} */ q) => {
+    const n = q && hwIndex().get(K(q[0], q[1]));
+    return (
+      n && n[0] === at[0] && Math.abs(n[1] - at[1]) <= 1 && (q[2] || RD[K(q[0], q[1])] === 4 || RD[K(q[0], q[1])] === 7)
+    );
+  };
+  if (!near(nx)) return null;
+  // 交流道那一格與橫交道路共用：只是橫越過去的不算
+  if (RD[k] === 7 && K(nx[0], nx[1]) === k && u.path[1] && !near(u.path[1])) return null;
   const [P, i] = at,
     cell = (q) => [(q.k / N) | 0, q.k % N];
   // 車子在第 i 點附近：投影到前後兩段中比較近的那一段

@@ -205,6 +205,11 @@ function mapUnitVisual(u, c) {
       x: u.x,
       y: u.y,
       arc: null,
+      hw: false,
+      out: false,
+      lane: -1,
+      ex: 0,
+      ey: 0,
     };
     _MAP_VEH_VIS.set(u.id, vis);
   }
@@ -280,11 +285,25 @@ function mapUnitVisual(u, c) {
     }
   }
 
+  // 上下高速公路時的落差隨行駛距離慢慢收掉，停著的車不會自己滑動
+  const near = Math.exp(-Math.hypot(u.x - vis.x, u.y - vis.y) * 0.7);
   if (hw) {
+    // 路線一格一格轉折、曲線是平滑的，兩者的差距隨時在變：直接貼著曲線走
     const offC = mapLaneOffsetAt(u.x, u.y, u, hw.hd, useLane);
+    if (reset || vis.lane < 0) vis.lane = offC;
+    vis.lane += (offC - vis.lane) * (1 - near);
     thd = hw.hd;
-    tox = hw.x - u.x - Math.sin(thd) * offC;
-    toy = hw.y - u.y + Math.cos(thd) * offC;
+    tox = hw.x - u.x - Math.sin(thd) * vis.lane;
+    toy = hw.y - u.y + Math.cos(thd) * vis.lane;
+    if (!vis.hw) {
+      vis.hw = true;
+      vis.ex = reset ? 0 : vis.x + vis.ox - u.x - tox;
+      vis.ey = reset ? 0 : vis.y + vis.oy - u.y - toy;
+    }
+    vis.ex *= near;
+    vis.ey *= near;
+    tox += vis.ex;
+    toy += vis.ey;
   } else if (!inTurn) {
     thd = moving ? (u.hd !== undefined ? u.hd : mapLookaheadHd(u)) : u.hd || 0;
     if (moving) {
@@ -296,6 +315,12 @@ function mapUnitVisual(u, c) {
     }
   }
 
+  if (!hw) {
+    if (vis.hw) vis.out = true;
+    if (Math.hypot(tox - vis.ox, toy - vis.oy) < 0.06) vis.out = false;
+    vis.hw = false;
+    vis.lane = -1;
+  }
   if (reset) {
     vis.ox = tox;
     vis.oy = toy;
@@ -305,7 +330,7 @@ function mapUnitVisual(u, c) {
     if (dt > 0) {
       const da = Math.atan2(Math.sin(thd - vis.hd), Math.cos(thd - vis.hd));
       vis.hd += da * (1 - Math.exp(-dt * (inTurn ? 15 : 10)));
-      const aOff = 1 - Math.exp(-dt * (inTurn ? 13 : 6));
+      const aOff = hw ? 1 : vis.out ? 1 - near : 1 - Math.exp(-dt * (inTurn ? 13 : 6));
       vis.ox += (tox - vis.ox) * aOff;
       vis.oy += (toy - vis.oy) * aOff;
       vis.t = now;
