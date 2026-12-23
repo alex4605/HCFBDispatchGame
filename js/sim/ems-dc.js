@@ -77,6 +77,12 @@ function emsDcPickHosp(inc) {
   return best < 0 ? null : { i: best, d: bd };
 }
 
+/** 派出後過了幾秒（含整備）；整備時間內醫師車還在醫院 @param {Incident} inc @param {number} hi */
+function emsDcElapsed(inc, hi) {
+  const hp = HOSP[hi].p;
+  return EMS_DC_BASE + Math.hypot(hp[0] - inc.x, hp[1] - inc.y) * EMS_DC_PER - (inc.dcT || 0);
+}
+
 /** MSU 駐地：第一家重度級醫院 */
 function emsMsuHome() {
   const i = EMOC_HOSP_META.findIndex((m) => m.tier === 'heavy');

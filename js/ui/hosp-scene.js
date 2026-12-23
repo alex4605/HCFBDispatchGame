@@ -69,7 +69,7 @@ function hospvCarOut(o, L) {
     x0 = slot ? L.slots[o.slot] : L.bays[o.bay],
     b = slot ? 1 : gateEase(Math.min(1, o.t / 1.2)),
     turn = Math.max(0, b * 2 - 1),
-    x = x0 + (slot ? 0 : turn * 1.4),
+    x = x0 + (slot ? 0 : turn * (Math.min(x0 + 1.4, HOSPV_W - 2.5) - x0)),
     f = gateEase(Math.max(0, (o.t - 1.2) / (HOSPV_OUT_T - 1.2)));
   return { x: x - f * (x + 6), y: slot ? L.laneIn + (L.laneOut - L.laneIn) * Math.min(1, o.t) : HOSPV_BAY_Y + b * (L.laneOut - HOSPV_BAY_Y), hd: slot ? Math.PI : -Math.PI / 2 - (turn * Math.PI) / 2, mv: 1 }; // prettier-ignore
 }
@@ -78,7 +78,7 @@ function hospvCarOut(o, L) {
 function hospvLane(G, L, hi, t) {
   const { g, m } = G;
   G.R(0, 0, HOSPV_W, HOSPV_TOP, '#1c2025');
-  for (const x of L.bays.concat(L.bays[5] + 3.5)) G.R(x - 1.8, 0.2, 0.12, 6, 'rgba(250,204,21,.5)');
+  for (const x of L.bays.concat(L.bays[HOSPV_DC_BAY] + 3.2)) G.R(x - 1.65, 0.2, 0.12, 6, 'rgba(250,204,21,.5)');
   // 雨遮蓋住前兩格車道
   const cx = L.slots[1] - 3.4;
   G.R(cx, 8.7, HOSPV_W - cx, HOSPV_TOP - 9.1, 'rgba(226,236,244,.12)');
@@ -94,6 +94,7 @@ function hospvLane(G, L, hi, t) {
     g.restore();
     cars.push([u, p, col]);
   };
+  hospDocCarBay(G, L, hi, t);
   const crews = [];
   for (const u of S.units) {
     const a = HOSP_AT.get(u.id);
@@ -126,7 +127,7 @@ function hospvLane(G, L, hi, t) {
   return crews;
 }
 
-/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 專科空間 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {HospSay} say */
 function hospvRooms(G, P, E, hi, t, say) {
   const on = /** @type {Record<string, number>} */ ({ ct: 0, or: 0, cath: 0, icu: 0 });
   for (const x of hospPts(hi)) if (x.loc in on && hospMoveP(x.t0) >= 1) on[x.loc]++;
@@ -140,20 +141,8 @@ function hospvRooms(G, P, E, hi, t, say) {
   });
 }
 
-/** 巡房的醫師與護理師，在病床走道來回走動 @param {any} G @param {any} Q @param {number} hi @param {number} t */
-function hospvRounds(G, Q, hi, t) {
-  for (let i = 0; i < 2; i++) {
-    const q = (t * (0.05 + i * 0.017) + i * 0.4 + hi * 0.13) % 2,
-      f = Math.abs(q - 1);
-    G.staff(2 + gateEase(f) * 18, Q.rows[i].ay, q > 1 ? 0 : Math.PI, i ? 'doc' : 'nurse', i + hi, {
-      clip: 1,
-      step: f > 0.02 && f < 0.98 ? hospStep(t, i) : 0,
-    });
-  }
-}
-
 /**
- * 對話：院內上半部、下半部各一組，救護組員與院內人員一組；正在講電話時優先
+ * 對話：院內分前場、病床、專科空間三組，救護組員與院內人員一組；正在講電話時優先
  * @param {any} G @param {any} P @param {number} hi @param {number} t @param {any[]} spk 院內可以說話的人 @param {any[]} ems 交接中的組員 @param {any[]} calls 電話中的話
  * @param {{ psy: boolean, busy: boolean, crit: boolean }} o
  */
@@ -164,10 +153,12 @@ function hospvTalk(G, P, hi, t, spk, ems, calls, o) {
     used = /** @type {any[]} */ ([]),
     draw = (/** @type {any} */ b) => talkDraw(g, b, W, 9, 7, used);
   for (const c of calls) draw(c);
-  const mid = G.Y(Q.rows[1].ay - 1.5),
+  const mid = G.Y(Q.rows[0].y + 2.5),
+    low = G.Y(P.rooms[0].y - 0.7),
     lines = (/** @type {string} */ tag) => hospEdLines(tag, o);
   if (!calls.length) draw(talkNow('ed' + hi, t, spk.filter((x) => x.y < mid), lines, 0.75)); // prettier-ignore
-  draw(talkNow('edb' + hi, t, spk.filter((x) => x.y >= mid), lines, 0.7)); // prettier-ignore
+  draw(talkNow('edb' + hi, t + 3, spk.filter((x) => x.y >= mid && x.y < low), lines, 0.85)); // prettier-ignore
+  draw(talkNow('edr' + hi, t + 6, spk.filter((x) => x.y >= low), lines, 0.7)); // prettier-ignore
   const e = ems.find((x) => hospEmsLines(x.k, x.crit, o.busy, o.psy).length);
   if (!e) return;
   // 對話的另一方：檢傷護理師（精神專科為保全）、護理站，其餘是旁邊的醫師
@@ -208,19 +199,20 @@ function drawHospView() {
     occ = hospOccupy(Q, E, hi, crews);
   hospHall(G, L, E, Q, occ, t);
   const spk = /** @type {any[]} */ ([]),
-    say = (/** @type {number[]} */ q, /** @type {string} */ tag) =>
-      spk.push({ x: G.X(q[0]), y: G.Y(q[1]), tag, rm: tag });
+    say = /** @type {HospSay} */ (q, tag, to, rm = tag) => {
+      spk.push({ x: G.X(q[0]), y: G.Y(q[1]), tag, rm, to });
+    };
   hospvRooms(G, P, E, hi, t, say);
   const of = hospOffice(G, Q, hi, t);
   hospMoves(G, L, Q, hi, hospvWay(P));
-  hospWalkIn(G, L, Q, hi, t);
-  hospvRounds(G, Q, hi, t);
+  const triPt = hospWalkIn(G, L, Q, hi, t);
+  if (triPt) say(triPt, 'triPt', 'tri', 'tri');
+  hospvRounds(G, Q, occ, hi, t, say);
+  hospBedSay(Q, occ, say);
   hospGuardOut(G, L, t, say);
   hospLearnDraw(G, P, E, hi, t, say);
   hospMedPair(G, P, hi, t, say);
   hospCathTeam(G, P, hi, t, say);
-  // 病床旁的醫護與留觀區家屬
-  for (const b of Q.beds) if (occ.get(b)) say([b.x + 0.75, b.y + b.h / 2], b.z > 1 ? 'kin' : 'ward');
   const por = hospTriage(G, L, Q, crews);
   if (por) say(por, 'porter');
   // 交接中的組員
@@ -235,14 +227,19 @@ function drawHospView() {
     for (const x of w.man) near.push([x.x, x.y]);
     if (q && (s.k !== 'doc' || s.p > 0.7)) ems.push({ x: q.x, y: q.y, k: s.k, crit: hospCrit(u) });
   }
+  const docs = hospDocRunAt(P, hi);
+  for (const v of docs) near.push([v.x, v.y]);
   if (Q.psy) hospPsyGate(G, L, near);
+  hospDocRunDraw(G, docs, hi, t, say);
   for (const [u, w] of draws) hospCrewDraw(G, u, w);
 
   say([Q.st.x + 2.2, Q.st.y + 1.3], 'nurse');
   say([Q.st.x + 3.9, Q.st.y + 1.3], 'nurse');
-  say([Q.desk.x + 1.2, Q.desk.y - 0.6], 'tri');
+  say([Q.desk.x + 1.2, Q.desk.y - 0.6], 'tri', 'triPt');
+  // 學員就近問的人
+  for (const q of [[Q.st.x + 2.2, Q.st.y + 1.3], [Q.st.x + 3.9, Q.st.y + 1.3], [Q.desk.x + 1.2, Q.desk.y - 0.6]]) say(q, 'aide', '', 'stu'); // prettier-ignore
   if (Q.psy) say([L.door + HOSP_GATE_W + 1.5, L.hall.y + 1.7], 'guard');
-  const away = hospDocCar(hi) === 2;
+  const away = hospDocCar(hi) >= 2;
   for (const q of of.duty) say(q, away ? 'officeOut' : 'office');
   for (const q of of.dc) say(q, 'dcar');
   // 候診區兩位會聊天的病人

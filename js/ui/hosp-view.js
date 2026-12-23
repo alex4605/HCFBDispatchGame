@@ -8,6 +8,7 @@ let selHospHq = false; // 由局本部看板打開：顯示返回鈕
 
 const HOSPV_W = 24; // 畫面寬度對應的公尺數；各院比例相同，規模大的圖就比較長
 const HOSPV_TOP = 12.4; // 上方暫停格與救護車道的深度
+const HOSPV_DC_BAY = 6; // 最裡面那一格是 Doctor Car 的
 const HOSPV_PX = 340; // 右欄的畫布寬度
 
 /** 各級醫院後排的專科空間，一列一組 @type {Record<string, string[][]>} */
@@ -45,7 +46,7 @@ function hospvPlanNew(E) {
     rh = 5,
     yB = walk + 1.6;
   const slots = [18.6, 11.8, 5, -1.8, -8.6],
-    bays = [0, 1, 2, 3, 4, 5].map((i) => 3 + i * 3.5);
+    bays = [0, 1, 2, 3, 4, 5, HOSPV_DC_BAY].map((i) => 2.2 + i * 3.3);
   // 檢傷區兩格：救護推床停左邊、醫院空床在右邊；精神專科排在門禁後面
   const lx = door + (psy ? 5.6 : 3.4),
     lanes = [[lx, y0 + 2.3], [lx + 3, y0 + 2.3]]; // prettier-ignore
@@ -226,7 +227,7 @@ function hospViewHTML(hi) {
       ? cell('手術室', E.or + ' / ' + E.orCap, E.or > E.orCap ? '已加開' : E.or ? '手術中' : '待命') +
         cell('加護病房', E.icu + ' / ' + E.icuCap, E.cathCap ? '心導管室 ' + E.cath + ' / ' + E.cathCap : '')
       : '') +
-    (dc ? cell('Doctor Car', dc === 1 ? '待命中' : '出勤中', dc === 1 ? '醫師、護理師各一' : '') : '') +
+    (dc ? cell('Doctor Car', ['', '待命中', '出勤中', '出動中'][dc], dc === 1 ? '醫師、護理師各一' : '') : '') +
     '</div>';
   if (U.here.length || U.way.length || U.med.length) {
     o += '<div class="hd mt">救護車</div><div class="stn-units">';

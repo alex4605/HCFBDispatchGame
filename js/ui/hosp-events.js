@@ -1,4 +1,4 @@
-// 急診俯視圖的事件演出：119 通報時護理站接電話、心肌梗塞確診後醫局打給心導管室、心臟科醫師趕到、特搜醫療組來接人
+// 急診俯視圖的事件演出：119 通報時護理站接電話、心肌梗塞確診後醫局打給心導管室、心臟科醫師趕到、特搜醫療組來接人、出勤請求電話
 // 純畫面：什麼時候發生由車輛與病人資料決定，不寫狀態、不用亂數
 'use strict';
 
@@ -6,13 +6,32 @@ const HOSP_CALL_SAY = 2.8; // 電話中每一句的秒數
 /** 每通電話開始的時刻；以「這一趟的病人清單」或「這位病人」為鍵，同一件事只打一次 @type {WeakMap<object, number>} */
 const HOSP_CALL = new WeakMap();
 
-/** 一通電話講到哪一句；講完回傳 null @param {object} key @param {number} t @param {string[]} lines */
-function hospCallNow(key, t, lines) {
-  let t0 = HOSP_CALL.get(key);
-  if (t0 === undefined || t < t0) HOSP_CALL.set(key, (t0 = t));
+/** 一通電話講到哪一句；講完回傳 null @param {object} key @param {number} t @param {string[]} lines @param {WeakMap<object, number>} [book] */
+function hospCallNow(key, t, lines, book = HOSP_CALL) {
+  let t0 = book.get(key);
+  if (t0 === undefined || t < t0) book.set(key, (t0 = t));
   const i = Math.floor((t - t0) / HOSP_CALL_SAY),
     e = (t - t0) % HOSP_CALL_SAY;
   return i < lines.length ? { i, s: lines[i], a: Math.min(1, e / 0.2, (HOSP_CALL_SAY - e) / 0.3) } : null;
+}
+
+/** 出勤請求的電話，以案件為鍵；同一案可能各請一次 Doctor Car 與特搜醫療組，分開記 */
+const HOSP_CALL_DC = new WeakMap(),
+  HOSP_CALL_MED = new WeakMap();
+
+/** 消防局來電請求出勤：Doctor Car 出動，或特搜醫療組要來接人 @param {number} hi @param {number} t @param {any} E */
+function hospReqCall(hi, t, E) {
+  if (hospDocRun(hi) >= 0) {
+    const inc = findInc(S.emsDc.busy[hi]),
+      why = inc.pm && inc.pm.ohca ? '到院前心跳停止' : (KIND[inc.k] || {}).trap ? '有人受困' : '現場有危急傷病患';
+    const c = hospCallNow(inc, t, [E.name + '急診您好。', '消防局請求 Doctor Car 出勤，' + why + '。', '好，馬上出發！', 'Doctor Car 出勤！背包帶著！'], HOSP_CALL_DC); // prettier-ignore
+    if (c) return c;
+  }
+  const u = S.units.find((x) => x.docH === hi && x.st === 'go'),
+    inc = u && findInc(u.inc);
+  return inc
+    ? hospCallNow(inc, t, [E.name + '急診您好。', '特搜醫療組要出勤，醫師、護理師各一位。', '好，換好救助服在門口等！', '特搜要出勤，醫療組包帶著！'], HOSP_CALL_MED) // prettier-ignore
+    : null;
 }
 
 /** 有危急或高級救護的車正在送來：護理站接到 119 通報 @param {number} hi @param {number} t @param {any} E */
@@ -48,12 +67,12 @@ function hospCathCall(hi, t, E) {
 function hospCalls(G, P, hi, t, E, duty) {
   const out = /** @type {any[]} */ ([]),
     { Q } = P,
-    a = hospAlsCall(hi, t, E),
+    a = hospReqCall(hi, t, E) || hospAlsCall(hi, t, E),
     b = duty[0] && hospCathCall(hi, t, E);
   if (a) {
     // 前三句是接電話的護理師，最後一句是旁邊的同事
     const x = Q.st.x + 2.2 + (a.i > 2 ? 1.7 : 0);
-    if (a.i < 2) G.staff(Q.st.x + 2.2, Q.st.y + 1.3, -Math.PI / 2, 'nurse', 4, { tel: 1 });
+    if (a.i < 3) G.staff(Q.st.x + 2.2, Q.st.y + 1.3, -Math.PI / 2, 'nurse', 4, { tel: 1 });
     out.push({ x: G.X(x), y: G.Y(Q.st.y + 1.3), s: a.s, a: a.a });
   }
   if (b) {
@@ -63,7 +82,7 @@ function hospCalls(G, P, hi, t, E, duty) {
   return out;
 }
 
-/** 心臟科醫師：一位從院外直接跑進心導管室著裝，一位先到急救室看病人再跟過去 @param {any} G @param {any} P @param {number} hi @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 心臟科醫師：一位從院外直接跑進心導管室著裝，一位先到急救室看病人再跟過去 @param {any} G @param {any} P @param {number} hi @param {number} t @param {HospSay} say */
 function hospCathTeam(G, P, hi, t, say) {
   const { L, Q } = P,
     room = P.rooms.find((/** @type {any} */ r) => r.n === '心導管室');
@@ -108,7 +127,7 @@ function hospMedCar(u, L, hi) {
   if (!(u.docT > 0)) return null;
   const used = new Set();
   for (const a of HOSP_AT.values()) if (a.hi === hi) used.add(a.bay);
-  let bay = L.bays.length - 1;
+  let bay = HOSPV_DC_BAY - 1;
   while (bay > 0 && used.has(bay)) bay--;
   const p = 1 - u.docT / MED_LOAD_T,
     x = L.bays[bay];
@@ -119,7 +138,7 @@ function hospMedCar(u, L, hi) {
     : { x, y: HOSPV_BAY_Y, hd: -Math.PI / 2, mv: 0, bay };
 }
 
-/** 跟車的醫師與護理師：在醫局換上特搜服、背醫療組包，車快到時走到門口，車停妥就上車 @param {any} G @param {any} P @param {number} hi @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 跟車的醫師與護理師：在醫局換上救助服、背醫療組包，車快到時走到門口，車停妥就上車 @param {any} G @param {any} P @param {number} hi @param {number} t @param {HospSay} say */
 function hospMedPair(G, P, hi, t, say) {
   const u = hospMedUnit(hi);
   if (!u) return;
@@ -143,7 +162,9 @@ function hospMedPair(G, P, hi, t, say) {
       mv = k > 0 && k < 1,
       x = v.x + (mv ? 0 : i * 1.1);
     // 還早就先看到便服；車快到時已經換好
-    G.staff(x, v.y, mv ? v.hd : Math.PI / 2, far > 16 ? (i ? 'nurse' : 'doc') : 'usar', hi * 5 + 11 + i * 2, { step: mv ? hospStep(t, i * 2) : 0, pose: mv ? '' : 'hands' }); // prettier-ignore
+    const o = { step: mv ? hospStep(t, i * 2) : 0, pose: mv ? '' : 'hands' };
+    if (far > 16) G.staff(x, v.y, Math.PI / 2, i ? 'nurse' : 'doc', hi * 5 + 11 + i * 2, o);
+    else hospRescMan(G, x, v.y, mv ? v.hd : Math.PI / 2, o);
     if (!i && far <= 16) hospBagOn(G, v, x);
     say([x, v.y], 'usarDoc');
   }

@@ -170,9 +170,9 @@ function hospHallDeco(G, L, Q) {
   }
 }
 
-/** 候診病人被叫號：起身到檢傷，再由護理師帶到觀察床 @param {any} G @param {any} L @param {any} Q @param {number} hi @param {number} t */
+/** 候診病人被叫號：起身到檢傷，再由護理師帶到觀察床；正在檢傷台前時回傳位置 @param {any} G @param {any} L @param {any} Q @param {number} hi @param {number} t */
 function hospWalkIn(G, L, Q, hi, t) {
-  const per = 26,
+  const per = 38,
     q = (t / per + hi * 0.37) % 1,
     n = Math.floor(t / per + hi * 0.37),
     b = Q.beds[(n * 5 + hi) % Q.beds.length],
@@ -182,13 +182,16 @@ function hospWalkIn(G, L, Q, hi, t) {
   if (q < 0.25) {
     const v = hospAlong([seat, [seat[0], L.walk], [tri[0], L.walk], tri], q / 0.25, 0.5);
     G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
-  } else if (q < 0.45) G.man(tri[0], tri[1], -Math.PI / 2, shirt, '#3b2f2a');
-  else if (q < 0.85) {
+  } else if (q < 0.57) {
+    G.man(tri[0], tri[1], -Math.PI / 2, shirt, '#3b2f2a');
+    return tri;
+  } else if (q < 0.87) {
     const pts = [tri, ...hospWayIn(b, L, tri[0])],
-      k = (q - 0.45) / 0.4,
+      k = (q - 0.57) / 0.3,
       v = hospAlong(pts, k, 0.5),
       w = hospAlong(pts, Math.min(1, k + 0.05), 0.5);
     G.man(v.x, v.y, v.hd, shirt, '#3b2f2a');
     if (k < 0.94) G.staff(w.x, w.y, w.hd, 'nurse', n, { clip: 1, step: hospStep(t) });
   }
+  return null;
 }

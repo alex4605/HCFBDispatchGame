@@ -157,3 +157,123 @@ const who118 = createAppSandbox({ seed: 34 }).run(`(() => {
   return o;
 })()`);
 check('118. 院內學員與警衛：EMT-P 實習生限重度級且有班在訓、EMT-2 很少見、每院有門口警衛；純畫面', who118.ok, who118);
+
+// 跟特搜出勤的醫護穿救助服；重度級醫院各有一台 Doctor Car，接到出勤電話後跑去上車、車子開走
+const dc119 = createAppSandbox({ seed: 35 }).run(`(() => {
+  const o = {};
+  // 救助服：與救助隊員同一套畫法（role rescue）
+  const u = S.units.find((x) => x.code === '99'), H = HOSP[0], man = [];
+  const body = tacManBody;
+  tacManBody = (g, r, c, op) => { man.push(op.role); return body(g, r, c, op); };
+  Object.assign(u, { st: 'go', turn: 0, docH: 0, docT: 5, x: H.x[0], y: H.x[1] });
+  selHosp = 0; drawHospView();
+  o.suit = man.filter((r) => r === 'rescue').length === 2;
+  tacManBody = body;
+  Object.assign(u, { st: 'idle', docH: undefined, docT: 0 });
+  // 核定後重度級醫院的停車場各有一台，其他醫院沒有
+  const heavy = HOSP.map((_, i) => i).filter((i) => EMOC_HOSP_META[i].tier === 'heavy');
+  const cars = (i) => { let n = 0; const f = hospDocCarTop; hospDocCarTop = () => { n++; }; selHosp = i; drawHospView(); hospDocCarTop = f; return n; };
+  o.before = HOSP.every((_, i) => !hospDocCar(i) && !cars(i));
+  emsProtoEnsure().unlocked.doctor_car = 2;
+  o.all = HOSP.every((_, i) => hospDocCar(i) === (heavy.includes(i) ? 1 : 0) && cars(i) === hospDocCar(i));
+  const D = emsDcEnsure(), P = HOSP.map((_, i) => hospvPlan(hospLoad(i)));
+  const mk = (i) => { const inc = { id: 88000 + S.inc.length, k: 'ems', pm: { ohca: 1 }, x: HOSP[i].p[0] + 1, y: HOSP[i].p[1], dc: DOC_ST.going, dcT: 0 }; S.inc.push(inc); return inc; };
+  // 各院塗裝不同
+  o.livery = new Set(heavy.map((i) => JSON.stringify(HOSP_DC_LIVERY[HOSP[i].n]))).size === heavy.length && heavy.every((i) => HOSP_DC_LIVERY[HOSP[i].n]);
+  o.pick = HOSP.every((_, i) => { const p = emsDcPickHosp(mk(i)).i; return heavy.includes(i) ? p === i : heavy.includes(p); });
+  o.run = o.call = o.leave = o.path = true;
+  heavy.forEach((i) => {
+    const inc = mk(i); D.busy[i] = inc.id;
+    const at = (el) => { inc.dcT = 0; inc.dcT = emsDcElapsed(inc, i) - el; };
+    at(1);
+    if (hospDocCar(i) !== 3 || hospDocRunAt(P[i], i).length || !cars(i)) o.run = false;
+    HOSP_CALL_DC.delete(inc);
+    const say = []; for (let t = 50; t < 62; t += 0.5) { const c = hospReqCall(i, t, hospLoad(i)); if (c && say[say.length - 1] !== c.s) say.push(c.s); }
+    if (say.length !== 4 || !say[0].endsWith('急診您好。') || !say[1].includes('請求 Doctor Car 出勤')) o.call = false;
+    let last = null;
+    for (let el = 6; el < 12.99; el += 0.05) {
+      at(el);
+      const q = hospDocRunAt(P[i], i);
+      if (q.length !== 2 || (last && q.some((v, k) => Math.hypot(v.x - last[k].x, v.y - last[k].y) > 1.2))) o.run = false;
+      // 穿過大廳外牆時一定走自動門
+      if (q.some((v) => Math.abs(v.y - HOSPV_TOP) < 0.4 && Math.abs(v.x - P[i].L.door) > 1.6)) o.path = false;
+      last = q;
+    }
+    if (!last || last.some((v) => Math.hypot(v.x - P[i].L.bays[HOSPV_DC_BAY], v.y - 3.3) > 2.2)) o.run = false;
+    at(17.9); if (hospDocCar(i) !== 3 || !cars(i)) o.leave = false;
+    at(18.1); if (hospDocCar(i) !== 2 || cars(i) || hospReqCall(i, 90, hospLoad(i))) o.leave = false;
+    inc.dc = DOC_ST.here; inc.dcT = -0.1; if (hospDocCar(i) !== 2) o.leave = false;
+  });
+  o.none = emsDcPickHosp(S.inc[0]) === null;
+  o.back = (S.inc = [], emsDcPrune(), heavy.every((i) => hospDocCar(i) === 1));
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('119. 隨特搜出勤的醫護穿救助服；重度級醫院各有一台 Doctor Car，接到出勤電話後跑去上車、開走', dc119.ok, dc119);
+
+// 院內對話：每一類說話的人都有句子、多句的對話一定有對的人回話；床邊是醫護和病人對談；有危急個案不吵架不開玩笑
+const talk120 = createAppSandbox({ seed: 36 }).run(`(() => {
+  const o = { lines: true, mate: true, foot: true };
+  hrEnsure().tpPipe = [{ si: 0, day: 99 }];
+  const all = [HOSP_ED_LINES, HOSP_WARD_LINES, HOSP_BED_LINES, HOSP_LIGHT_LINES].flatMap((T) => Object.values(T).flat());
+  o.many = all.length > 260 && new Set(all.map((l) => l[0])).size === all.length;
+  o.shape = all.every((l) => l.length >= 1 && l.length <= 4 && l.every((s) => s.length > 0 && s.length <= 32));
+  // 右欄的實際寬度，對話距離才準
+  document.getElementById('hospView').clientWidth = HOSPV_PX;
+  const seen = new Set(), mute = ['aide', 'scanPt', 'injPt', 'counselPt'], pairs = new Set();
+  const tn = talkNow, pn = performance.now;
+  const said = {};
+  talkNow = (key, t, spk, lines, rate) => {
+    for (const p of spk) {
+      seen.add(p.tag);
+      if (!mute.includes(p.tag) && p.tag !== 'ems' && p.tag !== 'ed' && !lines(p.tag).length) { o.lines = false; o.bad = p.tag; }
+      if (p.to && spk.some((q) => q !== p && q.rm === p.rm && q.tag === p.to && Math.hypot(q.x - p.x, q.y - p.y) < 60)) pairs.add(p.tag);
+    }
+    const c = tn(key, t, spk, lines, rate); if (c) said[key] = (said[key] || 0) + 1; return c;
+  };
+  for (let k = 0; k < 90; k++) {
+    performance.now = () => (k * 7.3 + 1) * 1000;
+    selHosp = k % HOSP.length; drawHospView();
+  }
+  performance.now = pn; talkNow = tn;
+  for (const t of ['bDoc', 'ptDoc', 'bNurse', 'ptNurse', 'teach', 'clerk', 'kin', 'kp', 'tri', 'triPt', 'pharm', 'pharmC', 'mmt', 'mmtC', 'bDocPsy', 'ptNursePsy', 'counsel', 'inj', 'emtp']) if (!pairs.has(t)) { o.mate = false; o.miss = t; }
+  o.zone = ['ed', 'edb', 'edr'].every((k) => HOSP.some((_, i) => said[k + i] > 0));
+  // 巡床：停在有床的位置、站在床尾走道，走路不瞬移
+  const Q = hospvPlan(hospLoad(0)).Q;
+  Q.rows.forEach((row, r) => { let l = null; for (let t = 0; t < 160; t += 0.1) { const v = hospRoundAt(Q, r, 0, t); if (v.b.y !== row.y || Math.abs(v.y - row.ay) > 0.7 || (l && Math.abs(v.x - l.x) > 1.6)) o.foot = false; l = v; } });
+  const c = { psy: false, busy: false, crit: true };
+  o.crit = ['ptNurse', 'bNurse', 'office', 'nurse'].every((k) => HOSP_LIGHT_LINES[k].every((l) => !hospEdLines(k, c).includes(l) && hospEdLines(k, { ...c, crit: false }).includes(l)));
+  o.ok = Object.values(o).every((v) => v === true); o.n = all.length;
+  return o;
+})()`);
+check('120. 院內對話：問診、發藥、衛教、教學、聊天各有對的人回話；危急時不吵架不開玩笑', talk120.ok, talk120);
+
+// Doctor Car 是醫院自己的車：警燈配置、閃法與警笛各院不同；離院漸弱、接近現場漸強；待命時不亮不響
+const dcs121 = createAppSandbox({ seed: 37 }).run(`(() => {
+  const o = {};
+  const heavy = HOSP.map((_, i) => i).filter((i) => EMOC_HOSP_META[i].tier === 'heavy');
+  const L = heavy.map((i) => HOSP_DC_LIVERY[HOSP[i].n]);
+  o.siren = new Set(L.map((l) => l.siren)).size === 3 && L.every((l) => SIREN_TYPE[l.siren]) && L.every((l) => l.siren !== sirenTypeOf({ code: '91' }));
+  // 整段閃法（每 0.02 秒哪些燈亮、轉到哪）各不相同，而且真的有在閃
+  const film = L.map((l) => { const f = []; for (let t = 0; t < 2; t += 0.02) f.push(hospDcLamps(l.lamp, t).map((q) => (q.on ? 1 : 0) + (q.ang === undefined ? '' : q.ang.toFixed(1))).join('')); return f; });
+  o.flash = new Set(film.map((f) => f.join())).size === 3 && film.every((f) => new Set(f).size >= 3);
+  o.place = new Set(L.map((l) => JSON.stringify(hospDcLamps(l.lamp, 0).map((q) => [q.x, q.y, q.c])))).size === 3;
+  // 緊急車輛用紅色警示燈，不用警車的藍燈
+  o.red = L.every((l) => hospDcLamps(l.lamp, 0).some((q) => q.c === 'r')) && Object.keys(HOSP_DC_LAMP).join('') === 'rwy';
+  emsProtoEnsure().unlocked.doctor_car = 2;
+  const i = heavy[1], inc = { id: 88100, k: 'ems', pm: {}, x: HOSP[i].p[0] + 40, y: HOSP[i].p[1], dc: DOC_ST.going, dcT: 0 };
+  S.inc.push(inc);
+  selHosp = i; zoom = 0.2;
+  o.idle = hospDcSirens(null).length === 0;
+  emsDcEnsure().busy[i] = inc.id;
+  const v = (el, x = null) => { inc.dcT = 0; inc.dcT = emsDcElapsed(inc, i) - el; const w = hospDcSirens(x); return w.length ? w[0][2] : 0; };
+  const T = 18 + 36;
+  o.leave = v(3) === 0 && v(14) === 1 && v(20) > v(23) && v(23) > 0 && v(28) === 0;
+  o.type = (v(14), hospDcSirens(null)[0][1] === L[1].siren);
+  o.far = (selHosp = heavy[0], v(14) === 0);
+  o.come = v(T - 25, inc) === 0 && v(T - 10, inc) > 0 && v(T - 2, inc) > v(T - 10, inc) && v(T - 2, { id: 1 }) === 0;
+  inc.dc = DOC_ST.here; o.here = hospDcSirens(inc).length === 0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('121. 各醫院 Doctor Car 的警燈配置、閃法與警笛都不同；離院漸弱、接近現場漸強', dcs121.ok, dcs121);

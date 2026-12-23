@@ -25,6 +25,8 @@ const HOSPV_ROOM_ART = {
     G.R(cx + 0.8, cy - 1.95, 0.4 + ((r.t * 0.9) % 1.6), 0.12, '#4ade80');
     G.staff(cx + 0.7, cy + 1.2 + sw, -Math.PI / 2, 'or', 1, { pose: 'hands' });
     G.staff(cx + 2, cy + 1.2 - sw, -Math.PI / 2, 'or', 2, { pose: 'hands' });
+    r.say([cx + 0.7, cy + 1.2], 'cathOp');
+    r.say([cx + 2, cy + 1.2], 'cathOp');
   },
   X光室(G, r) {
     hospvTable(G, r, 0, 0);
@@ -51,6 +53,8 @@ const HOSPV_ROOM_ART = {
       G.staff(ox + sw, cy - 0.85, Math.PI / 2, 'or', i, { pose: 'hands' });
       G.staff(ox + 0.5 - sw, cy + 1.25, -Math.PI / 2, 'or', i + 1, { pose: 'hands' });
       G.staff(ox - 1.95, cy + 0.2, 0, 'or', i + 2, {});
+      r.say([ox, cy - 0.85], 'or', 'or', 'or' + i);
+      r.say([ox + 0.5, cy + 1.25], 'or', 'or', 'or' + i);
     }
   },
   // 每床一組：呼吸器、監視器、輸液幫浦；有人的床旁邊有陪病家屬。床數與看板相同
@@ -101,11 +105,11 @@ const HOSPV_ROOM_ART = {
     G.R(cx + 0.06, y + 0.8, 0.42, 0.5, '#1f2937');
     G.R(cx + 0.1, y + 1.9, 0.34, 0.45, '#f8fafc');
     G.staff(cx - 0.65, y + 1.6, 0, 'doc', 2, { pose: 'hands' });
-    r.say([cx - 0.65, y + 1.6], 'pharm');
+    r.say([cx - 0.65, y + 1.6], 'pharm', 'pharmC', 'ph');
     const q = Math.sin(t * 0.35);
     G.staff(x + 1.9 + (q + 1) * 0.3, y + 1.35, -Math.PI / 2, 'nurse', 6, { pose: 'hands', step: Math.abs(Math.cos(t * 0.35)) > 0.4 ? hospStep(t) * 0.4 : 0 }); // prettier-ignore
     G.man(cx + 1.25, y + 1.6, Math.PI, '#4d7c5b', '#8b8f94');
-    r.say([cx + 1.25, y + 1.6], 'pharm');
+    r.say([cx + 1.25, y + 1.6], 'pharmC', 'pharm', 'ph');
     // 美沙東
     const mx = x + w * 0.56 - 1.6;
     G.R(mx, y + 3.05, w * 0.44 + 1.4, 1.35, 'rgba(56,120,160,.16)');
@@ -113,8 +117,8 @@ const HOSPV_ROOM_ART = {
     G.R(cx + 0.12, y + 3.55, 0.18, 0.18, '#f472b6');
     G.staff(cx - 0.6, y + 3.7, 0, 'nurse', 8, { pose: 'hands' });
     G.man(cx + 1.05, y + 3.7, Math.PI, '#475569', '#3b2f2a');
-    r.say([cx - 0.6, y + 3.7], 'mmt');
-    r.say([cx + 1.05, y + 3.7], 'mmt');
+    r.say([cx - 0.6, y + 3.7], 'mmt', 'mmtC', 'mm');
+    r.say([cx + 1.05, y + 3.7], 'mmtC', 'mmt', 'mm');
     G.T('美沙東', x + w - 1.35, y + 2.75, 0.8, '#2b5c78');
   },
   注射室(G, r) {
@@ -127,6 +131,8 @@ const HOSPV_ROOM_ART = {
         G.man(x + 1.5 + i * 2.1, y + 2, Math.PI / 2, i ? '#475569' : '#7c5a4a', i ? '#8b8f94' : '#3b2f2a');
     }
     G.staff(x + w * 0.5, y + 3.7, -Math.PI / 2, 'nurse', 3, { clip: 1 });
+    r.say([x + w * 0.5, y + 3.7], 'inj', 'injPt', 'inj');
+    r.say([x + 1.5, y + 2], 'injPt', 'inj', 'inj');
   },
   會談室(G, r) {
     const { x, y, w, cx } = r;
@@ -135,6 +141,8 @@ const HOSPV_ROOM_ART = {
     G.R(cx - 0.9, y + 1.6, 1.8, 1.4, '#a9835c');
     G.man(x + 1.9, y + 2.4, 0, '#7c5a4a', '#3b2f2a');
     G.staff(x + w - 2, y + 2.3, Math.PI, 'doc', 1, { clip: 1 });
+    r.say([x + w - 2, y + 2.3], 'counsel', 'counselPt', 'counsel');
+    r.say([x + 1.9, y + 2.4], 'counselPt', 'counsel', 'counsel');
   },
   活動室(G, r) {
     const { cx, cy } = r;
@@ -159,9 +167,11 @@ function hospvTable(G, r, busy, s) {
   G.R(cx - 2.4, cy - 0.35, 0.9, 0.7, '#f8fafc');
   if (busy) hospPatient(G, { x: cx - 0.9 + s, y: cy, a: 0 }, true);
   G.staff(r.x + 1.2, cy + 1.6, 0, 'tech', 3, { pose: 'hands' });
+  if (busy) r.say([cx - 0.9, cy], 'scanPt', 'scan', 'scan' + r.x);
+  r.say([r.x + 1.2, cy + 1.6], busy ? 'scan' : 'xray', 'scanPt', 'scan' + r.x);
 }
 
-/** 專科空間的擺設 @param {any} G @param {string} n 名稱 @param {number} x @param {number} y @param {number} w @param {any} E 量能 @param {Record<string, number>} on 各處正在處置的人數 @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 專科空間的擺設 @param {any} G @param {string} n 名稱 @param {number} x @param {number} y @param {number} w @param {any} E 量能 @param {Record<string, number>} on 各處正在處置的人數 @param {number} t @param {HospSay} say */
 function hospvRoom(G, n, x, y, w, E, on, t, say) {
   HOSPV_ROOM_ART[n](G, { x, y, w, cx: x + w / 2, cy: y + 3, sw: Math.sin(t * 2.4) * 0.1, E, on, t, say });
 }

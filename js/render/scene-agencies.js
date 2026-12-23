@@ -225,7 +225,7 @@ function scDoctorCar(inc, g, c, X, Y) {
   if (c < 12) return;
   /** @type {Array<{ on: boolean, tag: string, L0: number, body: string, band: string, lbl: string }>} */
   const cars = [
-    { on: inc.dc === DOC_ST.here, tag: 'dcar', L0: 4.6, body: '#f5f5f4', band: '#be185d', lbl: 'Doctor Car' },
+    { on: inc.dc === DOC_ST.here, tag: 'dcar', L0: 5.7, body: '#f5f5f4', band: '#be185d', lbl: 'Doctor Car' },
     { on: inc.msu === DOC_ST.here, tag: 'msu', L0: 7.4, body: '#f8fafc', band: '#7c3aed', lbl: '行動中風救護車' },
   ];
   for (const { on, tag, L0, body, band, lbl } of cars) {
@@ -239,6 +239,14 @@ function scDoctorCar(inc, g, c, X, Y) {
     g.save();
     g.translate(P.x, P.y);
     g.rotate(P.a);
+    if (tag === 'dcar') {
+      // 派出醫院自己的塗裝
+      g.scale(ppm, ppm);
+      hospDocCarTop(g, inc.dcH || '', true, S.t);
+      g.restore();
+      scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, lbl, '#f9a8d4', c);
+      continue;
+    }
     g.fillStyle = body;
     scRR(g, -L / 2, -W / 2, L, W, W * 0.2);
     g.fill();
@@ -249,6 +257,6 @@ function scDoctorCar(inc, g, c, X, Y) {
     g.fillStyle = ((S.t * 5) | 0) % 2 ? '#ef4444' : '#3b82f6';
     g.fillRect(L * 0.12, -W * 0.5, Math.max(1.2, L * 0.07), W);
     g.restore();
-    scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, lbl, band === '#be185d' ? '#f9a8d4' : '#c4b5fd', c);
+    scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, lbl, '#c4b5fd', c);
   }
 }

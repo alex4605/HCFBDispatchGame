@@ -11,7 +11,7 @@ function hospOffice(G, Q, hi, t) {
     { x, y, w, h } = Q.office,
     wall = G.st.wall,
     dc = w >= 8 ? hospDocCar(hi) : 0,
-    ow = dc ? w - (w < 9 ? 4.2 : 4.8) : w;
+    ow = dc ? w - hospDocRoomW(w) : w;
   G.R(x, y, w, h, '#e9e3d6');
   G.R(x, y, 0.2, h, wall);
   // 門開在靠走道那一側的左邊
@@ -54,27 +54,35 @@ function hospOffice(G, Q, hi, t) {
   return out;
 }
 
-/** Doctor Car 待命區：置物櫃、急救背包、專線電話；出勤時人和背包都不在 @param {any} G @param {number} x @param {number} y @param {number} w @param {number} h @param {number} hi @param {number} dc @param {number} t @param {{ dc: number[][] }} out @param {number} ly 標籤高度 */
+/** 待命的醫師與護理師坐的位置；x、y 為待命區左上角 @param {number} x @param {number} y */
+const hospDocSeats = (x, y) => [[x + 1.45, y + 1.35], [x + 2.5, y + 1.35]]; // prettier-ignore
+
+/** 醫局裡待命區佔的寬度 @param {number} w */
+const hospDocRoomW = (w) => (w < 9 ? 4.2 : 4.8);
+
+/** Doctor Car 待命區：置物櫃、急救背包、專線電話；接到請求後人和背包跑出去；上方有直通走道的門 @param {any} G @param {number} x @param {number} y @param {number} w @param {number} h @param {number} hi @param {number} dc @param {number} t @param {{ dc: number[][] }} out @param {number} ly 標籤高度 */
 function hospDocCarRoom(G, x, y, w, h, hi, dc, t, out, ly) {
   G.R(x, y, w, h, '#f6e3ea');
   G.R(x, y, 0.14, h - 1.3, G.st.wall);
-  G.R(x + 0.4, y + 0.15, w - 0.7, 0.32, '#be185d');
+  const home = dc === 1 || (dc === 3 && hospDocRun(hi) < HOSP_DC_RUN[0]);
+  G.R(x + 1, y + 0.15, w - 1.3, 0.32, '#be185d');
+  G.R(x + 0.14, y - 0.06, 0.86, 0.14, '#7dd3fc');
   // 置物櫃與出勤背包、專線電話
   for (let i = 0; i < 2; i++) G.R(x + w - 1.05, y + 0.65 + i * 0.95, 0.8, 0.85, i ? '#94a3b8' : '#a8b5c4');
-  if (dc === 1) {
+  if (home) {
     G.R(x + w - 1.05, y + 2.8, 0.75, 0.5, '#dc2626');
     G.R(x + w - 0.8, y + 2.88, 0.24, 0.34, '#f8fafc');
   }
   G.R(x + 0.3, y + 2.65, 0.5, 0.5, '#8b6b4c');
-  G.R(x + 0.4, y + 2.75, 0.3, 0.28, dc === 2 && Math.sin(t * 6) > 0 ? '#f87171' : '#b91c1c');
+  G.R(x + 0.4, y + 2.75, 0.3, 0.28, dc === 3 && Math.sin(t * 6) > 0 ? '#f87171' : '#b91c1c');
   // 沙發
-  G.R(x + 0.7, y + 0.75, w - 2.1, 0.95, '#64748b');
-  G.R(x + 0.7, y + 0.75, w - 2.1, 0.28, '#475569');
-  if (dc === 1) {
-    const at = [[x + 1.35, y + 1.35], [x + 2.6, y + 1.35]]; // prettier-ignore
+  G.R(x + 1, y + 0.75, w - 2.3, 0.95, '#64748b');
+  G.R(x + 1, y + 0.75, w - 2.3, 0.28, '#475569');
+  if (home) {
+    const at = hospDocSeats(x, y); // prettier-ignore
     G.staff(at[0][0], at[0][1], Math.PI / 2, 'scrub', hi * 5 + 11, { dc: 1 });
     G.staff(at[1][0], at[1][1], Math.PI / 2, 'nurse', hi * 5 + 13, { dc: 1, clip: 1 });
     out.dc.push(...at);
-  } else G.T('出勤中', x + 0.7 + (w - 2.1) / 2, y + 2.3, 0.9, '#be185d');
+  } else G.T('出勤中', x + 1 + (w - 2.3) / 2, y + 2.3, 0.9, '#be185d');
   G.T('Doctor Car', x + w / 2, ly, 0.8, '#be185d');
 }

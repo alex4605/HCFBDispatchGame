@@ -103,9 +103,10 @@ function hospNurseDesk(G, Q) {
 function hospObsSide(G, b, on) {
   const y = b.up ? b.y + 0.9 : b.y + 1;
   G.R(b.x + b.w + 0.06, y, 0.34, 0.5, '#c9b18c');
-  const n = Math.floor(b.x * 5 + b.y * 3);
-  if (on && hsh(n, 61) < 0.3)
-    G.man(b.x + b.w + 0.25, b.up ? b.y + 1.85 : b.y + 0.5, Math.PI, HOSP_KIN[n % HOSP_KIN.length], HOSP_PT_HAIR[n % HOSP_PT_HAIR.length], 'sit'); // prettier-ignore
+  const n = Math.floor(b.x * 5 + b.y * 3),
+    k = on && hospKinAt(b);
+  if (k)
+    G.man(k[0], k[1], Math.PI, HOSP_KIN[n % HOSP_KIN.length], HOSP_PT_HAIR[n % HOSP_PT_HAIR.length], 'sit'); // prettier-ignore
 }
 
 /** 家屬的衣服 */

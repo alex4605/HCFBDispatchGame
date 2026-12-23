@@ -25,7 +25,7 @@ function hospLearnText(hi, E) {
   return [L.sn && '護理實習生 ' + L.sn + ' 位', L.fresh && '新進醫師 1 位', L.emtp && 'EMT-P 實習生 ' + L.emtp + ' 位', L.emt2 && 'EMT-2 實習生 1 位'].filter(Boolean).join('、'); // prettier-ignore
 }
 
-/** 畫出學員 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 畫出學員 @param {any} G @param {any} P @param {any} E @param {number} hi @param {number} t @param {HospSay} say */
 function hospLearnDraw(G, P, E, hi, t, say) {
   const { Q } = P,
     n = hospLearners(hi, E),
@@ -50,31 +50,31 @@ function hospLearnDraw(G, P, E, hi, t, say) {
       ...o,
       step: mv ? hospStep(t, id) : 0,
     });
-    say([x, y], tag);
+    say([x, y], tag, 'aide', 'stu');
   };
   for (let i = 0; i < n.sn; i++) pace(Q.st.x + 1.5 + i * 1.2, 4 + i * 13, r0.ay - 0.4, 'sn', hi + i, 'sn', 9 + i * 2, { clip: 1 }); // prettier-ignore
   if (n.fresh) {
     // 新醫師：站在走道中間，左看右看找不到床
     const x = 6 + (hi % 3) * 4;
     G.staff(x, r1.ay + 0.4, Math.PI / 2 + Math.sin(t * 0.9) * 1.3, 'doc', hi + 9, { clip: 1 });
-    say([x, r1.ay + 0.4], 'fresh');
+    say([x, r1.ay + 0.4], 'fresh', 'aide', 'stu');
   }
   const spot = [[Q.desk.x + 2.9, Q.desk.y + 1.2], [Q.resus[0].x - 0.5, Q.yB + Q.rh - 0.6]]; // prettier-ignore
   for (let i = 0; i < n.emtp; i++) {
     if (i === 2) pace(5, 12, r0.ay + 0.4, 'emt', 7, 'emtp', 12, { clip: 1 });
     else {
       G.staff(spot[i][0], spot[i][1], i ? -0.6 : Math.PI, 'emt', i + 5, { clip: i ? 0 : 1 });
-      say(spot[i], 'emtp');
+      say(spot[i], 'emtp', 'aide', 'stu');
     }
   }
   if (n.emt2) {
     const at = n.emtp ? [Q.st.x + 5, r0.ay - 0.3] : spot[0];
     G.staff(at[0], at[1], Math.PI, 'emt', 8, { clip: 1 });
-    say(at, 'emt2');
+    say(at, 'emt2', 'aide', 'stu');
   }
 }
 
-/** 急診門口的警衛與小崗亭 @param {any} G @param {any} L @param {number} t @param {(q: number[], tag: string) => void} say */
+/** 急診門口的警衛與小崗亭 @param {any} G @param {any} L @param {number} t @param {HospSay} say */
 function hospGuardOut(G, L, t, say) {
   const x = L.door - (3 + Math.max(0, Math.sin(t * 0.25)) * 0.5),
     y = HOSPV_TOP - 0.95;

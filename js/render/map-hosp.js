@@ -90,7 +90,7 @@ function hospGround(G, L, hi) {
     if (!k && dc) {
       G.R(L.bayX - 2.8, y - 1.25, 5.6, 0.12, '#be185d');
       G.R(L.bayX - 2.8, y + 1.15, 5.6, 0.12, '#be185d');
-      if (dc === 1) hospDocCarVeh(G, L.bayX, y);
+      if (dc !== 2) hospDocCarVeh(G, L.bayX, y, hi);
       else G.T('Doctor Car 出勤', L.bayX, y, 0.8, '#f472b6');
       continue;
     }
@@ -144,21 +144,30 @@ function hospRoof(G, L, E) {
   G.T('H', x + w * 0.82, cy + 0.2, r, '#fff');
 }
 
-/** Doctor Car：0 沒有（未核定或非重度級）、1 待命、2 出勤中 @param {number} hi */
+/** Doctor Car 出動中：派出後過了幾秒；不在整備時間內回傳 -1 @param {number} hi */
+function hospDocRun(hi) {
+  const id = S.emsDc && S.emsDc.busy ? S.emsDc.busy[hi] : undefined,
+    inc = id === undefined ? undefined : S.inc.find((x) => x.id === id),
+    el = inc && inc.dc === DOC_ST.going ? emsDcElapsed(inc, hi) : -1;
+  return el < EMS_DC_BASE ? el : -1;
+}
+
+/** Doctor Car：0 沒有（未核定或非重度級）、1 待命、2 出勤中、3 接到請求正要出動（車還在） @param {number} hi */
 function hospDocCar(hi) {
   const P = S.emsProto && S.emsProto.unlocked;
   if (!P || !P.doctor_car || !EMOC_HOSP_META[hi] || EMOC_HOSP_META[hi].tier !== 'heavy') return 0;
   const id = S.emsDc && S.emsDc.busy ? S.emsDc.busy[hi] : undefined;
-  return id !== undefined && S.inc.some((x) => x.id === id) ? 2 : 1;
+  if (id === undefined || !S.inc.some((x) => x.id === id)) return 1;
+  return hospDocRun(hi) >= 0 ? 3 : 2;
 }
 
-/** Doctor Car 停在院區的車位：白車桃紅腰線（出勤時空著） @param {any} G @param {number} x @param {number} y */
-function hospDocCarVeh(G, x, y) {
-  siteTruck(G.X(x), G.Y(y), Math.PI, 4.6 * G.m, 1.9 * G.m, '#f5f5f4', null);
-  G.R(x - 1.9, y - 0.78, 3.8, 0.22, '#be185d');
-  G.R(x - 1.9, y + 0.56, 3.8, 0.22, '#be185d');
-  G.R(x - 0.45, y - 0.42, 0.24, 0.84, '#2563eb');
-  G.R(x - 0.15, y - 0.42, 0.24, 0.84, '#dc2626');
+/** Doctor Car 停在院區的車位（出勤時空著） @param {any} G @param {number} x @param {number} y @param {number} hi */
+function hospDocCarVeh(G, x, y, hi) {
+  G.g.save();
+  G.g.translate(G.X(x), G.Y(y));
+  G.g.scale(-G.m, G.m);
+  hospDocCarTop(G.g, HOSP[hi].n, hospDocRun(hi) >= 0, S.t);
+  G.g.restore();
 }
 
 /** 雨遮：半透明，看得到底下的車 @param {HospPen} G @param {HospLay} L @param {boolean} psy */

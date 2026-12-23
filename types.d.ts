@@ -2274,3 +2274,5 @@ declare const EMS_PROTO_TIERS: string[];
 declare const EMS_EQUIP_REQS: Record<string, import('./src/data/ems-tree').EmsEquipReq>;
 declare const EMS_PROTO_TREE: import('./src/data/ems-tree').EmsProtoNode[];
 declare const EMS_PROTO_OLD_ID: Record<string, string>;
+/** 急診俯視圖登記可以說話的人：位置（公尺）、類別、由哪一類人回話、同一組的代號 */
+type HospSay = (q: number[], tag: string, to?: string, rm?: string) => void;

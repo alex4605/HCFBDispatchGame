@@ -56,6 +56,9 @@ const HOSP_ED_LINES = {
     ['點滴快沒了，我去換。'],
     ['等一下誰先去吃飯？', '你先，我這邊還有兩床。'],
     ['剛剛那床要辦住院。', '樓上說再半小時有床。'],
+    ['五床傷口縫好了，破傷風打了嗎？', '打了，貼紙貼在病歷上。'],
+    ['會診外科了嗎？', '會了，說十分鐘。', '他每次都說十分鐘。'],
+    ['七床可以轉留觀了。', '好，留觀剛好空一床。'],
     ['輪椅又不見了。', '門口找找，家屬常推過去。'],
   ],
   calm: [
@@ -136,11 +139,12 @@ function hospEmsLines(k, crit, busy, psy) {
   return k === 'sign' && !crit ? T.sign : [];
 }
 
-/** 院內的人會說什麼 @param {string} tag @param {{ psy: boolean, busy: boolean, crit: boolean }} o */
+/** 院內的人會說什麼；吵架、玩笑與聊研究（HOSP_LIGHT_LINES）在有危急個案時不講 @param {string} tag @param {{ psy: boolean, busy: boolean, crit: boolean }} o */
 function hospEdLines(tag, o) {
-  const T = HOSP_ED_LINES;
-  if (tag === 'wait') return o.busy ? T.wait.concat(T.waitBusy) : T.wait;
-  if (tag !== 'nurse') return T[tag] || HOSP_WARD_LINES[tag] || [];
+  const T = HOSP_ED_LINES,
+    light = (!o.crit && HOSP_LIGHT_LINES[tag]) || [];
+  if (tag === 'wait') return T.wait.concat(o.busy ? T.waitBusy : [], light);
+  if (tag !== 'nurse') return (T[tag] || HOSP_WARD_LINES[tag] || HOSP_BED_LINES[tag] || []).concat(light);
   if (o.psy) return T.psy;
-  return T.nurse.concat(o.busy ? T.busy : o.crit ? [] : T.calm);
+  return T.nurse.concat(o.busy ? T.busy : o.crit ? [] : T.calm, light);
 }
