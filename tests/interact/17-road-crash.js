@@ -299,9 +299,10 @@ const roadCheck46 = (() => {
     const sb = createAppSandbox({ seed: 46 });
     const r = sb.run(`(() => {
       S.spawn = 999;
-      spawn({ k: '${k}' });
-      const inc = S.inc[S.inc.length - 1];
-      if (!inc) return { k: '${k}', ok: false, why: 'noinc' };
+      // 大型車到不了的地點會改開一般救護案，重抽到指定案類為止
+      let inc = null;
+      for (let i = 0; i < 40 && !(inc && inc.k === '${k}'); i++) { S.inc.length = 0; inc = spawn({ k: '${k}' }); }
+      if (!inc || inc.k !== '${k}') return { k: '${k}', ok: false, why: 'noinc' };
       sendLv(inc, 2); reindex(); auto(inc);
       let n = 0;
       while (!inc.rev && n < 20000) { step(0.05); n++; }

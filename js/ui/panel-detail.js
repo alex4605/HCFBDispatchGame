@@ -54,6 +54,7 @@ function detailHTML() {
   if (sel === SCHOOL_ID) return mm + schoolHTML();
   if (sel === POL_TC_ID) return mm + polTcHTML();
   if (sel === MTN_TC_ID) return mm + mtnTcHTML();
+  if (placeSel()) return mm + placeHTML();
   if (sel === HQ_ID) return mm + hqHTML();
   const mr = (S.mr || []).find((x) => x.id === sel);
   if (mr) return mrHTML(mr, mm);

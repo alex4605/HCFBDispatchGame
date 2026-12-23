@@ -68,71 +68,60 @@ function tacMob() {
   return isPhone();
 }
 
-// 歷史性案件按鈕點擊處理（供 tac-click.js 統一分派）
-function tacHistClick(inc, D) {
-  if (!inc || !inc.tac) return false;
-  if (D.thov) {
+/** 歷史性案件的按鈕；處理完由 tac-click.js 重畫 @type {Record<string, (v: any, inc: any, B: any) => any>} */
+const TAC_HIST_CLICK = {
+  thov(v, inc) {
     tacHistOpenOverview(inc);
-    return true;
-  }
-  if (D.thotab) {
+  },
+  thotab(v, inc) {
     const H = tacHistEnsure(inc);
-    if (H) H.ovTab = D.thotab;
-    return true;
-  }
-  if (D.thstn) {
-    tacHistOpenStation(inc, D.thstn);
-    return true;
-  }
-  if (D.thlv) {
+    if (H) H.ovTab = v;
+  },
+  thstn(v, inc) {
+    tacHistOpenStation(inc, v);
+  },
+  thlv(v, inc) {
     tacHistDeclare(inc);
-    return true;
-  }
-  if (D.thsv) {
-    tacHistSurvey(inc, D.thsv);
-    return true;
-  }
-  if (D.thdrag) {
+  },
+  thsv(v, inc) {
+    tacHistSurvey(inc, v);
+  },
+  thdrag(v, inc) {
     const H = tacHistEnsure(inc);
-    if (H && tacHistLocked(H, D.thdrag)) {
-      const meta = tacHistStnMeta(D.thdrag);
-      msg = '「' + (meta ? meta.n : D.thdrag) + '」須宣告歷史性案件後才能開設';
-      return true;
+    if (H && tacHistLocked(H, v)) {
+      const meta = tacHistStnMeta(v);
+      msg = '「' + (meta ? meta.n : v) + '」須宣告歷史性案件後才能開設';
+      return;
     }
     if (H && H.map) {
-      H.map.selStn = H.map.selStn === D.thdrag ? null : D.thdrag;
+      H.map.selStn = H.map.selStn === v ? null : v;
       if (H.routes) H.routes.mode = null;
       // 手機：選好站點就收起面板，讓玩家直接點地圖空間
       if (H.map.selStn && tacMob()) TAC.mPane = '';
-      const meta = tacHistStnMeta(D.thdrag);
+      const meta = tacHistStnMeta(v);
       msg = H.map.selStn
-        ? '已選取「' + (meta ? meta.n : D.thdrag) + '」，請點選地圖上的綠色可設空間或直接拖曳放置'
+        ? '已選取「' + (meta ? meta.n : v) + '」，請點選地圖上的綠色可設空間或直接拖曳放置'
         : '已取消站點選取';
     }
-    return true;
-  }
-  if (D.thplace) {
-    const [stnKey, spId] = String(D.thplace).split(':');
+  },
+  thplace(v, inc) {
+    const [stnKey, spId] = String(v).split(':');
     if (tacHistPlaceStation(inc, stnKey, spId)) {
       const H = tacHistEnsure(inc);
       if (H && H.map) H.map.selStn = null;
     }
-    return true;
-  }
-  if (D.thrm) {
-    tacHistRemoveStation(inc, D.thrm);
-    return true;
-  }
-  if (D.thpol) {
-    const [spId, dStr] = String(D.thpol).split(':');
+  },
+  thrm(v, inc) {
+    tacHistRemoveStation(inc, v);
+  },
+  thpol(v, inc) {
+    const [spId, dStr] = String(v).split(':');
     tacHistAdjPolice(inc, spId, +dStr);
-    return true;
-  }
-  if (D.thambmode) {
-    tacHistSetAmbMode(inc, D.thambmode);
-    return true;
-  }
-  if (D.thrauto) {
+  },
+  thambmode(v, inc) {
+    tacHistSetAmbMode(inc, v);
+  },
+  thrauto(v, inc) {
     const H = tacHistEnsure(inc);
     if (H && H.routes) {
       H.routes.mode = null;
@@ -143,22 +132,18 @@ function tacHistClick(inc, D) {
       tacHistRouteAutoOne(inc, 'fireIn', true);
       tacHistRouteEval(inc);
       msg = '⚡ 已自動補全消救／救護與醫療站後送動線：' + (H.routes.metrics ? H.routes.metrics.status : '');
-      tSideH = tBotH = '';
     }
-    return true;
-  }
-  if (D.thtrfa) {
+  },
+  thtrfa(v, inc) {
     tacHistAutoPostTraffic(inc);
-    return true;
-  }
-  if (D.thpolreq) {
-    tacHistReqPolSup(inc, D.thpolreq);
-    return true;
-  }
-  if (D.thrmode) {
+  },
+  thpolreq(v, inc) {
+    tacHistReqPolSup(inc, v);
+  },
+  thrmode(v, inc) {
     const H = tacHistEnsure(inc);
     if (H && H.routes) {
-      H.routes.mode = H.routes.mode === D.thrmode ? null : D.thrmode;
+      H.routes.mode = H.routes.mode === v ? null : v;
       H.routes._anchorMode = null;
       if (H.map) H.map.selStn = null;
       const modeHints = {
@@ -169,9 +154,8 @@ function tacHistClick(inc, D) {
       };
       msg = modeHints[H.routes.mode] || '已結束路線繪製模式';
     }
-    return true;
-  }
-  if (D.thrclr) {
+  },
+  thrclr(v, inc) {
     const H = tacHistEnsure(inc);
     if (H && H.routes) {
       H.routes.fireIn = [];
@@ -183,113 +167,87 @@ function tacHistClick(inc, D) {
       tacHistRouteEval(inc);
       msg = '已清除全部消救與救護後送動線';
     }
-    return true;
-  }
-  if (D.thmreg !== undefined) {
-    tacHistMedRegister(inc, +D.thmreg);
-    return true;
-  }
-  if (D.thmregall) {
+  },
+  thmreg(v, inc) {
+    tacHistMedRegister(inc, +v);
+  },
+  thmregall(v, inc) {
     tacHistMedRegAll(inc);
-    return true;
-  }
-  if (D.thmhosp) {
-    const [pid, hi] = String(D.thmhosp).split(':').map(Number);
+  },
+  thmhosp(v, inc) {
+    const [pid, hi] = String(v).split(':').map(Number);
     tacHistMedSetHosp(inc, pid, hi);
-    return true;
-  }
-  if (D.thmpol) {
-    tacHistMedSetPolicy(inc, D.thmpol);
-    return true;
-  }
-  if (D.thmtab) {
+  },
+  thmpol(v, inc) {
+    tacHistMedSetPolicy(inc, v);
+  },
+  thmtab(v, inc) {
     const H = tacHistEnsure(inc);
-    if (H && H.med) H.med.medTab = D.thmtab;
-    return true;
-  }
-  if (D.thmboost !== undefined) {
-    tacHistMedBoostTreat(inc, +D.thmboost);
-    return true;
-  }
-  if (D.thmord) {
-    const [pid, dir] = String(D.thmord).split(':').map(Number);
+    if (H && H.med) H.med.medTab = v;
+  },
+  thmboost(v, inc) {
+    tacHistMedBoostTreat(inc, +v);
+  },
+  thmord(v, inc) {
+    const [pid, dir] = String(v).split(':').map(Number);
     tacHistMedMoveOrder(inc, pid, dir);
-    return true;
-  }
-  if (D.thmpair !== undefined) {
-    tacHistMedTogglePair(inc, +D.thmpair);
-    return true;
-  }
-  if (D.thminc !== undefined) {
-    tacHistMediaIncPick(inc, +D.thminc);
-    return true;
-  }
-  if (D.thfam) {
+  },
+  thmpair(v, inc) {
+    tacHistMedTogglePair(inc, +v);
+  },
+  thminc(v, inc) {
+    tacHistMediaIncPick(inc, +v);
+  },
+  thfam(v, inc) {
     tacHistFamilyProcess(inc);
-    return true;
-  }
-  if (D.thlz) {
-    tacHistLzCall(inc, D.thlz);
-    return true;
-  }
-  if (D.thvol) {
-    const [role, dStr] = String(D.thvol).split(':');
+  },
+  thlz(v, inc) {
+    tacHistLzCall(inc, v);
+  },
+  thvol(v, inc) {
+    const [role, dStr] = String(v).split(':');
     tacHistVolAssign(inc, role, +dStr);
-    return true;
-  }
-  if (D.thsrole) {
-    tacHistToggleRoleAll(inc, D.thsrole);
-    return true;
-  }
-  if (D.threst) {
+  },
+  thsrole(v, inc) {
+    tacHistToggleRoleAll(inc, v);
+  },
+  threst(v, inc) {
     tacHistRecallFatigued(inc);
-    return true;
-  }
-  if (D.thauto) {
+  },
+  thauto(v, inc) {
     tacHistAutoUpwind(inc);
-    return true;
-  }
-  if (D.thmorg) {
+  },
+  thmorg(v, inc) {
     tacHistToggleMorgue(inc);
-    return true;
-  }
-  if (D.thsup) {
+  },
+  thsup(v, inc) {
     tacHistReqSupply(inc);
-    return true;
-  }
-  if (D.thpress !== undefined) {
-    tacHistPressPick(inc, +D.thpress);
-    return true;
-  }
-  if (D.thtake !== undefined) {
-    tacHistSetCmd(inc, +D.thtake, 'player');
-    return true;
-  }
-  if (D.thai !== undefined) {
-    tacHistSetCmd(inc, +D.thai, 'ai');
-    return true;
-  }
-  if (D.thsend) {
-    const [uid, sIdx] = String(D.thsend).split(':').map(Number);
+  },
+  thpress(v, inc) {
+    tacHistPressPick(inc, +v);
+  },
+  thtake(v, inc) {
+    tacHistSetCmd(inc, +v, 'player');
+  },
+  thai(v, inc) {
+    tacHistSetCmd(inc, +v, 'ai');
+  },
+  thsend(v, inc) {
+    const [uid, sIdx] = String(v).split(':').map(Number);
     tacHistSendFromStage(inc, uid, sIdx);
-    return true;
-  }
-  if (D.thret !== undefined) {
-    tacHistRecallToStage(inc, +D.thret);
-    return true;
-  }
-  if (D.thbal) {
+  },
+  thret(v, inc) {
+    tacHistRecallToStage(inc, +v);
+  },
+  thbal(v, inc) {
     tacHistBalanceStage(inc);
-    return true;
-  }
-  if (D.thhold) {
+  },
+  thhold(v, inc) {
     const H = tacHistEnsure(inc);
     if (H) {
       H.stageHold = H.stageHold ? 0 : 1;
       msg = H.stageHold ? '新到增援車輛將先進入待命集結區' : '新到增援車輛將直接編入分區';
       if (!H.stageHold && tacHistStageUnits(inc).length) tacHistBalanceStage(inc);
     }
-    return true;
-  }
-  return false;
-}
+  },
+};

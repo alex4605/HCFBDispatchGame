@@ -315,6 +315,7 @@ Object.assign(KIND, {
     col: '#c88fd0',
     lv: 1,
     z: 'city',
+    lmkOnly: 'edu',
     cls: '其他',
     base: [
       G(['51', '機'], 1, '化災車'),
@@ -566,6 +567,7 @@ Object.assign(KIND, {
     lv: 0,
     carry: 1,
     z: 'city',
+    lmkOnly: 'edu',
     cls: '救護',
     pol: 1,
     quiet: 1,

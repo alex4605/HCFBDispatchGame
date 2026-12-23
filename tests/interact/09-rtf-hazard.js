@@ -15,6 +15,8 @@ function rtfRun(mode) {
     tacInit(inc);
     const B = inc.tac, R = B.rtf, ex = tacRtfEx(B);
     if (B.F < 2) return { why: 'flat' };
+    // 借梯情境：先等幫浦車到場再設路障（救護車可能先到，那時現場還沒有梯可借）
+    if ('${mode}' === 'pump') for (let i = 0; i < 2000 && !B.sq.some((q) => q.ty === 'pump'); i++) step(0.05);
     const room = B.L.N.find((x) => x.ty === 'room' && x.wins && x.wins.length);
     for (const t of R.threats) { t.f = ex.f + 1; t.c = room.c; }
     R.hz = { smk: 0, arson: 0, lit: null, barr: { f: ex.f }, lad: null, breachT: 0, unT: 0 };
@@ -74,7 +76,23 @@ const arson74 = (() => {
     return o;
   })()`);
 })();
+// 還沒進門就接到撤出：不能一直掛在「撤出中」（會擋住收尾）
+const exit74 = createAppSandbox({ seed: 27 }).run(`(() => {
+  S.spawn = 999;
+  const inc = spawnK({ k: 'tactical' });
+  sendLv(inc, 2); reindex(); auto(inc);
+  let n = 0;
+  while (!inc.rev && n < 20000) { step(0.05); n++; }
+  tacInit(inc);
+  const B = inc.tac;
+  for (let i = 0; i < 4000 && !B.sq.some((q) => q.ty === 'ems'); i++) step(0.05);
+  const q = B.sq.find((x) => x.ty === 'ems');
+  Object.assign(q, { f: -1, c: 0, nf: -1, mt: 0, tf: -1, task: 'exit', prev: null, carry: 0, rtfLock: 0 });
+  for (let i = 0; i < 200 && q.task === 'exit'; i++) step(0.05);
+  return { task: q.task, ok: q.task !== 'exit' };
+})()`);
 const ok74 =
+  exit74.ok &&
   r74.pump.closed &&
   r74.pump.lad === 'ground' &&
   r74.pump.blocked &&
@@ -94,7 +112,7 @@ const ok74 =
 check(
   '74. RTF 不卡關：樓梯路障時借幫浦車雙節梯、無幫浦車改請攻堅梯車（到場停外圍車位、特勤扛梯架設）、太高則破除路障；嫌犯困在濃煙中嗆倒改列傷患（員警不進煙熱區）；按警鈴可能縱火且警方不回報查無火煙',
   ok74,
-  { ...r74, arson74 },
+  { ...r74, arson74, exit74 },
 );
 
 // ===== 83. 大地圖天色、煙火與天氣（js/render/map-sky.js）=====
@@ -404,7 +422,8 @@ const fx86 = (() => {
     TAC.tic = false;
     rng = r0;
     // 淹水：水退就不畫
-    const f = spawnK({ k: 'flood' });
+    let f = spawnK({ k: 'flood' });
+    while (f.k !== 'flood') f = spawnK({ k: 'flood' }); // 大型車到不了的地點會改開一般救護案
     f.rev = true; tacInit(f);
     let fills = 0;
     const F = f.tac, fk = new Proxy(g, { get: (t, k) => (k === 'fillRect' ? () => { fills++; } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]), set: (t, k, v) => ((t[k] = v), true) });

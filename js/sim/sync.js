@@ -11,7 +11,7 @@ const SYNC_DRILL = { gain: 10, cd: 5 };
 const SYNC_AG = {
   pol: {
     n: '警方',
-    who: '轄區分局勤指中心',
+    who: '警察局勤務指揮中心',
     op: 1.2,
     cost: 60,
     slow: '轉報後還要來回確認地址與任務，到場較慢',
@@ -165,38 +165,46 @@ function syncNote(k) {
   return low ? '（' + A.n + '窗口' + A.slow + '）' : '';
 }
 
+/** 協調時間倍率換成「快 5%」「慢 10%」 */
+const syncPct = (/** @type {number} */ m) => {
+  const p = Math.round((m - 1) * 100);
+  return p > 0 ? '慢 ' + p + '%' : p < 0 ? '快 ' + -p + '%' : '正常';
+};
+const syncRow = (/** @type {any} */ A, /** @type {string} */ body) =>
+  '<div><b>' + A.n + ' <span class="sub">' + A.who + '</span></b><span>' + body + '</span></div>';
+const syncTag = (/** @type {string} */ c, /** @type {string} */ s) =>
+  '<span class="mono" style="color:' + c + '">' + s + '</span> · ';
+
+/** 有默契值的單位（警方、各急診）一列；btn 省略時放聯合演練按鈕 @param {string} k @param {string} [btn] */
+function syncAgRow(k, btn) {
+  const v = syncEnsure()[k].v,
+    er = k === 'er',
+    Q = syncDrillQuote(k);
+  return syncRow(
+    SYNC_AG[k],
+    syncTag(v >= 55 ? 'var(--grn)' : v >= 40 ? 'var(--fg)' : 'var(--amb)', Math.round(v) + ' ' + syncTier(v)) +
+      (er ? '交接' : '到場') +
+      syncPct(er ? syncErMult() : syncMult(k)) +
+      ' ' +
+      (btn ||
+        '<button data-syncdrill="' +
+          k +
+          '" class="trfold"' +
+          (Q.ok ? '' : ' disabled title="' + Q.why + '"') +
+          '>聯合演練 ' +
+          fmtMoney(Q.cost) +
+          '</button>'),
+  );
+}
+
 /** 災害管理科：外部協作默契面板 */
 function syncHTML() {
-  const Y = syncEnsure();
-  const pctS = (m) => {
-    const p = Math.round((m - 1) * 100);
-    return p > 0 ? '慢 ' + p + '%' : p < 0 ? '快 ' + -p + '%' : '正常';
-  };
-  const row = (A, body) =>
-    '<div><b>' + A.n + ' <span class="sub">' + A.who + '</span></b><span>' + body + '</span></div>';
-  const tag = (c, s) => '<span class="mono" style="color:' + c + '">' + s + '</span> · ';
+  syncEnsure();
   let h =
     '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。警方與急診最常合作，默契靠聯合出勤、到院交接與聯合演練累積，超過 3 天沒合作會慢慢生疏（最低 ' +
     SYNC_FLOOR +
     '）。</div><div class="sec-box"><div class="kv">';
-  for (const k in SYNC_AG) {
-    const v = Y[k].v,
-      er = k === 'er',
-      Q = syncDrillQuote(k);
-    h += row(
-      SYNC_AG[k],
-      tag(v >= 55 ? 'var(--grn)' : v >= 40 ? 'var(--fg)' : 'var(--amb)', Math.round(v) + ' ' + syncTier(v)) +
-        (er ? '交接' : '到場') +
-        pctS(er ? syncErMult() : syncMult(k)) +
-        ' <button data-syncdrill="' +
-        k +
-        '" class="trfold"' +
-        (Q.ok ? '' : ' disabled title="' + Q.why + '"') +
-        '>聯合演練 ' +
-        fmtMoney(Q.cost) +
-        '</button>',
-    );
-  }
+  h += syncAgRow('pol', '<button data-goplace="polhq" class="trfold">前往警察局</button>') + syncAgRow('er');
   h +=
     '</div></div><div class="sub" style="margin:6px 0 4px">其他單位依近 ' +
     SYNC_LV_DAYS +
@@ -205,7 +213,7 @@ function syncHTML() {
     ' 天以上合作為熟悉，完全沒有為生疏。</div><div class="sec-box"><div class="kv">';
   for (const k in SYNC_LV_AG) {
     const L = SYNC_LV[syncLv(k)];
-    h += row(SYNC_LV_AG[k], tag(L.c, L.n) + SYNC_LV_AG[k].w + pctS(L.m));
+    h += syncRow(SYNC_LV_AG[k], syncTag(L.c, L.n) + SYNC_LV_AG[k].w + syncPct(L.m));
   }
   return h + '</div></div>';
 }

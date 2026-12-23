@@ -43,7 +43,7 @@ function ui() {
   reindex();
   // 平板：開啟局本部、訓練中心等長頁時加寬右側詳情欄（CSS 只在 821～1280px 生效）
   const mainW = document.querySelector('main');
-  const detW = sel === HQ_ID || sel === SCHOOL_ID || sel === POL_TC_ID || sel === MTN_TC_ID;
+  const detW = [HQ_ID, SCHOOL_ID, POL_TC_ID, MTN_TC_ID].includes(sel) || !!placeSel();
   if (mainW && mainW.classList.contains('detw') !== detW) {
     mainW.classList.toggle('detw', detW);
     // 上下堆疊版面（821～1024px）：切到長頁時回到頂端，詳情欄就在眼前

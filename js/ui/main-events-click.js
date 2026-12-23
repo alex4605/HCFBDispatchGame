@@ -104,6 +104,20 @@ const UNIT_CLICK = {
     if (SCHOOL) center({ x: SCHOOL.p[0], y: SCHOOL.p[1] });
     if (isMob()) setMobTab('detail');
   },
+  // 市政府、市議會、警察局局本部與大型場所；警察局訓練中心
+  goplace(v) {
+    placeGo(v);
+    if (isMob()) setMobTab('detail');
+  },
+  venchk(v) {
+    venueQueue(v);
+  },
+  gopoltc() {
+    sel = POL_TC_ID;
+    selU = null;
+    if (POL_TC) center({ x: POL_TC.p[0], y: POL_TC.p[1] });
+    if (isMob()) setMobTab('detail');
+  },
   // 田埔山域訓練場
   gomtn() {
     sel = MTN_TC_ID;
@@ -385,11 +399,7 @@ const handleIncidentClick = (inc, D) => clickRun(INC_CLICK, D, inc, dirty);
 /** 山林火災的按鈕由 wfClick（wildfire-view.js）處理 */
 const WF_CLICK = ['wfpri', 'wfu', 'wfauto', 'wfheli', 'wfcrew', 'wfhs', 'wfcs'];
 const MAIN_CLICK_SEL =
-  [HQ_CLICK, UNIT_CLICK, INC_CLICK]
-    .flatMap((T) => Object.keys(T))
-    .concat(WF_CLICK)
-    .map((k) => '[data-' + k + ']')
-    .join(',') + ',#rs';
+  clickSel(HQ_CLICK, UNIT_CLICK, INC_CLICK) + WF_CLICK.map((k) => ',[data-' + k + ']').join('') + ',#rs';
 
 /** 掛載指揮中心全域點擊與表單事件分派 */
 function bindMainClickRouter() {

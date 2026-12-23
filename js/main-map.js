@@ -207,46 +207,24 @@ cv.addEventListener('pointerup', (e) => {
       return;
     }
   }
-  // 點到消防學校或緊鄰之警察局訓練中心
-  if (
-    SCHOOL &&
-    best === null &&
-    x >= SCHOOL.x0 &&
-    x <= SCHOOL.x0 + SCHOOL.w &&
-    y >= SCHOOL.y0 &&
-    y <= SCHOOL.y0 + SCHOOL.h
-  ) {
-    sel = SCHOOL_ID;
-    selU = null;
+  // 點到消防學校、警察局訓練中心或山域訓練場
+  if (best === null)
+    for (const [id, F] of /** @type {Array<[number, any]>} */ ([
+      [SCHOOL_ID, SCHOOL],
+      [POL_TC_ID, POL_TC],
+      [MTN_TC_ID, MTN_TC],
+    ])) {
+      if (!F || x < F.x0 || x > F.x0 + F.w || y < F.y0 || y > F.y0 + F.h) continue;
+      sel = id;
+      selU = null;
+      dirty();
+      if (isMob()) setMobTab('detail');
+      return;
+    }
+  // 點到市政府、市議會、警察局或大型場所
+  if (best === null && placeHit(x, y)) {
     dirty();
-    if (isMob()) setMobTab('detail');
-    return;
-  }
-  if (
-    POL_TC &&
-    best === null &&
-    x >= POL_TC.x0 &&
-    x <= POL_TC.x0 + POL_TC.w &&
-    y >= POL_TC.y0 &&
-    y <= POL_TC.y0 + POL_TC.h
-  ) {
-    sel = POL_TC_ID;
-    selU = null;
-    dirty();
-    if (isMob()) setMobTab('detail');
-    return;
-  }
-  if (
-    MTN_TC &&
-    best === null &&
-    x >= MTN_TC.x0 &&
-    x <= MTN_TC.x0 + MTN_TC.w &&
-    y >= MTN_TC.y0 &&
-    y <= MTN_TC.y0 + MTN_TC.h
-  ) {
-    sel = MTN_TC_ID;
-    selU = null;
-    dirty();
+    ui();
     if (isMob()) setMobTab('detail');
     return;
   }

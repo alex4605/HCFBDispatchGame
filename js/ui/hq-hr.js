@@ -207,7 +207,7 @@ function hqHrHTML() {
       '"></i></div><div class="sub">兒童、OHCA 未恢復、大量傷患、殉職事件會累積壓力；心理支持方案與 PFA 心理急救證照可加速消化。</div></div>';
     h += hrPolicyRow('心理支持方案', 'psy', EMSX_PSY, X.psy, (k) => '每日 ' + fmtMoney(EMSX_PSY[k].cost), 'emsx');
   }
-  h += hqHrCouncilHTML();
+  h += cityLinkHTML('council', '議會員額審議', hrCouncilIn() + ' 天後審議 · 議會關係 ' + Math.round(hrPol()));
   h +=
     '<div class="shopg">各分隊人力</div><table class="hr-tbl"><tr><th>分隊</th><th>需求</th><th>編制</th><th>現員</th><th>當班</th><th>清醒</th><th>外出</th><th>出勤中</th></tr>';
   for (let si = 0; si < S.nst; si++) {
@@ -275,7 +275,7 @@ function hqHrHTML() {
   return h;
 }
 
-/** 議會員額審議區塊 */
+/** 議會員額審議區塊（顯示在市議會面板） */
 function hqHrCouncilHTML() {
   const H = hrEnsure();
   const pol = Math.round(hrPol());

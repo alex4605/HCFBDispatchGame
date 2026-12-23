@@ -971,6 +971,8 @@ interface GameState {
   xq?: Array<{ t: number; k: string; x: number; y: number; ov: any }>;
   /** 議會質詢週報、承諾、特別預算（js/sim/council.js） */
   council?: { cur: any; log: any[]; promise: { n: number; due: number; day: number } | null; spb: { day: number; amt: number } | null };
+  /** 大型場所（js/sim/venue.js）：log 各場所案件紀錄、insp 安檢狀況、q 指定明天優先檢查的場所 */
+  ven?: { log: Record<string, { d: number; n: string; ok: number }[]>; insp: Record<string, { d: number; def: string[]; due: number }>; q: string };
   /** 分階段開放（js/ui/stage.js，只影響介面）：提前開放到第幾階段、已通知到第幾階段、因待辦提前開放的科室 */
   stageUp?: number;
   stageSeen?: number;
@@ -1204,8 +1206,6 @@ interface Unit {
   vol?: any;
   volG?: any;
   volOn?: number;
-  /** 臨時編組結束時間 */
-  tempEnd?: number;
   /** 臨時編組車輛（特殊日增援） */
   temp?: number;
   /** 受贈車：捐贈者與受贈日 */

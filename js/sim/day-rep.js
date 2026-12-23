@@ -48,8 +48,8 @@ function dayRepWarn(rep, tm, d) {
         ' 項，需要 ' +
         tm.need +
         ' 項。',
-      go: 'sec',
-      b: '秘書室',
+      go: 'city',
+      b: '市政府',
     });
   const ev = S.sday && (S.sday.cur || (S.sday.sched && !S.sday.sched.hide ? S.sday.sched : null));
   if (ev && ev.comp) {
@@ -76,7 +76,7 @@ function dayRepWarn(rep, tm, d) {
       b: '指揮中心',
     });
   if (rep.pol1 < 25)
-    w.push({ p: 5, s: '議會關係 ' + rep.pol1 + '，低於 20 會凍結特別預算並刪減員額。', go: 'mgmt', b: '災害管理科' });
+    w.push({ p: 5, s: '議會關係 ' + rep.pol1 + '，低於 20 會凍結特別預算並刪減員額。', go: 'council', b: '市議會' });
   if (rep.pub1 - rep.pub0 <= -5)
     w.push({ p: 4, s: '民意一天掉了 ' + (rep.pub0 - rep.pub1) + ' 點。', go: 'sec', b: '秘書室' });
   const A = depotAutoCfg(),

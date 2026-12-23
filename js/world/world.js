@@ -267,6 +267,15 @@ function hillCover() {
       else if (b < 0.3 + 0.05 * e) TR[k] = 5;
     }
 }
+/** 西南海岸線：這一列從最西邊到第幾格是海（位移前的座標；港區以北沒有） @param {number} y */
+function swCoast(y) {
+  const y0 = 53 * MF,
+    y1 = 70 * MF,
+    wob = Math.sin(y / 3.4) + 0.6 * Math.sin(y / 1.9);
+  if (y < y0) return 0;
+  if (y < y1) return 1.5 * MF + 15.5 * MF * Math.pow((y - y0) / (y1 - y0), 0.85) + wob * Math.min(1, (y - y0) / 4);
+  return 17 * MF + (y - y1) * 0.18 + 2 * Math.sin((y - y1) / 7) + wob;
+}
 function build() {
   OX = 0;
   OY = 0;
@@ -298,18 +307,15 @@ function build() {
     const c = (9 + 4.5 * Math.sin(y / 7.5 / MF) + 1.5 * Math.sin(y / 3.1 / MF)) * MF;
     for (let x = 0; x < CITY; x++) if (Math.abs(x - c) < 1.8) TR[K(x, y)] = 1;
   }
-  // 西南海面：市區以南沿海岸線往東南延伸（海岸線略有起伏）
-  for (let y = Math.round(55 * MF); y < N; y++) {
-    const cx = Math.round(17 * MF) + (y >= CITY ? 3 * Math.sin(y / 7) + (y - CITY) * 0.18 : 0);
-    for (let x = 0; x < cx; x++) TR[K(x, y)] = 1;
-  }
+  // 西南海面：海岸線從港區西緣斜斜往東南收，出了市區再緩緩往南延伸（略有起伏）
+  for (let y = 0; y < N; y++) for (let x = 0; x < swCoast(y); x++) TR[K(x, y)] = 1;
   // 市中心運河（戀河型）：由河道向東南蜿蜒
   for (let x = Math.round(14 * MF); x < Math.round(40 * MF); x++) {
     const cy = Math.round(34 * MF + 3 * Math.sin(x / 5));
     for (let d = -1; d <= 0; d++) if (cy + d > 0 && cy + d < N) TR[K(x, cy + d)] = 1;
   }
   // 西側海岸線
-  for (let y = 0; y < Math.round(40 * MF); y++)
+  for (let y = 0; y < 53 * MF; y++)
     for (let x = 0; x < 2 + Math.round(1.5 * Math.sin(y / 6) + 1.5); x++) TR[K(x, y)] = 1;
   // 山林：東北大片
   for (let x = Math.round(44 * MF); x < CITY; x++)
@@ -323,6 +329,9 @@ function build() {
   // 港區：南側舊港與河岸貨櫃場
   for (let x = Math.round(3 * MF); x < Math.round(18 * MF); x++)
     for (let y = Math.round(50 * MF); y < Math.round(55 * MF); y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
+  // 碼頭順著斜向海岸往東南延伸
+  for (let y = Math.round(55 * MF); y < CITY; y++)
+    for (let x = Math.ceil(swCoast(y)); x < swCoast(y) + 3; x++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
   for (let x = Math.round(13 * MF); x < Math.round(19 * MF); x++)
     for (let y = Math.round(28 * MF); y < Math.round(33 * MF); y++) if (TR[K(x, y)] !== 1) TR[K(x, y)] = 3;
   // 機場：東南跑道與停機坪（東西向長方形）

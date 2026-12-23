@@ -70,34 +70,9 @@ function hqAcctHTML() {
     fmtMoney(econBudgetCap()) +
     '，親自指揮戰術案件另核發專案獎金。年度預算「用多少、明年編多少」：年終結餘超過約 ' +
     TERM_KEEP_D +
-    ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見秘書室「局長任期」）。</div>' +
+    ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見市政府「局長任期」）。</div>' +
     '</div>';
-  // 特別預算：拿政績（評鑑）去爭取
-  {
-    const Q = spbQuote();
-    const last = S.council && S.council.spb;
-    h +=
-      '<div class="shopg">特別預算</div><div class="sec-box"><div class="sub">日常預算只隨年資小幅成長，評鑑係數最高 ×1.35。要更多經費得拿政績去爭取：評鑑 ' +
-      SPB_MIN_REP +
-      ' 以上可向市府提案，耗用評鑑 ' +
-      Q.cost +
-      '，每 ' +
-      SPB_CD +
-      ' 天一次。金額看評鑑、議會關係（×' +
-      Q.polF.toFixed(2) +
-      '）、上週到場時效（×' +
-      Q.kpiF.toFixed(2) +
-      '）' +
-      (Q.praise > 1 ? '與議會表揚（×1.25）' : '') +
-      '。</div><button class="hqnewst" data-spbud="1"' +
-      (Q.ok ? '' : ' disabled') +
-      '>提案特別預算：預估 +' +
-      fmtMoney(Q.amt) +
-      (Q.ok ? '' : '（' + Q.why + '）') +
-      '</button>' +
-      (last ? '<div class="sub">上次核定：第 ' + last.day + ' 天 +' + fmtMoney(last.amt) + '</div>' : '') +
-      '</div>';
-  }
+  h += cityLinkHTML('city', '特別預算', '評鑑夠高時可向市府提案');
   // 每日收支（最近 7 日，分科目）
   h +=
     '<div class="shopg">每日收支帳 <span class="sub">（最近 ' +
@@ -193,4 +168,32 @@ function hqAcctHTML() {
     h += '</div>';
   }
   return h;
+}
+
+/** 特別預算：拿政績（評鑑）去市政府爭取 */
+function hqSpbHTML() {
+  const Q = spbQuote();
+  const last = S.council && S.council.spb;
+  return (
+    '<div class="shopg">特別預算</div><div class="sec-box"><div class="sub">日常預算只隨年資小幅成長，評鑑係數最高 ×1.35。要更多經費得拿政績去爭取：評鑑 ' +
+    SPB_MIN_REP +
+    ' 以上可向市府提案，耗用評鑑 ' +
+    Q.cost +
+    '，每 ' +
+    SPB_CD +
+    ' 天一次。金額看評鑑、議會關係（×' +
+    Q.polF.toFixed(2) +
+    '）、上週到場時效（×' +
+    Q.kpiF.toFixed(2) +
+    '）' +
+    (Q.praise > 1 ? '與議會表揚（×1.25）' : '') +
+    '。</div><button class="hqnewst" data-spbud="1"' +
+    (Q.ok ? '' : ' disabled') +
+    '>提案特別預算：預估 +' +
+    fmtMoney(Q.amt) +
+    (Q.ok ? '' : '（' + Q.why + '）') +
+    '</button>' +
+    (last ? '<div class="sub">上次核定：第 ' + last.day + ' 天 +' + fmtMoney(last.amt) + '</div>' : '') +
+    '</div>'
+  );
 }

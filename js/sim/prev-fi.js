@@ -222,7 +222,7 @@ function fiWhy(inc) {
   if (B && B.lost > 0) w.push('火災致 ' + B.lost + ' 人罹難');
   if (B && B.lodd > 0) w.push('消防人員殉職');
   if ((Kd.lv || 0) >= 3) w.push('重大火災，社會矚目');
-  if (inc.lm) w.push('地標建物起火，媒體關注');
+  if (venueOf(inc)) w.push('地標建物起火，媒體關注');
   if (inc.hzSite) w.push('列管場所，涉公共危險物品管理責任');
   else if (FI_LIAB.includes(inc.k) && h < 0.55) w.push('涉及業者／管理權人責任歸屬');
   if (!w.length && (inc.k === 'mfire' || inc.k === 'hifire' || inc.k === 'carfire') && h < 0.08)

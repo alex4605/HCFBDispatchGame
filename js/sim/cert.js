@@ -194,7 +194,8 @@ function certOpen(id) {
   C.lastOpen = { id, n: c.n, day: S.day };
   certDirty();
   msg =
-    '消防學校開辦「' +
+    (c.pol ? '與警察局合辦' : '消防學校開辦') +
+    '「' +
     certLabel(id) +
     '」課程，依目標比例每日最多送訓 ' +
     (c.seats || 0) +

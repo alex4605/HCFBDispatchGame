@@ -1,27 +1,8 @@
 // @ts-check
-// 指揮中心面板的按鈕：每個 data-xxx 屬性對應表裡一個同名的處理函式。新增按鈕只要在表裡加一項，不用另外登記
+// 指揮中心面板的按鈕：每個 data-xxx 屬性對應表裡一個同名的處理函式（見 click-table.js）
 // 本檔是局本部各科室的按鈕；車輛、名冊與案件的按鈕，以及點擊事件的掛載在 main-events-click.js
 'use strict';
 
-/** 處理函式回傳這個值：畫面已經自己處理好，不用再重畫 */
-const CLICK_OWN = 1;
-/** 值可以是空字串的按鈕（空值也有意義） */
-const CLICK_BLANK = new Set(['emstrain', 'pubspk', 'trbrief']);
-
-/**
- * 依按鈕的 data-* 屬性找到對應的處理函式並執行；同一顆按鈕有兩個屬性時，表裡排前面的優先
- * @param {Record<string, (v: any, x: any, D: any) => any>} T
- * @param {any} D 按鈕的 dataset
- * @param {any} x 按鈕元素，或目前選取的案件
- * @param {() => void} redraw
- * @returns {boolean} 是否有對應的按鈕
- */
-function clickRun(T, D, x, redraw) {
-  const k = Object.keys(T).find((n) => D[n] || (D[n] !== undefined && CLICK_BLANK.has(n)));
-  if (!k) return false;
-  if (T[k](D[k], x, D) !== CLICK_OWN) redraw();
-  return true;
-}
 function clickRedraw() {
   dirty();
   ui();
@@ -338,7 +319,7 @@ const HQ_CLICK = {
       msg = '已增購 ' + u.cs + '（' + CODE[c].n + '，-' + fmtMoney(totP) + '）';
       if (S.hr && S.hr.st[shopSt]) {
         const gap = hrWant(shopSt) - S.hr.st[shopSt].auth;
-        if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請至人事室送議會增員';
+        if (gap > 0) msg += '；分隊人力需求超出編制 ' + gap + ' 人，請到市議會提員額案';
       }
     }
   },

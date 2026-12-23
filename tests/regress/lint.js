@@ -64,19 +64,25 @@ function lint() {
   const all = Object.values(allSrcMap).join('\n'),
     used = new Set([...all.matchAll(/data-([a-z0-9]+)=/g)].map((m) => m[1]));
   const handled = new Set();
-  for (const m of all.matchAll(/(?:WF_CLICK|TAC_CLICK)\s*=\s*\[([^\]]*)\]/g))
+  for (const m of all.matchAll(/(?:WF_CLICK)\s*=\s*\[([^\]]*)\]/g))
     for (const k of m[1].matchAll(/'([a-z0-9]+)'/g)) handled.add(k[1]);
-  // 主畫面按鈕：處理函式就是對照表的項目；同名項目會被前面的表蓋掉，等於沒作用
-  const table = [...all.matchAll(/const (?:HQ|UNIT|INC)_CLICK = \{\n([\s\S]*?)\n\};/g)].flatMap((m) =>
-    [...m[1].matchAll(/^ {2}(\w+)\(/gm)].map((k) => k[1]),
-  );
+  // 按鈕：處理函式就是對照表的項目；同名項目會被前面的表蓋掉，等於沒作用
+  const tables = [...all.matchAll(/const (\w+)_CLICK = \{\n([\s\S]*?)\n\};/g)].map((m) => ({
+    tac: m[1].startsWith('TAC'),
+    keys: [...m[2].matchAll(/^ {2}(\w+)\(/gm)].map((k) => k[1]),
+  }));
+  const table = tables.flatMap((t) => t.keys);
   table.forEach((k) => handled.add(k));
-  const dupKey = table.filter((k, i) => table.indexOf(k) !== i);
-  ok('主畫面按鈕對照表沒有重複項目', table.length > 90 && !dupKey.length, dupKey.length ? dupKey : table.length);
+  // 主畫面與戰術畫面各自一組，兩邊可以有同名的按鈕
+  const dupKey = [true, false].flatMap((tac) => {
+    const ks = tables.filter((t) => t.tac === tac).flatMap((t) => t.keys);
+    return ks.filter((k, i) => ks.indexOf(k) !== i);
+  });
+  ok('按鈕對照表沒有重複項目', table.length > 190 && !dupKey.length, dupKey.length ? dupKey : table.length);
   const idle = table.filter(
     (k) => !new RegExp('data-' + k + '\\b|dataset\\.' + k + "\\b|'" + k + "'").test(all + html),
   );
-  ok('主畫面按鈕對照表沒有用不到的項目', !idle.length, idle);
+  ok('按鈕對照表沒有用不到的項目', !idle.length, idle);
   for (const m of all.matchAll(/closest\(\s*'([^']*)',?\s*\)/g))
     for (const k of m[1].matchAll(/\[data-([a-z0-9]+)\]/g)) handled.add(k[1]);
   const SECONDARY = ['mode', 'wfs', 'wft', 'rmv', 'arradd']; // 搭配主要屬性一起使用，或不是按鈕（rmv 名冊移撥、arradd ARR 加車種皆為下拉，走 change 事件）
