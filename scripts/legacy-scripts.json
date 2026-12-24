@@ -470,6 +470,8 @@
   "js/render/map-thsr.js",
   "js/sim/save.js",
   "js/ui/guide.js",
+  "js/ui/ach.js",
+  "js/ui/title.js",
   "js/ui/day-rep.js",
   "js/ui/detail-nav.js",
   "js/ui/main-events.js",

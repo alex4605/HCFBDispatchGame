@@ -188,6 +188,7 @@ function ui() {
   opinionUpdate();
   guideTick();
   dayRepTick();
+  achTick();
   detNavTick();
 }
 function center(o) {
@@ -416,6 +417,14 @@ $('btnSfx').onclick = () => {
 $('btnHelp').onclick = () => {
   closeMobMenu();
   helpToggle();
+};
+$('btnAch').onclick = () => {
+  closeMobMenu();
+  titleOpen('ach', true);
+};
+$('btnTitle').onclick = () => {
+  closeMobMenu();
+  titleOpen('main', true);
 };
 sfxSyncHeaderBtn();
 $('btnFs').onclick = () => {

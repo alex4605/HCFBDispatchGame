@@ -201,6 +201,7 @@ function statsRecord(inc, ok, repDelta) {
     }
   }
   const repObj = statsExtractRep(inc);
+  achCase(inc, ok, repObj);
   if (repObj) {
     st.tot.tac++;
     const gk = String(repObj.grade || '').toLowerCase();

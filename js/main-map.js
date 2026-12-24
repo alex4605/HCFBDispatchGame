@@ -309,13 +309,6 @@ reset();
 mapBgReset(true);
 // 測試用：?pause=1 載入後先暫停，避免即時畫面迴圈在測試開始前推進模擬
 if (RNG_QS.get('pause') === '1') paused = true;
-{
-  const sv = saveNewest();
-  if (sv) {
-    msg = '偵測到存檔（第 ' + sv.slot + ' 格：' + saveDesc(sv.v) + '），可到局本部「秘書室」讀取';
-    mt = -25;
-  }
-}
 registerUiHost({
   isTacOpen: () => Boolean(TAC.open),
   getTacGroups: () => TAC_GRP,
@@ -518,3 +511,4 @@ requestAnimationFrame(loop);
       9000,
     );
 }
+if (RNG_QS.get('pause') !== '1') titleOpen();

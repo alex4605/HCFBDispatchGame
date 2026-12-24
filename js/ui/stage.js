@@ -40,6 +40,9 @@ try {
 } catch {}
 if (RNG_QS.get('pause') === '1') STAGE_ALL = true;
 
+/** 科室是否全部開放：這一局有自己的設定就照它（開新局選的模式），舊存檔照瀏覽器的設定 */
+const stageAllOn = () => (S.stageAll === undefined ? STAGE_ALL : !!S.stageAll);
+
 /** 子頁籤歸回所屬科室 */
 function stageNorm(tab) {
   return tab === 'hr' ? 'acct' : tab === 'stats' ? 'insp' : tab === 'haz' || tab === 'fi' ? 'prev' : tab;
@@ -54,7 +57,7 @@ function stageOfTab(tab) {
 
 /** 目前階段：依天數，或玩家提前開放 */
 function stageLv() {
-  if (STAGE_ALL) return STAGES.length;
+  if (stageAllOn()) return STAGES.length;
   let lv = 1;
   for (let i = 0; i < STAGES.length; i++) if (S.day >= STAGES[i].d) lv = i + 1;
   return Math.max(lv, Math.min(STAGES.length, S.stageUp | 0));
@@ -89,6 +92,7 @@ function stageUnlock(n) {
 /** 老玩家：全部開放（存在瀏覽器）；off 為 true 時恢復分階段 */
 function stageSetAll(on) {
   STAGE_ALL = !!on;
+  S.stageAll = on ? 1 : 0;
   try {
     localStorage.setItem(STAGE_KEY, on ? 'all' : 'staged');
   } catch {}
@@ -96,7 +100,7 @@ function stageSetAll(on) {
 
 /** 換日後呼叫：進入新階段時通知 */
 function stageDaily() {
-  if (STAGE_ALL || !S) return;
+  if (stageAllOn() || !S) return;
   const lv = stageLv();
   if (lv <= (S.stageSeen | 0)) return;
   S.stageSeen = lv;
@@ -105,7 +109,7 @@ function stageDaily() {
 
 /** 主任秘書：剛進入某階段的頭兩天介紹新開放的業務 */
 function stageChiefSay() {
-  if (STAGE_ALL) return '';
+  if (stageAllOn()) return '';
   const lv = stageLv();
   const st = STAGES[lv - 1];
   if (S.day > st.d + 1) return '';
@@ -139,7 +143,7 @@ function stageLockHTML(tab) {
 /** 秘書室：分階段開放狀態與開關 */
 function stageSecHTML() {
   const lv = stageLv();
-  if (STAGE_ALL)
+  if (stageAllOn())
     return '<div class="sub" style="margin-bottom:6px">局本部各科室已全部開放。<button data-stage="staged" class="trfold">改回分階段開放</button></div>';
   return (
     '<div class="sub" style="margin-bottom:6px">分階段開放：目前第 <b>' +
