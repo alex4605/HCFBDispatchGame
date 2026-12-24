@@ -177,7 +177,7 @@ Object.assign(TERM_GOALS, {
     },
     fmt: (x) => (x ? '完成' : '未完成'),
   },
-  rbstn: { rb: 1, n: '分隊重建', t: (yr) => [5, 10, 16][yr - 1] || 16, v: () => rbStnN(), fmt: (x) => x + ' 隊' },
+  rbstn: { rb: 1, n: '分隊重建', t: (yr) => [6, 11, 16][yr - 1] || 16, v: () => rbStnN(), fmt: (x) => x + ' 隊' },
   rbcity: {
     rb: 1,
     n: '市中心（苓和、前津）重建',
@@ -185,5 +185,5 @@ Object.assign(TERM_GOALS, {
     v: () => RB_CITY.filter((n) => rbState(SPOT.findIndex((s) => s.n === n)) === 'done').length,
     fmt: (x) => x + ' 隊',
   },
-  rbpub: { rb: 1, n: '民意回到 50', t: () => 50, v: () => pubGet(), fmt: (x) => String(Math.round(x)) },
+  rbpub: { rb: 1, n: '民意回到 60', t: () => 60, v: () => pubGet(), fmt: (x) => String(Math.round(x)) },
 });
