@@ -34,7 +34,7 @@ function endKind(x, y, k, u, v) {
 }
 /** 這一格若是路底就回傳收尾資料 @param {number[]} ds @returns {RoadEnd | null} */
 function roadEndOf(x, y, k, ds) {
-  if (ds.length !== 1) return null;
+  if (ds.length !== 1 || RD[k] === 7) return null; // 國道終點由 hwTails 收尾
   if (ROAD_ENDS.src !== ROUTES) ROAD_ENDS = { src: ROUTES, m: new Map() };
   const u = -DIR[ds[0]][0],
     v = -DIR[ds[0]][1];

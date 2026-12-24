@@ -305,6 +305,7 @@
   "js/render/map-shore.js",
   "js/render/map-coast.js",
   "js/render/map-cache.js",
+  "js/render/road-turns.js",
   "js/render/map-roads.js",
   "js/render/road-ends.js",
   "js/render/map-highway.js",

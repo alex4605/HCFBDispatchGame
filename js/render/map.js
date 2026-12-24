@@ -214,8 +214,8 @@ function mapUnitVisual(u, c) {
     _MAP_VEH_VIS.set(u.id, vis);
   }
 
-  // 高速公路畫成連續曲線：位置與車頭都跟著曲線走，不套用格子路的轉角
-  const hw = moving ? hwPose(u) : null;
+  // 高速公路與平面道路的轉角都畫成連續曲線：位置與車頭跟著曲線走，不另外算過彎弧
+  const hw = moving ? hwPose(u) || turnPose(u) : null;
   // 偵測即將進入或剛通過的轉角並維護過彎貝茲弧
   const p0 = u.path && u.path.length >= 1 ? u.path[0] : null;
   const p1 = u.path && u.path.length >= 2 ? u.path[1] : null;

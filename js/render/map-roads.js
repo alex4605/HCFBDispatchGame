@@ -37,10 +37,8 @@ function roadSeg(px, py, c, ds, fill) {
     // 斜切：從一邊中點直接連到另一邊中點，略為延伸到格外，與相鄰格的直段接合不留縫
     const a = em(ds[0]),
       b = em(ds[1]);
-    if (ds.cv) {
-      // 單一轉角：以格中心為控制點的二次曲線，兩端切線與直段一致，路面與標線都平順銜接
-      ctx.moveTo(a[0], a[1]);
-      ctx.quadraticCurveTo(cx, cy, b[0], b[1]);
+    if (ds.tn) {
+      turnTrace(ds.tn, cx, cy, c, () => 0);
       ctx.stroke();
       return;
     }
@@ -127,7 +125,7 @@ function roadJunction(x, y, k, ds, c) {
 }
 /** 繪製用的道路連線方向（已排除平行並排的橫向連線） */
 function roadLinks(x, y) {
-  const ds = /** @type {number[] & {nc?:number, cv?:number}} */ ([]);
+  const ds = /** @type {number[] & {nc?:number, tn?:RoadTurn | null, bk?:boolean}} */ ([]);
   // 相鄰格規定（與尋路共用 world.js 的 medParallel）：並排平行的兩條路不畫橫向連線，接縫改畫分隔島
   for (let i = 0; i < 4; i++) if (medRaw(x, y, i) && !medParallel(x, y, i)) ds.push(i);
   return ds;
@@ -142,9 +140,8 @@ function roadTaperHw(x, y, k, ds, c) {
     const a = x + DIR[d][0],
       b = y + DIR[d][1];
     const nk = K(a, b);
-    // 鄰格若是路口或轉角，由路口格負責銜接
-    const nd = roadLinks(a, b);
-    if (nd.length > 2 || isTurn(nd)) continue;
+    // 鄰格若是路口，由路口格負責銜接
+    if (roadLinks(a, b).length > 2) continue;
     const hw = (c * sty(nk).w) / 2;
     if (hw < own - 0.5) out[d] = hw;
   }
@@ -188,18 +185,7 @@ function roadPass(c, x0, x1, y0, y1) {
             b = y + DIR[ds[0]][1] + DIR[ds[1]][1];
           if (a >= 0 && b >= 0 && a < N && b < N && surf(K(a, b))) ds.nc = 1;
         }
-        // 單一轉角（前後都不是斜切轉角，即非樓梯狀斜路）改畫平順曲線
-        if (isTurn(ds)) {
-          let stair = false;
-          for (const d of ds) {
-            const a = x + DIR[d][0],
-              b = y + DIR[d][1];
-            if (a < 0 || b < 0 || a >= N || b >= N) continue;
-            const nd = roadLinks(a, b);
-            if (nd.length === 2 && nd.filter((i) => DIR[i][0]).length === 1) stair = true;
-          }
-          if (!stair) ds.cv = 1;
-        }
+        if (c >= 8 && isTurn(ds)) ds.tn = turnAt(x, y);
         const end = roadEndOf(x, y, k, ds);
         if (end) ends.push(end);
         const g = RD[k] === 7 ? RGK.RAMP : RG[k] || RGK.CITY;
@@ -219,12 +205,14 @@ function roadPass(c, x0, x1, y0, y1) {
       ctx.strokeStyle = s.col;
       ctx.lineWidth = Math.max(c < 6 ? 1 : 1.2, c * s.w);
       if (ds.length >= 3 && c >= 8) roadJunction(x, y, k, ds, c);
+      else if (ds.tn) turnSurface(ds.tn, x, y, c);
       else {
         const hwd = c >= 8 ? roadTaperHw(x, y, k, ds, c) : null;
         const own = (c * s.w) / 2;
         if (hwd && hwd.some((h) => h !== own)) roadStraight(x, y, ds, c, hwd, own);
         else roadSeg(x * c, y * c, c, ds, 1);
       }
+      if (c >= 8 && ds.length > 1 && !ds.tn) ds.bk = roadBlockFill(x, y, c, ds);
     }
   }
   // 平行並排道路接縫：補齊兩路之間的路面；有分隔島處（MEDB）畫緣石＋植栽帶＋行道樹，
@@ -321,6 +309,16 @@ function roadPass(c, x0, x1, y0, y1) {
         const s = sty(k),
           w = (c * s.w) / 2 + c * 0.04;
         ctx.fillStyle = 'rgba(200,196,184,.55)';
+        if (ds.tn) {
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = 1.5;
+          for (const o of [-w, w]) {
+            ctx.beginPath();
+            turnTrace(ds.tn, x * c + c / 2, y * c + c / 2, c, () => o);
+            ctx.stroke();
+          }
+          continue;
+        }
         const hz = ds.some((d) => DIR[d][0]);
         if (hz) {
           ctx.fillRect(x * c, y * c + c / 2 - w - 1, c + 0.6, 1.5);
@@ -343,7 +341,7 @@ function roadPass(c, x0, x1, y0, y1) {
       if (!L) continue;
       for (const [x, y, k, ds] of L) {
         const s = sty(k);
-        if (!s.cl || (ds.length > 2 && s.cl !== 't')) continue;
+        if (!s.cl || (ds.length > 2 && s.cl !== 't') || ds.bk) continue;
         if (s.cl === 't') {
           ctx.setLineDash([]);
           ctx.strokeStyle = 'rgba(240,200,80,.75)';
@@ -398,33 +396,20 @@ function roadPass(c, x0, x1, y0, y1) {
           roadSeg(x * c, y * c, c, ds);
         }
         ctx.setLineDash([]);
-        if (c >= 34 && ds.cv) {
-          // 平順轉角：邊線與車道線沿曲線偏移（兩端各自沿直段法線偏移，控制點取兩法線偏移和）
-          const hw2 = (c * s.w) / 2,
-            cx = x * c + c / 2,
-            cy = y * c + c / 2,
-            A = DIR[ds[0]],
-            B = DIR[ds[1]];
-          const curve = (o, dash) => {
-            const nax = A[1],
-              nay = -A[0],
-              nbx = -B[1],
-              nby = B[0];
-            ctx.setLineDash(dash ? [4 * ppm, 6 * ppm] : []);
-            ctx.beginPath();
-            ctx.moveTo(cx + (A[0] * c) / 2 + nax * o, cy + (A[1] * c) / 2 + nay * o);
-            ctx.quadraticCurveTo(
-              cx + (nax + nbx) * o,
-              cy + (nay + nby) * o,
-              cx + (B[0] * c) / 2 + nbx * o,
-              cy + (B[1] * c) / 2 + nby * o,
-            );
-            ctx.stroke();
-          };
+        if (c >= 34 && ds.tn) {
+          // 轉角的邊線與車道線：沿曲線往兩側偏移
+          const tn = ds.tn,
+            [h0, h1] = tn.h(c),
+            curve = (off, dash) => {
+              ctx.setLineDash(dash ? [4 * ppm, 6 * ppm] : []);
+              ctx.beginPath();
+              turnTrace(tn, x * c + c / 2, y * c + c / 2, c, off);
+              ctx.stroke();
+            };
           ctx.strokeStyle = 'rgba(236,234,226,.55)';
           ctx.lineWidth = Math.max(0.8, 0.15 * ppm);
-          if (s.eg) for (const sg of [-1, 1]) curve(sg * (hw2 - s.eg * ppm), false);
-          if (s.ln) for (const m of s.ln) for (const sg of [-1, 1]) curve(sg * m * ppm, true);
+          if (s.eg) for (const sg of [-1, 1]) curve((t) => sg * (h0 + (h1 - h0) * t - s.eg * ppm), false);
+          if (s.ln) for (const m of s.ln) for (const sg of [-1, 1]) curve(() => sg * m * ppm, true);
           ctx.setLineDash([]);
         }
         if (c < 34 || !straight) continue;

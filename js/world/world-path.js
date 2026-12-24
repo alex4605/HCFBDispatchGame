@@ -81,12 +81,12 @@ function medRaw(x, y, i) {
     b = y + DIR[i][1];
   return medSurf(x, y) && medSurf(a, b) && linkOK(RD[K(x, y)], RD[K(a, b)]);
 }
-/** 兩格是否為平行並排道路（繪製與尋路共用的相鄰格規定） */
+/** 兩格是否為平行並排道路（繪製與尋路共用的相鄰格規定）；其中一條到這裡為止時不算並排，兩格相接成彎道 */
 function medParallel(x, y, i) {
   const a = x + DIR[i][0],
     b = y + DIR[i][1];
   const perp = DIR[i][0] ? [2, 3] : [0, 1];
-  if (!perp.some((j) => medRaw(x, y, j)) || !perp.some((j) => medRaw(a, b, j))) return false;
+  if (!perp.every((j) => medRaw(x, y, j) && medRaw(a, b, j))) return false;
   return !medRaw(x, y, i ^ 1) && !medRaw(a, b, i);
 }
 const MED_GAP = 5;
