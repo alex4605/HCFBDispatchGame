@@ -201,6 +201,9 @@ function tacPsychCollabMeta(h) {
   );
 }
 
+/** 在頂樓、陽台邊，有墜樓危險；住家案件人在自己屋裡，不算 @param {any} B @param {any} pat */
+const tacPsychHigh = (B, pat) => pat.f > (B.bf || 0) && !(B.T && B.T.home);
+
 function tacPsychPerp(P) {
   return P && P.dvMode ? P.fams.find((f) => f.type === 'perpetrator') || null : null;
 }
@@ -495,7 +498,7 @@ function tacPsychImpulse(inc, B) {
     pat = P.pat;
   if (!P || P.transported || P.phase !== 'active') return;
   const nd = B.L.N[pat.c];
-  const high = pat.f > (B.bf || 0) && nd && nd.wins && nd.wins.length;
+  const high = tacPsychHigh(B, pat) && nd && nd.wins && nd.wins.length;
   const loc = tacNm(B, pat.f, pat.c);
   P.imp = 100;
   P.emo = Math.max(P.emo, 95);

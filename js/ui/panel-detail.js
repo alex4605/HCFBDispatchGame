@@ -258,47 +258,60 @@ function detailHTML() {
 // 公務勤務的詳情
 /** @param {Duty} dy @param {string} mm */
 function dutyDetailHTML(dy, mm) {
+  const L = dutyMates(dy),
+    wait = L.filter((x) => !x.unit),
+    many = L.length > 1;
   let h =
     mm +
     '<div class="hd">公務勤務</div><div style="font-size:15px">' +
     dy.n +
     ' <span class="sub">' +
     esc(dy.addr) +
-    '</span></div>';
-  h +=
+    '</span></div>' +
     '<div class="sub" style="margin:6px 0">需求 ' +
     CODE[dy.code].n +
     '（' +
     dy.code +
-    '） · 勤務 ' +
+    '）' +
+    (many ? ' × ' + L.length + ' 輛' : '') +
+    ' · 勤務 ' +
     dy.dur +
     ' 秒 · 報酬 評鑑 +' +
     (dy.rep || 2) +
-    (dy.unit ? '' : ' · 應派時限 ' + fmt(dy.left)) +
+    (many ? '／輛' : '') +
+    (wait.length ? ' · 應派時限 ' + fmt(Math.min(...wait.map((x) => x.left))) : '') +
     '</div>';
-  if (dy.unit) {
-    const u = findUnit(dy.unit);
+  for (const x of L) {
+    if (!x.unit) continue;
+    const u = findUnit(x.unit);
     h +=
       '<div class="sub">執行中：' +
       (u ? u.cs : '') +
-      (dy.run > 0 ? '（剩 ' + Math.ceil(dy.run) + ' 秒）' : '') +
+      (x.run > 0 ? '（剩 ' + Math.ceil(x.run) + ' 秒）' : u && u.st === 'dgo' ? '（前往中）' : '') +
       '</div>';
-  } else {
-    const l = dutyCands(dy);
-    h += '<div class="hd mt">可指派</div>';
-    if (!l.length) h += '<div class="sub">無此車種或可代替車種待命。</div>';
-    l.slice(0, 8).forEach((u) => {
-      h +=
-        '<div class="row"><span class="mono">' +
-        u.cs +
-        ' <span class="sub">' +
-        SPOT[u.si].n +
-        (u.code === dy.code ? '' : ' · 代替') +
-        '</span></span><button data-duty="' +
-        u.id +
-        '">指派</button></div>';
-    });
   }
+  if (!wait.length) return h;
+  const l = dutyCands(wait[0]);
+  h +=
+    '<div class="hd mt">可指派' +
+    (many ? ' <span class="sub">還差 ' + wait.length + ' 輛</span>' : '') +
+    '</div>' +
+    (many && l.length
+      ? '<button data-dutyall="1" class="cta" style="width:100%;margin-bottom:6px">一次派出 ' +
+        Math.min(wait.length, l.length) +
+        ' 輛（最近的待命車）</button>'
+      : '');
+  if (!l.length) h += '<div class="sub">無此車種或可代替車種待命。</div>';
+  for (const u of l.slice(0, 8))
+    h +=
+      '<div class="row"><span class="mono">' +
+      u.cs +
+      ' <span class="sub">' +
+      SPOT[u.si].n +
+      (u.code === dy.code ? '' : ' · 代替') +
+      '</span></span><button data-duty="' +
+      u.id +
+      '">指派</button></div>';
   return h;
 }
 // 已到場案件：進度、請求、災情、水情、生命徵象、器材需求

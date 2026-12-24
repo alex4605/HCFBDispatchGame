@@ -469,7 +469,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             const vx = r[0] + r[2] * (((ci + 0.5) / cols) * 0.68 + 0.16),
               vy = r[1] + r[3] * (rows === 1 ? 0.62 : 0.34 + ((ri + 0.5) / rows) * 0.46);
             const ang = isBed ? 0 : (((n.c * 11 + k * 17) % 5) - 2) * 0.28;
-            tacVicDraw(g, vx, vy, sc, ang, { pose: isBed ? 'bed' : 'lie', vh: x.vh, seed: n.c * 7 + k, T });
+            tacVicDraw(g, vx, vy, sc, ang, {
+              pose: isBed ? 'bed' : 'lie',
+              vh: x.vh,
+              seed: n.c * 7 + k,
+              uni: B.T.uni,
+              T,
+            });
           }
           if ((T * 2) % 1 < 0.75) {
             if (x.triT) {

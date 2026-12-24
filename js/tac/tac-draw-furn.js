@@ -322,6 +322,46 @@ function tacFurn(g, r, kind, seed, dark, ch) {
           dark || sc,
         );
       }
+  } else if (kind === 'clsrm' || kind === 'class') {
+    // 教室：黑板、講桌與一排排課桌椅
+    const nx = Math.max(2, Math.min(6, Math.floor(w / (u * 0.24)))),
+      ny = Math.max(2, Math.min(4, Math.floor(h / (u * 0.3))));
+    box(x + w * 0.22, y + u * 0.03, w * 0.56, u * 0.05, dark || sc ? fc : '#2f5d4a');
+    box(x + w * 0.42, y + u * 0.13, w * 0.16, u * 0.08, dark || sc ? fc : '#6b563c');
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const cw = (w - 2 * p) / nx,
+          rh = (h - p - u * 0.3) / ny,
+          dx = x + p + (i + 0.5) * cw,
+          dy = y + u * 0.3 + (j + 0.35) * rh;
+        box(dx - u * 0.065, dy - u * 0.04, u * 0.13, u * 0.08, dark || sc ? fc : '#7a6446');
+        g.fillStyle = dark || sc ? fc : '#56606b';
+        g.fillRect(dx - u * 0.035, dy + u * 0.055, u * 0.07, u * 0.05);
+      }
+  } else if (kind === 'infirm') tacFurn(g, r, 'ward', seed, dark, ch);
+  else if (kind === 'counsel') tacFurn(g, r, 'living', seed, dark, ch);
+  else if (kind === 'guard') {
+    // 管理室：值班桌、監視器螢幕、椅子與信件櫃；受信總機的燈號由 tac-draw-bystander.js 畫
+    box(x + w * 0.2, y + h * 0.62, w * 0.6, h * 0.16, dark || sc ? fc : '#6b563c');
+    if (!dark && !sc) {
+      g.fillStyle = '#1e293b';
+      for (const k of [0.26, 0.42]) g.fillRect(x + w * k, y + h * 0.64, w * 0.12, h * 0.05);
+      g.fillStyle = '#60a5fa';
+      for (const k of [0.27, 0.43]) g.fillRect(x + w * k, y + h * 0.65, w * 0.1, h * 0.025);
+      g.fillStyle = '#e7e2d6';
+      g.fillRect(x + w * 0.62, y + h * 0.66, w * 0.1, h * 0.07);
+    }
+    g.fillStyle = fc;
+    g.beginPath();
+    g.arc(x + w * 0.42, y + h * 0.87, u * 0.07, 0, TAU);
+    g.fill();
+    box(x + p, y + h * 0.2, u * 0.12, h * 0.36);
+    for (let k = 1; k < 5; k++) {
+      g.beginPath();
+      g.moveTo(x + p, y + h * (0.2 + k * 0.072));
+      g.lineTo(x + p + u * 0.12, y + h * (0.2 + k * 0.072));
+      g.stroke();
+    }
   } else if (kind === 'mech') {
     box(x + p, y + p, w * 0.4, h * 0.45, dark || sc ? fc : '#4f555c');
     box(x + w * 0.55, y + p, w * 0.3, h * 0.3, dark || sc ? fc : '#4f555c');

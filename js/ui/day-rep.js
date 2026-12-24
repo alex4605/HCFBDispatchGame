@@ -2,6 +2,7 @@
 'use strict';
 const DAYREP_KEY = 'hcfb.dayrep';
 const DAYREP_FOLD_MS = 20000; // 沒去動它，這麼久後自動收成一行，不擋案件清單
+const DAYREP_SHUT_MS = 40000; // 再放著不管就整張關掉，之後到秘書室翻閱
 const DAYREP = { seen: -1, open: true, closed: true, off: false, html: '', t: 0, hold: false };
 try {
   DAYREP.off = localStorage.getItem(DAYREP_KEY) === 'off';
@@ -117,11 +118,12 @@ function dayRepTick() {
     DAYREP.seen = r.day;
     // 手機先收成一行；有預警時標題會提示
     DAYREP.open = !mob;
-    DAYREP.closed = DAYREP.off;
+    DAYREP.closed = DAYREP.off || S.dayRep.shut === r.day; // 關掉的那一份，讀檔後不再跳出
     DAYREP.t = performance.now();
     DAYREP.hold = false;
   }
   if (DAYREP.open && !DAYREP.hold && performance.now() - DAYREP.t > DAYREP_FOLD_MS) DAYREP.open = false;
+  if (!DAYREP.open && !DAYREP.hold && performance.now() - DAYREP.t > DAYREP_SHUT_MS) dayRepShut();
   const g = document.getElementById('guide');
   const hide = !r || DAYREP.closed || S.over || TAC.open || !!TRAIN.inc || (!!g && !g.hidden);
   if (hide) {
@@ -147,8 +149,11 @@ function dayRepTick() {
     (r.warn.length ? ' <span style="color:var(--amb)">⚠ ' + r.warn.length + '</span>' : '') +
     '</b><span><button data-dayrep="fold" title="展開或收合">' +
     (DAYREP.open ? '▾' : '▸') +
-    '</button><button data-dayrep="close" title="關閉（秘書室可翻閱近 7 天）">✕</button></span></div>' +
-    (DAYREP.open ? dayRepBody(r) : '');
+    '</button><button data-dayrep="close" title="關閉（秘書室可翻閱近 7 天）">✕ 關閉</button></span></div>' +
+    (DAYREP.open
+      ? dayRepBody(r) +
+        '<div class="dr-ft"><button data-dayrep="close">知道了</button><button data-dayrep="never" title="之後換日不再自動跳出；秘書室可以翻閱，也可以重新打開">以後不自動顯示</button></div>'
+      : '');
   if (h !== DAYREP.html) {
     DAYREP.html = h;
     el.innerHTML = h;
@@ -180,12 +185,22 @@ function dayRepHqHTML() {
   return h;
 }
 
+/** 關掉目前這一份 */
+function dayRepShut() {
+  DAYREP.closed = true;
+  if (S.dayRep && S.dayRep.list && S.dayRep.list[0]) S.dayRep.shut = S.dayRep.list[0].day;
+}
+
 function dayRepAct(k) {
   DAYREP.hold = true;
-  if (k === 'close') DAYREP.closed = true;
+  if (k === 'close') dayRepShut();
   else if (k === 'fold') DAYREP.open = !DAYREP.open;
-  else if (k === 'off') {
+  else if (k === 'off' || k === 'never') {
     DAYREP.off = !DAYREP.off;
+    if (k === 'never') {
+      dayRepShut();
+      msg = '局長日報不再自動顯示，可到局本部秘書室翻閱或重新打開';
+    }
     try {
       localStorage.setItem(DAYREP_KEY, DAYREP.off ? 'off' : 'on');
     } catch {}

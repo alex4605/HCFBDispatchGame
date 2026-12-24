@@ -465,7 +465,7 @@ interface GameState {
   /** 自動排程大修：開關、門檻、自動汰換、當天排入輛數 */
   depotAuto?: { on: number; lv: string; rep: number; n: number; day: number };
   /** 局長日報：昨日基準與近 7 天 */
-  dayRep?: { b: any; list: any[] };
+  dayRep?: { b: any; list: any[]; shut?: number };
   /** 施工中的保養廠擴建工程：完工等級與完工日 */
   depotBuild?: { lv: number; done: number };
   cert?: {
@@ -1230,6 +1230,8 @@ interface Duty {
   fi?: number;
   /** 義消活動的公務用車（js/sim/civil-duty.js），tryT 為下次找車的時間 */
   civ?: number;
+  /** 防火宣導用車 */
+  pv?: number;
   tryT?: number;
 }
 interface Unit {
@@ -2308,3 +2310,7 @@ declare const EMS_PROTO_TREE: import('./src/data/ems-tree').EmsProtoNode[];
 declare const EMS_PROTO_OLD_ID: Record<string, string>;
 /** 急診俯視圖登記可以說話的人：位置（公尺）、類別、由哪一類人回話、同一組的代號 */
 type HospSay = (q: number[], tag: string, to?: string, rm?: string) => void;
+interface TacticalState {
+  /** 無關民眾：同棟其他住戶與管理室（js/tac/tac-bystander.js） */
+  by?: any;
+}

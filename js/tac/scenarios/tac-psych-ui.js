@@ -316,7 +316,7 @@ function tacPsychHints(inc, B, add) {
       '⚠ 衝動風險 ' +
         Math.round(P.imp) +
         '：當事人隨時可能' +
-        (P.pat.f > (B.bf || 0) ? '翻窗墜落' : '自傷') +
+        (tacPsychHigh(B, P.pat) ? '翻窗墜落' : '自傷') +
         '！立即「言語降階」，同室只留一組救護＋安撫者，昇階員警退開。',
     );
   if (P.phase === 'rtf') {

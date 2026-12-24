@@ -263,7 +263,7 @@ function tacPsychStepDanger(inc, B, P, here, dt) {
         inc,
         '現場警告',
         '當事人情緒崩潰、出現' +
-          (pat.f > (B.bf || 0) ? '往窗邊／欄杆移動' : '拿起利器比劃自己') +
+          (tacPsychHigh(B, pat) ? '往窗邊／欄杆移動' : '拿起利器比劃自己') +
           '的衝動徵兆（衝動風險 ' +
           Math.round(P.imp) +
           '）！請立即派救護組「言語降階」、減少同室人員並讓安撫者留在身旁！',

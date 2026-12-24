@@ -99,6 +99,8 @@ function tacPsychDrawCiv(g, x, y, r, ang, o) {
     coat: o.coat,
     hair: o.hair,
     old: o.old,
+    uni: o.uni,
+    teen: o.teen,
     prop: o.prop,
     seed: o.seed,
     T: o.T,

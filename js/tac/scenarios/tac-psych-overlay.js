@@ -278,7 +278,7 @@ function tacPsychOvFamBody(g, o, f, fx, fy, near, col) {
           : 'open';
   tacPsychDrawCiv(g, fx, fy, r, f.ang || 0, {
     pose,
-    coat,
+    ...(f.nm === '同學' ? { uni: o.B.T.uni, teen: o.B.T.uni ? 1 : 0, old: 0 } : { coat }),
     seed: f.seed || 31,
     T,
     mark:
@@ -531,7 +531,8 @@ function tacPsychOvPat(g, G, o) {
 function tacPsychOvPatBody(g, G, o, px, py) {
   const { P, T, r, pat, at } = o;
   if (tacPsychDrawStretcher(g, G, o.B, P, at, T)) return;
-  const lk = pat.look || {};
+  const lk = pat.look || {},
+    top = (/** @type {string} */ c) => (lk.uni ? { uni: lk.uni } : { coat: lk.coat || c });
   if (pat.state === 'injured') {
     g.save();
     g.fillStyle = 'rgba(153,27,27,.55)';
@@ -541,7 +542,7 @@ function tacPsychOvPatBody(g, G, o, px, py) {
     g.restore();
     tacVicDraw(g, px, py, tacVicSc(G.t), pat.ang || 0, {
       pose: 'lie',
-      coat: lk.coat || '#7c3aed',
+      ...top('#7c3aed'),
       seed: pat.seed || 13,
       vh: 0.4,
       T,
@@ -549,7 +550,7 @@ function tacPsychOvPatBody(g, G, o, px, py) {
   } else if (P.unresponsive || pat.state === 'unresponsive') {
     tacVicDraw(g, px, py, tacVicSc(G.t), pat.ang || 0, {
       pose: 'lie',
-      coat: lk.coat || '#6366f1',
+      ...top('#6366f1'),
       seed: pat.seed || 13,
       vh: 0.55,
       T,
@@ -557,7 +558,7 @@ function tacPsychOvPatBody(g, G, o, px, py) {
   } else if (pat.state === 'cuffed') {
     tacVicDraw(g, px, py, r * 2, pat.ang || 0, {
       pose: 'crouch',
-      coat: lk.coat || '#7c3aed',
+      ...top('#7c3aed'),
       seed: pat.seed || 13,
       T,
     });
@@ -565,7 +566,7 @@ function tacPsychOvPatBody(g, G, o, px, py) {
     const pose = pat.state === 'walking' ? 'pace' : P.emo >= 75 ? 'headhold' : pat.state === 'calm' ? 'sit' : 'pace';
     tacPsychDrawCiv(g, px, py, r, at.a, {
       pose,
-      coat: lk.coat || '#7c3aed',
+      ...top('#7c3aed'),
       hair: lk.hair,
       old: lk.old,
       prop:
