@@ -116,6 +116,9 @@ function createAppSandbox(opts = {}) {
         createRadialGradient() {
           return grad;
         },
+        createImageData(w, h) {
+          return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+        },
         getImageData(_x, _y, w, h) {
           return { data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h };
         },

@@ -12,11 +12,13 @@ let bgc = document.createElement('canvas'),
   bgScale = 0; // bgc 內容的比例；0 表示沒有
 /** 正在分塊烤的下一張 @type {{ cv: HTMLCanvasElement, c: number, i: number } | null} */
 let bgNext = null;
-/** 換下來的畫布留著重用 */
-let bgSpare = document.createElement('canvas');
+/** 換下來的畫布留著重用；上面還是完整的舊圖時記著比例，縮放回來直接換上（0 表示沒有） */
+let bgSpare = document.createElement('canvas'),
+  bgSpareC = 0;
 const VIEW_MS = 7; // 縮放途中每幀最多花幾毫秒重畫視窗圖
-const VIEW_MS_STILL = 14; // 停下來之後
-const VIEW_TILES = [8, 5]; // 視窗圖分塊
+const VIEW_MS_STILL = 9; // 停下來之後（一格畫面共 16 毫秒，要留時間給車輛與介面）
+const VIEW_TILES = [8, 5]; // 視窗圖最多分幾塊
+const VIEW_TILE_MIN = 6; // 每塊至少幾格寬：塊邊要多畫一圈才接得起來，太小塊會大半在重畫
 const BG_LOW = 1500; // 還沒有整張底圖時，先在背景烤一張這麼大的墊底，縮小時四周才不會空白
 let mvc = document.createElement('canvas');
 /** 換下來的視窗圖留著重用 */
@@ -31,7 +33,7 @@ const MAP_VIEW = { c: 0, x: 0, y: 0, w: 0, h: 0 };
 /** 底圖失效（視窗大小、讀檔、重開局） @param {boolean} [world] 地圖也換了：全市燈火底圖要重畫 */
 function mapBgReset(world) {
   if (world) SKY_LIT = null;
-  bgScale = 0;
+  bgScale = bgSpareC = 0;
   bgNext = null;
   flyKey = '';
   MAP_VIEW.c = 0;
@@ -47,7 +49,13 @@ function bakeBG(c, budget) {
   const t0 = performance.now(),
     D = Math.round(Math.ceil(N * c) * dpr),
     m = Math.ceil(N / BG_TILE);
+  if (bgSpareC && Math.abs(bgSpareC / c - 1) < 1e-9) {
+    [bgc, bgSpare] = [bgSpare, bgc];
+    [bgScale, bgSpareC] = [c, bgScale];
+    return true;
+  }
   if (!bgNext || bgNext.c !== c) {
+    bgSpareC = 0;
     bgNext = { cv: bgSpare, c, i: 0 };
     bgSpare.width = bgSpare.height = D;
   }
@@ -79,6 +87,7 @@ function bakeBG(c, budget) {
     ctxSwap(g);
   }
   bgSpare = bgc;
+  bgSpareC = bgScale;
   bgc = B.cv;
   bgScale = c;
   bgNext = null;
@@ -180,7 +189,7 @@ function mapViewStart(c) {
   const w = pw + mx * 2,
     h = ph + my * 2,
     q = /** @type {number[][]} */ ([]),
-    [nx, ny] = VIEW_TILES,
+    [nx, ny] = [w, h].map((v, i) => Math.max(1, Math.min(VIEW_TILES[i], Math.floor(v / dpr / c / VIEW_TILE_MIN)))),
     // 範圍 [x0, y0, x1, y1]（畫布像素）切成小塊
     cut = (x0, y0, x1, y1) => {
       const a = Math.max(1, Math.ceil(((x1 - x0) / w) * nx)),

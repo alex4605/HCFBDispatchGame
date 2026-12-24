@@ -254,3 +254,24 @@ const tcs = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check('154. 訓練中心不在畫面內不畫，停車場沒有變化時沿用同一張圖', Object.values(tcs).every(Boolean), tcs);
+
+const bases = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  fly = null;
+  const bake = (c) => bakeBG(c, 1e9);
+  let n = 0;
+  const f0 = gridLines; gridLines = (...a) => { n++; return f0(...a); };
+  mapBgReset(true);
+  bake(5); bake(6); const n2 = n; bake(5);
+  o.swap = n2 > 0 && n === n2 && bgScale === 5; // 縮放回剛才的比例：直接換回上一張
+  mapBgReset(); bake(6);
+  o.reset = n > n2; // 底圖失效後不能拿舊圖充數
+  // 道路接法存起來重用，換地圖後重算
+  const q = ROUTES.find((r) => r.cells.length > 5).cells[3], a = roadLinks(q[0], q[1]);
+  o.links = roadLinks(q[0], q[1]) === a;
+  ROUTES = ROUTES.slice();
+  const b = roadLinks(q[0], q[1]);
+  o.world = b !== a && b.join() === a.join();
+  return o;
+})()`);
+check('155. 底圖縮放來回沿用上一張，換地圖或失效時重畫', Object.values(bases).every(Boolean), bases);

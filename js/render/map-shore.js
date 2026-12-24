@@ -30,7 +30,10 @@ function shorePass(c, x0, x1, y0, y1) {
     line = [];
   for (let x = Math.max(0, x0 - 1); x < Math.min(N - 1, x1 + 1); x++)
     for (let y = Math.max(0, y0 - 1); y < Math.min(N - 1, y1 + 1); y++) {
-      // 四個格心圍成的方塊
+      // 四個格心圍成的方塊：全是陸地或全是水就沒有岸線
+      const k = K(x, y),
+        wet = W[k] > 0.5;
+      if (W[k + 1] > 0.5 === wet && W[k + N] > 0.5 === wet && W[k + N + 1] > 0.5 === wet) continue;
       const q = [
           [x, y],
           [x + 1, y],
@@ -38,8 +41,6 @@ function shorePass(c, x0, x1, y0, y1) {
           [x, y + 1],
         ],
         v = q.map((p) => W[K(p[0], p[1])] - 0.5);
-      const n = v.filter((a) => a > 0).length;
-      if (!n || n === 4) continue;
       // 直立碼頭（海軍基地、海巡署）不磨圓，岸線由園區自己畫
       if (q.some((p) => (lmkAt(p[0], p[1]) || { m: {} }).m.wet)) continue;
       const ld = q.find((p) => TR[K(p[0], p[1])] !== 1);

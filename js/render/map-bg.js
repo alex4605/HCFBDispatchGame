@@ -34,7 +34,98 @@ function gridLines(c, x0, x1, y0, y1) {
   coastWorks(c, x0, x1, y0, y1);
   if (c >= MAP_LOD_MID && PYLON.length) drawPylons(c, x0, x1, y0, y1);
 }
+/** 一格地形的底色（跟倍率無關） */
+function terrainCol(x, y, k) {
+  const t = TR[k],
+    s = SH[k];
+  if (t === 1) return s < 0.5 ? '#0d2130' : '#0e2436';
+  if (t === 2) return s < 0.5 ? '#15251a' : '#18291d';
+  if (t === 3) return s < 0.5 ? '#2b333e' : '#303944';
+  if (t === 4)
+    return RUN[k]
+      ? '#34343a'
+      : CROP[k] === 10
+        ? '#4a4e56'
+        : CROP[k] === 11
+          ? '#3a3b3e'
+          : s < 0.5
+            ? '#1f2a21'
+            : '#212d23';
+  if (t === 5) {
+    const cp = CROP[k];
+    return cp === 2
+      ? s < 0.5
+        ? '#1e3019'
+        : '#21341b'
+      : cp === 3
+        ? s < 0.5
+          ? '#1b2b1d'
+          : '#1d2e1f'
+        : cp === 4
+          ? '#34362f'
+          : cp === 5
+            ? s < 0.5
+              ? '#22301b'
+              : '#25331d'
+            : cp === 6
+              ? s < 0.5
+                ? '#2e2b1d'
+                : '#322e1f'
+              : s < 0.5
+                ? '#262f1b'
+                : '#29321d';
+  }
+  if (t === 6) return CROP[k] === 7 ? '#1d2633' : s < 0.5 ? '#12282f' : '#142c33';
+  if (t === 7) return s < 0.5 ? '#262a2f' : '#2a2e33';
+  if (HILL[k]) return CROP[k] === 9 ? '#262a2e' : s < 0.5 ? '#1e2119' : '#22251c'; // 山坡郊區：帶綠的坡地
+  if (!inCity(x, y) || isSub(x, y)) return CROP[k] === 9 ? '#262a2e' : s < 0.5 ? '#1d1c19' : '#211f1b';
+  return s < 0.33 ? '#171716' : s < 0.66 ? '#1b1b19' : '#1f1f1c';
+}
+/** 全市地形底色圖，一格一個像素；遠景整片放大貼上，不必畫六萬多個色塊 @type {{ src: any, cv: HTMLCanvasElement | null }} */
+let TER_BASE = { src: null, cv: null };
+function terrainBase() {
+  if (TER_BASE.src === ROUTES && TER_BASE.cv) return TER_BASE.cv;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d'),
+    im = g.createImageData(N, N),
+    px = new Uint32Array(im.data.buffer);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const h = parseInt(terrainCol(x, y, K(x, y)).slice(1), 16);
+      px[y * N + x] = 0xff000000 | ((h & 255) << 16) | (h & 0xff00) | (h >> 16);
+    }
+  g.putImageData(im, 0, 0);
+  TER_BASE = { src: ROUTES, cv };
+  return cv;
+}
+/** 遠景地形：底色一次貼上，再補運河；縮得很小時道路也只是色塊 */
+function terrainFar(c, x0, x1, y0, y1) {
+  const w = x1 - x0 + 1,
+    h = y1 - y0 + 1;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(terrainBase(), x0, y0, w, h, x0 * c, y0 * c, w * c, h * c);
+  ctx.imageSmoothingEnabled = true;
+  if (c >= 4 && c < 8) return;
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++) {
+      const k = K(x, y),
+        r = RD[k];
+      if (c >= 8) {
+        if (CANAL[k]) drawCanal(x, y, x * c, y * c, c, r);
+      } else if (r && !TUNS.has(k)) {
+        ctx.fillStyle = r === 1 && !inCity(x, y) ? '#4a4433' : RCOL[r];
+        ctx.fillRect(x * c, y * c, c + 0.6, c + 0.6);
+      }
+    }
+}
 function drawTerrain(c, x0, x1, y0, y1) {
+  if (c < MAP_LOD_MID) terrainFar(c, x0, x1, y0, y1);
+  else terrainNear(c, x0, x1, y0, y1);
+  shorePass(c, x0, x1, y0, y1);
+  sitePass(c, x0, x1, y0, y1);
+}
+function terrainNear(c, x0, x1, y0, y1) {
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
       const k = K(x, y),
@@ -42,53 +133,10 @@ function drawTerrain(c, x0, x1, y0, y1) {
         px = x * c,
         py = y * c,
         s = SH[k];
-      if (t === 1) ctx.fillStyle = s < 0.5 ? '#0d2130' : '#0e2436';
-      else if (t === 2) ctx.fillStyle = s < 0.5 ? '#15251a' : '#18291d';
-      else if (t === 3) ctx.fillStyle = s < 0.5 ? '#2b333e' : '#303944';
-      else if (t === 4)
-        ctx.fillStyle = RUN[k]
-          ? '#34343a'
-          : CROP[k] === 10
-            ? '#4a4e56'
-            : CROP[k] === 11
-              ? '#3a3b3e'
-              : s < 0.5
-                ? '#1f2a21'
-                : '#212d23';
-      else if (t === 5) {
-        const cp = CROP[k];
-        ctx.fillStyle =
-          cp === 2
-            ? s < 0.5
-              ? '#1e3019'
-              : '#21341b'
-            : cp === 3
-              ? s < 0.5
-                ? '#1b2b1d'
-                : '#1d2e1f'
-              : cp === 4
-                ? '#34362f'
-                : cp === 5
-                  ? s < 0.5
-                    ? '#22301b'
-                    : '#25331d'
-                  : cp === 6
-                    ? s < 0.5
-                      ? '#2e2b1d'
-                      : '#322e1f'
-                    : s < 0.5
-                      ? '#262f1b'
-                      : '#29321d';
-      } else if (t === 6) ctx.fillStyle = CROP[k] === 7 ? '#1d2633' : s < 0.5 ? '#12282f' : '#142c33';
-      else if (t === 7) ctx.fillStyle = s < 0.5 ? '#262a2f' : '#2a2e33';
-      else if (HILL[k])
-        ctx.fillStyle = CROP[k] === 9 ? '#262a2e' : s < 0.5 ? '#1e2119' : '#22251c'; // 山坡郊區：帶綠的坡地
-      else if (!inCity(x, y) || isSub(x, y))
-        ctx.fillStyle = CROP[k] === 9 ? '#262a2e' : s < 0.5 ? '#1d1c19' : '#211f1b';
-      else ctx.fillStyle = s < 0.33 ? '#171716' : s < 0.66 ? '#1b1b19' : '#1f1f1c';
+      ctx.fillStyle = terrainCol(x, y, k);
       ctx.fillRect(px, py, c + 0.6, c + 0.6);
       // 山坡郊區：淡淡的等高線
-      if (HILL[k] && c >= MAP_LOD_MID && t !== 1 && !RD[k]) {
+      if (HILL[k] && t !== 1 && !RD[k]) {
         ctx.strokeStyle = 'rgba(170,180,120,' + (0.05 + 0.012 * HILL[k]).toFixed(3) + ')';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -101,38 +149,30 @@ function drawTerrain(c, x0, x1, y0, y1) {
         );
         ctx.stroke();
       }
-      if (t === 3 && c >= MAP_LOD_MID && s > 0.7) {
+      if (t === 3 && s > 0.7) {
         ctx.fillStyle = '#2c3a4a';
         ctx.fillRect(px + c * 0.2, py + c * 0.2, c * 0.6, c * 0.6);
       }
-      if (t === 2 && c >= MAP_LOD_MID && s > 0.74) {
+      if (t === 2 && s > 0.74) {
         ctx.fillStyle = '#1f3a25';
         ctx.beginPath();
         ctx.arc(px + c * 0.5, py + c * 0.5, c * 0.16, 0, TAU);
         ctx.fill();
       }
-      if (t === 1 && c >= MAP_LOD_MID && s > 0.62) {
+      if (t === 1 && s > 0.62) {
         ctx.fillStyle = 'rgba(125,179,232,.13)';
         ctx.fillRect(px + c * 0.18, py + c * 0.42, c * 0.34, Math.max(1, c * 0.07));
         ctx.fillRect(px + c * 0.58, py + c * 0.66, c * 0.24, Math.max(1, c * 0.07));
       }
-      const r = RD[k];
-      if (r && c < 4 && !TUNS.has(k)) {
-        ctx.fillStyle = r === 1 && !inCity(x, y) ? '#4a4433' : RCOL[r];
-        ctx.fillRect(px, py, c + 0.6, c + 0.6);
-      }
-      if (CANAL[k] && c >= 8) drawCanal(x, y, px, py, c, r);
+      if (CANAL[k]) drawCanal(x, y, px, py, c, RD[k]);
     }
-  if (c >= MAP_LOD_MID)
-    lodArt(c, () => {
-      for (let x = x0; x <= x1; x++)
-        for (let y = y0; y <= y1; y++) {
-          const k = K(x, y);
-          terrainDetail(x, y, k, TR[k], RD[k], SH[k], x * c, y * c, c);
-        }
-    });
-  shorePass(c, x0, x1, y0, y1);
-  sitePass(c, x0, x1, y0, y1);
+  lodArt(c, () => {
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const k = K(x, y);
+        terrainDetail(x, y, k, TR[k], RD[k], SH[k], x * c, y * c, c);
+      }
+  });
 }
 // 放大後的街廓細節：建物量體、道路標線、港區貨櫃、綠地樹冠（以格子雜湊決定，畫面穩定不閃動）
 function hsh(k, i) {

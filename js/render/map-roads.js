@@ -125,9 +125,28 @@ function roadJunction(x, y, k, ds, c) {
 }
 /** 繪製用的道路連線方向（已排除平行並排的橫向連線） */
 function roadLinks(x, y) {
-  const ds = /** @type {number[] & {nc?:number, tn?:RoadTurn | null, bk?:boolean}} */ ([]);
+  if (ROAD_LINKS.src !== ROUTES) ROAD_LINKS = { src: ROUTES, m: [] };
+  const k = K(x, y);
+  return ROAD_LINKS.m[k] || (ROAD_LINKS.m[k] = roadLinksAt(x, y));
+}
+/** 各格的道路接法與倍率無關，算過就存著；換地圖時 ROUTES 會換新 @type {{ src: any, m: RoadLinks[] }} */
+let ROAD_LINKS = { src: null, m: [] };
+/**
+ * 一格道路接往哪幾個方向；nc 不斜切、sm 與鄰路並排的接縫方向；tn、bk 每次畫路時依倍率重填
+ * @typedef {number[] & { nc?: number, sm?: number[], tn?: RoadTurn | null, bk?: boolean }} RoadLinks
+ * @returns {RoadLinks}
+ */
+function roadLinksAt(x, y) {
+  const ds = /** @type {RoadLinks} */ ([]);
   // 相鄰格規定（與尋路共用 world.js 的 medParallel）：並排平行的兩條路不畫橫向連線，接縫改畫分隔島
   for (let i = 0; i < 4; i++) if (medRaw(x, y, i) && !medParallel(x, y, i)) ds.push(i);
+  ds.sm = [0, 2].filter((i) => medRaw(x, y, i) && medParallel(x, y, i));
+  // 轉角的對角格也是道路時（兩條平行路相鄰）不斜切
+  if (ds.length === 2) {
+    const a = x + DIR[ds[0]][0] + DIR[ds[1]][0],
+      b = y + DIR[ds[0]][1] + DIR[ds[1]][1];
+    if (a >= 0 && b >= 0 && a < N && b < N && surf(K(a, b))) ds.nc = 1;
+  }
   return ds;
 }
 // 直線路段寬窄銜接：往較窄鄰格的那半格畫成漸縮梯形（車道縮減漸變段），避免一刀切出階梯
@@ -178,14 +197,9 @@ function roadPass(c, x0, x1, y0, y1) {
       const k = K(x, y);
       if (surf(k) && !TUNS.has(k)) {
         const ds = roadLinks(x, y);
-        for (const i of [0, 2]) if (medRaw(x, y, i) && medParallel(x, y, i)) seams.push([x, y, i]);
-        // 轉角的對角格也是道路時（兩條平行路相鄰）不斜切
-        if (ds.length === 2) {
-          const a = x + DIR[ds[0]][0] + DIR[ds[1]][0],
-            b = y + DIR[ds[0]][1] + DIR[ds[1]][1];
-          if (a >= 0 && b >= 0 && a < N && b < N && surf(K(a, b))) ds.nc = 1;
-        }
-        if (c >= 8 && isTurn(ds)) ds.tn = turnAt(x, y);
+        for (const i of ds.sm) seams.push([x, y, i]);
+        ds.tn = c >= 8 && isTurn(ds) ? turnAt(x, y) : null;
+        ds.bk = false;
         const end = roadEndOf(x, y, k, ds);
         if (end) ends.push(end);
         const g = RD[k] === 7 ? RGK.RAMP : RG[k] || RGK.CITY;
