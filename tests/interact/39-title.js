@@ -70,24 +70,21 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   o.fail = !achCnt('rosc');
   achCase(inc, 1, null);
   // 只有自己進過戰術畫面的才算
-  const rep = { grade: 'S', ev: [{ ty: 'mayday' }] };
+  const rep = { grade: 'S', ev: [] };
   const f = (tac) => achCase({ id: 2, k: 'mfire', pm: {}, tac }, 1, rep);
   f({}); o.ai = !achCnt('tac');
-  f({ played: 1, lodd: 1 }); o.lodd = achCnt('tac') === 1 && achCnt('tacS') === 1 && !achCnt('mayday');
-  f({ played: 1 }); o.may = achCnt('mayday') === 1;
+  f({ played: 1 }); o.tac = achCnt('tac') === 1;
   S.solved = 120;
   const got = achCheck().map((x) => x.id);
-  o.got = ['first', 'c100', 'rosc', 'tac1', 'tacs', 'mayday'].every((k) => got.includes(k));
+  o.got = got.join() === 'first,rosc,tac1';
   o.once = !achCheck().length;
   o.store = !!JSON.parse(localStorage.getItem('hcfb.ach')).d.rosc && !('ach' in S);
-  // 連續 7 天沒有逾時
-  S.day = 10;
-  const row = (d, x) => ({ day: d, ok: 5, fail: 0, ...x });
-  statsEnsure().days = [10, 9, 8, 7, 6, 5, 4, 3].map((d) => row(d));
-  o.w7 = achCleanDays() === 7;
-  statsEnsure().days[3].fail = 1;
-  o.w2 = achCleanDays() === 2;
-  o.html = achHTML(true).includes('120 / 500') && !achHTML(false).includes('120 / 500');
+  // 定海安民：做滿兩任並續聘才算
+  const T = termEnsure(), t2 = ACH_ALL.find((x) => x.id === 'term2');
+  const at = (n) => { T.n = n; return t2.v() >= achMax(t2); };
+  o.term = !at(1) && !at(2) && at(3);
+  T.n = 2; ACH.c.rosc = 3; delete ACH.d.rosc10;
+  o.html = achHTML(true).includes('3 / 10') && !achHTML(false).includes('3 / 10') && achHTML(false).includes('定海神針');
   return o;
 })()`);
 check(
