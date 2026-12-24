@@ -12,7 +12,6 @@ RSTY[RGK.CITY] = { w: 0.6, col: '#43423c', cl: 'y', eg: 1 };
 RSTY[RGK.TWN] = { w: 0.48, col: '#4b473d', cl: 'y', eg: 0.6 };
 RSTY[RGK.IND] = { w: 0.32, col: '#5e5442', cl: '' };
 RSTY[RGK.PATH] = { w: 0.24, col: '#3f3d37', cl: '' };
-RSTY[RGK.UND] = { w: 0.56, col: '#2b2a25', cl: '' };
 RSTY[RGK.RAMP] = { w: 0.46, col: '#676050', cl: '' };
 RSTY[RGK.TWY] = { w: 0.66, col: '#2f3034', cl: 't' }; // 滑行道：深色道面、黃色中線、藍色邊燈
 RSTY[RGK.AIRS] = { w: 0.4, col: '#4a4a46', cl: '' }; // 機場聯絡道
@@ -21,8 +20,17 @@ const CITY_MAIN = { w: 0.78, col: '#4a4943', cl: 'yy', ln: [3.4], eg: 1 };
 const mapUrban = (x, y) => inCity(x, y) || RTOWN.some((t) => Math.hypot(x - t.c[0], y - t.c[1]) <= t.r + 1);
 const isHW = (k) => RD[k] === 4 || HWL[k] || (RD[k] === 7 && HG[k]);
 const surf = (k) => RD[k] && RD[k] !== 4;
+/** 鑽過平面國道下方的路：寬度與標線跟原本那條路一樣（漸暗的引道由 roadUnderDip 疊上去） */
+const undSty = (k) =>
+  RSTY[RGF[k]] ||
+  (RD[k] === 3
+    ? inCity(Math.floor(k / N), k % N)
+      ? CITY_MAIN
+      : RSTY[RGK.CNTY]
+    : RSTY[RD[k] === 1 ? RGK.TWN : RGK.CITY]);
 function sty(k) {
   const g = RG[k];
+  if (g === RGK.UND) return undSty(k);
   if (g === RGK.CITY && RD[k] === 3) return CITY_MAIN;
   return RSTY[g] || RSTY[RGK.CITY];
 }
@@ -224,7 +232,7 @@ function roadSurface(x, y, k, ds, c) {
   }
   if (c >= 8 && ds.length > 1 && !ds.tn) ds.bk = roadBlockFill(x, y, c, ds);
 }
-/** 道路：路面 → 分隔島 → 橋欄杆 → 標線 → 穿越道 → 高架國道 → 地下道洞口 */
+/** 道路：路面 → 分隔島 → 橋欄杆 → 標線 → 穿越道 → 地下道引道 → 國道 */
 function roadPass(c, x0, x1, y0, y1) {
   const { buck, ends, seams } = roadBuckets(c, x0, x1, y0, y1);
   /** @param {number[]} gs 道路等級，依序畫 @param {(x: number, y: number, k: number, ds: any) => void} fn */
@@ -241,14 +249,15 @@ function roadPass(c, x0, x1, y0, y1) {
   if (c >= 20) {
     ctx.lineCap = 'butt';
     const sigSet = new Set(c >= 34 ? trafficSignalNodes() : []);
-    each([RGK.TWN, RGK.CITY, RGK.CNTY, RGK.PROV, RGK.TWY], (x, y, k, ds) => roadCellMarks(x, y, k, ds, c, sigSet));
+    each([RGK.TWN, RGK.CITY, RGK.CNTY, RGK.PROV, RGK.TWY, RGK.UND], (x, y, k, ds) =>
+      roadCellMarks(x, y, k, ds, c, sigSet),
+    );
     ctx.setLineDash([]);
   }
-  if (c >= 34) each([RGK.CITY, RGK.TWN, RGK.CNTY, RGK.PROV], (x, y, k, ds) => roadCrosswalk(x, y, k, ds, c));
+  if (c >= 34) each([RGK.CITY, RGK.TWN, RGK.CNTY, RGK.PROV, RGK.UND], (x, y, k, ds) => roadCrosswalk(x, y, k, ds, c));
   roadEndTops(ends, c);
+  if (c >= 12) each([RGK.UND], (x, y, k, ds) => roadUnderDip(x, y, k, ds, c));
   hwPass(c, x0, x1, y0, y1);
-  // 地下道洞口畫在平面國道之上
-  if (c >= 12) each([RGK.UND], (x, y, k, ds) => roadUnderMouth(x, y, k, ds, c));
   ctx.lineCap = 'butt';
   ctx.setLineDash([]);
 }

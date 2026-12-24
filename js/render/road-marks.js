@@ -1,4 +1,4 @@
-// 道路上的標線與構造：並排道路間的分隔島與停車格、橋欄杆、車道線、枕木紋與紅線、地下道洞口；路面本身在 map-roads.js
+// 道路上的標線與構造：並排道路間的分隔島與停車格、橋欄杆、車道線、枕木紋與紅線、地下道引道；路面本身在 map-roads.js
 'use strict';
 /**
  * 平行並排道路接縫：補齊兩路之間的路面；有分隔島處（MEDB）畫緣石＋植栽帶＋行道樹，
@@ -336,24 +336,27 @@ function roadCrosswalk(x, y, k, ds, c) {
     }
   }
 }
-/** 地下道：道路進入平面國道路面處的出入口（暗色洞口與擋土牆） */
-function roadUnderMouth(x, y, k, ds, c) {
+/** 鑽過平面國道下方的路：往國道方向漸暗，直行段兩側有擋土牆；國道路面最後才畫，自然蓋住中段 */
+function roadUnderDip(x, y, k, ds, c) {
+  const hw = (c * sty(k).w) / 2,
+    cx = x * c + c / 2,
+    cy = y * c + c / 2,
+    dark = 'rgba(8,8,6,.42)';
   for (const d of ds) {
-    const s = sty(k),
-      hw = (c * s.w) / 2,
-      cx = x * c + c / 2,
-      cy = y * c + c / 2,
-      e = c * 0.43;
-    ctx.fillStyle = 'rgba(0,0,0,.7)';
-    if (DIR[d][0]) ctx.fillRect(cx + DIR[d][0] * e - c * 0.03, cy - hw, c * 0.06, hw * 2);
-    else ctx.fillRect(cx - hw, cy + DIR[d][1] * e - c * 0.03, hw * 2, c * 0.06);
-    ctx.fillStyle = 'rgba(190,186,170,.55)';
-    if (DIR[d][0]) {
-      ctx.fillRect(cx + DIR[d][0] * e - c * 0.03, cy - hw - 2, c * 0.06, 2);
-      ctx.fillRect(cx + DIR[d][0] * e - c * 0.03, cy + hw, c * 0.06, 2);
-    } else {
-      ctx.fillRect(cx - hw - 2, cy + DIR[d][1] * e - c * 0.03, 2, c * 0.06);
-      ctx.fillRect(cx + hw, cy + DIR[d][1] * e - c * 0.03, 2, c * 0.06);
+    const [dx, dy] = DIR[d],
+      nk = K(x + dx, y + dy);
+    if (RG[nk] === RGK.UND) ctx.fillStyle = dark;
+    else {
+      const g = ctx.createLinearGradient(cx + (dx * c) / 2, cy + (dy * c) / 2, cx, cy);
+      g.addColorStop(0, 'rgba(8,8,6,0)');
+      g.addColorStop(1, dark);
+      ctx.fillStyle = g;
     }
+    if (dx) ctx.fillRect(dx > 0 ? cx : cx - c / 2, cy - hw, c / 2, hw * 2);
+    else ctx.fillRect(cx - hw, dy > 0 ? cy : cy - c / 2, hw * 2, c / 2);
   }
+  if (ds.length !== 2 || isTurn(ds)) return;
+  ctx.fillStyle = 'rgba(176,170,152,.6)';
+  const w = Math.max(1, c * 0.025);
+  for (const o of [-hw - w, hw]) DIR[ds[0]][0] ? ctx.fillRect(x * c, cy + o, c, w) : ctx.fillRect(cx + o, y * c, w, c);
 }
