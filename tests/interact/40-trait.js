@@ -213,6 +213,14 @@ const self = createAppSandbox({ seed: 5 }).run(`(() => {
   // 媒體：好壞都兩倍
   const amp = (id, d) => { go(id); pubEnsure().v = 60; const v = S.pub.v; pubAdd(d, 't'); return S.pub.v - v; };
   o.media = [1, -1].every((d) => Math.abs(amp('hero', d) / amp('none', d) - HERO_MEDIA) < 1e-9);
+  // 英雄民意低迷時，壞消息不再加倍；平常的表現分數較高
+  const low = (id) => { go(id); pubEnsure().v = 40; pubAdd(-1, 't'); return S.pub.v; };
+  o.low = low('hero') === low('none');
+  const day = (id) => { go(id); pubEnsure().v = 60; statsEnsure().days = [{ day: S.day - 1, ok: 95, fail: 5 }]; pubDaily(); return S.pub.v; };
+  o.base = day('hero') > day('none');
+  // 火屬性：火場出勤磨耗減半，保養費不會因為火警多而變貴；其他案件與別的體質照舊
+  const wear = (id, k) => { go(id); return traitWearX({ k }); };
+  o.wear = wear('flame', 'mfire') === 0.5 && wear('flame', 'ems') === 1 && wear('none', 'mfire') === 1;
   // 多出來的 EMT-P 不另外付加給
   const pay = (id) => { go(id); S.money = 9999; return hrEmtpDaily().pay; };
   o.pay = pay('medic') === pay('none');

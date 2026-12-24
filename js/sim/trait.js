@@ -27,7 +27,7 @@ const TRAITS = {
     n: '傳說中的火屬性',
     q: '你走過的地方，住警器都會先自我檢查一次。',
     good: '市民特別聽你的防火宣導：費用減半；危險物品檢查的改善也更明顯',
-    bad: '火警變多，氣瓶與隊員的體力要顧好',
+    bad: '火警變多，氣瓶、隊員體力與派遣員人手都要顧好',
   },
   aqua: {
     n: '傳說中的水屬性',
@@ -104,9 +104,11 @@ const MURPHY_LV3 = { new: 8, cont: 6, rescue: 34 };
 const MURPHY_DUR = 0.8;
 
 /** 火屬性：火警權重倍率、宣導費用倍率、檢查合格時合規率多提高多少 */
-const FLAME_W = 2.2;
+const FLAME_W = 1.9;
 const FLAME_COST = 0.5;
 const FLAME_COMP = 0.1;
+/** 火屬性：火場出勤的車輛磨耗倍率；火警約兩倍，磨耗減半後保養費與別人相同 */
+const FLAME_WEAR = 0.5;
 
 /** 水屬性：一般進線改落在水邊的機率、水邊的水域案件倍率、雜草火倍率、地震停電改成風雨的機率、結案士氣 */
 const AQUA_P = 0.09;
@@ -241,6 +243,9 @@ function traitKindX(k) {
   if (S.trait === 'aqua') return k === 'grassfire' ? AQUA_GRASS : KIND[k].z === 'water' ? AQUA_W : 1;
   return 1;
 }
+
+/** 出勤磨耗倍率（dispatch.js 呼叫） */
+const traitWearX = (inc) => (S.trait === 'flame' && KIND[inc.k].cls === '火警' ? FLAME_WEAR : 1);
 
 /** 特殊日的種類：水屬性常是颱風豪雨，不會有山林大火；次數不變 @param {string} k */
 function traitSday(k) {

@@ -39,7 +39,7 @@ const PUB_SPK = {
 /** 媒體放大倍率：媒體關係差時壞消息放大、好消息打折；關係好則相反（0.5～1.5／0.8～1.2） */
 function pubMediaK(d) {
   const med = S.hz && S.hz.rel ? S.hz.rel.med : 50;
-  const x = S.trait === 'hero' ? HERO_MEDIA : 1;
+  const x = S.trait === 'hero' && (d > 0 || pubGet() >= HERO_LOW) ? HERO_MEDIA : 1;
   if (d < 0) return x * (1 + (50 - med) / 100) * (PUB_SPK[pubEnsure().spk] || PUB_SPK[0]).neg;
   return x * (0.8 + med / 250);
 }
@@ -93,7 +93,10 @@ function pubDaily() {
   if (n > 0) {
     // 結案成功率為主，再加上基層服務態度（士氣長期低落或高昂，市民感受得到）
     const manner = hrMoodPubBias();
-    const perf = Math.max(0, Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner));
+    const perf = Math.max(
+      0,
+      Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner + (S.trait === 'hero' ? HERO_PUB : 0)),
+    );
     const dv = (perf - P.v) * 0.12;
     P.v = Math.max(0, Math.min(100, P.v + dv));
     P.d += dv;

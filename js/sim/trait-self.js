@@ -14,8 +14,10 @@ const SELF_START = {
 };
 /** 長期士氣：a 弟兄還不熟時、b 完全信任後 */
 const SELF_MOR = { hero: [3, 3], heir: [-6, 0], medic: [-5, 0], vol: [-7, 0] };
-/** 英雄：媒體好壞都放大幾倍 */
+/** 英雄：媒體好壞都放大幾倍；民意低於 HERO_LOW 時壞消息不再放大；市民本來就信任他，每日表現分數多幾點 */
 const HERO_MEDIA = 2;
+const HERO_LOW = 45;
+const HERO_PUB = 6;
 /** 鳳凰之子女：議會關係長期多幾點 */
 const HEIR_POL = 5;
 /** 救護出身：開局就有的預立醫囑；火搶、救助的零星持證人數與初任救助訓練比例的倍率 */

@@ -640,7 +640,7 @@ function send(inc, u, mode) {
   if (stall.sub) return true;
   if (!crewUp(u, mode)) return false;
   if (rtDiv) stnRtDivert(u);
-  fleetWear(u);
+  fleetWear(u, traitWearX(inc));
   u.path = medSend(u, inc) || p;
   orientUnitToPath(u, u.path);
   u.st = 'go';
