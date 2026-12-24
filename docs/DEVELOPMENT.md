@@ -93,7 +93,7 @@ git push origin v1.1.0
 - **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
 - **判斷讀欄位，不比對中文文字**：站名、病況描述、案名只給人看。分隊類型讀 `SPOT[si].kind`（`stnKind(si)`、`stnReg(s)`），送醫預告的團隊讀 `MED`／`KIND` 的 `team`（對照 `EMS_TEAM`）。新增分隊或病況時一併填欄位。
-- **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`、`kinds-ems.js`、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。戰術場景對照：
+- **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`、`kinds-ems.js`、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。檔名寫出功能，不用只有作者看得懂的縮寫（例如 `water-plan.js` 而不是 `wsp.js`、`duty-injury.js` 而不是 `lod.js`）；程式裡的函式前綴沿用舊名。長函式依步驟拆成小函式，一長串 `if (類型 === …)` 改成對照表（例：`TAC_VEH_DECK`、`TAC_HIST_FLOOR`）。戰術場景對照：
   - `tac-vehgas` 車輛火災、油罐車、瓦斯、一氧化碳、侷限空間、氯氣
   - `tac-struct` 隧道、船舶、貨櫃場、建物倒塌、破門、電梯
   - `tac-indus` 化學洩漏、實驗室、國道多車事故、吊車倒塌、人孔
@@ -125,6 +125,8 @@ git push origin v1.1.0
 - **救護器材對症**：器材對處置速度、評核與戰術惡化的影響全部寫在 `js/sim/ems-gear.js` 的 `EMS_GEAR_RULES`（器材格 × 病情標籤 → 加減），改裝說明與案件面板由同一張表產生；不要在器材資料另外寫速度倍率，也不要用案件代號猜病情。
 - **醫囑節點與單項用藥分開**：節點（`EMS_PROTO_TREE`）是核定與收費單位；一個節點可用 `parts` 包含多項用藥，適應症、禁忌與失誤風險一律以單項代號登記。查單項用 `emsProtoIdx().list`，`emsProtoHas(id)` 兩種代號都收。改節點代號時在 `EMS_PROTO_OLD_ID` 補舊代號，舊存檔才對得到。
 - **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。
+- **此刻說得通才說**：報案內容、對話泡泡、新聞與貼文都經過 `src/core/say-when.ts` 的時段與天氣規則；新文字若提到「現在」的線索（午餐、放學、下雨），在規則表補一條即可，不必在各處寫判斷。
+- **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
 
 ### 指令

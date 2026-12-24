@@ -63,7 +63,7 @@ function terrainCol(x, y, k) {
           ? '#1b2b1d'
           : '#1d2e1f'
         : cp === 4
-          ? '#34362f'
+          ? '#2c3227'
           : cp === 5
             ? s < 0.5
               ? '#22301b'
@@ -120,6 +120,7 @@ function terrainFar(c, x0, x1, y0, y1) {
         ctx.fillRect(x * c, y * c, c + 0.6, c + 0.6);
       }
     }
+  if (c >= 9) farRoofs(c, x0, x1, y0, y1);
 }
 function drawTerrain(c, x0, x1, y0, y1) {
   if (c < MAP_LOD_MID) terrainFar(c, x0, x1, y0, y1);

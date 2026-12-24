@@ -25,29 +25,29 @@ const PARK_KIND = /** @type {Record<string, [string[], string[]]>} */ ({
     ['lab', 'gas', 'solar', 'hub', 'carpark', 'power', 'chill', 'solar'],
   ],
 });
-/** 遠景色塊 */
-const PARK_FAR = {
-  clean: '#8f9aa0',
-  ware: '#7d8a93',
-  saw: '#7a5f50',
-  office: '#9a927f',
-  hall: '#4f6b7a',
-  dorm: '#a08f74',
-  lot: '#3b3d40',
-  power: '#5d6063',
-  steel: '#6d4a3a',
-  tank: '#a5a89f',
-  water: '#2f6470',
-  scrap: '#5a4d3c',
-  fab: '#c3cbd0',
-  lab: '#7fa0b0',
-  solar: '#2c4468',
-  pond: '#2b5b6b',
-  gas: '#b5c4cc',
-  hub: '#b3a68c',
-  carpark: '#6a6d70',
-  chill: '#8fa3aa',
-};
+/** 遠景：[屋頂顏色, 附屬棟顏色, 輪廓]；輪廓 r 廠房、s 鋸齒屋頂、o 圓槽、p 水池、f 空地 */
+const PARK_FAR = /** @type {Record<string, [string, string, string]>} */ ({
+  clean: ['#69737a', '#4d5f69', 'r'],
+  ware: ['#5f6970', '#4a4f53', 'r'],
+  saw: ['#5b4a40', '#6b6456', 's'],
+  office: ['#6e685a', '#3b4a36', 'r'],
+  hall: ['#43565f', '#5f4a40', 's'],
+  dorm: ['#71664f', '#3a4a34', 'r'],
+  lot: ['#37393b', '#45484a', 'f'],
+  power: ['#4a4d4e', '#5b665f', 'f'],
+  steel: ['#53392e', '#46423c', 's'],
+  tank: ['#4b4943', '#83857d', 'o'],
+  water: ['#38503a', '#2f5c64', 'p'],
+  scrap: ['#4a4134', '#5d5040', 'f'],
+  fab: ['#87909a', '#5d707c', 'r'],
+  lab: ['#5a727e', '#3c5638', 'r'],
+  solar: ['#2a3c56', '#737c81', 's'],
+  pond: ['#35502f', '#2b5b6b', 'p'],
+  gas: ['#4f5354', '#97a1a6', 'o'],
+  hub: ['#7a7059', '#5b666a', 'r'],
+  carpark: ['#55585a', '#45484a', 'f'],
+  chill: ['#606e75', '#7f898e', 'o'],
+});
 let _parks = /** @type {{ of: any, L: { x0: number, y0: number, w: number, h: number, k: string, sd: number }[] }} */ ({
   of: null,
   L: [],
@@ -393,15 +393,71 @@ const PARK_ART = {
   },
 };
 
-/** 畫面範圍內的廠區；遠景只留屋頂色塊 */
+/** 遠景的一塊廠區：鋪面、退縮不等的主棟與附屬棟，圓槽、水池各有輪廓 */
+function parkFar(m, c) {
+  const [col, col2, sh] = PARK_FAR[m.k],
+    x = (m.x0 + 0.08) * c,
+    y = (m.y0 + 0.08) * c,
+    w = (m.w - 0.2) * c,
+    h = (m.h - 0.2) * c,
+    wide = w >= h,
+    R = (/** @type {string} */ f, a, b, p, q) => (
+      (ctx.fillStyle = f),
+      ctx.fillRect(x + w * a, y + h * b, w * p, h * q)
+    ),
+    dot = (a, b, r) => (ctx.moveTo(x + w * a + r, y + h * b), ctx.arc(x + w * a, y + h * b, r, 0, TAU));
+  R(sh === 'p' ? col : '#2e2f2d', 0, 0, 1, 1);
+  if (sh === 'p') {
+    ctx.fillStyle = col2;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.5, y + h * 0.5, w * 0.34, h * 0.3, hsh(m.sd, 12) - 0.5, 0, TAU);
+    ctx.fill();
+    return;
+  }
+  if (sh === 'o') {
+    R(col, 0.06, 0.06, 0.88, 0.86);
+    const n = Math.max(2, Math.min(5, Math.round((wide ? m.w : m.h) * 1.6))),
+      r = Math.min(w, h) * 0.17;
+    ctx.fillStyle = col2;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.6) / (n + 0.2);
+      wide ? dot(u, 0.32, r) : dot(0.32, u, r);
+      if (hsh(m.sd, i + 20) > 0.45) wide ? dot(u, 0.7, r * 0.7) : dot(0.7, u, r * 0.7);
+    }
+    ctx.fill();
+    return;
+  }
+  if (sh === 'f') {
+    R(col, 0.05, 0.05, 0.9, 0.88);
+    for (let i = 0; i < 3; i++)
+      wide ? R(col2, 0.1, 0.16 + i * 0.26, 0.5 + 0.3 * hsh(m.sd, i + 20), 0.1) : R(col2, 0.16 + i * 0.26, 0.1, 0.1, 0.5 + 0.3 * hsh(m.sd, i + 20)); // prettier-ignore
+    return;
+  }
+  // 主棟占長邊六到八成，附屬棟縮進去，剩下是廠內道路
+  const a = 0.56 + 0.2 * hsh(m.sd, 11),
+    inset = 0.08 + 0.2 * hsh(m.sd, 13),
+    flip = hsh(m.sd, 14) < 0.5,
+    B = (f, u, v, p, q) => {
+      const u2 = flip ? 1 - u - p : u;
+      wide ? R(f, u2, v, p, q) : R(f, v, u2, q, p);
+    };
+  B('rgba(0,0,0,.35)', 0.08, 0.1, a, 0.82);
+  B(col, 0.05, 0.06, a, 0.8);
+  B(col2, a + 0.1, inset, 0.86 - a, 0.72 - inset);
+  if (sh === 's') for (let i = 1; i < 5; i++) B('rgba(0,0,0,.2)', 0.05 + (a * i) / 5, 0.06, a / 14, 0.8);
+  else {
+    B('rgba(255,255,255,.1)', 0.05, 0.06, a, 0.1);
+    B('rgba(0,0,0,.16)', 0.05 + a * 0.2, 0.32, a * 0.5, 0.2);
+  }
+}
+/** 畫面範圍內的廠區；遠景只畫輪廓 */
 function parkPass(c, x0, x1, y0, y1) {
   const far = mapLod(c) === 0;
   for (const m of parkPlots()) {
     if (m.x0 > x1 || m.x0 + m.w <= x0 || m.y0 > y1 || m.y0 + m.h <= y0) continue;
-    if (far) {
-      ctx.fillStyle = PARK_FAR[/** @type {'fab'} */ (m.k)];
-      ctx.fillRect((m.x0 + 0.12) * c, (m.y0 + 0.12) * c, (m.w - 0.28) * c, (m.h - 0.3) * c);
-    } else
+    if (far) parkFar(m, c);
+    else
       siteFrame(m, c, siteTurn(m) + (hsh(m.sd, 7) < 0.4 ? 2 : 0), (s, W, H, _, g) => {
         parkBase(s, W, H, m.sd, m.k in { fab: 1, lab: 1, solar: 1, gas: 1, hub: 1, carpark: 1, chill: 1 });
         PARK_ART[m.k](s, W, H, m.sd, g);

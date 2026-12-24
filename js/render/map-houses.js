@@ -303,3 +303,45 @@ function templeDetail(px, py, c) {
   ctx.arc(px + c * 0.5, py + c * 0.78, c * 0.04, 0, TAU);
   ctx.fill();
 }
+
+/** 遠景屋頂的顏色：[影子, 市區三色, 郊區兩色, 貨櫃四色, 鐵皮] */
+const FAR_ROOF = ['rgba(0,0,0,.28)', '#2a2925', '#272a2c', '#30291f', '#332b22', '#2b302c', '#55362b', '#33485a', '#4b4a36', '#384c42', '#363d44']; // prettier-ignore
+/** 遠景的房屋與貨櫃輪廓：照顏色分批上色，讓街廓和港區不是一片棋盤格 */
+function farRoofs(c, x0, x1, y0, y1) {
+  const L = FAR_ROOF.map(() => /** @type {number[]} */ ([])),
+    o = Math.max(0.6, c * 0.05),
+    sh = c >= 12, // 更小時影子看不出來
+    box = (i, x, y, w, h) => (sh && L[0].push(x + o, y + o, w, h), L[i].push(x, y, w, h));
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++) {
+      const k = K(x, y),
+        t = TR[k];
+      if ((t !== 0 && t !== 3 && t !== 7) || RD[k] || LMKC.has(k) || CANAL[k]) continue;
+      const px = x * c,
+        py = y * c,
+        v = hsh(k, 61);
+      if (t === 3) {
+        // 櫃場：一格兩三排，有空位
+        for (let j = 0; j < 3; j++) if (hsh(k, j + 40) > 0.3) L[6 + ((hsh(k, j + 50) * 4) | 0)].push(px + c * (0.06 + 0.2 * hsh(k, j + 45)), py + c * (0.1 + j * 0.3), c * 0.66, c * 0.17); // prettier-ignore
+      } else if (t === 7) {
+        if (zoneAt(x - OX, y - OY) < 0 && v > 0.2) box(10, px + c * 0.1, py + c * 0.14, c * (0.5 + 0.3 * v), c * 0.6);
+      } else if (inCity(x, y) && !isSub(x, y)) {
+        if (v < 0.035) continue; // 小公園
+        const i = 1 + ((hsh(k, 62) * 3) | 0),
+          w = 0.34 + 0.12 * hsh(k, 9);
+        if (v < 0.21) box(i, px + c * 0.14, py + c * 0.14, c * 0.68, c * 0.68);
+        else
+          for (let a = 0; a < 4; a++) if (hsh(k, a) > 0.18) box(i, px + c * (0.07 + (a & 1) * 0.46), py + c * (0.07 + (a >> 1) * 0.46), c * w, c * (0.3 + 0.12 * hsh(k, a + 4))); // prettier-ignore
+      } else if (v > 0.3) {
+        // 郊區與鄉鎮：連棟一長排或一兩棟散戶
+        const i = 4 + (hsh(k, 62) < 0.5 ? 0 : 1);
+        if (v > 0.65) box(i, px + c * 0.1, py + c * 0.2, c * 0.74, c * 0.3);
+        else for (let a = 0; a < 2; a++) box(i, px + c * (0.1 + 0.5 * a * hsh(k, 5)), py + c * (0.12 + 0.44 * a), c * 0.34, c * 0.28); // prettier-ignore
+      }
+    }
+  L.forEach((r, i) => {
+    if (!r.length) return;
+    ctx.fillStyle = FAR_ROOF[i];
+    for (let q = 0; q < r.length; q += 4) ctx.fillRect(r[q], r[q + 1], r[q + 2], r[q + 3]);
+  });
+}
