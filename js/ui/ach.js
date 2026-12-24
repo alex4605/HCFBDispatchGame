@@ -25,6 +25,8 @@ const achRb = (f) => () => (legacyRescue() ? f() : 0);
 
 /** 只在某個體質的局計算；S.tr 是體質的進度（js/sim/trait.js） @param {string} id @param {(T: any) => number} f */
 const achTr = (id, f) => () => (S.trait === id && S.tr ? f(S.tr) : 0);
+/** 救護案處理好最多的一天有幾件（近 15 天的紀錄，算在結案那天） */
+const achEmsDay = () => Math.max(0, ...((S.stats && S.stats.days) || []).map((/** @type {any} */ d) => d.emsOk || 0));
 /** 戰術現場有沒有這支警力或國軍（警力梯隊見 tac-rtf.js，救災支援班見 tac-tcert.js）；演習算，訓練關卡不算 @param {string} t */
 const achSup = (t) => () =>
   S.inc.some(
@@ -54,6 +56,16 @@ const ACH_LIST = [
       { id: 'first', n: '請問需要消防車還是救護車', d: '完成第一件案件', m: 1, v: () => S.solved },
       { id: 'rosc', n: '第一件 ROSC', d: '1 名到院前心肺停止患者恢復心跳、存活到院', m: 1, v: () => achCnt('rosc') },
       { id: 'rosc10', n: 'CPC=1', d: '累計救回 10 名到院前心肺停止患者', m: 10, v: () => achCnt('rosc') },
+      { id: 'cat', n: '牠其實自己會下來', d: '完成一件救貓案件', m: 1, v: () => achCnt('cat') },
+    ],
+  },
+  {
+    g: '一日救護量',
+    l: [
+      { id: 'ems2', n: '山區平均一日救護量', d: '同一天處理好 2 件救護案', m: 2, v: achEmsDay },
+      { id: 'ems7', n: '郊區平均一日救護量', d: '同一天處理好 7 件救護案', m: 7, v: achEmsDay },
+      { id: 'ems16', n: '都市平均一日救護量', d: '同一天處理好 16 件救護案', m: 16, v: achEmsDay },
+      { id: 'ems22', n: '全臺負擔最重的救護量', d: '同一天處理好 22 件救護案', m: 22, v: achEmsDay },
     ],
   },
   {
@@ -197,6 +209,8 @@ function achCase(inc, ok, rep) {
   const add = (k) => (ACH.c[k] = achCnt(k) + 1);
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   if (inc.pm && inc.pm.ohcaRosc) add('rosc');
+  // 救貓：動物救援裡，報案人說的是貓
+  if (inc.k === 'animal' && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓'))) add('cat');
   if (Bs.some((B) => B.played) && rep) add('tac');
   achSave();
 }

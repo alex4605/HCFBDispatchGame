@@ -130,6 +130,22 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   o.got = got.join() === 'first,rosc,tac1';
   o.once = !achCheck().length;
   o.store = !!JSON.parse(localStorage.getItem('hcfb.ach')).d.rosc && !('ach' in S);
+  // 救貓：動物救援、報案人說的是貓、有處理好
+  const pet = (s, ok, k = 'animal') => achCase({ id: 4, k, pm: {}, log: [{ w: '台', s: '貓？' }, { w: '民', s }] }, ok, null);
+  pet('狗掉到排水溝裡', 1); pet('有一隻貓卡在四樓', 0); pet('有一隻貓在叫', 1, 'mfire'); const c0 = achCnt('cat');
+  pet(KIND.animal.dlg[0][0], 1); o.cat = c0 === 0 && achCnt('cat') === 1;
+  // 一日救護量：只算同一天、處理好的救護案，逾時與其他案類不算
+  const eg = [2, 7, 16, 22].map((n) => ACH_ALL.find((x) => x.id === 'ems' + n)), sd = S.day, ss = S.stats;
+  S.stats = null;
+  const rec = (k, ok, n) => { for (let i = 0; i < n; i++) statsRecord({ id: 900 + i, k, x: 1, y: 1, t0: S.t, log: [], pm: {} }, ok, 0); };
+  const e = Object.keys(KIND).find((k) => KIND[k].cls === '救護'), hits = () => eg.filter((x) => x.v() >= achMax(x)).length;
+  o.ems = eg.every((x) => x.v() === 0);
+  rec(e, 1, 1); rec(e, 0, 9); rec('mfire', 1, 9); const e1 = hits();
+  rec(e, 1, 6); const e7 = hits(), at7 = eg[0].v();
+  S.day++; rec(e, 1, 15); const e15 = hits();
+  rec(e, 1, 1); const e16 = hits(); rec(e, 1, 6);
+  o.emsDay = [e1, e7, at7, e15, e16, hits()].join() === '0,2,7,2,3,4';
+  S.day = sd; S.stats = ss;
   // 支援到場：警力、國軍真的到了現場才算；訓練關卡不算
   const ts = ['reserve', 'infantry', 'npasog', 'marine', 'swat'], su = (t) => ACH_ALL.find((x) => x.id === 'sup_' + t).v();
   const put = (x) => (S.inc = [x]), old = S.inc;

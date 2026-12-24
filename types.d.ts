@@ -1071,6 +1071,7 @@ interface GameState {
       fail: number;
       fire: number;
       ems: number;
+      emsOk?: number;
       resc: number;
       other: number;
       arrSum: number;

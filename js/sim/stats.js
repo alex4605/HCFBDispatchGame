@@ -179,6 +179,7 @@ function statsRecord(inc, ok, repDelta) {
   if (ok) {
     st.tot.ok++;
     d.ok++;
+    if (ck === 'ems') d.emsOk = (d.emsOk || 0) + 1; // 處理好的救護案（一日救護量成就）
   } else {
     st.tot.fail++;
     d.fail++;
