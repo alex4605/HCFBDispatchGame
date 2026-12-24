@@ -16,9 +16,26 @@ const HOSPV_ROOMS = {
   heavy: [['心導管室', '電腦斷層'], ['手術室', '藥局'], ['加護病房']], // prettier-ignore
   mid: [['電腦斷層', 'X光室', '藥局'], ['手術室', '加護病房']], // prettier-ignore
   midCath: [['心導管室', '電腦斷層', 'X光室'], ['手術室', '加護病房', '藥局']], // prettier-ignore
+  // 另有重度級加護病房的中度級醫院：8 床在一樓放不下，搬到二樓
+  midUp: [['電腦斷層', 'X光室'], ['手術室', '藥局']], // prettier-ignore
+  midCathUp: [['心導管室', '電腦斷層', 'X光室'], ['手術室', '藥局']], // prettier-ignore
   basic: [['X光室', '注射室', '藥局']],
   psych: [['會談室', '活動室', '藥局']],
 };
+
+/** 一列裡面不是平分時的寬度比例 @type {Record<string, Record<string, number>>} */
+const HOSPV_ROOM_K = {
+  midCath: { 手術室: 0.95, 加護病房: 1.25, 藥局: 0.8 },
+  midCathUp: { 手術室: 2 },
+};
+
+/** 用哪一種後排配置 @param {any} E */
+const hospvKind = (E) =>
+  E.tier === 'mid'
+    ? 'mid' + (E.cathCap ? 'Cath' : '') + (E.icuCap > 4 ? 'Up' : '')
+    : HOSPV_ROOMS[E.tier]
+      ? E.tier
+      : 'basic';
 
 /** 配置只跟是哪間醫院與床數有關，算過就留著 @type {Map<string, ReturnType<typeof hospvPlanNew>>} */
 const HOSPV_PLAN = new Map();
@@ -96,19 +113,27 @@ function hospvPlanNew(E) {
   const st = { x: x0 + 0.2 + style.st * pitch, y: rows[0].y - 0.2, w: 6.6, h: 2.6 };
   // 專科空間：一列一到三間，前面各留一條走道
   const last = rows[rows.length - 1],
-    names = (HOSPV_ROOMS[E.tier === 'mid' && E.cathCap ? 'midCath' : E.tier] || HOSPV_ROOMS.basic).map((v) =>
-      style.rev ? v.slice().reverse() : v,
-    ),
+    kind = hospvKind(E),
+    names = HOSPV_ROOMS[kind].map((v) => (style.rev ? v.slice().reverse() : v)),
     roomY = Math.max(last.y + 2.4, last.ay) + 1.5;
   if (style.rev) names.reverse();
-  const rooms = names.flatMap((v, k) =>
-    v.map((n, i) => ({ n, x: x0 + (i * iw) / v.length, y: roomY + k * 7, w: iw / v.length })),
-  );
+  const rooms = names.flatMap((v, k) => {
+    const ws = v.map((n) => (HOSPV_ROOM_K[kind] || {})[n] || 1),
+      sum = ws.reduce((a, b) => a + b, 0);
+    let x = x0;
+    return v.map((n, i) => {
+      const w = (ws[i] / sum) * iw;
+      x += w;
+      return { n, x: x - w, y: roomY + k * 7, w };
+    });
+  });
   const bottom = rooms[rooms.length - 1].y + 5.6;
   return {
     st: style,
     rooms,
+    icuUp: kind.endsWith('Up'), // 加護病房在二樓
     L: {
+      icuUp: kind.endsWith('Up'),
       slots,
       bays,
       hall: { x: x0, y: y0, w: HOSPV_W - 2 * x0, h: bottom - y0 },
@@ -170,6 +195,7 @@ function hospvWay(P) {
   return (/** @type {string} */ loc) => {
     const r = P.rooms.find((/** @type {any} */ x) => x.n === nm[loc]),
       x = r && r.x + r.w * 0.8;
+    if (loc === 'icu' && P.icuUp) return [hospLiftAt(P.L)];
     return r ? [[x, r.y + 3.2], [x, r.y - 0.7], [P.L.ex, r.y - 0.7]] : null; // prettier-ignore
   };
 }
@@ -228,7 +254,11 @@ function hospViewHTML(hi) {
     cell('院內交接', U.here.length) +
     (E.orCap
       ? cell('手術室', E.or + ' / ' + E.orCap, E.or > E.orCap ? '已加開' : E.or ? '手術中' : '待命') +
-        cell('加護病房', E.icu + ' / ' + E.icuCap, E.cathCap ? '心導管室 ' + E.cath + ' / ' + E.cathCap : '')
+        cell(
+          hospvPlan(E).icuUp ? '加護病房（二樓）' : '加護病房',
+          E.icu + ' / ' + E.icuCap,
+          E.cathCap ? '心導管室 ' + E.cath + ' / ' + E.cathCap : '',
+        )
       : '') +
     (dc ? cell('Doctor Car', ['', '待命中', '出勤中', '出動中'][dc], dc === 1 ? '醫師、護理師各一' : '') : '') +
     '</div>';
