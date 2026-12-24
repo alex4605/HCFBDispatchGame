@@ -2062,10 +2062,19 @@ declare function legacyActs(): {
   morale: number;
   term: number;
 };
-declare function legacyBack(): boolean;
 declare function legacyRescue(): boolean;
 declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string; mallAt: number; mallChk: number; mallDay: number; mallLost: boolean };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
+/** 台詞的出現條件與挑選（src/ui/lines.ts） */
+type TextCond = import('./src/ui/lines').LineCond;
+type LineCtx = import('./src/ui/lines').LineCtx;
+type TextLine = import('./src/ui/lines').Line<string>;
+declare function lineAll(ls: readonly TextLine[]): string[];
+declare function lineDays(c: TextCond, days: Readonly<Record<number, string>>): TextLine[];
+declare function lineCtx(day?: number): LineCtx;
+declare function lineFirst(ls: readonly TextLine[], x?: LineCtx): string | undefined;
+declare function lineSince(x: LineCtx, d: number, n: number): boolean;
+declare function lineGroup(c: TextCond, ls: readonly TextLine[]): TextLine[];
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{
   k: string;

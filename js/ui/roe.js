@@ -79,22 +79,22 @@ const ROE_PRESETS = [
 function roeOldEra() {
   return legacyShift() < 0.7;
 }
+/** 搶救科長怎麼說這套規則：標準版、玩家改過的版本（局裡還在談老局長時才提老局長） @type {TextLine[]} */
+const ROE_SAY_STD = [
+  { mode: 'rescue', t: '「這套是各隊的做法湊起來的，一直沒有人能拍板。您要改，現在有人可以簽了。」' },
+  { mode: 'cont', shift: [0, 0.7], t: '「還是老局長那套，您以前也是照這個帶隊的。要改的話，現在您說了算。」' },
+  { mode: 'new', shift: [0, 0.7], t: '「這套是老局長幾十年火場經驗訂下來的，全局用到現在。」' },
+];
+/** @type {TextLine[]} */
+const ROE_SAY_OWN = [
+  { mode: 'rescue', t: '「終於有一套是有人簽過名的。大家照做就好，不用再各自猜。」' },
+  { shift: [0, 0.7], t: '「改了老局長那套，學長們會念幾句。照做就好，念是一定會念的。」' },
+];
 function roeLoreNote(pre) {
-  const old = roeOldEra();
   // 介面只寫現況；這套規則的來歷由搶救科長口述，局裡還在談老局長時才說
   const t = pre === 'std' ? '目前使用局裡的標準作戰規則。' : '目前是您調整過的作戰規則，「恢復標準預設」可以改回來。';
-  const say = legacyRescue()
-    ? pre === 'std'
-      ? '搶救科長：「這套是各隊的做法湊起來的，一直沒有人能拍板。您要改，現在有人可以簽了。」'
-      : '搶救科長：「終於有一套是有人簽過名的。大家照做就好，不用再各自猜。」'
-    : !old
-      ? ''
-      : pre === 'std'
-        ? legacyBack()
-          ? '搶救科長：「還是老局長那套，您以前也是照這個帶隊的。要改的話，現在您說了算。」'
-          : '搶救科長：「這套是老局長幾十年火場經驗訂下來的，全局用到現在。」'
-        : '搶救科長：「改了老局長那套，學長們會念幾句。照做就好，念是一定會念的。」';
-  return '<div class="sub roelore">📜 ' + t + (say ? '<br>' + say : '') + '</div>';
+  const say = lineFirst(pre === 'std' ? ROE_SAY_STD : ROE_SAY_OWN);
+  return '<div class="sub roelore">📜 ' + t + (say ? '<br>搶救科長：' + say : '') + '</div>';
 }
 function roeLoreQuote(q) {
   return roeOldEra() ? '<div class="sub roelore">' + q + '——老局長</div>' : '';

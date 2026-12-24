@@ -361,6 +361,8 @@ export interface OpGameStateLike {
   term?: { n?: number; yr?: number };
   /** 開局模式：new 新任、cont 續任、rescue 臨危受命（見 js/ui/title.js） */
   mode?: string;
+  /** 局長的體質（docs/PLAN-traits.md）；沒有體質時省略 */
+  trait?: string;
   visit?: { tot?: number; meal?: Record<number, number> };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
   fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };

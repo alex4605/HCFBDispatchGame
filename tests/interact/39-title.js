@@ -329,9 +329,9 @@ const mall = createAppSandbox({ seed: 5 }).run(`(() => {
   // 交給現場：到齊秒數決定；逾時一定來不及；親自指揮看實際救援
   const end = (f) => { S.mall.res = null; S.mall.arr = 0; inc.tac = null; const ok = f(); mallClose(inc, ok === undefined ? 1 : ok); return S.mall.res.lost; };
   o.ok = end(() => { S.mall.arr = mallLimit(); }) === 0;
-  const good = secLoreOfDay(S.day), gc = mallCcSay(), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  const good = secLoreOfDay(S.day), gc = lineFirst(CC_SAY_LINES), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
   o.late = end(() => { S.mall.arr = mallLimit() + 1; }) === 1 && end(() => {}) === 1 && end(() => { S.mall.arr = 10; return 0; }) === 1;
-  const bad = secLoreOfDay(S.day), bc = mallCcSay(), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  const bad = secLoreOfDay(S.day), bc = lineFirst(CC_SAY_LINES), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
   o.say = good !== bad && gc !== bc && good.includes('都出來了') && gv === 1 && bv === 0;
   const B = (l) => /** @type {any} */ ({ lost: l, cells: [] });
   o.played = end(() => { S.mall.arr = 999; inc.tac = B(0); }) === 0 && end(() => { S.mall.arr = 10; inc.tac = B(2); }) === 1;
@@ -355,4 +355,34 @@ check(
   '129. 第 30 天的老商場火警：預兆、複查、深夜起火、結果看準備與實際救援；專屬成就；其他模式沒有這場火',
   Object.values(mall).every((v) => v === true),
   mall,
+);
+
+const ln = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, r0 = JSON.stringify(S.rng ?? null), ok = (c) => lineFirst([{ ...c, t: 'y' }]) === 'y';
+  termEnsure(); S.day = 10; S.term.n = 1; S.cc.disp = 2; delete S.mode;
+  o.any = ok({});
+  // 沒有模式的舊存檔當作新任；沒有體質的存檔不會出現體質的台詞
+  o.mode = ok({ mode: 'new' }) && !ok({ mode: 'cont' }) && ok({ mode: ['new', 'cont'] }) && (S.mode = 'cont', ok({ mode: 'cont' }) && !ok({ mode: 'new' }));
+  o.trait = !ok({ trait: 'murphy' }) && (S.trait = 'murphy', ok({ trait: 'murphy' }) && ok({ trait: ['hero', 'murphy'] }) && !ok({ trait: 'hero' }));
+  // 範圍含下限、不含上限；單一數字是剛好等於
+  o.day = ok({ day: 10 }) && !ok({ day: 9 }) && ok({ day: [10] }) && !ok({ day: [1, 10] }) && ok({ day: [10, 11] }) && !ok({ day: [11] });
+  o.act = ok({ act: { disp: [2] } }) && !ok({ act: { disp: [3] } }) && ok({ act: { cert: false } }) && !ok({ act: { cert: true } }) && !ok({ act: { disp: 2, cert: true } });
+  const sh = legacyShift();
+  o.shift = ok({ shift: [sh] }) && !ok({ shift: [0, sh] });
+  o.on = ok({ on: (x) => x.day === 10 && x.a.disp === 2 }) && !ok({ on: () => false });
+  // 淡出與浮現的話題：同一天只會有一種，結果固定
+  const era = (d) => (S.day = d, [ok({ old: 'k' }), ok({ now: 'k' })]);
+  const E = []; for (let d = 1; d < 80; d++) { const a = era(d); E.push(a[0] !== a[1] && String(era(d)) === String(a) ? a[1] : null); }
+  o.era = !E.includes(null) && E.includes(true) && E.includes(false);
+  S.day = 10;
+  const L = [{ day: 9, t: 'a' }, { t: (x) => 'b' + x.day }, { t: 'c' }];
+  o.pick = lineFirst(L) === 'b10' && lineAll(L).join() === 'b10,c' && lineFirst([L[0]]) === undefined;
+  o.group = lineAll(lineGroup({ mode: 'rescue' }, [{ t: 'a' }, { mode: 'cont', t: 'b' }])).join() === 'b' && lineAll(lineDays({ mode: 'cont' }, { 9: 'p', 10: 'q' })).join() === 'q';
+  o.pure = JSON.stringify(S.rng ?? null) === r0;
+  return o;
+})()`);
+check(
+  '130. 台詞的出現條件：模式、體質、天數、作為與交接漣漪；挑選結果固定，不消耗模擬亂數',
+  Object.values(ln).every((v) => v === true),
+  ln,
 );

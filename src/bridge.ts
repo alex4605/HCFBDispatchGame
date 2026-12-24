@@ -130,7 +130,8 @@ import {
   registerOpinionHost,
 } from './opinion';
 import { opLoreComment, opLoreNews } from './opinion/lore';
-import { legacyActs, legacyBack, legacyRescue, legacyShift, rescueActs } from './ui/legacy';
+import { legacyActs, legacyRescue, legacyShift, rescueActs } from './ui/legacy';
+import { lineAll, lineCtx, lineDays, lineFirst, lineGroup, lineSince } from './ui/lines';
 import { mailHeader, mailLetters } from './ui/mailbox';
 
 /** 橋接至全域的唯讀常數／函式對照表（與 eslint.config.mjs 同步） */
@@ -301,10 +302,15 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opLoreNews,
   opLoreComment,
   legacyActs,
-  legacyBack,
   legacyRescue,
   rescueActs,
   legacyShift,
+  lineAll,
+  lineCtx,
+  lineDays,
+  lineFirst,
+  lineGroup,
+  lineSince,
   mailLetters,
   mailHeader,
   opinionStatusLevel,
