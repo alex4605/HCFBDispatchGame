@@ -40,12 +40,12 @@ const ACH_LIST = [
   {
     g: '勤務',
     l: [
-      { id: 'first', n: '這裡是 119', d: '完成第一件案件', m: 1, v: () => S.solved },
+      { id: 'first', n: '請問需要消防車還是救護車', d: '完成第一件案件', m: 1, v: () => S.solved },
       { id: 'c100', n: '百件勤務', d: '單局結案 100 件', m: 100, v: () => S.solved },
       { id: 'c500', n: '鈴響不停', d: '單局結案 500 件', m: 500, v: () => S.solved },
       { id: 'week', n: '零逾時的一週', d: '連續 7 天沒有案件逾時', m: 7, v: achCleanDays },
-      { id: 'rosc', n: '心跳回來了', d: '救回 1 名到院前心肺停止患者', m: 1, v: () => achCnt('rosc') },
-      { id: 'rosc10', n: '十次重逢', d: '累計救回 10 名到院前心肺停止患者', m: 10, v: () => achCnt('rosc') },
+      { id: 'rosc', n: '第一件 ROSC', d: '1 名到院前心肺停止患者恢復心跳、存活到院', m: 1, v: () => achCnt('rosc') },
+      { id: 'rosc10', n: 'CPC=1', d: '累計救回 10 名到院前心肺停止患者', m: 10, v: () => achCnt('rosc') },
       { id: 'prank', n: '119 不是玩具', d: '把惡作劇報案人移送警方', m: 1, v: () => achCnt('prank') },
     ],
   },
