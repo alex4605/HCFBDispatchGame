@@ -54,19 +54,19 @@ const ACH_LIST = [
     l: [
       {
         id: 'tr3',
-        n: '取得指揮資格',
+        n: '老傳統',
         d: '通過訓練中心前三關',
         m: 3,
         v: () => TRAIN.pass.slice(0, 3).filter(Boolean).length,
       },
       {
         id: 'trall',
-        n: '教官也服氣',
+        n: '超越傳統',
         d: '通過訓練中心所有關卡',
         m: () => TRAIN.pass.length,
         v: () => TRAIN.pass.filter(Boolean).length,
       },
-      { id: 'tac1', n: '站上指揮站', d: '進入戰術畫面完成一件案件', m: 1, v: () => achCnt('tac') },
+      { id: 'tac1', n: '那個穿紅色消防衣帽鞋的人', d: '進入戰術畫面完成一件案件', m: 1, v: () => achCnt('tac') },
       { id: 'tacs', n: '教科書等級', d: '進入戰術畫面，結案評等拿到 S', m: 1, v: () => achCnt('tacS') },
       { id: 'tacs10', n: '十本教科書', d: '累計 10 件拿到 S', m: 10, v: () => achCnt('tacS') },
       { id: 'mayday', n: '一個都不能少', d: '發生 MAYDAY 的火場，全員平安歸隊', m: 1, v: () => achCnt('mayday') },
