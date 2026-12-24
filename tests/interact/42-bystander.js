@@ -219,3 +219,22 @@ check(
   deck.on && deck.miss === 0 && deck.cut && deck.free && deck.off && deck.lamps,
   deck,
 );
+
+const back = createAppSandbox({ seed: 6 }).run(`(() => {
+  const o = {}, u = S.units.find((v) => v.code === '11' && v.st === 'idle'), st = SPOT[u.si].x;
+  const go = (x, y, st0) => { u.st = st0; u.inc = null; u.path = []; u.oosT = 0; u.oosAfter = 60; u.x = x; u.y = y; };
+  // 現場就在分隊門口：歸隊當下就報停，不會變成待命、拖到下一趟
+  go(st[0], st[1], 'work'); home(u);
+  o.gate = u.st === 'oos' && u.oosT === 60 && !u.oosAfter;
+  go(st[0], st[1], 'back'); unitArrived(u, false);
+  o.still = u.st === 'oos' && !u.oosAfter;
+  const n = SPOT[(u.si + 1) % S.nst].x;
+  go(n[0], n[1], 'work'); home(u);
+  o.drive = u.st === 'back' && u.oosAfter === 60;
+  for (let i = 0; i < 6000 && u.st === 'back'; i++) step(0.25);
+  o.far = u.st === 'oos' && !u.oosAfter;
+  // 沒有人受傷就照常待命
+  go(st[0], st[1], 'work'); u.oosAfter = 0; home(u); o.ok = u.st === 'idle';
+  return o;
+})()`);
+check('153. 隊員受傷或殉職後，不論現場遠近，車輛歸隊都會報停', Object.values(back).every(Boolean), back);

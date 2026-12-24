@@ -1,15 +1,47 @@
-// 小組每幀更新：移動與門控、每幀主流程、氣瓶補給與屋外任務
+// 小組每幀移動：整裝與接水線、前方危險檢查、門控脈衝與天花板掃射（上鎖的門在 tac-squad-lock.js、進入空間在 tac-squad-enter.js）
 'use strict';
 
-// 小組移動、開門、破門、門控脈衝與天花板掃射；回傳 true 表示本幀仍在移動／整裝／門控中
+/** 停在原地 */
+function tacMoveHold(q) {
+  q.nf = q.f;
+  q.nc = q.c;
+  return true;
+}
+/** 前方不能去：室內撤出、屋外待命 */
+function tacMoveAbort(q, inside) {
+  q.prev = null;
+  q.task = inside ? 'exit' : 'idle';
+  q.tf = -1;
+  q.tc = 0;
+  return tacMoveHold(q);
+}
+/** 小組移動、開門、破門、門控脈衝與天花板掃射；回傳 true 表示本幀仍在移動／整裝／門控中 */
 function tacSquadMove(inc, B, q, inside, dt, eff) {
+  if (tacMovePrep(inc, B, q, inside, dt)) return true;
+  const ns = tacNext(B, q);
+  if (tacMoveStop(inc, B, q, ns, inside, dt, eff)) return true;
+  if (!ns) return false;
+  q.nf = ns[0];
+  q.nc = ns[1];
+  const M = tacMoveDoor(B, q, ns);
+  if (M.lockE || M.lockD) {
+    const r = tacMoveLock(inc, B, q, M, dt);
+    if (r !== null) return r;
+  }
+  q.knk = 0;
+  if (tacMoveDctrl(inc, B, q, M, dt)) return true;
+  q.frc = 0;
+  q.mt += dt;
+  if (q.mt >= tacStepTime(B, q, ns)) tacMoveEnter(inc, B, q, M);
+  return true;
+}
+/** 出發前：停車整裝、接水線、屋外移車或繞到入口那側；回傳 true 表示還沒好 */
+function tacMovePrep(inc, B, q, inside, dt) {
   // 停車整裝（畫面外的車另加步行時間）完成前，屋外小組可以先下令，但還不會出發
   if (!inside && !tacReady(q)) {
     q._wasDress = 1;
-    q.nf = q.f;
-    q.nc = q.c;
     q.mt = 0;
-    return true;
+    return tacMoveHold(q);
   }
   if (q._wasDress && !q.passSfx) {
     q.passSfx = 1;
@@ -29,11 +61,12 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (!q.hl && !q.down && tacHandLine(B, q) && tacHoseGet(inc, B, q, inside, dt)) return true;
   // 移動：屋外先移車或繞到入口那側，再進出建物
   if (!inside && tacOutStep(inc, B, q, dt)) {
-    q.nf = q.f;
-    q.nc = q.c;
-    return true;
+    return tacMoveHold(q);
   }
-  const ns = tacNext(B, q);
+  return false;
+}
+/** 前方或原地的狀況讓小組不能前進（高溫、煙熱、等水、接面罩）；回傳 true 表示停下 */
+function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
   // 引導可行動民眾：前方若突然成為高溫區，禁止帶民眾進入並等待改道／降溫／架梯
   if (ns && ns[0] >= 0 && q.escort && q.carry > 0 && tacEscortHot(B, tacCel(B, ns[0], ns[1]))) {
     q.mt = 0;
@@ -70,19 +103,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
         '出現煙熱或危害，義消（一般）停止前進' +
         (inside ? '並撤出。' : '，退回屋外待命。'),
     );
-    q.prev = null;
-    if (inside) {
-      q.task = 'exit';
-      q.tf = -1;
-      q.tc = 0;
-    } else {
-      q.task = 'idle';
-      q.tf = -1;
-      q.tc = 0;
-    }
-    q.nf = q.f;
-    q.nc = q.c;
-    return true;
+    return tacMoveAbort(q, inside);
   }
   // 手上有水線但還沒充水（剛接手、等供水）：在原地等水，不貿然撤出
   if (
@@ -96,9 +117,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     tacHx(B, tacCel(B, ns[0], ns[1])) > tacHotLim(q) &&
     (q.f < 0 || tacHx(B, tacCel(B, q.f, q.c)) <= tacHotLim(q))
   ) {
-    q.nf = q.f;
-    q.nc = q.c;
-    return true;
+    return tacMoveHold(q);
   }
   // 前方空間超過耐熱上限、又沒有水線掩護：停止前進（室內撤出、屋外放棄進入）
   if (
@@ -127,19 +146,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
         '，無法前進' +
         (inside ? '，撤出。' : '，屋外待命。'),
     );
-    q.prev = null;
-    if (inside) {
-      q.task = 'exit';
-      q.tf = -1;
-      q.tc = 0;
-    } else {
-      q.task = 'idle';
-      q.tf = -1;
-      q.tc = 0;
-    }
-    q.nf = q.f;
-    q.nc = q.c;
-    return true;
+    return tacMoveAbort(q, inside);
   }
   // 接上肺力閥：在安全區邊界（燃燒門外、高樓起火層的直下層）停下來戴面罩、接肺力閥（預設 3 秒，輕量化肺力閥縮短）
   const gsM = hqGearStats();
@@ -154,219 +161,14 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
     if (tacHiR(B) && q.f >= 0) radio(inc, q.cs, '於' + tacFlr(B, q.f) + '安全區接上肺力閥，進入作業區。');
     return true;
   }
-  if (!ns) return false;
-  q.nf = ns[0];
-  q.nc = ns[1];
-  const roe = tacRoe(B);
-  const lockE = q.f < 0 && ns[0] >= 0 && q.ent && q.ent.lock ? q.ent : null;
-  const lockDk = q.f >= 0 && ns[0] === q.f ? tacDK(B, q.f, q.c, ns[1]) : null;
-  const lockD = !!(lockDk && B.lk.has(lockDk));
-  const farCel = ns[0] >= 0 ? tacCel(B, ns[0], ns[1]) : null;
-  const hotHandle = !!(
-    roe.hotAutoDctrl &&
-    farCel &&
-    q.task !== 'exit' &&
-    q.ty !== 'robot' &&
-    q.sk !== 'vol' &&
-    (farCel.h >= 0.2 || (farCel.gh || 0) >= 0.3)
-  );
-  if (lockE || lockD) {
-    if (lockE) lockE.known = 1;
-    else (B.lkK || (B.lkK = new Set())).add(lockDk);
-    // CIT 反鎖房門：執行言語降階時停在門外隔門勸導（不直接破門）；救護組無破門器材遇鎖亦停門外提示
-    if (lockD && B.psych && B.psych.doorLocked && (q.ty === 'ems' || q.task === 'deesc')) {
-      q.frc = 0;
-      q.knk = 0;
-      q.mt = 0;
-      q.nf = q.f;
-      q.nc = q.c;
-      if (q.task === 'deesc') {
-        q.tf = q.f;
-        q.tc = q.c;
-        return false;
-      }
-      if (!q._lkWarn || S.t - q._lkWarn > 10) {
-        q._lkWarn = S.t;
-        radio(
-          inc,
-          q.cs,
-          tacNm(B, q.f, ns[1]) +
-            '房門反鎖！救護組無破門器材，請於門外執行「言語降階」隔門勸導開門，或派救助／幫浦組執行「破壞進入」。',
-        );
-      }
-      q.task = 'idle';
-      q.tf = q.f;
-      q.tc = q.c;
-      return true;
-    }
-    // 遇室內房門上鎖策略（明確下達破壞進入／門控進入、撤出、RIT 救援或機器人時直接破門，不因待機或敲門卡住）
-    const lkPol =
-      lockD && q.task !== 'force' && q.task !== 'dctrl' && q.task !== 'exit' && q.task !== 'ritgo' && q.ty !== 'robot'
-        ? roe.doorLock || 'lock'
-        : 'lock';
-    if (lkPol === 'hold') {
-      radio(inc, q.cs, tacNm(B, q.f, ns[1]) + '房門上鎖，依 ROE 待機回報，請指揮官指示破壞進入或變更門鎖策略。');
-      q.frc = 0;
-      q.knk = 0;
-      q.mt = 0;
-      q.task = 'idle';
-      q.tf = -1;
-      q.tc = 0;
-      q.nf = q.f;
-      q.nc = q.c;
-      return true;
-    }
-    if (lkPol === 'knock') {
-      if (!q.knk) radio(inc, q.cs, tacNm(B, q.f, ns[1]) + '房門上鎖，敲門呼叫確認屋內是否有人應門。');
-      q.knk = (q.knk || 0) + dt;
-      q.mt = 0;
-      q.frc = 0;
-      if (q.knk < 2.2) return true;
-      q.knk = 0;
-      const mobCiv =
-        B.civs &&
-        B.civs.find(
-          (cv) => cv.f === q.f && cv.c === ns[1] && cv.state !== 'dead' && cv.state !== 'rescued' && cv.hp > 0.25,
-        );
-      const awakeVic =
-        farCel && farCel.vic > 0 && !farCel.bedv && (farCel.vh || 1) > 0.55 && farCel.h < 0.2 && farCel.s < 0.6;
-      if (mobCiv || awakeVic) {
-        B.lk.delete(lockDk);
-        B.cd.delete(lockDk);
-        if (mobCiv) mobCiv.revealed = 1;
-        radio(inc, q.cs, tacNm(B, q.f, ns[1]) + '敲門呼叫有效！屋內民眾由內解鎖開門。');
-      } else {
-        radio(inc, q.cs, tacNm(B, q.f, ns[1]) + '敲門呼叫無人應門，原地待機回報（可下令破壞進入或調整 ROE）。');
-        q.task = 'idle';
-        q.tf = -1;
-        q.tc = 0;
-        q.nf = q.f;
-        q.nc = q.c;
-        return true;
-      }
-    } else {
-      // 破門救援／異味破門：住宅戶門依規定會同警方到場才破門；受困者生命徵象惡化（緊急避難）或久候逾時才先行破門
-      if (lockD && B.sc && (B.sc.k === 'forced' || B.sc.k === 'odor') && !B.witOK && q.ty !== 'robot') {
-        if (inc.pol >= POL_ST.here) {
-          B.witOK = 1;
-          radio(inc, q.cs, '警方已到場會同，' + tacNm(B, q.f, ns[1]) + '戶門開始破壞進入。');
-          tacEvt(inc, B, 'milestone', '警方會同破門');
-        } else {
-          const urgent = B.cells.some((x) => x.vic > 0 && x.vh < 0.45);
-          B.witW = (B.witW || 0) + dt;
-          if (urgent || B.witW > 90) {
-            B.witOK = 1;
-            B.noWit = 1;
-            radio(
-              inc,
-              q.cs,
-              (urgent ? '屋內受困者生命危急，依緊急避難' : '久候警方未到，') +
-                '先行破壞' +
-                tacNm(B, q.f, ns[1]) +
-                '戶門進入，事後補請警方會同紀錄。',
-            );
-            tacEvt(inc, B, 'warn', '未會同警方先行破門');
-          } else {
-            if (inc.pol === POL_ST.none) callPol(inc);
-            if (!B._witMsg || S.t - B._witMsg > 25) {
-              B._witMsg = S.t;
-              radio(
-                inc,
-                q.cs,
-                tacNm(B, q.f, ns[1]) +
-                  '戶門反鎖，依規定會同警方破門，門外待命持續呼叫（警方' +
-                  (inc.pol === POL_ST.going ? ' ' + tacRS(inc.polT) + '到場）。' : '轉報中）。'),
-              );
-            }
-            q.frc = 0;
-            q.mt = 0;
-            q.nf = q.f;
-            q.nc = q.c;
-            return true;
-          }
-        }
-      }
-      const isPanel = lockD && lkPol === 'panel';
-      const effMode = hotHandle ? 'dctrl' : isPanel ? 'panel' : tacEntryMode(B, q);
-      const toolSpd =
-        (q.vcfg ? (lockE ? q.vcfg.sawMult : q.vcfg.breakMult) : 1) *
-        (q.ty === 'robot' && q.vcfg && q.vcfg.roboFront ? 1.35 : 1) *
-        (gsM && q.ty === 'resc' ? gsM.rescue.workMult : 1);
-      const need =
-        ((q.ty === 'resc' ? 4 : q.ty === 'robot' ? 6 : 9) / (q.usar ? 1.6 : 1) / toolSpd) *
-        (effMode === 'dctrl' ? 1.5 : 1) *
-        (lockD ? tacDoorHard(B, lockDk) * (isPanel ? tacDoorPanelMult(B, lockDk) : 1) : 1);
-      if (!q.frc && !B.sq.some((y) => y !== q && y.frc > 0 && y.nf === ns[0] && y.nc === ns[1])) {
-        const lockNm = lockE
-          ? lockE.gate
-            ? TAC_SDN[lockE.side] + '側' + (lockE.gateNm || '圍籬閘門') + '上鎖'
-            : TAC_SDN[lockE.side] + '側' + (lockE.shop ? '店面' : lockE.ramp ? '車道' : '入口') + '鐵捲門上鎖'
-          : tacNm(B, q.f, ns[1]) + '房門上鎖';
-        const actMsg =
-          lockE && lockE.gate ? '，剪鎖／破門開通中。' : isPanel ? '，破壞門板搶入中。' : '，破壞門鎖進入中。';
-        radio(inc, q.cs, lockNm + actMsg);
-        // 鐵捲門以圓盤切割機切開；閘門剪鎖（鐵撬／破壞剪）
-        if (lockE) tacSfx(B, lockE.gate ? 'forceD' : 'saw');
-      }
-      q.frc = (q.frc || 0) + dt;
-      q.frN = need; // 進度條用同一個所需時間（鐵門、門控較久）
-      q.mt = 0;
-      if (q.frc >= need) {
-        q.frc = 0;
-        const isOutGate = !!(lockE && (lockE.gate || B.out));
-        const holdDctrl =
-          !isOutGate &&
-          effMode === 'dctrl' &&
-          !isPanel &&
-          q.ty !== 'robot' &&
-          q.sk !== 'vol' &&
-          !q.sdb &&
-          !q.tcert &&
-          farCel &&
-          (farCel.h > 0.2 || farCel.s > 0.5 || (farCel.gh || 0) > 0.35);
-        if (lockE) {
-          lockE.lock = 0;
-          if (holdDctrl) {
-            radio(inc, q.cs, TAC_SDN[lockE.side] + '側入口解鎖完成，保持關閉準備門控脈衝降溫。');
-          } else {
-            lockE.open = 1;
-            radio(
-              inc,
-              q.cs,
-              TAC_SDN[lockE.side] +
-                '側' +
-                (lockE.gate
-                  ? (lockE.gateNm || '圍籬閘門') + '剪鎖破開完成，場區開放進入。'
-                  : '入口' + (effMode === 'dctrl' ? '破壞完成，門控開門。' : '破壞完成。')),
-            );
-            if (!isOutGate) tacDoorIn(inc, B, q, farCel, effMode);
-          }
-        } else {
-          B.lk.delete(lockDk);
-          tacDoorBrk(B, lockDk, isPanel);
-          if (holdDctrl) {
-            radio(inc, q.cs, tacNm(B, q.f, ns[1]) + '門鎖破壞完成，保持關門準備門控脈衝降溫。');
-          } else {
-            B.cd.delete(lockDk);
-            radio(
-              inc,
-              q.cs,
-              tacNm(B, q.f, ns[1]) +
-                (isPanel
-                  ? '門板破開完成，進入。'
-                  : effMode === 'dctrl'
-                    ? '門鎖破壞完成，門控開門。'
-                    : '門鎖破壞完成。'),
-            );
-            tacDoorIn(inc, B, q, farCel, effMode);
-            tacPsychOnDoorBreak(inc, B, lockDk, q);
-          }
-        }
-      }
-      return true;
-    }
-  }
-  q.knk = 0;
+  return false;
+}
+/**
+ * 門控進入：門把發燙、煙層極低且有爆燃或閃燃前兆時（門開著也一樣，只要門還在）先關門控門降溫；
+ * 沒有門的開口先帶水線掃射天花板。回傳 true 表示還在作業
+ */
+function tacMoveDctrl(inc, B, q, M, dt) {
+  const { ns, farCel, hotHandle } = M;
   // 門控進入／門把發燙自動門控／煙層極低且有爆燃或閃燃前兆（即便門是開的，只要門還在仍先關門控門降溫至無風險）
   const cdk = q.f >= 0 && ns[0] === q.f ? tacDK(B, q.f, q.c, ns[1]) : null;
   const hasIntDoor = !!(cdk && tacHasDoor(B, q.f, q.c, ns[1]));
@@ -432,135 +234,5 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   // 沒有門的室內開口（無牆開口、門已燒毀／熔毀／拆除／門板破開）：入室前帶水線先掃射天花板把掉落物掃下來
   if (cdk && !hasIntDoor && farCel && tacCeilSweep(inc, B, q, farCel, cdk, dt, { f: q.f, a: q.c, b: ns[1] }))
     return true;
-  q.frc = 0;
-  q.mt += dt;
-  if (q.mt >= tacStepTime(B, q, ns)) {
-    q.mt = 0;
-    const pc = q.c,
-      pf = q.f,
-      dpDoneK = q.dpDone;
-    q.dpDone = null;
-    q.cSwpDone = null;
-    if (q.f >= 0 && ns[0] > q.f && rng() < 0.3) {
-      const curC = tacCel(B, q.f, q.c);
-      const stSmk = !tacNoFire(B) && ((curC && curC.s > 0.12) || (farCel && farCel.s > 0.12));
-      tacSay(q, stSmk ? 'stairSmoke' : 'stair', B);
-    }
-    if (pf === B.F - 1 && ns[0] === B.F && !B.roof) {
-      B.roof = 1;
-      radio(inc, q.cs, '開啟頂樓屋頂出入口，登上屋頂分區。');
-    }
-    if (q.f < 0 && ns[0] >= 0 && q.ent) {
-      if (!q.ent.open && !q.ent.isLad) {
-        q.ent.open = 1;
-        if (!B.out && !q.ent.free && !q.ent.gate)
-          tacDoorIn(inc, B, q, farCel, hotHandle || dpDoneK === 'E' + q.ent.side ? 'dctrl' : tacEntryMode(B, q));
-      }
-      B.eo[q.ent.side] = S.t;
-      q.inEnt = q.ent;
-      q.inT = S.t;
-      tacOnce(
-        inc,
-        B,
-        'entry',
-        (B.out ? '首組進場：' : '首組入室：') +
-          q.cs +
-          '（' +
-          TAC_SDN[q.ent.side] +
-          '側' +
-          (q.ent.isLad ? '架梯窗口' : q.ent.gate ? q.ent.gateNm || '閘門' : q.ent.free ? '開放邊界' : '入口') +
-          '）',
-      );
-      // 已知有受困者時入室救人屬「2 進 2 出」的救人例外，不記缺失
-      // 不必背空氣呼吸器、也沒有瓦礫的現場（精神急症、開門等），以及戶外的車輛、草地火警沒有「入室」，不需要 RIT
-      if (
-        ((tacNeedSCBA(B) && (!B.out || !!B.chem || !!(B.sc && B.sc.k === 'pit'))) || B.cells.some((x) => x.rub)) &&
-        !B.sq.some((y) => y.task === 'rit' || y.task === 'ritgo') &&
-        !B.viol.noRit &&
-        !B.cells.some((x) => x.vic > 0 && (x.rep || x.rub || x.srch >= 1))
-      ) {
-        B.viol.noRit = 1;
-        tacEvt(inc, B, 'warn', '未編成 RIT 即入室（' + q.cs + '）');
-      }
-      // 初期搶救時間緊迫：指揮車未到、或到場後 2 分鐘內、或安全官正在設置管制板時入室，不記缺失
-      if (
-        B.played &&
-        !tacAcc(B) &&
-        !B.viol.noAcc &&
-        !B.role.safety &&
-        S.t - B.t0 > 120 &&
-        onScene(inc).some((u) => (u.code === '41' || u.code === '指') && u.st === 'work')
-      ) {
-        B.viol.noAcc = 1;
-        tacEvt(inc, B, 'warn', '未設人員管制板即入室（' + q.cs + '）');
-      }
-    }
-    const dk = q.f >= 0 && q.f < B.F ? tacDK(B, q.f, pc, ns[1]) : null,
-      fdd = dk !== null && ns[0] === q.f && B.fd.get(dk);
-    if (fdd) tacFDPass(inc, B, q, dk, fdd);
-    else if (dk !== null && ns[0] === q.f && !tacOpn(B, pc, ns[1], q.f)) {
-      const wasShut = B.cd.has(dk);
-      if (wasShut) {
-        B.cd.delete(dk);
-        tacSfx(B, 'doorOpen');
-        if (q.task !== 'exit') tacDoorIn(inc, B, q, farCel, hotHandle || dpDoneK === dk ? 'dctrl' : tacEntryMode(B, q));
-      }
-      if (roe.doorPass === 'close' && !tacDGone(B, dk) && !(B.dm && B.dm.get(dk) && B.dm.get(dk).panel)) {
-        if (!q.line) {
-          B.cd.add(dk);
-          if (B.hoseDoor) B.hoseDoor.delete(dk);
-          if (wasShut && q.task !== 'exit' && !(B._dcSay && B._dcSay.has(dk))) {
-            (B._dcSay || (B._dcSay = new Set())).add(dk);
-            radio(inc, q.cs, '進入' + tacNm(B, q.f, ns[1]) + '並隨手關門，維持火煙侷限。');
-          }
-        } else {
-          (B.hoseDoor || (B.hoseDoor = new Set())).add(dk);
-          if (wasShut && q.task !== 'exit')
-            radio(inc, q.cs, '帶水線進入' + tacNm(B, q.f, ns[1]) + '（水線卡門，門扇無法完全閉合）。');
-        }
-      } else if (wasShut && q.task !== 'exit')
-        radio(inc, q.cs, '打開' + tacNm(B, q.f, ns[1]) + '的門通過並保持開啟，侷限解除。');
-    }
-    // 無門開口且未先掃射天花板：燒損／高溫空間上方掉落物可能砸傷入室人員
-    if (
-      dk !== null &&
-      ns[0] === pf &&
-      !tacHasDoor(B, pf, pc, ns[1]) &&
-      farCel &&
-      !farCel.cSwp &&
-      !tacOpenAir(B, farCel) &&
-      q.ty !== 'robot' &&
-      q.task !== 'exit'
-    ) {
-      const risk = (farCel.char || 0) >= 0.2 || farCel.h >= 0.35 || (B.dmg || 0) >= 0.4 || !!farCel.rub;
-      if (risk && rng() < 0.28) {
-        farCel.cSwp = 1;
-        farCel.cSwpT = S.t;
-        q.hp = Math.max(0.2, q.hp - 0.12 * tacHelmetDmgMult(q));
-        radio(
-          inc,
-          q.cs,
-          '注意！' + tacNm(B, farCel.f, farCel.c) + '上方燒損天花板掉落物砸中人員（未先水線掃射天花板）！',
-        );
-        if (q.hp < 0.3) tacDown(inc, B, q, '遭天花板掉落物砸傷');
-      }
-    }
-    q.f = ns[0];
-    q.c = ns[1];
-    // 記錄帶水線推進軌跡供「沿水帶撤退」使用
-    if (q.f >= 0 && q.line) {
-      const tr = q.hoseTrail || (q.hoseTrail = []),
-        ix = tr.findIndex((p) => p[0] === q.f && p[1] === q.c);
-      if (ix >= 0) tr.length = ix + 1;
-      else tr.push([q.f, q.c]);
-    }
-    if (q.f < 0) {
-      q.side = tacExitSide(B, q, pc, pf);
-      B.eo[q.side] = S.t;
-      q.ent = null;
-      q.inEnt = null;
-      tacOutside(inc, B, q);
-    }
-  }
-  return true;
+  return false;
 }

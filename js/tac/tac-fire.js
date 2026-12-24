@@ -182,14 +182,55 @@ function tacPairs(B) {
     pst: Uint8Array.from(pst),
   });
 }
+/**
+ * 火煙計算這一幀共用的資料（tac-fire.js、tac-fire-spread.js、tac-fire-smoke.js）
+ * dh 各空間這一幀增加的火勢；npv 負壓排煙、dcN 門控的位置；pset 正壓送風路徑；fp 通風路徑
+ * @typedef {{ inc: any, B: any, dt: number, dh: Float32Array, W: number, F: number, N: number, npv: Set<number>, dcN: Set<number>, pset: any, fp: any, thinWall: boolean }} FireCtx
+ */
 // 火煙動態：成長、延燒、閃燃、通風路徑、熱煙層傳導、外牆竄火、漸進炭化、排煙、受困者存活
 function tacFire(inc, B, dt) {
-  const W = B.W,
-    F = B.F,
-    N = B.cells.length,
+  const N = B.cells.length,
     dh = (B._dh && B._dh.length === N ? B._dh : (B._dh = new Float32Array(N))).fill(0);
   tacFDStep(inc, B, dt);
   tacExtFire(inc, B, dt);
+  const { npv, dcN } = tacFireVent(inc, B, dt);
+  /** @type {FireCtx} */
+  const X = {
+    inc,
+    B,
+    dt,
+    dh,
+    W: B.W,
+    F: B.F,
+    N,
+    npv,
+    dcN,
+    pset: B.ppvS || TAC_ESET,
+    fp: B.fp || TAC_FP0,
+    thinWall: !!(B.thin || B.L.thinW),
+  };
+  for (let idx = 0; idx < N; idx++) if (!tacQuiet(B.cells[idx])) tacFireCell(X, B.cells[idx], idx);
+  if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-out.js）
+  tacFireApply(X);
+  const stk = B.out ? 0 : tacStack(B);
+  tacSmokeFlow(X, stk);
+  tacWallSmoke(B, dt); // 燒穿的牆
+  tacSmokeRise(X, stk);
+  tacStackWarn(inc, B, stk);
+  tacFirePathWarn(X);
+  const fan = tacVentFans(X);
+  for (let idx = 0; idx < N; idx++) {
+    const x = B.cells[idx];
+    if (tacQuiet(x) && !x.emb && !(x.vic > 0)) continue; // 無煙可排、無餘燼、無受困者：本段全為原值寫回
+    const out = tacSmokeOut(X, x, idx, fan);
+    if (x.ty === 'room') tacEmberStep(X, x);
+    x.s = Math.max(0, Math.min(1, x.s - dt * out * Math.max(0.3, x.s) * 2));
+    if (x.vic > 0) tacVicHarm(X, x);
+  }
+}
+/** 排煙開口提醒、負壓排煙與門控的位置，並定期更新送風與通風路徑 */
+function tacFireVent(inc, B, dt) {
+  const W = B.W;
   let openings = B.roof;
   for (const x of B.cells) if (x.v) openings++;
   if (B.ppv && !openings && !B.ppvW) {
@@ -218,376 +259,145 @@ function tacFire(inc, B, dt) {
     B.ppvS = tacPpvSet(B);
     B.fp = tacFlowPath(B, npv);
   }
-  const pset = B.ppvS || TAC_ESET,
-    fp = B.fp || TAC_FP0;
-  const thinWall = !!(B.thin || B.L.thinW);
-  for (let idx = 0; idx < N; idx++) {
-    const x = B.cells[idx];
-    if (tacQuiet(x)) continue;
-    const nd = B.L.N[x.c];
-    // 含氧量：火燒與濃煙消耗，開口與通風路徑越多回復越快（8% 以下幾乎無法燃燒）
-    const op = x.v || x.vv || npv.has(idx);
-    const onFP = fp.hotNodes.has(idx);
-    // 無火無煙時 tg 恆為 20.9，不必判斷房間是否密閉
-    const sealed =
-      (x.h > 0 || x.s > 0) &&
-      !op &&
-      x.ty === 'room' &&
-      tacNb(B, x.f, x.c).every((o) => tacShut(B, x.f, x.c, o) || B.lk.has(tacDK(B, x.f, x.c, o)));
-    const oa = tacOpenAir(B, x); // 露天：空氣隨時補充，含氧量不會下降
-    const tg = oa
-      ? 20.9
-      : Math.max(8, 20.9 - (sealed ? x.h * 10.5 + x.s * 8 : (x.h * 7 + x.s * 7) * (op ? 0.32 : onFP ? 0.55 : 1)));
-    x.o2 += (tg - x.o2) * Math.min(1, dt * (onFP ? 0.45 : 0.3));
-    // 射水濕漬追蹤（水線與撒水累積，高溫烘烤緩慢蒸發）
-    if (x.wet) x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.14);
-    else if (x.wmark > 0) x.wmark = Math.max(0, x.wmark - dt * (0.0025 + x.h * 0.025 + (x.gh || 0) * 0.01));
-    // 煙燻度累積（不可逆）：長期遭高濃煙或高溫熱煙灌入即留下煙燻暗化
-    if (x.s > 0.32 || (x.gh || 0) > 0.22)
-      x.soot = Math.min(
-        1,
-        (x.soot || 0) + dt * (Math.max(0, x.s - 0.3) * 0.0045 + Math.max(0, (x.gh || 0) - 0.2) * 0.014 + x.h * 0.018),
-      );
-    if (x.ty === 'stair') {
-      // 樓梯間不自燃，但會吸收與冷卻湧入的高溫熱煙層
-      x.gh = Math.max(0, (x.gh || 0) - dt * (0.035 + (x.wet ? 0.25 : 0) + (x.f === F - 1 && B.roof ? 0.12 : 0)));
-      continue;
-    }
-    // 自動撒水設備：房間溫度升高（h>.25）時撒水頭動作，壓制火勢、大幅阻止延燒；送水口加壓時效果較好
-    if (B.spk && B.spk.ok && x.ty === 'room' && x.f >= B.bf && x.h > 0.25 && x.fu > 0) {
-      if (!x.spkOn) {
-        x.spkOn = 1;
-        if (!B.spk.fl[x.f]) {
-          B.spk.fl[x.f] = 1;
-          radio(inc, '受理', '火警受信總機顯示' + tacFlr(B, x.f) + '撒水頭動作。');
-          tacEvt(inc, B, 'milestone', tacFlr(B, x.f) + '撒水頭動作');
-        }
-      }
-      x.wet = 1;
-      x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.1);
-      if (x.h > 0.32) x.h = Math.max(0.32, x.h - dt * (x.h > 0.85 ? 0.004 : 0.01) * (B.sp && B.sp.on ? 1.5 : 1));
-    }
-    if (x.h > 0.2) {
-      x.bd = 1;
-      x.ovh = 0;
-    }
-    // 漸進炭化度（不可逆）：隨火勢平方與時間累積；燃料耗盡同步拉高炭化
-    if (x.h > 0.12) x.char = Math.min(1, (x.char || 0) + dt * x.h * x.h * 0.024 * (x.gr ? 3.5 : 1));
-    if (x.bd && x.fu < 0.45) x.char = Math.max(x.char || 0, Math.min(1, (1 - x.fu / 0.45) * 0.9));
-    // 窗戶受熱：高溫先龜裂；猛烈燃燒時玻璃爆裂成開口（自然排煙、也讓火吃到新鮮空氣並造成外牆竄火）
-    if (x.h > 0.55 && !x.wcr && nd.win && x.f >= B.bf) x.wcr = 1;
-    if (x.h > 0.9 && !x.v && x.wcr && nd.win && x.f >= B.bf && rng() < dt * 0.014) {
-      x.v = 1;
-      tacSfx(B, 'glassB');
-      radio(inc, '安全官', tacNm(B, x.f, x.c) + '窗戶受熱爆裂，濃煙火舌竄出窗外！');
-    }
-    if (x.fu > 0 && x.h > 0.02) {
-      let ox =
-        0.45 +
-        0.55 * x.v +
-        (x.v && pset.has(idx) ? 0.6 : 0) +
-        (x.vv ? 0.2 : 0) +
-        (onFP && !x.v ? 0.32 : 0) -
-        (x.s > 0.85 && !x.v && !onFP ? 0.2 : 0);
-      if (dcN.size && tacNb(B, x.f, x.c).some((o) => dcN.has(x.f * W + o))) ox -= 0.3;
-      ox = Math.max(0.05, ox) * Math.max(0.15, Math.min(1.15, (x.o2 - 9) / 11));
-      // 燃料衰退曲線：殘餘燃料 < 20% 時火勢上限自然平緩衰退至悶燒焦炭
-      const fcap = x.fu < 0.2 ? Math.max(0.18, x.fu / 0.2) : 1;
-      if (!x.wet) {
-        if (x.h < fcap)
-          x.h = Math.min(
-            fcap,
-            x.h + dt * (0.0043 + 0.03 * x.h * (1 - x.h * 0.5)) * ox * B.fk * x.fk * (x.dw ? 0.35 : 1),
-          );
-        else x.h = Math.max(fcap, x.h - dt * 0.008);
-      }
-      x.fu = Math.max(0, x.fu - dt * x.h * 0.0028 * (x.gr ? 4 : 1));
-    } else if (x.fu <= 0) x.h = Math.max(0, x.h - dt * 0.018);
-    x.s = Math.min(1, x.s + dt * x.h * 0.09 * (x.fin !== undefined ? TAC_FINM[x.fin].sm : 1)); // 可燃裝潢發煙多
-    // 空間上層熱氣體強度 gh：起火室直接拉升，並隨輻射／冷卻／排煙／射水衰減
-    x.gh = Math.max(
-      x.h * 0.95,
-      Math.max(
-        0,
-        (x.gh || 0) - dt * (0.045 + (x.wet ? 0.32 : 0) + (x.v ? 0.04 : 0) + (x.vv ? 0.1 : 0) + (oa ? 0.22 : 0)),
-      ),
+  return { npv, dcN };
+}
+/** 一個空間的火勢：含氧、撒水、炭化、成長、閃燃、延燒 @param {FireCtx} X @param {any} x @param {number} idx */
+function tacFireCell(X, x, idx) {
+  const { B, dt, F } = X,
+    onFP = X.fp.hotNodes.has(idx),
+    oa = tacOpenAir(B, x); // 露天：空氣隨時補充，含氧量不會下降
+  tacFireAir(X, x, idx, onFP, oa);
+  if (x.ty === 'stair') {
+    // 樓梯間不自燃，但會吸收與冷卻湧入的高溫熱煙層
+    x.gh = Math.max(0, (x.gh || 0) - dt * (0.035 + (x.wet ? 0.25 : 0) + (x.f === F - 1 && B.roof ? 0.12 : 0)));
+    return;
+  }
+  if (B.spk) tacFireSprinkler(X, x);
+  tacFireDamage(X, x);
+  tacFireGrow(X, x, idx, onFP, oa);
+  tacFireFlash(X, x, oa);
+  tacFirePreheat(X, x, idx, oa);
+  // 水平與垂直延燒：射水中的猛烈火室改為大幅衰減（而非瞬間歸零）
+  if (x.h > 0.45 && (!x.wet || x.h > 0.6)) {
+    const srcW = x.spkOn ? 0.12 : x.wet ? 0.32 : 1;
+    tacSpreadDoors(X, x, idx, srcW);
+    tacSpreadWalls(X, x, srcW);
+    if (x.f + 1 < F) tacSpreadUp(X, x, srcW);
+  }
+}
+/** 含氧量、射水濕漬與煙燻 */
+function tacFireAir(X, x, idx, onFP, oa) {
+  const { B, dt, npv } = X;
+  // 含氧量：火燒與濃煙消耗，開口與通風路徑越多回復越快（8% 以下幾乎無法燃燒）
+  const op = x.v || x.vv || npv.has(idx);
+  // 無火無煙時 tg 恆為 20.9，不必判斷房間是否密閉
+  const sealed =
+    (x.h > 0 || x.s > 0) &&
+    !op &&
+    x.ty === 'room' &&
+    tacNb(B, x.f, x.c).every((o) => tacShut(B, x.f, x.c, o) || B.lk.has(tacDK(B, x.f, x.c, o)));
+  const tg = oa
+    ? 20.9
+    : Math.max(8, 20.9 - (sealed ? x.h * 10.5 + x.s * 8 : (x.h * 7 + x.s * 7) * (op ? 0.32 : onFP ? 0.55 : 1)));
+  x.o2 += (tg - x.o2) * Math.min(1, dt * (onFP ? 0.45 : 0.3));
+  // 射水濕漬追蹤（水線與撒水累積，高溫烘烤緩慢蒸發）
+  if (x.wet) x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.14);
+  else if (x.wmark > 0) x.wmark = Math.max(0, x.wmark - dt * (0.0025 + x.h * 0.025 + (x.gh || 0) * 0.01));
+  // 煙燻度累積（不可逆）：長期遭高濃煙或高溫熱煙灌入即留下煙燻暗化
+  if (x.s > 0.32 || (x.gh || 0) > 0.22)
+    x.soot = Math.min(
+      1,
+      (x.soot || 0) + dt * (Math.max(0, x.s - 0.3) * 0.0045 + Math.max(0, (x.gh || 0) - 0.2) * 0.014 + x.h * 0.018),
     );
-    if (!oa && !x.fl && !x.vv && x.h > (x.fin !== undefined ? TAC_FINM[x.fin].fo : 0.82) && x.s > 0.7 && !x.wet) {
-      x.fl = 1;
-      x.h = 1;
-      x.gh = 1;
-      x.char = Math.max(x.char || 0, 0.68);
-      x.soot = Math.max(x.soot || 0, 0.82); // 閃燃只發生在有牆、有頂的空間；可燃裝潢的門檻較低
-      tacSfx(B, 'fo');
-      radio(inc, '安全官', tacNm(B, x.f, x.c) + '發生閃燃！');
-      const crew = B.sq.some((q) => q.f === x.f && q.c === x.c && !q.down);
-      if (crew) B.foN = (B.foN || 0) + 1;
-      tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '閃燃' + (crew ? '（有小組在內）' : ''), crew, [x.f, x.c]);
-      for (const q of B.sq)
-        if (q.f === x.f && q.c === x.c && q.ty !== 'robot' && !q.down) {
-          q.hp = Math.max(0.2, q.hp - 0.4);
-          if (q.hp < 0.3) tacDown(inc, B, q, '遭遇閃燃');
-        }
-    }
-    if (x.fl && x.h < 0.25) x.fl = 0;
-    // 滾燃／熱煙層預熱：非起火或低火室若持續充斥高溫低沉熱煙（gh > .36, 煙層壓低），會對可燃物預熱甚至引燃
-    if (!oa && x.fu > 0 && x.h < 0.25 && (x.gh || 0) > 0.36 && x.s > 0.42 && tacLayV(x) < 0.58) {
-      const wProt = x.wet ? 0.18 : (x.wmark || 0) > 0.4 ? 0.55 : 1;
-      dh[idx] += dt * 0.0058 * ((x.gh || 0) - 0.34) * (1 - tacLayV(x)) * wProt;
-    }
-    // 挑空：熱氣與火焰經電扶梯／中庭開口直接往上層竄
-    if (nd.atr && x.f + 1 < F && (x.h > 0.25 || (x.gh || 0) > 0.45)) {
-      const srcW = x.spkOn ? 0.15 : x.wet ? 0.35 : 1;
-      dh[(x.f + 1) * W + x.c] += dt * 0.014 * Math.max(x.h - 0.25, ((x.gh || 0) - 0.45) * 0.6) * srcW;
-    }
-    // 水平與垂直延燒：射水中的猛烈火室改為大幅衰減（而非瞬間歸零）
-    if (x.h > 0.45 && (!x.wet || x.h > 0.6)) {
-      const srcW = x.spkOn ? 0.12 : x.wet ? 0.32 : 1;
-      for (const cc of tacNb(B, x.f, x.c)) {
-        const j = x.f * W + cc,
-          nb = B.cells[j];
-        if (nb.fu <= 0) continue;
-        const opA = tacOpn(B, x.c, cc, x.f),
-          sh = !opA && tacShut(B, x.f, x.c, cc),
-          lc = !opA && !sh && tacLeakC(B, x.f, x.c, cc);
-        // 無牆開放開口（天花板射流無門楣阻擋，約 2.0x）vs 一般開門（1.0x）vs 漏煙門（0.55x）vs 密閉門（0.16x）
-        const baseK = opA ? 0.0135 : sh ? 0.0011 : lc ? 0.0038 : 0.0068;
-        // 通風路徑（Flow Path）導向：順排氣路徑拉火 1.85x，逆向進氣側抑制為 0.65x
-        const fpF = fp.hotEdges.has(idx * N + j) ? 1.85 : fp.dIn && fp.dIn[j] < fp.dIn[idx] ? 0.65 : 1;
-        const nbW = nb.wet ? 0.18 : (nb.wmark || 0) > 0.4 ? 0.55 : 1;
-        dh[j] += dt * baseK * (x.h - 0.45) * srcW * nbW * fpF * (B.wind ? tacWF(B, x.c, cc) : 1) * (nb.gr ? 2.5 : 1);
-        // 關著的門持續受熱：塑膠門熔毀、玻璃破裂、木門燒穿、鐵門變形卡死
-        if (!opA && B.cd.has(tacDK(B, x.f, x.c, cc))) tacDoorHeat(inc, B, x, cc, dt);
-      }
-      // 隔牆穿燒：跳過地下室打通（nbO）與 1F 店面打通（nb1）；輕隔間／鐵皮／木板套房穿燒極快
-      for (const cc of nd.wl) {
-        if ((x.f < B.bf && nd.nbO && nd.nbO.includes(cc)) || (x.f === B.bf && nd.nb1 && nd.nb1.includes(cc))) continue;
-        if (!B.out && B.wmat) {
-          tacWallHeat(inc, B, dt, dh, x, cc, srcW);
-          continue;
-        } // 室內：依牆體材質的防火時效與熱傳導（tac-wall.js）
-        const nb = B.cells[x.f * W + cc];
-        if (nb.fu > 0) {
-          const nbW = nb.wet ? 0.18 : (nb.wmark || 0) > 0.4 ? 0.55 : 1;
-          dh[x.f * W + cc] +=
-            dt * (thinWall ? 0.0058 : 0.0009) * (B.out && B.L.N[cc].walled ? 0.45 : 1) * (x.h - 0.4) * srcW * nbW;
-        }
-      }
-      // 垂直延燒：區分外牆竄火（Auto-Exposure）與樓板熱傳導
-      if (x.f + 1 < F) {
-        const uj = (x.f + 1) * W + x.c,
-          up = B.cells[uj],
-          upNd = B.L.N[x.c];
-        if (up.fu > 0) {
-          const upW = up.wet ? 0.2 : (up.wmark || 0) > 0.4 ? 0.55 : 1;
-          if (nd.win && x.f >= B.bf && (x.v || x.wcr)) {
-            // 外牆竄火（Auto-Exposure）：火焰出窗舔燒上層窗戶
-            if (x.v) {
-              if (upNd.win) {
-                up.ae = Math.min(1, (up.ae || 0) + dt * 0.022 * (x.h - 0.45) * srcW * upW);
-                if (up.ae > 0.14 && !up.wcr) up.wcr = 1;
-                if (up.ae > 0.35 && !up.v) {
-                  up.v = 1;
-                  tacSfx(B, 'glassB');
-                  radio(inc, '安全官', tacNm(B, x.f, x.c) + '火舌沿外牆上竄，烤破' + tacNm(B, x.f + 1, x.c) + '窗戶！');
-                }
-              }
-              dh[uj] += dt * (up.v ? 0.0085 : 0.002) * (x.h - 0.5) * srcW * upW;
-            } else dh[uj] += dt * 0.001 * (x.h - 0.55) * srcW * upW;
-          } else {
-            // 無窗室內樓板：一般 RC 鋼筋混凝土樓板極慢；鐵皮／木造夾層較快
-            dh[uj] += dt * (thinWall ? 0.0024 : 0.00035) * (x.h - 0.5) * srcW * upW;
-          }
-        }
+}
+/** 自動撒水設備 */
+function tacFireSprinkler(X, x) {
+  const { inc, B, dt } = X;
+  // 自動撒水設備：房間溫度升高（h>.25）時撒水頭動作，壓制火勢、大幅阻止延燒；送水口加壓時效果較好
+  if (B.spk.ok && x.ty === 'room' && x.f >= B.bf && x.h > 0.25 && x.fu > 0) {
+    if (!x.spkOn) {
+      x.spkOn = 1;
+      if (!B.spk.fl[x.f]) {
+        B.spk.fl[x.f] = 1;
+        radio(inc, '受理', '火警受信總機顯示' + tacFlr(B, x.f) + '撒水頭動作。');
+        tacEvt(inc, B, 'milestone', tacFlr(B, x.f) + '撒水頭動作');
       }
     }
+    x.wet = 1;
+    x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.1);
+    if (x.h > 0.32) x.h = Math.max(0.32, x.h - dt * (x.h > 0.85 ? 0.004 : 0.01) * (B.sp && B.sp.on ? 1.5 : 1));
   }
-  if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-out.js）
-  for (let i = 0; i < dh.length; i++)
-    if (dh[i] > 0) {
-      const x = B.cells[i];
-      // 未起火空間需先累積預熱達燃點門檻（室外有牆建物門檻較高，射水會降溫）
-      if (x.h < 0.02) {
-        x.pre = (x.pre || 0) + dh[i] * (x.wet ? 0.2 : (x.wmark || 0) > 0.4 ? 0.55 : 1);
-        if (x.pre < (B.out && B.L.N[x.c].walled ? 0.08 : 0.05)) continue;
-      }
-      x.h = Math.min(1, Math.max(x.h, 0.02) + dh[i]);
-    }
-  for (const x of B.cells) {
-    if (x.pre > 0 && x.h < 0.02)
-      x.pre = Math.max(0, x.pre - dt * (x.wet ? 0.012 : (x.wmark || 0) > 0.4 ? 0.003 : 0.0006));
-    if (x.ae > 0 && !x.v) {
-      const dn = x.f > B.bf ? B.cells[(x.f - 1) * W + x.c] : null;
-      if (x.wet || !dn || !dn.v || dn.h < 0.45) x.ae = Math.max(0, x.ae - dt * (x.wet ? 0.035 : 0.006));
-    }
+}
+/** 炭化與窗戶受熱破裂 */
+function tacFireDamage(X, x) {
+  const { inc, B, dt } = X,
+    nd = B.L.N[x.c];
+  if (x.h > 0.2) {
+    x.bd = 1;
+    x.ovh = 0;
   }
-  // 煙與高溫熱煙氣（gh）流動：同層經門／開放口交換（含通風路徑加速），樓梯間與挑空區往上竄（煙囪效應同步帶熱）
-  const stk = B.out ? 0 : tacStack(B),
-    midF = B.bf + (F - B.bf) / 2;
-  const PP = tacPairs(B);
-  for (let p = 0; p < PP.n; p++) {
-    const ia = PP.pi[p],
-      ib = PP.pj[p],
-      a = B.cells[ia],
-      b = B.cells[ib];
-    if (a.s === b.s && (a.gh || 0) === (b.gh || 0)) continue; // 兩側煙與熱煙氣相同：交換量為 0，略過門窗狀態查詢
-    const f = PP.pf[p],
-      na = PP.pa[p],
-      cc = PP.pb[p];
-    const opA = tacOpn(B, na, cc, f),
-      sh = !opA && tacShut(B, f, na, cc),
-      lc = !opA && !sh && tacLeakC(B, f, na, cc);
-    let k = opA ? 0.42 : sh ? 0.035 : lc ? 0.14 : 0.25;
-    if (stk && f >= midF) {
-      const sa = PP.pst[p] & 1,
-        sb = PP.pst[p] & 2;
-      if ((sa && a.s > b.s) || (sb && b.s > a.s)) k *= 1 + stk * 0.85;
-    }
-    if (B.out && B.wind) k *= a.s > b.s ? tacWF(B, na, cc) : tacWF(B, cc, na);
-    // 通風路徑（Flow Path）加速熱煙流往排氣口方向
-    const fpAB = fp.hotEdges.has(ia * N + ib),
-      fpBA = fp.hotEdges.has(ib * N + ia);
-    const kS = k * (fpAB && a.s >= b.s ? 1.9 : fpBA && b.s >= a.s ? 1.9 : 1);
-    const m = (a.s - b.s) * dt * kS;
-    a.s -= m;
-    b.s += m;
-    // 熱煙氣（gh）對流交換：開門／開放空間與通風路徑下熱氣迅速湧出；防火門關上可大幅阻隔
-    const kG =
-      (opA ? 0.38 : sh ? 0.015 : lc ? 0.11 : 0.22) *
-      (fpAB && (a.gh || 0) >= (b.gh || 0) ? 1.85 : fpBA && (b.gh || 0) >= (a.gh || 0) ? 1.85 : 1);
-    const mg = ((a.gh || 0) - (b.gh || 0)) * dt * kG;
-    if (mg > 0) {
-      b.gh = Math.min(1, (b.gh || 0) + mg);
-      a.gh = Math.max(a.h * 0.9, (a.gh || 0) - mg * 0.35);
-    } else if (mg < 0) {
-      a.gh = Math.min(1, (a.gh || 0) - mg);
-      b.gh = Math.max(b.h * 0.9, (b.gh || 0) + mg * 0.35);
-    }
+  // 漸進炭化度（不可逆）：隨火勢平方與時間累積；燃料耗盡同步拉高炭化
+  if (x.h > 0.12) x.char = Math.min(1, (x.char || 0) + dt * x.h * x.h * 0.024 * (x.gr ? 3.5 : 1));
+  if (x.bd && x.fu < 0.45) x.char = Math.max(x.char || 0, Math.min(1, (1 - x.fu / 0.45) * 0.9));
+  // 窗戶受熱：高溫先龜裂；猛烈燃燒時玻璃爆裂成開口（自然排煙、也讓火吃到新鮮空氣並造成外牆竄火）
+  if (x.h > 0.55 && !x.wcr && nd.win && x.f >= B.bf) x.wcr = 1;
+  if (x.h > 0.9 && !x.v && x.wcr && nd.win && x.f >= B.bf && rng() < dt * 0.014) {
+    x.v = 1;
+    tacSfx(B, 'glassB');
+    radio(inc, '安全官', tacNm(B, x.f, x.c) + '窗戶受熱爆裂，濃煙火舌竄出窗外！');
   }
-  tacWallSmoke(B, dt); // 燒穿的牆
-  // 樓梯間與挑空區垂直煙柱與熱柱（煙囪效應）
-  for (const n of B.L.N)
-    if (n.ty === 'stair' || n.atr)
-      for (let f = 0; f < F - 1; f++) {
-        const a = B.cells[f * W + n.c],
-          b = B.cells[(f + 1) * W + n.c];
-        const ms = a.s * dt * (n.atr ? 0.32 : 0.2) * (n.atr ? 1 : 0.6 + stk) * (1 - b.s);
-        a.s -= ms;
-        b.s += ms;
-        if ((a.gh || 0) > 0.08) {
-          const mg = (a.gh || 0) * dt * (n.atr ? 0.42 : 0.18 + stk * 0.24) * (1 - (b.gh || 0));
-          b.gh = Math.min(1, (b.gh || 0) + mg);
-          a.gh = Math.max(a.h * 0.9, (a.gh || 0) - mg * 0.3);
-        }
-      }
-  tacStackWarn(inc, B, stk);
-  // 通風路徑拉火提醒（一次）：當未壓制的猛烈火勢沿通風路徑往相鄰空間拉動熱煙
-  if (!B.fpWarn && !B.out && fp.hotEdges.size >= 2) {
-    for (const e of fp.hotEdges) {
-      const sa = (e / N) | 0,
-        sb = e % N,
-        ca = B.cells[sa],
-        cb = B.cells[sb];
-      if (ca.h > 0.45 && !ca.wet && cb.h < 0.2 && (cb.gh || 0) > 0.32) {
-        B.fpWarn = 1;
-        radio(
-          inc,
-          '安全官',
-          '通風路徑成形！' +
-            tacNm(B, ca.f, ca.c) +
-            '的高溫火煙正被拉往' +
-            tacNm(B, cb.f, cb.c) +
-            '方向，請關門控煙或盡快壓制火點！',
-        );
-        tacEvt(inc, B, 'warn', '通風路徑拉火：' + tacNm(B, ca.f, ca.c) + '→' + tacNm(B, cb.f, cb.c));
-        break;
-      }
+}
+/** 火勢成長、燃料消耗、發煙與上層熱煙氣 */
+function tacFireGrow(X, x, idx, onFP, oa) {
+  const { B, dt, W, dcN, pset } = X;
+  if (x.fu > 0 && x.h > 0.02) {
+    let ox =
+      0.45 +
+      0.55 * x.v +
+      (x.v && pset.has(idx) ? 0.6 : 0) +
+      (x.vv ? 0.2 : 0) +
+      (onFP && !x.v ? 0.32 : 0) -
+      (x.s > 0.85 && !x.v && !onFP ? 0.2 : 0);
+    if (dcN.size && tacNb(B, x.f, x.c).some((o) => dcN.has(x.f * W + o))) ox -= 0.3;
+    ox = Math.max(0.05, ox) * Math.max(0.15, Math.min(1.15, (x.o2 - 9) / 11));
+    // 燃料衰退曲線：殘餘燃料 < 20% 時火勢上限自然平緩衰退至悶燒焦炭
+    const fcap = x.fu < 0.2 ? Math.max(0.18, x.fu / 0.2) : 1;
+    if (!x.wet) {
+      if (x.h < fcap)
+        x.h = Math.min(fcap, x.h + dt * (0.0043 + 0.03 * x.h * (1 - x.h * 0.5)) * ox * B.fk * x.fk * (x.dw ? 0.35 : 1));
+      else x.h = Math.max(fcap, x.h - dt * 0.008);
     }
+    x.fu = Math.max(0, x.fu - dt * x.h * 0.0028 * (x.gr ? 4 : 1));
+  } else if (x.fu <= 0) x.h = Math.max(0, x.h - dt * 0.018);
+  x.s = Math.min(1, x.s + dt * x.h * 0.09 * (x.fin !== undefined ? TAC_FINM[x.fin].sm : 1)); // 可燃裝潢發煙多
+  // 空間上層熱氣體強度 gh：起火室直接拉升，並隨輻射／冷卻／排煙／射水衰減
+  x.gh = Math.max(
+    x.h * 0.95,
+    Math.max(
+      0,
+      (x.gh || 0) - dt * (0.045 + (x.wet ? 0.32 : 0) + (x.v ? 0.04 : 0) + (x.vv ? 0.1 : 0) + (oa ? 0.22 : 0)),
+    ),
+  );
+}
+/** 閃燃 */
+function tacFireFlash(X, x, oa) {
+  const { inc, B } = X;
+  if (!oa && !x.fl && !x.vv && x.h > (x.fin !== undefined ? TAC_FINM[x.fin].fo : 0.82) && x.s > 0.7 && !x.wet) {
+    x.fl = 1;
+    x.h = 1;
+    x.gh = 1;
+    x.char = Math.max(x.char || 0, 0.68);
+    x.soot = Math.max(x.soot || 0, 0.82); // 閃燃只發生在有牆、有頂的空間；可燃裝潢的門檻較低
+    tacSfx(B, 'fo');
+    radio(inc, '安全官', tacNm(B, x.f, x.c) + '發生閃燃！');
+    const crew = B.sq.some((q) => q.f === x.f && q.c === x.c && !q.down);
+    if (crew) B.foN = (B.foN || 0) + 1;
+    tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '閃燃' + (crew ? '（有小組在內）' : ''), crew, [x.f, x.c]);
+    for (const q of B.sq)
+      if (q.f === x.f && q.c === x.c && q.ty !== 'robot' && !q.down) {
+        q.hp = Math.max(0.2, q.hp - 0.4);
+        if (q.hp < 0.3) tacDown(inc, B, q, '遭遇閃燃');
+      }
   }
-  let ppvM = 1,
-    ppvCool = 0,
-    npvM = 1,
-    npvCool = 0;
-  const rvSet = new Set();
-  for (const q of B.sq) {
-    if (q.down || !q.vcfg) continue;
-    if (q.task === 'ppv') {
-      const pm = (q.vcfg.ventMult || 1) + (q.vcfg.portFanQuiet ? 0.12 : 0);
-      if (pm > ppvM) ppvM = pm;
-      if (q.vcfg.ventCool) ppvCool = 1;
-    }
-    if (q.task === 'npv' && tacIn(q)) {
-      if ((q.vcfg.ventMult || 1) > npvM) npvM = q.vcfg.ventMult;
-      if (q.vcfg.ventCool) npvCool = 1;
-    }
-    if (q.ty === 'robot' && q.vcfg.roboVent && tacIn(q)) rvSet.add(q.f * W + q.c);
-  }
-  for (let idx = 0; idx < N; idx++) {
-    const x = B.cells[idx];
-    if (tacQuiet(x) && !x.emb && !(x.vic > 0)) continue; // 無煙可排、無餘燼、無受困者：本段全為原值寫回
-    let out = tacOpenAir(B, x) ? tacOutSmokeOut(B) : 0.004; // 露天的煙順風飄散
-    const onP = pset.has(idx);
-    if (x.v) out += 0.1 + (onP ? 0.18 * ppvM : 0);
-    if (onP) out += 0.08 * ppvM;
-    if (onP && ppvCool) {
-      if (x.h > 0.04) x.h = Math.max(0.02, x.h - dt * 0.018);
-      x.gh = Math.max(0, (x.gh || 0) - dt * 0.045);
-    }
-    if (rvSet.has(idx)) {
-      out += 0.28;
-      if (x.h > 0.04) x.h = Math.max(0.02, x.h - dt * 0.015);
-      x.gh = Math.max(0, (x.gh || 0) - dt * 0.045);
-    }
-    if (x.ty === 'stair' && x.f === F - 1 && B.roof) out += 0.25;
-    if (x.vv) out += 0.3;
-    if (npv.has(idx)) {
-      out += 0.35 * npvM;
-      if (npvCool) {
-        if (x.h > 0.04) x.h = Math.max(0.02, x.h - dt * 0.022);
-        x.gh = Math.max(0, (x.gh || 0) - dt * 0.055);
-      }
-    } else if (npv.size && tacNb(B, x.f, x.c).some((o) => npv.has(x.f * W + o) && !tacShut(B, x.f, x.c, o)))
-      out += 0.1 * npvM;
-    // 餘燼：燒過、撲滅後還有可燃物，沒做殘火處理就留著；沒人在場時偶爾復燃
-    if (x.ty === 'room') {
-      if (x.bd && x.h < 0.02 && x.fu > 0.1 && !x.ovh && !x.emb) {
-        x.emb = 1;
-        x.embT = x.li ? 420 : x.deep ? 300 : x.gr ? 30 : 150;
-      }
-      if (x.emb && (x.embT -= dt) <= 0) {
-        x.emb = 0;
-        x.ovh = 1;
-      }
-      if (
-        x.emb &&
-        x.h < 0.02 &&
-        !B.sq.some((q) => q.f === x.f && q.c === x.c) &&
-        rng() < dt * (x.li ? 0.012 : x.deep ? 0.005 : 0.0015)
-      ) {
-        x.h = x.li ? 0.3 : 0.15;
-        x.emb = 0;
-        x.dw = 0;
-        radio(
-          inc,
-          '安全官',
-          tacNm(B, x.f, x.c) + (x.li ? '鋰電池熱失控復燃！需持續大量灌水冷卻。' : '殘火復燃！請派員殘火處理。'),
-        );
-        B.rkN = (B.rkN || 0) + 1;
-        tacEvt(inc, B, 'warn', tacNm(B, x.f, x.c) + '殘火復燃');
-      }
-    }
-    x.s = Math.max(0, Math.min(1, x.s - dt * out * Math.max(0.3, x.s) * 2));
-    if (x.vic > 0) {
-      x.vh = Math.min(
-        1,
-        x.vh - dt * (tacToxV(B, x) + Math.max(0, Math.max(x.h, (x.gh || 0) * 0.7) - 0.35) * 0.03 + tacTrauma(B, x)),
-      );
-      if (x.vh <= 0) {
-        B.lost += x.vic;
-        repLose(3 * x.vic, '受困者罹難', inc);
-        radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名罹難（評鑑 -' + 3 * x.vic + '）。');
-        x.vic = 0;
-      }
-    }
-  }
+  if (x.fl && x.h < 0.25) x.fl = 0;
 }

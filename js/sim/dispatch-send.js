@@ -340,10 +340,8 @@ function home(u) {
     u.x = st.x[0];
     u.y = st.x[1];
     u.path = [];
-    u.st = 'idle';
     u.turn = 0;
-    crewDown(u);
-    u.tank = CODE[u.code].cap || 0;
+    unitBackIn(u);
     return;
   }
   let p = chase(baseF(st, m), u);
@@ -352,10 +350,8 @@ function home(u) {
     u.x = st.x[0];
     u.y = st.x[1];
     u.path = [];
-    u.st = 'idle';
     u.turn = 0;
-    crewDown(u);
-    u.tank = CODE[u.code].cap || 0;
+    unitBackIn(u);
     return;
   }
   u.path = p;
