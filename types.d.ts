@@ -984,7 +984,7 @@ interface GameState {
     /** 最近一次大案沒救成或有人沒救出來的日子 */
     sad: number;
     /** 人形鳳梨：旺起來的分隊（self 為沒巡視自己旺的）、上次巡視日 */
-    pine: Array<{ si: number; t: number; day: number; self?: number }>;
+    pine: Array<{ si: number; t: number; day: number; self?: number; ok?: number; bad?: number }>;
     vis: number;
     /** 墨菲、火、水屬性：處理好的件數、最近一件的名稱（日子記在 last） */
     n: number;
@@ -1911,7 +1911,6 @@ declare const SFX: {
   cd: Record<string, number>;
   unlocked: boolean;
 };
-declare var sfxPopOn: boolean;
 declare const SFX_PASSKEY_SPEC: {
   bloop: { start: number; dur: number; f0: number; f1: number; atk: number };
   gap1: number;
@@ -1997,10 +1996,7 @@ declare function sfxAmbTick(
 ): void;
 declare function sfxRescue(): void;
 declare function sfxClear(): void;
-declare function sfxSyncHeaderBtn(): void;
-declare function sfxPopHTML(): string;
-declare function sfxPopToggle(): void;
-declare function sfxPopClose(): void;
+declare function sfxPanelHTML(): string;
 
 // core/chatter.ts
 declare const CHAT: {

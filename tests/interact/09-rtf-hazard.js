@@ -156,7 +156,7 @@ const sky83 = (() => {
     paused = false;
     mapSkyQuake(); o.shake = /translate/.test(cv.style.transform || '');
     skyFxToggle(); mapSkyQuake();
-    o.off = !SKYFX.on && bolts() === 0 && !cv.style.transform && sfxPopHTML().includes('data-sfxtog="flash" class=""');
+    o.off = !SKYFX.on && bolts() === 0 && !cv.style.transform && sfxPanelHTML().includes('data-sfxtog="flash" class=""');
     // 完整畫一輪不改變遊戲狀態、不消耗亂數
     S.sday.cur = { id: 9, k: 'typhoon', lv: 1, t0: S.t - 30, t1: S.t + 30, prep: {}, st: {} };
     const snap = () => JSON.stringify([S.t, S.inc.length, S.units.map((u) => [u.x, u.y, u.st]), S.rep, S.money]);

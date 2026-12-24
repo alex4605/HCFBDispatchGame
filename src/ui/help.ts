@@ -1,21 +1,18 @@
-// 快捷鍵速查表、介面密度設定與音效面板事件綁定（按 ? 或點擊頂欄／戰術頂列「?」開啟，Esc 關閉）
+// 快捷鍵速查表、介面密度設定，以及遊戲選單「聲音與畫面」的事件綁定（按 ? 或點擊頂欄／戰術頂列「?」開啟，Esc 關閉）
 
 import {
   SFX,
-  getSfxPopOn,
   sfxAlert,
   sfxBreach,
   sfxCall,
   sfxClear,
   sfxLowAir,
+  sfxPanelHTML,
   sfxPasskey,
-  sfxPopClose,
-  sfxPopRender,
   sfxPtt,
   sfxRadio,
   sfxSetMaster,
   sfxSetVol,
-  sfxSyncHeaderBtn,
   sfxToggleChannel,
   sfxUnlock,
 } from '../core/sfx';
@@ -43,9 +40,18 @@ export function setHelpOn(v: boolean): void {
   helpOnState = Boolean(v);
 }
 
+/** 換了開關：重畫聲音頁，焦點留在同一顆按鈕 */
+function sfxPanelRefresh(): void {
+  const el = document.getElementById('sfxPanel');
+  if (!el) return;
+  const f = document.activeElement as HTMLElement | null;
+  const k = f && el.contains(f) ? (f.dataset.sfxtog ? `[data-sfxtog="${f.dataset.sfxtog}"]` : '[data-sfxmaster]') : '';
+  el.outerHTML = sfxPanelHTML();
+  if (k) document.querySelector<HTMLElement>('#sfxPanel ' + k)?.focus();
+}
+
 export function helpOpen(): void {
   helpOnState = true;
-  sfxPopClose();
   if (closePaletteHook) closePaletteHook();
   helpRender();
 }
@@ -128,7 +134,7 @@ function helpHTML(): string {
     helpRow('↑|↓', '快速切換左側進線案件') +
     helpRow('R', '開啟作戰規則（ROE）設定中心') +
     helpRow('?', '開啟／關閉快捷鍵速查表') +
-    helpRow('Esc', '關閉目前彈窗（指令面板／ROE／改裝／速查／音效）') +
+    helpRow('Esc', '關閉目前彈窗（指令面板／ROE／改裝／速查）；沒有彈窗時開啟遊戲選單（存檔、聲音、成就）') +
     '</div>' +
     '<div class="roesec"><div class="roet"><span>戰術指揮（現場導覽與選組）</span><span class="sub">' +
     (inTac ? '目前畫面' : '進入戰術畫面時生效') +
@@ -196,28 +202,22 @@ export function initHelpAndSfxUI(): void {
     });
   }
 
-  const sp = typeof document.getElementById === 'function' ? document.getElementById('sfxPop') : null;
+  const sp = typeof document.getElementById === 'function' ? document.getElementById('title') : null;
   if (sp) {
     sp.addEventListener('click', (e) => {
-      const b = evTargetEl(e)?.closest('[data-sfxclose],[data-sfxmaster],[data-sfxtog],[data-sfxtest]') as
+      const b = evTargetEl(e)?.closest('[data-sfxmaster],[data-sfxtog],[data-sfxtest]') as
         HTMLElement | null | undefined;
       if (!b) return;
       const D = b.dataset;
-      if (D.sfxclose) {
-        sfxPopClose();
-        return;
-      }
       if (D.sfxmaster) {
         sfxSetMaster(!SFX.on);
-        sfxPopRender();
-        sfxSyncHeaderBtn();
+        sfxPanelRefresh();
         getUiHost()?.syncTacTop();
         return;
       }
       if (D.sfxtog) {
         sfxToggleChannel(D.sfxtog);
-        sfxPopRender();
-        sfxSyncHeaderBtn();
+        sfxPanelRefresh();
         getUiHost()?.syncTacTop();
         return;
       }
@@ -253,15 +253,6 @@ export function initHelpAndSfxUI(): void {
         const lb = sp.querySelector('.sfxvol b');
         if (lb) lb.textContent = Math.round(SFX.vol * 100) + '%';
       }
-    });
-  }
-
-  if (typeof document.addEventListener === 'function') {
-    document.addEventListener('pointerdown', (e) => {
-      if (!getSfxPopOn()) return;
-      const t = evTargetEl(e);
-      if (t && (t.closest('#sfxPop') || t.closest('#btnSfx') || t.closest('[data-tsfx]'))) return;
-      sfxPopClose();
     });
   }
 }

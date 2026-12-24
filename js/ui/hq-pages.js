@@ -236,7 +236,6 @@ function hqSecHTML() {
   }
 
   h += (dons.length ? '' : hqDonHTML()) + hqDonDoneHTML();
-  h += saveHTML();
   return h;
 }
 

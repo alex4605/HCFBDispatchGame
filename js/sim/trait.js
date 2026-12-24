@@ -294,6 +294,9 @@ function traitDaily() {
   T.pine = [{ si: L[Math.floor(traitRoll(100 + S.day) * L.length)], t: S.t, day: S.day, self: 1 }];
 }
 
+/** 大火的等級與「上任 10 天內」（普通智人的成就） */
+const NONE_LV = 2;
+const NONE_DAYS = 10;
 /** 結案或逾時（statsRecord 呼叫）：記下三把火的結果；大案沒救成的那兩天，不出現體質的玩笑 */
 function traitClose(inc, ok) {
   const T = S.tr;
@@ -302,6 +305,24 @@ function traitClose(inc, ok) {
     lost = Bs.some((B) => B.lost > 0);
   if (lost || (!ok && (KIND[inc.k].lv || 0) >= 1)) T.sad = S.day;
   if (ok && !lost) selfClose(inc, Bs);
+  // 人形鳳梨：巡視後一天內，附近的案件處理好幾件、有沒有逾時（成就用；自己跑來的不算巡視）
+  if (S.trait === 'pine')
+    for (const p of T.pine) {
+      const x = SPOT[p.si].x;
+      if (p.self || inc.t0 < p.t || inc.t0 >= p.t + PINE_DAYS * DAY_LEN) continue;
+      if (Math.abs(inc.x - x[0]) + Math.abs(inc.y - x[1]) > PINE_R) continue;
+      if (ok) p.ok = (p.ok || 0) + 1;
+      else p.bad = 1;
+    }
+  if (
+    S.trait === 'none' &&
+    ok &&
+    !lost &&
+    S.day <= NONE_DAYS &&
+    KIND[inc.k].cls === '火警' &&
+    KIND[inc.k].lv >= NONE_LV
+  )
+    T.n++;
   // 墨菲、火、水屬性：處理好的件數、最近一件
   const own =
     S.trait === 'murphy'

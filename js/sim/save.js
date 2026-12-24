@@ -1,6 +1,6 @@
 // 存檔與讀檔：保存「生涯」狀態（日數、經費、評鑑、分隊與車隊、改裝、捐贈與理賠紀錄、裝備），不保存進行中案件
 // 地圖不寫進存檔：存地圖種子（S.seed），讀檔時以同一種子重建出完全相同的地圖，再套回車隊與經營狀態
-// 每日結算時自動存檔；局本部「秘書室」可手動存檔、讀檔、匯出／匯入 JSON 檔
+// 每日結算時自動存檔；遊戲選單「存檔」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
 const SAVE_KEY = 'hcfb.save',
   SAVE_VER = 6;
@@ -333,7 +333,9 @@ function savePendHTML() {
         savePend.from +
         '（<b>' +
         saveDesc(savePend.v) +
-        '</b>）將取代目前進度，進行中的案件不會保留。確定讀取？';
+        '</b>）' +
+        (TITLE.on && !TITLE.live ? '' : '將取代目前進度，進行中的案件不會保留。') +
+        '確定讀取？';
     pend =
       '<div class="note" style="margin:6px 0 2px;padding:8px 10px;background:rgba(245,158,11,.14);border-left:3px solid #f59e0b;color:var(--fg)">' +
       '<div style="margin-bottom:6px">⚠ ' +
@@ -349,8 +351,12 @@ function savePendHTML() {
   return pend;
 }
 
-/** 秘書室的存檔區塊：四格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格；確認的問句放在要讀取的那一格上方 */
-function saveHTML() {
+/**
+ * 遊戲選單的存檔頁：四格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格；確認的問句放在要讀取的那一格上方
+ * @param {boolean} [live] 有進行中的局才能存檔、匯出與指定自動存檔
+ */
+function saveHTML(live = true) {
+  const dis = TRAIN.inc ? ' disabled title="訓練關卡結束後才能存檔"' : '';
   const pend = savePendHTML(),
     at = savePend ? savePend.slot : 0;
   let rows = at ? '' : pend; // 匯入檔案沒有格子：放在最上面
@@ -361,38 +367,40 @@ function saveHTML() {
     rows +=
       (i === at ? pend : '') +
       '<div class="save-slot' +
-      (cur ? ' on' : '') +
+      (cur && live ? ' on' : '') +
       (v ? '' : ' empty') +
       '"><div class="save-hd"><b>第 ' +
       i +
       ' 格</b>' +
-      (cur ? '<span class="tag" style="background:var(--blu)">自動存檔</span>' : '') +
+      (cur && live ? '<span class="tag" style="background:var(--blu)">自動存檔</span>' : '') +
       (v ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>' : '<span class="sub">空白</span>') +
       '</div>' +
       (v ? '<div class="save-desc">' + saveDesc(v) + '</div>' : '') +
       '<div class="save-btns">' +
-      '<button data-save="save:' +
-      i +
-      '"' +
-      (cur ? ' class="on"' : '') +
-      '>💾 存到此格</button>' +
+      (live ? '<button data-save="save:' + i + '"' + (cur ? ' class="on"' : '') + dis + '>💾 存到此格</button>' : '') +
       (v ? '<button data-save="load:' + i + '">讀取</button>' : '') +
-      (cur ? '' : '<button data-save="auto:' + i + '">設為自動存檔</button>') +
+      (cur || !live ? '' : '<button data-save="auto:' + i + '">設為自動存檔</button>') +
       (v ? '<button data-save="del:' + i + '">刪除</button>' : '') +
       '</div></div>';
   }
   const nAct = (S.inc || []).length;
   return (
-    '<div class="shopg">存檔管理 <span class="sub">（四格存檔；每日結算自動存到標示「自動存檔」的格子）</span></div>' +
+    (live
+      ? '<div class="sub">每日結算自動存到標示「自動存檔」的格子。</div>' +
+        (dis ? '<div class="sub save-note">訓練關卡進行中，結束後才能存檔。</div>' : '')
+      : '') +
     '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:6px;line-height:1.55">存檔只保存「生涯」：日數、經費、評鑑、車隊與分隊、改裝、訓練、自訂 ARR 等。<b>進行中的案件與在外車輛不會存入</b>，讀檔後從該日開頭、車輛全數在隊重新開始。' +
-    (nAct ? '目前有 <b>' + nAct + '</b> 件進行中案件；想保留完整局面，建議處理完再存，或等每日結算自動存檔。' : '') +
+    (live && nAct
+      ? '目前有 <b>' + nAct + '</b> 件進行中案件；想保留完整局面，建議處理完再存，或等每日結算自動存檔。'
+      : '') +
     '</div>' +
     (storageAvailable()
       ? ''
       : '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:6px;line-height:1.55"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔案，下次再「匯入存檔檔案」。</div>') +
+    '<div class="save-list">' +
     rows +
-    '<div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
-    '<button data-save="export">匯出目前進度</button>' +
+    '</div><div class="row save-io" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
+    (live ? '<button data-save="export"' + dis + '>匯出目前進度</button>' : '') +
     '<button data-save="import">匯入存檔檔案</button>' +
     '</div>'
   );
@@ -400,6 +408,7 @@ function saveHTML() {
 
 /** 讀檔並接著存到同一格；回傳錯誤原因，成功回傳 '' @param {any} v @param {number} slot @param {string} from */
 function saveLoad(v, slot, from) {
+  if (TAC.open) tacClose('讀取存檔');
   const err = saveApply(v);
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
@@ -414,11 +423,16 @@ function saveLoad(v, slot, from) {
 function saveLoadConfirm(v, from, slot) {
   savePend = { kind: 'load', v, from, slot: slot || 0 };
   msg = '請確認是否讀取' + from;
+  saveUi();
+}
+/** 選檔案是非同步的：選好後自己重畫 */
+function saveUi() {
+  if (TITLE.on) return titleRender();
   dirty();
   ui();
 }
 
-/** 秘書室存檔按鈕 */
+/** 存檔頁的按鈕；讀取成功回傳 true @param {string} key */
 function saveAction(key) {
   const [k, sn] = String(key).split(':');
   const slot = sn ? Math.max(1, Math.min(SAVE_SLOTS, Number(sn) | 0 || 1)) : saveSlot;
@@ -441,10 +455,10 @@ function saveAction(key) {
       return;
     }
     if (p.kind === 'load') {
-      saveLoad(p.v, p.slot, p.from);
-      return;
+      return !saveLoad(p.v, p.slot, p.from);
     }
   }
+  if ((k === 'save' || k === 'export') && TRAIN.inc) return;
   if (k === 'save') {
     savePend = null;
     const v = saveSnapshot();
@@ -465,6 +479,8 @@ function saveAction(key) {
   }
   if (k === 'load') {
     const v = saveRead(slot);
+    // 沒有進行中的局：沒有東西會被取代，直接讀取
+    if (v && TITLE.on && !TITLE.live) return !saveLoad(v, slot, '第 ' + slot + ' 格存檔');
     if (v) saveLoadConfirm(v, '第 ' + slot + ' 格存檔', slot);
     else msg = '第 ' + slot + ' 格沒有存檔';
     return;
@@ -506,8 +522,7 @@ function saveAction(key) {
         const bad = saveCheck(v);
         if (bad) {
           msg = '匯入失敗：' + bad;
-          dirty();
-          ui();
+          saveUi();
           return;
         }
         saveLoadConfirm(v, '匯入的存檔');

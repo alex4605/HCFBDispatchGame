@@ -1,14 +1,15 @@
-// 標題畫面：繼續、開新局（新任／續任）、讀取存檔、成就。開著時遊戲暫停
+// 標題畫面與遊戲選單（同一個畫面，⚙ 或 Esc 開啟）：繼續、開新局、存檔、聲音與畫面、成就。開著時遊戲暫停
 // 新任：新手引導從頭開始、科室分階段開放、起始經費較多；續任：沒有引導、科室全部開放
 // 測試模式（?pause=1）不自動出現
 'use strict';
 
 /**
- * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、trait 選體質、slot 選存檔格、load 讀取、ach 成就）；live：有進行中的局可以返回；
+ * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、trait 選體質、slot 選存檔格、save 存檔、snd 聲音與畫面、ach 成就）；live：有進行中的局可以返回；
+ * direct：直接開到某一頁，返回就回到遊戲；
  * mode、trait：選好的模式與體質，等選存檔格
- * @type {{ on: boolean, v: string, live: boolean, mode: string, trait: string }}
+ * @type {{ on: boolean, v: string, live: boolean, direct: boolean, mode: string, trait: string }}
  */
-const TITLE = { on: false, v: 'main', live: false, mode: '', trait: '' };
+const TITLE = { on: false, v: 'main', live: false, direct: false, mode: '', trait: '' };
 
 const TITLE_MODES = {
   new: {
@@ -93,7 +94,8 @@ function titleArtSVG() {
   );
 }
 
-const titleBack = '<button class="tt-back" data-tt="main">‹ 返回</button>';
+const titleBack = () =>
+  '<button class="tt-back" data-tt="' + (TITLE.direct ? 'back">‹ 返回遊戲' : 'main">‹ 返回') + '</button>';
 function titleMainHTML() {
   const sv = saveNewest();
   const b = (k, n, s, cls) =>
@@ -106,19 +108,22 @@ function titleMainHTML() {
     '</b>' +
     (s ? '<span>' + s + '</span>' : '') +
     '</button>';
+  const nw = b('new', '開新局', TITLE.live || sv ? '' : '接下港都市消防局長', TITLE.live || sv ? '' : ' on');
   return (
     (TITLE.live
       ? b('back', '返回遊戲', '第 ' + S.day + ' 日，進行中', ' on')
       : sv
         ? b('go:' + sv.slot, '繼續', '第 ' + sv.slot + ' 格 · ' + saveDesc(sv.v), ' on')
         : '') +
-    b('new', '開新局', TITLE.live || sv ? '' : '接下港都市消防局長', TITLE.live || sv ? '' : ' on') +
-    (sv ? b('load', '讀取存檔', '') : '') +
-    b('ach', '成就', achGot() + ' / ' + ACH_ALL.length)
+    (TITLE.live ? '' : nw) +
+    b('save', '存檔', TITLE.live ? '存檔、讀取、匯出與匯入' : sv ? '讀取、刪除與匯入' : '匯入存檔檔案') +
+    b('snd', '聲音與畫面', SFX.on ? '主音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
+    b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
+    (TITLE.live ? nw : '')
   );
 }
 function titleNewHTML() {
-  let h = titleBack + '<h2>開新局</h2>';
+  let h = titleBack() + '<h2>開新局</h2>';
   for (const k in TITLE_MODES) {
     const M = TITLE_MODES[k];
     h +=
@@ -140,9 +145,7 @@ function titleNewHTML() {
 }
 /** 有進行中的局：提醒離開會少掉什麼 */
 const titleLoseHTML = () =>
-  TITLE.live
-    ? '<p class="tt-n">目前這局只會保留到上次存檔。想留住今天的進度，先返回遊戲，到局本部秘書室存檔。</p>'
-    : '';
+  TITLE.live ? '<p class="tt-n">目前這局只會保留到上次存檔。想留住今天的進度，先到選單的「存檔」存一格。</p>' : '';
 /** 臨危受命的開場 */
 function titleIntroHTML() {
   return (
@@ -169,20 +172,15 @@ function titleTraitHTML() {
   for (const id in TRAITS) h += b(id, TRAITS[id].n, TRAITS[id].q, TRAITS[id].good && [TRAITS[id].good, TRAITS[id].bad]);
   return h + '</div>';
 }
-/** @param {boolean} over 開新局要覆寫哪一格 */
-function titleSlotsHTML(over) {
+/** 開新局但四格都滿：選要覆寫哪一格 */
+function titleSlotsHTML() {
   let h =
-    titleBack +
-    '<h2>' +
-    (over ? '自動存檔放哪一格？' : '讀取存檔') +
-    '</h2>' +
-    (over ? '<p class="tt-n">四格都有存檔。新局會在第一天結束時覆寫你選的這一格。</p>' : titleLoseHTML());
+    titleBack() + '<h2>自動存檔放哪一格？</h2><p class="tt-n">四格都有存檔。新局會在第一天結束時覆寫你選的這一格。</p>';
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
     if (v)
       h +=
-        '<button class="tt-b" data-tt="' +
-        (over ? 'slot:' : 'go:') +
+        '<button class="tt-b" data-tt="slot:' +
         i +
         '"><b>第 ' +
         i +
@@ -202,7 +200,9 @@ function titleRender() {
   el.className = 'tt-v-' + v;
   el.innerHTML =
     titleArtSVG() +
-    '<div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>勤務指揮中心</p></div><div class="tt-c">' +
+    '<div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>' +
+    (TITLE.live ? '遊戲暫停' : '勤務指揮中心') +
+    '</p></div><div class="tt-c">' +
     (v === 'new'
       ? titleNewHTML()
       : v === 'intro'
@@ -210,36 +210,49 @@ function titleRender() {
         : v === 'trait'
           ? titleTraitHTML()
           : v === 'slot'
-            ? titleSlotsHTML(true)
-            : v === 'load'
-              ? titleSlotsHTML(false)
-              : v === 'ach'
-                ? titleBack +
-                  '<h2>成就 <small>' +
-                  achGot() +
-                  ' / ' +
-                  ACH_ALL.length +
-                  '</small></h2>' +
-                  achHTML(TITLE.live)
-                : titleMainHTML()) +
+            ? titleSlotsHTML()
+            : v === 'save'
+              ? titleBack() +
+                '<h2>存檔</h2>' +
+                (msg && !savePend ? '<p class="tt-msg" role="status">' + msg + '</p>' : '') +
+                saveHTML(TITLE.live)
+              : v === 'snd'
+                ? titleBack() + '<h2>聲音與畫面</h2>' + sfxPanelHTML()
+                : v === 'ach'
+                  ? titleBack() +
+                    '<h2>成就 <small>' +
+                    achGot() +
+                    ' / ' +
+                    ACH_ALL.length +
+                    '</small></h2>' +
+                    achHTML(TITLE.live)
+                  : titleMainHTML()) +
     '</div></div>';
 }
 
+/** 換到某一頁：清掉存檔頁沒按完的確認與上一則訊息 @param {string} v */
+function titleGo(v) {
+  if (v === 'save') msg = '';
+  savePend = null;
+  TITLE.v = v;
+  titleRender();
+}
 /** 打開標題畫面 @param {string} [v] 直接到哪一頁 @param {boolean} [live] 有進行中的局 */
 function titleOpen(v, live) {
   TITLE.on = true;
   traitCheck();
-  TITLE.v = v || 'main';
   TITLE.live = !!live && !S.over;
+  TITLE.direct = TITLE.live && !!v && v !== 'main';
   const el = $('title'),
     app = $('app');
   if (el) el.hidden = false;
   if (app) app.inert = true;
-  titleRender();
+  titleGo(v || 'main');
 }
 function titleClose() {
   TITLE.on = false;
   TITLE.mode = '';
+  savePend = null;
   const el = $('title'),
     app = $('app');
   if (el) {
@@ -247,6 +260,7 @@ function titleClose() {
     el.innerHTML = '';
   }
   if (app) app.inert = false;
+  tTopH = '';
   dirty();
   ui();
 }
@@ -260,6 +274,7 @@ function titleClose() {
 function titleStart(mode, slot, trait) {
   // 剛載入、還沒動過的那一局直接用（保留網址指定的種子），其餘重建城市
   // 選過一次又回來重選（還沒開始跑）：同一座城市重建，不留下前一次的開局設定
+  if (TAC.open) tacClose('開新局');
   const used = S.t > 0 || S.over || !!TRAIN.inc;
   if (used || S.mode) {
     reset(used ? undefined : S.seed);
@@ -308,8 +323,7 @@ function titleAct(key) {
     if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();
   } else {
     // 臨危受命先看開場，按「收下鑰匙」才開局
-    TITLE.v = k === 'start' ? 'intro' : k;
-    titleRender();
+    titleGo(k === 'start' ? 'intro' : k);
     // 換頁後原本的按鈕不見了：把焦點接到新頁的第一個選項，鍵盤可以接著操作
     const f = /** @type {HTMLElement | null} */ (document.querySelector('.tt-c .tt-m, .tt-c .tt-b, .tt-c button'));
     if (f) f.focus({ preventScroll: true });
@@ -318,16 +332,34 @@ function titleAct(key) {
 document.addEventListener('click', (e) => {
   if (!TITLE.on) return;
   const b = evEl(e).closest('[data-tt]');
-  if (b && b.dataset.tt) titleAct(b.dataset.tt);
+  if (b && b.dataset.tt) return titleAct(b.dataset.tt);
+  const s = evEl(e).closest('#title [data-save]');
+  if (!s || !s.dataset.save) return;
+  if (saveAction(s.dataset.save)) titleClose();
+  else titleRender();
 });
+/** Esc 沒有別的東西要關：在戰略畫面，沒有彈窗、結案報告，也不在輸入框 @param {KeyboardEvent} e */
+const titleEscFree = (e) =>
+  !S.over &&
+  !(TAC.open || helpOn || garageOn || emsTreeOn || roeOn || cmdPaletteOn) &&
+  !!$('tacRep').hidden &&
+  !/INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName);
 // 標題畫面開著時，遊戲快捷鍵（空白鍵暫停、R、?、Ctrl+K……）都不作用；Tab 與 Enter 照瀏覽器預設操作按鈕
 window.addEventListener(
   'keydown',
   (e) => {
-    if (!TITLE.on) return;
+    if (!TITLE.on) {
+      if (e.key !== 'Escape' || e.repeat || !titleEscFree(e)) return;
+      e.stopImmediatePropagation();
+      const a = $('app');
+      if (a && a.classList.contains('mob-menu-open')) a.classList.remove('mob-menu-open');
+      else titleOpen('main', true);
+      return;
+    }
     e.stopImmediatePropagation();
-    if (e.key !== 'Escape') return;
-    if (TITLE.v !== 'main') titleAct('main');
+    if (e.key !== 'Escape' || e.repeat) return;
+    if (TITLE.direct) titleClose();
+    else if (TITLE.v !== 'main') titleAct('main');
     else if (TITLE.live) titleClose();
   },
   true,

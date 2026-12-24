@@ -195,11 +195,8 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .hlpc{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;background:var(--pnl);border:1px solid var(--line);border-radius:5px;font-size:11.5px;color:var(--fg)}
 .hlptips{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--fg2);line-height:1.5}
 .hlptips b{color:var(--fg)}
-/* 音效與警示設定浮動面板 */
-#sfxPop{position:fixed;top:46px;right:14px;z-index:84;width:min(336px,calc(100vw - 24px));background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-xl);padding:12px 14px;box-shadow:var(--shadow-lg);display:none;flex-direction:column;gap:8px;animation:modalIn var(--dur-fast) var(--ease-out)}
-#sfxPop.open{display:flex}
-.sfxhd{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.sfxhd button{padding:2px 7px;font-size:11px}
+/* 聲音與畫面（遊戲選單） */
+#sfxPanel{display:flex;flex-direction:column;gap:9px}
 .sfxr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px;background:var(--pnl2);border:1px solid var(--line);border-radius:6px;font-size:12px}
 .sfxr b{display:block;font-size:12px}
 .sfxr button{flex:none;min-width:54px;padding:3px 8px;font-size:11px;font-weight:600}
@@ -223,7 +220,6 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
  .roeseg.three{grid-template-columns:1fr}
  .roesr{grid-template-columns:20px 52px 1fr auto;gap:5px}
  .roemv button{min-width:34px;min-height:34px}
- #sfxPop{top:calc(48px + env(safe-area-inset-top));left:8px;right:8px;width:auto;max-height:78dvh;overflow:auto;border-radius:12px;padding:12px}
  .sfxr button,.sfxtest button{min-height:36px;font-size:12px}
 }
 
@@ -574,6 +570,16 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .tt-v-ach .tt-in{width:min(1040px,100%);background:none}.tt-v-ach .tt-art{opacity:.16}
 .tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:9px}.tt-g .tt-m{justify-content:flex-start}
 .tt-v-trait .tt-in{width:min(1240px,100%);background:none;gap:clamp(16px,3vh,32px)}.tt-v-trait .tt-art{opacity:.3}
+.tt-v-save .tt-in,.tt-v-snd .tt-in{width:min(600px,100%);gap:clamp(16px,3vh,32px)}
+.tt-c :is(.save-slot,.sfxr,.sfxvol,.sub.save-note){background:rgba(17,21,27,.96)}
+.tt-c .save-slot{padding:10px 14px;margin:0}.tt-c .save-slot.empty{background:rgba(17,21,27,.7)}
+.tt-c .save-hd{font-size:15px}.tt-c .save-hd .mono{font-size:12.5px}
+.tt-c .save-desc{font-size:13px;margin:4px 0 6px}.tt-c .save-btns button,.tt-c .save-io button,.tt-c .note button{min-height:36px;padding:6px 12px;font-size:13px}
+.tt-c .save-list{display:flex;flex-direction:column;gap:8px}.tt-c .sub.save-note{margin:0;padding:8px 12px;font-size:13px}
+.tt-c .sfxr{padding:9px 14px;font-size:14px}.tt-c .sfxr b{font-size:15px}.tt-c .sfxr .sub{font-size:12.5px;line-height:1.5}
+.tt-c .sfxr button{min-width:64px;min-height:36px;font-size:13px}.tt-c .sfxvol{padding:9px 14px;font-size:14px}.tt-c .sfxvol input{min-height:28px}
+.tt-c .sfxtest button{min-height:36px;font-size:13px;flex:1 1 22%}
+.tt-msg{margin:0;font-size:13.5px;line-height:1.5;color:#c7f0de}
 .tt-h h1{margin:0;font-size:clamp(28px,4.2vw,40px);line-height:1.2;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .tt-h p{margin:6px 0 0;font-size:17px;color:#c5cfdb;letter-spacing:.28em}
 .tt-c{display:flex;flex-direction:column;gap:9px}
@@ -599,5 +605,5 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .ach em{font:500 11.5px var(--mono);color:var(--fg2)}
 .ach i{position:absolute;left:0;bottom:0;height:3px;width:var(--v);background:var(--blu)}
 .ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got em{color:var(--amb)}
-@media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}.tt-v-ach .tt-in{background:none}}
+@media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}:is(.tt-v-ach,.tt-v-save,.tt-v-snd) .tt-in{background:none}:is(.tt-v-save,.tt-v-snd) .tt-art{opacity:.2}}
 @media (prefers-reduced-motion:reduce){.tt-bl{animation:none}}

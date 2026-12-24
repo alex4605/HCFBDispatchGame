@@ -1,6 +1,5 @@
 // 快速指揮面板（Ctrl+K / ⌘K 或頂欄「搜尋」開啟）：即時檢索進行中案件、分隊車輛與常用指揮操作
 
-import { sfxPopClose, sfxPopToggle } from '../core/sfx';
 import { uiDensityGet, uiDensityToggle } from './density';
 import { escHtml, evTargetEl } from './dom';
 import { helpClose, helpOpen, registerPaletteCloseHook } from './help';
@@ -155,12 +154,22 @@ function buildCommandItems(query: string): CommandItem[] {
     },
     {
       group: '常用指令',
-      title: '開啟音效與警示設定',
+      title: '存檔與讀檔',
+      subtitle: '四格存檔、匯出與匯入（開著時遊戲暫停）',
+      badge: '存檔',
+      keywords: 'save load export import menu 存檔 讀檔 匯出 匯入 選單',
+      run: () => {
+        host?.openMenu('save');
+      },
+    },
+    {
+      group: '常用指令',
+      title: '聲音與畫面設定',
       subtitle: '調整主音量、119 進線鈴、無線電通聯與現場警笛',
       badge: 'SFX',
       keywords: 'sfx audio sound 音效 音量 靜音 警笛',
       run: () => {
-        sfxPopToggle();
+        host?.openMenu('snd');
       },
     },
     {
@@ -305,7 +314,6 @@ function cmdPaletteOpen(): void {
   cmdPaletteOnState = true;
   cmdQuery = '';
   cmdActiveIdx = 0;
-  sfxPopClose();
   helpClose();
   renderPaletteShell();
 }

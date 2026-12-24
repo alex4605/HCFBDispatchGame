@@ -86,7 +86,7 @@ function tacTopHTML(inc) {
     ' title="快速開關警笛音效（Hi-Lo／Wail／Yelp）">' +
     (SIREN.on && SFX.on ? '🔊' : '🔇') +
     ' 警笛</button>' +
-    '<button data-tsfx="1" title="開啟完整音效與音量設定（119 進線、緊急警報、無線電、警笛）">🎛</button>' +
+    '<button data-tsfx="1" title="聲音與畫面設定（開著時遊戲暫停）">🎛</button>' +
     (B && B.traf && B.traf.rd
       ? '<button data-troad="1"' +
         (TAC.road ? ' class="on"' : '') +

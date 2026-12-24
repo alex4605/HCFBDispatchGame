@@ -319,6 +319,7 @@ registerUiHost({
     }
   },
   isPaused: () => paused,
+  openMenu: (v) => titleOpen(v, true),
   isHeatOn: () => Boolean(mapHeatOn),
   isTrafficOn: () => Boolean(mapTrafficOn),
   getIncidents: () => {
@@ -506,7 +507,7 @@ requestAnimationFrame(loop);
   if (!storageAvailable())
     uiToast(
       '無法使用本機儲存',
-      '存檔與設定只保留到關閉分頁。請到局本部「秘書室」匯出存檔檔案，下次再匯入。',
+      '存檔與設定只保留到關閉分頁。請從右上角「⚙ 選單」→「存檔」匯出存檔檔案，下次再匯入。',
       'warn',
       9000,
     );

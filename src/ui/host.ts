@@ -41,6 +41,8 @@ interface UiRuntimeHost {
   openHq: () => void;
   toggleRoster: () => void;
   openRoe: () => void;
+  /** 遊戲選單的某一頁（save 存檔、snd 聲音與畫面） */
+  openMenu: (page: string) => void;
   openGarage: () => void;
   toggleHeat: () => boolean;
   toggleTraffic?: () => boolean;

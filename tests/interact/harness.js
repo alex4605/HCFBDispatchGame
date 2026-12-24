@@ -400,7 +400,7 @@ function createAppSandbox(opts = {}) {
     'btnSday',
     'btnCmd',
     'btnPause',
-    'btnSfx',
+    'btnMenu',
     'btnMobMenu',
     'btnHQ',
     'btnRoster',
@@ -433,7 +433,6 @@ function createAppSandbox(opts = {}) {
     'roe',
     'garage',
     'helpModal',
-    'sfxPop',
     'cmdPalette',
     'toastStack',
     'mobCallCnt',
@@ -580,6 +579,8 @@ function createAppSandbox(opts = {}) {
   }
 
   vm.createContext(ctx);
+  // 固定亂數來源：測試裡「開新局」會用 Math.random 另取城市種子，不固定的話偶爾抽到特別的城市而失敗
+  vm.runInContext('{ let r = 20011; Math.random = () => (r = (r * 48271) % 2147483647) / 2147483647; }', ctx);
   vm.runInContext(BUNDLE_CODE, ctx, { filename: 'dist/app.bundle.js' });
   // 測試用：spawn 抽到不可達的位置會回傳 undefined；指定案類時重抽到成功為止，避免亂數順序一變就拿到前一件案件
   vm.runInContext(

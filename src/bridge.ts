@@ -6,8 +6,6 @@ import {
   SFX,
   SFX_PASSKEY_SPEC,
   SFX_PTT_SPEC,
-  getSfxPopOn,
-  setSfxPopOn,
   sfxAlert,
   sfxBreach,
   sfxCall,
@@ -17,13 +15,10 @@ import {
   sfxCtx,
   sfxLowAir,
   sfxPasskey,
-  sfxPopClose,
-  sfxPopHTML,
-  sfxPopToggle,
+  sfxPanelHTML,
   sfxPtt,
   sfxRadio,
   sfxRescue,
-  sfxSyncHeaderBtn,
   sfxWater,
 } from './core/sfx';
 import { sfxAmbTick } from './core/sfx-amb';
@@ -187,10 +182,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxAmbTick,
   sfxRescue,
   sfxClear,
-  sfxSyncHeaderBtn,
-  sfxPopHTML,
-  sfxPopToggle,
-  sfxPopClose,
+  sfxPanelHTML,
   // core/chatter
   CHAT,
   CHAT_STRESS_SPEC,
@@ -332,10 +324,6 @@ const WRITABLE_ACCESSORS: Record<string, { get: () => unknown; set: (v: unknown)
   RNG_ST: {
     get: () => getRngState(),
     set: (v) => setRngStateVal(Number(v)),
-  },
-  sfxPopOn: {
-    get: () => getSfxPopOn(),
-    set: (v) => setSfxPopOn(Boolean(v)),
   },
   helpOn: {
     get: () => getHelpOn(),

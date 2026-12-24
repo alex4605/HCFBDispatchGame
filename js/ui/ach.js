@@ -23,9 +23,29 @@ const achCnt = (k) => ACH.c[k] || 0;
 /** 只在臨危受命計算 */
 const achRb = (f) => () => (legacyRescue() ? f() : 0);
 
+/** 只在某個體質的局計算；S.tr 是體質的進度（js/sim/trait.js） @param {string} id @param {(T: any) => number} f */
+const achTr = (id, f) => () => (S.trait === id && S.tr ? f(S.tr) : 0);
+/** 戰術現場有沒有這支警力或國軍（警力梯隊見 tac-rtf.js，救災支援班見 tac-tcert.js）；演習算，訓練關卡不算 @param {string} t */
+const achSup = (t) => () =>
+  S.inc.some(
+    (inc) =>
+      !inc.train &&
+      [inc.tac, ...(inc.tacS || [])].some(
+        (B) =>
+          B &&
+          ((B.rtf && B.rtf.pol.some((/** @type {any} */ p) => p.tier === t)) ||
+            (B.mil && B.mil.on && B.mil.tier === t)),
+      ),
+  )
+    ? 1
+    : 0;
+/** 體質還沒開放：先不透露有哪些體質 */
+const achTrH = () => ['', traitOpen() ? '' : '做滿一個任期，體質開放後顯示條件'];
+
 /**
  * n 名稱、d 條件、q 附註（選用）、m 目標值、v 目前的值（達到 m 就解鎖）
- * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, m: number | (() => number), v: () => number }> }>}
+ * h 解鎖前改顯示的 [名稱, 條件]（選用；空字串照原本）
+ * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], m: number | (() => number), v: () => number }> }>}
  */
 const ACH_LIST = [
   {
@@ -66,6 +86,82 @@ const ACH_LIST = [
         q: '北有定海，南有安民，無論招牌換幾面，你都還是港都那根定海神針',
         m: 2,
         v: () => (S.term ? S.term.n - 1 : 0),
+      },
+    ],
+  },
+  {
+    g: '支援到場',
+    l: [
+      { id: 'sup_reserve', n: '猜猜誰去查教召系統了', d: '後備步兵出現在案件現場', m: 1, v: achSup('reserve') },
+      { id: 'sup_infantry', n: '上級諄諄教誨，演習視同作戰！', d: '步兵出現在案件現場', m: 1, v: achSup('infantry') },
+      { id: 'sup_npasog', n: '餘皆牧犬，吾為兇狼', d: '維安特勤隊（NPASOG）出現在案件現場', m: 1, v: achSup('npasog') },
+      {
+        id: 'sup_marine',
+        n: '走過天堂路的那群黑衣人',
+        d: '海軍陸戰隊特勤隊（ROCMCSSC）出現在案件現場',
+        m: 1,
+        v: achSup('marine'),
+      },
+      { id: 'sup_swat', n: '快開門，查水表了。', d: '霹靂小組出現在案件現場', m: 1, v: achSup('swat') },
+    ],
+  },
+  {
+    g: '局長體質',
+    l: [
+      {
+        id: 'tr_fire3',
+        n: '三把火的試煉',
+        d: '新官上任三把火：三場重大火災都處理好，沒有人罹難',
+        m: 3,
+        v: achTr('fire3', (T) => T.ok),
+      },
+      {
+        id: 'tr_pine',
+        n: '局長要過去你們分隊了！',
+        d: '行走的人形鳳梨：巡視分隊後一天內，附近處理好 5 件案件，沒有一件逾時',
+        h: achTrH,
+        m: 5,
+        v: achTr('pine', (T) => Math.max(0, ...T.pine.map((p) => (p.bad ? 0 : p.ok || 0)))),
+      },
+      {
+        id: 'tr_flame',
+        n: '住警器真的沒有壞',
+        d: '傳說中的火屬性：同一局處理好 40 件火警',
+        h: achTrH,
+        m: 40,
+        v: achTr('flame', (T) => T.n),
+      },
+      {
+        id: 'tr_aqua',
+        n: '局長今天有帶傘',
+        d: '傳說中的水屬性：同一局處理好 30 件水域案件',
+        h: achTrH,
+        m: 30,
+        v: achTr('aqua', (T) => T.n),
+      },
+      {
+        id: 'tr_hero',
+        n: '頭條製造機',
+        d: '曾經的英雄：讓弟兄改觀',
+        h: achTrH,
+        m: 1,
+        v: achTr('hero', (T) => (T.up >= SELF_UP.length ? 1 : 0)),
+      },
+      {
+        id: 'tr_heir',
+        n: '你的名字',
+        d: '鳳凰之子女：讓弟兄改觀',
+        h: achTrH,
+        m: 1,
+        v: achTr('heir', (T) => (T.up >= SELF_UP.length ? 1 : 0)),
+      },
+      {
+        id: 'tr_none',
+        n: '巧合',
+        d: '上任 10 天內遇到一場重大火災。應該是巧合。',
+        h: () => ['？？？', '？？？'],
+        m: 1,
+        v: achTr('none', (T) => T.n),
       },
     ],
   },
@@ -141,15 +237,16 @@ function achHTML(live) {
       '</span></h3><ul class="ach-l">';
     for (const a of g.l) {
       const t = ACH.d[a.id],
+        [hn, hd] = !t && a.h ? a.h() : ['', ''],
         m = achMax(a),
         v = !t && live && m > 1 ? Math.max(0, Math.min(m, a.v())) : 0;
       h +=
         '<li class="ach' +
         (t ? ' got' : '') +
         '"><b>' +
-        a.n +
+        (hn || a.n) +
         '</b><span>' +
-        a.d +
+        (hd || a.d) +
         '</span>' +
         (a.q ? '<q>' + a.q + '</q>' : '') +
         (t

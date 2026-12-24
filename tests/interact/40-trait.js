@@ -170,11 +170,12 @@ const omen = createAppSandbox({ seed: 5 }).run(`(() => {
   const w = (k) => kindW(k, 'city');
   go('none'); const f0 = w('mfire'), e0 = w('ems'), g0 = w('grassfire'), c0 = fiCost(FI_ACT.smoke), s0 = traitSday('wildfire');
   go('flame'); o.flame = Math.abs(w('mfire') / f0 - FLAME_W) < 1e-9 && w('ems') === e0 && fiCost(FI_ACT.smoke) === Math.ceil(FI_ACT.smoke.cost / 2) && c0 === FI_ACT.smoke.cost;
-  go('aqua'); let n = 0, wet = true;
+  go('aqua'); rngSeed(5); let n = 0, wet = true;
   for (let i = 0; i < 300; i++) { const q = traitSpot(SPAWNC); if (q) { n++; wet = wet && zoneOf(q[0], q[1]) === 'water'; } }
   o.aqua = wet && n > 9 && n < 55 && w('grassfire') < g0 && w('ems') === e0;
-  let rain = 0; for (let i = 0; i < 60; i++) { S.day = i; if (['typhoon', 'rain'].includes(traitSday('quake'))) rain++; if (traitSday('wildfire') === 'wildfire') o.wf = 'bad'; }
-  o.sday = s0 === 'wildfire' && rain > 15 && rain < 45 && traitSday('rain') === 'rain';
+  // 種子固定，20 座城市各 60 天：約一半改成風雨
+  let rain = 0; for (let i = 0; i < 1200; i++) { S.seed = 1 + Math.floor(i / 60); S.day = i % 60; if (['typhoon', 'rain'].includes(traitSday('quake'))) rain++; if (traitSday('wildfire') === 'wildfire') o.wf = 'bad'; }
+  o.sday = s0 === 'wildfire' && rain > 540 && rain < 660 && traitSday('rain') === 'rain';
   // 台詞：每一種都有開場、閒聊、來信、結局
   o.say = ['murphy', 'flame', 'aqua'].every((id) => {
     go(id); S.day = 2; const a = secLoreOfDay(2); S.day = 4;
@@ -271,4 +272,43 @@ check(
   '137. 弟兄對局長的觀感：時間、巡視與親自指揮慢慢改變，不會退回；義消與警消要一起做；台詞跟著階段走',
   Object.values(grow).every((v) => v === true),
   grow,
+);
+
+const ta = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const go = (id) => { S.t = 5; titleStart('cont', 1, id); termEnsure(); S.inc = []; };
+  const A = (id) => ACH_ALL.find((x) => x.id === id), hit = (id) => A(id).v() >= achMax(A(id));
+  const T7 = ['tr_fire3', 'tr_pine', 'tr_flame', 'tr_aqua', 'tr_hero', 'tr_heir', 'tr_none'];
+  const fire = (o2) => Object.assign({ id: 9, k: 'warehouse', x: 1, y: 1, t0: S.t }, o2);
+  go(); o.off = T7.every((id) => A(id).v() === 0);
+  go('fire3'); S.tr.ids = [1, 2, 3];
+  traitClose(fire({ id: 1 }), 1); traitClose(fire({ id: 2 }), 1); const two = hit('tr_fire3');
+  traitClose(fire({ id: 3 }), 1); o.fire3 = !two && hit('tr_fire3');
+  // 人形鳳梨：巡視後一天內、附近、沒有逾時才算；自己跑來的不算
+  go('pine'); traitVisit(2);
+  const p = SPOT[2].x, near = (dt, dx) => fire({ k: 'ems', x: p[0] + dx, y: p[1], t0: S.t + dt });
+  for (let i = 0; i < 4; i++) traitClose(near(9, 3), 1);
+  traitClose(near(9, PINE_R + 1), 1); traitClose(near(DAY_LEN + 1, 0), 1); traitClose(near(-1, 0), 1);
+  const four = A('tr_pine').v();
+  traitClose(near(9, 0), 1); o.pine = four === 4 && hit('tr_pine');
+  traitClose(near(9, 0), 0); o.late = !hit('tr_pine');
+  S.tr.pine = [{ si: 2, t: S.t, day: S.day, self: 1 }]; for (let i = 0; i < 6; i++) traitClose(near(9, 0), 1);
+  o.self = A('tr_pine').v() === 0;
+  go('flame'); S.tr.n = 39; traitClose(fire({ k: 'mfire' }), 1); o.flame = hit('tr_flame') && !hit('tr_aqua');
+  go('aqua'); S.tr.n = 30; o.aqua = hit('tr_aqua') && !hit('tr_flame');
+  o.up = ['hero', 'heir'].every((id) => { go(id); S.tr.up = 1; const a = hit('tr_' + id); S.tr.up = 2; return !a && hit('tr_' + id); });
+  // 普通智人：10 天內的大火；達成前名稱與條件都不顯示
+  go('none'); traitClose(fire({ k: 'mfire' }), 1); traitClose(fire(), 0); S.day = 11; traitClose(fire(), 1); const no = hit('tr_none');
+  S.day = 10; o.hide = !achHTML(true).includes('巧合') && achHTML(true).includes('？？？');
+  traitClose(fire(), 1); o.none = !no && hit('tr_none');
+  ACH.d.tr_none = 1; o.show = achHTML(true).includes('應該是巧合'); delete ACH.d.tr_none;
+  // 體質還沒開放：只看得到三把火的條件
+  localStorage.removeItem('hcfb.trait');
+  o.lock = traitOpen() ? 'open' : !achHTML(true).includes('水屬性') && achHTML(true).includes('新官上任三把火：');
+  return o;
+})()`);
+check(
+  '139. 體質成就：只在那個體質的局計算；人形鳳梨看巡視後一天內附近的案件；普通智人達成前不透露條件',
+  Object.values(ta).every((v) => v === true),
+  ta,
 );

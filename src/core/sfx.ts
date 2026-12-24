@@ -600,28 +600,8 @@ export function sfxToggleChannel(ch: string): void {
   }
 }
 
-export function sfxSyncHeaderBtn(): void {
-  const b = document.getElementById('btnSfx');
-  if (!b) return;
-  const host = audioHost();
-  const anyOn =
-    SFX.on && (SFX.call || SFX.alert || SFX.radio || SFX.fx || SFX.chat || Boolean(host.SIREN && host.SIREN.on));
-  // 標籤包在 span 裡，手機頂欄只顯示圖示
-  b.innerHTML = (anyOn ? '🔊' : '🔇') + '<span class="sfx-lbl"> ' + (anyOn ? '音效' : '靜音') + '</span>';
-  b.classList.toggle('on', anyOn);
-}
-
-let sfxPopOpen = false;
-
-export function getSfxPopOn(): boolean {
-  return sfxPopOpen;
-}
-
-export function setSfxPopOn(v: boolean): void {
-  sfxPopOpen = Boolean(v);
-}
-
-export function sfxPopHTML(): string {
+/** 遊戲選單「聲音與畫面」的內容 */
+export function sfxPanelHTML(): string {
   const host = audioHost();
   const sirOn = host.SIREN ? host.SIREN.on : true;
   const pct = Math.round(SFX.vol * 100);
@@ -638,8 +618,7 @@ export function sfxPopHTML(): string {
     (on ? '開啟' : '關閉') +
     '</button></div>';
   return (
-    '<div class="sfxhd"><b>🔊 音效與警示設定</b><button data-sfxclose="1" aria-label="關閉">✕</button></div>' +
-    '<div class="sfxr"><div><b>總開關</b><div class="sub">一鍵靜音所有指揮中心與戰術音效</div></div>' +
+    '<div id="sfxPanel"><div class="sfxr"><div><b>總開關</b><div class="sub">一鍵靜音所有指揮中心與戰術音效</div></div>' +
     '<button data-sfxmaster="1" class="' +
     (SFX.on ? 'on' : '') +
     '">' +
@@ -669,30 +648,6 @@ export function sfxPopHTML(): string {
     ) +
     row('flash', '畫面震動與閃光', '地震搖晃、雷雨閃電，以及戰術畫面的閃燃與爆炸', host.SKYFX ? host.SKYFX.on : true) +
     '</div>' +
-    '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div>'
+    '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div></div>'
   );
-}
-
-export function sfxPopRender(): void {
-  const el = document.getElementById('sfxPop');
-  if (!el) return;
-  if (!sfxPopOpen) {
-    el.classList.remove('open');
-    return;
-  }
-  el.innerHTML = sfxPopHTML();
-  el.classList.add('open');
-}
-
-export function sfxPopToggle(): void {
-  sfxUnlock();
-  sfxPopOpen = !sfxPopOpen;
-  sfxPopRender();
-}
-
-export function sfxPopClose(): void {
-  if (!sfxPopOpen) return;
-  sfxPopOpen = false;
-  const el = document.getElementById('sfxPop');
-  if (el) el.classList.remove('open');
 }
