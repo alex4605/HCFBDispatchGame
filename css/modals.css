@@ -564,8 +564,9 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .emoc-line{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px}
 .emoc-line .emoc-bar{flex:1;min-width:30px}
 /* 標題畫面（js/ui/title.js）與成就（js/ui/ach.js） */
-#title{position:fixed;inset:0;z-index:9000;overflow:auto;background:#0c1420;color:var(--fg);font-family:var(--sans)}
+#title{position:fixed;inset:0;z-index:94;overflow:auto;background:#0c1420;color:var(--fg);font-family:var(--sans)}
 #title[hidden]{display:none}
+body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .tt-art{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .tt-bl{animation:ttbl 1.6s steps(1) infinite}
 @keyframes ttbl{0%,100%{opacity:1}25%{opacity:.15}50%{opacity:.8}62%{opacity:.1}}
