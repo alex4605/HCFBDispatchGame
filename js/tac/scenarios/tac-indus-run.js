@@ -345,6 +345,45 @@ function tacIndusTask(inc, B, q, k, cl, dt) {
 // 搜索時被夾住的受困者不能直接搬運
 const tacPinFree = (x) => Math.max(0, x.vic - (x.pin || 0));
 // ===== 戰術 AI =====
+/** 被壓住、夾住的人：瓦礫先架支撐、車輛先穩固，再破壞救援 @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {Function} take */
+function tacPinAI(inc, B, free, take) {
+  for (const x of B.cells) {
+    if (!(x.pin > 0)) continue;
+    if (B.sq.some((q) => q.tf === x.f && q.tc === x.c && /stab|extr|shore/.test(q.task))) continue;
+    if (x.rub && !x.shore) {
+      let r = free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.5);
+      // 救助組都被編成 RIT：由一組閒置的幫浦組接手 RIT，把救助組換出來架支撐
+      if (!r) {
+        const rt = B.sq.find((q) => q.task === 'rit' && (q.ty === 'resc' || q.usar)),
+          p = free.find((q) => q.ty === 'pump' && !q.line && !tacIn(q));
+        if (rt && p && tacOrder(inc, p, 'rit', -1, 0, 1)) {
+          take(p);
+          r = rt;
+          radio(inc, p.cs, '接替 RIT，讓' + rt.cs + '去架設支撐。');
+        }
+      }
+      if (r && tacOrder(inc, r, 'shore', x.f, x.c, 1)) {
+        take(r);
+        radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '架設支撐。');
+      }
+      continue;
+    }
+    if (!x.rub && !x.stab) {
+      const r = free.find((q) => q.ty !== 'robot' && q.ty !== 'ladder' && !q.vol && !q.line);
+      if (r && tacOrder(inc, r, 'stab', x.f, x.c, 1)) {
+        take(r);
+        radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '車輛穩固。');
+      }
+      continue;
+    }
+    const r =
+      free.find((q) => q.usar) || free.find((q) => q.ty === 'resc') || free.find((q) => q.ty === 'pump' && !q.line);
+    if (r && tacOrder(inc, r, 'extr', x.f, x.c, 1)) {
+      take(r);
+      radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '破壞救援。');
+    }
+  }
+}
 function tacIndusAI(inc, B, free, take) {
   const sc = B.sc.k;
   // 受困類情境；以及任何出現瓦礫壓住受困者的現場（氣爆、恐攻爆炸區的生命探測找到被壓住的人）
@@ -354,42 +393,7 @@ function tacIndusAI(inc, B, free, take) {
       B.reqR3 = 1;
       tacReinf(inc, B, 'resc');
     }
-    for (const x of B.cells) {
-      if (!(x.pin > 0)) continue;
-      if (B.sq.some((q) => q.tf === x.f && q.tc === x.c && /stab|extr|shore/.test(q.task))) continue;
-      if (x.rub && !x.shore) {
-        let r = free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.5);
-        // 救助組都被編成 RIT：由一組閒置的幫浦組接手 RIT，把救助組換出來架支撐
-        if (!r) {
-          const rt = B.sq.find((q) => q.task === 'rit' && (q.ty === 'resc' || q.usar)),
-            p = free.find((q) => q.ty === 'pump' && !q.line && !tacIn(q));
-          if (rt && p && tacOrder(inc, p, 'rit', -1, 0, 1)) {
-            take(p);
-            r = rt;
-            radio(inc, p.cs, '接替 RIT，讓' + rt.cs + '去架設支撐。');
-          }
-        }
-        if (r && tacOrder(inc, r, 'shore', x.f, x.c, 1)) {
-          take(r);
-          radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '架設支撐。');
-        }
-        continue;
-      }
-      if (!x.rub && !x.stab) {
-        const r = free.find((q) => q.ty !== 'robot' && q.ty !== 'ladder' && !q.vol && !q.line);
-        if (r && tacOrder(inc, r, 'stab', x.f, x.c, 1)) {
-          take(r);
-          radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '車輛穩固。');
-        }
-        continue;
-      }
-      const r =
-        free.find((q) => q.usar) || free.find((q) => q.ty === 'resc') || free.find((q) => q.ty === 'pump' && !q.line);
-      if (r && tacOrder(inc, r, 'extr', x.f, x.c, 1)) {
-        take(r);
-        radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '破壞救援。');
-      }
-    }
+    tacPinAI(inc, B, free, take);
     if (sc === 'mvc') tacRdCvlAI(inc, B, free, take);
     if (tacTriWant(inc, B)) tacStnOpen(inc, B, 'triage', 1);
     tacMciAmb(inc, B, 8, 2);

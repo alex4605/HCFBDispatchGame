@@ -3,15 +3,16 @@
 // 動態事件（風向突變、聯訪記者會、聯訪突發狀況、分區 AI 求助）、家屬等候區、降落場直升機、集結區志工調度、總覽無線電 Chatter、AAR 評分與專案模擬啟動
 'use strict';
 
+// 欄位要和 tacWind() 一致：少了風速 v，露天煙的消散量會算成無效數值，整區被當成高溫濃煙、無路可走
 const TAC_HIST_WINDS = [
-  { d: [0, 1], nm: '北風 3 m/s' },
-  { d: [-0.71, 0.71], nm: '東北風 3 m/s' },
-  { d: [-1, 0], nm: '東風 3 m/s' },
-  { d: [-0.71, -0.71], nm: '東南風 3 m/s' },
-  { d: [0, -1], nm: '南風 3 m/s' },
-  { d: [0.71, -0.71], nm: '西南風 3 m/s' },
-  { d: [1, 0], nm: '西風 3 m/s' },
-  { d: [0.71, 0.71], nm: '西北風 3 m/s' },
+  { k: 'n', d: [0, 1], v: 3 / 7, ms: 3, nm: '北風 3 m/s' },
+  { k: 'ne', d: [-0.71, 0.71], v: 3 / 7, ms: 3, nm: '東北風 3 m/s' },
+  { k: 'e', d: [-1, 0], v: 3 / 7, ms: 3, nm: '東風 3 m/s' },
+  { k: 'se', d: [-0.71, -0.71], v: 3 / 7, ms: 3, nm: '東南風 3 m/s' },
+  { k: 's', d: [0, -1], v: 3 / 7, ms: 3, nm: '南風 3 m/s' },
+  { k: 'sw', d: [0.71, -0.71], v: 3 / 7, ms: 3, nm: '西南風 3 m/s' },
+  { k: 'w', d: [1, 0], v: 3 / 7, ms: 3, nm: '西風 3 m/s' },
+  { k: 'nw', d: [0.71, 0.71], v: 3 / 7, ms: 3, nm: '西北風 3 m/s' },
 ];
 
 const TAC_HIST_SCENARIOS = [
@@ -324,8 +325,8 @@ function tacHistWindShift(inc) {
   const cands = TAC_HIST_WINDS.filter((w) => w.d[0] * curW.d[0] + w.d[1] * curW.d[1] <= 0.15);
   const nxt = cands.length ? cands[Math.floor(rng() * cands.length)] : TAC_HIST_WINDS[0];
   for (const B of Bs) {
-    if (B.wind) B.wind = { d: nxt.d.slice(), nm: nxt.nm };
-    B.owind = { d: nxt.d.slice(), nm: nxt.nm };
+    if (B.wind) B.wind = Object.assign({}, nxt, { d: nxt.d.slice() });
+    B.owind = Object.assign({}, nxt, { d: nxt.d.slice() });
   }
   E.windDone = 1;
   H.windWarn = {};

@@ -301,6 +301,30 @@ function tacRescAI(inc, B, free, take) {
     }
   }
 }
+/**
+ * 沒有專屬情境的現場也會有瓦礫（氣爆）：次級搜索回報「瓦礫深處要用生命探測」之後，由這裡接手探測、支撐與破壞救援。
+ * 現場已經沒有救助組可派時，把該處退回次級搜索，由一般小組以敲擊呼叫法找人，避免永遠沒人去找
+ * @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {Function} take
+ */
+function tacRubbleAI(inc, B, free, take) {
+  const canLoc = (q) => (q.ty === 'resc' || q.usar) && !q.down && !q.gone && q.task !== 'rit';
+  for (const x of B.cells) {
+    if (!x.hidW || x.loc || !(x.hid > 0) || x.h >= 0.45) continue;
+    if (B.sq.some((q) => q.task === 'locate' && q.tf === x.f && q.tc === x.c)) continue;
+    if (!B.sq.some(canLoc)) {
+      x.sl = 1;
+      x.s2 = 0;
+      x.hidW = 0;
+      continue;
+    }
+    const r = free.find((q) => q.usar) || free.find((q) => q.ty === 'resc' && q.air > 0.5);
+    if (r && tacOrder(inc, r, 'locate', x.f, x.c, 1)) {
+      take(r);
+      radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '生命探測。');
+    }
+  }
+  if (B.cells.some((x) => x.pin > 0 && x.vic > 0)) tacPinAI(inc, B, free, take);
+}
 // ===== 顯示 =====
 const tacVicCond = (vh) =>
   vh < 0.45 ? ['紅（危急）', '#ff6a5a'] : vh < 0.8 ? ['黃（嚴重）', '#e9a13b'] : ['綠（輕傷）', '#5dcaa5'];

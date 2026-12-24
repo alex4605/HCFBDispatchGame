@@ -216,7 +216,10 @@ function tacScNext(B, q) {
 // ===== 戰術 AI、結案、進度、提示與民眾問答 =====
 /** @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {Function} take @param {any} M */
 function tacScAI(inc, B, free, take, M) {
-  if (!B.sc) return;
+  if (!B.sc) {
+    if (M.attack) tacRubbleAI(inc, B, free, take);
+    return;
+  }
   if (M.safety) {
     for (const m of TAC_SC_MODS) if (m.safetyAI) m.safetyAI(inc, B, free, take, M);
   }

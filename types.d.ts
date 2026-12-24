@@ -594,6 +594,8 @@ interface Cell {
   ps?: number;
   /** 初搜遺漏的隱藏受困者數 */
   hid: number;
+  /** 次級搜索已回報「瓦礫深處要用生命探測」 */
+  hidW?: number;
   /** 含氧量（%），常態 20.9 */
   o2: number;
   /** 餘燼／殘火 */
