@@ -4,7 +4,7 @@
 
 import { opHash } from '../opinion/helpers';
 import { opRuntime } from '../opinion/types';
-import { legacyActs, legacyBack, legacyNew, legacyShift } from './legacy';
+import { legacyActs, legacyBack, legacyNew, legacyRescue, legacyShift } from './legacy';
 import type { LegacyActs } from './legacy';
 
 declare function lodPending(): number;
@@ -64,6 +64,16 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       subj: '歡迎回來',
       tone: 'thanks',
       old: '局長，聽到您要回來，我把當年一起出勤的合照翻出來了。那時候我還有頭髮。學弟問您是怎樣的人，我說等他自己看。歡迎回來。',
+    });
+  // 臨危受命：外勤第一封信
+  if (legacyRescue() && a.day <= 4)
+    o.push({
+      k: 'rescue',
+      from: '外勤分隊 小隊長',
+      subj: '車的事',
+      tone: 'worry',
+      old: '局長您好。我們隊上的水箱車每天早上要發三次才會動，學弟已經練到聽聲音就知道今天行不行。之前的報告都說要等局長到任。我不是要催您，只是想讓您知道，大家還在等。',
+      go: { tab: 'rescue', label: '災害搶救科：車輛改裝・汰換' },
     });
   // 作戰規則：改掉老局長留下的標準版
   if (roe)
@@ -333,7 +343,7 @@ const MAIL_SMALL: readonly MailDraft[] = [
  * 若信裡在問一件玩家能處理的事，一樣附上處理位置
  */
 function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
-  if (a.day < 6 || (a.day - 6) % 7 !== 0) return null;
+  if (legacyRescue() || a.day < 6 || (a.day - 6) % 7 !== 0) return null;
   const from = '老局長（已退休）';
   const sign = '\n——退休的老傢伙';
   const k = 'olddir';

@@ -281,8 +281,9 @@ function tacReinf(inc, B, k) {
   const canAls = tpFree(u.si) > 0 || civHasPhoenix(u.si);
   if (send(inc, u, k === 'amb' ? (wantA && canAls ? 'ALS' : 'BLS') : null)) {
     reindex();
-    radio(inc, '受理', '現場請求增援' + r[1] + '，' + u.cs + ' 出動。');
-    tacEvt(inc, B, 'milestone', '請求增援 ' + u.cs);
+    const cs = sentAs(inc, u).cs;
+    radio(inc, '受理', '現場請求增援' + r[1] + '，' + cs + ' 出動。');
+    tacEvt(inc, B, 'milestone', '請求增援 ' + cs);
   }
 }
 // 戰術畫面火警分級升級（直接升至二級或三級火警）

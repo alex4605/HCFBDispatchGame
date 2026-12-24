@@ -62,7 +62,11 @@ function garagePerfItems(code, cls, st) {
       if (st.chainMult > 1) out.push('鏈鋸破拆 <b class="mono">×' + st.chainMult.toFixed(2) + '</b>');
       out.push('破門／剪窗 <b class="mono">×' + st.breakMult.toFixed(2) + ' / ×' + st.cutMult.toFixed(2) + '</b>');
       out.push(
-        'SCBA <b class="mono">+' + Math.round((st.airMult - 1) * 100) + '%</b>' + (st.scbaTele ? ' · 遙測' : ''),
+        'SCBA <b class="mono">' +
+          (st.airMult < 1 ? '' : '+') +
+          Math.round((st.airMult - 1) * 100) +
+          '%</b>' +
+          (st.scbaTele ? ' · 遙測' : ''),
       );
       out.push('TIC 搜索 <b class="mono">+' + Math.round((st.srchMult - 1) * 100) + '%</b>');
     }
@@ -474,7 +478,11 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
       '<div class="ggrp"><div class="ggrpl">底盤與發電機組（影響俯視圖外觀、載重與供電）</div><div class="gopts' +
       (noGrid ? ' g2' : '') +
       '">';
-    for (const lv of [1, 2, 3]) {
+    // 老車顯示目前的 Lv.0；其他車沒有這一階
+    const from = vehOld(garageCurUnit()) ? cls.chassis[0].cost : 0; // 老車要先補到 Lv.1 的差額
+    for (const lv of cls.chassis[0] && (GAR.draft.body.chassis === 0 || vehOld(garageCurUnit()))
+      ? [0, 1, 2, 3]
+      : [1, 2, 3]) {
       const ch = cls.chassis[lv],
         on = GAR.draft.body.chassis === lv;
       h +=
@@ -487,13 +495,13 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
         '>' +
         '<div class="gopth"><b>' +
         '<i class="glv glv' +
-        (lv - 1) +
+        Math.max(0, lv - 1) +
         '">' +
-        GAR_LV_TXT[lv - 1] +
+        (lv ? GAR_LV_TXT[lv - 1] : '老車') +
         '</i>' +
         ch.n +
         '</b><span class="mono">' +
-        (ch.cost ? fmtMoney(ch.cost) : '出廠') +
+        (!lv ? '現況' : ch.cost - from ? fmtMoney(ch.cost - from) : '出廠') +
         '</span></div>' +
         '<div class="sub">載重 ' +
         ch.maxW +
@@ -501,7 +509,11 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
         ch.maxP.toFixed(1) +
         ' kW' +
         (ch.pSave ? ' · 全車省電 15%' : '') +
-        (ch.spd > 1 ? ' · 車速 +' + Math.round((ch.spd - 1) * 100) + '%' : '') +
+        (ch.spd > 1
+          ? ' · 車速 +' + Math.round((ch.spd - 1) * 100) + '%'
+          : ch.spd < 1
+            ? ' · 車速 -10% · 偶爾發不動'
+            : '') +
         (ch.crashMult && ch.crashMult < 1 ? ' · 事故 -' + Math.round((1 - ch.crashMult) * 100) + '%' : '') +
         '</div>' +
         '</button>';

@@ -461,15 +461,16 @@ function garageHTML() {
     : (st.strobe ? 'LED 爆閃燈' : '傳統警燈') +
       (st.satcom ? ' · 衛星通訊' : st.repeater ? ' · 中繼天線' : '') +
       (st.ladH ? ' · ' + st.ladH + 'm' : '');
-  const lvToggle = cls.noLvVisual
-    ? ''
-    : '<button class="glv0' +
-      (GAR.prevLv0 ? ' on' : '') +
-      '" data-gact="prevlv0" title="切換檢視訓練中心 Lv.0 舊塗裝與目前改裝 Lv.' +
-      st.chassisLv +
-      ' 外觀差異">' +
-      (GAR.prevLv0 ? '返回 Lv.' + st.chassisLv : '對照 Lv.0') +
-      '</button>';
+  const lvToggle =
+    cls.noLvVisual || !st.chassisLv
+      ? ''
+      : '<button class="glv0' +
+        (GAR.prevLv0 ? ' on' : '') +
+        '" data-gact="prevlv0" title="切換檢視訓練中心 Lv.0 舊塗裝與目前改裝 Lv.' +
+        st.chassisLv +
+        ' 外觀差異">' +
+        (GAR.prevLv0 ? '返回 Lv.' + st.chassisLv : '對照 Lv.0') +
+        '</button>';
   const prevBox =
     '<div class="gprev"><canvas id="garPrev" width="236" height="72"></canvas><div class="gprev-m"><b>' +
     cls.short +

@@ -149,6 +149,8 @@ interface Station {
 
 /** 指揮中心人力編制（S.cc） */
 interface CommandCenterStaff {
+  /** 派遣系統老舊（臨危受命開局），派出一件的佔席時間加倍 */
+  old?: number;
   disp: number;
   nurse: number;
   dispOn: number;
@@ -2057,6 +2059,7 @@ declare function legacyActs(): {
   term: number;
 };
 declare function legacyBack(): boolean;
+declare function legacyRescue(): boolean;
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

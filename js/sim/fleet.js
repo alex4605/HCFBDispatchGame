@@ -76,6 +76,7 @@ function fleetGrade(u) {
 
 /** 出勤故障機率：車況 50 以下線性上升，車況 10 時約 5% */
 function fleetBreakP(u) {
+  if (vehOld(u)) return 0; // 老車發不動另外判定，會有遞補（js/sim/rescue.js）
   const c = fleetCond(u);
   return c < FLEET_BREAK_AT ? ((FLEET_BREAK_AT - c) / (FLEET_BREAK_AT - FLEET_STOP_AT)) * 0.05 : 0;
 }
@@ -85,9 +86,9 @@ function fleetBreak(u) {
   const p = fleetBreakP(u);
   if (!p || rng() >= p) return false;
   const val = CODE[u.code].c || 300;
-  const cost = Math.max(3, Math.round(val * 0.02));
+  const cost = vehOld(u) ? 0 : Math.max(3, Math.round(val * 0.02));
   S.money -= cost;
-  acctLog('maint', -cost);
+  if (cost) acctLog('maint', -cost);
   u.st = 'oos';
   u.oosT = fleetRepairT(u, 120);
   u.oosReason = '故障送修';
@@ -121,7 +122,9 @@ function fleetMaintOf(u, m) {
   const val = vehTotalValue(u);
   // 同規格車越多，零件共用、技師熟手，保養費越低（js/sim/fleet-common.js）
   const com = fleetCommonFac(u, m).cost;
-  return val * FLEET_MAINT_K * (0.6 + (100 - fleetCond(u)) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
+  // 老車多出來的保養費由市府專款負擔
+  const cond = vehOld(u) ? Math.max(OLD_MAINT_COND, fleetCond(u)) : fleetCond(u);
+  return val * FLEET_MAINT_K * (0.6 + (100 - cond) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
 }
 
 /** 每日：自然老化、扣維護費 */
@@ -186,7 +189,8 @@ function fleetStep(dt) {
 function fleetOvhInfo(u) {
   const cap = 85 - (u.ovh || 0) * 12;
   const base = CODE[u.code].c || 300;
-  const cost = Math.round(base * (0.06 + (Math.max(0, cap - fleetCond(u)) / 100) * 0.35));
+  // 老車的大修由市府專款負擔
+  const cost = vehOld(u) ? 0 : Math.round(base * (0.06 + (Math.max(0, cap - fleetCond(u)) / 100) * 0.35));
   return { cap, cost, ok: cap > fleetCond(u) + 5 };
 }
 
@@ -217,7 +221,7 @@ function fleetAct(act, id) {
     }
     if (S.money < I.cost) return false;
     S.money -= I.cost;
-    acctLog('maint', -I.cost);
+    if (I.cost) acctLog('maint', -I.cost);
     u.cond = I.cap;
     u.ovh = (u.ovh || 0) + 1;
     u.st = 'oos';
@@ -230,6 +234,7 @@ function fleetAct(act, id) {
     S.money -= c;
     acctLog('veh', -c);
     fleetInit(u);
+    if (vehOld(u)) vehApplyToUnit(u, Object.assign(vehCloneCfg(u.cfg), { body: { ...u.cfg.body, chassis: 1 } }));
     u.st = 'oos';
     u.oosT = 120;
     u.oosReason = '新車交車整備';
@@ -279,6 +284,7 @@ function fleetLineHTML(u) {
     Math.max(0, S.day - (u.born != null ? u.born : S.day)) +
     ' 天' +
     (u.ovh ? ' · 大修 ' + u.ovh + ' 次' : '') +
+    vehOldTag(u) +
     (u.rsv === 1 ? ' · <b>備用車</b>' : u.rsv === 2 ? ' · <b>備用車頂替中</b>' : '')
   );
 }

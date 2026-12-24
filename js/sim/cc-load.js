@@ -16,7 +16,8 @@ function ccJobT() {
   const f = Math.max(0, (S.nst | 0) - NST0) / Math.max(1, SPOT.length - NST0);
   const cur = S.sday && S.sday.cur;
   // 開設應變中心：各局處分擔通報與追蹤，每席更快騰出手
-  return CC_JOB_T * (1 + CC_JOB_NET * f) * (cur && cur.prep && cur.prep.eoc ? SDAY_EOC_JOB : 1);
+  // 臨危受命：派遣系統老舊，核對與通聯都慢一倍（S.cc.old，換新系統後清除）
+  return CC_JOB_T * (S.cc.old ? 2 : 1) * (1 + CC_JOB_NET * f) * (cur && cur.prep && cur.prep.eoc ? SDAY_EOC_JOB : 1);
 }
 
 /** 各席忙到什麼時候（清掉已經空下來的） */
@@ -98,7 +99,9 @@ function ccLoadHTML() {
     (late ? '，今天有 ' + late + ' 件因滿線等超過 ' + CC_LATE_S + ' 秒' : '') +
     '。派出一件約佔席 ' +
     Math.round(ccJobT()) +
-    ' 秒，' +
+    ' 秒' +
+    (cc.old ? '（派遣系統老舊，加倍）' : '') +
+    '，' +
     S.nst +
     ' 隊的平日案量建議 <b class="mono" style="color:' +
     (cc.disp < want ? 'var(--amb)' : 'var(--grn)') +

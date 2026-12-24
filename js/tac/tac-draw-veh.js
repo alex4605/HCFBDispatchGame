@@ -32,12 +32,12 @@ function tacVehDim(code, scale, minW, u, exact) {
   if (exact) return [vl * scale, vw * scale];
   return [vl * scale, Math.max(vw * scale * 1.12, minW || 0)];
 }
-// 車輛底盤世代（Lv.0 訓練中心舊車～Lv.3）
+// 車輛底盤世代（Lv.0 訓練中心舊車與臨危受命的老車～Lv.3）
 function tacVehLv(u) {
   const cfg = u && u.cfg && u.cfg.body ? u.cfg.body : null;
   return u && u.trainee
     ? 0
-    : Math.max(1, Math.min(3, (u && u.vstats && u.vstats.chassisLv) || (cfg && cfg.chassis) || 1));
+    : Math.max(0, Math.min(3, (u && u.vstats && u.vstats.chassisLv) ?? (cfg && cfg.chassis) ?? 1));
 }
 // 救護車（短車鼻廂型車）幾何：車鼻、前擋、駕駛室長度與右側滑門位置（車頭 +x、右側 +y）
 function tacAmbGeo(L, lv) {

@@ -30,6 +30,11 @@ export function legacyBack(): boolean {
   return opRuntime().S?.mode === 'cont';
 }
 
+/** 臨危受命：平行世界的港都，局長從缺多年，沒有老局長這個人（見 docs/PLAN-rescue-mode.md） */
+export function legacyRescue(): boolean {
+  return opRuntime().S?.mode === 'rescue';
+}
+
 /** 讀出目前的作為（沒有存檔時回傳開局狀態） */
 export function legacyActs(): LegacyActs {
   const S = opRuntime().S;
@@ -54,7 +59,8 @@ export function legacyActs(): LegacyActs {
  * 時間佔一半（約 50 天走完），另一半看作為：每做一件會被記住的事 +0.1；連任後直接是 1
  */
 export function legacyShift(a: LegacyActs = legacyActs()): number {
-  if (a.term >= 2) return 1;
+  // 沒有老局長的世界：不談「老局長時代」，一律用現任局長的說法
+  if (a.term >= 2 || legacyRescue()) return 1;
   const time = Math.min(1, Math.max(0, (a.day - 1) / 50)) * 0.5;
   const deeds = [
     a.disp >= 2,

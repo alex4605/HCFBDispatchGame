@@ -23,6 +23,13 @@ const TITLE_MODES = {
     li: ['沒有新手引導', '科室全部開放'],
     money: ECON.startMoney,
   },
+  rescue: {
+    n: '臨危受命',
+    tag: '高難度・製作中',
+    d: '另一個港都：局長從缺多年，車沒換、人沒補，直到一場大火。市政府請你來把這個局救回來。目前可以開局遊玩，分隊重建與完整劇情還沒加入，建議先玩過一輪。',
+    li: ['沒有新手引導', '全是老車', '派遣系統老舊', '各方信任低'],
+    money: ECON.startMoney,
+  },
 };
 
 /** 夜裡的港都：天際線、港區與待命的雲梯車（只畫一次） */
@@ -119,10 +126,14 @@ function titleNewHTML() {
       k +
       '"><b>' +
       M.n +
+      (M.tag ? ' <i>' + M.tag + '</i>' : '') +
       '</b><span>' +
       M.d +
       '</span><small>' +
-      M.li.concat('起始經費 ' + fmtMoney(M.money)).join('　') +
+      M.li
+        .concat('起始經費 ' + fmtMoney(M.money))
+        .map((x) => '<em>' + x + '</em>')
+        .join('') +
       '</small></button>';
   }
   return h + titleLoseHTML();
@@ -203,7 +214,7 @@ function titleClose() {
   ui();
 }
 
-/** 開新局 @param {string} mode new 新任、cont 續任 @param {number} slot 自動存檔寫入哪一格 */
+/** 開新局 @param {string} mode new 新任、cont 續任、rescue 臨危受命 @param {number} slot 自動存檔寫入哪一格 */
 function titleStart(mode, slot) {
   // 剛載入、還沒動過的那一局直接用（保留網址指定的種子），其餘重建城市
   if (S.t > 0 || S.over || TRAIN.inc) {
@@ -213,11 +224,12 @@ function titleStart(mode, slot) {
   const M = TITLE_MODES[mode] || TITLE_MODES.new;
   S.mode = mode;
   S.money = M.money;
-  S.stageAll = mode === 'cont' ? 1 : 0;
+  S.stageAll = mode === 'new' ? 0 : 1;
   saveSetSlot(slot);
   msg = '';
-  if (mode === 'cont') guideStop();
-  else guideRestart();
+  if (mode === 'rescue') rescueStart();
+  if (mode === 'new') guideRestart();
+  else guideStop();
   titleClose();
 }
 /** 選好模式：有空的存檔格就用它，不會蓋掉別的進度；全滿才問 @param {string} mode */

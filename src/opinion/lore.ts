@@ -1,7 +1,7 @@
 // 背景故事連動的新聞與貼文（見 docs/lore.md）：老局長退休、勤指中心缺人螺旋、證照送訓停滯、義消入室訓練
 // 上任頭兩週較常出現（仍以日常閒聊為主）；之後依遊戲狀態（增聘派遣員、證照開班、EMT-P 政策、義消戰力）切換說法。純展示，不消耗模擬 rng
 
-import { legacyActs, legacyBack, legacyNew, legacyShift } from '../ui/legacy';
+import { legacyActs, legacyBack, legacyNew, legacyRescue, legacyShift } from '../ui/legacy';
 import type { LegacyActs } from '../ui/legacy';
 import { opHash, opPickUserForCat } from './helpers';
 import { opRuntime } from './types';
@@ -49,9 +49,24 @@ function loreGate(L: LoreState, seed: string, early: number, late: number): bool
   return opHash(seed) % (L.day <= 14 ? early : late) === 0;
 }
 
+/** 臨危受命的開局話題：商場大火之後（寫得克制，不寫傷亡數字） */
+const RESCUE_NEWS: readonly OpHeadline[] = [
+  { tag: '人事', lv: 'info', text: '消防局長懸缺多年終於補實，市長：商場大火的教訓不能再等' },
+  { tag: '議會', lv: 'warn', text: '凱歌路商場大火後，議員追問消防車輛逾齡問題：「公文為什麼一緩再緩？」' },
+  { tag: '專題', lv: 'info', text: '老車、老系統、老公文：一個沒有局長的消防局怎麼撐過這些年' },
+];
+const RESCUE_POSTS: readonly LorePost[] = [
+  ['livelihood', 'neu', '消防局終於有局長了，希望這次是真的要改 🙏'],
+  ['livelihood', 'neg', '凱歌路那邊到現在晚上經過還是會安靜下來'],
+  ['ff', 'neu', '新局長來了。先不說別的，能不能先看一下我們的水箱車'],
+  ['ff', 'neg', '有人留言說我們動作慢。我們真的很想快，是車不想'],
+];
+
 function loreNewsCands(L: LoreState): OpHeadline[] {
   const o: OpHeadline[] = [];
-  if (L.day <= 5)
+  if (legacyRescue()) {
+    if (L.day <= 14) o.push(...RESCUE_NEWS);
+  } else if (L.day <= 5)
     o.push({
       tag: '人事',
       lv: 'info',
@@ -59,7 +74,7 @@ function loreNewsCands(L: LoreState): OpHeadline[] {
         ? '曾任港都市消防局高階主管，新局長從外地回鍋接任，市長：熟悉港都，第一要務是把 119 派遣顧好'
         : '市府局處改組，消防局新任局長上任，市長：第一要務是把 119 派遣顧好',
     });
-  if (L.day <= 10) {
+  if (L.day <= 10 && !legacyRescue()) {
     o.push({ tag: '人物', lv: 'info', text: '前消防局長低調退休，各分隊自發列隊送行，不少隊員紅了眼眶' });
     o.push({
       tag: '議會',
@@ -74,9 +89,19 @@ function loreNewsCands(L: LoreState): OpHeadline[] {
   // 現任局長時代：新聞開始以玩家的作為評價消防局
   const A = L.acts;
   if (A.tac >= 3 && newEra(L, 'n_tac'))
-    o.push({ tag: '人物', lv: 'good', text: '消防局長多次親赴火場坐鎮指揮，基層：熟悉的身影又回來了，只是換了一個人' });
+    o.push({
+      tag: '人物',
+      lv: 'good',
+      text:
+        '消防局長多次親赴火場坐鎮指揮，基層：' +
+        (legacyRescue() ? '很多年沒聽到局長的呼號了' : '熟悉的身影又回來了，只是換了一個人'),
+    });
   if (A.disp >= 4 && newEra(L, 'n_disp'))
-    o.push({ tag: '議會', lv: 'good', text: '勤指中心派遣員補到 ' + A.disp + ' 席，議員：延誤案之後最有感的改變' });
+    o.push({
+      tag: '議會',
+      lv: 'good',
+      text: '勤指中心派遣員補到 ' + A.disp + ' 席，議員：' + (legacyRescue() ? '大火' : '延誤案') + '之後最有感的改變',
+    });
   if (A.tac <= 0 && L.day >= 25 && newEra(L, 'n_notac'))
     o.push({
       tag: '專題',
@@ -117,7 +142,9 @@ const LORE_FF_USERS: readonly (readonly [string, string])[] = [
 function lorePostCands(L: LoreState): LorePost[] {
   const o: LorePost[] = [];
   const A = L.acts;
-  if (L.day <= 10) {
+  if (legacyRescue()) {
+    if (L.day <= 14) o.push(...RESCUE_POSTS);
+  } else if (L.day <= 10) {
     o.push(['livelihood', 'neu', '新局長上任了，希望不要再有那種等很久才有車的事 🙏']);
     o.push([
       'livelihood',

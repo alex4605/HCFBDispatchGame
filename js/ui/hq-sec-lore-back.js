@@ -24,7 +24,8 @@ const SEC_LORE_BACK = {
   34: '義消大會那天，老局長每一桌都去敬酒。散場後總隊長跟我說：「局長人真的很好，可是我們的人還是進不去。」前幾天他聽說您回來，問的第一句是：「局長還記得我們嗎？」',
 };
 
-/** 主秘在第 day 天的交接閒談（續任模式優先用回鍋版） @param {number} day */
+/** 主秘在第 day 天的交接閒談（續任優先用回鍋版；臨危受命是另一個世界，只用自己的） @param {number} day */
 function secLoreOfDay(day) {
+  if (legacyRescue()) return SEC_LORE_RESCUE[day] || '';
   return (legacyBack() && SEC_LORE_BACK[day]) || SEC_LORE[day] || '';
 }

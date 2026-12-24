@@ -126,3 +126,62 @@ check(
   Object.values(bk).every((v) => v === true),
   bk,
 );
+
+const rs = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, own = () => S.units.filter((u) => vehCanOld(u.code) && fleetCounted(u));
+  o.norm = !S.units.some(vehOld) && tacVehLv(S.units.find((x) => x.code === '16')) === 1;
+  titleStart('cont', 1);
+  o.cont = !S.units.some(vehOld) && !S.cc.old;
+  S.t = 1;
+  titleStart('rescue', 2);
+  o.old = own().length > 80 && own().every((u) => vehOld(u) && tacVehLv(u) === 0 && u.vstats.speedMult < 1 && u.vstats.airMult < 1);
+  o.other = S.units.filter((u) => !vehCanOld(u.code)).every((u) => !vehOld(u));
+  o.start = pubGet() === 35 && S.hz.rel.pol === 35 && S.hz.rel.med === 30 && S.hr.morale === 50 && S.money === ECON.startMoney && stageAllOn() && !GUIDE.on;
+  o.seat = Math.round(ccJobT()) === 24;
+  // 專款：老車保養不因車況變貴、大修免費；換成新車後照一般計價
+  const u = own().find((x) => x.code === '11'), m = fleetCommonMap();
+  u.cond = 90; const hi = fleetMaintOf(u, m); u.cond = 30;
+  o.fund = fleetMaintOf(u, m) <= hi * 1.2 && fleetOvhInfo(u).cost === 0 && fleetBreakP(u) === 0;
+  // 存讀檔：老車、模式與派遣系統都還在
+  const snap = saveSnapshot();
+  reset(); saveApply(snap);
+  o.load = S.mode === 'rescue' && S.cc.old === 1 && own().every(vehOld);
+  // 汰換新車、升級底盤都會變成一般車；升級要花錢；範本不會存成老車
+  const v = own().find((x) => x.code === '11');
+  const up = vehCloneCfg(v.cfg); up.body.chassis = 1;
+  o.up = vehDiffCost('11', v.cfg, up) > 0 && vehTotalValue(v) > 0;
+  S.money = 99999; fleetAct('replace', v.id);
+  o.replace = !vehOld(v) && v.vstats.chassisLv === 1;
+  vehSetTemplate('16', own().find((x) => x.code === '16').cfg);
+  o.tpl = vehGetTemplate('16').body.chassis === 1;
+  // 發不動：一定有別的同型車遞補出勤；全市只剩這一輛時原車晚一點出門
+  spawn({ k: 'mfire' }); const I = S.inc[S.inc.length - 1];
+  const keep = rng;
+  rng = () => 0; // 一定發不動
+  const a = nearest(I, ['11']);
+  const ok = send(I, a);
+  const b = S.units.find((x) => x.inc === I.id);
+  o.sub = ok && a.st === 'oos' && b && b !== a && b.code === '11' && sentAs(I, a) === b;
+  const c = S.units.find((x) => x.code === '11' && x.st === 'idle' && x !== a && x !== b && vehOld(x) && fleetCanRun(x) && etaTo(x, I) !== null);
+  for (const x of S.units) if (x.code === '11' && x !== c && x.st === 'idle') x.st = 'oos';
+  o.retry = send(I, c) && c.inc === I.id && c.turn >= OLD_RETRY_T;
+  rng = keep;
+  // 這個世界沒有老局長
+  const T = [];
+  S.stageAll = 1;
+  for (let d = 1; d <= 60; d++) {
+    S.day = d; S.t = d * 360 - 300;
+    T.push(secLoreOfDay(d), secLegacySay(), mailHeader(), ...mailLetters().map((x) => x.from + x.subj + x.body));
+    for (let s = 0; s < 8; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) T.push(n.text); if (p) T.push(p.text); }
+  }
+  T.push(...secEpilogueLines(), hqCCIntro(S.cc), roeLoreNote('std'), roeLoreNote('x'), roeLoreQuote('x'), SEC_TIPS.join('|'));
+  const bad = T.filter((x) => /老局長|延誤案|undefined/.test(x));
+  o.world = !bad.length || bad.slice(0, 3);
+  o.tale = T.some((x) => x.includes('凱歌路')) && secLoreOfDay(1).includes('鑰匙');
+  return o;
+})()`);
+check(
+  '126. 臨危受命：主力車全是老車、信任低、派遣佔席加倍；發不動一定有遞補；保養由專款負擔；沒有老局長的痕跡',
+  Object.values(rs).every((v) => v === true),
+  rs,
+);
