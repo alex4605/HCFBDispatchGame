@@ -1228,6 +1228,9 @@ interface Duty {
   haz?: number;
   /** 火災調查案件 ID */
   fi?: number;
+  /** 義消活動的公務用車（js/sim/civil-duty.js），tryT 為下次找車的時間 */
+  civ?: number;
+  tryT?: number;
 }
 interface Unit {
   /** 高級救護（ALS）能力 */

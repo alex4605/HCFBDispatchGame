@@ -223,7 +223,11 @@ function sendLv(inc, to) {
   return sent;
 }
 function incNoAutoDisp(inc) {
-  return !!(inc && (inc.handed || inc.wrap > 0 || (inc.tac && (inc.tac.handed || inc.tac.done))));
+  if (!inc) return false;
+  if (inc.handed || inc.wrap > 0) return true;
+  // 分區指揮的案件：正在看的那一區收尾了，其他區還在作業就照樣能叫支援
+  const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
+  return Bs.length > 0 && Bs.every((/** @type {any} */ B) => B.handed || B.done);
 }
 function auto(inc) {
   if (incNoAutoDisp(inc)) return;

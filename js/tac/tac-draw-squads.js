@@ -152,7 +152,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         hazLv = isTc || q.sdb ? '' : q.ppe || '',
         lampBox = q.f >= 0 && !B.out && q.f < B.F && !q.mil ? tacRoomAt(B, G, p) : null,
         lampX = lampBox && tacCel(B, vf, lampBox[4]),
-        lampK = lampBox ? skyRoomDark(B, vf, lampX) : 0;
+        lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
       for (let i = 0; i < n; i++) {
         // 救護分工：ALS 組由第一員（高級救護技術員）背心電監視器；鳳凰義消協勤時最後一員是義消，攜鏟式擔架
         const emsR =
@@ -192,8 +192,14 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         const gait = moving ? Math.sin(T * 11 + i * 1.7) : 0,
           sp2 = moving ? 1.9 : 1.5,
           lat = moving ? ((i % 2) - 0.5) * fr * 1.1 : Math.sin(i * 2.1 + qun) * fr * 1.3;
-        const ox = Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,
-          oy = Math.sin(a) * (-i * fr * sp2) + Math.sin(a + Math.PI / 2) * lat + Math.sin(a) * gait * fr * 0.15;
+        // 精神急症約束與擔架搬運：成員各有固定站位
+        const pc = B.psych ? tacPsychCrewAt(G, B, q, i, p, a, fr, gait) : null;
+        const ox = pc
+            ? pc.x - p[0]
+            : Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,
+          oy = pc
+            ? pc.y - p[1]
+            : Math.sin(a) * (-i * fr * sp2) + Math.sin(a + Math.PI / 2) * lat + Math.sin(a) * gait * fr * 0.15;
         let act =
           q.down || q.carry || q.psychCarry
             ? ''
@@ -217,7 +223,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           g.restore();
           continue;
         }
-        const ma = q.down ? a + Math.PI / 2 : a + gait * 0.18,
+        const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc ? 0.08 : 0.18),
           scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
         if (lampBox) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
         tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
@@ -354,7 +360,8 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         );
       }
     }
-    if (q.carry && q.escort) {
+    // 精神急症的當事人由場景疊圖畫在編組旁邊（tac-psych-carry.js），這裡不再畫擔架或跟隨的民眾
+    if (q.carry && q.escort && !q.psychCarry) {
       const cnt = Math.min(2, q.carry);
       for (let ci = 0; ci < cnt; ci++) {
         const gait = moving ? Math.sin(T * 11 + ci * 2.3 + 1.4) : 0;
@@ -385,7 +392,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           T,
         });
       }
-    } else if (q.carry) {
+    } else if (q.carry && !q.psychCarry) {
       tacVicDraw(g, p[0] - Math.cos(a) * fr * 1.9, p[1] - Math.sin(a) * fr * 1.9, tacVicSc(t), a, {
         pose: 'carry',
         seed: tacUidN(q.u) || 1,

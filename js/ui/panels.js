@@ -66,9 +66,9 @@ function incBlockers(i) {
   if (gm && gm.length) out.push({ k: 'eq', l: '缺' + gm[0] });
   return out;
 }
-/** 進線案件數：清單標題與手機「案件」徽章共用；分隊例行外出不列在清單，也不計入 */
+/** 進線案件數：清單標題與手機「案件」徽章共用；公務另列一區，不計入 */
 function callsN() {
-  return S.inc.length + S.duties.filter((d) => !d.rt).length + (S.mr || []).length;
+  return S.inc.length + (S.mr || []).length;
 }
 function callsHTML() {
   const nAll = callsN();
@@ -169,16 +169,34 @@ function callsHTML() {
         r.need.map((g) => (g.c === 'usar' ? 'USAR' : LB[g.c] || g.c) + '×' + g.n).join('、') +
         '</div></div>',
     );
+  return out.join('') + dutiesHTML();
+}
+/** 公務案件：進線案件下方獨立一區，沒有公務時整區不顯示；分隊例行外出不列（地圖與分隊平面圖看得到），同一場義消活動的車合成一列 */
+function dutiesHTML() {
+  /** @type {Map<number, any[]>} */
+  const by = new Map();
   for (const d of S.duties) {
-    // 分隊例行外出不列在案件清單（地圖上與分隊平面圖看得到）
     if (d.rt) continue;
+    const k = d.civ || d.id,
+      L = by.get(k);
+    if (L) L.push(d);
+    else by.set(k, [d]);
+  }
+  if (!by.size) return '';
+  const out = ['<div class="hd chd dhd"><span>公務案件</span><span class="ccnt">' + by.size + '</span></div>'];
+  for (const L of by.values()) {
+    // 還沒派車的排前面，點下去就能指派
+    const d = L.find((x) => !x.unit) || L[0],
+      go = L.filter((x) => x.unit).length;
     out.push(
       '<div class="call' +
-        (sel === d.id ? ' sel' : '') +
+        (L.some((x) => x.id === sel) ? ' sel' : '') +
         '" data-sel="' +
         d.id +
         '" style="border-left-color:var(--pur)">' +
-        '<div class="row" style="padding:0"><span class="tag" style="background:var(--pur)">公務 · ' +
+        '<div class="row" style="padding:0"><span class="tag" style="background:var(--pur)">' +
+        (d.civ ? '義消' : '公務') +
+        ' · ' +
         d.n +
         '</span>' +
         '<span class="mono ctime" style="color:var(--fg2)">' +
@@ -187,8 +205,8 @@ function callsHTML() {
         '<div class="sub caddr">' +
         esc(d.addr) +
         '</div>' +
-        '<div class="sub cmeta">需 ' +
-        CODE[d.code].n +
+        '<div class="sub cmeta">' +
+        (d.civ ? '警備車 ' + go + '/' + L.length + ' 輛' : '需 ' + CODE[d.code].n) +
         '</div></div>',
     );
   }

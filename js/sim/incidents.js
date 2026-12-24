@@ -312,6 +312,9 @@ const CALM = {
   rescue: ['請不要自己冒險施救，等消防隊專業處理。', '請先離開危險區域，保持安全距離。'],
   police: ['收到，我們會跟貴分局保持聯繫。', '麻煩請同仁協助引導人員進場。'],
   other: ['收到，我們會盡快派人過去處理。', '請先在安全的地方等候。'],
+  staffAsk: ['救護車大概多久會到？', '我們醫師會陪在旁邊，麻煩盡快。', '接收的醫院需要我們先聯絡嗎？'],
+  staffAck: ['好，病歷跟用藥紀錄會準備好。', '了解，我們會繼續監測，有變化再回報。', '收到，我們請人在門口等。'],
+  staffTip: ['請先量好最近一次的生命徵象，車到時交班給救護人員。', '麻煩派一位同仁在門口引導救護車。'],
   duty: ['謝謝您的檢舉，我們會依規定處理。', '如需補充資料，可以再來電告知。'],
 };
 const K_OUTFIRE = {
@@ -377,12 +380,13 @@ function calmPass(L, d, inc) {
   const isDead = k === 'doa' || k === 'odor' || !!inc.pm.dead;
   const isForced = k === 'forced';
   const isBehav = !!K_BEHAV[k];
+  const staff = KIND_SET.staffCall.has(k); // 診所醫護人員報案：不安撫，問答與叮囑都是交班的口氣
   const canCalm = d.cls !== '公務' && !d.police && !d.gps;
   // 開場安撫僅插入在第一句報案內容之後（問地址之前），絕不在報完地址後才問地址
   let calmed = 0;
   for (let i = 0; i < body.length; i++) {
     out.push(body[i]);
-    if (!calmed && i === 1 && body[i].w === '民' && canCalm && rng() < 0.4) {
+    if (!calmed && i === 1 && body[i].w === '民' && canCalm && !staff && rng() < 0.4) {
       out.push({ w: '台', s: pick(CALM.open), calm: 1 });
       calmed = 1;
     }
@@ -398,7 +402,10 @@ function calmPass(L, d, inc) {
     (inc.pm.als || inc.pm.ohca || inc.pm.trap > 0 || d.fire || rng() < 0.35);
   const genericLast = /^(收到，車輛|消防車跟救護車|車已經出勤|我們馬上安排派遣|收到，我們馬上安排派遣)/.test(last.s);
   if (tense) {
-    out.push({ w: '民', s: pick(CALM.urgent.filter((x) => canSeePerson || x.indexOf('他') < 0)) });
+    out.push({
+      w: '民',
+      s: pick(staff ? CALM.staffAsk : CALM.urgent.filter((x) => canSeePerson || x.indexOf('他') < 0)),
+    });
     if (genericLast) out.push({ w: '台', s: pick(CALM.reply).replace('{V}', V) });
     else out.push(last);
   } else {
@@ -417,6 +424,7 @@ function calmPass(L, d, inc) {
     else pool = CALM.fireHome;
   } else if (key === 'ems') {
     if (inc.pm.ohca) pool = [];
+    else if (staff) pool = CALM.staffTip;
     else pool = d.road || K_OUTEMS[k] ? CALM.emsOut : CALM.emsHome;
   } else if (key === 'rescue') pool = CALM.rescue;
   else pool = CALM.other;
@@ -429,7 +437,7 @@ function calmPass(L, d, inc) {
       !(lastS.includes('引導') && s.includes('引導')),
   );
   if (dedup.length && !d.police && d.cls !== '公務' && !inc.pm.ohca && rng() < 0.65) {
-    if (canCalm && !d.hoax) out.push({ w: '民', s: pick(CALM.ack) });
+    if (canCalm && !d.hoax) out.push({ w: '民', s: pick(staff ? CALM.staffAck : CALM.ack) });
     out.push({ w: '台', s: pick(dedup) });
   }
   for (let i = 0; i < out.length; i++) {

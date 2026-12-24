@@ -426,12 +426,16 @@ registerUiHost({
   },
 });
 let faults = 0;
+/** 上一格遊戲自己花的時間（毫秒）與當時的畫面，供督察室判斷卡頓來源 */
+let loopWork = 0,
+  loopAt = '';
 let frameN = 0;
 function loop(ts) {
   const fms = ts - last,
     dt = Math.min(0.05, fms / 1000 || 0);
   last = ts;
-  if (fms > 0 && fms < 1000) inspFrame(fms);
+  if (fms > 0 && fms < 1000) inspFrame(fms, loopWork, loopAt);
+  const w0 = performance.now();
   try {
     // 戰術畫面開著時整體時間放慢（戰略與戰術共用同一個時鐘）
     if (!paused && !mgmtHeld()) {
@@ -497,6 +501,8 @@ function loop(ts) {
     mt = 0;
     dh = '';
   }
+  loopWork = performance.now() - w0;
+  loopAt = TAC.open ? '戰術' : sel === HQ_ID ? '局本部' : selStn !== null ? '分隊' : selHosp !== null ? '醫院' : '地圖';
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

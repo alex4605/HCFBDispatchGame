@@ -268,6 +268,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   else tacDrawFloor(g, inc, B, G, L, vf, t, T);
   tacRunoff(g, B, G, vf);
   tacFloodDraw(g, B, G);
+  tacRoomLights(g, inc, B, G, vf);
   tacSkyLight(g, B, G, vf);
   tacFireFx(g, B, G, vf);
   tacDrawPoliceSupport(g, inc, B, G, vf, T);

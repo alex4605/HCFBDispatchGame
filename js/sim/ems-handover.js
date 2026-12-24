@@ -33,11 +33,11 @@ function emsXHospAt(x, y) {
 }
 
 /** 到院交接的基本秒數，與車輛清消的秒數 */
-const HAND_BASE = 30;
+const HAND_BASE = 26;
 const HAND_CLEAN = 6;
 
 /**
- * 到院交接等待秒數：基本 30 秒 × 車載交接倍率 × 急診壅塞倍率
+ * 到院交接等待秒數：基本 26 秒 × 車載交接倍率 × 急診壅塞倍率
  * 急診使用率超過 70% 起逐步加長，滿載最多 2.6 倍；危急個案遇急救室滿床再加 0.5 倍；分流協調員讓壅塞延誤減半
  */
 function emsHandoverWait(u) {

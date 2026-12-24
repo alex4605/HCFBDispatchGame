@@ -408,6 +408,8 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   // 戶外／路上的案件（車禍、山區、水域、電線、路樹等）報案人才常看電桿、路燈編號報位置；
   // 在家或建物內的案件報案人通常知道門牌，只有路過的目擊者偶爾報電桿／路燈
   const outdoor = !!d.road || !!d.wild || KIND_SET.outdoor.has(k);
+  // 診所報案一定說得出門牌
+  const door = KIND_SET.staffCall.has(k) && z !== 'airport';
   const poleP = outdoor ? 0.42 : z === 'forest' || z === 'rural' ? 0.1 : 0.04;
   const lampP = outdoor ? 0.25 : 0.03;
   const wn = d.z === 'water' && k !== 'flood' && !LMK_NEXT ? nearWater(c[0], c[1], 3) : null;
@@ -422,6 +424,10 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.addr = cue + '（' + baseAddr + '）';
     inc.addrKind = 'lmk_near';
     inc.addrCue = cue;
+  } else if (door && !LMK_NEXT) {
+    inc.addr = pick(RDN) + '路' + (1 + Math.floor(rng() * 500)) + '號';
+    inc.addrKind = 'street';
+    inc.addrCue = inc.addr;
   } else if (LMK_NEXT || z === 'airport') {
     inc.addr = baseAddr;
     inc.addrKind = 'lmk';

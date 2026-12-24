@@ -7,7 +7,7 @@ const INSP = {
   err: [],
   stuck: [],
   prog: new Map(),
-  fr: { n: 0, sum: 0, max: 0, slow: 0 },
+  fr: { n: 0, sum: 0, max: 0, slow: 0, own: 0, ownMax: 0, by: {} },
   chkT: 0,
   seen: (() => {
     try {
@@ -48,12 +48,31 @@ window.addEventListener('error', (e) => inspErr(e.error || e.message, 'window'))
 window.addEventListener('unhandledrejection', (e) => inspErr(e.reason, 'promise'));
 // 每畫格：效能統計；每 2 秒（遊戲時間）檢查案件進度是否停滯
 const INSP_STALL = 150; // 現場有車在作業、進度停滯超過此秒數視為疑似卡關
-function inspFrame(ms) {
+/** 切到別的分頁再回來的那一格不算卡頓 */
+let inspHid = false;
+if (document.addEventListener)
+  document.addEventListener('visibilitychange', () => {
+    inspHid = true;
+  });
+/** @param {number} ms 這一格的間隔 @param {number} work 上一格遊戲自己算了多久 @param {string} where 當時的畫面 */
+function inspFrame(ms, work = 0, where = '') {
+  if (inspHid) {
+    inspHid = false;
+    return;
+  }
   const F = INSP.fr;
   F.n++;
   F.sum += ms;
   if (ms > F.max) F.max = ms;
-  if (ms > 50) F.slow++;
+  if (work > F.ownMax) F.ownMax = work;
+  if (ms > 50) {
+    F.slow++;
+    // 遊戲運算佔不到一半的，是瀏覽器或電腦上其他工作造成的
+    if (work > ms / 2) {
+      F.own++;
+      F.by[where] = (F.by[where] || 0) + 1;
+    }
+  }
 }
 function inspTick() {
   if (!S || S.t - INSP.chkT < 2) return;
@@ -102,7 +121,15 @@ function inspReport() {
     seed: S.seed,
     day: S.day,
     t: Math.round(S.t),
-    perf: { frames: F.n, avgMs: F.n ? +(F.sum / F.n).toFixed(2) : 0, maxMs: +F.max.toFixed(1), slow: F.slow },
+    perf: {
+      frames: F.n,
+      avgMs: F.n ? +(F.sum / F.n).toFixed(2) : 0,
+      maxMs: +F.max.toFixed(1),
+      slow: F.slow,
+      ownSlow: F.own,
+      ownMaxMs: +F.ownMax.toFixed(1),
+      slowBy: F.by,
+    },
     inc: S.inc.map((i) => ({
       id: i.id,
       k: i.k,
@@ -131,7 +158,7 @@ function inspClear() {
   INSP.err.length = 0;
   INSP.stuck.length = 0;
   INSP.seen = [];
-  INSP.fr = { n: 0, sum: 0, max: 0, slow: 0 };
+  INSP.fr = { n: 0, sum: 0, max: 0, slow: 0, own: 0, ownMax: 0, by: {} };
   try {
     localStorage.removeItem(INSP_KEY);
   } catch {}

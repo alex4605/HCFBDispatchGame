@@ -4,7 +4,7 @@
 //    - 救護／救助出勤：燈鄧登鄧・類日本救護車 Pi-Po 雙音交替（960 Hz / 770 Hz）
 //    - 火警出勤：類台鐵關門非常急促的高頻電鈴聲（每秒 16 次連續急響）
 // 3) 分隊平面圖：本分隊出勤車的警笛由近而遠漸弱
-// 4) 警笛型式依車種：救護車 Hi-Lo；雲梯車、水庫車機械式 Wail 較快；升級底盤的 11 車電子式 Wail；其他機械式 Wail；醫院的 Doctor Car 各院不同（hosp-doccar.js）
+// 4) 警笛型式依車種：救護車 Hi-Lo；雲梯車、水庫車機械式 Wail 較快；升級底盤的 11 車電子式 Wail（兩種音域，每車固定）；其他機械式 Wail；醫院的 Doctor Car 各院不同（hosp-doccar.js）
 'use strict';
 const SIREN_KEY = 'hcfb.siren';
 const SIREN_R = 32; // 戰術畫面：剩餘路程（格）小於此值才聽得到
@@ -69,6 +69,20 @@ const SIREN_TYPE = {
     lfSpread: 0.03,
     dev: 580,
     cut: 6000,
+    q: 1.4,
+  },
+  // 同樣是電子式 Wail 的另一款喇叭：頂端差不多高，但降下來時低音也停在高處，聽起來一路偏尖
+  wailH: {
+    wave: 'square',
+    wave2: 'sawtooth',
+    mix: [0.42, 0.45],
+    f: 1640,
+    spread: 4,
+    lfo: 'ewail',
+    lf: 0.28,
+    lfSpread: 0.03,
+    dev: 360,
+    cut: 6200,
     q: 1.4,
   },
   yelp: {
@@ -257,12 +271,12 @@ function sirenEwailLfo(ac, period, rateMul) {
   src.playbackRate.value = rateMul;
   return src;
 }
-/** 依車種決定警笛：救護車 Hi-Lo；雲梯車與水庫車較快的 Wail；升級底盤的 11 車電子式 Wail；其他機械式 Wail */
+/** 依車種決定警笛：救護車 Hi-Lo；雲梯車與水庫車較快的 Wail；升級底盤的 11 車電子式 Wail（兩款各約一半，同一台車固定一款）；其他機械式 Wail */
 function sirenTypeOf(u) {
   if (isAmb(u)) return 'hilo';
   const code = u.code;
   if (code === '21' || code === '31' || code === '61') return 'wailF';
-  if (code === '11' && tacVehLv(u) >= 2) return 'wailE';
+  if (code === '11' && tacVehLv(u) >= 2) return hsh(u.id, 71) < 0.5 ? 'wailE' : 'wailH';
   return 'wail';
 }
 function sirenVoice(ty, seed, initPan) {

@@ -243,8 +243,15 @@ function hqSecHTML() {
 function hqRescueHTML() {
   const gs = hqGearSummary();
   const tab = hqRescTab;
+  const dn = (S.donations || []).length;
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
   h += '<button class="' + (tab === 'fleet' ? 'on' : '') + '" data-resctab="fleet">車輛與改裝</button>';
+  h +=
+    '<button class="' +
+    (tab === 'buy' ? 'on' : '') +
+    '" data-resctab="buy">車輛採購' +
+    (dn ? '（捐贈 ' + dn + '）' : '') +
+    '</button>';
   h +=
     '<button class="' +
     (tab === 'gear' ? 'on' : '') +
@@ -254,24 +261,24 @@ function hqRescueHTML() {
     gs.tot +
     '）</button>';
   h += '</div>';
-  if (tab === 'gear') {
-    return h + hqGearUnifiedHTML();
+  if (tab === 'gear') return h + hqGearUnifiedHTML();
+  // 採購獨立一頁：按下去就扣款，不和改裝、車況放在一起
+  if (tab === 'buy') {
+    h +=
+      '<div class="sub" style="margin-bottom:6px">增購滅火、救助與特種車輛，按下車種就會付款並配屬到選定的分隊。</div>';
+    if (dn)
+      h +=
+        '<button class="hqgarbtn" ' +
+        hqDonGo() +
+        '><span class="hqgar-t">🎁 有 ' +
+        dn +
+        ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
+    return h + '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false) + hqVehGridHTML('rescue');
   }
-  h += '<div class="sub" style="margin-bottom:6px">管理滅火、救助與特種車輛採購及全車系改裝整備。</div>';
+  h += '<div class="sub" style="margin-bottom:6px">全車系改裝整備，以及車隊的車況、大修與汰換。</div>';
   h +=
     '<button data-garage="tpl:11" class="hqgarbtn"><span class="hqgar-t">🔧 局本部車輛改裝中心</span><span class="hqgar-s">全 20 車系出廠範本・車體升級・2D 器材櫃網格客製</span></button>';
-  const dn = (S.donations || []).length;
-  if (dn)
-    h +=
-      '<button class="hqgarbtn" ' +
-      hqDonGo() +
-      '><span class="hqgar-t">🎁 有 ' +
-      dn +
-      ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
-  h += '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false);
-  h += hqVehGridHTML('rescue');
-  h += fleetSummaryHTML();
-  return h;
+  return h + fleetSummaryHTML();
 }
 
 // ⑤ 災害管理科（成立新分隊）

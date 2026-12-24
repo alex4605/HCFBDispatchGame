@@ -495,6 +495,7 @@ function civRunAct(secKey, actKey) {
       '）';
   }
 
+  note += civCarNote(civCarDuties(M.k, def, M.k === 'rural' && def.ruralN ? def.ruralN : def.n));
   civLogAdd(note, 'good');
   msg = '民力運用科：' + note;
   return '';
@@ -537,6 +538,7 @@ function civRunProj(projKey) {
       (relTxt ? '、' + relTxt : '') +
       '）';
   }
+  note += civCarNote(civCarDuties('all', def, def.n));
   civLogAdd(note, 'good');
   msg = '民力運用科：' + note;
   return '';

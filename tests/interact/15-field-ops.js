@@ -237,7 +237,8 @@ const ui108 = createAppSandbox({ seed: 11 }).run(`(() => {
   const one = hqDonGo() === 'data-doncfg="' + d1.id + '"';
   econTryDonate(true);
   const h = hqSecHTML();
-  o.don = one && hqDonGo() === 'data-hqtab="sec"' && h.split('捐贈待辦').length === 2 && h.indexOf('捐贈待辦') < h.indexOf('新聞發言人') && h.split('data-doncfg').length === 3 && /捐贈車等你/.test(hqRescueHTML());
+  o.don = one && hqDonGo() === 'data-hqtab="sec"' && h.split('捐贈待辦').length === 2 && h.indexOf('捐贈待辦') < h.indexOf('新聞發言人') && h.split('data-doncfg').length === 3 && /捐贈 2/.test(hqRescueHTML()) && !/捐贈車等你/.test(hqRescueHTML());
+  hqRescTab = 'buy'; o.don = o.don && /捐贈車等你/.test(hqRescueHTML()); hqRescTab = 'fleet';
   // 改裝預覽框
   garageOpen({ mode: 'tpl', cls: '11' });
   const it = GAR.draft.items.find((x) => x.x >= 0);

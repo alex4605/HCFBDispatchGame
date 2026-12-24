@@ -8,26 +8,35 @@ function tacPsychOverlay(g, G, B, vf, T) {
   const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t];
   const r = tacPR(G.t); // 與消防／警察／民眾統一人物尺寸
   const pat = P.pat;
-  const patOnFloor = pat && pat.f === vf && pat.state !== 'boarded';
-  const patPt = patOnFloor ? toPx(pat.vgx, pat.vgy) : null;
+  // 有編組帶著走時，人、標籤與陪同者都跟著編組的畫面位置，不留在原來的房間
+  const at = pat && pat.state !== 'boarded' ? tacPsychPatAt(G, B, vf) : null;
+  const patOnFloor = !!at;
+  const patPt = at ? [at.x, at.y] : null;
   const guideMode = TAC.ord === 'guide' && P.phase !== 'rtf' && !P.transported;
   const isSel = (kind, id) => !!(TAC.guideTgt && TAC.guideTgt.kind === kind && String(TAC.guideTgt.id) === String(id));
-  const o = { P, T, r, toPx, pat, patOnFloor, patPt, guideMode, isSel };
+  const o = { P, T, r, toPx, pat, patOnFloor, patPt, guideMode, isSel, at, B };
+  const esc = tacPsychEsc(B),
+    here = (/** @type {any} */ x) => (esc && x.accompanying ? !!at : x.f < 0 || x.f === vf);
+  let oa = o;
+  if (esc && at) {
+    const [bx, by] = toPx(pat.vgx, pat.vgy);
+    oa = { ...o, toPx: (gx, gy) => [at.x + G.bx + gx * G.t - bx, at.y + G.by + gy * G.t - by] };
+  }
 
   if (guideMode && TAC.guideTgt) tacPsychOvExit(g, G, B, T);
   if (P.doorLocked && patOnFloor && P.lockAdj && P.lockAdj.length) tacPsychOvLock(g, B, o);
   // 2) 家屬／施暴方／關係人（屋外 f<0 於所有樓層皆顯示）
   for (const f of P.fams) {
-    if (f.boarded || (f.f >= 0 && f.f !== vf)) continue;
+    if (f.boarded || !here(f)) continue;
     if (f.type === 'perpetrator' && (P.perpCuffed || (P.phase === 'rtf' && P.rtfTarget === 'perp'))) continue;
-    tacPsychOvFam(g, B, o, f);
+    tacPsychOvFam(g, B, f.accompanying ? oa : o, f);
   }
 
   // 3) 自主警力（在 RTF 暴力爆發期間交由 tac-rtf-draw.js 繪製）
   if (P.phase !== 'rtf') {
     for (const p of P.pol) {
-      if (p.boarded || (p.f >= 0 && p.f !== vf)) continue;
-      tacPsychOvPol(g, o, p);
+      if (p.boarded || !here(p)) continue;
+      tacPsychOvPol(g, p.accompanying ? oa : o, p);
     }
   }
 
@@ -464,12 +473,14 @@ function tacPsychOvPat(g, G, o) {
   g.restore();
 
   tacPsychOvPatBody(g, G, o, px, py);
+  // 擔架比人長、旁邊還站著隊員：指示條與標籤往外挪，不蓋住約束帶
+  const far = tacPsychOnBed(o.B, o.at) ? tacPsychL(G) * 0.55 + r * 1.4 : 0;
 
   // 患者上方三參數迷你指示條（情／認／暴）
   g.save();
   const bw = 48,
     bx = px - bw / 2,
-    by = py - r * 2.4 - 21;
+    by = py - r * 2.4 - 21 - far;
   g.fillStyle = 'rgba(12,14,18,.88)';
   scRR(g, bx - 3, by - 2, bw + 6, 21, 3);
   g.fill();
@@ -486,12 +497,12 @@ function tacPsychOvPat(g, G, o) {
   g.font = '700 9.5px ' + FONT;
   const tw = g.measureText(stTxt).width + 10;
   g.fillStyle = pat.state === 'cuffed' ? 'rgba(30,58,138,.94)' : 'rgba(15,18,24,.88)';
-  scRR(g, px - tw / 2, py + r * 2.1, tw, 13.5, 3);
+  scRR(g, px - tw / 2, py + far + r * 2.1, tw, 13.5, 3);
   g.fill();
   g.fillStyle = pat.state === 'cuffed' ? '#93c5fd' : emoCol;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(stTxt, px, py + r * 2.1 + 6.8);
+  g.fillText(stTxt, px, py + far + r * 2.1 + 6.8);
   g.restore();
 
   if (pat.speech && pat.speechT > 0) {
@@ -518,7 +529,8 @@ function tacPsychOvPat(g, G, o) {
 
 // 當事人本人（倒臥、受約束、上銬或走動）
 function tacPsychOvPatBody(g, G, o, px, py) {
-  const { P, T, r, pat } = o;
+  const { P, T, r, pat, at } = o;
+  if (tacPsychDrawStretcher(g, G, o.B, P, at, T)) return;
   const lk = pat.look || {};
   if (pat.state === 'injured') {
     g.save();
@@ -542,16 +554,16 @@ function tacPsychOvPatBody(g, G, o, px, py) {
       vh: 0.55,
       T,
     });
-  } else if (pat.state === 'restrained' || pat.state === 'cuffed') {
-    tacVicDraw(g, px, py, pat.state === 'restrained' ? tacVicSc(G.t) : r * 2, pat.ang || 0, {
-      pose: pat.state === 'restrained' ? 'carry' : 'crouch',
+  } else if (pat.state === 'cuffed') {
+    tacVicDraw(g, px, py, r * 2, pat.ang || 0, {
+      pose: 'crouch',
       coat: lk.coat || '#7c3aed',
       seed: pat.seed || 13,
       T,
     });
   } else {
     const pose = pat.state === 'walking' ? 'pace' : P.emo >= 75 ? 'headhold' : pat.state === 'calm' ? 'sit' : 'pace';
-    tacPsychDrawCiv(g, px, py, r, pat.ang || 0, {
+    tacPsychDrawCiv(g, px, py, r, at.a, {
       pose,
       coat: lk.coat || '#7c3aed',
       hair: lk.hair,

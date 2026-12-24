@@ -489,8 +489,16 @@ function stepDuties(dt) {
   for (let i = S.duties.length - 1; i >= 0; i--) {
     const d = S.duties[i];
     if (d.unit) continue;
+    if (d.civ) {
+      civCarRetry(d);
+      if (d.unit) continue;
+    }
     if (!TAC.open) d.left -= dt; // 戰術畫面開著時公務時限暫停
-    if (d.left <= 0) {
+    if (d.left <= 0 && d.civ) {
+      msg = '沒有警備車可派，「' + d.n + '」改由義消自行調車';
+      S.duties.splice(i, 1);
+      if (sel === d.id) sel = null;
+    } else if (d.left <= 0) {
       repLose(3, '公務未派遣');
       msg = '公務未派遣：' + d.n + '（評鑑 -3）';
       S.duties.splice(i, 1);

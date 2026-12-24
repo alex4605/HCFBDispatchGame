@@ -31,7 +31,14 @@ function spawnDuty() {
   });
 }
 // 公務勤務可用車種：指定車種優先，無則以功能相近的車代替（小型幫浦↔幫浦、雲梯↔高空作業）
-const DUTY_ALT = { 11: ['11', '16'], 16: ['16', '11'], 21: ['21', '31'], 91: ['91', '95'], 41: ['41'] };
+const DUTY_ALT = {
+  11: ['11', '16'],
+  16: ['16', '11'],
+  21: ['21', '31'],
+  91: ['91', '95'],
+  41: ['41'],
+  警: ['警', '43'],
+};
 /** @param {string} c */
 const dutyCodes = (c) => DUTY_ALT[c] || [c];
 /** 公務勤務派車：指定車種排前面，其次依距離 @param {any} dd */
@@ -673,7 +680,15 @@ function send(inc, u, mode) {
   if (hc.delay) {
     u.turn += hc.delay;
     if (hc.tier === 2)
-      radio(inc, u.cs, '當班人力已全數出勤，由停休返隊人員補位，約 ' + Math.round(u.turn) + ' 秒後出動。');
+      radio(
+        inc,
+        u.cs,
+        '當班人力已全數出勤，' +
+          (S.hr.stop ? '由停休返隊人員補位' : '重大災害電話召回休假人員補位') +
+          '，約 ' +
+          Math.round(u.turn) +
+          ' 秒後出動。',
+      );
   }
   if (u.code === '搜') radio(inc, u.cs, '特搜人員與搜救犬集結中，預計 ' + Math.round(u.turn) + ' 秒後出發。');
   if (u.docH != null) radio(inc, u.cs, '先到' + HOSP[u.docH].n + '接醫師、護理師，再前往現場。');

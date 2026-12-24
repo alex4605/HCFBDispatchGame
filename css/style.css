@@ -27,6 +27,7 @@ main{flex:1;display:grid;grid-template-columns:clamp(220px,15.5vw,264px) minmax(
 #right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}
 #calls{padding:0 8px 9px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #calls .chd{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -8px 7px;padding:9px 11px 8px;background:var(--pnl-glass);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:12px;color:var(--fg2);font-weight:600;letter-spacing:.02em}
+#calls .dhd{margin-top:12px;border-top:1px solid var(--line);box-shadow:inset 3px 0 0 var(--pur)}
 #calls .ccnt{font-family:var(--mono);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg2)}
 #calls .cempty{padding:20px 8px;text-align:center;line-height:1.65;color:var(--fg3)}
 #detail{padding:10px 11px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

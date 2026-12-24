@@ -496,7 +496,7 @@ const veh87 = (() => {
     };
     const near = [{ id: 'x', x: -20, y: 0, a: 0, c: 1, s: 0, W: 20, R: 150, high: 1, hd: 0.5 }];
     o.man = man([], null) > 0.3 && man(near, null) < man([], null) && man([], () => true) === 0;
-    o.dark = skyRoomDark({ pwOn: false, bf: 1 }, 0, { s: 1 }) === 1 && skyRoomDark({ bf: 0 }, 1, { s: 0 }) < 0.7;
+    o.dark = skyRoomDark({ bf: 1 }, 0, { s: 1 }, false) === 1 && skyRoomDark({ bf: 0 }, 1, { s: 0 }, true) < 0.7;
     // 胸燈不照站著的人頭頂、照得到蹲著的人；救護車前燈與燈條各段都有光
     SKY_CREW.now = []; skyCrewStart(gx); skyMan(gx, 5, false, true);
     const lowN = SKY_CREW.heads.length;
