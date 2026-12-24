@@ -85,13 +85,20 @@ const roadCheck44 = (() => {
     const statOk = !!it && st0.elecTool === 0 && st0.extrHeavy === st0.extrMult && st1.elecTool >= 1 &&
       Math.abs(st1.extrHeavy - st1.extrHyd * 0.8) < 0.01 && st1.extrMult > st1.extrHeavy && /0\\.8 倍/.test(VEH_ITEMS.cutter.tiers.elec.desc);
     S.spawn = 999;
-    const inc = spawnK({ k: 'hiway' });
+    // 要有小客車的事故（有些抽到的是全大型車）：換到有為止
+    let inc = null;
+    for (let i = 0; i < 12; i++) {
+      S.inc = [];
+      inc = spawnK({ k: 'hiway' });
+      if (!inc) continue;
+      sendLv(inc, 2); reindex(); auto(inc);
+      let n = 0;
+      while (!inc.rev && n < 20000) { step(0.05); n++; }
+      tacOpen(inc);
+      for (let t = 0; t < 600; t++) step(0.05);
+      if (inc.tac && inc.tac.L.N.some((x) => x.kind === 'car')) break;
+    }
     if (!inc) return { ok: false, why: 'noinc' };
-    sendLv(inc, 2); reindex(); auto(inc);
-    let n = 0;
-    while (!inc.rev && n < 20000) { step(0.05); n++; }
-    tacOpen(inc);
-    for (let t = 0; t < 600; t++) step(0.05);
     const B = inc.tac, rd = B && B.traf && B.traf.rd;
     if (!rd) return { ok: false, why: 'nord' };
     const fwbOk = rd.tma >= 1 && (rd.tma === 2 || rd.tmaT > 0);

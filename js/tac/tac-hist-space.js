@@ -517,7 +517,8 @@ function tacHistSyncStations(inc) {
     const sp = placed[k];
     if (k === 'treat2') continue; // 第二醫療站由總覽醫療／雙後送動線系統獨立分流
     if (sp) {
-      if (k === 'stage') H.stageSide = sp.side;
+      if (k === 'stage')
+        H.stageSide = tacHistStageSpSide(inc) || sp.side; // 已預定搬遷的以新位置為準
       else if (H.zones && k in H.zones) H.zones[k] = sp.side;
       if (k === 'morgue') {
         H.morgue.open = 1;

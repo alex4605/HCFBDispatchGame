@@ -27,7 +27,7 @@ const lay97 = createAppSandbox({ seed: 97 }).run(`(() => {
   // 每一組在看板上都點得到，且只出現一次
   const cnt = () => B.sq.every((x) => tacBotHTML(i).split('<div class="tmob-dock')[0].split('data-tsq="' + x.u + '"').length === 2);
   o.all = cnt();
-  for (const x of B.sq) { x.task = 'idle'; x.f = -1; x.refill = 0; x.down = 0; }
+  for (const x of B.sq) { x.task = 'idle'; x.f = -1; x.refill = 0; x.down = 0; x.prev = null; x.air = 1; x.fat = 0; x.tmv = null; }
   o.idle = cnt() && B.sq.filter((x) => tacCat(x) === 'idle').length > 2 && tacBotHTML(i).includes('mchip');
   // 沒有人員管制板：只提醒一次
   B.st.icp = 1; B.role.safe = 0;

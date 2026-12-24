@@ -705,6 +705,7 @@ function build() {
       }
       h.x = e || h.p;
     }
+  roadTidy();
   roadGrades();
   indexLayers();
   ruralDetail();

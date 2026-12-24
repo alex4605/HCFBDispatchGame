@@ -126,6 +126,14 @@ function tacHistRoutePush(inc, which, gx, gy) {
   return true;
 }
 
+/** 集結區（含已預定、還在勘查的）在哪一側 @returns {string | null} */
+function tacHistStageSpSide(inc) {
+  const { want, map } = inc.hist,
+    w = want && want.stage && map.spaces.find((s) => s.id === want.stage.sp),
+    sp = w || tacHistSpaceOf(inc, 'stage');
+  return sp ? sp.side : null;
+}
+
 // 單條動線一鍵自動補線（避免手拉繁瑣，並優先避開既有其他動線）
 function tacHistRouteAutoOne(inc, which, silent) {
   const H = tacHistEnsure(inc);
@@ -197,11 +205,13 @@ function tacHistRouteAutoOne(inc, which, silent) {
       .sort((a, b) => (a.gx + ',' + a.gy === usedHospKey ? 1 : 0) - (b.gx + ',' + b.gy === usedHospKey ? 1 : 0));
     const avoidBoth = new Set([...(R.inbound || []), ...otherOut].map((p) => p[0] + ',' + p[1]));
     const avoidOther = new Set(otherOut.map((p) => p[0] + ',' + p[1]));
-    const p = pickBestPath(
-      tgtRoads,
-      hospOrder.map((h) => [h.gx, h.gy]),
-      [avoidBoth, avoidOther, null],
-    );
+    // 出口先挑不在集結區那一側的，後送與增援車才不會擠在同一條路
+    const stgSide = tacHistStageSpSide(inc),
+      ends = hospOrder.map((h) => [h.gx, h.gy]),
+      apart = ends.filter((q) => tacHistCellSide(q[0], q[1]) !== stgSide),
+      avoids = [avoidBoth, avoidOther, null];
+    let p = pickBestPath(tgtRoads, apart, avoids);
+    if (p.length < 2) p = pickBestPath(tgtRoads, ends, avoids);
     if (p.length >= 2) {
       if (which === 'out2') R.outbound2 = p;
       else R.outbound = p;

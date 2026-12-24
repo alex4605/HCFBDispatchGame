@@ -55,18 +55,25 @@ module.exports = async (b) => {
     { ...r, errs: errs.slice(0, 3) },
   );
   await p.close();
-  const pa = await page(b);
-  const ra = await pa.p.evaluate(`(${MCI_RUN})('airlanding')`);
-  ok(
-    '客機迫降分區（機身區＋油池疏散區）：檢傷官呼叫、結案、傷亡受控不致評鑑歸零',
-    // 路況系統上線後救護車跨市區趕赴會遇車流延滯（警方交管只能清空現場周邊），死亡上限由 10% 放寬為 25%
-    // 分隊編制降為滿編 2/3（鄉間 1/2）後再放寬為 40%：這個種子是離群值（改動前 23%、後 36%）；
-    // 種子 1～6 平均由 9.4% 升到 12.6%，人力吃緊時大案傷亡變多是刻意的
-    // 修正撤出時在安全區反覆卸下／接上肺力閥的卡死後，種子 1～6 平均降到 11.0%，但這個種子 36%→43%，再放寬為 45%
-    ra.closed && ra.nS === 2 && ra.call > 0 && !ra.over && ra.lost <= Math.ceil(ra.vt * 0.45) && !pa.errs.length,
-    { ...ra, errs: pa.errs.slice(0, 3) },
-  );
-  await pa.p.close();
+  // 單一種子的死傷起伏很大（17 個種子裡一半零死亡，少數一次死二十多人），看兩個種子合計，上限 25%
+  {
+    const rs = [],
+      er = [];
+    for (const sd of [2, 3]) {
+      const pa = await page(b, sd);
+      rs.push(await pa.p.evaluate(`(${MCI_RUN})('airlanding')`));
+      er.push(...pa.errs);
+      await pa.p.close();
+    }
+    const tot = (f) => rs.reduce((a, x) => a + x[f], 0);
+    ok(
+      '客機迫降分區（機身區＋油池疏散區）：檢傷官呼叫、結案、傷亡受控不致評鑑歸零',
+      rs.every((x) => x.closed && x.nS === 2 && x.call > 0 && !x.over) &&
+        tot('lost') <= Math.ceil(tot('vt') * 0.25) &&
+        !er.length,
+      { rs, errs: er.slice(0, 3) },
+    );
+  }
   const q = await page(b, 20);
   const v = await q.p.evaluate(() => {
     TRAIN.pass = TRAIN.pass.map(() => 1);
