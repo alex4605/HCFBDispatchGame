@@ -315,7 +315,7 @@ function hrEmtpDaily() {
   }
   let tot = 0;
   for (let i = 0; i < S.nst; i++) tot += S.tp[i] || 0;
-  const pay = Math.round(tot * HR_EMTP_PAY);
+  const pay = Math.round(Math.max(0, tot - ((S.tr && S.tr.tp) || 0)) * HR_EMTP_PAY);
   if (pay > 0 && S.money >= pay) {
     S.money -= pay;
     acctLog('emtpPay', -pay);

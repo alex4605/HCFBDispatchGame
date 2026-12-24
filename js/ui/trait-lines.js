@@ -42,6 +42,7 @@ const PINE = /** @type {const} */ ({ trait: 'pine' });
 /** 主秘：剛發生的事，當天優先說 @type {TextLine[]} */
 const TRAIT_SEC_NEWS = [
   ...OMEN_SEC_NEWS,
+  ...SELF_SEC_NEWS,
   ...lineGroup(FIRE3, [
     {
       on: (x) => x.tr.out === 1 && lineSince(x, x.tr.last, 1),
@@ -70,6 +71,7 @@ const TRAIT_SEC_NEWS = [
 /** 主秘：開局提一次傳說（臨危受命第二天要說老車的事，改由信箱提起） @type {TextLine[]} */
 const TRAIT_SEC_FIRST = [
   ...OMEN_SEC_FIRST,
+  ...SELF_SEC_FIRST,
   ...lineGroup({ mode: ['new', 'cont'], day: 2 }, [
     {
       ...FIRE3,
@@ -85,6 +87,7 @@ const TRAIT_SEC_FIRST = [
 /** 主秘：沒有別的話要說的日子 @type {TextLine[]} */
 const TRAIT_SEC_IDLE = [
   ...OMEN_SEC_IDLE,
+  ...SELF_SEC_IDLE,
   ...lineGroup(FIRE3, [
     {
       day: [5, 11],
@@ -117,6 +120,7 @@ const TRAIT_SEC_IDLE = [
 /** 指揮科長 @type {TextLine[]} */
 const TRAIT_CC_LINES = [
   ...OMEN_CC_LINES,
+  ...SELF_CC_LINES,
   {
     ...FIRE3,
     day: [1, 12],
@@ -143,6 +147,7 @@ const TRAIT_CC_LINES = [
 /** 結局多一段 @type {TextLine[]} */
 const TRAIT_EPILOGUE = [
   ...OMEN_EPILOGUE,
+  ...SELF_EPILOGUE,
   {
     ...FIRE3,
     on: (x) => x.tr.out === 3 && !x.tr.bad,
@@ -159,6 +164,7 @@ const TRAIT_EPILOGUE = [
 /** 分隊閒聊的條件與對話 @type {Array<{ c: TextCond, l: string[][] }>} */
 const TRAIT_TALK = [
   ...OMEN_TALK,
+  ...SELF_TALK,
   {
     c: { ...FIRE3, on: (x) => x.tr.out === 0 },
     l: [

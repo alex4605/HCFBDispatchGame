@@ -136,7 +136,7 @@ function civMetrics(secKey) {
   const pushMuted = (c.noPushUntil[M.k] || 0) >= S.day;
   const effInfo = pushMuted ? Math.max(20, info - 24) : info;
   const speedFrac = civClamp((effInfo - 20) / 70, 0, 1);
-  const baseEtaMul = c.baseBuilt ? 0.85 : 1;
+  const baseEtaMul = (c.baseBuilt ? 0.85 : 1) * (S.trait === 'vol' ? VOL_ETA : 1);
   const etaMin = Math.round((145 - speedFrac * 105) * baseEtaMul); // 145s -> 40s (base: 34s)
   const etaMax = Math.round((265 - speedFrac * 170) * baseEtaMul); // 265s -> 95s (base: 81s)
 

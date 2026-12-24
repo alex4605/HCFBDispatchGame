@@ -259,8 +259,10 @@ function titleClose() {
  */
 function titleStart(mode, slot, trait) {
   // 剛載入、還沒動過的那一局直接用（保留網址指定的種子），其餘重建城市
-  if (S.t > 0 || S.over || TRAIN.inc) {
-    reset();
+  // 選過一次又回來重選（還沒開始跑）：同一座城市重建，不留下前一次的開局設定
+  const used = S.t > 0 || S.over || !!TRAIN.inc;
+  if (used || S.mode) {
+    reset(used ? undefined : S.seed);
     mapBgReset(true);
   }
   const M = TITLE_MODES[mode] || TITLE_MODES.new;
@@ -272,6 +274,7 @@ function titleStart(mode, slot, trait) {
   saveSetSlot(slot);
   msg = '';
   if (mode === 'rescue') rescueStart();
+  traitBoot();
   if (mode === 'new') guideRestart();
   else guideStop();
   titleClose();

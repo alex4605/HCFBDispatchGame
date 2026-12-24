@@ -107,6 +107,7 @@ function hqHrHTML() {
     part('近期事件', P.ev),
     part('民意觀感', P.pub),
     part('老車與廳舍待重建', P.old),
+    part('隊員對局長的觀感', P.who),
   ]
     .filter(Boolean)
     .join(' · ');

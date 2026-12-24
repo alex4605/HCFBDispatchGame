@@ -17,6 +17,10 @@ export interface TraitFacts {
   n: number;
   nm: string;
   fam: number;
+  /** 英雄、鳳凰之子女、救護出身、民力無窮：觀感到第幾階段（0～2）、哪天到的；只靠義消的火場數 */
+  up: number;
+  upDay: number;
+  solo: number;
   /** 剛有人受傷、死亡或大案沒救成：不開體質的玩笑 */
   hush: boolean;
 }
@@ -37,6 +41,9 @@ export function traitFacts(day: number): TraitFacts {
     n: T?.n || 0,
     nm: T?.nm || '',
     fam: T?.fam?.length || 0,
+    up: T?.up || 0,
+    upDay: T?.upDay || 0,
+    solo: T?.solo || 0,
     hush: near(T?.sad) || lod.some((c) => near(c.day)) || (!!S?.mall?.res?.lost && near(S.mall.res.day)),
   };
 }

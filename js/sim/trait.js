@@ -1,4 +1,4 @@
-// 局長體質（docs/PLAN-traits.md）：每一局的局長帶一種體質，改變會遇到什麼。舊存檔沒有體質，none 刻意不說明效果；兩者在這裡都什麼也不做
+// 局長體質（docs/PLAN-traits.md）：每一局的局長帶一種體質，改變會遇到什麼，或大家怎麼看你（trait-self.js）。舊存檔沒有體質，none 刻意不說明效果；兩者在這裡都什麼也不做
 // 不增加案件總數：三把火換掉本來要來的那件一般進線；人形鳳梨只改變地點；墨菲定律換成罕見案件；火、水屬性只改變種類的比例
 // S.trait 體質代號；S.tr 進度（traitStart 建立）
 'use strict';
@@ -34,6 +34,30 @@ const TRAITS = {
     q: '氣象局沒報，可是大家看到你帶傘，就把抽水機搬出來了。',
     good: '水域案件處理好，隊員士氣上升；常下雨，雜草火較少',
     bad: '水域與積水案件變多，災害也常是颱風和豪雨',
+  },
+  hero: {
+    n: '曾經的英雄',
+    q: '全市都看過那張照片：你抱著孩子從濃煙裡走出來。',
+    good: '隊員信任與民意開局就高；做得好，媒體也會放大報導',
+    bad: '做不好，媒體一樣放大：民意起伏是別人的兩倍',
+  },
+  heir: {
+    n: '鳳凰之子女',
+    q: '很多年前，消防還歸警察局管。那時候的消防隊長，是你家的老隊長。',
+    good: '老隊長的人脈：警方配合較快，議會與義消關係較好',
+    bad: '隊員覺得你是靠關係，士氣偏低，要靠自己讓他們改觀',
+  },
+  medic: {
+    n: '救護出身',
+    q: '你在救護車上待的時間，比在辦公室還久。急診的人看到你，會先問今天幾床。',
+    good: '各隊 EMT-P 較多，已有五項預立醫囑，急診交接較快',
+    bad: '火搶與救助證照的持證人數較少，打火弟兄先觀望',
+  },
+  vol: {
+    n: '警力有限，民力無窮',
+    q: '你還沒當局長的時候，就叫得出每個義消分隊長的名字，也知道誰家賣什麼。',
+    good: '義消關係與專業開局就高，多數能入室，大案子來得快',
+    bad: '警消信心不足，士氣偏低；火場只靠義消，會更沒信心',
   },
   // 留白：不列好處與代價，讓玩家自己感受
   none: { n: '科學理性的普通智人', q: '你只相信科學驗證過的數據。其他的，都是鄉野傳奇……吧。' },
@@ -97,7 +121,24 @@ function traitStart(id) {
   delete S.tr;
   if (!id || !TRAITS[id]) return;
   S.trait = id;
-  S.tr = { ids: [], ok: 0, bad: 0, last: 0, sad: 0, pine: [], vis: S.day, n: 0, nm: '', fam: [], ks: [], at: 0 };
+  S.tr = {
+    ids: [],
+    ok: 0,
+    bad: 0,
+    last: 0,
+    sad: 0,
+    pine: [],
+    vis: S.day,
+    n: 0,
+    nm: '',
+    fam: [],
+    ks: [],
+    at: 0,
+    up: 0,
+    upDay: 0,
+    solo: 0,
+    tp: 0,
+  };
   if (id === 'murphy') S.tr.at = (S.mode === 'new' ? 3 : 1.5) * DAY_LEN;
 }
 
@@ -241,6 +282,7 @@ function traitSpot(cand) {
 /** 換日：太久沒巡視，鳳梨自己挑一個分隊 */
 function traitDaily() {
   const T = S.tr;
+  selfDaily();
   if (S.trait !== 'pine' || !T || S.day - T.vis < PINE_IDLE) return;
   const L = SPOT.map((_, i) => i).filter((i) => i < S.nst && stnReg(SPOT[i]));
   T.vis = S.day;
@@ -254,6 +296,7 @@ function traitClose(inc, ok) {
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [],
     lost = Bs.some((B) => B.lost > 0);
   if (lost || (!ok && (KIND[inc.k].lv || 0) >= 1)) T.sad = S.day;
+  if (ok && !lost) selfClose(inc, Bs);
   // 墨菲、火、水屬性：處理好的件數、最近一件
   const own =
     S.trait === 'murphy'

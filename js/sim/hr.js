@@ -429,8 +429,10 @@ function hrMoraleTarget() {
   const ev = H.ev || 0;
   const pub = hrPubMor();
   const old = rbMorDown();
+  const who = traitMor();
   const parts = {
     old: -old,
+    who,
     base: 74,
     fat: -fat,
     pay,
@@ -441,6 +443,6 @@ function hrMoraleTarget() {
     ev,
     pub,
   };
-  const t = 74 - fat + pay - under - stop - short - psy + ev + pub - old;
+  const t = 74 - fat + pay - under - stop - short - psy + ev + pub - old + who;
   return { t: Math.max(5, Math.min(95, Math.round(t))), parts };
 }

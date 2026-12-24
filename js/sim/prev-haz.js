@@ -177,7 +177,8 @@ function hazRelDaily() {
   }
   // 緩慢回歸：議會關係回歸民意值（民意 70 → 議會慢慢升到 70），媒體信任回歸中性
   for (const k of ['pol', 'med']) {
-    const tgt = k === 'pol' ? Math.round(pubGet() + hrCouncilFace() + hazRepFace()) : 50;
+    const tgt =
+      k === 'pol' ? Math.round(pubGet() + hrCouncilFace() + hazRepFace() + (S.trait === 'heir' ? HEIR_POL : 0)) : 50;
     const gap = tgt - r[k];
     // 議會：每日拉近差距一成；媒體信任：每日拉近一成二（沒事時回到中立的專業距離）；皆至少 1 點
     const step = Math.max(1, Math.round(Math.abs(gap) * (k === 'pol' ? 0.1 : 0.12)));

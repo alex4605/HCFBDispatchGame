@@ -993,6 +993,11 @@ interface GameState {
     fam: string[];
     ks: string[];
     at: number;
+    /** 英雄、鳳凰之子女、救護出身、民力無窮：觀感到第幾階段（0～2）與哪天到的；只靠義消的火場數；開局多出來的 EMT-P 人數 */
+    up: number;
+    upDay: number;
+    solo: number;
+    tp: number;
   };
   mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */

@@ -187,3 +187,80 @@ check(
   Object.values(omen).every((v) => v && v !== 'bad'),
   omen,
 );
+
+const self = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const get = () => ({
+    mor: hrEnsure().morale, pub: pubGet(), pol: hazEnsure().rel.pol, sp: syncVal('pol'), se: syncVal('er'), tp: S.tp.slice(0, S.nst).reduce((a, b) => a + b, 0),
+    rsc: certTotal('rsc'), ff2: certTotal('ff2'), md: Object.keys(emsProtoEnsure().unlocked).length, money: S.money, n: S.units.length,
+    ur: civMetrics('urban').rel, up: civMetrics('urban').volpRate, rp: civMetrics('rural').volpRate, re: civMetrics('rural').etaMax, tgt: hrMoraleTarget().t,
+  });
+  const go = (id, m = 'cont') => { S.t = 5; titleStart(m, 1, id); return get(); };
+  const N = go('none');
+  const H = go('hero'), P = go('heir'), M = go('medic'), V = go('vol');
+  o.cash = [H, P, M, V].every((x) => x.money === N.money && x.n === N.n);
+  o.hero = H.mor > N.mor && H.pub > N.pub + 10 && H.tgt > N.tgt;
+  o.heir = P.mor < N.mor && P.tgt < N.tgt && P.sp > N.sp + 15 && P.pol > N.pol && P.ur > N.ur;
+  o.medic = M.tp > N.tp * 1.5 && M.md === 5 && M.rsc < N.rsc * 0.6 && M.ff2 < N.ff2 && M.se > N.se && M.tgt < N.tgt;
+  o.vol = V.ur > N.ur + 10 && V.up > N.up + 10 && V.rp > N.rp + 10 && V.re < N.re && V.mor < N.mor && V.tgt < N.tgt;
+  // 還沒開始就回去改選：同一座城市，不會把兩種體質的底子加在一起
+  S.t = 5; titleStart('cont', 1, 'none'); const sd = S.seed; titleStart('cont', 1, 'medic'); titleStart('cont', 1, 'medic'); const a = get();
+  titleStart('cont', 1, 'none'); const b = get();
+  o.redo = S.seed === sd && a.tp === M.tp && a.md === 5 && b.tp === N.tp && b.md === N.md && b.mor === N.mor;
+  // 臨危受命：只在模式的開局上小幅加減
+  const r0 = go('none', 'rescue'), r1 = go('hero', 'rescue'), r2 = go('vol', 'rescue');
+  o.rescue = r1.pub - r0.pub === SELF_START.hero.pub / 2 && r0.mor - r2.mor === 4.5 && r1.pub < 50;
+  // 媒體：好壞都兩倍
+  const amp = (id, d) => { go(id); pubEnsure().v = 60; const v = S.pub.v; pubAdd(d, 't'); return S.pub.v - v; };
+  o.media = [1, -1].every((d) => Math.abs(amp('hero', d) / amp('none', d) - HERO_MEDIA) < 1e-9);
+  // 多出來的 EMT-P 不另外付加給
+  const pay = (id) => { go(id); S.money = 9999; return hrEmtpDaily().pay; };
+  o.pay = pay('medic') === pay('none');
+  // 沒有體質：什麼都不加，也不消耗亂數
+  S.t = 5; titleStart('cont', 1); const s0 = RNG_ST; traitBoot(); selfDaily();
+  o.none = RNG_ST === s0 && traitMor() === 0 && traitGrow() === 0 && certTotal('rsc') === N.rsc;
+  return o;
+})()`);
+check(
+  '136. 曾經的英雄、鳳凰之子女、救護出身、民力無窮：開局的人脈與底子不同，經費與車輛不變；重選不會疊加',
+  Object.values(self).every((v) => v === true),
+  self,
+);
+
+const grow = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const go = (id, m = 'cont') => { S.t = 5; titleStart(m, 1, id); termEnsure(); };
+  // 觀感：時間會慢慢好，但要一起做過事才換階段；到頂後士氣不再扣
+  go('heir'); const m0 = traitMor();
+  S.day = 60; o.time = traitMor() > m0 && traitGrow() < 0.4;
+  S.visit = { tot: 30 }; selfDaily(); o.need = S.tr.up === 0;
+  statsEnsure().tot.tac = 1; selfDaily(); o.up1 = S.tr.up === 1 && S.tr.upDay === 60;
+  S.day = 61; selfDaily(); o.up2 = S.tr.up === 2 && Math.abs(traitMor()) < 0.01;
+  S.visit.tot = 0; selfDaily(); o.keep = S.tr.up === 2;
+  // 民力無窮：兩邊都出力才算；只有義消出力會退步
+  go('vol');
+  const sq = (v, c) => [{ vol: 1, task: v ? 'attack' : 'idle' }, { ty: 'pump', task: c ? 'attack' : 'idle' }, { ty: 'ems', task: 'treat' }];
+  const fire = (v, c) => { const B = { sq: sq(v, c) }, x = { k: 'fact', id: 9, tac: B }; for (let i = 0; i < 30; i++) traitTacStep(x, B, 1); traitClose(x, true); return S.tr.n + '/' + S.tr.solo; };
+  o.both = fire(1, 1) === '1/0'; o.solo = fire(1, 0) === '1/1'; o.crew = fire(0, 1) === '1/1';
+  S.tr.n = 3; S.tr.solo = 0; const g = traitGrow(); S.tr.solo = 2; o.less = traitGrow() < g;
+  // 救護出身：親自指揮的火警才算
+  go('medic'); traitClose({ k: 'fact', id: 1 }, true); const n0 = S.tr.n; traitClose({ k: 'fact', id: 2, tac: { sq: [] } }, true); o.medic = n0 === 0 && S.tr.n === 1;
+  // 台詞：四種 × 三個模式，開場、閒聊、來信、結局都有；沒有體質時不出現
+  o.say = ['hero', 'heir', 'medic', 'vol'].every((id) => ['new', 'cont', 'rescue'].every((m) => {
+    go(id, m); S.day = 2;
+    const first = m === 'rescue' || SELF_SEC_FIRST.some((l) => l.trait === id && l.t === secLoreOfDay(2));
+    S.day = 4;
+    const ml = mailLetters().some((l) => l.k === id + 'a');
+    return first && ml && traitTalk(0).length >= 4 && !!lineFirst(TRAIT_EPILOGUE);
+  }));
+  go('hero', 'cont'); S.day = 9; statsEnsure().tot.tac = 2; Object.assign(S.tr, { up: 1, upDay: 9 });
+  o.news = secLoreOfDay(9).includes('在現場指揮的樣子');
+  S.tr.sad = 9; o.hush = !secLoreOfDay(9).includes('在現場指揮') && traitTalk(0).length === 0;
+  go('none'); S.day = 4; o.bare = traitTalk(0).length === 0;
+  return o;
+})()`);
+check(
+  '137. 弟兄對局長的觀感：時間、巡視與親自指揮慢慢改變，不會退回；義消與警消要一起做；台詞跟著階段走',
+  Object.values(grow).every((v) => v === true),
+  grow,
+);

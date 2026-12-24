@@ -63,6 +63,59 @@ export const TRAIT_NEWS: readonly Line<OpHeadline>[] = [
     day: [6],
     t: { tag: '話題', lv: 'info', text: '網友整理消防局長公開行程與降雨紀錄，氣象專家：請勿這樣使用資料' },
   },
+  {
+    trait: 'hero',
+    mode: 'new',
+    day: [1, 4],
+    t: { tag: '地方', lv: 'good', text: '「照片裡的消防員」接任港都消防局長，全國媒體到場，局長：請多拍後面的弟兄' },
+  },
+  {
+    trait: 'hero',
+    mode: 'cont',
+    day: [1, 4],
+    t: { tag: '地方', lv: 'good', text: '當年抱出孩子的消防員回來當局長，老鄰居：我們一直記得他' },
+  },
+  {
+    trait: 'hero',
+    mode: 'rescue',
+    day: [1, 4],
+    t: { tag: '議會', lv: 'info', text: '市府請來「照片裡的英雄」接消防局，議員：名聲不能發動車子，要看重建進度' },
+  },
+  {
+    trait: 'hero',
+    on: (x) => x.tr.up === 2 && lineSince(x, x.tr.upDay, 3),
+    t: { tag: '地方', lv: 'good', text: '不提舊照片，隊員談局長：「他在無線電裡的聲音，比照片清楚」' },
+  },
+  {
+    trait: 'heir',
+    day: [2, 6],
+    t: { tag: '議會', lv: 'info', text: '新局長出身消防世家，議員問用人標準，消防局：歡迎檢視實際表現' },
+  },
+  {
+    trait: 'heir',
+    day: [14],
+    t: { tag: '話題', lv: 'info', text: '老照片曝光：消防還歸警察局的年代，消防車就停在分局後院' },
+  },
+  {
+    trait: 'medic',
+    day: [5],
+    t: { tag: '議會', lv: 'info', text: '局長出身救護，議員問「消防局要不要改名救護局」，消防局：火災與救護同樣重要' },
+  },
+  {
+    trait: 'medic',
+    day: [12],
+    t: { tag: '地方', lv: 'good', text: '港都救護員可直接執行多項急救處置，急診醫師：到院前就爭取到時間' },
+  },
+  {
+    trait: 'vol',
+    day: [4],
+    t: { tag: '地方', lv: 'good', text: '港都義消動員率高，白天賣麵、修車，警報一響就到場' },
+  },
+  {
+    trait: 'vol',
+    on: (x) => x.tr.up === 2 && lineSince(x, x.tr.upDay, 3),
+    t: { tag: '地方', lv: 'good', text: '警消、義消聯手滅火後同桌吃宵夜，店家：分不出誰是誰，都很會吃' },
+  },
 ];
 
 export const TRAIT_POSTS: readonly Line<LorePost>[] = [
@@ -107,4 +160,28 @@ export const TRAIT_POSTS: readonly Line<LorePost>[] = [
     t: ['livelihood', 'neu', '看到消防局長帶傘出門，我默默把陽台衣服收了，十分鐘後真的下雨 ☔'],
   },
   { trait: 'aqua', on: (x) => x.tr.n >= 2, t: ['ff', 'neu', '新買的雨鞋穿不到一個月就開口笑'] },
+  { trait: 'hero', day: [2], t: ['livelihood', 'pos', '我媽到現在還留著那張剪報，她說看到就覺得安心'] },
+  {
+    trait: 'hero',
+    on: (x) => x.tr.up >= 1 && lineSince(x, x.tr.upDay, 3),
+    t: ['ff', 'pos', '以前跟人說我們局長是照片裡那個，現在說他是上次在現場那個'],
+  },
+  { trait: 'heir', on: (x) => x.tr.up === 0, day: [3, 10], t: ['ff', 'neu', '消防世家喔。沒意見，看他出不出門 🤐'] },
+  {
+    trait: 'heir',
+    on: (x) => x.tr.up >= 1 && lineSince(x, x.tr.upDay, 3),
+    t: ['ff', 'pos', '收回之前的留言。局長有出門，還比我早到'],
+  },
+  { trait: 'medic', day: [3], t: ['ff', 'neu', '局長巡視第一句：「血壓計有電嗎？」學長以為是在關心他本人'] },
+  {
+    trait: 'medic',
+    on: (x) => x.tr.up >= 1 && lineSince(x, x.tr.upDay, 3),
+    t: ['ff', 'pos', '局長從火場出來，臉是黑的。隊上沒有人再問他懂不懂火了'],
+  },
+  { trait: 'vol', day: [3], t: ['livelihood', 'pos', '水電行鐵門拉一半老闆就衝出去了，原來他是義消 🚒'] },
+  {
+    trait: 'vol',
+    on: (x) => x.tr.up >= 1 && lineSince(x, x.tr.upDay, 3),
+    t: ['ff', 'pos', '今天的水線一頭是我，一頭是賣麵的大哥。火滅了，他問我要不要加滷蛋'],
+  },
 ];
