@@ -185,3 +185,70 @@ check(
   Object.values(rs).every((v) => v === true),
   rs,
 );
+
+const rb = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, own = (si) => S.units.filter((u) => u.si === si && vehCanOld(u.code) && fleetCounted(u));
+  // 其他模式完全沒有重建
+  titleStart('cont', 1);
+  o.off = rbState(2) === '' && rbMgmtHTML() === '' && rbStnHTML(2) === '' && rbProg() === 1 && rbPubTop() === 100 && rbMorDown() === 0 && !termEnsure().y.goals.some((k) => k.startsWith('rb'));
+  S.t = 1;
+  titleStart('rescue', 2);
+  o.goals = termEnsure().y.goals.join() === 'rbcc,rbstn,rbcity' && termGoalState().every((g) => !g.ok);
+  // 額度：開局 4 個、每 3 天 1 個，撥到 17 個為止
+  o.credit = rbLeft() === 4 && rbEarned(3) === 4 && rbEarned(4) === 5 && rbEarned(40) === 17 && rbEarned(39) === 16 && rbEarned(200) === 17;
+  o.html = (rbMgmtHTML().match(/data-rebuild=/g) || []).length === 17 && rbStnHTML(2).includes('data-rebuild="2"') && hqPending().mgmt === 1;
+  // 開工：同車種留一輛、大約一半停下來；出勤中的車不會被抓回來
+  const away = own(2).find((u) => u.code === '11');
+  away.st = 'work';
+  HQ_CLICK.rebuild('2');
+  const held = own(2).filter(rbHeld).length;
+  o.half = held >= 4 && held <= own(2).length / 2 + 1 && away.st === 'work' && rbState(2) === 'on' && rbLeft() === 3;
+  o.codes = ['11', '91'].every((c) => own(2).some((u) => u.code === c && !rbHeld(u)));
+  o.again = !!rbStart(2) && rbLeft() === 3;
+  rbStart(RB_CC); rbStart(3); rbStart(4);
+  o.none = rbLeft() === 0 && rbStart(5).includes('第 4 天') && rbState(5) === 'old';
+  // 施工中的車不會自己復歸，也不能拿去大修
+  const h = own(2).find(rbHeld);
+  for (let i = 0; i < 100; i++) stepUnit(h, 1);
+  o.hold = rbHeld(h) && !fleetAct('ovh', h.id) && rbHeld(h) && !oosCanReturn(h);
+  // 存讀檔：施工中的分隊接著施工
+  const snap = saveSnapshot();
+  reset(); saveApply(snap);
+  rbStep();
+  o.load = rbState(2) === 'on' && own(2).some(rbHeld) && rbLeft() === 0;
+  // 第二天：第一批換好、輪第二批；還在外面的車返隊才換
+  const first = own(2).filter(rbHeld), out = own(2).find((u) => !rbHeld(u));
+  S.day = 2; rbDaily(); rbStep();
+  o.swap = first.every((u) => !vehOld(u) && u.st === 'idle' && u.cond === 100) && own(2).some((u) => vehOld(u) && rbHeld(u));
+  const go = own(2).find((u) => vehOld(u));
+  go.st = 'back';
+  S.day = 3; const p0 = pubGet(), l0 = S.hz.rel.pol; rbDaily(); rbStep();
+  o.late = rbState(2) === 'done' && vehOld(go) && go.st === 'back';
+  go.st = 'idle'; rbStep();
+  o.done = own(2).every((u) => !vehOld(u) && !rbHeld(u)) && !S.cc.old && Math.round(ccJobT()) === 12 && rbDoneN() === 4 && rbStnN() === 3 && pubGet() > p0 && S.hz.rel.pol > l0;
+  o.city = termGoalState().find((g) => g.k === 'rbcity').ok && termGoalState().find((g) => g.k === 'rbcc').ok;
+  // 重建進度決定民意與士氣能回到多高
+  const lo = rbPubTop(), mo = rbMorDown();
+  for (let si = 0; si < NST0; si++) rbEnsure().done[si] = 3;
+  o.trust = lo < 60 && mo > 8 && rbPubTop() === 100 && rbMorDown() === 0 && rbLeft() === 0;
+  o.hist = termGoalState().find((g) => g.k === 'rbstn').v === 16;
+  // 三個年度的重建目標，之後回到一般施政目標
+  const T = S.term, ks = [];
+  for (T.yr = 1; T.yr <= 4; T.yr++) ks.push(termPickGoals(T).some((k) => k.startsWith('rb')));
+  T.yr = 1; T.n = 2;
+  o.years = ks.join() === 'true,true,true,false' && !termPickGoals(T).some((k) => k.startsWith('rb'));
+  // 一般施政目標的抽籤不會抽到重建目標
+  T.yr = 4;
+  for (let s = 1; s <= 200 && o.years; s++) { S.seed = s; T.mayor = s % TERM_MAYORS.length; o.years = !termPickGoals(T).some((k) => TERM_GOALS[k].rb); }
+  T.yr = 1;
+  T.n = 1;
+  // 錯過第 5 天就不能補
+  S.rb = null; S.cc.disp = 1; S.day = 6; rbDaily(); S.cc.disp = 2;
+  o.miss = !termGoalState().find((g) => g.k === 'rbcc').ok;
+  return o;
+})()`);
+check(
+  '127. 分隊重建：額度、分兩批換車、留一半出勤、存讀檔接續、完工效果、三個年度的重建目標；其他模式不受影響',
+  Object.values(rb).every((v) => v === true),
+  rb,
+);

@@ -198,7 +198,11 @@ function stationSite(s, i, c) {
     y0 = s.p[1] * c;
   lodArt(c, () => stationArt(s, us, c));
   ctx.fillStyle = 'rgba(10,10,9,.75)';
-  const lb = (ST_FULL[s.n] || s.n + '分隊') + ' · 待命 ' + us.filter((u) => u.st === 'idle').length;
+  const lb =
+    (ST_FULL[s.n] || s.n + '分隊') +
+    ' · 待命 ' +
+    us.filter((u) => u.st === 'idle').length +
+    (rbState(i) === 'on' ? ' · 重建中' : '');
   const k = mapTagK(c);
   ctx.font = '600 ' + 11 * k + 'px ' + FONT;
   const tw = ctx.measureText(lb).width + 10 * k;

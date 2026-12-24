@@ -106,6 +106,7 @@ function hqHrHTML() {
     part('欠發加班費', P.short),
     part('近期事件', P.ev),
     part('民意觀感', P.pub),
+    part('老車與廳舍待重建', P.old),
   ]
     .filter(Boolean)
     .join(' · ');

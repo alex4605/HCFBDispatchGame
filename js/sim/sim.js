@@ -22,6 +22,7 @@ function repCheck() {
 /** @param {number} dt */
 function stepCore(dt) {
   if (S.over) return;
+  rbStep();
   reindex();
   S.t += dt;
   if (S.t > DAY_LEN * S.day) {
@@ -29,6 +30,7 @@ function stepCore(dt) {
     // 到場時間 KPI 先結算（影響評鑑與議會關係，進而影響當天撥入的預算）
     kpiDaily();
     councilDaily();
+    rbDaily();
     termDaily();
     syncDaily();
     depotDaily();
@@ -214,6 +216,8 @@ function stepUnit(u, dt) {
   if (u.st === 'oos') {
     // 保養廠車位滿：排隊中的車報停計時不動（depot.js）
     if (depotWaiting(u)) return;
+    // 分隊重建中：換日才會換好（rebuild.js）
+    if (rbHeld(u)) return;
     u.oosT -= dt;
     if (u.oosT <= 0) {
       if (u.oosReason === '例行保養') fleetService(u);

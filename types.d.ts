@@ -970,6 +970,8 @@ declare function tacHelmetHitMult(q: Squad, isBlade?: boolean): number;
 
 // ===== 補充欄位（介面合併）：散落在各模組、動態掛上的狀態欄位 =====
 interface GameState {
+  /** 臨危受命：分隊重建（js/sim/rebuild.js） */
+  rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
   /** 執勤戰情統計（js/sim/stats.js） */

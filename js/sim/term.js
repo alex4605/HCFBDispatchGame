@@ -94,10 +94,12 @@ const termFirstYear = (T) => T.n === 1 && T.yr === 1;
 
 /** 為新年度挑 3 項目標：市長重點必列，另抽兩項 */
 function termPickGoals(T) {
+  const rb = rbGoals(T);
+  if (rb) return rb.slice();
   const M = TERM_MAYORS[T.mayor] || TERM_MAYORS[0];
   // 新設分隊要 4,800 萬：上任第一年就算一毛不花，也要到年底才勉強存得到，所以第一年不列
   const can = (/** @type {string} */ k) => k !== 'nst' || !termFirstYear(T);
-  const keys = Object.keys(TERM_GOALS).filter((k) => k !== M.pref && can(k));
+  const keys = Object.keys(TERM_GOALS).filter((k) => k !== M.pref && can(k) && !TERM_GOALS[k].rb);
   const out = can(M.pref) ? [M.pref] : [];
   let i = 0;
   while (out.length < 3 && keys.length) {

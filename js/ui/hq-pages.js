@@ -15,7 +15,7 @@ function hqCCIntro(cc) {
     (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
     '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
   const sh = legacyShift();
-  if (cc.old) t += '<br>派遣系統老舊，每派出一件佔席時間加倍；增聘派遣員可以分擔。';
+  if (cc.old) t += '<br>派遣系統老舊，每派出一件佔席時間加倍；到災害管理科用 1 個重建額度換新，或增聘派遣員分擔。';
   if (cc.disp <= 1 && sh < 0.4)
     t += legacyBack()
       ? '<br><span class="ccsay">指揮科長：「您走的時候，夜班旁邊還有人可以換手。後來出缺一直沒補，常常就我跟一個派遣員。您回來了，我比較敢開口。」</span>'
@@ -245,6 +245,7 @@ function hqRescueHTML() {
 // ⑤ 災害管理科（成立新分隊）
 function hqMgmtHTML() {
   let h =
+    rbMgmtHTML() +
     '<div class="sub" style="margin-bottom:6px">規劃全市分隊布點與新設分隊成立作業（目前已成立 <b>' +
     S.nst +
     '</b> / ' +
@@ -325,7 +326,9 @@ function hqPending() {
   const fiOpen = ((S.fi && S.fi.cases) || []).filter((c) => c.st === 'open').length;
   const prev = prevBase + fiOpen;
   const civil = civPending();
-  const mgmt = S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)) ? 1 : 0;
+  const sday = S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)) ? 1 : 0;
+  const rb = legacyRescue() ? rbLeft() : 0;
+  const mgmt = sday + (rb ? 1 : 0);
   const lod = lodPending();
   const insp = INSP.err.length + INSP.stuck.length + lod;
   const parts = [];
@@ -333,12 +336,15 @@ function hqPending() {
   if (prev) parts.push('火災預防 ' + prev);
   if (civil) parts.push('民力危機 ' + civil);
   if (lod) parts.push('職安傷亡調查 ' + lod);
-  if (mgmt) parts.push(S.sday && S.sday.cur ? '特殊日應變中' : '特殊日預警');
+  if (rb) parts.push('重建額度 ' + rb);
+  if (sday) parts.push(S.sday && S.sday.cur ? '特殊日應變中' : '特殊日預警');
   return {
     sec,
     prev,
     civil,
     mgmt,
+    rb,
+    sday,
     lod,
     insp,
     total: sec + prev + civil + mgmt + lod,
@@ -393,7 +399,8 @@ function hqHTML() {
   if (P.prev) quick.push('<button class="hqqa" data-hqtab="prev">⚗ 火災預防 ' + P.prev + '</button>');
   if (P.civil) quick.push('<button class="hqqa err" data-hqtab="civil">⚠ 民力危機 ' + P.civil + '</button>');
   if (P.lod) quick.push('<button class="hqqa err" data-hqtab="insp:lod">⚖️ 傷亡調查 ' + P.lod + '</button>');
-  if (P.mgmt)
+  if (P.rb) quick.push('<button class="hqqa" data-hqtab="mgmt">🏗 重建額度 ' + P.rb + '</button>');
+  if (P.sday)
     quick.push(
       '<button class="hqqa sday" data-hqtab="mgmt">🌀 ' +
         (S.sday && S.sday.cur ? '特殊日應變中' : '特殊日預警') +

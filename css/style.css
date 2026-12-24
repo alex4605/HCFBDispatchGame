@@ -679,3 +679,10 @@ header .chip-traffic:hover b{text-decoration:underline}
 .stn-u span{color:var(--fg2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stn-cond{font-size:11px}.stn-cond.mid{color:var(--amb)}.stn-cond.bad{color:var(--red)}
 .stn-note{margin-top:6px;line-height:1.55}
+/* 臨危受命：分隊重建 */
+.rb-hd{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap}.rb-hd>span:last-child{margin-left:auto}
+.rb-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin:5px 0}.rb-bar i{display:block;height:100%;background:var(--grn)}
+.rb-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-left:3px solid #a8a29e;background:rgba(255,255,255,.03);margin-bottom:4px;border-radius:4px}
+.rb-row>div{flex:1;min-width:0}.rb-row .sub{display:block}.rb-row>button,.rb-row>span{flex:none}
+.rb-row.on{border-color:var(--amb)}.rb-row.done{border-color:var(--grn)}.rb-row.one{margin-top:6px}
+.rb-ok{color:var(--grn)}.rb-on{color:var(--amb)}

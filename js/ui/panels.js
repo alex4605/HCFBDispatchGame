@@ -275,7 +275,9 @@ function unitHTML(u, inRoster) {
       ? '（' +
         (depotWaiting(u)
           ? depotTxt(u) + '・修理時間 ' + Math.ceil(u.oosT) + ' 秒）'
-          : (u.oosReason ? u.oosReason + '・' : '') + Math.ceil(u.oosT) + ' 秒後復歸）')
+          : rbHeld(u)
+            ? u.oosReason + '，換日後完成）'
+            : (u.oosReason ? u.oosReason + '・' : '') + Math.ceil(u.oosT) + ' 秒後復歸）')
       : '') +
     (u.mode
       ? ' · ' +

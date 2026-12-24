@@ -29,6 +29,7 @@ function stnState(si, us) {
     gameMinOfDay(),
     S.money,
     mor,
+    rbState(si),
     us.map((u) => u.id + u.st + (u.turn > 0 ? 't' : '')).join(','),
   ].join('|');
   if (STN_CACHE.key === key && STN_CACHE.v) return STN_CACHE.v;

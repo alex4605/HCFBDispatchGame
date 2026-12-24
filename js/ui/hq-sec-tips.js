@@ -293,6 +293,11 @@ function secChiefSay() {
   if (lg && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lg), tip: false, lore: true };
   const lore = secLoreOfDay(S.day | 0);
   if (lore && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lore), tip: false, lore: true };
+  if (legacyRescue() && rbLeft())
+    return {
+      h: '局長，還有 <b class="mono">' + rbLeft() + '</b> 個重建額度沒用，災害管理科那邊列了各分隊的狀況。',
+      tip: false,
+    };
   const i = ((((S.day || 0) + SEC_TIP_OFF) % SEC_TIPS.length) + SEC_TIPS.length) % SEC_TIPS.length;
   return { h: esc(SEC_TIPS[i]), tip: true, i };
 }

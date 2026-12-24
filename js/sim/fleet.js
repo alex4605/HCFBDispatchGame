@@ -203,6 +203,10 @@ function fleetReplaceCost(u) {
 function fleetAct(act, id) {
   const u = findUnit(id);
   if (!u || !fleetCounted(u)) return false;
+  if (rbHeld(u)) {
+    msg = u.cs + ' 重建換車中，完工後才能處理';
+    return false;
+  }
   const busy = u.st !== 'idle' && !(u.st === 'oos' && u.oosReason !== '事故大修');
   if (busy && act !== 'scrap') {
     msg = u.cs + ' 執勤中，返隊後才能處理';
