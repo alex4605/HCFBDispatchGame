@@ -32,6 +32,7 @@ function stepCore(dt) {
     councilDaily();
     rbDaily();
     termDaily();
+    traitDaily();
     syncDaily();
     depotDaily();
     econDailyTick();
@@ -67,7 +68,7 @@ function stepCore(dt) {
   }
   if (!TRAIN.inc) S.spawn -= dt;
   if (S.spawn <= 0) {
-    spawn();
+    if (!traitSpawn()) spawn();
     S.spawn = spawnGap();
   }
   if (!TRAIN.inc) S.dspawn -= dt;

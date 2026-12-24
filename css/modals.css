@@ -584,6 +584,7 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .tt-b.on{background:#a83128;border-color:#c9493e}.tt-b.on:hover{background:#b93a30}.tt-b.on b{color:#fff}.tt-b.on span{color:#ffe1dc}
 #title button:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
 .tt-m{padding:14px 16px;gap:6px;background:rgba(17,21,27,.96)}.tt-m b{font-size:18px}.tt-m small em{display:inline-block;font-style:normal;margin-right:14px}.tt-m b i{font-style:normal;font-size:12px;font-weight:500;color:#fca5a5;margin-left:6px}.tt-m span{font-size:13.5px;color:#c5cfdb}.tt-m small{font-size:12.5px;color:var(--amb)}
+.tt-m .tt-gb em{display:block;margin:0}.tt-m .tt-gb em+em{color:#c5cfdb}
 .tt-back{align-self:flex-start;min-height:36px;padding:6px 12px 6px 8px;background:transparent;border:0;color:#c5cfdb;font-size:14px;cursor:pointer}
 .tt-story{background:rgba(17,21,27,.96);border:1px solid var(--line2);border-radius:var(--r-md,8px);padding:6px 18px 14px}.tt-story h3{margin:12px 0 2px;font-size:13px;font-weight:600;color:var(--amb)}.tt-story p{margin:0;font-size:15px;line-height:1.75;color:#dbe3ec}
 .tt-n{margin:2px 0;font-size:13px;line-height:1.6;color:var(--amb)}

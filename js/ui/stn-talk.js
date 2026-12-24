@@ -64,7 +64,7 @@ function stnTalkCtx(si, life, tag) {
   const ev = S.sday && (S.sday.cur || (S.sday.sched && !S.sday.sched.hide ? S.sday.sched : null));
   if (ev && ev.k !== 'resilience')
     o.push([sdayName(ev.k, ev.lv) + (S.sday.cur ? '還沒結束，裝備放手邊。' : '要來了，裝備先檢查。'), '收到。']);
-  o.push(...stnOldLines(si), ...rescueStnLines(si));
+  o.push(...stnOldLines(si), ...rescueStnLines(si), ...traitTalk(si));
   o.push(...stnHospLines());
   if (tag === 'duty') return o;
   // 以下是隊員之間才會聊的

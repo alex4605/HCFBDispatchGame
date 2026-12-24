@@ -6,6 +6,7 @@ import { lineGroup } from './lines';
 import type { Line } from './lines';
 import type { MailLine } from './mailbox';
 import { RESCUE_MAILS } from './mailbox-rescue';
+import { TRAIT_MAILS } from './mailbox-traits';
 
 declare function lodPending(): number;
 declare function roeMatchPreset(cfg: unknown): string;
@@ -45,6 +46,7 @@ export const MAILS: readonly MailLine[] = [
   },
   // 臨危受命：等車與換完車的分隊
   ...RESCUE_MAILS,
+  ...TRAIT_MAILS,
   // 作戰規則：改掉老局長留下的標準版
   {
     on: roeChanged,
@@ -404,6 +406,9 @@ export const MAIL_SMALL: readonly MailLine[] = [
   },
 ];
 
+/** 閒聊近況的信隔週才寄，另一週是釣魚、膝蓋這類問候；需要局長處理的信不受影響 */
+const chatWeek = (x: { day: number }): boolean => ((x.day - 6) / 7) % 2 === 0;
+
 /** 退休的老局長來信，照順序用第一封符合的：釣魚、豆漿、膝蓋，順帶問一句局裡的事 */
 export const OLD_DIR_MAILS: readonly MailLine[] = [
   {
@@ -420,6 +425,8 @@ export const OLD_DIR_MAILS: readonly MailLine[] = [
     from: '老局長（已退休）',
     tone: 'old',
     act: { term: [2] },
+    // 只在剛續聘的那一週說一次
+    on: (x) => x.day - (opRuntime().S?.term?.d0 || 0) < 7,
     subj: '恭喜續聘',
     t: '聽說續聘了。我把當年局長室抽屜裡那包沒拆的茶葉寄過去，放了四年，應該剛好。以後別再叫我老局長了，局裡現在只有一個局長。\n——退休的老傢伙',
   },
@@ -428,6 +435,7 @@ export const OLD_DIR_MAILS: readonly MailLine[] = [
     from: '老局長（已退休）',
     tone: 'old',
     act: { tac: [5] },
+    on: chatWeek,
     subj: '你也跳下去了',
     t: '聽說你這陣子好幾次親自下去指揮。我不唸你，我自己也是這樣。只提醒一句：下去之前，記得留一隻耳朵給勤指中心，那邊半夜只有他們。\n——退休的老傢伙',
   },
@@ -456,6 +464,7 @@ export const OLD_DIR_MAILS: readonly MailLine[] = [
     tone: 'old',
     act: { disp: [2] },
     day: [1, 40],
+    on: chatWeek,
     subj: '豆漿多買了一杯',
     t: '前幾天半夜拎豆漿去勤指中心，習慣買兩杯，結果兩個位子都有人，第二杯不夠分。這是我這幾年聽過最好的消息。\n——退休的老傢伙',
   },
@@ -464,6 +473,7 @@ export const OLD_DIR_MAILS: readonly MailLine[] = [
     from: '老局長（已退休）',
     tone: 'old',
     act: { visits: [3] },
+    on: chatWeek,
     subj: '便當',
     t: '聽說你開始帶便當去分隊了。我以前也這樣，只是我都買排骨，你好像比較常買雞腿。學弟說雞腿比較好。我不服氣，但他們說得對。',
   },
@@ -472,6 +482,7 @@ export const OLD_DIR_MAILS: readonly MailLine[] = [
     from: '老局長（已退休）',
     tone: 'old',
     act: { volTier: [1] },
+    on: chatWeek,
     subj: '義消的事',
     t: '義消總隊長打電話給我，聲音很高興，說局裡終於讓他們上了入室訓練。這件事我拖了好幾年，謝謝你沒讓它繼續等。\n——退休的老傢伙',
   },

@@ -358,11 +358,19 @@ export interface OpGameStateLike {
   lod?: { cases?: Array<{ kind?: string; day?: number }>; hist?: Array<{ kind?: string; day?: number }> };
   duties?: Array<{ rt?: string; unit?: number | null }>;
   stats?: { tot?: { tac?: number; ok?: number } };
-  term?: { n?: number; yr?: number };
+  term?: { n?: number; yr?: number; d0?: number };
   /** 開局模式：new 新任、cont 續任、rescue 臨危受命（見 js/ui/title.js） */
   mode?: string;
   /** 局長的體質（docs/PLAN-traits.md）；沒有體質時省略 */
+  seed?: number;
   trait?: string;
+  tr?: {
+    ok: number;
+    bad: number;
+    last: number;
+    sad: number;
+    pine: Array<{ si: number; t: number; day: number; self?: number }>;
+  };
   visit?: { tot?: number; meal?: Record<number, number> };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
   fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };

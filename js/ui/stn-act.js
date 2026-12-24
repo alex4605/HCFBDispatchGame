@@ -242,12 +242,14 @@ function stnAct(act, si, arg) {
     V.n++;
     V.tot = (V.tot || 0) + 1;
     hrMoraleEv(d, '局長巡視分隊');
+    traitVisit(si);
     msg =
       '帶便當和水果到' +
       name +
       '坐了一下，聽大家說說話' +
       (V.n > 3 ? '（今天已經跑了 ' + V.n + ' 間，大家知道你在趕行程）' : '') +
-      '。';
+      '。' +
+      (S.trait === 'pine' ? '接下來一天，這附近大概會很旺。' : '');
     return true;
   }
   if (act === 'meal') {

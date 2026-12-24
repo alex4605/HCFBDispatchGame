@@ -47,8 +47,9 @@ function spawn(o) {
   }
   if (!cand.length) return;
   // 鄉間人口稀少：候選點落在市區外時多半重抽（附近有自家分隊時機率較高）
-  let c = pick(cand);
-  if (!o) {
+  const spot = o ? null : traitSpot(cand);
+  let c = spot || pick(cand);
+  if (!o && !spot) {
     for (let t = 0; t < 6 && !inCity(c[0], c[1]); t++) {
       const near = SPOT.some((s, i) => i < S.nst && Math.abs(s.p[0] - c[0]) + Math.abs(s.p[1] - c[1]) < 26);
       if (rng() < (near ? 0.4 : 0.14)) break;

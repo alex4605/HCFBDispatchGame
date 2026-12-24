@@ -1,0 +1,145 @@
+// 局長體質（js/sim/trait.js）：開放與選擇、三把火、人形鳳梨、台詞
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const pick = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  titleOpen('new', true);
+  titleAct('start:cont');
+  o.locked = !TITLE.on && S.trait === 'fire3' && traitHTML().includes(TRAITS.fire3.n);
+  // 做滿一個任期（續聘或卸任）才開放，只通知一次
+  o.early = !traitCheck() && !traitOpen();
+  termEnsure().n = 2;
+  o.open = traitCheck() === true && traitOpen() && traitCheck() === false;
+  S.t = 5;
+  titleOpen('new', true);
+  titleAct('start:cont');
+  const h = titleTraitHTML();
+  o.page = TITLE.on && TITLE.v === 'trait' && ['luck', 'fire3', 'pine', 'none'].every((k) => h.includes('data-tt="trait:' + k + '"'));
+  titleAct('trait:pine');
+  o.pine = !TITLE.on && S.mode === 'cont' && S.trait === 'pine';
+  // 同一局還沒動過就改選普通智人：不留下前一次的進度；畫面只有名稱與那句話，不說有沒有效果
+  titleStart('cont', 1, 'none');
+  o.none = S.trait === 'none' && S.tr.pine.length === 0 && traitHTML().includes(TRAITS.none.n) && !traitHTML().includes('＋') && h.includes(TRAITS.none.q) && !h.includes('普通人');
+  S.t = 5; titleStart('cont', 1); o.bare = S.trait === undefined && traitHTML() === '';
+  titleStart('cont', 1, 'luck');
+  o.luck = !!TRAITS[S.trait];
+  // 存檔帶著體質；沒有體質的舊存檔讀進來就沒有
+  S.tr.ok = 1;
+  const a = saveSnapshot();
+  const b = JSON.parse(JSON.stringify(a)); delete b.s.trait; delete b.s.tr;
+  const id = S.trait;
+  saveApply(b); o.old = S.trait === undefined && !traitSpawn();
+  saveApply(a); o.save = S.trait === id && S.tr.ok === 1;
+  return o;
+})()`);
+check(
+  '131. 局長體質：第一次玩固定三把火，做滿一個任期後開放選擇；存檔保留，舊存檔沒有體質',
+  Object.values(pick).every((v) => v === true),
+  pick,
+);
+
+const fire = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const days = [];
+  for (const m of ['new', 'cont', 'rescue']) {
+    S.t = 5;
+    titleStart(m, 1, 'fire3');
+    S.inc = [];
+    for (let i = 0; i < 3; i++) {
+      const at = fire3At(i), n = S.inc.length;
+      S.t = at - 1; const early = traitSpawn();
+      S.t = at + 1; S.day = Math.floor(S.t / DAY_LEN) + 1;
+      const hit = traitSpawn(), x = S.inc.at(-1);
+      // 上一把還沒結案就不會有下一把
+      const busy = i < 2 && (() => { const t = S.t; S.t = fire3At(i + 1) + 1; const r = traitSpawn(); S.t = t; return r; })();
+      days.push(!early && hit && !busy && S.inc.length === n + 1 && S.day <= 10 && KIND[x.k].cls === '火警' && inCity(x.x, x.y));
+      S.inc = []; traitClose(x, true);
+    }
+    S.t = DAY_LEN * 11; days.push(!traitSpawn() && S.tr.ok === 3);
+  }
+  o.days = days.every((v) => v === true) && days.length === 12;
+  o.first = (() => { S.mode = 'new'; return Math.floor(fire3At(0) / DAY_LEN) + 1; })() === 4;
+  // 特殊日進行中先不燒
+  S.t = 5; titleStart('cont', 1, 'fire3'); S.t = fire3At(0) + 1;
+  sdayS().cur = { k: 'rain' }; o.sday = !traitSpawn(); S.sday.cur = null;
+  // 換不同城市都一樣：火場大型車一定到得了，不會退回成救護案
+  let real = 0;
+  for (let r = 0; r < 12; r++) {
+    S.t = 5; titleStart('cont', 1, 'fire3');
+    for (let i = 0; i < 3; i++) { S.inc = []; S.t = fire3At(i) + 1; if (traitSpawn() && S.inc[0].bigOK && FIRE3_KS[i].includes(S.inc[0].k)) real++; }
+  }
+  o.real = real === 36;
+  // 三把都處理好才加士氣與民意
+  const end = (bad) => { S.tr.ids = [1, 2, 3]; S.tr.ok = S.tr.bad = 0; const e = hrEnsure().ev, p = pubEnsure().v; for (const id of [1, 2, 3]) traitClose({ id, k: 'fact' }, !(bad && id === 2)); return [hrEnsure().ev - e, S.tr.ok, S.tr.bad]; };
+  o.good = String(end(false)) === FIRE3_MOR + ',3,0'; o.bad = String(end(true)) === '0,2,1';
+  return o;
+})()`);
+check(
+  '132. 新官上任三把火：三種模式都在 10 天內燒完、一次一把、避開特殊日；全部處理好才加士氣',
+  Object.values(fire).every((v) => v === true),
+  fire,
+);
+
+const pine = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  S.t = 5; titleStart('cont', 1, 'pine'); S.stageAll = 1;
+  const near = (si, q) => Math.abs(SPOT[si].x[0] - q[0]) + Math.abs(SPOT[si].x[1] - q[1]) <= PINE_R;
+  o.idle = traitSpot(SPAWNC) === null;
+  stnAct('visit', 3);
+  o.on = pineOn().length === 1 && pineOn()[0].si === 3;
+  let n = 0, all = true;
+  for (let i = 0; i < 400; i++) { const q = traitSpot(SPAWNC); if (q) { n++; all = all && near(3, q); } }
+  o.near = all && Math.abs(n / 400 - PINE_P) < 0.1;
+  S.t += DAY_LEN + 1; o.end = pineOn().length === 0;
+  // 3 天沒巡視，自己挑一個一般分隊
+  S.day = S.tr.vis + PINE_IDLE - 1; traitDaily(); const no = pineOn().length === 0;
+  S.day++; traitDaily(); o.self = no && pineOn().length === 1 && !!pineOn()[0].self && stnReg(SPOT[pineOn()[0].si]);
+  // 沒有體質的局不消耗亂數
+  delete S.trait; const s0 = RNG_ST; traitSpot(SPAWNC); traitDaily(); traitSpawn(); traitVisit(2);
+  o.pure = RNG_ST === s0;
+  return o;
+})()`);
+check(
+  '133. 行走的人形鳳梨：巡視過的分隊一天內附近案件變多，3 天沒巡視會自己挑分隊；沒有體質時不受影響',
+  Object.values(pine).every((v) => v === true),
+  pine,
+);
+
+const say = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, n = [];
+  S.t = 5; titleStart('cont', 1, 'fire3'); termEnsure(); S.day = 5;
+  Object.assign(S.tr, { ok: 1, last: 5 });
+  o.one = secLoreOfDay(5).includes('第一把火');
+  o.talk = traitTalk(0).some((l) => l[1] === '不要數！');
+  // 剛有大案沒救成：體質的玩笑全部收起來
+  S.tr.sad = 5; o.hush = !secLoreOfDay(5).includes('第一把火') && traitTalk(0).length === 0;
+  S.day = 7; o.back = traitTalk(0).length > 0;
+  S.tr.sad = 0; Object.assign(S.tr, { ok: 3, last: 9 }); S.day = 9; o.good = secLoreOfDay(9).includes('鎮得住');
+  Object.assign(S.tr, { ok: 2, bad: 1 }); o.bad = !secLoreOfDay(9).includes('鎮得住') && secLoreOfDay(9).includes('報告');
+  // 老局長的問候信：近況信（多次親自指揮）占走雙週，單週的問候還是每一封都輪得到，連續兩週不重複；各局合起來沒有寄不到的信
+  o.old = ['new', 'cont'].every((m) => {
+    S.t = 5; titleStart(m, 1, 'none'); termEnsure(); S.cc.disp = 4; statsEnsure().tot.tac = 9;
+    const seen = new Set();
+    for (let g = 0; g < 5; g++) {
+      S.seed = 60 + g;
+      let last = '';
+      for (let d = 6; d < 90; d += 7) {
+        S.day = d;
+        const l = mailLetters().find((x) => x.k === 'olddir');
+        if (!l || l.body === last) return false;
+        last = l.body;
+        if (l.subj === '問候' || l.subj === '近況') seen.add(l.body);
+      }
+    }
+    n.push(seen.size);
+    return seen.size === (m === 'cont' ? 8 : 7);
+  });
+  o.n = n.join();
+  return o;
+})()`);
+check(
+  '134. 體質的台詞跟著進度走，有人受傷或死亡的兩天不開玩笑；老局長的問候信會輪流出現',
+  Object.entries(say).every(([k, v]) => k === 'n' || v === true),
+  say,
+);

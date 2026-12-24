@@ -123,6 +123,7 @@ function achTick() {
   const now = performance.now();
   if (now - achT < 2000) return;
   achT = now;
+  if (traitCheck()) uiToast('體質開放', '做滿一個任期了。下次開新局，可以選擇局長的體質。', 'ok', 9000);
   achCheck();
 }
 

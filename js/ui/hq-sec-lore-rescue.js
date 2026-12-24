@@ -116,10 +116,13 @@ const SEC_LORE_REBUILD = [
 /** 主秘每天的話：越前面越優先（臨危受命是另一個世界，只用自己的；續任優先用回鍋版） @type {TextLine[]} */
 const SEC_DAY_LINES = [
   ...lineGroup({ mode: 'rescue' }, SEC_LORE_MALL),
+  ...TRAIT_SEC_NEWS,
+  ...TRAIT_SEC_FIRST,
   ...lineDays({ mode: 'rescue' }, SEC_LORE_RESCUE),
   ...lineGroup({ mode: 'rescue' }, SEC_LORE_REBUILD),
   ...lineDays({ mode: 'cont' }, SEC_LORE_BACK),
   ...lineDays({ mode: ['new', 'cont'] }, SEC_LORE),
+  ...TRAIT_SEC_IDLE,
 ];
 
 /** 主秘在第 day 天的話，沒有就是空字串 @param {number} day */
@@ -179,6 +182,7 @@ const SEC_EPILOGUE_RESCUE = [
     },
   ],
   [{ act: { tac: [1] }, t: '外勤傳來一句話：「跟局長說，那個頻道我們會留著。」' }],
+  TRAIT_EPILOGUE,
   [
     {
       on: (x) => !!x.r.allDay,

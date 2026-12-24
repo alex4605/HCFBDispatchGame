@@ -4,6 +4,7 @@
 
 /** 指揮科長的話：越前面越優先；人補上來、交接漣漪過了之後就不再談出缺 @type {TextLine[]} */
 const CC_SAY_LINES = [
+  ...TRAIT_CC_LINES,
   ...lineGroup({ mode: 'rescue' }, [
     // 富安商場大火之後三天內
     {
@@ -208,6 +209,7 @@ function hqSecHTML() {
       '目前符合 ' + gs.filter((g) => g.ok && !g.na).length + ' / ' + gs.length + ' 項，年終才結算',
     );
   }
+  h += traitHTML();
   h += dayRepHqHTML();
   {
     const P = pubEnsure();

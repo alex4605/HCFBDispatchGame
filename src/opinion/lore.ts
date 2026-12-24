@@ -3,6 +3,7 @@
 
 import { lineAll, lineCtx, lineGroup, lineSince } from '../ui/lines';
 import type { Line, LineCtx } from '../ui/lines';
+import { TRAIT_NEWS, TRAIT_POSTS } from './lore-traits';
 import { opHash, opPickUserForCat } from './helpers';
 import { opRuntime } from './types';
 import type { OpComment, OpHeadline, OpMood } from './types';
@@ -82,6 +83,7 @@ const NEWS_RESCUE: readonly NewsLine[] = lineGroup({ mode: 'rescue' }, [
 const training = (x: LineCtx): boolean => x.a.cert || x.a.emtp;
 
 const NEWS_LINES: readonly NewsLine[] = [
+  ...TRAIT_NEWS,
   ...NEWS_RESCUE,
   {
     mode: 'cont',
@@ -191,7 +193,7 @@ export function opLoreNews(slot: number): OpHeadline | null {
   return c.length ? c[lorePick(`lore_ni|${L.day}|${slot}`, c.length)] : null;
 }
 
-type LorePost = readonly [cat: 'ff' | 'vol' | 'livelihood', mood: OpMood, text: string];
+export type LorePost = readonly [cat: 'ff' | 'vol' | 'livelihood', mood: OpMood, text: string];
 
 /** 消防人員口吻的貼文帳號（ff：分隊、勤指中心內部視角） */
 const LORE_FF_USERS: readonly (readonly [string, string])[] = [
@@ -249,6 +251,7 @@ const POSTS_RESCUE: readonly PostLine[] = lineGroup({ mode: 'rescue' }, [
 ]);
 
 const POST_LINES: readonly PostLine[] = [
+  ...TRAIT_POSTS,
   ...POSTS_RESCUE,
   {
     mode: ['new', 'cont'],

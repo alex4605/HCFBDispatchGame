@@ -4,11 +4,11 @@
 'use strict';
 
 /**
- * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、slot 選存檔格、load 讀取、ach 成就）；live：有進行中的局可以返回；
- * mode：選好的模式，等選存檔格
- * @type {{ on: boolean, v: string, live: boolean, mode: string }}
+ * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、trait 選體質、slot 選存檔格、load 讀取、ach 成就）；live：有進行中的局可以返回；
+ * mode、trait：選好的模式與體質，等選存檔格
+ * @type {{ on: boolean, v: string, live: boolean, mode: string, trait: string }}
  */
-const TITLE = { on: false, v: 'main', live: false, mode: '' };
+const TITLE = { on: false, v: 'main', live: false, mode: '', trait: '' };
 
 const TITLE_MODES = {
   new: {
@@ -151,6 +151,24 @@ function titleIntroHTML() {
     '</div><button class="tt-b on" data-tt="take:rescue"><b>收下鑰匙</b></button>'
   );
 }
+/** 選體質：做滿一個任期後才出現 */
+function titleTraitHTML() {
+  const b = (id, n, d, li) =>
+    '<button class="tt-m" data-tt="trait:' +
+    id +
+    '"><b>' +
+    n +
+    '</b><span>' +
+    d +
+    '</span>' +
+    (li ? '<small class="tt-gb"><em>＋ ' + li[0] + '</em><em>－ ' + li[1] + '</em></small>' : '') +
+    '</button>';
+  let h =
+    '<button class="tt-back" data-tt="new">‹ 返回</button><h2>你的體質</h2>' +
+    b('luck', '交給命運', '到任之後才知道自己是哪一種。');
+  for (const id in TRAITS) h += b(id, TRAITS[id].n, TRAITS[id].q, TRAITS[id].good && [TRAITS[id].good, TRAITS[id].bad]);
+  return h;
+}
 /** @param {boolean} over 開新局要覆寫哪一格 */
 function titleSlotsHTML(over) {
   let h =
@@ -189,25 +207,28 @@ function titleRender() {
       ? titleNewHTML()
       : v === 'intro'
         ? titleIntroHTML()
-        : v === 'slot'
-          ? titleSlotsHTML(true)
-          : v === 'load'
-            ? titleSlotsHTML(false)
-            : v === 'ach'
-              ? titleBack +
-                '<h2>成就 <small>' +
-                achGot() +
-                ' / ' +
-                ACH_ALL.length +
-                '</small></h2>' +
-                achHTML(TITLE.live)
-              : titleMainHTML()) +
+        : v === 'trait'
+          ? titleTraitHTML()
+          : v === 'slot'
+            ? titleSlotsHTML(true)
+            : v === 'load'
+              ? titleSlotsHTML(false)
+              : v === 'ach'
+                ? titleBack +
+                  '<h2>成就 <small>' +
+                  achGot() +
+                  ' / ' +
+                  ACH_ALL.length +
+                  '</small></h2>' +
+                  achHTML(TITLE.live)
+                : titleMainHTML()) +
     '</div></div>';
 }
 
 /** 打開標題畫面 @param {string} [v] 直接到哪一頁 @param {boolean} [live] 有進行中的局 */
 function titleOpen(v, live) {
   TITLE.on = true;
+  traitCheck();
   TITLE.v = v || 'main';
   TITLE.live = !!live && !S.over;
   const el = $('title'),
@@ -230,8 +251,13 @@ function titleClose() {
   ui();
 }
 
-/** 開新局 @param {string} mode new 新任、cont 續任、rescue 臨危受命 @param {number} slot 自動存檔寫入哪一格 */
-function titleStart(mode, slot) {
+/**
+ * 開新局
+ * @param {string} mode new 新任、cont 續任、rescue 臨危受命
+ * @param {number} slot 自動存檔寫入哪一格
+ * @param {string} [trait] 體質代號；luck 隨機、省略就沒有體質
+ */
+function titleStart(mode, slot, trait) {
   // 剛載入、還沒動過的那一局直接用（保留網址指定的種子），其餘重建城市
   if (S.t > 0 || S.over || TRAIN.inc) {
     reset();
@@ -241,6 +267,8 @@ function titleStart(mode, slot) {
   S.mode = mode;
   S.money = M.money;
   S.stageAll = mode === 'new' ? 0 : 1;
+  const ids = Object.keys(TRAITS).filter((k) => k !== 'none');
+  traitStart(trait === 'luck' ? ids[Math.floor(traitRoll(50) * ids.length)] : trait);
   saveSetSlot(slot);
   msg = '';
   if (mode === 'rescue') rescueStart();
@@ -248,10 +276,18 @@ function titleStart(mode, slot) {
   else guideStop();
   titleClose();
 }
-/** 選好模式：有空的存檔格就用它，不會蓋掉別的進度；全滿才問 @param {string} mode */
-function titlePick(mode) {
-  for (let i = 1; i <= SAVE_SLOTS; i++) if (!saveRead(i)) return titleStart(mode, i);
+/** 選好模式：體質還沒開放就是三把火，開放後多一步選擇 @param {string} mode */
+function titleMode(mode) {
+  if (!traitOpen()) return titlePick(mode, 'fire3');
   TITLE.mode = mode;
+  TITLE.v = 'trait';
+  titleRender();
+}
+/** 開局：有空的存檔格就用它，不會蓋掉別的進度；全滿才問 @param {string} mode @param {string} trait */
+function titlePick(mode, trait) {
+  for (let i = 1; i <= SAVE_SLOTS; i++) if (!saveRead(i)) return titleStart(mode, i, trait);
+  TITLE.mode = mode;
+  TITLE.trait = trait;
   TITLE.v = 'slot';
   titleRender();
 }
@@ -260,9 +296,10 @@ function titlePick(mode) {
 function titleAct(key) {
   const [k, a] = key.split(':');
   if (k === 'back') titleClose();
-  else if (k === 'start' && a !== 'rescue') titlePick(a);
-  else if (k === 'take') titlePick(a);
-  else if (k === 'slot') titleStart(TITLE.mode, +a);
+  else if (k === 'start' && a !== 'rescue') titleMode(a);
+  else if (k === 'take') titleMode(a);
+  else if (k === 'trait') titlePick(TITLE.mode, a);
+  else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
   else if (k === 'go') {
     const v = saveRead(+a);
     if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();

@@ -973,6 +973,20 @@ interface GameState {
   /** 臨危受命：分隊重建（js/sim/rebuild.js） */
   rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
   /** 臨危受命：第 30 天的老商場火警（js/sim/mall.js） */
+/** 局長的體質（js/sim/trait.js）；沒有體質時省略 */
+  trait?: string;
+  tr?: {
+    /** 三把火的案件 id、處理好與沒處理好的數量、最後一把結案日 */
+    ids: number[];
+    ok: number;
+    bad: number;
+    last: number;
+    /** 最近一次大案沒救成或有人沒救出來的日子 */
+    sad: number;
+    /** 人形鳳梨：旺起來的分隊（self 為沒巡視自己旺的）、上次巡視日 */
+    pine: Array<{ si: number; t: number; day: number; self?: number }>;
+    vis: number;
+  };
   mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
@@ -2073,6 +2087,7 @@ declare function lineAll(ls: readonly TextLine[]): string[];
 declare function lineDays(c: TextCond, days: Readonly<Record<number, string>>): TextLine[];
 declare function lineCtx(day?: number): LineCtx;
 declare function lineFirst(ls: readonly TextLine[], x?: LineCtx): string | undefined;
+declare function lineOk(c: TextCond, x: LineCtx): boolean;
 declare function lineSince(x: LineCtx, d: number, n: number): boolean;
 declare function lineGroup(c: TextCond, ls: readonly TextLine[]): TextLine[];
 /** 局長信箱（src/ui/mailbox.ts） */

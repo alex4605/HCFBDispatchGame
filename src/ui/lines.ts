@@ -4,6 +4,8 @@
 import { opRuntime } from '../opinion/types';
 import { legacyActs, legacyNew, legacyShift, rescueActs } from './legacy';
 import type { LegacyActs, RescueActs } from './legacy';
+import { traitFacts } from './trait-facts';
+import type { TraitFacts } from './trait-facts';
 
 export type GameMode = 'new' | 'cont' | 'rescue';
 
@@ -22,11 +24,14 @@ export interface LineCtx {
   a: LegacyActs;
   /** 臨危受命的重建進度 */
   r: RescueActs;
+  /** 體質的進度 */
+  tr: TraitFacts;
 }
 
 /** 出現條件：每一項都可以省略，省略就是不限；有寫的要全部符合 */
 export interface LineCond {
   mode?: GameMode | readonly GameMode[];
+  /** 體質的台詞在有人受傷或死亡的那兩天一律不出現 */
   trait?: string | readonly string[];
   day?: LineRange;
   /** 玩家做過的事（legacyActs 的欄位）：數字用範圍，是非題用 true／false */
@@ -55,6 +60,7 @@ export function lineCtx(day?: number): LineCtx {
     shift: legacyShift(a),
     a,
     r: rescueActs(),
+    tr: traitFacts(day ?? a.day),
   };
 }
 
@@ -71,7 +77,7 @@ function within(c: LineRange, v: number): boolean {
 /** 條件是否全部符合 */
 export function lineOk(c: LineCond, x: LineCtx): boolean {
   if (c.mode !== undefined && !has(c.mode, x.mode)) return false;
-  if (c.trait !== undefined && !has(c.trait, x.trait)) return false;
+  if (c.trait !== undefined && (x.tr.hush || !has(c.trait, x.trait))) return false;
   if (c.day !== undefined && !within(c.day, x.day)) return false;
   if (c.shift !== undefined && !within(c.shift, x.shift)) return false;
   for (const k in c.act) {
