@@ -172,7 +172,7 @@ function hqSecHTML() {
     h += cityLinkHTML(
       'city',
       '施政目標',
-      '目前符合 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項，年終才結算',
+      '目前符合 ' + gs.filter((g) => g.ok && !g.na).length + ' / ' + gs.length + ' 項，年終才結算',
     );
   }
   h += dayRepHqHTML();

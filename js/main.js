@@ -191,6 +191,7 @@ function ui() {
   detNavTick();
 }
 function center(o) {
+  flyWait = cw && ch ? null : { x: o.x, y: o.y, still: true };
   cam.x = (o.x + 0.5) * cell() - cw / 2;
   cam.y = (o.y + 0.5) * cell() - ch / 2;
   clamp();

@@ -399,6 +399,8 @@ interface Incident {
   hooked: number;
   burst: number;
   burstT: number;
+  /** 缺水求援的下次時間（避免反覆請求） */
+  askW?: number;
   calls?: number;
   log: RadioEntry[];
   al?: number;

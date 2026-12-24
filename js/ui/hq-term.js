@@ -34,13 +34,13 @@ function hqTermHTML() {
       esc(g.n) +
       (g.k === M.pref ? ' <span class="sub">（市長重點）</span>' : '') +
       '</b><span style="color:' +
-      (g.ok ? 'var(--grn)' : 'var(--red)') +
+      (g.na ? 'var(--fg2)' : g.ok ? 'var(--grn)' : 'var(--red)') +
       '">' +
       g.vS +
       ' / 目標 ' +
       (TERM_GOALS[g.k].low ? '≤ ' : '≥ ') +
       g.tS +
-      (g.ok ? ' ✓' : '') +
+      (g.ok && !g.na ? ' ✓' : '') +
       '</span></div>';
   h +=
     '<div><b>本年度預算執行率</b>' +

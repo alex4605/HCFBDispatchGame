@@ -168,11 +168,11 @@ const city91 = (() => {
     const st = JSON.stringify(S);
     const save = S.t; news(); posts(); S.t = save;
     o.pure = JSON.stringify(S) === st;
-    // 照明索：只有配備的車、路線上有濃煙才拉，煙散了仍留著，離開建物才收
+    // 照明索：只有配備的車、進到濃煙的大面積建物才拉，煙散了仍留著，離開建物才收
     // 起火層與路線每件不同，不一定會走進濃煙：換一件火警再試，最多 6 件
     let q = null, B = null;
     for (let r = 0; r < 6 && !q; r++) {
-      let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'mfire' });
+      let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'fact' });
       sendLv(inc, 2); reindex(); auto(inc);
       let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
       if (!S.inc.includes(inc)) continue;
@@ -183,9 +183,25 @@ const city91 = (() => {
     o.rope = !!q && carries(S.units.find((u) => u.id === q.u)).includes('照明索') && !B.sq.some((x) => x.code === '16' && tacRopeOn(B, x));
     if (q) {
       const smk = [];
-      for (const p of tacRopePath(B, q)) { const x = tacCel(B, p[0], p[1]); smk.push([x, x.s]); x.s = 0; }
+      for (const x of B.cells) if (x.f === q.f) { smk.push([x, x.s]); x.s = 0; }
       const q2 = Object.assign({}, q);
       o.stay = tacRopeOn(B, q) && !tacRopeOn(B, q2);
+      // 進門時沒煙、之後煙才變濃：不會半路冒出來
+      smk.forEach(([x, s]) => { x.s = s; });
+      o.nopop = !tacRopeOn(B, q2);
+      // 住宅有濃煙也不拉；接到 RIT 進場任務就從所在位置拉起
+      const lay = B.T; B.T = Object.assign({}, lay, { lay: 'house' });
+      const q3 = Object.assign({}, q, { task: 'search' });
+      o.home = !tacRopeOn(B, q3);
+      q3.task = 'ritgo';
+      o.rit = tacRopeOn(B, q3) && tacRopePath(B, q3)[0].join() === [q3.f, q3.c].join();
+      // 從樓梯下到有濃煙的地下室：從下樓處拉起
+      const bf = B.bf, q4 = Object.assign({}, q, { task: 'search' });
+      const c0 = B.cells.find((x) => x.f === q.f), s0 = c0.s;
+      c0.s = 0.9; o.base0 = !tacRopeOn(B, q4);
+      B.bf = q.f + 1; TAC_ROPE_SET.get(q4).f = B.bf;
+      o.base = o.base0 && tacRopeOn(B, q4);
+      B.bf = bf; c0.s = s0; B.T = lay;
       smk.forEach(([x, s]) => { x.s = s; });
       const task = q.task; q.task = 'rit'; o.stay = o.stay && !tacRopeOn(B, q); q.task = task;
     }
@@ -196,7 +212,7 @@ const city91 = (() => {
     o.seq = seq.startsWith('rwwwgrwwwg');
     // 背架氣量燈：只有最高級背架
     o.led = tacAirCol(0.9) !== tacAirCol(0.4) && tacAirCol(0.4) !== tacAirCol(0.1);
-    o.ok = ['kind', 'calm', 'late', 'depot', 'comp', 'mourn', 'pure', 'rope', 'stay', 'seq', 'led'].every((k) => o[k] === true);
+    o.ok = ['kind', 'calm', 'late', 'depot', 'comp', 'mourn', 'pure', 'rope', 'stay', 'nopop', 'home', 'rit', 'base', 'seq', 'led'].every((k) => o[k] === true);
     return o;
   })()`);
 })();

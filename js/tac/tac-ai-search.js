@@ -23,6 +23,15 @@ function tacAiRescueFirst(A, q) {
   return false;
 }
 
+/**
+ * 走廊、樓梯間等不算房間的地方還有人倒臥（氣量不足放下的，或逃到一半倒下的）：房間都搜過後，搜索小組一路上就會看到
+ * @param {any} B
+ */
+const tacHallVic = (B) =>
+  B.cells.some((x) => x.ty === 'room' && x.sl < 1 && x.h < 0.45)
+    ? []
+    : B.cells.filter((x) => x.ty !== 'room' && tacPinFree(x) > 0 && x.h < 0.45);
+
 /** 還有人沒找到，要做次級搜索：人數對不上，或已對上但仍有漏搜者（例如自行逃生使總數下修），避免卡關 @param {any} B */
 function tacNeedS2(B) {
   let found = B.resc + B.lost + B.roofV;

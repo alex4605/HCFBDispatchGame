@@ -123,6 +123,7 @@ attachPinch(cv, {
   },
   move: (f, cx, cy, dx, dy) => {
     const rb = cv.getBoundingClientRect();
+    if (!rb.width || !rb.height || !(f > 0)) return; // 捏到一半地圖被收起
     setZoomAt(zoom * f, ((cx - rb.left) / rb.width) * cw, ((cy - rb.top) / rb.height) * ch);
     cam.x -= (dx / rb.width) * cw;
     cam.y -= (dy / rb.height) * ch;
@@ -270,6 +271,11 @@ cv.addEventListener('dblclick', () => {
 function size() {
   const w = $('mapwrap'),
     d = window.devicePixelRatio || 1;
+  // 手機切到別的分頁時地圖隱藏、寬高為 0：只記下看不到，縮放基準、鏡頭與畫布都留著，切回來位置不變
+  if (!w.clientWidth || !w.clientHeight) {
+    cw = ch = 0;
+    return;
+  }
   if (d === dpr && w.clientWidth === cw && w.clientHeight === ch && cv.width === Math.round(cw * d)) return;
   if (d !== dpr) mapBgReset();
   SKY_CACHE.ok = false;
@@ -283,6 +289,7 @@ function size() {
   clamp();
   const swEl = document.getElementById('scenewrap');
   if (swEl && swEl.style.display !== 'none') sizeScene();
+  if (S) flyResume();
   if (S) draw();
 }
 window.addEventListener('resize', () => {

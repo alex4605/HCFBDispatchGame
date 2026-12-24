@@ -16,6 +16,24 @@ const fh = (k, t, mt, x) =>
   '</div><div' +
   (FOLD[k] ? ' hidden' : '') +
   '>';
+/** 結束畫面：還有存檔時列出可讀取的格子（評鑑歸零或任期屆滿前的進度） */
+function overLoadHTML() {
+  const pend = savePendHTML();
+  let h = '';
+  for (let i = 1; i <= SAVE_SLOTS; i++) {
+    const v = saveRead(i);
+    if (v)
+      h +=
+        '<button data-save="load:' +
+        i +
+        '" style="display:block;width:100%;margin:4px 0;white-space:normal;line-height:1.5">讀取第 ' +
+        i +
+        ' 格：' +
+        saveDesc(v) +
+        '</button>';
+  }
+  return pend + (h ? '<div style="margin:6px 0 12px">' + h + '</div>' : '');
+}
 function detailHTML() {
   if (S.over)
     return (
@@ -34,6 +52,7 @@ function detailHTML() {
       ' 件 · ' +
       S.score +
       ' 分</div>' +
+      overLoadHTML() +
       '<button id="rs">重新開始</button></div>'
     );
   // 提示列固定輸出（無訊息時隱藏），避免它出現或消失時把後面的節點整排往後擠、打斷輸入中的欄位
