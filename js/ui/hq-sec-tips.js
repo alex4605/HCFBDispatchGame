@@ -202,7 +202,7 @@ function secTermRenewSay() {
   uiToast(
     '主任秘書',
     legacyRescue()
-      ? '續聘了，恭喜。代理局長的職章我上禮拜繳回去了，手續辦了十分鐘。這十分鐘我等了好幾年。'
+      ? '續聘了，恭喜。這次公文上寫的是「局長」，不是「代理局長」。我特地多看了兩眼。'
       : legacyBack()
         ? '續聘了，恭喜。老局長打電話來說：「當年放你走是我捨不得，現在看來走得值得。從今天起，他們說的局長就是你了。」'
         : '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
@@ -215,7 +215,7 @@ function secTermRenewSay() {
 function secMailHTML() {
   const L = mailLetters();
   if (!L.length) return '';
-  const ic = { ask: '✉️', thanks: '💌', worry: '⚠️', old: '🎣' };
+  const ic = { ask: '✉️', thanks: '💌', worry: '⚠️', old: '🎣', fam: '✉️' };
   return (
     '<div class="shopg">📮 局長信箱 <span class="sub">' +
     esc(mailHeader()) +

@@ -306,6 +306,8 @@ export interface OpVolStrength {
 }
 
 export interface OpGameStateLike {
+  /** 臨危受命的重建進度（js/sim/rebuild.js） */
+  rb?: { done: Record<number, number>; on: Array<{ si: number }> } | null;
   t?: number;
   day?: number;
   rep?: number;

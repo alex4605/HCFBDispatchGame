@@ -2062,6 +2062,7 @@ declare function legacyActs(): {
 };
 declare function legacyBack(): boolean;
 declare function legacyRescue(): boolean;
+declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

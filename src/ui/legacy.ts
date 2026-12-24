@@ -5,6 +5,7 @@ import { opHash, opVolStrength } from '../opinion/helpers';
 import { opRuntime } from '../opinion/types';
 
 declare const NST0: number | undefined;
+declare function stnName(si: number): string;
 
 /** 玩家在任內做過、會被局裡記住的事 */
 export interface LegacyActs {
@@ -33,6 +34,48 @@ export function legacyBack(): boolean {
 /** 臨危受命：平行世界的港都，局長從缺多年，沒有老局長這個人（見 docs/PLAN-rescue-mode.md） */
 export function legacyRescue(): boolean {
   return opRuntime().S?.mode === 'rescue';
+}
+
+/** 臨危受命的重建進度（js/sim/rebuild.js 的 S.rb） */
+export interface RescueActs {
+  /** 完成重建的分隊數 */
+  stn: number;
+  /** 最近完工的分隊與完工日（沒有則為空字串與 0） */
+  lastName: string;
+  lastDay: number;
+  /** 勤指中心換新的完工日，還沒換為 0 */
+  ccDay: number;
+  /** 分隊全部完成的日子，還沒全部完成為 0 */
+  allDay: number;
+  /** 還在等重建的分隊之一（每天輪流），沒有則為空字串 */
+  waitName: string;
+}
+
+export function rescueActs(): RescueActs {
+  const rt = opRuntime();
+  const S = rt.S;
+  const nst0 = typeof NST0 === 'number' ? NST0 : 16;
+  const rb = S?.rb;
+  const done = rb?.done || {};
+  const name = (si: number) => (typeof stnName === 'function' ? stnName(si) : (rt.SPOT?.[si]?.n || '') + '分隊');
+  let stn = 0;
+  let last = -1;
+  const wait: number[] = [];
+  for (let si = 0; si < nst0; si++) {
+    if (done[si]) {
+      stn++;
+      if (last < 0 || done[si] >= done[last]) last = si;
+    } else if (!rb?.on?.some((x) => x.si === si)) wait.push(si);
+  }
+  const lastDay = last >= 0 ? done[last] : 0;
+  return {
+    stn,
+    lastName: last >= 0 ? name(last) : '',
+    lastDay,
+    ccDay: done[-1] || 0,
+    allDay: stn >= nst0 ? lastDay : 0,
+    waitName: wait.length ? name(wait[(S?.day || 1) % wait.length]) : '',
+  };
 }
 
 /** 讀出目前的作為（沒有存檔時回傳開局狀態） */

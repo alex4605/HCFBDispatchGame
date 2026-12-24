@@ -650,6 +650,7 @@ header .chip-traffic:hover b{text-decoration:underline}
 .mailbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-bottom:8px}
 .mail{background:var(--pnl2);border:1px solid var(--line);border-left:3px solid #7db3e8;border-radius:var(--r-sm);padding:6px 8px;font-size:12px;line-height:1.5}
 .mail.thanks{border-left-color:var(--grn)}.mail.worry{border-left-color:var(--amb)}
+.mail.fam{border-left-color:#94a3b8}.mail.fam .mail-bd{color:var(--fg);line-height:1.7}
 .mail.old{border-left-color:#c9a66b;background:linear-gradient(180deg,rgba(201,166,107,.08),transparent)}.mail.old .mail-bd{white-space:pre-line;font-style:italic}
 .mail-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;margin-bottom:3px}
 .mail-hd .sub{font-size:10.5px}

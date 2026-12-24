@@ -252,3 +252,52 @@ check(
   Object.values(rb).every((v) => v === true),
   rb,
 );
+
+const story = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  // 開場：選臨危受命先看故事，收下鑰匙才開局；其他模式直接開局
+  titleOpen('new'); titleAct('start:rescue');
+  o.intro = TITLE.on && TITLE.v === 'intro' && titleIntroHTML().includes('data-tt="take:rescue"') && S.mode !== 'rescue';
+  titleAct('take:rescue');
+  o.take = !TITLE.on && S.mode === 'rescue' && S.units.some(vehOld);
+  const day = (d) => { S.day = d; S.t = d * 360 - 300; };
+  const fin = (n, d) => { rbEnsure().done = {}; rbEnsure().on = []; for (let i = 0; i < n; i++) S.rb.done[i] = d; };
+  // 主秘：完工隔天說那一隊的事，全部完成後交還職章，沒有進度時不亂說
+  day(11); fin(0, 0); o.none = secLoreOfDay(11) === '';
+  fin(1, 11); o.one = secLoreOfDay(11).includes(stnName(0));
+  fin(16, 41); o.seal = secLoreOfDay(41).includes('職章');
+  // 家屬來信：兩封依進度、最後一封在全部完成後；排第一、那天沒有日常趣事
+  const fam = (d) => { day(d); return mailLetters().filter((m) => m.tone === 'fam'); };
+  fin(0, 0); const f1 = fam(9), f1b = fam(10), f2 = fam(24);
+  fin(8, 8); const g1 = fam(9), g2 = fam(24);
+  fin(16, 41); const f3 = fam(42);
+  o.fam = [f1, f1b, f2, g1, g2, f3].every((x) => x.length === 1) && f1[0].body !== g1[0].body && f2[0].body !== g2[0].body && f3[0].k === 'fam3' && !fam(30).length;
+  fin(0, 0); day(9); const L9 = mailLetters();
+  o.famTop = L9[0].tone === 'fam' && !L9.some((m) => ['kid', 'coffee', 'dog', 'rookie', 'fruit'].includes(m.k));
+  // 信件與新聞跟著重建進度；有請求的信都指得到地方
+  const keys = new Set(), txt = [];
+  const walk = (a, b) => { for (let d = a; d <= b; d++) { day(d); for (const m of mailLetters()) { keys.add(m.k); txt.push(m.body); if ((m.tone === 'ask' || m.tone === 'worry') && !m.go) o.go = m.k; } for (let s = 0; s < 60; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) txt.push(n.text); if (p) txt.push(p.text); } } };
+  walk(1, 6); fin(3, 12); S.rb.done[-1] = 12; walk(12, 16); fin(16, 41); walk(41, 48);
+  o.keys = ['rescue', 'rbdone', 'rbwait', 'rbcc', 'fam3'].filter((k) => !keys.has(k)).join() || true;
+  o.news = ['重建完工', '重建完成'].every((x) => txt.some((t) => t.includes(x)));
+  // 派遣席、市長室、作戰規則、分隊閒聊都有這個世界的說法
+  S.cc.disp = 1; const c1 = hqCCIntro(S.cc); S.cc.disp = 2; const c2 = hqCCIntro(S.cc);
+  o.cc = c1 !== c2 && c2.includes('旁邊有人');
+  S.term = null; termEnsure(); fin(0, 0); const h0 = cityHallHTML(); o.city = Object.values(CITY_SAY_RESCUE).flat().some((x) => h0.includes(x)); S.term.n = 2; o.city = o.city && !Object.values(CITY_SAY_RESCUE).flat().some((x) => cityHallHTML().includes(x)); S.term.n = 1;
+  o.roe = roeLoreNote('std') !== roeLoreNote('x') && roeLoreNote('std').includes('拍板');
+  o.talk = rescueStnLines(2).length > 0; fin(16, S.day); o.talk = o.talk && rescueStnLines(2).some((l) => l[0].includes('發動'));
+  // 結局依完成幾隊不同
+  const ep = [0, 3, 9, 16].map((n) => { fin(n, 20); return secEpilogueLines().join(''); });
+  o.epi = new Set(ep).size === 4 && ep[3].includes('一個都沒漏掉');
+  o.clean = ![...txt, ...ep, c1, c2, h0, roeLoreNote('std'), roeLoreNote('x')].some((x) => /老局長|延誤案|undefined|NaN/.test(x));
+  // 其他模式不受影響
+  S.mode = 'cont';
+  o.other = !rescueStnLines(2).length && !fam(9).length && !hqCCIntro(S.cc).includes('旁邊有人的時候');
+  if (o.go === undefined) o.go = true;
+  return o;
+})()`);
+check(
+  '128. 臨危受命的故事：開場、主秘與家屬來信跟著重建進度、三種以上結局；沒有老局長的痕跡、其他模式不受影響',
+  Object.values(story).every((v) => v === true),
+  story,
+);

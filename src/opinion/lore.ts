@@ -1,7 +1,7 @@
 // 背景故事連動的新聞與貼文（見 docs/lore.md）：老局長退休、勤指中心缺人螺旋、證照送訓停滯、義消入室訓練
 // 上任頭兩週較常出現（仍以日常閒聊為主）；之後依遊戲狀態（增聘派遣員、證照開班、EMT-P 政策、義消戰力）切換說法。純展示，不消耗模擬 rng
 
-import { legacyActs, legacyBack, legacyNew, legacyRescue, legacyShift } from '../ui/legacy';
+import { legacyActs, legacyBack, legacyNew, legacyRescue, legacyShift, rescueActs } from '../ui/legacy';
 import type { LegacyActs } from '../ui/legacy';
 import { opHash, opPickUserForCat } from './helpers';
 import { opRuntime } from './types';
@@ -49,6 +49,9 @@ function loreGate(L: LoreState, seed: string, early: number, late: number): bool
   return opHash(seed) % (L.day <= 14 ? early : late) === 0;
 }
 
+/** 從 n 則中選一則：取雜湊的高位元，低位元和 loreGate 有關聯，直接取餘數會有一半永遠選不到 */
+const lorePick = (seed: string, n: number): number => (opHash(seed) >>> 12) % n;
+
 /** 臨危受命的開局話題：商場大火之後（寫得克制，不寫傷亡數字） */
 const RESCUE_NEWS: readonly OpHeadline[] = [
   { tag: '人事', lv: 'info', text: '消防局長懸缺多年終於補實，市長：商場大火的教訓不能再等' },
@@ -62,10 +65,57 @@ const RESCUE_POSTS: readonly LorePost[] = [
   ['ff', 'neg', '有人留言說我們動作慢。我們真的很想快，是車不想'],
 ];
 
+/** 臨危受命：跟著重建進度走的新聞 */
+function rescueNews(L: LoreState): OpHeadline[] {
+  const R = rescueActs();
+  const o: OpHeadline[] = L.day <= 14 ? [...RESCUE_NEWS] : [];
+  if (R.allDay) {
+    if (L.day - R.allDay <= 6) {
+      o.push({
+        tag: '市政',
+        lv: 'good',
+        text: '港都消防重建完成：全市分隊老車全數汰換，市長：這是該做的事，只是做晚了',
+      });
+      o.push({ tag: '人物', lv: 'good', text: '主任秘書交還代理職章，多年「代理局長」正式走入歷史' });
+    }
+    return o;
+  }
+  if (R.stn && L.day - R.lastDay <= 2)
+    o.push({ tag: '市政', lv: 'good', text: `${R.lastName}重建完工，老車全數換新，全市已完成 ${R.stn} 隊` });
+  else if (R.stn)
+    o.push({
+      tag: '專題',
+      lv: 'info',
+      text: `消防重建進度追蹤：目前完成 ${R.stn} 隊，記者走訪還在等新車的${R.waitName || '分隊'}`,
+    });
+  if (!R.stn && L.day >= 8)
+    o.push({ tag: '議會', lv: 'warn', text: '新局長上任多日，仍沒有任何分隊完成重建，議員：「不要又是下一份公文」' });
+  if (R.ccDay && L.day - R.ccDay <= 4)
+    o.push({ tag: '市政', lv: 'good', text: '119 派遣系統更新上線，用了十多年的舊系統退役' });
+  if (L.day >= 20) o.push({ tag: '專題', lv: 'info', text: '凱歌路商場大火後，市民開始問：我家附近的老商場安全嗎？' });
+  return o;
+}
+
+/** 臨危受命：跟著重建進度走的貼文 */
+function rescuePosts(L: LoreState): LorePost[] {
+  const R = rescueActs();
+  const o: LorePost[] = L.day <= 14 ? [...RESCUE_POSTS] : [];
+  if (R.stn && L.day - R.lastDay <= 2) {
+    o.push(['livelihood', 'pos', `${R.lastName}門口停了一整排新車，小孩在那邊站了二十分鐘不肯走 😂`]);
+    o.push(['ff', 'pos', '新車第一天，鑰匙一轉就動。全隊安靜了兩秒，然後有人開始鼓掌']);
+  }
+  if (R.waitName && R.stn >= 2) o.push(['ff', 'neu', '隔壁隊換新車了，我們還在等。羨慕是有的，但至少知道真的會輪到']);
+  if (!R.stn && L.day >= 6) o.push(['ff', 'neg', '新局長來了幾天，我們的車還是那台車。先不下結論，再看看']);
+  if (R.ccDay && L.day - R.ccDay <= 5)
+    o.push(['livelihood', 'pos', '剛剛打 119，兩聲就接了，地址講一半對方就說看到了']);
+  if (R.allDay) o.push(['livelihood', 'pos', '晚上經過凱歌路，圍籬上有人掛了一張小卡，寫著「車都換好了」']);
+  return o;
+}
+
 function loreNewsCands(L: LoreState): OpHeadline[] {
   const o: OpHeadline[] = [];
   if (legacyRescue()) {
-    if (L.day <= 14) o.push(...RESCUE_NEWS);
+    o.push(...rescueNews(L));
   } else if (L.day <= 5)
     o.push({
       tag: '人事',
@@ -126,7 +176,7 @@ export function opLoreNews(slot: number): OpHeadline | null {
   const L = loreState();
   if (!L || !loreGate(L, `lore_n|${L.day}|${slot}`, 2, 4)) return null;
   const c = loreNewsCands(L);
-  return c.length ? c[opHash(`lore_ni|${L.day}|${slot}`) % c.length] : null;
+  return c.length ? c[lorePick(`lore_ni|${L.day}|${slot}`, c.length)] : null;
 }
 
 type LorePost = readonly [cat: 'ff' | 'vol' | 'livelihood', mood: OpMood, text: string];
@@ -143,7 +193,7 @@ function lorePostCands(L: LoreState): LorePost[] {
   const o: LorePost[] = [];
   const A = L.acts;
   if (legacyRescue()) {
-    if (L.day <= 14) o.push(...RESCUE_POSTS);
+    o.push(...rescuePosts(L));
   } else if (L.day <= 10) {
     o.push(['livelihood', 'neu', '新局長上任了，希望不要再有那種等很久才有車的事 🙏']);
     o.push([
@@ -179,7 +229,13 @@ function lorePostCands(L: LoreState): LorePost[] {
   // 現任局長時代：大家開始談玩家做過的事（好壞都有）
   if (A.tac >= 1 && newEra(L, 'c_tac1')) o.push(['ff', 'pos', '那場火局長本人在無線電上，聲音超穩，收隊時大家都在講']);
   if (A.tac >= 5 && newEra(L, 'c_tac5'))
-    o.push(['livelihood', 'pos', '我們這區的火場又看到局長本人了，現在這個局長也是會下來的那種']);
+    o.push([
+      'livelihood',
+      'pos',
+      legacyRescue()
+        ? '我們這區的火場看到局長本人了，原來消防局真的有局長'
+        : '我們這區的火場又看到局長本人了，現在這個局長也是會下來的那種',
+    ]);
   if (A.tac <= 0 && L.day >= 25 && newEra(L, 'c_notac'))
     o.push(['ff', 'neu', '局長沒下過火場，但勤指中心那邊說派遣變順了。每個局長做法不一樣啦']);
   if (A.morale < 55 && newEra(L, 'c_mor')) o.push(['ff', 'neg', '新局長上任到現在，超勤還是沒少。不是要罵，就是累']);
@@ -196,7 +252,7 @@ export function opLoreComment(slot: number, usedUsers?: Set<string>): OpComment 
   if (!L || !loreGate(L, `lore_c|${L.day}|${slot}`, 3, 5)) return null;
   const c = lorePostCands(L);
   if (!c.length) return null;
-  const [cat, mood, text] = c[opHash(`lore_ci|${L.day}|${slot}`) % c.length];
+  const [cat, mood, text] = c[lorePick(`lore_ci|${L.day}|${slot}`, c.length)];
   const uSeed = `lore_u|${L.day}|${slot}`;
   const [src, user] =
     cat === 'ff' ? LORE_FF_USERS[opHash(uSeed) % LORE_FF_USERS.length] : opPickUserForCat(cat, uSeed, usedUsers);
