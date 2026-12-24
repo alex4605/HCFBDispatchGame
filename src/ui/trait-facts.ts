@@ -13,6 +13,10 @@ export interface TraitFacts {
   pine: string;
   pineDay: number;
   self: boolean;
+  /** 墨菲、火、水屬性：處理好的件數、最近一件叫什麼（日子是 last）、墨菲處理過幾類 */
+  n: number;
+  nm: string;
+  fam: number;
   /** 剛有人受傷、死亡或大案沒救成：不開體質的玩笑 */
   hush: boolean;
 }
@@ -30,6 +34,9 @@ export function traitFacts(day: number): TraitFacts {
     pine: p ? stnName(p.si) : '',
     pineDay: p?.day || 0,
     self: !!p?.self,
+    n: T?.n || 0,
+    nm: T?.nm || '',
+    fam: T?.fam?.length || 0,
     hush: near(T?.sad) || lod.some((c) => near(c.day)) || (!!S?.mall?.res?.lost && near(S.mall.res.day)),
   };
 }

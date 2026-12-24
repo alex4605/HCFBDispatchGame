@@ -670,7 +670,7 @@ function hazInspDone(d) {
       hazDlg('pub', s, 0, '記者詢問本次查獲違規的' + HAZ_T[s.t].n + '名單，是否公布業者名稱？');
     return;
   }
-  s.comp = +Math.min(0.97, s.comp + 0.3 + rng() * 0.1).toFixed(2);
+  s.comp = +Math.min(0.97, s.comp + 0.3 + (S.trait === 'flame' ? FLAME_COMP : 0) + rng() * 0.1).toFixed(2);
   hazLog(s, '檢查合格（合規 ' + Math.round(s.comp * 100) + '%）');
   hazGood(s);
 }

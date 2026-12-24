@@ -390,6 +390,7 @@
   "js/ui/hq-office.js",
   "js/ui/hq.js",
   "js/ui/hq-donate.js",
+  "js/ui/trait-lines-omen.js",
   "js/ui/trait-lines.js",
   "js/ui/hq-pages.js",
   "js/ui/hq-ems.js",

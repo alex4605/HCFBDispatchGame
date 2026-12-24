@@ -986,6 +986,13 @@ interface GameState {
     /** 人形鳳梨：旺起來的分隊（self 為沒巡視自己旺的）、上次巡視日 */
     pine: Array<{ si: number; t: number; day: number; self?: number }>;
     vis: number;
+    /** 墨菲、火、水屬性：處理好的件數、最近一件的名稱（日子記在 last） */
+    n: number;
+    nm: string;
+    /** 墨菲：處理過的類別、最近出過的案類、下一件最早的時間 */
+    fam: string[];
+    ks: string[];
+    at: number;
   };
   mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */

@@ -369,6 +369,9 @@ export interface OpGameStateLike {
     bad: number;
     last: number;
     sad: number;
+    n: number;
+    nm: string;
+    fam: string[];
     pine: Array<{ si: number; t: number; day: number; self?: number }>;
   };
   visit?: { tot?: number; meal?: Record<number, number> };

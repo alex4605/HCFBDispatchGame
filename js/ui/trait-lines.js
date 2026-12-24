@@ -41,6 +41,7 @@ const PINE = /** @type {const} */ ({ trait: 'pine' });
 
 /** 主秘：剛發生的事，當天優先說 @type {TextLine[]} */
 const TRAIT_SEC_NEWS = [
+  ...OMEN_SEC_NEWS,
   ...lineGroup(FIRE3, [
     {
       on: (x) => x.tr.out === 1 && lineSince(x, x.tr.last, 1),
@@ -67,19 +68,23 @@ const TRAIT_SEC_NEWS = [
 ];
 
 /** 主秘：開局提一次傳說（臨危受命第二天要說老車的事，改由信箱提起） @type {TextLine[]} */
-const TRAIT_SEC_FIRST = lineGroup({ mode: ['new', 'cont'], day: 2 }, [
-  {
-    ...FIRE3,
-    t: '消防界有個很老的傳說：新局長上任，一定會燒三把火。我是行政出身的，不信這個。不過今天早上，各分隊都把氣瓶灌滿了。',
-  },
-  {
-    ...PINE,
-    t: '您到任前，我跟您之前的單位打聽過。對方只說：「人很好，就是很旺。」我問什麼很旺，他把電話掛了。',
-  },
-]);
+const TRAIT_SEC_FIRST = [
+  ...OMEN_SEC_FIRST,
+  ...lineGroup({ mode: ['new', 'cont'], day: 2 }, [
+    {
+      ...FIRE3,
+      t: '消防界有個很老的傳說：新局長上任，一定會燒三把火。我是行政出身的，不信這個。不過今天早上，各分隊都把氣瓶灌滿了。',
+    },
+    {
+      ...PINE,
+      t: '您到任前，我跟您之前的單位打聽過。對方只說：「人很好，就是很旺。」我問什麼很旺，他把電話掛了。',
+    },
+  ]),
+];
 
 /** 主秘：沒有別的話要說的日子 @type {TextLine[]} */
 const TRAIT_SEC_IDLE = [
+  ...OMEN_SEC_IDLE,
   ...lineGroup(FIRE3, [
     {
       day: [5, 11],
@@ -111,6 +116,7 @@ const TRAIT_SEC_IDLE = [
 
 /** 指揮科長 @type {TextLine[]} */
 const TRAIT_CC_LINES = [
+  ...OMEN_CC_LINES,
   {
     ...FIRE3,
     day: [1, 12],
@@ -136,6 +142,7 @@ const TRAIT_CC_LINES = [
 
 /** 結局多一段 @type {TextLine[]} */
 const TRAIT_EPILOGUE = [
+  ...OMEN_EPILOGUE,
   {
     ...FIRE3,
     on: (x) => x.tr.out === 3 && !x.tr.bad,
@@ -151,6 +158,7 @@ const TRAIT_EPILOGUE = [
 
 /** 分隊閒聊的條件與對話 @type {Array<{ c: TextCond, l: string[][] }>} */
 const TRAIT_TALK = [
+  ...OMEN_TALK,
   {
     c: { ...FIRE3, on: (x) => x.tr.out === 0 },
     l: [

@@ -143,3 +143,47 @@ check(
   Object.entries(say).every(([k, v]) => k === 'n' || v === true),
   say,
 );
+
+const omen = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const go = (id, m = 'cont') => { S.t = 5; titleStart(m, 1, id); termEnsure(); S.inc = []; };
+  // 墨菲定律：時間到才換、一次一件、短期不重複；最嚴重的一級晚一點才有；不含孤狼、恐攻、空難
+  go('murphy');
+  S.t = S.tr.at - 1; const early = traitSpawn();
+  const ks = [], lv = [];
+  for (let i = 0; i < 24; i++) {
+    S.t = S.tr.at + 1; S.day = 3; S.inc = [];
+    if (!traitSpawn()) continue;
+    const k = S.inc[0].k; ks.push(k); lv.push(KIND[k].lv);
+    S.t = S.tr.at + 1; if (traitSpawn()) o.two = 'bad';
+  }
+  o.pick = !early && ks.length >= 20 && ks.every((k) => murphyFam(k)) && lv.every((v) => v < 3) && ks.every((k, i) => !ks.slice(Math.max(0, i - MURPHY_NOREP), i).includes(k));
+  o.not = !['lonewolf', 'terror', 'airlanding', 'aircraft', 'subchem'].some((k) => murphyFam(k));
+  o.kinds = Object.values(MURPHY_KS).flat().every((k) => KIND[k]);
+  S.day = 9; let top = 0; for (let i = 0; i < 40; i++) { S.t = S.tr.at + 1; S.inc = []; if (traitSpawn() && KIND[S.inc[0].k].lv === 3) top++; }
+  o.top = top > 0;
+  // 處理過同一類：下次較快
+  S.tr.fam = []; const X = { k: 'crane', dur: 100, log: [] }; traitOnSpawn(X); const d0 = X.dur;
+  traitClose({ k: 'collapse' }, true); traitOnSpawn(X);
+  o.learn = d0 === 100 && X.dur === 100 * MURPHY_DUR && X.log.length === 1 && S.tr.n === 1;
+  // 火、水屬性：只改比例
+  const w = (k) => kindW(k, 'city');
+  go('none'); const f0 = w('mfire'), e0 = w('ems'), g0 = w('grassfire'), c0 = fiCost(FI_ACT.smoke), s0 = traitSday('wildfire');
+  go('flame'); o.flame = Math.abs(w('mfire') / f0 - FLAME_W) < 1e-9 && w('ems') === e0 && fiCost(FI_ACT.smoke) === Math.ceil(FI_ACT.smoke.cost / 2) && c0 === FI_ACT.smoke.cost;
+  go('aqua'); let n = 0, wet = true;
+  for (let i = 0; i < 300; i++) { const q = traitSpot(SPAWNC); if (q) { n++; wet = wet && zoneOf(q[0], q[1]) === 'water'; } }
+  o.aqua = wet && n > 9 && n < 55 && w('grassfire') < g0 && w('ems') === e0;
+  let rain = 0; for (let i = 0; i < 60; i++) { S.day = i; if (['typhoon', 'rain'].includes(traitSday('quake'))) rain++; if (traitSday('wildfire') === 'wildfire') o.wf = 'bad'; }
+  o.sday = s0 === 'wildfire' && rain > 15 && rain < 45 && traitSday('rain') === 'rain';
+  // 台詞：每一種都有開場、閒聊、來信、結局
+  o.say = ['murphy', 'flame', 'aqua'].every((id) => {
+    go(id); S.day = 2; const a = secLoreOfDay(2); S.day = 4;
+    return OMEN_SEC_FIRST.some((l) => l.trait === id && l.t === a) && traitTalk(0).length >= 4 && mailLetters().some((l) => l.k === id + 'a') && lineFirst(TRAIT_EPILOGUE);
+  });
+  return o;
+})()`);
+check(
+  '135. 墨菲定律、火屬性、水屬性：罕見案件一次一件不重複、同一類越做越快；火警與水域比例變多；台詞齊全',
+  Object.values(omen).every((v) => v && v !== 'bad'),
+  omen,
+);

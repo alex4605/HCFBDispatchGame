@@ -164,10 +164,10 @@ function titleTraitHTML() {
     (li ? '<small class="tt-gb"><em>＋ ' + li[0] + '</em><em>－ ' + li[1] + '</em></small>' : '') +
     '</button>';
   let h =
-    '<button class="tt-back" data-tt="new">‹ 返回</button><h2>你的體質</h2>' +
+    '<button class="tt-back" data-tt="new">‹ 返回</button><h2>你的體質</h2><div class="tt-g">' +
     b('luck', '交給命運', '到任之後才知道自己是哪一種。');
   for (const id in TRAITS) h += b(id, TRAITS[id].n, TRAITS[id].q, TRAITS[id].good && [TRAITS[id].good, TRAITS[id].bad]);
-  return h;
+  return h + '</div>';
 }
 /** @param {boolean} over 開新局要覆寫哪一格 */
 function titleSlotsHTML(over) {

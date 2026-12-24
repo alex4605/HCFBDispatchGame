@@ -572,6 +572,8 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 @keyframes ttbl{0%,100%{opacity:1}25%{opacity:.15}50%{opacity:.8}62%{opacity:.1}}
 .tt-in{position:relative;min-height:100%;box-sizing:border-box;width:min(460px,100%);padding:clamp(28px,9vh,96px) 28px 32px clamp(20px,5vw,72px);display:flex;flex-direction:column;gap:clamp(22px,5vh,48px);background:linear-gradient(90deg,rgba(8,12,19,.86) 55%,rgba(8,12,19,0))}
 .tt-v-ach .tt-in{width:min(1040px,100%);background:none}.tt-v-ach .tt-art{opacity:.16}
+.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:9px}.tt-g .tt-m{justify-content:flex-start}
+.tt-v-trait .tt-in{width:min(1040px,100%);background:none;gap:clamp(16px,3vh,32px)}.tt-v-trait .tt-art{opacity:.3}
 .tt-h h1{margin:0;font-size:clamp(28px,4.2vw,40px);line-height:1.2;font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .tt-h p{margin:6px 0 0;font-size:17px;color:#c5cfdb;letter-spacing:.28em}
 .tt-c{display:flex;flex-direction:column;gap:9px}

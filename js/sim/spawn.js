@@ -710,6 +710,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     });
   }
   fiOnSpawn(inc);
+  traitOnSpawn(inc);
   S.inc.push(inc);
   if (!inc.train) {
     const kd = KIND[inc.k];
