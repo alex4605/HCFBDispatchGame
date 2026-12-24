@@ -21,7 +21,9 @@ function tacHistAutoUpwind(inc) {
   // 自動劃設的後送道已決定往哪側醫院出口時，集結區避開該側，兩者才真正分流
   H.evacSide = null;
   const routeEvac = (tacHistRouteEval(inc) && H.evacSide) || null;
-  const stageS = pickOther(routeEvac ? [up, routeEvac] : [up], true);
+  // 集結區已有落腳的空間就以它為準（之後每一步都會同步成那個空間的方位）
+  const spS = tacHistStageSpSide(inc);
+  const stageS = spS && spS !== routeEvac ? spS : pickOther(routeEvac ? [up, routeEvac] : [up], true);
   const evacS = routeEvac && routeEvac !== stageS ? routeEvac : pickOther([stageS], true);
   const mediaS = nonDown.find((s) => s !== evacS) || up;
   const morgueS = pickOther([mediaS, up], false);

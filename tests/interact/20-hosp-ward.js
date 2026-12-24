@@ -259,7 +259,7 @@ const talk120 = createAppSandbox({ seed: 36 }).run(`(() => {
   const tp = hospTopics(0); S.day++; const tq = hospTopics(0); S.day--;
   o.topic = tp.length === 8 && tq.every((l) => !tp.includes(l)) && new Set(HOSP.map((_, i) => hospTopics(i)[0][0])).size > 4 && !hospEdLines('nurse', { ...c, hi: 0 }).includes(tp[0]) && hospEdLines('nurse', { ...c, crit: false, hi: 0 }).includes(tp[0]);
   const t0 = S.t, has = (x) => hospLocalLines(0, 'nurse', true).includes(HOSP_HOUR_LINES[x][2][0]);
-  o.hour = [[8, 0], [12, 1], [18, 2], [23, 3], [3, 3]].every(([h, x]) => { S.t = ((h * 60 - GAME_DAY_START_MIN + 1440) % 1440) / 1440 * DAY_LEN + 0.1; return [0, 1, 2, 3].every((y) => has(y) === (y === x)); }); S.t = t0;
+  o.hour = [8, 12, 18, 23, 3].every((h) => { S.t = ((h * 60 - GAME_DAY_START_MIN + 1440) % 1440) / 1440 * DAY_LEN + 0.1; return HOSP_HOUR_LINES.some((_, y) => has(y)) && HOSP_HOUR_LINES.every(([a, b], y) => has(y) === hourIn(h + 0.004, a, b)); }); S.t = t0;
   o.ok = Object.values(o).every((v) => v === true); o.n = all.length;
   return o;
 })()`);

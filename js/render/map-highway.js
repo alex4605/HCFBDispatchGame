@@ -244,12 +244,13 @@ function hwRamps(r) {
   }
   return out;
 }
-/** 範圍內高架橋面與匝道的中心線（格）與半寬 @returns {{ p: number[][], h: number }[]} */
+/** 範圍內高速公路路面與匝道的中心線（格）與半寬；low 為平面國道 @returns {{ p: number[][], h: number, low: boolean }[]} */
 function hwBands(x0, x1, y0, y1) {
   const L = [];
   for (const r of hwRuns(x0, x1, y0, y1).runs) {
-    if (r.g === RGK.HWG || r.p.length < 2) continue;
-    L.push({ p: r.p.map((q) => [q.x, q.y]), h: hwSty(r.g).w / 2 });
+    if (r.p.length < 2) continue;
+    const low = r.g === RGK.HWG;
+    L.push({ p: r.p.map((q) => [q.x, q.y]), h: hwSty(r.g).w / 2, low });
     for (const [a, b, d, e] of hwRamps(r)) {
       const p = [];
       for (let i = 0; i <= 12; i++) {
@@ -257,12 +258,12 @@ function hwBands(x0, x1, y0, y1) {
           u = 1 - t;
         p.push([0, 1].map((z) => u * u * u * a[z] + 3 * u * u * t * b[z] + 3 * u * t * t * d[z] + t * t * t * e[z]));
       }
-      L.push({ p, h: 0.13 });
+      L.push({ p, h: 0.13, low });
     }
   }
   return L;
 }
-/** 畫面內高架橋面與匝道的外框 P 與範圍 b（格）；畫面範圍沒變就沿用 */
+/** 畫面內高速公路路面與匝道的外框 P 與範圍 b（格）；畫面範圍沒變就沿用 */
 let HWDECK = /** @type {{src: any, key: string, L: { P: number[][], b: number[] }[]}} */ ({
   src: null,
   key: '',
@@ -294,7 +295,7 @@ function hwDecks(x0, x1, y0, y1) {
   return L;
 }
 /**
- * 高架橋面與匝道蓋住的位置（每格切 8×8 小格）：on 每小格、near 每格含周圍一格；建圖後第一次用到時算一次
+ * 高速公路蓋住的位置（每格切 8×8 小格）：on 每小格（只算高架，平面國道沿用地面路燈）、near 每格含周圍一格；建圖後第一次用到時算一次
  */
 let HWON = /** @type {{src: any, on: Uint8Array, near: Uint8Array}} */ ({
   src: null,
@@ -308,7 +309,7 @@ function hwCover() {
     on = new Uint8Array(M * M),
     near = new Uint8Array(N * N),
     lim = (/** @type {number} */ v) => Math.max(0, Math.min(M - 1, Math.floor(v * 8))),
-    seg = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ h) => {
+    seg = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ h, /** @type {number} */ v) => {
       const dx = b[0] - a[0],
         dy = b[1] - a[1],
         l2 = dx * dx + dy * dy || 1;
@@ -317,10 +318,11 @@ function hwCover() {
           const px = (x + 0.5) / 8,
             py = (y + 0.5) / 8,
             t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2));
-          if (Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t) < h) on[x * M + y] = 1;
+          if (Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t) < h) on[x * M + y] = v;
         }
     };
-  for (const { p, h } of hwBands(0, N - 1, 0, N - 1)) for (let i = 1; i < p.length; i++) seg(p[i - 1], p[i], h);
+  const all = hwBands(0, N - 1, 0, N - 1).sort((a, b) => Number(b.low) - Number(a.low)); // 高架後寫，蓋過平面的記號
+  for (const { p, h, low } of all) for (let i = 1; i < p.length; i++) seg(p[i - 1], p[i], h, low ? 2 : 1);
   for (let x = 0; x < M; x++)
     for (let y = 0; y < M; y++)
       if (on[x * M + y])
@@ -336,7 +338,7 @@ function hwOn(x, y) {
   return a >= 0 && b >= 0 && a < M && b < M && hwCover().on[a * M + b] === 1;
 }
 /**
- * 畫一格地面設施（號誌、標線、消防栓）：旁邊有高架時，裁掉被橋面與匝道蓋住的部分
+ * 畫一格地面設施（號誌、標線、消防栓）：旁邊有高速公路時，裁掉被路面與匝道蓋住的部分
  * 只裁這一格附近的小範圍；整個畫面一起裁很慢
  */
 function hwUnder(c, x, y, x0, x1, y0, y1, fn) {

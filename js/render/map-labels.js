@@ -30,6 +30,10 @@ function mapLabels(c) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const lb = (s, x, y, sz, col, rot) => {
+    const px = x * c - cam.x,
+      py = y * c - cam.y,
+      r = s.length * sz; // 字的範圍抓寬一點，畫面外的不畫
+    if (px < -r || py < -r || px > cw + r || py > ch + r) return;
     ctx.save();
     ctx.translate(x * c, y * c);
     if (rot) ctx.rotate(rot);

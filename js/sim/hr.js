@@ -264,7 +264,7 @@ function hrShift(si) {
   const away = certAway(si) + hrDutyAway(si);
   const avail = Math.max(0, s.staff - away);
   const shift = Math.floor(avail * rot.r);
-  // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-stn.js）
+  // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-station-duty.js）
   const leave = hrLeaveFrac() + Math.max(0, -stnMorOff(si)) * 0.002;
   const norm = Math.max(0, Math.floor(shift * (1 - leave)));
   const on = H.stop ? avail : norm;
@@ -293,7 +293,7 @@ function hrDirty() {
 function hrCheck(u, als) {
   if (!hrCounted(u)) return { ok: true, delay: 0, tier: 0 };
   const sh = hrShift(u.si);
-  // 分隊火警編組：替排序較前、還在隊的車與救護車留人（js/sim/hr-stn.js）
+  // 分隊火警編組：替排序較前、還在隊的車與救護車留人（js/sim/hr-station-duty.js）
   const need = hrDeployed(u.si) + hrNeed(u, als) + hrReserve(u);
   if (need <= sh.awake) return { ok: true, delay: 0, tier: 0 };
   if (need <= sh.on - sh.stopX) return { ok: true, delay: HR_DELAY_WAKE, tier: 1 };

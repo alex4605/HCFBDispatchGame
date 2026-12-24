@@ -47,11 +47,10 @@ const stnQuiet = (si) => stnAfterLines(si) === STN_LINES_AFTER.bad;
 
 /** 交誼廳、餐桌、值班台依實際狀況多出來的話題 @param {number} si @param {any} life @param {string} tag @returns {string[][]} */
 function stnTalkCtx(si, life, tag) {
-  const hr = life.hr | 0,
-    us = S.units.filter((u) => u.si === si && !u.gone),
+  const us = S.units.filter((u) => u.si === si && !u.gone),
     out = us.filter((u) => u.st !== 'idle' && u.st !== 'oos').length,
     wx = sirenWx(),
-    o = [...(STN_LINES_KIND[stnKind(si)] || []), ...talkHours(STN_LINES_HOUR, hr)];
+    o = [...(STN_LINES_KIND[stnKind(si)] || []), ...talkHours(STN_LINES_HOUR, life.hr)];
   if (wx) {
     o.push(['雨下成這樣，等一下車禍一定多。', '雨衣先掛門口。'], ['衣服都不會乾了…', '烘衣機在排隊。']);
     if (wx.wind) o.push(['外面招牌一直在響。', '等一下就是我們去拆。'], ['鐵捲門會不會被吹開？', '拿東西頂著。']);

@@ -3,7 +3,7 @@
 
 function tacDrawSurroundings(g, G, B, T) {
   // 四周：道路（含名稱與大型車限制）、鄰棟、水域
-  tacFarTiles(g, G, B, T);
+  tacFarCached(g, G, B, T);
   // 先畫鄰棟等地塊，道路疊在上面往外接續
   for (const s of ['w', 'e', 'n', 's'].sort((a, b) => (B.sd[a].road ? 1 : 0) - (B.sd[b].road ? 1 : 0))) {
     const b = G.far[s],
@@ -71,6 +71,35 @@ function tacDrawSurroundings(g, G, B, T) {
   }
 }
 
+// 遠處街廓的快取：鏡頭停住時每幀都一樣，存成一張圖直接貼；有水面（會動）或鏡頭正在動時照常重畫
+const FAR_CACHE = { cv: /** @type {HTMLCanvasElement|null} */ (null), key: '', last: '' };
+function tacFarCached(g, G, B, T) {
+  const cv = g.canvas,
+    wet = TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面');
+  const m = wet || !cv ? null : g.getTransform();
+  if (!m) return tacFarTiles(g, G, B, T);
+  const C = FAR_CACHE,
+    v = TAC.vr,
+    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h]
+      .concat(TAC_SIDES.map((s) => (B.sd[s].road ? 'r' : B.sd[s].nm) + G.far[s].join()))
+      .join('|');
+  if (C.key !== key) {
+    const still = C.last === key; // 連續兩幀停在同一處才存
+    C.last = key;
+    if (!still) return tacFarTiles(g, G, B, T);
+    if (!C.cv) C.cv = document.createElement('canvas');
+    C.cv.width = cv.width;
+    C.cv.height = cv.height;
+    const q = C.cv.getContext('2d');
+    q.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+    tacFarTiles(q, G, B, T);
+    C.key = key;
+  }
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(C.cv, 0, 0);
+  g.restore();
+}
 /** 四周再往外：移動地圖時看得到的街廓，比現場暗一階 */
 function tacFarTiles(g, G, B, T) {
   const v = TAC.vr,

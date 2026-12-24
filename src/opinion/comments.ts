@@ -2,7 +2,7 @@
 import { opHospComment } from './hospital';
 import { opCityComment, opCompComment, opMournComment } from './city-life';
 import { opDispatchIssue, opDispatchIssueComment, opWeeklyComment } from './feed';
-import { opHash, opPickUserForCat, opTimeOfDay } from './helpers';
+import { opFits, opHash, opPickUserForCat, opTimeOfDay } from './helpers';
 import {
   opIncidentComment,
   opOverdispatchComment,
@@ -199,7 +199,7 @@ export function opinionComments(slotOverride?: number): OpComment[] {
         mediaGoodCmt ? null : opLoreComment(slot, usedUsers),
         mediaGoodCmt || newStn ? null : opCityComment(slot, usedUsers),
         mediaGoodCmt || newStn ? null : opHospComment(slot, false, usedUsers),
-      ].filter((x): x is OpComment => Boolean(x));
+      ].filter((x): x is OpComment => Boolean(x) && opFits((x as OpComment).text));
       if (posPool.length) {
         fireCards.push(posPool[(slot + daySeed) % posPool.length]);
       }

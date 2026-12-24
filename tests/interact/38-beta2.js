@@ -9,7 +9,7 @@ const w = createAppSandbox({ seed: 1 }).run(`(() => {
   // 1) 最近的消防栓大車到不了時，改去下一支
   const u = S.units.find((q) => q.code === '61');
   const x0 = u.x, y0 = u.y;
-  for (let n = 0; n < 500 && o.blocked < 4; n++) {
+  for (let n = 0; n < 4000 && o.blocked < 4; n++) {
     const i = spawn({ k: 'grassfire' });
     S.inc = [];
     if (!i || wspSrc(i).kind !== 'fill') continue;

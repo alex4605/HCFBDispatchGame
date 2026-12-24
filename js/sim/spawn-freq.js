@@ -1,7 +1,8 @@
 // 案件發生率與進線頻率
 // 1) 案類權重 KIND_W：參照消防局實際勤務組成（救護約占七成以上，其中以車禍、跌倒、急病為大宗；
 //    一般火災、疑似火警、住警器與煮食不慎次之；大型災害、重大事故與恐攻極為罕見）。
-//    權重為「每千件進線約幾件」的相對值；案類組成不隨遊戲天數改變。
+//    權重為「每千件進線約幾件」的相對值；案類組成不隨遊戲天數改變，
+//    只在一天之內依合理時段挪動（case-when.js）。
 // 2) 進線頻率：隨玩家成立分隊數（S.nst / NST0）成比例上升；開局 16 分隊（含港務消防隊）為基準 ×1.00，
 //    特殊日期間的災害進線另由 sday.js 控制，背景進線維持基準頻率（×1.00）。
 'use strict';
@@ -220,9 +221,10 @@ function kindW(k, z) {
 // 從候選池依權重抽一個案類（候選池重複項目不影響權重）
 function pickKindW(pool, z) {
   const ks = [...new Set(pool)],
-    ws = ks.map((k) => kindW(k, z)),
+    h = gameMinOfDay() / 60,
+    ws = ks.map((k) => kindW(k, z) * kindHourX(k, h)),
     tot = ws.reduce((a, b) => a + b, 0);
-  if (!(tot > 0)) return pick(pool);
+  if (!(tot > 0)) return pick(pool); // 這個時段沒有合適的案類
   let r = rng() * tot;
   for (let i = 0; i < ks.length; i++) {
     r -= ws[i];

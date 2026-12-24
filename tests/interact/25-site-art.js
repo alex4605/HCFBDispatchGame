@@ -86,14 +86,14 @@ const lod = createAppSandbox({ seed: 3 }).run(`(() => {
   const site0 = sitePass, parks = parkPass, only = () => {};
   parkPass = only; // 園區廠房另外算
   const at = (q) => { log.length = 0; ctxSwap(fake); try { sitePass(q, 0, N - 1, 0, N - 1); } finally { ctxSwap(real); } return log.filter((l) => /^(fill|fillRect)$/.test(l[0])).length; };
-  const n = [at(10), at(30), at(80)];
+  const n = [at(4), at(10), at(30), at(80)];
   sitePass = (...a) => (mapLod(a[0]) ? lodArt(a[0], () => parks(...a)) : parks(...a));
-  const P = parkPlots().length, pn = [at(10), at(30), at(80)]; // 廠房遠景一座一塊顏色
+  const P = parkPlots().length, pn = [at(4), at(10), at(30), at(80)]; // 最遠時廠房一座一塊顏色，拉近一點有輪廓
   sitePass = site0; parkPass = parks;
   // 大設施的遠景：分區都在園區範圍內；軍港有海水藍與軍營綠，機場與空軍基地有跑道灰
   const has = (k, W, H, cols) => { const Z = SITE_FAR[k](W, H); return Z.every((z) => z[0] >= 0 && z[1] >= 0 && z[2] > 0 && z[3] > 0 && z[0] + z[2] <= W + 0.01 && z[1] + z[3] <= H + 0.01) && cols.every((q) => Z.some((z) => z[4] === q)); };
   const nv = LMK.find((q) => q.base === 'navy'), af = LMK.find((q) => q.base === 'afb'), ar = LMK.find((q) => q.base === 'army');
   const far = [has('navy', nv.w, nv.h, ['sea', 'camp', 'quay']), has('afb', af.w, af.h, ['runway', 'camp', 'grass']), has('airport', AP.x1 - AP.x0 + 1, AP.y1 - AP.y0 + 1, ['runway', 'apron', 'grass']), has('army', ar.w, ar.h, ['camp', 'dirt', 'grass'])];
-  return { ok: pen && raw && n[0] < 60 && n[1] > n[0] * 5 && n[2] > n[1] * 2 && pn[0] === P && pn[1] > P * 3 && pn[2] > pn[1] * 1.5 && far.every(Boolean), pen, raw, n, P, pn, far };
+  return { ok: pen && raw && n[0] < 60 && n[1] > n[0] && n[2] > n[1] * 2 && n[3] > n[2] * 2 && pn[0] === P && pn[1] > P * 2 && pn[2] > pn[1] * 1.5 && pn[3] > pn[2] * 1.5 && far.every(Boolean), pen, raw, n, P, pn, far };
 })()`);
-check('140. 遠近景：建物與車輛同一組門檻，遠景只有色塊、中景略過小東西、近景才有全部細節', lod.ok, lod);
+check('140. 遠近景：建物與車輛同一組門檻，最遠只有色塊、遠景有建物輪廓、中景略過小東西、近景才有全部細節', lod.ok, lod);

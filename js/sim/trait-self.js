@@ -92,7 +92,7 @@ function traitMor() {
   return (a + (b - a) * traitGrow()) * (S.mode === 'rescue' ? SELF_RESCUE : 1);
 }
 
-/** 證照的零星持證與初任比例倍率（cert.js 呼叫）；沒有體質是 1 @param {any} c */
+/** 證照的零星持證與初任比例倍率（training-tree.js 呼叫）；沒有體質是 1 @param {any} c */
 const traitCertX = (c) =>
   S.trait === 'medic' && (c.cat === 'fire' || c.cat === 'resc') ? (c.base ? MEDIC_BASE : MEDIC_CERT) : 1;
 

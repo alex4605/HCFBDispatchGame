@@ -1,7 +1,8 @@
 // 特殊狀況日、強降雨與地震、大型災害的新聞與留言（單一案件的在 incidents.ts）
 
 import { opStripKao } from './feed';
-import { opHash, opPickUserForCat, opShortAddr } from './helpers';
+import { SAY_TALK, sayPool } from '../core/say-when';
+import { opHash, opPickUserForCat, opSayNow, opShortAddr } from './helpers';
 import {
   opRuntime,
   type OpComment,
@@ -417,6 +418,7 @@ export function opSdayComment(sday: OpSdayInfo, slot: number, usedUsers?: Set<st
     ];
   }
 
+  pool = sayPool(SAY_TALK, pool, opSayNow(), (x) => x);
   const step = sday.k === 'resilience' && !isWarn ? 3 : 1;
   const idx = (opHash(`sd|${sday.k}|${isWarn ? (near ? 'wn' : 'we') : 'act'}|${slot}`) + variant * step) % pool.length;
   const [src, user] = opPickUserForCat('fire', `sday|${sday.k}|${slot}|${variant}`, usedUsers);

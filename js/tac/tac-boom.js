@@ -1,4 +1,4 @@
-// 爆炸與倒塌的演出：火球、衝擊波、碎片與揚塵，配上爆炸聲與倒塌聲（事件由 tac-fx.js 的 tacFxEvt 轉來）
+// 爆炸與倒塌的演出：火球、衝擊波、碎片與揚塵，配上爆炸聲與倒塌聲（事件由 tac-key-moments.js 的 tacFxEvt 轉來）
 // 用真實時間播放，事件暫停時照樣演完；碎片方向由雜湊決定，不用 rng()、不改遊戲狀態
 'use strict';
 const TAC_BOOM_MS = { blast: 4200, dust: 7000 };

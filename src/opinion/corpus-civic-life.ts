@@ -405,8 +405,8 @@ export const OP_CIVIC_COMMENTS_LIFE: readonly OpCivicCommentItem[] = [
   {
     cat: 'tech',
     mood: 'neu',
-    tod: 'night',
-    text: '說好今天十一點準時睡覺，結果點開一款新發售的獨立種田小遊戲，一抬頭外面已經天亮了：蛤？現在幾點了 Σ( ° △ °|||)',
+    tod: 'morning',
+    text: '說好昨晚十一點準時睡覺，結果點開一款新發售的獨立種田小遊戲，一抬頭外面已經天亮了：蛤？現在幾點了 Σ( ° △ °|||)',
   },
   {
     cat: 'life',

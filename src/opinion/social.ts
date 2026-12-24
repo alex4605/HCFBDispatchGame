@@ -1,11 +1,14 @@
 // 輿情系統：日常輪播抽樣與市政／社群互動生成器（無關日常、換季、媒體正面、義消、家屬致謝、捐車、跨縣支援、急診、新分隊）
 
 import { OP_CIVIC_COMMENTS, OP_MEDIA_GOOD_COMMENTS, OP_SEASON_COMMENTS, OP_VOL_COMMENTS } from './corpus-comments';
+import { OP_HOUR_NEWS, OP_HOUR_POSTS, opHourFit } from './corpus-hour';
 import { OP_CIVIC_NEWS, OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from './corpus-news';
 import {
   opHash,
   opHospBusyCount,
+  opFits,
   opPickUserForCat,
+  opSayNow,
   opSeasonKey,
   opShortAddr,
   opUnitLabel,
@@ -26,17 +29,24 @@ export function opPickCivicNews(count: number, slot: number, tod: OpTimeOfDay): 
   if (count <= 0 || !OP_CIVIC_NEWS.length) return out;
   const day = opRuntime().S?.day || 1;
   const sk = opSeasonKey();
-  const sList = OP_SEASON_NEWS[sk];
+  const sList = OP_SEASON_NEWS[sk]?.filter((x) => opFits(x.text));
   if (count >= 2 && sList && sList.length && opHash(`szn_n|${day}|${slot}`) % 3 === 0) {
     const sItem = sList[opHash(`szn_ni|${day}|${slot}`) % sList.length];
     out.push({ tag: sItem.tag, lv: 'civic', cat: 'season', text: sItem.text, civic: 1, season: sk });
   }
-  const pref = OP_CIVIC_NEWS.filter((x) => x.tod === tod || x.tod === 'all');
+  const usedCats = new Set<string>();
+  // 時刻限定的一則：通勤、午休、垃圾車、宵夜……
+  const hList = opHourFit(OP_HOUR_NEWS, opSayNow().h).filter((x) => opFits(x[4]));
+  if (count - out.length >= 2 && hList.length && opHash(`hr_n|${day}|${slot}`) % 2 === 0) {
+    const [, , tag, cat, text] = hList[opHash(`hr_ni|${day}|${slot}`) % hList.length];
+    out.push({ tag, lv: 'civic', cat, text, civic: 1 });
+    usedCats.add(cat);
+  }
+  const pref = OP_CIVIC_NEWS.filter((x) => (x.tod === tod || x.tod === 'all') && opFits(x.text));
   const pool = pref.length >= count ? pref : OP_CIVIC_NEWS;
   const n = pool.length;
   const start = opHash(`cnews|${day}|${slot}`) % n;
   const step = 1 + (opHash(`cnews_step|${day}|${slot}`) % Math.max(1, Math.min(7, n - 1)));
-  const usedCats = new Set<string>();
   const usedIdx = new Set<number>();
 
   // 第一輪：優先各類別輪流出現，維持戰南北／經濟／民生／交通／生活／體壇／3C 均衡
@@ -71,18 +81,25 @@ export function opPickCivicComments(
   if (count <= 0 || !OP_CIVIC_COMMENTS.length) return out;
   const day = opRuntime().S?.day || 1;
   const sk = opSeasonKey();
-  const sList = OP_SEASON_COMMENTS[sk];
+  const sList = OP_SEASON_COMMENTS[sk]?.filter((x) => opFits(x.text));
   if (count >= 2 && sList && sList.length && opHash(`szn_c|${day}|${slot}`) % 3 === 0) {
     const sItem = sList[opHash(`szn_ci|${day}|${slot}`) % sList.length];
     const [src, user] = opPickUserForCat('life', `szn_u|${day}|${slot}`, usedUsers);
     out.push({ src, user, mood: sItem.mood || 'neu', text: sItem.text, incId: 0, civic: 1, cat: 'season', season: sk });
   }
-  const pref = OP_CIVIC_COMMENTS.filter((x) => x.tod === tod || x.tod === 'all');
+  const usedCats = new Set<string>();
+  const hList = opHourFit(OP_HOUR_POSTS, opSayNow().h).filter((x) => opFits(x[4]));
+  if (count - out.length >= 2 && hList.length && opHash(`hr_c|${day}|${slot}`) % 2 === 0) {
+    const [, , mood, cat, text] = hList[opHash(`hr_ci|${day}|${slot}`) % hList.length];
+    const [src, user] = opPickUserForCat(cat, `hr_u|${day}|${slot}`, usedUsers);
+    out.push({ src, user, mood, text, incId: 0, civic: 1, cat });
+    usedCats.add(cat);
+  }
+  const pref = OP_CIVIC_COMMENTS.filter((x) => (x.tod === tod || x.tod === 'all') && opFits(x.text));
   const pool = pref.length >= count ? pref : OP_CIVIC_COMMENTS;
   const n = pool.length;
   const start = opHash(`ccmt|${day}|${slot}`) % n;
   const step = 1 + (opHash(`ccmt_step|${day}|${slot}`) % Math.max(1, Math.min(11, n - 1)));
-  const usedCats = new Set<string>();
   const usedIdx = new Set<number>();
 
   for (let i = 0; i < n && out.length < count; i++) {

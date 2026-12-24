@@ -21,6 +21,7 @@ import {
   sfxRescue,
   sfxWater,
 } from './core/sfx';
+import { SAY_CALL, SAY_TALK, hourIn, sayFits, sayPool } from './core/say-when';
 import { sfxAmbTick } from './core/sfx-amb';
 import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';
 import { sfxSmokeChirp } from './core/sfx-amb-scene';
@@ -178,6 +179,11 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxQuake,
   sfxRollDoor,
   sfxAmbMuffle,
+  SAY_CALL,
+  SAY_TALK,
+  hourIn,
+  sayFits,
+  sayPool,
   sfxAmbTick,
   sfxRescue,
   sfxClear,

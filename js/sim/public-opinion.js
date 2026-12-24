@@ -49,7 +49,7 @@ function pubAdd(d, why) {
   const P = pubEnsure();
   d *= pubMediaK(d);
   // 期待落差：民意越高，好表現被視為理所當然（加分遞減）；民意跌到谷底時，壞消息邊際衝擊變小（避免無限下墜）
-  // 臨危受命：重建進度不夠，好表現也難讓市民改觀（rebuild.js）
+  // 臨危受命：重建進度不夠，好表現也難讓市民改觀（rescue-rebuild.js）
   if (d > 0) d *= Math.min(1, (100 - P.v) / 40) * (P.v > rbPubTop() ? 0.2 : 1);
   else if (P.v < 30) d *= Math.max(0.3, P.v / 30);
   P.v = Math.max(0, Math.min(100, P.v + d));

@@ -65,7 +65,7 @@ interface Unit {
   docH?: number;
   docT?: number;
   docOn?: number;
-  /** 血汙案件：返隊後報停清消（js/sim/ems-far.js） */
+  /** 血汙案件：返隊後報停清消（js/sim/ems-daily-events.js） */
   gore?: number;
   /** 最近一次回程加油的日子 */
   fuelD?: number;
@@ -132,7 +132,7 @@ interface Unit {
   load?: number;
   /** 鳳凰救護義消第三人隨車協勤（升級 3 人 ALS 編組與 Scoop & Run） */
   volEms?: number;
-  /** 消防役男隨車（一般救護三人編組，不佔隊員人力；js/sim/hr-stn.js） */
+  /** 消防役男隨車（一般救護三人編組，不佔隊員人力；js/sim/hr-station-duty.js） */
   sub?: number;
   vstats?: VehicleStats | null;
 }
@@ -370,7 +370,7 @@ interface Incident {
   draft?: number;
   drN?: string;
   hin?: number;
-  /** 供水計畫（js/sim/wsp.js） */
+  /** 供水計畫（js/sim/water-plan.js） */
   wsp?: WaterPlan;
   addr: string;
   addrHint?: string;
@@ -517,7 +517,7 @@ interface GameState {
   crashCd: number;
   donT: number;
   cc: CommandCenterStaff;
-  /** 玩家自訂的案類 ARR 編組（js/sim/arr.js） */
+  /** 玩家自訂的案類 ARR 編組（js/sim/dispatch-presets.js） */
   arr?: Record<string, Array<[string, number, number?]>>;
   gear: Record<string, any>;
   ix: UnitIndex | null;
@@ -525,7 +525,7 @@ interface GameState {
   mr?: any[];
   brigMap?: Record<number, number>;
   repLast?: { g: number; t: number };
-  /** 今天評鑑變動的原因彙整（js/sim/rep.js），換日寫進局長日報後清空 */
+  /** 今天評鑑變動的原因彙整（js/sim/rating.js），換日寫進局長日報後清空 */
   repWhy?: Record<string, number>;
   civ?: any;
   nurseSaved?: number;
@@ -976,9 +976,9 @@ declare function tacHelmetHitMult(q: Squad, isBlade?: boolean): number;
 
 // ===== 補充欄位（介面合併）：散落在各模組、動態掛上的狀態欄位 =====
 interface GameState {
-  /** 臨危受命：分隊重建（js/sim/rebuild.js） */
+  /** 臨危受命：分隊重建（js/sim/rescue-rebuild.js） */
   rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
-  /** 臨危受命：第 30 天的老商場火警（js/sim/mall.js） */
+  /** 臨危受命：第 30 天的老商場火警（js/sim/rescue-mall-fire.js） */
 /** 局長的體質（js/sim/trait.js）；沒有體質時省略 */
   trait?: string;
   tr?: {
@@ -1009,7 +1009,7 @@ interface GameState {
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
   /** 執勤戰情統計（js/sim/stats.js） */
-  /** 家屬要求遠送紀錄（js/sim/ems-far.js） */
+  /** 家屬要求遠送紀錄（js/sim/ems-daily-events.js） */
   emsFar?: Array<{ t: number; day: number; si: number; h: string; ok: number; pol: number; addr: string }>;
   /** 延後成案佇列（鋰電池復燃、岸際搜索、出勤車禍傷者） */
   blk?: Record<number, number>;
@@ -1026,13 +1026,13 @@ interface GameState {
   mode?: string;
   stageSeen?: number;
   stageOpen?: Record<string, number>;
-  /** 外部協作默契（js/sim/sync.js）：警方與急診用 v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日；其他單位只記 from 起算日、ds 近期合作日 */
+  /** 外部協作默契（js/sim/partner-sync.js）：警方與急診用 v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日；其他單位只記 from 起算日、ds 近期合作日 */
   sync?: Record<string, any>;
-  /** 分隊勤務編組（js/sim/hr-stn.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
+  /** 分隊勤務編組（js/sim/hr-station-duty.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
   stnCfg?: Record<number, { order: string[]; amb: boolean }>;
-  /** 分隊事件士氣偏移（js/sim/hr-stn.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
+  /** 分隊事件士氣偏移（js/sim/hr-station-duty.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
   stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
-  /** 分隊例行外出排程（js/sim/stn-rt.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
+  /** 分隊例行外出排程（js/sim/stn-outings.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
   rtn?: { day: number; done: Record<number, number>; nextT: number };
   drl?: { day: number; done: Record<number, number>; nextT: number };
   /** 局長巡視分隊（js/ui/stn-act.js）：day/n 當日巡視數、at 各分隊最近巡視日、meal 各分隊最近發加菜金日、tot 累計 */
@@ -1150,7 +1150,7 @@ interface GameState {
     rel?: { pol: number; med: number };
     /** 可能被翻出的舊案（關說免罰、收禮、隱匿名單） */
     old?: { t: string; site: number; n: string; day: number; who: string }[] };
-  /** 火災調查科（js/sim/prev-fi.js）：調查案件、宣導活動效果 */
+  /** 火災調查科（js/sim/prev-fire-invest.js）：調查案件、宣導活動效果 */
   fi?: { cases: FiCase[]; fx: { a: string; x: number; y: number; until: number; src: string; m?: number }[]; log: { day: number; s: string }[]; nDone: number; nFail: number;
     nSave?: number; per?: { done: number; fail: number; save: number }; awards?: { day: number; tier: string; pts: number }[];
     /** 社區事件（FI_EVT）：待回覆事件與各事件最近出現日 */
@@ -1224,7 +1224,7 @@ interface Incident {
   epaB?: [number, number];
 }
 interface Duty {
-  /** 分隊例行外出種類與分隊（js/sim/stn-rt.js） */
+  /** 分隊例行外出種類與分隊（js/sim/stn-outings.js） */
   rt?: string;
   si?: number;
   wf?: any;
@@ -1445,7 +1445,7 @@ interface HazSite {
 }
 
 interface GameState {
-  /** 督察室因公受傷／因公殉職賠償與職安事故調查狀態（js/sim/lod.js） */
+  /** 督察室因公受傷／因公殉職賠償與職安事故調查狀態（js/sim/duty-injury.js） */
   lod?: LodState;
   /** 歷史性案件結案戰史紀錄（js/tac/tac-hist-ops.js） */
   histLog?: HistLogEntry[];
@@ -1982,6 +1982,22 @@ declare function sfxQuake(big?: number): void;
 declare function sfxRollDoor(): void;
 declare function sfxAmbMuffle(on: boolean): void;
 declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
+interface SayNow {
+  h: number;
+  rain: boolean;
+  wind: boolean;
+}
+type SayRule = readonly [RegExp, readonly [number, number] | null, ('rain' | 'wind' | 'dry')?];
+declare const SAY_CALL: readonly SayRule[];
+declare const SAY_TALK: readonly SayRule[];
+declare function hourIn(h: number, a: number, b: number): boolean;
+declare function sayFits(rules: readonly SayRule[], text: string | readonly string[], now: SayNow): boolean;
+declare function sayPool<T>(
+  rules: readonly SayRule[],
+  pool: readonly T[],
+  now: SayNow,
+  txt: (x: T) => string | readonly string[],
+): T[];
 declare function sfxAmbTick(
   lv: {
     fire?: number;

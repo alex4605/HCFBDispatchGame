@@ -423,7 +423,7 @@ function tacNextFloor(inc, B, q, k) {
     }
   return false;
 }
-// 統一結案條件清單（對應 tactics.js 實際結案判定，涵蓋火警、謊報、救助、水域、化災、RTF、CIT 與多區指揮）
+// 統一結案條件清單（對應 tac-step.js 實際結案判定，涵蓋火警、謊報、救助、水域、化災、RTF、CIT 與多區指揮）
 function tacCloseItems(inc, B) {
   if (B.wui) return [];
   const items = [];

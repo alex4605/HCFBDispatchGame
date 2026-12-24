@@ -76,7 +76,7 @@ function fleetGrade(u) {
 
 /** 出勤故障機率：車況 50 以下線性上升，車況 10 時約 5% */
 function fleetBreakP(u) {
-  if (vehOld(u)) return 0; // 老車發不動另外判定，會有遞補（js/sim/rescue.js）
+  if (vehOld(u)) return 0; // 老車發不動另外判定，會有遞補（js/sim/rescue-mode.js）
   const c = fleetCond(u);
   return c < FLEET_BREAK_AT ? ((FLEET_BREAK_AT - c) / (FLEET_BREAK_AT - FLEET_STOP_AT)) * 0.05 : 0;
 }

@@ -219,7 +219,7 @@ function ccDrawAmb(g, W, midX, sortedInc, t) {
 function ccTalkCtx() {
   const wx = sirenWx(),
     m = gameMinOfDay();
-  const o = [...CC_LINES_WHEN[m < 360 || m >= 1320 ? 'night' : 'day']];
+  const o = talkHours(CC_HOUR_LINES, m / 60);
   if (wx) o.push(['一下雨電話就變多。', '車禍跟淹水。']);
   if (wx && wx.wind) o.push(['風災編組的人到齊了嗎？', '都在位子上。']);
   if (m >= 1020 && m < 1140) o.push(['尖峰時間，機車車禍要來了。', '先看一下各隊車輛。']);

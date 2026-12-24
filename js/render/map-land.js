@@ -127,15 +127,26 @@ function cropDetail(k, cp, px, py, c) {
         ctx.fill();
       }
   } else if (cp === 4) {
-    // 溫室：白色網室，一排排屋脊
-    ctx.fillStyle = 'rgba(210,214,206,.55)';
-    ctx.fillRect(px + c * 0.06, py + c * 0.08, c * 0.88, c * 0.84);
-    ctx.strokeStyle = 'rgba(120,124,118,.6)';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    for (let i = 1; i < 5; i++) {
+    // 溫室：三棟拱棚，長短不一，偶爾空著一棟
+    for (let i = 0; i < 3; i++) {
+      const v = hsh(k, i + 60);
+      if (v < 0.18) continue;
+      const x = px + c * (0.07 + i * 0.3),
+        y = py + c * (0.06 + 0.12 * hsh(k, i + 64)),
+        w = c * 0.25,
+        h = c * (0.68 + 0.14 * v);
+      ctx.fillStyle = v > 0.6 ? 'rgba(150,162,150,.42)' : 'rgba(128,146,136,.36)';
+      rr(x, y, w, h, c * 0.04);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(235,240,230,.16)';
+      ctx.fillRect(x + w * 0.3, y, w * 0.2, h);
+      ctx.strokeStyle = 'rgba(40,46,40,.3)';
+      ctx.lineWidth = Math.max(1, c * 0.012);
       ctx.beginPath();
-      ctx.moveTo(px + c * 0.06 + i * c * 0.176, py + c * 0.08);
-      ctx.lineTo(px + c * 0.06 + i * c * 0.176, py + c * 0.92);
+      for (let j = 1; j < 5; j++) {
+        ctx.moveTo(x, y + (h * j) / 5);
+        ctx.lineTo(x + w, y + (h * j) / 5);
+      }
       ctx.stroke();
     }
   } else if (cp === 5) {
@@ -187,4 +198,90 @@ function drawPylons(c, x0, x1, y0, y1) {
     ctx.stroke();
     ctx.strokeRect(x - s, y - s, s * 2, s * 2);
   }
+}
+// 稻田：田埂分格，部分有作物行
+function paddyDetail(k, px, py, c) {
+  const v = hsh(k, 7);
+  ctx.strokeStyle = 'rgba(150,150,90,.16)';
+  ctx.lineWidth = Math.max(1, c * 0.03);
+  ctx.strokeRect(px + c * 0.04, py + c * 0.04, c * 0.92, c * 0.92);
+  if (v < 0.5) {
+    ctx.beginPath();
+    ctx.moveTo(px + c * 0.5, py + c * 0.04);
+    ctx.lineTo(px + c * 0.5, py + c * 0.96);
+    ctx.stroke();
+  }
+  if (v > 0.35) {
+    ctx.strokeStyle = v > 0.7 ? 'rgba(120,160,70,.22)' : 'rgba(170,160,80,.18)';
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(px + c * 0.1, py + (c * i) / 6);
+      ctx.lineTo(px + c * 0.9, py + (c * i) / 6);
+      ctx.stroke();
+    }
+  }
+  if (hsh(k, 8) > 0.93) {
+    ctx.fillStyle = '#3a3226';
+    ctx.fillRect(px + c * 0.62, py + c * 0.6, c * 0.22, c * 0.2);
+    ctx.fillStyle = '#57493a';
+    ctx.fillRect(px + c * 0.62, py + c * 0.6, c * 0.22, c * 0.05);
+  }
+}
+// 魚塭：堤岸、水面、打氣水車；部分為漁電共生（水面上的光電板）
+function pondDetail(k, px, py, c) {
+  ctx.fillStyle = '#2b2c22';
+  ctx.fillRect(px, py, c + 0.6, c + 0.6);
+  ctx.fillStyle = '#163a46';
+  ctx.fillRect(px + c * 0.1, py + c * 0.1, c * 0.8, c * 0.8);
+  if (CROP[k] === 7) {
+    ctx.fillStyle = '#24344a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(px + c * 0.14, py + c * (0.14 + i * 0.19), c * 0.72, c * 0.13);
+    ctx.fillStyle = 'rgba(160,190,230,.18)';
+    for (let i = 0; i < 4; i++) ctx.fillRect(px + c * 0.14, py + c * (0.14 + i * 0.19), c * 0.72, c * 0.025);
+    return;
+  }
+  if (hsh(k, 3) > 0.45) {
+    const ax = px + c * (0.3 + 0.4 * hsh(k, 4)),
+      ay = py + c * (0.3 + 0.4 * hsh(k, 5));
+    ctx.strokeStyle = 'rgba(220,235,240,.55)';
+    ctx.lineWidth = Math.max(1, c * 0.03);
+    ctx.beginPath();
+    ctx.arc(ax, ay, c * 0.09, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220,235,240,.25)';
+    ctx.beginPath();
+    ctx.arc(ax, ay, c * 0.16, 0, TAU);
+    ctx.fill();
+  }
+}
+// 漁港：碼頭、港池與漁船
+function fishDockDetail(k, px, py, c) {
+  ctx.fillStyle = '#1a3446';
+  ctx.fillRect(px + c * 0.1, py + c * 0.1, c * 0.8, c * 0.8);
+  ctx.fillStyle = '#6a6a62';
+  ctx.fillRect(px, py, c + 0.6, c * 0.12);
+  ctx.fillRect(px, py, c * 0.12, c + 0.6);
+  const bc = ['#c8c4b8', '#4a7ab0', '#c86a3a'];
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = bc[i];
+    ctx.save();
+    ctx.translate(px + c * (0.32 + i * 0.2), py + c * (0.4 + 0.15 * (i % 2)));
+    ctx.beginPath();
+    ctx.moveTo(0, -c * 0.14);
+    ctx.lineTo(c * 0.05, c * 0.1);
+    ctx.lineTo(-c * 0.05, c * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+// 貨櫃場
+function containerDetail(k, px, py, c) {
+  const cols = ['#6b3b2a', '#2f4f6b', '#5a5a3a', '#3d5a48'];
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 2; i++) {
+      if (hsh(k, i * 4 + j) < 0.3) continue;
+      ctx.fillStyle = cols[(hsh(k, i * 4 + j + 50) * 4) | 0];
+      ctx.fillRect(px + c * (0.1 + i * 0.42), py + c * (0.1 + j * 0.21), c * 0.36, c * 0.16);
+    }
 }
