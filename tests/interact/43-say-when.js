@@ -46,6 +46,8 @@ const when = createAppSandbox({ seed: 21 }).run(`(() => {
   const dead = [...OP_CIVIC_NEWS, ...OP_CIVIC_COMMENTS].filter((x) => { for (let h = R[x.tod][0]; h < R[x.tod][1]; h += 0.5) if (sayFits(SAY_TALK, x.text, { h: h % 24, rain: false, wind: false })) return false; return true; });
   o.civic = !dead.length || dead.map((x) => x.text).slice(0, 3).join();
 S.inc = []; const off = []; for (const h of HRS) for (let d = 0; d < 6; d++) { at(h); S.t += d * DAY_LEN; for (const x of [...opinionHeadlines(), ...opinionComments()]) if (x.civic && !sayFits(SAY_TALK, x.text, { h, rain: false, wind: false })) off.push(h + x.text); }
+  const hrs = new Set(); let hrOk = true; for (const h of [3.5, 7.5, 12.5, 17.5, 23.5]) for (let d = 0; d < 60; d++) { at(h); S.t += d * DAY_LEN; for (const x of [...opinionHeadlines(), ...opinionComments()]) { if (/凌晨四點開始揉|批發市場凌晨/.test(x.text)) { hrs.add(1); hrOk = hrOk && h < 6; } if (/垃圾車音樂響起，整條巷子的住戶/.test(x.text)) hrOk = hrOk && h > 17 && h < 19; if (/午間大排長龍|午餐漲價五元/.test(x.text)) { hrs.add(2); hrOk = hrOk && h > 11 && h < 13; } } }
+  o.hourNews = hrs.size === 2 && hrOk;
   o.feed = !off.length || off.slice(0, 3).join();
   S.t = T0;
   return o;
