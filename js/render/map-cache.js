@@ -12,26 +12,34 @@ let bgc = document.createElement('canvas'),
   bgScale = 0; // bgc 內容的比例；0 表示沒有
 /** 正在分塊烤的下一張 @type {{ cv: HTMLCanvasElement, c: number, i: number } | null} */
 let bgNext = null;
-/** 換下來的畫布留著重用 */
-let bgSpare = document.createElement('canvas');
-const VIEW_MS = 7; // 縮放途中每幀最多花幾毫秒重畫視窗圖
-const VIEW_MS_STILL = 14; // 停下來之後
-const VIEW_TILES = [8, 5]; // 視窗圖分塊
+/** 換下來的畫布留著重用；上面還是完整的舊圖時記著比例，縮放回來直接換上（0 表示沒有） */
+let bgSpare = document.createElement('canvas'),
+  bgSpareC = 0;
+const VIEW_MS = 5; // 縮放途中每幀最多花幾毫秒重畫視窗圖
+const VIEW_MS_STILL = 9; // 停下來之後（一格畫面共 16 毫秒，要留時間給車輛與介面）
+const LIT_PX = 1.5e5; // 每幀至少合成多少像素的夜色
+const VIEW_TILES = [8, 5]; // 視窗圖最多分幾塊
+const VIEW_TILE_MIN = 6; // 每塊至少幾格寬：塊邊要多畫一圈才接得起來，太小塊會大半在重畫
 const BG_LOW = 1500; // 還沒有整張底圖時，先在背景烤一張這麼大的墊底，縮小時四周才不會空白
 let mvc = document.createElement('canvas');
 /** 換下來的視窗圖留著重用 */
 let mvSpare = document.createElement('canvas');
-/** 正在分塊重畫的視窗圖 @type {{ c: number, x: number, y: number, w: number, h: number, i: number, q: number[][], fly: MapFly | null } | null} */
+/** 一塊的範圍（畫布像素）；raw 要重畫地形道路，否則只重新合成夜色 @typedef {{ r: number[], raw: boolean }} ViewTile */
+/** 正在分塊重畫的視窗圖；lit 為夜間版的燈火狀況（map-lit.js） @type {{ c: number, x: number, y: number, w: number, h: number, i: number, q: ViewTile[], lit: string, fly: MapFly | null } | null} */
 let mvNext = null;
 const MAP_VIEW_PAD = 0.2; // 每側留邊（視窗寬高的比例）
 const MAP_VIEW_MAX = 24e6; // 快取像素上限；超過就不留邊
-/** 目前快取：比例、左上角（地圖像素）與寬高（畫布像素）；c = 0 表示無效 */
-const MAP_VIEW = { c: 0, x: 0, y: 0, w: 0, h: 0 };
+/** 目前快取：比例、左上角（地圖像素）與寬高（畫布像素）；c = 0 表示無效；lit 為夜間版的燈火狀況，空字串表示沒有夜間版 */
+const MAP_VIEW = { c: 0, x: 0, y: 0, w: 0, h: 0, lit: '' };
 
 /** 底圖失效（視窗大小、讀檔、重開局） @param {boolean} [world] 地圖也換了：全市燈火底圖要重畫 */
 function mapBgReset(world) {
-  if (world) SKY_LIT = null;
-  bgScale = 0;
+  if (world) {
+    skyLitReset();
+    zoomGo = 0;
+  }
+  mapLitReset();
+  bgScale = bgSpareC = 0;
   bgNext = null;
   flyKey = '';
   MAP_VIEW.c = 0;
@@ -41,13 +49,21 @@ function mapBgReset(world) {
 
 /** 整張底圖在這個比例放不放得下 @param {number} c */
 const bgFits = (c) => Math.ceil(N * c) * dpr <= BG_MAX;
+/** 這個比例用整張底圖；入夜後改用視窗圖，夜色只需合成看得到的範圍 @param {number} c */
+const bgUse = (c) => bgFits(c) && !mapLitKey(c);
 
 /** 烤整張底圖；budget 毫秒用完就先停、下一幀接著烤，烤完換上並回傳 true @param {number} c @param {number} budget */
 function bakeBG(c, budget) {
   const t0 = performance.now(),
     D = Math.round(Math.ceil(N * c) * dpr),
     m = Math.ceil(N / BG_TILE);
+  if (bgSpareC && Math.abs(bgSpareC / c - 1) < 1e-9) {
+    [bgc, bgSpare] = [bgSpare, bgc];
+    [bgScale, bgSpareC] = [c, bgScale];
+    return true;
+  }
   if (!bgNext || bgNext.c !== c) {
+    bgSpareC = 0;
     bgNext = { cv: bgSpare, c, i: 0 };
     bgSpare.width = bgSpare.height = D;
   }
@@ -79,6 +95,7 @@ function bakeBG(c, budget) {
     ctxSwap(g);
   }
   bgSpare = bgc;
+  bgSpareC = bgScale;
   bgc = B.cv;
   bgScale = c;
   bgNext = null;
@@ -96,9 +113,31 @@ function mapStretch(c) {
     useV = kv > 0.2 && kv < 5,
     full = useV && vx <= cam.x && vy <= cam.y && vx + vw >= cam.x + cw && vy + vh >= cam.y + ch;
   if (!full && !bgScale) return false;
-  if (!full) ctx.drawImage(bgc, 0, 0, N * c, N * c);
   // 視窗圖比整張底圖清楚時才疊上去
-  if (full || (useV && V.c > bgScale)) ctx.drawImage(mvc, vx, vy, vw, vh);
+  const top = full || (useV && V.c > bgScale),
+    pass = (/** @type {HTMLCanvasElement} */ bg, /** @type {HTMLCanvasElement} */ mv) => {
+      if (!full) {
+        ctx.save();
+        // 半透明疊夜色時兩張不能重疊，否則重疊處會更暗
+        if (top && ctx.globalAlpha < 1) {
+          ctx.beginPath();
+          ctx.rect(cam.x, cam.y, cw, ch);
+          ctx.rect(vx, vy, vw, vh);
+          ctx.clip('evenodd');
+        }
+        ctx.drawImage(bg, 0, 0, N * c, N * c);
+        ctx.restore();
+      }
+      if (top) ctx.drawImage(mv, vx, vy, vw, vh);
+    },
+    dim = mapLitKey(c) && (!top || V.lit) && (full || BG_LIT.ok) ? mapLitDim(c) : 0;
+  if (dim < 0.995) pass(bgc, mvc);
+  if (dim) {
+    ctx.globalAlpha = dim < 0.995 ? dim : 1;
+    pass(BG_LIT.cv, mvLit);
+    ctx.globalAlpha = 1;
+    MAP_LIT_ON = true;
+  }
   return true;
 }
 
@@ -106,10 +145,12 @@ function mapStretch(c) {
 function mapBaseDraw(c, x0, x1, y0, y1) {
   const still = performance.now() - zoomT > BG_HOLD,
     V = MAP_VIEW,
-    fits = bgFits(c);
+    fits = bgUse(c);
+  MAP_LIT_ON = false;
+  if (!fly && (still || !BG_LIT.ok)) mapLitLow(c);
   if (!bgScale && (V.c || !fits)) bakeBG(BG_LOW / dpr / N, BG_MS);
   else if (bgScale !== c && fits && (still || !bgScale)) bakeBG(c, bgScale ? BG_MS : 1e9);
-  if (bgScale === c) {
+  if (bgScale === c && fits) {
     mvNext = null;
     ctx.drawImage(bgc, 0, 0, N * c, N * c);
     return true;
@@ -130,7 +171,7 @@ function mapBaseDraw(c, x0, x1, y0, y1) {
 
 /** 手邊最清楚的底圖跟目前比例差太多、或屬於另一級細節，該重畫了 @param {number} c */
 function mapViewStale(c) {
-  const b = Math.max(MAP_VIEW.c, bgFits(c) ? bgScale : 0);
+  const b = Math.max(MAP_VIEW.c, bgUse(c) ? bgScale : 0);
   return !!mvNext || !b || c / b > 1.25 || c / b < 0.75 || (c > 8 && mapLod(b) !== mapLod(c));
 }
 
@@ -147,6 +188,7 @@ function mapViewRoom(V, at = cam) {
 /** 貼上放大底圖；拖曳快到留邊盡頭時先在背景把下一張畫好，來不及就先墊模糊的再分幀補 @param {number} c */
 function mapViewDraw(c) {
   const V = MAP_VIEW,
+    lit = mapLitKey(c),
     room = V.c === c ? mapViewRoom(V) : -1;
   if (room < 0) {
     // 有墊底的整張小圖：拖太快露出來的邊先用它頂著，分幾幀補清楚，不讓這一幀卡住
@@ -157,13 +199,21 @@ function mapViewDraw(c) {
       mapStretch(c);
       return false;
     }
-  } else if (mvNext || room < Math.min(cw, ch) * dpr * MAP_VIEW_PAD * 0.55) {
+  } else if (mvNext || (lit && lit !== V.lit) || room < Math.min(cw, ch) * dpr * MAP_VIEW_PAD * 0.55) {
     if (mvNext && mapViewRoom(mvNext) <= room) mvNext = null; // 又往別的方向拖了
     mapViewSlice(c, VIEW_MS);
   }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(mvc, Math.round((V.x - cam.x) * dpr), Math.round((V.y - cam.y) * dpr));
+  const dim = lit && V.lit ? mapLitDim(c) : 0,
+    dx = Math.round((V.x - cam.x) * dpr),
+    dy = Math.round((V.y - cam.y) * dpr);
+  if (dim < 0.995) ctx.drawImage(mvc, dx, dy);
+  if (dim) {
+    ctx.globalAlpha = dim < 0.995 ? dim : 1;
+    ctx.drawImage(mvLit, dx, dy);
+    MAP_LIT_ON = true;
+  }
   ctx.restore();
   return true;
 }
@@ -176,24 +226,31 @@ function mapViewStart(c) {
     ph = Math.round(ch * dpr);
   let mx = Math.round(pw * MAP_VIEW_PAD),
     my = Math.round(ph * MAP_VIEW_PAD);
-  if ((pw + mx * 2) * (ph + my * 2) > MAP_VIEW_MAX) mx = my = 0;
+  // 縮放途中比例馬上又變，留邊用不到
+  if ((!fly && performance.now() - zoomT <= BG_HOLD) || (pw + mx * 2) * (ph + my * 2) > MAP_VIEW_MAX) mx = my = 0;
   const w = pw + mx * 2,
     h = ph + my * 2,
-    q = /** @type {number[][]} */ ([]),
-    [nx, ny] = VIEW_TILES,
+    // 從現場模式（夜色另外畫）往外縮：先備好夜間版，縮到需要夜色時才接得上
+    lit = mapLitKey(performance.now() - zoomT <= BG_HOLD ? Math.min(c, SC_MAP - SC_FADE) : c),
+    q = /** @type {ViewTile[]} */ ([]),
+    [nx, ny] = [w, h].map((v, i) => Math.max(1, Math.min(VIEW_TILES[i], Math.floor(v / dpr / c / VIEW_TILE_MIN)))),
     // 範圍 [x0, y0, x1, y1]（畫布像素）切成小塊
-    cut = (x0, y0, x1, y1) => {
+    cut = (x0, y0, x1, y1, raw = true) => {
       const a = Math.max(1, Math.ceil(((x1 - x0) / w) * nx)),
         b = Math.max(1, Math.ceil(((y1 - y0) / h) * ny)),
         at = (p, r, i, n) => Math.round(p + ((r - p) * i) / n);
       if (x1 <= x0 || y1 <= y0) return;
       for (let j = 0; j < b; j++)
-        for (let i = 0; i < a; i++) q.push([at(x0, x1, i, a), at(y0, y1, j, b), at(x0, x1, i + 1, a), at(y0, y1, j + 1, b)]); // prettier-ignore
+        for (let i = 0; i < a; i++) q.push({ r: [at(x0, x1, i, a), at(y0, y1, j, b), at(x0, x1, i + 1, a), at(y0, y1, j + 1, b)], raw }); // prettier-ignore
     };
   let x = at.x - mx / dpr,
     y = at.y - my / dpr;
   mvSpare.width = w; // 順便清空
   mvSpare.height = h;
+  if (lit) {
+    mvLitSpare.width = w;
+    mvLitSpare.height = h;
+  }
   const dx = Math.round((x - V.x) * dpr),
     dy = Math.round((y - V.y) * dpr);
   if (V.c === c && V.w === w && V.h === h && Math.abs(dx) < w && Math.abs(dy) < h) {
@@ -204,8 +261,10 @@ function mapViewStart(c) {
       r = Math.min(w, w - dx);
     if (dx) cut(dx > 0 ? r : 0, 0, dx > 0 ? w : l, h);
     if (dy) cut(l, dy > 0 ? h - dy : 0, r, dy > 0 ? h : -dy);
+    if (lit && lit === V.lit) mvLitSpare.getContext('2d').drawImage(mvLit, -dx, -dy);
+    else if (lit) cut(l, Math.max(0, -dy), r, Math.min(h, h - dy), false);
   } else cut(0, 0, w, h);
-  mvNext = { c, x, y, w, h, i: 0, q, fly };
+  mvNext = { c, x, y, w, h, i: 0, q, lit, fly };
 }
 
 /** 分塊重畫視窗圖：每次花 budget 毫秒，全部畫完就換上並回傳 true @param {number} c @param {number} budget */
@@ -219,13 +278,22 @@ function mapViewSlice(c, budget) {
   if (!mvNext) mapViewStart(c);
   const V = mvNext,
     g = ctx,
+    glit = V.lit ? mvLitSpare.getContext('2d') : null,
+    litMax = Math.max(LIT_PX, (V.w * V.h) / 8),
     mvx = mvSpare.getContext('2d'),
     lim = (v) => Math.max(0, Math.min(N - 1, v));
+  let litPx = 0; // 這一幀合成了多少夜色；貼圖的時間不在 performance.now() 量得到的範圍，另外限量
   ctxSwap(mvx);
   try {
     for (; V.i < V.q.length; V.i++) {
-      if (performance.now() - t0 > budget) return false;
-      const [a, p, b, q] = V.q[V.i];
+      if (performance.now() - t0 > budget || (litPx > litMax && budget < 1e9)) return false;
+      const { r, raw } = V.q[V.i],
+        [a, p, b, q] = r;
+      litPx += V.lit ? (b - a) * (q - p) : 0;
+      if (!raw) {
+        mapLitTile(glit, mvSpare, 1, V.c * dpr, V.x / V.c, V.y / V.c, r);
+        continue;
+      }
       mvx.save();
       mvx.setTransform(1, 0, 0, 1, 0, 0);
       mvx.beginPath();
@@ -240,16 +308,18 @@ function mapViewSlice(c, budget) {
       drawTerrain(V.c, x0, x1, y0, y1);
       gridLines(V.c, x0, x1, y0, y1);
       mvx.restore();
+      if (glit) mapLitTile(glit, mvSpare, 1, V.c * dpr, V.x / V.c, V.y / V.c, r);
     }
   } finally {
     SITE_CLIP = null;
     ctxSwap(g);
   }
   if (fly && fly.k < 0.5) return false; // 前半段還看得到出發地，過了一半再換上
-  Object.assign(MAP_VIEW, { c: V.c, x: V.x, y: V.y, w: V.w, h: V.h });
+  Object.assign(MAP_VIEW, { c: V.c, x: V.x, y: V.y, w: V.w, h: V.h, lit: V.lit });
   const old = mvc;
   mvc = mvSpare;
   mvSpare = old;
+  [mvLit, mvLitSpare] = [mvLitSpare, mvLit];
   mvNext = null;
   return true;
 }
@@ -262,7 +332,13 @@ let flyKey = ''; // 小圖合成時的狀況；連續切換案件、天色差不
 function mapFlyKey() {
   const cur = S.sday && S.sday.cur,
     wx = sirenWx();
-  return [bgScale, Math.floor(S.t / 20), wx ? wx.rain.toFixed(1) : 0, cur ? cur.k + Math.floor(S.t / 3) : ''].join();
+  return [
+    bgScale,
+    !!SKY_LIT,
+    Math.floor(S.t / 20),
+    wx ? wx.rain.toFixed(1) : 0,
+    cur ? cur.k + Math.floor(S.t / 3) : '',
+  ].join();
 }
 /** 合成全市小圖 */
 function mapFlyBake() {

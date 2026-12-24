@@ -452,6 +452,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     roboComm: rc.roboComm || 0,
     roboVent: rf.roboVent || 0,
     hasAed: bySlot.aedkit ? 1 : 0,
+    dutyGear: dutyGearOf(cfg),
     hasAuxGen: aux.pGen > 0 || pgen.pGen > 0 ? 1 : 0,
   };
 }

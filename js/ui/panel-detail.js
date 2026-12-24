@@ -302,16 +302,19 @@ function dutyDetailHTML(dy, mm) {
         ' 輛（最近的待命車）</button>'
       : '');
   if (!l.length) h += '<div class="sub">無此車種或可代替車種待命。</div>';
-  for (const u of l.slice(0, 8))
+  for (const u of l.slice(0, 8)) {
+    const q = dutyTime(dy, u);
     h +=
       '<div class="row"><span class="mono">' +
       u.cs +
       ' <span class="sub">' +
       SPOT[u.si].n +
       (u.code === dy.code ? '' : ' · 代替') +
+      (q.by ? ' · ' + q.by + '，只要 ' + q.t + ' 秒' : '') +
       '</span></span><button data-duty="' +
       u.id +
       '">指派</button></div>';
+  }
   return h;
 }
 // 已到場案件：進度、請求、災情、水情、生命徵象、器材需求

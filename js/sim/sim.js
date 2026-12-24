@@ -395,94 +395,68 @@ function stepUnit(u, dt) {
         u.y += (dy / d) * sp;
       }
     }
-    if (!u.path.length) {
-      u.jam = 0;
-      u.sigWait = 0;
-      u.evp = 0;
-      u._sigStopT = 0;
-      u._sigKey = undefined;
-      if (u.st === 'go') {
-        if (medStop(u)) return;
-        if (!u.parked && stagePark(u)) u.parked = 1;
-        else {
-          u.parked = 1;
-          arrive(u);
-        }
-      } else if (u.st === 'fill') u.st = 'filling';
-      else if (u.st === 'dgo') {
-        const d2 = S.duties.find((x) => x.id === u.duty);
-        if (d2) {
-          u.st = 'duty';
-          d2.run = d2.dur;
-        } else {
-          u.duty = null;
-          home(u);
-        }
-      } else if (u.st === 'hosp') {
-        if (emsHospRefuse(u)) return;
-        u.wait = emsHandoverWait(u);
-        u.st = 'give';
-      } else if (u.st === 'tx') {
-        u.wait = emsHandoverWait(u);
-        u.st = 'give';
-        u.clean = 1;
-      } else {
-        u.st = 'idle';
-        crewDown(u);
-        u.tank = CODE[u.code].cap || 0;
-        // 戰術現場有隊員受傷或殉職：返隊後報停
-        if (u.oosAfter) {
-          u.st = 'oos';
-          u.oosT = u.oosAfter;
-          u.oosAfter = 0;
-          return;
-        }
-        if (unitGoreOos(u)) return;
-        if (rng() < 0.04) {
-          u.st = 'oos';
-          u.oosT = 45 + rng() * 45;
-        }
-      }
+    if (!u.path.length) unitArrived(u, true);
+  } else unitArrived(u, false);
+}
+/**
+ * 車輛走完路徑（或原本就在目的地）時的處理，依目前狀態接下一步
+ * @param {Unit} u @param {boolean} moved 這一步有實際行駛；只有行駛回隊的車會隨機發現故障
+ */
+function unitArrived(u, moved) {
+  u.jam = 0;
+  u.sigWait = 0;
+  u.evp = 0;
+  u._sigStopT = 0;
+  u._sigKey = undefined;
+  if (u.st === 'go') {
+    if (medStop(u)) return;
+    if (!u.parked && stagePark(u)) u.parked = 1;
+    else {
+      u.parked = 1;
+      arrive(u);
     }
-  } else {
-    u.jam = 0;
-    u.sigWait = 0;
-    u.evp = 0;
-    u._sigStopT = 0;
-    u._sigKey = undefined;
-    if (u.st === 'go') {
-      if (medStop(u)) return;
-      if (!u.parked && stagePark(u)) u.parked = 1;
-      else {
-        u.parked = 1;
-        arrive(u);
-      }
-    } else if (u.st === 'dgo') {
-      const d2 = S.duties.find((x) => x.id === u.duty);
-      if (d2) {
-        u.st = 'duty';
-        d2.run = d2.dur;
-      } else {
-        u.duty = null;
-        home(u);
-      }
-    } else if (u.st === 'fill') {
-      u.st = 'filling';
-    } else if (u.st === 'back') {
-      u.st = 'idle';
-      crewDown(u);
-      u.tank = CODE[u.code].cap || 0;
-      unitGoreOos(u);
-    } else if (u.st === 'hosp') {
-      if (emsHospRefuse(u)) return;
-      u.wait = emsHandoverWait(u);
-      u.st = 'give';
-    } else if (u.st === 'tx') {
-      u.wait = emsHandoverWait(u);
-      u.st = 'give';
-      u.clean = 1;
+  } else if (u.st === 'fill') u.st = 'filling';
+  else if (u.st === 'dgo') {
+    const d = S.duties.find((x) => x.id === u.duty);
+    if (d) {
+      u.st = 'duty';
+      d.run = dutyTime(d, u).t;
+    } else {
+      u.duty = null;
+      home(u);
+    }
+  } else if (u.st === 'hosp') {
+    if (emsHospRefuse(u)) return;
+    u.wait = emsHandoverWait(u);
+    u.st = 'give';
+  } else if (u.st === 'tx') {
+    u.wait = emsHandoverWait(u);
+    u.st = 'give';
+    u.clean = 1;
+  } else if (moved || u.st === 'back') {
+    if (unitBackIn(u) || !moved) return;
+    if (rng() < 0.04) {
+      u.st = 'oos';
+      u.oosT = 45 + rng() * 45;
     }
   }
+}
+/**
+ * 車輛回到分隊：待命、人員下車、補滿水；有隊員受傷或殉職、或車內要清消時改為報停
+ * @param {Unit} u @returns {boolean} 是否報停
+ */
+function unitBackIn(u) {
+  u.st = 'idle';
+  crewDown(u);
+  u.tank = CODE[u.code].cap || 0;
+  // 戰術現場有隊員受傷或殉職：返隊後報停
+  if (u.oosAfter) {
+    u.st = 'oos';
+    u.oosT = u.oosAfter;
+    u.oosAfter = 0;
+    return true;
+  }
+  return unitGoreOos(u);
 }
 // 公務勤務：逾時未派遣扣評鑑
 function stepDuties(dt) {

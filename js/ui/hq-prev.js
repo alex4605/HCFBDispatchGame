@@ -298,13 +298,29 @@ function hazDrawMap(g, c) {
     g.arc(x, y, m * 0.62, 0, TAU);
     g.stroke();
     if (c >= 13) {
-      g.font = m * 0.62 + 'px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#fff';
-      g.fillText(HAZ_T[s.t].ic, x, y + 0.5);
+      mapIcon(g, HAZ_T[s.t].ic, x, y + 0.5, m * 0.62);
     }
   }
+}
+/** @type {Record<string, HTMLCanvasElement>} */
+const MAP_ICONS = {};
+/** 地圖上的表情圖示：先畫成一張圖再縮放貼上；直接寫字的話縮放時每幀字級都不同，字形要一直重算 @param {number} px 字級 */
+function mapIcon(g, ic, x, y, px) {
+  const P = 64,
+    D = P * 1.5;
+  let im = MAP_ICONS[ic];
+  if (!im) {
+    im = MAP_ICONS[ic] = document.createElement('canvas');
+    im.width = im.height = D;
+    const q = im.getContext('2d');
+    q.font = P + 'px ' + FONT;
+    q.textAlign = 'center';
+    q.textBaseline = 'middle';
+    q.fillStyle = '#fff';
+    q.fillText(ic, D / 2, D / 2);
+  }
+  const w = (D * px) / P;
+  g.drawImage(im, x - w / 2, y - w / 2, w, w);
 }
 
 // 火災預防科 · 火災調查：調查案件、宣導活動
@@ -513,11 +529,7 @@ function fiDrawMap(g, c) {
     g.stroke();
     g.setLineDash([]);
     if (c >= 7) {
-      g.font = Math.max(11, c * 0.8) + 'px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#fff';
-      g.fillText(FI_ACT[f.a].ic, x, y);
+      mapIcon(g, FI_ACT[f.a].ic, x, y, Math.max(11, c * 0.8));
     }
   }
   if (c < 9) return;

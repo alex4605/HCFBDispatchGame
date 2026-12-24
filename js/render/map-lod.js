@@ -4,7 +4,7 @@
 'use strict';
 const MAP_LOD_MID = 20;
 /** 名牌與字卡的大小比例：放大到看得見細節後慢慢縮小，不蓋住建物與車 @param {number} c 每格像素 */
-const mapTagK = (c) => 1 - 0.24 * Math.max(0, Math.min(1, (c - 45) / 75));
+const mapTagK = (c) => 1 - 0.02 * Math.round(12 * Math.max(0, Math.min(1, (c - 45) / 75))); // 分級：縮放時不必每幀重算字形
 const MAP_LOD_ALIGN = 34; // 路面車道標線開始顯示的門檻（與 map-roads.js 同步），車輛由此開始靠右對齊車道
 function mapLod(c) {
   return c >= SC_MAP ? 2 : c >= MAP_LOD_MID ? 1 : 0;
@@ -47,6 +47,7 @@ class LodPen {
     this.raw = g;
     this.k = 1 / ppm; // 目前座標單位等於幾公尺
     this.stack = /** @type {number[]} */ ([]);
+    this.lazy = /** @type {Record<string, any>} */ ({ fillStyle: undefined, strokeStyle: undefined, font: undefined });
     this.box = [Infinity, Infinity, -Infinity, -Infinity];
   }
   big(w, h) {
@@ -61,11 +62,24 @@ class LodPen {
     b[2] = Math.max(b[2], x + rx);
     b[3] = Math.max(b[3], y + ry);
   }
+  /** 把記著的設定交給真正的畫布 */
+  flush() {
+    const z = this.lazy;
+    if (z.fillStyle !== undefined) this.raw.fillStyle = z.fillStyle;
+    if (z.strokeStyle !== undefined) this.raw.strokeStyle = z.strokeStyle;
+    if (z.font !== undefined) this.raw.font = z.font;
+    this.drop();
+  }
+  drop() {
+    this.lazy.fillStyle = this.lazy.strokeStyle = this.lazy.font = undefined;
+  }
   save() {
+    this.flush();
     this.stack.push(this.k);
     this.raw.save();
   }
   restore() {
+    this.drop();
     this.k = this.stack.pop() ?? this.k;
     this.raw.restore();
   }
@@ -120,36 +134,57 @@ class LodPen {
   }
   fill(...a) {
     const b = this.box;
-    if (this.big(b[2] - b[0], b[3] - b[1])) this.raw.fill(...a);
+    if (!this.big(b[2] - b[0], b[3] - b[1])) return;
+    this.flush();
+    this.raw.fill(...a);
   }
   stroke() {
     const b = this.box;
-    if (this.wide(b[2] - b[0], b[3] - b[1])) this.raw.stroke();
+    if (!this.wide(b[2] - b[0], b[3] - b[1])) return;
+    this.flush();
+    this.raw.stroke();
   }
   wide(w, h) {
     return this.raw.lineWidth * this.k >= LOD_MIN[2] && Math.max(Math.abs(w), Math.abs(h)) * this.k >= LOD_MIN[1];
   }
   fillRect(x, y, w, h) {
-    if (this.big(w, h)) this.raw.fillRect(x, y, w, h);
+    if (!this.big(w, h)) return;
+    this.flush();
+    this.raw.fillRect(x, y, w, h);
   }
   strokeRect(x, y, w, h) {
-    if (this.wide(w, h)) this.raw.strokeRect(x, y, w, h);
+    if (!this.wide(w, h)) return;
+    this.flush();
+    this.raw.strokeRect(x, y, w, h);
   }
   // 園區裡的字屬於細節；名稱標籤由各自的標籤層畫
   fillText() {}
   strokeText() {}
 }
+/** 顏色與字型要解析字串，中景大半的東西又不畫：先記著，真的要畫（或存狀態）時才設定 */
+const LOD_LAZY = ['fillStyle', 'strokeStyle', 'font'];
 for (const p of LOD_PROPS)
+  if (!LOD_LAZY.includes(p))
+    Object.defineProperty(LodPen.prototype, p, {
+      get() {
+        return this.raw[p];
+      },
+      set(v) {
+        this.raw[p] = v;
+      },
+    });
+for (const p of LOD_LAZY)
   Object.defineProperty(LodPen.prototype, p, {
     get() {
-      return this.raw[p];
+      return this.lazy[p] ?? this.raw[p];
     },
     set(v) {
-      this.raw[p] = v;
+      this.lazy[p] = v;
     },
   });
 for (const f of LOD_CALLS)
   /** @type {any} */ (LodPen.prototype)[f] = function (/** @type {any[]} */ ...a) {
+    if (f === 'measureText') this.flush();
     return this.raw[f](...a);
   };
 
@@ -157,10 +192,12 @@ for (const f of LOD_CALLS)
 function lodArt(c, fn) {
   const g = ctx;
   if (mapLod(c) === 2) return fn();
-  ctxSwap(new LodPen(g, c / 20));
+  const pen = new LodPen(g, c / 20);
+  ctxSwap(pen);
   try {
     fn();
   } finally {
+    pen.flush();
     ctxSwap(g);
   }
 }
@@ -168,7 +205,10 @@ function lodArt(c, fn) {
 function lodRaw(fn) {
   const g = ctx;
   const pen = /** @type {any} */ (g);
-  if (pen instanceof LodPen) ctxSwap(pen.raw);
+  if (pen instanceof LodPen) {
+    pen.flush();
+    ctxSwap(pen.raw);
+  }
   try {
     fn();
   } finally {

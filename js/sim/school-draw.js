@@ -116,17 +116,24 @@ function schoolDetail(k, cp, px, py, c) {
 }
 
 // 地圖現場模式：學員操演、訓練塔冒煙、警訓 CQB 與田埔山域訓練場演練動畫
-function schoolLive(c) {
-  if (c >= MAP_LOD_MID) lodArt(c, () => schoolLiveArt(c));
+/** 園區有沒有任何一格在畫面內（含外圍一格，煙與人員會稍微超出） */
+const siteSeen = (/** @type {any} */ P, x0, x1, y0, y1) =>
+  !!(P && P.cells) &&
+  P.cells.some((/** @type {number[]} */ q) => q[0] >= x0 - 1 && q[0] <= x1 + 1 && q[1] >= y0 - 1 && q[1] <= y1 + 1);
+/** 三個訓練場的動態：不在畫面內的不畫 */
+function schoolLive(c, x0, x1, y0, y1) {
+  if (c < MAP_LOD_MID) return;
+  const tc = siteSeen(SCHOOL, x0, x1, y0, y1),
+    pol = siteSeen(POL_TC, x0, x1, y0, y1),
+    mtn = siteSeen(MTN_TC, x0, x1, y0, y1);
+  if (tc || pol || mtn) lodArt(c, () => schoolLiveArt(c, tc, pol, mtn));
 }
-function schoolLiveArt(c) {
+function schoolLiveArt(c, tc, pol, mtn) {
   const T = S.t,
     r = Math.max(2.5, c * 0.05);
-  if (SCHOOL) {
-    tcLive(c, T);
-  }
-  if (POL_TC) polTrainLive(c, T);
-  if (MTN_TC) {
+  if (tc) tcLive(c, T);
+  if (pol) polTrainLive(c, T);
+  if (mtn) {
     const wu = MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
     if (wu) {
       // 建物防護水霧演練動畫

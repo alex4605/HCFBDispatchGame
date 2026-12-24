@@ -69,10 +69,26 @@ function skySpr(rgb, a) {
 function skyPut(g, im, x, y, r) {
   g.drawImage(im, x - r, y - r, r * 2, r * 2);
 }
-/** 全市燈火：路燈、住家窗光、濕路面反光三張底圖，第一次用到時才畫 */
+/** 全市燈火：路燈、住家窗光、濕路面反光三張底圖 @type {{ road: any, home: any, wet: any } | null} */
 let SKY_LIT = null;
-function skyLit() {
-  if (SKY_LIT) return SKY_LIT;
+/** 還沒畫完的燈火 @type {Generator<undefined, any> | null} */
+let SKY_LIT_GEN = null;
+function skyLitReset() {
+  SKY_LIT = SKY_LIT_GEN = null;
+}
+/** 開局後每幀畫一點，入夜前就備好，第一次天黑才不會卡住；budget 毫秒用完就停 @param {number} budget */
+function skyLitStep(budget) {
+  const t0 = performance.now(),
+    g = SKY_LIT_GEN || (SKY_LIT_GEN = skyLitDraw());
+  while (!SKY_LIT) {
+    const r = g.next();
+    if (r.done) {
+      SKY_LIT = r.value;
+      SKY_LIT_GEN = null;
+    } else if (performance.now() - t0 > budget) return;
+  }
+}
+function* skyLitDraw() {
   const mk = () => {
     const cv = document.createElement('canvas');
     cv.width = cv.height = N * SKY_PX;
@@ -87,7 +103,8 @@ function skyLit() {
     P = SKY_PX,
     lamp = skySpr('255,196,120', 0.5);
   const HC = ['255,206,130', '255,226,170', '214,228,255'];
-  for (let x = 0; x < N; x++)
+  for (let x = 0; x < N; x++) {
+    yield;
     for (let y = 0; y < N; y++) {
       const k = K(x, y),
         t = TR[k],
@@ -97,7 +114,8 @@ function skyLit() {
       if (TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 海底隧道沒有路燈；地標與機場的燈另外畫
       if (RD[k]) {
         const big = RD[k] >= 4;
-        if (hsh(k, 50) > (city ? 0.3 : 0.82)) {
+        // 高架橋底下的路燈照不到橋面；橋上的路燈在最後沿橋面畫
+        if (hsh(k, 50) > (city ? 0.3 : 0.82) && !hwOn(x + 0.5, y + 0.5)) {
           const r = P * (big ? 1.15 : 0.85);
           skyPut(gr, lamp, px + P / 2, py + P / 2, r);
           gr.fillStyle = 'rgba(255,226,180,.75)';
@@ -116,17 +134,26 @@ function skyLit() {
         if (hsh(k, i + 60) < 0.42) continue;
         gh.fillStyle =
           'rgba(' + HC[t ? 2 : (hsh(k, i + 70) * 3) | 0] + ',' + (0.35 + 0.5 * hsh(k, i + 76)).toFixed(2) + ')';
-        const w = 0.8 + 0.7 * hsh(k, i + 80);
-        gh.fillRect(px + 1 + (P - 3) * hsh(k, i + 64), py + 1 + (P - 3) * hsh(k, i + 68), w, w);
+        const w = 0.8 + 0.7 * hsh(k, i + 80),
+          wx = px + 1 + (P - 3) * hsh(k, i + 64),
+          wy = py + 1 + (P - 3) * hsh(k, i + 68);
+        if (!hwOn((wx + w / 2) / P, (wy + w / 2) / P)) gh.fillRect(wx, wy, w, w);
       }
     }
+  }
+  yield;
+  hwLamps(P, 0, N - 1, 0, N - 1, (/** @type {number} */ x, /** @type {number} */ y) => {
+    skyPut(gr, lamp, x, y, P);
+    gr.fillStyle = 'rgba(255,226,180,.75)';
+    gr.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+  });
   siteLampsFar(gr, P);
-  return (SKY_LIT = { road, home, wet });
+  return { road, home, wet };
 }
 
 // ===== 地景（在標記與車輛底下）=====
-/** 晝夜與燈火 @param {number} c @param {number} fa 現場模式淡入比例 */
-function mapSkyGround(c, x0, x1, y0, y1, fa) {
+/** 晝夜與燈火 @param {number} c @param {number} fa 現場模式淡入比例 @param {boolean} [lit] 底圖已經含夜色與燈火（map-lit.js） */
+function mapSkyGround(c, x0, x1, y0, y1, fa, lit = false) {
   const nf = dayNF(),
     far = 1 - fa,
     wx = sirenWx(),
@@ -134,24 +161,28 @@ function mapSkyGround(c, x0, x1, y0, y1, fa) {
     Y = y0 * c,
     W = (x1 - x0 + 1) * c,
     H = (y1 - y0 + 1) * c;
-  const tint = skyTint();
+  const tint = skyTint(),
+    dim = nf * far,
+    // 原本先染色再蓋夜色；底圖已含夜色時順序反過來，染色跟著變淡，看起來才一樣
+    tk = lit ? 1 - 0.5 * dim : 1;
   if (tint[3] > 0.005) {
-    ctx.fillStyle = 'rgba(' + tint[0] + ',' + tint[1] + ',' + tint[2] + ',' + tint[3].toFixed(3) + ')';
+    ctx.fillStyle = 'rgba(' + tint[0] + ',' + tint[1] + ',' + tint[2] + ',' + (tint[3] * tk).toFixed(3) + ')';
     ctx.fillRect(X, Y, W, H);
   }
   if (wx) {
-    ctx.fillStyle = 'rgba(20,30,44,' + (0.26 * wx.rain).toFixed(3) + ')';
+    ctx.fillStyle = 'rgba(20,30,44,' + (0.26 * wx.rain * tk).toFixed(3) + ')';
     ctx.fillRect(X, Y, W, H);
   }
-  const dim = nf * far;
-  if (dim > 0.01) {
+  const dark = dim > 0.01 && !lit;
+  if (dark) {
     ctx.fillStyle = 'rgba(5,9,26,' + (0.5 * dim).toFixed(3) + ')';
     ctx.fillRect(X, Y, W, H);
   }
   const wet = wx ? wx.rain * far * (0.35 + 0.65 * nf) : 0;
-  if (dim <= 0.01 && wet <= 0.01) return;
-  const L = skyLit(),
-    P = SKY_PX,
+  if (!dark && wet <= 0.01) return;
+  const L = SKY_LIT; // 開局頭幾秒還沒畫好時先不點燈
+  if (!L) return;
+  const P = SKY_PX,
     put = (im) => ctx.drawImage(im, x0 * P, y0 * P, (x1 - x0 + 1) * P, (y1 - y0 + 1) * P, X, Y, W, H);
   ctx.save();
   const cur = S.sday && S.sday.cur;
@@ -169,7 +200,7 @@ function mapSkyGround(c, x0, x1, y0, y1, fa) {
     ctx.clip('evenodd');
   }
   ctx.globalCompositeOperation = 'lighter';
-  if (dim > 0.01) {
+  if (dark) {
     ctx.globalAlpha = 0.62 * dim;
     put(L.road);
     ctx.globalAlpha = 0.95 * dim * skyHome();
@@ -188,7 +219,7 @@ const SKY_CACHE = { key: '', last: '', ok: false };
 function skyCacheKey(c, fa) {
   const cur = S.sday && S.sday.cur;
   const tq = cur ? Math.floor(S.t * 3) : Math.floor(S.t); // 天色變化慢，約每秒更新；特殊日較密
-  return [c, fa, cam.x, cam.y, cw, ch, dpr, bgScale, tq, cur ? cur.k + cur.t0 : ''].join();
+  return [c, fa, cam.x, cam.y, cw, ch, dpr, bgScale, !!SKY_LIT, tq, cur ? cur.k + cur.t0 : ''].join();
 }
 /** 貼上快取；回傳 false 表示要重畫 */
 function mapSkyCached(c, fa) {

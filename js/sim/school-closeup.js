@@ -216,17 +216,14 @@ function tcDepotCars(F, c, T) {
   });
   return D;
 }
-/** 臨路複合區（tcLive 每幀畫）：保養廠、停車場地面與車位線、停放的車 */
-function tcLotDraw(c, T) {
-  const F = tcLotFrame();
-  if (!F) return;
+/** 臨路複合區不會動的部分：保養廠、停車場地面與車位線、停放的車 */
+function tcLotStill(F, c) {
   ctx.save();
   tcLotXf(F, c);
   tcDepotDraw(F, c);
-  const L = F.len * c,
-    v0 = TC_DEPOT_V * c;
+  const v0 = TC_DEPOT_V * c;
   ctx.fillStyle = '#3a3936';
-  ctx.fillRect(0, v0, L, c - v0);
+  ctx.fillRect(0, v0, F.len * c, c - v0);
   const slots = tcLotSlots(F),
     sw = (F.len / slots.length) * c;
   ctx.strokeStyle = 'rgba(230,220,180,.3)';
@@ -238,6 +235,46 @@ function tcLotDraw(c, T) {
     ctx.stroke();
   }
   for (const car of tcLotCars(F)) tcCar(car, c);
+  ctx.restore();
+}
+/** 不會動的部分存成一張圖，每幀只貼圖 @type {{ cv: HTMLCanvasElement | null, F: any, key: string, last: string }} */
+const TC_STILL = { cv: null, F: null, key: '', last: '' };
+/** 畫不會動的部分：倍率、保養廠車位數與事故車沒變就沿用；縮放途中每幀倍率都不同，直接畫不存 */
+function tcLotStillDraw(F, c) {
+  const M = TC_STILL,
+    key = [c, dpr, depotBays(), ...(S.crashLog || []).filter((r) => r.severe).map((r) => r.cs + r.code)].join();
+  if (M.F !== F || M.key !== key) {
+    const same = M.last === key;
+    M.last = key;
+    if (!same) return tcLotStill(F, c);
+    const hz = F.side === 'n' || F.side === 's',
+      cv = M.cv || (M.cv = document.createElement('canvas'));
+    cv.width = Math.ceil((hz ? F.len : 1) * c * dpr);
+    cv.height = Math.ceil((hz ? 1 : F.len) * c * dpr);
+    const g = ctx,
+      q = cv.getContext('2d');
+    q.setTransform(dpr, 0, 0, dpr, -F.x0 * c * dpr, -F.y0 * c * dpr);
+    ctxSwap(q);
+    try {
+      lodArt(c, () => tcLotStill(F, c));
+    } finally {
+      ctxSwap(g);
+    }
+    M.F = F;
+    M.key = key;
+  }
+  // 對齊螢幕像素，貼圖才不會糊
+  const at = (/** @type {number} */ v, /** @type {number} */ o) => Math.round((v * c - o) * dpr) / dpr + o,
+    cv = /** @type {HTMLCanvasElement} */ (M.cv);
+  lodRaw(() => ctx.drawImage(cv, at(F.x0, cam.x), at(F.y0, cam.y), cv.width / dpr, cv.height / dpr));
+}
+/** 臨路複合區（tcLive 每幀畫）：不會動的部分、保養廠施工中的車與字卡 */
+function tcLotDraw(c, T) {
+  const F = tcLotFrame();
+  if (!F) return;
+  tcLotStillDraw(F, c);
+  ctx.save();
+  tcLotXf(F, c);
   const D = tcDepotCars(F, c, T);
   ctx.restore();
   tcLotLabel(F, c, F.len * 0.9, TC_DEPOT_V * 0.62, '保養廠', 'rgba(253,230,138,.95)', 0.065);

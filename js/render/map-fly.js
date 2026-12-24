@@ -319,6 +319,22 @@ function mapNight(c, x0, x1, y0, y1, nf) {
   const fl = 0.75 + 0.25 * Math.sin(S.t * 0.7),
     rad = c * 0.6,
     lampCol = 'rgba(255,230,180,' + (0.9 * nf).toFixed(2) + ')';
+  const lampAt = (/** @type {number} */ gx, /** @type {number} */ gy) => {
+    ctx.save();
+    ctx.globalAlpha = nf;
+    ctx.drawImage(_lampGlow, gx - rad, gy - rad, rad * 2, rad * 2);
+    ctx.restore();
+    ctx.fillStyle = lampCol;
+    ctx.fillRect(gx - 1.5, gy - 1.5, 3, 3);
+  };
+  mapNightGround(c, x0, x1, y0, y1, nf, fl, lampAt);
+  hwLamps(c, x0, x1, y0, y1, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k) => {
+    if (!skyDark((k / N) | 0, k % N)) lampAt(x, y);
+  });
+  siteLampsNear(c, x0, x1, y0, y1, nf);
+}
+/** 地面層的路燈與住家窗光（畫在高架橋底下） */
+function mapNightGround(c, x0, x1, y0, y1, nf, fl, lampAt) {
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
       const k = K(x, y),
@@ -330,19 +346,13 @@ function mapNight(c, x0, x1, y0, y1, nf) {
       if (skyDark(x, y) || TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 停電區、海底隧道沒有燈；地標與機場另外畫
       if (r) {
         if (r <= 3 && hsh(k, 50) > (inCity(x, y) ? 0.55 : 0.85)) {
-          const gx = px + c * 0.08,
-            gy = py + c * 0.08;
-          ctx.save();
-          ctx.globalAlpha = nf;
-          ctx.drawImage(_lampGlow, gx - rad, gy - rad, rad * 2, rad * 2);
-          ctx.restore();
-          ctx.fillStyle = lampCol;
-          ctx.fillRect(gx - 1.5, gy - 1.5, 3, 3);
+          if (!hwOn(x + 0.08, y + 0.08)) lampAt(px + c * 0.08, py + c * 0.08);
         }
         continue;
       }
       if (t !== 0) continue;
       ctx.fillStyle = 'rgba(255,206,130,' + (0.75 * nf * fl).toFixed(3) + ')';
+      const deck = hwCover().near[k];
       if (inCity(x, y)) {
         const g = c * 0.07,
           n = s < 0.4 ? 3 : 2,
@@ -355,15 +365,14 @@ function mapNight(c, x0, x1, y0, y1, nf) {
               bw = q * (0.62 + 0.3 * hsh(k, i + j * 5 + 9)),
               bh = q * (0.62 + 0.3 * hsh(k, i * 7 + j + 4));
             for (let w = 0; w < 3; w++)
-              if (hsh(k, i * 9 + j * 3 + w + 70) > 0.4)
-                ctx.fillRect(
-                  bx + bw * (0.15 + w * 0.27),
-                  by + bh * (0.3 + 0.3 * hsh(k, w + 80)),
-                  Math.max(1.5, bw * 0.12),
-                  Math.max(1.5, bh * 0.1),
-                );
+              if (hsh(k, i * 9 + j * 3 + w + 70) > 0.4) {
+                const wx = bx + bw * (0.15 + w * 0.27),
+                  wy = by + bh * (0.3 + 0.3 * hsh(k, w + 80));
+                if (!deck || !hwOn(wx / c, wy / c))
+                  ctx.fillRect(wx, wy, Math.max(1.5, bw * 0.12), Math.max(1.5, bh * 0.1));
+              }
           }
-      } else if (hsh(k, 40) > 0.35) {
+      } else if (hsh(k, 40) > 0.35 && !hwOn(x + 0.2 + 0.5 * hsh(k, 41), y + 0.25 + 0.4 * hsh(k, 42))) {
         ctx.fillRect(
           px + c * (0.2 + 0.5 * hsh(k, 41)),
           py + c * (0.25 + 0.4 * hsh(k, 42)),
@@ -372,5 +381,4 @@ function mapNight(c, x0, x1, y0, y1, nf) {
         );
       }
     }
-  siteLampsNear(c, x0, x1, y0, y1, nf);
 }

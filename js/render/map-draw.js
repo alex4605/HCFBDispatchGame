@@ -57,9 +57,10 @@ function draw() {
     y1 = Math.min(N - 1, Math.ceil((cam.y + ch) / c));
   // 現場模式：門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
   const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
+  if (!SKY_LIT) skyLitStep(dayNF() > 0 ? 10 : 3);
   if (!mapSkyCached(c, fa) && !mapFlySheet(c, x0, x1, y0, y1, fa)) {
     const sharp = mapBaseDraw(c, x0, x1, y0, y1);
-    mapSkyGround(c, x0, x1, y0, y1, fa);
+    mapSkyGround(c, x0, x1, y0, y1, fa, MAP_LIT_ON);
     mapSkyStore(c, fa, sharp);
   }
   mapFlareDraw(c, x0, x1, y0, y1);
@@ -107,7 +108,7 @@ function draw() {
   const far = mapLod(c) === 0;
   // 消防學校（楠林）與緊鄰之警訓中心（依實際佔地格數繪製，隨縮放等比例縮放）
   if (SCHOOL) {
-    schoolLive(c);
+    schoolLive(c, x0, x1, y0, y1);
     if (far) box(SCHOOL.x0, SCHOOL.y0, SCHOOL.w || 2, SCHOOL.h || 2, '#6a4fb0', '校');
     if (sel === SCHOOL_ID) selBox(SCHOOL, '#fff');
   }
