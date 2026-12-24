@@ -49,6 +49,11 @@ export interface RescueActs {
   allDay: number;
   /** 還在等重建的分隊之一（每天輪流），沒有則為空字串 */
   waitName: string;
+  /** 老商場火警（js/sim/mall.js）：起火日、派人複查的日子（0 為還沒）、結案日（0 為還沒）、有沒有人沒能出來 */
+  mallAt: number;
+  mallChk: number;
+  mallDay: number;
+  mallLost: boolean;
 }
 
 export function rescueActs(): RescueActs {
@@ -68,7 +73,12 @@ export function rescueActs(): RescueActs {
     } else if (!rb?.on?.some((x) => x.si === si)) wait.push(si);
   }
   const lastDay = last >= 0 ? done[last] : 0;
+  const M = S?.mall;
   return {
+    mallAt: M?.at || 0,
+    mallChk: M?.chk || 0,
+    mallDay: M?.res?.day || 0,
+    mallLost: Boolean(M?.res?.lost),
     stn,
     lastName: last >= 0 ? name(last) : '',
     lastDay,

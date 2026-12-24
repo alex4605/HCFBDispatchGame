@@ -26,6 +26,6 @@ const SEC_LORE_BACK = {
 
 /** 主秘在第 day 天的交接閒談（續任優先用回鍋版；臨危受命是另一個世界，只用自己的） @param {number} day */
 function secLoreOfDay(day) {
-  if (legacyRescue()) return SEC_LORE_RESCUE[day] || rescueProgressSay(day);
+  if (legacyRescue()) return mallSecSay(day) || SEC_LORE_RESCUE[day] || rescueProgressSay(day);
   return (legacyBack() && SEC_LORE_BACK[day]) || SEC_LORE[day] || '';
 }

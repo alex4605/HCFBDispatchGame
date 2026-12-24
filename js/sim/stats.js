@@ -168,6 +168,7 @@ function statsRecord(inc, ok, repDelta) {
   kpiRecord(inc);
   stnRememberCase(inc, ok);
   venueRecord(inc, ok);
+  mallClose(inc, ok);
   const st = statsEnsure();
   const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };
   const ck = statsClsKey(Kd.cls);

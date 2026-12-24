@@ -32,6 +32,9 @@ function achCleanDays() {
 }
 const achSday = (f) => (S.sday && S.sday.log ? S.sday.log.filter((r) => !r.man && f(r)).length : 0);
 
+/** 只在臨危受命計算 */
+const achRb = (f) => () => (legacyRescue() ? f() : 0);
+
 /**
  * n 名稱、d 條件、m 目標值、v 目前的值（達到 m 就解鎖）
  * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, m: number | (() => number), v: () => number }> }>}
@@ -120,6 +123,27 @@ const ACH_LIST = [
         m: 1,
         v: () => achSday((r) => !!r.comp && (r.grade === 'A' || r.grade === 'B')),
       },
+    ],
+  },
+  {
+    g: '臨危受命',
+    l: [
+      { id: 'rb1', n: '發得動了', d: '臨危受命：完成第一個分隊重建', m: 1, v: achRb(rbStnN) },
+      {
+        id: 'rbcc',
+        n: '俟局長到任',
+        d: '臨危受命：第 5 天前完成勤指中心換新',
+        m: 1,
+        v: achRb(() => (rbEnsure().done[RB_CC] <= 5 ? 1 : 0)),
+      },
+      {
+        id: 'rbmall',
+        n: '這次來得及',
+        d: '臨危受命：第 30 天的大火，所有人都平安出來',
+        m: 1,
+        v: achRb(() => (S.mall && S.mall.res && !S.mall.res.lost ? 1 : 0)),
+      },
+      { id: 'rball', n: '把燈一盞盞打開', d: '臨危受命：分隊全部重建完成', m: NST0, v: achRb(rbStnN) },
     ],
   },
 ];

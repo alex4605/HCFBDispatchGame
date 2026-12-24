@@ -76,6 +76,7 @@
   "js/sim/council.js",
   "js/sim/term.js",
   "js/sim/rebuild.js",
+  "js/sim/mall.js",
   "js/sim/day-rep.js",
   "js/sim/sync.js",
   "js/sim/hosp-patients.js",

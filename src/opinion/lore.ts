@@ -69,6 +69,12 @@ const RESCUE_POSTS: readonly LorePost[] = [
 function rescueNews(L: LoreState): OpHeadline[] {
   const R = rescueActs();
   const o: OpHeadline[] = L.day <= 14 ? [...RESCUE_NEWS] : [];
+  if (R.mallDay && L.day - R.mallDay <= 5)
+    o.push(
+      R.mallLost
+        ? { tag: '專題', lv: 'warn', text: '富安商場火警有人罹難，市民獻花；消防局：檢討報告會公開' }
+        : { tag: '專題', lv: 'good', text: '老商場深夜大火全員平安，專家：凱歌路之後，改變看得見' },
+    );
   if (R.allDay) {
     if (L.day - R.allDay <= 6) {
       o.push({
@@ -108,6 +114,13 @@ function rescuePosts(L: LoreState): LorePost[] {
   if (!R.stn && L.day >= 6) o.push(['ff', 'neg', '新局長來了幾天，我們的車還是那台車。先不下結論，再看看']);
   if (R.ccDay && L.day - R.ccDay <= 5)
     o.push(['livelihood', 'pos', '剛剛打 119，兩聲就接了，地址講一半對方就說看到了']);
+  if (R.mallDay && L.day - R.mallDay <= 4) {
+    if (R.mallLost) o.push(['livelihood', 'neg', '經過富安商場，門口有花。希望這是最後一次']);
+    else {
+      o.push(['livelihood', 'pos', '我爸在富安商場上夜班，昨天他自己走出來的。謝謝消防局']);
+      o.push(['ff', 'pos', '回隊之後沒有人說話，學長把車又發動了一次，聽了一下，說好了，去睡吧']);
+    }
+  }
   if (R.allDay) o.push(['livelihood', 'pos', '晚上經過凱歌路，圍籬上有人掛了一張小卡，寫著「車都換好了」']);
   return o;
 }

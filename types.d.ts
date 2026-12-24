@@ -972,6 +972,8 @@ declare function tacHelmetHitMult(q: Squad, isBlade?: boolean): number;
 interface GameState {
   /** 臨危受命：分隊重建（js/sim/rebuild.js） */
   rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
+  /** 臨危受命：第 30 天的老商場火警（js/sim/mall.js） */
+  mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
   /** 執勤戰情統計（js/sim/stats.js） */
@@ -2062,7 +2064,7 @@ declare function legacyActs(): {
 };
 declare function legacyBack(): boolean;
 declare function legacyRescue(): boolean;
-declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string };
+declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string; mallAt: number; mallChk: number; mallDay: number; mallLost: boolean };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

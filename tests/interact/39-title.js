@@ -301,3 +301,61 @@ check(
   Object.values(story).every((v) => v === true),
   story,
 );
+
+const mall = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  // 其他模式沒有這場火、沒有成就進度
+  titleStart('cont', 1); TITLE.on = false;
+  S.day = 30; S.t = 29 * 360 + 300; mallStep(0.05);
+  o.other = !S.mall && !S.inc.some((i) => i.nm === '老商場火警') && !mallPrevHTML() && ACH_LIST.find((g) => g.g === '臨危受命').l.every((a) => a.v() === 0);
+  const at = (d, h) => { S.day = d; S.t = (d - 1) * 360 + ((h - 6) / 24) * 360; };
+  const fresh = () => { titleStart('rescue', 1); TITLE.on = false; S.over = false; at(1, 8); return mallEnsure(); };
+  const M0 = fresh();
+  o.site = M0.at === 30 && SPOT[kpiHome(M0.x, M0.y, NST0)].n === '前津' && !LMKC.has(K(M0.x, M0.y));
+  // 前三天才有預兆：信件、預防科的複查按鈕、前一天主秘提醒
+  at(26, 9); o.quiet = !mallPrevHTML() && !mailLetters().some((m) => m.k === 'rbmall');
+  at(27, 9); const L = mailLetters().find((m) => m.k === 'rbmall');
+  o.note = mallPrevHTML().includes('data-mallchk') && !!L && L.go.tab === 'prev' && prevPending() > 0 && secLoreOfDay(29).includes('等您一句話');
+  const lim = mallLimit(); mallCheck();
+  o.chk = S.mall.chk === 27 && mallLimit() > lim && !mailLetters().some((m) => m.k === 'rbmall') && secLoreOfDay(29).includes('複查過了');
+  const l2 = mallLimit(); for (const n of MALL_CITY) rbEnsure().done[SPOT.findIndex((s) => s.n === n)] = 20;
+  o.stn = mallLimit() > l2;
+  // 第 30 天深夜才起火；特殊日順延；只發生一次
+  at(30, 20); mallStep(0.05); o.wait = !S.mall.id;
+  at(30, 23); sdayS().cur = /** @type {any} */ ({}); mallStep(0.05); o.sday = !S.mall.id; S.sday.cur = null;
+  const n0 = S.inc.length; mallStep(0.05); mallStep(0.05);
+  const inc = findInc(S.mall.id);
+  o.fire = S.inc.length === n0 + 1 && inc.addr === '富安商場' && inc.k === 'deptfire' && inc.need.some((g) => g.c.includes('71')) && !mallPrevHTML();
+  const T = tacVar(inc); o.tac = T.f[0] === 5 && T.b === 0 && T.spk === 2 && T.ofF === 3 && inc.pm.sc[0].includes('四樓');
+  // 存讀檔接得上
+  const snap = JSON.parse(JSON.stringify(saveSnapshot())); o.save = snap.s.mall.id === inc.id && snap.s.mall.chk === 27;
+  // 交給現場：到齊秒數決定；逾時一定來不及；親自指揮看實際救援
+  const end = (f) => { S.mall.res = null; S.mall.arr = 0; inc.tac = null; const ok = f(); mallClose(inc, ok === undefined ? 1 : ok); return S.mall.res.lost; };
+  o.ok = end(() => { S.mall.arr = mallLimit(); }) === 0;
+  const good = secLoreOfDay(S.day), gc = mallCcSay(), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  o.late = end(() => { S.mall.arr = mallLimit() + 1; }) === 1 && end(() => {}) === 1 && end(() => { S.mall.arr = 10; return 0; }) === 1;
+  const bad = secLoreOfDay(S.day), bc = mallCcSay(), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  o.say = good !== bad && gc !== bc && good.includes('都出來了') && gv === 1 && bv === 0;
+  const B = (l) => /** @type {any} */ ({ lost: l, cells: [] });
+  o.played = end(() => { S.mall.arr = 999; inc.tac = B(0); }) === 0 && end(() => { S.mall.arr = 10; inc.tac = B(2); }) === 1;
+  // 親自指揮時受困者的狀況隨時間變差，準備越多撐越久
+  const drain = (chk) => { S.mall.res = null; S.mall.chk = chk; const x = { vic: 1, vh: 1 }; inc.tac = /** @type {any} */ ({ lost: 0, cells: [x] }); mallStep(1); return 1 - x.vh; };
+  o.drain = drain(0) > drain(27) && drain(27) > 0;
+  // 結局、新聞跟著結果
+  inc.tac = null; const ep = (l) => { S.mall.res = { day: S.day, lost: l }; return secEpilogueLines().join(''); };
+  o.epi = ep(0) !== ep(1) && ep(0).includes('走出來');
+  const news = (l) => { S.mall.res = { day: S.day, lost: l }; const t = []; for (let s = 0; s < 80; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) t.push(n.text); if (p) t.push(p.text); } return t.join('|'); };
+  o.news = news(0).includes('全員平安') && news(1).includes('獻花') && !news(1).includes('全員平安');
+  // 功能加入前的存檔已過第 30 天：三天後才起火
+  S.mall = null; at(40, 9); o.old = mallEnsure().at === 43 && mallNoted();
+  // 成就
+  const ach = (id) => ACH_ALL.find((a) => a.id === id).v();
+  rbEnsure().done = { [-1]: 5, 2: 6 }; o.ach = ach('rb1') === 1 && ach('rbcc') === 1 && ach('rball') === 1;
+  rbEnsure().done = { [-1]: 6 }; o.ach = o.ach && ach('rb1') === 0 && ach('rbcc') === 0;
+  return o;
+})()`);
+check(
+  '129. 第 30 天的老商場火警：預兆、複查、深夜起火、結果看準備與實際救援；專屬成就；其他模式沒有這場火',
+  Object.values(mall).every((v) => v === true),
+  mall,
+);

@@ -78,6 +78,15 @@ export function rescueDrafts(day: number): MailDraft[] {
       old: '局長好。別隊的新車我們都看到了，很替他們高興。隊上有人問什麼時候輪到我們，我說照順序來。如果有排定的時間，能不能先讓我知道，我好跟大家說。',
       go,
     });
+  if (R.mallAt && !R.mallChk && !R.mallDay && day >= R.mallAt - 3 && day <= R.mallAt)
+    o.push({
+      k: 'rbmall',
+      from: '火災預防科 承辦人',
+      subj: '富安商場',
+      tone: 'ask',
+      old: '局長好。市區老商場的名冊清完了，前津的富安商場，格局跟凱歌路很像。線路是舊的，安全門前面堆滿了貨，警報音響被關掉。前幾年也發現過，公文寫的是「俟局長到任後再行研議」。這次能不能請您直接派人去？',
+      go: { tab: 'prev', label: '火災預防科：富安商場複查' },
+    });
   if (R.ccDay && day - R.ccDay <= 2)
     o.push({
       k: 'rbcc',

@@ -471,8 +471,8 @@ export function mailLetters(): MailLetter[] {
   const rot = list.length > 3 ? a.day % list.length : 0;
   const turn = list.slice(rot).concat(list.slice(0, rot));
   // 臨危受命：剛完工的消息只有兩三天，排在前面才不會被輪掉
-  const hot = (d: MailDraft) => d.k === 'rbdone' || d.k === 'rbcc';
-  const picked = [...turn.filter(hot), ...turn.filter((d) => !hot(d))].slice(0, 3);
+  const hot = (d: MailDraft) => ['rbcc', 'rbdone', 'rbmall'].indexOf(d.k);
+  const picked = turn.sort((x, y) => hot(y) - hot(x)).slice(0, 3);
   const od = legacyRescue() ? famDraft(a.day) : oldDirDraft(a, shift);
   // 老局長來信那天排在最前面，日常小事那封讓位
   if (od) picked.unshift(od);

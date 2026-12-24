@@ -56,6 +56,7 @@ function stepCore(dt) {
     repCheck(); // 先判斷再自動存檔，不把已去職的局面存進去
     saveAuto();
   }
+  mallStep(dt);
   if (!TRAIN.inc) {
     if (S.crashCd > 0) S.crashCd = Math.max(0, S.crashCd - dt);
     S.donT = (S.donT === undefined ? 105 : S.donT) - dt;
