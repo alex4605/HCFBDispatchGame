@@ -355,6 +355,8 @@ export interface OpGameStateLike {
   duties?: Array<{ rt?: string; unit?: number | null }>;
   stats?: { tot?: { tac?: number; ok?: number } };
   term?: { n?: number; yr?: number };
+  /** 開局模式：new 新任、cont 續任（見 js/ui/title.js） */
+  mode?: string;
   visit?: { tot?: number; meal?: Record<number, number> };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
   fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };

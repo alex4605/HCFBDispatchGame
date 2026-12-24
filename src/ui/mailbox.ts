@@ -4,7 +4,7 @@
 
 import { opHash } from '../opinion/helpers';
 import { opRuntime } from '../opinion/types';
-import { legacyActs, legacyNew, legacyShift } from './legacy';
+import { legacyActs, legacyBack, legacyNew, legacyShift } from './legacy';
 import type { LegacyActs } from './legacy';
 
 declare function lodPending(): number;
@@ -48,12 +48,23 @@ interface MailDraft {
   tone: MailTone;
   old: string;
   now?: string;
+  /** 續任模式在老局長時代的說法（寫信的人認得局長）；省略則和 old 相同 */
+  back?: string;
   /** 有請求或困擾的信，一定要指向玩家能處理的地方 */
   go?: MailGo;
 }
 
 function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): MailDraft[] {
   const o: MailDraft[] = [];
+  // 續任模式：老同事歡迎回鍋
+  if (legacyBack() && a.day <= 4)
+    o.push({
+      k: 'back',
+      from: '外勤分隊 資深小隊長',
+      subj: '歡迎回來',
+      tone: 'thanks',
+      old: '局長，聽到您要回來，我把當年一起出勤的合照翻出來了。那時候我還有頭髮。學弟問您是怎樣的人，我說等他自己看。歡迎回來。',
+    });
   // 作戰規則：改掉老局長留下的標準版
   if (roe)
     o.push({
@@ -72,6 +83,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       from: '勤指中心 派遣員（匿名）',
       subj: '派遣台的事',
       tone: 'ask',
+      back: '局長您好，我是您以前在局裡時就在勤指中心的老人了。您走的時候，夜班旁邊還有人可以換手，現在真的只剩一席。老局長退休後更沒人能臨時補上。我們撐得住，但撐不久。',
       old: '局長您好。老局長在的時候常來坐夜班，我們少一個人他就自己補上。他退休後，夜班真的只剩一席。不是要怪老局長，只是想請您知道：我們撐得住，但撐不久。',
       now: '局長您好。您上任也一段時間了，派遣台還是每班一席。尖峰時段電話一起響，我們只能一通一通接。想請您評估增聘派遣員，我們會把新同事帶好。',
       go: { tab: 'cc', label: '指揮中心：增聘派遣員' },
@@ -118,6 +130,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       from: '外勤分隊 EMT-2 隊員',
       subj: '想報名受訓',
       tone: 'ask',
+      back: '局長您好，我想考 EMT-P 已經三年了。老局長每次都說等人補齊再送。學長說您以前在局裡就支持送訓，所以我想再問一次。',
       old: '局長您好，我想考 EMT-P 已經三年了。老局長每次都說等人補齊再送，我知道他是為了分隊好，可是我真的很想學。',
       now: '局長您好，我想考 EMT-P 很久了。分隊長說只要局裡開班，他會想辦法調班讓我去。拜託了。',
       go: { tab: 'train', label: '訓練中心：證照課程與 EMT-P 比例政策' },
@@ -137,6 +150,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       from: '義消分隊 小隊長',
       subj: '入室訓練',
       tone: 'ask',
+      back: '局長好。我們義消總隊每年都向老局長爭取入室防護訓練，他每次都說明年。您以前也來過我們的大會，應該還記得。這次想問的是：今年可以嗎？',
       old: '局長好。我們義消總隊每年都向老局長爭取入室防護訓練，他每次都說明年。我們不怪他，只是想問：新局長會不會不一樣？',
       now: '局長好。我們義消還是只能在屋外拉水帶。大家都是下了班趕來的，只希望到了現場能真的幫上忙。民力運用科那邊，能不能請局長多看一眼？',
       go: { tab: 'civil', label: '民力運用科：義消+ 與入室訓練' },
@@ -156,6 +170,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       from: '外勤分隊長',
       subj: '局長會下來嗎',
       tone: 'ask',
+      back: '局長，以前大案子老局長都會上無線電。資深的學長說您當年帶隊也很穩，現場有時候大家會問：局長今天會下來嗎？不是要給您壓力，只是有點想念。',
       old: '局長，以前大案子老局長都會上無線電。現在現場有時候大家會問：局長今天會下來嗎？不是要給您壓力，您有您的做法，只是大家還在習慣。',
       now: '局長，您還沒親自下來指揮過，弟兄們已經不太問了。有人說新局長比較信任現場，我覺得這也很好。',
       go: { label: '有大案時，從案件詳情進入「⚔ 戰術指揮」（訓練中心第 1～3 關通過後開放）' },
@@ -174,6 +189,7 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       from: '水箱車駕駛',
       subj: '那天在無線電上',
       tone: 'thanks',
+      back: '局長，那天聽到「局長在線上」，菜鳥都愣了一下，資深的學長倒是笑了，說這聲音好幾年沒聽到了。大家後來都說，還是很穩。',
       old: '局長，那天聽到「局長在線上」，好幾個學長都愣了一下，以為是老局長回來了。結果是您。大家後來都說，聲音很穩。',
     });
   // 車況
@@ -321,6 +337,17 @@ function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
   const from = '老局長（已退休）';
   const sign = '\n——退休的老傢伙';
   const k = 'olddir';
+  // 續任模式的第一封：老長官寫給回鍋的老部屬
+  if (legacyBack() && a.day === 6)
+    return {
+      k,
+      from,
+      subj: '你還是回來了',
+      tone: 'old',
+      old:
+        '市長問我誰能接，我只講了你的名字。你調走前跟我說過勤指中心早晚會出事，我說等人補齊再處理。人沒補齊，事先來了。這句對不起，欠了幾年，現在還你。' +
+        sign,
+    };
   // 依狀態挑一件最想問的事
   if (a.term >= 2)
     return {
@@ -395,12 +422,17 @@ function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
     '這禮拜去港邊釣魚，三天只釣到一條，還是被貓叼走。退休的日子比我想的長。局裡還好嗎？不用回信，忙你的。',
     '膝蓋天冷會痛，以前爬雲梯落下的。家裡人叫我少看新聞，但看到港都的火警我還是會數一下派了幾台車。你們處理得很好。',
     '孫女問我以前是不是英雄，我說不是，英雄都在分隊裡。你有空也去分隊走走，他們會記得局長來過。',
+    ...(legacyBack()
+      ? ['翻到以前局裡主管會議的照片，你坐在最旁邊，一臉想講話又忍住的樣子。現在那張桌子歸你了，不用忍了。']
+      : []),
     '在家整理東西，翻到第一次出勤時的出勤單，字跡都糊了。那時候一台車四個人，現在你們能湊到四個人嗎？別回答，我知道。',
   ];
   const now: string[] = [
     '這禮拜去港邊釣魚，旁邊的阿伯在聊新局長，說最近消防車來得比較快。我沒說話，只是多釣了一個小時。',
     '前天在菜市場聽到有人說「現在那個局長」，我愣了一下才發現不是在說我。挺好的，就該這樣。',
-    '孫女在新聞上看到你，問我認不認識。我說認識，是接我位子的人，做得比我好。',
+    '孫女在新聞上看到你，問我認不認識。我說認識，' +
+      (legacyBack() ? '以前是我的部屬，' : '是接我位子的人，') +
+      '做得比我好。',
   ];
   const pool = shift >= 0.6 ? now : idle;
   return {
@@ -444,7 +476,7 @@ export function mailLetters(): MailLetter[] {
     from: d.from,
     subj: d.subj,
     tone: d.tone,
-    body: d.now && legacyNew(shift, d.k + '|' + a.day) ? d.now : d.old,
+    body: d.now && legacyNew(shift, d.k + '|' + a.day) ? d.now : (legacyBack() && d.back) || d.old,
     ...(d.go ? { go: d.go } : {}),
   }));
 }

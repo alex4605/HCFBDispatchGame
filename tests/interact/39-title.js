@@ -95,3 +95,34 @@ check(
   Object.values(a).every((v) => v === true),
   a,
 );
+
+const bk = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  const say = (d) => { S.day = d; return secLoreOfDay(d); };
+  const mails = () => { const L = []; for (let d = 1; d < 36; d++) { S.day = d; L.push(...mailLetters()); } return L; };
+  const txt = () => mails().map((m) => m.body).join('|') + secEpilogueLines().join('|') + roeLoreNote('std') + hqCCIntro(S.cc);
+  // 新任與沒有模式的舊存檔：維持原本的說法
+  const base = txt();
+  S.mode = 'new';
+  o.same = txt() === base && say(1) === '' && say(3) === SEC_LORE[3];
+  S.mode = 'cont';
+  const back = txt();
+  o.diff = back !== base;
+  o.d1 = say(1).includes('歡迎回來') && say(3) !== SEC_LORE[3];
+  o.share = say(14) === SEC_LORE[14] && say(7) === '';
+  o.d6 = (S.day = 6, mailLetters()[0].subj === '你還是回來了');
+  o.hi = (S.day = 2, mailLetters().some((m) => m.k === 'back'));
+  o.epi = secEpilogueLines().some((l) => l.includes('識別證')) && secEpilogueLines().at(-1).includes('紙條');
+  // 主秘開局第一句就是回鍋版（續任科室全開，不會被階段介紹蓋掉）
+  S.day = 1; S.stageAll = 1;
+  o.chief = secChiefSay().h.includes('歡迎回來');
+  // 續任版不該出現把局長當外地人的說法，也不該有沒接好的字
+  const all = back + Object.values(SEC_LORE_BACK).join('|');
+  o.clean = !/undefined|外地調來|不熟港都/.test(all);
+  return o;
+})()`);
+check(
+  '125. 續任模式的背景差分：局長是被找回來的老主管，主秘、來信、作戰規則與結局換說法；新任與舊存檔不變',
+  Object.values(bk).every((v) => v === true),
+  bk,
+);

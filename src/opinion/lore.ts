@@ -1,7 +1,7 @@
 // 背景故事連動的新聞與貼文（見 docs/lore.md）：老局長退休、勤指中心缺人螺旋、證照送訓停滯、義消入室訓練
 // 上任頭兩週較常出現（仍以日常閒聊為主）；之後依遊戲狀態（增聘派遣員、證照開班、EMT-P 政策、義消戰力）切換說法。純展示，不消耗模擬 rng
 
-import { legacyActs, legacyNew, legacyShift } from '../ui/legacy';
+import { legacyActs, legacyBack, legacyNew, legacyShift } from '../ui/legacy';
 import type { LegacyActs } from '../ui/legacy';
 import { opHash, opPickUserForCat } from './helpers';
 import { opRuntime } from './types';
@@ -16,6 +16,8 @@ interface LoreState {
   /** 交接漣漪：0 還在談老局長，1 說到局長就是玩家 */
   shift: number;
   acts: LegacyActs;
+  /** 續任模式：局長是回鍋的老面孔 */
+  back: boolean;
 }
 
 function loreState(): LoreState | null {
@@ -29,6 +31,7 @@ function loreState(): LoreState | null {
     volTier: a.volTier,
     shift: legacyShift(a),
     acts: a,
+    back: legacyBack(),
   };
 }
 
@@ -49,10 +52,22 @@ function loreGate(L: LoreState, seed: string, early: number, late: number): bool
 function loreNewsCands(L: LoreState): OpHeadline[] {
   const o: OpHeadline[] = [];
   if (L.day <= 5)
-    o.push({ tag: '人事', lv: 'info', text: '市府局處改組，消防局新任局長上任，市長：第一要務是把 119 派遣顧好' });
+    o.push({
+      tag: '人事',
+      lv: 'info',
+      text: L.back
+        ? '曾任港都市消防局高階主管，新局長從外地回鍋接任，市長：熟悉港都，第一要務是把 119 派遣顧好'
+        : '市府局處改組，消防局新任局長上任，市長：第一要務是把 119 派遣顧好',
+    });
   if (L.day <= 10) {
     o.push({ tag: '人物', lv: 'info', text: '前消防局長低調退休，各分隊自發列隊送行，不少隊員紅了眼眶' });
-    o.push({ tag: '議會', lv: 'warn', text: '議會持續追問前局長任內派遣延誤案，新局長表示先坐鎮勤務指揮中心' });
+    o.push({
+      tag: '議會',
+      lv: 'warn',
+      text: L.back
+        ? '議員質疑消防局長用回老面孔：「缺人的問題當年就存在」，新局長：所以我回來補'
+        : '議會持續追問前局長任內派遣延誤案，新局長表示先坐鎮勤務指揮中心',
+    });
   }
   if (L.day <= 21)
     o.push({ tag: '專題', lv: 'info', text: '勤務指揮中心派遣員出缺多年難補，學者：24 小時輪班、最累的內勤沒人想去' });
@@ -66,7 +81,7 @@ function loreNewsCands(L: LoreState): OpHeadline[] {
     o.push({
       tag: '專題',
       lv: 'info',
-      text: '新任消防局長少見於火場，改從制度與調度著手，基層看法分歧但多表示「派遣變順了」',
+      text: (L.back ? '回鍋的' : '新任') + '消防局長少見於火場，改從制度與調度著手，基層看法分歧但多表示「派遣變順了」',
     });
   if (L.disp >= 2) o.push({ tag: '市政', lv: 'good', text: '消防局勤指中心增聘派遣員，空了多年的派遣台陸續有人入座' });
   else if (L.day >= 8)
@@ -104,8 +119,19 @@ function lorePostCands(L: LoreState): LorePost[] {
   const A = L.acts;
   if (L.day <= 10) {
     o.push(['livelihood', 'neu', '新局長上任了，希望不要再有那種等很久才有車的事 🙏']);
-    o.push(['livelihood', 'neu', '聽說新局長是外地調來的，不知道熟不熟港都的巷子 🤔']);
+    o.push([
+      'livelihood',
+      'neu',
+      L.back
+        ? '新局長以前就在港都消防局當過主管，至少巷子是熟的吧 🤔'
+        : '聽說新局長是外地調來的，不知道熟不熟港都的巷子 🤔',
+    ]);
     o.push(['livelihood', 'neu', '議會又在問延誤案了，拜託先讓新局長做事啦']);
+  }
+  if (L.back && L.day <= 20) {
+    o.push(['ff', 'pos', '新局長以前在局裡的時候就待過我們大隊，學長說是會把話聽完的那種主管']);
+    o.push(['ff', 'neu', '當年調走的主管現在回來當局長，資深學長一臉「我就說吧」，菜鳥完全狀況外']);
+    o.push(['livelihood', 'neu', '找以前的人回來當局長，是真的要改，還是換湯不換藥？先看看啦']);
   }
   // 老局長時代的懷念：隨交接漣漪淡出
   if (oldEra(L, 'c_bye') && L.day <= 30)
@@ -128,7 +154,7 @@ function lorePostCands(L: LoreState): LorePost[] {
   if (A.tac >= 5 && newEra(L, 'c_tac5'))
     o.push(['livelihood', 'pos', '我們這區的火場又看到局長本人了，現在這個局長也是會下來的那種']);
   if (A.tac <= 0 && L.day >= 25 && newEra(L, 'c_notac'))
-    o.push(['ff', 'neu', '新局長沒下過火場，但勤指中心那邊說派遣變順了。每個局長做法不一樣啦']);
+    o.push(['ff', 'neu', '局長沒下過火場，但勤指中心那邊說派遣變順了。每個局長做法不一樣啦']);
   if (A.morale < 55 && newEra(L, 'c_mor')) o.push(['ff', 'neg', '新局長上任到現在，超勤還是沒少。不是要罵，就是累']);
   if (A.morale >= 82 && newEra(L, 'c_morhi')) o.push(['ff', 'pos', '最近分隊氣氛很好，學長說好久沒這樣了']);
   if (A.newStn && newEra(L, 'c_stn')) o.push(['livelihood', 'pos', '我們這區終於有新分隊了，聽說是現在這個局長拍板的']);

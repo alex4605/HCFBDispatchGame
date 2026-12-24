@@ -2,6 +2,7 @@
 // 消防局官方粉專（依季節的防災宣導）、議會關係、民意高低、衛生局保守度、經費赤字、救護量大的值班心聲、
 // 媒體關係差時記者追問。全部以 opHash 決定，不耗用模擬 rng、不寫入存檔。
 
+import { legacyBack } from '../ui/legacy';
 import { opHash as opHashRaw, opPickUserForCat, opSeasonKey, opTimeOfDay } from './helpers';
 import {
   opRuntime,
@@ -263,7 +264,7 @@ export function opPlayerMoreNews(newsSlot: number, hist: readonly OpHistEntry[] 
     cands.push({
       tag: '市政',
       lv: 'info',
-      text: `新任消防局長上任滿 ${day} 天，記者整理這段期間的出勤與建設`,
+      text: `${legacyBack() ? '回鍋' : '新任'}消防局長上任滿 ${day} 天，記者整理這段期間的出勤與建設`,
     });
   const fires = hist.filter((h) => h.type === 'close' && h.day === day && h.kind === 'fire').length;
   if (fires >= 4)

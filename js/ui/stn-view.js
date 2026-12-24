@@ -178,7 +178,8 @@ function stnViewHTML(si) {
   h += '</div>';
   const notes = [];
   const D = stnDecor(si, C);
-  if (L.cup) notes.push('值班台上多備了一個杯子：老局長以前常半夜拎豆漿來。');
+  if (L.cup)
+    notes.push('值班台上多備了一個杯子：老局長以前常半夜拎豆漿來' + (legacyBack() ? '，學長說您也跟著來過。' : '。'));
   if (L.dog) notes.push('門口那隻黑狗叫「水帶」，警鈴一響牠總是第一個衝到車庫。');
   notes.push(...stnPetNotes(si));
   if (D.hose) notes.push('新式車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');

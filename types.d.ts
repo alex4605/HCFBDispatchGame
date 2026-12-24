@@ -2056,6 +2056,7 @@ declare function legacyActs(): {
   morale: number;
   term: number;
 };
+declare function legacyBack(): boolean;
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

@@ -145,7 +145,12 @@ function secLegacySay() {
     c.push('前幾天聽到分隊長跟新進隊員說「局長以前也這樣講」——他說的是您。老局長三個字，現在大家比較少提了。');
   if (sh >= 0.6) c.push('老局長打電話來，說他最近在學釣魚。他沒問局裡的事，我想這代表他放心了。');
   if (a.tac >= 3) c.push('無線電裡「局長在線上」這句，現在大家聽到不會笑了，會坐直。');
-  if (a.tac <= 0) c.push('您到現在還沒親自下場過。分隊長們已經不問了，他們說新局長有新局長的做法。我覺得這是稱讚。');
+  if (a.tac <= 0)
+    c.push(
+      legacyBack()
+        ? '您到現在還沒親自下場過。分隊長們已經不問了，他們說您以前就是這樣：現場交給現場的人。我覺得這是稱讚。'
+        : '您到現在還沒親自下場過。分隊長們已經不問了，他們說新局長有新局長的做法。我覺得這是稱讚。',
+    );
   if (a.disp >= 4) c.push('指揮科長最近會準時下班了。他說還不太習慣。');
   else if (a.disp <= 1) c.push('勤指中心的出缺牌還掛著。指揮科長沒說什麼，只是每天交班時會把牌子擦一擦。');
   if (a.cert || a.emtp) c.push('救護科長說，他已經很久沒寫「俟人力充足後再行辦理」了。');
@@ -166,6 +171,7 @@ function secEpilogueLines() {
   const a = legacyActs(),
     sh = legacyShift(a),
     out = !!(S.term && S.term.out),
+    back = legacyBack(),
     L = [];
   L.push(
     sh < 0.35
@@ -179,10 +185,12 @@ function secEpilogueLines() {
   else L.push('「勤指中心還有 ' + (6 - a.disp) + ' 張出缺牌，但比您來的時候少了 ' + (a.disp - 1) + ' 張。」');
   if (a.tac >= 5) L.push('「無線電裡說『局長在線上』，大家想起的會是您的聲音。」');
   else if (a.tac <= 0) L.push('「您一次也沒下過火場。不過分隊長們說，這段時間派遣順多了。」');
+  if (back) L.push('「上次您調走，我把識別證留了下來。這次也一樣，抽屜還有位子。」');
   L.push(
     out
       ? '老局長打電話來：「四年很快吧？」然後說他最近釣到一條很大的魚，問您要不要一起去。'
-      : '老局長打電話來，只問了一句「您還好嗎」。他說他退休前那幾個月，也是這樣被議會追著跑。',
+      : '老局長打電話來，只問了一句「您還好嗎」。他說他退休前那幾個月，也是這樣被議會追著跑。' +
+          (back ? '「找你回來是我跟市長提的，要怪就怪我。」' : ''),
   );
   L.push('最後，主秘遞給您一張空白紙條：「老局長留了一張給您。您要不要也留一張，給下一任？」');
   return L;
@@ -192,7 +200,9 @@ function secEpilogueLines() {
 function secTermRenewSay() {
   uiToast(
     '主任秘書',
-    '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
+    legacyBack()
+      ? '續聘了，恭喜。老局長打電話來說：「當年放你走是我捨不得，現在看來走得值得。從今天起，他們說的局長就是你了。」'
+      : '續聘了，恭喜。老局長打電話來說：「從今天起，他們說的局長就是你了。」我想他說得對。',
     'ok',
     12000,
   );
@@ -241,7 +251,9 @@ function secLoreTacFirst() {
   }
   uiToast(
     '主任秘書',
-    '無線電剛傳出「局長在線上」，勤指中心好幾個人笑了出來。看來港都的傳統，要延續下去了。',
+    legacyBack()
+      ? '無線電剛傳出「局長在線上」，有位資深派遣員馬上抬頭說：「這聲音我認得。」看來港都的傳統，要延續下去了。'
+      : '無線電剛傳出「局長在線上」，勤指中心好幾個人笑了出來。看來港都的傳統，要延續下去了。',
     'ok',
     9000,
   );
@@ -274,7 +286,7 @@ function secChiefSay() {
     };
   const lg = secLegacySay();
   if (lg && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lg), tip: false, lore: true };
-  const lore = SEC_LORE[S.day | 0];
+  const lore = secLoreOfDay(S.day | 0);
   if (lore && !SEC_TIP_OFF) return { h: '🗂 ' + esc(lore), tip: false, lore: true };
   const i = ((((S.day || 0) + SEC_TIP_OFF) % SEC_TIPS.length) + SEC_TIPS.length) % SEC_TIPS.length;
   return { h: esc(SEC_TIPS[i]), tip: true, i };

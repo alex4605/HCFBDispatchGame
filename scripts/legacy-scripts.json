@@ -399,6 +399,7 @@
   "js/ui/portraits-ems.js",
   "js/ui/portraits-hq.js",
   "js/ui/hq-sec-tips.js",
+  "js/ui/hq-sec-lore-back.js",
   "js/ui/hq-term.js",
   "js/ui/stage.js",
   "js/ui/hq-lod.js",
