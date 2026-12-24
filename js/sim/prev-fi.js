@@ -384,8 +384,11 @@ function fiAct(id, a) {
   const m = +hazMedFx().toFixed(2); // 媒體信任高時願意協助宣傳
   fiEnsure().fx.push({ a, x: c.x, y: c.y, until: S.day + A.d, src: c.n, m });
   if (S.hz) hazRel('med', 2);
-  fiLog(c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（媒體協助宣傳 ×' + m + '）' : ''));
-  return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）';
+  const car = civCarNote(prevCarDuties(a, c.x, c.y, c.addr));
+  fiLog(
+    c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（媒體協助宣傳 ×' + m + '）' : '') + car,
+  );
+  return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）' + car;
 }
 // 宣導效果：位置 (x,y) 上對案類 k 有效的活動
 function fiFx(k, x, y) {
@@ -445,6 +448,7 @@ function fiInvite() {
     A = FI_ACT[a],
     m = +hazMedFx().toFixed(2);
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + A.d, src: '里長邀請', m });
+  prevCarDuties(a, p[0], p[1], '里長邀請・社區活動中心');
   fiLog('里長邀請到社區辦理「' + A.n + '」（免費，' + A.d + ' 日）');
   msg = '社區夥伴：里長邀請消防局到社區辦理' + A.n;
 }
@@ -455,6 +459,7 @@ function fiCampAt(a, src) {
   const p = c[Math.floor(rng() * c.length)],
     m = +hazMedFx().toFixed(2);
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + FI_ACT[a].d, src, m });
+  prevCarDuties(a, p[0], p[1], src);
 }
 // ===== 預防科社區事件：不綁定列管場所的日常議題（多為正面機會），每件 3 日內回覆，逾期自然失效 =====
 // 選項 [代碼, 標題, 說明, fx, 色調]；fx：cost 經費、give 收入、med／pol 媒體／議會、rep 評鑑、

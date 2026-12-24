@@ -26,7 +26,7 @@ const duty = createAppSandbox({ seed: 12 }).run(`(() => {
   civRunProj('joint_ex'); const j = S.duties.filter((d) => d.civ !== a[0].civ);
   o.four = j.length === 4 && new Set(j.map((d) => d.civ)).size === 1;
   o.go = S.units.filter((u) => u.st === 'dgo').length === Math.min(5, idle);
-  const h = callsHTML(), i = h.indexOf('公務案件');
+  dutyDrw = true; const h = callsHTML(), i = h.indexOf('公務案件');
   o.split = i > h.indexOf('進線案件') && (h.slice(i).match(/data-sel/g) || []).length === 2 && callsN() === S.inc.length + (S.mr || []).length;
   // 沒有警備車：時限到了自行取消，不扣評鑑
   for (const u of S.units) if (u.st === 'idle' && (u.code === '警' || u.code === '43')) u.st = 'oos';

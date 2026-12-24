@@ -1,8 +1,17 @@
 // 小組每幀主流程：空氣、受傷、執行任務；氣瓶補給與屋外任務（移動與門控見 tac-squad-move.js）
 'use strict';
 
+/** 破門到一半改做別的事：進度停住 1.5 秒就歸零，否則會一直顯示「破門中」、別組也不會再報破門 */
+function tacBreakIdle(q, dt) {
+  if (!q.frc) return;
+  if (q.frc !== q.frP) q.frI = 0;
+  else if ((q.frI = (q.frI || 0) + dt) > 1.5) q.frc = q.frI = 0;
+  q.frP = q.frc;
+}
+
 // 小組每幀更新：空氣、受傷、移動、任務執行
 function tacSquad(inc, B, q, dt, eff) {
+  tacBreakIdle(q, dt);
   if (tacHazStep(inc, B, q, dt)) return;
   let icpC = 1,
     cmdRep = 0;

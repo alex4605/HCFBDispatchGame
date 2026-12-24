@@ -307,6 +307,7 @@ function tacSideHTML(inc) {
     sh += '<div class="row"><span>消防專用升降機</span><span>' + elSt + '</span></div>';
   }
   sh += tacSysHTML(B);
+  sh += tacByHTML(B);
   sh += tacSdbHTML(B);
   sh += tacTcertHTML(B);
   const chkDoa = !!(B.chk && tacCel(B, B.chk.f, B.chk.c).doa);

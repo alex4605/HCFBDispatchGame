@@ -45,17 +45,18 @@ const TACK = {
   grassfire: { f: [1, 1], lay: 'yard', yard: 'grass', k: [3, 4], b: 0, out: 1, wild: 1, vic: [0, 0] },
   // 山林火警的建物防護：作戰圖上火線逼近民宅時，就地守住聚落（林地邊緣、防禦空間、民宅、道路）
   forest: { f: [1, 1], lay: 'yard', yard: 'wui', k: [3, 4], b: 0, out: 1, wild: 1, wui: 1, vic: [0, 2] },
+  // home：公寓其中一戶，其他樓層住著無關的住戶（tac-bystander.js）
   // 精神急症與 CIT 危機處置（含既有 8 類中高度契合案件＋家暴／親密關係衝突＋校園情緒危機）
-  psych: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  crisis: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  suicall: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  selfharm: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  overdose: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  hypervent: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  psych: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  crisis: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  suicall: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  selfharm: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  overdose: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  hypervent: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
   drunk: { f: [1, 1], lay: 'yard', yard: 'road', k: [3, 3], out: 1, nofire: 1, sc: 'psych', vic: [0, 0] },
   polfake: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
   polesc: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
-  dv: { f: [1, 1], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
+  dv: { f: [3, 5], home: 1, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
   campus: { f: [2, 3], lay: 'corridor', k: [2, 3], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] },
 };
 const TAC_CIT_KINDS = new Set([
@@ -164,11 +165,21 @@ const TAC_VAR = {
   psych: [
     [
       /路口|車道|街頭/,
-      { f: [1, 1], lay: 'yard', yard: 'road', k: [3, 3], out: 1, nofire: 1, sc: 'psych', vic: [0, 0] },
+      { f: [1, 1], home: 0, lay: 'yard', yard: 'road', k: [3, 3], out: 1, nofire: 1, sc: 'psych', vic: [0, 0] },
     ],
-    [/頂樓|欄杆/, { f: [4, 6], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }],
+    [/頂樓|欄杆/, { f: [4, 6], home: 0, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }],
   ],
-  crisis: [[/頂樓|欄杆/, { f: [4, 6], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }]],
+  crisis: [
+    [/頂樓|欄杆/, { f: [4, 6], home: 0, lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }],
+  ],
+  // 考試、口試、朝會中喘起來的學生：現場在教室，不是住家；補習班沒有校護
+  hypervent: [
+    [
+      /校護|監考|模擬考|口試|考試|學生|同學/,
+      { f: [2, 3], home: 0, school: 1, k: [2, 3], kinds: ['clsrm', 'clsrm', 'infirm', 'office'] },
+    ],
+    [/補習班/, { cram: 1, k: [2, 2], kinds: ['clsrm', 'clsrm', 'clsrm', 'office'] }],
+  ],
   campus: [
     [/頂樓/, { f: [3, 4], lay: 'corridor', k: [2, 3], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }],
     [/宿舍/, { f: [2, 3], lay: 'corridor', k: [2, 2], b: 0, nofire: 1, sc: 'psych', vic: [0, 0] }],

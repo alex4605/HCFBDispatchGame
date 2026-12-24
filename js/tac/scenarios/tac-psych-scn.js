@@ -300,6 +300,30 @@ const TAC_PSYCH_SCN = {
       soothe: ['跟著救護人員慢慢吐氣，吸四秒、吐六秒…', '沒事的，我在旁邊陪你，手給我。'],
     },
   },
+  hyperexam: {
+    wpn: ['fists'],
+    bad: 'none',
+    nm: '考試中過度換氣',
+    tag: '考試焦慮・呼吸急促',
+    prof: { vol: 0.78, legal: 0, org: 0.22 },
+    orgId: 'asthma_cardiac',
+    emo: 2,
+    cog: 16,
+    viol: -35,
+    look: {},
+    hi: ['我吸不到氣…手都握不住筆了！', '時間還在跑，我還沒寫完！', '大家都在看我…不要圍著我！'],
+    mid: ['嘴巴旁邊跟手指都麻麻的…', '我昨天只睡三個小時…', '這次考不好就完了…'],
+    lo: ['手比較不麻了，謝謝…', '可以補考嗎？', '我可以先在旁邊坐一下嗎？'],
+    fam: {
+      hostile: ['考試時間不要影響別人！'],
+      agitate: ['不要緊張啦，不過就是一場考試！', '深呼吸就好了，你先把卷子寫完啊！', '你就是太在意分數了！'],
+      soothe: [
+        '考試先不管，跟著救護人員慢慢吐氣。',
+        '我幫你跟老師說了，成績的事之後再處理。',
+        '其他同學先到隔壁教室了，這裡很安靜。',
+      ],
+    },
+  },
   drunk_street: {
     wpn: ['bottle', 'fists'],
     bad: 'attack',
@@ -644,7 +668,7 @@ function tacPsychPickScn(txt, R, incKind) {
   const pick = (a) => a[Math.floor(R() * a.length)];
   if (incKind === 'dv') return 'dv_conflict';
   if (incKind === 'campus') return 'campus_crisis';
-  if (incKind === 'hypervent') return 'hypervent';
+  if (incKind === 'hypervent') return /監考|模擬考|口試|考試/.test(txt) ? 'hyperexam' : 'hypervent';
   if (incKind === 'overdose') return 'overdose';
   if (incKind === 'drunk') return 'drunk_street';
   if (incKind === 'polfake') return 'polfake';

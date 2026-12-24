@@ -454,6 +454,7 @@ function tacBuild(inc, T) {
   }
   hazTacInit(inc, B);
   fiTacInit(inc, B);
+  tacByInit(inc, B, T); // 同棟其他住戶與管理室（tac-bystander.js）
   return B;
 }
 function tacInitRadio(inc, B, T) {

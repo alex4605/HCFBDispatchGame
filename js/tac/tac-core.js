@@ -8,6 +8,13 @@ const tacTxt = (inc) => {
   return Array.isArray(sc) ? sc.slice(0, 2).join(' ') : '';
 };
 /** @param {Incident} inc */
+/** 現場的學生要不要穿制服：國小到高中才穿，大學、研究所與補習班穿便服 @param {any} inc @param {any} T @param {string} t */
+function tacUniform(inc, T, t) {
+  if (!(T.school || inc.k === 'campus' || inc.k === 'schoollab' || inc.k === 'schoolfood' || /校園/.test(T.varN || '')))
+    return 0;
+  const m = inc.lm ? venueOf(inc) : null;
+  return T.cram || /大學|研究|口試|宿舍/.test(t) || (m && m.n.includes('大學')) ? 0 : 1;
+}
 function tacVar(inc) {
   const T = Object.assign({}, TACK[inc.k]),
     t = tacTxt(inc);
@@ -26,6 +33,8 @@ function tacVar(inc) {
   }
   if (inc.tfl) T.f = inc.tfl; // 地標超高層（88 天際大樓、50 層大樓）
   if (mallIs(inc)) mallTac(T);
+  T.uni = tacUniform(inc, T, t);
+  if (inc.train && T.home) Object.assign(T, { f: [1, 1], home: 0 }); // 訓練關卡維持單層場地
   if (inc.pm && inc.pm.secs) T.secs = inc.pm.secs;
   if (inc.train && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].secs) {
     T.secs = TRAIN_LV[inc.train - 1].secs;
@@ -335,6 +344,7 @@ const TAC_RK = {
   infirm: { n: '保健室', fk: 0.75, sr: 0.7 },
   dutyrm: { n: '值班／偵訊室', fk: 0.8, sr: 0.7 },
   cellrm: { n: '留置室', fk: 0.5, sr: 0.6 },
+  guard: { n: '管理室', fk: 0.9, sr: 0.7 },
 };
 // 空間用途：同一格局的各樓層可有不同用途（地下停車場、1F 店面或大廳）；屋頂分區回傳 rfKind
 /** @param {TacticalState} B @param {number} f @param {number} c */

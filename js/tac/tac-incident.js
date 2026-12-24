@@ -53,6 +53,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacVicMove(inc, B, dt);
   pubTacStep(inc, B, dt);
   tacMobCivStep(inc, B, dt);
+  tacByStep(inc, B, dt);
   tacRelayStep(inc, B);
   tacSdbStep(inc, B);
   tacTcertStep(inc, B, dt);

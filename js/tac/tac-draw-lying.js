@@ -51,8 +51,20 @@ function civLie(g, L0, k, o) {
     dot(fx - 0.06, fy, 0.1, 0.07, o.gown || o.cast ? skin : k.mil ? '#14110f' : k.sd % 3 ? '#1c1917' : '#e5e7eb');
   });
   const kj = o.tied ? Math.sin(performance.now() / 75) * o.tied * 0.05 : 0;
+  if (k.skirt && !o.gown && !o.blanket) {
+    // 百褶裙：腰到膝上
+    g.fillStyle = k.un.low;
+    g.beginPath();
+    g.moveTo(-L * 0.12, -L * 0.2);
+    g.lineTo(-L * 0.46, -L * 0.31);
+    g.lineTo(-L * 0.46, L * 0.33);
+    g.lineTo(-L * 0.12, L * 0.21);
+    g.closePath();
+    g.fill();
+    for (const i of [-2, -1, 0, 1, 2]) limb([-0.2, i * 0.07, -0.46, i * 0.11], 0.012, 'rgba(255,255,255,.35)');
+  }
   // 手臂：先畫在身體下面，仰躺時一手放在肚子上
-  const short = !!o.gown || k.cut === 'tee' || k.cut === 'stripe',
+  const short = !!o.gown || CIV_SHORT.has(k.cut),
     sl = short ? skin : top,
     arm = (/** @type {number[]} */ p) => {
       limb(p, short ? 0.12 : 0.15, sl);
@@ -97,6 +109,12 @@ function civLie(g, L0, k, o) {
     for (let i = 0; i < 4; i++) (R(-0.2 + i * 0.17, -0.4, 0.035, 0.8, 'rgba(0,0,0,.28)'), R(-0.3, -0.27 + i * 0.17, 0.8, 0.03, 'rgba(255,255,255,.32)')); // prettier-ignore
   else if (k.cut === 'open' && lie === 'supine') R(-0.26, -0.1, 0.6, 0.2, '#e9e4d8');
   else if (k.cut === 'shirt' && lie === 'supine') R(-0.26, -0.015, 0.68, 0.03, 'rgba(255,255,255,.6)');
+  else if (k.cut === 'unim')
+    (R(0.3, -0.13, 0.1, 0.26, '#cfd8e3'), R(-0.08, -0.03, 0.4, 0.06, k.un.tie), R(0.14, 0.08, 0.1, 0.1, 'rgba(30,41,59,.2)')); // prettier-ignore
+  else if (k.cut === 'unif')
+    (R(0.22, -0.3, 0.2, 0.6, k.un.col), R(0.24, -0.3, 0.025, 0.6, 'rgba(255,255,255,.8)'), dot(0.2, -0.05, 0.05, 0.05, k.un.tie), dot(0.2, 0.05, 0.05, 0.05, k.un.tie)); // prettier-ignore
+  else if (k.cut === 'pe')
+    (R(-0.1, -0.4, 0.4, 0.18, '#f1f5f9'), R(-0.1, 0.22, 0.4, 0.18, '#f1f5f9'), R(0.12, -0.2, 0.05, 0.4, 'rgba(255,255,255,.85)')); // prettier-ignore
   else if (k.cut === 'hood') dot(0.4, 0, 0.14, 0.2, 'rgba(0,0,0,.22)');
   g.restore();
   // 放在身體上面的那隻手

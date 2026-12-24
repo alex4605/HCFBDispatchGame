@@ -12,7 +12,9 @@ function tacPsychInit(inc, B) {
   B.lk.clear();
   B.cd.clear();
   const isTrain7 = inc.train === 7;
-  const prof = tacCitProf(inc.k);
+  const school = inc.k === 'hypervent' && B.T.school;
+  // 學校的過度換氣：校護與導師在場；補習班沒有校護
+  const prof = school && !B.T.cram ? { ...tacCitProf(inc.k), collab: 'school', collabP: 1 } : tacCitProf(inc.k);
   const rawTxt =
     String((inc.pm && inc.pm.sc && inc.pm.sc.join ? inc.pm.sc.join('') : inc.pm && inc.pm.sc) || '') +
     ' ' +
@@ -20,8 +22,9 @@ function tacPsychInit(inc, B) {
   const scn = isTrain7 ? 'psychosis' : tacPsychPickScn(rawTxt, R, inc.k);
   const sm = TAC_PSYCH_SCN[scn] || TAC_PSYCH_SCN.psychosis;
   // 本人來電的自殺危機：人在頂樓（最高樓層）靠窗／欄杆的空間
-  const topCall = scn === 'selfcall' && B.F - (B.bf || 0) > 1;
-  const pf = topCall ? B.F - 1 : B.bf || 0;
+  const topCall = scn === 'selfcall' && B.F - (B.bf || 0) > 1 && !B.T.home;
+  // 住家案件：公寓二樓以上其中一戶（用案件編號決定樓層，不另外抽亂數）
+  const pf = topCall ? B.F - 1 : B.T.home ? B.bf + 1 + Math.floor(hsh(inc.id, 451) * (B.F - B.bf - 1)) : B.bf || 0;
   const winRooms = rooms.filter((n) => n.wins && n.wins.length);
   const entSet = new Set((B.ents || []).map((e) => e.c));
   const nonEntRooms = rooms.filter((n) => !entSet.has(n.c));
@@ -31,6 +34,7 @@ function tacPsychInit(inc, B) {
     prefRooms[Math.min(prefRooms.length - 1, Math.max(0, prefRooms.length > 2 ? 1 : 0))] ||
     N[0];
   const patC = patNode.c;
+  if (B.T.school) tacCel(B, pf, patC).k = scn === 'hyperexam' ? 'clsrm' : 'infirm'; // 考試中在教室，其他由校護帶到保健室
   const pt0 = tacPsychCellPt(B, pf, patC);
 
   // 反鎖房間／浴室偵測（不鎖建築出入口格與室外場）
@@ -77,7 +81,7 @@ function tacPsychInit(inc, B) {
     paceOx: 0,
     paceOy: 0,
     seed: 11 + Math.floor(R() * 80),
-    look: sm.look || {},
+    look: B.T.uni ? { uni: 1 } : sm.look || {},
   };
 
   // 現場家屬／施暴方／關係人
@@ -310,10 +314,11 @@ function tacPsychInitFams(inc, B, at, sm) {
       addFam(i, ty, fc, i === 0 ? -0.25 : 0.25, -0.18, ty === 'soothe' ? '班導師' : famNames[i % 2]);
     }
   } else if (inc.k === 'hypervent') {
+    const who = !B.T.school ? ['伴侶', '母親', '同行友人'] : B.T.cram ? ['補習班老師', '同學', '同學'] : ['導師', '同學', '同學']; // prettier-ignore
     const hCnt = Math.floor(R() * 2) + 1;
     for (let i = 0; i < hCnt; i++) {
       const ty = i === 0 ? (R() < 0.55 ? 'agitate' : 'soothe') : 'soothe';
-      addFam(i, ty, patC, i === 0 ? -0.25 : 0.25, 0.18, ['伴侶', '母親', '同行友人'][i % 3]);
+      addFam(i, ty, patC, i === 0 ? -0.25 : 0.25, 0.18, who[i % 3]);
     }
   } else {
     const fmax = sm.famMax;

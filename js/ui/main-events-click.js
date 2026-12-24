@@ -150,8 +150,13 @@ const UNIT_CLICK = {
   },
   duty(v) {
     const u = findUnit(+v),
-      d = S.duties.find((x) => x.id === sel);
-    if (u && d && !d.unit && !dutySend(d, u)) msg = u.cs + ' 無法抵達勤務地點';
+      d0 = S.duties.find((x) => x.id === sel),
+      d = d0 && dutyMates(d0).find((x) => !x.unit);
+    if (u && d && !dutySend(d, u)) msg = u.cs + ' 無法抵達勤務地點';
+  },
+  dutyall() {
+    const d = S.duties.find((x) => x.id === sel);
+    if (d && !dutySendAll(d)) msg = '目前沒有能抵達的待命車';
   },
 };
 

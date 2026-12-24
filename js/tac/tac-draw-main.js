@@ -264,6 +264,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
     B.out || vf >= B.F ? null : (x, y) => x > G.bx && y > G.by && x < G.bx + G.bw && y < G.by + G.bh,
   );
   const TP = tacDrawVehicles(g, inc, B, G, T);
+  tacDrawByOut(g, B, G, T);
   if (vf >= B.F) tacDrawRoof(g, inc, B, G, L, t, T);
   else tacDrawFloor(g, inc, B, G, L, vf, t, T);
   tacRunoff(g, B, G, vf);
@@ -275,6 +276,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
   tacDrawRopes(g, B, G, vf, T);
+  tacDrawByIn(g, B, G, vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
   skySceneEnd();
   tacQuakeDust(g, B, G, vf);

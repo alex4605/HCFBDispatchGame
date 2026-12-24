@@ -7,6 +7,16 @@ const CIV_HAIR = ['#1f1b18', '#332820', '#4a3527', '#6b4a33', '#141212'];
 const CIV_GRAY = ['#d6d3d1', '#a8a29e', '#e7e5e4'];
 const CIV_TOP = ['#5b8fb9', '#c97a63', '#5f9e86', '#c29a4b', '#8d74a8', '#e5e7eb', '#475569', '#b45d7a', '#3f6f5f', '#d9d2c0', '#7a8b3f', '#9a4a3f']; // prettier-ignore
 const CIV_PANT = ['#334155', '#3f3f46', '#475569', '#2e3440', '#5b5344', '#7c8797'];
+/**
+ * 學校制服：各校的領子與下身顏色；女生水手領配百褶裙，男生白襯衫配領帶與長褲，體育服是撞色短袖
+ * @type {ReadonlyArray<{ col: string, low: string, tie: string, pe: string }>}
+ */
+const CIV_UNI = [
+  { col: '#1f3a68', low: '#22314f', tie: '#c0392b', pe: '#2563a8' },
+  { col: '#7a2331', low: '#5b2a35', tie: '#7a2331', pe: '#a8323e' },
+  { col: '#24594a', low: '#27493f', tie: '#d1a03a', pe: '#2f7d5f' },
+  { col: '#3b3f4a', low: '#3f4654', tie: '#2f6f9f', pe: '#e08a2b' },
+];
 /** 上衣款式：短袖、橫條短袖、帽 T、襯衫、格紋襯衫、敞開的外套 */
 const CIV_CUT = ['tee', 'stripe', 'hood', 'shirt', 'plaid', 'open'];
 /** 女性與男性的髮型（見 civHead） */
@@ -27,6 +37,7 @@ const CIV_VET = { cap: '#1e3a5f', coat: ['#b8a47e', '#5f6b52', '#6b5a48', '#4856
 /**
  * 一位民眾的外觀：由編號決定，同一個人每次都長一樣
  * @param {number} seed @param {any} [o] 可指定 coat、pant、skin、hair、hs、fem、old、teen、kid、mil、vet
+ *   uni 穿制服的學生（1 依編號決定制服或體育服，'pe' 一定是體育服；school 指定學校配色）
  *   （年紀沒指定時：約兩成長者、少數學生，其餘是青壯年與中年；ht 身高、wd 胖瘦的倍率）
  */
 function civLook(seed, o = {}) {
@@ -36,7 +47,7 @@ function civLook(seed, o = {}) {
     mil = CIV_MIL[o.mil],
     vet = !!o.vet && !mil && !o.kid,
     old = vet || !!o.old || (!mil && !o.kid && o.old === undefined && H(11) < 0.2),
-    teen = !mil && !old && !o.kid && (o.teen === undefined ? !o.coat && H(14) < 0.09 : !!o.teen),
+    teen = !mil && !old && !o.kid && (o.uni ? true : o.teen === undefined ? !o.coat && H(14) < 0.09 : !!o.teen),
     fem = o.fem === undefined ? H(12) < (vet ? 0.06 : mil ? 0.15 : 0.5) : !!o.fem,
     mid = !mil && !old && !teen && !o.kid && H(15) < 0.35,
     // 胖瘦：瘦、一般、壯、胖；軍人與學生多半精實
@@ -48,7 +59,11 @@ function civLook(seed, o = {}) {
       ? q(3, ['bun', 'pixie'])
       : 'buzz'
     : o.hs || q(3, old ? (fem ? ['curl', 'bun', 'pixie', 'curl'] : ['bald', 'short', 'balding', 'crop']) : o.kid || teen ? (fem ? ['twin', 'pony', 'bangs', 'braid', 'bob'] : ['short', 'mop', 'crop']) : mid && !fem ? ['short', 'part', 'balding', 'crop'] : fem ? CIV_HS_F : CIV_HS_M); // prettier-ignore
+  const pe = teen && (o.uni === 'pe' || H(18) < 0.25),
+    un = CIV_UNI[(o.school === undefined ? sd : o.school) % CIV_UNI.length];
   return {
+    un,
+    skirt: teen && fem && !pe,
     sd,
     mil,
     vet,
@@ -62,9 +77,9 @@ function civLook(seed, o = {}) {
     tie: q(8, CIV_TIE),
     skin: o.skin || q(0, CIV_SKIN),
     hair: o.hair || (old ? q(1, CIV_GRAY) : !mil && !teen && !o.kid && H(9) < (fem ? 0.3 : 0.1) ? q(10, CIV_DYE) : q(1, CIV_HAIR)), // prettier-ignore
-    coat: mil ? mil.pal[0] : o.coat || (vet ? q(2, CIV_VET.coat) : teen ? q(2, ['#f1f5f9', '#e8eef5', '#dbe7f3']) : q(2, CIV_TOP)), // prettier-ignore
-    pant: mil ? mil.pal[1] : o.pant || (teen ? '#27354f' : q(4, CIV_PANT)),
-    cut: mil ? 'mil' : o.cut || (vet ? q(5, CIV_VET.cut) : teen ? 'uni' : old ? q(5, ['shirt', 'plaid', 'vest', 'open']) : q(5, CIV_CUT)), // prettier-ignore
+    coat: mil ? mil.pal[0] : o.coat || (vet ? q(2, CIV_VET.coat) : teen ? (pe ? un.pe : q(2, ['#f1f5f9', '#e8eef5', '#f3f1ea'])) : q(2, CIV_TOP)), // prettier-ignore
+    pant: mil ? mil.pal[1] : o.pant || (teen ? un.low : q(4, CIV_PANT)),
+    cut: mil ? 'mil' : o.cut || (vet ? q(5, CIV_VET.cut) : teen ? (pe ? 'pe' : fem ? 'unif' : 'unim') : old ? q(5, ['shirt', 'plaid', 'vest', 'open']) : q(5, CIV_CUT)), // prettier-ignore
     glass: !mil && H(13) < (old || mid ? 0.4 : 0.25),
   };
 }
@@ -202,10 +217,22 @@ function civCloth(g, r, k, z = 1) {
         // 襯衫外面套背心
         for (const s of [-1, 1]) R(-0.6, s * 0.92 - 0.2, 1.2, 0.4, '#e7e2d6');
         R(0.2, -0.04, 0.7, 0.08, 'rgba(0,0,0,.3)');
-      } else if (k.cut === 'uni') {
-        // 學生制服：深色領子與胸前學號
-        R(0.1, -0.5, 0.16, 1, '#27354f');
-        R(0.42, 0.28, 0.1, 0.26, '#2563eb');
+      } else if (k.cut === 'unim') {
+        // 男生制服：白襯衫、衣領、領帶、胸前口袋與學號
+        R(0.12, -0.36, 0.14, 0.72, '#cfd8e3');
+        R(0.24, -0.1, 0.62, 0.2, k.un.tie);
+        R(0.36, 0.34, 0.26, 0.3, 'rgba(30,41,59,.18)');
+        R(0.4, -0.62, 0.1, 0.3, k.un.col);
+      } else if (k.cut === 'unif') {
+        // 女生制服：水手領披到背後，兩道白邊，胸前蝴蝶結
+        R(-0.62, -0.62, 0.86, 1.24, k.un.col);
+        R(-0.52, -0.54, 0.07, 1.08, 'rgba(255,255,255,.85)');
+        R(-0.4, -0.54, 0.05, 1.08, 'rgba(255,255,255,.6)');
+      } else if (k.cut === 'pe') {
+        // 體育服：肩線與袖子撞色、胸前橫條與號碼
+        for (const s of [-1, 1]) R(-0.7, s * 0.86 - 0.3, 1.4, 0.6, '#f1f5f9');
+        R(0.3, -0.5, 0.1, 1, 'rgba(255,255,255,.85)');
+        R(-0.5, -0.24, 0.12, 0.48, 'rgba(255,255,255,.75)');
       } else if (k.cut === 'shirt') {
         R(0.2, -0.05, 0.7, 0.1, 'rgba(255,255,255,.55)');
         R(0.3, 0.34, 0.24, 0.3, 'rgba(0,0,0,.16)');
@@ -215,6 +242,18 @@ function civCloth(g, r, k, z = 1) {
     },
     z,
   );
+  if (k.cut === 'unif') {
+    // 蝴蝶結畫在軀幹外緣，頭擋不到
+    g.fillStyle = k.un.tie;
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(r * 0.7, 0);
+      g.lineTo(r * 0.92, s * r * 0.34);
+      g.lineTo(r * 0.56, s * r * 0.3);
+      g.closePath();
+      g.fill();
+    }
+  }
   if (k.cut === 'hood') {
     g.fillStyle = 'rgba(0,0,0,.24)';
     g.beginPath();
@@ -227,6 +266,29 @@ function civCloth(g, r, k, z = 1) {
   g.beginPath();
   g.arc(r * 0.08, 0, r * 0.6, Math.PI * 0.62, Math.PI * 1.38);
   g.stroke();
+}
+
+/** 短袖的款式 */
+const CIV_SHORT = new Set(['tee', 'stripe', 'unim', 'unif', 'pe']);
+
+/** 百褶裙：比肩膀寬一點，走路時擺動 @param {CanvasRenderingContext2D} g @param {number} r @param {any} k @param {number} dx 往前的位移（坐著時蓋住大腿） @param {number} wk */
+function civSkirt(g, r, k, dx, wk) {
+  g.save();
+  g.translate(dx + wk * r * 0.06, 0);
+  g.fillStyle = k.un.low;
+  g.beginPath();
+  g.ellipse(0, 0, r * 1.1, r * 1.42, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.4)';
+  g.lineWidth = Math.max(0.4, r * 0.07);
+  g.beginPath();
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU + 0.2;
+    g.moveTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 1.02);
+    g.lineTo(Math.cos(a) * r * 1.09, Math.sin(a) * r * 1.4);
+  }
+  g.stroke();
+  g.restore();
 }
 
 /** 手臂姿勢：兩手的終點（左、右），單位為 r @param {any} o @param {number} T @param {number} sd @returns {number[]} */
@@ -406,7 +468,8 @@ function tacCivFig(g, r, o) {
     }
   } else tacPFeet(g, r, wk, k.mil ? '#14110f' : k.sd % 3 ? '#1c1917' : '#e5e7eb', null);
   const a = civArms(o, T, k.sd),
-    short = k.cut === 'tee' || k.cut === 'stripe';
+    short = CIV_SHORT.has(k.cut);
+  if (k.skirt) civSkirt(g, r * z, k, cr ? r * 0.3 : 0, wk);
   for (const s of [-1, 1]) {
     if (s > 0 && o.sick === 'sling') continue;
     const x = a[s < 0 ? 0 : 2] * r,
@@ -427,7 +490,9 @@ function tacCivFig(g, r, o) {
   if (o.sick === 'sling') civSick(g, r, 'sling', k);
   // 背包或斜背包（逃命、打架、抱頭時不畫）
   if (!cr && !k.mil && !k.old && !o.arms && !o.run && !o.sick && (k.teen || k.sd % 5 === 2)) {
-    g.fillStyle = k.teen ? '#1e3a5f' : CIV_TOP[(k.sd + 7) % CIV_TOP.length];
+    g.fillStyle = k.teen
+      ? ['#1e3a5f', '#7f1d1d', '#334155', '#166534'][k.sd % 4]
+      : CIV_TOP[(k.sd + 7) % CIV_TOP.length];
     scRR(g, -r * 1.08, -r * 0.5, r * 0.62, r, r * 0.2);
     g.fill();
     g.fillStyle = 'rgba(0,0,0,.25)';

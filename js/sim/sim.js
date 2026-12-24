@@ -351,7 +351,7 @@ function stepUnit(u, dt) {
           });
           if (ni) msg += '；駐點期間現場有人受傷，已成立「' + (ni.nm || KIND[ni.k].n) + '」案件待派';
         }
-        S.duties.splice(S.duties.indexOf(d), 1);
+        dutyDrop(d);
         u.duty = null;
         home(u);
       }
@@ -495,14 +495,12 @@ function stepDuties(dt) {
     }
     if (!TAC.open) d.left -= dt; // 戰術畫面開著時公務時限暫停
     if (d.left <= 0 && d.civ) {
-      msg = '沒有警備車可派，「' + d.n + '」改由義消自行調車';
-      S.duties.splice(i, 1);
-      if (sel === d.id) sel = null;
+      msg = '沒有警備車可派，「' + d.n + '」改由' + (d.pv ? '承辦人自行前往' : '義消自行調車');
+      dutyDrop(d);
     } else if (d.left <= 0) {
       repLose(3, '公務未派遣');
       msg = '公務未派遣：' + d.n + '（評鑑 -3）';
-      S.duties.splice(i, 1);
-      if (sel === d.id) sel = null;
+      dutyDrop(d);
     }
   }
 }

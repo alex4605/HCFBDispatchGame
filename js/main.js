@@ -124,7 +124,7 @@ function ui() {
       if (sb.hidden !== !t) sb.hidden = !t;
     }
   }
-  const b = callsHTML() + relGaugeHTML();
+  const b = callsHTML() + '<div class="callft">' + (dutyDrw ? '' : dutiesHTML()) + relGaugeHTML() + '</div>';
   if (b !== rh) {
     rh = b;
     morph($('calls'), b);
@@ -385,6 +385,16 @@ $('btnHQ').onclick = () => {
   hqFocus();
   if (isMob()) setMobTab('detail');
 };
+for (const [id, k] of [
+  ['btnCity', 'city'],
+  ['btnCouncil', 'council'],
+  ['btnPol', 'polhq'],
+])
+  $(id).onclick = () => {
+    closeMobMenu();
+    hqFocus(k);
+    if (isMob()) setMobTab('detail');
+  };
 $('btnTC').onclick = () => {
   closeMobMenu();
   tcOpen();

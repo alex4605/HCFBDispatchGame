@@ -70,6 +70,8 @@ function incBlockers(i) {
 function callsN() {
   return S.inc.length + (S.mr || []).length;
 }
+/** 進線卡片左側燈柱的顏色：紅火警、藍救護、黃救助、綠公務 @type {Record<string, string>} */
+const CALL_CLS = { 火警: '#ef4444', 救護: '#3b82f6', 救助: '#facc15', 公務: '#22c55e' };
 function callsHTML() {
   const nAll = callsN();
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
@@ -113,8 +115,8 @@ function callsHTML() {
         (pend ? ' pend' : '') +
         '" data-sel="' +
         i.id +
-        '" style="border-left-color:' +
-        col +
+        '" style="--cl:' +
+        (CALL_CLS[d.cls] || '#8b8f98') +
         '">' +
         '<div class="row" style="padding:0"><span class="tag" style="background:' +
         col +
@@ -153,7 +155,7 @@ function callsHTML() {
         (r.sent ? '' : ' pend') +
         '" data-sel="' +
         r.id +
-        '" style="border-left-color:#7f77dd">' +
+        '" style="--cl:#7f77dd">' +
         '<div class="row" style="padding:0"><span class="tag" style="background:#7f77dd;color:#fff">跨縣市支援 · ' +
         r.from +
         '</span>' +
@@ -169,9 +171,27 @@ function callsHTML() {
         r.need.map((g) => (g.c === 'usar' ? 'USAR' : LB[g.c] || g.c) + '×' + g.n).join('、') +
         '</div></div>',
     );
-  return out.join('') + dutiesHTML();
+  return out.join('') + (dutyDrw ? dutiesHTML() : ''); // 收著的抽屜固定在清單底部（main.js）
 }
-/** 公務案件：進線案件下方獨立一區，沒有公務時整區不顯示；分隊例行外出不列（地圖與分隊平面圖看得到），同一場義消活動的車合成一列 */
+const DUTY_DRW_KEY = 'hcfb.dutydrw';
+/** 公務案件抽屜：平時收著，只在清單底部留一列；開關記在這台裝置 */
+let dutyDrw = false;
+try {
+  dutyDrw = localStorage.getItem(DUTY_DRW_KEY) === 'on';
+} catch {}
+function dutyDrwTog() {
+  dutyDrw = !dutyDrw;
+  try {
+    localStorage.setItem(DUTY_DRW_KEY, dutyDrw ? 'on' : 'off');
+  } catch {}
+  dirty();
+  ui();
+}
+document.addEventListener('click', (e) => {
+  const t = /** @type {any} */ (e.target);
+  if (t && t.closest && t.closest('[data-dutydrw]')) dutyDrwTog();
+});
+/** 公務案件：進線案件下方的抽屜，沒有公務時整區不顯示；分隊例行外出不列（地圖與分隊平面圖看得到），同一場義消活動的車合成一列 */
 function dutiesHTML() {
   /** @type {Map<number, any[]>} */
   const by = new Map();
@@ -183,7 +203,20 @@ function dutiesHTML() {
     else by.set(k, [d]);
   }
   if (!by.size) return '';
-  const out = ['<div class="hd chd dhd"><span>公務案件</span><span class="ccnt">' + by.size + '</span></div>'];
+  const wait = [...by.values()].filter((L) => L.some((x) => !x.unit)).length;
+  const out = [
+    '<button class="hd chd dhd' +
+      (dutyDrw ? '' : ' shut') +
+      '" data-dutydrw="1" aria-expanded="' +
+      dutyDrw +
+      '" title="展開或收合公務案件"><span>' +
+      (dutyDrw ? '▾' : '▸') +
+      ' 公務案件</span><span class="ccnt">' +
+      (wait ? '<b class="dwait">待派 ' + wait + '</b> ' : '') +
+      by.size +
+      '</span></button>',
+  ];
+  if (!dutyDrw) return out[0];
   for (const L of by.values()) {
     // 還沒派車的排前面，點下去就能指派
     const d = L.find((x) => !x.unit) || L[0],
@@ -193,9 +226,11 @@ function dutiesHTML() {
         (L.some((x) => x.id === sel) ? ' sel' : '') +
         '" data-sel="' +
         d.id +
-        '" style="border-left-color:var(--pur)">' +
-        '<div class="row" style="padding:0"><span class="tag" style="background:var(--pur)">' +
-        (d.civ ? '義消' : '公務') +
+        '" style="--cl:' +
+        CALL_CLS['公務'] +
+        '">' +
+        '<div class="row" style="padding:0"><span class="tag" style="background:#4ade80;color:#0c1a10">' +
+        (d.pv ? '宣導' : d.civ ? '義消' : '公務') +
         ' · ' +
         d.n +
         '</span>' +

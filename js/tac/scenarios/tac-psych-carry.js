@@ -57,7 +57,7 @@ function tacPsychPatAt(G, B, vf) {
 /**
  * 擔架上的當事人：頭在後、腳在前。tie 為約束進度 0～1（胸、骨盆、大腿、小腿的寬帶與四肢軟式約束帶依序繫上），未約束為 0
  * @param {CanvasRenderingContext2D} g @param {number} L @param {number} ang
- * @param {{ tie: number, kick?: number, belt?: boolean, coat?: string, seed: number, T: number, mask?: boolean, wrap?: boolean }} o
+ * @param {{ tie: number, kick?: number, belt?: boolean, coat?: string, uni?: any, seed: number, T: number, mask?: boolean, wrap?: boolean }} o
  */
 function tacPsychStretcher(g, x, y, L, ang, o) {
   const R = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ c) => { g.fillStyle = c; g.fillRect(L * px, L * py, L * w, L * h); }; // prettier-ignore
@@ -77,7 +77,7 @@ function tacPsychStretcher(g, x, y, L, ang, o) {
   scRR(g, -L * 1.03, -L * 0.45, L * 2.06, L * 0.9, L * 0.1);
   g.fill();
   R(0.42, -0.34, 0.54, 0.68, '#ffffff');
-  const k = civLook(o.seed, { coat: o.coat }),
+  const k = civLook(o.seed, o.uni ? { uni: o.uni } : { coat: o.coat }),
     kick = o.kick || 0;
   civLie(g, L, k, {
     br: Math.sin(o.T * (o.tie ? 3.2 : 1.8) + o.seed) * 0.012,
@@ -138,12 +138,20 @@ function tacPsychDrawStretcher(g, G, B, P, at, T) {
   const pat = P.pat,
     seed = pat.seed || 13,
     coat = (pat.look && pat.look.coat) || '#7c3aed',
+    uni = pat.look && pat.look.uni,
     L = tacPsychL(G);
   const tq = at.esc ? null : tacPsychTying(B);
   if (tq) {
     // 約束中：先扶上擔架，掙扎程度看情緒，越到後面越平穩
     const tie = Math.max(0.05, Math.min(1, tq.wk / (tq.psychNeed || 6.5)));
-    tacPsychStretcher(g, at.x, at.y, L, 0, { tie, kick: (1 - tie * 0.7) * (P.emo > 45 ? 1 : 0.35), coat, seed, T });
+    tacPsychStretcher(g, at.x, at.y, L, 0, {
+      tie,
+      kick: (1 - tie * 0.7) * (P.emo > 45 ? 1 : 0.35),
+      coat,
+      uni,
+      seed,
+      T,
+    });
     return true;
   }
   if (at.esc ? at.esc.escort : pat.state !== 'restrained') return false;
@@ -154,6 +162,7 @@ function tacPsychDrawStretcher(g, G, B, P, at, T) {
     mask: !!P.unresponsive,
     wrap: !!P.bleedCtl,
     coat,
+    uni,
     seed,
     T,
   });
