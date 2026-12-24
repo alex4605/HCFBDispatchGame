@@ -238,3 +238,19 @@ const back = createAppSandbox({ seed: 6 }).run(`(() => {
   return o;
 })()`);
 check('153. 隊員受傷或殉職後，不論現場遠近，車輛歸隊都會報停', Object.values(back).every(Boolean), back);
+
+const tcs = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {}, q = SCHOOL.cells[0], c = 60;
+  let still = 0;
+  const f0 = tcLotStill; tcLotStill = (...a) => { still++; return f0(...a); };
+  const near = () => schoolLive(c, q[0] - 3, q[0] + 3, q[1] - 3, q[1] + 3);
+  schoolLive(c, q[0] + 20, q[0] + 30, q[1] + 20, q[1] + 30);
+  o.away = still === 0; // 園區不在畫面內就不畫
+  near(); near(); const n = still; near(); near();
+  o.reuse = n === 2 && still === n; // 倍率沒變就沿用存好的圖
+  S.crashLog = [{ severe: 1, cs: '測試11', code: '11' }];
+  near(); near(); near();
+  o.wreck = still === n + 2; // 多了事故車要重畫
+  return o;
+})()`);
+check('154. 訓練中心不在畫面內不畫，停車場沒有變化時沿用同一張圖', Object.values(tcs).every(Boolean), tcs);

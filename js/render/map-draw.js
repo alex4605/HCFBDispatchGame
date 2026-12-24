@@ -107,7 +107,7 @@ function draw() {
   const far = mapLod(c) === 0;
   // 消防學校（楠林）與緊鄰之警訓中心（依實際佔地格數繪製，隨縮放等比例縮放）
   if (SCHOOL) {
-    schoolLive(c);
+    schoolLive(c, x0, x1, y0, y1);
     if (far) box(SCHOOL.x0, SCHOOL.y0, SCHOOL.w || 2, SCHOOL.h || 2, '#6a4fb0', '校');
     if (sel === SCHOOL_ID) selBox(SCHOOL, '#fff');
   }
