@@ -499,6 +499,8 @@
   "js/tac/tac-task-progress.js",
   "js/tac/tac-draw-hud.js",
   "js/tac/tac-draw-squads.js",
+  "js/tac/tac-draw-squad-crew.js",
+  "js/tac/tac-draw-squad-marks.js",
   "js/tac/tac-draw-side.js",
   "js/tac/tac-chatter-lines.js",
   "js/tac/tac-chatter.js",

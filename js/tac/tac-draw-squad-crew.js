@@ -1,0 +1,205 @@
+// 戰術小組的人員：移動平滑、消防機器人、救生艇、隊員站位與動作、搜救犬（由 tac-draw-squads.js 呼叫）
+'use strict';
+
+/** 顯示位置平滑追隨目標位置（換位、換樓層時不瞬移），朝向依實際移動方向平滑轉動 */
+function tacSquadGlide(q, p0, t, fdt) {
+  let v = TAC.vis[q.u];
+  if (!v || v.vf !== TAC.vf || Math.hypot(p0[0] - v.x, p0[1] - v.y) > t * (q.task === 'decon' ? 10 : 3))
+    v = TAC.vis[q.u] = { x: p0[0], y: p0[1], a: -Math.PI / 2, sp: 0, vf: TAC.vf };
+  const kk = 1 - Math.exp(-fdt * (TAC.spd >= 1 ? 14 : 9)),
+    nx = v.x + (p0[0] - v.x) * kk,
+    ny = v.y + (p0[1] - v.y) * kk,
+    sp = fdt > 0 ? Math.hypot(nx - v.x, ny - v.y) / fdt : 0;
+  if (sp > 6) {
+    const ta = Math.atan2(ny - v.y, nx - v.x);
+    let da = ta - v.a;
+    while (da > Math.PI) da -= TAU;
+    while (da < -Math.PI) da += TAU;
+    v.a += da * Math.min(1, fdt * 10);
+  }
+  v.x = nx;
+  v.y = ny;
+  v.sp = v.sp + (sp - v.sp) * Math.min(1, fdt * 8);
+  return v;
+}
+/** 消防機器人 */
+function tacSquadRobot(X, Q) {
+  const { g, fr } = X;
+  const { p, a } = Q;
+
+  g.save();
+  g.translate(p[0], p[1]);
+  g.rotate(a);
+  g.fillStyle = '#6b7f96';
+  scRR(g, -fr * 1.6, -fr * 1.1, fr * 3.2, fr * 2.2, 2);
+  g.fill();
+  g.fillStyle = '#222';
+  g.fillRect(-fr * 1.6, -fr * 1.4, fr * 3.2, fr * 0.4);
+  g.fillRect(-fr * 1.6, fr * 1, fr * 3.2, fr * 0.4);
+  g.fillStyle = '#c9d3e0';
+  g.fillRect(fr * 0.8, -fr * 0.25, fr * 1.4, fr * 0.5);
+  g.restore();
+}
+/** 救生艇 */
+function tacSquadBoat(X, Q) {
+  const { g, fr } = X;
+  const { q, p, a } = Q;
+
+  g.save();
+  g.translate(p[0], p[1]);
+  g.rotate(a);
+  g.fillStyle = 'rgba(186,230,253,.35)';
+  g.beginPath();
+  g.ellipse(-fr * 2.2, 0, fr * 1.4, fr * 0.8, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = '#ea580c';
+  scRR(g, -fr * 2.4, -fr * 1.3, fr * 4.8, fr * 2.6, fr * 1.2);
+  g.fill();
+  g.strokeStyle = '#fef3c7';
+  g.lineWidth = 1;
+  g.stroke();
+  g.fillStyle = '#1e293b';
+  scRR(g, -fr * 1.4, -fr * 0.7, fr * 2.6, fr * 1.4, fr * 0.4);
+  g.fill();
+  if (q.bCarry && q.bCarry.length) {
+    g.fillStyle = '#fde047';
+    g.beginPath();
+    g.arc(fr * 0.4, 0, fr * 0.55, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+/** 每位隊員：停車整裝、行進縱隊、作業動作與頭燈 */
+function tacSquadCrew(X, Q) {
+  const { g, inc, B, G, vf, T, fr, hiRisk, armKind, gsD } = X;
+  const { q, p, a, moving, qun, n } = Q;
+  const pr0 = tacTaskProg(inc, B, q),
+    gear = tacGearing(B, q),
+    isEms = q.ty === 'ems' || q.ty === 'med',
+    isTc = !!q.tcert,
+    role = isTc ? 'tcert' : q.ty === 'resc' ? 'rescue' : isEms ? 'ems' : 'fire',
+    hazLv = isTc || q.sdb ? '' : q.ppe || '',
+    lampBox = q.f >= 0 && !B.out && q.f < B.F && !q.mil ? tacRoomAt(B, G, p) : null,
+    lampX = lampBox && tacCel(B, vf, lampBox[4]),
+    lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
+  for (let i = 0; i < n; i++) {
+    // 救護分工：ALS 組由第一員（高級救護技術員）背心電監視器；鳳凰義消協勤時最後一員是義消，攜鏟式擔架
+    const emsR = q.ty !== 'ems' ? '' : q.volEms && i === n - 1 ? 'vol' : (q.als || q.volEms) && i === 0 ? 'als' : '';
+    // 停車整裝：消防／救助隊員在車側背氣瓶、戴面罩；救護人員剛下車即穿救護背心取救護包
+    const gm = gear ? tacGearMember(B, q, i, n, fr, T) : null;
+    if (gm && gm.hide) continue;
+    if (gm) {
+      if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a);
+      tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
+        scba: !isEms && !isTc && !q.sdb && gm.scba,
+        role,
+        lead: i === 0 && !isEms && !isTc,
+        rookie: !!q.rookie,
+        hiRisk,
+        armor: armKind,
+        stab: !!(gsD && gsD.ems.stabVest),
+        kit:
+          !isEms || gm.pose === 'hands'
+            ? undefined
+            : gm.kit !== undefined
+              ? gm.kit
+              : emsR === 'vol'
+                ? 4
+                : emsR === 'als'
+                  ? 1
+                  : i % 4,
+        emsR,
+        act: gm.act,
+        pose: gm.pose,
+        t: T + i * 0.37 + qun * 0.11,
+        haz: hazLv,
+      });
+      continue;
+    }
+    // 行進時成縱隊、步伐擺動；靜止時散開成小圈
+    const gait = moving ? Math.sin(T * 11 + i * 1.7) : 0,
+      sp2 = moving ? 1.9 : 1.5,
+      lat = moving ? ((i % 2) - 0.5) * fr * 1.1 : Math.sin(i * 2.1 + qun) * fr * 1.3;
+    // 精神急症約束與擔架搬運：成員各有固定站位
+    const pc = B.psych ? tacPsychCrewAt(G, B, q, i, p, a, fr, gait) : null;
+    const ox = pc
+        ? pc.x - p[0]
+        : Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,
+      oy = pc
+        ? pc.y - p[1]
+        : Math.sin(a) * (-i * fr * sp2) + Math.sin(a + Math.PI / 2) * lat + Math.sin(a) * gait * fr * 0.15;
+    let act =
+      q.down || q.carry || q.psychCarry
+        ? ''
+        : tacSqAct(pr0, i, moving) ||
+          (!moving && i === 0 && (q.task === 'idle' || q.task === 'station') ? 'radio' : '');
+    // 全組個人型熱顯像儀：每個人都在掃，不必一人看一人回報
+    if (act === 'radio' && i % 2 && !q.mil && q.vcfg && q.vcfg.ticLv >= 3 && tacSqAct(pr0, 0, moving) === 'search')
+      act = 'search';
+    if (q.mil) {
+      g.save();
+      g.translate(p[0] + ox, p[1] + oy);
+      g.rotate(q.down ? a + Math.PI / 2 : a + gait * 0.18);
+      tacRtfOfficer(g, q.milTier || 'infantry', fr, {
+        step: gait,
+        gun: null,
+        hands: !!(q.carry || q.task === 'search' || q.task === 'clear'),
+        lead: i === 0,
+        radio: act === 'radio' ? T : 0,
+        cbrn: tacMilMask(B, q),
+      });
+      g.restore();
+      continue;
+    }
+    const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc ? 0.08 : 0.18),
+      scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
+    if (lampBox) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
+    tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
+      scba,
+      step: gait,
+      role,
+      lead: i === 0 && !isEms && !isTc,
+      rookie: !!q.rookie,
+      hiRisk,
+      armor: armKind,
+      stab: !!(gsD && gsD.ems.stabVest),
+      kit: !isEms ? undefined : emsR === 'vol' ? 4 : emsR === 'als' ? 1 : i % 4,
+      emsR,
+      act,
+      gl: act ? tacGearLv(B, q, act, pr0) : undefined,
+      t: T + i * 0.37 + qun * 0.11,
+      pose:
+        q.carry || q.psychCarry
+          ? 'carry'
+          : !moving && (q.task === 'deesc' || q.task === 'assess' || q.task === 'restrain')
+            ? q.task
+            : '',
+      haz: hazLv,
+      down: !!q.down,
+    });
+    if (lampBox) skyLampDot(g, p[0] + ox, p[1] + oy, ma, fr, lampK);
+    if (scba && q.vcfg && q.vcfg.scbaLed) tacAirLed(g, p[0] + ox, p[1] + oy, ma, fr, q.air, T);
+  }
+  if (tacK9SarOn(B, q)) tacSquadDog(X, Q, pr0);
+}
+/** 特搜搜救犬：瓦礫／倒塌／山搜現場隨領犬員，生命探測時鬆繩嗅聞、鎖定氣味趴下吠叫 */
+function tacSquadDog(X, Q, pr0) {
+  const { g, B, T, fr } = X;
+  const { q, p, a, moving, qun, tgt } = Q;
+  const srch = q.task === 'locate' || (!!B.sar && q.task === 'search');
+  const d = tacK9SarPos(p, a, srch ? tgt : null, fr, T, srch ? (pr0 ? pr0.p || 0 : 0) : null, moving, qun);
+  if (!d.off)
+    tacK9Leash(
+      g,
+      p[0] + Math.cos(a - Math.PI / 2) * fr * 0.6,
+      p[1] + Math.sin(a - Math.PI / 2) * fr * 0.6,
+      d.x,
+      d.y,
+      fr,
+    );
+  g.save();
+  g.translate(d.x, d.y);
+  g.rotate(d.a);
+  tacK9Dog(g, fr, { kind: 'sar', pose: d.pose, step: d.step || 0, t: T + qun, bark: d.bark });
+  g.restore();
+}

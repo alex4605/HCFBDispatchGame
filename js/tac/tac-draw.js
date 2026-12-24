@@ -76,9 +76,9 @@ const FAR_CACHE = { cv: /** @type {HTMLCanvasElement|null} */ (null), key: '', l
 function tacFarCached(g, G, B, T) {
   const cv = g.canvas,
     wet = TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面');
-  if (wet || !cv || !g.getTransform) return tacFarTiles(g, G, B, T);
-  const m = g.getTransform(),
-    C = FAR_CACHE,
+  const m = wet || !cv ? null : g.getTransform();
+  if (!m) return tacFarTiles(g, G, B, T);
+  const C = FAR_CACHE,
     v = TAC.vr,
     key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h]
       .concat(TAC_SIDES.map((s) => (B.sd[s].road ? 'r' : B.sd[s].nm) + G.far[s].join()))
