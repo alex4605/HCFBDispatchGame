@@ -4,7 +4,7 @@
 'use strict';
 
 /**
- * v：目前頁面（main 主選單、new 選模式、slot 選存檔格、load 讀取、ach 成就）；live：有進行中的局可以返回；
+ * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、slot 選存檔格、load 讀取、ach 成就）；live：有進行中的局可以返回；
  * mode：選好的模式，等選存檔格
  * @type {{ on: boolean, v: string, live: boolean, mode: string }}
  */
@@ -21,6 +21,13 @@ const TITLE_MODES = {
     n: '續任局長',
     d: '你曾是港都市消防局的高階主管，調到外地幾年後，被市長找回來接任。沒有引導，直接上工。',
     li: ['沒有新手引導', '科室全部開放'],
+    money: ECON.startMoney,
+  },
+  rescue: {
+    n: '臨危受命',
+    tag: '高難度',
+    d: '另一個港都：局長從缺多年，車沒換、人沒補，直到一場大火。市政府請你來把這個局救回來。把分隊一個一個重建起來。建議先玩過一輪。',
+    li: ['沒有新手引導', '全是老車', '派遣系統老舊', '各方信任低'],
     money: ECON.startMoney,
   },
 };
@@ -119,10 +126,14 @@ function titleNewHTML() {
       k +
       '"><b>' +
       M.n +
+      (M.tag ? ' <i>' + M.tag + '</i>' : '') +
       '</b><span>' +
       M.d +
       '</span><small>' +
-      M.li.concat('起始經費 ' + fmtMoney(M.money)).join('　') +
+      M.li
+        .concat('起始經費 ' + fmtMoney(M.money))
+        .map((x) => '<em>' + x + '</em>')
+        .join('') +
       '</small></button>';
   }
   return h + titleLoseHTML();
@@ -132,6 +143,14 @@ const titleLoseHTML = () =>
   TITLE.live
     ? '<p class="tt-n">目前這局只會保留到上次存檔。想留住今天的進度，先返回遊戲，到局本部秘書室存檔。</p>'
     : '';
+/** 臨危受命的開場 */
+function titleIntroHTML() {
+  return (
+    '<button class="tt-back" data-tt="new">‹ 返回</button><h2>臨危受命</h2><div class="tt-story">' +
+    RESCUE_INTRO.map((p) => '<h3>' + p[0] + '</h3><p>' + p[1] + '</p>').join('') +
+    '</div><button class="tt-b on" data-tt="take:rescue"><b>收下鑰匙</b></button>'
+  );
+}
 /** @param {boolean} over 開新局要覆寫哪一格 */
 function titleSlotsHTML(over) {
   let h =
@@ -168,13 +187,21 @@ function titleRender() {
     '<div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>勤務指揮中心</p></div><div class="tt-c">' +
     (v === 'new'
       ? titleNewHTML()
-      : v === 'slot'
-        ? titleSlotsHTML(true)
-        : v === 'load'
-          ? titleSlotsHTML(false)
-          : v === 'ach'
-            ? titleBack + '<h2>成就 <small>' + achGot() + ' / ' + ACH_ALL.length + '</small></h2>' + achHTML(TITLE.live)
-            : titleMainHTML()) +
+      : v === 'intro'
+        ? titleIntroHTML()
+        : v === 'slot'
+          ? titleSlotsHTML(true)
+          : v === 'load'
+            ? titleSlotsHTML(false)
+            : v === 'ach'
+              ? titleBack +
+                '<h2>成就 <small>' +
+                achGot() +
+                ' / ' +
+                ACH_ALL.length +
+                '</small></h2>' +
+                achHTML(TITLE.live)
+              : titleMainHTML()) +
     '</div></div>';
 }
 
@@ -203,7 +230,7 @@ function titleClose() {
   ui();
 }
 
-/** 開新局 @param {string} mode new 新任、cont 續任 @param {number} slot 自動存檔寫入哪一格 */
+/** 開新局 @param {string} mode new 新任、cont 續任、rescue 臨危受命 @param {number} slot 自動存檔寫入哪一格 */
 function titleStart(mode, slot) {
   // 剛載入、還沒動過的那一局直接用（保留網址指定的種子），其餘重建城市
   if (S.t > 0 || S.over || TRAIN.inc) {
@@ -213,11 +240,12 @@ function titleStart(mode, slot) {
   const M = TITLE_MODES[mode] || TITLE_MODES.new;
   S.mode = mode;
   S.money = M.money;
-  S.stageAll = mode === 'cont' ? 1 : 0;
+  S.stageAll = mode === 'new' ? 0 : 1;
   saveSetSlot(slot);
   msg = '';
-  if (mode === 'cont') guideStop();
-  else guideRestart();
+  if (mode === 'rescue') rescueStart();
+  if (mode === 'new') guideRestart();
+  else guideStop();
   titleClose();
 }
 /** 選好模式：有空的存檔格就用它，不會蓋掉別的進度；全滿才問 @param {string} mode */
@@ -232,13 +260,15 @@ function titlePick(mode) {
 function titleAct(key) {
   const [k, a] = key.split(':');
   if (k === 'back') titleClose();
-  else if (k === 'start') titlePick(a);
+  else if (k === 'start' && a !== 'rescue') titlePick(a);
+  else if (k === 'take') titlePick(a);
   else if (k === 'slot') titleStart(TITLE.mode, +a);
   else if (k === 'go') {
     const v = saveRead(+a);
     if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();
   } else {
-    TITLE.v = k;
+    // 臨危受命先看開場，按「收下鑰匙」才開局
+    TITLE.v = k === 'start' ? 'intro' : k;
     titleRender();
     // 換頁後原本的按鈕不見了：把焦點接到新頁的第一個選項，鍵盤可以接著操作
     const f = /** @type {HTMLElement | null} */ (document.querySelector('.tt-c .tt-m, .tt-c .tt-b, .tt-c button'));

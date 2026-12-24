@@ -302,7 +302,7 @@ function garageUnitSummary(x) {
     b = x.cfg.body,
     st = x.vstats || {},
     sum = [];
-  if (!cls.noChassis && b.chassis > 1) sum.push('Lv.' + b.chassis);
+  if (!cls.noChassis && b.chassis !== 1) sum.push('Lv.' + b.chassis);
   if (b.pump === 'elec_ctrl') sum.push('穩壓');
   if (b.foam === 'cafs' || b.foam57 === 'cafs_hi' || b.robonoz === 'cafs') sum.push('CAFS');
   else if (b.foam === 'foam') sum.push('泡沫');

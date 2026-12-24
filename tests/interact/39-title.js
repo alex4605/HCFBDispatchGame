@@ -70,24 +70,21 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   o.fail = !achCnt('rosc');
   achCase(inc, 1, null);
   // 只有自己進過戰術畫面的才算
-  const rep = { grade: 'S', ev: [{ ty: 'mayday' }] };
+  const rep = { grade: 'S', ev: [] };
   const f = (tac) => achCase({ id: 2, k: 'mfire', pm: {}, tac }, 1, rep);
   f({}); o.ai = !achCnt('tac');
-  f({ played: 1, lodd: 1 }); o.lodd = achCnt('tac') === 1 && achCnt('tacS') === 1 && !achCnt('mayday');
-  f({ played: 1 }); o.may = achCnt('mayday') === 1;
+  f({ played: 1 }); o.tac = achCnt('tac') === 1;
   S.solved = 120;
   const got = achCheck().map((x) => x.id);
-  o.got = ['first', 'c100', 'rosc', 'tac1', 'tacs', 'mayday'].every((k) => got.includes(k));
+  o.got = got.join() === 'first,rosc,tac1';
   o.once = !achCheck().length;
   o.store = !!JSON.parse(localStorage.getItem('hcfb.ach')).d.rosc && !('ach' in S);
-  // 連續 7 天沒有逾時
-  S.day = 10;
-  const row = (d, x) => ({ day: d, ok: 5, fail: 0, ...x });
-  statsEnsure().days = [10, 9, 8, 7, 6, 5, 4, 3].map((d) => row(d));
-  o.w7 = achCleanDays() === 7;
-  statsEnsure().days[3].fail = 1;
-  o.w2 = achCleanDays() === 2;
-  o.html = achHTML(true).includes('120 / 500') && !achHTML(false).includes('120 / 500');
+  // 定海安民：做滿兩任並續聘才算
+  const T = termEnsure(), t2 = ACH_ALL.find((x) => x.id === 'term2');
+  const at = (n) => { T.n = n; return t2.v() >= achMax(t2); };
+  o.term = !at(1) && !at(2) && at(3);
+  T.n = 2; ACH.c.rosc = 3; delete ACH.d.rosc10;
+  o.html = achHTML(true).includes('3 / 10') && !achHTML(false).includes('3 / 10') && achHTML(false).includes('定海神針');
   return o;
 })()`);
 check(
@@ -125,4 +122,237 @@ check(
   '125. 續任模式的背景差分：局長是被找回來的老主管，主秘、來信、作戰規則與結局換說法；新任與舊存檔不變',
   Object.values(bk).every((v) => v === true),
   bk,
+);
+
+const rs = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, own = () => S.units.filter((u) => vehCanOld(u.code) && fleetCounted(u));
+  o.norm = !S.units.some(vehOld) && tacVehLv(S.units.find((x) => x.code === '16')) === 1;
+  titleStart('cont', 1);
+  o.cont = !S.units.some(vehOld) && !S.cc.old;
+  S.t = 1;
+  titleStart('rescue', 2);
+  o.old = own().length > 80 && own().every((u) => vehOld(u) && tacVehLv(u) === 0 && u.vstats.speedMult < 1 && u.vstats.airMult < 1);
+  o.other = S.units.filter((u) => !vehCanOld(u.code)).every((u) => !vehOld(u));
+  o.start = pubGet() === 35 && S.hz.rel.pol === 35 && S.hz.rel.med === 30 && S.hr.morale === 50 && S.money === ECON.startMoney && stageAllOn() && !GUIDE.on;
+  o.seat = Math.round(ccJobT()) === 24;
+  // 專款：老車保養不因車況變貴、大修免費；換成新車後照一般計價
+  const u = own().find((x) => x.code === '11'), m = fleetCommonMap();
+  u.cond = 90; const hi = fleetMaintOf(u, m); u.cond = 30;
+  o.fund = fleetMaintOf(u, m) <= hi * 1.2 && fleetOvhInfo(u).cost === 0 && fleetBreakP(u) === 0;
+  // 存讀檔：老車、模式與派遣系統都還在
+  const snap = saveSnapshot();
+  reset(); saveApply(snap);
+  o.load = S.mode === 'rescue' && S.cc.old === 1 && own().every(vehOld);
+  // 汰換新車、升級底盤都會變成一般車；升級要花錢；範本不會存成老車
+  const v = own().find((x) => x.code === '11');
+  const up = vehCloneCfg(v.cfg); up.body.chassis = 1;
+  o.up = vehDiffCost('11', v.cfg, up) > 0 && vehTotalValue(v) > 0;
+  S.money = 99999; fleetAct('replace', v.id);
+  o.replace = !vehOld(v) && v.vstats.chassisLv === 1;
+  vehSetTemplate('16', own().find((x) => x.code === '16').cfg);
+  o.tpl = vehGetTemplate('16').body.chassis === 1;
+  // 發不動：一定有別的同型車遞補出勤；全市只剩這一輛時原車晚一點出門
+  spawn({ k: 'mfire' }); const I = S.inc[S.inc.length - 1];
+  const keep = rng;
+  rng = () => 0; // 一定發不動
+  const a = nearest(I, ['11']);
+  const ok = send(I, a);
+  const b = S.units.find((x) => x.inc === I.id);
+  o.sub = ok && a.st === 'oos' && b && b !== a && b.code === '11' && sentAs(I, a) === b;
+  const c = S.units.find((x) => x.code === '11' && x.st === 'idle' && x !== a && x !== b && vehOld(x) && fleetCanRun(x) && etaTo(x, I) !== null);
+  for (const x of S.units) if (x.code === '11' && x !== c && x.st === 'idle') x.st = 'oos';
+  o.retry = send(I, c) && c.inc === I.id && c.turn >= OLD_RETRY_T;
+  rng = keep;
+  // 這個世界沒有老局長
+  const T = [];
+  S.stageAll = 1;
+  for (let d = 1; d <= 60; d++) {
+    S.day = d; S.t = d * 360 - 300;
+    T.push(secLoreOfDay(d), secLegacySay(), mailHeader(), ...mailLetters().map((x) => x.from + x.subj + x.body));
+    for (let s = 0; s < 8; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) T.push(n.text); if (p) T.push(p.text); }
+  }
+  T.push(...secEpilogueLines(), hqCCIntro(S.cc), roeLoreNote('std'), roeLoreNote('x'), roeLoreQuote('x'), SEC_TIPS.join('|'));
+  const bad = T.filter((x) => /老局長|延誤案|undefined/.test(x));
+  o.world = !bad.length || bad.slice(0, 3);
+  o.tale = T.some((x) => x.includes('凱歌路')) && secLoreOfDay(1).includes('鑰匙');
+  return o;
+})()`);
+check(
+  '126. 臨危受命：主力車全是老車、信任低、派遣佔席加倍；發不動一定有遞補；保養由專款負擔；沒有老局長的痕跡',
+  Object.values(rs).every((v) => v === true),
+  rs,
+);
+
+const rb = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, own = (si) => S.units.filter((u) => u.si === si && vehCanOld(u.code) && fleetCounted(u));
+  // 其他模式完全沒有重建
+  titleStart('cont', 1);
+  o.off = rbState(2) === '' && rbMgmtHTML() === '' && rbStnHTML(2) === '' && rbProg() === 1 && rbPubTop() === 100 && rbMorDown() === 0 && !termEnsure().y.goals.some((k) => k.startsWith('rb'));
+  S.t = 1;
+  titleStart('rescue', 2);
+  o.goals = termEnsure().y.goals.join() === 'rbcc,rbstn,rbcity' && termGoalState().every((g) => !g.ok);
+  // 額度：開局 4 個、每 3 天 1 個，撥到 17 個為止
+  o.credit = rbLeft() === 4 && rbEarned(3) === 4 && rbEarned(4) === 5 && rbEarned(40) === 17 && rbEarned(39) === 16 && rbEarned(200) === 17;
+  o.html = (rbMgmtHTML().match(/data-rebuild=/g) || []).length === 17 && rbStnHTML(2).includes('data-rebuild="2"') && hqPending().mgmt === 1;
+  // 開工：同車種留一輛、大約一半停下來；出勤中的車不會被抓回來
+  const away = own(2).find((u) => u.code === '11');
+  away.st = 'work';
+  HQ_CLICK.rebuild('2');
+  const held = own(2).filter(rbHeld).length;
+  o.half = held >= 4 && held <= own(2).length / 2 + 1 && away.st === 'work' && rbState(2) === 'on' && rbLeft() === 3;
+  o.codes = ['11', '91'].every((c) => own(2).some((u) => u.code === c && !rbHeld(u)));
+  o.again = !!rbStart(2) && rbLeft() === 3;
+  rbStart(RB_CC); rbStart(3); rbStart(4);
+  o.none = rbLeft() === 0 && rbStart(5).includes('第 4 天') && rbState(5) === 'old';
+  // 施工中的車不會自己復歸，也不能拿去大修
+  const h = own(2).find(rbHeld);
+  for (let i = 0; i < 100; i++) stepUnit(h, 1);
+  o.hold = rbHeld(h) && !fleetAct('ovh', h.id) && rbHeld(h) && !oosCanReturn(h);
+  // 存讀檔：施工中的分隊接著施工
+  const snap = saveSnapshot();
+  reset(); saveApply(snap);
+  rbStep();
+  o.load = rbState(2) === 'on' && own(2).some(rbHeld) && rbLeft() === 0;
+  // 第二天：第一批換好、輪第二批；還在外面的車返隊才換
+  const first = own(2).filter(rbHeld), out = own(2).find((u) => !rbHeld(u));
+  S.day = 2; rbDaily(); rbStep();
+  o.swap = first.every((u) => !vehOld(u) && u.st === 'idle' && u.cond === 100) && own(2).some((u) => vehOld(u) && rbHeld(u));
+  const go = own(2).find((u) => vehOld(u));
+  go.st = 'back';
+  S.day = 3; const p0 = pubGet(), l0 = S.hz.rel.pol; rbDaily(); rbStep();
+  o.late = rbState(2) === 'done' && vehOld(go) && go.st === 'back';
+  go.st = 'idle'; rbStep();
+  o.done = own(2).every((u) => !vehOld(u) && !rbHeld(u)) && !S.cc.old && Math.round(ccJobT()) === 12 && rbDoneN() === 4 && rbStnN() === 3 && pubGet() > p0 && S.hz.rel.pol > l0;
+  o.city = termGoalState().find((g) => g.k === 'rbcity').ok && termGoalState().find((g) => g.k === 'rbcc').ok;
+  // 重建進度決定民意與士氣能回到多高
+  const lo = rbPubTop(), mo = rbMorDown();
+  for (let si = 0; si < NST0; si++) rbEnsure().done[si] = 3;
+  o.trust = lo < 60 && mo > 8 && rbPubTop() === 100 && rbMorDown() === 0 && rbLeft() === 0;
+  o.hist = termGoalState().find((g) => g.k === 'rbstn').v === 16;
+  // 三個年度的重建目標，之後回到一般施政目標
+  const T = S.term, ks = [];
+  for (T.yr = 1; T.yr <= 4; T.yr++) ks.push(termPickGoals(T).some((k) => k.startsWith('rb')));
+  T.yr = 1; T.n = 2;
+  o.years = ks.join() === 'true,true,true,false' && !termPickGoals(T).some((k) => k.startsWith('rb'));
+  // 一般施政目標的抽籤不會抽到重建目標
+  T.yr = 4;
+  for (let s = 1; s <= 200 && o.years; s++) { S.seed = s; T.mayor = s % TERM_MAYORS.length; o.years = !termPickGoals(T).some((k) => TERM_GOALS[k].rb); }
+  T.yr = 1;
+  T.n = 1;
+  // 錯過第 5 天就不能補
+  S.rb = null; S.cc.disp = 1; S.day = 6; rbDaily(); S.cc.disp = 2;
+  o.miss = !termGoalState().find((g) => g.k === 'rbcc').ok;
+  return o;
+})()`);
+check(
+  '127. 分隊重建：額度、分兩批換車、留一半出勤、存讀檔接續、完工效果、三個年度的重建目標；其他模式不受影響',
+  Object.values(rb).every((v) => v === true),
+  rb,
+);
+
+const story = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  // 開場：選臨危受命先看故事，收下鑰匙才開局；其他模式直接開局
+  titleOpen('new'); titleAct('start:rescue');
+  o.intro = TITLE.on && TITLE.v === 'intro' && titleIntroHTML().includes('data-tt="take:rescue"') && S.mode !== 'rescue';
+  titleAct('take:rescue');
+  o.take = !TITLE.on && S.mode === 'rescue' && S.units.some(vehOld);
+  const day = (d) => { S.day = d; S.t = d * 360 - 300; };
+  const fin = (n, d) => { rbEnsure().done = {}; rbEnsure().on = []; for (let i = 0; i < n; i++) S.rb.done[i] = d; };
+  // 主秘：完工隔天說那一隊的事，全部完成後交還職章，沒有進度時不亂說
+  day(11); fin(0, 0); o.none = secLoreOfDay(11) === '';
+  fin(1, 11); o.one = secLoreOfDay(11).includes(stnName(0));
+  fin(16, 41); o.seal = secLoreOfDay(41).includes('職章');
+  // 家屬來信：兩封依進度、最後一封在全部完成後；排第一、那天沒有日常趣事
+  const fam = (d) => { day(d); return mailLetters().filter((m) => m.tone === 'fam'); };
+  fin(0, 0); const f1 = fam(9), f1b = fam(10), f2 = fam(24);
+  fin(8, 8); const g1 = fam(9), g2 = fam(24);
+  fin(16, 41); const f3 = fam(42);
+  o.fam = [f1, f1b, f2, g1, g2, f3].every((x) => x.length === 1) && f1[0].body !== g1[0].body && f2[0].body !== g2[0].body && f3[0].k === 'fam3' && !fam(30).length;
+  fin(0, 0); day(9); const L9 = mailLetters();
+  o.famTop = L9[0].tone === 'fam' && !L9.some((m) => ['kid', 'coffee', 'dog', 'rookie', 'fruit'].includes(m.k));
+  // 信件與新聞跟著重建進度；有請求的信都指得到地方
+  const keys = new Set(), txt = [];
+  const walk = (a, b) => { for (let d = a; d <= b; d++) { day(d); for (const m of mailLetters()) { keys.add(m.k); txt.push(m.body); if ((m.tone === 'ask' || m.tone === 'worry') && !m.go) o.go = m.k; } for (let s = 0; s < 60; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) txt.push(n.text); if (p) txt.push(p.text); } } };
+  walk(1, 6); fin(3, 12); S.rb.done[-1] = 12; walk(12, 16); fin(16, 41); walk(41, 48);
+  o.keys = ['rescue', 'rbdone', 'rbwait', 'rbcc', 'fam3'].filter((k) => !keys.has(k)).join() || true;
+  o.news = ['重建完工', '重建完成'].every((x) => txt.some((t) => t.includes(x)));
+  // 派遣席、市長室、作戰規則、分隊閒聊都有這個世界的說法
+  S.cc.disp = 1; const c1 = hqCCIntro(S.cc); S.cc.disp = 2; const c2 = hqCCIntro(S.cc);
+  o.cc = c1 !== c2 && c2.includes('旁邊有人');
+  S.term = null; termEnsure(); fin(0, 0); const h0 = cityHallHTML(); o.city = Object.values(CITY_SAY_RESCUE).flat().some((x) => h0.includes(x)); S.term.n = 2; o.city = o.city && !Object.values(CITY_SAY_RESCUE).flat().some((x) => cityHallHTML().includes(x)); S.term.n = 1;
+  o.roe = roeLoreNote('std') !== roeLoreNote('x') && roeLoreNote('std').includes('拍板');
+  o.talk = rescueStnLines(2).length > 0; fin(16, S.day); o.talk = o.talk && rescueStnLines(2).some((l) => l[0].includes('發動'));
+  // 結局依完成幾隊不同
+  const ep = [0, 3, 9, 16].map((n) => { fin(n, 20); return secEpilogueLines().join(''); });
+  o.epi = new Set(ep).size === 4 && ep[3].includes('一個都沒漏掉');
+  o.clean = ![...txt, ...ep, c1, c2, h0, roeLoreNote('std'), roeLoreNote('x')].some((x) => /老局長|延誤案|undefined|NaN/.test(x));
+  // 其他模式不受影響
+  S.mode = 'cont';
+  o.other = !rescueStnLines(2).length && !fam(9).length && !hqCCIntro(S.cc).includes('旁邊有人的時候');
+  if (o.go === undefined) o.go = true;
+  return o;
+})()`);
+check(
+  '128. 臨危受命的故事：開場、主秘與家屬來信跟著重建進度、三種以上結局；沒有老局長的痕跡、其他模式不受影響',
+  Object.values(story).every((v) => v === true),
+  story,
+);
+
+const mall = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  // 其他模式沒有這場火、沒有成就進度
+  titleStart('cont', 1); TITLE.on = false;
+  S.day = 30; S.t = 29 * 360 + 300; mallStep(0.05);
+  o.other = !S.mall && !S.inc.some((i) => i.nm === '老商場火警') && !mallPrevHTML() && ACH_LIST.find((g) => g.g === '臨危受命').l.every((a) => a.v() === 0);
+  const at = (d, h) => { S.day = d; S.t = (d - 1) * 360 + ((h - 6) / 24) * 360; };
+  const fresh = () => { titleStart('rescue', 1); TITLE.on = false; S.over = false; at(1, 8); return mallEnsure(); };
+  const M0 = fresh();
+  o.site = M0.at === 30 && SPOT[kpiHome(M0.x, M0.y, NST0)].n === '前津' && !LMKC.has(K(M0.x, M0.y));
+  // 前三天才有預兆：信件、預防科的複查按鈕、前一天主秘提醒
+  at(26, 9); o.quiet = !mallPrevHTML() && !mailLetters().some((m) => m.k === 'rbmall');
+  at(27, 9); const L = mailLetters().find((m) => m.k === 'rbmall');
+  o.note = mallPrevHTML().includes('data-mallchk') && !!L && L.go.tab === 'prev' && prevPending() > 0 && secLoreOfDay(29).includes('等您一句話');
+  const lim = mallLimit(); mallCheck();
+  o.chk = S.mall.chk === 27 && mallLimit() > lim && !mailLetters().some((m) => m.k === 'rbmall') && secLoreOfDay(29).includes('複查過了');
+  const l2 = mallLimit(); for (const n of MALL_CITY) rbEnsure().done[SPOT.findIndex((s) => s.n === n)] = 20;
+  o.stn = mallLimit() > l2;
+  // 第 30 天深夜才起火；特殊日順延；只發生一次
+  at(30, 20); mallStep(0.05); o.wait = !S.mall.id;
+  at(30, 23); sdayS().cur = /** @type {any} */ ({}); mallStep(0.05); o.sday = !S.mall.id; S.sday.cur = null;
+  const n0 = S.inc.length; mallStep(0.05); mallStep(0.05);
+  const inc = findInc(S.mall.id);
+  o.fire = S.inc.length === n0 + 1 && inc.addr === '富安商場' && inc.k === 'deptfire' && inc.need.some((g) => g.c.includes('71')) && !mallPrevHTML();
+  const T = tacVar(inc); o.tac = T.f[0] === 5 && T.b === 0 && T.spk === 2 && T.ofF === 3 && inc.pm.sc[0].includes('四樓');
+  // 存讀檔接得上
+  const snap = JSON.parse(JSON.stringify(saveSnapshot())); o.save = snap.s.mall.id === inc.id && snap.s.mall.chk === 27;
+  // 交給現場：到齊秒數決定；逾時一定來不及；親自指揮看實際救援
+  const end = (f) => { S.mall.res = null; S.mall.arr = 0; inc.tac = null; const ok = f(); mallClose(inc, ok === undefined ? 1 : ok); return S.mall.res.lost; };
+  o.ok = end(() => { S.mall.arr = mallLimit(); }) === 0;
+  const good = secLoreOfDay(S.day), gc = mallCcSay(), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  o.late = end(() => { S.mall.arr = mallLimit() + 1; }) === 1 && end(() => {}) === 1 && end(() => { S.mall.arr = 10; return 0; }) === 1;
+  const bad = secLoreOfDay(S.day), bc = mallCcSay(), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  o.say = good !== bad && gc !== bc && good.includes('都出來了') && gv === 1 && bv === 0;
+  const B = (l) => /** @type {any} */ ({ lost: l, cells: [] });
+  o.played = end(() => { S.mall.arr = 999; inc.tac = B(0); }) === 0 && end(() => { S.mall.arr = 10; inc.tac = B(2); }) === 1;
+  // 親自指揮時受困者的狀況隨時間變差，準備越多撐越久
+  const drain = (chk) => { S.mall.res = null; S.mall.chk = chk; const x = { vic: 1, vh: 1 }; inc.tac = /** @type {any} */ ({ lost: 0, cells: [x] }); mallStep(1); return 1 - x.vh; };
+  o.drain = drain(0) > drain(27) && drain(27) > 0;
+  // 結局、新聞跟著結果
+  inc.tac = null; const ep = (l) => { S.mall.res = { day: S.day, lost: l }; return secEpilogueLines().join(''); };
+  o.epi = ep(0) !== ep(1) && ep(0).includes('走出來');
+  const news = (l) => { S.mall.res = { day: S.day, lost: l }; const t = []; for (let s = 0; s < 80; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) t.push(n.text); if (p) t.push(p.text); } return t.join('|'); };
+  o.news = news(0).includes('全員平安') && news(1).includes('獻花') && !news(1).includes('全員平安');
+  // 功能加入前的存檔已過第 30 天：三天後才起火
+  S.mall = null; at(40, 9); o.old = mallEnsure().at === 43 && mallNoted();
+  // 成就
+  const ach = (id) => ACH_ALL.find((a) => a.id === id).v();
+  rbEnsure().done = { [-1]: 5, 2: 6 }; o.ach = ach('rb1') === 1 && ach('rbcc') === 1 && ach('rball') === 1;
+  rbEnsure().done = { [-1]: 6 }; o.ach = o.ach && ach('rb1') === 0 && ach('rbcc') === 0;
+  return o;
+})()`);
+check(
+  '129. 第 30 天的老商場火警：預兆、複查、深夜起火、結果看準備與實際救援；專屬成就；其他模式沒有這場火',
+  Object.values(mall).every((v) => v === true),
+  mall,
 );

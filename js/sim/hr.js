@@ -428,7 +428,19 @@ function hrMoraleTarget() {
   const psy = emsStressMor();
   const ev = H.ev || 0;
   const pub = hrPubMor();
-  const parts = { base: 74, fat: -fat, pay, under: -under, recall: -stop, short: -short, psy: -psy, ev, pub };
-  const t = 74 - fat + pay - under - stop - short - psy + ev + pub;
+  const old = rbMorDown();
+  const parts = {
+    old: -old,
+    base: 74,
+    fat: -fat,
+    pay,
+    under: -under,
+    recall: -stop,
+    short: -short,
+    psy: -psy,
+    ev,
+    pub,
+  };
+  const t = 74 - fat + pay - under - stop - short - psy + ev + pub - old;
   return { t: Math.max(5, Math.min(95, Math.round(t))), parts };
 }

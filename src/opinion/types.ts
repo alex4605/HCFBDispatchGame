@@ -306,6 +306,10 @@ export interface OpVolStrength {
 }
 
 export interface OpGameStateLike {
+  /** 臨危受命的重建進度（js/sim/rebuild.js） */
+  rb?: { done: Record<number, number>; on: Array<{ si: number }> } | null;
+  /** 臨危受命的老商場火警（js/sim/mall.js） */
+  mall?: { at: number; chk: number; res: { day: number; lost: number } | null } | null;
   t?: number;
   day?: number;
   rep?: number;
@@ -355,7 +359,7 @@ export interface OpGameStateLike {
   duties?: Array<{ rt?: string; unit?: number | null }>;
   stats?: { tot?: { tac?: number; ok?: number } };
   term?: { n?: number; yr?: number };
-  /** 開局模式：new 新任、cont 續任（見 js/ui/title.js） */
+  /** 開局模式：new 新任、cont 續任、rescue 臨危受命（見 js/ui/title.js） */
   mode?: string;
   visit?: { tot?: number; meal?: Record<number, number> };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;

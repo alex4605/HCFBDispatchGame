@@ -182,6 +182,7 @@ function draw() {
     }
   }
   hazDrawMap(ctx, c);
+  mallDrawMap(ctx, c);
   fiDrawMap(ctx, c);
   sdayDrawMap(ctx, c, x0, x1, y0, y1);
   tacSecDrawMap(ctx, c);

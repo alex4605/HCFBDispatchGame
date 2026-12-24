@@ -33,6 +33,21 @@ const COUNCIL_SAY = {
     '今天氣氛不太好，建議先把質詢回一回。拖著不回，他們會更有得講。',
   ],
 };
+/** 臨危受命：市長室的話，前三個年度看重建目標 */
+const CITY_SAY_RESCUE = {
+  good: [
+    '局長好。市長每天早上第一件事就是問您換到第幾隊了。今天我可以直接跟他說，照進度。',
+    '進度都有跟上。市長說不用請您來報告，您的時間留給分隊。',
+  ],
+  mid: [
+    '局長，重建有幾項還沒到。市長不是要催，他是真的睡不好。',
+    '市長昨天自己去看了一個分隊，站在門口沒進去。回來只問我：下一隊是哪一隊？',
+  ],
+  bad: [
+    '局長，重建目標都還沒到。市長說車的錢他已經答應了，您需要什麼就開口，不要讓它停下來。',
+    '議會和家屬都在問進度。市長說他來回答，但他需要您給他一個可以回答的數字。',
+  ],
+};
 const citySay = (T, k) => T[k][S.day % T[k].length];
 
 /** 局本部科室留下的入口：一列現況＋前往按鈕 @param {'city' | 'council'} k */
@@ -64,7 +79,7 @@ function cityHallHTML() {
     '<div class="dh"><b>🏛 港都市政府</b></div>' +
     portraitHqBannerHTML(
       'city_sec',
-      esc(citySay(CITY_SAY, ok === gs.length ? 'good' : ok ? 'mid' : 'bad')),
+      esc(citySay(rbGoals(T) ? CITY_SAY_RESCUE : CITY_SAY, ok === gs.length ? 'good' : ok ? 'mid' : 'bad')),
       '現任市長：' + esc(M.n),
       { sz: 62 },
     ) +

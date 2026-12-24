@@ -4,8 +4,9 @@
 
 import { opHash } from '../opinion/helpers';
 import { opRuntime } from '../opinion/types';
-import { legacyActs, legacyBack, legacyNew, legacyShift } from './legacy';
+import { legacyActs, legacyBack, legacyNew, legacyRescue, legacyShift } from './legacy';
 import type { LegacyActs } from './legacy';
+import { RESCUE_MAIL, famDraft, rescueDrafts } from './mailbox-rescue';
 
 declare function lodPending(): number;
 declare function roeMatchPreset(cfg: unknown): string;
@@ -22,11 +23,11 @@ function roeChanged(): boolean {
   }
 }
 
-/** old：退休的老局長偶爾來信關心（不在信箱的處理清單內，只是問候） */
-type MailTone = 'ask' | 'thanks' | 'worry' | 'old';
+/** old：退休的老局長偶爾來信關心（不在信箱的處理清單內，只是問候）；fam：臨危受命，商場大火的家屬 */
+type MailTone = 'ask' | 'thanks' | 'worry' | 'old' | 'fam';
 
 /** 信件指向的處理位置：tab 為局本部分頁（data-hqtab），沒有 tab 時只顯示提示文字 */
-interface MailGo {
+export interface MailGo {
   tab?: string;
   label: string;
 }
@@ -41,7 +42,7 @@ interface MailLetter {
 }
 
 /** old：老局長時代的說法；now：現任局長時代的說法（省略則兩個時代同一封） */
-interface MailDraft {
+export interface MailDraft {
   k: string;
   from: string;
   subj: string;
@@ -65,6 +66,8 @@ function drafts(a: LegacyActs, avgCond: number, lod: number, roe: boolean): Mail
       tone: 'thanks',
       old: '局長，聽到您要回來，我把當年一起出勤的合照翻出來了。那時候我還有頭髮。學弟問您是怎樣的人，我說等他自己看。歡迎回來。',
     });
+  // 臨危受命：等車與換完車的分隊
+  if (legacyRescue()) o.push(...rescueDrafts(a.day));
   // 作戰規則：改掉老局長留下的標準版
   if (roe)
     o.push({
@@ -333,7 +336,7 @@ const MAIL_SMALL: readonly MailDraft[] = [
  * 若信裡在問一件玩家能處理的事，一樣附上處理位置
  */
 function oldDirDraft(a: LegacyActs, shift: number): MailDraft | null {
-  if (a.day < 6 || (a.day - 6) % 7 !== 0) return null;
+  if (legacyRescue() || a.day < 6 || (a.day - 6) % 7 !== 0) return null;
   const from = '老局長（已退休）';
   const sign = '\n——退休的老傢伙';
   const k = 'olddir';
@@ -466,8 +469,11 @@ export function mailLetters(): MailLetter[] {
   const list = drafts(a, avgFleetCond(), lod, roeChanged());
   // 狀態信太多時每天輪替，避免永遠同幾封
   const rot = list.length > 3 ? a.day % list.length : 0;
-  const picked = list.slice(rot).concat(list.slice(0, rot)).slice(0, 3);
-  const od = oldDirDraft(a, shift);
+  const turn = list.slice(rot).concat(list.slice(0, rot));
+  // 臨危受命：剛完工的消息只有兩三天，排在前面才不會被輪掉
+  const hot = (d: MailDraft) => ['rbcc', 'rbdone', 'rbmall'].indexOf(d.k);
+  const picked = turn.sort((x, y) => hot(y) - hot(x)).slice(0, 3);
+  const od = legacyRescue() ? famDraft(a.day) : oldDirDraft(a, shift);
   // 老局長來信那天排在最前面，日常小事那封讓位
   if (od) picked.unshift(od);
   else picked.push(MAIL_SMALL[opHash('mail_s|' + a.day) % MAIL_SMALL.length]);
@@ -476,7 +482,11 @@ export function mailLetters(): MailLetter[] {
     from: d.from,
     subj: d.subj,
     tone: d.tone,
-    body: d.now && legacyNew(shift, d.k + '|' + a.day) ? d.now : (legacyBack() && d.back) || d.old,
+    body: legacyRescue()
+      ? RESCUE_MAIL[d.k] || d.now || d.old
+      : d.now && legacyNew(shift, d.k + '|' + a.day)
+        ? d.now
+        : (legacyBack() && d.back) || d.old,
     ...(d.go ? { go: d.go } : {}),
   }));
 }

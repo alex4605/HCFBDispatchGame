@@ -149,6 +149,8 @@ interface Station {
 
 /** 指揮中心人力編制（S.cc） */
 interface CommandCenterStaff {
+  /** 派遣系統老舊（臨危受命開局），派出一件的佔席時間加倍 */
+  old?: number;
   disp: number;
   nurse: number;
   dispOn: number;
@@ -968,6 +970,10 @@ declare function tacHelmetHitMult(q: Squad, isBlade?: boolean): number;
 
 // ===== 補充欄位（介面合併）：散落在各模組、動態掛上的狀態欄位 =====
 interface GameState {
+  /** 臨危受命：分隊重建（js/sim/rebuild.js） */
+  rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
+  /** 臨危受命：第 30 天的老商場火警（js/sim/mall.js） */
+  mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
   /** 執勤戰情統計（js/sim/stats.js） */
@@ -2057,6 +2063,8 @@ declare function legacyActs(): {
   term: number;
 };
 declare function legacyBack(): boolean;
+declare function legacyRescue(): boolean;
+declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string; mallAt: number; mallChk: number; mallDay: number; mallLost: boolean };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

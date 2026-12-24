@@ -12,7 +12,23 @@ function mkChassis(
   labelTag?: string,
 ) {
   const t = labelTag || '';
+  const w0 = Math.round(w1 * 0.92);
   return {
+    // 老車：只出現在臨危受命模式的開局車隊，買不到也改不回來
+    0: {
+      n: '逾齡機械底盤',
+      short: 'Lv.0 老車',
+      maxW: w0,
+      maxP: p1,
+      spd: 0.9,
+      pSave: 0,
+      cost: -Math.round(c2 * 0.6),
+      crashMult: 1.12,
+      crashSev: 1.1,
+      pumpK: 0.85,
+      airK: 0.9,
+      desc: '超過使用年限的' + t + '底盤（載重 ' + w0 + ' kg｜車速 -10%｜出水與氣瓶容量較低｜車禍風險 +12%）',
+    },
     1: {
       n: '傳統機械底盤＋交流發電機',
       short: 'Lv.1 傳統底盤',

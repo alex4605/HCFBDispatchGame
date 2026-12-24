@@ -6,7 +6,8 @@ function prevPending() {
   return (
     ((S.hz && S.hz.dlg) || []).length +
     ((S.fi && S.fi.cases) || []).filter((c) => c.st === 'act').length +
-    (S.fi && S.fi.evt ? 1 : 0)
+    (S.fi && S.fi.evt ? 1 : 0) +
+    (mallNoted() && !S.mall.chk ? 1 : 0)
   );
 }
 function hqPrevHTML() {
@@ -28,6 +29,7 @@ function hqPrevHTML() {
     b('haz', '⚗ 危險物品管理', nd) +
     b('fi', '🔍 火災調查', na + no + (F && F.evt ? 1 : 0)) +
     '</div>' +
+    mallPrevHTML() +
     prevRelHTML() +
     (prevSub === 'fi' ? hqFiHTML() : hqHazHTML())
   );

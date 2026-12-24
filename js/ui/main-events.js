@@ -89,6 +89,11 @@ const HQ_CLICK = {
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
   },
+  rebuild(v) {
+    const bad = rbStart(+v),
+      n = +v === RB_CC ? '勤指中心' : stnName(+v);
+    msg = bad || n + '開始重建，第 ' + (S.day + RB_DAYS) + ' 天完工';
+  },
   resctab(v) {
     hqRescTab = /** @type {'fleet' | 'gear'} */ (v);
   },

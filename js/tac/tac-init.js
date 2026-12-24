@@ -410,8 +410,8 @@ function tacBuild(inc, T) {
   B.thin = !!T.thin;
   B.fdK = new Set([bf]);
   tacWallInit(inc, B); // 牆體材質與裝潢耐燃等級（tac-wall.js）
-  // 自動撒水設備：約 20% 因關閉、故障或水源不足而未動作
-  if (T.spk) B.spk = { ok: rng() > 0.2, fl: {} };
+  // 自動撒水設備：約 20% 因關閉、故障或水源不足而未動作（spk 為 2：剛檢修過，一定正常）
+  if (T.spk) B.spk = { ok: rng() > 0.2 || T.spk === 2, fl: {} };
   // 養護機構：值班護理人員進行水平避難
   if (T.staff) B.staff = { n: tacRint(2, 3), t: 20 };
   // 屋主不在：起火戶的戶門上鎖

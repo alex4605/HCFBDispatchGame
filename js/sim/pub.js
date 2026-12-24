@@ -48,7 +48,8 @@ function pubAdd(d, why) {
   const P = pubEnsure();
   d *= pubMediaK(d);
   // 期待落差：民意越高，好表現被視為理所當然（加分遞減）；民意跌到谷底時，壞消息邊際衝擊變小（避免無限下墜）
-  if (d > 0) d *= Math.min(1, (100 - P.v) / 40);
+  // 臨危受命：重建進度不夠，好表現也難讓市民改觀（rebuild.js）
+  if (d > 0) d *= Math.min(1, (100 - P.v) / 40) * (P.v > rbPubTop() ? 0.2 : 1);
   else if (P.v < 30) d *= Math.max(0.3, P.v / 30);
   P.v = Math.max(0, Math.min(100, P.v + d));
   P.d += d;
@@ -91,7 +92,7 @@ function pubDaily() {
   if (n > 0) {
     // 結案成功率為主，再加上基層服務態度（士氣長期低落或高昂，市民感受得到）
     const manner = hrMoodPubBias();
-    const perf = Math.max(0, Math.min(100, 50 + (row.ok / n - 0.9) * 300 + manner));
+    const perf = Math.max(0, Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner));
     const dv = (perf - P.v) * 0.12;
     P.v = Math.max(0, Math.min(100, P.v + dv));
     P.d += dv;

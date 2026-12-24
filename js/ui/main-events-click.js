@@ -112,6 +112,9 @@ const UNIT_CLICK = {
   venchk(v) {
     venueQueue(v);
   },
+  mallchk() {
+    mallCheck();
+  },
   gopoltc() {
     sel = POL_TC_ID;
     selU = null;

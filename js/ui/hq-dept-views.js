@@ -339,11 +339,18 @@ function hqSecOffice(g, x, w, t) {
   // 歷任局長照片（老局長那張在最右；續聘後加上你的）
   const renew = S.term && S.term.n >= 2;
   const nF = renew ? 4 : 3;
+  // 臨危受命：最右邊是一格空的框，續聘後才掛上你的
+  const gap = legacyRescue() ? (renew ? nF - 2 : nF - 1) : -1;
   hqTxt(g, '歷任局長', x + w / 2, 60, 'rgba(203,213,225,.55)', 7.5);
   for (let i = 0; i < nF; i++) {
     const fx = x + w / 2 + (i - (nF - 1) / 2) * 17 - 6;
     const cur = renew && i === nF - 1,
       old = i === (renew ? nF - 2 : nF - 1);
+    if (i === gap) {
+      hqBox(g, fx, 66, 12, 14, 'rgba(0,0,0,.25)', '#6b7280', 1);
+      hqTxt(g, '懸缺', fx + 6, 73, 'rgba(203,213,225,.6)', 5);
+      continue;
+    }
     hqBox(g, fx, 66, 12, 14, cur ? '#1e3a5f' : '#2a2a2a', cur ? '#e9a13b' : old ? '#c9a66b' : '#6b7280', 1);
     g.fillStyle = cur ? '#e8c4a2' : 'rgba(203,213,225,.55)';
     g.beginPath();

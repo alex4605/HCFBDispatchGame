@@ -30,7 +30,7 @@ function boatTowOf(u) {
 
 /** 艇出勤時帶上拖車：拖車跟著派到同一案件，艇照拖車的路線走 */
 function boatHitch(inc, u, tow) {
-  if (!tow || !send(inc, tow)) return false;
+  if (!tow || !oldSure(() => send(inc, tow))) return false;
   u.towBy = tow.id;
   u.towId = tow.id;
   u.path = tow.path.map((p) => p.slice());

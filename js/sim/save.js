@@ -403,7 +403,7 @@ function saveLoad(v, slot, from) {
   const err = saveApply(v);
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
-    if (S.mode === 'cont') guideStop();
+    if (S.mode && S.mode !== 'new') guideStop();
     else guideLoad();
   }
   msg = err ? '讀檔失敗：' + err : '已讀取' + from + '：' + saveDesc(v);

@@ -46,7 +46,8 @@ function vehNormalizeCfg(code, raw) {
   const out = { body: Object.assign({}, f.body), items: [] };
   const maxCh = cls.noChassis ? 1 : 3;
   const ch = raw.body.chassis | 0;
-  out.body.chassis = ch >= 1 && ch <= maxCh ? ch : 1;
+  const old = raw.body.chassis === 0 && !cls.noChassis; // Lv.0 老車
+  out.body.chassis = old ? 0 : ch >= 1 && ch <= maxCh ? ch : 1;
   for (const bk of cls.bodyKeys) {
     const grp = VEH_BODY[bk];
     const v = raw.body[bk];
@@ -337,7 +338,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     crashMult,
     crashSevMult,
     safetyTier,
-    pumpMult: pm.pumpMult || 1.0,
+    pumpMult: +((pm.pumpMult || 1) * (ch.pumpK || 1)).toFixed(3),
     supplyMult: +((sub.supplyMult || 1) * (wtk.tankBonus || 1)).toFixed(3),
     // 大口徑供水帶：到場時供水鏈改用 LDH 摩擦係數
     ldh: wtk.ldh ? 1 : 0,
@@ -390,7 +391,7 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     elecTool,
     sawMult,
     winchMult: wn.winchMult || 1.0,
-    airMult: scba.air || 1,
+    airMult: +((scba.air || 1) * (ch.airK || 1)).toFixed(3),
     fatMult: +((scba.fat || 1) * (hzs.hazFat || 1)).toFixed(3),
     scbaTele: scba.tele || 0 || cmdP.teleBoard || 0,
     scbaLed: scba.tele || 0, // 背架上的氣量燈：只看背架本身
@@ -579,9 +580,11 @@ function vehGetTemplate(code) {
 
 function vehSetTemplate(code, cfg) {
   if (!vehSupports(code)) return false;
-  const ev = vehEval(code, cfg);
+  const c = vehCloneCfg(cfg);
+  c.body.chassis = Math.max(1, c.body.chassis | 0); // 範本用來買新車，不會是老車
+  const ev = vehEval(code, c);
   if (!ev || !ev.valid) return false;
-  VEH_STORE.templates[code] = vehCloneCfg(cfg);
+  VEH_STORE.templates[code] = c;
   vehSaveStore();
   return true;
 }

@@ -59,6 +59,7 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .call:hover{background:var(--pnl3);border-color:var(--line2)}
 .call.sel{background:var(--pnl3);border-color:var(--amb);box-shadow:inset 0 0 0 1px rgba(240,168,56,.26)}
 .tag{font-size:11px;font-weight:600;padding:1.5px 6px;border-radius:var(--r-xs);color:#0e1014;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag.oldv{background:#a8a29e;font-size:10px;padding:0 4px;vertical-align:1px}
 .ln{display:flex;gap:8px;padding:3px 0;line-height:1.55;font-size:12.5px}
 .who{flex:none;width:36px;font-family:var(--mono);font-size:11px;padding-top:3px;text-align:right}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
@@ -649,6 +650,7 @@ header .chip-traffic:hover b{text-decoration:underline}
 .mailbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-bottom:8px}
 .mail{background:var(--pnl2);border:1px solid var(--line);border-left:3px solid #7db3e8;border-radius:var(--r-sm);padding:6px 8px;font-size:12px;line-height:1.5}
 .mail.thanks{border-left-color:var(--grn)}.mail.worry{border-left-color:var(--amb)}
+.mail.fam{border-left-color:#94a3b8}.mail.fam .mail-bd{color:var(--fg);line-height:1.7}
 .mail.old{border-left-color:#c9a66b;background:linear-gradient(180deg,rgba(201,166,107,.08),transparent)}.mail.old .mail-bd{white-space:pre-line;font-style:italic}
 .mail-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;margin-bottom:3px}
 .mail-hd .sub{font-size:10.5px}
@@ -678,3 +680,10 @@ header .chip-traffic:hover b{text-decoration:underline}
 .stn-u span{color:var(--fg2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stn-cond{font-size:11px}.stn-cond.mid{color:var(--amb)}.stn-cond.bad{color:var(--red)}
 .stn-note{margin-top:6px;line-height:1.55}
+/* 臨危受命：分隊重建 */
+.rb-hd{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap}.rb-hd>span:last-child{margin-left:auto}
+.rb-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin:5px 0}.rb-bar i{display:block;height:100%;background:var(--grn)}
+.rb-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-left:3px solid #a8a29e;background:rgba(255,255,255,.03);margin-bottom:4px;border-radius:4px}
+.rb-row>div{flex:1;min-width:0}.rb-row .sub{display:block}.rb-row>button,.rb-row>span{flex:none}
+.rb-row.on{border-color:var(--amb)}.rb-row.done{border-color:var(--grn)}.rb-row.one{margin-top:6px}
+.rb-ok{color:var(--grn)}.rb-on{color:var(--amb)}

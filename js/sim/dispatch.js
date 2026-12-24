@@ -636,6 +636,8 @@ function send(inc, u, mode) {
     return false;
   }
   if (fleetBreak(u)) return false;
+  const stall = oldStall(inc, u, mode);
+  if (stall.sub) return true;
   if (!crewUp(u, mode)) return false;
   if (rtDiv) stnRtDivert(u);
   fleetWear(u);
@@ -664,6 +666,10 @@ function send(inc, u, mode) {
   u._sigRepAt = undefined;
   u.lead = LEADC[u.code] && rng() < 0.22;
   u.turnTier = hc.tier || 0; // 分隊出勤動畫：喚醒／召回標示
+  if (stall.wait) {
+    u.turn += stall.wait;
+    radio(inc, u.cs, '車輛一時發不動，重新發動中，會晚一點出門。');
+  }
   if (hc.delay) {
     u.turn += hc.delay;
     if (hc.tier === 2)

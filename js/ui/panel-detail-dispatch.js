@@ -475,6 +475,7 @@ function dIndividual(inc) {
       esc(u.cs + ' ' + stName(u) + ' ' + CODE[u.code].n + (cov.length ? ' · 可補 ' + cov.join('、') : '')) +
       '">' +
       u.cs +
+      vehOldTag(u) +
       ' <span class="sub">' +
       CODE[u.code].n +
       (cov.length

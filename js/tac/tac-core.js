@@ -25,6 +25,7 @@ function tacVar(inc) {
     }
   }
   if (inc.tfl) T.f = inc.tfl; // 地標超高層（88 天際大樓、50 層大樓）
+  if (mallIs(inc)) mallTac(T);
   if (inc.pm && inc.pm.secs) T.secs = inc.pm.secs;
   if (inc.train && TRAIN_LV[inc.train - 1] && TRAIN_LV[inc.train - 1].secs) {
     T.secs = TRAIN_LV[inc.train - 1].secs;

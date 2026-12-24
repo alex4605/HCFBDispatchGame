@@ -111,6 +111,7 @@ function drawStnView() {
   stnAmbBack(g, L, life, t, lead);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
+  rbDrawWorn(g, L, W, H, D.rb);
   // ── 待命的人 ──
   const famIn = !!fam && !lead && stnFamTake(fam, ready);
   if (!lead) stnAmbWalk(L, ready, life, t, si);
@@ -366,7 +367,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.fillStyle = '#fbbf24';
       g.font = '700 9px ' + FONT;
       g.textBaseline = 'middle';
-      g.fillText('🔧 維修', cx, cy);
+      g.fillText(rbHeld(u) ? '🔧 換新' : '🔧 維修', cx, cy);
     } else if (back !== null) {
       g.fillStyle = '#fbbf24';
       g.fillText('倒車入庫', cx, y + bh - 3);

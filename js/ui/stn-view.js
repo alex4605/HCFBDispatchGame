@@ -60,6 +60,7 @@ function stnUnitState(u) {
   const w = stnUnitWhere(u);
   if (stnDrillHeld(u)) return '報停：' + u.oosReason;
   if (w === 'home') return '在隊待命';
+  if (rbHeld(u)) return '重建換車中';
   if (w === 'fix') return depotTxt(u) || '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
   if (u.duty != null && (u.st === 'dgo' || u.st === 'duty')) {
@@ -128,6 +129,7 @@ function stnViewHTML(si) {
     '" style="height:' +
     stnViewH(us.length) +
     'px"></canvas></div>' +
+    rbStnHTML(si) +
     stnNowHTML(si, us) +
     '<div class="stn-grid">' +
     '<div><i>編制／現員</i><b class="mono">' +
@@ -188,7 +190,13 @@ function stnViewHTML(si) {
   if (D.vac) notes.push('二樓寢室有 ' + D.vac + ' 張床掛著「出缺」牌，床墊捲起來放在床頭。');
   if (D.board) notes.push('值班台旁的白板寫著證照課程梯次，有人在名字旁邊畫了星星。');
   if (D.vol) notes.push('著裝區最後一格掛著義消的橘色防火衣：入室訓練結訓後，他們常來分隊一起備勤。');
-  if (D.fresh) notes.push('新建的分隊，地板還很亮，牆上的編號貼紙是新的。');
+  if (D.fresh)
+    notes.push(
+      D.rb
+        ? '剛重建完的廳舍，油漆味還沒散，車庫裡沒有一輛發不動的車。'
+        : '新建的分隊，地板還很亮，牆上的編號貼紙是新的。',
+    );
+  if (D.rb === 'old') notes.push('牆角有水痕，走廊放著一個接漏水的桶子。報修單寫了好幾年，都還在等。');
   if (notes.length) h += '<div class="sub stn-note">' + notes.map(esc).join('<br>') + '</div>';
   h += '<div class="sub stn-note">勤休制度與招募是全局政策，在「會計人事」調整；證照送訓在「訓練中心」。</div>';
   return h;
@@ -212,7 +220,8 @@ function stnDecor(si, C) {
     board: !!(A && (A.cert || A.emtp)),
     vol: !!(A && A.volTier >= 1) && stnReg(SPOT[si]),
     hose: us.some((u) => stnNewVeh(u)),
-    fresh: si >= nst0,
+    fresh: si >= nst0 || rbState(si) === 'done',
+    rb: rbState(si),
   };
 }
 
