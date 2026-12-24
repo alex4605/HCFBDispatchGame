@@ -5,6 +5,7 @@ import { OP_CIVIC_NEWS, OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from '
 import {
   opHash,
   opHospBusyCount,
+  opFits,
   opPickUserForCat,
   opSeasonKey,
   opShortAddr,
@@ -26,12 +27,12 @@ export function opPickCivicNews(count: number, slot: number, tod: OpTimeOfDay): 
   if (count <= 0 || !OP_CIVIC_NEWS.length) return out;
   const day = opRuntime().S?.day || 1;
   const sk = opSeasonKey();
-  const sList = OP_SEASON_NEWS[sk];
+  const sList = OP_SEASON_NEWS[sk]?.filter((x) => opFits(x.text));
   if (count >= 2 && sList && sList.length && opHash(`szn_n|${day}|${slot}`) % 3 === 0) {
     const sItem = sList[opHash(`szn_ni|${day}|${slot}`) % sList.length];
     out.push({ tag: sItem.tag, lv: 'civic', cat: 'season', text: sItem.text, civic: 1, season: sk });
   }
-  const pref = OP_CIVIC_NEWS.filter((x) => x.tod === tod || x.tod === 'all');
+  const pref = OP_CIVIC_NEWS.filter((x) => (x.tod === tod || x.tod === 'all') && opFits(x.text));
   const pool = pref.length >= count ? pref : OP_CIVIC_NEWS;
   const n = pool.length;
   const start = opHash(`cnews|${day}|${slot}`) % n;
@@ -71,13 +72,13 @@ export function opPickCivicComments(
   if (count <= 0 || !OP_CIVIC_COMMENTS.length) return out;
   const day = opRuntime().S?.day || 1;
   const sk = opSeasonKey();
-  const sList = OP_SEASON_COMMENTS[sk];
+  const sList = OP_SEASON_COMMENTS[sk]?.filter((x) => opFits(x.text));
   if (count >= 2 && sList && sList.length && opHash(`szn_c|${day}|${slot}`) % 3 === 0) {
     const sItem = sList[opHash(`szn_ci|${day}|${slot}`) % sList.length];
     const [src, user] = opPickUserForCat('life', `szn_u|${day}|${slot}`, usedUsers);
     out.push({ src, user, mood: sItem.mood || 'neu', text: sItem.text, incId: 0, civic: 1, cat: 'season', season: sk });
   }
-  const pref = OP_CIVIC_COMMENTS.filter((x) => x.tod === tod || x.tod === 'all');
+  const pref = OP_CIVIC_COMMENTS.filter((x) => (x.tod === tod || x.tod === 'all') && opFits(x.text));
   const pool = pref.length >= count ? pref : OP_CIVIC_COMMENTS;
   const n = pool.length;
   const start = opHash(`ccmt|${day}|${slot}`) % n;

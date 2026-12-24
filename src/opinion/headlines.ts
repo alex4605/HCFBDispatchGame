@@ -2,7 +2,7 @@
 import { opHospNews } from './hospital';
 import { opCityNews, opCompNews, opMournNews } from './city-life';
 import { opDispatchIssue, opDispatchIssueNews, opFollowUpNews, opWeeklyNews } from './feed';
-import { opHash, opPublicName, opShortAddr, opTimeOfDay } from './helpers';
+import { opFits, opHash, opPublicName, opShortAddr, opTimeOfDay } from './helpers';
 import { opIncidentHeadline, opOverdispatchInfo } from './incidents';
 import { opResilienceNews, opSdayPrepNews } from './incidents-sday';
 import { opLoreNews } from './lore';
@@ -204,7 +204,7 @@ export function opinionHeadlines(): OpHeadline[] {
         mediaGood || newStn ? null : opCityNews(newsSlot),
         mediaGood || newStn ? null : opHospNews(newsSlot, false),
         plItem,
-      ].filter((x): x is OpHeadline => Boolean(x));
+      ].filter((x): x is OpHeadline => Boolean(x) && opFits((x as OpHeadline).text));
       if (posPool.length) {
         fireItems.push(posPool[(newsSlot + (S.day || 1)) % posPool.length]);
       }

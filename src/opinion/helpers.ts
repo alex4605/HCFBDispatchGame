@@ -1,5 +1,6 @@
 // 輿情系統共用工具函式：確定性雜湊、時段／季節判定、地址淨化、案類歸類與車型識別（零 rng 消耗）
 
+import { SAY_TALK, sayFits, type SayNow } from '../core/say-when';
 import { KIND_SET } from '../data/kind-groups';
 import { OP_USERS, OP_USERS_BY_CAT } from './corpus-comments';
 import {
@@ -39,6 +40,22 @@ export function opTimeOfDay(): OpTimeOfDay {
   if (h >= 16 && h < 20) return 'evening';
   return 'night';
 }
+
+/** 此刻的時刻與天氣（給時段規則用） */
+export function opSayNow(): SayNow {
+  const rt = opRuntime();
+  const dayLen = typeof rt.DAY_LEN === 'number' && rt.DAY_LEN > 0 ? rt.DAY_LEN : 360;
+  const t = rt.S?.t || 0;
+  const k = rt.S?.sday?.cur?.k;
+  return {
+    h: (6 + ((((t % dayLen) + dayLen) % dayLen) / dayLen) * 24) % 24,
+    rain: k === 'rain' || k === 'typhoon',
+    wind: k === 'typhoon',
+  };
+}
+
+/** 這則新聞或貼文此刻說得通（core/say-when.ts） */
+export const opFits = (text: string): boolean => sayFits(SAY_TALK, text, opSayNow());
 
 /** 依遊戲天數回傳當前換季鍵（每 7 天輪替一季：spring / summer / autumn / winter） */
 export function opSeasonKey(): OpSeasonKey {

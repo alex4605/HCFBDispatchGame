@@ -572,7 +572,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     return Math.max(1, Math.min(24, n));
   })();
   const scl = schoolLines(LMK_NEXT, k), // 學校有各級專屬的報案內容
-    dlgm = d.dlgm && (scl || d.dlgm);
+    dlgm = d.dlgm && callPool(scl || d.dlgm);
   if (dlgm) {
     // 報案對話第 5 欄為權重（差分變體較罕見，預設 1）
     let wr = rng() * dlgm.reduce((s, x) => s + (x[4] || 1), 0);
@@ -610,7 +610,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
       inc.need = inc.need.slice(0, 1);
     }
   } else if (MCMAP[k]) {
-    const ci2 = pick(MCMAP[k]),
+    const ci2 = MED.indexOf(pick(medFit(MCMAP[k].map((i) => MED[i])))),
       M2 = MED[ci2];
     inc.pm.cc = ci2;
     inc.pm.als = M2.lv >= 1;
@@ -627,9 +627,9 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   if (inc.pm.ohca && !inc.pm.dead) initOhcaState(inc);
   evalNurseTriage(inc);
   // 戰術指揮會依報案內容調整建物，先選定這次的報案對話
-  if (!inc.pm.sc && !scl && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(d.dlg);
+  if (!inc.pm.sc && !scl && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(callPool(d.dlg));
   if (d.defl) inc.pm.special = rng() < (d.spP || 0.4);
-  if (!inc.pm.sc && scl && !inc.pm.special) inc.pm.sc = pick(scl);
+  if (!inc.pm.sc && scl && !inc.pm.special) inc.pm.sc = pick(callPool(scl));
   // 電梯受困且內有急病：消防破門救出＋救護
   if (inc.pm.special && k === 'lift') {
     inc.nm = '電梯受困（內有急病）';

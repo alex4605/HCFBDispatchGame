@@ -1982,6 +1982,22 @@ declare function sfxQuake(big?: number): void;
 declare function sfxRollDoor(): void;
 declare function sfxAmbMuffle(on: boolean): void;
 declare function sfxFireEvt(k: 'creak' | 'pop' | 'fall' | 'hit', pan?: number): void;
+interface SayNow {
+  h: number;
+  rain: boolean;
+  wind: boolean;
+}
+type SayRule = readonly [RegExp, readonly [number, number] | null, ('rain' | 'wind' | 'dry')?];
+declare const SAY_CALL: readonly SayRule[];
+declare const SAY_TALK: readonly SayRule[];
+declare function hourIn(h: number, a: number, b: number): boolean;
+declare function sayFits(rules: readonly SayRule[], text: string | readonly string[], now: SayNow): boolean;
+declare function sayPool<T>(
+  rules: readonly SayRule[],
+  pool: readonly T[],
+  now: SayNow,
+  txt: (x: T) => string | readonly string[],
+): T[];
 declare function sfxAmbTick(
   lv: {
     fire?: number;

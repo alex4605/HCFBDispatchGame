@@ -251,7 +251,7 @@ function mkMed() {
   const r = rng(),
     tier = r < 0.55 ? 0 : r < 0.86 ? 1 : 2;
   // 依權重抽主訴（差分病況權重較低，避免胸痛／中風洗版）
-  const pool = MED.filter((m) => m.lv === tier && m.a);
+  const pool = medFit(MED.filter((m) => m.lv === tier && m.a));
   let wr = rng() * pool.reduce((s, x) => s + (x.w || 1), 0);
   let m = pool[pool.length - 1];
   for (const x of pool) {
@@ -580,10 +580,11 @@ function mkLog(k, d, inc) {
     add('台', '我們馬上安排派遣，請退到安全距離等候。');
   } else if (d.med) {
     const M = MED[p.cc] || MED[0];
-    add('民', M.a);
+    const [ma, mb] = callSay(M.a, M.b, inc.id);
+    add('民', ma);
     addAddrExchange(L, inc, '地址給我一下。', inc.addr + '。');
     add('台', M.q);
-    add('民', M.b);
+    add('民', mb);
     add(
       '台',
       p.ohca
@@ -613,7 +614,7 @@ function mkLog(k, d, inc) {
     add('民', p.trap + ' 個出不來，' + (p.trap >= 2 ? '有人流很多血' : '意識還清楚'));
     add('台', '我們馬上安排派遣消防車與救護車。');
   } else if (d.police) {
-    const sc = inc.pm.sc || pick(d.dlg),
+    const sc = inc.pm.sc || pick(callPool(d.dlg)),
       W = '警';
     add('台', '港都市政府消防局，請說。');
     add(W, sc[0]);
@@ -626,9 +627,13 @@ function mkLog(k, d, inc) {
     const sc =
       inc.pm.sc ||
       pick(
-        inc.pm.special && d.sp ? d.sp : (inc.z === 'airport' && d.dlgAp) || d.dlg || [['現場狀況不明', '我也說不上來']],
+        callPool(
+          inc.pm.special && d.sp
+            ? d.sp
+            : (inc.z === 'airport' && d.dlgAp) || d.dlg || [['現場狀況不明', '我也說不上來']],
+        ),
       );
-    const ln = Array.isArray(sc) ? sc : [sc];
+    const ln = Array.isArray(sc) ? callSay(sc[0], sc[1] || '', inc.id) : [sc];
     add('民', ln[0]);
     if (d.gps) {
       add('台', '系統定位中。');

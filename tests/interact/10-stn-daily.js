@@ -91,7 +91,7 @@ const lines90 = (() => {
     const st = JSON.stringify(S);
     // 每一段 1～4 句、每句不超過 24 字；同一張表沒有重複的開場
     const all = [], flat = (x) => { if (Array.isArray(x) && typeof x[0] === 'string') all.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(flat); };
-    [STN_LINES, STN_LINES_WHEN, STN_LINES_HOUR, STN_LINES_KIND, STN_LINES_GAG, STN_LINES_CAT, STN_LINES_SUB, STN_LINES_AFTER, STN_LINES_FAM, STN_LINES_VISIT, STN_LINES_EXTRA, HQ_TALK, HQ_OFF_TALK, CC_LINES, CC_LINES_WHEN].forEach(flat);
+    [STN_LINES, STN_LINES_WHEN, STN_LINES_HOUR, STN_LINES_KIND, STN_LINES_GAG, STN_LINES_CAT, STN_LINES_SUB, STN_LINES_AFTER, STN_LINES_FAM, STN_LINES_VISIT, STN_LINES_EXTRA, HQ_TALK, HQ_OFF_TALK, CC_LINES, CC_HOUR_LINES].forEach(flat);
     const bad = all.filter((l) => l.length > 4 || l.some((s) => !s || s.length > 24));
     o.shape = !bad.length && all.length > 500;
     if (bad.length) o.bad = bad.slice(0, 5);
@@ -172,7 +172,7 @@ const city91 = (() => {
     // 起火層與路線每件不同，不一定會走進濃煙：換一件火警再試，最多 6 件
     let q = null, B = null;
     for (let r = 0; r < 6 && !q; r++) {
-      let inc; for (let i = 0; i < 60 && !inc; i++) inc = spawn({ k: 'fact' });
+      let inc; for (let i = 0; i < 60 && !(inc && inc.k === 'fact'); i++) inc = spawn({ k: 'fact' }); // 大車到不了的地點會改成救護案，重抽
       sendLv(inc, 2); reindex(); auto(inc);
       let n = 0; while (!inc.rev && n < 20000) { step(0.05); n++; }
       if (!S.inc.includes(inc)) continue;

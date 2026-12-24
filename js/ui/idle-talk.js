@@ -14,8 +14,9 @@ const TALK_HEARD = new Map();
 /** 還在冷卻中 @param {string[]} l @param {number} t */
 const talkCooling = (l, t) => TALK_HEARD.has(l[0]) && Math.abs(t - (TALK_HEARD.get(l[0]) || 0)) < TALK_COOL;
 
-/** 從池子挑一段沒在冷卻的；全部都講過時，挑最久沒講的 @param {string[][]} pool @param {number} h 雜湊 @param {number} t @returns {string[] | null} */
-function talkPick(pool, h, t) {
+/** 從池子挑一段沒在冷卻的；全部都講過時，挑最久沒講的 @param {string[][]} all @param {number} h 雜湊 @param {number} t @returns {string[] | null} */
+function talkPick(all, h, t) {
+  const pool = talkPool(all); // 只留此刻說得通的（case-when.js）
   if (!pool.length) return null;
   const fresh = pool.filter((l) => !talkCooling(l, t));
   const l = fresh.length
@@ -42,7 +43,7 @@ function talkTopics(T, key, n) {
 }
 
 /** 這個時段的台詞；結束超過 24 表示跨到隔天 @param {[number, number, string[][]][]} T @param {number} hr @returns {string[][]} */
-const talkHours = (T, hr) => T.flatMap(([a, b, l]) => ((hr >= a && hr < b) || hr + 24 < b ? l : []));
+const talkHours = (T, hr) => T.flatMap(([a, b, l]) => (hourIn(hr, a, b) ? l : []));
 
 /**
  * 決定這一刻誰在說什麼；同一段對話中說話的人離開位置就結束
