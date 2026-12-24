@@ -317,7 +317,7 @@ const fix93 = (() => {
     o.tic = TAC.tic === true && TAC.vf === 2; tacTicToggle({}); o.tic = o.tic && TAC.tic === false;
     tacTicSq = sq0; TAC.open = false; TAC.B = null;
     // 換地圖才重畫燈火底圖
-    const a = skyLit(); mapBgReset(); const b = skyLit(); mapBgReset(true); o.lit = a === b && skyLit() !== a;
+    const lit = () => (skyLitStep(1e9), SKY_LIT), a = lit(); mapBgReset(); const b = lit(); mapBgReset(true); o.lit = !!a && a === b && lit() !== a;
     // 立繪：沒有 EMT-P 不說 ALS 處置中；舊存檔報過的生命徵象看得到
     const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a), amb = S.units.find((u) => isAmb(u)), tp0 = amb.tp;
     const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm: { cc: MED.findIndex((m) => m.lv === 1), als: true, ohca: false } });

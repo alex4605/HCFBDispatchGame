@@ -18,6 +18,7 @@ function clamp() {
 }
 function fit() {
   fly = null;
+  zoomGo = 0;
   zoomT = performance.now();
   zoom = Math.max(0.12, Math.min(cw, ch) / (N * base));
   cam.x = (cell() * N - cw) / 2;

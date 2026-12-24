@@ -1,19 +1,43 @@
 // @ts-check
 // 地圖縮放與拖曳、現場畫面大小切換、主迴圈（由 main.js 拆出，緊接其後載入）
 'use strict';
+/** 滾輪與按鈕縮放的目標倍率；0 表示沒有在縮放 */
+let zoomGo = 0;
+const ZOOM_TAU = 45; // 平滑縮放的時間常數（毫秒）
+const zoomLim = (/** @type {number} */ z) => Math.max(0.12, Math.min(6, z));
+/** 平滑縮放：連續滾動時目標一路累加 @param {number} k 倍數 */
+function zoomBy(k) {
+  const z = zoomLim((zoomGo || zoom) * k);
+  if (SKY_CALM) return setZoom(z);
+  fly = null;
+  zoomGo = z;
+}
+/** 每幀往目標靠近一點 @param {number} ms 距上一幀 */
+function zoomStep(ms) {
+  if (!zoomGo) return;
+  const z = zoomGo,
+    r = Math.log(z / zoom);
+  if (fly) zoomGo = 0;
+  else if (Math.abs(r) < 0.004) setZoom(z);
+  else {
+    setZoom(zoom * Math.exp(r * (1 - Math.exp(-Math.min(100, ms) / ZOOM_TAU))));
+    zoomGo = z;
+  }
+}
 function setZoom(z) {
   fly = null;
+  zoomGo = 0;
   const mx = cam.x + cw / 2,
     my = cam.y + ch / 2,
     old = cell();
-  zoom = Math.max(0.12, Math.min(6, z));
+  zoom = zoomLim(z);
   zoomT = performance.now();
   cam.x = (mx / old) * cell() - cw / 2;
   cam.y = (my / old) * cell() - ch / 2;
   clamp();
 }
-$('zIn').onclick = () => setZoom(zoom * 1.35);
-$('zOut').onclick = () => setZoom(zoom / 1.35);
+$('zIn').onclick = () => zoomBy(1.35);
+$('zOut').onclick = () => zoomBy(1 / 1.35);
 $('zFit').onclick = fit;
 // 全市圖收合：只在現場畫面放大（地圖在右欄）時可用，把空間讓給案件詳情與 ARR 派遣
 function setMapMin(v) {
@@ -97,7 +121,7 @@ cv.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+    zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12);
   },
   { passive: false },
 );
@@ -106,10 +130,11 @@ let dg = null;
 // 以畫布點 (sx, sy) 為中心縮放（雙指捏合用）
 function setZoomAt(z, sx, sy) {
   fly = null;
+  zoomGo = 0;
   const old = cell(),
     wx = cam.x + sx,
     wy = cam.y + sy;
-  zoom = Math.max(0.12, Math.min(6, z));
+  zoom = zoomLim(z);
   zoomT = performance.now();
   cam.x = (wx / old) * cell() - sx;
   cam.y = (wy / old) * cell() - sy;
@@ -465,6 +490,7 @@ function loop(ts) {
       // 手機版切到其他分頁時地圖收起、畫布寬高為 0：不畫地圖，後面的介面更新照常
       if (cw > 0 && ch > 0) {
         flyStep(ts);
+        zoomStep(fms);
         draw();
       }
       if ((++frameN & 1) === 0) {

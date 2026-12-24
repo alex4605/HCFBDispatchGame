@@ -57,9 +57,10 @@ function draw() {
     y1 = Math.min(N - 1, Math.ceil((cam.y + ch) / c));
   // 現場模式：門檻前 SC_FADE 像素開始淡入，到門檻時完全取代一般標記
   const fa = Math.max(0, Math.min(1, (c - SC_MAP + SC_FADE) / SC_FADE));
+  if (!SKY_LIT) skyLitStep(dayNF() > 0 ? 10 : 3);
   if (!mapSkyCached(c, fa) && !mapFlySheet(c, x0, x1, y0, y1, fa)) {
     const sharp = mapBaseDraw(c, x0, x1, y0, y1);
-    mapSkyGround(c, x0, x1, y0, y1, fa);
+    mapSkyGround(c, x0, x1, y0, y1, fa, MAP_LIT_ON);
     mapSkyStore(c, fa, sharp);
   }
   mapFlareDraw(c, x0, x1, y0, y1);

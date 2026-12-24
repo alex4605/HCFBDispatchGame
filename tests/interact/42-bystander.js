@@ -275,3 +275,32 @@ const bases = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check('155. 底圖縮放來回沿用上一張，換地圖或失效時重畫', Object.values(bases).every(Boolean), bases);
+
+const zm = createAppSandbox({ seed: 8 }).run(`(() => {
+  const o = {};
+  cw = 900; ch = 700; fly = null;
+  // 滾輪縮放：平滑靠近目標，連續滾動累加，總倍率跟一格一格跳相同
+  setZoom(1); zoomBy(1.12); zoomBy(1.12);
+  o.wait = zoom === 1;
+  zoomStep(16); o.part = zoom > 1 && zoom < 1.12 * 1.12;
+  let n = 0, up = true;
+  while (zoomGo && n++ < 60) { const z = zoom; zoomStep(16); up = up && zoom >= z; }
+  o.done = up && n < 30 && Math.abs(zoom - 1.12 * 1.12) < 1e-9;
+  zoomBy(2); setZoom(1.5); zoomStep(16); o.cancel = zoom === 1.5; // 直接指定倍率會取消縮放中的目標
+  zoomBy(99); while (zoomGo) zoomStep(50); o.lim = zoom === 6;
+  // 全市燈火分批備好
+  skyLitReset(); skyLitStep(-1); o.part2 = !SKY_LIT; skyLitStep(1e9); o.lit = !!SKY_LIT;
+  // 入夜後底圖含夜色，不再每幀疊兩張燈火；白天與分區停電照原本的畫
+  const T0 = S.t, D0 = Math.floor(S.t / DAY_LEN) * DAY_LEN;
+  S.t = D0 + DAY_LEN * 0.3; o.day = mapLitKey(20) === '';
+  S.t = D0 + DAY_LEN * 0.75; o.night = mapLitKey(20) !== '' && mapLitKey(SC_MAP) === '';
+  const sd = S.sday; S.sday = { cur: { k: 'outage', t0: S.t } }; o.outage = mapLitKey(20) === ''; S.sday = sd;
+  mapBgReset(); zoom = 30 / base; zoomT = -1e9; cam.x = cam.y = 500;
+  const c = cell();
+  let sharp = false;
+  for (let i = 0; i < 200 && !(sharp && MAP_LIT_ON && !mvNext); i++) sharp = mapBaseDraw(c, 0, 40, 0, 40);
+  o.base = sharp && MAP_LIT_ON && MAP_VIEW.lit === mapLitKey(c);
+  S.t = T0;
+  return o;
+})()`);
+check('156. 滾輪縮放平滑過渡；夜色與燈火合進底圖，縮放時不必每幀重疊', Object.values(zm).every(Boolean), zm);
