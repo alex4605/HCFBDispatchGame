@@ -25,6 +25,11 @@ export interface LegacyActs {
   visits: number;
 }
 
+/** 續任模式：局長是以前局裡的高階主管，調到外地後被找回來接任（見 docs/lore.md「續任局長」） */
+export function legacyBack(): boolean {
+  return opRuntime().S?.mode === 'cont';
+}
+
 /** 讀出目前的作為（沒有存檔時回傳開局狀態） */
 export function legacyActs(): LegacyActs {
   const S = opRuntime().S;

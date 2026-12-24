@@ -344,7 +344,10 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.font = '700 8.5px ' + FONT;
       g.textBaseline = 'middle';
       g.fillText(String(u.cs).slice(-4), cx, cy - 7);
-      g.fillText(depotWaiting(u) ? '🔧 保養廠排隊' : '🔧 保養廠施工', cx, cy + 6);
+      const dw = depotWaiting(u) ? '排隊' : '施工',
+        full = '🔧 保養廠' + dw;
+      // 車位窄時縮成兩個字，才不會和隔壁車位疊在一起
+      g.fillText(g.measureText(full).width <= bw ? full : '送修' + dw, cx, cy + 6, bw);
     } else if (svc) {
       // 清消、檢修：車身中段標車號與目前在做什麼
       const s = svc === 'wash' ? STN_WASH_TXT[stnWashStage(u)] : '隊上檢修',

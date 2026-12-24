@@ -110,6 +110,32 @@ function stepIncident(i, dt) {
   }
 }
 // 水源：佔水、佈線增減、爆管、水箱收支、水庫車補水；回傳出水效率（0 表示沒水可打）
+/**
+ * 水箱見底又接不上水源：現場主動請求缺的那一種車（水庫車，或湊滿供水鏈的幫浦車）；已有車在路上就先等
+ * @param {Incident} inc @param {Unit} first 首車 @param {number} pmp 在場作業的幫浦車數
+ */
+function waterAsk(inc, first, pmp) {
+  if (inc.tac || inc.req || inc.wrap || inc.askW > S.t) return;
+  const kind = wspSrc(inc).kind;
+  let s = '',
+    c = '';
+  if (kind === 'fill') {
+    if (tenderUnits(inc).length) return;
+    c = '61';
+    s = '水箱見底，附近沒有消防栓，請求派遣水庫車循環送水。';
+  } else if (kind !== 'shuttle' && !inc.hooked) {
+    const n = wspChain(inc).n,
+      way = S.units.filter((u) => u.inc === inc.id && u.st !== 'work' && u.code !== '61' && CODE[u.code].cap).length;
+    if (pmp + way >= n) return;
+    c = '11';
+    s = '水箱見底，離水源太遠，佔水和中繼共需 ' + n + ' 輛幫浦車，目前只有 ' + (pmp + way) + ' 輛，請求增派幫浦車。';
+  }
+  if (!c) return;
+  inc.askW = S.t + 60;
+  inc.req = { t: 'need', s, c, als: 0, cs: first.cs, gate: 1 };
+  inc.reqT = 22;
+  radio(inc, first.cs, s);
+}
 function stepWater(inc, dt, first) {
   const Kd = KIND[inc.k];
   let flow = 1;
@@ -246,6 +272,7 @@ function stepWater(inc, dt, first) {
       fillTanks(inc, net);
       inc.dry = 0;
     }
+    if (inc.dry && first) waterAsk(inc, first, pmp);
     const [pool] = tankPool(inc);
     if (eff === 0) flow = 0;
     else if (inc.dry && pool <= 1) flow = 0;

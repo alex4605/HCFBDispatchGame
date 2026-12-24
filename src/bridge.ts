@@ -130,7 +130,7 @@ import {
   registerOpinionHost,
 } from './opinion';
 import { opLoreComment, opLoreNews } from './opinion/lore';
-import { legacyActs, legacyShift } from './ui/legacy';
+import { legacyActs, legacyBack, legacyShift } from './ui/legacy';
 import { mailHeader, mailLetters } from './ui/mailbox';
 
 /** 橋接至全域的唯讀常數／函式對照表（與 eslint.config.mjs 同步） */
@@ -301,6 +301,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opLoreNews,
   opLoreComment,
   legacyActs,
+  legacyBack,
   legacyShift,
   mailLetters,
   mailHeader,

@@ -399,6 +399,8 @@ interface Incident {
   hooked: number;
   burst: number;
   burstT: number;
+  /** 缺水求援的下次時間（避免反覆請求） */
+  askW?: number;
   calls?: number;
   log: RadioEntry[];
   al?: number;
@@ -980,6 +982,10 @@ interface GameState {
   ven?: { log: Record<string, { d: number; n: string; ok: number }[]>; insp: Record<string, { d: number; def: string[]; due: number }>; q: string };
   /** 分階段開放（js/ui/stage.js，只影響介面）：提前開放到第幾階段、已通知到第幾階段、因待辦提前開放的科室 */
   stageUp?: number;
+  /** 這一局科室是否全部開放（未設定時照瀏覽器設定） */
+  stageAll?: number;
+  /** 開局模式（js/ui/title.js）：new 新任、cont 續任 */
+  mode?: string;
   stageSeen?: number;
   stageOpen?: Record<string, number>;
   /** 外部協作默契（js/sim/sync.js）：警方與急診用 v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日；其他單位只記 from 起算日、ds 近期合作日 */
@@ -2050,6 +2056,7 @@ declare function legacyActs(): {
   morale: number;
   term: number;
 };
+declare function legacyBack(): boolean;
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{

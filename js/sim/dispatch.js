@@ -188,19 +188,31 @@ function fillTanks(inc, L) {
     if (L <= 0) break;
   }
 }
-function refillRun(u, inc) {
-  let best = null,
-    bd = 1e9;
-  for (const h of S.hyd) {
-    const d = Math.abs(h[0] - u.x) + Math.abs(h[1] - u.y);
-    if (d < bd) {
-      bd = d;
-      best = h;
-    }
+const REFILL_TRY = 8; // 最多試幾支消防栓的路線
+/**
+ * 補水路線：由近到遠找第一支開得到的消防栓（大車進不去的巷弄跳過）
+ * @param {Unit} u @returns {{ h: number[], p: any[] } | null}
+ */
+function refillPath(u) {
+  const mode = modeOf(u.code),
+    dist = (h) => Math.abs(h[0] - u.x) + Math.abs(h[1] - u.y);
+  const hs = S.hyd.filter((h) => canEnter(kcls(K(h[0], h[1]), mode), mode)).sort((a, b) => dist(a) - dist(b));
+  for (const h of hs.slice(0, REFILL_TRY)) {
+    const p = chase(field(h[0], h[1], mode), u);
+    if (p) return { h, p };
   }
-  if (!best) return false;
-  const p = chase(field(best[0], best[1], modeOf(u.code)), u);
-  if (!p) return false;
+  return null;
+}
+function refillRun(u, inc) {
+  if (u.noFillT > S.t) return false; // 剛才找不到路：過幾秒再找，不必每一步都重算
+  const r = refillPath(u);
+  if (!r) {
+    u.noFillT = S.t + 10;
+    return false;
+  }
+  const p = r.p;
+  // 循環一趟的時間照實際去的那支消防栓估
+  if (u.code === '61') inc.tdist = Math.abs(r.h[0] - inc.x) + Math.abs(r.h[1] - inc.y);
   unpark(u);
   u.path = p;
   orientUnitToPath(u, p);

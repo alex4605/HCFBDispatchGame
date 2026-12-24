@@ -382,6 +382,7 @@ function reset(seed) {
   speedWatchReset();
   spdSync();
   zoom = 2;
+  flyWait = null;
   TRAIN.inc = null;
   TRAIN.lv = 0;
   TAC.open = false;

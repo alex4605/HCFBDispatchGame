@@ -83,7 +83,22 @@ function flyPath(w0, w1, d) {
     },
   };
 }
+/** 地圖隱藏（手機切到別的分頁）時要去的地方：等地圖顯示再過去；still：直接置中，不飛 @type {{ x: number, y: number, still?: boolean } | null} */
+let flyWait = null;
+/** 地圖重新顯示：去隱藏期間點選的地方 */
+function flyResume() {
+  const o = flyWait;
+  if (!o) return;
+  if (o.still) center(o);
+  else flyTo(o);
+}
 function flyTo(o) {
+  flyWait = null;
+  if (!cw || !ch) {
+    // 看不到地圖時寬高是 0，算不出路徑
+    flyWait = { x: o.x, y: o.y };
+    return;
+  }
   const c0 = cell(),
     c1 = Math.max(zoom, Math.min(6, FLY_C / base)) * base,
     x0 = (cam.x + cw / 2) / c0,

@@ -16,8 +16,9 @@ function hqCCIntro(cc) {
     '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
   const sh = legacyShift();
   if (cc.disp <= 1 && sh < 0.4)
-    t +=
-      '<br><span class="ccsay">指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」</span>';
+    t += legacyBack()
+      ? '<br><span class="ccsay">指揮科長：「您走的時候，夜班旁邊還有人可以換手。後來出缺一直沒補，常常就我跟一個派遣員。您回來了，我比較敢開口。」</span>'
+      : '<br><span class="ccsay">指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」</span>';
   else if (cc.disp <= 1)
     t += '<br><span class="ccsay">指揮科長：「還是兩個人顧整個港都。撐得住，只是撐得很緊。」</span>';
   else if (cc.disp >= 4 && sh >= 0.4)
@@ -172,7 +173,7 @@ function hqSecHTML() {
     h += cityLinkHTML(
       'city',
       '施政目標',
-      '目前符合 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項，年終才結算',
+      '目前符合 ' + gs.filter((g) => g.ok && !g.na).length + ' / ' + gs.length + ' 項，年終才結算',
     );
   }
   h += dayRepHqHTML();

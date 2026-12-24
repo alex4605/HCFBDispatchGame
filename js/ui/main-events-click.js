@@ -461,9 +461,7 @@ function bindMainClickRouter() {
       return;
     }
     if (b.id === 'rs') {
-      reset();
-      mapBgReset(true);
-      dirty();
+      titleOpen('new');
       return;
     }
     if (!wi) return;

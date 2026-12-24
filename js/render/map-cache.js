@@ -146,7 +146,6 @@ function mapViewRoom(V, at = cam) {
 
 /** 貼上放大底圖；拖曳快到留邊盡頭時先在背景把下一張畫好，來不及才一次補完 @param {number} c */
 function mapViewDraw(c) {
-  if (!cw || !ch) return true; // 手機切到別的分頁時地圖隱藏、寬高為 0，不必畫
   const V = MAP_VIEW,
     room = V.c === c ? mapViewRoom(V) : -1;
   if (room < 0) {

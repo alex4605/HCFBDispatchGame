@@ -398,6 +398,19 @@ function saveHTML() {
   );
 }
 
+/** 讀檔並接著存到同一格；回傳錯誤原因，成功回傳 '' @param {any} v @param {number} slot @param {string} from */
+function saveLoad(v, slot, from) {
+  const err = saveApply(v);
+  if (!err && slot) saveSetSlot(slot);
+  if (!err) {
+    if (S.mode === 'cont') guideStop();
+    else guideLoad();
+  }
+  msg = err ? '讀檔失敗：' + err : '已讀取' + from + '：' + saveDesc(v);
+  mapBgReset(true);
+  return err;
+}
+
 function saveLoadConfirm(v, from, slot) {
   savePend = { kind: 'load', v, from, slot: slot || 0 };
   msg = '請確認是否讀取' + from;
@@ -428,10 +441,7 @@ function saveAction(key) {
       return;
     }
     if (p.kind === 'load') {
-      const err = saveApply(p.v);
-      if (!err && p.slot) saveSetSlot(p.slot);
-      msg = err ? '讀檔失敗：' + err : '已讀取' + p.from + '：' + saveDesc(p.v);
-      mapBgReset(true);
+      saveLoad(p.v, p.slot, p.from);
       return;
     }
   }

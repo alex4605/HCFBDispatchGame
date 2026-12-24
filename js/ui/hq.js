@@ -22,7 +22,7 @@ function mgmtOpen() {
   return garageOn || emsTreeOn || mgmtHqVisible();
 }
 function mgmtHeld() {
-  return !mgmtRun && mgmtOpen();
+  return TITLE.on || (!mgmtRun && mgmtOpen());
 }
 function mgmtToggle() {
   mgmtRun = !mgmtRun;

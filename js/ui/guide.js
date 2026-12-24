@@ -9,12 +9,17 @@ const GUIDE_KEY = 'hcfb.guide';
 
 /** @type {{ i: number, off: boolean, base: { score: number, ems: number, cert: number } | null, noFF?: boolean, sent?: number | null }} */
 let GUIDE = { i: 0, off: false, base: null };
-try {
-  const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || 'null');
-  if (v && typeof v.i === 'number') GUIDE = { i: v.i, off: !!v.off, base: null };
-} catch {}
-// 測試模式（?pause=1）不顯示引導
-if (RNG_QS.get('pause') === '1') GUIDE.off = true;
+/** 讀回瀏覽器記的進度 */
+function guideLoad() {
+  GUIDE = { i: 0, off: false, base: null };
+  try {
+    const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || 'null');
+    if (v && typeof v.i === 'number') GUIDE = { i: v.i, off: !!v.off, base: null };
+  } catch {}
+  // 測試模式（?pause=1）不顯示引導
+  if (RNG_QS.get('pause') === '1') GUIDE.off = true;
+}
+guideLoad();
 
 function guideSave() {
   try {
@@ -138,6 +143,11 @@ function guideRestart() {
   GUIDE = { i: 0, off: false, base: null };
   guideSave();
   guideTick();
+}
+
+/** 這一局不出引導（續任模式）；不寫進瀏覽器，讀回新任的存檔時接著原本的進度 */
+function guideStop() {
+  GUIDE.off = true;
 }
 
 /** 卡片按鈕 */

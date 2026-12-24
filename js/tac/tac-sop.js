@@ -69,8 +69,13 @@ function tacSuggest(inc, B, q) {
     .filter((x) => x.ty !== 'stair' && x.h > 0.05 && !(wrX && (x.cz || 0) > 0.03))
     .sort((a, b) => a.f - b.f || b.h - a.h);
   const atk = (x) => B.sq.filter((y) => y.task === 'attack' && y.tf === x.f && y.tc === x.c).length;
+  const hall = tacHallVic(B);
   const vic = B.cells.filter(
-    (x) => tacPinFree(x) > 0 && (x.rep || x.srch >= 1 || B.out) && x.h < 0.45 && !((x.hz || 0) > tacPPEx(q, 'search')),
+    (x) =>
+      tacPinFree(x) > 0 &&
+      (x.rep || x.srch >= 1 || B.out || hall.includes(x)) &&
+      x.h < 0.45 &&
+      !((x.hz || 0) > tacPPEx(q, 'search')),
   );
   const rit = B.sq.some((y) => y.task === 'rit' || y.task === 'ritgo'),
     inside = B.sq.some((y) => tacIn(y));
@@ -367,7 +372,14 @@ function tacFinishGo(inc, B, k) {
       q.air > 0.5,
   );
   let n = 0;
+  // 走廊或樓梯間還有人倒著：先派人去帶出來，再談次級搜索
+  const hall = k === 'search' ? tacHallVic(B) : [];
   for (const q of idle) {
+    const hv = hall.find((x) => !B.sq.some((y) => y.task === 'search' && y.tf === x.f && y.tc === x.c));
+    if (hv && tacOrder(inc, q, 'search', hv.f, hv.c, n > 0)) {
+      n++;
+      continue;
+    }
     // 搜索：先初搜還沒搜的；都搜過但還有人沒找到，改次級搜索（浴室、儲藏室、臥室優先）
     const k2 = k === 'search' && !B.cells.some((x) => x.ty === 'room' && x.sl < 1 && x.h < 0.45) ? 'search2' : k;
     const u2 = new Set(B.sq.filter((y) => y.task === k2).map((y) => y.tf * B.W + y.tc));
@@ -498,7 +510,10 @@ function tacFinishHTML(inc, B) {
   const u = B.out ? '區' : '室';
   const it = [];
   if (F.emb) it.push('餘燼 ' + F.emb + ' 處（殘火處理）');
-  if (F.left) it.push(F.un ? '還有受困者未救出（搜索）' : '人數對不上，可能有人躲在浴室、儲藏室、床下（次級搜索）');
+  const hall = F.left ? tacHallVic(B) : [];
+  if (hall.length) it.push(tacNm(B, hall[0].f, hall[0].c) + '有人倒臥，尚未帶出（搜索）');
+  else if (F.left)
+    it.push(F.un ? '還有受困者未救出（搜索）' : '人數對不上，可能有人躲在浴室、儲藏室、床下（次級搜索）');
   if (F.pts) it.push('傷患 ' + F.pts + ' 名待後送');
   if (F.leak) it.push('洩漏未止');
   if (!it.length && !F.un && !B.hOK) return '';

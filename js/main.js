@@ -188,9 +188,11 @@ function ui() {
   opinionUpdate();
   guideTick();
   dayRepTick();
+  achTick();
   detNavTick();
 }
 function center(o) {
+  flyWait = cw && ch ? null : { x: o.x, y: o.y, still: true };
   cam.x = (o.x + 0.5) * cell() - cw / 2;
   cam.y = (o.y + 0.5) * cell() - ch / 2;
   clamp();
@@ -415,6 +417,14 @@ $('btnSfx').onclick = () => {
 $('btnHelp').onclick = () => {
   closeMobMenu();
   helpToggle();
+};
+$('btnAch').onclick = () => {
+  closeMobMenu();
+  titleOpen('ach', true);
+};
+$('btnTitle').onclick = () => {
+  closeMobMenu();
+  titleOpen('main', true);
 };
 sfxSyncHeaderBtn();
 $('btnFs').onclick = () => {

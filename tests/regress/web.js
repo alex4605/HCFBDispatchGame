@@ -38,7 +38,14 @@ module.exports = async (b) => {
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(webURL + '?seed=' + SEED);
-    await p.waitForTimeout(opt.noBundle ? 500 : 2500);
+    await p.waitForTimeout(opt.noBundle ? 500 : 800);
+    // 載入後先是標題畫面、遊戲暫停；選了模式才開始
+    const title = opt.noBundle ? null : await p.evaluate(() => TITLE.on && S.t === 0);
+    if (!opt.noBundle) {
+      await p.click('[data-tt="new"]');
+      await p.click('[data-tt="start:new"]');
+      await p.waitForTimeout(1500);
+    }
     const st = await p.evaluate(() => {
       const boot = document.getElementById('boot');
       return {
@@ -50,14 +57,18 @@ module.exports = async (b) => {
       };
     });
     await ctx.close();
-    return { st, errs };
+    return { st: { ...st, title }, errs };
   };
   const a = await run({});
-  ok('發布包載入後移除載入畫面並持續模擬', !a.st.boot && a.st.t > 0 && !a.errs.length && !a.st.toast, a);
+  ok(
+    '發布包載入後移除載入畫面、停在標題，選模式後開始模擬',
+    !a.st.boot && a.st.title && a.st.t > 0 && !a.errs.length && !a.st.toast,
+    a,
+  );
   const n = await run({ noStorage: true });
   ok(
     '封鎖本機儲存（itch.io iframe／無痕）仍可遊玩並提示匯出存檔',
-    !n.st.boot && n.st.t > 0 && !n.errs.length && n.st.toast,
+    !n.st.boot && n.st.title && n.st.t > 0 && !n.errs.length && n.st.toast,
     n,
   );
   const m = await run({ noBundle: true });
