@@ -105,7 +105,8 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     if (e && e.lock) {
       q.wk += dt;
       q.frc = q.wk;
-      if (q.wk >= (q.ty === 'resc' ? 4 : 9) / (q.vcfg ? q.vcfg.sawMult : 1)) {
+      q.frN = (q.ty === 'resc' ? 4 : 9) / (q.vcfg ? q.vcfg.sawMult : 1);
+      if (q.wk >= q.frN) {
         q.wk = 0;
         q.frc = 0;
         e.lock = 0;

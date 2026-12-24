@@ -70,6 +70,8 @@ function incBlockers(i) {
 function callsN() {
   return S.inc.length + (S.mr || []).length;
 }
+/** 進線卡片左側燈柱的顏色：紅火警、藍救護、黃救助、綠公務 @type {Record<string, string>} */
+const CALL_CLS = { 火警: '#ef4444', 救護: '#3b82f6', 救助: '#facc15', 公務: '#22c55e' };
 function callsHTML() {
   const nAll = callsN();
   const out = ['<div class="hd chd"><span>進線案件</span><span class="ccnt">' + nAll + '</span></div>'];
@@ -113,8 +115,8 @@ function callsHTML() {
         (pend ? ' pend' : '') +
         '" data-sel="' +
         i.id +
-        '" style="border-left-color:' +
-        col +
+        '" style="--cl:' +
+        (CALL_CLS[d.cls] || '#8b8f98') +
         '">' +
         '<div class="row" style="padding:0"><span class="tag" style="background:' +
         col +
@@ -153,7 +155,7 @@ function callsHTML() {
         (r.sent ? '' : ' pend') +
         '" data-sel="' +
         r.id +
-        '" style="border-left-color:#7f77dd">' +
+        '" style="--cl:#7f77dd">' +
         '<div class="row" style="padding:0"><span class="tag" style="background:#7f77dd;color:#fff">跨縣市支援 · ' +
         r.from +
         '</span>' +
@@ -224,8 +226,10 @@ function dutiesHTML() {
         (L.some((x) => x.id === sel) ? ' sel' : '') +
         '" data-sel="' +
         d.id +
-        '" style="border-left-color:var(--pur)">' +
-        '<div class="row" style="padding:0"><span class="tag" style="background:var(--pur)">' +
+        '" style="--cl:' +
+        CALL_CLS['公務'] +
+        '">' +
+        '<div class="row" style="padding:0"><span class="tag" style="background:#4ade80;color:#0c1a10">' +
         (d.pv ? '宣導' : d.civ ? '義消' : '公務') +
         ' · ' +
         d.n +

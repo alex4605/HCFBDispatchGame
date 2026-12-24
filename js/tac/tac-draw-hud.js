@@ -120,13 +120,7 @@ function tacTaskProg(inc, B, q) {
   if (q.knk > 0) return { p: clamp(q.knk / 2.2), l: '敲門確認', col: '#fbbf24' };
   if (q.frc > 0) {
     const lockE = q.f < 0 && q.ent && q.ent.lock ? q.ent : null;
-    const gsM = hqGearStats();
-    const spd =
-      (q.vcfg ? (lockE ? q.vcfg.sawMult : q.vcfg.breakMult) : 1) *
-      (q.ty === 'robot' && q.vcfg && q.vcfg.roboFront ? 1.35 : 1) *
-      (gsM && q.ty === 'resc' ? gsM.rescue.workMult : 1);
-    const need = (q.ty === 'resc' ? 4 : q.ty === 'robot' ? 6 : 9) / (q.usar ? 1.6 : 1) / Math.max(0.5, spd);
-    return { p: clamp(q.frc / need), l: lockE && lockE.gate ? '剪鎖開門' : '破門中', col: '#f59e0b' };
+    return { p: clamp(q.frc / (q.frN || 9)), l: lockE && lockE.gate ? '剪鎖開門' : '破門中', col: '#f59e0b' };
   }
   if (q.dpK)
     return {

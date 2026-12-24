@@ -309,6 +309,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
         if (lockE) tacSfx(B, lockE.gate ? 'forceD' : 'saw');
       }
       q.frc = (q.frc || 0) + dt;
+      q.frN = need; // 進度條用同一個所需時間（鐵門、門控較久）
       q.mt = 0;
       if (q.frc >= need) {
         q.frc = 0;

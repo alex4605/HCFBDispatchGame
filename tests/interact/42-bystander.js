@@ -107,3 +107,66 @@ const misc = createAppSandbox({ seed: 3 }).run(`(() => {
   return o;
 })()`);
 check('148. 局長日報可以關閉、可以不再自動顯示；戰術面板可以請求行動指揮車', Object.values(misc).every(Boolean), misc);
+
+const brk = createAppSandbox({ seed: 1 }).run(`(() => {
+  const o = {};
+  // 瓦斯外洩自動改門控：鐵門較久，進度條要用同一個所需時間，不會先跑到 100% 又繼續破
+  let hit = null, full = 0;
+  for (let i = 0; i < 8 && !hit; i++) {
+    S.inc = [];
+    const inc = spawn({ k: 'gas' });
+    if (!inc) continue;
+    inc.rev = 1; inc.left = inc.max = 99999;
+    for (const code of ['16', '71', '91']) {
+      const u = S.units.find((x) => x.code === code && x.st === 'idle');
+      Object.assign(u, { inc: inc.id, st: 'work', path: [], x: inc.x, y: inc.y });
+    }
+    reindex(); tacOpen(inc);
+    const B = inc.tac;
+    for (let t = 0; t < 2400 && !hit && S.inc.includes(inc); t++) {
+      step(0.05);
+      for (const q of B.sq) {
+        if (!(q.frc > 0)) continue;
+        const p = tacTaskProg(inc, B, q);
+        if (p && p.p >= 1) full++;
+        if (q.f >= 0 && q.frc > 3) hit = [inc, B, q];
+      }
+    }
+  }
+  o.found = !!hit; o.bar = full === 0;
+  const [inc, B, q] = hit;
+  q.task = 'idle'; q.tf = q.f; q.tc = q.c;
+  q.frP = q.frc;
+  for (let t = 0; t < 40; t++) tacBreakIdle(q, 0.05);
+  o.clear = !q.frc;
+  q.frc = 1; for (let t = 0; t < 60; t++) { q.frc += 0.05; tacBreakIdle(q, 0.05); }
+  o.keep = q.frc > 3.9;
+  return o;
+})()`);
+check(
+  '149. 破門到一半改做別的事會清掉進度，不再一直顯示破門中；進度條與實際破門時間一致',
+  Object.values(brk).every(Boolean),
+  brk,
+);
+
+const bar = createAppSandbox({ seed: 4 }).run(`(() => {
+  const o = {}; S.duties = []; dutyDrw = true;
+  for (const [cls, c] of [['火警', '#ef4444'], ['救護', '#3b82f6'], ['救助', '#facc15']]) {
+    // 有些案類找不到地點會改成別的案子：換下一種，直到生成的真的是這一類
+    let inc = null;
+    for (const k in KIND) {
+      if (KIND[k].cls !== cls || !TACK[k]) continue;
+      S.inc = []; inc = spawn({ k });
+      if (inc && KIND[inc.k].cls === cls) break;
+      inc = null;
+    }
+    o[cls] = !!inc && callsHTML().includes('--cl:' + c);
+  }
+  S.inc = []; prevCarDuties('unattended', SPAWNC[900][0], SPAWNC[900][1], '測試路'); o.duty = callsHTML().includes('--cl:#22c55e');
+  return o;
+})()`);
+check(
+  '150. 進線卡片左側燈柱：紅火警、藍救護、黃救助、綠公務',
+  Object.keys(bar).length === 4 && Object.values(bar).every(Boolean),
+  bar,
+);

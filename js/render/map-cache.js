@@ -144,13 +144,19 @@ function mapViewRoom(V, at = cam) {
   return Math.min(l, t, V.w - l - Math.round(cw * dpr), V.h - t - Math.round(ch * dpr));
 }
 
-/** 貼上放大底圖；拖曳快到留邊盡頭時先在背景把下一張畫好，來不及才一次補完 @param {number} c */
+/** 貼上放大底圖；拖曳快到留邊盡頭時先在背景把下一張畫好，來不及就先墊模糊的再分幀補 @param {number} c */
 function mapViewDraw(c) {
   const V = MAP_VIEW,
     room = V.c === c ? mapViewRoom(V) : -1;
   if (room < 0) {
-    if (mvNext && (mvNext.c !== c || mapViewRoom(mvNext) < 0)) mvNext = null;
-    mapViewSlice(c, 1e9);
+    // 有墊底的整張小圖：拖太快露出來的邊先用它頂著，分幾幀補清楚，不讓這一幀卡住
+    const soft = V.c === c && bgScale > 0;
+    if (mvNext && (mvNext.c !== c || mapViewRoom(mvNext) < (soft ? -Math.min(cw, ch) * dpr * 0.15 : 0))) mvNext = null;
+    const done = mapViewSlice(c, soft ? VIEW_MS_STILL : 1e9);
+    if (soft && (!done || mapViewRoom(V) < 0)) {
+      mapStretch(c);
+      return false;
+    }
   } else if (mvNext || room < Math.min(cw, ch) * dpr * MAP_VIEW_PAD * 0.55) {
     if (mvNext && mapViewRoom(mvNext) <= room) mvNext = null; // 又往別的方向拖了
     mapViewSlice(c, VIEW_MS);

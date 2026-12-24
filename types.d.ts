@@ -716,6 +716,10 @@ interface Squad {
   ext: number;
   wk: number;
   frc?: number;
+  /** 破門：所需秒數（進度條用）、上一幀進度、進度停住多久 */
+  frN?: number;
+  frP?: number;
+  frI?: number;
   knk?: number;
   mk?: number;
   mkT?: number;

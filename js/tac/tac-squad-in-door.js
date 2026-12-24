@@ -6,9 +6,12 @@ function tacInBreakLock(B, q, dk, dt, slow) {
   if (!B.lk.has(dk)) return true;
   const rW = q.ty === 'resc' ? hqGearStats().rescue.workMult : 1;
   q.wk += dt;
-  if (slow > 1) q.frc = q.wk;
   const need =
     ((q.ty === 'resc' ? 4 : 9) / (q.usar ? 1.6 : 1) / (q.vcfg ? q.vcfg.breakMult : 1) / rW) * slow * tacDoorHard(B, dk);
+  if (slow > 1) {
+    q.frc = q.wk;
+    q.frN = need;
+  }
   if (q.wk < need) return false;
   q.wk = 0;
   if (slow > 1) q.frc = 0;
