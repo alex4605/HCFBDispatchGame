@@ -406,6 +406,7 @@ function parkFar(m, c) {
       ctx.fillRect(x + w * a, y + h * b, w * p, h * q)
     ),
     dot = (a, b, r) => (ctx.moveTo(x + w * a + r, y + h * b), ctx.arc(x + w * a, y + h * b, r, 0, TAU));
+  if (c < 5) return R(col, 0, 0, 1, 1); // 整張地圖縮到最遠時一座一塊顏色
   R(sh === 'p' ? col : '#2e2f2d', 0, 0, 1, 1);
   if (sh === 'p') {
     ctx.fillStyle = col2;

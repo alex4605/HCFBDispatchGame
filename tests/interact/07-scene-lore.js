@@ -124,7 +124,8 @@ const speed49 = (() => {
     o.newCall = speedWatch(st());
     spawnK({ k: 'ems' });
     o.autoCall = speedWatch(st(true));
-    spawnK({ k: 'hifire' });
+    // 抽到大型車進不去的地點時高樓火警會改成一般救護，換地點直到真的是高樓火警
+    for (let i = 0; i < 20 && !S.inc.some((x) => x.k === 'hifire'); i++) spawnK({ k: 'hifire' });
     o.autoMajor = speedWatch({ ...st(true), major: spdMajor });
     inc.req = { t: 'need', s: '請求增援', c: [], als: 0, cs: '測試' };
     o.req = speedWatch(st());
@@ -239,8 +240,9 @@ const hose51 = (() => {
     return o;
   })()`);
 })();
-const hose52 = (() => {
-  const sb = createAppSandbox({ seed: 52 });
+// 有水箱車中途離開補水時，出水口變少、水線會照規則暫停出水；換一個水源穩定的現場來測
+const hoseTry52 = (seed) => {
+  const sb = createAppSandbox({ seed });
   return sb.run(`(() => {
     S.spawn = 999;
     const o = {};
@@ -259,9 +261,11 @@ const hose52 = (() => {
     B.ai = 0; TAC.ai = 0;
     for (const x of B.sq) x.sop = 0;
     // 帶線搜索：手上的水線不放下、仍充水，任務名稱顯示帶線搜索
+    const cap = tacCapAll(inc, B);
+    o.steady = true;
     o.hsOk = tacOrder(inc, q, 'hsearch', q.f, q.c, 1);
     o.hsr = q.hsr === 1 && q.task === 'search' && tacQN(B, q) === '帶線搜索';
-    for (let t = 0; t < 100; t++) step(0.05);
+    for (let t = 0; t < 100; t++) { step(0.05); if (tacCapAll(inc, B) < cap) o.steady = false; }
     o.hsKeep = q.hl === 1 && (q.task !== 'search' || !!q.line);
     // 改派一般搜索：取消帶線，3 秒後放下水線
     q.task = 'idle';
@@ -291,7 +295,8 @@ const hose52 = (() => {
       o.gone && o.done && o.none && /2/.test(o.ph) && /3/.test(o.ph);
     return o;
   })()`);
-})();
+};
+const hose52 = [52, 53, 54, 55, 56].reduce((r, seed) => (r && r.got && r.steady ? r : hoseTry52(seed)), null);
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,

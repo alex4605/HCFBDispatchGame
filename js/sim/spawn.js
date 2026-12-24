@@ -56,9 +56,16 @@ function spawn(o) {
       c = pick(cand);
     }
   }
-  const z = zoneOf(c[0], c[1]),
+  let a = nbRoad(c[0], c[1]);
+  if (!a && o) {
+    // 指定的案件（特殊日、劇本）抽到旁邊沒有路的格子時重抽，不能無聲消失
+    cand = cand.filter((q) => nbRoad(q[0], q[1]));
+    if (!cand.length) return;
+    c = pick(cand);
     a = nbRoad(c[0], c[1]);
+  }
   if (!a) return;
+  const z = zoneOf(c[0], c[1]);
   const probe = { ax: a[0], ay: a[1] };
   const fs = getF(probe, 0);
   let ok = false;
