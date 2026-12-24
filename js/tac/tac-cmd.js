@@ -296,32 +296,14 @@ function tacLvStart(inc) {
 function tacLvAvail(inc, to) {
   const from = tacLvStart(inc);
   if (!inc || inc.train || to <= from || to > 3) return [0, 0];
-  const apInc = isAirportInc(inc),
-    used = new Set();
   let got = 0,
     need = 0;
+  const used = new Set();
   for (let L = from + 1; L <= to; L++) {
-    const pk = PKG[L - 1];
-    if (!pk) continue;
-    const opt = { lim: pk.lim, st: pk.st };
-    for (const it of pk.l) {
-      const codes = ALT[it[0]] || [it[0]];
-      need += it[1];
-      let n2 = 0;
-      for (const u of S.units) {
-        if (used.has(u.id) || u.st !== 'idle') continue;
-        const arffSub =
-          apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
-        if (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)) continue;
-        if (!limOK(u, codes, opt, inc)) continue;
-        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
-        if (etaTo(u, inc) === null) continue;
-        used.add(u.id);
-        n2 += u.code === '95' && codes.indexOf('91') >= 0 ? Math.min(3, it[1] - n2) : 1;
-        if (n2 >= it[1]) break;
-      }
-      got += Math.min(it[1], n2);
-    }
+    if (!PKG[L - 1]) continue;
+    const [g, n] = pkgAvail(inc, PKG[L - 1], used);
+    got += g;
+    need += n;
   }
   return [got, need];
 }

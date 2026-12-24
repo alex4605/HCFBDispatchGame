@@ -116,7 +116,7 @@ function titleMainHTML() {
         ? b('go:' + sv.slot, '繼續', '第 ' + sv.slot + ' 格 · ' + saveDesc(sv.v), ' on')
         : '') +
     (TITLE.live ? '' : nw) +
-    b('save', '存檔', TITLE.live ? '存檔、讀取、匯出與匯入' : sv ? '讀取、刪除與匯入' : '匯入存檔檔案') +
+    b('save', '存檔', TITLE.live ? '存檔、讀取、匯出與匯入' : sv ? '讀取、刪除與匯入' : '匯入存檔檔') +
     b('snd', '聲音與畫面', SFX.on ? '主音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
     b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
     (TITLE.live ? nw : '')

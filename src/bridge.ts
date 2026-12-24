@@ -118,14 +118,13 @@ import {
   opinionHeadlines,
   opinionReset,
   opinionStatusLevel,
-  OP_REPLY_POOLS,
   opPickReply,
   opinionToggle,
   opinionUpdate,
   registerOpinionHost,
 } from './opinion';
 import { opLoreComment, opLoreNews } from './opinion/lore';
-import { legacyActs, legacyRescue, legacyShift, rescueActs } from './ui/legacy';
+import { legacyActs, legacyRescue, legacyShift } from './ui/legacy';
 import { lineAll, lineCtx, lineDays, lineFirst, lineGroup, lineOk, lineSince } from './ui/lines';
 import { mailHeader, mailLetters } from './ui/mailbox';
 
@@ -295,7 +294,6 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opLoreComment,
   legacyActs,
   legacyRescue,
-  rescueActs,
   legacyShift,
   lineAll,
   lineCtx,
@@ -310,7 +308,6 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opinionFeedTick,
   opinionUpdate,
   opinionToggle,
-  OP_REPLY_POOLS,
   opPickReply,
   registerOpinionHost,
 };

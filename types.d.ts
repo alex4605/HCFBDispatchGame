@@ -2086,7 +2086,6 @@ declare function legacyActs(): {
   term: number;
 };
 declare function legacyRescue(): boolean;
-declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string; mallAt: number; mallChk: number; mallDay: number; mallLost: boolean };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
 /** 台詞的出現條件與挑選（src/ui/lines.ts） */
 type TextCond = import('./src/ui/lines').LineCond;
@@ -2262,7 +2261,6 @@ declare const OP_CIVIC_COMMENTS: ReadonlyArray<{
   style?: string;
   text: string;
 }>;
-declare const OP_REPLY_POOLS: Record<string, readonly string[]>;
 declare function opPickReply(tgt: Record<string, any>, activeIds: ReadonlySet<number>, seed: string): string;
 declare function opShortAddr(addr: unknown, casual?: boolean): string;
 declare function opinionReset(): void;

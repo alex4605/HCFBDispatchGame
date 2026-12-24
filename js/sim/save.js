@@ -372,7 +372,7 @@ function saveHTML(live = true) {
       '"><div class="save-hd"><b>第 ' +
       i +
       ' 格</b>' +
-      (cur && live ? '<span class="tag" style="background:var(--blu)">自動存檔</span>' : '') +
+      (cur && live ? '<span class="tag save-auto">自動存檔</span>' : '') +
       (v ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>' : '<span class="sub">空白</span>') +
       '</div>' +
       (v ? '<div class="save-desc">' + saveDesc(v) + '</div>' : '') +
@@ -389,19 +389,19 @@ function saveHTML(live = true) {
       ? '<div class="sub">每日結算自動存到標示「自動存檔」的格子。</div>' +
         (dis ? '<div class="sub save-note">訓練關卡進行中，結束後才能存檔。</div>' : '')
       : '') +
-    '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:6px;line-height:1.55">存檔只保存「生涯」：日數、經費、評鑑、車隊與分隊、改裝、訓練、自訂 ARR 等。<b>進行中的案件與在外車輛不會存入</b>，讀檔後從該日開頭、車輛全數在隊重新開始。' +
+    '<div class="sub save-note">存檔只保存「生涯」：日數、經費、評鑑、車隊與分隊、改裝、訓練、自訂 ARR 等。<b>進行中的案件與在外車輛不會存入</b>，讀檔後從該日開頭、車輛全數在隊重新開始。' +
     (live && nAct
       ? '目前有 <b>' + nAct + '</b> 件進行中案件；想保留完整局面，建議處理完再存，或等每日結算自動存檔。'
       : '') +
     '</div>' +
     (storageAvailable()
       ? ''
-      : '<div class="sub save-note" style="margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:6px;line-height:1.55"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔案，下次再「匯入存檔檔案」。</div>') +
+      : '<div class="sub save-note red"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔，下次再「匯入存檔檔」。</div>') +
     '<div class="save-list">' +
     rows +
     '</div><div class="row save-io" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
     (live ? '<button data-save="export"' + dis + '>匯出目前進度</button>' : '') +
-    '<button data-save="import">匯入存檔檔案</button>' +
+    '<button data-save="import">匯入存檔檔</button>' +
     '</div>'
   );
 }

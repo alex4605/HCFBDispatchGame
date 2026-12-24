@@ -202,33 +202,8 @@ function dPackages(inc, d) {
   let h = '';
   // 分類派遣（ARR 編組）
   h += fh('pkg', '分類派遣（ARR 編組）', 1);
-  const apInc = isAirportInc(inc);
-  const availOf = (pk) => {
-    let need = 0,
-      got = 0;
-    const opt = { lim: pk.lim, st: pk.st },
-      used = new Set();
-    for (const it of pk.l) {
-      const codes = ALT[it[0]] || [it[0]];
-      need += it[1];
-      let n2 = 0;
-      for (const u of S.units) {
-        if (used.has(u.id) || u.st !== 'idle') continue;
-        const arffSub =
-          apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
-        if (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)) continue;
-        if (!limOK(u, codes, opt, inc)) continue;
-        if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
-        if (etaTo(u, inc) === null) continue;
-        used.add(u.id);
-        n2 += u.code === '95' && codes.indexOf('91') >= 0 ? Math.min(3, it[1] - n2) : 1;
-        if (n2 >= it[1]) break;
-      }
-      got += Math.min(it[1], n2);
-    }
-    return [got, need];
-  };
-  const fwA = fill(inc, 0),
+  const apInc = isAirportInc(inc),
+    fwA = fill(inc, 0),
     unmet = inc.need.filter((g2, i2) => fwA[i2] < g2.n); // 以未滿足需求計算各編組涵蓋度，挑出最佳建議
   // 模擬把編組逐車派到現場：每輛車補上它能滿足的未滿足需求列（BLS 救護車不算補到 ALS 需求）；
   // 補不到任何缺口的車算「多派」，用來壓低派太多車的編組（例：明顯死亡只需一輛 BLS）
@@ -295,7 +270,7 @@ function dPackages(inc, d) {
   PKG.forEach((pk0, i) => {
     const pk = i < 3 ? lvPk(i, inc.al | 0) : pk0;
     const v = scoreOf(pk);
-    const av = availOf(pk);
+    const av = pkgAvail(inc, pk);
     if (av[0] > 0 && v > bestV) {
       bestV = v;
       bestPkg = i;
@@ -304,7 +279,7 @@ function dPackages(inc, d) {
   const upBtn = () => {
     const al = inc.al | 0,
       on = al >= 1 && al < 3,
-      av = availOf(lvPk(Math.min(al, 2), al));
+      av = pkgAvail(inc, lvPk(Math.min(al, 2), al));
     return (
       '<button data-up="1" style="grid-column:1/-1;border-color:var(--amb)"' +
       (on && av[0] > 0 ? '' : ' disabled') +
@@ -322,7 +297,7 @@ function dPackages(inc, d) {
     const ak = arrKey(inc),
       al = arrRemain(inc),
       part = al.length && onScene(inc).length > 0, // 已派出一部分：按鈕只補差額
-      av = availOf({ l: al }),
+      av = pkgAvail(inc, { l: al }),
       cus = arrCustom(ak);
     h +=
       '<div class="pkg"><button data-arrsend="1" style="grid-column:1/-1;border-color:var(--grn)"' +
@@ -357,7 +332,7 @@ function dPackages(inc, d) {
       .sort((a, b2) => (a < 3 ? -1e9 + a : -scoreOf(PKG[a])) - (b2 < 3 ? -1e9 + b2 : -scoreOf(PKG[b2])));
     order.forEach((i) => {
       const pk = i < 3 ? lvPk(i, inc.al | 0) : PKG[i];
-      const av = availOf(pk),
+      const av = pkgAvail(inc, pk),
         rel = pk.cls && pk.cls.indexOf(d.cls) >= 0,
         best = i === bestPkg;
       const dis = av[0] === 0 ? ' disabled' : '';

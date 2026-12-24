@@ -580,3 +580,34 @@ function arrive(u) {
     }
   }
 }
+
+/**
+ * 一個 ARR 編組目前派得出幾輛：回傳 [有, 需要]
+ * @param {any} inc @param {any} pk PKG 的一項
+ * @param {Set<number>} [used] 已經算給別的編組的車（連續算多級時共用）
+ */
+function pkgAvail(inc, pk, used = new Set()) {
+  const apInc = isAirportInc(inc),
+    opt = { lim: pk.lim, st: pk.st };
+  let need = 0,
+    got = 0;
+  for (const it of pk.l) {
+    const codes = ALT[it[0]] || [it[0]];
+    need += it[1];
+    let n2 = 0;
+    for (const u of S.units) {
+      if (used.has(u.id) || u.st !== 'idle') continue;
+      const arffSub =
+        apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
+      if (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)) continue;
+      if (!limOK(u, codes, opt, inc)) continue;
+      if (it[2] && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
+      if (etaTo(u, inc) === null) continue;
+      used.add(u.id);
+      n2 += u.code === '95' && codes.indexOf('91') >= 0 ? Math.min(3, it[1] - n2) : 1;
+      if (n2 >= it[1]) break;
+    }
+    got += Math.min(it[1], n2);
+  }
+  return [got, need];
+}
