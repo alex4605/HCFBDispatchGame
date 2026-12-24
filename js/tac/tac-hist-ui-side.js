@@ -15,6 +15,19 @@ const tacHistSendBtns = (inc, Bs, u) =>
       '</button>',
   ).join('');
 
+/** 總指揮請求支援：與一般戰術畫面同一套按鈕（火警升級、車種、警方與斷電、跨縣市）；來的車依「新車先集結」報到 */
+function tacHistReinfHTML(inc) {
+  const B = tacHistRefBoard(inc),
+    H = tacHistEnsure(inc);
+  if (!B || !H) return '';
+  return (
+    '<div class="th-reinf">' +
+    tacReinfHTML(inc, B, tacNoFire(B)) +
+    '<div class="sub">' +
+    (H.stageHold ? '增援到場後先到待命集結區報到，再指派分區。' : '增援到場後直接編入作業區。') +
+    '</div></div>'
+  );
+}
 function tacHistSideHTML(inc) {
   const H = tacHistEnsure(inc);
   tacHistMapEnsure(inc);
@@ -480,6 +493,8 @@ function tacHistSideHTML(inc) {
         '</div></div>';
     }
     h += '</div>';
+
+    h += tacHistReinfHTML(inc);
 
     // Staging Area 待命集結區
     h +=

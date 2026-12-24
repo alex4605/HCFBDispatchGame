@@ -169,6 +169,7 @@ function statsRecord(inc, ok, repDelta) {
   stnRememberCase(inc, ok);
   venueRecord(inc, ok);
   mallClose(inc, ok);
+  traitClose(inc, ok);
   const st = statsEnsure();
   const Kd = KIND[inc.k] || { n: inc.k, cls: '其他' };
   const ck = statsClsKey(Kd.cls);
@@ -178,6 +179,7 @@ function statsRecord(inc, ok, repDelta) {
   if (ok) {
     st.tot.ok++;
     d.ok++;
+    if (ck === 'ems') d.emsOk = (d.emsOk || 0) + 1; // 處理好的救護案（一日救護量成就）
   } else {
     st.tot.fail++;
     d.fail++;

@@ -55,7 +55,125 @@ function tacPsychInit(inc, B) {
     }
   }
 
-  // 決定個案臨床輪廓（自願配合型 / 認知低強制型 / 器質性急症型）
+  const { emo, cog, viol, organic, legalMet, selfHarm, harmOthers } = tacPsychInitMood(
+    inc,
+    prof,
+    sm,
+    isTrain7,
+    unresponsive,
+  );
+
+  const pat = {
+    f: pf,
+    c: patC,
+    vgx: pt0[0],
+    vgy: pt0[1],
+    ang: Math.PI / 2,
+    state: unresponsive ? 'unresponsive' : 'agitated',
+    speech: '',
+    speechT: 0,
+    sayCd: 2.5,
+    paceT: 2,
+    paceOx: 0,
+    paceOy: 0,
+    seed: 11 + Math.floor(R() * 80),
+    look: sm.look || {},
+  };
+
+  // 現場家屬／施暴方／關係人
+  const adjCells = patNode.nb && patNode.nb.length ? patNode.nb : [patC];
+  const nearC = lockAdj.length ? lockAdj[0] : adjCells[0] !== undefined ? adjCells[0] : patC;
+  const at = { pf, patC, nearC, pt0, doorLocked, isTrain7, prof };
+  const fams = tacPsychInitFams(inc, B, at, sm);
+
+  // 自主警力（依案類 polMode：none 無警力 / present 已在場 / optional 可選呼叫 / dispatch 110同步到場）
+  const polPlan = tacPsychInitPol(inc, B, at, halls);
+
+  // 協同專業人員（依實務切換：衛生局公衛師 / 自殺防治訪視員 / 校護輔導老師 / 無）
+  const healthPlan = tacPsychInitHealth(B, at, halls, rooms);
+
+  // 門外市道已停放之警用車輛與衛生局公務車（校護已在校內不生成公務車；純救護不生成警車）
+  const vehsPlan = tacPsychInitVehs(polPlan, healthPlan, isTrain7);
+
+  if (isTrain7 && inc.pol < POL_ST.here) inc.pol = POL_ST.here;
+  const polHere = prof.polMode === 'none' || prof.polMode === 'present' || isTrain7 || inc.pol >= POL_ST.here;
+  const pol = polHere ? polPlan : [];
+  const health = healthPlan && (!tacPsychCollabMeta(healthPlan).waitWithPol || polHere) ? healthPlan : null;
+  const vehs = polHere
+    ? vehsPlan.map((v, idx) => Object.assign({}, v, { arrT: (inc.polAt !== undefined ? inc.polAt : S.t) + idx * 0.28 }))
+    : [];
+
+  B.psych = {
+    emo,
+    cog,
+    viol,
+    cog0: cog,
+    scn,
+    prof,
+    incKind: inc.k,
+    dvMode: !!prof.dvMode,
+    organic,
+    legalMet,
+    selfHarm,
+    harmOthers,
+    wpn: isTrain7
+      ? 'fists'
+      : (() => {
+          const w = sm.wpn || ['fists'];
+          return w[Math.floor(R() * w.length)];
+        })(),
+    doorLocked,
+    lockKeys,
+    lockAdj,
+    unresponsive,
+    doorUnlockedByTalk: 0,
+    doorBreached: 0,
+    triedTalkUnresp: 0,
+    perpCuffed: 0,
+    rtfTarget: '',
+    canDeclineNow: 0,
+    reported113: 0,
+    declined: 0,
+    imp: 0,
+    impWarn: 0,
+    assessed: 0,
+    deescN: 0,
+    guidedAny: 0,
+    sootheMoved: 0,
+    escalated: 0,
+    cuffed: 0,
+    handedOver: 0,
+    restrained: 0,
+    transported: 0,
+    resolution: '',
+    accompanied: [],
+    phase: 'active', // active | rtf | handover | injured | done
+    pat,
+    fams,
+    pol,
+    health,
+    vehs,
+    polArrived: polHere ? 1 : 0,
+    polPlan,
+    healthPlan,
+    vehsPlan,
+    isTrain7: isTrain7 ? 1 : 0,
+    lastWarnT: -99,
+    outbreakGrace: isTrain7 ? 6 : 3,
+  };
+
+  B.of = pf;
+  B.oc = patC;
+  B.vtot = 1;
+  B.resc = 0;
+
+  B.sc.brief = tacPsychBrief(inc, B, sm);
+  return true;
+}
+
+// 個案的臨床輪廓：自願配合、認知低須強制，或器質性急症
+function tacPsychInitMood(inc, prof, sm, isTrain7, unresponsive) {
+  const R = rng;
   let emo,
     cog,
     viol,
@@ -128,27 +246,14 @@ function tacPsychInit(inc, B) {
     }
   }
 
-  const pat = {
-    f: pf,
-    c: patC,
-    vgx: pt0[0],
-    vgy: pt0[1],
-    ang: Math.PI / 2,
-    state: unresponsive ? 'unresponsive' : 'agitated',
-    speech: '',
-    speechT: 0,
-    sayCd: 2.5,
-    paceT: 2,
-    paceOx: 0,
-    paceOy: 0,
-    seed: 11 + Math.floor(R() * 80),
-    look: sm.look || {},
-  };
+  return { emo, cog, viol, organic, legalMet, selfHarm, harmOthers };
+}
 
-  // 現場家屬／施暴方／關係人
+// 現場家屬、施暴方與關係人
+function tacPsychInitFams(inc, B, at, sm) {
+  const R = rng,
+    { pf, patC, nearC, pt0, doorLocked, isTrain7, prof } = at;
   const fams = [];
-  const adjCells = patNode.nb && patNode.nb.length ? patNode.nb : [patC];
-  const nearC = lockAdj.length ? lockAdj[0] : adjCells[0] !== undefined ? adjCells[0] : patC;
   const famNames =
     inc.k === 'campus'
       ? ['家長（父）', '家長（母）', '導師', '同學']
@@ -222,7 +327,13 @@ function tacPsychInit(inc, B) {
     }
   }
 
-  // 自主警力（依案類 polMode：none 無警力 / present 已在場 / optional 可選呼叫 / dispatch 110同步到場）
+  return fams;
+}
+
+// 到場員警的人數、行為與位置
+function tacPsychInitPol(inc, B, at, halls) {
+  const R = rng,
+    { pf, patC, nearC, doorLocked, isTrain7, prof } = at;
   const polPlan = [];
   const polHomeC = halls.length ? halls[0].c : nearC;
   const addPol = (idx, behavior, ff, fc, ox, oy, outSlot) => {
@@ -298,8 +409,13 @@ function tacPsychInit(inc, B) {
     }
   }
 
-  // 協同專業人員（依實務切換：衛生局公衛師 / 自殺防治訪視員 / 校護輔導老師 / 無）
-  let healthPlan = null;
+  return polPlan;
+}
+
+// 協同專業人員；不配置時回傳 null
+function tacPsychInitHealth(B, at, halls, rooms) {
+  const R = rng,
+    { pf, patC, nearC, isTrain7, prof } = at;
   const collabRole = isTrain7 ? 'nurse' : prof.collab || 'none';
   if (collabRole !== 'none' && (isTrain7 || R() < (prof.collabP || 0))) {
     const cm = TAC_COLLAB_META[collabRole] || TAC_COLLAB_META.nurse;
@@ -308,7 +424,7 @@ function tacPsychInit(inc, B) {
     const hc = hf < 0 ? 0 : waitNode ? waitNode.c : nearC;
     const hSlot = 0.54;
     const hp = tacPsychCellPt(B, hf, hc, hf < 0 ? hSlot : 0);
-    healthPlan = {
+    return {
       role: collabRole,
       nm: cm.nm,
       f: hf,
@@ -328,7 +444,12 @@ function tacPsychInit(inc, B) {
     };
   }
 
-  // 門外市道已停放之警用車輛與衛生局公務車（校護已在校內不生成公務車；純救護不生成警車）
+  return null;
+}
+
+// 門外停放的警用車與衛生局公務車
+function tacPsychInitVehs(polPlan, healthPlan, isTrain7) {
+  const R = rng;
   const vehsPlan = [];
   if (polPlan.length) {
     if (isTrain7) {
@@ -347,78 +468,28 @@ function tacPsychInit(inc, B) {
     vehsPlan.push({ kind: 'health', id: 9, col: civCols[Math.floor(R() * civCols.length)] });
   }
 
-  if (isTrain7 && inc.pol < POL_ST.here) inc.pol = POL_ST.here;
-  const polHere = prof.polMode === 'none' || prof.polMode === 'present' || isTrain7 || inc.pol >= POL_ST.here;
-  const pol = polHere ? polPlan : [];
-  const health = healthPlan && (!tacPsychCollabMeta(healthPlan).waitWithPol || polHere) ? healthPlan : null;
-  const vehs = polHere
-    ? vehsPlan.map((v, idx) => Object.assign({}, v, { arrT: (inc.polAt !== undefined ? inc.polAt : S.t) + idx * 0.28 }))
-    : [];
+  return vehsPlan;
+}
 
-  B.psych = {
-    emo,
-    cog,
-    viol,
-    cog0: cog,
-    scn,
-    prof,
-    incKind: inc.k,
-    dvMode: !!prof.dvMode,
-    organic,
-    legalMet,
-    selfHarm,
-    harmOthers,
-    wpn: isTrain7
-      ? 'fists'
-      : (() => {
-          const w = sm.wpn || ['fists'];
-          return w[Math.floor(R() * w.length)];
-        })(),
-    doorLocked,
-    lockKeys,
-    lockAdj,
-    unresponsive,
-    doorUnlockedByTalk: 0,
-    doorBreached: 0,
-    triedTalkUnresp: 0,
-    perpCuffed: 0,
-    rtfTarget: '',
-    canDeclineNow: 0,
-    reported113: 0,
-    declined: 0,
-    imp: 0,
-    impWarn: 0,
-    assessed: 0,
-    deescN: 0,
-    guidedAny: 0,
-    sootheMoved: 0,
-    escalated: 0,
-    cuffed: 0,
-    handedOver: 0,
-    restrained: 0,
-    transported: 0,
-    resolution: '',
-    accompanied: [],
-    phase: 'active', // active | rtf | handover | injured | done
-    pat,
-    fams,
-    pol,
-    health,
-    vehs,
-    polArrived: polHere ? 1 : 0,
-    polPlan,
-    healthPlan,
-    vehsPlan,
-    isTrain7: isTrain7 ? 1 : 0,
-    lastWarnT: -99,
-    outbreakGrace: isTrain7 ? 6 : 3,
-  };
-
-  B.of = pf;
-  B.oc = patC;
-  B.vtot = 1;
-  B.resc = 0;
-
+// 開場現況說明
+function tacPsychBrief(inc, B, sm) {
+  const {
+      emo,
+      cog,
+      viol,
+      fams,
+      pol,
+      health,
+      healthPlan,
+      doorLocked,
+      unresponsive,
+      prof,
+      isTrain7,
+      polArrived: polHere,
+      pat,
+    } = B.psych,
+    pf = pat.f,
+    patC = pat.c;
   const famSummary = fams.length
     ? fams.map((f) => f.nm + '（' + TAC_PSYCH_FAM_META[f.type].nm + '）').join('、')
     : '無家屬在場';
@@ -432,16 +503,17 @@ function tacPsychInit(inc, B) {
     : '';
   const healthBrief = health ? '；' + health.nm + '已在場待命會同評估' : '';
   if (isTrain7) {
-    B.sc.brief =
+    return (
       '【CIT 警消衛聯合演訓】室內有一名急性情緒失控患者（' +
       tacNm(B, pf, patC) +
       '），家屬包含' +
       famSummary +
       '，警方' +
       polSummary +
-      '與衛生局公衛護理師已會同到場！請善用「引導移動」隔離敵意／激化家屬與昇階員警（安撫家屬留身旁可隨同移動並陪同就醫），執行「言語降階」穩定情緒，啟動「身體評估」由衛生局公衛師入室會同判定是否送醫！';
+      '與衛生局公衛護理師已會同到場！請善用「引導移動」隔離敵意／激化家屬與昇階員警（安撫家屬留身旁可隨同移動並陪同就醫），執行「言語降階」穩定情緒，啟動「身體評估」由衛生局公衛師入室會同判定是否送醫！'
+    );
   } else if (prof.dvMode) {
-    B.sc.brief =
+    return (
       '【家暴／親密關係衝突・' +
       tacNm(B, pf, patC) +
       '】現場為高風險施暴方與受害當事人對峙（施暴風險 ' +
@@ -452,9 +524,10 @@ function tacPsychInit(inc, B) {
           polSummary +
           '已到場，請優先以「👮 牽制」或「引導移動」請警方隔離施暴方，再進房保護並評估受害方傷勢與 113 家暴通報！'
         : '⚠ 110 警方尚未到場！缺乏警力隔離施暴方極易遭遷怒攻擊，請先轉報 110 並謹慎拉開安全距離！') +
-      lockBrief;
+      lockBrief
+    );
   } else if (inc.k === 'campus') {
-    B.sc.brief =
+    return (
       '【校園情緒危機・' +
       tacNm(B, pf, patC) +
       '】' +
@@ -467,9 +540,10 @@ function tacPsychInit(inc, B) {
       famSummary +
       healthBrief +
       '（本案無衛生局公衛介入，視需要可呼叫 110）。請與校護／輔導老師協同降階並評估送醫或交由輔導室與家長接手！' +
-      lockBrief;
+      lockBrief
+    );
   } else if (prof.polMode === 'none') {
-    B.sc.brief =
+    return (
       '【' +
       sm.nm +
       '・' +
@@ -478,10 +552,11 @@ function tacPsychInit(inc, B) {
       emo +
       '、認知功能 ' +
       cog +
-      '（純救護處置，無須警衛介入）。請以救護組隔離激化旁人、執行「言語降階」引導放慢呼吸並做「身體評估」排除氣喘／心因性胸痛後決定送醫或簽具拒送！';
+      '（純救護處置，無須警衛介入）。請以救護組隔離激化旁人、執行「言語降階」引導放慢呼吸並做「身體評估」排除氣喘／心因性胸痛後決定送醫或簽具拒送！'
+    );
   } else {
     const waitHealth = healthPlan && tacPsychCollabMeta(healthPlan).waitWithPol;
-    B.sc.brief =
+    return (
       sm.nm +
       '（' +
       tacNm(B, pf, patC) +
@@ -500,97 +575,7 @@ function tacPsychInit(inc, B) {
             ? '現場目前未通知警方（必要時可呼叫 110）'
             : '⚠ 警方' + (waitHealth ? '與衛生局' : '') + '尚未到場，缺乏警力保護遇攻擊受傷風險大增')) +
       '。' +
-      lockBrief;
-  }
-  return true;
-}
-
-// 警方（及須隨警同步抵達的衛生局人員）抵達現場
-function tacPsychArrivePolHealth(inc, B) {
-  const P = B.psych;
-  if (!P || P.polArrived) return;
-  P.polArrived = 1;
-  P.pol = P.polPlan || [];
-  const hadHealth = !!P.health;
-  if (!P.health && P.healthPlan) P.health = P.healthPlan;
-  const newH = !hadHealth && P.health ? tacPsychCollabMeta(P.health) : null;
-  P.vehs = (P.vehsPlan || []).map((v, idx) => Object.assign({}, v, { arrT: S.t + idx * 0.35 }));
-  const ent0 = (B.ents && B.ents.find((e) => e.side === B.arr)) || (B.ents && B.ents[0]);
-  const entF = B.bf || 0,
-    entC = ent0 && ent0.c !== undefined ? ent0.c : P.pat.c;
-  if (P.phase === 'rtf' && B.rtf && !B.rtf.cleared) {
-    if (newH && P.health) {
-      P.health.coAssess = 0;
-      P.health.f = -1;
-      P.health.c = 0;
-      P.health.speech = '衝突昇階中，' + newH.short + '先於門外安全區待命！';
-      P.health.speechT = 4;
-    }
-    const tgt = P.rtfTarget === 'perp' && tacPsychPerp(P) ? tacPsychPerp(P) : P.pat;
-    let seq = B.rtf.polSeq || 0;
-    for (const op of P.pol) {
-      seq++;
-      const sf = entF,
-        sc2 = entC,
-        pp = tacPsychCellPt(B, sf, sc2);
-      B.rtf.pol.push({
-        id: seq,
-        cs: op.cs,
-        tier: 'patrol',
-        n: op.n || 2,
-        arrT: S.t + (seq - 1) * 0.3,
-        f: sf,
-        c: sc2,
-        vf: sf,
-        vgx: pp[0],
-        vgy: pp[1],
-        ang: 0,
-        state: 'advance',
-        mt: 0.35,
-        fireT: 0.6,
-        tgtF: tgt.f,
-        tgtC: tgt.c,
-        tgtK: null,
-        rtfQ: null,
-        carry: 0,
-        cvh: 0.75,
-        aidT: 0,
-        brT: 0,
-        srT: 0,
-        swT: 0,
-        blindT: 0,
-        supT: 0,
-      });
-    }
-    B.rtf.polSeq = seq;
-    B.rtf.wave = B.rtf.pol.length;
-    B.rtf.nextPolT = 10;
-    if (B.rtf.pol.length < 2) tacRtfSpawnPol(inc, B, 'patrol', true);
-    radio(
-      inc,
-      '警方指揮',
-      '警方巡邏警網' +
-        (newH ? '與' + newH.nm : '') +
-        '已趕抵現場！員警立即衝入壓制' +
-        (P.rtfTarget === 'perp' ? '施暴方' : '失控當事人') +
-        '上銬！',
+      lockBrief
     );
-    tacEvt(inc, B, 'milestone', '警力趕抵接手 RTF 壓制' + (newH ? '（' + newH.short + '同步到場）' : ''));
-  } else {
-    const polSummary = tacPsychPolNames(P.pol);
-    radio(
-      inc,
-      '警方指揮',
-      '警方' +
-        polSummary +
-        (newH ? '與' + newH.nm : '') +
-        '已抵達現場！' +
-        (P.dvMode
-          ? '（請立即點右欄「👮 牽制」或引導員警隔離施暴方）'
-          : newH
-            ? '（啟動身體評估時' + newH.short + '將入室會同評估）'
-            : ''),
-    );
-    tacEvt(inc, B, 'milestone', '警方' + (newH ? '與' + newH.nm : '') + '抵達現場');
   }
 }

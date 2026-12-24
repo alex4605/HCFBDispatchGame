@@ -254,10 +254,6 @@ document.addEventListener('keydown', (e) => {
     helpClose();
     return;
   }
-  if (e.key === 'Escape' && sfxPopOn) {
-    sfxPopClose();
-    return;
-  }
   if (!inInput && e.key === '?') {
     e.preventDefault();
     helpToggle();
@@ -410,23 +406,14 @@ $('btnRoe').onclick = () => {
   closeMobMenu();
   roeOpen('global');
 };
-$('btnSfx').onclick = () => {
+$('btnMenu').onclick = () => {
   closeMobMenu();
-  sfxPopToggle();
+  titleOpen('main', true);
 };
 $('btnHelp').onclick = () => {
   closeMobMenu();
   helpToggle();
 };
-$('btnAch').onclick = () => {
-  closeMobMenu();
-  titleOpen('ach', true);
-};
-$('btnTitle').onclick = () => {
-  closeMobMenu();
-  titleOpen('main', true);
-};
-sfxSyncHeaderBtn();
 $('btnFs').onclick = () => {
   closeMobMenu();
   if (document.fullscreenElement) document.exitFullscreen();

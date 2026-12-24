@@ -39,8 +39,9 @@ const PUB_SPK = {
 /** 媒體放大倍率：媒體關係差時壞消息放大、好消息打折；關係好則相反（0.5～1.5／0.8～1.2） */
 function pubMediaK(d) {
   const med = S.hz && S.hz.rel ? S.hz.rel.med : 50;
-  if (d < 0) return (1 + (50 - med) / 100) * (PUB_SPK[pubEnsure().spk] || PUB_SPK[0]).neg;
-  return 0.8 + med / 250;
+  const x = S.trait === 'hero' && (d > 0 || pubGet() >= HERO_LOW) ? HERO_MEDIA : 1;
+  if (d < 0) return x * (1 + (50 - med) / 100) * (PUB_SPK[pubEnsure().spk] || PUB_SPK[0]).neg;
+  return x * (0.8 + med / 250);
 }
 
 /** 民意即時增減（經媒體放大；當日累計原因供面板顯示） */
@@ -92,7 +93,10 @@ function pubDaily() {
   if (n > 0) {
     // 結案成功率為主，再加上基層服務態度（士氣長期低落或高昂，市民感受得到）
     const manner = hrMoodPubBias();
-    const perf = Math.max(0, Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner));
+    const perf = Math.max(
+      0,
+      Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner + (S.trait === 'hero' ? HERO_PUB : 0)),
+    );
     const dv = (perf - P.v) * 0.12;
     P.v = Math.max(0, Math.min(100, P.v + dv));
     P.d += dv;
@@ -133,7 +137,9 @@ function pubRumor(inc, B) {
 
 /** 戰術現場：每 tick 檢查圍觀民眾看得到的「不作為」畫面 */
 function pubTacStep(inc, B, dt) {
-  if (!B || B.out || inc.train || !B.sq || !B.sq.length) return;
+  if (!B || inc.train || !B.sq || !B.sq.length) return;
+  traitTacStep(inc, B, dt);
+  if (B.out) return;
   const P = (B.pubT = B.pubT || { win: 0, rest: 0, nWin: 0, nRest: 0, rum: 0, nRum: 0 });
   // 1) 1F、2F 對外窗冒火煙，消防隊已到場但沒有人做過渡射水
   if (P.nWin < 2) {

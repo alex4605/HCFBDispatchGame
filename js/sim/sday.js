@@ -379,7 +379,7 @@ function sdayDaily() {
   // 規模夠大後，部分特殊日改為複合災害（js/sim/sday-comp.js）
   const co = S.day >= 20 ? sdayCompOpen() : [];
   if (co.length && rng() < SDAY_COMP_P) sdaySchedule(co[Math.floor(rng() * co.length)], 'c', false);
-  else sdaySchedule(k, lv, false);
+  else sdaySchedule(traitSday(k), lv, false);
   s.next = S.day + 10 + Math.floor(rng() * 6);
 }
 // 排入一場災害（手動演練挑戰或隨機），預警期間可啟動應變措施

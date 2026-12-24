@@ -31,15 +31,13 @@ function tacVicAmbulatory(x) {
   if (x.h >= 0.25 || (x.vcz || 0) > 0.1 || (x.hz || 0) > 0) return false;
   return (x.vh === undefined ? 1 : x.vh) >= 0.55;
 }
-// 徒步引導可行動民眾撤離路徑（Dijkstra）：
-// - 嚴格禁入高溫區（tacEscortHot）
-// - 強烈傾向走無煙空間（濃煙區高懲罰，避免開啟共生面罩大幅耗氣）
-// - 若全無無煙路線，具 SCBA 之小組可配戴共生面罩通過冷煙區
-// - 自動納入已建立之固定雙節梯／雲梯出入口
-function tacEscortExitPath(B, q) {
-  if (!q || q.ty === 'robot' || q.f < 0) return [];
-  const canBM = tacCanBuddyMask(q),
-    ppeLim = tacPPEx(q, 'move');
+/**
+ * 從小組所在處走到室外的最低成本路徑（Dijkstra）；走不出去回傳空陣列
+ * @param {any} B @param {any} q @param {any} who 傳給 tacAdj 的行動者（決定能不能用架梯出口）
+ * @param {number} ladW 從架梯出口離開的額外成本（一般出入口為 0）
+ * @param {(y: any) => number} cost 走進某個空間的額外成本；負值＝不能走
+ */
+function tacOutPath(B, q, who, ladW, cost) {
   const key = (f, c) => (f < 0 ? -1 : f * B.W + c),
     start = key(q.f, q.c);
   const dist = new Map([[start, 0]]),
@@ -51,30 +49,14 @@ function tacEscortExitPath(B, q) {
       k = key(f, c);
     if (d > (dist.get(k) ?? 1e9)) continue;
     if (f < 0) break;
-    const nbs = tacAdj(B, f, c, q);
-    for (const [nf, nc] of nbs) {
+    for (const [nf, nc] of tacAdj(B, f, c, who)) {
       let w = 1.5;
       if (nf >= 0) {
-        const y = tacCel(B, nf, nc);
-        // 嚴格禁止帶可行動民眾進入高溫區
-        if (tacEscortHot(B, y)) continue;
-        const smoky = tacEscortSmoky(y);
-        // 無 SCBA 無法提供共生面罩：避免深入濃煙區
-        if (!canBM && y.s > 0.25) continue;
+        const x = cost(tacCel(B, nf, nc));
+        if (x < 0) continue;
+        w += x;
         if (nf !== f) w += 1.2;
-        // 有煙空間給予高權重懲罰，使隊員優先繞行無煙樓梯／走廊或架梯出入口
-        if (smoky) w += 16 + y.s * 40;
-        else w += y.s * 12;
-        w += y.h * 35 + (y.gh || 0) * 24;
-        if (B.chem) {
-          const exHz = Math.max(0, (y.hz || 0) - ppeLim);
-          if ((y.hz || 0) >= 2) continue;
-          w += exHz * 90;
-        }
-      } else {
-        const isDoor = f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock));
-        w += isDoor ? 0 : 0.8;
-      }
+      } else if (!(f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock)))) w += ladW;
       const nk = key(nf, nc),
         nd = d + w;
       if (nd < (dist.get(nk) ?? 1e9)) {
@@ -92,8 +74,29 @@ function tacEscortExitPath(B, q) {
     cur = prev.get(key(cur[0], cur[1]));
     if (!cur) return [];
   }
-  out.reverse();
-  return out;
+  return out.reverse();
+}
+// 徒步引導可行動民眾撤離路徑（Dijkstra）：
+// - 嚴格禁入高溫區（tacEscortHot）
+// - 強烈傾向走無煙空間（濃煙區高懲罰，避免開啟共生面罩大幅耗氣）
+// - 若全無無煙路線，具 SCBA 之小組可配戴共生面罩通過冷煙區
+// - 自動納入已建立之固定雙節梯／雲梯出入口
+function tacEscortExitPath(B, q) {
+  if (!q || q.ty === 'robot' || q.f < 0) return [];
+  const canBM = tacCanBuddyMask(q),
+    ppeLim = tacPPEx(q, 'move');
+  return tacOutPath(B, q, q, 0.8, (y) => {
+    // 高溫區不能帶民眾進入；無 SCBA 無法提供共生面罩，不走濃煙區
+    if (tacEscortHot(B, y) || (!canBM && y.s > 0.25)) return -1;
+    // 有煙空間給予高權重懲罰，優先繞行無煙樓梯、走廊或架梯出入口
+    let w = tacEscortSmoky(y) ? 16 + y.s * 40 : y.s * 12;
+    w += y.h * 35 + (y.gh || 0) * 24;
+    if (B.chem) {
+      if ((y.hz || 0) >= 2) return -1;
+      w += Math.max(0, (y.hz || 0) - ppeLim) * 90;
+    }
+    return w;
+  });
 }
 function tacNeedCleanRetreat(B, q) {
   if (!q || q.ty === 'robot' || q.f < 0) return false;
@@ -117,53 +120,17 @@ function tacNeedCleanRetreat(B, q) {
     });
   return chemUnder || smokeOnPath;
 }
+// 對本組最安全乾淨的脫困路徑（含已開通的架梯出口，機器人除外）；
+// 架梯出口給輕微額外成本：標準出口無煙時優先走門，有煙或化災時走梯
 function tacCleanExitPath(B, q) {
-  // Dijkstra 尋找對本組最安全乾淨的脫困路徑（含已開通之架梯立體出口，嚴格排除機器人）
-  const noLad = q.ty === 'robot',
-    ppeLim = tacPPEx(q, 'move');
-  const key = (f, c) => (f < 0 ? -1 : f * B.W + c),
-    start = key(q.f, q.c);
-  const dist = new Map([[start, 0]]),
-    prev = new Map([[start, null]]);
-  const pq = [[0, q.f, q.c]];
-  while (pq.length) {
-    pq.sort((a, b) => a[0] - b[0]);
-    const [d, f, c] = pq.shift(),
-      k = key(f, c);
-    if (d > (dist.get(k) ?? 1e9)) continue;
-    if (f < 0) break;
-    const nbs = tacAdj(B, f, c, noLad ? { ty: 'robot' } : q);
-    for (const [nf, nc] of nbs) {
-      let w = 1.5;
-      if (nf >= 0) {
-        const y = tacCel(B, nf, nc);
-        const exHz = Math.max(0, (y.hz || 0) - ppeLim);
-        w += y.s * 18 + y.h * 50 + (y.gh || 0) * 28 + exHz * 90;
-        if (nf !== f) w += 1.2;
-      } else {
-        // 若此格有架梯出口，給輕微額外成本 0.6（若標準出口無煙則優先門，若標準出口有煙／化災則果斷走梯！）
-        const isDoor = f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock));
-        w += isDoor ? 0 : 0.6;
-      }
-      const nk = key(nf, nc),
-        nd = d + w;
-      if (nd < (dist.get(nk) ?? 1e9)) {
-        dist.set(nk, nd);
-        prev.set(nk, [f, c]);
-        pq.push([nd, nf, nc]);
-      }
-    }
-  }
-  if (!prev.has(-1)) return [];
-  const out = [];
-  let cur = [-1, 0];
-  while (key(cur[0], cur[1]) !== start) {
-    out.push(cur);
-    cur = prev.get(key(cur[0], cur[1]));
-    if (!cur) return [];
-  }
-  out.reverse();
-  return out;
+  const ppeLim = tacPPEx(q, 'move');
+  return tacOutPath(
+    B,
+    q,
+    q.ty === 'robot' ? { ty: 'robot' } : q,
+    0.6,
+    (y) => y.s * 18 + y.h * 50 + (y.gh || 0) * 28 + Math.max(0, (y.hz || 0) - ppeLim) * 90,
+  );
 }
 function tacRetreatNext(B, q) {
   const isRet = q.f >= 0 && q.tf < 0 && (q.task === 'exit' || q.task === 'carry' || q.carryGas);

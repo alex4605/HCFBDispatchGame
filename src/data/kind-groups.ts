@@ -16,8 +16,10 @@ export const KIND_SET = {
   hiwayFire: set('carfire truckfire tanker cargo tunnel gasstn'),
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
-  /** 語言不通不適用（當事人無法對話） */
-  langSkip: set('doa doacrime traumaohca'),
+  /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
+  langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana'),
+  /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
+  staffCall: set('clinic gynclinic clinicana'),
   /** 稽查公務 */
   insp: set('insp_fw insp_eq insp_ws'),
 

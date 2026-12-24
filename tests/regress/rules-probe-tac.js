@@ -360,6 +360,7 @@ module.exports = () => ({
     const uFire = S.units.find((u) => !isAmb(u) && u.st === 'idle');
     const uAmb = S.units.find((u) => isAmb(u) && u.st === 'idle');
     const fireInc = window.spawnK({ k: 'mfire' });
+    fireInc.pm.trap = 1; // 固定為一般火警：受困人數是隨機的，偏多時輿情會改用重大災情版面
     const emsInc = window.spawnK({ k: 'ems' });
     const stFire = SPOT[uFire.si];
     const stAmb = SPOT[uAmb.si];

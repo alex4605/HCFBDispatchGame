@@ -352,6 +352,7 @@ function tacHistStnSideHTML(inc) {
     const B0 = Bs.find((B) => B.st && B.st.icp),
       slots = B0 ? tacRoleSlots(inc, B0) : 0,
       usedR = B0 ? Object.values(B0.role || {}).filter(Boolean).length : 0;
+    h += tacHistReinfHTML(inc);
     h += tacHistVolPanelHTML(inc);
     h +=
       '<div class="hd mt">全戰區 ICS 幕僚編組（' +

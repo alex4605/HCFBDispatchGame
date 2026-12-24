@@ -9,7 +9,7 @@ import {
   OP_VOL_COMMENTS,
 } from './corpus-comments';
 import { OP_CIVIC_NEWS, OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from './corpus-news';
-import { OP_REPLY_POOLS, opFeedAdvance, opFeedFill, opFeedStep, opPickReply } from './feed';
+import { opFeedAdvance, opFeedFill, opFeedStep, opPickReply } from './feed';
 import { opinionHeadlines } from './headlines';
 import {
   OP_SEASONS,
@@ -131,7 +131,6 @@ export {
   opBusyCrewComment,
   opNewStationNews,
   opNewStationComment,
-  OP_REPLY_POOLS,
   opPickReply,
   registerOpinionHost,
 };

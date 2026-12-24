@@ -5,7 +5,7 @@ const { check, createAppSandbox } = require('./harness');
 
 // 分區床數：合計等於看板的急診床數；畫面上每一區躺的人數等於看板；加護病房床數與占用相同
 const zone115 = createAppSandbox({ seed: 31 }).run(`(() => {
-  const o = { sum: true, bed: true, used: true, icu: true, obs: true };
+  const o = { sum: true, bed: true, used: true, icu: true, obs: true, gap: true };
   const T = S.t;
   for (const dt of [0, 90, 210]) {
     S.t = T + dt; hospSnap = null; S.hospPt = [];
@@ -22,7 +22,13 @@ const zone115 = createAppSandbox({ seed: 31 }).run(`(() => {
       if (E.zones.some((z) => { const n = P.Q.beds.filter((b) => b.z === z.z && occ.get(b)).length; return n > z.used || n < z.used - moving; })) o.used = false;
       // 加護病房：畫出的床與有人的床
       const r = P.rooms.find((x) => x.n === '加護病房');
-      if (!!r !== E.icuCap > 0) o.icu = false;
+      // 中度級有 8 床的搬到二樓：推床走電梯，看板註明樓層
+      if (!!r !== (E.icuCap > 0 && !P.icuUp) || (P.icuUp && (E.tier !== 'mid' || E.icuCap !== 8))) o.icu = false;
+      if (P.icuUp && (String(hospvWay(P)('icu')) !== String([hospLiftAt(P.L)]) || !hospViewHTML(hi).includes('加護病房（二樓）'))) o.icu = false;
+      // 床與手術檯不能疊在一起：病床寬 1.3 加旁邊的儀器，手術檯連麻醉機、器械台約 4 公尺
+      if (r && (r.w - 0.4) / E.icuCap < 2) o.gap = false;
+      const or = P.rooms.find((x) => x.n === '手術室');
+      if (or && E.orCap > 1 && (or.w - (P.st.mil ? 3.3 : 0)) * 0.42 < 4) o.gap = false;
       if (r) {
         let n = 0, on = 0;
         const hb = hospBed, G = hospvPen(document.createElement('canvas').getContext('2d'), 14, 1, P.st);

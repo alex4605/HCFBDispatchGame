@@ -8,7 +8,7 @@ let hqEmsTab = 'emoc';
 let hqEmsEvalFilter = 'all';
 /** @type {'all' | 'fire' | 'rescue' | 'ems'} */
 let hqGearTab = 'all';
-/** @type {'fleet' | 'gear'} */
+/** @type {'fleet' | 'buy' | 'gear'} */
 let hqRescTab = 'fleet';
 
 /** 統計三線人員裝備（消防・救助・救護）整體升級進度，供統一條目摘要顯示 */

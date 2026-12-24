@@ -65,7 +65,7 @@
  <button id="btnCmd" class="cmd-trigger" title="開啟快速指揮面板（Ctrl+K／⌘K）：搜尋案件、車輛與常用操作">搜尋 <kbd>⌘K</kbd></button>
  <button id="btnPause">暫停</button>
  <button id="btnSpd" title="戰略模式遊戲速度（+／- 鍵）：新進線、現場請求、MAYDAY 或災害時自動回到 1×；派遣員自動派遣時，一般進線不降速" aria-label="遊戲速度 1 倍">1×</button>
- <button id="btnSfx" title="音效與警示設定（119 進線、重大事件警報、無線電、現場警笛）" aria-label="音效">🔊<span class="sfx-lbl"> 音效</span></button>
+ <button id="btnMenu" title="遊戲選單（Esc）：存檔、聲音、成就、開新局；開著時遊戲暫停" aria-label="遊戲選單">⚙<span class="menu-lbl"> 選單</span></button>
  <button id="btnMobMenu" class="mob-only" aria-label="更多選單" title="更多功能（名冊、ROE、操作說明、全螢幕）">☰</button>
  <div class="hdr-extra">
   <span class="hq-grp"><button id="btnHQ" title="定位並開啟局本部各局處選單（點選地圖上局本部亦可開啟）">局本部</button><button id="btnTC" title="定位並開啟訓練中心（證照科技樹、特考招募、指揮官訓練關卡）">訓練中心</button></span>
@@ -74,8 +74,6 @@
   <button id="btnRoe" title="開啟作戰規則（ROE）設定中心：快捷戰術方案、泡沫策略、41 自動開站與門控設定">ROE 規則</button>
   <button id="btnHelp" title="開啟快捷鍵與操作速查表（按 ?）">?</button>
   <button id="btnFs">全螢幕</button>
-  <button id="btnAch" title="已解鎖的成就與目前進度">成就</button>
-  <button id="btnTitle" title="回標題畫面：開新局、讀取存檔（遊戲會暫停）">標題畫面</button>
   </div>
  </div>
 </header>
@@ -118,7 +116,6 @@
 <div id="garage"></div>
 <div id="emsTreeModal"></div>
 <div id="helpModal"></div>
-<div id="sfxPop"></div>
 <div id="cmdPalette" aria-hidden="true"></div>
 <div id="toastStack" aria-live="polite" aria-atomic="false"></div>
 <!-- 由 esbuild 打包 src/（TypeScript ESM）與 scripts/legacy-scripts.json（傳統腳本）產生，支援伺服器與雙擊 index.html 執行 -->

@@ -82,12 +82,11 @@ const TAC_VIEW_CLICK = {
   },
   tsnd() {
     sirenToggle();
-    sfxSyncHeaderBtn();
     tTopH = '';
     return CLICK_SOFT;
   },
   tsfx() {
-    sfxPopToggle();
+    titleOpen('snd', true);
     return CLICK_OWN;
   },
   thelp() {
@@ -309,7 +308,6 @@ document.getElementById('tac').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (!TAC.open || /INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName)) return;
   if (helpOn) return;
-  if (sfxPopOn) return;
   const inc = findInc(TAC.id);
   if (!inc) return;
   const k = e.key.toLowerCase();

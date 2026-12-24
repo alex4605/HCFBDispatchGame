@@ -4,9 +4,10 @@
 /**
  * 躺著的身體：頭朝 +x、腳朝 -x，身長約 1.9 L0（再乘上身高）；衣著與髮型見 civLook
  * @param {CanvasRenderingContext2D} g @param {number} L0 @param {any} k civLook 的結果
- * @param {{ lie?: string, pale?: number, br?: number, wave?: number, gown?: string, blanket?: string, fold?: number, cast?: number, face?: number }} o
+ * @param {{ lie?: string, pale?: number, br?: number, wave?: number, gown?: string, blanket?: string, fold?: number, cast?: number, face?: number, tied?: number }} o
  *   lie 姿勢（supine 仰躺、side 側躺、prone 趴著）、pale 臉色蒼白、br 呼吸起伏、wave 舉手求救的擺動、gown 病人服顏色、
- *   blanket 被子顏色、fold 被子上緣位置、cast 1 為一腳打石膏露在被子外
+ *   blanket 被子顏色、fold 被子上緣位置、cast 1 為一腳打石膏露在被子外、
+ *   tied 為四肢被約束（一手在頭側、一手在身側），數值是掙扎幅度
  */
 function civLie(g, L0, k, o) {
   // 高矮：頭的位置不變，腳往上縮；胖瘦：肩、腰與肚子的寬度
@@ -49,6 +50,7 @@ function civLie(g, L0, k, o) {
     const [fx, fy] = p.slice(-2);
     dot(fx - 0.06, fy, 0.1, 0.07, o.gown || o.cast ? skin : k.mil ? '#14110f' : k.sd % 3 ? '#1c1917' : '#e5e7eb');
   });
+  const kj = o.tied ? Math.sin(performance.now() / 75) * o.tied * 0.05 : 0;
   // 手臂：先畫在身體下面，仰躺時一手放在肚子上
   const short = !!o.gown || k.cut === 'tee' || k.cut === 'stripe',
     sl = short ? skin : top,
@@ -62,6 +64,9 @@ function civLie(g, L0, k, o) {
   if (lie === 'prone') {
     arm([0.32, -0.26, 0.5, -0.44, 0.76, -0.3]);
     arm([0.32, 0.26, 0.12, 0.44, -0.12, 0.4]);
+  } else if (o.tied !== undefined) {
+    arm([0.32, -0.28, 0.42, -0.46, 0.66 + kj, -0.42]);
+    arm([0.3, 0.27, 0.1, 0.44, -0.16 - kj, 0.42]);
   } else if (lie === 'supine') arm(o.wave === undefined ? [0.32, -0.28, 0.08, -0.4, -0.14, -0.34] : [0.32, -0.28, 0.46, -0.44, 0.66 + w, -0.54 + w * 0.5]); // prettier-ignore
   // 軀幹：肩寬腰窄
   const sh = (lie === 'side' ? 0.23 : k.fem ? 0.28 : 0.31) * (0.5 + wd * 0.5) + br,
@@ -98,7 +103,7 @@ function civLie(g, L0, k, o) {
   if (lie === 'side') {
     arm([0.28, 0.12, 0.34, 0.38, 0.58, 0.32]);
     arm([0.26, -0.04, 0.14, 0.3, 0.36, 0.4]);
-  } else if (lie === 'supine') arm([0.3, 0.27, 0.06, 0.36, 0.0, 0.08]);
+  } else if (lie === 'supine' && o.tied === undefined) arm([0.3, 0.27, 0.06, 0.36, 0.0, 0.08]);
   if (o.blanket) {
     // 被子：上緣反折、中間一道腿的摺痕
     const f = o.fold === undefined ? 0.02 : o.fold;

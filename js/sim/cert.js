@@ -70,7 +70,7 @@ function certCnt(id, si) {
   const C = certEnsure();
   let raw = (C.cnt[id] && C.cnt[id][si]) || 0;
   // 初任即有部分人員持有（救助人員訓練約半數），送訓補足其餘
-  if (c.base) raw += Math.floor(certStaff(si) * c.base);
+  if (c.base) raw += Math.floor(certStaff(si) * c.base * traitCertX(c));
   raw += certSeed(c, si);
   // EMT-P 養成內含：EMT-P 人員自動持證，另加一般人員送訓取得者
   return Math.min(raw + (c.inP ? tp : 0), certPool(c, si));
@@ -96,7 +96,7 @@ function certSeed(c, si) {
   let h = 2166136261;
   for (const ch of c.id + ':' + si) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const u = (h >>> 0) / 4294967296;
-  return Math.floor(certBase(c, si) * r + u);
+  return Math.floor(certBase(c, si) * r * traitCertX(c) + u);
 }
 
 /** 可持證上限：受訓母數與各前置證照持證人數取小 */

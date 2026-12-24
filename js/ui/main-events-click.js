@@ -408,6 +408,7 @@ const MAIN_CLICK_SEL =
 /** 掛載指揮中心全域點擊與表單事件分派 */
 function bindMainClickRouter() {
   document.body.addEventListener('click', (e) => {
+    if (TITLE.on) return; // 遊戲選單開著：由 title.js 處理
     const el = evEl(e);
     if (el.id === 'emsTreeModal') {
       emsTreeClose();

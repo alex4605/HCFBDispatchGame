@@ -27,6 +27,7 @@ main{flex:1;display:grid;grid-template-columns:clamp(220px,15.5vw,264px) minmax(
 #right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0}
 #calls{padding:0 8px 9px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #calls .chd{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;margin:0 -8px 7px;padding:9px 11px 8px;background:var(--pnl-glass);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:12px;color:var(--fg2);font-weight:600;letter-spacing:.02em}
+#calls .dhd{margin-top:12px;border-top:1px solid var(--line);box-shadow:inset 3px 0 0 var(--pur)}
 #calls .ccnt{font-family:var(--mono);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg2)}
 #calls .cempty{padding:20px 8px;text-align:center;line-height:1.65;color:var(--fg3)}
 #detail{padding:10px 11px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -136,7 +137,6 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .hqqa:hover{background:rgba(240,168,56,.26)}
 .hqqa.sday{border-color:var(--blu-line);color:#cfe4ff;background:var(--blu-soft)}
 .hqqa.err{border-color:var(--red-line);color:#ffd0cc;background:var(--red-soft)}
-#btnSfx.on{border-color:var(--grn-line);color:#cfece0}
 #btnSpd{min-width:38px;font-variant-numeric:tabular-nums}
 #btnSpd.on{border-color:var(--amb);color:var(--amb);background:rgba(233,161,59,.12)}
 #btnSpd.guide{border-color:var(--blu-line);color:var(--blu);background:var(--blu-soft)}
@@ -166,6 +166,9 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .save-btns{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}
 .save-btns button{padding:3px 8px;font-size:11.5px}
 .save-slot.on{border-color:var(--blu)}
+.save-auto{background:var(--blu)}
+.save-note{margin:0 0 6px;padding:6px 9px;border:1px solid var(--line);border-left:3px solid var(--amb);border-radius:6px;line-height:1.55}
+.save-note.red{border-left-color:var(--red)}
 .ccwrap{background:#0e1218;border:1px solid var(--line2);border-radius:8px;padding:4px;line-height:0}
 .ccwrap.deptwrap{margin-bottom:7px}
 .ccsay{display:inline-block;margin-top:3px;color:var(--fg2);font-style:italic}
@@ -353,7 +356,7 @@ header .chip-traffic:hover b{text-decoration:underline}
  .hdr-more{display:none;position:absolute;top:calc(100% + 4px);right:14px;z-index:45;grid-template-columns:1fr 1fr;gap:6px;min-width:220px;padding:8px;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow-lg)}
  #app.mob-menu-open .hdr-more{display:grid}
 }
-@media (max-width:1500px){#btnSfx .sfx-lbl,header .brand span{display:none}}
+@media (max-width:1500px){#btnMenu .menu-lbl,header .brand span{display:none}}
 @media (max-width:1180px){header .chip-score,header .chip-traffic{display:none}}
 /* 災害標籤出現時多佔一格，先收起分數與路況，避免頂欄換行 */
 @media (max-width:1700px){header:has(#btnSday:not([hidden])) .chip-score,header:has(#btnSday:not([hidden])) .chip-traffic{display:none}}
@@ -377,8 +380,8 @@ header .chip-traffic:hover b{text-decoration:underline}
  header .chip-money,header .chip-rep,header .chip-pub{flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px 5px;line-height:1.05}
  header .chip-money i,header .chip-rep i,header .chip-pub i{font-size:8.5px;letter-spacing:.06em;color:var(--fg3)}
  header button{min-height:34px;padding:4px 8px;font-size:12px;flex-shrink:0}
- #btnSfx{font-size:13px;padding:4px 8px}
- #btnSfx .sfx-lbl{display:none}
+ #btnMenu{font-size:13px;padding:4px 8px}
+ #btnMenu .menu-lbl{display:none}
  #btnSday{max-width:88px;overflow:hidden;text-overflow:ellipsis;padding:4px 6px;font-size:11px}
  #btnMobMenu{align-items:center;justify-content:center;width:36px;padding:0;font-size:16px;font-weight:700}
  /* 頂欄次要功能（名冊、ROE、說明、全螢幕）收折為右上角浮動選單 */

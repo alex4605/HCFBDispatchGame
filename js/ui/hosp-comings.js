@@ -22,6 +22,7 @@ function hospLift(G, L) {
   G.R(x - 0.7, y + 0.52, 0.68, 0.38, '#cbd5e1');
   G.R(x + 0.02, y + 0.52, 0.68, 0.38, '#cbd5e1');
   G.T('往病房', x - 0.05, y - 0.05, 0.6, '#475569');
+  if (L.icuUp) G.T('2F ICU', x - 0.05, y - 0.85, 0.6, '#2b5c8a');
 }
 
 /** 外來的救護車停在哪一格：由裡面往外找沒有 119 的車的格子 @param {number} hi @param {number} n */
@@ -115,6 +116,7 @@ function hospFlow(P, hi) {
     if (!v) continue;
     const b = hospBedAt(p, v.loc, Q),
       way = b ? hospWayBed(b, L) : room(v.loc);
+    if (v.how === 'ward' && v.loc === 'icu' && P.icuUp) continue; // 本來就在樓上
     if (way) leave(v.how, S.t - v.t0, way, { id: p.n, c: p.c }, b ? [b.x + b.w + 0.35, b.y + b.h / 2] : way[0]);
   }
   return { men, cars, ph: line };

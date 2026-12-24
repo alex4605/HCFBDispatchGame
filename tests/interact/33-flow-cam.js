@@ -194,11 +194,13 @@ check('88. 因公受傷機率：一般案件低於 2.5%，火場高於救護', i
 const sir89 = createAppSandbox({ seed: 89 }).run(`(() => {
   const o = {}, u = S.units.find((x) => x.code === '11'), W = SIREN_TYPE.wail, E = SIREN_TYPE.wailE, lv = tacVehLv;
   tacVehLv = () => 1; o.old = sirenTypeOf(u) === 'wail';
-  tacVehLv = () => 2; o.neu = sirenTypeOf(u) === 'wailE';
+  tacVehLv = () => 2; const ty = S.units.filter((x) => x.code === '11').map(sirenTypeOf); o.neu = ty.every((t) => t === 'wailE' || t === 'wailH') && new Set(ty).size === 2 && sirenTypeOf(u) === sirenTypeOf(u);
   tacVehLv = lv;
   // 整個音域都比機械式高，不是只有頂端尖
   o.high = E.f - E.dev > W.f - W.dev + 150 && E.f + E.dev > W.f + W.dev + 400 && E.cut > W.cut * 2;
+  // 第二款：低音也停在高處，頂端和第一款差不多
+  const H = SIREN_TYPE.wailH; o.low = H.f - H.dev > E.f - E.dev + 300 && Math.abs(H.f + H.dev - E.f - E.dev) < 100;
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('89. 新 11 車（底盤 Lv.2 以上）用較尖銳的電子式 Wail，舊 11 車維持機械式', sir89.ok, sir89);
+check('89. 新 11 車（底盤 Lv.2 以上）用較尖銳的電子式 Wail（兩款），舊 11 車維持機械式', sir89.ok, sir89);

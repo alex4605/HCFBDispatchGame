@@ -98,10 +98,10 @@ function fleetBreak(u) {
   return true;
 }
 
-/** 出勤磨耗 */
-function fleetWear(u) {
+/** 出勤磨耗 @param {any} u @param {number} [k] 倍率（火屬性的火場出勤較少，js/sim/trait.js） */
+function fleetWear(u, k = 1) {
   if (!fleetCounted(u)) return;
-  u.cond = Math.max(0, Math.round((fleetCond(u) - (FLEET_WEAR[u.code] || 1.5)) * 10) / 10);
+  u.cond = Math.max(0, Math.round((fleetCond(u) - (FLEET_WEAR[u.code] || 1.5) * k) * 10) / 10);
   u.runs = (u.runs || 0) + 1;
 }
 

@@ -85,7 +85,7 @@ const HQ_CLICK = {
     hqTab = tb;
     if (tb === 'insp' && sub) inspSub = sub;
     if (tb === 'ems' && sub) hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (sub);
-    if (tb === 'rescue') hqRescTab = /** @type {'fleet' | 'gear'} */ (sub === 'gear' ? 'gear' : 'fleet');
+    if (tb === 'rescue') hqRescTab = sub === 'gear' || sub === 'buy' ? sub : 'fleet';
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
   },
@@ -95,7 +95,7 @@ const HQ_CLICK = {
     msg = bad || n + '開始重建，第 ' + (S.day + RB_DAYS) + ' 天完工';
   },
   resctab(v) {
-    hqRescTab = /** @type {'fleet' | 'gear'} */ (v);
+    hqRescTab = /** @type {'fleet' | 'buy' | 'gear'} */ (v);
   },
   emstab(v) {
     hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (v);

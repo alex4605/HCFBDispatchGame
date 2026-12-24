@@ -412,7 +412,12 @@ function fiOnSpawn(inc) {
   }
 }
 // 社區夥伴：媒體信任 70 以上時，社區與里長協助場地與動員，宣導費用減半
-const fiCost = (A) => (S.hz && S.hz.rel && S.hz.rel.med >= 70 ? Math.ceil(A.cost / 2) : A.cost);
+// 火屬性：市民特別聽局長的宣導，費用同樣減半（不重複打折）
+const fiCost = (A) => {
+  const half = S.hz && S.hz.rel && S.hz.rel.med >= 70 ? 0.5 : 1,
+    x = Math.min(half, S.trait === 'flame' ? FLAME_COST : 1);
+  return x < 1 ? Math.ceil(A.cost * x) : A.cost;
+};
 // ── 正面回饋 ──
 // 宣導救了一家人：宣導範圍內的住宅火警無人罹難，且住警器或逃生宣導有發揮作用（約一半的案件會被注意到、上新聞）
 function fiSaved(inc) {

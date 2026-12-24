@@ -38,76 +38,159 @@ const SEC_LORE_RESCUE = {
   35: '我開始準時下班了。第一天還在車上坐了一會，怕有人打來說要補蓋章。沒有人打來。',
 };
 
-/** 沒有固定台詞的日子：說重建的事（完工隔天）、勤指中心、還沒開始的提醒 */
-function rescueProgressSay(day) {
-  const R = rescueActs();
-  if (R.allDay && day - R.allDay <= 3)
-    return '全部換完了。代理局長的職章，我今天交還給市府。這顆章我蓋了好幾年，每次都覺得是跟別人借的。';
-  if (R.ccDay && day - R.ccDay <= 1)
-    return '勤指中心的舊鍵盤，指揮科長收進紙箱裡了，說想留著。上面有幾個鍵，字已經磨掉了。';
-  if (R.stn && day - R.lastDay <= 1) {
-    if (R.stn === 1)
-      return R.lastName + '換好了，我去看了一下。沒有剪綵，隊員把每輛車都發動一次，發完就散了。他們說，只是想聽聽看。';
-    return [
-      R.lastName + '完工。他們把舊車的車號牌拆下來洗乾淨，掛在車庫牆上。沒有人規定，是隊員自己決定的。',
-      R.lastName + '的分隊長打電話來，講了五分鐘，前四分鐘都在講車燈有多亮。',
-      R.lastName + '重建好了。那份「緩辦」的公文我找出來，重新蓋了一次，這次蓋「照辦」。',
-    ][R.stn % 3];
-  }
-  if (day > 35 && day % 5 === 0) {
-    if (hrEnsure().morale < 50) return '外勤最近又安靜下來了。車是新的，人還是累的。勤休的事，您有空看一下。';
-    if (!R.allDay) return '還有 ' + (NST0 - R.stn) + ' 個分隊在等。他們沒有來催，所以我來說一聲。';
-    return [
-      '今天有新進隊員問我，牆上那些舊車號牌是什麼。學長跟他講了很久。',
-      '我把「俟局長到任後再行研議」那個公文範本刪掉了。刪之前看了一下，用過四百多次。',
-      '家屬會的人來過，坐了一下，喝了杯茶。走的時候說，不用送。',
-    ][Math.floor(day / 5) % 3];
-  }
-  return '';
+/** 富安商場大火：前一天提醒、之後兩天說那晚的事（優先於固定日子的話） @type {TextLine[]} */
+const SEC_LORE_MALL = [
+  {
+    on: (x) => x.day === x.r.mallAt - 1 && !!x.r.mallChk,
+    t: '富安商場您派人去複查過了。同仁說安全門前面清出三車的東西，警報也修好了。業主本來不太高興，後來自己跟著搬。',
+  },
+  {
+    on: (x) => x.day === x.r.mallAt - 1,
+    t: '富安商場的格局跟凱歌路很像，火災預防科說安全門前面堆滿了貨。要不要派人去複查，等您一句話，火災預防科那一頁就能派。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.mallDay, 1) && x.r.mallLost,
+    t: '富安商場那邊，有人沒能出來。我知道您整晚都沒睡。我也沒有。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.mallDay, 1),
+    t: '富安商場的人都出來了。我凌晨把凱歌路那份檔案拿出來，看了一會，又放回去。這次不一樣。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.mallDay, 2) && x.r.mallLost,
+    t: '凱歌路的家屬打電話來，沒有說什麼，只問我們的人還好嗎。我說還好。掛掉以後，我坐了一下。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.mallDay, 2),
+    t: '凱歌路的家屬打電話來，說看到新聞了。安靜了很久，最後說：「那就好。」',
+  },
+];
+
+/** 第 35 天之後每 5 天說一次 */
+const rescueLate = (x) => x.day > 35 && x.day % 5 === 0;
+const rescueLateDone = (i) => (x) => rescueLate(x) && !!x.r.allDay && Math.floor(x.day / 5) % 3 === i;
+/** 分隊完工隔天，輪流說不同的事 */
+const rescueNewStn = (i) => (x) => lineSince(x, x.r.lastDay, 1) && x.r.stn > 1 && x.r.stn % 3 === i;
+
+/** 沒有固定台詞的日子：說重建的事（完工隔天）、勤指中心、還沒開始的提醒 @type {TextLine[]} */
+const SEC_LORE_REBUILD = [
+  {
+    on: (x) => lineSince(x, x.r.allDay, 3),
+    t: '全部換完了。代理局長的職章，我今天交還給市府。這顆章我蓋了好幾年，每次都覺得是跟別人借的。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.ccDay, 1),
+    t: '勤指中心的舊鍵盤，指揮科長收進紙箱裡了，說想留著。上面有幾個鍵，字已經磨掉了。',
+  },
+  {
+    on: (x) => lineSince(x, x.r.lastDay, 1) && x.r.stn === 1,
+    t: (x) =>
+      x.r.lastName + '換好了，我去看了一下。沒有剪綵，隊員把每輛車都發動一次，發完就散了。他們說，只是想聽聽看。',
+  },
+  {
+    on: rescueNewStn(0),
+    t: (x) => x.r.lastName + '完工。他們把舊車的車號牌拆下來洗乾淨，掛在車庫牆上。沒有人規定，是隊員自己決定的。',
+  },
+  { on: rescueNewStn(1), t: (x) => x.r.lastName + '的分隊長打電話來，講了五分鐘，前四分鐘都在講車燈有多亮。' },
+  {
+    on: rescueNewStn(2),
+    t: (x) => x.r.lastName + '重建好了。那份「緩辦」的公文我找出來，重新蓋了一次，這次蓋「照辦」。',
+  },
+  {
+    act: { morale: [0, 50] },
+    on: rescueLate,
+    t: '外勤最近又安靜下來了。車是新的，人還是累的。勤休的事，您有空看一下。',
+  },
+  {
+    on: (x) => rescueLate(x) && !x.r.allDay,
+    t: (x) => '還有 ' + (NST0 - x.r.stn) + ' 個分隊在等。他們沒有來催，所以我來說一聲。',
+  },
+  { on: rescueLateDone(0), t: '今天有新進隊員問我，牆上那些舊車號牌是什麼。學長跟他講了很久。' },
+  {
+    on: rescueLateDone(1),
+    t: '我把「俟局長到任後再行研議」那個公文範本刪掉了。刪之前看了一下，用過四百多次。',
+  },
+  { on: rescueLateDone(2), t: '家屬會的人來過，坐了一下，喝了杯茶。走的時候說，不用送。' },
+];
+
+/** 主秘每天的話：越前面越優先（臨危受命是另一個世界，只用自己的；續任優先用回鍋版） @type {TextLine[]} */
+const SEC_DAY_LINES = [
+  ...lineGroup({ mode: 'rescue' }, SEC_LORE_MALL),
+  ...TRAIT_SEC_NEWS,
+  ...TRAIT_SEC_FIRST,
+  ...lineDays({ mode: 'rescue' }, SEC_LORE_RESCUE),
+  ...lineGroup({ mode: 'rescue' }, SEC_LORE_REBUILD),
+  ...lineDays({ mode: 'cont' }, SEC_LORE_BACK),
+  ...lineDays({ mode: ['new', 'cont'] }, SEC_LORE),
+  ...TRAIT_SEC_IDLE,
+];
+
+/** 主秘在第 day 天的話，沒有就是空字串 @param {number} day */
+function secLoreOfDay(day) {
+  return lineFirst(SEC_DAY_LINES, lineCtx(day)) || '';
 }
 
-/** 結局：主秘的送別（評鑑歸零撤換、或任期屆滿未續聘），依完成幾個分隊而不同 */
-function rescueEpilogueLines() {
-  const old = S.units.filter((u) => fleetCounted(u) && vehCanOld(u.code) && vehOld(u)).length,
-    R = rescueActs(),
-    a = legacyActs(),
-    out = !!(S.term && S.term.out),
-    L = [];
-  L.push(
-    out
-      ? '主秘陪您走到門口：「四年到了。我又要開始代理了，公文我知道怎麼寫。不過這次，交接清冊比上次薄很多。」'
-      : '主秘一邊幫您收拾辦公室一邊說：「我又要開始代理了。公文我知道怎麼寫。」',
-  );
-  if (R.allDay)
-    L.push(
-      '「' + NST0 + ' 個分隊，一個都沒漏掉。警鈴響的時候，沒有人會先去看車發不發得動。這件事不會因為您走就變回去。」',
-    );
-  else if (R.stn >= 8)
-    L.push(
-      '「' + R.stn + ' 個分隊換完了，過半了。剩下的 ' + (NST0 - R.stn) + ' 隊，公文我會放在最上面，不會再寫緩辦。」',
-    );
-  else if (R.stn)
-    L.push('「換好的 ' + R.stn + ' 個分隊會留下來。還有 ' + old + ' 輛老車，我會繼續問，問到有人回答。」');
-  else L.push('「車還是那些車。不是您一個人的問題，我知道這種事有多難。只是弟兄們又要再等了。」');
-  L.push(
-    a.disp >= 2
-      ? '「勤指中心現在有 ' + a.disp + ' 席。指揮科長說，半夜旁邊有人講話，差很多。」'
-      : '「勤指中心還是一席。指揮科長沒說什麼，只問我下一任什麼時候來。」',
-  );
-  if (S.mall && S.mall.res)
-    L.push(
-      S.mall.res.lost
-        ? '「富安商場那晚的事，我會跟凱歌路放在同一個櫃子。不是要記誰的錯，是要記得還差多少。」'
-        : '「富安商場那晚，每個人都走出來了。以後有人問這幾年到底改了什麼，我會先說這件。」',
-    );
-  if (a.tac >= 1) L.push('外勤傳來一句話：「跟局長說，那個頻道我們會留著。」');
-  L.push(
-    R.allDay
-      ? '桌上有一封信，沒有署名，只寫了「凱歌路」三個字。裡面是一張剪報：最後一個分隊換車的那則新聞。'
-      : '最後，主秘把職章放進抽屜，沒有上鎖：「凱歌路那邊，我會去說一聲。希望下一任不用等那麼久。」',
-  );
-  return L;
-}
+/** 還沒換新的老車數 */
+const rescueOldN = () => S.units.filter((u) => fleetCounted(u) && vehCanOld(u.code) && vehOld(u)).length;
+
+/** 結局：主秘的送別（評鑑歸零撤換、或任期屆滿未續聘），每段挑一句，依完成幾個分隊而不同 @type {TextLine[][]} */
+const SEC_EPILOGUE_RESCUE = [
+  [
+    {
+      on: secTermOut,
+      t: '主秘陪您走到門口：「四年到了。我又要開始代理了，公文我知道怎麼寫。不過這次，交接清冊比上次薄很多。」',
+    },
+    { t: '主秘一邊幫您收拾辦公室一邊說：「我又要開始代理了。公文我知道怎麼寫。」' },
+  ],
+  [
+    {
+      on: (x) => !!x.r.allDay,
+      t: () =>
+        '「' + NST0 + ' 個分隊，一個都沒漏掉。警鈴響的時候，沒有人會先去看車發不發得動。這件事不會因為您走就變回去。」',
+    },
+    {
+      on: (x) => x.r.stn >= 8,
+      t: (x) =>
+        '「' +
+        x.r.stn +
+        ' 個分隊換完了，過半了。剩下的 ' +
+        (NST0 - x.r.stn) +
+        ' 隊，公文我會放在最上面，不會再寫緩辦。」',
+    },
+    {
+      on: (x) => x.r.stn > 0,
+      t: (x) =>
+        '「換好的 ' + x.r.stn + ' 個分隊會留下來。還有 ' + rescueOldN() + ' 輛老車，我會繼續問，問到有人回答。」',
+    },
+    { t: '「車還是那些車。不是您一個人的問題，我知道這種事有多難。只是弟兄們又要再等了。」' },
+  ],
+  [
+    {
+      act: { disp: [2] },
+      t: (x) => '「勤指中心現在有 ' + x.a.disp + ' 席。指揮科長說，半夜旁邊有人講話，差很多。」',
+    },
+    { t: '「勤指中心還是一席。指揮科長沒說什麼，只問我下一任什麼時候來。」' },
+  ],
+  [
+    {
+      on: (x) => !!x.r.mallDay && x.r.mallLost,
+      t: '「富安商場那晚的事，我會跟凱歌路放在同一個櫃子。不是要記誰的錯，是要記得還差多少。」',
+    },
+    {
+      on: (x) => !!x.r.mallDay,
+      t: '「富安商場那晚，每個人都走出來了。以後有人問這幾年到底改了什麼，我會先說這件。」',
+    },
+  ],
+  [{ act: { tac: [1] }, t: '外勤傳來一句話：「跟局長說，那個頻道我們會留著。」' }],
+  TRAIT_EPILOGUE,
+  [
+    {
+      on: (x) => !!x.r.allDay,
+      t: '桌上有一封信，沒有署名，只寫了「凱歌路」三個字。裡面是一張剪報：最後一個分隊換車的那則新聞。',
+    },
+    { t: '最後，主秘把職章放進抽屜，沒有上鎖：「凱歌路那邊，我會去說一聲。希望下一任不用等那麼久。」' },
+  ],
+];
 
 /** 分隊裡聊的事：老車、施工、新車（stn-talk.js） @param {number} si @returns {string[][]} */
 function rescueStnLines(si) {

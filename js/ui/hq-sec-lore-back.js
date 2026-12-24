@@ -23,9 +23,3 @@ const SEC_LORE_BACK = {
   27: '老局長那套做法不一定適合每個人，您以前就這樣說過，我記得他聽完笑了很久。港都需要的是能把事情做好的局長，不一定是最常出現在火場的局長。',
   34: '義消大會那天，老局長每一桌都去敬酒。散場後總隊長跟我說：「局長人真的很好，可是我們的人還是進不去。」前幾天他聽說您回來，問的第一句是：「局長還記得我們嗎？」',
 };
-
-/** 主秘在第 day 天的交接閒談（續任優先用回鍋版；臨危受命是另一個世界，只用自己的） @param {number} day */
-function secLoreOfDay(day) {
-  if (legacyRescue()) return mallSecSay(day) || SEC_LORE_RESCUE[day] || rescueProgressSay(day);
-  return (legacyBack() && SEC_LORE_BACK[day]) || SEC_LORE[day] || '';
-}

@@ -6,8 +6,6 @@ import {
   SFX,
   SFX_PASSKEY_SPEC,
   SFX_PTT_SPEC,
-  getSfxPopOn,
-  setSfxPopOn,
   sfxAlert,
   sfxBreach,
   sfxCall,
@@ -17,13 +15,10 @@ import {
   sfxCtx,
   sfxLowAir,
   sfxPasskey,
-  sfxPopClose,
-  sfxPopHTML,
-  sfxPopToggle,
+  sfxPanelHTML,
   sfxPtt,
   sfxRadio,
   sfxRescue,
-  sfxSyncHeaderBtn,
   sfxWater,
 } from './core/sfx';
 import { sfxAmbTick } from './core/sfx-amb';
@@ -123,14 +118,14 @@ import {
   opinionHeadlines,
   opinionReset,
   opinionStatusLevel,
-  OP_REPLY_POOLS,
   opPickReply,
   opinionToggle,
   opinionUpdate,
   registerOpinionHost,
 } from './opinion';
 import { opLoreComment, opLoreNews } from './opinion/lore';
-import { legacyActs, legacyBack, legacyRescue, legacyShift, rescueActs } from './ui/legacy';
+import { legacyActs, legacyRescue, legacyShift } from './ui/legacy';
+import { lineAll, lineCtx, lineDays, lineFirst, lineGroup, lineOk, lineSince } from './ui/lines';
 import { mailHeader, mailLetters } from './ui/mailbox';
 
 /** 橋接至全域的唯讀常數／函式對照表（與 eslint.config.mjs 同步） */
@@ -186,10 +181,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxAmbTick,
   sfxRescue,
   sfxClear,
-  sfxSyncHeaderBtn,
-  sfxPopHTML,
-  sfxPopToggle,
-  sfxPopClose,
+  sfxPanelHTML,
   // core/chatter
   CHAT,
   CHAT_STRESS_SPEC,
@@ -301,17 +293,21 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   opLoreNews,
   opLoreComment,
   legacyActs,
-  legacyBack,
   legacyRescue,
-  rescueActs,
   legacyShift,
+  lineAll,
+  lineCtx,
+  lineDays,
+  lineFirst,
+  lineGroup,
+  lineOk,
+  lineSince,
   mailLetters,
   mailHeader,
   opinionStatusLevel,
   opinionFeedTick,
   opinionUpdate,
   opinionToggle,
-  OP_REPLY_POOLS,
   opPickReply,
   registerOpinionHost,
 };
@@ -325,10 +321,6 @@ const WRITABLE_ACCESSORS: Record<string, { get: () => unknown; set: (v: unknown)
   RNG_ST: {
     get: () => getRngState(),
     set: (v) => setRngStateVal(Number(v)),
-  },
-  sfxPopOn: {
-    get: () => getSfxPopOn(),
-    set: (v) => setSfxPopOn(Boolean(v)),
   },
   helpOn: {
     get: () => getHelpOn(),

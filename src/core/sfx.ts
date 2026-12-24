@@ -600,28 +600,8 @@ export function sfxToggleChannel(ch: string): void {
   }
 }
 
-export function sfxSyncHeaderBtn(): void {
-  const b = document.getElementById('btnSfx');
-  if (!b) return;
-  const host = audioHost();
-  const anyOn =
-    SFX.on && (SFX.call || SFX.alert || SFX.radio || SFX.fx || SFX.chat || Boolean(host.SIREN && host.SIREN.on));
-  // 標籤包在 span 裡，手機頂欄只顯示圖示
-  b.innerHTML = (anyOn ? '🔊' : '🔇') + '<span class="sfx-lbl"> ' + (anyOn ? '音效' : '靜音') + '</span>';
-  b.classList.toggle('on', anyOn);
-}
-
-let sfxPopOpen = false;
-
-export function getSfxPopOn(): boolean {
-  return sfxPopOpen;
-}
-
-export function setSfxPopOn(v: boolean): void {
-  sfxPopOpen = Boolean(v);
-}
-
-export function sfxPopHTML(): string {
+/** 遊戲選單「聲音與畫面」的內容 */
+export function sfxPanelHTML(): string {
   const host = audioHost();
   const sirOn = host.SIREN ? host.SIREN.on : true;
   const pct = Math.round(SFX.vol * 100);
@@ -638,8 +618,7 @@ export function sfxPopHTML(): string {
     (on ? '開啟' : '關閉') +
     '</button></div>';
   return (
-    '<div class="sfxhd"><b>🔊 音效與警示設定</b><button data-sfxclose="1" aria-label="關閉">✕</button></div>' +
-    '<div class="sfxr"><div><b>總開關</b><div class="sub">一鍵靜音所有指揮中心與戰術音效</div></div>' +
+    '<div id="sfxPanel"><div class="sfxr"><div><b>總開關</b><div class="sub">一鍵靜音所有指揮中心與戰術音效</div></div>' +
     '<button data-sfxmaster="1" class="' +
     (SFX.on ? 'on' : '') +
     '">' +
@@ -652,47 +631,18 @@ export function sfxPopHTML(): string {
     '%</b></div>' +
     '<div class="sfxlist">' +
     row('call', '119 進線提示音', '新案件進線時提示一次；點開還沒派遣的案件時，同時進線幾通就響幾聲', SFX.call) +
-    row('alert', '緊急事件警報', 'MAYDAY、閃燃、爆燃、結構警告與衝突昇階', SFX.alert) +
-    row('radio', '無線電／PASS 音效', '俐落數位拍馬音、交 PASSKEY 初始化聲與通聯節點', SFX.radio) +
-    row(
-      'chat',
-      '背景無線電通聯',
-      '戰術與指揮中心背景通話聲；MAYDAY／低氣壓／閃燃／負傷／交火等高危通聯自動加速升調並加重靜噪',
-      SFX.chat,
-    ) +
-    row('fx', '現場動作與結案音效', '破門、SCBA 殘壓警報、水線供水、RTF 交火、獲救與結案', SFX.fx) +
+    row('alert', '緊急事件警報', 'MAYDAY、閃燃、爆燃、建物快倒塌、現場衝突升高', SFX.alert) +
+    row('radio', '無線電按鍵與救命器', '按下無線電的短音、交 PASSKEY 進場的提示聲', SFX.radio) +
+    row('chat', '背景無線電通聯', '指揮中心與現場的背景通話聲；情況危急時，說話會變快、變高，雜訊也變重', SFX.chat) +
+    row('fx', '現場動作與結案音效', '破門、氣瓶快用完的警報、出水、槍聲、救出民眾與結案', SFX.fx) +
     row(
       'siren',
       '警笛與分隊出勤鈴',
-      '戰術與最放大地圖的車輛警笛（到場關閉），以及分隊準備出勤鈴（救護救助雙音／火警急促鈴）',
+      '戰術畫面與地圖放到最大時的警笛（到場後關閉），以及分隊的出勤鈴（救護、救助是雙音，火警較急促）',
       sirOn,
     ) +
     row('flash', '畫面震動與閃光', '地震搖晃、雷雨閃電，以及戰術畫面的閃燃與爆炸', host.SKYFX ? host.SKYFX.on : true) +
     '</div>' +
-    '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div>'
+    '<div class="sfxtest"><button data-sfxtest="call">進線</button><button data-sfxtest="alert">警報</button><button data-sfxtest="ptt">拍馬音</button><button data-sfxtest="chat">通聯</button><button data-sfxtest="mayday">危急通聯</button><button data-sfxtest="st_fire">火警鈴</button><button data-sfxtest="st_ems">救護鈴</button><button data-sfxtest="passkey">PASS</button><button data-sfxtest="lowair">殘壓</button><button data-sfxtest="breach">破門</button><button data-sfxtest="clear">結案</button></div></div>'
   );
-}
-
-export function sfxPopRender(): void {
-  const el = document.getElementById('sfxPop');
-  if (!el) return;
-  if (!sfxPopOpen) {
-    el.classList.remove('open');
-    return;
-  }
-  el.innerHTML = sfxPopHTML();
-  el.classList.add('open');
-}
-
-export function sfxPopToggle(): void {
-  sfxUnlock();
-  sfxPopOpen = !sfxPopOpen;
-  sfxPopRender();
-}
-
-export function sfxPopClose(): void {
-  if (!sfxPopOpen) return;
-  sfxPopOpen = false;
-  const el = document.getElementById('sfxPop');
-  if (el) el.classList.remove('open');
 }

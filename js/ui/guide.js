@@ -116,13 +116,10 @@ const GUIDE_STEPS = [
   },
   {
     t: '存檔',
-    d: '每日結算會自動存檔。局本部「秘書室」有四格存檔，可另存一格再嘗試不同經營路線。',
+    d: '每日結算會自動存檔。按右上角「⚙ 選單」（或 Esc）會暫停遊戲，裡面的「存檔」共有四格，可另存一格再嘗試不同經營路線；聲音大小也在這裡調整。',
     done: () => false,
-    goTxt: '開啟秘書室',
-    go: () => {
-      hqFocus('sec');
-      if (isMob()) setMobTab('detail');
-    },
+    goTxt: '開啟存檔',
+    go: () => titleOpen('save', true),
   },
 ];
 

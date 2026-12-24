@@ -101,6 +101,12 @@ function stnLore(si) {
   return { cup: sh < 0.6, dog: h % 4 === 1 };
 }
 
+/** 老局長時代還沒過去時，值班台多一個杯子的由來 @type {TextLine[]} */
+const STN_CUP_LINES = [
+  { mode: 'cont', t: '值班台上多備了一個杯子：老局長以前常半夜拎豆漿來，學長說您也跟著來過。' },
+  { t: '值班台上多備了一個杯子：老局長以前常半夜拎豆漿來。' },
+];
+
 /** 右欄：分隊平面圖與狀況 */
 function stnViewHTML(si) {
   const sp = SPOT[si];
@@ -180,8 +186,7 @@ function stnViewHTML(si) {
   h += '</div>';
   const notes = [];
   const D = stnDecor(si, C);
-  if (L.cup)
-    notes.push('值班台上多備了一個杯子：老局長以前常半夜拎豆漿來' + (legacyBack() ? '，學長說您也跟著來過。' : '。'));
+  if (L.cup) notes.push(lineFirst(STN_CUP_LINES) || '');
   if (L.dog) notes.push('門口那隻黑狗叫「水帶」，警鈴一響牠總是第一個衝到車庫。');
   notes.push(...stnPetNotes(si));
   if (D.hose) notes.push('新式車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');

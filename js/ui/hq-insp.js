@@ -82,6 +82,20 @@ function hqInspDiagHTML() {
     ' ms／' +
     F.slow +
     ' 次</div>' +
+    '<div><b>其中遊戲運算造成</b>' +
+    F.own +
+    ' 次，單格最久 ' +
+    F.ownMax.toFixed(0) +
+    ' ms' +
+    (F.own
+      ? '（' +
+        Object.keys(F.by)
+          .sort((a, b) => F.by[b] - F.by[a])
+          .map((k) => k + ' ' + F.by[k])
+          .join('・') +
+        '）'
+      : '') +
+    '</div>' +
     '<div><b>地圖種子・日數</b><span class="mono">' +
     S.seed +
     ' · 第 ' +
@@ -96,7 +110,9 @@ function hqInspDiagHTML() {
     spawnFreq().toFixed(2) +
     '（' +
     S.nst +
-    '/14 分隊）</div>' +
+    '/' +
+    SPOT.length +
+    ' 分隊）</div>' +
     '<div><b>車輛</b>' +
     S.units.length +
     ' 輛</div>' +

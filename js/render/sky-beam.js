@@ -240,10 +240,10 @@ function skyTorch() {
   }
   return (SKY_TORCH = cv);
 }
-/** 室內多暗：濃煙、停電、地下室、夜裡沒開燈的房間 @returns {number} 0–1，太亮時不必開燈 */
-function skyRoomDark(B, vf, x) {
-  const nf = dayNF(),
-    pow = B.pwOn !== false && B.pwOn !== 0;
+/** 室內多暗：濃煙、停電、地下室、夜裡沒開燈的房間；pow 建物有電，lit 為房間的燈亮著 @returns {number} 0–1，太亮時不必開燈 */
+function skyRoomDark(B, vf, x, pow, lit) {
+  if (lit) return 0.12;
+  const nf = dayNF();
   return Math.min(1, 0.3 + 0.3 * nf + (pow ? 0 : 0.2) + (vf < B.bf ? 0.25 : 0) + 0.5 * ((x && x.s) || 0));
 }
 /**

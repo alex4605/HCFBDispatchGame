@@ -973,6 +973,32 @@ interface GameState {
   /** 臨危受命：分隊重建（js/sim/rebuild.js） */
   rb?: { done: Record<number, number>; on: { si: number; d0: number; b: number[][] }[]; late: number[]; cc5: number | null };
   /** 臨危受命：第 30 天的老商場火警（js/sim/mall.js） */
+/** 局長的體質（js/sim/trait.js）；沒有體質時省略 */
+  trait?: string;
+  tr?: {
+    /** 三把火的案件 id、處理好與沒處理好的數量、最後一把結案日 */
+    ids: number[];
+    ok: number;
+    bad: number;
+    last: number;
+    /** 最近一次大案沒救成或有人沒救出來的日子 */
+    sad: number;
+    /** 人形鳳梨：旺起來的分隊（self 為沒巡視自己旺的）、上次巡視日 */
+    pine: Array<{ si: number; t: number; day: number; self?: number; ok?: number; bad?: number }>;
+    vis: number;
+    /** 墨菲、火、水屬性：處理好的件數、最近一件的名稱（日子記在 last） */
+    n: number;
+    nm: string;
+    /** 墨菲：處理過的類別、最近出過的案類、下一件最早的時間 */
+    fam: string[];
+    ks: string[];
+    at: number;
+    /** 英雄、鳳凰之子女、救護出身、民力無窮：觀感到第幾階段（0～2）與哪天到的；只靠義消的火場數；開局多出來的 EMT-P 人數 */
+    up: number;
+    upDay: number;
+    solo: number;
+    tp: number;
+  };
   mall?: { at: number; x: number; y: number; chk: number; id: number; arr: number; res: { day: number; lost: number } | null } | null;
   /** 會計室帳務（js/sim/acct.js） */
   acct?: { days: { day: number; c: Record<string, number> }[]; tot: Record<string, number> };
@@ -1045,6 +1071,7 @@ interface GameState {
       fail: number;
       fire: number;
       ems: number;
+      emsOk?: number;
       resc: number;
       other: number;
       arrSum: number;
@@ -1201,6 +1228,9 @@ interface Duty {
   haz?: number;
   /** 火災調查案件 ID */
   fi?: number;
+  /** 義消活動的公務用車（js/sim/civil-duty.js），tryT 為下次找車的時間 */
+  civ?: number;
+  tryT?: number;
 }
 interface Unit {
   /** 高級救護（ALS）能力 */
@@ -1885,7 +1915,6 @@ declare const SFX: {
   cd: Record<string, number>;
   unlocked: boolean;
 };
-declare var sfxPopOn: boolean;
 declare const SFX_PASSKEY_SPEC: {
   bloop: { start: number; dur: number; f0: number; f1: number; atk: number };
   gap1: number;
@@ -1971,10 +2000,7 @@ declare function sfxAmbTick(
 ): void;
 declare function sfxRescue(): void;
 declare function sfxClear(): void;
-declare function sfxSyncHeaderBtn(): void;
-declare function sfxPopHTML(): string;
-declare function sfxPopToggle(): void;
-declare function sfxPopClose(): void;
+declare function sfxPanelHTML(): string;
 
 // core/chatter.ts
 declare const CHAT: {
@@ -2062,10 +2088,19 @@ declare function legacyActs(): {
   morale: number;
   term: number;
 };
-declare function legacyBack(): boolean;
 declare function legacyRescue(): boolean;
-declare function rescueActs(): { stn: number; lastName: string; lastDay: number; ccDay: number; allDay: number; waitName: string; mallAt: number; mallChk: number; mallDay: number; mallLost: boolean };
 declare function legacyShift(a?: ReturnType<typeof legacyActs>): number;
+/** 台詞的出現條件與挑選（src/ui/lines.ts） */
+type TextCond = import('./src/ui/lines').LineCond;
+type LineCtx = import('./src/ui/lines').LineCtx;
+type TextLine = import('./src/ui/lines').Line<string>;
+declare function lineAll(ls: readonly TextLine[]): string[];
+declare function lineDays(c: TextCond, days: Readonly<Record<number, string>>): TextLine[];
+declare function lineCtx(day?: number): LineCtx;
+declare function lineFirst(ls: readonly TextLine[], x?: LineCtx): string | undefined;
+declare function lineOk(c: TextCond, x: LineCtx): boolean;
+declare function lineSince(x: LineCtx, d: number, n: number): boolean;
+declare function lineGroup(c: TextCond, ls: readonly TextLine[]): TextLine[];
 /** 局長信箱（src/ui/mailbox.ts） */
 declare function mailLetters(): Array<{
   k: string;
@@ -2229,7 +2264,6 @@ declare const OP_CIVIC_COMMENTS: ReadonlyArray<{
   style?: string;
   text: string;
 }>;
-declare const OP_REPLY_POOLS: Record<string, readonly string[]>;
 declare function opPickReply(tgt: Record<string, any>, activeIds: ReadonlySet<number>, seed: string): string;
 declare function opShortAddr(addr: unknown, casual?: boolean): string;
 declare function opinionReset(): void;

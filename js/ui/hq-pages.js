@@ -2,6 +2,45 @@
 // 由 hq.js 拆出：載入順序緊接在 hq.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
+/** 指揮科長的話：越前面越優先；人補上來、交接漣漪過了之後就不再談出缺 @type {TextLine[]} */
+const CC_SAY_LINES = [
+  ...TRAIT_CC_LINES,
+  ...lineGroup({ mode: 'rescue' }, [
+    // 富安商場大火之後三天內
+    {
+      on: (x) => lineSince(x, x.r.mallDay, 2) && x.r.mallLost,
+      t: '指揮科長：「錄音我聽了三次。下次要再快一點。」',
+    },
+    {
+      act: { disp: [2] },
+      on: (x) => lineSince(x, x.r.mallDay, 2),
+      t: '指揮科長：「那晚電話一直進來，每一通都有人接。」他說完，把耳機戴回去，過了一下又拿下來：「謝謝。」',
+    },
+    { on: (x) => lineSince(x, x.r.mallDay, 2), t: '指揮科長：「那晚我一個人接了十幾通。這次車都有到。」' },
+    {
+      act: { disp: [0, 2] },
+      on: () => !!S.cc.old,
+      t: '指揮科長坐在唯一那一席，跟您點了個頭，又把耳機戴回去。',
+    },
+    { act: { disp: [0, 2] }, t: '指揮科長：「新系統比較快。旁邊那張椅子，還空著。」' },
+    { act: { disp: [0, 4] }, t: '指揮科長：「旁邊有人的時候，電話聽起來沒那麼大聲。」' },
+    { t: '指揮科長：「昨天有兩通同時進來，兩通都有人接。我想跟您說這件事。」' },
+  ]),
+  {
+    mode: 'cont',
+    act: { disp: [0, 2] },
+    shift: [0, 0.4],
+    t: '指揮科長：「您走的時候，夜班旁邊還有人可以換手。後來出缺一直沒補，常常就我跟一個派遣員。您回來了，我比較敢開口。」',
+  },
+  {
+    act: { disp: [0, 2] },
+    shift: [0, 0.4],
+    t: '指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」',
+  },
+  { act: { disp: [0, 2] }, t: '指揮科長：「還是兩個人顧整個港都。撐得住，只是撐得很緊。」' },
+  { act: { disp: [4] }, shift: [0.4], t: '指揮科長：「出缺牌收了好幾張，我現在交班會準時了。」' },
+];
+
 /**
  * 指揮中心說明：介面只寫現況與規則；背景（出缺為什麼沒補）交給指揮科長口述，
  * 只在還缺人、而且局裡還在談老局長時說（交接漣漪見 src/ui/legacy.ts）
@@ -14,28 +53,9 @@ function hqCCIntro(cc) {
     ' 席</b>' +
     (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
     '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
-  const sh = legacyShift();
   if (cc.old) t += '<br>派遣系統老舊，每派出一件佔席時間加倍；到災害管理科用 1 個重建額度換新，或增聘派遣員分擔。';
-  if (legacyRescue()) {
-    const say =
-      mallCcSay() ||
-      (cc.disp <= 1
-        ? cc.old
-          ? '指揮科長坐在唯一那一席，跟您點了個頭，又把耳機戴回去。'
-          : '指揮科長：「新系統比較快。旁邊那張椅子，還空著。」'
-        : cc.disp < 4
-          ? '指揮科長：「旁邊有人的時候，電話聽起來沒那麼大聲。」'
-          : '指揮科長：「昨天有兩通同時進來，兩通都有人接。我想跟您說這件事。」');
-    return t + '<br><span class="ccsay">' + say + '</span>';
-  }
-  if (cc.disp <= 1 && sh < 0.4)
-    t += legacyBack()
-      ? '<br><span class="ccsay">指揮科長：「您走的時候，夜班旁邊還有人可以換手。後來出缺一直沒補，常常就我跟一個派遣員。您回來了，我比較敢開口。」</span>'
-      : '<br><span class="ccsay">指揮科長：「這幾年出缺一直沒補，想轉內勤的都去了科室。夜班常常就我跟一個派遣員，您看到的那幾張空桌，都是有編制的。」</span>';
-  else if (cc.disp <= 1)
-    t += '<br><span class="ccsay">指揮科長：「還是兩個人顧整個港都。撐得住，只是撐得很緊。」</span>';
-  else if (cc.disp >= 4 && sh >= 0.4)
-    t += '<br><span class="ccsay">指揮科長：「出缺牌收了好幾張，我現在交班會準時了。」</span>';
+  const say = lineFirst(CC_SAY_LINES);
+  if (say) t += '<br><span class="ccsay">' + say + '</span>';
   return t;
 }
 
@@ -189,6 +209,7 @@ function hqSecHTML() {
       '目前符合 ' + gs.filter((g) => g.ok && !g.na).length + ' / ' + gs.length + ' 項，年終才結算',
     );
   }
+  h += traitHTML();
   h += dayRepHqHTML();
   {
     const P = pubEnsure();
@@ -215,7 +236,6 @@ function hqSecHTML() {
   }
 
   h += (dons.length ? '' : hqDonHTML()) + hqDonDoneHTML();
-  h += saveHTML();
   return h;
 }
 
@@ -223,8 +243,15 @@ function hqSecHTML() {
 function hqRescueHTML() {
   const gs = hqGearSummary();
   const tab = hqRescTab;
+  const dn = (S.donations || []).length;
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
   h += '<button class="' + (tab === 'fleet' ? 'on' : '') + '" data-resctab="fleet">車輛與改裝</button>';
+  h +=
+    '<button class="' +
+    (tab === 'buy' ? 'on' : '') +
+    '" data-resctab="buy">車輛採購' +
+    (dn ? '（捐贈 ' + dn + '）' : '') +
+    '</button>';
   h +=
     '<button class="' +
     (tab === 'gear' ? 'on' : '') +
@@ -234,24 +261,24 @@ function hqRescueHTML() {
     gs.tot +
     '）</button>';
   h += '</div>';
-  if (tab === 'gear') {
-    return h + hqGearUnifiedHTML();
+  if (tab === 'gear') return h + hqGearUnifiedHTML();
+  // 採購獨立一頁：按下去就扣款，不和改裝、車況放在一起
+  if (tab === 'buy') {
+    h +=
+      '<div class="sub" style="margin-bottom:6px">增購滅火、救助與特種車輛，按下車種就會付款並配屬到選定的分隊。</div>';
+    if (dn)
+      h +=
+        '<button class="hqgarbtn" ' +
+        hqDonGo() +
+        '><span class="hqgar-t">🎁 有 ' +
+        dn +
+        ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
+    return h + '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false) + hqVehGridHTML('rescue');
   }
-  h += '<div class="sub" style="margin-bottom:6px">管理滅火、救助與特種車輛採購及全車系改裝整備。</div>';
+  h += '<div class="sub" style="margin-bottom:6px">全車系改裝整備，以及車隊的車況、大修與汰換。</div>';
   h +=
     '<button data-garage="tpl:11" class="hqgarbtn"><span class="hqgar-t">🔧 局本部車輛改裝中心</span><span class="hqgar-s">全 20 車系出廠範本・車體升級・2D 器材櫃網格客製</span></button>';
-  const dn = (S.donations || []).length;
-  if (dn)
-    h +=
-      '<button class="hqgarbtn" ' +
-      hqDonGo() +
-      '><span class="hqgar-t">🎁 有 ' +
-      dn +
-      ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
-  h += '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false);
-  h += hqVehGridHTML('rescue');
-  h += fleetSummaryHTML();
-  return h;
+  return h + fleetSummaryHTML();
 }
 
 // ⑤ 災害管理科（成立新分隊）

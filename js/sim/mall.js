@@ -136,38 +136,6 @@ function mallClose(inc, ok) {
   );
 }
 
-/** 主秘：前一天提醒、之後兩天說那晚的事；其他日子回傳空字串 @param {number} day */
-function mallSecSay(day) {
-  const M = mallEnsure();
-  if (!M) return '';
-  if (!M.id)
-    return day !== M.at - 1
-      ? ''
-      : M.chk
-        ? '富安商場您派人去複查過了。同仁說安全門前面清出三車的東西，警報也修好了。業主本來不太高興，後來自己跟著搬。'
-        : '富安商場的格局跟凱歌路很像，火災預防科說安全門前面堆滿了貨。要不要派人去複查，等您一句話，火災預防科那一頁就能派。';
-  if (!M.res) return '';
-  if (day === M.res.day || day === M.res.day + 1)
-    return M.res.lost
-      ? '富安商場那邊，有人沒能出來。我知道您整晚都沒睡。我也沒有。'
-      : '富安商場的人都出來了。我凌晨把凱歌路那份檔案拿出來，看了一會，又放回去。這次不一樣。';
-  if (day === M.res.day + 2)
-    return M.res.lost
-      ? '凱歌路的家屬打電話來，沒有說什麼，只問我們的人還好嗎。我說還好。掛掉以後，我坐了一下。'
-      : '凱歌路的家屬打電話來，說看到新聞了。安靜了很久，最後說：「那就好。」';
-  return '';
-}
-
-/** 指揮科長：大火之後三天內的話 */
-function mallCcSay() {
-  const R = legacyRescue() && S.mall && S.mall.res;
-  if (!R || S.day > R.day + 2) return '';
-  if (R.lost) return '指揮科長：「錄音我聽了三次。下次要再快一點。」';
-  return S.cc.disp > 1
-    ? '指揮科長：「那晚電話一直進來，每一通都有人接。」他說完，把耳機戴回去，過了一下又拿下來：「謝謝。」'
-    : '指揮科長：「那晚我一個人接了十幾通。這次車都有到。」';
-}
-
 /** 火災預防科：複查按鈕（預兆出現到起火之間） */
 function mallPrevHTML() {
   if (!mallNoted()) return '';

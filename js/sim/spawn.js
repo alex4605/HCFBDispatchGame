@@ -47,8 +47,9 @@ function spawn(o) {
   }
   if (!cand.length) return;
   // 鄉間人口稀少：候選點落在市區外時多半重抽（附近有自家分隊時機率較高）
-  let c = pick(cand);
-  if (!o) {
+  const spot = o ? null : traitSpot(cand);
+  let c = spot || pick(cand);
+  if (!o && !spot) {
     for (let t = 0; t < 6 && !inCity(c[0], c[1]); t++) {
       const near = SPOT.some((s, i) => i < S.nst && Math.abs(s.p[0] - c[0]) + Math.abs(s.p[1] - c[1]) < 26);
       if (rng() < (near ? 0.4 : 0.14)) break;
@@ -407,6 +408,8 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   // 戶外／路上的案件（車禍、山區、水域、電線、路樹等）報案人才常看電桿、路燈編號報位置；
   // 在家或建物內的案件報案人通常知道門牌，只有路過的目擊者偶爾報電桿／路燈
   const outdoor = !!d.road || !!d.wild || KIND_SET.outdoor.has(k);
+  // 診所報案一定說得出門牌
+  const door = KIND_SET.staffCall.has(k) && z !== 'airport';
   const poleP = outdoor ? 0.42 : z === 'forest' || z === 'rural' ? 0.1 : 0.04;
   const lampP = outdoor ? 0.25 : 0.03;
   const wn = d.z === 'water' && k !== 'flood' && !LMK_NEXT ? nearWater(c[0], c[1], 3) : null;
@@ -421,6 +424,10 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.addr = cue + '（' + baseAddr + '）';
     inc.addrKind = 'lmk_near';
     inc.addrCue = cue;
+  } else if (door && !LMK_NEXT) {
+    inc.addr = pick(RDN) + '路' + (1 + Math.floor(rng() * 500)) + '號';
+    inc.addrKind = 'street';
+    inc.addrCue = inc.addr;
   } else if (LMK_NEXT || z === 'airport') {
     inc.addr = baseAddr;
     inc.addrKind = 'lmk';
@@ -709,6 +716,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     });
   }
   fiOnSpawn(inc);
+  traitOnSpawn(inc);
   S.inc.push(inc);
   if (!inc.train) {
     const kd = KIND[inc.k];

@@ -8,7 +8,7 @@ const o = createAppSandbox({ seed: 7 }).run(`(() => {
   const seed = S.seed;
   titleOpen();
   o.hold = TITLE.on && mgmtHeld();
-  o.first = titleMainHTML().includes('data-tt="new"') && !/data-tt="(back|go:|load)/.test(titleMainHTML());
+  o.first = titleMainHTML().includes('data-tt="new"') && !/data-tt="(back|go:)/.test(titleMainHTML());
   titleAct('new');
   titleAct('start:new');
   o.nw = !TITLE.on && !mgmtHeld() && S.seed === seed && S.money === 2000 && S.mode === 'new' && !GUIDE.off && GUIDE.i === 0 && stageLocked('ems');
@@ -32,7 +32,7 @@ const o = createAppSandbox({ seed: 7 }).run(`(() => {
   titleAct('slot:3');
   o.picked = !TITLE.on && saveSlot === 3 && S.day === 1;
   // 讀回新任的那格：分階段開放照舊
-  titleOpen('load', true);
+  titleOpen('save');
   titleAct('go:1');
   o.load = !TITLE.on && S.day === 9 && S.mode === 'new' && saveSlot === 1 && stageLocked('ems');
   titleAct('go:1');
@@ -51,6 +51,57 @@ check('123a. 標題畫面：開著時暫停，新任有引導與較多經費、�
 check('123b. 續任沒有引導、科室全開；讀回新任存檔照原本階段與引導進度', o.cont && o.load && o.stored, o);
 check('123c. 開新局不會蓋掉別的存檔，四格全滿先問覆寫哪一格', o.keep && o.live && o.ask && o.picked, o);
 check('123d. 任期結束後可從標題畫面重新開始', o.over && o.fresh, o);
+
+// 遊戲選單：存檔與聲音從秘書室、頂欄移到這裡
+const mn = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  titleStart('cont', 1);
+  S.day = 4; S.t = DAY_LEN * 3 + 5;
+  titleOpen('main', true);
+  o.main = ['back', 'save', 'snd', 'ach', 'new'].every((k) => titleMainHTML().includes('data-tt="' + k + '"')) && mgmtHeld();
+  titleAct('save');
+  const h = saveHTML(TITLE.live);
+  o.live = TITLE.v === 'save' && ['save:1', 'auto:2', 'export', 'import'].every((k) => h.includes('data-save="' + k + '"'));
+  saveAction('save:2');
+  S.money += 77;
+  const m = S.money;
+  // 有進行中的局：先確認才讀取；離開這一頁就取消確認
+  o.ask = !saveAction('load:2') && savePendHTML().includes('取代目前進度') && S.money === m;
+  titleAct('main');
+  o.drop = !savePend && !saveAction('confirm') && S.money === m;
+  saveAction('load:2');
+  o.done = saveAction('confirm') === true && S.money === m - 77 && saveSlot === 2;
+  titleClose();
+  // 訓練關卡中不能存檔、匯出
+  saveAction('del:2'); saveAction('confirm');
+  TRAIN.inc = 5;
+  saveAction('save:3'); saveAction('export');
+  o.train = !saveRead(3) && /data-save="save:1"[^>]*disabled/.test(saveHTML()) && /data-save="export"[^>]*disabled/.test(saveHTML());
+  TRAIN.inc = null;
+  // 沒有進行中的局：只能讀取、刪除、匯入，讀取不用再確認
+  saveAction('save:3');
+  titleOpen('save');
+  const t = saveHTML(TITLE.live);
+  o.title = !/data-save="(save:|auto:|export)/.test(t) && ['load:3', 'del:3', 'import'].every((k) => t.includes('data-save="' + k + '"')) && saveAction('load:3') === true;
+  // 直接開到聲音頁（戰術畫面、快速指揮面板）：返回就回到遊戲
+  titleOpen('snd', true);
+  o.snd = TITLE.direct && titleBack().includes('data-tt="back"') && sfxPanelHTML().includes('id="sfxVol"');
+  titleAct('back');
+  o.back = !TITLE.on && !mgmtHeld();
+  // 秘書室不再有存檔區塊；引導與主秘提示指到選單
+  sel = HQ_ID; hqTab = 'sec';
+  o.sec = !detailHTML().includes('data-save=');
+  const g = GUIDE_STEPS[GUIDE_STEPS.length - 1];
+  g.go();
+  o.guide = g.d.includes('選單') && !g.d.includes('秘書室') && TITLE.on && TITLE.v === 'save' && SEC_TIPS.every((x) => !/秘書室.*存檔/.test(typeof x === 'string' ? x : ''));
+  titleClose();
+  return o;
+})()`);
+check(
+  '138. 遊戲選單：存檔與聲音都在裡面，有局時讀取先確認、訓練中不能存，標題畫面只能讀取與匯入；秘書室不再有存檔',
+  Object.values(mn).every((v) => v === true),
+  mn,
+);
 
 const a = createAppSandbox({ seed: 7 }).run(`(() => {
   const o = {};
@@ -79,6 +130,34 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   o.got = got.join() === 'first,rosc,tac1';
   o.once = !achCheck().length;
   o.store = !!JSON.parse(localStorage.getItem('hcfb.ach')).d.rosc && !('ach' in S);
+  // 救貓：動物救援、報案人說的是貓、有處理好
+  const pet = (s, ok, k = 'animal') => achCase({ id: 4, k, pm: {}, log: [{ w: '台', s: '貓？' }, { w: '民', s }] }, ok, null);
+  pet('狗掉到排水溝裡', 1); pet('有一隻貓卡在四樓', 0); pet('有一隻貓在叫', 1, 'mfire'); const c0 = achCnt('cat');
+  pet(KIND.animal.dlg[0][0], 1); o.cat = c0 === 0 && achCnt('cat') === 1;
+  // 一日救護量：只算同一天、處理好的救護案，逾時與其他案類不算
+  const eg = [2, 7, 16, 22].map((n) => ACH_ALL.find((x) => x.id === 'ems' + n)), sd = S.day, ss = S.stats;
+  S.stats = null;
+  const rec = (k, ok, n) => { for (let i = 0; i < n; i++) statsRecord({ id: 900 + i, k, x: 1, y: 1, t0: S.t, log: [], pm: {} }, ok, 0); };
+  const e = Object.keys(KIND).find((k) => KIND[k].cls === '救護'), hits = () => eg.filter((x) => x.v() >= achMax(x)).length;
+  o.ems = eg.every((x) => x.v() === 0);
+  rec(e, 1, 1); rec(e, 0, 9); rec('mfire', 1, 9); const e1 = hits();
+  rec(e, 1, 6); const e7 = hits(), at7 = eg[0].v();
+  S.day++; rec(e, 1, 15); const e15 = hits();
+  rec(e, 1, 1); const e16 = hits(); rec(e, 1, 6);
+  o.emsDay = [e1, e7, at7, e15, e16, hits()].join() === '0,2,7,2,3,4';
+  S.day = sd; S.stats = ss;
+  // 支援到場：警力、國軍真的到了現場才算；訓練關卡不算
+  const ts = ['reserve', 'infantry', 'npasog', 'marine', 'swat'], su = (t) => ACH_ALL.find((x) => x.id === 'sup_' + t).v();
+  const put = (x) => (S.inc = [x]), old = S.inc;
+  o.sup = ts.every((t) => {
+    put({ id: 3, tac: { rtf: { pol: [{ tier: 'patrol' }] } } }); const a = su(t);
+    put({ id: 3, train: 5, tac: { rtf: { pol: [{ tier: t }] } } }); const b = su(t);
+    put({ id: 3, tac: {}, tacS: [{}, { rtf: { pol: [{ tier: t }] } }] });
+    return !a && !b && su(t) === 1 && ts.every((u) => u === t || !su(u)) && !!TAC_POL_TIER[t];
+  });
+  put({ id: 3, tac: { mil: { tier: 'reserve', on: 0 } } }); const wait = su('reserve');
+  S.inc[0].tac.mil.on = 1; o.mil = !wait && su('reserve') === 1 && !su('infantry');
+  S.inc = old;
   // 定海安民：做滿兩任並續聘才算
   const T = termEnsure(), t2 = ACH_ALL.find((x) => x.id === 'term2');
   const at = (n) => { T.n = n; return t2.v() >= achMax(t2); };
@@ -152,7 +231,7 @@ const rs = createAppSandbox({ seed: 5 }).run(`(() => {
   vehSetTemplate('16', own().find((x) => x.code === '16').cfg);
   o.tpl = vehGetTemplate('16').body.chassis === 1;
   // 發不動：一定有別的同型車遞補出勤；全市只剩這一輛時原車晚一點出門
-  spawn({ k: 'mfire' }); const I = S.inc[S.inc.length - 1];
+  const I = spawnK({ k: 'mfire' });
   const keep = rng;
   rng = () => 0; // 一定發不動
   const a = nearest(I, ['11']);
@@ -329,9 +408,9 @@ const mall = createAppSandbox({ seed: 5 }).run(`(() => {
   // 交給現場：到齊秒數決定；逾時一定來不及；親自指揮看實際救援
   const end = (f) => { S.mall.res = null; S.mall.arr = 0; inc.tac = null; const ok = f(); mallClose(inc, ok === undefined ? 1 : ok); return S.mall.res.lost; };
   o.ok = end(() => { S.mall.arr = mallLimit(); }) === 0;
-  const good = secLoreOfDay(S.day), gc = mallCcSay(), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  const good = secLoreOfDay(S.day), gc = lineFirst(CC_SAY_LINES), gv = ACH_ALL.find((a) => a.id === 'rbmall').v();
   o.late = end(() => { S.mall.arr = mallLimit() + 1; }) === 1 && end(() => {}) === 1 && end(() => { S.mall.arr = 10; return 0; }) === 1;
-  const bad = secLoreOfDay(S.day), bc = mallCcSay(), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
+  const bad = secLoreOfDay(S.day), bc = lineFirst(CC_SAY_LINES), bv = ACH_ALL.find((a) => a.id === 'rbmall').v();
   o.say = good !== bad && gc !== bc && good.includes('都出來了') && gv === 1 && bv === 0;
   const B = (l) => /** @type {any} */ ({ lost: l, cells: [] });
   o.played = end(() => { S.mall.arr = 999; inc.tac = B(0); }) === 0 && end(() => { S.mall.arr = 10; inc.tac = B(2); }) === 1;
@@ -355,4 +434,34 @@ check(
   '129. 第 30 天的老商場火警：預兆、複查、深夜起火、結果看準備與實際救援；專屬成就；其他模式沒有這場火',
   Object.values(mall).every((v) => v === true),
   mall,
+);
+
+const ln = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, r0 = JSON.stringify(S.rng ?? null), ok = (c) => lineFirst([{ ...c, t: 'y' }]) === 'y';
+  termEnsure(); S.day = 10; S.term.n = 1; S.cc.disp = 2; delete S.mode;
+  o.any = ok({});
+  // 沒有模式的舊存檔當作新任；沒有體質的存檔不會出現體質的台詞
+  o.mode = ok({ mode: 'new' }) && !ok({ mode: 'cont' }) && ok({ mode: ['new', 'cont'] }) && (S.mode = 'cont', ok({ mode: 'cont' }) && !ok({ mode: 'new' }));
+  o.trait = !ok({ trait: 'murphy' }) && (S.trait = 'murphy', ok({ trait: 'murphy' }) && ok({ trait: ['hero', 'murphy'] }) && !ok({ trait: 'hero' }));
+  // 範圍含下限、不含上限；單一數字是剛好等於
+  o.day = ok({ day: 10 }) && !ok({ day: 9 }) && ok({ day: [10] }) && !ok({ day: [1, 10] }) && ok({ day: [10, 11] }) && !ok({ day: [11] });
+  o.act = ok({ act: { disp: [2] } }) && !ok({ act: { disp: [3] } }) && ok({ act: { cert: false } }) && !ok({ act: { cert: true } }) && !ok({ act: { disp: 2, cert: true } });
+  const sh = legacyShift();
+  o.shift = ok({ shift: [sh] }) && !ok({ shift: [0, sh] });
+  o.on = ok({ on: (x) => x.day === 10 && x.a.disp === 2 }) && !ok({ on: () => false });
+  // 淡出與浮現的話題：同一天只會有一種，結果固定
+  const era = (d) => (S.day = d, [ok({ old: 'k' }), ok({ now: 'k' })]);
+  const E = []; for (let d = 1; d < 80; d++) { const a = era(d); E.push(a[0] !== a[1] && String(era(d)) === String(a) ? a[1] : null); }
+  o.era = !E.includes(null) && E.includes(true) && E.includes(false);
+  S.day = 10;
+  const L = [{ day: 9, t: 'a' }, { t: (x) => 'b' + x.day }, { t: 'c' }];
+  o.pick = lineFirst(L) === 'b10' && lineAll(L).join() === 'b10,c' && lineFirst([L[0]]) === undefined;
+  o.group = lineAll(lineGroup({ mode: 'rescue' }, [{ t: 'a' }, { mode: 'cont', t: 'b' }])).join() === 'b' && lineAll(lineDays({ mode: 'cont' }, { 9: 'p', 10: 'q' })).join() === 'q';
+  o.pure = JSON.stringify(S.rng ?? null) === r0;
+  return o;
+})()`);
+check(
+  '130. 台詞的出現條件：模式、體質、天數、作為與交接漣漪；挑選結果固定，不消耗模擬亂數',
+  Object.values(ln).every((v) => v === true),
+  ln,
 );

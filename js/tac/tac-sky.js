@@ -84,6 +84,61 @@ function tacSkyGround(g, inc, B, G) {
   tacSkyVehLights(g, Math.max(nf, wx ? 0.35 : 0), !!wx);
   g.restore();
 }
+/** 這個現場的室內還有沒有電：電力公司已斷電或整區停電就沒有（B.pwOn 是「帶電危險」場景的旗標，不代表室內有沒有電） */
+const tacPowerOn = (inc) => inc.pow !== 2 && !skyDark(inc.x, inc.y);
+/**
+ * 房間的燈是不是亮著（只看沒有火的室內現場）：走道與樓梯多半亮著，房間約一半；隊員搜索過的房間會順手開燈
+ * @param {any} inc @param {any} B @param {number} vf @param {number} c
+ */
+function tacRoomLit(inc, B, vf, c) {
+  if (B.out || vf >= B.F || !tacNoFire(B) || !tacPowerOn(inc)) return false;
+  const x = tacCel(B, vf, c);
+  if (!x || x.h > 0.02 || x.s > 0.3 || (x.char || 0) > 0.2) return false;
+  return x.srch >= 1 || hsh(c * 7 + vf, 33) > (x.ty === 'room' ? 0.45 : 0.15);
+}
+/** 沒有火的室內現場：亮著的房間有天花板燈，住家偏黃、辦公與公共空間偏白；沒開燈的房間夜裡比較暗 */
+function tacRoomLights(g, inc, B, G, vf) {
+  if (B.out || vf >= B.F || !tacNoFire(B)) return;
+  const nf = dayNF();
+  g.save();
+  for (const n of B.L.N) {
+    const r = G.r(n.c);
+    if (!tacRoomLit(inc, B, vf, n.c)) {
+      if (nf > 0.02) {
+        g.fillStyle = 'rgba(3,7,18,' + (0.34 * nf).toFixed(3) + ')';
+        g.fillRect(r[0], r[1], r[2], r[3]);
+      }
+      continue;
+    }
+    const kd = n.ty === 'room' ? tacK(B, vf, n.c) : n.ty,
+      cool = n.ty !== 'room' || !/^(bed|living|kitchen|bath|shrine|home|ktv|bunk|care|counsel)$/.test(kd || ''),
+      rgb = cool ? '226,238,255' : '255,214,150',
+      cx = r[0] + r[2] / 2,
+      cy = r[1] + r[3] / 2,
+      long = r[2] > r[3];
+    g.save();
+    g.beginPath();
+    g.rect(r[0], r[1], r[2], r[3]);
+    g.clip();
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgba(' + rgb + ',' + (0.05 + 0.05 * nf).toFixed(3) + ')';
+    g.fillRect(r[0], r[1], r[2], r[3]);
+    tacSkyGlow(g, rgb, cx, cy, r[2] * 0.62, 0.2 + 0.24 * nf, r[3] * 0.62);
+    // 燈具：日光燈管或圓形吸頂燈
+    g.globalAlpha = 0.26;
+    g.fillStyle = 'rgb(' + rgb + ')';
+    const s = G.t * 0.045;
+    if (cool)
+      g.fillRect(cx - (long ? s * 3.2 : s * 0.4), cy - (long ? s * 0.4 : s * 3.2), long ? s * 6.4 : s * 0.8, long ? s * 0.8 : s * 6.4); // prettier-ignore
+    else {
+      g.beginPath();
+      g.arc(cx, cy, s, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+  g.restore();
+}
 /** 樓層畫好之後：露天場區變暗、窗光、外牆被警示燈映紅 */
 function tacSkyLight(g, B, G, vf) {
   const nf = dayNF();
@@ -118,12 +173,15 @@ function tacSkyLight(g, B, G, vf) {
     // 窗外：起火戶是跳動的橘光，其他有電的房間是淡黃燈光
     g.save();
     tacSkyClip(g, B, G, vf);
-    const pow = B.pwOn !== false && B.pwOn !== 0 && vf >= B.bf;
+    const inc = findInc(TAC.id),
+      nofire = tacNoFire(B),
+      pow = !!inc && tacPowerOn(inc) && vf >= B.bf;
     for (const n of B.L.N) {
       if (!n.wins || vf < B.bf) continue;
       const x = tacCel(B, vf, n.c),
         h = x.h;
-      if (h < 0.1 && !(pow && x.s < 0.3 && (x.char || 0) < 0.2 && hsh(n.c * 7 + vf, 33) > 0.45)) continue;
+      if (nofire && inc && !tacRoomLit(inc, B, vf, n.c)) continue;
+      if (h < 0.1 && !nofire && !(pow && x.s < 0.3 && (x.char || 0) < 0.2 && hsh(n.c * 7 + vf, 33) > 0.45)) continue;
       const fl = 0.8 + 0.2 * Math.sin(S.t * 12 + n.c * 2.3);
       for (const s of n.wins) {
         const p = tacWinPt(G, n.c, s),
