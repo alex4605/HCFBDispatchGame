@@ -209,8 +209,8 @@ const mgmtCheck24 = (() => {
 })();
 // 歷史案件街道動畫：每次推入救護車角色前都先移除同一車的舊角色（避免前一趟離場動畫未跑完時同呼號出現兩次）
 {
-  // 醫療站程式拆成 tac-hist-med.js 與 tac-hist-medstn.js，兩個一起檢查
-  const medSrc = ['tac-hist-med.js', 'tac-hist-medstn.js']
+  // 醫療站程式拆成 tac-hist-routes.js 與 tac-hist-medstn.js，兩個一起檢查
+  const medSrc = ['tac-hist-routes.js', 'tac-hist-medstn.js']
     .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'tac', f), 'utf8'))
     .join('\n');
   const pushes = medSrc.split('H.routes.ambActors.push(').length - 1;

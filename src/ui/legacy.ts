@@ -36,7 +36,7 @@ export function legacyRescue(): boolean {
   return opRuntime().S?.mode === 'rescue';
 }
 
-/** 臨危受命的重建進度（js/sim/rebuild.js 的 S.rb） */
+/** 臨危受命的重建進度（js/sim/rescue-rebuild.js 的 S.rb） */
 export interface RescueActs {
   /** 完成重建的分隊數 */
   stn: number;
@@ -49,7 +49,7 @@ export interface RescueActs {
   allDay: number;
   /** 還在等重建的分隊之一（每天輪流），沒有則為空字串 */
   waitName: string;
-  /** 老商場火警（js/sim/mall.js）：起火日、派人複查的日子（0 為還沒）、結案日（0 為還沒）、有沒有人沒能出來 */
+  /** 老商場火警（js/sim/rescue-mall-fire.js）：起火日、派人複查的日子（0 為還沒）、結案日（0 為還沒）、有沒有人沒能出來 */
   mallAt: number;
   mallChk: number;
   mallDay: number;

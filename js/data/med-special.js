@@ -1,5 +1,5 @@
 // 特殊差分主訴：產科、農藥、毒蛇、熱傷害、潛水、毒品、內科急症、傳染病、居家醫療管路、重量級病患
-// - 同 med-nonurgent.js：一律附加在 MED 尾端；dx 決定立繪、禁忌與現場判讀誤判（ems-dx.js）
+// - 同 med-nonurgent.js：一律附加在 MED 尾端；dx 決定立繪、禁忌與現場判讀誤判（ems-diagnosis.js）
 // - crew：重量級病患需加派搬運人力（1）或雲梯車吊掛（2），由 spawn.js 加入派遣編組
 'use strict';
 

@@ -218,7 +218,7 @@ function stepUnit(u, dt) {
   if (u.st === 'oos') {
     // 保養廠車位滿：排隊中的車報停計時不動（depot.js）
     if (depotWaiting(u)) return;
-    // 分隊重建中：換日才會換好（rebuild.js）
+    // 分隊重建中：換日才會換好（rescue-rebuild.js）
     if (rbHeld(u)) return;
     u.oosT -= dt;
     if (u.oosT <= 0) {

@@ -210,7 +210,7 @@ function tacFire(inc, B, dt) {
     thinWall: !!(B.thin || B.L.thinW),
   };
   for (let idx = 0; idx < N; idx++) if (!tacQuiet(B.cells[idx])) tacFireCell(X, B.cells[idx], idx);
-  if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-out.js）
+  if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-outdoor.js）
   tacFireApply(X);
   const stk = B.out ? 0 : tacStack(B);
   tacSmokeFlow(X, stk);

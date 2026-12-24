@@ -117,7 +117,7 @@ git push origin v1.1.0
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。
-- **評鑑**：只能用 `js/sim/rep.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。
+- **評鑑**：只能用 `js/sim/rating.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。
 - **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
 - **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **室內小組任務**：`js/tac/tac-squad-in.js` 的 `TAC_IN_TASK` 依任務代號對應處理函式，實作分在 `-fire`、`-vent`、`-door`、`-search`；新增任務加一個函式並登記到表裡。

@@ -62,7 +62,7 @@ function lodRegister(inc, B, q, kind, reasonOverride) {
   );
   const incId = inc ? inc.id : 0;
   const unitId = q ? q.u : 0;
-  // 分隊士氣：出事的分隊另外記一筆（js/sim/hr-stn.js）
+  // 分隊士氣：出事的分隊另外記一筆（js/sim/hr-station-duty.js）
   stnMorEv(
     stnMorSiOf(findUnit(unitId), inc),
     kind,

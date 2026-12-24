@@ -16,7 +16,7 @@ const rep101 = (() => {
   const bad = [];
   let n = 0;
   for (const f of walk('js').concat(walk('src'))) {
-    if (f === 'js/sim/rep.js') continue;
+    if (f === 'js/sim/rating.js') continue;
     fs.readFileSync(path.join(root, f), 'utf8')
       .split('\n')
       .forEach((l, i) => {
