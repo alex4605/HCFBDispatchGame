@@ -2,7 +2,7 @@
 import { opHospNews } from './hospital';
 import { opCityNews, opCompNews, opMournNews } from './city-life';
 import { opDispatchIssue, opDispatchIssueNews, opFollowUpNews, opWeeklyNews } from './feed';
-import { opHash, opShortAddr, opTimeOfDay } from './helpers';
+import { opHash, opPublicName, opShortAddr, opTimeOfDay } from './helpers';
 import { opIncidentHeadline, opOverdispatchInfo } from './incidents';
 import { opResilienceNews, opSdayPrepNews } from './incidents-sday';
 import { opLoreNews } from './lore';
@@ -120,7 +120,7 @@ export function opinionHeadlines(): OpHeadline[] {
   const od = opOverdispatchInfo(st.active);
   if (od && od.cnt >= 5 && fireItems.length < 3) {
     const adOd = opShortAddr(od.item.inc.addr, false);
-    const nmOd = od.item.inc.nm || od.item.Kd?.n || '狀況';
+    const nmOd = opPublicName(od.item.inc, od.item.Kd);
     fireItems.push({
       tag: '街頭焦點',
       lv: 'info',

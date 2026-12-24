@@ -320,24 +320,31 @@ function dPackages(inc, d) {
   // 案類 ARR：依案類（與報案主訴）預設的初派編組，可在救災救護指揮中心自訂
   {
     const ak = arrKey(inc),
-      al = arrFor(inc),
+      al = arrRemain(inc),
+      part = al.length && onScene(inc).length > 0, // 已派出一部分：按鈕只補差額
       av = availOf({ l: al }),
       cus = arrCustom(ak);
     h +=
       '<div class="pkg"><button data-arrsend="1" style="grid-column:1/-1;border-color:var(--grn)"' +
       (av[0] === 0 ? ' disabled' : '') +
-      ' title="在局本部「救災救護指揮中心」可自訂各案類 ARR"><b>依 ARR 派遣</b> <span class="sub">' +
-      esc(ARR_VIRT[ak] ? arrName(ak) : caseNm(inc)) +
+      ' title="在局本部「救災救護指揮中心」可自訂各案類 ARR"><b>' +
+      (!al.length ? '✓ ARR 已派齊' : part ? '依 ARR 補派差額' : '依 ARR 派遣') +
+      '</b> <span class="sub">' +
+      // 首車到場確認前只寫報案類別，不寫出真正案類
+      esc(ARR_VIRT[ak] ? arrName(ak) : inc.rev ? caseNm(inc) : d.cls + '類報案') +
       (cus ? '（自訂）' : '') +
       '</span><br><span class="sub">' +
-      esc(arrText(al)) +
-      ' · <span style="color:' +
-      (av[0] >= av[1] ? 'var(--grn)' : av[0] > 0 ? 'var(--amb)' : 'var(--fg3)') +
-      '">' +
-      av[0] +
-      '/' +
-      av[1] +
-      ' 可用</span></span></button></div>';
+      (al.length
+        ? esc(arrText(al)) +
+          ' · <span style="color:' +
+          (av[0] >= av[1] ? 'var(--grn)' : av[0] > 0 ? 'var(--amb)' : 'var(--fg3)') +
+          '">' +
+          av[0] +
+          '/' +
+          av[1] +
+          ' 可用</span>'
+        : esc(arrText(arrFor(inc))) + ' · 還要加派請用下方編組或逐輛出動') +
+      '</span></button></div>';
   }
   PKGG.forEach((gname) => {
     h +=

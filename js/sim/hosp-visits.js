@@ -4,15 +4,15 @@
 
 /** 到院後各步驟的時刻（秒）：到檢傷台、離開檢傷台、躺上床；車子送來的另有組員回到車上、開走 */
 const HOSP_VISIT_T = {
-  walk: { tri: 9, go: 15, bed: 28, back: 28, end: 28 },
-  car: { tri: 12, go: 17, bed: 30, back: 43, end: 47 },
+  walk: { tri: 11, go: 17, bed: 38, back: 38, end: 38 },
+  car: { tri: 15, go: 20, bed: 41, back: 63, end: 67 },
 };
 /** 躺在急診床上的時間（秒，15 秒約一小時） */
 const HOSP_VISIT_STAY = [45, 85];
 /** 平均占掉急診床的比例；這部分本來就算在平常的占床率裡，所以只加減「現在比平均多或少幾人」 */
 const HOSP_VISIT_FILL = 0.08;
 /** 離開急診的動畫最長播多久（秒） */
-const HOSP_GONE_T = 45;
+const HOSP_GONE_T = 55;
 
 /** 平均同時有幾位這種病人躺在急診 @param {any} meta */
 const hospVisitAvg = (meta) => meta.edBeds * HOSP_VISIT_FILL;
@@ -63,9 +63,8 @@ function hospPtGone(p) {
   const [loc, t0] = p.pl[p.pl.length - 1];
   if (S.t < t0 || S.t > t0 + HOSP_GONE_T) return null;
   if (loc === 'ed' || loc === 'obs') return { how: hsh(p.n, 76) < 0.65 ? 'home' : 'ward', t0, loc };
-  // 這裡沒有手術室或加護病房，在急救室穩定後就轉走
-  const tier = emocHospMeta(p.h, HOSP[p.h] && HOSP[p.h].n).tier,
-    cap = HOSP_CAP[tier],
-    go = loc === 'resus' && p.c && (HOSP_ROUTE[p.d] || []).some((r) => r[0] in cap && !cap[/** @type {'or'} */ (r[0])]);
+  // 這裡做不了後續處置的，在急救室穩定或照完電腦斷層後就轉走
+  const cap = hospCap(emocHospMeta(p.h, HOSP[p.h] && HOSP[p.h].n)),
+    go = loc === 'ct' || (loc === 'resus' && p.c && (HOSP_ROUTE[p.d] || []).some((r) => r[0] in cap && !cap[/** @type {'or'} */ (r[0])])); // prettier-ignore
   return { how: go ? 'xfer' : 'ward', t0, loc };
 }

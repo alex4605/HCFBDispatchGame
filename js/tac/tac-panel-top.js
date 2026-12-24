@@ -95,7 +95,7 @@ function tacTopHTML(inc) {
     '<button data-tap="1"' +
     (TAC.autoPause ? ' class="on"' : '') +
     ' title="MAYDAY、閃燃、爆燃、結構警告等重大事件時自動暫停">事件暫停</button>' +
-    '<button data-troeopen="1" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設：41自動開站、幕僚優先序、進門關門、遇門鎖策略）">⚙ ROE</button>' +
+    '<button data-troeopen="1" class="mob-only" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設：41自動開站、幕僚優先序、進門關門、遇門鎖策略）">⚙ ROE</button>' +
     '<button data-thelp="1" title="開啟快捷鍵與操作速查表（按 ?）">?</button>' +
     '<button data-texit="1" class="tt-exit-mob mob-only' +
     (inc.hist && inc.hist.exitArmAt && Date.now() < inc.hist.exitArmAt ? ' arm' : '') +

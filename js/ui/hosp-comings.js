@@ -3,7 +3,7 @@
 'use strict';
 
 /** 推去病房、走到藥局、等藥、走出大門各要幾秒；轉院則是推上車、車開走 */
-const HOSP_GO_T = { ward: 16, ph: 14, wait: 7, home: 18, xfer: 15, car: 4 };
+const HOSP_GO_T = { ward: 24, ph: 17, wait: 7, home: 28, xfer: 24, car: 4 };
 
 /** 自行到院病人的編號：部隊救護車送來的一定是官兵 @param {HospStyle} st @param {any} v */
 function hospVisitId(st, v) {

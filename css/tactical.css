@@ -93,7 +93,7 @@ button.hand:hover{background:#234f40}
 /* 戰術指令列的 Emoji */
 .emo{font-style:normal;margin-right:3px;font-size:12px}
 /* 戰術側欄：現場民眾對談 */
-.civlog{display:flex;flex-direction:column-reverse;gap:5px;margin:4px 0 6px;max-height:220px;overflow:auto}
+.civlog{display:flex;flex-direction:column-reverse;gap:5px;margin:4px 0 6px;max-height:150px;overflow:auto}
 .civlog div{font-size:12px;line-height:1.5;padding:5px 8px;border-radius:8px;max-width:92%}
 .civlog b{display:block;font-size:10px;font-weight:600;opacity:.7;margin-bottom:1px}
 .civlog .cm{background:rgba(233,161,59,.12);border:1px solid rgba(233,161,59,.3);color:#f0dcc0;align-self:flex-start}
@@ -465,3 +465,27 @@ button.hand:hover{background:#234f40}
  #tacTop button{padding:4px 7px}
 }
 #tacTop .tt-exit-x{font-style:normal}
+/* 桌面版看板：小組牌固定三行（任務、進度、位置與氣量），一張牌剛好放進一欄；水線與裝備看滑鼠提示或「已選」欄 */
+.tbsel{flex:0 1 auto;min-width:0;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:8px;border-left:1px solid var(--line2);color:var(--fg2)}
+.tbsel b{color:var(--amb)}
+.tbsel.go{color:var(--amb);font-weight:600}
+.tinfo.pcfold{display:none}
+@media (min-width:821px) and (pointer:fine){
+ .tbhd{flex-wrap:nowrap;white-space:nowrap}
+ .tbhd>*{flex-shrink:0}.tbhd>.tbsel{flex:0 1 auto}
+ .tbhd .tglob{flex-wrap:nowrap}
+ .tbhd .sugb{overflow:hidden;text-overflow:ellipsis;max-width:24vw}
+ .tcol{max-height:none;height:88px;scroll-snap-type:y proximity;scrollbar-width:thin}
+ .tcol .tch2{position:sticky;top:-3px;z-index:1;background:var(--pnl2);flex:none}
+ .tcards{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+ .mtag{scroll-snap-align:end}
+ .mtag .mg{display:none}
+ .mtag .mprog,.mtag .mf{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+ .mtag .mprog .sub,.mtag .mf .sub{overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .mtag .mf .tbar{flex:none}
+ .mtag .mh{white-space:nowrap}.mtag .mh span{overflow:hidden;text-overflow:ellipsis}
+ #toastStack.is-tac{width:240px}
+}
+/* 大場面（10 組以上）、指令列收合且螢幕夠高：看板顯示兩排 */
+@media (min-width:821px) and (min-height:780px) and (pointer:fine){.tboard.big .tcol{height:154px}}
+@media (min-width:1900px) and (pointer:fine){.tcol{height:110px}.tboard.big .tcol{height:190px}.tcards{grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}}

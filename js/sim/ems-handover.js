@@ -32,13 +32,17 @@ function emsXHospAt(x, y) {
   return bi;
 }
 
+/** 到院交接的基本秒數，與車輛清消的秒數 */
+const HAND_BASE = 30;
+const HAND_CLEAN = 6;
+
 /**
- * 到院交接等待秒數：基本 14 秒 × 車載交接倍率 × 急診壅塞倍率
+ * 到院交接等待秒數：基本 30 秒 × 車載交接倍率 × 急診壅塞倍率
  * 急診使用率超過 70% 起逐步加長，滿載最多 2.6 倍；危急個案遇急救室滿床再加 0.5 倍；分流協調員讓壅塞延誤減半
  */
 function emsHandoverWait(u) {
   // 協作默契：與急診交接格式越一致，檢傷越快接手
-  const base = 14 * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
+  const base = HAND_BASE * (u.vstats ? u.vstats.handoverMult || 1 : 1) * syncErMult();
   syncOp('er');
   let f = 1;
   const snap = emsXSnap();
@@ -57,7 +61,7 @@ function emsHandoverWait(u) {
   }
   const ci = u.inc != null ? findInc(u.inc) : null;
   const down = emsCaseDownWait(ci);
-  const T = Math.max(7, Math.round(base * f)) + down;
+  const T = Math.max(12, Math.round(base * f)) + down;
   hospHandStart(u, T, base * (f - 1), down);
   hospAdmit(u, hi, T);
   hospReviewMark(u, hi);
@@ -73,7 +77,7 @@ function emsRedirDest(u) {
 const emsNeedsSpec = (u) => !!u.hcrit;
 
 /**
- * 到院時醫院拒收（低機率）：急診塞不下或該院無對應專科醫師時，改送最近有量能的重度級醫院
+ * 到院時醫院拒收（低機率）：急診塞不下或該院無對應專科醫師時，改送最近有量能、且有這類重度級能力的醫院
  * 回傳 true 表示已改道，呼叫端不要進入交接
  */
 function emsHospRefuse(u) {
@@ -83,13 +87,16 @@ function emsHospRefuse(u) {
   const hi = emsXHospAt(Math.round(u.x), Math.round(u.y));
   const h = snap.hospitals[hi];
   if (!h || h.tier === 'heavy' || h.tier === 'psych') return false;
+  // 中度級醫院另有這類重度級能力的，不會以沒有專科或急救室滿床拒收
+  const d = u.hpt && u.hpt.length ? hospMainPt(u).d : '',
+    able = hospTakes(emocHospMeta(hi, HOSP[hi].n), d);
   let p = 0;
   let why = '';
-  if (h.edPct >= 95) {
+  if (h.edPct >= (able ? 98 : 95)) {
     p += 0.08;
     why = '急診滿床塞不下';
   }
-  if (emsNeedsSpec(u) && (h.resusAvail === 0 || h.tier === 'basic')) {
+  if (emsNeedsSpec(u) && !able && (h.resusAvail === 0 || h.tier === 'basic')) {
     p += 0.06;
     why = why || '無對應專科醫師';
   }
@@ -98,11 +105,12 @@ function emsHospRefuse(u) {
     td = 1e9;
   const fp = emsXHospXY(HOSP[hi]);
   for (const o of snap.hospitals) {
-    if (o.tier !== 'heavy' || o.idx >= HOSP.length || o.edPct >= 98) continue;
+    if (o.idx === hi || o.idx >= HOSP.length || o.edPct >= 98 || o.tier === 'psych') continue;
+    if (!hospTakes(emocHospMeta(o.idx, o.name), d)) continue;
     const q = emsXHospXY(HOSP[o.idx]);
-    const d = Math.abs(q[0] - fp[0]) + Math.abs(q[1] - fp[1]);
-    if (d < td) {
-      td = d;
+    const far = Math.abs(q[0] - fp[0]) + Math.abs(q[1] - fp[1]);
+    if (far < td) {
+      td = far;
       to = o.idx;
     }
   }

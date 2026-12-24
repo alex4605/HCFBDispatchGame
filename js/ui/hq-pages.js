@@ -169,7 +169,11 @@ function hqSecHTML() {
   h += stageSecHTML();
   {
     const gs = termGoalState(termEnsure());
-    h += cityLinkHTML('city', '施政目標', '今年達成 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項');
+    h += cityLinkHTML(
+      'city',
+      '施政目標',
+      '目前符合 ' + gs.filter((g) => g.ok).length + ' / ' + gs.length + ' 項，年終才結算',
+    );
   }
   h += dayRepHqHTML();
   {
@@ -284,11 +288,13 @@ function hqMgmtHTML() {
   }
   h += hqKpiHTML();
   h += '<div class="shopg">規劃成立分隊進度</div><div class="hqstlist">';
+  /** @type {string[]} 還沒設立的分隊：列出接下來幾個，其餘收合 */
+  const wait = [];
   for (let i = NST0; i < SPOT.length; i++) {
     const nm = SPOT[i].n,
       open = i < S.nst,
       next = i === S.nst;
-    h +=
+    const tag =
       '<span class="hqst' +
       (open ? ' on' : next ? ' next' : '') +
       '">' +
@@ -296,7 +302,10 @@ function hqMgmtHTML() {
       '分隊 <i>' +
       (open ? '已成立' : next ? '下一順位' : '待設立') +
       '</i></span>';
+    if (open) h += tag;
+    else wait.push(tag);
   }
+  h += moreList('hqstWait', wait, 6, '個分隊');
   h += '</div>';
   h += syncHTML();
   // 特殊日：預警、進行中或收尾時置頂，平時放在最下方
@@ -338,6 +347,19 @@ function hqPending() {
 /** 會計人事子分頁：acct 會計、hr 人事 */
 let hqAhSub = 'acct';
 
+/** 各科辦公室畫面要不要顯示：預設顯示，收起後每一科都收起並記住（只存在這台裝置） */
+const HQ_OFFICE_KEY = 'hcfb.hq.office';
+let hqOfficeHide = false;
+try {
+  hqOfficeHide = localStorage.getItem(HQ_OFFICE_KEY) === 'off';
+} catch {}
+const hqOfficeOn = () => !hqOfficeHide;
+function hqOfficeToggle() {
+  hqOfficeHide = !hqOfficeHide;
+  try {
+    localStorage.setItem(HQ_OFFICE_KEY, hqOfficeHide ? 'off' : 'on');
+  } catch {}
+}
 function hqHTML() {
   if (hqTab === 'hr') {
     hqTab = 'acct';
@@ -354,9 +376,9 @@ function hqHTML() {
     body =
       '<div class="hqtabs" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-hqtab="acct:acct"' +
       (hqAhSub !== 'hr' ? ' class="on"' : '') +
-      '>會計（預算・帳務・理賠）</button><button data-hqtab="acct:hr"' +
+      '>會計</button><button data-hqtab="acct:hr"' +
       (hqAhSub === 'hr' ? ' class="on"' : '') +
-      '>人事（員額・勤休・士氣）</button></div>' +
+      '>人事</button></div>' +
       (hqAhSub === 'hr' ? hqHrHTML() : hqAcctHTML());
   else if (hqTab === 'insp' || hqTab === 'stats') body = hqInspHTML();
   else if (hqTab === 'prev' || hqTab === 'haz' || hqTab === 'fi') body = hqPrevHTML();
@@ -391,8 +413,13 @@ function hqHTML() {
         '</span></div>'
       : '') +
     '<div class="sub hq-cur" style="margin-top:2px">' +
-    cur[1] +
-    ' · 點選下方各局處切換業務 <button data-stnhq="1" class="trfold">🚒 成德分隊平面圖</button></div>' +
+    '<b>' +
+    cur[1].replace(/（.*/, '') +
+    '</b><span class="hq-lk"><button data-stnhq="1" class="trfold">🚒 成德分隊平面圖</button>' +
+    (hqTab !== 'cc'
+      ? '<button data-hqoffice="1" class="trfold">' + (hqOfficeOn() ? '▴ 收起辦公室' : '▾ 看辦公室') + '</button>'
+      : '') +
+    '</span></div>' +
     '<div class="hqtabs">' +
     HQ_TABS.map(([k, full, short]) => {
       const cnt =
@@ -426,7 +453,7 @@ function hqHTML() {
     '</div>' +
     (quick.length ? '<div class="hqqbar"><span class="sub">待辦：</span>' + quick.join('') + '</div>' : '') +
     '</div>' +
-    (hqTab !== 'cc'
+    (hqTab !== 'cc' && hqOfficeOn()
       ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
       : '') +
     body

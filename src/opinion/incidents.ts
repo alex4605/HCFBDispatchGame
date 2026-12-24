@@ -2,7 +2,16 @@
 
 import { opComposeIncidentText, opIsSerious, opStripKao } from './feed';
 import { opKindPosts } from './corpus-kinds';
-import { opHash, opIncKind, opPickUserForCat, opShortAddr, opTimeOfDay, opUnitLabel, opUnitRoad } from './helpers';
+import {
+  opHash,
+  opIncKind,
+  opPickUserForCat,
+  opPublicName,
+  opShortAddr,
+  opTimeOfDay,
+  opUnitLabel,
+  opUnitRoad,
+} from './helpers';
 import {
   opRuntime,
   type OpActiveItem,
@@ -56,7 +65,7 @@ export function opOverdispatchComment(
   if (!od || !od.item) return null;
   const inc = od.item.inc;
   const ad = opShortAddr(inc.addr, true);
-  const nm = inc.nm || od.item.Kd?.n || '狀況';
+  const nm = opPublicName(inc, od.item.Kd);
   const pool = od.rareName
     ? [
         `請問${ad}前面為什麼停了 ${od.cnt} 台車，連${od.rareName}都開過來了？！是發生什麼大事嗎 Σ( ° △ °|||)`,
@@ -187,7 +196,7 @@ export function opRareWorkComment(
 export function opIncidentHeadline(item: OpActiveItem): OpHeadline {
   const inc = item.inc;
   const Kd = item.Kd;
-  const nm = inc.nm || Kd.n || '突發案件';
+  const nm = opPublicName(inc, Kd);
   const ad = opShortAddr(inc.addr, false);
   const al = (inc.al || 0) | 0;
   const hasTrap = Boolean(inc.pm && (inc.pm.trap || 0) > 0);
@@ -262,7 +271,7 @@ export function opIncidentComment(item: OpActiveItem, slot: number, idx: number,
   const Kd = item.Kd;
   const k = String(inc?.k || '');
   const ad = opShortAddr(inc.addr, true);
-  const nm = inc.nm || Kd?.n || '突發狀況';
+  const nm = opPublicName(inc, Kd);
   const hasUnit = typeof rt.onScene === 'function' && rt.onScene(inc).length > 0;
   const h = opHash(`inc|${inc.id}|${slot}`);
   let pool: string[];

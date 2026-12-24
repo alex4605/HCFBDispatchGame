@@ -316,7 +316,7 @@ function tacPvCar(g, u, T, L, W, mv) {
   R(mx - W * 0.06, -hw - W * 0.12, W * 0.12, W * 0.12, body);
   R(mx - W * 0.06, hw, W * 0.12, W * 0.12, body);
   // 車頂紅色警示燈條（前擋後方）；公務檢查途中不開
-  const quiet = (TAC_LIGHT_OFF_ST.has(u.st) && u.st !== 'idle') || (u.st === 'idle' && !mv),
+  const quiet = (tacLightOff(u) && u.st !== 'idle') || (u.st === 'idle' && !mv),
     bw = Math.max(1.6, L * 0.07),
     bx = x - bw - L * 0.02,
     on = (tacLightClock() * 2.6 + u.id * 0.37) % 1 < 0.5;

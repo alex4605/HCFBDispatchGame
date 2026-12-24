@@ -5,7 +5,7 @@ export type ToastTone = 'info' | 'ok' | 'warn' | 'err';
 const MAX_TOASTS = 3;
 
 /**
- * 戰術畫面開著時，通知改疊在指令列上方、對齊平面圖右緣，不蓋住小組看板、指令按鈕與側欄；
+ * 戰術畫面開著時，通知改疊在平面圖左下角，不蓋住小組看板、指令按鈕、側欄與正面道路上的車；
  * 並讓點擊穿透（is-tac），底下的房間與車輛照樣點得到。
  */
 function placeToasts(host: HTMLElement): void {
@@ -17,10 +17,25 @@ function placeToasts(host: HTMLElement): void {
   if (!bot || !map || !bot.getBoundingClientRect || !map.getBoundingClientRect) {
     host.style.bottom = '';
     host.style.right = '';
+    host.style.left = '';
     return;
   }
   host.style.bottom = `${Math.round(window.innerHeight - bot.getBoundingClientRect().top + 10)}px`;
-  host.style.right = `${Math.max(10, Math.round(window.innerWidth - map.getBoundingClientRect().right + 10))}px`;
+  // 手機沿用樣式表的滿版寬度
+  const wide = window.innerWidth > 820;
+  host.style.right = wide ? 'auto' : '';
+  host.style.left = wide ? `${Math.max(10, Math.round(map.getBoundingClientRect().left + 8))}px` : '';
+}
+
+let botWatched = false;
+/** 看板或指令列展開、收合時，已經顯示的通知跟著移動 */
+function watchTacBot(host: HTMLElement): void {
+  const bot = document.getElementById('tacBot');
+  if (botWatched || !bot || typeof ResizeObserver === 'undefined') return;
+  botWatched = true;
+  new ResizeObserver(() => {
+    if (host.children.length) placeToasts(host);
+  }).observe(bot);
 }
 
 export function uiToast(title: string, detail?: string, tone: ToastTone = 'info', durationMs = 3000): void {
@@ -33,6 +48,7 @@ export function uiToast(title: string, detail?: string, tone: ToastTone = 'info'
   }
 
   placeToasts(host);
+  watchTacBot(host);
 
   const card = document.createElement('div');
   card.className = tone === 'info' ? 'toast' : `toast ${tone}`;

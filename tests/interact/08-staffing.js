@@ -401,6 +401,7 @@ const snd73 = (() => {
     // 貨架燒起來：合成材料聲部；泡沫瞄子打在燃燒中的濕格：蒸汽與泡沫聲
     x.wet = 1;
     Object.assign(q, { line: 1, pf: 1, task: 'attack', burst: 0, foam: 1 });
+    for (const s of B.sq) if (s !== q) s.line = 0; // 別組在外面射水會混進水聲，只聽這一組
     const L1 = sirenAmbTac(B);
     o.syn = L1.fireSyn > 0;
     o.steam = L1.steam > 0;

@@ -415,10 +415,25 @@ function garageRender() {
   if (!el) return;
   el.classList.toggle('open', garageOn);
   if (garageOn) {
+    // 重畫會讓每一欄捲回最上面：同一輛車（範本）保留捲動位置；換車時只保留車輛清單
+    const key = [GAR.mode, GAR.cat, GAR.cls, GAR.unitId, GAR.donId, GAR.donCode].join(),
+      same = key === garScrKey,
+      top = GAR_SCR.map((q) => {
+        const b = el.querySelector(q);
+        return b && (same || q === '.gulist') ? [b.scrollTop, b.scrollLeft] : [0, 0];
+      });
+    garScrKey = key;
     el.innerHTML = garageHTML();
+    GAR_SCR.forEach((q, i) => {
+      const b = el.querySelector(q);
+      if (b) [b.scrollTop, b.scrollLeft] = top[i];
+    });
     garageDrawPreview();
   }
 }
+/** 改裝頁裡會捲動的欄位 */
+const GAR_SCR = ['.gbox', '.gbody', '.gleft', '.gmid', '.gright', '.gulist', '.gcatbar'];
+let garScrKey = '';
 
 (function () {
   const el = document.getElementById('garage');

@@ -202,13 +202,13 @@ function inFacility(x, y) {
 }
 /**
  * 在目標點附近放一家醫院：整塊空地、左邊緊鄰一般道路（急診車道的入口在左邊）
- * @param {{ n: string, w: number, h: number, at?: [number, number], town?: string, site?: [string, number, number] }} d
+ * @param {typeof HNEAR[number]} d @param {number} [idx] 插在名單的第幾個（預設最後）
  */
-function hospPlace(d) {
+function hospPlace(d, idx = HOSP.length) {
   const add = (/** @type {number[]} */ p) => {
     const cells = [];
     for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([p[0] + i, p[1] + j]);
-    HOSP.push({ n: d.n, p, w: d.w, h: d.h, cells });
+    HOSP.splice(idx, 0, { n: d.n, p, w: d.w, h: d.h, cells });
   };
   if (d.site) {
     // 蓋在保留給基地的地上：左邊一欄鋪成對外車道，接到基地外圍的路
@@ -217,10 +217,20 @@ function hospPlace(d) {
     for (let y = p[1]; y < p[1] + d.h; y++) RD[K(p[0] - 1, y)] = 2;
     return add(p);
   }
-  const [tx, ty] = d.at || RTOWN.find((t) => t.n === d.town).c,
+  const [ax, ay] = d.at || RTOWN.find((t) => t.n === d.town).c,
+    tx = d.at ? ax + OX : ax,
+    ty = d.at ? ay + OY : ay,
+    far = d.hill ? 5 : 3, // 山坡上的可以臨山路（等級 5）
     ok = (x, y) => {
       const k = K(x, y);
-      return !RD[k] && !HWL[k] && !HG[k] && (TR[k] === 0 || TR[k] === 5) && !held(x, y) && !inFacility(x, y);
+      return (
+        !RD[k] &&
+        !HWL[k] &&
+        !HG[k] &&
+        (TR[k] === 0 || TR[k] === 5 || (d.hill && TR[k] === 2)) &&
+        !held(x, y) &&
+        !inFacility(x, y)
+      );
     };
   let best = null,
     bd = 1e9;
@@ -228,7 +238,7 @@ function hospPlace(d) {
     for (let y = Math.max(2, ty - 14); y <= Math.min(N - 4, ty + 14); y++) {
       const dd = Math.hypot(x - tx, y - ty),
         r = cls(x - 1, y);
-      if (dd >= bd || r < 1 || r > 3 || cls(x, y + d.h)) continue;
+      if (dd >= bd || r < 1 || r > far || r === 4 || cls(x, y + d.h)) continue;
       let free = true;
       for (let i = 0; i < d.w && free; i++) for (let j = 0; j < d.h && free; j++) free = ok(x + i, y + j);
       if (!free) continue;
@@ -602,7 +612,7 @@ function build() {
       for (let b = 0; b < h2; b++) if (px + a < N - 1 && py + b < N - 1) cells.push([px + a, py + b]);
     return { n, p: [px, py], w, h: h2, cells };
   });
-  for (const h of HNEAR) hospPlace(h);
+  for (const h of HNEAR) if (!h.north) hospPlace(h);
   spreadStations();
   // 成德分隊（局本部）：廳舍較大，佔 2 格（分隊車庫＋局本部辦公大樓），第二格取相鄰、非道路的陸地
   {
@@ -676,6 +686,10 @@ function build() {
   // 整體位移，補上北側郊區鄉間與西側海面，再設置北側分隊
   shiftWorld(SHX, SHY);
   extendNorth();
+  HNEAR.forEach((h, i) => {
+    if (h.north) hospPlace(h, HNAME.length + i);
+  });
+  for (const h of HOSP) for (const q of h.cells) TR[K(q[0], q[1])] = 0;
   pruneIslands();
   for (const s of SPOT)
     if (!s.x || !RD[K(s.x[0], s.x[1])]) {

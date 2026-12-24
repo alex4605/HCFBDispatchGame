@@ -1,4 +1,4 @@
-// 戰術平面圖的鏡頭：地圖尺寸在開啟案件時就固定，縮放面板只改變看得到的範圍；滾輪、WASD、滑鼠中鍵移動
+// 戰術平面圖的鏡頭：地圖尺寸在開啟案件時就固定，縮放面板只改變看得到的範圍；按住滑鼠左／右鍵拖曳或 WASD 移動，滾輪縮放
 'use strict';
 const TAC_PAN = 640; // WASD 每秒移動的螢幕像素
 /** 按住中的移動鍵 @type {Set<string>} */
@@ -48,6 +48,28 @@ function tacInCam(g, vz, fn) {
   g.setTransform(k * vz.z, 0, 0, k * vz.z, -vz.x * k * vz.z, -vz.y * k * vz.z);
   fn();
   g.restore();
+}
+/** 放大時字卡縮小的比例：地圖放大一倍，字卡在螢幕上只大一點點，不會蓋住現場 */
+const tacCardK = () => {
+  const z = TAC.vz && TAC.vr ? TAC.vz.z : 1;
+  return z > 1 ? Math.pow(z, -0.85) : 1;
+};
+/** 以 (x, y) 為定點把 fn 畫的字卡縮到 tacCardK */
+function tacCard(g, x, y, fn) {
+  const k = tacCardK();
+  g.save();
+  g.translate(x * (1 - k), y * (1 - k));
+  g.scale(k, k);
+  fn();
+  g.restore();
+}
+/** 看得到的地圖範圍，換算成以 (x, y) 為定點的字卡座標 */
+function tacCardVr(x, y) {
+  const v = TAC.vr,
+    k = tacCardK(),
+    X = (a) => x + (a - x) / k,
+    Y = (a) => y + (a - y) / k;
+  return { x: X(v.x), y: Y(v.y), w: v.w / k, h: v.h / k, xl: X(v.xl) };
 }
 /** 地圖座標 → 螢幕（畫布）座標 */
 const tacToScr = (p) => {

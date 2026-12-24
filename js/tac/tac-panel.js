@@ -102,11 +102,12 @@ function tacSideHTML(inc) {
   h += trainGoalsHTML(inc);
   h += tacStratHTML(inc, B);
   h += tacFinishHTML(inc, B);
-  if (!tacAcc(B) && (needAir || hasRub))
+  const noAcc = !tacAcc(B) && (needAir || hasRub);
+  if (noAcc)
     h +=
-      '<div class="note">尚未設置人員管制板：看不到各組入室時間與氣量。開設指揮站並指派安全官後約 ' +
+      '<div class="note" title="開設指揮站並指派安全官後約 ' +
       tacRS(10) +
-      '完成設置。</div>';
+      '完成設置">沒有人員管制板，看不到各組氣量：請開設指揮站並指派安全官。</div>';
   if (B.mayday)
     h +=
       '<div class="note" style="background:var(--red);color:#111">MAYDAY：' +
@@ -119,7 +120,8 @@ function tacSideHTML(inc) {
   // ===== 分頁：概況 =====
   h += '\u0001ov';
   // 幕僚建議（有開設指揮站才有幕僚）
-  const hs = tacHints(inc, B);
+  const hsAll = tacHints(inc, B),
+    hs = hsAll && noAcc ? hsAll.filter((x) => !x.startsWith('尚未設置人員管制板')) : hsAll; // 上方已提醒過
   h +=
     '<div class="hd mt">幕僚建議</div>' +
     (hs
@@ -333,11 +335,9 @@ function tacSideHTML(inc) {
         ' 線';
     sh += '<div class="row"><span>' + B.bv.n + '壓力</span><span>' + bvSt + '</span></div>';
   }
-  if (!B.out && (!nf || B.roof))
+  if (!B.out && B.roof)
     sh +=
-      '<div class="row"><span>屋頂出入口</span><span>' +
-      (B.roof ? '<b style="color:var(--amb)">開啟（樓梯間往上排煙）</b>' : '關閉') +
-      '</span></div>';
+      '<div class="row"><span>屋頂出入口</span><span><b style="color:var(--amb)">開啟（樓梯間往上排煙）</b></span></div>';
   if (B.ladders && B.ladders.length) {
     const opL = B.ladders.filter(
       (l) => l.ready && (!tacWinBar(B, l.f, l.c, l.side) || tacWinBar(B, l.f, l.c, l.side).cut),

@@ -199,14 +199,15 @@ function stationSite(s, i, c) {
   lodArt(c, () => stationArt(s, us, c));
   ctx.fillStyle = 'rgba(10,10,9,.75)';
   const lb = (ST_FULL[s.n] || s.n + '分隊') + ' · 待命 ' + us.filter((u) => u.st === 'idle').length;
-  ctx.font = '600 11px ' + FONT;
-  const tw = ctx.measureText(lb).width + 10;
-  rr(cx - tw / 2, y0 - 17, tw, 15, 3);
+  const k = mapTagK(c);
+  ctx.font = '600 ' + 11 * k + 'px ' + FONT;
+  const tw = ctx.measureText(lb).width + 10 * k;
+  rr(cx - tw / 2, y0 - 2 - 15 * k, tw, 15 * k, 3);
   ctx.fill();
   ctx.fillStyle = '#f0c8b8';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(lb, cx, y0 - 9.5);
+  ctx.fillText(lb, cx, y0 - 2 - 7.5 * k);
 }
 // 出勤準備進度環：灰底、紅色進度；人力不足時標示喚醒（🛏）或召回（🛵）
 function stPrepRing(x, y, r, p, tier, a) {

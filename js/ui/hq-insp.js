@@ -9,15 +9,15 @@ function hqInspHTML() {
     '<div class="prev-sub">' +
     '<button data-inspsub="stats"' +
     (inspSub === 'stats' ? ' class="on"' : '') +
-    '>📊 勤務戰情與 AAR</button>' +
+    '>📊 勤務戰情</button>' +
     '<button data-inspsub="lod"' +
     (inspSub === 'lod' ? ' class="on"' : '') +
-    '>⚖️ 職安調查與撫卹' +
+    '>⚖️ 職安撫卹' +
     (lodCnt ? ' <span class="hqbdg red">' + lodCnt + '</span>' : '') +
     '</button>' +
     '<button data-inspsub="diag"' +
     (inspSub === 'diag' ? ' class="on"' : '') +
-    '>🔎 系統異常診斷' +
+    '>🔎 系統診斷' +
     (errCnt ? ' <span class="hqbdg red">' + errCnt + '</span>' : '') +
     '</button></div>';
   if (inspSub === 'lod') {

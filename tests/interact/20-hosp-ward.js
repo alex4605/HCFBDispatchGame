@@ -52,13 +52,14 @@ const ecg116 = createAppSandbox({ seed: 32 }).run(`(() => {
   const e = (n) => hospEcg({ k: 'ems', pm: { cc: ix(n) } }, hospDept({ k: 'ems', pm: { cc: ix(n) } }));
   o.tag = e('疑似急性心肌梗塞') === 1 && e('單純外傷') === 0 && e('發熱待查') === 0;
   const u = S.units.find((x) => isAmb(x));
+  const T = HAND_BASE;
   const go = (hi, d, c, ecg) => {
     S.hospPt = []; HOSP_AT.clear();
     const H = HOSP[hi]; u.st = 'give'; u.x = H.x[0]; u.y = H.x[1]; u.path = [];
-    u.hpt = [{ d, c, z: 0, ecg }]; hospAdmit(u, hi, 10); HOSP_HAND.set(u, { T: 10, ex: 0, down: 0 }); u.wait = 10; hospTick();
+    u.hpt = [{ d, c, z: 0, ecg }]; hospAdmit(u, hi, T); HOSP_HAND.set(u, { T, ex: 0, down: 0 }); u.wait = T; hospTick();
     const E = hospLoad(hi), P = hospvPlan(E), a = HOSP_AT.get(u.id), f = [];
-    for (let x = 1.45; x < 8.7; x += 0.05) {
-      u.wait = 10 - x;
+    for (let x = T * 0.1; x < T * 0.9; x += 0.05) {
+      u.wait = T - x;
       const s = hospStage(u);
       f.push({ s, w: hospCrew(u, a, hospvCar(a, P.L, s), P.L, P.Q, s, 1) });
     }
@@ -71,7 +72,7 @@ const ecg116 = createAppSandbox({ seed: 32 }).run(`(() => {
   // 電話：心電圖做完才打，只打一次
   const m2 = go(0, 'cath', 1, 1), t0 = S.t;
   const early = hospCathCall(0, 100, m2.E);
-  S.t = t0 + 5;
+  S.t = t0 + 13;
   const say = []; for (let t = 100; t < 120; t += 0.5) { const c = hospCathCall(0, t, m2.E); if (c && say[say.length - 1] !== c.s) say.push(c.s); }
   o.call = !early && say.length === 3 && say[0].includes('心導管室') && !hospCathCall(0, 130, m2.E);
   // 兩位醫師：一位到心導管室換手術衣，一位先到病床旁
@@ -80,8 +81,12 @@ const ecg116 = createAppSandbox({ seed: 32 }).run(`(() => {
   const bed = hospBedAt(m2.p, 'resus', m2.P.Q), mid = see(-1);
   o.team = see(-20).length === 0 && mid.length === 2 && mid.some((q) => q[2] === 'or') && mid.some((q) => Math.hypot(q[0] - bed.x - 1, q[1] - bed.y - 1) < 2.5) && see(30).length === 0;
   S.t = t0;
-  const b = go(1, 'cath', 1, 1); S.t = t0 + 5;
-  o.refer = hospCathCall(1, 200, b.E).s.includes('大仁醫院') && hospCathCall(1, 203, b.E).s.includes('沒有心導管室');
+  // 大仁醫院有急性冠心症重度級能力，自己做；沒有心導管室的中度級醫院才轉院
+  const nc = HOSP.findIndex((H) => H.n === '張綜合醫院'), dr = HOSP.findIndex((H) => H.n === '大仁醫院');
+  const b = go(nc, 'cath', 1, 1); S.t = t0 + 13;
+  o.refer = hospCathCall(nc, 200, b.E).s.includes('張綜合醫院') && hospCathCall(nc, 203, b.E).s.includes('沒有心導管室');
+  S.t = t0;
+  o.able = go(dr, 'cath', 1, 1).p.pl.some((q) => q[0] === 'cath') && !b.p.pl.some((q) => q[0] === 'cath');
   S.t = t0;
   // ALS 送醫途中：護理站接到通報；一般個案不通報
   S.hospPt = []; const H = HOSP[0];

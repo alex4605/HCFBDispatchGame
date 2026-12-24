@@ -95,10 +95,12 @@ function tacAmbClosedDoors(g, L, W, lv, AG, kind) {
 }
 // 不開警示燈的勤務狀態（與路況系統的不鳴笛車一致）
 const TAC_LIGHT_OFF_ST = new Set(['idle', 'oos', 'back', 'dgo', 'duty', 'fill', 'filling']);
+/** 這台車現在不開警示燈：不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
+const tacLightOff = (u) => TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u);
 /** 現場室外的車：畫車，再依夜色與雨勢變暗、亮燈 */
 function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);
-  skyVeh(g, u, L, W, !TAC_LIGHT_OFF_ST.has(u.st));
+  skyVeh(g, u, L, W, !tacLightOff(u));
 }
 function tacVeh(g, u, T, L, W, mv) {
   if (u.code === '警') {
@@ -496,7 +498,7 @@ function tacVeh(g, u, T, L, W, mv) {
   const bx = lbX,
     bw = lbW,
     bc = bx + bw / 2,
-    lOff = TAC_LIGHT_OFF_ST.has(u.st); // 在隊待命、報停、返隊、公務與補水途中：警示燈不亮
+    lOff = tacLightOff(u); // 在隊待命、報停、返隊、公務、補水途中與在醫院清消：警示燈不亮
   const emsL = amb || st === 'bus',
     LT = tacLightClock(); // 警示燈以現實時間閃爍，不受戰術慢放倍率影響
   if (!strobe && lv === 0) {

@@ -39,7 +39,7 @@ const lodEmsCheck32 = (() => {
     let crashN = 0;
     const tot0 = L.tot.inj + L.tot.death;
     for (let i = 0; i < 300; i++) { const v = S.units[i % S.units.length]; v.st = 'go'; if (lodRiskCrash(v, true)) crashN++; v.st = 'idle'; }
-    const crashOk = crashN > 60 && crashN < 150 && L.tot.inj + L.tot.death - tot0 === crashN && lodRiskCrash(u, false) === null;
+    const crashOk = crashN > 25 && crashN < 80 && L.tot.inj + L.tot.death - tot0 === crashN && lodRiskCrash(u, false) === null;
     // 6) EMT-P 養成：最高訓練、士氣 80，30 天仍到不了 80；120 天才到頂尖（≥88）
     S.money = 1e7;
     const P = emsSkillEnsure();
@@ -342,7 +342,7 @@ const stageCheck36 = (() => {
     const pageOk = /🔒/.test(html1) && /提前開放第 3 階段/.test(html1) && /全部開放/.test(html1);
     const chief1 = /歡迎上任/.test(secChiefSay().h);
     const guideStep = GUIDE_STEPS.find((g) => /預立醫囑/.test(g.t));
-    const guideOk = !!guideStep && guideStep.done();
+    const guideOk = !!guideStep && guideStep.skip() && !guideStep.done();
     S.day = 6;
     stageDaily();
     const lv2 = stageLv();

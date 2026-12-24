@@ -215,6 +215,15 @@ function tacDoing(B, q) {
   };
   return D[q.task] || '作業中';
 }
+/** 小組的水線與裝備一行文字：桌面版小組牌只留任務、進度與位置，細節放滑鼠提示與「已選」欄 @param {TacticalState} B @param {Squad} q */
+function tacTagTip(B, q) {
+  if (q.ty === 'robot' || q.ty === 'boat') return '';
+  const wet = !tacNoFire(B) || q.line || B.chem,
+    gear = tacGear(B, q);
+  return [wet ? '水線 ' + String(tacNoz(B, q)).replace(/<[^>]*>/g, '') : '', gear ? '裝備 ' + gear : '']
+    .filter(Boolean)
+    .join('　');
+}
 /** @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {number} i */
 function tacTagHTML(inc, B, q, i) {
   const acc = tacAcc(B),
@@ -289,7 +298,7 @@ function tacTagHTML(inc, B, q, i) {
         '"></i></span>' +
         '<span class="sub">' +
         (pr.step ? '<b class="mstep">' + pr.step + '</b> ' : '') +
-        esc(pr.l) +
+        esc(pr.s || pr.l) +
         (pr.p !== undefined && !pr.pulse ? ' ' + Math.round(pr.p * 100) + '%' : '・進行中') +
         (pr.warn ? ' ⚠' + esc(pr.warn) : '') +
         '</span></div>';
@@ -393,6 +402,8 @@ function tacTagHTML(inc, B, q, i) {
     (q.task === 'idle' && S.t - (q.seen || 0) < 15 ? ' new' : '') +
     '" data-tsq="' +
     q.u +
+    '" title="' +
+    esc(tacTagTip(B, q)) +
     '">' +
     '<div class="mh"><b>' +
     (i < 9 ? i + 1 + ' ' : '') +

@@ -402,8 +402,13 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         T,
       );
     }
-    const pr = tacTaskProg(inc, B, q);
-    if (pr) tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL);
+    const pr = tacTaskProg(inc, B, q),
+      // 在自己的車旁整裝：車名已標在車上、步驟寫在看板，平面圖只畫進度條
+      atVeh = q.f < 0 && !sel && !q.down && !q.off && !tacReady(q);
+    if (pr)
+      tacCard(g, p[0], p[1] + fr * 2.2, () =>
+        tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL, atVeh),
+      );
     g.font = '10px ' + FONT;
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
@@ -418,18 +423,25 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
         (q.task === 'rit' || q.task === 'ritgo' ? 'RIT ' : '') +
         q.cs +
         (q.line && q.f >= 0 ? ' ' + Math.round(q.pf * 100) + '%' : ''),
-      lw = g.measureText(lt).width;
+      ck = tacCardK(),
+      lw = g.measureText(lt).width * ck,
+      lh = 11 * ck;
     let lx = p[0] - fr * 2,
       ly = p[1] - fr * 3,
       shown = true;
-    const hitL = (y) => LBL.some((r) => lx < r[0] + r[2] && lx + lw > r[0] && y - 11 < r[1] + r[3] && y > r[1]);
-    if (hitL(ly) && !sel && !q.down && q.task !== 'decon' && !q.escort) {
-      if (!hitL(ly - 11)) ly -= 11;
-      else if (!hitL(ly + fr * 6 + 11)) ly += fr * 6 + 11;
-      else shown = q.f >= 0;
-    } // 屋外擠在一起時往上下讓位，仍重疊就不寫名字（選取、倒地、除污或引導民眾時一定顯示）
+    const hitL = (y) => LBL.some((r) => lx < r[0] + r[2] && lx + lw > r[0] && y - lh < r[1] + r[3] && y > r[1]);
+    if (atVeh) shown = false;
+    else if (hitL(ly) && !sel && !q.down && q.task !== 'decon' && !q.escort) {
+      if (q.f < 0 && q.task === 'idle') shown = false;
+      else if (!hitL(ly - lh)) ly -= lh;
+      else if (!hitL(ly + fr * 6 + lh)) ly += fr * 6 + lh;
+      else shown = false;
+    } // 擠在一起時往上下讓位（屋外待命組不讓位），仍重疊就不寫名字（選取、倒地、除污或引導民眾時一定顯示）
     if (shown) {
-      LBL.push([lx, ly - 11, lw, 11]);
+      LBL.push([lx, ly - lh, lw, lh]);
+      g.save();
+      g.translate(lx * (1 - ck), ly * (1 - ck));
+      g.scale(ck, ck);
       g.fillStyle = q.down
         ? '#ff5a4a'
         : q.escort && q.escWait
@@ -458,27 +470,36 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
           tacIn(q) && !q.mk && !B.wild ? '#7a7870' : q.air < 0.25 ? '#e2564f' : q.air < 0.5 ? '#e9a13b' : '#5dcaa5';
         g.fillRect(lx, ly + 1, 26 * q.air, 3);
       }
+      g.restore();
     }
     TAC.hits.unshift({ t: 'sq', id: q.u, x: p[0] - fr * 3.5, y: p[1] - fr * 4, w: fr * 7, h: fr * 7 });
   }
   // 對話泡泡：入室小組喊話（約 3 秒）
   {
     // 放大或移動時只看得到一部分，泡泡收進可見範圍
-    const vx0 = TAC.vr.xl,
-      vx1 = TAC.vr.x + TAC.vr.w;
-    const now = performance.now(),
+    const ck = tacCardK(),
+      now = performance.now(),
       BB = [];
     for (const q of B.sq) {
       if (!q.say || now < q.say.t || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
       const p = TAC.sqp[q.u];
       if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
       g.font = '600 11px ' + FONT;
-      const w = g.measureText(q.say.s).width + 12,
-        bx = Math.max(vx0 + 3, Math.min(vx1 - w - 3, p[0] - w / 2)),
+      // 泡泡以人頭上方為定點縮放；座標都是縮放前的
+      const oy = p[1] - fr * 4,
+        vr = tacCardVr(p[0], oy),
+        w = g.measureText(q.say.s).width + 12,
+        bx = Math.max(vr.xl + 3, Math.min(vr.x + vr.w - w - 3, p[0] - w / 2)),
+        X = p[0] + (bx - p[0]) * ck,
         tip = Math.max(bx + 8, Math.min(bx + w - 8, p[0]));
-      let by = p[1] - fr * 4 - 24;
-      while (BB.some((r) => bx < r[0] + r[2] && bx + w > r[0] && by < r[1] + 20 && by + 20 > r[1])) by -= 22;
-      BB.push([bx, by, w]); // 泡泡重疊就往上疊
+      let Y = oy - 24 * ck;
+      while (BB.some((r) => X < r[0] + r[2] && X + w * ck > r[0] && Y < r[1] + 20 * ck && Y + 20 * ck > r[1]))
+        Y -= 22 * ck;
+      BB.push([X, Y, w * ck]); // 泡泡重疊就往上疊
+      const by = oy + (Y - oy) / ck;
+      g.save();
+      g.translate(p[0] * (1 - ck), oy * (1 - ck));
+      g.scale(ck, ck);
       const a = Math.min(1, (3000 - (now - q.say.t)) / 400);
       g.globalAlpha = a;
       g.fillStyle = 'rgba(250,248,240,.95)';
@@ -493,7 +514,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(q.say.s, bx + w / 2, by + 9.5);
-      g.globalAlpha = 1;
+      g.restore();
     }
   }
   // 雲梯組、幫浦組、救生艇與救護組也可以點車輛選取

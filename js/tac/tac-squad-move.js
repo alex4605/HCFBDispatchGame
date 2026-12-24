@@ -471,7 +471,9 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
           '）',
       );
       // 已知有受困者時入室救人屬「2 進 2 出」的救人例外，不記缺失
+      // 不必背空氣呼吸器、也沒有瓦礫的現場（精神急症、開門等），以及戶外的車輛、草地火警沒有「入室」，不需要 RIT
       if (
+        ((tacNeedSCBA(B) && (!B.out || !!B.chem || !!(B.sc && B.sc.k === 'pit'))) || B.cells.some((x) => x.rub)) &&
         !B.sq.some((y) => y.task === 'rit' || y.task === 'ritgo') &&
         !B.viol.noRit &&
         !B.cells.some((x) => x.vic > 0 && (x.rep || x.rub || x.srch >= 1))

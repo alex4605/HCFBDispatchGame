@@ -102,34 +102,37 @@ function statsExtractRep(inc) {
     const reps = inc.tacS.map((B) => B.report).filter(Boolean);
     if (reps.length === 1) r = reps[0];
     else if (reps.length > 1) {
-      const sc = { time: 0, resc: 0, safe: 0, loss: 0 };
+      /** @type {Record<string, number>} */
+      const sc = {};
+      /** @type {string[]} */
+      const na = [];
       const notes = [],
         strat = [],
         ev = [];
       let dur = 0;
+      // 每一項只平均有評到的分區；全部分區都不計的項目才不計
+      for (const k of ['time', 'resc', 'safe', 'loss']) {
+        const on = reps.filter((x) => !(x.na || []).includes(k));
+        if (!on.length) na.push(k);
+        sc[k] = Math.round((on.length ? on : reps).reduce((a, x) => a + x.sc[k], 0) / (on.length || reps.length));
+      }
       for (const x of reps) {
-        sc.time += x.sc.time;
-        sc.resc += x.sc.resc;
-        sc.safe += x.sc.safe;
-        sc.loss += x.sc.loss;
         dur = Math.max(dur, x.dur || 0);
         for (const n of x.notes || []) if (n !== '無明顯缺失' && !notes.includes(n)) notes.push(n);
         for (const sf of x.strat || []) if (!strat.some((y) => y.g === sf.g && y.n === sf.n)) strat.push(sf);
         for (const e of x.ev || []) ev.push(e);
       }
       const m = reps.length;
-      sc.time = Math.round(sc.time / m);
-      sc.resc = Math.round(sc.resc / m);
-      sc.safe = Math.round(sc.safe / m);
-      sc.loss = Math.round(sc.loss / m);
-      const avg = Math.round((sc.time + sc.resc + sc.safe + sc.loss) / 4);
-      const grade = avg >= 90 ? 'S' : avg >= 80 ? 'A' : avg >= 65 ? 'B' : avg >= 50 ? 'C' : 'D';
+      const sum = (/** @type {'lost' | 'lodd'} */ k) => reps.reduce((a, x) => a + (x[k] || 0), 0);
+      const { avg, grade, cap } = tacGrade(sc, na, sum('lost'), sum('lodd'));
       ev.sort((a, b) => a.t - b.t);
       r = {
         nm: (inc.nm || (KIND[inc.k] && KIND[inc.k].n) || inc.k) + ' · ' + inc.addr + '（分區彙整）',
         dur,
         grade,
-        avg,
+        avg: Math.round(avg),
+        cap,
+        na,
         sc,
         notes: notes.length ? notes : ['無明顯缺失'],
         sum: [['分區數', m + ' 區']].concat(reps[0].sum || []),
@@ -144,6 +147,8 @@ function statsExtractRep(inc) {
     dur: Math.round(r.dur || 0),
     grade: r.grade,
     avg: Math.round(r.avg || 0),
+    cap: r.cap || '',
+    na: (r.na || []).slice(),
     sc: {
       time: Math.round((r.sc && r.sc.time) || 0),
       resc: Math.round((r.sc && r.sc.resc) || 0),

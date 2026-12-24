@@ -322,8 +322,8 @@ function saveStamp(ts) {
 
 let savePend = null;
 
-/** 秘書室的存檔區塊：四格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格 */
-function saveHTML() {
+/** 讀取或刪除前的確認；沒有待確認的回傳空字串 */
+function savePendHTML() {
   let pend = '';
   if (savePend) {
     const isDel = savePend.kind === 'del';
@@ -346,12 +346,20 @@ function saveHTML() {
       '<button data-save="cancel">取消</button>' +
       '</div></div>';
   }
-  let rows = '';
+  return pend;
+}
+
+/** 秘書室的存檔區塊：四格存檔，每格可存、讀、刪，並指定自動存檔寫入哪一格；確認的問句放在要讀取的那一格上方 */
+function saveHTML() {
+  const pend = savePendHTML(),
+    at = savePend ? savePend.slot : 0;
+  let rows = at ? '' : pend; // 匯入檔案沒有格子：放在最上面
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
     const cur = i === saveSlot;
     // 空白格只留「存到此格」與「設為自動存檔」；有存檔的格子第二行放進度摘要
     rows +=
+      (i === at ? pend : '') +
       '<div class="save-slot' +
       (cur ? ' on' : '') +
       (v ? '' : ' empty') +
@@ -386,8 +394,7 @@ function saveHTML() {
     '<div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
     '<button data-save="export">匯出目前進度</button>' +
     '<button data-save="import">匯入存檔檔案</button>' +
-    '</div>' +
-    pend
+    '</div>'
   );
 }
 

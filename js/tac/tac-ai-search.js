@@ -23,6 +23,24 @@ function tacAiRescueFirst(A, q) {
   return false;
 }
 
+/** 還有人沒找到，要做次級搜索：人數對不上，或已對上但仍有漏搜者（例如自行逃生使總數下修），避免卡關 @param {any} B */
+function tacNeedS2(B) {
+  let found = B.resc + B.lost + B.roofV;
+  for (const x of B.cells) found += x.vic;
+  for (const y of B.sq) found += y.carry;
+  return found < B.vtot || B.cells.some((x) => x.hid > 0);
+}
+/** 這一組可以做次級搜索的空間：初搜過、溫度與防護許可、沒有別組在搜 @param {any} B @param {any} q */
+const tacS2Cells = (B, q) =>
+  B.cells.filter(
+    (x) =>
+      (x.ty === 'room' || (B.L.N[x.c] && B.L.N[x.c].trk) || x.hid > 0) &&
+      x.sl === 1 &&
+      x.h < 0.45 &&
+      !((x.hz || 0) > tacPPEx(q, 'search')) &&
+      !B.sq.some((y) => y !== q && y.task === 'search2' && y.tf === x.f && y.tc === x.c),
+  );
+
 /** 搜索：救助組（AI 指揮時幫浦組、排煙組與義消+也會搜；化災時化災組／化災應變隊於辨識止漏完成後或有受困者時亦可搜救） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiSearch(A, q) {
   const { inc, B, M, free, entryOK } = A;
@@ -66,21 +84,8 @@ function tacAiSearch(A, q) {
     un.sort((a, b) => pri(a) - pri(b));
     if (un.slice(0, 6).some((t) => tacOrder(inc, q, 'search', t.f, t.c, 1))) return true;
     // 初搜都做完但人數還對不上：次級搜索（起火層與上方優先）
-    let found = B.resc + B.lost + B.roofV;
-    for (const x of B.cells) found += x.vic;
-    for (const y of B.sq) found += y.carry;
-    // 人數已對上但仍有漏搜者（例如自行逃生使總數下修）也要次級搜索，避免卡關
-    if (!un.length && (found < B.vtot || B.cells.some((x) => x.hid > 0))) {
-      const s2 = B.cells
-        .filter(
-          (x) =>
-            (x.ty === 'room' || (B.L.N[x.c] && B.L.N[x.c].trk) || x.hid > 0) &&
-            x.sl === 1 &&
-            x.h < 0.45 &&
-            !((x.hz || 0) > tacPPEx(q, 'search')) &&
-            !B.sq.some((y) => y !== q && y.task === 'search2' && y.tf === x.f && y.tc === x.c),
-        )
-        .sort((a, b) => pri(a) - pri(b) - ((a.ps || 0) - (b.ps || 0)) * 6);
+    if (!un.length && tacNeedS2(B)) {
+      const s2 = tacS2Cells(B, q).sort((a, b) => pri(a) - pri(b) - ((a.ps || 0) - (b.ps || 0)) * 6);
       // 次級搜索：初搜時煙最濃的房間最可能漏人，優先複查
       if (s2.slice(0, 6).some((t) => tacOrder(inc, q, 'search2', t.f, t.c, 1))) return true;
     }

@@ -194,18 +194,14 @@ function hqHazHTML() {
         ' 次合格（合規 85% 以上）授證；合規下滑減半，出事時業者自衛消防編組先疏散半數人員、處置時間 -25%。',
     ) +
     '</div>';
+  // 單一清單：待裁示、待複查、檢查中與到期的排前面，其餘依合規率由低到高
+  h += '<div class="shopg">列管場所清單 <span class="sub">需要處理的在前</span></div><div class="sec-log">';
+  /** @type {Array<{ o: number, h: string }>} */
+  const rows = [];
   for (const t of Object.keys(HAZ_T)) {
     const T = HAZ_T[t],
-      ss = H.sites.filter((s) => s.t === t);
-    if (!ss.length) continue;
-    h +=
-      '<div class="shopg">' +
-      T.ic +
-      ' ' +
-      T.n +
-      ' <span class="sub">影響：' +
-      T.k.map((k) => (KIND[k] ? KIND[k].n : k)).join('、') +
-      '</span></div><div class="sec-log">';
+      ss = H.sites.filter((s) => s.t === t),
+      hit = T.k.map((k) => (KIND[k] ? KIND[k].n : k)).join('、');
     for (const s of ss) {
       const busy = S.duties.find((d) => d.haz === s.id),
         bu = busy && findUnit(busy.unit),
@@ -221,44 +217,63 @@ function hqHazHTML() {
       const due = !busy && !dl && hazDue(s);
       const btn =
         '<span class="sub">' + (busy ? '' : due ? '已排入檢查' : s.last === S.day ? '今日已檢查' : '') + '</span>';
-      h +=
-        '<div class="sec-lr hz-row"><span><b>' +
-        esc(s.n) +
-        '</b> ' +
-        st +
-        '<br><span class="sub">' +
-        (s.last ? '上次檢查 第 ' + s.last + ' 日' : '尚未檢查') +
-        ' · 檢查 ' +
-        s.nInsp +
-        ' 次・違規 ' +
-        s.nViol +
-        ' 次</span>' +
-        '<span class="hz-bar"><i style="width:' +
-        pct(s.comp) +
-        ';background:' +
-        col(s.comp) +
-        '"></i></span></span>' +
-        '<span class="hz-act"><span class="mono" style="color:' +
-        col(s.comp) +
-        '">' +
-        pct(s.comp) +
-        '</span>' +
-        btn +
-        '</span></div>';
+      const o = (dl ? 0 : s.re || s.grace ? 1 : busy ? 2 : due ? 3 : 4) + s.comp / 10;
+      rows.push({
+        o,
+        h:
+          '<div class="sec-lr hz-row" title="影響：' +
+          esc(hit) +
+          '"><span><b>' +
+          T.ic +
+          ' ' +
+          esc(s.n) +
+          '</b> ' +
+          st +
+          '<br><span class="sub">' +
+          (s.last ? '上次檢查 第 ' + s.last + ' 日' : '尚未檢查') +
+          ' · 檢查 ' +
+          s.nInsp +
+          ' 次・違規 ' +
+          s.nViol +
+          ' 次</span>' +
+          '<span class="hz-bar"><i style="width:' +
+          pct(s.comp) +
+          ';background:' +
+          col(s.comp) +
+          '"></i></span></span>' +
+          '<span class="hz-act"><span class="mono" style="color:' +
+          col(s.comp) +
+          '">' +
+          pct(s.comp) +
+          '</span>' +
+          btn +
+          '</span></div>',
+      });
     }
-    h += '</div>';
   }
+  rows.sort((a, b) => a.o - b.o);
+  h +=
+    moreList(
+      'hazSites',
+      rows.map((r) => r.h),
+      Math.max(5, rows.filter((r) => r.o < 2).length),
+      '處',
+    ) + '</div>';
   if (H.log.length) {
     h += '<div class="shopg">檢查紀錄</div><div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const l of H.log.slice(0, 10))
-      h +=
+      rows.push(
         '<div class="sec-lr"><span>第 ' +
-        l.day +
-        ' 日 · <b>' +
-        esc(l.n) +
-        '</b><br><span class="sub">' +
-        esc(l.s) +
-        '</span></span></div>';
+          l.day +
+          ' 日 · <b>' +
+          esc(l.n) +
+          '</b><br><span class="sub">' +
+          esc(l.s) +
+          '</span></span></div>',
+      );
+    h += moreList('hazLog', rows, 3);
     h += '</div>';
   }
   return h;
@@ -465,8 +480,11 @@ function hqFiHTML() {
   }
   if (F.log.length) {
     h += '<div class="shopg">調查紀錄</div><div class="sec-log">';
+    /** @type {string[]} */
+    const rows = [];
     for (const l of F.log.slice(0, 10))
-      h += '<div class="sec-lr"><span>第 ' + l.day + ' 日 · ' + esc(l.s) + '</span></div>';
+      rows.push('<div class="sec-lr"><span>第 ' + l.day + ' 日 · ' + esc(l.s) + '</span></div>');
+    h += moreList('fiLog', rows, 3);
     h += '</div>';
   }
   return h;

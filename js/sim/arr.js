@@ -22,13 +22,29 @@ function arrPick(c) {
   for (const p of ARR_PREF) if (c.indexOf(p) >= 0) return p;
   return c[0];
 }
+/** 流程用得到、但案類編制沒有的器材，由哪種車帶來（依序挑第一個帶得到的車種） */
+const ARR_GEAR = ['71', '57', '51', '91', '艇', '機'];
+/** 流程每一階段的必要器材若編組內沒有車載，補一輛帶得到的車，避免到場後卡關 @param {string} k @param {Array<[string,number,number?]>} l */
+function arrGear(k, l) {
+  const need = new Set(phasesFor(k, KIND[k]).flatMap((p) => PHREQ[p] || []));
+  for (const it of need) {
+    if (l.some((x) => invSet(x[0]).has(it))) continue;
+    const c = ARR_GEAR.find((x) => invSet(x).has(it));
+    if (c) l.push([c, 1]);
+  }
+  return l;
+}
 /** @param {string} k @returns {Array<[string,number,number?]>} */
 function arrDefault(k) {
   if (ARR_VIRT[k]) return ARR_VIRT[k].l.map((x) => /** @type {[string,number,number?]} */ (x.slice()));
   const d = KIND[k];
   if (!d) return [['11', 1]];
   if (!d.base || !d.base.length) {
-    if (d.fire) return (d.wild ? WARR[1] : ARR[1]).map((x) => /** @type {[string,number,number?]} */ (x.slice()));
+    if (d.fire)
+      return arrGear(
+        k,
+        (d.wild ? WARR[1] : ARR[1]).map((x) => /** @type {[string,number,number?]} */ (x.slice())),
+      );
     if (d.cls === '救護') return [['91', 1]];
     return [
       ['71', 1],
@@ -44,10 +60,11 @@ function arrDefault(k) {
       key = c + '|' + a;
     m.set(key, Math.max(m.get(key) || 0, g.n));
   }
-  return Array.from(m, ([key, n]) => {
+  const out = Array.from(m, ([key, n]) => {
     const [c, a] = key.split('|');
     return /** @type {[string,number,number?]} */ (a === '1' ? [c, n, 1] : [c, n]);
   });
+  return arrGear(k, out);
 }
 /** 玩家自訂過的案類 @param {string} k */
 const arrCustom = (k) => !!(S.arr && S.arr[k] && !(KIND[k] && KIND[k].disguise));
@@ -82,10 +99,33 @@ function arrFor(inc) {
 const arrName = (k) => (ARR_VIRT[k] ? ARR_VIRT[k].n : KIND[k] ? KIND[k].n : k);
 /** ARR 編組文字 @param {Array<[string,number,number?]>} l */
 const arrText = (l) => l.map((x) => (LB[x[0]] || x[0]) + (x[2] ? '(ALS)' : '') + '×' + x[1]).join('、') || '（不派車）';
-/** 依案件 ARR 派遣 @param {Incident} inc */
+/**
+ * ARR 還差哪些車：扣掉已派給這件案件的車（自動派遣或玩家先前派的都算），避免重複派同一組
+ * @param {Incident} inc @returns {Array<[string,number,number?]>}
+ */
+function arrRemain(inc) {
+  // 直接看車輛清單：分區指揮的大型現場，onScene 只列出目前分區的車
+  const us = S.units.filter((u) => u.inc === inc.id && u.st !== 'idle' && u.st !== 'back'),
+    out = [];
+  // 先扣要 ALS 的救護車，剩下的再抵一般救護車
+  const l = arrFor(inc).sort((a, b) => (b[2] || 0) - (a[2] || 0));
+  for (const [c, n, als] of l) {
+    const codes = ALT[c] || [c];
+    let left = n;
+    while (left > 0) {
+      const i = us.findIndex((u) => codes.indexOf(u.code) >= 0 && (!als || u.tp || u.mode === 'ALS'));
+      if (i < 0) break;
+      us.splice(i, 1);
+      left--;
+    }
+    if (left > 0) out.push(/** @type {[string,number,number?]} */ (als ? [c, left, als] : [c, left]));
+  }
+  return out;
+}
+/** 依案件 ARR 派遣（只派還沒派出的部分） @param {Incident} inc */
 function arrSend(inc) {
   const d = KIND[inc.k] || {};
-  return sendPkg(inc, { g: 'ARR', n: 'ARR', pol: d.pol ? 1 : 0, cls: [], l: arrFor(inc) });
+  return sendPkg(inc, { g: 'ARR', n: 'ARR', pol: d.pol ? 1 : 0, cls: [], l: arrRemain(inc) });
 }
 /**
  * 編輯 ARR：op 為 inc／dec／als／add／reset

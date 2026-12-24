@@ -259,8 +259,11 @@ function tacWuiStep(inc, B, dt, first) {
         const r = tacReport(inc, B);
         r.nm = '建物防護（' + ((B.wk / N) | 0) + ',' + (B.wk % N) + '）· ' + r.nm;
         r.sc.loss = hs.length ? (sv / hs.length) * 100 : 100;
-        r.avg = Math.round((r.sc.time + r.sc.resc + r.sc.safe + r.sc.loss) / 4);
-        r.grade = r.avg >= 90 ? 'S' : r.avg >= 80 ? 'A' : r.avg >= 65 ? 'B' : r.avg >= 50 ? 'C' : 'D';
+        r.na = r.na.filter((x) => x !== 'loss');
+        const gr = tacGrade(r.sc, r.na, r.lost, r.lodd);
+        r.avg = Math.round(gr.avg);
+        r.grade = gr.grade;
+        r.cap = gr.cap;
         r.sum = r.sum
           .filter((x) => x[0] !== '燒毀')
           .concat([

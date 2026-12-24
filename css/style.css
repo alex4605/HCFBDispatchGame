@@ -294,7 +294,7 @@ main.sw.mapc #mapbar button{padding:2px 8px}
 .hz-bar i{display:block;height:100%}
 .hz-dlg{border-color:var(--amb)}
 .prev-sub{display:flex;gap:6px;margin-bottom:8px}
-.prev-sub button{flex:1}
+.prev-sub button{flex:1;min-width:0;padding-left:6px;padding-right:6px}
 .fi-find{background:rgba(255,255,255,.04);border-left:3px solid var(--amb);padding:5px 8px;margin:4px 0;line-height:1.5}
 .hz-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px}
 .hz-opts button{text-align:left;white-space:normal;line-height:1.4;padding:7px 9px;display:flex;flex-direction:column;gap:2px}
@@ -421,7 +421,6 @@ header .chip-traffic:hover b{text-decoration:underline}
  /* 右側淡出，提示還有更多局處可左右滑動 */
  #detail .hqtabs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
  #detail .hqtab{flex:none;min-height:36px;font-size:12px;padding:4px 11px;scroll-snap-align:start}
- #detail .hq-cur{display:none}
  #detail .mgmtbar{margin-top:3px}
  #detail .mgmtbar .sub{display:none}
  header #hHold{font-size:0}

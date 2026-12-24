@@ -11,9 +11,10 @@ function mapIncTag(inc, d, c, m) {
     (inc.rev ? d.n : '未到場 · 災情未明') +
     (inc.rev && inc.pm.lvl > 1 ? '　第' + inc.pm.lvl + '報' : '') +
     (inc.rev && inc.pm.trap > 0 ? '　困' + inc.pm.trap : '');
-  ctx.font = '600 ' + Math.max(11, m * 0.3) + 'px ' + FONT;
-  const tw = ctx.measureText(lb).width + 16,
-    th = Math.max(18, m * 0.48),
+  const k = mapTagK(c);
+  ctx.font = '600 ' + Math.max(11, m * 0.3) * k + 'px ' + FONT;
+  const tw = ctx.measureText(lb).width + 16 * k,
+    th = Math.max(18, m * 0.48) * k,
     col = inc.rev ? d.col : C.unk;
   ctx.fillStyle = 'rgba(10,10,9,.82)';
   rr(cx - tw / 2, cy - th / 2, tw, th, 4);

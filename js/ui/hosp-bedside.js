@@ -3,7 +3,7 @@
 'use strict';
 
 const HOSP_BED_STOP = 38, // 每一床停多久（秒，含走過去）
-  HOSP_BED_WALK = 5;
+  HOSP_BED_WALK = 1.4; // 走路的速度（公尺／秒）
 /** 各排是誰在巡 */
 const HOSP_BED_WHO = ['doc', 'nurse', 'teach', 'nurse', 'doc'];
 
@@ -17,7 +17,7 @@ function hospRoundAt(Q, r, hi, t) {
     b = pick(n),
     x0 = pick(n - 1).x + 0.75,
     x1 = b.x + 0.75,
-    q = Math.min(1, ((u - n) * HOSP_BED_STOP) / HOSP_BED_WALK),
+    q = Math.min(1, ((u - n) * HOSP_BED_STOP * HOSP_BED_WALK) / Math.max(1, Math.abs(x1 - x0))),
     mv = q < 1 && Math.abs(x1 - x0) > 0.1;
   return {
     b,

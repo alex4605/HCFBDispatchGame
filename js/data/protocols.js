@@ -35,6 +35,7 @@ const PHX = {
   sinkhole: ['現場管制', '安全評估', '確保繩索', '人車救出', '現場復原'],
   powerline: ['警戒管制', '通報電力公司', '斷電確認', '現場管制', '恢復通行'],
   kidcar: ['到場確認', '破窗救出', '初步評估', '車內照護', '到院交接'],
+  balcony: ['現場勘查', '現場管制', '吊掛下降', '脫困確認', '衛教說明'],
   machine: ['現場管制', '斷電停機', '拆解機械', '人員救出', '轉交救護'],
   stuck: ['現場勘查', '安撫固定', '器材切割', '脫困確認', '衛教說明'],
   grassfire: ['情資蒐集', '阻隔延燒', '側翼壓制', '火線控制', '殘火處理'],
@@ -314,7 +315,7 @@ function phasesFor(k, d) {
   if (d.dlgm) return PH.med;
   // 惡作劇／謊報偽裝成救護案：照救護流程，不會出現「破壞脫困」
   if (d.prank && !d.pol) return PH.med;
-  if (MCMAP[k]) return PH.med;
+  if (MCMAP[k] || d.call === 'kid' || d.call === 'kidU') return PH.med; // 小朋友報案家人不舒服：一樣走救護流程
   if (k === 'drown') return PH.water;
   if (k === 'mrescue') return PH.mount;
   if (k === 'collapse') return PH.col;

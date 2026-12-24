@@ -7,6 +7,7 @@
  * - 重度急救責任醫院：2 間急救室（可同時收治 2 名危急／OHCA 個案），具心導管／腦中風／重大創傷／ECPR 量能
  * - 中度急救責任醫院：1 間急救室，具一般急診／中度創傷／中風初評量能
  * - 一般級急救責任醫院：1 間急救室，以一般急診與初級處置為主
+ * adv 為中度級醫院另外具備的重度級能力：ed 急診、stroke 急性腦中風、ami 急性冠心症、trauma 緊急外傷、icu 加護病房
  * zones 為急診床的分區：外科、內科、留觀區（越大間分越多區），合計等於 edBeds
  */
 const EMOC_HOSP_META = [
@@ -32,7 +33,8 @@ const EMOC_HOSP_META = [
     zones: [6, 8, 8],
     baseLoad: 0.46,
     phase: 1.4,
-    caps: ['一般急診', '中度創傷', '中風初評'],
+    adv: ['ami'],
+    caps: ['一般急診', '中度創傷', '中風初評', '急性冠心症（重度級）'],
   },
   {
     name: '港都榮總',
@@ -51,12 +53,13 @@ const EMOC_HOSP_META = [
     tier: 'mid',
     tierLabel: '中度急救責任醫院',
     tierShort: '中度',
-    resusCap: 1,
+    resusCap: 2,
     edBeds: 22,
     zones: [6, 8, 8],
     baseLoad: 0.48,
     phase: 3.1,
-    caps: ['一般急診', '中度創傷', '中風初評'],
+    adv: ['ed', 'stroke'],
+    caps: ['急診（重度級）', '急性腦中風（重度級）', '中度創傷'],
   },
   {
     name: '港都長青',
@@ -111,24 +114,33 @@ const EMOC_HOSP_META = [
     tier: 'mid',
     tierLabel: '中度急救責任醫院',
     tierShort: '中度',
-    resusCap: 1,
+    resusCap: 2,
     edBeds: 20,
     zones: [6, 7, 7],
     baseLoad: 0.42,
     phase: 2.7,
-    caps: ['一般急診', '中度創傷', '中風初評'],
+    adv: ['ed', 'stroke', 'icu'],
+    caps: ['急診（重度級）', '急性腦中風（重度級）', '加護病房（重度級）', '中度創傷'],
   },
   {
     name: '陸軍港都總醫院',
     tier: 'mid',
     tierLabel: '中度急救責任醫院',
     tierShort: '中度',
-    resusCap: 1,
+    resusCap: 2,
     edBeds: 24,
     zones: [8, 8, 8],
     baseLoad: 0.45,
     phase: 3.8,
-    caps: ['一般急診', '中度創傷', '高壓氧'],
+    adv: ['ed', 'stroke', 'ami', 'trauma', 'icu'],
+    caps: [
+      '急診（重度級）',
+      '急性腦中風（重度級）',
+      '急性冠心症（重度級）',
+      '緊急外傷（重度級）',
+      '加護病房（重度級）',
+      '高壓氧',
+    ],
   },
   {
     name: '毅大醫院',
@@ -323,7 +335,7 @@ function emocSnapshot() {
     const pts = hospPts(idx),
       vis = hospVisitBeds(idx, meta); // 自行就醫、民間轉院與部隊送來的
     const at = (/** @type {string} */ loc) => pts.filter((x) => x.loc === loc).length;
-    const cap = HOSP_CAP[meta.tier];
+    const cap = hospCap(meta);
     const edRatio = Math.max(0.2, Math.min(1, meta.baseLoad + diurnal + wave + sdaySurge + load[idx] + (vis.length - hospVisitAvg(meta)) / meta.edBeds)); // prettier-ignore
     const edPct = Math.round(edRatio * 100);
     const edUsed = Math.min(

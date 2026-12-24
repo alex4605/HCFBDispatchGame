@@ -307,14 +307,15 @@ function hospSite(H, c, hospDrawnU) {
 
   // 名稱與急診使用率
   const lb = H.n + '　急診 ' + E.edPct + '%';
-  ctx.font = '600 11px ' + FONT;
+  const k = mapTagK(c);
+  ctx.font = '600 ' + 11 * k + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(lb).width + 12,
+  const tw = ctx.measureText(lb).width + 12 * k,
     cx = G.X(L.W / 2);
   ctx.fillStyle = 'rgba(10,10,9,.82)';
-  rr(cx - tw / 2, G.Y(0) - 18, tw, 16, 3);
+  rr(cx - tw / 2, G.Y(0) - 2 - 16 * k, tw, 16 * k, 3);
   ctx.fill();
   ctx.fillStyle = E.status === 'full' ? '#ff9a8a' : E.status === 'busy' ? '#fbbf6a' : '#cfe2f5';
-  ctx.fillText(lb, cx, G.Y(0) - 9.5);
+  ctx.fillText(lb, cx, G.Y(0) - 2 - 7.5 * k);
 }

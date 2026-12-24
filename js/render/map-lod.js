@@ -3,6 +3,8 @@
 // 建物的畫法只有一份：中景改用「細節篩」畫布，實際尺寸太小的東西不畫，其餘原樣轉給真正的畫布；大設施的遠景色塊在 site-far.js
 'use strict';
 const MAP_LOD_MID = 20;
+/** 名牌與字卡的大小比例：放大到看得見細節後慢慢縮小，不蓋住建物與車 @param {number} c 每格像素 */
+const mapTagK = (c) => 1 - 0.24 * Math.max(0, Math.min(1, (c - 45) / 75));
 const MAP_LOD_ALIGN = 34; // 路面車道標線開始顯示的門檻（與 map-roads.js 同步），車輛由此開始靠右對齊車道
 function mapLod(c) {
   return c >= SC_MAP ? 2 : c >= MAP_LOD_MID ? 1 : 0;

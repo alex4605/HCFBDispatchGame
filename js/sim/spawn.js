@@ -35,6 +35,10 @@ function spawn(o) {
   if (o && o.where) {
     const c2 = cand.filter((c) => o.where(c[0], c[1]));
     if (c2.length) cand = c2;
+  } else if (o && KIND[o.k] && KIND[o.k].z === 'water' && o.k !== 'flood') {
+    // 指定水域案類但沒指定位置：一定挑臨水的災點
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
+    if (c2.length) cand = c2;
   }
   // 特殊日等強制指定非機場案類時，避免落在機場管制區內
   if (o && o.k && POOL.airport && POOL.airport[3] && !POOL.airport[3].includes(o.k)) {
@@ -369,18 +373,19 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
             ? ruralAddr(c[0], c[1])
             : industryAddr(c[0], c[1]) ||
               pick(RDN) + (rng() < 0.5 ? '路' : '街') + (1 + Math.floor(rng() * 500)) + '號';
-  inc.addrHint =
-    z === 'hiway'
-      ? '國道沿線'
-      : z === 'airport'
-        ? '小澳機場周邊'
-        : z === 'port'
-          ? '港區周邊'
-          : z === 'forest'
-            ? '山區'
-            : z === 'rural'
-              ? '鄉間／郊區'
-              : '市區基地台';
+  // 只有發生在路上或戶外的案件才用國道里程；國道旁住家裡的案件（家暴、急產等）照一般地址
+  const onHw = z === 'hiway' && (!!d.road || KIND_SET.hiwayFire.has(k) || (!d.fire && KIND_SET.outdoor.has(k)));
+  inc.addrHint = onHw
+    ? '國道沿線'
+    : z === 'airport'
+      ? '小澳機場周邊'
+      : z === 'port'
+        ? '港區周邊'
+        : z === 'forest'
+          ? '山區'
+          : z === 'rural'
+            ? '鄉間／郊區'
+            : '市區基地台';
   // 台灣 119 多元報地址方式：里程碑、地標前／附近、電力公司電箱／電桿編號、路燈編號、門牌
   const nearL = (() => {
     if (LMK_NEXT) return null;
@@ -404,7 +409,14 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   const outdoor = !!d.road || !!d.wild || KIND_SET.outdoor.has(k);
   const poleP = outdoor ? 0.42 : z === 'forest' || z === 'rural' ? 0.1 : 0.04;
   const lampP = outdoor ? 0.25 : 0.03;
-  if (hidL) {
+  const wn = d.z === 'water' && k !== 'flood' && !LMK_NEXT ? nearWater(c[0], c[1], 3) : null;
+  if (wn && wn.nm !== '魚塭') {
+    // 水域案件：報案人說得出是哪條河、哪片海岸
+    const cue = wn.nm === '海岸' ? '海岸邊' : wn.nm + '岸邊';
+    inc.addr = cue + '（' + baseAddr + '）';
+    inc.addrKind = 'lmk_near';
+    inc.addrCue = cue;
+  } else if (hidL) {
     const cue = '田中間一間鐵皮工廠';
     inc.addr = cue + '（' + baseAddr + '）';
     inc.addrKind = 'lmk_near';
@@ -413,10 +425,10 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
     inc.addr = baseAddr;
     inc.addrKind = 'lmk';
     inc.addrCue = baseAddr;
-  } else if (z === 'hiway' && !(d.fire && !d.wild && !KIND_SET.hiwayFire.has(k))) {
-    const dir = pick(['南下', '北上', '東向', '西向']),
-      km = 10 + Math.floor(rng() * 360) + '.' + Math.floor(rng() * 10) + 'K';
-    const cue = hwName(c[0], c[1]) + dir + ' ' + km;
+  } else if (onHw) {
+    const hn = hwName(c[0], c[1]),
+      hm = hwMile(hn, c[0], c[1]);
+    const cue = hn + pick(hm.dir) + ' ' + hm.km;
     inc.addr = cue;
     inc.addrKind = 'mile';
     inc.addrCue = cue;

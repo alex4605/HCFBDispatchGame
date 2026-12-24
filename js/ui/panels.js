@@ -21,6 +21,23 @@ function foldTip(key, sum, body) {
     '</div>'
   );
 }
+/**
+ * 長清單：先列前 n 筆，其餘收在「顯示其餘」按鈕後（展開狀態跨重繪保留）
+ * @param {string} key 唯一鍵 @param {string[]} rows 每筆的 HTML（已依重要性排好） @param {number} n @param {string} [unit]
+ */
+function moreList(key, rows, n, unit) {
+  // 只多一筆就直接列出，不必為了一筆多按一次
+  if (rows.length <= n + 1) return rows.join('');
+  const op = !!UI_FOLD[key];
+  return (
+    (op ? rows : rows.slice(0, n)).join('') +
+    '<button class="more-btn" data-fold="' +
+    key +
+    '">' +
+    (op ? '▴ 收合' : '▾ 顯示其餘 ' + (rows.length - n) + ' ' + (unit || '筆')) +
+    '</button>'
+  );
+}
 let rosterFilter = 'all';
 /** @type {number | null} */
 let rosterSelU = null;
@@ -115,7 +132,7 @@ function callsHTML() {
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        fmt(i.left) +
+        (i.train ? '訓練' : fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +
