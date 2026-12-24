@@ -147,6 +147,148 @@ function mapSigMoto(ctx, x, y, ang, s, col) {
   ctx.restore();
 }
 
+/** 一個號誌路口：停止線、停等區、待轉區、號誌桿與行人號誌 */
+function mapSignalNode(ctx, c, k, x, y, ppm) {
+  const cx = (x + 0.5) * c,
+    cy = (y + 0.5) * c;
+  const J = mapSigJunction(x, y, c);
+  const lamps = { ew: trafficSignalLamp(k, 'ew'), ns: trafficSignalLamp(k, 'ns') };
+  for (const [dx, dy, ax] of MAP_SIG_APPROACH) {
+    const L = lamps[ax];
+    const hwOwn = ax === 'ew' ? J.hwEW : J.hwNS, // 本向道路半寬
+      hwX = ax === 'ew' ? J.hwNS : J.hwEW; // 交叉道路半寬
+    const inArm = J.road(-dx, -dy), // 進入臂
+      outArm = J.road(dx, dy); // 遠端（離開）臂
+    if (inArm) {
+      // 路面：機車停等區（行人穿越道外 0.5～3.5 公尺）＋汽車停止線
+      const mS = hwX + 4.3 * ppm,
+        cS = hwX + 7.3 * ppm,
+        lw = Math.max(1, 0.4 * ppm),
+        l0 = 0.2 * ppm,
+        l1 = hwOwn - 0.3 * ppm;
+      ctx.fillStyle = MAP_MARK;
+      mapSigRect(ctx, cx, cy, dx, dy, -cS - lw / 2, -cS + lw / 2, l0, l1); // 汽車停止線
+      const moto = J.moto(-dx, -dy);
+      if (moto) mapSigRect(ctx, cx, cy, dx, dy, -mS - lw / 2, -mS + lw / 2, l0, l1); // 機慢車停止線
+      const sw = Math.max(0.8, 0.15 * ppm);
+      if (moto) {
+        mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l1 - sw, l1); // 停等區兩側框線
+        mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l0, l0 + sw);
+      }
+      if (moto) {
+        mapSigMoto(
+          ctx,
+          cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.35,
+          cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.35,
+          Math.atan2(dy, dx),
+          0.9 * ppm,
+          'rgba(236,234,226,.7)',
+        );
+        mapSigMoto(
+          ctx,
+          cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.72,
+          cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.72,
+          Math.atan2(dy, dx),
+          0.9 * ppm,
+          'rgba(236,234,226,.7)',
+        );
+      }
+    }
+    if (inArm && outArm) {
+      // 機車待轉區：路口右前方、遠端行人穿越道前，位於本向外側車道延伸線上（面向左轉後方向）
+      const a0 = hwX - 3.2 * ppm,
+        a1 = hwX - 0.6 * ppm,
+        l0 = hwOwn - 3.2 * ppm,
+        l1 = hwOwn - 0.4 * ppm;
+      if (J.moto(-dx, -dy) && J.moto(dx, dy) && (J.moto(-dy, dx) || J.moto(dy, -dx))) {
+        const sw = Math.max(0.8, 0.15 * ppm);
+        ctx.fillStyle = MAP_MARK;
+        mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l0, l0 + sw);
+        mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l1 - sw, l1);
+        mapSigRect(ctx, cx, cy, dx, dy, a0, a0 + sw, l0, l1);
+        mapSigRect(ctx, cx, cy, dx, dy, a1 - sw, a1, l0, l1);
+        const mx = (a0 + a1) / 2,
+          ml = (l0 + l1) / 2;
+        mapSigMoto(
+          ctx,
+          cx + dx * mx - dy * ml,
+          cy + dy * mx + dx * ml,
+          Math.atan2(-dx, dy),
+          0.8 * ppm,
+          'rgba(236,234,226,.7)',
+        );
+      }
+    }
+    if (!outArm && !inArm) continue;
+    // 行車號誌：遠端右側桿，橫式三燈（由內而外紅、黃、綠）
+    const st = L.s === 'evp' ? 'green' : L.s;
+    if (inArm) {
+      const H = mapSigPole(ctx, cx, cy, dx, dy, hwOwn, hwX, ppm, [
+        ['red', st === 'red'],
+        ['yellow', st === 'yellow'],
+        ['green', st === 'green'],
+      ]);
+      if (L.s === 'evp' && ((S.t * 4) | 0) % 2 === 0) {
+        // V2X 緊急優先：燈頭旁青色優先燈閃爍
+        ctx.fillStyle = '#5eead4';
+        ctx.beginPath();
+        ctx.arc(H.hx + dy * 1.4 * ppm, H.hy - dx * 1.4 * ppm, Math.max(1, 0.22 * ppm), 0, TAU);
+        ctx.fill();
+      }
+      // 倒數計時器（燈頭旁，臺灣常見綠燈／紅燈秒數）
+      if ((L.s === 'green' || L.s === 'red') && c >= 110) {
+        const tx = H.hx - dy * 1.6 * ppm,
+          ty = H.hy + dx * 1.6 * ppm;
+        const sec = String(Math.ceil(L.left));
+        ctx.font = '700 ' + Math.max(7, 0.75 * ppm) + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(sec).width + 3;
+        ctx.fillStyle = '#0b0b0c';
+        ctx.fillRect(tx - tw / 2, ty - 0.5 * ppm, tw, ppm);
+        ctx.fillStyle = L.s === 'green' ? '#4ade80' : '#f87171';
+        ctx.fillText(sec, tx, ty + 0.03 * ppm);
+      }
+    }
+    // 行人號誌：遠端臂行人穿越道兩端（行人與橫交方向同時通行）
+    if (outArm) {
+      const O = lamps[ax === 'ew' ? 'ns' : 'ew'];
+      const go = O.s === 'green' || O.s === 'evp',
+        blink = go && O.left < 6 && ((S.t * 2.5) | 0) % 2 === 1;
+      const a = hwX + 2.3 * ppm;
+      for (const sgn of [-1, 1]) {
+        const l = sgn * (hwOwn + 0.7 * ppm);
+        const qx = cx + dx * a - dy * l,
+          qy = cy + dy * a + dx * l;
+        const bs = Math.max(1.6, 0.5 * ppm);
+        ctx.fillStyle = '#6b7078';
+        ctx.beginPath();
+        ctx.arc(qx, qy, Math.max(0.8, 0.16 * ppm), 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#16181b';
+        ctx.fillRect(qx - bs / 2, qy - bs / 2, bs, bs);
+        if (L.s !== 'outage' && !blink) {
+          ctx.fillStyle = go ? '#22e07a' : '#ff3b30';
+          ctx.beginPath();
+          ctx.arc(qx, qy, bs * 0.32, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  // 停電：路口中央交通錐提醒（號誌全暗，車輛須自行停等）
+  if (lamps.ew.s === 'outage') {
+    ctx.fillStyle = '#f97316';
+    for (const [ox, oy] of [
+      [-1, -1],
+      [1, 1],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(cx + ox * 1.2 * ppm, cy + oy * 1.2 * ppm, Math.max(1, 0.35 * ppm), 0, TAU);
+      ctx.fill();
+    }
+  }
+}
 function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
   if (c < SC_MAP) return;
   const nodes = trafficSignalNodes();
@@ -158,145 +300,7 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
     const x = (k / N) | 0,
       y = k % N;
     if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
-    const cx = (x + 0.5) * c,
-      cy = (y + 0.5) * c;
-    const J = mapSigJunction(x, y, c);
-    const lamps = { ew: trafficSignalLamp(k, 'ew'), ns: trafficSignalLamp(k, 'ns') };
-    for (const [dx, dy, ax] of MAP_SIG_APPROACH) {
-      const L = lamps[ax];
-      const hwOwn = ax === 'ew' ? J.hwEW : J.hwNS, // 本向道路半寬
-        hwX = ax === 'ew' ? J.hwNS : J.hwEW; // 交叉道路半寬
-      const inArm = J.road(-dx, -dy), // 進入臂
-        outArm = J.road(dx, dy); // 遠端（離開）臂
-      if (inArm) {
-        // 路面：機車停等區（行人穿越道外 0.5～3.5 公尺）＋汽車停止線
-        const mS = hwX + 4.3 * ppm,
-          cS = hwX + 7.3 * ppm,
-          lw = Math.max(1, 0.4 * ppm),
-          l0 = 0.2 * ppm,
-          l1 = hwOwn - 0.3 * ppm;
-        ctx.fillStyle = MAP_MARK;
-        mapSigRect(ctx, cx, cy, dx, dy, -cS - lw / 2, -cS + lw / 2, l0, l1); // 汽車停止線
-        const moto = J.moto(-dx, -dy);
-        if (moto) mapSigRect(ctx, cx, cy, dx, dy, -mS - lw / 2, -mS + lw / 2, l0, l1); // 機慢車停止線
-        const sw = Math.max(0.8, 0.15 * ppm);
-        if (moto) {
-          mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l1 - sw, l1); // 停等區兩側框線
-          mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l0, l0 + sw);
-        }
-        if (moto) {
-          mapSigMoto(
-            ctx,
-            cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.35,
-            cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.35,
-            Math.atan2(dy, dx),
-            0.9 * ppm,
-            'rgba(236,234,226,.7)',
-          );
-          mapSigMoto(
-            ctx,
-            cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.72,
-            cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.72,
-            Math.atan2(dy, dx),
-            0.9 * ppm,
-            'rgba(236,234,226,.7)',
-          );
-        }
-      }
-      if (inArm && outArm) {
-        // 機車待轉區：路口右前方、遠端行人穿越道前，位於本向外側車道延伸線上（面向左轉後方向）
-        const a0 = hwX - 3.2 * ppm,
-          a1 = hwX - 0.6 * ppm,
-          l0 = hwOwn - 3.2 * ppm,
-          l1 = hwOwn - 0.4 * ppm;
-        if (J.moto(-dx, -dy) && J.moto(dx, dy) && (J.moto(-dy, dx) || J.moto(dy, -dx))) {
-          const sw = Math.max(0.8, 0.15 * ppm);
-          ctx.fillStyle = MAP_MARK;
-          mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l0, l0 + sw);
-          mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l1 - sw, l1);
-          mapSigRect(ctx, cx, cy, dx, dy, a0, a0 + sw, l0, l1);
-          mapSigRect(ctx, cx, cy, dx, dy, a1 - sw, a1, l0, l1);
-          const mx = (a0 + a1) / 2,
-            ml = (l0 + l1) / 2;
-          mapSigMoto(
-            ctx,
-            cx + dx * mx - dy * ml,
-            cy + dy * mx + dx * ml,
-            Math.atan2(-dx, dy),
-            0.8 * ppm,
-            'rgba(236,234,226,.7)',
-          );
-        }
-      }
-      if (!outArm && !inArm) continue;
-      // 行車號誌：遠端右側桿，橫式三燈（由內而外紅、黃、綠）
-      const st = L.s === 'evp' ? 'green' : L.s;
-      if (inArm) {
-        const H = mapSigPole(ctx, cx, cy, dx, dy, hwOwn, hwX, ppm, [
-          ['red', st === 'red'],
-          ['yellow', st === 'yellow'],
-          ['green', st === 'green'],
-        ]);
-        if (L.s === 'evp' && ((S.t * 4) | 0) % 2 === 0) {
-          // V2X 緊急優先：燈頭旁青色優先燈閃爍
-          ctx.fillStyle = '#5eead4';
-          ctx.beginPath();
-          ctx.arc(H.hx + dy * 1.4 * ppm, H.hy - dx * 1.4 * ppm, Math.max(1, 0.22 * ppm), 0, TAU);
-          ctx.fill();
-        }
-        // 倒數計時器（燈頭旁，臺灣常見綠燈／紅燈秒數）
-        if ((L.s === 'green' || L.s === 'red') && c >= 110) {
-          const tx = H.hx - dy * 1.6 * ppm,
-            ty = H.hy + dx * 1.6 * ppm;
-          const sec = String(Math.ceil(L.left));
-          ctx.font = '700 ' + Math.max(7, 0.75 * ppm) + 'px ' + FONT;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(sec).width + 3;
-          ctx.fillStyle = '#0b0b0c';
-          ctx.fillRect(tx - tw / 2, ty - 0.5 * ppm, tw, ppm);
-          ctx.fillStyle = L.s === 'green' ? '#4ade80' : '#f87171';
-          ctx.fillText(sec, tx, ty + 0.03 * ppm);
-        }
-      }
-      // 行人號誌：遠端臂行人穿越道兩端（行人與橫交方向同時通行）
-      if (outArm) {
-        const O = lamps[ax === 'ew' ? 'ns' : 'ew'];
-        const go = O.s === 'green' || O.s === 'evp',
-          blink = go && O.left < 6 && ((S.t * 2.5) | 0) % 2 === 1;
-        const a = hwX + 2.3 * ppm;
-        for (const sgn of [-1, 1]) {
-          const l = sgn * (hwOwn + 0.7 * ppm);
-          const qx = cx + dx * a - dy * l,
-            qy = cy + dy * a + dx * l;
-          const bs = Math.max(1.6, 0.5 * ppm);
-          ctx.fillStyle = '#6b7078';
-          ctx.beginPath();
-          ctx.arc(qx, qy, Math.max(0.8, 0.16 * ppm), 0, TAU);
-          ctx.fill();
-          ctx.fillStyle = '#16181b';
-          ctx.fillRect(qx - bs / 2, qy - bs / 2, bs, bs);
-          if (L.s !== 'outage' && !blink) {
-            ctx.fillStyle = go ? '#22e07a' : '#ff3b30';
-            ctx.beginPath();
-            ctx.arc(qx, qy, bs * 0.32, 0, TAU);
-            ctx.fill();
-          }
-        }
-      }
-    }
-    // 停電：路口中央交通錐提醒（號誌全暗，車輛須自行停等）
-    if (lamps.ew.s === 'outage') {
-      ctx.fillStyle = '#f97316';
-      for (const [ox, oy] of [
-        [-1, -1],
-        [1, 1],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(cx + ox * 1.2 * ppm, cy + oy * 1.2 * ppm, Math.max(1, 0.35 * ppm), 0, TAU);
-        ctx.fill();
-      }
-    }
+    hwUnder(c, x, y, x0, x1, y0, y1, () => mapSignalNode(ctx, c, k, x, y, ppm));
   }
   ctx.restore();
 }
@@ -305,6 +309,33 @@ function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
 // 臺灣特種閃光號誌：與行車號誌相同的遠端號誌桿與懸臂，掛一燈式燈頭；
 // 幹道方向閃光黃燈（路面「慢」字，減速慢行）、支道方向閃光紅燈（停止線與「停」字，停車再開）。
 // 多數小路口不設號誌，由路況系統決定哪些路口設置。
+/** 一個閃光號誌路口 */
+function mapFlashNode(ctx, c, k, x, y, ppm, on) {
+  const main = trafficFlashMain(k);
+  const cx = (x + 0.5) * c,
+    cy = (y + 0.5) * c;
+  const J = mapSigJunction(x, y, c);
+  // 有行人穿越道（市區、鄉鎮路口）時停止線與路面字退到穿越道外側
+  const xw = mapUrban(x, y);
+  for (const [dx, dy, ax] of MAP_SIG_APPROACH) {
+    if (!J.road(-dx, -dy)) continue;
+    const yel = ax === main;
+    const hwOwn = ax === 'ew' ? J.hwEW : J.hwNS,
+      hwX = ax === 'ew' ? J.hwNS : J.hwEW;
+    if (!yel) {
+      // 支道：停止線＋「停」字
+      const back = hwX + (xw ? 4.3 : 1.5) * ppm,
+        lw = Math.max(1, 0.4 * ppm);
+      ctx.fillStyle = MAP_MARK;
+      mapSigRect(ctx, cx, cy, dx, dy, -back - lw / 2, -back + lw / 2, 0.1 * ppm, hwOwn - 0.3 * ppm);
+      if (c >= 60) mapSigText(ctx, cx, cy, dx, dy, -back - 2.4 * ppm, hwOwn * 0.5, '停', Math.max(7, 1.8 * ppm));
+    } else if (c >= 60) {
+      // 幹道：「慢」字
+      mapSigText(ctx, cx, cy, dx, dy, -hwX - (xw ? 6.5 : 4) * ppm, hwOwn * 0.5, '慢', Math.max(7, 1.8 * ppm));
+    }
+    mapSigPole(ctx, cx, cy, dx, dy, hwOwn, hwX, ppm, [[yel ? 'yellow' : 'red', on]]);
+  }
+}
 function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
   if (c < SC_MAP) return;
   const nodes = trafficFlashNodes();
@@ -317,30 +348,7 @@ function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
     const x = (k / N) | 0,
       y = k % N;
     if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
-    const main = trafficFlashMain(k);
-    const cx = (x + 0.5) * c,
-      cy = (y + 0.5) * c;
-    const J = mapSigJunction(x, y, c);
-    // 有行人穿越道（市區、鄉鎮路口）時停止線與路面字退到穿越道外側
-    const xw = mapUrban(x, y);
-    for (const [dx, dy, ax] of MAP_SIG_APPROACH) {
-      if (!J.road(-dx, -dy)) continue;
-      const yel = ax === main;
-      const hwOwn = ax === 'ew' ? J.hwEW : J.hwNS,
-        hwX = ax === 'ew' ? J.hwNS : J.hwEW;
-      if (!yel) {
-        // 支道：停止線＋「停」字
-        const back = hwX + (xw ? 4.3 : 1.5) * ppm,
-          lw = Math.max(1, 0.4 * ppm);
-        ctx.fillStyle = MAP_MARK;
-        mapSigRect(ctx, cx, cy, dx, dy, -back - lw / 2, -back + lw / 2, 0.1 * ppm, hwOwn - 0.3 * ppm);
-        if (c >= 60) mapSigText(ctx, cx, cy, dx, dy, -back - 2.4 * ppm, hwOwn * 0.5, '停', Math.max(7, 1.8 * ppm));
-      } else if (c >= 60) {
-        // 幹道：「慢」字
-        mapSigText(ctx, cx, cy, dx, dy, -hwX - (xw ? 6.5 : 4) * ppm, hwOwn * 0.5, '慢', Math.max(7, 1.8 * ppm));
-      }
-      mapSigPole(ctx, cx, cy, dx, dy, hwOwn, hwX, ppm, [[yel ? 'yellow' : 'red', on]]);
-    }
+    hwUnder(c, x, y, x0, x1, y0, y1, () => mapFlashNode(ctx, c, k, x, y, ppm, on));
   }
   ctx.restore();
 }

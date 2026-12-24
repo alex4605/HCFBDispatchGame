@@ -170,3 +170,52 @@ check(
   Object.keys(bar).length === 4 && Object.values(bar).every(Boolean),
   bar,
 );
+
+const gear = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {}, it = (slot, tier) => ({ slot, tier, x: 0, y: 0 });
+  const t = (d, ...items) => dutyTime({ dur: 100, ...d }, { cfg: { items } }).t;
+  o.none = t({ haz: 1 }) === 100 && t({ fi: 1 }, it('rtfkit', 'iiia')) === 100;
+  o.drone = t({ haz: 1 }, it('drone', 'visual')) === 85;
+  o.tic = t({ fi: 1 }, it('tic', 'personal')) === 75;
+  o.gen = t({ pv: 1, civ: 1 }, it('portgen', 'lfp')) === 75;
+  o.both = t({ rt: 'insp' }, it('drone', 'visual'), it('tic', 'hires')) === 72;
+  o.miss = t({ fi: 1 }, it('drone', 'ir')) === 100 && t({ ev: null }, it('drone', 'ir')) === 100;
+  // 實際派一輛：到場後的作業時間照裝備計算
+  const u = S.units.find((v) => v.code === '警' && v.st === 'idle');
+  const p = nbRoad(SPAWNC[900][0], SPAWNC[900][1]) ? SPAWNC[900] : SPAWNC.find((q) => nbRoad(q[0], q[1]));
+  const a = nbRoad(p[0], p[1]);
+  u.cfg.items = [it('portgen', 'lfp')];
+  const d = { id: uid++, n: '測試宣導', code: '警', dur: 80, rep: 0.4, sc: 1, x: p[0], y: p[1], ax: a[0], ay: a[1], left: 1e9, unit: null, run: 0, addr: '測試路', pv: 1 };
+  u._dp = chase(getF(d, modeOf(u.code)), u);
+  dutyAssign(d, u);
+  for (let i = 0; i < 8000 && u.st !== 'duty'; i++) step(0.25);
+  o.real = u.st === 'duty' && d.run <= 60 && d.run > 59;
+  return o;
+})()`);
+check('151. 警備車的無人機、熱顯像儀、行動電源會縮短對應的公務時間', Object.values(gear).every(Boolean), gear);
+
+const deck = createAppSandbox({ seed: 3 }).run(`(() => {
+  const run = hwRuns(0, N - 1, 0, N - 1).runs.filter((r) => r.g !== RGK.HWG);
+  let on = 0, miss = 0, cut = 0, free = 0;
+  for (const r of run) for (let i = 2; i < r.p.length - 2; i++) { on++; if (!hwOn(r.p[i].x, r.p[i].y)) miss++; }
+  // 貼著高架的路口才裁切，其他路口照常畫
+  const clip = ctx.clip; let n = 0;
+  ctx.clip = (...a) => { n++; return clip.apply(ctx, a); };
+  for (const k of trafficSignalNodes()) {
+    n = 0;
+    const x = (k / N) | 0, y = k % N;
+    hwUnder(60, x, y, x - 5, x + 5, y - 5, y + 5, () => {});
+    if (hwOn(x + 0.5, y + 0.5)) cut += n > 1 ? 1 : -1000;
+    else if (!n) free++;
+  }
+  ctx.clip = clip;
+  const at = SPOT[0].p;
+  let lamps = 0;
+  hwLamps(1, 0, N - 1, 0, N - 1, () => lamps++);
+  return { on: on > 50, miss, cut: cut > 0, free: free > 50, off: !hwOn(at[0] + 0.5, at[1] + 0.5), lamps: lamps > 20 };
+})()`);
+check(
+  '152. 高架橋面蓋住底下的號誌、標線與燈光；高架有自己的路燈',
+  deck.on && deck.miss === 0 && deck.cut && deck.free && deck.off && deck.lamps,
+  deck,
+);

@@ -9,6 +9,7 @@
   "js/data/veh-items-ems.js",
   "js/data/veh-items-rescue.js",
   "js/data/veh-stow.js",
+  "js/data/duty-gear.js",
   "js/data/veh-upgrade.js",
   "js/data/kinds-fire.js",
   "js/data/kinds-ems.js",

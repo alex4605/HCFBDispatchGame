@@ -177,6 +177,11 @@ function garagePerfItems(code, cls, st) {
         (st.rtfArmor ? '-' + Math.round(st.rtfArmor * 100) + '% 傷損' : '未裝備') +
         '</b>',
     );
+    const quick = Object.keys(DUTY_GEAR_USE)
+      .map((k) => ({ n: DUTY_GEAR_USE[k].n, v: dutyGearCut(k, st.dutyGear || {}) }))
+      .filter((q) => q.v > 0)
+      .map((q) => q.n + ' −' + Math.round(q.v * 100) + '%');
+    if (quick.length) out.push('公務時間 <b>' + quick.join(' · ') + '</b>');
     if (st.srchMult > 1) out.push('偵搜輔助 <b class="mono">+' + Math.round((st.srchMult - 1) * 100) + '%</b>');
   } else if (code === '艇') {
     out.push('水域搜救速度 <b class="mono">×' + st.boatSpd.toFixed(2) + '</b>');

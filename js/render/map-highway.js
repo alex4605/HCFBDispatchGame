@@ -110,11 +110,10 @@ function hwTailPath(P, at, d) {
 /**
  * 終點收尾：主線降到平面、收窄後接上平面道路；若隔壁就是另一條高速公路的交流道，則直接併進去
  * @param {[any, number, number][]} L 曲線、終點位置、往主線的方向
- * @param {(g: number) => { w: number, col: string }} sty2
  */
-function hwTails(L, c, sty2) {
+function hwTails(L, c) {
   for (const [P, at] of L) {
-    const { w, col } = sty2(P[at].g),
+    const { w, col } = hwSty(P[at].g),
       { T, w1 } = P.tails.get(at);
     const n = T.length - 1,
       /** @returns {[number, number]} */
@@ -177,14 +176,15 @@ function hwTails(L, c, sty2) {
     ctx.fill();
   }
 }
-/** 高速公路：沿平滑中心線一次畫成連續曲線（路面、護欄、中央分隔帶、車道線、橋墩陰影、匝道） */
-function hwPass(c, x0, x1, y0, y1) {
-  const sty2 = (g) =>
-    g === RGK.EXP
-      ? { w: 0.78, col: '#5d5a66' }
-      : g === RGK.HWG
-        ? { w: 0.92, col: '#615a4b' }
-        : { w: 0.92, col: '#6b6454' };
+/** 高速公路的路幅與顏色（依等級） */
+const hwSty = (/** @type {number} */ g) =>
+  g === RGK.EXP
+    ? { w: 0.78, col: '#5d5a66' }
+    : g === RGK.HWG
+      ? { w: 0.92, col: '#615a4b' }
+      : { w: 0.92, col: '#6b6454' };
+/** 畫面範圍內的主線（依等級分段）與終點收窄段 */
+function hwRuns(x0, x1, y0, y1) {
   const runs = [],
     tails = [];
   for (const P of hwCurves()) {
@@ -211,6 +211,168 @@ function hwPass(c, x0, x1, y0, y1) {
       if (vis && cur) cur.p.push(p);
     }
   }
+  return { runs, tails };
+}
+/** 一段主線上的匝道：從國道外側弧線下到橫交道路，每條四個貝茲控制點（格） @returns {number[][][]} */
+function hwRamps(r) {
+  const out = [],
+    w = hwSty(r.g).w;
+  for (let i = 1; i < r.p.length - 1; i++) {
+    const q = r.p[i];
+    if (RD[q.k] !== 7) continue;
+    const a = r.p[i - 1],
+      b = r.p[i + 1],
+      l = Math.hypot(b.x - a.x, b.y - a.y) || 1,
+      tx = (b.x - a.x) / l,
+      ty = (b.y - a.y) / l;
+    if (hwEndAt(r.all, q)) continue; // 終點由 hwTails 收尾，主線直接接上平面道路
+    for (const sd of [-1, 1]) {
+      const at = (u, v) => [q.x + tx * u - ty * v * sd, q.y + ty * u + tx * v * sd],
+        side = K(Math.floor(q.x - ty * sd), Math.floor(q.y + tx * sd)),
+        sys = RD[side] === 4;
+      if (!sys && !surf(side)) continue; // 那一側沒有路可以接
+      for (const f of [-1, 1]) {
+        if (hwNearEnd(r.all, q, f)) continue; // 這一側馬上就到終點，沒有主線可以匯入
+        // 一般交流道：沿國道外側平行接到橫交道路；系統交流道：彎進另一條高速公路
+        out.push(
+          sys
+            ? [at(2.6 * f, w * 0.34), at(1 * f, w * 0.5), at(0.12 * f, 0.7), at(0.12 * f, 1.3)]
+            : [at(2.9 * f, w * 0.34), at(1.8 * f, w * 0.5), at(1.3 * f, 0.92), at(0, 0.92)],
+        );
+      }
+    }
+  }
+  return out;
+}
+/** 範圍內高架橋面與匝道的中心線（格）與半寬 @returns {{ p: number[][], h: number }[]} */
+function hwBands(x0, x1, y0, y1) {
+  const L = [];
+  for (const r of hwRuns(x0, x1, y0, y1).runs) {
+    if (r.g === RGK.HWG || r.p.length < 2) continue;
+    L.push({ p: r.p.map((q) => [q.x, q.y]), h: hwSty(r.g).w / 2 });
+    for (const [a, b, d, e] of hwRamps(r)) {
+      const p = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12,
+          u = 1 - t;
+        p.push([0, 1].map((z) => u * u * u * a[z] + 3 * u * u * t * b[z] + 3 * u * t * t * d[z] + t * t * t * e[z]));
+      }
+      L.push({ p, h: 0.13 });
+    }
+  }
+  return L;
+}
+/** 畫面內高架橋面與匝道的外框 P 與範圍 b（格）；畫面範圍沒變就沿用 */
+let HWDECK = /** @type {{src: any, key: string, L: { P: number[][], b: number[] }[]}} */ ({
+  src: null,
+  key: '',
+  L: [],
+});
+function hwDecks(x0, x1, y0, y1) {
+  const src = hwCurves(),
+    key = [x0, x1, y0, y1].join();
+  if (HWDECK.src === src && HWDECK.key === key) return HWDECK.L;
+  const L = hwBands(x0, x1, y0, y1).map(({ p, h }) => {
+    // 中心線往兩側各推 h 格圍成外框
+    const A = [],
+      B = [];
+    p.forEach((q, i) => {
+      const a = p[Math.max(0, i - 1)],
+        b = p[Math.min(p.length - 1, i + 1)],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        nx = (-(b[1] - a[1]) / l) * h,
+        ny = ((b[0] - a[0]) / l) * h;
+      A.push([q[0] + nx, q[1] + ny]);
+      B.unshift([q[0] - nx, q[1] - ny]);
+    });
+    const P = A.concat(B),
+      xs = P.map((q) => q[0]),
+      ys = P.map((q) => q[1]);
+    return { P, b: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] };
+  });
+  HWDECK = { src, key, L };
+  return L;
+}
+/**
+ * 高架橋面與匝道蓋住的位置（每格切 8×8 小格）：on 每小格、near 每格含周圍一格；建圖後第一次用到時算一次
+ */
+let HWON = /** @type {{src: any, on: Uint8Array, near: Uint8Array}} */ ({
+  src: null,
+  on: new Uint8Array(0),
+  near: null,
+});
+function hwCover() {
+  const src = hwCurves();
+  if (HWON.src === src) return HWON;
+  const M = N * 8,
+    on = new Uint8Array(M * M),
+    near = new Uint8Array(N * N),
+    lim = (/** @type {number} */ v) => Math.max(0, Math.min(M - 1, Math.floor(v * 8))),
+    seg = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ h) => {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        l2 = dx * dx + dy * dy || 1;
+      for (let x = lim(Math.min(a[0], b[0]) - h); x <= lim(Math.max(a[0], b[0]) + h); x++)
+        for (let y = lim(Math.min(a[1], b[1]) - h); y <= lim(Math.max(a[1], b[1]) + h); y++) {
+          const px = (x + 0.5) / 8,
+            py = (y + 0.5) / 8,
+            t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2));
+          if (Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t) < h) on[x * M + y] = 1;
+        }
+    };
+  for (const { p, h } of hwBands(0, N - 1, 0, N - 1)) for (let i = 1; i < p.length; i++) seg(p[i - 1], p[i], h);
+  for (let x = 0; x < M; x++)
+    for (let y = 0; y < M; y++)
+      if (on[x * M + y])
+        for (let a = (x >> 3) - 1; a <= (x >> 3) + 1; a++)
+          for (let b = (y >> 3) - 1; b <= (y >> 3) + 1; b++) if (a >= 0 && b >= 0 && a < N && b < N) near[K(a, b)] = 1;
+  return (HWON = { src, on, near });
+}
+/** 這個位置（格）是不是在高架橋面或匝道底下 */
+function hwOn(x, y) {
+  const M = N * 8,
+    a = Math.floor(x * 8),
+    b = Math.floor(y * 8);
+  return a >= 0 && b >= 0 && a < M && b < M && hwCover().on[a * M + b] === 1;
+}
+/**
+ * 畫一格地面設施（號誌、標線、消防栓）：旁邊有高架時，裁掉被橋面與匝道蓋住的部分
+ * 只裁這一格附近的小範圍；整個畫面一起裁很慢
+ */
+function hwUnder(c, x, y, x0, x1, y0, y1, fn) {
+  if (x < 0 || y < 0 || x >= N || y >= N || !hwCover().near[K(x, y)]) return fn();
+  const X = (x - 1.5) * c,
+    Y = (y - 1.5) * c,
+    W = 4 * c;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(X, Y, W, W);
+  ctx.clip();
+  for (const { P, b } of hwDecks(x0, x1, y0, y1)) {
+    if (b[0] > x + 2.5 || b[1] < x - 1.5 || b[2] > y + 2.5 || b[3] < y - 1.5) continue;
+    ctx.beginPath();
+    ctx.rect(X, Y, W, W);
+    P.forEach((q, i) => (i ? ctx.lineTo(q[0] * c, q[1] * c) : ctx.moveTo(q[0] * c, q[1] * c)));
+    ctx.closePath();
+    ctx.clip('evenodd');
+  }
+  fn();
+  ctx.restore();
+}
+/** 高架橋自己的路燈：沿中央分隔帶每約 45 公尺一盞；put 畫一盞（像素座標） */
+function hwLamps(c, x0, x1, y0, y1, put) {
+  for (const r of hwRuns(x0, x1, y0, y1).runs) {
+    if (r.g === RGK.HWG) continue;
+    for (let i = 1; i < r.p.length; i++) {
+      const q = r.p[i];
+      if (Math.floor(q.s / 2.2) === Math.floor(r.p[i - 1].s / 2.2)) continue;
+      put(q.x * c, q.y * c, q.k);
+    }
+  }
+}
+/** 高速公路：沿平滑中心線一次畫成連續曲線（路面、護欄、中央分隔帶、車道線、橋墩陰影、匝道） */
+function hwPass(c, x0, x1, y0, y1) {
+  const { runs, tails } = hwRuns(x0, x1, y0, y1);
   // 沿曲線的平行線：o 為離中心線的距離（格）
   const line = (p, o, dx, dy) => {
     ctx.beginPath();
@@ -229,59 +391,35 @@ function hwPass(c, x0, x1, y0, y1) {
   ctx.lineJoin = 'round';
   for (const pass of [0, 1]) {
     const R = runs.filter((r) => (r.g !== RGK.HWG) === (pass === 1) && r.p.length > 1);
-    // 匝道：從國道外側弧線下到橫交道路
     if (c >= 5)
       for (const r of R)
-        for (let i = 1; i < r.p.length - 1; i++) {
-          const q = r.p[i];
-          if (RD[q.k] !== 7) continue;
-          const a = r.p[i - 1],
-            b = r.p[i + 1],
-            l = Math.hypot(b.x - a.x, b.y - a.y) || 1,
-            tx = (b.x - a.x) / l,
-            ty = (b.y - a.y) / l,
-            w = sty2(r.g).w;
-          if (hwEndAt(r.all, q)) continue; // 終點由 hwTails 收尾，主線直接接上平面道路
-          for (const sd of [-1, 1]) {
-            const at = (u, v) => [(q.x + tx * u - ty * v * sd) * c, (q.y + ty * u + tx * v * sd) * c],
-              side = K(Math.floor(q.x - ty * sd), Math.floor(q.y + tx * sd)),
-              sys = RD[side] === 4;
-            if (!sys && !surf(side)) continue; // 那一側沒有路可以接
-            for (const [col, lw] of /** @type {[string, number][]} */ ([
-              ['rgba(0,0,0,.35)', 0.34],
-              ['#676050', 0.26],
-            ])) {
-              ctx.strokeStyle = col;
-              ctx.lineWidth = Math.max(1, c * lw);
-              for (const f of [-1, 1]) {
-                if (hwNearEnd(r.all, q, f)) continue; // 這一側馬上就到終點，沒有主線可以匯入
-                // 一般交流道：沿國道外側平行接到橫交道路；系統交流道：彎進另一條高速公路
-                const L = sys
-                  ? [at(2.6 * f, w * 0.34), at(1 * f, w * 0.5), at(0.12 * f, 0.7), at(0.12 * f, 1.3)]
-                  : [at(2.9 * f, w * 0.34), at(1.8 * f, w * 0.5), at(1.3 * f, 0.92), at(0, 0.92)];
-                ctx.beginPath();
-                ctx.moveTo(L[0][0], L[0][1]);
-                ctx.bezierCurveTo(L[1][0], L[1][1], L[2][0], L[2][1], L[3][0], L[3][1]);
-                ctx.stroke();
-              }
-            }
+        for (const L of hwRamps(r))
+          for (const [col, lw] of /** @type {[string, number][]} */ ([
+            ['rgba(0,0,0,.35)', 0.34],
+            ['#676050', 0.26],
+          ])) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = Math.max(1, c * lw);
+            ctx.beginPath();
+            ctx.moveTo(L[0][0] * c, L[0][1] * c);
+            ctx.bezierCurveTo(L[1][0] * c, L[1][1] * c, L[2][0] * c, L[2][1] * c, L[3][0] * c, L[3][1] * c);
+            ctx.stroke();
           }
-        }
     if (pass && c >= 6)
       for (const r of R) {
         ctx.strokeStyle = 'rgba(0,0,0,.35)';
-        ctx.lineWidth = c * sty2(r.g).w;
+        ctx.lineWidth = c * hwSty(r.g).w;
         line(r.p, 0, c * 0.14, c * 0.16);
       }
     for (const r of R) {
-      ctx.strokeStyle = sty2(r.g).col;
-      ctx.lineWidth = Math.max(1.6, c * sty2(r.g).w);
+      ctx.strokeStyle = hwSty(r.g).col;
+      ctx.lineWidth = Math.max(1.6, c * hwSty(r.g).w);
       line(r.p, 0, 0, 0);
     }
-    if (pass) hwTails(tails, c, sty2);
+    if (pass) hwTails(tails, c);
     if (c < 10) continue;
     for (const r of R) {
-      const w = sty2(r.g).w;
+      const w = hwSty(r.g).w;
       // 護欄（高架為混凝土護欄、平面為綠籬）
       ctx.strokeStyle = pass ? 'rgba(214,210,196,.6)' : 'rgba(140,170,110,.6)';
       ctx.lineWidth = Math.max(1, c * 0.03);

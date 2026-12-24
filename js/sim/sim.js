@@ -413,7 +413,7 @@ function stepUnit(u, dt) {
         const d2 = S.duties.find((x) => x.id === u.duty);
         if (d2) {
           u.st = 'duty';
-          d2.run = d2.dur;
+          d2.run = dutyTime(d2, u).t;
         } else {
           u.duty = null;
           home(u);
@@ -461,7 +461,7 @@ function stepUnit(u, dt) {
       const d2 = S.duties.find((x) => x.id === u.duty);
       if (d2) {
         u.st = 'duty';
-        d2.run = d2.dur;
+        d2.run = dutyTime(d2, u).t;
       } else {
         u.duty = null;
         home(u);

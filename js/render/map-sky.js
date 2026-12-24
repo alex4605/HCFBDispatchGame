@@ -97,7 +97,8 @@ function skyLit() {
       if (TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 海底隧道沒有路燈；地標與機場的燈另外畫
       if (RD[k]) {
         const big = RD[k] >= 4;
-        if (hsh(k, 50) > (city ? 0.3 : 0.82)) {
+        // 高架橋底下的路燈照不到橋面；橋上的路燈在最後沿橋面畫
+        if (hsh(k, 50) > (city ? 0.3 : 0.82) && !hwOn(x + 0.5, y + 0.5)) {
           const r = P * (big ? 1.15 : 0.85);
           skyPut(gr, lamp, px + P / 2, py + P / 2, r);
           gr.fillStyle = 'rgba(255,226,180,.75)';
@@ -116,10 +117,17 @@ function skyLit() {
         if (hsh(k, i + 60) < 0.42) continue;
         gh.fillStyle =
           'rgba(' + HC[t ? 2 : (hsh(k, i + 70) * 3) | 0] + ',' + (0.35 + 0.5 * hsh(k, i + 76)).toFixed(2) + ')';
-        const w = 0.8 + 0.7 * hsh(k, i + 80);
-        gh.fillRect(px + 1 + (P - 3) * hsh(k, i + 64), py + 1 + (P - 3) * hsh(k, i + 68), w, w);
+        const w = 0.8 + 0.7 * hsh(k, i + 80),
+          wx = px + 1 + (P - 3) * hsh(k, i + 64),
+          wy = py + 1 + (P - 3) * hsh(k, i + 68);
+        if (!hwOn((wx + w / 2) / P, (wy + w / 2) / P)) gh.fillRect(wx, wy, w, w);
       }
     }
+  hwLamps(P, 0, N - 1, 0, N - 1, (/** @type {number} */ x, /** @type {number} */ y) => {
+    skyPut(gr, lamp, x, y, P);
+    gr.fillStyle = 'rgba(255,226,180,.75)';
+    gr.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+  });
   siteLampsFar(gr, P);
   return (SKY_LIT = { road, home, wet });
 }

@@ -39,6 +39,8 @@ type CellType = 'stair' | 'hall' | 'room';
 
 /** 車輛改裝後能力統計 */
 interface VehicleStats {
+  /** 各項器材縮短公務時間的比例（js/data/duty-gear.js） */
+  dutyGear?: Record<string, number>;
   speedMult?: number;
   handoverMult?: number;
   ticLv?: number;

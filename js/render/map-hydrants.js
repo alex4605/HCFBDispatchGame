@@ -141,7 +141,7 @@ function mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1) {
       continue;
     }
     // 不在道路上（訓練中心、場站內）時 mapHydGeom 回傳格中央
-    mapHydDrawAt(ctx, mapHydGeom(x, y, c, used.has(K(x, y))), x * c, y * c);
+    hwUnder(c, x, y, x0, x1, y0, y1, () => mapHydDrawAt(ctx, mapHydGeom(x, y, c, used.has(K(x, y))), x * c, y * c));
   }
   ctx.restore();
 }
