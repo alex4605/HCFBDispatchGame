@@ -119,31 +119,34 @@ function mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1) {
         used.add(K(at[0], at[1]));
       }
   ctx.save();
-  for (const h of S.hyd) {
-    const x = h[0],
-      y = h[1];
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
-    if (!detail) {
-      const ty = mapHydType(x, y),
-        cx = (x + 0.5) * c,
-        cy = (y + 0.5) * c;
-      const r = Math.max(1.2, m * 0.11);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, TAU);
-      if (ty === 'a') {
-        ctx.fillStyle = C.hyd;
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = C.hyd;
-        ctx.lineWidth = Math.max(1, r * 0.55);
-        ctx.stroke();
-      }
-      continue;
+  if (!detail) mapHydDots(ctx, c, m, x0, x1, y0, y1);
+  else
+    for (const [x, y] of S.hyd) {
+      if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
+      // 不在道路上（訓練中心、場站內）時 mapHydGeom 回傳格中央
+      hwUnder(c, x, y, x0, x1, y0, y1, () => mapHydDrawAt(ctx, mapHydGeom(x, y, c, used.has(K(x, y))), x * c, y * c));
     }
-    // 不在道路上（訓練中心、場站內）時 mapHydGeom 回傳格中央
-    hwUnder(c, x, y, x0, x1, y0, y1, () => mapHydDrawAt(ctx, mapHydGeom(x, y, c, used.has(K(x, y))), x * c, y * c));
-  }
   ctx.restore();
+}
+/** 遠景的小圓點：地上式實心、地下式空心；同一種併成一條路徑，一次上色 */
+function mapHydDots(ctx, c, m, x0, x1, y0, y1) {
+  const r = Math.max(1.2, m * 0.11);
+  for (const solid of [true, false]) {
+    ctx.beginPath();
+    for (const [x, y] of S.hyd) {
+      if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || (mapHydType(x, y) === 'a') !== solid) continue;
+      ctx.moveTo((x + 0.5) * c + r, (y + 0.5) * c);
+      ctx.arc((x + 0.5) * c, (y + 0.5) * c, r, 0, TAU);
+    }
+    if (solid) {
+      ctx.fillStyle = C.hyd;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = C.hyd;
+      ctx.lineWidth = Math.max(1, r * 0.55);
+      ctx.stroke();
+    }
+  }
 }
 // 路緣禁停標線：沿路緣前後各 5 公尺
 function mapHydCurbLine(ctx, px, py, cb, ppm, col) {

@@ -106,15 +106,28 @@ export const SAY_TALK: readonly SayRule[] = [
   [/難得今天濕度|風乾了/, null, 'dry'],
 ];
 
+/** 每段文字碰到哪幾條規則：文字比對較花時間，同一句只比對一次，之後只看時刻與天氣 */
+const HITS = new WeakMap<readonly SayRule[], Map<string, readonly SayRule[]>>();
+function rulesFor(rules: readonly SayRule[], s: string): readonly SayRule[] {
+  let m = HITS.get(rules);
+  if (!m) HITS.set(rules, (m = new Map()));
+  let hit = m.get(s);
+  if (!hit) {
+    if (m.size > 4000) m.clear(); // 帶地址、車號的句子會一直有新的，不無限累積
+    hit = rules.filter((r) => r[0].test(s));
+    m.set(s, hit);
+  }
+  return hit;
+}
+
 /** 這段文字此刻說得通嗎；多句對話把每一句都檢查 */
 export function sayFits(rules: readonly SayRule[], text: string | readonly string[], now: SayNow): boolean {
   const s = typeof text === 'string' ? text : text.join('\n');
-  for (const [re, hrs, wx] of rules) {
-    if (!re.test(s)) continue;
-    if (hrs && !hourIn(now.h, hrs[0], hrs[1])) return false;
-    if (wx === 'dry' ? now.rain : wx === 'wind' ? !now.wind : wx === 'rain' ? !now.rain : false) return false;
-  }
-  return true;
+  return rulesFor(rules, s).every(
+    ([, hrs, wx]) =>
+      (!hrs || hourIn(now.h, hrs[0], hrs[1])) &&
+      !(wx === 'dry' ? now.rain : wx === 'wind' ? !now.wind : wx === 'rain' ? !now.rain : false),
+  );
 }
 
 /** 只留此刻說得通的；全部都說不通時原樣交回（總得有話可說） */
