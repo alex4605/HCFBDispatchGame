@@ -72,6 +72,7 @@
   "js/sim/water-map.js",
   "js/sim/water-ramp.js",
   "js/sim/water-multi.js",
+  "js/sim/water-preview.js",
   "js/sim/dispatch-presets.js",
   "js/sim/water-tender.js",
   "js/sim/economy.js",

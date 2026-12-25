@@ -147,13 +147,21 @@ function wmLinePx(inc, l) {
         s = (q[0] - c[0]) * Math.cos(h) + (q[1] - c[1]) * Math.sin(h) < 0 ? -0.15 : 0.15;
       return [c[0] + Math.cos(h) * s, c[1] + Math.sin(h) * s];
     },
-    [a0, b0] = [p[1], p[n0 - 2]];
+    a0 = p[1],
+    b0 = p[n0 - 2];
+  // 自動接的線一路拉到火場門口，會超過停在前面的攻擊車：畫到攻擊車就好，不要拉過頭再折回來
+  if (end && l.to.t === 'fire') {
+    const c = wmpAt(inc, end),
+      d = p.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])),
+      j = d.indexOf(Math.min(...d));
+    if (j >= 1) p.length = j + 1;
+  }
   if (from && n0 > 1) p[0] = near(p[0], a0);
   if (end && n0 > 1 && l.to.t === 'car') p[p.length - 1] = near(p[p.length - 1], b0);
   // 車就停在栓旁：直接從出水口拉到車上
   const at = wmpInlet(l) && n0 === 1 ? [] : wmBendLine(p);
   if (from) at.unshift(hook(from, a0 || at[0]));
-  if (end) at.push(at.length ? hook(end, b0 || at.at(-1)) : wmAt(inc, end));
+  if (end) at.push(at.length ? hook(end, l.to.t === 'car' && b0 ? b0 : at.at(-1)) : wmAt(inc, end));
   const o = at.map((q) => [wmX(q[0]), wmY(q[1])]);
   if (l.from.t !== 'hyd') return o;
   const { G, bx, by } = wmHydGeo(l.cells[0], true),

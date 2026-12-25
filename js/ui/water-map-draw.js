@@ -131,13 +131,15 @@ function wmDraw(g, w, h, inc) {
     const { cv, box, c: hc } = WMV.hi;
     g.drawImage(cv, wmX(box[0] - 0.5), wmY(box[1] - 0.5), (cv.width / hc) * c, (cv.height / hc) * c);
   }
-  for (const [x, y] of wmpSmoke(inc)) {
+  const smoke = wmpSmoke(inc);
+  for (const [x, y] of smoke) {
     g.fillStyle = 'rgba(90,86,82,.55)';
     g.beginPath();
     g.arc(wmX(x), wmY(y), c * 0.62, 0, TAU);
     g.fill();
   }
   wmFireDraw(g, inc, c);
+  if (smoke.length) wmLabel(g, '濃煙區：供水車停不住', wmX(smoke[2][0]), wmY(smoke[2][1]), '#d8d2c6');
   for (const h2 of S.hyd)
     if (h2[0] >= x0 && h2[1] >= y0 && h2[0] <= WMU.box[2] && h2[1] <= WMU.box[3]) wmHydDraw(g, inc, h2, c);
   wspCands(inc).forEach((s, i) => {
@@ -225,7 +227,7 @@ function wmCarsDraw(g, inc, W, c) {
     g.strokeStyle = '#0c1a26';
     g.lineWidth = 1.5;
     g.beginPath();
-    g.arc(o[0], o[1], 5, 0, TAU);
+    g.arc(o[0], o[1], WMU.touch ? 8 : 5, 0, TAU);
     g.fill();
     g.stroke();
   }
@@ -233,7 +235,8 @@ function wmCarsDraw(g, inc, W, c) {
 /** 出水口在畫面上的位置（車子右下方） */
 function wmOutlet(inc, u) {
   const p = wmAt(inc, u);
-  return [wmX(p[0]) + Math.max(12, WMV.c * 0.2), wmY(p[1]) + Math.max(9, WMV.c * 0.14)];
+  const k = WMU.touch ? 1.5 : 1;
+  return [wmX(p[0]) + Math.max(12 * k, WMV.c * 0.2), wmY(p[1]) + Math.max(9 * k, WMV.c * 0.14)];
 }
 /** 車頭方向：擺過的車沿著路，轉角上順著曲線 */
 function wmHeading(inc, W, u) {

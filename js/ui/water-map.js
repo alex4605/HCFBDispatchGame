@@ -22,6 +22,12 @@ const WMU = {
   more: false,
   press: false,
   shore: false,
+  /** 用手指操作 */
+  touch: false,
+  /** 剛按下執行、還在等水到 */
+  busy: false,
+  /** 執行前的說明，圖上有變才重算 */
+  prev: { key: '', t: 0, v: { t: '', bad: false } },
   w: 0,
 };
 const wmInc = () => findInc(WMU.id);
@@ -33,6 +39,8 @@ function wmOpen(inc) {
   wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
   Object.assign(WMU, { side: '', sideT: 0, press: false, w: 0, cross: [], chips: [] });
+  Object.assign(WMU, { busy: false, touch: matchMedia('(pointer: coarse)').matches });
+  WMU.prev.key = '';
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
     '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><span class="tspd"><b class="hold">時間 1:2　規劃中</b></span><button data-wm="close">關閉</button></div>' +
@@ -128,6 +136,7 @@ function wmTray(inc) {
     edited = wmpEdited(W),
     mine = W.on && W.by === 'player',
     why = gap,
+    pre = edited && !why ? wmPrev(inc) : null,
     say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
     n65 = Math.max(0, left(st[65]));
   const html =
@@ -150,21 +159,40 @@ function wmTray(inc) {
       : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
     '</span><span class="wmsp"></span>' +
     (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
-    (mine || (edited && W.lines.length) ? '<button data-wm="clear">全部收起</button>' : '') +
-    (wspOf(inc).auto && !edited ? '' : '<button data-wm="auto">' + (mine ? '交回自動' : '取消改動') + '</button>') +
+    (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
+    (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
+    (wspOf(inc).auto && !edited
+      ? ''
+      : '<button data-wm="auto">' + (mine || !edited ? '交回自動' : '取消改動') + '</button>') +
     (edited
       ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
       : '') +
     '</div>';
   if (html !== WMU.html) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
+  // 水到了就不要再寫「開始鋪設」
+  if (WMU.busy && wmAtkState(inc).lv !== 2) {
+    WMU.busy = false;
+    WMU.note = '';
+  }
   $('wmNote').textContent =
     WMU.note ||
     (W.lines.length && gap
       ? '還沒接到攻擊車：把紅點拖到下一台車或攻擊車上，或從車旁的藍點往火場拉。'
-      : W.lines.length
-        ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
-        : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
+      : edited
+        ? '圖上改過了，現場還是照原來的樣子。按「執行改動」才會真的換。'
+        : W.lines.length
+          ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
+          : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
+}
+/** 執行前的說明：圖上或供水狀態有變，或過了一秒才重算 @param {Incident} inc */
+function wmPrev(inc) {
+  const W = wmpOf(inc),
+    P = WMU.prev,
+    key = JSON.stringify([inc.id, W.lines, W.cars, W.ports, inc.hooked]),
+    now = performance.now();
+  if (key !== P.key || now - P.t > 1000) WMU.prev = { key, t: now, v: wmpPreviewSay(inc) };
+  return WMU.prev.v;
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
@@ -192,8 +220,15 @@ function wmPick(inc, px, py) {
   const end = W.lines.find((l) => !l.to && near(...wmLinePx(inc, l).at(-1), r));
   if (end) return { line: end, old: true };
   const us = wmpUnits(inc),
-    out = us.find((u) => near(...wmOutlet(inc, u), 11));
-  if (out) return { from: { t: 'car', id: out.id }, at: wmpAt(inc, out) };
+    dist = (q) => Math.hypot(px - q[0], py - q[1]),
+    out = us.slice().sort((a, b) => dist(wmOutlet(inc, a)) - dist(wmOutlet(inc, b)))[0],
+    od = out ? dist(wmOutlet(inc, out)) : Infinity;
+  // 手指比滑鼠粗：藍點附近、離藍點比離車身近就算拉水帶
+  if (
+    od <= 11 ||
+    (WMU.touch && od <= 24 && us.every((u) => od < dist(wmAt(inc, u).map((v, i) => (i ? wmY(v) : wmX(v))))))
+  )
+    return { from: { t: 'car', id: out.id }, at: wmpAt(inc, out) };
   const rp = WMU.cross.find((o) => o.have && o.pts.some((v) => near(wmX(v[0]), wmY(v[1]), r)));
   if (rp) return { ramp: W.ramps.find((v) => wmpSameC(v, rp.at)) };
   const port = W.ports.find((p) => near(wmPortAt(p)[0], wmPortAt(p)[1], r));
@@ -399,8 +434,8 @@ function wmTarget(inc, l, p) {
         (v) => dist(wmAt(inc, v)) < 0.55 && Math.abs(wmpAt(inc, v)[0] - e[0]) + Math.abs(wmpAt(inc, v)[1] - e[1]) < 1.6,
       );
   const fire = Math.abs(e[0] - inc.x) + Math.abs(e[1] - inc.y) <= 1 || (e[0] === inc.ax && e[1] === inc.ay);
-  // 停在火場的攻擊車：接上它就是接到火場
-  if (u) return { t: fire && wmAtk(inc).includes(u) ? 'fire' : 'car', id: u.id };
+  // 沒有被擺到供水線上的車就是攻擊車，停得離火場遠一點也算：接上它就是接到火場
+  if (u) return { t: wmAtk(inc).includes(u) ? 'fire' : 'car', id: u.id };
   return fire ? { t: 'fire' } : null;
 }
 /** 點一下水帶收起來；點到黃框就鋪一組護橋 */
@@ -451,7 +486,10 @@ const WM_BTN = {
     if (inc.wmp.by !== 'player') wmpUnmirror(inc, true);
     WMU.note = '恢復自動接水。';
   },
-  run: (inc) => (WMU.note = wmpRun(inc) || '開始鋪設。'),
+  run: (inc) => {
+    WMU.note = wmpRun(inc) || '開始鋪設。';
+    WMU.busy = true;
+  },
 };
 $('wmap').addEventListener('click', (e) => {
   const b = evEl(e).closest('[data-wm]'),

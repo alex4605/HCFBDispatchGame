@@ -104,7 +104,7 @@ function wspCardHTML(inc, use, cap, tac) {
     link(segLv) +
     node(
       '攻擊',
-      atkN ? roles.atk[0].cs + (atkN > 1 ? ' 等 ' + atkN + ' 台' : '') : '—',
+      atkN ? ((inMap && wmAtk(inc)[0]) || roles.atk[0]).cs + (atkN > 1 ? ' 等 ' + atkN + ' 台' : '') : '—',
       '',
       roles.atk.map((u) => u.cs).join('、'),
     ) +
@@ -247,13 +247,16 @@ function wspCardHTML(inc, use, cap, tac) {
   det += tech;
   // 摘要列：狀態燈＋一句話＋進水／用水量條（一眼看出夠不夠）
   const open = lv > 0 || !!s.flt || !!ev;
-  const stTxt = down ? '斷水' : ev ? '異常' : lv >= 2 ? '不足' : lv ? '吃緊' : '正常',
+  // 還沒接好水：預估夠用也不能亮綠燈
+  const wait = !inc.hooked && lv < 2,
+    slv = wait ? 1 : lv;
+  const stTxt = wait ? '還沒到' : down ? '斷水' : ev ? '異常' : lv >= 2 ? '不足' : lv ? '吃緊' : '正常',
     ratio = use > 0 ? Math.min(1, inQ / use) : inQ > 0 ? 1 : 0,
     head =
       '<span class="wdot" style="background:' +
-      wspCol(lv) +
+      wspCol(slv) +
       '"></span><b style="color:' +
-      wspCol(lv) +
+      wspCol(slv) +
       '">供水' +
       stTxt +
       '</b><span class="sub">' +

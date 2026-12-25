@@ -25,6 +25,7 @@
 .wmli>span{flex:1}
 .wmli button{padding:4px 8px}
 .wmsp{flex:1}
+.wmpre.bad{color:var(--amb)}
 .roebox.bbox{width:min(640px,96vw)}
 .bsec{display:flex;flex-direction:column}
 .bsec .roet{justify-content:flex-start}
@@ -244,7 +245,9 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
  #roe,#borrow,#wmap,#helpModal,#tacRep{padding:6px;align-items:flex-end}
  .wmhd{flex-wrap:wrap}
  .wmbody{flex-direction:column}
- #wmSide{flex:0 1 34%}
+ #wmSide{flex:0 1 44%}
+ .wmtool .sub,.wmhose .sub{display:none}
+ .wmtool{padding:4px 8px}
  #wmSide .wbt button{flex:1 1 auto;min-height:36px}
  .roebox,.hlpbox,#tacRep .rbox{width:100%;max-height:90dvh;border-radius:14px 14px 10px 10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
  .roehd button,.hlpbox button,#tacRep .rbox button{min-height:38px;padding:6px 12px;font-size:12.5px}
@@ -343,7 +346,8 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 #toastStack.is-tac .toast{pointer-events:none}
 /* 水源部署圖開著時，提示不蓋住地圖與器材盤 */
 body:has(#wmap.open) #toastStack{left:auto!important;right:28px!important;bottom:110px!important;width:300px}
-@media(max-width:900px){body:has(#wmap.open) #toastStack{left:10px!important;right:10px!important;top:8px;bottom:auto!important;width:auto}}
+@media(max-width:900px){body:has(#wmap.open) #toastStack{left:10px!important;right:10px!important;top:calc(6vh + 80px);bottom:auto!important;width:auto;padding-right:52px}
+ body:has(#wmap.open) #toastStack .toast{pointer-events:none;font-size:12px;padding:6px 10px;max-height:58px;overflow:hidden}}
 .toast.ok{border-color:var(--grn-line)}
 .toast.warn{border-color:var(--amb-line)}
 .toast.err{border-color:var(--red-line)}

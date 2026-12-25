@@ -70,8 +70,10 @@ function wmSidePanel(inc) {
 function wmSideClick(e, inc) {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmop]')),
     fold = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-wmfold]'));
-  if (b) WMU.note = wmOp(inc, b.dataset.wmop);
-  else if (fold) {
+  if (b) {
+    WMU.note = wmOp(inc, b.dataset.wmop);
+    WMU.busy = /開始鋪設。$/.test(WMU.note) && !wmpEdited(wmpOf(inc));
+  } else if (fold) {
     // 開合記在 WMU，重寫內容後才不會自己收起來
     e.preventDefault();
     WMU[fold.dataset.wmfold] = !WMU[fold.dataset.wmfold];
@@ -88,7 +90,7 @@ function wmOp(inc, v) {
   }
   if (v[0] === 'i') return wmInletTap(inc, W.lines[+v.slice(1)]);
   if (v === 'd' && ((W.on && W.by === 'player') || wmpEdited(W))) return wmpAddSrc(inc);
-  return wspClick(inc, v) || '供水鏈已調整。';
+  return wspClick(inc, v) || (v === 'd' ? '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。' : '供水鏈已調整。');
 }
 $('wmap').addEventListener('pointerdown', (e) => {
   if (evEl(e).closest('#wmSide')) WMU.press = true;
