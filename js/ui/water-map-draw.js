@@ -21,7 +21,14 @@ function wmBake() {
   ctxSwap(b);
   try {
     b.translate(-x0 * c, -y0 * c);
-    drawTerrain(c, Math.max(0, x0 - 1), Math.min(N - 1, x1 + 1), Math.max(0, y0 - 1), Math.min(N - 1, y1 + 1));
+    const R = /** @type {const} */ ([
+      Math.max(0, x0 - 1),
+      Math.min(N - 1, x1 + 1),
+      Math.max(0, y0 - 1),
+      Math.min(N - 1, y1 + 1),
+    ]);
+    drawTerrain(c, ...R);
+    gridLines(c, ...R); // 道路在這一層
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) wmAlleyDraw(b, x, y, c);
   } finally {
     ctxSwap(old);

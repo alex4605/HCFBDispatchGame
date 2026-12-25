@@ -55,7 +55,8 @@ function wmFrame() {
 function wmTray(inc) {
   const st = wmpStock(inc),
     W = wmpOf(inc),
-    left = (a) => a[0] - a[1];
+    left = (a) => a[0] - a[1],
+    gap = wmpWalk(inc).gap;
   const html =
     '<div class="wmrow">' +
     wmpUnits(inc)
@@ -92,10 +93,12 @@ function wmTray(inc) {
         left(st.ldh) +
         ' 條</button>'
       : '') +
-    '<span class="wmsp"></span><button data-wm="clear">全部收起</button>' +
+    '<span class="wmsp"></span>' +
+    (gap ? '<span class="sub wmgap">' + gap + '</span>' : '') +
+    '<button data-wm="clear">全部收起</button>' +
     (wspOf(inc).auto ? '' : '<button data-wm="auto">交回水源組長</button>') +
     '<button data-wm="run" class="on"' +
-    (wmpChain(inc) ? '' : ' disabled') +
+    (gap ? ' disabled title="' + gap + '"' : '') +
     '>執行</button></div>';
   if (html !== WMU.html) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
@@ -223,8 +226,12 @@ function wmUp() {
   if (D.line) {
     if (!D.old && D.line.cells.length + 0 > 0) W.lines = W.lines.filter((l) => !wmSameStart(l, D.line)).concat(D.line);
     wmLand(inc, D.line, p);
-  } else if (D.car) WMU.note = wmpPutCar(inc, findUnit(D.car), p[0], p[1]);
-  else if (D.tool) WMU.note = D.tool === 'ramp' ? wmpPutRamp(inc, p[0], p[1]) : wmpPutPort(inc, p[0], p[1]);
+  } else if (D.car) {
+    const u = findUnit(D.car);
+    WMU.note = wmpPutCar(inc, u, p[0], p[1]);
+    if (!WMU.note && wmpHydHook(inc, u, /** @type {'65'|'ldh'} */ (WMU.hose)))
+      WMU.note = u.cs + ' 接上消防栓了，再從車旁的藍點往火場拉水帶。';
+  } else if (D.tool) WMU.note = D.tool === 'ramp' ? wmpPutRamp(inc, p[0], p[1]) : wmpPutPort(inc, p[0], p[1]);
 }
 /** 同一個出水口只接一條線，重拉就換新的 */
 const wmSameStart = (a, b) =>

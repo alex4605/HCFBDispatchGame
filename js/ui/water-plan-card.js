@@ -201,7 +201,10 @@ function wspCardHTML(inc, use, cap, tac) {
   btn.push('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>');
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind))) btn.push('<button ' + da + '="u">請求自來水公司加壓</button>');
   if (!w.auto) btn.push('<button ' + da + '="a">交回自動</button>');
-  btn.unshift(wmBtnHTML(inc));
+  // 需要中繼時，拉水帶是這一案的重點：入口放在卡片外面，不必先展開
+  const map = wmBtnHTML(inc),
+    out = map && ch.relayN > 0;
+  if (map && !out) btn.unshift(map);
   if (btn.length) det += '<div class="wbt">' + btn.join('') + '</div>';
   det += tech;
   // 摘要列：狀態燈＋一句話＋進水／用水量條（一眼看出夠不夠）
@@ -231,5 +234,14 @@ function wspCardHTML(inc, use, cap, tac) {
       ' / ' +
       wspLpm(use) +
       ' L/min</span>';
-  return '<details class="wsc"' + (open ? ' open' : '') + '><summary>' + head + '</summary>' + det + '</details>';
+  return (
+    (out ? '<div class="wsmap">' + map + '</div>' : '') +
+    '<details class="wsc"' +
+    (open ? ' open' : '') +
+    '><summary>' +
+    head +
+    '</summary>' +
+    det +
+    '</details>'
+  );
 }

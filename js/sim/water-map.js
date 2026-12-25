@@ -147,6 +147,19 @@ function wmpFollow(W, id) {
     at = (p) => p[0] === c[0] && p[1] === c[1];
   W.lines = W.lines.filter((l) => !(l.from.t === 'car' && l.from.id === id && !at(l.cells[0])));
   for (const l of W.lines) if (l.to && l.to.t === 'car' && l.to.id === id && !at(l.cells.at(-1))) l.to = null;
+  // 直接接在消防栓旁的短水帶跟著收走，不要留一小截佔用水帶
+  W.lines = W.lines.filter((l) => l.to || l.from.t !== 'hyd' || l.cells.length > 1);
+}
+/** 車停在消防栓旁就直接接上，不必再拉一條看不到的短水帶。有接上回傳 true @param {Incident} inc @param {Unit} u @param {'65'|'ldh'} hose */
+function wmpHydHook(inc, u, hose) {
+  const W = wmpOf(inc),
+    c = /** @type {[number, number]} */ (wmpCellOf(W.cars[u.id])),
+    at = (p) => p[0] === c[0] && p[1] === c[1];
+  if (!S.hyd.some(at) || !wmpReach(inc, hose)) return false;
+  if (W.lines.some((l) => (l.from.t === 'hyd' && at(l.cells[0])) || (l.to && l.to.t === 'car' && l.to.id === u.id)))
+    return false;
+  W.lines.push({ from: { t: 'hyd' }, to: { t: 'car', id: u.id }, cells: [c], off: [[0.32, 0.32]], hose });
+  return true;
 }
 /** 把抽水幫浦放到岸邊；要有帶幫浦的車停在附近 @param {Incident} inc @param {number} x @param {number} y */
 function wmpPutPort(inc, x, y) {
@@ -198,34 +211,45 @@ function wmpCross(a, b, c, d) {
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) <= 0;
 }
 
+/** 從水源一路接到火場的供水鏈；接不到回傳 null @param {Incident} inc */
+const wmpChain = (inc) => wmpWalk(inc).c;
 /**
- * 從水源一路接到火場的供水鏈；接不到回傳 null
+ * 從每個水源往火場走：接得通回傳供水鏈 c；接不通時 gap 說明斷在哪裡
  * @param {Incident} inc
- * @returns {{ ids: number[], seg: number, hose: '65'|'ldh', kind: string, at: [number, number], nm: string, q: number, port: boolean } | null}
+ * @returns {{ c: { ids: number[], seg: number, hose: '65'|'ldh', kind: string, at: [number, number], nm: string, q: number, port: boolean } | null, gap: string }}
  */
-function wmpChain(inc) {
+function wmpWalk(inc) {
   const W = wmpOf(inc);
+  let gap = '還沒接水源：把車停到消防栓旁，或從消防栓拉水帶',
+    far = -1;
   for (const s of wmpStarts(inc, W)) {
     const ids = [],
       seen = new Set();
     let l = s.line,
       seg = s.line && s.line.from.t === 'hyd' ? wmpLen(l) * 2.2 : 0, // 消防栓自己的壓力只送得了一小段
-      car = s.car;
+      car = s.car,
+      hose = s.hose;
     while (l || car) {
       if (l) {
         if (l.from.t !== 'hyd') seg = Math.max(seg, wmpLen(l));
         if (!l.to) break;
-        if (l.to.t === 'fire') return { ...s.src, ids, seg: Math.max(10, seg), hose: s.hose };
+        if (l.to.t === 'fire') return { c: { ...s.src, ids, seg: Math.max(10, seg), hose }, gap: '' };
         car = l.to.id;
       }
       if (seen.has(car)) break;
       seen.add(car);
       ids.push(car);
       l = W.lines.find((v) => v.from.t === 'car' && v.from.id === car);
+      // 車就停在消防栓旁：水帶種類看它往下拉的那一條
+      if (l && ids.length === 1 && s.line && s.line.cells.length === 1) hose = l.hose;
       car = 0;
     }
+    if (ids.length <= far) continue;
+    far = ids.length;
+    const u = !l && findUnit(ids.at(-1));
+    gap = l && !l.to ? '有一條水帶還沒接到車或火場' : u ? u.cs + ' 還沒往下接到火場' : '水帶繞回同一台車了';
   }
-  return null;
+  return { c: null, gap };
 }
 /** 每個可能的起點：接在消防栓或抽水幫浦上的水帶、停在岸邊用硬管吸水的車 @param {Incident} inc @param {WaterMap} W */
 function wmpStarts(inc, W) {
@@ -264,8 +288,8 @@ function wmpStarts(inc, W) {
 /** 照圖執行：車開過去、水帶鋪開、重新接水 @param {Incident} inc */
 function wmpRun(inc) {
   const W = wmpOf(inc),
-    c = wmpChain(inc);
-  if (!c) return '水帶還沒有從水源接到火場';
+    { c, gap } = wmpWalk(inc);
+  if (!c) return gap;
   const w = wspOf(inc),
     ch = w.chains[0];
   wspAlts(inc);

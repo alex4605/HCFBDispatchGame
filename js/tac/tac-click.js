@@ -363,7 +363,11 @@ document.addEventListener('keydown', (e) => {
         inc.hist.exitArmAt = 0;
         msg = '已留在總指揮總覽（若要離開歷史性案件，請雙擊右上「返回指揮中心」）';
       }
-    } else tacClose();
+    } else if (inc.train) {
+      // 訓練離開就中止：Esc 只提醒，不直接放棄
+      msg = '訓練還在進行。要離開請按右上「返回指揮中心」';
+    } else if (S.side === 'quick') quickExit();
+    else tacClose();
   } else if (k === 'tab' || k === '`') {
     e.preventDefault();
     if (k === 'tab' && !e.shiftKey && inc.hist) {
