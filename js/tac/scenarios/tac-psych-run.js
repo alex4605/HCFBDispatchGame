@@ -43,7 +43,8 @@ function tacPsychTaskDeesc(inc, B, q, dt) {
     (hostileNear ? 0.62 : 1) *
     (polEscNear ? 0.58 : 1) *
     (tacPsychAlone(B, q) ? PSY_ALONE : 1) *
-    (P.health ? 1.12 : 1);
+    (P.health ? 1.12 : 1) *
+    (P.crowd && P.crowd.know ? TAC_CROWD_KNOWN : 1);
   q.wk = (q.wk || 0) + dt * eff;
   P.emo = Math.max(
     12,

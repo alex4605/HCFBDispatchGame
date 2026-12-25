@@ -281,6 +281,7 @@ function tacPsychSideHTML(inc, B) {
         (isSel('pol', p.id) ? 'on' : '') +
         '" style="padding:2px 6px;font-size:11px">🧭 引導</button></div>';
     }
+    h += tacCrowdHTML(B);
     if (P.health) {
       const cm = tacPsychCollabMeta(P.health);
       const hl = P.health.f < 0 ? '門外待命' : tacNm(B, P.health.f, P.health.c);

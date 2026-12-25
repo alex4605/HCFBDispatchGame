@@ -481,7 +481,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             if (x.triT) {
               tacTriDrawTag(g, x, r[0] + r[2] / 2, r[1] + r[3] - 11);
             } else {
-              const lb = '受困 ' + x.vic + (x.bedv ? '（臥床 ' + x.bedv + '）' : '');
+              const lb = '受困 ' + x.vic + (x.bedv ? '（臥床 ' + x.bedv + '）' : x.why && !x.comp ? '（' + TAC_WHY[x.why] + '）' : ''); // prettier-ignore
               const ck = tacCardK();
               g.font = '600 ' + 10 * ck + 'px ' + FONT;
               const tw = g.measureText(lb).width + 8 * ck,

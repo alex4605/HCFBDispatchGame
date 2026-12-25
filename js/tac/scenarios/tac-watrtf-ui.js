@@ -70,7 +70,9 @@ function tacWatRtfHints(inc, B, add) {
             ? '警戒區有待救傷患，可對消防組下達「編成 RTF」由警戒護進入，或待快打警力控場後接手。'
             : '暖區有待救傷患，可對消防組下達「編成 RTF」由警方武裝護衛進入急救後送。',
         );
-    } else if (B.cells.some((x) => x.vic > 0))
+    } else if (!B.rtf.bcT && B.rtf.civs.some((c) => c.state === 'hiding'))
+      add(2, '還有民眾躲在房間裡，可以在右欄「全棟廣播」請他們先出來，其他人等警方清到門口。');
+    if (B.rtf.cleared && B.cells.some((x) => x.vic > 0))
       add(
         2,
         B.rtf.mode === 'fist'
@@ -277,18 +279,7 @@ function tacWatRtfHTML(inc, B) {
     if (nAid) actBits.push('急救搬運 ' + nAid);
     if (actBits.length)
       h += '<div class="sub" style="color:#cbd5e1;margin-top:2px">現場動作：' + actBits.join('｜') + '</div>';
-    if (R.civs && R.civs.length) {
-      const nRun = R.civs.filter((c) => c.state === 'active' && c.role === 'run').length;
-      const nHide = R.civs.filter((c) => c.state === 'hiding').length;
-      const nFgt = R.civs.filter((c) => c.state === 'fighting').length;
-      const cBits = [];
-      if (nRun) cBits.push('🏃逃離 ' + nRun);
-      if (nHide) cBits.push('🫣躲藏 ' + nHide);
-      if (nFgt) cBits.push('✊反擊 ' + nFgt);
-      if (R.civEscaped) cBits.push('✓疏散 ' + R.civEscaped);
-      if (cBits.length)
-        h += '<div class="sub" style="color:#a7f3d0;margin-top:2px">民眾動態：' + cBits.join('｜') + '</div>';
-    }
+    h += tacRtfCivHTML(B);
     if (R.polWounded || R.ffWounded) {
       const wBits = [];
       if (R.polWounded) wBits.push('警員負傷 ' + R.polWounded);
@@ -319,6 +310,8 @@ const TAC_POL_ST = {
   aid: '現場急救',
   carry: '搬運傷患',
   clear: '淨空警戒',
+  meet: '確認民眾身分',
+  guide: '陪同民眾離開',
 };
 
 function tacWatRtfRows(B, x) {
@@ -359,19 +352,12 @@ function tacWatRtfRows(B, x) {
         '警方通報　已通報指揮中心倒地 ' + x.vic + ' 名' + (x.polInj ? '（含負傷警員 ' + x.polInj + ' 名）' : ''),
         x.polInj ? '#fca5a5' : '#93c5fd',
       ]);
-    const cs = (B.rtf.civs || []).filter(
-      (cv) => cv.f === x.f && cv.c === x.c && cv.state !== 'escaped' && cv.state !== 'down',
-    );
-    if (cs.length) {
-      const rN = cs.filter((c) => c.state === 'active').length,
-        hN = cs.filter((c) => c.state === 'hiding').length,
-        fN = cs.filter((c) => c.state === 'fighting').length;
-      const parts = [];
-      if (rN) parts.push('逃離中 ' + rN);
-      if (hN) parts.push('躲藏中 ' + hN);
-      if (fN) parts.push('反擊中 ' + fN);
-      out.push(['可行動民眾　' + parts.join('、'), fN ? '#fbbf24' : '#a7f3d0']);
-    }
+    const cs = (B.rtf.civs || []).filter((cv) => cv.f === x.f && cv.c === x.c && tacCvIn(cv));
+    if (cs.length)
+      out.push([
+        '可行動民眾　' + [...new Set(cs.map(tacRtfCivTag))].join('、') + '（' + cs.length + ' 人）',
+        cs.some((c) => c.state === 'fighting') ? '#fbbf24' : '#a7f3d0',
+      ]);
     const ts = B.rtf.threats.filter((t) => t.f === x.f && t.c === x.c && (t.seen || t.state === 'down')); // 未目視（含躲藏）不洩漏真實位置
     if (ts.length)
       out.push([

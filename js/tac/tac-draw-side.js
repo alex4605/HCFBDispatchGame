@@ -350,7 +350,8 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
             '待救民眾　' +
               visCivs.length +
               ' 名（' +
-              (visCivs.some((v) => v.atWin) ? '臨窗呼救・關門待救' : '關門待救') +
+              (visCivs.some((v) => v.atWin) ? '臨窗呼救・' : '關門待救・') +
+              [...new Set(visCivs.map(tacWhyTag))].join('、') +
               '）',
             '#fbbf24',
           ]);

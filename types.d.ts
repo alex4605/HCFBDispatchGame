@@ -757,6 +757,10 @@ interface Cell {
   /** 受困者生命值（0～1） */
   vh: number;
   bedv?: number;
+  /** 留在原地的原因（TAC_WHY 的代號） */
+  why?: string;
+  /** 有同伴陪著 */
+  comp?: number;
   pin?: number;
   stab?: number;
   kidc?: number;
@@ -2546,6 +2550,10 @@ type HospSay = (q: number[], tag: string, to?: string, rm?: string) => void;
 interface TacticalState {
   /** 無關民眾：同棟其他住戶與管理室（js/tac/tac-bystander.js） */
   by?: any;
+  /** 走到集合點的民眾（js/tac/tac-assembly.js） */
+  asm?: any[];
+  /** 開場時樓梯間就有煙 */
+  stSmk?: boolean | number;
 }
 interface Squad {
   /** 屋外走到另一側的進度（遊戲秒） */

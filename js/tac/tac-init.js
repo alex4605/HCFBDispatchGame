@@ -190,8 +190,9 @@ function tacBuild(inc, T) {
   }
   // 室外機：起火戶要有面向道路的窗
   if (T.ext) {
-    const ws = rooms.filter((c) => L.N[c].wins && !L.N[c].small);
-    if (ws.length) oc = pick(ws);
+    const hw = rooms.filter((c) => L.N[c].wins && L.N[c].wins.length),
+      ws = hw.filter((c) => !L.N[c].small);
+    if (hw.length) oc = pick(ws.length ? ws : hw);
   }
   if (T.smk || T.elder) {
     const ks = rooms.filter((c) => L.N[c].kind === (T.smk ? 'kitchen' : 'bed'));
@@ -207,6 +208,7 @@ function tacBuild(inc, T) {
   B.hoax = !!T.hoax;
   B.T = T;
   B.k = inc.k;
+  B.stSmk = tacStairSmoky(inc, T);
   // 建物防護：對應作戰圖上受威脅的民宅格，防護期間作戰圖不再直接延燒它
   if (T.wui && inc.wf) {
     const W = inc.wf;
@@ -285,7 +287,7 @@ function tacBuild(inc, T) {
     B.gasL = { c: oc, t: 150 + rng() * 90 };
   }
   // 外部火源：室外機（外牆）、太陽能板（屋頂）
-  if (T.ext) B.ext = { f: of, c: oc, h: 0.7, side: L.N[oc].wins[0] };
+  if (T.ext) B.ext = { f: of, c: oc, h: 0.7, side: (L.N[oc].wins || [])[0] || 's' };
   if (T.roofF) B.rf = { h: 0.65 };
   // 受困者：起火層與以上樓層
   let trap =
@@ -303,13 +305,13 @@ function tacBuild(inc, T) {
               ? tacRint(T.vic[0], T.vic[1])
               : 0;
   for (let i = 0; i < trap; i++) {
-    // 五層以上的建物，火在下方時有人會往屋頂避難
-    if (Fa >= 5 && of < F - 2 && rng() < 0.25) {
+    // 五層以上的建物，往下的樓梯有煙時有人會往屋頂避難
+    if (Fa >= 5 && of < F - 2 && rng() < 0.25 && B.stSmk) {
       B.roofV++;
       continue;
     }
     let f = Math.min(F - 1, of + tacRint(0, Math.min(2, F - 1 - of))),
-      c = pick(rooms);
+      c = tacVpRoom(B, rooms, f);
     if (T.elder) {
       f = of;
       c = oc;
@@ -330,12 +332,9 @@ function tacBuild(inc, T) {
   // 醫院：另有臥床病患無法自行避難
   if (inc.k === 'hospfire' || T.bed)
     for (let i = 0, n = T.bed ? tacRint(T.bed[0], T.bed[1]) : tacRint(2, 4); i < n; i++) {
-      const f = Math.min(F - 1, of + tacRint(0, 1));
-      {
-        const x = tacCel(B, f, pick(rooms));
-        x.vic++;
-        x.bedv = (x.bedv || 0) + 1;
-      }
+      const x = tacCel(B, ...tacVpBed(B, rooms, Math.min(F - 1, of + tacRint(0, 1))));
+      x.vic++;
+      x.bedv = (x.bedv || 0) + 1;
       trap++;
     }
   B.vtot = trap;

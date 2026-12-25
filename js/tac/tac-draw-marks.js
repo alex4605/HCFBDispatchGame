@@ -201,7 +201,7 @@ function tacMarkDoors(g, B, G, L, vf, T) {
         g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'bottom';
-        g.fillText('民眾指稱有人', r[0] + r[2] / 2, r[1] + r[3] - 6);
+        g.fillText(x.call ? '窗邊呼救・' + tacWhyTag(x) : '民眾指稱有人', r[0] + r[2] / 2, r[1] + r[3] - 6);
       }
       if (B.gasK && !B.gasX && !B.gasOut && vf === B.gasF && x.c === B.gas) {
         const cx2 = r[0] + r[2] - 20,
@@ -426,7 +426,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
         g.font = '600 ' + 9.5 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillText('👋臨窗呼救', wp[0] + dv[0] * 24, wp[1] + dv[1] * 16);
+        g.fillText('👋呼救・' + tacWhyTag(cv), wp[0] + dv[0] * 24, wp[1] + dv[1] * 16);
       }
     } else {
       const ct = G.ctr(cv.c);
@@ -440,7 +440,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
       g.font = '600 ' + 9.5 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(cv.state === 'evac' ? '自行下樓' : '關門待救', ct[0] + t * 0.12, ct[1] + t * 0.1 - 8);
+      g.fillText(cv.state === 'evac' ? '自行離開' : '待救・' + tacWhyTag(cv), ct[0] + t * 0.12, ct[1] + t * 0.1 - 8);
     }
   }
 }

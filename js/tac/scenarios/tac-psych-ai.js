@@ -84,6 +84,7 @@ function tacPsychAI(inc, B, free) {
       tacReinf(inc, B, 'resc');
     }
   }
+  tacCrowdAI(inc, B);
   const eq = free.find((q) => q.ty === 'ems' && !q.down);
   const hq = eq || free.find((q) => tacPsychHumanSq(q) && q.task !== 'station');
   if (!hq) return;

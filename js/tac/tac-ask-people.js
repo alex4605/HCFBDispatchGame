@@ -7,23 +7,29 @@ const TAC_ASK_STAY = 240;
 /** 問一題、聽完回答的時間（遊戲秒） */
 const TAC_ASK_T = 4;
 /** 誰先問：最清楚狀況的在前 @type {Record<string, number>} */
-const TAC_ASK_RANK = { wit: 0, owner: 1, guard: 2, near: 3 };
+const TAC_ASK_RANK = { look: -1, wit: 0, owner: 1, guard: 2, near: 3 };
 
 /** @param {any} inc @param {any} B @param {any} p */
 function tacAskName(inc, B, p) {
+  if (p.ty === 'look') return p.nm;
   if (p.ty === 'owner') return '屋主';
   if (p.ty === 'guard') return '管理員';
+  if (p.ty === 'near' && p.asm) return '集合點民眾';
   if (p.ty === 'near') return B.by ? '樓下住戶' : '鄰居';
   return tacCivWho(inc);
 }
 /** @param {any} inc @param {any} B @param {any} p 例：東側門外的屋主 */
 function tacAskAt(inc, B, p) {
   const n = tacAskName(inc, B, p);
+  if (p.ty === 'look') return tacNm(B, p.f, p.c) + '的' + n;
   if (p.f >= 0) return '一樓管理室的' + n;
   return TAC_SDN[p.side] + '側' + (B.out ? '' : '門外') + '的' + n;
 }
 /** 這種人答得出哪些題目：鄰居不知道別人家的瓦斯與鑰匙 @param {any} p */
-const tacAskTopics = (p) => TAC_ASK.filter((a) => p.ty !== 'near' || (a.k !== 'gas' && a.k !== 'lock')).map((a) => a.k);
+const tacAskTopics = (p) =>
+  p.ty === 'look'
+    ? ['tell']
+    : TAC_ASK.filter((a) => p.ty !== 'near' || (a.k !== 'gas' && a.k !== 'lock')).map((a) => a.k);
 /** 還沒問的題目 @param {any} p */
 const tacAskLeft = (p) => tacAskTopics(p).filter((k) => !p.asked[k]);
 /** 正在問（或正走過去問）這個人的小組 @param {any} B @param {any} p */
@@ -73,8 +79,37 @@ function tacAskList(inc, B) {
     const n = by.ppl.find((/** @type {any} */ x) => x.st === 'out' && x.u >= 1 && !x.kid);
     if (n) P.push({ id: 'near', ty: 'near', n: n.id, f: -1, c: 0, side: by.side, asked: {}, open: 0, seed: n.seed });
   }
-  return P.filter(
-    (/** @type {any} */ p) => p.ty === 'guard' || (p.ty === 'near' && by) || S.t < C.until || tacAskBy(B, p),
+  // CIT 現場知道當事人狀況的旁人
+  const lk = tacCrowdKnow(B);
+  let lp = P.find((/** @type {any} */ x) => x.ty === 'look');
+  if (lk) {
+    if (!lp) P.push((lp = { id: 'look', ty: 'look', asked: {}, open: 1, seed: lk.seed }));
+    lp.f = lk.f;
+    lp.c = lk.c;
+    lp.nm = lk.nm;
+    lp.gx = lk.gx;
+    lp.gy = lk.gy;
+  }
+  // 走到集合點的人也問得到
+  if (
+    !by &&
+    B.asm &&
+    B.asm.some((/** @type {any} */ x) => x.u >= 1) &&
+    !P.some((/** @type {any} */ x) => x.ty === 'near')
+  )
+    P.push({
+      id: 'near',
+      ty: 'near',
+      asm: 1,
+      f: -1,
+      c: 0,
+      side: tacAsmSide(B),
+      asked: {},
+      open: 0,
+      seed: B.asm[0].seed,
+    });
+  return P.filter((/** @type {any} */ p) =>
+    p.ty === 'look' ? !!lk : p.ty === 'guard' || p.asm || (p.ty === 'near' && by) || S.t < C.until || tacAskBy(B, p),
   ).sort((/** @type {any} */ a, /** @type {any} */ b) => TAC_ASK_RANK[a.ty] - TAC_ASK_RANK[b.ty]);
 }
 /** 還有沒有人可以問 @param {any} B */
@@ -238,6 +273,7 @@ function tacAskShort(B, k) {
   const nf = tacNoFire(B);
   return (
     {
+      tell: '他怎麼了',
       who: nf && B.out ? '傷患人數' : '還有誰在裡面',
       fire: nf ? '事發位置' : '起火點',
       gas: nf ? '危險物' : '瓦斯危險物',

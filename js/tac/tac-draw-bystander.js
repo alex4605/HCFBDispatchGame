@@ -10,7 +10,7 @@ function tacBySeen(B, by, p) {
 
 /** 樓下聚集點第 i 位的畫面位置：抵達側靠建物的人行道，離門口遠的那一頭；車輛停在道路外側，不會站到車上 @param {any} G @param {any} B @param {number} i */
 function tacBySpot(G, B, i) {
-  const s = B.by.side,
+  const s = tacAsmSide(B),
     b = G.band[s],
     hz = s === 'n' || s === 's',
     r = tacPR(G.t),
@@ -36,20 +36,24 @@ const tacByLook = (p, o) => ({ seed: p.seed, kid: p.kid, old: p.old, T: S.t, ...
 
 /** 樓下的住戶 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */
 function tacDrawByOut(g, B, G, T) {
-  const by = B.by;
-  if (!by) return;
-  const r = tacPR(G.t);
+  const L = B.by ? B.by.ppl : B.asm;
+  if (!L || !L.length) return;
+  const r = tacPR(G.t),
+    side = tacAsmSide(B);
   /** @type {any} */
   let sp = null;
-  let mx = 0,
+  let all = 0,
+    mx = 0,
     my = 0,
     my0 = 0,
     n = 0;
-  for (const p of by.ppl) {
+  for (const p of L) {
     if (p.st !== 'out') continue;
+    all++;
+    if (!B.by && p.sl > TAC_ASM_MAX) continue;
     const q = tacBySpot(G, B, p.sl),
       wk = p.u < 1,
-      d = tacDoor(G, p.es || by.side),
+      d = tacDoor(G, p.es || side),
       x = d[0] + (q[0] - d[0]) * p.u,
       y = d[1] + (q[1] - d[1]) * p.u,
       a = wk ? Math.atan2(q[1] - d[1], q[0] - d[0]) : q[2] + Math.sin(T * 0.4 + p.seed) * 0.35;
@@ -57,25 +61,21 @@ function tacDrawByOut(g, B, G, T) {
     if (!wk) {
       mx += x;
       my0 += y;
-      my = by.side === 'n' ? Math.min(my || y, y) : Math.max(my, y);
+      my = side === 'n' ? Math.min(my || y, y) : Math.max(my, y);
       n++;
     }
     if (p.sayT > 0) sp = [x, y, p.say];
   }
   if (n) {
-    const hz = by.side === 'n' || by.side === 's';
+    const hz = side === 'n' || side === 's';
     g.font = '600 9.5px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const s = '樓下住戶 ' + n + ' 人',
+    const s = (B.by ? '樓下住戶 ' : B.rtf ? '外圍集合點 ' : '集合點 ') + all + ' 人',
       w = g.measureText(s).width + 10,
-      e = tacDoor(G, by.side),
-      x = hz
-        ? mx / n
-        : by.side === 'w'
-          ? Math.min(mx / n, G.bx - w / 2 - 2)
-          : Math.max(mx / n, G.bx + G.bw + w / 2 + 2),
-      y = hz ? my + (by.side === 'n' ? -r * 2.4 : r * 2.4) : e[1] + (my0 / n > e[1] ? 1 : -1) * r * 4.2;
+      e = tacDoor(G, side),
+      x = hz ? mx / n : side === 'w' ? Math.min(mx / n, G.bx - w / 2 - 2) : Math.max(mx / n, G.bx + G.bw + w / 2 + 2),
+      y = hz ? my + (side === 'n' ? -r * 2.4 : r * 2.4) : e[1] + (my0 / n > e[1] ? 1 : -1) * r * 4.2;
     g.fillStyle = 'rgba(20,24,30,.78)';
     scRR(g, x - w / 2, y - 7, w, 14, 4);
     g.fill();

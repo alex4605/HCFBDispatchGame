@@ -6,11 +6,13 @@ function tacAskSpot(G, B, p, vf) {
   const r = tacPR(G.t);
   if (p.f >= 0) {
     if (p.f !== vf) return null;
+    if (p.ty === 'look') return [G.bx + p.gx * G.t, G.by + p.gy * G.t, 0];
     // 管理員的位置與 tacDrawByGuard 一致
     const b = G.r(p.c),
       u = Math.min(b[2], b[3]);
     return [b[0] + b[2] / 2 + (B.by.gd.st === 'mic' ? b[2] * 0.2 : 0), b[1] + u * 0.5, -Math.PI / 2];
   }
+  if (p.asm) return tacBySpot(G, B, B.asm[0].sl);
   if (p.ty === 'near' && B.by) return tacBySpot(G, B, B.by.ppl[p.n].sl);
   const s = p.side,
     v = TAC_SDV[s],
@@ -45,7 +47,7 @@ function tacDrawAskPeople(g, inc, B, G, vf, T) {
       at = q && TAC.vis && TAC.vis[q.u],
       left = tacAskLeft(p).length > 0,
       // 屋內的管理員與樓下住戶已經由 tac-draw-bystander.js 畫好
-      drawn = p.f >= 0 || (p.ty === 'near' && B.by);
+      drawn = p.f >= 0 || p.asm || (p.ty === 'near' && B.by);
     if (!drawn) {
       const ang = at ? Math.atan2(at.y - y, at.x - x) : a[2] + Math.sin(T * 0.5 + p.seed) * 0.3,
         look = p.ty === 'guard' ? { coat: '#27446b', pant: '#1f2937', cut: 'shirt', teen: 0, fem: 0 } : { teen: 0 };

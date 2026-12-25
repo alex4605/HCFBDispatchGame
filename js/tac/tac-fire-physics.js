@@ -40,7 +40,7 @@ function tacSteam(inc, B, q, cl, pw, dt) {
 // 初期搜索時，浴室、儲藏室、臥室（床下、衣櫃）、寢室的受困者較容易被漏掉，要次級搜索才找得到；臥床者不會躲
 const TAC_HIDE = { bath: 0.12, store: 0.12, bed: 0.1, bunk: 0.1, shop: 0.05, living: 0.03 };
 // ===== 受困者自行移動 =====
-// 有意識的受困者（狀態尚可、不是臥床）在所在空間煙熱變重時，會往門沒關、煙熱較輕的相鄰空間移動；走到樓梯間的會自行逃出。
+// 有意識的受困者（狀態尚可、不是臥床）在所在空間煙熱變重時，會往門沒關、煙熱較輕的相鄰空間移動；走到樓梯間的會自己下樓。
 // 移動後原本通報的位置就不準了，搬進已搜索過的空間也要重新搜索
 function tacVicMove(inc, B, dt) {
   B.vmT = (B.vmT || 0) - dt;
@@ -58,7 +58,7 @@ function tacVicMove(inc, B, dt) {
     bad = out ? (x) => x.s + x.h * 1.5 + nbH(x) * 0.6 : (x) => x.s + x.h * 1.5;
   for (const x of B.cells) {
     const mob = x.vic - (x.bedv || 0);
-    if (mob <= 0 || x.vh < 0.55 || x.why === 'leg') continue;
+    if (mob <= 0 || x.vh < 0.55 || !tacSelfFree(x)) continue;
     if (out ? x.s < 0.3 && x.h < 0.08 && nbH(x) < 0.3 : (x.s < 0.35 && x.h < 0.25) || rng() > 0.35) continue;
     if (B.sq.some((q) => q.f === x.f && q.c === x.c && tacIn(q))) continue;
     let best = null;
@@ -78,16 +78,11 @@ function tacVicMove(inc, B, dt) {
       B.vmN = (B.vmN || 0) + k;
       continue;
     }
-    x.vic--;
     if (best.ty === 'stair') {
-      B.esc = (B.esc || 0) + 1;
-      B.vtot = Math.max(0, B.vtot - 1);
-      if (!(B.escW > S.t)) {
-        B.escW = S.t + 30;
-        radio(inc, '受理', '現場民眾回報：一名住戶從' + tacNm(B, x.f, x.c) + '經樓梯自行逃出。');
-      }
+      tacSelfFlee(B, x, best); // 還要走完樓梯才算逃出（tac-self-evac.js）
       continue;
     }
+    x.vic--;
     best.vh = best.vic ? Math.min(best.vh, x.vh) : x.vh;
     if (!best.vic) best.why = '';
     if (x.vgo) best.vgo = S.t + 3; // 換到別的空間後繼續找出口（tac-self-evac.js）

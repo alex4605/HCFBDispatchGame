@@ -15,6 +15,8 @@ const TAC_POL_TAG = {
   intel: '情蒐',
   cordon: '警戒',
   clear: '淨空',
+  meet: '確認民眾',
+  guide: '陪同疏散',
 };
 
 function tacRtfOverlay(g, G, B, vf, t) {
