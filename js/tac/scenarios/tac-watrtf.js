@@ -86,6 +86,9 @@ function tacWatRtfRefuse(B, q, k, f, c, rt) {
     )
       return '拒絕：前往' + tacNm(B, 0, c) + '須經過深水／急流不可徒步涉水，請派遣救生艇或先架設橫渡繩索';
   }
+  // 架梯是在屋外作業：窗內不是熱區就可以架，之後由 RTF 隨警爬梯進去
+  if (B.rtf && !B.rtf.cleared && (k === 'pitchlad' || k === 'aeriallad'))
+    return tacRtfKnownZone(B, f, c) === 'hot' ? '拒絕：' + tacNm(B, f, c) + '在熱區，窗邊架梯會暴露在火線下' : '';
   if (B.rtf && !B.rtf.cleared && k !== 'exit' && k !== 'rtf' && k !== 'rit' && k !== 'stage') {
     // 消防編組會拒絕進入「已知的」熱區與暖區；若剛因嫌犯移動變熱區而尚未同步情資，將於推進後 2~4 秒察覺並急撤
     const hot = rt.find((p) => tacRtfKnownZone(B, p[0], p[1]) === 'hot');
@@ -473,6 +476,11 @@ function tacWatRtfAI(inc, B, free, take) {
         );
         if (r && tacOrder(inc, r, 'rtf', x.f, x.c, 1)) take(r);
       }
+      // 樓梯被路障封死：派救助組架梯，不必空等警方拆完
+      const cut = B.cells.find((x) => x.vic > 0 && tacRtfKnownZone(B, x.f, x.c) !== 'hot');
+      const lq = cut && free.find((q) => tacRtfLadWin(B, q, cut)),
+        lw = lq && tacRtfLadWin(B, lq, cut);
+      if (lw && tacOrder(inc, lq, 'pitchlad', lw.f, lw.c, 1)) take(lq);
       // 冷區傷患可直接搜救
       const cVics = B.cells.filter((x) => x.vic > 0 && tacRtfKnownZone(B, x.f, x.c) === 'cold');
       for (const x of cVics) {

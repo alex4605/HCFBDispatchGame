@@ -252,6 +252,7 @@
   "js/tac/tac-ops-ask.js",
   "js/tac/tac-ask-people.js",
   "js/tac/tac-grade.js",
+  "js/tac/tac-grade-kind.js",
   "js/tac/tac-command-support.js",
   "js/tac/tac-control-room.js",
   "js/tac/tac-chem.js",

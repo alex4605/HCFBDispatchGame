@@ -48,6 +48,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacRoofStep(inc, B, dt);
   tacChemStep(inc, B, dt);
   tacScStep(inc, B, dt);
+  tacGradeStep(B, dt);
   tacSysStep(inc, B, dt);
   tacBvStep(inc, B, dt);
   tacTrafStep(inc, B, dt);

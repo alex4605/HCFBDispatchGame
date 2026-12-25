@@ -61,6 +61,10 @@ function tacSuggest(inc, B, q) {
     if (wv && ok('rtf', wv.f, wv.c)) return ['rtf', wv.f, wv.c, '編成 RTF 進暖區 ' + tacNm(B, wv.f, wv.c)];
     const cv = B.cells.find((x) => x.vic > 0 && tacRtfZone(B, x.f, x.c) === 'cold');
     if (cv && ok('search', cv.f, cv.c)) return ['search', cv.f, cv.c, '冷區搜救 ' + tacNm(B, cv.f, cv.c)];
+    // 樓梯被路障封死：從傷患那一層、不在熱區的窗戶架梯，不必空等警方拆完
+    const lad = tacRtfLadWin(B, q, wv || cv);
+    if (lad && ok('pitchlad', lad.f, lad.c))
+      return ['pitchlad', lad.f, lad.c, '樓梯不通，架梯進 ' + tacNm(B, lad.f, lad.c)];
     return null;
   }
   const wrX = B.chemK && B.chem && tacCP(B.chem).wr,

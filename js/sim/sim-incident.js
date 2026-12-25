@@ -376,7 +376,15 @@ function stepAgencies(inc, Kd, dt, first) {
     inc.clr -= dt;
     if (!inc.fl.tc && inc.clr <= 0) {
       inc.fl.tc = 1;
-      radio(inc, '110', '現場已控制淨空，消防與救護可以進入。');
+      // RTF 現場：威脅還在就不能說淨空，只有暖區可以隨警進入
+      const R = inc.tac && inc.tac.rtf;
+      radio(
+        inc,
+        '110',
+        R && !R.cleared
+          ? '外圍管制完成，RTF 可以隨警方進入暖區；威脅還沒排除，熱區不能進。'
+          : '現場已控制淨空，消防與救護可以進入。',
+      );
     } else if (!inc.fl.tw) {
       inc.fl.tw = 1;
       radio(inc, '110', '嫌疑人尚未制伏，請消防救護維持在封鎖線外待命。');

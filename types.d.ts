@@ -1467,6 +1467,13 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 第一位、最後一位傷患離開危險區的時刻與累計人數（js/tac/tac-grade-kind.js） */
+  tRes1?: number;
+  tResL?: number;
+  tResN?: number;
+  /** RTF：有傷患可以接觸、威脅全部排除的時刻 */
+  tOpen?: number;
+  tClr?: number;
   /** 親自做過幾個決策（決策卡、拖車順序） */
   decN?: number;
   /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */

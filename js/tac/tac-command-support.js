@@ -437,7 +437,7 @@ function tacReport(inc, B) {
     dur = S.t - T0;
   const sc = {};
   const fired = B.peak > 0; // 現場真的起過火：沒有火就不評時效與燒毀
-  // 時效：首次出水 30 秒內、火勢控制 3 分鐘內滿分，之後逐秒扣分；誤報看查證完成時間；外部火源（屋頂、外牆）也計入
+  // 時效：首次出水 30 秒內、火勢控制在 tacCtrlPar 內滿分，之後逐秒扣分；誤報看查證完成時間；外部火源（屋頂、外牆）也計入
   sc.time = B.hoax
     ? Math.max(0, Math.min(100, 100 - Math.max(0, dur - 120) * 0.25))
     : !B.peak
@@ -448,7 +448,7 @@ function tacReport(inc, B) {
             100,
             100 -
               Math.max(0, (tw === undefined ? dur : tw) - 30) * 0.8 -
-              Math.max(0, (tc === undefined ? dur : tc) - 180) * 0.15,
+              Math.max(0, (tc === undefined ? dur : tc) - tacCtrlPar(B)) * 0.3,
           ),
         );
   // 救援：送醫與安全疏散比例，罹難大扣
@@ -482,6 +482,7 @@ function tacReport(inc, B) {
   const notes = [];
   tacCbRep(B, sc, notes);
   tacRescRep(B, sc, notes);
+  tacGradeKind(B, sc, dur, notes);
   const recSum = tacRecRep(inc, B, sc, notes);
   const histAar = inc && inc.hist ? tacHistReport(inc, B, sc, notes) : null;
   // 本案用不到的項目不列入評等（誤報的時效看查證完成時間，仍要計）
@@ -611,6 +612,8 @@ function tacShowRep(r) {
     bar('安全', r.sc.safe) +
     bar('財損控制', r.sc.loss, 'loss') +
     (r.sc.traf !== undefined ? bar('交通恢復', r.sc.traf) : '') +
+    (r.sc.cit !== undefined ? bar('溝通降階', r.sc.cit) : '') +
+    (r.sc.rtf !== undefined ? bar('傷患處置時效', r.sc.rtf) : '') +
     (r.sc.hist !== undefined ? bar('總指揮調度', r.sc.hist) : '') +
     '</div>' +
     '<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +

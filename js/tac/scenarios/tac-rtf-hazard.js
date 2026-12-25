@@ -85,6 +85,23 @@ function tacRtfTeamReach(B, q, f, c) {
   if (q.f < 0) return !!tacBestEnt(B, q.side, f, c, false, q);
   return (q.f === f && q.c === c) || tacPath(B, q.f, q.c, f, c).length > 0;
 }
+/** 樓梯不通時可以架梯的窗：先看傷患那間，再看同一層離傷患最近、不在熱區的房間；已經有人在架或走得到就不用 @param {any} B @param {any} q @param {any} v 傷患所在 */
+function tacRtfLadWin(B, q, v) {
+  if (!v || q.ty !== 'resc' || v.f <= B.bf || tacRtfTeamReach(B, q, v.f, v.c)) return null;
+  if (B.sq.some((o) => o.task === 'pitchlad')) return null;
+  return (
+    B.cells
+      .filter(
+        (x) =>
+          x.f === v.f &&
+          x.ty === 'room' &&
+          tacRtfKnownZone(B, x.f, x.c) !== 'hot' &&
+          !tacCan(B, q, 'pitchlad', x.f, x.c) &&
+          (x === v || tacPath(B, x.f, x.c, v.f, v.c).length > 0),
+      )
+      .sort((a, b) => Math.abs(a.c - v.c) - Math.abs(b.c - v.c))[0] || null
+  );
+}
 /** 警組到目標的走法：樓梯優先，走不通才改走外牆梯子；完全到不了回傳 null */
 function tacRtfRoute(B, p, f, c) {
   if (p.f === f && p.c === c) return { d: 0, nx: null };
