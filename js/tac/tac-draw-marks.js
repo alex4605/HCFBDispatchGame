@@ -431,7 +431,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
     } else {
       const ct = G.ctr(cv.c);
       tacVicDraw(g, ct[0] + t * 0.12, ct[1] + t * 0.1, tacPR(t), 0, {
-        pose: 'crouch',
+        pose: cv.state === 'evac' ? 'stand' : 'crouch',
         coat: '#38bdf8',
         seed: cv.c + 2,
         T,
@@ -440,7 +440,7 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
       g.font = '600 ' + 9.5 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText('關門待救', ct[0] + t * 0.12, ct[1] + t * 0.1 - 8);
+      g.fillText(cv.state === 'evac' ? '自行下樓' : '關門待救', ct[0] + t * 0.12, ct[1] + t * 0.1 - 8);
     }
   }
 }

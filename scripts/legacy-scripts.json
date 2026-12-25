@@ -336,6 +336,7 @@
   "js/tac/tac-ladder-rescue.js",
   "js/tac/tac-escort.js",
   "js/tac/tac-bystander.js",
+  "js/tac/tac-self-evac.js",
   "js/sim/strat-ai.js",
   "js/render/map-lod.js",
   "js/render/site-kit.js",
