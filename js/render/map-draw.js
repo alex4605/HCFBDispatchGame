@@ -107,7 +107,8 @@ function draw() {
   mapSkyWeather();
   mapSkyQuake();
   EDGE.length = 0;
-  if (fa >= 1) {
+  // 標題畫面的背景不放比例尺、小地圖這些操作用的東西
+  if (fa >= 1 && !TSTG.on) {
     mapEdgeTags(c);
     mapScaleBar(c);
     miniMap(c);

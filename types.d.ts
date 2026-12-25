@@ -518,6 +518,8 @@ interface Incident {
 
 /** 全域遊戲狀態（S） */
 interface GameState {
+  /** 不屬於生涯的局：title 標題畫面的示範、quick 快速戰術；不存檔、不記成就與統計 */
+  side?: 'title' | 'quick';
   day: number;
   t: number;
   money: number;
@@ -2016,7 +2018,7 @@ declare const SFX: {
   chat: boolean;
   ctx: AudioContext | null;
   cd: Record<string, number>;
-  unlocked: boolean;
+  unlocked: boolean; hush: boolean;
 };
 declare const SFX_PASSKEY_SPEC: {
   bloop: { start: number; dur: number; f0: number; f1: number; atk: number };

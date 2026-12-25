@@ -581,16 +581,29 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 .emoc-line{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px}
 .emoc-line .emoc-bar{flex:1;min-width:30px}
 /* 標題畫面（js/ui/title.js）與成就（js/ui/ach.js） */
-#title{position:fixed;inset:0;z-index:94;overflow:auto;background:#0c1420;color:var(--fg);font-family:var(--sans)}
+#title{position:fixed;inset:0;z-index:94;overflow:auto;background:rgba(8,12,19,.62);backdrop-filter:blur(3px);color:var(--fg);font-family:var(--sans)}
 #title[hidden]{display:none}
 body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
-.tt-art{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-.tt-bl{animation:ttbl 1.6s steps(1) infinite}
-@keyframes ttbl{0%,100%{opacity:1}25%{opacity:.15}50%{opacity:.8}62%{opacity:.1}}
+.tt-shade,.tt-fade{position:fixed;inset:0;pointer-events:none}
+.tt-fade{display:none;background:#05080d}
+/* 還沒開局：遊戲畫面本身當背景，介面收起來、地圖與戰術平面鋪滿 */
+body.tt-live #title{background:none;backdrop-filter:none}
+body.tt-live .tt-shade{background:linear-gradient(90deg,rgba(6,9,14,.5),transparent 52%)}
+body.tt-live:has(#title:not(.tt-v-main)) .tt-shade{background:rgba(6,9,14,.66)}
+body.tt-live .tt-fade{display:block}
+body.tt-live :is(header,#calls,#right,#opinionBar,#mobNav,#zc,#mapbar,#legend,#roster,#tacTop,#tacWarn,#tacSide,#tacBot,#tacZoomBtn){display:none!important}
+.tt-v-main .tt-b{background:rgba(10,14,20,.58);border-color:rgba(255,255,255,.13);backdrop-filter:blur(8px)}
+.tt-v-main .tt-b:hover{background:rgba(28,35,45,.86);border-color:rgba(255,255,255,.3)}
+.tt-v-main .tt-b.on{background:rgba(176,48,38,.92);border-color:#d8584c}.tt-v-main .tt-b.on:hover{background:#c23a2f}
+@media (min-width:641px){.tt-v-main .tt-in{background:linear-gradient(90deg,rgba(6,9,14,.6) 45%,transparent)}}
+.tt-v-main .tt-h{text-shadow:0 2px 16px rgba(0,0,0,.75)}.tt-v-main .tt-h h1{font-size:clamp(30px,4.4vw,46px)}
+body.tt-live #mapwrap{position:fixed;inset:0;border:0;border-radius:0;display:block!important;height:auto!important}
+body.tt-live #tacMid{padding:0}
+body.tt-live #tcv{border:0;border-radius:0}
 .tt-in{position:relative;min-height:100%;box-sizing:border-box;width:min(460px,100%);padding:clamp(28px,9vh,96px) 28px 32px clamp(20px,5vw,72px);display:flex;flex-direction:column;gap:clamp(22px,5vh,48px);background:linear-gradient(90deg,rgba(8,12,19,.86) 55%,rgba(8,12,19,0))}
-.tt-v-ach .tt-in{width:min(1040px,100%);background:none}.tt-v-ach .tt-art{opacity:.16}
+.tt-v-ach .tt-in{width:min(1040px,100%);background:none}
 .tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:9px}.tt-g .tt-m{justify-content:flex-start}
-.tt-v-trait .tt-in{width:min(1240px,100%);background:none;gap:clamp(16px,3vh,32px)}.tt-v-trait .tt-art{opacity:.3}
+.tt-v-trait .tt-in{width:min(1240px,100%);background:none;gap:clamp(16px,3vh,32px)}
 .tt-v-save .tt-in,.tt-v-snd .tt-in{width:min(600px,100%);gap:clamp(16px,3vh,32px)}
 .tt-c :is(.save-slot,.sfxr,.sfxvol,.sub.save-note){background:rgba(17,21,27,.96)}
 .tt-c .save-slot{padding:10px 14px;margin:0}.tt-c .save-slot.empty{background:rgba(17,21,27,.7)}
@@ -616,6 +629,7 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .tt-m .tt-gb em{display:block;margin:0}.tt-m .tt-gb em+em{color:#c5cfdb}
 .tt-back{align-self:flex-start;min-height:36px;padding:6px 12px 6px 8px;background:transparent;border:0;color:#c5cfdb;font-size:14px;cursor:pointer}
 .tt-story{background:rgba(17,21,27,.96);border:1px solid var(--line2);border-radius:var(--r-md,8px);padding:6px 18px 14px}.tt-story h3{margin:12px 0 2px;font-size:13px;font-weight:600;color:var(--amb)}.tt-story p{margin:0;font-size:15px;line-height:1.75;color:#dbe3ec}
+.tt-q{display:grid;gap:7px;margin:0;padding:12px 16px;list-style:none;background:rgba(17,21,27,.96);border:1px solid var(--line2);border-radius:var(--r-md);font-size:13.5px;line-height:1.55;color:#c5cfdb}.tt-q b{color:var(--fg);font-weight:600}
 .tt-n{margin:2px 0;font-size:13px;line-height:1.6;color:var(--amb)}
 .ach-g{display:flex;justify-content:space-between;margin:14px 0 0;font-size:14px;font-weight:600}
 .ach-g span{font:600 12px var(--mono);color:var(--fg2)}
@@ -626,5 +640,4 @@ body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .ach em{font:500 11.5px var(--mono);color:var(--fg2)}
 .ach i{position:absolute;left:0;bottom:0;height:3px;width:var(--v);background:var(--blu)}
 .ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got em{color:var(--amb)}
-@media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}:is(.tt-v-ach,.tt-v-save,.tt-v-snd) .tt-in{background:none}:is(.tt-v-save,.tt-v-snd) .tt-art{opacity:.2}}
-@media (prefers-reduced-motion:reduce){.tt-bl{animation:none}}
+@media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}.tt-v-main .tt-in{background:linear-gradient(180deg,rgba(6,9,14,.62) 50%,transparent 72%)}body.tt-live .tt-shade{background:none}:is(.tt-v-ach,.tt-v-save,.tt-v-snd) .tt-in{background:none}}

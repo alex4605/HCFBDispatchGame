@@ -76,6 +76,7 @@ body.tacfx #toastStack{opacity:0;pointer-events:none}
 #tacRep{position:fixed;inset:0;z-index:60;background:var(--scrim);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
 #tacRep[hidden]{display:none}
 #tacRep .rbox{width:min(720px,94vw);max-height:88vh;overflow:auto;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-lg);animation:modalIn var(--dur-med) var(--ease-out)}
+.rnext{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:-18px;padding:10px 0 14px;background:var(--pnl)}#tacRep .rnext button{min-height:40px;padding:8px 16px;font-size:14px}.rnext button.pri{background:#a83128;border-color:#c9493e;color:#fff}
 .rgrade{font-size:42px;font-weight:700;color:var(--amb);display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}.rgrade span{font-size:14px;color:var(--fg2);font-weight:400}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
 .rrow{display:grid;grid-template-columns:70px 1fr 34px;gap:6px;align-items:center;font-size:12px;padding:3px 0;font-variant-numeric:tabular-nums}.rrow .tbar{width:100%}

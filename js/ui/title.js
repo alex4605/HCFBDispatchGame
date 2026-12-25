@@ -1,10 +1,11 @@
-// 標題畫面與遊戲選單（同一個畫面，⚙ 或 Esc 開啟）：繼續、開新局、存檔、聲音與畫面、成就。開著時遊戲暫停
+// 標題畫面與遊戲選單（同一個畫面，⚙ 或 Esc 開啟）：繼續、開新局、快速戰術（quick-tac.js）、存檔、聲音與畫面、成就。開著時遊戲暫停
+// 背景：還沒開局時是示範現場（title-stage.js），遊戲中開啟則是暫停中的遊戲畫面
 // 新任：新手引導從頭開始、科室分階段開放、起始經費較多；續任：沒有引導、科室全部開放
 // 測試模式（?pause=1）不自動出現
 'use strict';
 
 /**
- * v：目前頁面（main 主選單、new 選模式、intro 臨危受命的開場、trait 選體質、slot 選存檔格、save 存檔、snd 聲音與畫面、ach 成就）；live：有進行中的局可以返回；
+ * v：目前頁面（main 主選單、new 選模式、quick 快速戰術、intro 臨危受命的開場、trait 選體質、slot 選存檔格、save 存檔、snd 聲音與畫面、ach 成就）；live：有進行中的局可以返回；
  * direct：直接開到某一頁，返回就回到遊戲；
  * mode、trait：選好的模式與體質，等選存檔格
  * @type {{ on: boolean, v: string, live: boolean, direct: boolean, mode: string, trait: string }}
@@ -33,67 +34,6 @@ const TITLE_MODES = {
   },
 };
 
-/** 夜裡的港都：天際線、港區與待命的雲梯車（只畫一次） */
-function titleArtSVG() {
-  let far = '',
-    mid = '',
-    win = '';
-  for (let i = 0, x = -10; x < 1610; i++) {
-    const w = 34 + hsh(i, 1) * 52,
-      h = 60 + hsh(i, 2) * 150;
-    far += 'M' + x.toFixed(0) + ' 640v-' + h.toFixed(0) + 'h' + w.toFixed(0) + 'v' + h.toFixed(0) + 'z';
-    x += w + hsh(i, 3) * 14;
-  }
-  for (let i = 0, x = -20; x < 1610; i++) {
-    const w = 60 + hsh(i, 11) * 70,
-      tall = x > 980 && x < 1090 ? 330 : 0,
-      h = tall || 70 + hsh(i, 12) * 165;
-    mid += 'M' + x.toFixed(0) + ' 690v-' + h.toFixed(0) + 'h' + w.toFixed(0) + 'v' + h.toFixed(0) + 'z';
-    for (let a = 0; a < Math.floor((w - 14) / 13); a++)
-      for (let b = 0; b < Math.floor((h - 26) / 17); b++)
-        if (hsh(i * 97 + a, b + 5) < 0.2)
-          win += 'M' + (x + 9 + a * 13).toFixed(0) + ' ' + (690 - h + 14 + b * 17).toFixed(0) + 'h6v8h-6z';
-    x += w + 5 + hsh(i, 13) * 22;
-  }
-  const wheel = (x) =>
-    '<circle cx="' + x + '" cy="803" r="21" fill="#0a0c0f"/><circle cx="' + x + '" cy="803" r="9" fill="#77808c"/>';
-  return (
-    // 直式畫面只取廳舍與雲梯車那一段，車才不會被切掉
-    '<svg class="tt-art" ' +
-    (innerHeight > innerWidth
-      ? 'viewBox="1000 0 400 900" preserveAspectRatio="xMidYMax slice"'
-      : 'viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice"') +
-    ' aria-hidden="true">' +
-    '<defs><linearGradient id="ttSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1120"/><stop offset=".62" stop-color="#1c2f47"/><stop offset=".8" stop-color="#5a4a4c"/></linearGradient>' +
-    '<radialGradient id="ttRed"><stop offset="0" stop-color="#ff4a3d" stop-opacity=".75"/><stop offset="1" stop-color="#ff4a3d" stop-opacity="0"/></radialGradient></defs>' +
-    '<rect width="1600" height="900" fill="url(#ttSky)"/>' +
-    '<path d="M0 640q150-120 330-92t300 40 340-66 330 20 300-58V700H0z" fill="#16243a"/>' +
-    '<path d="' +
-    far +
-    '" fill="#1a2a40"/><path d="' +
-    mid +
-    '" fill="#101a29"/><path d="' +
-    win +
-    '" fill="#f3c777" opacity=".72"/>' +
-    '<path d="M0 690h1600v210H0z" fill="#0c1420"/><path d="M0 768h1600v132H0z" fill="#1b2129"/>' +
-    '<path d="M0 846h1600" stroke="#c9a24a" stroke-width="4" stroke-dasharray="54 38" opacity=".5"/>' +
-    // 分隊廳舍：三個車庫門，中間那扇開著
-    '<path d="M930 560h560v240H930z" fill="#2a323d"/><path d="M930 560h560v16H930z" fill="#b3352b"/><path d="M1430 470h48v90h-48z" fill="#232a34"/>' +
-    '<text x="1180" y="618" text-anchor="middle" fill="#eef1f5" font-size="30" font-weight="700" letter-spacing="9">港都消防</text>' +
-    '<path d="M960 650h150v150H960zM1310 650h150v150h-150z" fill="#8e2c25"/><path d="M960 680h150m-150 30h150m-150 30h150m-150 30h150M1310 680h150m-150 30h150m-150 30h150m-150 30h150" stroke="#6b201b" stroke-width="3"/>' +
-    '<path d="M1135 650h150v150h-150z" fill="#f0c67a"/><path d="M1135 800l-46 100h242l-46-100z" fill="#f0c67a" opacity=".16"/>' +
-    // 停在門前的雲梯車
-    '<g transform="translate(-60 0)"><path d="M1112 726h232v70h-232z" fill="#c4372c"/><path d="M1344 716h62q14 0 18 14l12 34v32h-92z" fill="#d4443a"/><path d="M1362 728h40q7 0 9 7l7 25h-56z" fill="#a9c6de"/>' +
-    '<path d="M1112 768h324v7h-324z" fill="#eef1f5"/><path d="M1128 734h44v28h-44zM1184 734h44v28h-44zM1240 734h44v28h-44z" fill="#9b2a22"/>' +
-    '<path d="M1108 714h270M1108 700h270" stroke="#c7ced6" stroke-width="5"/><path d="M1124 700v14m24-14v14m24-14v14m24-14v14m24-14v14m24-14v14m24-14v14m24-14v14m24-14v14m24-14v14" stroke="#c7ced6" stroke-width="3"/>' +
-    wheel(1158) +
-    wheel(1212) +
-    wheel(1386) +
-    '<path d="M1366 706h36v10h-36z" fill="#ff5b4c"/><circle class="tt-bl" cx="1384" cy="708" r="110" fill="url(#ttRed)"/></g>' +
-    '</svg>'
-  );
-}
-
 const titleBack = () =>
   '<button class="tt-back" data-tt="' + (TITLE.direct ? 'back">‹ 返回遊戲' : 'main">‹ 返回') + '</button>';
 function titleMainHTML() {
@@ -116,6 +56,7 @@ function titleMainHTML() {
         ? b('go:' + sv.slot, '繼續', '第 ' + sv.slot + ' 格 · ' + saveDesc(sv.v), ' on')
         : '') +
     (TITLE.live ? '' : nw) +
+    b('quick', '快速戰術模式', '精選情境，直接到火場指揮') +
     b('save', '存檔', TITLE.live ? '存檔、讀取、匯出與匯入' : sv ? '讀取、刪除與匯入' : '匯入存檔檔') +
     b('snd', '聲音與畫面', SFX.on ? '主音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
     b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
@@ -199,34 +140,35 @@ function titleRender() {
   const v = TITLE.v;
   el.className = 'tt-v-' + v;
   el.innerHTML =
-    titleArtSVG() +
-    '<div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>' +
+    '<i class="tt-shade"></i><i class="tt-fade" id="ttFade"></i><div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>' +
     (TITLE.live ? '遊戲暫停' : '勤務指揮中心') +
     '</p></div><div class="tt-c">' +
     (v === 'new'
       ? titleNewHTML()
-      : v === 'intro'
-        ? titleIntroHTML()
-        : v === 'trait'
-          ? titleTraitHTML()
-          : v === 'slot'
-            ? titleSlotsHTML()
-            : v === 'save'
-              ? titleBack() +
-                '<h2>存檔</h2>' +
-                (msg && !savePend ? '<p class="tt-msg" role="status">' + msg + '</p>' : '') +
-                saveHTML(TITLE.live)
-              : v === 'snd'
-                ? titleBack() + '<h2>聲音與畫面</h2>' + sfxPanelHTML()
-                : v === 'ach'
-                  ? titleBack() +
-                    '<h2>成就 <small>' +
-                    achGot() +
-                    ' / ' +
-                    ACH_ALL.length +
-                    '</small></h2>' +
-                    achHTML(TITLE.live)
-                  : titleMainHTML()) +
+      : v === 'quick'
+        ? quickPageHTML()
+        : v === 'intro'
+          ? titleIntroHTML()
+          : v === 'trait'
+            ? titleTraitHTML()
+            : v === 'slot'
+              ? titleSlotsHTML()
+              : v === 'save'
+                ? titleBack() +
+                  '<h2>存檔</h2>' +
+                  (msg && !savePend ? '<p class="tt-msg" role="status">' + msg + '</p>' : '') +
+                  saveHTML(TITLE.live)
+                : v === 'snd'
+                  ? titleBack() + '<h2>聲音與畫面</h2>' + sfxPanelHTML()
+                  : v === 'ach'
+                    ? titleBack() +
+                      '<h2>成就 <small>' +
+                      achGot() +
+                      ' / ' +
+                      ACH_ALL.length +
+                      '</small></h2>' +
+                      achHTML(TITLE.live)
+                    : titleMainHTML()) +
     '</div></div>';
 }
 
@@ -247,9 +189,11 @@ function titleOpen(v, live) {
     app = $('app');
   if (el) el.hidden = false;
   if (app) app.inert = true;
+  if (!TITLE.live) titleStageOpen();
   titleGo(v || 'main');
 }
 function titleClose() {
+  titleStageClose();
   TITLE.on = false;
   TITLE.mode = '';
   savePend = null;
@@ -276,7 +220,8 @@ function titleStart(mode, slot, trait) {
   // 選過一次又回來重選（還沒開始跑）：同一座城市重建，不留下前一次的開局設定
   if (TAC.open) tacClose('開新局');
   const used = S.t > 0 || S.over || !!TRAIN.inc;
-  if (used || S.mode) {
+  if (S.side === 'title') titleStageReset(S.seed);
+  else if (used || S.mode) {
     reset(used ? undefined : S.seed);
     mapBgReset(true);
   }
@@ -317,6 +262,7 @@ function titleAct(key) {
   else if (k === 'start' && a !== 'rescue') titleMode(a);
   else if (k === 'take') titleMode(a);
   else if (k === 'trait') titlePick(TITLE.mode, a);
+  else if (k === 'play') quickStart(a);
   else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
   else if (k === 'go') {
     const v = saveRead(+a);

@@ -299,9 +299,9 @@ function saveNewest() {
   }
   return best;
 }
-// 每日結算後自動存檔（訓練或評鑑歸零時不存）
+// 每日結算後自動存檔（訓練、評鑑歸零、標題示範與快速戰術不存）
 function saveAuto() {
-  if (S.over || TRAIN.inc) return;
+  if (S.over || TRAIN.inc || S.side) return;
   saveWrite(saveSnapshot());
 }
 
@@ -463,7 +463,7 @@ function saveAction(key) {
       return !saveLoad(p.v, p.slot, p.from);
     }
   }
-  if ((k === 'save' || k === 'export') && TRAIN.inc) return;
+  if ((k === 'save' || k === 'export') && (TRAIN.inc || S.side)) return;
   if (k === 'save') {
     savePend = null;
     const v = saveSnapshot();

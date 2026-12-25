@@ -17,6 +17,7 @@ const tacSqId = (v) => (/^\d+$/.test(v) ? +v : v);
 /** 離開戰術畫面；歷史性案件要在 4 秒內點兩次 @param {any} inc */
 function tacExitClick(inc) {
   const H = inc && inc.hist;
+  if (S.side === 'quick' && inc && !inc.tac?.done) return quickExit();
   if (!H) {
     tacClose();
     return;

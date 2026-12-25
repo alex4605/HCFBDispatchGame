@@ -164,7 +164,7 @@ function statsExtractRep(inc) {
 
 // 案件結案或逾時時寫入執勤統計、熱區與歷史檔案
 function statsRecord(inc, ok, repDelta) {
-  if (!inc || inc.train || TRAIN.inc) return;
+  if (!inc || inc.train || TRAIN.inc || S.side) return;
   kpiRecord(inc);
   stnRememberCase(inc, ok);
   venueRecord(inc, ok);

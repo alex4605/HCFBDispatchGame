@@ -625,7 +625,9 @@ function tacShowRep(r) {
           '</span></div>',
       )
       .join('') +
-    '</div></div>';
+    '</div>' +
+    quickRepHTML(r) +
+    '</div>';
   el.hidden = false;
 }
 /** 關閉結案報告；這個現場已經全部處理完就直接回指揮中心，不必等收整倒數（多分區要每一區都完成，訓練由教官流程收尾） */
