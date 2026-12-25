@@ -105,6 +105,21 @@ function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
     );
     return tacMoveAbort(q, inside);
   }
+  // 救護組沒有呼吸防護：前方出現煙熱或危害就不再前進（撤出與搬運另找乾淨路線）
+  if (
+    ns &&
+    ns[0] >= 0 &&
+    q.ty === 'ems' &&
+    !B.psych &&
+    !q.rtfLock &&
+    !q.mt &&
+    q.task !== 'exit' &&
+    q.task !== 'carry' &&
+    !tacSafe(tacCel(B, ns[0], ns[1]))
+  ) {
+    radio(inc, q.cs, '前方' + tacNm(B, ns[0], ns[1]) + '有煙熱或危害，救護組停止前進' + (inside ? '並撤出。' : '。'));
+    return tacMoveAbort(q, inside);
+  }
   // 手上有水線但還沒充水（剛接手、等供水）：在原地等水，不貿然撤出
   if (
     ns &&

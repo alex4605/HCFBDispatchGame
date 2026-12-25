@@ -287,12 +287,7 @@ function tacPsychStreetLayout(G, B, P) {
   if (!bd) return out;
   const roadSides = TAC_SIDES.filter((s) => B.sd[s] && B.sd[s].road);
   if (!roadSides.length) return out;
-  const seg = {
-    n: [bd.w[0] + bd.w[2], bd.e[0]],
-    s: [bd.w[0] + bd.w[2], bd.e[0]],
-    w: [bd.n[1] + bd.n[3], bd.s[1]],
-    e: [bd.n[1] + bd.n[3], bd.s[1]],
-  };
+  const seg = tacBandSeg(bd);
   const arr = roadSides.includes(B.arr) ? B.arr : roadSides[0];
   const otherSides = roadSides.filter((s) => s !== arr);
   // 1) 收集所有已佔用空間：到場救護／消防車停放位（以 tacParkPlan 目標車位為準，避免駛入動畫時跳動）、畫面外標示、出入口待命帶與角隅站點

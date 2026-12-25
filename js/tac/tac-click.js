@@ -299,6 +299,9 @@ const TAC_OPS_CLICK = {
   tpow(v, inc, B) {
     tacPowReq(inc, B);
   },
+  tmate(v, inc, B) {
+    tacEmsMatePick(inc, B, v);
+  },
   tpg(v, inc, B) {
     if (B.psych) tacPsychPickGuide(B, v);
   },

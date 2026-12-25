@@ -78,7 +78,7 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {
   return o;
 })()`);
 check(
-  '187. 出口沒有煙熱、走得動的民眾自行下樓；樓梯有煙、行動不便、熟睡或臥床的才留在原地待救',
+  '195. 出口沒有煙熱、走得動的民眾自行下樓；樓梯有煙、行動不便、熟睡或臥床的才留在原地待救',
   r.leave && r.smoke && r.later && r.stop && r.leg && r.ladder && r.vic && r.sleep && r.wake && r.n > 8 && !r.bad.length && r.esc > 0, // prettier-ignore
   r,
 );

@@ -1,11 +1,43 @@
 // 戰術小組同步、路徑搜尋、能力判定與下令（由 tac-init.js 拆出）
 'use strict';
+/** 新到場小組共用的起始狀態：在場外待命、氣瓶與體力全滿、沒有任務；側別以外的差異由呼叫端覆寫 @param {string} side 待命側 */
+const tacSquadBase = (side) => ({
+  f: -1,
+  c: 0,
+  nf: -1,
+  nc: 0,
+  mt: 0,
+  tf: -1,
+  tc: 0,
+  task: 'idle',
+  air: 1,
+  hp: 1,
+  down: 0,
+  carry: 0,
+  line: 0,
+  lt: 0,
+  prev: null,
+  resc: null,
+  low: 0,
+  ext: 0,
+  wk: 0,
+  tside: side,
+  side,
+  tmv: 0,
+  pf: 0,
+  len: 0,
+  src: null,
+  burst: 0,
+  ent: null,
+  ws: null,
+  fat: 0,
+});
 // 在場作業的車輛 → 戰術小組（新到場加入，離場移除）
 function tacSync(inc) {
   const B = inc.tac;
   tacWaveStep(inc, B);
   for (const u of onScene(inc)) {
-    // 救護編組：精神急症／CIT、醫療大傷場與條件式案類的 91／95 下車編組（救護車正在裝載傷患時人員在車上，不編組）
+    // 救護編組：所有案件的 91／95 都下車編組（救護車正在裝載傷患時人員在車上，不編組）
     const isPsychEms = !!(tacEmsSqOn(inc, B) && (u.code === '91' || u.code === '95') && !tacAmbLoading(u));
     if (u.st !== 'work' || (!TAC_SQ[u.code] && !isPsychEms)) continue;
     if (B.sq.some((q) => q.u === u.id)) continue;
@@ -28,35 +60,7 @@ function tacSync(inc) {
       code: u.code,
       ty,
       n: ty === 'robot' ? 1 : isPsychEms ? (u.volEms || isAls ? 3 : 2) : crewOf(u),
-      f: -1,
-      c: 0,
-      nf: -1,
-      nc: 0,
-      mt: 0,
-      tf: -1,
-      tc: 0,
-      task: 'idle',
-      air: 1,
-      hp: 1,
-      down: 0,
-      carry: 0,
-      line: 0,
-      lt: 0,
-      prev: null,
-      resc: null,
-      low: 0,
-      ext: 0,
-      wk: 0,
-      tside: B.arr,
-      side: B.arr,
-      tmv: 0,
-      pf: 0,
-      len: 0,
-      src: null,
-      burst: 0,
-      ent: null,
-      ws: null,
-      fat: 0,
+      ...tacSquadBase(B.arr),
       cyl: 2,
     };
     sq.foam = tacFoamUse(B, sq, null) ? 1 : 0;

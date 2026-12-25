@@ -396,15 +396,8 @@ function drawHQDeptView(tab) {
   const W = CW / s,
     H = 196;
   const d = (window.devicePixelRatio || 1) * s;
-  const pw = Math.round(CW * (d / s)),
-    ph = Math.round(CH * (d / s));
-  if (cv.width !== pw || cv.height !== ph) {
-    cv.width = pw;
-    cv.height = ph;
-  }
-  const g = cv.getContext('2d');
+  const g = cvFit(cv, CW, CH, s);
   if (!g) return;
-  g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
   HQ_SPK = [];
   if (tab === 'stats' || (tab === 'insp' && inspSub === 'stats')) drawDeptStats(g, W, H, t);

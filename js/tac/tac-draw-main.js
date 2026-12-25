@@ -26,12 +26,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   }
   if (inc.pol < POL_ST.here) return;
   const role = polRoleOf(inc);
-  const seg = {
-    n: [bd.w[0] + bd.w[2], bd.e[0]],
-    s: [bd.w[0] + bd.w[2], bd.e[0]],
-    w: [bd.n[1] + bd.n[3], bd.s[1]],
-    e: [bd.n[1] + bd.n[3], bd.s[1]],
-  };
+  const seg = tacBandSeg(bd);
   g.save();
   // 外圍黃黑警戒封鎖線（警戒／人潮／大傷／DOA 現場）
   const dwPol = !!(B.dwn && (B.dwn.polAsk || B.dwn.mode === 'evac' || B.dwn.mode === 'evac0'));

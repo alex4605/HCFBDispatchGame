@@ -43,6 +43,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   for (const x of B.cells) x.wet = 0;
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
+  tacEmsMateStep(inc, B, dt);
   tacFire(inc, B, dt);
   tacRoofStep(inc, B, dt);
   tacChemStep(inc, B, dt);
@@ -121,7 +122,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   if (B.peak > 0 && out && !B.once?.out) tacOnce(inc, B, 'out', '火勢撲滅');
   let left = B.roofV + tacMobCivLeft(B);
   for (const x of B.cells) left += x.vic + x.hid;
-  for (const q of B.sq) left += q.carry + (q.bCarry ? q.bCarry.length : 0);
+  for (const q of B.sq) left += tacSqCarry(q);
   if (B.tri) left += B.tri.walk.length;
   const vd = B.vtot ? (B.vtot - left) / B.vtot : 1;
   const p6 = tacScProg(B);
@@ -334,7 +335,7 @@ function tacVolPlan(inc, B) {
   const isFire = /火警/.test(kd.cls) && !B.out && !B.wui;
   const isWildOrWater = !!(B.wild || B.wui || B.water);
   const isResc = /救助/.test(kd.cls) || isWildOrWater;
-  const isEmsScn = !!tacEmsKind(inc.k);
+  const isEmsScn = TAC_EMS_FULL.has(inc.k) || TAC_EMS_COND.has(inc.k);
   const bigFire =
     isFire && ((inc.pm && inc.pm.lvl >= 2) || B.F >= 4 || B.L.N.filter((n) => n.ty === 'room').length * B.F >= 20);
   const bigScene = bigFire || isWildOrWater || (isResc && inc.pm && (inc.pm.lvl >= 2 || inc.pm.trap > 0)) || isEmsScn;
@@ -495,35 +496,7 @@ function tacVolSync(inc, B) {
       code: '義',
       ty,
       n: v.n,
-      f: -1,
-      c: 0,
-      nf: -1,
-      nc: 0,
-      mt: 0,
-      tf: -1,
-      tc: 0,
-      task: 'idle',
-      air: 1,
-      hp: 1,
-      down: 0,
-      carry: 0,
-      line: 0,
-      lt: 0,
-      prev: null,
-      resc: null,
-      low: 0,
-      ext: 0,
-      wk: 0,
-      tside: B.st && B.st.stage ? B.st.stage.side : B.arr,
-      side: B.st && B.st.stage ? B.st.stage.side : B.arr,
-      tmv: 0,
-      pf: 0,
-      len: 0,
-      src: null,
-      burst: 0,
-      ent: null,
-      ws: null,
-      fat: 0,
+      ...tacSquadBase(B.st && B.st.stage ? B.st.stage.side : B.arr),
       cyl: 1,
     });
     const roleDesc =

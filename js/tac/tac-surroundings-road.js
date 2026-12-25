@@ -28,6 +28,12 @@ const tacBandIn = (b, s) =>
       : s === 'w'
         ? [b[0] + b[2], b[1], b[0] + b[2], b[1] + b[3]]
         : [b[0], b[1], b[0], b[1] + b[3]];
+/** 四側道路帶在建物範圍內的起訖座標（扣掉轉角） @param {Record<string, number[]>} bd */
+function tacBandSeg(bd) {
+  const h = [bd.w[0] + bd.w[2], bd.e[0]],
+    v = [bd.n[1] + bd.n[3], bd.s[1]];
+  return { n: h, s: h, w: v, e: v };
+}
 function tacBandBg(g, b, d, s, T) {
   const nm = d.nm,
     hz = s === 'n' || s === 's';

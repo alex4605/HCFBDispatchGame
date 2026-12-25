@@ -16,6 +16,14 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
       tacDown(inc, B, q, '現場受創倒地');
       return true;
     }
+    // 煙熱或化學品擴散過來：救護組沒有呼吸防護，立刻撤出（RTF 由警方護衛，另有規則）
+    if (q.ty === 'ems' && !B.psych && !q.rtfLock && !q.carry && q.task !== 'exit' && !tacSafe(cl)) {
+      radio(inc, q.cs, tacNm(B, q.f, q.c) + '有煙熱或危害擴散過來，救護組沒有呼吸防護，先撤到安全區。');
+      q.prev = null;
+      q.task = 'exit';
+      q.tf = -1;
+      q.tc = 0;
+    }
     return false;
   }
   // 面罩：在安全區不接肺力閥、不耗氣；煙熱突然進到所在空間時緊急戴上（吸到一點煙）

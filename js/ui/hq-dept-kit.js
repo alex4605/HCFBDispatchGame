@@ -1,6 +1,23 @@
 // 局本部各局處即時同步室內俯視圖（秘書室、會計室、戰情室、民力、救護、搶救、災管、預防、督察）
 'use strict';
 
+/**
+ * 把畫布調成螢幕解析度並取得畫筆；尺寸沒變時不重設，避免每幀清空重配
+ * @param {HTMLCanvasElement} cv @param {number} w 顯示寬（CSS px） @param {number} h 顯示高 @param {number} [s] 內容放大倍率
+ */
+function cvFit(cv, w, h, s = 1) {
+  const dpr = window.devicePixelRatio || 1,
+    pw = Math.round(w * dpr),
+    ph = Math.round(h * dpr);
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw;
+    cv.height = ph;
+  }
+  const g = cv.getContext('2d');
+  if (g) g.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
+  return g;
+}
+
 // 通用辦公室地板、外牆、北側螢幕牆與底部狀態列
 function hqDeptShell(g, W, H, opt) {
   const { accent, wallTitle, wallSub, wallColor, leftTxt, rightTxt, rightColor, alertTint, noClock } = opt;

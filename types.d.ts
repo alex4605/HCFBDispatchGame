@@ -747,6 +747,10 @@ interface Cell {
   ledge?: number;
   crowd?: number;
   hypo?: number;
+  /** 醫療處置到什麼時候為止、處置者的器材加成、只有一個人在處置到什麼時候為止 */
+  careT?: number;
+  careM?: number;
+  careS?: number;
   doa?: number;
   walled?: boolean;
 }
@@ -756,6 +760,8 @@ interface Squad {
   /** 救護組拆開時的另一個人；被叫回來之後多久內不再自動派 */
   mate?: any;
   mateNo?: number;
+  /** 搬運途中拆開的：能走的人帶完後接著搬剩下的 */
+  mateSr?: number;
   /** 對應車輛 ID（S.units[].id），義消／毒化災等外部組可為字串或負數 */
   u: number | string;
   cs: string;

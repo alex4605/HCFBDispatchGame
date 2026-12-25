@@ -176,22 +176,15 @@ function mapSignalNode(ctx, c, k, x, y, ppm) {
         mapSigRect(ctx, cx, cy, dx, dy, -cS, -mS, l0, l0 + sw);
       }
       if (moto) {
-        mapSigMoto(
-          ctx,
-          cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.35,
-          cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.35,
-          Math.atan2(dy, dx),
-          0.9 * ppm,
-          'rgba(236,234,226,.7)',
-        );
-        mapSigMoto(
-          ctx,
-          cx - dx * (mS + cS) * 0.5 - dy * hwOwn * 0.72,
-          cy - dy * (mS + cS) * 0.5 + dx * hwOwn * 0.72,
-          Math.atan2(dy, dx),
-          0.9 * ppm,
-          'rgba(236,234,226,.7)',
-        );
+        for (const f of [0.35, 0.72])
+          mapSigMoto(
+            ctx,
+            cx - dx * (mS + cS) * 0.5 - dy * hwOwn * f,
+            cy - dy * (mS + cS) * 0.5 + dx * hwOwn * f,
+            Math.atan2(dy, dx),
+            0.9 * ppm,
+            'rgba(236,234,226,.7)',
+          );
       }
     }
     if (inArm && outArm) {
@@ -289,20 +282,23 @@ function mapSignalNode(ctx, c, k, x, y, ppm) {
     }
   }
 }
+/** 逐一畫出畫面範圍內的路口（機場內不畫；國道高架下的部分由 hwUnder 裁掉） @param {(k: number, x: number, y: number) => void} draw */
+function mapSigEach(ctx, nodes, c, x0, x1, y0, y1, draw) {
+  ctx.save();
+  for (const k of nodes) {
+    const x = (k / N) | 0,
+      y = k % N;
+    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
+    hwUnder(c, x, y, x0, x1, y0, y1, () => draw(k, x, y));
+  }
+  ctx.restore();
+}
 function mapSignalsDraw(ctx, c, x0, x1, y0, y1) {
   if (c < SC_MAP) return;
   const nodes = trafficSignalNodes();
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;
-  ctx.save();
-  for (let i = 0; i < nodes.length; i++) {
-    const k = nodes[i];
-    const x = (k / N) | 0,
-      y = k % N;
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
-    hwUnder(c, x, y, x0, x1, y0, y1, () => mapSignalNode(ctx, c, k, x, y, ppm));
-  }
-  ctx.restore();
+  mapSigEach(ctx, nodes, c, x0, x1, y0, y1, (k, x, y) => mapSignalNode(ctx, c, k, x, y, ppm));
 }
 
 // ===== 閃光號誌（鄉間與市區次要道路路口）=====
@@ -342,13 +338,5 @@ function mapFlashDraw(ctx, c, x0, x1, y0, y1) {
   if (!nodes.length) return;
   const ppm = c / MAP_SIG_CELL_M;
   const on = ((S.t * 1.6) | 0) % 2 === 0; // 約每秒閃一次
-  ctx.save();
-  for (let i = 0; i < nodes.length; i++) {
-    const k = nodes[i];
-    const x = (k / N) | 0,
-      y = k % N;
-    if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
-    hwUnder(c, x, y, x0, x1, y0, y1, () => mapFlashNode(ctx, c, k, x, y, ppm, on));
-  }
-  ctx.restore();
+  mapSigEach(ctx, nodes, c, x0, x1, y0, y1, (k, x, y) => mapFlashNode(ctx, c, k, x, y, ppm, on));
 }
