@@ -242,9 +242,10 @@ function drawTacView() {
   g.fillStyle = '#0d1015';
   g.fillRect(0, 0, tW, tH);
   tacInCam(g, tacVz(inc), () => tacDrawMap(g, inc, B, G, L, vf, t, T));
-  tacDrawFloorSidebar(g, B, G, vf, T);
+  // 標題背景的示範不需要樓層列與操作提示
+  if (!TSTG.on) tacDrawFloorSidebar(g, B, G, vf, T);
   tacDrawChatter(g, inc, B, G);
-  tacDrawHint(g, B, G, vf);
+  if (!TSTG.on) tacDrawHint(g, B, G, vf);
   tacDrawPauseBar(g, G);
   tacDrawMaydayLine(g, B, T);
   // 房況卡與呼救聚焦跟著地圖位置，但要蓋在樓層列上面

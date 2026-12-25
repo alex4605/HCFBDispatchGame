@@ -1,4 +1,4 @@
-// 遠水圖的畫面：底圖直接用戰略地圖同一套畫法切出來，上面疊水帶、車、消防栓、護橋與濃煙
+// 水源部署圖的畫面：底圖直接用戰略地圖同一套畫法切出來，上面疊水帶、車、消防栓、護橋與濃煙
 'use strict';
 /** 視窗：格寬（像素）、左上角偏移；bake 是切好的底圖 */
 const WMV = { c: 40, ox: 0, oy: 0, bake: null, bc: 0, key: '' };
@@ -140,9 +140,13 @@ function wmHydDraw(g, inc, h, c) {
 /** 一條水帶：沒接通是米白色，有水的那段變藍；標長度與條數 */
 function wmLineDraw(g, inc, W, l, c) {
   const p = wmpPts(l),
-    on = W.on && W.lines.includes(l),
-    k = !on ? 0 : inc.hooked ? 1 : Math.min(1, (S.t - W.t0) / Math.max(1, W.T)),
-    wet = on && inc.hooked && !wspDown(inc) && !(wspOf(inc).open > 0),
+    src = W.lines.includes(l) ? wmpOwner(W, l) : [],
+    at = wspOf(inc)
+      .chains.map((c, i) => (src.includes(c.src) ? i : -1))
+      .filter((i) => i >= 0),
+    on = at.length > 0,
+    k = at.some((i) => wmpLeft(inc, i) >= 0),
+    wet = at.some((i) => wmpWet(inc, i)),
     w = l.hose === 'ldh' ? 5 : 3;
   const path = () => {
     g.beginPath();
@@ -154,7 +158,7 @@ function wmLineDraw(g, inc, W, l, c) {
   path();
   g.stroke();
   g.lineWidth = w;
-  g.strokeStyle = wet ? '#58b6ff' : k > 0 ? '#c9d3da' : '#e8dfc4';
+  g.strokeStyle = wet ? '#58b6ff' : k ? '#c9d3da' : '#e8dfc4';
   g.setLineDash(on ? [] : [7, 5]);
   path();
   g.stroke();
@@ -162,7 +166,7 @@ function wmLineDraw(g, inc, W, l, c) {
   const e = p.at(-1);
   if (!l.to) wmTag(g, wmX(e[0]), wmY(e[1]), '水帶頭', '#a8842a', 6);
   if (p.length < 2) return;
-  const m = p[p.length >> 1];
+  const m = p[Math.max(1, p.length >> 2)]; // 靠水源那頭標，幾條線在火場前並排時才不會疊在一起
   g.font = '600 11px ' + FONT;
   const t = wmpLen(l) + ' m・' + wmpUse(l) + ' 條',
     tw = g.measureText(t).width + 8,

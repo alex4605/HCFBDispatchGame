@@ -118,14 +118,14 @@ function wspReady(inc, pmp) {
   if (wspSrc(inc).kind === 'draft') return wmpUnits(inc).some((u) => WMP_HARD[u.code] || wmpHasPort(u));
   return pmp >= ch.n;
 }
-/** 吸不吸得上來：岸太高、水太淺要換位置再試，時間拿不回來；吸上來就有髒水進車 @param {Incident} inc @param {WaterSource} s */
-function wspLift(inc, s) {
+/** 吸不吸得上來：岸太高、水太淺要換位置再試，時間拿不回來；吸上來就有髒水進車 @param {Incident} inc @param {WaterSource} s @param {WaterChain} [ch] 省略時是主鏈 */
+function wspLift(inc, s, ch) {
   s.tryN = (s.tryN || 0) + 1;
   if (s.tryN < 3 && wspNext(inc) < 0.22) {
     radio(inc, '水源組', s.nm + '吸不上來，岸太高、水太淺，換個位置再試。');
     return false;
   }
-  wmpDirty(inc);
+  wmpDirty(inc, ch || wspChain(inc));
   return true;
 }
 /**
