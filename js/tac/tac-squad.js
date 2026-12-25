@@ -8,6 +8,12 @@ function tacHeatTough(q) {
   if (!v) return 1;
   return q.ty === 'robot' ? (v.roboEndure || 1.45) / 1.45 : v.heatRes || 1;
 }
+/** 水線已經打到火點、火快滅了：動用安全餘裕把它打完再撤，不要每一班都差幾秒、火又燒回來 @param {any} B @param {any} q */
+function tacNearOut(B, q) {
+  if (q.task !== 'attack' || !q.line || q.tf !== q.f) return false;
+  const x = tacCel(B, q.tf, q.tc);
+  return !!x && x.h < 0.3 && (q.c === q.tc || tacNb(B, q.f, q.c).includes(q.tc));
+}
 // 室內人員維生狀態：面罩、共生面罩、耗氣、疲勞、低壓／過熱自動撤退與倒地判定；回傳 true 表示小組已倒地／結束本幀
 function tacSquadVitals(inc, B, q, cl, dt, eff) {
   if (q.ty === 'ems' || B.psych) {
@@ -138,7 +144,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
       (1 + q.fat * 0.6) *
       (1 + q.fat * 0.3) *
       Math.max(1.13, (q.airK || 1) / 1.15),
-    lowAt = Math.min(0.7, Math.max(0.33, (est * 1.3 + 8) / TAC_AIR));
+    lowAt = Math.min(0.7, Math.max(0.33, (est * 1.3 + 8) / TAC_AIR)) * (tacNearOut(B, q) ? 0.72 : 1);
   if (
     q.mk &&
     q.air < lowAt &&

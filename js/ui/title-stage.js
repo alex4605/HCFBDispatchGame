@@ -47,10 +47,22 @@ function titleStageToggle() {
 const TSTG_T0 = 160,
   TSTG_T1 = 350;
 
+/** 清掉存在模組變數、不跟著局面重建的暫存；沒清的話，同一個種子會因為上一場打過什麼而不同 */
+function simCarryReset() {
+  hrDirty();
+  HR_STN_U = null;
+  HR_STN_K = '';
+  stratT = 0;
+  FLEET_ACC = 0;
+  DEPOT_AUTO_ACC = 0;
+  DEPOT_ON = new Set();
+  DEPOT_Q = [];
+}
 /** 用指定種子重建城市，編號從頭算起，和剛載入時完全一樣 @param {number} [seed] */
 function titleStageReset(seed) {
   uid = 1;
   reset(seed);
+  simCarryReset();
   $('btnPause').textContent = '暫停';
   mapBgReset(true);
 }
