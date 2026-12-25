@@ -255,12 +255,14 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 防撞緩衝車（TMA）
   if (rd.tma === 2 && rd.tmaP) {
     const d = TAC.rv.drag && TAC.rv.drag.id === 'tma' ? TAC.rv.drag : null,
-      m = d ? d.m : rd.tmaP.x,
-      l = d ? d.l : rd.tmaP.ln,
+      at = tacRdDrawAt(rd, 'tma'),
+      m = d ? d.m : at.x,
+      l = d ? d.l : at.ln,
       len = Math.max(16, 9 * s),
       wid = Math.max(6, Math.min(G.lw * 0.62, len / 2.6)),
       x = G.sx(m),
       y = G.ly(l);
+    if (!d) tacRdMvDraw(g, G, rd, 'tma', x, y, len, wid);
     g.save();
     g.translate(x, y);
     g.rotate((G.sg > 0 ? Math.PI : 0) + ((rd.tmaP.a || 0) * Math.PI) / 180);
@@ -282,8 +284,9 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     const p = rd.pos[u.id];
     if (!p) continue;
     const d = dragId === u.id ? TAC.rv.drag : null,
-      m = d ? d.m : p.x,
-      l = d ? d.l : p.ln,
+      at = tacRdDrawAt(rd, u.id),
+      m = d ? d.m : at.x,
+      l = d ? d.l : at.ln,
       dim = tacVehDim(u.code, s, 0, u, true),
       // 車長照實際比例（最短 16 px），車寬不超過車長的 1/2.3，遠看才分得出車頭方向；跟事故車同比例才不會畫得互相重疊
       len = Math.max(16, dim[0]),
@@ -291,11 +294,12 @@ function tacRoadDraw(g, W, H, inc, B, T) {
       x = G.sx(m),
       y = G.ly(l),
       opp = l >= rd.ln,
-      role = tacRdRole(rd, p);
+      role = at.mv ? '' : tacRdRole(rd, p);
+    if (!d) tacRdMvDraw(g, G, rd, u.id, x, y, len, wid);
     g.save();
     g.translate(x, y);
     // 車頭朝下游（對向車道反向）；斜停時車頭偏向封閉車道外側
-    g.rotate((G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + ((p.a || 0) * Math.PI) / 180);
+    g.rotate((G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + (((at.mv ? at.a : p.a) || 0) * Math.PI) / 180);
     if (d) g.globalAlpha = 0.7;
     tacVehOut(g, u, T, len, wid, 0);
     g.restore();
@@ -311,7 +315,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     g.font = '9px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'top';
-    const lab = u.cs + (R.blkU === u ? '・屏障' : ''),
+    const lab = u.cs + (at.mv ? '・移車中 ' + tacRS(Math.ceil(rd.mv[u.id].t)) : R.blkU === u ? '・屏障' : ''),
       lw = g.measureText(lab).width + 4;
     let ly = y + wid / 2 + 2;
     while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += 10;
@@ -321,8 +325,8 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   }
   // 破壞救援中：油壓要從救助車拉動力管到事故車，電池式不必
   for (const q of B.sq) {
-    const p = q.task === 'extr' && q.f >= 0 && !q.down ? rd.pos[q.u] : null;
-    if (!p || (q.ty !== 'resc' && !q.usar)) continue;
+    const p = q.task === 'extr' && q.f >= 0 && !q.down ? tacRdAt(rd, q.u) : null;
+    if (!p || p.mv || (q.ty !== 'resc' && !q.usar)) continue;
     const x = tacCel(B, q.f, q.c),
       ex = G.sx(0),
       ey = G.ly(rd.wk.length ? rd.wk[0] : 0);
@@ -342,6 +346,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
       }
     }
   }
+  tacRdDragDraw(g, G, inc, B);
   tacSkyRoadTop(g, W, G);
   tacRrBadges(g, G, inc, B);
   tacRrTags(g, G, inc, B);
@@ -442,6 +447,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   g.font = '11px ' + FONT;
   g.fillStyle = 'rgba(236,234,227,.8)';
   const amUp = tacRdUnits(inc).filter((u) => isAmb(u) && rd.pos[u.id] && rd.pos[u.id].x >= -rd.Z),
+    mvN = Object.keys(rd.mv || {}).length,
     items = [
       R.tma && !R.blkU
         ? '✓ 屏障：高公局防撞緩衝車'
@@ -450,6 +456,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
           : '✗ 沒有屏障車',
       R.warnX > rd.Z + 30 ? '✓ 交通錐與導引' : '✗ 上游沒有預警',
       inc.pol === POL_ST.here ? '✓ 警方交管' : inc.pol === POL_ST.going ? '… 警方趕赴中' : '✗ 未請警方',
+      mvN ? '… ' + mvN + ' 輛車移車中，停好才算數' : '',
       R.openN ? '⚠ 有車停在開放車道' : '',
       amUp.length ? '⚠ ' + amUp.map((u) => u.cs).join('、') + ' 停在作業區或上游，裝載離場較慢' : '',
       tacRdAllClosed(rd) ? '本向全線封閉' : '',
@@ -515,7 +522,7 @@ function tacRoadPtr(k, inc, x, y, e) {
       return true;
     }
     if (h && h.t === 'veh') {
-      const p = h.id === 'tma' ? rd.tmaP : rd.pos[h.id];
+      const p = tacRdAt(rd, h.id) || rd.pos[h.id];
       v.drag = { id: h.id, m: p.x, l: p.ln, x0: x, y0: y, mv: 0 };
     } else v.drag = { pan: 1, x0: x, y0: y, c0: v.c, oy0: v.oy };
     return true;
@@ -540,13 +547,16 @@ function tacRoadPtr(k, inc, x, y, e) {
   if (d.id === 'tma') {
     // 防撞緩衝車：拖曳改位置、點一下切換斜停
     if (d.mv) rd.tmaP = { x: Math.round(d.m), ln: Math.max(rd.shd ? -1 : 0, Math.min(rd.ln - 1, d.l)), a: rd.tmaP.a };
-    else rd.tmaP.a = rd.tmaP.a ? 0 : 20;
+    else rd.tmaP = { ...rd.tmaP, a: rd.tmaP.a ? 0 : 20 };
+    tacRdMoveStep(inc, B, 0);
+    msg = '高公局防撞車' + tacRdMvSay(rd, 'tma');
     return true;
   }
   const u = findUnit(d.id);
   if (!u) return true;
   if (d.mv) {
     tacRoadPlace(inc, B, u, d.m, d.l);
+    tacRdMoveStep(inc, B, 0);
     const p = rd.pos[u.id],
       // 停到還開著的本向車道：封閉範圍跟著延伸到那條車道
       cl = tacRdCloseTo(B, p.ln);
@@ -557,10 +567,12 @@ function tacRoadPtr(k, inc, x, y, e) {
       Math.abs(p.x) +
       ' m、' +
       tacRdLaneN(rd, p.ln) +
+      tacRdMvSay(rd, u.id) +
       (cl ? '，' + cl : '');
   } else {
     tacRoadAngle(B, u);
-    msg = u.cs + (rd.pos[u.id].a ? '：改斜停' : '：改順向停');
+    tacRdMoveStep(inc, B, 0);
+    msg = u.cs + (rd.pos[u.id].a ? '：改斜停' : '：改順向停') + tacRdMvSay(rd, u.id);
   }
   void e;
   return true;
@@ -636,4 +648,72 @@ function tacRdTowDraw(g, len, wid, T) {
   g.strokeStyle = 'rgba(0,0,0,.6)';
   g.lineWidth = 0.8;
   g.strokeRect(-hl, -hw, len, wid);
+}
+
+// ===== 移車中的車 =====
+/** 畫面用的位置：模擬每秒跳一次，畫面平滑追上 @type {WeakMap<object, {x:number, ln:number}>} */
+const TAC_RM_ANI = new WeakMap();
+/** @param {TacRoad} rd @param {string|number} id */
+function tacRdDrawAt(rd, id) {
+  const a = /** @type {TacRoadPos & {mv:number}} */ (tacRdAt(rd, id));
+  const m = rd.mv && rd.mv[id];
+  if (!m) return a;
+  const o = TAC_RM_ANI.get(m) || { x: a.x, ln: a.ln };
+  o.x += (a.x - o.x) * 0.06;
+  o.ln += (a.ln - o.ln) * 0.06;
+  TAC_RM_ANI.set(m, o);
+  return { ...a, x: o.x, ln: o.ln };
+}
+/** 移車中：虛線框標出要停的位置，箭頭線連過去 @param {CanvasRenderingContext2D} g @param {*} G @param {TacRoad} rd @param {string|number} id @param {number} x @param {number} y @param {number} len @param {number} wid */
+function tacRdMvDraw(g, G, rd, id, x, y, len, wid) {
+  const m = rd.mv && rd.mv[id],
+    p = tacRdGoal(rd, id);
+  if (!m || !p) return;
+  const tx = G.sx(p.x),
+    ty = G.ly(p.ln);
+  g.save();
+  g.strokeStyle = 'rgba(125,211,252,.85)';
+  g.lineWidth = 1.2;
+  g.setLineDash([5, 4]);
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(tx, ty);
+  g.stroke();
+  g.strokeRect(tx - len / 2, ty - wid / 2, len, wid);
+  g.restore();
+}
+/** 訊息用：約幾秒停好、慢在哪裡 @param {TacRoad} rd @param {string|number} id */
+function tacRdMvSay(rd, id) {
+  const m = rd.mv && rd.mv[id];
+  return m ? '，約 ' + tacRS(Math.ceil(m.t)) + '停好' + (m.why ? '（' + m.why + '）' : '') : '';
+}
+/** 拖曳中：先告訴玩家移過去要多久、為什麼 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B */
+function tacRdDragDraw(g, G, inc, B) {
+  const rd = B.traf.rd,
+    d = TAC.rv.drag;
+  if (!d || d.pan || !d.mv) return;
+  const at = tacRdAt(rd, d.id);
+  if (!at) return;
+  const ln = Math.max(rd.shd ? -1 : 0, Math.min(rd.ln + rd.opp - 1, d.l)),
+    c = tacRdMoveT(inc, B, d.id, at, { x: d.m, ln, a: at.a }),
+    t1 = '移車約 ' + tacRS(c.T),
+    t2 = c.why.join('、');
+  g.save();
+  g.font = '700 11px ' + FONT;
+  const w = Math.max(g.measureText(t1).width, g.measureText(t2).width) + 14,
+    h = t2 ? 34 : 20,
+    x = Math.max(4, Math.min(tW - w - 4, G.sx(d.m) - w / 2)),
+    y = Math.max(4, G.ly(d.l) - G.lw * 0.6 - h - 6);
+  g.fillStyle = 'rgba(13,16,21,.92)';
+  g.fillRect(x, y, w, h);
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillStyle = c.T >= 12 ? '#f0a050' : '#7dd3fc';
+  g.fillText(t1, x + 7, y + 10);
+  if (t2) {
+    g.font = '10px ' + FONT;
+    g.fillStyle = 'rgba(236,234,227,.8)';
+    g.fillText(t2, x + 7, y + 25);
+  }
+  g.restore();
 }

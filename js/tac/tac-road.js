@@ -15,6 +15,8 @@ const TAC_RD_NEED = { city: 50, mtn: 80, fwy: 300, viaduct: 300 };
 const TAC_RD_BASE = { city: 0.0009, mtn: 0.0012, fwy: 0.0018, viaduct: 0.002 };
 /** 來車方向（上游）固定在東側：版面的路肩畫在北側，臺灣靠右行駛，車流往西路肩才會在右手邊 */
 const TAC_RD_UP = 'e';
+/** 拖吊車比第一批救災車輛先到的機率（%） */
+const TAC_RD_EARLYP = 25;
 /** 封路範本 */
 const TAC_RD_TPL = { one: '單車道封閉', two: '雙車道加路肩', full: '全線封閉', contra: '借用對向車道' };
 /** 屏障車與導引車的優先順序：先用救援用不到的大型車 */
@@ -139,6 +141,8 @@ function tacRoadInit(inc, B) {
         Math.imul(Math.round(((inc.x || 0) + (inc.y || 0) * 7) * 97 + (inc.t0 || 0) * 13), 2246822519)) |
       0,
   };
+  // 業者自己聽到消息或剛好在附近：有時候拖吊車比消防車先到，在下游等
+  if (B.sc && B.sc.k === 'mvc' && !inc.train && inc.k !== 'kidcar' && (rd.sd >>> 9) % 100 < TAC_RD_EARLYP) rd.early = 1;
   B.traf.rd = rd;
   tacRdFwbInit(inc, B);
   tacRoadTpl(B, k === 'city' ? (rd.wk.length < rd.ln ? 'one' : 'full') : k === 'mtn' ? 'full' : 'two', 1);
@@ -251,7 +255,8 @@ function tacRoadAuto(inc, B) {
     clN = rd.cl.filter((l) => l >= 0 && !(rd.op && rd.op.l === l)),
     near = rd.wk.find((l) => clN.includes(l)) ?? clN[0] ?? rd.wk[0],
     out = rd.cl.includes(-1) ? -1 : clN.length ? clN[0] : near,
-    side = clN.find((l) => !rd.wk.includes(l));
+    // 剛清空的車道等著開放，不要再把車開進去
+    side = rd.rec || (rd.wx && rd.wx.some((w) => w.st > 1)) ? undefined : clN.find((l) => !rd.wk.includes(l));
   // 車道都開放了：我方車輛撤到路外，只留指揮官自己停在路肩的車
   if (rd.wx && !clN.length && !rd.wk.length) {
     for (const k in rd.pos) if (!rd.pos[k].man || rd.pos[k].ln >= 0) delete rd.pos[k];
@@ -282,8 +287,18 @@ function tacRoadAuto(inc, B) {
   }
   let iw = 0,
     id = 0;
+  // 已經停在下游、位置還可以用的車不必因為別人離開就往前遞補
+  const keep = (u) => {
+    const p = rd.pos[u.id];
+    if (!p || p.a || p.x >= -rd.Z - 8 || p.x < -rd.Z - 140) return false;
+    return p.ln < 0 ? rd.cl.includes(-1) : clN.includes(p.ln);
+  };
   for (const u of us) {
     if (man(u) || taken.includes(u)) continue;
+    if (isAmb(u) && keep(u)) {
+      id++;
+      continue;
+    }
     if (isAmb(u)) {
       // 救護車：下游、車頭朝外（免倒車）
       rd.pos[u.id] = { x: -rd.Z - 14 - 13 * id++, ln: near, a: 0 };
@@ -406,8 +421,8 @@ function tacRoadRisk(inc, B) {
     warnX = rd.Z,
     openN = 0;
   for (const u of us) {
-    const p = rd.pos[u.id];
-    if (!p) continue;
+    const p = tacRdAt(rd, u.id);
+    if (!p || p.mv) continue; // 還在移車：不能當屏障或預警
     const q = B.sq.find((s) => s.u === u.id && (s.ty === 'pump' || s.ty === 'ladder'));
     const inLane = tacRdClosed(rd, p.ln) || rd.wk.includes(p.ln);
     if (!inLane && p.ln >= 0 && Math.abs(p.x) < rd.Z + 40) openN++; // 停在沒封閉的車道上，下車人員暴露
@@ -423,15 +438,15 @@ function tacRoadRisk(inc, B) {
     if (p.x > rd.Z && (tacRdClosed(rd, p.ln) || p.ln < 0) && !isAmb(u)) warnX = Math.max(warnX, p.x);
   }
   // 高公局防撞緩衝車：在作業區上游的封閉車道就是最好的屏障
-  const tma =
-    rd.tma === 2 && rd.tmaP && rd.tmaP.x > rd.Z && (tacRdClosed(rd, rd.tmaP.ln) || rd.wk.includes(rd.tmaP.ln));
-  if (tma) {
+  const tp = rd.tma === 2 ? tacRdAt(rd, 'tma') : null,
+    tma = !!tp && !tp.mv && tp.x > rd.Z && (tacRdClosed(rd, tp.ln) || rd.wk.includes(tp.ln));
+  if (tp && tma) {
     blkF = Math.max(blkF, TAC_RD_PTMA);
-    warnX = Math.max(warnX, rd.tmaP.x);
+    warnX = Math.max(warnX, tp.x);
   }
   // 交通錐：屏障車後方約 20 m；有導引車就一路佈到導引車
-  if (blkU) warnX = Math.max(warnX, rd.pos[blkU.id].x + 20);
-  if (tma) warnX = Math.max(warnX, rd.tmaP.x + 20);
+  if (blkU) warnX = Math.max(warnX, tacRdAt(rd, blkU.id).x + 20);
+  if (tp && tma) warnX = Math.max(warnX, tp.x + 20);
   // 回堵時車尾也要預警：沒有警方在車尾疏導，所需長度隨排隊長度往上游延伸
   const needQ = need + (inc.pol === POL_ST.here ? 0 : 0.5 * Math.min(rd.qL || 0, 800));
   const cov = Math.max(0, Math.min(1, (warnX - rd.Z) / needQ + (rd.cms ? 0.35 : 0))),
@@ -483,6 +498,7 @@ function tacRoadStep(inc, B) {
     rd = T.rd;
   tacRoadOpsStep(inc, B);
   tacRoadAuto(inc, B);
+  tacRdMoveStep(inc, B, 1);
   const R = tacRoadRisk(inc, B);
   // 存檔只留數值（不放車輛與小組物件）
   rd.risk = {
@@ -552,7 +568,7 @@ function tacRoadHit(inc, B, q) {
  */
 function tacRoadLoadM(B, u) {
   const rd = B && B.traf && B.traf.rd,
-    p = rd && rd.pos[u.id];
+    p = rd && tacRdAt(rd, u.id);
   if (!p) return 1;
   return p.x < -rd.Z ? 1 : p.x <= rd.Z ? 1.25 : 1.6;
 }

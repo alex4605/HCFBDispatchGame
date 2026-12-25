@@ -330,6 +330,8 @@ function tacRdCvlTask(inc, B, q, dt) {
     p = rd.pos[q.u];
     radio(inc, q.cs, '幫浦車移到作業區旁，準備佈戒護水線。');
   }
+  const at = rd && tacRdAt(rd, q.u);
+  if (at && at.mv) return; // 車還在移：停好才能拉水線
   if (p && !tacRdCvlReach(rd, p)) {
     if (!q.cvlW) {
       q.cvlW = 1;

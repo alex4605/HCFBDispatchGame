@@ -1549,7 +1549,7 @@ interface TacRoad {
   shT?: number;
   /** 各車道清掃剩餘秒數、正在開放的車道、大型拖吊車暫時多封的車道 */
   sw?: Record<string, number>;
-  op?: { l: number; t: number } | null;
+  op?: { l: number; t: number; x?: number } | null;
   big?: number;
   pinO?: number;
   /** 交通恢復：1 進行中、2 結束；起訖時間、封閉車道秒數、基準與開始時封閉幾道、防護不足秒數、交給警方（2 為中途）、玩家自己排、閒置秒數 */
@@ -1567,6 +1567,11 @@ interface TacRoad {
   /** 只是在等拖吊：時間走快一點 */
   fast?: number;
   qM?: number;
+  /** 移車（js/tac/tac-road-move.js）：車子現在停的位置、正在開的那一段；拖吊車先到（1 還沒報、2 已報）、卡在車陣 */
+  at?: Record<string, TacRoadPos>;
+  mv?: Record<string, { x: number; ln: number; a: number; tx: number; tl: number; ta: number; t: number; T: number; why: string }>;
+  early?: number;
+  towJ?: number;
 }
 /** 一台事故車（車頭與車斗算一台）：cs 節點、l 車道、hv 大型；st 0 原地／1 移走中／2 在路肩／3 已拖離；q 順序；mk 已標繪 */
 interface TacRdWreck {
@@ -1585,6 +1590,10 @@ interface TacRdWreck {
   sx?: number;
   how?: 'shd' | 'tow';
   do?: 'shd' | 'tow';
+  /** 拖吊車就位要幾秒、從多遠開過來（m）、慢在哪裡 */
+  ap?: number;
+  far?: number;
+  why?: string;
   w?: number;
   W?: number;
 }

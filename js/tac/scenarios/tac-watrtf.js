@@ -376,10 +376,7 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
       cl.srch = 1;
       const nearW = B.cells.find(
         (x) =>
-          x.vic > 0 &&
-          x.f === cl.f &&
-          tacRtfKnownZone(B, x.f, x.c) === 'warm' &&
-          tacPath(B, q.f, q.c, x.f, x.c).length,
+          x.vic > 0 && x.f === cl.f && tacRtfKnownZone(B, x.f, x.c) === 'warm' && tacPath(B, q.f, q.c, x.f, x.c).length,
       );
       if (nearW) {
         q.tf = nearW.f;
@@ -472,11 +469,7 @@ function tacWatRtfAI(inc, B, free, take) {
         if (!B.rtf.pol.some((p) => !p.rtfQ)) break;
         const r = free.find(
           (q) =>
-            q.ty !== 'robot' &&
-            q.ty !== 'ladder' &&
-            q.ty !== 'boat' &&
-            !q.rtfLock &&
-            tacRtfTeamReach(B, q, x.f, x.c),
+            q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat' && !q.rtfLock && tacRtfTeamReach(B, q, x.f, x.c),
         );
         if (r && tacOrder(inc, r, 'rtf', x.f, x.c, 1)) take(r);
       }
