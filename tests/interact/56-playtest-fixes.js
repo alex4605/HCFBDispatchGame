@@ -1,4 +1,4 @@
-// 試玩回饋的修正：遠水圖看得到道路、快捷鍵不重複、訓練中 Esc 不會放棄、停在消防栓旁就接水、結案清單不提早打勾
+// 試玩回饋的修正：水源部署圖看得到道路、快捷鍵不重複、訓練中 Esc 不會放棄、停在消防栓旁就接水、結案清單不提早打勾
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
@@ -72,11 +72,11 @@ const water = createAppSandbox({ seed: 6 }).run(`(() => {
   o['底圖有道路'] = n === 1;
   // 需要中繼時，入口在卡片外面
   const h = wspCardHTML(inc, 0, 2);
-  o['遠水圖入口在卡片外'] = wspOf(inc).chains[0].relayN > 0 && h.includes('data-wmap') && h.indexOf('data-wmap') < h.indexOf('<details');
+  o['水源部署圖入口在卡片外'] = wspOf(inc).chains[0].relayN > 0 && h.includes('data-wmap') && h.indexOf('data-wmap') < h.indexOf('<details');
   return o;
 })()`);
 check(
-  '189. 遠水圖：畫出道路，停在消防栓旁自動接水，不能執行時說明斷在哪裡，入口不必展開',
+  '189. 水源部署圖：畫出道路，停在消防栓旁自動接水，不能執行時說明斷在哪裡，入口不必展開',
   Object.values(water).every(Boolean),
   water,
 );

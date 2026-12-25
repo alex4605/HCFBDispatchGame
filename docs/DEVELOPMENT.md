@@ -123,7 +123,7 @@ git push origin v1.1.0
 - **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
 - **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.1＝1:1、0.3＝1:3、1＝1:10）。擺放站點、拉水線、畫動線這類「想的時候」自動降到 1:1，放手後再換回去；要新增一種「正在擺放」的狀態就在 `tacPaceSlow` 加一條判斷，不要各自改 `TAC.spd`。
-- **遠水圖**：`js/sim/water-map.js` 是資料與規則（車、水帶、護橋三種積木，`wmp*` 前綴），`js/ui/water-map*.js` 只負責畫與點。地形從案件當下的真實現場切出來，不做固定題型；水帶跨車道要鋪護橋（11 車 1 組、61 車 2 組，一組護一個車道），硬管／移動式幫浦可在河川取水，但返隊要洗消水箱、對車況不利。這裡一律不呼叫 `rng()`（用 `wspRnd`／`wspNext`）。
+- **水源部署圖**：`js/sim/water-map.js` 是資料與規則（車、水帶、護橋三種積木，`wmp*` 前綴），`js/ui/water-map*.js` 只負責畫與點。圖上每一條接得通的線就是一條供水鏈（`wsp.chains`，數量不限，`js/sim/water-multi.js`），匯進同一台車的線共用後半段；沒動到的線執行時不會斷水。沒有人配置過時，圖上顯示的是自動接好的線（`wmpMirror`，只是照抄，不影響車輛通行）。地形從案件當下的真實現場切出來，不做固定題型；水帶跨車道要鋪護橋（11 車 1 組、61 車 2 組，一組護一個車道），硬管／移動式幫浦可在河川取水，但返隊要洗消水箱、對車況不利。這裡一律不呼叫 `rng()`（用 `wspRnd`／`wspNext`）。
 - **借調與人情債**：跨縣市借車走 `js/sim/mutual*.js` 與 `js/sim/borrow.js`，後果只有「空、累、欠」三種（某區空了、某些人累了、欠某縣市一次），不扣錢。帳記在 `js/sim/mutual-ledger.js`。
 - **會變化的病人**：病因表在 `js/sim/patient-cause.js`（病因→身體狀態→生命徵象），模型在 `js/sim/patient-model.js`：`ptmTick` 每幀推進、`ptmMeasure` 產生當下的生命徵象、惡化到心跳停止時接上既有 OHCA 模型。個體差異用 `hsh(id, 53)`，這兩個檔都不呼叫 `rng()`。
 - **歷史性案件的重量**：宣告門檻在 `js/tac/tac-sec-find.js`（`HIST_MIN_VIC`，規模不夠的小案不給宣告）；結案等級由 `js/tac/tac-grade.js` 的 `tacGrade` 計算，罹難比例會壓等級；總指揮調度分（`sc.hist`）不送底分，智慧配置代勞的動線記 `H.routes.auto`，只給穩妥解的分數。
