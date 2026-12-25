@@ -67,10 +67,10 @@ function wspChainCap(m, P, elev, hose) {
   return (q * wspHN(hose)) / WS_LPM;
 }
 
-/** 供水鏈的流量上限：在遠水圖上排過的照實際最長的一段，其餘照距離平均分段 @param {Incident} inc @param {WaterSource} s @param {number} P @param {string} [hose] */
+/** 供水鏈的流量上限：在水源部署圖上排過的照實際最長的一段，其餘照距離平均分段 @param {Incident} inc @param {WaterSource} s @param {number} P @param {string} [hose] */
 function wspCap(inc, s, P, hose) {
-  const c = wspOf(inc).chains[0];
-  return c.seg && c.src === s.id ? wspChainCap(c.seg, 1, s.elev, hose) : wspChainCap(s.m, P, s.elev, hose);
+  const c = wspOf(inc).chains.find((v) => v.src === s.id && v.seg);
+  return c ? wspChainCap(c.seg, 1, s.elev, hose) : wspChainCap(s.m, P, s.elev, hose);
 }
 
 /**
@@ -170,36 +170,30 @@ function wspRoles(inc, pumps) {
   // 攻擊線由離火點最近的幫浦車負責
   const near = (l) =>
     l.slice().sort((a, b) => Math.hypot(a.x - inc.x, a.y - inc.y) - Math.hypot(b.x - inc.x, b.y - inc.y));
-  const ch = wspChain(inc),
-    n = ch.n,
-    c2 = wspOf(inc).chains[1],
-    // 第二條鏈：主鏈編滿後，留至少一台攻擊車，其餘依序編入
-    n2 = c2 && n ? Math.max(0, Math.min(c2.n, pumps.length - n - 1)) : 0;
-  let sup, atk;
-  /** @type {Unit[]} */
-  let sup2 = [];
-  if (ch.ids) {
-    // 指揮官在遠水圖上排好的車
-    sup = ch.ids.map((id) => pumps.find((u) => u.id === id) || findUnit(id)).filter(Boolean);
-    const rest = pumps.filter((u) => !sup.includes(u));
-    atk = near(rest.length ? rest : pumps);
-  } else if (!n) {
-    sup = [];
-    atk = near(pumps);
-  } else {
-    sup = pumps.slice(0, n);
-    sup2 = pumps.slice(n, n + n2);
-    atk = near(pumps.length > n + n2 ? pumps.slice(n + n2) : pumps);
-  }
-  ch.hook = sup.length ? sup[0].id : null;
-  ch.relay = sup.slice(1).map((u) => u.id);
-  ch.atk = atk.map((u) => u.id);
-  if (c2) {
-    c2.hook = sup2.length ? sup2[0].id : null;
-    c2.relay = sup2.slice(1).map((u) => u.id);
-    c2.atk = ch.atk;
-  }
-  return { sup, atk, sup2 };
+  const w = wspOf(inc),
+    ch = w.chains[0],
+    fixed = new Set(w.chains.flatMap((c) => c.ids || []));
+  let free = pumps.filter((u) => !fixed.has(u.id));
+  // 每條鏈的車：指揮官在水源部署圖上排好的照排，其餘依到場順序編；主鏈編滿後，後面的鏈要留至少一台攻擊車
+  const sups = w.chains.map((c, i) => {
+    if (c.ids)
+      return /** @type {Unit[]} */ (
+        c.ids.map((id) => pumps.find((u) => u.id === id) || findUnit(id)).filter((u) => !!u)
+      );
+    const k = !i ? c.n : ch.n ? Math.max(0, Math.min(c.n, free.length - 1)) : 0,
+      l = free.slice(0, k);
+    free = free.slice(k);
+    return l;
+  });
+  const sup = sups[0],
+    sup2 = [...new Set(sups.slice(1).flat())].filter((u) => !sup.includes(u)),
+    atk = near(free.length ? free : pumps);
+  w.chains.forEach((c, i) => {
+    c.hook = sups[i].length ? sups[i][0].id : null;
+    c.relay = sups[i].slice(1).map((u) => u.id);
+    c.atk = atk.map((u) => u.id);
+  });
+  return { sup, atk, sup2, sups };
 }
 
 /** 鏈上實際運作的幫浦車數：出動時編好的台數，但不超過現場作業中的幫浦車 @param {Incident} inc */
@@ -215,19 +209,13 @@ function wspPumpN(inc) {
   for (const u of onScene(inc)) if (u.st === 'work' && CODE[u.code].cap && u.code !== '61' && !u.foot) p++;
   return p;
 }
-/** 第二條鏈可用的幫浦車數：主鏈編滿後還要留至少一台攻擊車 @param {Incident} inc */
-function wspTwinPumps(inc) {
-  const c = wspOf(inc).chains[1];
-  return c ? Math.max(0, Math.min(c.n, wspPumpN(inc) - wspChain(inc).n - 1)) : 0;
-}
-/** 案件正在用的消防栓水源（主鏈已佔水、第二條鏈已出水），分流計算用 @param {Incident} o */
+/** 案件正在用的消防栓水源（主鏈已佔水、其他鏈已出水），分流計算用 @param {Incident} o */
 function wspActSrc(o) {
   const r = [];
   if (!(o.hooked && o.hy)) return r;
   const w = wspOf(o);
   r.push(wspSrc(o));
-  const c = w.chains[1];
-  if (c && c.on && w.src[c.src]) r.push(w.src[c.src]);
+  for (const c of w.chains.slice(1)) if (c.on && w.src[c.src]) r.push(w.src[c.src]);
   return r;
 }
 /**
@@ -238,8 +226,8 @@ function wspShare(inc) {
   return wspShareOf(inc, wspSrc(inc));
 }
 /**
- * 某個水源的分流：其他案件（含它們的第二條鏈）接同一支栓算 1、同管網算 0.5；
- * 本案第二條鏈與主鏈同管網也算 0.5。自來水公司加壓後同管網不再分流（同一支栓仍要分）。
+ * 某個水源的分流：其他案件（含它們的每一條鏈）接同一支栓算 1、同管網算 0.5；
+ * 本案其他供水鏈接在同管網也各算 0.5。自來水公司加壓後同管網不再分流（同一支栓仍要分）。
  * @param {Incident} inc @param {WaterSource} s
  */
 function wspShareOf(inc, s) {
@@ -256,11 +244,9 @@ function wspShareOf(inc, s) {
   }
   const w = inc.wsp;
   if (w && !wat) {
-    // 本案兩條鏈接在同一管網
-    const c = w.chains[1],
-      a = wspSrc(inc),
-      b = c && c.on ? w.src[c.src] : null;
-    if (b && b !== a && a.main && a.main === b.main && (s === a || s === b)) n += 0.5;
+    // 本案的幾條鏈接在同一管網
+    const own = [wspSrc(inc), ...w.chains.slice(1).map((c) => (c.on ? w.src[c.src] : null))];
+    if (own.includes(s)) for (const t of new Set(own)) if (t && t !== s && t.main && t.main === s.main) n += 0.5;
   }
   return 1 / n;
 }
@@ -275,18 +261,15 @@ function wspSrcSup(inc, s, P, hose, sh) {
   const q = s.q * (s.flt === 'low' ? 0.5 : 1) * wspWatQ(inc, s);
   return Math.min(q * (s.kind === 'draft' ? WS_DRAFT_F : sh), wspCap(inc, s, P, hose));
 }
-/** 第二條供水鏈送來的水（雙鏈）：要等主鏈的幫浦車都編滿，多出來的才給第二條鏈 @param {Incident} inc */
-function wspTwinSupply(inc) {
-  const w = wspOf(inc),
-    c = w.chains[1];
-  if (!c || !c.on) return 0;
-  const s = w.src[c.src],
-    p = wspTwinPumps(inc);
-  if (!s || p < 1) return 0;
-  return wspSrcSup(inc, s, Math.min(c.n, p), c.hose, wspShareOf(inc, s));
+/** 主鏈送的水：消防栓無水、供水線爆管、濾水器堵塞時斷水；壓力不足只剩一半 @param {Incident} inc @param {number} [P] */
+function wspMainSup(inc, P) {
+  const w = wspOf(inc);
+  return w.burst > 0 || w.clog > 0 || w.open > 0
+    ? 0
+    : wspSrcSup(inc, wspSrc(inc), P === undefined ? wspPumpsInChain(inc) : P, w.chains[0].hose, wspShare(inc));
 }
 /**
- * 主水源能送到前線的水量（遊戲流量單位）：取「水源可供量 × 分流」與「供水鏈流量上限」的較小值
+ * 所有供水鏈能送到前線的水量（遊戲流量單位），每一條：取「水源可供量 × 分流」與「供水鏈流量上限」的較小值
  * （水庫車循環另由 tenderRate 計算；現場水庫車補水在 inflowOf 另外加，不被 min 吃掉）
  * @param {Incident} inc @param {number} [P] 鏈上幫浦車數（省略時用現場實際台數）
  */
@@ -294,12 +277,7 @@ function wspSupply(inc, P) {
   const s = wspSrc(inc),
     w = wspOf(inc);
   if (s.kind === 'fill' || s.kind === 'shuttle') return s.q;
-  // 水源狀況：消防栓無水、供水線爆管、濾水器堵塞時主鏈斷水；壓力不足只剩一半。第二條鏈另外加（P3）
-  const v =
-    w.burst > 0 || w.clog > 0 || w.open > 0
-      ? 0
-      : wspSrcSup(inc, s, P === undefined ? wspPumpsInChain(inc) : P, w.chains[0].hose, wspShare(inc));
-  return v + wspTwinSupply(inc);
+  return w.chains.length > 1 ? wspFlows(inc, P).reduce((a, v) => a + v, 0) : wspMainSup(inc, P);
 }
 /** 大轉小的用水倍率 @param {Incident} inc */
 const wspWyeW = (inc) => (inc.wsp && inc.wsp.wye ? WS_WYE_W : 1);

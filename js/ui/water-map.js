@@ -1,4 +1,4 @@
-// 遠水圖的操作：從消防栓、車或抽水幫浦拉出水帶，把車放到路上，鋪護橋，按「執行」照現場時間進行
+// 水源部署圖的操作：從消防栓、車或抽水幫浦拉出水帶，把車放到路上，鋪護橋，按「執行」照現場時間進行
 'use strict';
 /** 開著的案件、切圖範圍、正在拖的東西、目前用哪一種水帶、最近一句提示 */
 const WMU = { on: false, id: 0, box: [0, 0, 0, 0], drag: null, hose: '65', note: '', html: '', raf: 0 };
@@ -8,10 +8,11 @@ const wmInc = () => findInc(WMU.id);
 function wmOpen(inc) {
   if (!inc || inc.train || !KIND[inc.k].w) return;
   if (inc.tac) tacOWind(inc.tac); // 屋外風向：下風處的濃煙
+  wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
-    '<div class="wmbox"><div class="wmhd"><b>遠水圖</b><span class="sub" id="wmSt"></span><button data-wm="close">關閉</button></div>' +
+    '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><button data-wm="close">關閉</button></div>' +
     '<canvas id="wmCv"></canvas><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
   wmBake();
   const cv = $('wmCv');
@@ -21,6 +22,8 @@ function wmOpen(inc) {
   wmFrame();
 }
 function wmClose() {
+  const inc = wmInc();
+  if (inc) wmpUnmirror(inc);
   WMU.on = false;
   WMU.drag = null;
   WMV.bake = null;
@@ -46,6 +49,7 @@ function wmFrame() {
   }
   const g = cv.getContext('2d');
   g.setTransform(d, 0, 0, d, 0, 0);
+  if (!WMU.drag) wmpMirror(inc);
   wmDraw(g, w, h, inc);
   wmTray(inc);
   WMU.raf = requestAnimationFrame(wmFrame);
@@ -56,7 +60,10 @@ function wmTray(inc) {
   const st = wmpStock(inc),
     W = wmpOf(inc),
     left = (a) => a[0] - a[1],
-    gap = wmpWalk(inc).gap;
+    { gap, loose } = wmpWalk(inc),
+    asIs = !gap && W.by !== 'player' && !wmpEdited(W),
+    why = asIs ? '這是自動接好的供水線，改動後才需要執行' : gap,
+    say = why || (loose && '另外' + loose.replace(/^有/, '還有'));
   const html =
     '<div class="wmrow">' +
     wmpUnits(inc)
@@ -94,21 +101,32 @@ function wmTray(inc) {
         ' 條</button>'
       : '') +
     '<span class="wmsp"></span>' +
-    (gap ? '<span class="sub wmgap">' + gap + '</span>' : '') +
+    (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
     '<button data-wm="clear">全部收起</button>' +
-    (wspOf(inc).auto ? '' : '<button data-wm="auto">交回水源組長</button>') +
+    (wspOf(inc).auto && !wmpEdited(W) ? '' : '<button data-wm="auto">交回水源組長</button>') +
     '<button data-wm="run" class="on"' +
-    (gap ? ' disabled title="' + gap + '"' : '') +
+    (why ? ' disabled title="' + why + '"' : '') +
     '>執行</button></div>';
   if (html !== WMU.html) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
   $('wmNote').textContent =
-    WMU.note || '從消防栓或車旁的藍點往外拉水帶；車、護橋、抽水幫浦直接拖到圖上。點一下水帶可以收起。';
+    WMU.note ||
+    '從消防栓或車旁的藍點往外拉水帶，可以同時接好幾個水源；車、護橋、抽水幫浦直接拖到圖上。點一下水帶可以收起。';
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
-  if (wspDown(inc)) return '斷水中';
-  if (inc.hooked) return '送水中 ' + wspLpm(wspSupply(inc)) + ' L/min' + (wmpEdited(W) ? '　圖上的改動還沒執行' : '');
+  if (wspDown(inc) && !wspSupply(inc)) return '斷水中';
+  if (inc.hooked) {
+    const ch = wspOf(inc).chains,
+      n = ch.filter((_, i) => wmpWet(inc, i)).length;
+    return (
+      '送水中 ' +
+      wspLpm(wspSupply(inc)) +
+      ' L/min' +
+      (ch.length > 1 ? '・' + n + ' / ' + ch.length + ' 個水源出水' : '') +
+      (wmpEdited(W) ? '　圖上的改動還沒執行' : '')
+    );
+  }
   if (inc.hook > 0) return (W.by === 'player' ? '鋪設中' : '佔水中') + '，還要 ' + tacRS(inc.hook);
   return '火場還沒有外來的水';
 }
@@ -287,7 +305,8 @@ const WM_BTN = {
     Object.assign(W, { lines: [], ramps: [], ports: [], cars: {} });
   },
   auto: (inc) => {
-    wspClick(inc, 'a');
+    if (!wspOf(inc).auto) wspClick(inc, 'a');
+    if (inc.wmp.by !== 'player') wmpUnmirror(inc, true);
     WMU.note = '水源組長接手，照原來的水源重新接。';
   },
   run: (inc) => (WMU.note = wmpRun(inc) || '開始鋪設。'),
@@ -308,8 +327,8 @@ document.addEventListener('click', (e) => {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmap]'));
   if (b) wmOpen(findInc(+b.dataset.wmap));
 });
-/** 打開遠水圖的按鈕 @param {Incident} inc */
+/** 打開水源部署圖的按鈕 @param {Incident} inc */
 const wmBtnHTML = (inc) =>
   inc.train
     ? ''
-    : '<button data-wmap="' + inc.id + '" title="在這一帶的地圖上自己拉水帶、停中繼車">打開遠水圖…</button>';
+    : '<button data-wmap="' + inc.id + '" title="在這一帶的地圖上自己拉水帶、停中繼車">打開水源部署圖…</button>';
