@@ -100,7 +100,7 @@ function tacOpen(inc) {
   tTopH = tWarnH = tSideH = tBotH = '';
   tacUI();
   // 實際案件第一次親自下場：主任秘書的反應（訓練關卡不算）
-  if (!(TRAIN.inc === inc.id)) secLoreTacFirst();
+  if (!(TRAIN.inc === inc.id) && !S.side) secLoreTacFirst();
   sizeTac();
 }
 // 面板或視窗大小改變：只改看得到的範圍，地圖不重排（見 tac-cam.js）

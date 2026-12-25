@@ -23,6 +23,8 @@ export interface SfxState {
   ctx: AudioContext | null;
   cd: Record<string, number>;
   unlocked: boolean;
+  /** 標題畫面背景的示範現場：這一幀的模擬與繪圖不出聲 */
+  hush: boolean;
 }
 
 interface LegacyAudioHost {
@@ -60,6 +62,7 @@ export const SFX: SfxState = {
   ctx: null,
   cd: {},
   unlocked: false,
+  hush: false,
 };
 
 function sfxLoad(): void {
@@ -130,7 +133,7 @@ export function initSfx(): void {
 }
 
 export function sfxReady(ch?: SfxChannel, cdMs?: number, cdKey?: string): AudioContext | null {
-  if (!SFX.on || !SFX.unlocked) return null;
+  if (!SFX.on || !SFX.unlocked || SFX.hush) return null;
   if (ch && !SFX[ch]) return null;
   const now = performance.now();
   const k = cdKey || ch || 'all';

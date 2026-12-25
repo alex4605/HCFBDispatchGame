@@ -229,7 +229,7 @@ function achCheck() {
 let achT = 0;
 /** ui() 每次呼叫：約兩秒檢查一次；標題畫面與訓練關卡中不檢查 */
 function achTick() {
-  if (ACH.off || TITLE.on || TRAIN.inc) return;
+  if (ACH.off || TITLE.on || TRAIN.inc || S.side) return;
   const now = performance.now();
   if (now - achT < 2000) return;
   achT = now;

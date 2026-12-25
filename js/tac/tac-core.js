@@ -33,6 +33,7 @@ function tacVar(inc) {
   }
   if (inc.tfl) T.f = inc.tfl; // 地標超高層（88 天際大樓、50 層大樓）
   if (mallIs(inc)) mallTac(T);
+  if (inc.pm && inc.pm.tv) Object.assign(T, inc.pm.tv); // 快速戰術的指定情境（quick-tac.js）
   T.uni = tacUniform(inc, T, t);
   if (inc.train && T.home) Object.assign(T, { f: [1, 1], home: 0 }); // 訓練關卡維持單層場地
   if (inc.pm && inc.pm.secs) T.secs = inc.pm.secs;

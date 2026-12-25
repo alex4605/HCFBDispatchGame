@@ -40,16 +40,18 @@ function tacTopHTML(inc) {
     '<span class="chip chip-prog"><i>進度</i><b>' +
     Math.round(Math.min(1, inc.work / inc.dur) * 100) +
     '%</b></span>' +
-    '<span class="chip chip-rep"><i>評鑑</i><b>' +
-    Math.round(S.rep) +
-    '</b></span>' +
-    '<span class="strat">戰略 AI 代理中：其他案件 ' +
-    others.length +
-    ' 件' +
-    (wait ? '（待派 ' + wait + '）' : '') +
-    ' · 待命 ' +
-    idle +
-    ' 車</span>' +
+    (S.side
+      ? '<span class="strat">快速戰術</span>'
+      : '<span class="chip chip-rep"><i>評鑑</i><b>' +
+        Math.round(S.rep) +
+        '</b></span>' +
+        '<span class="strat">戰略 AI 代理中：其他案件 ' +
+        others.length +
+        ' 件' +
+        (wait ? '（待派 ' + wait + '）' : '') +
+        ' · 待命 ' +
+        idle +
+        ' 車</span>') +
     '<span class="sp"></span><span class="tmsg" title="' +
     esc(msg || '') +
     '">' +
@@ -93,7 +95,9 @@ function tacTopHTML(inc) {
       ? '⚠ 再點一次確認返回指揮中心'
       : inc.hist
         ? '返回指揮中心（雙擊確認）'
-        : '返回指揮中心（交由 AI 指揮）') +
+        : S.side
+          ? '離開這一場'
+          : '返回指揮中心（交由 AI 指揮）') +
     '</button>' +
     '</div>' +
     (inc.hist && (inc.hist.view === 'ov' || inc.hist.view === 'stn')
@@ -108,13 +112,19 @@ function tacTopHTML(inc) {
     '<button data-texit="1" class="tt-exit-desk' +
     (inc.hist && inc.hist.exitArmAt && Date.now() < inc.hist.exitArmAt ? ' arm' : '') +
     '" title="' +
-    (inc.hist ? '歷史性案件防誤觸：需雙擊確認才會離開戰區回到指揮中心' : '返回指揮中心（交由 AI 指揮）') +
+    (inc.hist
+      ? '歷史性案件防誤觸：需雙擊確認才會離開戰區回到指揮中心'
+      : S.side
+        ? '結束這一場，回到主畫面'
+        : '返回指揮中心（交由 AI 指揮）') +
     '">' +
     (inc.hist && inc.hist.exitArmAt && Date.now() < inc.hist.exitArmAt
       ? '⚠ 再點一次確認返回指揮中心'
       : inc.hist
         ? '返回指揮中心<i class="tt-exit-x">（雙擊）</i>'
-        : '返回指揮中心<i class="tt-exit-x">（交由 AI 指揮）</i>') +
+        : S.side
+          ? '離開這一場'
+          : '返回指揮中心<i class="tt-exit-x">（交由 AI 指揮）</i>') +
     '</button>' +
     '<button data-tmpane="tools" class="mob-only tmob-toolbtn' +
     (TAC.mPane === 'tools' ? ' on' : '') +

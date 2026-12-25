@@ -461,7 +461,10 @@ function loop(ts) {
   last = ts;
   if (fms > 0 && fms < 1000) inspFrame(fms, loopWork, loopAt);
   const w0 = performance.now();
+  SFX.hush = TSTG.on; // 標題背景的示範現場不出聲
   try {
+    titleStageStep(dt);
+    quickStep();
     // 戰術畫面開著時整體時間放慢（戰略與戰術共用同一個時鐘）
     if (!paused && !mgmtHeld()) {
       if (TAC.open) {
@@ -510,7 +513,7 @@ function loop(ts) {
     sirenTick();
     inspTick();
     uiT += dt;
-    if (uiT > 0.28) {
+    if (uiT > 0.28 && !TSTG.on) {
       uiT = 0;
       ui();
       if (TAC.open) tacUI();
@@ -531,6 +534,7 @@ function loop(ts) {
     mt = 0;
     dh = '';
   }
+  SFX.hush = false;
   loopWork = performance.now() - w0;
   loopAt = TAC.open ? '戰術' : sel === HQ_ID ? '局本部' : selStn !== null ? '分隊' : selHosp !== null ? '醫院' : '地圖';
   requestAnimationFrame(loop);

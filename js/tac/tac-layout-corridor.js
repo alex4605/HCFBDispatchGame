@@ -1,8 +1,9 @@
 // 走廊式樓層版面：分租套房、回字型、十字／T 型、L 型，與端部梯、中央梯廳、單邊外廊
 'use strict';
 
-function tacPickV(kind) {
-  const w = TAC_CVW[kind] || { end: 1 };
+/** @param {string} kind 案類 @param {Record<string, number>} [cvw] 指定情境自己的型態機率（quick-tac.js） */
+function tacPickV(kind, cvw) {
+  const w = cvw || TAC_CVW[kind] || { end: 1 };
   let r = rng() * Object.values(w).reduce((a, b) => a + b, 0);
   for (const k in w) {
     r -= w[k];
@@ -232,7 +233,7 @@ function tacLayCorr(D) {
 
 /** 走廊式：場景指定或依用途抽一種 @param {any} D 見 tacLayBlocks */
 function tacLayCorridor(D) {
-  const cv = (D.L.cv = D.T.cv || tacPickV(D.kind));
+  const cv = (D.L.cv = D.T.cv || tacPickV(D.kind, D.T.cvw));
   if (cv === 'studio') tacLayStudio(D);
   else if (cv === 'ring') tacLayRing(D);
   else if (cv === 'cross') tacLayCross(D);
