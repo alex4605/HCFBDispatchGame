@@ -476,7 +476,12 @@ function tacCloseItems(inc, B) {
     if (B.tri) left += B.tri.walk.length;
     if (B.vtot > 0 || left > 0) items.push({ ok: left === 0, tx: left ? '待救 ' + left + ' 名' : '人員救出' });
     const evac = B.pts.length + onScene(inc).filter((u) => u.load > 0).length;
-    if (evac > 0 || B.vtot > 0) items.push({ ok: evac === 0, tx: evac ? '待後送 ' + evac + ' 名' : '後送完成' });
+    // 還有人沒救出來，就不能算後送完成
+    if (evac > 0 || B.vtot > 0)
+      items.push({
+        ok: !evac && !left,
+        tx: evac ? '待後送 ' + evac + ' 名' : left ? (B.tx ? '已後送 ' + B.tx + ' 名' : '尚無人後送') : '後送完成',
+      });
     if (!tacScReadyDone(B)) items.push({ ok: false, tx: '情境作業中' });
   }
   if (tacSecKnownN(inc) > 1) {

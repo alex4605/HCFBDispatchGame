@@ -413,7 +413,13 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     if (
       B.civs &&
       B.civs.some(
-        (v) => v.f === q.lf && v.c === q.lc && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed),
+        (v) =>
+          v.f === q.lf &&
+          v.c === q.lc &&
+          v.state !== 'rescued' &&
+          v.state !== 'dead' &&
+          v.state !== 'evac' &&
+          (v.atWin || v.revealed),
       )
     ) {
       q.wk += dt;
