@@ -56,7 +56,7 @@ interface Unit {
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
   /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
-  wmpG?: { w: number; t: string; inc: number; s?: number[] } | null;
+  wmpG?: { w: number; t: string; inc: number; s?: number[]; r?: number[] } | null;
   wmpK?: string[];
   /** 吸過河水或魚塭水：1 只有水箱、2 幫浦也吸過 */
   dirty?: number;
@@ -308,8 +308,12 @@ interface WaterSource {
   main: string | null;
   /** 高低差（公尺） */
   elev: number;
-  /** 水源狀況：dry 無水、low 壓力不足、blk 被車擋住 */
-  flt?: 'dry' | 'low' | 'blk';
+  /** 水源狀況：dry 無水、low 壓力不足、blk 被車擋住（警察移車後可用）、bury 地下式埋住了 */
+  flt?: 'dry' | 'low' | 'blk' | 'bury';
+  /** 移車還要幾秒（警察到場後才倒數） */
+  clrT?: number;
+  /** 用硬管加壓抽水（預設自然進水） */
+  hard?: number;
   /** 已判定過狀況 */
   chk?: number;
   /** 吸水試了幾次 */
@@ -349,6 +353,7 @@ interface WaterPath {
   nm: string;
   q: number;
   port: boolean;
+  hard?: number;
   ids: number[];
   path: WaterMapLine[];
   seg: number;
@@ -361,7 +366,18 @@ interface WaterMapLine {
   to: { t: 'car' | 'fire'; id?: number } | null;
   cells: number[][];
   off: number[][];
-  hose: '65' | 'ldh';
+  /** hard：硬管，只接在消防栓和旁邊的車之間 */
+  hose: '65' | 'ldh' | 'hard';
+}
+/** 水帶橫越車道的一格：每個交點 [x, y, 水帶方向, 幾台車會經過]、要幾組護橋、已鋪幾組、壓過幾台、會經過的車 */
+interface WaterCross {
+  at: number[];
+  need: number;
+  have: number;
+  pass: number;
+  pts: number[][];
+  cars: number[];
+  ldh: boolean;
 }
 /** 水源部署圖的配置（js/sim/water-map.js） */
 interface WaterMap {
@@ -370,7 +386,7 @@ interface WaterMap {
   /** 車的位置（格座標） */
   cars: Record<string, number[]>;
   lines: WaterMapLine[];
-  /** [x, y, 鋪了幾個車道] */
+  /** [x, y, 鋪了幾個車道, 幾台車壓過去] */
   ramps: number[][];
   /** [x, y, 帶來的車] */
   ports: number[][];
@@ -386,6 +402,8 @@ interface WaterMap {
   key?: string;
   /** 每條水帶歸哪些水源用 */
   own?: Record<string, number[]> | null;
+  /** 自動接好的水帶現在鋪在路上的樣子（js/sim/water-ramp.js 的 wmpLiveOf） */
+  al?: { cars: Record<string, number[]>; lines: WaterMapLine[]; own: Record<string, number[]>; ids: number[]; t: number };
 }
 interface WaterPlan {
   sig: string;
@@ -399,6 +417,10 @@ interface WaterPlan {
   altOK?: number;
   /** 確定性亂數序號 */
   rk?: number;
+  /** 到場後看過附近的消防栓、看了多久、水源組長下次檢查護橋的時刻 */
+  scOK?: number;
+  scT?: number;
+  rmT?: number;
   /** 為了讓車通過而拆開水帶的剩餘秒數 */
   open?: number;
   /** 供水線爆管、濾水器堵塞剩餘秒數 */

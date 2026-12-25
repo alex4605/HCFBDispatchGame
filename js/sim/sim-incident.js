@@ -171,7 +171,7 @@ function stepWater(inc, dt, first) {
       wsK = ws.kind;
     // 佔水就緒：往返運水不接管；水庫車循環要水庫車與幫浦車各 1；消防栓與吸水要湊滿供水鏈（佔水＋中繼）
     const ready =
-      wsK === 'shuttle' ? false : wsK === 'fill' ? tend >= 1 && pmp >= 1 : wspReady(inc, pmp) && ws.flt !== 'dry';
+      wsK === 'shuttle' ? false : wsK === 'fill' ? tend >= 1 && pmp >= 1 : wspReady(inc, pmp) && !wspNoUse(ws);
     if (!inc.hooked && ready && first) {
       if (!inc.hook) {
         wmpAuto(inc);
@@ -183,7 +183,11 @@ function stepWater(inc, dt, first) {
             ? '水庫車就位，開始接管供水，約需 ' + HOOKT + ' 秒。'
             : wsK === 'draft'
               ? '附近' + ws.nm + '可以取水：幫浦車架設吸水管、放入濾水器並引水，約需 ' + Math.round(inc.hook) + ' 秒。'
-              : '幫浦車開始佔水並接妥 4 吋硬管，約需 ' + Math.round(inc.hook) + ' 秒可以出水。',
+              : (ws.hard
+                  ? '幫浦車開始佔水，接硬管加壓抽水，約需 '
+                  : '幫浦車開始佔水，接一般水帶讓栓壓自然進水，約需 ') +
+                Math.round(inc.hook) +
+                ' 秒可以出水。',
         );
       } else {
         inc.hook -= dt;

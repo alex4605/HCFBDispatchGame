@@ -1,6 +1,6 @@
 // 水源部署圖的操作：從消防栓、車或抽水幫浦拉出水帶，把車放到路上，鋪護橋，按「執行」照現場時間進行
 'use strict';
-/** 開著的案件、切圖範圍、正在拖的東西、目前用哪一種水帶、最近一句提示 */
+/** 開著的案件、切圖範圍、正在拖的東西、目前用哪一種水帶、最近一句提示、水帶橫越車道的地方、進水方式的小牌 */
 const WMU = {
   on: false,
   id: 0,
@@ -10,11 +10,19 @@ const WMU = {
   note: '',
   html: '',
   raf: 0,
-  spd: 0.3,
+  /** @type {WaterCross[]} */
+  cross: [],
+  /** @type {{ x: number, y: number, w: number, h: number, l: WaterMapLine }[]} */
+  chips: [],
+  /** 這一幀寫了字的地方 @type {{ x: number, y: number, w: number, h: number }[]} */
+  boxes: [],
   side: '',
   sideT: 0,
   tech: false,
+  more: false,
   press: false,
+  shore: false,
+  w: 0,
 };
 const wmInc = () => findInc(WMU.id);
 
@@ -24,16 +32,17 @@ function wmOpen(inc) {
   if (inc.tac) tacOWind(inc.tac); // 屋外風向：下風處的濃煙
   wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
-  Object.assign(WMU, { side: '', sideT: 0, press: false });
+  Object.assign(WMU, { side: '', sideT: 0, press: false, w: 0, cross: [], chips: [] });
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
     '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><span class="tspd"><b class="hold">時間 1:2　規劃中</b></span><button data-wm="close">關閉</button></div>' +
     '<div class="wmbody"><div class="wmcv"><canvas id="wmCv"></canvas><div class="wmzoom"><button data-wm="zin" title="放大（滾輪）">＋</button><button data-wm="zout" title="縮小（滾輪）">－</button><button data-wm="fit" title="看全圖">⤢</button></div></div><div id="wmSide"></div></div><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
+  WMU.shore = wmHasShore();
   wmBake();
   wmTray(inc);
   wmSidePanel(inc);
   const cv = $('wmCv');
-  wmFit(cv.clientWidth, cv.clientHeight);
+  wmFit(cv.clientWidth, cv.clientHeight, wmFocus(inc));
   cv.addEventListener('pointerdown', wmDown);
   cv.addEventListener('wheel', wmWheel, { passive: false });
   attachPinch(cv, {
@@ -73,6 +82,9 @@ function wmFrame() {
     w = cv.clientWidth,
     h = cv.clientHeight;
   if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
+    // 轉向或改視窗大小：重新對準火場與供水線
+    if (WMU.w && WMU.w !== w) wmFit(w, h, wmFocus(inc));
+    WMU.w = w;
     cv.width = Math.round(w * d);
     cv.height = Math.round(h * d);
   }
@@ -86,63 +98,71 @@ function wmFrame() {
   WMU.raf = requestAnimationFrame(wmFrame);
 }
 
-/** 下方：車、護橋、抽水幫浦、水帶種類與按鈕 @param {Incident} inc */
+/** 器材盤的一格：圖示、名稱、剩幾個、一句用途 */
+const wmToolHTML = (k, nm, n, tip) =>
+  '<button class="wmtool" data-wmtool="' +
+  k +
+  '"' +
+  (n > 0 ? '' : ' disabled') +
+  '>' +
+  wmIcoSVG(k, 30) +
+  '<span><b>' +
+  nm +
+  ' ×' +
+  n +
+  '</b><span class="sub">' +
+  tip +
+  '</span></span></button>';
+/** 圖上看得到水面才需要抽水幫浦 */
+function wmHasShore() {
+  const [x0, y0, x1, y1] = WMU.box;
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (wmpWater(x, y)) return true;
+  return false;
+}
+/** 下方：拖到圖上的器材與按鈕；現在用不到的不顯示 @param {Incident} inc */
 function wmTray(inc) {
   const st = wmpStock(inc),
     W = wmpOf(inc),
     left = (a) => a[0] - a[1],
     { gap, loose } = wmpWalk(inc),
-    asIs = !gap && W.by !== 'player' && !wmpEdited(W),
-    why = asIs ? '這是自動接好的供水線，改動後才需要執行' : gap,
-    say = why || (loose && '另外' + loose.replace(/^有/, '還有'));
+    edited = wmpEdited(W),
+    mine = W.on && W.by === 'player',
+    why = gap,
+    say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
+    n65 = Math.max(0, left(st[65]));
   const html =
     '<div class="wmrow">' +
-    wmpUnits(inc)
-      .map(
-        (u) =>
-          '<button class="wmcar" data-wmcar="' +
-          u.id +
-          '">' +
-          u.cs +
-          '<span class="sub">水帶 ' +
-          WMP_HOSE[u.code] +
-          (WMP_HARD[u.code] ? '・硬管' : '') +
-          (wmpHasPort(u) ? '・抽水幫浦' : '') +
-          '</span></button>',
-      )
-      .join('') +
-    '</div><div class="wmrow"><button class="wmtool" data-wmtool="ramp"' +
-    (left(st.ramp) > 0 ? '' : ' disabled') +
-    '>護橋 剩 ' +
-    left(st.ramp) +
-    '</button><button class="wmtool" data-wmtool="port"' +
-    (left(st.port) > 0 ? '' : ' disabled') +
-    '>抽水幫浦 剩 ' +
-    left(st.port) +
-    '</button><button data-wm="65"' +
-    (WMU.hose === '65' ? ' class="on"' : '') +
-    '>65 mm 剩 ' +
-    left(st[65]) +
-    ' 條</button>' +
+    (st.hard[0] ? wmToolHTML('hard', '硬管', left(st.hard), '拖到消防栓旁的車，加壓抽水') : '') +
+    (st.ramp[0] ? wmToolHTML('ramp', '護橋', left(st.ramp), '蓋在水帶上，車可以壓過') : '') +
+    (WMU.shore && st.port[0] ? wmToolHTML('port', '抽水幫浦', left(st.port), '放到水邊，從河湖取水') : '') +
+    '<span class="wmhose">' +
+    wmIcoSVG('hose', 30) +
     (st.ldh[0]
-      ? '<button data-wm="ldh"' +
+      ? '<button data-wm="65"' +
+        (WMU.hose === '65' ? ' class="on"' : '') +
+        '>一般水帶 剩 ' +
+        n65 +
+        ' 條</button><button data-wm="ldh"' +
         (WMU.hose === 'ldh' ? ' class="on"' : '') +
         '>大口徑 剩 ' +
         left(st.ldh) +
         ' 條</button>'
-      : '') +
-    '<span class="wmsp"></span>' +
+      : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
+    '</span><span class="wmsp"></span>' +
     (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
-    '<button data-wm="clear">全部收起</button>' +
-    (wspOf(inc).auto && !wmpEdited(W) ? '' : '<button data-wm="auto">交回水源組長</button>') +
-    '<button data-wm="run" class="on"' +
-    (why ? ' disabled title="' + why + '"' : '') +
-    '>執行</button></div>';
+    (mine || (edited && W.lines.length) ? '<button data-wm="clear">全部收起</button>' : '') +
+    (wspOf(inc).auto && !edited ? '' : '<button data-wm="auto">' + (mine ? '交回自動' : '取消改動') + '</button>') +
+    (edited
+      ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
+      : '') +
+    '</div>';
   if (html !== WMU.html) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
   $('wmNote').textContent =
     WMU.note ||
-    '從消防栓或車旁的藍點往外拉水帶，可以同時接好幾個水源；車、護橋、抽水幫浦直接拖到圖上。點一下水帶可以收起。滾輪或 ＋－ 縮放，拖曳空白處移動。';
+    (W.lines.length
+      ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
+      : '從消防栓拉水帶到車，再從車旁的藍點拉到火場。');
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
@@ -172,11 +192,13 @@ function wmPick(inc, px, py) {
   const us = wmpUnits(inc),
     out = us.find((u) => near(...wmOutlet(inc, u), 11));
   if (out) return { from: { t: 'car', id: out.id }, at: wmpAt(inc, out) };
+  const rp = WMU.cross.find((o) => o.have && o.pts.some((v) => near(wmX(v[0]), wmY(v[1]), r)));
+  if (rp) return { ramp: W.ramps.find((v) => wmpSameC(v, rp.at)) };
+  const port = W.ports.find((p) => near(wmPortAt(p)[0], wmPortAt(p)[1], r));
+  if (port) return { from: { t: 'port' }, at: port };
   const car = us.find((u) => near(wmX(wmpAt(inc, u)[0]), wmY(wmpAt(inc, u)[1]), r));
   if (car) return { car: car.id };
-  const port = W.ports.find((p) => near(wmX(p[0]), wmY(p[1]), r));
-  if (port) return { from: { t: 'port' }, at: port };
-  const hyd = S.hyd.find((h) => near(wmX(h[0]), wmY(h[1]), r));
+  const hyd = S.hyd.find((h) => near(wmHydGeo(h).x, wmHydGeo(h).y, r + 3));
   if (hyd) return { from: { t: 'hyd' }, at: hyd };
   return null;
 }
@@ -191,6 +213,14 @@ function wmDown(e) {
     py = e.clientY - R.top,
     h = wmPick(inc, px, py) || { pan: true };
   e.preventDefault();
+  // 小牌和出水點疊在一起時，先給出水點
+  const over = h.line || h.ramp || (h.from && h.from.t === 'car'),
+    chip = !over && WMU.chips.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h),
+    bad = h.from && h.from.t === 'hyd' ? wmHydWhy(inc, h.at) : '';
+  if (chip || bad) {
+    WMU.note = chip ? wmInletTap(inc, chip.l) : bad;
+    return;
+  }
   wmDrag(h, e);
   const D = WMU.drag;
   if (h.from) {
@@ -233,7 +263,7 @@ function wmPull(inc, l, p, old) {
       continue;
     }
     if (l.cells.length * WS_CELL_M > left) {
-      WMU.note = '水帶不夠長了';
+      WMU.note = '手上的水帶不夠長了：把另一台車停在中間接力，或改接近一點的消防栓';
       break;
     }
     l.cells.push(n);
@@ -270,6 +300,10 @@ function wmUp() {
     p = wmCell(D.x, D.y);
   if (!D.moved) {
     if (D.pan) wmTapLine(inc, D);
+    else if (D.ramp) {
+      wmpPullRamp(inc, D.ramp);
+      WMU.note = '護橋收回車上。';
+    }
     return;
   }
   if (D.line) {
@@ -278,9 +312,48 @@ function wmUp() {
   } else if (D.car) {
     const u = findUnit(D.car);
     WMU.note = wmpPutCar(inc, u, p[0], p[1]);
+    const hy = S.hyd.find((v) => wmpSameC(v, wmpCellOf(p)));
+    if (!WMU.note && hy) WMU.note = wmHydWhy(inc, hy);
     if (!WMU.note && wmpHydHook(inc, u, /** @type {'65'|'ldh'} */ (WMU.hose)))
       WMU.note = u.cs + ' 接上消防栓了，再從車旁的藍點往火場拉水帶。';
-  } else if (D.tool) WMU.note = D.tool === 'ramp' ? wmpPutRamp(inc, p[0], p[1]) : wmpPutPort(inc, p[0], p[1]);
+  } else if (D.ramp) WMU.note = wmpMoveRamp(inc, D.ramp, p[0], p[1]) || '護橋移過去了。';
+  else if (D.tool === 'ramp') WMU.note = wmpSnapRamp(inc, p[0], p[1]) || wmRampNote(inc, p);
+  else if (D.tool === 'port') WMU.note = wmpPutPort(inc, p[0], p[1]) || '抽水幫浦放好了，從它拉水帶到車或火場。';
+  else if (D.tool === 'hard') WMU.note = wmHardDrop(inc, p);
+}
+/** 剛放好的那處護橋還缺幾組 @param {Incident} inc @param {number[]} p */
+function wmRampNote(inc, p) {
+  const o = wmpNearCross(wmpCrossings(inc), p[0], p[1]);
+  return !o || o.have >= o.need
+    ? '護橋鋪滿了，車可以直接壓過去，供水不會斷。'
+    : '護橋不夠：這條路有 ' + o.need + ' 個車道，只鋪了 ' + o.have + ' 組，車會慢下來再過。';
+}
+/** 點進水方式的小牌 @param {Incident} inc @param {WaterMapLine} l @returns {string} 提示 */
+function wmInletTap(inc, l) {
+  const why = wmpInletSet(inc, l);
+  if (why) return why;
+  if (l.hose !== 'hard') return '改用一般水帶，靠消防栓自己的壓力自然進水。按「執行改動」換接。';
+  return wmHardHelps(inc, l)
+    ? '改用硬管加壓抽水：水量較多，但同一條水管上的其他消防栓會變弱。按「執行改動」換接。'
+    : '改用硬管加壓抽水。不過這條水帶太長，水量卡在水帶上，要多一台中繼車才會變多。按「執行改動」換接。';
+}
+/** 換成硬管水會不會變多：水量卡在消防栓才有用，卡在水帶太長就沒用 @param {Incident} inc @param {WaterMapLine} l */
+function wmHardHelps(inc, l) {
+  const s = wmHydSrc(inc, l.cells[0]),
+    c = s && wspOf(inc).chains.find((v) => v.src === s.id),
+    p = s && !c && wmpWalk(inc).all.find((v) => wmpSameC(v.at, l.cells[0])),
+    cap = c ? wspCap(inc, s, c.n, c.hose) : p ? wspChainCap(p.seg, 1, 0, p.hose) : Infinity;
+  return !s || s.q * wspInQ({ ...s, hard: 0 }) * wspShareOf(inc, s) < cap - 1;
+}
+/** 把硬管拖到消防栓或旁邊的車上 @param {Incident} inc @param {number[]} p @returns {string} 提示 */
+function wmHardDrop(inc, p) {
+  const W = wmpOf(inc),
+    near = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
+    l = W.lines.filter(wmpInlet).find((v) => near(v.cells[0]) < 1 || near(wmpAt(inc, findUnit(v.to.id))) < 0.7);
+  if (l) return l.hose === 'hard' ? '這裡已經接硬管了' : wmInletTap(inc, l);
+  const u = wmpUnits(inc).find((v) => W.cars[v.id] && WMP_HARD[v.code] && near(wmpAt(inc, v)) < 1);
+  if (u && wmpHydHook(inc, u, 'hard')) return u.cs + ' 接上硬管了，再從車旁的藍點往火場拉水帶。';
+  return '硬管很短，先把有硬管的車停到消防栓旁邊';
 }
 /** 同一個出水口只接一條線，重拉就換新的 */
 const wmSameStart = (a, b) =>
@@ -290,6 +363,16 @@ const wmSameStart = (a, b) =>
   a.cells[0][1] === b.cells[0][1];
 /** 放手：碰到車就接車，碰到火場就接攻擊線，其他就垂在那裡 @param {Incident} inc @param {WaterMapLine} l @param {number[]} p */
 function wmLand(inc, l, p) {
+  const to = wmTarget(inc, l, p);
+  if (!to) return;
+  if (to.t === 'car') {
+    const W = wmpOf(inc);
+    if (!W.cars[to.id]) W.cars[to.id] = wmpAt(inc, findUnit(to.id));
+  }
+  l.to = to;
+}
+/** 在這裡放手會接到什麼 @param {Incident} inc @param {WaterMapLine} l @param {number[]} p @returns {WaterMapLine['to']} */
+function wmTarget(inc, l, p) {
   const e = l.cells.at(-1),
     dist = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
     u = wmpUnits(inc)
@@ -298,24 +381,27 @@ function wmLand(inc, l, p) {
         (v) =>
           dist(wmpAt(inc, v)) < 0.55 && Math.abs(wmpAt(inc, v)[0] - e[0]) + Math.abs(wmpAt(inc, v)[1] - e[1]) < 1.6,
       );
-  if (u) {
-    const W = wmpOf(inc);
-    if (!W.cars[u.id]) W.cars[u.id] = wmpAt(inc, u);
-    l.to = { t: 'car', id: u.id };
-  } else if (Math.abs(e[0] - inc.x) + Math.abs(e[1] - inc.y) <= 1 || (e[0] === inc.ax && e[1] === inc.ay))
-    l.to = { t: 'fire' };
+  if (u) return { t: 'car', id: u.id };
+  const fire = Math.abs(e[0] - inc.x) + Math.abs(e[1] - inc.y) <= 1 || (e[0] === inc.ax && e[1] === inc.ay);
+  return fire ? { t: 'fire' } : null;
 }
-/** 點一下水帶、護橋、抽水幫浦：收起來 */
+/** 點一下水帶收起來；點到黃框就鋪一組護橋 */
 function wmTapLine(inc, D) {
   const W = wmpOf(inc),
     R = $('wmCv').getBoundingClientRect(),
     q = wmCell(D.x0 - R.left, D.y0 - R.top),
-    c = wmpCellOf(q),
-    at = (o) => o[0] === c[0] && o[1] === c[1],
-    r = W.ramps.find(at),
+    need = wmpNearCross(
+      WMU.cross.filter((o) => o.cars.length && o.have < o.need),
+      q[0],
+      q[1],
+      0.35,
+    ),
     l = W.lines.find((v) => wmpPts(v).some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.35));
-  if (r) W.ramps = W.ramps.filter((o) => o !== r);
-  else if (l) W.lines = W.lines.filter((o) => o !== l);
+  if (need) WMU.note = wmpSnapRamp(inc, need.pts[0][0], need.pts[0][1]) || wmRampNote(inc, need.pts[0]);
+  else if (l) {
+    W.lines = W.lines.filter((o) => o !== l);
+    WMU.note = '這段水帶收起來了，按「執行改動」才會真的拆。';
+  }
 }
 function wmWheel(e) {
   e.preventDefault();
@@ -345,7 +431,7 @@ const WM_BTN = {
   auto: (inc) => {
     if (!wspOf(inc).auto) wspClick(inc, 'a');
     if (inc.wmp.by !== 'player') wmpUnmirror(inc, true);
-    WMU.note = '水源組長接手，照原來的水源重新接。';
+    WMU.note = '恢復自動接水。';
   },
   run: (inc) => (WMU.note = wmpRun(inc) || '開始鋪設。'),
 };
@@ -357,10 +443,10 @@ $('wmap').addEventListener('click', (e) => {
   else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm](inc);
 });
 $('wmap').addEventListener('pointerdown', (e) => {
-  const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmcar],[data-wmtool]'));
+  const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmtool]'));
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   e.preventDefault();
-  wmDrag(b.dataset.wmcar ? { car: +b.dataset.wmcar } : { tool: b.dataset.wmtool }, e);
+  wmDrag({ tool: b.dataset.wmtool }, e);
 });
 document.addEventListener('click', (e) => {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmap]'));

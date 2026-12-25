@@ -118,14 +118,14 @@ function polNeedsAuto(inc) {
   if (d.fire && inc.pm && inc.pm.lvl >= 2) return true;
   return false;
 }
-// 轉報 110：手動按鈕與編組／首車自動轉報共用
-function callPol(inc) {
+/** 轉報 110：手動按鈕與編組／首車自動轉報共用 @param {Incident} inc @param {number} [r] 到場快慢（0～1），省略時抽 */
+function callPol(inc, r) {
   if (inc.pol !== POL_ST.none) return;
   inc.pol = POL_ST.going;
   // 國道案件由國道警察負責（各自的協作默契）
   const hwy = KIND[inc.k] && KIND[inc.k].z === 'hiway',
     pk = hwy ? 'hwp' : 'pol';
-  inc.polT = (25 + rng() * 20) * (inc.drillPolFast ? 0.5 : 1) * syncMult(pk);
+  inc.polT = (25 + (r === undefined ? rng() : r) * 20) * (inc.drillPolFast ? 0.5 : 1) * syncMult(pk);
   const role = polRoleOf(inc);
   const withHealth =
     inc.k === 'psych' || inc.k === 'crisis' || inc.k === 'suicall' || inc.k === 'selfharm' || inc.k === 'overdose';

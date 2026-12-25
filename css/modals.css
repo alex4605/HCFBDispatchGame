@@ -16,8 +16,13 @@
 #wmCv{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r-md);touch-action:none;cursor:grab}
 #wmTray{display:flex;flex-direction:column;gap:6px}
 .wmrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.wmcar{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3}
-.wmcar,.wmtool{touch-action:none;cursor:grab}
+.wmtool{touch-action:none;cursor:grab;display:flex;align-items:center;gap:8px;text-align:left}
+.wmtool svg,.wmhose svg,.wmli svg{flex:none}
+.wmtool>span,.wmhose>span,.wmli>span{display:flex;flex-direction:column;line-height:1.3}
+.wmhose{display:flex;align-items:center;gap:8px;padding:0 6px}
+.wmli{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.wmli>span{flex:1}
+.wmli button{padding:4px 8px}
 .wmsp{flex:1}
 .roebox.bbox{width:min(640px,96vw)}
 .bsec{display:flex;flex-direction:column}
@@ -335,6 +340,9 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .toast{pointer-events:auto;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);padding:9px 12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:2px;animation:toastIn var(--dur-fast) var(--ease-out)}
 #toastStack.is-tac .toast{pointer-events:none}
+/* 水源部署圖開著時，提示不蓋住地圖與器材盤 */
+body:has(#wmap.open) #toastStack{left:auto!important;right:28px!important;bottom:110px!important;width:300px}
+@media(max-width:900px){body:has(#wmap.open) #toastStack{left:10px!important;right:10px!important;top:8px;bottom:auto!important;width:auto}}
 .toast.ok{border-color:var(--grn-line)}
 .toast.warn{border-color:var(--amb-line)}
 .toast.err{border-color:var(--red-line)}

@@ -239,14 +239,16 @@ function wspShareOf(inc, s) {
     for (const t of wspActSrc(o)) {
       if (!t.at || !/^hyd/.test(t.kind)) continue;
       if (t.at[0] === s.at[0] && t.at[1] === s.at[1]) n++;
-      else if (!wat && t.main && t.main === s.main) n += 0.5;
+      else if (!wat && t.main && t.main === s.main) n += t.hard ? WS_MAIN_HARD : WS_MAIN_SH;
     }
   }
   const w = inc.wsp;
   if (w && !wat) {
     // 本案的幾條鏈接在同一管網
     const own = [wspSrc(inc), ...w.chains.slice(1).map((c) => (c.on ? w.src[c.src] : null))];
-    if (own.includes(s)) for (const t of new Set(own)) if (t && t !== s && t.main && t.main === s.main) n += 0.5;
+    if (own.includes(s))
+      for (const t of new Set(own))
+        if (t && t !== s && t.main && t.main === s.main) n += t.hard ? WS_MAIN_HARD : WS_MAIN_SH;
   }
   return 1 / n;
 }
@@ -257,8 +259,8 @@ const wspWatQ = (inc, s) => (inc.wsp && inc.wsp.wat === 2 && /^hyd/.test(s.kind)
  * @param {Incident} inc @param {WaterSource} s @param {number} P @param {string} hose @param {number} sh 分流
  */
 function wspSrcSup(inc, s, P, hose, sh) {
-  if (s.flt === 'dry') return 0;
-  const q = s.q * (s.flt === 'low' ? 0.5 : 1) * wspWatQ(inc, s);
+  if (wspNoUse(s)) return 0;
+  const q = s.q * wspInQ(s) * wspWatQ(inc, s);
   return Math.min(q * (s.kind === 'draft' ? WS_DRAFT_F : sh), wspCap(inc, s, P, hose));
 }
 /** 主鏈送的水：消防栓無水、供水線爆管、濾水器堵塞時斷水；壓力不足只剩一半 @param {Incident} inc @param {number} [P] */

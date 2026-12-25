@@ -80,14 +80,36 @@ function wmAlleyDraw(b, x, y, c) {
   b.fillRect(x * c + c * 0.46, y * c, c * 0.08, c);
   b.fillRect(x * c, y * c + c * 0.46, c, c * 0.08);
 }
-/** 整張圖剛好放進畫面 @param {number} w @param {number} h */
-function wmFit(w, h) {
-  const [x0, y0, x1, y1] = WMU.box,
+/** 把這個範圍放進畫面中央，省略時是整張圖 @param {number} w @param {number} h @param {number[]} [box] */
+function wmFit(w, h, box = WMU.box) {
+  const [x0, y0, x1, y1] = box,
     nx = x1 - x0 + 1,
     ny = y1 - y0 + 1;
-  WMV.c = Math.max(14, Math.min(90, Math.min(w / nx, h / ny)));
-  WMV.ox = (w - nx * WMV.c) / 2;
-  WMV.oy = (h - ny * WMV.c) / 2;
+  WMV.c = Math.max(14, Math.min(130, Math.min(w / nx, h / ny)));
+  WMV.ox = (w - nx * WMV.c) / 2 - (x0 - WMU.box[0]) * WMV.c;
+  WMV.oy = (h - ny * WMV.c) / 2 - (y0 - WMU.box[1]) * WMV.c;
+}
+/** 剛打開時看哪裡：火場、供水線與現場的車；還沒有供水線就看整張圖 @param {Incident} inc */
+function wmFocus(inc) {
+  const W = wmpOf(inc);
+  if (!W.lines.length) return WMU.box;
+  const p = [
+    [inc.x, inc.y],
+    ...W.lines.flatMap((l) => l.cells),
+    ...wmpUnits(inc)
+      .map((u) => wmpAt(inc, u))
+      .filter((q) => Math.abs(q[0] - inc.x) + Math.abs(q[1] - inc.y) < 6),
+  ];
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v)),
+    [x0, y0, x1, y1] = WMU.box,
+    xs = p.map((q) => q[0]),
+    ys = p.map((q) => q[1]);
+  return [
+    lim(Math.min(...xs) - 1.2, x0, x1),
+    lim(Math.min(...ys) - 1.2, y0, y1),
+    lim(Math.max(...xs) + 1.2, x0, x1),
+    lim(Math.max(...ys) + 1.2, y0, y1),
+  ];
 }
 
 /** 一幀 @param {CanvasRenderingContext2D} g @param {number} w @param {number} h @param {Incident} inc */
@@ -95,6 +117,7 @@ function wmDraw(g, w, h, inc) {
   const W = wmpOf(inc),
     c = WMV.c,
     [x0, y0] = WMU.box;
+  WMU.boxes = [];
   g.fillStyle = '#0d1014';
   g.fillRect(0, 0, w, h);
   g.imageSmoothingEnabled = true;
@@ -117,9 +140,12 @@ function wmDraw(g, w, h, inc) {
   });
   for (const l of W.lines) wmLineDraw(g, inc, W, l, c);
   if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line, c);
-  for (const r of W.ramps) wmRampDraw(g, r, c);
-  for (const p of W.ports) wmTag(g, wmX(p[0]), wmY(p[1]), '抽水幫浦', '#2b6ea8', 7);
+  WMU.cross = wmpCrossings(inc);
+  for (const p of W.ports) wmPortDraw(g, p, c);
   wmCarsDraw(g, inc, W, c);
+  wmRampsDraw(g, inc, W, c);
+  wmInletsDraw(g, inc, W);
+  wmAimDraw(g, inc);
   wmGhost(g, inc, c);
   // 比例尺：一格 35 公尺，放大後改用較短的長度
   const n = [5, 2, 1].find((v) => c * v <= w * 0.4) || 1;
@@ -145,11 +171,7 @@ function wmTag(g, x, y, t, col, r) {
   g.arc(x, y, r, 0, TAU);
   g.fill();
   g.stroke();
-  g.font = '600 11px ' + FONT;
-  const w = g.measureText(t).width + 8;
-  g.fillStyle = 'rgba(10,12,14,.78)';
-  g.fillRect(x - w / 2, y + r + 3, w, 15);
-  wmText(g, t, x, y + r + 11, 11, '#ecebe3');
+  wmLabel(g, t, x, y + r + 11, '#ecebe3');
 }
 function wmFireDraw(g, inc, c) {
   const x = wmX(inc.x),
@@ -163,78 +185,6 @@ function wmFireDraw(g, inc, c) {
   g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
   wmTag(g, x, y, '火場', '#c8332c', 8);
 }
-/** 消防栓；開過才知道有沒有水。可以改接的標上編號，和右側按鈕一致 */
-function wmHydDraw(g, inc, h, c) {
-  const s = wspOf(inc).src.find((v) => v.at && /^hyd/.test(v.kind) && v.at[0] === h[0] && v.at[1] === h[1]),
-    f = s && s.chk ? { dry: '沒水', low: '壓力不足', blk: '被車擋住' }[s.flt || ''] : '',
-    x = wmX(h[0]),
-    y = wmY(h[1]),
-    no = s ? wspMark(wspCands(inc).indexOf(s)) : '';
-  if (f) wmTag(g, x, y, no + '消防栓・' + f, '#8a3b32', 7);
-  else {
-    g.fillStyle = '#3f8fd6';
-    g.strokeStyle = '#ecebe3';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(x, y, Math.max(5, c * 0.13), 0, TAU);
-    g.fill();
-    g.stroke();
-    if (no) wmTag(g, x, y, no, '#3f8fd6', Math.max(6, c * 0.13));
-    else if (c > 26) wmText(g, '栓', x, y + 0.5, Math.max(8, c * 0.15), '#fff');
-  }
-}
-/** 一條水帶：沒接通是米白色，有水的那段變藍；標長度與條數 */
-function wmLineDraw(g, inc, W, l, c) {
-  const p = wmpPts(l),
-    src = W.lines.includes(l) ? wmpOwner(W, l) : [],
-    at = wspOf(inc)
-      .chains.map((c, i) => (src.includes(c.src) ? i : -1))
-      .filter((i) => i >= 0),
-    on = at.length > 0,
-    k = at.some((i) => wmpLeft(inc, i) >= 0),
-    wet = at.some((i) => wmpWet(inc, i)),
-    w = l.hose === 'ldh' ? 5 : 3;
-  const path = () => {
-    g.beginPath();
-    p.forEach((q, i) => (i ? g.lineTo(wmX(q[0]), wmY(q[1])) : g.moveTo(wmX(q[0]), wmY(q[1]))));
-  };
-  g.lineJoin = g.lineCap = 'round';
-  g.lineWidth = w + 3;
-  g.strokeStyle = 'rgba(0,0,0,.6)';
-  path();
-  g.stroke();
-  g.lineWidth = w;
-  g.strokeStyle = wet ? '#58b6ff' : k ? '#c9d3da' : '#e8dfc4';
-  g.setLineDash(on ? [] : [7, 5]);
-  path();
-  g.stroke();
-  g.setLineDash([]);
-  const e = p.at(-1);
-  if (!l.to) wmTag(g, wmX(e[0]), wmY(e[1]), '水帶頭', '#a8842a', 6);
-  if (p.length < 2) return;
-  const m = p[Math.max(1, p.length >> 2)]; // 靠水源那頭標，幾條線在火場前並排時才不會疊在一起
-  g.font = '600 11px ' + FONT;
-  const t = wmpLen(l) + ' m・' + wmpUse(l) + ' 條',
-    tw = g.measureText(t).width + 8,
-    lx = wmX(m[0]) + 8,
-    ly = wmY(m[1]) - 16;
-  g.fillStyle = 'rgba(10,12,14,.78)';
-  g.fillRect(lx, ly, tw, 16);
-  wmText(g, t, lx + tw / 2, ly + 8, 11, '#cfe6f8');
-}
-/** 護橋：黃黑斜紋，鋪了幾個車道畫幾塊 */
-function wmRampDraw(g, r, c) {
-  const n = r[2],
-    s = c * 0.16;
-  for (let i = 0; i < n; i++) {
-    const x = wmX(r[0]) + (i - (n - 1) / 2) * s * 1.15,
-      y = wmY(r[1]);
-    g.fillStyle = '#e8c13a';
-    g.fillRect(x - s / 2, y - s, s, s * 2);
-    g.fillStyle = '#1b1b18';
-    for (let j = 0; j < 3; j++) g.fillRect(x - s / 2, y - s + j * s * 0.7 + 2, s, s * 0.25);
-  }
-}
 /** 現場的車、開過來的車；擺過的車旁邊有出水口可以拉水帶 */
 function wmCarsDraw(g, inc, W, c) {
   const len = Math.max(20, c * 0.34);
@@ -245,15 +195,23 @@ function wmCarsDraw(g, inc, W, c) {
       y = wmY(p[1]),
       pump = u.st === 'work' && WMP_HOSE[u.code];
     if (WMU.drag && WMU.drag.car === u.id) continue;
+    if (p[0] < WMU.box[0] - 0.5 || p[1] < WMU.box[1] - 0.5 || p[0] > WMU.box[2] + 0.5 || p[1] > WMU.box[3] + 0.5)
+      continue;
+    const role = pump ? wmRole(W, u) : null;
+    if (role && role[0] === '中繼加壓') wmBoost(g, inc, W, u, x, y, len);
     g.save();
     g.translate(x, y);
     g.rotate(wmHeading(W, u, p));
     g.globalAlpha = pump || u.st === 'go' ? 1 : 0.55;
     tacVehOut(g, u, performance.now() / 1000, len, len / 2.4, 0);
     g.restore();
-    if (pump || c > 34)
-      wmText(g, u.cs + (u.wmpG ? '（被擋住）' : ''), x, y - len * 0.42, 10, u.wmpG ? '#ff9a7a' : '#f3efe2');
+    const stop = u.wmpG ? '（被水帶擋住，等 ' + Math.ceil(u.wmpG.w) + ' 秒）' : '';
+    if (role) wmLabel(g, role[0] + ' ' + u.cs, x, y - len * 0.62, '#fff', role[1]);
+    else if (pump || c > 34 || stop)
+      wmLabel(g, u.cs + stop, x, y - len * 0.5, stop ? '#ff9a7a' : '#f3efe2', 'rgba(10,12,14,.45)');
     if (!pump) continue;
+    // 車上有硬管的，車旁帶一個小圖示
+    if (WMP_HARD[u.code] && c > 24) wmIcon(g, 'hard', x - len * 0.62, y + len * 0.1, 12);
     const o = wmOutlet(inc, u);
     g.fillStyle = '#58b6ff';
     g.strokeStyle = '#0c1a26';
@@ -289,5 +247,5 @@ function wmGhost(g, inc, c) {
     g.translate(x, y);
     tacVehOut(g, u, 0, len, len / 2.4, 0);
     g.restore();
-  } else wmTag(g, x, y, D.tool === 'ramp' ? '護橋' : '抽水幫浦', D.tool === 'ramp' ? '#a8842a' : '#2b6ea8', 8);
+  } else wmIcon(g, D.ramp ? 'ramp' : D.tool, x, y, 34);
 }
