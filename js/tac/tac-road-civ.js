@@ -345,9 +345,9 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
 function tacRdWreckLayer(g, G, B, T) {
   const rd = B.traf.rd,
     s = G.v.s;
-  if (rd.tow === 3) return;
+  // 刹車痕、碎片留在撞停的位置；事故車畫在現在的位置（移往路肩、拖離中）
   const ws = tacRdWv(B),
-    all = ws.map((w) => Object.assign({ c: w.c, l: w.l }, tacRdWreckM(B, w))),
+    all = ws.map((w) => Object.assign({ c: w.c, l: w.l }, tacRdWreckBase(B, w))),
     fs = G.sg > 0 ? -1 : 1, // 車頭方向（螢幕 x）
     base = G.sg > 0 ? Math.PI : 0;
   const poses = ws.map((w) => tacRdWreckPose(B, w, all));
@@ -388,6 +388,8 @@ function tacRdWreckLayer(g, G, B, T) {
     const o = all[k],
       p = poses[k];
     if (!(p.cf > 0.25 || p.cr > 0.25)) return;
+    // 移走並清掃後就沒有碎片了
+    if (tacRdWxOf(B, w.c).st > 1 && !(rd.sw && rd.sw[w.l] > 0)) return;
     const xf = G.sx(o.x - o.h * (p.cf > 0.25 ? 1 : -1)),
       y = G.ly(w.l);
     for (let i = 0; i < 9; i++) {
@@ -416,8 +418,10 @@ function tacRdWreckLayer(g, G, B, T) {
   }
   // 事故車
   ws.forEach((w, k) => {
+    const v = tacRdWxOf(B, w.c);
+    if (v.st === 3) return;
     const n = B.L.N[w.c],
-      o = all[k],
+      q = tacRrXY(G, B, v, all[k].x),
       p = poses[k],
       i = w.c,
       burn = B.cells.some((x) => x && x.c === i && x.h > 0.05),
@@ -432,13 +436,13 @@ function tacRdWreckLayer(g, G, B, T) {
               ? '#b8bec6'
               : TAC_RD_CIVCOL[Math.floor(tacRdHash(rd.sd, i, 8) * TAC_RD_CIVCOL.length)];
     g.save();
-    g.translate(G.sx(o.x), G.ly(w.l));
+    g.translate(q.x, q.y);
     g.rotate(base + p.a + p.jack);
     tacRdWreckCar(g, n.kind, len, wid, col, p, burn, T);
     g.restore();
     // 事故車外框（紅色虛線）讓玩家看得出哪些是事故車
     g.save();
-    g.translate(G.sx(o.x), G.ly(w.l));
+    g.translate(q.x, q.y);
     g.rotate(base + p.a + p.jack);
     g.strokeStyle = 'rgba(226,86,79,.55)';
     g.setLineDash([3, 3]);
@@ -451,7 +455,7 @@ function tacRdWreckLayer(g, G, B, T) {
       g.font = '9px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(tacNm(B, 0, i) + (p.roll ? '・翻覆' : ''), G.sx(o.x), G.ly(w.l) - wid / 2 - 3);
+      g.fillText(tacRdWxN(B, v) + (p.roll ? '・翻覆' : ''), q.x, q.y - wid / 2 - 3);
     }
   });
 }
@@ -627,6 +631,10 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
       }
     }
   }
+  // 路肩暫時供車輛通行：警方引導下慢速通過
+  if (rd.shT)
+    for (const [mm, i] of stream([[top, bot, v0 * 0.3]], Math.max(hw, 20 / (v0 * 0.3)), 0.6))
+      car(-1, mm, G.ly(-1), 1, 120000 + i, { brake: mm > wz && mm < warnX });
   // 對向車道：經過現場減速；借用對向車道時，作業區那一段不畫對向車
   for (let l = rd.ln; l < rd.ln + rd.opp; l++) {
     const y = G.ly(l);

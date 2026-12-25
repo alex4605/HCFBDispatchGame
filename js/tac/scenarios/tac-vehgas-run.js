@@ -399,6 +399,20 @@ function tacLongVeh(g, B, n, r, realL, col, dark, draw) {
 function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
   const t = G.t,
     col = (c) => (dark ? '#1e1c19' : c);
+  // 已經移走的事故車：只留位置框
+  if (tacRdGone(B, n.c)) {
+    g.strokeStyle = 'rgba(236,234,227,.25)';
+    g.lineWidth = 1;
+    g.setLineDash([4, 4]);
+    g.strokeRect(r[0] + 5, r[1] + 5, r[2] - 10, r[3] - 10);
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(236,234,227,.5)';
+    g.font = '10px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('已移走', r[0] + r[2] / 2, r[1] + r[3] / 2);
+    return;
+  }
   if (k === 'car') tacCarRow(g, r, dark, rnd);
   else if (k === 'scoot') {
     const VS = TAC.vs || 8,

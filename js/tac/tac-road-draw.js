@@ -14,8 +14,10 @@ const TAC_RD_ZMIN = 0.6,
 /** 道路視圖狀態：s 每公尺幾像素、c 畫面中心（公尺）、oy 上下移動（像素） @param {TacRoad} rd @param {number} W */
 function tacRoadView(rd, W) {
   if (TAC.rv && TAC.rv.W === W) return TAC.rv;
-  const lo = -rd.Z - 90,
-    hi = Math.min(650, Math.max(tacRdNeed(rd) * 1.15, rd.Z + 160));
+  // 恢復交通時拉近到作業區，看得清楚每一台事故車；平時看到整段上游
+  const rec = rd.rec === 1,
+    lo = -rd.Z - (rec ? 80 : 90),
+    hi = rec ? rd.Z + 75 : Math.min(650, Math.max(tacRdNeed(rd) * 1.15, rd.Z + 160));
   TAC.rv = { W, s: (W * 0.92) / (hi - lo), c: (hi + lo) / 2, oy: 0 };
   return TAC.rv;
 }
@@ -51,11 +53,12 @@ function tacRoadGeo(rd, up, W, H) {
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
     lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * TAC_RD_LANE),
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0),
-    over = tall > H - 44 - 84 - 45, // 連同路外與刻度，上下放不下
+    hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
+    over = tall > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
     mid = PH / 2 - tall / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
-  v.oy = over ? Math.max(H - 90 - tall - mid, Math.min(108 - mid, v.oy || 0)) : 0;
-  const top = over ? mid + v.oy : Math.max(84, Math.min(H - 44 - tall, mid));
+  v.oy = over ? Math.max(H - 90 - tall - mid, Math.min(hb - mid, v.oy || 0)) : 0;
+  const top = over ? mid + v.oy : Math.max(hb, Math.min(H - 84 - tall, mid));
   const sx = (m) => W / 2 + sg * (m - v.c) * v.s,
     mx = (x) => v.c + (x - W / 2) / (sg * v.s),
     row = (l) => (l < 0 ? 0 : l + rd.shd + (l >= rd.ln ? 0.3 : 0)), // 對向車道前留一點中線間隔
@@ -167,13 +170,14 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   g.strokeStyle = 'rgba(226,86,79,.7)';
   g.setLineDash([4, 4]);
   // 只框本向車道（作業車道與封閉車道），不跨到對向
-  const zl = Math.max(...rd.wk, ...rd.cl.filter((l) => l >= 0)),
+  const zl = Math.max(-1, ...rd.wk, ...rd.cl.filter((l) => l >= 0)),
     zb = Math.min(G.bot, G.ly(zl) + G.lw / 2);
-  g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
+  if (zl >= 0) g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
   tacSkyRoadGround(g, G, W);
   skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
+  tacRrBayDraw(g, G, inc, B);
   tacRdWreckLayer(g, G, B, T);
   // 交通錐：封閉車道邊界從作業區下游端一路到預警端，上游端斜向收窄
   const warnX = R.warnX,
@@ -188,7 +192,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
       g.closePath();
       g.fill();
     };
-  if (R.blkU || warnX > rd.Z) {
+  if (rd.cl.some((l) => l >= 0) && (R.blkU || warnX > rd.Z)) {
     const step = Math.max(6, 14 / s);
     const lanesAll = rd.cl.slice().sort((a, b) => a - b),
       lo = lanesAll[0],
@@ -247,23 +251,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     g.textBaseline = 'middle';
     g.fillText('前方事故 車道封閉', cx, G.top - 33);
   }
-  // 拖吊車：作業中停在作業區下游端
-  if (rd.tow === 2) {
-    const tp = tacRdTowPos(B),
-      tx = G.sx(tp.x),
-      ty = G.ly(tp.ln),
-      tl = Math.max(16, 11 * s);
-    g.save();
-    g.translate(tx, ty);
-    g.rotate(G.sg > 0 ? 0 : Math.PI); // 車尾朝事故車
-    tacRdTowDraw(g, tl, Math.max(6, Math.min(G.lw * 0.62, tl / 2.6)), T);
-    g.restore();
-    g.fillStyle = '#f2c230';
-    g.font = '9px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    g.fillText('拖吊車', tx, ty - G.lw * 0.35 - 2);
-  }
+  tacRrTowDraw(g, G, B, T);
   // 防撞緩衝車（TMA）
   if (rd.tma === 2 && rd.tmaP) {
     const d = TAC.rv.drag && TAC.rv.drag.id === 'tma' ? TAC.rv.drag : null,
@@ -355,11 +343,13 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     }
   }
   tacSkyRoadTop(g, W, G);
+  tacRrBadges(g, G, inc, B);
+  tacRrTags(g, G, inc, B);
   g.lineWidth = 1; // 前面畫的刹車痕、管線會依倍率加粗
   // 放大後路面會伸到按鈕與狀態列底下：墊一層底色
   if (G.over) {
     g.fillStyle = 'rgba(13,16,21,.88)';
-    g.fillRect(0, 0, W, 104);
+    g.fillRect(0, 0, W, Math.max(96, TAC.rdBt || 0) + 8);
     g.fillRect(0, H - 40, W, 40);
   }
   // 上方：說明、範本、縮放；下方：防護狀態與風險等級
@@ -382,21 +372,31 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   g.font = '10px ' + FONT;
   g.fillStyle = 'rgba(236,234,227,.6)';
   g.fillText(
-    '拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處或 A／D 移動，滾輪縮放',
+    rd.rec === 1
+      ? '點事故車上的圓圈排順序；左邊的車道名牌變綠色時，點一下就開放'
+      : W < 600
+        ? '拖曳車輛改停車位置，點一下切換斜停；拖曳空白處移動'
+        : '拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處或 A／D 移動，滾輪縮放',
     12,
     34,
   );
-  let bx = 12;
+  let bx = 12,
+    by = 48;
   const btn = (lab, id, on, dis) => {
     g.font = '11px ' + FONT;
     const w = g.measureText(lab).width + 16;
+    // 窄螢幕：放不下就換行
+    if (bx > 12 && bx + w > W - 6) {
+      bx = 12;
+      by += 26;
+    }
     g.fillStyle = on ? 'rgba(93,202,165,.25)' : 'rgba(255,255,255,.06)';
-    g.fillRect(bx, 48, w, 22);
+    g.fillRect(bx, by, w, 22);
     g.strokeStyle = on ? 'rgba(93,202,165,.9)' : 'rgba(255,255,255,.25)';
-    g.strokeRect(bx + 0.5, 48.5, w - 1, 21);
+    g.strokeRect(bx + 0.5, by + 0.5, w - 1, 21);
     g.fillStyle = dis ? 'rgba(236,234,227,.3)' : '#ecebe3';
-    g.fillText(lab, bx + 8, 59);
-    if (!dis) TAC.rdHits.push({ t: 'btn', id, x: bx, y: 48, w, h: 22 });
+    g.fillText(lab, bx + 8, by + 11);
+    if (!dis) TAC.rdHits.push({ t: 'btn', id, x: bx, y: by, w, h: 22 });
     bx += w + 6;
   };
   for (const k in TAC_RD_TPL) btn(TAC_RD_TPL[k], 'tpl:' + k, rd.tpl === k, k === 'contra' && !rd.opp);
@@ -405,51 +405,78 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   btn('＋', 'zin', false, false);
   btn('－', 'zout', false, false);
   btn('回到救援現場', 'exit', false, false);
-  // 第二列：破壞器材策略、逐步開放、拖吊
+  // 第二列：破壞器材策略、逐步開放、拖吊、路肩；恢復交通時不再需要破壞器材
   bx = 12;
-  const by0 = 48;
-  g.save();
-  g.translate(0, 26);
-  for (const k in TAC_RD_TOOL) btn('🔧 ' + TAC_RD_TOOL[k], 'tool:' + k, (rd.tool || 'mix') === k, false);
-  bx += 8;
+  by += 26;
+  if (!rd.rec) {
+    for (const k in TAC_RD_TOOL) btn('🔧 ' + TAC_RD_TOOL[k], 'tool:' + k, (rd.tool || 'mix') === k, false);
+    bx += 8;
+  }
   btn('開放一個車道', 'open1', false, !rd.cl.some((l) => l >= 0));
   btn(
-    rd.tow === 3 ? '事故車已拖離' : rd.tow ? '拖吊車' + (rd.tow === 1 ? '趕赴中' : '作業中') : '叫拖吊車',
+    rd.tow === 3 ? '事故車已移走' : rd.tow ? (rd.tow === 1 ? '拖吊車趕赴中' : '拖吊車已到場') : '叫拖吊車',
     'tow',
     false,
     !!rd.tow,
   );
-  g.restore();
-  // 按鈕判定區要跟著位移
-  for (const h of TAC.rdHits) if (h.t === 'btn' && /^(tool:|open1|tow)/.test(h.id) && h.y === by0) h.y += 26;
+  if (tacRrOn(inc, B)) {
+    const sh = rd.sh ? rd.sh.st : 0;
+    if (sh !== 2)
+      btn(sh ? tacRdShdN(rd) + (sh === 1 ? '確認中' : '清理中') : '確認' + tacRdShdN(rd), 'rr:chk', false, sh > 0);
+    else if (rd.k === 'fwy' || rd.k === 'viaduct')
+      btn('路肩供車通行', 'rr:pass', !!rd.shT, !rd.shT && !!tacRrPassWhy(inc, B));
+    if (rd.rec === 1) {
+      btn('SOP 代排', 'rr:sop', !rd.sopX, false);
+      btn('交給警方，結案', 'rr:hand', false, false);
+    }
+  }
+  TAC.rdBt = by + 22;
   // 狀態列
   const lvT = ['低', '中', '高'][R.lv];
-  const ys = H - 22;
+  const ys = H - 24;
   g.font = '600 12px ' + FONT;
   g.fillStyle = R.lv === 2 ? '#e2564f' : R.lv === 1 ? '#e0a040' : '#5dcaa5';
-  g.fillText('二次事故風險：' + lvT + (R.n ? '（車道上 ' + R.n + ' 組）' : ''), 12, ys);
+  const lvS = '二次事故風險：' + (R.n ? lvT + '（車道上 ' + R.n + ' 組）' : '無，沒有人在車道上'),
+    lx = 28 + g.measureText(lvS).width;
+  g.fillText(lvS, 12, ys);
   g.font = '11px ' + FONT;
   g.fillStyle = 'rgba(236,234,227,.8)';
-  const amUp = tacRdUnits(inc).filter((u) => isAmb(u) && rd.pos[u.id] && rd.pos[u.id].x >= -rd.Z);
-  g.fillText(
-    (R.tma && !R.blkU
-      ? '✓ 屏障：高公局防撞緩衝車'
-      : R.blkU
-        ? '✓ 屏障車 ' + R.blkU.cs + (Math.abs(rd.pos[R.blkU.id].a || 0) >= 10 ? '（斜停）' : '')
-        : '✗ 沒有屏障車') +
-      '　' +
-      (R.warnX > rd.Z + 30 ? '✓ 交通錐與導引' : '✗ 上游沒有預警') +
-      '　' +
-      (inc.pol === POL_ST.here ? '✓ 警方交管' : inc.pol === POL_ST.going ? '… 警方趕赴中' : '✗ 未請警方') +
-      (R.openN ? '　⚠ 有車停在開放車道' : '') +
-      (amUp.length ? '　⚠ ' + amUp.map((u) => u.cs).join('、') + ' 停在作業區或上游，裝載離場較慢' : '') +
-      (tacRdAllClosed(rd) ? '　本向全線封閉' : '') +
-      (rd.qL > 15 ? '　回堵 ' + (rd.qL >= 1000 ? (rd.qL / 1000).toFixed(1) + ' km' : rd.qL + ' m') : '') +
-      (rd.tma === 2 ? '　✓ 防撞緩衝車' : rd.tma === 1 ? '　… 高公局防撞車趕赴中' : '') +
-      (rd.hyd ? '　油壓：救助車停作業區旁' : ''),
-    210,
-    ys,
-  );
+  const amUp = tacRdUnits(inc).filter((u) => isAmb(u) && rd.pos[u.id] && rd.pos[u.id].x >= -rd.Z),
+    items = [
+      R.tma && !R.blkU
+        ? '✓ 屏障：高公局防撞緩衝車'
+        : R.blkU
+          ? '✓ 屏障車 ' + R.blkU.cs + (Math.abs(rd.pos[R.blkU.id].a || 0) >= 10 ? '（斜停）' : '')
+          : '✗ 沒有屏障車',
+      R.warnX > rd.Z + 30 ? '✓ 交通錐與導引' : '✗ 上游沒有預警',
+      inc.pol === POL_ST.here ? '✓ 警方交管' : inc.pol === POL_ST.going ? '… 警方趕赴中' : '✗ 未請警方',
+      R.openN ? '⚠ 有車停在開放車道' : '',
+      amUp.length ? '⚠ ' + amUp.map((u) => u.cs).join('、') + ' 停在作業區或上游，裝載離場較慢' : '',
+      tacRdAllClosed(rd) ? '本向全線封閉' : '',
+      rd.shT ? '路肩供車通行' : '',
+      rd.qL > 15 ? '回堵 ' + (rd.qL >= 1000 ? (rd.qL / 1000).toFixed(1) + ' km' : rd.qL + ' m') : '',
+      rd.tma === 2 ? (R.blkU ? '✓ 防撞緩衝車' : '') : rd.tma === 1 ? '… 高公局防撞車趕赴中' : '',
+      rd.hyd && rd.rec !== 1 ? '油壓：救助車停作業區旁' : '',
+    ].filter(Boolean);
+  // 由下往上最多兩行（窄螢幕），放不下的省略
+  /** @type {string[]} */
+  const rows = [''];
+  let rw = W - lx - 12;
+  for (const t of items) {
+    const k = rows.length - 1,
+      nx = rows[k] ? rows[k] + '　' + t : t;
+    if (g.measureText(nx).width <= rw) rows[k] = nx;
+    else if (k < 1) {
+      rows.push(t);
+      rw = W - 24;
+    } else break;
+  }
+  if (rows.length > 1) {
+    g.fillStyle = 'rgba(13,16,21,.88)';
+    g.fillRect(0, H - 13, W, 13);
+    g.fillStyle = 'rgba(236,234,227,.8)';
+  }
+  rows.forEach((t, i) => g.fillText(t, i ? 12 : lx, ys + i * 15));
 }
 
 /**
@@ -479,6 +506,7 @@ function tacRoadPtr(k, inc, x, y, e) {
         const why = tacRoadTpl(B, h.id.slice(4));
         if (why) msg = why;
       } else if (h.id.startsWith('tool:')) tacRoadTool(inc, B, h.id.slice(5));
+      else if (h.id.startsWith('rr:')) msg = tacRrDo(inc, B, h.id.slice(3));
       else if (h.id === 'open1') msg = tacRoadOpenLane(inc, B);
       else if (h.id === 'tow') {
         const why = tacRoadTow(inc, B);
@@ -528,7 +556,7 @@ function tacRoadPtr(k, inc, x, y, e) {
       (p.x > 0 ? '上游 ' : '下游 ') +
       Math.abs(p.x) +
       ' m、' +
-      (p.ln < 0 ? rd.shdN || '路肩' : p.ln >= rd.ln ? '對向車道' : '第 ' + (p.ln + 1) + ' 車道') +
+      tacRdLaneN(rd, p.ln) +
       (cl ? '，' + cl : '');
   } else {
     tacRoadAngle(B, u);

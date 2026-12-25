@@ -94,11 +94,12 @@ const more = createAppSandbox({ seed: 7 }).run(`(() => {
   const inc = () => findInc(QT.inc);
   const sig = () => JSON.stringify([inc().addr, inc().pm.sc, inc().tac.F, inc().tac.vtot, onScene(inc()).map((u) => u.cs)]);
   titleOpen('quick');
-  o.menu = ['apt', 'rtf', 'cit', 'rtc'].every((k) => quickPageHTML().includes('data-tt="play:' + k + '"') && quickPageHTML().includes(QUICK[k].tip));
+  o.menu = ['apt', 'rtf', 'cit', 'rtc', 'hwy'].every((k) => quickPageHTML().includes('data-tt="play:' + k + '"') && quickPageHTML().includes(QUICK[k].tip));
   for (const [id, kind, ok] of [
     ['rtf', 'lonewolf', (B, i) => B.rtf && !B.rtf.cleared && i.rlv === 0 && B.F <= 2 && B.vtot > 2],
     ['cit', 'psych', (B, i) => B.psych && B.psych.scn !== 'selfcall' && i.pol >= POL_ST.going && i.polT <= 10],
     ['rtc', 'rtc', (B) => B.sc.k === 'mvc' && B.vtot > 0],
+    ['hwy', 'pileup', (B, i) => i.z === 'hiway' && B.traf.rd.shd === 1 && tacRdWx(B).length >= 4],
   ]) {
     const bad = [];
     for (let s = 1; s <= 8; s++) {

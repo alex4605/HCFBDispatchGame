@@ -12,7 +12,9 @@ const TAC_RD_VLIM = { city: 50, mtn: 60, fwy: 100, viaduct: 100 };
 /** 所需預警長度（m，夜間 ×1.5）：只用來算風險，畫面不顯示 */
 const TAC_RD_NEED = { city: 50, mtn: 80, fwy: 300, viaduct: 300 };
 /** 沒有任何防護時，每名在車道上作業的人員每秒被後方來車撞到的機率 */
-const TAC_RD_BASE = { city: 0.0015, mtn: 0.002, fwy: 0.003, viaduct: 0.0035 };
+const TAC_RD_BASE = { city: 0.0009, mtn: 0.0012, fwy: 0.0018, viaduct: 0.002 };
+/** 來車方向（上游）固定在東側：版面的路肩畫在北側，臺灣靠右行駛，車流往西路肩才會在右手邊 */
+const TAC_RD_UP = 'e';
 /** 封路範本 */
 const TAC_RD_TPL = { one: '單車道封閉', two: '雙車道加路肩', full: '全線封閉', contra: '借用對向車道' };
 /** 屏障車與導引車的優先順序：先用救援用不到的大型車 */
@@ -159,14 +161,14 @@ function tacRdWv(B) {
 
 /**
  * 其他有馬路的場景（汽機車火警、國道火燒車、槽車、變電箱、電線掉落、路樹倒塌、路上酒醉等）也掛道路模型。
- * 在場景初始化最後呼叫；不抽場景亂數（上游方向沿用 B.traf 或取到場方向的對側）。
+ * 在場景初始化最後呼叫；不抽場景亂數（上游方向沿用 B.traf）。
  * @param {Incident} inc @param {TacticalState} B
  */
 function tacRoadAttach(inc, B) {
   if (B.traf && B.traf.rd) return;
   const V = B.L && B.L.var;
   if (!V || !(TAC_RD_STREET[V] || /^[23]v?$/.test(V))) return;
-  if (!B.traf) B.traf = { up: { e: 'w', w: 'e' }[B.arr] || 'w' };
+  if (!B.traf) B.traf = { up: TAC_RD_UP };
   tacRoadInit(inc, B);
 }
 /** 所需預警長度（m） @param {TacRoad} rd */
@@ -181,10 +183,11 @@ function tacRoadTpl(B, t, quiet) {
   const rd = B.traf && B.traf.rd;
   if (!rd || !TAC_RD_TPL[t]) return '沒有這個範本';
   if (t === 'contra' && !rd.opp) return '這條路沒有可借用的對向車道';
-  const all = Array.from({ length: rd.ln }, (_, i) => i);
+  const all = Array.from({ length: rd.ln }, (_, i) => i),
+    wk = rd.wk.length ? rd.wk : [0];
   let cl;
   if (t === 'one') {
-    cl = rd.wk.slice();
+    cl = wk.slice();
     // 油壓破壞器材：救助車要停作業區旁拉動力管，多封一個車道
     if (rd.hyd) {
       const lo = Math.min(...cl),
@@ -193,18 +196,26 @@ function tacRoadTpl(B, t, quiet) {
       else if (lo > 0) cl.push(lo - 1);
     }
   } else if (t === 'two') {
-    cl = rd.wk.slice();
+    cl = wk.slice();
     const lo = Math.min(...cl);
     if (lo > 0) cl.push(lo - 1);
     else if (Math.max(...cl) + 1 < rd.ln) cl.push(Math.max(...cl) + 1);
   } else cl = all;
   if (rd.shd) cl.push(-1);
+  rd.shT = 0;
+  rd.op = null;
   rd.tpl = t;
   // 封閉車道要連續：事故車分在兩側車道時，中間那道也一起封
   const tr = cl.filter((l) => l >= 0);
   for (let l = Math.min(...tr); l <= Math.max(...tr); l++) cl.push(l);
   rd.cl = Array.from(new Set(cl)).sort((a, b) => a - b);
-  if (!quiet) msg = '封路範本：' + TAC_RD_TPL[t] + (rd.cl.filter((x) => x >= 0).length >= rd.ln ? '（全線封閉）' : '');
+  if (!quiet)
+    msg =
+      '封路範本：' +
+      TAC_RD_TPL[t] +
+      (t !== 'full' && rd.cl.filter((x) => x >= 0).length >= rd.ln
+        ? '（' + (rd.hyd && t === 'one' ? '油壓器材多封一道，' : '') + '本向全部封閉）'
+        : '');
   return '';
 }
 /** 車道是否封閉 @param {TacRoad} rd @param {number} l */
@@ -236,10 +247,16 @@ function tacRoadAuto(inc, B) {
   const rd = B.traf.rd,
     us = tacRdUnits(inc),
     man = (u) => rd.pos[u.id] && rd.pos[u.id].man,
-    near = rd.wk[0],
-    clN = rd.cl.filter((l) => l >= 0),
+    // 正在開放的車道不再停車
+    clN = rd.cl.filter((l) => l >= 0 && !(rd.op && rd.op.l === l)),
+    near = rd.wk.find((l) => clN.includes(l)) ?? clN[0] ?? rd.wk[0],
     out = rd.cl.includes(-1) ? -1 : clN.length ? clN[0] : near,
     side = clN.find((l) => !rd.wk.includes(l));
+  // 車道都開放了：我方車輛撤到路外，只留指揮官自己停在路肩的車
+  if (rd.wx && !clN.length && !rd.wk.length) {
+    for (const k in rd.pos) if (!rd.pos[k].man || rd.pos[k].ln >= 0) delete rd.pos[k];
+    return;
+  }
   const hasRole = (r) => us.some((u) => man(u) && tacRdRole(rd, rd.pos[u.id]) === r && TAC_RD_BIG.includes(u.code));
   const pick = (skip) => {
     for (const c of TAC_RD_BIG) {
@@ -271,7 +288,7 @@ function tacRoadAuto(inc, B) {
       // 救護車：下游、車頭朝外（免倒車）
       rd.pos[u.id] = { x: -rd.Z - 14 - 13 * id++, ln: near, a: 0 };
     } else if (u.code === '41') rd.pos[u.id] = { x: rd.Z + 6, ln: out, a: 0 };
-    else if (!rd.hyd && rd.shd && B.sq.some((q) => q.u === u.id && (q.ty === 'resc' || q.usar))) {
+    else if (!rd.hyd && rd.shd && !rd.shT && B.sq.some((q) => q.u === u.id && (q.ty === 'resc' || q.usar))) {
       // 電池式破壞器材：救助車不必拉動力管，停路肩就好，不多佔車道
       rd.pos[u.id] = { x: rd.Z - 4 - 11 * iw++, ln: -1, a: 0 };
     } else {
@@ -289,21 +306,27 @@ function tacRoadAuto(inc, B) {
 const TAC_RD_GAP = 2;
 /** 車長（m） @param {Unit} u */
 const tacRdLen = (u) => tacVehDim(u.code, 1, 0, u, true)[0];
-/** 事故車在道路上的位置（m，上游為正）與半長 @param {TacticalState} B @param {{c:number,l:number}} w */
-function tacRdWreckM(B, w) {
+/** 事故車撞停的位置（m，上游為正）與半長 @param {TacticalState} B @param {{c:number,l:number}} w */
+function tacRdWreckBase(B, w) {
   const n = B.L.N[w.c],
     gx = n.gx + n.gw / 2 - B.L.GW / 2;
   return { x: (B.traf.up === 'w' ? -gx : gx) * TAC_RD_M, h: (n.gw * TAC_RD_M) / 2, ln: w.l };
 }
-/** 拖吊車作業位置：作業車道上最下游那台事故車的前方 @param {TacticalState} B */
+/** 事故車現在的位置：移到路肩後改算路肩的停放位置 @param {TacticalState} B @param {{c:number,l:number}} w */
+function tacRdWreckM(B, w) {
+  const m = tacRdWreckBase(B, w),
+    o = tacRdWxOf(B, w.c);
+  if (o && o.st === 2 && o.sx !== undefined) {
+    m.x += o.sx - o.x;
+    m.ln = -1;
+  }
+  return m;
+}
+/** 作業中的拖吊車位置：各停在正在移走的事故車前方（下游） @param {TacticalState} B */
 function tacRdTowPos(B) {
-  const rd = B.traf.rd,
-    ln = rd.wk[0],
-    ws = tacRdWv(B)
-      .map((w) => tacRdWreckM(B, w))
-      .filter((w) => w.ln === ln);
-  const x0 = ws.length ? Math.min(...ws.map((w) => w.x - w.h)) : -rd.Z + 10;
-  return { x: x0 - TAC_RD_GAP - 5.5, ln, h: 5.5 };
+  return tacRdWx(B)
+    .filter((w) => w.st === 1)
+    .map((w) => ({ x: w.a - TAC_RD_GAP - 5.5, ln: w.l, h: 5.5, w }));
 }
 /**
  * 警方（國道警察或轄區警車）停車位置：預警端再往上游 18 m 的路肩或封閉車道；
@@ -313,7 +336,7 @@ function tacRdTowPos(B) {
 function tacRdPolPos(inc, B, warnX) {
   const rd = B.traf.rd,
     clT = rd.cl.filter((l) => l >= 0),
-    ln = rd.shd ? -1 : clT.length ? clT[0] : 0,
+    ln = rd.shd && !rd.shT ? -1 : clT.length ? clT[0] : 0,
     h = 2.5;
   let x = warnX + 18;
   const us = tacRdUnits(inc);
@@ -332,9 +355,12 @@ function tacRdPolPos(inc, B, warnX) {
 /** 道路上不能停車的地方：事故車、防撞緩衝車、作業中的拖吊車 @param {TacticalState} B */
 function tacRdObst(B) {
   const rd = B.traf.rd,
-    o = rd.tow === 3 ? [] : tacRdWv(B).map((w) => tacRdWreckM(B, w));
+    o = /** @type {{x:number, h:number, ln:number}[]} */ ([]);
+  for (const w of tacRdWv(B)) if (tacRdWxOf(B, w.c).st < 3) o.push(tacRdWreckM(B, w));
+  // 正要移到路肩的事故車：先把位置留好
+  for (const w of tacRdWx(B)) if (w.st === 1 && w.sx !== undefined) o.push({ x: w.sx, h: w.h, ln: -1 });
   if (rd.tma === 2 && rd.tmaP) o.push({ x: rd.tmaP.x, h: 4.5, ln: rd.tmaP.ln });
-  if (rd.tow === 2) o.push(tacRdTowPos(B));
+  for (const t of tacRdTowPos(B)) o.push({ x: t.x, h: t.h, ln: t.ln });
   return o;
 }
 /**
@@ -412,8 +438,10 @@ function tacRoadRisk(inc, B) {
     warnF = TAC_RD_PWARN * cov,
     polF = inc.pol === POL_ST.here ? TAC_RD_PPOL : 0,
     P = 1 - (1 - blkF) * (1 - warnF) * (1 - polF),
-    ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c] && B.L.N[q.c].lane && !B.L.N[q.c].shd),
-    n = ex.length + openN,
+    // 在車道上、或在車道內的事故車旁作業的小組都算；拖吊人員也要防護
+    ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c] && tacRdNodeLn(B, B.L.N[q.c]) >= 0),
+    towN = rd.towX > 0 ? 0 : tacRdWx(B).filter((w) => w.st === 1 && w.l >= 0).length,
+    n = ex.length + towN + openN,
     adj = tacRdAdjOpen(rd),
     p1 = TAC_RD_BASE[rd.k] * tacRdFlow() * (tacRdNight() ? 1.4 : 1) * (1 + 0.6 * adj) * (1 - P),
     pTot = n ? 1 - Math.pow(1 - p1, n) : 0;
@@ -428,9 +456,10 @@ function tacRoadRisk(inc, B) {
     warnX,
     pol: polF > 0,
     openN,
+    towN,
     tma,
     adj,
-    lv: pTot > 0.002 ? 2 : pTot > 0.0004 ? 1 : 0,
+    lv: n && (P < 0.5 || pTot > 0.002) ? 2 : pTot > 0.0008 ? 1 : 0,
   };
 }
 
@@ -487,8 +516,19 @@ function tacRoadStep(inc, B) {
   }
   // 徵兆後補好屏障，或人都退到路肩，就不會撞上
   if (T.nm) tacRoadHit(inc, B, tacNearMissStep(inc, B, 1, R.P >= 0.5 ? [] : R.ex));
-  if (!R.ex.length || r >= R.pTot) return;
-  const q = R.ex[Math.min(R.ex.length - 1, Math.floor((r / R.pTot) * R.n))];
+  if (!(R.ex.length || R.towN) || r >= R.pTot) return;
+  const i = Math.floor((r / R.pTot) * R.n);
+  if (i >= R.ex.length && i < R.ex.length + R.towN) {
+    // 擦撞拖吊作業區：沒有足夠防護才會撞到，停工重新佈設
+    if (R.P >= 0.5) return;
+    rd.towX = TAC_RR_HITW;
+    rd.towH = (rd.towH || 0) + 1;
+    (B.viol || (B.viol = {})).traf = 1;
+    radio(inc, '安全官', '後方來車擦撞拖吊作業區，沒有人受傷；拖吊先停工，重新佈設警戒。');
+    tacEvt(inc, B, 'warn', '後方來車擦撞拖吊作業區');
+    return;
+  }
+  const q = R.ex[Math.min(R.ex.length - 1, i)];
   if (!q) return; // 撞到的是停在開放車道旁的人員：以示警為主，下一秒再判定
   tacNearMiss(inc, B, q.u);
 }
@@ -528,6 +568,13 @@ function tacRoadPlace(inc, B, u, x, ln) {
     a: p0 ? p0.a : 0,
     man: 1,
   };
+  // 不能疊在事故車、拖吊車上：推到比較近的那一側
+  const h = tacRdLen(u) / 2 + TAC_RD_GAP;
+  for (let n = 0; n < 12; n++) {
+    const o = tacRdObst(B).find((o) => o.ln === p.ln && p.x - h < o.x + o.h - 0.1 && p.x + h > o.x - o.h + 0.1);
+    if (!o) break;
+    p.x = Math.round((n > 5 || p.x < o.x ? o.x - o.h - h : o.x + o.h + h) * 10) / 10;
+  }
   rd.pos[u.id] = p;
   // 拉到上游當屏障的大型車，邏輯格上也移到上游那一側
   const q = B.sq.find((s) => s.u === u.id && (s.ty === 'pump' || s.ty === 'ladder'));

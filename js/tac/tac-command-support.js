@@ -464,6 +464,7 @@ function tacReport(inc, B) {
       (v.noRit ? 15 : 0) -
       (v.noAcc ? 10 : 0) -
       (v.earlyV ? 5 : 0) -
+      (v.traf ? 10 : 0) -
       (B.bdN || 0) * 15 -
       (B.foN || 0) * 8,
   );
@@ -481,6 +482,7 @@ function tacReport(inc, B) {
   const notes = [];
   tacCbRep(B, sc, notes);
   tacRescRep(B, sc, notes);
+  const recSum = tacRecRep(inc, B, sc, notes);
   const histAar = inc && inc.hist ? tacHistReport(inc, B, sc, notes) : null;
   // 本案用不到的項目不列入評等（誤報的時效看查證完成時間，仍要計）
   const na = [];
@@ -492,6 +494,7 @@ function tacReport(inc, B) {
   if (v.noAcc) notes.push('入室時尚未設置人員管制板，無法掌握氣量');
   if (B.bdN) notes.push('發生爆燃 ' + B.bdN + ' 次：悶燒缺氧的空間應採門控進入、先射水降溫再開口');
   if (v.earlyV) notes.push('過早排煙：火點還沒有水線壓制就開口或送風，火勢因進氣變大');
+  if (B.traf && B.traf.rd && B.traf.rd.hit) notes.push('後方來車撞入作業區，傷及隊員：上游要有屏障車與足夠的預警距離');
   if (B.foN) notes.push('有小組在閃燃現場 ' + B.foN + ' 次');
   if (B.rkN) notes.push('殘火復燃 ' + B.rkN + ' 次');
   if (Object.keys(B.expL).length) notes.push('火勢延燒至鄰棟');
@@ -532,6 +535,7 @@ function tacReport(inc, B) {
     sc,
     notes,
     sum: baseSum
+      .concat(recSum)
       .concat(histAar && histAar.sum ? histAar.sum : [])
       .concat(
         B.played
@@ -606,6 +610,7 @@ function tacShowRep(r) {
     bar('救援', r.sc.resc, 'resc') +
     bar('安全', r.sc.safe) +
     bar('財損控制', r.sc.loss, 'loss') +
+    (r.sc.traf !== undefined ? bar('交通恢復', r.sc.traf) : '') +
     (r.sc.hist !== undefined ? bar('總指揮調度', r.sc.hist) : '') +
     '</div>' +
     '<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
