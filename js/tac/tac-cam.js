@@ -81,7 +81,7 @@ function tacPan(dx, dy) {
   const inc = findInc(TAC.id);
   if (!inc || !inc.tac || TFX.out) return false;
   if (tacRoadOn(inc)) {
-    tacRoadPan(inc, dx + dy);
+    tacRoadPan(inc, dx, dy);
     return true;
   }
   const vz = tacVz(inc);

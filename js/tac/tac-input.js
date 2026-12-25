@@ -68,7 +68,8 @@ function tacZoomBy(f, sx, sy, dx, dy) {
   const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
   if (tacRoadOn(inc)) {
-    tacRoadZoom(f);
+    tacRoadZoom(inc, f, sx, sy);
+    if (dx || dy) tacRoadPan(inc, -dx, -dy);
     return;
   }
   if (tacMapOn(inc)) tacCamBox(tacVz(inc), inc);

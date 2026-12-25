@@ -5,8 +5,6 @@
 
 /** 供水鏈中繼上限：出動時自動編組最多 2 台（WATER_RELAY_MAX），現場手動或水源組長加派最多 3 台 */
 const WS_RELAY_MAX = 3;
-/** 消防栓故障率（到場佔水時判定）與各類比例：無水、壓力不足、被車擋住 */
-const WS_FLT_P = 0.07;
 /** 供水管線爆管：每秒機率 × 水帶條數 / 10；修復秒數（有水源組長時較快） */
 const WS_BURST_P = 0.0012,
   WS_BURST_FIX = 25,
@@ -93,8 +91,8 @@ const WS_WAT_T = 180;
 const wspNeedRelay = (s, h) => (s.kind === 'draft' ? 0 : wspRelayNeed(s.m, s.elev, h));
 /** 水源目前能供多少（含故障）：未佔水時的預估，給候選比較與卡片用 @param {Incident} inc @param {WaterSource} s @param {number} P */
 function wspSrcEst(inc, s, P) {
-  if (s.flt === 'dry') return 0;
-  const q = s.q * (s.flt === 'low' ? 0.5 : 1) * (s.kind === 'draft' ? WS_DRAFT_F : 1) * wspWatQ(inc, s);
+  if (wspNoUse(s)) return 0;
+  const q = s.q * wspInQ(s) * (s.kind === 'draft' ? WS_DRAFT_F : 1) * wspWatQ(inc, s);
   return Math.min(q, wspCap(inc, s, P, wspChain(inc).hose));
 }
 /** 現場有沒有帶大口徑供水帶的車（水槽升級「快展輕量水槽＋高流量 LDH」） @param {Incident} inc */
@@ -111,7 +109,7 @@ function wspSwitch(inc, i, who) {
     s = src[i];
   if (!s || (w.sel || 0) === i) return '已經在用這個水源';
   if (w.chains.some((c, n) => n && c.src === i)) return '另一條供水鏈正在用這個水源';
-  if (s.flt === 'dry') return '這支消防栓沒有水';
+  if (wspNoUse(s)) return '這支消防栓' + WS_FLT_NM[s.flt];
   const r = wspNeedRelay(s, w.chains[0].hose);
   if (r > WS_RELAY_MAX) return '太遠，中繼超過 ' + WS_RELAY_MAX + ' 台';
   const ch = w.chains[0];
@@ -273,7 +271,7 @@ function wspMgr(inc) {
 function wspDown(inc) {
   const w = wspOf(inc),
     s = wspSrc(inc);
-  return s.flt === 'dry' || (w.burst || 0) > 0 || (w.clog || 0) > 0;
+  return wspNoUse(s) || (w.burst || 0) > 0 || (w.clog || 0) > 0;
 }
 
 /**
@@ -287,10 +285,11 @@ function wspStep(inc, dt, first) {
     hyd = /^hyd/.test(s.kind);
   if (!first) return;
   wmpStep(inc, dt);
+  wspHydStep(inc, dt);
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) {
-    wspFltRoll(inc, s, first.cs, 1);
-    if (s.flt === 'dry' && wmpRescue(inc)) return;
+    wspFltRoll(inc, s, first.cs);
+    if (wspNoUse(s) && wmpRescue(inc)) return;
   }
   wspStepLdhTwin(inc, dt);
   if (inc.hooked) {
@@ -328,26 +327,10 @@ function wspStep(inc, dt, first) {
       }
     }
     if (wspDown(inc)) w.out = (w.out || 0) + dt;
-  } else if (hyd && s.flt === 'dry' && s.chk) w.out = (w.out || 0) + dt;
+  } else if (hyd && wspNoUse(s) && s.chk) w.out = (w.out || 0) + dt;
   wspManage(inc, dt, mgr);
 }
 
-/**
- * 消防栓狀況判定（主鏈開始佔水、其他鏈開始送水時各判定一次）
- * @param {Incident} inc @param {WaterSource} s @param {string} cs @param {number} [main] 主鏈（被車擋住時延長佔水）
- */
-function wspFltRoll(inc, s, cs, main) {
-  s.chk = 1;
-  if (wspNext(inc) >= WS_FLT_P) return;
-  const t = wspNext(inc);
-  s.flt = t < 0.35 ? 'dry' : t < 0.75 ? 'low' : 'blk';
-  if (s.flt === 'blk') {
-    if (main) inc.hook += 40;
-    radio(inc, cs, '消防栓被違停車輛擋住，水帶要繞過去接，佔水多花約 40 秒。');
-  } else if (s.flt === 'low')
-    radio(inc, cs, '這支消防栓壓力不足，出水只有一半左右，請考慮改接其他消防栓或加派水庫車。');
-  else radio(inc, cs, '消防栓開了沒有水（管線檢修或故障），無法佔水！請改接其他水源。');
-}
 /**
  * 大口徑供水帶改鋪、其他供水鏈佔水、自來水公司到場
  * @param {Incident} inc @param {number} dt */
@@ -406,7 +389,7 @@ function wspManage(inc, dt, mgr) {
     if (mgr === 'off') wspWarnTank(inc, w);
     return;
   }
-  const bad = s.flt === 'dry' || s.flt === 'low' || wspShare(inc) < 0.7;
+  const bad = wspNoUse(s) || s.flt === 'low' || wspShare(inc) < 0.7;
   w.badT = bad ? (w.badT || 0) + dt : 0;
   const lag = mgr === 'off' ? 5 : mgr === 'auto' ? 30 : 20;
   if (bad && w.badT >= lag) {
@@ -419,7 +402,7 @@ function wspManage(inc, dt, mgr) {
         inc,
         '水源組',
         wspSrcName(s) +
-          (s.flt === 'dry' ? '沒有水' : s.flt === 'low' ? '壓力不足' : '同管網多案共用，水量被分走') +
+          (s.flt ? WS_FLT_NM[s.flt] : '同管網多案共用，水量被分走') +
           (alt
             ? '，建議改接' + wspSrcName(alt) + '（約 ' + alt.m + ' m）。'
             : /^hyd/.test(s.kind) && !w.wat
@@ -438,6 +421,11 @@ function wspManage(inc, dt, mgr) {
     }
   }
   if (mgr === 'off' && w.auto && inc.hooked) wspOffTune(inc, w);
+  // 水源組長：有車要壓過水帶時，把護橋鋪好
+  if (mgr === 'off' && !(w.rmT > S.t) && wmpLiveOf(inc)) {
+    w.rmT = S.t + 5;
+    wmpRampAuto(inc);
+  }
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
     const use = effLines(inc) * LPS,
@@ -487,7 +475,7 @@ function wspBestAlt(inc) {
   let best = null,
     bv = curV * 1.15 + 20;
   for (const s of wspAlts(inc)) {
-    if (s === cur || s.flt === 'dry' || wspUsed(inc, s)) continue;
+    if (s === cur || wspNoUse(s) || wspUsed(inc, s)) continue;
     const n = 1 + wspNeedRelay(s, wspChain(inc).hose);
     if (n > WS_RELAY_MAX + 1 || n > p) continue;
     const v = wspSrcEst(inc, s, n);

@@ -71,8 +71,8 @@ const water = createAppSandbox({ seed: 6 }).run(`(() => {
   roadPass = f;
   o['底圖有道路'] = n === 1;
   // 需要中繼時，入口在卡片外面
-  const h = wspCardHTML(inc, 0, 2);
-  o['水源部署圖入口在卡片外'] = wspOf(inc).chains[0].relayN > 0 && h.includes('data-wmap') && h.indexOf('data-wmap') < h.indexOf('<details');
+  const h = wspBriefHTML(inc, 0, 2);
+  o['水源部署圖入口在卡片外'] = wspOf(inc).chains[0].relayN > 0 && h.includes('data-wmap') && !h.includes('<details');
   return o;
 })()`);
 check(

@@ -21,11 +21,11 @@ const tray = createAppSandbox({ seed: 5 }).run(`(() => {
     tools().at(-1).x + tools().at(-1).w < TAC.hits.find((h) => h.t === 'hbal').x;
   o['每一站都有實物圖'] = TAC_HIST_STNS.every((s) => TAC_STN_OBJ[s.k]);
   const c = tools().find((h) => h.k === 'icp'), cx = c.x + 5, cy = c.y + 5;
-  // 點一下拿起：時間降到 1:1；再點一次放回
-  tacHistPtrDown(inc, cx, cy); tacHistPtrUp(inc, cx, cy); tacPaceTick(0.05);
-  o['點一下拿起'] = M.selStn === 'icp' && Math.abs(TAC.spd - 0.1) < 1e-6;
-  tacHistPtrDown(inc, cx, cy); tacHistPtrUp(inc, cx, cy); tacPaceTick(0.05);
-  o['再點放回'] = !M.selStn && TAC.spd > 0.1;
+  // 點一下拿起：時間降到 1:2；再點一次放回
+  tacHistPtrDown(inc, cx, cy); tacHistPtrUp(inc, cx, cy); tacPaceTick();
+  o['點一下拿起'] = M.selStn === 'icp' && Math.abs(TAC.spd - 0.2) < 1e-6;
+  tacHistPtrDown(inc, cx, cy); tacHistPtrUp(inc, cx, cy); tacPaceTick();
+  o['再點放回'] = !M.selStn && TAC.spd > 0.2;
   const drag = (x, y) => { msg = ''; H.back = null; tacHistPtrDown(inc, cx, cy); tacHistPtrMove(inc, x, y); tacHistPtrUp(inc, x, y); };
   // 放到不收的場地：彈回並說原因
   const no = M.spaces.find((s) => !s.accepts.includes('icp')), G = H._gridGeo, rn = tacHistSpRect(G, no);
@@ -46,7 +46,7 @@ const tray = createAppSandbox({ seed: 5 }).run(`(() => {
   return o;
 })()`);
 check(
-  '166. 工具盤：站點拿得起、放得下，放錯彈回並說原因，拿著時時間 1:1',
+  '166. 工具盤：站點拿得起、放得下，放錯彈回並說原因，拿著時時間 1:2',
   Object.values(tray).every((v) => v === true),
   tray,
 );

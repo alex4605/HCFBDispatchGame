@@ -70,8 +70,8 @@ body.tacfx #toastStack{opacity:0;pointer-events:none}
 .thint{font-size:12px;color:var(--fg);background:var(--blu-soft);border:1px solid rgba(108,180,245,.28);padding:5px 8px;margin-bottom:4px;border-radius:var(--r-sm)}
 .tspd{display:flex;gap:2px;align-items:center;font-size:11px;color:var(--fg3)}.tspd button{padding:3px 6px}
 .tspd b.hold{padding:3px 6px;border-radius:5px;background:#7dd3fc;color:#0b1420}
-/* 擺放中：時間降到 1:1 */
-#tac.pace-hold #tacMid::after{content:'時間 1:1　擺放中';position:absolute;inset:6px;pointer-events:none;border:2px solid #7dd3fc;border-radius:8px;box-shadow:inset 0 0 26px rgba(125,211,252,.28);z-index:6;font-size:12px;font-weight:700;color:#7dd3fc;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;text-shadow:0 1px 3px #000}
+/* 規劃中：時間暫時 1:2 */
+#tac.pace-hold #tacMid::after{content:'時間 1:2　規劃中';position:absolute;inset:6px;pointer-events:none;border:2px solid #7dd3fc;border-radius:8px;box-shadow:inset 0 0 26px rgba(125,211,252,.28);z-index:6;font-size:12px;font-weight:700;color:#7dd3fc;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;text-shadow:0 1px 3px #000}
 /* 結案報告 */
 #tacRep{position:fixed;inset:0;z-index:60;background:var(--scrim);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
 #tacRep[hidden]{display:none}
