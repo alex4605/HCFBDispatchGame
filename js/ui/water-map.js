@@ -47,8 +47,10 @@ function wmOpen(inc) {
   WMU.prev.key = '';
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
-    '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><span class="tspd"><b class="hold">時間 1:2　規劃中</b></span><button data-wm="close">關閉</button></div>' +
+    '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><span class="tspd"><b class="hold">時間 1:2　規劃中</b></span><button data-wm="learn">教學</button><button data-wm="close">關閉</button></div><div id="wmGuide" hidden></div>' +
     '<div class="wmbody"><div class="wmcv"><canvas id="wmCv"></canvas><div class="wmzoom"><button data-wm="zin" title="放大（滾輪）">＋</button><button data-wm="zout" title="縮小（滾輪）">－</button><button data-wm="fit" title="看全圖">⤢</button></div></div><div id="wmSide"></div></div><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
+  // 第一次打開先問要不要教學；測試模式（?pause=1）不問
+  Object.assign(WMG, { on: false, html: '', ask: !wmgSeen() && RNG_QS.get('pause') !== '1' });
   WMU.shore = wmHasShore();
   wmBake();
   wmTray(inc);
@@ -80,6 +82,7 @@ function wmClose() {
   cancelAnimationFrame(WMU.raf);
   $('wmap').classList.remove('open');
   $('wmap').innerHTML = '';
+  wmgClose();
 }
 /** 每幀：畫圖；下方的器材盤有變才重寫 */
 function wmFrame() {
@@ -105,6 +108,9 @@ function wmFrame() {
   if (!WMU.drag) wmpMirror(inc);
   wmBakeHi(w, h, d);
   wmDraw(g, w, h, inc);
+  wmgDraw(g, inc);
+  wmgStep(inc);
+  if (!WMU.on) return;
   wmTray(inc);
   wmSidePanel(inc);
   WMU.raf = requestAnimationFrame(wmFrame);
@@ -249,6 +255,16 @@ function wmState(inc, W) {
       (wmpEdited(W) ? '　圖上的改動還沒執行' : '')
     );
   }
+  const mv = wmpMoving(inc);
+  if (inc.hook > 0 && mv.length)
+    return (
+      mv.map((u) => u.cs).join('、') +
+      ' 移車中 ' +
+      tacRS(Math.max(...mv.map((u) => Math.ceil(u.wd.T - u.wd.t)))) +
+      '，再 ' +
+      tacRS(inc.hook) +
+      '內接好水'
+    );
   if (inc.hook > 0) return (W.by === 'player' ? '鋪設中' : '佔水中') + '，還要 ' + tacRS(inc.hook);
   return '火場還沒有外來的水';
 }
@@ -409,6 +425,16 @@ function wmUp() {
     if (!WMU.note && hy) WMU.note = wmHydWhy(inc, hy);
     if (!WMU.note && wmpHydHook(inc, u, /** @type {'65'|'ldh'} */ (WMU.hose)))
       WMU.note = u.cs + ' 接上消防栓了，再從車旁的藍點往火場拉水帶。';
+    if (!WMU.note) {
+      const m = wmpMovePlan(inc, u);
+      if (m.T)
+        WMU.note =
+          u.cs +
+          ' 移到這裡約 ' +
+          tacRS(m.T) +
+          (m.why.length ? '（' + m.why.join('、') + '）' : '') +
+          '。按「執行改動」才會真的移。';
+    }
   } else if (D.ramp) WMU.note = wmpMoveRamp(inc, D.ramp, p[0], p[1]) || '護橋移過去了。';
   else if (D.tool === 'ramp') WMU.note = wmpSnapRamp(inc, p[0], p[1]) || wmRampNote(inc, p);
   else if (D.tool === 'port') WMU.note = wmpPutPort(inc, p[0], p[1]) || '抽水幫浦放好了，從它拉水帶到車或火場。';
@@ -536,6 +562,7 @@ function wmZoom(f, px, py) {
 const wmZoomMid = (f) => wmZoom(f, $('wmCv').clientWidth / 2, $('wmCv').clientHeight / 2);
 const WM_BTN = {
   close: wmClose,
+  learn: wmgStart,
   zin: () => wmZoomMid(1.4),
   zout: () => wmZoomMid(1 / 1.4),
   fit: () => wmFit($('wmCv').clientWidth, $('wmCv').clientHeight),

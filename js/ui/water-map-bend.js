@@ -51,6 +51,8 @@ function wmBendLine(p) {
 }
 /** 車在圖上的位置 @param {Incident} inc @param {Unit} u @returns {number[]} */
 function wmAt(inc, u) {
+  // 照圖移動中的車：畫實際走到哪裡
+  if (u.wd && u.wd.own) return [u.x, u.y];
   const p = wmpAt(inc, u),
     go = u.st === 'go' && !wmpOf(inc).cars[u.id] ? turnPose(u) : null,
     v = go || wmBend(p[0], p[1]);

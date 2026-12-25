@@ -148,8 +148,8 @@ function borrowMa(inc, codes) {
         src: 'ma',
         id: 'm' + cty + ':' + c,
         n: maCtyCs(cty, c, st[out.filter((u) => u.code === c).length % st.length]).cs,
-        eta: Math.round((MA_CAR_PREP + out.length * MA_CAR_MORE) * maSlow(cty)) + wait + run,
-        sub: MA_DEF[cty].grp + '・' + (maLed(cty).cr ? '抵掉對方欠的' : '改天來要' + CODE[c].n),
+        eta: Math.round(MA_CAR_PREP + out.length * MA_CAR_MORE) + wait + run,
+        sub: MA_DEF[cty].grp + '・' + maCostTxt(maAskCost(inc, cty, true)),
       });
     }
   }
@@ -207,12 +207,17 @@ function borrowUnit(inc, u, mode) {
   }
   return true;
 }
-/** 鄰縣單台：記一筆人情 @param {Incident} inc @param {string} key 縣市:車種 */
+/** 鄰縣單台：用人情或評鑑換，同一案同一縣市只算一次 @param {Incident} inc @param {string} key 縣市:車種 */
 function borrowMaGo(inc, key) {
   const [cty, c] = key.split(':'),
     row = borrowMa(inc, [c]).find((r) => r.id === 'm' + key),
     e = maEntry(MA_DEF[cty].from);
   if (!row || !e) return '';
+  const cost = maAskCost(inc, cty, true).rep;
+  if (cost && S.rep - cost < 5) {
+    msg = '評鑑太低，又沒有人情，現在開不了口';
+    return '';
+  }
   const st = MA_CAR[cty][c].find((s) => maCtyCs(cty, c, s).cs === row.n),
     u = maJoin(inc, {
       key: cty,
@@ -222,7 +227,7 @@ function borrowMaGo(inc, key) {
       prep: row.eta - borrowEta(inc, { code: c, x: e[0], y: e[1] }),
     });
   if (!u) return '';
-  maOwe(cty, c);
+  maAskPay(inc, cty, true);
   radio(inc, '受理', '向' + MA_DEF[cty].grp + '借 ' + u.cs + '，集結後進入轄區。');
   return u.cs;
 }

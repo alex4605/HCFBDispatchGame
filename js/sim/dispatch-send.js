@@ -520,6 +520,7 @@ function stagePark(u) {
   return true;
 }
 function unpark(u) {
+  wmpDriveEnd(u);
   u.foot = 0;
   u.wmpG = null;
   u.wmpK = undefined;

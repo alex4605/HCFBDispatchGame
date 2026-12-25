@@ -471,7 +471,7 @@ function loop(ts) {
         tacPaceTick();
         step(dt * TAC.spd);
       } else if (WMU.on)
-        step(dt * TAC_PACE.hold); // 規劃水源時放慢
+        for (let i = wmgRate(); i > 0; i--) step(dt * TAC_PACE.hold); // 規劃水源時放慢；練習場等車時快轉
       else {
         // 快轉拆成多步、每步同樣的 dt，同一種子結果不變（新手引導「等案件結案」也會自動快轉）
         const ff = spdEff();

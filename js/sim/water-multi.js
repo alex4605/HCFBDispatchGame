@@ -322,7 +322,7 @@ function wmpApply(inc, V) {
       ...p,
       src: s.id,
       s,
-      T: left < 0 ? wmpLayT(p, V) : left,
+      T: left < 0 ? wmpLayT(inc, p, V) : left,
       hose: left ? p.hose : old[i].hose,
       seg: seg || fit.seg,
     };
@@ -330,6 +330,14 @@ function wmpApply(inc, V) {
   const dry = (p) => (wspNoUse(p.s) ? 1 : 0),
     main = w.sel || 0;
   list.sort((a, b) => dry(a) - dry(b) || a.T - b.T);
+  delete W.wait;
+  // 每台車要開多久：之後 wmpDrive 照這個時間開過去
+  W.mvT = {};
+  for (const id of Object.keys(V.cars)) {
+    const u = findUnit(+id),
+      t = u ? wmpMoveT(inc, u, V.cars[id]).T : 0;
+    if (t) W.mvT[id] = t;
+  }
   const same = !list[0].T && list[0].src === main;
   w.chains = [];
   list.forEach((_, i) => w.chains.push(wmpChainOf(list, i, w.chains)));
@@ -361,12 +369,12 @@ function wmpFit(inc, p) {
     even = Math.max(...at.slice(1).map((v, i) => v - at[i])) * WS_CELL_M;
   return { m, seg: (Math.ceil(wspHoses(m) / Math.max(1, n)) * WS_HOSE_M * p.seg) / even };
 }
-/** 鋪一條線要多久（模擬秒）：車開過去、水帶鋪開、接水 @param {WaterPath} p @param {{ cars: Record<string, number[]> }} V */
-function wmpLayT(p, V) {
+/** 鋪一條線要多久（模擬秒）：車開過去停好、水帶鋪開、接水 @param {Incident} inc @param {WaterPath} p @param {{ cars: Record<string, number[]> }} V */
+function wmpLayT(inc, p, V) {
   const far = p.ids.map((id) => {
     const u = findUnit(id),
       c = V.cars[id];
-    return u && c ? (Math.abs(c[0] - u.x) + Math.abs(c[1] - u.y)) / CODE[u.code].s : 0;
+    return u && c ? wmpMoveT(inc, u, c).T : 0;
   });
   const hoses = p.path.reduce((a, l) => a + wspHoses(wmpLen(l)), 0);
   return HOOKT * 0.6 + Math.max(0, ...far) + hoses * 0.25 + (p.kind === 'draft' ? HOOKT : p.hard ? HOOKT * 0.5 : 0);

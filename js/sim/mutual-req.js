@@ -1,4 +1,4 @@
-// 外縣市請求我方支援：玩家逐台挑車。鄰縣來要的優先是上次借給我們的車種，還了就銷帳；婉拒不扣分，但下次來得慢、來得少
+// 外縣市請求我方支援：玩家逐台挑車，完成後加評鑑，並得到 1 點人情（mutual-favor.js）；婉拒沒有後果
 'use strict';
 const MR_FROM = ['府城市', '南屏縣', '嘉義縣', '後山縣', '中都市', '洄瀾縣', '雲野縣'];
 const MR_TYPE = [
@@ -22,68 +22,38 @@ const MR_TYPE = [
   ],
   ['大量傷病患', [['91', 2]], 5],
 ];
-/** 哪個縣市來要：欠著人情的鄰縣比較常開口 */
+/** 哪個縣市來要、要什麼車 */
 function mrNew() {
-  const owed = Object.keys(MA_CTY).filter((c) => maOweN(c)),
-    base = { id: uid++, left: 120, dur: 360 + rng() * 240, sent: 0, us: [] };
-  if (owed.length && rng() < 0.7) {
-    const cty = pick(owed),
-      need = maAskNeed(cty),
-      c = need[0].c;
-    return Object.assign(base, {
-      from: MA_CTY[cty],
-      cty,
-      n: MA_ASK[c === 'usar' ? '搜' : c] || '大樓火災',
-      need,
-      rep: 5,
-    });
-  }
-  const t = pick(MR_TYPE),
-    from = pick(MR_FROM);
-  return Object.assign(base, {
-    from,
-    cty: Object.keys(MA_CTY).find((c) => MA_CTY[c] === from),
+  const t = pick(MR_TYPE);
+  return {
+    id: uid++,
+    from: pick(MR_FROM),
     n: t[0],
     need: t[1].map((x) => ({ c: x[0], n: x[1] })),
     rep: t[2],
-  });
+    left: 120,
+    dur: 360 + rng() * 240,
+    sent: 0,
+    us: [],
+  };
 }
-/** 這件請求是不是來討人情的 */
-const mrIsDebt = (r) => !!r.cty && maOweN(r.cty) > 0;
 /** 移除一件請求 */
 function mrDrop(r) {
   S.mr.splice(S.mr.indexOf(r), 1);
   if (sel === r.id) sel = null;
 }
-/** 婉拒（或放著不回）：欠著人情時，對方會記得 */
+/** 婉拒（或放著不回） */
 function mrDecline(r, late) {
-  const debt = mrIsDebt(r);
-  if (debt) maLed(r.cty).no++;
   mrDrop(r);
-  msg =
-    (late ? r.from + '等不到回覆，另外找了別的縣市' : '已婉拒' + r.from + '的支援請求') +
-    (debt ? '。人情還欠著，下次他們會來得更慢、更少' : '');
+  msg = late ? r.from + '的支援請求已由其他縣市承接' : '已婉拒' + r.from + '的支援請求';
 }
-/** 支援的車全部回來：評鑑照派出比例，人情銷帳 */
+/** 支援的車全部回來：評鑑照派出比例；派出一半以上得到 1 點人情 */
 function mrDone(r) {
-  const us = S.units.filter((u) => r.us.includes(u.id)),
-    k = Math.min(1, r.us.length / mrNeedN(r)),
-    g = repGain(r.rep * k, '支援外縣市'),
-    debt = mrIsDebt(r);
+  const k = Math.min(1, r.us.length / mrNeedN(r)),
+    g = repGain(r.rep * k, '支援外縣市');
   S.score += r.rep * k * 25;
-  if (r.cty)
-    maPay(
-      r.cty,
-      us.map((u) => u.code),
-    );
-  msg =
-    '支援' +
-    r.from +
-    '（' +
-    r.n +
-    '）完成返隊：評鑑 +' +
-    g.toFixed(1) +
-    (r.cty ? '；人情帳：' + (debt && !maOweN(r.cty) ? '還清了' : maLedTxt(r.cty)) : '');
+  if (k >= 0.5) maFavorAdd(1);
+  msg = '支援' + r.from + '（' + r.n + '）完成返隊：評鑑 +' + g.toFixed(1) + (k >= 0.5 ? '、人情 +1' : '');
   mrDrop(r);
 }
 const mrNeedN = (r) => r.need.reduce((a, g) => a + g.n, 0);
@@ -95,8 +65,7 @@ function mrStep(dt) {
     if (!S.mr.some((r) => !r.sent)) {
       const r = mrNew();
       S.mr.push(r);
-      msg =
-        r.from + '消防局請求跨縣市支援：' + r.n + (mrIsDebt(r) ? '，希望我們還上次的人情' : '') + '（點進線案件查看）';
+      msg = r.from + '消防局請求跨縣市支援：' + r.n + '（點進線案件查看）';
     }
   }
   for (const r of S.mr.slice()) {
@@ -218,14 +187,7 @@ function mrHTML(r, mm) {
     (r.sent ? '' : ' · 回覆時限 ' + fmt(r.left)) +
     ' · 評鑑 +' +
     r.rep +
-    '（派得少就少一點）</div>' +
-    (r.cty
-      ? '<div class="sub">人情帳：<b>' +
-        maLedTxt(r.cty) +
-        '</b>' +
-        (mrIsDebt(r) ? '。可以婉拒，但下次他們會來得更慢、更少。' : '') +
-        '</div>'
-      : '');
+    '（派得少就少一點），派出一半以上人情 +1</div>';
   if (r.sent)
     return (
       h +

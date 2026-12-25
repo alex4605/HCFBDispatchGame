@@ -113,6 +113,7 @@ function stepIncident(i, dt) {
 // 水源：佔水、佈線增減、爆管、水箱收支、水庫車補水；回傳出水效率（0 表示沒水可打）
 /** 供水鏈的車到齊了沒 @param {Incident} inc @param {number} pmp */
 function wspReady(inc, pmp) {
+  if (inc.wmp && inc.wmp.wait) return false; // 練習場：等指揮官自己接
   const ch = wspChain(inc);
   if (ch.ids) return ch.ids.every((id) => wmpUnits(inc).some((u) => u.id === id));
   if (wspSrc(inc).kind === 'draft') return wmpUnits(inc).some((u) => WMP_HARD[u.code] || wmpHasPort(u));

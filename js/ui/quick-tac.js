@@ -197,33 +197,79 @@ function quickRepHTML(r) {
     localStorage.setItem(QUICK_KEY, JSON.stringify(quickBest));
   } catch {}
   QT.note = '上一場：' + r.grade + ' 級，' + r.avg + ' 分' + (better && o ? '，新紀錄！' : '');
-  return next;
+  return (
+    '<div class="qrep"><span class="sub">本次</span><u class="qg-' +
+    r.grade +
+    '">' +
+    r.grade +
+    ' ' +
+    (QUICK_GRADE[r.grade] || '') +
+    '</u><span class="sub">最佳</span><u class="' +
+    quickMark(QT.id).cls +
+    '">' +
+    quickMark(QT.id).t +
+    '</u></div>' +
+    quickBarHTML() +
+    next
+  );
 }
 document.addEventListener('click', (e) => {
   const b = evEl(e).closest('[data-quick]');
   if (b) quickStart(QT.id, b.dataset.quick === 'again' ? QT.seed : undefined);
 });
 
+/** 完成度：每個等級的說明；顏色在 css 的 .qg-*，旁邊一定寫字，不只靠顏色分辨 @type {Record<string, string>} */
+const QUICK_GRADE = { S: '完美', A: '優良', B: '完成', C: '勉強完成', D: '待加強' };
+/** 情境的完成度標籤 @param {string} id */
+function quickMark(id) {
+  const o = quickBest[id],
+    g = o && QUICK_GRADE[o.g] ? o.g : '';
+  return { g, cls: 'qg-' + (g || 'n'), t: g ? g + ' ' + QUICK_GRADE[g] : '未完成' };
+}
+/** 五個情境的總進度：一格一個情境，與下方卡片同色 */
+function quickBarHTML() {
+  const L = Object.keys(QUICK).map((id) => ({ id, ...quickMark(id) })),
+    n = L.filter((v) => v.g).length;
+  return (
+    '<div class="qbar"><b>完成 ' +
+    n +
+    ' / ' +
+    L.length +
+    '</b><span class="qseg">' +
+    L.map((v) => '<i class="' + v.cls + '" title="' + QUICK[v.id].n + '：' + v.t + '"></i>').join('') +
+    '</span><span class="qleg">' +
+    Object.keys(QUICK_GRADE)
+      .map((g) => '<em class="qg-' + g + '">' + g + ' ' + QUICK_GRADE[g] + '</em>')
+      .join('') +
+    '</span></div>'
+  );
+}
 /** 標題畫面的情境清單 */
 function quickPageHTML() {
   let h =
     titleBack() +
     '<h2>快速戰術模式</h2>' +
     (QT.note ? '<p class="tt-msg" role="status">' + esc(QT.note) + '</p>' : '') +
+    quickBarHTML() +
     '<div class="tt-g">';
   for (const id in QUICK) {
     const Q = QUICK[id],
-      o = quickBest[id];
+      o = quickBest[id],
+      k = quickMark(id);
     h +=
-      '<button class="tt-m" data-tt="play:' +
+      '<button class="tt-m qcard ' +
+      k.cls +
+      '" data-tt="play:' +
       id +
       '"><b>' +
       Q.n +
-      '</b><span>' +
+      '<u>' +
+      k.t +
+      '</u></b><span>' +
       Q.d +
       '</span><small>' +
       Q.li
-        .concat(o && o.g ? '最佳 ' + esc(o.g) + ' 級 ' + (o.avg | 0) + ' 分' : '還沒打過')
+        .concat(o && o.g ? '最佳 ' + esc(o.g) + ' 級 ' + (o.avg | 0) + ' 分・打過 ' + (o.n | 0) + ' 次' : '還沒打過')
         .map((x) => '<em>' + x + '</em>')
         .join('') +
       '</small><i>處置順序：' +
@@ -232,7 +278,7 @@ function quickPageHTML() {
   }
   return (
     h +
-    '</div><ul class="tt-q"><li><b>選小組</b>　' +
+    '</div><button class="tt-b qlearn" data-tt="water"><b>水源部署圖教學</b><span>在練習場上拉水帶、停中繼車、換位置，約兩分鐘</span></button><ul class="tt-q"><li><b>選小組</b>　' +
     (isMob() ? '點下方的小組名牌' : '左鍵點小組，或按數字鍵 1～9') +
     '</li><li><b>下指令</b>　' +
     (isMob() ? '選好後連點兩下目標房間，照建議做' : '右鍵點目標房間，選單第一項是建議做法') +

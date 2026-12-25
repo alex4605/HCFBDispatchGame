@@ -56,6 +56,9 @@ interface Unit {
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
   /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
+  /** 照水源部署圖換位置：正在開的那一段、原本的車位 [x, y, ox, oy, hd]（js/sim/water-drive.js） */
+  wd?: { to: number[]; path: number[][]; L: number; t: number; T: number; home: number; own: number };
+  wx0?: number[];
   wmpG?: { w: number; t: string; inc: number; s?: number[]; r?: number[] } | null;
   wmpK?: string[];
   /** 吸過河水或魚塭水：1 只有水箱、2 幫浦也吸過 */
@@ -181,12 +184,9 @@ interface UnitIndex {
   idle: number[];
 }
 
-/** 跟一個鄰縣的人情帳：owe 我們欠的車種與台數、cr 對方欠我們的台數、day 開始欠的那天、no 婉拒次數 */
+/** 舊存檔跟一個鄰縣的逐台帳：cr 對方欠我們的台數（js/sim/mutual-favor.js 換成人情） */
 interface MutualLedger {
-  owe: Record<string, number>;
   cr: number;
-  day: number;
-  no: number;
 }
 
 /** 公務勤務（S.duties 元素） */
@@ -397,6 +397,10 @@ interface WaterMap {
   smk?: number;
   /** 執行當下的車與水帶；圖上改動要再執行才算數 */
   live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number; ports?: number[][] } | null;
+  /** 教學的練習場：等指揮官第一次執行，不自動接水 */
+  wait?: number;
+  /** 執行時算好每台車要開幾秒 */
+  mvT?: Record<string, number>;
   /** 自動供水線照抄到圖上時的樣子與依據（用來判斷有沒有被改過） */
   mir?: string | null;
   key?: string;
@@ -552,6 +556,8 @@ interface Incident {
   /** 山火作戰圖狀態 */
   wf?: any;
   ma?: Record<string, any>;
+  /** 這件案子向哪個鄰縣開過口：f 用了人情，數字是扣掉的評鑑 */
+  maAsk?: Record<string, number | string>;
   /** 救護案件五等品質評價（優秀／良好／普通／缺失／國賠） */
   emsRating?: any;
   /** 毒化隊狀態，見 EPA_ST */
@@ -573,7 +579,7 @@ interface Incident {
 /** 全域遊戲狀態（S） */
 interface GameState {
   /** 不屬於生涯的局：title 標題畫面的示範、quick 快速戰術；不存檔、不記成就與統計 */
-  side?: 'title' | 'quick';
+  side?: 'title' | 'quick' | 'water';
   day: number;
   t: number;
   money: number;
@@ -644,9 +650,9 @@ interface GameState {
     civFac?: number;
     polFac?: number;
   }>;
-  /** 舊存檔的互助信用，讀檔後併入 maLed */
+  /** 跨縣市人情（js/sim/mutual-favor.js） */
   maCredit?: number;
-  /** 跟鄰縣的人情帳（js/sim/mutual-ledger.js） */
+  /** 舊存檔的逐台帳，讀檔後換成人情 */
   maLed?: Record<string, MutualLedger>;
   crashCd: number;
   donT: number;

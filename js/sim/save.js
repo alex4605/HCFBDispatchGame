@@ -49,6 +49,8 @@ const SAVE_U_SKIP = new Set([
   'parked',
   'ox',
   'oy',
+  'wd',
+  'wx0',
   'hd',
   'tank',
   'back',

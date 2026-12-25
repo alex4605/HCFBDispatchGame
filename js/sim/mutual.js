@@ -1,5 +1,5 @@
 // 跨縣市支援（Mutual aid）：
-// 向府城市、南屏縣借車（逐台或整組，記人情帳 mutual-ledger.js），或請內政部消防署特種搜救隊、本日輪值的 USAR Strike Force。
+// 向府城市、南屏縣借車（逐台或整組，記用人情或評鑑換 mutual-favor.js），或請內政部消防署特種搜救隊、本日輪值的 USAR Strike Force。
 // 集結與長途行駛時間長，任務結束直接返回原單位。外縣市請求我方在 mutual-req.js
 'use strict';
 // 鄰縣市（府城、南屏）依支援類型分四種：大型火警、山林火警、救助量能、救護量能；t 為類型、cty 為縣市
@@ -252,22 +252,23 @@ function maEntry(side) {
     }
   return best;
 }
-/** 中央與輪值特搜：本市已派足先遣（3 車以上）免扣，否則酌扣評鑑。鄰縣不扣評鑑，改記人情 @param {Incident} inc @param {string} key */
+/** 中央與輪值特搜：本市已派足先遣（3 車以上）免扣，否則酌扣評鑑。鄰縣先用人情，沒有人情才扣 @param {Incident} inc @param {string} key */
 function maCost(inc, key) {
-  if (MA_DEF[key].cty) return 0;
+  const cty = MA_DEF[key].cty;
+  if (cty) return maAskCost(inc, cty, false).rep;
   return onScene(inc).filter((u) => !u.ma && !u.trainee).length >= 3 ? 0 : 3;
 }
 /** 請求鈕上的代價 @param {Incident} inc @param {string} key */
 function maCostLbl(inc, key) {
   const n = maCost(inc, key);
-  return MA_DEF[key].cty ? maPack(key).length + ' 車・欠人情' : n ? '評鑑 -' + n : '免扣評鑑';
+  const cty = MA_DEF[key].cty;
+  return cty ? maPack(key).length + ' 車・' + maCostTxt(maAskCost(inc, cty, false)) : n ? '評鑑 -' + n : '免扣評鑑';
 }
 /** 沒有行動指揮車在場時，協調要多花的時間（秒） */
 const MA_NO_MCV = 150;
-/** 整組請求來的車：婉拒過對方就少來幾台 @param {string} key @returns {string[][]} */
+/** 整組請求來的車 @param {string} key @returns {string[][]} */
 function maPack(key) {
-  const D = MA_DEF[key];
-  return D.cty ? D.us.slice(0, Math.max(2, D.us.length - maLed(D.cty).no)) : D.us;
+  return MA_DEF[key].us;
 }
 /** 離入境點最近的分隊（支援車掛在這個分隊底下） @param {number[]} e */
 function maNearSt(e) {
@@ -357,14 +358,14 @@ function maCall(inc, key) {
   const cost = maCost(inc, key),
     tag = maCostLbl(inc, key),
     mcv = maMCV(inc),
-    prep = (R ? R[3] : D.prep) * (D.cty ? maSlow(D.cty) : 1) + (mcv ? 0 : MA_NO_MCV);
-  if (cost) repLose(cost, '請求外縣市支援');
+    prep = (R ? R[3] : D.prep) + (mcv ? 0 : MA_NO_MCV);
+  if (D.cty) maAskPay(inc, D.cty, false);
+  else if (cost) repLose(cost, '請求外縣市支援');
   const got = [];
   for (const m of maTeam(key)) {
     const u = maJoin(inc, { key, code: m.c, cs: m.cs, stn: m.stn, e, prep: prep + rng() * 60 });
     if (!u) continue;
     got.push(u.cs);
-    if (D.cty) maOwe(D.cty, m.c);
   }
   if (!got.length) {
     msg = maName(key) + '的車輛無法進場';
@@ -407,7 +408,7 @@ function maTip(k) {
     return (
       '第 ' + maWeek() + ' 週輪值：' + R[0] + '（' + R[1].join('、') + '）；集結約 ' + Math.round(R[3] / 60) + ' 分鐘'
     );
-  return D.fx + '；集結約 ' + Math.round(D.prep / 60) + ' 分鐘' + (D.cty ? '｜' + maLedTxt(D.cty) : '');
+  return D.fx + '；集結約 ' + Math.round(D.prep / 60) + ' 分鐘' + (D.cty ? '｜人情：' + maFavorTxt() : '');
 }
 /** 整組請求的按鈕與狀態；attr 為點擊用的 data 屬性 @param {Incident} inc @param {string} attr */
 function maHTML(inc, attr) {
