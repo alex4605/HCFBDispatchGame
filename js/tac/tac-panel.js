@@ -17,7 +17,7 @@ function tacSideHTML(inc) {
   const TABS = [
     ['ov', '概況', hs && hs.length ? hs.length : ''],
     ...(showWt ? [['wt', '水線', flow + '/' + L]] : []),
-    ['ics', 'ICS', Object.keys(B.st).filter((k) => B.st[k]).length + (slots ? ' · ' + ru + '/' + slots : '')],
+    ['ics', '編組', Object.keys(B.st).filter((k) => B.st[k]).length + (slots ? ' · ' + ru + '/' + slots : '')],
     ['rd', '無線電', ''],
   ];
   const cur = TABS.some((t) => t[0] === (TAC.tab || 'ov')) ? TAC.tab || 'ov' : 'ov';
@@ -30,7 +30,7 @@ function tacSideHTML(inc) {
           ? tacTabRadio(inc, B, nf)
           : tacTabOverview(inc, B, nf, hs);
   return (
-    '<div class="msheet-hd mob-only"><b>📊 現場態勢・ICS・無線電</b><button data-tmpane="side">✕ 關閉</button></div>' +
+    '<div class="msheet-hd mob-only"><b>📊 現場態勢・編組・無線電</b><button data-tmpane="side">✕ 關閉</button></div>' +
     tacQuickHTML(inc, B) +
     tacSideHead(inc, B, nf, noAcc) +
     '<div class="ttabs">' +

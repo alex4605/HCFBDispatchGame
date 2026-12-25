@@ -238,6 +238,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
 }
 
 function tacDrawHoverCard(g, inc, B, G, L, vf) {
+  tacFocusDraw(g, G, vf);
   // 空間參數提示框（滑鼠停留或釘選查看的空間，支援 RF 屋頂分區）
   if (TAC.mnu && TAC.mnu.f === vf) {
     const r = G.r(TAC.mnu.c);

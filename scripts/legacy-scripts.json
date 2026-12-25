@@ -563,6 +563,7 @@
   "js/tac/tac-reinf-ui.js",
   "js/tac/tac-fleet.js",
   "js/tac/tac-fleet-ui.js",
+  "js/tac/tac-focus.js",
   "js/sim/school.js",
   "js/data/train-levels.js",
   "js/sim/school-site.js",

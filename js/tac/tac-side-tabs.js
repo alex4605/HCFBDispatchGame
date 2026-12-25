@@ -86,8 +86,7 @@ function tacSideHead(inc, B, nf, noAcc) {
     tacSideChips(B, nf) +
     (B.psych
       ? ''
-      : chip('受困', B.vtot) +
-        chip('救出', B.resc + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '') +
+      : chip('救出', B.resc + '／' + B.vtot + ' 人' + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '') +
         chip('未搜', unk + (B.out ? ' 區' : ' 室'))) +
     (tacNeedSCBA(B) || rubble || rit.length
       ? chip('RIT', rit.length ? rit.join('、') : '未編成', rit.length ? '' : 'var(--amb)')
@@ -99,11 +98,7 @@ function tacSideHead(inc, B, nf, noAcc) {
   h += trainGoalsHTML(inc);
   h += tacStratHTML(inc, B);
   h += tacFinishHTML(inc, B);
-  if (noAcc)
-    h +=
-      '<div class="note" title="開設指揮站並指派安全官後約 ' +
-      tacRS(10) +
-      '完成設置">沒有人員管制板，看不到各組氣量：請開設指揮站並指派安全官。</div>';
+  h += tacIcpHTML(inc, B, noAcc);
   if (B.mayday)
     h +=
       '<div class="note" style="background:var(--red);color:#111">MAYDAY：' +
@@ -117,15 +112,17 @@ function tacSideHead(inc, B, nf, noAcc) {
 }
 /** 分頁：概況 @param {string[] | null} hs 幕僚建議（沒開設指揮站時沒有） */
 function tacTabOverview(inc, B, nf, hs) {
+  // 最常要找的放最前面：誰在哪裡等人救，再來才是建議（還沒開指揮站時，上方已經有開設按鈕）
   let h =
-    '<div class="hd mt">幕僚建議</div>' +
+    tacFocusHTML(inc, B) +
+    tacRescHTML(B) +
     (hs
-      ? hs.length
-        ? hs.map((x) => '<div class="thint">' + esc(x) + '</div>').join('')
-        : '<div class="sub">目前沒有特別建議。</div>'
-      : '<div class="sub" style="color:var(--fg3)">未開設指揮站，沒有幕僚提供建議。</div>');
-  // 受困者（被夾、被壓）與水域／高危態勢：放在最前面
-  h += tacRescHTML(B) + tacEmsMateHTML(B);
+      ? '<div class="hd mt">幕僚建議</div>' +
+        (hs.length
+          ? hs.map((x) => '<div class="thint">' + esc(x) + '</div>').join('')
+          : '<div class="sub">目前沒有特別建議。</div>')
+      : '');
+  h += tacEmsMateHTML(B);
   if (!tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += tacScSideHTML(inc, B);
   h += tacChemHTML(inc, B, nf);
@@ -354,17 +351,6 @@ function tacStructHTML(inc, B, nf) {
       '<div class="row"><span>固定梯出入口</span><span><b style="color:var(--grn)">' +
       opL +
       ' 處暢通</b>（各組皆可進出）</span></div>';
-  }
-  {
-    const ws = (B.civs || [])
-      .filter((v) => v.atWin && v.state !== 'rescued' && v.state !== 'dead')
-      .concat(B.cells.filter((x) => x.call && x.vic > 0))
-      .map((v) => tacNm(B, v.f, v.c) + '（' + tacWhyTag(v) + '）');
-    if (ws.length)
-      sh +=
-        '<div class="row"><span>臨窗呼救</span><span><b style="color:var(--amb)">' +
-        esc([...new Set(ws)].join('、')) +
-        '</b></span></div>';
   }
   if (B.fwd)
     sh +=

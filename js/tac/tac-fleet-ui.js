@@ -34,7 +34,7 @@ function tacQuickHTML(inc, B) {
   const n = tacFleetCount(inc),
     w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
   return (
-    '<div class="tquick">' +
+    '<div class="tqbtn">' +
     '<button data-tmpane="fleet"' +
     (TAC.mPane === 'fleet' ? ' class="on"' : '') +
     ' title="看哪些車到了、哪些在路上，叫支援，或讓車輛提前離場"><b>🚒 現場車輛</b><span>到場 ' +

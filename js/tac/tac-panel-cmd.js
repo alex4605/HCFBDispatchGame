@@ -530,8 +530,10 @@ function tacBotHTML(inc) {
     (TAC.bmin ? '▴ 看板' : '▾ 看板') +
     '</button>' +
     (tacBarMouse()
-      ? '<button data-tcmdbar="1" class="tb-minbtn" title="展開或收合指令列；平面圖上按右鍵就能下同樣的指令">' +
-        (tacBarHidden() ? '▴ 指令列' : '▾ 指令列') +
+      ? '<button data-tcmdbar="1" class="tb-minbtn' +
+        (tacBarHidden() && tacSelList(B).length ? ' hot' : '') +
+        '" title="展開或收合指令列；平面圖上按右鍵就能下同樣的指令">' +
+        (tacBarHidden() ? '⚡ 下指令 ▴' : '⚡ 下指令 ▾') +
         '</button>'
       : '') +
     '</div>';

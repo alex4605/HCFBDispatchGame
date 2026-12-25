@@ -152,7 +152,9 @@ function tacReinfHTML(inc, B, nf) {
         '</span></button>'
       );
     }).join('') +
-    (inc.train ? '' : '<button data-tborrow="1" title="列出所有車在哪裡、多久會到，逐台挑">逐台挑車… <span class="sub">看多久會到</span></button>') +
+    (inc.train
+      ? ''
+      : '<button data-tborrow="1" title="列出所有車在哪裡、多久會到，逐台挑">逐台挑車… <span class="sub">看多久會到</span></button>') +
     '</div>';
   // ---- 外部支援（與戰略畫面相同的通報）----
   const Kx = KIND[inc.k];

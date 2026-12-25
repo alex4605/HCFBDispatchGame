@@ -191,6 +191,15 @@ const TAC_OPS_CLICK = {
     const u = findUnit(+v);
     if (u && u.inc === inc.id) tacFleetPress(inc, u);
   },
+  tsee(v, inc, B) {
+    const [f, c] = v.split(':').map(Number);
+    tacFocusSee(inc, B, f, c);
+    return CLICK_SOFT;
+  },
+  tsend(v, inc, B) {
+    const [f, c] = v.split(':').map(Number);
+    tacFocusSend(inc, B, f, c);
+  },
   tfstay(v, inc) {
     const u = findUnit(+v);
     if (u) tacFleetStay(inc, u);
