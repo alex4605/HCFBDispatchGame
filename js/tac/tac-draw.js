@@ -200,8 +200,12 @@ function tacDrawVehicles(g, inc, B, G, T) {
   tacGearSides(PL.cars);
   for (const v of PL.cars) {
     const u = v.u;
-    // 駛入動畫：到場（u.at）後約 1.5 秒遊戲時間內，從畫面外那一端沿道路滑入並減速停進車位
-    const ar = Math.min(1, Math.max(0, (S.t - (u.at ?? -99)) / 1.5)),
+    // 駛入動畫：到場或報到後約 1.5 秒遊戲時間內，從畫面外那一端沿道路滑入並減速停進車位
+    const ot = tacAlightTime(
+        u,
+        B.sq.find((q) => q.u === u.id),
+      ),
+      ar = Math.min(1, Math.max(0, (S.t - ot.t0) / ot.arr)),
       ease = 1 - Math.pow(1 - ar, 3);
     const from = (v.vert ? bd.s[1] : bd.e[0]) + v.len * 0.6;
     const x = v.vert ? v.x : from + (v.x - from) * ease,

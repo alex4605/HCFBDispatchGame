@@ -110,7 +110,7 @@ function wspSwitch(inc, i, who) {
     src = wspAlts(inc),
     s = src[i];
   if (!s || (w.sel || 0) === i) return '已經在用這個水源';
-  if (w.chains[1] && w.chains[1].src === i) return '這是第二條供水鏈的水源';
+  if (w.chains.some((c, n) => n && c.src === i)) return '另一條供水鏈正在用這個水源';
   if (s.flt === 'dry') return '這支消防栓沒有水';
   const r = wspNeedRelay(s, w.chains[0].hose);
   if (r > WS_RELAY_MAX) return '太遠，中繼超過 ' + WS_RELAY_MAX + ' 台';
@@ -168,7 +168,7 @@ function wspAddRelay(inc, who) {
     s = wspSrc(inc);
   if (!/^hyd/.test(s.kind)) return '只有消防栓供水鏈可以加中繼';
   if (ch.relayN >= WS_RELAY_MAX) return '中繼已達 ' + WS_RELAY_MAX + ' 台';
-  if (ch.ids) return '供水線由指揮官配置，請在遠水圖上調整';
+  if (ch.ids) return '供水線由指揮官配置，請在水源部署圖上調整';
   if (pumpsOn(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
   if (wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) <= wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1)
     return '管線很短，加中繼沒有幫助';
@@ -184,79 +184,6 @@ function wspAddRelay(inc, who) {
       wspLpm(wspChainCap(s.m, ch.n, s.elev, ch.hose)) +
       ' L/min。',
   );
-  return '';
-}
-/**
- * 第二條供水鏈的候選水源：不是主水源、有水、現場幫浦車夠編（主鏈＋第二條鏈＋至少一台攻擊車），
- * 優先不同管網（同管網會互相分流）
- * @param {Incident} inc
- */
-function wspTwinPick(inc) {
-  const w = wspOf(inc),
-    cur = wspSrc(inc),
-    n0 = w.chains[0].n,
-    p = wspPumpN(inc);
-  let best = null,
-    bv = 0;
-  for (const s of wspAlts(inc)) {
-    if (s === cur || s.flt === 'dry' || !(s.kind === 'draft' || /^hyd/.test(s.kind))) continue;
-    const n = 1 + wspNeedRelay(s, w.chains[0].hose);
-    if (n > WS_RELAY_MAX + 1 || n0 + n + 1 > p) continue;
-    const v = wspSrcEst(inc, s, n) * (s.main && s.main === cur.main ? 0.67 : 1);
-    if (v > bv + 1) {
-      bv = v;
-      best = s;
-    }
-  }
-  return best;
-}
-/**
- * 加開第二條供水鏈：另一支消防栓或吸水點，自己的佔水時間，送來的水與主鏈相加
- * @param {Incident} inc @param {string} [who]
- * @returns {string} 不能開的原因；空字串表示成功
- */
-function wspTwinOpen(inc, who) {
-  const w = wspOf(inc),
-    s0 = wspSrc(inc);
-  if (w.chains[1]) return '已經有第二條供水鏈';
-  if (!w.chains[0].n || !(s0.kind === 'draft' || /^hyd/.test(s0.kind))) return '水庫車循環或往返運水不能另開供水鏈';
-  const s = wspTwinPick(inc);
-  if (!s) return '沒有可用的第二水源，或現場幫浦車不夠（主鏈＋第二條鏈＋至少一台攻擊車）';
-  const r = wspNeedRelay(s, w.chains[0].hose);
-  w.chains[1] = {
-    src: s.id,
-    n: 1 + r,
-    relayN: r,
-    hook: null,
-    relay: [],
-    atk: [],
-    hose: w.chains[0].hose,
-    hk: s.kind === 'draft' ? HOOKT * 2.5 : HOOKT,
-    on: 0,
-  };
-  if (who === 'player') w.auto = false;
-  radio(
-    inc,
-    '水源組',
-    '加開第二條供水鏈：' +
-      wspSrcName(s) +
-      '（約 ' +
-      s.m +
-      ' m' +
-      (r ? '，' + r + ' 輛中繼' : '') +
-      (s.main && s.main === s0.main ? '，與主水源同管網，會互相分流' : '') +
-      '），約 ' +
-      Math.round(w.chains[1].hk || 0) +
-      ' 秒後送水。',
-  );
-  return '';
-}
-/** 收回第二條供水鏈 @param {Incident} inc */
-function wspTwinClose(inc) {
-  const w = wspOf(inc);
-  if (!w.chains[1]) return '沒有第二條供水鏈';
-  w.chains.length = 1;
-  radio(inc, '水源組', '第二條供水鏈收線，幫浦車回到攻擊或待命。');
   return '';
 }
 /** 大轉小切換：每線改成分水器接兩條 38 mm（用水 1.2 倍、效果 1.15 倍） @param {Incident} inc @param {string} [who] */
@@ -300,13 +227,14 @@ function wspAutoBack(inc, w) {
   const ch = w.chains[0],
     s = w.src[0];
   wmpOff(inc);
+  w.chains = w.chains.filter((c, i) => !i || c.src !== 0);
   w.sel = ch.src = 0;
   ch.relayN = /^hyd/.test(s.kind) ? inc.relay || 0 : 0;
   ch.n = s.kind === 'draft' || /^hyd/.test(s.kind) ? 1 + ch.relayN : 0;
   inc.hooked = 0;
   inc.hook = 0;
 }
-/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 第二條鏈、'x' 收第二條鏈、'w' 大轉小、'u' 自來水公司 */
+/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'w' 大轉小、'u' 自來水公司 */
 function wspClick(inc, v) {
   if (!KIND[inc.k] || !KIND[inc.k].w) return '';
   if (v === 'a') {
@@ -360,7 +288,10 @@ function wspStep(inc, dt, first) {
   if (!first) return;
   wmpStep(inc, dt);
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
-  if (hyd && inc.hook > 0 && !s.chk) wspFltRoll(inc, s, first.cs, 1);
+  if (hyd && inc.hook > 0 && !s.chk) {
+    wspFltRoll(inc, s, first.cs, 1);
+    if (s.flt === 'dry' && wmpRescue(inc)) return;
+  }
   wspStepLdhTwin(inc, dt);
   if (inc.hooked) {
     // 供水管線爆管（越長越容易）、吸水點堵塞與水位下降
@@ -402,7 +333,7 @@ function wspStep(inc, dt, first) {
 }
 
 /**
- * 消防栓狀況判定（主鏈開始佔水、第二條鏈開始送水時各判定一次）
+ * 消防栓狀況判定（主鏈開始佔水、其他鏈開始送水時各判定一次）
  * @param {Incident} inc @param {WaterSource} s @param {string} cs @param {number} [main] 主鏈（被車擋住時延長佔水）
  */
 function wspFltRoll(inc, s, cs, main) {
@@ -418,17 +349,16 @@ function wspFltRoll(inc, s, cs, main) {
   else radio(inc, cs, '消防栓開了沒有水（管線檢修或故障），無法佔水！請改接其他水源。');
 }
 /**
- * 大口徑供水帶改鋪、第二條鏈佔水、自來水公司到場
+ * 大口徑供水帶改鋪、其他供水鏈佔水、自來水公司到場
  * @param {Incident} inc @param {number} dt */
 function wspStepLdhTwin(inc, dt) {
   const w = wspOf(inc),
     ch = w.chains[0];
-  // 帶 LDH 的車到場：佔水完成後約 45 秒改鋪大口徑供水帶（第二條鏈一起換）
+  // 帶 LDH 的車到場：佔水完成後約 45 秒改鋪大口徑供水帶（其他鏈一起換）
   if (ch.n && ch.hose !== 'ldh' && inc.hooked && wspLdhOn(inc)) {
     w.ldhT = (w.ldhT === undefined ? 45 : w.ldhT) - dt;
     if (w.ldhT <= 0) {
-      ch.hose = 'ldh';
-      if (w.chains[1]) w.chains[1].hose = 'ldh';
+      for (const c of w.chains) c.hose = 'ldh';
       const s = wspSrc(inc);
       radio(
         inc,
@@ -439,16 +369,7 @@ function wspStepLdhTwin(inc, dt) {
       );
     }
   }
-  const c = w.chains[1];
-  if (c && !c.on && wspTwinPumps(inc) >= 1) {
-    c.hk = (c.hk || 0) - dt;
-    if (c.hk <= 0) {
-      c.on = 1;
-      const s2 = w.src[c.src];
-      if (s2 && /^hyd/.test(s2.kind) && !s2.chk) wspFltRoll(inc, s2, '水源組');
-      if (!s2 || s2.flt !== 'dry') radio(inc, '水源組', '第二條供水鏈完成佔水，開始送水。');
-    }
-  }
+  wspStepExtra(inc, dt);
   if (w.wat === 1) {
     w.watT = (w.watT || 0) - dt;
     if (w.watT <= 0) {
@@ -565,9 +486,8 @@ function wspBestAlt(inc) {
     curV = wspSrcEst(inc, cur, wspPumpsInChain(inc)) * (/^hyd/.test(cur.kind) ? wspShare(inc) : 1);
   let best = null,
     bv = curV * 1.15 + 20;
-  const c2 = wspOf(inc).chains[1];
   for (const s of wspAlts(inc)) {
-    if (s === cur || s.flt === 'dry' || (c2 && c2.src === s.id)) continue;
+    if (s === cur || s.flt === 'dry' || wspUsed(inc, s)) continue;
     const n = 1 + wspNeedRelay(s, wspChain(inc).hose);
     if (n > WS_RELAY_MAX + 1 || n > p) continue;
     const v = wspSrcEst(inc, s, n);

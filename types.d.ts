@@ -55,8 +55,8 @@ interface VehicleStats {
 interface Unit {
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
-  /** 正停在遠水圖的水帶或中繼車前、已經通過的地方 */
-  wmpG?: { w: number; t: string; inc: number } | null;
+  /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
+  wmpG?: { w: number; t: string; inc: number; s?: number[] } | null;
   wmpK?: string[];
   /** 吸過河水或魚塭水：1 只有水箱、2 幫浦也吸過 */
   dirty?: number;
@@ -329,22 +329,41 @@ interface WaterChain {
   relay: number[];
   atk: number[];
   hose: '65' | 'ldh';
-  /** 指揮官在遠水圖上排的車（依序）與最長一段的公尺數 */
+  /** 指揮官在水源部署圖上排的車（依序）與最長一段的公尺數 */
   ids?: number[];
   seg?: number;
-  /** 第二條鏈：剩餘佔水秒數、已送水 */
+  /** 主鏈以外的鏈：剩餘佔水秒數、已送水、拆開水帶讓車過的剩餘秒數 */
   hk?: number;
   on?: number;
+  open?: number;
+  /** 用抽水幫浦取水 */
+  port?: boolean;
+  /** 匯進第幾條鏈、匯合後共用段最長一節的公尺數 */
+  join?: number;
+  trunk?: number;
 }
-/** 遠水圖上的一條水帶：從哪裡接、到哪裡、經過哪些格、每格靠路邊的偏移 */
+/** 水源部署圖上一條接得通的線：水源、經過的車與水帶 */
+interface WaterPath {
+  kind: string;
+  at: [number, number];
+  nm: string;
+  q: number;
+  port: boolean;
+  ids: number[];
+  path: WaterMapLine[];
+  seg: number;
+  hose: '65' | 'ldh';
+}
+/** 水源部署圖上的一條水帶：從哪裡接、到哪裡、經過哪些格、每格靠路邊的偏移 */
 interface WaterMapLine {
-  from: { t: 'hyd' | 'port' | 'car'; id?: number };
+  /** suck：自動架設的吸水點 */
+  from: { t: 'hyd' | 'port' | 'suck' | 'car'; id?: number };
   to: { t: 'car' | 'fire'; id?: number } | null;
   cells: number[][];
   off: number[][];
   hose: '65' | 'ldh';
 }
-/** 遠水圖的配置（js/sim/water-map.js） */
+/** 水源部署圖的配置（js/sim/water-map.js） */
 interface WaterMap {
   on: number;
   by: string;
@@ -362,6 +381,11 @@ interface WaterMap {
   smk?: number;
   /** 執行當下的車與水帶；圖上改動要再執行才算數 */
   live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number } | null;
+  /** 自動供水線照抄到圖上時的樣子與依據（用來判斷有沒有被改過） */
+  mir?: string | null;
+  key?: string;
+  /** 每條水帶歸哪些水源用 */
+  own?: Record<string, number[]> | null;
 }
 interface WaterPlan {
   sig: string;
@@ -397,7 +421,7 @@ interface WaterPlan {
   p3T?: number;
 }
 interface Incident {
-  /** 遠水圖的配置 */
+  /** 水源部署圖的配置 */
   wmp?: WaterMap;
   /** 這一案叫過的義消車、民間怪手到場時刻 */
   volCar?: Record<string, number>;
@@ -1509,7 +1533,7 @@ interface TacticalUIState {
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
   mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
-  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
+  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number; foot?: number }>;
   lblPre?: number[][];
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;

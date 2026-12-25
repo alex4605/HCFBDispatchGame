@@ -58,7 +58,7 @@ function tacVicMove(inc, B, dt) {
     bad = out ? (x) => x.s + x.h * 1.5 + nbH(x) * 0.6 : (x) => x.s + x.h * 1.5;
   for (const x of B.cells) {
     const mob = x.vic - (x.bedv || 0);
-    if (mob <= 0 || x.vh < 0.55) continue;
+    if (mob <= 0 || x.vh < 0.55 || x.why === 'leg') continue;
     if (out ? x.s < 0.3 && x.h < 0.08 && nbH(x) < 0.3 : (x.s < 0.35 && x.h < 0.25) || rng() > 0.35) continue;
     if (B.sq.some((q) => q.f === x.f && q.c === x.c && tacIn(q))) continue;
     let best = null;
@@ -89,6 +89,8 @@ function tacVicMove(inc, B, dt) {
       continue;
     }
     best.vh = best.vic ? Math.min(best.vh, x.vh) : x.vh;
+    if (!best.vic) best.why = '';
+    if (x.vgo) best.vgo = S.t + 3; // 換到別的空間後繼續找出口（tac-self-evac.js）
     best.vic++;
     if (best.sl >= 1 || best.srch >= 1) {
       best.sl = 0;

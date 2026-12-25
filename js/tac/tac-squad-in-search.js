@@ -179,7 +179,7 @@ function tacInSearchTake(inc, B, q, cl) {
   tacInCarryOut(q, amb, amb && tacCanBuddyMask(q) && tacEscortSmoky(cl));
   const who = amb ? '可行動民眾 ' : '受困者 ';
   const how = amb ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '搬運撤出';
-  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名，' + how + '。');
+  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名' + tacWhyTxt(cl) + '，' + how + '。');
   q.sayT = 0;
   tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
   tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + '發現' + who + take + ' 名（' + q.cs + '）');

@@ -3,7 +3,7 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;letter-spacing:.01em;overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #app{height:100vh;display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--pnl)}
+header{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--pnl)}
 .brand{font-size:14.5px;font-weight:700;letter-spacing:.02em;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex-shrink:0;color:var(--fg)}
 .brand span{color:var(--fg3);font-size:11.5px;font-weight:500;letter-spacing:.03em;padding-left:8px;border-left:1px solid var(--line2)}
 .hdr-metrics{display:inline-flex;align-items:center;gap:0;padding-left:10px;border-left:1px solid var(--line)}
@@ -350,44 +350,32 @@ header .chip-traffic:hover b{text-decoration:underline}
 
 /* 行動裝置專用元件預設於桌面隱藏；次要頂欄按鈕組於桌面維持原行內排版 */
 .mob-only{display:none}
-.hdr-extra{display:contents}
-.hq-grp{display:inline-flex;gap:6px}
-.hdr-more{display:contents}
-/* 桌面寬度放不下一整排時：名冊、ROE、說明、全螢幕收進 ☰ 選單，頂欄維持單排 */
-@media (max-width:1760px){
- header{position:relative}
- #btnMobMenu{display:inline-flex;order:1}
- .hdr-more{display:none;position:absolute;top:calc(100% + 4px);right:14px;z-index:45;grid-template-columns:1fr 1fr;gap:6px;min-width:220px;padding:8px;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow-lg)}
- #app.mob-menu-open .hdr-more{display:grid}
-}
-@media (max-width:1500px){#btnMenu .menu-lbl,header .brand span{display:none}}
-@media (max-width:1180px){header .chip-score,header .chip-traffic{display:none}}
-/* 災害標籤出現時多佔一格，先收起分數與路況，避免頂欄換行 */
-@media (max-width:1700px){header:has(#btnSday:not([hidden])) .chip-score,header:has(#btnSday:not([hidden])) .chip-traffic{display:none}}
-@media (min-width:821px) and (max-width:1180px){header:has(#btnSday:not([hidden])) .chip-idle,header:has(#btnSday:not([hidden])) .cmd-trigger kbd{display:none}}
+.hdr-extra,.hdr-pop,.hdr-places,.hdr-more{display:contents}
+/* 桌面頂欄固定一排：放不下時由 js/ui/header-fit.js 量剩餘寬度，依序加上 fit1～fit8（累加），逐級收納 */
+header{position:relative}
+header>*,.hdr-extra button{flex:none}
+header>.sp{flex:1 1 0;min-width:0}
+/* 1：名冊、ROE、說明、全螢幕收進 ☰ */
+header.fit1 #btnMobMenu{display:inline-flex;order:1}
+header.fit1:not(.fit5) .hdr-more,header.fit5 .hdr-pop{display:none;position:absolute;top:calc(100% + 4px);right:14px;z-index:45;grid-template-columns:1fr 1fr;gap:6px;min-width:220px;padding:8px;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:var(--shadow-lg)}
+#app.mob-menu-open header.fit1:not(.fit5) .hdr-more,#app.mob-menu-open header.fit5 .hdr-pop{display:grid}
+/* 2：副標、選單字樣與間距 */
+header.fit2 #btnMenu .menu-lbl,header.fit2 .brand span{display:none}
+#app header.fit2{gap:6px;padding-left:10px;padding-right:10px}
+/* 3：分數；管理暫停只留圖示 */
+header.fit3 .chip-score{display:none}
+header.fit3 .chip{padding-left:7px;padding-right:7px}
+header.fit3 #hHold{font-size:0}
+header.fit3 #hHold::before{content:'⏸';font-size:12px}
+/* 4：搜尋快捷鍵字樣，按鈕與數字再靠攏 */
+header.fit4 .cmd-trigger kbd{display:none}
+header.fit4 .chip{padding-left:5px;padding-right:5px}
+header.fit4>button,header.fit4 #btnHQ,header.fit4 .hdr-places button{padding-left:7px;padding-right:7px}
+/* 5：訓練中心、市政府、市議會、警察局也收進 ☰（局本部有待辦數，留在外面） */
+/* 6：路況（地圖右側仍有路況鈕） 7：待命 8：局名，災害標籤截短 */
+header.fit6 .chip-traffic,header.fit7 .chip-idle,header.fit8 .brand{display:none}
+header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 
-/* 桌面頂欄固定一排：放不下時先縮間距、收分數與搜尋字樣，路況文字最後才截短（完整內容在提示框） */
-@media (min-width:1025px){
- header{flex-wrap:nowrap}
- header>button,header>.hdr-extra{flex:none}
- .hdr-metrics{flex:0 1 auto;min-width:0}
- .hdr-metrics .chip{flex:none}
- .hdr-metrics .chip-traffic{flex:0 1 auto;min-width:0}
- #hTraffic{overflow:hidden;text-overflow:ellipsis}
-}
-@media (min-width:1025px) and (max-width:1600px){
- header{gap:6px;padding-left:10px;padding-right:10px}
- header .chip{padding-left:7px;padding-right:7px}
- header .chip-score{display:none}
-}
-@media (min-width:1025px) and (max-width:1300px){
- header{gap:4px}
- header>button,header .hq-grp button{padding-left:6px;padding-right:6px}
- header .chip{padding-left:4px;padding-right:4px}
- header .cmd-trigger kbd,header:has(#btnSday:not([hidden])) .chip-idle{display:none}
- header #btnSday{flex:0 1 auto;min-width:60px;overflow:hidden;text-overflow:ellipsis}
-}
-@media (min-width:1025px) and (max-width:1100px){header .chip-idle,header:has(#btnSday:not([hidden])) .chip-time i{display:none}}
 /* ===== 手機版戰略指揮中心 UI Overhaul（<= 820px，桌面版完全不受影響） ===== */
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  .mob-only{display:inline-flex}
@@ -414,8 +402,7 @@ header .chip-traffic:hover b{text-decoration:underline}
  .hdr-extra{display:none;position:fixed;top:calc(46px + env(safe-area-inset-top));right:8px;z-index:45;background:var(--pnl);border:1px solid var(--line2);border-radius:10px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.72);grid-template-columns:repeat(2,minmax(108px,1fr));gap:6px;min-width:236px}
  #app.mob-menu-open .hdr-extra{display:grid}
  .hdr-extra button{min-height:40px;font-size:12.5px;justify-content:center}
- .hdr-more,#app.mob-menu-open .hdr-more{display:contents}
- .hq-grp{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #btnRoster{grid-column:1}
  /* 單視窗主區域：依底部導覽分頁只顯示單一全高工作區 */
  main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden}
  #calls,#mapwrap,#right{display:none;flex:1;min-height:0;height:auto;max-height:none;order:0;border-radius:0;border:0;box-shadow:none}
