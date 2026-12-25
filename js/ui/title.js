@@ -48,7 +48,9 @@ function titleMainHTML() {
     '</b>' +
     (s ? '<span>' + s + '</span>' : '') +
     '</button>';
-  const nw = b('new', '開新局', TITLE.live || sv ? '' : '接下港都市消防局長', TITLE.live || sv ? '' : ' on');
+  const first = !TITLE.live && !sv,
+    nw = b('new', '開新局', first ? '接下港都市消防局長' : '', first ? ' on' : '');
+  // 主要的事在上面一欄排開，其餘收成一列小按鈕
   return (
     (TITLE.live
       ? b('back', '返回遊戲', '第 ' + S.day + ' 日，進行中', ' on')
@@ -57,12 +59,25 @@ function titleMainHTML() {
         : '') +
     (TITLE.live ? '' : nw) +
     b('quick', '快速戰術模式', '精選情境，直接到火場指揮') +
-    b('save', '存檔', TITLE.live ? '存檔、讀取、匯出與匯入' : sv ? '讀取、刪除與匯入' : '匯入存檔檔') +
-    b('snd', '聲音與畫面', SFX.on ? '主音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
+    (TITLE.live ? nw : '') +
+    '<div class="tt-row">' +
+    b('save', '存檔', TITLE.live ? '存、讀、匯出' : sv ? '讀取與匯入' : '匯入存檔') +
+    b('snd', '聲音', SFX.on ? '音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
     b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
-    (TITLE.live ? nw : '')
+    '</div>'
   );
 }
+/** 右下角：現在背景在看什麼，以及鏡頭移動的開關 */
+const titleLiveHTML = () =>
+  TSTG.on && TITLE.v === 'main'
+    ? '<div class="tt-live-bar"><i></i><span id="ttCap">' +
+      esc(TSTG.cap) +
+      '</span><button data-tt="cam" aria-pressed="' +
+      !TSTG.calm +
+      '" title="背景的車、火與人照常動，只固定鏡頭">鏡頭移動：' +
+      (TSTG.calm ? '關' : '開') +
+      '</button></div>'
+    : '';
 function titleNewHTML() {
   let h = titleBack() + '<h2>開新局</h2>';
   for (const k in TITLE_MODES) {
@@ -169,7 +184,8 @@ function titleRender() {
                       '</small></h2>' +
                       achHTML(TITLE.live)
                     : titleMainHTML()) +
-    '</div></div>';
+    '</div></div>' +
+    titleLiveHTML();
 }
 
 /** 換到某一頁：清掉存檔頁沒按完的確認與上一則訊息 @param {string} v */
@@ -263,7 +279,10 @@ function titleAct(key) {
   else if (k === 'take') titleMode(a);
   else if (k === 'trait') titlePick(TITLE.mode, a);
   else if (k === 'play') quickStart(a);
-  else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
+  else if (k === 'cam') {
+    titleStageToggle();
+    titleRender();
+  } else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
   else if (k === 'go') {
     const v = saveRead(+a);
     if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();
@@ -303,6 +322,16 @@ window.addEventListener(
       return;
     }
     e.stopImmediatePropagation();
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !/INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName)) {
+      // 上下鍵在選單按鈕之間移動
+      const L = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.tt-c button:not([disabled])')]);
+      if (!L.length) return;
+      e.preventDefault();
+      const i = L.indexOf(/** @type {HTMLElement} */ (document.activeElement)),
+        n = L.length;
+      L[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].focus();
+      return;
+    }
     if (e.key !== 'Escape' || e.repeat) return;
     if (TITLE.direct) titleClose();
     else if (TITLE.v !== 'main') titleAct('main');

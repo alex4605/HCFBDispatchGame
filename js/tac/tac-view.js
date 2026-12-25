@@ -45,8 +45,13 @@ function sizeTac() {
     sd = document.getElementById('tacSide');
   const sideFloat = getComputedStyle(sd).position === 'fixed';
   const col = !sideFloat && getComputedStyle(mid).flexDirection === 'column';
-  const cw = Math.max(260, Math.floor(r.width - (sideFloat ? 8 : col ? 12 : sd.offsetWidth + 18))),
-    ch = Math.max(220, Math.floor(r.height - (sideFloat ? 8 : col ? sd.offsetHeight + 18 : 12)));
+  // 標題背景的示範沒有側欄與邊距，畫布鋪滿整個畫面
+  const cw = TSTG.on
+      ? Math.ceil(r.width)
+      : Math.max(260, Math.floor(r.width - (sideFloat ? 8 : col ? 12 : sd.offsetWidth + 18))),
+    ch = TSTG.on
+      ? Math.ceil(r.height)
+      : Math.max(220, Math.floor(r.height - (sideFloat ? 8 : col ? sd.offsetHeight + 18 : 12)));
   // 寬螢幕（1900 以上，例如 2560×1440）：整個戰術畫面（平面、樓層列、文字）等比例放大，最多 1.5 倍
   TAC_UIS =
     innerWidth >= 1900 && !col && !sideFloat
