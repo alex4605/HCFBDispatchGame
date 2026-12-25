@@ -600,12 +600,15 @@ function tacShowRep(r) {
     ' · 戰術指揮 ' +
     tacRF(r.dur) +
     '（現場時間）</div>' +
-    '<div class="rgrade">' +
+    '<div class="rgrade' +
+    (S.side === 'quick' ? ' qg-' + r.grade : '') +
+    '">' +
     r.grade +
     '<span>' +
     r.avg +
     ' 分</span></div>' +
     (r.cap ? '<div class="sub" style="margin-top:2px;color:var(--amb)">' + esc(r.cap) + '</div>' : '') +
+    quickRepHTML(r) +
     '<div class="rgrid"><div>' +
     bar('時效', r.sc.time, 'time') +
     bar('救援', r.sc.resc, 'resc') +
@@ -639,7 +642,7 @@ function tacShowRep(r) {
       )
       .join('') +
     '</div>' +
-    quickRepHTML(r) +
+    quickNextHTML() +
     '</div>';
   el.hidden = false;
 }

@@ -715,5 +715,5 @@ body.tt-live #tcv{border:0;border-radius:0}
 .qbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
 .qseg{display:flex;gap:4px;flex:1 1 160px}.qseg i{flex:1;height:8px;border-radius:4px;background:var(--qc)}.qseg i.qg-n{opacity:.45}
 .qleg{display:flex;flex-wrap:wrap;gap:4px 12px}.qleg em{font-style:normal;color:var(--qc)}.qleg em::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--qc);margin-right:5px}
-.qrep{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.qrep{display:flex;align-items:center;gap:8px;margin:6px 0 8px}.qrep+.qbar{margin-bottom:12px}#tacRep .rgrade[class*=qg-]{color:var(--qc)}
 .qlearn{width:100%}

@@ -172,20 +172,20 @@ function quickStep() {
   titleOpen('quick');
 }
 
-/** 結案報告最下面：記錄成績，接著玩或回主畫面 @param {any} r */
+/** 結案報告最下面：接著玩或回情境清單 */
+const quickNextHTML = () =>
+  S.side !== 'quick' || !QT.id
+    ? ''
+    : '<div class="rnext"><button class="pri" data-quick="new">換一場</button>' +
+      '<button data-quick="again">同一場再打一次</button><button data-rclose="1">回情境清單</button></div>';
+/** 結案報告的等級下面：記錄成績，用顏色標出這一次與最佳的完成度（一打開報告就看得到） @param {any} r */
 function quickRepHTML(r) {
   if (S.side !== 'quick' || !QT.id) return '';
-  const next =
-    '<div class="rnext"><button class="pri" data-quick="new">換一場</button>' +
-    '<button data-quick="again">同一場再打一次</button><button data-rclose="1">回情境清單</button></div>';
   // 一組都沒有親自指揮：全是 SOP 自動處置，成績不算玩家的
   if (!TAC.B || !tacPlayF(TAC.B)) {
     QT.note = '上一場由 SOP 自動處置，沒有親自下令，不計成績。';
     return (
-      '<div class="sub" style="margin-top:12px;color:var(--amb)">' +
-      QT.note.replace('上一場', '這一場') +
-      '</div>' +
-      next
+      '<div class="sub" style="margin:4px 0 10px;color:var(--amb)">' + QT.note.replace('上一場', '這一場') + '</div>'
     );
   }
   const o = quickBest[QT.id],
@@ -209,8 +209,7 @@ function quickRepHTML(r) {
     '">' +
     quickMark(QT.id).t +
     '</u></div>' +
-    quickBarHTML() +
-    next
+    quickBarHTML()
   );
 }
 document.addEventListener('click', (e) => {
