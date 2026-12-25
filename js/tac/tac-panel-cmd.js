@@ -15,6 +15,7 @@ function tacOrdWhy(B, q, k) {
           : q.task === 'station'
             ? '駐守站點中，請先撤除站點'
             : '';
+  if (k === 'ask') return tacAskWhy(B, q);
   if (k === 'dcool')
     return tacIsBasicVol(q)
       ? '拒絕：' + tacSk(q).n + '限屋外水線，不執行室內門控冷卻（可改派義消+或正職）'
@@ -297,6 +298,8 @@ function tacCmdRel(B, k) {
         sc === 'lab' ||
         sc === 'pool'
       );
+    case 'ask':
+      return tacCivOn(B);
     case 'carrygas':
       return B.gas !== undefined && !!B.gasK && !B.gasX && B.gasOut !== 2;
     case 'search2':

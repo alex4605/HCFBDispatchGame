@@ -200,6 +200,7 @@ function tacProgOut(inc, B, q, k) {
   }
   if (k === 'cover') return !tacProgWet(inc, q) ? tacProgDry() : { pulse: 1, l: '周界防護', col: '#38bdf8' };
   if (k === 'relay') return { pulse: 1, l: '中繼送水', col: '#38bdf8' };
+  if (k === 'ask') return tacAskProg(B, q);
   if (k === 'ppv') return { pulse: 1, l: '正壓排煙', col: '#94a3b8' };
   if ((k === 'force' || k === 'dctrl') && q.wk > 0) {
     const fe = B.ents.find((x) => x.side === q.dside);
@@ -314,6 +315,7 @@ const TAC_PROG_IN = {
     return { p: tacP01(1 - (cl ? cl.s : 0)), l: '水霧排煙', col: '#38bdf8' };
   },
   vvent: (q) => ({ p: tacP01((q.wk || 0) / (12 / (q.vcfg ? q.vcfg.sawMult : 1))), l: '垂直排煙', col: '#f59e0b' }),
+  ask: (q, B) => tacAskProg(B, q),
   carrygas: (q) => ({ p: tacP01((q.wk || 0) / 4), l: '關閥搬離', col: '#fbbf24' }),
   roof: (q) => ({ p: tacP01((q.wk || 0) / 4), l: '開關屋頂', col: '#94a3b8' }),
   roofres: (q) => ({ p: tacP01((q.wk || 0) / 5), l: '屋頂搜救', col: '#4ade80' }),

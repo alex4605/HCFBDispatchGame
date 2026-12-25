@@ -2463,3 +2463,11 @@ interface TacticalState {
   /** 無關民眾：同棟其他住戶與管理室（js/tac/tac-bystander.js） */
   by?: any;
 }
+interface Squad {
+  /** 屋外走到另一側的進度（遊戲秒） */
+  wkS?: number;
+  /** 詢問民眾：對象、指定先問的題目、下令前是否由玩家指揮（問完還原） */
+  askP?: string;
+  askK?: string;
+  askPc?: number;
+}

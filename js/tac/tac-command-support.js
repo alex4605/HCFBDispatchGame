@@ -163,7 +163,12 @@ function tacHints(inc, B) {
     const wh = tacWallHint(B);
     if (wh) add(3, wh);
   }
-  if (tacCivOn(B)) add(2, '現場有民眾可詢問' + (B.out ? '現場' : '屋內') + '資訊。');
+  const ask = tacAskList(inc, B).filter((p) => tacAskLeft(p).length && !tacAskBy(B, p));
+  if (ask.length)
+    add(
+      2,
+      ask.map((p) => tacAskAt(inc, B, p)).join('、') + '可以詢問' + (B.out ? '現場' : '屋內') + '狀況，請派一組去問。',
+    );
   const rep = B.cells.find((x) => x.rep && x.srch < 1);
   if (rep) add(2, tacNm(B, rep.f, rep.c) + '民眾指稱有人，尚未搜索。');
   for (const s of Object.keys(B.exp))

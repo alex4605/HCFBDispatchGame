@@ -36,7 +36,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   }
   tacSync(inc);
   tacParkStep(inc, B, dt);
-  tacCivStep(inc, B);
+  tacAskPeopleStep(inc, B, dt);
   const eff = waterOK(inc) ? flow : 0;
   tacLines(inc, B, dt);
   B.nLines = inc.lines;
@@ -69,9 +69,9 @@ function tacIncidentStep(inc, dt, first, flow) {
     B.tWater = S.t - B.t0;
     tacOnce(inc, B, 'water', '首線出水');
   }
-  // AI 指揮時，到場就把現場民眾問一輪
+  // AI 指揮時，到場就把現場問得到的人問一輪
   const ply = tacHistIsPlayerCmd(inc, B);
-  if (!ply && tacCivOn(B)) for (const a of TAC_ASK) tacAsk(inc, B, a.k);
+  if (!ply) tacAskAuto(inc, B);
   tacStnStep(inc, B, dt);
   tacEMS(inc, B, dt);
   tacTriStep(inc, B, dt);

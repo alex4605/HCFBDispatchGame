@@ -173,7 +173,7 @@ function tacTgtSet(B, qs, k, vf) {
 }
 function tacTgtDraw(g, G, B, vf, T, qs) {
   const k = TAC.ord;
-  if (!k || !qs.length || k === 'move' || k === 'truck') return;
+  if (!k || !qs.length || k === 'move' || k === 'truck' || k === 'ask') return;
   const C = tacTgtSet(B, qs, k, vf),
     a = 0.55 + 0.35 * Math.sin(T * 4),
     pu = 0.5 + 0.5 * Math.sin(T * 5);

@@ -54,6 +54,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     return;
   }
   if (q.air >= 1) q.low = 0;
+  if (k === 'ask') {
+    tacAskWork(inc, B, q, dt);
+    return;
+  }
   if (k === 'ppv') {
     if (!B.ppv) {
       B.ppv = 1;

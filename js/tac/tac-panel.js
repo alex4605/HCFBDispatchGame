@@ -10,7 +10,6 @@ function tacSideHTML(inc) {
     noAcc = !tacAcc(B) && (tacNeedSCBA(B) || B.cells.some((x) => x.rub)),
     hsAll = tacHints(inc, B),
     hs = hsAll && noAcc ? hsAll.filter((x) => !x.startsWith('尚未設置人員管制板')) : hsAll; // 上方已提醒過
-  if (B.civ && tacCivOn(B)) tacCivOpen(inc, B);
   const flow = B.sq.filter((q) => q.line && q.pf > 0).length,
     slots = tacRoleSlots(inc, B),
     ru = Object.values(B.role).filter(Boolean).length,

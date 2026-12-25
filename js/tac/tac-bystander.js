@@ -364,8 +364,8 @@ function tacByGuard(inc, B, by, dt) {
     if (!by.al.includes(f) && B.cells.some((/** @type {any} */ x) => x.f === f && x.s > 0.25)) by.al.push(f);
   if (!gd) return;
   if (gd.sayT > 0) gd.sayT -= dt;
-  const x = tacCel(B, B.bf, gd.c),
-    al = by.al.map((/** @type {number} */ f) => tacFlr(B, f)).join('、');
+  if (!by.pk && B.sq.some((/** @type {any} */ q) => q.f === B.bf && q.c === gd.c)) by.pk = 1;
+  const x = tacCel(B, B.bf, gd.c);
   if (gd.st !== 'out' && (x.s > 0.3 || x.h > 0.05)) {
     gd.st = 'out';
     gd.f = -1;
@@ -386,12 +386,8 @@ function tacByGuard(inc, B, by, dt) {
   const on = by.al.length > 0;
   if (!by.said.panel && by.t > 3) {
     by.said.panel = 1;
-    gd.say = on ? '總機亮 ' + al + '！' : '總機沒有動作。';
+    gd.say = on ? '總機在響，我先廣播！' : '有住戶說聞到味道。';
     gd.sayT = 5;
-    tacByLog(
-      inc,
-      on ? '受信總機顯示 ' + al + ' 火警動作，我馬上廣播。' : '受信總機目前沒有樓層動作，不過有住戶說聞到味道。',
-    );
   }
   if (!by.said.go && by.t > 7)
     tacByCast(
@@ -430,7 +426,7 @@ function tacByStep(inc, B, dt) {
 const tacByIn = (B, f) =>
   B.by ? B.by.ppl.filter((/** @type {any} */ p) => p.st !== 'out' && (f === undefined || p.f === f)).length : 0;
 
-/** 現場概況：住戶動向與受信總機 @param {any} B */
+/** 現場概況：住戶動向與受信總機（問過管理員，或有小組進到管理室才知道） @param {any} B */
 function tacByHTML(B) {
   const by = B.by;
   if (!by) return '';
@@ -444,9 +440,13 @@ function tacByHTML(B) {
   if (by.gd && by.mode === 'fire')
     h +=
       '<div class="row"><span>受信總機</span><span>' +
-      (by.al.length
-        ? '<b style="color:var(--red)">' + by.al.map((/** @type {number} */ f) => tacFlr(B, f)).join('、') + ' 動作</b>'
-        : '沒有動作') +
+      (!by.pk
+        ? '<span class="sub">還沒問管理員</span>'
+        : by.al.length
+          ? '<b style="color:var(--red)">' +
+            by.al.map((/** @type {number} */ f) => tacFlr(B, f)).join('、') +
+            ' 動作</b>'
+          : '沒有動作') +
       '</span></div>';
   return h;
 }

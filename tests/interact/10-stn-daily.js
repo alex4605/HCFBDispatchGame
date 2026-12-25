@@ -178,8 +178,8 @@ const city91 = (() => {
       if (!S.inc.includes(inc)) continue;
       tacOpen(inc);
       B = inc.tac;
-      // 找在起火層以上作業的組：在起火層以下（地下室）本來就會拉，驗不到「住宅不拉」與「下到地下室才拉」
-      for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => x.f >= B.bf && tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
+      // 找在起火層以上作業的組：在起火層以下（地下室）或正在救援隊員（RIT）本來就會拉，驗不到「住宅不拉」與「下到地下室才拉」
+      for (let i = 0; i < 9000 && !q && S.inc.includes(inc); i++) { step(0.05); if (i % 10 === 0) q = B.sq.find((x) => x.f >= B.bf && x.task !== 'ritgo' && tacRopeOn(B, x) && tacRopePath(B, x).length >= 2); }
     }
     o.rope = !!q && carries(S.units.find((u) => u.id === q.u)).includes('照明索') && !B.sq.some((x) => x.code === '16' && tacRopeOn(B, x));
     if (q) {

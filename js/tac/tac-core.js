@@ -229,6 +229,7 @@ const TAC_TASK = {
   reel: '收回水線',
   carry: '搬運傷者',
   carrygas: '搬離瓦斯桶',
+  ask: '詢問民眾',
   pitchlad: '架雙節梯',
   aeriallad: '架雲梯通道',
   vent: '經窗排煙',

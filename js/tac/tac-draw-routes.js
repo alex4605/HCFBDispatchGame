@@ -23,6 +23,7 @@ const TAC_ROUTE_COL = {
   force: '233,161,59',
   dctrl: '233,161,59',
   carrygas: '233,161,59',
+  ask: '240,220,140',
   overhaul: '240,120,60',
   vent: '175,169,236',
   npv: '175,169,236',

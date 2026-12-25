@@ -152,6 +152,7 @@ function tacDoing(B, q) {
       : q.ext < 1
         ? '架設雲梯中'
         : '作業中';
+  if (q.task === 'ask' && q.f < 0 && q.tf < 0) return q.wkS > 0 ? '走過去詢問' : '詢問中';
   if (q.task === 'pitchlad') return q.ladCut ? '自動剪除鐵窗中' : q.side === q.ws ? '架設雙節梯中' : '前往架梯側';
   if ((q.task === 'force' || q.task === 'dctrl') && q.f < 0)
     return q.frc > 0 || q.wk > 0 ? '破壞中' : q.side === q.dside ? '控門中' : '前往入口';
@@ -176,6 +177,7 @@ function tacDoing(B, q) {
     search: '搜索中',
     search2: '搜索中',
     carrygas: '關閉瓦斯閥、準備搬離',
+    ask: '詢問中',
     overhaul: '翻搜中',
     force: '破壞中',
     dctrl: q.dcd ? '控門中' : '關門中',

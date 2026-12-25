@@ -293,6 +293,11 @@ tcv.addEventListener('pointerup', (e) => {
     tacClick(inc, B, d.hit, d.x0, d.y0);
     return;
   }
+  // 點可以詢問的人：開選單，選要問什麼
+  if (d.hit && d.hit.t === 'civ') {
+    tacMenuAsk(inc, e, d.x0, d.y0);
+    return;
+  }
   // 滑鼠左鍵只管選取：點房間看房況，再點一次或點空地取消（小組在 pointerdown 就選了）；Ctrl＋左鍵等同右鍵
   if (e.pointerType !== 'touch') {
     if (e.ctrlKey) {
@@ -371,15 +376,25 @@ tcv.addEventListener('pointercancel', () => {
     tacHistPtrUp(inc, x, y);
   });
 }
+/** 可以詢問的人：正要下別的指令時不擋住底下的房間與道路 */
+const tacHitAsk = (h) => h.t !== 'civ' || !TAC.ord || TAC.ord === 'ask';
 /** 指到什麼：樓層列（固定在螢幕上）只比對螢幕座標，其餘比對地圖座標 */
 const tacHitAt = (P) =>
   TAC.hits.find((h) => {
     const [x, y] = h.scr ? [P.sx, P.sy] : [P.x, P.y];
-    return !!h.scr === P.rail && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
+    return !!h.scr === P.rail && tacHitAsk(h) && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
   });
 // 小組圖示疊在房間上時，以底下的空間為目標
 const tacSpotAt = (x, y) =>
-  TAC.hits.find((h) => /^(cell|side|psychAct)$/.test(h.t) && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+  TAC.hits.find(
+    (h) =>
+      /^(cell|side|psychAct|civ)$/.test(h.t) &&
+      tacHitAsk(h) &&
+      x >= h.x &&
+      x <= h.x + h.w &&
+      y >= h.y &&
+      y <= h.y + h.h,
+  );
 // 右鍵：開選單
 function tacMenuAsk(inc, e, x, y) {
   const hit = tacSpotAt(x, y);
@@ -418,6 +433,16 @@ function tacClick(inc, B, hit, x, y) {
       tacUI();
       return;
     }
+  }
+  if (TAC.ord === 'ask') {
+    if (!hit || hit.t !== 'civ') msg = '請點畫面上標著身分的人（' + (B.out ? '現場' : '建物門口或管理室') + '）';
+    else {
+      TAC.ord = null;
+      tacAskGo(inc, B, hit.id);
+    }
+    tBotH = tSideH = '';
+    tacUI();
+    return;
   }
   let f = -1,
     c = 0,

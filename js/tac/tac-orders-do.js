@@ -153,6 +153,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   }
   if (k === 'dcool') return tacDcoolOrder(inc, B, q, f, c, quiet);
   if (k === 'veis') return tacVeisOrder(inc, B, q, f, c, quiet);
+  if (k === 'ask') return tacAskOrder(inc, B, q, door, quiet);
   const why = tacCan(B, q, k, f, c) || tacRefuse(B, q, k, f, c);
   if (why) {
     if (!quiet) tacNo(inc, q, why);
