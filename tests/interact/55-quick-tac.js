@@ -87,3 +87,42 @@ check(
   Object.values(q).every((v) => v === true),
   q,
 );
+
+// 三個非火災情境：案類、警方到場、一般等級的規模、同種子同一場，能一路打到結案並記成績
+const more = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  const inc = () => findInc(QT.inc);
+  const sig = () => JSON.stringify([inc().addr, inc().pm.sc, inc().tac.F, inc().tac.vtot, onScene(inc()).map((u) => u.cs)]);
+  titleOpen('quick');
+  o.menu = ['apt', 'rtf', 'cit', 'rtc'].every((k) => quickPageHTML().includes('data-tt="play:' + k + '"') && quickPageHTML().includes(QUICK[k].tip));
+  for (const [id, kind, ok] of [
+    ['rtf', 'lonewolf', (B, i) => B.rtf && !B.rtf.cleared && i.rlv === 0 && B.F <= 2 && B.vtot > 2],
+    ['cit', 'psych', (B, i) => B.psych && B.psych.scn !== 'selfcall' && i.pol >= POL_ST.going && i.polT <= 10],
+    ['rtc', 'rtc', (B) => B.sc.k === 'mvc' && B.vtot > 0],
+  ]) {
+    const bad = [];
+    for (let s = 1; s <= 8; s++) {
+      quickStart(id, s);
+      const i = inc();
+      if (!TAC.open || !i || i.k !== kind || !i.tac.sq.length || !ok(i.tac, i)) bad.push(s);
+    }
+    quickStart(id, 14);
+    const a = sig();
+    quickStart(id, 14);
+    if (sig() !== a) bad.push('same');
+    const B = inc().tac;
+    B.played = 1;
+    B.decN = 2;
+    for (let n = 0; n < 9000 && !B.report; n++) step(0.05);
+    tacOutroEnd();
+    if (!B.report || $('tacRep').hidden || !quickBest[id] || quickBest[id].n !== 1) bad.push('end');
+    o[id] = !bad.length || bad;
+  }
+  o.own = !quickBest.apt && !saveRead(1);
+  return o;
+})()`);
+check(
+  '187. 快速戰術的 RTF、CIT、車禍救助：情境條件正確、同種子同一場、能打到結案並各自記成績',
+  Object.values(more).every((v) => v === true),
+  more,
+);
