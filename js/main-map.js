@@ -468,10 +468,10 @@ function loop(ts) {
     // 戰術畫面開著時整體時間放慢（戰略與戰術共用同一個時鐘）
     if (!paused && !mgmtHeld()) {
       if (TAC.open) {
-        tacPaceTick(dt);
+        tacPaceTick();
         step(dt * TAC.spd);
       } else if (WMU.on)
-        step(dt * TAC_PACE.hold); // 擺水帶時照現場時間
+        step(dt * TAC_PACE.hold); // 規劃水源時放慢
       else {
         // 快轉拆成多步、每步同樣的 dt，同一種子結果不變（新手引導「等案件結案」也會自動快轉）
         const ff = spdEff();

@@ -1,4 +1,4 @@
-// 戰術畫面的時間節奏：擺放 1:1、自動換檔、分梯報到、徵兆保留時間
+// 戰術畫面的時間節奏：平時 1:3、規劃 1:2、分梯報到、徵兆保留時間
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
@@ -9,27 +9,30 @@ const open = `const inc = spawnK({ k: 'mfire' }); auto(inc); reindex(); S.spawn 
 const pace = createAppSandbox({ seed: 5 }).run(`(() => {
   ${open}
   const o = {}, near = (v) => Math.abs(TAC.spd - v) < 1e-6;
-  o['進場先慢'] = near(0.3);
-  for (let i = 0; i < 200; i++) tacPaceTick(0.05);
-  o['沒事就快'] = near(1);
-  TAC.ord = 'attack'; tacPaceTick(0.05);
-  o['擺放時 1:1'] = near(0.1) && document.getElementById('tac').classList.contains('pace-hold');
-  TAC.ord = null; tacPaceTick(0.05);
-  o['放下恢復'] = near(1) && !document.getElementById('tac').classList.contains('pace-hold');
-  tacPaceSet(0.5); tacPaceTick(0.05);
+  o['進場 1:3'] = near(0.3);
+  for (let i = 0; i < 200; i++) tacPaceTick();
+  o['一直是 1:3'] = near(0.3);
+  TAC.ord = 'attack'; tacPaceTick();
+  o['規劃時 1:2'] = near(0.2) && document.getElementById('tac').classList.contains('pace-hold');
+  TAC.ord = null; tacPaceTick();
+  o['放下恢復'] = near(0.3) && !document.getElementById('tac').classList.contains('pace-hold');
+  WMU.on = true; tacPaceTick(); o['開水源部署圖 1:2'] = near(0.2); WMU.on = false;
+  tacPaceSet(0.5); tacPaceTick();
   o['照玩家的'] = near(0.5);
-  tacPaceCue(inc, 'near', ''); tacPaceTick(0.05);
-  o['下一個事件放慢'] = near(0.3);
-  o['同一原因只放慢一次'] = !tacPaceCue(inc, 'near', '');
+  TAC.ord = 'attack'; tacPaceTick(); TAC.ord = null; tacPaceTick();
+  o['規劃完回到玩家選的'] = near(0.5);
+  tacPaceCue(inc, 'near', ''); tacPaceTick();
+  o['下一個事件回 1:3'] = near(0.3);
+  o['同一原因只換一次'] = !tacPaceCue(inc, 'near', '');
   for (let i = 0; i < 20; i++) tacPaceCue(inc, 'x' + i, '');
   o['每案至多 5 次'] = inc.pace.n === 5;
-  tacPaceToggle(); tacPaceTick(0.05); const v = TAC.spd; tacPaceTick(20);
+  tacPaceToggle(); tacPaceTick(); const v = TAC.spd; tacPaceTick();
   o['關掉就固定'] = !PACE.on && TAC.spd === v;
   tacPaceToggle();
   return o;
 })()`);
 check(
-  '163. 戰術節奏：擺放 1:1、出事 1:3、平時 1:10，自選速度維持到下一個事件，每案至多放慢 5 次',
+  '163. 戰術節奏：平時 1:3、規劃時暫時 1:2，自選速度維持到下一個事件，每案至多換回 5 次',
   Object.values(pace).every((v) => v === true),
   pace,
 );

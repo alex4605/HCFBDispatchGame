@@ -20,6 +20,9 @@ const WMP_FOOT = 10;
 /** 車在濃煙裡撐多久就得退 */
 const WMP_SMOKE_T = 12;
 
+/** 幾公尺內的候選水源一定切進圖裡；更遠的要改接了才看得到 */
+const WMP_VIEW = 600;
+
 /** 這一格幾線道；不能走車為 0 @param {number} k */
 const wmpLanes = (k) => ({ 1: 1, 2: 2, 3: 4, 5: 1, 6: 2 })[RD[k]] || 0;
 /** 水帶過得去嗎：1 道路、2 農地空地或房子之間的防火巷、0 過不去。同一個地方永遠一樣 @param {number} x @param {number} y */
@@ -76,6 +79,7 @@ function wmpBox(inc) {
     const s = wspOf(inc).src[c.src];
     if (s && s.at) pts.push(...(/^hyd/.test(s.kind) ? wmpRoute(inc, s.at) : [s.at]));
   }
+  for (const s of wspAlts(inc)) if (s.at && s.m <= WMP_VIEW) pts.push(s.at);
   const at = wspSrc(inc).at,
     wt = nearWater(inc.x, inc.y, 12);
   if (at) pts.push(...(wspIsHyd(inc) ? wmpRoute(inc, at) : [at]));

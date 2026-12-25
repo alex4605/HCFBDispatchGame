@@ -330,6 +330,7 @@
   "js/ui/borrow-panel.js",
   "js/ui/water-map-draw.js",
   "js/ui/water-map.js",
+  "js/ui/water-map-side.js",
   "js/ui/garage-view.js",
   "js/ui/garage-view-grid.js",
   "js/ui/garage.js",

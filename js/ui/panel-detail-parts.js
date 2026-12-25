@@ -144,7 +144,7 @@ function dWater(inc, d) {
     const chain = rows.join('<br>'),
       flow = inc.hooked || inflow > 0;
     h += fh('water', '水情', 1);
-    h += wspCardHTML(inc, use, wspLineCap(inc));
+    h += wspBriefHTML(inc, use, wspLineCap(inc));
     h +=
       '<div class="row" style="padding:2px 0;align-items:flex-start"><span class="mono" style="font-size:12px;color:var(--blu);line-height:1.7">' +
       chain +

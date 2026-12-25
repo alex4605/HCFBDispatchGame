@@ -1,7 +1,7 @@
 // 供水鏈卡片：[水源] ─ [佔水車] ─ [中繼×n] ─ [攻擊車] → N 線
-// 戰略層案件詳情「水情」與戰術畫面「水線」分頁共用。摘要列：狀態燈＋一句話＋進水／用水量條；
+// 戰略層案件詳情「水情」、戰術畫面「水線」分頁與水源部署圖共用。摘要列：狀態燈＋一句話＋進水／用水量條；
 // 展開後依序是警示、水箱倒數、鏈條（每節小字標角色）、操作按鈕，數字（L/min、kgf/cm²）收在「技術細節」。
-// 正常時收合成一行。
+// 整張卡放在水源部署圖右側；側欄只留摘要、警示和開圖按鈕（wspBriefHTML）。訓練案不能開圖，側欄照舊放整張卡。
 'use strict';
 
 /** 綠、黃、紅 @param {number} lv 0 正常、1 吃緊、2 不足或斷水 */
@@ -28,18 +28,26 @@ function wspCardExtra(inc, i, us, v) {
   return h + link + chip(t, wspCol(lv));
 }
 
+/** 還可以改接的候選水源；圖上與按鈕用同一組編號 @param {Incident} inc */
+const wspCands = (inc) => wspAlts(inc).filter((a) => a !== wspSrc(inc) && !wspUsed(inc, a) && a.at);
+/** @param {number} i */
+const wspMark = (i) => '①②③④⑤⑥⑦⑧⑨⑩⑪⑫'[i] || '';
+/** 側欄的供水狀態：一行摘要、警示與開圖按鈕；不能開圖的案件（訓練）放整張卡 @param {Incident} inc @param {number} use @param {number} cap @param {boolean} [tac] */
+const wspBriefHTML = (inc, use, cap, tac) => wspCardHTML(inc, use, cap, wmBtnHTML(inc) ? 'brief' : tac);
+
 /**
  * @param {Incident} inc
  * @param {number} use 目前用水（遊戲流量單位）
  * @param {number} cap 前線可帶線數
- * @param {boolean} [tac] 戰術畫面（按鈕用戰術的點擊處理）
+ * @param {boolean | 'map' | 'brief'} [tac] true 戰術畫面（按鈕用戰術的點擊處理）、'map' 水源部署圖右側、'brief' 側欄的精簡版
  */
 function wspCardHTML(inc, use, cap, tac) {
   if (!KIND[inc.k] || !KIND[inc.k].w) return '';
+  const inMap = tac === 'map';
   const w = wspOf(inc),
     s = wspSrc(inc),
     ch = w.chains[0];
-  if (s.kind === 'fill' || s.kind === 'shuttle') return s.kind === 'shuttle' ? wmBtnHTML(inc) : '';
+  if (s.kind === 'fill' || s.kind === 'shuttle') return s.kind === 'shuttle' && !inMap ? wmBtnHTML(inc) : '';
   const pumps = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code].cap && u.code !== '61'),
     roles = wspRoles(inc, pumps),
     P = wspPumpsInChain(inc) || 1,
@@ -127,6 +135,7 @@ function wspCardHTML(inc, use, cap, tac) {
       left = tp[0] + (inc.dk && inc.dk.on ? inc.dk.v : 0);
     det += '<div class="wal amb">⏱ 進水不夠，水箱約剩 ' + wspMMSS(left / (use - inflow)) + '</div>';
   }
+  const warn = det;
   det += '<div class="wch">' + row + '</div>' + row2;
   const notes = [
     mgrTxt + (w.auto ? '' : '（已手動調整）'),
@@ -140,7 +149,9 @@ function wspCardHTML(inc, use, cap, tac) {
   ].filter(Boolean);
   det += '<div class="sub">' + notes.join(' · ') + '</div>';
   const tech =
-    '<details class="wdt"><summary>技術細節</summary>' +
+    '<details class="wdt"' +
+    (inMap && WMU.tech ? ' open' : '') +
+    '><summary>技術細節</summary>' +
     '<div class="sub">水源可供 ' +
     wspLpm(s.q * (s.flt === 'low' ? 0.5 : 1)) +
     ' L/min' +
@@ -162,10 +173,9 @@ function wspCardHTML(inc, use, cap, tac) {
     (w.ivN ? '<div class="sub">水源組長介入 ' + w.ivN + ' 次</div>' : '') +
     '</details>';
   // 操作：改接候選水源、加中繼、交回自動
-  const da = tac ? 'data-twsp' : 'data-wsp',
+  const da = inMap ? 'data-wmop' : tac ? 'data-twsp' : 'data-wsp',
     btn = [];
-  for (const a of wspAlts(inc)) {
-    if (a === s || wspUsed(inc, a)) continue;
+  wspCands(inc).forEach((a, i) => {
     const n = 1 + wspNeedRelay(a, ch.hose);
     btn.push(
       '<button ' +
@@ -174,7 +184,9 @@ function wspCardHTML(inc, use, cap, tac) {
         a.id +
         '"' +
         (a.flt === 'dry' ? ' disabled' : '') +
-        '>改接' +
+        '>' +
+        (inMap ? wspMark(i) + ' ' : '') +
+        '改接' +
         wspSrcName(a) +
         ' ' +
         a.m +
@@ -185,8 +197,8 @@ function wspCardHTML(inc, use, cap, tac) {
         (n > pumps.length ? '（幫浦車不足）' : '') +
         '</button>',
     );
-  }
-  if (/^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3)
+  });
+  if (!(inMap && ch.ids) && /^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3)
     btn.push('<button ' + da + '="r">加一台中繼</button>');
   // 進階：再加開一條鏈、大轉小、自來水公司
   const last = w.chains.length - 1;
@@ -201,15 +213,17 @@ function wspCardHTML(inc, use, cap, tac) {
           (s2 ? '' : ' disabled title="沒有其他可用的水源，或幫浦車不夠"') +
           '>加開' +
           wspNo(last + 1) +
-          (s2 ? '（' + wspSrcName(s2) + ' ' + s2.m + ' m）' : '') +
+          (s2
+            ? '（' + (inMap ? wspMark(wspCands(inc).indexOf(s2)) + ' ' : '') + wspSrcName(s2) + ' ' + s2.m + ' m）'
+            : '') +
           '</button>',
       );
   }
   btn.push('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>');
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind))) btn.push('<button ' + da + '="u">請求自來水公司加壓</button>');
-  if (!w.auto) btn.push('<button ' + da + '="a">交回自動</button>');
+  if (!w.auto && !inMap) btn.push('<button ' + da + '="a">交回自動</button>');
   // 需要中繼時，拉水帶是這一案的重點：入口放在卡片外面，不必先展開
-  const map = wmBtnHTML(inc),
+  const map = inMap ? '' : wmBtnHTML(inc),
     out = map && ch.relayN > 0;
   if (map && !out) btn.unshift(map);
   if (btn.length) det += '<div class="wbt">' + btn.join('') + '</div>';
@@ -241,6 +255,11 @@ function wspCardHTML(inc, use, cap, tac) {
       ' / ' +
       wspLpm(use) +
       ' L/min</span>';
+  if (inMap) return '<div class="wsc"><div class="wshd">' + head + '</div>' + det + '</div>';
+  if (tac === 'brief')
+    return (
+      '<div class="wsc"><div class="wshd">' + head + '</div>' + warn + '<div class="wsmap">' + map + '</div></div>'
+    );
   return (
     (out ? '<div class="wsmap">' + map + '</div>' : '') +
     '<details class="wsc"' +

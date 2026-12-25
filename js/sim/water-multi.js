@@ -375,6 +375,26 @@ function wmpRun(inc) {
   );
   return '';
 }
+/**
+ * 在指揮官的配置上再加一個水源：把線畫到圖上。圖上沒有其他改動就直接執行，否則等玩家一起執行
+ * @param {Incident} inc @returns {string} 提示
+ */
+function wmpAddSrc(inc) {
+  const W = wmpOf(inc),
+    s = wspTwinPick(inc);
+  if (!s) return '沒有其他可用的水源，或現場幫浦車不夠';
+  const edited = wmpEdited(W),
+    n = 1 + wspNeedRelay(s, '65'),
+    us = wmpUnits(inc)
+      .filter((u) => u.code !== '61' && !u.foot && !W.cars[u.id])
+      .slice(0, n),
+    v =
+      us.length < n ? null : s.kind === 'draft' ? wmpDraftLay(inc, s, us) : wmpHydLay(inc, s, us, '65', W.lines.length);
+  if (!v) return '現場沒有閒置的幫浦車可以接這個水源';
+  Object.assign(W.cars, v.cars);
+  W.lines.push(...v.lines);
+  return edited ? wspSrcName(s) + '的線已畫到圖上，按「執行」開始鋪設。' : wmpRun(inc) || '開始鋪設。';
+}
 /** 主水源打開沒有水：圖上還有別的線就改用別的，不必等玩家 @param {Incident} inc */
 function wmpRescue(inc) {
   const w = wspOf(inc),

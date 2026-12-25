@@ -1,45 +1,38 @@
-// 戰術畫面的時間節奏：擺放時降到 1:1；出事前後 1:3；其餘時間 1:10。後到的車分梯次報到；出事前的徵兆照玩家的時間計
+// 戰術畫面的時間節奏：平時 1:3，規劃時（擺放、水源部署圖、道路配置圖）暫時 1:2，結束後回到原本的速度。後到的車分梯次報到；出事前的徵兆照玩家的時間計
 'use strict';
-/** 擺放中 1:1、出事前後 1:3、平時 1:10（TAC.spd 的倍率，1＝1:10） */
-const TAC_PACE = { hold: 0.1, slow: 0.3, fast: 1 };
-/** 出事後維持慢速多久（真實秒） */
-const TAC_PACE_SLOW = 8;
-/** 每案最多自動放慢幾次；歷史性案件另計 */
+/** 規劃中 1:2、平時 1:3（TAC.spd 的倍率，1＝1:10） */
+const TAC_PACE = { hold: 0.2, slow: 0.3 };
+/** 玩家選了別的速度時，每案最多自動換回 1:3 幾次；歷史性案件另計 */
 const TAC_PACE_MAX = 5,
   TAC_PACE_MAXH = 12;
 /** 從徵兆到出事至少留給玩家的時間（真實秒） */
 const TAC_LEAD = 6;
 const TAC_PACE_KEY = 'hcfb.tacPace';
 
-/** 自動換檔的狀態：on 開關、sel 玩家自己選的速度（0＝沒選）、t 慢速剩餘真實秒、why 放慢的原因 */
-const PACE = { on: true, sel: 0, t: 0, why: '', shown: '' };
+/** 自動換檔的狀態：on 開關、sel 玩家自己選的速度（0＝沒選，照 1:3） */
+const PACE = { on: true, sel: 0, shown: '' };
 try {
   PACE.on = localStorage.getItem(TAC_PACE_KEY) !== 'off';
 } catch (e) {}
 
-/** 玩家手上正拿著東西：拖曳車輛或站點、選了站點還沒放、選了指令還沒指定目標 @param {Incident} inc */
+/** 玩家正在規劃：開著水源部署圖或道路配置圖、拖曳車輛或站點、選了站點還沒放、選了指令還沒指定目標 @param {Incident} inc */
 function tacPaceHold(inc) {
   if (borrowOn || WMU.on) return true;
   if (!inc) return false;
   const H = inc.hist;
   if (H && ((H.drag && H.drag.moved) || (H.map && H.map.selStn && H.view === 'ov'))) return true;
-  if (TAC.road && TAC.rv && TAC.rv.drag && !TAC.rv.drag.pan) return true;
+  if (tacRoadOn(inc)) return true;
   return !!TAC.ord;
 }
 
 /** 這個案件現在該用的速度 @param {Incident} inc */
 function tacPaceWant(inc) {
   if (tacPaceHold(inc)) return TAC_PACE.hold;
-  if (!PACE.on) return PACE.sel || TAC_PACE.slow;
-  if (PACE.sel) return PACE.sel;
-  // 訓練關卡、還沒選的決策：維持慢速
-  if (!inc || inc.train || PACE.t > 0 || (inc.tac && inc.tac.dec)) return TAC_PACE.slow;
-  return TAC_PACE.fast;
+  return PACE.sel || TAC_PACE.slow;
 }
 
-/** 每幀（沒暫停時）：換檔並倒數慢速時間 @param {number} dt 真實秒 */
-function tacPaceTick(dt) {
-  if (PACE.t > 0) PACE.t = Math.max(0, PACE.t - dt);
+/** 每幀（沒暫停時）：換檔 */
+function tacPaceTick() {
   TAC.spd = tacPaceWant(findInc(TAC.id));
   tacPaceShow();
 }
@@ -56,7 +49,6 @@ function tacPaceShow() {
 
 /** 打開戰術畫面：從自動節奏重新開始 */
 function tacPaceOpen(inc) {
-  PACE.t = 0;
   if (PACE.on) PACE.sel = 0;
   tacPaceCue(inc, 'open', '進入現場');
   TAC.spd = tacPaceWant(inc);
@@ -78,7 +70,7 @@ function tacPaceToggle() {
 }
 
 /**
- * 出事或有新決定：自動放慢。同一個原因每案只放慢一次，超過次數就不再放慢
+ * 出事或有新決定：玩家選了別的速度也換回 1:3。同一個原因每案只換一次，超過次數就不再換
  * @param {Incident} inc @param {string} k 原因的鍵 @param {string} why 顯示的原因
  */
 function tacPaceCue(inc, k, why) {
@@ -88,8 +80,6 @@ function tacPaceCue(inc, k, why) {
   c.k[k] = 1;
   c.n++;
   PACE.sel = 0;
-  PACE.t = TAC_PACE_SLOW;
-  PACE.why = why;
   return true;
 }
 
@@ -100,11 +90,10 @@ const tacWall = (dt) => (TAC.open ? dt / TAC.spd : dt);
 function tacPaceHTML() {
   const auto = PACE.on;
   return (
-    '<span class="tspd" title="戰術畫面中 1 秒相當於現實幾秒。擺放時自動降到 1:1">' +
+    '<span class="tspd" title="戰術畫面中 1 秒相當於現實幾秒。平時 1:3，規劃時暫時 1:2">' +
     '<button data-tpace="1"' +
     (auto ? ' class="on"' : '') +
-    ' title="自動換檔：平時 1:10、出事時 1:3、擺放時 1:1。自己選的速度維持到下一個事件；再按一次關閉">自動</button>時間 1:' +
-    (TAC.spd <= TAC_PACE.hold ? '<b class="hold">1</b>' : '') +
+    ' title="自動換檔：平時 1:3，規劃時暫時 1:2。自己選的速度維持到下一個事件；再按一次就一直照自己選的">自動</button>時間 1:' +
     TAC_SPDS.map(
       (v) =>
         '<button data-tspd="' +

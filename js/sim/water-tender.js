@@ -121,7 +121,8 @@ function tenderState(inc, u) {
   if (u.st === 'go') return u.rtn ? '滿載返回' : '前往現場';
   return ST[u.st] ? ST[u.st][0] : u.st;
 }
-function tenderHTML(inc) {
+/** @param {Incident} inc @param {boolean} [map] 已經在水源部署圖裡，不放開圖按鈕 */
+function tenderHTML(inc, map) {
   if (!tenderOn(inc)) return '';
   const T = inc.dk || { v: 0, cap: DK_CAP, on: 0 },
     us = tenderUnits(inc),
@@ -152,7 +153,7 @@ function tenderHTML(inc) {
           '"></i></span>'
       : '<b style="color:var(--amb)">' + (us.some((u) => u.st === 'work') ? '架設中' : '等水庫車到場架設') + '</b>',
   );
-  h += wmBtnHTML(inc);
+  if (!map) h += wmBtnHTML(inc);
   for (const u of us)
     h += row('　' + u.cs, tenderState(inc, u) + ' · ' + Math.round((u.tank / 1000) * 10) / 10 + ' 噸');
   return h;

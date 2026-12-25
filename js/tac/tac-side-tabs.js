@@ -397,11 +397,17 @@ function tacGasLogHTML(B) {
   }
   return h;
 }
-/** 分頁：水線 @param {number} L 可用水線數 */
-function tacTabWater(inc, B, L) {
+/** 正在出水的小組 @param {TacticalState} B */
+const tacFlowing = (B) => B.sq.filter((q) => q.line && q.pf > 0 && !(q.burst > 0));
+/** 分頁：水線。供水的細節與操作都在水源部署圖，這裡只留狀態、警示與有問題的水線 @param {number} L 可用水線數 */
+const tacTabWater = (inc, B, L) =>
+  '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>';
+/** 水源與水線的內容 @param {Incident} inc @param {TacticalState} B @param {number} L @param {boolean} map 放在水源部署圖裡（完整版） */
+function tacWaterHTML(inc, B, L, map) {
   const tp = tankPool(inc),
     inflow = Math.round(inflowOf(inc)),
-    flowing = B.sq.filter((q) => q.line && q.pf > 0 && !(q.burst > 0));
+    flowing = tacFlowing(B),
+    full = map || !wmBtnHTML(inc);
   const use = flowing.length * LPS * wspWyeW(inc),
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = (v, c) =>
@@ -410,8 +416,8 @@ function tacTabWater(inc, B, L) {
     '%;background:' +
     c +
     '"></i></span>';
-  let h = '<div class="hd mt">水源與水線</div><div class="twater">';
-  const card = wspCardHTML(inc, use, L, true);
+  let h = '';
+  const card = map ? wspCardHTML(inc, use, L, 'map') : wspBriefHTML(inc, use, L, true);
   // 有供水鏈卡片時，水源與供水／用水已在卡片摘要列，不重複列
   if (!card)
     h +=
@@ -432,7 +438,7 @@ function tacTabWater(inc, B, L) {
             ? '無消防栓，水庫車循環送水'
             : '—') +
       '</span></div>';
-  h += tenderHTML(inc);
+  h += tenderHTML(inc, map);
   h += card;
   if (!card)
     h +=
@@ -465,7 +471,8 @@ function tacTabWater(inc, B, L) {
     ' / 可用 ' +
     L +
     ' 線</span></div>';
-  const ls = B.sq.filter((q) => q.ty !== 'ladder' && (q.line || TAC_WET[q.task]));
+  const all = B.sq.filter((q) => q.ty !== 'ladder' && (q.line || TAC_WET[q.task])),
+    ls = full ? all : all.filter((q) => q.burst > 0 || !q.line || q.pf < 0.7);
   for (const q of ls) {
     const st =
       q.burst > 0
@@ -501,7 +508,6 @@ function tacTabWater(inc, B, L) {
       tacLineWhy(inc, B, q, L) +
       '</div>';
   }
-  h += '</div>';
   return h;
 }
 /** 分頁：ICS（救護與編組） */

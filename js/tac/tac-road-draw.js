@@ -1,4 +1,4 @@
-// 車禍道路場面：道路配置畫面（橫向道路帶狀，真實比例公尺；車道寬度放大以便操作）
+// 車禍道路場面：道路配置畫面（橫向道路帶狀，真實比例公尺；縮得很小時車道寬度有下限以便操作，放大時長寬一起放大）
 // 拖曳車輛改停車位置、點一下切換斜停、拖曳空白處或 A／D 平移，按鈕、＋－ 鍵或滾輪縮放；上方按鈕選封路範本。
 // 畫面不標示建議位置或建議預警長度，只畫出實際的車、交通錐、車流與風險等級。
 'use strict';
@@ -6,23 +6,40 @@
 /** 道路配置模式是否開著（有道路模型才算） @param {Incident} inc */
 const tacRoadOn = (inc) => !!(TAC.road && inc && inc.tac && inc.tac.traf && inc.tac.traf.rd);
 
-/** 道路視圖狀態：s 每公尺幾像素、c 畫面中心（公尺） @param {TacRoad} rd @param {number} W */
+/** 每公尺幾像素的範圍；一條車道連同車身比例相當於幾公尺寬（車身佔車道 0.62，換算剛好是 2.5 m 的車寬） */
+const TAC_RD_ZMIN = 0.6,
+  TAC_RD_ZMAX = 30,
+  TAC_RD_LANE = 4;
+
+/** 道路視圖狀態：s 每公尺幾像素、c 畫面中心（公尺）、oy 上下移動（像素） @param {TacRoad} rd @param {number} W */
 function tacRoadView(rd, W) {
   if (TAC.rv && TAC.rv.W === W) return TAC.rv;
   const lo = -rd.Z - 90,
     hi = Math.min(650, Math.max(tacRdNeed(rd) * 1.15, rd.Z + 160));
-  TAC.rv = { W, s: (W * 0.92) / (hi - lo), c: (hi + lo) / 2 };
+  TAC.rv = { W, s: (W * 0.92) / (hi - lo), c: (hi + lo) / 2, oy: 0 };
   return TAC.rv;
 }
-/** 縮放 @param {number} f */
-function tacRoadZoom(f) {
-  if (!TAC.rv) return;
-  TAC.rv.s = Math.max(0.6, Math.min(14, TAC.rv.s * f));
+/** 縮放：畫面上這一點（預設中央）的位置不動，道路與車輛長寬一起變 @param {Incident} inc @param {number} f @param {number} [x] @param {number} [y] */
+function tacRoadZoom(inc, f, x = tW / 2, y = tH / 2) {
+  const v = TAC.rv,
+    T = inc.tac.traf;
+  if (!v) return;
+  const a = tacRoadGeo(T.rd, T.up, tW, tH),
+    m = a.mx(x),
+    r = (y - a.top) / a.lw;
+  v.s = Math.max(TAC_RD_ZMIN, Math.min(TAC_RD_ZMAX, v.s * f));
+  v.c += m - tacRoadGeo(T.rd, T.up, tW, tH).mx(x);
+  const b = tacRoadGeo(T.rd, T.up, tW, tH);
+  v.oy += y - r * b.lw - b.top;
 }
-/** 沿路移動（螢幕像素，正值往右看） */
-function tacRoadPan(inc, d) {
+/** 移動（螢幕像素）：左右沿路；放大到上下放不下時，上下看其他車道，放得下時上下也當成沿路 */
+function tacRoadPan(inc, dx, dy) {
   if (!TAC.rv) return;
-  const sg = inc.tac.traf.up === 'w' ? -1 : 1;
+  const T = inc.tac.traf,
+    sg = T.up === 'w' ? -1 : 1,
+    over = tacRoadGeo(T.rd, T.up, tW, tH).over,
+    d = over ? dx : dx + dy;
+  if (over) TAC.rv.oy -= dy;
   TAC.rv.c = Math.max(-400, Math.min(1500, TAC.rv.c + (sg * d) / TAC.rv.s));
 }
 
@@ -32,9 +49,13 @@ function tacRoadGeo(rd, up, W, H) {
   const PH = TAC.pl ? TAC.pl.h : H,
     v = tacRoadView(rd, W),
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
-    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1))),
+    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * TAC_RD_LANE),
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0),
-    top = Math.max(84, Math.min(H - 44 - tall, PH / 2 - tall / 2));
+    over = tall > H - 44 - 84 - 45, // 連同路外與刻度，上下放不下
+    mid = PH / 2 - tall / 2;
+  // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
+  v.oy = over ? Math.max(H - 90 - tall - mid, Math.min(108 - mid, v.oy || 0)) : 0;
+  const top = over ? mid + v.oy : Math.max(84, Math.min(H - 44 - tall, mid));
   const sx = (m) => W / 2 + sg * (m - v.c) * v.s,
     mx = (x) => v.c + (x - W / 2) / (sg * v.s),
     row = (l) => (l < 0 ? 0 : l + rd.shd + (l >= rd.ln ? 0.3 : 0)), // 對向車道前留一點中線間隔
@@ -51,7 +72,7 @@ function tacRoadGeo(rd, up, W, H) {
       }
       return best;
     };
-  return { v, sg, lw, top, sx, mx, ly, yl, bot: top + (rd.ln + rd.opp + rd.shd + (rd.opp ? 0.3 : 0)) * lw };
+  return { v, sg, lw, over, top, sx, mx, ly, yl, bot: top + (rd.ln + rd.opp + rd.shd + (rd.opp ? 0.3 : 0)) * lw };
 }
 
 /**
@@ -334,6 +355,13 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     }
   }
   tacSkyRoadTop(g, W, G);
+  g.lineWidth = 1; // 前面畫的刹車痕、管線會依倍率加粗
+  // 放大後路面會伸到按鈕與狀態列底下：墊一層底色
+  if (G.over) {
+    g.fillStyle = 'rgba(13,16,21,.88)';
+    g.fillRect(0, 0, W, 104);
+    g.fillRect(0, H - 40, W, 40);
+  }
   // 上方：說明、範本、縮放；下方：防護狀態與風險等級
   g.textAlign = 'left';
   g.textBaseline = 'middle';
@@ -434,13 +462,14 @@ function tacRoadPtr(k, inc, x, y, e) {
     G = tacRoadGeo(rd, B.traf.up, tW, tH),
     v = G.v;
   if (k === 'down') {
-    const h = (TAC.rdHits || []).find((o) => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h);
+    const hs = (TAC.rdHits || []).filter((o) => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h),
+      h = hs.find((o) => o.t === 'btn') || hs[0]; // 按鈕在最上層
     if (h && h.t === 'btn') {
       if (h.id === 'auto') {
         tacRoadReset(B);
         msg = '全部車輛交回現場指揮依範本自動配置';
-      } else if (h.id === 'zin') tacRoadZoom(1.3);
-      else if (h.id === 'zout') tacRoadZoom(1 / 1.3);
+      } else if (h.id === 'zin') tacRoadZoom(inc, 1.3);
+      else if (h.id === 'zout') tacRoadZoom(inc, 1 / 1.3);
       else if (h.id === 'exit') {
         TAC.road = false;
         tTopH = '';
@@ -460,14 +489,16 @@ function tacRoadPtr(k, inc, x, y, e) {
     if (h && h.t === 'veh') {
       const p = h.id === 'tma' ? rd.tmaP : rd.pos[h.id];
       v.drag = { id: h.id, m: p.x, l: p.ln, x0: x, y0: y, mv: 0 };
-    } else v.drag = { pan: 1, x0: x, c0: v.c };
+    } else v.drag = { pan: 1, x0: x, y0: y, c0: v.c, oy0: v.oy };
     return true;
   }
   const d = v.drag;
   if (!d) return k === 'move';
   if (k === 'move') {
-    if (d.pan) v.c = d.c0 - (x - d.x0) / (G.sg * v.s);
-    else {
+    if (d.pan) {
+      v.c = d.c0 - (x - d.x0) / (G.sg * v.s);
+      v.oy = d.oy0 + y - d.y0;
+    } else {
       if (Math.hypot(x - d.x0, y - d.y0) > 5) d.mv = 1;
       if (d.mv) {
         d.m = G.mx(x);

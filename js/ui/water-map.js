@@ -1,7 +1,21 @@
 // 水源部署圖的操作：從消防栓、車或抽水幫浦拉出水帶，把車放到路上，鋪護橋，按「執行」照現場時間進行
 'use strict';
 /** 開著的案件、切圖範圍、正在拖的東西、目前用哪一種水帶、最近一句提示 */
-const WMU = { on: false, id: 0, box: [0, 0, 0, 0], drag: null, hose: '65', note: '', html: '', raf: 0 };
+const WMU = {
+  on: false,
+  id: 0,
+  box: [0, 0, 0, 0],
+  drag: null,
+  hose: '65',
+  note: '',
+  html: '',
+  raf: 0,
+  spd: 0.3,
+  side: '',
+  sideT: 0,
+  tech: false,
+  press: false,
+};
 const wmInc = () => findInc(WMU.id);
 
 /** @param {Incident} inc */
@@ -10,15 +24,30 @@ function wmOpen(inc) {
   if (inc.tac) tacOWind(inc.tac); // 屋外風向：下風處的濃煙
   wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
+  Object.assign(WMU, { side: '', sideT: 0, press: false });
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
-    '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><button data-wm="close">關閉</button></div>' +
-    '<canvas id="wmCv"></canvas><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
+    '<div class="wmbox"><div class="wmhd"><b>水源部署圖</b><span class="sub" id="wmSt"></span><span class="tspd"><b class="hold">時間 1:2　規劃中</b></span><button data-wm="close">關閉</button></div>' +
+    '<div class="wmbody"><div class="wmcv"><canvas id="wmCv"></canvas><div class="wmzoom"><button data-wm="zin" title="放大（滾輪）">＋</button><button data-wm="zout" title="縮小（滾輪）">－</button><button data-wm="fit" title="看全圖">⤢</button></div></div><div id="wmSide"></div></div><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
   wmBake();
+  wmTray(inc);
+  wmSidePanel(inc);
   const cv = $('wmCv');
   wmFit(cv.clientWidth, cv.clientHeight);
   cv.addEventListener('pointerdown', wmDown);
   cv.addEventListener('wheel', wmWheel, { passive: false });
+  attachPinch(cv, {
+    start: () => {
+      window.removeEventListener('pointermove', wmMove);
+      WMU.drag = null;
+    },
+    move: (f, cx, cy, dx, dy) => {
+      const R = cv.getBoundingClientRect();
+      WMV.ox += dx;
+      WMV.oy += dy;
+      wmZoom(f, cx - R.left, cy - R.top);
+    },
+  });
   wmFrame();
 }
 function wmClose() {
@@ -26,7 +55,7 @@ function wmClose() {
   if (inc) wmpUnmirror(inc);
   WMU.on = false;
   WMU.drag = null;
-  WMV.bake = null;
+  WMV.bake = WMV.hi = null;
   cancelAnimationFrame(WMU.raf);
   $('wmap').classList.remove('open');
   $('wmap').innerHTML = '';
@@ -50,8 +79,10 @@ function wmFrame() {
   const g = cv.getContext('2d');
   g.setTransform(d, 0, 0, d, 0, 0);
   if (!WMU.drag) wmpMirror(inc);
+  wmBakeHi(w, h, d);
   wmDraw(g, w, h, inc);
   wmTray(inc);
+  wmSidePanel(inc);
   WMU.raf = requestAnimationFrame(wmFrame);
 }
 
@@ -111,7 +142,7 @@ function wmTray(inc) {
   $('wmSt').textContent = wmState(inc, W);
   $('wmNote').textContent =
     WMU.note ||
-    '從消防栓或車旁的藍點往外拉水帶，可以同時接好幾個水源；車、護橋、抽水幫浦直接拖到圖上。點一下水帶可以收起。';
+    '從消防栓或車旁的藍點往外拉水帶，可以同時接好幾個水源；車、護橋、抽水幫浦直接拖到圖上。點一下水帶可以收起。滾輪或 ＋－ 縮放，拖曳空白處移動。';
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
@@ -288,16 +319,23 @@ function wmTapLine(inc, D) {
 }
 function wmWheel(e) {
   e.preventDefault();
-  const R = $('wmCv').getBoundingClientRect(),
-    px = e.clientX - R.left,
-    py = e.clientY - R.top,
-    k = Math.max(12 / WMV.c, Math.min(140 / WMV.c, e.deltaY < 0 ? 1.15 : 1 / 1.15));
+  const R = $('wmCv').getBoundingClientRect();
+  wmZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - R.left, e.clientY - R.top);
+}
+/** 縮放：畫面上這一點不動 @param {number} f @param {number} px @param {number} py */
+function wmZoom(f, px, py) {
+  const k = Math.max(WM_ZMIN / WMV.c, Math.min(WM_ZMAX / WMV.c, f));
   WMV.ox = px - (px - WMV.ox) * k;
   WMV.oy = py - (py - WMV.oy) * k;
   WMV.c *= k;
 }
+/** 按鈕縮放：以畫面中央為準 @param {number} f */
+const wmZoomMid = (f) => wmZoom(f, $('wmCv').clientWidth / 2, $('wmCv').clientHeight / 2);
 const WM_BTN = {
   close: wmClose,
+  zin: () => wmZoomMid(1.4),
+  zout: () => wmZoomMid(1 / 1.4),
+  fit: () => wmFit($('wmCv').clientWidth, $('wmCv').clientHeight),
   65: () => (WMU.hose = '65'),
   ldh: () => (WMU.hose = 'ldh'),
   clear: (inc) => {
@@ -315,6 +353,7 @@ $('wmap').addEventListener('click', (e) => {
   const b = evEl(e).closest('[data-wm]'),
     inc = wmInc();
   if (e.target === $('wmap')) wmClose();
+  else if (inc && wmSideClick(e, inc)) return;
   else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm](inc);
 });
 $('wmap').addEventListener('pointerdown', (e) => {
