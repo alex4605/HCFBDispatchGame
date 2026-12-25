@@ -72,6 +72,16 @@ function tacRtfEscort(inc, B, R, p, activeT) {
   p.state = 'escort';
   p.tgtF = -1;
   p.tgtC = -1;
+  // 走到一半路被路障或濃煙切斷：退回冷區，不要在樓下空等
+  if (q.rtfPh === 'in' && q.tf >= 0 && !(p.cutT > S.t)) {
+    p.cutT = S.t + 1;
+    if (!tacRtfTeamReach(B, q, q.tf, q.tc)) {
+      radio(inc, p.cs, '往' + tacNm(B, q.tf, q.tc) + '的樓梯不通，護送 ' + q.cs + ' 先退回冷區等通道打開。');
+      q.rtfPh = 'out';
+      q.tf = -1;
+      q.tc = 0;
+    }
+  }
   if (q.f >= 0) {
     p.f = q.f;
     p.c = q.c;
@@ -124,15 +134,19 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
   for (const t of activeT) {
     const gf = t.seen ? t.f : t.lkpF,
       gc = t.seen ? t.c : t.lkpC;
-    const pt = tacPath(B, p.f, p.c, gf, gc);
-    if (pt.length < bestD) {
-      bestD = pt.length;
+    // 走不到的目標不算數（路障、濃煙）：空路徑只有在人已經在那一格時才代表抵達
+    const rt = tacRtfRoute(B, p, gf, gc);
+    if (rt && rt.d < bestD) {
+      bestD = rt.d;
       bestT = t;
-      bestP = pt;
+      bestP = rt;
       goal = [gf, gc];
     }
   }
-  if (!bestT) return;
+  if (!bestT) {
+    tacRtfBlocked(inc, B, R, p, dt);
+    return;
+  }
   p.tgtF = goal[0];
   p.tgtC = goal[1];
   // 抵達 LKP 卻未目視：進房搜索（手電筒逐一檢查桌下、櫃內等死角）
@@ -255,12 +269,12 @@ function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
   }
   p.brT = 0;
   p.state = 'advance';
-  if (bestP && bestP.length) {
+  if (bestP && bestP.nx) {
     p.mt -= dt;
     if (p.mt <= 0) {
-      p.f = bestP[0][0];
-      p.c = bestP[0][1];
-      p.mt = cfg.spd;
+      p.f = bestP.nx.f;
+      p.c = bestP.nx.c;
+      p.mt = cfg.spd * (bestP.nx.climb ? 6 : 1);
     }
   }
 }

@@ -456,6 +456,13 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
       g.textBaseline = 'middle';
       g.fillText('上鎖', d[0] - TAC_SDV[e.side][0] * 16, d[1] - TAC_SDV[e.side][1] * 14);
     }
+    if (e.ajar && !e.lock && vf === B.bf && !(B.dcS && B.dcS.has(e.side))) {
+      g.fillStyle = '#fdba74';
+      g.font = '600 10px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('門沒關', d[0] + TAC_SDV[e.side][0] * 30, d[1] + TAC_SDV[e.side][1] * 28);
+    }
     if (B.dcS && B.dcS.has(e.side) && vf === B.bf) {
       g.fillStyle = '#e9a13b';
       g.font = '600 10px ' + FONT;

@@ -699,3 +699,21 @@ body.tt-live #tcv{border:0;border-radius:0}
  .wmsp{flex:1 0 0!important}
  body:has(#wmap.open) #toastStack{top:44px;right:270px!important}
 }
+/* 水源部署圖教學 */
+#wmGuide{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid #ffd166;border-left-width:5px;border-radius:var(--r-md);background:rgba(255,209,102,.1)}
+#wmGuide[hidden]{display:none}
+.wmgn{color:#ffd166;font-weight:700;white-space:nowrap}.wmgt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wmgt span{font-size:13px;line-height:1.55}
+.wmgb{display:flex;gap:6px;flex:none}
+@media(max-width:900px) and (orientation:portrait){#wmap.learn #wmSide{display:none}}
+@media(max-width:900px){#wmGuide{flex-wrap:wrap;gap:4px 8px;padding:6px 8px}.wmgt{flex:1 1 70%}.wmgb{flex:1 1 100%;justify-content:flex-end}.wmgb button{min-height:40px;padding:6px 14px}}
+@media(max-height:500px) and (orientation:landscape){#wmGuide{flex-wrap:nowrap;padding:3px 8px}.wmgt span{font-size:12px;line-height:1.35}.wmgb{flex:none}}
+/* 快速戰術的完成度：顏色與文字並用 */
+.qg-S{--qc:#c9a6ff}.qg-A{--qc:#5dcaa5}.qg-B{--qc:#6cb6ff}.qg-C{--qc:#f0b429}.qg-D{--qc:#ff7b72}.qg-n{--qc:#7d8b99}
+.qcard{border-left:6px solid var(--qc)!important}
+.qcard>b{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qcard>b>u,.qrep u{flex:none;text-decoration:none;font-size:13px;font-weight:700;color:#0b1420;background:var(--qc);border-radius:999px;padding:2px 10px}
+.qbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
+.qseg{display:flex;gap:4px;flex:1 1 160px}.qseg i{flex:1;height:8px;border-radius:4px;background:var(--qc)}.qseg i.qg-n{opacity:.45}
+.qleg{display:flex;flex-wrap:wrap;gap:4px 12px}.qleg em{font-style:normal;color:var(--qc)}.qleg em::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--qc);margin-right:5px}
+.qrep{display:flex;align-items:center;gap:8px;margin:6px 0 8px}.qrep+.qbar{margin-bottom:12px}#tacRep .rgrade[class*=qg-]{color:var(--qc)}
+.qlearn{width:100%}

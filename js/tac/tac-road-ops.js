@@ -52,8 +52,8 @@ function tacRdExtrM(inc, B, q, cl, dt) {
   const hm = (q.vcfg.extrHyd || base) / base;
   // 只有救助組、特搜帶動力泵組；幫浦車用簡易器材，不受動力管限制
   if (q.ty !== 'resc' && !q.usar) return hm;
-  const p = rd.pos[q.u];
-  const near = !p || (Math.abs(p.x) <= rd.Z + TAC_RD_HOSE && (tacRdClosed(rd, p.ln) || rd.wk.includes(p.ln)));
+  const p = tacRdAt(rd, q.u);
+  const near = !p || (!p.mv && Math.abs(p.x) <= rd.Z + TAC_RD_HOSE && (tacRdClosed(rd, p.ln) || rd.wk.includes(p.ln)));
   if (!near && !q.hoseW) {
     q.hoseW = 1;
     radio(inc, q.cs, '救助車停太遠，油壓動力管拉不到，改用手動泵，破壞比較慢。要快就把救助車移到作業區旁。');
@@ -217,6 +217,20 @@ function tacRoadTow(inc, B, auto) {
       '。',
   );
   return '';
+}
+/** 拖吊車比救災車輛先到：小型拖吊已在現場，大型車照樣要通知大型拖吊車 @param {Incident} inc @param {TacticalState} B */
+function tacRdTowEarly(inc, B) {
+  const rd = B.traf.rd,
+    hw = incHwy(inc);
+  rd.early = 2;
+  rd.tow = 2;
+  if (tacRdWx(B).some((w) => w.hv && w.st < 2)) rd.bigT = Math.round((hw ? 95 : 80) * syncMult(hw ? 'fwb' : 'pol'));
+  radio(
+    inc,
+    '拖吊',
+    '我們在附近先到了，車停在下游待命，人救出來、警方標繪好就可以開始拖。' +
+      (rd.bigT > 0 ? '大型車我們拖不動，已請大型拖吊車過來。' : ''),
+  );
 }
 // ===== 高公局：防撞緩衝車（TMA）與資訊可變標誌 =====
 /** 國道案件開戰術時通報高公局：交控中心先亮資訊可變標誌，再派防撞緩衝車 @param {Incident} inc @param {TacticalState} B */

@@ -11,6 +11,8 @@ const TAC_RTF_SMK_H = 0.12; // 熱度門檻
 const TAC_RTF_ARSON_P = 0.05; // 每案嫌犯真的縱火的機率（非常低）
 const TAC_RTF_BARR_P = { standoff: 0.35, active: 0.15, terror: 0.2 }; // 樓梯間路障機率
 const TAC_RTF_LAD_REACH = { ground: 2, assault: 3 }; // 可架到的樓層（地面層起算，0 = 1F）：雙節梯到 3F、攻堅梯車到 4F
+/** 一組警力單獨拆除樓梯路障的秒數 @type {Record<string, number>} */
+const TAC_RTF_UNBAR_T = { patrol: 60, reserve: 50, infantry: 40, swat: 32, npasog: 26, marine: 24 };
 const TAC_RTF_BREACH_T = 240; // 路障或無法抵達超過此秒數：特勤破除路障／嫌犯冒煙逃竄
 /** 該格是否有濃煙或高溫（員警不進入） @param {any} B @param {number} f @param {number} c */
 function tacRtfSmoky(B, f, c) {
@@ -76,6 +78,100 @@ function tacRtfLadHop(B, p, f, c) {
     }
   }
   return null;
+}
+const TAC_RTF_CUT = '樓梯被路障擋住，現在到不了，等警方拆出通道或架好梯子';
+/** 消防編組到得了該格嗎（人在室內走樓梯，在室外可挑梯子或入口） @param {any} B @param {any} q @param {number} f @param {number} c */
+function tacRtfTeamReach(B, q, f, c) {
+  if (q.f < 0) return !!tacBestEnt(B, q.side, f, c, false, q);
+  return (q.f === f && q.c === c) || tacPath(B, q.f, q.c, f, c).length > 0;
+}
+/** 樓梯不通時可以架梯的窗：先看傷患那間，再看同一層離傷患最近、不在熱區的房間；已經有人在架或走得到就不用 @param {any} B @param {any} q @param {any} v 傷患所在 */
+function tacRtfLadWin(B, q, v) {
+  if (!v || q.ty !== 'resc' || v.f <= B.bf || tacRtfTeamReach(B, q, v.f, v.c)) return null;
+  if (B.sq.some((o) => o.task === 'pitchlad')) return null;
+  return (
+    B.cells
+      .filter(
+        (x) =>
+          x.f === v.f &&
+          x.ty === 'room' &&
+          tacRtfKnownZone(B, x.f, x.c) !== 'hot' &&
+          !tacCan(B, q, 'pitchlad', x.f, x.c) &&
+          (x === v || tacPath(B, x.f, x.c, v.f, v.c).length > 0),
+      )
+      .sort((a, b) => Math.abs(a.c - v.c) - Math.abs(b.c - v.c))[0] || null
+  );
+}
+/** 警組到目標的走法：樓梯優先，走不通才改走外牆梯子；完全到不了回傳 null */
+function tacRtfRoute(B, p, f, c) {
+  if (p.f === f && p.c === c) return { d: 0, nx: null };
+  const pt = tacRtfPolPath(B, p.f, p.c, f, c);
+  if (pt.length) return { d: pt.length, nx: { f: pt[0][0], c: pt[0][1], climb: 0 } };
+  const hop = tacRtfLadHop(B, p, f, c);
+  return hop ? { d: 20, nx: { f: hop.f, c: hop.c, climb: hop.climb || 0 } } : null;
+}
+/** 追不到嫌犯的警組：有路障就到樓梯間動手拆，沒有就在原地警戒 @param {any} p */
+function tacRtfBlocked(inc, B, R, p, dt) {
+  const hz = R.hz,
+    b = hz && hz.barr;
+  p.brT = 0;
+  p.tgtF = -1;
+  p.tgtC = -1;
+  p.state = 'cordon';
+  if (!b) return;
+  let best = null;
+  for (const n of B.L.N) {
+    if (!tacStair(B, n.c)) continue;
+    for (const f of [b.f, b.f + 1]) {
+      const rt = tacRtfRoute(B, p, f, n.c);
+      if (rt && (!best || rt.d < best.d)) best = { d: rt.d, f, c: n.c };
+    }
+  }
+  if (!best) return;
+  p.tgtF = best.f;
+  p.tgtC = best.c;
+  if (best.d) {
+    p.state = 'advance';
+    tacRtfWalk(B, p, best.f, best.c, dt);
+    return;
+  }
+  p.state = 'unbar';
+  p.unb = S.t;
+  if (!b.said) {
+    b.said = 1;
+    radio(inc, p.cs, '已到' + tacNm(B, best.f, best.c) + '，開始拆除樓梯路障！');
+  }
+}
+/** 側欄：樓梯路障現在怎麼處理、還要多久 @param {any} R */
+function tacRtfBarrHTML(R) {
+  const hz = R.hz,
+    b = hz && hz.barr;
+  if (!b) return '';
+  const L = hz.lad && !hz.lad.none ? hz.lad : null,
+    bits = [];
+  if (b.n && b.v)
+    bits.push('警方拆除中 ' + Math.round((b.w || 0) * 100) + '%，約 ' + tacRS(Math.ceil((1 - (b.w || 0)) / b.v)));
+  else bits.push('等警力到樓梯間拆除');
+  if (L) bits.push(L.eta > 0 ? '梯子約 ' + tacRS(Math.ceil(L.eta)) + '後架好' : '可由外牆梯子進入');
+  return '<div class="sub" style="color:#fdba74;margin-top:2px">🚧 樓梯路障：' + bits.join('；') + '</div>';
+}
+/** 路障拆除進度：樓梯間只容得下兩組同時作業，特勤有破門工具比較快 @param {any} b */
+function tacRtfUnbar(inc, B, R, hz, b, dt) {
+  const on = R.pol
+    .filter((p) => p.state === 'unbar' && S.t - (p.unb || -9) < 1)
+    .map((p) => 1 / (TAC_RTF_UNBAR_T[p.tier] || TAC_RTF_UNBAR_T.patrol))
+    .sort((x, y) => y - x);
+  b.n = Math.min(2, on.length);
+  if (!b.n) return;
+  // 救助車的油壓擴張器借給警方用，拆得更快
+  const tool = B.sq.find((q) => (q.ty === 'resc' || q.usar) && !q.down);
+  if (tool && !b.tool) {
+    b.tool = 1;
+    radio(inc, tool.cs, '油壓擴張器與圓盤切割器已借給警方拆樓梯路障。');
+  }
+  b.v = (on[0] + (on[1] || 0) * 0.6) * (tool ? 1.4 : 1);
+  b.w = Math.min(1, (b.w || 0) + dt * b.v);
+  if (b.w >= 1) tacRtfBarrClear(inc, B, hz, '樓梯間路障已拆出通道，攻堅組由樓梯推進！');
 }
 
 // ===== 每幀更新 =====
@@ -221,6 +317,7 @@ function tacRtfBarrStep(inc, B, R, hz, activeT, dt) {
     if (hz.barr.clr >= 20) tacRtfBarrClear(inc, B, hz, '威脅排除，員警已拆除樓梯間路障，樓梯恢復通行。');
     return;
   }
+  if (hz.barr) tacRtfUnbar(inc, B, R, hz, hz.barr, dt);
   if (hz.lad && hz.lad.eta > 0) {
     hz.lad.eta -= dt;
     if (hz.lad.eta <= 0) {
@@ -377,7 +474,14 @@ function tacRtfHazDraw(g, G, B, vf, t) {
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
       g.fillStyle = '#fecaca';
-      g.fillText('🚧樓梯路障', cx, r[1] - 1);
+      const w = hz.barr.w || 0;
+      g.fillText('🚧樓梯路障' + (w > 0 ? ' 拆除 ' + Math.round(w * 100) + '%' : ''), cx, r[1] - 1);
+      if (w > 0) {
+        g.fillStyle = 'rgba(15,23,42,.85)';
+        g.fillRect(cx - s, cy + s + 3, s * 2, 5);
+        g.fillStyle = '#f97316';
+        g.fillRect(cx - s, cy + s + 3, s * 2 * w, 5);
+      }
       g.restore();
     }
   }

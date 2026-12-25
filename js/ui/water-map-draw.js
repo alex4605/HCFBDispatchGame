@@ -207,7 +207,10 @@ function wmCarsDraw(g, inc, W, c) {
       continue;
     const role = pump ? wmRole(W, u) : null,
       atk = pump && !role ? wmAtkTag(inc, u) : null;
-    if (role && role[0] === '中繼加壓') wmBoost(g, inc, W, u, x, y, len);
+    const mv = u.wd && u.wd.own ? u.wd : null,
+      plan = !mv && pump ? wmpMovePlan(inc, u) : { T: 0 };
+    if (mv) wmMoveDraw(g, mv, x, y, len);
+    if (!mv && role && role[0] === '中繼加壓') wmBoost(g, inc, W, u, x, y, len);
     g.save();
     g.translate(x, y);
     g.rotate(wmHeading(inc, W, u));
@@ -215,10 +218,13 @@ function wmCarsDraw(g, inc, W, c) {
     tacVehOut(g, u, performance.now() / 1000, len, len / 2.4, 0);
     g.restore();
     const stop = u.wmpG ? '（被水帶擋住，等 ' + Math.ceil(u.wmpG.w) + ' 秒）' : '';
-    if (role) wmLabel(g, role[0] + ' ' + u.cs, x, y - len * (role[0] === '中繼加壓' ? 1.05 : 0.62), '#fff', role[1]);
+    if (mv) wmLabel(g, u.cs + ' 移車中 ' + tacRS(Math.ceil(mv.T - mv.t)), x, y - len * 0.62, '#08131d', '#7dd3fc');
+    else if (role)
+      wmLabel(g, role[0] + ' ' + u.cs, x, y - len * (role[0] === '中繼加壓' ? 1.05 : 0.62), '#fff', role[1]);
     else if (atk && !stop) wmLabel(g, atk[0], x, y - len * 0.62, '#fff', atk[1]);
     else if (c > 34 || stop)
       wmLabel(g, u.cs + stop, x, y - len * 0.5, stop ? '#ff9a7a' : '#f3efe2', 'rgba(10,12,14,.45)');
+    if (plan.T) wmLabel(g, '移車約 ' + tacRS(Math.ceil(plan.T)), x, y + len * 0.72, '#7dd3fc');
     if (!pump) continue;
     // 車上有硬管的，車旁帶一個小圖示
     if (WMP_HARD[u.code] && c > 24) wmIcon(g, 'hard', x - len * 0.62, y + len * 0.1, 12);
@@ -232,6 +238,32 @@ function wmCarsDraw(g, inc, W, c) {
     g.stroke();
   }
 }
+/** 移車中：虛線沿路接到要停的位置 */
+function wmMoveDraw(g, mv, x, y, len) {
+  const p = mv.path,
+    tx = wmX(mv.to[0]),
+    ty = wmY(mv.to[1]);
+  // 走過的格子不畫：從離車最近的那一格往後
+  let k = 0,
+    best = 1e9;
+  p.forEach((q, i) => {
+    const d = Math.hypot(wmX(q[0]) - x, wmY(q[1]) - y);
+    if (d < best) {
+      best = d;
+      k = i;
+    }
+  });
+  g.save();
+  g.strokeStyle = 'rgba(125,211,252,.9)';
+  g.lineWidth = 2;
+  g.setLineDash([6, 5]);
+  g.beginPath();
+  g.moveTo(x, y);
+  for (const q of p.slice(k + 1)) g.lineTo(wmX(q[0]), wmY(q[1]));
+  g.stroke();
+  g.strokeRect(tx - len / 2, ty - len / 4.8, len, len / 2.4);
+  g.restore();
+}
 /** 出水口在畫面上的位置（車子右下方） */
 function wmOutlet(inc, u) {
   const p = wmAt(inc, u);
@@ -242,6 +274,7 @@ function wmOutlet(inc, u) {
 function wmHeading(inc, W, u) {
   const p = wmpAt(inc, u),
     go = u.st === 'go' ? turnPose(u) : null;
+  if (u.wd && u.wd.own) return u.hd || 0;
   if (!W.cars[u.id]) return go ? go.hd : u.hd || 0;
   const [x, y] = wmpCellOf(p),
     { a } = wmBend(p[0], p[1]);

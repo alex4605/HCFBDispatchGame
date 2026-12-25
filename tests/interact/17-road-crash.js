@@ -39,6 +39,8 @@ const roadCheck43 = (() => {
     const P0 = R0.P, p10 = R0.p1;
     rd.noBlk = 1;
     for (const u of us) if (rd.pos[u.id] && !isAmb(u)) tacRoadPlace(inc, B, u, -rd.Z - 20, rd.wk[0]);
+    const settle = () => { for (let t = 0; t < 60; t++) tacRdMoveStep(inc, B, 1); };
+    settle();
     const R1 = tacRoadRisk(inc, B);
     const riskOk = !R1.blkU && R1.P < P0 && R1.p1 > p10 * 2;
     // 斜停切換、拖回上游當屏障
@@ -47,18 +49,25 @@ const roadCheck43 = (() => {
     const a0 = rd.pos[bu.id].a;
     tacRoadAngle(B, bu);
     const angOk = rd.pos[bu.id].a !== a0 && rd.pos[bu.id].man === 1;
+    tacRdMoveStep(inc, B, 0);
+    const mvOk = !tacRoadRisk(inc, B).blkU && rd.mv[bu.id].T >= 5; // 還在路上不算屏障
+    settle();
     const R2 = tacRoadRisk(inc, B);
-    const backOk = !!R2.blkU && R2.P > R1.P;
+    const backOk = mvOk && !!R2.blkU && R2.P > R1.P;
     // 救護車停上游：裝載較慢
     const am = amb[0];
     let loadOk = true;
     if (am) {
       const m0 = tacRoadLoadM(B, am);
       tacRoadPlace(inc, B, am, rd.Z + 40, rd.wk[0]);
+      settle();
       loadOk = m0 === 1 && tacRoadLoadM(B, am) === 1.6;
     }
     // 交回自動：屏障車回到上游
     tacRoadReset(B);
+    for (const k in rd.pos) delete rd.pos[k];
+    tacRoadStep(inc, B);
+    settle();
     tacRoadStep(inc, B);
     const resetOk = !rd.noBlk && rd.risk && rd.risk.blk !== null && typeof rd.risk.P === 'number';
     // 存檔只留數值
@@ -159,7 +168,7 @@ const roadCheck44 = (() => {
     // 高公局防撞緩衝車：到場後換下屏障車，防護不降（事故車放回原位）
     rd.wx = undefined; rd.tow = 0; rd.wk = wk0;
     tacRoadTpl(B, 'two', 1); rd.clMan = 0;
-    tacRoadReset(B); rd.tma = 1; rd.tmaT = 9999; tacRoadAuto(inc, B);
+    tacRoadReset(B); rd.tma = 1; rd.tmaT = 9999; tacRoadAuto(inc, B); rd.at = {}; rd.mv = {};
     for (const q of B.sq) q.tmv = 0; // 剛到場的車都已停妥（移動中的車不算屏障）
     const R0 = tacRoadRisk(inc, B); rd.risk = { blk: R0.blkU ? R0.blkU.id : null };
     rd.tmaT = 1; tacRdFwbStep(inc, B); tacRoadAuto(inc, B);

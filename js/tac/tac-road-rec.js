@@ -199,8 +199,8 @@ function tacRrHow(inc, B, w) {
   if (w.how) return w.how;
   return tacRrShdWhy(inc, B, w) ? 'tow' : 'shd';
 }
-/** 移走要多久（秒） @param {TacRdWreck} w @param {'shd'|'tow'} how */
-const tacRrTime = (w, how) => TAC_RR_T[w.hv ? 'big' : 'car'][how];
+/** 移走這台最快要多久（秒）：評分基準與 SOP 排序用；實際時間另外看停車與動線（tac-road-move.js 的 tacRrCost） @param {TacticalState} B @param {TacRdWreck} w @param {'shd'|'tow'} how */
+const tacRrTime = (B, w, how) => Math.round(TAC_RR_T[w.hv ? 'big' : 'car'][how] * 0.25 + tacRrOwnT(B, w, how).t);
 
 /** 指揮官自己排了順序或開放車道：SOP 不再代排，也算一次親自做的決策 @param {TacticalState} B */
 function tacRrMine(B) {
@@ -267,7 +267,11 @@ function tacRrStart(inc, B, w) {
   w.do = how;
   w.st = 1;
   w.q = 0;
-  w.w = w.W = tacRrTime(w, how);
+  const cost = tacRrCost(inc, B, w, how);
+  w.w = w.W = cost.T;
+  w.ap = cost.ap;
+  w.far = Math.max(20, w.a - tacRdTowWait(inc, B).x);
+  w.why = cost.why.join('、');
   tacRrClear(B, (c) => w.cs.includes(c));
   let ex = '';
   // 移到路肩要橫越開放中的車道：短暫攔停來車
@@ -294,7 +298,12 @@ function tacRrStart(inc, B, w) {
   radio(
     inc,
     w.hv ? '大型拖吊' : '拖吊',
-    '開始移走' + tacRdWxN(B, w) + (how === 'shd' ? '，先移到' + tacRdShdN(rd) : '，直接拖離現場') + ex + '。',
+    '開始移走' +
+      tacRdWxN(B, w) +
+      (how === 'shd' ? '，先移到' + tacRdShdN(rd) : '，直接拖離現場') +
+      ex +
+      (w.why ? '（' + w.why + '）' : '') +
+      '。',
   );
 }
 /** 移走完成 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
@@ -336,15 +345,26 @@ function tacRdTowStep(inc, B) {
       : rd.pin0 && !pin && (rd.freeT = (rd.freeT || 0) + 1) > 10;
     if (go) tacRoadTow(inc, B, 1);
   }
-  if (rd.tow === 1 && --rd.towT <= 0) {
+  // 業者先到了：不必等通知，在下游待命（大型車仍要另外叫大型拖吊車）
+  if (rd.early === 1 && !rd.tow && wx.length) tacRdTowEarly(inc, B);
+  const go1 = rd.tow === 1 || rd.bigT > 0 ? tacRdTowPace(inc, rd) : 1;
+  if (go1 < 0.85 && !rd.towJ) {
+    rd.towJ = 1;
+    radio(inc, '拖吊', '卡在回堵的車陣裡，會晚一點到。請警方引導，或留路肩給我們進來。');
+  }
+  if (rd.tow === 1 && (rd.towT -= go1) <= 0) {
     rd.tow = 2;
     radio(inc, '拖吊', '拖吊車到場，在下游待命，要移走的事故車共 ' + tacRdWxLeft(B).length + ' 台。');
   }
-  if (rd.bigT > 0 && --rd.bigT <= 0) radio(inc, '大型拖吊', '大型拖吊車到場，可以處理大型車。');
+  if (rd.bigT > 0 && (rd.bigT -= go1) <= 0) radio(inc, '大型拖吊', '大型拖吊車到場，可以處理大型車。');
   if (wx.length) tacRrMark(inc, B);
   tacRrShdStep(inc, B);
   for (const l in rd.sw || {}) if (rd.sw[l] > 0) rd.sw[l]--;
-  if (rd.op && --rd.op.t <= 0) tacRrOpened(inc, B);
+  // 車道上的車真的都開走了才收交通錐
+  if (rd.op && --rd.op.t <= 0) {
+    if (tacRdLaneBusy(inc, rd, rd.op.l) && (rd.op.x = (rd.op.x || 0) + 1) < 30) rd.op.t = 1;
+    else tacRrOpened(inc, B);
+  }
   if (rd.towX > 0) rd.towX--;
   else for (const w of wx) if (w.st === 1 && --w.w <= 0) tacRrDone(inc, B, w);
   // 一般與大型拖吊車各一輛，照順序接下一台能動的車
@@ -397,7 +417,7 @@ function tacRrLaneWhy(inc, B, l) {
   return '';
 }
 /** 停在這個車道的我方車輛 @param {Incident} inc @param {TacRoad} rd @param {number} l */
-const tacRrIn = (inc, rd, l) => tacRdUnits(inc).filter((u) => rd.pos[u.id] && rd.pos[u.id].ln === l);
+const tacRrIn = (inc, rd, l) => tacRdUnits(inc).filter((u) => (tacRdAt(rd, u.id) || { ln: -9 }).ln === l);
 /**
  * 開放車道：不指定車道時，開離作業車道最遠、已經清空的那一道；我方車輛先移走才開
  * @param {Incident} inc @param {TacticalState} B @param {number} [l] @param {number} [auto]
@@ -416,7 +436,7 @@ function tacRoadOpenLane(inc, B, l, auto) {
   if (why) return tacRdLaneN(rd, l) + '不能開放：' + why;
   const us = tacRrIn(inc, rd, l);
   // 開放後改停其他封閉車道、路肩，或撤到路外
-  for (const u of us) delete rd.pos[u.id].man;
+  for (const u of us) if (rd.pos[u.id].ln === l) delete rd.pos[u.id].man;
   rd.op = { l, t: us.length ? TAC_RR_OPENV : TAC_RR_OPEN };
   const pin = B.cells.some((c) => c && c.pin > 0);
   if (pin && !rd.pinO) {
@@ -531,7 +551,7 @@ function tacRecPar(B) {
     a.length < 2 ? [a] : a.flatMap((x, i) => perm(a.filter((_, j) => j !== i)).map((p) => [x, ...p]));
   // 大型車直接吊走時要多封一道
   let big = 0;
-  if (ls.length < rd.ln && !rd.shd) for (const w of wx) if (w.hv) big += tacRrTime(w, 'tow');
+  if (ls.length < rd.ln && !rd.shd) for (const w of wx) if (w.hv) big += tacRrTime(B, w, 'tow');
   let best = 1e9;
   for (const p of perm(ls)) {
     // 從拖吊車到場、確認路肩起算
@@ -541,7 +561,7 @@ function tacRecPar(B) {
     for (const l of p) {
       let t = 0;
       for (const w of wx.filter((w) => w.l === l)) {
-        clk[w.hv] += tacRrTime(w, (!w.hv || rd.shd) && room-- > 0 ? 'shd' : 'tow') + 1;
+        clk[w.hv] += tacRrTime(B, w, (!w.hv || rd.shd) && room-- > 0 ? 'shd' : 'tow') + 1;
         t = Math.max(t, clk[w.hv]);
       }
       sum += t + TAC_RR_SWEEP + TAC_RR_OPENV;
@@ -607,7 +627,7 @@ function tacRecSop(inc, B) {
   if (!wx.some((w) => w.q > 0 && !w.st)) {
     const L = wx.filter((w) => !w.st),
       cost = (l) =>
-        L.filter((w) => w.l === l).reduce((a, w) => a + tacRrTime(w, w.hv ? 'tow' : 'shd'), 0) +
+        L.filter((w) => w.l === l).reduce((a, w) => a + tacRrTime(B, w, w.hv ? 'tow' : 'shd'), 0) +
         (l > 0 && l < rd.ln - 1 ? 100 : 0);
     L.sort((a, b) => cost(a.l) - cost(b.l) || a.x - b.x).forEach((w, i) => (w.q = i + 1));
   }

@@ -148,8 +148,22 @@ function wmpPutCar(inc, u, x, y) {
   W.cars[u.id] = ew
     ? [cx + Math.max(-0.3, Math.min(0.3, x - cx)), side(y, cy)]
     : [side(x, cx), cy + Math.max(-0.3, Math.min(0.3, y - cy))];
-  wmpFollow(W, u.id);
+  if (!wmpSlide(W, u.id, cx, cy)) wmpFollow(W, u.id);
   return '';
+}
+/** 中繼車沿著自己前後的水帶移動：水帶照原路重新分段，不必重拉 @param {WaterMap} W @param {number} id @param {number} cx @param {number} cy @returns {boolean} */
+function wmpSlide(W, id, cx, cy) {
+  const a = W.lines.filter((l) => l.to && l.to.t === 'car' && l.to.id === id),
+    b = W.lines.filter((l) => l.from.t === 'car' && l.from.id === id);
+  if (a.length !== 1 || b.length !== 1 || a[0].hose !== b[0].hose || a[0].hose === 'hard') return false;
+  const [p, q] = [a[0], b[0]],
+    cells = p.cells.concat(q.cells.slice(1)),
+    off = p.off.concat(q.off.slice(1)),
+    i = cells.findIndex((c) => c[0] === cx && c[1] === cy);
+  if (i < (p.from.t === 'hyd' ? 0 : 1) || i > cells.length - 2) return false;
+  Object.assign(p, { cells: cells.slice(0, i + 1), off: off.slice(0, i + 1) });
+  Object.assign(q, { cells: cells.slice(i), off: off.slice(i) });
+  return true;
 }
 /** 車移走後，接在它身上的水帶就脫開 @param {WaterMap} W @param {number} id */
 function wmpFollow(W, id) {
@@ -165,7 +179,8 @@ function wmpFree(W) {
   for (const k of Object.keys(W.cars)) {
     const u = findUnit(+k),
       on = W.lines.some((l) => [l.from, l.to].some((e) => e && e.t === 'car' && e.id === +k));
-    if (u && !on && wmpCellOf(W.cars[k]).join() === wmpCellOf([u.x, u.y]).join()) delete W.cars[k];
+    // 開去接過水的車，看的是原本的車位
+    if (u && !on && wmpCellOf(W.cars[k]).join() === wmpCellOf(u.wx0 || [u.x, u.y]).join()) delete W.cars[k];
   }
 }
 /** 車停在消防栓旁就直接接上，不必再拉一條看不到的短水帶。有接上回傳 true @param {Incident} inc @param {Unit} u @param {WaterMapLine['hose']} want */
@@ -388,7 +403,8 @@ function wmpStep(inc, dt) {
   if (w.open > 0) w.open = Math.max(0, w.open - dt);
   for (const c of w.chains) if (c.open > 0) c.open = Math.max(0, c.open - dt);
   if (W) wmpGone(inc, W);
-  if (!W || !W.on || W.by !== 'player') return;
+  wmpDrive(inc, dt);
+  if (!W || !W.on || W.by !== 'player' || W.wait) return;
   // 排在供水線上的車離開現場（借調、撤離）：那條線就斷了
   const gone = w.chains
     .flatMap((c) => c.ids || [])

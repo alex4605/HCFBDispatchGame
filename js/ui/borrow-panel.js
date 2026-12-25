@@ -12,7 +12,7 @@ const BORROW_SRC = [
   ['rest', '車在、人休假', '累', '召回後幾天排班變薄'],
   ['vol', '義消', '慢', '能做的事有限'],
   ['hvy', '民間機具', '慢', '能做的事有限'],
-  ['ma', '鄰縣', '欠', '改天對方來要'],
+  ['ma', '鄰縣', '情', '用人情或評鑑換，同一案每縣市算一次'],
 ];
 
 /** 打開清單 @param {Incident} inc @param {string} [k] TAC_REQ 的車種鍵 */
@@ -81,10 +81,8 @@ function borrowHTML(inc) {
     ).join('') +
     '</div>' +
     (borrowGroupHTML(L) || '<div class="sub">這種車的路都過不去現場，換一種小一點的車。</div>') +
-    '<div class="sub">人情帳：' +
-    Object.keys(MA_CTY)
-      .map((c) => MA_CTY[c] + ' ' + maLedTxt(c))
-      .join('；') +
+    '<div class="sub">人情：' +
+    maFavorTxt() +
     '</div></div>'
   );
 }

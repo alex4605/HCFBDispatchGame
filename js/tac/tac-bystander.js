@@ -229,7 +229,10 @@ function tacByWalk(B, p, dt, v) {
     p.c = w.c;
     p.gx = w.x;
     p.gy = w.y;
-    if (w.side) p.es = w.side;
+    if (w.side) {
+      p.es = w.side;
+      tacDoorLeave(B, w.side);
+    }
     p.wp.shift();
   }
   return p.wp.length ? 0 : 1;

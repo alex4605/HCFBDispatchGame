@@ -56,6 +56,9 @@ interface Unit {
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
   /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
+  /** 照水源部署圖換位置：正在開的那一段、原本的車位 [x, y, ox, oy, hd]（js/sim/water-drive.js） */
+  wd?: { to: number[]; path: number[][]; L: number; t: number; T: number; home: number; own: number };
+  wx0?: number[];
   wmpG?: { w: number; t: string; inc: number; s?: number[]; r?: number[] } | null;
   wmpK?: string[];
   /** 吸過河水或魚塭水：1 只有水箱、2 幫浦也吸過 */
@@ -181,12 +184,9 @@ interface UnitIndex {
   idle: number[];
 }
 
-/** 跟一個鄰縣的人情帳：owe 我們欠的車種與台數、cr 對方欠我們的台數、day 開始欠的那天、no 婉拒次數 */
+/** 舊存檔跟一個鄰縣的逐台帳：cr 對方欠我們的台數（js/sim/mutual-favor.js 換成人情） */
 interface MutualLedger {
-  owe: Record<string, number>;
   cr: number;
-  day: number;
-  no: number;
 }
 
 /** 公務勤務（S.duties 元素） */
@@ -397,6 +397,10 @@ interface WaterMap {
   smk?: number;
   /** 執行當下的車與水帶；圖上改動要再執行才算數 */
   live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number; ports?: number[][] } | null;
+  /** 教學的練習場：等指揮官第一次執行，不自動接水 */
+  wait?: number;
+  /** 執行時算好每台車要開幾秒 */
+  mvT?: Record<string, number>;
   /** 自動供水線照抄到圖上時的樣子與依據（用來判斷有沒有被改過） */
   mir?: string | null;
   key?: string;
@@ -552,6 +556,8 @@ interface Incident {
   /** 山火作戰圖狀態 */
   wf?: any;
   ma?: Record<string, any>;
+  /** 這件案子向哪個鄰縣開過口：f 用了人情，數字是扣掉的評鑑 */
+  maAsk?: Record<string, number | string>;
   /** 救護案件五等品質評價（優秀／良好／普通／缺失／國賠） */
   emsRating?: any;
   /** 毒化隊狀態，見 EPA_ST */
@@ -573,7 +579,7 @@ interface Incident {
 /** 全域遊戲狀態（S） */
 interface GameState {
   /** 不屬於生涯的局：title 標題畫面的示範、quick 快速戰術；不存檔、不記成就與統計 */
-  side?: 'title' | 'quick';
+  side?: 'title' | 'quick' | 'water';
   day: number;
   t: number;
   money: number;
@@ -644,9 +650,9 @@ interface GameState {
     civFac?: number;
     polFac?: number;
   }>;
-  /** 舊存檔的互助信用，讀檔後併入 maLed */
+  /** 跨縣市人情（js/sim/mutual-favor.js） */
   maCredit?: number;
-  /** 跟鄰縣的人情帳（js/sim/mutual-ledger.js） */
+  /** 舊存檔的逐台帳，讀檔後換成人情 */
   maLed?: Record<string, MutualLedger>;
   crashCd: number;
   donT: number;
@@ -1461,6 +1467,13 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 第一位、最後一位傷患離開危險區的時刻與累計人數（js/tac/tac-grade-kind.js） */
+  tRes1?: number;
+  tResL?: number;
+  tResN?: number;
+  /** RTF：有傷患可以接觸、威脅全部排除的時刻 */
+  tOpen?: number;
+  tClr?: number;
   /** 親自做過幾個決策（決策卡、拖車順序） */
   decN?: number;
   /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */
@@ -1549,7 +1562,7 @@ interface TacRoad {
   shT?: number;
   /** 各車道清掃剩餘秒數、正在開放的車道、大型拖吊車暫時多封的車道 */
   sw?: Record<string, number>;
-  op?: { l: number; t: number } | null;
+  op?: { l: number; t: number; x?: number } | null;
   big?: number;
   pinO?: number;
   /** 交通恢復：1 進行中、2 結束；起訖時間、封閉車道秒數、基準與開始時封閉幾道、防護不足秒數、交給警方（2 為中途）、玩家自己排、閒置秒數 */
@@ -1567,6 +1580,11 @@ interface TacRoad {
   /** 只是在等拖吊：時間走快一點 */
   fast?: number;
   qM?: number;
+  /** 移車（js/tac/tac-road-move.js）：車子現在停的位置、正在開的那一段；拖吊車先到（1 還沒報、2 已報）、卡在車陣 */
+  at?: Record<string, TacRoadPos>;
+  mv?: Record<string, { x: number; ln: number; a: number; tx: number; tl: number; ta: number; t: number; T: number; why: string }>;
+  early?: number;
+  towJ?: number;
 }
 /** 一台事故車（車頭與車斗算一台）：cs 節點、l 車道、hv 大型；st 0 原地／1 移走中／2 在路肩／3 已拖離；q 順序；mk 已標繪 */
 interface TacRdWreck {
@@ -1585,6 +1603,10 @@ interface TacRdWreck {
   sx?: number;
   how?: 'shd' | 'tow';
   do?: 'shd' | 'tow';
+  /** 拖吊車就位要幾秒、從多遠開過來（m）、慢在哪裡 */
+  ap?: number;
+  far?: number;
+  why?: string;
   w?: number;
   W?: number;
 }

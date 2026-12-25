@@ -1,4 +1,4 @@
-// 調車清單：任何車種都叫得到，每種來源有自己的後果；人情帳會來討、還了就恢復
+// 調車清單：任何車種都叫得到，每種來源有自己的後果；鄰縣用人情換，沒有人情才扣評鑑
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
@@ -15,17 +15,24 @@ const list = createAppSandbox({ seed: 3 }).run(`(() => {
   const mcv = own.find((u) => u.code === '指'); mcv.inc = inc.id; mcv.st = 'work'; reindex();
   o['沒有行動指揮車較慢'] = t0 - src('pump', 'ma')[0].eta === MA_NO_MCV;
   mcv.inc = null; mcv.st = 'oos'; reindex();
-  // 借一台就記一台
+  // 有人情就用人情，同一案同一縣市只算一次
+  S.maCredit = 1;
   const rep = S.rep, a = src('pump', 'ma')[0];
   o['借得到'] = borrowGo(inc, a.id) && S.units.some((u) => u.ma && u.inc === inc.id && u.code === '11');
   const cty = a.id.slice(1, 3);
-  o['記一台幫浦車'] = maLed(cty).owe[11] === 1 && S.rep === rep;
+  o['用掉一點人情不扣評鑑'] = maFavor() === 0 && S.rep === rep;
+  o['同一縣市不再扣'] = maAskCost(inc, cty, true).rep === 0 && borrowGo(inc, 'm' + cty + ':61') && S.rep === rep;
+  o['另一個縣市要扣評鑑'] = maAskCost(inc, cty === 'tn' ? 'pt' : 'tn', true).rep === MA_COST_ONE;
   o['下一台換別的分隊'] = src('pump', 'ma').find((r) => r.id === a.id).n !== a.n;
   o['義消車每案一台'] = borrowGo(inc, 'vpump') && !src('pump', 'vol').length;
   own.forEach((u) => { u.oosT = 0; u.st = 'idle'; }); reindex();
   return o;
 })()`);
-check('167. 調車清單：自家沒車時每一種車都叫得到，鄰縣逐台借、逐台記', Object.values(list).every(Boolean), list);
+check(
+  '167. 調車清單：自家沒車時每一種車都叫得到，鄰縣逐台借、同一案每縣市算一次',
+  Object.values(list).every(Boolean),
+  list,
+);
 
 const cost = createAppSandbox({ seed: 4 }).run(`(() => {
   S.spawn = 9e9;
@@ -55,33 +62,34 @@ check(
 
 const debt = createAppSandbox({ seed: 5 }).run(`(() => {
   S.spawn = 9e9; S.mr = []; reindex();
-  const o = {};
-  maOwe('tn', '61'); maOwe('tn', '11'); maOwe('tn', '11');
-  let r; for (let i = 0; i < 40 && !(r && r.cty === 'tn'); i++) r = mrNew();
-  o['來要借過的車種'] = r.need[0].c === '11' && r.need[0].n === 2 && r.need[1].c === '61';
-  S.mr.push(r);
-  const s0 = maSlow('tn'), n0 = maPack('tn').length, rep = S.rep;
-  mrDecline(r);
-  o['婉拒不扣分但變慢變少'] = S.rep === rep && maSlow('tn') > s0 && maPack('tn').length < n0;
-  S.day += 5;
-  o['拖越久越慢'] = maSlow('tn') > s0 + 0.4 + 0.3;
-  let q; for (let i = 0; i < 40 && !(q && q.cty === 'tn'); i++) q = mrNew();
-  S.mr.push(q);
+  const o = {}, inc = spawnK({ k: 'mfire' }); inc.rev = 1; inc.alarm = 3; reindex();
+  // 支援外縣市：派出一半以上得到 1 點人情；婉拒沒有後果
+  const no = mrNew(); S.mr.push(no);
+  const rep0 = S.rep; mrDecline(no);
+  o['婉拒沒有後果'] = S.rep === rep0 && maFavor() === 0 && !S.mr.length;
+  const q = { ...mrNew(), need: [{ c: '11', n: 2 }] }; S.mr.push(q);
   const us = mrSel(q);
   mrToggle(q, us[0].id);
   o['逐台挑'] = mrSel(q).length === us.length - 1;
   mrToggle(q, us[0].id);
   mrSend(q);
   for (const id of q.us) findUnit(id).st = 'idle';
-  mrStep(1);
-  o['還清就恢復'] = !maOweN('tn') && maSlow('tn') === 1 && !maLed('tn').no;
-  // 舊存檔的互助信用併入同一本帳
-  delete S.maLed; S.maCredit = 3;
-  o['舊存檔併帳'] = maLed('tn').cr === 2 && maLed('pt').cr === 1 && S.maCredit === undefined;
+  reindex(); mrStep(1);
+  o['支援換到人情'] = maFavor() === 1 && S.rep >= rep0;
+  // 整組請求：先用人情；沒有人情才扣評鑑，而且只差額
+  const k = Object.keys(MA_DEF).find((x) => MA_DEF[x].cty === 'tn' && maOK(inc, x));
+  o['有人情不扣評鑑'] = maCost(inc, k) === 0 && /用 1 點人情/.test(maCostLbl(inc, k));
+  S.maCredit = 0;
+  const full = maCost(inc, k);
+  maAskPay(inc, 'tn', true);
+  o['沒有人情扣評鑑，借過一台只補差額'] = full > MA_COST_ONE && maCost(inc, k) === full - MA_COST_ONE;
+  // 舊存檔的逐台帳：對方欠的換成人情，我們欠的不再追
+  S.maLed = { tn: { owe: { 11: 3 }, cr: 0, day: 1, no: 2 }, pt: { owe: {}, cr: 2, day: 0, no: 0 } };
+  o['舊存檔換成人情'] = maFavor() === 2 && S.maLed === undefined && maFavor() === 2;
   return o;
 })()`);
 check(
-  '169. 人情帳：對方來要借過的車種，婉拒不扣分但下次更慢更少，還清就恢復',
+  '169. 跨縣市人情：支援一次加一點，向鄰縣開口先用人情、沒有才扣評鑑，舊的逐台帳換成人情',
   Object.values(debt).every(Boolean),
   debt,
 );

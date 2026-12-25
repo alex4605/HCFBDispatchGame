@@ -279,6 +279,7 @@ function titleAct(key) {
   else if (k === 'take') titleMode(a);
   else if (k === 'trait') titlePick(TITLE.mode, a);
   else if (k === 'play') quickStart(a);
+  else if (k === 'water') wmgPractice();
   else if (k === 'cam') {
     titleStageToggle();
     titleRender();

@@ -45,7 +45,17 @@ function tacRrWxSt(inc, B, w) {
   if (w.st === 3) return '已拖離';
   if (w.st === 2) return '停在' + tacRdShdN(rd);
   if (w.st === 1)
-    return (rd.towX > 0 ? '停工中' : w.do === 'shd' ? '移往' + tacRdShdN(rd) : '拖離中') + ' ' + tacRS(w.w);
+    return (
+      (rd.towX > 0
+        ? '停工中'
+        : w.W - w.w < (w.ap || 0)
+          ? '拖吊車就位中'
+          : w.do === 'shd'
+            ? '移往' + tacRdShdN(rd)
+            : '拖離中') +
+      ' ' +
+      tacRS(w.w)
+    );
   return tacRrWhy(inc, B, w) || (w.q > 0 && tacRrWait(inc, B, w)) || '可以移走';
 }
 
@@ -93,7 +103,10 @@ function tacRrHTML(inc, B) {
   const L = wx.map((w, i) => ({ w, i })).sort((a, b) => a.w.st - b.w.st || (a.w.q || 99) - (b.w.q || 99) || a.i - b.i);
   for (const { w, i } of L) {
     const how = tacRrHow(inc, B, w),
-      why = tacRrShdWhy(inc, B, w);
+      why = tacRrShdWhy(inc, B, w),
+      cS = tacRrCost(inc, B, w, 'shd'),
+      cT = tacRrCost(inc, B, w, 'tow'),
+      hard = w.st === 1 ? w.why : w.st ? '' : (how === 'shd' ? cS : cT).why.join('、');
     h +=
       '<div class="rrw' +
       (w.st >= 2 ? ' done' : w.st === 1 ? ' run' : '') +
@@ -118,24 +131,27 @@ function tacRrHTML(inc, B) {
       (w.hv ? ' · 大型' : '') +
       ' · ' +
       esc(tacRrWxSt(inc, B, w)) +
-      '</small></span>' +
+      '</small>' +
+      (hard ? '<small class="rrd">' + esc(hard) + '</small>' : '') +
+      '</span>' +
       (w.st
         ? ''
         : '<span class="rrb">' +
           (w.q > 1 ? bt('first:' + i, '最先', 0, 0, '改成第一台移走') : '') +
           bt(
             'shd:' + i,
-            '到' + (rd.shd ? '路肩' : '停車彎') + ' ' + tacRS(tacRrTime(w, 'shd')),
+            '到' + (rd.shd ? '路肩' : '停車彎') + ' ' + tacRS(cS.T),
             how === 'shd',
             w.hv && !rd.shd,
-            why || '先移到旁邊，最快讓出車道',
+            why || '先移到旁邊，最快讓出車道' + (cS.why.length ? '。' + cS.why.join('、') : ''),
           ) +
           bt(
             'tow:' + i,
-            '拖離 ' + tacRS(tacRrTime(w, 'tow')),
+            '拖離 ' + tacRS(cT.T),
             how === 'tow',
             0,
-            w.hv ? '直接吊離現場，較久，作業時要多封一個車道，但不佔路肩' : '直接拖離現場，較久，但不佔路肩',
+            (w.hv ? '直接吊離現場，較久，作業時要多封一個車道，但不佔路肩' : '直接拖離現場，較久，但不佔路肩') +
+              (cT.why.length ? '。' + cT.why.join('、') : ''),
           ) +
           '</span>') +
       '</div>';
@@ -199,12 +215,13 @@ function tacRrPose(B, w) {
   p = want < p || want - p > 0.3 ? want : p + (want - p) * 0.06;
   TAC_RR_ANI.set(w, p);
   // 前段倒車進來、中段上架，後段拉走
-  const go = Math.max(0, (p - 0.6) / 0.4),
+  const a = (w.ap || w.W * 0.25) / w.W,
+    go = Math.max(0, ((p - a) / (1 - a) - 0.5) / 0.5),
     e = go * go * (3 - 2 * go);
   return {
     dx: w.do === 'shd' ? ((w.sx ?? w.x) - w.x) * e : -260 * go * go,
     k: w.do === 'shd' ? e : 0,
-    far: 60 * Math.max(0, 1 - p / 0.25),
+    far: (w.far || 60) * Math.max(0, 1 - p / a),
     p,
   };
 }
@@ -250,7 +267,27 @@ function tacRrBayDraw(g, G, inc, B) {
 
 /** 作業中的拖吊車：跟著正在移走的事故車 @param {CanvasRenderingContext2D} g @param {*} G @param {TacticalState} B @param {number} T */
 function tacRrTowDraw(g, G, B, T) {
-  const s = G.v.s;
+  const s = G.v.s,
+    rd = B.traf.rd,
+    inc = findInc(TAC.id);
+  // 到場待命的拖吊車停在下游（正在作業的那一種不另外畫）
+  if (inc && rd.tow === 2 && !tacRdWx(B).some((w) => w.st === 1 && !w.hv)) {
+    const p = tacRdTowWait(inc, B),
+      len = Math.max(16, 8 * s),
+      wid = Math.max(6, Math.min(G.lw * 0.62, len / 2.6)),
+      x = G.sx(p.x),
+      y = G.ly(p.ln);
+    g.save();
+    g.translate(x, y);
+    g.rotate(G.sg > 0 ? Math.PI : 0);
+    tacRdTowDraw(g, len, wid, T);
+    g.restore();
+    g.fillStyle = 'rgba(242,194,48,.85)';
+    g.font = '9px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    g.fillText('拖吊車待命', x, y + wid / 2 + 2);
+  }
   for (const w of tacRdWx(B)) {
     if (w.st !== 1) continue;
     const o = tacRrPose(B, w),

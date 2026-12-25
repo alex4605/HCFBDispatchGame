@@ -208,8 +208,9 @@ function tacOrderKeep(inc, q) {
   tacOrder(inc, q, 'exit', -1, 0, 1);
   q.pc = pc;
 }
-/** 要搬運、移動或改做別的事：先等另一個人回來（撤出不等） @param {any} q */
-const tacEmsMateHold = (q) => !!q.mate && !q.down && q.mate.ph !== 'exit' && tacIn(q) && !/^(care|exit)$/.test(q.task);
+/** 要搬運、移動或改做別的事：先等另一個人回來（撤出不等）。精神急症的拆組有自己的會合規則（tac-psych-mate.js，用 vgx 記位置），不在這裡等 @param {any} q */
+const tacEmsMateHold = (q) =>
+  !!q.mate && q.mate.vgx === undefined && !q.down && q.mate.ph !== 'exit' && tacIn(q) && !/^(care|exit)$/.test(q.task);
 
 /** 兩個人各在做什麼 @param {any} B @param {any} q */
 function tacEmsMateSay(B, q) {

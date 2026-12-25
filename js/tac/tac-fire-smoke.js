@@ -127,6 +127,7 @@ function tacSmokeOut(X, x, idx, fan) {
   let out = tacOpenAir(B, x) ? tacOutSmokeOut(B) : 0.004; // 露天的煙順風飄散
   const onP = pset.has(idx);
   if (x.v) out += 0.1 + (onP ? 0.18 * ppvM : 0);
+  else if (tacDmAt(B, x)) out += 0.06; // 沒關的大門：煙從門的上半部流出去
   if (onP) out += 0.08 * ppvM;
   if (onP && ppvCool) {
     if (x.h > 0.04) x.h = Math.max(0.02, x.h - dt * 0.018);

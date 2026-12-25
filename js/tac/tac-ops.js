@@ -570,7 +570,9 @@ function tacEMS(inc, B, dt) {
           unpark(u);
           if (inc.train && u.trainee) u.trInc = inc.id;
           u.inc = null;
-          B.tx = (B.tx || 0) + n;
+          // CIT 的當事人離場時已經算過一次送醫，這裡不重複計
+          B.txL = (B.txL || 0) + n;
+          B.tx = B.psych ? Math.max(B.tx || 0, B.txL) : (B.tx || 0) + n;
           tacEvt(inc, B, 'victim', u.cs + ' 載運傷患 ' + n + ' 名送醫');
           radio(
             inc,

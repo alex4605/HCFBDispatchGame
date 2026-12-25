@@ -482,7 +482,7 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
   const add = (l, a, b) => (obs[l] || (obs[l] = [])).push([a, b]);
   for (const o of tacRdObst(B)) add(o.ln, o.x - o.h, o.x + o.h);
   for (const u of tacRdUnits(inc)) {
-    const p = rd.pos[u.id];
+    const p = tacRdAt(rd, u.id);
     if (p) add(p.ln, p.x - tacRdLen(u) / 2, p.x + tacRdLen(u) / 2);
   }
   if (inc.pol === POL_ST.here) {

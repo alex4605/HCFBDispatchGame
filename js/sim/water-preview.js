@@ -5,7 +5,7 @@ const wmpCopy = (o) => JSON.parse(JSON.stringify(o));
 /**
  * 在複本上執行一次圖上的改動，看結果後全部還原
  * @param {Incident} inc
- * @returns {{ now: number, q: number, cut: number, T: number, src: WaterSource } | null} now、q：現在與執行後送來的水；cut：斷水幾秒（模擬秒）；T：全部鋪好要幾秒。接不通回傳 null
+ * @returns {{ now: number, q: number, cut: number, T: number, mv: number, src: WaterSource } | null} now、q：現在與執行後送來的水；cut：斷水幾秒（模擬秒）；T：全部鋪好要幾秒。接不通回傳 null
  */
 function wmpPreview(inc) {
   if (!wmpWalk(inc).c) return null;
@@ -26,7 +26,7 @@ function wmpPreview(inc) {
       cut = now > 0 && !inc.hooked ? inc.wmp.T : 0;
     inc.hooked = 1;
     for (const c of ch) c.on = 1;
-    return { now, q: calm(), cut, T, src: wspSrc(inc) };
+    return { now, q: calm(), cut, T, mv: Math.max(0, ...Object.values(inc.wmp.mvT || {})), src: wspSrc(inc) };
   } finally {
     Object.assign(inc, { wsp, wmp, tac, hooked, hook });
     for (const [u, f] of foot) u.foot = f;
@@ -49,6 +49,7 @@ function wmpPreviewSay(inc) {
       ' L/min' +
       (!a ? '' : !d ? '（跟現在一樣）' : '（比現在' + (d > 0 ? '多 ' : '少 ') + Math.abs(d) + '）') +
       (p.cut ? '，換接時斷水約 ' + tacRS(p.cut) : a ? '，不用斷水' : '，約 ' + tacRS(p.T) + '後到') +
+      (p.mv ? '（含移車 ' + tacRS(p.mv) + '）' : '') +
       '。' +
       (risk
         ? '主線長 ' +
