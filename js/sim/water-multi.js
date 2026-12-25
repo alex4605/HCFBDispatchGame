@@ -340,6 +340,7 @@ function wmpApply(inc, V) {
   Object.assign(W, { on: 1, by: 'player', n: W.n + 1, t0: S.t, T: list[0].T, smk: 0, mir: null, own: wmpOwnOf(list) });
   if (V !== W.live)
     W.live = JSON.parse(JSON.stringify({ cars: V.cars, lines: V.lines, port: W.ports.length, ports: W.ports }));
+  wmpRampKeep(W, V.lines);
   if (inc.tac) tacHydPlace(inc, inc.tac);
   for (const u of onScene(inc)) if (u.foot && !wmpShut(inc, u)) u.foot = 0;
   return list.map((p) => ({ s: p.s, n: p.ids.length }));
@@ -462,6 +463,10 @@ function wmpCut(inc, src) {
   });
 }
 
+/** 只留蓋在這些水帶上的護橋，其他的收回車上 @param {WaterMap} W @param {WaterMapLine[]} lines */
+function wmpRampKeep(W, lines) {
+  W.ramps = W.ramps.filter((r) => lines.some((l) => l.cells.some((c) => wmpSameC(c, r))));
+}
 /** 自動接好的供水線照樣畫到圖上，可以直接從這裡改；指揮官配置過或正在改的不動 @param {Incident} inc */
 function wmpMirror(inc) {
   const W = wmpOf(inc);
@@ -471,7 +476,7 @@ function wmpMirror(inc) {
   Object.assign(W, { cars, lines: list.flatMap((p) => p.path), own: wmpOwnOf(list), key });
   W.mir = JSON.stringify([W.cars, W.lines]);
   // 水帶換了位置，原本蓋著的護橋收回車上
-  W.ramps = W.ramps.filter((r) => W.lines.some((l) => l.cells.some((c) => wmpSameC(c, r))));
+  wmpRampKeep(W, W.lines);
 }
 /** 自動接好的供水線現在是什麼樣子：車停哪裡、每條鏈的水帶 @param {Incident} inc */
 function wmpAutoLay(inc) {

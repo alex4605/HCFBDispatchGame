@@ -47,9 +47,9 @@ const r = createAppSandbox({ seed: 40 }).run(`(() => {
 
   // 交回自動：第一次只提醒，第二次才拆
   WM_BTN.auto(a);
-  o['先提醒斷水'] = snap() === s0 && /斷水約/.test(WMU.note) && wmSure();
+  o['先提醒斷水'] = snap() === s0 && /斷水約/.test(WMU.note) && wmSure('auto');
   WM_BTN.auto(a);
-  o['再按才交回'] = !a.hooked && !wspChain(a).ids && wspOf(a).auto === true && !wmSure();
+  o['再按才交回'] = !a.hooked && !wspChain(a).ids && wspOf(a).auto === true && !wmSure('auto');
 
   // 看全圖：小畫面也放得下
   WMU.box = [100, 181, 112, 229];

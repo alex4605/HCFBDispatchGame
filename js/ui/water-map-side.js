@@ -90,7 +90,23 @@ function wmOp(inc, v) {
   }
   if (v[0] === 'i') return wmInletTap(inc, W.lines[+v.slice(1)]);
   if (v === 'd' && ((W.on && W.by === 'player') || wmpEdited(W))) return wmpAddSrc(inc);
-  return wspClick(inc, v) || (v === 'd' ? '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。' : '供水鏈已調整。');
+  if (v[0] === 's') {
+    const ask = wmAsk(inc, v, '改接', wspOf(inc).src[+v.slice(1)].kind);
+    if (ask) return ask;
+  }
+  return wspClick(inc, v) || wmDid(inc, v);
+}
+/** 按完之後說清楚做了什麼 @param {Incident} inc @param {string} v */
+function wmDid(inc, v) {
+  const w = wspOf(inc);
+  if (v[0] === 's') return '改接' + wspSrcName(wspSrc(inc)) + '，接好之前先用車上的水。';
+  if (v === 'w')
+    return w.wye ? '攻擊線改成大轉小：一條分成兩條細水帶進去，用水多約兩成。' : '收掉分水器，攻擊線改回一條粗水帶。';
+  if (v === 'u') return '已請自來水公司加壓，到位後消防栓的水量會變多。';
+  if (v === 'r') return '加了一台中繼車，水帶已經照新的分段畫在圖上。';
+  if (v === 'd') return '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。';
+  if (v === 'x') return '最後加開的供水鏈收起來了。';
+  return '供水鏈已調整。';
 }
 $('wmap').addEventListener('pointerdown', (e) => {
   if (evEl(e).closest('#wmSide,#wmTray')) WMU.press = true;

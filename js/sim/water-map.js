@@ -313,10 +313,11 @@ function wmpLay(path, us, hose, i) {
 function wmpLive(W) {
   W.live = JSON.parse(JSON.stringify({ cars: W.cars, lines: W.lines, port: W.ports.length, ports: W.ports }));
 }
-/** 只取消圖上的改動：回到現場現在的樣子，水不會斷。鋪好的護橋不動 @param {WaterMap} W */
+/** 只取消圖上的改動：回到現場現在的樣子，水不會斷。現場水帶上的護橋留著 @param {WaterMap} W */
 function wmpUndo(W) {
   const { cars, lines, ports } = JSON.parse(JSON.stringify(W.live));
   Object.assign(W, { cars, lines, ports: ports || W.ports });
+  wmpRampKeep(W, lines);
 }
 /** 圖上改過、還沒執行：自動接的線跟上次照抄的比，指揮官的配置跟現場的比 @param {WaterMap} W */
 function wmpEdited(W) {
