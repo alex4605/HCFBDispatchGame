@@ -113,12 +113,7 @@ function tacParkPlan(inc, B, G) {
     cars = [],
     off = [],
     edge = {};
-  const seg = {
-    n: [bd.w[0] + bd.w[2], bd.e[0]],
-    s: [bd.w[0] + bd.w[2], bd.e[0]],
-    w: [bd.n[1] + bd.n[3], bd.s[1]],
-    e: [bd.n[1] + bd.n[3], bd.s[1]],
-  };
+  const seg = tacBandSeg(bd);
   const VS = G.vs,
     o0 = (2.5 * VS) / 2 + 4,
     dr = 2.5 * VS + 6,

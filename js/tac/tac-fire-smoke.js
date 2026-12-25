@@ -1,6 +1,16 @@
 // 火煙模擬（續）：煙與熱煙氣流動、樓梯間煙囪效應、排煙設備、殘火復燃與受困者受害
 'use strict';
 
+/** 兩格之間的熱煙氣流動（mg > 0 由 a 流向 b）；流出的一側仍在燒，最低留到火勢的九成 */
+function tacGasFlow(a, b, mg) {
+  if (mg > 0) {
+    b.gh = Math.min(1, (b.gh || 0) + mg);
+    a.gh = Math.max(a.h * 0.9, (a.gh || 0) - mg * 0.35);
+  } else if (mg < 0) {
+    a.gh = Math.min(1, (a.gh || 0) - mg);
+    b.gh = Math.max(b.h * 0.9, (b.gh || 0) + mg * 0.35);
+  }
+}
 /** 同層經門與開口交換煙和熱煙氣 @param {FireCtx} X @param {number} stk 煙囪效應強度 */
 function tacSmokeFlow(X, stk) {
   const { B, dt, F, N, fp } = X;
@@ -38,13 +48,7 @@ function tacSmokeFlow(X, stk) {
       (opA ? 0.38 : sh ? 0.015 : lc ? 0.11 : 0.22) *
       (fpAB && (a.gh || 0) >= (b.gh || 0) ? 1.85 : fpBA && (b.gh || 0) >= (a.gh || 0) ? 1.85 : 1);
     const mg = ((a.gh || 0) - (b.gh || 0)) * dt * kG;
-    if (mg > 0) {
-      b.gh = Math.min(1, (b.gh || 0) + mg);
-      a.gh = Math.max(a.h * 0.9, (a.gh || 0) - mg * 0.35);
-    } else if (mg < 0) {
-      a.gh = Math.min(1, (a.gh || 0) - mg);
-      b.gh = Math.max(b.h * 0.9, (b.gh || 0) + mg * 0.35);
-    }
+    tacGasFlow(a, b, mg);
   }
 }
 /** 樓梯間與挑空區垂直煙柱與熱柱 @param {FireCtx} X @param {number} stk */

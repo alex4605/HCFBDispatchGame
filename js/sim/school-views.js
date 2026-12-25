@@ -18,16 +18,8 @@ function drawTCView() {
   const CH = Math.round(H * s);
   if (cv.style.height !== CH + 'px') cv.style.height = CH + 'px';
   const W = CW / s;
-  const d = (window.devicePixelRatio || 1) * s;
-  const pw = Math.round(CW * (d / s)),
-    ph = Math.round(CH * (d / s));
-  if (cv.width !== pw || cv.height !== ph) {
-    cv.width = pw;
-    cv.height = ph;
-  }
-  const g = cv.getContext('2d');
+  const g = cvFit(cv, CW, CH, s);
   if (!g) return;
-  g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
   if (TC_TAB === 'depot') drawTCDepotIn(g, W, H, t);
   else drawTCClass(g, W, H, t);

@@ -166,10 +166,13 @@ function rroad(a, b, c, wig, g, name) {
   return cells;
 }
 function routeAStar(a, b, c, g) {
-  const cost = (x, y, k) => {
+  // 一次搜尋途中地圖不變，每格的成本只算一次（NaN＝還沒算）
+  const memo = new Float64Array(N * N).fill(NaN),
+    fac = facilityCells();
+  const costOf = (x, y, k) => {
     const r = RD[k],
       t = TR[k];
-    if (t === 4 || inFacility(x, y) || held(x, y)) return INF;
+    if (t === 4 || fac.has(k) || held(x, y)) return INF;
     if (t === 1 && !HG[k]) {
       if (r) return 0.4;
       if (c < 2) return INF;
@@ -198,6 +201,7 @@ function routeAStar(a, b, c, g) {
       (inCity(x, y) ? 0.6 : 0)
     );
   };
+  const cost = (x, y, k) => (Number.isNaN(memo[k]) ? (memo[k] = costOf(x, y, k)) : memo[k]);
   const ax = a[0],
     ay = a[1],
     dx = b[0] - ax,

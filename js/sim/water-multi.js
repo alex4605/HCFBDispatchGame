@@ -145,8 +145,6 @@ function wspStepExtra(inc, dt) {
   }
 }
 
-/** 從水源一路接到火場的供水鏈（第一條）；接不到回傳 null @param {Incident} inc */
-const wmpChain = (inc) => wmpWalk(inc).c;
 /** 一段供水線裡最長的一節；消防栓自己的壓力只送得了一小段 @param {WaterMapLine[]} ls */
 const wmpSeg = (ls) => Math.max(10, ...ls.map((l) => wmpLen(l) * (l.from.t === 'hyd' ? 2.2 : 1)));
 /**

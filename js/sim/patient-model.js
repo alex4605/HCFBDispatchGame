@@ -242,9 +242,3 @@ function ptmMeasure(inc, v0) {
   const p = ptmOf(inc);
   return p && v0.hr ? ptmVitals(p, v0) : v0;
 }
-
-/** 正在快速惡化、缺人處置的危急病人：建議借車 @param {any} inc */
-function ptmUrgent(inc) {
-  const p = inc.pm && inc.pm.pt;
-  return !!p && !inc.pm.ohca && (inc.ph || 0) >= 1 && ptmLow(p) < 0.45 && ptmLeft(p) < 240;
-}

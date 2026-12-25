@@ -122,7 +122,7 @@ const more = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '187. 快速戰術的 RTF、CIT、車禍救助：情境條件正確、同種子同一場、能打到結案並各自記成績',
+  '196. 快速戰術的 RTF、CIT、車禍救助：情境條件正確、同種子同一場、能打到結案並各自記成績',
   Object.values(more).every((v) => v === true),
   more,
 );
