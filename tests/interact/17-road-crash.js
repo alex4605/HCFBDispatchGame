@@ -137,18 +137,27 @@ const roadCheck44 = (() => {
     const qOne = rd.qL, mOne = tacRdApproachM(fake);
     const jamOk = qFull > qOne && mFull < mOne && mFull < 1 && inc.rdq > 0 && inc.rdq <= 1;
     inc.pol = pol0;
-    // 逐步開放：先開非作業車道；作業車道要等拖吊
+    // 逐步開放：先開非作業車道；有事故車的車道要等移走
     tacRoadTpl(B, 'full', 1);
-    const o1 = tacRoadOpenLane(inc, B), o2 = tacRoadOpenLane(inc, B), o3 = tacRoadOpenLane(inc, B);
-    const openOk = /開放第/.test(o1) && /開放第/.test(o2) && /拖吊/.test(o3) && rd.cl.filter((l) => l >= 0).join() === '0';
-    // 拖吊
+    const idle = () => { for (const q of B.sq) if (tacIn(q)) { q.task = 'exit'; q.f = -1; } };
+    idle();
+    const open = () => { const r = tacRoadOpenLane(inc, B); for (let t = 0; t < 20 && rd.op; t++) tacRdTowStep(inc, B); return r; };
+    const wk0 = rd.wk.slice(), o1 = open(), n1 = rd.cl.filter((l) => l >= 0).length, o3 = open();
+    const openOk = /^開放內側車道/.test(o1) && n1 === rd.ln - 1 && /不能開放：還有 \\d+ 台事故車/.test(o3) && rd.cl.filter((l) => l >= 0).length === n1;
+    // 拖吊：人都救出、火滅了，排好順序才會移走
     rd.tow = 0;
+    for (const c of B.cells) if (c) { c.pin = c.vic = c.hid = c.h = c.emb = 0; c.vhz = undefined; }
+    if (B.leak) B.leak.on = 0;
     tacRoadTow(inc, B);
     const towT0 = rd.towT;
+    tacRdWx(B).forEach((w, i) => tacRrPick(inc, B, i));
     for (let t = 0; t < 2000 && rd.tow !== 3; t++) tacRdTowStep(inc, B);
-    const o4 = tacRoadOpenLane(inc, B);
-    const towOk = towT0 > 0 && rd.tow === 3 && /開放第/.test(o4) && !rd.cl.some((l) => l >= 0);
-    // 高公局防撞緩衝車：到場後換下屏障車，防護不降
+    for (let t = 0; t < 30; t++) tacRdTowStep(inc, B);
+    const o4 = open();
+    for (let t = 0; t < 4 && rd.cl.some((l) => l >= 0); t++) open();
+    const towOk = towT0 > 0 && rd.tow === 3 && /^開放/.test(o4) && !rd.cl.some((l) => l >= 0);
+    // 高公局防撞緩衝車：到場後換下屏障車，防護不降（事故車放回原位）
+    rd.wx = undefined; rd.tow = 0; rd.wk = wk0;
     tacRoadTpl(B, 'two', 1); rd.clMan = 0;
     tacRoadReset(B); rd.tma = 1; rd.tmaT = 9999; tacRoadAuto(inc, B);
     for (const q of B.sq) q.tmv = 0; // 剛到場的車都已停妥（移動中的車不算屏障）
@@ -170,7 +179,7 @@ const roadCheck44 = (() => {
     syncMult = sm;
     const syncOk = tLow > tHigh && pHwy >= 50 && pCity <= 45 && SYNC_LV_AG.hwp && SYNC_LV_AG.fwb && /國道警察/.test(syncHTML()) && /高公局/.test(syncHTML());
     const ok = statOk && fwbOk && laneOk && extrOk && jamOk && openOk && towOk && tmaOk && syncOk;
-    return { ok, statOk, fwbOk, laneOk, hydN, elecN, extrOk, mH, mC, zero, mFar, mNear, jamOk, qFull, qOne, mFull, mOne, openOk, o1, o2, o3, towOk, tmaOk, syncOk, tLow, tHigh, pHwy, pCity };
+    return { ok, statOk, fwbOk, laneOk, hydN, elecN, extrOk, mH, mC, zero, mFar, mNear, jamOk, qFull, qOne, mFull, mOne, openOk, o1, o3, o4, towOk, tmaOk, syncOk, tLow, tHigh, pHwy, pCity };
   })()`);
 })();
 check(

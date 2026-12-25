@@ -101,7 +101,7 @@ const tweak48 = (() => {
     // 第三關：幫浦 3 組、救助 2 組
     const L3 = TRAIN_LV[2].units;
     o.p3 = L3.filter((c) => c === '11').length; o.r3 = L3.filter((c) => c === '71').length;
-    o.ok = o.cl2 === '-1,0,1' && /第 2 車道/.test(o.m2) && o.again === '' && o.cl3 === '-1,0,1,2' && o.full === 'full' && /全線/.test(o.m3) &&
+    o.ok = o.cl2 === '-1,0,1' && /中線車道/.test(o.m2) && o.again === '' && o.cl3 === '-1,0,1,2' && o.full === 'full' && /全線/.test(o.m3) &&
       o.contra === '' && hn > 0 && hw === hn && yw === 0 && o.ff === 4 && o.ffOff === 1 && o.ffGuideOff === 1 && o.p3 >= 3 && o.r3 >= 2;
     return o;
   })()`);

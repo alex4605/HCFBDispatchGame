@@ -4,9 +4,9 @@
 
 /**
  * 精選情境。k 案類；nm 案名；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
- * pol 開場就請警方到場；tip 選單下方的處置順序
+ * pol 開場就請警方到場；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] }>}
  */
 const QUICK = {
   apt: {
@@ -47,10 +47,22 @@ const QUICK = {
     n: '車禍救助',
     d: '市區道路發生碰撞，有人被車體夾住。先把現場弄安全，再穩定車體、破壞車門，把人平安帶出來。',
     li: ['交通事故', '脫困救助'],
-    tip: '交通管制與防護水線、穩定車體，頸椎保護後破壞脫困，最後送醫',
+    tip: '交通管制與防護水線、穩定車體，頸椎保護後破壞脫困，送醫後排拖車順序、開放車道',
     k: 'rtc',
     nm: '車禍受困',
     dlg: (f, r) => quickDlg('rtc', [0, 1], r),
+  },
+  hwy: {
+    n: '國道連環車禍',
+    d: '國道上好幾台車追撞，有人受困，後方車流不斷。救人的同時要擋住上游來車，再排好拖車順序，把車道一條一條還給用路人。',
+    li: ['國道事故', '交通恢復'],
+    tip: '屏障車與預警、檢傷與破壞脫困、後送；最後確認路肩、移走事故車、開放車道',
+    k: 'pileup',
+    nm: '國道連環車禍',
+    pol: 1,
+    where: (x, y) => zoneOf(x, y) === 'hiway',
+    tv: (r) => ({ nv: [4, 4 + Math.round(r(1))] }),
+    dlg: () => ['國道上好幾台車連環追撞，後面的車還一直過來', '有人卡在車裡出不來'],
   },
 };
 /** 沿用該案類既有的報案內容，只挑適合這個情境的 @param {string} k @param {number[]} L @param {(i: number) => number} r */
@@ -73,7 +85,7 @@ const quickHome = (x, y) => inCity(x, y) && zoneOf(x, y) === 'city';
 function quickSpawn(Q, where) {
   const r = (i) => hsh(S.seed % 99991, 700 + i),
     tv = Q.tv && Q.tv(r),
-    sc = Q.dlg(tv ? '一二三四五六七八九十'[tv.ofF] : '', r);
+    sc = Q.dlg(tv && tv.ofF ? '一二三四五六七八九十'[tv.ofF] : '', r);
   for (let i = 0; i < 40; i++) {
     const inc = spawn({ k: Q.k, where, ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} } });
     if (!inc) continue;
@@ -108,7 +120,7 @@ function quickStart(id, seed) {
   S.t = 195; // 晚上七點
   S.spawn = S.dspawn = 1e9; // 沒有其他案件
   guideStop();
-  const inc = quickSpawn(Q, quickHome);
+  const inc = quickSpawn(Q, Q.where || quickHome);
   Object.assign(QT, { id, inc: inc ? inc.id : 0, seed: S.seed, note: '', arm: 0 });
   if (!inc) {
     QT.note = '這一場沒有建立成功，請再試一次。';

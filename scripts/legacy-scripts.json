@@ -316,6 +316,8 @@
   "js/tac/tac-surroundings-road.js",
   "js/tac/tac-road.js",
   "js/tac/tac-road-ops.js",
+  "js/tac/tac-road-rec.js",
+  "js/tac/tac-road-rec-ui.js",
   "js/tac/tac-road-haz.js",
   "js/tac/tac-road-draw.js",
   "js/tac/tac-road-civ.js",

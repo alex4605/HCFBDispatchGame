@@ -1457,6 +1457,8 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 親自做過幾個決策（決策卡、拖車順序） */
+  decN?: number;
   /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */
   dl?: Array<{ id: number; live: number; f: number; c: number; lu: any; src: any; ent: any; cs: string; t: number; rq?: any }>;
   /** 道路車流：up 上游方向、blk 有屏障、ok 警方交管、w/wo 已示警；rd 車禍道路模型 */
@@ -1533,6 +1535,54 @@ interface TacRoad {
   /** 車輛危害已抽、危害亂數序列 */
   hzI?: number;
   hsd?: number;
+  /** 移走事故車與恢復車道（js/tac/tac-road-rec.js）：每台事故車、大型拖吊車倒數、作業區被擦撞的停工秒數與次數 */
+  wx?: TacRdWreck[];
+  bigT?: number;
+  towX?: number;
+  towH?: number;
+  /** 路肩：0 未確認、1 確認中、2 可使用、3 清理中；shT 暫時供車輛通行 */
+  sh?: { st: number; t: number };
+  shT?: number;
+  /** 各車道清掃剩餘秒數、正在開放的車道、大型拖吊車暫時多封的車道 */
+  sw?: Record<string, number>;
+  op?: { l: number; t: number } | null;
+  big?: number;
+  pinO?: number;
+  /** 交通恢復：1 進行中、2 結束；起訖時間、封閉車道秒數、基準與開始時封閉幾道、防護不足秒數、交給警方（2 為中途）、玩家自己排、閒置秒數 */
+  rec?: number;
+  recT?: number;
+  recE?: number;
+  loss?: number;
+  par?: number;
+  par0?: number;
+  bad?: number;
+  hand?: number;
+  sopX?: number;
+  mine?: number;
+  idle?: number;
+  /** 只是在等拖吊：時間走快一點 */
+  fast?: number;
+  qM?: number;
+}
+/** 一台事故車（車頭與車斗算一台）：cs 節點、l 車道、hv 大型；st 0 原地／1 移走中／2 在路肩／3 已拖離；q 順序；mk 已標繪 */
+interface TacRdWreck {
+  cs: number[];
+  l: number;
+  hv: number;
+  st: number;
+  q: number;
+  mk: number;
+  mT?: number;
+  /** 中心、半長、下游端、上游端（m），移到路肩後的中心 */
+  x: number;
+  h: number;
+  a: number;
+  b: number;
+  sx?: number;
+  how?: 'shd' | 'tow';
+  do?: 'shd' | 'tow';
+  w?: number;
+  W?: number;
 }
 /** 車禍：事故車危害（翻覆、電動車、受損電池與熱失控、未爆氣囊） */
 interface TacVehHz {
@@ -1562,6 +1612,8 @@ interface TacticalUIState {
   mPane?: string;
   /** 車禍道路配置模式、道路視圖（縮放與平移）、道路視圖按鈕區 */
   road?: boolean; rv?: any; rdHits?: any[];
+  /** 道路配置圖上方按鈕的下緣（窄螢幕會換行） */
+  rdBt?: number;
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
   mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */

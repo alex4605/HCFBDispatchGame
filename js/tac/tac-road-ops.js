@@ -1,6 +1,6 @@
 // 車禍救助：工具策略、塞車與外部單位：
 // 破壞器材策略（全油壓／全電池／電池先行）與停車、塞車與逐步開放車道、拖吊車、
-// 國道的高公局防撞緩衝車（TMA）與資訊可變標誌。都掛在道路模型 B.traf.rd 上，亂數只用道路模型自己的 tacRdRng。
+// 國道的高公局防撞緩衝車（TMA）與資訊可變標誌。移走事故車與開放車道在 tac-road-rec.js。都掛在道路模型 B.traf.rd 上，亂數只用道路模型自己的 tacRdRng。
 'use strict';
 
 /** 破壞器材策略 */
@@ -12,8 +12,6 @@ const TAC_RD_BAT = 240,
 const TAC_RD_HOSE = 15;
 /** 防撞緩衝車的防護係數 */
 const TAC_RD_PTMA = 0.97;
-/** 拖吊一輛事故車要多久（秒） */
-const TAC_RD_TOWW = 40;
 
 /** 國道案件（國道警察與高公局負責） @param {Incident} inc */
 const incHwy = (inc) => !!(inc && KIND[inc.k] && KIND[inc.k].z === 'hiway');
@@ -86,7 +84,7 @@ function tacRoadTool(inc, B, t) {
 function tacRdHydSync(inc, B) {
   const rd = B.traf.rd,
     h = tacRdHydNeed(inc, B) ? 1 : 0;
-  if (h === rd.hyd) return;
+  if (h === rd.hyd || rd.rec) return;
   rd.hyd = h;
   if (!rd.clMan) tacRoadTpl(B, rd.tpl, 1);
 }
@@ -120,21 +118,24 @@ function tacRdLeaveM(u) {
   return 1;
 }
 /**
- * 每秒更新上游排隊（輛）與長度（m）：車流需求依時段，容量看還開著幾個車道；全線封閉時只有警方引導下交流道能消化。
+ * 每秒更新上游排隊（輛）與長度（m）：車流需求依時段與警方改道，容量看還開著幾個車道。
  * @param {Incident} inc @param {TacticalState} B
  */
 function tacRdQueue(inc, B) {
   const rd = B.traf.rd;
   if (rd.qv === undefined) rd.qv = tacRdQ0(inc, rd);
   const city = rd.k === 'city' ? 0.6 : 1,
-    dem = rd.ln * 0.45 * tacRdFlow() * city,
+    pol = inc.pol === POL_ST.here,
     own = rd.cl.filter((l) => l >= 0 && l < rd.ln).length,
-    open = rd.tpl === 'contra' ? 0.7 : Math.max(0, rd.ln - own);
-  let cap = open * 0.5 * city * (own ? 0.85 : 1);
-  if (!open && inc.pol === POL_ST.here) cap = dem * 0.6; // 警方在上游引導下交流道／改道
+    // 封越多、放行越少：開放車道＋借用的對向車道＋國道路肩暫時通行
+    open = Math.max(0, rd.ln - own) + (rd.tpl === 'contra' ? 0.7 : 0) + (rd.shT ? 0.6 : 0),
+    // 警方在上游引導改道，來車變少；完全不通時再多分流一些到替代道路
+    dem = rd.ln * 0.45 * tacRdFlow() * city * (pol ? (open ? 0.7 : 0.55) : 1),
+    cap = open * 0.5 * city * (own ? 0.85 : 1);
   rd.qv = Math.max(0, Math.min(900, rd.qv + dem - cap));
-  if (open >= rd.ln && rd.qv > 0) rd.qv = Math.max(0, rd.qv - rd.ln * 0.4); // 全開後慢慢消化
+  if (!own && rd.qv > 0) rd.qv = Math.max(0, rd.qv - rd.ln * 0.4); // 全開後慢慢消化
   rd.qL = Math.round((rd.qv * 7.5) / rd.ln);
+  rd.qM = Math.max(rd.qM || 0, rd.qL);
   // 戰略地圖的事故回堵跟著變長（js 端寫在案件上，traffic.ts 讀取）
   inc.rdq = Math.min(1, rd.qL / 1500);
   const lim = rd.k === 'city' ? 300 : 800;
@@ -160,35 +161,14 @@ function tacRdApproachM(u) {
   const inc = findInc(u.inc),
     rd = inc && inc.tac && inc.tac.traf && inc.tac.traf.rd;
   if (!rd || !rd.qL) return 1;
-  let m = rd.shd ? 1 / (1 + rd.qL / 1500) : 1 / (1 + rd.qL / 400);
-  if (tacRdAllClosed(rd) && !rd.shd) m *= 0.7;
+  // 路肩停了事故車或開給民車通行，就不能沿路肩前進
+  const shd = rd.shd && !rd.shT && !(rd.wx || []).some((w) => w.st === 2);
+  let m = shd ? 1 / (1 + rd.qL / 1500) : 1 / (1 + rd.qL / 400);
+  if (tacRdAllClosed(rd) && !shd) m *= 0.7;
   if (inc.pol === POL_ST.here) m = Math.min(1, m * 1.3);
-  return Math.max(rd.shd ? 0.6 : 0.35, m);
+  return Math.max(shd ? 0.6 : 0.35, m);
 }
 
-/**
- * 逐步開放：先開放離作業車道最遠的封閉車道（或路肩）；作業車道要等拖吊完成
- * @param {Incident} inc @param {TacticalState} B
- * @returns {string} 結果
- */
-function tacRoadOpenLane(inc, B) {
-  const rd = B.traf.rd,
-    cand = rd.cl.filter((l) => l >= 0 && !rd.wk.includes(l));
-  let l = null;
-  if (cand.length) {
-    const d = (x) => Math.min(...rd.wk.map((w) => Math.abs(w - x)));
-    l = cand.sort((a, b) => d(b) - d(a))[0];
-  } else if (rd.tow === 3) l = rd.cl.filter((x) => x >= 0).pop();
-  else return rd.cl.some((x) => x >= 0) ? '事故車還在作業車道上，要等拖吊車移走' : '已經全部開放';
-  if (l === null || l === undefined) return '已經全部開放';
-  rd.cl = rd.cl.filter((x) => x !== l);
-  if (rd.tow === 3 && !rd.cl.some((x) => x >= 0)) rd.cl = [];
-  rd.clMan = 1;
-  rd.tpl = '';
-  const pin = B.cells.some((c) => c && c.pin > 0);
-  if (pin) radio(inc, '安全官', '受困者還沒救出就開放車道，旁邊作業的人員暴露變高，請注意上游來車。');
-  return '開放第 ' + (l + 1) + ' 車道' + (pin ? '（還有受困者，作業人員風險上升）' : '');
-}
 /**
  * 玩家把車停到還開著的本向車道：封閉範圍自動延伸到那條車道（與作業車道之間的車道一起封，保持連續）。
  * 借用對向車道的範本不自動改。回傳新封閉的車道（1 起算）說明，沒有變動回傳空字串
@@ -202,17 +182,17 @@ function tacRdCloseTo(B, l) {
     hi = Math.max(...own),
     add = [];
   for (let x = lo; x <= hi; x++) if (!rd.cl.includes(x)) add.push(x);
-  rd.cl = Array.from(new Set(rd.cl.concat(add, rd.shd ? [-1] : []))).sort((a, b) => a - b);
+  rd.cl = Array.from(new Set(rd.cl.concat(add, rd.shd && !rd.shT ? [-1] : []))).sort((a, b) => a - b);
   rd.clMan = 1;
   rd.tpl = rd.cl.filter((x) => x >= 0).length >= rd.ln ? 'full' : '';
-  return '自動封閉第 ' + add.map((x) => x + 1).join('、') + ' 車道' + (rd.tpl === 'full' ? '（本向全線封閉）' : '');
+  return '自動封閉' + add.map((x) => tacRdLaneN(rd, x)).join('、') + (rd.tpl === 'full' ? '（本向全線封閉）' : '');
 }
 /** 與作業車道相鄰、還開著的本向車道數（越多越危險） @param {TacRoad} rd */
 function tacRdAdjOpen(rd) {
   const s = new Set();
   for (const w of rd.wk)
     for (const l of [w - 1, w + 1]) if (l >= 0 && l < rd.ln && !tacRdClosed(rd, l) && !rd.wk.includes(l)) s.add(l);
-  return s.size;
+  return s.size + (rd.shT && rd.wk.includes(0) ? 1 : 0);
 }
 
 // ===== 拖吊車 =====
@@ -222,46 +202,22 @@ function tacRoadTow(inc, B, auto) {
   if (rd.tow) return '拖吊車已經請了';
   rd.tow = 1;
   const hw = incHwy(inc);
-  rd.towT = Math.round((hw ? 120 + 80 * tacRdRng(rd) : 90 + 60 * tacRdRng(rd)) * syncMult(hw ? 'fwb' : 'pol'));
+  rd.towT = Math.round((hw ? 70 + 40 * tacRdRng(rd) : 55 + 35 * tacRdRng(rd)) * syncMult(hw ? 'fwb' : 'pol'));
+  // 大型車要另外派大型拖吊車，較晚到
+  if (tacRdWx(B).some((w) => w.hv && w.st < 2)) rd.bigT = Math.round(rd.towT + 15 + 20 * tacRdRng(rd));
   radio(
     inc,
     CC_CALLSIGN,
-    (auto ? '受困者都已救出，' : '') +
-      '安民通報，已請' +
+    '安民通報，已請' +
       (hw ? '高公局通知簽約拖吊業者' : '警方通知拖吊業者') +
       '，預估 ' +
       rd.towT +
-      ' 秒到場。',
+      ' 秒到場' +
+      (rd.bigT > 0 ? '，大型拖吊車約 ' + rd.bigT + ' 秒' : '') +
+      '。',
   );
   return '';
 }
-/** 事故車數量（同一輛車的車頭、車斗算一輛） @param {TacticalState} B */
-function tacRdWrecks(B) {
-  const ids = new Set();
-  for (const w of tacRdWv(B)) {
-    const n = B.L.N[w.c];
-    ids.add(n.vid || n);
-  }
-  return ids.size;
-}
-/** 每秒：拖吊進度 @param {Incident} inc @param {TacticalState} B */
-function tacRdTowStep(inc, B) {
-  const rd = B.traf.rd;
-  const pin = B.cells.some((c) => c && c.pin > 0);
-  if (pin) rd.pin0 = 1;
-  // 現場指揮在全部救出約 10 秒後自動請拖吊（玩家也可以先按）
-  if (!rd.tow && rd.pin0 && !pin && (rd.freeT = (rd.freeT || 0) + 1) > 10) tacRoadTow(inc, B, 1);
-  if (rd.tow === 1 && --rd.towT <= 0) {
-    rd.tow = 2;
-    rd.towW = TAC_RD_TOWW * tacRdWrecks(B);
-    radio(inc, '拖吊', '拖吊車到場，開始移除事故車（' + tacRdWrecks(B) + ' 輛）。');
-  } else if (rd.tow === 2 && --rd.towW <= 0) {
-    rd.tow = 3;
-    radio(inc, '拖吊', '事故車都已拖離，作業車道可以清掃後開放。');
-    syncOp(incHwy(inc) ? 'fwb' : 'pol');
-  }
-}
-
 // ===== 高公局：防撞緩衝車（TMA）與資訊可變標誌 =====
 /** 國道案件開戰術時通報高公局：交控中心先亮資訊可變標誌，再派防撞緩衝車 @param {Incident} inc @param {TacticalState} B */
 function tacRdFwbInit(inc, B) {
@@ -282,7 +238,7 @@ function tacRdFwbStep(inc, B) {
   if (rd.tma === 1 && --rd.tmaT <= 0) {
     rd.tma = 2;
     const blk = rd.risk && rd.risk.blk != null ? findUnit(rd.risk.blk) : null;
-    rd.tmaP = { x: rd.Z + 25, ln: rd.wk[0], a: 0 };
+    rd.tmaP = { x: rd.Z + 25, ln: rd.wk[0] ?? 0, a: 0 };
     radio(
       inc,
       '高公局',
@@ -291,6 +247,10 @@ function tacRdFwbStep(inc, B) {
     if (blk && rd.pos[blk.id] && !rd.pos[blk.id].man) delete rd.pos[blk.id]; // 交回自動配置
     syncOp('fwb');
   }
+  if (rd.tma !== 2 || !rd.tmaP || rd.tmaP.man) return;
+  // 作業車道換了就跟著移；車道都清空就撤離
+  if (!rd.wk.length) rd.tma = 3;
+  else if (!rd.wk.includes(rd.tmaP.ln)) rd.tmaP.ln = rd.wk[0];
 }
 
 /** 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {TacticalState} B */

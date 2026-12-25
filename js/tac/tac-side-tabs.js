@@ -95,6 +95,7 @@ function tacSideHead(inc, B, nf, noAcc) {
     '</div>';
   h += tacCloseHTML(inc, B);
   h += tacDecHTML(B);
+  if (tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += trainGoalsHTML(inc);
   h += tacStratHTML(inc, B);
   h += tacFinishHTML(inc, B);
@@ -125,6 +126,7 @@ function tacTabOverview(inc, B, nf, hs) {
       : '<div class="sub" style="color:var(--fg3)">未開設指揮站，沒有幕僚提供建議。</div>');
   // 受困者（被夾、被壓）與水域／高危態勢：放在最前面
   h += tacRescHTML(B) + tacEmsMateHTML(B);
+  if (!tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += tacScSideHTML(inc, B);
   h += tacChemHTML(inc, B, nf);
   h += tacStructHTML(inc, B, nf);

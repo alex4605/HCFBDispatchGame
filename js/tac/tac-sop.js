@@ -483,6 +483,10 @@ function tacCloseItems(inc, B) {
         tx: evac ? '待後送 ' + evac + ' 名' : left ? (B.tx ? '已後送 ' + B.tx + ' 名' : '尚無人後送') : '後送完成',
       });
     if (!tacScReadyDone(B)) items.push({ ok: false, tx: '情境作業中' });
+    if (B.traf && B.traf.rd && B.traf.rd.rec === 1) {
+      const n = B.traf.rd.cl.filter((l) => l >= 0).length;
+      items.push({ ok: !n, tx: n ? '待開放 ' + n + ' 車道' : '車道全開' });
+    }
   }
   if (tacSecKnownN(inc) > 1) {
     const openOther = tacSecKnownBs(inc).filter((s) => s !== B && !s.done).length;

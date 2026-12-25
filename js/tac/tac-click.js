@@ -155,6 +155,9 @@ const TAC_VIEW_CLICK = {
 
 /** 現場指揮：站台、職務、SOP、增援與外部單位；B 為目前的戰術面板 @type {Record<string, (v: any, inc: any, B: any) => any>} */
 const TAC_OPS_CLICK = {
+  rr(v, inc, B) {
+    msg = tacRrDo(inc, B, v);
+  },
   tamb(v, inc, B) {
     tacAmbReq(inc, B);
   },

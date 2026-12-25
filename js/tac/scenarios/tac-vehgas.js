@@ -427,7 +427,8 @@ function tacVehGasInit(inc, B, T, put, seed) {
       x.h = 0.5 + R() * 0.15;
       x.s = 0.7;
       cel(0, cg.c).deep = 1;
-      B.traf = { up: R() < 0.5 ? B.arr : { e: 'w', w: 'e' }[B.arr] || 'w' };
+      R(); // 以前用來抽車流方向；現在固定（TAC_RD_UP），照舊抽一次
+      B.traf = { up: TAC_RD_UP };
       B.sc.cargo = /紙箱/.test(t) ? '紙箱' : pk(['紙箱', '塑膠原料', '輪胎']);
       if (B.sc.cargo !== '紙箱') cel(0, cg.c).fk = 1.4;
       B.sc.brief =

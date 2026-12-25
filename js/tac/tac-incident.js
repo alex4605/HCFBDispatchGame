@@ -151,7 +151,8 @@ function tacIncidentStep(inc, dt, first, flow) {
     !hMedQ &&
     !tacLeakOn(B) &&
     !tacVapLeft(B) &&
-    tacScReadyDone(B);
+    tacScReadyDone(B) &&
+    !(B.traf && B.traf.rd && B.traf.rd.rec === 1);
   const trWait =
     inc.train && !inc.tacS && TRAIN_LV[inc.train - 1] && !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, B));
   if (
@@ -164,7 +165,8 @@ function tacIncidentStep(inc, dt, first, flow) {
     !(tacCbOn(B) && B.sq.some((q) => q.cont && q.task !== 'station')) &&
     !tacLeakOn(B) &&
     !tacVapLeft(B) &&
-    tacScReadyDone(B)
+    tacScReadyDone(B) &&
+    !tacRecWait(inc, B)
   ) {
     B.doneT += dt;
     if (B.doneT >= 3 && !B.done) {
