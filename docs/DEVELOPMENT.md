@@ -104,7 +104,8 @@ git push origin v1.1.0
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
-- **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。系統設定「減少動態效果」時只留靜止的地圖。
+- **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
+- **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/style.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **詢問民眾**：`js/tac/tac-ask-people.js` 決定現場有誰可以問（屋主 `owner`、管理員 `guard`、鄰居或樓下住戶 `near`、目擊者 `wit`；誰在場用雜湊，不耗用 `rng()`）、派誰去、問多久；五題的問法與回答在 `tac-ops-ask.js`，特殊案類的說法在 `scenarios/tac-civ-kind.js` 與各場景的 `civ`。起火點、瓦斯、受困者標示等情報都要派人問過（或小組自己看到）才寫進 `B`；AI 指揮的現場仍由 `tacAskAuto` 自動問。
 - **快速戰術**：`js/ui/quick-tac.js` 的 `QUICK` 一筆就是一個情境（案類、派遣級別、建物條件 `tv`、報案內容 `dlg`），標記 `S.side = 'quick'`。`S.side` 有值的局一律不存檔、不記成就與統計；新增會寫進 localStorage 的功能時要一併判斷。
 - **切換案件的鏡頭**：`js/render/map-fly.js` 先拉遠、移過去、再拉近。途中底圖與天色只貼一張全市小圖（`mapFlySheet`），同時分幀畫好目的地的近景（`mapFlyAhead`），落地直接換上。改這裡之後要實際量每幀耗時：拉遠時若照平常畫天色層，反而比原本更慢。
@@ -124,7 +125,7 @@ git push origin v1.1.0
 - **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
 - **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.1＝1:1、0.3＝1:3、1＝1:10）。擺放站點、拉水線、畫動線這類「想的時候」自動降到 1:1，放手後再換回去；要新增一種「正在擺放」的狀態就在 `tacPaceSlow` 加一條判斷，不要各自改 `TAC.spd`。
-- **遠水圖**：`js/sim/water-map.js` 是資料與規則（車、水帶、護橋三種積木，`wmp*` 前綴），`js/ui/water-map*.js` 只負責畫與點。地形從案件當下的真實現場切出來，不做固定題型；水帶跨車道要鋪護橋（11 車 1 組、61 車 2 組，一組護一個車道），硬管／移動式幫浦可在河川取水，但返隊要洗消水箱、對車況不利。這裡一律不呼叫 `rng()`（用 `wspRnd`／`wspNext`）。
+- **水源部署圖**：`js/sim/water-map.js` 是資料與規則（車、水帶、護橋三種積木，`wmp*` 前綴），`js/ui/water-map*.js` 只負責畫與點。圖上每一條接得通的線就是一條供水鏈（`wsp.chains`，數量不限，`js/sim/water-multi.js`），匯進同一台車的線共用後半段；沒動到的線執行時不會斷水。沒有人配置過時，圖上顯示的是自動接好的線（`wmpMirror`，只是照抄，不影響車輛通行）。地形從案件當下的真實現場切出來，不做固定題型；水帶跨車道要鋪護橋（11 車 1 組、61 車 2 組，一組護一個車道），硬管／移動式幫浦可在河川取水，但返隊要洗消水箱、對車況不利。這裡一律不呼叫 `rng()`（用 `wspRnd`／`wspNext`）。
 - **借調與人情債**：跨縣市借車走 `js/sim/mutual*.js` 與 `js/sim/borrow.js`，後果只有「空、累、欠」三種（某區空了、某些人累了、欠某縣市一次），不扣錢。帳記在 `js/sim/mutual-ledger.js`。
 - **會變化的病人**：病因表在 `js/sim/patient-cause.js`（病因→身體狀態→生命徵象），模型在 `js/sim/patient-model.js`：`ptmTick` 每幀推進、`ptmMeasure` 產生當下的生命徵象、惡化到心跳停止時接上既有 OHCA 模型。個體差異用 `hsh(id, 53)`，這兩個檔都不呼叫 `rng()`。
 - **歷史性案件的重量**：宣告門檻在 `js/tac/tac-sec-find.js`（`HIST_MIN_VIC`，規模不夠的小案不給宣告）；結案等級由 `js/tac/tac-grade.js` 的 `tacGrade` 計算，罹難比例會壓等級；總指揮調度分（`sc.hist`）不送底分，智慧配置代勞的動線記 `H.routes.auto`，只給穩妥解的分數。

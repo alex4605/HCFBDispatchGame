@@ -7,6 +7,27 @@
 /** 綠、黃、紅 @param {number} lv 0 正常、1 吃緊、2 不足或斷水 */
 const wspCol = (lv) => (lv >= 2 ? 'var(--red)' : lv === 1 ? 'var(--amb)' : 'var(--grn)');
 
+/** 主鏈以外的一條供水鏈 @param {Incident} inc @param {number} i @param {Unit[]} us @param {number} v 送多少水 */
+function wspCardExtra(inc, i, us, v) {
+  const w = wspOf(inc),
+    c = w.chains[i],
+    s = w.src[c.src],
+    lv = s.flt === 'dry' ? 2 : !c.on ? 1 : wspExtraPumps(inc, i) < 1 ? 2 : 0,
+    chip = (t, k) => '<span class="wck"' + (k ? ' style="color:' + k + '"' : '') + '>' + t + '</span>',
+    link = '<span class="wsg" style="background:' + wspCol(lv) + '"></span>',
+    car = (role, u) => link + chip(role + ' ' + (u ? u.cs : '缺'), u ? '' : 'var(--red)');
+  let h = chip('💧 ' + wspSrcName(s) + ' ' + s.m + ' m', wspCol(s.flt ? 2 : 0));
+  if (!c.ids || c.ids.length) h += car('佔水', us[0]);
+  for (let n = 0; n < c.relayN; n++) h += car('中繼', us[n + 1]);
+  const t =
+    s.flt === 'dry'
+      ? '沒有水'
+      : c.on
+        ? '送水 ' + wspLpm(v) + ' L/min'
+        : '佔水中 約 ' + Math.max(0, Math.round(c.hk || 0)) + ' 秒';
+  return h + link + chip(t, wspCol(lv));
+}
+
 /**
  * @param {Incident} inc
  * @param {number} use 目前用水（遊戲流量單位）
@@ -27,15 +48,14 @@ function wspCardHTML(inc, use, cap, tac) {
     est = inc.hooked ? wspSupply(inc) : wspSrcEst(inc, s, Math.max(P, ch.n)),
     lv = down || (s.flt === 'dry' && !inc.hooked) ? 2 : (inc.hooked ? inflow : est) < use ? 1 : s.flt ? 1 : 0;
   // 每段供水線：最長一段的摩擦損失與餘壓（65 mm 雙線或 LDH 單線、目前流量）
-  const c2 = w.chains[1],
-    est0 = Math.max(0, est - (inc.hooked ? wspTwinSupply(inc) : 0)),
+  const extra = w.chains.slice(1),
+    est0 = Math.max(0, est - (inc.hooked && extra.length ? wspExtraSupply(inc) : 0)),
     hs = wspHoses(s.m),
     seg = Math.ceil(hs / Math.max(1, P)),
     qLine = (Math.max(est0, 1) * WS_LPM) / wspHN(ch.hose),
     fl = seg * wspLineLoss(qLine, ch.hose),
     res = WS_PUMP_P - fl,
     segLv = res < WS_RES_P ? 2 : res < WS_RES_P + 2 ? 1 : 0,
-    chip = (t, c) => '<span class="wck"' + (c ? ' style="color:' + c + '"' : '') + '>' + t + '</span>',
     link = (l) => '<span class="wsg" style="background:' + wspCol(l) + '"></span>';
   const flt =
     s.flt === 'dry'
@@ -83,27 +103,11 @@ function wspCardHTML(inc, use, cap, tac) {
     ) +
     '<span class="wsa">→</span>' +
     node('可帶', cap + ' 線' + (w.wye ? '・大轉小' : ''), wspCol(lv));
-  // 第二條供水鏈
-  let row2 = '';
-  if (c2) {
-    const s2 = w.src[c2.src],
-      sp2 = roles.sup2 || [],
-      lv2 = !s2 || s2.flt === 'dry' ? 2 : c2.on ? (wspTwinPumps(inc) < 1 ? 2 : 0) : 1;
-    row2 =
-      chip('💧 ' + (s2 ? wspSrcName(s2) + ' ' + s2.m + ' m' : '—'), wspCol(s2 && s2.flt ? 2 : 0)) +
-      link(lv2) +
-      chip('佔水 ' + (sp2[0] ? sp2[0].cs : '缺'), sp2[0] ? '' : 'var(--red)');
-    for (let i = 0; i < c2.relayN; i++)
-      row2 += link(lv2) + chip('中繼 ' + (sp2[i + 1] ? sp2[i + 1].cs : '缺'), sp2[i + 1] ? '' : 'var(--red)');
-    row2 +=
-      link(lv2) +
-      chip(
-        c2.on
-          ? '送水 ' + wspLpm(wspTwinSupply(inc)) + ' L/min'
-          : '佔水中 約 ' + Math.max(0, Math.round(c2.hk || 0)) + ' 秒',
-        wspCol(lv2),
-      );
-  }
+  // 主鏈以外的供水鏈，一條一列
+  const flows = extra.length ? wspFlows(inc) : [],
+    row2 = extra
+      .map((_, i) => '<div class="wch">' + wspCardExtra(inc, i + 1, roles.sups[i + 1], flows[i + 1]) + '</div>')
+      .join('');
   const mgr = wspMgr(inc),
     mgrTxt =
       mgr === 'off'
@@ -123,7 +127,7 @@ function wspCardHTML(inc, use, cap, tac) {
       left = tp[0] + (inc.dk && inc.dk.on ? inc.dk.v : 0);
     det += '<div class="wal amb">⏱ 進水不夠，水箱約剩 ' + wspMMSS(left / (use - inflow)) + '</div>';
   }
-  det += '<div class="wch">' + row + '</div>' + (row2 ? '<div class="wch">' + row2 + '</div>' : '');
+  det += '<div class="wch">' + row + '</div>' + row2;
   const notes = [
     mgrTxt + (w.auto ? '' : '（已手動調整）'),
     ch.hose !== 'ldh' && ch.n && wspLdhOn(inc) ? '大口徑供水帶鋪設中' : '',
@@ -161,7 +165,7 @@ function wspCardHTML(inc, use, cap, tac) {
   const da = tac ? 'data-twsp' : 'data-wsp',
     btn = [];
   for (const a of wspAlts(inc)) {
-    if (a === s || (c2 && c2.src === a.id)) continue;
+    if (a === s || wspUsed(inc, a)) continue;
     const n = 1 + wspNeedRelay(a, ch.hose);
     btn.push(
       '<button ' +
@@ -184,19 +188,22 @@ function wspCardHTML(inc, use, cap, tac) {
   }
   if (/^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3)
     btn.push('<button ' + da + '="r">加一台中繼</button>');
-  // 進階：第二條鏈、大轉小、自來水公司
-  if (c2) btn.push('<button ' + da + '="x">收回第二條供水鏈</button>');
-  else if (ch.n && inc.hooked) {
+  // 進階：再加開一條鏈、大轉小、自來水公司
+  const last = w.chains.length - 1;
+  if (last && !w.chains[last].ids) btn.push('<button ' + da + '="x">收回' + wspNo(last) + '</button>');
+  if (ch.n && inc.hooked) {
     const s2 = wspTwinPick(inc);
-    btn.push(
-      '<button ' +
-        da +
-        '="d"' +
-        (s2 ? '' : ' disabled title="沒有可用的第二水源，或幫浦車不夠"') +
-        '>加開第二條供水鏈' +
-        (s2 ? '（' + wspSrcName(s2) + ' ' + s2.m + ' m）' : '') +
-        '</button>',
-    );
+    if (s2 || !last)
+      btn.push(
+        '<button ' +
+          da +
+          '="d"' +
+          (s2 ? '' : ' disabled title="沒有其他可用的水源，或幫浦車不夠"') +
+          '>加開' +
+          wspNo(last + 1) +
+          (s2 ? '（' + wspSrcName(s2) + ' ' + s2.m + ' m）' : '') +
+          '</button>',
+      );
   }
   btn.push('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>');
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind))) btn.push('<button ' + da + '="u">請求自來水公司加壓</button>');

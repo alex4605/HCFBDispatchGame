@@ -3,16 +3,19 @@
 'use strict';
 
 /**
- * 精選情境。k 案類；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊），dlg(樓層) 報案內容；lv 派遣到第幾級火警
+ * 精選情境。k 案類；nm 案名；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
+ * pol 開場就請警方到場；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, li: string[], k: string, lv: number, tv: (r: (i: number) => number) => Record<string, any>, dlg: (f: string) => string[] }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] }>}
  */
 const QUICK = {
   apt: {
     n: '一般集合住宅火警',
     d: '晚間七點，五到七層的公寓大樓，其中一戶起火，樓上還有住戶沒下來。第一梯消防車剛到門口，由你指揮。',
     li: ['建物火警', '約 10 分鐘'],
+    tip: '出水壓制、搜索救人、編 RIT，最後排煙與殘火處理',
     k: 'hifire',
+    nm: '集合住宅火警',
     lv: 2,
     tv: (r) => {
       const F = 5 + Math.floor(r(1) * 3);
@@ -21,7 +24,39 @@ const QUICK = {
     },
     dlg: (f) => ['我們公寓' + f + '樓有人家裡起火，窗戶一直冒黑煙', '樓上還有鄰居沒下來，樓梯間都是煙'],
   },
+  rtf: {
+    n: '孤狼攻擊 RTF 聯合救護',
+    d: '有人在建物內隨機攻擊，多人倒地，警方正在壓制。紅色熱區不能進，由你編成 RTF，隨警方進暖區把傷患帶出來。',
+    li: ['警消聯合', '大量傷患'],
+    tip: '先等警方劃出暖區，編成 RTF 隨警進入止血後送；威脅排除後再全面搜救',
+    k: 'lonewolf',
+    nm: '孤狼攻擊',
+    dlg: (f, r) => quickDlg('lonewolf', [1, 3], r),
+  },
+  cit: {
+    n: 'CIT 精神急症處置',
+    d: '公寓住戶情緒失控，家屬束手無策。與警方、衛生局人員一起降低刺激、慢慢談，評估後陪同就醫。',
+    li: ['警消衛協同', '溝通降階'],
+    tip: '先帶開刺激他的家屬、言語降階，情緒穩定後評估，再說服或陪同就醫',
+    k: 'psych',
+    nm: '精神急症',
+    pol: 1,
+    dlg: (f, r) => quickDlg('psych', [0, 1, 3, 6, 7, 8], r),
+  },
+  rtc: {
+    n: '車禍救助',
+    d: '市區道路發生碰撞，有人被車體夾住。先把現場弄安全，再穩定車體、破壞車門，把人平安帶出來。',
+    li: ['交通事故', '脫困救助'],
+    tip: '交通管制與防護水線、穩定車體，頸椎保護後破壞脫困，最後送醫',
+    k: 'rtc',
+    nm: '車禍受困',
+    dlg: (f, r) => quickDlg('rtc', [0, 1], r),
+  },
 };
+/** 沿用該案類既有的報案內容，只挑適合這個情境的 @param {string} k @param {number[]} L @param {(i: number) => number} r */
+function quickDlg(k, L, r) {
+  return KIND[k].dlg[L[Math.floor(r(3) * L.length)]];
+}
 const QUICK_KEY = 'hcfb.quick';
 /** 每個情境的最佳成績與次數 @type {Record<string, { g: string, avg: number, n: number }>} */
 let quickBest = {};
@@ -36,14 +71,20 @@ const QT = { id: '', inc: 0, seed: 0, note: '', arm: 0 };
 const quickHome = (x, y) => inCity(x, y) && zoneOf(x, y) === 'city';
 /** 依情境建立案件並派出編組；找不到適合的地點回傳 null @param {any} Q @param {(x: number, y: number) => boolean} where */
 function quickSpawn(Q, where) {
-  const tv = Q.tv((i) => hsh(S.seed % 99991, 700 + i)),
-    sc = Q.dlg('一二三四五六七八九十'[tv.ofF]);
+  const r = (i) => hsh(S.seed % 99991, 700 + i),
+    tv = Q.tv && Q.tv(r),
+    sc = Q.dlg(tv ? '一二三四五六七八九十'[tv.ofF] : '', r);
   for (let i = 0; i < 40; i++) {
-    const inc = spawn({ k: Q.k, where, ov: { nm: '集合住宅火警', sc, pm: { tv, lvl: 1 } } });
+    const inc = spawn({ k: Q.k, where, ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} } });
     if (!inc) continue;
     // 地點只有小型車到得了時會換成別的案類：不要這一件，重抽
     if (inc.k === Q.k) {
-      sendLv(inc, Q.lv);
+      inc.rlv = 0; // 高危情境的規模固定在一般等級，成績才能互相比較
+      if (Q.lv) sendLv(inc, Q.lv);
+      if (Q.pol) {
+        callPol(inc);
+        inc.polT = Math.min(inc.polT, 10); // 警方與衛生局緊接著到
+      }
       reindex();
       auto(inc);
       reindex();
@@ -81,9 +122,9 @@ function quickStart(id, seed) {
   tacOpen(inc);
   dirty();
 }
-/** 編組移到現場外圍：幫浦車與救助先到，其餘每隔幾秒一輛 @param {Incident} inc */
+/** 編組移到現場外圍：幫浦車、救助與救護先到，其餘每隔幾秒一輛 @param {Incident} inc */
 function quickNear(inc) {
-  const rank = (u) => ['pump', 'resc'].indexOf(TAC_SQ[u.code]) >>> 0;
+  const rank = (u) => (isAmb(u) ? 2 : ['pump', 'resc'].indexOf(TAC_SQ[u.code]) >>> 0);
   const L = onScene(inc)
     .filter((u) => u.st === 'go')
     .sort((a, b) => rank(a) - rank(b));
@@ -150,7 +191,10 @@ document.addEventListener('click', (e) => {
 /** 標題畫面的情境清單 */
 function quickPageHTML() {
   let h =
-    titleBack() + '<h2>快速戰術模式</h2>' + (QT.note ? '<p class="tt-msg" role="status">' + esc(QT.note) + '</p>' : '');
+    titleBack() +
+    '<h2>快速戰術模式</h2>' +
+    (QT.note ? '<p class="tt-msg" role="status">' + esc(QT.note) + '</p>' : '') +
+    '<div class="tt-g">';
   for (const id in QUICK) {
     const Q = QUICK[id],
       o = quickBest[id];
@@ -166,15 +210,17 @@ function quickPageHTML() {
         .concat(o && o.g ? '最佳 ' + esc(o.g) + ' 級 ' + (o.avg | 0) + ' 分' : '還沒打過')
         .map((x) => '<em>' + x + '</em>')
         .join('') +
-      '</small></button>';
+      '</small><i>處置順序：' +
+      Q.tip +
+      '</i></button>';
   }
   return (
     h +
-    '<ul class="tt-q"><li><b>選小組</b>　' +
+    '</div><ul class="tt-q"><li><b>選小組</b>　' +
     (isMob() ? '點下方的小組名牌' : '左鍵點小組，或按數字鍵 1～9') +
     '</li><li><b>下指令</b>　' +
     (isMob() ? '選好後連點兩下目標房間，照建議做' : '右鍵點目標房間，選單第一項是建議做法') +
-    '</li><li><b>先後</b>　出水壓制、搜索救人、編 RIT，最後排煙與殘火處理</li></ul>' +
+    '</li></ul>' +
     '<p class="tt-n">成績只記在這裡，不影響生涯存檔與成就。</p>' +
     titleLoseHTML()
   );

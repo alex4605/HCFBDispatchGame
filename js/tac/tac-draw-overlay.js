@@ -20,22 +20,21 @@ function tacDrawHint(g, B, G, vf) {
         ' 平面' +
         (L.nm ? ' · ' + L.nm : '') +
         (vf < B.bf ? '（地下室：無對外窗）' : vf === B.bf && L.arcade ? '（1F 騎樓店面）' : '');
-  const hintTxt =
-    isMob || TSTG.on
-      ? ''
-      : sq
-        ? TAC.ord
-          ? '【' +
-            sq.cs +
-            '】' +
-            (tacTN(B, TAC.ord) || TAC.ord) +
-            '：' +
-            ((TAC_ORD.find((o) => o[0] === TAC.ord) || [])[3] || '').split('｜')[1] +
-            '（Esc 取消）'
-          : '【' +
-            sq.cs +
-            (TAC.touch ? '】點兩下房間下預設行動；或選下方指令再點目標' : '】左鍵選取／看房況 · 右鍵點房間或道路下指示')
-        : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
+  const hintTxt = isMob
+    ? ''
+    : sq
+      ? TAC.ord
+        ? '【' +
+          sq.cs +
+          '】' +
+          (tacTN(B, TAC.ord) || TAC.ord) +
+          '：' +
+          ((TAC_ORD.find((o) => o[0] === TAC.ord) || [])[3] || '').split('｜')[1] +
+          '（Esc 取消）'
+        : '【' +
+          sq.cs +
+          (TAC.touch ? '】點兩下房間下預設行動；或選下方指令再點目標' : '】左鍵選取／看房況 · 右鍵點房間或道路下指示')
+      : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
   const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
   tacTxtFit(g, hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
 }
