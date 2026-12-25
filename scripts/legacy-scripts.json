@@ -68,6 +68,7 @@
   "js/sim/boat-tow.js",
   "js/sim/water-plan.js",
   "js/sim/water-plan-manage.js",
+  "js/sim/water-wye.js",
   "js/sim/water-hydrant.js",
   "js/sim/water-map.js",
   "js/sim/water-ramp.js",

@@ -109,7 +109,7 @@ function wspCardHTML(inc, use, cap, tac) {
       roles.atk.map((u) => u.cs).join('、'),
     ) +
     '<span class="wsa">→</span>' +
-    node('可帶', cap + ' 線' + (w.wye ? '・大轉小' : ''), wspCol(lv));
+    node('可帶', cap + ' 線', wspCol(lv));
   // 主鏈以外的供水鏈，一條一列
   const flows = extra.length ? wspFlows(inc) : [],
     row2 = extra
@@ -207,7 +207,7 @@ function wspCardHTML(inc, use, cap, tac) {
   const boost = wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) > wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1;
   if (!(inMap && ch.ids) && /^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3 && boost)
     add('<button ' + da + '="r">加一台中繼</button>', short && wspCap(inc, s, P, ch.hose) < s.q * wspInQ(s));
-  // 進階：再加開一條鏈、大轉小、自來水公司
+  // 進階：再加開一條鏈、自來水公司
   const last = w.chains.length - 1;
   if (last && !w.chains[last].ids) add('<button ' + da + '="x">收回' + wspNo(last) + '</button>', true);
   if (ch.n && inc.hooked) {
@@ -227,7 +227,6 @@ function wspCardHTML(inc, use, cap, tac) {
         short,
       );
   }
-  add('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>', w.wye);
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind)))
     add('<button ' + da + '="u">請求自來水公司加壓</button>', short && !best);
   if (!w.auto && !inMap) btn.push('<button ' + da + '="a">交回自動</button>');

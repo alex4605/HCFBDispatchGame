@@ -55,7 +55,6 @@ const r = createAppSandbox({ seed: 40 }).run(`(() => {
   o['再按才改接'] = /^改接/.test(n2) && !/再按/.test(n2) && wspSrc(a).id === s.id && !a.hooked;
 
   // 按完說清楚
-  o['大轉小'] = /大轉小/.test(wmOp(a, 'w')) && /改回/.test(wmOp(a, 'w'));
   o['自來水公司'] = /自來水公司/.test(wmOp(a, 'u'));
   return o;
 })()`);

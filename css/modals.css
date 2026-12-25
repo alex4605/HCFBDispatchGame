@@ -251,6 +251,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
  .wmtool .sub,.wmhose .sub{display:none}
  .wmtool{padding:4px 8px}
  #wmSide .wbt button{flex:1 1 auto;min-height:36px}
+ div.wye button:is(button){min-height:40px;padding:6px 14px}
  .roebox,.hlpbox,#tacRep .rbox{width:100%;max-height:90dvh;border-radius:14px 14px 10px 10px;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
  .roehd button,.hlpbox button,#tacRep .rbox button{min-height:38px;padding:6px 12px;font-size:12.5px}
  .hlpbox .roehd{flex-wrap:wrap}

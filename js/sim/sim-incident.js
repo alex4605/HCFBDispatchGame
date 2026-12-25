@@ -219,9 +219,9 @@ function stepWater(inc, dt, first) {
       const oc = onScene(inc).filter((u) => u.st === 'work');
       const boss = oc.filter((u) => u.code === '41')[0] || oc.filter((u) => CODE[u.code].cap)[0] || first;
       // 前線可帶線數（lineCap）：進水量加水箱緩衝、出水口數
-      const want = Math.min(recLines(inc), Math.max(1, wspLineCap(inc)));
+      const want = Math.min(recLines(inc) + (wyeOn(inc) ? 1 : 0), Math.max(1, wspLineCap(inc)));
       const tp0 = tankPool(inc),
-        lowW = tp0[1] && tp0[0] / tp0[1] < 0.25 && inflow < inc.lines * LPS;
+        lowW = tp0[1] && tp0[0] / tp0[1] < 0.25 && inflow < wyeLoad(inc, inc.lines) * LPS;
       if (inc.tac) {
         /* 戰術畫面中由玩家或戰術 AI 決定水線，這裡不自動佈線 */
       } else if (!inc.lines) {
@@ -276,8 +276,7 @@ function stepWater(inc, dt, first) {
     const wsAvg = wp.length
       ? wp.reduce((a, u) => a + (u.vstats ? u.vstats.waterSave : u.cafs ? 0.65 : 1), 0) / wp.length
       : 1;
-    // 大轉小：每線分兩條 38 mm，用水 1.2 倍
-    const use = eff * LPS * wsAvg * wspWyeW(inc),
+    const use = wyeLoad(inc, eff) * LPS * wsAvg,
       inA = tenderOn(inc) ? tenderFeed(inc, use, dt) : inflow,
       net = (inA - use) * dt;
     if (net < 0) {
@@ -299,7 +298,7 @@ function stepWater(inc, dt, first) {
     else inc.lowW = 0;
     if (eff === 0) flow = 0;
     else if (inc.dry && pool <= 1) flow = 0;
-    else flow = Math.min(1.5, (eff * (inc.wsp && inc.wsp.wye ? WS_WYE_E : 1)) / recLines(inc));
+    else flow = Math.min(1.5, wyePower(inc, eff) / recLines(inc));
     if (inc.shuttle) shuttleRun(inc);
     else if (inc.tender)
       for (const u of onScene(inc))

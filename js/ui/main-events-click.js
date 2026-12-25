@@ -204,6 +204,9 @@ const INC_CLICK = {
       incCloseByDesk(inc, g);
     }
   },
+  wye(v, inc) {
+    msg = wyeClick(inc);
+  },
   wsp(v, inc) {
     msg = wspClick(inc, v) || '供水鏈已調整';
   },

@@ -203,21 +203,9 @@ function tacPfWhy(B, ln, f) {
     if (l > 0.005) r.push(['水帶 ' + ln.len + ' 條 −' + Math.round(l * 100) + '%', -l]);
     return r;
   }
-  const hl = 0.03 * k * Math.max(0, ln.len - (ln.wy || 0) - 5),
+  const hl = 0.03 * k * Math.max(0, ln.len - 5),
     flL = 0.065 * k * fl;
-  if (hl > 0.005)
-    r.push([
-      '水帶 ' +
-        ln.len +
-        ' 條（約 ' +
-        ln.len * 20 +
-        ' m' +
-        (ln.wy ? '，屋外段大轉小幹線' : '') +
-        '）−' +
-        Math.round(hl * 100) +
-        '%',
-      -hl,
-    ]);
+  if (hl > 0.005) r.push(['水帶 ' + ln.len + ' 條（約 ' + ln.len * 20 + ' m）−' + Math.round(hl * 100) + '%', -hl]);
   if (flL > 0.005) r.push(['往上 ' + fl + ' 層 −' + Math.round(flL * 100) + '%', -flL]);
   return r;
 }
@@ -245,12 +233,10 @@ function tacLineTo(B, q, f, c) {
       tacPath(B, tacEF(B, e), e.c, f, c, { noLad: true }).length +
       1 +
       (p.xh || 0); // 車停在畫面外：多接幾條水帶
-    const rl = tacRelayOK(B, p.u),
-      // 大轉小：屋外段由 65 mm 幹線送到分水器，這段損失算一半
-      wy = B.wye ? Math.round((tacOutLen(p.tside, e.side) + (p.xh || 0)) * 0.5) : 0;
+    const rl = tacRelayOK(B, p.u);
     if (len > TAC_HOSE + (rl ? TAC_RELAY_HOSE : 0)) continue;
-    const pf = tacPf(len - wy, Math.max(0, f - B.bf), 0, rl);
-    if (!best || pf > best.pf) best = { src: 'pump', u: p.u, len, pf, ent: e, wy };
+    const pf = tacPf(len, Math.max(0, f - B.bf), 0, rl);
+    if (!best || pf > best.pf) best = { src: 'pump', u: p.u, len, pf, ent: e };
   }
   if (B.sp && B.sp.on && f > B.bf) {
     const sf = Math.min(f, B.F - 1),

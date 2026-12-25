@@ -23,7 +23,7 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   o['側欄精簡'] = brief.includes('data-wmap') && brief.includes('供水正常') && !/data-t?wsp=|技術細節/.test(brief);
   // 圖的右側：操作都在，沒有開圖按鈕
   const h = wmSideHTML(inc);
-  o['右側有全部操作'] = ['data-wmop="s', 'data-wmop="d"', 'data-wmop="w"', 'data-wmop="u"', '技術細節', '車上水箱', '水線'].every((k) => h.includes(k));
+  o['右側有全部操作'] = ['data-wmop="s', 'data-wmop="d"', 'data-wmop="u"', '技術細節', '車上水箱', '水線'].every((k) => h.includes(k));
   o['右側沒有開圖按鈕'] = !h.includes('data-wmap');
   o['編號對得上'] = wspCands(inc).every((s, i) => h.includes('data-wmop="s' + s.id + '">' + wspMark(i)));
   // 改接
@@ -45,7 +45,7 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   o['有改動就等執行'] = w().chains.length === 2 && (m.includes('執行') || m.includes('沒有'));
   // 訓練案不能開圖：側欄維持整張卡
   inc.train = 1;
-  o['訓練案照舊'] = /data-wsp="w"/.test(wspBriefHTML(inc, 0, 2));
+  o['訓練案照舊'] = /data-wsp="d"/.test(wspBriefHTML(inc, 0, 2));
   delete inc.train;
   return o;
 })()`);

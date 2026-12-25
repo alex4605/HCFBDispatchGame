@@ -185,20 +185,6 @@ function wspAddRelay(inc, who) {
   );
   return '';
 }
-/** 大轉小切換：每線改成分水器接兩條 38 mm（用水 1.2 倍、效果 1.15 倍） @param {Incident} inc @param {string} [who] */
-function wspWye(inc, who) {
-  const w = wspOf(inc);
-  w.wye = w.wye ? 0 : 1;
-  if (who === 'player') w.auto = false;
-  radio(
-    inc,
-    '水源組',
-    w.wye
-      ? '攻擊線改大轉小：65 mm 幹線接分水器，各分兩條 38 mm 入室，用水增加約兩成。'
-      : '收掉分水器，攻擊線改回 65 mm 直攻。',
-  );
-  return '';
-}
 /**
  * 請求自來水公司協作：管網加壓、緊急開閥。到場時間看協作默契；到場後同管網不再分流、
  * 無水或壓力不足的消防栓恢復、消防栓水量 ×1.2
@@ -233,7 +219,7 @@ function wspAutoBack(inc, w) {
   inc.hooked = 0;
   inc.hook = 0;
 }
-/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'w' 大轉小、'u' 自來水公司 */
+/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'u' 自來水公司 */
 function wspClick(inc, v) {
   if (!KIND[inc.k] || !KIND[inc.k].w) return '';
   if (v === 'a') {
@@ -249,13 +235,11 @@ function wspClick(inc, v) {
         ? wspTwinOpen(inc, 'player')
         : v === 'x'
           ? wspTwinClose(inc)
-          : v === 'w'
-            ? wspWye(inc, 'player')
-            : v === 'u'
-              ? wspWatReq(inc, 'player')
-              : v[0] === 's'
-                ? wspSwitch(inc, +v.slice(1), 'player')
-                : '';
+          : v === 'u'
+            ? wspWatReq(inc, 'player')
+            : v[0] === 's'
+              ? wspSwitch(inc, +v.slice(1), 'player')
+              : '';
   return why ? '無法調整供水：' + why : '';
 }
 
@@ -289,6 +273,7 @@ function wspStep(inc, dt, first) {
   if (!first) return;
   wmpStep(inc, dt);
   wspHydStep(inc, dt);
+  wyeStep(inc, dt);
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) {
     wspFltRoll(inc, s, first.cs);
@@ -435,7 +420,7 @@ function wspManage(inc, dt, mgr) {
   }
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
-    const use = effLines(inc) * LPS,
+    const use = wyeLoad(inc, effLines(inc)) * LPS,
       sup = wspSupply(inc);
     if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && wspPumpN(inc) > ch.n) {
       w.rlT = S.t + 30;
@@ -445,12 +430,12 @@ function wspManage(inc, dt, mgr) {
   if (mgr === 'off') wspWarnTank(inc, w);
 }
 /**
- * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈；水量充足但出水口不夠時改大轉小，水不夠時收回
+ * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈
  * @param {Incident} inc @param {WaterPlan} w
  */
 function wspOffTune(inc, w) {
   if (w.p3T > S.t) return;
-  const use = effLines(inc) * LPS * wspWyeW(inc),
+  const use = wyeLoad(inc, effLines(inc)) * LPS,
     inflow = inflowOf(inc),
     ch = w.chains[0];
   if (
@@ -462,16 +447,6 @@ function wspOffTune(inc, w) {
     w.p3T = S.t + 30;
     if (!wspTwinOpen(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
     return;
-  }
-  const outL = effLines(inc) >= pumpsOn(inc) * 2 && effLines(inc) < recLines(inc);
-  if (!w.wye && outL && inflow >= effLines(inc) * LPS * WS_WYE_W * 1.15) {
-    w.p3T = S.t + 60;
-    wspWye(inc, 'off');
-    w.ivN = (w.ivN || 0) + 1;
-  } else if (w.wye && inflow < use * 0.95 && !wspDown(inc)) {
-    w.p3T = S.t + 60;
-    wspWye(inc, 'off');
-    w.ivN = (w.ivN || 0) + 1;
   }
 }
 /** 比目前水源好的候選（能供更多水、現場幫浦車夠編鏈），沒有就回傳 null @param {Incident} inc */
@@ -496,7 +471,7 @@ function wspBestAlt(inc) {
 /** 水源組長的見底預警：水箱（含移動式水槽）照目前收支約 3 分鐘內見底時提醒 @param {Incident} inc @param {WaterPlan} w */
 function wspWarnTank(inc, w) {
   if (w.tkW > S.t) return;
-  const use = effLines(inc) * LPS,
+  const use = wyeLoad(inc, effLines(inc)) * LPS,
     net = use - inflowOf(inc);
   if (net <= 0) return;
   const tp = tankPool(inc),

@@ -1,4 +1,4 @@
-// 水源部署圖的右側：供水狀態、改接與加開水源、大轉小、自來水公司、車上水箱與每條水線，全部在這裡操作
+// 水源部署圖的右側：供水狀態、改接與加開水源、自來水公司、車上水箱與每條水線，全部在這裡操作
 'use strict';
 /** 右側多久重算一次（毫秒） */
 const WM_SIDE_MS = 250;
@@ -14,7 +14,7 @@ function wmSideHTML(inc) {
   return (
     '<div class="twater">' +
     tenderHTML(inc, true) +
-    wspCardHTML(inc, eff * LPS * wspWyeW(inc), cap, 'map') +
+    wspCardHTML(inc, wyeLoad(inc, eff) * LPS, cap, 'map') +
     (tp[1] ? row('車上水箱', Math.round((tp[0] / tp[1]) * 100) + '%') : '') +
     row('水線', '出水 ' + eff + ' / 可用 ' + cap + ' 線') +
     '</div>'
@@ -102,10 +102,7 @@ function wmOp(inc, v) {
 }
 /** 按完之後說清楚做了什麼 @param {Incident} inc @param {string} v */
 function wmDid(inc, v) {
-  const w = wspOf(inc);
   if (v[0] === 's') return '改接' + wspSrcName(wspSrc(inc)) + '，接好之前先用車上的水。';
-  if (v === 'w')
-    return w.wye ? '攻擊線改成大轉小：一條分成兩條細水帶進去，用水多約兩成。' : '收掉分水器，攻擊線改回一條粗水帶。';
   if (v === 'u') return '已請自來水公司加壓，到位後消防栓的水量會變多。';
   if (v === 'r') return '加了一台中繼車，水帶已經照新的分段畫在圖上。';
   if (v === 'd') return '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。';

@@ -88,7 +88,7 @@ function dWater(inc, d) {
     const wo = waterOK(inc),
       eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)),
       tp = tankPool(inc);
-    const use = eff * LPS * wspWyeW(inc),
+    const use = wyeLoad(inc, eff) * LPS,
       inflow = inflowOf(inc),
       net = inflow - use;
     const crew = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code].cap);
@@ -116,8 +116,9 @@ function dWater(inc, d) {
                 : li % 2
                   ? '1.5 吋'
                   : '2.5 吋';
+      const wye = wyeOn(inc) && eff > 1 && li >= eff - 2;
       const src0 = ws.kind === 'draft' ? '[吸水]' : ws.kind === 'fill' ? '[槽]' : '[栓]',
-        li2 = lineInfo(inc, noz);
+        li2 = lineInfo(inc, wye ? '1.5 吋' : noz);
       rows.push(
         (ws.kind === 'shuttle'
           ? '[栓]⇢往返⇢'
@@ -130,7 +131,7 @@ function dWater(inc, d) {
           '[' +
           (a ? a.cs : '幫浦車？') +
           ']─' +
-          noz +
+          (wye ? '分水器─1.5 吋' : noz) +
           '→' +
           '<br><span class="lnw">　' +
           (a ? a.cs : '幫浦車') +
@@ -219,7 +220,9 @@ function dWater(inc, d) {
       (inc.dry ? ' · <span style="color:var(--red)">水箱見底，射水中斷</span>' : '') +
       ' · 建議 ' +
       recLines(inc) +
-      ' 線</div></div>';
+      ' 線</div>' +
+      wyeHTML(inc) +
+      '</div>';
   }
   return h;
 }

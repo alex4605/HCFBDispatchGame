@@ -437,8 +437,12 @@ interface WaterPlan {
   rlT?: number;
   tkW?: number;
   drT?: number;
-  /** 大轉小、自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
+  /** 大轉小：接好了、還要幾秒、玩家按過、水源組長的冷卻時刻（見 water-wye.js） */
   wye?: number;
+  wyeT?: number;
+  wyeP?: number;
+  wyeC?: number;
+  /** 自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
   wat?: number;
   watT?: number;
   ldhT?: number;
@@ -447,6 +451,8 @@ interface WaterPlan {
 interface Incident {
   /** 水源部署圖的配置 */
   wmp?: WaterMap;
+  /** 戰略層下一次增減水線的倒數 */
+  lineT?: number;
   /** 這一案叫過的義消車、民間怪手到場時刻 */
   volCar?: Record<string, number>;
   hvyT?: number;
@@ -848,6 +854,8 @@ interface Squad {
   /** 水壓係數（0～1） */
   pf: number;
   pfR?: Array<[string, number]>;
+  /** 大轉小分出來的兩條之一 */
+  wyP?: number;
   fs?: number;
   len: number;
   src: string | null;

@@ -408,7 +408,7 @@ function tacWaterHTML(inc, B, L, map) {
     inflow = Math.round(inflowOf(inc)),
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
-  const use = flowing.length * LPS * wspWyeW(inc),
+  const use = wyeLoad(inc, flowing.length) * LPS,
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = (v, c) =>
     '<span class="tbar"><i style="width:' +
@@ -471,6 +471,7 @@ function tacWaterHTML(inc, B, L, map) {
     ' / 可用 ' +
     L +
     ' 線</span></div>';
+  if (!map) h += wyeHTML(inc, true);
   const all = B.sq.filter((q) => q.ty !== 'ladder' && (q.line || TAC_WET[q.task])),
     ls = full ? all : all.filter((q) => q.burst > 0 || !q.line || q.pf < 0.7);
   for (const q of ls) {
@@ -497,6 +498,7 @@ function tacWaterHTML(inc, B, L, map) {
       '</b><span class="sub">' +
       srcTxt +
       (q.line ? ' · ' + q.len + ' 條' : '') +
+      (q.wyP ? ' · 分水器' : '') +
       (q.line && q.fs < 0.97 ? ' · <b style="color:var(--amb)">分流 ' + Math.round(q.fs * 100) + '%</b>' : '') +
       '</span>' +
       '<span>' +
