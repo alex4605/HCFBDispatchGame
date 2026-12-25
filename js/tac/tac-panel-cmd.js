@@ -384,7 +384,9 @@ function tacCmdInfo(B, qs, why) {
         : tacBarHidden()
           ? '在平面圖上右鍵點房間或道路下指示，最上面是推薦行動；右鍵點小組牌＝換裝、RIT 等不用選地點的指令'
           : '點下方指令（<b class="otg">◎</b> 需點目標、<b class="onw">⚡</b> 立即執行）' +
-            (TAC.touch ? '；未選指令時，點房間看房況、點兩下下預設行動' : '；或直接在平面圖上右鍵點房間或道路');
+            (TAC.touch || isMob()
+              ? '；未選指令時，點房間看房況、點兩下下預設行動'
+              : '；或直接在平面圖上右鍵點房間或道路');
     let sg = '';
     if (qs.length === 1 && qs[0].task === 'idle') {
       const ic = findInc(TAC.id),

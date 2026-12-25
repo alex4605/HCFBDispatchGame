@@ -95,7 +95,7 @@ function tacFocusDraw(g, G, vf) {
   const r = G.r(s.c);
   if (!r) return;
   g.save();
-  g.globalAlpha = Math.min(1, (1 - a) * 2) * (0.55 + 0.45 * Math.cos(a * 18));
+  g.globalAlpha = Math.min(1, (1 - a) * 2) * (0.75 + 0.25 * Math.cos(a * 18));
   g.strokeStyle = '#fbbf24';
   g.lineWidth = 4;
   g.strokeRect(r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6);

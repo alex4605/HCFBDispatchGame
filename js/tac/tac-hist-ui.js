@@ -173,7 +173,7 @@ function tacHistNextSteps(inc) {
         o.w = '分區由 AI 指揮官代理中；接管後進入該區戰術板親自指揮。';
         o.b = 'data-thtake="' + Math.max(0, firstAi) + '"';
         o.bl = '⚔ 接管' + tacHistSecShort(inc, Bs[Math.max(0, firstAi)]);
-      } else if (/指揮站/.test(n)) o.w = '在已接管分區的戰術板 ICS 分頁開設指揮站，並派救助組在瓦礫區架設支撐。';
+      } else if (/指揮站/.test(n)) o.w = '在已接管分區的戰術板「編組」分頁開設指揮站，並派救助組在瓦礫區架設支撐。';
       else o.w = '各分區持續搶救，留意傷患後送與分區求援。';
       out.push(o);
     }

@@ -129,6 +129,9 @@ git push origin v1.1.0
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。
 - **評鑑**：只能用 `js/sim/rating.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。
 - **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
+- **戶外走路與離場**：`js/tac/tac-outwalk.js`。露天現場從離自己車最近的一側出來（`tacOutExit`），屋外換邊沿現場外圍走（`tacPerim`），畫面位置由 `tacSquadGlide` 限制速度，不會滑過現場。醫院推床的進度用 `js/ui/hosp-ward.js` 的 `hospPace` 逐格累加，不可以用「經過時間 ÷ 目前倍率」回推，倍率一抖人就會來回跳。
+- **現場車輛面板**：`js/tac/tac-fleet-ui.js`（畫面與入口按鈕）、`js/tac/tac-reinf-ui.js`（途中車輛與呼叫支援）、`js/tac/tac-fleet.js`（提前離場）。離場命令是小組的 `q.lv`：先撤出、走回車旁，`tacFleetStep` 再讓車開走；`tacFleetNo` 是不能離場的原因，`tacFleetWarn` 是要再按一次確認的後果。
+- **側欄的「下一步」與「待救的人」**：結案條件每一項在 `tacCloseItems` 帶一句 `how`，側欄顯示第一個沒完成的；待救名單在 `js/tac/tac-focus.js`，只列玩家已經知道的（窗邊呼救、已搜到、民眾指稱），還沒找到的不可以列。
 - **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.2＝1:2、0.3＝1:3、1＝1:10）。平時一律 1:3，車禍恢復交通時 1:5、只是在等拖吊時 1:10；擺放站點、拉水線、畫動線、開著水源部署圖或道路配置圖這類「想的時候」暫時降到 1:2，結束後換回去；要新增一種「正在擺放」的狀態就在 `tacPaceHold` 加一條判斷，不要各自改 `TAC.spd`。
 - **車禍的移車與車道**：道路模型在 `js/tac/tac-road.js`（`B.traf.rd`），移走事故車、確認路肩、開放車道與「交通恢復」階段在 `js/tac/tac-road-rec.js`，畫面在 `tac-road-rec-ui.js`。每台事故車的狀態在 `rd.wx`（`tacRdWx`，舊存檔會當場補建），`rd.wk` 只留還有事故車的車道，**可能是空的**。能不能移、能不能開一律問 `tacRrWhy`、`tacRrLaneWhy`（空字串才可以），不要另外判斷，畫面上顯示的原因也用同一句。救援完成後由 `tacRecWait` 擋住結案：快速戰術直接進入恢復階段，生涯模式先問（預設交給警方），沒有人親自指揮時照舊結案。車流方向固定用 `TAC_RD_UP`（靠右行駛），車道名稱用 `tacRdLaneN`。指揮車輛換位置與拖吊車就位都要時間：`js/tac/tac-road-move.js` 的 `tacRdMoveT` 是唯一的算法，依距離、倒車、跨車道、角度、大型車與路上擋著的車計算，並回傳原因，拖曳預估與實際執行都用它。約四分之一的車禍拖吊車會比消防車先到（`rd.early`），這是正常現象，不要當成錯誤修掉。
