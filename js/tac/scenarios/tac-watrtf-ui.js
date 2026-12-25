@@ -279,6 +279,7 @@ function tacWatRtfHTML(inc, B) {
     if (nAid) actBits.push('急救搬運 ' + nAid);
     if (actBits.length)
       h += '<div class="sub" style="color:#cbd5e1;margin-top:2px">現場動作：' + actBits.join('｜') + '</div>';
+    h += tacRtfBarrHTML(R);
     h += tacRtfCivHTML(B);
     if (R.polWounded || R.ffWounded) {
       const wBits = [];
@@ -304,6 +305,7 @@ const TAC_POL_ST = {
   search: '進房搜索',
   standoff: '持槍對峙',
   breach: '破門攻堅',
+  unbar: '拆除樓梯路障',
   engage: '交火壓制',
   escort: 'RTF 護衛',
   sweep: '逐室清場',

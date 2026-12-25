@@ -59,6 +59,7 @@ function tacWatRtfCan(B, q, k, f, c) {
       const z = tacRtfKnownZone(B, f, c);
       if (z === 'hot') return '該區域為已知熱區（威脅活動中），RTF 僅能進入暖區';
       if (z === 'cold') return '該區域為冷區，可直接搜救不須編成 RTF';
+      if (!tacRtfTeamReach(B, q, f, c)) return TAC_RTF_CUT;
     }
     const avail = B.rtf.pol.find((p) => !p.rtfQ);
     if (!avail) return '目前現場警力皆在護衛中，請等候增援警力到場或現有 RTF 返回冷區';
@@ -117,13 +118,17 @@ function tacWatRtfOrder(inc, B, q, k, f, c, quiet) {
     let tf = f,
       tc = c;
     if (tf === undefined || tf < 0 || tacRtfKnownZone(B, tf, tc) !== 'warm') {
-      const wv = B.cells.find((x) => x.vic > 0 && tacRtfKnownZone(B, x.f, x.c) === 'warm');
+      const wvs = B.cells.filter((x) => x.vic > 0 && tacRtfKnownZone(B, x.f, x.c) === 'warm'),
+        wv = wvs.find((x) => tacRtfTeamReach(B, q, x.f, x.c));
       if (!wv) {
-        if (!quiet) tacNo(inc, q, '暖區目前沒有待救傷患');
+        if (!quiet) tacNo(inc, q, wvs.length ? TAC_RTF_CUT : '暖區目前沒有待救傷患');
         return false;
       }
       tf = wv.f;
       tc = wv.c;
+    } else if (!tacRtfTeamReach(B, q, tf, tc)) {
+      if (!quiet) tacNo(inc, q, TAC_RTF_CUT);
+      return false;
     }
     q.prev = null;
     q.wk = 0;
@@ -369,7 +374,13 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
     } else {
       cl.sl = 2;
       cl.srch = 1;
-      const nearW = B.cells.find((x) => x.vic > 0 && tacRtfKnownZone(B, x.f, x.c) === 'warm' && x.f === cl.f);
+      const nearW = B.cells.find(
+        (x) =>
+          x.vic > 0 &&
+          x.f === cl.f &&
+          tacRtfKnownZone(B, x.f, x.c) === 'warm' &&
+          tacPath(B, q.f, q.c, x.f, x.c).length,
+      );
       if (nearW) {
         q.tf = nearW.f;
         q.tc = nearW.c;
@@ -459,7 +470,14 @@ function tacWatRtfAI(inc, B, free, take) {
       for (const x of wVics) {
         if (B.sq.some((q) => q.task === 'rtf' && q.tf === x.f && q.tc === x.c)) continue;
         if (!B.rtf.pol.some((p) => !p.rtfQ)) break;
-        const r = free.find((q) => q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat' && !q.rtfLock);
+        const r = free.find(
+          (q) =>
+            q.ty !== 'robot' &&
+            q.ty !== 'ladder' &&
+            q.ty !== 'boat' &&
+            !q.rtfLock &&
+            tacRtfTeamReach(B, q, x.f, x.c),
+        );
         if (r && tacOrder(inc, r, 'rtf', x.f, x.c, 1)) take(r);
       }
       // 冷區傷患可直接搜救

@@ -477,6 +477,7 @@ const TAC_POL_FST = {
   advance: 'column',
   search: 'split',
   breach: 'stack',
+  unbar: 'split',
   engage: 'wedge',
   standoff: 'line',
   escort: 'escort',

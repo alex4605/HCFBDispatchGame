@@ -9,6 +9,7 @@ const TAC_POL_TAG = {
   sweep: '清場',
   search: '搜索',
   breach: '破門',
+  unbar: '拆路障',
   aid: '急救',
   carry: '搬運',
   advance: '推進',
