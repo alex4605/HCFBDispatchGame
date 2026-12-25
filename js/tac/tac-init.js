@@ -445,6 +445,7 @@ function tacBuild(inc, T) {
   if (B.out) tacOutPerimInit(B, T);
   tacDoorSyncLock(B);
   tacMobCivInit(inc, B);
+  tacSelfInit(inc, B); // 誰走不了、誰會自己下樓（tac-self-evac.js）
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {

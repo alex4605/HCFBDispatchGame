@@ -52,7 +52,25 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   TAC.vt = now;
   TAC.vis = TAC.vis || {};
   for (const q of B.sq) {
-    if (q.ty === 'ladder') continue;
+    if (q.ty === 'ladder') {
+      // 雲梯組整裝時同樣下車放支撐腳、背氣瓶；整裝完回到車上操作
+      const lp = tacGearing(B, q) && tacGearCtr(q, fr);
+      if (lp) {
+        const Q = {
+          q,
+          p: lp,
+          a: -Math.PI / 2,
+          n: Math.min(4, q.n),
+          sel: false,
+          moving: false,
+          qun: tacUidN(q.u),
+          tgt: null,
+        };
+        tacSquadCrew(X, Q);
+        tacSquadTag(X, Q);
+      }
+      continue;
+    }
     const key = q.f < 0 ? 'out' + q.side : q.f + ',' + q.c,
       k = (slot[key] = (slot[key] || 0) + 1);
     const p0 = tacSqPos(B, G, q, k - 1);
@@ -92,7 +110,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     }
     const Q = { q, p, a, n, sel, moving, qun, tgt };
     if (q.ty === 'robot') tacSquadRobot(X, Q);
-    else if (q.ty === 'boat') tacSquadBoat(X, Q);
+    else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);
     else tacSquadCrew(X, Q);
     tacSquadJetOut(X, Q);
     // 統一作業進度條／阻塞警示（取代零星進度條，涵蓋所有非移動作業）

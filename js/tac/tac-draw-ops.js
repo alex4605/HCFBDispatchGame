@@ -47,20 +47,57 @@ function tacVehFrame(v) {
   };
 }
 // 小組是否在車旁整裝（尚未整裝完成、還沒入室）
-const tacGearing = (B, q) =>
-  !tacIn(q) &&
-  (!tacReady(q) || tacKitNeed(q)) &&
-  q.f < 0 &&
-  !q.epa &&
-  q.ty !== 'ladder' &&
-  q.ty !== 'robot' &&
-  q.ty !== 'boat';
+const tacGearing = (B, q) => !tacIn(q) && (!tacReady(q) || tacKitNeed(q)) && q.f < 0 && !q.epa && q.ty !== 'robot';
 // 整裝進度 0~1
 function tacGearP(B, q) {
   if (!Number.isFinite(q.rdy)) return 1;
   const fb = Math.max(1, tacDressN(B, q) + (q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0));
   const dur = Math.max(1, Number.isFinite(q.rdyDur) && q.rdyDur > 0 ? q.rdyDur : fb);
   return Math.max(0, Math.min(1, 1 - (q.rdy - S.t) / dur));
+}
+// 車輛駛入與下車的時間（遊戲秒）：t0 開始駛入、arr 駛入多久、out 停妥後全員下車多久。
+// 從小組報到（開始整裝）起算：分梯報到的車早就到了外圍，用到場時間算會直接出現在車位上，看不到駛入與下車
+function tacAlightTime(u, q) {
+  if (q && Number.isFinite(q.rdy) && q.rdyDur > 0) {
+    const len = tacAlightLen(q.rdyDur),
+      arr = Math.min(1.5, len * 0.5);
+    return { t0: Math.max(q.rdy - q.rdyDur, u && Number.isFinite(u.at) ? u.at : -99), arr, out: (len - arr) * 0.85 };
+  }
+  return { t0: (u && u.at) ?? -99, arr: 1.5, out: 1.5 };
+}
+// 第 i 名隊員的下車進度：0 還在車上、1 已走到定位；依序下車，不會同時冒出來
+function tacAlightP(u, q, i, n) {
+  const o = tacAlightTime(u, q),
+    p = (S.t - o.t0 - o.arr) / o.out;
+  return Math.max(0, Math.min(1, p * (1 + 0.25 * (n - 1)) - 0.25 * i));
+}
+// 沿折線走到 e（0～1）的位置與行進方向
+function tacPathAt(pts, e) {
+  const sl = pts.slice(1).map((b, k) => Math.hypot(b[0] - pts[k][0], b[1] - pts[k][1]));
+  let d = e * sl.reduce((a, b) => a + b, 0),
+    k = 0;
+  while (k < sl.length - 1 && d > sl[k]) d -= sl[k++];
+  const a = pts[k],
+    b = pts[k + 1],
+    r = sl[k] > 0 ? Math.min(1, d / sl[k]) : 1;
+  return { x: a[0] + (b[0] - a[0]) * r, y: a[1] + (b[1] - a[1]) * r, a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+// 駕駛艙前後門在車長方向的位置（車輛座標系，車頭 +x）
+function tacCabDoors(L, W) {
+  const hl = L / 2,
+    cab = Math.min(L * 0.24, W * 1.15);
+  return [hl - cab * 0.45, hl - cab * 0.95];
+}
+// 整裝時沒有車在畫面上的小組（車停在畫面外、徒步趕來的義消）：以小組位置 p 當成車側，照樣走進來、著裝
+function tacGearCar(q, p, fr) {
+  const v = TAC.tv && TAC.tv[q.u];
+  if (v || !p || !(q.off || q.vol)) return v || null;
+  const s = q.tside || q.side,
+    w = { x: 0, y: 0, vert: s === 'w' || s === 'e', s, len: fr * 14, wid: 0, gs: 0, ar: 1, foot: 1 },
+    o = tacVehFrame(w).at(-w.len * 0.12, (TAC_BS[s] || 1) * fr * 1.6);
+  w.x = p[0] - o[0];
+  w.y = p[1] - o[1];
+  return w;
 }
 // 車上幫浦是否運轉（有水線由此車供水、或佔用消防栓供水）
 function tacPumping(B, u) {
@@ -90,8 +127,8 @@ function tacGearStep(B, q) {
 // 救護組各取器材步驟對應的隨身器材（0 急救包、1 AED／監視器、2 氧氣瓶、3 長背板）
 const TAC_EMS_KIT = { bag: 0, aed: 1, o2: 2, board: 3 };
 // 整裝中的第 i 名隊員：位置、朝向、動作（依目前步驟：下車清點、開側門、背氣瓶、戴面罩、交 passkey、取器材、拿水帶…）
-function tacGearMember(B, q, i, n, fr, T) {
-  const v = TAC.tv && TAC.tv[q.u];
+function tacGearMember(B, q, i, n, fr, T, p) {
+  const v = tacGearCar(q, p, fr);
   if (!v) return null;
   const F = tacVehFrame(v),
     st = tacGearStep(B, q),
@@ -118,16 +155,29 @@ function tacGearMember(B, q, i, n, fr, T) {
   const wob = Math.sin(ph * TAU * 2) * fr * 0.3;
   // 車還在駛入：隊員在車上
   if (v.ar !== undefined && v.ar < 1) return { hide: 1 };
+  const slot = F.at(along, lat);
+  if (v.foot) {
+    // 從畫面外沿道路走進來，到定位後才開始著裝
+    const e =
+      k === 'walk' || (q.vol && k === 'muster') ? Math.max(0, Math.min(1, sp * (1 + 0.12 * (n - 1)) - 0.12 * i)) : 1;
+    if (e < 1) {
+      const far = v.vert ? [slot[0], slot[1] + fr * 24] : [slot[0] + fr * 24, slot[1]],
+        w = tacPathAt([far, slot], e);
+      return { x: w.x, y: w.y, a: w.a, act: '', pose: '', scba: false, cyl: null, step: Math.sin(T * 9 + i * 1.7) };
+    }
+  } else if (!tacReady(q)) {
+    // 由駕駛艙門依序下車，沿車側走到定位
+    const e = tacAlightP(findUnit(q.u), q, i, n);
+    if (e <= 0) return { hide: 1 };
+    if (e < 1) {
+      const dx = tacCabDoors(v.len, v.wid)[i % 2],
+        w = tacPathAt([F.at(dx, F.bs * v.wid * 0.42), F.at(dx, lat), slot], e);
+      return { x: w.x, y: w.y, a: w.a, act: '', pose: '', scba: false, cyl: null, step: Math.sin(T * 9 + i * 1.7) };
+    }
+  }
   if (k === 'muster' || k === 'walk') {
-    // 由駕駛艙門下車走到車側列隊；隊長站到隊伍外側面向隊員清點（從車停妥才開始下車）
-    const uu = findUnit(q.u),
-      since = uu && Number.isFinite(uu.at) ? (S.t - uu.at - 1.5) / 1.2 : 1;
-    const e = k === 'walk' ? 1 : Math.max(0, Math.min(1, Math.min(sp * 1.8, since) - i * 0.18));
-    const cab = [v.len * 0.3, F.bs * (v.wid / 2 + fr * 0.4)];
-    const al = cab[0] + (along - cab[0]) * e,
-      la = cab[1] + (lat + (i === 0 ? F.bs * fr * 1.4 : 0) - cab[1]) * e;
-    if (e < 1) return out(al + wob * 0.4, la, rear, { pose: isEms ? '' : 'carry' });
-    if (i === 0) return out(along, la, toTruck, { act: 'radio' });
+    // 車側列隊；隊長站到隊伍外側面向隊員清點
+    if (i === 0) return out(along, lat, toTruck, { act: 'radio' });
     return out(along, lat, away);
   }
   if (isEms) {
@@ -224,6 +274,16 @@ function tacScbaProp(g, x, y, r, a) {
   g.fillRect(r * 0.75, -r * 0.12, r * 0.25, r * 0.24);
   g.restore();
 }
+// 駕駛艙前後車門向外打開（車輛座標系，整裝側）
+function tacCabDoorsOpen(g, L, W, bs) {
+  for (const dx of tacCabDoors(L, W)) {
+    const w = W * 0.3;
+    g.fillStyle = '#11161d';
+    g.fillRect(dx - w / 2, bs > 0 ? W / 2 - W * 0.1 : -W / 2, w, W * 0.1);
+    g.fillStyle = '#e5e7eb';
+    g.fillRect(dx + w / 2, bs > 0 ? W / 2 : -W / 2 - w, Math.max(1.2, W * 0.09), w);
+  }
+}
 // 車輛座標系內（已平移旋轉、車頭 +x）的作業繪製：救護車自動開門、器材箱、幫浦面板、機關員
 function tacVehOps(g, inc, B, u, v, T, fr) {
   if (isAmb(u)) {
@@ -244,7 +304,12 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
     hw = W / 2,
     bs = v.gs || TAC_BS[v.s] || 1;
   const qs = B.sq.filter((q) => q.u === u.id);
-  const gear = qs.some((q) => tacGearing(B, q)),
+  // 下車中：駕駛艙門打開；全員下車後才拉開器材箱捲門
+  const outQ = qs.find((q) => !tacReady(q) && !tacIn(q)),
+    outN = outQ ? Math.min(4, outQ.n) : 0,
+    outing = !!outQ && tacAlightP(u, outQ, outN - 1, outN) < 1;
+  if (outing) tacCabDoorsOpen(g, L, W, bs);
+  const gear = !outing && qs.some((q) => tacGearing(B, q)),
     refill = qs.some((q) => !tacIn(q) && q.refill && q.air < 1 && q.f < 0);
   const pump = tacPumping(B, u);
   const R = (x, y, w, h, c) => {

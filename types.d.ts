@@ -1527,7 +1527,7 @@ interface TacticalUIState {
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
   mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
   /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
-  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number }>;
+  tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number; foot?: number }>;
   lblPre?: number[][];
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;
