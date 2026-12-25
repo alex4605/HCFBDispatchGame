@@ -11,7 +11,7 @@ function wmpPreview(inc) {
   if (!wmpWalk(inc).c) return null;
   const { wsp, wmp, tac, hooked, hook } = inc,
     foot = onScene(inc).map((u) => /** @type {[Unit, any]} */ ([u, u.foot])),
-    now = hooked ? wspSupply(inc) : 0;
+    now = inflowOf(inc);
   Object.assign(inc, { wsp: wmpCopy(wsp), wmp: wmpCopy(wmp), tac: null });
   try {
     wmpApply(inc, inc.wmp);
@@ -20,7 +20,7 @@ function wmpPreview(inc) {
       cut = now > 0 && !inc.hooked ? inc.wmp.T : 0;
     inc.hooked = 1;
     for (const c of ch) c.on = 1;
-    return { now, q: wspSupply(inc), cut, T };
+    return { now, q: inflowOf(inc), cut, T };
   } finally {
     Object.assign(inc, { wsp, wmp, tac, hooked, hook });
     for (const [u, f] of foot) u.foot = f;

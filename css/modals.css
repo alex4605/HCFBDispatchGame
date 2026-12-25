@@ -244,6 +244,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #roe,#borrow,#wmap,#helpModal,#tacRep{padding:6px;align-items:flex-end}
  .wmhd{flex-wrap:wrap}
+ #wmSt{order:1;flex-basis:100%;margin-top:-8px}
  .wmbody{flex-direction:column}
  #wmSide{flex:0 1 44%}
  .wmtool .sub,.wmhose .sub{display:none}
@@ -680,3 +681,18 @@ body.tt-live #tcv{border:0;border-radius:0}
 .ach i{position:absolute;left:0;bottom:0;height:3px;width:var(--v);background:var(--blu)}
 .ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got em{color:var(--amb)}
 @media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}.tt-v-main .tt-in{background:linear-gradient(180deg,rgba(6,9,14,.62) 50%,transparent 72%)}body.tt-live .tt-shade{background:none}:is(.tt-v-ach,.tt-v-save,.tt-v-snd) .tt-in{background:none}}
+/* 水源部署圖：手機橫放時高度很小，地圖與資訊左右並排，器材盤縮成一排 */
+@media (max-height:500px) and (orientation:landscape){
+ #wmap .wmbox{width:100%;height:calc(100dvh - 12px);padding:6px 8px;gap:4px}
+ .wmhd{flex-wrap:nowrap}
+ #wmSt{order:0;flex:0 1 auto;margin-top:0}
+ .wmbody{flex-direction:row}
+ #wmSide{flex:0 0 250px;font-size:12px}
+ #wmNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #wmTray .wmrow{flex-wrap:nowrap;overflow-x:auto}
+ #wmTray .wmrow>*{flex:none}
+ #wmTray svg{width:22px;height:22px}
+ #wmTray .wmtool,#wmTray button{padding:3px 8px}
+ .wmsp{flex:1 0 0!important}
+ body:has(#wmap.open) #toastStack{top:44px;right:270px!important}
+}

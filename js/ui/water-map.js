@@ -136,6 +136,7 @@ function wmTray(inc) {
     edited = wmpEdited(W),
     mine = W.on && W.by === 'player',
     why = gap,
+    dry = W.ports.some((p) => !W.lines.some((l) => l.from.t === 'port' && wmpSameC(l.cells[0], p))),
     pre = edited && !why ? wmPrev(inc) : null,
     say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
     n65 = Math.max(0, left(st[65]));
@@ -159,6 +160,7 @@ function wmTray(inc) {
       : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
     '</span><span class="wmsp"></span>' +
     (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
+    (dry ? '<span class="sub wmgap">抽水幫浦還沒接水帶：從它往外拉到車或攻擊車</span>' : '') +
     (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
     (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
     (wspOf(inc).auto && !edited
@@ -183,7 +185,9 @@ function wmTray(inc) {
         ? '圖上改過了，現場還是照原來的樣子。按「執行改動」才會真的換。'
         : W.lines.length
           ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
-          : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
+          : wmAtkState(inc).t
+            ? '這裡靠車輛載水，不用自己接。想接遠處的消防栓，也可以從它拉水帶過來。'
+            : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
 }
 /** 執行前的說明：圖上或供水狀態有變，或過了一秒才重算 @param {Incident} inc */
 function wmPrev(inc) {
@@ -202,7 +206,7 @@ function wmState(inc, W) {
       n = ch.filter((_, i) => wmpWet(inc, i)).length;
     return (
       '送水中 ' +
-      wspLpm(wspSupply(inc)) +
+      wspLpm(inflowOf(inc)) +
       ' L/min' +
       (ch.length > 1 ? '・' + n + ' / ' + ch.length + ' 個水源出水' : '') +
       (wmpEdited(W) ? '　圖上的改動還沒執行' : '')
@@ -340,7 +344,7 @@ function wmUp() {
     else if (D.ramp) {
       wmpPullRamp(inc, D.ramp);
       WMU.note = '護橋收回車上。';
-    }
+    } else WMU.note = wmTapNote(inc, D);
     return;
   }
   if (D.line) {
@@ -361,6 +365,17 @@ function wmUp() {
   else if (D.tool === 'ramp') WMU.note = wmpSnapRamp(inc, p[0], p[1]) || wmRampNote(inc, p);
   else if (D.tool === 'port') WMU.note = wmpPutPort(inc, p[0], p[1]) || '抽水幫浦放好了，從它拉水帶到車或火場。';
   else if (D.tool === 'hard') WMU.note = wmHardDrop(inc, p);
+}
+/** 點一下（沒有拖）：說這是什麼、可以怎麼用 @param {Incident} inc @param {any} D */
+function wmTapNote(inc, D) {
+  if (D.car) {
+    const u = findUnit(D.car),
+      r = wmRole(wmpOf(inc), u) || (wmAtk(inc)[0] === u ? ['攻擊車'] : ['待命']);
+    return u.cs + '（' + r[0] + '）：按住車子拖曳可以換位置，從旁邊的藍點往外拉就是水帶。';
+  }
+  if (!D.from) return '';
+  if (D.from.t === 'hyd') return wmHydName(D.at) + '消防栓：按住往外拉，就會拉出水帶。';
+  return (D.from.t === 'port' ? '抽水幫浦' : '出水口') + '：按住往外拉，把水帶接到車或攻擊車。';
 }
 /** 剛放好的那處護橋還缺幾組 @param {Incident} inc @param {number[]} p */
 function wmRampNote(inc, p) {

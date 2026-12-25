@@ -312,8 +312,9 @@ function wmpApply(inc, V) {
           ? old.find((c) => c.src === s.id && p.path.slice(1).every((l) => wmpOwner(W, l).includes(s.id)))
           : null,
       seg = k && p.path.length > 1 ? k.seg || Math.ceil(wspHoses(s.m) / Math.max(1, k.n)) * WS_HOSE_M : 0;
+    const fit = wmpFit(inc, p);
     if (left < 0 && !seg) {
-      s.m = p.path.reduce((a, l) => a + wmpLen(l), 0);
+      s.m = fit.m;
       if (p.kind === 'draft') s.q = p.q;
     }
     s.hard = p.hard || 0;
@@ -323,7 +324,7 @@ function wmpApply(inc, V) {
       s,
       T: left < 0 ? wmpLayT(p, V) : left,
       hose: left ? p.hose : old[i].hose,
-      seg: seg || p.seg,
+      seg: seg || fit.seg,
     };
   });
   const dry = (p) => (wspNoUse(p.s) ? 1 : 0),
@@ -341,6 +342,22 @@ function wmpApply(inc, V) {
   if (inc.tac) tacHydPlace(inc, inc.tac);
   for (const u of onScene(inc)) if (u.foot && !wmpShut(inc, u)) u.foot = 0;
   return list.map((p) => ({ s: p.s, n: p.ids.length }));
+}
+/**
+ * 圖上這條線算多長、最長一節等於多少公尺。圖上照格子畫，跟自動接水用的行車距離差一點：
+ * 以照路走的那條線為準換算，接得跟自動一樣就算出一樣的水，繞遠或分段不平均才會變少
+ * @param {Incident} inc @param {WaterPath} p
+ */
+function wmpFit(inc, p) {
+  const n = p.ids.length,
+    steps = p.path.reduce((a, l) => a + l.cells.length - 1, 0),
+    d = getF(inc, 0).D[K(p.at[0], p.at[1])],
+    way = p.kind === 'draft' || d === INF ? [] : wmpRoute(inc, p.at);
+  if (!way.length || !steps) return { m: p.path.reduce((a, l) => a + wmpLen(l), 0), seg: p.seg };
+  const m = Math.max(10, wspM(Math.round(d)) + (steps - way.length + 1) * WS_CELL_M),
+    at = [...wmpSplit(steps, Math.max(1, n)), steps],
+    even = Math.max(...at.slice(1).map((v, i) => v - at[i])) * WS_CELL_M;
+  return { m, seg: (Math.ceil(wspHoses(m) / Math.max(1, n)) * WS_HOSE_M * p.seg) / even };
 }
 /** 鋪一條線要多久（模擬秒）：車開過去、水帶鋪開、接水 @param {WaterPath} p @param {{ cars: Record<string, number[]> }} V */
 function wmpLayT(p, V) {

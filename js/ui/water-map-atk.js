@@ -25,7 +25,8 @@ function wmAtkNear(inc, l, us) {
 const wmAtkOf = (inc, l) => wmAtkNear(inc, l, wmAtk(inc));
 /**
  * 供水線接到攻擊車了沒：0 還沒接上、1 圖上接好但還沒執行、2 接上了正在鋪、3 已經在送水、4 接上了但沒有水
- * @param {Incident} inc @returns {{ lv: number, u: Unit | null, why: string }}
+ * 5 這裡不靠水帶（水庫車循環、幫浦車輪流載水），還在等水；t 是代替狀態的說明
+ * @param {Incident} inc @returns {{ lv: number, u: Unit | null, why: string, t?: string }}
  */
 function wmAtkState(inc) {
   const W = wmpOf(inc),
@@ -33,6 +34,15 @@ function wmAtkState(inc) {
     s = wspSrc(inc),
     { all, gap } = wmpWalk(inc),
     u = wmAtk(inc)[0] || null;
+  if (!W.lines.length && !W.on && (s.kind === 'fill' || s.kind === 'shuttle')) {
+    const ok = s.kind === 'fill' && inflowOf(inc) > 0;
+    return {
+      lv: ok ? 3 : 5,
+      u,
+      t: ok ? '水庫車送水中' : s.kind === 'fill' ? '等水庫車送水' : '靠幫浦車輪流載水',
+      why: '附近沒有夠近的消防栓，不用拉水帶',
+    };
+  }
   if (!all.length) return { lv: 0, u, why: gap };
   if (wmpEdited(W)) return { lv: 1, u, why: '' };
   if (w.chains.some((_, i) => wmpWet(inc, i))) return { lv: 3, u, why: '' };
@@ -47,12 +57,12 @@ function wmAtkState(inc) {
           : '';
   return { lv: why ? 4 : 2, u, why };
 }
-const WM_ATK_TXT = ['還沒接上', '接好了，按執行才會鋪', '已接上，鋪設中', '已接上，送水中', '沒有水'],
-  WM_ATK_COL = ['#c8332c', '#a8842a', '#2f7d4a', '#2f7d4a', '#c8332c'],
-  wmAtkMark = (/** @type {number} */ lv) => (lv === 0 || lv === 4 ? '⚠ ' : '✓ ');
+const WM_ATK_TXT = ['還沒接上', '接好了，按執行才會鋪', '已接上，鋪設中', '已接上，送水中', '沒有水', '等水'],
+  WM_ATK_COL = ['#c8332c', '#a8842a', '#2f7d4a', '#2f7d4a', '#c8332c', '#a8842a'],
+  wmAtkMark = (/** @type {number} */ lv) => (lv === 0 || lv === 4 ? '⚠ ' : lv === 5 ? '⏱ ' : '✓ ');
 /** 右側最上面：水有沒有接到攻擊車 @param {Incident} inc */
 function wmAtkHTML(inc) {
-  const { lv, u, why } = wmAtkState(inc),
+  const { lv, u, why, t } = wmAtkState(inc),
     more = wmAtk(inc)
       .slice(1)
       .map((v) => v.cs)
@@ -65,7 +75,7 @@ function wmAtkHTML(inc) {
     wmAtkMark(lv) +
     (u ? '攻擊車 ' + u.cs : '火場') +
     '：' +
-    WM_ATK_TXT[lv] +
+    (t || WM_ATK_TXT[lv]) +
     '</b>' +
     (sub ? '<span class="sub">' + sub + '</span>' : '') +
     '</div>'
@@ -123,6 +133,6 @@ function wmAtkTag(inc, u) {
     if (WMV.c < 45) return null;
     return wmAtkOut(inc).has(u) ? ['攻擊 ' + u.cs, 'rgba(120,40,34,.9)'] : ['待命 ' + u.cs, 'rgba(60,66,72,.9)'];
   }
-  const { lv } = wmAtkState(inc);
-  return [wmAtkMark(lv) + '攻擊 ' + u.cs + '・' + WM_ATK_TXT[lv], WM_ATK_COL[lv]];
+  const { lv, t } = wmAtkState(inc);
+  return [wmAtkMark(lv) + '攻擊 ' + u.cs + '・' + (t || WM_ATK_TXT[lv]), WM_ATK_COL[lv]];
 }

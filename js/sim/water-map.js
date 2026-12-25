@@ -242,6 +242,8 @@ function wmpAuto(inc) {
   Object.assign(W, wmpLay(path, us, ch.hose, 0));
   wmpLive(W);
 }
+/** 幾台車平均分一段路：各停在第幾格 @param {number} L 總共幾格 @param {number} n */
+const wmpSplit = (L, n) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(L - 1, Math.round((i * L) / n))));
 /**
  * 沿路排一條供水線：車平均分段，水帶靠同一側
  * @param {number[][]} path 水源到火場 @param {Unit[]} us @param {string} hose @param {number} i 第幾條（錯開路邊，不要疊在一起）
@@ -255,7 +257,7 @@ function wmpLay(path, us, hose, i) {
     dot = cb ? raw[0][0] * cb.nx + raw[0][1] * cb.ny : 0,
     side = [1, 0.72, 0.5, 0.3][i % 4] * (dot ? Math.sign(dot) : i % 2 ? -1 : 1),
     off = raw.map((o) => o.map((v) => v * side)),
-    idx = us.map((_, n) => Math.max(0, Math.min(L - 1, Math.round((n * L) / us.length)))),
+    idx = wmpSplit(L, us.length),
     /** @type {Record<string, number[]>} */
     cars = {},
     /** @type {WaterMapLine[]} */
@@ -347,6 +349,18 @@ function wmpStep(inc, dt) {
   if (w.open > 0) w.open = Math.max(0, w.open - dt);
   for (const c of w.chains) if (c.open > 0) c.open = Math.max(0, c.open - dt);
   if (!W || !W.on || W.by !== 'player') return;
+  // 排在供水線上的車離開現場（借調、撤離）：那條線就斷了
+  const gone = w.chains
+    .flatMap((c) => c.ids || [])
+    .find((id) => {
+      const u = findUnit(id);
+      return !u || u.inc !== inc.id;
+    });
+  if (gone !== undefined) {
+    const u = findUnit(gone);
+    wmpLose(inc, gone, u ? u.cs : '供水車', '離開現場，');
+    return;
+  }
   const sm = wmpSmoke(inc),
     hot = sm.length
       ? w.chains
@@ -358,19 +372,34 @@ function wmpStep(inc, dt) {
       : 0;
   W.smk = hot ? (W.smk || 0) + dt : 0;
   if (!hot || W.smk < WMP_SMOKE_T) return;
-  const u = findUnit(hot),
-    rest = wmpDrop(inc, hot);
-  radio(
-    inc,
-    u ? u.cs : '水源組',
-    '煙太大，車待不住，先退出來！' + (rest ? '這條供水線斷了，其他水源繼續送水。' : '供水斷了。'),
-  );
+  const u = findUnit(hot);
+  wmpLose(inc, hot, u ? u.cs : '水源組', '煙太大，車待不住，先退出來！');
   tacPaceCue(inc, 'wmpSmoke', '供水車被煙逼退');
+}
+/** 指揮官排的供水線少了一台車：收掉那條線；沒有別條可用就交回自動重新接水 @param {Incident} inc @param {number} id @param {string} cs @param {string} say */
+function wmpLose(inc, id, cs, say) {
+  const rest = wmpDrop(inc, id);
+  radio(inc, cs, say + (rest ? '這條供水線斷了，其他水源繼續送水。' : '供水斷了，水源組重新接水。'));
   if (rest) return;
-  wmpOff(inc);
+  const w = wspOf(inc);
+  wspAutoBack(inc, w);
   w.auto = true;
-  inc.hooked = 0;
-  inc.hook = 0;
+}
+/** 這台車在不在供水線上：第幾條鏈，不在是 -1 @param {Incident} inc @param {Unit} u */
+function wmpChainAt(inc, u) {
+  if (!KIND[inc.k] || !KIND[inc.k].w || u.st !== 'work' || !WMP_HOSE[u.code]) return -1;
+  return wspRoles(
+    inc,
+    wmpUnits(inc).filter((v) => v.code !== '61'),
+  ).sups.findIndex((l) => l.includes(u));
+}
+/** 自動接的供水線上的車被借走：接替的車要重新接水 @param {Incident} inc @param {number} i 第幾條鏈 */
+function wmpTaken(inc, i) {
+  const c = wspOf(inc).chains[i];
+  if (i < 0 || c.ids) return;
+  if (i) Object.assign(c, { on: 0, hk: HOOKT });
+  else if (inc.hooked) Object.assign(inc, { hooked: 0, hook: 0 });
+  radio(inc, '水源組', '供水車離開，這條供水線斷了，換其他車重新接水。');
 }
 
 /**

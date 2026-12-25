@@ -38,7 +38,7 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   const T = inc.wmp.T;
   o['斷水時間相符'] = !inc.hooked && Math.abs(T - p.cut) < 1e-6;
   run(T + 5);
-  o['水量相符'] = inc.hooked === 1 && Math.abs(wspSupply(inc) - p.q) < 1;
+  o['水量相符'] = inc.hooked === 1 && Math.abs(inflowOf(inc) - p.q) < 1;
 
   // 消防栓故障：寫沒有水
   const s0 = wspSrc(inc);
