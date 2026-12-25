@@ -1,6 +1,6 @@
 {
   "name": "harbor-city-fire-cad",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "港都市政府消防局 · 勤務指揮中心 CAD 與火場戰術指揮模擬（Harbor City Fire Bureau Dispatch CAD & Tactical Command Simulator）",
