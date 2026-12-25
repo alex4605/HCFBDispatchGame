@@ -204,6 +204,7 @@ const tacIdleQ = (inc, B) =>
       !q.prev &&
       !q.down &&
       !q.rtfLock &&
+      !q.lv &&
       !tacIn(q) &&
       q.ty !== 'robot' &&
       (q.pc || !tacSopOn(inc, B) || B.sop === 2) &&
@@ -285,7 +286,7 @@ function tacAlerts(inc, B) {
     ) &&
     !B.sq.some((q) => q.ty === 'boat')
   )
-    out.push({ lv: 'crit', tx: '深水／水下尚有待救者，現場尚無救生艇：請點擊右側「救生艇」請求增援' });
+    out.push({ lv: 'crit', tx: '深水／水下尚有待救者，現場尚無救生艇：按「🚒 現場車輛」呼叫「救生艇」' });
   if (B.rtf && !B.rtf.cleared) {
     const act = B.rtf.threats.filter((t) => t.state !== 'down').length;
     out.push({

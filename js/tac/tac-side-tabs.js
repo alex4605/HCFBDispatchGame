@@ -131,9 +131,8 @@ function tacTabOverview(inc, B, nf, hs) {
   h += tacChemHTML(inc, B, nf);
   h += tacStructHTML(inc, B, nf);
   h += tacGasLogHTML(B);
-  h += tacAskHTML(inc, B);
-  // 單位動態、請求增援、外部支援、跨縣市支援（tac-reinf-ui.js）
-  return h + tacReinfHTML(inc, B, nf);
+  // 車輛動態與呼叫支援在「現場車輛」面板（tac-fleet-ui.js）
+  return h + tacAskHTML(inc, B);
 }
 /** 化學災害：化學品、洩漏、防護衣套數、除污站、化災應變隊；沒有化學品時顯示風向與外圍山火 */
 function tacChemHTML(inc, B, nf) {

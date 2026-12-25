@@ -276,6 +276,11 @@ document.addEventListener('keydown', (e) => {
     borrowClose();
     return;
   }
+  if (e.key === 'Escape' && TAC.open && TAC.mPane === 'fleet' && !TAC.ord) {
+    TAC.mPane = '';
+    tacUI();
+    return;
+  }
   if (e.key === 'Escape' && roeOn) {
     roeClose();
     return;

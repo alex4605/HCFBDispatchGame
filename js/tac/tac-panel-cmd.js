@@ -659,6 +659,7 @@ function tacBotHTML(inc) {
     '">📊 態勢' +
     (B.dec || B.mayday ? '<b class="bdg urg">!</b>' : '') +
     '</button>' +
+    tacQuickDock(inc, B) +
     '<button data-tmpane="tools" class="' +
     (mp === 'tools' ? 'on' : '') +
     '">⚙ 工具</button>' +

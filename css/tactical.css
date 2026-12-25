@@ -192,6 +192,7 @@ button.hand:hover{background:#234f40}
 .tdec button span{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
 .tmore{opacity:.85}
 .tgrps .tquick{display:none}
+ .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
 #tacTop .tsecs{display:flex;align-items:stretch;gap:3px;flex-shrink:0;max-width:44vw;overflow-x:auto;scrollbar-width:none}
 #tacTop .tsecs::-webkit-scrollbar{display:none}
 /* 宣告後站點多，放不下時站點頁籤橫向捲動，離開鈕不會被擠出去 */
@@ -407,7 +408,7 @@ button.hand:hover{background:#234f40}
  .tmob-chip.new{animation:newA 1s ease-in-out infinite}
  .tmob-air{display:block;width:100%;min-width:44px;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;margin-top:2px}
  .tmob-air b{display:block;height:100%}
- .tmob-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .tmob-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
  .tmob-bar button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;padding:4px 4px;font-size:12px;font-weight:600;border-radius:8px;background:var(--pnl2);border:1px solid var(--line2);color:var(--fg);white-space:nowrap}
  .tmob-bar button i{font-style:normal;font-size:10px;color:var(--amb);max-width:42px;overflow:hidden;text-overflow:ellipsis}
  .tmob-bar button.on{background:#22384e;border-color:#5a8ec0;color:#eef6ff}
@@ -511,3 +512,26 @@ button.hand:hover{background:#234f40}
 .rrl.open span{color:var(--grn)}.rrl.can button{background:var(--grn);color:#0d1015;border-color:var(--grn)}
 .rrf{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;flex-wrap:wrap}
 @media (pointer:coarse){.rrc{font-size:13px}.rrc button{min-height:36px;padding:6px 10px;font-size:12.5px}.rrc .rrq{width:36px;height:36px;min-height:0;padding:0}}
+/* 側欄最上面的兩個大按鈕與「現場車輛」面板 */
+.tquick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:8px;position:sticky;top:-10px;z-index:3;background:var(--pnl);padding:6px 0}
+.tquick button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;min-height:44px;border-color:#4a7aa8;text-align:left}
+.tquick button.on{background:#22384e;border-color:#7db3e6}
+.tquick b{font-size:13px}.tquick span{font-size:11.5px;color:var(--fg2);white-space:nowrap}
+#tacFleet{position:absolute;top:6px;bottom:6px;right:308px;width:min(430px,calc(100% - 320px));z-index:20;background:var(--pnl);border:1px solid #4a7aa8;border-radius:var(--r-lg);padding:0 12px 12px;overflow:auto;box-shadow:0 12px 36px rgba(0,0,0,.6);scrollbar-width:thin}
+#tacFleet[hidden]{display:none}
+#tacFleet .tfhd{position:sticky;top:0;z-index:2;background:var(--pnl);padding:9px 0 7px;border-bottom:1px solid var(--line)}
+#tacFleet .tftabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}#tacFleet .tftabs button{min-height:34px;font-weight:600}#tacFleet .tftabs button.on{background:#22384e;border-color:#7db3e6}
+#tacFleet .tords{gap:6px}#tacFleet .tfcall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tacFleet .tfcall button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;min-height:44px;font-weight:600}#tacFleet .tfcall .sub{font-weight:400;font-size:11.5px;white-space:nowrap}
+#tacFleet .trf b.mono{color:var(--fg);font-size:14px}
+#tacFleet .trf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:6px;font-size:13px;padding:4px 0}
+#tacFleet .trf>*{min-width:0}#tacFleet .trf button{padding:3px 9px;font-size:12px;white-space:nowrap}
+#tacFleet .trf button.arm{background:var(--red);border-color:var(--red);color:#fff}
+#tacFleet .tfwarn{grid-column:1/-1;color:var(--amb)}
+@media (min-width:1900px){#tacFleet{right:412px}}
+@media (min-width:2300px){#tacFleet{right:492px}}
+@media (max-width:820px){
+ .tquick{display:none}
+ .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
+ #tacFleet{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:82dvh;z-index:66;border-radius:16px 16px 0 0;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+ #tacFleet .trf button,#tacFleet .tords button{min-height:40px}
+}

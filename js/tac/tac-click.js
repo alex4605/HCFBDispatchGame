@@ -111,6 +111,10 @@ const TAC_VIEW_CLICK = {
     tBotH = '';
     return CLICK_SOFT;
   },
+  tftab(v) {
+    TAC.flTab = v;
+    return CLICK_SOFT;
+  },
   ttab(v) {
     TAC.tab = v;
     return CLICK_SOFT;
@@ -182,6 +186,14 @@ const TAC_OPS_CLICK = {
   },
   text(v, inc, B) {
     tacExtCall(inc, B, v);
+  },
+  tfoff(v, inc) {
+    const u = findUnit(+v);
+    if (u && u.inc === inc.id) tacFleetPress(inc, u);
+  },
+  tfstay(v, inc) {
+    const u = findUnit(+v);
+    if (u) tacFleetStay(inc, u);
   },
   tret(v, inc) {
     tacRetTog(inc, +v);

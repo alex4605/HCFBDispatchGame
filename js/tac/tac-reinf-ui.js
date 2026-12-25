@@ -1,4 +1,4 @@
-// 戰術指揮：請求增援面板（側欄「概況」分頁）
+// 戰術指揮：單位動態與請求增援（「現場車輛」面板的下半部，見 tac-fleet-ui.js）
 // 1) 火警升級與車種增援  2) 外部支援（110、電力公司斷電、毒化災應變隊、急救先鋒、跨縣市支援；原本只能在戰略畫面按）
 // 3) 單位動態：在路上（含預估到達）、循環送水、送醫／醫院交接／清消整備（可設定完成後返回現場）
 'use strict';
@@ -39,6 +39,7 @@ function tacReinfUnitRow(inc, u, k) {
       col = 'var(--blu)';
     }
     if (u.tank !== undefined && C && C.cap && u.rtn) st += '（補水回程）';
+    if (!inc.train) btn = '<button data-tfoff="' + u.id + '" title="不用到場了，直接返隊">不用來了</button>';
   } else if (k === 'relay') {
     const cap = (C && C.cap) || 1;
     st =
@@ -79,20 +80,10 @@ function tacReinfUnitRow(inc, u, k) {
     '</div>'
   );
 }
-function tacReinfHTML(inc, B, nf) {
-  let h = '';
-  const tag = (t, c) => '<span class="sub" style="padding:3px 6px;color:' + (c || 'var(--fg2)') + '">' + t + '</span>';
-  // ---- 單位動態 ----
-  const G = tacReinfUnits(inc),
-    nOn = onScene(inc).length;
-  h +=
-    '<div class="hd mt">單位動態 <span class="sub">現場 ' +
-    nOn +
-    ' · 途中 ' +
-    G.go.length +
-    (G.relay.length ? ' · 循環送水 ' + G.relay.length : '') +
-    (G.hosp.length ? ' · 送醫 ' + G.hosp.length : '') +
-    '</span></div>';
+/** 在路上、循環送水、送醫的車 @param {any} inc */
+function tacReinfUnitsHTML(inc) {
+  let h = '<div class="hd mt">在路上與離開現場的</div>';
+  const G = tacReinfUnits(inc);
   if (!G.go.length && !G.relay.length && !G.hosp.length) h += '<div class="sub">目前沒有在路上或離開現場的單位。</div>';
   else {
     h += '<div class="twater trfl">';
@@ -103,6 +94,13 @@ function tacReinfHTML(inc, B, nf) {
       h += '<div class="sub">🏥 送醫／醫院</div>' + G.hosp.map((u) => tacReinfUnitRow(inc, u, 'hosp')).join('');
     h += '</div>';
   }
+  return h;
+}
+/** 呼叫支援：火警升級、車種、外部單位、跨縣市 @param {any} inc @param {any} B @param {boolean} nf 沒有火 */
+function tacReinfHTML(inc, B, nf) {
+  const G = tacReinfUnits(inc),
+    tag = (t, c) => '<span class="sub" style="padding:3px 6px;color:' + (c || 'var(--fg2)') + '">' + t + '</span>';
+  let h = '';
   // ---- 請求增援：火警升級＋車種 ----
   h += '<div class="hd mt">請求增援</div>';
   if (!nf && !inc.train) {
@@ -133,7 +131,7 @@ function tacReinfHTML(inc, B, nf) {
     h += lvH + '</div>';
   }
   h +=
-    '<div class="tords">' +
+    '<div class="tfcall">' +
     TAC_REQ.map((r) => {
       const n = S.units.filter((u) => u.st === 'idle' && r[2].indexOf(u.code) >= 0).length,
         go = G.go.filter((u) => r[2].indexOf(u.code) >= 0).length;
@@ -149,12 +147,12 @@ function tacReinfHTML(inc, B, nf) {
         '">' +
         r[1] +
         ' <span class="sub">' +
-        (n || '調車') +
+        (n ? '待命 ' + n : '要調車') +
         (go ? ' · 途中 ' + go : '') +
         '</span></button>'
       );
     }).join('') +
-    (inc.train ? '' : '<button data-tborrow="1" title="列出所有車在哪裡、多久會到，逐台挑">逐台挑車…</button>') +
+    (inc.train ? '' : '<button data-tborrow="1" title="列出所有車在哪裡、多久會到，逐台挑">逐台挑車… <span class="sub">看多久會到</span></button>') +
     '</div>';
   // ---- 外部支援（與戰略畫面相同的通報）----
   const Kx = KIND[inc.k];

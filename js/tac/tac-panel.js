@@ -31,6 +31,7 @@ function tacSideHTML(inc) {
           : tacTabOverview(inc, B, nf, hs);
   return (
     '<div class="msheet-hd mob-only"><b>📊 現場態勢・ICS・無線電</b><button data-tmpane="side">✕ 關閉</button></div>' +
+    tacQuickHTML(inc, B) +
     tacSideHead(inc, B, nf, noAcc) +
     '<div class="ttabs">' +
     TABS.map(
@@ -59,7 +60,9 @@ function tacUI() {
   const a = tacTopHTML(inc),
     w = tacWarnHTML(inc),
     b = tacSideHTML(inc),
-    c = tacBotHTML(inc);
+    c = tacBotHTML(inc),
+    f = mp === 'fleet' ? tacFleetHTML(inc) : '',
+    elF = $('tacFleet');
   if (a !== tTopH) {
     tTopH = a;
     morph($('tacTop'), a);
@@ -76,6 +79,11 @@ function tacUI() {
   if (b !== tSideH) {
     tSideH = b;
     morph($('tacSide'), b);
+  }
+  if (elF && elF.dataset.h !== f) {
+    elF.dataset.h = f;
+    elF.hidden = !f;
+    if (f) morph(elF, f);
   }
   if (c !== tBotH) {
     tBotH = c;

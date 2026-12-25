@@ -56,6 +56,7 @@ function tacHistMobDockHTML(inc, staged) {
     '>⚡ 分派' +
     (staged.length ? '<b class="bdg">' + staged.length + '</b>' : '') +
     '</button>' +
+    tacQuickDock(inc, null) +
     '<button data-tmpane="tools" class="' +
     (mp === 'tools' ? 'on' : '') +
     '">⚙ 工具</button>' +

@@ -1636,6 +1636,8 @@ interface TacticalUIState {
   stratOp?: boolean;
   /** 手機版戰術畫面目前展開之抽屜（'' | 'cmd' | 'board' | 'side' | 'tools'） */
   mPane?: string;
+  /** 「現場車輛」面板的分頁：car 車輛概況、call 呼叫支援 */
+  flTab?: string;
   /** 車禍道路配置模式、道路視圖（縮放與平移）、道路視圖按鈕區 */
   road?: boolean; rv?: any; rdHits?: any[];
   /** 道路配置圖上方按鈕的下緣（窄螢幕會換行） */
@@ -2580,6 +2582,13 @@ interface TacticalState {
 interface Squad {
   /** 屋外走到另一側的進度（遊戲秒） */
   wkS?: number;
+  /** 正在走去哪一側 */
+  wkTo?: string;
+  /** 露天現場挑好的離場出口 */
+  xe?: any;
+  /** 收隊離場中，與下令的時刻 */
+  lv?: number;
+  lvT?: number;
   /** 詢問民眾：對象、指定先問的題目、下令前是否由玩家指揮（問完還原） */
   askP?: string;
   askK?: string;

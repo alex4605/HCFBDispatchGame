@@ -340,10 +340,7 @@ function tacHistTabRadio(inc) {
 }
 /** 指揮・兵力 */
 const tacHistTabCmd = (inc, H, Bs, staged) =>
-  tacHistSecCards(inc, H, Bs) +
-  tacHistReinfHTML(inc) +
-  tacHistStagingCard(inc, H, Bs, staged) +
-  tacHistDeployed(inc, H, Bs);
+  tacHistSecCards(inc, H, Bs) + tacHistStagingCard(inc, H, Bs, staged) + tacHistDeployed(inc, H, Bs);
 /** 各作業區：進度、火勢、待救與接管按鈕 */
 function tacHistSecCards(inc, H, Bs) {
   let h = '';

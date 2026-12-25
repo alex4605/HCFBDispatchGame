@@ -282,6 +282,7 @@ function tacHistStnSideHTML(inc) {
     ' ' +
     meta.n +
     '</b><button data-tmpane="side">✕ 關閉</button></div>' +
+    tacQuickHTML(inc, inc.tac) +
     '<div class="th-stn-title"><div class="th-stn-tl"><b>' +
     meta.ic +
     ' ' +
@@ -352,7 +353,6 @@ function tacHistStnSideHTML(inc) {
     const B0 = Bs.find((B) => B.st && B.st.icp),
       slots = B0 ? tacRoleSlots(inc, B0) : 0,
       usedR = B0 ? Object.values(B0.role || {}).filter(Boolean).length : 0;
-    h += tacHistReinfHTML(inc);
     h += tacHistVolPanelHTML(inc);
     h +=
       '<div class="hd mt">全戰區 ICS 幕僚編組（' +
@@ -575,6 +575,7 @@ function tacHistStnBotHTML(inc) {
     (curMeta ? curMeta.sh : '站點') +
     '面板</button>' +
     '<button data-thov="1">← 總覽</button>' +
+    tacQuickDock(inc, null) +
     '<button data-tmpane="tools" class="' +
     (TAC.mPane === 'tools' ? 'on' : '') +
     '">⚙ 工具</button></div></div>'

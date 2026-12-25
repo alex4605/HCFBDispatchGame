@@ -561,6 +561,8 @@
   "js/tac/tac-panel.js",
   "js/tac/tac-panel-top.js",
   "js/tac/tac-reinf-ui.js",
+  "js/tac/tac-fleet.js",
+  "js/tac/tac-fleet-ui.js",
   "js/sim/school.js",
   "js/data/train-levels.js",
   "js/sim/school-site.js",

@@ -1,0 +1,171 @@
+// 「現場車輛」面板：已到場、在路上、送醫與循環送水的車，以及呼叫支援與讓車輛提前離場；入口是側欄上方與手機底部的按鈕
+'use strict';
+
+/** 離場要再按一次確認的車 */
+const FLEET_ARM = { id: 0, t: 0 };
+
+/** 現場與途中的車數 @param {any} inc */
+function tacFleetCount(inc) {
+  const G = tacReinfUnits(inc);
+  return { on: onScene(inc).filter((u) => u.st === 'work').length, go: G.go.length, hosp: G.hosp.length };
+}
+
+/** 水源現在怎麼樣：狀態文字與顏色 @param {any} inc @param {any} B */
+function tacWaterState(inc, B) {
+  const inflow = inflowOf(inc),
+    use = wyeLoad(inc, tacFlowing(B).length) * LPS,
+    tp = tankPool(inc),
+    tank = tp[1] ? tp[0] / tp[1] : 0;
+  if (use > 0 && inflow < use * 0.95) {
+    if (tank < 0.05) return ['沒水了', 'var(--red)'];
+    return [
+      inflow > 0 ? '水不夠用' : '只剩水箱 ' + Math.round(tank * 100) + '%',
+      tank < 0.3 ? 'var(--red)' : 'var(--amb)',
+    ];
+  }
+  if (inflow > 0) return ['供水中', 'var(--grn)'];
+  return ['還沒接水', 'var(--fg2)'];
+}
+/** 這一案用不用得到水源部署圖 @param {any} inc @param {any} B */
+const tacWaterOn = (inc, B) => !!wmBtnHTML(inc) && !!B && !B.psych && !!KIND[inc.k].w;
+
+/** 側欄最上面的兩個大按鈕：現場車輛、水源 @param {any} inc @param {any} B */
+function tacQuickHTML(inc, B) {
+  const n = tacFleetCount(inc),
+    w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
+  return (
+    '<div class="tquick">' +
+    '<button data-tmpane="fleet"' +
+    (TAC.mPane === 'fleet' ? ' class="on"' : '') +
+    ' title="看哪些車到了、哪些在路上，叫支援，或讓車輛提前離場"><b>🚒 現場車輛</b><span>到場 ' +
+    n.on +
+    ' · 途中 ' +
+    n.go +
+    '</span></button>' +
+    (w
+      ? '<button data-wmap="' +
+        inc.id +
+        '" title="打開水源部署圖：接消防栓、拉水帶、停中繼車"><b>💧 水源</b><span style="color:' +
+        w[1] +
+        '">' +
+        w[0] +
+        '</span></button>'
+      : '') +
+    '</div>'
+  );
+}
+/** 手機底部的兩顆按鈕 @param {any} inc @param {any} B */
+function tacQuickDock(inc, B) {
+  const n = tacFleetCount(inc),
+    w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
+  return (
+    '<button data-tmpane="fleet" class="' +
+    (TAC.mPane === 'fleet' ? 'on' : '') +
+    '" title="現場車輛與呼叫支援">🚒 車輛' +
+    (n.go ? '<b class="bdg">+' + n.go + '</b>' : '') +
+    '</button>' +
+    (w
+      ? '<button data-wmap="' +
+        inc.id +
+        '" class="' +
+        (/red/.test(w[1]) ? 'alert' : '') +
+        '" title="' +
+        w[0] +
+        '">💧 水源</button>'
+      : '')
+  );
+}
+
+/** 一台已到場的車：在做什麼、離場按鈕 @param {any} inc @param {any} u */
+function tacFleetRow(inc, u) {
+  const q = tacFleetSq(inc, u),
+    C = CODE[u.code],
+    lv = !!(q && q.lv),
+    no = lv ? '' : tacFleetNo(inc, u),
+    arm = FLEET_ARM.id === u.id && performance.now() - FLEET_ARM.t < 4000,
+    B = tacHistBoards(inc).find((/** @type {any} */ b) => b.sq.includes(q)),
+    st = lv
+      ? '收隊中'
+      : q
+        ? q.down
+          ? 'MAYDAY'
+          : (tacIn(q) ? tacFlr(B, q.f) + ' ' : '') +
+            (q.task === 'idle' ? '待命' : tacDoing(B, q) || tacQN(B, q) || '作業中')
+        : u.load > 0
+          ? '傷患上車中'
+          : u.wd
+            ? '移車中'
+            : wmpChainAt(inc, u) >= 0
+              ? '供水中'
+              : '現場支援';
+  return (
+    '<div class="row trf"><span><b class="mono">' +
+    esc(u.cs) +
+    '</b> <span class="sub">' +
+    esc((C && C.n) || u.code) +
+    '</span></span><span class="tfst" style="color:' +
+    (lv ? 'var(--amb)' : q && q.down ? 'var(--red)' : q && q.task === 'idle' ? 'var(--fg2)' : 'var(--grn)') +
+    '">' +
+    esc(st) +
+    '</span>' +
+    (lv
+      ? '<button data-tfstay="' + u.id + '">留下來</button>'
+      : '<button data-tfoff="' +
+        u.id +
+        '"' +
+        (no ? ' disabled title="' + esc(no) + '"' : ' title="人員回到車上後離場返隊"') +
+        (arm ? ' class="arm"' : '') +
+        '>' +
+        (arm ? '確定離場？' : '離場') +
+        '</button>') +
+    (arm ? '<span class="sub tfwarn">' + esc(tacFleetWarn(inc, u)) + '</span>' : '') +
+    '</div>'
+  );
+}
+/** 按「離場」：有後果的要再按一次 @param {any} inc @param {any} u */
+function tacFleetPress(inc, u) {
+  const w = tacFleetNo(inc, u) ? '' : tacFleetWarn(inc, u);
+  if (w && !(FLEET_ARM.id === u.id && performance.now() - FLEET_ARM.t < 4000)) {
+    FLEET_ARM.id = u.id;
+    FLEET_ARM.t = performance.now();
+    return;
+  }
+  FLEET_ARM.id = 0;
+  tacFleetLeave(inc, u);
+}
+
+/** 面板內容 @param {any} inc */
+function tacFleetHTML(inc) {
+  const B = inc.hist ? tacHistRefBoard(inc) : inc.tac;
+  if (!B) return '';
+  const on = onScene(inc).filter((u) => u.st === 'work'),
+    H = inc.hist && tacHistEnsure(inc),
+    call = TAC.flTab === 'call',
+    tab = (/** @type {string} */ k, /** @type {string} */ t, /** @type {boolean} */ sel) =>
+      '<button data-tftab="' + k + '"' + (sel ? ' class="on"' : '') + '>' + t + '</button>',
+    top =
+      '<div class="tfhd"><div class="row"><b>🚒 現場車輛</b><button data-tmpane="fleet">✕ 關閉</button></div><div class="tftabs">' +
+      tab('car', '車輛概況', !call) +
+      tab('call', '呼叫支援', call) +
+      '</div></div>';
+  if (call)
+    return (
+      top +
+      tacReinfHTML(inc, B, tacNoFire(B)) +
+      (H
+        ? '<div class="sub">' +
+          (H.stageHold ? '增援到場後先到待命集結區報到，再指派分區。' : '增援到場後直接編入作業區。') +
+          '</div>'
+        : '')
+    );
+  return (
+    top +
+    '<div class="hd mt">已到場 <span class="sub">' +
+    on.length +
+    ' 台</span></div>' +
+    (on.length
+      ? '<div class="twater trfl">' + on.map((u) => tacFleetRow(inc, u)).join('') + '</div>'
+      : '<div class="sub">還沒有車到場。</div>') +
+    tacReinfUnitsHTML(inc)
+  );
+}

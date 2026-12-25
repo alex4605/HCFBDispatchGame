@@ -15,19 +15,6 @@ const tacHistSendBtns = (inc, Bs, u) =>
       '</button>',
   ).join('');
 
-/** 總指揮請求支援：與一般戰術畫面同一套按鈕（火警升級、車種、警方與斷電、跨縣市）；來的車依「新車先集結」報到 */
-function tacHistReinfHTML(inc) {
-  const B = tacHistRefBoard(inc),
-    H = tacHistEnsure(inc);
-  if (!B || !H) return '';
-  return (
-    '<div class="th-reinf">' +
-    tacReinfHTML(inc, B, tacNoFire(B)) +
-    '<div class="sub">' +
-    (H.stageHold ? '增援到場後先到待命集結區報到，再指派分區。' : '增援到場後直接編入作業區。') +
-    '</div></div>'
-  );
-}
 /** 分頁內容；沒有對到的就是「指揮・兵力」 @type {Record<string, (inc: any, H: any, Bs: any[], staged: any[]) => string>} */
 const TAC_HIST_TABS = { site: tacHistTabSite, med: tacHistTabMed, rd: tacHistTabRadio };
 function tacHistSideHTML(inc) {
@@ -58,6 +45,7 @@ function tacHistSideHTML(inc) {
 
   let h =
     '<div class="msheet-hd mob-only"><b>🏛 歷史性案件總指揮</b><button data-tmpane="side">✕ 關閉</button></div>' +
+    tacQuickHTML(inc, inc.tac) +
     (inc.train ? trainGoalsHTML(inc, 1) : '') +
     tacHistNextHTML(inc) +
     '<div class="th-hero">' +
