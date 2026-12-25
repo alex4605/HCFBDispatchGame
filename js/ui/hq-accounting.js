@@ -58,10 +58,10 @@ function hqAcctHTML() {
     '<div><b>分隊廳舍維護與折舊</b>' +
     (nextB.bld ? '-' + fmtMoney(nextB.bld) : '0萬') +
     '</div>' +
-    '<div><b>跨縣市互助信用</b>' +
-    (S.maCredit || 0) +
-    ' 點' +
-    (S.maCredit ? '（鄰縣支援免扣）' : '') +
+    '<div><b>鄰縣人情帳</b>' +
+    Object.keys(MA_CTY)
+      .map((c) => MA_CTY[c] + '：' + maLedTxt(c))
+      .join('；') +
     '</div>' +
     '</div>' +
     foldTip(

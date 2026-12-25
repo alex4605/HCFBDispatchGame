@@ -520,6 +520,9 @@ function stagePark(u) {
   return true;
 }
 function unpark(u) {
+  u.foot = 0;
+  u.wmpG = null;
+  u.wmpK = undefined;
   u.slot = null;
   u.arm = null;
   u.parked = 0;

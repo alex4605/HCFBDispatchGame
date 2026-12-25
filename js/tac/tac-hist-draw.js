@@ -24,6 +24,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   // 2) 計算 8x8 雙環交通街廓總覽區、無線電 Chatter 條與底部精簡 Dock（先定幾何再繪外圍城市底景）
   const radioH = 22;
   const dockH = narrow ? 0 : Math.max(70, Math.min(84, H * 0.145));
+  tcv.dataset.tray = String(narrow ? 0 : dockH + radioH + 6);
   const mapTop = hdrH + 8;
   const botAreaY = H - radioH - dockH - (narrow ? 4 : 8);
   const availH = Math.max(narrow ? 120 : 210, botAreaY - mapTop - 6);
@@ -80,7 +81,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
           : '🏥 繪製【主醫療站①後送道】：由主醫療站相鄰道路連至醫院方向出口'
     : M.selStn
       ? '📍 已選站點「' + (tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請放到亮綠色的場地'
-      : '拖放站點至周邊空間 · 直接點擊地圖路口可派駐交警／義交 · 雙封路案可設雙醫療站與雙後送道';
+      : '從下方工具盤拿站點放到地圖上 · 直接點擊地圖路口可派駐交警／義交 · 雙封路案可設雙醫療站與雙後送道';
   if (!narrow) {
     g.fillStyle = R.mode ? '#7dd3fc' : M.selStn ? '#fde68a' : '#94a3b8';
     g.font = '10.5px ' + FONT;
@@ -244,7 +245,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.restore();
 
   // 11) 底部精簡 Dock：集結區車輛與志工（手機改用 HTML 觸控 Dock）
-  if (!narrow) tacHistDrawDock(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, R, T);
+  if (!narrow) tacHistDrawTray(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, T);
 
   // 12) 若正在手拉站點，於游標位置繪製半透明拖曳浮標
   tacHistDrawDragGhost(g, HS);

@@ -17,6 +17,7 @@ function tacPsychStep(inc, B, dt) {
     }
   } else P.noEmsT = 0;
 
+  tacPsychMateStep(inc, B, dt);
   // 若正處於 RTF 暴力昇階階段，交由 tacRtfStep 運行警方制伏；這裡只同步視覺座標
   if (P.phase === 'rtf') {
     if (B.rtf && B.rtf.threats && B.rtf.threats[0]) {
@@ -51,6 +52,7 @@ function tacPsychStep(inc, B, dt) {
     return;
   }
 
+  tacPsychMateOpen(inc, B);
   if (P.phase === 'active' && !P.unresponsive && tacPsychStepMood(inc, B, P, dt)) return;
   if (P.phase === 'active') tacPsychStepDrift(inc, B, P, dt);
   // 牽制中的員警跟著家屬／施暴方移動
@@ -220,6 +222,9 @@ function tacPsychMoodDelta(B, P, sqInRoom, trM) {
   } else if (P.perpCuffed) {
     dViol -= 0.8;
   }
+
+  // 只剩一個救護員陪著激動的當事人
+  if (P.emo >= 70 && sqInRoom.some((q) => tacPsychAlone(B, q))) dViol += PSY_ALONE_V;
 
   return [dEmo, dViol];
 }

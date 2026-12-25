@@ -93,18 +93,46 @@ function tacRdHydSync(inc, B) {
 
 // ===== 塞車 =====
 /**
+ * 第一批車到之前已經排了多少輛：從車禍發生那一刻起，事故車佔住的車道就過不了車
+ * @param {Incident} inc @param {TacRoad} rd
+ */
+function tacRdQ0(inc, rd) {
+  // 訓練場不模擬上游回堵：演練要練的是現場處置，不是外圍車流
+  if (inc.train) return 0;
+  const city = rd.k === 'city' ? 0.6 : 1,
+    dem = rd.ln * 0.45 * tacRdFlow() * city,
+    cap = Math.max(0, rd.ln - rd.wk.length) * 0.5 * city * 0.85;
+  // 回堵只累積到上游自己改道為止（約 3 分鐘），再久也不會無限長
+  const since = Math.min(180, Math.max(0, S.t - (inc.t0 === undefined ? S.t : inc.t0)));
+  return Math.max(0, Math.min(600, (dem - cap) * since));
+}
+/**
+ * 載著病患離開現場的救護車：路整個封住時，要從塞住的車陣裡擠出去；警方疏導後改善
+ * @param {Unit} u
+ */
+function tacRdLeaveM(u) {
+  if (u.st !== 'tx') return 1;
+  for (const inc of S.inc) {
+    const rd = inc.tac && inc.tac.traf && inc.tac.traf.rd;
+    if (!rd || !rd.qL || !tacRdAllClosed(rd) || Math.abs(u.x - inc.ax) + Math.abs(u.y - inc.ay) > 4) continue;
+    return inc.pol === POL_ST.here ? 0.85 : 0.6;
+  }
+  return 1;
+}
+/**
  * 每秒更新上游排隊（輛）與長度（m）：車流需求依時段，容量看還開著幾個車道；全線封閉時只有警方引導下交流道能消化。
  * @param {Incident} inc @param {TacticalState} B
  */
 function tacRdQueue(inc, B) {
-  const rd = B.traf.rd,
-    city = rd.k === 'city' ? 0.6 : 1,
+  const rd = B.traf.rd;
+  if (rd.qv === undefined) rd.qv = tacRdQ0(inc, rd);
+  const city = rd.k === 'city' ? 0.6 : 1,
     dem = rd.ln * 0.45 * tacRdFlow() * city,
     own = rd.cl.filter((l) => l >= 0 && l < rd.ln).length,
     open = rd.tpl === 'contra' ? 0.7 : Math.max(0, rd.ln - own);
   let cap = open * 0.5 * city * (own ? 0.85 : 1);
   if (!open && inc.pol === POL_ST.here) cap = dem * 0.6; // 警方在上游引導下交流道／改道
-  rd.qv = Math.max(0, Math.min(900, (rd.qv || 0) + dem - cap));
+  rd.qv = Math.max(0, Math.min(900, rd.qv + dem - cap));
   if (open >= rd.ln && rd.qv > 0) rd.qv = Math.max(0, rd.qv - rd.ln * 0.4); // 全開後慢慢消化
   rd.qL = Math.round((rd.qv * 7.5) / rd.ln);
   // 戰略地圖的事故回堵跟著變長（js 端寫在案件上，traffic.ts 讀取）

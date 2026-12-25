@@ -132,6 +132,7 @@ const TAC_HIST_CLICK = {
       if (tacHistSpaceOf(inc, 'treat2')) tacHistRouteAutoOne(inc, 'out2', true);
       tacHistRouteAutoOne(inc, 'in', true);
       tacHistRouteAutoOne(inc, 'fireIn', true);
+      H.routes.auto = 1;
       tacHistRouteEval(inc);
       msg = '⚡ 已自動補全消救／救護與醫療站後送動線：' + (H.routes.metrics ? H.routes.metrics.status : '');
     }

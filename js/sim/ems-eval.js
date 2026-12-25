@@ -182,7 +182,7 @@ function emsEvaluateCase(inc, ok, opt) {
         score += 6;
         factors.push('ECPR 選案正確（目擊、可電擊、旁人立即壓胸），葉克膜接上後恢復循環');
       }
-      if (inc.dai !== 'cpr' && inc.pio !== 2) {
+      if (inc.dai !== 'cpr' && inc.pio !== 2 && !inc.pm.ptmArr) {
         score -= 22;
         cz.push('noCpr');
         factors.push('OHCA 未實施 DA-CPR 且無先鋒介入，延誤黃金時間');

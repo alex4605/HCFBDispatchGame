@@ -3,11 +3,14 @@
 // 在場作業的車輛 → 戰術小組（新到場加入，離場移除）
 function tacSync(inc) {
   const B = inc.tac;
+  tacWaveStep(inc, B);
   for (const u of onScene(inc)) {
     // 救護編組：精神急症／CIT、醫療大傷場與條件式案類的 91／95 下車編組（救護車正在裝載傷患時人員在車上，不編組）
     const isPsychEms = !!(tacEmsSqOn(inc, B) && (u.code === '91' || u.code === '95') && !tacAmbLoading(u));
     if (u.st !== 'work' || (!TAC_SQ[u.code] && !isPsychEms)) continue;
     if (B.sq.some((q) => q.u === u.id)) continue;
+    if (u.foot && TAC_SQ[u.code] === 'ladder') continue; // 梯車被擋在外面，用不上
+    if (u.wvB !== inc.id && tacWaveHeld(inc, B, u)) continue;
     const ty = isPsychEms ? 'ems' : TAC_SQ[u.code];
     const isAls = isPsychEms ? !!(u.mode === 'ALS' || u.als || u.volEms || (u.mode !== 'BLS' && u.tp)) : false;
     const sq = {

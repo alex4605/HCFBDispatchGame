@@ -24,10 +24,25 @@ function tacRescInit(B) {
   }
   return n;
 }
-// 每幀：受困時間
+/**
+ * 受傷就開始倒數（patient-model.js 的現場版）：有傷勢的待救者在原地也會慢慢惡化，
+ * 不是搬到集結處才開始算。檢傷貼標、醫療處置都能壓下來；脫困後狀態一路帶著走。
+ * @param {any} B @param {any} x
+ */
+function tacVicWait(B, x) {
+  if (!(x.vic > 0) || x.pin > 0 || x.vh === undefined || x.vh >= 0.92) return 0;
+  // 沒被夾住、也沒有煙熱的人撐得住：等待只會掉到「嚴重」，再差要有夾住、煙毒或搬運不當等真正的原因
+  if (x.vh <= 0.55 && !tacCared(x)) return 0;
+  if (tacCared(x)) return -0.0008;
+  // 傷得愈重掉得愈快；貼過檢傷標（已打開呼吸道、壓迫止血）掉得較慢
+  return 0.0004 * (x.vh < 0.5 ? 2 : 1) * (x.triT ? 0.45 : 1);
+}
+// 每幀：受困時間與待救者的傷勢倒數
 function tacRescStep(inc, B, dt) {
   for (const x of B.cells) {
     if (x.pin > x.vic) x.pin = Math.max(0, x.vic);
+    const w = tacVicWait(B, x);
+    if (w) x.vh = Math.max(0.05, Math.min(1, x.vh - dt * w));
     if (x.pin > 0) {
       x.pT = (x.pT || 0) + dt;
       if (x.vh < 0.45 && x.vic > 0 && !x.redD) {
@@ -150,7 +165,7 @@ function tacExtrStep(inc, B, q, cl, dt) {
   const n = B.sq.filter((y) => y.task === 'extr' && y.f === q.f && y.c === q.c && !y.down).length;
   // 車禍道路場面：油壓／電池器材的取捨（js/tac/tac-road-ops.js）
   const rdM = B.traf && B.traf.rd ? tacRdExtrM(inc, B, q, cl, dt) * tacRdHzM(inc, B, q, cl) : 1;
-  cl.exP = (cl.exP || 0) + ((dt * tacExtrRate(q) * rdM) / (cl.rub ? 1.3 : 1)) * (cl.kidc ? 4 : 1);
+  cl.exP = (cl.exP || 0) + ((dt * tacExtrRate(q) * rdM * tacHistQuietM(inc)) / (cl.rub ? 1.3 : 1)) * (cl.kidc ? 4 : 1);
   if (n > 1 && !cl.coW) {
     cl.coW = 1;
     radio(inc, q.cs, '兩組協同破壞救援' + tacNm(B, q.f, q.c) + '，一組撐開、一組剪切，進度加快。');

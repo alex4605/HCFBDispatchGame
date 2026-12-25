@@ -39,12 +39,12 @@ function tacHistCardFrame(g, sp, r, st) {
   g.lineWidth = lw;
   g.stroke();
 }
-/** 已設站點的徽章：搭設中顯示進度，點選或拖曳用的範圍也在這裡登記；預定中的站點畫成虛線 */
+/** 已設站點的實物：搭設中由左到右變實，預定中只有淡影；點選或拖曳用的範圍也在這裡登記 */
 function tacHistCardStns(g, inc, HS, sp, x, y, w, h) {
   const want = tacHistWantAt(HS, sp).filter((k) => !sp.stations.includes(k)),
     all = [...sp.stations, ...want],
     gap = 4,
-    bw = Math.min(96, (w - gap * (all.length - 1)) / all.length);
+    bw = Math.min(110, (w - gap * (all.length - 1)) / all.length);
   all.forEach((sk, i) => {
     const m = tacHistStnMeta(sk) || { ic: '🏛', sh: sk, col: '#38bdf8' },
       bx = x + i * (bw + gap),
@@ -56,36 +56,31 @@ function tacHistCardStns(g, inc, HS, sp, x, y, w, h) {
           : sk === 'family' && HS.family
             ? HS.family.waiting || 0
             : 0;
-    g.fillStyle = wait ? 'rgba(15,23,42,.6)' : 'rgba(15,23,42,.94)';
+    const load = wait ? 0 : tacHistStnLoad(inc, sk),
+      big = h >= 34 && bw >= 44,
+      oh = big ? Math.min(h - 13, bw / 2.4) : Math.min(h - 4, bw / 2.4);
+    g.fillStyle = wait ? 'rgba(15,23,42,.45)' : 'rgba(15,23,42,.8)';
     scRR(g, bx, y, bw, h, 4);
     g.fill();
     g.strokeStyle = m.col;
-    g.lineWidth = 1.4;
+    g.lineWidth = 1.2;
     if (rd < 1) g.setLineDash([4, 3]);
     g.stroke();
     g.setLineDash([]);
-    if (!wait && rd < 1) {
-      g.fillStyle = 'rgba(251,191,36,.25)';
-      g.fillRect(bx + 3, y + h - 5, bw - 6, 3);
-      g.fillStyle = '#fbbf24';
-      g.fillRect(bx + 3, y + h - 5, (bw - 6) * rd, 3);
-    }
-    g.fillStyle = wait ? '#94a3b8' : rd < 1 ? '#fde68a' : '#f8fafc';
-    g.font = '700 ' + (h >= 24 ? 12 : 9.5) + 'px ' + FONT;
+    tacHistDrawStnObj(g, sk, bx + (big ? bw / 2 : oh * 1.2 + 2), y + oh / 2 + 2, oh, rd, load);
+    const left = big ? 0 : oh * 2.4 + 5,
+      st = wait ? ' 預定' : rd < 1 ? ' ' + Math.round(rd * 100) + '%' : n ? ' ' + n : '';
+    g.fillStyle = wait ? '#cbd5e1' : rd < 1 ? '#fde68a' : '#f8fafc';
+    g.font = '700 ' + (h >= 24 ? 11 : 9.5) + 'px ' + FONT;
     g.textAlign = 'center';
-    const s = bw < 42 ? m.ic : m.ic + ' ' + m.sh,
-      ex = wait
-        ? bw >= 74
-          ? ' 預定'
-          : ''
-        : rd < 1
-          ? bw >= 74
-            ? ' ' + Math.round(rd * 100) + '%'
-            : ''
-          : n
-            ? ' ' + n
-            : '';
-    tacTxtFit(g, s + ex, bx + bw / 2, y + h / 2 - (!wait && rd < 1 ? 1.5 : 0), bw - 6);
+    if (bw - left >= 20)
+      tacTxtFit(
+        g,
+        m.sh + (bw - left >= 58 ? st : ''),
+        bx + left + (bw - left) / 2,
+        big ? y + h - 7 : y + h / 2,
+        bw - left - 4,
+      );
     g.textAlign = 'left';
     if (!wait) TAC.hits.push({ t: 'hstn_badge', k: sk, spId: sp.id, x: bx, y, w: bw, h });
   });
@@ -150,7 +145,7 @@ function tacHistDrawSpaceCard(g, inc, HS, sp, r, activeStn) {
     tacTxtFit(g, v[0], L, botY, iw);
   }
   const midY = r.y + (meta ? 43 : full ? 26 : 20 + n2),
-    midH = Math.min(full ? 30 : 20, botY - (full ? 9 : 6) - midY);
+    midH = Math.min(full ? 48 : 34, botY - (full ? 9 : 6) - midY);
   if (busy) tacHistCardStns(g, inc, HS, sp, L, midY, iw, midH);
   else if (full && !chk) {
     g.fillStyle = 'rgba(226,232,240,.8)';

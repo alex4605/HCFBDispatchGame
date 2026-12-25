@@ -95,7 +95,7 @@ const wspNeedRelay = (s, h) => (s.kind === 'draft' ? 0 : wspRelayNeed(s.m, s.ele
 function wspSrcEst(inc, s, P) {
   if (s.flt === 'dry') return 0;
   const q = s.q * (s.flt === 'low' ? 0.5 : 1) * (s.kind === 'draft' ? WS_DRAFT_F : 1) * wspWatQ(inc, s);
-  return Math.min(q, wspChainCap(s.m, P, s.elev, wspChain(inc).hose));
+  return Math.min(q, wspCap(inc, s, P, wspChain(inc).hose));
 }
 /** 現場有沒有帶大口徑供水帶的車（水槽升級「快展輕量水槽＋高流量 LDH」） @param {Incident} inc */
 const wspLdhOn = (inc) => onScene(inc).some((u) => u.st === 'work' && u.vstats && u.vstats.ldh);
@@ -115,6 +115,7 @@ function wspSwitch(inc, i, who) {
   const r = wspNeedRelay(s, w.chains[0].hose);
   if (r > WS_RELAY_MAX) return '太遠，中繼超過 ' + WS_RELAY_MAX + ' 台';
   const ch = w.chains[0];
+  wmpOff(inc);
   w.sel = i;
   ch.src = i;
   ch.relayN = r;
@@ -167,6 +168,7 @@ function wspAddRelay(inc, who) {
     s = wspSrc(inc);
   if (!/^hyd/.test(s.kind)) return '只有消防栓供水鏈可以加中繼';
   if (ch.relayN >= WS_RELAY_MAX) return '中繼已達 ' + WS_RELAY_MAX + ' 台';
+  if (ch.ids) return '供水線由指揮官配置，請在遠水圖上調整';
   if (pumpsOn(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
   if (wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) <= wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1)
     return '管線很短，加中繼沒有幫助';
@@ -293,11 +295,24 @@ function wspWatReq(inc, who) {
   );
   return '';
 }
+/** 收掉指揮官的配置，照出動時的水源重新接 @param {Incident} inc @param {WaterPlan} w */
+function wspAutoBack(inc, w) {
+  const ch = w.chains[0],
+    s = w.src[0];
+  wmpOff(inc);
+  w.sel = ch.src = 0;
+  ch.relayN = /^hyd/.test(s.kind) ? inc.relay || 0 : 0;
+  ch.n = s.kind === 'draft' || /^hyd/.test(s.kind) ? 1 + ch.relayN : 0;
+  inc.hooked = 0;
+  inc.hook = 0;
+}
 /** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 第二條鏈、'x' 收第二條鏈、'w' 大轉小、'u' 自來水公司 */
 function wspClick(inc, v) {
   if (!KIND[inc.k] || !KIND[inc.k].w) return '';
   if (v === 'a') {
-    wspOf(inc).auto = true;
+    const w = wspOf(inc);
+    if (w.chains[0].ids) wspAutoBack(inc, w);
+    w.auto = true;
     return '供水鏈交回自動調整';
   }
   const why =
@@ -343,6 +358,7 @@ function wspStep(inc, dt, first) {
     mgr = wspMgr(inc),
     hyd = /^hyd/.test(s.kind);
   if (!first) return;
+  wmpStep(inc, dt);
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) wspFltRoll(inc, s, first.cs, 1);
   wspStepLdhTwin(inc, dt);

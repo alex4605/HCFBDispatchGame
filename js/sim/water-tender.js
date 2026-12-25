@@ -152,6 +152,7 @@ function tenderHTML(inc) {
           '"></i></span>'
       : '<b style="color:var(--amb)">' + (us.some((u) => u.st === 'work') ? '架設中' : '等水庫車到場架設') + '</b>',
   );
+  h += wmBtnHTML(inc);
   for (const u of us)
     h += row('　' + u.cs, tenderState(inc, u) + ' · ' + Math.round((u.tank / 1000) * 10) / 10 + ' 噸');
   return h;

@@ -43,9 +43,13 @@ const UNIT_CLICK = {
     if (r) mrSend(r);
   },
   mrno(v) {
-    S.mr = (S.mr || []).filter((x) => x.id !== +v);
-    sel = null;
-    msg = '已婉拒支援請求';
+    const r = (S.mr || []).find((x) => x.id === +v);
+    if (r) mrDecline(r);
+  },
+  mrtog(v) {
+    const [rid, id] = v.split(':').map(Number),
+      r = (S.mr || []).find((x) => x.id === rid);
+    if (r) mrToggle(r, id);
   },
   rosterclose() {
     rosterOn = false;
@@ -239,8 +243,8 @@ const INC_CLICK = {
         if (hi >= 0) {
           inc.pm.cc = hi;
           // 已量過的生命徵象跟著惡化，避免「過敏性休克」卻 BP 150
-          if (inc.pm.vs1) inc.pm.vs1 = vsOf(MED[hi], 0, 0);
-          if (inc.pm.vs2) inc.pm.vs2 = vsOf(MED[hi], 1, 0);
+          if (inc.pm.vs1) inc.pm.vs1 = ptmMeasure(inc, vsOf(MED[hi]));
+          if (inc.pm.vs2) inc.pm.vs2 = ptmMeasure(inc, vsOf(MED[hi]));
         }
         const hidTxt = hi >= 0 ? '，疑似' + MED[hi].imp.replace(/^疑似/, '') : '';
         inc.log.push({
@@ -318,6 +322,9 @@ const INC_CLICK = {
       inc.log.push({ w: '台', s: line, t: T });
       inc.log.push({ w: '民', s: '好，我照做。', t: T + 2 });
     }
+  },
+  borrow(v, inc) {
+    borrowOpen(inc);
   },
   ma(v, inc) {
     maCall(inc, v);

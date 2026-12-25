@@ -10,13 +10,7 @@ function tacHistTabSite(inc, H) {
   const M = H.map;
   const R = H.routes;
 
-  h +=
-    '<div class="th-wbox"><div><b>🧭 風向：' +
-    esc(w.nm) +
-    '</b>' +
-    (up ? '<span>建議上風側：' + TAC_SDN[up] + '側（或選室內空間）</span>' : '') +
-    '</div></div>';
-
+  // 風向與放置提示共用同一格，拿起站點時面板不會往下跳
   if (M.selStn || R.mode) {
     const modeLbl = M.selStn
       ? '📍 放置「' + esc(tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請放到地圖上亮綠色的場地'
@@ -25,12 +19,18 @@ function tacHistTabSite(inc, H) {
         '）';
     const cancelAttr = M.selStn ? 'data-thdrag="' + M.selStn + '"' : 'data-thrmode="' + R.mode + '"';
     h +=
-      '<div class="th-modebar"><span>' +
+      '<div class="th-wbox th-modebar"><span>' +
       modeLbl +
       '</span><button ' +
       cancelAttr +
       ' class="th-mini">取消</button></div>';
-  }
+  } else
+    h +=
+      '<div class="th-wbox"><div><b>🧭 風向：' +
+      esc(w.nm) +
+      '</b>' +
+      (up ? '<span>建議上風側：' + TAC_SDN[up] + '側（或選室內空間）</span>' : '') +
+      '</div></div>';
 
   return (
     h +

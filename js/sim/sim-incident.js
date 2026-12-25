@@ -30,6 +30,7 @@ function stepIncident(i, dt) {
   }
   const flow = stepWater(inc, dt, first);
   stepAgencies(inc, Kd, dt, first);
+  ptmTick(inc, dt);
   if (inc.pm && inc.pm.ohca && !inc.pm.dead) stepOhcaState(inc, dt, first);
   if (!inc.rev && !inc.nurseTriage) evalNurseTriage(inc);
   // 已進入戰術指揮的建物火災：進度由 tac-step.js 的樓層平面模型決定
@@ -110,6 +111,23 @@ function stepIncident(i, dt) {
   }
 }
 // 水源：佔水、佈線增減、爆管、水箱收支、水庫車補水；回傳出水效率（0 表示沒水可打）
+/** 供水鏈的車到齊了沒 @param {Incident} inc @param {number} pmp */
+function wspReady(inc, pmp) {
+  const ch = wspChain(inc);
+  if (ch.ids) return ch.ids.every((id) => wmpUnits(inc).some((u) => u.id === id));
+  if (wspSrc(inc).kind === 'draft') return wmpUnits(inc).some((u) => WMP_HARD[u.code] || wmpHasPort(u));
+  return pmp >= ch.n;
+}
+/** 吸不吸得上來：岸太高、水太淺要換位置再試，時間拿不回來；吸上來就有髒水進車 @param {Incident} inc @param {WaterSource} s */
+function wspLift(inc, s) {
+  s.tryN = (s.tryN || 0) + 1;
+  if (s.tryN < 3 && wspNext(inc) < 0.22) {
+    radio(inc, '水源組', s.nm + '吸不上來，岸太高、水太淺，換個位置再試。');
+    return false;
+  }
+  wmpDirty(inc);
+  return true;
+}
 /**
  * 水箱見底又接不上水源：現場主動請求缺的那一種車（水庫車，或湊滿供水鏈的幫浦車）；已有車在路上就先等
  * @param {Incident} inc @param {Unit} first 首車 @param {number} pmp 在場作業的幫浦車數
@@ -126,7 +144,7 @@ function waterAsk(inc, first, pmp) {
   } else if (kind !== 'shuttle' && !inc.hooked) {
     const n = wspChain(inc).n,
       way = S.units.filter((u) => u.inc === inc.id && u.st !== 'work' && u.code !== '61' && CODE[u.code].cap).length;
-    if (pmp + way >= n) return;
+    if (pmp + way >= n && (kind !== 'draft' || way)) return;
     c = '11';
     s = '水箱見底，離水源太遠，佔水和中繼共需 ' + n + ' 輛幫浦車，目前只有 ' + (pmp + way) + ' 輛，請求增派幫浦車。';
   }
@@ -147,32 +165,31 @@ function stepWater(inc, dt, first) {
     for (const u of onScene(inc))
       if (u.st === 'work') {
         if (u.code === '61') tend++;
-        if (CODE[u.code].cap && u.code !== '61') pmp++;
+        if (CODE[u.code].cap && u.code !== '61' && !u.foot) pmp++;
       }
     const ws = wspSrc(inc),
       wsK = ws.kind;
     // 佔水就緒：往返運水不接管；水庫車循環要水庫車與幫浦車各 1；消防栓與吸水要湊滿供水鏈（佔水＋中繼）
     const ready =
-      wsK === 'shuttle' ? false : wsK === 'fill' ? tend >= 1 && pmp >= 1 : pmp >= wspChain(inc).n && ws.flt !== 'dry';
+      wsK === 'shuttle' ? false : wsK === 'fill' ? tend >= 1 && pmp >= 1 : wspReady(inc, pmp) && ws.flt !== 'dry';
     if (!inc.hooked && ready && first) {
       if (!inc.hook) {
-        inc.hook = wsK === 'draft' ? HOOKT * 2.5 : HOOKT;
+        wmpAuto(inc);
+        inc.hook = wmpHookT(inc, wsK);
         radio(
           inc,
           first.cs,
           wsK === 'fill'
             ? '水庫車就位，開始接管供水，約需 ' + HOOKT + ' 秒。'
             : wsK === 'draft'
-              ? '附近' +
-                ws.nm +
-                '可以取水：幫浦車架設吸水管、放入濾水器並引水，約需 ' +
-                Math.round(HOOKT * 2.5) +
-                ' 秒。'
-              : '幫浦車開始佔水並接妥 4 吋硬管，約需 ' + HOOKT + ' 秒可以出水。',
+              ? '附近' + ws.nm + '可以取水：幫浦車架設吸水管、放入濾水器並引水，約需 ' + Math.round(inc.hook) + ' 秒。'
+              : '幫浦車開始佔水並接妥 4 吋硬管，約需 ' + Math.round(inc.hook) + ' 秒可以出水。',
         );
       } else {
         inc.hook -= dt;
-        if (inc.hook <= 0) {
+        if (inc.hook <= 0 && wsK === 'draft' && !wspLift(inc, ws)) {
+          inc.hook = HOOKT;
+        } else if (inc.hook <= 0) {
           inc.hooked = 1;
           inc.hook = 0;
           radio(
@@ -274,6 +291,8 @@ function stepWater(inc, dt, first) {
     }
     if (inc.dry && first) waterAsk(inc, first, pmp);
     const [pool] = tankPool(inc);
+    if (net < 0 && dt > 0) waterLowWarn(inc, first, pool / (-net / dt));
+    else inc.lowW = 0;
     if (eff === 0) flow = 0;
     else if (inc.dry && pool <= 1) flow = 0;
     else flow = Math.min(1.5, (eff * (inc.wsp && inc.wsp.wye ? WS_WYE_E : 1)) / recLines(inc));
@@ -286,6 +305,13 @@ function stepWater(inc, dt, first) {
 }
 /** 戰略層車禍案類的重型車輛權重（大客車、大貨車） */
 const MVC_HEAVY_W = { buscrash: 1, pileup: 0.5, hiway: 0.3 };
+/** 水箱快見底的徵兆：照目前用水量剩不到幾秒就先回報（出水中斷前玩家看得到） @param {Incident} inc @param {Unit} u @param {number} left 剩餘秒數 */
+function waterLowWarn(inc, u, left) {
+  if (inc.lowW || inc.dry || !inc.tac || !u || left > TAC_LEAD + 2) return;
+  inc.lowW = 1;
+  radio(inc, u.cs, '車上的水快用完了，約 ' + tacRS(left) + '後中斷！');
+  tacPaceCue(inc, 'water', '水快接不上');
+}
 // 外部單位：警方到場、電力公司斷電、高危情境淨空的倒數與通報
 function stepAgencies(inc, Kd, dt, first) {
   emsDcTick(inc, dt);

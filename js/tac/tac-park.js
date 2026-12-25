@@ -61,7 +61,7 @@ function tacParkModel(inc, B) {
   const want = { n: [], s: [], w: [], e: [] },
     fixed = { n: [], s: [], w: [], e: [] };
   for (const u of onScene(inc)) {
-    if (u.st !== 'work') continue;
+    if (u.st !== 'work' || tacWaveOut(B, u)) continue; // 還沒報到的停在外圍
     const q = B.sq.find((x) => x.u === u.id);
     let s = q ? (q.tmv > 0 ? q.tgt : q.tside) : B.arr;
     if (!s || !B.sd[s] || !B.sd[s].road) s = B.arr;

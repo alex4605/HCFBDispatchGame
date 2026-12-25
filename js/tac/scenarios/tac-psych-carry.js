@@ -22,6 +22,7 @@ const tacPsychTied = (P) => !!P.restrained && !P.unresponsive && !P.bleedCtl;
 function tacPsychCrewAt(G, B, q, i, p, a, fr, gait) {
   const P = B.psych;
   if (!P) return null;
+  if (q.mate && i === 1) return tacPsychMateAt(G, q);
   const L = tacPsychL(G);
   if (q.psychCarry && !q.escort) {
     // [沿擔架方向, 側向]：第 1 人在前、第 2 人在後，其餘扶在兩側

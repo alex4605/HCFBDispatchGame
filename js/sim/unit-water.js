@@ -5,7 +5,8 @@ function waterRoles(inc, pumps) {
   return wspRoles(inc, pumps);
 }
 // 循環送水時水庫車的水只經移動式水槽供應，不算在現場車上水箱
-const tkU = (inc, u) => u.st === 'work' && CODE[u.code].cap && !(u.code === '61' && wspSrc(inc).kind === 'fill');
+const tkU = (inc, u) =>
+  u.st === 'work' && !u.foot && CODE[u.code].cap && !(u.code === '61' && wspSrc(inc).kind === 'fill');
 function tankPool(inc) {
   let a = 0,
     b = 0;
@@ -126,7 +127,7 @@ function lineInfo(inc, noz) {
     const P = wspPumpsInChain(inc),
       hs = wspHoses(ws.m),
       fl = Math.round(Math.ceil(hs / Math.max(1, P)) * wspLineLoss(WS_DES_LPM) * 10) / 10,
-      cap = Math.round(wspChainCap(ws.m, P, ws.elev)),
+      cap = Math.round(wspCap(inc, ws, P)),
       sh = hydShare(inc);
     if (hs > 2)
       why.push(

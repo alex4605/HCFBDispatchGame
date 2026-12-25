@@ -266,8 +266,12 @@ function hrShift(si) {
   const shift = Math.floor(avail * rot.r);
   // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-station-duty.js）
   const leave = hrLeaveFrac() + Math.max(0, -stnMorOff(si)) * 0.002;
-  const norm = Math.max(0, Math.floor(shift * (1 - leave)));
-  const on = H.stop ? avail : norm;
+  // 被召回過的人：當天在隊上，之後幾天補休（js/sim/borrow.js 的調車清單）
+  const call = (H.call && H.call[si]) || null,
+    came = call && call.day === S.day ? call.n : 0,
+    tired = call && !came ? Math.ceil(call.n / 2) : 0;
+  const norm = Math.max(0, Math.floor(shift * (1 - leave)) - tired);
+  const on = H.stop ? avail : Math.min(avail, norm + came);
   const awake = Math.floor((norm * (24 - H.rest)) / 24);
   return { on, awake, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
 }
@@ -302,6 +306,22 @@ function hrCheck(u, als) {
   if (!S.hr.stop && farCityBusy() && need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL))
     return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   return { ok: false, delay: 0, tier: 3 };
+}
+
+/** 要召回幾個休假的人，這台車才開得出去；人不夠回傳 0 @param {Unit} u */
+function hrCallNeed(u) {
+  const sh = hrShift(u.si),
+    n = hrDeployed(u.si) + hrNeed(u, false) + hrReserve(u) - sh.on;
+  return n > 0 && n <= sh.staff - sh.away - sh.on ? n : 0;
+}
+/** 召回休假人員：今天到班，之後 HR_CALL_DAYS 天有一半的人補休 @param {number} si @param {number} n */
+function hrCallIn(si, n) {
+  const H = hrEnsure();
+  H.call = H.call || {};
+  const c = H.call[si];
+  if (c && c.day === S.day) c.n += n;
+  else H.call[si] = { day: S.day, n };
+  hrDirty();
 }
 
 /** 每週實際勤務時數（扣除勤中休息） */

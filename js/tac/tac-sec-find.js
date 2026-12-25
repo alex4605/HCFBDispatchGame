@@ -26,6 +26,7 @@ function tacSecFind(inc, quiet) {
     '繞到另一側查看，回報：還有另一處現場【' + B.sec.n + '】' + (left ? '，估計 ' + left + ' 人待救！' : '！'),
   );
   if (B.sc && B.sc.brief) radio(inc, '受理', B.sc.brief);
+  tacPaceCue(inc, 'sec' + inc.secFound, '發現另一處現場');
   if (watch) msg = '🔎 發現另一處現場【' + B.sec.sh + '】：可以從上方頁籤切過去看';
   else tacSecSplit(inc, true);
   tTopH = tSideH = tBotH = '';
@@ -65,8 +66,17 @@ function tacSecSplit(inc, silent) {
   return n;
 }
 
-/** 看過現場，可以宣告了嗎 */
-const tacHistReady = (inc) => tacHistCan(inc) && (inc.tacS ? tacSecKnownN(inc) > 1 : (inc.lookT || 0) >= HIST_LOOK_T);
+/** 宣告門檻：規模要真的撐得起總指揮體系（待救＋救出＋罹難 5 人以上，或不只一處現場） */
+const HIST_MIN_VIC = 5;
+/** 現在這件案子的規模（已知各分區的待救與罹難人數） @param {Incident} inc */
+function tacHistScale(inc) {
+  const Bs = inc.tacS ? tacSecKnownBs(inc) : [inc.tac];
+  return Bs.reduce((a, B) => a + (B ? (B.vtot || 0) + (B.lost || 0) + (B.resc || 0) : 0), 0);
+}
+/** 看過現場，規模也夠大，可以宣告了嗎（只有 2 名傷患的氣爆不算歷史性案件） */
+const tacHistReady = (inc) =>
+  tacHistCan(inc) &&
+  (inc.tacS ? tacSecKnownN(inc) > 1 : (inc.lookT || 0) >= HIST_LOOK_T && tacHistScale(inc) >= HIST_MIN_VIC);
 
 /** 右側卡片：發現另一處現場、宣告歷史性案件 */
 function tacHistOfferHTML(inc) {

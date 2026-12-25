@@ -93,6 +93,7 @@ function tacOpen(inc) {
   tacPanKeys.clear();
   stratT = 0;
   inc.tac.played = 1;
+  tacPaceOpen(inc);
   const tacEl = document.getElementById('tac');
   tacEl.hidden = false;
   tacEl.dataset.mpane = '';

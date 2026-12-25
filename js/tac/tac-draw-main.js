@@ -217,6 +217,7 @@ function drawTacView() {
   const B = inc.tac,
     g = tctx,
     T = S.t;
+  tcv.dataset.tray = '0';
   if (inc.hist && inc.hist.view === 'ov') {
     tacHistDrawOverview(g, tW, tH, inc, T);
     return;

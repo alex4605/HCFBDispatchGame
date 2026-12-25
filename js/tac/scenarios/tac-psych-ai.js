@@ -116,7 +116,7 @@ function tacPsychAI(inc, B, free) {
   }
   // 1. 優先隔離同室的敵意家屬、激化家屬或昇階員警（各編組皆可執行引導）
   const badFam = P.fams.find((f) => tacPsychBadFam(B, f));
-  if (badFam) {
+  if (badFam && !(eq && tacPsychMateFree(B) === eq)) {
     hq._aiGuideTgt = {
       kind: 'fam',
       id: badFam.id,

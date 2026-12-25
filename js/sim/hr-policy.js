@@ -91,6 +91,7 @@ function hrDaily() {
   });
   if (H.log.length > 10) H.log.length = 10;
   H.recallH = 0;
+  for (const si in H.call) if (S.day > H.call[si].day + HR_CALL_DAYS) delete H.call[si];
   if (H.short) msg = '⚠ 經費不足，超勤加班費僅發放 ' + fmtMoney(paid) + '（應發 ' + fmtMoney(cost) + '），基層士氣下滑';
   // 經費剩不到三天的超勤費、又是全額發放時，提醒可以改上限或補休（第一次與之後每 5 天提醒一次）
   else if (H.ot === 'full' && cost > 0 && S.money < cost * 3 && hrOtTipDay <= S.day) {

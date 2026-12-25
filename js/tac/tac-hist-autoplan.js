@@ -146,6 +146,8 @@ function tacHistAutoPlanMap(inc, silent) {
   tacHistRouteAutoOne(inc, 'in', true);
   tacHistRouteAutoOne(inc, 'fireIn', true);
   tacHistAutoPostTraffic(inc, true);
+  // 這套動線是智慧配置畫的：穩妥，但總指揮調度分不給滿分（tacHistReport）
+  H.routes.auto = 1;
   tacHistRouteEval(inc);
 
   if (!silent) {

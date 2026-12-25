@@ -42,6 +42,7 @@ function tacPsychTaskDeesc(inc, B, q, dt) {
     spdMult *
     (hostileNear ? 0.62 : 1) *
     (polEscNear ? 0.58 : 1) *
+    (tacPsychAlone(B, q) ? PSY_ALONE : 1) *
     (P.health ? 1.12 : 1);
   q.wk = (q.wk || 0) + dt * eff;
   P.emo = Math.max(
@@ -163,7 +164,7 @@ function tacPsychTaskAssess(inc, B, q, dt) {
   if (P.health && !P.health.coAssess && !P.health.coDone) tacPsychStartNurseAssess(inc, B, P);
   const need = q.psychNeed || (q.als ? 5.2 : 7.6);
   const nurseM = P.health && P.health.coAssess ? 1.22 : 1;
-  q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult * nurseM;
+  q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult * nurseM * (P.hist ? 1.25 : 1);
   if (P.health && P.health.coAssess) P.emo = Math.max(10, P.emo - dt * 1.2);
   if (rng() < dt * 0.35) tacSay(q, 'assess', B);
   if (q.wk >= need) {
@@ -335,6 +336,7 @@ function tacPsychTaskRestrain(inc, B, q, dt) {
     spdMult = tacPsychSpd(q);
 
   const need = q.psychNeed || 6.5;
+  if (q.mate) return true; // 等另一個人回來，兩人一起才動手
   q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult;
   if (rng() < dt * 0.4) tacSay(q, 'restrain', B);
   if (!P.handedOver && P.emo > 62 && !q._resChk && q.wk > need * 0.45 && tacPsychResist(inc, B, q)) return true;

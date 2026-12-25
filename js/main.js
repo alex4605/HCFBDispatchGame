@@ -267,6 +267,14 @@ document.addEventListener('keydown', (e) => {
     emsTreeClose();
     return;
   }
+  if (e.key === 'Escape' && WMU.on) {
+    wmClose();
+    return;
+  }
+  if (e.key === 'Escape' && borrowOn) {
+    borrowClose();
+    return;
+  }
   if (e.key === 'Escape' && roeOn) {
     roeClose();
     return;
