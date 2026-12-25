@@ -124,6 +124,7 @@ function ui() {
       if (sb.hidden !== !t) sb.hidden = !t;
     }
   }
+  headerFit();
   const b = callsHTML() + '<div class="callft">' + (dutyDrw ? '' : dutiesHTML()) + relGaugeHTML() + '</div>';
   if (b !== rh) {
     rh = b;

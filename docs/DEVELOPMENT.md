@@ -105,6 +105,7 @@ git push origin v1.1.0
 - **戰術版面**：`js/tac/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。系統設定「減少動態效果」時只留靜止的地圖。
+- **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/style.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **快速戰術**：`js/ui/quick-tac.js` 的 `QUICK` 一筆就是一個情境（案類、派遣級別、建物條件 `tv`、報案內容 `dlg`），標記 `S.side = 'quick'`。`S.side` 有值的局一律不存檔、不記成就與統計；新增會寫進 localStorage 的功能時要一併判斷。
 - **切換案件的鏡頭**：`js/render/map-fly.js` 先拉遠、移過去、再拉近。途中底圖與天色只貼一張全市小圖（`mapFlySheet`），同時分幀畫好目的地的近景（`mapFlyAhead`），落地直接換上。改這裡之後要實際量每幀耗時：拉遠時若照平常畫天色層，反而比原本更慢。
 - **遠近景**：車輛與建物共用 `js/render/map-lod.js` 的 `mapLod(c)`：遠景（每格 < 20 px）只有圖示與色塊、中景（20～55）簡化輪廓、近景（56 以上）全部細節與動態。建物只寫一份細節畫法，包在 `lodArt(c, fn)` 裡，中景會自動略過實際尺寸太小的東西與文字；不想被略過的（車輛、進度環）用 `lodRaw`，停在建物裡的消防車用 `lodVeh`。機場與海、空軍基地、陸軍官校的遠景分區色塊在 `site-far.js`（改版面時要一起改）。不要在各檔另寫倍率門檻。
