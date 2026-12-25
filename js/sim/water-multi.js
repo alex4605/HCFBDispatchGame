@@ -191,7 +191,7 @@ function wmpWalk(inc, V = wmpOf(inc)) {
     if (ids.length <= far) continue;
     far = ids.length;
     const u = !l && findUnit(ids.at(-1));
-    gap = l && !l.to ? '有一條水帶還沒接到車或火場' : u ? u.cs + ' 還沒往下接到火場' : '水帶繞回同一台車了';
+    gap = l && !l.to ? '有一條水帶還沒接到車或攻擊車' : u ? u.cs + ' 還沒往下接到攻擊車' : '水帶繞回同一台車了';
   }
   if (all.length) return { c: all[0], all, gap: '', loose: gap };
   return { c: null, all, gap: gap || '還沒接水源：把車停到消防栓旁，或從消防栓拉水帶', loose: '' };

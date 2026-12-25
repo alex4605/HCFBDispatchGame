@@ -330,6 +330,8 @@
   "js/tac/tac-smoke-layer.js",
   "js/ui/roe-panel.js",
   "js/ui/borrow-panel.js",
+  "js/ui/water-map-bend.js",
+  "js/ui/water-map-atk.js",
   "js/ui/water-map-mark.js",
   "js/ui/water-map-draw.js",
   "js/ui/water-map.js",

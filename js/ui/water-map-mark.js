@@ -116,8 +116,10 @@ function wmParked(g, x, y, len, ang) {
 /** 深底小字；跟這一幀已經寫好的字疊到就上下讓開。回傳佔的框 */
 function wmLabel(g, t, x, y, col, bg = 'rgba(10,12,14,.8)') {
   g.font = '600 11px ' + FONT;
-  const w = g.measureText(t).width + 8,
-    b = { x: x - w / 2, y: y - 8, w, h: 16 },
+  const w = g.measureText(t).width + 8;
+  // 靠邊的字往內移，不切掉；畫面外的不動
+  if (WMU.w && x > 0 && x < WMU.w) x = Math.max(w / 2 + 2, Math.min(WMU.w - w / 2 - 2, x));
+  const b = { x: x - w / 2, y: y - 8, w, h: 16 },
     hit = (dy) =>
       WMU.boxes.some((o) => b.x < o.x + o.w && o.x < b.x + w && b.y + dy < o.y + o.h && o.y < b.y + dy + b.h);
   const dy = [0, 17, -17, 34, -34, 51, -51, 68, -68].find((v) => !hit(v)) || 0;
@@ -131,23 +133,32 @@ function wmLabel(g, t, x, y, col, bg = 'rgba(10,12,14,.8)') {
 
 /** 一條水帶在畫面上的走線：從栓的出水口或車子接出，到車子或水帶頭 @param {Incident} inc @param {WaterMapLine} l @returns {number[][]} */
 function wmLinePx(inc, l) {
-  const car = (id) => {
-      const u = findUnit(id),
-        p = u ? wmpAt(inc, u) : l.cells[0];
-      return [wmX(p[0]), wmY(p[1])];
+  const W = wmpOf(inc),
+    from = l.from.t === 'car' ? findUnit(l.from.id) : null,
+    // 接到火場的水帶，最後一段接進攻擊車
+    end = !l.to ? null : l.to.t === 'car' ? findUnit(l.to.id) : wmAtkOf(inc, l),
+    n0 = l.cells.length,
+    p = wmpPts(l),
+    near = (a, b) => [a[0] + (b[0] - a[0]) * 0.35, a[1] + (b[1] - a[1]) * 0.35],
+    // 接在車頭或車尾：一頭進、另一頭出，看得出水是穿過這台車
+    hook = (u, q) => {
+      const c = wmAt(inc, u),
+        h = wmHeading(inc, W, u),
+        s = (q[0] - c[0]) * Math.cos(h) + (q[1] - c[1]) * Math.sin(h) < 0 ? -0.15 : 0.15;
+      return [c[0] + Math.cos(h) * s, c[1] + Math.sin(h) * s];
     },
-    mid = wmpPts(l).map((p) => [wmX(p[0]), wmY(p[1])]),
-    o = [];
+    [a0, b0] = [p[1], p[n0 - 2]];
+  if (from && n0 > 1) p[0] = near(p[0], a0);
+  if (end && n0 > 1 && l.to.t === 'car') p[p.length - 1] = near(p[p.length - 1], b0);
   // 車就停在栓旁：直接從出水口拉到車上
-  if (wmpInlet(l) && l.cells.length === 1) mid.length = 0;
-  if (l.to && l.to.t === 'car') mid.push(car(l.to.id));
-  if (l.from.t === 'hyd') {
-    const { G, bx, by } = wmHydGeo(l.cells[0], true),
-      n = mid[0] || [bx, by];
-    o.push(...mapHydHoseStart(G, bx, by, n[0], n[1]));
-  } else if (l.from.t === 'car') o.push(car(l.from.id));
-  o.push(...mid);
-  return o;
+  const at = wmpInlet(l) && n0 === 1 ? [] : wmBendLine(p);
+  if (from) at.unshift(hook(from, a0 || at[0]));
+  if (end) at.push(at.length ? hook(end, b0 || at.at(-1)) : wmAt(inc, end));
+  const o = at.map((q) => [wmX(q[0]), wmY(q[1])]);
+  if (l.from.t !== 'hyd') return o;
+  const { G, bx, by } = wmHydGeo(l.cells[0], true),
+    n = o[0] || [bx, by];
+  return [...mapHydHoseStart(G, bx, by, n[0], n[1]), ...o];
 }
 /** 沿走線一段距離的點與方向 @param {number[][]} p @param {number} t 0～1 */
 function wmAlong(p, t) {
@@ -200,7 +211,7 @@ function wmLineDraw(g, inc, W, l, c) {
     }
   if (!l.to && !(WMU.drag && WMU.drag.line === l)) {
     const e = p.at(-1);
-    wmTag(g, e[0], e[1], '水帶頭：接到車或火場', '#a8842a', 6);
+    wmTag(g, e[0], e[1], '⚠ 還沒接上：拖這一頭到車或攻擊車', '#c8332c', 6);
   }
   if (wmpInlet(l)) return;
   if (p.length < 2 || l.cells.length < 2) return;
@@ -216,7 +227,7 @@ function wmInletsDraw(g, inc, W) {
       hard = l.hose === 'hard',
       r = Math.max(9, WMV.c * 0.17),
       u = findUnit(l.to.id),
-      up = !!u && wmY(wmpAt(inc, u)[1]) >= y, // 車在下面就把牌子放上面，不蓋住車和出水點
+      up = !!u && wmY(wmAt(inc, u)[1]) >= y, // 車在下面就把牌子放上面，不蓋住車和出水點
       b = wmLabel(
         g,
         '　 ' + wmHydName(l.cells[0]) + '・' + (hard ? '硬管加壓抽水' : '自然進水') + ' ⇄',
@@ -345,7 +356,7 @@ function wmBoost(g, inc, W, u, x, y, len) {
   g.lineWidth = 3;
   g.strokeStyle = '#ffa640';
   for (let i = 0; i < 3; i++) {
-    const [ax, ay, a] = wmAlong(p, Math.min(1, (len * 0.95 + i * 8) / Math.max(1, L)));
+    const [ax, ay, a] = wmAlong(p, Math.min(1, (len * 0.4 + i * 9) / Math.max(1, L)));
     g.save();
     g.translate(ax, ay);
     g.rotate(a);
@@ -374,9 +385,17 @@ function wmAimDraw(g, inc) {
     };
   for (const u of wmpUnits(inc)) {
     if (D.line.from.t === 'car' && D.line.from.id === u.id) continue;
-    const p = wmpAt(inc, u),
-      on = !!to && to.t === 'car' && to.id === u.id;
-    ring(wmX(p[0]), wmY(p[1]), on, '放手接到 ' + u.cs + (D.line.from.t === 'car' ? '（中繼加壓）' : ''));
+    const p = wmAt(inc, u),
+      on = !!to && to.id === u.id;
+    ring(
+      wmX(p[0]),
+      wmY(p[1]),
+      on,
+      '放手接到' +
+        (on && to.t === 'fire' ? '攻擊車 ' : ' ') +
+        u.cs +
+        (D.line.from.t === 'car' && on && to.t === 'car' ? '（中繼加壓）' : ''),
+    );
   }
-  ring(wmX(inc.x), wmY(inc.y), !!to && to.t === 'fire', '放手接到火場');
+  ring(wmX(inc.x), wmY(inc.y), !!to && to.t === 'fire' && !to.id, '放手接到火場');
 }

@@ -20,6 +20,7 @@
 .wmtool svg,.wmhose svg,.wmli svg{flex:none}
 .wmtool>span,.wmhose>span,.wmli>span{display:flex;flex-direction:column;line-height:1.3}
 .wmhose{display:flex;align-items:center;gap:8px;padding:0 6px}
+.wmatk{display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin-bottom:6px;border:1px solid;border-left-width:5px;border-radius:6px}
 .wmli{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .wmli>span{flex:1}
 .wmli button{padding:4px 8px}

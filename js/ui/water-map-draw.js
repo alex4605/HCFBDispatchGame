@@ -97,7 +97,7 @@ function wmFocus(inc) {
     [inc.x, inc.y],
     ...W.lines.flatMap((l) => l.cells),
     ...wmpUnits(inc)
-      .map((u) => wmpAt(inc, u))
+      .map((u) => wmAt(inc, u))
       .filter((q) => Math.abs(q[0] - inc.x) + Math.abs(q[1] - inc.y) < 6),
   ];
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -117,7 +117,12 @@ function wmDraw(g, w, h, inc) {
   const W = wmpOf(inc),
     c = WMV.c,
     [x0, y0] = WMU.box;
-  WMU.boxes = [];
+  // 車身先佔位，字不蓋在車上
+  WMU.boxes = wmpUnits(inc).map((u) => {
+    const p = wmAt(inc, u),
+      r = Math.max(20, c * 0.34) * 0.28;
+    return { x: wmX(p[0]) - r * 1.6, y: wmY(p[1]) - r, w: r * 3.2, h: r * 2 };
+  });
   g.fillStyle = '#0d1014';
   g.fillRect(0, 0, w, h);
   g.imageSmoothingEnabled = true;
@@ -140,7 +145,8 @@ function wmDraw(g, w, h, inc) {
   });
   for (const l of W.lines) wmLineDraw(g, inc, W, l, c);
   if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line, c);
-  WMU.cross = wmpCrossings(inc);
+  WMU.cross = wmCrossAt(wmpCrossings(inc));
+  wmAtkLines(g, inc);
   for (const p of W.ports) wmPortDraw(g, p, c);
   wmCarsDraw(g, inc, W, c);
   wmRampsDraw(g, inc, W, c);
@@ -190,24 +196,26 @@ function wmCarsDraw(g, inc, W, c) {
   const len = Math.max(20, c * 0.34);
   for (const u of S.units) {
     if (u.inc !== inc.id || (u.st !== 'work' && u.st !== 'go')) continue;
-    const p = wmpAt(inc, u),
+    const p = wmAt(inc, u),
       x = wmX(p[0]),
       y = wmY(p[1]),
       pump = u.st === 'work' && WMP_HOSE[u.code];
     if (WMU.drag && WMU.drag.car === u.id) continue;
     if (p[0] < WMU.box[0] - 0.5 || p[1] < WMU.box[1] - 0.5 || p[0] > WMU.box[2] + 0.5 || p[1] > WMU.box[3] + 0.5)
       continue;
-    const role = pump ? wmRole(W, u) : null;
+    const role = pump ? wmRole(W, u) : null,
+      atk = pump && !role ? wmAtkTag(inc, u) : null;
     if (role && role[0] === '中繼加壓') wmBoost(g, inc, W, u, x, y, len);
     g.save();
     g.translate(x, y);
-    g.rotate(wmHeading(W, u, p));
+    g.rotate(wmHeading(inc, W, u));
     g.globalAlpha = pump || u.st === 'go' ? 1 : 0.55;
     tacVehOut(g, u, performance.now() / 1000, len, len / 2.4, 0);
     g.restore();
     const stop = u.wmpG ? '（被水帶擋住，等 ' + Math.ceil(u.wmpG.w) + ' 秒）' : '';
-    if (role) wmLabel(g, role[0] + ' ' + u.cs, x, y - len * 0.62, '#fff', role[1]);
-    else if (pump || c > 34 || stop)
+    if (role) wmLabel(g, role[0] + ' ' + u.cs, x, y - len * (role[0] === '中繼加壓' ? 1.05 : 0.62), '#fff', role[1]);
+    else if (atk && !stop) wmLabel(g, atk[0], x, y - len * 0.62, '#fff', atk[1]);
+    else if (c > 34 || stop)
       wmLabel(g, u.cs + stop, x, y - len * 0.5, stop ? '#ff9a7a' : '#f3efe2', 'rgba(10,12,14,.45)');
     if (!pump) continue;
     // 車上有硬管的，車旁帶一個小圖示
@@ -224,14 +232,17 @@ function wmCarsDraw(g, inc, W, c) {
 }
 /** 出水口在畫面上的位置（車子右下方） */
 function wmOutlet(inc, u) {
-  const p = wmpAt(inc, u);
+  const p = wmAt(inc, u);
   return [wmX(p[0]) + Math.max(12, WMV.c * 0.2), wmY(p[1]) + Math.max(9, WMV.c * 0.14)];
 }
-/** 車頭方向：擺過的車沿著路 */
-function wmHeading(W, u, p) {
-  if (!W.cars[u.id]) return u.hd || 0;
-  const x = Math.round(p[0]),
-    y = Math.round(p[1]);
+/** 車頭方向：擺過的車沿著路，轉角上順著曲線 */
+function wmHeading(inc, W, u) {
+  const p = wmpAt(inc, u),
+    go = u.st === 'go' ? turnPose(u) : null;
+  if (!W.cars[u.id]) return go ? go.hd : u.hd || 0;
+  const [x, y] = wmpCellOf(p),
+    { a } = wmBend(p[0], p[1]);
+  if (a !== null) return a;
   return wmpLanes(K(x - 1, y)) || wmpLanes(K(x + 1, y)) ? 0 : Math.PI / 2;
 }
 /** 手上正拿著的東西 */

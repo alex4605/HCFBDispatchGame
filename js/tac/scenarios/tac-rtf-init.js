@@ -1,4 +1,4 @@
-// RTF 案件的開場設定：建物、嫌犯、民眾與警力（等級、分區與警力佈署在 tac-rtf.js）
+// RTF 案件的開場設定：建物、嫌犯、民眾與警力（等級、分區與警力部署在 tac-rtf.js）
 'use strict';
 
 function tacRtfUnlock(inc, B, q, reason, quiet) {

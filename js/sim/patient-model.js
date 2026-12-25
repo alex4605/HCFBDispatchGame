@@ -130,16 +130,6 @@ function ptmHurt(p, list) {
 /** 最差的一項狀態 @param {PatientState} p */
 const ptmLow = (p) => Math.min(...PTM_AX.map((a) => p.s[a]));
 
-/** 各項狀態中最快見底要幾秒（沒有處置時）；不惡化為 Infinity @param {PatientState} p */
-function ptmLeft(p) {
-  let t = Infinity;
-  for (const c of p.c) {
-    const C = PTM_CAUSE[c];
-    if (C.t) for (const a in C.ax) t = Math.min(t, (p.s[a] * C.t) / (C.ax[a] * p.k * p.h));
-  }
-  return t;
-}
-
 /** 病因反映在某項生命徵象的方式（取最明顯的一個） @param {PatientState} p @param {string} k */
 function ptmSig(p, k) {
   let v = 1,

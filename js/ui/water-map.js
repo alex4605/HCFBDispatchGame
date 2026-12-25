@@ -160,9 +160,11 @@ function wmTray(inc) {
   $('wmSt').textContent = wmState(inc, W);
   $('wmNote').textContent =
     WMU.note ||
-    (W.lines.length
-      ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
-      : '從消防栓拉水帶到車，再從車旁的藍點拉到火場。');
+    (W.lines.length && gap
+      ? '還沒接到攻擊車：把紅點拖到下一台車或攻擊車上，或從車旁的藍點往火場拉。'
+      : W.lines.length
+        ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
+        : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
@@ -187,7 +189,7 @@ function wmPick(inc, px, py) {
   const W = wmpOf(inc),
     near = (x, y, r) => Math.hypot(px - x, py - y) <= r,
     r = Math.max(13, WMV.c * 0.22);
-  const end = W.lines.find((l) => !l.to && near(wmX(wmpPts(l).at(-1)[0]), wmY(wmpPts(l).at(-1)[1]), r));
+  const end = W.lines.find((l) => !l.to && near(...wmLinePx(inc, l).at(-1), r));
   if (end) return { line: end, old: true };
   const us = wmpUnits(inc),
     out = us.find((u) => near(...wmOutlet(inc, u), 11));
@@ -196,7 +198,7 @@ function wmPick(inc, px, py) {
   if (rp) return { ramp: W.ramps.find((v) => wmpSameC(v, rp.at)) };
   const port = W.ports.find((p) => near(wmPortAt(p)[0], wmPortAt(p)[1], r));
   if (port) return { from: { t: 'port' }, at: port };
-  const car = us.find((u) => near(wmX(wmpAt(inc, u)[0]), wmY(wmpAt(inc, u)[1]), r));
+  const car = us.find((u) => near(wmX(wmAt(inc, u)[0]), wmY(wmAt(inc, u)[1]), r));
   if (car) return { car: car.id };
   const hyd = S.hyd.find((h) => near(wmHydGeo(h).x, wmHydGeo(h).y, r + 3));
   if (hyd) return { from: { t: 'hyd' }, at: hyd };
@@ -308,6 +310,10 @@ function wmUp() {
   }
   if (D.line) {
     if (!D.old && D.line.cells.length + 0 > 0) W.lines = W.lines.filter((l) => !wmSameStart(l, D.line)).concat(D.line);
+    // 從攻擊車再往外拉水帶：它改當中繼車，接到它的那條跟著改
+    const f = D.line.from;
+    if (f.t === 'car')
+      for (const l of W.lines) if (l.to && l.to.t === 'fire' && l.to.id === f.id) l.to = { t: 'car', id: f.id };
     wmLand(inc, D.line, p);
   } else if (D.car) {
     const u = findUnit(D.car);
@@ -349,9 +355,9 @@ function wmHardHelps(inc, l) {
 function wmHardDrop(inc, p) {
   const W = wmpOf(inc),
     near = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
-    l = W.lines.filter(wmpInlet).find((v) => near(v.cells[0]) < 1 || near(wmpAt(inc, findUnit(v.to.id))) < 0.7);
+    l = W.lines.filter(wmpInlet).find((v) => near(v.cells[0]) < 1 || near(wmAt(inc, findUnit(v.to.id))) < 0.7);
   if (l) return l.hose === 'hard' ? '這裡已經接硬管了' : wmInletTap(inc, l);
-  const u = wmpUnits(inc).find((v) => W.cars[v.id] && WMP_HARD[v.code] && near(wmpAt(inc, v)) < 1);
+  const u = wmpUnits(inc).find((v) => W.cars[v.id] && WMP_HARD[v.code] && near(wmAt(inc, v)) < 1);
   if (u && wmpHydHook(inc, u, 'hard')) return u.cs + ' 接上硬管了，再從車旁的藍點往火場拉水帶。';
   return '硬管很短，先把有硬管的車停到消防栓旁邊';
 }
@@ -370,6 +376,18 @@ function wmLand(inc, l, p) {
     if (!W.cars[to.id]) W.cars[to.id] = wmpAt(inc, findUnit(to.id));
   }
   l.to = to;
+  if (to.t === 'fire') WMU.note = wmLandNote(inc, l);
+}
+/** 接到火場之後的提示 @param {Incident} inc @param {WaterMapLine} l */
+function wmLandNote(inc, l) {
+  const u = wmAtkOf(inc, l),
+    { lv, why } = wmAtkState(inc);
+  return (
+    '這條水帶接到' +
+    (u ? '攻擊車 ' + u.cs : '火場') +
+    '了。' +
+    (lv ? '按「執行改動」才會真的鋪。' : '不過前面還斷著：' + why + '。')
+  );
 }
 /** 在這裡放手會接到什麼 @param {Incident} inc @param {WaterMapLine} l @param {number[]} p @returns {WaterMapLine['to']} */
 function wmTarget(inc, l, p) {
@@ -378,11 +396,11 @@ function wmTarget(inc, l, p) {
     u = wmpUnits(inc)
       .filter((v) => !(l.from.t === 'car' && l.from.id === v.id))
       .find(
-        (v) =>
-          dist(wmpAt(inc, v)) < 0.55 && Math.abs(wmpAt(inc, v)[0] - e[0]) + Math.abs(wmpAt(inc, v)[1] - e[1]) < 1.6,
+        (v) => dist(wmAt(inc, v)) < 0.55 && Math.abs(wmpAt(inc, v)[0] - e[0]) + Math.abs(wmpAt(inc, v)[1] - e[1]) < 1.6,
       );
-  if (u) return { t: 'car', id: u.id };
   const fire = Math.abs(e[0] - inc.x) + Math.abs(e[1] - inc.y) <= 1 || (e[0] === inc.ax && e[1] === inc.ay);
+  // 停在火場的攻擊車：接上它就是接到火場
+  if (u) return { t: fire && wmAtk(inc).includes(u) ? 'fire' : 'car', id: u.id };
   return fire ? { t: 'fire' } : null;
 }
 /** 點一下水帶收起來；點到黃框就鋪一組護橋 */
@@ -396,7 +414,7 @@ function wmTapLine(inc, D) {
       q[1],
       0.35,
     ),
-    l = W.lines.find((v) => wmpPts(v).some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.35));
+    l = W.lines.find((v) => wmLineDist(v, q) < 0.2);
   if (need) WMU.note = wmpSnapRamp(inc, need.pts[0][0], need.pts[0][1]) || wmRampNote(inc, need.pts[0]);
   else if (l) {
     W.lines = W.lines.filter((o) => o !== l);

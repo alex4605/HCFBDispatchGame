@@ -63,7 +63,7 @@ function wmSidePanel(inc) {
   const now = performance.now();
   if (WMU.press || now < WMU.sideT) return;
   WMU.sideT = now + WM_SIDE_MS;
-  const h = wmLinesHTML(inc) + wmSideHTML(inc);
+  const h = wmAtkHTML(inc) + wmLinesHTML(inc) + wmSideHTML(inc);
   if (h !== WMU.side) $('wmSide').innerHTML = WMU.side = h;
 }
 /** 右側的點擊；處理了就回傳 true @param {Event} e @param {Incident} inc */
