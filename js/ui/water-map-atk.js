@@ -55,6 +55,7 @@ function wmAtkState(inc) {
         : inc.hooked && w.open > 0
           ? '拆開水帶讓車通過，馬上恢復'
           : '';
+  if (why && inflowOf(inc) > 0) return { lv: 4, u, why, t: '主線斷水，水庫車補水中' };
   return { lv: why ? 4 : 2, u, why };
 }
 const WM_ATK_TXT = ['還沒接上', '接好了，按執行才會鋪', '已接上，鋪設中', '已接上，送水中', '沒有水', '等水'],

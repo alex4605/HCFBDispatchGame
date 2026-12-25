@@ -200,7 +200,10 @@ function wmPrev(inc) {
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
-  if (wspDown(inc) && !wspSupply(inc)) return '斷水中';
+  if (wspDown(inc) && !wspSupply(inc)) {
+    const q = inflowOf(inc);
+    return q > 0 ? '主線斷水，水庫車補水 ' + wspLpm(q) + ' L/min' : '斷水中';
+  }
   if (inc.hooked) {
     const ch = wspOf(inc).chains,
       n = ch.filter((_, i) => wmpWet(inc, i)).length;

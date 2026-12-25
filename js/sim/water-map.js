@@ -348,6 +348,7 @@ function wmpStep(inc, dt) {
     W = inc.wmp;
   if (w.open > 0) w.open = Math.max(0, w.open - dt);
   for (const c of w.chains) if (c.open > 0) c.open = Math.max(0, c.open - dt);
+  if (W) wmpGone(inc, W);
   if (!W || !W.on || W.by !== 'player') return;
   // 排在供水線上的車離開現場（借調、撤離）：那條線就斷了
   const gone = w.chains
@@ -384,6 +385,15 @@ function wmpLose(inc, id, cs, say) {
   const w = wspOf(inc);
   wspAutoBack(inc, w);
   w.auto = true;
+}
+/** 擺在圖上、不在供水線上的車離開現場：連同它的水帶一起收掉（自動照抄的圖會自己重畫） @param {Incident} inc @param {WaterMap} W */
+function wmpGone(inc, W) {
+  const use = wspOf(inc).chains.flatMap((c) => c.ids || []);
+  for (const k of Object.keys({ ...W.cars, ...(W.live ? W.live.cars : {}) })) {
+    const u = findUnit(+k);
+    if ((u && u.inc === inc.id) || use.includes(+k)) continue;
+    if ((W.on && W.by === 'player') || wmpEdited(W)) wmpStrip(W, +k);
+  }
 }
 /** 這台車在不在供水線上：第幾條鏈，不在是 -1 @param {Incident} inc @param {Unit} u */
 function wmpChainAt(inc, u) {

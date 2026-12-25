@@ -5,10 +5,11 @@
 
 /** 供水鏈中繼上限：出動時自動編組最多 2 台（WATER_RELAY_MAX），現場手動或水源組長加派最多 3 台 */
 const WS_RELAY_MAX = 3;
-/** 供水管線爆管：每秒機率 × 水帶條數 / 10；修復秒數（有水源組長時較快） */
+/** 供水管線爆管：每秒機率 × 水帶條數 / 10；修復秒數（有水源組長時較快）；換過水帶後這段時間不再爆 */
 const WS_BURST_P = 0.0012,
   WS_BURST_FIX = 25,
-  WS_BURST_FIX_OFF = 12;
+  WS_BURST_FIX_OFF = 12,
+  WS_BURST_REST = 120;
 /** 吸水點：濾水器堵塞每秒機率與清除秒數；長時間吸水後水位下降 */
 const WS_CLOG_P = 0.0012,
   WS_CLOG_FIX = 25;
@@ -125,7 +126,7 @@ function wspSwitch(inc, i, who) {
   inc.hooked = 0;
   inc.hook = 0;
   if (inc.tac) tacHydPlace(inc, inc.tac);
-  const p = pumpsOn(inc);
+  const p = wspPumpN(inc);
   radio(
     inc,
     '水源組',
@@ -167,7 +168,7 @@ function wspAddRelay(inc, who) {
   if (!/^hyd/.test(s.kind)) return '只有消防栓供水鏈可以加中繼';
   if (ch.relayN >= WS_RELAY_MAX) return '中繼已達 ' + WS_RELAY_MAX + ' 台';
   if (ch.ids) return '供水線由指揮官配置，請在水源部署圖上調整';
-  if (pumpsOn(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
+  if (wspPumpN(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
   if (wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) <= wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1)
     return '管線很短，加中繼沒有幫助';
   ch.relayN++;
@@ -267,6 +268,8 @@ function wspMgr(inc) {
   if (!(TAC.open && TAC.id === inc.id)) return 'ai';
   return tacSopOn(inc, B) ? 'ai' : 'none';
 }
+/** 供水線每秒爆管的機率：只看消防栓的線，3 條以內不會爆 @param {WaterSource} s */
+const wspBurstP = (s) => (/^hyd/.test(s.kind) && wspHoses(s.m) > 3 ? (WS_BURST_P * wspHoses(s.m)) / 10 : 0);
 /** 主水源目前斷水中（故障、爆管、濾水器堵塞） @param {Incident} inc */
 function wspDown(inc) {
   const w = wspOf(inc),
@@ -298,14 +301,18 @@ function wspStep(inc, dt, first) {
       w.burst -= dt;
       if (w.burst <= 0) {
         w.burst = 0;
+        w.burstR = WS_BURST_REST;
         radio(inc, '水源組', '供水線破損水帶已更換，恢復送水。');
       }
-    } else if (hyd && wspHoses(s.m) > 3 && wspNext(inc) < WS_BURST_P * dt * (wspHoses(s.m) / 10)) {
+    } else if (w.burstR > 0) w.burstR -= dt;
+    else if (hyd && wspNext(inc) < wspBurstP(s) * dt) {
       w.burst = mgr === 'off' ? WS_BURST_FIX_OFF : WS_BURST_FIX;
       radio(
         inc,
         '水源組',
-        '供水線中段水帶爆管，前線暫時只靠水箱！' + (mgr === 'off' ? '水源組長已派員更換。' : '正在更換水帶。'),
+        '供水線中段水帶爆管，前線暫時' +
+          (inflowOf(inc) > 0 ? '靠其他水源和水庫車補水！' : '只靠水箱！') +
+          (mgr === 'off' ? '水源組長已派員更換。' : '正在更換水帶。'),
       );
     }
     if (s.kind === 'draft') {
@@ -430,7 +437,7 @@ function wspManage(inc, dt, mgr) {
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
     const use = effLines(inc) * LPS,
       sup = wspSupply(inc);
-    if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && pumpsOn(inc) > ch.n) {
+    if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && wspPumpN(inc) > ch.n) {
       w.rlT = S.t + 30;
       if (!wspAddRelay(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
     }

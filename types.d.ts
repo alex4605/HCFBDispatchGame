@@ -426,6 +426,8 @@ interface WaterPlan {
   /** 供水線爆管、濾水器堵塞剩餘秒數 */
   burst?: number;
   clog?: number;
+  /** 剛換過水帶，還有幾秒不會再爆 */
+  burstR?: number;
   /** 累計斷水秒數、管理者介入次數、改接次數 */
   out?: number;
   ivN?: number;

@@ -438,13 +438,18 @@ function wmpRescue(inc) {
 }
 /** 這台車退出供水線：把它和接在它身上的水帶收掉，其他線照常。還有別的線可用回傳 true @param {Incident} inc @param {number} id */
 function wmpDrop(inc, id) {
-  const W = inc.wmp,
-    on = (l) => (l.from.t === 'car' && l.from.id === id) || (l.to && l.to.t === 'car' && l.to.id === id);
+  wmpStrip(inc.wmp, id);
+  return wmpApply(inc, inc.wmp.live).length > 0;
+}
+/** 把這台車和接在它身上的水帶從圖上拿掉 @param {WaterMap} W @param {number} id */
+function wmpStrip(W, id) {
+  const on = (/** @type {WaterMapLine} */ l) =>
+    (l.from.t === 'car' && l.from.id === id) || (l.to && l.to.t === 'car' && l.to.id === id);
   for (const V of [W, W.live]) {
+    if (!V) continue;
     V.lines = V.lines.filter((l) => !on(l));
     delete V.cars[id];
   }
-  return wmpApply(inc, W.live).length > 0;
 }
 /** 拆開水帶讓車過：只斷這幾個水源 @param {Incident} inc @param {number[]} src */
 function wmpCut(inc, src) {
@@ -507,7 +512,8 @@ function wmpDraftLay(inc, s, us) {
     else cy += Math.sign(inc.y - cy);
     p.push([cx, cy]);
   }
-  if (!p.length) return null;
+  // 水源就在火場那一格（魚塭邊）：車停在門口的路上吸水
+  if (!p.length) p.push([inc.ax, inc.ay], [inc.x, inc.y]);
   const off = p.map(() => [0.2, 0.2]);
   return {
     cars: { [u.id]: p[0].slice() },
