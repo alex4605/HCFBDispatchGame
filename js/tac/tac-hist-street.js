@@ -1,12 +1,9 @@
 // @ts-check
 // 歷史性案件空間沙盤：8x8 道路格、周邊空間底景、街道車輛；交管崗與志工在 tac-hist-street-people.js
 'use strict';
-// 繪製窄化真實道路格（人行道磚紋＋路緣石＋窄柏油車道＋雙黃線＋停止線與斑馬線＋號誌燈＋人孔／排水孔＋停放機車＋封路路障）
-function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
-  const rx = G.x + gx * G.cw;
-  const ry = G.y + gy * G.ch;
-  const cw = G.cw;
-  const ch = G.ch;
+// 繪製窄化真實道路格（人行道磚紋＋路緣石＋窄柏油車道＋雙黃線＋停止線與斑馬線＋號誌燈＋人孔／排水孔＋停放機車）；封路路障與醫院出口牌在 tac-hist-urban-road.js
+function tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T) {
+  const { x: rx, y: ry, w: cw, h: ch } = tacHistCell(G, gx, gy);
   const cx = rx + cw / 2;
   const cy = ry + ch / 2;
   const seed = gx * 23 + gy * 41 + 9;
@@ -19,9 +16,9 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
   const nW = tacHistIsRoadBase(gx - 1, gy) || (gx === 0 && (gy === 2 || gy === 5));
   const nE = tacHistIsRoadBase(gx + 1, gy) || (gx === maxC && (gy === 2 || gy === 5));
 
-  // 窄化車道寬度（約格寬 48%，其餘留給真實人行道與路緣石）
-  const rw = Math.max(15, Math.min(cw * 0.5, ch * 0.56));
-  const rh = Math.max(15, Math.min(ch * 0.52, cw * 0.54));
+  // 路面寬度：路緣外就是場地邊緣（見 tac-hist-grid.js）
+  const rw = G.rd,
+    rh = G.rd;
 
   g.save();
   // 1) 人行道底色＋地磚接縫
@@ -49,7 +46,7 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
     if (nW) g.fillRect(rx, cy - rh / 2 - pad, cw / 2 + pad, rh + pad * 2);
     if (nE) g.fillRect(cx - pad, cy - rh / 2 - pad, cw / 2 + pad, rh + pad * 2);
   };
-  drawRoadArm('#475569', 2.4); // 混凝土路緣石
+  drawRoadArm('#475569', TAC_HIST_CURB); // 混凝土路緣石
   drawRoadArm('#161d26', 0); // 柏油車道
 
   // 柏油輪轍微亮帶與路面人孔蓋／側溝蓋
@@ -136,8 +133,8 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
       g.arc(sx, sy, 1.1, 0, TAU);
       g.fill();
     };
-    drawSig(cx - rw / 2 - 3.8, cy - rh / 2 - 3.8, nsGreen);
-    drawSig(cx + rw / 2 + 3.8, cy + rh / 2 + 3.8, !nsGreen);
+    drawSig(cx - rw / 2, cy - rh / 2, nsGreen);
+    drawSig(cx + rw / 2, cy + rh / 2, !nsGreen);
   }
 
   // 人行道角落行道樹、路燈微光與停放機車（僅在非道路角落）
@@ -161,50 +158,6 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
     g.beginPath();
     g.arc(rx + 6, ry + ch - 6, 1.3, 0, TAU);
     g.fill();
-  }
-
-  // 4) 案類專屬封路路障（紅白／橘白反光斜紋柵欄＋三角錐＋閃爍警示燈＋封閉原因）
-  const blk = tacHistRoadBlockInfo(inc, gx, gy);
-  if (blk) {
-    g.fillStyle = 'rgba(127,29,29,.45)';
-    g.fillRect(cx - rw * 0.56, cy - rh * 0.56, rw * 1.12, rh * 1.12);
-    g.strokeStyle = '#f97316';
-    g.lineWidth = 1.8;
-    g.strokeRect(cx - rw * 0.56, cy - rh * 0.56, rw * 1.12, rh * 1.12);
-    // 橘白條紋路障橫桿
-    const barW = Math.min(cw - 10, rw * 1.15);
-    g.fillStyle = '#ea580c';
-    scRR(g, cx - barW / 2, cy - 11, barW, 7, 2);
-    g.fill();
-    g.fillStyle = '#fff';
-    for (let sx = -barW / 2 + 4; sx < barW / 2 - 4; sx += 10) {
-      g.fillRect(cx + sx, cy - 10, 4, 5);
-    }
-    // 兩側反光三角錐與閃爍橘色警示燈
-    const blink = Math.sin((T || 0) * 8 + gx * 3 + gy) > 0;
-    for (const dx of [-barW / 2 + 3, barW / 2 - 3]) {
-      g.fillStyle = '#f97316';
-      g.beginPath();
-      g.arc(cx + dx, cy - 14.5, 2.3, 0, TAU);
-      g.fill();
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(cx + dx, cy - 14.5, 1, 0, TAU);
-      g.fill();
-      if (blink) {
-        g.fillStyle = 'rgba(251,146,60,.45)';
-        g.beginPath();
-        g.arc(cx + dx, cy - 14.5, 6, 0, TAU);
-        g.fill();
-      }
-    }
-    g.fillStyle = '#fed7aa';
-    g.font = '700 8.5px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    tacTxtFit(g, (cw < 60 ? '' : '🚧 ') + blk.why.slice(0, 6), cx, cy + 7, cw - 6);
-    g.restore();
-    return;
   }
 
   // 5) 手拉／點選路線模式高亮可拉車道與對應接駁口（消救進場／救護進場／主後送①／副後送②）
@@ -234,35 +187,6 @@ function tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T) {
     }
   }
 
-  // 6) 邊界醫院出口方向門架標牌（高辨識綠色快速道路牌風格）
-  const he = hospByKey[rk];
-  if (he) {
-    g.fillStyle = 'rgba(6,78,59,.92)';
-    scRR(g, rx + 4, ry + 4, cw - 8, ch - 8, 5);
-    g.fill();
-    g.strokeStyle = '#34d399';
-    g.lineWidth = 1.4;
-    g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.32)';
-    g.lineWidth = 0.7;
-    scRR(g, rx + 6, ry + 6, cw - 12, ch - 12, 3.5);
-    g.stroke();
-    const arr = he.side === 'n' ? '↑' : he.side === 's' ? '↓' : he.side === 'w' ? '←' : '→';
-    g.fillStyle = '#ecfdf5';
-    g.font = '700 9.5px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    tacTxtFit(
-      g,
-      (cw < 60 ? '' : arr + ' 🏥 ') + he.name.slice(0, cw < 60 ? 4 : 5),
-      cx,
-      ry + ch * 0.36,
-      cw < 60 ? cw - 9 : cw - 14,
-    );
-    g.fillStyle = '#6ee7b7';
-    g.font = '600 8.5px ' + FONT;
-    tacTxtFit(g, (cw < 60 ? '🏥 ' : '聯外往醫院 · ') + he.etaMin + '分', cx, ry + ch * 0.68, cw - 14);
-  }
   g.restore();
 }
 

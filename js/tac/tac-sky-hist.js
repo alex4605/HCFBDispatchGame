@@ -12,24 +12,20 @@ function tacSkyHistOv(g, inc, G, W, y0, y1) {
   tacSkyDim(g, 0.42, 0.12, 0, y0, W, y1 - y0);
   if (nf > 0.02 && !skyDark(inc.x, inc.y)) {
     g.globalCompositeOperation = 'lighter';
-    const nx = Math.round(G.w / G.cw),
-      ny = Math.round(G.h / G.ch),
-      r = Math.min(G.cw, G.ch) * 0.75;
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        if (tacHistIsRoadBase(i, j)) {
-          const x = G.x + (i + 0.5) * G.cw,
-            y = G.y + (j + 0.5) * G.ch;
-          tacSkyLamp(g, x, y, r, 0.34);
-        } else
+    const r = G.rd * 1.4;
+    for (let j = 0; j < TAC_HIST_ROWS; j++)
+      for (let i = 0; i < TAC_HIST_COLS; i++) {
+        const c = tacHistCell(G, i, j);
+        if (tacHistIsRoadBase(i, j)) tacSkyLamp(g, c.x + c.w / 2, c.y + c.h / 2, r, 0.34);
+        else
           // 街廓裡亮著燈的窗
           for (let k = 0; k < 4; k++)
             if (hsh(i * 11 + j * 37 + k, 131) > 0.45)
               tacSkyGlow(
                 g,
                 '255,220,150',
-                G.x + (i + 0.15 + 0.7 * hsh(i * 11 + j * 37 + k, 132)) * G.cw,
-                G.y + (j + 0.15 + 0.7 * hsh(i * 11 + j * 37 + k, 133)) * G.ch,
+                c.x + (0.15 + 0.7 * hsh(i * 11 + j * 37 + k, 132)) * c.w,
+                c.y + (0.15 + 0.7 * hsh(i * 11 + j * 37 + k, 133)) * c.h,
                 9,
                 0.55 * nf,
               );

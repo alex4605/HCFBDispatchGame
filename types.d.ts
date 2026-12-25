@@ -1786,15 +1786,15 @@ interface HistDragState {
 
 /** 歷史總覽畫布格線幾何快取 */
 interface HistGridGeo {
-  x0: number;
-  y0: number;
-  cw: number;
-  ch: number;
-  cols: number;
-  rows: number;
-  w?: number;
-  h?: number;
-  [key: string]: number | undefined;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 路面寬（像素） */
+  rd: number;
+  /** 每一欄、每一列的邊界（格數＋1 個） */
+  xs: number[];
+  ys: number[];
 }
 
 /** 歷史性案件完整狀態（inc.hist） */

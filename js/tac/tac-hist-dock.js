@@ -293,16 +293,13 @@ function tacHistPtrUp(inc, x, y) {
       tacUI();
       return true;
     }
-    const gPos = tacHistGridAt(inc, x, y);
-    if (gPos && H.map) {
-      const sp = H.map.spaces.find((s) => s.gx === gPos.gx && s.gy === gPos.gy);
-      if (sp) {
-        if (tacHistPlaceStation(inc, d.stnKey, sp.id)) {
-          H.map.selSpace = sp.id;
-          H.map.selStn = null;
-        }
+    const sp = tacHistSpAt(inc, x, y);
+    if (sp) {
+      if (tacHistPlaceStation(inc, d.stnKey, sp.id)) {
+        H.map.selSpace = sp.id;
+        H.map.selStn = null;
       }
-    }
+    } else if (tacHistGridAt(inc, x, y)) msg = '這裡不能設站，請放到亮綠色的場地';
     tSideH = tBotH = '';
     tacUI();
     return true;

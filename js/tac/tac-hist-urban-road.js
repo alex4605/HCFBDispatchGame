@@ -164,11 +164,17 @@ function tacHistDrawArterialRoad(g, x, y, w, h, horiz, dirSign, label, T, seed) 
 
 // 繪製 8x8 沙盤外部的城市背景（無關民宅建築群＋延伸至畫布邊界的 8 條聯外幹道）
 function tacHistDrawOuterUrban(g, inc, HS, W, H, G, hdrH, botY, T) {
-  const { x: mapX, y: mapY, w: mapW, h: mapH, cw, ch } = G;
-  const nCols = typeof TAC_HIST_COLS === 'number' ? TAC_HIST_COLS : 8;
-  const nRows = typeof TAC_HIST_ROWS === 'number' ? TAC_HIST_ROWS : 8;
-  const rw = Math.max(15, Math.min(cw * 0.5, ch * 0.56));
-  const rh = Math.max(15, Math.min(ch * 0.52, cw * 0.54));
+  const { x: mapX, y: mapY, w: mapW, h: mapH, rd } = G,
+    lane = rd + TAC_HIST_CURB * 2;
+  const nCols = TAC_HIST_COLS,
+    // 外圍街廓沿路網切塊：聯外幹道之間各一塊
+    blk = (e, n) => [
+      [e[0], e[2]],
+      [e[3], e[5]],
+      [e[6], e[n]],
+    ],
+    colB = blk(G.xs, nCols),
+    rowB = blk(G.ys, TAC_HIST_ROWS);
   const M = HS.map;
   const hospByKey = {};
   if (M && M.hospExits) {
@@ -189,55 +195,59 @@ function tacHistDrawOuterUrban(g, inc, HS, W, H, G, hdrH, botY, T) {
   const botH = Math.max(0, botY - botStartY);
 
   if (leftW >= 12) {
-    const cols = Math.max(1, Math.ceil(leftW / Math.max(58, cw)));
+    const cols = Math.max(1, Math.ceil(leftW / 92));
     const bw = leftW / cols;
-    for (let gy = 0; gy < nRows; gy++) {
+    for (let gy = 0; gy < 3; gy++) {
       for (let c = 0; c < cols; c++) {
-        tacHistDrawUrbanBlock(g, c * bw, mapY + gy * ch, bw, ch, 100 + gy * 17 + c * 31, { outer: true });
+        const [y0, y1] = rowB[gy];
+        tacHistDrawUrbanBlock(g, c * bw, y0, bw, y1 - y0, 100 + gy * 17 + c * 31, { outer: true });
       }
     }
   }
   if (rightW >= 12) {
-    const cols = Math.max(1, Math.ceil(rightW / Math.max(58, cw)));
+    const cols = Math.max(1, Math.ceil(rightW / 92));
     const bw = rightW / cols;
-    for (let gy = 0; gy < nRows; gy++) {
+    for (let gy = 0; gy < 3; gy++) {
       for (let c = 0; c < cols; c++) {
-        tacHistDrawUrbanBlock(g, rightX + c * bw, mapY + gy * ch, bw, ch, 200 + gy * 19 + c * 37, { outer: true });
+        const [y0, y1] = rowB[gy];
+        tacHistDrawUrbanBlock(g, rightX + c * bw, y0, bw, y1 - y0, 200 + gy * 19 + c * 37, { outer: true });
       }
     }
   }
   if (topH >= 10) {
-    for (let gx = 0; gx < nCols; gx++) {
-      tacHistDrawUrbanBlock(g, mapX + gx * cw, hdrH, cw, topH, 300 + gx * 23, { outer: true });
+    for (let gx = 0; gx < 3; gx++) {
+      const [x0, x1] = colB[gx];
+      tacHistDrawUrbanBlock(g, x0, hdrH, x1 - x0, topH, 300 + gx * 23, { outer: true });
     }
   }
   if (botH >= 10) {
-    for (let gx = 0; gx < nCols; gx++) {
-      tacHistDrawUrbanBlock(g, mapX + gx * cw, botStartY, cw, botH, 400 + gx * 29, { outer: true });
+    for (let gx = 0; gx < 3; gx++) {
+      const [x0, x1] = colB[gx];
+      tacHistDrawUrbanBlock(g, x0, botStartY, x1 - x0, botH, 400 + gx * 29, { outer: true });
     }
   }
 
   // 2) 無縫延伸 8x8 四側主幹道（gx/gy ∈ {2,5}）至畫布四邊成為「聯外幹道」
   for (const gy of [2, 5]) {
-    const cy = mapY + (gy + 0.5) * ch;
+    const cy = tacHistCtr(G, 0, gy)[1];
     if (leftW > 2) {
       const he = hospByKey['0,' + gy];
       const lbl = he ? '← 往醫院' : '⇄ 西聯外';
-      tacHistDrawArterialRoad(g, 0, cy - rh / 2 - 2.2, leftW + 2, rh + 4.4, true, -1, lbl, T, 510 + gy);
+      tacHistDrawArterialRoad(g, 0, cy - lane / 2, leftW + 2, lane, true, -1, lbl, T, 510 + gy);
     }
     if (rightW > 2) {
       const he = hospByKey[nCols - 1 + ',' + gy];
       const lbl = he ? '往醫院 →' : '⇄ 東聯外';
-      tacHistDrawArterialRoad(g, rightX - 2, cy - rh / 2 - 2.2, rightW + 2, rh + 4.4, true, 1, lbl, T, 520 + gy);
+      tacHistDrawArterialRoad(g, rightX - 2, cy - lane / 2, rightW + 2, lane, true, 1, lbl, T, 520 + gy);
     }
   }
   for (const gx of [2, 5]) {
-    const cx = mapX + (gx + 0.5) * cw;
+    const cx = tacHistCtr(G, gx, 0)[0];
     if (topH > 2) {
-      tacHistDrawArterialRoad(g, cx - rw / 2 - 2.2, hdrH, rw + 4.4, topH + 2, false, -1, '', T, 530 + gx);
+      tacHistDrawArterialRoad(g, cx - lane / 2, hdrH, lane, topH + 2, false, -1, '', T, 530 + gx);
     }
     if (botH > 2) {
-      tacHistDrawArterialRoad(g, cx - rw / 2 - 2.2, botStartY - 2, rw + 4.4, botH + 2, false, 1, '', T, 540 + gx);
+      tacHistDrawArterialRoad(g, cx - lane / 2, botStartY - 2, lane, botH + 2, false, 1, '', T, 540 + gx);
     }
   }
 
@@ -256,8 +266,8 @@ function tacHistDrawOuterUrban(g, inc, HS, W, H, G, hdrH, botY, T) {
 // 繪製一條手拉救護道路折線（貼合窄馬路車道、含流動箭頭）
 function tacHistDrawRouteLine(g, G, pts, col, glow, offsetPx, T) {
   if (!pts || pts.length < 2) return;
-  const cx = (p) => G.x + (p[0] + 0.5) * G.cw + offsetPx;
-  const cy = (p) => G.y + (p[1] + 0.5) * G.ch + offsetPx;
+  const cx = (p) => tacHistCtr(G, p[0], p[1])[0] + offsetPx;
+  const cy = (p) => tacHistCtr(G, p[0], p[1])[1] + offsetPx;
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -300,7 +310,105 @@ function tacHistDrawRouteLine(g, G, pts, col, glow, offsetPx, T) {
   g.restore();
 }
 
-// 繪製四隅真實民宅與街邊店家街廓（委派高細節都市街廓渲染器）
-function tacHistDrawCornerShops(g, rx, ry, cw, ch, gx, gy) {
-  tacHistDrawUrbanBlock(g, rx, ry, cw, ch, gx * 19 + gy * 31 + 7, { shops: true, gx, gy });
+/** 總覽的馬路、街角民宅、封路路障與醫院出口牌（路口最後畫，斑馬線才不會被相鄰路段蓋掉） */
+function tacHistDrawOvStreets(g, G, inc, R, dockSets, T) {
+  const M = inc.hist.map,
+    mid = [],
+    cross = [];
+  for (let gy = 0; gy < TAC_HIST_ROWS; gy++)
+    for (let gx = 0; gx < TAC_HIST_COLS; gx++)
+      if (tacHistIsRoadBase(gx, gy))
+        (TAC_HIST_ROAD_TRK.has(gx) && TAC_HIST_ROAD_TRK.has(gy) ? cross : mid).push([gx, gy]);
+  for (const [gx, gy] of mid.concat(cross)) tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T);
+  for (const [gx, gy] of [
+    [0, 0],
+    [6, 0],
+    [0, 6],
+    [6, 6],
+  ]) {
+    if (M.spaces.some((s) => String(tacHistCorner(s.gx, s.gy)) === gx + ',' + gy)) continue;
+    const c = tacHistCell(G, gx, gy, 2, 2);
+    tacHistDrawUrbanBlock(g, c.x, c.y, c.w, c.h, gx * 19 + gy * 31 + 7, { shops: true, gx, gy });
+  }
+  for (const b of M.blockedRoads) tacHistDrawRoadBlock(g, G, b, T);
+  for (const he of M.hospExits) tacHistDrawHospExit(g, G, he);
+}
+/** 封路路障：橫向路段字寫在路障下方，縱向路段字直排 */
+function tacHistDrawRoadBlock(g, G, b, T) {
+  const c = tacHistCell(G, b.gx, b.gy),
+    [cx, cy] = tacHistCtr(G, b.gx, b.gy),
+    tall = c.h > c.w * 1.3,
+    by = tall ? c.y + 18 : cy - 7,
+    barW = Math.min(c.w, tall ? c.w : 96) - 6,
+    blink = Math.sin((T || 0) * 8 + b.gx * 3 + b.gy) > 0;
+  g.save();
+  g.fillStyle = 'rgba(127,29,29,.55)';
+  g.fillRect(c.x + TAC_HIST_CURB, c.y, c.w - TAC_HIST_CURB * 2, c.h);
+  g.fillStyle = '#ea580c';
+  scRR(g, cx - barW / 2, by - 4, barW, 8, 2);
+  g.fill();
+  g.fillStyle = '#fff';
+  for (let sx = -barW / 2 + 4; sx < barW / 2 - 4; sx += 10) g.fillRect(cx + sx, by - 3, 4, 6);
+  for (const dx of [-barW / 2 + 3, barW / 2 - 3]) {
+    if (blink) {
+      g.fillStyle = 'rgba(251,146,60,.45)';
+      g.beginPath();
+      g.arc(cx + dx, by - 7, 6, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = '#f97316';
+    g.beginPath();
+    g.arc(cx + dx, by - 7, 2.3, 0, TAU);
+    g.fill();
+  }
+  g.fillStyle = '#fed7aa';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (tall) {
+    const s = Array.from(b.why),
+      y0 = by + 10,
+      cols = s.length * 11 > c.y + c.h - y0 ? 2 : 1,
+      per = Math.ceil(s.length / cols),
+      st = Math.min(12.5, (c.y + c.h - y0 - 2) / per);
+    g.font = '700 ' + Math.min(11, st).toFixed(1) + 'px ' + FONT;
+    s.forEach((ch, i) =>
+      g.fillText(ch, cx + (cols === 1 ? 0 : i < per ? st * 0.6 : -st * 0.6), y0 + ((i % per) + 0.5) * st),
+    );
+  } else {
+    g.font = '700 11px ' + FONT;
+    tacTxtFit(g, '🚧 ' + b.why, cx, cy + 9, c.w - 8);
+  }
+  g.restore();
+}
+/** 醫院出口牌占的矩形：順著路面往內延伸，不蓋到旁邊的場地 @param {HistGridGeo} G */
+function tacHistExitRect(G, he) {
+  const c = tacHistCell(G, he.gx, he.gy),
+    w = Math.min(150, G.xs[2] - G.xs[0] - 2),
+    left = he.side === 'w' || (he.side !== 'e' && he.gx === 2);
+  return { x: left ? c.x + 1 : c.x + c.w - 1 - w, y: c.y + 3, w, h: c.h - 6 };
+}
+/** 邊界醫院出口方向牌（綠色道路牌） */
+function tacHistDrawHospExit(g, G, he) {
+  const r = tacHistExitRect(G, he),
+    two = r.h >= 30,
+    arr = { n: '↑', s: '↓', w: '←', e: '→' }[he.side];
+  g.save();
+  g.fillStyle = 'rgba(6,78,59,.94)';
+  scRR(g, r.x, r.y, r.w, r.h, 4);
+  g.fill();
+  g.strokeStyle = '#34d399';
+  g.lineWidth = 1.4;
+  g.stroke();
+  g.fillStyle = '#ecfdf5';
+  g.font = '700 ' + (two ? 11.5 : 9) + 'px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const x = r.x + r.w / 2;
+  if (two) {
+    tacTxtFit(g, arr + ' 🏥 ' + he.name, x, r.y + r.h * 0.32, r.w - 10);
+    g.fillStyle = '#6ee7b7';
+    g.font = '600 10px ' + FONT;
+    tacTxtFit(g, '往醫院 ' + he.etaMin + ' 分', x, r.y + r.h * 0.71, r.w - 10);
+  } else tacTxtFit(g, arr + '🏥' + he.name.slice(0, 4) + ' ' + he.etaMin + '分', x, r.y + r.h / 2, r.w - 6);
+  g.restore();
 }

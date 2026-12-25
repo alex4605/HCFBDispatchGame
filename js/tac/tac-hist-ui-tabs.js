@@ -19,7 +19,7 @@ function tacHistTabSite(inc, H) {
 
   if (M.selStn || R.mode) {
     const modeLbl = M.selStn
-      ? '📍 放置模式：請點地圖綠色空間設「' + esc(tacHistStnMeta(M.selStn)?.n || M.selStn) + '」'
+      ? '📍 放置「' + esc(tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請放到地圖上亮綠色的場地'
       : '🚦 繪線模式：點兩處道路格自動連接（' +
         (R.mode === 'fireIn' ? '消救進場' : R.mode === 'in' ? '救護進場' : R.mode === 'out2' ? '後送②' : '後送①') +
         '）';
