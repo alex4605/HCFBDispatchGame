@@ -150,11 +150,15 @@ function tacSquadEscort(X, Q) {
 /** 作業進度條與名牌；擠在一起時往上下讓位 */
 function tacSquadTag(X, Q) {
   const { g, inc, B, T, fr, LBL } = X;
-  const { q, p, sel } = Q;
+  const { q, sel } = Q,
+    p = Q.tagP || Q.p;
   const pr = tacTaskProg(inc, B, q),
     // 在自己的車旁整裝：車名已標在車上、步驟寫在看板，平面圖只畫進度條
     atVeh = q.f < 0 && !sel && !q.down && !q.off && !tacReady(q);
-  if (pr)
+  // 車還在駛入：人在車上，車位上不先出現進度條
+  const tv = TAC.tv && TAC.tv[q.u],
+    inCar = atVeh && tv && tv.ar < 1;
+  if (pr && !inCar)
     tacCard(g, p[0], p[1] + fr * 2.2, () =>
       tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL, atVeh),
     );

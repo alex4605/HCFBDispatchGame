@@ -359,6 +359,24 @@ function tacAmbOps(g, u, v, T, fr) {
   for (let i = 0; i < n; i++) {
     const emsR = u.volEms && i === n - 1 ? 'vol' : als && i === 0 ? 'als' : '';
     let [x, y] = pos(i);
+    // 剛到場：由駕駛艙門依序下車，沿車側走到車尾
+    const oe = load ? 1 : tacAlightP(u, null, i, n);
+    if (oe <= 0) continue;
+    if (oe < 1) {
+      const sy = i % 2 ? 1 : -1,
+        ly = sy * (hw + fr * 0.9),
+        w = tacPathAt(
+          [
+            [hl * 0.62, sy * hw * 0.8],
+            [hl * 0.62, ly],
+            [-hl - fr * 0.9, ly],
+            [x, y],
+          ],
+          oe,
+        );
+      tacMan(g, w.x, w.y, fr, '#f3c43b', w.a, { role: 'ems', emsR, step: Math.sin(T * 9 + i * 1.7), t: T });
+      continue;
+    }
     const side = y < 0 ? -1 : y > 0 ? 1 : 0,
       w = work(i);
     let ang = !w ? side * -0.35 : y === 0 ? 0 : side * (Math.PI / 2) * -1,
