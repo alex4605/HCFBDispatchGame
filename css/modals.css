@@ -244,6 +244,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #roe,#borrow,#wmap,#helpModal,#tacRep{padding:6px;align-items:flex-end}
  .wmhd{flex-wrap:wrap}
+ .wmhd button,#wmTray .wmrow>button,.wmhose button,.wmli button{min-height:40px;padding:6px 14px}
  #wmSt{order:1;flex-basis:100%;margin-top:-8px}
  .wmbody{flex-direction:column}
  #wmSide{flex:0 1 44%}
@@ -693,6 +694,7 @@ body.tt-live #tcv{border:0;border-radius:0}
  #wmTray .wmrow>*{flex:none}
  #wmTray svg{width:22px;height:22px}
  #wmTray .wmtool,#wmTray button{padding:3px 8px}
+ .wmhd button,#wmTray .wmrow>button,.wmhose button{min-height:36px}
  .wmsp{flex:1 0 0!important}
  body:has(#wmap.open) #toastStack{top:44px;right:270px!important}
 }

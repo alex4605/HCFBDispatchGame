@@ -10,17 +10,23 @@ const wmpCopy = (o) => JSON.parse(JSON.stringify(o));
 function wmpPreview(inc) {
   if (!wmpWalk(inc).c) return null;
   const { wsp, wmp, tac, hooked, hook } = inc,
-    foot = onScene(inc).map((u) => /** @type {[Unit, any]} */ ([u, u.foot])),
-    now = inflowOf(inc);
+    foot = onScene(inc).map((u) => /** @type {[Unit, any]} */ ([u, u.foot]));
   Object.assign(inc, { wsp: wmpCopy(wsp), wmp: wmpCopy(wmp), tac: null });
   try {
+    // 爆管、清濾水器、讓車通過都只是暫時的，前後都用恢復之後的水量來比
+    const calm = () => {
+      Object.assign(wspOf(inc), { burst: 0, clog: 0, open: 0 });
+      for (const c of wspOf(inc).chains) c.open = 0;
+      return inflowOf(inc);
+    };
+    const now = calm();
     wmpApply(inc, inc.wmp);
     const ch = wspOf(inc).chains,
       T = Math.max(...ch.map((c) => c.hk || 0)),
       cut = now > 0 && !inc.hooked ? inc.wmp.T : 0;
     inc.hooked = 1;
     for (const c of ch) c.on = 1;
-    return { now, q: inflowOf(inc), cut, T, src: wspSrc(inc) };
+    return { now, q: calm(), cut, T, src: wspSrc(inc) };
   } finally {
     Object.assign(inc, { wsp, wmp, tac, hooked, hook });
     for (const [u, f] of foot) u.foot = f;

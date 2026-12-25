@@ -396,7 +396,7 @@ interface WaterMap {
   T: number;
   smk?: number;
   /** 執行當下的車與水帶；圖上改動要再執行才算數 */
-  live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number } | null;
+  live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number; ports?: number[][] } | null;
   /** 自動供水線照抄到圖上時的樣子與依據（用來判斷有沒有被改過） */
   mir?: string | null;
   key?: string;

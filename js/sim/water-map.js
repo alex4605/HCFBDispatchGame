@@ -174,6 +174,31 @@ function wmpHydHook(inc, u, want) {
   W.lines.push({ from: { t: 'hyd' }, to: { t: 'car', id: u.id }, cells: [c], off: [[0.32, 0.32]], hose });
   return true;
 }
+/**
+ * 車放到水帶上：把這條水帶從這裡切成兩段，車接在中間加壓（放在消防栓那一頭就是佔水車）
+ * @param {Incident} inc @param {Unit} u @param {WaterMapLine} l
+ * @returns {string | null} 空字串是接上了；接不上的原因；null 是這裡不能接（不用說明）
+ */
+function wmpSplice(inc, u, l) {
+  const W = wmpOf(inc),
+    c = wmpCellOf(W.cars[u.id]),
+    i = l.cells.findIndex((p) => p[0] === c[0] && p[1] === c[1]),
+    mine = (/** @type {WaterMapLine} */ v) =>
+      (v.from.t === 'car' && v.from.id === u.id) || (v.to && v.to.t === 'car' && v.to.id === u.id);
+  if (!l.to || l.hose === 'hard' || i < (l.from.t === 'hyd' ? 0 : 1) || i > l.cells.length - 2) return null;
+  if (W.lines.some(mine)) return null;
+  // 至少留一台車在火場接水帶
+  if (!wmpUnits(inc).some((v) => v.code !== '61' && v !== u && !W.cars[v.id]))
+    return '火場要留一台車接水帶，' + u.cs + ' 不能再當中繼。';
+  const to = l.to.t === 'fire' && l.to.id === u.id ? { t: /** @type {const} */ ('fire') } : l.to;
+  W.lines.splice(
+    W.lines.indexOf(l),
+    1,
+    { ...l, to: { t: 'car', id: u.id }, cells: l.cells.slice(0, i + 1), off: l.off.slice(0, i + 1) },
+    { ...l, from: { t: 'car', id: u.id }, to, cells: l.cells.slice(i), off: l.off.slice(i) },
+  );
+  return '';
+}
 /** 把抽水幫浦放到岸邊；要有帶幫浦的車停在附近 @param {Incident} inc @param {number} x @param {number} y */
 function wmpPutPort(inc, x, y) {
   const W = wmpOf(inc),
@@ -286,7 +311,12 @@ function wmpLay(path, us, hose, i) {
 }
 /** 記下現場真正的樣子：之後在圖上改東西，要按執行才算數（護橋鋪了就有用） @param {WaterMap} W */
 function wmpLive(W) {
-  W.live = JSON.parse(JSON.stringify({ cars: W.cars, lines: W.lines, port: W.ports.length }));
+  W.live = JSON.parse(JSON.stringify({ cars: W.cars, lines: W.lines, port: W.ports.length, ports: W.ports }));
+}
+/** 只取消圖上的改動：回到現場現在的樣子，水不會斷。鋪好的護橋不動 @param {WaterMap} W */
+function wmpUndo(W) {
+  const { cars, lines, ports } = JSON.parse(JSON.stringify(W.live));
+  Object.assign(W, { cars, lines, ports: ports || W.ports });
 }
 /** 圖上改過、還沒執行：自動接的線跟上次照抄的比，指揮官的配置跟現場的比 @param {WaterMap} W */
 function wmpEdited(W) {

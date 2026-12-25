@@ -22,6 +22,8 @@ const WMU = {
   more: false,
   press: false,
   shore: false,
+  /** 交回自動要再按一次確定：到什麼時候為止 */
+  sure: 0,
   /** 用手指操作 */
   touch: false,
   /** 剛按下執行、還在等水到 */
@@ -39,7 +41,7 @@ function wmOpen(inc) {
   wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
   Object.assign(WMU, { side: '', sideT: 0, press: false, w: 0, cross: [], chips: [] });
-  Object.assign(WMU, { busy: false, touch: matchMedia('(pointer: coarse)').matches });
+  Object.assign(WMU, { busy: false, sure: 0, touch: matchMedia('(pointer: coarse)').matches });
   WMU.prev.key = '';
   $('wmap').classList.add('open');
   $('wmap').innerHTML =
@@ -165,12 +167,14 @@ function wmTray(inc) {
     (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
     (wspOf(inc).auto && !edited
       ? ''
-      : '<button data-wm="auto">' + (mine || !edited ? '交回自動' : '取消改動') + '</button>') +
+      : (edited ? '<button data-wm="undo">取消改動</button>' : '') +
+        (mine || !edited ? '<button data-wm="auto">' + (wmSure() ? '確定交回自動' : '交回自動') + '</button>' : '')) +
     (edited
       ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
       : '') +
     '</div>';
-  if (html !== WMU.html) $('wmTray').innerHTML = WMU.html = html;
+  // 手指還按在按鈕上就先不重寫，不然這一下會按空
+  if (html !== WMU.html && !WMU.press) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
   // 水到了就不要再寫「開始鋪設」
   if (WMU.busy && wmAtkState(inc).lv !== 2) {
@@ -189,6 +193,8 @@ function wmTray(inc) {
             ? '這裡靠車輛載水，不用自己接。想接遠處的消防栓，也可以從它拉水帶過來。'
             : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
 }
+/** 剛按過一次交回自動，正在等確定 */
+const wmSure = () => performance.now() < WMU.sure;
 /** 執行前的說明：圖上或供水狀態有變，或過了一秒才重算 @param {Incident} inc */
 function wmPrev(inc) {
   const W = wmpOf(inc),
@@ -359,7 +365,14 @@ function wmUp() {
     wmLand(inc, D.line, p);
   } else if (D.car) {
     const u = findUnit(D.car);
+    const on = W.lines.filter((v) => wmLineDist(v, p) < 0.3);
     WMU.note = wmpPutCar(inc, u, p[0], p[1]);
+    if (!WMU.note) {
+      const why = on.filter((v) => W.lines.includes(v)).map((v) => wmpSplice(inc, u, v));
+      if (why.includes('')) WMU.note = u.cs + ' 接進這條水帶當' + wmRole(W, u)[0] + '了，按「執行改動」才會真的接。';
+      else WMU.note = why.find((v) => v) || '';
+      if (WMU.note) return;
+    }
     const hy = S.hyd.find((v) => wmpSameC(v, wmpCellOf(p)));
     if (!WMU.note && hy) WMU.note = wmHydWhy(inc, hy);
     if (!WMU.note && wmpHydHook(inc, u, /** @type {'65'|'ldh'} */ (WMU.hose)))
@@ -499,9 +512,24 @@ const WM_BTN = {
     const W = wmpOf(inc);
     Object.assign(W, { lines: [], ramps: [], ports: [], cars: {} });
   },
+  undo: (inc) => {
+    if (inc.wmp.on && inc.wmp.by === 'player') wmpUndo(inc.wmp);
+    else wmpUnmirror(inc, true);
+    WMU.note = '改動取消了，現場沒有變。';
+  },
   auto: (inc) => {
+    // 正在送水的線會整條拆掉重接：先說要斷水多久，再按一次才做
+    if (inc.hooked && inc.wmp.by === 'player' && !wmSure()) {
+      WMU.sure = performance.now() + 6000;
+      WMU.note =
+        '交回自動會把現在的水帶拆掉重接，斷水約 ' +
+        tacRS(wspOf(inc).src[0].kind === 'draft' ? HOOKT * 2.5 : HOOKT) +
+        '。確定的話再按一次。';
+      return;
+    }
     if (!wspOf(inc).auto) wspClick(inc, 'a');
     if (inc.wmp.by !== 'player') wmpUnmirror(inc, true);
+    WMU.sure = 0;
     WMU.note = '恢復自動接水。';
   },
   run: (inc) => {

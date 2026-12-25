@@ -338,7 +338,8 @@ function wmpApply(inc, V) {
   inc.hooked = list[0].T ? 0 : 1;
   inc.hook = 0;
   Object.assign(W, { on: 1, by: 'player', n: W.n + 1, t0: S.t, T: list[0].T, smk: 0, mir: null, own: wmpOwnOf(list) });
-  if (V !== W.live) W.live = JSON.parse(JSON.stringify({ cars: V.cars, lines: V.lines, port: W.ports.length }));
+  if (V !== W.live)
+    W.live = JSON.parse(JSON.stringify({ cars: V.cars, lines: V.lines, port: W.ports.length, ports: W.ports }));
   if (inc.tac) tacHydPlace(inc, inc.tac);
   for (const u of onScene(inc)) if (u.foot && !wmpShut(inc, u)) u.foot = 0;
   return list.map((p) => ({ s: p.s, n: p.ids.length }));

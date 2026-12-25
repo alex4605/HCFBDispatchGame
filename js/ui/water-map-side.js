@@ -93,7 +93,7 @@ function wmOp(inc, v) {
   return wspClick(inc, v) || (v === 'd' ? '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。' : '供水鏈已調整。');
 }
 $('wmap').addEventListener('pointerdown', (e) => {
-  if (evEl(e).closest('#wmSide')) WMU.press = true;
+  if (evEl(e).closest('#wmSide,#wmTray')) WMU.press = true;
 });
 for (const k of ['pointerup', 'pointercancel'])
   window.addEventListener(k, () => setTimeout(() => (WMU.press = false), 0));

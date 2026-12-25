@@ -3,7 +3,7 @@
 /** 視窗：格寬（像素）、左上角偏移；bake 是切好的整張底圖，hi 是放大後重畫的那一塊（at：視窗上次移動的時刻） */
 const WMV = { c: 40, ox: 0, oy: 0, bake: null, bc: 0, key: '', hi: null, at: 0 };
 /** 一格最小、最大幾像素 */
-const WM_ZMIN = 12,
+const WM_ZMIN = 6,
   WM_ZMAX = 320;
 const wmX = (x) => (x + 0.5 - WMU.box[0]) * WMV.c + WMV.ox,
   wmY = (y) => (y + 0.5 - WMU.box[1]) * WMV.c + WMV.oy;
@@ -85,7 +85,7 @@ function wmFit(w, h, box = WMU.box) {
   const [x0, y0, x1, y1] = box,
     nx = x1 - x0 + 1,
     ny = y1 - y0 + 1;
-  WMV.c = Math.max(14, Math.min(130, Math.min(w / nx, h / ny)));
+  WMV.c = Math.max(WM_ZMIN, Math.min(130, Math.min(w / nx, h / ny)));
   WMV.ox = (w - nx * WMV.c) / 2 - (x0 - WMU.box[0]) * WMV.c;
   WMV.oy = (h - ny * WMV.c) / 2 - (y0 - WMU.box[1]) * WMV.c;
 }
