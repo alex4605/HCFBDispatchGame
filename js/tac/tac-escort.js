@@ -27,7 +27,7 @@ function tacCanBuddyMask(q) {
 // 房間內受困者是否具備自行行走能力（非臥床、非長背板／受夾、非高熱／瓦礫／化災污染、意識體力尚可）
 function tacVicAmbulatory(x) {
   if (!x || x.vic <= 0) return false;
-  if ((x.bedv || 0) > 0 || (x.lbv || 0) > 0 || (x.pin || 0) > 0 || x.rub) return false;
+  if ((x.bedv || 0) > 0 || (x.lbv || 0) > 0 || (x.pin || 0) > 0 || x.rub || x.why === 'leg') return false;
   if (x.h >= 0.25 || (x.vcz || 0) > 0.1 || (x.hz || 0) > 0) return false;
   return (x.vh === undefined ? 1 : x.vh) >= 0.55;
 }
@@ -222,7 +222,7 @@ function tacRetreatNext(B, q) {
   }
   return undefined;
 }
-// ===== 4. 未起火樓層可自行移動民眾（關門待救＋相對安全區＋迷霧顯示） =====
+// ===== 4. 未起火樓層可自行移動民眾（出口暢通先自行下樓，走不了才關門待救＋相對安全區＋迷霧顯示） =====
 function tacMobCivInit(inc, B) {
   B.civs = [];
   if (inc.train || B.out || B.hoax || tacNoFire(B) || B.F - B.bf < 2) return;
@@ -278,6 +278,7 @@ function tacPickSafeRoom(B, f, c0) {
   return best;
 }
 function tacMobCivStep(inc, B, dt) {
+  tacSelfVics(inc, B);
   if (!B.civs || !B.civs.length) return;
   for (const cv of B.civs) {
     if (cv.state === 'rescued' || cv.state === 'dead') continue;
@@ -300,6 +301,10 @@ function tacMobCivStep(inc, B, dt) {
         continue;
       }
     }
+    if (cv.state === 'evac') {
+      tacSelfWalk(inc, B, cv, dt);
+      continue;
+    }
     // 被救出檢查：若本室有消防小組（非機器人、未倒地、空手），可行動民眾改以徒步跟隨引導撤離（無行動力才改擔架搬運）
     const rescuer = B.sq.find(
       (q) =>
@@ -313,13 +318,15 @@ function tacMobCivStep(inc, B, dt) {
         (q.task === 'search' || q.task === 'search2' || q.task === 'move' || q.task === 'idle'),
     );
     if (rescuer && (x.srch >= 0.5 || cv.atWin || cv.revealed)) {
-      const amb = cv.hp >= 0.35 && !tacEscortHot(B, x);
+      const amb = !cv.why && cv.hp >= 0.35 && !tacEscortHot(B, x);
       const peers =
         amb && rescuer.n >= 4
           ? B.civs
               .filter(
                 (v) =>
                   v !== cv &&
+                  !v.why &&
+                  v.state !== 'evac' &&
                   v.f === cv.f &&
                   v.c === cv.c &&
                   v.state !== 'rescued' &&
@@ -357,7 +364,9 @@ function tacMobCivStep(inc, B, dt) {
           (amb ? '可行動' : '待救') +
           '民眾 ' +
           taken.length +
-          ' 名，' +
+          ' 名' +
+          tacWhyTxt(cv) +
+          '，' +
           (amb ? '徒步引導撤出' + (rescuer.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '擔架搬運撤出') +
           '！',
       );
@@ -365,11 +374,12 @@ function tacMobCivStep(inc, B, dt) {
       tacEvt(inc, B, 'victim', '接觸待救民眾 ' + taken.length + ' 名（' + tacNm(B, cv.f, cv.c) + '）');
       continue;
     }
-    // 狀態機：警覺 → 移動往相對安全有窗房間 → 關門待救 → 臨窗呼救
+    // 狀態機：警覺 → 出口暢通就自行下樓；不通或走不動才移往有窗的安全房間 → 關門待救 → 臨窗呼救
+    if ((cv.state !== 'alert' || cv.waitT <= dt) && tacSelfTry(inc, B, cv)) continue;
     if (cv.state === 'alert') {
       cv.waitT -= dt;
       const flSmoke = B.cells.some((y) => y.f === cv.f && (y.s > 0.08 || y.h > 0.04)) || B.peak > 0;
-      if (cv.waitT <= 0 && flSmoke) {
+      if (cv.waitT <= 0 && (flSmoke || cv.stuck)) {
         cv.targetC = tacPickSafeRoom(B, cv.f, cv.c);
         cv.state = cv.targetC !== null && cv.targetC !== cv.c ? 'moving' : 'shelter';
       }
@@ -417,7 +427,14 @@ function tacMobCivStep(inc, B, dt) {
           cv.revealed = 1;
           if (!cv.announced) {
             cv.announced = 1;
-            radio(inc, '民眾', '（揮手呼救）我們在' + tacNm(B, cv.f, cv.c) + '已關門待救，請救救我們！');
+            radio(
+              inc,
+              '民眾',
+              '（揮手呼救）我們在' +
+                tacNm(B, cv.f, cv.c) +
+                (cv.why ? '，家人行動不便沒辦法走樓梯' : '，外面有煙出不去') +
+                '，已關門待救，請救救我們！',
+            );
             tacEvt(inc, B, 'victim', '臨窗呼救：' + tacNm(B, cv.f, cv.c) + '（關門待救）');
           }
         }
@@ -429,12 +446,18 @@ function tacMobCivStep(inc, B, dt) {
 function tacRescueMobAtWin(inc, B, f, c, who) {
   if (!B.civs) return false;
   const cv = B.civs.find(
-    (v) => v.f === f && v.c === c && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed),
+    (v) =>
+      v.f === f &&
+      v.c === c &&
+      v.state !== 'rescued' &&
+      v.state !== 'dead' &&
+      v.state !== 'evac' &&
+      (v.atWin || v.revealed),
   );
   if (!cv) return false;
   cv.state = 'rescued';
   cv.revealed = 1;
-  tacPatient(inc, B, Math.max(0.7, cv.hp), who, 0, cv.hp >= 0.35 ? { walk: 1 } : null);
+  tacPatient(inc, B, Math.max(0.7, cv.hp), who, 0, cv.hp >= 0.35 && !cv.why ? { walk: 1 } : null);
   return true;
 }
 function tacMobCivLeft(B) {
