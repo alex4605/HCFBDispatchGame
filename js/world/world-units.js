@@ -548,7 +548,11 @@ function spreadStations() {
                       : 0.5;
     }
   const mov = SPOT.map((s) => s.p && !SABS[s.n] && !SFIX[s.n]);
+  const at = SPOT.map((s, i) => i).filter((i) => SPOT[i].p); // 已有位置的分隊
+  const px = new Float64Array(at.length),
+    py = new Float64Array(at.length);
   for (let it = 0; it < 12; it++) {
+    at.forEach((i, j) => ([px[j], py[j]] = SPOT[i].p));
     const sx = new Float64Array(SPOT.length),
       sy = new Float64Array(SPOT.length),
       sw = new Float64Array(SPOT.length);
@@ -556,16 +560,18 @@ function spreadStations() {
       for (let y = 0; y < N; y += 2) {
         const w = W[K(x, y)];
         if (!w) continue;
-        let b = 0,
+        let j0 = 0,
           bd = 1e9;
-        for (let i = 0; i < SPOT.length; i++) {
-          if (!SPOT[i].p) continue;
-          const d = (SPOT[i].p[0] - x) ** 2 + (SPOT[i].p[1] - y) ** 2;
+        for (let j = 0; j < px.length; j++) {
+          const dx = px[j] - x,
+            dy = py[j] - y,
+            d = dx * dx + dy * dy;
           if (d < bd) {
             bd = d;
-            b = i;
+            j0 = j;
           }
         }
+        const b = at[j0];
         sx[b] += x * w;
         sy[b] += y * w;
         sw[b] += w;

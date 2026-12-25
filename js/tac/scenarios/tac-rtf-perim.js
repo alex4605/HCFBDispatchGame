@@ -76,12 +76,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     g.restore();
     return;
   }
-  const seg = {
-    n: [bd.w[0] + bd.w[2], bd.e[0]],
-    s: [bd.w[0] + bd.w[2], bd.e[0]],
-    w: [bd.n[1] + bd.n[3], bd.s[1]],
-    e: [bd.n[1] + bd.n[3], bd.s[1]],
-  };
+  const seg = tacBandSeg(bd);
   // 2) 道路兩端：三角錐管制＋交管員警（揮動指揮棒）
   for (const s of roadSides) {
     const [A, Z] = seg[s],

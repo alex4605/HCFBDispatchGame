@@ -36,7 +36,7 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '187. 下車動畫：Lv.0 車、分梯報到、雲梯組、停在畫面外的小組，整裝時都看得到隊員依序下車',
+  '197. 下車動畫：Lv.0 車、分梯報到、雲梯組、停在畫面外的小組，整裝時都看得到隊員依序下車',
   Object.values(r).every((v) => v === true),
   r,
 );

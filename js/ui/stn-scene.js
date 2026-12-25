@@ -11,16 +11,8 @@ function drawStnView() {
   const us = stnUnits(si);
   const W = cv.clientWidth || 340,
     H = stnViewH(us.length);
-  const d = window.devicePixelRatio || 1;
-  const pw = Math.round(W * d),
-    ph = Math.round(H * d);
-  if (cv.width !== pw || cv.height !== ph) {
-    cv.width = pw;
-    cv.height = ph;
-  }
-  const g = cv.getContext('2d');
+  const g = cvFit(cv, W, H);
   if (!g) return;
-  g.setTransform(d, 0, 0, d, 0, 0);
   const t = performance.now() / 1000;
   const st = stnState(si, us);
   const { C, D, Lr } = st;

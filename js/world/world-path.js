@@ -14,47 +14,39 @@ function layHW(x, y, g) {
 
 let _hpD = 0,
   _hpK = 0; // hpop 結果暫存，避免每次彈出都配置新陣列
+// 上浮與下沉都是「先留空位、最後才放」，不必每層交換兩格；取出順序與逐層交換相同
 function hpush(h, k, d) {
   h.push(d, k);
   let i = (h.length >> 1) - 1;
   while (i > 0) {
     const p = (i - 1) >> 1;
-    if (h[p * 2] <= h[i * 2]) break;
-    const a = h[p * 2],
-      b = h[p * 2 + 1];
-    h[p * 2] = h[i * 2];
-    h[p * 2 + 1] = h[i * 2 + 1];
-    h[i * 2] = a;
-    h[i * 2 + 1] = b;
+    if (h[p * 2] <= d) break;
+    h[i * 2] = h[p * 2];
+    h[i * 2 + 1] = h[p * 2 + 1];
     i = p;
   }
+  h[i * 2] = d;
+  h[i * 2 + 1] = k;
 }
 function hpop(h) {
-  const d0 = h[0],
-    k0 = h[1],
-    n = (h.length >> 1) - 1;
-  h[0] = h[n * 2];
-  h[1] = h[n * 2 + 1];
-  h.length -= 2;
+  _hpD = h[0];
+  _hpK = h[1];
+  const k = h.pop(),
+    d = h.pop(),
+    m = h.length >> 1;
+  if (!m) return;
   let i = 0;
-  const m = h.length >> 1;
   for (;;) {
-    const a = 2 * i + 1,
-      b = a + 1;
-    let s = i;
-    if (a < m && h[a * 2] < h[s * 2]) s = a;
-    if (b < m && h[b * 2] < h[s * 2]) s = b;
-    if (s === i) break;
-    const x = h[s * 2],
-      y = h[s * 2 + 1];
-    h[s * 2] = h[i * 2];
-    h[s * 2 + 1] = h[i * 2 + 1];
-    h[i * 2] = x;
-    h[i * 2 + 1] = y;
+    let s = 2 * i + 1;
+    if (s >= m) break;
+    if (s + 1 < m && h[s * 2 + 2] < h[s * 2]) s++;
+    if (h[s * 2] >= d) break;
+    h[i * 2] = h[s * 2];
+    h[i * 2 + 1] = h[s * 2 + 1];
     i = s;
   }
-  _hpD = d0;
-  _hpK = k0;
+  h[i * 2] = d;
+  h[i * 2 + 1] = k;
 }
 // 路徑場（由目標往外的最短路）：節點 0..NN-1 為地面層，NN 起為分層交會格的高速公路層（只配置分層格，見 HLI／HLC）
 // 從高速公路（4）或匝道（7）進入分層格時走高速公路層，其餘走地面層；兩層不互通，所以高架下、地下道不能轉上國道
