@@ -76,7 +76,7 @@ function tacSecDefs(inc, T) {
 function tacSecLeft(B) {
   let n = B.roofV || 0;
   for (const x of B.cells) n += x.vic + x.hid;
-  for (const q of B.sq) n += q.carry + (q.bCarry ? q.bCarry.length : 0);
+  for (const q of B.sq) n += tacSqCarry(q);
   return n + B.pts.length + (B.tri ? B.tri.walk.length : 0);
 }
 // 分區火勢與殘火負荷（供分派幫浦／泡沫車與頁籤顯示）
@@ -134,7 +134,7 @@ function tacSecAssign(inc, init, nInit) {
       bv = -1;
     for (const B of Bs) {
       if (B.done) continue;
-      const sqN = B.sq.filter((q) => !q.vol && !q.epa && !q.sdb && !q.tcert).length;
+      const sqN = B.sq.filter((q) => !q.vol && !q.epa && !q.sdb && !q.tcert && (amb || q.ty !== 'ems')).length;
       const fireW = tacSecFire(B) * 3 + (B.leak && B.leak.on ? 3 : 0);
       const need = amb
         ? B.pts.length * 2 + tacSecLeft(B) + 0.5

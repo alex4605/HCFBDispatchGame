@@ -522,10 +522,12 @@ function tacEMS(inc, B, dt) {
   B._bedSlowMult = bestBed;
   const has99 =
     B.sq.some((q) => q.ty === 'med' && !tacIn(q)) || onScene(inc).some((u) => u.code === '99' && u.st === 'work');
-  const hmTreat = tacHistTreatMult(inc, B);
+  const hmTreat = tacHistTreatMult(inc, B),
+    ccp1 = tacEmsMateCcp(B); // 救護組拆一個人在集結處照顧
   for (const p of B.pts.slice()) {
     let r = p.sev === 'red' ? 0.006 : p.sev === 'yellow' ? 0.0018 : 0;
     if (B.st.treat) r *= 0.3 * hmTreat;
+    else if (ccp1) r *= EMT_CCP;
     else if (B.st.triage && p.sev === 'red') r *= 0.75 * Math.min(1.2, Math.max(0.9, hmTreat));
     r *= stab;
     if (has99) r *= 0.42 / bestTent; // 特搜醫療組（大傷包＋醫療帳篷／負壓帳）在場：現場醫療處置與帳篷收治

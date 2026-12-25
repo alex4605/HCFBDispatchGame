@@ -171,6 +171,7 @@
   "js/tac/tac-orders.js",
   "js/tac/tac-orders-do.js",
   "js/tac/tac-ems.js",
+  "js/tac/tac-ems-mate.js",
   "js/tac/tac-triage.js",
   "js/tac/tac-squad-tasks.js",
   "js/tac/tac-squad-in-fire.js",

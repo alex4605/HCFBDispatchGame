@@ -120,6 +120,7 @@ function tacGear(B, q) {
 function tacDoing(B, q) {
   if (q.down) return '';
   if (q.tmv) return '移車中';
+  if (q.mate && !B.psych) return tacEmsMateSay(B, q);
   if (q.mkT > 0) return '接上肺力閥中';
   if ((!tacIn(q) || q.task === 'fwdref') && q.refill === 'none') return '沒有備用氣瓶，等救助車（71）開設充填區';
   if ((!tacIn(q) || q.task === 'fwdref') && q.refill) return '換瓶中';

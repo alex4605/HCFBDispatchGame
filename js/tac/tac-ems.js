@@ -1,11 +1,13 @@
 // 戰術指揮：救護編組（91 救護車、95 大傷巴士的人員下車編成救護組）
 // - 精神急症／CIT 案類：由 tac-psych.js 處理（身體評估、約束、引導等）
 // - 無火煙的純醫療／大傷場（集體食物中毒、大量傷病患、人潮推擠、登山失溫）：救護組可搜尋並搬運傷患、醫療處置
-// - 條件式納入（車禍受困、連環車禍、遊覽車翻覆、工安墜落、RTF 武裝衝突）：只能在無煙、無熱、無毒的安全區，
+// - 其他所有案件（火警、化災、水域、救助、RTF 武裝衝突…）：只能在無煙、無熱、無毒的安全區，
 //   或 RTF 警方護衛下，執行先期醫療處置（care）與傷患搬運；不執行穩固、破拆、支撐、滅火等救助作業
+// - 兩人暫時拆開行動見 tac-ems-mate.js
 // - 救護車開始裝載傷患送醫時，該車的救護組自動移出現場小組清單（人員回車上），避免同一輛車同時在場內作業又在後送
 'use strict';
 const TAC_EMS_FULL = new Set(['foodpois', 'mci', 'crowd', 'hypothermia', 'mrescue', 'search']);
+// 傷患多、會動員義消到場支援的救助與衝突案件（救護編組本身不看這張表，所有戰術案件都有）
 const TAC_EMS_COND = new Set([
   'rtc',
   'pileup',
@@ -31,15 +33,18 @@ const TAC_EMS_COND = new Set([
   'crane',
   'majorind',
 ]);
-/** @param {string} k @returns {'full'|'cond'|null} */
-const tacEmsKind = (k) => (TAC_EMS_FULL.has(k) ? 'full' : TAC_EMS_COND.has(k) ? 'cond' : null);
+/** 救護編組的活動範圍：full 全場、cond 只在安全區；精神急症另有一套，沒有戰術現場的案件為 null @param {string} k @returns {'full'|'cond'|null} */
+const tacEmsKind = (k) => (TAC_EMS_FULL.has(k) ? 'full' : TACK[k] && !tacIsCitKind(k) ? 'cond' : null);
+/** 救護組以外的小組數：判斷消防人力夠不夠（編 RIT、總指揮增派）時用 @param {any} B */
+const tacCombatN = (B) =>
+  B.sq.reduce((/** @type {number} */ a, /** @type {any} */ q) => a + (q.ty === 'ems' ? 0 : 1), 0);
 // 這件案件的 91／95 是否下車編成救護組
 const tacEmsSqOn = (inc, B) => !!(B.psych || tacIsCitKind(inc.k) || tacEmsKind(inc.k));
 // 救護車正在裝載或車上已有傷患：人員在車上，不編組
 const tacAmbLoading = (u) => u.load > 0 || !!(u.carryP && u.carryP.length);
 // 救護組是否正在作業（不能叫回來裝載）；處置完待命中的救護組可直接收隊上車
 const tacEmsBusy = (q) =>
-  !!q && ((q.task !== 'idle' && q.task !== 'hold' && q.task !== 'station') || q.carry > 0) && !q.down;
+  !!q && ((q.task !== 'idle' && q.task !== 'hold' && q.task !== 'station') || q.carry > 0 || q.mate) && !q.down;
 // 是否配發 ABS 救護岩盔（可安全進入已支撐的瓦礫邊緣執行先期醫療處置）
 const tacEmsHasHelm = () => hqGearStats().ems.helmet === 'abs';
 // 救護組的安全區：無煙、無熱、無化災、氧氣正常（tacSafe），且不在起火油區或未支撐瓦礫處（配戴 ABS 岩盔可進已支撐瓦礫）
@@ -101,6 +106,8 @@ function tacEmsLoadOK(inc, B, u) {
 // 傷患集結處還有人等後送時，救護組留在車旁準備裝載；否則去醫療處置受困者、搬運安全區的傷患
 function tacEmsAI(inc, B, free) {
   if (!free.length || B.pts.length) return;
+  // 火場裡只去消防人員搜過、確認安全的空間，不自己找人
+  const fire = !tacNoFire(B) && !B.out;
   const busyAt = (f, c, re) => B.sq.some((y) => y.tf === f && y.tc === c && re.test(y.task) && !y.down);
   const cs =
     B.tri || B.triTagN
@@ -109,7 +116,7 @@ function tacEmsAI(inc, B, free) {
   for (const q of free) {
     let done = false;
     for (const x of cs) {
-      if (!(x.vic > 0) || x.f < 0) continue;
+      if (!(x.vic > 0) || x.f < 0 || (fire && !(x.srch >= 1))) continue;
       if (x.pin > 0) {
         if (busyAt(x.f, x.c, /^care$/)) continue;
         if (tacCan(B, q, 'care', x.f, x.c) !== '') continue;

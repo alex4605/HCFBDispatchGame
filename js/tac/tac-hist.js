@@ -237,7 +237,7 @@ function tacHistPickBestSec(inc, u) {
   for (let i = 0; i < Bs.length; i++) {
     const B = Bs[i];
     if (B.done) continue;
-    const sqN = B.sq.filter((q) => !q.vol && !q.epa && !q.sdb && !q.tcert).length;
+    const sqN = B.sq.filter((q) => !q.vol && !q.epa && !q.sdb && !q.tcert && (amb || q.ty !== 'ems')).length;
     const fireW = tacSecFire(B) * 3 + (B.leak && B.leak.on ? 3 : 0);
     const need = amb
       ? B.pts.length * 2 + tacSecLeft(B) + 0.5

@@ -93,6 +93,10 @@ function tacSquad(inc, B, q, dt, eff) {
     tacEvt(inc, B, 'warn', '發現桶裝瓦斯（' + tacNm(B, B.gasF, B.gas) + '）');
   }
   if (inside && q.ty !== 'robot' && q.ty !== 'boat' && tacSquadVitals(inc, B, q, cl, dt, eff)) return;
+  if (tacEmsMateHold(q)) {
+    tacMoveHold(q);
+    return;
+  }
   if (tacSquadMove(inc, B, q, inside, dt, eff)) return;
   q.mt = 0;
   q.cSwpK = null;

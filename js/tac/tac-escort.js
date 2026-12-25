@@ -309,6 +309,7 @@ function tacMobCivStep(inc, B, dt) {
         !q.down &&
         q.ty !== 'robot' &&
         !q.carry &&
+        !q.mate &&
         !q.carryGas &&
         (q.task === 'search' || q.task === 'search2' || q.task === 'move' || q.task === 'idle'),
     );

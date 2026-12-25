@@ -9,7 +9,8 @@ const tacCared = (x) => x.careT > S.t;
 function tacTrauma(B, x) {
   if (!(x.pin > 0)) return 0;
   const r = 0.0009 * (tacHeavy(B, x) ? 1.4 : 1);
-  return tacCared(x) ? (x.vh < 0.55 ? -0.0012 * (x.careM ? 1.85 : 1) : r * (x.careM ? 0.18 : 0.25)) : r;
+  const one = tacCareSolo(x) ? EMT_SOLO : 1; // 救護組拆開時只有一個人，效果較差
+  return tacCared(x) ? (x.vh < 0.55 ? -0.0012 * (x.careM ? 1.85 : 1) * one : (r * (x.careM ? 0.18 : 0.25)) / one) : r;
 }
 // 開場：倒塌、坍陷、吊車現場的瓦礫深處另有被埋的人（搜索找不到，要生命探測）
 function tacRescInit(B) {
@@ -33,7 +34,7 @@ function tacVicWait(B, x) {
   if (!(x.vic > 0) || x.pin > 0 || x.vh === undefined || x.vh >= 0.92) return 0;
   // 沒被夾住、也沒有煙熱的人撐得住：等待只會掉到「嚴重」，再差要有夾住、煙毒或搬運不當等真正的原因
   if (x.vh <= 0.55 && !tacCared(x)) return 0;
-  if (tacCared(x)) return -0.0008;
+  if (tacCared(x)) return -0.0008 * (tacCareSolo(x) ? EMT_SOLO : 1);
   // 傷得愈重掉得愈快；貼過檢傷標（已打開呼吸道、壓迫止血）掉得較慢
   return 0.0004 * (x.vh < 0.5 ? 2 : 1) * (x.triT ? 0.45 : 1);
 }

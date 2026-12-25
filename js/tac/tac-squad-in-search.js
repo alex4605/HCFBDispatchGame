@@ -187,6 +187,11 @@ function tacInSearchTake(inc, B, q, cl) {
 
 /** 本格搜完：找同層下一間，沒有就往下一層 */
 function tacInSearchNext(inc, B, q, k) {
+  // 救護組不在火場裡逐間找人：這一處沒有人要搬了就撤出待命
+  if (q.ty === 'ems' && !B.out && !tacNoFire(B)) {
+    tacInGoOut(q, 'exit');
+    return;
+  }
   const lv = k === 'search' ? 1 : 2;
   const best = tacNear(
     B,
@@ -229,6 +234,7 @@ function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
     }
   }
   tacInSearchPin(inc, B, q, cl);
+  if (tacPinFree(cl) > 0 && tacEmsMateSplit(inc, B, q, cl)) return;
   if (tacPinFree(cl) > 0) tacInSearchTake(inc, B, q, cl);
   else tacInSearchNext(inc, B, q, k);
 }

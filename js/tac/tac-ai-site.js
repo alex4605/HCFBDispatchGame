@@ -18,7 +18,7 @@ function tacAiStations(A) {
   }
   if (!B.st.media && B.vtot && B.st.icp) tacStnOpen(inc, B, 'media', 1);
   if (!B.st.stage && B.st.icp) tacStnOpen(inc, B, 'stage', 1);
-  if (!B.st.rehab && B.sq.length >= 6 && tacAmbFree(inc, B) >= 2) tacStnOpen(inc, B, 'rehab', 1);
+  if (!B.st.rehab && tacCombatN(B) >= 6 && tacAmbFree(inc, B) >= 2) tacStnOpen(inc, B, 'rehab', 1);
   for (const q of free.slice()) if (q.task === 'station') take(q);
 }
 

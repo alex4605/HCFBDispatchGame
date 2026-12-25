@@ -367,7 +367,7 @@ function tacHistCanRecall(inc, u) {
   const q = B.sq.find((x) => x.u === u.id);
   if (q) {
     if (q.down) return '人員倒地待救（MAYDAY）';
-    if (q.carry || (q.bCarry && q.bCarry.length)) return '正在搬運傷患';
+    if (tacSqCarry(q)) return '正在搬運傷患';
   }
   return '';
 }
