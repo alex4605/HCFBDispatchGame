@@ -98,7 +98,9 @@ const block = createAppSandbox({ seed: 6 }).run(`(() => {
   // 中繼車把路停滿：後到的車停在外面，人走進去
   const k = path[L - 2], late = S.units.find((u) => u.st === 'idle' && u.code === '11');
   W.live.lines = []; W.live.cars = {};
-  for (let j = 0; j < wmpLanes(K(k[0], k[1])); j++) W.live.cars[-1 - j] = k;
+  // 停滿路的要是現場真的車（不在現場的車會從圖上收掉）
+  const full = S.units.filter((u) => u.st === 'idle' && u.code === '11' && u !== late).slice(0, wmpLanes(K(k[0], k[1])));
+  for (const u of full) { u.st = 'work'; u.inc = inc.id; u.crew = 4; u.x = k[0]; u.y = k[1]; W.live.cars[u.id] = k; }
   late.st = 'go'; late.inc = inc.id; late.crew = 4; late.x = path[0][0]; late.y = path[0][1]; late.path = path.slice(1).map((p) => p.slice()); late.turn = 0;
   reindex();
   for (let s = 0; s < 3000 && late.st !== 'work'; s++) { step(0.05); S.spawn = 9e9; inc.hooked = 1; }

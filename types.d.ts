@@ -396,7 +396,7 @@ interface WaterMap {
   T: number;
   smk?: number;
   /** 執行當下的車與水帶；圖上改動要再執行才算數 */
-  live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number } | null;
+  live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number; ports?: number[][] } | null;
   /** 自動供水線照抄到圖上時的樣子與依據（用來判斷有沒有被改過） */
   mir?: string | null;
   key?: string;
@@ -426,6 +426,8 @@ interface WaterPlan {
   /** 供水線爆管、濾水器堵塞剩餘秒數 */
   burst?: number;
   clog?: number;
+  /** 剛換過水帶，還有幾秒不會再爆 */
+  burstR?: number;
   /** 累計斷水秒數、管理者介入次數、改接次數 */
   out?: number;
   ivN?: number;
@@ -435,8 +437,12 @@ interface WaterPlan {
   rlT?: number;
   tkW?: number;
   drT?: number;
-  /** 大轉小、自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
+  /** 大轉小：接好了、還要幾秒、玩家按過、水源組長的冷卻時刻（見 water-wye.js） */
   wye?: number;
+  wyeT?: number;
+  wyeP?: number;
+  wyeC?: number;
+  /** 自來水公司（1 處理中、2 已加壓）與到場倒數、LDH 改鋪倒數、水源組長進階調整冷卻 */
   wat?: number;
   watT?: number;
   ldhT?: number;
@@ -445,6 +451,8 @@ interface WaterPlan {
 interface Incident {
   /** 水源部署圖的配置 */
   wmp?: WaterMap;
+  /** 戰略層下一次增減水線的倒數 */
+  lineT?: number;
   /** 這一案叫過的義消車、民間怪手到場時刻 */
   volCar?: Record<string, number>;
   hvyT?: number;
@@ -846,6 +854,8 @@ interface Squad {
   /** 水壓係數（0～1） */
   pf: number;
   pfR?: Array<[string, number]>;
+  /** 大轉小分出來的兩條之一 */
+  wyP?: number;
   fs?: number;
   len: number;
   src: string | null;

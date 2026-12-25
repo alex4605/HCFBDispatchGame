@@ -322,9 +322,10 @@ function scWaterJets(inc, g, wOK, c, X, Y, cx, cy, atk, laid) {
     g.lineCap = 'butt';
     g.lineJoin = 'miter';
   }
-  // 分水器：同一輛車拉出兩條以上水線時，畫在車尾延伸出去與火點之間
-  if (laid > atk.length && atk[0]) {
-    const ar0 = scVehRear(atk[0], c, X, Y, 0.48, 0),
+  // 分水器（大轉小）：分出來的線多半由最後一輛車拉，畫在車尾延伸出去與火點之間
+  const wyA = wyeOn(inc) && laid > 1 && atk[(laid - 1) % atk.length];
+  if (wyA) {
+    const ar0 = scVehRear(wyA, c, X, Y, 0.48, 0),
       mx = (ar0.out[0] + cx) / 2,
       my = (ar0.out[1] + cy) / 2;
     g.fillStyle = '#f0c53a';

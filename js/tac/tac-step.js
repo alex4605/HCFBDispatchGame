@@ -361,8 +361,7 @@ function tacReelWork(inc, B, q, dt) {
 // 帶線搜索：初期搜索時手上帶著水線（較慢，但有水線掩護、可以邊搜邊射水降溫）
 const tacHsr = (q) => q.task === 'search' && !!q.hsr && !q.carry;
 function tacLines(inc, B, dt) {
-  // 大轉小（供水計畫）：屋外段改 65 mm 幹線到分水器，攻擊線的屋外水帶損失減半
-  B.wye = inc.wsp && inc.wsp.wye ? 1 : 0;
+  B.wye = wyeOn(inc) ? 1 : 0;
   const L = tacCapAll(inc, B);
   if (B.hyd && !tacHydOK(inc, B) && !B.hydW && B.sq.some((q) => q.ty === 'pump')) {
     B.hydW = 1;
@@ -527,6 +526,7 @@ function tacLines(inc, B, dt) {
       q.pfR = [['水帶燒破，更換中', -1]];
     }
   }
+  wyeMark(B);
   tacFlowShare(inc, B);
   if (n > 0 && !tacWaterSfxSeen.has(B) && TAC.open && TAC.id === inc.id) {
     tacWaterSfxSeen.add(B);
@@ -558,7 +558,10 @@ function tacFlowShare(inc, B) {
     if (k === undefined || k === null) continue;
     (by[k] = by[k] || []).push(q);
   }
-  const dem = (q) => (q.task === 'trans' && q.tHold ? 0.1 : TAC_FLOWD[q.ty === 'ladder' ? 'master' : q.task] || 1);
+  const dem = (q) =>
+    q.task === 'trans' && q.tHold
+      ? 0.1
+      : (TAC_FLOWD[q.ty === 'ladder' ? 'master' : q.task] || 1) * (q.wyP ? WYE_USE / 2 : 1);
   // 消防栓那一側佔水的車共用消防栓水量
   const hydP = B.hyd ? B.sq.filter((x) => x.ty === 'pump' && x.tside === B.hyd.side && !x.tmv) : [],
     hydD =

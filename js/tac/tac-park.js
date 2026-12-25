@@ -303,7 +303,7 @@ function tacKitSteps(B, q) {
   st.push(
     q.src === 'sp'
       ? tacStp('水帶包上肩，準備接連結送水管', '接上水線', 0.5, 'conn')
-      : B.wye
+      : q.wyP
         ? tacStp('水帶接上分水器', '接上水線', 0.5, 'conn')
         : tacStp('水帶接上車輛出水口', '接上水線', 0.5, 'conn'),
   );

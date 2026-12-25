@@ -666,6 +666,9 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
 .wsc .wdt>summary{cursor:pointer;color:var(--fg3);font-size:11px}
 .wsc .wbt{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .wsc .wbt button{font-size:12px;padding:2px 6px;white-space:normal;text-align:left;max-width:100%}
+.wye{margin:6px 0}
+.wye button{font-size:12px;padding:4px 8px;white-space:normal;text-align:left;max-width:100%}
+.wye .sub{margin-top:3px}
 .wsc .wshd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .wsc>summary::after{content:'展開 ▾';margin-left:auto;font-size:11px;color:var(--blu);white-space:nowrap}
 .wsc[open]>summary::after{content:'收合 ▴'}

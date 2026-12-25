@@ -87,7 +87,9 @@ function borrowOwn(inc, codes) {
         ...base,
         src: src ? 'case' : 'own',
         eta: e,
-        sub: src ? '從「' + KIND[src.k].n + '」抽走，那邊少一車' : '歸隊途中，直接轉過去',
+        sub: src
+          ? '從「' + KIND[src.k].n + '」抽走，那邊' + (wmpChainAt(src, u) < 0 ? '少一車' : '會斷水（正在供水）')
+          : '歸隊途中，直接轉過去',
       });
       continue;
     }
@@ -164,6 +166,7 @@ function borrowList(inc, k) {
 function borrowFree(u) {
   const src = u.inc != null ? findInc(u.inc) : null;
   if (src) {
+    wmpTaken(src, wmpChainAt(src, u));
     if (src.hist) tacHistRecallToStage(src, u.id);
     if (src.rev) src.rcHold = S.t + 60;
     radio(src, '受理', u.cs + ' 改派支援其他案件，現場請自行調整。');

@@ -182,6 +182,9 @@ const TAC_OPS_CLICK = {
   tma(v, inc) {
     maCall(inc, v);
   },
+  twye(v, inc) {
+    msg = wyeClick(inc);
+  },
   twsp(v, inc) {
     msg = wspClick(inc, v) || '供水鏈已調整';
   },

@@ -157,7 +157,7 @@ function pumpsOn(inc) {
   return n;
 }
 function effLines(inc) {
-  return Math.max(0, Math.min(inc.lines || 0, pumpsOn(inc) * 2));
+  return Math.max(0, Math.min(inc.lines || 0, wyeOuts(inc)));
 }
 function crewUp(u, mode) {
   u._eq = null;

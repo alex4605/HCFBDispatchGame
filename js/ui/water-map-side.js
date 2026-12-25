@@ -1,4 +1,4 @@
-// 水源部署圖的右側：供水狀態、改接與加開水源、大轉小、自來水公司、車上水箱與每條水線，全部在這裡操作
+// 水源部署圖的右側：供水狀態、改接與加開水源、自來水公司、車上水箱與每條水線，全部在這裡操作
 'use strict';
 /** 右側多久重算一次（毫秒） */
 const WM_SIDE_MS = 250;
@@ -14,7 +14,7 @@ function wmSideHTML(inc) {
   return (
     '<div class="twater">' +
     tenderHTML(inc, true) +
-    wspCardHTML(inc, eff * LPS * wspWyeW(inc), cap, 'map') +
+    wspCardHTML(inc, wyeLoad(inc, eff) * LPS, cap, 'map') +
     (tp[1] ? row('車上水箱', Math.round((tp[0] / tp[1]) * 100) + '%') : '') +
     row('水線', '出水 ' + eff + ' / 可用 ' + cap + ' 線') +
     '</div>'
@@ -63,15 +63,17 @@ function wmSidePanel(inc) {
   const now = performance.now();
   if (WMU.press || now < WMU.sideT) return;
   WMU.sideT = now + WM_SIDE_MS;
-  const h = wmLinesHTML(inc) + wmSideHTML(inc);
+  const h = wmAtkHTML(inc) + wmLinesHTML(inc) + wmSideHTML(inc);
   if (h !== WMU.side) $('wmSide').innerHTML = WMU.side = h;
 }
 /** 右側的點擊；處理了就回傳 true @param {Event} e @param {Incident} inc */
 function wmSideClick(e, inc) {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmop]')),
     fold = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-wmfold]'));
-  if (b) WMU.note = wmOp(inc, b.dataset.wmop);
-  else if (fold) {
+  if (b) {
+    WMU.note = wmOp(inc, b.dataset.wmop);
+    WMU.busy = /開始鋪設。$/.test(WMU.note) && !wmpEdited(wmpOf(inc));
+  } else if (fold) {
     // 開合記在 WMU，重寫內容後才不會自己收起來
     e.preventDefault();
     WMU[fold.dataset.wmfold] = !WMU[fold.dataset.wmfold];
@@ -86,12 +88,29 @@ function wmOp(inc, v) {
     const n = wmpRampAuto(inc);
     return n ? '鋪了 ' + n + ' 組護橋。' : '沒有剩下的護橋了';
   }
-  if (v[0] === 'i') return wmInletTap(inc, W.lines[+v.slice(1)]);
+  if (v[0] === 'i') {
+    // 圖上剛改過、右側還沒重寫：那條水帶可能已經不在了
+    const l = W.lines[+v.slice(1)];
+    return l ? wmInletTap(inc, l) : '這條水帶已經收起來了。';
+  }
   if (v === 'd' && ((W.on && W.by === 'player') || wmpEdited(W))) return wmpAddSrc(inc);
-  return wspClick(inc, v) || '供水鏈已調整。';
+  if (v[0] === 's') {
+    const ask = wmAsk(inc, v, '改接', wspOf(inc).src[+v.slice(1)].kind);
+    if (ask) return ask;
+  }
+  return wspClick(inc, v) || wmDid(inc, v);
+}
+/** 按完之後說清楚做了什麼 @param {Incident} inc @param {string} v */
+function wmDid(inc, v) {
+  if (v[0] === 's') return '改接' + wspSrcName(wspSrc(inc)) + '，接好之前先用車上的水。';
+  if (v === 'u') return '已請自來水公司加壓，到位後消防栓的水量會變多。';
+  if (v === 'r') return '加了一台中繼車，水帶已經照新的分段畫在圖上。';
+  if (v === 'd') return '加開了一條供水鏈，水帶已經畫在圖上，接好就會送水。';
+  if (v === 'x') return '最後加開的供水鏈收起來了。';
+  return '供水鏈已調整。';
 }
 $('wmap').addEventListener('pointerdown', (e) => {
-  if (evEl(e).closest('#wmSide')) WMU.press = true;
+  if (evEl(e).closest('#wmSide,#wmTray')) WMU.press = true;
 });
 for (const k of ['pointerup', 'pointercancel'])
   window.addEventListener(k, () => setTimeout(() => (WMU.press = false), 0));

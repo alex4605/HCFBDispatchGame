@@ -5,10 +5,11 @@
 
 /** 供水鏈中繼上限：出動時自動編組最多 2 台（WATER_RELAY_MAX），現場手動或水源組長加派最多 3 台 */
 const WS_RELAY_MAX = 3;
-/** 供水管線爆管：每秒機率 × 水帶條數 / 10；修復秒數（有水源組長時較快） */
+/** 供水管線爆管：每秒機率 × 水帶條數 / 10；修復秒數（有水源組長時較快）；換過水帶後這段時間不再爆 */
 const WS_BURST_P = 0.0012,
   WS_BURST_FIX = 25,
-  WS_BURST_FIX_OFF = 12;
+  WS_BURST_FIX_OFF = 12,
+  WS_BURST_REST = 120;
 /** 吸水點：濾水器堵塞每秒機率與清除秒數；長時間吸水後水位下降 */
 const WS_CLOG_P = 0.0012,
   WS_CLOG_FIX = 25;
@@ -125,7 +126,7 @@ function wspSwitch(inc, i, who) {
   inc.hooked = 0;
   inc.hook = 0;
   if (inc.tac) tacHydPlace(inc, inc.tac);
-  const p = pumpsOn(inc);
+  const p = wspPumpN(inc);
   radio(
     inc,
     '水源組',
@@ -167,7 +168,7 @@ function wspAddRelay(inc, who) {
   if (!/^hyd/.test(s.kind)) return '只有消防栓供水鏈可以加中繼';
   if (ch.relayN >= WS_RELAY_MAX) return '中繼已達 ' + WS_RELAY_MAX + ' 台';
   if (ch.ids) return '供水線由指揮官配置，請在水源部署圖上調整';
-  if (pumpsOn(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
+  if (wspPumpN(inc) <= ch.n) return '現場沒有閒置的幫浦車可以中繼';
   if (wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) <= wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1)
     return '管線很短，加中繼沒有幫助';
   ch.relayN++;
@@ -181,20 +182,6 @@ function wspAddRelay(inc, who) {
       ' 輛），管線可送水量提高到約 ' +
       wspLpm(wspChainCap(s.m, ch.n, s.elev, ch.hose)) +
       ' L/min。',
-  );
-  return '';
-}
-/** 大轉小切換：每線改成分水器接兩條 38 mm（用水 1.2 倍、效果 1.15 倍） @param {Incident} inc @param {string} [who] */
-function wspWye(inc, who) {
-  const w = wspOf(inc);
-  w.wye = w.wye ? 0 : 1;
-  if (who === 'player') w.auto = false;
-  radio(
-    inc,
-    '水源組',
-    w.wye
-      ? '攻擊線改大轉小：65 mm 幹線接分水器，各分兩條 38 mm 入室，用水增加約兩成。'
-      : '收掉分水器，攻擊線改回 65 mm 直攻。',
   );
   return '';
 }
@@ -232,7 +219,7 @@ function wspAutoBack(inc, w) {
   inc.hooked = 0;
   inc.hook = 0;
 }
-/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'w' 大轉小、'u' 自來水公司 */
+/** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'u' 自來水公司 */
 function wspClick(inc, v) {
   if (!KIND[inc.k] || !KIND[inc.k].w) return '';
   if (v === 'a') {
@@ -248,13 +235,11 @@ function wspClick(inc, v) {
         ? wspTwinOpen(inc, 'player')
         : v === 'x'
           ? wspTwinClose(inc)
-          : v === 'w'
-            ? wspWye(inc, 'player')
-            : v === 'u'
-              ? wspWatReq(inc, 'player')
-              : v[0] === 's'
-                ? wspSwitch(inc, +v.slice(1), 'player')
-                : '';
+          : v === 'u'
+            ? wspWatReq(inc, 'player')
+            : v[0] === 's'
+              ? wspSwitch(inc, +v.slice(1), 'player')
+              : '';
   return why ? '無法調整供水：' + why : '';
 }
 
@@ -267,6 +252,8 @@ function wspMgr(inc) {
   if (!(TAC.open && TAC.id === inc.id)) return 'ai';
   return tacSopOn(inc, B) ? 'ai' : 'none';
 }
+/** 供水線每秒爆管的機率：只看消防栓的線，3 條以內不會爆 @param {WaterSource} s */
+const wspBurstP = (s) => (/^hyd/.test(s.kind) && wspHoses(s.m) > 3 ? (WS_BURST_P * wspHoses(s.m)) / 10 : 0);
 /** 主水源目前斷水中（故障、爆管、濾水器堵塞） @param {Incident} inc */
 function wspDown(inc) {
   const w = wspOf(inc),
@@ -286,6 +273,7 @@ function wspStep(inc, dt, first) {
   if (!first) return;
   wmpStep(inc, dt);
   wspHydStep(inc, dt);
+  wyeStep(inc, dt);
   // 消防栓狀況：開始佔水時判定一次（每個水源只判定一次）
   if (hyd && inc.hook > 0 && !s.chk) {
     wspFltRoll(inc, s, first.cs);
@@ -298,14 +286,18 @@ function wspStep(inc, dt, first) {
       w.burst -= dt;
       if (w.burst <= 0) {
         w.burst = 0;
+        w.burstR = WS_BURST_REST;
         radio(inc, '水源組', '供水線破損水帶已更換，恢復送水。');
       }
-    } else if (hyd && wspHoses(s.m) > 3 && wspNext(inc) < WS_BURST_P * dt * (wspHoses(s.m) / 10)) {
+    } else if (w.burstR > 0) w.burstR -= dt;
+    else if (hyd && wspNext(inc) < wspBurstP(s) * dt) {
       w.burst = mgr === 'off' ? WS_BURST_FIX_OFF : WS_BURST_FIX;
       radio(
         inc,
         '水源組',
-        '供水線中段水帶爆管，前線暫時只靠水箱！' + (mgr === 'off' ? '水源組長已派員更換。' : '正在更換水帶。'),
+        '供水線中段水帶爆管，前線暫時' +
+          (inflowOf(inc) > 0 ? '靠其他水源和水庫車補水！' : '只靠水箱！') +
+          (mgr === 'off' ? '水源組長已派員更換。' : '正在更換水帶。'),
       );
     }
     if (s.kind === 'draft') {
@@ -428,9 +420,9 @@ function wspManage(inc, dt, mgr) {
   }
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
-    const use = effLines(inc) * LPS,
+    const use = wyeLoad(inc, effLines(inc)) * LPS,
       sup = wspSupply(inc);
-    if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && pumpsOn(inc) > ch.n) {
+    if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && wspPumpN(inc) > ch.n) {
       w.rlT = S.t + 30;
       if (!wspAddRelay(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
     }
@@ -438,12 +430,12 @@ function wspManage(inc, dt, mgr) {
   if (mgr === 'off') wspWarnTank(inc, w);
 }
 /**
- * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈；水量充足但出水口不夠時改大轉小，水不夠時收回
+ * 水源組長的進階調整：主鏈加了中繼還不夠（或斷水）時加開第二條鏈
  * @param {Incident} inc @param {WaterPlan} w
  */
 function wspOffTune(inc, w) {
   if (w.p3T > S.t) return;
-  const use = effLines(inc) * LPS * wspWyeW(inc),
+  const use = wyeLoad(inc, effLines(inc)) * LPS,
     inflow = inflowOf(inc),
     ch = w.chains[0];
   if (
@@ -455,16 +447,6 @@ function wspOffTune(inc, w) {
     w.p3T = S.t + 30;
     if (!wspTwinOpen(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
     return;
-  }
-  const outL = effLines(inc) >= pumpsOn(inc) * 2 && effLines(inc) < recLines(inc);
-  if (!w.wye && outL && inflow >= effLines(inc) * LPS * WS_WYE_W * 1.15) {
-    w.p3T = S.t + 60;
-    wspWye(inc, 'off');
-    w.ivN = (w.ivN || 0) + 1;
-  } else if (w.wye && inflow < use * 0.95 && !wspDown(inc)) {
-    w.p3T = S.t + 60;
-    wspWye(inc, 'off');
-    w.ivN = (w.ivN || 0) + 1;
   }
 }
 /** 比目前水源好的候選（能供更多水、現場幫浦車夠編鏈），沒有就回傳 null @param {Incident} inc */
@@ -489,7 +471,7 @@ function wspBestAlt(inc) {
 /** 水源組長的見底預警：水箱（含移動式水槽）照目前收支約 3 分鐘內見底時提醒 @param {Incident} inc @param {WaterPlan} w */
 function wspWarnTank(inc, w) {
   if (w.tkW > S.t) return;
-  const use = effLines(inc) * LPS,
+  const use = wyeLoad(inc, effLines(inc)) * LPS,
     net = use - inflowOf(inc);
   if (net <= 0) return;
   const tp = tankPool(inc),

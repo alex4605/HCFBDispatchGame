@@ -408,7 +408,7 @@ function tacWaterHTML(inc, B, L, map) {
     inflow = Math.round(inflowOf(inc)),
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
-  const use = flowing.length * LPS * wspWyeW(inc),
+  const use = wyeLoad(inc, flowing.length) * LPS,
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = (v, c) =>
     '<span class="tbar"><i style="width:' +
@@ -471,6 +471,7 @@ function tacWaterHTML(inc, B, L, map) {
     ' / 可用 ' +
     L +
     ' 線</span></div>';
+  if (!map) h += wyeHTML(inc, true);
   const all = B.sq.filter((q) => q.ty !== 'ladder' && (q.line || TAC_WET[q.task])),
     ls = full ? all : all.filter((q) => q.burst > 0 || !q.line || q.pf < 0.7);
   for (const q of ls) {
@@ -478,24 +479,26 @@ function tacWaterHTML(inc, B, L, map) {
       q.burst > 0
         ? ['燒破', 'var(--red)']
         : !q.line
-          ? ['扁帶・未分到水', 'var(--fg3)']
+          ? [tacHandLine(B, q) && !q.hl ? '還沒拿到水線' : '扁帶・未分到水', 'var(--fg3)']
           : q.pf <= 0
             ? ['扁帶・無壓', 'var(--fg3)']
             : [Math.round(q.pf * 100) + '%', q.pf >= 0.7 ? 'var(--blu)' : q.pf >= 0.4 ? 'var(--amb)' : 'var(--red)'];
+    // 圖上的水線一律由攻擊車出去，這裡跟圖上寫一樣的車
+    const lu = map ? wmLineCar(inc, +(q.lu || q.u)) : null,
+      sup = (lu || B.sq.find((x) => x.u === q.lu) || q).cs;
     const srcTxt =
       q.src === 'sp' && q.line
         ? '連結送水管'
         : q.task === 'cover'
           ? '鄰棟周界防護'
-          : '自 ' +
-            (B.sq.find((x) => x.u === q.lu) || q).cs +
-            (q.lent || q.inEnt ? ' · ' + TAC_SDN[(q.lent || q.inEnt).side] + '側入口' : '');
+          : '自 ' + sup + (q.lent || q.inEnt ? ' · ' + TAC_SDN[(q.lent || q.inEnt).side] + '側入口' : '');
     h +=
       '<div class="tline"><b class="mono">' +
       q.cs +
       '</b><span class="sub">' +
       srcTxt +
       (q.line ? ' · ' + q.len + ' 條' : '') +
+      (q.wyP ? ' · 分水器' : '') +
       (q.line && q.fs < 0.97 ? ' · <b style="color:var(--amb)">分流 ' + Math.round(q.fs * 100) + '%</b>' : '') +
       '</span>' +
       '<span>' +
@@ -505,7 +508,7 @@ function tacWaterHTML(inc, B, L, map) {
       '">' +
       st[0] +
       '</b></span>' +
-      tacLineWhy(inc, B, q, L) +
+      tacLineWhy(inc, B, q, L, sup) +
       '</div>';
   }
   return h;

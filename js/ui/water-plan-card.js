@@ -104,12 +104,12 @@ function wspCardHTML(inc, use, cap, tac) {
     link(segLv) +
     node(
       '攻擊',
-      atkN ? roles.atk[0].cs + (atkN > 1 ? ' 等 ' + atkN + ' 台' : '') : '—',
+      atkN ? ((inMap && wmAtk(inc)[0]) || roles.atk[0]).cs + (atkN > 1 ? ' 等 ' + atkN + ' 台' : '') : '—',
       '',
       roles.atk.map((u) => u.cs).join('、'),
     ) +
     '<span class="wsa">→</span>' +
-    node('可帶', cap + ' 線' + (w.wye ? '・大轉小' : ''), wspCol(lv));
+    node('可帶', cap + ' 線', wspCol(lv));
   // 主鏈以外的供水鏈，一條一列
   const flows = extra.length ? wspFlows(inc) : [],
     row2 = extra
@@ -207,7 +207,7 @@ function wspCardHTML(inc, use, cap, tac) {
   const boost = wspChainCap(s.m, ch.n + 1, s.elev, ch.hose) > wspChainCap(s.m, ch.n, s.elev, ch.hose) + 1;
   if (!(inMap && ch.ids) && /^hyd/.test(s.kind) && ch.relayN < WS_RELAY_MAX && pumps.length > ch.n && hs > 3 && boost)
     add('<button ' + da + '="r">加一台中繼</button>', short && wspCap(inc, s, P, ch.hose) < s.q * wspInQ(s));
-  // 進階：再加開一條鏈、大轉小、自來水公司
+  // 進階：再加開一條鏈、自來水公司
   const last = w.chains.length - 1;
   if (last && !w.chains[last].ids) add('<button ' + da + '="x">收回' + wspNo(last) + '</button>', true);
   if (ch.n && inc.hooked) {
@@ -227,7 +227,6 @@ function wspCardHTML(inc, use, cap, tac) {
         short,
       );
   }
-  add('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>', w.wye);
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind)))
     add('<button ' + da + '="u">請求自來水公司加壓</button>', short && !best);
   if (!w.auto && !inMap) btn.push('<button ' + da + '="a">交回自動</button>');
@@ -247,13 +246,16 @@ function wspCardHTML(inc, use, cap, tac) {
   det += tech;
   // 摘要列：狀態燈＋一句話＋進水／用水量條（一眼看出夠不夠）
   const open = lv > 0 || !!s.flt || !!ev;
-  const stTxt = down ? '斷水' : ev ? '異常' : lv >= 2 ? '不足' : lv ? '吃緊' : '正常',
+  // 還沒接好水：預估夠用也不能亮綠燈
+  const wait = !inc.hooked && lv < 2,
+    slv = wait ? 1 : lv;
+  const stTxt = wait ? '還沒到' : down ? '斷水' : ev ? '異常' : lv >= 2 ? '不足' : lv ? '吃緊' : '正常',
     ratio = use > 0 ? Math.min(1, inQ / use) : inQ > 0 ? 1 : 0,
     head =
       '<span class="wdot" style="background:' +
-      wspCol(lv) +
+      wspCol(slv) +
       '"></span><b style="color:' +
-      wspCol(lv) +
+      wspCol(slv) +
       '">供水' +
       stTxt +
       '</b><span class="sub">' +

@@ -28,9 +28,6 @@ const WS_ELEV_P = 0.1;
 const WS_DRAFT_F = 0.92;
 /** 大口徑供水帶（LDH）摩擦係數：約 65 mm 的九分之一；LDH 以單線供水 */
 const WS_CLDH = 0.0009;
-/** 大轉小（65 mm 接分水器分兩條 38 mm）：每線用水 1.2 條、滅火效果 1.15 條（38 mm 射程與穿透較差） */
-const WS_WYE_W = 1.2,
-  WS_WYE_E = 1.15;
 /** 自來水公司加壓後消防栓水量倍率 */
 const WS_WAT_Q = 1.2;
 
@@ -281,14 +278,12 @@ function wspSupply(inc, P) {
   if (s.kind === 'fill' || s.kind === 'shuttle') return s.q;
   return w.chains.length > 1 ? wspFlows(inc, P).reduce((a, v) => a + v, 0) : wspMainSup(inc, P);
 }
-/** 大轉小的用水倍率 @param {Incident} inc */
-const wspWyeW = (inc) => (inc.wsp && inc.wsp.wye ? WS_WYE_W : 1);
 /**
  * 前線可帶線數（lineCap）：min(floor((進水量 + 水箱緩衝) / 單線流量), 出水口數)；戰略自動佈線與戰術分配共用
  * 沒有持續供水時，水箱還有三成以上的幫浦車各可自車上水箱出一線（最多 2 線）
- * @param {Incident} inc
+ * @param {Incident} inc @param {boolean} on 有沒有接分水器（大轉小，見 water-wye.js）
  */
-function wspLineCap(inc) {
+function wspLineMax(inc, on) {
   const inflow = inflowOf(inc),
     tp = tankPool(inc);
   const tkL =
@@ -302,8 +297,14 @@ function wspLineCap(inc) {
             (u) => u.st === 'work' && u.code !== '61' && CODE[u.code].cap && u.tank > CODE[u.code].cap * 0.3,
           ).length,
         );
-  // 大轉小時每線用水 1.2 條
-  const L = Math.max(0, Math.min(pumpsOn(inc) * 2, Math.max(1, Math.floor(inflow / (LPS * wspWyeW(inc))) + tkL)));
+  return Math.max(
+    0,
+    Math.min(wyeOuts(inc, on), Math.max(1, inflow > 0 ? wyeByFlow(inflow / LPS + tkL, on) : Math.floor(tkL))),
+  );
+}
+/** 前線可帶線數（見 wspLineMax），順便記在供水計畫裡 @param {Incident} inc */
+function wspLineCap(inc) {
+  const L = wspLineMax(inc, wyeOn(inc));
   if (inc.wsp) inc.wsp.lineCap = L;
   return L;
 }

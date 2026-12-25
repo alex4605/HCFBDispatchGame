@@ -68,11 +68,20 @@ function tacOrdWhy(B, q, k) {
   }
   return why && !(t && /高度|道路|窗|地下|樓梯|搜索|頂樓|房間|請點/.test(why)) ? why : tacRefuse(B, q, k);
 }
+/** 為什麼這組還沒有水線 @param {TacticalState} B @param {Squad} q @param {number} L 可用水線數 */
+function tacNoLineWhy(B, q, L) {
+  if (L < 1) return '現在沒有水可以出水線（接水源，或等水箱補水）';
+  if (tacHandLine(B, q) && !q.hl) return '小組手上還沒有水線，拿到水帶後才會出水';
+  const n = B.sq.filter((x) => x.line).length + (B.dl || []).filter((d) => d.live).length;
+  if (n >= L) return '未分到水：可用 ' + L + ' 線已用完（增加幫浦車或接水源）';
+  if (TAC_WET_HEAVY[q.task] && n + 2 > L) return '未分到水：這個任務要用 2 線，只剩 ' + (L - n) + ' 線';
+  return '還沒就位，到位後才會出水';
+}
 // 水線下方一行：供水車 出水 N kg/cm²（影響原因）
-/** @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {number} L */
-function tacLineWhy(inc, B, q, L) {
-  const sup = q.src === 'sp' ? '連結送水管' : (B.sq.find((x) => x.u === q.lu) || q).cs;
-  if (!q.line) return '<div class="tlr"><i>未分到水：可用 ' + L + ' 線已用完（增加幫浦車或接水源）</i></div>';
+/** @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {number} L @param {string} cs 水線從哪台車出來 */
+function tacLineWhy(inc, B, q, L, cs) {
+  const sup = q.src === 'sp' ? '連結送水管' : cs;
+  if (!q.line) return '<div class="tlr"><i>' + tacNoLineWhy(B, q, L) + '</i></div>';
   const base = q.task === 'trans' || q.task === 'cover' || q.task === 'guard' ? 5 : 7,
     wo = waterOK(inc);
   const kg = wo ? Math.round(base * Math.max(0, q.pf) * 10) / 10 : 0;

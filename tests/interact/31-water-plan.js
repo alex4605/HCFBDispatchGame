@@ -220,12 +220,6 @@ const wspCheck42 = (() => {
     const blk = wspSwitch(inc, c2.src, 'player') !== '';
     wspClick(inc, 'x');
     const closeOk = blk && inc.wsp.chains.length === 1 && wspSupply(inc) === supA;
-    // 大轉小：用水 ×1.2，可帶線數不會變多（水量換算）
-    const cap0 = wspLineCap(inc);
-    wspClick(inc, 'w');
-    const wyeOk = inc.wsp.wye === 1 && wspWyeW(inc) === 1.2 && wspLineCap(inc) <= cap0 && /改回 65 mm/.test(wspCardHTML(inc, 3 * LPS, 3));
-    wspClick(inc, 'w');
-    const wyeOff = !inc.wsp.wye && wspWyeW(inc) === 1;
     // 自來水公司：壓力不足的栓恢復、水量提高、協作默契累積
     const s0 = wspSrc(inc);
     s0.flt = 'low';
@@ -241,8 +235,8 @@ const wspCheck42 = (() => {
     wspOffTune(inc, inc.wsp);
     const offOk = !!inc.wsp.chains[1] && inc.wsp.ivN >= 1;
     inc.wsp.burst = 0;
-    const ok = ldhF && ldhOk && openOk && dualOk && card2 && closeOk && wyeOk && wyeOff && reqOk && watOk && offOk;
-    return { ok, ldhF, ldhOk, hose: wspChain(inc).hose, openOk, why2, dualOk, card2, closeOk, wyeOk, wyeOff, reqOk, watOk, offOk };
+    const ok = ldhF && ldhOk && openOk && dualOk && card2 && closeOk && reqOk && watOk && offOk;
+    return { ok, ldhF, ldhOk, hose: wspChain(inc).hose, openOk, why2, dualOk, card2, closeOk, reqOk, watOk, offOk };
   })()`);
 })();
 check(
