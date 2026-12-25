@@ -51,7 +51,13 @@ const r = sb.run(`(() => {
 })()`);
 check(
   '226. 樓梯全被路障封住的 RTF 會改用梯子並正常結案，CIT／RTF 評等有專屬項目且分得出高下',
-  r.rtf[2] && r.rtf[1] && r.rtf[0] < 160 && typeof r.rtf[3] === 'number' && r.cit[1] && typeof r.cit[2] === 'number' && r.order,
+  r.rtf[2] &&
+    r.rtf[1] &&
+    r.rtf[0] < 160 &&
+    typeof r.rtf[3] === 'number' &&
+    r.cit[1] &&
+    typeof r.cit[2] === 'number' &&
+    r.order,
   r,
 );
 check('227. 殘火快打完時不會為了換氣瓶放著復燃，同一個種子重玩過程完全相同', r.near && r.same, r);
