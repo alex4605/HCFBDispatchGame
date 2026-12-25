@@ -22,6 +22,14 @@ const stage = createAppSandbox({ seed: 7 }).run(`(() => {
   for (let i = 0; i < 1400; i++) titleStageStep(0.05);
   o.msg = msg === '存檔頁的訊息';
   o.moved = S.t > TSTG_T0 + 30 && TSTG.i > 3;
+  // 固定鏡頭：車與火照跑，選擇會記住
+  o.live = titleLiveHTML().includes('data-tt="cam"') && titleLiveHTML().includes('鏡頭移動：開');
+  titleAct('cam');
+  const t0 = S.t;
+  for (let i = 0; i < 100; i++) titleStageStep(0.05);
+  o.calm = TSTG.calm && titleStageCalm() && S.t > t0 + 5 && titleLiveHTML().includes('鏡頭移動：關');
+  titleAct('cam');
+  o.full = !TSTG.calm && !titleStageCalm();
   achCheck(); saveAuto();
   o.clean = !saveRead(1) && !localStorage.getItem('hcfb.lore.tac');
   titleStart('cont', 1);
@@ -30,7 +38,7 @@ const stage = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '185. 標題背景的示範：主角是集合住宅火警、鏡頭會換、不存檔；看過示範再開局，同一種子結果不變',
+  '185. 標題背景的示範：主角是集合住宅火警、鏡頭會換、可固定鏡頭、不存檔；看過示範再開局，同一種子結果不變',
   Object.values(stage).every((v) => v === true),
   stage,
 );
