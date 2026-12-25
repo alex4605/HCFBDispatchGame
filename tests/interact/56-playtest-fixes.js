@@ -58,7 +58,7 @@ const water = createAppSandbox({ seed: 6 }).run(`(() => {
   W.lines.push(l);
   o['說明水帶沒接到'] = gap().includes('水帶');
   l.to = { t: 'fire' };
-  const c = wmpChain(inc);
+  const c = wmpWalk(inc).c;
   o['接通'] = !gap() && !!c && c.ids[0] === u.id && c.hose === 'ldh';
   wmpPutCar(inc, u, path[2][0], path[2][1]);
   o['車開走不留短水帶'] = !W.lines.length;

@@ -220,13 +220,7 @@ function tacWallSmoke(B, dt) {
     a.s -= m;
     b.s += m;
     const mg = ((a.gh || 0) - (b.gh || 0)) * dt * 0.2;
-    if (mg > 0) {
-      b.gh = Math.min(1, (b.gh || 0) + mg);
-      a.gh = Math.max(a.h * 0.9, (a.gh || 0) - mg * 0.35);
-    } else if (mg < 0) {
-      a.gh = Math.min(1, (a.gh || 0) - mg);
-      b.gh = Math.max(b.h * 0.9, (b.gh || 0) + mg * 0.35);
-    }
+    tacGasFlow(a, b, mg);
   }
 }
 // 繪製：牆的材質（顏色）與受損（越紅越接近燒穿；燒穿畫成破口）

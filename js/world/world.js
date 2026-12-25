@@ -116,17 +116,21 @@ const DIR = [
   [0, -1],
 ];
 
+/** 相鄰兩格路是否相通；有分層的格子在連通檢查時視為兩層都可通 @param {number} a @param {number} b */
+const cellsLinked = (a, b) => (HWL[a] || HWL[b] ? !!((RD[a] || HWL[a]) && (RD[b] || HWL[b])) : linkOK(RD[a], RD[b]));
 function comps() {
-  const lab = new Int32Array(N * N).fill(-1);
+  const lab = new Int32Array(N * N).fill(-1),
+    stack = new Int32Array(N * N);
   let n = 0,
     sizes = [];
   for (let k = 0; k < N * N; k++) {
     if ((!RD[k] && !HWL[k]) || lab[k] >= 0) continue;
-    const q = [k];
+    let sz = 0,
+      top = 1;
+    stack[0] = k;
     lab[k] = n;
-    let sz = 0;
-    while (q.length) {
-      const c = q.pop();
+    while (top) {
+      const c = stack[--top];
       sz++;
       const x = (c / N) | 0,
         y = c % N;
@@ -135,16 +139,52 @@ function comps() {
           ny = y + DIR[i][1];
         if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
         const nk = K(nx, ny);
-        if ((!RD[nk] && !HWL[nk]) || lab[nk] >= 0) continue;
-        if (!HWL[c] && !HWL[nk] && !linkOK(RD[c], RD[nk])) continue; // 有分層的格子在連通檢查時視為兩層都可通
+        if (lab[nk] >= 0 || !cellsLinked(c, nk)) continue;
         lab[nk] = n;
-        q.push(nk);
+        stack[top++] = nk;
       }
     }
     sizes.push(sz);
     n++;
   }
   return { lab, sizes };
+}
+/**
+ * 全網原本相通時，拆掉第 k 格的路後是否仍然相通：只要它的鄰居彼此還走得到就是。
+ * 由近往遠找，通常繞一個街廓就有答案，不必重掃全圖
+ * @param {number} k @param {number} was 拆除前的道路等級
+ */
+function linkedWithout(k, was) {
+  const x = (k / N) | 0,
+    y = k % N,
+    ends = [];
+  for (const [dx, dy] of DIR) {
+    const nx = x + dx,
+      ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+    const nk = K(nx, ny);
+    if (HWL[nk] || linkOK(was, RD[nk])) ends.push(nk);
+  }
+  if (ends.length < 2) return true;
+  const seen = new Set([ends[0]]),
+    q = [ends[0]];
+  let left = ends.length - 1;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i],
+      cx = (c / N) | 0,
+      cy = c % N;
+    for (const [dx, dy] of DIR) {
+      const nx = cx + dx,
+        ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+      const nk = K(nx, ny);
+      if (seen.has(nk) || !cellsLinked(c, nk)) continue;
+      if (ends.includes(nk) && !--left) return true;
+      seen.add(nk);
+      q.push(nk);
+    }
+  }
+  return false;
 }
 function oneComponent() {
   const c = comps();
@@ -199,6 +239,15 @@ function inFacility(x, y) {
   if (MTN_TC && MTN_TC.set && MTN_TC.set.has(K(x, y))) return true;
   if (LMKC.has(K(x, y))) return true;
   return false;
+}
+/** 此刻所有設施佔用的格子；要連續查很多格時用這個，與 inFacility 同一套規則 @returns {Set<number>} */
+function facilityCells() {
+  /** @type {Set<number>} */
+  const set = new Set(LMKC.keys());
+  for (const s of SPOT) if (s.p) set.add(K(s.p[0], s.p[1]));
+  for (const h of HOSP) for (const q of h.cells || [h.p]) set.add(K(q[0], q[1]));
+  for (const c of [SCHOOL, POL_TC, MTN_TC]) if (c && c.set) for (const k of c.set) set.add(k);
+  return set;
 }
 /**
  * 在目標點附近放一家醫院：整塊空地、左邊緊鄰一般道路（急診車道的入口在左邊）

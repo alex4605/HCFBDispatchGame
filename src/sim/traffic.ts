@@ -487,16 +487,20 @@ export function trafficRebuildGrid(instant = true): void {
   const minFloor = prof ? prof.minFloor : 0.05;
 
   const isDaytime = phase.id === 'morning_rush' || phase.id === 'midday' || phase.id === 'evening_rush';
+  // 逐格迴圈裡不變的條件先算好
+  const freight = phase.tide === 'freight';
+  const tideGrid = phase.tide === 'inbound' ? tideInGrid : phase.tide === 'outbound' ? tideOutGrid : null;
+  const outage = sdayK === 'outage';
+  const quake = sdayK === 'quake';
 
   for (let i = 0; i < roadCells.length; i++) {
     const k = roadCells[i];
     let demand = phase.base * baseGrid[k];
-    if (phase.tide === 'inbound') demand += tideInGrid[k];
-    else if (phase.tide === 'outbound') demand += tideOutGrid[k];
-    else if (phase.tide === 'freight') demand += freightGrid[k] + facilityGrid[k] * 0.85;
+    if (tideGrid) demand += tideGrid[k];
+    else if (freight) demand += freightGrid[k] + facilityGrid[k] * 0.85;
     else demand += freightGrid[k] * 0.25;
 
-    if (isDaytime && phase.tide !== 'freight') {
+    if (isDaytime && !freight) {
       demand += facilityGrid[k] * 0.5;
     }
 
@@ -505,8 +509,8 @@ export function trafficRebuildGrid(instant = true): void {
     }
 
     // 特殊日結構性瓶頸：停電重創號誌交會口、地震影響橋梁與匝道
-    if (sdayK === 'outage' && junctionMask[k]) demand += 0.3;
-    if (sdayK === 'quake' && (RD[k] === 6 || RD[k] === 7)) demand += 0.26;
+    if (outage && junctionMask[k]) demand += 0.3;
+    if (quake && (RD[k] === 6 || RD[k] === 7)) demand += 0.26;
 
     const effCap = Math.max(0.45, (capacityGrid[k] || 1) * capWeatherMul);
     const vc = demand / effCap;

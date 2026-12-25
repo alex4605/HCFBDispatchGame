@@ -529,7 +529,7 @@ function clearSites() {
 
 /** 隨機拆除路段製造繞路，保持全網連通 @param {Uint8Array} prot 不可拆的路 */
 function thinStreets(prot) {
-  // 隨機拆除路段製造繞路，保持全網連通
+  const whole = oneComponent();
   for (let i = 0; i < Math.round(260 * MF * MF); i++) {
     const x = 1 + Math.floor(rng() * (CITY - 2)),
       y = 1 + Math.floor(rng() * (CITY - 2)),
@@ -537,7 +537,7 @@ function thinStreets(prot) {
       c = RD[k];
     if (!c || c >= 3 || prot[k] || HG[k] || TR[k] === 4) continue; // 只拆巷弄與一般道路：幹道（3）不拆，大條馬路不會被截斷；機場內的滑行道與聯絡道不拆
     RD[k] = 0;
-    if (!oneComponent()) RD[k] = c;
+    if (!whole || !linkedWithout(k, c)) RD[k] = c;
   }
 }
 
