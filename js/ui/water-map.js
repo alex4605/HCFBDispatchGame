@@ -22,6 +22,8 @@ const WMU = {
   more: false,
   press: false,
   shore: false,
+  /** 這一下按在外框上 */
+  out: false,
   /** 會斷水的按鈕要再按一次確定：哪一個、到什麼時候為止 */
   sure: { k: '', t: 0 },
   /** 用手指操作 */
@@ -133,7 +135,7 @@ function wmHasShore() {
 function wmTray(inc) {
   const st = wmpStock(inc),
     W = wmpOf(inc),
-    left = (a) => a[0] - a[1],
+    left = (a) => Math.max(0, a[0] - a[1]),
     { gap, loose } = wmpWalk(inc),
     edited = wmpEdited(W),
     mine = W.on && W.by === 'player',
@@ -141,7 +143,7 @@ function wmTray(inc) {
     dry = W.ports.some((p) => !W.lines.some((l) => l.from.t === 'port' && wmpSameC(l.cells[0], p))),
     pre = edited && !why ? wmPrev(inc) : null,
     say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
-    n65 = Math.max(0, left(st[65]));
+    n65 = left(st[65]);
   const html =
     '<div class="wmrow">' +
     (st.hard[0] ? wmToolHTML('hard', '硬管', left(st.hard), '拖到消防栓旁的車，加壓抽水') : '') +
@@ -183,6 +185,8 @@ function wmTray(inc) {
     WMU.busy = false;
     WMU.note = '';
   }
+  // 改來改去又回到原樣，就不要再叫人按執行
+  if (!edited && /「執行改動」/.test(WMU.note)) WMU.note = '';
   $('wmNote').textContent =
     WMU.note ||
     (W.lines.length && gap
@@ -236,6 +240,7 @@ function wmState(inc, W) {
   if (inc.hooked) {
     const ch = wspOf(inc).chains,
       n = ch.filter((_, i) => wmpWet(inc, i)).length;
+    if (!inflowOf(inc)) return wspSrc(inc).kind === 'fill' ? '等水庫車送水，先用車上的水' : '暫時沒有水送到火場';
     return (
       '送水中 ' +
       wspLpm(inflowOf(inc)) +
@@ -328,7 +333,9 @@ function wmPull(inc, l, p, old) {
   const c = wmpCellOf(p),
     path = wmStep(l.cells.at(-1), c);
   WMU.note = path ? '' : '這裡拉不過去';
-  const left = wmpReach(inc, l.hose) + (old ? wmpLen(l) : 0);
+  // 重拉同一個出水口時，原來那條會換掉，它的水帶可以拿來用
+  const was = old ? l : wmpOf(inc).lines.find((v) => v.hose === l.hose && wmSameStart(v, l)),
+    left = wmpReach(inc, l.hose) + (was ? wspHoses(wmpLen(was)) * WS_HOSE_M : 0);
   for (const n of path || []) {
     const i = l.cells.findIndex((v) => v[0] === n[0] && v[1] === n[1]);
     if (i >= 0) {
@@ -368,6 +375,7 @@ function wmUp() {
   const D = WMU.drag,
     inc = wmInc();
   WMU.drag = null;
+  WMU.sideT = 0; // 右側馬上跟著更新
   if (!D || !inc) return;
   const W = wmpOf(inc),
     p = wmCell(D.x, D.y);
@@ -383,6 +391,7 @@ function wmUp() {
     if (!D.old && D.line.cells.length + 0 > 0) W.lines = W.lines.filter((l) => !wmSameStart(l, D.line)).concat(D.line);
     // 從攻擊車再往外拉水帶：它改當中繼車，接到它的那條跟著改
     const f = D.line.from;
+    if (f.t === 'car' && !W.cars[f.id]) W.cars[f.id] = wmpAt(inc, findUnit(f.id));
     if (f.t === 'car')
       for (const l of W.lines) if (l.to && l.to.t === 'fire' && l.to.id === f.id) l.to = { t: 'car', id: f.id };
     wmLand(inc, D.line, p);
@@ -507,6 +516,7 @@ function wmTapLine(inc, D) {
   if (need) WMU.note = wmpSnapRamp(inc, need.pts[0][0], need.pts[0][1]) || wmRampNote(inc, need.pts[0]);
   else if (l) {
     W.lines = W.lines.filter((o) => o !== l);
+    wmpFree(W);
     WMU.note = '這段水帶收起來了，按「執行改動」才會真的拆。';
   }
 }
@@ -557,11 +567,14 @@ const WM_BTN = {
 $('wmap').addEventListener('click', (e) => {
   const b = evEl(e).closest('[data-wm]'),
     inc = wmInc();
-  if (e.target === $('wmap')) wmClose();
-  else if (inc && wmSideClick(e, inc)) return;
+  // 在圖上拖曳、放手時滑出框外，也會算點到外框：要一開始就按在外框才關
+  if (e.target === $('wmap')) {
+    if (WMU.out) wmClose();
+  } else if (inc && wmSideClick(e, inc)) return;
   else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm](inc);
 });
 $('wmap').addEventListener('pointerdown', (e) => {
+  WMU.out = e.target === $('wmap');
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmtool]'));
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   e.preventDefault();

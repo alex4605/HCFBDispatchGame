@@ -160,6 +160,14 @@ function wmpFollow(W, id) {
   // 直接接在消防栓旁的短水帶跟著收走，不要留一小截佔用水帶
   W.lines = W.lines.filter((l) => l.to || l.from.t !== 'hyd' || l.cells.length > 1);
 }
+/** 水帶收掉之後，沒有移動過、身上也沒有水帶的車不算擺在圖上：它還是火場的攻擊車 @param {WaterMap} W */
+function wmpFree(W) {
+  for (const k of Object.keys(W.cars)) {
+    const u = findUnit(+k),
+      on = W.lines.some((l) => [l.from, l.to].some((e) => e && e.t === 'car' && e.id === +k));
+    if (u && !on && wmpCellOf(W.cars[k]).join() === wmpCellOf([u.x, u.y]).join()) delete W.cars[k];
+  }
+}
 /** 車停在消防栓旁就直接接上，不必再拉一條看不到的短水帶。有接上回傳 true @param {Incident} inc @param {Unit} u @param {WaterMapLine['hose']} want */
 function wmpHydHook(inc, u, want) {
   const W = wmpOf(inc),

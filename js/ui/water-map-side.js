@@ -88,7 +88,11 @@ function wmOp(inc, v) {
     const n = wmpRampAuto(inc);
     return n ? '鋪了 ' + n + ' 組護橋。' : '沒有剩下的護橋了';
   }
-  if (v[0] === 'i') return wmInletTap(inc, W.lines[+v.slice(1)]);
+  if (v[0] === 'i') {
+    // 圖上剛改過、右側還沒重寫：那條水帶可能已經不在了
+    const l = W.lines[+v.slice(1)];
+    return l ? wmInletTap(inc, l) : '這條水帶已經收起來了。';
+  }
   if (v === 'd' && ((W.on && W.by === 'player') || wmpEdited(W))) return wmpAddSrc(inc);
   if (v[0] === 's') {
     const ask = wmAsk(inc, v, '改接', wspOf(inc).src[+v.slice(1)].kind);
