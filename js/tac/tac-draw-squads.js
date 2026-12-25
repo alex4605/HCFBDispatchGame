@@ -71,6 +71,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       }
       continue;
     }
+    if (q.mate && !B.psych) tacEmsMateDraw(X, q);
     const key = q.f < 0 ? 'out' + q.side : q.f + ',' + q.c,
       k = (slot[key] = (slot[key] || 0) + 1);
     const p0 = tacSqPos(B, G, q, k - 1);

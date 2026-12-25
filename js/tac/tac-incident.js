@@ -43,6 +43,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   for (const x of B.cells) x.wet = 0;
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
+  tacEmsMateStep(inc, B, dt);
   tacFire(inc, B, dt);
   tacRoofStep(inc, B, dt);
   tacChemStep(inc, B, dt);
@@ -121,7 +122,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   if (B.peak > 0 && out && !B.once?.out) tacOnce(inc, B, 'out', '火勢撲滅');
   let left = B.roofV + tacMobCivLeft(B);
   for (const x of B.cells) left += x.vic + x.hid;
-  for (const q of B.sq) left += q.carry + (q.bCarry ? q.bCarry.length : 0);
+  for (const q of B.sq) left += tacSqCarry(q);
   if (B.tri) left += B.tri.walk.length;
   const vd = B.vtot ? (B.vtot - left) / B.vtot : 1;
   const p6 = tacScProg(B);
@@ -334,7 +335,7 @@ function tacVolPlan(inc, B) {
   const isFire = /火警/.test(kd.cls) && !B.out && !B.wui;
   const isWildOrWater = !!(B.wild || B.wui || B.water);
   const isResc = /救助/.test(kd.cls) || isWildOrWater;
-  const isEmsScn = !!tacEmsKind(inc.k);
+  const isEmsScn = TAC_EMS_FULL.has(inc.k) || TAC_EMS_COND.has(inc.k);
   const bigFire =
     isFire && ((inc.pm && inc.pm.lvl >= 2) || B.F >= 4 || B.L.N.filter((n) => n.ty === 'room').length * B.F >= 20);
   const bigScene = bigFire || isWildOrWater || (isResc && inc.pm && (inc.pm.lvl >= 2 || inc.pm.trap > 0)) || isEmsScn;

@@ -164,7 +164,7 @@ function tacHistScanEsc(inc) {
       why = '傷患積壓 ' + B.pts.length + ' 名且救護車不足，請求由集結區調派救護支援！';
       break;
     }
-    if (tacSecFire(B) >= 2.2 && B.sq.length < 3) {
+    if (tacSecFire(B) >= 2.2 && tacCombatN(B) < 3) {
       sec = i;
       why = '火勢猛烈但現場兵力偏少，請求自集結區增派幫浦組或親自接管！';
       break;

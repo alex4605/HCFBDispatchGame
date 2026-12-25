@@ -83,6 +83,7 @@ function tacSquadCrew(X, Q) {
     lampX = lampBox && tacCel(B, vf, lampBox[4]),
     lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
   for (let i = 0; i < n; i++) {
+    if (i === 1 && q.mate && !B.psych) continue; // 拆開行動的那個人另外畫（tac-ems-mate.js）
     // 救護分工：ALS 組由第一員（高級救護技術員）背心電監視器；鳳凰義消協勤時最後一員是義消，攜鏟式擔架
     const emsR = q.ty !== 'ems' ? '' : q.volEms && i === n - 1 ? 'vol' : (q.als || q.volEms) && i === 0 ? 'als' : '';
     // 停車整裝：消防／救助隊員在車側背氣瓶、戴面罩；救護人員剛下車即穿救護背心取救護包

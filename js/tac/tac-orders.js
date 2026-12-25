@@ -125,6 +125,8 @@ function tacLadSide(B, q, wins) {
 }
 // 親自指揮的程度（0～1）：親自下令過的小組數（每個親自做的決策也算 1）相對全部小組（6 成以上、至少 2 組全額）；同一組反覆下令不會加分
 const tacPlayF = (B) => {
-  const n = Object.keys(B.pcU || {}).length + (B.decN || 0);
-  return n < 1 ? 0 : Math.min(1, n / Math.max(2, Math.ceil(B.sq.length * 0.6)));
+  const pc = B.pcU || {},
+    n = Object.keys(pc).length + (B.decN || 0),
+    all = B.sq.filter((q) => q.ty !== 'ems' || pc[q.u]).length; // 救護組照 SOP 待命不算你沒指揮
+  return n < 1 ? 0 : Math.min(1, n / Math.max(2, Math.ceil(all * 0.6)));
 };

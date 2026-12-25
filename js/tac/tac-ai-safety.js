@@ -25,7 +25,7 @@ function tacAiEvac(A) {
 /** SOP（沒有安全官時）：四組以上到場就以一組編成 RIT（2 進 2 出），救人優先時不等 @param {any} A */
 function tacAiSopRit(A) {
   const { inc, B, free, take } = A;
-  if (!B.water && !B.rtf && B.sq.length >= 4 && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo')) {
+  if (!B.water && !B.rtf && tacCombatN(B) >= 4 && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo')) {
     const hzBusy = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)));
     const r =
       free.find(
@@ -66,7 +66,8 @@ function tacAiRit(A) {
   const { inc, B, free, take } = A;
   if (!B.mayday) {
     const act = B.sq.filter(
-      (q) => !q.down && q.task !== 'station' && q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat',
+      (q) =>
+        !q.down && q.task !== 'station' && q.ty !== 'ladder' && q.ty !== 'robot' && q.ty !== 'boat' && q.ty !== 'ems',
     );
     if (act.length < 2 && !B.sq.some((q) => tacIn(q)))
       for (const rt of act)
@@ -75,7 +76,7 @@ function tacAiRit(A) {
           free.push(rt);
         }
   }
-  if (!B.water && !B.rtf && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') && B.sq.length >= 3) {
+  if (!B.water && !B.rtf && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') && tacCombatN(B) >= 3) {
     // 侷限空間或倒塌／瓦礫救助：救助組要執行支撐、生命探測與救援，RIT 改由幫浦組優先編成
     const needR = B.sc && /^(pit|collapse|crane|sink)$/.test(B.sc.k),
       r =
@@ -103,6 +104,7 @@ function tacAiMayday(A) {
             !q.down &&
             q.ty !== 'ladder' &&
             q.ty !== 'robot' &&
+            q.ty !== 'ems' &&
             q.air > 0.45 &&
             q.task !== 'carry' &&
             q.task !== 'station',

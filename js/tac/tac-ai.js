@@ -38,7 +38,7 @@ function tacAI(inc, B, dt, M) {
   B.aiT = 1.5;
   const A = tacAiCtx(inc, B, M),
     { free, take } = A;
-  // 醫療大傷場與條件式案類的救護組：不參與一般消防 AI 分派，由救護 AI 處理（醫療處置、安全區搬運）
+  // 救護組：不參與一般消防 AI 分派，由救護 AI 處理（醫療處置、安全區搬運）
   if (!B.psych && tacEmsKind(inc.k)) {
     const ef = free.filter((q) => q.ty === 'ems');
     for (const q of ef) take(q);

@@ -321,7 +321,7 @@ function tacHandWhy(inc, B) {
   if (fireOn) miss.push('火勢未全滅');
   let left = B.roofV;
   for (const x of B.cells) left += x.vic + x.hid;
-  for (const q of B.sq) left += q.carry;
+  for (const q of B.sq) left += tacSqCarry(q);
   if (left > 0) miss.push('受困 ' + left + ' 名');
   if (B.pts.length > 0) miss.push('待送醫 ' + B.pts.length + ' 名');
   if (tacLeakOn(B)) miss.push('洩漏未止');
@@ -472,7 +472,7 @@ function tacCloseItems(inc, B) {
     }
     let left = B.roofV + tacMobCivLeft(B);
     for (const x of B.cells) left += x.vic + x.hid;
-    for (const q of B.sq) left += q.carry + (q.bCarry ? q.bCarry.length : 0);
+    for (const q of B.sq) left += tacSqCarry(q);
     if (B.tri) left += B.tri.walk.length;
     if (B.vtot > 0 || left > 0) items.push({ ok: left === 0, tx: left ? '待救 ' + left + ' 名' : '人員救出' });
     const evac = B.pts.length + onScene(inc).filter((u) => u.load > 0).length;
