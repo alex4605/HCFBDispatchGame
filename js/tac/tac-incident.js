@@ -51,6 +51,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacSysStep(inc, B, dt);
   tacBvStep(inc, B, dt);
   tacTrafStep(inc, B, dt);
+  tacAsmStep(B, dt);
   tacVicMove(inc, B, dt);
   pubTacStep(inc, B, dt);
   tacMobCivStep(inc, B, dt);

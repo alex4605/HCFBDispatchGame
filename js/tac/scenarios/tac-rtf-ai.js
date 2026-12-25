@@ -454,8 +454,7 @@ function tacRtfThreatAI(inc, B, R, activeT, dt) {
     if (t.atkCivT <= 0 && t.state !== 'pinned' && R.civs && R.civs.length) {
       const tgtCiv = R.civs.find(
         (cv) =>
-          cv.state !== 'down' &&
-          cv.state !== 'escaped' &&
+          tacCvIn(cv) &&
           ((cv.f === t.f && cv.c === t.c) ||
             (cv.state !== 'hiding' &&
               cv.f === t.f &&
@@ -464,7 +463,7 @@ function tacRtfThreatAI(inc, B, R, activeT, dt) {
       );
       if (tgtCiv) {
         t.atkCivT = 3.2;
-        if (tgtCiv.state !== 'hiding' || rng() < 0.55) {
+        if (tgtCiv.state !== 'hiding' || rng() < (tgtCiv.lock ? 0.25 : 0.55)) {
           tacRtfHurtCiv(
             inc,
             B,

@@ -45,6 +45,7 @@ function tacAskQ(B, k) {
     const o = TAC_CIV_KIND[B.k];
     if (o && o.q && o.q[k]) return o.q[k];
   }
+  if (k === 'tell') return '你認識他嗎？剛剛發生什麼事？';
   if (k === 'who')
     return B.water
       ? '落水／受困大概有幾個人？最後看到在哪裡？'
@@ -288,7 +289,7 @@ function tacAskLayout(B) {
   );
 }
 /** @type {Record<string, (B: any, p: any) => string>} */
-const TAC_ASK_ANS = { who: tacAskWho, fire: tacAskFire, gas: tacAskGas, lock: tacAskLock, layout: tacAskLayout };
+const TAC_ASK_ANS = { who: tacAskWho, fire: tacAskFire, gas: tacAskGas, lock: tacAskLock, layout: tacAskLayout, tell: tacCrowdTell }; // prettier-ignore
 /** 問 p 一題 @param {any} inc @param {any} B @param {any} p @param {string} k @param {string} by 問話的小組 */
 function tacAsk(inc, B, p, k, by) {
   if (p.asked[k]) return;
@@ -296,7 +297,7 @@ function tacAsk(inc, B, p, k, by) {
   p.asked[k] = 1;
   const { say, me } = tacAskTalk(inc, B, p, by);
   me(tacAskQ(B, k));
-  const a = B.sc ? tacScCiv(inc, B, k) : (B.sdb && tacSdbAsk(inc, B, k)) || TAC_ASK_ANS[k](B, p);
+  const a = B.sc && k !== 'tell' ? tacScCiv(inc, B, k) : (B.sdb && tacSdbAsk(inc, B, k)) || TAC_ASK_ANS[k](B, p);
   say(a || '這個我不清楚。');
 }
 // 瓦斯桶：火燒到時爆炸，波及本室與相鄰空間

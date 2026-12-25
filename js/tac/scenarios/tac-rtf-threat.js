@@ -474,13 +474,22 @@ function tacRtfDrawBrawler(g, th, tx, ty, ur, T) {
   g.restore();
 }
 
+/** 民眾的狀態標示 @param {any} cv */
+function tacRtfCivTag(cv) {
+  if (cv.state === 'fighting') return '反擊';
+  if (cv.state === 'contact') return cv.ct && cv.ct.ph === 'check' ? '確認身分' : '舉手停下';
+  if (cv.state === 'hiding') return cv.lock ? '鎖門待命' : '躲藏';
+  return cv.gp ? '警方陪同' : cv.vfd ? '已確認，往出口' : '逃離';
+}
+
 function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
   const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t];
   for (const cv of R.civs) {
-    if (cv.f !== vf || cv.state === 'escaped' || cv.state === 'down') continue;
+    if (cv.f !== vf || !tacCvIn(cv)) continue;
     const [cx, cy] = cv.vgx !== undefined ? toPx(cv.vgx, cv.vgy) : G.ctr(cv.c);
     const hiding = cv.state === 'hiding',
-      fighting = cv.state === 'fighting';
+      fighting = cv.state === 'fighting',
+      stop = cv.state === 'contact';
     const gait = hiding ? 0 : Math.sin(cv.walk || 0) * (cv.mv || 0);
     g.save();
     if (fighting) {
@@ -495,13 +504,13 @@ function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
     tacVicDraw(g, cx, cy, ur, cv.ang || 0, {
       pose: hiding ? 'crouch' : 'stand',
       walk: gait,
-      run: !hiding && !fighting,
-      arms: hiding ? 'headhold' : fighting ? 'punch' : '',
+      run: !hiding && !fighting && !stop && !cv.gp,
+      arms: hiding ? 'headhold' : fighting ? 'punch' : stop ? 'up' : '',
       seed: cv.seed || cv.id,
       T,
     });
-    const tag = fighting ? '✊反擊' : hiding ? '🫣躲藏' : '🏃逃離';
-    const col = fighting ? '#fdba74' : hiding ? '#cbd5e1' : '#86efac';
+    const tag = tacRtfCivTag(cv);
+    const col = fighting ? '#fdba74' : stop ? '#fde68a' : hiding ? '#cbd5e1' : '#86efac';
     g.font = '600 8px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';

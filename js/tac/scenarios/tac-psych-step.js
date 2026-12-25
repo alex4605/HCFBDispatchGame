@@ -3,7 +3,10 @@
 
 function tacPsychStep(inc, B, dt) {
   const P = B.psych;
-  if (!P || P.transported) return;
+  if (!P) return;
+  // 當事人送醫之後，旁人還要走完離開的路
+  tacCrowdStep(inc, B, dt);
+  if (P.transported) return;
   // 警方到場時，巡邏警網與隨警同步之公衛人員抵達現場
   if (!P.polArrived && P.prof.polMode !== 'none' && inc.pol >= POL_ST.here) tacPsychArrivePolHealth(inc, B);
   const pat = P.pat;
@@ -207,6 +210,9 @@ function tacPsychMoodDelta(B, P, sqInRoom, trM) {
   if (P.dvMode && tacPsychPerpSafe(B, P)) {
     dViol -= 0.7;
   }
+
+  // 圍觀的旁人：看得到當事人才有影響
+  if (P.crowd) dEmo += tacCrowdEmo(B);
 
   // 過度圍逼懲罰：患者同室若超過 2 組人員且無正在降階，易造成壓迫
   if (!P.doorLocked && sqInRoom.length >= 2 && !sqInRoom.some((q) => q.task === 'deesc')) {

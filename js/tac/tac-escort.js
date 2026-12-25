@@ -27,7 +27,7 @@ function tacCanBuddyMask(q) {
 // 房間內受困者是否具備自行行走能力（非臥床、非長背板／受夾、非高熱／瓦礫／化災污染、意識體力尚可）
 function tacVicAmbulatory(x) {
   if (!x || x.vic <= 0) return false;
-  if ((x.bedv || 0) > 0 || (x.lbv || 0) > 0 || (x.pin || 0) > 0 || x.rub || x.why === 'leg') return false;
+  if ((x.bedv || 0) > 0 || (x.lbv || 0) > 0 || (x.pin || 0) > 0 || x.rub || tacNoWalk(x)) return false;
   if (x.h >= 0.25 || (x.vcz || 0) > 0.1 || (x.hz || 0) > 0) return false;
   return (x.vh === undefined ? 1 : x.vh) >= 0.55;
 }
@@ -237,7 +237,7 @@ function tacMobCivInit(inc, B) {
   const cnt = Math.min(3, Math.max(1, Math.floor((B.F - B.bf) / 2)));
   for (let i = 0; i < cnt; i++) {
     const f = poolF[i % poolF.length],
-      c = pick(rooms);
+      c = tacVpRoom(B, rooms, f);
     B.civs.push({
       id: 'mc' + (i + 1),
       f,
@@ -319,14 +319,14 @@ function tacMobCivStep(inc, B, dt) {
         (q.task === 'search' || q.task === 'search2' || q.task === 'move' || q.task === 'idle'),
     );
     if (rescuer && (x.srch >= 0.5 || cv.atWin || cv.revealed)) {
-      const amb = !cv.why && cv.hp >= 0.35 && !tacEscortHot(B, x);
+      const amb = !tacNoWalk(cv) && cv.hp >= 0.35 && !tacEscortHot(B, x);
       const peers =
         amb && rescuer.n >= 4
           ? B.civs
               .filter(
                 (v) =>
                   v !== cv &&
-                  !v.why &&
+                  !tacNoWalk(v) &&
                   v.state !== 'evac' &&
                   v.f === cv.f &&
                   v.c === cv.c &&
@@ -410,11 +410,7 @@ function tacMobCivStep(inc, B, dt) {
     } else if (cv.state === 'shelter') {
       // 確實將本室所有可關閉的房門關上（關門待救）
       if (!cv.closedDoor) {
-        for (const o of tacNb(B, cv.f, cv.c)) {
-          if (tacOpn(B, cv.c, o, cv.f)) continue;
-          const dk = tacDK(B, cv.f, cv.c, o);
-          if (!tacDGone(B, dk) && !(B.fd && B.fd.get(dk) && B.fd.get(dk).t === 'gone')) B.cd.add(dk);
-        }
+        tacShutRoom(B, cv.f, cv.c);
         cv.closedDoor = 1;
         cv.waitT = 4 + rng() * 5;
       }
@@ -426,17 +422,15 @@ function tacMobCivStep(inc, B, dt) {
           cv.atWin = 1;
           cv.winSide = n.wins[0];
           cv.revealed = 1;
-          if (!cv.announced) {
+          // 陪同的人由走不動的家人那邊一起呼救
+          if (!cv.announced && cv.why !== 'with') {
             cv.announced = 1;
             radio(
               inc,
               '民眾',
-              '（揮手呼救）我們在' +
-                tacNm(B, cv.f, cv.c) +
-                (cv.why ? '，家人行動不便沒辦法走樓梯' : '，外面有煙出不去') +
-                '，已關門待救，請救救我們！',
+              '（揮手呼救）我們在' + tacNm(B, cv.f, cv.c) + '，' + tacCallWhy(B, cv) + '，已關門待救，請救救我們！',
             );
-            tacEvt(inc, B, 'victim', '臨窗呼救：' + tacNm(B, cv.f, cv.c) + '（關門待救）');
+            tacEvt(inc, B, 'victim', '臨窗呼救：' + tacNm(B, cv.f, cv.c) + '（' + tacWhyTag(cv) + '）');
           }
         }
       }
@@ -458,7 +452,7 @@ function tacRescueMobAtWin(inc, B, f, c, who) {
   if (!cv) return false;
   cv.state = 'rescued';
   cv.revealed = 1;
-  tacPatient(inc, B, Math.max(0.7, cv.hp), who, 0, cv.hp >= 0.35 && !cv.why ? { walk: 1 } : null);
+  tacPatient(inc, B, Math.max(0.7, cv.hp), who, 0, cv.hp >= 0.35 && !tacNoWalk(cv) ? { walk: 1 } : null);
   return true;
 }
 function tacMobCivLeft(B) {

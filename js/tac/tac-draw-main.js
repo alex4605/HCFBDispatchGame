@@ -274,6 +274,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
   tacDrawRopes(g, B, G, vf, T);
   tacDrawByIn(g, B, G, vf, T);
+  tacDrawCrowd(g, B, G, vf, T);
   tacDrawAskPeople(g, inc, B, G, vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
   skySceneEnd();

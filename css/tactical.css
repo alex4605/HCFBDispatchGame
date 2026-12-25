@@ -97,6 +97,7 @@ button.hand:hover{background:#234f40}
 /* 戰術指令列的 Emoji */
 .emo{font-style:normal;margin-right:3px;font-size:12px}
 /* 戰術側欄：現場民眾對談 */
+.tbtns{display:inline-flex;flex-wrap:wrap;gap:4px}.tbtns button{font-size:11px;padding:2px 7px}div.tbtns{margin:0 0 5px}
 .askp{margin:2px 0 6px}.askp .row{font-size:12px}.askq{display:flex;flex-wrap:wrap;gap:4px}.askq>*{font-size:11px;padding:2px 7px}.askq span{color:var(--fg3)}
 .civlog{display:flex;flex-direction:column-reverse;gap:5px;margin:4px 0 6px;max-height:150px;overflow:auto}
 .civlog div{font-size:12px;line-height:1.5;padding:5px 8px;border-radius:8px;max-width:92%}

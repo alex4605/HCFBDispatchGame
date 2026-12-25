@@ -356,14 +356,16 @@ function tacStructHTML(inc, B, nf) {
       opL +
       ' 處暢通</b>（各組皆可進出）</span></div>';
   }
-  if (B.civs && B.civs.some((v) => v.atWin && v.state !== 'rescued' && v.state !== 'dead')) {
-    const ws = B.civs
+  {
+    const ws = (B.civs || [])
       .filter((v) => v.atWin && v.state !== 'rescued' && v.state !== 'dead')
-      .map((v) => tacNm(B, v.f, v.c));
-    sh +=
-      '<div class="row"><span>臨窗呼救</span><span><b style="color:var(--amb)">' +
-      esc(ws.join('、')) +
-      '（關門待救）</b></span></div>';
+      .concat(B.cells.filter((x) => x.call && x.vic > 0))
+      .map((v) => tacNm(B, v.f, v.c) + '（' + tacWhyTag(v) + '）');
+    if (ws.length)
+      sh +=
+        '<div class="row"><span>臨窗呼救</span><span><b style="color:var(--amb)">' +
+        esc([...new Set(ws)].join('、')) +
+        '</b></span></div>';
   }
   if (B.fwd)
     sh +=

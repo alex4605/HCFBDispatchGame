@@ -302,6 +302,7 @@ function civArms(o, T, sd) {
     const w = Math.sin(T * 7 + sd) * 0.35;
     return [1.3 + w, w * 0.4 - 0.35, 1.05 - w, 0.55];
   }
+  if (ar === 'up') return [0.55, -1.25, 0.55, 1.25];
   if (ar === 'open') return [1.15, -0.75, 1.15, 0.75];
   if (ar === 'headhold') return [0.35, -0.42, 0.35, 0.42];
   if (ar === 'crouch') return [0.72, -0.48, 0.72, 0.48];

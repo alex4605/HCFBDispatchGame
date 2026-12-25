@@ -161,6 +161,10 @@ const TAC_OPS_CLICK = {
   tamb(v, inc, B) {
     tacAmbReq(inc, B);
   },
+  trtf(v, inc, B) {
+    if (v === 'cast') tacRtfCast(inc, B);
+    else tacRtfPrio(inc, B, v);
+  },
   tsys(v, inc, B) {
     tacSysTog(inc, B, v);
   },
@@ -307,6 +311,9 @@ const TAC_OPS_CLICK = {
   },
   tmate(v, inc, B) {
     tacEmsMatePick(inc, B, v);
+  },
+  tcrowd(v, inc, B) {
+    if (B.psych) tacCrowdClear(inc, B, v);
   },
   tpg(v, inc, B) {
     if (B.psych) tacPsychPickGuide(B, v);

@@ -106,6 +106,9 @@ git push origin v1.1.0
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/style.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
+- **民眾行為（火場）**：受困者放在哪一間由 `js/tac/tac-vic-place.js` 決定（依時段與空間用途加權，臥床者只在病房、寢室）；報案內容沒提到樓梯的住宅火警約三成開場樓梯有煙（`tacStairSmoky`）。能不能自己走在 `js/tac/tac-self-evac.js`，留在原地一定要有原因（`TAC_WHY`），側欄與平面圖都用 `tacWhyTxt`／`tacWhyTag` 顯示同一句；叫醒、同伴陪著、家屬說明位置、往屋頂避難在 `tac-self-kin.js`。自己走出來的人站到集合點（`tac-assembly.js` 的 `B.asm`），可以派人去問。
+- **民眾行為（RTF）**：`js/tac/scenarios/tac-rtf-civ.js` 管逃跑、躲藏、鎖門，`tac-rtf-contact.js` 管遇到警察之後（停下、確認身分、分流、陪同到集合點）、警力優先順序（`R.prio`，預設追捕）與全棟廣播。走到集合點才算安全（`escaped`），走出門口只是 `out`。
+- **民眾行為（CIT 旁人）**：`js/tac/scenarios/tac-cit-crowd.js` 依場所放旁人（街頭、校園、警察機關、住家、其他），只有看得到當事人的人會讓情緒上升，而且有上限；勸離由員警、老師、值班同仁或管理員執行。人數、位置與台詞一律用雜湊，不呼叫 `rng()`；不同螢幕大小的人數相同，因為人數會影響難度。訓練關卡沒有旁人。
 - **詢問民眾**：`js/tac/tac-ask-people.js` 決定現場有誰可以問（屋主 `owner`、管理員 `guard`、鄰居或樓下住戶 `near`、目擊者 `wit`；誰在場用雜湊，不耗用 `rng()`）、派誰去、問多久；五題的問法與回答在 `tac-ops-ask.js`，特殊案類的說法在 `scenarios/tac-civ-kind.js` 與各場景的 `civ`。起火點、瓦斯、受困者標示等情報都要派人問過（或小組自己看到）才寫進 `B`；AI 指揮的現場仍由 `tacAskAuto` 自動問。
 - **快速戰術**：`js/ui/quick-tac.js` 的 `QUICK` 一筆就是一個情境（案類、派遣級別、建物條件 `tv`、報案內容 `dlg`），標記 `S.side = 'quick'`。`S.side` 有值的局一律不存檔、不記成就與統計；新增會寫進 localStorage 的功能時要一併判斷。
 - **切換案件的鏡頭**：`js/render/map-fly.js` 先拉遠、移過去、再拉近。途中底圖與天色只貼一張全市小圖（`mapFlySheet`），同時分幀畫好目的地的近景（`mapFlyAhead`），落地直接換上。改這裡之後要實際量每幀耗時：拉遠時若照平常畫天色層，反而比原本更慢。

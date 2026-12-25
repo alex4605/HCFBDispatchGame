@@ -25,6 +25,10 @@ function tacRtfPolice(inc, B, R, activeT, ex, hasSpec, dt) {
       tacRtfCarryOut(inc, B, p, ex, dt, 'cordon', '已將冷區傷患搬運出建物交由現場救護人員接手！');
       continue;
     }
+    // 陪民眾走出去、正在確認身分的，先把手上的事做完
+    if (tacRtfGuide(inc, B, R, p, activeT, ex, dt)) continue;
+    if (p.state === 'meet') continue;
+    if (tacRtfSeek(B, R, p, activeT, dt)) continue;
     // 留 1 組員警在冷區入口：協助冷區傷患，並作為 RTF 編成的待命警力
     if (p === reserve) {
       const cv = B.cells.find(
