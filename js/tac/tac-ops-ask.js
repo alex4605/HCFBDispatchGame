@@ -246,14 +246,22 @@ function tacAskLock(B, p) {
   for (const e of B.ents) e.known = 1;
   const lk = B.ents.filter((e) => e.lock),
     nm = (/** @type {any} */ e) => TAC_SDN[e.side] + '側' + (e.gate ? e.gateNm || '閘門' : '');
+  const aj = B.ents.find((e) => e.ajar && !e.lock);
+  if (aj && lk.every((e) => e.shop)) return TAC_SDN[aj.side] + '側大門剛剛跑出來就沒關，直接進去就好。';
   if (!lk.length) return B.fenced ? '圍籬閘門都開著沒上鎖，可以直接進去。' : '門都沒鎖，可以直接進去。';
   const open = (/** @type {any} */ e) => {
     e.lock = 0;
     if (e.gate) e.open = 1;
   };
   if (p.ty === 'guard') {
+    // 大門與車道本來就是管理員在開；店面是各店家自己鎖，管理室只有備用鑰匙
+    const own = B.ents.filter((e) => e.gdk).map(nm);
     for (const e of lk) open(e);
-    return [...new Set(lk.map(nm))].join('、') + '的鐵捲門我都有鑰匙，現在就幫你們打開。';
+    return (
+      (own.length ? [...new Set(own)].join('、') + '大門我已經開著。' : '') +
+      [...new Set(lk.map(nm))].join('、') +
+      '的店面鐵捲門是店家自己鎖的，管理室有備用鑰匙，現在就幫你們打開。'
+    );
   }
   if (rng() >= (p.ty === 'owner' ? 0.75 : 0.5)) return [...new Set(lk.map(nm))].join('、') + '是鎖著的，我沒有鑰匙。';
   const e = lk[0];

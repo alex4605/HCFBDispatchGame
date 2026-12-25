@@ -56,7 +56,11 @@ function tacFlowPath(B, npv) {
     for (const e of B.ents) {
       if (e.lock && B.ppvSide !== e.side) continue;
       const ef = tacEF(B, e);
-      if (ef >= 0 && ef < F) push(dIn, qIn, ef * W + e.c);
+      if (ef >= 0 && ef < F) {
+        push(dIn, qIn, ef * W + e.c);
+        // 大門沒關：下半部進氣、上半部排煙，也是一個排煙口
+        if (tacDmFlow(B, e) && tacCel(B, ef, e.c).s > 0.12) push(dEx, qEx, ef * W + e.c);
+      }
     }
     for (let i = 0; i < N; i++) {
       const x = B.cells[i],
@@ -258,6 +262,7 @@ function tacFireVent(inc, B, dt) {
     B.ppvT = 0.5;
     B.ppvS = tacPpvSet(B);
     B.fp = tacFlowPath(B, npv);
+    tacDoorMainWarn(inc, B);
   }
   return { npv, dcN };
 }
@@ -289,7 +294,7 @@ function tacFireCell(X, x, idx) {
 function tacFireAir(X, x, idx, onFP, oa) {
   const { B, dt, npv } = X;
   // 含氧量：火燒與濃煙消耗，開口與通風路徑越多回復越快（8% 以下幾乎無法燃燒）
-  const op = x.v || x.vv || npv.has(idx);
+  const op = x.v || x.vv || npv.has(idx) || tacDmAt(B, x);
   // 無火無煙時 tg 恆為 20.9，不必判斷房間是否密閉
   const sealed =
     (x.h > 0 || x.s > 0) &&

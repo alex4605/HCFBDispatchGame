@@ -353,6 +353,7 @@
   "js/tac/tac-ladder-rescue.js",
   "js/tac/tac-escort.js",
   "js/tac/tac-bystander.js",
+  "js/tac/tac-door-main.js",
   "js/tac/tac-assembly.js",
   "js/tac/tac-vic-place.js",
   "js/tac/tac-self-evac.js",

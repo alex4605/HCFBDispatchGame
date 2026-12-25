@@ -15,6 +15,7 @@ const tacAsmSide = (B) =>
 
 /** 一個人走出來 @param {any} B @param {number} seed @param {string} [es] 從哪一側的門出來 */
 function tacAsmAdd(B, seed, es) {
+  tacDoorLeave(B, es);
   const by = B.by,
     p = { hh: -1, st: 'out', u: 0, f: -1, c: 0, es, seed: seed & 0xffff, kid: 0, old: hsh(seed, 851) < 0.15 ? 1 : 0, say: '', sayT: 0, wp: [] }; // prettier-ignore
   if (by && by.mode === 'fire') {
