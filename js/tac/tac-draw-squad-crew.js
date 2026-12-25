@@ -86,8 +86,9 @@ function tacSquadCrew(X, Q) {
     // 救護分工：ALS 組由第一員（高級救護技術員）背心電監視器；鳳凰義消協勤時最後一員是義消，攜鏟式擔架
     const emsR = q.ty !== 'ems' ? '' : q.volEms && i === n - 1 ? 'vol' : (q.als || q.volEms) && i === 0 ? 'als' : '';
     // 停車整裝：消防／救助隊員在車側背氣瓶、戴面罩；救護人員剛下車即穿救護背心取救護包
-    const gm = gear ? tacGearMember(B, q, i, n, fr, T) : null;
+    const gm = gear ? tacGearMember(B, q, i, n, fr, T, p) : null;
     if (gm && gm.hide) continue;
+    if (gm && gm.step && i === 0) Q.tagP = [gm.x, gm.y]; // 走進來的途中，進度條跟著隊長
     if (gm) {
       if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a);
       tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
@@ -110,6 +111,7 @@ function tacSquadCrew(X, Q) {
                   : i % 4,
         emsR,
         act: gm.act,
+        step: gm.step || 0,
         pose: gm.pose,
         t: T + i * 0.37 + qun * 0.11,
         haz: hazLv,

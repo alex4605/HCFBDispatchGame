@@ -1,4 +1,4 @@
-// 遠水圖的模型：水帶、車、護橋與抽水幫浦放在戰略地圖的哪一格，放好之後對供水與後到的車有什麼影響。
+// 水源部署圖的模型：水帶、車、護橋與抽水幫浦放在戰略地圖的哪一格，放好之後對供水與後到的車有什麼影響。
 // 一格約 35 公尺。畫面在 js/ui/water-map.js；水源組長自動接水時也產生同一份資料
 'use strict';
 /** 每台車帶的 65 mm 水帶條數（每條 20 公尺，一條供水線要雙線）、水帶護橋組數（一組護住一個車道） */
@@ -72,6 +72,10 @@ function wmpBox(inc) {
   const hs = wmpHyds(inc);
   if (hs[0]) pts.push(...wmpRoute(inc, hs[0]));
   if (hs[1]) pts.push(hs[1]);
+  for (const c of wspOf(inc).chains.slice(1)) {
+    const s = wspOf(inc).src[c.src];
+    if (s && s.at) pts.push(...(/^hyd/.test(s.kind) ? wmpRoute(inc, s.at) : [s.at]));
+  }
   const at = wspSrc(inc).at,
     wt = nearWater(inc.x, inc.y, 12);
   if (at) pts.push(...(wspIsHyd(inc) ? wmpRoute(inc, at) : [at]));
@@ -81,7 +85,7 @@ function wmpBox(inc) {
     lim = (v) => Math.max(0, Math.min(N - 1, v));
   return [lim(Math.min(...xs) - 3), lim(Math.min(...ys) - 3), lim(Math.max(...xs) + 3), lim(Math.max(...ys) + 3)];
 }
-/** 本案的遠水圖資料 @param {Incident} inc @returns {WaterMap} */
+/** 本案的水源部署圖資料 @param {Incident} inc @returns {WaterMap} */
 function wmpOf(inc) {
   return inc.wmp || (inc.wmp = { on: 0, by: '', cars: {}, lines: [], ramps: [], ports: [], n: 0, t0: 0, T: 0 });
 }
@@ -147,6 +151,19 @@ function wmpFollow(W, id) {
     at = (p) => p[0] === c[0] && p[1] === c[1];
   W.lines = W.lines.filter((l) => !(l.from.t === 'car' && l.from.id === id && !at(l.cells[0])));
   for (const l of W.lines) if (l.to && l.to.t === 'car' && l.to.id === id && !at(l.cells.at(-1))) l.to = null;
+  // 直接接在消防栓旁的短水帶跟著收走，不要留一小截佔用水帶
+  W.lines = W.lines.filter((l) => l.to || l.from.t !== 'hyd' || l.cells.length > 1);
+}
+/** 車停在消防栓旁就直接接上，不必再拉一條看不到的短水帶。有接上回傳 true @param {Incident} inc @param {Unit} u @param {'65'|'ldh'} hose */
+function wmpHydHook(inc, u, hose) {
+  const W = wmpOf(inc),
+    c = /** @type {[number, number]} */ (wmpCellOf(W.cars[u.id])),
+    at = (p) => p[0] === c[0] && p[1] === c[1];
+  if (!S.hyd.some(at) || !wmpReach(inc, hose)) return false;
+  if (W.lines.some((l) => (l.from.t === 'hyd' && at(l.cells[0])) || (l.to && l.to.t === 'car' && l.to.id === u.id)))
+    return false;
+  W.lines.push({ from: { t: 'hyd' }, to: { t: 'car', id: u.id }, cells: [c], off: [[0.32, 0.32]], hose });
+  return true;
 }
 /** 把抽水幫浦放到岸邊；要有帶幫浦的車停在附近 @param {Incident} inc @param {number} x @param {number} y */
 function wmpPutPort(inc, x, y) {
@@ -198,124 +215,6 @@ function wmpCross(a, b, c, d) {
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) <= 0;
 }
 
-/**
- * 從水源一路接到火場的供水鏈；接不到回傳 null
- * @param {Incident} inc
- * @returns {{ ids: number[], seg: number, hose: '65'|'ldh', kind: string, at: [number, number], nm: string, q: number, port: boolean } | null}
- */
-function wmpChain(inc) {
-  const W = wmpOf(inc);
-  for (const s of wmpStarts(inc, W)) {
-    const ids = [],
-      seen = new Set();
-    let l = s.line,
-      seg = s.line && s.line.from.t === 'hyd' ? wmpLen(l) * 2.2 : 0, // 消防栓自己的壓力只送得了一小段
-      car = s.car;
-    while (l || car) {
-      if (l) {
-        if (l.from.t !== 'hyd') seg = Math.max(seg, wmpLen(l));
-        if (!l.to) break;
-        if (l.to.t === 'fire') return { ...s.src, ids, seg: Math.max(10, seg), hose: s.hose };
-        car = l.to.id;
-      }
-      if (seen.has(car)) break;
-      seen.add(car);
-      ids.push(car);
-      l = W.lines.find((v) => v.from.t === 'car' && v.from.id === car);
-      car = 0;
-    }
-  }
-  return null;
-}
-/** 每個可能的起點：接在消防栓或抽水幫浦上的水帶、停在岸邊用硬管吸水的車 @param {Incident} inc @param {WaterMap} W */
-function wmpStarts(inc, W) {
-  const o = [];
-  for (const l of W.lines) {
-    if (l.from.t === 'car') continue;
-    const at = /** @type {[number, number]} */ ([l.cells[0][0], l.cells[0][1]]),
-      c = RD[K(at[0], at[1])],
-      port = l.from.t === 'port';
-    o.push({
-      line: l,
-      car: 0,
-      hose: l.hose,
-      src: port
-        ? { kind: 'draft', at, nm: wmpShore(at[0], at[1]), q: WMP_PORT_Q, port }
-        : {
-            kind: c === 3 ? 'hyd3' : c === 2 ? 'hyd2' : 'hyd1',
-            at,
-            nm: '消防栓',
-            q: c === 3 ? 600 : c === 2 ? 480 : 340,
-            port,
-          },
-    });
-  }
-  for (const u of wmpUnits(inc)) {
-    if (!WMP_HARD[u.code] || !W.cars[u.id]) continue;
-    const at = /** @type {[number, number]} */ (wmpCellOf(W.cars[u.id])),
-      nm = wmpShore(at[0], at[1]),
-      l = W.lines.find((v) => v.from.t === 'car' && v.from.id === u.id);
-    if (nm && l)
-      o.push({ line: null, car: u.id, hose: l.hose, src: { kind: 'draft', at, nm, q: DRAFT_IN, port: false } });
-  }
-  return o;
-}
-
-/** 照圖執行：車開過去、水帶鋪開、重新接水 @param {Incident} inc */
-function wmpRun(inc) {
-  const W = wmpOf(inc),
-    c = wmpChain(inc);
-  if (!c) return '水帶還沒有從水源接到火場';
-  const w = wspOf(inc),
-    ch = w.chains[0];
-  wspAlts(inc);
-  let s = w.src.find((v) => v.at && v.at[0] === c.at[0] && v.at[1] === c.at[1] && v.kind === c.kind);
-  if (!s) {
-    s = /** @type {WaterSource} */ ({
-      id: w.src.length,
-      kind: c.kind,
-      at: c.at,
-      d: 0,
-      m: 0,
-      q: c.q,
-      nm: c.nm,
-      main: null,
-      elev: 0,
-    });
-    if (c.kind !== 'draft')
-      s.main = c.kind + ':' + ((c.at[0] / WS_MAIN_GRID) | 0) + ',' + ((c.at[1] / WS_MAIN_GRID) | 0);
-    w.src.push(s);
-  }
-  s.m = W.lines.reduce((a, l) => a + wmpLen(l), 0);
-  if (c.kind === 'draft') s.q = c.q;
-  w.chains.length = 1;
-  w.sel = ch.src = s.id;
-  ch.n = Math.max(1, c.ids.length);
-  ch.relayN = ch.n - 1;
-  Object.assign(ch, { ids: c.ids, seg: c.seg, hose: c.hose });
-  Object.assign(w, { auto: false, burst: 0, clog: 0, open: 0, swN: (w.swN || 0) + 1 });
-  inc.hooked = 0;
-  inc.hook = 0;
-  const far = c.ids.map((id) => {
-    const u = findUnit(id),
-      p = W.cars[id];
-    return u && p ? (Math.abs(p[0] - u.x) + Math.abs(p[1] - u.y)) / CODE[u.code].s : 0;
-  });
-  const hoses = W.lines.reduce((a, l) => a + wspHoses(wmpLen(l)), 0);
-  Object.assign(W, {
-    on: 1,
-    by: 'player',
-    n: W.n + 1,
-    t0: S.t,
-    T: HOOKT * 0.6 + Math.max(0, ...far) + hoses * 0.25 + (c.kind === 'draft' ? HOOKT : 0),
-    smk: 0,
-  });
-  wmpLive(W);
-  if (inc.tac) tacHydPlace(inc, inc.tac);
-  for (const u of onScene(inc)) if (u.foot && !wmpShut(inc, u)) u.foot = 0;
-  radio(inc, '水源組', '照指揮官的配置拉線：' + wspSrcName(s) + '到火場 ' + s.m + ' m，' + ch.n + ' 台車加壓。');
-  return '';
-}
 /** 水源組長或現場指揮自動接遠水時，車停在哪、水帶怎麼走。只求接通，不替後面的車留路 @param {Incident} inc */
 function wmpAuto(inc) {
   const w = wspOf(inc),
@@ -329,34 +228,55 @@ function wmpAuto(inc) {
     ).sup,
     L = path.length - 1;
   if (L < 2 || us.length < 2) return;
-  const W = wmpOf(inc),
-    off = wmpAutoOff(path);
-  Object.assign(W, { on: 1, by: 'auto', cars: {}, lines: [], ramps: [], ports: [], n: W.n + 1, t0: S.t, T: HOOKT });
-  const idx = us.map((_, i) => Math.min(L - 1, Math.round((i * L) / us.length)));
-  us.forEach((u, i) => {
-    const p = path[idx[i]],
-      o = off[idx[i]];
-    W.cars[u.id] = [p[0] - o[0] * 0.55, p[1] - o[1] * 0.55];
-    const from = idx[i],
-      to = i + 1 < us.length ? idx[i + 1] : L;
-    W.lines.push({
-      from: { t: 'car', id: u.id },
-      to: i + 1 < us.length ? { t: 'car', id: us[i + 1].id } : { t: 'fire' },
-      cells: path.slice(from, to + 1),
-      off: off.slice(from, to + 1),
-      hose: ch.hose === 'ldh' ? 'ldh' : '65',
-    });
-  });
-  W.lines.unshift({ from: { t: 'hyd' }, to: { t: 'car', id: us[0].id }, cells: [path[0]], off: [off[0]], hose: '65' });
+  const W = wmpOf(inc);
+  Object.assign(W, { on: 1, by: 'auto', ramps: [], ports: [], n: W.n + 1, t0: S.t, T: HOOKT, mir: null, own: null });
+  Object.assign(W, wmpLay(path, us, ch.hose, 0));
   wmpLive(W);
+}
+/**
+ * 沿路排一條供水線：車平均分段，水帶靠同一側
+ * @param {number[][]} path 水源到火場 @param {Unit[]} us @param {string} hose @param {number} i 第幾條（錯開路邊，不要疊在一起）
+ * @returns {{ cars: Record<string, number[]>, lines: WaterMapLine[] }}
+ */
+function wmpLay(path, us, hose, i) {
+  const L = path.length - 1,
+    side = [1, -1, 0.5, -0.5][i % 4],
+    off = wmpAutoOff(path).map((o) => o.map((v) => v * side)),
+    idx = us.map((_, n) => Math.max(0, Math.min(L - 1, Math.round((n * L) / us.length)))),
+    /** @type {Record<string, number[]>} */
+    cars = {},
+    /** @type {WaterMapLine[]} */
+    lines = [
+      { from: { t: 'hyd' }, to: { t: 'car', id: us[0].id }, cells: [path[0]], off: [off[0]], hose: '65' },
+      ...us.map((u, n) => {
+        const last = n + 1 >= us.length,
+          to = last ? L : idx[n + 1];
+        return /** @type {WaterMapLine} */ ({
+          from: { t: 'car', id: u.id },
+          to: last ? { t: 'fire' } : { t: 'car', id: us[n + 1].id },
+          cells: path.slice(idx[n], to + 1),
+          off: off.slice(idx[n], to + 1),
+          hose: hose === 'ldh' ? 'ldh' : '65',
+        });
+      }),
+    ];
+  us.forEach((u, n) => {
+    const p = path[idx[n]],
+      o = off[idx[n]];
+    cars[u.id] = [p[0] - o[0] * 0.55, p[1] - o[1] * 0.55];
+  });
+  return { cars, lines };
 }
 /** 記下現場真正的樣子：之後在圖上改東西，要按執行才算數（護橋鋪了就有用） @param {WaterMap} W */
 function wmpLive(W) {
   W.live = JSON.parse(JSON.stringify({ cars: W.cars, lines: W.lines, port: W.ports.length }));
 }
-/** 圖上改過、還沒執行 @param {WaterMap} W */
-const wmpEdited = (W) =>
-  !!(W.on && W.live) && JSON.stringify([W.live.cars, W.live.lines]) !== JSON.stringify([W.cars, W.lines]);
+/** 圖上改過、還沒執行：自動接的線跟上次照抄的比，指揮官的配置跟現場的比 @param {WaterMap} W */
+function wmpEdited(W) {
+  const now = JSON.stringify([W.cars, W.lines]);
+  if (W.mir) return now !== W.mir;
+  return W.on && W.live ? JSON.stringify([W.live.cars, W.live.lines]) !== now : now !== '[{},[]]';
+}
 /** 沿路靠同一側走 @param {number[][]} path */
 function wmpAutoOff(path) {
   return path.map((p, i) => {
@@ -369,10 +289,24 @@ function wmpAutoOff(path) {
 }
 /** 收掉圖上的配置（改接、交回自動、收隊） @param {Incident} inc */
 function wmpOff(inc) {
-  const ch = wspOf(inc).chains[0];
+  const w = wspOf(inc),
+    ch = w.chains[0];
   delete ch.ids;
   delete ch.seg;
-  if (inc.wmp) Object.assign(inc.wmp, { on: 0, live: null, cars: {}, lines: [], ramps: [], ports: [] });
+  delete ch.port;
+  w.chains = w.chains.filter((c) => !c.ids);
+  if (inc.wmp)
+    Object.assign(inc.wmp, {
+      on: 0,
+      by: '',
+      live: null,
+      cars: {},
+      lines: [],
+      ramps: [],
+      ports: [],
+      mir: null,
+      own: null,
+    });
 }
 /** 接水要多久（模擬秒） @param {Incident} inc @param {string} kind */
 const wmpHookT = (inc, kind) =>
@@ -395,19 +329,28 @@ function wmpStep(inc, dt) {
   const w = wspOf(inc),
     W = inc.wmp;
   if (w.open > 0) w.open = Math.max(0, w.open - dt);
+  for (const c of w.chains) if (c.open > 0) c.open = Math.max(0, c.open - dt);
   if (!W || !W.on || W.by !== 'player') return;
   const sm = wmpSmoke(inc),
     hot = sm.length
-      ? (w.chains[0].ids || []).find((id) => {
-          const p = W.live.cars[id] && wmpCellOf(W.live.cars[id]);
-          return p && sm.some((c) => c[0] === p[0] && c[1] === p[1]);
-        })
+      ? w.chains
+          .flatMap((c) => c.ids || [])
+          .find((id) => {
+            const p = W.live.cars[id] && wmpCellOf(W.live.cars[id]);
+            return p && sm.some((c) => c[0] === p[0] && c[1] === p[1]);
+          })
       : 0;
   W.smk = hot ? (W.smk || 0) + dt : 0;
   if (!hot || W.smk < WMP_SMOKE_T) return;
-  const u = findUnit(hot);
-  radio(inc, u ? u.cs : '水源組', '煙太大，車待不住，先退出來！供水斷了。');
+  const u = findUnit(hot),
+    rest = wmpDrop(inc, hot);
+  radio(
+    inc,
+    u ? u.cs : '水源組',
+    '煙太大，車待不住，先退出來！' + (rest ? '這條供水線斷了，其他水源繼續送水。' : '供水斷了。'),
+  );
   tacPaceCue(inc, 'wmpSmoke', '供水車被煙逼退');
+  if (rest) return;
   wmpOff(inc);
   w.auto = true;
   inc.hooked = 0;
@@ -417,15 +360,18 @@ function wmpStep(inc, dt) {
 /**
  * 這台車從 a 格開到 b 格，會不會被這一案的水帶或中繼車擋住
  * @param {Incident} inc @param {number} uid @param {number[]} a @param {number[]} b
- * @returns {{ t: 'full'|'part'|'hose'|'car', k: string } | null}
+ * @returns {{ t: 'full'|'part'|'hose'|'car', k: string, s: number[] } | null} s：受影響的是哪幾個水源
  */
 function wmpHit(inc, uid, a, b) {
   const W = inc.wmp,
     lanes = wmpLanes(K(b[0], b[1])),
-    n = Object.entries(W.live.cars).filter(
-      ([id, p]) => +id !== uid && Math.round(p[0]) === b[0] && Math.round(p[1]) === b[1],
-    ).length;
-  if (n && n >= lanes) return { t: 'car', k: 'c' + b };
+    at = Object.entries(W.live.cars)
+      .filter(([id, p]) => +id !== uid && Math.round(p[0]) === b[0] && Math.round(p[1]) === b[1])
+      .map(([id]) => +id);
+  if (at.length && at.length >= lanes) {
+    const s = wspOf(inc).chains.filter((c) => (c.ids || []).some((id) => at.includes(id)));
+    return { t: 'car', k: 'c' + b, s: s.map((c) => c.src) };
+  }
   for (const l of W.live.lines) {
     const p = wmpPts(l);
     for (let i = 1; i < p.length; i++) {
@@ -433,7 +379,7 @@ function wmpHit(inc, uid, a, b) {
       const r = W.ramps.find((o) => (o[0] === b[0] && o[1] === b[1]) || (o[0] === a[0] && o[1] === a[1]));
       // 一組護橋護一個車道：夠不夠看的是鋪護橋那一格的車道數
       const rl = r ? wmpLanes(K(r[0], r[1])) : lanes;
-      return { t: !r || l.hose === 'ldh' ? 'hose' : r[2] >= rl ? 'full' : 'part', k: 'h' + b };
+      return { t: !r || l.hose === 'ldh' ? 'hose' : r[2] >= rl ? 'full' : 'part', k: 'h' + b, s: wmpOwner(W, l) };
     }
   }
   return null;
@@ -466,14 +412,14 @@ function wmpGate(u, t, dt) {
       key = h && inc.id + ':' + W.n + h.k;
     if (!h || (u.wmpK || []).includes(key)) continue;
     u.wmpK = [...(u.wmpK || []).slice(-6), key];
-    u.wmpG = { w: WMP_WAIT[h.t], t: h.t, inc: inc.id };
+    u.wmpG = { w: WMP_WAIT[h.t], t: h.t, inc: inc.id, s: h.s };
     if (h.t === 'hose') radio(inc, u.cs, '水帶橫在路上過不去，請讓一下。');
     if (h.t === 'car') radio(inc, u.cs, '路被中繼車擋住，進不去。');
     return true;
   }
   return false;
 }
-/** 等完了：徒步進去，或讓開之後通過（讓路時斷一下水） @param {Unit} u @param {{ t: string, inc: number }} g */
+/** 等完了：徒步進去，或讓開之後通過（讓路時斷一下水） @param {Unit} u @param {{ t: string, inc: number, s?: number[] }} g */
 function wmpPass(u, g) {
   const inc = findInc(g.inc);
   if (!inc || g.t === 'full' || g.t === 'part') return false;
@@ -486,15 +432,13 @@ function wmpPass(u, g) {
     arrive(u);
     return true;
   }
-  wspOf(inc).open = WMP_OPEN;
+  wmpCut(inc, g.s || []);
   return false;
 }
 
-/** 髒水通過的車：返隊後要放水沖洗，車況多掉一點 @param {Incident} inc */
-function wmpDirty(inc) {
-  const ch = wspOf(inc).chains[0],
-    W = inc.wmp,
-    port = !!(W && W.on && W.live.port && W.by === 'player');
+/** 髒水通過的車：返隊後要放水沖洗，車況多掉一點 @param {Incident} inc @param {WaterChain} ch */
+function wmpDirty(inc, ch) {
+  const port = !!ch.port;
   for (const id of [ch.hook, ...ch.relay, ch.atk[0], ...(ch.ids || [])]) {
     const u = id != null ? findUnit(id) : null;
     if (u && u.code !== '艇') u.dirty = port ? 1 : 2;

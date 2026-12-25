@@ -6,7 +6,7 @@ function tacCivFloor(B, f) {
   let n = 0,
     win = 0;
   for (const v of B.civs || [])
-    if (v.f === f && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed)) {
+    if (v.f === f && v.state !== 'evac' && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed)) {
       n++;
       if (v.atWin) win++;
     }
@@ -337,7 +337,13 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
           ]);
         }
         const visCivs = (B.civs || []).filter(
-          (v) => v.f === h0.f && v.c === h0.c && v.state !== 'rescued' && v.state !== 'dead' && (v.atWin || v.revealed),
+          (v) =>
+            v.f === h0.f &&
+            v.c === h0.c &&
+            v.state !== 'evac' &&
+            v.state !== 'rescued' &&
+            v.state !== 'dead' &&
+            (v.atWin || v.revealed),
         );
         if (visCivs.length)
           rows.push([

@@ -1,4 +1,4 @@
-// 遠水圖：每案從戰略地圖切出來；車、水帶、護橋的位置決定供水與後到的車進不進得來
+// 水源部署圖：每案從戰略地圖切出來；車、水帶、護橋的位置決定供水與後到的車進不進得來
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
@@ -24,7 +24,7 @@ const maps = createAppSandbox({ seed: 3 }).run(`(() => {
   return o;
 })()`);
 check(
-  '170. 遠水圖：抽 50 處，道路、水源與戰略地圖一致，沒有共用的固定版型',
+  '170. 水源部署圖：抽 50 處，道路、水源與戰略地圖一致，沒有共用的固定版型',
   maps.n === 50 && maps.box === 50 && maps.road === 50 && maps.hyd === 50 && maps.shapes >= 45,
   maps,
 );
@@ -72,7 +72,7 @@ const flow = createAppSandbox({ seed: 6 }).run(`(() => {
   return { o, v };
 })()`);
 check(
-  '171. 遠水圖：照擺的位置接水，中繼車分得平均水比較多，沒接到火場不能執行',
+  '171. 水源部署圖：照擺的位置接水，中繼車分得平均水比較多，沒接到火場不能執行',
   Object.values(flow.o).every(Boolean),
   flow,
 );
@@ -107,7 +107,7 @@ const block = createAppSandbox({ seed: 6 }).run(`(() => {
   return o;
 })()`);
 check(
-  '172. 遠水圖：水帶橫在路上要停車或鋪護橋，中繼車停滿路後到的車進不去',
+  '172. 水源部署圖：水帶橫在路上要停車或鋪護橋，中繼車停滿路後到的車進不去',
   Object.values(block).every(Boolean),
   block,
 );
