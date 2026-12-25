@@ -134,7 +134,7 @@ function callsHTML() {
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        (i.train ? '訓練' : fmt(i.left)) +
+        (i.train ? '訓練' : '剩 ' + fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +
@@ -160,7 +160,7 @@ function callsHTML() {
         r.from +
         '</span>' +
         '<span class="mono ctime" style="color:var(--fg2)">' +
-        (r.sent ? '支援中' : '<b class="pendb">⚑</b> ' + fmt(r.left)) +
+        (r.sent ? '支援中' : '<b class="pendb">⚑</b> 剩 ' + fmt(r.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         r.n +
@@ -235,7 +235,7 @@ function dutiesHTML() {
         d.n +
         '</span>' +
         '<span class="mono ctime" style="color:var(--fg2)">' +
-        (d.unit ? '執行中' : fmt(d.left)) +
+        (d.unit ? '執行中' : '剩 ' + fmt(d.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(d.addr) +
