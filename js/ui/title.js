@@ -341,7 +341,7 @@ document.addEventListener('click', (e) => {
 /** Esc 沒有別的東西要關：在戰略畫面，沒有彈窗、結案報告，也不在輸入框 @param {KeyboardEvent} e */
 const titleEscFree = (e) =>
   !S.over &&
-  !(TAC.open || helpOn || garageOn || emsTreeOn || roeOn || cmdPaletteOn) &&
+  !(TAC.open || helpOn || garageOn || emsTreeOn || roeOn || borrowOn || WMU.on || cmdPaletteOn) &&
   !!$('tacRep').hidden &&
   !/INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName);
 // 標題畫面開著時，遊戲快捷鍵（空白鍵暫停、R、?、Ctrl+K……）都不作用；Tab 與 Enter 照瀏覽器預設操作按鈕

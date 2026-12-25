@@ -141,16 +141,17 @@ function dWater(inc, d) {
           '）</span>',
       );
     }
-    const chain = rows.join('<br>');
+    const chain = rows.join('<br>'),
+      flow = inc.hooked || inflow > 0;
     h += fh('water', '水情', 1);
     h += wspCardHTML(inc, use, wspLineCap(inc));
     h +=
       '<div class="row" style="padding:2px 0;align-items:flex-start"><span class="mono" style="font-size:12px;color:var(--blu);line-height:1.7">' +
       chain +
       '</span><span class="tag" style="background:' +
-      (wo ? 'var(--grn)' : inc.hook > 0 ? 'var(--amb)' : 'var(--red)') +
+      (flow ? 'var(--grn)' : wo && !inc.hook ? 'var(--amb)' : inc.hook > 0 ? 'var(--amb)' : 'var(--red)') +
       ';white-space:nowrap">' +
-      (wo ? '已通水' : inc.hook > 0 ? '佔水中 ' + Math.ceil(inc.hook) + ' 秒' : '未通水') +
+      (flow ? '已通水' : inc.hook > 0 ? '佔水中 ' + Math.ceil(inc.hook) + ' 秒' : wo ? '用車載水' : '未通水') +
       '</span></div>';
     h +=
       '<div class="sub">' +
@@ -179,7 +180,7 @@ function dWater(inc, d) {
       (wspIsHyd(inc)
         ? (hydShare(inc) < 1 ? '（共用分流）' : '') +
           (ws.m > 100
-            ? '（管線 ' + ws.m + ' m，最多送 ' + wspLpm(wspChainCap(ws.m, wspPumpsInChain(inc), ws.elev)) + ' L/min）'
+            ? '（管線 ' + ws.m + ' m，最多送 ' + wspLpm(wspCap(inc, ws, wspPumpsInChain(inc))) + ' L/min）'
             : '')
         : '') +
       (inc.hooked ? '' : '　※尚未佔水，目前使用車載水');

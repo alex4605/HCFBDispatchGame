@@ -362,8 +362,9 @@ function stepUnit(u, dt) {
     const t = u.path[0],
       tk = K(t[0], t[1]),
       tc = t[2] ? 4 : kcls(tk, modeOf(u.code)) || (HWL[tk] ? 4 : 2);
+    if (wmpGate(u, t, dt)) return;
     const sdMul = sdayUnitSlow(u, tk);
-    const trfMul = trafficUnitSlow(u, tk) * cxRoadSlow(tk) * tacRdApproachM(u);
+    const trfMul = trafficUnitSlow(u, tk) * cxRoadSlow(tk) * tacRdApproachM(u) * tacRdLeaveM(u);
     const sigMul = trafficStepSignal(u, tk, dt);
     if (sigMul > 0 && econStepCrash(u, dt)) return;
     if (u.jam === 2) trafficTryReroute(u);
@@ -456,7 +457,7 @@ function unitBackIn(u) {
     u.oosAfter = 0;
     return true;
   }
-  return unitGoreOos(u);
+  return wmpFlush(u) || unitGoreOos(u);
 }
 // 公務勤務：逾時未派遣扣評鑑
 function stepDuties(dt) {

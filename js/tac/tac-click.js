@@ -67,7 +67,12 @@ const TAC_VIEW_CLICK = {
     return CLICK_SOFT;
   },
   tspd(v) {
-    TAC.spd = +v;
+    tacPaceSet(+v);
+  },
+  tpace() {
+    tacPaceToggle();
+    tTopH = '';
+    return CLICK_SOFT;
   },
   troad() {
     TAC.road = !TAC.road;
@@ -154,6 +159,9 @@ const TAC_OPS_CLICK = {
   },
   tsys(v, inc, B) {
     tacSysTog(inc, B, v);
+  },
+  tborrow(v, inc) {
+    borrowOpen(inc);
   },
   treq(v, inc, B) {
     tacReinf(inc, B, v);
@@ -317,6 +325,14 @@ document.addEventListener('keydown', (e) => {
   }
   if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
+    if (WMU.on) {
+      wmClose();
+      return;
+    }
+    if (borrowOn) {
+      borrowClose();
+      return;
+    }
     if (roeOn) {
       roeClose();
       return;

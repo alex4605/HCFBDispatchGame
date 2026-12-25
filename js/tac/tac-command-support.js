@@ -45,8 +45,10 @@ function tacStruct(inc, B, dt) {
     }
   };
   warn('sw1', 0.5, '結構出現裂縫、樓板下陷，請各組注意撤退路線。');
+  if (B.sw2) B.sw2T = (B.sw2T || 0) + tacWall(dt);
   warn('sw2', 0.8, '結構嚴重受損，有坍塌危險！建議起火樓層以上全員撤出，改採外部防禦。');
-  if (B.dmg >= 1 && !B.cz) {
+  // 從警告到坍塌至少留給玩家幾秒，不論開幾倍速
+  if (B.dmg >= 1 && B.sw2T >= TAC_LEAD && !B.cz) {
     B.cz = new Set();
     // 燒得最嚴重的樓層坍塌（該層至少兩間房燃料燒掉六成以上）
     // 坍塌：燒得最嚴重的一到兩層（該層至少兩間房燃料燒掉六成以上）
@@ -275,8 +277,9 @@ function tacReinf(inc, B, k) {
   if (!r) return;
   const wantA = k === 'amb' && B.pts.some((p) => p.sev === 'red');
   const u = nearest(inc, r[2], wantA) || nearest(inc, r[2], false);
+  // 沒有待命的：打開調車清單，從別的案件、休假人員、義消或鄰縣挑
   if (!u) {
-    msg = '目前無可用或可進場的' + r[1];
+    borrowOpen(inc, k);
     return;
   }
   const canAls = tpFree(u.si) > 0 || civHasPhoenix(u.si);
@@ -479,7 +482,7 @@ function tacReport(inc, B) {
   if (!fired && !B.hoax) na.push('time');
   if (!B.vtot && !B.lost) na.push('resc');
   if (!fired && sc.loss >= 100) na.push('loss');
-  const { avg, grade, cap } = tacGrade(sc, na, B.lost || 0, B.lodd || 0);
+  const { avg, grade, cap } = tacGrade(sc, na, B.lost || 0, B.lodd || 0, (B.vtot || 0) + (B.lost || 0));
   if (v.noRit) notes.push('有小組入室時尚未編成 RIT');
   if (v.noAcc) notes.push('入室時尚未設置人員管制板，無法掌握氣量');
   if (B.bdN) notes.push('發生爆燃 ' + B.bdN + ' 次：悶燒缺氧的空間應採門控進入、先射水降溫再開口');

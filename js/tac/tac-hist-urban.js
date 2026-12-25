@@ -147,40 +147,6 @@ function _thVehUnit(actor, code) {
   return u || { id: actor.uid || 0, code: actor.code || code, cs: actor.cs || '' };
 }
 
-// 將畫布座標轉為 8x8 交通空間沙盤格位
-function tacHistGridAt(inc, x, y) {
-  const G = inc && inc.hist && inc.hist._gridGeo;
-  if (!G) return null;
-  if (x < G.x || y < G.y || x > G.x + G.w || y > G.y + G.h) return null;
-  const maxC = (typeof TAC_HIST_COLS === 'number' ? TAC_HIST_COLS : 8) - 1;
-  const maxR = (typeof TAC_HIST_ROWS === 'number' ? TAC_HIST_ROWS : 8) - 1;
-  const gx = Math.max(0, Math.min(maxC, Math.floor((x - G.x) / G.cw)));
-  const gy = Math.max(0, Math.min(maxR, Math.floor((y - G.y) / G.ch)));
-  return { gx, gy };
-}
-
-// 計算路徑點（支援在窄馬路上依方向微偏車道）
-function tacHistPathPoint(G, path, pVal) {
-  if (!path || !path.length) return { x: G.x, y: G.y, ang: 0 };
-  if (path.length === 1) {
-    return { x: G.x + (path[0][0] + 0.5) * G.cw, y: G.y + (path[0][1] + 0.5) * G.ch, ang: 0 };
-  }
-  const segF = Math.min(path.length - 1.0001, Math.max(0, pVal * (path.length - 1)));
-  const idx = Math.floor(segF);
-  const frac = segF - idx;
-  const p0 = path[idx],
-    p1 = path[idx + 1];
-  const x0 = G.x + (p0[0] + 0.5) * G.cw;
-  const y0 = G.y + (p0[1] + 0.5) * G.ch;
-  const x1 = G.x + (p1[0] + 0.5) * G.cw;
-  const y1 = G.y + (p1[1] + 0.5) * G.ch;
-  return {
-    x: x0 + (x1 - x0) * frac,
-    y: y0 + (y1 - y0) * frac,
-    ang: Math.atan2(y1 - y0, x1 - x0),
-  };
-}
-
 // 繪製俯視多層次行道樹（含地面落影、樹冠層次與亮點）
 function tacHistDrawTree2D(g, x, y, r, seed) {
   const rad = Math.max(2.5, r);

@@ -20,12 +20,12 @@ function tacInCarryOut(q, amb, mask) {
 }
 
 /** 這一格每次推進多少搜索進度：車種、瓦礫、房型、濃煙、人數 */
-function tacInSearchRate(B, q, cl, dt, cmd) {
+function tacInSearchRate(inc, B, q, cl, dt, cmd) {
   const rW = q.ty === 'resc' ? hqGearStats().rescue.workMult : 1;
   return (
     (dt /
       (q.ty === 'resc' ? 5 : 8) /
-      (cl.rub ? (q.usar ? 1.2 : q.ty === 'resc' ? 2.5 : 4) * (cl.shore ? 0.7 : 1) : 1) /
+      (cl.rub ? (q.usar ? 1.2 : q.ty === 'resc' ? 2.5 : 4) * ((cl.shore ? 0.7 : 1) / hvyRate(inc)) : 1) /
       (q.usar ? 1.3 : 1) /
       (TAC_RK[tacK(B, q.f, q.c)] || { sr: 1 }).sr /
       (1 + cl.s * (tacTIC(q) ? 0.6 : 1.5)) /
@@ -33,6 +33,7 @@ function tacInSearchRate(B, q, cl, dt, cmd) {
     (q.n / 3) *
     cmd *
     (q.vcfg ? q.vcfg.srchMult : 1) *
+    tacHistQuietM(inc) *
     rW
   );
 }
@@ -207,7 +208,7 @@ function tacInSearchNext(inc, B, q, k) {
 
 /** 初期搜索（search）與次級搜索（search2） */
 function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
-  const rate = tacInSearchRate(B, q, cl, dt, cmd);
+  const rate = tacInSearchRate(inc, B, q, cl, dt, cmd);
   if (!cl.vic && rng() < dt * 0.15)
     tacSay(q, !tacTIC(q) && cl.s > 0.7 ? 'smoke' : k === 'search2' ? 'search2' : 'search', B);
   if (k === 'search' && cl.srch < 1) {

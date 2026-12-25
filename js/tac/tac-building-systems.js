@@ -318,8 +318,8 @@ function tacTrafStep(inc, B, dt) {
   const blk = B.sq.some((q) => (q.ty === 'pump' || q.ty === 'ladder') && q.tside === T.up && !q.tmv);
   T.blk = blk;
   T.ok = inc.pol === POL_ST.here ? 1 : 0;
-  if (blk || T.ok) return;
-  const ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c].lane && !B.L.N[q.c].shd);
+  const ex = blk || T.ok ? [] : B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c].lane && !B.L.N[q.c].shd);
+  if (T.nm) tacRoadHit(inc, B, tacNearMissStep(inc, B, 1, ex));
   if (ex.length && !T.w) {
     T.w = 1;
     radio(
@@ -330,12 +330,7 @@ function tacTrafStep(inc, B, dt) {
   }
   for (const q of ex)
     if (rng() < 0.004) {
-      const hm = tacHelmetDmgMult(q);
-      q.hp -= 0.45 * hm;
-      radio(inc, '安全官', '後方來車衝入作業區，撞及 ' + q.cs + (hm < 1 ? '（頭盔緩衝頭部衝擊）' : '') + '！');
-      tacEvt(inc, B, 'danger', '後方來車撞入（' + q.cs + '）', 1);
-      B.viol.traf = 1;
-      if (q.hp < 0.3) tacDown(inc, B, q, '遭後方來車撞擊');
+      tacNearMiss(inc, B, q.u);
       break;
     }
 }

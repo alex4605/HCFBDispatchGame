@@ -342,7 +342,12 @@ const histPhase53 = (() => {
     msg = ''; // 清掉「已啟動模擬」的提示
     o.plain = !inc.hist && !tacHistOpenOverview(inc) && !inc.hist && tacSecTabsHTML(inc) === '' && !/歷史性/.test(tacTopHTML(inc) + tacSideHTML(inc));
     if (inc.tacS) tacSecFind(inc);
-    else inc.lookT = HIST_LOOK_T; // 只有一處現場：看得出規模就能宣告
+    else {
+      inc.lookT = HIST_LOOK_T;
+      // 看得出規模還不夠：待救人數沒到宣告門檻就不給宣告（這顆種子的氣爆只有 4 人）
+      o.small = !tacSideHTML(inc).includes('data-thlv');
+      inc.tac.vtot = HIST_MIN_VIC + 2;
+    }
     o.offer = tacSideHTML(inc).includes('data-thlv') && !tacSecTabsHTML(inc).includes('data-thov');
     o.decl = tacHistDeclare(inc, true) && tacSecTabsHTML(inc).includes('data-thov');
     const H = inc.hist;
@@ -377,7 +382,7 @@ const histPhase53 = (() => {
     o.autoDone = !!tacHistSpaceOf(inc, 'treat') && want.length === 0 && !!tacHistLiveOf(inc, 'treat');
     const bot = tacHistBotHTML(inc);
     o.mobDock = bot.includes('th-mdock') && bot.includes('data-tmpane="side"') && bot.includes('th-mnext');
-    o.ok = !o.err && o.mobDock && o.plain && o.offer && o.unknown >= 6 && o.pend && o.surveyed && o.building &&
+    o.ok = !o.err && o.mobDock && o.plain && o.small !== false && o.offer && o.unknown >= 6 && o.pend && o.surveyed && o.building &&
       o.live && o.conc && o.refused && o.decl && o.keep && o.autoDone;
     return o;
   })()`);

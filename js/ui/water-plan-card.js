@@ -18,7 +18,7 @@ function wspCardHTML(inc, use, cap, tac) {
   const w = wspOf(inc),
     s = wspSrc(inc),
     ch = w.chains[0];
-  if (s.kind === 'fill' || s.kind === 'shuttle') return '';
+  if (s.kind === 'fill' || s.kind === 'shuttle') return s.kind === 'shuttle' ? wmBtnHTML(inc) : '';
   const pumps = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code].cap && u.code !== '61'),
     roles = wspRoles(inc, pumps),
     P = wspPumpsInChain(inc) || 1,
@@ -142,7 +142,7 @@ function wspCardHTML(inc, use, cap, tac) {
     ' L/min' +
     (sh < 1 ? ' × 分流 ' + Math.round(sh * 100) + '%' : '') +
     '・管線上限 ' +
-    wspLpm(wspChainCap(s.m, P, s.elev, ch.hose)) +
+    wspLpm(wspCap(inc, s, P, ch.hose)) +
     ' L/min</div>' +
     '<div class="sub">' +
     (ch.hose === 'ldh' ? '大口徑供水帶單線 ' : '65 mm 雙線各 ') +
@@ -201,6 +201,7 @@ function wspCardHTML(inc, use, cap, tac) {
   btn.push('<button ' + da + '="w">' + (w.wye ? '改回 65 mm 直攻' : '大轉小（用水 ×1.2）') + '</button>');
   if (!w.wat && w.src.some((x) => /^hyd/.test(x.kind))) btn.push('<button ' + da + '="u">請求自來水公司加壓</button>');
   if (!w.auto) btn.push('<button ' + da + '="a">交回自動</button>');
+  btn.unshift(wmBtnHTML(inc));
   if (btn.length) det += '<div class="wbt">' + btn.join('') + '</div>';
   det += tech;
   // 摘要列：狀態燈＋一句話＋進水／用水量條（一眼看出夠不夠）

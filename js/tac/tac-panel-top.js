@@ -68,18 +68,7 @@ function tacTopHTML(inc) {
     ' · 待命 ' +
     idle +
     ' 車</div>' +
-    '<span class="tspd" title="戰術畫面中 1 秒相當於現實幾秒（場內動作以約 1:10 模擬，倍率 0.3 即 1:3）">時間 1:' +
-    TAC_SPDS.map(
-      (v) =>
-        '<button data-tspd="' +
-        v +
-        '"' +
-        (Math.abs(TAC.spd - v) < 0.001 ? ' class="on"' : '') +
-        '>' +
-        Math.round(v * 10) +
-        '</button>',
-    ).join('') +
-    '</span>' +
+    tacPaceHTML() +
     (B ? tacTicBtn(B) : '') +
     '<button data-tsnd="1"' +
     (SIREN.on && SFX.on ? ' class="on"' : '') +

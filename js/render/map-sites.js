@@ -192,23 +192,32 @@ function stationArt(s, us, c) {
     ctx.fillText('局本部', bx + c / 2, by + c / 2);
   }
 }
+/** 這一區變薄了沒：0 正常、1 沒有能打火的車、2 一台都不剩 @param {Unit[]} us @param {number} idle */
+function stnThin(us, idle) {
+  if (!idle) return us.length ? 2 : 0;
+  const pump = us.filter((u) => CODE[u.code].cap);
+  return pump.length && !pump.some((u) => u.st === 'idle') ? 1 : 0;
+}
 function stationSite(s, i, c) {
   const us = S.ix ? S.ix.bySt[i].filter((u) => !u.ma && !u.trainee) : [],
     cx = (s.p[0] + 0.5) * c,
     y0 = s.p[1] * c;
   lodArt(c, () => stationArt(s, us, c));
   ctx.fillStyle = 'rgba(10,10,9,.75)';
+  const idle = us.filter((u) => u.st === 'idle').length,
+    thin = stnThin(us, idle);
   const lb =
     (ST_FULL[s.n] || s.n + '分隊') +
     ' · 待命 ' +
-    us.filter((u) => u.st === 'idle').length +
+    idle +
+    (thin === 2 ? ' · 空' : '') +
     (rbState(i) === 'on' ? ' · 重建中' : '');
   const k = mapTagK(c);
   ctx.font = '600 ' + 11 * k + 'px ' + FONT;
   const tw = ctx.measureText(lb).width + 10 * k;
   rr(cx - tw / 2, y0 - 2 - 15 * k, tw, 15 * k, 3);
   ctx.fill();
-  ctx.fillStyle = '#f0c8b8';
+  ctx.fillStyle = ['#f0c8b8', '#ffc658', '#ff7a6a'][thin];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(lb, cx, y0 - 2 - 7.5 * k);

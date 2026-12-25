@@ -410,6 +410,10 @@ function tacPsychPickGuide(B, code) {
     }
     return;
   }
+  if (kind === 'mate') {
+    tacPsychMatePick(B, id);
+    return;
+  }
   if (kind === 'hold') {
     tacPsychPickHold(B, id);
     return;

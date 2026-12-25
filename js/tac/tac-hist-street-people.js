@@ -3,8 +3,7 @@
 'use strict';
 // 繪製路口交警／義交指揮交通 2D 俯視（反光背心＋頭盔＋揮舞發光指揮棒＋三角錐＋巡邏微光）
 function tacHistDrawTrafficPost(g, G, gx, gy, kind, T) {
-  const cx = G.x + (gx + 0.5) * G.cw;
-  const cy = G.y + (gy + 0.5) * G.ch;
+  const [cx, cy] = tacHistCtr(G, gx, gy);
   const isPol = kind === 'traffic';
   const wave = Math.sin((T || 0) * 6.5 + gx * 1.7 + gy * 2.3);
 
@@ -102,16 +101,14 @@ function tacHistDrawStreetVolunteers(g, G, inc, HS, T) {
     { k: 'rehab', stn: 'rehab', col: '#38bdf8', box: '#38bdf8', n: V.asg.rehab || 0 },
     { k: 'family', stn: 'family', col: '#f472b6', box: '#fbcfe8', n: V.asg.family || 0 },
   ];
-  const sx0 = G.x + (stgSp.gx + 0.5) * G.cw;
-  const sy0 = G.y + (stgSp.gy + 0.5) * G.ch;
+  const [sx0, sy0] = tacHistCtr(G, stgSp.gx, stgSp.gy);
 
   for (let ri = 0; ri < routes.length; ri++) {
     const rt = routes[ri];
     if (rt.n <= 0) continue;
     const dst = tacHistSpaceOf(inc, rt.stn);
     if (!dst || dst.id === stgSp.id) continue;
-    const tx0 = G.x + (dst.gx + 0.5) * G.cw;
-    const ty0 = G.y + (dst.gy + 0.5) * G.ch;
+    const [tx0, ty0] = tacHistCtr(G, dst.gx, dst.gy);
     const count = Math.min(2, rt.n);
     for (let ci = 0; ci < count; ci++) {
       const cyc = (T * 0.12 + ri * 0.31 + ci * 0.5) % 2;

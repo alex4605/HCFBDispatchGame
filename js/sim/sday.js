@@ -208,16 +208,8 @@ function sdayVolSend(inc, cur) {
       }
     }
   if (!a) return;
-  let si = 0,
-    bd = INF;
-  for (let i = 0; i < S.nst; i++) {
-    const d = Math.abs(SPOT[i].p[0] - inc.x) + Math.abs(SPOT[i].p[1] - inc.y);
-    if (d < bd) {
-      bd = d;
-      si = i;
-    }
-  }
-  const civ = rng() < 0.55,
+  const { si } = volNear(inc),
+    civ = rng() < 0.55,
     g = 2 + Math.floor(rng() * 3);
   cur.vn = (cur.vn || 0) + 1;
   const u = addU(si, '警');

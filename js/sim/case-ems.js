@@ -1,14 +1,19 @@
 // 救護案件：生命徵象、OHCA 狀態、檢傷分級與主訴
 'use strict';
-function vsOf(m, round2, improved) {
+/** 主訴的起始生命徵象（之後的變化由 patient-model.js 推算） @param {any} m */
+function vsOf(m) {
   const j = (x, d) => Math.max(0, Math.round(x + (rng() * 2 - 1) * d));
   if (m.lv === 2 || m.dead) return { bt: m.dead ? '—' : m.bt, hr: 0, bp: '0/0', sp: 0, av: 'U' };
-  const k = round2 ? (improved ? 1 : -1) : 0;
-  const hr = j(m.hr - k * 6, 3),
-    sp = Math.min(100, j(m.sp + k * 3, 1));
-  const sys = Math.round(parseInt(m.bp) + k * 4 + (rng() * 8 - 4));
-  const dia = Math.round(parseInt(m.bp.split('/')[1]) + k * 2);
-  return { bt: (m.bt + (rng() * 0.2 - 0.1)).toFixed(1), hr, bp: sys + '/' + dia, sp, av: m.av };
+  const hr = j(m.hr, 3),
+    sp = Math.min(100, j(m.sp, 1)),
+    [sys, dia] = m.bp.split('/').map(Number);
+  return {
+    hr,
+    sp,
+    bp: Math.round(sys + (rng() * 8 - 4)) + '/' + dia,
+    bt: (m.bt + (rng() * 0.2 - 0.1)).toFixed(1),
+    av: m.av,
+  };
 }
 // OHCA 恢復自發性循環（ROSC）後之真實回傳生命徵象（含 ETCO₂ 上升）
 function vsRosc(m) {

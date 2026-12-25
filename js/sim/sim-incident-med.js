@@ -88,7 +88,7 @@ function medReports(inc, nm, first) {
     // 只有危急個案以無線電報生命徵象；其餘由救護員自行掌握（開通 5G 救護車後指揮中心可即時看到）
     const vsCall = !emsQuiet && !!(crit || inc.pm.ohca || inc.pm.als || M.lv >= 1);
     if (nm === '初步評估' && !inc.pm.vs1) {
-      inc.pm.vs1 = vsOf(M, 0, 0);
+      inc.pm.vs1 = ptmMeasure(inc, vsOf(M));
       if (vsCall) {
         inc.pm.vsR = inc.pm.vs1;
         radio(
@@ -121,14 +121,7 @@ function medReports(inc, nm, first) {
       );
     }
     if (nm === '車內照護') {
-      inc.pm.vs2 =
-        inc.pm.ohcaRosc && inc.pm.roscVs
-          ? inc.pm.roscVs
-          : vsOf(
-              M,
-              1,
-              onScene(inc).some((u) => isAmb(u) && u.tp),
-            );
+      inc.pm.vs2 = inc.pm.ohcaRosc && inc.pm.roscVs ? inc.pm.roscVs : ptmMeasure(inc, vsOf(M));
       if (vsCall) {
         inc.pm.vsR = inc.pm.vs2;
         radio(

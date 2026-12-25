@@ -22,10 +22,9 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   const hdrH = narrow ? 30 : 40;
 
   // 2) 計算 8x8 雙環交通街廓總覽區、無線電 Chatter 條與底部精簡 Dock（先定幾何再繪外圍城市底景）
-  const nCols = typeof TAC_HIST_COLS === 'number' ? TAC_HIST_COLS : 8;
-  const nRows = typeof TAC_HIST_ROWS === 'number' ? TAC_HIST_ROWS : 8;
   const radioH = 22;
   const dockH = narrow ? 0 : Math.max(70, Math.min(84, H * 0.145));
+  tcv.dataset.tray = String(narrow ? 0 : dockH + radioH + 6);
   const mapTop = hdrH + 8;
   const botAreaY = H - radioH - dockH - (narrow ? 4 : 8);
   const availH = Math.max(narrow ? 120 : 210, botAreaY - mapTop - 6);
@@ -35,11 +34,9 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   const mapH = availH;
   const mapX = (W - mapW) / 2;
   const mapY = mapTop;
-  const cw = mapW / nCols;
-  const ch = mapH / nRows;
-  const G = { x: mapX, y: mapY, w: mapW, h: mapH, cw, ch };
-  // 比例尺：街區道路柏油面（與 tacHistDrawStreetCell 同式）視為 12 m 寬（雙向各一車道＋路邊停車帶）
-  TAC_HIST_PPM = (Math.max(15, Math.min(cw * 0.5, ch * 0.56)) + Math.max(15, Math.min(ch * 0.52, cw * 0.54))) / 2 / 12;
+  const G = tacHistGeo(mapX, mapY, mapW, mapH);
+  // 比例尺：街區道路柏油面視為 12 m 寬（雙向各一車道＋路邊停車帶）
+  TAC_HIST_PPM = G.rd / 12;
   HS._gridGeo = G;
 
   // 2.5) 繪製外部都會無關建築（民宅公寓群）與無縫延伸之聯外道路
@@ -83,8 +80,8 @@ function tacHistDrawOverview(g, W, H, inc, T) {
           ? '🏥 繪製【第二醫療站②後送道】：由第二醫療站相鄰道路連至醫院方向出口'
           : '🏥 繪製【主醫療站①後送道】：由主醫療站相鄰道路連至醫院方向出口'
     : M.selStn
-      ? '📍 已選站點「' + (tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請點選綠色可設周邊空間放置'
-      : '拖放站點至周邊空間 · 直接點擊地圖路口可派駐交警／義交 · 雙封路案可設雙醫療站與雙後送道';
+      ? '📍 已選站點「' + (tacHistStnMeta(M.selStn)?.n || M.selStn) + '」：請放到亮綠色的場地'
+      : '從下方工具盤拿站點放到地圖上 · 直接點擊地圖路口可派駐交警／義交 · 雙封路案可設雙醫療站與雙後送道';
   if (!narrow) {
     g.fillStyle = R.mode ? '#7dd3fc' : M.selStn ? '#fde68a' : '#94a3b8';
     g.font = '10.5px ' + FONT;
@@ -154,23 +151,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
     med2Adj: new Set(tacHistAdjRoads(med2Sp, inc).map((p) => p[0] + ',' + p[1])),
     stgAdj: new Set(tacHistAdjRoads(stgSp, inc).map((p) => p[0] + ',' + p[1])),
   };
-  const hospByKey = {};
-  for (const he of M.hospExits) hospByKey[he.gx + ',' + he.gy] = he;
-  const occSet = new Set();
-  for (const sp of M.spaces) occSet.add(sp.gx + ',' + sp.gy);
-  for (const c of M.core) {
-    for (let dy = 0; dy < c.h; dy++) for (let dx = 0; dx < c.w; dx++) occSet.add(c.gx + dx + ',' + (c.gy + dy));
-  }
-
-  for (let gy = 0; gy < nRows; gy++) {
-    for (let gx = 0; gx < nCols; gx++) {
-      if (tacHistIsRoadBase(gx, gy)) {
-        tacHistDrawStreetCell(g, G, gx, gy, inc, R, dockSets, hospByKey, T);
-      } else if (!occSet.has(gx + ',' + gy)) {
-        tacHistDrawCornerShops(g, mapX + gx * cw, mapY + gy * ch, cw, ch, gx, gy);
-      }
-    }
-  }
+  tacHistDrawOvStreets(g, G, inc, R, dockSets, T);
 
   // 6) 繪製四層分流動線：消救進場道（琥珀）、救護進場／接駁（天藍）、主後送①（翠綠）、副後送②（青綠）
   tacHistDrawRouteLine(g, G, R.fireIn, '#f59e0b', 'rgba(245,158,11,.22)', -4.2, T);
@@ -181,8 +162,8 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   // 交錯路口狀態標示（未交管紅牌 vs 已派交警／義交綠牌）
   if (R.metrics && R.metrics.mitigatedOverlaps && R.metrics.mitigatedOverlaps.length) {
     for (const [ox, oy] of R.metrics.mitigatedOverlaps) {
-      const mx = mapX + (ox + 0.5) * cw;
-      const my = mapY + (oy + 0.5) * ch - 11;
+      const [mx, my0] = tacHistCtr(G, ox, oy),
+        my = my0 - 11;
       g.save();
       g.fillStyle = 'rgba(6,95,70,.9)';
       scRR(g, mx - 20, my - 6.5, 40, 13, 3);
@@ -197,8 +178,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   }
   if (R.metrics && R.metrics.overlaps && R.metrics.overlaps.length) {
     for (const [ox, oy] of R.metrics.overlaps) {
-      const mx = mapX + (ox + 0.5) * cw;
-      const my = mapY + (oy + 0.5) * ch;
+      const [mx, my] = tacHistCtr(G, ox, oy);
       g.save();
       g.fillStyle = 'rgba(220,38,38,.92)';
       scRR(g, mx - 22, my - 8, 44, 16, 4);
@@ -265,7 +245,7 @@ function tacHistDrawOverview(g, W, H, inc, T) {
   g.restore();
 
   // 11) 底部精簡 Dock：集結區車輛與志工（手機改用 HTML 觸控 Dock）
-  if (!narrow) tacHistDrawDock(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, R, T);
+  if (!narrow) tacHistDrawTray(g, inc, HS, W, pad, radioY + radioH + 6, dockH, staged, T);
 
   // 12) 若正在手拉站點，於游標位置繪製半透明拖曳浮標
   tacHistDrawDragGhost(g, HS);

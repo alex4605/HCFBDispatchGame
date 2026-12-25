@@ -219,7 +219,8 @@ function crewDown(u) {
   u.volEms = 0;
   u.sub = 0;
 }
-function send(inc, u, mode) {
+/** 派一台車；aboard：人已在車上（例行外出、從別處抽調），不必再檢查分隊人力 @param {Incident} inc @param {Unit} u @param {string|null} [mode] @param {boolean} [aboard] */
+function send(inc, u, mode, aboard) {
   if (u.lim === 'port' && !isPortInc(inc)) {
     msg = u.cs + ' 為港務消防隊，只受理港區勤務';
     return false;
@@ -242,7 +243,8 @@ function send(inc, u, mode) {
   // 例行外出中改派：人已在車上，不必再檢查分隊人力，出發也快
   const rtDiv = u.st !== 'idle' && !!stnRtOf(u);
   // 人力：清醒人員立即出動；不足時喚醒勤中休息人員（停休命令期間另有返隊人員補位），再不足則無法出勤
-  const hc = !rtDiv ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
+  const onBoard = rtDiv || !!aboard;
+  const hc = !onBoard ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
   if (!hc.ok) {
     msg = (SPOT[u.si] ? SPOT[u.si].n + '分隊' : u.cs) + '人力不足，' + u.cs + ' 無法出勤（當班人員皆已出勤）';
     return false;
@@ -267,10 +269,8 @@ function send(inc, u, mode) {
     u.code === '搜'
       ? Math.round((26 + rng() * 18) * (u.vstats ? u.vstats.k9Turn || 1 : 1) * certNapTurn(u))
       : turnoutS();
-  if (rtDiv) {
-    u.turn = 1 + rng();
-    radio(inc, u.cs, '中斷例行外出，由現地直接前往。');
-  }
+  if (onBoard) u.turn = 1 + rng();
+  if (rtDiv) radio(inc, u.cs, '中斷例行外出，由現地直接前往。');
   u.inc = inc.id;
   u.duty = null;
   u.jam = 0;

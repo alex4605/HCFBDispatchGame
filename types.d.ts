@@ -53,6 +53,15 @@ interface VehicleStats {
 
 /** 單一消防／救護／特種車輛（S.units 元素） */
 interface Unit {
+  /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
+  foot?: number;
+  /** 正停在遠水圖的水帶或中繼車前、已經通過的地方 */
+  wmpG?: { w: number; t: string; inc: number } | null;
+  wmpK?: string[];
+  /** 吸過河水或魚塭水：1 只有水箱、2 幫浦也吸過 */
+  dirty?: number;
+  /** 已在哪一案分梯報到 */
+  wvB?: number;
   /** 到場時刻（S.t） */
   at?: number;
   /** 醫院拒收後改送的醫院索引 */
@@ -172,6 +181,14 @@ interface UnitIndex {
   idle: number[];
 }
 
+/** 跟一個鄰縣的人情帳：owe 我們欠的車種與台數、cr 對方欠我們的台數、day 開始欠的那天、no 婉拒次數 */
+interface MutualLedger {
+  owe: Record<string, number>;
+  cr: number;
+  day: number;
+  no: number;
+}
+
 /** 公務勤務（S.duties 元素） */
 interface Duty {
   id: number;
@@ -241,6 +258,21 @@ interface MedCase {
   crew?: number;
 }
 
+/** 會變化的病人（patient-model.js）：c 病因、k 惡化快慢、s0／s 起始與目前的身體狀態、e 病因轉變的累積、h 給錯處置的加速倍率、got 已算過的錯誤處置、z 見底多久 */
+interface PatientState {
+  c: string[];
+  k: number;
+  s0: Record<string, number>;
+  s: Record<string, number>;
+  t: number;
+  e: number;
+  h: number;
+  got: string[];
+  cc?: number;
+  rx?: string[];
+  rxT?: number;
+  z?: number;
+}
 interface IncidentParams {
   lvl?: number;
   area?: number;
@@ -280,6 +312,8 @@ interface WaterSource {
   flt?: 'dry' | 'low' | 'blk';
   /** 已判定過狀況 */
   chk?: number;
+  /** 吸水試了幾次 */
+  tryN?: number;
   /** 吸水點水位已下降 */
   lowLv?: number;
   /** 已發過建議（候選 id；-1 表示沒有更好的水源） */
@@ -295,9 +329,39 @@ interface WaterChain {
   relay: number[];
   atk: number[];
   hose: '65' | 'ldh';
+  /** 指揮官在遠水圖上排的車（依序）與最長一段的公尺數 */
+  ids?: number[];
+  seg?: number;
   /** 第二條鏈：剩餘佔水秒數、已送水 */
   hk?: number;
   on?: number;
+}
+/** 遠水圖上的一條水帶：從哪裡接、到哪裡、經過哪些格、每格靠路邊的偏移 */
+interface WaterMapLine {
+  from: { t: 'hyd' | 'port' | 'car'; id?: number };
+  to: { t: 'car' | 'fire'; id?: number } | null;
+  cells: number[][];
+  off: number[][];
+  hose: '65' | 'ldh';
+}
+/** 遠水圖的配置（js/sim/water-map.js） */
+interface WaterMap {
+  on: number;
+  by: string;
+  /** 車的位置（格座標） */
+  cars: Record<string, number[]>;
+  lines: WaterMapLine[];
+  /** [x, y, 鋪了幾個車道] */
+  ramps: number[][];
+  /** [x, y, 帶來的車] */
+  ports: number[][];
+  /** 第幾次配置、執行時刻、需要幾秒、在煙裡待了多久 */
+  n: number;
+  t0: number;
+  T: number;
+  smk?: number;
+  /** 執行當下的車與水帶；圖上改動要再執行才算數 */
+  live?: { cars: Record<string, number[]>; lines: WaterMapLine[]; port: number } | null;
 }
 interface WaterPlan {
   sig: string;
@@ -311,6 +375,8 @@ interface WaterPlan {
   altOK?: number;
   /** 確定性亂數序號 */
   rk?: number;
+  /** 為了讓車通過而拆開水帶的剩餘秒數 */
+  open?: number;
   /** 供水線爆管、濾水器堵塞剩餘秒數 */
   burst?: number;
   clog?: number;
@@ -331,6 +397,11 @@ interface WaterPlan {
   p3T?: number;
 }
 interface Incident {
+  /** 遠水圖的配置 */
+  wmp?: WaterMap;
+  /** 這一案叫過的義消車、民間怪手到場時刻 */
+  volCar?: Record<string, number>;
+  hvyT?: number;
   id: number;
   /** Doctor Car 狀態，見 DOC_ST */
   dc?: number;
@@ -403,6 +474,10 @@ interface Incident {
   hooked: number;
   burst: number;
   burstT: number;
+  /** 已回報水箱快見底 */
+  lowW?: number;
+  /** 本案自動放慢的次數與原因 */
+  pace?: { n: number; k: Record<string, number> };
   /** 缺水求援的下次時間（避免反覆請求） */
   askW?: number;
   calls?: number;
@@ -513,7 +588,10 @@ interface GameState {
     civFac?: number;
     polFac?: number;
   }>;
-  maCredit: number;
+  /** 舊存檔的互助信用，讀檔後併入 maLed */
+  maCredit?: number;
+  /** 跟鄰縣的人情帳（js/sim/mutual-ledger.js） */
+  maLed?: Record<string, MutualLedger>;
   crashCd: number;
   donT: number;
   cc: CommandCenterStaff;
@@ -594,6 +672,8 @@ interface Cell {
   ps?: number;
   /** 初搜遺漏的隱藏受困者數 */
   hid: number;
+  /** 次級搜索已回報「瓦礫深處要用生命探測」 */
+  hidW?: number;
   /** 含氧量（%），常態 20.9 */
   o2: number;
   /** 餘燼／殘火 */
@@ -647,6 +727,9 @@ interface Cell {
 
 /** 戰術指揮小組（Squad，B.sq 元素） */
 interface Squad {
+  /** 救護組拆開時的另一個人；被叫回來之後多久內不再自動派 */
+  mate?: any;
+  mateNo?: number;
   /** 對應車輛 ID（S.units[].id），義消／毒化災等外部組可為字串或負數 */
   u: number | string;
   cs: string;
@@ -848,6 +931,8 @@ interface TacticalState {
   leak?: { f: number; c: number; on: number; pw?: number; np?: number } | null;
   zone?: any;
   wind?: { nm: string; [key: string]: any };
+  /** 建築物案件的屋外風向 */
+  owind?: { nm: string; [key: string]: any };
   rub?: number[];
   gasL?: { c: number; t: number };
   gas?: number;
@@ -1124,6 +1209,8 @@ interface GameState {
     pool?: number;
     pipe: Array<{ si: number; n: number; day: number }>;
     attrAcc: number; recallH: number; short: number;
+    /** 臨時停休召回：分隊 → 哪天、幾人 */
+    call?: Record<number, { day: number; n: number }>;
     q?: number; xinAcc?: number; tpOutAcc?: number; tpInAcc?: number;
     log: Array<{ day: number; ot: number; burden?: number; short: number; morale: number; quit: number; arrived: number; hired: number; tpGrad?: number; tpSent?: number; napSent?: number; napGrad?: number; stop?: number; quitTp?: number; xin?: number; xinTp?: number; q?: number }>;
     req: string;
@@ -1309,7 +1396,11 @@ interface TacticalState {
   /** 地上的水線（放下、瞄子關閉；live＝仍接著出水口） */
   dl?: Array<{ id: number; live: number; f: number; c: number; lu: any; src: any; ent: any; cs: string; t: number; rq?: any }>;
   /** 道路車流：up 上游方向、blk 有屏障、ok 警方交管、w/wo 已示警；rd 車禍道路模型 */
-  traf?: { up: TacSide; t?: number; blk?: number | boolean; ok?: number; w?: number; wo?: number; rd?: TacRoad };
+  traf?: { up: TacSide; t?: number; blk?: number | boolean; ok?: number; w?: number; wo?: number; rd?: TacRoad; /** 來車徵兆倒數（真實秒）與首當其衝的車 */ nm?: { t: number; id: any } | null };
+  /** 分梯次報到：第一台到場時間、第幾梯、在外圍等候的車 */
+  wv?: { t0: number; n: number; q: number[]; qt: number };
+  /** 坍塌警告已經給玩家看了幾秒 */
+  sw2T?: number;
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;
   /** 大型案件分區（js/tac/tac-sec.js）：i 分區索引、sh 簡稱 */
   sec?: { i: number; sh: string; [k: string]: any };
@@ -1660,6 +1751,8 @@ interface HistRoutes {
   fireActors: HistRouteActor[];
   civActors: HistRouteActor[];
   metrics: HistRouteMetrics;
+  /** 這套動線是不是智慧配置畫的（穩妥解，總指揮調度分不給滿分） */
+  auto?: number;
   _drawing?: boolean;
   _anchorMode?: string | null;
   _civCd?: number;
@@ -1784,20 +1877,22 @@ interface HistDragState {
 
 /** 歷史總覽畫布格線幾何快取 */
 interface HistGridGeo {
-  x0: number;
-  y0: number;
-  cw: number;
-  ch: number;
-  cols: number;
-  rows: number;
-  w?: number;
-  h?: number;
-  [key: string]: number | undefined;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 路面寬（像素） */
+  rd: number;
+  /** 每一欄、每一列的邊界（格數＋1 個） */
+  xs: number[];
+  ys: number[];
 }
 
 /** 歷史性案件完整狀態（inc.hist） */
 interface HistState {
   view: 'ov' | 'sec' | 'stn';
+  /** 放錯地方、正在彈回工具盤的站點 */
+  back?: { k: string; x: number; y: number; x0: number; y0: number; t: number } | null;
   ovTab?: HistOvTab;
   /** 總覽畫布點選的分區（右側面板高亮） */
   selSec?: number;

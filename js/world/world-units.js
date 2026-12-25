@@ -296,7 +296,6 @@ function reset(seed) {
       donDone: [],
       crashLog: [],
       budgetLog: [],
-      maCredit: 0,
       crashCd: 120,
       donT: 105,
       cc: { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1, t: 0 },

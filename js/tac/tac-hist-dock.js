@@ -1,115 +1,5 @@
-// 歷史性案件總覽：待進駐站點列、拖放與點擊
+// 歷史性案件總覽：文字縮放、拖放站點與點擊
 'use strict';
-
-// 底部集結區列（桌面）
-function tacHistDrawDock(g, inc, HS, W, pad, dockY, dockH, staged, R, T) {
-  const stgW = W - pad * 2;
-
-  g.save();
-  g.fillStyle = '#151b23';
-  scRR(g, pad, dockY, stgW, dockH, 8);
-  g.fill();
-  g.strokeStyle = staged.length ? 'rgba(251,191,36,.7)' : 'rgba(148,163,184,.3)';
-  g.lineWidth = 1.2;
-  g.setLineDash([7, 4]);
-  g.stroke();
-  g.setLineDash([]);
-
-  const volTxt = HS.vol ? ' · 志工 ' + HS.vol.pool + '/' + HS.vol.total : '';
-  g.fillStyle = '#fbbf24';
-  g.font = '700 11px ' + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'middle';
-  tacTxtFit(
-    g,
-    '🅿 集結區（' + TAC_SDN[HS.stageSide] + '側 · 待命 ' + staged.length + ' 車' + volTxt + '）',
-    pad + 10,
-    dockY + 14,
-    stgW - 122,
-  );
-
-  const bw = 102,
-    bh = 20,
-    bx = pad + stgW - bw - 8,
-    by = dockY + 4;
-  g.fillStyle = staged.length ? 'rgba(217,119,6,.92)' : 'rgba(51,65,85,.7)';
-  scRR(g, bx, by, bw, bh, 4);
-  g.fill();
-  g.strokeStyle = staged.length ? '#fbbf24' : 'rgba(148,163,184,.4)';
-  g.lineWidth = 1;
-  g.stroke();
-  g.fillStyle = staged.length ? '#fff' : '#94a3b8';
-  g.font = '600 10px ' + FONT;
-  g.textAlign = 'center';
-  g.fillText('⚡ 一鍵平衡分派', bx + bw / 2, by + bh / 2);
-  TAC.hits.push({ t: 'hbal', x: bx, y: by, w: bw, h: bh });
-
-  const bayY = dockY + 27;
-  const bayH = dockH - 32;
-  if (staged.length) {
-    const slots = Math.min(14, Math.max(4, Math.floor((stgW - 16) / 66)));
-    const slotW = (stgW - 16) / slots;
-    for (let k = 0; k < Math.min(slots, staged.length); k++) {
-      const u = staged[k];
-      const ux = pad + 8 + k * slotW;
-      g.fillStyle = 'rgba(30,41,59,.8)';
-      scRR(g, ux + 2, bayY, slotW - 4, bayH, 4);
-      g.fill();
-      g.save();
-      g.translate(ux + slotW / 2, bayY + bayH * 0.42);
-      tacVeh(g, u, T, Math.min(slotW * 0.56, 30), Math.min(bayH * 0.34, 12), 0);
-      g.restore();
-      g.fillStyle = '#e2e8f0';
-      g.font = '600 9.5px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'bottom';
-      tacTxtFit(g, u.cs, ux + slotW / 2, bayY + bayH - 2, slotW - 8);
-    }
-  } else {
-    g.fillStyle = '#94a3b8';
-    g.font = '10px ' + FONT;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    const rStat = R.metrics ? R.metrics.status : '';
-    tacTxtFit(
-      g,
-      '🚑 ' +
-        rStat +
-        ' · 二檢 ' +
-        (HS.med ? HS.med.intake.length : 0) +
-        ' · 待送 ' +
-        (HS.med ? HS.med.queue.length : 0),
-      pad + 10,
-      bayY + bayH / 2,
-      stgW - 20,
-    );
-  }
-  g.restore();
-}
-
-// 手拉站點時於游標位置繪製半透明拖曳浮標
-function tacHistDrawDragGhost(g, HS) {
-  if (HS.drag && HS.drag.moved) {
-    const dm = tacHistStnMeta(HS.drag.stnKey);
-    if (dm) {
-      const gx = HS.drag.x,
-        gy = HS.drag.y;
-      g.save();
-      g.fillStyle = 'rgba(15,23,42,.94)';
-      scRR(g, gx - 52, gy - 16, 104, 32, 6);
-      g.fill();
-      g.strokeStyle = dm.col;
-      g.lineWidth = 2;
-      g.stroke();
-      g.fillStyle = '#fff';
-      g.font = '700 11.5px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(dm.ic + ' ' + dm.n, gx, gy);
-      g.restore();
-    }
-  }
-}
 
 // 文字超出寬度時截斷加「…」（不用 fillText 的 maxWidth，避免字被壓扁）
 function tacHistFit(g, s, w) {
@@ -165,6 +55,11 @@ function tacHistStartDragFromUI(inc, stnKey, e) {
   return true;
 }
 
+/** 放錯地方：站點彈回原處 @param {Incident} inc @param {{stnKey:string,x0:number,y0:number,x:number,y:number}} d */
+function tacHistBounce(inc, d) {
+  inc.hist.back = { k: d.stnKey, x: d.x, y: d.y, x0: d.x0, y0: d.y0, t: performance.now() };
+}
+
 function tacHistPtrDown(inc, x, y, e) {
   const H = tacHistEnsure(inc);
   if (!H || H.view !== 'ov') return false;
@@ -199,6 +94,7 @@ function tacHistPtrDown(inc, x, y, e) {
         tacUI();
         return true;
       }
+      H.routes.auto = 0;
       if (which === 'fireIn') H.routes.fireIn = [[gPos.gx, gPos.gy]];
       else if (which === 'out') H.routes.outbound = [[gPos.gx, gPos.gy]];
       else if (which === 'out2') H.routes.outbound2 = [[gPos.gx, gPos.gy]];
@@ -228,6 +124,13 @@ function tacHistPtrDown(inc, x, y, e) {
         /* ignore */
       }
     }
+    return true;
+  }
+
+  // 工具盤：按住拖到地圖，或點一下拿起、再點場地放下
+  if (hit && hit.t === 'htool') {
+    H.drag = { stnKey: hit.k, x0: x, y0: y, x, y, moved: false, fromUI: true };
+    if (H.routes) H.routes.mode = null;
     return true;
   }
 
@@ -288,20 +191,26 @@ function tacHistPtrUp(inc, x, y) {
   if (H.drag) {
     const d = H.drag;
     H.drag = null;
-    if (!d.moved && !d.fromUI) {
+    if (!d.moved && d.fromUI) {
+      H.map.selStn = H.map.selStn === d.stnKey ? null : d.stnKey;
+      tSideH = tBotH = '';
+      tacUI();
+      return true;
+    }
+    if (!d.moved) {
       tacHistOpenStation(inc, d.stnKey);
       tacUI();
       return true;
     }
-    const gPos = tacHistGridAt(inc, x, y);
-    if (gPos && H.map) {
-      const sp = H.map.spaces.find((s) => s.gx === gPos.gx && s.gy === gPos.gy);
-      if (sp) {
-        if (tacHistPlaceStation(inc, d.stnKey, sp.id)) {
-          H.map.selSpace = sp.id;
-          H.map.selStn = null;
-        }
-      }
+    const sp = tacHistSpAt(inc, x, y);
+    if (sp) {
+      if (tacHistPlaceStation(inc, d.stnKey, sp.id)) {
+        H.map.selSpace = sp.id;
+        H.map.selStn = null;
+      } else tacHistBounce(inc, d);
+    } else {
+      if (tacHistGridAt(inc, x, y)) msg = '這裡不能設站，請放到亮綠色的場地';
+      if (d.x0 !== x || d.y0 !== y) tacHistBounce(inc, d);
     }
     tSideH = tBotH = '';
     tacUI();

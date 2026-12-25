@@ -20,7 +20,9 @@ function placeToasts(host: HTMLElement): void {
     host.style.left = '';
     return;
   }
-  host.style.bottom = `${Math.round(window.innerHeight - bot.getBoundingClientRect().top + 10)}px`;
+  // 歷史性案件總覽的工具盤畫在畫布最下面，通知疊在它上方
+  const tray = Number(map.dataset?.tray) || 0;
+  host.style.bottom = `${Math.round(window.innerHeight - bot.getBoundingClientRect().top + 10 + tray)}px`;
   // 手機沿用樣式表的滿版寬度
   const wide = window.innerWidth > 820;
   host.style.right = wide ? 'auto' : '';

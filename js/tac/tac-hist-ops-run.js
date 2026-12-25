@@ -351,6 +351,15 @@ function tacHistOpsStep(inc, dt, activePlayer) {
     }
   }
 
+  // 3.5) 全區靜音：敲擊聲定位期間破壞與搜索暫停
+  if (E.quietT > 0) {
+    E.quietT = Math.max(0, E.quietT - dt);
+    if (E.quietT === 0) {
+      radio(inc, '特搜組', '靜音結束，敲擊聲方位已標定，恢復開挖與破壞作業。');
+      tSideH = tBotH = '';
+    }
+  }
+
   // 4) 總覽與站點模式無線電 Chatter
   tacHistChatterStep(inc, dt, activePlayer);
 
@@ -365,7 +374,8 @@ function tacHistOpsStep(inc, dt, activePlayer) {
     E.pressT = Math.max(0, E.pressT - dt);
     if (E.pressT <= 0) tacHistTriggerPress(inc);
   }
-  const maxMediaPool = TAC_HIST_MEDIA_INC.length + tacHistScenIncPool(inc).length;
+  // 一案最多出四題，不再一路追問到結案
+  const maxMediaPool = Math.min(4, TAC_HIST_MEDIA_INC.length + tacHistScenIncPool(inc).length);
   if (!E.mediaInc && !E.press && hasActivity && E.mediaIncUsed.length < maxMediaPool) {
     E.mediaIncT = Math.max(0, E.mediaIncT - dt);
     if (E.mediaIncT <= 0) tacHistTriggerMediaInc(inc);
@@ -445,13 +455,19 @@ function tacHistReport(inc, B, sc, notes) {
   const E = tacHistEvEnsure(inc);
   if (!H || !E) return null;
   const Bs = tacHistBoards(inc);
-  let hs = 75;
+  // 底分不送：什麼都不做只有及格邊緣，站點、動線、遺體安置與輿情各自加減
+  let hs = 48;
   const R = H.routes && H.routes.metrics;
   const oneWayOk = !!(R && R.validIn && R.validOut && R.overlaps.length === 0);
   const sepEvac = oneWayOk || !!(H.evacSide && H.evacSide !== H.stageSide);
   if (oneWayOk) {
-    hs += 12;
-    notes.push('✓ 手拉單向分離進出場救護動線（' + R.status + '），大傷後送效率優異');
+    const auto = !!(H.routes && H.routes.auto);
+    hs += auto ? 5 : 12;
+    notes.push(
+      auto
+        ? '單向分離進出場動線由智慧配置代勞（' + R.status + '）：是穩妥解，但總指揮自己依現場調整才拿得到滿分'
+        : '✓ 手拉單向分離進出場救護動線（' + R.status + '），大傷後送效率優異',
+    );
   } else if (R && R.overlaps && R.overlaps.length > 0) {
     hs -= 6;
     notes.push('進出場救護路線存在 ' + R.overlaps.length + ' 格重疊交錯，造成救護車動線打結');
@@ -495,8 +511,15 @@ function tacHistReport(inc, B, sc, notes) {
     hs += 4;
     notes.push('✓ 善用降落場空勤支援（空運後送 ' + H.lz.heli.airliftN + ' 人）');
   }
-  hs += 5;
-  if (E.pressGood) hs += 5;
+  if (E.pressGood) hs += 6;
+  // 親自接管分區、把站點搭起來才有分
+  const takeSec = Bs.filter((b, i) => (H.cmds && H.cmds[i]) === 'player').length;
+  if (takeSec) hs += Math.min(8, takeSec * 4);
+  const upStn = ['icp', 'treat', 'rehab'].filter((k) => tacHistLiveOf(inc, k)).length;
+  hs += upStn * 5;
+  // 罹難比例也反映在總指揮調度上
+  const totV = Bs.reduce((a, b) => a + (b.vtot || 0), 0) + totLost;
+  if (totLost > 0 && totV > 0) hs -= Math.min(30, Math.round((totLost / totV) * 60));
   sc.hist = Math.max(0, Math.min(100, Math.round(hs)));
 
   const totResc = Bs.reduce((a, b) => a + (b.resc || 0), 0);

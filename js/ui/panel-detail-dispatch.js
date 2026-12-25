@@ -136,7 +136,9 @@ function dExternal(inc) {
       : inc.pow === 1
         ? '<span class="tag" style="background:var(--amb)">電力公司處理中 ' + Math.ceil(inc.powT) + ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">已確認斷電</span>';
-  h += maHTML(inc);
+  if (inc.rev && !inc.train)
+    h += '<button data-borrow="1" title="列出所有車在哪裡、多久會到，逐台挑">調車／借車…</button>';
+  h += maHTML(inc, 'ma');
   h += !inc.epa
     ? '<button data-ext="epa"' +
       (EPA_K(inc.k) ? ' class="on"' : '') +

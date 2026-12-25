@@ -141,7 +141,7 @@ function tacReinfHTML(inc, B, nf) {
         '<button data-treq="' +
         r[0] +
         '"' +
-        (n && !inc.train ? '' : ' disabled') +
+        (inc.train ? ' disabled' : '') +
         ' title="待命 ' +
         n +
         ' 輛' +
@@ -149,11 +149,12 @@ function tacReinfHTML(inc, B, nf) {
         '">' +
         r[1] +
         ' <span class="sub">' +
-        n +
+        (n || '調車') +
         (go ? ' · 途中 ' + go : '') +
         '</span></button>'
       );
     }).join('') +
+    (inc.train ? '' : '<button data-tborrow="1" title="列出所有車在哪裡、多久會到，逐台挑">逐台挑車…</button>') +
     '</div>';
   // ---- 外部支援（與戰略畫面相同的通報）----
   const Kx = KIND[inc.k];
@@ -201,34 +202,8 @@ function tacReinfHTML(inc, B, nf) {
   if (Kx.pol && inc.pol < POL_ST.here)
     h += '<div class="sub" style="color:var(--amb)">此類案件需要警方到場協助。</div>';
   if ((Kx.pow || B.pwScn) && inc.pow < 2) h += '<div class="sub" style="color:var(--amb)">未確認斷電前不得射水。</div>';
-  // ---- 跨縣市支援 ----
-  if (maAny(inc)) {
-    h +=
-      '<div class="hd mt">跨縣市支援</div><div class="tords">' +
-      Object.keys(MA_DEF)
-        .filter((k) => maOK(inc, k))
-        .map((k) => {
-          const D = MA_DEF[k],
-            st = inc.ma && inc.ma[k],
-            ec = maEffectiveCost(inc, k);
-          const cLbl = ec.usesCredit ? '抵互助信用' : ec.cost > 0 ? '評鑑 -' + ec.cost : '免扣評鑑';
-          return st
-            ? tag(maTag(k) + '：' + (maStat(inc, k) || '已返隊'))
-            : '<button data-tma="' +
-                k +
-                '" title="' +
-                esc((D.fx || maName(k)) + (ec.note ? '｜' + ec.note : '')) +
-                '"' +
-                (ec.cost > 0 && S.rep - ec.cost < 5 ? ' disabled' : '') +
-                '>' +
-                (D.t ? maTag(k) : D.cs || maName(k)) +
-                '（' +
-                cLbl +
-                '）</button>';
-        })
-        .join('') +
-      '</div>';
-  }
+  // ---- 跨縣市支援（整組；單台從調車清單挑）----
+  if (maAny(inc)) h += '<div class="hd mt">跨縣市支援</div><div class="tords">' + maHTML(inc, 'tma') + '</div>';
   return h;
 }
 // 外部支援按鈕（與戰略畫面 data-ext 相同效果）

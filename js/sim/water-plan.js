@@ -67,6 +67,12 @@ function wspChainCap(m, P, elev, hose) {
   return (q * wspHN(hose)) / WS_LPM;
 }
 
+/** 供水鏈的流量上限：在遠水圖上排過的照實際最長的一段，其餘照距離平均分段 @param {Incident} inc @param {WaterSource} s @param {number} P @param {string} [hose] */
+function wspCap(inc, s, P, hose) {
+  const c = wspOf(inc).chains[0];
+  return c.seg && c.src === s.id ? wspChainCap(c.seg, 1, s.elev, hose) : wspChainCap(s.m, P, s.elev, hose);
+}
+
 /**
  * 水源種類
  * @param {Incident} inc
@@ -172,7 +178,12 @@ function wspRoles(inc, pumps) {
   let sup, atk;
   /** @type {Unit[]} */
   let sup2 = [];
-  if (!n) {
+  if (ch.ids) {
+    // 指揮官在遠水圖上排好的車
+    sup = ch.ids.map((id) => pumps.find((u) => u.id === id) || findUnit(id)).filter(Boolean);
+    const rest = pumps.filter((u) => !sup.includes(u));
+    atk = near(rest.length ? rest : pumps);
+  } else if (!n) {
     sup = [];
     atk = near(pumps);
   } else {
@@ -195,12 +206,13 @@ function wspRoles(inc, pumps) {
 function wspPumpsInChain(inc) {
   const n = wspChain(inc).n;
   if (!n) return 0;
+  if (wspChain(inc).ids) return n;
   return Math.max(1, Math.min(n, wspPumpN(inc)));
 }
 /** 現場作業中的幫浦車數（不含水庫車） @param {Incident} inc */
 function wspPumpN(inc) {
   let p = 0;
-  for (const u of onScene(inc)) if (u.st === 'work' && CODE[u.code].cap && u.code !== '61') p++;
+  for (const u of onScene(inc)) if (u.st === 'work' && CODE[u.code].cap && u.code !== '61' && !u.foot) p++;
   return p;
 }
 /** 第二條鏈可用的幫浦車數：主鏈編滿後還要留至少一台攻擊車 @param {Incident} inc */
@@ -261,8 +273,7 @@ const wspWatQ = (inc, s) => (inc.wsp && inc.wsp.wat === 2 && /^hyd/.test(s.kind)
 function wspSrcSup(inc, s, P, hose, sh) {
   if (s.flt === 'dry') return 0;
   const q = s.q * (s.flt === 'low' ? 0.5 : 1) * wspWatQ(inc, s);
-  if (s.kind === 'draft') return Math.min(q * WS_DRAFT_F, wspChainCap(s.m, P, s.elev, hose));
-  return Math.min(q * sh, wspChainCap(s.m, P, s.elev, hose));
+  return Math.min(q * (s.kind === 'draft' ? WS_DRAFT_F : sh), wspCap(inc, s, P, hose));
 }
 /** 第二條供水鏈送來的水（雙鏈）：要等主鏈的幫浦車都編滿，多出來的才給第二條鏈 @param {Incident} inc */
 function wspTwinSupply(inc) {
@@ -285,7 +296,7 @@ function wspSupply(inc, P) {
   if (s.kind === 'fill' || s.kind === 'shuttle') return s.q;
   // 水源狀況：消防栓無水、供水線爆管、濾水器堵塞時主鏈斷水；壓力不足只剩一半。第二條鏈另外加（P3）
   const v =
-    w.burst > 0 || w.clog > 0
+    w.burst > 0 || w.clog > 0 || w.open > 0
       ? 0
       : wspSrcSup(inc, s, P === undefined ? wspPumpsInChain(inc) : P, w.chains[0].hose, wspShare(inc));
   return v + wspTwinSupply(inc);

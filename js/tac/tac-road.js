@@ -485,12 +485,21 @@ function tacRoadStep(inc, B) {
     T.wo = 1;
     radio(inc, '安全官', '有車輛停在沒有封閉的車道上，人員上下車很危險，請移到封閉車道或路肩。');
   }
+  // 徵兆後補好屏障，或人都退到路肩，就不會撞上
+  if (T.nm) tacRoadHit(inc, B, tacNearMissStep(inc, B, 1, R.P >= 0.5 ? [] : R.ex));
   if (!R.ex.length || r >= R.pTot) return;
   const q = R.ex[Math.min(R.ex.length - 1, Math.floor((r / R.pTot) * R.n))];
   if (!q) return; // 撞到的是停在開放車道旁的人員：以示警為主，下一秒再判定
-  const hm = tacHelmetDmgMult(q);
+  tacNearMiss(inc, B, q.u);
+}
+
+/** 後方來車撞入作業區 @param {Incident} inc @param {TacticalState} B @param {Squad|null} q */
+function tacRoadHit(inc, B, q) {
+  if (!q) return;
+  const hm = tacHelmetDmgMult(q),
+    rd = B.traf.rd;
   q.hp -= 0.45 * hm;
-  rd.hit = (rd.hit || 0) + 1;
+  if (rd) rd.hit = (rd.hit || 0) + 1;
   radio(inc, '安全官', '後方來車衝入作業區，撞及 ' + q.cs + (hm < 1 ? '（頭盔緩衝頭部衝擊）' : '') + '！');
   tacEvt(inc, B, 'danger', '後方來車撞入（' + q.cs + '）', 1);
   B.viol.traf = 1;
