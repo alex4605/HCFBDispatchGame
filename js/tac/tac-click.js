@@ -291,6 +291,11 @@ const TAC_OPS_CLICK = {
   tall() {
     TAC.allCmd = !TAC.allCmd;
   },
+  // 詢問民眾：'對象:題目'，題目省略就從頭問起
+  tciv(v, inc, B) {
+    const [id, k] = v.split(':');
+    tacAskGo(inc, B, id, k);
+  },
   tpow(v, inc, B) {
     tacPowReq(inc, B);
   },

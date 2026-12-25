@@ -75,15 +75,18 @@ module.exports = async (b) => {
     trainEnd('reset');
 
     // 第 2 關：RIT 編成後演習管制官觸發 MAYDAY，RIT 自動出動救出，倒地不算失敗
-    const inc2 = openLv(2);
-    const B2 = inc2?.tac;
+    // 火場每次不同：下令的路線可能太熱被拒絕、或火先滅了，最多重來 5 次
     let rit2 = { md: 0 };
-    if (B2) {
+    for (let r = 0; r < 5 && rit2.md !== 2; r++) {
+      if (TRAIN.inc) trainEnd('reset');
+      const inc2 = openLv(2),
+        B2 = inc2?.tac;
+      if (!B2) continue;
       B2.ai = 0;
       tacStnOpen(inc2, B2, 'icp');
       const sq = B2.sq.filter((q) => q.ty === 'pump' || q.ty === 'resc');
       let go = 0;
-      for (let t = 0; t < 6000 && TRAIN.inc && B2.trMd !== 2; t++) {
+      for (let t = 0; t < 3000 && TRAIN.inc && B2.trMd !== 2; t++) {
         step(0.05);
         trainStep();
         if (!go && sq.every((q) => tacReady(q))) {

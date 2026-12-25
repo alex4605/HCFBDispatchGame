@@ -129,7 +129,7 @@ function tacTabOverview(inc, B, nf, hs) {
   h += tacChemHTML(inc, B, nf);
   h += tacStructHTML(inc, B, nf);
   h += tacGasLogHTML(B);
-  h += tacCivHTML(inc, B);
+  h += tacAskHTML(inc, B);
   // 單位動態、請求增援、外部支援、跨縣市支援（tac-reinf-ui.js）
   return h + tacReinfHTML(inc, B, nf);
 }
@@ -394,29 +394,6 @@ function tacGasLogHTML(B) {
         ) +
         '</span></div>';
     }
-  }
-  return h;
-}
-/** 現場民眾：對談紀錄（進場時民眾先描述火場基本狀況），下方為還沒問過的問題 */
-function tacCivHTML(inc, B) {
-  let h = '';
-  if (B.civ && (tacCivOn(B) || B.civ.log)) {
-    h +=
-      '<div class="hd mt">現場' +
-      tacCivWho(inc) +
-      (tacCivOn(B) ? '（' + B.civ.n + ' 人，可詢問' + (B.out ? '現場' : '屋內') + '資訊）' : '（已離開）') +
-      '</div><div class="civlog">';
-    for (const l of (B.civ.log || []).slice().reverse())
-      h +=
-        '<div class="' +
-        (l.w === '民' ? 'cm' : 'cf') +
-        '"><b>' +
-        (l.w === '民' ? tacCivWho(inc) : '指揮官') +
-        '</b>' +
-        esc(l.s) +
-        '</div>';
-    h += '</div>';
-    if (tacCivOn(B) && TAC_ASK.some((a) => !B.civ.asked[a.k])) h += '<div class="sub">指揮官持續詢問中…</div>';
   }
   return h;
 }

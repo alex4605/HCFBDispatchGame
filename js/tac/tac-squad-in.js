@@ -130,6 +130,7 @@ const TAC_IN_TASK = {
   shore: tacInShore,
   gas: tacInGas,
   carrygas: tacInCarryGas,
+  ask: (inc, B, q, cl, dt) => tacAskWork(inc, B, q, dt),
   reel: (inc, B, q, cl, dt) => tacReelWork(inc, B, q, dt),
   ident: (inc, B, q, cl, dt) => tacIdent(inc, B, q, dt),
   plug: (inc, B, q, cl, dt) => tacPlug(inc, B, q, dt),

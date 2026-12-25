@@ -94,6 +94,8 @@ export const KIND_SET = {
   newsSerious: set('odor dv suicall crisis selfharm psych campus overdose doa doacrime shore drown'),
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
+  /** 起火的是住家：屋主可能在門外等，可以派人去問 */
+  askOwner: set('mfire hifire skyscraper cook smoke cookodor acfire gasblast'),
   /** 災情擴大時觸發報平安與捐款話題 */
   newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
 };
@@ -121,5 +123,6 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['工班領班', set('crane sinkhole sewer confined drainfall scaffold fall')],
   ['現場人員', set('crowd elec powerline foodpois mci terror')],
   ['同行山友', set('mrescue search hypothermia tentfire')],
-  ['管理員', set('hifire skyscraper lift height balcony forced')],
+  ['管理員', set('lift height balcony')],
+  ['家屬', set('forced')],
 ];

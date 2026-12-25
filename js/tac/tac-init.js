@@ -406,7 +406,7 @@ function tacBuild(inc, T) {
       B.gasF = Math.max(bf, Math.min(F - 1, of + tacRint(-1, 1)));
     }
   }
-  tacCivInit(inc, B);
+  tacCivInit(inc, B, T);
   B.thin = !!T.thin;
   B.fdK = new Set([bf]);
   tacWallInit(inc, B); // 牆體材質與裝潢耐燃等級（tac-wall.js）

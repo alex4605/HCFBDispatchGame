@@ -285,6 +285,11 @@ function tacSqPos(B, G, q, i) {
           dv = TAC_SDV[q.ent.side];
         return [ed[0] + dv[0] * 18 + (dv[1] ? (i - 1) * 8 : 0), ed[1] + dv[1] * 18 + (dv[0] ? (i - 1) * 8 : 0)];
       }
+      // 詢問民眾：站在對方面前
+      if (q.task === 'ask' && q.tf < 0 && q.side === q.ws) {
+        const ap = tacAskStand(G, B, q);
+        if (ap) return ap;
+      }
       // 屋外待命：站在自己的車旁（面向建物）；車在畫面外就站在該側道路末端
       const tp = TAC.tp && TAC.tp[q.u];
       if (tp && (q.task === 'idle' || q.task === 'hold' || q.task === 'sky') && !q.prev && !q.refill) {

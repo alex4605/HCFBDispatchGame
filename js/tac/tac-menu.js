@@ -48,7 +48,7 @@ const tacDefKeys = (B, qs, hit) => [...new Set(qs.map((q) => tacDefOrd(B, q, hit
 
 /** 這一組能不能在這裡做這件事：null 表示這裡不需要，'' 表示可以，其餘為原因 */
 function tacMenuWhy(B, q, k, hit) {
-  if (hit.t === 'sq') return null;
+  if (hit.t === 'sq' || k === 'ask') return null;
   if (hit.t === 'side') {
     const s = hit.s;
     const ent = B.ents.find((e) => e.side === s);
@@ -136,6 +136,7 @@ function tacMenuClose() {
 }
 
 function tacMenuHTML(B, qs, hit) {
+  if (hit.t === 'civ') return tacAskMenuHTML(B, qs, hit.id);
   const side = hit.t === 'side' ? hit.s : null,
     self = hit.t === 'sq',
     f = side ? -1 : hit.f,
@@ -225,7 +226,7 @@ function tacMenuOpen(inc, hit, e, x, y) {
   TAC.guideTgt = null;
   TAC.pin = null;
   TAC.hov = null;
-  TAC.mnu = hit.t === 'side' || hit.t === 'sq' ? null : { f: hit.f, c: hit.c };
+  TAC.mnu = hit.t === 'side' || hit.t === 'sq' || hit.t === 'civ' ? null : { f: hit.f, c: hit.c };
   tacMenuEl.innerHTML = tacMenuHTML(B, tacSelList(B), hit);
   tacMenuEl.hidden = false;
   tacMenuFit(e.clientX + 2, e.clientY + 2);
@@ -246,7 +247,8 @@ function tacMenuPick(k) {
   const inc = findInc(TAC.id);
   if (!M || !inc || inc.id !== M.id || inc.tac !== M.B) return;
   msg = '';
-  if (k !== 'def' && !TAC_NEEDT[k] && !(k === 'ppv' && M.hit.t === 'side')) tacCmd(k);
+  if (M.hit.t === 'civ') tacAskGo(inc, M.B, M.hit.id, k);
+  else if (k !== 'def' && !TAC_NEEDT[k] && !(k === 'ppv' && M.hit.t === 'side')) tacCmd(k);
   else {
     TAC.ord = k === 'def' ? null : k;
     tacClick(inc, M.B, M.hit, M.x, M.y);
