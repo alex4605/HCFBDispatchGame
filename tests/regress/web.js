@@ -39,8 +39,8 @@ module.exports = async (b) => {
     p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(webURL + '?seed=' + SEED);
     await p.waitForTimeout(opt.noBundle ? 500 : 800);
-    // 載入後先是標題畫面、遊戲暫停；選了模式才開始
-    const title = opt.noBundle ? null : await p.evaluate(() => TITLE.on && S.t === 0);
+    // 載入後先是標題畫面：背景只有示範城市在跑，生涯還沒開始；選了模式才開始乾淨的一局
+    const title = opt.noBundle ? null : await p.evaluate(() => TITLE.on && (S.t === 0 || S.side === 'title'));
     if (!opt.noBundle) {
       await p.click('[data-tt="new"]');
       await p.click('[data-tt="start:new"]');
@@ -52,6 +52,7 @@ module.exports = async (b) => {
         boot: boot ? boot.className || 'shown' : '',
         bootTxt: boot ? boot.textContent.slice(0, 80) : '',
         t: typeof S !== 'undefined' ? S.t : null,
+        side: typeof S !== 'undefined' ? S.side || '' : '',
         toast: (document.getElementById('toastStack') || { textContent: '' }).textContent.includes('無法使用本機儲存'),
         saveWarn: typeof saveHTML === 'function' ? saveHTML().includes('無法使用本機儲存') : null,
       };
@@ -62,13 +63,13 @@ module.exports = async (b) => {
   const a = await run({});
   ok(
     '發布包載入後移除載入畫面、停在標題，選模式後開始模擬',
-    !a.st.boot && a.st.title && a.st.t > 0 && !a.errs.length && !a.st.toast,
+    !a.st.boot && a.st.title && a.st.t > 0 && a.st.t < 10 && !a.st.side && !a.errs.length && !a.st.toast,
     a,
   );
   const n = await run({ noStorage: true });
   ok(
     '封鎖本機儲存（itch.io iframe／無痕）仍可遊玩並提示匯出存檔',
-    !n.st.boot && n.st.title && n.st.t > 0 && !n.errs.length && n.st.toast,
+    !n.st.boot && n.st.title && n.st.t > 0 && n.st.t < 10 && !n.st.side && !n.errs.length && n.st.toast,
     n,
   );
   const m = await run({ noBundle: true });
