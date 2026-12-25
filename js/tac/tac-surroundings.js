@@ -263,15 +263,17 @@ function tacOutStep(inc, B, q, dt) {
     }
     return true;
   }
-  const want = q.f < 0 && q.tf >= 0 && q.ent ? q.ent.side : q.ws;
-  if (want && q.side !== want) {
-    q.wkS = (q.wkS || 0) + dt;
+  const want = tacOutWant(B, q);
+  if (want) {
+    // 走到一半改了方向：重新起步；方向沒變就接著走
+    q.wkS = q.wkTo === want ? (q.wkS || 0) + dt : dt;
+    q.wkTo = want;
     q.mt = 0;
     if (q.wkS >= tacWalk(q.side, want)) {
       q.wkS = 0;
       q.side = want;
     }
-    return true;
+    return q.task !== 'idle'; // 走回車旁的路上照樣可以換瓶、休息
   }
   q.wkS = 0;
   return false;

@@ -251,6 +251,8 @@ function tacNext(B, q) {
     if (rn !== undefined) return rn;
   }
   if (q.f === q.tf && q.c === q.tc) return null;
+  const xn = tacOutExit(B, q);
+  if (xn) return xn;
   if (q.f < 0) {
     if (!q.ent) q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);
     return q.ent ? [tacEF(B, q.ent), q.ent.c] : null;

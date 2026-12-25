@@ -46,11 +46,12 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
   }
   const armKind = rtfArm >= 0.7 ? 'plate' : rtfArm > 0 ? 'iiia' : '';
   const gsD = hqGearStats();
-  const X = { g, inc, B, G, TP, vf, t, T, fr, LBL, hiRisk, armKind, gsD };
+  const X = { g, inc, B, G, TP, vf, t, T, fr, LBL, hiRisk, armKind, gsD, fdt: 0 };
   const now = performance.now(),
     fdt = Math.min(0.1, (now - (TAC.vt || now)) / 1000);
   TAC.vt = now;
   TAC.vis = TAC.vis || {};
+  X.fdt = fdt;
   for (const q of B.sq) {
     if (q.ty === 'ladder') {
       // 雲梯組整裝時同樣下車放支撐腳、背氣瓶；整裝完回到車上操作
@@ -79,7 +80,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       delete TAC.vis[q.u];
       continue;
     }
-    const v = tacSquadGlide(q, p0, t, fdt);
+    const v = tacSquadGlide(G, q, p0, fdt);
     const p = [v.x, v.y];
     const n = Math.min(4, q.n),
       sel = TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0,

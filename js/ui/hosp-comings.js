@@ -25,12 +25,22 @@ function hospLift(G, L) {
   if (L.icuUp) G.T('2F ICU', x - 0.05, y - 0.85, 0.6, '#2b5c8a');
 }
 
-/** 外來的救護車停在哪一格：由裡面往外找沒有 119 的車的格子 @param {number} hi @param {number} n */
+/** 外來的救護車停好之後就不換格 @type {Map<string, { b: number, t: number }>} */
+const HOSP_GUEST = new Map();
+/** 外來的救護車停在哪一格：由裡面往外找沒有 119 的車的格子；選好就固定，推床的路線才不會中途改道 @param {number} hi @param {number} n */
 function hospGuestBay(hi, n) {
+  const key = hi + '|' + n,
+    old = HOSP_GUEST.get(key);
+  if (old && S.t >= old.t && S.t - old.t < 60) {
+    old.t = S.t;
+    return old.b;
+  }
   const used = new Set();
   for (const a of HOSP_AT.values()) if (a.hi === hi) used.add(a.bay);
   let b = HOSPV_DC_BAY - 2 - (n % 2);
   while (b > 0 && used.has(b)) b--;
+  if (HOSP_GUEST.size > 60) HOSP_GUEST.clear();
+  HOSP_GUEST.set(key, { b, t: S.t });
   return b;
 }
 

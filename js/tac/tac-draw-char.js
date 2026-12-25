@@ -237,7 +237,8 @@ function tacWinPt(G, c, s) {
 }
 function tacSqPos(B, G, q, i) {
   const vf = TAC.vf;
-  const at = (f, c) => {
+  /** side：把小組當成站在這一側來算 */
+  const at = (f, c, side = q.side) => {
     if (f < 0) {
       if (q.ty === 'ladder') return null;
       // 停車整裝：在自己車側的器材箱前
@@ -264,7 +265,7 @@ function tacSqPos(B, G, q, i) {
       }
       if (
         (q.task === 'trans' || q.task === 'pitchlad') &&
-        q.side === q.ws &&
+        side === q.ws &&
         (q.lf === vf || vf === B.bf) &&
         q.lc !== undefined
       ) {
@@ -274,32 +275,38 @@ function tacSqPos(B, G, q, i) {
         return [w[0] + dv[0] * dist + (dv[1] ? (i - 1) * 14 : 0), w[1] + dv[1] * dist + (dv[0] ? (i - 1) * 14 : 0)];
       }
       // 經由固定雙節梯／雲梯出入口登梯入室：站位於該梯窗口外側
-      if (q.tf >= 0 && q.ent && q.ent.isLad && q.side === q.ent.side) {
+      if (q.tf >= 0 && q.ent && q.ent.isLad && side === q.ent.side) {
         const w = tacWinPt(G, q.ent.c, q.ent.side),
           dv = TAC_SDV[q.ent.side];
         return [w[0] + dv[0] * 22 + (dv[1] ? (i - 1) * 10 : 0), w[1] + dv[1] * 22 + (dv[0] ? (i - 1) * 10 : 0)];
       }
       // 開放式露天場區：沿馬路直接步入最近邊界格，站位對齊該邊界外側
-      if (q.tf >= 0 && q.ent && q.ent.free && q.side === q.ent.side) {
+      if (q.tf >= 0 && q.ent && q.ent.free && side === q.ent.side) {
         const ed = tacEDoor(G, q.ent),
           dv = TAC_SDV[q.ent.side];
         return [ed[0] + dv[0] * 18 + (dv[1] ? (i - 1) * 8 : 0), ed[1] + dv[1] * 18 + (dv[0] ? (i - 1) * 8 : 0)];
       }
       // 詢問民眾：站在對方面前
-      if (q.task === 'ask' && q.tf < 0 && q.side === q.ws) {
+      if (q.task === 'ask' && q.tf < 0 && side === q.ws) {
         const ap = tacAskStand(G, B, q);
         if (ap) return ap;
       }
       // 屋外待命：站在自己的車旁（面向建物）；車在畫面外就站在該側道路末端
       const tp = TAC.tp && TAC.tp[q.u];
-      if (tp && (q.task === 'idle' || q.task === 'hold' || q.task === 'sky') && !q.prev && !q.refill) {
-        const s = q.tside || q.side,
+      if (
+        tp &&
+        side === (q.tside || side) &&
+        (q.task === 'idle' || q.task === 'hold' || q.task === 'sky') &&
+        !q.prev &&
+        !q.refill
+      ) {
+        const s = q.tside || side,
           hz = s === 'n' || s === 's';
         const lane = s === 'n' ? G.by - 22 : s === 's' ? G.by + G.bh + 22 : s === 'w' ? G.bx - 22 : G.bx + G.bw + 22,
           o = ((i % 3) - 1) * 12;
         return hz ? [tp[0] + o, lane] : [lane, tp[1] + o];
       }
-      return tacStage(G, q.side, i, B);
+      return tacStage(G, side, i, B);
     }
     if (f !== vf) return null;
     const p = G.ctr(c),
@@ -310,6 +317,13 @@ function tacSqPos(B, G, q, i) {
       p[1] + (Math.floor(i / 3) % 2 ? o : -o * 0.3) + (n.ty === 'stair' ? -G.t * 0.2 : 0),
     ];
   };
+  // 正在走去另一側：沿著現場外圍走，走到哪裡跟模擬的進度一致
+  const want = q.wkS > 0 ? tacOutWant(B, q) : '';
+  if (want) {
+    const a = at(-1, 0),
+      b = at(-1, 0, want);
+    if (a && b) return tacPolyAt(tacPerim(G, a, b), q.wkS / tacWalk(q.side, want));
+  }
   const p = at(q.f, q.c);
   if (!q.mt || (q.nf === q.f && q.nc === q.c)) return p;
   let n = at(q.nf, q.nc);
@@ -324,6 +338,10 @@ function tacSqPos(B, G, q, i) {
   }
   const k0 = Math.min(1, q.mt / tacStepTime(B, q, [q.nf, q.nc])),
     k = k0 * k0 * (3 - 2 * k0); // 緩起緩停
+  if (p && n && q.f < 0 !== q.nf < 0) {
+    const d = tacDoorVia(B, G, q);
+    if (d) return tacPolyAt([p, d, n], k);
+  }
   if (p && n) return [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k];
   return p || n;
 }

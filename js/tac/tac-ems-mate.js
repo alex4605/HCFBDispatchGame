@@ -280,11 +280,15 @@ function tacEmsMateDraw(X, q) {
   const a = at(m.p[m.i]),
     b = m.mt > 0 ? at(m.p[m.i + (m.ph === 'back' ? -1 : 1)]) : null,
     k = m.mt / EMT_CELL,
-    p = a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a || b;
-  if (!p) return;
-  if (a && b) m.ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-  const ang = m.ang === undefined ? -Math.PI / 2 : m.ang,
-    gait = m.mt > 0 ? Math.sin(T * 11) : 0;
+    p0 = a && b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a || b;
+  if (!p0) {
+    delete TAC.vis['mate' + q.u];
+    return;
+  }
+  const v = tacSquadGlide(G, { u: 'mate' + q.u }, p0, X.fdt),
+    p = [v.x, v.y],
+    ang = v.a,
+    gait = m.mt > 0 || v.sp > 6 ? Math.sin(T * 11) : 0;
   if (m.carry)
     tacVicDraw(g, p[0] - Math.cos(ang) * fr * 1.9, p[1] - Math.sin(ang) * fr * 1.9, fr, ang, {
       pose: 'stand',

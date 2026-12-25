@@ -86,10 +86,28 @@ function hospOccupy(Q, E, hi, crews) {
   return M;
 }
 
+/** 推床已經走了幾秒：每一格只往前加，不隨倍率回頭重算 @type {WeakMap<object, { t0: number, t: number, e: number }>} */
+const HOSP_PACE = new WeakMap();
+/**
+ * 推床動畫走到第幾秒。k 是現在的倍率（1 秒動畫要幾秒遊戲時間），每一格都會抖動；
+ * 如果用 (S.t - t0) / k 直接算，倍率一變床就會前後跳，所以只把這一格新增的時間換算進去
+ * @param {object} key 誰在走（病人或車輛） @param {number} t0 出發時刻 @param {number} k
+ */
+function hospPace(key, t0, k) {
+  const v = HOSP_PACE.get(key);
+  if (!v || Math.abs(v.t0 - t0) > 0.01 || S.t < v.t) {
+    const e = (S.t - t0) / k;
+    HOSP_PACE.set(key, { t0, t: S.t, e });
+    return e;
+  }
+  v.e += (S.t - v.t) / k;
+  v.t = S.t;
+  return v.e;
+}
 /** 換到第 i 站要推多久：戰略快轉時跟著拉長，但不超過待在那一站的時間 @param {any} p @param {number} i */
 const hospMoveT = (p, i) => Math.min(HOSP_MOVE_T * gateRate, (p.pl[i][1] - p.pl[i - 1][1]) * 0.9);
 /** 換位置的動畫進度 @param {{ p: any, i: number, t0: number }} x hospPts 的一筆 */
-const hospMoveP = ({ p, i, t0 }) => (i ? Math.min(1, (S.t - t0) / hospMoveT(p, i)) : 1);
+const hospMoveP = ({ p, i, t0 }) => (i ? Math.min(1, hospPace(p, t0, hospMoveT(p, i))) : 1);
 
 /**
  * 正在院內移動的病人：由醫護推床，沿主走道前往下一站
