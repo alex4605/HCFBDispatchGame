@@ -3,6 +3,9 @@
 
 /** @typedef {{ how: string, f?: number, c?: number }} TacHow 下一步的說明；有 f、c 時可以點去看位置 */
 
+/** 指令按鈕上的名稱：「」裡寫的要跟按鈕一模一樣，玩家才找得到 @param {any} B @param {string} k */
+const tacBN = (B, k) => (tacAltN(B, k) || [(TAC_ORD.find((o) => o[0] === k) || [])[1] || TAC_TASK[k]])[0];
+
 /** 現場有沒有正在做這些事的小組 @param {any} B @param {string[]} ks */
 const tacBusyOn = (B, ks) => B.sq.find((/** @type {any} */ q) => !q.down && ks.includes(q.task));
 
@@ -105,7 +108,7 @@ function tacHowFire(inc, B) {
         (!q.line ? '正要去滅' : on || q.task !== 'attack' ? '正在滅' : '正拉水線去滅') +
         (t.f === undefined ? '' : tacNm(B, t.f, t.c)) +
         '的火；火變大就再派一組「' +
-        tacTN(B, 'attack') +
+        tacBN(B, 'attack') +
         '」' +
         oil,
       ...t,
@@ -121,7 +124,7 @@ function tacHowFire(inc, B) {
         : '拉水線的小組都沾到化學品，不能再進去：按「⚡ 下指令」開設除污站',
       ...at,
     };
-  return { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacTN(B, 'attack') + '」' + oil, ...at };
+  return { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacBN(B, 'attack') + '」' + oil, ...at };
 }
 
 /** 餘燼 @param {any} B @returns {TacHow} */
@@ -164,7 +167,7 @@ function tacHowLeak(inc, B) {
     nm = tacNm(B, B.leak.f, B.leak.c);
   if (B.lift)
     return {
-      how: (tacBusyOn(B, ['plug']) ? '小組正在' : '派一組去') + nm + '切斷電梯電源、鎖住煞車，斷電前不要開車廂門',
+      how: (tacBusyOn(B, ['plug']) ? '小組正在' : '派一組去') + nm + '做「電梯斷電」，斷電前不要開車廂門',
       ...at,
     };
   const p = tacBusyOn(B, ['plug']);
@@ -284,12 +287,12 @@ function tacHowLedge(B, x) {
   const at = { f: x.f, c: x.c },
     nm = tacNm(B, x.f, x.c),
     q = tacBusyOn(B, ['ladder', 'rope']);
-  if (q) return { how: q.cs + '正在用「' + tacTN(B, q.task) + '」接' + nm + '外牆的人', ...at };
+  if (q) return { how: q.cs + '正在用「' + tacBN(B, q.task) + '」接' + nm + '外牆的人', ...at };
   return {
     how:
       nm +
       '外牆有人懸著：派雲梯組「雲梯救援」，或派救助組上去「' +
-      tacTN(B, 'rope') +
+      tacBN(B, 'rope') +
       '」' +
       (B.cush || x.f - B.bf > 7 ? '' : '，同時在下面鋪救生氣墊'),
     ...at,
@@ -315,7 +318,9 @@ const tacCanGo = (B, q, k, x) =>
 function tacHowMore(B) {
   const x = B.cells.find((/** @type {any} */ y) => y.ty === 'room' && y.f >= 0 && y.sl < 1 && !tacGoingTo(B, y)),
     q = x && B.sq.find((/** @type {any} */ y) => y.task === 'idle' && tacCanGo(B, y, 'search', x));
-  return q ? { how: q.cs + '閒著，可以再派去' + tacNm(B, x.f, x.c) + '「初期搜索」', f: x.f, c: x.c } : null;
+  return q
+    ? { how: q.cs + '閒著，可以再派去' + tacNm(B, x.f, x.c) + '「' + tacBN(B, 'search') + '」', f: x.f, c: x.c }
+    : null;
 }
 
 /** 派人去做這件事；現場沒有人能去就說為什麼（太累、沒氣、還沒除污） @param {any} B @param {string} k @param {any} x @param {TacHow} h @returns {TacHow} */
@@ -349,7 +354,7 @@ function tacHowSave(inc, B, left) {
         : B.sq.some((/** @type {any} */ q) => q.ty === 'boat')
           ? '人沉在水裡：救生艇從最後看到的位置開始「水面搜救」'
           : tacHasCar(inc, ['艇'])
-            ? '人沉在水裡，要靠救生艇：救生艇在路上，先請目擊民眾指出位置'
+            ? '人沉在水裡，要靠救生艇：救生艇在路上' + tacCodeEta(inc, ['艇']) + '，先請目擊民眾指出位置'
             : '人沉在水裡，要靠救生艇：按「現場車輛」叫救生艇',
       f: sub.f,
       c: sub.c,
@@ -387,7 +392,7 @@ function tacHowSave(inc, B, left) {
           w.cs +
           (w.task === 'extr'
             ? '準備破壞' + nm + '救人'
-            : '正在做' + nm + '的「' + tacTN(B, w.task) + '」，穩住就能破壞') +
+            : '正在做' + nm + '的「' + tacBN(B, w.task) + '」，穩住就能破壞') +
           '，救護組先在旁邊處置',
         ...at,
       };
@@ -417,7 +422,9 @@ function tacHowSave(inc, B, left) {
       how:
         '初步搜過了還少人：派小組' +
         (y ? '到' + tacNm(B, y.f, y.c) : '') +
-        '「次級搜索」' +
+        '「' +
+        tacBN(B, 'search2') +
+        '」' +
         (B.out ? '，看遮住的角落和低處' : '，找浴室、儲藏室、床底這些會躲人的地方'),
       ...(y ? { f: y.f, c: y.c } : {}),
     });
@@ -434,7 +441,9 @@ function tacHowSave(inc, B, left) {
     how:
       '還不知道人在哪：派小組到' +
       tacNm(B, un.f, un.c) +
-      '「初期搜索」，再逐' +
+      '「' +
+      tacBN(B, 'search') +
+      '」，再逐' +
       (B.out ? '區' : '間') +
       '搜過去，或去問現場民眾',
     f: un.f,
@@ -573,7 +582,7 @@ function tacSceneItems(inc, B) {
           : B.sq.some((/** @type {any} */ q) => !q.down && (q.ty === 'pump' || q.ty === 'resc'))
             ? tacBusyOn(B, ['force', 'search', 'search2'])
               ? '小組正在破門進' + nm + '確認'
-              : '派救助或幫浦組到' + nm + '「初期搜索」確認住戶狀況，門鎖著就先「破壞進入」'
+              : '派救助或幫浦組到' + nm + '「' + tacBN(B, 'search') + '」確認住戶狀況，門鎖著就先「破壞進入」'
             : '救護組開不了鎖：按「現場車輛」叫幫浦車或救助車來破門',
     });
   }

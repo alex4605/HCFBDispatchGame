@@ -123,6 +123,9 @@ function tacFocusPickK(B, f, c, want) {
         )
         .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
       null;
+  // 有人待命卻不能去：把原因講出來（救護組多半本來就不能進去，最後才用他們說明）
+  const idles = B.sq.filter((/** @type {any} */ y) => !y.down && y.task === 'idle' && tacReady(y)),
+    idle = q ? null : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles[0];
   if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
     return {
       k,
@@ -151,7 +154,11 @@ function tacFocusPickK(B, f, c, want) {
         ? sel[0].cs +
           '：' +
           ((sel[0].tri && '正在當檢傷官') || tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
-        : '沒有待命中的小組：先選一組，或叫支援',
+        : idle
+          ? idle.cs +
+            '現在不能去：' +
+            tacRStr(tacCan(B, idle, k, f, c) || tacRefuse(B, idle, k, f, c)).replace(/^拒絕：/, '')
+          : '沒有待命中的小組：先選一組，或叫支援',
   };
 }
 
@@ -221,7 +228,13 @@ function tacFocusRow(B, f, c, nm, sub) {
           (P.q.task === 'idle' || P.q.task === 'emsby' ? '派 ' : '改派 ') +
           esc(P.q.cs) +
           '</button>'
-        : '<span class="by no" title="' + esc((P && P.why) || '') + '">' + ((P && P.tag) || '還沒有人去') + '</span>') +
+        : '<button class="by no" data-tsend="' +
+          at +
+          '" title="' +
+          esc((P && P.why) || '') +
+          '">' +
+          ((P && P.tag) || '還沒有人去') +
+          '<small>看原因</small></button>') +
     '</div>'
   );
 }

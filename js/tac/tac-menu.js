@@ -165,7 +165,7 @@ function tacMenuHTML(B, qs, hit) {
     return item(
       o.k,
       TAC_EMO[o.k] || '',
-      esc((B.out && TAC_OUTN[o.k] ? TAC_OUTN[o.k][0] : od[1]) || o.k),
+      esc((tacAltN(B, o.k) || [od[1]])[0] || o.k),
       (qs.length > 1 && o.n < qs.length ? o.n + '/' + qs.length + ' 組 ' : '') + (od[2] || ''),
       '',
     );

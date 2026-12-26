@@ -346,7 +346,7 @@ function tacComplexHints(inc, B, add) {
       add(0, '高海拔低溫（' + B.sar.temp + '°C）：失溫患者體溫快速流失，請優先「醫療處置」復溫穩定！');
     if (B.cells.some((x) => x.ledge && x.vic > 0)) add(1, '斷崖處有受困登山客，請派救助組或特搜執行「繩索救援」。');
     if (B.cells.some((x) => x.hid > 0))
-      add(2, '尚有未定位失聯者，請分區執行「初期搜索」或「生命探測」（搜救犬／無人機可加速）。');
+      add(2, '尚有未定位失聯者，請分區執行「搜索」或「生命探測」（搜救犬／無人機可加速）。');
     return;
   }
   if (B.bess) {

@@ -114,10 +114,14 @@ function tacCmdHTML(inc, B) {
   /** @type {Record<string, string>} */
   const why = {};
   TAC.cwhy = why;
+  // 「下一步」提到的指令：標出來，手機也排進常用
+  const nx = B.done ? null : tacNextOf(inc, B, tacCloseItems(inc, B)),
+    named = (/** @type {any} */ o) =>
+      !!nx && (nx.how.includes('「' + (tacTN(B, o[0]) || o[1]) + '」') || nx.how.includes('「' + o[1] + '」'));
   const btn = (o) => {
     const k = o[0],
       t = TAC_NEEDT[k],
-      on2 = B.out && TAC_OUTN[k];
+      on2 = tacAltN(B, k);
     let ok = 0,
       r = '';
     for (const q of qs) {
@@ -127,7 +131,7 @@ function tacCmdHTML(inc, B) {
     }
     if (!qs.length) r = '請先選擇小組';
     if (!ok) why[k] = r;
-    const cls = (TAC.ord === k ? 'on ' : '') + (ok ? '' : 'dis ') + (t ? 'otg' : 'onw');
+    const cls = (TAC.ord === k ? 'on ' : '') + (ok ? '' : 'dis ') + (t ? 'otg' : 'onw') + (named(o) ? ' nxt' : '');
     return (
       '<button data-tord="' +
       k +
@@ -138,6 +142,7 @@ function tacCmdHTML(inc, B) {
       '</i>' +
       (on2 ? on2[0] : o[1]) +
       (qs.length > 1 && ok && ok < qs.length ? ' <i class="cnt">' + ok + '/' + qs.length + '</i>' : '') +
+      (named(o) ? ' <i class="nxl">下一步</i>' : '') +
       (o[2] ? ' <span class="key">' + o[2] + '</span>' : '') +
       '</button>'
     );
@@ -173,6 +178,7 @@ function tacCmdHTML(inc, B) {
     const k = o[0];
     if (TAC.ord === k) return -3;
     if (sug && sug[0] === k) return -2;
+    if (named(o)) return (why[k] ? 99 : 0) - 1;
     const p = TAC_QUICK.indexOf(k);
     return (why[k] ? 100 : 0) + (p < 0 ? 50 + shown.indexOf(o) : p);
   };
@@ -406,7 +412,7 @@ function tacCmdInfo(B, qs, why) {
     }
     return sel + '<div class="tidesc"><span class="sub">' + tip + '</span>' + sg + '</div>';
   }
-  const on2 = B.out && TAC_OUTN[k],
+  const on2 = tacAltN(B, k),
     d = tacDescF(on2 ? on2[1] : o[3]),
     f = (l, v) => (v ? '<span><i>' + l + '</i>' + esc(v) + '</span>' : '');
   const goTxt =
@@ -454,7 +460,7 @@ function tacSelBarHTML(inc, B) {
   if (!qs.length) return '<span class="tbsel sub">點小組牌或平面圖人員選取，右鍵下指示</span>';
   const who = qs.length === 1 ? qs[0].cs : qs.length + ' 組';
   if (o) {
-    const on2 = B.out && TAC_OUTN[TAC.ord];
+    const on2 = tacAltN(B, TAC.ord);
     return (
       '<span class="tbsel go">▶ <b>' + who + '</b>：' + (on2 ? on2[0] : o[1]) + '，請點畫面上的目標（Esc 取消）</span>'
     );
@@ -589,7 +595,7 @@ function tacBotHTML(inc) {
   const curOrd = TAC.ord && TAC_ORD.find((x) => x[0] === TAC.ord);
   let tgtBanner = '';
   if (TAC.ord && curOrd) {
-    const on2 = B.out && TAC_OUTN[TAC.ord];
+    const on2 = tacAltN(B, TAC.ord);
     const lbl = (TAC_EMO[TAC.ord] || '') + ' ' + (on2 ? on2[0] : curOrd[1]);
     const stepTxt =
       TAC.ord === 'guide'

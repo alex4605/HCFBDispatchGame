@@ -198,7 +198,7 @@ function tacDoing(B, q) {
     station: '駐守中',
     roofres: '救援中',
     ident: B.eod ? '爆裂物偵檢中' : '偵檢中',
-    plug: '止漏中',
+    plug: B.lift ? '電梯斷電中' : '止漏中',
     drain: B.pwOn ? '等待電力公司斷電' : '抽水排水中',
     bsrch: q.bCarry && q.bCarry.length ? '載回 ' + q.bCarry.length + ' 人返岸' : '水面搜救中',
     throw: '拋繩救援中',
