@@ -12,6 +12,8 @@ const STN_SIZES = {
 /** 開局就是大型的分隊；其餘開局分隊為中型 @type {Record<string, 1>} */
 const STN_LARGE0 = { 特一: 1, 特二: 1, 機場: 1, 港務一: 1, 港務二: 1, 成德: 1, 苓和: 1 };
 
+/** 民力戰術訓練基地造價（萬）：民力運用科的專案與大型分隊四樓的設施是同一座 */
+const CIV_BASE_COST = 1600;
 /** 四樓設施：費用（萬）、工期（天）、每日維護（萬） */
 const STN_FAC = {
   brig: {
@@ -22,18 +24,25 @@ const STN_FAC = {
     up: 4,
     d: '大隊行動指揮車改駐這裡；同大隊各分隊緊急出勤的整裝時間 -8%',
   },
-  hall: { n: '禮堂複合教室', ic: '🎓', cost: 800, days: 2, up: 4, d: '每日送訓名額 +4（全市最多算 3 處）' },
+  hall: { n: '禮堂複合教室', ic: '🎓', cost: 800, days: 2, up: 4, d: '證照班同時受訓 +16 席、每日名額 +4' },
   vol: {
-    n: '義消訓練場',
+    n: '民力戰術訓練基地',
     ic: '🧯',
-    cost: 700,
+    cost: CIV_BASE_COST,
     days: 2,
     up: 3,
-    d: '所在板塊（都市或鄉間）的義消專長訓練費用 -20%、冷卻少 1 天',
+    d: '全市義消：老化減半、義消+上限 +6%、集結提速 15%，專長訓練費用 -20%、冷卻少 1 天（全市一處）',
   },
   psy: { n: '心理諮商室', ic: '🛋️', cost: 500, days: 1, up: 3, d: '救護人員心理負荷每天多消退 1（全市最多算 3 處）' },
   edu: { n: '防災教育館', ic: '🏫', cost: 600, days: 2, up: 4, d: '全市防火宣導效果 +20%' },
-  emsed: { n: '救護訓練教室', ic: '🚑', cost: 700, days: 2, up: 3, d: '全市 EMT-P 能力值進步快 25%' },
+  emsed: {
+    n: '救護訓練教室',
+    ic: '🚑',
+    cost: 700,
+    days: 2,
+    up: 3,
+    d: '全市 EMT-P 能力值進步快 25%；證照班同時受訓 +8 席、每日名額 +2',
+  },
 };
 const STN_FAC_MAX = 3;
 
@@ -74,15 +83,30 @@ function stnBrigTurn(u) {
   const b = S.brigMap && S.brigMap[u.si];
   return b && !u.ma && stnFacAt('brig').some((si) => S.brigMap[si] === b) ? 0.92 : 1;
 }
-/** 這個板塊有義消訓練場 @param {string} sec */
-const stnVolAt = (sec) => stnFacAt('vol').some((si) => civSectorOfStation(SPOT[si].n) === sec);
+/** 加開的教室，最多算 3 間：禮堂複合教室一間，救護訓練教室平常要練救護，算半間 */
+const stnClassN = () => Math.min(STN_FAC_MAX, stnFacAt('hall').length + stnFacAt('emsed').length / 2);
+/** 民力戰術訓練基地全市一處：已經有或正在蓋時的說明，可以蓋回傳 '' */
+function stnVolWhy() {
+  if (civBaseOn()) return '全市已經有' + STN_FAC.vol.n;
+  const w = stnWips().some((o) => o.fac === 'vol') || Object.values(S.stnX || {}).some((r) => r.w && r.w.k === 'vol');
+  return w ? STN_FAC.vol.n + '正在施工' : '';
+}
+/** 這項設施現在不能選的原因，可以選回傳 '' @param {string} k */
+const stnFacWhy = (k) => (k === 'vol' ? stnVolWhy() : '');
+/** 四樓還空著的大型分隊，沒有回傳 -1 */
+function stnFacFree() {
+  for (let si = 0; si < S.nst; si++) if (stnFacOpen(si) && !stnFac(si) && !(stnRec(si) || {}).w) return si;
+  return -1;
+}
 /** 新建分隊的規模差額與設施的每日維護費（economy.js 併入廳舍維護） */
 function stnUpkeep() {
-  let n = 0;
+  let n = 0,
+    vol = civEnsure().baseBuilt; // 舊存檔可能有兩座以上的民力基地，維護只算一座
   for (const k in S.stnX || {}) {
     const r = S.stnX[k];
     if (+k >= NST0) n += STN_SIZES[r.z].up;
-    if (r.fac) n += STN_FAC[r.fac].up;
+    if (r.fac && !(r.fac === 'vol' && vol)) n += STN_FAC[r.fac].up;
+    vol = vol || r.fac === 'vol';
   }
   return n;
 }
@@ -94,6 +118,8 @@ function stnFacBuild(si, k) {
   const r = stnRec(si);
   if (r && r.w) return '四樓正在施工';
   if (r && r.fac === k) return '已經有' + F.n;
+  const why = stnFacWhy(k);
+  if (why) return why;
   if (S.money < F.cost) return '經費不足（需 ' + fmtMoney(F.cost) + '）';
   S.money -= F.cost;
   acctLog('station', -F.cost);
@@ -130,7 +156,9 @@ function stnStart(n, z, fac) {
     Z = STN_SIZES[z];
   if (!Z || !stnCands().includes(si)) return '這個分隊不能興建';
   const f = z === 'L' && fac && STN_FAC[fac] ? fac : '',
-    nc = econNewStationCost(si, z, f);
+    nc = econNewStationCost(si, z, f),
+    why = stnFacWhy(f);
+  if (why) return why;
   if (S.money < nc.total) return '經費不足（需 ' + fmtMoney(nc.total) + '）';
   S.money -= nc.total;
   acctLog('station', -nc.total);
@@ -177,6 +205,7 @@ function stnBuildDaily() {
   if (done.length) S.stnWip = stnWips().filter((o) => S.day < o.due);
   for (const o of done) {
     const nb = stnOpen(o);
+    if (o.fac === 'vol') civBaseOpen();
     councilNote(
       o.n + '分隊完工成立',
       STN_SIZES[o.z].n +
@@ -196,6 +225,7 @@ function stnBuildDaily() {
     r.fac = r.w.k;
     delete r.w;
     brig = brig || r.fac === 'brig';
+    if (r.fac === 'vol') civBaseOpen();
     councilNote(stnName(+k) + '：' + STN_FAC[r.fac].n + '啟用', STN_FAC[r.fac].d, 'good');
   }
   if (brig) mcvBrigades();

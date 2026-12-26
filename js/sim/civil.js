@@ -88,6 +88,9 @@ function civEnsure() {
   return c;
 }
 
+/** 民力戰術訓練基地已啟用：四樓設施，或舊存檔裡從民力運用科建好的（baseBuilt） */
+const civBaseOn = () => civEnsure().baseBuilt || stnFacAt('vol').length > 0;
+
 /** 依分隊名稱判斷都市或鄉間板塊 */
 function civSectorOfStation(name) {
   if (!name) return 'urban';
@@ -125,7 +128,7 @@ function civMetrics(secKey) {
   const info = Math.round(s.info);
   const youth = Math.round(s.youth);
   const senior = 100 - youth;
-  const baseCap = c.baseBuilt ? 6 : 0;
+  const baseCap = civBaseOn() ? 6 : 0;
   const volpCap = civClamp(Math.round(youth * M.capMul + M.capAdd) + baseCap, M.capMin, M.capMax + baseCap);
   const maskBonus = s.maskEquipped ? 10 : 0;
   const rawVolp = Math.round(prof * M.profMul + M.baseVolpBonus + (s.certBonus || 0) + maskBonus);
@@ -136,7 +139,7 @@ function civMetrics(secKey) {
   const pushMuted = (c.noPushUntil[M.k] || 0) >= S.day;
   const effInfo = pushMuted ? Math.max(20, info - 24) : info;
   const speedFrac = civClamp((effInfo - 20) / 70, 0, 1);
-  const baseEtaMul = (c.baseBuilt ? 0.85 : 1) * (S.trait === 'vol' ? VOL_ETA : 1);
+  const baseEtaMul = (civBaseOn() ? 0.85 : 1) * (S.trait === 'vol' ? VOL_ETA : 1);
   const etaMin = Math.round((145 - speedFrac * 105) * baseEtaMul); // 145s -> 40s (base: 34s)
   const etaMax = Math.round((265 - speedFrac * 170) * baseEtaMul); // 265s -> 95s (base: 81s)
 
@@ -203,7 +206,7 @@ function civSpecStep(secKey, specKey) {
   let step = base + (s.prof >= 65 ? 3 : s.prof >= 55 ? 1 : 0);
   if (specKey === 'resc' && s.youth < 30) step = Math.round(step * 0.75);
   else if (s.youth >= 52) step += 2;
-  if (c.baseBuilt) step += 4;
+  if (civBaseOn()) step += 4;
   return civClamp(step, 16, 42);
 }
 
@@ -248,7 +251,7 @@ function civGlobalMetrics() {
         : 1;
   const donBoost = (c.donBoostUntil || 0) >= S.day ? 0.12 : 0;
   const donBonus = +((rel - 50) * 0.0035 + donBoost).toFixed(3);
-  return { u, r, rel, prof, info, youth, budgetMul, donBonus, donBoost: donBoost > 0, baseBuilt: !!c.baseBuilt };
+  return { u, r, rel, prof, info, youth, budgetMul, donBonus, donBoost: donBoost > 0, baseBuilt: civBaseOn() };
 }
 
 /** 查詢指定分隊所屬板塊之鳳凰救護義消等級（0 未編成、1–3 級） */
@@ -312,9 +315,9 @@ function civCdLeft(secKey, actKey) {
   return Math.max(0, until - S.day);
 }
 
-/** 訓練費用：面罩配發看贊助折抵，其餘在有義消訓練場的板塊打八折 @param {any} def @param {string} sec */
+/** 訓練費用：面罩配發看贊助折抵，其餘有民力戰術訓練基地時打八折 @param {any} def @param {string} sec */
 const civTrainCost = (def, sec) =>
-  def.k === 'mask_pkg' ? civMetrics(sec).maskCost : Math.round(def.cost * (stnVolAt(sec) ? 0.8 : 1));
+  def.k === 'mask_pkg' ? civMetrics(sec).maskCost : Math.round(def.cost * (civBaseOn() ? 0.8 : 1));
 
 /** 執行訓練課程 */
 function civRunTrain(secKey, trainKey) {
@@ -338,7 +341,7 @@ function civRunTrain(secKey, trainKey) {
 
   S.money -= cost;
   acctLog('civil', -cost);
-  if (def.cd > 0) c.cds[M.k + ':' + def.k] = S.day + Math.max(1, def.cd - (stnVolAt(M.k) ? 1 : 0));
+  if (def.cd > 0) c.cds[M.k + ':' + def.k] = S.day + Math.max(1, def.cd - (civBaseOn() ? 1 : 0));
 
   const youthFactor = s.youth < 30 ? 0.65 : s.youth < 38 ? 0.82 : 1.0;
   const relMul = M.relCostMul;
@@ -505,18 +508,42 @@ function civRunAct(secKey, actKey) {
   return '';
 }
 
+/** 民力戰術訓練基地現在不能從民力運用科核定的原因，可以回傳 '' */
+const civBaseWhy = () => stnVolWhy() || (stnFacFree() < 0 ? '需要一個四樓還空著的大型分隊' : '');
+
+/** 民力戰術訓練基地完工啟用：當下的專業、關係與議會媒體加分（長期效果由 civBaseOn 判斷） */
+function civBaseOpen() {
+  const c = civEnsure();
+  for (const k of /** @type {const} */ (['urban', 'rural'])) {
+    const s = c.sectors[k];
+    s.prof = civClamp(s.prof + 6, 0, 100);
+    s.rel = civClamp(s.rel + 8, 0, 100);
+  }
+  const relTxt = civAdjPolMed(4, 4);
+  civLogAdd(
+    '民力戰術訓練基地啟用（雙板塊老化減半、義消+上限 +6%、集結提速 15%、訓練費用 -20%、專業 +6、關係 +8' +
+      (relTxt ? '、' + relTxt : '') +
+      '）',
+    'good',
+  );
+}
+
 /** 執行全市中後期大型民力專案（區域聯防演訓、戰術訓練基地） */
 function civRunProj(projKey) {
   const c = civEnsure();
   const def = CIV_PROJ.find((x) => x.k === projKey);
   if (!def) return '找不到該項全市專案';
-  if (def.once && c.baseBuilt) return '民力專屬戰術訓練基地已建置完成';
+  const why = def.once ? civBaseWhy() : '';
+  if (why) return why;
   const cd = civCdLeft('all', def.k);
   if (cd > 0) return '專案冷卻中（尚餘 ' + cd + ' 天）';
   if (S.money < def.cost) return '經費不足（需 ' + fmtMoney(def.cost) + '）';
 
-  S.money -= def.cost;
-  acctLog('civil', -def.cost);
+  // 基地由 stnFacBuild 扣款
+  if (def.k !== 'base_build') {
+    S.money -= def.cost;
+    acctLog('civil', -def.cost);
+  }
   if (def.cd > 0) c.cds['all:' + def.k] = S.day + def.cd;
 
   let note = '';
@@ -530,17 +557,10 @@ function civRunProj(projKey) {
     const relTxt = civAdjPolMed(3, 2);
     note = '完成全市區域聯防大型綜合演訓（雙板塊專業 +8、關係 +6、青壯年 +3%' + (relTxt ? '、' + relTxt : '') + '）';
   } else if (def.k === 'base_build') {
-    c.baseBuilt = true;
-    for (const k of /** @type {const} */ (['urban', 'rural'])) {
-      const s = c.sectors[k];
-      s.prof = civClamp(s.prof + 6, 0, 100);
-      s.rel = civClamp(s.rel + 8, 0, 100);
-    }
-    const relTxt = civAdjPolMed(4, 4);
-    note =
-      '民力專屬戰術訓練基地啟用（雙板塊老化減半、義消+上限 +6%、集結提速 15%、專業 +6、關係 +8' +
-      (relTxt ? '、' + relTxt : '') +
-      '）';
+    const si = stnFacFree(),
+      bad = stnFacBuild(si, 'vol');
+    if (bad) return bad;
+    note = def.n + '在' + stnName(si) + '四樓動工，第 ' + (S.day + STN_FAC.vol.days) + ' 天啟用';
   }
   note += civCarNote(civCarDuties('all', def, def.n));
   civLogAdd(note, 'good');

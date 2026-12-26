@@ -196,7 +196,9 @@ function stnSizeHTML(si) {
             k +
             '"' +
             (stnFacArm === si + ':' + k ? ' class="garm"' : '') +
-            (S.money < STN_FAC[k].cost ? ' disabled title="經費不足"' : '') +
+            (stnFacWhy(k) || S.money < STN_FAC[k].cost
+              ? ' disabled title="' + (stnFacWhy(k) || '經費不足') + '"'
+              : '') +
             '>' +
             stnFacTxt(k) +
             (stnFacArm === si + ':' + k ? '<i class="stn-warn">再按一次就動工</i>' : '') +
@@ -219,6 +221,7 @@ const stnFacTxt = (k) =>
   '・' +
   STN_FAC[k].days +
   ' 天</span><span class="sub">' +
+  (stnFacWhy(k) ? '<b>' + stnFacWhy(k) + '。</b>' : '') +
   STN_FAC[k].d +
   '，每日維護 ' +
   fmtMoney(STN_FAC[k].up) +

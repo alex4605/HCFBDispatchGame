@@ -379,8 +379,9 @@ function civDaily() {
   const r = c.sectors.rural;
 
   // 1) 緩慢人口自然老化（鄉間老化壓力較明顯；建置戰術訓練基地後老化減半）
-  u.youth = civClamp(+(u.youth - (c.baseBuilt ? 0.07 : 0.15)).toFixed(2), 18, 85);
-  r.youth = civClamp(+(r.youth - (c.baseBuilt ? 0.17 : 0.35)).toFixed(2), 18, 85);
+  const base = civBaseOn();
+  u.youth = civClamp(+(u.youth - (base ? 0.07 : 0.15)).toFixed(2), 18, 85);
+  r.youth = civClamp(+(r.youth - (base ? 0.17 : 0.35)).toFixed(2), 18, 85);
 
   // 2) 高齡資深幹部為總隊關係度提供穩定底盤
   for (const k of /** @type {const} */ (['urban', 'rural'])) {
