@@ -35,14 +35,17 @@ function wagSave(inc) {
  * 瞄子打開的比例：守線、推進中、殘火處理時瞄子大多關著，只有真的在射水才照全流量算（沒列的作業都是 1）
  * @type {Record<string, number>}
  */
-const WAG_OPEN = { hold: 0.2, overhaul: 0.5, confine: 0.7, guard: 0.6, dcool: 0.4 };
+const WAG_OPEN = { hold: 0.1, overhaul: 0.5, confine: 0.7, guard: 0.6, dcool: 0.4 };
 /** 這一組現在的瞄子開度 @param {any} q @param {any} [B] 有給就看正在處理的是不是鋰電池或深層悶燒 */
 function wagOpen(q, B) {
   // 還在整裝、拉線的不算出水
   if (!q.line || !(q.pf > 0) || q.burst > 0 || q.down || !tacReady(q)) return 0;
   if (q.task === 'trans' && q.tHold) return 0.05;
-  // 還在往火點推進：只有偶爾對上方熱煙短射
-  if (q.task === 'attack' && (q.f !== q.tf || q.c !== q.tc)) return 0.25;
+  // 還在往火點推進：只有偶爾對上方熱煙短射；還沒走進煙裡時瞄子是關著的
+  if (q.task === 'attack' && (q.f !== q.tf || q.c !== q.tc)) {
+    const x = B && (q.f < 0 ? { s: 0, h: 0 } : tacCel(B, q.f, q.c));
+    return x && x.s < 0.2 && x.h < 0.05 ? 0 : 0.25;
+  }
   // 鋰電池降溫、堆置物深層悶燒要一直灌水
   if (B && q.task === 'overhaul' && q.f >= 0) {
     const x = tacCel(B, q.f, q.c);
