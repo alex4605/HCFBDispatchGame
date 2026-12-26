@@ -78,6 +78,7 @@ function draw() {
   const far = mapLod(c) === 0,
     hospDrawnU = new Set();
   mapSitesDraw(c, m, far, x0, x1, y0, y1, hospDrawnU);
+  mapNewStDraw(c, m, far);
   mapDutiesDraw(c, m);
   hazDrawMap(ctx, c);
   mallDrawMap(ctx, c);

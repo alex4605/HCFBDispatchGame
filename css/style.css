@@ -715,3 +715,16 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
 .rb-row>div{flex:1;min-width:0}.rb-row .sub{display:block}.rb-row>button,.rb-row>span{flex:none}
 .rb-row.on{border-color:var(--amb)}.rb-row.done{border-color:var(--grn)}.rb-row.one{margin-top:6px}
 .rb-ok{color:var(--grn)}.rb-on{color:var(--amb)}
+/* 新分隊：選地點、規模與四樓設施 */
+.ns-list,.ns-size,.ns-facs{display:grid;gap:4px;margin:5px 0 8px}
+.ns-list{grid-template-columns:repeat(4,minmax(0,1fr))}.ns-size{grid-template-columns:repeat(3,minmax(0,1fr))}.ns-facs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ns-list button,.ns-size button,.ns-facs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;text-align:left;white-space:normal;line-height:1.4;font-size:12px;min-width:0}
+.ns-list button.on,.ns-size button.on,.ns-facs button.on{border-color:var(--amb);background:rgba(233,161,59,.16);color:var(--fg)}
+.ns-list .sub{font-size:10.5px}.ns-list .more-btn{grid-column:1/-1;align-items:center;margin:0}
+.ns-facs .sub{font-size:11px}
+.ns-at,.ns-wip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;margin-bottom:8px;border-left:3px solid var(--amb);background:rgba(255,255,255,.03);border-radius:4px}
+.ns-at>div:first-child,.ns-wip>div:first-child{flex:1;min-width:0}.ns-at .sub,.ns-wip .sub{display:block}
+.ns-wip .rb-bar{flex:1 0 100%;margin:2px 0 0}.ns-wip .rb-bar i{background:var(--amb)}
+.stn-size{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:12px;margin:0 0 6px;padding:4px 8px;background:var(--pnl2);border:1px solid var(--line);border-radius:var(--r-sm)}
+.stn-size .stn-warn{font-size:inherit}.stn-facd{margin:-2px 0 4px}
+@media (max-width:420px){.ns-list{grid-template-columns:repeat(3,minmax(0,1fr))}}

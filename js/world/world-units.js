@@ -33,6 +33,8 @@ function unitRehomeWhy(u, si) {
   if (!(si >= 0 && si < S.nst) || !SPOT[si]) return '目標分隊尚未成立';
   if (si === u.si) return '已是該分隊車輛';
   if (u.st !== 'idle') return '車輛須在隊待命才能移撥';
+  const full = stnFullWhy(si);
+  if (full) return full;
   const to = SPOT[si].n,
     toLim = stnLim(si);
   if ((u.lim || null) !== toLim) return '特搜、機場、港務消防隊為獨立編制，不與一般分隊互相移撥';
@@ -168,6 +170,8 @@ function mcvBrigades() {
   const mcvs = S.units.filter((u) => u.brig).sort((a, b) => a.brig - b.brig);
   const created = [];
   const hostOf = (g, usedSi) => {
+    const fb = g.find((i) => stnFac(i) === 'brig' && !usedSi.has(i)); // 有大隊部的分隊優先
+    if (fb !== undefined) return fb;
     let sx = 0,
       sy = 0;
     for (const i of g) {
@@ -190,7 +194,7 @@ function mcvBrigades() {
   for (let b = 0; b < mcvs.length && b < grp.length; b++) {
     const m = mcvs[b],
       g = grp[b];
-    if (!g.includes(m.si)) {
+    if (!g.includes(m.si) || (stnFac(m.si) !== 'brig' && g.some((i) => stnFac(i) === 'brig'))) {
       const h = hostOf(g, usedSi);
       if (h !== undefined) {
         m.si = h;

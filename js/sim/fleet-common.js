@@ -71,11 +71,13 @@ function econTplExtra(code) {
   return Math.max(0, Math.round(vehDiffCost(code, vehFactoryCfg(code, false), vehGetTemplate(code))));
 }
 
-/** 新設分隊總預算：廳舍＋依模板加購的配車選配 @param {number} [i] */
-function econNewStationCost(i) {
+/** 新設分隊總預算：廳舍（依規模）＋四樓設施＋依模板加購的配車選配 @param {number} [i] @param {string} [z] 規模 @param {string} [fac] 四樓設施 */
+function econNewStationCost(i, z, fac) {
   const si = i != null ? i : S.nst;
   const extra = econNewStationCodes(si).reduce((s, c) => s + econTplExtra(c), 0);
-  return { base: ECON.newStation, extra, total: ECON.newStation + extra };
+  const base = STN_SIZES[z || 'M'].cost,
+    top = fac ? STN_FAC[fac].cost : 0;
+  return { base, top, extra, total: base + top + extra };
 }
 
 // ===== 民間捐贈：額度隨車隊平均造價（模板與改裝水準）成長 =====

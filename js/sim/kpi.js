@@ -125,9 +125,12 @@ function kpiDaily() {
   };
 }
 
-/** 成立下一個分隊的效益預覽：每日淨收支、回本天數、近期落在新轄區的案件 */
-function kpiNewStationPreview() {
-  const si = S.nst;
+/** 分隊接線點到座標的距離平方 @param {number} si @param {number} x @param {number} y */
+const kpiDist2 = (si, x, y) => (SPOT[si].x[0] - x) ** 2 + (SPOT[si].x[1] - y) ** 2;
+
+/** 成立候選分隊 i 的效益預覽：每日淨收支、回本天數、近期落在新轄區的案件 @param {number} [i] @param {string} [z] 規模 @param {string} [fac] 四樓設施 */
+function kpiNewStationPreview(i, z, fac) {
+  const si = i != null ? i : S.nst;
   const p = SPOT[si];
   if (!p) return null;
   const codes = econNewStationCodes(si);
@@ -146,11 +149,16 @@ function kpiNewStationPreview() {
   }
   const fleet =
     typeof FLEET_MAINT_K === 'number' ? codes.reduce((s, c) => s + (CODE[c].c || 0) * FLEET_MAINT_K * 0.6, 0) : 0;
-  const net = Math.round(b1 - b0 - burden - ot - fleet);
-  const cost0 = econNewStationCost(si).total;
+  const bld = ECON.bldUpkeep + STN_SIZES[z || 'M'].up + (fac ? STN_FAC[fac].up : 0);
+  const net = Math.round(b1 - b0 - burden - ot - fleet - bld);
+  const cost0 = econNewStationCost(si, z, fac).total;
   const payback = net > 0 ? Math.ceil(cost0 / net) : 0;
   // 最近 7 天落在新分隊轄區的案件
-  const rs = kpiEnsure().rec.filter((r) => r.d > S.day - 7 && kpiHome(r.x, r.y, si + 1) === si);
+  const mine = (/** @type {any} */ r) => {
+    const h = kpiHome(r.x, r.y);
+    return !SFIX[p.n] && (h < 0 || kpiDist2(si, r.x, r.y) < kpiDist2(h, r.x, r.y));
+  };
+  const rs = kpiEnsure().rec.filter((r) => r.d > S.day - 7 && mine(r));
   const late = rs.filter((r) => r.l).length,
     cross = rs.filter((r) => r.c).length;
   const arrs = rs.filter((r) => r.a >= 0);
@@ -159,7 +167,7 @@ function kpiNewStationPreview() {
     si,
     n: p.n,
     budget: Math.round(b1 - b0),
-    cost: Math.round(burden + ot + fleet),
+    cost: Math.round(burden + ot + fleet + bld),
     net,
     payback,
     cases: rs.length,

@@ -351,7 +351,9 @@ function garageDonLeftHTML(don, code) {
         (GAR.donSt === si ? ' sel' : '') +
         '" data-gdonst="' +
         si +
-        '">' +
+        '"' +
+        (stnFull(si) ? ' disabled title="車庫已滿"' : '') +
+        '>' +
         '<span class="gdot" style="background:' +
         (curN ? 'var(--grn)' : 'var(--amb)') +
         '"></span>' +

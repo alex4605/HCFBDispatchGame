@@ -90,7 +90,7 @@ git push origin v1.1.0
 
 - **不用防護性的 `typeof 函式 === 'function'`**：所有腳本打包成同一範圍，頂層函式一定存在；只有可能尚未初始化的變數才需要檢查。
 - **確定性**：模擬只用 `rng()`；同一種子必定得到同一結果（`det` 測試以雜湊比對）。輿情、音效等表現層用雜湊，不消耗模擬亂數。
-- **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。
+- **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。已成立的分隊永遠是 `SPOT[0..S.nst-1]`；玩家可以任選候選分隊，完工時由 `stnSwap` 換到第 `S.nst` 位，順序記在 `S.stnOrd`，讀檔時由 `stnReorder` 重排（`js/sim/station-build.js`）。所以尚未成立的分隊不要記索引，要記隊名。
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
 - **判斷讀欄位，不比對中文文字**：站名、病況描述、案名只給人看。分隊類型讀 `SPOT[si].kind`（`stnKind(si)`、`stnReg(s)`），送醫預告的團隊讀 `MED`／`KIND` 的 `team`（對照 `EMS_TEAM`）。新增分隊或病況時一併填欄位。
 - **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`、`kinds-ems.js`、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。檔名寫出功能，不用只有作者看得懂的縮寫（例如 `water-plan.js` 而不是 `wsp.js`、`duty-injury.js` 而不是 `lod.js`）；程式裡的函式前綴沿用舊名。長函式依步驟拆成小函式，一長串 `if (類型 === …)` 改成對照表（例：`TAC_VEH_DECK`、`TAC_HIST_FLOOR`、`TAC_HIST_TABS`）。戰術場景對照：

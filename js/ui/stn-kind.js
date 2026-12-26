@@ -1,5 +1,5 @@
 // 分隊平面圖的類型差異：機場消防隊、港務消防隊、特搜分隊、成德分隊（與局本部同址）
-// 門前路面、地板色調與三樓特殊房間依類型不同；一般分隊照舊
+// 門前路面、地板色調與四樓特色空間依類型不同；一般分隊照舊
 'use strict';
 
 /** 地板色調：機場偏琥珀、港務偏青、特搜偏橘、成德偏藍灰 */
@@ -10,8 +10,8 @@ const STN_KIND_FLOOR = {
   hq: 'rgba(148,163,184,.06)',
 };
 
-/** 三樓左側特殊房間：[標題, 畫法]；沒有就回傳 null（照常是健身房） */
-function stnKindGym(kind) {
+/** 四樓的特色空間：[標題, 畫法]；沒有就回傳 null（一般大型分隊由玩家選設施） */
+function stnKindTop(kind) {
   if (kind === 'usar') return ['繩索訓練場', stnRmRope];
   if (kind === 'air') return ['瞭望室・塔台熱線', stnRmWatch];
   if (kind === 'port') return ['港區監控室', stnRmPortCctv];
@@ -19,14 +19,14 @@ function stnKindGym(kind) {
   return null;
 }
 
-/** 特搜三樓左側隔成繩索訓練場與器材倉儲（L.cache），右側勤教室照常 */
+/** 特搜四樓隔成繩索訓練場與器材倉儲（L.cache） */
 function stnKindLayout(L, kind) {
-  if (kind !== 'usar') return L;
-  const G = L.gym,
+  if (kind !== 'usar' || !L.top) return L;
+  const G = L.top,
     w = Math.round(G.w * 0.62);
   L.cache = { x: G.x + w + 2, y: G.y, w: G.w - w - 2, h: G.h };
-  L.gym = { x: G.x, y: G.y, w, h: G.h };
-  L.door.gym = L.gym.x + w * 0.8;
+  L.top = { x: G.x, y: G.y, w, h: G.h };
+  L.door.top = L.top.x + w * 0.8;
   L.door.cache = L.cache.x + L.cache.w * 0.7;
   return L;
 }
@@ -145,7 +145,7 @@ function stnRmPortCctv(g, R, c) {
   g.stroke();
 }
 
-/** 成德分隊：三樓有空橋接到隔壁局本部大樓 */
+/** 成德分隊：四樓有空橋接到隔壁局本部大樓 */
 function stnRmBridge(g, R, c) {
   // 空橋玻璃走道
   stnBox(g, R.x + 6, R.y + R.h / 2 - 7, R.w - 12, 14, 'rgba(125,211,252,.12)', 2);

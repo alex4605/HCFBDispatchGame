@@ -25,7 +25,7 @@ function stnLifeHash(si, salt) {
   return h >>> 0;
 }
 
-/** 特搜分隊（三樓是繩索訓練場） */
+/** 特搜分隊（四樓是繩索訓練場） */
 function stnIsUsar(si) {
   return stnKind(si) === 'usar';
 }

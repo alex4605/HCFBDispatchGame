@@ -11,7 +11,7 @@ function stnAmbBack(g, L, life, t, lead) {
     day = life.hr >= 7 && life.hr < 17;
   stnAmbProps(g, L);
   // 左側外牆窗戶與照進來的光
-  for (const R of [L.desk, L.office, L.boss, L.gym]) {
+  for (const R of [L.desk, L.office, L.boss, L.gym, ...(L.top ? [L.top] : [])]) {
     const wy = R.y + R.h * 0.42;
     g.fillStyle = day ? 'rgba(147,197,253,.75)' : life.hr >= 17 && life.hr < 19 ? 'rgba(251,146,60,.6)' : '#1e3a5f';
     g.fillRect(R.x - 1, wy, 2, 14);
@@ -56,7 +56,7 @@ function stnAmbBack(g, L, life, t, lead) {
     g.stroke();
   }
   // 走廊：滅火器、AED、飲水機（滴水燈）
-  for (const y of [L.h1Y, L.h2Y, L.h3Y]) {
+  for (const y of [L.h1Y, L.h2Y, L.h3Y, ...(L.top ? [L.h4Y] : [])]) {
     stnBox(g, L.stair.x - 12, y - 3.2, 2.6, 5, '#dc2626', 1);
     g.fillStyle = 'rgba(250,250,250,.7)';
     g.fillRect(L.stair.x - 11.3, y - 1.6, 1.2, 1.2);
@@ -172,7 +172,8 @@ function stnAmbFront(g, L, P, bays, life, F, t, lead) {
   if (life.mode === 'night') {
     // 寢室關燈，值班台留一盞燈
     g.fillStyle = 'rgba(2,6,23,.38)';
-    for (const R of [L.boss, L.crew, L.gym, L.brief]) g.fillRect(R.x + 1, R.y + 11, R.w - 2, R.h - 12);
+    for (const R of [L.boss, L.crew, L.gym, L.brief, ...(L.top ? [L.top] : [])])
+      g.fillRect(R.x + 1, R.y + 11, R.w - 2, R.h - 12);
     const gr = g.createRadialGradient(D.x + 24, D.y + 34, 2, D.x + 24, D.y + 34, 34);
     gr.addColorStop(0, 'rgba(253,224,130,.16)');
     gr.addColorStop(1, 'rgba(253,224,130,0)');

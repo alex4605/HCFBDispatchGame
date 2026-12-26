@@ -118,8 +118,9 @@ function emsSkillEng() {
 
 /** 此能力層級每日最多進步幾分（未乘積極度） */
 function emsSkillRate(s) {
-  for (const [lim, r] of EMS_SKILL_RATE) if (s < lim) return r;
-  return 0.12;
+  const k = stnFacN('emsed') ? 1.25 : 1;
+  for (const [lim, r] of EMS_SKILL_RATE) if (s < lim) return r * k;
+  return 0.12 * k;
 }
 
 /** 依訓練等級、醫囑負擔與士氣推算能力值目標 */

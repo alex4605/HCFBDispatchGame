@@ -262,7 +262,8 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
       copay = Math.max(0, totC - don.budget),
       rem = Math.max(0, don.budget - totC);
     const stLbl = ST_FULL[SPOT[GAR.donSt].n] || SPOT[GAR.donSt].n + '分隊';
-    const canAccept = ev.valid && S.money >= copay;
+    const full = stnFull(GAR.donSt),
+      canAccept = ev.valid && S.money >= copay && !full;
     return (
       h +
       '<div class="gfoot">' +
@@ -290,11 +291,13 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
       '<button data-gact="acceptdon" class="gpri"' +
       (canAccept ? '' : ' disabled') +
       '>' +
-      (S.money < copay
-        ? '局庫自籌不足（缺 ' + fmtMoney(copay - S.money) + '）'
-        : copay > 0
-          ? '確認受贈交車（補貼 -' + fmtMoney(copay) + '）'
-          : '確認受贈交車（全額受贈）') +
+      (full
+        ? '車庫已滿，先移撥車輛'
+        : S.money < copay
+          ? '局庫自籌不足（缺 ' + fmtMoney(copay - S.money) + '）'
+          : copay > 0
+            ? '確認受贈交車（補貼 -' + fmtMoney(copay) + '）'
+            : '確認受贈交車（全額受贈）') +
       '</button>' +
       '</div>'
     );

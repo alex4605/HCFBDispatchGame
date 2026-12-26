@@ -187,6 +187,7 @@ cv.addEventListener('pointerup', (e) => {
     c = cell();
   const x = (((e.clientX - r.left) / r.width) * cw + cam.x) / c,
     y = (((e.clientY - r.top) / r.height) * ch + cam.y) / c;
+  if (mapNewStClick(x, y, c)) return;
   /** @type {number | null} */
   let best = null;
   let bd = Math.max(1.4, 22 / c);

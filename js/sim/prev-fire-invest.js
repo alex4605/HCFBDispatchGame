@@ -172,6 +172,8 @@ function fiDaily() {
   if (S.day % FI_AWARD_D === 0) fiAward();
   F.cases = F.cases.filter((c) => !(c.st === 'done' || c.st === 'fail') || S.day - c.day < 12);
 }
+// 宣導效果倍率：媒體信任高時願意協助宣傳；有防災教育館再加兩成
+const fiMedX = () => +(hazMedFx() * (stnFacN('edu') ? 1.2 : 1)).toFixed(2);
 // 選擇宣導活動；回傳訊息
 function fiAct(id, a) {
   const c = fiCase(id);
@@ -189,13 +191,11 @@ function fiAct(id, a) {
   acctLog('prev', -cost);
   c.st = 'done';
   c.act = a;
-  const m = +hazMedFx().toFixed(2); // 媒體信任高時願意協助宣傳
+  const m = fiMedX();
   fiEnsure().fx.push({ a, x: c.x, y: c.y, until: S.day + A.d, src: c.n, m });
   if (S.hz) hazRel('med', 2);
   const car = civCarNote(prevCarDuties(a, c.x, c.y, c.addr));
-  fiLog(
-    c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（媒體協助宣傳 ×' + m + '）' : '') + car,
-  );
+  fiLog(c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（宣導效果 ×' + m + '）' : '') + car);
   return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）' + car;
 }
 // 宣導效果：位置 (x,y) 上對案類 k 有效的活動
@@ -254,7 +254,7 @@ function fiInvite() {
   const p = c[Math.floor(rng() * c.length)],
     a = ['smoke', 'escape', 'unattended', 'elec'][Math.floor(rng() * 4)],
     A = FI_ACT[a],
-    m = +hazMedFx().toFixed(2);
+    m = fiMedX();
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + A.d, src: '里長邀請', m });
   prevCarDuties(a, p[0], p[1], '里長邀請・社區活動中心');
   fiLog('里長邀請到社區辦理「' + A.n + '」（免費，' + A.d + ' 日）');
@@ -265,7 +265,7 @@ function fiCampAt(a, src) {
   const c = SPAWNC.filter((p) => inCity(p[0], p[1]));
   if (!c.length || !FI_ACT[a]) return;
   const p = c[Math.floor(rng() * c.length)],
-    m = +hazMedFx().toFixed(2);
+    m = fiMedX();
   fiEnsure().fx.push({ a, x: p[0], y: p[1], until: S.day + FI_ACT[a].d, src, m });
   prevCarDuties(a, p[0], p[1], src);
 }
