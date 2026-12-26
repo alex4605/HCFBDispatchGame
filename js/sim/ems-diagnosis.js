@@ -180,6 +180,9 @@ const EMS_MED_TAGS = {
   重量級病患跌倒無法起身: ['minorTrauma', 'pain'],
   // 日常案類（med-daily.js）
   水母螫傷: ['pain'],
+  手指截斷傷: ['minorTrauma', 'pain'],
+  咽喉魚刺異物: ['pain'],
+  急性高山病: ['gi', 'pain'],
   姑婆芋中毒: ['pain'],
   河豚毒素中毒: ['airway', 'rsi'],
   眼部化學灼傷: ['pain'],

@@ -227,6 +227,9 @@ const PTM_DX = {
   txFugu: ['neurotox'],
   txTaro: ['stable'],
   stJelly: ['stable'],
+  trDigit: ['stable'],
+  trBone: ['stable'],
+  dvAms: ['stable'],
   eyChem: ['stable'], // prettier-ignore
   hsStroke: ['heat'],
   sepRead: ['sepsis'],

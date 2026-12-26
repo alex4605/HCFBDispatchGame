@@ -111,3 +111,22 @@ const HEAD = `
     !r.miss.length && r.ok.k === 'srvroom' && /確認/.test(r.ok.early) && !r.ok.v0 && /放出氣體滅火/.test(r.ok.how) && r.ok.html && r.ok.st === 'done' && r.ok.h === 0 &&
       r.big.how === null && r.big.h === 0.45 && r.hurt.rep === 1 && r.hurt.dec === 'gasx' && /先不要放/.test(r.hurt.how) && r.hurt.vh < 0.45 && r.hurt.why === 'hurt' && r.hurt.lost > 0 && r.closed, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 9 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('ductfire'); inc.rev = 1; tacInit(inc); const B = inc.tac;
+      if (!B.duct || B.of !== B.bf || B.oc !== B.duct.c || tacK(B, B.of, B.oc) !== 'kitchen') bad.push(i); }
+    const go = (off) => { const inc = mk('ductfire'), B = arrive(inc), D = B.duct; B.sop = 0; B.played = 1; D.lv = 0; D.w = 0;
+      const o = { how: tacDuctHow(B).how, html: /data-tduct/.test(tacStructHTML(inc, B, false)), item: tacDuctItems(B)[0].ok };
+      for (const q of B.sq) q.f = -1;
+      if (off) tacDuctOff(inc, B);
+      for (let i = 0; i < 40; i++) tacDuctStep(inc, B, 1);
+      return { ...o, lv: D.lv, st: D.st, inc, B, D }; };
+    const a = go(0), b = go(1), q = b.B.sq[0]; if (q) { q.ty = 'pump'; q.down = 0; q.f = b.B.F - 1; q.c = b.D.c; }
+    tacDuctStep(b.inc, b.B, 1); if (q) q.f = -1; for (let i = 0; i < 9; i++) tacDuctStep(b.inc, b.B, 1);
+    const i2 = mk('ductfire'); arrive(i2);
+    return { bad, how: a.how, html: a.html, item: a.item, on: a.lv, off: b.lv, st: b.st, out: b.D.st, ready: tacDuctItems(b.B)[0].ok, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('325. 餐廳油煙管：從一樓廚房起火往樓上跑，關排油煙機後慢很多，小組到頂樓灌水才熄；能結案',
+    !r.bad.length && /關排油煙機/.test(r.how) && r.html && !r.item && r.on > r.off * 1.8 && r.st === 'off' && r.out === 'out' && r.ready && r.closed, r); // prettier-ignore
+}

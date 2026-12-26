@@ -102,6 +102,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacIdolStep(inc, B, dt);
   tacRidgeStep(inc, B, dt);
   tacGasxStep(inc, B, dt);
+  tacDuctStep(inc, B, dt);
   tacHotelStep(inc, B, dt);
   tacAI(inc, B, dt, ply ? tacPlayMods(inc, B) : { safety: 1, water: 1, search: 1, ems: 1, attack: 1, stn: 1 });
   if (B.wui) {
