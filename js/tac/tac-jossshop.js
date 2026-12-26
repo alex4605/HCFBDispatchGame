@@ -17,9 +17,7 @@ const TAC_POP_WET = 1;
 /** 一樓最大間是店面，次大間是金紙倉庫，樓上是住家；要在起火點決定之前呼叫 @param {any} inc @param {any} B @param {(f: number, c: number, k: string) => void} use */
 function tacJossFloors(inc, B, use) {
   if (inc.k !== 'jossshop') return;
-  const rooms = B.L.N.filter((/** @type {any} */ n) => n.ty === 'room' && !n.court && n.kind !== 'bath').sort(
-    (/** @type {any} */ a, /** @type {any} */ b) => b.gw * b.gh - a.gw * a.gh,
-  );
+  const rooms = tacFrontRooms(inc, B, true);
   rooms.forEach((/** @type {any} */ n, /** @type {number} */ i) => {
     use(B.bf, n.c, i > 1 ? 'store' : i ? 'jossst' : 'jossrm');
     for (let f = B.bf + 1; f < B.F; f++)

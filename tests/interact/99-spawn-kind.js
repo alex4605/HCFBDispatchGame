@@ -33,3 +33,24 @@ const bare = createAppSandbox({ seed: 1 }).run(
   `Object.entries(KIND).filter(([, v]) => !v.n || !v.ch || !/^#/.test(v.col || '')).map(([k]) => k)`,
 );
 check('269. 每個案類都有名稱、圖示字和顏色（案件標籤看得到字）', !bare.length, bare);
+
+const front = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  for (const [k, ks] of [['shopfire', 'motoshop shop'], ['jossshop', 'jossrm'], ['arcadefire', 'arcade'], ['garagefire', 'liftbay']]) {
+    let n = 0, ok = 0;
+    for (let i = 0; i < 25; i++) {
+      S.inc.length = 0;
+      const x = spawn({ k, where: (a, b) => zoneOf(a, b) === 'city' }); x.rev = 1; tacInit(x);
+      const B = x.tac, L = B.L;
+      const at = (q) => ({ n: q.gy < 0.01, s: q.gy + q.gh > L.GH - 0.01, w: q.gx < 0.01, e: q.gx + q.gw > L.GW - 0.01 })[B.arr];
+      n++; if (L.N.some((q) => q.ty === 'room' && ks.split(' ').includes(tacK(B, B.bf, q.c)) && at(q))) ok++;
+    }
+    o[k] = ok / n;
+  }
+  return o;
+})()`);
+check(
+  '269b. 店面、騎樓與維修區面向馬路，不會在房子後面',
+  Object.values(front).every((v) => v >= 0.9),
+  front,
+);

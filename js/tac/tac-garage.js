@@ -17,9 +17,7 @@ const TAC_HOIST_T = { down: 6, creak: 14, fall: 26, hot: 0.3 };
 /** 一樓最大間是維修區，次大間是油品間，樓上是老闆的家；要在起火點決定之前呼叫 @param {any} inc @param {any} B @param {(f: number, c: number, k: string) => void} use */
 function tacGarageFloors(inc, B, use) {
   if (inc.k !== 'garagefire') return;
-  const rooms = B.L.N.filter((/** @type {any} */ n) => n.ty === 'room' && !n.court && n.kind !== 'bath').sort(
-    (/** @type {any} */ a, /** @type {any} */ b) => b.gw * b.gh - a.gw * a.gh,
-  );
+  const rooms = tacFrontRooms(inc, B, true);
   rooms.forEach((/** @type {any} */ n, /** @type {number} */ i) => {
     use(B.bf, n.c, i > 2 ? 'partsrm' : i > 1 ? 'office' : i ? 'oilrm' : 'liftbay');
     for (let f = B.bf + 1; f < B.F; f++)

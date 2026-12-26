@@ -10,13 +10,32 @@ TAC_VAR.shopfire = [
   [/機車|輪胎|機油/, { moto: 1, ofK: 'motoshop' }],
 ];
 
+/**
+ * 一樓的房間，適合當店面的排前面：店面要面向馬路，靠路的房間優先，再比大小
+ * @param {any} inc @param {any} B @param {boolean} [dry] 不算浴廁
+ */
+function tacFrontRooms(inc, B, dry) {
+  const L = B.L,
+    s = tacDirOf(inc.ax - inc.x, inc.ay - inc.y),
+    at = (/** @type {any} */ n) =>
+      s === 'n'
+        ? n.gy < 0.01
+        : s === 's'
+          ? n.gy + n.gh > L.GH - 0.01
+          : s === 'w'
+            ? n.gx < 0.01
+            : n.gx + n.gw > L.GW - 0.01,
+    v = (/** @type {any} */ n) => n.gw * n.gh * (at(n) ? 2.5 : 1);
+  return L.N.filter((/** @type {any} */ n) => n.ty === 'room' && !n.court && !(dry && n.kind === 'bath')).sort(
+    (/** @type {any} */ a, /** @type {any} */ b) => v(b) - v(a),
+  );
+}
+
 /** 1F 店面、樓上住家 @param {any} inc @param {any} B @param {any} T @param {(f: number, c: number, k: string) => void} use */
 function tacShopFloors(inc, B, T, use) {
   if (inc.k !== 'shopfire') return;
   B.L.nm = '店鋪住宅';
-  const rooms = B.L.N.filter((/** @type {any} */ n) => n.ty === 'room' && !n.court).sort(
-    (/** @type {any} */ a, /** @type {any} */ b) => b.gw * b.gh - a.gw * a.gh,
-  );
+  const rooms = tacFrontRooms(inc, B);
   rooms.forEach((/** @type {any} */ n, /** @type {number} */ i) => {
     if (n.kind !== 'bath') use(B.bf, n.c, i > 1 ? 'store' : T.moto ? 'motoshop' : i ? 'store' : 'shop');
     // 二樓起是住家，廚房只留二樓的
