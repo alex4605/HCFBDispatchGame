@@ -10,7 +10,11 @@ function hqFocus(tab) {
     ui();
     return;
   }
-  if (tab) hqTab = tab;
+  if (tab) {
+    const [tb, sub] = tab.split(':');
+    hqTab = tb;
+    hqSubTab(tb, sub);
+  }
   sel = HQ_ID;
   selU = null;
   const hq = SPOT.find((s) => s.kind === 'hq');

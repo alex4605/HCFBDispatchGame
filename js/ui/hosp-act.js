@@ -11,7 +11,11 @@ const HOSP_CREW_MOR = 0.4;
 
 /** 評鑑缺失（cz）在醫師口中怎麼講、去哪裡改善 @type {Record<string, [string, string, string]>} */
 const HOSP_FB_CZ = {
-  late: ['到的時候已經拖了一段時間。不是怪路上的人，是附近沒有車可以派。', 'mgmt', '災害管理科：到場時間與分隊布點'],
+  late: [
+    '到的時候已經拖了一段時間。不是怪路上的人，是附近沒有車可以派。',
+    'mgmt:new',
+    '災害管理科：到場時間與分隊布點',
+  ],
   noAls: ['現場需要高級救護，可是車上沒有 EMT-P，很多處置只能等到我這裡才做。', 'train', '訓練中心：EMT-P 培訓'],
   noCpr: ['送來之前那段時間沒有人壓胸。電話裡多教一句，差很多。', 'cc', '指揮中心：派遣員訓練'],
   gear: ['該用的器材車上沒有，隊員很努力，但巧婦難為無米之炊。', 'ems', '緊急救護科：救護器材'],
@@ -115,7 +119,7 @@ function hospFeedback(hi) {
     o.push({ who: '護理長', txt: '現在急診占床 ' + E.edPct + '%，擔架常常要等床才能還你們。有人專門協調送哪一家的話，會順很多。', tab: 'ems', go: '緊急救護科：急診分流協調員' }); // prettier-ignore
   const v = syncVal('er');
   if (v < 55)
-    o.push({ who: '檢傷護理師', txt: '交班的格式每個分隊都不太一樣，有些要重問一輪。一起演練過幾次就會好。', tab: 'mgmt', go: '災害管理科：各急診聯合演練' }); // prettier-ignore
+    o.push({ who: '檢傷護理師', txt: '交班的格式每個分隊都不太一樣，有些要重問一輪。一起演練過幾次就會好。', tab: 'mgmt:sync', go: '災害管理科：各急診聯合演練' }); // prettier-ignore
   else if (v >= 75)
     o.push({ who: '檢傷護理師', txt: '你們的隊員一進門就照順序報，我手還沒寫完就已經講完了。配合得很順。' });
   if (!o.length)

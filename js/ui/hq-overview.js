@@ -48,7 +48,7 @@ function hqHTML() {
   if (P.prev) quick.push('<button class="hqqa" data-hqtab="prev">⚗ 火災預防 ' + P.prev + '</button>');
   if (P.civil) quick.push('<button class="hqqa err" data-hqtab="civil">⚠ 民力危機 ' + P.civil + '</button>');
   if (P.lod) quick.push('<button class="hqqa err" data-hqtab="insp:lod">⚖️ 傷亡調查 ' + P.lod + '</button>');
-  if (P.rb) quick.push('<button class="hqqa" data-hqtab="mgmt">🏗 重建額度 ' + P.rb + '</button>');
+  if (P.rb) quick.push('<button class="hqqa" data-hqtab="mgmt:new">🏗 重建額度 ' + P.rb + '</button>');
   if (P.sday)
     quick.push(
       '<button class="hqqa sday" data-hqtab="mgmt">🌀 ' +

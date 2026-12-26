@@ -110,7 +110,7 @@ function tacMenuNow(B, qs) {
   /** @type {Array<{ k: string, n: number }>} */
   const L = [];
   for (const [k] of TAC_ORD) {
-    if (TAC_NEEDT[k] || k === 'exit' || !tacCmdRel(B, k)) continue;
+    if (TAC_NEEDT[k] || k === 'exit' || k === 'duo' || !tacCmdRel(B, k)) continue;
     const n = qs.filter((q) => !tacOrdWhy(B, q, k)).length;
     if (n) L.push({ k, n });
   }
@@ -184,20 +184,23 @@ function tacMenuHTML(B, qs, hit) {
       return a.length > 1 ? sub(g, a.map(ordItem).join('')) : a.map(ordItem).join('');
     }).join('');
   const now = qs.length ? tacMenuNow(B, qs) : [];
+  // 救護組分頭：直接列出另一個人能做的事
+  const duo = side || f >= B.F ? '' : tacDuoMenu(B, qs, hit).map((j) => item('duo:' + esc(j.v), j.e, '一人' + esc(j.n), '分頭', '')).join(''); // prettier-ignore
   if (self) {
     const nIn = qs.filter((q) => tacIn(q) && !tacOrdWhy(B, q, 'exit')).length;
     if (nIn) now.push({ k: 'exit', n: nIn });
-    return now.length
-      ? h + groups(now)
+    return now.length || duo
+      ? h + duo + groups(now)
       : h + '<div class="tmn-no">現在沒有不用選地點的指令；右鍵點房間或道路可以下令</div>';
   }
-  if (!qs.length) return h + '<div class="tmn-no">先左鍵點選小組，再右鍵點空間下令</div>';
+  if (!qs.length) return h + duo + '<div class="tmn-no">先左鍵點選小組，再右鍵點空間下令</div>';
   const L = tacMenuList(B, qs, hit);
   // 各組推薦的事不同時，一個按鈕讓各組各做各的
   const ks = tacDefKeys(B, qs, hit),
     one = ks.length === 1 ? ks[0] : '',
     dn = one ? tacTN(B, one) || one : ks.length ? '各組自動判斷' : '';
   if (dn) h += item('def', TAC_EMO[one] || '▶', esc(dn), '推薦', 'def');
+  h += duo;
   // 推薦的那一項已經在最上面，分類裡不重複
   /** @type {Array<{ k: string, n: number }>} */
   const can = L.can.filter((o) => !(o.k === one && o.n === qs.length));
@@ -248,6 +251,7 @@ function tacMenuPick(k) {
   if (!M || !inc || inc.id !== M.id || inc.tac !== M.B) return;
   msg = '';
   if (M.hit.t === 'civ') tacAskGo(inc, M.B, M.hit.id, k);
+  else if (k.startsWith('duo:')) tacDuoPick(inc, M.B, k.slice(4));
   else if (k !== 'def' && !TAC_NEEDT[k] && !(k === 'ppv' && M.hit.t === 'side')) tacCmd(k);
   else {
     TAC.ord = k === 'def' ? null : k;

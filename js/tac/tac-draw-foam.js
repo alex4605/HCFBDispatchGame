@@ -45,9 +45,27 @@ function tacFoamCell(g, r, x, seed, t) {
   g.beginPath();
   g.rect(rx, ry, rw, rh);
   g.clip();
-  if (b >= 0.03) tacFoamBlanket(g, r, x, seed, t, b);
-  if (a >= 0.03) (x.fmAg === 1 ? tacFoamCling : x.fmAg === 2 ? tacFoamLoose : tacFoamFilm)(g, r, x, seed, t, a);
+  if (b >= 0.03) tacFoamBlanket(g, r, x, seed, t, b, x.foamA || cov > b - 0.01 ? b : tacFoamLv(x.fmBq, b));
+  if (a >= 0.03)
+    (x.fmAg === 1 ? tacFoamCling : x.fmAg === 2 ? tacFoamLoose : tacFoamFilm)(
+      g,
+      r,
+      x,
+      seed,
+      t,
+      a,
+      cov ? a : tacFoamLv(x.fmAq, a),
+    );
   g.restore();
+}
+/** 泡沫的中心：剛開始在落點，鋪開後移到空間中央 @param {number[]} r @param {any} x @param {number} lv */
+function tacFoamMid(r, x, lv) {
+  const cx = r[0] + r[2] / 2,
+    cy = r[1] + r[3] * 0.54;
+  if (x.c === undefined) return [cx, cy];
+  const o = tacFlamePt(x.c, r, 0),
+    e = Math.min(1, lv * 1.3);
+  return [o[0] + (cx - o[0]) * e, o[1] + (cy - o[1]) * e];
 }
 /** 圓滑的封閉輪廓（只建路徑） @param {any} g @param {number} N @param {(i: number) => number[]} pt 第 i 個控制點，超過 N 會繞回來 @param {boolean} [add] 接在目前的路徑後面 */
 function tacFoamBlob(g, N, pt, add) {
@@ -63,11 +81,10 @@ function tacFoamBlob(g, N, pt, add) {
   g.closePath();
 }
 /** 一般 CAFS：細緻平整的白色一層，從中央往外鋪到牆腳，底下的家具隱約看得到 */
-function tacFoamFilm(g, r, x, seed, t, a) {
+function tacFoamFilm(g, r, x, seed, t, a, lv) {
   const [rx, ry, rw, rh] = r,
-    cx = rx + rw / 2,
-    cy = ry + rh * 0.54,
-    k = 0.45 + 0.75 * Math.min(1, a * 1.1),
+    [cx, cy] = tacFoamMid(r, x, lv),
+    k = 0.16 + 1.04 * Math.min(1, lv * 1.15),
     N = 22,
     pt = (/** @type {number} */ i, /** @type {number} */ m) => {
       const j = (i + N) % N,
@@ -101,7 +118,7 @@ function tacFoamFilm(g, r, x, seed, t, a) {
   g.lineCap = 'round';
   g.beginPath();
   for (let i = 0; i < nW; i++) {
-    if (hsh(i + seed, 102) > a * 1.3) continue;
+    if (hsh(i + seed, 102) > (lv - 0.35) * 1.7) continue;
     let d = (i / nW) * per;
     const e = per / nW,
       z = t * 0.02;
@@ -123,15 +140,17 @@ function tacFoamFilm(g, r, x, seed, t, a) {
   tacFoamPass(g, dots, tacFoamTint(TAC_FOAM_C.A, x, 0.7), 0, 0, 0.9);
 }
 /** 一般瞄子打的 A 類：稀而不均勻，一灘灘大小氣泡，很快析水、中間露出地面，不會附在牆上 */
-function tacFoamLoose(g, r, x, seed, t, a) {
-  const [rx, ry, rw, rh] = r,
-    n = Math.round(4 + 5 * a),
+function tacFoamLoose(g, r, x, seed, t, a, lv) {
+  const [, , rw, rh] = r,
+    [mx, my] = tacFoamMid(r, x, lv),
+    e = Math.min(1, 0.25 + lv),
+    n = Math.round(2 + 9 * lv),
     big = [],
     small = [];
   for (let i = 0; i < n; i++) {
-    const cx = rx + rw * (0.14 + 0.72 * hsh(i + seed, 111)),
-      cy = ry + rh * (0.2 + 0.64 * hsh(i + seed, 112)),
-      s = Math.min(rw, rh) * (0.13 + 0.12 * hsh(i + seed, 113)) * (0.55 + 0.45 * a),
+    const cx = mx + rw * 0.76 * e * (hsh(i + seed, 111) - 0.5),
+      cy = my + rh * 0.68 * e * (hsh(i + seed, 112) - 0.5),
+      s = Math.min(rw, rh) * (0.1 + 0.12 * hsh(i + seed, 113)) * (0.5 + 0.9 * lv),
       pt = (/** @type {number} */ m) => (/** @type {number} */ j) => {
         const an = ((j % 11) / 11) * TAU,
           d = s * m * (0.72 + 0.5 * hsh((j % 11) + i * 13 + seed, 114));
@@ -165,7 +184,7 @@ function tacFoamLoose(g, r, x, seed, t, a) {
   tacFoamPass(g, big, 'rgba(255,255,255,.95)', -0.35, -0.35, 0.22);
 }
 /** 高倍率 CAFS 的乾泡沫：沿牆與家具堆成一坨坨，有厚度與陰影 */
-function tacFoamCling(g, r, x, seed, t, a) {
+function tacFoamCling(g, r, x, seed, t, _a, lv) {
   const [rx, ry, rw, rh] = r,
     per = 2 * (rw + rh),
     nW = Math.min(46, Math.round(per / (t * 0.13))),
@@ -173,10 +192,10 @@ function tacFoamCling(g, r, x, seed, t, a) {
     bs = [];
   // 牆腳一圈（上緣留給房號）
   for (let i = 0; i < nW; i++) {
-    if (hsh(i + seed, 81) > a * 1.25) continue;
+    if (hsh(i + seed, 81) > (lv - 0.12) * 1.35) continue;
     let d = ((i + hsh(i + seed, 82) * 0.8) / nW) * per;
     const in0 = t * 0.05 * hsh(i + seed, 83),
-      s = t * (0.045 + 0.055 * hsh(i + seed, 84)) * (0.55 + 0.45 * a);
+      s = t * (0.045 + 0.055 * hsh(i + seed, 84)) * (0.5 + 0.7 * lv);
     let px, py;
     if (d < rw) [px, py] = [rx + d, ry + rh - in0];
     else if ((d -= rw) < rh) [px, py] = [rx + in0, ry + d];
@@ -186,10 +205,10 @@ function tacFoamCling(g, r, x, seed, t, a) {
   }
   // 地面與家具上的團塊：三兩成堆
   for (let i = 0; i < nF; i++) {
-    if (hsh(i + seed, 85) > a * 0.9) continue;
+    if (hsh(i + seed, 85) > lv * 1.05) continue;
     const px = rx + rw * (0.1 + 0.8 * hsh(i + seed, 86)),
       py = ry + rh * (0.24 + 0.68 * hsh(i + seed, 87)),
-      s = t * (0.035 + 0.05 * hsh(i + seed, 88)) * (0.5 + 0.5 * a);
+      s = t * (0.035 + 0.05 * hsh(i + seed, 88)) * (0.5 + 0.7 * lv);
     for (let j = 0; j < 3; j++)
       bs.push([px + Math.cos(j * 2.1 + i) * s * 0.8, py + Math.sin(j * 2.1 + i) * s * 0.6, s * (1 - j * 0.18)]);
   }
@@ -207,11 +226,10 @@ function tacFoamCling(g, r, x, seed, t, a) {
   );
 }
 /** B 類：從落點往外攤開的一整片，會塌出破洞；AFFF 有水膜虹彩，無氟的較厚較白 */
-function tacFoamBlanket(g, r, x, seed, t, b) {
+function tacFoamBlanket(g, r, x, seed, t, b, lv) {
   const [rx, ry, rw, rh] = r,
-    cx = rx + rw / 2,
-    cy = ry + rh * 0.55,
-    k = Math.min(1, 0.35 + b * 0.8),
+    [cx, cy] = tacFoamMid(r, x, lv),
+    k = 0.15 + 1.0 * Math.min(1, lv * 1.15),
     N = 18,
     f3 = !!x.fmF3,
     fine = x.fmBg === 0 || x.fmBg === 1; // CAFS 打的 B 類：細緻均勻、蓋得密

@@ -272,6 +272,10 @@ const TAC_OPS_CLICK = {
           : '取消 SOP，各組待命，等指揮官下令。',
     );
   },
+  tnz(v, inc, B) {
+    const q = B.sq.find((x) => x.u === tacSqId(v));
+    if (q) tacNzTurn(inc, B, q);
+  },
   tunsop(v, inc, B) {
     const q = B.sq.find((x) => x.u === tacSqId(v));
     if (q) {
@@ -336,8 +340,8 @@ const TAC_OPS_CLICK = {
   tpow(v, inc, B) {
     tacPowReq(inc, B);
   },
-  tmate(v, inc, B) {
-    tacEmsMatePick(inc, B, v);
+  tduo(v, inc, B) {
+    tacDuoPick(inc, B, v);
   },
   tcrowd(v, inc, B) {
     if (B.psych) tacCrowdClear(inc, B, v);

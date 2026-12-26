@@ -175,6 +175,7 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
       g.fillStyle = 'rgba(16,14,12,' + Math.min(0.6, (x.char || 0) * 0.65).toFixed(2) + ')';
       g.fillRect(r[0], r[1], r[2], r[3]);
     }
+    tacWaterFloor(g, r, x, n.c * 13 + 5);
     if (B.fmOn) tacFoamCell(g, r, x, n.c * 17 + 3, t);
     if (x.h > 0.02) {
       g.fillStyle = 'rgba(255,' + ((110 - x.h * 60) | 0) + ',30,' + (x.h * 0.42).toFixed(3) + ')';
@@ -394,7 +395,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (ch < 0.72) tacFloorPat(g, r, n, kd);
       tacCharFloor(g, r, n, x, n.c * 11 + vf * 5 + 3);
       if (n.ty === 'room') tacFurn(g, r, kd, n.c * 7 + vf * 3 + 1, burnt(x) || x.fu < 0.3, ch);
-      tacCharTop(g, r, n, x, n.c * 13 + vf * 7 + 2);
+      tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);
       if (n.ty === 'hall') {

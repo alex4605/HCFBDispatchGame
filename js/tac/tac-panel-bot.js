@@ -326,6 +326,7 @@ function tacTagHTML(inc, B, q, i) {
     emsStab
       ? '<i class="ppe" style="background:#0f172a;border:1px solid #38bdf8" title="已配發全市防刺背心：暴力與約束受傷機率 -70%、傷害 -60%">🦺防刺背心</i>'
       : '',
+    q.mate ? '<i class="ppe" style="background:#0e6b8c" title="兩人分頭作業中">👥分頭</i>' : '',
     q.rtfLock
       ? '<i class="ppe" style="background:' +
         (q.rtfPh === 'retreat' ? '#b91c1c' : '#2563eb') +
@@ -389,6 +390,7 @@ function tacTagHTML(inc, B, q, i) {
           : ''
         : '<div class="mg"><span class="sub">水線</span> ' +
           noz +
+          tacNzChip(inc, B, q) +
           (gear ? '　<span class="sub">裝備</span> ' + gear : '') +
           '</div>';
   const shyHtml =

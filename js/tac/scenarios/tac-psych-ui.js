@@ -199,7 +199,6 @@ function tacPsychSideHTML(inc, B) {
           (isSel('pat', 0) ? 'on' : '') +
           '" style="padding:2px 6px;font-size:11px">🧭 引導</button>') +
       '</div>';
-    h += tacPsychMateHTML(B);
     for (const f of P.fams) {
       if (f.boarded) continue;
       if (f.type === 'perpetrator' && P.perpCuffed) {

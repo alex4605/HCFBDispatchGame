@@ -42,7 +42,7 @@ function tacSquadJetOut(X, Q) {
     } else {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
       if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4 * tacFoamJetK(q), 9, T, tacUidN(q.u), tacFoamGen(q));
-      else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u));
+      else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u), tacNzOf(X.inc, X.B, q) === 'fog');
     }
   }
 }
@@ -50,12 +50,21 @@ function tacSquadJetOut(X, Q) {
 function tacSquadJetIn(X, Q) {
   const { g, G, t, T, fr } = X;
   const { q, p, a, tgt, aim } = Q;
-  if (q.task === 'attack' && wagOpen(q) > 0 && tgt) {
-    const fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
+  if (
+    (q.task === 'attack' || q.task === 'confine' || q.task === 'guard' || q.task === 'hydro') &&
+    wagOpen(q) > 0 &&
+    tgt
+  ) {
+    const fog = tacNzOf(X.inc, X.B, q) === 'fog',
+      fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
       pf = Math.max(0.25, q.pf),
       // 壓力越高射得越遠；瞄準火時打到火為止，而且不穿牆
-      far = aim ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * 0.95 * pf) : fr * 2 + t * 0.4 * pf,
-      d = Math.max(fr * 2.6, Math.min(far, tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
+      // 水霧散得快，射程比水柱短
+      far = aim
+        ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * (fog ? 0.6 : 0.95) * pf)
+        : fr * 2 + t * 0.4 * pf,
+      // 火就在腳邊時也往後面掃過去，不然看不出在射水
+      d = Math.max(fr * 2.6, Math.min(Math.max(far, t * 0.42 * pf), tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
       ca = Math.cos(a),
       sa = Math.sin(a);
     if (fk) {
@@ -84,6 +93,7 @@ function tacSquadJetIn(X, Q) {
       0,
       T,
       tacUidN(q.u),
+      fog,
     );
   }
 }

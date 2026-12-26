@@ -330,6 +330,7 @@ function tacFireSprinkler(X, x) {
     }
     x.wet = 1;
     x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.1);
+    tacWaterAdd(B, x, dt * 0.4);
     if (x.h > 0.32) x.h = Math.max(0.32, x.h - dt * (x.h > 0.85 ? 0.004 : 0.01) * (B.sp && B.sp.on ? 1.5 : 1));
   }
 }

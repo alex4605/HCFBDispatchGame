@@ -70,7 +70,7 @@ const civic = createAppSandbox({ seed: 25 }).run(`(() => {
   const c2 = go('council');
   const counOk = placeSel().k === 'council' && /議會週報/.test(c2) && /議會員額審議/.test(c2) && /data-hrplan="req:/.test(c2);
   // 局本部只留入口，不再重複放操作
-  const pages = ['sec', 'acct', 'hr', 'mgmt'].map((t) => { hqFocus('cc'); hqTab = t; if (t === 'acct') hqAhSub = 'acct'; return hqHTML(); });
+  const pages = ['sec', 'acct', 'hr', 'mgmt'].map((t) => { hqFocus('cc'); hqTab = t; hqSecTab = 'goal'; if (t === 'acct') hqAhSub = 'acct'; return hqHTML(); });
   const movedOk = pages.every((h) => !/data-spbud|data-cwk|data-hrplan="req:|歷年考核|年終考核：/.test(h) && /data-goplace="(city|council)"/.test(h));
   // 有質詢時，局本部待辦列直接帶過去
   S.council.cur = { day: 8, due: 10, rate: 40, n: 5, late: 3, good: 0, ans: null, worst: null };

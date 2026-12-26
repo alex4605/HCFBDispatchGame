@@ -54,7 +54,7 @@ const split = createAppSandbox({ seed: 7 }).run(`(() => {
   D.careT = S.t + 1; D.careS = 0; const full = tacVicWait(B, D); D.careS = S.t + 1;
   o['一個人效果較差'] = tacVicWait(B, D) > full && tacVicWait(B, D) < 0;
   o['拆開時不算空閒'] = tacEmsBusy(q);
-  const html = tacEmsMateHTML(B);
+  const html = tacDuoHTML(B);
   o['看得到分工'] = html.includes('叫回來') && html.includes('照顧');
   q.task = 'search'; o['搬運前先等人'] = tacEmsMateHold(q);
   run(5); o['自動會合'] = !q.mate && !tacEmsMateHold(q);

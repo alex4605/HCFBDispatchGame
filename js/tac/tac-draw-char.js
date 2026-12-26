@@ -1,7 +1,7 @@
 // 焦炭、煙燻、騎樓、開口位置、地板花紋與水線路徑
 'use strict';
 
-// 漸進焦炭與煙燻／濕痕繪製（第一層：地面焦黑斑紋、炭化裂紋與灰燼；第二層：覆蓋在家具上的灰屑與射水積水反光）
+// 漸進焦炭與煙燻／濕痕繪製（第一層：地面焦黑斑紋、炭化裂紋與灰燼；射水積水見 tac-draw-water-loss.js）
 function tacCharFloor(g, r, n, x, seed) {
   const ch = x.char || 0,
     st = x.soot || 0;
@@ -83,39 +83,6 @@ function tacCharFloor(g, r, n, x, seed) {
           ? 'rgba(155,150,142,' + ((ch - 0.55) * 0.38).toFixed(2) + ')'
           : 'rgba(92,86,78,' + ((ch - 0.55) * 0.34).toFixed(2) + ')';
       g.fillRect(ax, ay, 1.5 + rnd() * 2.5, 1.2 + rnd() * 2);
-    }
-  }
-  g.restore();
-}
-function tacCharTop(g, r, n, x, seed) {
-  const wm = x.wmark || 0,
-    ch = x.char || 0;
-  if (wm < 0.16 && ch < 0.5) return;
-  let sd = seed * 3571 + 11213;
-  const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  const [rx, ry, rw, rh] = r,
-    u = Math.min(rw, rh);
-  g.save();
-  g.beginPath();
-  g.rect(rx, ry, rw, rh);
-  g.clip();
-  // 射水濕痕與積水反光（區分已射水冷卻 vs 乾燥焦炭）
-  if (wm >= 0.16) {
-    const np = Math.min(5, 1 + Math.floor(wm * 4));
-    for (let i = 0; i < np; i++) {
-      const px = rx + rw * (0.18 + 0.64 * rnd()),
-        py = ry + rh * (0.18 + 0.64 * rnd()),
-        prx = u * (0.12 + 0.16 * rnd()) * (0.6 + wm * 0.5),
-        pry = prx * (0.55 + rnd() * 0.35);
-      g.fillStyle = 'rgba(52,102,152,' + (wm * (ch > 0.25 ? 0.24 : 0.15)).toFixed(3) + ')';
-      g.beginPath();
-      g.ellipse(px, py, prx, pry, rnd() * 3, 0, TAU);
-      g.fill();
-      g.strokeStyle = 'rgba(175,215,245,' + (wm * 0.26).toFixed(3) + ')';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.arc(px - prx * 0.2, py - pry * 0.15, Math.min(prx, pry) * 0.55, 0.2, 1.6);
-      g.stroke();
     }
   }
   g.restore();

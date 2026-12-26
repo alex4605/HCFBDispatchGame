@@ -53,7 +53,7 @@ const b = createAppSandbox({ seed: 4 }).run(`(() => {
   // 裝備捐贈：配發後車上真的有、剩款進專款、婉拒不影響民意
   const d = { id: uid++, day: S.day, donor: '測試宮', kind: 'temple', kindLbl: '廟宇善信', allowCodes: [], note: '', budget: 0, eq: { slot: 'tic', tier: 'hires', n: 1 } };
   d.budget = donGearDef(d.eq).cost + 9;
-  S.donations = [d]; lgEnsure().fund = 0; DON_GEAR_MEMO.k = '';
+  S.donations = [d]; lgEnsure().fund = 0; DON_GEAR_MEMO = [];
   const L = donGearUnits(d), u = L.find((x) => x.st === 'idle');
   o.list = L.length > 0 && !!u;
   donGearAct(d.id + ':' + u.id);
