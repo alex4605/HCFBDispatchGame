@@ -64,6 +64,11 @@ function shipAddr(inc) {
   inc.addrCue = cue;
   inc.addrKind = 'lmk_near';
 }
+/** 災點在地圖上的偏移：船靠在碼頭外的水面，國道案件在車道上 @param {any} inc @returns {number[]} */
+function incOff(inc) {
+  const v = inc.k === 'ship' && TAC_SDV[inc.pm.seaSd];
+  return v ? [v[0] * 0.95, v[1] * 0.95] : hwOff(inc.x, inc.y);
+}
 /** 成案時決定船型、方位與船員 @param {Incident} inc */
 function shipSpawn(inc) {
   const pm = inc.pm,

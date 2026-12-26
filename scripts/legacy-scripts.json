@@ -479,6 +479,7 @@
   "js/render/map-sites.js",
   "js/render/scene-kit.js",
   "js/render/scene.js",
+  "js/render/scene-ship.js",
   "js/render/scene-site.js",
   "js/render/scene-surroundings.js",
   "js/render/scene-water.js",
