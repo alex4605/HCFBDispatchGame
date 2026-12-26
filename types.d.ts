@@ -1499,6 +1499,8 @@ interface Cell {
   exP?: number; foam?: number; gr?: number; holdT?: number;
   /** 殘火處理完成（餘燼已翻開浸透，不再復燃） */
   ovh?: number;
+  /** 下一層火舌從窗外烤上來的程度（0～1，超過 0.35 烤破窗戶） */
+  ae?: number;
   /** 化學危害等級（0~3） */
   hz?: number;
   inCar?: number;

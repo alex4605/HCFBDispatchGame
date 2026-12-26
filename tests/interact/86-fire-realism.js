@@ -65,3 +65,48 @@ const c = createAppSandbox({ seed: 4 }).run(`(() => {
   return o;
 })()`);
 check('249. 污染區不穿消防衣硬闖、貨櫃深層悶燒、大型場所滅火較久', Object.values(c).every(Boolean), c);
+
+const d = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${START}
+  const o = {}, inc = go('gasstn'), B = inc.tac, x = B.cells.find((y) => y.fuel);
+  // 沒有 B 類泡沫：油面壓到剩小火以後很難完全打熄；有 B 類泡沫就蓋得住
+  const q = { u: 'x', cs: '測', code: '11', ty: 'pump', n: 3, f: x.f, c: x.c, tf: x.f, tc: x.c, task: 'attack', line: 1, pf: 1, side: B.arr, cafs: 1 };
+  const put = (fbL) => {
+    Object.assign(q, { fbL, vstats: { foamSys: 'x', foamLiq: 'arafff' } });
+    x.h = 0.25;
+    tacInAttack(inc, B, q, x, 0.5, 1, 1);
+    return 0.25 - x.h;
+  };
+  const a = put(0), b = put(100);
+  o.oil = a > 0 && b > a * 4;
+  // 加油站按緊急遮斷鈕約 2 分鐘；化學桶槽要慢慢堵
+  const plug = () => { B.leak = { f: 0, c: 0, on: 1 }; tacPlug(inc, B, { f: 0, c: 0, ty: 'pump', cs: '測' }, 6); return B.leak.pw; };
+  B.chem = TAC_FUEL;
+  const p1 = plug();
+  B.chem = { n: '氨氣', lv: 2 };
+  o.plug = p1 >= 0.5 && plug() < 0.2;
+  // 沒有除污站：幫浦車水線緊急粗除污後才能再受命
+  const c = { cs: '測', ty: 'pump', task: 'idle', cont: 2, f: -1 };
+  B.st.decon = null;
+  tacGrossDecon(inc, B, c, TAC_GROSS_T - 1); const mid = c.cont;
+  tacGrossDecon(inc, B, c, 2);
+  o.gross = mid === 2 && c.cont === 0;
+  // 出水口不夠時，暫停射水的屋外水線排在後面
+  o.standby = tacStandby({ task: 'trans', tHold: 1 }) > tacStandby({ task: 'attack' }) && tacStandby({ task: 'trans', tHold: 0 }) === 0;
+  return o;
+})()`);
+check('250. 油面沒有 B 類泡沫很難打熄、加油站緊急遮斷、緊急粗除污、水先給屋內', Object.values(d).every(Boolean), d);
+
+const e = createAppSandbox({ seed: 52 }).run(`(() => {
+  ${START}
+  const o = {}, inc = go('forest'), B = inc.tac;
+  run(inc, 25, () => 0);
+  // 山裡沒有消防栓：路窄由幫浦車往返補水，路寬叫水庫車，不會水用完就全部停下來
+  const k = wspSrc(inc).kind;
+  o.src = k !== 'fill' || tenderUnits(inc).length > 0;
+  o.go = k !== 'shuttle' || S.units.some((u) => u.back === inc.id) || tankPool(inc)[0] > 0;
+  // 化災車只有化災車能補，人手先留給它
+  o.haz = HAZ_ONLY(['51', '機']) && !HAZ_ONLY(['11', '16', '機']);
+  return o;
+})()`);
+check('251. 山林火警沒水時往返補水或叫水庫車、化災車人手優先', Object.values(e).every(Boolean), e);
