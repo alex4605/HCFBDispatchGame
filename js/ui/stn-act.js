@@ -118,8 +118,8 @@ function stnAdvice(si) {
         ' 的車況只剩 ' +
         Math.round(fleetCond(wv)) +
         '，出勤時幫浦跟煞車都要先拜拜。大修或汰換的預算，希望局裡排一下。',
-      tab: 'rescue',
-      go: '災害搶救科：車輛大修・汰換',
+      tab: 'depot',
+      go: '保養廠：車輛大修・汰換',
     });
   if (G.fire.suit === 'en469' && G.fire.boots === 'f2a' && a.day >= 6)
     o.push({

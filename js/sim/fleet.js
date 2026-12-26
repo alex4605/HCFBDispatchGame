@@ -303,9 +303,10 @@ function fleetLineHTML(u) {
   );
 }
 
-/** 車隊管理按鈕列 */
-function fleetBtnHTML(u) {
+/** 車隊管理按鈕列；rec 是保養股長建議的動作，會標成主要按鈕 @param {any} u @param {string} [rec] */
+function fleetBtnHTML(u, rec) {
   if (!fleetCounted(u)) return '';
+  const on = (k) => (rec === k ? ' class="on"' : '');
   const I = fleetOvhInfo(u);
   const rc = fleetReplaceCost(u);
   return (
@@ -313,6 +314,7 @@ function fleetBtnHTML(u) {
       ? '<button data-flt="ovh:' +
         u.id +
         '"' +
+        on('ovh') +
         (S.money < I.cost ? ' disabled' : '') +
         ' title="恢復車況至 ' +
         I.cap +
@@ -323,23 +325,28 @@ function fleetBtnHTML(u) {
     '<button data-flt="replace:' +
     u.id +
     '"' +
+    on('replace') +
     (S.money < rc ? ' disabled' : '') +
     '>汰換新車 ' +
     fmtMoney(rc) +
     '</button>' +
     '<button data-flt="rsv:' +
     u.id +
-    '">' +
+    '"' +
+    on('rsv') +
+    '>' +
     (u.rsv ? '恢復現役' : '轉備用車') +
     '</button>' +
     '<button data-flt="scrap:' +
     u.id +
-    '">報廢</button>'
+    '"' +
+    on('scrap') +
+    '>報廢</button>'
   );
 }
 
-/** 災害搶救科：車隊車況總覽（車況最差的前 10 輛） */
-function fleetSummaryHTML() {
+/** 保養廠：車隊車況總覽（車況最差的前 10 輛） @param {Set<number>} [skip] 已列在保養股長建議裡的車 */
+function fleetSummaryHTML(skip) {
   fleetEnsure();
   const us = S.units.filter(fleetCounted);
   const sorted = us.slice().sort((a, b) => fleetCond(a) - fleetCond(b));
@@ -386,11 +393,10 @@ function fleetSummaryHTML() {
         ' 以下強制停駛。大修可延役但效益遞減；備用車不排入派遣，同型車送修時自動頂替。<br>規格共通化：同車種同配件的車越多，零件共用、技師熟手，保養費最多省 30%、送修時間最多快 25%（4 輛同規格享一半折扣、16 輛享四分之三）。',
     ) +
     '</div>';
-  h += depotAutoHTML();
   h += '<div class="flt-list">';
   /** @type {string[]} */
   const rows = [];
-  for (const u of sorted.slice(0, 10))
+  for (const u of sorted.filter((x) => !skip || !skip.has(x.id)).slice(0, 10))
     rows.push(
       '<div class="flt-row"><div><b class="mono">' +
         u.cs +

@@ -177,7 +177,7 @@ function drawDeptEms(g, W, H, t) {
   }
 }
 
-// 6) 災害搶救科（rescue）：車輛規劃室（改裝藍圖、保養廠進度）＋戰術磁鐵板＋氣瓶充填站
+// 6) 災害搶救科（rescue）：車輛規劃室（採購規格、保養廠進度）＋戰術磁鐵板＋氣瓶充填站
 function drawDeptRescue(g, W, H, t) {
   let tot = 0,
     idle = 0;
@@ -200,12 +200,12 @@ function drawDeptRescue(g, W, H, t) {
     rightTxt: alarm ? '火警／救助 ' + frCalls + ' 件 · 保養廠趕修歸建' : '救災車隊全線待命',
     rightColor: alarm ? '#f87171' : '#5dcaa5',
   });
-  // 左側：車輛規劃室（改裝設計藍圖＋訓練中心保養廠進度看板）；實體維修在訓練中心保養廠
+  // 左側：車輛規劃室（採購規格藍圖＋訓練中心保養廠進度看板）；實體維修在訓練中心保養廠
   const bx = 12,
     bw = Math.round(W * 0.52);
   hqBox(g, bx, 42, bw, 124, '#151b26', 'rgba(147,197,253,.25)', 3);
-  hqTxt(g, '車輛規劃室 · 採購與改裝設計', bx + bw / 2, 51, '#bfdbfe', 7.5);
-  // 繪圖桌：藍圖上畫目前改裝範本的車（藍線框）
+  hqTxt(g, '車輛規劃室 · 採購與規格', bx + bw / 2, 51, '#bfdbfe', 7.5);
+  // 繪圖桌：藍圖上畫採購規格的車（藍線框）
   const tx = bx + 8,
     ty = 58,
     tw = bw - 16,
@@ -243,7 +243,7 @@ function drawDeptRescue(g, W, H, t) {
   g.lineTo(bl / 2, bwid / 2 + 6);
   g.stroke();
   g.restore();
-  hqTxt(g, bpCode + ' 車系改裝範本', tx + tw / 2, ty + th - 4, 'rgba(219,234,254,.85)', 6.5);
+  hqTxt(g, bpCode + ' 車系採購規格', tx + tw / 2, ty + th - 4, 'rgba(219,234,254,.85)', 6.5);
   hqDrawStaff(g, tx + tw - 14, ty + th + 9, {
     sleeve: '#1e3a8a',
     trim: '#93c5fd',

@@ -13,6 +13,9 @@ const HQ_PORTRAIT_META = {
   sec_chief: { n: '主任秘書', col: '#a7f3d0', brd: 'rgba(52,211,153,.5)', bg: 'rgba(14,32,28,.75)' },
   tc_instr: { n: '訓練中心總教官', col: '#fca5a5', brd: 'rgba(239,68,68,.5)', bg: 'rgba(36,16,16,.78)' },
   city_sec: { n: '市長室幕僚', col: '#fcd34d', brd: 'rgba(217,164,65,.55)', bg: 'rgba(36,28,14,.78)' },
+  depot_chief: { n: '教育訓練中心保養股股長', col: '#fdba74', brd: 'rgba(251,146,60,.55)', bg: 'rgba(32,24,16,.78)' },
+  vol_sec: { n: '義消總隊總幹事', col: '#86efac', brd: 'rgba(74,222,128,.5)', bg: 'rgba(16,32,24,.78)' },
+  vol_chief: { n: '義消總隊總隊長', col: '#fb923c', brd: 'rgba(249,115,22,.55)', bg: 'rgba(36,20,14,.78)' },
   pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
 };
 
@@ -20,7 +23,8 @@ function portraitHqAvatarSVG(role, sz) {
   const s = sz || 58;
   const m = HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp;
   let body;
-  if (role === 'civ_chief') {
+  if (HQ_PORTRAIT_CREW[role]) body = HQ_PORTRAIT_CREW[role];
+  else if (role === 'civ_chief') {
     body =
       '<defs><linearGradient id="hqG_civ" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0%" stop-color="#1e3a5f"/><stop offset="100%" stop-color="#0f1d30"/></linearGradient></defs>' +
