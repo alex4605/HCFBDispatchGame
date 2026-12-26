@@ -164,3 +164,17 @@ function tacDwSet(inc, B, mode) {
     radio(inc, '指揮官', '廣播下風處民眾就地避難：關閉門窗與空調，待在室內。');
   }
 }
+/** 還在排隊、沒輪到沖洗的小組數 @param {any} B */
+const tacDcnWait = (B) =>
+  Math.max(0, B.sq.filter((/** @type {any} */ q) => q.task === 'decon' && !q.down).length - (B.st.mdecon ? 3 : 1));
+/** 等除污時的「下一步」：說出排隊幾組，隊伍長就提醒開大量除污 @param {any} B */
+function tacHowDecon(B) {
+  const w = tacDcnWait(B);
+  if (!w) return '到除污站沖洗乾淨才能送醫、再出勤';
+  return (
+    '除污站前面還有 ' +
+    w +
+    ' 組在排隊' +
+    (B.st.mdecon ? '，輪流沖洗中' : '，一次只能洗一組：開設「大量除污」可以同時洗三組')
+  );
+}

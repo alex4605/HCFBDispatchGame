@@ -305,8 +305,9 @@ function wmPick(inc, px, py) {
 const wmSide = (v, c) => (v >= c ? 0.32 : -0.32);
 
 function wmDown(e) {
-  const inc = wmInc(),
-    cv = $('wmCv'),
+  const inc = wmInc();
+  if (!inc) return; // 案件剛結束、圖還沒收掉
+  const cv = $('wmCv'),
     R = cv.getBoundingClientRect(),
     px = e.clientX - R.left,
     py = e.clientY - R.top,

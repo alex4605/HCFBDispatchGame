@@ -14,6 +14,7 @@ const TAC_WALLM = {
   glass: { n: '玻璃隔間', s: '玻璃', min: 8, cond: 0.0003, comb: 0, col: '#8fd3e0' },
   wood: { n: '木作夾板隔間（不阻燃）', s: '木作', min: 10, cond: 0.0008, comb: 1, col: '#c98a3a' },
   metal: { n: '鐵皮隔間', s: '鐵皮', min: 25, cond: 0.0016, comb: 0, col: '#b9c2c8' },
+  steel: { n: '鋼板艙壁（燒不穿，傳熱快）', s: '鋼板', min: 240, cond: 0.0012, comb: 0, col: '#8fa3ad' },
   foam: { n: '泡沫夾心板（EPS／PU，不阻燃）', s: '夾心板', min: 6, cond: 0.001, comb: 1, col: '#e0a0c8' },
 };
 // 裝潢：fk 火勢成長、sm 發煙、fo 閃燃門檻（火勢／煙）、fu 額外可燃物
@@ -69,6 +70,9 @@ const TAC_WALLP = {
     inner: { metal: 0.5, foam: 0.5 },
     fin: { 3: 0.3, 0: 0.7 },
   },
+  // 貨輪的艙壁都是鋼板；漁船的船員艙多用木作隔開
+  ship: { stair: { steel: 1 }, unit: { steel: 1 }, inner: { steel: 1 }, fin: { 1: 0.3, 2: 0.5, 3: 0.2 } },
+  boat: { stair: { steel: 1 }, unit: { steel: 1 }, inner: { steel: 0.6, wood: 0.4 }, fin: { 3: 0.5, 0: 0.5 } },
   market: {
     stair: { rc: 1 },
     unit: { rc: 0.4, metal: 0.3, wood: 0.3 },
@@ -99,6 +103,7 @@ const TAC_WALLK = {
 function tacWallProf(inc, B) {
   const L = B.L,
     k = inc.k;
+  if (B.T && B.T.sc === 'ship') return B.T.ves === 'fish' ? 'boat' : 'ship';
   if (TAC_WALLK[k]) return TAC_WALLK[k];
   if (B.thin) return 'tin';
   if (L.thinW) return L.hv === 'studio_house' || L.cv === 'studio' ? 'studio' : 'dorm';
@@ -326,6 +331,7 @@ function tacWallRows(B, x) {
 // 狀況提示：可燃隔間或可燃裝潢
 function tacWallHint(B) {
   if (B.out || !B.wmat) return '';
+  if (B.ship) return '鋼板艙壁燒不穿，但傳熱很快：起火艙的上層與隔壁都要摸溫度、佈線警戒，海巡冷卻船殼可以減慢。';
   const cnt = {};
   for (const m of B.wmat.values()) cnt[m] = (cnt[m] || 0) + 1;
   const cm = Object.keys(cnt)

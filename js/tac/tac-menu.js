@@ -224,6 +224,7 @@ function tacMenuHTML(B, qs, hit) {
 /** 在滑鼠位置開啟選單 @param {any} inc @param {any} hit @param {PointerEvent} e @param {number} x @param {number} y */
 function tacMenuOpen(inc, hit, e, x, y) {
   const B = inc.tac;
+  if (hit.c !== undefined && hit.f >= 0 && !B.L.N[hit.c]) return; // 剛換案件，畫面還是上一張平面圖
   tacMenuAt = { id: inc.id, B, hit: Object.assign({}, hit), x, y };
   TAC.ord = null;
   TAC.guideTgt = null;

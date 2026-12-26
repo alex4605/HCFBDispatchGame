@@ -65,6 +65,13 @@ const s = createAppSandbox({ seed: 62 }).run(`(() => {
   o['毒氣還在漏時撐得住的先上'] = tacFreshFirst(inc, B, [q]).length === 1;
   q.fat = 0.65;
   o['太累的還是要休息'] = tacFreshFirst(inc, B, [q]).length === 0;
+  const Q = B.sq.slice(0, 4);
+  for (const y of B.sq) { y.task = 'idle'; y.down = 0; }
+  for (const y of Q) y.task = 'decon';
+  B.st.mdecon = null;
+  o['排隊除污會說幾組、怎麼加快'] = /3 組在排隊.*大量除污/.test(tacHowDecon(B));
+  B.st.mdecon = { u: null };
+  o['開了大量除污同時洗三組'] = tacDcnWait(B) === 1;
   return o;
 })()`);
 check('265. 化學案件：已知的先說、止漏優先、化災組不先沾污、累了撐得住的先止漏', Object.values(s).every(Boolean), s);

@@ -164,7 +164,7 @@ function scPolice(inc, g, d, c, X, Y, cx, cy) {
 
 /** 電力公司工程車（斷電確認後到場） */
 function scPowerTruck(inc, g, c, X, Y) {
-  if (inc.pow !== 2 || c < 12) return;
+  if (inc.pow !== 2 || c < 12 || powWho(inc) !== 'tpc') return; // 廠方、行控中心、船方自己切電，不會有工程車
   const sp = scAgSpot(inc, 'tpc');
   if (!sp) return;
   const ppm = scPpm(c),

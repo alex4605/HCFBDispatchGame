@@ -194,7 +194,7 @@ function tacCloseItems(inc, B) {
         how: B.st.decon
           ? B.sq.some((q) => q.cont && tacIn(q) && q.task === 'idle')
             ? '還有沾到化學品的小組停在裡面：選他按「撤出」，出來就會去除污'
-            : '到除污站沖洗乾淨才能送醫、再出勤'
+            : tacHowDecon(B)
           : '沾到化學品的人要先除污才能送醫：' +
             (B.sq.some((q) => (q.ty === 'hazmat' || q.epa) && !q.down)
               ? '按「⚡ 下指令」開設除污站'
