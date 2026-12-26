@@ -25,6 +25,15 @@ function tacShipCgBest(B) {
     return tacShipUp(B) > 0.2 || B.cells.some((x) => x.h > 0.4) ? 'cool' : 'hold';
   return tacShipUp(B) > 1.2 && sh.wt < 0.4 ? 'fire' : B.cells.some((x) => x.h > 0.3) ? 'cool' : 'hold';
 }
+/** 沒人回答、默契又不夠時艇長怎麼打：看得到火就打，看不到（在水線下）只冷卻船殼；船歪得厲害就停，抽掉一半水才再開 @param {any} B */
+function tacShipCgOwn(B) {
+  const sh = B.ship,
+    c = sh.cg,
+    raw = syncVal('cga') < 40;
+  c.tip = sh.wt > (raw ? 0.75 : 0.6) || (c.tip && sh.wt > 0.38) ? 1 : 0;
+  if (c.tip) return 'hold';
+  return raw && tacShipUp(B) > 0.08 ? 'fire' : 'cool';
+}
 /** 換射水方式；by：ply 指揮官指定、ai 戰術 AI、cg 艇長自己決定 @param {any} inc @param {any} B @param {string} m @param {string} by */
 function tacShipCgSet(inc, B, m, by) {
   const sh = B.ship,
@@ -56,7 +65,8 @@ function tacShipCgArrive(inc, B) {
   const sh = B.ship,
     c = sh.cg;
   c.here = 1;
-  c.ask = SHIP_CG_ASK * (syncVal('cga') < 40 ? 0.55 : 1);
+  if (inc.cgaM) tacShipCgSet(inc, B, inc.cgaM, 'ply'); // 大地圖上已經指定過
+  c.ask = inc.cgaM ? 0 : SHIP_CG_ASK * (syncVal('cga') < 40 ? 0.55 : 1);
   c.t0 = S.t;
   const L = B.cells.filter((x) => x.vic > 0 && !x.rep);
   for (const x of L) if (rng() < 0.85) x.rep = 1;
@@ -78,7 +88,7 @@ function tacShipCgArrive(inc, B) {
             ? '沒下船的床位在' + [...new Set(L.filter((x) => x.rep).map((x) => tacNm(B, x.f, x.c)))].join('、') + '。'
             : '')
         : '岸上都點到了。') +
-      '要不要從海上射水，請指示。',
+      (inc.cgaM ? '' : '要不要從海上射水，請指示。'),
   );
   tacEvt(inc, B, 'milestone', '海巡巡防艇就位');
 }
@@ -192,13 +202,7 @@ function tacShipCg(inc, B, dt) {
     } else if (c.by !== 'ply' && c.ask <= 0 && c.aiT <= 0 && tacShipLit(B)) {
       // 沒有人回答：默契高的艇長照規矩來，生疏的看到火就打
       c.aiT = 8;
-      const v = syncVal('cga');
-      tacShipCgSet(
-        inc,
-        B,
-        v >= 55 ? tacShipCgBest(B) : v >= 40 ? (sh.wt > 0.6 ? 'hold' : 'cool') : sh.wt > 0.75 ? 'hold' : 'fire',
-        'cg',
-      );
+      tacShipCgSet(inc, B, syncVal('cga') >= 55 ? tacShipCgBest(B) : tacShipCgOwn(B), 'cg');
     }
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
     else if (c.m === 'cool')

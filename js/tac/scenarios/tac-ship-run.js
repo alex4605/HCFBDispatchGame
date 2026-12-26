@@ -305,8 +305,10 @@ function shipClose(inc) {
     if (!inc.pm.shipEnd) shipOwner(inc, { ves, sunk: B.ship.sunk, dmg: B.ship.sunk ? B.ship.dmg : tacShipDmg(B) });
     return;
   }
-  const dmg = 0.15 + rng() * 0.6,
-    p = (ves === 'fish' ? 0.2 : 0.07) * (inc.cga === CGA_ST.here ? syncMult('cga') : 1.4);
+  // 燒得越久船損越重；海巡一直對火射水比較容易沉，不射水最不容易
+  const m = inc.cga === CGA_ST.here ? cgaMode(inc) : '',
+    dmg = Math.max(0.08, Math.min(0.9, 0.12 + (S.t - inc.t0 - 150) / 420 + (rng() - 0.5) * 0.3)),
+    p = (ves === 'fish' ? 0.16 : 0.06) * (m ? syncMult('cga') * (m === 'fire' ? 2.6 : m === 'hold' ? 0.6 : 1) : 1.4);
   shipOwner(inc, { ves, sunk: rng() < p ? 1 : 0, dmg });
 }
 

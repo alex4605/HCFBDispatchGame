@@ -337,6 +337,7 @@ const INC_CLICK = {
     if (v === 'pol') callPol(inc);
     if (v === 'epa') epaCall(inc);
     if (v === 'cga') cgaCall(inc);
+    if (v.startsWith('cga:')) cgaModeSet(inc, v.slice(4));
     if (v === 'pio') callPioneer(inc);
     if (v === 'pow') powCall(inc, '');
     sfxPtt('disp');

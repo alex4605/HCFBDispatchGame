@@ -26,11 +26,17 @@ function shipAtFishPort(x, y) {
       if (x + dx >= 0 && y + dy >= 0 && x + dx < N && y + dy < N && FPORT.has(K(x + dx, y + dy))) return true;
   return false;
 }
+/** 船身蓋到的三格都是海：不會壓在旁邊的道路或防波堤上 @param {number} x @param {number} y */
+function shipBerth(x, y) {
+  const v = TAC_SDV[shipSeaSide(x, y)];
+  return !!v && [-1, 0, 1].every((k) => seaCell(x + v[0] + v[1] * k, y + v[1] + v[0] * k));
+}
 /** 候選災點裡可以靠船的格：漁港與商港各約一半 @param {number[][]} cand @returns {number[][]} */
 function shipCands(cand) {
   const sea = cand.filter((c) => shipSeaSide(c[0], c[1]) && nbRoad(c[0], c[1])),
+    // 漁船短，商港的貨輪要整段碼頭外都是水
     fish = sea.filter((c) => shipAtFishPort(c[0], c[1])),
-    port = sea.filter((c) => ter(c[0], c[1]) === 3 && !shipAtFishPort(c[0], c[1]));
+    port = sea.filter((c) => ter(c[0], c[1]) === 3 && !shipAtFishPort(c[0], c[1]) && shipBerth(c[0], c[1]));
   if (!fish.length && !port.length) return sea;
   return !port.length || (fish.length && rng() < 0.5) ? fish : port;
 }

@@ -158,6 +158,7 @@ function dExternal(inc) {
     (t) => Math.ceil(t) + ' 秒',
     (t, c) => '<span class="tag" style="background:' + c + '">' + t + '</span>',
   );
+  h += cgaModeHTML(inc);
   if (EPA_K(inc.k) && !inc.epa)
     h += '<span class="sub">建議呼叫毒化災應變隊（集結約 2～3 分鐘，精通化物辨識、止漏與除污）</span>';
   if (Kx.defl && !inc.defl && !inc.train) h += '<button data-defl="1">轉報' + Kx.defl + '</button>';
