@@ -135,6 +135,9 @@ git push origin v1.1.0
 - **三合院火警**（`oldhouse`，`js/tac/tac-oldhouse.js`）：只在鄉間。節點 0 是稻埕（`n.sky`：露天、不燃、煙會散掉、沒有大門），版面用 `T.qfd` 轉向，讓開口朝著停車的路。`B.ridge.st`（no／wait／cut）管屋頂木樑：沒斷開之前，火會直接加熱隔壁間，跟門和牆無關。
 - **公車火警**（`busfire`，`js/tac/scenarios/tac-busfire.js`，案類在 `js/data/kinds-street.js`）：版面沿用市區道路，車廂是 `busc`。`B.busf.st`（shut／valve／glass／open）管車門，`n` 是還在車上、走得動的人；門沒開時約每 17 秒有一人嗆倒，變成車廂裡走不動的傷患（`why: 'hurt'`）。
 - **辦公大樓機房火警**（`officefire`，`js/tac/tac-office.js`）：樓上某一層的一間單獨隔間是 `srvroom`，從那裡起火。`B.gasx.st`（ready／count／done）管氣體滅火：火勢 0.62 以下會悶熄，超過只壓得小；裡面有人就會倒下並扣評鑑，所以要等資訊主管回報後（`said`）按鈕才能按。
+- **補習班火警**（`cramfire`，`js/tac/tac-cram.js`）：二樓起一到三層是補習班，從影印室起火，受困者都換成補習班樓層的學生。`B.roll.st`（wait／count／done／end）管點名：按「請老師點名」9 秒後，還沒找到的學生所在房間都標成有人通報（`rep`）；三成機率老師多算一位，22 秒後家長來電更正。人數沒點清不能結案。
+- **汽車保養廠火警**（`garagefire`，`js/tac/tac-garage.js`）：一樓是維修區、油品間、辦公室與零件間，樓上是老闆的家。`B.hoist.st`（up／wait／down／fell）是舉升機：維修區的火烤 34 秒開始晃、58 秒整台掉下來，同一間的小組會受傷並扣評鑑；按「把車降下來」6 秒就安全。油品間的火勢到 0.25 會變成油火（`fuel`），要用泡沫。
+- **指定案類專用的主訴**：`MED` 的 `w: 0` 不會被一般緊急救護抽到，只給 `dlgm` 用；第三欄可以寫主訴名稱（`n`）或印象診斷（`imp`），名稱優先（`medIdxBy`）。同一種診斷但受傷經過不同時，要另外寫一則，現場發現才跟報案內容對得上。
 - **餐廳油煙管火警**（`ductfire`，`js/tac/scenarios/tac-duct.js`）：一樓廚房起火，`B.duct.lv` 是火在管道裡爬到第幾層；每爬一層，那層靠管道的房間約六成機率起火。`st`（on／wait／off／out）：關機後爬得慢，要有小組到頂樓同一間才會灌水；`out` 之前不能結案。
 - **大地圖上的火焰與濃煙**：`KIND.fire` 只有一般建築火警有（還會決定燃燒面積），畫面要不要畫火一律問 `scBurns(inc)`，大小用 `scFireSev(inc)`；新增會看到火的案類要登記到 `KIND_SET.visFire`，火小的再加 `smallFire`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。

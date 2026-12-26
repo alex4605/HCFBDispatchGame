@@ -274,6 +274,8 @@
   "js/tac/tac-temple.js",
   "js/tac/tac-oldhouse.js",
   "js/tac/tac-office.js",
+  "js/tac/tac-cram.js",
+  "js/tac/tac-garage.js",
   "js/tac/tac-hotel.js",
   "js/tac/tac-shophouse.js",
   "js/tac/tac-layout-use.js",

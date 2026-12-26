@@ -1551,6 +1551,10 @@ interface TacticalState {
   idol?: any;
   /** 餐廳油煙管的火（tac-duct.js） */
   duct?: any;
+  /** 補習班點名：st wait／count／done／end、少幾位（tac-cram.js） */
+  roll?: any;
+  /** 保養廠舉升機：st up／wait／down／fell、油品間是否起火（tac-garage.js） */
+  hoist?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */
