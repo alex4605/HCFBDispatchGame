@@ -60,6 +60,7 @@ function reset(seed) {
   if (MTN_TC && MTN_TC.x && !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1]))
     S.hyd.push(MTN_TC.x.slice());
   airportHydrants();
+  hydrantFill();
   const roster = [
     [0, '11', '16', '71', '71', '99'],
     [1, '11', '16', '71', '99'],

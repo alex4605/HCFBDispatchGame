@@ -41,6 +41,7 @@
   "js/world/world-tidy.js",
   "js/world/place-names.js",
   "js/world/airport.js",
+  "js/world/hydrant-fill.js",
   "js/sim/incidents.js",
   "js/sim/patient-cause.js",
   "js/sim/patient-model.js",
