@@ -67,7 +67,12 @@ function tacTerrorInit(inc, B, T, put, seed) {
     delete B.gasL;
     const rub = (B.rub || [B.oc]).slice();
     let nv = 0;
+    // 火從車子停的那一區燒進來；活著等救的人在旁邊的瓦礫區，那裡一開始只有零星的火
+    const src = B.oc;
     for (const c of rub) {
+      const x0 = B.cells.find((/** @type {any} */ x) => x.f === B.of && x.c === c);
+      if (c === src && rub.length > 1) continue;
+      if (x0) x0.h = Math.min(x0.h, 0.1);
       const k = tacRint(1, 2);
       put(B.of, c, k, 0.5 + rng() * 0.2, 1);
       nv += k;
@@ -98,8 +103,7 @@ function tacTerrorInit(inc, B, T, put, seed) {
   B.leak = { f: 0, c: o.c, on: 1 };
   const near = rooms.slice().sort((a, b) => tacGd(B, a.c, o.c) - tacGd(B, b.c, o.c));
   const nv = tacRint(4, 6);
-  for (let i = 0; i < nv; i++)
-    put(0, near[Math.min(near.length - 1, Math.floor(i / 2))].c, 1, 0.62 + rng() * 0.22, i < 2 ? 1 : 0);
+  for (let i = 0; i < nv; i++) put(0, near[Math.min(near.length - 1, Math.floor(i / 2))].c, 1, 0.62 + rng() * 0.22, 1);
   seed(70);
   B.sc.brief =
     '複合式恐怖攻擊・毒化區：' +
