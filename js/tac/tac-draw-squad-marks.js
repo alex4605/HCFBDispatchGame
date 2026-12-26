@@ -10,15 +10,8 @@ function tacSquadJetOut(X, Q) {
       c2 = G.ctr(q.lc);
     if (tp2) {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
-      if (fk) tacFoamJet(g, fk, tp2[0], tp2[1], c2[0], c2[1], 5, 16, T, tacUidN(q.u));
-      else
-        for (let k = 0; k < 12; k++) {
-          const ph = (T * 2.8 + k / 12) % 1,
-            sp = ((k % 3) - 1) * 0.1;
-          const ex = tp2[0] + (c2[0] - tp2[0]) * ph,
-            ey = tp2[1] + (c2[1] - tp2[1]) * ph - Math.sin(ph * Math.PI) * 22;
-          tacJetDot(g, ex + sp * 24, ey, 2.5 + ph * 7, ph);
-        }
+      if (fk) tacFoamJet(g, fk, tp2[0], tp2[1], c2[0], c2[1], 5 * tacFoamJetK(q), 16, T, tacUidN(q.u), tacFoamGen(q));
+      else tacWaterJet(g, tp2[0], tp2[1], c2[0], c2[1], 5, 22, T, tacUidN(q.u));
     }
   }
   if (q.task === 'trans' && wagOpen(q) > 0 && q.lf === vf && q.side === q.ws) {
@@ -48,29 +41,24 @@ function tacSquadJetOut(X, Q) {
       g.restore();
     } else {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
-      if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4, 9, T, tacUidN(q.u));
-      else
-        for (let k = 0; k < 8; k++) {
-          const ph = (T * 2.4 + k / 8) % 1,
-            sp = ((k % 3) - 1) * 0.12;
-          const ex = p[0] + (c2[0] - p[0]) * ph,
-            ey = p[1] + (c2[1] - p[1]) * ph - Math.sin(ph * Math.PI) * 12;
-          tacJetDot(g, ex + sp * 20, ey, 2 + ph * 6, ph);
-        }
+      if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4 * tacFoamJetK(q), 9, T, tacUidN(q.u), tacFoamGen(q));
+      else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u));
     }
   }
 }
-/** 室內水線：細長水柱、末端散開；泡沫線畫法見 tac-draw-foam.js */
+/** 室內水線：清水畫法見 tac-draw-water.js，泡沫見 tac-draw-foam.js */
 function tacSquadJetIn(X, Q) {
-  const { g, t, T, fr } = X;
-  const { q, p, a, tgt } = Q;
+  const { g, G, t, T, fr } = X;
+  const { q, p, a, tgt, aim } = Q;
   if (q.task === 'attack' && wagOpen(q) > 0 && tgt) {
     const fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
-      rch = t * 0.4 * Math.max(0.25, q.pf),
+      pf = Math.max(0.25, q.pf),
+      // 壓力越高射得越遠；瞄準火時打到火為止，而且不穿牆
+      far = aim ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * 0.95 * pf) : fr * 2 + t * 0.4 * pf,
+      d = Math.max(fr * 2.6, Math.min(far, tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
       ca = Math.cos(a),
       sa = Math.sin(a);
     if (fk) {
-      const d = fr * 2 + rch * (fk === 'A' ? 1 : 0.8);
       tacFoamJet(
         g,
         fk,
@@ -78,31 +66,25 @@ function tacSquadJetIn(X, Q) {
         p[1] + sa * fr * 1.6,
         p[0] + ca * d,
         p[1] + sa * d,
-        fr * 0.42,
+        fr * 0.42 * tacFoamJetK(q),
         0,
         T,
         tacUidN(q.u),
+        tacFoamGen(q),
       );
       return;
     }
-    // 水柱主幹（實心細線，壓力越高越長）
-    g.strokeStyle = 'rgba(186,220,250,.55)';
-    g.lineWidth = Math.max(1, fr * 0.28);
-    g.beginPath();
-    g.moveTo(p[0] + ca * fr * 1.6, p[1] + sa * fr * 1.6);
-    g.lineTo(p[0] + ca * (fr * 2 + rch * 0.7), p[1] + sa * (fr * 2 + rch * 0.7));
-    g.stroke();
-    for (let k = 0; k < 8; k++) {
-      const ph = (T * 2.4 + k / 8) % 1,
-        sp = ((k % 3) - 1) * 0.25 * ph;
-      tacJetDot(
-        g,
-        p[0] + Math.cos(a + sp) * (fr * 2 + ph * rch),
-        p[1] + Math.sin(a + sp) * (fr * 2 + ph * rch),
-        fr * (0.22 + ph * 0.75),
-        ph,
-      );
-    }
+    tacWaterJet(
+      g,
+      p[0] + ca * fr * 1.6,
+      p[1] + sa * fr * 1.6,
+      p[0] + ca * d,
+      p[1] + sa * d,
+      fr * 0.4,
+      0,
+      T,
+      tacUidN(q.u),
+    );
   }
 }
 /** 帶著走的人與物：引導的民眾、搬運的傷者、瓦斯桶 */

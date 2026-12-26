@@ -18,6 +18,16 @@ function tacJetCell(B, q) {
 /** 小組打這個空間時出的是哪一類泡沫；清水回傳空字串 @param {any} B @param {any} q @param {any} cl @returns {'A'|'B'|''} */
 const tacFoamK = (B, q, cl) => (cl && tacFoamUse(B, q, cl) ? foamKindOf(q, wagLiquid(B, cl)) : '');
 
+/**
+ * 這組怎麼發泡（只影響畫法）：0 一般 CAFS、1 高倍率 CAFS 的乾泡沫、2 一般瞄子吸氣發泡（含機場消防車）
+ * @param {any} q @returns {0|1|2}
+ */
+const tacFoamGen = (q) => {
+  const u = foamUnit(q),
+    b = (u.cfg && u.cfg.body) || {};
+  return !u.cafs || u.code === '機' ? 2 : b.foam57 === 'cafs_hi' ? 1 : 0;
+};
+
 /** 每步更新泡沫痕跡 @param {any} B @param {number} dt @param {number} eff */
 function tacFoamMarkStep(B, dt, eff) {
   const F = FOAM_MARK;
@@ -31,6 +41,8 @@ function tacFoamMarkStep(B, dt, eff) {
         add = dt * F.up * Math.min(1, op);
       x[f] = Math.min(1, (x[f] || 0) + add);
       x.fmT = S.t;
+      // 記下是哪種發泡，畫面照樣子畫；兩組打同一處時，等舊泡沫快消光才換樣子，免得來回跳
+      if (x[f] < 0.1 || x[f + 'g'] === undefined) x[f + 'g'] = tacFoamGen(q);
       if (k === 'B') x.fmF3 = foamGrade(foamUnit(q).vstats || q.vcfg) === 'f3' ? 1 : 0;
       B.fmOn = 1;
       // B 類往四周流開，相連的油池也會蓋到一點

@@ -16,7 +16,14 @@ function tacBattenburg(g, x, len, y, d) {
 function tacVehBody(g, u, T, L, W, V) {
   const { R, bl, cabX, hl, hw, lv, st } = V,
     deck = TAC_VEH_DECK[st];
-  if (deck) deck(tacVehKit(g, W, V), g, u, T, L, W);
+  if (deck) {
+    // 車頂器材左右對調（字會自己轉正）；救護車有左右之分的滑門，不對調
+    g.save();
+    if (V.look.flip && !V.amb && st !== 'bus') g.scale(1, -1);
+    deck(tacVehKit(g, W, V), g, u, T, L, W);
+    g.restore();
+  }
+  tacLookCab(g, V, u, W);
   // Lv.2 / Lv.3 車體世代細節：前設備區發電機組散熱格柵＋Lv.3 智慧配電盤與車尾高能見度反光斜紋
   if (lv >= 2 && bl > W * 0.65) {
     const gx = cabX - Math.min(bl * 0.16, W * 0.36),

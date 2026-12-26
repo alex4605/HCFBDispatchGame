@@ -113,12 +113,8 @@ function tacDrawAerial(g, inc, B, G, TP, q, vf, T) {
     if (q.task === 'master' && wagOpen(q) > 0) {
       const c = G.ctr(q.lc),
         fk = tacFoamK(B, q, tacCel(B, q.lf, q.lc));
-      if (fk) tacFoamJet(g, fk, ex, ey, c[0], c[1], 5, 0, T, tacUidN(q.u));
-      else
-        for (let k = 0; k < 6; k++) {
-          const ph = (T * 2 + k / 6) % 1;
-          tacJetDot(g, ex + (c[0] - ex) * ph, ey + (c[1] - ey) * ph, 3 + ph * 7, ph);
-        }
+      if (fk) tacFoamJet(g, fk, ex, ey, c[0], c[1], 5, 0, T, tacUidN(q.u), tacFoamGen(q));
+      else tacWaterJet(g, ex, ey, c[0], c[1], 5, 0, T, tacUidN(q.u));
     }
   }
   if (!here) return;

@@ -121,8 +121,12 @@ function garageDrawPreview() {
     ctx.lineTo(W, y);
     ctx.stroke();
   }
+  // 指定單車時用那輛車自己的塗裝與車頂配置
+  const real = garageCurUnit();
   const fakeU = {
-    id: 1,
+    id: real ? real.id : 0,
+    si: real ? real.si : undefined,
+    cs: real ? real.cs : '',
     code,
     trainee: !cls.noLvVisual && GAR.prevLv0 ? 1 : 0,
     cfg: GAR.draft,

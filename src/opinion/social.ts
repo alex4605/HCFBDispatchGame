@@ -2,7 +2,8 @@
 
 import { OP_CIVIC_COMMENTS, OP_MEDIA_GOOD_COMMENTS, OP_SEASON_COMMENTS, OP_VOL_COMMENTS } from './corpus-comments';
 import { OP_HOUR_NEWS, OP_HOUR_POSTS, opHourFit } from './corpus-hour';
-import { OP_CIVIC_NEWS, OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from './corpus-news';
+import { OP_CIVIC_NEWS } from './corpus-news';
+import { OP_MEDIA_GOOD_NEWS, OP_SEASON_NEWS, OP_VOL_NEWS } from './corpus-news-special';
 import {
   opHash,
   opHospBusyCount,
