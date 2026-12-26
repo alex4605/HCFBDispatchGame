@@ -286,17 +286,18 @@ function wspSupply(inc, P) {
 function wspLineMax(inc, on) {
   const inflow = inflowOf(inc),
     tp = tankPool(inc);
-  const tkL =
-    inflow > 0
-      ? tp[0] > tp[1] * 0.3
-        ? 1
-        : 0
-      : Math.min(
-          2,
-          onScene(inc).filter(
-            (u) => u.st === 'work' && u.code !== '61' && CODE[u.code].cap && u.tank > CODE[u.code].cap * 0.3,
-          ).length,
-        );
+  /** 水箱還有這個比例以上的車，各可自車上出一線，最多兩線 @param {number} r */
+  const own = (r) =>
+    Math.min(
+      2,
+      onScene(inc).filter(
+        (u) => u.st === 'work' && u.code !== '61' && CODE[u.code].cap && u.tank > CODE[u.code].cap * r,
+      ).length,
+    );
+  const kind = wspSrc(inc).kind,
+    half = inflow > 0 && (kind === 'fill' || kind === 'shuttle') ? own(0.5) : 0;
+  // 靠水庫車或往返補水時，水箱滿的車先各出一線，不必等補水量夠才多一條
+  const tkL = inflow > 0 ? Math.max(half, tp[0] > tp[1] * 0.3 ? 1 : 0) : own(0.3);
   return Math.max(
     0,
     Math.min(wyeOuts(inc, on), Math.max(1, inflow > 0 ? wyeByFlow(inflow / LPS + tkL, on) : Math.floor(tkL))),

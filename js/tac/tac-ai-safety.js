@@ -53,6 +53,7 @@ function tacAiSopRit(A) {
   if (
     !B.water &&
     !B.rtf &&
+    !B.wild &&
     tacCombatN(B) >= 4 &&
     !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
     !tacRitDone(B)
@@ -92,7 +93,7 @@ function tacAiRoe(A) {
   }
 }
 
-/** 安全官編成 RIT；現場只剩一組時解除 @param {any} A */
+/** 安全官編成 RIT（山林、草地火警沒有入室，不編）；現場只剩一組時解除 @param {any} A */
 function tacAiRit(A) {
   const { inc, B, free, take } = A;
   if (!B.mayday) {
@@ -110,6 +111,7 @@ function tacAiRit(A) {
   if (
     !B.water &&
     !B.rtf &&
+    !B.wild &&
     !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
     tacCombatN(B) >= 3 &&
     !tacRitDone(B)

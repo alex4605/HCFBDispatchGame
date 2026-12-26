@@ -204,15 +204,18 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     const nbs = tacNb(B, q.lf, q.lc);
-    const inside = B.sq.some(
-      (x) =>
-        x !== q &&
-        tacIn(x) &&
-        x.f === q.lf &&
-        (x.c === q.lc || (nbs.includes(x.c) && !tacShut(B, q.lf, q.lc, x.c))) &&
-        x.ty !== 'robot' &&
-        !x.down,
-    );
+    // 山林、草地火警是露天的，撲打的人在旁邊也照樣射水
+    const inside =
+      !B.wild &&
+      B.sq.some(
+        (x) =>
+          x !== q &&
+          tacIn(x) &&
+          x.f === q.lf &&
+          (x.c === q.lc || (nbs.includes(x.c) && !tacShut(B, q.lf, q.lc, x.c))) &&
+          x.ty !== 'robot' &&
+          !x.down,
+      );
     if (inside) {
       if (!q.tHold || q.tWhy !== '室內有人') {
         q.tHold = 1;

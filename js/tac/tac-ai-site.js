@@ -98,7 +98,6 @@ function tacAiRequests(A) {
   if (
     !inc.train &&
     M.stn &&
-    !B.out &&
     (B.rlfN || 0) < 3 &&
     S.t - (B.rlfT || -1e9) > 36 &&
     (B.cells.some((x) => x.h > 0.3) || B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length >= 10) &&
