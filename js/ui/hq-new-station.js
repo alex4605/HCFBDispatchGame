@@ -14,8 +14,8 @@ function newStSel() {
   return i === undefined ? -1 : i;
 }
 
-/** 災害管理科正開著：地圖顯示候選地點 */
-const newStOpen = () => sel === HQ_ID && !selU && hqTab === 'mgmt';
+/** 災害管理科「成立新分隊」正開著：地圖顯示候選地點 */
+const newStOpen = () => sel === HQ_ID && !selU && hqTab === 'mgmt' && hqMgmtTab === 'new';
 
 /** 選一個候選分隊，地圖飛過去 @param {string} n @param {boolean} [stay] 不移動地圖（從地圖上點的） */
 function newStPick(n, stay) {

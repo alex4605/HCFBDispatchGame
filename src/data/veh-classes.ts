@@ -16,7 +16,7 @@ export const VEH_CLASSES = {
     baseWeight: 620,
     chassis: mkChassis(1450, 3.2, 2050, 5.8, 170, 2600, 8.0, 360, '主力'),
     bodyKeys: ['pump', 'foam', 'foamliq_cafs', 'subpump', 'ladder11', 'radio', 'light', 'safety_md'],
-    itemKeys: ['cutter', 'saw', 'chainsaw', 'portfan', 'scba', 'tic', 'auxgen'],
+    itemKeys: ['cutter', 'saw', 'chainsaw', 'portfan', 'scba', 'tic', 'aedkit', 'auxgen'],
     factory: {
       body: {
         chassis: 1,
@@ -50,7 +50,7 @@ export const VEH_CLASSES = {
     baseWeight: 420,
     chassis: mkChassis(920, 2.4, 1320, 4.5, 120, 1650, 6.2, 260, '小型'),
     bodyKeys: ['pump', 'foam', 'foamliq_cafs', 'ladder16', 'radio', 'light', 'safety_md'],
-    itemKeys: ['cutter', 'saw', 'chainsaw', 'portfan', 'scba', 'tic', 'auxgen'],
+    itemKeys: ['cutter', 'saw', 'chainsaw', 'portfan', 'scba', 'tic', 'aedkit', 'auxgen'],
     optReq: { chainsaw: false, portfan: false },
     factory: {
       body: {
