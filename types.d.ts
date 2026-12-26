@@ -812,6 +812,11 @@ interface Cell {
   wmark: number;
   /** 留在現場的泡沫（js/tac/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
   fmA?: number;
+  /** 射了多久（一條線全開的秒數）：A 類、B 類泡沫與水；wlk 樓上滲下來的（js/tac/tac-water-loss.js） */
+  fmAq?: number;
+  fmBq?: number;
+  wq?: number;
+  wlk?: number;
   fmB?: number;
   fmT?: number;
   fmF3?: number;
@@ -838,6 +843,8 @@ interface Cell {
 
 /** 戰術指揮小組（Squad，B.sq 元素） */
 interface Squad {
+  /** 玩家指定的瞄子射型（jet 水柱、fog 水霧）；沒指定就依任務自動 */
+  nzl?: '' | 'jet' | 'fog';
   /** 救護組拆開時的另一個人；被叫回來之後多久內不再自動派 */
   mate?: any;
   mateNo?: number;

@@ -112,6 +112,7 @@ function tacSideHead(inc, B, nf, noAcc) {
       : '') +
     '</div>';
   h += tacCloseHTML(inc, B);
+  h += tacDuoHTML(B);
   h += tacDecHTML(B);
   if (tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += trainGoalsHTML(inc);
@@ -142,7 +143,6 @@ function tacTabOverview(inc, B, nf, hs) {
           ? hs.map((x) => '<div class="thint">' + esc(x) + '</div>').join('')
           : '<div class="sub">目前沒有特別建議。</div>')
       : '');
-  h += tacEmsMateHTML(B);
   h += tacLineHTML(inc, B);
   if (!tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += tacScSideHTML(inc, B);

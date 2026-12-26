@@ -270,6 +270,8 @@ function tacIcpHTML(inc, B, noAcc) {
   if (!B.st.icp) {
     const why = tacStnPick(inc, B, 'icp', true).why,
       go = why ? tacReinfUnits(inc).go.find((u) => u.code === '41' || u.code === '指') : null;
+    // 兩三組就處理得完、沒有火的小案件不需要指揮站，不要一直請玩家叫指揮車
+    if (why && !go && tacNoFire(B) && B.sq.length <= 3 && !B.chem) return '';
     return (
       '<div class="note ticp"><span>還沒有指揮站：看不到幕僚建議' +
       (noAcc ? '，也沒有人員管制板可看各組氣量' : '') +

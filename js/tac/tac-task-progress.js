@@ -218,7 +218,12 @@ function tacProgOut(inc, B, q, k) {
 const TAC_PROG_IN = {
   attack: (q, B, cl, inc, k) => {
     if (!tacProgWet(inc, q)) return tacProgDry();
-    if (k === 'attack' && cl) return { p: tacP01(1 - cl.h), l: '射水滅火', col: '#38bdf8' };
+    if (k === 'attack' && cl)
+      return {
+        p: tacP01(1 - cl.h),
+        l: tacFoamUse(B, q, cl) ? '泡沫滅火' : TAC_NZ_N[tacNzOf(inc, B, q)] + '滅火',
+        col: '#38bdf8',
+      };
     return { pulse: 1, l: k === 'confine' ? '侷限火勢' : '防護射水', col: '#38bdf8' };
   },
   dcool: (q, B, cl, inc) => {
