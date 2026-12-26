@@ -447,7 +447,11 @@ function tacCloseItems(inc, B) {
   if (B.hoax) {
     const hs = B.cells.filter((x) => x.f === B.hint && x.ty === 'room');
     const ck = hs.filter((x) => x.sl >= 1).length;
-    items.push({ ok: ck >= hs.length, tx: '樓層查證 ' + ck + '/' + hs.length, how: '派小組逐間搜索通報的樓層' });
+    items.push({
+      ok: ck >= hs.length,
+      tx: '樓層查證 ' + ck + '/' + hs.length,
+      how: tacBusyOn(B, ['search']) ? '小組正在逐間查證通報的樓層' : '派小組到通報的樓層逐間「初期搜索」，確認有沒有火',
+    });
   } else if (!nf) {
     items.push({
       ok: fireOut,
@@ -509,9 +513,12 @@ function tacCloseItems(inc, B) {
         cp = B.pts.filter((p) => p.cont > 0).length;
       items.push({
         ok: !cn && !cp,
+        dcn: 1,
         tx: cn || cp ? '待除污 ' + [cn && cn + ' 組', cp && cp + ' 名傷患'].filter(Boolean).join('、') : '沒有人待除污',
         how: B.st.decon
-          ? '到除污站沖洗乾淨才能送醫、再出勤'
+          ? B.sq.some((q) => q.cont && tacIn(q) && q.task === 'idle')
+            ? '還有沾到化學品的小組停在裡面：選他按「撤出」，出來就會去除污'
+            : '到除污站沖洗乾淨才能送醫、再出勤'
           : '沾到化學品的人要先除污才能送醫：' +
             (B.sq.some((q) => (q.ty === 'hazmat' || q.epa) && !q.down)
               ? '按「⚡ 下指令」開設除污站'
@@ -570,7 +577,7 @@ function tacCloseHTML(inc, B) {
       .filter((x) => !x.quiet)
       .map((x) => '<span class="tci ' + (x.ok ? 'ok' : 'todo') + '">' + (x.ok ? '✓ ' : '○ ') + esc(x.tx) + '</span>')
       .join('') +
-    (nx ? tacNextHTML(B, nx) : '') +
+    (nx ? tacNextHTML(inc, B, nx) : '') +
     '</div>'
   );
 }

@@ -39,6 +39,15 @@ function tacFocusList(B) {
   return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
 }
 
+/** 化學現場需要的防護等級，還沒辨識前一律當 A 級 @param {any} B */
+const tacSuitNeed = (B) => (B.chemK ? ['F', 'C', 'B', 'A'][B.chem.lv] || 'A' : 'A');
+/** 這一組的防護衣進得了這一格嗎（沒有化學品就不用管） @param {any} B @param {any} q @param {any} x */
+function tacSuitOK(B, q, x) {
+  if (!tacCbOn(B) || !((x.cz || 0) > 0.05 || (x.hz || 0) >= 2)) return true;
+  const p = (/** @type {string} */ k) => (k === 'F' ? 0 : TAC_PPE[k].p);
+  return p(q.ppe || 'F') >= p(tacSuitNeed(B));
+}
+
 /** 岸上搆不到、只有救生艇能到的位置 @param {any} B @param {number} f @param {number} c */
 function tacBoatOnly(B, f, c) {
   const x = tacCel(B, f, c),
@@ -78,7 +87,8 @@ function tacFocusPickK(B, f, c, want) {
             : x.stab
               ? 'extr'
               : 'stab'),
-    ok = (/** @type {any} */ q) => !q.tri && !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
+    can = (/** @type {any} */ q) => !q.tri && !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c),
+    ok = (/** @type {any} */ q) => can(q) && tacSuitOK(B, q, x);
   // 要戴面罩進去的現場，救護組留著照顧救出來的人
   const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
   if (z === 'hot') return { k, q: null, why: '還在熱區，等警方壓制後才能進去', tag: '熱區，等警方' };
@@ -92,6 +102,14 @@ function tacFocusPickK(B, f, c, want) {
         )
         .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
       null;
+  if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
+    return {
+      k,
+      q,
+      suit: 1,
+      tag: '先換防護衣',
+      why: '那裡有化學品，防護衣不夠會受傷：先換「' + tacSuitNeed(B) + '級」',
+    };
   return {
     k,
     q,

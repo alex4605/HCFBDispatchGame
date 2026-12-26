@@ -97,3 +97,54 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
   return o;
 })()`);
 check('235. 讓車離場後不自動補派同型車；自己叫就恢復，還有人要送醫時才補救護車', Object.values(r).every(Boolean), r);
+
+const n = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
+  const o = {}, next = (inc) => (tacNextOf(inc, inc.tac, tacCloseItems(inc, inc.tac)) || {}).how || '';
+  // 已經有人在做的事不再叫玩家派一次
+  let inc = go('apt', 1);
+  run(12);
+  const q = inc.tac.sq.find((x) => x.task === 'attack');
+  o.busy = !!q && !next(inc).startsWith('派幫浦組');
+  // 還帶電：下一步直接給通知的按鈕
+  inc.pow = 0; inc.tac.pwOn = 1;
+  o.pow = tacSideHTML(inc).includes('data-tpow="1">⚡ 通知斷電');
+  // 沉在水裡：沒有救生艇不給派人的按鈕，艇到了就能派水面搜救
+  inc = kind('drown', 5);
+  inc.tac.sop = 0;
+  let x = inc.tac.cells.find((c) => c.sub);
+  const boat = inc.tac.sq.filter((s) => s.ty === 'boat');
+  inc.tac.sq = inc.tac.sq.filter((s) => s.ty !== 'boat');
+  o.wait = !!x && tacFocusPick(inc.tac, x.f, x.c).tag === '等救生艇' && /救生艇/.test(next(inc));
+  inc.tac.sq.push(...boat);
+  for (let i = 0; i < 40 && !tacFocusPick(inc.tac, x.f, x.c).q; i++) { run(1); inc.tac.sop = 0; x = inc.tac.cells.find((c) => c.sub) || x; }
+  o.boat = tacFocusPick(inc.tac, x.f, x.c).k === 'bsrch';
+  // 懸在外牆的人用雲梯或繩索，不是車輛穩固
+  inc = kind('height', 5);
+  run(5);
+  o.ledge = /雲梯救援|繩索救援/.test(next(inc)) && !/車輛穩固/.test(next(inc));
+  // 瓦礫：表面搜完還少人就提示生命探測
+  inc = kind('collapse', 5);
+  run(5);
+  inc.tac.sop = 0;
+  for (const c of inc.tac.cells) { c.srch = 1; c.sl = 2; if (c.vic) c.hid += c.vic; c.vic = c.pin = 0; c.rep = 0; }
+  for (const s of inc.tac.sq) s.task = 'idle';
+  o.rub = next(inc).includes('「生命探測」');
+  // 化學品：防護衣不夠不給派人的按鈕，先說換裝
+  inc = kind('chem', 5);
+  run(30);
+  const B = inc.tac;
+  B.sop = 0;
+  for (const s of B.sq) { s.ppe = 'F'; s.cont = 0; s.task = 'idle'; }
+  const z = B.cells.find((c) => c.cz > 0.1);
+  o.suit = !!z && !tacFocusPick(B, z.f, z.c).q && /級」換防護衣/.test(next(inc));
+  // 救護車在路上就不再叫玩家加派
+  B.pts = [{ id: 1, sev: 'red', hp: 1, t: S.t, cont: 0 }];
+  for (const u of S.units) if (u.inc === inc.id && isAmb(u)) u.st = 'go';
+  o.amb = tacHowAmb(inc, B).startsWith('救護車在路上');
+  return o;
+})()`);
+check(
+  '236. 下一步依現場人車說明：進行中不重複、斷電按鈕、水域、外牆、瓦礫、化災換裝、救護車',
+  Object.values(n).every(Boolean),
+  n,
+);
