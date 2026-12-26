@@ -96,6 +96,7 @@ const HQ_CLICK = {
     if (tb === 'rescue') hqRescTab = sub === 'gear' ? sub : 'buy';
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
+    hqTop();
   },
   rebuild(v) {
     const bad = rbStart(+v),
@@ -104,9 +105,11 @@ const HQ_CLICK = {
   },
   resctab(v) {
     hqRescTab = /** @type {'buy' | 'gear'} */ (v);
+    hqTop();
   },
   emstab(v) {
     hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (v);
+    hqTop();
   },
   emsevalf(v) {
     hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (v);
@@ -188,6 +191,7 @@ const HQ_CLICK = {
   },
   civsub(v) {
     civEnsure().ui.sub = v;
+    hqTop();
   },
   civsec(v) {
     civEnsure().ui.sec = v;

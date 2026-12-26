@@ -460,7 +460,7 @@ const emsPhase2Check = (() => {
     const emsOpsHtml = hqEmsFullHTML();
     const gearUnifiedOk =
       noStandaloneGearTab &&
-      rescFleetHtml.includes('data-resctab="gear"') &&
+      hqRescSegHTML().includes('data-resctab="gear"') &&
       !rescFleetHtml.includes('data-hqgear="fire:') &&
       rescGearHtml.includes('消防裝備線') &&
       rescGearHtml.includes('救助裝備線') &&

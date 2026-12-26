@@ -312,11 +312,26 @@ function hqEmsSkillHTML() {
   return h;
 }
 
+/** 緊急救護科子頁面按鈕 */
+function hqEmsSegHTML() {
+  const ev = emsEvalEnsure(),
+    liabCnt = ev ? ev.counts.liab || 0 : 0;
+  let h = '<div class="ems-seg" role="tablist" aria-label="緊急救護科功能分頁">';
+  h += '<button class="' + (hqEmsTab === 'emoc' ? 'on' : '') + '" data-emstab="emoc">EMOC 急診看板</button>';
+  h +=
+    '<button class="' +
+    (hqEmsTab === 'eval' ? 'on' : '') +
+    '" data-emstab="eval">五等救護評鑑' +
+    (liabCnt ? ' <b style="color:var(--red)">(' + liabCnt + ')</b>' : '') +
+    '</button>';
+  h += '<button class="' + (hqEmsTab === 'ops' ? 'on' : '') + '" data-emstab="ops">車隊與 EMT-P</button>';
+  h += '</div>';
+  return h;
+}
+
 /** 緊急救護科主視圖（整合 EMOC、預立醫囑科技樹入口、五等品質評鑑與車隊人員管理） */
 function hqEmsFullHTML() {
   const eff = emsProtoEffects();
-  const ev = emsEvalEnsure();
-  const liabCnt = ev ? ev.counts.liab || 0 : 0;
   let tpTot = 0;
   for (let i = 0; i < S.nst; i++) tpTot += S.tp[i] || 0;
 
@@ -342,17 +357,6 @@ function hqEmsFullHTML() {
     (emsOpDaily() ? ' · 系統維運 <b class="mono">' + fmtMoney(emsOpDaily()) + '</b>/日' : '') +
     '</span>' +
     '</button>';
-
-  h += '<div class="ems-seg" role="tablist" aria-label="緊急救護科功能分頁">';
-  h += '<button class="' + (hqEmsTab === 'emoc' ? 'on' : '') + '" data-emstab="emoc">EMOC 急診看板</button>';
-  h +=
-    '<button class="' +
-    (hqEmsTab === 'eval' ? 'on' : '') +
-    '" data-emstab="eval">五等救護評鑑' +
-    (liabCnt ? ' <b style="color:var(--red)">(' + liabCnt + ')</b>' : '') +
-    '</button>';
-  h += '<button class="' + (hqEmsTab === 'ops' ? 'on' : '') + '" data-emstab="ops">車隊與 EMT-P</button>';
-  h += '</div>';
 
   if (hqEmsTab === 'emoc') {
     h += hqEmocHTML();

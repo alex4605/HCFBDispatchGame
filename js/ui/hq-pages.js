@@ -190,11 +190,11 @@ function hqArrHTML() {
   return h;
 }
 
-// ④ 災害搶救科（救災車輛增購與全市人員裝備整備；改裝、大修、汰換在保養廠 depot-page.js）
-function hqRescueHTML() {
-  const gs = hqGearSummary();
-  const tab = hqRescTab;
-  const dn = (S.donations || []).length;
+/** 災害搶救科子頁面按鈕 */
+function hqRescSegHTML() {
+  const gs = hqGearSummary(),
+    tab = hqRescTab,
+    dn = (S.donations || []).length;
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
   h +=
     '<button class="' +
@@ -211,8 +211,14 @@ function hqRescueHTML() {
     gs.tot +
     '）</button>';
   h += '</div>';
-  if (tab === 'gear') return h + hqGearUnifiedHTML();
-  h +=
+  return h;
+}
+
+// ④ 災害搶救科（救災車輛增購與全市人員裝備整備；改裝、大修、汰換在保養廠 depot-page.js）
+function hqRescueHTML() {
+  const dn = (S.donations || []).length;
+  if (hqRescTab === 'gear') return hqGearUnifiedHTML();
+  let h =
     '<div class="sub" style="margin-bottom:6px">增購滅火、救助與特種車輛，按下車種就會付款並配屬到選定的分隊。</div>';
   if (dn)
     h +=

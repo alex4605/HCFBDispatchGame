@@ -281,18 +281,20 @@ function civActHTML(secKey) {
   return h;
 }
 
-function hqCivilFullHTML() {
-  const c = civEnsure();
-  const sub = c.ui.sub || 'ov';
-  const sec = c.ui.sec || 'urban';
+/** 民力運用科子頁面按鈕 */
+function civSubHTML() {
+  const sub = civEnsure().ui.sub || 'ov';
   const b = (k, t) => '<button data-civsub="' + k + '"' + (sub === k ? ' class="on"' : '') + '>' + t + '</button>';
   return (
-    civCrisisHTML() +
     '<div class="prev-sub civ-sub">' +
     b('ov', '📊 總覽') +
     b('train', '🎯 訓練分科') +
     b('act', '🤝 活動世代') +
-    '</div>' +
-    (sub === 'train' ? civTrainHTML(sec) : sub === 'act' ? civActHTML(sec) : civOverviewHTML())
+    '</div>'
   );
+}
+
+function hqCivilFullHTML() {
+  const { sub = 'ov', sec = 'urban' } = civEnsure().ui;
+  return civCrisisHTML() + (sub === 'train' ? civTrainHTML(sec) : sub === 'act' ? civActHTML(sec) : civOverviewHTML());
 }
