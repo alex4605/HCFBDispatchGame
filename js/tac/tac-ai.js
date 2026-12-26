@@ -84,6 +84,7 @@ function tacAI(inc, B, dt, M) {
     !M.safety;
   if (M.attack) tacAiStairDoor(A);
   for (const q of free.slice()) tacAiSquad(A, q);
+  if (M.attack && M.search) tacAiBackToFire(A);
 }
 
 /** 還沒有任務的小組：由急到緩找事做，找到第一件就停 @param {any} A @param {any} q */

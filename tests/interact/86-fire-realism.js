@@ -161,6 +161,28 @@ const g = createAppSandbox({ seed: 7 }).run(`(() => {
   B.st.air = B.st.air || { side: 'n', t: 0 };
   tacBankStep(inc, B, 6);
   o.fill = B.airS >= 1 && B.airS < 4;
+  // 火又燒起來、沒有人在打：抽一組正在搜索的水線回去；已經有人在打就不抽
+  S.hr.morale = 70;
+  const w = go('fact'), W = w.tac;
+  run(w, 60, () => 0);
+  const p = W.sq.find((y) => y.ty === 'pump' && !y.vol);
+  for (const y of W.cells) { y.h = 0; y.vic = 0; y.hz = 0; }
+  const x = W.cells.find((y) => y.ty === 'room');
+  x.h = 0.3;
+  for (const y of W.sq) if (y !== p) y.task = 'idle';
+  const go2 = (busy) => {
+    Object.assign(p, { task: 'search', tf: 0, tc: 1, air: 1, fat: 0, carry: 0, pc: 0, prev: null, tmv: 0, f: -1 });
+    const other = { task: busy ? 'attack' : 'idle', ty: 'x' };
+    W.sq.push(other);
+    tacAiBackToFire({ inc: w, B: W, M: {}, burning: [x], entryOK: true, spare: 2 });
+    W.sq.pop();
+    return p.task;
+  };
+  o.back = go2(1) === 'search' && go2(0) === 'attack';
   return o;
 })()`);
-check('253. 休息夠了才再入室、恢復速度看照護區與士氣、氣瓶充填區有數量', Object.values(g).every(Boolean), g);
+check(
+  '253. 休息夠了才再入室、恢復速度看照護區與士氣、氣瓶充填區有數量、復燃時抽人回去打',
+  Object.values(g).every(Boolean),
+  g,
+);

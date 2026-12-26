@@ -155,3 +155,33 @@ function tacAiLadder(A, q) {
   }
   return false;
 }
+
+/** 火又燒起來、沒有人在打，能打的都在搜索：抽一組水線回去壓制，不要邊搜邊讓火長大 @param {any} A */
+function tacAiBackToFire(A) {
+  const { inc, B, M, burning, entryOK } = A;
+  if (!entryOK || B.out || B.water || A.spare <= 0) return;
+  if (B.sq.some((/** @type {any} */ y) => TAC_WET[y.task] && y.task !== 'cover' && y.task !== 'guard')) return;
+  const x = burning.find((/** @type {any} */ y) => y.h > 0.05 && y.ty !== 'stair');
+  if (!x) return;
+  const can = B.sq.filter(
+    (/** @type {any} */ q) =>
+      q.ty === 'pump' &&
+      !q.vol &&
+      !q.pc &&
+      !q.down &&
+      !q.carry &&
+      (q.task === 'search' || q.task === 'search2') &&
+      q.air > 0.5 &&
+      q.fat < 0.8 &&
+      !tacKnownVic(B, q) &&
+      (!M.only || M.only(q)) &&
+      tacGearOK(inc, B, q, x),
+  );
+  can.sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.f - x.f) - Math.abs(b.f - x.f));
+  for (const q of can)
+    if (tacOrder(inc, q, 'attack', x.f, x.c, 1)) {
+      radio(inc, q.cs, tacNm(B, x.f, x.c) + '又燒起來、沒有水線在打，先暫停搜索去壓制。');
+      A.spare--;
+      return;
+    }
+}
