@@ -53,6 +53,10 @@ interface VehicleStats {
 
 /** 單一消防／救護／特種車輛（S.units 元素） */
 interface Unit {
+  /** 車上剩幾公升 B 類泡沫原液；沒有值＝滿的（js/sim/foam-stock.js） */
+  fbL?: number;
+  /** 回隊後要多花時間整備：1 水帶、2 除污（耗材用完時） */
+  lgW?: number;
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
   /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
@@ -462,6 +466,16 @@ interface WaterPlan {
   p3T?: number;
 }
 interface Incident {
+  /** 這一案的泡沫原液：A、B 公升數與 a、b 金額；上次打 B 類的時刻、打過無氟泡沫、桶裝原液送到的時刻 */
+  fo?: { A: number; B: number; a: number; b: number };
+  fbAt?: number;
+  fbEco?: number;
+  fbD?: number;
+  /** 水線累計（條×現場分鐘）、爆管次數、用掉的化災防護衣、穿錯防護報廢的消防衣 */
+  lnM?: number;
+  burstN?: number;
+  lgPpe?: Record<string, number>;
+  lgRn?: Array<{ cs: string; n: number; why: string }>;
   /** 水源部署圖的配置 */
   wmp?: WaterMap;
   /** 戰略層下一次增減水線的倒數 */
@@ -606,6 +620,8 @@ interface GameState {
   tp: number[];
   donations: any[];
   donDone: any[];
+  /** 後勤專款、耗材庫存與每日收支（js/sim/logistics.js） */
+  lg?: any;
   /** 完工後的成立順序（隊名）：讀檔時照著排 SPOT */
   stnOrd?: string[];
   /** 分隊規模與四樓設施（索引同 SPOT） */

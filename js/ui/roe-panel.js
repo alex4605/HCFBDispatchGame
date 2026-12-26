@@ -169,11 +169,14 @@ function tacFoamUse(B, q, cl) {
   if (!q || !tacCanFoam(q)) return false;
   const pol = tacRoe(B).foamPolicy || 'auto';
   if (pol === 'off') return false;
+  // 原液用完（車上的 B 類或全市的 A 類）就只能打清水
+  const oil = cl ? wagLiquid(B, cl) : !!(B && B.cells && B.cells.some((x) => x.h > 0.02 && wagLiquid(B, x)));
+  if (!foamKindOf(q, oil)) return false;
   if (pol === 'always') return true;
-  // 鋰電池要大量水降溫，泡沫幾乎沒有用
-  if (wagLi(B, cl)) return false;
+  // 鋰電池要大量水降溫，泡沫幾乎沒有用；配電設備還沒斷電時不打泡沫
+  if (wagLi(B, cl) || (B && B.pwOn && B.T && B.T.sc === 'elec')) return false;
   if (cl && (cl.fuel || cl.pool)) return true;
-  // CAFS 打一般火：滅火跟水差不多快，省水、也較不易復燃
+  // CAFS 打一般火：滅火跟水差不多快，省水，打熄的房間較不易復燃（tacEmberStep）
   if (q.cafs && q.code !== '機') return true;
   if (B && B.chem && B.chem.fuel) return true;
   if (B && KIND_SET.foam.has(B.k || '')) return true;

@@ -166,7 +166,7 @@ function tacEmberStep(X, x) {
     x.emb &&
     x.h < 0.02 &&
     !B.sq.some((q) => q.f === x.f && q.c === x.c) &&
-    rng() < dt * (x.li ? 0.012 : x.deep ? 0.005 : 0.0015)
+    rng() < dt * (x.li ? 0.012 : x.deep ? 0.005 : 0.0015) * (x.cfs ? 0.5 : 1) // CAFS 打熄的較不易復燃
   ) {
     x.h = x.li ? 0.3 : 0.15;
     x.emb = 0;

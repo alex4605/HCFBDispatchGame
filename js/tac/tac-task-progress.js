@@ -293,7 +293,7 @@ const TAC_PROG_IN = {
   dike: (q) => ({ p: tacP01((q.wk || 0) / (q.ty === 'hazmat' || q.epa ? 12 : 20)), l: '圍堵作業', col: '#f59e0b' }),
   neut: (q, B) => {
     const P = B.chem ? tacCP(B.chem) : {};
-    const fcm = !P.wr && !P.cor && q.vcfg ? q.vcfg.foamChemMult || 1 : 1;
+    const fcm = !P.wr && !P.cor && q.vcfg ? foamChem(q.vcfg) : 1;
     const need = B.chem && B.chem.veh ? 8 : (q.ty === 'hazmat' || q.epa ? 12 : 22) / fcm;
     return {
       p: tacP01((q.wk || 0) / Math.max(1, need)),

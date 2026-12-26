@@ -282,7 +282,7 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
           '">局庫自籌補貼 ' +
           fmtMoney(copay) +
           '</b>'
-        : '<b style="color:var(--grn)">捐贈預算全額支應（餘 ' + fmtMoney(rem) + '）</b>') +
+        : '<b style="color:var(--grn)">捐贈預算全額支應</b>（' + lgRemTxt(rem) + '）') +
       '</span>' +
       '<span class="sp"></span>' +
       '<button data-gact="loadtpl">套用車種範本</button>' +

@@ -244,6 +244,12 @@ const HQ_CLICK = {
     garageOpen({ mode: 'donate', donId: +v });
     return CLICK_OWN;
   },
+  dongear(v) {
+    donGearAct(String(v));
+  },
+  lgset(v) {
+    lgSet(v);
+  },
   donrej(v) {
     econRejectDonation(+v);
   },

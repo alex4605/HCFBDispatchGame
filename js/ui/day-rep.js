@@ -96,7 +96,7 @@ function dayRepBody(r) {
     h +=
       '<div class="dr-w"><span>🎁 有 ' +
       dn +
-      ' 件捐贈車等你規劃交車</span><button data-dayrep="go:sec">去辦理</button></div>';
+      ' 件捐贈等你處理</span><button data-dayrep="go:sec">去辦理</button></div>';
   for (const w of r.warn)
     h +=
       '<div class="dr-w"><span>⚠ ' +

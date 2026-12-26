@@ -381,7 +381,8 @@ function econTryDonate(force, isDaily) {
     const ch = econDonChance() * (isDaily ? 1 : 0.36);
     if (rng() >= ch) return false;
   }
-  const don = econPickDonation(S.rep);
+  // 約三成來函捐的是裝備或耗材（donate-gear.js），總次數不變
+  const don = rng() < DON_GEAR_P ? donGearPick() : econPickDonation(S.rep);
   S.donations.push(don);
   if (!isDaily) {
     msg =
@@ -406,7 +407,8 @@ function econFinalizeDonation(donId, code, si, cfg) {
   const baseCost = CODE[code].c;
   const upgCost = vehExtraValue(code, ev);
   const totCost = baseCost + upgCost;
-  const copay = Math.max(0, totCost - don.budget);
+  const copay = Math.max(0, totCost - don.budget),
+    rem = Math.max(0, don.budget - totCost);
   if (S.money < copay) return { ok: false, err: '局庫自籌補貼經費不足（需補貼 ' + fmtMoney(copay) + '）' };
   if (copay > 0) {
     S.money -= copay;
@@ -415,6 +417,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
   const u = addU(si, code, false);
   vehApplyToUnit(u, cfg);
   u.donor = don.donor;
+  const kept = lgRemTake(rem);
   S.donations.splice(idx, 1);
   S.donDone = S.donDone || [];
   const stLbl = ST_FULL[SPOT[si].n] || SPOT[si].n + '分隊';
@@ -428,6 +431,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
     budget: don.budget,
     totCost,
     copay,
+    kept,
   });
   if (S.donDone.length > 20) S.donDone.length = 20;
   msg =
@@ -440,6 +444,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
     '）撥交 ' +
     stLbl +
     (copay > 0 ? '，超出預算部分由局庫自籌 ' + fmtMoney(copay) : '，全額由捐贈預算支應') +
+    (kept ? '，餘款 ' + fmtMoney(kept) + ' 轉入後勤專款' : '') +
     '！';
   hrMoraleEv(1.5, '民間捐贈新車');
   return { ok: true, unit: u, copay, totCost };

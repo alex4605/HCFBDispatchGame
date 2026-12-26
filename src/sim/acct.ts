@@ -35,7 +35,9 @@ export type AcctCategoryKey =
   | 'bld'
   | 'ret'
   | 'drill'
-  | 'depot';
+  | 'depot'
+  | 'lgXfer'
+  | 'lgEmg';
 
 export interface AcctDayRow {
   day: number;
@@ -91,6 +93,8 @@ export const ACCT_CAT: Readonly<Record<AcctCategoryKey, readonly [string, AcctDi
   ret: ['年度結餘繳回市庫', '支出'],
   drill: ['跨單位聯合演練', '支出'],
   depot: ['訓練中心保養廠擴建工程', '支出'],
+  lgXfer: ['撥入後勤專款', '支出'],
+  lgEmg: ['後勤緊急採購', '支出'],
 };
 
 export const ACCT_KEEP = 15;

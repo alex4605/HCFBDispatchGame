@@ -316,7 +316,7 @@ export interface OpGameStateLike {
   nst?: number;
   inc?: OpIncidentLike[];
   units?: OpUnitLike[];
-  donDone?: Array<{ day?: number; donor: string; cs: string; code: string; st: string }>;
+  donDone?: Array<{ day?: number; donor: string; cs: string; code: string; st: string; gear?: string }>;
   mr?: Array<{
     sent?: number | boolean;
     from?: string;

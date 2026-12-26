@@ -218,6 +218,13 @@ export function opDonationNews(st: OpStateAnalysis, newsSlot: number): OpHeadlin
   if (st.mode === 'crisis' || st.lowRep || !S || !Array.isArray(S.donDone) || !S.donDone.length) return null;
   const d = S.donDone[0];
   if (!d || (S.day || 1) - (d.day || 1) > 2) return null;
+  if (d.gear)
+    return {
+      tag: '暖心捐贈',
+      lv: 'good',
+      text: `${d.donor}捐贈${d.gear}給消防局${d.cs ? `，配發${d.cs}` : ''}`,
+      donPost: 1,
+    };
   const vName = rt.CODE && rt.CODE[d.code] ? rt.CODE[d.code].n : opUnitLabel({ code: d.code }).name;
   const pool = [
     `${d.donor}捐贈的${vName}（${d.cs}）今天起在${d.st}執勤`,
@@ -233,7 +240,7 @@ export function opDonationComment(st: OpStateAnalysis, slot: number, usedUsers?:
   const S = rt.S;
   if (st.mode === 'crisis' || st.lowRep || !S || !Array.isArray(S.donDone) || !S.donDone.length) return null;
   const d = S.donDone[0];
-  if (!d || (S.day || 1) - (d.day || 1) > 2) return null;
+  if (!d || (S.day || 1) - (d.day || 1) > 2 || d.gear) return null;
   const vName = rt.CODE && rt.CODE[d.code] ? rt.CODE[d.code].n : opUnitLabel({ code: d.code }).name;
   const pool = [
     `剛經過${d.st}門口看到一台亮晶晶的新${vName}，聽說是${d.donor}捐的！善心人一生平安 (´▽｀)`,

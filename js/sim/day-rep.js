@@ -79,6 +79,14 @@ function dayRepWarn(rep, tm, d) {
     w.push({ p: 5, s: '議會關係 ' + rep.pol1 + '，低於 20 會凍結特別預算並刪減員額。', go: 'council', b: '市議會' });
   if (rep.pub1 - rep.pub0 <= -5)
     w.push({ p: 4, s: '民意一天掉了 ' + (rep.pub0 - rep.pub1) + ' 點。', go: 'sec', b: '秘書室' });
+  const low = lgLow();
+  if (low.length)
+    w.push({
+      p: low.some(lgOut) ? 6 : 3,
+      s: '後勤' + low.map((k) => LG_K[k].n).join('、') + '庫存不到 ' + LG_LOW_D + ' 天份。',
+      go: 'mgmt',
+      b: '災害管理科',
+    });
   const A = depotAutoCfg(),
     worn = depotWornOut().length;
   if (worn && !A.rep) w.push({ p: 2, s: '有 ' + worn + ' 輛車大修已無效益，需要核定汰換。', go: 'depot', b: '保養廠' });

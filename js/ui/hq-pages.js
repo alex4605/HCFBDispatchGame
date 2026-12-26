@@ -272,7 +272,7 @@ function hqRescueHTML() {
         hqDonGo() +
         '><span class="hqgar-t">🎁 有 ' +
         dn +
-        ' 件捐贈車等你規劃交車</span><span class="hqgar-s">捐贈方出錢，選好車種、分隊與配備就能交車</span></button>';
+        ' 件捐贈等你處理</span><span class="hqgar-s">捐贈方出錢，捐車選好車種、分隊與配備就能交車；捐裝備選好裝到哪輛車</span></button>';
     return h + '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false) + hqVehGridHTML('rescue');
   }
   h += '<div class="sub" style="margin-bottom:6px">全車系改裝整備，以及車隊的車況、大修與汰換。</div>';
@@ -309,6 +309,7 @@ function hqMgmtHTML() {
     h += '<span class="hqst on">' + SPOT[i].n + '分隊 <i>' + STN_SIZES[stnSize(i)].n + '</i></span>';
   if (S.nst === NST0) h += '<span class="sub">還沒有新成立的分隊。</span>';
   h += '</div>';
+  h += lgHTML();
   h += syncHTML();
   // 特殊日：預警、進行中或收尾時置頂，平時放在最下方
   {

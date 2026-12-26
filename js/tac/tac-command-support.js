@@ -520,6 +520,7 @@ function tacReport(inc, B) {
   if (B.cz) notes.push('發生樓板坍塌');
   if (B.rtf && B.rtf.hz && B.rtf.hz.lit)
     notes.push('事後鑑識：嫌犯在' + tacNm(B, B.rtf.hz.lit.f, B.rtf.hz.lit.c) + '蓄意縱火');
+  for (const x of inc.lgRn || []) notes.push(x.cs + ' 穿消防衣進入化學污染區，' + x.why + '，' + x.n + ' 套衣帽鞋報廢');
   if (!notes.length) notes.push('無明顯缺失');
   const nf = tacNoFire(B);
   const rescTxt = B.resc + ' / ' + B.tx + (B.noTx ? '（免送醫 ' + B.noTx + '）' : '');
@@ -575,6 +576,19 @@ function tacReport(inc, B) {
           ? [
               ['供水中斷', Math.round(inc.wsp.out || 0) + ' 秒'],
               ['水源組長介入', (inc.wsp.ivN || 0) + ' 次' + (B.role && B.role.water ? '' : '（未指派）')],
+            ]
+          : [],
+      )
+      .concat(
+        inc.fo
+          ? [
+              [
+                '泡沫原液',
+                ['A', 'B']
+                  .filter((k) => inc.fo[k] >= 1)
+                  .map((k) => k + ' 類 ' + Math.round(inc.fo[k]) + ' L（' + lgWan(inc.fo[k.toLowerCase()]) + '）')
+                  .join('、') || '不到 1 L',
+              ],
             ]
           : [],
       )

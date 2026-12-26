@@ -166,6 +166,7 @@ function tacHazStep(inc, B, q, dt) {
     if (q.wk >= tacDressT(q, q.ppeT)) {
       q.wk = 0;
       q.ppe = q.ppeT;
+      lgPpeUse(inc, q, q.ppe);
       q.task = 'idle';
       if (q.ppe === 'F' && q.n0) {
         q.n = q.n0;
@@ -234,6 +235,7 @@ function tacHazStep(inc, B, q, dt) {
   const x = tacCel(B, q.f, q.c),
     hz = x.hz || 0;
   if (hz > 0 && (hz >= 2 || lv !== 'F')) q.cont = Math.max(q.cont || 0, Math.min(3, hz)); // 污染程度：依暴露的危害等級（1 輕～3 重）
+  if (lv === 'F' && hz >= 2) lgRuinCheck(inc, B, q);
   if (hz > P.p) {
     q.hp -= dt * 0.006 * (hz - P.p) * (lv === 'F' ? 1.2 : 1);
     if (!q.hzW) {

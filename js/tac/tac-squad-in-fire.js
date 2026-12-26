@@ -12,16 +12,18 @@ function tacNearFree(B, q, task, ok) {
 function tacAttackPow(B, q, cl, foam, eff, solMod, cmd) {
   // 泡沫原液與高倍率的加成只在油料、易燃液體上有用；專用泡沫車的流量大，打油火比幫浦車的 CAFS 強。
   // 一般火打泡沫的滅火速度跟水差不多，好處是省水（water-agent.js）與較不易復燃
+  // B 類原液用完或沒帶時，幫浦車的 CAFS 只剩 A 類，蓋不住油面
   const oil = wagLiquid(B, cl),
-    big = q.code === '57' || q.code === '機';
+    big = q.code === '57' || q.code === '機',
+    fb = foam && oil && foamKindOf(q, true) === 'B';
   const atkM = q.vcfg
     ? (q.vcfg.pumpMult || 1) *
-      (foam && oil ? (q.vcfg.foamPow || 1) * (q.vcfg.foamChemMult || 1) : 1) *
+      (fb ? (q.vcfg.foamPow || 1) * foamChem(q.vcfg) : 1) *
       (q.vcfg.arffPow || 1) *
       (q.vcfg.roboPow || 1) *
       (q.vcfg.mistPow || 1)
     : 1;
-  const fo = cl.fuel ? (foam ? (q.cafs && !big ? 1.05 : 1.25) : 0.3) : foam && oil ? 1.25 : 1;
+  const fo = cl.fuel ? (fb ? (big ? 1.25 : 1.05) : foam ? 0.7 : 0.3) : fb ? 1.25 : 1;
   return 0.085 * eff * q.pf * fo * solMod * atkM * (q.n / 3) * cmd;
 }
 
@@ -70,16 +72,16 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
     return;
   }
   const solMod = tacSolarAttackMod(inc, B, q, cl).mult;
-  if (foam && q.vcfg && q.vcfg.ecoBonus) B._f3Eco = 1;
   const pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd);
+  if (foam && wagLiquid(B, cl) && foamLeft(foamUnit(q)) > 0) foamLineB(inc, foamUnit(q), dt);
   tacSteam(inc, B, q, cl, pw, dt);
   cl.wet = 1;
   if (!isWr) {
     cl.h = Math.max(0, cl.h - dt * pw);
-    if (foam && cl.emb > 0) cl.emb = Math.max(0, cl.emb - dt * 0.05);
     if (cl.h < 0.03) {
       cl.h = 0;
       cl.dw = 1;
+      cl.cfs = foam && q.cafs && q.code !== '機' ? 1 : 0;
     }
   }
   const wrK = B.chemK && B.chem && tacCP(B.chem).wr;

@@ -267,11 +267,14 @@ function stepWater(inc, dt, first) {
         inc.burstT = 45 + rng() * 40;
         if (inc.hooked && effLines(inc) >= 3 && rng() < 0.35 && first) {
           inc.burst = 10 + rng() * 6;
+          inc.burstN = (inc.burstN || 0) + 1;
           radio(inc, first.cs, '第 ' + effLines(inc) + ' 線水帶爆管，該線暫停出水，更換中。');
         }
       }
     }
     const eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0));
+    foamStep(inc, wagUse(inc, eff), eff, dt);
+    lgHoseStep(inc, eff, dt);
     const use = wagUse(inc, eff),
       inA = tenderOn(inc) ? tenderFeed(inc, use, dt) : inflow,
       net = (inA - use) * dt;
@@ -457,7 +460,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       } else if (kCls === '火警') {
         const fm = Math.max(
           st.pumpMult || 1,
-          KIND_SET.foam.has(inc.k) && inc.k !== 'evfire' ? (st.foamPow || 1) * (st.foamChemMult || 1) : 1,
+          KIND_SET.foam.has(inc.k) && inc.k !== 'evfire' && foamLeft(u) > 0 ? (st.foamPow || 1) * foamChem(st) : 1,
           st.arffPow || 1,
           st.ventMult || 1,
           st.mistPow || 1,
@@ -466,7 +469,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
         );
         if (fm > vMul) vMul = fm;
       } else if (EPA_K(inc.k)) {
-        const hm = Math.max(st.detMult || 1, st.identMult || 1, st.deconMult || 1, st.foamChemMult || 1);
+        const hm = Math.max(st.detMult || 1, st.identMult || 1, st.deconMult || 1, foamChem(st));
         if (hm > vMul) vMul = hm;
       }
       if (inc.k === 'flood' && (st.supplyMult || 1) > 1) {
@@ -485,6 +488,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
     }
     vMul *= hrWorkMult();
     vMul *= certWorkMult(inc);
+    if (kCls === '救護' && lgOut('med')) vMul *= 0.93;
     if (kCls === '救護' || inc.pm.cc !== undefined) {
       const ord = emsAppliedOrders(inc);
       vMul *= ord.mult;
@@ -574,6 +578,7 @@ function stepChatter(inc, Kd, dt, first) {
 function closeIncident(inc, i) {
   const Kd = KIND[inc.k];
   caseXClose(inc);
+  lgCaseClose(inc);
   lodRiskClose(inc);
   hrMoodClose(inc);
   emsStressOnClose(inc);
@@ -603,10 +608,7 @@ function closeIncident(inc, i) {
       tail += '；病患恢復自發性循環（ROSC）';
     }
   }
-  if (
-    (inc.tac && inc.tac._f3Eco) ||
-    ((Kd.cls === '火警' || EPA_K(inc.k)) && onScene(inc).some((u) => u.vstats && u.vstats.ecoBonus))
-  ) {
+  if (inc.fbEco) {
     S.score += 45;
     rg += repGain(1.1, '環保泡沫', inc);
     tail += '；F3 無氟環保泡沫零汙染評鑑加分';

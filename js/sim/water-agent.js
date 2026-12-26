@@ -23,7 +23,7 @@ function wagFoamOn(inc) {
 /** CAFS 省水：現場幫浦車的平均用水倍率；改打清水時不省 @param {any} inc */
 function wagSave(inc) {
   const wp = onScene(inc).filter((/** @type {any} */ u) => u.st === 'work' && CODE[u.code].cap && u.code !== '61');
-  if (!wp.length || !wagFoamOn(inc)) return 1;
+  if (!wp.length || !wagFoamOn(inc) || lgOut('fa')) return 1;
   return (
     wp.reduce(
       (/** @type {number} */ a, /** @type {any} */ u) => a + (u.vstats ? u.vstats.waterSave || 1 : u.cafs ? 0.65 : 1),
