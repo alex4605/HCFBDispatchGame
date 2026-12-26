@@ -51,8 +51,33 @@ const HEAD = `
     for (let i = 0; i < 3000; i++) { const m = mkMed(); if (own.includes(m.pm.cc)) seen.push(MED[m.pm.cc].n); }
     const used = new Set(Object.values(KIND).flatMap((d) => (d.dlgm || []).map((l) => l[2])));
     const z = new Set(); for (let i = 0; i < 15; i++) z.add(mk('altsick').z);
-    return { n: own.length, seen, idle: own.filter((i) => !used.has(i)).map((i) => MED[i].n), z: [...z] };
+    return { dry: Object.keys(KIND).filter((k) => KIND[k].w && /^救/.test(KIND[k].cls)), n: own.length, seen, idle: own.filter((i) => !used.has(i)).map((i) => MED[i].n), z: [...z] };
   })()`);
-  check('329. 指定案類專用的主訴只出現在那些案類，每一種都有用到；高山不適只在山區',
-    r.n >= 16 && !r.seen.length && !r.idle.length && r.z.join() === 'forest', r); // prettier-ignore
+  check('329. 指定案類專用的主訴只出現在那些案類，每一種都有用到；高山不適只在山區；救護救助案不用水',
+    !r.dry.length && r.n >= 16 && !r.seen.length && !r.idle.length && r.z.join() === 'forest', r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 8 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('arcadefire'); inc.rev = 1; tacInit(inc); const B = inc.tac, M = B.mrow;
+      if (!M || B.oc !== M.c || tacK(B, B.of, B.oc) !== 'arcade') bad.push('起火點');
+      if (B.cells.some((x) => x.f === B.bf && x.vic > 0)) bad.push('一樓有人'); }
+    const go = (pull) => { const inc = mk('arcadefire'), B = arrive(inc), M = B.mrow, x = tacCel(B, B.bf, M.c); B.sop = 0; B.played = 1; M.st = 'run'; M.hot = 2; M.nx = 0; x.h = 0.4;
+      const o = { how: tacMrowHow(B).how, html: /data-tmrow/.test(tacMrowHTML(B)) };
+      if (pull) tacMrowPull(inc, B);
+      for (let i = 0; i < 60; i++) tacMrowStep(inc, B, 1);
+      return { ...o, hot: M.hot, n: M.n, h: x.h, st: M.st }; };
+    const a = go(0), b = go(1), i2 = mk('arcadefire'); arrive(i2);
+    return { bad, a, b, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('330. 騎樓機車連環火警：沒拉開就一台一台燒過去、火越來越大，拉開後不再增加；能結案',
+    !r.bad.length && /拉開旁邊的機車/.test(r.a.how) && r.a.html && r.a.hot >= 8 && r.a.h > r.b.h + 0.2 && r.b.hot <= 4 && r.b.st === 'done' && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 9 }).run(`(() => {
+    const w = {}; for (const d of [3, 10, 17, 24]) { S.day = d; w[opSeasonKey()] = [kindW('coldsnap', 'city'), kindW('jelly', 'water')]; }
+    return w;
+  })()`);
+  check('331. 寒流長者不適只在冬天出現，水母螫傷冬天少見',
+    r.winter[0] > 0 && !r.spring[0] && !r.summer[0] && !r.autumn[0] && r.winter[1] < r.summer[1] / 2, r); // prettier-ignore
 }

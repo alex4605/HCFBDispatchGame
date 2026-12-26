@@ -7,7 +7,7 @@ export const KIND_SET = {
   // ── 進線與地址 ──
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
-    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll`),
+    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -36,7 +36,7 @@ export const KIND_SET = {
   /** 現場環境帶來的傷情 */
   sceneWet: set('drown swift mob kayak flood diveacc ship'),
   sceneCrush: set(
-    'collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot parktower farmroll train derail slide',
+    'collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot fencespike parktower farmroll train derail slide',
   ),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -106,7 +106,7 @@ export const KIND_SET = {
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
   /** 起火的是住家：屋主可能在門外等，可以派人去問 */
-  askOwner: set('mfire rooffire shopfire oldhouse hifire skyscraper cook smoke cookodor acfire gasblast'),
+  askOwner: set('mfire rooffire shopfire arcadefire oldhouse hifire skyscraper cook smoke cookodor acfire gasblast'),
   /** 災情擴大時觸發報平安與捐款話題 */
   newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
 };

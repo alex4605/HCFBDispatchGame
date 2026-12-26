@@ -142,6 +142,8 @@ const EMS_MED_TAGS = {
   過度換氣症候群: ['hypervent'],
   自傷後傷口處置: ['minorTrauma'],
   輕度失溫: ['hypotherm'],
+  鎮靜麻醉藥過量: ['altered'],
+  中度失溫: ['hypotherm', 'altered'],
   疑似鴉片類藥物過量: ['opioid', 'altered'],
   動物咬傷: ['minorTrauma'],
   二度燙傷: ['burn', 'pain'],
