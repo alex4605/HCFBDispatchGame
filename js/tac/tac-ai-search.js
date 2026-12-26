@@ -4,7 +4,7 @@
 /** 救人優先：已知有受困者（民眾指稱、瓦礫、已發現）而搜救人手不足時，沒分到水線的幫浦組先去救人 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiRescueFirst(A, q) {
   const { inc, B, entryOK } = A;
-  if (q.ty === 'pump' && !q.line && !tacIn(q) && entryOK) {
+  if (q.ty === 'pump' && !q.line && !tacIn(q) && entryOK && !tacOilFirst(A, q)) {
     const kv = B.cells.filter(
       (x) =>
         tacPinFree(x) > 0 &&
@@ -57,6 +57,7 @@ function tacAiSearch(A, q) {
   if (
     M.search &&
     !hzHold &&
+    !tacOilFirst(A, q) &&
     !B.water &&
     !(B.rtf && !B.rtf.cleared) &&
     (entryOK || tacIn(q)) &&

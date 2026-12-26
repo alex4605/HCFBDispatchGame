@@ -39,6 +39,10 @@ function spawn(o) {
     // 指定水域案類但沒指定位置：一定挑臨水的災點
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
     if (c2.length) cand = c2;
+  } else if (o && KIND[o.k] && KIND[o.k].z === 'airport') {
+    // 航空器案件一定在機場管制區內，機場消防隊才會出動
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'airport');
+    if (c2.length) cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'hiway' && KIND[o.k].road) {
     // 國道的車禍、火燒車一定發生在國道上
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');

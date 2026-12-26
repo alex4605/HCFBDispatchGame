@@ -55,6 +55,7 @@ function tacAI(inc, B, dt, M) {
   A.spare = tacCapAll(inc, B) - B.sq.filter((q) => q.line).length;
   if (M.water) tacAiWater(A);
   if (M.attack && B.wild) tacWildAI(inc, B, free, take, A.spare);
+  if (M.attack) tacAiOil(A);
   if (M.attack && B.chem) tacAiChem(A);
   tacScAI(inc, B, free, take, M);
   if (M.stn) tacSysAI(inc, B);

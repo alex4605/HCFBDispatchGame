@@ -105,6 +105,32 @@ function tacAiVolTrans(A, q) {
   return false;
 }
 
+/** 還有 B 類原液的幫浦組，沒有倒地 @param {any} q */
+const tacHasB = (q) => q.ty === 'pump' && !q.down && foamLeft(foamUnit(q)) > 0;
+/** 帶 B 類原液的車要先壓油火：油還在燒就不去搜索，火壓下來受困的人才活得了 @param {any} A @param {any} q */
+const tacOilFirst = (A, q) => tacHasB(q) && A.burning.some((x) => wagLiquid(A.B, x) && x.h > 0.15);
+
+/** 泡沫車、機場消防車一到，先用車頂砲塔蓋住燒著的油料，再談穩定、破壞與搜救 @param {any} A */
+function tacAiOil(A) {
+  const { inc, B, free, take, burning } = A;
+  for (const q of free.slice()) {
+    if (!tacOilFirst(A, q) || tacIn(q) || q.line || A.spare < 1) continue;
+    const t = burning
+      .filter(
+        (x) =>
+          wagLiquid(B, x) &&
+          x.h > 0.15 &&
+          !B.sq.some((y) => y !== q && y.task === 'sky' && y.lf === x.f && y.lc === x.c) &&
+          !B.sq.some((y) => tacIn(y) && y.f === x.f && y.c === x.c),
+      )
+      .find((x) => !tacCan(B, q, 'sky', x.f, x.c));
+    if (!t || !tacOrder(inc, q, 'sky', t.f, t.c, 1)) continue;
+    radio(inc, q.cs, '先以車頂砲塔打泡沫，蓋住' + tacNm(B, t.f, t.c) + '的油火。');
+    A.spare -= 2;
+    take(q);
+  }
+}
+
 /** 攻擊：幫浦組、機器人、義消+（自幫浦車拉線） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiAttack(A, q) {
   const { inc, B, burning, entryOK } = A;
@@ -122,9 +148,8 @@ function tacAiAttack(A, q) {
         ? 0
         : 1;
     // 油料火留給帶 B 類原液的車；那輛車在忙別的或原液用完，才由其他水線先擋著
-    const hasB = (y) => y.ty === 'pump' && !y.down && foamLeft(foamUnit(y)) > 0,
-      myB = hasB(q),
-      oilB = !myB && B.sq.some((y) => hasB(y) && !y.tmv && (y.task === 'idle' || y.task === 'attack'));
+    const myB = tacHasB(q),
+      oilB = !myB && B.sq.some((y) => tacHasB(y) && !y.tmv && (y.task === 'idle' || y.task === 'attack'));
     const allB = burning
       .filter((x) => q.ty !== 'robot' || x.f < B.F)
       .filter((x) => !(oilB && wagLiquid(B, x)))
@@ -138,7 +163,11 @@ function tacAiAttack(A, q) {
         (x) =>
           !B.sq.some(
             (y) =>
-              y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !hasB(y) && wagLiquid(B, x)),
+              y !== q &&
+              y.task === 'attack' &&
+              y.tf === x.f &&
+              y.tc === x.c &&
+              !(myB && !tacHasB(y) && wagLiquid(B, x)),
           ),
       );
     const ts =
