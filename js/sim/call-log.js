@@ -55,6 +55,7 @@ const K_HIFIRE = {
   ductfire: 1,
   cramfire: 1,
   arcadefire: 1,
+  cinemafire: 1,
   barnfire: 1,
   coldstore: 1,
   garagefire: 1,

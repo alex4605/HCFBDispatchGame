@@ -3,6 +3,51 @@
 'use strict';
 
 Object.assign(KIND, {
+  cinemafire: {
+    n: '電影院火警',
+    ch: '影',
+    t: 185,
+    col: C.red,
+    lv: 2,
+    w: 1,
+    carry: 1,
+    big: 1,
+    z: 'city',
+    cls: '火警',
+    base: [GB('water', 3), GB('aerial', 1), GB('ems', 2), GB('cmd', 1)],
+    dur: 25,
+    pay: 3200,
+    pen: 19,
+    q: '影廳裡的觀眾出來了嗎？起火的是哪裡？',
+    close: '請把影廳的燈打開、停止播放，工作人員守住門口不要讓人往煙裡走，消防車已經出動。',
+    dlg: [
+      ['電影院的販賣部燒起來了，爆米花機整台都是火', '影廳還在播，裡面的觀眾不知道外面失火'],
+      ['我在看電影，聞到燒焦味', '門一打開外面都是煙，裡面很暗，大家擠在門口'],
+      ['影城的走廊一直冒煙，警報響了', '有工作人員拿手電筒在帶人，好像還有一廳沒出來'],
+    ],
+  },
+  concert: {
+    n: '演唱會觀眾不適',
+    ch: '演',
+    t: 140,
+    col: C.ems,
+    lv: 0,
+    carry: 1,
+    z: 'city',
+    cls: '救護',
+    base: [GB('ems', 1)],
+    dur: 12,
+    pay: 800,
+    pen: 10,
+    q: '你們在哪一個入口？他現在有沒有反應、會不會喘？',
+    close: '請工作人員清出一條路，把他帶到通風的地方，救護車已經出動。',
+    dlgm: [
+      ['（演唱會服務台）有觀眾尖叫到一半手指僵住', '她說吸不到氣，兩隻手都麻掉', '過度換氣症候群'],
+      ['（演唱會服務台）搖滾區有人被擠到昏倒', '拉出來以後醒了，臉很白，一直冒冷汗', '眼前一黑昏倒'],
+      ['（演唱會服務台）觀眾跳太用力跌下看台', '腳踝腫一大包，站不起來', '運動傷害'],
+      ['（演唱會服務台）有人從下午排隊排到現在', '他說頭很暈想吐，全身都是汗，一整天沒喝水', '曬太陽走太久頭暈'],
+    ],
+  },
   barnfire: {
     n: '畜舍火警',
     ch: '畜',
@@ -379,13 +424,25 @@ Object.assign(KIND, {
   },
 });
 
-for (const k of ['mixpill', 'mobscoot', 'postcare', 'beautyinj', 'coldsnap', 'banquet', 'kidswallow', 'moving'])
+for (const k of [
+  'mixpill',
+  'concert',
+  'mobscoot',
+  'postcare',
+  'beautyinj',
+  'coldsnap',
+  'banquet',
+  'kidswallow',
+  'moving',
+])
   for (const ln of KIND[k].dlgm) {
     const i = medIdxBy(ln[2]);
     if (i < 0) throw new Error('找不到主訴：' + ln[2]);
     ln[2] = i;
   }
 
+PHX.cinemafire = ['情資蒐集', '觀眾疏散', '火勢控制', '影廳搜索', '人員清點'];
+PHX.concert = ['接觸患者', '初步評估', '次評處置', '車內照護', '到院交接'];
 PHX.barnfire = ['情資蒐集', '打開畜欄', '飼料間射水', '火勢控制', '殘火處理'];
 PHX.paraglide = ['安撫受困者', '架設確保點', '攀樹接近', '繩索下放', '轉交救護'];
 PHX.mixpill = ['接觸患者', '核對藥物', '次評處置', '車內照護', '到院交接'];
@@ -406,6 +463,13 @@ PHX.moving = ['移開重物', '傷肢固定', '搬運下樓', '車內照護', '�
 
 // 出動要帶的裝備
 Object.assign(KITEM, {
+  cinemafire: {
+    water: ['1.5 吋瞄子', '水線與分水器'],
+    aerial: ['雲梯與工作平台'],
+    ems: ['高級呼吸道套組', '擔架'],
+    cmd: ['人員管制板'],
+  },
+  concert: { ems: ['生命徵象監視器（12 導程）', '擔架'] },
   barnfire: { water: ['1.5 吋瞄子', '水線與分水器'], ems: ['燒燙傷包', '高級呼吸道套組'], cmd: ['人員管制板'] },
   paraglide: { rescue: ['繩索與三腳架', 'SKED 軟式擔架'], ems: ['外傷急救包', '擔架'] },
   mixpill: { ems: ['生命徵象監視器（12 導程）', 'IV 輸液包'] },
