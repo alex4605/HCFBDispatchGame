@@ -35,6 +35,7 @@ function tacIncidentStep(inc, dt, first, flow) {
     if (inc.reqT <= 0) answer(inc, false, true);
   }
   tacSync(inc);
+  tacFleetStep(inc, B);
   tacParkStep(inc, B, dt);
   tacAskPeopleStep(inc, B, dt);
   const eff = waterOK(inc) ? flow : 0;

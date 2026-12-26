@@ -65,6 +65,9 @@ module.exports = () => {
   const n1 = onScene(incF).length;
   tacInit(incF);
   tacOpen(incF);
+  // 升級火警的按鈕在「現場車輛」面板的「呼叫支援」
+  document.querySelector('#tacSide [data-tmpane="fleet"]').click();
+  document.querySelector('[data-tftab="call"]').click();
   const btn2 = document.querySelector('[data-tlv="2"]');
   if (btn2) btn2.click();
   const al2 = incF.al,

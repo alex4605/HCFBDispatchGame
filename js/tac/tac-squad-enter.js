@@ -37,7 +37,8 @@ function tacMoveEnter(inc, B, q, M) {
     else tr.push([q.f, q.c]);
   }
   if (q.f < 0) {
-    q.side = tacExitSide(B, q, pc, pf);
+    q.side = q.xe && q.xe.c === pc ? q.xe.side : tacExitSide(B, q, pc, pf);
+    q.xe = null;
     B.eo[q.side] = S.t;
     q.ent = null;
     q.inEnt = null;

@@ -340,10 +340,7 @@ function tacHistTabRadio(inc) {
 }
 /** 指揮・兵力 */
 const tacHistTabCmd = (inc, H, Bs, staged) =>
-  tacHistSecCards(inc, H, Bs) +
-  tacHistReinfHTML(inc) +
-  tacHistStagingCard(inc, H, Bs, staged) +
-  tacHistDeployed(inc, H, Bs);
+  tacHistSecCards(inc, H, Bs) + tacHistStagingCard(inc, H, Bs, staged) + tacHistDeployed(inc, H, Bs);
 /** 各作業區：進度、火勢、待救與接管按鈕 */
 function tacHistSecCards(inc, H, Bs) {
   let h = '';
@@ -408,7 +405,7 @@ function tacHistSecCards(inc, H, Bs) {
       i +
       '">👁 巡視作業區</button>' +
       (cmd === 'ai'
-        ? '<button data-thtake="' + i + '" class="th-btn-take">⚔ Take Over 接管</button>'
+        ? '<button data-thtake="' + i + '" class="th-btn-take">⚔ 接管</button>'
         : '<button data-thai="' + i + '">🤖 交回 AI</button>') +
       '</div></div>';
   }

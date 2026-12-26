@@ -1,14 +1,18 @@
 // 戰術小組的人員：移動平滑、消防機器人、救生艇、隊員站位與動作、搜救犬（由 tac-draw-squads.js 呼叫）
 'use strict';
 
-/** 顯示位置平滑追隨目標位置（換位、換樓層時不瞬移），朝向依實際移動方向平滑轉動 */
-function tacSquadGlide(q, p0, t, fdt) {
+/** 顯示位置用走的追隨目標位置（換位時不瞬移、不穿過建物），朝向依實際移動方向平滑轉動 */
+function tacSquadGlide(G, q, p0, fdt) {
+  const t = G.t;
   let v = TAC.vis[q.u];
-  if (!v || v.vf !== TAC.vf || Math.hypot(p0[0] - v.x, p0[1] - v.y) > t * (q.task === 'decon' ? 10 : 3))
+  if (!v || v.vf !== TAC.vf || (v.drv && !q.tmv))
+    // 剛開車換到另一側：人在車上，直接出現在新位置
     v = TAC.vis[q.u] = { x: p0[0], y: p0[1], a: -Math.PI / 2, sp: 0, vf: TAC.vf };
+  v.drv = q.tmv > 0 ? 1 : 0;
   const kk = 1 - Math.exp(-fdt * (TAC.spd >= 1 ? 14 : 9)),
-    nx = v.x + (p0[0] - v.x) * kk,
-    ny = v.y + (p0[1] - v.y) * kk,
+    way = tacPerim(G, [v.x, v.y], p0),
+    left = way.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1]) : 0), 0),
+    [nx, ny] = left > 0.01 ? tacPolyAt(way, Math.min(kk, (tacWalkPx(t, left) * fdt) / left)) : p0,
     sp = fdt > 0 ? Math.hypot(nx - v.x, ny - v.y) / fdt : 0;
   if (sp > 6) {
     const ta = Math.atan2(ny - v.y, nx - v.x);

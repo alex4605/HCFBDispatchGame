@@ -111,6 +111,10 @@ const TAC_VIEW_CLICK = {
     tBotH = '';
     return CLICK_SOFT;
   },
+  tftab(v) {
+    TAC.flTab = v;
+    return CLICK_SOFT;
+  },
   ttab(v) {
     TAC.tab = v;
     return CLICK_SOFT;
@@ -182,6 +186,23 @@ const TAC_OPS_CLICK = {
   },
   text(v, inc, B) {
     tacExtCall(inc, B, v);
+  },
+  tfoff(v, inc) {
+    const u = findUnit(+v);
+    if (u && u.inc === inc.id) tacFleetPress(inc, u);
+  },
+  tsee(v, inc, B) {
+    const [f, c] = v.split(':').map(Number);
+    tacFocusSee(inc, B, f, c);
+    return CLICK_SOFT;
+  },
+  tsend(v, inc, B) {
+    const [f, c] = v.split(':').map(Number);
+    tacFocusSend(inc, B, f, c);
+  },
+  tfstay(v, inc) {
+    const u = findUnit(+v);
+    if (u) tacFleetStay(inc, u);
   },
   tret(v, inc) {
     tacRetTog(inc, +v);
@@ -328,6 +349,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     inc = findInc(TAC.id);
   if (clickRun(TAC_PANE_CLICK, D, inc, tacRedraw, e)) return;
   msg = '';
+  TAC.clkN = (TAC.clkN || 0) + 1;
   if (clickRun(TAC_VIEW_CLICK, D, inc, tacRedraw, e)) return;
   if (inc && inc.tac) {
     if (clickRun(TAC_HIST_CLICK, D, inc, tacRedraw, inc.tac)) return;
@@ -347,6 +369,12 @@ document.addEventListener('keydown', (e) => {
   }
   if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
+    if (TAC.mPane && !TAC.ord && !WMU.on && !borrowOn && !roeOn) {
+      TAC.mPane = '';
+      tTopH = tSideH = tBotH = '';
+      tacUI();
+      return;
+    }
     if (WMU.on) {
       wmClose();
       return;

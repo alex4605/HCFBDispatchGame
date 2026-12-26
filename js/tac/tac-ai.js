@@ -11,6 +11,7 @@ function tacAiCtx(inc, B, M) {
       !q.down &&
       !q.tmv &&
       !q.wd &&
+      !q.lv &&
       !q.rtfLock &&
       (q.task === 'idle' || q.task === 'hold') &&
       !q.prev &&

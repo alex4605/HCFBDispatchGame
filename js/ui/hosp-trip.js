@@ -22,7 +22,7 @@ function hospTripAt(p, b, Q) {
     t1 = hospLen(pts) / HOSP_WALK,
     // 戰略快轉時動畫跟著拉長，但不超過病人待在這一站的時間
     k = Math.max(0.2, Math.min(gateRate, ((p.pl[0][1] - p.go) * 0.8) / (t1 + HOSP_TRIP_LIFT)));
-  return { e: (S.t - p.go) / k, t1, t2: t1 + HOSP_TRIP_LIFT, t3: t1 * 1.8 + HOSP_TRIP_LIFT, pts, i };
+  return { e: hospPace(p.key || p, p.go, k), t1, t2: t1 + HOSP_TRIP_LIFT, t3: t1 * 1.8 + HOSP_TRIP_LIFT, pts, i };
 }
 
 /**
@@ -56,7 +56,7 @@ function hospTrips(P, hi, crews) {
   for (const { u, a, s } of crews) {
     if (s.k === 'clean' || (u.hpt && !u.hpt.length) || (S.hospPt || []).some((p) => p.u === u.id)) continue;
     const go = S.t - s.el + s.t0.doc,
-      v = { n: u.id, c: hospCrit(u) ? 1 : 0, go, pl: [['ed', go + 999]] };
+      v = { key: u, n: u.id, c: hospCrit(u) ? 1 : 0, go, pl: [['ed', go + 999]] };
     HOSP_TRIP_LANE.set(v, Math.max(0, a.slot));
     const b = hospBedFor(u, Math.max(0, a.bay), Q);
     if (!hospRush(u, b)) add(v, b.src);

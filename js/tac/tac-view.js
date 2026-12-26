@@ -305,6 +305,9 @@ function tacSel(B, id) {
   if (q) {
     const f = q.ty === 'ladder' ? (q.task !== 'idle' && q.lf !== undefined ? q.lf : -1) : q.f;
     if (f >= 0) TAC.vf = f;
+    // 在平面圖上閃一下這組的位置，已經選著再按也看得出反應
+    if (f >= 0) TAC.see = { f, c: q.c, t: performance.now() };
+    else msg = '已選 ' + q.cs + '（在屋外），接著點房間或按「下指令」';
   }
   tacAck(B, id);
 }
@@ -327,7 +330,7 @@ function tacCmd(k) {
         ? '緊急撤離！全員撤到安全距離外，人員清點。'
         : '緊急撤退！所有入室小組立即撤出建物，人員清點。',
     );
-    msg = n ? '已下令 ' + n + ' 組撤出' : '';
+    msg = n ? '已下令 ' + n + ' 組撤出' : '目前沒有小組在裡面，不用撤出';
     TAC.ord = null;
     TAC.guideTgt = null;
     return;

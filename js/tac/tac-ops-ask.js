@@ -25,6 +25,7 @@ function tacAmbReq(inc, B, quiet) {
   inc.reqT = 22;
   radio(inc, inc.hist ? '醫療站' : '救護組', inc.req.s);
   B.ambT = 40;
+  if (!quiet) msg = '已請求救護車，等派遣回覆';
   return true;
 }
 const tacAmbFree = (inc, B) =>

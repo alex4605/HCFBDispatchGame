@@ -75,9 +75,9 @@ const hist = createAppSandbox({ seed: 5 }).run(`(() => {
   const inc = spawn({ k }); inc.rev = 1; for (const u of S.units.filter((x) => x.st === 'idle').slice(0, 6)) Object.assign(u, { inc: inc.id, st: 'work', path: [], x: inc.x, y: inc.y });
   reindex(); tacOpen(inc); if (!inc.hist) tacHistDeclare(inc);
   if (!inc.hist) return { no: k + false };
-  inc.hist.view = 'ov'; tacHistEnsure(inc).ovTab = 'cmd'; const h = tacHistSideHTML(inc);
-  o.btn = h.includes('data-treq="amb"') && h.includes('data-text="pol"');
-  inc.hist.view = 'stn'; inc.hist.stnView = 'icp'; o.icp = tacHistStnSideHTML(inc).includes('data-treq="amb"');
+  inc.hist.view = 'ov'; tacHistEnsure(inc).ovTab = 'cmd'; TAC.flTab = 'call'; const h = tacFleetHTML(inc), pan = (x) => x.includes('data-tmpane="fleet"');
+  o.btn = pan(tacHistSideHTML(inc)) && h.includes('data-treq="amb"') && h.includes('data-text="pol"');
+  inc.hist.view = 'stn'; inc.hist.stnView = 'icp'; o.icp = pan(tacHistStnSideHTML(inc)) && tacFleetHTML(inc).includes('data-treq="amb"');
   inc.hist.view = 'ov'; const n = S.units.filter((u) => u.inc === inc.id).length;
   // 正在看的分區已收尾，其他分區還在作業時仍能叫車
   const Bs = tacHistBoards(inc); if (Bs.length > 1) inc.tac.done = 1; tacReinf(inc, tacHistRefBoard(inc), 'amb');

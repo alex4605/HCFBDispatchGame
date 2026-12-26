@@ -86,8 +86,7 @@ function tacSideHead(inc, B, nf, noAcc) {
     tacSideChips(B, nf) +
     (B.psych
       ? ''
-      : chip('受困', B.vtot) +
-        chip('救出', B.resc + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '') +
+      : chip('救出', B.resc + '／' + B.vtot + ' 人' + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '') +
         chip('未搜', unk + (B.out ? ' 區' : ' 室'))) +
     (tacNeedSCBA(B) || rubble || rit.length
       ? chip('RIT', rit.length ? rit.join('、') : '未編成', rit.length ? '' : 'var(--amb)')
@@ -99,11 +98,7 @@ function tacSideHead(inc, B, nf, noAcc) {
   h += trainGoalsHTML(inc);
   h += tacStratHTML(inc, B);
   h += tacFinishHTML(inc, B);
-  if (noAcc)
-    h +=
-      '<div class="note" title="開設指揮站並指派安全官後約 ' +
-      tacRS(10) +
-      '完成設置">沒有人員管制板，看不到各組氣量：請開設指揮站並指派安全官。</div>';
+  h += tacIcpHTML(inc, B, noAcc);
   if (B.mayday)
     h +=
       '<div class="note" style="background:var(--red);color:#111">MAYDAY：' +
@@ -117,23 +112,24 @@ function tacSideHead(inc, B, nf, noAcc) {
 }
 /** 分頁：概況 @param {string[] | null} hs 幕僚建議（沒開設指揮站時沒有） */
 function tacTabOverview(inc, B, nf, hs) {
+  // 最常要找的放最前面：誰在哪裡等人救，再來才是建議（還沒開指揮站時，上方已經有開設按鈕）
   let h =
-    '<div class="hd mt">幕僚建議</div>' +
+    tacFocusHTML(inc, B) +
+    tacRescHTML(B) +
     (hs
-      ? hs.length
-        ? hs.map((x) => '<div class="thint">' + esc(x) + '</div>').join('')
-        : '<div class="sub">目前沒有特別建議。</div>'
-      : '<div class="sub" style="color:var(--fg3)">未開設指揮站，沒有幕僚提供建議。</div>');
-  // 受困者（被夾、被壓）與水域／高危態勢：放在最前面
-  h += tacRescHTML(B) + tacEmsMateHTML(B);
+      ? '<div class="hd mt">幕僚建議</div>' +
+        (hs.length
+          ? hs.map((x) => '<div class="thint">' + esc(x) + '</div>').join('')
+          : '<div class="sub">目前沒有特別建議。</div>')
+      : '');
+  h += tacEmsMateHTML(B);
   if (!tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += tacScSideHTML(inc, B);
   h += tacChemHTML(inc, B, nf);
   h += tacStructHTML(inc, B, nf);
   h += tacGasLogHTML(B);
-  h += tacAskHTML(inc, B);
-  // 單位動態、請求增援、外部支援、跨縣市支援（tac-reinf-ui.js）
-  return h + tacReinfHTML(inc, B, nf);
+  // 車輛動態與呼叫支援在「現場車輛」面板（tac-fleet-ui.js）
+  return h + tacAskHTML(inc, B);
 }
 /** 化學災害：化學品、洩漏、防護衣套數、除污站、化災應變隊；沒有化學品時顯示風向與外圍山火 */
 function tacChemHTML(inc, B, nf) {
@@ -311,7 +307,9 @@ function tacStructHTML(inc, B, nf) {
       ? '<b style="color:var(--grn)">消防模式運轉（至 ' + tacFlr(B, Math.max(B.bf, tacElevTop(B))) + '）</b>'
       : B.elT > 0
         ? '切換中…'
-        : '<button data-telev="1"' + (B.st.icp ? '' : ' disabled title="需先開設指揮站"') + '>啟用</button>';
+        : B.st.icp
+          ? '<button data-telev="1">啟用</button>'
+          : '<span class="sub">開設指揮站後才能啟用</span>';
     sh += '<div class="row"><span>消防專用升降機</span><span>' + elSt + '</span></div>';
   }
   sh += tacSysHTML(B);
@@ -356,17 +354,6 @@ function tacStructHTML(inc, B, nf) {
       opL +
       ' 處暢通</b>（各組皆可進出）</span></div>';
   }
-  {
-    const ws = (B.civs || [])
-      .filter((v) => v.atWin && v.state !== 'rescued' && v.state !== 'dead')
-      .concat(B.cells.filter((x) => x.call && x.vic > 0))
-      .map((v) => tacNm(B, v.f, v.c) + '（' + tacWhyTag(v) + '）');
-    if (ws.length)
-      sh +=
-        '<div class="row"><span>臨窗呼救</span><span><b style="color:var(--amb)">' +
-        esc([...new Set(ws)].join('、')) +
-        '</b></span></div>';
-  }
   if (B.fwd)
     sh +=
       '<div class="row"><span>前進指揮所</span><span>' +
@@ -404,8 +391,12 @@ function tacGasLogHTML(B) {
 /** 正在出水的小組 @param {TacticalState} B */
 const tacFlowing = (B) => B.sq.filter((q) => q.line && q.pf > 0 && !(q.burst > 0));
 /** 分頁：水線。供水的細節與操作都在水源部署圖，這裡只留狀態、警示與有問題的水線 @param {number} L 可用水線數 */
-const tacTabWater = (inc, B, L) =>
-  '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>';
+function tacTabWater(inc, B, L) {
+  const h = '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>',
+    b = wmBtnHTML(inc);
+  // 桌機側欄最上面已經有「水源」按鈕，這裡不重複放；手機的態勢面板會蓋住底部按鈕，所以留著
+  return b && !isMob() && tacWaterOn(inc, B) ? h.replace('<div class="wsmap">' + b + '</div>', '').replace(b, '') : h;
+}
 /** 水源與水線的內容 @param {Incident} inc @param {TacticalState} B @param {number} L @param {boolean} map 放在水源部署圖裡（完整版） */
 function tacWaterHTML(inc, B, L, map) {
   const tp = tankPool(inc),
@@ -540,11 +531,10 @@ function tacTabIcs(inc, B) {
     ' 人 · 已送醫 ' +
     B.tx +
     (B.noTx ? ' · 免送醫 ' + B.noTx : '') +
-    '</span>' +
-    '<button data-tamb="1"' +
-    (inc.req ? ' disabled' : '') +
-    '>請求救護車</button></div>';
-  if (B.pts.length && !ambF) h += '<div class="sub" style="color:var(--red)">傷患在現場等待後送，傷勢持續惡化！</div>';
+    '</span></div>';
+  if (B.pts.length && !ambF)
+    h +=
+      '<div class="row" style="gap:6px"><span style="color:var(--red)">傷患在等後送，傷勢持續惡化</span><button data-treq="amb">叫救護車</button></div>';
   // ICS 架構圖：指揮站、幕僚（安全官、聯訪處）、作業組、後勤組、救護組；每個方塊可開關（站點開設／撤除、職務指派／解除）
   h += tacIcsHTML(inc, B);
   return h;

@@ -339,7 +339,7 @@ function tacGlobHTML(inc, B) {
   const lkN = { knock: '敲門', lock: '破鎖', panel: '破板', hold: '待機' }[roe.doorLock] || '破鎖';
   const dpN = roe.doorPass === 'close' ? '隨手關門' : '保持打開';
   h +=
-    '<div class="tgrp tglob"><button data-troeopen="1" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設）">⚙ ROE｜' +
+    '<div class="tgrp tglob"><button data-troeopen="1" class="desk-only" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設）">⚙ ROE｜' +
     dpN +
     '・' +
     lkN +
@@ -384,7 +384,9 @@ function tacCmdInfo(B, qs, why) {
         : tacBarHidden()
           ? '在平面圖上右鍵點房間或道路下指示，最上面是推薦行動；右鍵點小組牌＝換裝、RIT 等不用選地點的指令'
           : '點下方指令（<b class="otg">◎</b> 需點目標、<b class="onw">⚡</b> 立即執行）' +
-            (TAC.touch ? '；未選指令時，點房間看房況、點兩下下預設行動' : '；或直接在平面圖上右鍵點房間或道路');
+            (TAC.touch || isMob()
+              ? '；未選指令時，點房間看房況、點兩下下預設行動'
+              : '；或直接在平面圖上右鍵點房間或道路');
     let sg = '';
     if (qs.length === 1 && qs[0].task === 'idle') {
       const ic = findInc(TAC.id),
@@ -530,8 +532,10 @@ function tacBotHTML(inc) {
     (TAC.bmin ? '▴ 看板' : '▾ 看板') +
     '</button>' +
     (tacBarMouse()
-      ? '<button data-tcmdbar="1" class="tb-minbtn" title="展開或收合指令列；平面圖上按右鍵就能下同樣的指令">' +
-        (tacBarHidden() ? '▴ 指令列' : '▾ 指令列') +
+      ? '<button data-tcmdbar="1" class="tb-minbtn' +
+        (tacBarHidden() && tacSelList(B).length ? ' hot' : '') +
+        '" title="展開或收合指令列；平面圖上按右鍵就能下同樣的指令">' +
+        (tacBarHidden() ? '⚡ 下指令 ▴' : '⚡ 下指令 ▾') +
         '</button>'
       : '') +
     '</div>';
@@ -592,7 +596,6 @@ function tacBotHTML(inc) {
   // 訓練第一關：手機看不到側欄，教官提示改放在底部操作列上方
   const coach = !TAC.ord && inc.train ? trainCoach(inc, B) : '';
   if (coach) tgtBanner = '<div class="tmob-coach">🧭 ' + esc(coach) + '</div>';
-  else if (!tgtBanner && msg) tgtBanner = '<div class="tmob-msg">' + esc(msg) + '</div>';
   const acc = tacAcc(B);
   const sqStrip =
     (idle.length ? '<button data-tidle="1" class="tmob-idle">⚑待命 ' + idle.length + '</button>' : '') +
@@ -659,6 +662,7 @@ function tacBotHTML(inc) {
     '">📊 態勢' +
     (B.dec || B.mayday ? '<b class="bdg urg">!</b>' : '') +
     '</button>' +
+    tacQuickDock(inc, B) +
     '<button data-tmpane="tools" class="' +
     (mp === 'tools' ? 'on' : '') +
     '">⚙ 工具</button>' +

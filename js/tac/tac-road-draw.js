@@ -387,21 +387,24 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   );
   let bx = 12,
     by = 48;
+  const bh = isMob() ? 32 : 22, // 手指點得到
+    // 桌機右欄的「移車與車道」已經有開放車道、拖吊、路肩與結案，圖上不重複放
+    side = !isMob() && tacRrOn(inc, B);
   const btn = (lab, id, on, dis) => {
     g.font = '11px ' + FONT;
     const w = g.measureText(lab).width + 16;
     // 窄螢幕：放不下就換行
     if (bx > 12 && bx + w > W - 6) {
       bx = 12;
-      by += 26;
+      by += bh + 4;
     }
     g.fillStyle = on ? 'rgba(93,202,165,.25)' : 'rgba(255,255,255,.06)';
-    g.fillRect(bx, by, w, 22);
+    g.fillRect(bx, by, w, bh);
     g.strokeStyle = on ? 'rgba(93,202,165,.9)' : 'rgba(255,255,255,.25)';
-    g.strokeRect(bx + 0.5, by + 0.5, w - 1, 21);
+    g.strokeRect(bx + 0.5, by + 0.5, w - 1, bh - 1);
     g.fillStyle = dis ? 'rgba(236,234,227,.3)' : '#ecebe3';
-    g.fillText(lab, bx + 8, by + 11);
-    if (!dis) TAC.rdHits.push({ t: 'btn', id, x: bx, y: by, w, h: 22 });
+    g.fillText(lab, bx + 8, by + bh / 2);
+    if (!dis) TAC.rdHits.push({ t: 'btn', id, x: bx, y: by, w, h: bh });
     bx += w + 6;
   };
   for (const k in TAC_RD_TPL) btn(TAC_RD_TPL[k], 'tpl:' + k, rd.tpl === k, k === 'contra' && !rd.opp);
@@ -412,19 +415,20 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   btn('回到救援現場', 'exit', false, false);
   // 第二列：破壞器材策略、逐步開放、拖吊、路肩；恢復交通時不再需要破壞器材
   bx = 12;
-  by += 26;
+  by += bh + 4;
   if (!rd.rec) {
     for (const k in TAC_RD_TOOL) btn('🔧 ' + TAC_RD_TOOL[k], 'tool:' + k, (rd.tool || 'mix') === k, false);
     bx += 8;
   }
-  btn('開放一個車道', 'open1', false, !rd.cl.some((l) => l >= 0));
-  btn(
-    rd.tow === 3 ? '事故車已移走' : rd.tow ? (rd.tow === 1 ? '拖吊車趕赴中' : '拖吊車已到場') : '叫拖吊車',
-    'tow',
-    false,
-    !!rd.tow,
-  );
-  if (tacRrOn(inc, B)) {
+  if (!side) btn('開放一個車道', 'open1', false, !rd.cl.some((l) => l >= 0));
+  if (!side)
+    btn(
+      rd.tow === 3 ? '事故車已移走' : rd.tow ? (rd.tow === 1 ? '拖吊車趕赴中' : '拖吊車已到場') : '叫拖吊車',
+      'tow',
+      false,
+      !!rd.tow,
+    );
+  if (!side && tacRrOn(inc, B)) {
     const sh = rd.sh ? rd.sh.st : 0;
     if (sh !== 2)
       btn(sh ? tacRdShdN(rd) + (sh === 1 ? '確認中' : '清理中') : '確認' + tacRdShdN(rd), 'rr:chk', false, sh > 0);
@@ -435,7 +439,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
       btn('交給警方，結案', 'rr:hand', false, false);
     }
   }
-  TAC.rdBt = by + 22;
+  TAC.rdBt = by + bh;
   // 狀態列
   const lvT = ['低', '中', '高'][R.lv];
   const ys = H - 24;

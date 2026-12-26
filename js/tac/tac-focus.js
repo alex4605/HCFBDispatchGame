@@ -1,0 +1,180 @@
+// 側欄「待救的人」與「先開指揮站」：把最常要找的資訊排在最前面，點一下就跳到位置或派人過去
+'use strict';
+
+/** 正要去或已經在這一格救人的小組 @param {any} B @param {number} f @param {number} c */
+const tacFocusBy = (B, f, c) =>
+  B.sq.find(
+    (/** @type {any} */ q) =>
+      !q.down &&
+      TAC_TASK[q.task] &&
+      q.task !== 'idle' &&
+      q.task !== 'exit' &&
+      q.task !== 'station' &&
+      ((q.tf === f && q.tc === c) || (q.f === f && q.c === c)),
+  );
+
+/**
+ * 目前知道位置的待救者：窗邊呼救、已找到、民眾指稱（還沒找到的不洩漏）；被夾住的另外列在「受困者」
+ * @param {any} B
+ */
+function tacFocusList(B) {
+  /** @type {Map<string, any>} */
+  const M = new Map();
+  const add = (/** @type {number} */ f, /** @type {number} */ c, /** @type {string} */ tx, /** @type {number} */ p) => {
+    const k = f + ':' + c,
+      o = M.get(k);
+    if (!o) M.set(k, { f, c, tx, p, n: 1 });
+    else if (o.p === p) o.n++;
+    else if (p < o.p) Object.assign(o, { tx, p, n: 1 });
+  };
+  for (const v of B.civs || [])
+    if (v.atWin && v.state !== 'rescued' && v.state !== 'dead') add(v.f, v.c, '窗邊呼救，' + tacWhyTag(v), 0);
+  for (const x of B.cells) {
+    if (x.vic > 0 && !(x.pin > 0) && (x.call || x.srch >= 1)) {
+      add(x.f, x.c, x.call ? '窗邊呼救，' + tacWhyTag(x) : tacVicCond(x.vh)[0], x.call ? 0 : 1);
+      const o = M.get(x.f + ':' + x.c);
+      if (o.p === (x.call ? 0 : 1)) o.n = Math.max(o.n, x.vic);
+    } else if (x.rep && x.srch < 1) add(x.f, x.c, '民眾說裡面有人', 2);
+  }
+  return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
+}
+
+/** 可以派去這一格的指令與小組：先用選取的小組，沒有就找待命中的 @param {any} B @param {number} f @param {number} c */
+function tacFocusPick(B, f, c) {
+  const z = B.rtf && !B.rtf.cleared ? tacRtfZone(B, f, c) : '',
+    k = z === 'warm' ? 'rtf' : 'search',
+    ok = (/** @type {any} */ q) => !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
+  // 要戴面罩進去的現場，救護組留著照顧救出來的人
+  const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
+  if (z === 'hot') return { k, q: null, why: '還在熱區，等警方壓制後才能進去', tag: '熱區，等警方' };
+  const sel = tacSelList(B),
+    q =
+      sel.find(ok) ||
+      B.sq
+        .filter((/** @type {any} */ x) => x.task === 'idle' && !x.prev && !x.lv && !x.rtfLock && tacReady(x) && ok(x))
+        .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
+      null;
+  return {
+    k,
+    q,
+    why: q
+      ? ''
+      : sel.length
+        ? sel[0].cs + '：' + (tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
+        : '沒有待命中的小組：先選一組，或叫支援',
+  };
+}
+
+/** 派人去待救者的位置 @param {any} inc @param {any} B @param {number} f @param {number} c */
+function tacFocusSend(inc, B, f, c) {
+  const P = tacFocusPick(B, f, c);
+  if (!P.q) {
+    msg = P.why;
+    return;
+  }
+  if (tacOrder(inc, P.q, P.k, f, c)) msg = P.q.cs + ' 去 ' + tacNm(B, f, c) + ' 救人';
+}
+
+/** 把畫面切到那個位置：換樓層、鏡頭移過去，並閃一下外框 @param {any} inc @param {any} B @param {number} f @param {number} c */
+function tacFocusSee(inc, B, f, c) {
+  tacFloor(B, f - TAC.vf);
+  TAC.see = { f, c, t: performance.now() };
+  if (isMob()) TAC.mPane = '';
+  tacCamFit(inc);
+}
+
+/** 平面圖上閃動的外框（約 3 秒） @param {CanvasRenderingContext2D} g @param {any} G @param {number} vf */
+function tacFocusDraw(g, G, vf) {
+  const s = TAC.see;
+  if (!s || s.f !== vf) return;
+  const a = (performance.now() - s.t) / 3000;
+  if (a >= 1) {
+    TAC.see = null;
+    return;
+  }
+  const r = G.r(s.c);
+  if (!r) return;
+  g.save();
+  g.globalAlpha = Math.min(1, (1 - a) * 2) * (0.75 + 0.25 * Math.cos(a * 18));
+  g.strokeStyle = '#fbbf24';
+  g.lineWidth = 4;
+  g.strokeRect(r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6);
+  g.restore();
+}
+
+/** 側欄：待救的人 @param {any} inc @param {any} B */
+function tacFocusHTML(inc, B) {
+  if (B.done || B.psych) return '';
+  const L = tacFocusList(B);
+  if (!L.length) return '';
+  const rows = L.slice(0, 6).map((o) => {
+    const at = o.f + ':' + o.c,
+      by = tacFocusBy(B, o.f, o.c),
+      P = by ? null : tacFocusPick(B, o.f, o.c);
+    return (
+      '<div class="tfoc"><button class="see" data-tsee="' +
+      at +
+      '" title="在平面圖上看這個位置"><b>📍 ' +
+      esc(tacNm(B, o.f, o.c)) +
+      (o.n > 1 ? ' · ' + o.n + ' 人' : '') +
+      '</b><span>' +
+      esc(o.tx) +
+      '</span></button>' +
+      (by
+        ? '<span class="by">' + esc(by.cs) + (by.f === o.f && by.c === o.c ? ' 已到' : ' 前往') + '</span>'
+        : P && P.q
+          ? '<button class="go" data-tsend="' +
+            at +
+            '" title="派 ' +
+            esc(P.q.cs) +
+            ' 過去">' +
+            (P.q.task === 'idle' ? '派 ' : '改派 ') +
+            esc(P.q.cs) +
+            '</button>'
+          : '<span class="by no" title="' +
+            esc((P && P.why) || '') +
+            '">' +
+            ((P && P.tag) || '還沒有人去') +
+            '</span>') +
+      '</div>'
+    );
+  });
+  return (
+    '<div class="hd mt">待救的人</div>' +
+    rows.join('') +
+    (L.length > 6 ? '<div class="sub">另外還有 ' + (L.length - 6) + ' 處，看左側樓層列</div>' : '')
+  );
+}
+
+/**
+ * 側欄：指揮站與人員管制板還沒好時，直接給按鈕 @param {any} inc @param {any} B @param {boolean} noAcc 需要管制板但還沒有
+ */
+function tacIcpHTML(inc, B, noAcc) {
+  if (B.done || (B.st.icp && !noAcc)) return '';
+  if (!B.st.icp) {
+    const why = tacStnPick(inc, B, 'icp', true).why,
+      go = why ? tacReinfUnits(inc).go.find((u) => u.code === '41' || u.code === '指') : null;
+    return (
+      '<div class="note ticp"><span>還沒有指揮站：看不到幕僚建議' +
+      (noAcc ? '，也沒有人員管制板可看各組氣量' : '') +
+      '。</span>' +
+      (!why
+        ? '<button data-tstn="icp">🚩 開設指揮站</button>'
+        : go
+          ? '<small>' + esc(go.cs) + ' 在路上，到了就能開</small>'
+          : incNoAutoDisp(inc) || inc.train || onScene(inc).some((u) => u.code === '41' || u.code === '指')
+            ? '<small>' + esc(why) + '</small>'
+            : '<button data-treq="cmd">叫指揮車來開站</button>') +
+      '</div>'
+    );
+  }
+  return (
+    '<div class="note ticp"><span>' +
+    (B.role.safety
+      ? '安全官正在設置人員管制板，約 ' + tacRS(10) + '內看得到各組氣量。'
+      : '沒有人員管制板，看不到各組氣量。') +
+    '</span>' +
+    (B.role.safety ? '' : '<button data-trole="safety">🦺 指派安全官</button>') +
+    '</div>'
+  );
+}

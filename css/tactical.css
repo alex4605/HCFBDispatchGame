@@ -5,8 +5,7 @@ body.tacfx #toastStack{opacity:0;pointer-events:none}
 #tacTop{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;padding:7px 14px;overflow:hidden;white-space:nowrap;background:var(--pnl);border-bottom:1px solid var(--line);flex:none}
 #tacTop .tt{font-size:15px;font-weight:700;color:var(--amb)}
 #tacTop .strat{font-size:12px;color:var(--blu)}
-#tacTop .tmsg{font-size:12px;color:var(--amb);min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-#tacTop .tadr{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}#tacTop .strat{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 2 auto}#tacTop>*{flex-shrink:0}#tacTop>.tadr,#tacTop>.tmsg,#tacTop>.strat{flex-shrink:1}
+#tacTop .tadr{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}#tacTop .strat{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 2 auto}#tacTop>*{flex-shrink:0}#tacTop>.tadr,#tacTop>.strat{flex-shrink:1}
 @media (max-width:900px){#tacTop{flex-wrap:wrap}}
 #tacWarn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 12px;background:#211214;border-bottom:1px solid var(--red-line);flex:none;font-size:12px}
 #tacWarn[hidden]{display:none}
@@ -154,7 +153,7 @@ button.hand:hover{background:#234f40}
 .tline .tlr{grid-column:1/-1;font-size:11px;color:var(--fg2);padding:0 0 2px 2px;line-height:1.35}.tline .tlr b{font-family:var(--mono);color:var(--blu)}.tline .tlr i{font-style:normal;color:var(--amb)}
 /* 寬螢幕（1900 以上，例如 2560×1440）：戰術畫面側欄加寬、字級與按鈕放大（平面圖由畫布等比例放大） */
 @media (min-width:1900px){
- #tacTop{padding:9px 16px;gap:12px;font-size:15px}#tacTop .tt{font-size:18px}#tacTop .strat,#tacTop .tmsg{font-size:14px}#tacTop button{font-size:14px;padding:5px 10px}
+ #tacTop{padding:9px 16px;gap:12px;font-size:15px}#tacTop .tt{font-size:18px}#tacTop .strat{font-size:14px}#tacTop button{font-size:14px;padding:5px 10px}
  #tacSide{width:400px;padding:14px;font-size:15px}
  #tacSide .row,#tacSide .sub,.twater .row,#tacSide .tlog div,.thint,.tline{font-size:14px}
  .tch{font-size:14px;padding:4px 9px}.tch i{font-size:12px}.hd{font-size:12px}
@@ -192,6 +191,7 @@ button.hand:hover{background:#234f40}
 .tdec button span{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
 .tmore{opacity:.85}
 .tgrps .tquick{display:none}
+ .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
 #tacTop .tsecs{display:flex;align-items:stretch;gap:3px;flex-shrink:0;max-width:44vw;overflow-x:auto;scrollbar-width:none}
 #tacTop .tsecs::-webkit-scrollbar{display:none}
 /* 宣告後站點多，放不下時站點頁籤橫向捲動，離開鈕不會被擠出去 */
@@ -331,7 +331,7 @@ button.hand:hover{background:#234f40}
  #tac{height:100dvh}
  /* 頂欄：緊湊單列（案名＋進度＋樓層＋暫停＋⋯工具） */
  #tacTop{flex-wrap:nowrap;gap:5px;padding:5px 8px;padding-top:max(5px,env(safe-area-inset-top));min-height:44px;overflow:visible;position:relative;z-index:66}
- #tacTop .tt,#tacTop .strat,#tacTop .tmsg,#tacTop .chip-time,#tacTop .chip-rep,#tacTop .handw,#tacTop .tt-exit-desk,#tacTop .tfl-lbl,#tacTop .sp{display:none}
+ #tacTop .tt,#tacTop .strat,#tacTop .chip-time,#tacTop .chip-rep,#tacTop .handw,#tacTop .tt-exit-desk,#tacTop .tfl-lbl,#tacTop .sp{display:none}
  #tacTop .tadr{flex:1 1 auto;font-size:12.5px;font-weight:600;min-width:0}
  #tacTop:has(.tsecs) .tadr{display:none}
  #tacTop .tsecs,#tacTop .tsecs:has(.th-ov){max-width:none;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -340,10 +340,8 @@ button.hand:hover{background:#234f40}
  #tacTop .chip-prog i{display:none}
  #tacTop .chip-prog b{font-size:11.5px}
  #tacTop .tfl-ctl{gap:2px;font-size:12px;font-weight:600;color:var(--fg)}
- #tacTop .tfl-ctl button{min-height:32px;min-width:28px;padding:2px 6px;font-size:12px}
+ #tacTop .tfl-ctl button{min-height:36px;min-width:36px;padding:2px 6px;font-size:12px}
  #tacTop>button{min-height:34px;padding:4px 8px;font-size:12px}
- #tacTop .tmob-toolbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;padding:0;font-size:16px;font-weight:700}
- #tacTop .tmob-toolbtn.on{background:#22384e;border-color:#4a7aa8;color:#e8f3ff}
  /* 頂欄下拉工具面板（速度、警笛、音效、事件暫停、ROE、說明、退出） */
  .tt-tools{display:none}
  #tac[data-mpane="tools"] .tt-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;position:fixed;top:calc(46px + env(safe-area-inset-top));left:8px;right:8px;z-index:68;background:var(--pnl);border:1px solid var(--line2);border-radius:12px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.78);white-space:normal}
@@ -393,7 +391,6 @@ button.hand:hover{background:#234f40}
  .tmob-tgt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;background:rgba(233,161,59,.16);border:1px solid var(--amb);border-radius:8px;font-size:12px;color:#ffe6b3}
  .tmob-tgt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .tmob-tgt button{flex:none;min-height:32px;padding:4px 12px;background:rgba(226,86,79,.22);border-color:var(--red);color:#ffd5d0;font-weight:700;font-size:12px}
- .tmob-msg{font-size:11.5px;color:var(--amb);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .tmob-coach{font-size:12px;line-height:1.4;color:#fde68a;background:#3b2f12;border:1px solid rgba(251,191,36,.35);border-radius:6px;padding:4px 7px;margin:0 2px 2px}
  .tmob-sq{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px 0}
  .tmob-sq::-webkit-scrollbar{display:none}
@@ -407,7 +404,7 @@ button.hand:hover{background:#234f40}
  .tmob-chip.new{animation:newA 1s ease-in-out infinite}
  .tmob-air{display:block;width:100%;min-width:44px;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden;margin-top:2px}
  .tmob-air b{display:block;height:100%}
- .tmob-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .tmob-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
  .tmob-bar button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;padding:4px 4px;font-size:12px;font-weight:600;border-radius:8px;background:var(--pnl2);border:1px solid var(--line2);color:var(--fg);white-space:nowrap}
  .tmob-bar button i{font-style:normal;font-size:10px;color:var(--amb);max-width:42px;overflow:hidden;text-overflow:ellipsis}
  .tmob-bar button.on{background:#22384e;border-color:#5a8ec0;color:#eef6ff}
@@ -511,3 +508,42 @@ button.hand:hover{background:#234f40}
 .rrl.open span{color:var(--grn)}.rrl.can button{background:var(--grn);color:#0d1015;border-color:var(--grn)}
 .rrf{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;flex-wrap:wrap}
 @media (pointer:coarse){.rrc{font-size:13px}.rrc button{min-height:36px;padding:6px 10px;font-size:12.5px}.rrc .rrq{width:36px;height:36px;min-height:0;padding:0}}
+/* 按下按鈕後的結果：浮在平面圖下緣，約 6 秒淡出 */
+#tacMsg{position:absolute;left:12px;right:320px;bottom:46px;margin:0 auto;width:fit-content;max-width:min(560px,calc(100% - 340px));z-index:22;padding:8px 14px;border-radius:9px;border:1px solid var(--amb);background:rgba(24,22,18,.95);color:#ffe2ad;font-size:14px;line-height:1.45;text-align:center;pointer-events:none;opacity:0;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+#tacMsg.on{animation:tacMsg 6s linear forwards}
+@keyframes tacMsg{0%{opacity:0}3%,85%{opacity:1}100%{opacity:0}}
+/* 側欄最上面的兩個大按鈕與「現場車輛」面板 */
+.tqbtn{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:8px;position:sticky;top:-10px;z-index:3;background:var(--pnl);padding:6px 0}
+.tqbtn button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;min-height:44px;border-color:#4a7aa8;text-align:left}
+.tqbtn button.on{background:#22384e;border-color:#7db3e6}
+.tqbtn b{font-size:13px}.tqbtn span{font-size:11.5px;color:var(--fg2);white-space:nowrap}
+#tacFleet{position:absolute;top:6px;bottom:6px;right:308px;width:min(430px,calc(100% - 320px));z-index:20;background:var(--pnl);border:1px solid #4a7aa8;border-radius:var(--r-lg);padding:0 12px 12px;overflow:auto;box-shadow:0 12px 36px rgba(0,0,0,.6);scrollbar-width:thin}
+#tacFleet[hidden]{display:none}
+#tacFleet .tfhd{position:sticky;top:0;z-index:2;background:var(--pnl);padding:9px 0 7px;border-bottom:1px solid var(--line)}
+#tacFleet .tftabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}#tacFleet .tftabs button{min-height:34px;font-weight:600}#tacFleet .tftabs button.on{background:#22384e;border-color:#7db3e6}
+#tacFleet .tords{gap:6px}#tacFleet .tfcall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tacFleet .tfcall button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;min-height:44px;font-weight:600}#tacFleet .tfcall .sub{font-weight:400;font-size:11.5px;white-space:nowrap}
+#tacFleet .trf b.mono{color:var(--fg);font-size:14px}
+#tacFleet .trf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:6px;font-size:13px;padding:4px 0}
+#tacFleet .trf>*{min-width:0}#tacFleet .trf button{padding:3px 9px;font-size:12px;white-space:nowrap}
+#tacFleet .trf button.arm{background:var(--red);border-color:var(--red);color:#fff}
+#tacFleet .tfwarn{grid-column:1/-1;color:var(--amb)}
+@media (min-width:1900px){#tacFleet{right:412px}}
+@media (min-width:2300px){#tacFleet{right:492px}}
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
+ .tqbtn{display:none}.desk-only{display:none}
+ .mchip{min-height:34px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:12px}
+ #tacMsg{position:fixed;top:calc(52px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;margin:0 auto;transform:none;max-width:none;width:fit-content;z-index:72}
+ .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
+ #tacFleet{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:82dvh;z-index:66;border-radius:16px 16px 0 0;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+ #tacFleet .trf button,#tacFleet .tords button{min-height:40px}
+}
+.tfoc{display:flex;align-items:center;gap:6px;margin:4px 0}
+.tfoc .see{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 9px;min-height:42px;text-align:left}
+.tfoc .see b{font-size:13px}.tfoc .see span{font-size:11.5px;color:var(--amb)}
+.tfoc .go{flex:none;min-height:42px;padding:4px 10px;font-weight:600;background:var(--grn);border-color:var(--grn);color:#0d1015}
+.tfoc .by{flex:none;max-width:40%;font-size:12px;color:var(--grn)}.tfoc .by.no{color:var(--amb)}
+.note.ticp{display:flex;align-items:center;gap:8px}.note.ticp span{flex:1;min-width:0}.note.ticp small{flex:none;max-width:45%;color:var(--fg2)}
+.note.ticp button{flex:none;min-height:34px;padding:4px 10px;font-weight:600}
+.tclose .tcnx{flex-basis:100%;font-size:12px;color:var(--fg)}.tclose .tcnx b{color:var(--grn)}
+.tb-minbtn.hot{background:var(--amb);border-color:var(--amb);color:#111;font-weight:600}
+#tacFleet .trf button.dis{opacity:.5}

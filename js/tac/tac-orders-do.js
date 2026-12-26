@@ -8,6 +8,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
     q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
     if (!tacAIRun) {
+      q.lv = 0; // 又接到新命令：不走了
       q.pc = 1;
       q.pcI = 0;
       B.pcN = (B.pcN || 0) + 1;
