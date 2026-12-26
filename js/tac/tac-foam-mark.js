@@ -47,7 +47,7 @@ function tacFoamMarkStep(B, dt, eff) {
       B.fmOn = 1;
       // B 類往四周流開，相連的油池也會蓋到一點
       if (k === 'B' && x.f < B.F)
-        for (const o of B.L.N[x.c].nb) {
+        for (const o of tacNb(B, x.f, x.c)) {
           const y = tacCel(B, x.f, o);
           if (!tacShut(B, x.f, x.c, o)) y.fmB = Math.min(0.6, (y.fmB || 0) + (add * F.nb) / F.up);
         }
