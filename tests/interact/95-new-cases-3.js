@@ -131,3 +131,23 @@ const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh
   check('334. 畜舍火警：打開畜欄豬才跑得出來，不開就一頭一頭倒下；頭數對得起來；能結案',
     !r.bad.length && /打開畜欄/.test(r.a.how) && r.a.html && r.a.dead >= 6 && !r.a.out && r.b.st === 'done' && r.b.dead * 2 < r.a.dead && r.b.out + r.b.dead === r.b.n && r.closed, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 13 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('cinemafire'); inc.rev = 1; tacInit(inc); const B = inc.tac, G = B.cine;
+      if (!G || tacK(B, G.f, G.c) !== 'cinehall' || tacK(B, B.of, B.oc) !== 'snackbar' || B.of !== G.f) bad.push(i); }
+    const go = (k) => { const inc = mk('cinemafire'), B = arrive(inc), G = B.cine; for (let n = 0; !B.sq.some((q) => q.ty === 'pump' || q.ty === 'resc') && n < 9000; n++) step(0.05);
+      B.sop = 0; B.played = 1; Object.assign(G, { st: 'sit', n: G.n0, out: 0, hurt: 0, w: 0, k: 0, t: 0 }); tacCel(B, B.of, B.oc).h = 0.6; for (const q of B.sq) q.f = -1;
+      const o = { how: tacCineHow(B).how, html: (tacCineHTML(B).match(/data-tcine/g) || []).length, item: tacCineItems(B)[0].ok };
+      if (k) tacCineGo(inc, B, k);
+      for (let i = 0; i < 10; i++) tacCineStep(inc, B, 1);
+      o.mid = G.st;
+      if (k === 'door') { const q = B.sq.find((z) => z.ty === 'pump' || z.ty === 'resc'); q.f = G.f; q.c = G.c; }
+      for (let i = 0; i < 50; i++) { tacCel(B, B.of, B.oc).h = 0.6; tacCineStep(inc, B, 1); }
+      return { ...o, st: G.st, sum: G.n + G.out + G.hurt === G.n0, hurt: G.hurt }; };
+    const none = go(''), lobby = go('lobby'), door = go('door'), i2 = mk('cinemafire'); arrive(i2);
+    return { bad, none, lobby, door, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('335. 電影院火警：走大廳馬上走但會嗆傷人，太平門要小組到了才開、沒有人受傷；都不管就有人自己衝出去；能結案',
+    !r.bad.length && /開太平門/.test(r.none.how) && r.none.html === 2 && !r.none.item && r.none.st === 'sit' && r.none.hurt >= 2 && r.lobby.st === 'done' && r.lobby.hurt >= 1 && r.door.mid === 'door' && r.door.st === 'done' && !r.door.hurt && r.lobby.sum && r.door.sum && r.closed, r); // prettier-ignore
+}

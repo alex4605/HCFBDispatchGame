@@ -42,6 +42,8 @@ const KIND_HOUR = {
   ductfire: [0.05, 10, 23.5],
   cramfire: [0, 13, 22],
   arcadefire: [0.6, 20, 29],
+  cinemafire: [0, 10.5, 25],
+  concert: [0, 16, 23],
   paraglide: [0, 9, 17.5],
   playstuck: [0, 8, 20.5],
   mobscoot: [0, 6, 20],

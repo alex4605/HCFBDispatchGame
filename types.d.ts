@@ -1565,6 +1565,8 @@ interface TacticalState {
   sand?: any;
   /** 畜舍：各欄還有幾頭、跑出來與死亡幾頭（tac-barn.js） */
   barn?: any;
+  /** 電影院影廳：還有幾位觀眾、怎麼帶出去（tac-cinema.js） */
+  cine?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */

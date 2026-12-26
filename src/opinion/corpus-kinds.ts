@@ -473,6 +473,14 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}有飛行傘掛在樹上，消防員爬樹把人接下來，好佩服`],
   },
   {
+    ks: ['cinemafire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `電影看到一半燈突然全亮，${ad}影城失火，消防員從太平門帶我們走下來`,
+      `${ad}影城失火，提醒大家進場先看太平門在哪裡，真的會用到`,
+    ],
+  },
+  {
     ks: ['arcadefire'],
     mood: 'urg',
     pool: ({ ad }) => [
