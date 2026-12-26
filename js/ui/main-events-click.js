@@ -337,11 +337,7 @@ const INC_CLICK = {
     if (v === 'pol') callPol(inc);
     if (v === 'epa') epaCall(inc);
     if (v === 'pio') callPioneer(inc);
-    if (v === 'pow' && inc.pow === 0) {
-      inc.pow = 1;
-      inc.powT = 30 + rng() * 30;
-      radio(inc, '受理', '已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
-    }
+    if (v === 'pow') powCall(inc, '');
     sfxPtt('disp');
   },
   req(v, inc) {

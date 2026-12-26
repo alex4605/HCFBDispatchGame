@@ -32,8 +32,8 @@ function tacHowPower(inc, B) {
       ? '，可以先用「滅火器」壓制'
       : '';
   return inc.pow === 1
-    ? '等電力公司斷電，約 ' + tacRS(inc.powT) + '；斷電前不要射水、不要碰' + ext
-    : '還帶著電：先通知斷電，斷電前不要射水、不要碰' + ext;
+    ? '等' + powName(inc) + '斷電，約 ' + tacRS(inc.powT) + '；斷電前不要射水、不要碰' + ext
+    : '還帶著電：先通知' + powName(inc) + '斷電，斷電前不要射水、不要碰' + ext;
 }
 
 /** 待救人數：水下失聯的人只算一次，警方正抬出來的也算 @param {any} B */

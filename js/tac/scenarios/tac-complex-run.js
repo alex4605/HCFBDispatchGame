@@ -195,9 +195,7 @@ function tacComplexTask(inc, B, q, k, cl, dt) {
 // ===== SOP / AI =====
 function tacComplexAI(inc, B, free, take) {
   if (B.water && B.water.mode === 'flood') {
-    if (B.pwOn && !inc.pow) {
-      tacPowReq(inc, B);
-    }
+    if (B.pwOn) powCall(inc, '現場請求斷電，');
     if (B.water.floodLv > 0.05 && !B.sq.some((q) => q.task === 'drain')) {
       const p = free.find((q) => q.ty === 'pump' && !tacIn(q));
       if (p && tacOrder(inc, p, 'drain', -1, 0, 1)) take(p);
@@ -290,7 +288,7 @@ function tacComplexAI(inc, B, free, take) {
     }
     return;
   }
-  if (B.bess && B.pwOn && !inc.pow) tacPowReq(inc, B);
+  if (B.bess && B.pwOn) powCall(inc, '現場請求斷電，');
 }
 
 // ===== 結案條件、進度、提示、民眾問答 =====

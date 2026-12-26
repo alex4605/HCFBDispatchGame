@@ -161,6 +161,7 @@
   "js/sim/sim-incident-progress.js",
   "js/sim/sim-incident-med.js",
   "js/sim/chem-response-team.js",
+  "js/sim/power-cut.js",
   "js/sim/wildfire.js",
   "js/sim/wildfire-ops.js",
   "js/sim/wildfire-view.js",

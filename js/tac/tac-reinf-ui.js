@@ -209,7 +209,7 @@ function tacReinfHTML(inc, B, nf) {
 // 外部支援按鈕（與戰略畫面 data-ext 相同效果）
 function tacExtCall(inc, B, k) {
   if (k === 'pol') callPol(inc);
-  else if (k === 'pow') tacPowReq(inc, B);
+  else if (k === 'pow') powCall(inc, '現場請求斷電，');
   else if (k === 'pio') callPioneer(inc);
 }
 // 送醫車輛：交接清消完成後返回本案

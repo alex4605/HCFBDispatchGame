@@ -132,9 +132,13 @@ function dExternal(inc) {
         : '<span class="tag" style="background:var(--grn)">警方已到場</span>';
   h +=
     inc.pow === 0
-      ? '<button data-ext="pow"' + (inc.rev && Kx.pow ? ' class="on"' : '') + '>通報電力公司斷電</button>'
+      ? '<button data-ext="pow"' + (inc.rev && Kx.pow ? ' class="on"' : '') + '>通報' + powName(inc) + '斷電</button>'
       : inc.pow === 1
-        ? '<span class="tag" style="background:var(--amb)">電力公司處理中 ' + Math.ceil(inc.powT) + ' 秒</span>'
+        ? '<span class="tag" style="background:var(--amb)">' +
+          powName(inc) +
+          '處理中 ' +
+          Math.ceil(inc.powT) +
+          ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">已確認斷電</span>';
   if (inc.rev && !inc.train)
     h += '<button data-borrow="1" title="列出所有車在哪裡、多久會到，逐台挑">調車／借車…</button>';

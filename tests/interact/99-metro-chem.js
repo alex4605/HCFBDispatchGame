@@ -1,0 +1,37 @@
+// 捷運毒化縱火：化災車先派、斷電找行控中心、危害太高時換 B 級快速救援
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const r = createAppSandbox({ seed: 1 }).run(`(() => {
+  const o = {};
+  S.spawn = 9e9; S.dspawn = 9e9;
+  for (const P of [POOL, POOLB]) for (const z in P) for (const lv in P[z]) P[z][lv] = ['subchem'];
+  for (let i = 0; i < 9 && !S.inc.length; i++) spawn();
+  const inc = S.inc[0];
+  o['按火警編組也會派化災車'] = sendLv(inc, 2) > 0 && S.units.some((u) => u.inc === inc.id && (u.code === '51' || u.code === '機'));
+  o['斷電找行控中心'] = powName(inc) === '捷運行控中心';
+  powCall(inc, '');
+  o['遙控斷電比電力公司快'] = inc.pow === 1 && inc.powT <= 16;
+  const t = inc.powT;
+  powCall(inc, '');
+  o['已通報就不重複'] = inc.powT === t;
+  for (let i = 0; i < 400 && inc.pow !== 2; i++) powStep(inc, 0.05);
+  o['回報的是行控中心'] = inc.pow === 2 && inc.log.some((l) => /行控中心.*軌道電源已切斷/.test(l.s));
+  o['一般火警仍找電力公司'] = powName({ k: 'elec' }) === '電力公司';
+  auto(inc);
+  let n = 0;
+  while (!inc.rev && n++ < 20000) { step(0.05); S.spawn = 9e9; }
+  tacInit(inc);
+  TAC.id = inc.id;
+  const B = inc.tac;
+  o['站務員說得出哪節車廂有人'] = B.cells.filter((x) => x.vic > 0).every((x) => x.rep);
+  for (let i = 0; i < 6000 && !tacPPECap(inc).B; i++) step(0.05);
+  const x = B.cells.find((c) => c.ty === 'room'), q = B.sq.find((y) => y.ty === 'resc' || y.ty === 'pump');
+  Object.assign(q, { task: 'idle', f: -1, cont: 0, ppe: 'F', fat: 0 });
+  for (const y of B.sq) if (y.task === 'dress') y.task = 'idle';
+  x.hz = 3;
+  tacSnDress(inc, B, x, [q], () => {});
+  o['危害 3 級先換 B 級'] = q.task === 'dress' && q.ppeT === 'B';
+  return o;
+})()`);
+check('264. 捷運毒化縱火：化災車先派、行控中心斷電、換 B 級快速救援', Object.values(r).every(Boolean), r);

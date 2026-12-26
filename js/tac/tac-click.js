@@ -344,7 +344,7 @@ const TAC_OPS_CLICK = {
     tacAskGo(inc, B, id, k);
   },
   tpow(v, inc, B) {
-    tacPowReq(inc, B);
+    powCall(inc, '現場請求斷電，');
   },
   tduo(v, inc, B) {
     tacDuoPick(inc, B, v);
