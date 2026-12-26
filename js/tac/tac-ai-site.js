@@ -83,6 +83,18 @@ function tacAiRequests(A) {
       tacReinf(inc, B, 'pump');
     }
   }
+  // 附近沒有消防栓也沒有水域：循環送水至少要兩輛水庫車（一輛卸水、一輛往返補水），不等水箱見底才叫
+  if (
+    !inc.train &&
+    M.stn &&
+    wspSrc(inc).kind === 'fill' &&
+    (B.tkReq || 0) < 2 &&
+    tenderUnits(inc).length < 2 &&
+    B.cells.some((x) => x.h > 0.4)
+  ) {
+    B.tkReq = (B.tkReq || 0) + 1;
+    tacReinf(inc, B, 'tank');
+  }
   // 油料火或油料外洩（油池可能被引燃）：清水只能打散油火，現場（含途中）沒有帶 B 類原液的車時請求泡沫車（一般 CAFS 車只有 A 類，蓋不住油面）
   if (
     !inc.train &&

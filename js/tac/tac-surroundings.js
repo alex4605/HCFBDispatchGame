@@ -458,7 +458,7 @@ function tacWetStep(inc, B) {
   // 受理時沒有挑水源，這時補挑；派遣編組不跟著改
   const nd = inc.need;
   inc.need = [];
-  incWater(inc, true);
+  incWater(inc, inc.bigOK !== false);
   inc.need = nd;
   inc.wet = 1;
   if (!B.hyd) tacHydPlace(inc, B);
@@ -467,6 +467,10 @@ function tacWetStep(inc, B) {
     '指揮官',
     incNoHyd(inc)
       ? '現場起火！幫浦車先用水箱的水壓制；國道上沒有消防栓，請加派水庫車。'
-      : '現場起火！幫浦車先用水箱的水壓制，同時找水源接水。',
+      : inc.shuttle
+        ? '現場起火！附近沒有水源，路窄水庫車進不來，幫浦車輪流往返補水。'
+        : inc.tender
+          ? '現場起火！幫浦車先用水箱的水壓制；附近沒有消防栓，請加派水庫車。'
+          : '現場起火！幫浦車先用水箱的水壓制，同時找水源接水。',
   );
 }
