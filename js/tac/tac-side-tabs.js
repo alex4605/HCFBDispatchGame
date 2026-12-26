@@ -73,8 +73,13 @@ function tacSideChips(B, nf) {
       chip('位置', tacFlr(B, B.of)) +
       chip('電梯', B.leak && B.leak.on ? '未斷電' : '已鎖定', B.leak && B.leak.on ? 'var(--red)' : 'var(--grn)');
   } else if (B.cells.some((x) => x.pin > 0 || x.rub)) {
-    const pn = B.cells.filter((x) => x.pin > 0 || x.rub).length;
-    c12 = (B.out ? '' : chip('位置', tacFlr(B, B.of))) + chip('夾困', pn + ' 處', 'var(--amb)');
+    // 瓦礫不一定有人，跟真的被夾住的人分開數
+    const pn = B.cells.filter((x) => x.pin > 0 && x.vic > 0).length,
+      rb = B.cells.filter((x) => x.rub).length;
+    c12 =
+      (B.out ? '' : chip('位置', tacFlr(B, B.of))) +
+      (pn ? chip('夾困', pn + ' 處', 'var(--amb)') : '') +
+      (rb ? chip('瓦礫', rb + ' 處') : '');
   } else c12 = B.out ? '' : chip('位置', tacFlr(B, B.of));
   const jam = Math.max(0, ...B.cells.map((x) => x.crowd || 0));
   if (jam > 0.3) c12 += chip('人群', jam > 0.5 ? '擠到進不去' : '擁擠', jam > 0.5 ? 'var(--red)' : 'var(--amb)');

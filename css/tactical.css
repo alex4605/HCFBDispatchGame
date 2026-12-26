@@ -538,7 +538,6 @@ button.hand:hover{background:#234f40}
  .tqbtn{display:none}.desk-only{display:none}
  .mchip{min-height:34px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:12px}
  #tacMsg{position:fixed;top:calc(52px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;margin:0 auto;transform:none;max-width:none;width:fit-content;z-index:72}
- .tmob-bar button .bdg{position:absolute;top:-6px;right:-2px}
  #tacFleet{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:82dvh;z-index:66;border-radius:16px 16px 0 0;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
  #tacFleet .trf button,#tacFleet .tords button{min-height:40px}
 }
@@ -553,3 +552,9 @@ button.hand:hover{background:#234f40}
 .tbrief{font-size:12px;line-height:1.55;color:var(--fg2)}.tbrief button{font-size:11px;padding:1px 6px}
 .tb-minbtn.hot{background:var(--amb);border-color:var(--amb);color:#111;font-weight:600}
 #tacFleet .trf button.dis{opacity:.5}
+/* 手機橫放：高度很小，小組列與功能按鈕併成一排，把空間留給平面圖 */
+@media (max-height:500px) and (orientation:landscape){
+ .tmob-dock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center}
+ .tmob-dock>.tmob-tgt,.tmob-dock>.tmob-coach{grid-column:1/-1}
+ .tmob-dock>.tmob-bar:first-child{grid-column:1/-1}
+}

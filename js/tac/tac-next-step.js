@@ -311,6 +311,13 @@ const tacGoingTo = (B, x) =>
 const tacCanGo = (B, q, k, x) =>
   !q.down && /^(pump|resc|crew)$/.test(q.ty) && !tacCan(B, q, k, x.f, x.c) && !tacRefuse(B, q, k, x.f, x.c);
 
+/** 還有房間沒人看、也有人閒著：說出可以再派誰去哪裡搜 @param {any} B @returns {TacHow | null} */
+function tacHowMore(B) {
+  const x = B.cells.find((/** @type {any} */ y) => y.ty === 'room' && y.f >= 0 && y.sl < 1 && !tacGoingTo(B, y)),
+    q = x && B.sq.find((/** @type {any} */ y) => y.task === 'idle' && tacCanGo(B, y, 'search', x));
+  return q ? { how: q.cs + '閒著，可以再派去' + tacNm(B, x.f, x.c) + '「初期搜索」', f: x.f, c: x.c } : null;
+}
+
 /** 派人去做這件事；現場沒有人能去就說為什麼（太累、沒氣、還沒除污） @param {any} B @param {string} k @param {any} x @param {TacHow} h @returns {TacHow} */
 function tacHowOr(B, k, x, h) {
   const L = B.sq.filter((/** @type {any} */ q) => !q.down && q.task !== 'rit' && /^(pump|resc|crew)$/.test(q.ty)),
@@ -351,7 +358,12 @@ function tacHowSave(inc, B, left) {
   if (L.length) {
     const un = L.filter((l) => !tacFocusBy(B, l.f, l.c)),
       o = un.find((l) => tacFocusPick(B, l.f, l.c).q) || un[0];
-    if (!o) return { how: '看得到的人都有小組過去了，等他們帶出來', f: L[0].f, c: L[0].c };
+    if (!o) {
+      const m = left > L.reduce((n, l) => n + l.n, 0) ? tacHowMore(B) : null;
+      return m
+        ? { ...m, how: '看得到的人都有小組過去了，還有人沒找到；' + m.how }
+        : { how: '看得到的人都有小組過去了，等他們帶出來', f: L[0].f, c: L[0].c };
+    }
     return tacHowGo(inc, B, o);
   }
   if (pin.length) {
@@ -412,17 +424,10 @@ function tacHowSave(inc, B, left) {
   }
   const sr = B.sq.filter((/** @type {any} */ q) => !q.down && /^(search|search2|locate)$/.test(q.task)).length;
   if (sr) {
-    // 還有房間沒人看、也有人閒著：說出可以再加派誰
-    const more = rm.find((/** @type {any} */ x) => x.sl < 1 && !tacGoingTo(B, x)),
-      idle = more && B.sq.find((/** @type {any} */ q) => q.task === 'idle' && tacCanGo(B, q, 'search', more));
+    const m = tacHowMore(B);
     return {
-      how:
-        sr +
-        ' 組正在逐' +
-        (B.out ? '區' : '間') +
-        '搜索，還沒找到人；' +
-        (idle ? idle.cs + '閒著，可以再派去' + tacNm(B, more.f, more.c) + '「初期搜索」' : '去問現場民眾可以縮小範圍'),
-      ...(idle ? { f: more.f, c: more.c } : {}),
+      how: sr + ' 組正在逐' + (B.out ? '區' : '間') + '搜索，還沒找到人；' + (m ? m.how : '去問現場民眾可以縮小範圍'),
+      ...(m ? { f: m.f, c: m.c } : {}),
     };
   }
   return tacHowOr(B, 'search', un, {

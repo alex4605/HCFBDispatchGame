@@ -156,7 +156,6 @@ function waterAsk(inc, first, pmp) {
   radio(inc, first.cs, s);
 }
 function stepWater(inc, dt, first) {
-  const Kd = KIND[inc.k];
   let flow = 1;
   if (incWet(inc)) {
     if (!inc.lines && first) inc.lines = recLines(inc);
