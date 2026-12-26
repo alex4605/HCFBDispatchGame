@@ -92,7 +92,25 @@ function tacHowSave(inc, B, left) {
         f: ha.f,
         c: ha.c,
       });
-    const y = rm.find((/** @type {any} */ x) => x.sl < 2);
+    const s2 = B.sq.filter((/** @type {any} */ q) => !q.down && q.task === 'search2'),
+      y =
+        rm.find(
+          (/** @type {any} */ x) => x.sl < 2 && !s2.some((/** @type {any} */ q) => q.tf === x.f && q.tc === x.c),
+        ) || rm.find((/** @type {any} */ x) => x.sl < 2);
+    if (s2.length) {
+      const fr = y && B.sq.find((/** @type {any} */ q) => q.task === 'idle' && tacCanGo(B, q, 'search2', y));
+      return {
+        how:
+          s2.length +
+          ' 組正在複查' +
+          (B.out ? '角落和低處' : '浴室、儲藏室這些會躲人的地方') +
+          '，還沒找到人；' +
+          (fr
+            ? fr.cs + '閒著，可以再派去' + tacNm(B, y.f, y.c) + '「' + tacBN(B, 'search2') + '」'
+            : '去問現場民眾可以縮小範圍'),
+        ...(fr ? { f: y.f, c: y.c } : {}),
+      };
+    }
     return tacHowOr(B, 'search2', y || rm[0], {
       how:
         '初步搜過了還少人：派小組' +
