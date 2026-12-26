@@ -268,6 +268,7 @@ function tacIncidentStep(inc, dt, first, flow) {
         S.score += (B.tx + (B.noTx || 0)) * 50 + (B.lodd ? 0 : 60);
       }
       tacEvt(inc, B, 'milestone', '結案');
+      if (B.ship && !inc.train) shipClose(inc); // 船主先表態，報告才寫得出來
       B.report = tacReport(inc, B);
       if (!sec) inc._tacRep = B.report;
       if (B.played && (sec || !tacOutro(inc, B, B.report))) tacShowRep(B.report);

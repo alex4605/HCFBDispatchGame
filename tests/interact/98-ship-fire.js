@@ -68,7 +68,7 @@ const water = createAppSandbox({ seed: 7 }).run(`(() => {
   o.sunk = sh.sunk === 1 && sh.fell >= 1 && q.f < 0 && (q.inj === 1 || q.down > 0) && !B.cells.some((x) => x.h > 0) && B.ev.some((e) => e.s.startsWith('船沉沒'));
   o.no = tacRefuse(B, q, 'search', B.bf, 0).includes('沉');
   run(inc, 90, () => { if (B.sq.some((x) => x.f >= 0 && x.ty !== 'robot' && !x.down)) o.back = '又有人回到沉船上'; });
-  o.end = !!B.report && inc.pm.shipEnd.sunk === 1 && ['sad', 'complain'].includes(inc.pm.shipEnd.own) && B.report.notes.some((s) => s.includes('沉船時還有')) && B.report.sum.some((r) => r[0] === '船體' && r[1] === '沉沒');
+  o.end = !!B.report && inc.pm.shipEnd.sunk === 1 && ['sad', 'complain'].includes(inc.pm.shipEnd.own) && B.report.notes.some((s) => s.includes('沉船時還有')) && B.report.sum.some((r) => r[0] === '船體' && r[1] === '沉沒') && B.report.sum.some((r) => r[0] === '船主' && r[1]);
   return o;
 })()`);
 check('296. 船舶火警的積水：抽水會退、傾斜太大拒絕上船、沉船時船上的人落水受傷，報告寫明原因', all(water), water);

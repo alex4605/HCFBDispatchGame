@@ -119,6 +119,9 @@ function tacShipSink(inc, B) {
   sh.sunk = 1;
   sh.sunkT = S.t;
   sh.cg.m = 'hold';
+  sh.seal = null;
+  sh.want = 0;
+  if (B.dec && B.dec.id.startsWith('ship')) B.dec = null; // 船沉了，還沒選的決策不用再問
   sh.fell = on.filter((q) => q.ty !== 'robot').length;
   B.fd = new Map(); // 艙門都在水下了
   B.lk.clear();
@@ -220,7 +223,7 @@ function tacShipStep(inc, B, dt) {
     for (const x of B.cells) if (x.h || x.emb) x.h = x.gh = x.s = x.emb = 0;
     // 正要上船的、剛到的都留在碼頭
     for (const q of B.sq)
-      if (q.f < 0 && q.tf >= 0) {
+      if (q.f < 0 && (q.tf >= 0 || q.task === 'master')) {
         q.task = 'idle';
         q.tf = -1;
         q.tc = q.hl = 0;
@@ -444,10 +447,12 @@ function tacShipGrade(B, sc, notes) {
     notes.push('船上還有人時海巡對火射水 ' + tacRF(sh.cg.pushT) + '，煙熱往人員這邊壓：先協調好誰先射水');
   }
 }
-/** 報告的摘要列 @param {any} B */
-const tacShipSum = (B) => [
+const SHIP_OWN = { thanks: '道謝', ok: '平靜接受', forgive: '體諒', sad: '難過，但體諒', complain: '向議員陳情' };
+/** 報告的摘要列 @param {any} inc @param {any} B */
+const tacShipSum = (inc, B) => [
   ['船體', B.ship.sunk ? '沉沒' : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）'],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
+  ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
 ];
 
 registerTacScenario({
