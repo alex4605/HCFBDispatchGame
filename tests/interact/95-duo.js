@@ -3,9 +3,14 @@
 const { check, createAppSandbox } = require('./harness.js');
 
 const r = createAppSandbox({ seed: 7 }).run(`(() => {
-  S.spawn = 9e9; S.dspawn = 9e9; quickStart('cit', 8);
-  const inc = findInc(TAC.id), B = inc.tac, o = {}, until = (f) => { let n = 0; while (n++ < 3000 && !f()) step(0.05); };
-  until(() => B.sq.some((q) => q.mate && q.mate.ph === 'work'));
+  S.spawn = 9e9; S.dspawn = 9e9;
+  const o = {}, until = (f) => { let n = 0; while (n++ < 3000 && !f()) step(0.05); };
+  // 不是每個種子都有家屬在當事人旁邊：換到第一個會自動分頭的現場
+  let inc, B;
+  for (let s = 777; s < 789 && !(B && B.sq.some((q) => q.mate)); s++) {
+    quickStart('cit', s); inc = findInc(TAC.id); B = inc.tac;
+    until(() => B.sq.some((q) => q.mate && q.mate.ph === 'work') || B.psych.phase !== 'active');
+  }
   const q = B.sq.find((x) => x.mate), P = B.psych; TAC.sq = q.u; TAC.vf = q.f;
   o['拆開時看得到兩個人各在做什麼'] = /留守/.test(tacSideHTML(inc)) && /另一人/.test(tacSideHTML(inc)) && tacDuoHTML(B).includes('叫回來');
   o['小組牌有標記'] = tacBotHTML(inc).includes('👥分頭');
