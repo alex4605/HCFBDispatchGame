@@ -116,3 +116,18 @@ const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh
     r,
   );
 }
+{
+  const r = createAppSandbox({ seed: 12 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('barnfire'); inc.rev = 1; tacInit(inc); const G = inc.tac.barn; if (inc.z !== 'rural' || !G || G.n0 < 6) bad.push(i); }
+    const go = (open) => { const inc = mk('barnfire'); inc.rev = 1; tacInit(inc); const B = inc.tac, G = B.barn, c = +Object.keys(G.at)[0]; B.sop = 0; B.played = 1;
+      const o = { how: tacBarnHow(B).how, html: /data-tbarn/.test(tacBarnHTML(B)) };
+      if (open) tacBarnOpen(inc, B);
+      for (let i = 0; i < 90 && G.st !== 'done'; i++) { tacCel(B, B.bf, c).h = 0.6; tacBarnStep(inc, B, 1); }
+      return { ...o, n: G.n0, out: G.out, dead: G.dead, st: G.st, left: tacBarnLeft(B) }; };
+    const a = go(0), b = go(1), i2 = mk('barnfire'); arrive(i2);
+    return { bad, a, b, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('334. 畜舍火警：打開畜欄豬才跑得出來，不開就一頭一頭倒下；頭數對得起來；能結案',
+    !r.bad.length && /打開畜欄/.test(r.a.how) && r.a.html && r.a.dead >= 6 && !r.a.out && r.b.st === 'done' && r.b.dead * 2 < r.a.dead && r.b.out + r.b.dead === r.b.n && r.closed, r); // prettier-ignore
+}

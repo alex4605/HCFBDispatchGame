@@ -182,6 +182,7 @@ const kindNeedsBig = (k) => {
         'farmspray',
         'farmroll',
         'wellfall',
+        'barnfire',
         'oldhouse',
       ].filter((k) => KIND[k].lv <= lv);
     POOL.rural[lv] = POOL.city[lv].filter(f).concat(add);

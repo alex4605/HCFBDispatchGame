@@ -474,6 +474,7 @@ function tacBuild(inc, T) {
   tacDuctInit(inc, B);
   tacSandInit(inc, B);
   tacGarageInit(inc, B);
+  tacBarnInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {

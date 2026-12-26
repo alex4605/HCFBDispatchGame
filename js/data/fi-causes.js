@@ -178,6 +178,7 @@ const FI_KCAUSE = {
   hotelfire: ['butt', 'wire', 'appl'],
   ductfire: ['cook_left'],
   cramfire: ['appl', 'wire'],
+  barnfire: ['appl', 'wire'],
   coldstore: ['work_hot', 'wire'],
   arcadefire: ['arson', 'ebike', 'butt'],
   garagefire: ['work_hot', 'car_elec'],
