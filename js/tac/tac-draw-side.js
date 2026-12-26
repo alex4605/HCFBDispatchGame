@@ -100,7 +100,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
         (rfTag ? rfTag + ' ' : B.rf && B.rf.h > 0 ? '光電火 ' : '') +
           (B.roof ? '排煙開 ' : '') +
           (B.roofV ? (B.roofS ? '避難 ' + B.roofV : '通報有人') : ''),
-        G.sx + 26,
+        G.sx + (B.ship ? 44 : 26),
         ry + rh / 2,
       );
       TAC.hits.push({ t: 'flr', scr: 1, f: B.F, x: G.sx, y: ry, w: G.sw, h: rh });
