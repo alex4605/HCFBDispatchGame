@@ -337,6 +337,12 @@ const TAC_OPS_CLICK = {
     const [id, k] = v.split(':');
     tacAskGo(inc, B, id, k);
   },
+  tshcg(v, inc, B) {
+    if (B.ship) tacShipCgSet(inc, B, v, 'ply');
+  },
+  tshpump(v, inc, B) {
+    if (B.ship) tacShipPump(inc, B, v);
+  },
   tpow(v, inc, B) {
     tacPowReq(inc, B);
   },

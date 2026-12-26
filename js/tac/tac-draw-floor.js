@@ -366,6 +366,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   }
   // 建物外牆底與 1F 騎樓
   if (B.out) tacYardBase(g, G, B);
+  else if (B.ship) tacShipHull(g, G, B, T);
   else {
     g.fillStyle = '#4a463f';
     g.fillRect(G.bx - 5, G.by - 5, G.bw + 10, G.bh + 10);
@@ -421,9 +422,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       g.font = '600 11px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('▲ ' + (vf < B.F - 1 ? tacFlr(B, vf + 1) : B.roof ? '屋頂 開' : '屋頂'), r[0] + r[2] / 2, r[1] + 14);
       g.fillText(
-        vf === B.bf ? '▼ 出口' + (B.bf ? '／B1' : '') : vf > 0 ? '▼ ' + tacFlr(B, vf - 1) : '',
+        '▲ ' + (vf < B.F - 1 ? tacFlr(B, vf + 1) : B.ship ? '頂甲板' : B.roof ? '屋頂 開' : '屋頂'),
+        r[0] + r[2] / 2,
+        r[1] + 14,
+      );
+      g.fillText(
+        vf === B.bf ? '▼ 出口' + (B.bf ? '／' + tacFlr(B, B.bf - 1) : '') : vf > 0 ? '▼ ' + tacFlr(B, vf - 1) : '',
         r[0] + r[2] / 2,
         r[1] + r[3] - 14,
       );
@@ -564,15 +569,16 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         g.fillText(tacYardNm(B, n.c), r[0] + (x.srch >= 1 && !x.vic ? 36 : 5), r[1] + 4);
       } else {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
-        const rmT = tacRm(B, vf, vf < B.bf ? n.bi : n.no);
+        const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),
+          kdT = B.ship ? tacShipRm(B, vf, n.c) : TAC_RK[kd].n;
         const rmW = g.measureText(rmT).width;
         const kx = x.srch >= 1 && !x.vic ? 36 : 5;
-        const kW = g.measureText(TAC_RK[kd].n).width;
+        const kW = g.measureText(kdT).width;
         if (rmW + 10 <= r[2]) g.fillText(rmT, r[0] + r[2] - 5, r[1] + 4);
         if (kx + kW + rmW + 12 <= r[2]) {
           g.textAlign = 'left';
           g.fillStyle = 'rgba(236,234,227,.4)';
-          g.fillText(TAC_RK[kd].n, r[0] + kx, r[1] + 4);
+          g.fillText(kdT, r[0] + kx, r[1] + 4);
         }
       }
     }

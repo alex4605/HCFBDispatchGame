@@ -3,10 +3,10 @@
 'use strict';
 
 /**
- * 精選情境。k 案類；nm 案名；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
+ * 精選情境。k 案類；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
  * pol 開場就請警方到場；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
  */
 const QUICK = {
   apt: {
@@ -67,6 +67,20 @@ const QUICK = {
     where: (x, y) => zoneOf(x, y) === 'hiway',
     tv: (r) => ({ nv: [4, 4 + Math.round(r(1))] }),
     dlg: () => ['國道上好幾台車連環追撞，後面的車還一直過來', '有人卡在車裡出不來'],
+  },
+  ship: {
+    n: '船舶火警',
+    d: '漁船或貨輪靠在碼頭起火，船上可能還有外籍船員。水灌太多船會沉，海巡從海上射水又會把煙熱往你的人推，什麼時候射、誰來射，由你協調。',
+    li: ['海巡協同', '積水與沉船'],
+    tip: '問清楚船上還有誰，貨輪先放 CO₂；邊打邊抽水，人還在船上就請海巡只冷卻船殼',
+    k: 'ship',
+    nm: '',
+    lv: 2,
+    // 種子決定去漁港（漁船）還是商港（貨輪）
+    where: (x, y) =>
+      !!shipSeaSide(x, y) &&
+      (hsh(S.seed % 99991, 711) < 0.5 ? shipAtFishPort(x, y) : zoneOf(x, y) === 'port' && !shipAtFishPort(x, y)),
+    dlg: () => null, // 船型由地點決定，報案內容跟著船型（ship-quay.js）
   },
 };
 /** 沿用該案類既有的報案內容，只挑適合這個情境的 @param {string} k @param {number[]} L @param {(i: number) => number} r */
@@ -225,7 +239,7 @@ function quickMark(id) {
     g = o && QUICK_GRADE[o.g] ? o.g : '';
   return { g, cls: 'qg-' + (g || 'n'), t: g ? g + ' ' + QUICK_GRADE[g] : '未完成' };
 }
-/** 五個情境的總進度：一格一個情境，與下方卡片同色 */
+/** 所有情境的總進度：一格一個情境，與下方卡片同色 */
 function quickBarHTML() {
   const L = Object.keys(QUICK).map((id) => ({ id, ...quickMark(id) })),
     n = L.filter((v) => v.g).length;

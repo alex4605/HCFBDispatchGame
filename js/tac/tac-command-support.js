@@ -249,9 +249,12 @@ function tacHints(inc, B) {
       add(
         1,
         tacFlr(B, d.f) +
-          '樓梯間防火門' +
+          tacFdWhere(B) +
+          '防火門' +
           TAC_FDN[d.t] +
-          (d.t === 'wedge' ? '：建議派員到樓梯間門控，把門關上。' : '：樓梯會進煙，受困者避難與搜索改走另一座樓梯。'),
+          (d.t === 'wedge'
+            ? '：建議派員到' + tacFdWhere(B) + '門控，把門關上。'
+            : '：樓梯會進煙，受困者避難與搜索改走另一座樓梯。'),
       );
     }
     const st = B.L.N.filter((n) => n.ty === 'stair');

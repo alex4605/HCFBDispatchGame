@@ -147,6 +147,7 @@ function stepCC(dt) {
         radio(inc, '受理', '（增聘派遣員）已自動通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
       }
       if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
+      if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
     if (cc.disp > 0 && cc.dispOn && !noAuto) {

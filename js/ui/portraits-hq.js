@@ -14,6 +14,7 @@ const HQ_PORTRAIT_META = {
   tc_instr: { n: '訓練中心總教官', col: '#fca5a5', brd: 'rgba(239,68,68,.5)', bg: 'rgba(36,16,16,.78)' },
   city_sec: { n: '市長室幕僚', col: '#fcd34d', brd: 'rgba(217,164,65,.55)', bg: 'rgba(36,28,14,.78)' },
   pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
+  cga_liaison: { n: '海巡署聯絡官', col: '#7dd3e8', brd: 'rgba(80,180,210,.55)', bg: 'rgba(10,30,42,.78)' },
 };
 
 function portraitHqAvatarSVG(role, sz) {
@@ -291,7 +292,8 @@ function portraitHqAvatarSVG(role, sz) {
       '<circle cx="43.4" cy="37.4" r="0.4" fill="#fff"/><circle cx="53.4" cy="37.4" r="0.4" fill="#fff"/>' +
       '<path d="M48 38.6 Q46.9 42 48.4 42.4" stroke="rgba(150,90,60,.45)" stroke-width="0.8" fill="none"/>' +
       '<path d="M44.4 45 Q48 47.2 51.6 45" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
-  } else {
+  } else if (role === 'cga_liaison') body = cgaPortraitArt();
+  else {
     // prev_insp: 火災預防科安檢員／火調官
     body =
       '<defs><linearGradient id="hqG_prev" x1="0" y1="0" x2="0" y2="1">' +

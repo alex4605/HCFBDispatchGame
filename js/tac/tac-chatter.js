@@ -17,6 +17,7 @@ function tacChatHash(a, b) {
 
 /** 民眾口語的樓層（三樓、地下室） @param {any} B @param {number} f */
 function tacChatFloor(B, f) {
+  if (B.ship) return tacFlr(B, f);
   if (f < B.bf) return '地下室';
   const n = f - B.bf + 1;
   return (n <= 10 ? TAC_CN_NUM[n] : String(n)) + '樓';

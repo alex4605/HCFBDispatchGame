@@ -336,6 +336,7 @@ const INC_CLICK = {
   ext(v, inc) {
     if (v === 'pol') callPol(inc);
     if (v === 'epa') epaCall(inc);
+    if (v === 'cga') cgaCall(inc);
     if (v === 'pio') callPioneer(inc);
     if (v === 'pow' && inc.pow === 0) {
       inc.pow = 1;

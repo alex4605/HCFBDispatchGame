@@ -3,10 +3,12 @@
 'use strict';
 
 /** 選取用的保留負數 id（-7～-10 見 school.js 與 hq.js） */
+/** @type {Record<string, { id: number, html: (m: any) => string }>} */
 const PLACE = {
   polhq: { id: -11, html: () => polHqHTML() },
   city: { id: -12, html: () => cityHallHTML() },
   council: { id: -13, html: () => councilHTML() },
+  cga: { id: -15, html: (m) => cgaHqHTML(m) },
 };
 const VENUE_ID = -14;
 /** 目前選取的大型場所 */
@@ -14,13 +16,13 @@ let venueSel = '';
 
 /** 目前選取的地標（沒有就 null） */
 function placeSel() {
-  if (sel === null || sel > -11 || sel < VENUE_ID) return null;
+  if (sel === null || sel > -11 || sel < -15) return null;
   if (sel === VENUE_ID) return venues().find((m) => venueKey(m) === venueSel) || null;
   return LMK.find((m) => PLACE[m.k] && PLACE[m.k].id === sel) || null;
 }
 function placeHTML() {
   const m = placeSel();
-  return !m ? '' : PLACE[m.k] ? PLACE[m.k].html() : venueHTML(m);
+  return !m ? '' : PLACE[m.k] ? PLACE[m.k].html(m) : venueHTML(m);
 }
 /** 選取一個地標（不移動鏡頭） */
 function placePick(m) {
@@ -34,7 +36,7 @@ function placeHit(x, y) {
   if (m) placePick(m);
   return !!m;
 }
-/** 由按鈕前往：k 為 city／council／polhq */
+/** 由按鈕前往：k 為 city／council／polhq／cga */
 function placeGo(k) {
   const m = LMK.find((q) => q.k === k);
   if (!m) return;

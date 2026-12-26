@@ -32,6 +32,7 @@ function caseXSpawn(inc, d) {
     pm.sc = pick(LI_CAR_DLG);
   }
   if (d.shore) pm.shore = 1;
+  if (inc.k === 'ship') shipSpawn(inc);
   if (inc.k === 'tree') cxTreeBlock(inc);
   cxLangSpawn(inc, d);
 }
@@ -63,7 +64,13 @@ function caseXReveal(inc, u) {
     return true;
   }
   // 救溺第一時間未尋獲（戰略 AI 處理）：岸際未見溺者，結案後轉岸際搜索
-  if (KIND_SET.shoreMiss.has(inc.k) && !inc.tac && !inc.train && !inc.sd && rng() < SHORE_MISS_P) {
+  if (
+    KIND_SET.shoreMiss.has(inc.k) &&
+    !inc.tac &&
+    !inc.train &&
+    !inc.sd &&
+    rng() < SHORE_MISS_P * (inc.cga === CGA_ST.here ? 0.6 : 1)
+  ) {
     pm.swept = 1;
     pm.noTx = 1;
     pm.als = false;
@@ -100,6 +107,7 @@ function caseXClose(inc) {
   const pm = inc.pm;
   if (inc.k === 'tree' && S.blk) for (const tk in S.blk) if (S.blk[tk] === inc.id) delete S.blk[tk];
   if (inc.train) return;
+  if (inc.k === 'ship') shipClose(inc);
   if (pm.li && !pm.relit) {
     const p = KIND[inc.k] && KIND[inc.k].li ? RELIGHT_P.site : RELIGHT_P.car;
     if (rng() < p)
