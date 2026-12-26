@@ -225,7 +225,7 @@ function tacShipBoatAt(G, B) {
     L = Math.min(170, P.L * 0.5) * (G.mob ? 0.7 : 1),
     age = sh.cg.here ? S.t - sh.cg.t0 : 0,
     slide = Math.max(0, 1 - age / 6) * P.L * 0.9,
-    off = (hz ? b[3] : b[2]) * 0.52,
+    off = (hz ? b[3] : b[2]) * (sh.nb ? 0.68 : 0.52),
     x = hz ? P.cx - P.L * 0.08 - slide : v[0] < 0 ? b[0] + b[2] - off : b[0] + off,
     y = hz ? (v[1] < 0 ? b[1] + b[3] - off : b[1] + off) : P.cy - P.L * 0.08 - slide;
   return { x, y, a: hz ? 0 : Math.PI / 2, L, hz, v };
@@ -284,6 +284,7 @@ function tacShipOver(g, G, B, vf, T) {
     g.fillRect(G.bx, G.by, G.bw, G.bh);
   }
   tacShipFoam(g, G, B, vf, T);
+  tacShipRaftDraw(g, G, B, T);
   if (c.here) {
     const A = tacShipBoatAt(G, B);
     g.save();

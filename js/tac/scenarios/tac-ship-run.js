@@ -235,6 +235,7 @@ function tacShipStep(inc, B, dt) {
   if (B.sys && B.sys.co2 && B.sys.co2.on) for (const x of B.cells) if (x.f < B.bf && x.vic > 0) x.vh -= dt * 0.02; // 沒發現有人就放射
   tacShipSealStep(inc, B, dt);
   tacShipCg(inc, B, dt);
+  tacShipRaft(inc, B, dt);
   tacShipCrew(inc, B);
   tacShipWater(inc, B, dt);
 }
@@ -309,6 +310,7 @@ function tacShipAI(inc, B) {
   if (sh.wt > 0.12 && B.sq.some((q) => q.ty === 'pump')) tacShipPump(inc, B, 'fd');
   if (sh.wt > 0.3 && sh.cg.here) tacShipPump(inc, B, 'cg');
   tacShipSealAI(inc, B);
+  tacShipRaftAI(inc, B);
 }
 
 /** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg } */
@@ -414,6 +416,7 @@ function tacShipHints(inc, B, add) {
     add(1, '機艙 CO₂ 還可以用：確認機艙沒有人，先放射再派人處理上層，不必一開始就灌水下去。');
   if (tacShipLow(B) > 4 && !sh.seal && !(B.sys && B.sys.co2 && !B.sys.co2.dead) && !tacShipSealWhy(inc, B))
     add(1, '機艙大半都在燒，人下去很難壓住：可以封艙灌泡沫悶熄，人力留在上層。');
+  tacShipRaftHint(B, add);
   if (!inc.cga) add(2, '還沒通報海巡署（118）：外海側碰不到，名冊與抽水機也在他們那裡。');
   if (sh.cg.here && sh.cg.m === 'fire' && on)
     add(0, '海巡正在對火射水，煙熱往船上人員這邊壓：先改成冷卻船殼，或把人撤下來。');
@@ -442,6 +445,10 @@ function tacShipGrade(B, sc, notes) {
       notes.push('沉船時還有 ' + sh.fell + ' 組在船上：傾斜超過 ' + SHIP_NOGO + ' 度就要全部撤到碼頭');
     }
   } else if (sh.peakW > 0.7) notes.push('船身一度傾斜 ' + tacShipList({ wt: sh.peakW }) + ' 度，差一點沉船');
+  if (sh.nb && sh.nb.burn) {
+    sc.loss = Math.max(0, sc.loss - Math.round(10 + 15 * sh.nb.burn));
+    notes.push('火燒到綁在旁邊的漁船：外海側有火時先請海巡或救生艇把它拖開');
+  }
   if (sh.cg.pushT > 8) {
     sc.safe = Math.max(0, sc.safe - Math.min(25, Math.round(sh.cg.pushT * 0.4)));
     notes.push('船上還有人時海巡對火射水 ' + tacRF(sh.cg.pushT) + '，煙熱往人員這邊壓：先協調好誰先射水');
@@ -452,6 +459,7 @@ const SHIP_OWN = { thanks: '道謝', ok: '平靜接受', forgive: '體諒', sad:
 const tacShipSum = (inc, B) => [
   ['船體', B.ship.sunk ? '沉沒' : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）'],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
+  ...(B.ship.nb ? [['隔壁漁船', B.ship.nb.burn ? '被燒到' : B.ship.nb.gone ? '拖開，沒事' : '沒事']] : []),
   ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
 ];
 

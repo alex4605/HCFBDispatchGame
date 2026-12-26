@@ -119,6 +119,20 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   tacDecPick(inc, B, 0);
   o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
   B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
+  // 隔壁漁船：外海側有火會烤到起火；巡防艇拖船時不能射水，拖開後就沒事
+  const nb0 = sh.nb, cs = B.cells.map((c) => c.h);
+  sh.nb = { h: 0.9 };
+  for (const c of B.cells) c.h = 0.8;
+  sh.cg.m = 'hold';
+  for (let i = 0; i < 100; i++) tacShipRaft(inc, B, 0.1);
+  const lit = sh.nb.burn > 0;
+  sh.nb = { h: 0 };
+  for (const c of B.cells) c.h = 0;
+  const tow = tacShipTow(inc, B, 'cg') && !tacShipCgSet(inc, B, 'cool', 'ply');
+  for (let i = 0; i < 700 && !sh.nb.gone; i++) tacShipRaft(inc, B, 0.1);
+  o.raft = lit && tow && sh.nb.gone === 1 && !sh.nb.burn && tacShipCgSet(inc, B, 'hold', 'ply');
+  sh.nb = nb0; [sh.cg.m, sh.cg.by] = m0;
+  B.cells.forEach((c, i) => (c.h = cs[i]));
   // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
   const pq = B.sq.find((x) => x.ty === 'pump' && x !== q), keep = B.cells.map((c) => [c.h, c.vic, c.rep]), f0 = q.f;
   for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0.9 : 0; }

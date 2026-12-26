@@ -41,11 +41,11 @@ function shipCands(cand) {
   return !port.length || (fish.length && rng() < 0.5) ? fish : port;
 }
 
-/** 報案內容：fish 漁船、cargo 貨輪；第三欄 1 表示報案時就說有人沒出來 @type {Record<string, any[]>} */
+/** 報案內容：fish 漁船、cargo 貨輪；第三欄 1 表示報案時就說有人沒出來，第四欄 1 表示旁邊綁著別的船 @type {Record<string, any[]>} */
 const SHIP_DLG = {
   fish: [
     ['漁港這邊一艘漁船在燒，機艙一直冒黑煙', '船上好像還有外籍漁工在睡覺，沒看到人出來', 1],
-    ['碼頭有艘漁船機艙起火，火已經燒到駕駛台了', '旁邊還綁著好幾艘船，怕會一起燒', 0],
+    ['碼頭有艘漁船機艙起火，火已經燒到駕駛台了', '旁邊還綁著別的船，怕會一起燒', 0, 1],
     ['我是船長，我的漁船機艙冒煙，滅火器噴了沒用', '漁工都上岸了，船上還有柴油', 0],
     ['漁港有漁船失火，煙好大', '有漁工說他朋友還在下面艙間，講話我聽不太懂', 1],
   ],
@@ -87,6 +87,7 @@ function shipSpawn(inc) {
     n = fish ? 5 + Math.floor(rng() * 4) : 13 + Math.floor(rng() * 7);
   pm.sc = [D[0], D[1]];
   pm.miss = D[2];
+  pm.raft = fish && (D[3] || rng() < 0.35) ? 1 : 0;
   pm.crew = { n, fr: Math.round(n * (fish ? 0.6 + rng() * 0.2 : 0.75 + rng() * 0.2)), nat: pick(SHIP_NAT) };
   inc.nm = fish ? '船舶火警（漁船）' : '船舶火警（貨輪）';
 }

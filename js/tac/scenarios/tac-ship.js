@@ -154,6 +154,7 @@ function tacShipInit(inc, B, T, put) {
     wt: 0,
     ln: 0,
     pump: {},
+    nb: (pm.raft === undefined ? fish && R() < 0.4 : pm.raft) ? { h: 0 } : null, // 綁在外海側的隔壁漁船
     cg: { m: 'hold', by: '', here: 0 },
     crew: pm.crew || { n: fish ? 6 : 15, fr: fish ? 4 : 12, nat: '印尼' },
     qs: 0,
