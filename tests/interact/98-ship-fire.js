@@ -112,6 +112,13 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   const own = (up, wt) => { for (const c of B.cells) c.h = c.f < B.bf ? 0.6 : up; sh.wt = wt; return tacShipCgOwn(B); };
   o.own = [own(0.5, 0.1), own(0.5, 0.8), own(0.5, 0.5), own(0.5, 0.3), own(0, 0.3)].join() === 'fire,hold,hold,fire,cool';
   S.sync.cga.v = sv;
+  // 親自指揮時，海巡到場跳出決策；選了就照做
+  const pl = B.played, m0 = [sh.cg.m, sh.cg.by];
+  B.played = 1; B.dec = null; B.decd = {};
+  const askd = tacShipCgDecide(inc, B) && B.dec.id === 'shipcg' && B.dec.opts.length === 3;
+  tacDecPick(inc, B, 0);
+  o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
+  B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
   // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
   const pq = B.sq.find((x) => x.ty === 'pump' && x !== q), keep = B.cells.map((c) => [c.h, c.vic, c.rep]), f0 = q.f;
   for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0.9 : 0; }

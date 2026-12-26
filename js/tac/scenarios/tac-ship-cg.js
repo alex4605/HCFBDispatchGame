@@ -91,6 +91,26 @@ function tacShipCgArrive(inc, B) {
       (inc.cgaM ? '' : '要不要從海上射水，請指示。'),
   );
   tacEvt(inc, B, 'milestone', '海巡巡防艇就位');
+  if (!inc.cgaM && tacShipCgDecide(inc, B)) c.ask = 40; // 等決策，艇長不搶先
+}
+/** 親自指揮時：海巡到場就問要不要射水，不必自己去側欄找 @param {any} inc @param {any} B */
+function tacShipCgDecide(inc, B) {
+  const on = tacShipOn(B),
+    K = ['cool', 'hold', 'fire'],
+    best = tacShipCgBest(B);
+  return tacDecide(
+    inc,
+    B,
+    'shipcg',
+    '海巡問：要不要從海上射水？',
+    (on ? '船上現在有 ' + on + ' 組消防員。' : '船上現在沒有消防員。') + '之後隨時可以在側欄改。',
+    [
+      ['冷卻船殼', '減慢鋼板把熱往上傳，水大多流回海裡'],
+      ['先不射水', '在外海側警戒、準備撈人'],
+      ['對火射水', '外海側的火退得快；煙熱會往碼頭側' + (on ? '和船上的人' : '') + '推，水都留在船上'],
+    ].map(([n, d], i) => [n, d, (/** @type {any} */ a, /** @type {any} */ b) => tacShipCgSet(a, b, K[i], 'ply')]),
+    K.indexOf(best),
+  );
 }
 /** 對火射水時的效果：外海側降溫，煙熱推到碼頭側 @param {any} inc @param {any} B @param {number} dt */
 function tacShipCgFire(inc, B, dt) {

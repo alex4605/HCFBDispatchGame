@@ -39,6 +39,8 @@ function tacShipSealTog(inc, B, quiet) {
 }
 /** 封艙中：機艙缺氧、火勢慢慢下降 @param {any} inc @param {any} B @param {number} dt */
 function tacShipSealStep(inc, B, dt) {
+  tacShipSealAsk(inc, B);
+  tacShipSealWait(inc, B);
   const s = B.ship.seal;
   if (!s) return;
   if (s.t > 0) {
@@ -46,21 +48,61 @@ function tacShipSealStep(inc, B, dt) {
     if (s.t > 0) return;
     s.on = 1;
     s.t0 = S.t;
+    s.cap = B.cells.reduce((m, x) => (x.f < B.bf ? Math.max(m, x.h) : m), 0);
     radio(inc, '現場', '封艙完成，高發泡泡沫開始灌進機艙，人員不要開艙門。');
     tacEvt(inc, B, 'milestone', '機艙封艙灌泡沫');
   }
   if (!waterOK(inc)) return;
+  s.cap = Math.max(0, s.cap - dt * SHIP_SEAL.k); // 泡沫蓋住的火不會再變大
   for (const x of B.cells) {
     if (x.f >= B.bf) continue;
     x.o2 = Math.min(x.o2, 12);
     if (x.vic > 0) x.vh -= dt * 0.008; // 沒發現有人就封艙
-    if (x.h > 0) x.h = Math.max(0, x.h - dt * SHIP_SEAL.k);
+    if (x.h > 0) x.h = Math.min(x.h, s.cap);
   }
   if (B.cells.some((x) => x.f < B.bf && x.h > 0.04)) return;
   B.ship.seal = null;
   B.ship.sealed = 1;
   radio(inc, '現場', '機艙的火悶熄了。量過含氧和溫度再開艙，下去處理殘火。');
   tacEvt(inc, B, 'milestone', '機艙悶熄');
+}
+/** 親自指揮時：機艙燒大、CO₂ 又不能用，問要封艙還是繼續下去打 @param {any} inc @param {any} B */
+function tacShipSealAsk(inc, B) {
+  const s = B.sys && B.sys.co2;
+  if (B.ship.seal || S.t - B.t0 < 45 || (s && !s.dead) || tacShipLow(B) < 3) return;
+  const inE = B.sq.filter((q) => tacIn(q) && q.f < B.bf && !q.down && q.ty !== 'robot').length;
+  tacDecide(
+    inc,
+    B,
+    'shipseal',
+    '機艙大半都在燒，怎麼打？',
+    (s ? 'CO₂ 放射故障。' : '這艘船沒有 CO₂。') +
+      (inE ? '機艙裡還有 ' + inE + ' 組。' : '') +
+      (tacShipCount(B) ? '船員都有下落了。' : '還有船員找不到，可能在下面。'),
+    [
+      [
+        '封艙灌泡沫',
+        '人先撤出機艙，關艙門悶熄，約十幾分鐘',
+        (/** @type {any} */ a, /** @type {any} */ b) => {
+          for (const q of b.sq)
+            if (tacIn(q) && q.f < b.bf && !q.down && q.ty !== 'robot') tacOrder(a, q, 'exit', -1, 0, 1);
+          b.ship.want = S.t; // 等人都出來就開始
+        },
+      ],
+      ['繼續派人下去', '可以找人，但換瓶輪替很吃人力，水也會留在船上'],
+    ],
+    tacShipCount(B) ? 0 : 1,
+  );
+}
+/** 決定封艙後等機艙的人出來；拖太久就算了 @param {any} inc @param {any} B */
+function tacShipSealWait(inc, B) {
+  const sh = B.ship;
+  if (!sh.want) return;
+  if (sh.seal || S.t - sh.want > 60) sh.want = 0;
+  else if (!tacShipSealWhy(inc, B)) {
+    sh.want = 0;
+    tacShipSealTog(inc, B, 1);
+  }
 }
 /** 自動編組：機艙大半都在燒、人又下不去，才改成封艙 @param {any} inc @param {any} B */
 function tacShipSealAI(inc, B) {
