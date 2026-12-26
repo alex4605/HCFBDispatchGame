@@ -10,13 +10,16 @@ function drawStnView() {
   const si = selStn;
   const us = stnUnits(si);
   const W = cv.clientWidth || 340,
-    H = stnViewH(us.length);
+    geo = stnGeo(si, us),
+    H = geo.H;
   const g = cvFit(cv, W, H);
   if (!g) return;
   const t = performance.now() / 1000;
   const st = stnState(si, us);
   const { C, D, Lr } = st;
-  const L = stnKindLayout(stnLayout(W, H, stnLevels(us.length)), stnKind(si));
+  const L = stnKindLayout(stnLayout(W, H, stnLevels(geo.slots), geo.top), stnKind(si));
+  L.slots = geo.slots;
+  L.court = geo.top && stnTopEmpty(si);
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
@@ -64,6 +67,7 @@ function drawStnView() {
   g.fillRect(6, L.h1Y - 4.5, L.stair.x - 6, 9);
   g.fillRect(6, L.h2Y - 4.5, L.stair.x - 6, 9);
   g.fillRect(6, L.h3Y - 4.5, L.stair.x - 6, 9);
+  if (L.top) g.fillRect(6, L.h4Y - 4.5, L.stair.x - 6, 9);
   const room = (R, title, fn, doors, dash) => {
     stnRoom(g, R.x, R.y, R.w, R.h, title, floor, dash);
     for (const dx of doors) stnDoor(g, dx - 5, R.y, 10);
@@ -95,10 +99,19 @@ function drawStnView() {
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('三樓', 8, L.h3Y - 4.5);
-  const kg = stnKindGym(kind);
-  room(L.gym, kg ? kg[0] : '健身房', kg ? kg[1] : stnRmGym, [L.door.gym], true);
-  if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
+  room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
   room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
+  // ── 四樓：大型分隊的特色空間或設施 ──
+  if (L.top) {
+    g.fillStyle = 'rgba(203,213,225,.4)';
+    g.font = '600 7.5px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'bottom';
+    g.fillText('四樓', 8, L.h4Y - 4.5);
+    const [tn, tf] = stnTopRoom(si);
+    room(L.top, tn, tf, [L.door.top], true);
+    if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
+  }
   stnDrawDorm(g, L, P);
   stnAmbBack(g, L, life, t, lead);
 
@@ -251,10 +264,29 @@ function stnDrawLane(g, W, y) {
   g.fillText('後層車庫車道', 12, y + STN_LANE / 2);
   g.fillText('▶', W - 20, y + STN_LANE / 2);
 }
+/** 空著的車位：捲門關著、地上畫格線 */
+function stnDrawFreeBays(g, L, from, n, perRow, bw, bh) {
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '600 8px ' + FONT;
+  for (let i = from; i < n; i++) {
+    const x = 8 + (i % perRow) * bw,
+      gy = L.gy + Math.floor(i / perRow) * (STN_GH + STN_LANE);
+    g.fillStyle = '#6f6f6a';
+    g.fillRect(x + 3, gy - 2, bw - 6, 5);
+    g.strokeStyle = 'rgba(148,163,184,.22)';
+    g.lineWidth = 1;
+    g.setLineDash([3, 3]);
+    g.strokeRect(x + 2, gy + 8, bw - 4, bh - 4);
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(148,163,184,.45)';
+    g.fillText('空位', x + bw / 2, gy + 6 + bh / 2);
+  }
+}
 /** 車庫：每輛配屬車一格，車頭朝鐵捲門；車多的分隊分前後兩層，各有鐵捲門。回傳各車位 */
 function stnDrawGarage(g, L, us, D, floor, t) {
   const W = L.W,
-    n = Math.max(1, us.length),
+    n = Math.max(1, us.length, L.slots || 0),
     perRow = Math.ceil(n / L.lv),
     bw = (W - 16) / perRow,
     bh = STN_GH - 16;
@@ -275,6 +307,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
     g.lineTo(W - 10, gy + STN_GH - 6);
     g.stroke();
   }
+  stnDrawFreeBays(g, L, us.length, n, perRow, bw, bh);
   const bays = us.map((u, i) => {
     const r = Math.floor(i / perRow),
       x = 8 + (i % perRow) * bw,

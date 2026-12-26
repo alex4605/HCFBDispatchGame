@@ -1,5 +1,5 @@
 // 分隊平面圖：各類型分隊自己的訓練與生活小事（只讀，不寫存檔、不用模擬亂數）
-// 10:00–11:30 的常訓依分隊車種與人員：特搜繩索垂降（三樓是繩索訓練場）、救助器材車破壞救助、化災車穿脫防護衣、
+// 10:00–11:30 的常訓依分隊車種與人員：特搜繩索垂降（四樓是繩索訓練場）、救助器材車破壞救助、化災車穿脫防護衣、
 // 雲梯車操車、救生艇保養船外機與檢查 IRB、有 EMT-P 的分隊做案例回顧，其他分隊練水帶佈線
 // 生活：鄉間分隊下午在交誼廳泡茶；晚上偶爾有休假的人在餐廳喝酒（鄉間較常見）；都市分隊較常集體打遊戲；
 //       士氣高時有人自主穿消防衣走樓梯
@@ -32,12 +32,12 @@ function stnDrillBay(bays, kind) {
 function stnDrillSeats(L, bays, kind) {
   if (kind === 'case') return stnBriefSeats(L);
   if (kind === 'rope') {
-    const R = L.gym;
+    const R = L.top;
     return [
-      [R.x + R.w * 0.3, R.y + R.h - 11, -Math.PI / 2, 'stand', 'gym'],
-      [R.x + R.w * 0.42, R.y + R.h - 11, -Math.PI / 2, 'stand', 'gym'],
-      [R.x + R.w * 0.62, R.y + R.h - 12, Math.PI, 'board', 'gym'],
-      [R.x + R.w * 0.8, R.y + 30, -Math.PI / 2, 'stand', 'gym'],
+      [R.x + R.w * 0.3, R.y + R.h - 11, -Math.PI / 2, 'stand', 'top'],
+      [R.x + R.w * 0.42, R.y + R.h - 11, -Math.PI / 2, 'stand', 'top'],
+      [R.x + R.w * 0.62, R.y + R.h - 12, Math.PI, 'board', 'top'],
+      [R.x + R.w * 0.8, R.y + 30, -Math.PI / 2, 'stand', 'top'],
     ];
   }
   const b = stnDrillBay(bays, kind);
@@ -179,7 +179,7 @@ function stnDrawDrill(g, L, bays, life, t) {
   }
 }
 
-/** 繩索訓練場：三樓垂降架、確保點，有人掛在繩上上下 */
+/** 繩索訓練場：四樓垂降架、確保點，有人掛在繩上上下 */
 function stnRmRope(g, R, c) {
   const t = c.t || 0;
   // 鋼構架與錨點
@@ -207,7 +207,7 @@ function stnRmRope(g, R, c) {
 
 /** 垂降的人：沿繩上下（只在常訓時） */
 function stnDrawRappel(g, L, t) {
-  const R = L.gym;
+  const R = L.top;
   const k = (Math.sin(t * 0.5) + 1) / 2;
   const x = R.x + R.w * 0.38,
     y = R.y + 18 + k * (R.h - 34);

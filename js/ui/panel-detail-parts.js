@@ -88,7 +88,7 @@ function dWater(inc, d) {
     const wo = waterOK(inc),
       eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)),
       tp = tankPool(inc);
-    const use = wyeLoad(inc, eff) * LPS,
+    const use = wagUse(inc, eff),
       inflow = inflowOf(inc),
       net = inflow - use;
     const crew = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code].cap);
@@ -159,7 +159,8 @@ function dWater(inc, d) {
       (ws.kind === 'shuttle'
         ? '無可用消防栓，大型車也進不去：幫浦車輪流往返補水，需 2 輛以上才能不斷水'
         : ws.kind === 'fill'
-          ? '附近沒有可用消防栓（中繼也太遠）：水庫車循環送水（卸水至移動式水槽、空車回消防栓補水，多輛輪替），幫浦車由水槽吸水'
+          ? (incNoHyd(inc) ? '國道上沒有消防栓，水帶也不能沿匝道拉上來' : '附近沒有可用消防栓（中繼也太遠）') +
+            '：水庫車循環送水（卸水至移動式水槽、空車回消防栓補水，多輛輪替），幫浦車由水槽吸水'
           : ws.kind === 'draft'
             ? '消防栓太遠，附近有' + ws.nm + '：幫浦車架設吸水管取水（約 ' + wspLpm(ws.q) + ' L/min，水源不會用完）'
             : '消防栓距 ' +

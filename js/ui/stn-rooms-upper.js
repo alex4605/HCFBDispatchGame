@@ -275,7 +275,13 @@ function stnRmStair(g, R, L) {
   g.strokeStyle = 'rgba(203,213,225,.22)';
   g.lineWidth = 1;
   for (let yy = R.y + 14; yy < R.y + R.h - 6; yy += 6) {
-    if (Math.abs(yy - L.h1Y) < 6 || Math.abs(yy - L.h2Y) < 6 || Math.abs(yy - L.h3Y) < 6) continue; // 樓層平台
+    if (
+      Math.abs(yy - L.h1Y) < 6 ||
+      Math.abs(yy - L.h2Y) < 6 ||
+      Math.abs(yy - L.h3Y) < 6 ||
+      (L.top && Math.abs(yy - L.h4Y) < 6)
+    )
+      continue; // 樓層平台
     g.beginPath();
     g.moveTo(R.x + (yy < L.h1Y ? 15 : 6), yy);
     g.lineTo(R.x + R.w - 6, yy);
@@ -288,6 +294,7 @@ function stnRmStair(g, R, L) {
   g.fillText('1F', R.x + R.w / 2, L.h1Y);
   g.fillText('2F', R.x + R.w / 2, L.h2Y);
   g.fillText('3F', R.x + R.w / 2, L.h3Y);
+  if (L.top) g.fillText('4F', R.x + R.w / 2, L.h4Y);
 }
 
 /** 盆栽 */

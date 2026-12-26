@@ -296,32 +296,7 @@ function hqMgmtHTML() {
     '），日常進線頻率同步依分隊數成比例提升，目前 <b>×' +
     spawnFreq().toFixed(2) +
     '</b>）。</div>';
-  if (S.nst < SPOT.length) {
-    const n2 = SPOT[S.nst].n,
-      rur = SABS[n2] || SABSN[n2];
-    const nc = econNewStationCost(S.nst);
-    h += '<div class="shopg">成立新分隊</div>';
-    h +=
-      '<button data-newst="1" class="hqnewst"' +
-      (S.money < nc.total ? ' disabled' : '') +
-      '>' +
-      '<b>成立 ' +
-      n2 +
-      '分隊</b> <span class="mono" style="color:var(--amb)">' +
-      fmtMoney(nc.total) +
-      '</span><br>' +
-      (nc.extra
-        ? '<span class="sub">廳舍 ' +
-          fmtMoney(nc.base) +
-          '＋依車輛模板加購選配 ' +
-          fmtMoney(nc.extra) +
-          '（可至「局本部車輛改裝中心」調整範本或關閉自動套用）</span><br>'
-        : '') +
-      '<span class="sub">廳舍與基本編制：標準幫浦車 1 輛、救護車 1 輛、警備車 1 輛' +
-      (rur ? '、越野警備車 1 輛（鄉間分隊）' : '') +
-      '；其餘車輛可自購或等待民間捐贈，成立後自動重編大隊轄區</span></button>';
-    h += hqNewStPreviewHTML(kpiNewStationPreview());
-  }
+  h += newStHTML();
   if (S.nst >= SPOT.length) {
     h +=
       '<div class="note" style="color:var(--grn);border-color:rgba(93,202,165,.35);background:rgba(93,202,165,.08)">全市規劃之 ' +
@@ -329,25 +304,10 @@ function hqMgmtHTML() {
       ' 個分隊皆已成立完畢！</div>';
   }
   h += hqKpiHTML();
-  h += '<div class="shopg">規劃成立分隊進度</div><div class="hqstlist">';
-  /** @type {string[]} 還沒設立的分隊：列出接下來幾個，其餘收合 */
-  const wait = [];
-  for (let i = NST0; i < SPOT.length; i++) {
-    const nm = SPOT[i].n,
-      open = i < S.nst,
-      next = i === S.nst;
-    const tag =
-      '<span class="hqst' +
-      (open ? ' on' : next ? ' next' : '') +
-      '">' +
-      nm +
-      '分隊 <i>' +
-      (open ? '已成立' : next ? '下一順位' : '待設立') +
-      '</i></span>';
-    if (open) h += tag;
-    else wait.push(tag);
-  }
-  h += moreList('hqstWait', wait, 6, '個分隊');
+  h += '<div class="shopg">已成立的新分隊</div><div class="hqstlist">';
+  for (let i = NST0; i < S.nst; i++)
+    h += '<span class="hqst on">' + SPOT[i].n + '分隊 <i>' + STN_SIZES[stnSize(i)].n + '</i></span>';
+  if (S.nst === NST0) h += '<span class="sub">還沒有新成立的分隊。</span>';
   h += '</div>';
   h += syncHTML();
   // 特殊日：預警、進行中或收尾時置頂，平時放在最下方
@@ -620,9 +580,7 @@ function hqCouncilHTML() {
     h +=
       '<div class="kpi-row"><span>承諾增設分隊</span><b>第 ' +
       C.promise.due +
-      ' 天前</b><span class="sub">下一個分隊' +
-      (SPOT[C.promise.n - 1] ? '（' + SPOT[C.promise.n - 1].n + '）' : '') +
-      '成立即兌現</span></div>';
+      ' 天前</b><span class="sub">任何一個新分隊完工成立即兌現，記得留工期</span></div>';
   return h + '</div>';
 }
 
@@ -637,7 +595,7 @@ function hqNewStPreviewHTML(P) {
     fmtMoney(P.net) +
     '</b><span class="sub">預算 +' +
     fmtMoney(P.budget) +
-    '，人事、加班與維護 -' +
+    '，人事、加班、車輛與廳舍維護 -' +
     fmtMoney(P.cost) +
     (P.payback ? '，約 ' + P.payback + ' 天回本' : '，無法回本') +
     '</span></div><div class="kpi-row"><span>近 7 天新轄區案件</span><b>' +

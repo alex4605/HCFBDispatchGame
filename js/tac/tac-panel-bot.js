@@ -35,7 +35,7 @@ function tacNoz(B, q) {
     const useFoam = tacFoamUse(B, q, cl);
     const sup = q.vol && q.lu ? B.sq.find((x) => x.u === q.lu) : null;
     const nz = useFoam
-      ? '🫧 泡沫瞄（ROE）'
+      ? '🫧 泡沫瞄'
       : q.task === 'trans' || q.task === 'cover' || q.task === 'guard' || B.out || q.code === '57'
         ? '2.5 吋瞄子'
         : '1.5 吋瞄子';

@@ -45,6 +45,7 @@ const wmHydName = (h) => (mapHydType(h[0], h[1]) === 'u' ? '地下式' : '地上
 const wmHydSrc = (inc, h) => wspOf(inc).src.find((v) => v.at && /^hyd/.test(v.kind) && wmpSameC(v.at, h));
 /** 這支栓現在為什麼不能接；可以接就回傳空字串 @param {Incident} inc @param {number[]} h */
 function wmHydWhy(inc, h) {
+  if (incNoHyd(inc)) return '這支消防栓在平面道路，水帶不能沿匝道拉上國道';
   const s = wmHydSrc(inc, h);
   if (!s || !s.chk || !wspNoUse(s)) return '';
   if (s.flt !== 'blk') return '這支消防栓' + WS_FLT_NM[s.flt] + '，不能用';

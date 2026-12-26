@@ -240,9 +240,13 @@ function certRefreshFee(id) {
   return Math.round(n * (c.cost || 0) * 0.6);
 }
 
-/** 今日開班名額（含火搶教官班、救助師資班加成） */
+/** 今日開班名額（含火搶教官班、救助師資班與禮堂複合教室加成） */
 function certCap() {
-  return CERT_CAP_BASE + Math.round(CERT_CAP_INST * certCityFrac('inst') + CERT_CAP_RINST * certCityFrac('rinst'));
+  return (
+    CERT_CAP_BASE +
+    Math.round(CERT_CAP_INST * certCityFrac('inst') + CERT_CAP_RINST * certCityFrac('rinst')) +
+    4 * stnFacN('hall')
+  );
 }
 
 /** 每日：結訓、複訓或逾期、依目標送訓、發加給 */

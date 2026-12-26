@@ -44,7 +44,7 @@ function econDailyBudget(day, rep, nst) {
   const nurse = cc.nurse | 0;
   const upkeep = extraDisp * ECON.ccDispUpkeep + nurse * ECON.ccNurseUpkeep;
   // 分隊廳舍維護與折舊：分隊越多，房子越多要修（保養廠擴建後的維護費也算在這裡）
-  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0) + depotUpkeep();
+  const bld = Math.max(0, S.nst | 0) * (ECON.bldUpkeep || 0) + depotUpkeep() + stnUpkeep();
   return {
     day: d,
     base,
@@ -342,12 +342,14 @@ function econPickDonation(rep) {
   const fixedCode = isFree ? null : item.codes[0];
   const allowCodes = item.codes.slice();
   const defCode = fixedCode || allowCodes[0];
-  const validSts = econDonationStations(defCode);
+  const allSts = econDonationStations(defCode),
+    roomSts = allSts.filter((si) => !stnFull(si)),
+    validSts = roomSts.length ? roomSts : allSts; // 有車位的分隊優先
   let fixedSt = null;
   // 廟宇與單車指定案有較高機率由捐贈方指定轄區分隊；企業大筆基金多由局本部決定
   const specStProb = isFree ? 0.15 : dKind === 'temple' ? 0.68 : dKind === 'citizen' ? 0.48 : 0.32;
   if (validSts.length && rng() < specStProb) {
-    const pref = donorObj.st ? SNAME.indexOf(donorObj.st) : -1;
+    const pref = donorObj.st ? SPOT.findIndex((s) => s.n === donorObj.st) : -1;
     if (pref >= 0 && validSts.includes(pref)) fixedSt = pref;
     else fixedSt = pick(validSts);
   }
@@ -398,6 +400,7 @@ function econFinalizeDonation(donId, code, si, cfg) {
   const sts = econDonationStations(code);
   if (don.fixedSt != null && si !== don.fixedSt) return { ok: false, err: '捐贈方已指定撥交分隊' };
   if (!sts.includes(si)) return { ok: false, err: '所選分隊無法配置此車種' };
+  if (stnFull(si)) return { ok: false, err: stnFullWhy(si) + '，請先移撥車輛' };
   const ev = vehEval(code, cfg);
   if (!ev || !ev.valid) return { ok: false, err: '車輛配置未通過載重／電力／器材櫃檢查' };
   const baseCost = CODE[code].c;

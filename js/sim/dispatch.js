@@ -268,7 +268,7 @@ function send(inc, u, mode, aboard) {
   u.turn =
     u.code === '搜'
       ? Math.round((26 + rng() * 18) * (u.vstats ? u.vstats.k9Turn || 1 : 1) * certNapTurn(u))
-      : turnoutS();
+      : turnoutS() * stnBrigTurn(u);
   if (onBoard) u.turn = 1 + rng();
   if (rtDiv) radio(inc, u.cs, '中斷例行外出，由現地直接前往。');
   u.inc = inc.id;

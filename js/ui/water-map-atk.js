@@ -40,7 +40,7 @@ function wmAtkState(inc) {
       lv: ok ? 3 : 5,
       u,
       t: ok ? '水庫車送水中' : s.kind === 'fill' ? '等水庫車送水' : '靠幫浦車輪流載水',
-      why: '附近沒有夠近的消防栓，不用拉水帶',
+      why: (incNoHyd(inc) ? '國道上沒有消防栓' : '附近沒有夠近的消防栓') + '，不用拉水帶',
     };
   }
   if (!all.length) return { lv: 0, u, why: gap };

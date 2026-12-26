@@ -1,19 +1,27 @@
 // 分隊平面圖：版面、座位、床位與出勤路線（只算座標，不畫圖）
 // 車庫在上；一樓前排值班台・交誼廳、餐廳・廚房；一樓後排辦公室、廁所・澡堂、空壓機、裝備庫房
-// 二樓幹部寢室、隊員寢室、洗衣間；三樓健身房、勤教室；右側樓梯間貫穿各層，各層有走廊接到樓梯
+// 二樓幹部寢室、隊員寢室、洗衣間；三樓健身房、勤教室；大型分隊多四樓（特色空間或玩家選的設施）
+// 右側樓梯間貫穿各層，各層有走廊接到樓梯
 // 座位格式 [x, y, 面向角度, 姿勢, 房間]
 'use strict';
 
 /** 車輛超過這個數的分隊多一層車庫，車才不會縮到看不清楚 */
 const STN_LV_MAX = 10,
   STN_GH = 112, // 一層車庫的高度
-  STN_LANE = 18; // 兩層車庫之間的車道
+  STN_LANE = 18, // 兩層車庫之間的車道
+  STN_TOP_H = 87; // 四樓：走廊 14、間隔 9、房間 64
 /** 車庫有幾層 @param {number} n 配屬車輛數 */
 const stnLevels = (n) => (n > STN_LV_MAX ? 2 : 1);
-/** 平面圖高度：多一層車庫就往下加高 @param {number} n 配屬車輛數 */
-const stnViewH = (n) => STN_H + (stnLevels(n) - 1) * (STN_GH + STN_LANE);
-/** 版面（依畫布寬高計算，各房間 {x, y, w, h} 與門的位置） @param {number} [lv] 車庫層數 */
-function stnLayout(W, H, lv) {
+/** 平面圖高度：多一層車庫、多四樓就往下加高 @param {number} n 車位數 @param {boolean} [top] 有四樓 */
+const stnViewH = (n, top) => STN_H + (stnLevels(n) - 1) * (STN_GH + STN_LANE) + (top ? STN_TOP_H : 0);
+/** 分隊平面圖的車位數（車比車位多的舊分隊照車數畫）、有沒有四樓、畫布高度 @param {number} si @param {any[]} us 配屬車輛 */
+function stnGeo(si, us) {
+  const slots = Math.max(us.length, stnSlots(si)),
+    top = stnSize(si) === 'L';
+  return { slots, top, H: stnViewH(slots, top) };
+}
+/** 版面（依畫布寬高計算，各房間 {x, y, w, h} 與門的位置） @param {number} [lv] 車庫層數 @param {boolean} [top] 有四樓 */
+function stnLayout(W, H, lv, top) {
   const gy = 20,
     gh = STN_GH + ((lv || 1) - 1) * (STN_GH + STN_LANE),
     cy0 = gy + gh + 2, // 著裝區
@@ -28,7 +36,9 @@ function stnLayout(W, H, lv) {
     hF = 78,
     h3 = y2 + hF + 14, // 三樓走廊
     y3 = h3 + 9,
-    hG = H - y3 - 3;
+    hG = H - y3 - 3 - (top ? STN_TOP_H : 0),
+    h4 = y3 + hG + 14, // 四樓走廊
+    y4 = h4 + 9;
   const sw = Math.max(40, W * 0.13),
     sx = W - 6 - sw,
     x0 = 6,
@@ -54,6 +64,9 @@ function stnLayout(W, H, lv) {
     h3Y: h3 + 4.5,
     y3,
     hG,
+    h4Y: h4 + 4.5,
+    y4,
+    top: top ? R(x0, y4, IW, H - y4 - 3) : null,
     stair: R(sx, yA, sw, H - 3 - yA),
     desk: R(x0, yA, IW * 0.56, hA),
     dine: R(x0 + IW * 0.56 + 2, yA, IW * 0.44 - 2, hA),
@@ -82,6 +95,7 @@ function stnLayout(W, H, lv) {
     store: L.store.x + L.store.w * 0.5,
     gym: L.gym.x + L.gym.w * 0.8,
     brief: L.brief.x + L.brief.w * 0.3,
+    top: x0 + IW * 0.5,
   };
   return L;
 }
@@ -156,6 +170,7 @@ function stnPathFrom(L, src, room, hookX) {
     return [[src[0], src[1]], [d, src[1]], [d, L.yB], [d, L.h1Y], [L.stairMid, L.h1Y], ...toGear];
   if (room === 'gym' || room === 'brief')
     return [[src[0], src[1]], [d, src[1]], [d, L.y3], [d, L.h3Y], [L.stairMid, L.h3Y], ...toGear];
+  if (room === 'top') return [[src[0], src[1]], [d, src[1]], [d, L.y4], [d, L.h4Y], [L.stairMid, L.h4Y], ...toGear];
   // 二樓
   return [[src[0], src[1]], [d, src[1]], [d, L.y2], [d, L.h2Y], [L.stairMid, L.h2Y], ...toGear];
 }
@@ -168,6 +183,16 @@ function stnBriefSeats(L) {
   for (let r = 0; r < 2; r++)
     for (let k = 0; k < n; k++) s.push([R.x + 13.5 + k * 12, R.y + 31 + r * 15, -Math.PI / 2, 'sit', 'brief']);
   return s;
+}
+
+/** 四樓室內球場打球的位置（沒設設施的大型分隊） */
+function stnCourtSeats(L) {
+  const R = L.top;
+  return [
+    [R.x + 34, R.y + 28, Math.PI, 'run', 'top'],
+    [R.x + 50, R.y + 44, Math.PI, 'run', 'top'],
+    [R.x + 64, R.y + 24, Math.PI, 'run', 'top'],
+  ];
 }
 
 /** 健身房位置：跑步機兩台、臥推、地墊兩個 */

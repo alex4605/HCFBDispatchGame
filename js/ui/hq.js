@@ -522,7 +522,7 @@ function hqStationSelectHTML(showEms) {
       (ST_FULL[SPOT[i].n] || SPOT[i].n + '分隊') +
       (showEms
         ? '（救護車 ' + emsN + ' 輛 · EMT-P ' + S.tp[i] + ' 人）'
-        : '（' + us.length + ' 輛 · EMT-P ' + S.tp[i] + ' 人）') +
+        : '（車位 ' + stnParkN(i) + '/' + stnSlots(i) + ' · EMT-P ' + S.tp[i] + ' 人）') +
       '</option>';
   }
   return h + '</select>';
@@ -614,7 +614,8 @@ function hqVehGridHTML(kind) {
   const st = SPOT[si],
     nm = ST_FULL[st.n] || st.n + '分隊',
     us = S.ix.bySt[si] || [],
-    cnt = (c) => us.filter((u) => u.code === c).length;
+    cnt = (c) => us.filter((u) => u.code === c).length,
+    full = stnFull(si);
   let h = '';
   const nu = hqLastBuy != null && findUnit(hqLastBuy);
   if (nu && vehSupports(nu.code))
@@ -631,6 +632,14 @@ function hqVehGridHTML(kind) {
     nm +
     '現有：' +
     (us.length ? us.map((u) => u.cs).join('、') : '無') +
+    '</div>' +
+    '<div class="sub" style="margin-bottom:4px">' +
+    STN_SIZES[stnSize(si)].n +
+    '分隊・車位 ' +
+    stnParkN(si) +
+    ' / ' +
+    stnSlots(si) +
+    (full ? '，<b class="stn-warn">車庫已滿</b>：先在名冊把車移撥到別的分隊' : '') +
     '</div>';
   for (const [gn, cs] of hqVehGroups(si, kind)) {
     h += '<div class="shopg">' + gn + '</div><div class="buy hqbuy">';
@@ -643,7 +652,7 @@ function hqVehGridHTML(kind) {
         '<button data-buy="' +
         c +
         '"' +
-        (S.money < totP ? ' disabled title="經費不足"' : '') +
+        (full ? ' disabled title="車庫已滿"' : S.money < totP ? ' disabled title="經費不足"' : '') +
         '>' +
         '<span class="mono">' +
         unitCsNext(si, c) +

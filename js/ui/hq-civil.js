@@ -496,7 +496,7 @@ function civTrainHTML(secKey) {
     const maxLv = d.spec ? CIV_SPEC_MAX[d.spec] || 2 : 2;
     const maxSpec = !!(d.spec && (m.specs[d.spec] || 0) >= maxLv);
     const lowProf = !!(d.minProf && m.prof < d.minProf);
-    const cost = d.k === 'mask_pkg' ? m.maskCost : d.cost;
+    const cost = civTrainCost(d, secKey);
     const noCash = S.money < cost;
     const dis = doneOnce || maxSpec || lowProf || cd > 0 || noCash;
     const specLv = d.spec ? m.specs[d.spec] || 0 : 0;

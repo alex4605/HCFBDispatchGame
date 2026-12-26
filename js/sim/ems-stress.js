@@ -65,7 +65,7 @@ function emsXDaily() {
     }
   }
   const pfa = certOpened('pfa') ? certCityFrac('pfa') : 0;
-  emsStress(-(1 + EMSX_PSY[X.psy].dec + 4 * pfa));
+  emsStress(-(1 + EMSX_PSY[X.psy].dec + 4 * pfa + stnFacN('psy')));
   X.offDay = Math.round(X.offload);
   X.offload = 0;
 }

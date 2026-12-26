@@ -9,8 +9,10 @@ const wmHug = (w) => Math.min(1, (w + 0.02) / 0.32);
  */
 function wmBend(x, y) {
   const cx = Math.round(x),
-    cy = Math.round(y),
-    tn = cx >= 0 && cy >= 0 && cx < N && cy < N && surf(K(cx, cy)) ? turnAt(cx, cy) : null;
+    cy = Math.round(y);
+  // 國道上的車在停車時就已經跟著曲線挪好了
+  if (cls(cx, cy) === 4) return { x, y, a: null };
+  const tn = cx >= 0 && cy >= 0 && cx < N && cy < N && surf(K(cx, cy)) ? turnAt(cx, cy) : null;
   if (!tn) {
     const ds = cx >= 0 && cy >= 0 && cx < N && cy < N && surf(K(cx, cy)) ? roadLinks(cx, cy) : [];
     if (!ds.length) return { x, y, a: null };

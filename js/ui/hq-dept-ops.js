@@ -465,6 +465,8 @@ function drawDeptMgmt(g, W, H, t) {
   g.fill();
   g.stroke();
   const gridN = typeof N === 'number' && N > 0 ? N : 80;
+  const pickSi = newStSel(),
+    wipN = new Set(stnWips().map((o) => o.n));
   for (let i = 0; i < SPOT.length; i++) {
     const sp = SPOT[i];
     if (!sp || !sp.p) continue;
@@ -476,7 +478,7 @@ function drawDeptMgmt(g, W, H, t) {
       g.arc(px, py, 3, 0, TAU);
       g.fill();
       if (wrap && i % 3 === 0) hqTxt(g, '✓', px + 4, py - 3, '#6ee7b7', 6);
-    } else if (i === S.nst) {
+    } else if (i === pickSi || wipN.has(sp.n)) {
       const p = 0.55 + 0.45 * Math.sin(t * 5);
       g.fillStyle = `rgba(250,204,21,${p.toFixed(2)})`;
       g.beginPath();

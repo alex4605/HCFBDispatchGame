@@ -527,7 +527,7 @@ function tacInitRadio(inc, B, T) {
         ? (B.hyd
             ? '；' + tacHydN(B) + '在' + TAC_SDN[B.hyd.side] + '側約 ' + B.hyd.d + ' m'
             : wspSrc(inc).kind === 'fill'
-              ? '；附近無消防栓，水庫車循環送水'
+              ? (incNoHyd(inc) ? '；國道上沒有消防栓' : '；附近無消防栓') + '，水庫車循環送水'
               : '；附近無消防栓') + (B.sp && !tacNoFire(B) ? '；送水口在' + TAC_SDN[B.sp.side] + '側' : '')
         : '') +
       '。',

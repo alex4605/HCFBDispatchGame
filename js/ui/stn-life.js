@@ -177,6 +177,8 @@ function stnLifeSeats(L, life, n, bays, cooking) {
   if (life.mode === 'gym') {
     const gs = stnGymSeats(L).slice(0, Math.min(3, Math.ceil(n / 3)));
     life.run = gs.filter((s) => s[3] === 'run').length;
+    // 四樓是空的室內球場：人夠就上去打球
+    if (L.court && n > 5) gs.push(...stnCourtSeats(L).slice(0, n - 4));
     return { seats: pick(gs), toBed: 0 };
   }
   return { seats: pick([]), toBed: 0 };

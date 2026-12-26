@@ -356,11 +356,15 @@ const flt72 = (() => {
     o.costUp = c1.extra > 0 && c1.total === c0.total + c1.extra;
     S.money = c1.total + 100;
     const si = S.nst;
+    // 發包當下扣款，工期滿才成立
+    newStPick(SPOT[si].n, true);
     handleHqClick({ newst: '1' });
+    o.work = S.nst === si && S.money === 100 && stnWips().length === 1;
+    S.day = stnWips()[0].due; stnBuildDaily();
     const nu = S.units.find((u) => u.si === si && u.code === '11');
     o.paid = S.nst === si + 1 && S.money === 100;
     o.tplCar = !!nu && vehSameCfg(nu.cfg, vehNormalizeCfg('11', tpl));
-    o.ok = o.cheaper && o.faster && o.donUp && o.costUp && o.paid && o.tplCar;
+    o.ok = o.work && o.cheaper && o.faster && o.donUp && o.costUp && o.paid && o.tplCar;
     return o;
   })()`);
 })();
@@ -435,12 +439,12 @@ const stn75 = (() => {
     S.units[0].inc = null;
     const idx = (n) => SPOT.findIndex((s) => s.n === n);
     o.kinds = ['機場', '港務一', '特一', '成德', '苓和'].map((n) => stnKind(idx(n)));
-    o.gym = o.kinds.map((k) => (stnKindGym(k) || ['健身房'])[0]);
-    // 特搜三樓：訓練場、器材倉儲、勤教室並存且不重疊
-    const L = stnKindLayout(stnLayout(340, STN_H), 'usar');
+    o.gym = o.kinds.map((k) => (stnKindTop(k) || [''])[0]);
+    // 特搜四樓：訓練場與器材倉儲並排且不重疊；三樓照常是健身房與勤教室
+    const L = stnKindLayout(stnLayout(340, stnViewH(8, true), 1, true), 'usar');
     o.usar =
-      L.gym.x + L.gym.w < L.cache.x && L.cache.x + L.cache.w <= L.brief.x && L.brief.w > 80 &&
-      L.door.gym < L.gym.x + L.gym.w && L.door.cache > L.cache.x &&
+      L.top.x + L.top.w < L.cache.x && L.cache.x + L.cache.w <= L.stair.x && L.top.y > L.gym.y + L.gym.h && L.brief.w > 80 &&
+      L.door.top < L.top.x + L.top.w && L.door.cache > L.cache.x &&
       !stnKindLayout(stnLayout(340, STN_H), '').cache;
     const pc = stnCrew(idx('港務一'));
     o.port = [pc.staff, pc.on];

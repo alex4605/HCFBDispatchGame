@@ -90,13 +90,18 @@ function lampCue() {
     String(10000 + Math.floor(rng() * 89999))
   );
 }
+/** 案件就在國道、快速道路或匝道上（國道旁的住家不算） @param {any} inc */
+function incOnHw(inc) {
+  const d = KIND[inc.k];
+  return inc.z === 'hiway' && (!!d.road || KIND_SET.hiwayFire.has(inc.k) || (!d.fire && KIND_SET.outdoor.has(inc.k)));
+}
 /** 決定報案人怎麼報位置：addr 完整地址、addrKind 報法、addrCue 報案人說出口的那一段 @param {number[]} c 災點 @param {number[]} a 門口的路 */
 function incAddress(inc, d, c, a) {
   const { k, z } = inc,
     hidL = LMK_NEXT && LMK_NEXT.hid,
     baseAddr = siteAddr(k, c, z, hidL);
   // 只有發生在路上或戶外的案件才用國道里程；國道旁住家裡的案件（家暴、急產等）照一般地址
-  const onHw = z === 'hiway' && (!!d.road || KIND_SET.hiwayFire.has(k) || (!d.fire && KIND_SET.outdoor.has(k)));
+  const onHw = incOnHw(inc);
   inc.addrHint = addrHintOf(onHw, z);
   const nearL = nearLmkOf(c);
   /** 說出口的線索加上正式地址 @param {string} kind @param {string} cue */

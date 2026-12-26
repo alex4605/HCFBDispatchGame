@@ -29,6 +29,7 @@ function stepCore(dt) {
     S.day++;
     // 到場時間 KPI 先結算（影響評鑑與議會關係，進而影響當天撥入的預算）
     kpiDaily();
+    stnBuildDaily(); // 在議會之前：當天完工的分隊算兌現承諾
     councilDaily();
     rbDaily();
     termDaily();

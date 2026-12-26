@@ -132,6 +132,8 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   return inc;
 }
 
+/** 在國道上、拉不到平面道路的消防栓 @param {any} inc */
+const incNoHyd = (inc) => incOnHw(inc) && inc.k !== 'tunnel' && inc.k !== 'gasstn';
 /** 水源選擇與供水編組 */
 function incWater(inc, bigOK) {
   const need = inc.need;
@@ -143,8 +145,12 @@ function incWater(inc, bigOK) {
   // 水源選擇：消防栓夠近直接佔水 → 附近有河道、湖泊、魚塭就吸水（幫浦車吸水管或移動式抽水機）→
   // 長距離中繼（最多 2 輛中繼車，不能從深山一路拉到市區）→ 再遠才用水庫車循環送水（大車進不去時幫浦車往返運水）
   // 中繼台數依水力公式：雙線 65 mm 供水，每台幫浦車可克服 9 kgf/cm² 的摩擦損失（約 250 m）
-  const relayN = hy.h ? wspRelayNeed(wspM(hy.d)) : 99,
-    wt = nearWater(inc.x, inc.y, 3);
+  // 國道上沒有消防栓，水帶也不能沿匝道從平面道路拉上來：一律水庫車循環送水。隧道有自己的消防栓，加油站在平面
+  const noHyd = incNoHyd(inc),
+    relayN = hy.h && !noHyd ? wspRelayNeed(wspM(hy.d)) : 99,
+    wt = noHyd ? null : nearWater(inc.x, inc.y, 3);
+  // 水庫車要下交流道補水，往返照實際路程算
+  if (noHyd && hy.h) inc.tdist = hy.d;
   if (relayN > 0 && wt && (relayN > WATER_RELAY_MAX || wt.d <= 2)) {
     inc.draft = 1;
     inc.drN = wt.nm;

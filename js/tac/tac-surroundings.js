@@ -462,5 +462,11 @@ function tacWetStep(inc, B) {
   inc.need = nd;
   inc.wet = 1;
   if (!B.hyd) tacHydPlace(inc, B);
-  radio(inc, '指揮官', '現場起火！幫浦車先用水箱的水壓制，同時找水源接水。');
+  radio(
+    inc,
+    '指揮官',
+    incNoHyd(inc)
+      ? '現場起火！幫浦車先用水箱的水壓制；國道上沒有消防栓，請加派水庫車。'
+      : '現場起火！幫浦車先用水箱的水壓制，同時找水源接水。',
+  );
 }

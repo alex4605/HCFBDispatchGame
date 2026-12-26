@@ -15,6 +15,8 @@ const GAR = {
   hover: null, // {x,y} 網格預覽座標
   prevLv0: false, // 預覽區是否切換檢視 Lv.0（訓練中心舊塗裝）對照
   notice: '', // 操作回饋訊息
+  leaveArm: '', // 有未套用變更時，第一次按要去的地方
+  downArm: 0, // 批次套用會換掉較好的配備，等第二次確認
 };
 
 function garageCatOf(code) {
@@ -77,7 +79,7 @@ function garageLoadDraft() {
       if (!u.cfg) vehInitUnit(u, false, !!u.cafs);
       GAR.cls = u.code;
       GAR.cat = garageCatOf(u.code);
-      GAR.draft = vehCloneCfg(u.cfg);
+      GAR.draft = vehCloneCfg(garageBase(u));
       return;
     }
   }
@@ -87,6 +89,8 @@ function garageLoadDraft() {
 
 function garageOpen(opt) {
   const o = opt || {};
+  GAR.leaveArm = '';
+  GAR.downArm = 0;
   GAR.notice = '';
   GAR.prevLv0 = false;
   GAR.closeArm = false;
@@ -142,7 +146,7 @@ function garageDirty() {
   if (!garageOn || !GAR.draft || GAR.mode === 'donate') return false;
   if (GAR.mode === 'tpl') return !vehSameCfg(vehGetTemplate(GAR.cls), GAR.draft);
   const u = garageCurUnit();
-  return !!(u && u.st === 'idle' && u.cfg && !vehSameCfg(u.cfg, GAR.draft));
+  return !!(u && u.st === 'idle' && u.cfg && !vehSameCfg(garageBase(u), GAR.draft));
 }
 // 關閉前若有未套用變更，第一次只提示，再按一次才放棄
 function garageTryClose() {

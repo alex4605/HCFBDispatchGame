@@ -314,6 +314,10 @@ const HQ_CLICK = {
       vehSupports(c) && VEH_STORE.autoApply[c] ? vehDiffCost(c, vehFactoryCfg(c, false), vehGetTemplate(c)) : 0;
     const totP = CODE[c].c + tplExtra;
     if (shopOK(shopSt) && shopList(shopSt).some((g) => g[1].includes(c)) && S.money >= totP) {
+      if (stnFull(shopSt)) {
+        msg = stnFullWhy(shopSt) + '，先移撥車輛或換一個分隊';
+        return;
+      }
       S.money -= totP;
       acctLog('veh', -totP);
       const u = addU(shopSt, c, true);
@@ -329,32 +333,47 @@ const HQ_CLICK = {
     }
   },
   newst() {
-    const nc = S.nst < SPOT.length ? econNewStationCost(S.nst) : null;
-    if (nc && S.money >= nc.total) {
-      S.money -= nc.total;
-      acctLog('station', -nc.total);
-      const i = S.nst++;
-      // 基本配車依車輛模板（開啟自動套用者）交車；鄉間分隊另配越野警備車，其餘車輛由局庫增購或待民間捐贈充實
-      for (const c of econNewStationCodes(i)) addU(i, c, true);
-      hrOnNewStation(i);
-      // 輿情用：新分隊開幕打卡文
-      S.opNew = { k: 'stn', day: S.day, t: S.t, cs: '', n: '', st: SPOT[i].n };
-      const nb = mcvBrigades();
-      msg =
-        '已成立 ' +
-        SPOT[i].n +
-        '分隊（-' +
-        fmtMoney(nc.total) +
-        (nc.extra ? '，含模板選配 ' + fmtMoney(nc.extra) : '') +
-        '，配屬 1 幫浦 1 救護 1 警備' +
-        (SABS[SPOT[i].n] || SABSN[SPOT[i].n] ? ' 1 越野警備' : '') +
-        '）' +
-        (nb && nb.length
-          ? '，並新成立 ' + nb.join('、') + '！'
-          : '，每日公務預算基本額度 +' + fmtMoney(ECON.stBonus) + '。');
+    newStGo();
+  },
+  nspick(v) {
+    newStPick(String(v));
+  },
+  nsall() {
+    fit();
+    if (isMob()) setMobTab('map');
+  },
+  nsmap(v) {
+    const s = SPOT.find((x) => x.n === v);
+    if (!s) return;
+    // 施工中的只看位置，不動正在挑的地點
+    if (stnWips().some((o) => o.n === v)) flyTo({ x: s.p[0], y: s.p[1] });
+    else newStPick(String(v));
+    if (isMob()) setMobTab('map');
+  },
+  nssize(v) {
+    if (STN_SIZES[v]) NEWST.z = v;
+  },
+  nsfac(v) {
+    NEWST.fac = STN_FAC[v] ? String(v) : '';
+  },
+  stnfac(v) {
+    if (selStn === null) return;
+    const si = selStn,
+      k0 = stnFac(si);
+    // 拆掉現有設施不能復原：同一個選項再按一次才動工
+    if (k0 && stnFacArm !== si + ':' + v) {
+      stnFacArm = si + ':' + v;
+      msg = '改建會拆掉現有的' + STN_FAC[k0].n + '，不退費。確定要改成' + STN_FAC[v].n + '，再按一次';
+      return;
     }
+    stnFacArm = '';
+    const bad = stnFacBuild(si, String(v));
+    msg = bad || stnName(si) + '四樓開始施工：' + STN_FAC[v].n + '，第 ' + (S.day + STN_FAC[v].days) + ' 天完工';
+    if (!bad) UI_FOLD.stnFac = false;
   },
 };
 
+/** 四樓改建等著再按一次的「分隊:設施」 */
+let stnFacArm = '';
 /** @param {any} D @returns {boolean} 是否已消費該點擊事件 */
 const handleHqClick = (D) => clickRun(HQ_CLICK, D, null, clickRedraw);

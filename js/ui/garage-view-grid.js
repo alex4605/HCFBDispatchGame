@@ -41,7 +41,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
     '×' +
     GD.h +
     ' 格' +
-    (readOnly ? ' · 出勤中唯讀' : ' · 點選器材 → 點空位移動，按 R 旋轉') +
+    (readOnly ? ' · 現在不能改' : isMob() ? ' · 點器材，再點空位' : ' · 拖曳器材換位置，按 R 旋轉') +
     '</span></div>';
   h +=
     '<div class="gtools">' +
@@ -66,7 +66,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
         '×' +
         selDim.h +
         '）</span>'
-      : '<span class="sub">點擊器材塊可移動或旋轉</span>') +
+      : '<span class="sub">選一件器材才能旋轉或拿起</span>') +
     '</div>';
   const cellPx = GD.w <= 4 ? 56 : GD.w <= 5 ? 50 : 46;
   h += '<div class="gcab-wrap"><div class="gcab" style="--gw:' + GD.w + ';--gh:' + GD.h + ';--cp:' + cellPx + 'px">';
@@ -105,6 +105,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
       '<button class="gblk' +
       (isSel ? ' sel' : '') +
       (bad ? ' bad' : '') +
+      (d.w === 1 ? ' slim' : '') +
       '" data-gslot="' +
       it.slot +
       '" style="grid-column:' +
@@ -135,13 +136,10 @@ function garageGridHTML(code, cls, ev, readOnly) {
       td.short +
       '</span>' +
       '<span class="gblkm mono">' +
-      d.w +
-      '×' +
-      d.h +
-      ' · ' +
+      (d.w === 1 ? '' : d.w + '×' + d.h + ' · ') +
       td.w +
       'kg' +
-      (td.pGen ? ' · +' + td.pGen + 'kW' : td.p ? ' · ' + td.p + 'kW' : '') +
+      (d.w === 1 ? '' : td.pGen ? ' · +' + td.pGen + 'kW' : td.p ? ' · ' + td.p + 'kW' : '') +
       '</span>' +
       '</button>';
   }
@@ -202,7 +200,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
             t.w +
             'kg · ' +
             (t.pGen ? '+' + t.pGen + 'kW' : t.p ? t.p + 'kW' : '免電') +
-            (t.cost ? ' · ' + fmtMoney(t.cost) : '');
+            (t.cost || garageBase(garageCurUnit()) ? ' · ' + garagePriceTxt(sk, tk, fmtMoney(t.cost || 0)) : '');
       h +=
         '<button class="gitb' +
         (on ? ' on' : '') +
@@ -262,7 +260,8 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
       copay = Math.max(0, totC - don.budget),
       rem = Math.max(0, don.budget - totC);
     const stLbl = ST_FULL[SPOT[GAR.donSt].n] || SPOT[GAR.donSt].n + '分隊';
-    const canAccept = ev.valid && S.money >= copay;
+    const full = stnFull(GAR.donSt),
+      canAccept = ev.valid && S.money >= copay && !full;
     return (
       h +
       '<div class="gfoot">' +
@@ -290,11 +289,13 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
       '<button data-gact="acceptdon" class="gpri"' +
       (canAccept ? '' : ' disabled') +
       '>' +
-      (S.money < copay
-        ? '局庫自籌不足（缺 ' + fmtMoney(copay - S.money) + '）'
-        : copay > 0
-          ? '確認受贈交車（補貼 -' + fmtMoney(copay) + '）'
-          : '確認受贈交車（全額受贈）') +
+      (full
+        ? '車庫已滿，先移撥車輛'
+        : S.money < copay
+          ? '局庫自籌不足（缺 ' + fmtMoney(copay - S.money) + '）'
+          : copay > 0
+            ? '確認受贈交車（補貼 -' + fmtMoney(copay) + '）'
+            : '確認受贈交車（全額受贈）') +
       '</button>' +
       '</div>'
     );
@@ -306,7 +307,10 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
     return (
       h +
       '<div class="gfoot">' +
-      (sameTpl ? '' : '<span class="gdirty">● 範本尚未儲存</span>') +
+      (sameTpl
+        ? ''
+        : garageChangeHTML(garageChanges(code, VEH_STORE.templates[code], GAR.draft)) +
+          '<button data-gact="revert">復原</button>') +
       '<span class="sub">範本估值 <b class="mono">' +
       fmtMoney(ev.value) +
       '</b> · 局屬待命 ' +
@@ -334,7 +338,9 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
         : S.money < bs.totCost
           ? '經費不足（需 ' + fmtMoney(bs.totCost) + '）'
           : '批次套用至所有待命同型車') +
-      '">批次套用至待命車（' +
+      '"' +
+      (GAR.downArm ? ' class="garm"' : '') +
+      '>批次套用（' +
       bs.diffN +
       ' 輛 · ' +
       fmtMoney(bs.totCost) +
@@ -342,24 +348,31 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
       '</div>'
     );
   }
-  const cost = u && u.cfg ? vehDiffCost(code, u.cfg, GAR.draft) : 0;
-  const sameU = u && u.cfg ? vehSameCfg(u.cfg, GAR.draft) : true;
+  const base = garageBase(u),
+    cost = base ? vehDiffCost(code, base, GAR.draft) : 0,
+    sameU = base ? vehSameCfg(base, GAR.draft) : true,
+    chg = sameU ? [] : garageChanges(code, base, GAR.draft);
   const canApply = !readOnly && ev.valid && !sameU && S.money >= cost;
   return (
     h +
     '<div class="gfoot">' +
-    (readOnly || sameU ? '' : '<span class="gdirty">● 未套用變更</span>') +
+    (readOnly || sameU ? '' : garageChangeHTML(chg) + '<button data-gact="revert">復原</button>') +
     '<span class="sub">' +
     (u
       ? readOnly
-        ? '<b style="color:var(--amb)">' + esc(u.cs) + ' 目前非待命狀態，須返隊待命後方可進廠改裝</b>'
+        ? '<b style="color:var(--amb)">' +
+          esc(u.cs) +
+          '：' +
+          esc(depotTxt(u) || (u.st === 'oos' ? '報停中' : '出勤中')) +
+          '，回隊待命後才能改裝</b>'
         : '改裝對象：<b class="mono">' +
           esc(u.cs) +
           '</b>（' +
           esc(stName(u)) +
           '） · 淨費用 <b class="mono">' +
           fmtMoney(cost) +
-          '</b>'
+          '</b>' +
+          (u.refitCfg ? ' · <b style="color:var(--amb)">已採購的改裝等待送廠</b>' : '')
       : '此分類尚無現役車輛可改裝') +
     '</span>' +
     '<span class="sp"></span>' +
@@ -374,9 +387,11 @@ function garageFootHTML(code, cls, u, ev, isTpl, readOnly) {
     '>' +
     (sameU
       ? '已為目前配置'
-      : S.money < cost
-        ? '經費不足（需 ' + fmtMoney(cost) + '）'
-        : '確認改裝此車（-' + fmtMoney(cost) + '）') +
+      : !chg.length
+        ? '照新位置擺好（免費）'
+        : S.money < cost
+          ? '經費不足（需 ' + fmtMoney(cost) + '）'
+          : '確認改裝此車（-' + fmtMoney(cost) + '）') +
     '</button>' +
     '</div>'
   );

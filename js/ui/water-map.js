@@ -51,7 +51,7 @@ function wmOpen(inc) {
     '<div class="wmbody"><div class="wmcv"><canvas id="wmCv"></canvas><div class="wmzoom"><button data-wm="zin" title="放大（滾輪）">＋</button><button data-wm="zout" title="縮小（滾輪）">－</button><button data-wm="fit" title="看全圖">⤢</button></div></div><div id="wmSide"></div></div><div id="wmNote" class="sub"></div><div id="wmTray"></div></div>';
   // 第一次打開先問要不要教學；測試模式（?pause=1）不問
   Object.assign(WMG, { on: false, html: '', ask: !wmgSeen() && RNG_QS.get('pause') !== '1' });
-  WMU.shore = wmHasShore();
+  WMU.shore = !incNoHyd(inc) && wmHasShore();
   wmBake();
   wmTray(inc);
   wmSidePanel(inc);
@@ -150,39 +150,41 @@ function wmTray(inc) {
     pre = edited && !why ? wmPrev(inc) : null,
     say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
     n65 = left(st[65]);
-  const html =
-    '<div class="wmrow">' +
-    (st.hard[0] ? wmToolHTML('hard', '硬管', left(st.hard), '拖到消防栓旁的車，加壓抽水') : '') +
-    (st.ramp[0] ? wmToolHTML('ramp', '護橋', left(st.ramp), '蓋在水帶上，車可以壓過') : '') +
-    (WMU.shore && st.port[0] ? wmToolHTML('port', '抽水幫浦', left(st.port), '放到水邊，從河湖取水') : '') +
-    '<span class="wmhose">' +
-    wmIcoSVG('hose', 30) +
-    (st.ldh[0]
-      ? '<button data-wm="65"' +
-        (WMU.hose === '65' ? ' class="on"' : '') +
-        '>一般水帶 剩 ' +
-        n65 +
-        ' 條</button><button data-wm="ldh"' +
-        (WMU.hose === 'ldh' ? ' class="on"' : '') +
-        '>大口徑 剩 ' +
-        left(st.ldh) +
-        ' 條</button>'
-      : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
-    '</span><span class="wmsp"></span>' +
-    (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
-    (dry ? '<span class="sub wmgap">抽水幫浦還沒接水帶：從它往外拉到車或攻擊車</span>' : '') +
-    (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
-    (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
-    (wspOf(inc).auto && !edited
-      ? ''
-      : (edited ? '<button data-wm="undo">取消改動</button>' : '') +
-        (mine || !edited
-          ? '<button data-wm="auto">' + (wmSure('auto') ? '確定交回自動' : '交回自動') + '</button>'
-          : '')) +
-    (edited
-      ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
-      : '') +
-    '</div>';
+  // 國道上沒有地方接水帶，工具都用不到
+  const html = incNoHyd(inc)
+    ? '<div class="wmrow"></div>'
+    : '<div class="wmrow">' +
+      (st.hard[0] ? wmToolHTML('hard', '硬管', left(st.hard), '拖到消防栓旁的車，加壓抽水') : '') +
+      (st.ramp[0] ? wmToolHTML('ramp', '護橋', left(st.ramp), '蓋在水帶上，車可以壓過') : '') +
+      (WMU.shore && st.port[0] ? wmToolHTML('port', '抽水幫浦', left(st.port), '放到水邊，從河湖取水') : '') +
+      '<span class="wmhose">' +
+      wmIcoSVG('hose', 30) +
+      (st.ldh[0]
+        ? '<button data-wm="65"' +
+          (WMU.hose === '65' ? ' class="on"' : '') +
+          '>一般水帶 剩 ' +
+          n65 +
+          ' 條</button><button data-wm="ldh"' +
+          (WMU.hose === 'ldh' ? ' class="on"' : '') +
+          '>大口徑 剩 ' +
+          left(st.ldh) +
+          ' 條</button>'
+        : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
+      '</span><span class="wmsp"></span>' +
+      (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
+      (dry ? '<span class="sub wmgap">抽水幫浦還沒接水帶：從它往外拉到車或攻擊車</span>' : '') +
+      (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
+      (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
+      (wspOf(inc).auto && !edited
+        ? ''
+        : (edited ? '<button data-wm="undo">取消改動</button>' : '') +
+          (mine || !edited
+            ? '<button data-wm="auto">' + (wmSure('auto') ? '確定交回自動' : '交回自動') + '</button>'
+            : '')) +
+      (edited
+        ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
+        : '') +
+      '</div>';
   // 手指還按在按鈕上就先不重寫，不然這一下會按空
   if (html !== WMU.html && !WMU.press) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);
@@ -202,7 +204,9 @@ function wmTray(inc) {
         : W.lines.length
           ? '水帶已經接好。要改：從消防栓或車旁的藍點往外拉水帶，車和護橋都可以直接抓著移動，點一下水帶收起。'
           : wmAtkState(inc).t
-            ? '這裡靠車輛載水，不用自己接。想接遠處的消防栓，也可以從它拉水帶過來。'
+            ? incNoHyd(inc)
+              ? '國道上沒有消防栓，平面道路的水帶也不能沿匝道拉上來。水庫車會自己下交流道補水再回來。'
+              : '這裡靠車輛載水，不用自己接。想接遠處的消防栓，也可以從它拉水帶過來。'
             : '從消防栓拉水帶到車，再從車旁的藍點拉到攻擊車。');
 }
 /** 這個按鈕剛按過一次，正在等確定 @param {string} k */

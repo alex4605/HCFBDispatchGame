@@ -312,6 +312,10 @@ function civCdLeft(secKey, actKey) {
   return Math.max(0, until - S.day);
 }
 
+/** 訓練費用：面罩配發看贊助折抵，其餘在有義消訓練場的板塊打八折 @param {any} def @param {string} sec */
+const civTrainCost = (def, sec) =>
+  def.k === 'mask_pkg' ? civMetrics(sec).maskCost : Math.round(def.cost * (stnVolAt(sec) ? 0.8 : 1));
+
 /** 執行訓練課程 */
 function civRunTrain(secKey, trainKey) {
   const c = civEnsure();
@@ -329,12 +333,12 @@ function civRunTrain(secKey, trainKey) {
   const cd = civCdLeft(M.k, def.k);
   if (cd > 0) return '訓練排程冷卻中（尚餘 ' + cd + ' 天）';
 
-  const cost = def.k === 'mask_pkg' ? m.maskCost : def.cost;
+  const cost = civTrainCost(def, M.k);
   if (S.money < cost) return '經費不足（需 ' + fmtMoney(cost) + '）';
 
   S.money -= cost;
   acctLog('civil', -cost);
-  if (def.cd > 0) c.cds[M.k + ':' + def.k] = S.day + def.cd;
+  if (def.cd > 0) c.cds[M.k + ':' + def.k] = S.day + Math.max(1, def.cd - (stnVolAt(M.k) ? 1 : 0));
 
   const youthFactor = s.youth < 30 ? 0.65 : s.youth < 38 ? 0.82 : 1.0;
   const relMul = M.relCostMul;

@@ -128,7 +128,7 @@ function civChiefAdvise(modeOverride) {
     if (def.once && m.maskEquipped) return;
     if (def.minProf && m.prof < def.minProf) return;
     if (def.spec && (m.specs[def.spec] || 0) >= (CIV_SPEC_MAX[def.spec] || 2)) return;
-    const cost = def.k === 'mask_pkg' && m.maskDiscount ? Math.round(def.cost * 0.65) : def.cost;
+    const cost = civTrainCost(def, sec);
     cand.push({
       kind: 'train',
       sec,

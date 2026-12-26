@@ -161,6 +161,15 @@ interface Station {
   [key: string]: any;
 }
 
+/** 施工中的新分隊：隊名、規模、四樓設施、開工日與完工日 */
+interface StationWork {
+  n: string;
+  z: 'S' | 'M' | 'L';
+  fac: string;
+  d0: number;
+  due: number;
+}
+
 /** 指揮中心人力編制（S.cc） */
 interface CommandCenterStaff {
   /** 派遣系統老舊（臨危受命開局），派出一件的佔席時間加倍 */
@@ -597,6 +606,12 @@ interface GameState {
   tp: number[];
   donations: any[];
   donDone: any[];
+  /** 完工後的成立順序（隊名）：讀檔時照著排 SPOT */
+  stnOrd?: string[];
+  /** 分隊規模與四樓設施（索引同 SPOT） */
+  stnX?: Record<string, { z: 'S' | 'M' | 'L'; fac: string; w?: { k: string; due: number } }>;
+  /** 施工中的新分隊 */
+  stnWip?: StationWork[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
   /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／10 個車位） */

@@ -322,6 +322,8 @@ const kpiCheck27 = (() => {
     for (let i = 0; i < 3; i++) S.kpi.rec.unshift({ d: 5, x: N[0], y: N[1], a: 35, l: 1, c: 1, h: 0 });
     const P = kpiNewStationPreview();
     const prevOk = P && P.n === SPOT[S.nst].n && P.cases >= 3 && P.late >= 3 && P.budget > 0 && P.cost > 0 && (P.net <= 0 || P.payback > 0);
+    // 效益預覽在選好地點之後才出現
+    newStPick(SPOT[S.nst].n, true);
     const html = hqMgmtHTML();
     const htmlOk = html.includes('到場時間 KPI') && html.includes('預估每日淨收支') && html.includes('近 7 天新轄區案件');
     const ok = crossOk && badOk && goodOk && skipOk && prevOk && htmlOk;

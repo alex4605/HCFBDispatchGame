@@ -226,6 +226,7 @@ function saveApply(snap) {
   const bad = saveCheck(snap);
   if (bad) return bad;
   reset(snap.seed);
+  stnReorder(snap.s.stnOrd);
   S.units = [];
   let maxId = 0;
   for (const su of snap.units) {
@@ -253,6 +254,7 @@ function saveApply(snap) {
   S.t = DAY_LEN * (S.day - 1);
   S.over = S.rep <= 0 || !!(S.term && S.term.out);
   uid = Math.max(uid, snap.uid || 0, maxId + 1);
+  stnSizeMigrate();
   S.ix = null;
   reindex();
   sdayAfterLoad();
