@@ -35,7 +35,7 @@ body.tt-live #tcv{border:0;border-radius:0}
 .tt-v-ach .tt-in{width:min(1040px,100%);background:none}
 .tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:9px}.tt-g .tt-m{justify-content:flex-start}
 .tt-v-trait .tt-in{width:min(1240px,100%);background:none;gap:clamp(16px,3vh,32px)}
-.tt-v-quick .tt-in{width:min(860px,100%);background:none;gap:clamp(16px,3vh,32px)}.tt-v-quick .tt-g{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+.tt-v-quick .tt-in{width:min(1240px,100%);background:none;gap:clamp(16px,3vh,32px)}.tt-v-quick .tt-g{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
 .tt-v-save .tt-in,.tt-v-snd .tt-in{width:min(600px,100%);gap:clamp(16px,3vh,32px)}
 .tt-c :is(.save-slot,.sfxr,.sfxvol,.sub.save-note){background:rgba(17,21,27,.96)}
 .tt-c .save-slot{padding:10px 14px;margin:0}.tt-c .save-slot.empty{background:rgba(17,21,27,.7)}
