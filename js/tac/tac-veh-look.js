@@ -55,6 +55,11 @@ function tacLookPlate(g, k, W) {
   for (let i = 0; i < n; i++)
     for (const y of [ry0, ry0 + rh - h]) R(x0 + w * i + W * 0.03, y, w - W * 0.06, h, lv === 0 ? '#85857d' : '#94a3b8');
 }
+/** 車頂邊上的一排工具箱；y 為上緣、h 為深度 @param {any} k @param {number} xa @param {number} xb @param {number} n */
+function tacLookBoxes(k, xa, xb, y, h, n) {
+  const w = (xb - xa) / n;
+  for (let i = 0; i < n; i++) k.box(xa + w * i, y, w * 0.86, h);
+}
 /** 駕駛室車頂有空位放標記的車身樣式（雲梯會蓋住、指揮車太短、救護車依規定不加） */
 const TAC_LOOK_CAB = new Set(['pump', 'tank', 'rescue', 'fan', 'hazmat', 'arff']);
 /** 駕駛室車頂的標記 @param {any} g @param {any} k @param {any} u @param {number} W */

@@ -2,11 +2,14 @@
 'use strict';
 /** 雲梯車與屈折雲梯車（21、31） @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckAerial(k, g, u, T, L, W) {
-  const { R, bl, cabL, cfg, hl, hw, lv, st, x0, reflect, silver } = k;
+  const { R, bl, cabL, cfg, hl, hw, lv, look, st, x0, reflect, silver } = k;
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.09);
   silver();
   const tx = x0 + bl * 0.18;
+  // 梯床兩側的工具箱：沒有、單側、兩側
+  for (const y of [[], [-0.38], [-0.38, 0.25]][look.kit])
+    tacLookBoxes(k, tx + W * 0.42, x0 + bl - W * 0.1, W * y, W * 0.13, 3 + look.door);
   g.fillStyle = lv >= 3 ? '#334155' : '#4b5058';
   g.beginPath();
   g.arc(tx, 0, W * 0.33, 0, TAU);

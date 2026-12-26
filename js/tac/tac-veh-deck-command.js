@@ -2,7 +2,7 @@
 'use strict';
 /** 指揮車（41、指） @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckCommand(k, g, u, T, L, W) {
-  const { R, bl, c, hw, lv, satcom, x0, reflect, rollups, silver } = k;
+  const { R, bl, c, hw, look, lv, satcom, x0, reflect, rollups, silver } = k;
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.1);
   R(x0 + bl * 0.08, -hw * 0.62, bl * 0.78, W * 0.62, lv >= 3 ? 'rgba(15,23,42,.36)' : 'rgba(0,0,0,.2)');
@@ -11,6 +11,9 @@ function tacDeckCommand(k, g, u, T, L, W) {
     silver();
     R(x0 + bl * 0.08, -hw * 0.58, bl * 0.78, W * 0.58, lv >= 3 ? 'rgba(30,41,59,.45)' : 'rgba(15,23,42,.28)');
   }
+  // 車頂行李架，或車尾一個工具箱
+  if (look.kit === 1) for (const y of [-0.345, 0.315]) R(x0 + bl * 0.1, W * y, bl * 0.74, W * 0.03, '#94a3b8');
+  else if (look.kit === 2) tacLookBoxes(k, x0 + bl * 0.05, x0 + bl * 0.16, -W * 0.2, W * 0.4, 1);
   g.strokeStyle = '#d4d8dc';
   g.lineWidth = 1;
   g.beginPath();

@@ -4,6 +4,7 @@
 // 以及中觀幹道路口號誌週期、V2X 緊急優先綠波（EVP）、鳴笛闖紅燈減速確認／車陣卡線與停電全暗路口風險。
 
 import { POL_ST } from '../data/support-states';
+import { JAM_TEMPLATES, stampFacilityRadial } from './traffic-grid';
 import { trafficPhase } from './traffic-phase';
 import { sdayTrafficProfile } from './traffic-sday';
 import { buildFlashSignals, SIGNAL_CYCLE } from './traffic-signal';
@@ -30,18 +31,6 @@ export const DIRS: ReadonlyArray<readonly [number, number]> = [
   [-1, 0],
   [0, 1],
   [0, -1],
-];
-
-const JAM_TEMPLATES: ReadonlyArray<{
-  kind: 'rush' | 'work' | 'signal' | 'freight';
-  label: string;
-  sev: number;
-  hops: number;
-}> = [
-  { kind: 'rush', label: '尖峰回堵', sev: 0.64, hops: 7 },
-  { kind: 'work', label: '施工縮減', sev: 0.72, hops: 5 },
-  { kind: 'signal', label: '號誌壅塞', sev: 0.6, hops: 6 },
-  { kind: 'freight', label: '貨運車流', sev: 0.58, hops: 6 },
 ];
 
 export let world: TrafficWorldAdapter | null = null;
@@ -107,33 +96,6 @@ export function inCityCoord(x: number, y: number): boolean {
   const ox = world.getOX();
   const oy = world.getOY();
   return x >= ox && x < ox + world.CITY && y >= oy && y < oy + world.CITY;
-}
-
-function stampFacilityRadial(
-  grid: Float32Array,
-  N: number,
-  cx: number,
-  cy: number,
-  radius: number,
-  peak: number,
-  RD: Uint8Array,
-  HWL: Uint8Array,
-): void {
-  const r = Math.ceil(radius);
-  const x0 = Math.max(0, cx - r);
-  const x1 = Math.min(N - 1, cx + r);
-  const y0 = Math.max(0, cy - r);
-  const y1 = Math.min(N - 1, cy + r);
-  for (let x = x0; x <= x1; x++) {
-    for (let y = y0; y <= y1; y++) {
-      const k = x * N + y;
-      if (!RD[k] && !HWL[k]) continue;
-      const d = Math.hypot(x - cx, y - cy);
-      if (d > radius) continue;
-      const val = peak * (1 - d / (radius + 0.6));
-      if (val > grid[k]) grid[k] = val;
-    }
-  }
 }
 
 export function trafficReset(): void {

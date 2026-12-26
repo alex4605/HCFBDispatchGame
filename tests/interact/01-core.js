@@ -1,7 +1,6 @@
 // 互動回歸測試 1～6：啟動載入、戰略路況與號誌、派遣、歷史性案件核心互動、介面與行動版、確定性、LOD
 'use strict';
 
-const crypto = require('node:crypto');
 const { check, createAppSandbox } = require('./harness');
 
 // ============================================================

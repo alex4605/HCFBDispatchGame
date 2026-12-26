@@ -63,7 +63,7 @@ function tacDeckRescue(k, g, u, T, L, W) {
 }
 /** 排煙車（75） @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckFan(k, g, u, T, L, W) {
-  const { bl, cfg, hw, x0, reflect, rollups, silver } = k;
+  const { bl, cfg, hw, look, x0, reflect, rollups, silver } = k;
   rollups(3);
   reflect(-hw + W * 0.04);
   reflect(hw - W * 0.1);
@@ -120,7 +120,10 @@ function tacDeckFan(k, g, u, T, L, W) {
       g.stroke();
     }
   } else {
-    // 標準車載排煙機：單圓風扇
+    // 標準車載排煙機：單圓風扇；前方空位放工具箱或摺疊風管
+    if (look.kit === 1) tacLookBoxes(k, x0 + bl * 0.55, x0 + bl * 0.79, -W * 0.32, W * 0.26, 1);
+    else if (look.kit === 2)
+      for (const y of [-0.32, 0.06]) tacLookBoxes(k, x0 + bl * 0.55, x0 + bl * 0.79, W * y, W * 0.24, 2);
     const fx = x0 + bl * 0.35,
       fr = W * 0.36;
     g.fillStyle = '#2a2d33';
@@ -143,12 +146,16 @@ function tacDeckFan(k, g, u, T, L, W) {
 }
 /** 化災車（51） @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckHazmat(k, g, u, T, L, W) {
-  const { R, bl, cfg, hw, lv, x0, reflect, rollups, silver } = k;
+  const { R, bl, cfg, hw, look, lv, x0, reflect, rollups, silver } = k;
   rollups(4);
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.09);
   silver();
   R(x0, -hw * 0.1, bl, W * 0.1, lv === 0 ? '#b59c3c' : lv >= 3 ? '#bef264' : '#facc15');
+  // 側邊一排工具箱，或前方兩個器材蓋（裝了加熱除污帳就不放）
+  if (look.kit === 1) tacLookBoxes(k, x0 + bl * 0.05, x0 + bl * 0.95, -W * 0.385, W * 0.1, 5);
+  else if (look.kit === 2 && !(cfg && cfg.decon_sys === 'heated_tent'))
+    for (const y of [-0.34, 0.1]) tacLookBoxes(k, x0 + bl * 0.54, x0 + bl * 0.82, W * y, W * 0.24, 1);
   const dx = x0 + bl * 0.38,
     d = W * 0.28;
   g.fillStyle = lv === 0 ? '#c4aa45' : '#facc15';
