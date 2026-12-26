@@ -6,17 +6,21 @@
  * @param {any} inc @param {any} B @param {any} M 啟用的模組
  */
 function tacAiCtx(inc, B, M) {
-  const free = B.sq.filter(
-    (q) =>
-      !q.down &&
-      !q.tmv &&
-      !q.wd &&
-      !q.lv &&
-      !q.rtfLock &&
-      (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
-      !q.prev &&
-      (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
-      (!M.only || M.only(q)),
+  const free = tacFreshFirst(
+    inc,
+    B,
+    B.sq.filter(
+      (q) =>
+        !q.down &&
+        !q.tmv &&
+        !q.wd &&
+        !q.lv &&
+        !q.rtfLock &&
+        (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
+        !q.prev &&
+        (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
+        (!M.only || M.only(q)),
+    ),
   );
   const take = (q) => {
     const i = free.indexOf(q);
@@ -41,6 +45,7 @@ function tacAI(inc, B, dt, M) {
   B.aiT -= dt;
   if (B.aiT > 0) return;
   B.aiT = 1.5;
+  if (M.attack) tacAiWorn(inc, B);
   const A = tacAiCtx(inc, B, M),
     { free, take } = A;
   // 救護組：不參與一般消防 AI 分派，由救護 AI 處理（醫療處置、安全區搬運）

@@ -83,6 +83,21 @@ function tacAiRequests(A) {
     B.hzReq = 1;
     tacReinf(inc, B, 'hazmat');
   }
+  // 火還在燒，能入室的小組卻都在休息：加派幫浦組來輪替（最多 3 組，至少隔 6 分鐘）
+  if (
+    !inc.train &&
+    M.stn &&
+    !B.out &&
+    (B.rlfN || 0) < 3 &&
+    S.t - (B.rlfT || -1e9) > 36 &&
+    B.cells.some((x) => x.h > 0.3) &&
+    tacNoFresh(inc, B)
+  ) {
+    B.rlfN = (B.rlfN || 0) + 1;
+    B.rlfT = S.t;
+    radio(inc, '安全官', '入室小組都要休息了，請求加派幫浦組到場輪替。');
+    tacReinf(inc, B, 'pump');
+  }
   // 幫浦車往返運水（大車進不去、無水庫車）：水箱見底而火勢仍大時，加派幫浦車輪替（最多 3 輛，間隔 90 秒）
   if (
     !inc.train &&

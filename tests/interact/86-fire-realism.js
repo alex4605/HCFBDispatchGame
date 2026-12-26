@@ -133,3 +133,34 @@ const f = createAppSandbox({ seed: 97 }).run(`(() => {
   return o;
 })()`);
 check('252. 滅火後 RIT 輪替搜索、還有人沒找到時救護車先到場待命', Object.values(f).every(Boolean), f);
+
+const g = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${START}
+  const o = {}, inc = go('mfire'), B = inc.tac, u = S.units.find((x) => x.code === '11' && x.si >= 0 && !x.ma);
+  hrEnsure();
+  const mk = (fat) => ({ u: u.id, cs: '測', code: '11', ty: 'pump', n: 3, f: -1, c: 0, tf: -1, tc: 0, task: 'idle', fat, air: 1, cyl: 2 });
+  // 屋外休息：恢復到 0.3 以下才算休息夠；中途不會被派，也不會自己回去
+  S.hr.morale = 70;
+  const q = mk(1);
+  tacRecover(inc, q, 40, TAC_REC.rehab);
+  o.rest = q.rst === 1 && q.fat > 0.5 && !tacFreshFirst(inc, B, [q]).length;
+  tacRecover(inc, q, 45, TAC_REC.rehab);
+  o.ready = !q.rst && tacFreshFirst(inc, B, [q]).length === 1;
+  // 沒有照護區、還在屋外做事都恢復得慢；士氣高快、士氣低慢
+  const left = (task, m, full) => { S.hr.morale = m; const y = mk(1); y.task = task; tacRecover(inc, y, 30, full); return y.fat; };
+  o.self = left('idle', 70, TAC_REC.self) > left('idle', 70, TAC_REC.rehab);
+  o.work = left('trans', 70, TAC_REC.self) > left('idle', 70, TAC_REC.self);
+  o.morale = left('idle', 20, TAC_REC.self) > left('idle', 70, TAC_REC.self) && left('idle', 100, TAC_REC.self) < left('idle', 70, TAC_REC.self);
+  // 士氣低落才會有不想進火場的小組，而且不是每一組
+  const shy = (m) => { S.hr.morale = m; let n = 0; for (const x of S.units) if (x.si >= 0 && !x.ma && tacShy(inc, { u: x.id, ty: 'pump' })) n++; return n; };
+  const all = S.units.filter((x) => x.si >= 0 && !x.ma).length, lo = shy(10);
+  o.shy = shy(70) === 0 && lo > 0 && lo < all;
+  // 充填區滿瓶有限，空壓機慢慢補；不夠一組用就不給
+  B.airS = 4;
+  o.bank = tacBankTake(B, 3) && !tacBankTake(B, 3) && B.airS === 1;
+  B.st.air = B.st.air || { side: 'n', t: 0 };
+  tacBankStep(inc, B, 6);
+  o.fill = B.airS >= 1 && B.airS < 4;
+  return o;
+})()`);
+check('253. 休息夠了才再入室、恢復速度看照護區與士氣、氣瓶充填區有數量', Object.values(g).every(Boolean), g);

@@ -381,7 +381,7 @@ function tacStructHTML(inc, B, nf) {
       ' · ' +
       (tacFwdOK(B) ? '就位' : '前往中') +
       ' · 備用瓶 ' +
-      (B.st.air ? '充填區供應' : B.fwd.stock) +
+      (B.st.air ? '充填區供應，滿瓶 ' + Math.floor(B.airS || 0) : B.fwd.stock) +
       '</span></div>';
   // 只有自帶標題的內容（斷電、氣墊、人群）時，不再疊一層空標題
   if (sh.startsWith('<div class="hd')) return sh;

@@ -20,7 +20,7 @@ function tacInFwdRef(inc, B, q, cl, dt) {
   if (tacSafe(cl)) q.mk = 0;
   if (q.refill === 'none' && B.st.air) q.refill = null;
   if (!q.refill) {
-    q.refill = B.st.air ? 'air' : B.fwd.stock > 0 ? 'cyl' : 'none';
+    q.refill = B.st.air && tacBankTake(B, q.n || 1) ? 'air' : B.fwd.stock > 0 ? 'cyl' : 'none';
     if (q.refill === 'cyl') B.fwd.stock--;
   }
   // 前進指揮所的備用氣瓶用完、又沒有氣瓶充填區：不能在這裡等，撤到屋外換瓶（之後回原任務）
@@ -32,8 +32,9 @@ function tacInFwdRef(inc, B, q, cl, dt) {
   }
   const acFwd = tacAirComp(inc);
   if (q.refill !== 'none') q.air = Math.min(1, q.air + dt / (q.refill === 'air' ? acFwd.fwdTime : 7));
-  q.fat = Math.max(0, q.fat - dt / 40 - (q.refill === 'air' && acFwd.fatBonus > 0 ? dt * acFwd.fatBonus * 0.08 : 0));
-  if (q.air >= 1 && q.fat < 0.5) {
+  tacRecover(inc, q, dt, TAC_REC.fwd);
+  if (q.refill === 'air' && acFwd.fatBonus > 0) q.fat = Math.max(0, q.fat - dt * acFwd.fatBonus * 0.08);
+  if (q.air >= 1 && tacRested(q)) {
     q.refill = null;
     q.low = 0;
     let p = q.prev;

@@ -42,6 +42,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacLines(inc, B, dt);
   B.nLines = inc.lines;
   for (const x of B.cells) x.wet = 0;
+  tacBankStep(inc, B, dt);
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
   tacFoamMarkStep(B, dt, eff);

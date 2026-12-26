@@ -187,6 +187,7 @@
   "js/tac/tac-ems-mate.js",
   "js/tac/tac-ems-ready.js",
   "js/tac/tac-triage.js",
+  "js/tac/tac-rest.js",
   "js/tac/tac-squad-tasks.js",
   "js/tac/tac-squad-in-fire.js",
   "js/tac/tac-squad-in-vent.js",
