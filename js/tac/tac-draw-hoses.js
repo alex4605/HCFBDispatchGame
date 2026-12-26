@@ -96,19 +96,9 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
         rearDot(rr.p);
         const cx = Math.max(b[0], Math.min(b[0] + b[2], org[0])),
           cy = Math.max(b[1], Math.min(b[1] + b[3], org[1]));
-        g.beginPath();
-        g.moveTo(org[0], org[1]);
-        g.lineTo(cx, cy);
-        g.stroke();
         g.setLineDash([]);
         if (charged) {
-          g.fillStyle = 'rgba(170,210,245,.5)';
-          for (let k = 0; k < 6; k++) {
-            const ph = (T * 2 + k / 6) % 1;
-            g.beginPath();
-            g.arc(org[0] + (cx - org[0]) * ph, org[1] + (cy - org[1]) * ph, 3 + ph * 8, 0, TAU);
-            g.fill();
-          }
+          tacWaterJet(g, org[0], org[1], cx, cy, 3.4, 0, T, tacUidN(q.u), tacNzOf(inc, B, q) === 'fog');
         }
       }
       g.setLineDash([]);

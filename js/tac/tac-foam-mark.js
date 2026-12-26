@@ -60,6 +60,9 @@ function tacFoamMarkStep(B, dt, eff) {
     const w = x.wet && x.fmT !== S.t ? F.wash : 0;
     x.fmA = Math.max(0, (x.fmA || 0) - dt * (F.A + x.h * F.heat + w));
     x.fmB = Math.max(0, (x.fmB || 0) - dt * (F.B + x.h * F.heat + w));
+    // 消光了就從頭累積，下次打又是一小片
+    if (!x.fmA) x.fmAq = undefined;
+    if (!x.fmB) x.fmBq = undefined;
     if (x.fmA || x.fmB) left = 1;
   }
   B.fmOn = left;

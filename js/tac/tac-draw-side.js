@@ -378,11 +378,9 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
                 : ch >= 0.15
                   ? '輕度燒灼 ' + Math.round(ch * 100) + '%'
                   : '煙燻痕跡 ' + Math.round(st * 100) + '%';
-          rows.push([
-            '火場痕跡　' + lb + ((x.wmark || 0) > 0.35 ? '（射水濕潤）' : ''),
-            ch >= 0.6 ? '#c99a78' : '#9d9a92',
-          ]);
+          rows.push(['火場痕跡　' + lb, ch >= 0.6 ? '#c99a78' : '#9d9a92']);
         }
+        for (const rr of tacLossRows(x)) rows.push(rr);
         if (!nf && B.fp && B.fp.hotNodes && B.fp.hotNodes.has(h0.f * B.W + h0.c))
           rows.push(['⚠ 通風路徑（Flow Path）：熱煙正被拉往排煙口', '#f08a3c']);
         if (x.gm) {

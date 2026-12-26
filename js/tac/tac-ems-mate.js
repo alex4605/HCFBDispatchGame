@@ -223,32 +223,7 @@ function tacEmsMateSay(B, q) {
     { care: '照顧' + tacNm(B, m.f, m.c), ccp: '在集結處顧傷患', walk: m.carry ? '帶人走出去' : '去帶能走的人' }[m.k]
   );
 }
-/** 右欄：每一組救護的兩個人各在做什麼，要不要改派 @param {any} B */
-function tacEmsMateHTML(B) {
-  if (B.psych) return '';
-  let h = '';
-  for (const q of B.sq) {
-    if (q.ty !== 'ems') continue;
-    const js = q.mate ? [] : tacEmsMateJobs(B, q);
-    if (!q.mate && !js.length) continue;
-    const btn = (/** @type {string} */ code, /** @type {string} */ t) =>
-      '<button data-tmate="' +
-      esc(q.u + '|' + code) +
-      '" style="padding:2px 6px;font-size:11px">' +
-      esc(t) +
-      '</button>';
-    const b = q.mate
-      ? /^(go|work)$/.test(q.mate.ph)
-        ? btn('b', '叫回來')
-        : ''
-      : js.slice(0, 3).map((j) => btn(j.k + ',' + j.f + ',' + j.c, j.n)).join(''); // prettier-ignore
-    h +=
-      '<div class="row"><span><b>' + esc(q.cs) + '</b>　' + esc(tacEmsMateSay(B, q)) + '</span></div>' +
-      (b ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px">' + b + '</div>' : ''); // prettier-ignore
-  }
-  return h && '<div class="hd mt">救護組分工</div><div class="twater">' + h + '</div>';
-}
-/** 右欄按鈕 @param {any} inc @param {any} B @param {string} v */
+/** 分頭作業的按鈕（tac-duo.js） @param {any} inc @param {any} B @param {string} v */
 function tacEmsMatePick(inc, B, v) {
   const [u, code] = v.split('|'),
     q = B.sq.find((/** @type {any} */ x) => String(x.u) === u);

@@ -97,7 +97,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       if (P && !moving && P.pat && P.pat.f === q.f && P.pat.c === q.c && P.pat.vgx !== undefined)
         a = Math.atan2(G.by + P.pat.vgy * G.t - p[1], G.bx + P.pat.vgx * G.t - p[0]);
     }
-    if (q.task === 'attack' && q.line && tgt) {
+    if ((q.task === 'attack' || q.task === 'confine' || q.task === 'guard' || q.task === 'hydro') && q.line && tgt) {
       const am = tacJetAim(tacCel(B, q.f, q.c), G.r(q.c), T, qun);
       a = am ? Math.atan2(am[1] - p[1], am[0] - p[0]) : -Math.PI / 2 + Math.sin(T * 0.7 + qun) * 0.9;
       aim = am;
@@ -135,6 +135,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     tacSquadTag(X, Q);
     TAC.hits.unshift({ t: 'sq', id: q.u, x: p[0] - fr * 3.5, y: p[1] - fr * 4, w: fr * 7, h: fr * 7 });
   }
+  tacDuoDraw(X);
   tacSquadsSay(X);
   tacSquadsVeh(X);
 }
