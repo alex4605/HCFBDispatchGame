@@ -13,6 +13,13 @@ function tacAiRescueFirst(A, q) {
         !B.sq.some((y) => y !== q && (y.task === 'search' || y.task === 'search2') && y.tf === x.f && y.tc === x.c),
     );
     const nS = B.sq.filter((y) => y.task === 'search' || y.task === 'carry').length;
+    // 已經有一組在救人、火卻還沒有人打：這一組先拉水線打火，火壓住了所有人才有時間出來
+    if (
+      nS > 0 &&
+      A.burning.some((x) => x.h > 0.3) &&
+      !B.sq.some((y) => y !== q && (y.task === 'attack' || y.task === 'sky' || y.task === 'trans'))
+    )
+      return false;
     const kt =
       kv.length && nS < kv.length + 1 ? kv.slice(0, 4).find((t) => tacOrder(inc, q, 'search', t.f, t.c, 1)) : null;
     if (kt) {

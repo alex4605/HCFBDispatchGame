@@ -515,7 +515,7 @@ function tacHazHints(inc, B, add) {
     if (B.pts.some((p) => p.cont) && !B.st.mdecon && B.pts.filter((p) => p.cont).length >= 3)
       add(2, '受污染傷患多：開設大量除污（兩側消防車噴霧形成沖淋通道）。');
   }
-  if (B.chem && !B.chem.fuel && !inc.epa) add(2, '可請求毒化災應變隊支援（集結約 5～8 分鐘）。');
+  if (B.chem && !B.chem.fuel && !inc.epa) add(2, '可請求毒化災應變隊支援（約 20～35 分鐘後出發）。');
   if (
     B.wind &&
     B.sq.some(

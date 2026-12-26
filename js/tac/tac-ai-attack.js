@@ -332,7 +332,9 @@ function tacAiReel(A, q) {
       (d) =>
         d.live &&
         !tacDlBusy(B, q, d) &&
-        !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)),
+        !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)) &&
+        // 一般義消只能走乾淨的空間：路上有煙熱或瓦礫就不派，免得一直進去又退回來
+        !(q.sk === 'vol' && tacRoute(B, q, d.f, d.c).some((x) => !tacVolClean(tacCel(B, x[0], x[1])))),
     );
     if (
       live.length &&
