@@ -95,6 +95,8 @@ const POL_CORDON_K = {
   majorind: 1,
   deptfire: 1,
   hospfire: 1,
+  ktvfire: 1,
+  templefire: 1,
   skyscraper: 1,
   market: 1,
   nursing: 1,
@@ -213,9 +215,20 @@ function lvPk(i, al) {
   const b = PKG[i];
   return { g: b.g, n: b.n, cls: b.cls, l: Array.from(m.values()) };
 }
+/** 案件要化災車時先派：同分隊的幫浦車先出動，化災車就沒人開了 @param {any} inc @returns {number} 派出幾輛 */
+function sendHaz(inc) {
+  if (incNoAutoDisp(inc)) return 0;
+  const f = fill(inc, 0),
+    i = inc.need.findIndex((/** @type {any} */ g, /** @type {number} */ j) => HAZ_ONLY(g.c) && f[j] < g.n),
+    u = i < 0 ? null : nearest(inc, inc.need[i].c, 0);
+  if (!u || !send(inc, u, null)) return 0;
+  reindex();
+  radio(inc, CC_CALLSIGN, '現場疑似有化學品，化災車 ' + u.cs + ' 一併出動。');
+  return 1;
+}
 // 依序派遣到第 to 級：直接按二、三級會先補派較低級別，升級則只派下一級
 function sendLv(inc, to) {
-  let sent = 0;
+  let sent = sendHaz(inc);
   for (let L = (inc.al | 0) + 1; L <= to; L++) {
     const n = sendPkg(inc, PKG[L - 1]);
     if (!n) break;

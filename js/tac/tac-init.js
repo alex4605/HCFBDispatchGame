@@ -111,7 +111,8 @@ function tacBuild(inc, T) {
   for (const c of rooms) {
     const n = L.N[c];
     for (let f = 0; f < bf; f++) use(f, c, n === mech ? 'mech' : 'park');
-    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast) use(bf, c, n.uent ? 'shop' : n.small ? 'bath' : 'store');
+    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast)
+      use(bf, c, n.uent ? 'shop' : n.kind === 'bath' ? 'wc' : 'store');
     if (inc.k === 'skyscraper' && !n.small) use(bf, c, 'lobby');
   }
   // 各樓層用途差異（隨機）：透天樓上是臥室、頂樓神明廳；醫院 1F 門診；機構 1F 活動室；百貨地下室可能是美食街
@@ -126,6 +127,9 @@ function tacBuild(inc, T) {
     if (inc.k === 'nursing' && !n.small && rng() < 0.5) use(bf, c, 'act');
   }
   tacFloorVary(inc, B, T, use);
+  tacRaddFloors(B, T, use);
+  tacKtvFloors(inc, B, use);
+  tacTempleFloors(inc, B, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站
@@ -441,6 +445,7 @@ function tacBuild(inc, T) {
   tacDoorInit(inc, B);
   tacRoofInit(inc, B);
   tacWinBarInit(inc, B);
+  tacRaddPost(inc, B, T);
   B.roeCfg = roeClone(ROE_GLOBAL);
   B.roe = B.roeCfg.entryMode;
   tacSdbInit(inc, B);
@@ -450,6 +455,8 @@ function tacBuild(inc, T) {
   tacDoorSyncLock(B);
   tacMobCivInit(inc, B);
   tacSelfInit(inc, B); // 誰走不了、誰會自己下樓（tac-self-evac.js）
+  tacKtvInit(inc, B);
+  tacTempleInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {
@@ -477,7 +484,7 @@ function tacInitRadio(inc, B, T) {
       '受理',
       '指揮中心接管現場戰術指揮：報案指稱' + tacFlr(B, of) + '冒煙，現場未見明顯火光，請查證該層各戶。',
     );
-  else if (B.sc) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + B.sc.brief);
+  else if (B.sc || B.intro) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + (B.intro || B.sc.brief));
   else if (T.nofire)
     radio(
       inc,

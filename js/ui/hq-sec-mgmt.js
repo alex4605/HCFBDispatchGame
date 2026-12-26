@@ -34,21 +34,43 @@ const hqSegHTML = (tb, name, cur, L) =>
   ).join('') +
   '</div>';
 
-// ①-B 秘書室
-function hqSecHTML() {
+/** 秘書室子頁面按鈕 */
+function hqSecSegHTML() {
   const dn = (S.donations || []).length,
     gs = termGoalState(termEnsure()).filter((g) => !g.na),
     ok = gs.filter((g) => g.ok).length,
     mail = mailLetters().length;
-  return (
-    secChiefHTML() +
-    hqSegHTML('sec', '秘書室', hqSecTab, [
-      ['don', '捐贈待辦', dn ? '(' + dn + ')' : ''],
-      ['mail', '局長信箱', mail ? '(' + mail + ')' : ''],
-      ['goal', '施政目標', gs.length ? '(' + ok + '/' + gs.length + ')' : ''],
-    ]) +
-    (hqSecTab === 'mail' ? secMailPageHTML() : hqSecTab === 'goal' ? secGoalHTML() : secDonHTML())
-  );
+  return hqSegHTML('sec', '秘書室', hqSecTab, [
+    ['don', '捐贈待辦', dn ? '(' + dn + ')' : ''],
+    ['mail', '局長信箱', mail ? '(' + mail + ')' : ''],
+    ['goal', '施政目標', gs.length ? '(' + ok + '/' + gs.length + ')' : ''],
+  ]);
+}
+
+/** 切換科室或子頁面後回到最上面，內容換了才看得到 */
+function hqTop() {
+  const d = document.getElementById('detail');
+  if (d) d.scrollTop = 0;
+}
+
+/**
+ * 有子頁面的科室：按鈕排在科室按鈕正下方，內容接著出現，辦公室俯視圖移到最後
+ * @returns {string} 沒有子頁面（或科室還沒開放）時是空字串
+ */
+function hqSubSegHTML() {
+  if (stageLocked(hqTab)) return '';
+  if (hqTab === 'sec') return hqSecSegHTML();
+  if (hqTab === 'mgmt') return hqMgmtSegHTML();
+  if (hqTab === 'ems') return hqEmsSegHTML();
+  if (hqTab === 'rescue') return hqRescSegHTML();
+  return hqTab === 'civil' ? civSubHTML() : '';
+}
+
+// ①-B 秘書室：有捐贈待辦時先列待辦，主秘的話排在後面
+function hqSecHTML() {
+  if (hqSecTab === 'don')
+    return (S.donations || []).length ? secDonHTML() + secChiefHTML() : secChiefHTML() + secDonHTML();
+  return secChiefHTML() + (hqSecTab === 'mail' ? secMailPageHTML() : secGoalHTML());
 }
 
 /** 秘書室：捐贈待辦與受贈名錄 */
@@ -111,18 +133,21 @@ function secGoalHTML() {
 /** 特殊日已預警、進行中或收尾中 */
 const sdayShown = () => !!(S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched && !S.sday.sched.hide)));
 
-// ⑤ 災害管理科
-function hqMgmtHTML() {
+/** 災害管理科子頁面按鈕 */
+function hqMgmtSegHTML() {
   const low = lgLow().length,
     wip = stnWips().length;
+  return hqSegHTML('mgmt', '災害管理科', hqMgmtTab, [
+    ['new', '成立新分隊', wip ? '(施工 ' + wip + ')' : ''],
+    ['lg', '後勤整備', low ? '⚠' : ''],
+    ['sync', '外部默契', ''],
+  ]);
+}
+
+// ⑤ 災害管理科：特殊日有動靜時，每個子頁面都置頂；平時的演練放在外部默契
+function hqMgmtHTML() {
   return (
-    // 特殊日有動靜時，每個子頁面都置頂；平時的演練放在外部默契
     (sdayShown() ? sdayHQHTML() : '') +
-    hqSegHTML('mgmt', '災害管理科', hqMgmtTab, [
-      ['new', '成立新分隊', wip ? '(施工 ' + wip + ')' : ''],
-      ['lg', '後勤整備', low ? '⚠' : ''],
-      ['sync', '外部默契', ''],
-    ]) +
     (hqMgmtTab === 'lg' ? lgHTML() : hqMgmtTab === 'sync' ? mgmtSyncHTML() : mgmtNewHTML())
   );
 }

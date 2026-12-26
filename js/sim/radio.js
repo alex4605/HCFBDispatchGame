@@ -5,6 +5,9 @@ const CC_CALLSIGN = '安民';
 const RADIO_AGENCIES = new Set([
   '110',
   '電力公司',
+  '捷運行控中心',
+  '鐵路調度中心',
+  '廠方',
   '急救先鋒',
   '毒化隊',
   '空勤',

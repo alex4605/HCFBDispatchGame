@@ -61,7 +61,7 @@ function incBlockers(i) {
   const d = KIND[i.k],
     out = [];
   if (d.pol && i.pol === POL_ST.none) out.push({ k: 'pol', l: '未轉報 110' });
-  if (d.pow && i.pow === 0) out.push({ k: 'pow', l: '未通報電力公司斷電' });
+  if (d.pow && i.pow === 0) out.push({ k: 'pow', l: '未通報' + powName(i) + '斷電' });
   if (d.w && i.dry) out.push({ k: 'dry', l: '水箱見底' });
   const gm = i.ph >= 0 ? phaseMiss(i) : null;
   if (gm && gm.length) out.push({ k: 'eq', l: '缺' + gm[0] });
@@ -106,7 +106,7 @@ function callsHTML() {
       meta.push('<span style="color:#5dcaa5;font-weight:600">🩺 TTAS ' + i.nurseTriage.ttas + ' 非緊急</span>');
     if (i.pm && i.pm.ohcaRosc) meta.push('<span style="color:#4ade80;font-weight:600">💚 ROSC</span>');
     if (i.rev && d.pol && i.pol === POL_ST.going) meta.push('警方出動中');
-    if (i.rev && d.pow && i.pow === 1) meta.push('電力公司處理中');
+    if (i.rev && d.pow && i.pow === 1) meta.push(powName(i) + '處理中');
     if (i.note) meta.push(esc(i.note));
     const alerts = [];
     if (i.req) alerts.push('<span class="pendb">⚑ 待回覆 ' + Math.ceil(i.reqT) + ' 秒</span>');

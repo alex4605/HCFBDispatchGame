@@ -19,7 +19,7 @@ function tacFloorOpen(B, f, a, b) {
 /** 商辦各層的用途 @type {Array<[number, string[] | null]>} */
 const TAC_FL_OFFICE = [
   [0.6, null],
-  [0.72, ['clinic', 'clinic', 'office']],
+  [0.72, ['meet', 'office', 'office']],
   [0.86, ['food', 'food', 'store']],
   [1, ['act', 'act', 'office']],
 ];
@@ -42,7 +42,7 @@ function tacFloorVary(inc, B, T, use) {
         if (L.op.has(Math.min(a.c, o) * 1000 + Math.max(a.c, o))) continue;
         const k = [a.kind, b.kind].sort().join('+'),
           same = a.u !== undefined && a.u === b.u,
-          wet = /bath|mech/.test(k);
+          wet = /bath|wc|mech/.test(k);
         if (wet || a.kind === 'nurse' || b.kind === 'nurse') continue;
         if (same) {
           if (rng() < (k === 'kitchen+living' ? 0.4 : 0.1)) tacFloorOpen(B, f, a, b);
@@ -58,7 +58,7 @@ function tacFloorVary(inc, B, T, use) {
       const r = rng(),
         ks = (TAC_FL_OFFICE.find((x) => r < x[0]) || TAC_FL_OFFICE[0])[1];
       for (const n of rooms)
-        if (!n.small && !/mech|bath|store/.test(n.kind)) {
+        if (!n.small && !/mech|bath|wc|pantry|store/.test(n.kind)) {
           if (ks) use(f, n.c, ks[Math.floor(rng() * ks.length)]);
           else if (n.kind === 'living') use(f, n.c, 'office');
         }

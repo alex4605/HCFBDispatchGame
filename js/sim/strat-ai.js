@@ -32,11 +32,7 @@ function stratAI(dt) {
         t: S.t - inc.t0,
       });
     }
-    if (d.pow && inc.pow === 0) {
-      inc.pow = 1;
-      inc.powT = 30 + rng() * 30;
-      radio(inc, '受理', '（AI 代理）已通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
-    }
+    if (d.pow) powCall(inc, '（AI 代理）');
     if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
     if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
     // 化災案件：通報環保署化災應變隊（加油站除外，多半不需要）

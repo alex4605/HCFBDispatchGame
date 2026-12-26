@@ -101,6 +101,19 @@ function tacCbRep(B, sc, notes) {
   sc.safe = Math.max(0, sc.safe);
   sc.loss = Math.max(0, sc.loss);
 }
+/** 危害太高、穿消防衣連快速救援都進不去：化災車到了就讓一組先換 B 級，不等辨識完 @param {any} inc @param {any} B @param {any} x @param {any[]} free @param {(q: any) => void} take */
+function tacSnDress(inc, B, x, free, take) {
+  if (x.hz < 3 || !tacPPECap(inc).B) return;
+  if (B.sq.some((/** @type {any} */ q) => q.task === 'dress' && q.ppeT === 'B')) return;
+  const ok = free.filter(
+      (/** @type {any} */ q) => (q.ty === 'resc' || q.ty === 'pump') && !q.vol && !tacIn(q) && !q.cont && q.fat < 0.7,
+    ),
+    r = ok.find((/** @type {any} */ q) => q.ty === 'resc') || ok[0];
+  if (r && tacPPE(inc, B, r, 'B', 1)) {
+    take(r);
+    radio(inc, r.cs, '換穿 B 級防護衣，準備進' + tacNm(B, x.f, x.c) + '快速救援。');
+  }
+}
 // ===== 戰術 AI：管制區、除污站方式與位置、大量除污、圍堵、中和覆蓋、下風處民眾、快速救援 =====
 function tacCbAI(inc, B, free, take) {
   if (!B.chem) return;
@@ -120,7 +133,7 @@ function tacCbAI(inc, B, free, take) {
     if (r && tacOrder(inc, r, 'snatch', x.f, x.c, 1)) {
       take(r);
       radio(inc, r.cs, '快速救援：衝進' + tacNm(B, x.f, x.c) + '把人帶出來！');
-    }
+    } else tacSnDress(inc, B, x, free, take);
   }
   if (!tacCbOn(B)) return;
   const P = tacCP(B.chem),

@@ -107,7 +107,7 @@ git push origin v1.1.0
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
-- **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。
+- **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。
 - **電梯**：`tac-layout-lift.js`。六層以上、醫院、長照與百貨一定有，四、五層約四成有。井道是 `n.ev`（車廂數）加 `n.court`，四面是牆、不燃、不搜索；`n.lob` 是電梯口的走廊。火警時車廂回避難層，少數老舊大樓不會。消防專用升降機啟用後，小組找路（`tacPathOpt`）可以從電梯口搭到起火層下兩層；從屋外拉著水線的小組與民眾走樓梯，電梯口有濃煙就停用。
 - **民眾行為（火場）**：受困者放在哪一間由 `js/tac/tac-vic-place.js` 決定（依時段與空間用途加權，臥床者只在病房、寢室）；報案內容沒提到樓梯的住宅火警約三成開場樓梯有煙（`tacStairSmoky`）。能不能自己走在 `js/tac/tac-self-evac.js`，留在原地一定要有原因（`TAC_WHY`），側欄與平面圖都用 `tacWhyTxt`／`tacWhyTag` 顯示同一句；叫醒、同伴陪著、家屬說明位置、往屋頂避難在 `tac-self-kin.js`。自己走出來的人站到集合點（`tac-assembly.js` 的 `B.asm`），可以派人去問。
 - **民眾行為（RTF）**：`js/tac/scenarios/tac-rtf-civ.js` 與 `tac-rtf-civ-step.js` 管逃跑、躲藏、鎖門，`tac-rtf-contact.js` 管遇到警察之後（停下、確認身分、分流、陪同到集合點）、警力優先順序（`R.prio`，預設追捕）與全棟廣播。走到集合點才算安全（`escaped`），走出門口只是 `out`。
@@ -129,6 +129,8 @@ git push origin v1.1.0
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
 - **底圖快取**：`js/render/map-cache.js` 分塊、分幀烤底圖，新圖備好才換上；縮放與拖曳時用舊圖墊底，不會閃黑。
 - **日常案類**：街頭、地方常見的案件放 `js/data/kinds-daily.js`（主訴在 `med-daily.js`，對話第三欄直接寫印象診斷）。`z: 'rural'` 的案類只在鄉間出現，要另外加進 `kinds-pool.js` 的鄉間清單。垃圾車火警（`tac-garb.js`，`B.garb`）車斗關著時火有下限，要卸料或灌水才滅得掉；掩埋場（`tac-landfill.js`，`B.fill`）的挖土機依 `mode` 自己找下一堆，玩家只選做法。
+- **頂樓加蓋火警**（`rooffire`，`js/tac/tac-layout-rooftop.js`）：出租套房版只有頂樓隔成小間，下面樓層用 `tacFloorOpen` 打通成一般公寓；神明廳版是透天，頂樓大間放供桌與金紙。說明文字放在 `B.intro`，頂樓名稱在 `B.radd.nm`。
+- **KTV 與宮廟火警**：`js/tac/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部子頁面**：秘書室與災害管理科在 `js/ui/hq-sec-mgmt.js` 各分三頁；連結寫成 `data-hqtab="科室:子頁"` 或 `hqFocus('mgmt:lg')` 就能直接開到，只寫科室則停在上次看的那一頁。

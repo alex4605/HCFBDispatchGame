@@ -118,7 +118,7 @@ function tacRoofStep(inc, B, dt) {
   const rf = B.rfCells,
     topF = B.F - 1;
   // 鐵皮屋頂（單層／低層開放倉庫）導熱較快；RC 鋼筋混凝土樓板（公寓／多層建物）具厚樓板隔熱，向下延燒極慢
-  const thinRoof = !!(B.thin || (B.T && B.T.lay === 'open' && B.F - B.bf <= 2));
+  const thinRoof = !!(B.thin || B.radd || (B.T && B.T.lay === 'open' && B.F - B.bf <= 2));
   let maxSolarH = 0,
     anySolarFire = false;
   for (const x of rf) {

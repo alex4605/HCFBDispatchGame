@@ -335,7 +335,7 @@ function tacFloorPat(g, r, n, kd) {
     k === 'shop' ||
     k === 'care' ||
     k === 'bunk' ||
-    k === 'shrine' ||
+    /^(shrine|mainhall|sidehall)$/.test(k) ||
     k === 'clinic' ||
     k === 'act'
   ) {
@@ -352,7 +352,7 @@ function tacFloorPat(g, r, n, kd) {
       }
       g.stroke();
     }
-  } else if (k === 'kitchen' || k === 'bath' || k === 'lobby' || k === 'nurse') {
+  } else if (k === 'kitchen' || k === 'bath' || k === 'wc' || k === 'pantry' || k === 'lobby' || k === 'nurse') {
     g.strokeStyle = 'rgba(200,210,220,.12)';
     for (let a = 10; a < r[2]; a += 10) {
       g.beginPath();

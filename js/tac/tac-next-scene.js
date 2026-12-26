@@ -84,6 +84,14 @@ function tacHowSave(inc, B, left) {
         f: z.f,
         c: z.c,
       };
+    // 房間都看過了還少人：可能有人逃到走道才停下來
+    const ha = B.out ? null : B.cells.find((/** @type {any} */ x) => x.ty === 'hall' && x.vic > 0 && x.f >= 0);
+    if (ha)
+      return tacHowOr(B, 'search', ha, {
+        how: '房間都看過了還少人，可能停在走道上：派小組到' + tacNm(B, ha.f, ha.c) + '「' + tacBN(B, 'search') + '」',
+        f: ha.f,
+        c: ha.c,
+      });
     const y = rm.find((/** @type {any} */ x) => x.sl < 2);
     return tacHowOr(B, 'search2', y || rm[0], {
       how:

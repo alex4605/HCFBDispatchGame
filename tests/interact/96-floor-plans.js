@@ -85,3 +85,25 @@ const q = createAppSandbox({ seed: 277 }).run(`(() => {
 check('277. 消防升降機：小組從電梯口搭到定點，民眾走樓梯，進煙就停用', q.elev && q.stairs && q.ride && q.civ && q.top && q.arrive && q.smoke, q); // prettier-ignore
 check('278. 個別樓層打通只影響那一層', q.floor, q);
 check('279. 電梯受困用真的井道與車廂', q.stuck, q);
+
+const use = createAppSandbox({ seed: 280 }).run(`(() => {
+  const o = { home: [], work: [], floors: [], wc: 0 };
+  for (const k of ['hifire', 'cook', 'skyscraper', 'campus', 'fact'])
+    for (let i = 0; i < 60; i++) {
+      const T = Object.assign({}, TACK[k]), Fa = tacRint(T.f[0], T.f[1]);
+      const L = tacLayout(T, tacRint(T.k[0], T.k[1]), k, Fa >= 5, tacLiftN({ k, id: i }, T, Fa)), N = L.N;
+      const bs = N.filter((n) => n.kind === 'bath');
+      if (bs.some((a) => a.u !== undefined && a.nb.concat(a.wl).some((c) => N[c].kind === 'bath' && N[c].u === a.u))) o.home.push(k + ' ' + L.nm);
+      if (k === 'hifire' || k === 'cook') continue;
+      const w = N.filter((n) => n.kind === 'wc').length;
+      o.wc += w;
+      if (bs.length || w > 1) o.work.push(k + ' ' + L.nm);
+    }
+  if (TAC_FL_OFFICE.some((x) => x[1] && x[1].includes('clinic'))) o.floors.push('門診');
+  return o;
+})()`);
+check(
+  '279b. 房間用途：同一戶沒有並排的浴室；辦公室、學校、廠房沒有浴缸，一層最多一間廁所，辦公大樓不會有門診',
+  !use.home.length && !use.work.length && !use.floors.length && use.wc > 30,
+  use,
+);

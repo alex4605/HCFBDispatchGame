@@ -10,9 +10,9 @@ const HEAD = `
 
 {
   const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
-    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem'], bad = [];
+    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj'], bad = [];
     for (const k of ks) {
-      if (!KIND[k].dlgm.every((l) => MED[l[2]] && EMS_MED_TAGS[MED[l[2]].imp])) bad.push(k + '：主訴');
+      if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
       if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
       const inc = mk(k);
       auto(inc); reindex();
@@ -74,4 +74,88 @@ const HEAD = `
     return o;
   })()`);
   check('303. 掩埋場：只在鄉間；土與水不會燒；覆土擋得住、翻堆後殘火處理快；能結案', r.z === 'rural' && r.still && r.cov && r.soil < 3 && r.dug && r.fast && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
+    const out = {};
+    for (let i = 0; i < 400 && !(out.rent && out.shrine); i++) {
+      const inc = spawn({ k: 'rooffire' });
+      if (!inc || inc.k !== 'rooffire') continue;
+      inc.rev = 1; tacInit(inc);
+      const B = inc.tac, k = B.radd.k, top = B.F - 1;
+      if (out[k]) continue;
+      out[k] = {
+        inc, at: B.of === top, one: B.cells.filter((x) => x.h > 0.4).every((x) => x.f === top),
+        nmTop: tacK(B, top, B.oc), names: B.L.N.filter((n) => n.ty === 'room' && !n.court).map((n) => tacK(B, top, n.c)),
+        merged: Object.keys(B.L.opF || {}).map(Number), top, intro: tacBriefHTML(inc, B).includes(B.radd.nm.split('・')[1] || B.radd.nm),
+      };
+    }
+    const f = (o) => { const inc = o.inc; S.inc = [inc]; inc.rev = 0; delete inc.tac; arrive(inc); o.t = run(inc, 700); o.closed = !S.inc.includes(inc); delete o.inc; return o; };
+    return { rent: f(out.rent), shrine: f(out.shrine) };
+  })()`);
+  check('304. 頂樓加蓋：起火在頂樓；出租套房只有頂樓隔成小間、下面打通，神明廳在頂樓；都能結案',
+    r.rent.at && r.shrine.at && r.rent.one && r.rent.merged.length && !r.rent.merged.includes(r.rent.top) && r.rent.names.every((k) => k === 'bed') && r.shrine.nmTop === 'shrine' && r.rent.closed && r.shrine.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const inc = mk('rooffire'), B = arrive(inc), h = B.cells.find((x) => x.f === B.of && x.ty === 'hall');
+    B.sop = 0; B.played = 1;
+    for (const x of B.cells) { x.vic = 0; x.rep = 0; x.h = 0; x.s = 0; x.fu = 0; x.emb = 0; if (x.ty === 'room') { x.sl = 1; x.srch = 1; } }
+    B.civs = []; h.vic = 1; h.vh = 1; h.srch = 0; h.call = 0; B.vtot = 1; B.saved = 0; B.dead = 0;
+    const o = { how: tacCloseItems(inc, B).find((i) => /^待救/.test(i.tx)).how }, q = B.sq.find((x) => x.ty === 'pump' || x.ty === 'resc');
+    q.f = h.f; q.c = h.c; tacEnterHall(inc, B, q);
+    o.seen = h.srch; o.list = tacFocusList(B).some((l) => l.f === h.f && l.c === h.c);
+    return o;
+  })()`);
+  check('305. 有人停在走道上：房間都看過時下一步會說去走道找；小組經過就會發現', /走道/.test(r.how) && r.seen === 1 && r.list, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const inc = mk('ktvfire'), B = arrive(inc), o = { lobby: B.cells.some((x) => x.f === B.bf && tacK(B, x.f, x.c) === 'lobby') };
+    B.sop = 0; B.played = 1; B.ktv.on = 1;
+    const x = B.cells.find((y) => y.f !== B.of && y.ty === 'room' && tacK(B, y.f, y.c) === 'ktv');
+    x.vic = 2; x.why = 'song'; x.vgo = 0; x.s = 0; x.h = 0; x.srch = 0; B.vtot += 2;
+    o.how = tacCloseItems(inc, B)[0].how; o.html = /data-tktv/.test(tacStructHTML(inc, B, false));
+    S.t += 10; tacSelfVics(inc, B); o.stay = x.vic === 2 && x.why === 'song';
+    tacKtvCut(inc, B); tacKtvStep(inc, B, 30);
+    o.off = B.ktv.on === 0; o.wake = !x.why && x.vgo > 0;
+    S.t += 15; tacSelfVics(inc, B); o.left = x.vic;
+    B.sop = 1; B.played = 0; o.t = run(inc, 700); o.closed = !S.inc.includes(inc);
+    return o;
+  })()`);
+  check('306. KTV：音樂開著時包廂裡的人不會自己走；下一步指到「關掉音響」，關掉後才往外走；能結案', r.lobby && /關掉音響/.test(r.how) && r.html && r.stay && r.off && r.wake && r.left < 2 && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const go = (pre) => {
+      const inc = mk('templefire'), B = arrive(inc), I = B.idol, x = tacCel(B, I.f, I.c), o = { k: tacK(B, I.f, I.c), v0: B.vtot };
+      B.sop = 0; B.played = 1; x.h = 0; I.heat = 0; I.end = undefined; I.st = 'in'; I.w = 0;
+      pre(inc, B, I, x, o);
+      return o;
+    };
+    return {
+      run: go((inc, B, I, x, o) => { tacIdolStep(inc, B, 50); B.dec = null; tacIdolStep(inc, B, 1); o.v1 = B.vtot; o.rep = x.rep; }),
+      hold: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'hold'); tacIdolStep(inc, B, 60); o.v1 = B.vtot; o.end = I.end; }),
+      esc: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'esc'); const q = B.sq[0]; q.f = I.f; q.c = I.c; tacIdolStep(inc, B, 10); o.v1 = B.vtot; o.end = I.end; }),
+      lost: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'hold'); x.h = 1; tacIdolStep(inc, B, 90); o.end = I.end; }),
+      all: go((inc, B, I, x, o) => { B.sop = 1; B.played = 0; o.t = run(inc, 700); o.closed = !S.inc.includes(inc); }),
+    };
+  })()`);
+  check('307. 宮廟：沒人管會有信徒衝進正殿；拉封鎖線不會；派小組請得出神尊；燒太久保不住；能結案',
+    r.run.k === 'mainhall' && r.run.v1 === r.run.v0 + 1 && r.run.rep === 1 && r.hold.v1 === r.hold.v0 && r.esc.end === 'ok' && r.lost.end === 'lost' && r.all.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (const k of ['escalator', 'parktower', 'farmroll']) {
+      if (!PHX[k] || !(KIND_W[k] > 0) || !KIND_HOUR[k]) bad.push(k + '：階段、頻率或時段');
+      const inc = mk(k); auto(inc); reindex();
+      if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
+      if (S.units.some((u) => u.inc === inc.id && u.code === '41')) bad.push(k + '：帶了指揮車');
+      let n = 0; for (; S.inc.includes(inc) && n < 60000; n++) { step(0.05); if (inc.req && n % 20 === 0) answer(inc, true, false); }
+      if (S.inc.includes(inc)) bad.push(k + '：沒有結案');
+    }
+    return { bad, farm: mk('farmroll').z };
+  })()`);
+  check('308. 手扶梯夾傷、停車塔受困、農機翻覆：派得出救護車、不帶指揮車、能結案；農機只在鄉間', !r.bad.length && r.farm === 'rural', r); // prettier-ignore
 }

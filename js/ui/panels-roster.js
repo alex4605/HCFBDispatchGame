@@ -69,7 +69,7 @@ function unitHTML(u, inRoster) {
     '</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">' +
-    (vehSupports(u.code) ? '<button data-garage="u:' + u.id + '">局本部改裝</button>' : '') +
+    (vehSupports(u.code) ? '<button data-garage="u:' + u.id + '">保養廠改裝</button>' : '') +
     (u.st === 'idle' ? '<button data-oos="' + u.id + '">報停</button>' : '') +
     (oosCanReturn(u) ? '<button data-ret="' + u.id + '">復歸</button>' : '') +
     (u.st === 'idle' || u.st === 'oos' ? fleetBtnHTML(u) : '') +
@@ -194,7 +194,7 @@ function rosterHTML() {
   const hqRow = row('局本部', hq, -1);
   if (hqRow)
     h +=
-      '<div class="rg" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>局本部 <span class="sub">與成德分隊同一廳舍辦公</span></span><button data-garage="tpl:11" style="padding:2px 8px;font-size:11px">消防車改裝中心</button></div>' +
+      '<div class="rg" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>局本部 <span class="sub">與成德分隊同一廳舍辦公</span></span><button data-garage="tpl:11" style="padding:2px 8px;font-size:11px">保養廠改裝中心</button></div>' +
       hqRow;
   {
     let sr = '';

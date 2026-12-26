@@ -255,28 +255,11 @@ function tacMajorHTML(inc, B) {
   }
   return h ? '<div class="hd mt">現場狀況</div><div class="twater">' + h + '</div>' : '';
 }
-function tacPowReq(inc, B) {
-  if (inc.pow) return;
-  inc.pow = 1;
-  inc.powT = inc.train ? 10 : 30 + rng() * 30;
-  radio(
-    inc,
-    '受理',
-    (B.mach
-      ? '通知廠方機台斷電、上鎖掛牌（LOTO）'
-      : B.sc && B.sc.k === 'rail'
-        ? '通知' + (B.L.var === 'mrt' ? '捷運行控中心' : '鐵路調度中心') + '斷電'
-        : '通知電力公司斷電') +
-      '，預估 ' +
-      tacRS(inc.powT) +
-      '完成。',
-  );
-}
 // ===== 戰術 AI =====
 function tacMajorAI(inc, B, free, take) {
   const sc = B.sc && B.sc.k;
   if (!sc) return;
-  if (B.pwScn && !inc.pow) tacPowReq(inc, B);
+  if (B.pwScn) powCall(inc, '現場請求斷電，');
   if (sc === 'ledge') {
     const needCush = B.cells.some((x) => x.ledge && x.vic > 0 && x.f - B.bf <= 7);
     const soleResc =

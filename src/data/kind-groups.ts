@@ -7,7 +7,7 @@ export const KIND_SET = {
   // ── 進線與地址 ──
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
-    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal`),
+    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -15,7 +15,7 @@ export const KIND_SET = {
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
-  villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
+  villageChief: set('collapse flood slide mfire rooffire templefire crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
   langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana dialysis'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
@@ -35,7 +35,7 @@ export const KIND_SET = {
   childTrauma: set('kidcar balcony'),
   /** 現場環境帶來的傷情 */
   sceneWet: set('drown swift mob kayak flood diveacc ship'),
-  sceneCrush: set('collapse gasblast dustexp crane scaffold machine train derail slide'),
+  sceneCrush: set('collapse gasblast dustexp crane scaffold machine escalator parktower farmroll train derail slide'),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
   warmRescue: set('drown swift mob kayak mrescue hypothermia'),
@@ -60,11 +60,11 @@ export const KIND_SET = {
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
   /** 多為固定玻璃帷幕 */
-  curtainWall: set('skyscraper deptfire'),
+  curtainWall: set('skyscraper deptfire ktvfire'),
   /** 儲藏室、機房多為鋼門 */
   steelDoor: set('fact warehouse chem chemfire subchem tinfire farmfire'),
   /** 老舊住宅格局 */
-  oldHouse: set('mfire dorm cook cookodor hifire acfire gasblast alarm'),
+  oldHouse: set('mfire rooffire dorm cook cookodor hifire acfire gasblast alarm'),
   /** 先用 2.5 吋大口徑水線 */
   bigHose: set('hifire fact market warehouse chemfire'),
   /** 泡沫有用的火 */
@@ -74,7 +74,7 @@ export const KIND_SET = {
 
   // ── 現場喊話依場所補充 ──
   sayPlant: set('fact warehouse tinfire farmfire cargo dustexp'),
-  sayTower: set('hifire skyscraper deptfire dorm'),
+  sayTower: set('hifire skyscraper deptfire dorm ktvfire'),
   sayMarket: set('market nightmkt'),
   sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
   sayFuel: set('chemfire tanker gasstn subchem gasblast'),
@@ -95,7 +95,7 @@ export const KIND_SET = {
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
   /** 起火的是住家：屋主可能在門外等，可以派人去問 */
-  askOwner: set('mfire hifire skyscraper cook smoke cookodor acfire gasblast'),
+  askOwner: set('mfire rooffire hifire skyscraper cook smoke cookodor acfire gasblast'),
   /** 災情擴大時觸發報平安與捐款話題 */
   newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
 };
@@ -109,7 +109,8 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
       'fact warehouse chemfire tinfire wastefire landfill majorind gasstn chem machine cargo nh3leak dustexp bessfire',
     ),
   ],
-  ['店員', set('deptfire market')],
+  ['店員', set('deptfire market ktvfire escalator')],
+  ['廟方人員', set('templefire')],
   ['攤商', set('nightmkt')],
   ['移工', set('dorm')],
   [
