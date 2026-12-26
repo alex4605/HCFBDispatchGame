@@ -89,13 +89,19 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     const tgt = q.f === q.tf && q.c === q.tc && q.f >= 0 ? G.ctr(q.c) : null;
     let a = moving ? v.a : q.f >= 0 ? v.a : -Math.PI / 2;
     const qun = tacUidN(q.u);
+    /** @type {number[] | null} */
+    let aim = null;
     // 精神急症：救護組在患者身旁作業時面向患者
     {
       const P = B.psych;
       if (P && !moving && P.pat && P.pat.f === q.f && P.pat.c === q.c && P.pat.vgx !== undefined)
         a = Math.atan2(G.by + P.pat.vgy * G.t - p[1], G.bx + P.pat.vgx * G.t - p[0]);
     }
-    if (q.task === 'attack' && q.line && tgt) a = -Math.PI / 2 + Math.sin(T * 0.7 + qun) * 0.9;
+    if (q.task === 'attack' && q.line && tgt) {
+      const am = tacJetAim(tacCel(B, q.f, q.c), G.r(q.c), T, qun);
+      a = am ? Math.atan2(am[1] - p[1], am[0] - p[0]) : -Math.PI / 2 + Math.sin(T * 0.7 + qun) * 0.9;
+      aim = am;
+    }
     if (sel) {
       g.strokeStyle = '#e9a13b';
       g.lineWidth = 2;
@@ -110,7 +116,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.arc(p[0], p[1], fr * 4, 0, TAU);
       g.fill();
     }
-    const Q = { q, p, a, n, sel, moving, qun, tgt };
+    const Q = { q, p, a, n, sel, moving, qun, tgt, aim };
     if (q.task === 'emsby' && q.f < 0 && !q.down) tacEmsReadyDraw(X, Q);
     if (q.ty === 'robot') tacSquadRobot(X, Q);
     else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);

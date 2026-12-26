@@ -2,6 +2,32 @@
 // 泡沫的畫法見 tac-draw-foam.js。只依時間與種子畫圖，不用 rng()、不改遊戲狀態
 'use strict';
 
+/** 室內第 k 團火畫在哪裡（火的畫面與水線瞄準共用） @param {number} c 空間編號 @param {number[]} r @param {number} k */
+const tacFlamePt = (c, r, k) => [
+  r[0] + r[2] * (0.15 + (0.7 * ((c * 7 + k * 13) % 17)) / 17),
+  r[1] + r[3] * (0.15 + (0.7 * ((c * 3 + k * 29) % 19)) / 19),
+];
+/** 水線現在瞄準的點：在幾團火之間慢慢換；火已經很小時回傳 null，由小組左右掃射 @param {any} x 空間 @param {number[]} r @param {number} T @param {number} seed */
+function tacJetAim(x, r, T, seed) {
+  if (!(x && x.h > 0.15)) return null;
+  const n = Math.ceil(x.h * 6),
+    v = T / 2.6 + hsh(seed, 121) * n,
+    i = Math.floor(v),
+    k = Math.min(1, Math.max(0, (v - i - 0.7) / 0.3)),
+    e = k * k * (3 - 2 * k),
+    a = tacFlamePt(x.c, r, i % n),
+    b = tacFlamePt(x.c, r, (i + 1) % n);
+  return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+}
+/** 從 p 往角度 a 射，碰到房間的牆為止有多遠 @param {number[]} p @param {number} a @param {number[]} r */
+function tacJetWall(p, a, r) {
+  const c = Math.cos(a),
+    s = Math.sin(a),
+    dx = c > 0.001 ? (r[0] + r[2] - p[0]) / c : c < -0.001 ? (r[0] - p[0]) / c : Infinity,
+    dy = s > 0.001 ? (r[1] + r[3] - p[1]) / s : s < -0.001 ? (r[1] - p[1]) / s : Infinity;
+  return Math.max(0, Math.min(dx, dy));
+}
+
 /**
  * 清水射流
  * @param {any} g @param {number} x0 @param {number} y0 瞄子 @param {number} x1 @param {number} y1 落點

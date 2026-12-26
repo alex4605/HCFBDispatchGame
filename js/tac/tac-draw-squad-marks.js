@@ -48,15 +48,17 @@ function tacSquadJetOut(X, Q) {
 }
 /** 室內水線：清水畫法見 tac-draw-water.js，泡沫見 tac-draw-foam.js */
 function tacSquadJetIn(X, Q) {
-  const { g, t, T, fr } = X;
-  const { q, p, a, tgt } = Q;
+  const { g, G, t, T, fr } = X;
+  const { q, p, a, tgt, aim } = Q;
   if (q.task === 'attack' && wagOpen(q) > 0 && tgt) {
     const fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
-      rch = t * 0.4 * Math.max(0.25, q.pf),
+      pf = Math.max(0.25, q.pf),
+      // 壓力越高射得越遠；瞄準火時打到火為止，而且不穿牆
+      far = aim ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * 0.95 * pf) : fr * 2 + t * 0.4 * pf,
+      d = Math.max(fr * 2.6, Math.min(far, tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
       ca = Math.cos(a),
       sa = Math.sin(a);
     if (fk) {
-      const d = fr * 2 + rch * (fk === 'A' ? 1 : 0.8);
       tacFoamJet(
         g,
         fk,
@@ -72,8 +74,6 @@ function tacSquadJetIn(X, Q) {
       );
       return;
     }
-    // 壓力越高射得越遠
-    const d = fr * 2 + rch;
     tacWaterJet(
       g,
       p[0] + ca * fr * 1.6,

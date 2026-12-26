@@ -5,16 +5,22 @@
 
 /** 車頂設備標示：深色底牌＋彩色字 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} W @param {string} col */
 function tacDeckTag(g, s, x, y, W, col) {
-  const fs = Math.max(4.8, W * 0.18);
+  const fs = Math.max(4.8, W * 0.18),
+    m = g.getTransform && g.getTransform();
+  g.save();
+  g.translate(x, y);
+  // 車頭朝左時字會倒過來：轉正
+  if (m && m.a < -0.01) g.rotate(Math.PI);
   g.font = '700 ' + fs.toFixed(1) + 'px ' + FONT;
   const w = g.measureText(s).width + fs * 0.6;
   g.fillStyle = 'rgba(15,23,42,.86)';
-  scRR(g, x - w / 2, y - fs * 0.64, w, fs * 1.28, fs * 0.25);
+  scRR(g, -w / 2, -fs * 0.64, w, fs * 1.28, fs * 0.25);
   g.fill();
   g.fillStyle = col;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(s, x, y + fs * 0.05);
+  g.fillText(s, 0, fs * 0.05);
+  g.restore();
 }
 /** 泡沫系統的標示；沒有裝就不畫 @param {any} g @param {any} k @param {any} u @param {number} x @param {number} y @param {number} W */
 function tacDeckFoamTag(g, k, u, x, y, W) {

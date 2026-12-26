@@ -29,6 +29,10 @@ const a = createAppSandbox({ seed: 5 }).run(`(() => {
     for (const fmF3 of [0, 1]) tacFoamCell(g, [0, 0, 90, 70], { fmB: 0.8, fmF3, fmBg: k, h: 0 }, 3, 60);
     for (const c of ['A', 'B']) tacFoamJet(g, c, 0, 0, 120, 40, 4, 9, 1.5, 3, k);
   }
+  // 水線瞄準火團，不穿牆；火很小時改由小組左右掃射
+  const r = [10, 10, 100, 80], am = tacJetAim({ c: 3, h: 0.6 }, r, 4, 7);
+  o.aim = am[0] > 10 && am[0] < 110 && am[1] > 10 && am[1] < 90 && tacJetAim({ c: 3, h: 0.1 }, r, 4, 7) === null;
+  o.wall = Math.abs(tacJetWall([60, 50], 0, r) - 50) < 1e-6 && Math.abs(tacJetWall([60, 50], -Math.PI / 2, r) - 40) < 1e-6;
   o.pure = JSON.stringify(S) === st;
   return o;
 })()`);

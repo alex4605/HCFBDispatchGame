@@ -49,9 +49,9 @@ function tacFoamCell(g, r, x, seed, t) {
   if (a >= 0.03) (x.fmAg === 1 ? tacFoamCling : x.fmAg === 2 ? tacFoamLoose : tacFoamFilm)(g, r, x, seed, t, a);
   g.restore();
 }
-/** 圓滑的封閉輪廓（只建路徑） @param {any} g @param {number} N @param {(i: number) => number[]} pt 第 i 個控制點，超過 N 會繞回來 */
-function tacFoamBlob(g, N, pt) {
-  g.beginPath();
+/** 圓滑的封閉輪廓（只建路徑） @param {any} g @param {number} N @param {(i: number) => number[]} pt 第 i 個控制點，超過 N 會繞回來 @param {boolean} [add] 接在目前的路徑後面 */
+function tacFoamBlob(g, N, pt, add) {
+  if (!add) g.beginPath();
   for (let i = 0; i <= N; i++) {
     const p = pt(i),
       n = pt(i + 1),
@@ -144,18 +144,18 @@ function tacFoamLoose(g, r, x, seed, t, a) {
     tacFoamBlob(g, 11, pt(1));
     g.fillStyle = tacFoamTint(TAC_FOAM_C.A, x, 0.3 + 0.2 * a);
     g.fill();
-    for (let j = 0; j < 15; j++) {
+    for (let j = 0; j < 17; j++) {
       const an = hsh(j + i * 17 + seed, 115) * TAU,
         d = Math.sqrt(hsh(j + i * 17 + seed, 116)) * s * 0.95,
         k = hsh(j + i * 17 + seed, 117);
-      (k > 0.6 ? big : small).push([cx + Math.cos(an) * d * 1.25, cy + Math.sin(an) * d, t * (0.01 + 0.045 * k * k)]);
+      (k > 0.6 ? big : small).push([cx + Math.cos(an) * d * 1.25, cy + Math.sin(an) * d, t * (0.008 + 0.026 * k * k)]);
     }
   }
   tacFoamPass(g, small, tacFoamTint(TAC_FOAM_C.A, x, 0.85), 0, 0, 1);
   // 大氣泡是透明的：只有一圈膜和反光點
   tacFoamPass(g, big, tacFoamTint(TAC_FOAM_C.A, x, 0.4), 0, 0, 1);
   g.strokeStyle = tacFoamTint(TAC_FOAM_C.A, x, 0.95);
-  g.lineWidth = Math.max(0.7, t * 0.008);
+  g.lineWidth = Math.max(0.6, Math.min(1.4, t * 0.006));
   g.beginPath();
   for (const [bx, by, br] of big) {
     g.moveTo(bx + br, by);
@@ -221,7 +221,23 @@ function tacFoamBlanket(g, r, x, seed, t, b) {
       w = m * k * (0.86 + 0.24 * hsh(j + seed, 91));
     return [cx + Math.cos(an) * rw * 0.52 * w, cy + Math.sin(an) * rh * 0.5 * w];
   };
-  const sheet = (/** @type {number} */ m) => tacFoamBlob(g, N, (i) => pt(i, m));
+  // 塌掉的破洞：泡沫越少越多，形狀不規則，直接露出底下的地面
+  const holes = [];
+  for (let i = 0; i < 9; i++)
+    if (hsh(i + seed, 95) > b * (fine ? 1.3 : 0.85)) {
+      const hx = cx + (hsh(i + seed, 96) - 0.5) * rw * 0.62 * k,
+        hy = cy + (hsh(i + seed, 97) - 0.5) * rh * 0.62 * k,
+        s = Math.min(t * 0.09, rh * 0.12, rw * 0.12) * (0.5 + 0.5 * hsh(i + seed, 98));
+      holes.push((/** @type {number} */ j) => {
+        const an = (-(j % 9) / 9) * TAU,
+          d = s * (0.6 + 0.6 * hsh((j % 9) + i * 11 + seed, 99));
+        return [hx + Math.cos(an) * d * 1.5, hy + Math.sin(an) * d];
+      });
+    }
+  const sheet = (/** @type {number} */ m) => {
+    tacFoamBlob(g, N, (i) => pt(i, m));
+    for (const h of holes) tacFoamBlob(g, 9, h, true);
+  };
   g.lineJoin = 'round';
   if (!f3) {
     // 水膜：油面上的虹彩薄邊
@@ -236,7 +252,7 @@ function tacFoamBlanket(g, r, x, seed, t, b) {
     ]))
       gr.addColorStop(p, 'rgba(' + c + ',' + (0.34 * b).toFixed(3) + ')');
     g.fillStyle = gr;
-    g.fill();
+    g.fill('evenodd');
   }
   sheet(1);
   // 無氟的泡沫層較厚：陰影較深、較不透明
@@ -244,14 +260,14 @@ function tacFoamBlanket(g, r, x, seed, t, b) {
   g.fillStyle = 'rgba(92,84,64,' + ((f3 ? 0.6 : 0.35) * b).toFixed(3) + ')';
   g.save();
   g.translate(1.5 * th, 2.5 * th);
-  g.fill();
+  g.fill('evenodd');
   g.restore();
   g.fillStyle = tacFoamTint(
     f3 ? TAC_FOAM_C.F3 : TAC_FOAM_C.B,
     x,
     Math.min(0.96, (f3 ? 0.55 + 0.36 * b : 0.36 + 0.3 * b) + (fine ? 0.14 : 0)),
   );
-  g.fill();
+  g.fill('evenodd');
   // 表面的泡：一般瞄子大小不一，CAFS 又細又勻
   const bub = [];
   for (let i = 0; i < (fine ? 120 : 46); i++) {
@@ -266,16 +282,6 @@ function tacFoamBlanket(g, r, x, seed, t, b) {
   }
   tacFoamPass(g, bub, 'rgba(150,132,96,.3)', 0.12, 0.2, 1);
   tacFoamPass(g, bub, 'rgba(255,253,244,.62)', 0, 0, 0.86);
-  // 塌掉的破洞：泡沫越少越多
-  const hole = [];
-  for (let i = 0; i < 9; i++)
-    if (hsh(i + seed, 95) > b * (fine ? 1.3 : 0.85))
-      hole.push([
-        cx + (hsh(i + seed, 96) - 0.5) * rw * 0.7 * k,
-        cy + (hsh(i + seed, 97) - 0.5) * rh * 0.7 * k,
-        t * (0.04 + 0.05 * hsh(i + seed, 98)),
-      ]);
-  if (hole.length) tacFoamPass(g, hole, 'rgba(48,44,38,.4)', 0, 0, 1);
 }
 
 /**
