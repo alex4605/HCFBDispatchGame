@@ -56,7 +56,14 @@ function tacHowFire(inc, B) {
     nm = x ? tacNm(B, x.f, x.c) : '';
   const pw = tacHowPower(inc, B);
   if (pw) return { how: pw, ...at };
-  const kt = tacKtvHow(B) || tacHotelHow(B) || tacRidgeHow(B) || tacGasxHow(B) || tacDuctHow(B);
+  const kt =
+    tacKtvHow(B) ||
+    tacHotelHow(B) ||
+    tacRidgeHow(B) ||
+    tacGasxHow(B) ||
+    tacDuctHow(B) ||
+    tacRollHow(B) ||
+    tacHoistHow(B);
   if (kt) return kt;
   const bh = tacBusHow(B);
   if (bh) return bh;

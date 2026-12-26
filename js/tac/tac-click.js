@@ -245,6 +245,12 @@ const TAC_OPS_CLICK = {
   tduct(_v, inc, B) {
     tacDuctOff(inc, B);
   },
+  troll(_v, inc, B) {
+    tacRollGo(inc, B);
+  },
+  thoist(_v, inc, B) {
+    tacHoistDown(inc, B);
+  },
   tgasx(_v, inc, B) {
     msg = tacGasxGo(inc, B) || msg;
   },

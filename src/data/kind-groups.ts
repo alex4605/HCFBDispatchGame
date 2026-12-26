@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -129,13 +129,15 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
     set('drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf'),
   ],
   ['清潔隊員', set('garbtruck')],
+  ['保養廠師傅', set('garagefire')],
+  ['會館人員', set('banquet')],
   ['公車司機', set('busfire')],
   ['大樓管理員', set('officefire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
   ['機場人員', set('aircraft airlanding')],
   ['船員', set('ship')],
-  ['老師', set('schoollab campus')],
+  ['老師', set('schoollab campus cramfire')],
   ['救生員', set('poolgas')],
   ['工班領班', set('crane sinkhole sewer confined drainfall scaffold fall')],
   ['現場人員', set('crowd elec powerline foodpois mci terror')],

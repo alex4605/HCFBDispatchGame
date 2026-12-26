@@ -127,6 +127,8 @@ const KIND_W = {
   hotelfire: 0.25,
   shopfire: 1.5,
   ductfire: 1.2,
+  cramfire: 0.6,
+  garagefire: 1,
   officefire: 0.4,
   templefire: 0.8,
   oldhouse: 1.2,

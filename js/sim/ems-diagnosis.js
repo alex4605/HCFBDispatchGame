@@ -183,6 +183,8 @@ const EMS_MED_TAGS = {
   手指截斷傷: ['minorTrauma', 'pain'],
   咽喉魚刺異物: ['pain'],
   急性高山病: ['gi', 'pain'],
+  疑似食道異物: ['pain'],
+  疑似足部骨折: ['fracture', 'pain'],
   姑婆芋中毒: ['pain'],
   河豚毒素中毒: ['airway', 'rsi'],
   眼部化學灼傷: ['pain'],

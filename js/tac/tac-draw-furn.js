@@ -291,7 +291,22 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
   else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
-  else if (kind === 'food' || kind === 'diner') tacFurn(g, r, 'stall', seed, dark, ch);
+  else if (kind === 'partsrm') tacFurn(g, r, 'shelf', seed, dark, ch);
+  else if (kind === 'copyrm') tacFurn(g, r, 'office', seed, dark, ch);
+  else if (kind === 'oilrm') {
+    // 油品間：靠牆的油桶與一架瓶裝機油
+    const n2 = Math.max(3, Math.floor((w - 2 * p) / (u * 0.24)));
+    for (let i = 0; i < n2; i++) {
+      const cx = x + p + ((i + 0.5) * (w - 2 * p)) / n2;
+      g.fillStyle = dark || sc ? fc : ['#3f6b8c', '#8a4a35', '#4d5a44'][(i + seed) % 3];
+      g.beginPath();
+      g.arc(cx, y + p + u * 0.12, u * 0.09, 0, TAU);
+      g.fill();
+      g.strokeStyle = lc;
+      g.stroke();
+    }
+    box(x + p, y + h - p - u * 0.12, w - 2 * p, u * 0.12);
+  } else if (kind === 'food' || kind === 'diner') tacFurn(g, r, 'stall', seed, dark, ch);
   else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     box(x + w * 0.15, y + p, w * 0.7, u * 0.2, dark || sc ? fc : '#6a3a2a');
     g.fillStyle = dark || sc ? fc : '#c9a040';
@@ -357,7 +372,7 @@ function tacFurn(g, r, kind, seed, dark, ch) {
           dark || sc,
         );
       }
-  } else if (kind === 'clsrm' || kind === 'class') {
+  } else if (kind === 'clsrm' || kind === 'class' || kind === 'cramrm') {
     // 教室：黑板、講桌與一排排課桌椅
     const nx = Math.max(2, Math.min(6, Math.floor(w / (u * 0.24)))),
       ny = Math.max(2, Math.min(4, Math.floor(h / (u * 0.3))));
