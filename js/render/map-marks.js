@@ -304,8 +304,8 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
     ctx.save();
-    // 在過港隧道裡：畫成水面下的淡影
-    const under = TUNS.has(wk) ? 0.4 : 1;
+    // 在隧道裡：畫成水面下或山體裡的淡影
+    const under = inTunnel(wk) ? 0.4 : 1;
     if (fadeOut * under < 1) ctx.globalAlpha = fadeOut * under;
     if (lightOn) mapSkyBeacon(u, cx, cy, c);
     let badgeDx = 0,

@@ -106,8 +106,9 @@ function tacPlanRoute(g, B, G, q, vf, T, cc, sel, al) {
       const d = tacEDoor(G, q.ent);
       g.moveTo(d[0], d[1]);
     }
-    on.forEach((p, k) => {
-      const c = G.ctr(p[1]);
+    const ln = tacDoorLine(B, G, on);
+    if (q.f === vf && ln.length > 1) ln.shift(); // 從人的位置直接往門口走
+    ln.forEach((c, k) => {
       if (k === 0 && q.f !== vf && !(q.f < 0 && q.ent && vf === tacEF(B, q.ent))) g.moveTo(c[0], c[1]);
       else g.lineTo(c[0], c[1]);
     });
@@ -136,8 +137,9 @@ function tacPlanEscort(g, B, G, q, vf, T, sel) {
         started = true;
       }
     }
-    for (const p of on) {
-      const c = G.ctr(p[1]);
+    const ln = tacDoorLine(B, G, q.f === vf ? [[q.f, q.c]].concat(on) : on);
+    if (q.f === vf && ln.length > 1) ln.shift();
+    for (const c of ln) {
       if (!started) {
         g.moveTo(c[0], c[1]);
         started = true;

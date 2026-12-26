@@ -312,6 +312,9 @@ function tacSqPos(B, G, q, i) {
     const d = tacDoorVia(B, G, q);
     if (d) return tacPolyAt([p, d, n], k);
   }
+  // 室內換到隔壁：從門口走過去，不直接穿牆
+  const dr = p && n && q.f >= 0 && q.f === q.nf ? tacDoorway(B, G, q.f, q.c, q.nc) : null;
+  if (dr) return tacPolyAt([p, dr, n], k);
   if (p && n) return [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k];
   return p || n;
 }
@@ -381,6 +384,33 @@ function tacDoorMid(G, a, b) {
     (Math.max(ra[0], rb[0]) + Math.min(ra[0] + ra[2], rb[0] + rb[2])) / 2,
     (Math.max(ra[1], rb[1]) + Math.min(ra[1] + ra[3], rb[1] + rb[3])) / 2,
   ];
+}
+/** 兩個相鄰空間之間的門口；露天場區或平面上沒有靠在一起的（跨棟、跨層）回傳 null @param {any} B @param {any} G @param {number} f @param {number} a @param {number} b @returns {number[] | null} */
+function tacDoorway(B, G, f, a, b) {
+  if (a === b || B.out || f >= B.F) return null;
+  const ra = G.r(a),
+    rb = G.r(b),
+    ox = Math.min(ra[0] + ra[2], rb[0] + rb[2]) - Math.max(ra[0], rb[0]),
+    oy = Math.min(ra[1] + ra[3], rb[1] + rb[3]) - Math.max(ra[1], rb[1]),
+    e = G.t * 0.12;
+  return Math.min(ox, oy) > -e && Math.max(ox, oy) > e ? tacDoorMid(G, a, b) : null;
+}
+/**
+ * 同一層經過好幾個空間的折線：頭尾在空間中央，中間只經過門口（矩形空間裡兩個門口的連線不會穿牆）
+ * @param {any} B @param {any} G @param {number[][]} cells 依序經過的 [樓層, 空間] @returns {number[][]}
+ */
+function tacDoorLine(B, G, cells) {
+  /** @type {number[][]} */
+  const out = [];
+  let ctr = true; // 這個空間的中央要不要畫：頭尾，以及跟前後不相鄰的
+  cells.forEach((p, i) => {
+    const nx = cells[i + 1],
+      d = nx ? tacDoorway(B, G, p[0], p[1], nx[1]) : null;
+    if (ctr || !d) out.push(G.ctr(p[1]));
+    if (d) out.push(d);
+    ctr = !d;
+  });
+  return out;
 }
 // 屋外水帶：車 → 垂直拉到牆外通道 → 沿通道（轉角處轉彎）→ 入口門外 → 門口；o 為並排錯開量
 function tacHoseOut(B, G, ts, tp, es, d, o, lead) {

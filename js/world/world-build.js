@@ -45,6 +45,7 @@ function build() {
   ruralDetail();
   placeSchool();
   placeLandmarks();
+  buildTunnels();
   spawnCands();
   buildMedians();
 }
@@ -77,6 +78,8 @@ function buildReset() {
   RGF.fill(0);
   ROUTES = [];
   TUN = [];
+  TUNNELS = [];
+  MTNS.clear();
   RESV = null;
 }
 

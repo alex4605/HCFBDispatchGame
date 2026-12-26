@@ -110,7 +110,8 @@ function buildMedians() {
 }
 // 路徑場節點 → 格索引
 const cellOf = (n) => (n < NN ? n : HLC[n - NN]);
-function field(tx, ty, mode) {
+/** @param {number} tx @param {number} ty @param {number} mode @param {number} [shut] 到得了但不能穿過的格（隧道火場） */
+function field(tx, ty, mode, shut = -1) {
   const M = NN + HLC.length,
     D = new Float32Array(M).fill(INF),
     P = new Int32Array(M).fill(-1),
@@ -123,7 +124,7 @@ function field(tx, ty, mode) {
     hpop(h);
     const d = _hpD,
       n = _hpK;
-    if (d > D[n]) continue;
+    if (d > D[n] || n === shut) continue;
     const L = n >= NN,
       k = L ? HLC[n - NN] : n,
       x = (k / N) | 0,
@@ -154,7 +155,7 @@ function field(tx, ty, mode) {
 }
 function getF(o, m) {
   o.F = o.F || {};
-  if (!o.F[m]) o.F[m] = field(o.ax !== undefined ? o.ax : o.x[0], o.ay !== undefined ? o.ay : o.x[1], m);
+  if (!o.F[m]) o.F[m] = field(o.ax !== undefined ? o.ax : o.x[0], o.ay !== undefined ? o.ay : o.x[1], m, tunShut(o));
   return o.F[m];
 }
 function baseF(place, m) {

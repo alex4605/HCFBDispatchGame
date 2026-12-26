@@ -1,14 +1,20 @@
 // 戰術 AI：搜救——已知受困者優先、初搜與次級搜索、屋頂避難民眾、雲梯救援與雲梯射水
 'use strict';
 
+/** 這間有人在窗邊呼救或已經看到有人等著被帶走（走得動、關門待救的民眾也算） @param {any} B @param {any} x */
+const tacWinCall = (B, x) =>
+  !!(x.call && x.vic > 0) ||
+  (B.civs || []).some(
+    (/** @type {any} */ v) => v.f === x.f && v.c === x.c && v.atWin && v.state !== 'rescued' && v.state !== 'dead',
+  );
+
 /** 救人優先：已知有受困者（民眾指稱、瓦礫、已發現）而搜救人手不足時，沒分到水線的幫浦組先去救人 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiRescueFirst(A, q) {
   const { inc, B, entryOK } = A;
   if (q.ty === 'pump' && !q.line && !tacIn(q) && entryOK && !tacOilFirst(A, q)) {
     const kv = B.cells.filter(
       (x) =>
-        tacPinFree(x) > 0 &&
-        (x.srch >= 1 || x.rep || x.rub) &&
+        ((tacPinFree(x) > 0 && (x.srch >= 1 || x.rep || x.rub)) || tacWinCall(B, x)) &&
         x.h < 0.45 &&
         !B.sq.some((y) => y !== q && (y.task === 'search' || y.task === 'search2') && y.tf === x.f && y.tc === x.c),
     );
@@ -84,15 +90,15 @@ function tacAiSearch(A, q) {
       return true;
     const un = B.cells.filter(
       (x) =>
-        ((x.ty === 'room' && x.sl < 1) || tacPinFree(x) > 0) &&
+        ((x.ty === 'room' && x.sl < 1) || tacPinFree(x) > 0 || tacWinCall(B, x)) &&
         x.h < 0.45 &&
         !((x.hz || 0) > tacPPEx(q, 'search')) &&
         !B.sq.some((y) => y !== q && y.task === 'search' && y.tf === x.f && y.tc === x.c),
     );
-    // 搜索順序：受困通報樓層 → 起火層 → 上一層 → 下一層，再往外擴（上方略優先）
+    // 搜索順序：看得到的人、窗邊呼救 → 受困通報樓層 → 起火層 → 上一層 → 下一層，再往外擴（上方略優先）
     const pri = (x) =>
       (x.vic > 0 && x.srch >= 1 ? -30 : 0) +
-      (x.rep ? -15 : 0) +
+      (tacWinCall(B, x) ? -28 : x.rep ? -15 : 0) +
       (x.rub ? -12 : 0) +
       (x.f === B.hint ? -20 : 0) +
       Math.abs(x.f - B.of) -
@@ -121,8 +127,18 @@ function tacAiLadder(A, q) {
       tacOrder(inc, q, 'roofres', B.F - 1, 0, 1)
     )
       return true;
-    const v = B.cells.find((x) => x.ty === 'room' && x.f >= B.bf && x.f - B.bf < reach && x.vic > 0 && x.srch >= 1);
-    if (v && tacOrder(inc, q, 'ladder', v.f, v.c, 1)) return true;
+    // 窗邊呼救的先接；這扇窗雲梯車靠不過去就試下一個
+    const vs = B.cells
+      .filter(
+        (x) =>
+          x.ty === 'room' &&
+          x.f >= B.bf &&
+          x.f - B.bf < reach &&
+          ((x.vic > 0 && x.srch >= 1) || tacWinCall(B, x)) &&
+          !tacFocusBy(B, x.f, x.c),
+      )
+      .sort((a, b) => Number(tacWinCall(B, b)) - Number(tacWinCall(B, a)));
+    if (vs.slice(0, 4).some((v) => tacOrder(inc, q, 'ladder', v.f, v.c, 1))) return true;
     if (M.attack) {
       const top = tacCel(B, B.F - 1, 0);
       if (!B.roof && top.s > 0.5 && B.F - 1 - B.bf < reach && tacOrder(inc, q, 'roof', B.F - 1, 0, 1)) return true;
@@ -154,6 +170,33 @@ function tacAiLadder(A, q) {
     }
   }
   return false;
+}
+
+/** 有人在窗邊呼救、還沒有人過去，也沒有空的小組：抽一組正在搜空房間的過去 @param {any} A */
+function tacAiCallFirst(A) {
+  const { inc, B, M } = A;
+  if (B.out || B.water || (B.rtf && !B.rtf.cleared)) return;
+  const x = B.cells.find((/** @type {any} */ y) => y.h < 0.45 && tacWinCall(B, y) && !tacFocusBy(B, y.f, y.c));
+  if (!x) return;
+  const can = B.sq.filter(
+    (/** @type {any} */ q) =>
+      (q.task === 'search' || q.task === 'search2') &&
+      !q.pc &&
+      !q.down &&
+      !q.carry &&
+      !q.prev &&
+      q.air > 0.45 &&
+      !tacKnownVic(B, q) &&
+      !tacWinCall(B, tacCel(B, q.tf, q.tc)) &&
+      (!M.only || M.only(q)) &&
+      tacGearOK(inc, B, q, x),
+  );
+  can.sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.f - x.f) - Math.abs(b.f - x.f));
+  for (const q of can)
+    if (tacOrder(inc, q, 'search', x.f, x.c, 1)) {
+      radio(inc, q.cs, '先不搜這間，' + tacNm(B, x.f, x.c) + '有人在窗邊呼救，我們過去。');
+      return;
+    }
 }
 
 /** 火又燒起來、沒有人在打，能打的都在搜索：抽一組水線回去壓制，不要邊搜邊讓火長大 @param {any} A */

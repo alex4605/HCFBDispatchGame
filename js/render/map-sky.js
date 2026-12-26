@@ -111,7 +111,7 @@ function* skyLitDraw() {
         px = x * P,
         py = y * P,
         city = inCity(x, y);
-      if (TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 海底隧道沒有路燈；地標與機場的燈另外畫
+      if (inTunnel(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 隧道裡的路燈照不到外面；地標與機場的燈另外畫
       if (RD[k]) {
         const big = RD[k] >= 4;
         // 高架橋底下的路燈照不到橋面；橋上的路燈在最後沿橋面畫
