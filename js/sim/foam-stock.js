@@ -2,6 +2,8 @@
 // 現場時間：遊戲 1 秒＝現場 10 秒，所以現場 1 分鐘＝6 模擬秒。不使用亂數
 'use strict';
 
+/** 沒開現場圖的案件：整段處置時間裡瞄子實際打開的比例，讓原液用量和開現場圖時差不多 */
+const FOAM_STRAT = 0.2;
 /** 混合比 */
 const FOAM_MIX = { A: 0.005, B: 0.03 };
 /** A 類原液單價（萬元／公升） */
@@ -97,12 +99,12 @@ function foamStep(inc, use, eff, dt) {
   if (eff > 0 && wagFoamOn(inc) && us.length) {
     if (!inc.tac && KIND_SET.foam.has(inc.k) && inc.k !== 'evfire') {
       const fu = us.filter((/** @type {any} */ u) => foamLeft(u) > 0).slice(0, eff);
-      for (const u of fu) foamLineB(inc, u, dt);
+      for (const u of fu) foamLineB(inc, u, dt * FOAM_STRAT);
     }
     // 用水量 × CAFS 車的比例 × 0.5%；正在打 B 類的那一刻不重複算
     const cn = us.filter((/** @type {any} */ u) => u.cafs && foamOurs(u)).length / us.length;
     if (cn && inc.fbAt !== S.t && !lgOut('fa')) {
-      const L = ((use * WS_LPM) / 6) * dt * cn * FOAM_MIX.A,
+      const L = ((use * WS_LPM) / 6) * dt * cn * FOAM_MIX.A * (inc.tac ? 1 : FOAM_STRAT),
         O = foamBill(inc);
       O.A += L;
       if (!inc.train) O.a += lgTake('fa', L * FOAM_A_P);
