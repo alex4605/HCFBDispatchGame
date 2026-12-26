@@ -14,7 +14,7 @@ function tacShipSeaUp(B) {
 /** 在船上，或正要上去的小組 @param {any} B */
 const tacShipGoing = (B) =>
   B.sq.filter((/** @type {any} */ q) => q.ty !== 'robot' && !q.down && (tacIn(q) || q.tf >= 0));
-/** 現在適不適合請海巡對火射水：船上沒人（或只剩一組在撐、其他都在休息）、沒有待救的人、水載還輕、巡防艇有空 @param {any} inc @param {any} B */
+/** 現在適不適合請海巡對火射水：船上沒人（或只剩一組在撐、其他都在休息）、點名都到齊、主甲板以上沒有還沒查的指稱位置、水載還輕、巡防艇有空 @param {any} inc @param {any} B */
 function tacShipWinOk(inc, B) {
   const sh = B.ship,
     c = sh.cg,
@@ -26,7 +26,8 @@ function tacShipWinOk(inc, B) {
     sh.wt < 0.4 &&
     tacShipSeaUp(B) > (on.length ? SHIP_WIN.one : SHIP_WIN.up) &&
     (!on.length || (on.length === 1 && !on[0].carry && tacNoFresh(inc, B))) &&
-    !B.cells.some((/** @type {any} */ x) => x.vic > 0)
+    tacShipCount(B) &&
+    !B.cells.some((/** @type {any} */ x) => x.f >= B.bf && x.rep && (x.vic > 0 || x.srch < 1))
   );
 }
 /** 開始空檔：船上的人先撤下來，海巡才對火射水；自動編組先不上船 @param {any} inc @param {any} B */
@@ -38,6 +39,18 @@ function tacShipWinGo(inc, B) {
   for (const q of on) tacOrder(inc, q, 'exit', -1, 0, 1);
   if (c.winW) radio(inc, '指揮官', '船上的小組先下來，人都到碼頭，海巡再開水。');
   else tacShipCgSet(inc, B, 'fire', 'ply');
+}
+/** 「下一步」：射水空檔、封艙悶熄的時候先等，不要叫人往裡面送 @param {any} B */
+function tacShipHow(B) {
+  const sh = B.ship;
+  if (!sh || sh.sunk) return null;
+  if (sh.cg.win)
+    return {
+      how: sh.cg.winW ? '等船上的小組下來，海巡再對火射水' : '海巡正在對火射水：碼頭上的人退後，等停水再派人上船',
+    };
+  if (sh.seal && sh.seal.on && !B.cells.some((/** @type {any} */ x) => x.f >= B.bf && x.h > 0.1))
+    return { how: '機艙封艙灌泡沫中，等它悶熄再派人下去檢查，先不要開艙門' };
+  return null;
 }
 /** 每幀：該問就問；射水中看火勢與水載，差不多了就停 @param {any} inc @param {any} B @param {number} dt */
 function tacShipWin(inc, B, dt) {
@@ -51,11 +64,18 @@ function tacShipWin(inc, B, dt) {
     return;
   }
   if (c.win) {
-    const wet = sh.wt > SHIP_WIN.wt;
-    if (!wet && tacShipSeaUp(B) > SHIP_WIN.low && S.t - c.win < SHIP_WIN.max) return;
+    const wet = sh.wt > SHIP_WIN.wt,
+      up = tacShipOn(B) > 0 && syncVal('cga') >= 40; // 默契夠的艇長看到有人上船會先停
+    if (!wet && !up && tacShipSeaUp(B) > SHIP_WIN.low && S.t - c.win < SHIP_WIN.max) return;
     tacShipCgSet(inc, B, 'cool', 'ply');
     c.winE = S.t;
-    radio(inc, '海巡', (wet ? '船吃水越來越深，' : '外海側的火壓下來了，') + '我們停水了，你們可以上船。');
+    radio(
+      inc,
+      '海巡',
+      up
+        ? '看到有人上船了，我們先停水，改成冷卻船殼。'
+        : (wet ? '船吃水越來越深，' : '外海側的火壓下來了，') + '我們停水了，你們可以上船。',
+    );
     return;
   }
   const on = tacShipGoing(B).length;

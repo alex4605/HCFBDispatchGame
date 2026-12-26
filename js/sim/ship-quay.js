@@ -58,7 +58,7 @@ const SHIP_DLG = {
 };
 /** 報案說的地點：哪個漁港、幾號碼頭；原本的地址放在後面 @param {Incident} inc */
 function shipAddr(inc) {
-  if (inc.lm || inc.addrKind === 'lmk' || inc.addrKind === 'lmk_near') return;
+  if (inc.lm || inc.addrKind === 'lmk') return;
   const v = FVIL.slice().sort(
       (a, b) => Math.hypot(a.p[0] - inc.x, a.p[1] - inc.y) - Math.hypot(b.p[0] - inc.x, b.p[1] - inc.y),
     )[0],
