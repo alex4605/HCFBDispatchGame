@@ -162,6 +162,7 @@ function tacChemStep(inc, B, dt) {
   for (const x of B.cells) {
     x.hz = !L || !(x.cz > 0.06) ? 0 : Math.max(1, Math.min(L, x.cz > 0.55 ? L : x.cz > 0.25 ? L - 1 : 1));
     // 受困者暴露在化學品中也會惡化
+    // 毒化攻擊：毒劑靠揮發擴散，多數人是吸入低濃度蒸氣，等得到化災車（東京地鐵沙林事件絕大多數人存活）
     // 化學洩漏、實驗室：受困者會自行遠離、摀住口鼻，惡化較慢；待在有牆的室內（就地避難）再減半
     if (x.vic > 0 && x.hz)
       x.vh -=
@@ -169,7 +170,7 @@ function tacChemStep(inc, B, dt) {
         0.002 *
         x.hz *
         (B.chem.tox || 1) *
-        (B.sc && /chem|lab/.test(B.sc.k) ? 0.55 : 1) *
+        (B.sc && B.sc.k === 'tchem' ? 0.3 : B.sc && /chem|lab/.test(B.sc.k) ? 0.55 : 1) *
         (B.out && B.L.N[x.c].walled ? 0.5 : 1);
   }
   tacCbStep(inc, B, dt);

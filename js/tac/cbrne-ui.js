@@ -115,7 +115,12 @@ const tacSnWay = (B, q, x) =>
 /** 危害太高、穿消防衣連快速救援都進不去：化災車到了就讓一組先換 B 級，不等辨識完 @param {any} inc @param {any} B @param {any} x @param {any[]} free @param {(q: any) => void} take */
 function tacSnDress(inc, B, x, free, take) {
   if (x.hz < 3 || !tacPPECap(inc).B) return;
-  if (B.sq.some((/** @type {any} */ q) => q.task === 'dress' && q.ppeT === 'B')) return;
+  // 幾間有人就換幾組，最多三組同時進去；人多時一組來回跑會來不及
+  const rooms = B.cells.filter(
+      (/** @type {any} */ y) => y.vic > 0 && y.hz >= 3 && (y.rep || y.srch >= 1) && !tacFocusBy(B, y.f, y.c),
+    ).length,
+    on = B.sq.filter((/** @type {any} */ q) => q.task === 'dress' && q.ppeT === 'B').length;
+  if (on >= Math.min(3, rooms)) return;
   const ok = free.filter(
       (/** @type {any} */ q) => (q.ty === 'resc' || q.ty === 'pump') && !q.vol && !tacIn(q) && !q.cont && q.fat < 0.7,
     ),
