@@ -442,12 +442,16 @@ function tacCloseItems(inc, B) {
     const ck = hs.filter((x) => x.sl >= 1).length;
     items.push({ ok: ck >= hs.length, tx: '樓層查證 ' + ck + '/' + hs.length, how: '派小組逐間搜索通報的樓層' });
   } else if (!nf) {
-    items.push({ ok: fireOut, tx: fireOut ? '火勢撲滅' : '火勢控制中', how: '有水線的小組去攻擊起火的房間' });
-    if (fireOut || embN > 0)
+    items.push({
+      ok: fireOut,
+      tx: fireOut ? (B.peak > 0 ? '火勢撲滅' : '沒有起火') : '火勢控制中',
+      ...tacHowFire(inc, B),
+    });
+    if ((fireOut && B.peak > 0) || embN > 0)
       items.push({
         ok: embN === 0,
         tx: embN ? '餘燼 ' + embN + ' 處' : '殘火已清',
-        how: '派小組到標示餘燼的房間做殘火處理',
+        ...tacHowEmber(B),
       });
   }
   if (B.psych) {
@@ -455,17 +459,7 @@ function tacCloseItems(inc, B) {
     items.push({
       ok: pDone,
       tx: pDone ? '處置結案' : B.psych.assessed ? '待送醫／結案' : '待評估處置',
-      how: B.psych.handedOver
-        ? '救護組正在送他上救護車'
-        : B.psych.assessed
-          ? B.psych.canDeclineNow
-            ? '不用強制就醫：可以留在社區，或勸他自願就醫'
-            : '由救護組執行「強制約束」，再送上救護車'
-          : B.psych.doorLocked
-            ? '先隔著門溝通，或請員警協助開門'
-            : B.psych.emo > 58
-              ? '派人言語降階，情緒降到 58 以下再由救護組評估'
-              : '情緒穩定了，派救護組做身體評估',
+      ...tacHowPsych(B),
     });
   } else {
     if (B.rtf) {
@@ -474,58 +468,68 @@ function tacCloseItems(inc, B) {
       items.push({
         ok: !!B.rtf.cleared,
         tx: B.rtf.cleared ? (isF ? '衝突已控場' : '威脅排除') : (isF ? '滋事 ' : '威脅 ') + act + ' 名',
-        how: '由警方處理；消防先救黃色暖區的傷患，紅色熱區不能進',
+        ...tacHowThreat(B),
       });
     }
     if (B.treeC !== undefined) {
       items.push({
         ok: !!B.treeClr,
         tx: B.treeClr ? (B.treeSign ? '招牌已移除' : '路樹已清除') : B.treeSign ? '待移除招牌' : '待清除路樹',
+        how:
+          tacHowPower(inc, B) ||
+          (tacBusyOn(B, ['extr'])
+            ? '小組正在清除' + tacNm(B, 0, B.treeC)
+            : '派救助或幫浦組到' + tacNm(B, 0, B.treeC) + '「破壞救援」，把它鋸開移走'),
+        f: 0,
+        c: B.treeC,
       });
     }
-    if (B.leak) {
+    items.push(...tacSceneItems(inc, B));
+    if (B.leak && !B.leak.np) {
       const lk = tacLeakOn(B);
       items.push({
         ok: !lk,
         tx: lk ? (B.lift ? '待斷電鎖定' : '洩漏未止') : B.lift ? '電梯已鎖' : '已止漏',
-        how: B.lift ? '派小組到機房斷電' : '派穿好防護的小組去止漏',
+        ...tacHowLeak(inc, B),
       });
     }
     if (B.chem && !B.chem.nochem) {
       const vp = tacVapLeft(B);
-      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', how: '用水霧稀釋或通風，等濃度降下來' });
+      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', how: tacHowVap(B) });
     }
     if (tacCbOn(B)) {
-      const cn = B.sq.filter((q) => q.cont && q.task !== 'station').length;
-      items.push({ ok: cn === 0, tx: cn ? '待除污 ' + cn + ' 組' : '除污完成' });
+      const cn = B.sq.filter((q) => q.cont && q.task !== 'station').length,
+        cp = B.pts.filter((p) => p.cont > 0).length;
+      items.push({
+        ok: !cn && !cp,
+        tx: cn || cp ? '待除污 ' + [cn && cn + ' 組', cp && cp + ' 名傷患'].filter(Boolean).join('、') : '沒有人待除污',
+        how: B.st.decon
+          ? '到除污站沖洗乾淨才能送醫、再出勤'
+          : '沾到化學品的人要先除污才能送醫：按「⚡ 下指令」開設除污站，沒有化災車就先叫車',
+      });
     }
-    let left = B.roofV + tacMobCivLeft(B);
-    for (const x of B.cells) left += x.vic + x.hid;
-    for (const q of B.sq) left += tacSqCarry(q);
-    if (B.tri) left += B.tri.walk.length;
+    const left = tacLeftN(B);
     if (B.vtot > 0 || left > 0)
       items.push({
         ok: left === 0,
         tx: left ? '待救 ' + left + ' 名' : '人員救出',
-        how: tacFocusList(B).length
-          ? '照下面「待救的人」派人過去'
-          : B.cells.some((x) => x.pin > 0 && x.vic > 0)
-            ? B.cells.some((x) => x.pin > 0 && x.vic > 0 && !(x.exP > 0))
-              ? '先穩固，再破壞救出被夾住的人'
-              : '正在破壞救出被夾住的人，救護組先在旁邊處置'
-            : B.sq.reduce((n, q) => n + tacSqCarry(q), 0) >= left
-              ? '小組正在把人帶出來'
-              : '還不知道在哪，派小組逐間搜索，或問現場民眾',
+        ...tacHowSave(inc, B, left),
       });
     const evac = B.pts.length + onScene(inc).filter((u) => u.load > 0).length;
     // 還有人沒救出來，就不能算後送完成
     if (evac > 0 || B.vtot > 0)
       items.push({
         ok: !evac && !left,
-        how: evac ? '等救護車送醫；車不夠就按「現場車輛」叫救護車' : '',
+        quiet: !evac && !!left && !B.tx, // 還沒救出人：前一項已經說了，畫面上不重複
+        how: evac
+          ? tacAmbFree(inc, B) >= B.pts.length
+            ? '救護車正在接送傷患'
+            : '救護車不夠：按「現場車輛」再叫 ' + (B.pts.length - tacAmbFree(inc, B)) + ' 人份的救護車'
+          : '',
         tx: evac ? '待後送 ' + evac + ' 名' : left ? (B.tx ? '已後送 ' + B.tx + ' 名' : '尚無人後送') : '後送完成',
       });
-    if (!tacScReadyDone(B)) items.push({ ok: false, tx: '情境作業中', how: '照幕僚建議完成現場作業' });
+    if (!tacScReadyDone(B) && items.every((x) => x.ok))
+      items.push({ ok: false, tx: '現場收尾', how: '等小組把帶出來的人交給救護組' });
     if (B.traf && B.traf.rd && B.traf.rd.rec === 1) {
       const n = B.traf.rd.cl.filter((l) => l >= 0).length;
       items.push({ ok: !n, tx: n ? '待開放 ' + n + ' 車道' : '車道全開', how: '照下面的順序移走事故車，再開放車道' });
@@ -533,15 +537,19 @@ function tacCloseItems(inc, B) {
   }
   if (tacSecKnownN(inc) > 1) {
     const openOther = tacSecKnownBs(inc).filter((s) => s !== B && !s.done).length;
-    items.push({ ok: openOther === 0, tx: openOther ? '他區尚餘 ' + openOther : '全區完成' });
+    items.push({
+      ok: openOther === 0,
+      tx: openOther ? '其他作業區還有 ' + openOther + ' 區' : '全區完成',
+      how: '這一區好了，切到上面還沒完成的分區',
+    });
   }
   return items;
 }
 function tacCloseHTML(inc, B) {
   const items = tacCloseItems(inc, B);
-  if (!items.length) return '';
+  if (!items.length) return B.done ? '<div class="tclose ok"><span class="tclb">✓ 本區已完成</span></div>' : '';
   const allOk = items.every((x) => x.ok);
-  const nx = B.done ? null : items.find((x) => !x.ok && x.how);
+  const nx = tacNextOf(B, items);
   const doneTxt = B.done ? '✓ 本區已完成' : allOk ? '✓ 條件達成，即將結案…' : '結案條件';
   return (
     '<div class="tclose' +
@@ -551,9 +559,10 @@ function tacCloseHTML(inc, B) {
     doneTxt +
     '</span>' +
     items
+      .filter((x) => !x.quiet)
       .map((x) => '<span class="tci ' + (x.ok ? 'ok' : 'todo') + '">' + (x.ok ? '✓ ' : '○ ') + esc(x.tx) + '</span>')
       .join('') +
-    (nx ? '<div class="tcnx"><b>下一步</b> ' + esc(nx.how) + '</div>' : '') +
+    (nx ? tacNextHTML(B, nx) : '') +
     '</div>'
   );
 }

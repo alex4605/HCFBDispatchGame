@@ -13,7 +13,8 @@ function tacSideHTML(inc) {
   const flow = B.sq.filter((q) => q.line && q.pf > 0).length,
     slots = tacRoleSlots(inc, B),
     ru = Object.values(B.role).filter(Boolean).length,
-    showWt = !nf || !!B.chem || flow > 0;
+    // 有「水源」按鈕的案件，水源與每條水線都在水源部署圖裡，右欄不再放一份
+    showWt = (!nf || !!B.chem || flow > 0) && !tacWaterOn(inc, B);
   const TABS = [
     ['ov', '概況', hs && hs.length ? hs.length : ''],
     ...(showWt ? [['wt', '水線', flow + '/' + L]] : []),

@@ -13,7 +13,7 @@ function tacAiCtx(inc, B, M) {
       !q.wd &&
       !q.lv &&
       !q.rtfLock &&
-      (q.task === 'idle' || q.task === 'hold') &&
+      (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
       !q.prev &&
       (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
       (!M.only || M.only(q)),

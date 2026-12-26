@@ -193,6 +193,7 @@ function borrowGo(inc, id, mode) {
 /** 自家的車：待命直接出動、休假先召回、在外面的先抽出來 @param {Incident} inc @param {Unit} u @param {string} [mode] */
 function borrowUnit(inc, u, mode) {
   const m = isAmb(u) ? mode || 'BLS' : null;
+  relDel(inc, u);
   if (u.st !== 'idle') {
     if (borrowHeld(u)) return false;
     borrowFree(u);

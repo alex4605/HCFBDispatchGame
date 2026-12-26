@@ -383,7 +383,8 @@ function tacHistOpsStep(inc, dt, activePlayer) {
 }
 
 // 總覽與聯訪處側欄頂部：聯訪記者會決策卡 ＋ 聯訪突發事件卡 ＋ 分區 AI 緊急求助橫幅
-function tacHistOpsAlertsHTML(inc) {
+/** @param {any} inc @param {boolean} [ov] 總覽：求助已經在最上面的「下一步」，不重複列 */
+function tacHistOpsAlertsHTML(inc, ov) {
   const H = tacHistEnsure(inc);
   const E = tacHistEvEnsure(inc);
   if (!H || !E) return '';
@@ -430,7 +431,7 @@ function tacHistOpsAlertsHTML(inc) {
         .join('') +
       '</div>';
   }
-  if (E.escSec >= 0) {
+  if (E.escSec >= 0 && !ov) {
     const Bs = tacHistBoards(inc);
     const B = Bs[E.escSec];
     if (B) {

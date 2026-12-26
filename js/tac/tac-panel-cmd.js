@@ -16,6 +16,7 @@ function tacOrdWhy(B, q, k) {
             ? '駐守站點中，請先撤除站點'
             : '';
   if (k === 'ask') return tacAskWhy(B, q);
+  if (k === 'emsby') return tacEmsReadyWhy(B, q);
   if (k === 'dcool')
     return tacIsBasicVol(q)
       ? '拒絕：' + tacSk(q).n + '限屋外水線，不執行室內門控冷卻（可改派義消+或正職）'
@@ -145,16 +146,18 @@ function tacCmdHTML(inc, B) {
     hid = 0;
   /** @type {any[]} 本案顯示中的指令（依群組順序），供手機「常用」列挑選 */
   const shown = [];
+  /** 這件案件有沒有這個指令 @param {string} k */
+  const here = (k) => {
+    const w = TAC_ORD_ONLY[k];
+    if (!w) return true;
+    if (w === 'haz') return hzOn;
+    if (w === 'wild') return !!B.wild;
+    return TAC.allCmd || (w === 'rtf' ? !!(B.rtf && !B.rtf.cleared) : !!B.psych);
+  };
   for (const gp of TAC_GRP) {
-    if (
-      (gp[0] === '化災' && !hzOn) ||
-      (gp[0] === '野火' && !B.wild) ||
-      (gp[0] === 'RTF' && !(B.rtf && !B.rtf.cleared) && !TAC.allCmd) ||
-      (gp[0] === '精神急症' && !B.psych && !TAC.allCmd)
-    )
-      continue;
-    const os = gp[1].filter((o) => TAC.allCmd || TAC.ord === o[0] || tacCmdRel(B, o[0]));
-    hid += gp[1].length - os.length;
+    const all = gp[1].filter((o) => here(o[0])),
+      os = all.filter((o) => TAC.allCmd || TAC.ord === o[0] || tacCmdRel(B, o[0]));
+    hid += all.length - os.length;
     if (!os.length) continue;
     shown.push(...os);
     h += '<div class="tgrp"><span class="tgl">' + gp[0] + '</span>' + os.map(btn).join('') + '</div>';
@@ -208,6 +211,7 @@ const TAC_QUICK = [
   'trans',
   'ladder',
   'care',
+  'emsby',
   'extr',
   'search2',
   'ppv',
@@ -254,6 +258,8 @@ function tacCmdRel(B, k) {
       return has((x) => x.pin > 0);
     case 'cvl':
       return !!(B.traf && B.traf.rd) && (tacRdFuelOn(B) || has((x) => !!x.vhz || x.pin > 0));
+    case 'emsby':
+      return !B.psych && B.sq.some((q) => q.ty === 'ems');
     case 'care':
       return has((x) => (x.pin > 0 || x.hypo) && x.vic > 0);
     case 'locate':

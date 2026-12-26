@@ -98,7 +98,7 @@ function tacHistSideHTML(inc) {
     ) +
     rChip(!polShort, polShort > 0, '👮', polShort ? '缺警' + polShort : '警力', 'data-thotab="site"') +
     '</div></div>' +
-    tacHistOpsAlertsHTML(inc) +
+    tacHistOpsAlertsHTML(inc, true) +
     '<div class="ttabs">' +
     '<button data-thotab="cmd" class="' +
     (H.ovTab === 'cmd' ? 'on' : '') +

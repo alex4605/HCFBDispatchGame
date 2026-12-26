@@ -22,6 +22,7 @@ function nearest(inc, codes, als, opt) {
     bBus = 2;
   for (const u of S.units) {
     const arffSub = apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
+    if (inc && inc.rel && inc.rel[u.id]) continue; // 玩家剛讓它離場
     // 例行外出中的車可以直接改派（人已在車上）
     const rt = u.st !== 'idle' && !!stnRtOf(u);
     if ((u.st !== 'idle' && !rt) || (codes.indexOf(u.code) < 0 && !arffSub && !(u.usar && codes.indexOf('搜') >= 0)))
@@ -241,12 +242,13 @@ function auto(inc) {
       radio(inc, CC_CALLSIGN, '機場消防隊注意，安民派遣機場範圍內案件，請優先出動。');
     }
   }
+  relAmbBack(inc);
   const skip = new Set();
   for (let pass = 0; pass < 14; pass++) {
     const f = fill(inc, 0);
     let idx = -1;
     for (let i = 0; i < inc.need.length; i++)
-      if (!skip.has(i) && f[i] < inc.need[i].n) {
+      if (!skip.has(i) && f[i] + relN(inc, inc.need[i]) < inc.need[i].n) {
         idx = i;
         break;
       }

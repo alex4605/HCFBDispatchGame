@@ -26,8 +26,10 @@ function tacWaterState(inc, B) {
   if (inflow > 0) return ['供水中', 'var(--grn)'];
   return ['還沒接水', 'var(--fg2)'];
 }
+/** 正在出水的水線數／可用水線數 @param {any} inc @param {any} B */
+const tacWaterN = (inc, B) => tacFlowing(B).length + '/' + tacCapAll(inc, B);
 /** 這一案用不用得到水源部署圖 @param {any} inc @param {any} B */
-const tacWaterOn = (inc, B) => !!wmBtnHTML(inc) && !!B && !B.psych && !!KIND[inc.k].w;
+const tacWaterOn = (inc, B) => !!wmBtnHTML(inc) && !!B && !B.psych && incWet(inc);
 
 /** 車禍案件才有的「道路」按鈕，與目前封閉的車道數 @param {any} B */
 const tacRoadBtnOn = (B) => !!(B && B.traf && B.traf.rd);
@@ -54,7 +56,9 @@ function tacQuickHTML(inc, B) {
     (w
       ? '<button data-wmap="' +
         inc.id +
-        '" title="打開水源部署圖：接消防栓、拉水帶、停中繼車"><b>💧 水源</b><span style="color:' +
+        '" title="打開水源部署圖：接消防栓、拉水帶、停中繼車，看每條水線的水壓"><b>💧 水源 <i>' +
+        tacWaterN(inc, B) +
+        ' 線</i></b><span style="color:' +
         w[1] +
         '">' +
         w[0] +

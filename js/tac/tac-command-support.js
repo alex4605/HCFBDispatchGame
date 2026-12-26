@@ -137,7 +137,7 @@ function tacHints(inc, B) {
         (B.dmg >= 0.8 ? '立即撤出起火樓層以上小組，改外部防禦。' : '注意撤退路線，避免深入起火樓層。'),
     );
   if ((needAir || hasRub) && inside.length && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo'))
-    add(1, '已有小組入室，但尚未編成 RIT。');
+    add(1, (B.out ? '已有小組進入危險區' : '已有小組入室') + '，但還沒編成 RIT（救援受困隊員的備援小組）。');
   if ((needAir || hasRub) && !tacAcc(B)) add(2, '尚未設置人員管制板，建議指派安全官。');
   for (const x of B.cells)
     if (x.ty === 'room' && x.o2 < 13 && x.h > 0.35 && !x.v && !x.wet) {
@@ -176,7 +176,8 @@ function tacHints(inc, B) {
       add(2, TAC_SDN[s] + '側鄰棟受熱 ' + Math.round(B.exp[s] * 100) + '%，建議周界防護。');
   if (B.pts.length > tacAmbFree(inc, B)) add(2, '傷患 ' + B.pts.length + ' 名待送醫，救護車不足，建議請求救護車。');
   const em = B.cells.filter((x) => x.emb).length;
-  if (em && !B.cells.some((x) => x.h > 0.05)) add(3, '火勢已滅，仍有 ' + em + ' 間房有餘燼，建議殘火處理。');
+  if (em && !B.cells.some((x) => x.h > 0.05))
+    add(3, '火勢已滅，仍有 ' + em + (B.out ? ' 處' : ' 間房') + '有餘燼，建議殘火處理。');
   const lowB = B.sq.filter((q) => tacIn(q) && q.air < 0.4 && q.task !== 'exit').length;
   if (lowB && tacAcc(B)) add(2, '管制板顯示 ' + lowB + ' 組氣量偏低，注意撤出時機。');
   {
@@ -206,7 +207,8 @@ function tacHints(inc, B) {
           : '建議下令「搬離瓦斯桶」移出屋外，永久解除爆炸風險。'),
     );
   }
-  if (B.cells.some((x) => x.rub && x.vic)) add(1, '1F 瓦礫堆中有受困者：派救助組搜救，瓦礫搜索很慢，注意結構。');
+  if (B.cells.some((x) => x.rub && x.vic))
+    add(1, (B.out ? '' : '1F ') + '瓦礫堆中有受困者：派救助組搜救，瓦礫搜索很慢，注意結構。');
   if (B.rf && B.rf.h > 0)
     add(
       1,
@@ -280,10 +282,21 @@ function tacReinf(inc, B, k) {
   }
   const r = TAC_REQ.find((x) => x[0] === k);
   if (!r) return;
+  const codes = /** @type {string[]} */ (r[2]);
+  // AI 代叫：玩家讓同型車走過就不補；玩家自己叫就重新開放
+  if (tacAIRun) {
+    if (relBlock(inc, codes)) return;
+  } else relClear(inc, codes);
   const wantA = k === 'amb' && B.pts.some((p) => p.sev === 'red');
   const u = nearest(inc, r[2], wantA) || nearest(inc, r[2], false);
   // 沒有待命的：打開調車清單，從別的案件、休假人員、義消或鄰縣挑
   if (!u) {
+    // AI 代叫時不要自己跳出視窗，用無線電提醒一次
+    if (tacAIRun) {
+      if (!(B.noU || (B.noU = {}))[k]) radio(inc, '受理', r[1] + '都不在隊，要用的話請按「現場車輛」逐台挑車。');
+      B.noU[k] = 1;
+      return;
+    }
     borrowOpen(inc, k);
     return;
   }
@@ -554,7 +567,7 @@ function tacReport(inc, B) {
           : [],
       )
       .concat(
-        KIND[inc.k].w && inc.wsp && wspHooks(inc)
+        incWet(inc) && inc.wsp && wspHooks(inc)
           ? [
               ['供水中斷', Math.round(inc.wsp.out || 0) + ' 秒'],
               ['水源組長介入', (inc.wsp.ivN || 0) + ' 次' + (B.role && B.role.water ? '' : '（未指派）')],

@@ -126,9 +126,16 @@ function tacTopHTML(inc) {
 /** @param {Incident} inc */
 function tacWarnHTML(inc) {
   const B = inc.tac,
-    al = tacAlerts(inc, B);
-  if (!al.length) return '';
-  return al
-    .map((a) => '<span class="twi ' + a.lv + '">' + (a.lv === 'crit' ? '🚨 ' : '⚠ ') + esc(a.tx) + '</span>')
-    .join('');
+    al = tacAlerts(inc, B),
+    nx = tacNextMob(inc, B);
+  return (
+    nx +
+    (al.length
+      ? '<div class="twr">' +
+        al
+          .map((a) => '<span class="twi ' + a.lv + '">' + (a.lv === 'crit' ? '🚨 ' : '⚠ ') + esc(a.tx) + '</span>')
+          .join('') +
+        '</div>'
+      : '')
+  );
 }

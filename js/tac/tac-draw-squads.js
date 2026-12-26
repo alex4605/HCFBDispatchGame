@@ -111,6 +111,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.fill();
     }
     const Q = { q, p, a, n, sel, moving, qun, tgt };
+    if (q.task === 'emsby' && q.f < 0 && !q.down) tacEmsReadyDraw(X, Q);
     if (q.ty === 'robot') tacSquadRobot(X, Q);
     else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);
     else tacSquadCrew(X, Q);

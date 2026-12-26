@@ -52,6 +52,7 @@ function tacFleetLeave(inc, u) {
     msg = u.cs + '：' + why;
     return false;
   }
+  relAdd(inc, u);
   const q = tacFleetSq(inc, u);
   if (!q || u.st === 'go') {
     const going = u.st === 'go';
@@ -72,6 +73,7 @@ function tacFleetStay(inc, u) {
   const q = tacFleetSq(inc, u);
   if (!q || !q.lv) return;
   q.lv = 0;
+  relDel(inc, u);
   radio(inc, u.cs, '收到，留在現場待命。');
   msg = u.cs + ' 留在現場';
 }
@@ -90,6 +92,7 @@ function tacFleetStep(inc, B) {
     const u = findUnit(q.u);
     if (!u || q.down || tacSqCarry(q)) {
       q.lv = 0;
+      if (u) relDel(inc, u);
       continue;
     }
     if (tacIn(q)) {

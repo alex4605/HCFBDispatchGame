@@ -508,7 +508,7 @@ function tacMajorInit(inc, B, T, put) {
       s: { road: 0, big: false, nm: '草坪' },
     });
     // 有供水計畫就沿用（同一份水源）；機場案件多半沒有，才自己找最近的消防栓
-    const ws = KIND[inc.k] && KIND[inc.k].w && inc.hy ? wspSrc(inc) : null,
+    const ws = incWet(inc) && inc.hy ? wspSrc(inc) : null,
       hy = ws ? { h: ws.at, d: ws.d || 2 } : nearHyd(inc);
     if (hy && hy.h && hy.d <= 8 && (!ws || wspHooks(inc))) {
       let hs = tacDirOf(hy.h[0] - inc.x, hy.h[1] - inc.y);
@@ -588,9 +588,9 @@ function tacMajorInit(inc, B, T, put) {
             : '航空器事故：小型航空器落地失事') +
         '，傷患約 ' +
         tot +
-        ' 名，機艙內還有 ' +
-        pin +
-        ' 名受困。' +
+        ' 名' +
+        (pin ? '，機艙內還有 ' + pin + ' 名受困' : '') +
+        '。' +
         (fire ? '機翼油箱起火，火焰燒向機身：機場消防車與泡沫車以泡沫壓制、保護逃生路線；' : '') +
         (B.leak ? '燃油外洩，禁止火源、泡沫覆蓋；' : '') +
         '進入機艙搜救、破壞救援，大量傷病患指派檢傷官分類後送。';

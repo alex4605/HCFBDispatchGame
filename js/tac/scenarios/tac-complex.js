@@ -437,7 +437,7 @@ function tacComplexPost(inc, B, T, seed) {
     gx.rep = 1;
     d += addN;
     B.sc.brief =
-      '高樓鷹架崩塌：外牆施工鷹架局部崩塌，1F ' +
+      '高樓鷹架崩塌：外牆施工鷹架局部崩塌，' +
       tacNm(B, B.bf, g0.c) +
       '瓦礫下壓住 ' +
       addN +

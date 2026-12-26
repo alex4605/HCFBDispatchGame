@@ -41,7 +41,7 @@ const wspBriefHTML = (inc, use, cap, tac) => wspCardHTML(inc, use, cap, wmBtnHTM
  * @param {boolean | 'map' | 'brief'} [tac] true 戰術畫面（按鈕用戰術的點擊處理）、'map' 水源部署圖右側、'brief' 側欄的精簡版
  */
 function wspCardHTML(inc, use, cap, tac) {
-  if (!KIND[inc.k] || !KIND[inc.k].w) return '';
+  if (!incWet(inc)) return '';
   const inMap = tac === 'map';
   const w = wspOf(inc),
     s = wspSrc(inc),

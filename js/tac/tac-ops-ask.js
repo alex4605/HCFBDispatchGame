@@ -7,6 +7,8 @@ function tacAmbReq(inc, B, quiet) {
     if (!quiet) msg = '已有一則現場請求等待回覆';
     return false;
   }
+  if (quiet && relBlock(inc, REL_AMB)) return false;
+  if (!quiet) relClear(inc, REL_AMB);
   const histQ = inc.hist && inc.hist.med ? inc.hist.med.queue : [];
   const totN = B.pts.length + histQ.length;
   const red = B.pts.some((p) => p.sev === 'red') || histQ.some((p) => p.sev === 'red');

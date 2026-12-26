@@ -1330,6 +1330,10 @@ interface FiCase {
   find?: string[];
 }
 interface Incident {
+  /** 玩家讓它離場、不再自動補派的車：車輛 id 對車種（unit-release.js） */
+  rel?: Record<string, string>;
+  /** 沒有供水系統的案類後來起火，開始要接水源 */
+  wet?: number;
   /** 車禍道路場面的上游回堵比例（0～1，戰略地圖事故回堵用） */
   rdq?: number;
   /** 院際轉送：起點與目的醫院索引 */
@@ -1467,6 +1471,10 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** AI 代叫時已提醒過沒有待命車的車種 */
+  noU?: Record<string, number>;
+  /** 待命的救護組已在門口接手過傷患 */
+  emsTk?: number;
   /** 第一位、最後一位傷患離開危險區的時刻與累計人數（js/tac/tac-grade-kind.js） */
   tRes1?: number;
   tResL?: number;
@@ -1636,6 +1644,7 @@ interface TacticalUIState {
   stratOp?: boolean;
   /** 手機版戰術畫面目前展開之抽屜（'' | 'cmd' | 'board' | 'side' | 'tools'） */
   mPane?: string;
+  brief?: boolean;
   /** 「現場車輛」面板的分頁：car 車輛概況、call 呼叫支援 */
   flTab?: string;
   /** 按過幾次按鈕（同一句提示再出現時重新播放） */

@@ -191,6 +191,9 @@ const TAC_OPS_CLICK = {
     const u = findUnit(+v);
     if (u && u.inc === inc.id) tacFleetPress(inc, u);
   },
+  tbrief() {
+    TAC.brief = !TAC.brief;
+  },
   tsee(v, inc, B) {
     const [f, c] = v.split(':').map(Number);
     tacFocusSee(inc, B, f, c);

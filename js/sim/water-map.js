@@ -452,7 +452,7 @@ function wmpGone(inc, W) {
 }
 /** 這台車在不在供水線上：第幾條鏈，不在是 -1 @param {Incident} inc @param {Unit} u */
 function wmpChainAt(inc, u) {
-  if (!KIND[inc.k] || !KIND[inc.k].w || u.st !== 'work' || !WMP_HOSE[u.code]) return -1;
+  if (!incWet(inc) || u.st !== 'work' || !WMP_HOSE[u.code]) return -1;
   return wspRoles(
     inc,
     wmpUnits(inc).filter((v) => v.code !== '61'),

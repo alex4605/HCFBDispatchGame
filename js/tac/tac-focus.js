@@ -34,7 +34,7 @@ function tacFocusList(B) {
       add(x.f, x.c, x.call ? '窗邊呼救，' + tacWhyTag(x) : tacVicCond(x.vh)[0], x.call ? 0 : 1);
       const o = M.get(x.f + ':' + x.c);
       if (o.p === (x.call ? 0 : 1)) o.n = Math.max(o.n, x.vic);
-    } else if (x.rep && x.srch < 1) add(x.f, x.c, '民眾說裡面有人', 2);
+    } else if (x.rep && x.srch < 1 && !(x.pin > 0 && x.vic > 0)) add(x.f, x.c, '民眾說裡面有人', 2);
   }
   return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
 }
@@ -42,7 +42,10 @@ function tacFocusList(B) {
 /** 可以派去這一格的指令與小組：先用選取的小組，沒有就找待命中的 @param {any} B @param {number} f @param {number} c */
 function tacFocusPick(B, f, c) {
   const z = B.rtf && !B.rtf.cleared ? tacRtfZone(B, f, c) : '',
-    k = z === 'warm' ? 'rtf' : 'search',
+    x = tacCel(B, f, c),
+    // 被夾住的先穩固（瓦礫先支撐）再破壞；其他人直接搜索救出
+    k =
+      z === 'warm' ? 'rtf' : !(x.pin > 0) ? 'search' : x.rub ? (x.shore ? 'extr' : 'shore') : x.stab ? 'extr' : 'stab',
     ok = (/** @type {any} */ q) => !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
   // 要戴面罩進去的現場，救護組留著照顧救出來的人
   const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
@@ -51,12 +54,16 @@ function tacFocusPick(B, f, c) {
     q =
       sel.find(ok) ||
       B.sq
-        .filter((/** @type {any} */ x) => x.task === 'idle' && !x.prev && !x.lv && !x.rtfLock && tacReady(x) && ok(x))
+        .filter(
+          (/** @type {any} */ x) =>
+            (x.task === 'idle' || x.task === 'emsby') && !x.prev && !x.lv && !x.rtfLock && tacReady(x) && ok(x),
+        )
         .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
       null;
   return {
     k,
     q,
+    nm: { rtf: '編成 RTF', search: '搜索救出', shore: '架設支撐', stab: '穩固車輛', extr: '破壞救援' }[k],
     why: q
       ? ''
       : sel.length
@@ -72,7 +79,7 @@ function tacFocusSend(inc, B, f, c) {
     msg = P.why;
     return;
   }
-  if (tacOrder(inc, P.q, P.k, f, c)) msg = P.q.cs + ' 去 ' + tacNm(B, f, c) + ' 救人';
+  if (tacOrder(inc, P.q, P.k, f, c)) msg = P.q.cs + ' 去 ' + tacNm(B, f, c) + P.nm;
 }
 
 /** 把畫面切到那個位置：換樓層、鏡頭移過去，並閃一下外框 @param {any} inc @param {any} B @param {number} f @param {number} c */
@@ -102,47 +109,54 @@ function tacFocusDraw(g, G, vf) {
   g.restore();
 }
 
+/**
+ * 一列待救者：左邊點了看位置，右邊派人或顯示誰去了
+ * @param {any} B @param {number} f @param {number} c @param {string} nm @param {string} sub 說明（HTML）
+ */
+function tacFocusRow(B, f, c, nm, sub) {
+  const at = f + ':' + c,
+    by = tacFocusBy(B, f, c),
+    P = by ? null : tacFocusPick(B, f, c);
+  return (
+    '<div class="tfoc"><button class="see" data-tsee="' +
+    at +
+    '" title="在平面圖上看這個位置"><b>📍 ' +
+    esc(nm) +
+    '</b><span>' +
+    sub +
+    '</span></button>' +
+    (by
+      ? '<span class="by">' + esc(by.cs) + (by.f === f && by.c === c ? ' 已到' : ' 前往') + '</span>'
+      : P && P.q
+        ? '<button class="go" data-tsend="' +
+          at +
+          '" title="派 ' +
+          esc(P.q.cs) +
+          '：' +
+          P.nm +
+          '">' +
+          (P.q.task === 'idle' || P.q.task === 'emsby' ? '派 ' : '改派 ') +
+          esc(P.q.cs) +
+          '</button>'
+        : '<span class="by no" title="' + esc((P && P.why) || '') + '">' + ((P && P.tag) || '還沒有人去') + '</span>') +
+    '</div>'
+  );
+}
+
 /** 側欄：待救的人 @param {any} inc @param {any} B */
 function tacFocusHTML(inc, B) {
   if (B.done || B.psych) return '';
   const L = tacFocusList(B);
   if (!L.length) return '';
-  const rows = L.slice(0, 6).map((o) => {
-    const at = o.f + ':' + o.c,
-      by = tacFocusBy(B, o.f, o.c),
-      P = by ? null : tacFocusPick(B, o.f, o.c);
-    return (
-      '<div class="tfoc"><button class="see" data-tsee="' +
-      at +
-      '" title="在平面圖上看這個位置"><b>📍 ' +
-      esc(tacNm(B, o.f, o.c)) +
-      (o.n > 1 ? ' · ' + o.n + ' 人' : '') +
-      '</b><span>' +
-      esc(o.tx) +
-      '</span></button>' +
-      (by
-        ? '<span class="by">' + esc(by.cs) + (by.f === o.f && by.c === o.c ? ' 已到' : ' 前往') + '</span>'
-        : P && P.q
-          ? '<button class="go" data-tsend="' +
-            at +
-            '" title="派 ' +
-            esc(P.q.cs) +
-            ' 過去">' +
-            (P.q.task === 'idle' ? '派 ' : '改派 ') +
-            esc(P.q.cs) +
-            '</button>'
-          : '<span class="by no" title="' +
-            esc((P && P.why) || '') +
-            '">' +
-            ((P && P.tag) || '還沒有人去') +
-            '</span>') +
-      '</div>'
-    );
-  });
+  const rows = L.slice(0, 6).map((o) =>
+    tacFocusRow(B, o.f, o.c, tacNm(B, o.f, o.c) + (o.n > 1 ? ' · ' + o.n + ' 人' : ''), esc(o.tx)),
+  );
   return (
     '<div class="hd mt">待救的人</div>' +
     rows.join('') +
-    (L.length > 6 ? '<div class="sub">另外還有 ' + (L.length - 6) + ' 處，看左側樓層列</div>' : '')
+    (L.length > 6
+      ? '<div class="sub">另外還有 ' + (L.length - 6) + ' 處，' + (B.out ? '平面圖上有標示' : '看左側樓層列') + '</div>'
+      : '')
   );
 }
 
@@ -175,6 +189,21 @@ function tacIcpHTML(inc, B, noAcc) {
       : '沒有人員管制板，看不到各組氣量。') +
     '</span>' +
     (B.role.safety ? '' : '<button data-trole="safety">🦺 指派安全官</button>') +
+    '</div>'
+  );
+}
+
+/** 這一案發生什麼事：指揮中心接報的說明，先放第一句，要看全文再展開 @param {any} B */
+function tacBriefHTML(B) {
+  const t = B.sc && !B.psych && !B.done ? B.sc.brief || '' : '';
+  if (!t) return '';
+  const i = t.search(/[。！]/),
+    s = i > 0 ? t.slice(0, i + 1) : t,
+    more = s.length < t.length;
+  return (
+    '<div class="hd mt">發生什麼事</div><div class="tbrief">' +
+    esc(TAC.brief ? t : s) +
+    (more ? ' <button data-tbrief="1">' + (TAC.brief ? '收合' : '看處置重點') + '</button>' : '') +
     '</div>'
   );
 }

@@ -413,10 +413,10 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   btn('＋', 'zin', false, false);
   btn('－', 'zout', false, false);
   btn('回到救援現場', 'exit', false, false);
-  // 第二列：破壞器材策略、逐步開放、拖吊、路肩；恢復交通時不再需要破壞器材
+  // 第二列：破壞器材策略（有人被夾住才需要）、逐步開放、拖吊、路肩
   bx = 12;
   by += bh + 4;
-  if (!rd.rec) {
+  if (!rd.rec && B.cells.some((x) => x.pin > 0)) {
     for (const k in TAC_RD_TOOL) btn('🔧 ' + TAC_RD_TOOL[k], 'tool:' + k, (rd.tool || 'mix') === k, false);
     bx += 8;
   }

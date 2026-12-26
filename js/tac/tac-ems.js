@@ -44,7 +44,9 @@ const tacEmsSqOn = (inc, B) => !!(B.psych || tacIsCitKind(inc.k) || tacEmsKind(i
 const tacAmbLoading = (u) => u.load > 0 || !!(u.carryP && u.carryP.length);
 // 救護組是否正在作業（不能叫回來裝載）；處置完待命中的救護組可直接收隊上車
 const tacEmsBusy = (q) =>
-  !!q && ((q.task !== 'idle' && q.task !== 'hold' && q.task !== 'station') || q.carry > 0 || q.mate) && !q.down;
+  !!q &&
+  ((q.task !== 'idle' && q.task !== 'hold' && q.task !== 'emsby' && q.task !== 'station') || q.carry > 0 || q.mate) &&
+  !q.down;
 // 是否配發 ABS 救護岩盔（可安全進入已支撐的瓦礫邊緣執行先期醫療處置）
 const tacEmsHasHelm = () => hqGearStats().ems.helmet === 'abs';
 // 救護組的安全區：無煙、無熱、無化災、氧氣正常（tacSafe），且不在起火油區或未支撐瓦礫處（配戴 ABS 岩盔可進已支撐瓦礫）
@@ -54,7 +56,7 @@ function tacEmsCan(B, q, k, f, c) {
   if (q.ty !== 'ems' || B.psych) return '';
   const md = tacEmsKind(B.k) || (q.sk === 'vol_ems' ? 'cond' : null);
   if (!md) return '';
-  if (!/^(move|exit|care|search|rtf)$/.test(k))
+  if (!/^(move|exit|care|search|rtf|emsby)$/.test(k))
     return '救護編組只執行先期醫療處置與安全區傷患搬運；穩固、破拆、支撐、滅火等救助作業請派救助組或幫浦組';
   if (k === 'rtf' && !B.rtf) return '此案件沒有 RTF 編組';
   if (f === undefined || f < 0) return '';
@@ -135,6 +137,7 @@ function tacEmsAI(inc, B, free) {
         }
       }
     }
-    if (!done) continue;
+    // 裡面沒有能做的事：把擔架與器材推到入口外待命，不要空著手站在車旁
+    if (!done && q.task !== 'emsby' && tacEmsReadyNeed(B) && !tacEmsReadyWhy(B, q)) tacOrder(inc, q, 'emsby', -1, 0, 1);
   }
 }

@@ -246,6 +246,7 @@ const TAC_TASK = {
   ladder: '雲梯救援',
   master: '雲梯射水',
   roofres: '屋頂救援',
+  emsby: '救護待命',
   rit: 'RIT 待命',
   ritgo: 'RIT 救援',
   deesc: '言語降階',

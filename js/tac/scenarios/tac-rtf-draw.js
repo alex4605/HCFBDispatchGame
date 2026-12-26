@@ -216,7 +216,7 @@ function tacRtfOverlay(g, G, B, vf, t) {
       g.font = '700 9px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('？ LKP', lx, ly);
+      g.fillText('？ 最後看到', lx, ly);
       g.fillStyle = 'rgba(254,240,138,.85)';
       g.font = '500 8px ' + FONT;
       g.textBaseline = 'top';

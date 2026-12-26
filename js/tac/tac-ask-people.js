@@ -133,7 +133,7 @@ function tacAskWhy(B, q) {
 function tacAskCan(B, q, p) {
   const w = tacAskWhy(B, q);
   if (w) return w;
-  if (p.f < 0) return tacIn(q) ? '人員在室內，請先撤出' : '';
+  if (p.f < 0) return ''; // 人在裡面就先走出來再過去問
   return q.f === p.f && q.c === p.c ? '' : tacCan(B, q, 'move', p.f, p.c) || tacRefuse(B, q, 'move', p.f, p.c);
 }
 
@@ -238,7 +238,10 @@ function tacAskPick(inc, B, p) {
   const far = (/** @type {any} */ q) =>
     (tacIn(q) ? (p.f >= 0 ? 0 : 99) : tacWalk(q.side, p.side)) + (tacReady(q) ? 0 : 20);
   return B.sq
-    .filter((/** @type {any} */ q) => q.task === 'idle' && !q.prev && !q.sdb && !q.tcert && !tacAskCan(B, q, p))
+    .filter(
+      (/** @type {any} */ q) =>
+        (q.task === 'idle' || q.task === 'emsby') && !q.prev && !q.sdb && !q.tcert && !tacAskCan(B, q, p),
+    )
     .sort((/** @type {any} */ a, /** @type {any} */ b) => far(a) - far(b))[0];
 }
 /** 去問 id 這個人；k 為先問的題目 @param {any} inc @param {any} B @param {string} id @param {string} [k] */

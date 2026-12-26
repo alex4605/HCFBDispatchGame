@@ -178,10 +178,10 @@ function tacSysHTML(B) {
           (k === 'jet' ? '（往' + TAC_SDN[s.dir] + '）' : '') +
           '</b>'
         : s.t > 0
-          ? '啟動中…'
+          ? '啟動中（約 ' + tacRS(s.t) + '）'
           : '待命';
     const bt =
-      s.dead || (k === 'co2' && (s.on || s.t > 0))
+      s.dead || s.t > 0 || (k === 'co2' && s.on)
         ? ''
         : ' <button data-tsys="' +
           k +

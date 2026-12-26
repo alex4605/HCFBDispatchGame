@@ -230,7 +230,7 @@ function tacMajorHTML(inc, B) {
   if (B.pwScn)
     h += rw(
       B.mach
-        ? '機電力公司源（上鎖掛牌）'
+        ? '機台電源（上鎖掛牌）'
         : B.rtcPow
           ? '事故電桿／高壓電（電力公司）'
           : B.wire !== undefined

@@ -174,6 +174,7 @@ function tacProgOut(inc, B, q, k) {
     return B.sp && B.sp.on
       ? { pulse: 1, l: '送水加壓', col: '#38bdf8' }
       : { p: tacP01((q.wk || 0) / 8), l: '接送水口', col: '#38bdf8' };
+  if (k === 'emsby') return q.wk < EMR_T ? { p: tacP01((q.wk || 0) / EMR_T), l: '備妥擔架', col: '#34d399' } : null;
   if (k === 'cush') return { p: tacP01((q.wk || 0) / 15), l: '架設氣墊', col: '#34d399' };
   if (k === 'drain') {
     if (B.pwOn) return { wait: '待電力公司斷電', col: '#ef4444' };

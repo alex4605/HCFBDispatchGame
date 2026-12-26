@@ -370,30 +370,36 @@ function tacRescHTML(B) {
   const xs = B.cells.filter((x) => x.pin > 0 && x.vic > 0);
   if (!xs.length) return '';
   return (
-    '<div class="hd mt">受困者（被夾、被壓）</div><div class="twater">' +
+    '<div class="hd mt">受困者（被夾、被壓）</div>' +
     xs
       .map((x) => {
         const c = tacVicCond(x.vh);
-        return (
-          '<div class="row"><span style="white-space:nowrap;margin-right:6px">' +
-          tacNm(B, x.f, x.c) +
-          '</span><span><b style="color:' +
-          c[1] +
-          '">' +
-          c[0] +
-          '</b> · 夾住 ' +
-          x.pin +
-          ' · ' +
-          tacRF(x.pT || 0) +
-          (tacCared(x) ? ' · <b style="color:var(--grn)">醫療處置中</b>' : '') +
-          (x.rub ? (x.shore ? ' · 已支撐' : ' · 未支撐') : x.stab ? ' · 已穩固' : ' · 未穩固') +
-          (x.exP ? ' · 破壞 ' + Math.round(x.exP * 100) + '%' : '') +
-          '</span></div>' +
-          tacRdHzTag(B, x)
+        return tacFocusRow(
+          B,
+          x.f,
+          x.c,
+          tacNm(B, x.f, x.c) + ' · 夾住 ' + x.pin + ' 人' + (x.vic > x.pin ? '，另有 ' + (x.vic - x.pin) + ' 人' : ''),
+          '<b style="color:' +
+            c[1] +
+            '">' +
+            c[0] +
+            '</b> · 已受困 ' +
+            tacRS(x.pT || 0) +
+            ' · ' +
+            (x.exP
+              ? '破壞 ' + Math.round(x.exP * 100) + '%'
+              : x.rub
+                ? x.shore
+                  ? '已支撐'
+                  : '未支撐'
+                : x.stab
+                  ? '已穩固'
+                  : '未穩固') +
+            (tacCared(x) ? ' · 醫療處置中' : '') +
+            tacRdHzTag(B, x),
         );
       })
-      .join('') +
-    '</div>'
+      .join('')
   );
 }
 function tacRescRep(B, sc, notes) {

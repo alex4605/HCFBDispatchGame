@@ -8,6 +8,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
     q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
     if (!tacAIRun) {
+      if (q.lv) relDel(inc, { id: q.u });
       q.lv = 0; // 又接到新命令：不走了
       q.pc = 1;
       q.pcI = 0;
@@ -380,6 +381,11 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
       q.tf = dn.f;
       q.tc = dn.c;
     }
+  } else if (k === 'emsby') {
+    q.task = 'emsby';
+    q.tf = -1;
+    q.tc = 0;
+    q.ws = tacEmsReadySide(B);
   } else if (k === 'ppv') {
     if (B.ppv && q.task === 'ppv') {
       B.ppv = 0;
@@ -426,7 +432,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     const sd = tacLadSide(B, q, k === 'roof' || k === 'roofres' || k === 'vvent' || f === B.F ? null : B.L.N[c].wins);
     q.lside = sd;
     if (sd !== q.tside) tacTruck(inc, B, q, sd, 1);
-  } else if (k !== 'stand' && k !== 'ppv' && k !== 'exit' && k !== 'rit' && k !== 'roof') {
+  } else if (k !== 'stand' && k !== 'ppv' && k !== 'exit' && k !== 'rit' && k !== 'emsby' && k !== 'roof') {
     q.task = k;
     q.tf = f;
     q.tc = c;

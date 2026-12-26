@@ -58,6 +58,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     tacAskWork(inc, B, q, dt);
     return;
   }
+  if (k === 'emsby') {
+    tacEmsReadyWork(inc, q, dt);
+    return;
+  }
   if (k === 'ppv') {
     if (!B.ppv) {
       B.ppv = 1;
