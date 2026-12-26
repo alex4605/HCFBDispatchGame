@@ -235,6 +235,7 @@ function tacVehGasAI(inc, B, free, take) {
           (q.ty === 'vent' || q.ty === 'resc' || q.ty === 'pump' || q.ty === 'hazmat' || q.epa) &&
           !q.line &&
           (q.ppe || 'F') !== 'C' &&
+          !((q.ppe === 'A' || q.ppe === 'B') && tacSuitVic(B)) &&
           TAC_PPE[q.ppe || 'F'].p >= (w.hz || 0),
       );
     if (r && tacOrder(inc, r, 'vent', w.f, w.c, 1)) {
