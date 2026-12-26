@@ -159,6 +159,7 @@
   "js/sim/wildfire.js",
   "js/sim/wildfire-ops.js",
   "js/sim/wildfire-view.js",
+  "js/sim/wildfire-scene.js",
   "js/sim/wildfire-panel.js",
   "js/sim/mutual-favor.js",
   "js/sim/mutual.js",

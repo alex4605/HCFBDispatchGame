@@ -24,7 +24,10 @@ function tacDeckText(g, s, x, y, fs, col, plate) {
   g.restore();
 }
 /** 車頂設備標示：深色底牌＋彩色字 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} W @param {string} col */
-const tacDeckTag = (g, s, x, y, W, col) => tacDeckText(g, s, x, y, Math.max(4.8, W * 0.18), col, true);
+const tacDeckTag = (g, s, x, y, W, col) => {
+  // 太小的車不標字，否則標示會蓋住整台車
+  if (W >= 14) tacDeckText(g, s, x, y, Math.max(4.8, W * 0.18), col, true);
+};
 /** 泡沫系統的標示；沒有裝就不畫 @param {any} g @param {any} k @param {any} u @param {number} x @param {number} y @param {number} W */
 function tacDeckFoamTag(g, k, u, x, y, W) {
   const { c, cfg } = k,
