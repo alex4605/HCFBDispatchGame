@@ -452,7 +452,24 @@ function tacVeh(g, u, T, L, W, mv) {
   const x0 = -hl + 1.5,
     bl = cabX - x0 - 1.5;
   // 車身後段設備區與各車種專屬外觀（tac-draw-veh-body.js）
-  tacVehBody(g, u, T, L, W, { AG, R, amb, bl, c, cabL, cabX, cfg, hl, hw, lv, red, satcom, st, x0 });
+  tacVehBody(g, u, T, L, W, {
+    AG,
+    R,
+    amb,
+    bl,
+    c,
+    cabL,
+    cabX,
+    cfg,
+    hl,
+    hw,
+    lv,
+    red,
+    satcom,
+    st,
+    x0,
+    look: tacVehLook(u),
+  });
   // 外掛小型發電機（獨立於底盤等級）
   if (auxGen && bl > W * 0.5) {
     R(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22, '#d97706');

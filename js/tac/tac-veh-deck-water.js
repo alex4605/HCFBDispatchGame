@@ -3,25 +3,28 @@
 // 台灣的消防車水箱與原液槽都包在車體裡，車頂是平的花紋鋁板，不畫外露的槽體
 'use strict';
 
-/** 車頂設備標示：深色底牌＋彩色字 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} W @param {string} col */
-function tacDeckTag(g, s, x, y, W, col) {
-  const fs = Math.max(4.8, W * 0.18),
-    m = g.getTransform && g.getTransform();
+/** 車頂上的字：車頭朝左或左右對調的車，字都轉正 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} fs 字高 @param {string} col @param {boolean} [plate] 深色底牌 */
+function tacDeckText(g, s, x, y, fs, col, plate) {
+  const m = g.getTransform && g.getTransform();
   g.save();
   g.translate(x, y);
-  // 車頭朝左時字會倒過來：轉正
+  if (m && m.a * m.d - m.b * m.c < 0) g.scale(1, -1);
   if (m && m.a < -0.01) g.rotate(Math.PI);
   g.font = '700 ' + fs.toFixed(1) + 'px ' + FONT;
-  const w = g.measureText(s).width + fs * 0.6;
-  g.fillStyle = 'rgba(15,23,42,.86)';
-  scRR(g, -w / 2, -fs * 0.64, w, fs * 1.28, fs * 0.25);
-  g.fill();
+  if (plate) {
+    const w = g.measureText(s).width + fs * 0.6;
+    g.fillStyle = 'rgba(15,23,42,.86)';
+    scRR(g, -w / 2, -fs * 0.64, w, fs * 1.28, fs * 0.25);
+    g.fill();
+  }
   g.fillStyle = col;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(s, 0, fs * 0.05);
   g.restore();
 }
+/** 車頂設備標示：深色底牌＋彩色字 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} W @param {string} col */
+const tacDeckTag = (g, s, x, y, W, col) => tacDeckText(g, s, x, y, Math.max(4.8, W * 0.18), col, true);
 /** 泡沫系統的標示；沒有裝就不畫 @param {any} g @param {any} k @param {any} u @param {number} x @param {number} y @param {number} W */
 function tacDeckFoamTag(g, k, u, x, y, W) {
   const { c, cfg } = k,
@@ -84,9 +87,46 @@ function tacDeckHatch(g, x, y, r) {
   g.fillStyle = '#cbd5e1';
   g.fillRect(x - r * 0.55, y - r * 0.12, r * 1.1, r * 0.24);
 }
+/** 一排捲好的水帶 @param {any} g @param {number} x @param {number} y @param {number} n @param {number} r */
+function tacDeckRolls(g, x, y, n, r) {
+  for (let i = 0; i < n; i++) {
+    const cx = x + r + i * r * 2.15;
+    g.fillStyle = i % 2 ? '#e0b94a' : '#e9e4d4';
+    g.beginPath();
+    g.arc(cx, y, r, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(40,44,52,.75)';
+    g.lineWidth = Math.max(0.5, r * 0.16);
+    g.beginPath();
+    for (const k of [0.95, 0.6, 0.25]) {
+      g.moveTo(cx + r * k, y);
+      g.arc(cx, y, r * k, 0, TAU);
+    }
+    g.stroke();
+  }
+}
 /** 11：標準幫浦車 */
 function tacDeck11(k, g, u, T, L, W) {
-  const { bl, hw, lv, x0, suction, monitor, ladder } = k;
+  const { bl, hw, lv, x0, suction, monitor, ladder, box, look } = k;
+  if (look.kit === 1) {
+    // 梯子放中間，兩側各一支硬管，前方水帶捲
+    suction(x0 + bl * 0.06, x0 + bl * 0.76, -hw * 0.6);
+    suction(x0 + bl * 0.06, x0 + bl * 0.76, hw * 0.6);
+    ladder(x0 + bl * 0.03, x0 + bl * 0.56, 0, W * 0.34);
+    monitor(x0 + bl * 0.66, 0);
+    tacDeckFoamTag(g, k, u, x0 + bl * 0.29, 0, W);
+    return;
+  }
+  if (look.kit === 2) {
+    // 沒有車頂硬管：一排器材箱、寬水帶床與水帶捲
+    for (let i = 0; i < 3; i++) box(x0 + bl * (0.05 + i * 0.25), -hw * 0.72, bl * 0.23, W * 0.2);
+    tacDeckHoseBed(g, x0 + bl * 0.05, -hw * 0.24, bl * 0.36, W * 0.27, lv);
+    tacDeckRolls(g, x0 + bl * 0.43, 0, 1, W * 0.1);
+    monitor(x0 + bl * 0.64, 0);
+    ladder(x0 + bl * 0.03, x0 + bl * 0.9, hw * 0.57, W * 0.26);
+    tacDeckFoamTag(g, k, u, x0 + bl * 0.23, 0, W);
+    return;
+  }
   suction(x0 + bl * 0.06, x0 + bl * 0.8, -hw * 0.66);
   suction(x0 + bl * 0.06, x0 + bl * 0.8, -hw * 0.4);
   tacDeckHoseBed(g, x0 + bl * 0.05, -hw * 0.24, bl * 0.48, W * 0.25, lv);
@@ -96,7 +136,25 @@ function tacDeck11(k, g, u, T, L, W) {
 }
 /** 16：小型幫浦車，車短、沒有車頂水砲，車尾是快攻捲盤 */
 function tacDeck16(k, g, u, T, L, W) {
-  const { bl, hw, lv, x0, ladder, box } = k;
+  const { bl, hw, lv, x0, ladder, box, look } = k;
+  if (look.kit === 1) {
+    // 捲盤在前、水帶床在後
+    tacDeckReel(g, x0 + bl * 0.7, -hw * 0.18, bl * 0.2, W * 0.5);
+    tacDeckHoseBed(g, x0 + bl * 0.05, -hw * 0.66, bl * 0.5, W * 0.42, lv);
+    ladder(x0 + bl * 0.05, x0 + bl * 0.84, hw * 0.58, W * 0.24);
+    tacDeckFoamTag(g, k, u, x0 + bl * 0.3, -hw * 0.24, W);
+    return;
+  }
+  if (look.kit === 2) {
+    // 車尾捲盤，其餘是器材箱與水帶捲
+    tacDeckReel(g, x0 + bl * 0.17, 0, bl * 0.22, W * 0.56);
+    box(x0 + bl * 0.34, -hw * 0.66, bl * 0.24, W * 0.28);
+    box(x0 + bl * 0.6, -hw * 0.66, bl * 0.2, W * 0.28);
+    tacDeckRolls(g, x0 + bl * 0.34, hw * 0.12, 3, W * 0.08);
+    ladder(x0 + bl * 0.33, x0 + bl * 0.84, hw * 0.58, W * 0.22);
+    tacDeckFoamTag(g, k, u, x0 + bl * 0.57, -hw * 0.38, W);
+    return;
+  }
   tacDeckReel(g, x0 + bl * 0.17, -hw * 0.18, bl * 0.22, W * 0.5);
   tacDeckHoseBed(g, x0 + bl * 0.34, -hw * 0.66, bl * 0.46, W * 0.3, lv);
   box(x0 + bl * 0.34, hw * 0.02, bl * 0.46, W * 0.13);
@@ -124,9 +182,12 @@ function tacDeckRails(g, k, W) {
 }
 /** 57：泡沫車，平車頂中央是大型遙控砲塔，後方有水帶床與兩個黃蓋原液加注口 */
 function tacDeck57(k, g, u, T, L, W) {
-  const { R, bl, hw, lv, x0, suction, box } = k;
+  const { R, bl, hw, lv, x0, suction, box, look } = k;
   tacDeckRails(g, k, W);
-  suction(x0 + bl * 0.06, x0 + bl * 0.5, -hw * 0.52);
+  // 後方一側：硬管、器材箱或水帶捲
+  if (look.kit === 1) for (const p of [0.06, 0.27]) box(x0 + bl * p, -hw * 0.66, bl * 0.19, W * 0.14);
+  else if (look.kit === 2) tacDeckRolls(g, x0 + bl * 0.06, -hw * 0.52, 5, Math.min(W * 0.07, bl * 0.036));
+  else suction(x0 + bl * 0.06, x0 + bl * 0.5, -hw * 0.52);
   tacDeckHoseBed(g, x0 + bl * 0.06, -hw * 0.32, bl * 0.4, W * 0.28, lv);
   box(x0 + bl * 0.06, hw * 0.36, bl * 0.22, W * 0.14);
   for (const p of [0.34, 0.42]) {
@@ -177,14 +238,17 @@ function tacDeckPump(k, g, u, T, L, W) {
 }
 /** 61：水庫車，長而平的車頂，兩側硬管、中央走道與人孔蓋，前端是幫浦艙 */
 function tacDeckTanker(k, g, u, T, L, W) {
-  const { R, bl, cfg, hw, lv, x0, reflect, rollups, silver, suction, box } = k;
+  const { R, bl, cfg, hw, lv, x0, reflect, rollups, silver, suction, box, ladder, look } = k;
   rollups(3);
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.09);
   silver();
   tacDeckRails(g, k, W);
   suction(x0 + bl * 0.06, x0 + bl * 0.76, -hw * 0.52);
-  suction(x0 + bl * 0.06, x0 + bl * 0.76, hw * 0.52);
+  // 另一側：硬管、短梯或器材箱
+  if (look.kit === 1) ladder(x0 + bl * 0.06, x0 + bl * 0.66, hw * 0.5, W * 0.18);
+  else if (look.kit === 2) for (const p of [0.06, 0.3, 0.54]) box(x0 + bl * p, hw * 0.4, bl * 0.21, W * 0.13);
+  else suction(x0 + bl * 0.06, x0 + bl * 0.76, hw * 0.52);
   // 中央走道與水箱人孔蓋（水箱在車體裡，只看得到蓋子）
   R(x0 + bl * 0.05, -W * 0.14, bl * 0.73, W * 0.28, 'rgba(71,85,105,.22)');
   for (const p of [0.17, 0.65]) tacDeckHatch(g, x0 + bl * p, 0, W * 0.13);
