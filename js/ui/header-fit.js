@@ -1,4 +1,4 @@
-// 桌面頂欄固定一排：量剩餘寬度，不夠就逐級收納（各級收什麼見 css/style.css 的 header.fit1～fit8）
+// 桌面頂欄固定一排：量剩餘寬度，不夠就逐級收納（各級收什麼見 css/layout-responsive.css 的 header.fit1～fit8）
 // 不用固定斷點：數字長短、待辦數、災害標籤與字型都會改變所需寬度
 const HDR_FIT_MAX = 8;
 /** 目前收到第幾級 */

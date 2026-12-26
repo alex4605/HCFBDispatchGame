@@ -3,19 +3,15 @@
 import {
   SFX,
   sfxAlert,
-  sfxBreach,
   sfxCall,
-  sfxClear,
-  sfxLowAir,
   sfxPanelHTML,
-  sfxPasskey,
-  sfxPtt,
   sfxRadio,
   sfxSetMaster,
   sfxSetVol,
   sfxToggleChannel,
   sfxUnlock,
 } from '../core/sfx';
+import { sfxBreach, sfxClear, sfxLowAir, sfxPasskey, sfxPtt } from '../core/sfx-tones';
 import { chatSay } from '../core/chatter';
 import { uiDensityGet, uiDensityToggle } from './density';
 import { escHtml, evTargetEl } from './dom';
