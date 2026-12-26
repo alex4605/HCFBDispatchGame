@@ -154,7 +154,7 @@ function lineInfo(inc, noz) {
       );
     }
   }
-  const use = wyeLoad(inc, effLines(inc)) * LPS,
+  const use = wagUse(inc, effLines(inc)),
     inflow = inflowOf(inc);
   if (inc.hooked && inflow < use) {
     const tp = tankPool(inc);

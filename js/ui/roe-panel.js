@@ -60,8 +60,8 @@ const ROE_PRESETS = [
   },
   {
     id: 'prec',
-    n: '省水精準',
-    sub: '禁用泡沫 · 隨手關門 · 鎖門回報 · 門控入室',
+    n: '清水精準',
+    sub: '只用清水 · 隨手關門 · 鎖門回報 · 門控入室',
     v: {
       autoIcp: true,
       foamPolicy: 'off',
@@ -170,10 +170,14 @@ function tacFoamUse(B, q, cl) {
   const pol = tacRoe(B).foamPolicy || 'auto';
   if (pol === 'off') return false;
   if (pol === 'always') return true;
-  if (cl && (cl.fuel || cl.pool || cl.li)) return true;
+  // 鋰電池要大量水降溫，泡沫幾乎沒有用
+  if (wagLi(B, cl)) return false;
+  if (cl && (cl.fuel || cl.pool)) return true;
+  // CAFS 打一般火：滅火跟水差不多快，省水、也較不易復燃
+  if (q.cafs && q.code !== '機') return true;
   if (B && B.chem && B.chem.fuel) return true;
   if (B && KIND_SET.foam.has(B.k || '')) return true;
-  if (!cl && B && B.cells && B.cells.some((x) => (x.fuel || x.pool || x.li) && x.h > 0.02)) return true;
+  if (!cl && B && B.cells && B.cells.some((x) => (x.fuel || x.pool) && x.h > 0.02)) return true;
   return false;
 }
 function tacSyncFoam(B) {
@@ -303,11 +307,7 @@ function roeHTML() {
     '<span class="sp"></span><span class="sub">' +
     (curPre === 'custom' ? '目前模式：自訂微調' : ROE_PRESETS.find((p) => p.id === curPre).sub) +
     '</span></div>';
-  const foamSum = {
-    auto: '油類／化災／電動車自動出泡沫瞄，一般建築維持清水',
-    always: '所有具泡沫／CAFS 系統水線全程出泡沫瞄',
-    off: '強制全場僅以清水射水',
-  }[cfg.foamPolicy];
+  const foamSum = (FOAM_POL.find((p) => p[0] === cfg.foamPolicy) || FOAM_POL[0])[isInc ? 1 : 2];
   return (
     '<div class="roebox">' +
     '<div class="roehd"><div><span class="hd" style="margin:0">作戰規則（ROE）戰術指揮中心</span><div class="sub">' +
@@ -334,13 +334,14 @@ function roeHTML() {
     '<div class="roet"><span>情境二 · 泡沫瞄自動出瞄策略</span><span class="sub">' +
     foamSum +
     '</span></div>' +
-    '<div class="roeseg three">' +
-    seg('foamPolicy', [
-      ['auto', '依火種自動啟用', '油料、化災與電動車自動出泡沫，一般火警維持清水'],
-      ['always', '全程泡沫', '所有泡沫／CAFS 水線全程出泡沫，強化抑復燃'],
-      ['off', '禁用泡沫', '全場強制清水射水，保留原液或特殊管制'],
-    ]) +
-    '</div>' +
+    (isInc
+      ? '<div class="sub">這一案的滅火劑按戰術畫面的「水源」就能切換。</div>'
+      : '<div class="roeseg three">' +
+        seg(
+          'foamPolicy',
+          FOAM_POL.map(([k, n, d]) => [k, n, d]),
+        ) +
+        '</div>') +
     '</section>' +
     '<section class="roesec">' +
     '<div class="roet"><span>情境三 · 門扇通行與上鎖房門處置</span><span class="sub">控制火場進氣流徑與破門節奏</span></div>' +

@@ -30,6 +30,7 @@ body.tacfx #toastStack{opacity:0;pointer-events:none}
 .tstat{display:flex;flex-wrap:wrap;gap:4px}
 .tch{background:var(--pnl2);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font-size:12px;display:flex;gap:5px;align-items:baseline;font-variant-numeric:tabular-nums}
 .tch i{font-style:normal;color:var(--fg3);font-size:11px}
+.tfoamb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0}.tfoamb button.on{background:rgba(34,56,78,.85);border-color:#5a8ec0;color:#e8f3ff}.tfoam .row>span:last-child{text-align:right}
 .twater .row{padding:2px 0;font-size:12px}.twater .row>span:first-child{color:var(--fg3)}
 .tbar{display:inline-block;width:60px;height:5px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden;vertical-align:middle}
 .tbar i{display:block;height:100%}

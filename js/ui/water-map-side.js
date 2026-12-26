@@ -14,7 +14,7 @@ function wmSideHTML(inc) {
   return (
     '<div class="twater">' +
     tenderHTML(inc, true) +
-    wspCardHTML(inc, wyeLoad(inc, eff) * LPS, cap, 'map') +
+    wspCardHTML(inc, wagUse(inc, eff), cap, 'map') +
     (tp[1] ? row('車上水箱', Math.round((tp[0] / tp[1]) * 100) + '%') : '') +
     row('水線', '出水 ' + eff + ' / 可用 ' + cap + ' 線') +
     '</div>'
@@ -69,10 +69,13 @@ function wmSidePanel(inc) {
 /** 右側的點擊；處理了就回傳 true @param {Event} e @param {Incident} inc */
 function wmSideClick(e, inc) {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmop]')),
+    foam = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-tfoam]')),
     fold = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-wmfold]'));
   if (b) {
     WMU.note = wmOp(inc, b.dataset.wmop);
     WMU.busy = /開始鋪設。$/.test(WMU.note) && !wmpEdited(wmpOf(inc));
+  } else if (foam) {
+    WMU.note = wagFoamSet(inc, inc.tac, foam.dataset.tfoam);
   } else if (fold) {
     // 開合記在 WMU，重寫內容後才不會自己收起來
     e.preventDefault();

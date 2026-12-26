@@ -420,7 +420,7 @@ function wspManage(inc, dt, mgr) {
   }
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
   if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
-    const use = wyeLoad(inc, effLines(inc)) * LPS,
+    const use = wagUse(inc, effLines(inc)),
       sup = wspSupply(inc);
     if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && wspPumpN(inc) > ch.n) {
       w.rlT = S.t + 30;
@@ -435,7 +435,7 @@ function wspManage(inc, dt, mgr) {
  */
 function wspOffTune(inc, w) {
   if (w.p3T > S.t) return;
-  const use = wyeLoad(inc, effLines(inc)) * LPS,
+  const use = wagUse(inc, effLines(inc)),
     inflow = inflowOf(inc),
     ch = w.chains[0];
   if (
@@ -471,7 +471,7 @@ function wspBestAlt(inc) {
 /** 水源組長的見底預警：水箱（含移動式水槽）照目前收支約 3 分鐘內見底時提醒 @param {Incident} inc @param {WaterPlan} w */
 function wspWarnTank(inc, w) {
   if (w.tkW > S.t) return;
-  const use = wyeLoad(inc, effLines(inc)) * LPS,
+  const use = wagUse(inc, effLines(inc)),
     net = use - inflowOf(inc);
   if (net <= 0) return;
   const tp = tankPool(inc),

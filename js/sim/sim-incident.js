@@ -221,7 +221,7 @@ function stepWater(inc, dt, first) {
       // 前線可帶線數（lineCap）：進水量加水箱緩衝、出水口數
       const want = Math.min(recLines(inc) + (wyeOn(inc) ? 1 : 0), Math.max(1, wspLineCap(inc)));
       const tp0 = tankPool(inc),
-        lowW = tp0[1] && tp0[0] / tp0[1] < 0.25 && inflow < wyeLoad(inc, inc.lines) * LPS;
+        lowW = tp0[1] && tp0[0] / tp0[1] < 0.25 && inflow < wagUse(inc, inc.lines);
       if (inc.tac) {
         /* 戰術畫面中由玩家或戰術 AI 決定水線，這裡不自動佈線 */
       } else if (!inc.lines) {
@@ -272,11 +272,7 @@ function stepWater(inc, dt, first) {
       }
     }
     const eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0));
-    const wp = onScene(inc).filter((u) => u.st === 'work' && CODE[u.code] && CODE[u.code].pump);
-    const wsAvg = wp.length
-      ? wp.reduce((a, u) => a + (u.vstats ? u.vstats.waterSave : u.cafs ? 0.65 : 1), 0) / wp.length
-      : 1;
-    const use = wyeLoad(inc, eff) * LPS * wsAvg,
+    const use = wagUse(inc, eff),
       inA = tenderOn(inc) ? tenderFeed(inc, use, dt) : inflow,
       net = (inA - use) * dt;
     if (net < 0) {
@@ -461,7 +457,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       } else if (kCls === '火警') {
         const fm = Math.max(
           st.pumpMult || 1,
-          (st.foamPow || 1) * (st.foamChemMult || 1),
+          KIND_SET.foam.has(inc.k) && inc.k !== 'evfire' ? (st.foamPow || 1) * (st.foamChemMult || 1) : 1,
           st.arffPow || 1,
           st.ventMult || 1,
           st.mistPow || 1,

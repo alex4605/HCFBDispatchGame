@@ -213,6 +213,9 @@ const TAC_OPS_CLICK = {
   tma(v, inc) {
     maCall(inc, v);
   },
+  tfoam(v, inc, B) {
+    msg = wagFoamSet(inc, B, String(v)) || msg;
+  },
   twye(v, inc) {
     msg = wyeClick(inc);
   },

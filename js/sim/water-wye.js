@@ -83,9 +83,7 @@ function wyeStep(inc, dt) {
   const n = effLines(inc),
     q = inflowOf(inc);
   if (
-    w.wye
-      ? q < wyeLoad(inc, n) * LPS * 0.95 && !wspDown(inc)
-      : n >= wyeOuts(inc) && n < recLines(inc) && wyeSpare(inc, n, q)
+    w.wye ? q < wagUse(inc, n) * 0.95 && !wspDown(inc) : n >= wyeOuts(inc) && n < recLines(inc) && wyeSpare(inc, n, q)
   ) {
     w.wyeC = S.t + 60;
     w.ivN = (w.ivN || 0) + 1;

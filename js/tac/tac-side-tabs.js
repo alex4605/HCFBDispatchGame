@@ -432,7 +432,7 @@ function tacWaterHTML(inc, B, L, map) {
     inflow = Math.round(inflowOf(inc)),
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
-  const use = wyeLoad(inc, flowing.length) * LPS,
+  const use = wagUse(inc, flowing.length),
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = tacWaterBar;
   let h = '';
@@ -490,7 +490,7 @@ function tacWaterHTML(inc, B, L, map) {
     ' / 可用 ' +
     L +
     ' 線</span></div>';
-  if (!map) h += wyeHTML(inc, true);
+  h += (map ? '' : wyeHTML(inc, true)) + wagFoamHTML(inc, B);
   return h + tacLineRows(inc, B, L, map, full);
 }
 /**
