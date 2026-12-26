@@ -18,3 +18,13 @@ const r = createAppSandbox({ seed: 2 }).run(`(() => {
   return o;
 })()`);
 check('267. 指定的案類一定成案，不會變成一般救護', Object.values(r).every(Boolean), r);
+
+const big = [2, 4, 7, 13].map((seed) =>
+  createAppSandbox({ seed }).run(`(() => {
+    S.spawn = 9e9; tacHistLaunchScenario('gasblast');
+    const inc = S.inc.find((i) => i.id === sel); inc.rev = 1; tacInit(inc);
+    TAC.see = { f: 0, c: 99, t: 0 }; TAC.mnu = { f: 0, c: 99 }; tacOpen(inc);
+    return [tacHistScale(inc) >= HIST_MIN_VIC, !TAC.see && !TAC.mnu];
+  })()`),
+);
+check('268. 連環氣爆情境的傷患一定夠多可以宣告；換案件時清掉上一案標示的位置', big.flat().every(Boolean), big);

@@ -447,6 +447,19 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}送餐志工發現阿伯跌倒，趕快叫了救護車，謝謝每天去看長輩的人`],
   },
   {
+    ks: ['ductfire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}熱炒店的油煙管燒起來，火從一樓一路竄到屋頂，樓上住戶都嚇醒`,
+      `餐廳的油煙管到底多久洗一次啊，${ad}那棟牆壁都燒到發燙`,
+    ],
+  },
+  {
+    ks: ['fingercut'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}有師傅鋸到手指，還好同事有把斷指冰起來一起送醫，希望接得回去`],
+  },
+  {
     ks: ['officefire'],
     mood: 'urg',
     pool: ({ ad }) => [

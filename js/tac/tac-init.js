@@ -134,6 +134,7 @@ function tacBuild(inc, T) {
   tacShopFloors(inc, B, T, use);
   tacOldFloors(inc, B);
   tacOfficeFloors(inc, B, T, use);
+  tacDuctFloors(inc, B, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站
@@ -465,6 +466,7 @@ function tacBuild(inc, T) {
   tacTempleInit(inc, B);
   tacOldInit(inc, B);
   tacOfficeInit(inc, B);
+  tacDuctInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {

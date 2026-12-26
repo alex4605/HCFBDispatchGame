@@ -291,7 +291,7 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
   else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
-  else if (kind === 'food') tacFurn(g, r, 'stall', seed, dark, ch);
+  else if (kind === 'food' || kind === 'diner') tacFurn(g, r, 'stall', seed, dark, ch);
   else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     box(x + w * 0.15, y + p, w * 0.7, u * 0.2, dark || sc ? fc : '#6a3a2a');
     g.fillStyle = dark || sc ? fc : '#c9a040';

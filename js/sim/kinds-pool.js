@@ -80,6 +80,7 @@ const kindNeedsBig = (k) => {
     'ktvfire',
     'hotelfire',
     'officefire',
+    'ductfire',
     'busfire',
     'examsick',
     'dental',
