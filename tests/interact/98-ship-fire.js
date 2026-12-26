@@ -133,22 +133,29 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   o.raft = lit && tow && sh.nb.gone === 1 && !sh.nb.burn && tacShipCgSet(inc, B, 'hold', 'ply');
   sh.nb = nb0; [sh.cg.m, sh.cg.by] = m0;
   // 射水空檔：船上沒人、外海側還在燒時問一次；答應就先射水、自動編組不上船，火壓下來就停
-  const sq0 = B.sq.map((z) => [z.f, z.tf]), vc0 = B.cells.map((c) => c.vic), wt0 = sh.wt;
+  const sq0 = B.sq.map((z) => [z.f, z.tf]), vc0 = B.cells.map((c) => [c.vic, c.rep]), ms0 = sh.miss, wt0 = sh.wt;
   for (const z of B.sq) if (z.f >= 0 || z.tf >= 0) { z.f = -1; z.tf = -1; }
-  for (const c of B.cells) { c.vic = 0; c.h = c.f < B.bf ? 0 : 0.6; }
+  for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0 : 0.6; }
+  // 點名：還在船上走動的不算有下落；自己走下船的算（不會因為沒列在救出人數就一直等）
+  const cv0 = B.civs;
+  sh.miss = 3;
+  B.civs = [{ state: 'evac', f: B.bf, c: 0 }];
+  o.self = !tacShipCount(B);
+  B.civs = [{ state: 'rescued', f: B.bf, c: 0 }];
+  o.self = o.self && tacShipCount(B);
   sh.wt = 0.1; sh.cg.m = 'cool'; sh.cg.win = sh.cg.winT = sh.cg.winN = 0; sh.cg.winE = null;
   B.played = 1; B.dec = null; B.decd = {};
   for (let i = 0; i < 140 && !B.dec; i++) tacShipWin(inc, B, 0.1);
   const wAsk = B.dec && B.dec.id === 'shipwin';
   tacDecPick(inc, B, 0);
-  const wGo = sh.cg.m === 'fire' && sh.cg.win > 0;
+  const wGo = sh.cg.m === 'fire' && sh.cg.win > 0 && tacShipHow(B).how.includes('停水');
   tacAIRun = 1;
   const wNo = tacShipRefuse(B, B.sq.find((x) => x.ty === 'pump'), 'attack', B.bf, 0, [[B.bf, 0]]).includes('停水');
   tacAIRun = 0;
   for (const c of B.cells) c.h = 0;
   tacShipWin(inc, B, 0.1);
   o.win = wAsk && wGo && wNo && sh.cg.m === 'cool' && !sh.cg.win;
-  B.sq.forEach((z, i) => ([z.f, z.tf] = sq0[i])); B.cells.forEach((c, i) => (c.vic = vc0[i])); sh.wt = wt0;
+  B.sq.forEach((z, i) => ([z.f, z.tf] = sq0[i])); B.cells.forEach((c, i) => ([c.vic, c.rep] = vc0[i])); sh.miss = ms0; B.civs = cv0; sh.wt = wt0;
   B.played = pl; paused = false; [sh.cg.m, sh.cg.by] = m0;
   B.cells.forEach((c, i) => (c.h = cs[i]));
   // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去

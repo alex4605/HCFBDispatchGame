@@ -239,12 +239,12 @@ function tacShipStep(inc, B, dt) {
   tacShipCrew(inc, B);
   tacShipWater(inc, B, dt);
 }
-/** 點名：沒下船的人在哪裡都知道了（被救出、看得到、或有人說得出位置） @param {any} B */
+/** 點名：沒下船的人都有下落了（自己走下來、被救出、看得到、或有人說得出位置）。看還在船上的人，不用救出人數回推：自己走下來的不算在救出裡 @param {any} B */
 function tacShipCount(B) {
-  let k = B.resc + B.lost;
-  for (const x of B.cells) if (x.rep) k += x.vic;
-  k += (B.civs || []).filter((v) => v.atWin && tacCivWait(v)).length;
-  return k >= B.ship.miss;
+  if (B.cells.some((/** @type {any} */ x) => x.vic > 0 && !x.rep)) return false;
+  return !(B.civs || []).some(
+    (/** @type {any} */ v) => v.state !== 'rescued' && v.state !== 'dead' && !(v.atWin && tacCivWait(v)),
+  );
 }
 /** 貨輪的機艙 CO₂ 還能用、機艙燒得大、裡面沒有已知的人：放射前自動編組不要先下機艙 @param {any} B */
 function tacShipCo2(B) {
