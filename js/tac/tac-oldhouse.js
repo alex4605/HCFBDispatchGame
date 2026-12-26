@@ -14,7 +14,7 @@ TAC_VAR.oldhouse = [
 /** 掀開瓦片、鋸斷木樑要花的時間（小組在還沒燒到的地方累計） */
 const TAC_RIDGE_T = 12;
 /** 火沿著木樑傳到隔壁間的速度 */
-const TAC_RIDGE_K = 0.007;
+const TAC_RIDGE_K = 0.014;
 
 /** 三合院：北側一排正身（中間是正廳），左右兩排護龍，中間是稻埕 @param {any} D 見 tacLayBlocks */
 function tacLayHouseCourt(D) {
@@ -124,7 +124,7 @@ function tacRidgeStep(inc, B, dt) {
   if (!B.cells.some((/** @type {any} */ x) => x.h >= 0.2)) return;
   G.w += dt;
   tacRidgeSpread(inc, B, dt);
-  if (G.st === 'no' && G.w > 8 && !G.ask) {
+  if (G.st === 'no' && G.w > 4 && !G.ask) {
     G.ask = 1;
     tacDecide(inc, B, 'ridge', '火在屋頂的木樑裡往隔壁走，怎麼辦？', '正身和護龍的屋頂是連在一起的。', [
       [
@@ -139,7 +139,7 @@ function tacRidgeStep(inc, B, dt) {
       ],
     ]);
   }
-  if (G.st === 'no' && G.w > 20 && (B.sop || !B.played) && !B.dec) tacRidgeAsk(inc, B);
+  if (G.st === 'no' && G.w > 10 && (B.sop || !B.played) && !B.dec) tacRidgeAsk(inc, B);
   if (G.st !== 'wait' || !tacRidgeCrew(B)) return;
   G.t += dt;
   if (G.t < TAC_RIDGE_T) return;

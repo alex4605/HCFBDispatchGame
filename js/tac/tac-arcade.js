@@ -8,7 +8,7 @@ Object.assign(TAC_RK, { arcade: { n: '騎樓機車停放區', fk: 1.5, sr: 1.3 }
 TAC_KINDS.arcadefire = ['bed'];
 
 /** 拉開要幾秒、每隔幾秒多燒一台 */
-const TAC_MROW_T = { pull: 9, next: 8 };
+const TAC_MROW_T = { pull: 7, next: 5 };
 
 /** 一樓最大間是騎樓，其餘是關著的店面，樓上是住家；要在起火點決定之前呼叫 @param {any} inc @param {any} B @param {(f: number, c: number, k: string) => void} use */
 function tacArcadeFloors(inc, B, use) {
@@ -30,7 +30,7 @@ function tacArcadeFloors(inc, B, use) {
 function tacArcadePost(inc, B) {
   if (inc.k !== 'arcadefire' || !B.mrow) return;
   const o = tacCel(B, B.of, B.oc);
-  o.h = Math.max(o.h, 0.5);
+  o.h = Math.max(o.h, 0.6);
   o.s = Math.max(o.s, 0.7);
   for (const x of B.cells) if (x.ty === 'stair' || (x.ty === 'hall' && x.f === B.of)) x.s = Math.max(x.s, 0.35);
   const up = B.cells.filter(
@@ -56,13 +56,24 @@ function tacMrowPull(inc, B) {
   radio(inc, '指揮官', '警察和鄰居幫忙，把旁邊還沒燒到的機車拉開，空出一段距離！');
 }
 
+/** 燒到第六台：火舌捲進旁邊的店面，樓梯間的煙也更濃 @param {any} inc @param {any} B */
+function tacMrowJump(inc, B) {
+  const s = B.cells.find((/** @type {any} */ y) => y.f === B.bf && tacK(B, y.f, y.c) === 'shop');
+  for (const y of B.cells) if (y.ty === 'stair') y.s = Math.max(y.s, 0.7);
+  if (!s || s.h > 0.2 || s.wet) return;
+  s.h = 0.35;
+  s.s = Math.max(s.s, 0.5);
+  radio(inc, '現場', '火舌捲進旁邊的店面了，' + tacNm(B, s.f, s.c) + '也燒起來了！');
+  tacEvt(inc, B, 'warn', '機車的火燒進店面', 0, [s.f, s.c]);
+}
+
 /** @param {any} inc @param {any} B @param {number} dt */
 function tacMrowStep(inc, B, dt) {
   const M = B.mrow;
   if (!M || M.st === 'done') return;
   const x = tacCel(B, B.bf, M.c);
   M.w += dt;
-  if (M.st === 'run' && M.w > 7 && (B.sop || !B.played)) tacMrowPull(inc, B);
+  if (M.st === 'run' && M.w > 5 && (B.sop || !B.played)) tacMrowPull(inc, B);
   if (x.h < 0.04) {
     M.st = 'done';
     return;
@@ -71,9 +82,10 @@ function tacMrowStep(inc, B, dt) {
   if (x.h > 0.2 && M.hot < M.n && (M.nx = (M.nx || 0) + dt) >= TAC_MROW_T.next) {
     M.nx = 0;
     M.hot++;
-    x.h = Math.min(1, x.h + 0.07);
+    x.h = Math.min(1, x.h + 0.13);
     x.fu = Math.min(1.2, (x.fu || 0) + 0.06);
     if (M.hot === 5) radio(inc, '現場', '已經燒到第五台了，油箱一個接一個在噴火！');
+    if (M.hot === 6) tacMrowJump(inc, B);
     if (M.hot === M.n) {
       radio(inc, '現場', '整排 ' + M.n + ' 台機車都燒起來了！');
       tacEvt(inc, B, 'warn', '整排機車都燒起來', 0, [B.bf, M.c]);
@@ -114,7 +126,7 @@ function tacMrowHTML(B) {
     ' 台' +
     (M.st === 'pull' ? '，正在拉開（' + Math.ceil(M.t) + ' 秒）' : M.st === 'done' ? '，不會再增加' : '') +
     (M.st === 'run' && M.hot < M.n
-      ? ' <button data-tmrow="1" title="約 9 秒；沒拉開每 8 秒會多燒一台">拉開旁邊的機車</button>'
+      ? ' <button data-tmrow="1" title="約 7 秒；沒拉開每 5 秒會多燒一台">拉開旁邊的機車</button>'
       : '') +
     '</span></div>'
   );
