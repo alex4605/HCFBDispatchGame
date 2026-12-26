@@ -76,7 +76,7 @@ export const KIND_SET = {
 
   // ── 現場喊話依場所補充 ──
   sayPlant: set('fact warehouse tinfire farmfire cargo dustexp'),
-  sayTower: set('hifire skyscraper deptfire dorm ktvfire hotelfire'),
+  sayTower: set('hifire skyscraper deptfire dorm ktvfire hotelfire officefire'),
   sayMarket: set('market nightmkt'),
   sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
   sayFuel: set('chemfire tanker gasstn subchem gasblast'),
@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -130,6 +130,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ],
   ['清潔隊員', set('garbtruck')],
   ['公車司機', set('busfire')],
+  ['大樓管理員', set('officefire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
   ['機場人員', set('aircraft airlanding')],

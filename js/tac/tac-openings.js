@@ -10,6 +10,8 @@ function tacPrim(B, x, extra) {
   const hd = x.ty === 'room' ? TAC_HIDE[tacK(B, x.f, x.c)] || 0 : 0;
   let m = 0;
   if (!clear) for (let i = 0; i < x.vic - (x.bedv || 0); i++) if (rng() < 0.08 + 0.25 * x.s + hd + extra) m++;
+  // 事先知道這間有人（窗邊呼救、民眾指出）：找到至少一個才會離開
+  if (x.rep) m = Math.min(m, Math.max(0, x.vic - 1));
   x.vic -= m;
   x.hid += m;
 }

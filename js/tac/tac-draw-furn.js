@@ -275,6 +275,19 @@ function tacFurn(g, r, kind, seed, dark, ch) {
         g.fillRect(cx - mw * 0.12, cy + ml * 0.31, mw * 0.24, ml * 0.24);
         g.fillRect(cx - mw * 0.5, cy - ml * 0.28, mw, ml * 0.06);
       }
+  } else if (kind === 'srvroom') {
+    // 電腦機房：一排排機櫃，正面有指示燈
+    const n2 = Math.max(2, Math.floor((h - 2 * p) / (u * 0.36)));
+    for (let i = 0; i < n2; i++) {
+      const by = y + p + (i * (h - 2 * p)) / n2,
+        bw = w - 2 * p - u * 0.16;
+      box(x + p, by, bw, u * 0.17);
+      if (!dark && !sc)
+        for (let j = 0; j < Math.floor(bw / (u * 0.1)); j++) {
+          g.fillStyle = (j + i) % 5 === 0 ? '#d9a441' : '#4fae7a';
+          g.fillRect(x + p + (j + 0.4) * u * 0.1, by + u * 0.12, u * 0.035, u * 0.025);
+        }
+    }
   } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
   else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);

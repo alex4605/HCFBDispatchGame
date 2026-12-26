@@ -311,6 +311,13 @@ const KITEM = {
   roadrace: { ems: ['AED', 'IV 輸液包', '生命徵象監視器（12 導程）'] },
   hotspring: { ems: ['AED', '生命徵象監視器（12 導程）'] },
   gyminj: { ems: ['外傷急救包', '生命徵象監視器（12 導程）'] },
+  officefire: {
+    water: ['1.5 吋瞄子', '水線與分水器'],
+    vent: ['正壓排煙機', '負壓排煙機與排煙管'],
+    aerial: ['雲梯與工作平台'],
+    ems: ['高級呼吸道套組'],
+    cmd: ['人員管制板'],
+  },
   oldhouse: {
     water: ['1.5 吋瞄子', '水線與分水器'],
     rescue: ['破壞器材組'],

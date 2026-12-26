@@ -52,6 +52,7 @@ const K_HIFIRE = {
   rooffire: 1,
   ktvfire: 1,
   hotelfire: 1,
+  officefire: 1,
   skyscraper: 1,
   deptfire: 1,
   hospfire: 1,

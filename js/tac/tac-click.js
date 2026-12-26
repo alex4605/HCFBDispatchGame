@@ -242,6 +242,9 @@ const TAC_OPS_CLICK = {
   tcard(_v, inc, B) {
     tacHotelAsk(inc, B);
   },
+  tgasx(_v, inc, B) {
+    msg = tacGasxGo(inc, B) || msg;
+  },
   tridge(_v, inc, B) {
     tacRidgeAsk(inc, B);
   },

@@ -195,6 +195,7 @@ const STRAT_TAC_CAL = {
   rooffire: 1.6,
   ktvfire: 0.95,
   hotelfire: 0.95,
+  officefire: 0.95,
   shopfire: 1.35,
   templefire: 1.1,
   oldhouse: 1.2,

@@ -442,6 +442,14 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}送餐志工發現阿伯跌倒，趕快叫了救護車，謝謝每天去看長輩的人`],
   },
   {
+    ks: ['officefire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}辦公大樓機房燒起來，走樓梯走了十幾層下來，腿還在抖`,
+      `${ad}那棟大樓的機房失火，我們公司網站跟信箱全部掛掉了`,
+    ],
+  },
+  {
     ks: ['busfire'],
     mood: 'urg',
     pool: ({ ad }) => [

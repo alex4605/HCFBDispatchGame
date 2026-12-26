@@ -123,6 +123,7 @@ const KIND_W = {
   ktvfire: 0.2,
   hotelfire: 0.25,
   shopfire: 1.5,
+  officefire: 0.4,
   templefire: 0.8,
   oldhouse: 1.2,
   landfill: 0.4,
