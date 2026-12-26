@@ -38,7 +38,7 @@ const ls = createAppSandbox({ seed: 7 }).run(`(() => {
   ${SETUP}
   const o = {}, spray = (sec) => { for (let t = 0; t < sec; t += 0.5) { q.f = q.tf = x.f; q.c = q.tc = x.c; tacWaterLossStep(inc, B, 0.5, 1); } };
   x.h = 0; for (const n of tacNb(B, x.f, x.c)) B.cd.delete(tacDK(B, x.f, x.c, n));
-  spray(5); const k1 = tacWaterLv(x); spray(15); const k2 = tacWaterLv(x); spray(100); const k3 = tacWaterLv(x);
+  spray(2); const k1 = tacWaterLv(x); spray(5); const k2 = tacWaterLv(x); spray(40); const k3 = tacWaterLv(x);
   o['越久越大'] = k1 > 0.05 && k1 < 0.2 && k2 > k1 * 2 && k3 > 0.8;
   o['漫到隔壁'] = tacNb(B, x.f, x.c).some((n) => !tacShut(B, x.f, x.c, n) && tacCel(B, x.f, n).wq > 0) || tacNb(B, x.f, x.c).every((n) => tacShut(B, x.f, x.c, n));
   o['滲到樓下'] = x.f === 0 || (tacCel(B, x.f - 1, x.c).wlk === 1 && tacCel(B, x.f - 1, x.c).wq > 0);
@@ -46,7 +46,7 @@ const ls = createAppSandbox({ seed: 7 }).run(`(() => {
   o['報告有水損'] = tacLossSum(B).includes('水損');
   // 泡沫：先一小片、越打越開；消光後重新累積
   const y = { f: 0, c: 0, fmA: 0.9, fmAq: 4, h: 0 }, B2 = { F: 1, W: 1, cells: [y], sq: [], fmOn: 1 };
-  o['泡沫越久越開'] = tacFoamLv(4, 1) < 0.2 && tacFoamLv(25, 1) > 0.5 && tacFoamLv(100, 1) > 0.95;
+  o['泡沫越久越開'] = tacFoamLv(1.5, 1) < 0.2 && tacFoamLv(9, 1) > 0.5 && tacFoamLv(35, 1) > 0.95;
   y.fmA = 0.001; tacFoamMarkStep(B2, 10, 0); o['消光歸零'] = y.fmAq === undefined;
   return o;
 })()`);

@@ -74,7 +74,7 @@ const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;
 const addrText = (inc) => (addrKnown(inc) ? inc.addr : '📍 位置確認中（' + (inc.addrHint || '定位中') + '）');
 function calmPass(L, d, inc) {
-  if (!L.length) return L;
+  if (!L.length || ldgWait(inc)) return L;
   const last = L[L.length - 1];
   if (last.w !== '台') return L;
   const k = inc.k,

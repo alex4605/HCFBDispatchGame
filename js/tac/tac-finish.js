@@ -200,7 +200,7 @@ function tacCloseItems(inc, B) {
               ? '按「⚡ 下指令」開設除污站'
               : tacHasCar(inc, ['51', '機'])
                 ? '等化災車到了開設除污站' + tacCodeEta(inc, ['51', '機'])
-                : '按「現場車輛」叫化災車來開除污站'),
+                : '沒有除污站時，救護組約 1 分鐘後會就地粗除污再送；要快一點就按「現場車輛」叫化災車'),
       });
     }
     const left = tacLeftN(B);

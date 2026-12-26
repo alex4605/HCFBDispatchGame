@@ -25,8 +25,8 @@ function incBasics(d) {
               pen: d.pen,
             };
 }
-/** 建立一筆案件並放進案件清單 @param {string} k 案類 @param {number[]} c 災點 @param {number[]} a 門口的路 @param {string} z 地區 @param {boolean} bigOK 大型車到得了 @param {any} probe @param {any} [ov] 訓練、特殊日指定的內容 */
-function makeInc(k, c, a, z, bigOK, probe, ov) {
+/** 建立一筆案件並放進案件清單 @param {string} k 案類 @param {number[]} c 災點 @param {number[]} a 門口的路 @param {string} z 地區 @param {boolean} bigOK 大型車到得了 @param {any} probe @param {any} [ov] 訓練、特殊日指定的內容 @param {any} [ldg] 迫降客機（air-landing.js） */
+function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   const d = KIND[k],
     o = incBasics(d);
   const isHistSpawn = tacIsHistoric({ k }, null);
@@ -88,6 +88,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
       burstT: 45,
     })
   );
+  if (ldg) inc.ldg = ldg;
   if (d.road) {
     inc.x = a[0];
     inc.y = a[1];
@@ -97,7 +98,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov) {
   incAddress(inc, d, c, a);
   if (d.w) incWater(inc, bigOK);
   incGearList(inc);
-  inc.calls = incCallCount(inc, d);
+  inc.calls = ldgWait(inc) ? 1 : incCallCount(inc, d); // 還沒落地：只有塔台通報
   const scl = schoolLines(LMK_NEXT, k); // 學校有各級專屬的報案內容
   incComplaint(inc, d, scl);
   if (d.hoax) inc.nm = d.disguise[0];

@@ -216,6 +216,17 @@ function tacHowLeak(inc, B) {
   };
 }
 
+/** 氣體還沒散的房間都已經開窗（沒有窗的不算），再派人通風也沒有事做 @param {any} B */
+const tacVapOpen = (B) => {
+  const L = B.cells.filter((/** @type {any} */ x) => x.f >= B.bf && (x.cz || 0) > 0.08 && B.L.N[x.c] && B.L.N[x.c].win);
+  return L.every((/** @type {any} */ x) => x.v) && B.cells.some((/** @type {any} */ x) => x.v);
+};
+/** 可以說明「為什麼不能去」的待命組：雲梯組、機器人與自衛消防編組本來就不做室內搜救，拿它們當理由會誤導 @param {any} B */
+const tacIdleWho = (B) => {
+  const L = B.sq.filter((/** @type {any} */ q) => q.task === 'idle' && !q.down && !q.sdb && !/^(ladder|robot)$/.test(q.ty) && tacReady(q)); // prettier-ignore
+  return L.find((/** @type {any} */ q) => q.ty !== 'ems') || L[0];
+};
+
 /** 毒氣還沒散 @param {any} B */
 const tacHowVap = (B) =>
   tacBusyOn(B, ['ppv', 'npv', 'vent', 'hydro', 'vvent'])
@@ -224,7 +235,9 @@ const tacHowVap = (B) =>
       : '正在通風，等濃度降下來'
     : B.out
       ? '用「水霧排煙」把氣體壓下來，人待在上風處'
-      : '派一組「正壓排煙」或「經窗排煙」通風，等濃度降下來';
+      : tacVapOpen(B)
+        ? '有氣體的房間窗戶都開了，等濃度降下來'
+        : '派一組「正壓排煙」或「經窗排煙」通風，等濃度降下來';
 
 /**
  * 人潮太擠：已經有小組在疏導就說在哪一區、到幾成，沒有才請玩家派
@@ -276,7 +289,7 @@ function tacHowGo(inc, B, o) {
     };
   }
   const nw = who || nm + '還沒有人去：',
-    idle = B.sq.find((/** @type {any} */ q) => q.task === 'idle' && !q.down && tacReady(q)),
+    idle = tacIdleWho(B),
     k = tacFocusPick(B, o.f, o.c).k,
     r = idle ? tacCan(B, idle, k, o.f, o.c) || tacRefuse(B, idle, k, o.f, o.c) : '';
   if (r) return { how: nw + idle.cs + '現在不能去，' + tacRStr(r).replace(/^拒絕：/, ''), ...at };

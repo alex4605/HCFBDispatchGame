@@ -27,7 +27,7 @@ function spawnBlocked() {
   }
   return bk;
 }
-// o（特殊日用）：{k 指定案類, where(x,y) 限定位置, ov 報案對話／參數覆寫}
+// o（特殊日用）：{k 指定案類, where(x,y) 限定位置, ov 報案對話／參數覆寫, ldg 航空器案件一定是等待迫降}
 function spawn(o) {
   // 候選災點（臨路的非道路陸地格）在地圖生成後快取一次，這裡只排除鄰近已有案件的格
   const bk = spawnBlocked();
@@ -96,8 +96,10 @@ function spawn(o) {
     }
   if (o) {
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
+    const L = z === 'airport' && bigOK ? ldgPlan(k, o) : null;
+    if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
     const hw = hwSpot(k, z, c, a);
-    return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, k === o.k ? o.ov : null);
+    return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, L ? L.ov : k === o.k ? o.ov : null);
   }
   // 案類組成不隨天數改變：一律使用完整候選池，依實際發生率權重抽選（spawn-freq.js）
   let pool = ((bigOK ? POOL : POOLB)[z] || POOL.city)[3] || ['ems'];
@@ -121,8 +123,10 @@ function spawn(o) {
     // 只在特定地標進線的案類（高鐵行控轉報）：找不到地標就不成案
     if (KIND[k].lmkOnly) return;
   }
+  const L = z === 'airport' && bigOK ? ldgPlan(k, null) : null;
+  if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
   const hw = hwSpot(k, z, c, a);
-  return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {});
+  return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, L ? L.ov : null);
 }
 /** 國道案件的現場在國道車道上，不是旁邊的平面道路 @param {string} k @param {string} z @param {number[]} c @param {number[]} a */
 function hwSpot(k, z, c, a) {
