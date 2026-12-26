@@ -6,8 +6,8 @@ const w = createAppSandbox({ seed: 1 }).run(`(() => {
   TRAIN.pass = TRAIN.pass.map(() => true);
   S.spawn = 1e9;
   const o = { fill: 0, blocked: 0, ok: 0, big: true };
-  // 1) 最近的消防栓大車到不了時，改去下一支（只留市區的栓，才有夠多要補水的案件）
-  S.hyd = S.hyd.filter((h) => inCity(h[0], h[1]));
+  // 1) 最近的消防栓大車到不了時，改去下一支（拿掉農地、魚塭旁的栓，才有夠多要補水的案件）
+  S.hyd = S.hyd.filter((h) => TR[K(h[0], h[1])] !== 5 && TR[K(h[0], h[1])] !== 6);
   const u = S.units.find((q) => q.code === '61');
   const x0 = u.x, y0 = u.y;
   for (let n = 0; n < 4000 && o.blocked < 4; n++) {
