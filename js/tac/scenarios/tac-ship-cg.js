@@ -3,7 +3,7 @@
 'use strict';
 
 /** 三種方式各抵幾條水線的水量 */
-const SHIP_CG_WATER = { hold: 0, cool: 0.3, fire: 1.7 };
+const SHIP_CG_WATER = { hold: 0, cool: 0.12, fire: 1.7 };
 const SHIP_CG_M = {
   hold: { n: '不射水', d: '只在外海側警戒，準備撈人' },
   cool: { n: '冷卻船殼', d: '水打在船殼外面，減慢鋼板導熱，大多流回海裡' },

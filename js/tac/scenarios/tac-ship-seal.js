@@ -22,6 +22,11 @@ function tacShipSealWhy(inc, B) {
 /** 開始或取消封艙 @param {any} inc @param {any} B @param {number} [quiet] 自動編組 */
 function tacShipSealTog(inc, B, quiet) {
   const sh = B.ship;
+  if (sh.want && !quiet) {
+    sh.want = 0;
+    radio(inc, '現場', '取消封艙，機艙可以進入。');
+    return true;
+  }
   if (sh.seal) {
     sh.seal = null;
     radio(inc, '現場', '停止灌泡沫、打開艙門，機艙可以進入。');
@@ -142,9 +147,10 @@ function tacShipFoam(g, G, B, vf, T) {
 }
 /** 側欄按鈕 @param {any} inc @param {any} B */
 function tacShipSealHTML(inc, B) {
-  const s = B.ship.seal;
-  if (!s && tacShipLow(B) < 0.05) return '';
-  const w = s ? '' : tacShipSealWhy(inc, B),
+  const s = B.ship.seal,
+    wait = !s && B.ship.want;
+  if (!s && !wait && tacShipLow(B) < 0.05) return '';
+  const w = s || wait ? '' : tacShipSealWhy(inc, B),
     pk = s && s.on ? Math.max(...B.cells.map((x) => (x.f < B.bf ? x.h : 0))) : 0;
   return (
     '<div class="row"><span class="sub">' +
@@ -152,11 +158,13 @@ function tacShipSealHTML(inc, B) {
       ? s.on
         ? '機艙灌泡沫中，約 ' + tacRF((pk - 0.04) / SHIP_SEAL.k) + '後悶熄'
         : '關通風口與艙門，' + tacRS(s.t)
-      : w || '機艙下不去時：封艙、灌高發泡泡沫悶熄') +
+      : wait
+        ? '等機艙的人撤出來就封艙'
+        : w || '機艙下不去時：封艙、灌高發泡泡沫悶熄') +
     '</span><button data-tshseal="1"' +
     (w ? ' disabled' : '') +
     ' title="關掉通風口與艙門，從艙口灌高發泡泡沫。期間誰都不能下機艙，上層仍會被鋼板傳熱">' +
-    (s ? '停止封艙' : '機艙封艙灌泡沫') +
+    (s || wait ? '停止封艙' : '機艙封艙灌泡沫') +
     '</button></div>'
   );
 }

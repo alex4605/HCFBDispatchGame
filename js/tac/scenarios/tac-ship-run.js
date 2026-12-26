@@ -31,6 +31,38 @@ function tacShipPump(inc, B, k) {
   );
   return true;
 }
+/** 親自指揮時：船歪了還有幫浦沒架，問一次怎麼處理 @param {any} inc @param {any} B */
+function tacShipTiltAsk(inc, B) {
+  const sh = B.ship,
+    on = tacShipOn(B),
+    K = ['fd', 'cg'].filter((k) => !sh.pump[k] && (k === 'fd' || sh.cg.here));
+  if (!K.length || sh.wt > 0.9) return;
+  tacDecide(
+    inc,
+    B,
+    'shiptilt',
+    '船身傾斜 ' + tacShipList(sh) + ' 度，怎麼辦？',
+    '射進船裡的水排不掉，' + (on ? '船上還有 ' + on + ' 組。' : '船上沒有消防員。'),
+    [
+      [
+        K.map((k) => SHIP_PUMP[k].n).join('、') + '抽水',
+        '邊打邊抽，約 ' + tacRF(SHIP_PUMP[K[0]].t) + '後開始退水',
+        (/** @type {any} */ a, /** @type {any} */ b) => K.forEach((k) => tacShipPump(a, b, k)),
+      ],
+      [
+        '抽水，人先全部下船',
+        '停止射水、撤到碼頭，水退了再上去；火會再變大',
+        (/** @type {any} */ a, /** @type {any} */ b) => {
+          K.forEach((k) => tacShipPump(a, b, k));
+          for (const q of b.sq)
+            if (tacIn(q) && !q.down && q.ty !== 'robot' && !q.carry) tacOrder(a, q, 'exit', -1, 0, 1);
+        },
+      ],
+      ['先不管，繼續打火', '再灌下去會沉'],
+    ],
+    0,
+  );
+}
 /** 水載與傾斜 @param {any} inc @param {any} B @param {number} dt */
 function tacShipWater(inc, B, dt) {
   const sh = B.ship;
@@ -60,6 +92,9 @@ function tacShipWater(inc, B, dt) {
     radio(inc, '安全官', '船身傾斜 ' + tacShipList(sh) + ' 度。' + w[1]);
     tacEvt(inc, B, sh.warn > 2 ? 'danger' : 'warn', '船身傾斜 ' + tacShipList(sh) + ' 度', sh.warn > 1 ? 1 : 0);
   }
+  // 抽水屬於後勤：SOP 只管安全後勤時也自動架；完全自己指揮的，歪了就問一次
+  if (sh.wt > 0.12 && !sh.pump.fd && B.sop === 2) tacShipPump(inc, B, 'fd');
+  if (sh.wt > 0.42) tacShipTiltAsk(inc, B);
   if (sh.warn && sh.wt < SHIP_WARN[sh.warn - 1][0] - 0.12) sh.warn--;
   if (sh.wt >= 1) tacShipSink(inc, B);
 }
@@ -238,8 +273,13 @@ function tacShipRefuse(B, q, k, f, c, rt) {
   if (!sh || k === 'exit') return '';
   if (sh.sunk) return '拒絕：船已經沉了';
   if (tacShipList(sh) >= SHIP_NOGO && !tacNoAir(q) && f >= 0)
-    return '拒絕：船身傾斜 ' + tacShipList(sh) + ' 度，不能再讓人上船，先抽水、少射水';
-  if (sh.seal && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
+    return (
+      '拒絕：船身傾斜 ' +
+      tacShipList(sh) +
+      ' 度，不能再讓人上船，' +
+      (sh.pump.fd ? '先少射水，等水抽掉' : '先到側欄架移動式幫浦抽水')
+    );
+  if ((sh.seal || sh.want) && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
   if (tacAIRun && rt.some((p) => p[0] < B.bf) && tacShipCo2(B)) return '拒絕：先等機艙 CO₂ 放射';
   if (B.sys && B.sys.co2 && B.sys.co2.on && S.t - B.sys.co2.t0 < 120 && rt.some((p) => p[0] < B.bf))
     return '拒絕：機艙剛放射 CO₂，要等溫度下降、量測含氧後才能進入（約 2 分鐘）';
