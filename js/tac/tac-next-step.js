@@ -64,7 +64,8 @@ function tacHowFire(inc, B) {
     tacDuctHow(B) ||
     tacRollHow(B) ||
     tacHoistHow(B) ||
-    tacMrowHow(B);
+    tacMrowHow(B) ||
+    tacSandHow(B);
   if (kt) return kt;
   const bh = tacBusHow(B);
   if (bh) return bh;

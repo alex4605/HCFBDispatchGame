@@ -42,6 +42,8 @@ const KIND_HOUR = {
   ductfire: [0.05, 10, 23.5],
   cramfire: [0, 13, 22],
   arcadefire: [0.6, 20, 29],
+  playstuck: [0, 8, 20.5],
+  mobscoot: [0, 6, 20],
   fencespike: [0.1, 9, 24],
   wellfall: [0.02, 6, 19],
   beautyinj: [0, 10.5, 21],

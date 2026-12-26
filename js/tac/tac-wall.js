@@ -92,6 +92,7 @@ const TAC_WALLK = {
   fact: 'plant',
   chemfire: 'plant',
   warehouse: 'plant',
+  coldstore: 'plant',
   solarfire: 'plant',
   tinfire: 'tin',
   farmfire: 'tin',

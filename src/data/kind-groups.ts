@@ -57,25 +57,25 @@ export const KIND_SET = {
 
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */
-  hugeSite: set('warehouse chemfire wastefire landfill'),
+  hugeSite: set('warehouse coldstore chemfire wastefire landfill'),
   largeSite: set('deptfire hospfire'),
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
   /** 多為固定玻璃帷幕 */
   curtainWall: set('skyscraper deptfire ktvfire'),
   /** 儲藏室、機房多為鋼門 */
-  steelDoor: set('fact warehouse chem chemfire subchem tinfire farmfire'),
+  steelDoor: set('fact warehouse coldstore chem chemfire subchem tinfire farmfire'),
   /** 老舊住宅格局 */
   oldHouse: set('mfire rooffire shopfire oldhouse dorm cook cookodor hifire acfire gasblast alarm'),
   /** 先用 2.5 吋大口徑水線 */
-  bigHose: set('hifire fact market warehouse chemfire'),
+  bigHose: set('hifire fact market warehouse coldstore chemfire'),
   /** 泡沫有用的火 */
   foam: set('chemfire tanker gasstn airlanding evfire carfire'),
   /** 有護理人員在場的機構 */
   careFacility: set('nursing hospfire'),
 
   // ── 現場喊話依場所補充 ──
-  sayPlant: set('fact warehouse tinfire farmfire cargo dustexp'),
+  sayPlant: set('fact warehouse coldstore tinfire farmfire cargo dustexp'),
   sayTower: set('hifire skyscraper deptfire dorm ktvfire hotelfire officefire'),
   sayMarket: set('market nightmkt'),
   sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire coldstore templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -117,7 +117,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   [
     '員工',
     set(
-      'fact warehouse chemfire tinfire wastefire landfill majorind gasstn chem machine cargo nh3leak dustexp bessfire',
+      'fact warehouse coldstore chemfire tinfire wastefire landfill majorind gasstn chem machine cargo nh3leak dustexp bessfire',
     ),
   ],
   ['店員', set('deptfire market ktvfire hotelfire ductfire escalator')],

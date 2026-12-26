@@ -218,7 +218,7 @@ function tacHowPsych(inc, B) {
 /** 各場景自己的完成條件（爆裂物、積水、尚未確認的房間）；已經另外列出的不重複 @param {Incident} inc @param {any} B */
 function tacSceneItems(inc, B) {
   /** @type {any[]} */
-  const out = tacGarbItems(B).concat(tacBusItems(B), tacDuctItems(B), tacRollItems(B));
+  const out = tacGarbItems(B).concat(tacBusItems(B), tacDuctItems(B), tacRollItems(B), tacSandItems(B));
   if (B.eod) {
     const E = B.eod,
       jam = B.cells.find((/** @type {any} */ x) => (x.crowd || 0) > 0.3),
@@ -317,6 +317,7 @@ const TAC_HOW_BTN = {
   關排油煙機: 'data-tduct="1"',
   請老師點名: 'data-troll="1"',
   把車降下來: 'data-thoist="1"',
+  熱顯像掃牆板: 'data-tsand="1"',
   拉開旁邊的機車: 'data-tmrow="1"',
   扳緊急開門閥: 'data-tbus="valve"',
   擊破車窗: 'data-tbus="glass"',

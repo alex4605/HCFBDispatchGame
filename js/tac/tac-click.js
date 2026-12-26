@@ -254,6 +254,9 @@ const TAC_OPS_CLICK = {
   tmrow(_v, inc, B) {
     tacMrowPull(inc, B);
   },
+  tsand(_v, inc, B) {
+    msg = tacSandScan(inc, B) || msg;
+  },
   tgasx(_v, inc, B) {
     msg = tacGasxGo(inc, B) || msg;
   },

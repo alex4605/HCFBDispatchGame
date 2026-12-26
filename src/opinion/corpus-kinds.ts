@@ -447,6 +447,19 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}送餐志工發現阿伯跌倒，趕快叫了救護車，謝謝每天去看長輩的人`],
   },
   {
+    ks: ['coldstore'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}冷凍倉庫燒到現在，牆板一片一片拆開裡面都還在冒煙`,
+      `冷凍倉庫的牆裡面都是保麗龍，${ad}這場火消防員真的很辛苦，外面根本看不出哪裡在燒`,
+    ],
+  },
+  {
+    ks: ['playstuck'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}公園有小朋友卡在鞦韆裡，消防員很溫柔地慢慢把她弄出來，好可愛也好感謝`],
+  },
+  {
     ks: ['arcadefire'],
     mood: 'urg',
     pool: ({ ad }) => [

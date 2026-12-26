@@ -345,7 +345,8 @@ const histPhase53 = (() => {
     if (inc.tacS) tacSecFind(inc);
     else {
       inc.lookT = HIST_LOOK_T;
-      // 看得出規模還不夠：待救人數沒到宣告門檻就不給宣告（這顆種子的氣爆只有 4 人）
+      // 看得出規模還不夠：待救人數沒到宣告門檻就不給宣告
+      inc.tac.vtot = 2;
       o.small = !tacSideHTML(inc).includes('data-thlv');
       inc.tac.vtot = HIST_MIN_VIC + 2;
     }
