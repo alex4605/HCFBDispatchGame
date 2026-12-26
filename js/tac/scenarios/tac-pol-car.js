@@ -151,7 +151,8 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
   const hl = len / 2,
     hw = wid / 2,
     on = (flash + (id || 0)) % 2,
-    isMil = tier === 'marine' || tier === 'infantry' || tier === 'reserve';
+    isMil = tier === 'marine' || tier === 'infantry' || tier === 'reserve',
+    look = tacPolLook(id);
   // 巡邏車約三分之一是 SUV 型警車（依車輛編號固定）；variant 'sedan'／'suv' 可指定
   const suv =
     tier === 'patrol' &&
@@ -176,9 +177,8 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
     g.fillStyle = 'rgba(255,255,255,.18)';
     g.fillRect(hl * 0.52, -hw * 0.58, hl * 0.34, wid * 0.06);
     g.fillRect(hl * 0.52, hw * 0.52, hl * 0.34, wid * 0.06);
-    g.fillStyle = '#1d4ed8';
-    g.fillRect(-hl * 0.62, -hw, len * 0.62, wid * 0.08);
-    g.fillRect(-hl * 0.62, hw - wid * 0.08, len * 0.62, wid * 0.08); // 車側警用藍飾條
+    tacPolHood(g, look, hl * 0.52, hl * 0.94, wid);
+    tacPolStripe(g, look, -hl * 0.62, len * 0.62, hw, wid * 0.08, '#1d4ed8'); // 車側警用藍飾條
     g.restore();
     g.strokeStyle = 'rgba(15,23,42,.55)';
     g.lineWidth = 0.8;
@@ -214,6 +214,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
     g.rotate(Math.PI / 2);
     g.fillText('警察', 0, 0);
     g.restore();
+    tacPolMast(g, look, -hl * 0.4, wid);
     g.fillStyle = '#64748b';
     g.fillRect(hl * 0.18, -hw - wid * 0.08, len * 0.05, wid * 0.1);
     g.fillRect(hl * 0.18, hw - wid * 0.02, len * 0.05, wid * 0.1);
@@ -254,6 +255,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
 
 // SUV 型警車（車頭朝 +x）：白色車身、深藍短引擎蓋與尾門、長車頂＋車頂行李架、後座側窗、車側藍色飾條與「警察」字樣
 function tacPolSuv(g, hl, hw, len, wid, id, bSide) {
+  const look = tacPolLook(id);
   tacPolWheels(g, hl, hw, len, wid, [hl * 0.6, -hl * 0.58], 0.09, 0.09);
   const r = wid * 0.16;
   g.fillStyle = '#f8fafc';
@@ -265,9 +267,8 @@ function tacPolSuv(g, hl, hw, len, wid, id, bSide) {
   g.fillStyle = '#172554';
   g.fillRect(hl * 0.66, -hw, hl * 0.36, wid); // 短引擎蓋
   g.fillRect(-hl, -hw, hl * 0.14, wid); // 尾門
-  g.fillStyle = '#1d4ed8';
-  g.fillRect(-hl * 0.86, -hw, len * 0.72, wid * 0.09);
-  g.fillRect(-hl * 0.86, hw - wid * 0.09, len * 0.72, wid * 0.09); // 車側藍飾條
+  tacPolHood(g, look, hl * 0.68, hl * 0.96, wid);
+  tacPolStripe(g, look, -hl * 0.86, len * 0.72, hw, wid * 0.09, '#1d4ed8'); // 車側藍飾條
   g.fillStyle = '#93c5fd';
   g.fillRect(-hl * 0.86, -hw + wid * 0.09, len * 0.72, wid * 0.025);
   g.fillRect(-hl * 0.86, hw - wid * 0.115, len * 0.72, wid * 0.025);
@@ -316,6 +317,7 @@ function tacPolSuv(g, hl, hw, len, wid, id, bSide) {
   g.rotate(Math.PI / 2);
   g.fillText('警察', 0, 0);
   g.restore();
+  tacPolMast(g, look, -hl * 0.6, wid);
   // 後視鏡、頭燈、尾燈
   g.fillStyle = '#64748b';
   g.fillRect(hl * 0.42, -hw - wid * 0.08, len * 0.05, wid * 0.1);
@@ -430,6 +432,7 @@ function tacPolHwp(g, hl, hw, len, wid, id, bSide) {
   g.rotate(Math.PI / 2);
   g.fillText('國道警察', 0, 0);
   g.restore();
+  tacPolMast(g, tacPolLook(id), wagon ? -hl * 0.66 : -hl * 0.36, wid);
   // 後視鏡、頭燈、尾燈
   g.fillStyle = '#64748b';
   g.fillRect(hl * 0.2, -hw - wid * 0.08, len * 0.05, wid * 0.1);

@@ -392,7 +392,15 @@ function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
   const body = u.cfg && u.cfg.body ? JSON.stringify(u.cfg.body) : '';
   const lv = tacVehLv(u);
   const m = Math.max(L, Wd) / 2 + 3;
-  stnBlit(g, 'veh|' + u.id + '|' + u.code + '|' + u.st + '|' + lv + '|' + body, cx - m, y - m, m * 2, m * 2, paint);
+  stnBlit(
+    g,
+    'veh|' + u.id + '|' + u.si + '|' + u.code + '|' + u.st + '|' + lv + '|' + body,
+    cx - m,
+    y - m,
+    m * 2,
+    m * 2,
+    paint,
+  );
 }
 
 /** 新一筆出勤：播派遣音（只在平面圖開著時） */

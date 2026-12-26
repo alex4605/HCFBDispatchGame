@@ -2,7 +2,7 @@
 
 import { OP_CIVIC_NEWS_FRESH } from './corpus-fresh';
 import { OP_CIVIC_NEWS_LIFE } from './corpus-news-life';
-import type { OpCivicNewsItem, OpSeasonKey, OpSeasonNewsItem, OpSpecialNewsItem } from './types';
+import type { OpCivicNewsItem } from './types';
 
 /**
  * 日常無關消防新聞跑馬燈池（168 則，無俚頭戰南北／飲食聖戰／隱藏美食／濕度髮型／失物協尋／都市日常／財經民生／體壇藝文／3C 遊戲）
@@ -567,95 +567,3 @@ export const OP_CIVIC_NEWS: readonly OpCivicNewsItem[] = [
   ...OP_CIVIC_NEWS_LIFE,
   ...OP_CIVIC_NEWS_FRESH,
 ];
-
-/** 媒體關係良好時偶爾刊登的消防局正面新聞專題（媒體信任度低時不出現） */
-export const OP_MEDIA_GOOD_NEWS: readonly OpSpecialNewsItem[] = [
-  {
-    tag: '暖心專題',
-    lv: 'good',
-    text: '港都消防局「消防形象月曆」公益義賣反應熱烈，不少人買來送家人順便提醒防火',
-  },
-  {
-    tag: '防災專題',
-    lv: 'good',
-    text: '119 派遣員電話指導家屬壓胸救回一命，患者康復後全家到分隊當面道謝',
-  },
-  {
-    tag: '暖心新聞',
-    lv: 'good',
-    text: '特搜隊搜救犬週末參與親子防災體驗營，呆萌坐姿與敏捷搜救示範圈粉無數小朋友',
-  },
-  {
-    tag: '在地好消息',
-    lv: 'good',
-    text: '港都消防局推動老舊公寓免費安裝住警器獲社區好評，多起煮食乾燒因此及早撲滅',
-  },
-  {
-    tag: '人物專訪',
-    lv: 'good',
-    text: '媒體跟拍消防員夜間備勤：警鈴一響三十秒內著裝上車，一晚出勤六趟',
-  },
-  {
-    tag: '防災宣導',
-    lv: 'good',
-    text: '消防分隊拍攝幽默防颱防震短影音爆紅，寓教於樂讓民眾邊笑邊記住逃生要訣',
-  },
-];
-
-/** 義消規模與活躍度提升後，媒體偶爾介紹港都知名義消與志工故事 */
-export const OP_VOL_NEWS: readonly OpSpecialNewsItem[] = [
-  {
-    tag: '人物專訪',
-    lv: 'good',
-    text: '港都傳奇義消故事曝光：白天在巷口修水電、晚上衝火場拉水線，二十年協勤風雨無阻',
-  },
-  {
-    tag: '暖心專題',
-    lv: 'good',
-    text: '鳳凰志工下班後隨救護車協勤滿百趟獲表揚，常是車上的第三位救護人手',
-  },
-  {
-    tag: '在地人物',
-    lv: 'good',
-    text: '早餐店老闆身兼資深義消分隊幹部，客人笑稱「煎蛋餅跟佈水線速度一樣快」',
-  },
-  {
-    tag: '防災焦點',
-    lv: 'good',
-    text: '山域與水域搜救義消假日自費進修繩索與潛水，山難水難現場常見他們身影',
-  },
-  {
-    tag: '人物專訪',
-    lv: 'good',
-    text: '工程師週末化身「資通後勤義消」，自建無線電中繼支援大型火場指揮通訊獲讚賞',
-  },
-  {
-    tag: '在地好消息',
-    lv: 'good',
-    text: '港都義消新血報名人數創新高，週末演練由老義消一對一帶新人',
-  },
-];
-
-/** 依遊戲天數換季輪替的季節／節慶無害日常新聞（0=春、1=夏、2=秋、3=冬，皆屬一般民生 civic） */
-export const OP_SEASON_NEWS: Readonly<Record<OpSeasonKey, readonly OpSeasonNewsItem[]>> = {
-  spring: [
-    { tag: '春遊動態', text: '春日賞花季登場，郊區步道與親子公園週末湧現出遊人潮，周邊停車位一位難求' },
-    { tag: '連假生活', text: '連假返鄉與旅遊人潮出籠，國道服務區人氣伴手禮專櫃上午十點就大排長龍' },
-    { tag: '生活焦點', text: '春季溫差大洋蔥式穿搭成街頭標準配備，氣象粉專笑稱「一天穿完四季衣服」' },
-  ],
-  summer: [
-    { tag: '盛夏生活', text: '港都盛夏氣溫屢創高峰，冰品店與手搖飲外送訂單暴增，消暑甜品成熱門話題' },
-    { tag: '海邊動態', text: '暑假海邊戲水人潮眾多，救生與防災單位提醒戲水選合格海域並留意午後雷陣雨' },
-    { tag: '節能趣聞', text: '冷氣配電風扇怎麼吹最省電再掀討論，家電達人實測「先洗濾網」體感立降兩度' },
-  ],
-  autumn: [
-    { tag: '節慶日常', text: '秋節賞月烤肉潮啟動，賣場吐司、甜不辣與文旦成採購清單固定前三名' },
-    { tag: '生活焦點', text: '入秋港邊傍晚涼風習習，河濱與港口步道夜跑及散步人潮明顯回溫' },
-    { tag: '民俗日常', text: '中元普渡各社區搭棚祭拜熱鬧登場，環保集中焚燒紙錢與防災提醒同步宣導' },
-  ],
-  winter: [
-    { tag: '寒流生活', text: '強冷氣團南下讓港都難得迎來「羽絨衣首秀」，薑母鴨與羊肉爐店家座無虛席' },
-    { tag: '冬季提醒', text: '天冷洗熱水澡最怕一氧化碳潛藏危機，居家熱水器務必保持陽台開窗通風' },
-    { tag: '跨年焦點', text: '年底跨年晚會與港灣煙火活動陸續公布卡司，市區旅宿與捷運疏運備戰中' },
-  ],
-};

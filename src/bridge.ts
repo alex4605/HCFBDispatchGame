@@ -2,25 +2,18 @@
 // 讓尚未遷移的傳統腳本（js/**/*.js）可無縫存取且維持可變狀態同步。
 
 import { RNG_QS, getRngSeed, getRngState, rng, rngFresh, rngSeed, setRngSeedVal, setRngStateVal } from './core/rng';
+import { SFX, sfxAlert, sfxCall, sfxRingNotes, sfxRings, sfxCtx, sfxPanelHTML, sfxRadio } from './core/sfx';
 import {
-  SFX,
   SFX_PASSKEY_SPEC,
   SFX_PTT_SPEC,
-  sfxAlert,
   sfxBreach,
-  sfxCall,
-  sfxRingNotes,
-  sfxRings,
   sfxClear,
-  sfxCtx,
   sfxLowAir,
   sfxPasskey,
-  sfxPanelHTML,
   sfxPtt,
-  sfxRadio,
   sfxRescue,
   sfxWater,
-} from './core/sfx';
+} from './core/sfx-tones';
 import { SAY_CALL, SAY_TALK, hourIn, sayFits, sayPool } from './core/say-when';
 import { sfxAmbTick } from './core/sfx-amb';
 import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';

@@ -1,0 +1,246 @@
+/* 局本部的彈窗：緊急救護科、醫囑樹、新手引導、ARR 編輯器、日報 */
+/* 緊急救護科（EMOC 醫院急診看板・五等救護評鑑・整合人員裝備入口） */
+.ems-tree-launch{border-color:rgba(93,202,165,.42)!important;background:linear-gradient(135deg,rgba(20,42,48,.75),rgba(16,28,40,.9))!important}
+.ems-tree-launch:hover{border-color:var(--grn)!important}
+.hqgearlink{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin:4px 0 8px;background:var(--pnl2);border:1px solid var(--line2);border-radius:7px;font-size:12px;font-weight:600;color:var(--fg);text-align:left}
+.hqgearlink:hover{border-color:var(--blu);background:var(--blu-active)}
+.ems-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:6px 0 8px;padding:3px;background:var(--bg-elev);border:1px solid var(--line);border-radius:7px}
+.ems-seg button{border:1px solid transparent;background:transparent;color:var(--fg2);padding:5px 6px;border-radius:5px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.ems-seg button:hover{color:var(--fg)}
+.ems-seg button.on{background:var(--pnl2);border-color:var(--line2);color:var(--fg)}
+
+.emoc-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:7px 8px;margin-bottom:8px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px;font-variant-numeric:tabular-nums}
+.emoc-kpi>div{display:flex;flex-direction:column;gap:2px}
+.emoc-kpi span{font-size:10.5px;color:var(--fg2)}
+.emoc-kpi b{font-size:12.5px}
+.emoc-list{display:flex;flex-direction:column;gap:6px}
+.emoc-card{background:var(--pnl2);border:1px solid var(--line);border-radius:7px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
+.emoc-card.busy{border-color:rgba(233,161,59,.45)}
+.emoc-card.full{border-color:rgba(226,86,79,.55)}
+.emoc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.emoc-nm{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;min-width:0}
+.emoc-nm b{font-size:13px;color:var(--fg)}
+.emoc-tier{font-size:11px;font-weight:600;color:var(--fg2)}
+.emoc-tier.heavy{color:var(--blu)}
+.emoc-tier.mid{color:var(--grn)}
+.emoc-st{font-size:11px;font-weight:700;white-space:nowrap;color:var(--grn)}
+.emoc-st.busy{color:var(--amb)}
+.emoc-st.full{color:var(--red)}
+.emoc-row{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+.emoc-resus{display:flex;flex-direction:column;gap:3px}
+.emoc-bays{display:flex;gap:4px}
+.emoc-bay{min-width:44px;text-align:center;font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:4px;border:1px solid rgba(93,202,165,.4);background:rgba(93,202,165,.1);color:var(--grn)}
+.emoc-bay.occ{border-color:rgba(226,86,79,.55);background:rgba(226,86,79,.16);color:#fca5a5}
+.emoc-ed{display:flex;flex-direction:column;gap:3px;min-width:0}
+.emoc-edhd{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-variant-numeric:tabular-nums}
+.emoc-bar{height:6px;background:#161c24;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.emoc-bar>i{display:block;height:100%}
+.emoc-ft{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;padding-top:5px;border-top:1px solid var(--line);font-size:11px}
+.emoc-caps{color:var(--fg3)}
+
+/* 五等救護品質評價 */
+.ems-eval-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.ems-eval-box{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:var(--pnl2);border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
+.ems-eval-box:hover{border-color:var(--line2)}
+.ems-eval-box.on{border-color:var(--blu);background:var(--blu-active)}
+.ems-eval-lb{font-size:11.5px;font-weight:700}
+.ems-eval-box b{font-size:14px;color:var(--fg)}
+.ems-eval-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.ems-clrbtn{padding:2px 8px;font-size:11px}
+.ems-eval-list{display:flex;flex-direction:column;gap:5px}
+.ems-eval-row{background:var(--pnl2);border:1px solid var(--line);border-radius:6px;padding:7px 8px;display:flex;flex-direction:column;gap:3px}
+.ems-eval-top{display:flex;align-items:center;gap:6px}
+.ems-grade{font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:3px;border:1px solid currentColor;line-height:1.35}
+.ems-eval-nm{font-size:12px;color:var(--fg)}
+.ems-eval-fac{font-size:11px;color:var(--fg2);line-height:1.45}
+.ems-fu{margin-top:4px;padding:4px 7px;border-left:3px solid;background:var(--pnl2);font-size:11.5px;line-height:1.45;border-radius:3px}
+.ems-fu-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.ems-wk-n{display:flex;gap:14px;font-size:13px}
+.ems-wk-n b{font-size:16px}
+.ems-wk-t{margin-top:4px}
+.ems-wk-c{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.ems-wk-c i{font-style:normal}
+.ems-wk-c button{flex:none}
+.ems-fu-box i{font-style:normal}
+.ems-fu-box{margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column;gap:3px}
+.ems-pv b{font-weight:400}
+.crt-pv{margin:0 0 6px;color:var(--blu)}
+
+/* 預立醫囑科技樹視窗（#emsTreeModal） */
+#emsTreeModal{position:fixed;inset:0;z-index:86;background:var(--scrim);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px}
+#emsTreeModal.open{display:flex}
+.ems-modal{width:min(1320px,97vw);height:min(840px,92vh);background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;animation:modalIn var(--dur-fast) var(--ease-out)}
+.ems-mhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--bg-elev)}
+.ems-mhd>div:first-child{display:flex;flex-direction:column;gap:2px}
+.ems-mhd b{font-size:14.5px;color:var(--fg)}
+.ems-mhd-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ems-mhd-r i{font-style:normal}
+.ems-mbody{flex:1;min-height:0;display:grid;grid-template-columns:1fr 310px}
+.ems-canvas-wrap{overflow:auto;background:#10151c;position:relative;scrollbar-width:thin}
+.ems-canvas{position:relative;min-width:100%}
+.ems-tier-hd{position:absolute;top:12px;font-size:11px;font-weight:700;color:var(--fg3);letter-spacing:.03em;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ems-svg{position:absolute;inset:0;pointer-events:none}
+.ems-edge{fill:none;stroke:rgba(148,163,184,.22);stroke-width:1.6}
+.ems-edge.part{stroke:rgba(233,161,59,.45);stroke-dasharray:4 3}
+.ems-edge.ready{stroke:#60a5fa;stroke-width:2}
+.ems-edge.done{stroke:#5dcaa5;stroke-width:2.2}
+.ems-node{position:absolute;text-align:left;padding:5px 8px;border-radius:6px;background:#171f29;border:1px solid #2b3645;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:border-color .12s,background .12s}
+.ems-node:hover{border-color:#64748b;background:#1d2734}
+.ems-node.unlocked{background:rgba(22,52,48,.78);border-color:rgba(93,202,165,.55)}
+.ems-node.unlocked.warn-eq{background:rgba(56,42,18,.78);border-color:rgba(233,161,59,.6)}
+.ems-node.unlocked.warn-eq .ems-node-st{color:var(--amb)}
+.ems-node.available{background:rgba(22,40,62,.85);border-color:rgba(125,179,232,.65)}
+.ems-node.locked{opacity:.76}
+.ems-node.sel{box-shadow:0 0 0 2px #f8fafc;border-color:#f8fafc;opacity:1}
+.ems-node-st{font-size:9.5px;font-weight:700;color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ems-node.unlocked .ems-node-st{color:var(--grn)}
+.ems-node.available .ems-node-st{color:var(--blu)}
+.ems-node-nm{font-size:11.5px;color:var(--fg);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ems-node-sub{font-size:10px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+
+.ems-insp{border-left:1px solid var(--line);background:var(--pnl);padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.ems-insp-br{font-size:11px;font-weight:600;color:var(--blu)}
+.ems-insp h3{margin:0;font-size:16px;color:var(--fg);line-height:1.3}
+.ems-insp-kv{display:flex;flex-direction:column;gap:6px;padding:9px 10px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px}
+.ems-insp-kv>div{display:flex;flex-direction:column;gap:2px}
+.ems-insp-kv span{font-size:10.5px;color:var(--fg3)}
+.ems-insp-kv b{font-size:12px;color:var(--fg);font-weight:600;line-height:1.35}
+.ems-eq-go{margin-top:4px;padding:5px 8px;font-size:11px;font-weight:600;text-align:left;background:rgba(125,179,232,.12);border-color:rgba(125,179,232,.4);color:var(--blu)}
+.ems-eq-go:hover{background:rgba(125,179,232,.22);border-color:var(--blu)}
+.ems-insp-desc{margin:0;font-size:12px;color:var(--fg2);line-height:1.6}
+.ems-insp-sec{font-size:11px;font-weight:700;color:var(--fg3);margin-top:2px}
+.ems-pre-list{display:flex;flex-direction:column;gap:4px}
+.ems-pre-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:var(--pnl2);border:1px solid var(--line);border-radius:6px;font-size:11.5px;color:var(--fg);text-align:left}
+.ems-pre-item.done{border-color:rgba(93,202,165,.4);color:var(--grn)}
+.ems-pre-item:hover{border-color:var(--blu)}
+.ems-part{background:var(--pnl2);border:1px solid var(--line);border-radius:6px;margin-bottom:6px;font-size:11.5px}
+.ems-part summary{cursor:pointer;padding:6px 8px;color:var(--fg)}
+.ems-part summary .sub{display:block;margin-top:2px}
+.ems-part .ems-insp-kv{padding:0 8px 8px}
+.ems-insp-act{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.ems-unlock-btn{width:100%;padding:9px 12px;font-size:12.5px;font-weight:700;background:rgba(93,202,165,.18);border-color:rgba(93,202,165,.55);color:var(--fg)}
+.ems-unlock-btn:hover:not(:disabled){background:rgba(93,202,165,.28);border-color:var(--grn)}
+.ems-done-bar{padding:8px 10px;border-radius:6px;background:rgba(93,202,165,.12);border:1px solid rgba(93,202,165,.4);color:var(--grn);font-size:12px;font-weight:600;text-align:center}
+.ems-done-bar.warn{background:rgba(233,161,59,.12);border-color:rgba(233,161,59,.45);color:var(--amb)}
+
+@media (max-width:900px){
+ .emoc-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .emoc-row{grid-template-columns:1fr;gap:6px}
+ .ems-modal{height:94dvh}
+ .ems-mbody{grid-template-columns:1fr;grid-template-rows:1fr auto}
+ .ems-insp{border-left:0;border-top:1px solid var(--line);max-height:42dvh}
+}
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
+ /* 手機：醫囑樹全螢幕，標題一列；樹至少佔半個畫面，詳情在下方獨立捲動 */
+ #emsTreeModal{padding:0}
+ .ems-modal{width:100vw;height:100dvh;border-radius:0;border:0}
+ .ems-mhd{padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));gap:6px;flex-wrap:wrap}
+ .ems-mhd b{font-size:13px}
+ .ems-mhd-desc,.ems-mhd-eff{display:none}
+ .ems-mhd-r{gap:6px;font-size:11.5px;flex-wrap:nowrap;margin-left:auto}
+ .ems-mhd-r .sub,.ems-mhd-lb{display:none}
+ .ems-mhd-r>span{white-space:nowrap}
+ .ems-mhd-r i{font-style:normal}
+ .ems-mhd-r button{min-height:34px;padding:4px 12px}
+ .ems-mbody{grid-template-rows:minmax(48%,1fr) auto}
+ .ems-insp{max-height:46dvh;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+ .ems-insp-act{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom));background:var(--pnl);margin:0 -12px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+ .ems-node{min-height:44px}
+}
+
+
+
+.ems-node.unlocked.warn-sk{border-color:rgba(226,86,79,.7)}
+.ems-node.unlocked.warn-sk .ems-node-st{color:var(--red)}
+.ems-skill{margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:6px;background:rgba(255,255,255,.03)}
+.ems-skill-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ems-skill-bar{position:relative;height:8px;margin:6px 0;border-radius:4px;background:rgba(255,255,255,.08);overflow:visible}
+.ems-skill-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.ems-skill-bar s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff;opacity:.75}
+.ems-train button.on{outline:2px solid var(--blu);outline-offset:-2px}
+.hr-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px}.hr-tbl th,.hr-tbl td{padding:2px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06)}.hr-tbl th:first-child,.hr-tbl td:first-child{text-align:left}
+.flt-list{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px}.flt-row{padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;background:rgba(255,255,255,.02)}.flt-row button{font-size:11px;padding:2px 6px}
+
+.crt-cat{border-left:3px solid;padding:4px 0 4px 8px;margin:6px 0 8px}.crt-cat>b{font-size:13px}.crt-row{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.crt-tier{flex:0 0 30px;font-size:10px;opacity:.6;padding-top:6px}.crt-cell{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.crt-node{width:120px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:4px 6px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);min-width:0}.crt-node b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.crt-node .sub{font-size:10px;line-height:1.3;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%}
+.crt-node.init{border-color:rgba(94,234,212,.35)}.crt-node.open{border-color:rgba(134,239,172,.45);background:rgba(134,239,172,.06)}.crt-node.lock{opacity:.55}.crt-node.sel{outline:2px solid #fbbf24}
+.crt-bar{display:block;width:100%;height:3px;background:rgba(255,255,255,.1);border-radius:2px}.crt-bar i{display:block;height:100%;background:#86efac;border-radius:2px}
+.crt-det{border:1px solid rgba(251,191,36,.35);border-radius:6px;padding:6px 8px;margin-top:6px;background:rgba(251,191,36,.04)}
+.emoc-tier.psych{color:#c084fc}
+/* 醫囑兩階段：線上醫療指導（請示醫師）→ 預立醫囑 */
+.ems-node.olmc{border-color:rgba(233,161,59,.7)!important;background:rgba(233,161,59,.1)!important}
+.ems-node.olmc .ems-node-st{color:var(--amb)}
+.ems-done-bar.olmc{color:var(--amb);border-color:rgba(233,161,59,.45);background:rgba(233,161,59,.08);margin-bottom:6px}
+
+/* 新手引導卡片（js/ui/guide.js） */
+#guide{position:fixed;left:244px;top:60px;z-index:94;width:min(300px,calc(100vw - 28px));background:var(--pnl);border:1px solid var(--blu);border-radius:var(--r-md);padding:8px 11px;box-shadow:var(--shadow-lg);font-size:12px;line-height:1.5;animation:toastIn var(--dur-fast) var(--ease-out)}
+#guide[hidden]{display:none}
+.guide-hd{display:flex;justify-content:space-between;align-items:center;color:var(--blu);font-size:11px}
+.guide-hd button{padding:0 6px;min-height:0;background:none;border:0;color:var(--fg2);font-size:13px}
+.guide-bd{display:flex;gap:8px;align-items:flex-start}
+.guide-tx{min-width:0;flex:1}
+.guide-who{font-size:10.5px;font-weight:700;color:#a7f3d0}
+.guide-t{font-size:13.5px;font-weight:600;color:var(--fg);margin:2px 0}
+.guide-d{color:var(--fg2)}
+.guide-act{display:flex;gap:6px;margin-top:6px}
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){#guide{left:8px;right:8px;top:auto;width:auto;bottom:calc(62px + env(safe-area-inset-bottom))}}
+
+/* 醫囑樹分層清單（手機預設） */
+.ems-list{display:flex;flex-direction:column;gap:4px;padding:8px 10px 14px}
+.ems-lflt{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;position:sticky;top:-8px;background:#10151c;z-index:2;padding-top:8px;margin-top:-8px}
+.ems-lflt button{flex:none;min-height:34px;padding:4px 12px}
+.ems-lflt button.on{outline:2px solid var(--blu);outline-offset:-2px}
+.ems-lhd{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:6px 10px;text-align:left;background:#161d27;border:1px solid #2b3645;border-radius:6px;font-weight:600}
+.ems-lhd.on{border-color:var(--blu)}
+.ems-lgrp{display:flex;flex-direction:column;gap:5px;padding:2px 0 6px 8px;border-left:2px solid #2b3645;margin-left:6px}
+.ems-list .ems-node{position:static;width:auto;min-height:48px}
+.ems-list .ems-node-sub{white-space:normal}
+.crt-ab{font-style:normal;font-size:9.5px;color:var(--fg2);font-family:var(--mono,monospace);opacity:.8;line-height:1}
+.glv{font-style:normal;font-size:9.5px;font-weight:600;padding:0 4px;margin-right:4px;border-radius:3px;vertical-align:1px;border:1px solid currentColor}.glv0{color:var(--fg2)}.glv1{color:var(--blu)}.glv2{color:var(--amb)}.glv3{color:#c4b5fd}
+/* 案類 ARR 編輯器（救災救護指揮中心） */
+.arr-grp{display:block;width:100%;text-align:left;margin:4px 0 0;padding:7px 10px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px;color:var(--fg)}
+.arr-grp.on{border-color:var(--line2)}
+.arr-list{border:1px solid var(--line);border-top:0;border-radius:0 0 7px 7px;padding:2px 8px 6px;max-height:420px;overflow:auto}
+.arr-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.arr-row:last-child{border-bottom:0}
+.arr-n{flex:0 0 150px;font-size:12px}
+.arr-tag{font-size:10px;color:#111110;background:var(--amb);border-radius:3px;padding:0 4px}
+.arr-chips{flex:1 1 240px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.arr-chip{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;background:var(--pnl2);border:1px solid var(--line);border-radius:12px;padding:1px 3px 1px 8px}
+.arr-chip i{font-style:normal;font-size:9.5px;color:#111110;background:var(--red,#e5484d);border-radius:3px;padding:0 3px;margin-left:2px}
+.arr-chip button{min-width:22px;height:22px;padding:0 5px;font-size:11px;border-radius:11px}
+.arr-row select{flex:0 0 auto;width:auto;min-width:84px;font-size:12px;height:28px;line-height:20px;padding:2px 6px;margin:0}
+.arr-rst{font-size:11px;padding:2px 7px}
+@media (max-width:560px){.arr-n{flex-basis:100%}}
+.roelore{margin:0;color:var(--fg2)}
+
+/* 局長日報（js/ui/day-rep.js） */
+#dayrep{position:fixed;left:14px;bottom:42px;z-index:93;width:min(310px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:var(--pnl);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 11px;box-shadow:var(--shadow-lg);font-size:12px;line-height:1.5;animation:toastIn var(--dur-fast) var(--ease-out)}
+#dayrep[hidden]{display:none}
+#dayrep .guide-hd button{padding:2px 7px;font-size:12px;color:var(--fg)}
+#dayrep .dr-ft{display:flex;gap:6px;margin-top:8px}
+#dayrep .dr-ft button{flex:1;font-size:12px}
+/* 日報顯示時把地圖圖例往右讓開（左欄寬度見 main 的 grid） */
+@media (min-width:1025px){body:has(#dayrep:not([hidden])) main:not(.sw) #legend{left:calc(330px - clamp(220px,15.5vw,264px))}}
+.dr-n{display:flex;flex-wrap:wrap;gap:2px 10px;margin:4px 0;color:var(--fg2)}
+.dr-n b{color:var(--fg)}
+.dr-n i{font-style:normal}
+.dr-h{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);font-weight:600}
+.dr-yr{color:var(--blu);font-weight:600}
+.dr-g{display:flex;justify-content:space-between;gap:8px}
+.dr-w{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;padding:4px 6px;border-left:3px solid var(--amb);background:var(--pnl2)}
+.dr-w button{flex:none;font-size:11.5px;padding:2px 8px}
+.dr-d{margin:4px 0;padding:5px 8px;background:var(--pnl2);border:1px solid var(--line);border-radius:7px;font-size:12px}
+.dr-d summary{cursor:pointer}
+@media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){#dayrep{left:8px;right:8px;width:auto;max-height:45vh;bottom:calc(62px + env(safe-area-inset-bottom))}}
+/* 長清單的「顯示其餘」與局本部標頭 */
+.more-btn{display:block;width:100%;margin:3px 0 2px;padding:4px 8px;font-size:11.5px;color:var(--blu);background:transparent;border:1px dashed var(--line2);border-radius:5px}
+.more-btn:hover{background:rgba(255,255,255,.04)}
+.hqstlist .more-btn{width:auto;margin:0}
+.hq-cur{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.hq-lk{display:inline-flex;gap:10px;white-space:nowrap}
+/* EMOC 看板：一院一列 */
+.emoc-list{gap:4px}.emoc-card{padding:6px 9px;gap:4px}
+.emoc-hd button.emoc-nm{flex:1;padding:2px 0;background:none;border:0;text-align:left;cursor:pointer}
+.emoc-line{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px}
+.emoc-line .emoc-bar{flex:1;min-width:30px}

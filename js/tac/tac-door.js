@@ -398,14 +398,11 @@ function tacDPulseDraw(g, G, B, vf, T) {
         d = [(c[0] - m[0]) / l, (c[1] - m[1]) / l];
       }
       if (wet) {
-        for (let k = 0; k < 7; k++) {
-          const ph = (T * 2.2 + k / 7) % 1,
-            sp = ((k % 3) - 1) * 0.35;
-          g.fillStyle = 'rgba(125,179,232,' + (0.85 * (1 - ph)).toFixed(2) + ')';
-          g.beginPath();
-          g.arc(m[0] + (d[0] - d[1] * sp) * ph * 30, m[1] + (d[1] + d[0] * sp) * ph * 30, 2, 0, TAU);
-          g.fill();
-        }
+        // 一開一關的短噴：每一下由弱到強再收掉
+        g.save();
+        g.globalAlpha *= 0.35 + 0.65 * Math.abs(Math.sin(T * 5));
+        tacWaterJet(g, m[0], m[1], m[0] + d[0] * 32, m[1] + d[1] * 32, 3, 0, T, tacUidN(q.u), true);
+        g.restore();
       }
       g.fillStyle = wet ? '#7db3e8' : '#e9a13b';
       g.font = '600 9px ' + FONT;
@@ -423,13 +420,7 @@ function tacDPulseDraw(g, G, B, vf, T) {
       const sw = Math.sin(T * 10) * 0.5,
         rx = dx - dy * sw,
         ry = dy + dx * sw;
-      for (let k = 0; k < 8; k++) {
-        const ph = (T * 2.8 + k / 8) % 1;
-        g.fillStyle = 'rgba(145,205,245,' + (0.88 * (1 - ph)).toFixed(2) + ')';
-        g.beginPath();
-        g.arc(m[0] + rx * ph * 34, m[1] + ry * ph * 34, 2, 0, TAU);
-        g.fill();
-      }
+      tacWaterJet(g, m[0], m[1], m[0] + rx * 34, m[1] + ry * 34, 2.6, 0, T, tacUidN(q.u));
       for (let k = 0; k < 4; k++) {
         const ph = (T * 2 + k / 4) % 1,
           ox = (k - 1.5) * 7;

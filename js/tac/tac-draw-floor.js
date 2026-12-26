@@ -450,10 +450,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     if (x.h > 0.15) {
       const nF = Math.ceil(x.h * 6);
       for (let k = 0; k < nF; k++) {
-        const sd = ((n.c * 7 + k * 13) % 17) / 17,
-          sd2 = ((n.c * 3 + k * 29) % 19) / 19;
-        const fx = r[0] + r[2] * (0.15 + 0.7 * sd),
-          fy = r[1] + r[3] * (0.15 + 0.7 * sd2),
+        const [fx, fy] = tacFlamePt(n.c, r, k),
           fr = t * (0.06 + 0.1 * x.h) * (0.8 + 0.25 * Math.sin(T * 9 + k * 2));
         tacFlameGlow(g, fx, fy, fr * 1.6);
       }

@@ -4,10 +4,12 @@
 // 以及中觀幹道路口號誌週期、V2X 緊急優先綠波（EVP）、鳴笛闖紅燈減速確認／車陣卡線與停電全暗路口風險。
 
 import { POL_ST } from '../data/support-states';
+import { JAM_TEMPLATES, stampFacilityRadial } from './traffic-grid';
+import { trafficPhase } from './traffic-phase';
 import { sdayTrafficProfile } from './traffic-sday';
 import { buildFlashSignals, SIGNAL_CYCLE } from './traffic-signal';
 import { applyRoadSpillback } from './traffic-spill';
-import type { TrafficJam, TrafficPhaseInfo, TrafficUnitLike, TrafficWorldAdapter } from './traffic-types';
+import type { TrafficJam, TrafficWorldAdapter } from './traffic-types';
 
 export type * from './traffic-types';
 // 拆到其他檔案的部分，這裡統一匯出
@@ -19,27 +21,16 @@ export {
   trafficSignalState,
   trafficStepSignal,
 } from './traffic-signal';
+export { trafficPhase } from './traffic-phase';
+export { policeCorridor, trafficUnitSlow } from './traffic-slow';
 export { trafficCrashFactor, trafficTryReroute } from './traffic-route';
 export { trafficHudSummary, trafficSnapshot, trafficDrawMap } from './traffic-hud';
 
-const DEFAULT_DAY_LEN = 360;
 export const DIRS: ReadonlyArray<readonly [number, number]> = [
   [1, 0],
   [-1, 0],
   [0, 1],
   [0, -1],
-];
-
-const JAM_TEMPLATES: ReadonlyArray<{
-  kind: 'rush' | 'work' | 'signal' | 'freight';
-  label: string;
-  sev: number;
-  hops: number;
-}> = [
-  { kind: 'rush', label: '尖峰回堵', sev: 0.64, hops: 7 },
-  { kind: 'work', label: '施工縮減', sev: 0.72, hops: 5 },
-  { kind: 'signal', label: '號誌壅塞', sev: 0.6, hops: 6 },
-  { kind: 'freight', label: '貨運車流', sev: 0.58, hops: 6 },
 ];
 
 export let world: TrafficWorldAdapter | null = null;
@@ -64,7 +55,7 @@ let bridgeRampNodes: number[] = [];
 export let signalNodes: number[] = [];
 export let jams: TrafficJam[] = [];
 // 警方交通管制：案件 id → 管制範圍與程度（0～1，到場後隨時間提高）
-let incidentCtrl = new Map<number, { x: number; y: number; r: number; ctrl: number }>();
+export let incidentCtrl = new Map<number, { x: number; y: number; r: number; ctrl: number }>();
 let incidentBuildup = new Map<number, { buildup: number; x: number; y: number; sev: number; hops: number }>();
 export let evpActive = new Map<number, number>(); // junctionKey -> expiry simTime
 let nextJamId = 1;
@@ -95,74 +86,6 @@ export function toggleMapTrafficOn(): boolean {
   return mapTrafficOnState;
 }
 
-/** 依遊戲時鐘（每 DAY_LEN=360 秒為一日，與 dayNF 同步）回傳當前交通時段、基礎負荷與潮汐方向 */
-export function trafficPhase(simTime?: number): TrafficPhaseInfo {
-  const t = simTime !== undefined ? simTime : world ? world.getSimTime() : 0;
-  const dayLen = world && world.dayLen && world.dayLen > 0 ? world.dayLen : DEFAULT_DAY_LEN;
-  const dayT = (((t % dayLen) + dayLen) % dayLen) / dayLen;
-  if (dayT < 0.05) {
-    return {
-      id: 'dawn',
-      label: '清晨順暢',
-      base: 0.19,
-      color: '#38d39f',
-      tide: 'balanced',
-      tideLabel: '清晨離峰',
-    };
-  }
-  if (dayT < 0.2) {
-    const wave = Math.sin(((dayT - 0.05) / 0.15) * Math.PI);
-    return {
-      id: 'morning_rush',
-      label: '早尖峰',
-      base: 0.36 + 0.2 * wave,
-      color: '#f2b138',
-      tide: 'inbound',
-      tideLabel: '進城潮汐',
-    };
-  }
-  if (dayT < 0.4) {
-    const lunch = Math.exp(-Math.pow((dayT - 0.29) / 0.06, 2)) * 0.12;
-    return {
-      id: 'midday',
-      label: '日間車流',
-      base: 0.29 + lunch,
-      color: '#60a8ff',
-      tide: 'freight',
-      tideLabel: '商務貨運',
-    };
-  }
-  if (dayT < 0.58) {
-    const wave = Math.sin(((dayT - 0.4) / 0.18) * Math.PI);
-    return {
-      id: 'evening_rush',
-      label: '晚尖峰',
-      base: 0.4 + 0.22 * wave,
-      color: '#f05a54',
-      tide: 'outbound',
-      tideLabel: '出城潮汐',
-    };
-  }
-  if (dayT < 0.92) {
-    return {
-      id: 'night',
-      label: '夜間順暢',
-      base: 0.13,
-      color: '#38d39f',
-      tide: 'balanced',
-      tideLabel: '夜間離峰',
-    };
-  }
-  return {
-    id: 'pre_dawn',
-    label: '清晨漸增',
-    base: 0.24,
-    color: '#60a8ff',
-    tide: 'inbound',
-    tideLabel: '早班通勤',
-  };
-}
-
 export function registerTrafficWorld(adapter: TrafficWorldAdapter): void {
   world = adapter;
   trafficReset();
@@ -173,33 +96,6 @@ export function inCityCoord(x: number, y: number): boolean {
   const ox = world.getOX();
   const oy = world.getOY();
   return x >= ox && x < ox + world.CITY && y >= oy && y < oy + world.CITY;
-}
-
-function stampFacilityRadial(
-  grid: Float32Array,
-  N: number,
-  cx: number,
-  cy: number,
-  radius: number,
-  peak: number,
-  RD: Uint8Array,
-  HWL: Uint8Array,
-): void {
-  const r = Math.ceil(radius);
-  const x0 = Math.max(0, cx - r);
-  const x1 = Math.min(N - 1, cx + r);
-  const y0 = Math.max(0, cy - r);
-  const y1 = Math.min(N - 1, cy + r);
-  for (let x = x0; x <= x1; x++) {
-    for (let y = y0; y <= y1; y++) {
-      const k = x * N + y;
-      if (!RD[k] && !HWL[k]) continue;
-      const d = Math.hypot(x - cx, y - cy);
-      if (d > radius) continue;
-      const val = peak * (1 - d / (radius + 0.6));
-      if (val > grid[k]) grid[k] = val;
-    }
-  }
 }
 
 export function trafficReset(): void {
@@ -647,70 +543,6 @@ export function trafficDensityXY(x: number, y: number): number {
   const ry = Math.round(y);
   if (rx < 0 || ry < 0 || rx >= world.N || ry >= world.N) return 0;
   return densityGrid[rx * world.N + ry];
-}
-
-/** 依 BPR 非線性體積延滯曲線計算車輛在目前格位的交通降速係數（0.30 ~ 1.0），並寫入 u.jam 等級 */
-export function trafficUnitSlow(u: TrafficUnitLike, tk: number): number {
-  if (!world || !densityGrid.length) return 1;
-  const mode = world.modeOf(u.code);
-  if (mode === 2) {
-    u.jam = 0;
-    return 1; // 船艇走水域不受路況影響
-  }
-  const r = world.RD[tk];
-  if (!r && !world.HWL[tk]) {
-    u.jam = 0;
-    return 1;
-  }
-  const dens = densityGrid[tk] || 0;
-  const emergency = u.st === 'go' || u.st === 'tx' || u.st === 'hosp';
-  const big = world.isBig(u.code);
-
-  // 鳴笛執勤車於中低車流可由民車禮讓通行；分隊出車口享有輕微優先號誌禮讓
-  const stnBonus = emergency && stationNearMask[tk] ? 0.05 : 0;
-  // 鳴笛車：民車會靠邊讓道，中度車流幾乎不受影響，要到車多到讓不開才明顯變慢
-  const thresh = (emergency ? (big ? 0.5 : 0.56) : 0.22) + stnBonus;
-  if (dens <= thresh) {
-    u.jam = 0;
-    return 1;
-  }
-
-  // BPR 風格非線性延滯：進入高負荷區後延滯迅速上升，重型車輛受限更明顯
-  const norm = Math.min(1, (dens - thresh) / (1 - thresh));
-  const alpha = emergency ? (big ? 1.6 : 1.15) : 2.3;
-  let mul = 1 / (1 + alpha * Math.pow(norm, 1.45));
-
-  // V2X 優先號誌／主動防撞系統可緩解部分路口回堵
-  const st = u.vstats?.safetyTier;
-  if (st === 'adas_pro') mul = mul + (1 - mul) * 0.28;
-  else if (st === 'adas') mul = mul + (1 - mul) * 0.12;
-  // 警方交管：管制區內民車停靠讓出緊急車道
-  const corr = policeCorridor(u);
-  if (corr > 0) mul = mul + (1 - mul) * corr * 0.8;
-
-  mul = Math.max(0.3, Math.min(1, mul));
-  u.jam = mul <= 0.5 ? 2 : mul <= 0.8 ? 1 : 0;
-
-  // 只有車陣完全停滯（極重度回堵、或卡在紅燈車陣裡動彈不得）連續 8 秒以上才向安民回報，每趟最多一次；
-  // 一般車多緩行不佔用頻道
-  const standstill = u.jam === 2 && (dens >= 0.93 || (u.sigWait === 2 && dens >= 0.85));
-  if (emergency && u.inc != null && standstill && world.onJamRadio) {
-    const now = world.getSimTime();
-    if (u._jamStill0 === undefined) u._jamStill0 = now;
-    if (u._jamRepAt === undefined && now - u._jamStill0 >= 8) {
-      u._jamRepAt = now;
-      world.onJamRadio(u, tk, u.jam, dens);
-    }
-  } else u._jamStill0 = undefined;
-  return mul;
-}
-
-/** 鳴笛車駛向警方已管制的案件、且已進入管制範圍：回傳管制程度（0 表示不適用） */
-export function policeCorridor(u: TrafficUnitLike): number {
-  if (u.inc == null || !(u.st === 'go' || u.st === 'tx' || u.st === 'hosp')) return 0;
-  const rec = incidentCtrl.get(u.inc);
-  if (!rec) return 0;
-  return Math.hypot(u.x - rec.x, u.y - rec.y) <= rec.r ? rec.ctrl : 0;
 }
 
 export function trafficStep(dt: number): void {
