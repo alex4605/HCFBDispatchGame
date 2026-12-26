@@ -129,6 +129,12 @@ function fleetMaintOf(u, m) {
   return val * FLEET_MAINT_K * (0.6 + (100 - cond) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
 }
 
+/** 全市車輛一天的例行維護費（不含大修） */
+function fleetMaintAll() {
+  const m = fleetCommonMap();
+  return Math.round(S.units.reduce((a, u) => a + (fleetCounted(u) ? fleetMaintOf(u, m) : 0), 0));
+}
+
 /** 每日：自然老化、扣維護費 */
 function fleetDaily() {
   fleetEnsure();

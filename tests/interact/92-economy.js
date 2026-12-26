@@ -27,6 +27,9 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   // 會計室列得出兩種撥款與業務費
   const h = hqAcctHTML();
   o.ui = h.includes('經常門') && h.includes('政策預算基本額度') && h.includes('分隊業務費');
+  // 明日可運用＝撥款減去每天必付的錢，與實際換日扣款相符
+  const F = econFree();
+  o.free = F.left === F.b.gross - F.b.upkeep - F.b.bld - F.b.ops - F.ot - F.maint - F.burden && F.ot > 0 && F.maint > 0 && h.includes('明日可運用');
   // 新分隊的收支預覽含業務費，結果不會是賺錢機器
   o.prev = kpiNewStationPreview(S.nst, 'M', '') !== null;
   o.n = [a.gross, low.gross, Math.round(fix)];

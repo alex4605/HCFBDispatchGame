@@ -1,7 +1,8 @@
 // 局本部 · 會計室：公務預算試算、每日收支帳（分科目）、累計收支、預算撥入與保險理賠紀錄
 'use strict';
 function hqAcctHTML() {
-  const nextB = econDailyBudget(S.day + 1, S.rep, S.nst),
+  const F = econFree(),
+    nextB = F.b,
     soon = depotAutoSoon();
   const A = S.acct || { days: [], tot: {} },
     crashes = S.crashLog || [],
@@ -18,9 +19,12 @@ function hqAcctHTML() {
     '<div class="sec-h"><b>現有經費</b><span class="mono" style="color:var(--amb);font-size:14px">' +
     fmtMoney(S.money) +
     '</span></div>' +
-    '<div class="sec-h" style="margin-top:4px"><b>明日預估撥款（扣固定支出）</b><span class="mono" style="color:var(--grn);font-size:14px">+' +
-    fmtMoney(nextB.net) +
-    '</span></div>' +
+    '<div class="sec-h" style="margin-top:4px"><b>明日可運用（撥款扣掉每天必付的錢）</b><span class="mono" style="color:' +
+    (F.left < 0 ? 'var(--red)' : 'var(--grn)') +
+    ';font-size:14px">' +
+    (F.left > 0 ? '+' : '') +
+    fmtMoney(F.left) +
+    '</span></div><div class="sub">訓練、大修、採購與新分隊都從這裡和現有經費支應。</div>' +
     '<div class="kv" style="margin:5px 0 4px">' +
     '<div><b>經常門（人事與業務，固定撥付）</b>' +
     fmtMoney(nextB.recur) +
@@ -65,6 +69,13 @@ function hqAcctHTML() {
     '<div><b>分隊業務費（油料、水電、裝備汰換）</b>-' +
     fmtMoney(nextB.ops) +
     '</div>' +
+    '<div><b>超勤加班費</b>-' +
+    fmtMoney(F.ot) +
+    '</div>' +
+    '<div><b>車輛例行保養</b>-' +
+    fmtMoney(F.maint) +
+    '</div>' +
+    (F.burden ? '<div><b>人事負擔</b>-' + fmtMoney(F.burden) + '</div>' : '') +
     '<div><b>跨縣市人情</b>' +
     maFavorTxt() +
     '</div>' +
