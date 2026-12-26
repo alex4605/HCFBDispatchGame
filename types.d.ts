@@ -1497,6 +1497,8 @@ interface Cell {
   /** 邊坡、崩塌邊緣格（土石流、坍方） */
   edge?: number;
   exP?: number; foam?: number; gr?: number; holdT?: number;
+  /** 殘火處理完成（餘燼已翻開浸透，不再復燃） */
+  ovh?: number;
   /** 化學危害等級（0~3） */
   hz?: number;
   inCar?: number;

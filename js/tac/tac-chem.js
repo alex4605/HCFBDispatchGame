@@ -368,13 +368,15 @@ function tacPlug(inc, B, q, dt) {
         : 14
       : ch.util
         ? 10
-        : tacCP(ch).ph === 's'
-          ? 8
-          : q.epa
-            ? 15
-            : q.ty === 'hazmat'
-              ? 35
-              : 70,
+        : ch.fuel && B.k === 'gasstn'
+          ? 12 // 加油站有緊急遮斷鈕，按下去再關管線閥約 2 分鐘；油罐車破口才要慢慢堵
+          : tacCP(ch).ph === 's'
+            ? 8
+            : q.epa
+              ? 15
+              : q.ty === 'hazmat'
+                ? 35
+                : 70,
   );
   lk.pw = (Number.isFinite(lk.pw) ? lk.pw : 0) + dt / need;
   if (lk.pw < 1) return;

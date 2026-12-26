@@ -73,7 +73,9 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
     return;
   }
   const solMod = tacSolarAttackMod(inc, B, q, cl).mult;
-  const pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd);
+  let pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd);
+  // 油面沒有 B 類泡沫蓋住：水與 A 類泡沫只壓得低，剩下的小火一直復燃，要等殘油燒完才會熄
+  if (cl.fuel && cl.h < 0.3 && !(foam && foamKindOf(q, true) === 'B')) pw *= 0.15;
   if (foam && wagLiquid(B, cl) && foamLeft(foamUnit(q)) > 0) foamLineB(inc, foamUnit(q), dt);
   tacSteam(inc, B, q, cl, pw, dt);
   cl.wet = 1;
