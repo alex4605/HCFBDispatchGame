@@ -20,7 +20,13 @@ const QUICK = {
     tv: (r) => {
       const F = 5 + Math.floor(r(1) * 3);
       // 一般家庭住宅的格局：不出現分租套房與醫院、商辦式的十字走廊
-      return { f: [F, F], b: 0, bfN: 0, ofF: 1 + Math.floor(r(2) * (F - 3)), cvw: { end: 3, center: 3, single: 1 } };
+      return {
+        f: [F, F],
+        b: 0,
+        bfN: 0,
+        ofF: 1 + Math.floor(r(2) * (F - 3)),
+        cvw: { end: 2, center: 2, single: 1, point: 3, quad: 2 },
+      };
     },
     // 報案說的樓梯煙況就是到場的煙況（tacStairSmoky）
     dlg: (f, r) => [

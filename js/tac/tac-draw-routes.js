@@ -87,10 +87,10 @@ function tacDrawPlan(g, B, G, q, vf, T) {
 /** 往目標走的路線 */
 function tacPlanRoute(g, B, G, q, vf, T, cc, sel, al) {
   let pts = [];
-  if (q.f >= 0) pts = [[q.f, q.c]].concat(tacPath(B, q.f, q.c, q.tf, q.tc, q));
+  if (q.f >= 0) pts = [[q.f, q.c]].concat(tacPath(B, q.f, q.c, q.tf, q.tc, tacPathOpt(B, q)));
   else {
     const e = q.ent || tacBestEnt(B, q.side, q.tf, q.tc, false, q);
-    if (e) pts = [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, q.tf, q.tc, q));
+    if (e) pts = [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, q.tf, q.tc, tacPathOpt(B, q)));
   }
   const on = pts.filter((p) => p[0] === vf);
   if (on.length) {
