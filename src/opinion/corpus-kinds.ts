@@ -460,6 +460,19 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}公園有小朋友卡在鞦韆裡，消防員很溫柔地慢慢把她弄出來，好可愛也好感謝`],
   },
   {
+    ks: ['barnfire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}豬舍失火，整條路都是跑出來的豬，鄰居全部出來幫忙趕`,
+      `${ad}養豬場燒起來，老闆一直想衝進去開欄門，被消防員拉住了`,
+    ],
+  },
+  {
+    ks: ['paraglide'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}有飛行傘掛在樹上，消防員爬樹把人接下來，好佩服`],
+  },
+  {
     ks: ['arcadefire'],
     mood: 'urg',
     pool: ({ ad }) => [

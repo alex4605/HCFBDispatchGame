@@ -136,6 +136,9 @@ const KIND_W = {
   ductfire: 1.2,
   cramfire: 0.6,
   arcadefire: 1.3,
+  barnfire: 0.5,
+  paraglide: 0.4,
+  mixpill: 2,
   coldstore: 0.4,
   playstuck: 1.5,
   mobscoot: 2,
@@ -258,7 +261,18 @@ const KIND_ZX = {
   },
   rural: {
     boost: 3,
-    ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray', 'farmroll', 'wellfall', 'templefire', 'oldhouse'],
+    ks: [
+      'grassfire',
+      'tinfire',
+      'farmfire',
+      'landfill',
+      'farmspray',
+      'farmroll',
+      'wellfall',
+      'barnfire',
+      'templefire',
+      'oldhouse',
+    ],
   },
 };
 // 只在某些季節才常見的案類：[季節, 其他季節的倍率]（季節與輿情貼文同一套，依遊戲天數輪替）

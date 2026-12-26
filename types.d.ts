@@ -1563,6 +1563,8 @@ interface TacticalState {
   mrow?: any;
   /** 冷凍倉庫夾層牆板裡的火路（tac-coldstore.js） */
   sand?: any;
+  /** 畜舍：各欄還有幾頭、跑出來與死亡幾頭（tac-barn.js） */
+  barn?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */

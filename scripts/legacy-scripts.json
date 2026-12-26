@@ -374,6 +374,7 @@
   "js/tac/scenarios/tac-busfire.js",
   "js/tac/scenarios/tac-duct.js",
   "js/tac/scenarios/tac-coldstore.js",
+  "js/tac/scenarios/tac-barn.js",
   "js/tac/scenarios/tac-landfill.js",
   "js/tac/scenarios/tac-terror.js",
   "js/tac/scenarios/tac-psych-scn.js",

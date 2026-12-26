@@ -317,6 +317,7 @@ const TAC_HOW_BTN = {
   關排油煙機: 'data-tduct="1"',
   請老師點名: 'data-troll="1"',
   把車降下來: 'data-thoist="1"',
+  打開畜欄: 'data-tbarn="1"',
   熱顯像掃牆板: 'data-tsand="1"',
   拉開旁邊的機車: 'data-tmrow="1"',
   扳緊急開門閥: 'data-tbus="valve"',

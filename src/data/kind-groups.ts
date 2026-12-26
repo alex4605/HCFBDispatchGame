@@ -7,7 +7,7 @@ export const KIND_SET = {
   // ── 進線與地址 ──
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
-    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall`),
+    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire coldstore templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire coldstore barnfire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -121,6 +121,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
     ),
   ],
   ['店員', set('deptfire market ktvfire hotelfire ductfire escalator')],
+  ['飼主', set('barnfire')],
   ['廟方人員', set('templefire')],
   ['攤商', set('nightmkt')],
   ['移工', set('dorm')],
