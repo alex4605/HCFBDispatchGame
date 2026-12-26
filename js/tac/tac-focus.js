@@ -127,7 +127,8 @@ function tacFocusHTML(inc, B) {
             at +
             '" title="派 ' +
             esc(P.q.cs) +
-            ' 過去">派 ' +
+            ' 過去">' +
+            (P.q.task === 'idle' ? '派 ' : '改派 ') +
             esc(P.q.cs) +
             '</button>'
           : '<span class="by no" title="' +

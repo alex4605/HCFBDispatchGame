@@ -339,7 +339,7 @@ function tacGlobHTML(inc, B) {
   const lkN = { knock: '敲門', lock: '破鎖', panel: '破板', hold: '待機' }[roe.doorLock] || '破鎖';
   const dpN = roe.doorPass === 'close' ? '隨手關門' : '保持打開';
   h +=
-    '<div class="tgrp tglob"><button data-troeopen="1" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設）">⚙ ROE｜' +
+    '<div class="tgrp tglob"><button data-troeopen="1" class="desk-only" title="開啟獨立 ROE 作戰規則頁面（本案即時微調／全域預設）">⚙ ROE｜' +
     dpN +
     '・' +
     lkN +
@@ -596,7 +596,6 @@ function tacBotHTML(inc) {
   // 訓練第一關：手機看不到側欄，教官提示改放在底部操作列上方
   const coach = !TAC.ord && inc.train ? trainCoach(inc, B) : '';
   if (coach) tgtBanner = '<div class="tmob-coach">🧭 ' + esc(coach) + '</div>';
-  else if (!tgtBanner && msg) tgtBanner = '<div class="tmob-msg">' + esc(msg) + '</div>';
   const acc = tacAcc(B);
   const sqStrip =
     (idle.length ? '<button data-tidle="1" class="tmob-idle">⚑待命 ' + idle.length + '</button>' : '') +

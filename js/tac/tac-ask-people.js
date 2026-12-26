@@ -259,7 +259,10 @@ function tacAskGo(inc, B, id, k) {
     q = tacAskPick(inc, B, p);
   if (!q) {
     msg = sel.length
-      ? sel[0].cs + '：' + tacAskCan(B, sel[0], p).replace(/^拒絕：/, '')
+      ? '沒有待命中的小組可以派去問（' +
+        sel[0].cs +
+        (tacIn(sel[0]) ? '在現場裡面作業' : '：' + tacAskCan(B, sel[0], p).replace(/^拒絕：/, '')) +
+        '）'
       : '沒有待命中的小組，請先選一組再派去詢問';
     return false;
   }

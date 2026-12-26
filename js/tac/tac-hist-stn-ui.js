@@ -294,11 +294,8 @@ function tacHistStnSideHTML(inc) {
     '">' +
     (sp ? '效率 ' + Math.round(tacHistSpaceCtrl(sp) * 100) + '%' : '2D 視圖') +
     '</span></div>' +
-    '<div class="th-stn-hd">' +
-    '<button data-thov="1" class="th-btn-take">← 返回總指揮總覽</button>' +
-    '<button data-thrm="' +
-    k +
-    '">撤除此站點</button></div>';
+    // 回總覽的按鈕在平面圖左上角與最上方分頁（手機在底部），這裡不重複放
+    (sp ? '<div class="th-stn-hd"><button data-thrm="' + k + '">撤除此站點</button></div>' : '');
 
   if (sp) {
     const need = tacHistSpacePolNeed(sp);
@@ -544,29 +541,11 @@ function tacHistStnBotHTML(inc) {
   if (!H || !H.map) return '';
   const cur = H.stnView;
   const curMeta = cur ? tacHistStnMeta(cur) : null;
-  const placed = TAC_HIST_STNS.filter((st) => tacHistSpaceOf(inc, st.k));
   return (
     '<div class="th-bot">' +
     '<div class="th-bot-l"><b>' +
     (curMeta ? curMeta.ic + ' ' + curMeta.n : '站點 2D 視圖') +
-    '</b><span>切換檢視其他已設站點，或按 Esc 返回總指揮總覽</span></div>' +
-    '<div class="th-bot-r">' +
-    '<button data-thov="1" class="th-btn-take">← 總指揮總覽</button>' +
-    placed
-      .map(
-        (st) =>
-          '<button data-thstn="' +
-          st.k +
-          '" class="' +
-          (cur === st.k ? 'on' : '') +
-          '">' +
-          st.ic +
-          ' ' +
-          st.sh +
-          '</button>',
-      )
-      .join('') +
-    '</div></div>' +
+    '</b><span>看其他站點請按最上方的分頁，按 Esc 回總指揮總覽</span></div></div>' +
     // 手機：桌面版底列隱藏，改用觸控 Dock（站點面板含志工、幕僚等操作）
     '<div class="tmob-dock th-mdock mob-only"><div class="tmob-bar">' +
     '<button data-tmpane="side" class="' +

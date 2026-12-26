@@ -307,7 +307,9 @@ function tacStructHTML(inc, B, nf) {
       ? '<b style="color:var(--grn)">消防模式運轉（至 ' + tacFlr(B, Math.max(B.bf, tacElevTop(B))) + '）</b>'
       : B.elT > 0
         ? '切換中…'
-        : '<button data-telev="1"' + (B.st.icp ? '' : ' disabled title="需先開設指揮站"') + '>啟用</button>';
+        : B.st.icp
+          ? '<button data-telev="1">啟用</button>'
+          : '<span class="sub">開設指揮站後才能啟用</span>';
     sh += '<div class="row"><span>消防專用升降機</span><span>' + elSt + '</span></div>';
   }
   sh += tacSysHTML(B);
@@ -389,8 +391,12 @@ function tacGasLogHTML(B) {
 /** 正在出水的小組 @param {TacticalState} B */
 const tacFlowing = (B) => B.sq.filter((q) => q.line && q.pf > 0 && !(q.burst > 0));
 /** 分頁：水線。供水的細節與操作都在水源部署圖，這裡只留狀態、警示與有問題的水線 @param {number} L 可用水線數 */
-const tacTabWater = (inc, B, L) =>
-  '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>';
+function tacTabWater(inc, B, L) {
+  const h = '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>',
+    b = wmBtnHTML(inc);
+  // 桌機側欄最上面已經有「水源」按鈕，這裡不重複放；手機的態勢面板會蓋住底部按鈕，所以留著
+  return b && !isMob() && tacWaterOn(inc, B) ? h.replace('<div class="wsmap">' + b + '</div>', '').replace(b, '') : h;
+}
 /** 水源與水線的內容 @param {Incident} inc @param {TacticalState} B @param {number} L @param {boolean} map 放在水源部署圖裡（完整版） */
 function tacWaterHTML(inc, B, L, map) {
   const tp = tankPool(inc),
@@ -525,11 +531,10 @@ function tacTabIcs(inc, B) {
     ' 人 · 已送醫 ' +
     B.tx +
     (B.noTx ? ' · 免送醫 ' + B.noTx : '') +
-    '</span>' +
-    '<button data-tamb="1"' +
-    (inc.req ? ' disabled' : '') +
-    '>請求救護車</button></div>';
-  if (B.pts.length && !ambF) h += '<div class="sub" style="color:var(--red)">傷患在現場等待後送，傷勢持續惡化！</div>';
+    '</span></div>';
+  if (B.pts.length && !ambF)
+    h +=
+      '<div class="row" style="gap:6px"><span style="color:var(--red)">傷患在等後送，傷勢持續惡化</span><button data-treq="amb">叫救護車</button></div>';
   // ICS 架構圖：指揮站、幕僚（安全官、聯訪處）、作業組、後勤組、救護組；每個方塊可開關（站點開設／撤除、職務指派／解除）
   h += tacIcsHTML(inc, B);
   return h;

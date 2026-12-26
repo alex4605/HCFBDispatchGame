@@ -349,6 +349,7 @@ document.getElementById('tac').addEventListener('click', (e) => {
     inc = findInc(TAC.id);
   if (clickRun(TAC_PANE_CLICK, D, inc, tacRedraw, e)) return;
   msg = '';
+  TAC.clkN = (TAC.clkN || 0) + 1;
   if (clickRun(TAC_VIEW_CLICK, D, inc, tacRedraw, e)) return;
   if (inc && inc.tac) {
     if (clickRun(TAC_HIST_CLICK, D, inc, tacRedraw, inc.tac)) return;
@@ -368,6 +369,12 @@ document.addEventListener('keydown', (e) => {
   }
   if (tacMenuClose() && k === 'escape') return;
   if (k === 'escape') {
+    if (TAC.mPane && !TAC.ord && !WMU.on && !borrowOn && !roeOn) {
+      TAC.mPane = '';
+      tTopH = tSideH = tBotH = '';
+      tacUI();
+      return;
+    }
     if (WMU.on) {
       wmClose();
       return;

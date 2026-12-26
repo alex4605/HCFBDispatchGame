@@ -29,7 +29,16 @@ function tacWaterState(inc, B) {
 /** 這一案用不用得到水源部署圖 @param {any} inc @param {any} B */
 const tacWaterOn = (inc, B) => !!wmBtnHTML(inc) && !!B && !B.psych && !!KIND[inc.k].w;
 
-/** 側欄最上面的兩個大按鈕：現場車輛、水源 @param {any} inc @param {any} B */
+/** 車禍案件才有的「道路」按鈕，與目前封閉的車道數 @param {any} B */
+const tacRoadBtnOn = (B) => !!(B && B.traf && B.traf.rd);
+/** @param {any} B */
+function tacRoadBtnSt(B) {
+  const rd = B.traf.rd,
+    n = rd.cl.filter((/** @type {number} */ l) => l >= 0).length;
+  return n ? '封閉 ' + n + '／' + rd.ln + ' 車道' : '車道全部開放';
+}
+
+/** 側欄最上面的大按鈕：現場車輛、水源、道路 @param {any} inc @param {any} B */
 function tacQuickHTML(inc, B) {
   const n = tacFleetCount(inc),
     w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
@@ -49,6 +58,13 @@ function tacQuickHTML(inc, B) {
         w[1] +
         '">' +
         w[0] +
+        '</span></button>'
+      : '') +
+    (tacRoadBtnOn(B)
+      ? '<button data-troad="1"' +
+        (TAC.road ? ' class="on"' : '') +
+        ' title="道路配置：車停哪裡、封幾個車道、拖吊順序；再按一次回到救援現場"><b>🛣 道路</b><span>' +
+        (TAC.road ? '按這裡回現場' : tacRoadBtnSt(B)) +
         '</span></button>'
       : '') +
     '</div>'
@@ -72,6 +88,9 @@ function tacQuickDock(inc, B) {
         '" title="' +
         w[0] +
         '">💧 水源</button>'
+      : '') +
+    (tacRoadBtnOn(B)
+      ? '<button data-troad="1" class="' + (TAC.road ? 'on' : '') + '" title="' + tacRoadBtnSt(B) + '">🛣 道路</button>'
       : '')
   );
 }
@@ -113,8 +132,8 @@ function tacFleetRow(inc, u) {
       : '<button data-tfoff="' +
         u.id +
         '"' +
-        (no ? ' disabled title="' + esc(no) + '"' : ' title="人員回到車上後離場返隊"') +
-        (arm ? ' class="arm"' : '') +
+        (no ? ' aria-disabled="true" title="' + esc(no) + '"' : ' title="人員回到車上後離場返隊"') +
+        (arm ? ' class="arm"' : no ? ' class="dis"' : '') +
         '>' +
         (arm ? '確定離場？' : '離場') +
         '</button>') +

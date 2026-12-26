@@ -51,6 +51,27 @@ function tacSideHTML(inc) {
   );
 }
 
+/** 玩家最後一次點擊或按鍵的時間 */
+const TAC_INPUT = { t: -1e9 };
+for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown'])
+  document.addEventListener(ev, () => (TAC_INPUT.t = performance.now()), true);
+/** 平面圖上的浮動提示：每次按按鈕的結果都顯示在這裡，約 6 秒後淡出；同一句話再按一次會重新出現 */
+function tacMsgShow() {
+  const el = $('tacMsg'),
+    k = msg ? (TAC.clkN || 0) + '|' + msg : '';
+  if (!el || el.dataset.k === k) return;
+  el.dataset.k = k;
+  // 快速戰術沒有局務：不是玩家操作帶出來的訊息（秘書室、議會等）不顯示
+  if (msg && S.side === 'quick' && performance.now() - TAC_INPUT.t > 800) {
+    el.classList.remove('on');
+    return;
+  }
+  el.textContent = msg || '';
+  el.classList.remove('on');
+  if (!msg) return;
+  void el.offsetWidth; // 重新播放淡出
+  el.classList.add('on');
+}
 function tacUI() {
   const inc = findInc(TAC.id);
   if (!inc || !inc.tac) return;
@@ -85,6 +106,7 @@ function tacUI() {
     elF.hidden = !f;
     if (f) morph(elF, f);
   }
+  tacMsgShow();
   if (c !== tBotH) {
     tBotH = c;
     morph($('tacBot'), c);

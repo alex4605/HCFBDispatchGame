@@ -1638,6 +1638,8 @@ interface TacticalUIState {
   mPane?: string;
   /** 「現場車輛」面板的分頁：car 車輛概況、call 呼叫支援 */
   flTab?: string;
+  /** 按過幾次按鈕（同一句提示再出現時重新播放） */
+  clkN?: number;
   /** 側欄點了待救者的位置：平面圖上要閃的格子 */
   see?: { f: number; c: number; t: number } | null;
   /** 車禍道路配置模式、道路視圖（縮放與平移）、道路視圖按鈕區 */

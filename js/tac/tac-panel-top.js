@@ -52,11 +52,7 @@ function tacTopHTML(inc) {
         ' · 待命 ' +
         idle +
         ' 車</span>') +
-    '<span class="sp"></span><span class="tmsg" title="' +
-    esc(msg || '') +
-    '">' +
-    esc(msg || '') +
-    '</span>' +
+    '<span class="sp"></span>' +
     '<div class="tt-tools">' +
     '<div class="msheet-hd mob-only"><b>⚙ 戰術工具與速度</b><button data-tmpane="tools">✕ 關閉</button></div>' +
     '<div class="sub mob-only tt-mstrat">現場 ' +
@@ -78,11 +74,6 @@ function tacTopHTML(inc) {
     (SIREN.on && SFX.on ? '🔊' : '🔇') +
     ' 警笛</button>' +
     '<button data-tsfx="1" title="聲音與畫面設定（開著時遊戲暫停）">🎛<span class="mob-only">&nbsp;聲音與畫面</span></button>' +
-    (B && B.traf && B.traf.rd
-      ? '<button data-troad="1"' +
-        (TAC.road ? ' class="on"' : '') +
-        ' title="道路配置：拖曳車輛停放位置、選封路範本；再按一次回到救援現場">🛣 道路配置</button>'
-      : '') +
     '<button data-tap="1"' +
     (TAC.autoPause ? ' class="on"' : '') +
     ' title="MAYDAY、閃燃、爆燃、結構警告等重大事件時自動暫停">事件暫停</button>' +
@@ -100,11 +91,15 @@ function tacTopHTML(inc) {
           : '返回指揮中心（交由 AI 指揮）') +
     '</button>' +
     '</div>' +
-    (inc.hist && (inc.hist.view === 'ov' || inc.hist.view === 'stn')
+    ((inc.hist && (inc.hist.view === 'ov' || inc.hist.view === 'stn')) || !B || B.out
       ? ''
       : '<span class="tspd tfl-ctl"><i class="tfl-lbl">樓層 </i>' +
         tacFlr(B, TAC.vf) +
-        ' <button data-tfl="1" title="上一層（]）">▲</button><button data-tfl="-1" title="下一層（[）">▼</button></span>') +
+        ' <button data-tfl="1" title="上一層（]）"' +
+        (TAC.vf >= B.F ? ' disabled' : '') +
+        '>▲</button><button data-tfl="-1" title="下一層（[）"' +
+        (TAC.vf <= 0 ? ' disabled' : '') +
+        '>▼</button></span>') +
     '<button data-tpause="1">' +
     (paused ? '繼續' : '暫停') +
     '</button>' +
@@ -125,10 +120,7 @@ function tacTopHTML(inc) {
         : S.side
           ? '離開這一場'
           : '返回指揮中心<i class="tt-exit-x">（交由 AI 指揮）</i>') +
-    '</button>' +
-    '<button data-tmpane="tools" class="mob-only tmob-toolbtn' +
-    (TAC.mPane === 'tools' ? ' on' : '') +
-    '" aria-label="戰術工具">⋯</button>'
+    '</button>'
   );
 }
 /** @param {Incident} inc */

@@ -111,7 +111,7 @@ function tacHistBannerHTML(inc, B) {
       '<div class="th-ban-b">' +
       '<button data-thtake="' +
       i +
-      '" class="th-btn-take">⚔ Take Over 接管</button>' +
+      '" class="th-btn-take">⚔ 接管</button>' +
       medBtn +
       '<button data-thov="1">🏛 總覽' +
       (stgN ? ' (🅿' + stgN + ')' : '') +

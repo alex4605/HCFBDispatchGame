@@ -131,6 +131,7 @@ git push origin v1.1.0
 - **戰術鏡頭**：`js/tac/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
 - **戶外走路與離場**：`js/tac/tac-outwalk.js`。露天現場從離自己車最近的一側出來（`tacOutExit`），屋外換邊沿現場外圍走（`tacPerim`），畫面位置由 `tacSquadGlide` 限制速度，不會滑過現場。醫院推床的進度用 `js/ui/hosp-ward.js` 的 `hospPace` 逐格累加，不可以用「經過時間 ÷ 目前倍率」回推，倍率一抖人就會來回跳。
 - **現場車輛面板**：`js/tac/tac-fleet-ui.js`（畫面與入口按鈕）、`js/tac/tac-reinf-ui.js`（途中車輛與呼叫支援）、`js/tac/tac-fleet.js`（提前離場）。離場命令是小組的 `q.lv`：先撤出、走回車旁，`tacFleetStep` 再讓車開走；`tacFleetNo` 是不能離場的原因，`tacFleetWarn` 是要再按一次確認的後果。
+- **戰術畫面的按鈕**：同一個功能在同一個畫面只放一顆。常用入口（現場車輛、水源、車禍的道路配置）在 `tacQuickHTML`／`tacQuickDock`，設定類在上方列（手機在「工具」）。按鈕沒有作用時不要顯示或寫明原因；按下去的結果寫進 `msg`，由 `tacMsgShow` 顯示在平面圖上，快速戰術只顯示玩家操作帶出來的訊息。
 - **側欄的「下一步」與「待救的人」**：結案條件每一項在 `tacCloseItems` 帶一句 `how`，側欄顯示第一個沒完成的；待救名單在 `js/tac/tac-focus.js`，只列玩家已經知道的（窗邊呼救、已搜到、民眾指稱），還沒找到的不可以列。
 - **歷史性案件**：進場是一般戰術板，`js/tac/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
 - **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.2＝1:2、0.3＝1:3、1＝1:10）。平時一律 1:3，車禍恢復交通時 1:5、只是在等拖吊時 1:10；擺放站點、拉水線、畫動線、開著水源部署圖或道路配置圖這類「想的時候」暫時降到 1:2，結束後換回去；要新增一種「正在擺放」的狀態就在 `tacPaceHold` 加一條判斷，不要各自改 `TAC.spd`。

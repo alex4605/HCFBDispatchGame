@@ -77,3 +77,29 @@ check(
   Object.values(f).every(Boolean),
   f,
 );
+
+const b = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {}, n = (h, k) => h.split(k).length - 1;
+  titleOpen('quick'); quickStart('apt', 1);
+  let inc = findInc(QT.inc), B = inc.tac;
+  for (let i = 0; i < 400; i++) step(0.05);
+  // 同一個功能在畫面上只有一顆：水源、工具、叫救護車
+  TAC.tab = 'wt'; const wt = tacSideHTML(inc);
+  o.water = n(wt, 'data-wmap="') === 1;
+  TAC.tab = 'ov'; o.tools = !tacTopHTML(inc).includes('⋯') && n(tacBotHTML(inc), 'data-tmpane="tools"') === 1;
+  B.pts = []; o.amb = !tacTabIcs(inc, B).includes('data-treq="amb"');
+  // 到頂樓就不能再往上；露天現場沒有樓層鍵
+  TAC.vf = B.F; o.top = /data-tfl="1"[^>]*disabled/.test(tacTopHTML(inc));
+  TAC.vf = 0; o.low = /data-tfl="-1"[^>]*disabled/.test(tacTopHTML(inc));
+  // 按了沒事做也要說為什麼；選屋外的小組也有回應
+  for (const q of B.sq) { q.f = -1; q.task = 'idle'; }
+  msg = ''; tacCmd('evac'); o.evac = msg.includes('不用撤出');
+  msg = ''; tacSel(B, B.sq[0].u); o.sel = msg.includes(B.sq[0].cs);
+  tacClose(); titleOpen('quick'); quickStart('rtc', 3);
+  inc = findInc(QT.inc); B = inc.tac;
+  for (let i = 0; i < 200; i++) step(0.05);
+  o.flat = !tacTopHTML(inc).includes('data-tfl=');
+  o.road = [tacSideHTML(inc), tacBotHTML(inc)].every((h) => n(h, 'data-troad="1"') === 1) && !tacTopHTML(inc).includes('data-troad');
+  return o;
+})()`);
+check('232. 按鈕不重複、沒作用的不顯示、按了都有回應、道路配置放在外面', Object.values(b).every(Boolean), b);
