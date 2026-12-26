@@ -151,3 +151,22 @@ const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh
   check('335. 電影院火警：走大廳馬上走但會嗆傷人，太平門要小組到了才開、沒有人受傷；都不管就有人自己衝出去；能結案',
     !r.bad.length && /開太平門/.test(r.none.how) && r.none.html === 2 && !r.none.item && r.none.st === 'sit' && r.none.hurt >= 2 && r.lobby.st === 'done' && r.lobby.hurt >= 1 && r.door.mid === 'door' && r.door.st === 'done' && !r.door.hurt && r.lobby.sum && r.door.sum && r.closed, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 14 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('jossshop'); inc.rev = 1; tacInit(inc); const B = inc.tac, P = B.pop;
+      if (!P || P.n < 12 || tacK(B, B.bf, P.c) !== 'jossrm' || B.cells.some((x) => x.f === B.bf && x.vic > 0)) bad.push(i); }
+    const go = (hold) => { const inc = mk('jossshop'), B = arrive(inc), P = B.pop; for (let n = 0; !B.sq.some((q) => q.ty === 'pump') && n < 9000; n++) step(0.05);
+      B.sop = 0; B.played = 1; Object.assign(P, { st: 'run', n: 12, n0: 12, t: 0, w: 0, hit: 0 });
+      const q = B.sq.find((z) => z.ty === 'pump'); q.f = B.bf; q.c = P.c; q.hp = 5;
+      const o = { how: (tacPopHow(B) || {}).how, html: /data-tpop/.test(tacPopHTML(B)) };
+      if (hold) tacPopHold(inc, B);
+      const w1 = tacPopWait(B, q, [B.bf, P.c]) === !!hold && (!hold || /過渡射水|守在門外/.test(tacPopHow(B).how));
+      let t = 0; for (; P.st !== 'done' && t < 200; t++) tacPopStep(inc, B, 0.5);
+      return { ...o, t, hit: P.hit, hurt: q.hp < 5, how2: tacPopHow(B), wait: w1 && !tacPopWait(B, q, [B.bf, P.c]) }; };
+    const a = go(0), b = go(1), i2 = mk('jossshop'); arrive(i2);
+    return { bad, a, b, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('336. 金紙香燭店火警：鞭炮一箱一箱爆，沒守就進店面會被炸傷；守在門外射水爆得快又沒人受傷；能結案',
+    !r.bad.length && /先守在門外射水/.test(r.a.how) && r.a.html && r.a.hit >= 10 && r.a.hurt && !r.b.hit && r.b.t < r.a.t * 0.7 && !r.b.how2 && r.a.wait && r.b.wait && r.closed, r); // prettier-ignore
+}

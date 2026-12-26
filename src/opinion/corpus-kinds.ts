@@ -481,6 +481,14 @@ const ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['jossshop'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}金紙店燒起來，鞭炮爆了快十分鐘，整條街都是紅色碎屑`,
+      `${ad}那間香燭店失火，消防員先在門外灌水等鞭炮爆完才進去，看得好緊張`,
+    ],
+  },
+  {
     ks: ['arcadefire'],
     mood: 'urg',
     pool: ({ ad }) => [

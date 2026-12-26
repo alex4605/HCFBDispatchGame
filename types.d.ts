@@ -1567,6 +1567,8 @@ interface TacticalState {
   barn?: any;
   /** 電影院影廳：還有幾位觀眾、怎麼帶出去（tac-cinema.js） */
   cine?: any;
+  /** 金紙店的鞭炮：還有幾箱、有沒有守在門外（tac-jossshop.js） */
+  pop?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */

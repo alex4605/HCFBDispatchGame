@@ -136,6 +136,7 @@ const KIND_W = {
   ductfire: 1.2,
   cramfire: 0.6,
   arcadefire: 1.3,
+  jossshop: 0.6,
   cinemafire: 0.3,
   concert: 1.5,
   barnfire: 0.5,

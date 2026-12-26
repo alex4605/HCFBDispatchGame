@@ -83,6 +83,7 @@ const kindNeedsBig = (k) => {
     'ductfire',
     'cramfire',
     'arcadefire',
+    'jossshop',
     'cinemafire',
     'concert',
     'postcare',

@@ -324,6 +324,7 @@ const TAC_HOW_BTN = {
   請老師點名: 'data-troll="1"',
   把車降下來: 'data-thoist="1"',
   打開畜欄: 'data-tbarn="1"',
+  先守在門外射水: 'data-tpop="1"',
   開太平門: 'data-tcine="door"',
   走大廳出去: 'data-tcine="lobby"',
   熱顯像掃牆板: 'data-tsand="1"',
