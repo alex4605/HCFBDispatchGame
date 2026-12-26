@@ -290,14 +290,38 @@ function tacNextMob(inc, B) {
     : '';
 }
 
+/** 「下一步」提到的一次性動作：直接在旁邊放按鈕，不用往下找「結構與設施」；這些按鈕的處理在 tac-click.js @type {Record<string, string>} */
+const TAC_HOW_BTN = {
+  關掉音響: 'data-tktv="1"',
+  拿萬用房卡: 'data-tcard="1"',
+  放出氣體滅火: 'data-tgasx="1"',
+  掀瓦斷火路: 'data-tridge="1"',
+  關排油煙機: 'data-tduct="1"',
+  扳緊急開門閥: 'data-tbus="valve"',
+  擊破車窗: 'data-tbus="glass"',
+  卸在路上: 'data-tgarb="dump"',
+  從投入口灌水: 'data-tgarb="flood"',
+};
+const TAC_HOW_AT = '到「結構與設施」按';
+/** @param {string} how */
+function tacHowBtns(how) {
+  if (!how.includes(TAC_HOW_AT)) return '';
+  let h = '';
+  for (const [n, d] of Object.entries(TAC_HOW_BTN))
+    if (how.includes('「' + n + '」')) h += '<button class="go" ' + d + '>' + n + '</button>';
+  return h;
+}
+
 /** 結案條件的「下一步」一行，還沒斷電就直接給通知的按鈕，知道位置的可以點去看 @param {Incident} inc @param {any} B @param {any} nx */
 function tacNextHTML(inc, B, nx) {
+  const act = tacHowBtns(nx.how);
   return (
     '<div class="tcnx"><span><b>下一步</b> ' +
-    esc(nx.how) +
+    esc(nx.how.replace(TAC_HOW_AT, '按')) +
     '</span>' +
+    act +
     (!inc.pow && nx.how === tacHowPower(inc, B) ? '<button class="go" data-tpow="1">⚡ 通知斷電</button>' : '') +
-    (nx.f >= 0 && nx.c >= 0
+    (!act && nx.f >= 0 && nx.c >= 0
       ? '<button data-tsee="' +
         nx.f +
         ':' +

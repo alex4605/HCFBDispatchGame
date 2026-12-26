@@ -91,6 +91,16 @@ const HEAD = `
       all: go((inc, B) => { B.sop = 1; B.played = 0; const t = run(inc, 700); return { t, closed: !S.inc.includes(inc) }; }),
     };
   })()`);
+  const r2 = createAppSandbox({ seed: 4 }).run(`(() => {${HEAD}
+    const bad = [];
+    const inc = mk('busfire'), B = arrive(inc); B.sop = 0; B.played = 1;
+    const h = tacNextHTML(inc, B, tacBusHow(B));
+    if (!/class="go" data-tbus="valve"/.test(h) || /結構與設施/.test(h) || /看位置/.test(h)) bad.push(h);
+    if (/class="go"/.test(tacNextHTML(inc, B, { how: '派幫浦組去公車車廂「滅火攻擊」', f: 0, c: 1 }))) bad.push('不該有按鈕');
+    for (const [n, d] of Object.entries(TAC_HOW_BTN)) { const k = /data-(\\w+)=/.exec(d)[1]; if (!TAC_OPS_CLICK[k]) bad.push(n); }
+    return bad;
+  })()`);
+  check('326. 「下一步」提到一次性動作時旁邊直接有按鈕，每個按鈕都有對應的處理', !r2.length, r2);
   check('323. 公車火警：門打不開時陸續有人嗆倒，下一步指到開門閥；門開後乘客自己下車；車頭在燒改擊破車窗；能結案',
     /扳緊急開門閥/.test(r.shut.how) && r.shut.html && !r.shut.item && r.shut.hurt === 2 && r.shut.vic === 2 && r.shut.left === 2 &&
       r.valve.out === r.valve.n && !r.valve.hurt && r.valve.ok && /擊破車窗/.test(r.cab.no) && r.cab.st === 'glass' && /派一組到/.test(r.cab.how) && r.all.closed, r); // prettier-ignore
