@@ -402,6 +402,15 @@ const ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['rooffire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}頂樓加蓋整片在燒，鐵皮都紅了，希望上面的房客都有跑出來`,
+      `以前也租過頂加套房，走道只有一個人寬，看到${ad}這個真的會怕`,
+      `${ad}雲梯車把人從頂樓窗戶接下來了，樓下的大家都在拍手`,
+    ],
+  },
+  {
     ks: ['landfill'],
     mood: 'urg',
     pool: ({ ad }) => [

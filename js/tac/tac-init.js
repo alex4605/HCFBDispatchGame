@@ -126,6 +126,7 @@ function tacBuild(inc, T) {
     if (inc.k === 'nursing' && !n.small && rng() < 0.5) use(bf, c, 'act');
   }
   tacFloorVary(inc, B, T, use);
+  tacRaddFloors(B, T, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站
@@ -441,6 +442,7 @@ function tacBuild(inc, T) {
   tacDoorInit(inc, B);
   tacRoofInit(inc, B);
   tacWinBarInit(inc, B);
+  tacRaddPost(inc, B, T);
   B.roeCfg = roeClone(ROE_GLOBAL);
   B.roe = B.roeCfg.entryMode;
   tacSdbInit(inc, B);
@@ -477,7 +479,7 @@ function tacInitRadio(inc, B, T) {
       '受理',
       '指揮中心接管現場戰術指揮：報案指稱' + tacFlr(B, of) + '冒煙，現場未見明顯火光，請查證該層各戶。',
     );
-  else if (B.sc) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + B.sc.brief);
+  else if (B.sc || B.intro) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + (B.intro || B.sc.brief));
   else if (T.nofire)
     radio(
       inc,

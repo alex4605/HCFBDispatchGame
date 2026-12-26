@@ -42,6 +42,7 @@ const TAC_KINDS = [
   'skyscraper',
   'wastefire',
   'garbtruck',
+  'rooffire',
   'landfill',
   'carfire',
   'truckfire',

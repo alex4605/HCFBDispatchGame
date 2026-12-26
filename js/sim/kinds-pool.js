@@ -74,6 +74,7 @@ const kindNeedsBig = (k) => {
     'majorind',
     'poolgas',
     'polsta',
+    'rooffire',
     'tactical',
     'armedfight',
     'schoollab',

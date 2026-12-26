@@ -15,7 +15,7 @@ export const KIND_SET = {
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo tunnel gasstn'),
   /** 里長可能一起到場關心的災情 */
-  villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
+  villageChief: set('collapse flood slide mfire rooffire crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
   langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana dialysis'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
@@ -64,7 +64,7 @@ export const KIND_SET = {
   /** 儲藏室、機房多為鋼門 */
   steelDoor: set('fact warehouse chem chemfire subchem tinfire farmfire'),
   /** 老舊住宅格局 */
-  oldHouse: set('mfire dorm cook cookodor hifire acfire gasblast alarm'),
+  oldHouse: set('mfire rooffire dorm cook cookodor hifire acfire gasblast alarm'),
   /** 先用 2.5 吋大口徑水線 */
   bigHose: set('hifire fact market warehouse chemfire'),
   /** 泡沫有用的火 */
@@ -95,7 +95,7 @@ export const KIND_SET = {
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
   /** 起火的是住家：屋主可能在門外等，可以派人去問 */
-  askOwner: set('mfire hifire skyscraper cook smoke cookodor acfire gasblast'),
+  askOwner: set('mfire rooffire hifire skyscraper cook smoke cookodor acfire gasblast'),
   /** 災情擴大時觸發報平安與捐款話題 */
   newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
 };

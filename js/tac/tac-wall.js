@@ -231,7 +231,7 @@ function tacWallDraw(g, G, B, vf) {
   g.lineCap = 'butt';
   for (const n of L.N)
     for (const o of n.wl) {
-      if (o < n.c) continue;
+      if (o < n.c || tacOpn(B, n.c, o, vf)) continue; // 這一層打通的不畫隔間
       const ra = G.r(n.c),
         rb = G.r(o);
       let s = null;

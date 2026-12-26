@@ -102,6 +102,7 @@ const KIND_W = {
   elec: 1.5,
   wastefire: 0.8,
   garbtruck: 0.8,
+  rooffire: 1.5,
   landfill: 0.4,
   hifire: 0.8,
   fact: 0.8,

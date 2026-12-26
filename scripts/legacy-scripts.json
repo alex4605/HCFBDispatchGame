@@ -262,6 +262,7 @@
   "js/tac/tac-layout-lift.js",
   "js/tac/tac-layout-more.js",
   "js/tac/tac-layout-floors.js",
+  "js/tac/tac-layout-rooftop.js",
   "js/tac/tac-layout-house.js",
   "js/tac/tac-layout-open.js",
   "js/tac/tac-layout-corridor.js",

@@ -18,7 +18,7 @@ function tacDrawHint(g, B, G, vf) {
       ? '屋頂'
       : tacFlr(B, vf) +
         ' 平面' +
-        (L.nm ? ' · ' + L.nm : '') +
+        (B.radd && vf === B.F - 1 ? ' · ' + B.radd.nm : L.nm ? ' · ' + L.nm : '') +
         (vf < B.bf ? '（地下室：無對外窗）' : vf === B.bf && L.arcade ? '（1F 騎樓店面）' : '');
   const hintTxt = isMob
     ? ''

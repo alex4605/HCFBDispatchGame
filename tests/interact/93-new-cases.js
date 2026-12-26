@@ -75,3 +75,37 @@ const HEAD = `
   })()`);
   check('303. 掩埋場：只在鄉間；土與水不會燒；覆土擋得住、翻堆後殘火處理快；能結案', r.z === 'rural' && r.still && r.cov && r.soil < 3 && r.dug && r.fast && r.closed, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
+    const out = {};
+    for (let i = 0; i < 400 && !(out.rent && out.shrine); i++) {
+      const inc = spawn({ k: 'rooffire' });
+      if (!inc || inc.k !== 'rooffire') continue;
+      inc.rev = 1; tacInit(inc);
+      const B = inc.tac, k = B.radd.k, top = B.F - 1;
+      if (out[k]) continue;
+      out[k] = {
+        inc, at: B.of === top, one: B.cells.filter((x) => x.h > 0.4).every((x) => x.f === top),
+        nmTop: tacK(B, top, B.oc), names: B.L.N.filter((n) => n.ty === 'room' && !n.court).map((n) => tacK(B, top, n.c)),
+        merged: Object.keys(B.L.opF || {}).map(Number), top, intro: tacBriefHTML(inc, B).includes(B.radd.nm.split('・')[1] || B.radd.nm),
+      };
+    }
+    const f = (o) => { const inc = o.inc; S.inc = [inc]; inc.rev = 0; delete inc.tac; arrive(inc); o.t = run(inc, 700); o.closed = !S.inc.includes(inc); delete o.inc; return o; };
+    return { rent: f(out.rent), shrine: f(out.shrine) };
+  })()`);
+  check('304. 頂樓加蓋：起火在頂樓；出租套房只有頂樓隔成小間、下面打通，神明廳在頂樓；都能結案',
+    r.rent.at && r.shrine.at && r.rent.one && r.rent.merged.length && !r.rent.merged.includes(r.rent.top) && r.rent.names.every((k) => k === 'bed') && r.shrine.nmTop === 'shrine' && r.rent.closed && r.shrine.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const inc = mk('rooffire'), B = arrive(inc), h = B.cells.find((x) => x.f === B.of && x.ty === 'hall');
+    B.sop = 0; B.played = 1;
+    for (const x of B.cells) { x.vic = 0; x.rep = 0; x.h = 0; x.s = 0; x.fu = 0; x.emb = 0; if (x.ty === 'room') { x.sl = 1; x.srch = 1; } }
+    B.civs = []; h.vic = 1; h.vh = 1; h.srch = 0; h.call = 0; B.vtot = 1; B.saved = 0; B.dead = 0;
+    const o = { how: tacCloseItems(inc, B).find((i) => /^待救/.test(i.tx)).how }, q = B.sq.find((x) => x.ty === 'pump' || x.ty === 'resc');
+    q.f = h.f; q.c = h.c; tacEnterHall(inc, B, q);
+    o.seen = h.srch; o.list = tacFocusList(B).some((l) => l.f === h.f && l.c === h.c);
+    return o;
+  })()`);
+  check('305. 有人停在走道上：房間都看過時下一步會說去走道找；小組經過就會發現', /走道/.test(r.how) && r.seen === 1 && r.list, r); // prettier-ignore
+}

@@ -46,7 +46,7 @@ const K_OUTFIRE = {
   acfire: 1,
   solarfire: 1,
 };
-const K_HIFIRE = { hifire: 1, skyscraper: 1, deptfire: 1, hospfire: 1, nursing: 1, dorm: 1 };
+const K_HIFIRE = { hifire: 1, rooffire: 1, skyscraper: 1, deptfire: 1, hospfire: 1, nursing: 1, dorm: 1 };
 const K_OUTEMS = {
   rtc: 1,
   hiway: 1,

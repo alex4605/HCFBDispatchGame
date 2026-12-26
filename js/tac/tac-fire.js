@@ -211,7 +211,7 @@ function tacFire(inc, B, dt) {
     dcN,
     pset: B.ppvS || TAC_ESET,
     fp: B.fp || TAC_FP0,
-    thinWall: !!(B.thin || B.L.thinW),
+    thinWall: !!(B.thin || B.L.thinW || B.radd),
   };
   for (let idx = 0; idx < N; idx++) if (!tacQuiet(B.cells[idx])) tacFireCell(X, B.cells[idx], idx);
   if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-outdoor.js）

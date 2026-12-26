@@ -297,7 +297,7 @@ function tacIcpHTML(inc, B, noAcc) {
 
 /** 這一案發生什麼事：指揮中心接報的說明，先放第一句，要看全文再展開 @param {any} B */
 function tacBriefHTML(B) {
-  const t = B.sc && !B.psych && !B.done ? B.sc.brief || '' : '';
+  const t = !B.psych && !B.done ? B.intro || (B.sc && B.sc.brief) || '' : '';
   if (!t) return '';
   const i = t.search(/[。！]/),
     s = i > 0 ? t.slice(0, i + 1) : t,

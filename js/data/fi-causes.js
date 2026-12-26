@@ -16,7 +16,7 @@ const FI_ACT = {
     ic: '🔌',
     d: 7,
     cost: 10,
-    k: ['mfire', 'hifire', 'market', 'fact', 'warehouse', 'dorm'],
+    k: ['mfire', 'hifire', 'rooffire', 'market', 'fact', 'warehouse', 'dorm'],
     cut: 0.35,
     fx: '周邊住宅、市場與工廠火警減少 35%',
   },
@@ -25,7 +25,7 @@ const FI_ACT = {
     ic: '🔔',
     d: 7,
     cost: 12,
-    k: ['mfire', 'cook', 'cookodor', 'hifire', 'dorm'],
+    k: ['mfire', 'cook', 'cookodor', 'hifire', 'rooffire', 'dorm'],
     cut: 0.2,
     dur: 0.75,
     fx: '住警器提早發現：周邊住宅火警處置時間 -25%，小火及早撲滅（發生 -20%）',
@@ -35,7 +35,7 @@ const FI_ACT = {
     ic: '🏃',
     d: 7,
     cost: 8,
-    k: ['mfire', 'hifire', 'dorm', 'nursing', 'skyscraper', 'cook'],
+    k: ['mfire', 'hifire', 'rooffire', 'dorm', 'nursing', 'skyscraper', 'cook'],
     esc: 0.4,
     fx: '周邊火警的受困者有 40% 依宣導自行避難',
   },
@@ -63,7 +63,7 @@ const FI_ACT = {
     ic: '🪔',
     d: 7,
     cost: 6,
-    k: ['mfire', 'grassfire'],
+    k: ['mfire', 'rooffire', 'grassfire'],
     cut: 0.3,
     fx: '周邊住宅火警與雜草火減少 30%',
   },
@@ -159,6 +159,7 @@ const FI_KCAUSE = {
   solarfire: ['solar'],
   wastefire: ['batt', 'butt', 'arson'],
   garbtruck: ['batt', 'butt'],
+  rooffire: ['wire', 'appl', 'ebike', 'butt', 'incense'],
   landfill: ['batt', 'arson'],
   grassfire: ['butt', 'burn', 'arson'],
   fact: ['work_hot', 'wire'],
@@ -172,7 +173,7 @@ const FI_KCAUSE = {
   gasblast: ['gas_pipe'],
   co: ['heater'],
 };
-const FI_HOME = ['mfire', 'hifire', 'cook', 'cookodor', 'dorm', 'skyscraper'];
+const FI_HOME = ['mfire', 'rooffire', 'hifire', 'cook', 'cookodor', 'dorm', 'skyscraper'];
 // 責任歸屬類案件（工廠、倉儲、機構等）
 const FI_LIAB = [
   'fact',
