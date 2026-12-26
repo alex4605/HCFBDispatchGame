@@ -82,7 +82,7 @@ function inspTick() {
     live.add(inc.id);
     const on = onScene(inc).filter((u) => u.st === 'work').length;
     let r = INSP.prog.get(inc.id);
-    if (!r || Math.abs((inc.work || 0) - r.w) > 1e-6 || !on) {
+    if (!r || ldgWait(inc) || Math.abs((inc.work || 0) - r.w) > 1e-6 || !on) {
       INSP.prog.set(inc.id, { w: inc.work || 0, t: S.t, flag: r && r.flag && on ? r.flag : 0 });
       continue;
     }

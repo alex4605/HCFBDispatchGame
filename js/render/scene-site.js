@@ -20,7 +20,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       by = Y(inc.y),
       k0 = K(inc.x, inc.y),
       t0 = TR[k0];
-    if (!RD[k0] && t0 !== 1) {
+    if (!RD[k0] && t0 !== 1 && !inc.ldg) {
       const burnt = d.fire ? Math.min(1, inc.work / inc.dur) : 0;
       g.fillStyle = d.fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
       g.fillRect(bx + c * 0.04, by + c * 0.04, c * 0.92, c * 0.92);
@@ -160,7 +160,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.stroke();
       }
     }
-    if (K2 === 'aircraft') {
+    if (K2 === 'aircraft' && !inc.ldg) {
       g.fillStyle = '#8e939b';
       g.save();
       g.translate(cx, cy);

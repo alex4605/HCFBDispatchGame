@@ -86,10 +86,12 @@ function draw() {
   sdayDrawMap(ctx, c, x0, x1, y0, y1);
   tacSecDrawMap(ctx, c);
   wfDrawMap(ctx, c);
+  mapLandingDraw(c, false);
   const { live, liveU } = mapLiveScenes(c, fa, x0, x1, y0, y1);
   mapIncsDraw(c, m, fa, live);
   mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU);
   epaDraw(ctx, c);
+  mapLandingDraw(c, true);
   // 地圖現場模式：選取中的車輛外框
   if (fa >= 1 && selU && liveU.has(selU)) {
     const u = findUnit(selU);
