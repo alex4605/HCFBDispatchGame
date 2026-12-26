@@ -266,8 +266,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       } else return;
     }
     if (q.line && eff > 0 && q.pf > 0) {
-      lc.h = Math.max(hzRm ? 0 : lc.fu > 0.1 ? 0.2 : 0, lc.h - dt * 0.14 * eff * q.pf);
-      if (hzRm) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
+      // 從窗外打不到死角，一般火點只壓到剩小火再由入室組打熄；人進不去的就一直打到熄
+      const low = hzRm || !gear || lc.fu <= 0.1 ? 0 : 0.2;
+      lc.h = Math.min(lc.h, Math.max(low, lc.h - dt * 0.14 * eff * q.pf));
+      if (hzRm || !gear) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
       lc.wet = 1;
       if (!lc.v) tacSfx(B, 'glassB');
       lc.v = 1;

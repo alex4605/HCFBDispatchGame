@@ -69,10 +69,11 @@ function tacAI(inc, B, dt, M) {
     tacAiGas(A);
     tacAiForce(A);
   }
-  // 進入建物前先編成 RIT（2 進 2 出）；人手不足時最多等 45 秒，已知有受困者時立即進入
+  // 進入建物前先編成 RIT（2 進 2 出）；人手不足時最多等 24 秒（現場 4 分鐘），已知有受困者時立即進入。露天的火不用等
   A.entryOK =
+    !!B.out ||
     B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') ||
-    S.t - B.t0 > 45 ||
+    S.t - B.t0 > 24 ||
     B.cells.some((x) => x.vic > 0 && (x.rep || x.rub || x.srch >= 1)) ||
     !M.safety;
   if (M.attack) tacAiStairDoor(A);
