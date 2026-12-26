@@ -4,7 +4,7 @@
 /** 捐贈捷徑要去哪：只有一件就直接開交車規劃，多件則到秘書室挑 */
 function hqDonGo() {
   const L = S.donations || [];
-  return L.length === 1 && L[0].allowCodes.length ? 'data-doncfg="' + L[0].id + '"' : 'data-hqtab="sec"';
+  return L.length === 1 && L[0].allowCodes.length ? 'data-doncfg="' + L[0].id + '"' : 'data-hqtab="sec:don"';
 }
 
 /** 捐贈待辦清單：每件直接附「規劃交車」與「婉謝」 */
@@ -63,63 +63,6 @@ function hqDonHTML() {
     );
   }
   return h + moreList('donList', cards, 3, '件') + '</div>';
-}
-
-/** 裝備或耗材捐贈的卡片：直接列出可以裝的車，按一下就配發 @param {any} d */
-function hqDonGearCard(d) {
-  const kCls = d.kind === 'temple' ? 'tm' : d.kind === 'corp' ? 'cp' : 'ct';
-  let b;
-  if (d.lg)
-    b =
-      '<button data-dongear="' +
-      d.id +
-      ':0" class="on">收下，存進' +
-      LG_K[d.lg].n +
-      '（目前 ' +
-      Math.floor(lgDaysOf(d.lg)) +
-      ' 天份）</button>';
-  else {
-    const L = donGearUnits(d).map(
-      (u) =>
-        '<button data-dongear="' +
-        d.id +
-        ':' +
-        u.id +
-        '" title="' +
-        CODE[u.code].n +
-        '">裝到 ' +
-        esc(u.cs) +
-        '</button>',
-    );
-    b =
-      '<div class="sub" style="width:100%">' +
-      (L.length
-        ? '選要裝到哪輛車（只列裝得下、還沒有同級裝備的），剩 ' + d.eq.n + ' 組'
-        : '目前沒有裝得下又缺這項裝備的車；可以先到改裝中心騰出空間，或婉謝') +
-      '</div>' +
-      moreList('donGear' + d.id, L, 6, '輛');
-  }
-  return (
-    '<div class="sec-card"><div class="sec-ctop"><div class="sec-ct1"><span class="sec-tag ' +
-    kCls +
-    '">' +
-    d.kindLbl +
-    '</span><b>' +
-    esc(d.donor) +
-    '</b><span class="mono" style="color:var(--amb)">' +
-    fmtMoney(d.budget) +
-    '</span></div><div class="sub sec-ct2">第 ' +
-    d.day +
-    ' 日來函 · ' +
-    (d.lg ? '捐贈耗材' : '捐贈裝備 · 剩款捐贈方同意轉作後勤') +
-    '</div><div class="sub" style="line-height:1.5;color:var(--fg)">「' +
-    esc(d.note) +
-    '」</div><div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0;flex-wrap:wrap">' +
-    b +
-    '<button data-donrej="' +
-    d.id +
-    '">婉謝</button></div></div></div>'
-  );
 }
 
 /** 近期受贈名錄 */

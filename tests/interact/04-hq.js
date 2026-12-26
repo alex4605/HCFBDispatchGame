@@ -407,7 +407,7 @@ const certCheck14 = (() => {
     P0.v = 60;
     for (let i = 0; i < 40; i++) pubOnRefer(i % 2 ? 'animal' : 'nonemg');
     const referOk = pubGet() < 60 && pubGet() > 60 - 40 * 0.5;
-    const secHtml = (hqTab = 'sec', hqHTML());
+    const secHtml = (hqTab = 'sec', hqSecTab = 'goal', hqHTML());
     // 5e) 輿情是民意的可見版本：現場畫面被轉傳時社群出現負面貼文
     opinionViral('win', { addr: '測試路1號', nm: '火警' });
     const virOk = opinionComments().some((c) => c.mood === 'neg' && /射水|灑水/.test(c.text));

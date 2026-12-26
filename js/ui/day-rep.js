@@ -96,7 +96,7 @@ function dayRepBody(r) {
     h +=
       '<div class="dr-w"><span>🎁 有 ' +
       dn +
-      ' 件捐贈等你處理</span><button data-dayrep="go:sec">去辦理</button></div>';
+      ' 件捐贈等你處理</span><button data-dayrep="go:sec:don">去辦理</button></div>';
   for (const w of r.warn)
     h +=
       '<div class="dr-w"><span>⚠ ' +
@@ -199,7 +199,7 @@ function dayRepAct(k) {
     DAYREP.off = !DAYREP.off;
     if (k === 'never') {
       dayRepShut();
-      msg = '局長日報不再自動顯示，可到局本部秘書室翻閱或重新打開';
+      msg = '局長日報不再自動顯示，可到局本部秘書室「局長信箱」翻閱或重新打開';
     }
     try {
       localStorage.setItem(DAYREP_KEY, DAYREP.off ? 'off' : 'on');

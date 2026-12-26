@@ -47,7 +47,7 @@ export const FAM_MAILS: readonly MailLine[] = [
   },
 ];
 
-const GO_REBUILD = { tab: 'mgmt', label: '災害管理科：分隊重建' };
+const GO_REBUILD = { tab: 'mgmt:new', label: '災害管理科：分隊重建' };
 
 /** 重建進度的來信 */
 export const RESCUE_MAILS: readonly MailLine[] = lineGroup({ mode: 'rescue' }, [

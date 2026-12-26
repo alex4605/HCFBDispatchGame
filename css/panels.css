@@ -133,3 +133,13 @@
 .lg-r>b,.lg-r>.mono{text-align:right;white-space:nowrap}
 .lg-b{display:block;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
 .lg-b>i{display:block;height:100%}
+/* 捐贈裝備：用途說明與選車清單 */
+.dg-use{display:flow-root;padding:6px 8px;margin-top:3px;border-left:3px solid var(--amb);background:rgba(255,255,255,.03);border-radius:4px;font-size:12px;line-height:1.55}
+.dg-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.dg-l{display:flex;flex-direction:column;gap:3px}
+.dg-r{display:flex;align-items:center;gap:8px;padding:5px 8px;text-align:left;white-space:normal;font-size:12px;line-height:1.4}
+.dg-r.on{border-color:var(--grn);background:rgba(93,202,165,.1);color:var(--fg)}
+.dg-c{flex:none;width:16px;height:16px;border:1px solid var(--line2);border-radius:3px;font-style:normal;font-size:11px;line-height:15px;text-align:center}
+.dg-r.on .dg-c{background:var(--grn);border-color:var(--grn);color:#0b1210}
+.dg-m{flex:1;min-width:0}.dg-m .sub{display:block;font-size:11px}
+.dg-t{flex:none;font-size:11px;color:var(--fg2)}.dg-t.hi{color:var(--grn);font-weight:600}.dg-t.lo{opacity:.7}

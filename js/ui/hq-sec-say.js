@@ -199,7 +199,10 @@ function secChiefSay() {
   const dons = (S.donations || []).length;
   if (dons)
     return {
-      h: '局長，目前有 <b class="mono">' + dons + '</b> 件民間捐贈案等著辦理，捐贈者在等回覆，請盡早在下方處理。',
+      h:
+        '局長，目前有 <b class="mono">' +
+        dons +
+        '</b> 件民間捐贈案等著辦理，捐贈者在等回覆，請盡早到「捐贈待辦」處理。',
       tip: false,
     };
   const lg = secLegacySay();
