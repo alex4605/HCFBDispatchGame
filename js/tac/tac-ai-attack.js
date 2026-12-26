@@ -1,6 +1,9 @@
 // 戰術 AI：水源與攻擊——佔水、送水口、鄰棟防護、破門、避難梯門控、內攻、砲塔、過渡射水、排煙、殘火與收線
 'use strict';
 
+/** 要不要先把水打上樓：有火，或有可燃氣體隨時會燒；單純救人的案件不用 @param {any} B */
+const tacStandNeed = (B) => !tacNoFire(B) || !!(B.chem && B.chem.fl);
+
 /** 水源：佔水、送水口、鄰棟防護 @param {any} A */
 function tacAiWater(A) {
   const { inc, B, free, take } = A;
@@ -11,7 +14,7 @@ function tacAiWater(A) {
       radio(inc, p.cs, '前往' + TAC_SDN[B.hyd.side] + '側' + tacHydN(B) + (B.hyd.draft ? '吸水。' : '佔水。'));
     }
   }
-  if (B.sp && !B.sp.on && B.of - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
+  if (tacStandNeed(B) && B.sp && !B.sp.on && B.of - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
     const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCan(B, q, 'stand', -1, 0));
     if (p && tacOrder(inc, p, 'stand', -1, 0, 1)) {
       take(p);

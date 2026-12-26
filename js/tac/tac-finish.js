@@ -274,6 +274,7 @@ function tacFinishHTML(inc, B) {
   if (hall.length) it.push(tacNm(B, hall[0].f, hall[0].c) + '有人倒臥，尚未帶出（搜索）');
   else if (F.left)
     it.push(F.un ? '還有受困者未救出（搜索）' : '人數對不上，可能有人躲在浴室、儲藏室、床下（次級搜索）');
+  else if (tacLeftN(B)) it.push('還有 ' + tacLeftN(B) + ' 名正在帶出來');
   if (F.pts) it.push('傷患 ' + F.pts + ' 名待後送');
   if (F.leak) it.push('洩漏未止');
   if (!it.length && !F.un && !B.hOK) return '';

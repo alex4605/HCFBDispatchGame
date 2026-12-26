@@ -172,31 +172,36 @@ function tacAiLadder(A, q) {
   return false;
 }
 
-/** 有人在窗邊呼救、還沒有人過去，也沒有空的小組：抽一組正在搜空房間的過去 @param {any} A */
+/** 有人在窗邊呼救、還沒有人過去，也沒有空的小組：抽一組正在搜空房間的過去；火都滅了就先放下餘燼 @param {any} A */
 function tacAiCallFirst(A) {
   const { inc, B, M } = A;
   if (B.out || B.water || (B.rtf && !B.rtf.cleared)) return;
   const x = B.cells.find((/** @type {any} */ y) => y.h < 0.45 && tacWinCall(B, y) && !tacFocusBy(B, y.f, y.c));
   if (!x) return;
+  const ovh = (/** @type {any} */ q) => (q.task === 'overhaul' ? 1 : 0);
   const can = B.sq.filter(
     (/** @type {any} */ q) =>
-      (q.task === 'search' || q.task === 'search2') &&
+      (q.task === 'search' || q.task === 'search2' || (ovh(q) && !A.burning.length)) &&
       !q.pc &&
       !q.down &&
       !q.carry &&
       !q.prev &&
       q.air > 0.45 &&
       !tacKnownVic(B, q) &&
-      !tacWinCall(B, tacCel(B, q.tf, q.tc)) &&
+      (ovh(q) || !tacWinCall(B, tacCel(B, q.tf, q.tc))) &&
       (!M.only || M.only(q)) &&
       tacGearOK(inc, B, q, x),
   );
-  can.sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.f - x.f) - Math.abs(b.f - x.f));
-  for (const q of can)
+  can.sort(
+    (/** @type {any} */ a, /** @type {any} */ b) => ovh(a) - ovh(b) || Math.abs(a.f - x.f) - Math.abs(b.f - x.f),
+  );
+  for (const q of can) {
+    const was = ovh(q);
     if (tacOrder(inc, q, 'search', x.f, x.c, 1)) {
-      radio(inc, q.cs, '先不搜這間，' + tacNm(B, x.f, x.c) + '有人在窗邊呼救，我們過去。');
+      radio(inc, q.cs, (was ? '餘燼先放著，' : '先不搜這間，') + tacNm(B, x.f, x.c) + '有人在窗邊呼救，我們過去。');
       return;
     }
+  }
 }
 
 /** 火又燒起來、沒有人在打，能打的都在搜索：抽一組水線回去壓制，不要邊搜邊讓火長大 @param {any} A */

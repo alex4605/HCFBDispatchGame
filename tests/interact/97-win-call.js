@@ -20,6 +20,11 @@ const r = createAppSandbox({ seed: 3 }).run(`(() => {
   ps[0].task = 'search'; ps[0].tf = y.f; ps[0].tc = y.c; ps[0].pc = 1;
   tacAiCallFirst({ inc, B, M: { search: 1 } });
   o['玩家指揮的不動'] = ps[0].tf === y.f && ps[0].tc === y.c;
+  Object.assign(ps[0], { task: 'overhaul', pc: 0 });
+  tacAiCallFirst({ inc, B, M: { search: 1 }, burning: [x] });
+  o['還有火時不放下餘燼'] = ps[0].task === 'overhaul';
+  tacAiCallFirst({ inc, B, M: { search: 1 }, burning: [] });
+  o['火都滅了就先去救人'] = ps[0].task === 'search' && ps[0].tf === x.f && ps[0].tc === x.c;
   for (const q of B.sq) q.task = 'rit';
   const L = { ...ps[0], u: 'L9', cs: '測試21', ty: 'ladder', task: 'idle', f: -1, rdy: 0 }; B.sq.push(L);
   o['不拿雲梯組當理由'] = !tacHowGo(inc, B, { f: x.f, c: x.c, p: 0 }).how.includes('測試21');

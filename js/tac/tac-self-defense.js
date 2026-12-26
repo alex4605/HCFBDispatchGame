@@ -6,7 +6,6 @@
 const TAC_SDBK = {
   fact: [0.2, 0.4],
   warehouse: [0.2, 0.4],
-  farmfire: [0.1, 0.35],
   tinfire: [0.1, 0.35],
   chemfire: [0.35, 0.4],
   nursing: [0.3, 0.4],

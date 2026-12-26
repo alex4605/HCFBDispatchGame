@@ -153,6 +153,7 @@ function tacStnStep(inc, B, dt) {
 // 若為可自行行走且無化災污染、生命徵象穩定之民眾（opt.walk），僅低機率需要救護車；不需送醫者直接安全疏散、不佔用現場救護車需求
 function tacPatient(inc, B, vh, who, cont, opt) {
   const v = vh === undefined ? 0.75 : vh;
+  if (B.chem && B.chem.util) cont = 0; // 瓦斯、一氧化碳、硫化氫不沾在身上，不用除污
   if (opt && opt.walk && !cont && !inc.train && v >= 0.55) {
     const pAmb = v >= 0.85 ? 0.15 : v >= 0.7 ? 0.25 : 0.38;
     if (rng() >= pAmb) {

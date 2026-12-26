@@ -238,9 +238,13 @@ function tacSquadsSay(X) {
   // 放大或移動時只看得到一部分，泡泡收進可見範圍
   const ck = tacCardK(),
     now = performance.now(),
-    BB = [];
-  for (const q of B.sq) {
-    if (!q.say || now < q.say.t || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
+    BB = [],
+    say = B.sq.filter((q) => q.say && now >= q.say.t && now - q.say.t <= 3000 && !tacAckOn(q.u));
+  // 同時開口的太多會蓋住平面圖：選取的小組優先，其餘留最近開口的
+  const sel = (q) => (TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0 ? 1 : 0),
+    cap = tW <= 680 ? 3 : 6;
+  if (say.length > cap) say.sort((a, b) => sel(b) - sel(a) || b.say.t - a.say.t).splice(cap);
+  for (const q of say) {
     const p = TAC.sqp[q.u];
     if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
     g.font = '600 11px ' + FONT;

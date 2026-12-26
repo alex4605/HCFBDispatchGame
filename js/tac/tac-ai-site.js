@@ -154,7 +154,7 @@ function tacAiHighrise(A) {
   const { inc, B, M } = A;
   // 高樓：起火層在 3F 以上，或火在低樓層但上方樓層還要搜索時，開設前進指揮所
   const upS = B.F - B.bf >= 5 && B.cells.some((x) => x.f - B.bf >= 3 && x.ty === 'room' && (x.sl < 2 || x.vic > 0));
-  if (M.stn && B.F - B.bf >= 5 && (B.of - B.bf >= 3 || B.of < B.bf || upS)) {
+  if (M.stn && tacStandNeed(B) && B.F - B.bf >= 5 && (B.of - B.bf >= 3 || B.of < B.bf || upS)) {
     if (!B.st.fwd && B.st.icp && (B.of - B.bf >= 3 || upS)) tacStnOpen(inc, B, 'fwd', 1);
     if (B.elev && !B.elOn && !(B.elT > 0)) {
       B.elT = 10;
