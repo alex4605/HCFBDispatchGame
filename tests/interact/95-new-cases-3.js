@@ -170,3 +170,16 @@ const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh
   check('336. 金紙香燭店火警：鞭炮一箱一箱爆，沒守就進店面會被炸傷；守在門外射水爆得快又沒人受傷；能結案',
     !r.bad.length && /先守在門外射水/.test(r.a.how) && r.a.html && r.a.hit >= 10 && r.a.hurt && !r.b.hit && r.b.t < r.a.t * 0.7 && !r.b.how2 && r.a.wait && r.b.wait && r.closed, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 15 }).run(`(() => {${HEAD}
+    const inc = mk('officefire'), B = arrive(inc); for (let n = 0; !B.sq.some((q) => q.ty === 'pump') && n < 9000; n++) step(0.05);
+    B.sop = 0; B.played = 1; B.sp = { side: B.sq.find((q) => q.ty === 'pump').tside, on: 0, u: null };
+    const x = tacCel(B, B.F - 1, B.oc), q = B.sq.find((z) => z.ty === 'pump'), pu = B.sq.filter((z) => z.ty === 'pump'), L0 = tacLineTo;
+    for (const z of pu) { z.f = -1; z.task = 'idle'; }
+    tacLineTo = () => null; const far = tacHowStand(B, x, pu); q.task = 'stand'; const busy = tacHowStand(B, x, pu);
+    B.sp.on = 1; const on = tacHowStand(B, x, pu); B.sp.on = 0; q.task = 'idle'; tacLineTo = () => ({}); const near = tacHowStand(B, x, pu); tacLineTo = L0;
+    return { far, busy, on, near };
+  })()`);
+  check('337. 高樓火警水帶從車上拉不到時，下一步會先教人做送水口加壓；接好或拉得到就不提',
+    /「送水口加壓」/.test(r.far) && /正在做/.test(r.busy) && !r.on && !r.near, r); // prettier-ignore
+}

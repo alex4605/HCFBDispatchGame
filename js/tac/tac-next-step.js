@@ -46,6 +46,16 @@ function tacLeftN(B) {
   return n;
 }
 
+/** 高樓的水帶從車上拉不到：先把送水口打開，再叫入室攻擊才派得動；不需要就回傳空字串 @param {any} B @param {any} x @param {any[]} pu */
+function tacHowStand(B, x, pu) {
+  if (!B.sp || B.sp.on || !(x.f >= 1) || pu.some((q) => tacLineTo(B, q, x.f, x.c))) return '';
+  const nm = '「' + tacBN(B, 'stand') + '」';
+  const d = B.sq.find((/** @type {any} */ q) => q.task === 'stand' && !q.down);
+  if (d) return d.cs + '正在做' + nm + '，好了就能從樓上的出水口接水線';
+  if (pu.every((q) => tacIn(q) || tacCan(B, q, 'stand', -1, 0))) return '';
+  return tacNm(B, x.f, x.c) + '太高，水帶拉不到：先派屋外的幫浦組做' + nm;
+}
+
 /** 火還沒滅 @param {Incident} inc @param {any} B @returns {TacHow} */
 function tacHowFire(inc, B) {
   let x = null;
@@ -162,6 +172,8 @@ function tacHowFire(inc, B) {
     const f = pu.reduce((/** @type {any} */ a, /** @type {any} */ b) => (b.fat < a.fat ? b : a));
     return { how: '拉水線的小組都在恢復體力（' + f.cs + '最快）：按「現場車輛」再叫幫浦車來輪替', ...at };
   }
+  const sp = tacHowStand(B, x, pu);
+  if (sp) return { how: sp, ...at };
   return { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacBN(B, 'attack') + '」' + oil, ...at };
 }
 
