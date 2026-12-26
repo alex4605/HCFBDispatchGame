@@ -284,7 +284,7 @@ const termCheck35 = (() => {
     const g08 = econDailyBudget(5, 100, S.nst);
     T.budMul = 1;
     const g10 = econDailyBudget(5, 100, S.nst);
-    const budOk = g08.yrFac === 0.8 && g08.gross < g10.gross && g10.bld === S.nst * ECON.bldUpkeep && g10.net === g10.gross - g10.upkeep - g10.bld;
+    const budOk = g08.yrFac === 0.8 && g08.gross < g10.gross && g10.bld === S.nst * ECON.bldUpkeep && g10.net === g10.gross - g10.upkeep - g10.bld - g10.ops && g08.recur === g10.recur;
     // 4) 議會關係過低：特別預算凍結、年終刪減員額
     S.rep = 200;
     rel.pol = 10;

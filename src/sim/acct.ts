@@ -27,12 +27,14 @@ export type AcctCategoryKey =
   | 'emtpTrain'
   | 'emtpPay'
   | 'maint'
+  | 'ovh'
   | 'train'
   | 'certPay'
   | 'psy'
   | 'pub'
   | 'staffBurden'
   | 'bld'
+  | 'ops'
   | 'ret'
   | 'drill'
   | 'depot'
@@ -84,12 +86,14 @@ export const ACCT_CAT: Readonly<Record<AcctCategoryKey, readonly [string, AcctDi
   emtpTrain: ['EMT-P 養成訓練', '支出'],
   emtpPay: ['EMT-P 專業加給', '支出'],
   maint: ['車輛維護保養', '支出'],
+  ovh: ['車輛大修延役', '支出'],
   train: ['證照訓練與複訓', '支出'],
   certPay: ['證照專業加給', '支出'],
   psy: ['心理支持方案', '支出'],
   pub: ['新聞發言人', '支出'],
   staffBurden: ['人事負擔（裝備、保險、訓練攤提）', '支出'],
   bld: ['分隊廳舍維護與折舊', '支出'],
+  ops: ['分隊業務費（油料、水電、裝備汰換）', '支出'],
   ret: ['年度結餘繳回市庫', '支出'],
   drill: ['跨單位聯合演練', '支出'],
   depot: ['訓練中心保養廠擴建工程', '支出'],

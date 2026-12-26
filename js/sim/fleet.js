@@ -28,6 +28,8 @@ const FLEET_AGE = 0.4; // 每日自然老化（備用車減半）
 const FLEET_BREAK_AT = 50; // 車況低於此值開始可能出勤故障
 const FLEET_STOP_AT = 10; // 車況低於此值強制停駛
 const FLEET_MAINT_K = 0.0012; // 每日維護費＝車輛價值 × 0.12% ×（0.6＋磨耗比例）
+const FLEET_OVH_BASE = 0.03; // 大修基本費：車價 3%
+const FLEET_OVH_PER = 0.175; // 大修每恢復 100 點車況再加車價 17.5%
 const FLEET_SERVICE = 8; // 例行保養恢復車況點數（上限 90）
 
 /** 是否列入車隊管理（跨縣市支援、訓練、臨時與義消車輛不計） */
@@ -127,6 +129,12 @@ function fleetMaintOf(u, m) {
   return val * FLEET_MAINT_K * (0.6 + (100 - cond) / 100) * (u.rsv === 1 ? 0.3 : 1) * com;
 }
 
+/** 全市車輛一天的例行維護費（不含大修） */
+function fleetMaintAll() {
+  const m = fleetCommonMap();
+  return Math.round(S.units.reduce((a, u) => a + (fleetCounted(u) ? fleetMaintOf(u, m) : 0), 0));
+}
+
 /** 每日：自然老化、扣維護費 */
 function fleetDaily() {
   fleetEnsure();
@@ -190,7 +198,9 @@ function fleetOvhInfo(u) {
   const cap = 85 - (u.ovh || 0) * 12;
   const base = CODE[u.code].c || 300;
   // 老車的大修由市府專款負擔
-  const cost = vehOld(u) ? 0 : Math.round(base * (0.06 + (Math.max(0, cap - fleetCond(u)) / 100) * 0.35));
+  const cost = vehOld(u)
+    ? 0
+    : Math.round(base * (FLEET_OVH_BASE + (Math.max(0, cap - fleetCond(u)) / 100) * FLEET_OVH_PER));
   return { cap, cost, ok: cap > fleetCond(u) + 5 };
 }
 
@@ -225,7 +235,7 @@ function fleetAct(act, id) {
     }
     if (S.money < I.cost) return false;
     S.money -= I.cost;
-    if (I.cost) acctLog('maint', -I.cost);
+    if (I.cost) acctLog('ovh', -I.cost);
     u.cond = I.cap;
     u.ovh = (u.ovh || 0) + 1;
     u.st = 'oos';

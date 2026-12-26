@@ -2,13 +2,13 @@
 'use strict';
 // 3) 會計室（acct）：金庫＋出納櫃台點鈔＋理賠／預算會議
 function drawDeptAcct(g, W, H, t) {
-  const nextBud = econDailyBudget(S.day + 1, S.rep, S.nst);
+  const nextBud = econFree().left;
   const crashN = (S.crashLog || []).length;
-  const lowMoney = S.money < 300; // 單位：萬元（約一日預算）
+  const lowMoney = S.money < 300; // 單位：萬元
   hqDeptShell(g, W, H, {
     accent: lowMoney ? '#e2564f' : '#5dcaa5',
     wallTitle: '會計室 · 歲計預算與保險理賠',
-    wallSub: '現有經費 ' + fmtMoney(S.money) + ' · 明日預估 ' + fmtMoney(nextBud),
+    wallSub: '現有經費 ' + fmtMoney(S.money) + ' · 明日可運用 ' + fmtMoney(nextBud),
     wallColor: lowMoney ? '#f87171' : '#6ee7b7',
     leftTxt: '在席：會計主任 1 · 出納 1 · 佐理員 2' + (crashN ? ' · 保險公估 1' : ''),
     rightTxt: lowMoney ? '⚠ 經費吃緊 · 撙節會議' : crashN ? '車損理賠紀錄 ' + crashN + ' 件' : '財務收支平穩',

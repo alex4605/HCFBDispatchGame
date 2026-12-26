@@ -254,7 +254,7 @@ module.exports = async (b) => {
       freq51,
       budD1Base: budD1.base,
       budD40Base: budD40.base,
-      budD90Gross: budD90.gross,
+      budD90Gross: budD90.gross - budD90.recur,
       budD90Cap: budD90.cap,
       budD90Capped: budD90.capped,
       lblGenTri,

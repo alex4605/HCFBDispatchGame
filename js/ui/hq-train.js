@@ -174,14 +174,18 @@ function certDetailHTML(c) {
 function hqTrainHTML() {
   const C = certEnsure();
   const L = C.last;
-  let away = 0;
-  for (let si = 0; si < S.nst; si++) away += certAway(si);
+  const inC = certInClass(),
+    seats = certSeats(),
+    tp = hrEnsure().tpPipe.length;
   let h =
     '<div class="sub" style="margin-bottom:6px">消防學校畢業即具備七張初任證照（🎓），各分隊也零星有人持有其他證照。開辦進階課程後依目標比例每日送訓，受訓期間人員離開勤務；結訓後提高分隊持證比例，影響作業速度、戰術小組與預立醫囑。今日開班名額 <b class="mono">' +
     certCap() +
-    '</b> · 受訓中 <b class="mono">' +
-    away +
-    '</b> 名' +
+    '</b> · 上課中 <b class="mono">' +
+    inC +
+    ' / ' +
+    seats +
+    '</b> 席' +
+    (tp ? ' · EMT-P 養成 ' + tp + ' 名' : '') +
     (L
       ? ' · 昨日送訓 ' +
         L.sent +
@@ -193,6 +197,22 @@ function hqTrainHTML() {
         fmtMoney(L.pay) +
         (L.lapse ? '、逾期失效 ' + L.lapse : '')
       : '') +
+    '</div>' +
+    '<div class="sub" style="margin-bottom:6px">🏫 教室：消防學校 ' +
+    CERT_SEATS +
+    ' 席' +
+    (seats > CERT_SEATS ? '，加開教室 +' + (seats - CERT_SEATS) + ' 席' : '') +
+    '。' +
+    (inC >= seats ? '<b style="color:#fbbf24">席位已滿，有人結訓才能再送訓。</b>' : '') +
+    (stnClassN() < STN_FAC_MAX
+      ? '在大型分隊四樓設禮堂複合教室（+' +
+        CERT_SEATS_CLS +
+        ' 席）或救護訓練教室（+' +
+        CERT_SEATS_CLS / 2 +
+        ' 席），能同時受訓的人更多，各分隊也能多放一些人去上課；最多加 ' +
+        CERT_SEATS_CLS * STN_FAC_MAX +
+        ' 席。'
+      : '加開的教室已達上限。') +
     '</div>';
   const sel = CERT_BY[CERT_SEL] || CERTS[0];
   const tiers = ['基礎', '初階', '進階', '高階', '專精'];

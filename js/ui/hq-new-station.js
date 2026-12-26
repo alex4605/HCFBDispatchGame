@@ -124,7 +124,7 @@ function newStHTML() {
       fmtMoney(Z.cost) +
       '</span></button>';
   h += '</div>';
-  const fac = NEWST.z === 'L' ? NEWST.fac : '';
+  const fac = NEWST.z === 'L' && !stnFacWhy(NEWST.fac) ? NEWST.fac : '';
   if (NEWST.z === 'L')
     h +=
       '<div class="sub">3. 四樓要做什麼？可以先空著，之後在分隊畫面再選。</div><div class="ns-facs"><button data-nsfac="none" class="' +
@@ -132,7 +132,16 @@ function newStHTML() {
       '"><b>🏀 先不設</b><span class="sub">室內球場、曬衣場、健身空間，也讓隊員堆雜物</span></button>' +
       Object.keys(STN_FAC)
         .map(
-          (k) => '<button data-nsfac="' + k + '" class="' + (k === fac ? 'on' : '') + '">' + stnFacTxt(k) + '</button>',
+          (k) =>
+            '<button data-nsfac="' +
+            k +
+            '" class="' +
+            (k === fac ? 'on' : '') +
+            '"' +
+            (stnFacWhy(k) ? ' disabled' : '') +
+            '>' +
+            stnFacTxt(k) +
+            '</button>',
         )
         .join('') +
       '</div><div class="sub">和新分隊一起蓋，不另外加工期。</div>';
@@ -171,7 +180,7 @@ function newStGo() {
   const n = SPOT[si].n,
     Z = STN_SIZES[NEWST.z],
     m0 = S.money,
-    bad = stnStart(n, NEWST.z, NEWST.fac);
+    bad = stnStart(n, NEWST.z, stnFacWhy(NEWST.fac) ? '' : NEWST.fac);
   msg =
     bad || '🏗️ ' + n + '分隊（' + Z.n + '）開工（-' + fmtMoney(m0 - S.money) + '），第 ' + (S.day + Z.days) + ' 天完工';
   if (bad) return;

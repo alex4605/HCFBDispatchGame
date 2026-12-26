@@ -8,7 +8,7 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   let inc = null;
   for (let i = 0; i < 1500 && !inc; i++) {
     const v = spawnK({ k: 'mfire' }), s = wspSrc(v);
-    if (/^hyd/.test(s.kind) && v.relay === 1 && !wspFate(v, s) && turns(v) >= 2) inc = v;
+    if (/^hyd/.test(s.kind) && v.relay === 1 && !wspFate(v, s) && turns(v) >= 3) inc = v;
     else { release(v, 0); S.inc.length = 0; }
   }
   inc.rev = 1;

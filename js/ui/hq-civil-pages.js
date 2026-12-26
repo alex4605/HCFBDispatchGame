@@ -48,14 +48,17 @@ function civOverviewHTML() {
     '</b></div>' +
     '</div>' +
     '<div class="shopg">全市中後期大型民力專案 <span class="sub">' +
-    (g.baseBuilt ? '（✓ 戰術訓練基地已啟用：老化減半・義消+上限 +6%・集結提速 15%）' : '（跨板塊大型資本與聯防演練）') +
+    (g.baseBuilt
+      ? '（✓ 戰術訓練基地已啟用：老化減半・義消+上限 +6%・集結提速 15%・專長訓練 -20%）'
+      : '（跨板塊大型資本與聯防演練）') +
     '</span></div><div class="civ-list">' +
     CIV_PROJ.map((d) => {
       const doneOnce = !!(d.once && g.baseBuilt);
       const cd = civCdLeft('all', d.k);
+      const why = d.once && !doneOnce ? civBaseWhy() : '';
       const noCash = S.money < d.cost;
-      const dis = doneOnce || cd > 0 || noCash;
-      const btnTxt = doneOnce ? '✓ 已建置' : cd > 0 ? '冷卻 ' + cd + ' 天' : '核定 ' + fmtMoney(d.cost);
+      const dis = doneOnce || !!why || cd > 0 || noCash;
+      const btnTxt = doneOnce ? '✓ 已建置' : why ? why : cd > 0 ? '冷卻 ' + cd + ' 天' : '核定 ' + fmtMoney(d.cost);
       return (
         '<div class="civ-item"><div class="civ-ih"><div><b>' +
         esc(d.n) +

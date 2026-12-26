@@ -245,7 +245,7 @@ function hqNewStPreviewHTML(P) {
     fmtMoney(P.net) +
     '</b><span class="sub">預算 +' +
     fmtMoney(P.budget) +
-    '，人事、加班、車輛與廳舍維護 -' +
+    '，人事、加班、車輛、業務費與廳舍維護 -' +
     fmtMoney(P.cost) +
     (P.payback ? '，約 ' + P.payback + ' 天回本' : '，無法回本') +
     '</span></div><div class="kpi-row"><span>近 7 天新轄區案件</span><b>' +

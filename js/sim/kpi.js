@@ -150,7 +150,8 @@ function kpiNewStationPreview(i, z, fac) {
   const fleet =
     typeof FLEET_MAINT_K === 'number' ? codes.reduce((s, c) => s + (CODE[c].c || 0) * FLEET_MAINT_K * 0.6, 0) : 0;
   const bld = ECON.bldUpkeep + STN_SIZES[z || 'M'].up + (fac ? STN_FAC[fac].up : 0);
-  const net = Math.round(b1 - b0 - burden - ot - fleet - bld);
+  const ops = ECON.opsSt + codes.length * ECON.opsVeh + auth * ECON.opsStaff;
+  const net = Math.round(b1 - b0 - burden - ot - fleet - bld - ops);
   const cost0 = econNewStationCost(si, z, fac).total;
   const payback = net > 0 ? Math.ceil(cost0 / net) : 0;
   // 最近 7 天落在新分隊轄區的案件
