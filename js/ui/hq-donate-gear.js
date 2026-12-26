@@ -86,7 +86,9 @@ function donGearBodyHTML(d) {
     g = donGearKind(e),
     D = donGearDef(e),
     L = donGearList(d),
-    fx = (e.slot && emsGearText(e.slot, e.tier)) || D.desc.replace(/^.*?｜/, ''),
+    // 救護器材只寫對症時快多少，病情寫在「什麼時候用」
+    ems = EMS_GEAR_RULES.find((r) => r.slot === e.slot && r.fx[e.tier] > 0),
+    fx = ems ? '用對病情時，處置效率 ' + emsGearPct(ems.fx[e.tier]) : D.desc.replace(/^.*?｜/, ''),
     cars = g
       ? Object.entries(g.fit)
           .filter(([, v]) => v >= 0.8)
