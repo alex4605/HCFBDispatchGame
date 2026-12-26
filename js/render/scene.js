@@ -153,8 +153,9 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     const hAt = wspHookAt(inc);
     const showHyd = !!hAt && hAt[0] >= x0 && hAt[0] <= x1 && hAt[1] >= y0 && hAt[1] <= y1;
     // 災點中心座標；夜間整體壓暗
-    const cx = X(inc.x) + c / 2,
-      cy = Y(inc.y) + c / 2;
+    const [hx, hy] = hwOff(inc.x, inc.y),
+      cx = X(inc.x + hx) + c / 2,
+      cy = Y(inc.y + hy) + c / 2;
     // 災點建物與景物
     scSite(inc, g, d, nf, c, X, Y, cx, cy);
     // 警戒圈 / 擔架動線 / 後送方向

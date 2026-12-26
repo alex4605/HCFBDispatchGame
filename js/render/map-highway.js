@@ -470,6 +470,24 @@ function hwIndex() {
   HWIDX = { src: L, M };
   return M;
 }
+/** 國道格畫出來的曲線離格子中央多遠；不是國道格就是 0（災點、停在國道上的車跟著路面畫） @param {number} x @param {number} y @returns {number[]} */
+function hwOff(x, y) {
+  const cx = Math.round(x),
+    cy = Math.round(y);
+  if (cls(cx, cy) !== 4) return [0, 0];
+  const at = hwIndex().get(K(cx, cy));
+  return at ? [at[0][at[1]].x - 0.5 - cx, at[0][at[1]].y - 0.5 - cy] : [0, 0];
+}
+/** 國道格的車道方向（單位向量），停在國道上的車順著車道停 @param {number} x @param {number} y @returns {number[] | null} */
+function hwDir(x, y) {
+  const at = hwIndex().get(K(x, y));
+  if (!at) return null;
+  const [P, i] = at,
+    a = P[Math.max(0, i - 1)],
+    b = P[Math.min(P.length - 1, i + 1)],
+    l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return [(b.x - a.x) / l, (b.y - a.y) / l];
+}
 /**
  * 車輛在高速公路上時，曲線上對應的位置與行進方向；不在高速公路上回傳 null（只供畫面使用）
  * @param {any} u @returns {{x: number, y: number, hd: number} | null}

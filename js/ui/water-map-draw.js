@@ -92,7 +92,7 @@ function wmFit(w, h, box = WMU.box) {
 /** 剛打開時看哪裡：火場、供水線與現場的車；還沒有供水線就看整張圖 @param {Incident} inc */
 function wmFocus(inc) {
   const W = wmpOf(inc);
-  if (!W.lines.length) return WMU.box;
+  if (!W.lines.length && !incNoHyd(inc)) return WMU.box;
   const p = [
     [inc.x, inc.y],
     ...W.lines.flatMap((l) => l.cells),
@@ -182,8 +182,9 @@ function wmTag(g, x, y, t, col, r) {
   wmLabel(g, t, x, y + r + 11, '#ecebe3');
 }
 function wmFireDraw(g, inc, c) {
-  const x = wmX(inc.x),
-    y = wmY(inc.y),
+  const [hx, hy] = hwOff(inc.x, inc.y),
+    x = wmX(inc.x + hx),
+    y = wmY(inc.y + hy),
     r = Math.min(c, 80) * (0.5 + 0.05 * Math.sin(performance.now() / 180)),
     f = g.createRadialGradient(x, y, 1, x, y, r * 1.5);
   f.addColorStop(0, 'rgba(255,170,60,.95)');

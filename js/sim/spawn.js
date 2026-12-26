@@ -39,6 +39,10 @@ function spawn(o) {
     // 指定水域案類但沒指定位置：一定挑臨水的災點
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
     if (c2.length) cand = c2;
+  } else if (o && KIND[o.k] && KIND[o.k].z === 'hiway' && KIND[o.k].road) {
+    // 國道的車禍、火燒車一定發生在國道上
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');
+    if (c2.length) cand = c2;
   }
   // 特殊日等強制指定非機場案類時，避免落在機場管制區內
   if (o && o.k && POOL.airport && POOL.airport[3] && !POOL.airport[3].includes(o.k)) {
@@ -84,7 +88,8 @@ function spawn(o) {
     }
   if (o) {
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
-    return makeInc(k, c, a, z, bigOK, probe, k === o.k ? o.ov : null);
+    const hw = hwSpot(k, z, c, a);
+    return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, k === o.k ? o.ov : null);
   }
   // 案類組成不隨天數改變：一律使用完整候選池，依實際發生率權重抽選（spawn-freq.js）
   let pool = ((bigOK ? POOL : POOLB)[z] || POOL.city)[3] || ['ems'];
@@ -108,7 +113,17 @@ function spawn(o) {
     // 只在特定地標進線的案類（高鐵行控轉報）：找不到地標就不成案
     if (KIND[k].lmkOnly) return;
   }
-  return makeInc(k, c, a, z, bigOK, probe);
+  const hw = hwSpot(k, z, c, a);
+  return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {});
+}
+/** 國道案件的現場在國道車道上，不是旁邊的平面道路 @param {string} k @param {string} z @param {number[]} c @param {number[]} a */
+function hwSpot(k, z, c, a) {
+  if (!incNoHyd({ k, z })) return a;
+  for (const [dx, dy] of DIR) {
+    const p = [c[0] + dx, c[1] + dy];
+    if (cls(p[0], p[1]) === 4 || cls(p[0], p[1]) === 7) return p;
+  }
+  return a;
 }
 // 建立一件案件並加入進線列表（spawn 與消防學校訓練共用）；c 為災點格、a 為臨路進場格
 // 水源常數：中繼車上限、吸水供水量（L/s，受幫浦吸水能力限制，比消防栓少）

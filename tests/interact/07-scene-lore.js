@@ -262,7 +262,8 @@ const hoseTry52 = (seed) => {
     for (const x of B.sq) x.sop = 0;
     // 帶線搜索：手上的水線不放下、仍充水，任務名稱顯示帶線搜索
     const cap = tacCapAll(inc, B);
-    o.steady = true;
+    // 靠幫浦車輪流載水的地點，車會帶著小組離場補水，不適合測水線
+    o.steady = !inc.shuttle;
     o.hsOk = tacOrder(inc, q, 'hsearch', q.f, q.c, 1);
     o.hsr = q.hsr === 1 && q.task === 'search' && tacQN(B, q) === '帶線搜索';
     for (let t = 0; t < 100; t++) { step(0.05); if (tacCapAll(inc, B) < cap) o.steady = false; }

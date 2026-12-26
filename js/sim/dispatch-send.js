@@ -414,15 +414,18 @@ function parkArms(inc) {
   const seen = new Set([K(inc.ax, inc.ay)]),
     Q = [[inc.ax, inc.ay, 0]],
     spots = [],
-    par = new Map();
+    par = new Map(),
+    // 國道上的案件：車停在國道車道上，不會停到底下或旁邊的平面道路
+    hw = cls(inc.ax, inc.ay) === 4;
   let qi = 0;
   while (qi < Q.length && spots.length < 80) {
     const [x, y, dd] = Q[qi++];
-    if (dd > 0) {
+    if (dd > 0 && (!hw || cls(x, y) === 4)) {
       const hz = cls(x + 1, y) || cls(x - 1, y),
         vt = cls(x, y + 1) || cls(x, y - 1);
       const dir =
-        hz && !vt ? [1, 0] : !hz && vt ? [0, 1] : Math.abs(x - inc.x) >= Math.abs(y - inc.y) ? [1, 0] : [0, 1];
+        (hw && hwDir(x, y)) ||
+        (hz && !vt ? [1, 0] : !hz && vt ? [0, 1] : Math.abs(x - inc.x) >= Math.abs(y - inc.y) ? [1, 0] : [0, 1]);
       spots.push({ x, y, dir, d: dd, key: x + ',' + y });
     }
     if (dd >= 12) continue;
@@ -431,7 +434,7 @@ function parkArms(inc) {
         ny = y + dv[1],
         k2 = K(nx, ny),
         cc = cls(nx, ny);
-      if (seen.has(k2) || !cc || cc === 4 || cc === 7) continue;
+      if (seen.has(k2) || !cc || (hw ? cc !== 4 && !HWL[k2] : cc === 4 || cc === 7)) continue;
       seen.add(k2);
       par.set(k2, K(x, y));
       Q.push([nx, ny, dd + 1]);
@@ -486,7 +489,7 @@ function stagePark(u) {
   if (!best || !okSpot(best)) return false;
   u.arm = best.key;
   u.slot = slot;
-  const perp = [best.dir[1], best.dir[0]];
+  const perp = cls(best.x, best.y) === 4 ? [-best.dir[1], best.dir[0]] : [best.dir[1], best.dir[0]];
   let side = Math.sign(perp[0] * (inc.x - best.x) + perp[1] * (inc.y - best.y));
   if (!side) side = -1;
   // 同格第 2 台起：交替停在道路另一側，並沿道路方向前後錯開
@@ -494,6 +497,9 @@ function stagePark(u) {
     al = slot ? Math.ceil(slot / 2) * 0.3 * (slot % 4 < 2 ? 1 : -1) : 0;
   u.ox = perp[0] * sd2 * 0.26 + best.dir[0] * al;
   u.oy = perp[1] * sd2 * 0.26 + best.dir[1] * al;
+  const [hx, hy] = hwOff(best.x, best.y);
+  u.ox += hx;
+  u.oy += hy;
   const face = Math.sign(best.dir[0] * (inc.x - best.x) + best.dir[1] * (inc.y - best.y)) || 1;
   u.parkHd = Math.atan2(best.dir[1] * face, best.dir[0] * face);
   u.hd = u.parkHd;
@@ -506,7 +512,8 @@ function stagePark(u) {
     chain.push([(kk / N) | 0, kk % N]);
     kk = pk.par.get(kk);
   }
-  const chainOK = kk === k0 && chain.every((pt) => canEnter(kcls(K(pt[0], pt[1]), m), m));
+  const chainOK =
+    kk === k0 && !(hx || hy || cls(best.x, best.y) === 4) && chain.every((pt) => canEnter(kcls(K(pt[0], pt[1]), m), m));
   if (!chainOK || Math.round(u.x) !== inc.ax || Math.round(u.y) !== inc.ay) {
     const f2 = field(best.x, best.y, m),
       p2 = chase(f2, u);
