@@ -22,6 +22,20 @@ function tacAiStations(A) {
   for (const q of free.slice()) if (q.task === 'station') take(q);
 }
 
+/** 要不要先叫一台救護車待命（一案最多三次） @param {any} inc @param {any} B */
+function tacAmbStandby(inc, B) {
+  return (
+    !inc.train &&
+    !inc.req &&
+    B.ambT <= 0 &&
+    (B.ambSb || 0) < 3 &&
+    B.resc > 0 &&
+    B.cells.some((/** @type {any} */ x) => x.char > 0.05) &&
+    (tacNeedS2(B) || B.sq.some((/** @type {any} */ q) => q.carry > 0)) &&
+    !tacAmbFree(inc, B) &&
+    !S.units.some((u) => u.inc === inc.id && isAmb(u) && u.st === 'go')
+  );
+}
 /** 救護：檢傷官、醫療站、請求救護車 @param {any} A */
 function tacAiMedical(A) {
   const { inc, B } = A;
@@ -32,6 +46,8 @@ function tacAiMedical(A) {
   if (!B.st.treat && ((B.pts.some((p) => p.sev === 'red') && B.pts.length >= 2) || (mciF && B.vtot >= 6)))
     tacStnOpen(inc, B, 'treat', 1);
   if (B.pts.length > tacAmbFree(inc, B) && B.ambT <= 0 && !inc.req) tacAmbReq(inc, B, 1);
+  // 火場還有人沒找到、能載人的救護車卻都離場了（其餘在顧醫療站、復原區）：先叫一台來待命，找到人才不用再等一趟車程
+  else if (tacAmbStandby(inc, B) && tacAmbReq(inc, B, 1)) B.ambSb = (B.ambSb || 0) + 1;
 }
 
 /** 通報警方與電力公司、指派安全官、請求化災車／幫浦車／泡沫車 @param {any} A */

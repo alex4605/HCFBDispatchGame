@@ -14,12 +14,13 @@ function tacAmbReq(inc, B, quiet) {
   const red = B.pts.some((p) => p.sev === 'red') || histQ.some((p) => p.sev === 'red');
   inc.req = {
     t: 'need',
-    s:
-      (inc.hist ? '總覽醫療站與作業區共 ' : '現場傷患 ') +
-      totN +
-      ' 名待送醫，請求增派救護車' +
-      (red ? '（含 EMT-P）' : '') +
-      '。',
+    s: totN
+      ? (inc.hist ? '總覽醫療站與作業區共 ' : '現場傷患 ') +
+        totN +
+        ' 名待送醫，請求增派救護車' +
+        (red ? '（含 EMT-P）' : '') +
+        '。'
+      : '還有人沒找到，請求增派救護車到場待命。',
     c: '91',
     als: red ? 1 : 0,
     cs: inc.hist ? '醫療站' : '救護組',

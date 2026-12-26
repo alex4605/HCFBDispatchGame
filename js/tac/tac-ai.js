@@ -54,6 +54,7 @@ function tacAI(inc, B, dt, M) {
   tacAiRequests(A);
   tacAiHighrise(A);
   if (M.safety) tacAiEvac(A);
+  if ((M.rit || M.safety) && M.search) tacAiRitFree(A);
   if (M.rit && !M.safety) tacAiSopRit(A);
   if (M.safety) tacAiSafety(A);
   A.spare = tacCapAll(inc, B) - B.sq.filter((q) => q.line).length;

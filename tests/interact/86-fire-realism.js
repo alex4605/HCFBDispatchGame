@@ -110,3 +110,26 @@ const e = createAppSandbox({ seed: 52 }).run(`(() => {
   return o;
 })()`);
 check('251. 山林火警沒水時往返補水或叫水庫車、化災車人手優先', Object.values(e).every(Boolean), e);
+
+const f = createAppSandbox({ seed: 97 }).run(`(() => {
+  ${START}
+  const o = {}, inc = go('dorm'), B = inc.tac;
+  // 火已熄、煙已散、還有人沒找到：RIT 解除待命加入搜索；還有火或有人求救時不解除
+  for (const x of B.cells) { x.h = 0; x.s = 0; x.hz = 0; x.hid = 0; }
+  B.chem = null; B.cz = 0;
+  const x = B.cells.find((y) => y.ty === 'room');
+  x.char = 0.5; x.vic = 1; x.sl = 0;
+  const q = { task: 'rit', ty: 'pump', cs: '測', carry: 0 };
+  B.sq = [q];
+  const A = { inc, B, free: [] };
+  x.h = 0.4; tacAiRitFree(A); o.fire = q.task === 'rit';
+  x.h = 0; B.mayday = 1; tacAiRitFree(A); o.mayday = q.task === 'rit';
+  B.mayday = 0; tacAiRitFree(A); o.free = q.task === 'idle' && A.free.length === 1;
+  // 能載人的救護車都離場、還有人沒找到：先叫一台待命，最多三次
+  for (const u of S.units) if (u.inc === inc.id && isAmb(u)) u.inc = null;
+  inc.req = null; B.ambT = 0; B.resc = 1; B.vtot = 9;
+  o.amb = tacAmbStandby(inc, B);
+  B.ambSb = 3; o.max = !tacAmbStandby(inc, B);
+  return o;
+})()`);
+check('252. 滅火後 RIT 輪替搜索、還有人沒找到時救護車先到場待命', Object.values(f).every(Boolean), f);
