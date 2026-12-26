@@ -91,6 +91,7 @@ function draw() {
   mapIncsDraw(c, m, fa, live);
   mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU);
   epaDraw(ctx, c);
+  cgaDraw(ctx, c);
   mapLandingDraw(c, true);
   // 地圖現場模式：選取中的車輛外框
   if (fa >= 1 && selU && liveU.has(selU)) {

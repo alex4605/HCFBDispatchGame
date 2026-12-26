@@ -28,6 +28,7 @@ function stepAgencies(inc, Kd, dt, first) {
   }
   epaStep(inc, dt);
   powStep(inc, dt);
+  cgaStep(inc, dt);
   if (inc.pio === 1) {
     inc.pioT -= dt;
     // 急救先鋒有時比救護車晚到：救護人員已接手就取消
@@ -182,6 +183,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       flow *
       (inc.slow || 1) *
       (inc.epa === EPA_ST.here ? 1.25 : 1) *
+      cgaWork(inc) *
       (inc.dai && inc.dai !== 'none' ? 1.18 : 1) *
       (emsOhcaDcHold(inc) ? 0.3 : 1) *
       pioMul *

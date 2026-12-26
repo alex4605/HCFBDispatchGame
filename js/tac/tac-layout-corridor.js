@@ -239,7 +239,8 @@ function tacLayCorr(D) {
 /** 走廊式：場景指定或依用途抽一種 @param {any} D 見 tacLayBlocks */
 function tacLayCorridor(D) {
   const cv = (D.L.cv = D.T.cv || tacPickV(D.kind, D.T.cvw || (D.T.home ? TAC_HOMEW : undefined)));
-  if (cv === 'studio') tacLayStudio(D);
+  if (cv === 'ship') tacLayShip(D);
+  else if (cv === 'studio') tacLayStudio(D);
   else if (cv === 'ring') tacLayRing(D);
   else if (cv === 'cross') tacLayCross(D);
   else if (cv === 'lshape') tacLayL(D);

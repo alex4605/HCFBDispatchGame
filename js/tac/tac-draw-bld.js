@@ -18,7 +18,14 @@ function tacGeo(B) {
     m = {},
     rScale = mob ? Math.max(0.42, Math.min(0.7, PW / 760)) : 1,
     pad = mob ? 6 : 10;
-  for (const s of TAC_SIDES) m[s] = B.sd[s].road ? Math.round((B.sd[s].big ? 116 : 72) * rScale) : mob ? 14 : 30; // 道路：外側兩排車位（窄路一排）、內側一條人員待命通道
+  for (const s of TAC_SIDES)
+    m[s] = B.sd[s].road
+      ? Math.round((B.sd[s].big ? 116 : 72) * rScale)
+      : B.ship
+        ? Math.round((s === B.ship.sea ? 104 : 74) * rScale)
+        : mob
+          ? 14
+          : 30; // 道路：外側兩排車位（窄路一排）、內側一條人員待命通道
   const t = Math.max(
     mob ? 22 : 34,
     Math.min(170, (aw - m.w - m.e - pad * 2) / L.GW, (ah - m.n - m.s - pad * 2) / L.GH),
@@ -48,6 +55,7 @@ function tacGeo(B) {
       w: B.sd.w.road ? [band.w[0], ya, m.w, yb - ya] : [band.w[0], ay - ey, m.w, ah + ey * 2],
       e: B.sd.e.road ? [band.e[0], ya, m.e, yb - ya] : [band.e[0], ay - ey, m.e, ah + ey * 2],
     };
+  if (B.ship) tacShipFar(B, band, far, ax - ex - 164, ax + aw + ex, ay - ey, ay + ah + ey);
   // 車輛比例尺（px／公尺）：消防車與現場車輛共用，依每格代表的公尺數與各側可停長度取最小，上限 16
   const mpu = (B.park && B.park.mpu) || 4.5,
     vs = Math.max(mob ? 3.2 : 4, Math.min(16, (bw + 20) / (L.GW * mpu + 16), (bh + 20) / (L.GH * mpu + 16)));
@@ -178,7 +186,8 @@ function tacCorners(G, side) {
     e: ['ne', 'se', 'nw', 'sw'],
     w: ['nw', 'sw', 'ne', 'se'],
   }[side];
-  return ord.map((k) => all[k]);
+  // 船：只有碼頭兩端是陸地
+  return (G.L.ship ? ord.slice(0, 2) : ord).map((k) => all[k]);
 }
 // 家具：依房間用途畫，固定種子讓每次畫的位置一樣
 // 挑空與電扶梯：中央開口（看得到下層）＋兩道交錯的電扶梯

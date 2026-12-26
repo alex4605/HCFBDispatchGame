@@ -143,6 +143,7 @@ function stepCC(dt) {
     if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
       if (d.pow) powCall(inc, '（增聘派遣員）');
       if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
+      if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
     if (cc.disp > 0 && cc.dispOn && !noAuto) {

@@ -66,7 +66,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const rty = slim && rh >= 26 ? ry + 9 : ry + rh / 2;
-    g.fillText('RF', G.sx + (slim ? 3 : 4), rty);
+    g.fillText(B.ship ? '頂甲板' : 'RF', G.sx + (slim ? 3 : 4), rty);
     if (rns) {
       g.fillStyle = '#f3c43b';
       g.textAlign = 'right';

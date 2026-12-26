@@ -586,6 +586,11 @@ interface Incident {
   /** 毒化隊狀態，見 EPA_ST */
   epa?: number;
   epaT?: number;
+  /** 海巡署南部分署狀態，見 CGA_ST；cgaT 剩餘秒數、cgaT0 全程秒數、cgaP 海上航線 */
+  cga?: number;
+  cgaT?: number;
+  cgaT0?: number;
+  cgaP?: number[][];
   tcert?: number;
   tcertN?: string;
   tcertR?: number;
@@ -2645,6 +2650,7 @@ declare const VEH_CLASSES: typeof import('./src/data/veh-classes').VEH_CLASSES &
 declare const VEH_CLASS_CODES: string[];
 declare const POL_ST: typeof import('./src/data/support-states').POL_ST;
 declare const EPA_ST: typeof import('./src/data/support-states').EPA_ST;
+declare const CGA_ST: typeof import('./src/data/support-states').CGA_ST;
 declare const DOC_ST: typeof import('./src/data/support-states').DOC_ST;
 declare const KIND_SET: typeof import('./src/data/kind-groups').KIND_SET;
 declare const CIV_WHO: typeof import('./src/data/kind-groups').CIV_WHO;
@@ -2681,4 +2687,8 @@ interface Squad {
   askP?: string;
   askK?: string;
   askPc?: number;
+}
+interface TacticalState {
+  /** 船舶火警：船型、積水、抽水、海巡配合（js/tac/scenarios/tac-ship.js） */
+  ship?: any;
 }

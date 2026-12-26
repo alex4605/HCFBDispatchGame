@@ -36,6 +36,7 @@ function tacSysInit(inc, B) {
   if (!d) return;
   for (const k in d) {
     if (k === 'pex' && !B.bf) continue;
+    if (B.ship && B.ship.ves === 'fish') continue; // 漁船沒有全區放射
     if (rng() >= d[k]) continue;
     B.sys[k] = { on: 0, t: 0, ok: rng() > (k === 'co2' || k === 'jet' ? 0.1 : 0.2), auto: k === 'smx' && rng() < 0.6 };
   }
@@ -51,6 +52,10 @@ function tacSysTog(inc, B, k, quiet) {
     const inE = B.sq.filter((q) => tacIn(q) && q.f < B.bf && !q.down);
     if (inE.length) {
       if (!quiet) msg = '機艙還有 ' + inE.map((q) => q.cs).join('、') + '，不能放射 CO₂';
+      return false;
+    }
+    if (B.cells.some((x) => x.f < B.bf && x.vic > 0 && x.rep)) {
+      if (!quiet) msg = '機艙裡還有船員，不能放射 CO₂';
       return false;
     }
     for (const n of B.L.N) if (n.ty === 'stair') for (const o of n.nb) B.cd.add(tacDK(B, 0, n.c, o));

@@ -263,7 +263,7 @@ function tacTgtDraw(g, G, B, vf, T, qs) {
       tip = '患者在 ' + tacNm(B, B.psych.pat.f, B.psych.pat.c) + '，請切換到該樓層';
     else if (k === 'pitchlad' && (vf < B.bf || vf - B.bf > 2))
       tip = '雙節梯僅能架設於 1F～3F 面向道路的窗口，請切換樓層';
-    else if (k === 'aeriallad' && vf < B.bf) tip = '地下室無法架設雲梯通道，請切換至地面以上樓層';
+    else if (k === 'aeriallad' && vf < B.bf) tip = tacBsm(B) + '無法架設雲梯通道，請切換至地面以上樓層';
     g.fillStyle = 'rgba(233,161,59,.95)';
     g.font = '600 12px ' + FONT;
     g.textAlign = 'center';

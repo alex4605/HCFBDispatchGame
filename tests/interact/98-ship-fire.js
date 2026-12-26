@@ -1,0 +1,149 @@
+// 船舶火警：碼頭地點、船型與船員、積水與沉船、海巡射水的利弊、船主反應；海巡署南部分署頁面與快速戰術情境
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const all = (/** @type {Record<string, any>} */ r) => Object.entries(r).every(([k, v]) => k === 'n' || v === true);
+/** 開一場固定種子的船舶火警 */
+const OPEN = `
+  const open = (ves, from) => {
+    for (let s = from || 1; s < 60; s++) {
+      quickStart('ship', s);
+      const i = findInc(QT.inc);
+      if (i && i.pm.ves === ves) return i;
+    }
+  };
+  const run = (inc, sec, fn) => { for (let i = 0; i < sec * 10 && S.inc.includes(inc); i++) { if (fn) fn(i / 10); step(0.1); } };
+`;
+
+const site = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${OPEN}
+  const o = {}, seen = {}, bad = [];
+  for (let s = 1; s <= 14; s++) {
+    quickStart('ship', s);
+    const i = findInc(QT.inc), B = i && i.tac;
+    if (!B || !B.ship) { bad.push(s); continue; }
+    const v = TAC_SDV[B.ship.sea], c = i.pm.crew;
+    seen[i.pm.ves] = 1;
+    // 外海側真的是海、碼頭在對面；漁港才有漁船；人車只能從碼頭側上船
+    if (!seaCell(i.x + v[0], i.y + v[1]) || B.ship.quay !== SHIP_OPP[B.ship.sea]) bad.push([s, 'sea']);
+    if ((i.pm.ves === 'fish') !== shipAtFishPort(i.x, i.y) || !i.addr.includes('碼頭')) bad.push([s, 'port']);
+    if (B.ents.some((e) => e.side !== B.ship.quay)) bad.push([s, 'ent']);
+    if (!(c.fr > 0 && c.fr <= c.n) || !SHIP_NAT.includes(c.nat)) bad.push([s, 'crew']);
+    if (!B.cells.some((x) => x.f < B.bf && x.h > 0.4) || i.cga !== CGA_ST.going) bad.push([s, 'fire']);
+  }
+  o.sites = !bad.length || bad;
+  o.both = !!seen.fish && !!seen.cargo;
+  // 沒指定地點的船舶火警也一定靠在海邊
+  titleStageReset(3);
+  S.side = '';
+  const L = [];
+  for (let n = 0; n < 6; n++) { const i = spawn({ k: 'ship' }); if (i) L.push(!!shipSeaSide(i.x, i.y) && i.nm.startsWith('船舶火警（')); }
+  o.any = L.length > 2 && L.every(Boolean);
+  return o;
+})()`);
+check('295. 船舶火警：一定靠在海邊碼頭，漁港是漁船、商港是貨輪，只有碼頭側能上船，船員名冊有外籍船員', all(site), site);
+
+const water = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${OPEN}
+  const o = {};
+  const inc = open('fish'), B = inc.tac, sh = B.ship;
+  run(inc, 12);
+  // 水只進不出就會歪，抽水會退；漁船比貨輪載得少
+  sh.wt = 0.5;
+  tacShipPump(inc, B, 'fd');
+  sh.pump.fd.t = 0.01;
+  const a = sh.wt;
+  for (let i = 0; i < 100; i++) tacShipWater(inc, B, 0.1);
+  o.pump = sh.out > 0 && (sh.wt < a || sh.ln > sh.out);
+  o.cap = SHIP_CAP.fish < SHIP_CAP.cargo && tacShipList({ wt: 1 }) > tacShipList({ wt: 0.3 });
+  // 傾斜太大不再上船，安全官把人撤下來
+  const q = B.sq.find((x) => x.ty === 'pump');
+  sh.wt = 0.7;
+  o.refuse = tacRefuse(B, q, 'search', B.bf, B.L.ent[sh.quay]).includes('傾斜');
+  // 沉船：船上的人落水、火熄滅、之後不能再上船
+  sh.wt = 0.2;
+  q.f = B.bf; q.c = B.L.ent[sh.quay]; q.task = 'search';
+  sh.wt = 1.01;
+  tacShipWater(inc, B, 0.1);
+  o.sunk = sh.sunk === 1 && sh.fell >= 1 && q.f < 0 && (q.inj === 1 || q.down > 0) && !B.cells.some((x) => x.h > 0) && B.ev.some((e) => e.s.startsWith('船沉沒'));
+  o.no = tacRefuse(B, q, 'search', B.bf, 0).includes('沉');
+  run(inc, 90, () => { if (B.sq.some((x) => x.f >= 0 && x.ty !== 'robot' && !x.down)) o.back = '又有人回到沉船上'; });
+  o.end = !!B.report && inc.pm.shipEnd.sunk === 1 && ['sad', 'complain'].includes(inc.pm.shipEnd.own) && B.report.notes.some((s) => s.includes('沉船時還有')) && B.report.sum.some((r) => r[0] === '船體' && r[1] === '沉沒');
+  return o;
+})()`);
+check('296. 船舶火警的積水：抽水會退、傾斜太大拒絕上船、沉船時船上的人落水受傷，報告寫明原因', all(water), water);
+
+const guard = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${OPEN}
+  const o = {};
+  const inc = open('cargo'), B = inc.tac, sh = B.ship;
+  o.off = !tacShipCgSet(inc, B, 'fire', 'ply');
+  inc.cga = CGA_ST.here;
+  tacShipCgArrive(inc, B);
+  sh.cg.ask = 0;
+  // 船上有人：照規矩只冷卻或不射；對火射水把煙熱推到碼頭側
+  const q = B.sq.find((x) => x.ty === 'pump');
+  q.f = B.bf; q.c = B.L.ent[sh.quay]; q.task = 'search';
+  o.best = tacShipCgBest(B) !== 'fire';
+  const sea = B.L.N.find((n) => n.ty === 'room' && n.edge.includes(sh.sea) && !n.edge.includes(sh.quay) && tacK(B, B.bf, n.c) !== 'deck'),
+    land = B.L.N.find((n) => n.ty === 'room' && n.edge.includes(sh.quay) && !n.edge.includes(sh.sea) && tacK(B, B.bf, n.c) !== 'deck'),
+    x = tacCel(B, B.bf, sea.c), y = tacCel(B, B.bf, land.c);
+  x.h = 0.8; y.h = 0; y.s = y.gh = 0;
+  o.set = tacShipCgSet(inc, B, 'fire', 'ply') && sh.cg.m === 'fire' && B.ev.some((e) => e.s === '海巡對火射水');
+  sh.cg.jet = 1;
+  for (let i = 0; i < 60; i++) tacShipCgFire(inc, B, 0.1);
+  o.push = x.h < 0.8 && y.s > 0.1 && y.gh > 0.1;
+  const w0 = sh.wt;
+  for (let i = 0; i < 50; i++) tacShipWater(inc, B, 0.1);
+  o.wet = sh.wt > w0;
+  // 冷卻船殼：上層被鋼板燒起來的速度慢很多
+  const up = (m) => { sh.cg.m = m; for (const c of B.cells) c.h = c.f < B.bf ? 0.9 : 0; for (let i = 0; i < 40; i++) tacShipHeat(B, 1); return B.cells.reduce((s, c) => s + (c.f === B.bf ? c.h : 0), 0); };
+  const hold = up('hold'), cool = up('cool');
+  o.cool = hold > 0 && cool < hold * 0.8;
+  o.ui = tacShipHTML(inc, B).includes('data-tshcg="cool"') && tacShipHTML(inc, B).includes('data-tshpump');
+  return o;
+})()`);
+check(
+  '297. 海巡射水：到場前不能指定；對火射水壓外海側但把煙熱推向碼頭、水留在船上；冷卻船殼減慢導熱',
+  all(guard),
+  guard,
+);
+
+const own = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {}, c = {};
+  const inc = { id: 1, k: 'ship', pm: {}, log: [], t0: 0 };
+  const base = () => { S.rep = Object.assign({}, S.rep); };
+  for (let i = 0; i < 200; i++) { shipOwner(inc, { ves: 'fish', sunk: 1, dmg: 0.2 }); c[inc.pm.shipEnd.own] = (c[inc.pm.shipEnd.own] || 0) + 1; }
+  // 船沒燒多少卻沉了：大多體諒，少數陳情；燒得很重才沉不怪你；保住船會道謝
+  o.most = c.sad > c.complain && c.complain > 20 && c.sad + c.complain === 200;
+  shipOwner(inc, { ves: 'cargo', sunk: 1, dmg: 0.7 });
+  o.forgive = inc.pm.shipEnd.own === 'forgive';
+  shipOwner(inc, { ves: 'cargo', sunk: 0, dmg: 0.1 });
+  o.thanks = inc.pm.shipEnd.own === 'thanks';
+  // 沒進戰術畫面也有結果
+  const q = { id: 2, k: 'ship', pm: { ves: 'cargo' }, log: [], t0: 0, cga: CGA_ST.here };
+  shipClose(q);
+  o.strat = !!q.pm.shipEnd && !!q.pm.shipEnd.say;
+  o.n = c;
+  return o;
+})()`);
+check('298. 船主反應：船損輕卻沉了大多體諒、少數向議員陳情；燒得很重才沉不怪消防；保住船會道謝', all(own), own);
+
+const hq = createAppSandbox({ seed: 7 }).run(`(() => {
+  const o = {};
+  syncEnsure();
+  o.page = PLACE.cga && PLACE.cga.html(LMK.find((m) => m.t === 'cga') || LMK[0]).includes('海巡署南部分署');
+  const h = cgaHqHTML(LMK.find((m) => m.t === 'cga') || LMK[0]);
+  o.sync = h.includes('協作默契') && h.includes('data-syncdrill="cga"');
+  // 通報後過一段時間到場，默契越高越快，合作一次默契增加
+  const eta = (v) => { S.sync.cga.v = v; const i = spawn({ k: 'ship' }); if (!i) return 0; i.cga = 0; const r = rng; cgaCall(i); return [i, i.cgaT]; };
+  const a = eta(90), v0 = syncVal('cga');
+  o.call = a[0].cga === CGA_ST.going && a[1] > 0 && Array.isArray(a[0].cgaP);
+  for (let i = 0; i < 700 && a[0].cga === CGA_ST.going; i++) cgaStep(a[0], 0.1);
+  o.here = a[0].cga === CGA_ST.here && syncVal('cga') > v0;
+  const hi = syncMult('cga'); S.sync.cga.v = 20;
+  o.mult = syncMult('cga') > hi;
+  o.list = cgaHqHTML(LMK.find((m) => m.t === 'cga') || LMK[0]).includes('已到場');
+  return o;
+})()`);
+check('299. 海巡署南部分署：點建築看默契與通報中的案件，默契越高到場越快，合作與演練會累積', all(hq), hq);

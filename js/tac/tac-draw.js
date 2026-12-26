@@ -4,6 +4,7 @@
 function tacDrawSurroundings(g, G, B, T) {
   // 四周：道路（含名稱與大型車限制）、鄰棟、水域
   tacFarCached(g, G, B, T);
+  if (B.ship) tacShipSea(g, G, B, T);
   // 先畫鄰棟等地塊，道路疊在上面往外接續
   for (const s of ['w', 'e', 'n', 's'].sort((a, b) => (B.sd[a].road ? 1 : 0) - (B.sd[b].road ? 1 : 0))) {
     const b = G.far[s],
@@ -13,7 +14,7 @@ function tacDrawSurroundings(g, G, B, T) {
       g.fillRect(b[0], b[1], b[2], b[3]);
       tacRoadDeco(g, b, d, s);
       TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
-    } else {
+    } else if (!B.ship) {
       tacBandBg(g, b, d, s, T);
       if (B.exp[s] !== undefined) {
         const ex = B.exp[s];

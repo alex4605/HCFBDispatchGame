@@ -190,6 +190,7 @@ function tacReinfHTML(inc, B, nf) {
               : '已到場'),
         inc.epa === EPA_ST.here ? 'var(--grn)' : '#b9a0ee',
       );
+  h += cgaExtHTML(inc, 'data-text="cga"', tacRS, tag);
   const dead = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
   if (Kx.cls === '救護' && !dead)
     h +=
@@ -209,6 +210,7 @@ function tacReinfHTML(inc, B, nf) {
 // 外部支援按鈕（與戰略畫面 data-ext 相同效果）
 function tacExtCall(inc, B, k) {
   if (k === 'pol') callPol(inc);
+  else if (k === 'cga') cgaCall(inc);
   else if (k === 'pow') powCall(inc, '現場請求斷電，');
   else if (k === 'pio') callPioneer(inc);
 }
