@@ -10,7 +10,7 @@ function tacSquadJetOut(X, Q) {
       c2 = G.ctr(q.lc);
     if (tp2) {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
-      if (fk) tacFoamJet(g, fk, tp2[0], tp2[1], c2[0], c2[1], 5 * tacFoamJetK(q), 16, T, tacUidN(q.u));
+      if (fk) tacFoamJet(g, fk, tp2[0], tp2[1], c2[0], c2[1], 5 * tacFoamJetK(q), 16, T, tacUidN(q.u), tacFoamGen(q));
       else tacWaterJet(g, tp2[0], tp2[1], c2[0], c2[1], 5, 22, T, tacUidN(q.u));
     }
   }
@@ -41,7 +41,7 @@ function tacSquadJetOut(X, Q) {
       g.restore();
     } else {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
-      if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4 * tacFoamJetK(q), 9, T, tacUidN(q.u));
+      if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4 * tacFoamJetK(q), 9, T, tacUidN(q.u), tacFoamGen(q));
       else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u));
     }
   }
@@ -68,6 +68,7 @@ function tacSquadJetIn(X, Q) {
         0,
         T,
         tacUidN(q.u),
+        tacFoamGen(q),
       );
       return;
     }

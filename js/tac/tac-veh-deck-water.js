@@ -1,5 +1,6 @@
 // 給水與泡沫車的車頂設備區：11 幫浦車、16 小型幫浦車、57 泡沫車、61 水庫車；共用零件見 tac-veh-deck.js 的 tacVehKit
-// 四種車要一眼分得出來：11 是長梯＋硬管＋水帶床，16 是短車＋水帶捲盤，57 是黃色原液槽＋大砲塔，61 是整條圓筒水槽
+// 四種車要一眼分得出來：11 是長梯＋硬管＋水帶床，16 是短車＋水帶捲盤，57 是大型遙控砲塔＋黃蓋原液加注口，61 是長平台＋兩個人孔蓋
+// 台灣的消防車水箱與原液槽都包在車體裡，車頂是平的花紋鋁板，不畫外露的槽體
 'use strict';
 
 /** 車頂設備標示：深色底牌＋彩色字 @param {any} g @param {string} s @param {number} x @param {number} y @param {number} W @param {string} col */
@@ -65,25 +66,7 @@ function tacDeckReel(g, x, y, w, h) {
   g.fillRect(x - w * 0.5, y - h / 2, w, h * 0.12);
   g.fillRect(x - w * 0.5, y + h * 0.38, w, h * 0.12);
 }
-/** 橫躺圓筒槽：上下暗、中間亮，兩端圓弧 @param {any} g @param {number} x @param {number} y @param {number} w @param {number} h @param {string[]} c 暗、本色、亮 */
-function tacDeckTank(g, x, y, w, h, c) {
-  g.fillStyle = 'rgba(0,0,0,.32)';
-  scRR(g, x + h * 0.03, y + h * 0.07, w, h, h * 0.3);
-  g.fill();
-  const gr = g.createLinearGradient(0, y, 0, y + h);
-  gr.addColorStop(0, c[0]);
-  gr.addColorStop(0.24, c[1]);
-  gr.addColorStop(0.42, c[2]);
-  gr.addColorStop(0.66, c[1]);
-  gr.addColorStop(1, c[0]);
-  g.fillStyle = gr;
-  scRR(g, x, y, w, h, h * 0.3);
-  g.fill();
-  g.strokeStyle = 'rgba(15,23,42,.6)';
-  g.lineWidth = 0.8;
-  g.stroke();
-}
-/** 槽頂人孔蓋 @param {any} g @param {number} x @param {number} y @param {number} r */
+/** 與車頂齊平的人孔蓋 @param {any} g @param {number} x @param {number} y @param {number} r */
 function tacDeckHatch(g, x, y, r) {
   g.fillStyle = '#4b5563';
   g.beginPath();
@@ -114,16 +97,43 @@ function tacDeck16(k, g, u, T, L, W) {
   ladder(x0 + bl * 0.05, x0 + bl * 0.84, hw * 0.58, W * 0.24);
   tacDeckFoamTag(g, k, u, x0 + bl * 0.57, -hw * 0.36, W);
 }
-/** 57：泡沫車，後半是黃色原液槽，前半是大口徑泡沫砲塔 */
+/** 車頂兩側的矮扶手 @param {any} g @param {any} k @param {number} W */
+function tacDeckRails(g, k, W) {
+  const { bl, hw, x0 } = k,
+    xa = x0 + bl * 0.03,
+    xb = x0 + bl * 0.97;
+  g.strokeStyle = '#7b8592';
+  g.lineWidth = Math.max(0.8, W * 0.035);
+  g.beginPath();
+  for (const y of [-hw * 0.74, hw * 0.74]) {
+    g.moveTo(xa, y);
+    g.lineTo(xb, y);
+    for (let i = 0; i <= 5; i++) {
+      const x = xa + ((xb - xa) * i) / 5;
+      g.moveTo(x, y - W * 0.03);
+      g.lineTo(x, y + W * 0.03);
+    }
+  }
+  g.stroke();
+}
+/** 57：泡沫車，平車頂中央是大型遙控砲塔，後方有水帶床與兩個黃蓋原液加注口 */
 function tacDeck57(k, g, u, T, L, W) {
-  const { R, bl, lv, x0 } = k,
-    tx = x0 + bl * 0.05,
-    tw = bl * 0.45,
-    th = W * 0.62;
-  tacDeckTank(g, tx, -th / 2, tw, th, lv === 0 ? ['#7d6a35', '#b19a55', '#cdbb80'] : ['#a97708', '#eab308', '#fde68a']);
-  for (const hx of [0.11, 0.89]) tacDeckHatch(g, tx + tw * hx, 0, W * 0.07);
-  tacDeckFoamTag(g, k, u, tx + tw * 0.5, 0, W);
-  // 砲塔：轉盤、雙管臂、發泡砲管（管口較寬、一圈進氣孔）
+  const { R, bl, hw, lv, x0, suction, box } = k;
+  tacDeckRails(g, k, W);
+  suction(x0 + bl * 0.06, x0 + bl * 0.5, -hw * 0.52);
+  tacDeckHoseBed(g, x0 + bl * 0.06, -hw * 0.32, bl * 0.4, W * 0.28, lv);
+  box(x0 + bl * 0.06, hw * 0.36, bl * 0.22, W * 0.14);
+  for (const p of [0.34, 0.42]) {
+    g.fillStyle = lv === 0 ? '#b19a55' : '#facc15';
+    g.beginPath();
+    g.arc(x0 + bl * p, hw * 0.5, W * 0.07, 0, TAU);
+    g.fill();
+    g.strokeStyle = '#1f2937';
+    g.lineWidth = 0.8;
+    g.stroke();
+  }
+  tacDeckFoamTag(g, k, u, x0 + bl * 0.26, -hw * 0.04, W);
+  // 砲塔：轉盤、雙管臂、發泡砲管（管口較寬）
   const mx = x0 + bl * 0.61,
     mb = x0 + bl * 0.84;
   g.fillStyle = '#1f2937';
@@ -159,28 +169,22 @@ function tacDeckPump(k, g, u, T, L, W) {
   silver();
   (c === '57' ? tacDeck57 : c === '16' ? tacDeck16 : tacDeck11)(k, g, u, T, L, W);
 }
-/** 61：水庫車，整條圓筒水槽＋走道，前端是幫浦艙，一側掛硬管 */
+/** 61：水庫車，長而平的車頂，兩側硬管、中央走道與人孔蓋，前端是幫浦艙 */
 function tacDeckTanker(k, g, u, T, L, W) {
   const { R, bl, cfg, hw, lv, x0, reflect, rollups, silver, suction, box } = k;
   rollups(3);
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.09);
   silver();
-  const tx = x0 + bl * 0.03,
-    tw = bl * 0.75,
-    ty = -hw * 0.5,
-    th = W * 0.62;
-  suction(x0 + bl * 0.06, x0 + bl * 0.76, -hw * 0.67);
-  tacDeckTank(g, tx, ty, tw, th, lv === 0 ? ['#4f6470', '#7f97a3', '#b3c4cc'] : ['#1e5a8a', '#4f9bd1', '#cfe8f8']);
-  // 槽身箍環與中央走道
-  const cy = ty + th / 2;
-  for (const p of [0.16, 0.38, 0.62, 0.84])
-    R(tx + tw * p - W * 0.02, ty + th * 0.02, W * 0.04, th * 0.96, 'rgba(15,40,66,.42)');
-  R(tx + tw * 0.07, cy - W * 0.075, tw * 0.86, W * 0.15, 'rgba(226,232,240,.5)');
-  for (const p of [0.27, 0.73]) tacDeckHatch(g, tx + tw * p, cy, W * 0.115);
-  tacDeckTag(g, CODE['61'].cap / 1000 + 't', tx + tw * 0.5, cy, W, '#bae6fd');
+  tacDeckRails(g, k, W);
+  suction(x0 + bl * 0.06, x0 + bl * 0.76, -hw * 0.52);
+  suction(x0 + bl * 0.06, x0 + bl * 0.76, hw * 0.52);
+  // 中央走道與水箱人孔蓋（水箱在車體裡，只看得到蓋子）
+  R(x0 + bl * 0.05, -W * 0.14, bl * 0.73, W * 0.28, 'rgba(71,85,105,.22)');
+  for (const p of [0.17, 0.65]) tacDeckHatch(g, x0 + bl * p, 0, W * 0.13);
+  tacDeckTag(g, CODE['61'].cap / 1000 + 't', x0 + bl * 0.41, 0, W, '#bae6fd');
   // 車尾大口徑洩水口
-  R(x0 - W * 0.02, cy - W * 0.12, W * 0.07, W * 0.24, '#334155');
+  R(x0 - W * 0.02, -W * 0.12, W * 0.07, W * 0.24, '#334155');
   // 幫浦艙（Lv.2 起這裡是散熱格柵）；電動抽水幫浦多一塊藍色面板
   const el = cfg && cfg.subpump61 === 'elec';
   if (lv < 2) box(x0 + bl * 0.81, -hw * 0.42, bl * 0.15, W * 0.46);

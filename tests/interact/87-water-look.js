@@ -4,12 +4,13 @@ const { check, createAppSandbox } = require('./harness');
 
 const a = createAppSandbox({ seed: 5 }).run(`(() => {
   const o = {};
-  // 只有高倍率 CAFS 留下乾泡沫；一般 CAFS 後來補打不會馬上把團塊抹平
+  // 怎麼發泡：一般 CAFS、高倍率 CAFS、一般瞄子（沒有 CAFS 的泡沫車與機場車）
   const u57 = S.units.find((u) => u.code === '57'), p11 = S.units.find((u) => u.code === '11');
   vehInitUnit(p11, false, true); vehInitUnit(u57, false, false);
-  o.wet = !tacFoamDry({ u: p11.id }) && !tacFoamDry({ u: u57.id });
+  o.cafs = tacFoamGen({ u: p11.id }) === 0 && tacFoamGen({ u: u57.id }) === 0;
   u57.cfg.body.foam57 = 'cafs_hi';
-  o.dry = tacFoamDry({ u: u57.id });
+  o.dry = tacFoamGen({ u: u57.id }) === 1;
+  o.nozzle = tacFoamGen({ code: '11', cafs: 0 }) === 2 && tacFoamGen({ code: '機', cafs: 1 }) === 2;
   // 每一種車頂（各底盤、各泡沫系統）與每一種射流都畫得出來，而且不動到遊戲狀態
   const g = $('tcv').getContext('2d'), st = JSON.stringify(S);
   for (const code of ['11', '16', '57', '61'])
@@ -23,11 +24,12 @@ const a = createAppSandbox({ seed: 5 }).run(`(() => {
     tacWaterJet(g, 0, 0, 120, 40, 4, 12, 1.5, 3, fog);
     tacWaterJet(g, 5, 5, 5, 5, 4, 0, 1.5, 3, fog);
   }
-  for (const k of [0, 1]) {
-    tacFoamCell(g, [0, 0, 90, 70], { fmA: 0.8, fmDry: k, h: 0 }, 3, 60);
-    tacFoamCell(g, [0, 0, 90, 70], { fmB: 0.8, fmF3: k, h: 0 }, 3, 60);
+  for (const k of [undefined, 0, 1, 2]) {
+    tacFoamCell(g, [0, 0, 90, 70], { fmA: 0.8, fmAg: k, h: 0 }, 3, 60);
+    for (const fmF3 of [0, 1]) tacFoamCell(g, [0, 0, 90, 70], { fmB: 0.8, fmF3, fmBg: k, h: 0 }, 3, 60);
+    for (const c of ['A', 'B']) tacFoamJet(g, c, 0, 0, 120, 40, 4, 9, 1.5, 3, k);
   }
   o.pure = JSON.stringify(S) === st;
   return o;
 })()`);
-check('247. 清水射流、CAFS 乾濕泡沫與四種消防車車頂', Object.values(a).every(Boolean), a);
+check('247. 清水射流、一般與 CAFS 泡沫、四種消防車車頂', Object.values(a).every(Boolean), a);
