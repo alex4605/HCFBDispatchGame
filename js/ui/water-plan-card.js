@@ -262,9 +262,9 @@ function wspCardHTML(inc, use, cap, tac) {
       wspSrcName(s) +
       ' ' +
       s.m +
-      ' m・可帶 ' +
-      cap +
-      ' 線</span>' +
+      ' m' +
+      (cap ? '・可帶 ' + cap + ' 線' : '') +
+      '</span>' +
       '<span class="wflow" title="進水 / 用水"><i style="width:' +
       Math.round(ratio * 100) +
       '%;background:' +
