@@ -42,11 +42,18 @@ function tacAiAbsorb(A) {
 }
 
 /**
- * 已經知道有污染區（辨識完成，或已有人穿消防衣走進去過）時，這一組照現在的穿著能不能去：路線與目的地都不經過消防衣擋不住的地方
+ * 已經知道有污染區（化工廠、辨識完成，或已有人穿消防衣走進去過）時，這一組照現在的穿著能不能去：路線與目的地都不經過消防衣擋不住的地方
  * @param {any} inc @param {any} B @param {any} q @param {any} x 目的地
  */
 function tacGearOK(inc, B, q, x) {
-  if (!B.chem || B.chem.fuel || !(B.chemK || inc.lgRn) || q.ty === 'robot' || (q.ppe || 'F') !== 'F') return true;
+  if (
+    !B.chem ||
+    B.chem.fuel ||
+    !(B.chemK || inc.lgRn || B.k === 'chemfire') ||
+    q.ty === 'robot' ||
+    (q.ppe || 'F') !== 'F'
+  )
+    return true;
   return (x.hz || 0) < 2 && !tacRoute(B, q, x.f, x.c).some((r) => (tacCel(B, r[0], r[1]).hz || 0) >= 2);
 }
 

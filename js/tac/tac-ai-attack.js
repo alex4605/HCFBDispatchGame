@@ -150,25 +150,25 @@ function tacAiAttack(A, q) {
     // 油料火留給帶 B 類原液的車；那輛車在忙別的或原液用完，才由其他水線先擋著
     const myB = tacHasB(q),
       oilB = !myB && B.sq.some((y) => tacHasB(y) && !y.tmv && (y.task === 'idle' || y.task === 'attack'));
+    const onIt = (x) =>
+      B.sq.filter(
+        (y) =>
+          y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !tacHasB(y) && wagLiquid(B, x)),
+      ).length;
     const allB = burning
       .filter((x) => q.ty !== 'robot' || x.f < B.F)
       .filter((x) => !(oilB && wagLiquid(B, x)))
       .sort(
         (a, b) =>
           (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) ||
+          onIt(a) - onIt(b) ||
           nearV(a) - nearV(b) ||
           (myB ? (wagLiquid(B, b) ? 1 : 0) - (wagLiquid(B, a) ? 1 : 0) : 0),
       )
       .filter(
         (x) =>
-          !B.sq.some(
-            (y) =>
-              y !== q &&
-              y.task === 'attack' &&
-              y.tf === x.f &&
-              y.tc === x.c &&
-              !(myB && !tacHasB(y) && wagLiquid(B, x)),
-          ),
+          // 燒得正旺的空間要有第二條線掩護、換瓶時才不會斷；其餘一組就夠
+          onIt(x) < (x.h > 0.6 && q.ty !== 'robot' ? 2 : 1),
       );
     const ts =
       q.ty === 'robot'
