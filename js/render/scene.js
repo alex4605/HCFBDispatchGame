@@ -156,6 +156,12 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     const [hx, hy] = hwOff(inc.x, inc.y),
       cx = X(inc.x + hx) + c / 2,
       cy = Y(inc.y + hy) + c / 2;
+    // 迫降客機還沒停妥：現場只有在跑道外側待命的車
+    if (ldgWait(inc)) {
+      scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
+      scBeaconGlow(g, crew, nf, c, X, Y);
+      return effNow;
+    }
     // 災點建物與景物
     scSite(inc, g, d, nf, c, X, Y, cx, cy);
     // 警戒圈 / 擔架動線 / 後送方向

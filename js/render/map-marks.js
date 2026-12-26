@@ -51,6 +51,7 @@ function mapSitesDraw(c, m, far, x0, x1, y0, y1, hospDrawnU) {
   }
   // 遠景：分隊、醫院與地標依實際格數畫成色塊圖示；中、近景改畫俯視圖（map-sites.js、site-kit.js）
   drawTHSR(c, x0, x1, y0, y1);
+  thsrTrainsDraw(c, x0, x1, y0, y1);
   if (c >= 12) lmkLabels(c, x0, x1, y0, y1);
   if (far)
     for (const lm of LMK) {
@@ -212,7 +213,7 @@ function mapIncMark(inc, c, m) {
   if (c >= 12) {
     ctx.fillStyle = '#100f0e';
     ctx.font = '500 ' + m * 0.42 + 'px ' + FONT;
-    ctx.fillText(inc.rev ? d.ch : '？', cx, cy);
+    ctx.fillText(inc.rev || ldgWait(inc) ? d.ch : '？', cx, cy);
   }
   const rad = Math.max(6, m * 0.55);
   ctx.strokeStyle = 'rgba(255,255,255,.12)';

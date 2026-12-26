@@ -8,7 +8,7 @@ function mapIncTag(inc, d, c, m) {
   const cx = (inc.x + 0.5) * c,
     cy = (inc.y + 0.5) * c - c * 1.15;
   const lb =
-    (inc.rev ? d.n : '未到場 · 災情未明') +
+    (inc.rev ? d.n : ldgWait(inc) ? '等待迫降 · ' + ldgTxt(inc) : '未到場 · 災情未明') +
     (inc.rev && inc.pm.lvl > 1 ? '　第' + inc.pm.lvl + '報' : '') +
     (inc.rev && inc.pm.trap > 0 ? '　困' + inc.pm.trap : '');
   const k = mapTagK(c);

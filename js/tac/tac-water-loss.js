@@ -2,9 +2,9 @@
 // 只影響畫面與說明文字，不影響火勢；畫法在 js/tac/tac-draw-water-loss.js。不使用亂數
 'use strict';
 
-/** 累積量換成程度：一間房打 15 秒約三成、40 秒約六成、80 秒以上接近全滿 */
-const TAC_WL_T = 40,
-  TAC_FL_T = 26;
+/** 累積量換成程度：照試玩量到的射水量定：小房間一條線很快打完約三成、延燒的房間約六成、久燒的車輛與廢棄物接近全滿 */
+const TAC_WL_T = 14,
+  TAC_FL_T = 9;
 /** 水損程度 0～1 @param {any} x */
 const tacWaterLv = (x) => (x.wq > 0 ? 1 - Math.exp(-x.wq / TAC_WL_T) : 0);
 /** 泡沫擴散程度 0～1；沒有累積紀錄的（舊存檔、化災覆蓋）用泡沫量代替 @param {number | undefined} v @param {number} a */

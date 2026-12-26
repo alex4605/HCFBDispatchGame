@@ -128,10 +128,8 @@ function tacFocusPickK(B, f, c, want) {
       ) ||
       null;
   // 有人待命卻不能去：把原因講出來（救護組多半本來就不能進去，最後才用他們說明）
-  const idles = B.sq.filter((/** @type {any} */ y) => !y.down && y.task === 'idle' && tacReady(y)),
-    idle = q
-      ? null
-      : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles.find((/** @type {any} */ y) => !stay(y));
+  const idle0 = q ? null : tacIdleWho(B),
+    idle = idle0 && idle0.ty === 'ems' && stay(idle0) ? null : idle0;
   if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
     return {
       k,
