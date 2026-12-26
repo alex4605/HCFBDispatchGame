@@ -141,7 +141,7 @@ function civChiefAdvise(modeOverride) {
   };
   const addProj = (k, score, reason) => {
     const def = CIV_PROJ.find((x) => x.k === k);
-    if (!def || (def.once && c.baseBuilt) || civCdLeft('all', k) > 0) return;
+    if (!def || (def.once && civBaseWhy()) || civCdLeft('all', k) > 0) return;
     cand.push({ kind: 'proj', k, name: '全市・' + def.n, cost: def.cost, score, reason });
   };
 
@@ -217,7 +217,7 @@ function civChiefAdvise(modeOverride) {
       if (m.rel >= 62 && m.youth >= 44 && m.prof >= 56) addAct(sec, 'donor_visit', 46, '維繫地方捐贈管道');
     }
   }
-  if (!c.baseBuilt && (effMode === 'gen' || effMode === 'bal') && S.money >= 1600 + (c.chief.reserve || 0))
+  if (!civBaseWhy() && (effMode === 'gen' || effMode === 'bal') && S.money >= CIV_BASE_COST + (c.chief.reserve || 0))
     addProj('base_build', effMode === 'gen' ? 95 : 88, '經費充裕，建置民力戰術基地永久減半自然老化');
   if ((effMode === 'train' || effMode === 'bal') && S.money >= 680 + (c.chief.reserve || 0) + 400)
     addProj('joint_ex', 70, '預算充裕，辦理跨區大型聯防演訓拉升全市戰力');

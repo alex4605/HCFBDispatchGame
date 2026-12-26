@@ -6,6 +6,10 @@
 const CERT_CAP_BASE = 24; // 消防學校每日開班名額（全課程合計）
 const CERT_CAP_INST = 12; // 火搶教官班全面持證時的額外名額
 const CERT_CAP_RINST = 6; // 救助師資班全面持證時的額外名額
+const CERT_SEATS = 60; // 消防學校教室能同時受訓的人數（證照班；特考招募與 EMT-P 養成不算）
+const CERT_SEATS_CLS = 16; // 每多一間教室多幾席
+const CERT_AWAY = 0.15; // 同一分隊同時受訓的上限（佔現員）
+const CERT_AWAY_CLS = 0.03; // 每多一間教室，分隊能多放幾成人去上課（就近、可分梯）
 const CERT_FX_CAP = 0.45; // 單案證照作業加成上限
 
 /** 效果條目 → 案類代號集合（資料裡以空白分隔）；主訴差分代碼（m）仍以正規式比對 */
@@ -240,14 +244,18 @@ function certRefreshFee(id) {
   return Math.round(n * (c.cost || 0) * 0.6);
 }
 
-/** 今日開班名額（含火搶教官班、救助師資班與禮堂複合教室加成） */
+/** 今日開班名額（含火搶教官班、救助師資班與加開的教室） */
 function certCap() {
   return (
     CERT_CAP_BASE +
     Math.round(CERT_CAP_INST * certCityFrac('inst') + CERT_CAP_RINST * certCityFrac('rinst')) +
-    4 * stnFacN('hall')
+    4 * stnClassN()
   );
 }
+/** 證照班能同時受訓的席位（消防學校＋加開的教室） */
+const certSeats = () => CERT_SEATS + CERT_SEATS_CLS * stnClassN();
+/** 證照班目前上課中的人數 */
+const certInClass = () => certEnsure().pipe.filter((p) => !p.rec).length;
 
 /** 每日：結訓、複訓或逾期、依目標送訓、發加給 */
 function certDaily() {
@@ -297,8 +305,9 @@ function certDaily() {
       C.due[c.id] = S.day + 7;
     }
   }
-  // 送訓：各課程輪流各派一名（每日起點輪替），直到課程名額或全校名額用完；每名挑「目標差距」最大的分隊
-  let cap = certCap();
+  // 送訓：各課程輪流各派一名（每日起點輪替），直到課程名額、全校名額或教室席位用完（特考招募不佔）；每名挑「目標差距」最大的分隊
+  let cap = Math.min(certCap(), Math.max(0, certSeats() - certInClass()));
+  const awayR = CERT_AWAY + CERT_AWAY_CLS * stnClassN();
   const away = new Array(S.nst).fill(0);
   for (const p of C.pipe) if (!p.rec) away[p.si]++;
   const act = CERTS.filter((c) => (C.tgt[c.id] || 0) > 0 && c.seats && c.id !== 'emtp' && certOpened(c.id));
@@ -310,21 +319,21 @@ function certDaily() {
   });
   const done = new Array(act.length).fill(false);
   let left = act.length;
-  for (let r = 0; cap > 0 && left > 0; r++) {
+  for (let r = 0; left > 0; r++) {
     const j = (r + S.day) % act.length;
     if (done[j]) continue;
     const c = act[j],
       tr = CERT_TGT[C.tgt[c.id]].r;
     let bi = -1,
       bg = 0.5;
-    if (used[j] < (c.seats || 0) && S.money >= (c.cost || 0))
+    if ((c.rec || cap > 0) && used[j] < (c.seats || 0) && S.money >= (c.cost || 0))
       for (let si = 0; si < S.nst; si++) {
         const have = certCnt(c.id, si) + inPipe[j][si];
         if (have + 1 > certPool(c, si)) continue;
         // 受訓意願：願意受訓的人送完就停
         if (have + 1 > certWillCap(c, si)) continue;
-        // 同一分隊同時受訓不超過現員一成五，避免抽空勤務
-        if (!c.rec && away[si] >= Math.max(1, Math.floor(certStaff(si) * 0.15))) continue;
+        // 同一分隊同時受訓不超過現員一成五（教室越多可稍微放寬），避免抽空勤務
+        if (!c.rec && away[si] >= Math.max(1, Math.floor(certStaff(si) * awayR))) continue;
         const g = tr * certBase(c, si) - have;
         if (g > bg) {
           bg = g;
