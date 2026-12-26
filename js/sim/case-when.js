@@ -35,6 +35,10 @@ const KIND_HOUR = {
   // 路跑多半清晨開跑
   roadrace: [0, 5.5, 11],
   gyminj: [0, 6.5, 23],
+  busfall: [0, 6, 23],
+  daycare: [0, 8, 18.5],
+  mealvol: [0, 10.5, 18],
+  mahjong: [0.1, 13, 26],
   hotspring: [0, 9, 24],
   firewalk: [0, 9, 23],
   jelly: [0, 8, 18],
