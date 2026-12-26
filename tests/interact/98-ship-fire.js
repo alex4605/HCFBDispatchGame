@@ -136,7 +136,13 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   const sq0 = B.sq.map((z) => [z.f, z.tf]), vc0 = B.cells.map((c) => [c.vic, c.rep]), ms0 = sh.miss, wt0 = sh.wt;
   for (const z of B.sq) if (z.f >= 0 || z.tf >= 0) { z.f = -1; z.tf = -1; }
   for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0 : 0.6; }
-  sh.miss = 0;
+  // 點名：還在船上走動的不算有下落；自己走下船的算（不會因為沒列在救出人數就一直等）
+  const cv0 = B.civs;
+  sh.miss = 3;
+  B.civs = [{ state: 'evac', f: B.bf, c: 0 }];
+  o.self = !tacShipCount(B);
+  B.civs = [{ state: 'rescued', f: B.bf, c: 0 }];
+  o.self = o.self && tacShipCount(B);
   sh.wt = 0.1; sh.cg.m = 'cool'; sh.cg.win = sh.cg.winT = sh.cg.winN = 0; sh.cg.winE = null;
   B.played = 1; B.dec = null; B.decd = {};
   for (let i = 0; i < 140 && !B.dec; i++) tacShipWin(inc, B, 0.1);
@@ -149,7 +155,7 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   for (const c of B.cells) c.h = 0;
   tacShipWin(inc, B, 0.1);
   o.win = wAsk && wGo && wNo && sh.cg.m === 'cool' && !sh.cg.win;
-  B.sq.forEach((z, i) => ([z.f, z.tf] = sq0[i])); B.cells.forEach((c, i) => ([c.vic, c.rep] = vc0[i])); sh.miss = ms0; sh.wt = wt0;
+  B.sq.forEach((z, i) => ([z.f, z.tf] = sq0[i])); B.cells.forEach((c, i) => ([c.vic, c.rep] = vc0[i])); sh.miss = ms0; B.civs = cv0; sh.wt = wt0;
   B.played = pl; paused = false; [sh.cg.m, sh.cg.by] = m0;
   B.cells.forEach((c, i) => (c.h = cs[i]));
   // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
