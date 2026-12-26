@@ -59,6 +59,7 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   release(a, 0);
 
   // 水庫車循環：不寫還沒接上，標題寫實際送來的水
+  S.hyd = S.hyd.filter((h) => inCity(h[0], h[1])); // 鄉間沒有消防栓的地方才會用到水庫車
   const b = make((v, s) => s.kind === 'fill'), B = open(b);
   o['等水庫車'] = wmAtkState(b).lv === 5 && !/還沒接上/.test(wmAtkHTML(b));
   const k = S.units.find((v) => v.st === 'idle' && v.code === '61');

@@ -47,6 +47,7 @@ const r = createAppSandbox({ seed: 40 }).run(`(() => {
   release(a, 0);
 
   // 水庫車離開：標題不寫送水中 0
+  S.hyd = S.hyd.filter((h) => inCity(h[0], h[1])); // 鄉間沒有消防栓的地方才會用到水庫車
   const b = make((v, s) => s.kind === 'fill', 3, '11'), t = S.units.find((v) => v.st === 'idle' && v.code === '61');
   Object.assign(t, { st: 'work', inc: b.id, crew: 2, x: b.ax, y: b.ay });
   reindex();
