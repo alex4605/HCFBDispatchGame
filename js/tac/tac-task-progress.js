@@ -236,7 +236,7 @@ const TAC_PROG_IN = {
     return { p: tacP01(cl ? cl.s2 : 0), l: '次級搜索', col: '#34d399' };
   },
   overhaul: (q, B, cl) => ({
-    p: tacP01((q.wk || 0) / 8),
+    p: tacP01((q.wk || 0) / (cl ? tacOvhT(cl) : 8)),
     l: '殘火處理',
     col: '#fb923c',
     warn: cl && tacOvhWet(B, cl) && !(q.line && q.pf > 0) ? '無水慢' : '',

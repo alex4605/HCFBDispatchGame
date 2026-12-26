@@ -89,6 +89,9 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
   if (cl.h < 0.03) tacAttackNext(inc, B, q, wrK);
 }
 
+/** 殘火處理要幾秒：一般 8（現場約 1.5 分鐘）；鋰電池要大量水持續降溫約 10 分鐘 @param {any} cl */
+const tacOvhT = (cl) => (cl.li ? 60 : 8);
+
 /** 殘火處理：翻開夾層、家具與天花板，徹底澆熄餘燼（含屋頂分區） */
 function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
   if (!cl.emb) {
@@ -110,7 +113,7 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
   }
   if (hasW) cl.wet = 1;
   q.wk += dt * (q.ty === 'pump' ? 1 : 0.6) * (q.n / 3) * cmd * (ow && !hasW ? 0.35 : 1);
-  if (q.wk >= 8) {
+  if (q.wk >= tacOvhT(cl)) {
     q.wk = 0;
     q.ovW = 0;
     cl.emb = 0;

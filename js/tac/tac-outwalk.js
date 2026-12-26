@@ -20,14 +20,25 @@ function tacOutWant(B, q) {
 function tacOutExit(B, q) {
   if (!B.out || q.f < 0 || q.f >= B.F || q.tf >= 0 || q.low || q.down || q.ty === 'boat') return undefined;
   if (tacHx(B, tacCel(B, q.f, q.c)) > tacHotLim(q)) return undefined;
+  // 預定出口的路已經被擋過一次：這趟改走最近的路，不要兩條路之間來回折返
+  if (q.xe === 0) return undefined;
   if (!q.xe || !B.ents.includes(q.xe)) q.xe = tacBestEnt(B, q.tside || q.side, q.f, q.c, false, q);
   const e = q.xe;
   if (!e || e.isLad || e.lock) return undefined;
   const ef = tacEF(B, e);
   if (q.f === ef && q.c === e.c) return [-1, 0];
-  const n = tacPath(B, q.f, q.c, ef, e.c)[0];
-  if (n && n[0] >= 0 && tacHx(B, tacCel(B, n[0], n[1])) <= tacHotLim(q)) return n;
-  q.xe = null;
+  const pth = tacPath(B, q.f, q.c, ef, e.c),
+    n = pth[0],
+    ppe = B.chem ? tacPPEx(q, 'move') : 9;
+  // 回車的路上有超過防護等級的污染區就不走這條
+  if (
+    n &&
+    n[0] >= 0 &&
+    tacHx(B, tacCel(B, n[0], n[1])) <= tacHotLim(q) &&
+    !pth.some((p) => p[0] >= 0 && (tacCel(B, p[0], p[1]).hz || 0) > ppe)
+  )
+    return n;
+  q.xe = 0;
   return undefined;
 }
 

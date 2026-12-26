@@ -83,7 +83,6 @@ let DON_GEAR_MEMO = { k: '', L: [] };
 function donGearUnits(don) {
   const k = [don.id, don.eq.n, S.units.length, Math.floor(S.t / 5), S.day, S.seed].join();
   if (DON_GEAR_MEMO.k !== k) {
-    // 忙的分隊排前面：同分隊同車種只先列一輛，再列其他
     const L = garageOwnedUnits().filter((u) => !u.brig && donGearCfg(u, don.eq));
     DON_GEAR_MEMO = { k, L };
   }

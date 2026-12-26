@@ -5,7 +5,7 @@
 function tacSquadJetOut(X, Q) {
   const { g, G, vf, T } = X;
   const { q, p } = Q;
-  if (q.task === 'sky' && q.line && q.pf > 0 && q.lf === vf) {
+  if (q.task === 'sky' && wagOpen(q) > 0 && q.lf === vf) {
     const tp2 = TAC.tp && TAC.tp[q.u],
       c2 = G.ctr(q.lc);
     if (tp2) {
@@ -21,7 +21,7 @@ function tacSquadJetOut(X, Q) {
         }
     }
   }
-  if (q.task === 'trans' && q.line && q.pf > 0 && q.lf === vf && q.side === q.ws) {
+  if (q.task === 'trans' && wagOpen(q) > 0 && q.lf === vf && q.side === q.ws) {
     const c2 = G.ctr(q.lc);
     if (q.tHold) {
       const w = tacWinPt(G, q.lc, q.ws);
@@ -64,7 +64,7 @@ function tacSquadJetOut(X, Q) {
 function tacSquadJetIn(X, Q) {
   const { g, t, T, fr } = X;
   const { q, p, a, tgt } = Q;
-  if (q.task === 'attack' && q.line && q.pf > 0 && !q.burst && tgt && !q.down) {
+  if (q.task === 'attack' && wagOpen(q) > 0 && tgt) {
     const fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
       rch = t * 0.4 * Math.max(0.25, q.pf),
       ca = Math.cos(a),

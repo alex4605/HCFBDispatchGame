@@ -7,11 +7,11 @@
  * @type {Record<string, { n: string, base: number }>}
  */
 const LG_K = {
-  fa: { n: 'A 類泡沫原液', base: 1 },
-  fb: { n: 'B 類泡沫原液', base: 2 },
-  med: { n: '醫療耗材', base: 7 },
-  fire: { n: '火場耗材', base: 4 },
-  chem: { n: '化災耗材', base: 1 },
+  fa: { n: 'A 類泡沫原液', base: 0.4 },
+  fb: { n: 'B 類泡沫原液', base: 1.3 },
+  med: { n: '醫療耗材', base: 6 },
+  fire: { n: '火場耗材', base: 3.6 },
+  chem: { n: '化災耗材', base: 0.7 },
 };
 /** 畫面上的四類後勤：名稱、包含哪些庫存、用完會怎樣 @type {Array<[string, string[], string]>} */
 const LG_GRP = [
@@ -21,9 +21,9 @@ const LG_GRP = [
   ['化災耗材', ['chem'], '化災回來除污變慢，晚一點才能再出勤'],
 ];
 /** 議會每天撥給各規模分隊的後勤款（萬元） */
-const LG_ALLOT = { S: 0.5, M: 0.8, L: 1.1 };
+const LG_ALLOT = { S: 0.4, M: 0.65, L: 0.9 };
 /** 開局 16 個分隊的議會撥款；base 以此為準，分隊變多時等比例增加 */
-const LG_ALLOT0 = 14.9;
+const LG_ALLOT0 = 12.2;
 /** 專款與每種庫存最多存幾天份 */
 const LG_CAP_D = 40;
 /** 低於幾天份要提醒 */

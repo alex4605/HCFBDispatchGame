@@ -346,7 +346,8 @@ function tacFireDamage(X, x) {
   if (x.bd && x.fu < 0.45) x.char = Math.max(x.char || 0, Math.min(1, (1 - x.fu / 0.45) * 0.9));
   // 窗戶受熱：高溫先龜裂；猛烈燃燒時玻璃爆裂成開口（自然排煙、也讓火吃到新鮮空氣並造成外牆竄火）
   if (x.h > 0.55 && !x.wcr && nd.win && x.f >= B.bf) x.wcr = 1;
-  if (x.h > 0.9 && !x.v && x.wcr && nd.win && x.f >= B.bf && rng() < dt * 0.014) {
+  // 一般單層玻璃在 400～600 °C 持續幾分鐘就會掉落：約 550 °C 要 20 分鐘，全面燃燒 6 分鐘左右（現場時間）
+  if (x.h > 0.62 && !x.v && x.wcr && nd.win && x.f >= B.bf && rng() < dt * (0.008 + 0.05 * (x.h - 0.62))) {
     x.v = 1;
     tacSfx(B, 'glassB');
     radio(inc, '安全官', tacNm(B, x.f, x.c) + '窗戶受熱爆裂，濃煙火舌竄出窗外！');

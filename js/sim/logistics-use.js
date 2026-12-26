@@ -4,7 +4,7 @@
 
 /** 每位病人的耗材毛額（萬元）：一件代表現實中同時段的許多件 */
 const LG_MED = { std: 1.3, crit: 3, ohca: 5, no: 0.5, gore: 0.5 };
-/** 消防衣帽鞋老化攤提：每人每天（萬元），一套約 6 萬，加上空氣呼吸器面罩、頭燈、無線電等個人配件，用 5～7 年 */
+/** 消防衣帽鞋與個人配件的老化攤提：每人每天（萬元）；一套約 6 萬、用 5～7 年，和醫療耗材一樣照遊戲的案件規模加權 */
 const LG_AGE = 0.0065;
 /** 一條水帶（20 m）的價格 */
 const LG_HOSE = 0.6;
@@ -54,6 +54,8 @@ function lgAging() {
 }
 /** 出水中的水線每步累計使用時間 @param {any} inc @param {number} eff @param {number} dt */
 function lgHoseStep(inc, eff, dt) {
+  // 戰術現場沒有瞄子開著（例如化災待命水線）就不算磨耗
+  if (inc.tac && !inc.duty) return;
   inc.lnM = (inc.lnM || 0) + (eff * dt) / 6;
 }
 /** 這一案報廢幾條水帶：打得久、火勢猛、爆管、坍塌都會增加 @param {any} inc */

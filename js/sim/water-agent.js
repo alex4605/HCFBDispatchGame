@@ -4,7 +4,7 @@
 /** 正在燒的是鋰電池、旁邊沒有油料：靠大量水降溫，不打泡沫 @param {any} B @param {any} [cl] 指定的空間；沒指定就看整場 */
 function wagLi(B, cl) {
   if (cl) return !!cl.li && !(cl.fuel || cl.pool);
-  const c = ((B && B.cells) || []).filter((/** @type {any} */ x) => x.h > 0.02);
+  const c = ((B && B.cells) || []).filter((/** @type {any} */ x) => x.h > 0.02 || (x.li && x.emb));
   return c.some((/** @type {any} */ x) => x.li) && !c.some((/** @type {any} */ x) => x.fuel || x.pool);
 }
 /** 燒的是油料或易燃液體，泡沫的原液與倍率才有加成 @param {any} B @param {any} cl */
@@ -36,16 +36,19 @@ function wagSave(inc) {
  * @type {Record<string, number>}
  */
 const WAG_OPEN = { hold: 0.2, overhaul: 0.5, confine: 0.7, guard: 0.6, dcool: 0.4 };
-/** 這一組現在的瞄子開度 @param {any} q */
-function wagOpen(q) {
-  if (!q.line || !(q.pf > 0) || q.burst > 0 || q.down) return 0;
+/** 這一組現在的瞄子開度 @param {any} q @param {any} [B] 有給就看正在處理的是不是鋰電池 */
+function wagOpen(q, B) {
+  // 還在整裝、拉線的不算出水
+  if (!q.line || !(q.pf > 0) || q.burst > 0 || q.down || !tacReady(q)) return 0;
   if (q.task === 'trans' && q.tHold) return 0.05;
   // 還在往火點推進：只有偶爾對上方熱煙短射
   if (q.task === 'attack' && (q.f !== q.tf || q.c !== q.tc)) return 0.25;
+  // 鋰電池的殘火處理要一直灌水降溫
+  if (B && q.task === 'overhaul' && q.f >= 0 && tacCel(B, q.f, q.c).li) return 1;
   return (WAG_OPEN[q.task] || 1) * (TAC_WET_HEAVY[q.task] ? 2 : 1);
 }
 /** 接在出水口上的水線裡，實際開著的比例 @param {any} B @param {number} n 佔用的線數（含放在地上的） */
 const wagDuty = (B, n) =>
-  n > 0 ? Math.min(1, B.sq.reduce((/** @type {number} */ a, /** @type {any} */ q) => a + wagOpen(q), 0) / n) : 0;
+  n > 0 ? Math.min(1, B.sq.reduce((/** @type {number} */ a, /** @type {any} */ q) => a + wagOpen(q, B), 0) / n) : 0;
 /** n 條水線一起出水實際用掉多少水（遊戲流量單位），含分水器、CAFS 省水與瞄子開度 @param {any} inc @param {number} n */
 const wagUse = (inc, n) => wyeLoad(inc, n) * LPS * wagSave(inc) * (inc.tac && inc.duty !== undefined ? inc.duty : 1);
