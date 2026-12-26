@@ -174,7 +174,8 @@ function tacCbAI(inc, B, free, take) {
         B.st.decon.side = up;
       }
     }
-    if (!B.st.mdecon && B.pts.filter((p) => p.cont > 0).length >= 3) tacStnOpen(inc, B, 'mdecon', 1);
+    if (!B.st.mdecon && (B.pts.filter((p) => p.cont > 0).length >= 3 || tacDcnWait(B) >= 2))
+      tacStnOpen(inc, B, 'mdecon', 1);
   }
   const lk = B.leak;
   if (!B.chemK || !lk) return;
