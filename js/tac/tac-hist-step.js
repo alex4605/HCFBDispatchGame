@@ -340,14 +340,16 @@ function tacHistSendFromStage(inc, uid, secIdx, silent) {
 function tacHistBalanceStage(inc, silent) {
   const staged = tacHistStageUnits(inc);
   if (!staged.length) {
-    if (!silent) msg = '待命集結區目前沒有車輛';
-    return 0;
+    const lent = tacSecLendPump(inc);
+    if (!silent) msg = lent ? '已從別的分區調 ' + lent + ' 輛幫浦車到還沒有水線的分區' : '待命集結區目前沒有車輛';
+    return lent;
   }
   let n = 0;
   for (const u of staged) {
     const idx = tacHistPickBestSec(inc, u);
     if (tacHistSendFromStage(inc, u.id, idx, true)) n++;
   }
+  tacSecLendPump(inc);
   if (!silent && n) {
     msg = '已平衡分派 ' + n + ' 輛待命車輛至各分區';
     radio(inc, '總指揮', '待命集結區 ' + n + ' 個單位已依專長平衡分派至各分區投入作戰。');

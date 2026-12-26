@@ -66,6 +66,29 @@ function tacSecSplit(inc, silent) {
   return n;
 }
 
+/** 某一區還有火或還有人、卻沒有任何幫浦車（含正在過去的）時，從幫浦車最多的一區分一半過去；回傳調了幾輛 @param {Incident} inc */
+function tacSecLendPump(inc) {
+  const open = tacSecKnownBs(inc).filter((B) => !B.done);
+  if (open.length < 2) return 0;
+  const isP = (/** @type {any} */ u) => /^(11|12|16|17|57|機)$/.test(u.code),
+    has = (/** @type {any} */ B) => tacSecRaw(inc).filter((u) => u.st === 'work' && isP(u) && u.tsec === B.sec.i);
+  let n = 0;
+  for (const to of open) {
+    if (has(to).length) continue;
+    const from = open.reduce((a, b) => (has(b).length > has(a).length ? b : a)),
+      L = has(from).filter((u) => !tacHistCanRecall(inc, u)),
+      k = Math.min(L.length, Math.floor(has(from).length / 2));
+    if (!k) continue;
+    for (const u of L.slice(-k)) {
+      u.tsec = to.sec.i;
+      u.tsecT = S.t + TAC_SECMV;
+    }
+    n += k;
+    radio(inc, '指揮官', '【' + to.sec.sh + '】還沒有水線，從【' + from.sec.sh + '】調 ' + k + ' 輛幫浦車過去。');
+  }
+  return n;
+}
+
 /** 宣告門檻：規模要真的撐得起總指揮體系（待救＋救出＋罹難 5 人以上，或不只一處現場） */
 const HIST_MIN_VIC = 5;
 /** 現在這件案子的規模（已知各分區的待救與罹難人數） @param {Incident} inc */
