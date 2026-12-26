@@ -134,7 +134,11 @@ function tacHints(inc, B) {
       '結構受損 ' +
         Math.round(B.dmg * 100) +
         '%：' +
-        (B.dmg >= 0.8 ? '立即撤出起火樓層以上小組，改外部防禦。' : '注意撤退路線，避免深入起火樓層。'),
+        (tacNoFire(B)
+          ? '注意撤退路線，不要在受損的結構下停留。'
+          : B.dmg >= 0.8
+            ? '立即撤出起火樓層以上小組，改外部防禦。'
+            : '注意撤退路線，避免深入起火樓層。'),
     );
   if ((needAir || hasRub) && inside.length && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo'))
     add(1, (B.out ? '已有小組進入危險區' : '已有小組入室') + '，但還沒編成 RIT（救援受困隊員的備援小組）。');

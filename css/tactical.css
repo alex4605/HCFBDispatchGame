@@ -519,9 +519,9 @@ button.hand:hover{background:#234f40}
 @keyframes tacMsg{0%{opacity:0}3%,85%{opacity:1}100%{opacity:0}}
 /* 側欄最上面的兩個大按鈕與「現場車輛」面板 */
 .tqbtn{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:8px;position:sticky;top:-10px;z-index:3;background:var(--pnl);padding:6px 0}
-.tqbtn button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;min-height:44px;border-color:#4a7aa8;text-align:left}
+.tqbtn button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 7px;min-height:44px;border-color:#4a7aa8;text-align:left}
 .tqbtn button.on{background:#22384e;border-color:#7db3e6}
-.tqbtn b{font-size:13px}.tqbtn span{font-size:11.5px;color:var(--fg2);white-space:nowrap}.tqbtn i{font-style:normal;font-weight:400;font-size:11.5px;color:var(--fg2)}
+.tqbtn b{font-size:13px}.tqbtn span{font-size:11.5px;color:var(--fg2);white-space:nowrap}.tqbtn b{white-space:nowrap}.tqbtn em{font-style:normal}.tqbtn button:nth-child(2):nth-last-child(2) em{display:none}.tqbtn i{font-style:normal;font-weight:400;font-size:11.5px;color:var(--fg2)}
 #tacFleet{position:absolute;top:6px;bottom:6px;right:308px;width:min(430px,calc(100% - 320px));z-index:20;background:var(--pnl);border:1px solid #4a7aa8;border-radius:var(--r-lg);padding:0 12px 12px;overflow:auto;box-shadow:0 12px 36px rgba(0,0,0,.6);scrollbar-width:thin}
 #tacFleet[hidden]{display:none}
 #tacFleet .tfhd{position:sticky;top:0;z-index:2;background:var(--pnl);padding:9px 0 7px;border-bottom:1px solid var(--line)}

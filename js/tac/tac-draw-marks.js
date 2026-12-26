@@ -201,7 +201,9 @@ function tacMarkDoors(g, B, G, L, vf, T) {
         g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'bottom';
-        g.fillText(x.call ? '窗邊呼救・' + tacWhyTag(x) : '民眾指稱有人', r[0] + r[2] / 2, r[1] + r[3] - 6);
+        // 手機上格子窄，寫不下就用短的，免得和隔壁疊在一起
+        const [long, short] = x.call ? ['窗邊呼救・' + tacWhyTag(x), '呼救'] : ['民眾指稱有人', '有人？'];
+        g.fillText(g.measureText(long).width > r[2] ? short : long, r[0] + r[2] / 2, r[1] + r[3] - (x.gm ? 20 : 6));
       }
       if (B.gasK && !B.gasX && !B.gasOut && vf === B.gasF && x.c === B.gas) {
         const cx2 = r[0] + r[2] - 20,

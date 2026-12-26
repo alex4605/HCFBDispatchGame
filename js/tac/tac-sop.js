@@ -257,7 +257,9 @@ function tacAlerts(inc, B) {
     out.push({
       lv: 'warn',
       tx:
-        '現場尚未斷電（' + (inc.pow === 1 ? '電力公司前往斷電中' : '請於側欄通知斷電') + '）：帶電區禁止射水或進入軌道',
+        '現場尚未斷電（' +
+        (inc.pow === 1 ? '電力公司前往斷電中' : '請於側欄通知斷電') +
+        '）：斷電前不要射水，也不要靠近帶電的東西',
     });
   if (
     (B.traf && inc.pol < POL_ST.here && !B.traf.ok) ||
@@ -286,7 +288,12 @@ function tacAlerts(inc, B) {
     ) &&
     !B.sq.some((q) => q.ty === 'boat')
   )
-    out.push({ lv: 'crit', tx: '深水／水下尚有待救者，現場尚無救生艇：按「🚒 現場車輛」呼叫「救生艇」' });
+    out.push({
+      lv: 'crit',
+      tx: tacHasCar(inc, ['艇'])
+        ? '深水／水下尚有待救者：救生艇還在路上'
+        : '深水／水下尚有待救者，現場尚無救生艇：按「🚒 現場車輛」呼叫「救生艇」',
+    });
   if (B.rtf && !B.rtf.cleared) {
     const act = B.rtf.threats.filter((t) => t.state !== 'down').length;
     out.push({
@@ -459,7 +466,7 @@ function tacCloseItems(inc, B) {
     items.push({
       ok: pDone,
       tx: pDone ? '處置結案' : B.psych.assessed ? '待送醫／結案' : '待評估處置',
-      ...tacHowPsych(B),
+      ...tacHowPsych(inc, B),
     });
   } else {
     if (B.rtf) {
@@ -505,7 +512,12 @@ function tacCloseItems(inc, B) {
         tx: cn || cp ? '待除污 ' + [cn && cn + ' 組', cp && cp + ' 名傷患'].filter(Boolean).join('、') : '沒有人待除污',
         how: B.st.decon
           ? '到除污站沖洗乾淨才能送醫、再出勤'
-          : '沾到化學品的人要先除污才能送醫：按「⚡ 下指令」開設除污站，沒有化災車就先叫車',
+          : '沾到化學品的人要先除污才能送醫：' +
+            (B.sq.some((q) => (q.ty === 'hazmat' || q.epa) && !q.down)
+              ? '按「⚡ 下指令」開設除污站'
+              : tacHasCar(inc, ['51', '機'])
+                ? '等化災車到了開設除污站'
+                : '按「現場車輛」叫化災車來開除污站'),
       });
     }
     const left = tacLeftN(B);
@@ -521,11 +533,7 @@ function tacCloseItems(inc, B) {
       items.push({
         ok: !evac && !left,
         quiet: !evac && !!left && !B.tx, // 還沒救出人：前一項已經說了，畫面上不重複
-        how: evac
-          ? tacAmbFree(inc, B) >= B.pts.length
-            ? '救護車正在接送傷患'
-            : '救護車不夠：按「現場車輛」再叫 ' + (B.pts.length - tacAmbFree(inc, B)) + ' 人份的救護車'
-          : '',
+        how: evac ? (tacAmbFree(inc, B) >= B.pts.length ? '救護車正在接送傷患' : tacHowAmb(inc, B)) : '',
         tx: evac ? '待後送 ' + evac + ' 名' : left ? (B.tx ? '已後送 ' + B.tx + ' 名' : '尚無人後送') : '後送完成',
       });
     if (!tacScReadyDone(B) && items.every((x) => x.ok))
@@ -549,7 +557,7 @@ function tacCloseHTML(inc, B) {
   const items = tacCloseItems(inc, B);
   if (!items.length) return B.done ? '<div class="tclose ok"><span class="tclb">✓ 本區已完成</span></div>' : '';
   const allOk = items.every((x) => x.ok);
-  const nx = tacNextOf(B, items);
+  const nx = tacNextOf(inc, B, items);
   const doneTxt = B.done ? '✓ 本區已完成' : allOk ? '✓ 條件達成，即將結案…' : '結案條件';
   return (
     '<div class="tclose' +

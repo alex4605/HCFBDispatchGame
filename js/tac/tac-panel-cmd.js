@@ -176,10 +176,13 @@ function tacCmdHTML(inc, B) {
     const p = TAC_QUICK.indexOf(k);
     return (why[k] ? 100 : 0) + (p < 0 ? 50 + shown.indexOf(o) : p);
   };
-  const quick = shown
+  const top = shown
     .slice()
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, 6);
+  // 選了小組就只列他做得到的，做不到的收在「其他」（那裡會說原因）
+  const can = top.filter((o) => !why[o[0]] || TAC.ord === o[0]);
+  const quick = can.length > 1 ? can : top;
   const more = shown.length - quick.length;
   if (quick.length)
     h +=
@@ -255,7 +258,7 @@ function tacCmdRel(B, k) {
     case 'stab':
       return has((x) => x.pin > 0 && !x.rub && !x.stab);
     case 'extr':
-      return has((x) => x.pin > 0);
+      return has((x) => x.pin > 0) || (B.treeC !== undefined && !B.treeClr);
     case 'cvl':
       return !!(B.traf && B.traf.rd) && (tacRdFuelOn(B) || has((x) => !!x.vhz || x.pin > 0));
     case 'emsby':

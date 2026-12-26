@@ -58,7 +58,7 @@ function tacQuickHTML(inc, B) {
         inc.id +
         '" title="打開水源部署圖：接消防栓、拉水帶、停中繼車，看每條水線的水壓"><b>💧 水源 <i>' +
         tacWaterN(inc, B) +
-        ' 線</i></b><span style="color:' +
+        '<em> 線</em></i></b><span style="color:' +
         w[1] +
         '">' +
         w[0] +

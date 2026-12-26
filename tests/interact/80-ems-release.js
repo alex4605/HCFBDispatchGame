@@ -38,7 +38,7 @@ const g = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
   B.pts = [];
   // 沒有第二份水線分頁，水線數在水源按鈕上
   const side = tacSideHTML(inc);
-  o.tab = !side.includes('data-ttab="wt"') && /水源 <i>\\d+\\/\\d+ 線/.test(side);
+  o.tab = !side.includes('data-ttab="wt"') && /水源 <i>\\d+\\/\\d+<em> 線/.test(side);
   return o;
 })()`);
 check(

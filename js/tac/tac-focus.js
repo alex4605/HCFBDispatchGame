@@ -39,14 +39,46 @@ function tacFocusList(B) {
   return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
 }
 
+/** 岸上搆不到、只有救生艇能到的位置 @param {any} B @param {number} f @param {number} c */
+function tacBoatOnly(B, f, c) {
+  const x = tacCel(B, f, c),
+    n = B.L.N[c];
+  return !!B.water && (!!x.sub || (!!n.water && tacWAdjShore(B, c) === null && !n.bar && !n.tetra));
+}
+
 /** 可以派去這一格的指令與小組：先用選取的小組，沒有就找待命中的 @param {any} B @param {number} f @param {number} c */
 function tacFocusPick(B, f, c) {
+  // 水域：依位置用拋繩、救生艇或上島，選第一個有人能做的
+  if (B.water) {
+    const ks = tacCel(B, f, c).sub ? ['bsrch'] : ['throw', 'bsrch', 'search'];
+    const all = ks.map((k) => tacFocusPickK(B, f, c, k));
+    const p = all.find((/** @type {any} */ y) => y.q);
+    if (p) return p;
+    // 離岸太遠或在水面下，又還沒有救生艇：岸上的小組幫不上忙
+    return tacBoatOnly(B, f, c) ? { ...all[0], tag: '等救生艇', why: '岸上搆不到，要靠救生艇「水面搜救」' } : all[0];
+  }
+  return tacFocusPickK(B, f, c, '');
+}
+
+/** 指定指令（空字串＝依現場狀況決定）時派誰 @param {any} B @param {number} f @param {number} c @param {string} want @returns {any} */
+function tacFocusPickK(B, f, c, want) {
   const z = B.rtf && !B.rtf.cleared ? tacRtfZone(B, f, c) : '',
     x = tacCel(B, f, c),
     // 被夾住的先穩固（瓦礫先支撐）再破壞；其他人直接搜索救出
     k =
-      z === 'warm' ? 'rtf' : !(x.pin > 0) ? 'search' : x.rub ? (x.shore ? 'extr' : 'shore') : x.stab ? 'extr' : 'stab',
-    ok = (/** @type {any} */ q) => !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
+      want ||
+      (z === 'warm'
+        ? 'rtf'
+        : !(x.pin > 0)
+          ? 'search'
+          : x.rub
+            ? x.shore
+              ? 'extr'
+              : 'shore'
+            : x.stab
+              ? 'extr'
+              : 'stab'),
+    ok = (/** @type {any} */ q) => !q.tri && !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
   // 要戴面罩進去的現場，救護組留著照顧救出來的人
   const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
   if (z === 'hot') return { k, q: null, why: '還在熱區，等警方壓制後才能進去', tag: '熱區，等警方' };
@@ -63,11 +95,21 @@ function tacFocusPick(B, f, c) {
   return {
     k,
     q,
-    nm: { rtf: '編成 RTF', search: '搜索救出', shore: '架設支撐', stab: '穩固車輛', extr: '破壞救援' }[k],
+    nm: {
+      rtf: '編成 RTF',
+      search: '搜索救出',
+      shore: '架設支撐',
+      stab: '穩固車輛',
+      extr: '破壞救援',
+      throw: '拋繩救援',
+      bsrch: '水面搜救',
+    }[k],
     why: q
       ? ''
       : sel.length
-        ? sel[0].cs + '：' + (tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
+        ? sel[0].cs +
+          '：' +
+          ((sel[0].tri && '正在當檢傷官') || tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
         : '沒有待命中的小組：先選一組，或叫支援',
   };
 }

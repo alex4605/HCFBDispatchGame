@@ -41,11 +41,13 @@ function tacHowFire(inc, B) {
   if (!x) {
     if (B.ext && B.ext.h > 0)
       return { how: '火在' + tacNm(B, B.ext.f, B.ext.c) + '窗外：派雲梯射水或入室從窗口射水', f: B.ext.f, c: B.ext.c };
+    if (tacBusyOn(B, ['master', 'sky'])) return { how: '火在屋頂：雲梯正在射水，等它壓下來' };
     return { how: '火在屋頂：派雲梯組「雲梯射水」，或派水線上屋頂' };
   }
   const oil = B.chem && B.chem.fuel ? '（油火要用泡沫，直接射水會擴大）' : '';
   const q = B.sq.find(
-    (/** @type {any} */ s) => !s.down && s.line && ['attack', 'trans', 'sky', 'master', 'hsearch'].includes(s.task),
+    (/** @type {any} */ s) =>
+      !s.down && (s.task === 'attack' || (s.line && ['trans', 'sky', 'master', 'hsearch'].includes(s.task))),
   );
   if (q) {
     const t = q.task === 'attack' && q.tf >= 0 && q.tc >= 0 ? { f: q.tf, c: q.tc } : at,
@@ -53,7 +55,7 @@ function tacHowFire(inc, B) {
     return {
       how:
         q.cs +
-        (on || q.task !== 'attack' ? '正在滅' : '正拉水線去滅') +
+        (!q.line ? '正要去滅' : on || q.task !== 'attack' ? '正在滅' : '正拉水線去滅') +
         (t.f === undefined ? '' : tacNm(B, t.f, t.c)) +
         '的火；火變大就再派一組「' +
         tacTN(B, 'attack') +
@@ -125,22 +127,115 @@ const tacHowVap = (B) =>
       ? '用「水霧排煙」把氣體壓下來，人待在上風處'
       : '派一組「正壓排煙」或「經窗排煙」通風，等濃度降下來';
 
+/**
+ * 人潮太擠：已經有小組在疏導就說在哪一區、到幾成，沒有才請玩家派
+ * @param {any} B @param {any} jam 擠到進不去的格子 @param {string} pre @returns {TacHow}
+ */
+function tacHowCrowd(B, jam, pre) {
+  const q = tacBusyOn(B, ['clear']),
+    x = q ? B.cells.find((/** @type {any} */ y) => y.f === q.f && y.c === q.c) || jam : jam,
+    nm = tacNm(B, x.f, x.c);
+  return {
+    how: pre + (q ? q.cs + '正在疏導' + nm + '，人多可以再派一組「人潮疏導」' : '派一組到' + nm + '「人潮疏導」'),
+    f: x.f,
+    c: x.c,
+  };
+}
+
+/**
+ * 有人等救、還沒有人過去：派得出人就說按鈕在哪，派不出來就說在等什麼
+ * @param {Incident} inc @param {any} B @param {any} o 待救者 @returns {TacHow}
+ */
+function tacHowGo(inc, B, o) {
+  const nm = tacNm(B, o.f, o.c),
+    at = { f: o.f, c: o.c },
+    who = o.p === 0 ? '有人在' + nm + '窗邊呼救：' : '';
+  if (tacFocusPick(B, o.f, o.c).q)
+    return {
+      how: who ? who + '先派人過去，按鈕在下面「待救的人」' : '派人去' + nm + '，可以直接按下面「待救的人」的按鈕',
+      ...at,
+    };
+  if (tacBoatOnly(B, o.f, o.c)) {
+    const boat = B.sq.find((/** @type {any} */ q) => q.ty === 'boat' && !q.down);
+    return {
+      how:
+        nm +
+        '離岸太遠，要靠救生艇：' +
+        (boat
+          ? boat.task === 'bsrch'
+            ? '救生艇救完這一位就過去'
+            : '救生艇正準備下水'
+          : tacHasCar(inc, ['艇'])
+            ? '救生艇在路上'
+            : '按「現場車輛」叫救生艇'),
+      ...at,
+    };
+  }
+  const nw = who || nm + '還沒有人去：';
+  return {
+    how: B.sq.some((/** @type {any} */ q) => !q.down && tacReady(q))
+      ? nw + '沒有空的小組可以去，選一組改派，或按「現場車輛」叫支援'
+      : nw + '第一批小組還在準備裝備',
+    ...at,
+  };
+}
+
+/** 懸在外牆或陽台外的人 @param {any} B @param {any} x @returns {TacHow} */
+function tacHowLedge(B, x) {
+  const at = { f: x.f, c: x.c },
+    nm = tacNm(B, x.f, x.c),
+    q = tacBusyOn(B, ['ladder', 'rope']);
+  if (q) return { how: q.cs + '正在用「' + tacTN(B, q.task) + '」接' + nm + '外牆的人', ...at };
+  return {
+    how:
+      nm +
+      '外牆有人懸著：派雲梯組「雲梯救援」，或派救助組上去「' +
+      tacTN(B, 'rope') +
+      '」' +
+      (B.cush || x.f - B.bf > 7 ? '' : '，同時在下面鋪救生氣墊'),
+    ...at,
+  };
+}
+
+/** 等後送的傷患比救護車多：在路上的夠不夠、還要再叫幾台 @param {Incident} inc @param {any} B */
+function tacHowAmb(inc, B) {
+  const lack = B.pts.length - tacAmbFree(inc, B),
+    way = S.units.filter((u) => u.inc === inc.id && isAmb(u) && u.st === 'go').length;
+  if (way >= lack) return '救護車在路上（' + way + ' 台），先在檢傷站把傷患照顧好';
+  return '救護車不夠：按「現場車輛」再叫 ' + (lack - way) + ' 台' + (way ? '（另有 ' + way + ' 台在路上）' : '');
+}
+
 /** 還有人待救 @param {Incident} inc @param {any} B @param {number} left @returns {TacHow} */
 function tacHowSave(inc, B, left) {
   const pol = B.rtf
     ? B.rtf.pol.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + (p.carry > 0 ? p.carry : 0), 0)
     : 0;
+  const led = B.cells.find((/** @type {any} */ x) => x.ledge && x.vic > 0);
+  if (led) return tacHowLedge(B, led);
   const pin = B.cells.filter((/** @type {any} */ x) => x.pin > 0 && x.vic > 0);
   const pwAll = B.water || B.wire !== undefined ? tacHowPower(inc, B) : '';
   if (pwAll) return { how: pwAll };
   const jam = B.cells.find((/** @type {any} */ x) => x.vic > 0 && (x.crowd || 0) > 0.5);
-  if (jam) return { how: '人太擠進不去：先派一組到' + tacNm(B, jam.f, jam.c) + '「人潮疏導」', f: jam.f, c: jam.c };
+  if (jam) return tacHowCrowd(B, jam, '人太擠進不去：');
+  const sub = B.cells.find((/** @type {any} */ x) => x.sub);
+  if (sub)
+    return {
+      how: tacBusyOn(B, ['bsrch'])
+        ? '人沉在水裡：救生艇正在搜，救護組在岸邊準備急救'
+        : B.sq.some((/** @type {any} */ q) => q.ty === 'boat')
+          ? '人沉在水裡：救生艇從最後看到的位置開始「水面搜救」'
+          : tacHasCar(inc, ['艇'])
+            ? '人沉在水裡，要靠救生艇：救生艇在路上，先請目擊民眾指出位置'
+            : '人沉在水裡，要靠救生艇：按「現場車輛」叫救生艇',
+      f: sub.f,
+      c: sub.c,
+    };
   const L = tacFocusList(B);
   if (L.length) {
-    const o = L.find((l) => !tacFocusBy(B, l.f, l.c));
-    return o
-      ? { how: '派人去' + tacNm(B, o.f, o.c) + '，可以直接按下面「待救的人」的按鈕', f: o.f, c: o.c }
-      : { how: '看得到的人都有小組過去了，等他們帶出來', f: L[0].f, c: L[0].c };
+    const un = L.filter((l) => !tacFocusBy(B, l.f, l.c)),
+      o = un.find((l) => tacFocusPick(B, l.f, l.c).q) || un[0];
+    if (!o) return { how: '看得到的人都有小組過去了，等他們帶出來', f: L[0].f, c: L[0].c };
+    return tacHowGo(inc, B, o);
   }
   if (pin.length) {
     const pw = tacHowPower(inc, B);
@@ -150,25 +245,33 @@ function tacHowSave(inc, B, left) {
       at = { f: x.f, c: x.c };
     if (x.exP > 0)
       return { how: '正在破壞' + nm + '把人救出來（' + Math.round(x.exP * 100) + '%），救護組先在旁邊處置', ...at };
+    const w = B.sq.find(
+      (/** @type {any} */ q) => !q.down && q.tf === x.f && q.tc === x.c && ['stab', 'shore', 'extr'].includes(q.task),
+    );
+    if (w)
+      return {
+        how:
+          w.cs +
+          (w.task === 'extr'
+            ? '準備破壞' + nm + '救人'
+            : '正在做' + nm + '的「' + tacTN(B, w.task) + '」，穩住就能破壞') +
+          '，救護組先在旁邊處置',
+        ...at,
+      };
+    const go = (tacBusyOn(B, ['stab', 'shore', 'extr']) ? '還有一處：再' : '') + '派救助組到';
     if (x.rub ? !x.shore : !x.stab)
-      return { how: '派救助組到' + nm + '「' + (x.rub ? '支撐' : '車輛穩固') + '」，再「破壞救援」', ...at };
-    return { how: '派救助組到' + nm + '「破壞救援」', ...at };
+      return { how: go + nm + '「' + (x.rub ? '支撐' : '車輛穩固') + '」，再「破壞救援」', ...at };
+    return { how: go + nm + '「破壞救援」', ...at };
   }
   if (pol && pol >= left) return { how: '警方正在把傷患帶出來，救護組在外面準備接手' };
   if (B.sq.reduce((/** @type {number} */ n, /** @type {any} */ q) => n + tacSqCarry(q), 0) + pol >= left)
     return { how: '小組正在把人帶出來' };
-  const sub = B.cells.find((/** @type {any} */ x) => x.sub);
-  if (sub)
-    return {
-      how: B.sq.some((/** @type {any} */ q) => q.ty === 'boat')
-        ? '人沉在水裡：救生艇從最後看到的位置開始「水面搜救」'
-        : '人沉在水裡，要靠救生艇：按「現場車輛」叫救生艇',
-      f: sub.f,
-      c: sub.c,
-    };
+  if (B.water && tacBusyOn(B, ['throw', 'bsrch', 'trv'])) return { how: '小組正在救水裡的人，救護組在岸邊準備接手' };
   if (B.water) return { how: '岸邊的小組可以「拋繩救援」，離岸太遠就靠救生艇「水面搜救」' };
   const un = B.cells.some((/** @type {any} */ x) => x.ty === 'room' && x.sl < 1);
   if (!un) return { how: '初步搜過了還少人：派小組「次級搜索」，找浴室、儲藏室、床底這些會躲人的地方' };
+  const sr = B.sq.filter((/** @type {any} */ q) => !q.down && /^(search|search2|locate)$/.test(q.task)).length;
+  if (sr) return { how: sr + ' 組正在逐' + (B.out ? '區' : '間') + '搜索，還沒找到人；去問現場民眾可以縮小範圍' };
   return { how: '還不知道人在哪：派小組逐' + (B.out ? '區' : '間') + '「初期搜索」，或去問現場民眾' };
 }
 
@@ -176,12 +279,21 @@ function tacHowSave(inc, B, left) {
 function tacHowThreat(B) {
   const o = tacFocusList(B).find((l) => tacRtfZone(B, l.f, l.c) === 'warm' && !tacFocusBy(B, l.f, l.c));
   return o
-    ? { how: '警方壓制中；' + tacNm(B, o.f, o.c) + '在黃色暖區，派一組「編成 RTF」跟著警方進去救人', f: o.f, c: o.c }
+    ? {
+        how:
+          '警方壓制中；' +
+          tacNm(B, o.f, o.c) +
+          '在黃色暖區，' +
+          (tacBusyOn(B, ['rtf']) ? '再派' : '派') +
+          '一組「編成 RTF」跟著警方進去救人',
+        f: o.f,
+        c: o.c,
+      }
     : { how: '警方壓制中；紅色熱區不能進，等警方清出黃色暖區再進去救人' };
 }
 
-/** 情緒與精神急症 @param {any} B @returns {TacHow} */
-function tacHowPsych(B) {
+/** 情緒與精神急症 @param {Incident} inc @param {any} B @returns {TacHow} */
+function tacHowPsych(inc, B) {
   const P = B.psych,
     at = P.pat ? { f: P.pat.f, c: P.pat.c } : {};
   const go = (/** @type {string} */ how) => ({ how, ...at });
@@ -191,24 +303,41 @@ function tacHowPsych(B) {
   if (P.phase === 'injured') return go('他受傷流血了：派救護組「身體評估」止血，再送上救護車');
   const g = tacBusyOn(B, ['guide', 'restrain']);
   if (P.assessed && g) return go(g.cs + '正在帶他上救護車');
+  const d = tacBusyOn(B, ['deesc']),
+    fo = tacBusyOn(B, ['force']);
+  if (P.doorLocked && fo) return go(fo.cs + '正在破壞進入，門開了再接近他');
+  if (P.doorLocked && d && !P.triedTalkUnresp)
+    return go(d.cs + '正在隔著門跟他說話；他一直不開門，就派救助或幫浦組「破壞進入」');
   if (P.doorLocked)
     return go(
       P.triedTalkUnresp
-        ? '門鎖著、裡面沒有回應：派救助或幫浦組「破壞進入」'
+        ? '門鎖著、裡面沒有回應：' +
+            (B.sq.some((/** @type {any} */ q) => !q.down && (q.ty === 'pump' || q.ty === 'resc'))
+              ? '派救助或幫浦組「破壞進入」'
+              : tacHasCar(inc, ['11', '12', '15', '16', '71'])
+                ? '等救助或幫浦車到場破門'
+                : '救護組開不了鎖，按「現場車輛」叫幫浦車或救助車來破門')
         : '門鎖著：派一組隔著門「言語降階」請他開門；來不及就派救助或幫浦組「破壞進入」',
     );
+  const as = tacBusyOn(B, ['assess']);
   if (!P.assessed)
     return go(
       P.emo > 58
-        ? '派一組「言語降階」，情緒從 ' + Math.round(P.emo) + ' 降到 58 以下才能評估'
-        : '情緒穩定了：派救護組「身體評估」',
+        ? d
+          ? d.cs + '正在安撫他，情緒 ' + Math.round(P.emo) + '，降到 58 以下就能評估'
+          : '派一組「言語降階」，情緒從 ' + Math.round(P.emo) + ' 降到 58 以下才能評估'
+        : as
+          ? as.cs + '正在做身體評估，做完就知道要不要送醫'
+          : '情緒穩定了：派救護組「身體評估」',
     );
   if (P.canDeclineNow && P.emo <= 50) return go('不用強制就醫：按下面的「' + P.prof.declineLbl + '」就能結案');
   if (P.cog >= 45 && !P.legalMet)
     return go(
       P.emo <= 45
         ? '他願意就醫：在下面按「引導」，再點屋外，陪他上救護車'
-        : '再「言語降階」一次，情緒降到 45 以下就能陪他上救護車',
+        : d
+          ? d.cs + '正在安撫他，情緒降到 45 以下就能陪他上救護車'
+          : '再「言語降階」一次，情緒降到 45 以下就能陪他上救護車',
     );
   return go('符合強制就醫：派救護組「強制約束」，再送上救護車');
 }
@@ -225,14 +354,23 @@ function tacSceneItems(inc, B) {
       ok: !!E.disarmed,
       tx: E.disarmed ? '爆裂物已排除' : '爆裂物未排除',
       ...(!B.zone
-        ? { how: '任何人都不要靠近包裹：先派一組「劃設管制區」', ...at }
+        ? {
+            how: tacBusyOn(B, ['zone'])
+              ? '小組正在劃設管制區，其他人不要靠近包裹'
+              : '任何人都不要靠近包裹：先派一組「劃設管制區」',
+            ...at,
+          }
         : jam
-          ? { how: '派一組到' + tacNm(B, jam.f, jam.c) + '「人潮疏導」，把圍觀的人請走', f: jam.f, c: jam.c }
+          ? tacHowCrowd(B, jam, '圍觀的人太近：')
           : !E.found
             ? {
-                how: B.sq.some((/** @type {any} */ q) => q.ty === 'robot' || q.ty === 'hazmat')
-                  ? '派機器人或化災組對包裹「化物辨識」，其他人不要靠近'
-                  : '要用機器人或化災組遠距檢查包裹：按「現場車輛」叫化災車',
+                how: tacBusyOn(B, ['ident'])
+                  ? '正在遠距檢查包裹，其他人不要靠近'
+                  : B.sq.some((/** @type {any} */ q) => q.ty === 'robot' || q.ty === 'hazmat')
+                    ? '派機器人或化災組對包裹「化物辨識」，其他人不要靠近'
+                    : tacHasCar(inc, ['51', '機'])
+                      ? '要用機器人或化災組遠距檢查包裹：化災車在路上，其他人不要靠近'
+                      : '要用機器人或化災組遠距檢查包裹：按「現場車輛」叫化災車',
                 ...at,
               }
             : !(E.pol >= POL_ST.here)
@@ -262,25 +400,27 @@ function tacSceneItems(inc, B) {
         x.sl >= 1
           ? '已確認住戶狀況：保持現場，等警方接手'
           : B.sq.some((/** @type {any} */ q) => !q.down && (q.ty === 'pump' || q.ty === 'resc'))
-            ? '派救助或幫浦組「破壞進入」' + nm + '，再搜索確認'
+            ? tacBusyOn(B, ['force', 'search', 'search2'])
+              ? '小組正在破門進' + nm + '確認'
+              : '派救助或幫浦組「破壞進入」' + nm + '，再搜索確認'
             : '救護組開不了鎖：按「現場車輛」叫幫浦車或救助車來破門',
     });
   }
   return out;
 }
 
-/** 現在該做的事：有人在窗邊等救又沒人過去就先救人，其餘照結案條件的順序 @param {any} B @param {any[]} items @returns {any} */
-function tacNextOf(B, items) {
+/** 現在該做的事：有人在窗邊等救又沒人過去就先救人，其餘照結案條件的順序 @param {Incident} inc @param {any} B @param {any[]} items @returns {any} */
+function tacNextOf(inc, B, items) {
   if (B.done) return null;
   const o = B.psych ? null : tacFocusList(B).find((l) => l.p === 0 && !tacFocusBy(B, l.f, l.c));
-  if (o) return { how: '有人在' + tacNm(B, o.f, o.c) + '窗邊呼救：先派人過去，按鈕在下面「待救的人」', f: o.f, c: o.c };
+  if (o) return tacHowGo(inc, B, o);
   return items.find((x) => !x.ok && x.how);
 }
 
 /** 手機的地圖上方：一行「下一步」，點了打開態勢面板看細節 @param {Incident} inc @param {any} B */
 function tacNextMob(inc, B) {
   if (!isMob() || TAC.mPane) return '';
-  const nx = tacNextOf(B, tacCloseItems(inc, B));
+  const nx = tacNextOf(inc, B, tacCloseItems(inc, B));
   return nx
     ? '<button class="twn" data-tmpane="side"><b>下一步</b><span>' + esc(nx.how) + '</span><i>詳情 ›</i></button>'
     : '';

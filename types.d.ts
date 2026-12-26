@@ -1471,6 +1471,9 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 倒塌路樹或招牌所在的格子、是否已清除 */
+  treeC?: number;
+  treeClr?: number;
   /** AI 代叫時已提醒過沒有待命車的車種 */
   noU?: Record<string, number>;
   /** 待命的救護組已在門口接手過傷患 */
