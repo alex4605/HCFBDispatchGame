@@ -112,12 +112,13 @@ function tacDrawAerial(g, inc, B, G, TP, q, vf, T) {
       tacMan(g, ex + ca * 4 + nxu * 5, ey + sa * 4 + nyu * 5, fr2, '#f3c43b', a, { scba: 1, act: 'radio', t: T });
     if (q.task === 'master' && q.line && q.pf > 0) {
       const c = G.ctr(q.lc),
-        fm = !!q.foam;
-      if (fm) tacFoamPad(g, c[0], c[1], G.t * 0.22, T, q.u);
-      for (let k = 0; k < 6; k++) {
-        const ph = (T * (fm ? 1.3 : 2) + k / 6) % 1;
-        tacJetDot(g, ex + (c[0] - ex) * ph, ey + (c[1] - ey) * ph, fm ? 4 + ph * 5 : 3 + ph * 7, fm, k, ph);
-      }
+        fk = tacFoamK(B, q, tacCel(B, q.lf, q.lc));
+      if (fk) tacFoamJet(g, fk, ex, ey, c[0], c[1], 5, 0, T, tacUidN(q.u));
+      else
+        for (let k = 0; k < 6; k++) {
+          const ph = (T * 2 + k / 6) % 1;
+          tacJetDot(g, ex + (c[0] - ex) * ph, ey + (c[1] - ey) * ph, 3 + ph * 7, ph);
+        }
     }
   }
   if (!here) return;

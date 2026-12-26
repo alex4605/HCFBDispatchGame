@@ -75,7 +75,7 @@ function tacAiRequests(A) {
       tacReinf(inc, B, 'pump');
     }
   }
-  // 油料火或油料外洩（油池可能被引燃）：清水只能打散油火，現場（含途中）沒有泡沫車、機場化學車或 CAFS 車時請求泡沫車
+  // 油料火或油料外洩（油池可能被引燃）：清水只能打散油火，現場（含途中）沒有帶 B 類原液的車時請求泡沫車（一般 CAFS 車只有 A 類，蓋不住油面）
   if (
     !inc.train &&
     M.stn &&
@@ -83,7 +83,7 @@ function tacAiRequests(A) {
     B.chem.fuel &&
     !B.foamReq &&
     (B.cells.some((x) => x.fuel && x.h > 0.1) || (B.leak && B.leak.on && B.sc)) &&
-    !incHasUnit(inc, (u) => u.code === '57' || u.code === '機' || u.cafs || (u.vstats && u.vstats.foamSys))
+    !incHasUnit(inc, (u) => foamCap(u) > 0)
   ) {
     B.foamReq = 1;
     tacReinf(inc, B, 'foam');

@@ -121,10 +121,26 @@ function tacAiAttack(A, q) {
       )
         ? 0
         : 1;
+    // 油料火留給帶 B 類原液的車；那輛車在忙別的或原液用完，才由其他水線先擋著
+    const hasB = (y) => y.ty === 'pump' && !y.down && foamLeft(foamUnit(y)) > 0,
+      myB = hasB(q),
+      oilB = !myB && B.sq.some((y) => hasB(y) && !y.tmv && (y.task === 'idle' || y.task === 'attack'));
     const allB = burning
       .filter((x) => q.ty !== 'robot' || x.f < B.F)
-      .sort((a, b) => (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) || nearV(a) - nearV(b))
-      .filter((x) => !B.sq.some((y) => y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c));
+      .filter((x) => !(oilB && wagLiquid(B, x)))
+      .sort(
+        (a, b) =>
+          (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) ||
+          nearV(a) - nearV(b) ||
+          (myB ? (wagLiquid(B, b) ? 1 : 0) - (wagLiquid(B, a) ? 1 : 0) : 0),
+      )
+      .filter(
+        (x) =>
+          !B.sq.some(
+            (y) =>
+              y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !hasB(y) && wagLiquid(B, x)),
+          ),
+      );
     const ts = q.ty === 'robot' ? allB : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F'));
     // 化災起火點：先由屋外砲塔／過渡射水壓制火勢（不讓人員暴露在熱區內）
     const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.22) || ts[0];

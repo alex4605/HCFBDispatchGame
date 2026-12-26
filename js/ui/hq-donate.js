@@ -94,7 +94,7 @@ function hqDonGearCard(d) {
     b =
       '<div class="sub" style="width:100%">' +
       (L.length
-        ? '選要裝到哪輛車（只列裝得下、還沒有同級裝備的），剩 ' + d.eq.n + ' 台'
+        ? '選要裝到哪輛車（只列裝得下、還沒有同級裝備的），剩 ' + d.eq.n + ' 組'
         : '目前沒有裝得下又缺這項裝備的車；可以先到改裝中心騰出空間，或婉謝') +
       '</div>' +
       moreList('donGear' + d.id, L, 6, '輛');

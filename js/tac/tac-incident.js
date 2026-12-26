@@ -44,6 +44,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   for (const x of B.cells) x.wet = 0;
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
+  tacFoamMarkStep(B, dt, eff);
   tacEmsMateStep(inc, B, dt);
   tacFire(inc, B, dt);
   tacRoofStep(inc, B, dt);

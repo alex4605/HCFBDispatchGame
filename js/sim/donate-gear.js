@@ -50,7 +50,7 @@ function donGearPick() {
     n = Math.max(1, Math.min(g.n, 1 + Math.floor(rng() * g.n), Math.floor(150 / c)));
   return {
     ...o,
-    note: '捐贈' + donGearDef(g).n + ' ' + n + ' 台，' + g.who,
+    note: '捐贈' + donGearDef(g).n + ' ' + n + ' 組，' + g.who,
     budget: Math.round(c * n * (1.05 + rng() * 0.2)),
     eq: { slot: g.slot, body: g.body, tier: g.tier, n },
   };
@@ -119,7 +119,7 @@ function donGearAct(v) {
   DON_GEAR_MEMO.k = '';
   msg = don.donor + ' 捐贈的' + nm + '配發給 ' + u.cs + (u.st === 'idle' ? '' : '，回隊後安裝');
   if (don.eq.n > 0) {
-    msg += '，還有 ' + don.eq.n + ' 台要配發';
+    msg += '，還有 ' + don.eq.n + ' 組要配發';
     return;
   }
   const kept = lgRemTake(don.budget);

@@ -175,6 +175,7 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
       g.fillStyle = 'rgba(16,14,12,' + Math.min(0.6, (x.char || 0) * 0.65).toFixed(2) + ')';
       g.fillRect(r[0], r[1], r[2], r[3]);
     }
+    if (B.fmOn) tacFoamCell(g, r, x, n.c * 17 + 3, t);
     if (x.h > 0.02) {
       g.fillStyle = 'rgba(255,' + ((110 - x.h * 60) | 0) + ',30,' + (x.h * 0.42).toFixed(3) + ')';
       g.fillRect(r[0], r[1], r[2], r[3]);
@@ -404,6 +405,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         }
       }
     }
+    if (B.fmOn || x.foam) tacFoamCell(g, r, x, n.c * 17 + vf * 5, t);
     if (n.ty === 'stair') {
       g.strokeStyle = 'rgba(200,200,190,.25)';
       g.lineWidth = 1;

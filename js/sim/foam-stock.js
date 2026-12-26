@@ -52,6 +52,18 @@ function foamKindOf(q, oil) {
   if (oil && !(q.cafs && q.code !== '機')) return '';
   return lgOut('fa') ? '' : 'A';
 }
+/** 這輛車現在出的是哪一類泡沫（戰略地圖的水線顏色）；清水回傳空字串 @param {any} inc @param {any} u @returns {'A'|'B'|''} */
+function foamOfUnit(inc, u) {
+  const B = inc.tac;
+  if (B) {
+    const q = B.sq.find((/** @type {any} */ x) => x.u === u.id && x.line && x.pf > 0),
+      cl = q && tacJetCell(B, q);
+    if (cl) return tacFoamK(B, q, cl);
+  }
+  if (!wagFoamOn(inc)) return '';
+  if (KIND_SET.foam.has(inc.k) && inc.k !== 'evfire' && foamLeft(u) > 0) return 'B';
+  return u.cafs && u.code !== '機' && !lgOut('fa') ? 'A' : '';
+}
 /** 一案的原液帳：公升與金額 @param {any} inc @returns {{ A: number, B: number, a: number, b: number }} */
 const foamBill = (inc) => inc.fo || (inc.fo = { A: 0, B: 0, a: 0, b: 0 });
 

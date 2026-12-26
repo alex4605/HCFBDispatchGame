@@ -382,7 +382,7 @@ function econTryDonate(force, isDaily) {
     if (rng() >= ch) return false;
   }
   // 約三成來函捐的是裝備或耗材（donate-gear.js），總次數不變
-  const don = rng() < DON_GEAR_P ? donGearPick() : econPickDonation(S.rep);
+  const don = !force && rng() < DON_GEAR_P ? donGearPick() : econPickDonation(S.rep);
   S.donations.push(don);
   if (!isDaily) {
     msg =

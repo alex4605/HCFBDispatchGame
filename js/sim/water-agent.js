@@ -31,5 +31,21 @@ function wagSave(inc) {
     ) / wp.length
   );
 }
-/** n 條水線一起出水實際用掉多少水（遊戲流量單位），含分水器與 CAFS 省水 @param {any} inc @param {number} n */
-const wagUse = (inc, n) => wyeLoad(inc, n) * LPS * wagSave(inc);
+/**
+ * 瞄子打開的比例：守線、推進中、殘火處理時瞄子大多關著，只有真的在射水才照全流量算（沒列的作業都是 1）
+ * @type {Record<string, number>}
+ */
+const WAG_OPEN = { hold: 0.2, overhaul: 0.5, confine: 0.7, guard: 0.6, dcool: 0.4 };
+/** 這一組現在的瞄子開度 @param {any} q */
+function wagOpen(q) {
+  if (!q.line || !(q.pf > 0) || q.burst > 0 || q.down) return 0;
+  if (q.task === 'trans' && q.tHold) return 0.05;
+  // 還在往火點推進：只有偶爾對上方熱煙短射
+  if (q.task === 'attack' && (q.f !== q.tf || q.c !== q.tc)) return 0.25;
+  return (WAG_OPEN[q.task] || 1) * (TAC_WET_HEAVY[q.task] ? 2 : 1);
+}
+/** 接在出水口上的水線裡，實際開著的比例 @param {any} B @param {number} n 佔用的線數（含放在地上的） */
+const wagDuty = (B, n) =>
+  n > 0 ? Math.min(1, B.sq.reduce((/** @type {number} */ a, /** @type {any} */ q) => a + wagOpen(q), 0) / n) : 0;
+/** n 條水線一起出水實際用掉多少水（遊戲流量單位），含分水器、CAFS 省水與瞄子開度 @param {any} inc @param {number} n */
+const wagUse = (inc, n) => wyeLoad(inc, n) * LPS * wagSave(inc) * (inc.tac && inc.duty !== undefined ? inc.duty : 1);

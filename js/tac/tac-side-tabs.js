@@ -432,7 +432,7 @@ function tacWaterHTML(inc, B, L, map) {
     inflow = Math.round(inflowOf(inc)),
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
-  const use = wagUse(inc, flowing.length),
+  const use = wagUse(inc, effLines(inc)),
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = tacWaterBar;
   let h = '';

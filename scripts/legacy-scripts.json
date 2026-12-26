@@ -550,6 +550,8 @@
   "js/tac/tac-draw-lying.js",
   "js/tac/tac-draw-stn.js",
   "js/tac/tac-draw-stn-hist.js",
+  "js/tac/tac-foam-mark.js",
+  "js/tac/tac-draw-foam.js",
   "js/tac/tac-draw-floor.js",
   "js/tac/tac-draw-marks.js",
   "js/tac/tac-draw-walls.js",

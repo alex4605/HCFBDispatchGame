@@ -13,7 +13,7 @@ function tacFleetCount(inc) {
 /** 水源現在怎麼樣：狀態文字與顏色 @param {any} inc @param {any} B */
 function tacWaterState(inc, B) {
   const inflow = inflowOf(inc),
-    use = wagUse(inc, tacFlowing(B).length),
+    use = wagUse(inc, effLines(inc)),
     tp = tankPool(inc),
     tank = tp[1] ? tp[0] / tp[1] : 0;
   if (use > 0 && inflow < use * 0.95) {

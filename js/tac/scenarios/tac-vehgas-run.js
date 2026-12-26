@@ -89,10 +89,22 @@ function tacVehGasStep(inc, B, dt) {
         for (const c of [q.c].concat(B.L.N[q.c].nb)) {
           const y = tacCel(B, 0, c);
           if ((y.pool || y.fuel) && !(y.foam > S.t)) {
-            y.foam = S.t + 150;
+            // B 類才能在油面形成封住油氣的膜；只剩 A 類時泡沫很快就被油破壞，得一直補
+            const fu = foamUnit(q),
+              kd = foamKindOf(q, true);
+            if (!kd) continue;
+            y.foam = S.t + (kd === 'B' ? 150 : 40);
+            y.foamA = kd === 'A' ? 1 : 0;
+            if (kd === 'B') foamSpendB(inc, fu, 40);
             if (!B.foamM) {
               B.foamM = 1;
-              radio(inc, q.cs, '泡沫覆蓋油池完成，隔絕油氣。');
+              radio(
+                inc,
+                q.cs,
+                kd === 'B'
+                  ? 'B 類泡沫覆蓋油池完成，隔絕油氣。'
+                  : '先用 A 類 CAFS 蓋住油池，撐不久，需要帶 B 類原液的泡沫車。',
+              );
             }
           }
         }
@@ -100,7 +112,15 @@ function tacVehGasStep(inc, B, dt) {
     const fire = B.cells.some((x) => x.h > 0.05);
     const ig = tacSmall(B) ? 0.004 : 0.03; // 每秒引燃機率：小案件（車禍受困等）低很多
     for (const x of B.cells)
-      if ((x.pool || x.fuel) && x.fu > 0 && x.h < 0.02 && !(x.foam > S.t) && !fire && rng() < dt * ig) {
+      if (
+        (x.pool || x.fuel) &&
+        x.fu > 0 &&
+        x.h < 0.02 &&
+        !(x.foam > S.t) &&
+        !(x.fmB > 0.3) &&
+        !fire &&
+        rng() < dt * ig
+      ) {
         x.h = 0.3;
         x.s = 0.5;
         radio(inc, '安全官', tacNm(B, 0, x.c) + '油池被引燃！應先以泡沫覆蓋油池。');
@@ -230,7 +250,9 @@ function tacVehGasAI(inc, B, free, take) {
     !B.sq.some((q) => q.task === 'guard')
   ) {
     const r =
-      free.find((q) => (q.code === '57' || q.code === '機' || q.cafs || (q.vcfg && q.vcfg.foamSys)) && !q.line) || null;
+      free.find((q) => !q.line && q.ty === 'pump' && foamLeft(foamUnit(q)) > 0) ||
+      free.find((q) => (q.code === '57' || q.code === '機' || q.cafs || (q.vcfg && q.vcfg.foamSys)) && !q.line) ||
+      null;
     if (r && tacOrder(inc, r, 'guard', 0, B.leak.c, 1)) {
       take(r);
       radio(inc, r.cs, '以泡沫覆蓋油池，防止引燃。');
@@ -397,8 +419,7 @@ function tacLongVeh(g, B, n, r, realL, col, dark, draw) {
 }
 // 繪製：場區的車輛、騎樓店面、人孔、地下管道、邊坡
 function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
-  const t = G.t,
-    col = (c) => (dark ? '#1e1c19' : c);
+  const col = (c) => (dark ? '#1e1c19' : c);
   // 已經移走的事故車：只留位置框
   if (tacRdGone(B, n.c)) {
     g.strokeStyle = 'rgba(236,234,227,.25)';
@@ -567,14 +588,6 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('地下（只能經人孔進出）', r[0] + r[2] / 2, r[1] + r[3] * 0.28);
-  }
-  if (x.foam > S.t) {
-    g.fillStyle = 'rgba(240,240,235,.35)';
-    for (let i = 0; i < 14; i++) {
-      g.beginPath();
-      g.arc(r[0] + r[2] * rnd(), r[1] + r[3] * rnd(), t * 0.05, 0, TAU);
-      g.fill();
-    }
   }
   // 受鄰近火勢烤灼：焦黑漸層；變形後加註
   if ((x.hd || 0) > 0.12 && x.h < 0.3 && TAC_VEHK.has(k)) {

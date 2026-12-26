@@ -23,7 +23,7 @@ function tacAttackPow(B, q, cl, foam, eff, solMod, cmd) {
       (q.vcfg.roboPow || 1) *
       (q.vcfg.mistPow || 1)
     : 1;
-  const fo = cl.fuel ? (fb ? (big ? 1.25 : 1.05) : foam ? 0.7 : 0.3) : fb ? 1.25 : 1;
+  const fo = cl.fuel ? (fb ? (big ? 1.25 : 1.05) : foam ? 0.55 : 0.3) : fb ? 1.25 : 1;
   return 0.085 * eff * q.pf * fo * solMod * atkM * (q.n / 3) * cmd;
 }
 

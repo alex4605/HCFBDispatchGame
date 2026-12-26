@@ -532,7 +532,9 @@ function tacLines(inc, B, dt) {
     tacWaterSfxSeen.add(B);
     sfxWater();
   }
-  inc.lines = Math.max(1, n); // 用水量依實際出水線數計算
+  inc.lines = Math.max(1, n); // 用水量依實際出水線數與瞄子開度計算
+  B.nOpen = n > 0 ? wagDuty(B, n) * n : 0;
+  inc.duty = B.nOpen / Math.max(1, n);
   return L;
 }
 const tacWaterSfxSeen = new WeakSet();

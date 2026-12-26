@@ -270,7 +270,7 @@ const KIND = {
     base: [
       GB('decon', 1),
       GB('hazmat', 1),
-      GB('foam', 2),
+      G(['57'], 1, '泡沫車'),
       GB('water', 2),
       GB('detect', 1),
       GB('ems', 1, 1),
@@ -378,7 +378,7 @@ const KIND = {
     rare: 0.25,
     base: [
       GB('water', 4),
-      GB('foam', 2),
+      G(['57'], 1, '泡沫車'),
       GB('hazmat', 1),
       GB('decon', 1),
       GB('detect', 1),

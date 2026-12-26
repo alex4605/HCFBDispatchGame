@@ -810,6 +810,13 @@ interface Cell {
   char: number;
   soot: number;
   wmark: number;
+  /** 留在現場的泡沫（js/tac/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
+  fmA?: number;
+  fmB?: number;
+  fmT?: number;
+  fmF3?: number;
+  /** 油池是用 A 類 CAFS 蓋的，撐不久 */
+  foamA?: number;
   li?: number;
   dcw?: number;
   gm?: Record<string, any>;
