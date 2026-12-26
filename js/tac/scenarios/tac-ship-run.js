@@ -293,6 +293,7 @@ function shipOwner(inc, e) {
     pubAdd(-0.2, '船沒燒多少卻沉了');
   }
   inc.pm.shipEnd = { ...e, own: r, say };
+  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '' }; // 隔天寫信到局長信箱
   radio(inc, own, say);
 }
 const SHIP_SEVERE = 0.45; // 船損到這個程度，沉了船主也不會怪
