@@ -104,7 +104,7 @@ function tacProgLine(q, k) {
 }
 /** 換氣瓶 */
 function tacProgAir(q, k) {
-  if (q.refill === 'none' && q.air < 1) return { wait: '缺備用瓶', col: '#ef4444' };
+  if (q.refill === 'none' && q.air < 1) return { wait: '等氣瓶', col: '#ef4444' };
   if (
     (!tacIn(q) || k === 'fwdref') &&
     q.air < 1 &&

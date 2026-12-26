@@ -73,8 +73,17 @@ function tacSquad(inc, B, q, dt, eff) {
     return;
   }
   // 搬運／引導途中經過前進指揮所：換瓶後續行
-  if (inside && q.carry && q.air < 0.6 && tacFwdOK(B) && q.f === B.fwd.f && (B.fwd.stock > 0 || B.st.air)) {
-    if (!B.st.air || !tacBankTake(B, q.n || 1)) B.fwd.stock = Math.max(0, B.fwd.stock - 1);
+  if (
+    inside &&
+    q.carry &&
+    q.air < 0.6 &&
+    tacFwdOK(B) &&
+    q.f === B.fwd.f &&
+    (B.fwd.stock > 0 || (B.airS || 0) >= (q.n || 1))
+  ) {
+    if (B.fwd.stock > 0) B.fwd.stock--;
+    else tacBankTake(B, q.n || 1);
+    tacBankGive(B, q);
     q.air = 1;
     radio(inc, q.cs, (q.escort ? '引導途中' : '搬運途中') + '於前進指揮所換瓶，續行撤出。');
   }

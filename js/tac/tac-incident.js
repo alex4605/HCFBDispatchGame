@@ -505,7 +505,7 @@ function tacVolSync(inc, B) {
       ty,
       n: v.n,
       ...tacSquadBase(B.st && B.st.stage ? B.st.stage.side : B.arr),
-      cyl: 1,
+      cyl: 0,
     });
     const roleDesc =
       v.sk === 'volp'

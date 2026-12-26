@@ -885,6 +885,8 @@ interface Squad {
   /** 休息中（還沒恢復到能再入室）；士氣低落時接到入室命令還要拖幾秒 */
   rst?: number;
   shyT?: number;
+  /** 空瓶已交給充填區，等灌好 */
+  emp?: number;
   /** 隊員體力／生命值（0～1） */
   hp: number;
   /** 疲勞度（0～1） */
@@ -1559,8 +1561,10 @@ interface TacticalState {
   /** 加派輪替小組的次數與時刻 */
   rlfN?: number;
   rlfT?: number;
-  /** 氣瓶充填區現有滿瓶數 */
+  /** 氣瓶充填區灌好的滿瓶、等著灌的空瓶（支） */
   airS?: number;
+  airE?: number;
+  req71b?: number;
   volLogNames?: string[];
 }
 /** 車禍道路場面：一台車在道路上的位置（x 公尺，上游為正；ln 車道，-1 為路肩；a 斜停角度；man 玩家拖曳過） */

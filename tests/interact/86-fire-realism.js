@@ -155,12 +155,27 @@ const g = createAppSandbox({ seed: 7 }).run(`(() => {
   const shy = (m) => { S.hr.morale = m; let n = 0; for (const x of S.units) if (x.si >= 0 && !x.ma && tacShy(inc, { u: x.id, ty: 'pump' })) n++; return n; };
   const all = S.units.filter((x) => x.si >= 0 && !x.ma).length, lo = shy(10);
   o.shy = shy(70) === 0 && lo > 0 && lo < all;
-  // 充填區滿瓶有限，空壓機慢慢補；不夠一組用就不給
-  B.airS = 4;
-  o.bank = tacBankTake(B, 3) && !tacBankTake(B, 3) && B.airS === 1;
-  B.st.air = B.st.air || { side: 'n', t: 0 };
+  // 氣瓶：幫浦車一組備用瓶用完後，救助車只灌大家交出的空瓶，沒灌好就等
+  const a = mk(0.2), r = Object.assign(mk(0.2), { ty: 'resc', cyl: 0, cs: '救' });
+  Object.assign(a, { cyl: 1, air: 0.2 });
+  Object.assign(r, { air: 0.2 });
+  B.sq = [a, r];
+  B.st.air = { side: 'n', t: 0 };
+  B.airS = B.airE = 0;
+  tacRefillPick(inc, B, r);
+  o.borrow = r.refill === 'cyl' && a.cyl === 0 && B.airE === 3;
+  tacRefillPick(inc, B, a);
+  o.wait = a.refill === 'none' && B.airE === 6 && a.emp === 1;
+  tacBankStep(inc, B, 1);
+  o.noFill = B.airS === 0 || onScene(inc).some((x) => x.code === '71');
+  B.airS = 3; B.airE = 3;
+  tacRefillPick(inc, B, a);
+  o.take = a.refill === 'air' && B.airS === 0 && B.airE === 3;
+  S.units.find((x) => x.code === '71').inc = inc.id;
+  Object.assign(S.units.find((x) => x.code === '71'), { st: 'work' });
+  reindex();
   tacBankStep(inc, B, 6);
-  o.fill = B.airS >= 1 && B.airS < 4;
+  o.fill = B.airS > 0 && B.airS + B.airE === 3;
   // 火又燒起來、沒有人在打：抽一組正在搜索的水線回去；已經有人在打就不抽
   S.hr.morale = 70;
   const w = go('fact'), W = w.tac;
@@ -182,7 +197,7 @@ const g = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '253. 休息夠了才再入室、恢復速度看照護區與士氣、氣瓶充填區有數量、復燃時抽人回去打',
+  '253. 休息夠了才再入室、恢復速度看照護區與士氣、空瓶要灌好才能換、復燃時抽人回去打',
   Object.values(g).every(Boolean),
   g,
 );

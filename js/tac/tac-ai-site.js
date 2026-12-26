@@ -11,9 +11,20 @@ function tacAiStations(A) {
     !B.st.air &&
     !B.req71 &&
     !onScene(inc).some((u) => u.code === '71') &&
-    B.sq.some((q) => q.cyl < 2 || q.refill === 'none')
+    (B.airE > 0 || B.sq.some((q) => q.refill === 'none'))
   ) {
     B.req71 = 1;
+    tacReinf(inc, B, 'resc');
+  }
+  // 兩組以上在等空瓶灌好：再叫一輛救助器材車一起灌（只請求一次）
+  if (
+    !inc.train &&
+    B.st.air &&
+    !B.req71b &&
+    B.sq.filter((q) => q.emp).length >= 2 &&
+    !S.units.some((u) => u.inc === inc.id && u.code === '71' && u.st === 'go')
+  ) {
+    B.req71b = 1;
     tacReinf(inc, B, 'resc');
   }
   if (!B.st.media && B.vtot && B.st.icp) tacStnOpen(inc, B, 'media', 1);

@@ -74,6 +74,7 @@ function tacEnterBuilding(inc, B, q, M, dpDoneK) {
     ((tacNeedSCBA(B) && (!B.out || !!B.chem || !!(B.sc && B.sc.k === 'pit'))) || B.cells.some((x) => x.rub)) &&
     !B.sq.some((y) => y.task === 'rit' || y.task === 'ritgo') &&
     !B.viol.noRit &&
+    !tacRitDone(B) &&
     !B.cells.some((x) => x.vic > 0 && (x.rep || x.rub || x.srch >= 1))
   ) {
     B.viol.noRit = 1;

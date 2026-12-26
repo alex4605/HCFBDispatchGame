@@ -78,7 +78,7 @@ function garagePerfItems(code, cls, st) {
   } else if (code === '71') {
     out.push(
       '空壓灌瓶 <b class="mono">每支約 ' +
-        Math.round(TAC_BANK.vol / st.airFill) +
+        Math.round(TAC_BOTTLE / st.airFill) +
         ' 分</b>' +
         (st.airFatBonus ? ' · 降疲勞' : ''),
     );

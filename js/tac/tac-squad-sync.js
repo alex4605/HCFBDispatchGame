@@ -61,7 +61,7 @@ function tacSync(inc) {
       ty,
       n: ty === 'robot' ? 1 : isPsychEms ? (u.volEms || isAls ? 3 : 2) : crewOf(u),
       ...tacSquadBase(B.arr),
-      cyl: 2,
+      cyl: ty === 'pump' ? 1 : 0, // 只有幫浦車帶一組備用瓶（3 支）
     };
     sq.foam = tacFoamUse(B, sq, null) ? 1 : 0;
     B.sq.push(sq);

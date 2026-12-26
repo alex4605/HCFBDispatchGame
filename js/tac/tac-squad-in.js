@@ -11,23 +11,24 @@ function tacInMove(_inc, _B, q) {
 function tacInFwdGo(inc, B, q) {
   q.task = 'station';
   q.stn = 'fwd';
-  radio(inc, q.cs, tacFlr(B, q.f) + '前進指揮所設置完成，備用氣瓶 ' + B.fwd.stock + ' 支。');
+  radio(inc, q.cs, tacFlr(B, q.f) + '前進指揮所設置完成，備用氣瓶 ' + B.fwd.stock * 3 + ' 支。');
   tacEvt(inc, B, 'milestone', '前進指揮所就位（' + tacFlr(B, q.f) + '）');
 }
 
-/** 前進指揮所：換瓶（備用瓶用完就要等充填區送上來）、休息 */
+/** 前進指揮所：換瓶（先用帶上來的備用瓶，再用充填區灌好送上來的）、休息 */
 function tacInFwdRef(inc, B, q, cl, dt) {
   if (tacSafe(cl)) q.mk = 0;
   if (q.refill === 'none' && B.st.air) q.refill = null;
   if (!q.refill) {
-    q.refill = B.st.air && tacBankTake(B, q.n || 1) ? 'air' : B.fwd.stock > 0 ? 'cyl' : 'none';
+    q.refill = B.fwd.stock > 0 ? 'cyl' : B.st.air && tacBankTake(B, q.n || 1) ? 'air' : 'none';
     if (q.refill === 'cyl') B.fwd.stock--;
+    if (q.refill !== 'none') tacBankGive(B, q);
   }
   // 前進指揮所的備用氣瓶用完、又沒有氣瓶充填區：不能在這裡等，撤到屋外換瓶（之後回原任務）
   if (q.refill === 'none' && q.air < 1) {
     q.refill = null;
     tacInGoOut(q, 'exit');
-    radio(inc, q.cs, '前進指揮所備用氣瓶用完，撤出到屋外換瓶。');
+    radio(inc, q.cs, '前進指揮所沒有備用氣瓶了，撤出到屋外換瓶。');
     return;
   }
   const acFwd = tacAirComp(inc);

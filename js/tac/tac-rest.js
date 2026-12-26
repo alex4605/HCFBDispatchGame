@@ -1,4 +1,4 @@
-// 小組休息與氣瓶補給：屋外恢復體力、休息夠了才再入室、士氣的影響、氣瓶充填區的滿瓶庫存
+// 小組休息與氣瓶補給：屋外恢復體力、休息夠了才再入室、士氣的影響、氣瓶的備用與灌充
 // 時間比例：遊戲 1 秒＝現場 10 秒。用完一支瓶（約 27 分鐘）大約累積 0.75 的疲勞
 'use strict';
 
@@ -6,8 +6,9 @@
 const TAC_REST = { need: 0.5, ok: 0.3, shy: 0.15 };
 /** 從完全透支恢復到 0 要幾秒：有後勤照護區約 18 分鐘，沒有時約 33 分鐘，前進指揮所約 27 分鐘 */
 const TAC_REC = { rehab: 110, self: 200, fwd: 160 };
-/** 一輛救助器材車帶到現場的滿瓶數；灌滿一支用剩的瓶大約要多少公升 */
-const TAC_BANK = { n: 24, vol: 1700 };
+/** 灌滿一支用剩的瓶大約要多少公升；瓶子剩不到這個比例，出來才換瓶 */
+const TAC_BOTTLE = 1700;
+const TAC_SWAP = 0.7;
 
 /** 小組所屬分隊的士氣（全局士氣加分隊事件）；外部支援與義消一律當作普通 @param {any} q */
 function tacMorale(q) {
@@ -90,43 +91,69 @@ function tacShyStep(inc, B, q, dt) {
   return true;
 }
 
-/** 現場救助器材車的空壓機每秒灌好幾支、滿瓶上限 @param {any} inc */
-function tacBankRate(inc) {
-  let lpm = 0,
-    n = 0;
-  for (const u of onScene(inc))
-    if (u.code === '71' && u.st === 'work') {
-      n++;
-      lpm += (u.vstats && u.vstats.airFill) || 300;
-    }
-  return { rate: lpm / 6 / TAC_BANK.vol, cap: TAC_BANK.n * Math.max(1, n) };
+// 氣瓶：現場只有各組自己背來的瓶子，加上每輛幫浦車一組備用瓶（3 支）。救助器材車不帶瓶子，只把空瓶灌滿。
+// B.airE 空瓶、B.airS 灌好的滿瓶
+
+/** 現場救助器材車的空壓機每秒灌好幾支 @param {any} inc */
+function tacFillRate(inc) {
+  let lpm = 0;
+  for (const u of onScene(inc)) if (u.code === '71' && u.st === 'work') lpm += (u.vstats && u.vstats.airFill) || 300;
+  return lpm / 6 / TAC_BOTTLE;
 }
-/** 充填區：每步灌瓶 @param {any} inc @param {any} B @param {number} dt */
+/** 充填區：把空瓶灌滿 @param {any} inc @param {any} B @param {number} dt */
 function tacBankStep(inc, B, dt) {
-  if (!B.st || !B.st.air) return;
-  const r = tacBankRate(inc);
-  B.airS = Math.min(r.cap, (B.airS === undefined ? r.cap : B.airS) + r.rate * dt);
+  if (!B.st || !B.st.air || !(B.airE > 0)) return;
+  const n = Math.min(B.airE, tacFillRate(inc) * dt);
+  B.airE -= n;
+  B.airS = (B.airS || 0) + n;
 }
 /** 從充填區拿滿瓶，不夠一組用就先不拿 @param {any} B @param {number} n */
 function tacBankTake(B, n) {
-  if (B.airS === undefined) B.airS = TAC_BANK.n;
-  if (B.airS < n) return false;
-  B.airS -= n;
+  if ((B.airS || 0) + 1e-6 < n) return false;
+  B.airS = Math.max(0, B.airS - n);
   return true;
 }
-/** 屋外換瓶：先拿充填區的滿瓶，沒有就用車上備用瓶，都沒有就等 @param {any} inc @param {any} B @param {any} q */
+/** 交出這一組的空瓶（等灌瓶時已經交過就不重複算） @param {any} B @param {any} q */
+function tacBankGive(B, q) {
+  if (!q.emp) B.airE = (B.airE || 0) + (q.n || 1);
+  q.emp = 0;
+}
+/** 現場還有備用瓶的幫浦車（先用自己的，再借別車的） @param {any} B @param {any} q */
+function tacSpareFrom(B, q) {
+  return q.cyl > 0 ? q : B.sq.find((/** @type {any} */ y) => y.cyl > 0 && y.ty === 'pump' && !y.vol) || null;
+}
+/** 屋外換瓶：先拿充填區灌好的，再用幫浦車的備用瓶；都沒有就把空瓶交去灌、等灌好 @param {any} inc @param {any} B @param {any} q */
 function tacRefillPick(inc, B, q) {
-  q.refill = B.st.air && tacBankTake(B, q.n || 1) ? 'air' : q.cyl > 0 ? 'cyl' : 'none';
-  if (q.refill === 'cyl') q.cyl--;
-  if (q.refill !== 'none') q.noCyl = 0;
-  else if (!q.noCyl) {
-    q.noCyl = 1;
-    radio(
-      inc,
-      q.cs,
-      B.st.air
-        ? '充填區的滿瓶用完了，等空壓機灌好再換瓶。'
-        : '車上備用氣瓶用完，現場沒有氣瓶充填區，無法換瓶！請派救助器材車（71）。',
-    );
+  const n = q.n || 1,
+    sp = B.st.air && (B.airS || 0) + 1e-6 >= n ? null : tacSpareFrom(B, q);
+  q.refill = B.st.air && tacBankTake(B, n) ? 'air' : sp ? 'cyl' : 'none';
+  if (q.refill !== 'none') {
+    if (sp && q.refill === 'cyl') sp.cyl--;
+    tacBankGive(B, q);
+    q.noCyl = 0;
+    return;
   }
+  if (B.st.air && !q.emp) {
+    B.airE = (B.airE || 0) + n;
+    q.emp = 1;
+  }
+  if (q.noCyl === (B.st.air ? 2 : 1)) return;
+  q.noCyl = B.st.air ? 2 : 1;
+  radio(
+    inc,
+    q.cs,
+    B.st.air
+      ? '備用瓶用完了，空瓶交給充填區，等灌好再換瓶。'
+      : '幫浦車的備用氣瓶用完，現場沒有氣瓶充填區，無法換瓶！請派救助器材車（71）。',
+  );
+}
+/** 前進指揮所：從現場幫浦車收集備用瓶帶上去，最多 4 組 @param {any} B */
+function tacFwdStock(B) {
+  let n = 0;
+  for (const q of B.sq)
+    if (n < 4 && q.cyl > 0 && q.ty === 'pump' && !q.vol) {
+      q.cyl--;
+      n++;
+    }
+  return n;
 }

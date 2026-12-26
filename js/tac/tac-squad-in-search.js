@@ -89,7 +89,7 @@ function tacInSearchSec(inc, B, q, cl, rate) {
 
 /** 本組氣量夠不夠把人帶到安全處；不夠回傳 true */
 function tacInSearchAirLow(B, q, cl, isAmb) {
-  const fw = tacFwdOK(B) && q.f > B.fwd.f && (B.fwd.stock > 0 || B.st.air);
+  const fw = tacFwdOK(B) && q.f > B.fwd.f && (B.fwd.stock > 0 || (B.airS || 0) >= (q.n || 1));
   const sf = q.mkF >= 0 && q.mkF < q.f ? q.mkF : null;
   let need,
     needScba = !!q.mk;

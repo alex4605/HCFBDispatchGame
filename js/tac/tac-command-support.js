@@ -127,7 +127,7 @@ function tacHints(inc, B) {
     hasRub = B.cells.some((x) => x.rub);
   if (B.mayday) add(0, 'MAYDAY 進行中：確認 RIT 已出動' + (nf ? '。' : '，其他小組維持水線掩護。'));
   if (needAir && !B.st.air && !onScene(inc).some((u) => u.code === '71'))
-    add(1, '現場沒有救助器材車，無法開設氣瓶充填區：各組車上備用瓶用完就不能換瓶，請求救助車增援。');
+    add(1, '現場沒有救助器材車，無法開設氣瓶充填區：幫浦車備用瓶（每車 3 支）用完就不能換瓶，請求救助車增援。');
   if (B.dmg >= 0.5)
     add(
       1,
@@ -140,7 +140,12 @@ function tacHints(inc, B) {
             ? '立即撤出起火樓層以上小組，改外部防禦。'
             : '注意撤退路線，避免深入起火樓層。'),
     );
-  if ((needAir || hasRub) && inside.length && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo'))
+  if (
+    (needAir || hasRub) &&
+    inside.length &&
+    !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
+    !tacRitDone(B)
+  )
     add(1, (B.out ? '已有小組進入危險區' : '已有小組入室') + '，但還沒編成 RIT（救援受困隊員的備援小組）。');
   if ((needAir || hasRub) && !tacAcc(B)) add(2, '尚未設置人員管制板，建議指派安全官。');
   for (const x of B.cells)

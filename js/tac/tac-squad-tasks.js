@@ -13,9 +13,9 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
   const rhHist = tacHistRehabMult(inc, B);
   const rehabMul = (rehabU && rehabU.vstats ? rehabU.vstats.rehabBonus || 1 : 1) * logSup * rhHist;
   tacRecover(inc, q, dt, B.st.rehab ? TAC_REC.rehab / rehabMul : TAC_REC.self / logSup);
-  if (q.air < 1 && q.ty !== 'robot' && q.ty !== 'ladder') {
-    // 換瓶約 1 分鐘：先拿充填區灌好的滿瓶，沒有就用車上備用瓶；都沒有就等空壓機灌好，或等救助器材車到場
-    if (q.refill === 'none' && B.st.air) q.refill = null;
+  if ((q.refill || q.air < TAC_SWAP) && q.ty !== 'robot' && q.ty !== 'ladder') {
+    // 換瓶約 1 分鐘：先拿充填區灌好的，再用幫浦車備用瓶（一車一組 3 支）；都沒有就等空壓機把空瓶灌好，或等救助器材車到場
+    if (q.refill === 'none') q.refill = null;
     if (!q.refill) tacRefillPick(inc, B, q);
     const ac = tacAirComp(inc);
     if (q.refill !== 'none') q.air = Math.min(1, q.air + dt / (q.refill === 'air' ? ac.airTime : 7));
@@ -46,7 +46,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     q.task = 'idle';
     return;
   }
-  if (q.air >= 1) q.low = 0;
+  if (q.air >= TAC_SWAP) q.low = 0;
   if (k === 'ask') {
     tacAskWork(inc, B, q, dt);
     return;

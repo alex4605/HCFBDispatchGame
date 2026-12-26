@@ -221,7 +221,7 @@ function tacAlerts(inc, B) {
       !q.vol &&
       q.ty !== 'robot' &&
       q.ty !== 'ladder' &&
-      (q.refill === 'none' || (!B.st.air && q.cyl === 0 && q.air < 0.4)),
+      (q.refill === 'none' || (!B.st.air && !tacSpareFrom(B, q) && q.air < 0.4)),
   );
   if (noCyl.length && !B.st.air)
     out.push({
