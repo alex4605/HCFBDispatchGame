@@ -80,7 +80,7 @@ function tacDrawStairTags(g, B, G, vf, T) {
       if (tacFwdOK(B)) tacStnDraw(g, 'fwd', r0[0] + r0[2] / 2, r0[1] - 14, T, B);
       g.fillStyle = tacFwdOK(B) ? '#5dcaa5' : '#9d9a92';
       g.fillText(
-        '前進指揮所' + (tacFwdOK(B) ? '（瓶 ' + (B.st.air ? '∞' : B.fwd.stock) + '）' : ''),
+        '前進指揮所' + (tacFwdOK(B) ? '（瓶 ' + (B.fwd.stock * 3 + Math.floor(B.airS || 0)) + '）' : ''),
         r0[0] + r0[2] / 2,
         r0[1] - (tacFwdOK(B) ? 27 : 2),
       );

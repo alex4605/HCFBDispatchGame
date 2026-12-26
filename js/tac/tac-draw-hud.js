@@ -1,39 +1,10 @@
 // 戰術畫面 HUD：小組標記、作業進度條、樓層側欄與懸停資訊卡
 'use strict';
-// 射流粒子：水為淡藍細水滴（快、直、尾端散成水霧）；泡沫為乳白團塊（較慢、較粗、氣泡成簇，落點堆積泡沫毯）
-// ph 0→1 為飛行進度；foam 時呼叫端把 ph 放慢、拋物線壓低
-function tacJetDot(g, x, y, rad, foam, k, ph) {
-  if (!foam) {
-    g.fillStyle = 'rgba(170,210,245,' + (0.6 - ph * 0.25).toFixed(2) + ')';
-    g.beginPath();
-    g.arc(x, y, rad, 0, TAU);
-    g.fill();
-    return;
-  }
-  g.fillStyle = 'rgba(250,250,240,' + (0.88 - ph * 0.2).toFixed(2) + ')';
+// 水的射流粒子：淡藍細水滴，尾端散成水霧（泡沫射流見 tac-draw-foam.js）；ph 0→1 為飛行進度
+function tacJetDot(g, x, y, rad, ph) {
+  g.fillStyle = 'rgba(170,210,245,' + (0.6 - ph * 0.25).toFixed(2) + ')';
   g.beginPath();
-  for (let j = 0; j < 3; j++) {
-    const an = k * 2.1 + j * 2.09,
-      bx = x + Math.cos(an) * rad * 0.45,
-      by = y + Math.sin(an) * rad * 0.45;
-    g.moveTo(bx + rad * 0.62, by);
-    g.arc(bx, by, rad * 0.62, 0, TAU);
-  }
-  g.fill();
-  g.strokeStyle = 'rgba(203,213,225,.55)';
-  g.lineWidth = 0.6;
-  g.stroke();
-}
-// 泡沫毯：落點附近的白色泡沫堆（射泡沫時才畫）
-function tacFoamPad(g, x, y, r, T, k) {
-  g.fillStyle = 'rgba(248,250,244,.55)';
-  g.beginPath();
-  for (let j = 0; j < 6; j++) {
-    const an = j * 1.05 + k,
-      rr = r * (0.55 + 0.25 * Math.sin(T * 0.8 + j * 1.7 + k));
-    g.moveTo(x + Math.cos(an) * r * 0.5 + rr, y + Math.sin(an) * r * 0.5);
-    g.arc(x + Math.cos(an) * r * 0.5, y + Math.sin(an) * r * 0.5, rr, 0, TAU);
-  }
+  g.arc(x, y, rad, 0, TAU);
   g.fill();
 }
 // 戰術畫布繪製單一作業進度條或阻塞標籤

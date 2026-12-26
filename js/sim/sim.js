@@ -37,6 +37,7 @@ function stepCore(dt) {
     syncDaily();
     depotDaily();
     econDailyTick();
+    lgDaily();
     sdayDaily();
     pubDaily();
     hazDaily();
@@ -458,7 +459,7 @@ function unitBackIn(u) {
     u.oosAfter = 0;
     return true;
   }
-  return wmpFlush(u) || unitGoreOos(u);
+  return wmpFlush(u) || lgBackIn(u) || unitGoreOos(u);
 }
 // 公務勤務：逾時未派遣扣評鑑
 function stepDuties(dt) {

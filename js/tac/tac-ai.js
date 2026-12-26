@@ -6,17 +6,21 @@
  * @param {any} inc @param {any} B @param {any} M 啟用的模組
  */
 function tacAiCtx(inc, B, M) {
-  const free = B.sq.filter(
-    (q) =>
-      !q.down &&
-      !q.tmv &&
-      !q.wd &&
-      !q.lv &&
-      !q.rtfLock &&
-      (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
-      !q.prev &&
-      (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
-      (!M.only || M.only(q)),
+  const free = tacFreshFirst(
+    inc,
+    B,
+    B.sq.filter(
+      (q) =>
+        !q.down &&
+        !q.tmv &&
+        !q.wd &&
+        !q.lv &&
+        !q.rtfLock &&
+        (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
+        !q.prev &&
+        (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
+        (!M.only || M.only(q)),
+    ),
   );
   const take = (q) => {
     const i = free.indexOf(q);
@@ -25,7 +29,11 @@ function tacAiCtx(inc, B, M) {
   // 已知遇水反應的化學品所在：AI 不射水（改由化災 AI 乾砂覆蓋）
   const wrX = B.chemK && B.chem && tacCP(B.chem).wr;
   const burning = (B.rfCells ? B.cells.concat(B.rfCells) : B.cells)
-    .filter((x) => x.h > 0.05 && !(wrX && (x.cz || 0) > 0.12 && !x.cover && !x.neu))
+    .filter(
+      (x) =>
+        (x.h > 0.05 || (B.ext && B.ext.h > 0 && B.ext.f === x.f && B.ext.c === x.c)) &&
+        !(wrX && (x.cz || 0) > 0.12 && !x.cover && !x.neu),
+    )
     .sort((a, b) => (a.ty === 'stair' ? 1 : 0) - (b.ty === 'stair' ? 1 : 0) || a.f - b.f || b.h - a.h);
   return { inc, B, M, free, take, burning, spare: 0, entryOK: false };
 }
@@ -37,6 +45,7 @@ function tacAI(inc, B, dt, M) {
   B.aiT -= dt;
   if (B.aiT > 0) return;
   B.aiT = 1.5;
+  if (M.attack) tacAiWorn(inc, B);
   const A = tacAiCtx(inc, B, M),
     { free, take } = A;
   // 救護組：不參與一般消防 AI 分派，由救護 AI 處理（醫療處置、安全區搬運）
@@ -50,11 +59,13 @@ function tacAI(inc, B, dt, M) {
   tacAiRequests(A);
   tacAiHighrise(A);
   if (M.safety) tacAiEvac(A);
+  if ((M.rit || M.safety) && M.search) tacAiRitFree(A);
   if (M.rit && !M.safety) tacAiSopRit(A);
   if (M.safety) tacAiSafety(A);
   A.spare = tacCapAll(inc, B) - B.sq.filter((q) => q.line).length;
   if (M.water) tacAiWater(A);
   if (M.attack && B.wild) tacWildAI(inc, B, free, take, A.spare);
+  if (M.attack) tacAiOil(A);
   if (M.attack && B.chem) tacAiChem(A);
   tacScAI(inc, B, free, take, M);
   if (M.stn) tacSysAI(inc, B);
@@ -64,14 +75,16 @@ function tacAI(inc, B, dt, M) {
     tacAiGas(A);
     tacAiForce(A);
   }
-  // 進入建物前先編成 RIT（2 進 2 出）；人手不足時最多等 45 秒，已知有受困者時立即進入
+  // 進入建物前先編成 RIT（2 進 2 出）；人手不足時最多等 24 秒（現場 4 分鐘），已知有受困者時立即進入。露天的火不用等
   A.entryOK =
+    !!B.out ||
     B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') ||
-    S.t - B.t0 > 45 ||
+    S.t - B.t0 > 24 ||
     B.cells.some((x) => x.vic > 0 && (x.rep || x.rub || x.srch >= 1)) ||
     !M.safety;
   if (M.attack) tacAiStairDoor(A);
   for (const q of free.slice()) tacAiSquad(A, q);
+  if (M.attack && M.search) tacAiBackToFire(A);
 }
 
 /** 還沒有任務的小組：由急到緩找事做，找到第一件就停 @param {any} A @param {any} q */
@@ -82,6 +95,7 @@ function tacAiSquad(A, q) {
     (tacAiOverhaul(A, q) ||
       (M.search && tacAiRescueFirst(A, q)) ||
       tacAiVolTrans(A, q) ||
+      tacAiAbove(A, q) ||
       tacAiAttack(A, q) ||
       tacAiHydro(A, q) ||
       tacAiDoorCtrl(A, q) ||

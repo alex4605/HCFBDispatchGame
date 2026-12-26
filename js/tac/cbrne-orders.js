@@ -121,7 +121,7 @@ function tacCbTask(inc, B, q, k, cl, dt) {
     return true;
   }
   if (k === 'neut') {
-    const fcm = !P.wr && !P.cor && q.vcfg ? q.vcfg.foamChemMult || 1 : 1;
+    const fcm = !P.wr && !P.cor && q.vcfg ? foamChem(q.vcfg) : 1;
     if (q.wk < (q.ty === 'hazmat' || q.epa ? 12 : 22) / fcm) return true;
     q.wk = 0;
     q.task = 'idle';
@@ -151,13 +151,9 @@ function tacCbTask(inc, B, q, k, cl, dt) {
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '中和處理：' + P.neu + '。');
     } else {
       cl.foam = 1;
-      if (q.vcfg && q.vcfg.ecoBonus) B._f3Eco = 1;
-      const fnm =
-        q.vcfg && q.vcfg.foamLiq === 'f3'
-          ? 'F3 無氟環保泡沫'
-          : q.vcfg && q.vcfg.foamLiq === 'arafff'
-            ? 'AR-AFFF 抗醇泡沫'
-            : '泡沫';
+      foamSpendB(inc, foamUnit(q), 60);
+      const fg = foamGrade(q.vcfg),
+        fnm = fg === 'f3' ? 'F3 無氟環保泡沫' : fg === 'arafff' ? 'AR-AFFF 抗醇泡沫' : '泡沫';
       radio(inc, q.cs, tacNm(B, q.f, q.c) + fnm + '覆蓋完成，抑制蒸氣與起火。');
     }
     tacEvt(inc, B, 'milestone', '中和／覆蓋：' + tacNm(B, q.f, q.c));

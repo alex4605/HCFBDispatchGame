@@ -119,7 +119,9 @@ function emsFarReq(u, inc) {
 /** 送醫前記下是否為血汙案件（交接清消後依此決定要不要返隊報停清消） */
 function emsGoreMark(u, inc) {
   if (!u || !inc || inc.train || u.ma || u.vol) return;
-  if (GORE_K.has(inc.k) && rng() < GORE_P) u.gore = 1;
+  if (!GORE_K.has(inc.k) || rng() >= GORE_P) return;
+  u.gore = 1;
+  lgMed(LG_MED.gore, 0, 0);
 }
 
 /** 全市有大量傷病患或重大案件進行中：救護車回程不繞去加油、清消只做快速擦拭不報停 */

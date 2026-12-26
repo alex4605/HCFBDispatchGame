@@ -104,7 +104,7 @@ function tacProgLine(q, k) {
 }
 /** 換氣瓶 */
 function tacProgAir(q, k) {
-  if (q.refill === 'none' && q.air < 1) return { wait: '缺備用瓶', col: '#ef4444' };
+  if (q.refill === 'none' && q.air < 1) return { wait: '等氣瓶', col: '#ef4444' };
   if (
     (!tacIn(q) || k === 'fwdref') &&
     q.air < 1 &&
@@ -236,7 +236,7 @@ const TAC_PROG_IN = {
     return { p: tacP01(cl ? cl.s2 : 0), l: '次級搜索', col: '#34d399' };
   },
   overhaul: (q, B, cl) => ({
-    p: tacP01((q.wk || 0) / 8),
+    p: tacP01((q.wk || 0) / (cl ? tacOvhT(B, cl) : 8)),
     l: '殘火處理',
     col: '#fb923c',
     warn: cl && tacOvhWet(B, cl) && !(q.line && q.pf > 0) ? '無水慢' : '',
@@ -293,7 +293,7 @@ const TAC_PROG_IN = {
   dike: (q) => ({ p: tacP01((q.wk || 0) / (q.ty === 'hazmat' || q.epa ? 12 : 20)), l: '圍堵作業', col: '#f59e0b' }),
   neut: (q, B) => {
     const P = B.chem ? tacCP(B.chem) : {};
-    const fcm = !P.wr && !P.cor && q.vcfg ? q.vcfg.foamChemMult || 1 : 1;
+    const fcm = !P.wr && !P.cor && q.vcfg ? foamChem(q.vcfg) : 1;
     const need = B.chem && B.chem.veh ? 8 : (q.ty === 'hazmat' || q.epa ? 12 : 22) / fcm;
     return {
       p: tacP01((q.wk || 0) / Math.max(1, need)),

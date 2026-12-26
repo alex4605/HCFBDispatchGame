@@ -103,7 +103,11 @@ function tacSideHead(inc, B, nf, noAcc) {
           ? chip('救出', B.resc + '／' + all + ' 人' + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '')
           : '') + (unk || !B.out ? chip('未搜', unk + (B.out ? ' 區' : ' 室')) : '')) +
     (tacNeedSCBA(B) || rubble || rit.length
-      ? chip('RIT', rit.length ? rit.join('、') : '未編成', rit.length ? '' : 'var(--amb)')
+      ? chip(
+          'RIT',
+          rit.length ? rit.join('、') : tacRitDone(B) ? '已解除' : '未編成',
+          rit.length || tacRitDone(B) ? '' : 'var(--amb)',
+        )
       : '') +
     '</div>';
   h += tacCloseHTML(inc, B);
@@ -381,7 +385,7 @@ function tacStructHTML(inc, B, nf) {
       ' · ' +
       (tacFwdOK(B) ? '就位' : '前往中') +
       ' · 備用瓶 ' +
-      (B.st.air ? '充填區供應' : B.fwd.stock) +
+      (B.fwd.stock * 3 + ' 支' + (B.st.air ? '，充填區灌好 ' + Math.floor(B.airS || 0) + ' 支' : '')) +
       '</span></div>';
   // 只有自帶標題的內容（斷電、氣墊、人群）時，不再疊一層空標題
   if (sh.startsWith('<div class="hd')) return sh;
@@ -432,7 +436,7 @@ function tacWaterHTML(inc, B, L, map) {
     inflow = Math.round(inflowOf(inc)),
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
-  const use = wagUse(inc, flowing.length),
+  const use = wagUse(inc, effLines(inc)),
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
   const bar = tacWaterBar;
   let h = '';

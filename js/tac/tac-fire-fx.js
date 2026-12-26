@@ -32,7 +32,8 @@ function tacSmokeCol(x) {
 /** 水打到高溫處：一團團往上翻、越來越大的白色蒸汽（畫在煙層之上） */
 function tacSteamDraw(g, r, x, t, seed) {
   const hot = Math.max(x.h, (x.gh || 0) * 0.7),
-    a = tacWetLv(x) * Math.min(1, hot * 3);
+    // 泡沫蓋住表面，翻起來的蒸汽比清水少
+    a = tacWetLv(x) * Math.min(1, hot * 3) * (1 - 0.45 * Math.max(x.fmA || 0, x.fmB || 0));
   if (a < 0.05) return;
   const im = skySpr('236,241,247', 0.75);
   g.save();
@@ -146,12 +147,13 @@ function tacRunLv(B, vf) {
 function tacRunoff(g, B, G, vf) {
   const k = tacRunLv(B, vf);
   if (!k) return;
+  const mk = tacFoamRunoff(B, vf);
   g.save();
   g.lineWidth = 1.2;
   for (const n of B.L.N) {
     if (n.ty !== 'stair') continue;
     const r = G.r(n.c);
-    g.fillStyle = 'rgba(70,128,178,' + (0.2 * k).toFixed(3) + ')';
+    g.fillStyle = tacFoamCol([70, 128, 178], [226, 230, 224], mk, (0.2 + 0.18 * mk) * k);
     g.fillRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.1, r[2] * 0.76, r[3] * 0.8);
     // 沿階流下的水紋
     for (let i = 0; i < 9; i++) {
@@ -170,6 +172,7 @@ function tacRunoff(g, B, G, vf) {
 function tacRunoffOut(g, B, G, vf) {
   const k = vf === B.bf ? tacRunLv(B, vf) : 0;
   if (!k) return;
+  const mk = tacFoamRunoff(B, vf);
   g.save();
   for (const e of B.ents) {
     if (e.isLad) continue;
@@ -180,7 +183,7 @@ function tacRunoffOut(g, B, G, vf) {
       cy = p[1] + d[1] * R * 0.8,
       rx = d[0] ? R : R * 0.7,
       ry = d[1] ? R : R * 0.7;
-    g.fillStyle = 'rgba(64,112,156,' + (0.34 * k).toFixed(3) + ')';
+    g.fillStyle = tacFoamCol([64, 112, 156], [222, 226, 220], mk, (0.34 + 0.2 * mk) * k);
     g.beginPath();
     g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
     g.fill();

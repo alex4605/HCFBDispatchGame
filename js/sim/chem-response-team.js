@@ -20,16 +20,14 @@ function epaBase() {
   const s = SPOT.find((x) => x.n === '林港') || SPOT.find((x) => x.n === '大埕') || SPOT[0];
   return s ? [s.p[0], s.p[1]] : [N - 2, N - 2];
 }
+/** 剩餘時間：開了現場圖就用現場時間 @param {any} inc */
+const epaTxt = (inc) => (inc.tac ? tacRS(inc.epaT) : fmt(inc.epaT));
 function epaCall(inc, ai) {
   if (inc.epa) return;
   inc.epa = EPA_ST.muster;
-  inc.epaT = 300 + rng() * 180;
+  inc.epaT = 120 + rng() * 80; // 隊員 24 小時輪值，約現場 20～35 分鐘出發
   inc.epaB = epaBase();
-  radio(
-    inc,
-    '受理',
-    (ai ? '（AI 代理）' : '') + '已通報毒化災應變隊，隊員集結中，預估 ' + Math.ceil(inc.epaT / 60) + ' 分鐘後出發。',
-  );
+  radio(inc, '受理', (ai ? '（AI 代理）' : '') + '已通報毒化災應變隊，隊員集結中，約 ' + epaTxt(inc) + '後出發。');
 }
 // 狀態：1 集結中 → 2 前往現場 → 3 到場
 function epaStep(inc, dt) {
@@ -40,8 +38,8 @@ function epaStep(inc, dt) {
   if (inc.epa === EPA_ST.muster) {
     inc.epa = EPA_ST.going;
     const d = Math.hypot(inc.x - inc.epaB[0], inc.y - inc.epaB[1]);
-    inc.epaT0 = inc.epaT = 40 + d * 2.2;
-    radio(inc, '毒化隊', '毒化災應變隊集結完成，偵檢車與除污車出發，預估 ' + Math.ceil(inc.epaT) + ' 秒到場。');
+    inc.epaT0 = inc.epaT = 30 + d * 1.4;
+    radio(inc, '毒化隊', '毒化災應變隊集結完成，偵檢車與除污車出發，約 ' + epaTxt(inc) + '到場。');
   } else {
     inc.epa = EPA_ST.here;
     syncOp('epa');

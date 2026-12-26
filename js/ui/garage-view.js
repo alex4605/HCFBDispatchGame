@@ -77,7 +77,10 @@ function garagePerfItems(code, cls, st) {
     out.push('氣墊快充 <b class="mono">×' + st.cushSpd.toFixed(2) + '</b>' + (st.cushFire ? ' · 阻燃' : ''));
   } else if (code === '71') {
     out.push(
-      '空壓換瓶 <b class="mono">' + st.airRefillTime.toFixed(1) + '秒</b>' + (st.airFatBonus ? ' · 降疲勞' : ''),
+      '空壓灌瓶 <b class="mono">每支約 ' +
+        Math.round(TAC_BOTTLE / st.airFill) +
+        ' 分</b>' +
+        (st.airFatBonus ? ' · 降疲勞' : ''),
     );
     out.push('破壞／頂舉 <b class="mono">×' + st.extrMult.toFixed(2) + '</b>' + (st.liftAuto ? ' · 自動頂舉' : ''));
     out.push(

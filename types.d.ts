@@ -53,6 +53,10 @@ interface VehicleStats {
 
 /** 單一消防／救護／特種車輛（S.units 元素） */
 interface Unit {
+  /** 車上剩幾公升 B 類泡沫原液；沒有值＝滿的（js/sim/foam-stock.js） */
+  fbL?: number;
+  /** 回隊後要多花時間整備：1 水帶、2 除污（耗材用完時） */
+  lgW?: number;
   /** 被擋在外面，人員徒步進場（水箱與雲梯用不上） */
   foot?: number;
   /** 正停在水源部署圖的水帶或中繼車前、已經通過的地方 */
@@ -462,6 +466,16 @@ interface WaterPlan {
   p3T?: number;
 }
 interface Incident {
+  /** 這一案的泡沫原液：A、B 公升數與 a、b 金額；上次打 B 類的時刻、打過無氟泡沫、桶裝原液送到的時刻 */
+  fo?: { A: number; B: number; a: number; b: number };
+  fbAt?: number;
+  fbEco?: number;
+  fbD?: number;
+  /** 水線累計（條×現場分鐘）、爆管次數、用掉的化災防護衣、穿錯防護報廢的消防衣 */
+  lnM?: number;
+  burstN?: number;
+  lgPpe?: Record<string, number>;
+  lgRn?: Array<{ cs: string; n: number; why: string }>;
   /** 水源部署圖的配置 */
   wmp?: WaterMap;
   /** 戰略層下一次增減水線的倒數 */
@@ -606,6 +620,8 @@ interface GameState {
   tp: number[];
   donations: any[];
   donDone: any[];
+  /** 後勤專款、耗材庫存與每日收支（js/sim/logistics.js） */
+  lg?: any;
   /** 完工後的成立順序（隊名）：讀檔時照著排 SPOT */
   stnOrd?: string[];
   /** 分隊規模與四樓設施（索引同 SPOT） */
@@ -794,6 +810,13 @@ interface Cell {
   char: number;
   soot: number;
   wmark: number;
+  /** 留在現場的泡沫（js/tac/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
+  fmA?: number;
+  fmB?: number;
+  fmT?: number;
+  fmF3?: number;
+  /** 油池是用 A 類 CAFS 蓋的，撐不久 */
+  foamA?: number;
   li?: number;
   dcw?: number;
   gm?: Record<string, any>;
@@ -859,6 +882,11 @@ interface Squad {
   airK?: number;
   cyl: number;
   refill?: boolean | 'none' | number;
+  /** 休息中（還沒恢復到能再入室）；士氣低落時接到入室命令還要拖幾秒 */
+  rst?: number;
+  shyT?: number;
+  /** 空瓶已交給充填區，等灌好 */
+  emp?: number;
   /** 隊員體力／生命值（0～1） */
   hp: number;
   /** 疲勞度（0～1） */
@@ -1474,6 +1502,10 @@ interface Cell {
   /** 邊坡、崩塌邊緣格（土石流、坍方） */
   edge?: number;
   exP?: number; foam?: number; gr?: number; holdT?: number;
+  /** 殘火處理完成（餘燼已翻開浸透，不再復燃） */
+  ovh?: number;
+  /** 下一層火舌從窗外烤上來的程度（0～1，超過 0.35 烤破窗戶） */
+  ae?: number;
   /** 化學危害等級（0~3） */
   hz?: number;
   inCar?: number;
@@ -1526,6 +1558,13 @@ interface TacticalState {
   secExpW?: number;
   /** 資通／後勤義消進駐指揮幕僚組數與呼號清單（不產單位卡，直接提供 +1 ICS 幕僚、復原加速與中繼） */
   volLog?: number;
+  /** 加派輪替小組的次數與時刻 */
+  rlfN?: number;
+  rlfT?: number;
+  /** 氣瓶充填區灌好的滿瓶、等著灌的空瓶（支） */
+  airS?: number;
+  airE?: number;
+  req71b?: number;
   volLogNames?: string[];
 }
 /** 車禍道路場面：一台車在道路上的位置（x 公尺，上游為正；ln 車道，-1 為路肩；a 斜停角度；man 玩家拖曳過） */

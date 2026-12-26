@@ -47,7 +47,7 @@ function tacTriMkSq(B, o) {
       ty: 'ems',
       n: 2,
       ...tacSquadBase(B.arr),
-      cyl: 2,
+      cyl: 0,
     },
     o,
   );

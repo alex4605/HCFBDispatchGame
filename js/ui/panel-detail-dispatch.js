@@ -142,14 +142,14 @@ function dExternal(inc) {
   h += !inc.epa
     ? '<button data-ext="epa"' +
       (EPA_K(inc.k) ? ' class="on"' : '') +
-      ' title="環境部毒化災應變隊：所有案件皆可主動呼叫，集結約 5～8 分鐘，精通化物辨識、氣體偵檢、止漏與除污">呼叫毒化災應變隊</button>'
+      ' title="環境部毒化災應變隊：所有案件皆可主動呼叫，集結約 2～3 分鐘，精通化物辨識、氣體偵檢、止漏與除污">呼叫毒化災應變隊</button>'
     : inc.epa === EPA_ST.muster
       ? '<span class="tag" style="background:#7f77dd;color:#fff">毒化隊集結中 ' + fmt(inc.epaT) + '</span>'
       : inc.epa === EPA_ST.going
         ? '<span class="tag" style="background:#7f77dd;color:#fff">毒化隊前往中 ' + Math.ceil(inc.epaT) + ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">毒化災應變隊已到場</span>';
   if (EPA_K(inc.k) && !inc.epa)
-    h += '<span class="sub">建議呼叫毒化災應變隊（集結約 5～8 分鐘，精通化物辨識、止漏與除污）</span>';
+    h += '<span class="sub">建議呼叫毒化災應變隊（集結約 2～3 分鐘，精通化物辨識、止漏與除污）</span>';
   if (Kx.defl && !inc.defl && !inc.train) h += '<button data-defl="1">轉報' + Kx.defl + '</button>';
   if (Kx.police) h += '<span class="sub">本案由警方轉報，現場已有警力</span>';
   if (inc.rev && Kx.pol && inc.pol < POL_ST.here) {

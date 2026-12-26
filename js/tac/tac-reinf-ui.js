@@ -180,7 +180,7 @@ function tacReinfHTML(inc, B, nf) {
   h += !inc.epa
     ? '<button data-tepa="1"' +
       (EPA_K(inc.k) ? ' class="on"' : '') +
-      ' title="環境部／港都毒化災應變隊（集結約 5～8 分鐘，自備 A/B/C 級防護與偵檢止漏裝備）">☣️ 毒化災應變隊</button>'
+      ' title="環境部／港都毒化災應變隊（現場時間約 20～35 分鐘後出發，自備 A/B/C 級防護與偵檢止漏裝備）">☣️ 毒化災應變隊</button>'
     : tag(
         '☣️ 毒化災應變隊：' +
           (inc.epa === EPA_ST.muster

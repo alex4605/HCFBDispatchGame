@@ -12,18 +12,11 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
   const logSup = (B.volLog || 0) > 0 ? 1.3 : 1;
   const rhHist = tacHistRehabMult(inc, B);
   const rehabMul = (rehabU && rehabU.vstats ? rehabU.vstats.rehabBonus || 1 : 1) * logSup * rhHist;
-  q.fat = Math.max(0, q.fat - dt / (B.st.rehab ? 16 / rehabMul : 80 / logSup));
-  if (q.air < 1 && q.ty !== 'robot' && q.ty !== 'ladder') {
-    // 換瓶：充填區依 71 車空壓機等級（機械 3 秒／電動 2.1 秒／數位 1.4 秒）；否則用車上備用瓶 7 秒；備用瓶用完又沒有充填區就無法換瓶（等救助器材車到場）
-    if (q.refill === 'none' && B.st.air) q.refill = null;
-    if (!q.refill) {
-      q.refill = B.st.air ? 'air' : q.cyl > 0 ? 'cyl' : 'none';
-      if (q.refill === 'cyl') q.cyl--;
-      if (q.refill === 'none' && !q.noCyl) {
-        q.noCyl = 1;
-        radio(inc, q.cs, '車上備用氣瓶用完，現場沒有氣瓶充填區，無法換瓶！請派救助器材車（71）。');
-      }
-    }
+  tacRecover(inc, q, dt, B.st.rehab ? TAC_REC.rehab / rehabMul : TAC_REC.self / logSup);
+  if ((q.refill || q.air < TAC_SWAP) && q.ty !== 'robot' && q.ty !== 'ladder') {
+    // 換瓶約 1 分鐘：先拿充填區灌好的，再用幫浦車備用瓶（一車一組 3 支）；都沒有就等空壓機把空瓶灌好，或等救助器材車到場
+    if (q.refill === 'none') q.refill = null;
+    if (!q.refill) tacRefillPick(inc, B, q);
     const ac = tacAirComp(inc);
     if (q.refill !== 'none') q.air = Math.min(1, q.air + dt / (q.refill === 'air' ? ac.airTime : 7));
     if (q.refill === 'air' && ac.fatBonus > 0) q.fat = Math.max(0, q.fat - dt * ac.fatBonus * 0.12);
@@ -34,13 +27,13 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     tacReelWork(inc, B, q, dt);
     return;
   }
-  if (q.prev && q.fat < 0.5 && tacStale(B, q.prev)) {
+  if (q.prev && tacRested(q) && tacStale(B, q.prev)) {
     q.prev = null;
     q.low = 0;
     q.task = 'idle';
     return;
   }
-  if (q.prev && q.fat < 0.5) {
+  if (q.prev && tacRested(q)) {
     q.low = 0;
     const p = q.prev;
     q.prev = null;
@@ -53,7 +46,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     q.task = 'idle';
     return;
   }
-  if (q.air >= 1) q.low = 0;
+  if (q.air >= TAC_SWAP) q.low = 0;
   if (k === 'ask') {
     tacAskWork(inc, B, q, dt);
     return;
@@ -135,11 +128,13 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     if (q.line && eff > 0 && q.pf > 0) {
+      // 砲塔流量約是三條水線，油料火打 B 類泡沫時原液也用得快
+      const fb = tacFoamUse(B, q, lc) && wagLiquid(B, lc) && foamLeft(foamUnit(q)) > 0;
       const skyM = q.vcfg
-          ? (q.vcfg.pumpMult || 1) * (q.vcfg.arffPow || 1) * (q.vcfg.hret ? 1.22 : 1) * (q.vcfg.foamChemMult || 1)
+          ? (q.vcfg.pumpMult || 1) * (q.vcfg.arffPow || 1) * (q.vcfg.hret ? 1.22 : 1) * (fb ? foamChem(q.vcfg) : 1)
           : 1,
         pw = 0.3 * eff * q.pf * skyM;
-      if (q.vcfg && q.vcfg.ecoBonus) B._f3Eco = 1;
+      if (fb) foamLineB(inc, foamUnit(q), dt, 3);
       lc.h = Math.max(0, lc.h - dt * pw);
       lc.s = Math.max(0, lc.s - dt * pw * 0.2);
       lc.wet = 1;
@@ -159,6 +154,17 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
         );
       }
       for (const x of hit) x.hp -= dt * 0.02;
+    }
+    // 污染區的火人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
+    if ((lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
+      if (q.wk < 20 || lc.h >= 0.03) return;
+      q.wk = 0;
+      lc.h = 0;
+      lc.emb = 0;
+      lc.ovh = 1;
+      radio(inc, q.cs, tacNm(B, q.lf, q.lc) + '要經過污染區，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。');
+      q.task = 'idle';
+      return;
     }
     if (q.wk >= 14 || lc.h < 0.1) {
       q.wk = 0;
@@ -191,16 +197,25 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       radio(inc, q.cs, nm + '火勢已撲滅，過渡射水收線待命。');
       return;
     }
+    // 人進不去的污染區：熄了以後再從窗口灌水浸透餘燼
+    if (lc.h < 0.03 && q.wk >= 20 && !tacGearOK(inc, B, q, lc)) {
+      lc.emb = 0;
+      lc.ovh = 1;
+      return;
+    }
     const nbs = tacNb(B, q.lf, q.lc);
-    const inside = B.sq.some(
-      (x) =>
-        x !== q &&
-        tacIn(x) &&
-        x.f === q.lf &&
-        (x.c === q.lc || (nbs.includes(x.c) && !tacShut(B, q.lf, q.lc, x.c))) &&
-        x.ty !== 'robot' &&
-        !x.down,
-    );
+    // 山林、草地火警是露天的，撲打的人在旁邊也照樣射水
+    const inside =
+      !B.wild &&
+      B.sq.some(
+        (x) =>
+          x !== q &&
+          tacIn(x) &&
+          x.f === q.lf &&
+          (x.c === q.lc || (nbs.includes(x.c) && !tacShut(B, q.lf, q.lc, x.c))) &&
+          x.ty !== 'robot' &&
+          !x.down,
+      );
     if (inside) {
       if (!q.tHold || q.tWhy !== '室內有人') {
         q.tHold = 1;
@@ -210,13 +225,15 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     const hzRm = (lc.hz || 0) >= 2,
-      loTh = hzRm ? 0.12 : 0.24,
-      hiTh = hzRm ? 0.22 : 0.34;
+      gear = tacGearOK(inc, B, q, lc), // 穿消防衣進不去的污染區：留在屋外一直打到熄
+      loTh = !gear ? 0 : hzRm ? 0.12 : 0.24,
+      hiTh = !gear ? 0.05 : hzRm ? 0.22 : 0.34;
     if (!q.tHold && lc.h <= loTh) {
       q.tHold = 1;
       q.tWhy = '火勢壓制';
       if (
         !q.tMan &&
+        gear &&
         q.sk !== 'vol' &&
         !B.sq.some((y) => y !== q && y.task === 'attack' && y.tf === q.lf && y.tc === q.lc) &&
         tacOrder(inc, q, 'attack', q.lf, q.lc, 1)
@@ -245,8 +262,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       } else return;
     }
     if (q.line && eff > 0 && q.pf > 0) {
-      lc.h = Math.max(hzRm ? 0.06 : lc.fu > 0.1 ? 0.2 : 0, lc.h - dt * 0.14 * eff * q.pf);
-      if (hzRm) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
+      // 從窗外打不到死角，一般火點只壓到剩小火再由入室組打熄；人進不去的就一直打到熄
+      const low = hzRm || !gear || lc.fu <= 0.1 ? 0 : 0.2;
+      lc.h = Math.min(lc.h, Math.max(low, lc.h - dt * 0.14 * eff * q.pf));
+      if (hzRm || !gear) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
       lc.wet = 1;
       if (!lc.v) tacSfx(B, 'glassB');
       lc.v = 1;

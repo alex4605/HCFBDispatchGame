@@ -15,6 +15,9 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
       B.pcN = (B.pcN || 0) + 1;
       (B.pcU || (B.pcU = {}))[q.u] = 1;
       if (!quiet && TAC.open) sfxPtt('order');
+      // 玩家可以硬派還在休息的小組，但先提醒撐不久
+      if (!quiet && q.rst && f >= 0 && !tacIn(q))
+        radio(inc, q.cs, '隊員還沒休息夠（疲勞 ' + Math.round(q.fat * 100) + '%），進去撐不了太久。');
     }
   }
   return ok;

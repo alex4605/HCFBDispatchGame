@@ -98,6 +98,21 @@ const tacDressT = (q, lv) =>
           : lv === 'B'
             ? 35
             : 20) / (lv === 'F' ? 1 : q.vcfg && q.vcfg.hazSpd ? q.vcfg.hazSpd : 1);
+/** 沒有除污站時，用幫浦車水線緊急粗除污要幾秒（約現場 4 分鐘） */
+const TAC_GROSS_T = 24;
+/** 現場沒有除污站：受污染的小組在屋外由幫浦車水線沖洗、脫除裝備後才能再受命 @param {any} inc @param {any} B @param {any} q @param {number} dt */
+function tacGrossDecon(inc, B, q, dt) {
+  if (!q.cont || B.st.decon || q.down || q.ty === 'robot' || q.task !== 'idle') {
+    q.gdT = 0;
+    return;
+  }
+  if (!q.gdT) radio(inc, q.cs, '現場沒有除污站，先用幫浦車水線沖洗、脫掉外層裝備，緊急粗除污。');
+  q.gdT = (q.gdT || 0) + dt;
+  if (q.gdT < TAC_GROSS_T) return;
+  q.gdT = 0;
+  q.cont = 0;
+  radio(inc, q.cs, '緊急粗除污完成，換上備用裝備，可以再受命。');
+}
 /** 油料外洩起火後多久會流光（模擬秒，×10＝現場時間） */
 const LEAK_BURN = 600;
 // 化學品洩漏：濃度 cz（0～1）由洩漏源向相鄰空間擴散，室外順風擴散較快；止漏後慢慢消散
@@ -166,6 +181,7 @@ function tacHazStep(inc, B, q, dt) {
     if (q.wk >= tacDressT(q, q.ppeT)) {
       q.wk = 0;
       q.ppe = q.ppeT;
+      lgPpeUse(inc, q, q.ppe);
       q.task = 'idle';
       if (q.ppe === 'F' && q.n0) {
         q.n = q.n0;
@@ -228,12 +244,14 @@ function tacHazStep(inc, B, q, dt) {
       radio(inc, q.cs, '前往' + TAC_SDN[q.side] + '側除污站除污。');
       return true;
     }
+    tacGrossDecon(inc, B, q, dt);
     return false;
   }
   if (q.down || q.ty === 'robot') return false;
   const x = tacCel(B, q.f, q.c),
     hz = x.hz || 0;
   if (hz > 0 && (hz >= 2 || lv !== 'F')) q.cont = Math.max(q.cont || 0, Math.min(3, hz)); // 污染程度：依暴露的危害等級（1 輕～3 重）
+  if (lv === 'F' && hz >= 2) lgRuinCheck(inc, B, q);
   if (hz > P.p) {
     q.hp -= dt * 0.006 * (hz - P.p) * (lv === 'F' ? 1.2 : 1);
     if (!q.hzW) {
@@ -366,13 +384,15 @@ function tacPlug(inc, B, q, dt) {
         : 14
       : ch.util
         ? 10
-        : tacCP(ch).ph === 's'
-          ? 8
-          : q.epa
-            ? 15
-            : q.ty === 'hazmat'
-              ? 35
-              : 70,
+        : ch.fuel && B.k === 'gasstn'
+          ? 12 // 加油站有緊急遮斷鈕，按下去再關管線閥約 2 分鐘；油罐車破口才要慢慢堵
+          : tacCP(ch).ph === 's'
+            ? 8
+            : q.epa
+              ? 15
+              : q.ty === 'hazmat'
+                ? 35
+                : 70,
   );
   lk.pw = (Number.isFinite(lk.pw) ? lk.pw : 0) + dt / need;
   if (lk.pw < 1) return;
@@ -495,7 +515,7 @@ function tacHazHints(inc, B, add) {
     if (B.pts.some((p) => p.cont) && !B.st.mdecon && B.pts.filter((p) => p.cont).length >= 3)
       add(2, '受污染傷患多：開設大量除污（兩側消防車噴霧形成沖淋通道）。');
   }
-  if (B.chem && !B.chem.fuel && !inc.epa) add(2, '可請求毒化災應變隊支援（集結約 5～8 分鐘）。');
+  if (B.chem && !B.chem.fuel && !inc.epa) add(2, '可請求毒化災應變隊支援（約 20～35 分鐘後出發）。');
   if (
     B.wind &&
     B.sq.some(

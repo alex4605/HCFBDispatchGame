@@ -106,7 +106,7 @@ function tacDecPool(inc, B, x) {
         '泡沫攻擊油池',
         '泡沫車、CAFS 對油池射泡沫；現場沒有就請求泡沫車，先由幫浦組射水壓制',
         (inc, B) => {
-          const f = tacDecQ(B, (q) => tacFoamQ(q));
+          const f = tacDecQ(B, (q) => foamLeft(foamUnit(q)) > 0) || tacDecQ(B, (q) => tacFoamQ(q));
           if (f) tacOrder(inc, f, 'attack', 0, x.c);
           else {
             if (!B.foamReq) {

@@ -109,6 +109,8 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     q.fat +
       (dt / 220) *
         (hv ? 1.4 : 1) *
+        // 煙散了、不用戴面罩的地方走動搜索，比在熱煙裡省力
+        (!hv && !q.mk && cl.s < 0.15 && cl.h < 0.05 ? 0.6 : 1) *
         tacSk(q).fat *
         civFatM *
         (q.vcfg ? q.vcfg.fatMult : 1) *

@@ -13,6 +13,7 @@ function tacBreakIdle(q, dt) {
 function tacSquad(inc, B, q, dt, eff) {
   tacBreakIdle(q, dt);
   if (tacHazStep(inc, B, q, dt)) return;
+  if (tacShyStep(inc, B, q, dt)) return;
   let icpC = 1,
     cmdRep = 0;
   for (const u of onScene(inc)) {
@@ -72,8 +73,17 @@ function tacSquad(inc, B, q, dt, eff) {
     return;
   }
   // 搬運／引導途中經過前進指揮所：換瓶後續行
-  if (inside && q.carry && q.air < 0.6 && tacFwdOK(B) && q.f === B.fwd.f && (B.fwd.stock > 0 || B.st.air)) {
-    if (!B.st.air) B.fwd.stock--;
+  if (
+    inside &&
+    q.carry &&
+    q.air < 0.6 &&
+    tacFwdOK(B) &&
+    q.f === B.fwd.f &&
+    (B.fwd.stock > 0 || (B.airS || 0) >= (q.n || 1))
+  ) {
+    if (B.fwd.stock > 0) B.fwd.stock--;
+    else tacBankTake(B, q.n || 1);
+    tacBankGive(B, q);
     q.air = 1;
     radio(inc, q.cs, (q.escort ? '引導途中' : '搬運途中') + '於前進指揮所換瓶，續行撤出。');
   }
@@ -144,8 +154,8 @@ function tacSquad(inc, B, q, dt, eff) {
 }
 
 function tacAirComp(inc) {
-  let airTime = 3,
-    fwdTime = 4,
+  let airTime = 8,
+    fwdTime = 9,
     fatBonus = 0;
   for (const u of onScene(inc)) {
     if (u.code !== '71' || u.st !== 'work' || !u.vstats) continue;

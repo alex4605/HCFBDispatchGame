@@ -1,0 +1,223 @@
+// 泡沫的俯視圖：CAFS（A 類）是厚而乾、黏在牆邊與家具上的白色泡沫；B 類是攤平在地上的乳黃泡沫毯，AFFF 邊緣有一圈虹彩水膜
+// 沾到煤灰變灰、受熱變黃褐，析水後塌掉露出地面。只讀模擬狀態（js/tac/tac-foam-mark.js），不用 rng()、不改遊戲狀態
+'use strict';
+
+/** 兩色混合 @param {number[]} a @param {number[]} b @param {number} k @param {number} al */
+const tacFoamCol = (a, b, k, al) =>
+  'rgba(' + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',') + ',' + al.toFixed(3) + ')';
+const TAC_FOAM_C = {
+  A: [250, 252, 250],
+  B: [246, 236, 208],
+  F3: [252, 250, 240],
+  soot: [128, 122, 114],
+  heat: [186, 142, 88],
+};
+
+/** 一批圓一次填色 @param {any} g @param {number[][]} bs [x, y, r] @param {string} col @param {number} dx @param {number} dy @param {number} k */
+function tacFoamPass(g, bs, col, dx, dy, k) {
+  g.fillStyle = col;
+  g.beginPath();
+  for (const [x, y, r] of bs) {
+    g.moveTo(x + dx * r + r * k, y + dy * r);
+    g.arc(x + dx * r, y + dy * r, r * k, 0, TAU);
+  }
+  g.fill();
+}
+/** 目前的泡沫底色：煤灰與熱會染色 @param {number[]} c @param {any} x @param {number} al */
+function tacFoamTint(c, x, al) {
+  const soot = Math.min(0.6, Math.max(x.char || 0, x.soot || 0) * 0.55 * (S.t - (x.fmT || 0) < 2 ? 0.35 : 1));
+  const d = c.map((v, i) => v + (TAC_FOAM_C.soot[i] - v) * soot);
+  return tacFoamCol(d, TAC_FOAM_C.heat, Math.min(0.75, x.h * 1.6), al);
+}
+
+/** 一個空間裡留下的泡沫（畫在地板、家具之後，文字與人員之前） @param {any} g @param {number[]} r @param {any} x @param {number} seed @param {number} t */
+function tacFoamCell(g, r, x, seed, t) {
+  // 油池防護與化災覆蓋（x.foam）也畫出來，用 A 類蓋的照 CAFS 畫
+  const cov = x.foam === 1 || x.foam > S.t ? 0.8 : 0,
+    a = Math.max(x.fmA || 0, x.foamA ? cov : 0),
+    b = Math.max(x.fmB || 0, x.foamA ? 0 : cov);
+  if (a < 0.03 && b < 0.03) return;
+  const [rx, ry, rw, rh] = r;
+  g.save();
+  g.beginPath();
+  g.rect(rx, ry, rw, rh);
+  g.clip();
+  if (b >= 0.03) tacFoamBlanket(g, r, x, seed, t, b);
+  if (a >= 0.03) tacFoamCling(g, r, x, seed, t, a);
+  g.restore();
+}
+/** CAFS：沿牆與家具堆成一坨坨，有厚度與陰影 */
+function tacFoamCling(g, r, x, seed, t, a) {
+  const [rx, ry, rw, rh] = r,
+    per = 2 * (rw + rh),
+    nW = Math.min(46, Math.round(per / (t * 0.13))),
+    nF = Math.min(26, Math.round((rw * rh) / (t * t * 0.06))),
+    bs = [];
+  // 牆腳一圈（上緣留給房號）
+  for (let i = 0; i < nW; i++) {
+    if (hsh(i + seed, 81) > a * 1.25) continue;
+    let d = ((i + hsh(i + seed, 82) * 0.8) / nW) * per;
+    const in0 = t * 0.05 * hsh(i + seed, 83),
+      s = t * (0.045 + 0.055 * hsh(i + seed, 84)) * (0.55 + 0.45 * a);
+    let px, py;
+    if (d < rw) [px, py] = [rx + d, ry + rh - in0];
+    else if ((d -= rw) < rh) [px, py] = [rx + in0, ry + d];
+    else if ((d -= rh) < rh) [px, py] = [rx + rw - in0, ry + d];
+    else [px, py] = [rx + d - rh, ry + in0 * 0.5];
+    bs.push([px, py, s]);
+  }
+  // 地面與家具上的團塊：三兩成堆
+  for (let i = 0; i < nF; i++) {
+    if (hsh(i + seed, 85) > a * 0.9) continue;
+    const px = rx + rw * (0.1 + 0.8 * hsh(i + seed, 86)),
+      py = ry + rh * (0.24 + 0.68 * hsh(i + seed, 87)),
+      s = t * (0.035 + 0.05 * hsh(i + seed, 88)) * (0.5 + 0.5 * a);
+    for (let j = 0; j < 3; j++)
+      bs.push([px + Math.cos(j * 2.1 + i) * s * 0.8, py + Math.sin(j * 2.1 + i) * s * 0.6, s * (1 - j * 0.18)]);
+  }
+  // 析出的水在底下暈開一圈
+  tacFoamPass(g, bs, 'rgba(38,58,78,.2)', 0.1, 0.25, 1.3);
+  tacFoamPass(g, bs, 'rgba(120,132,146,.75)', 0.08, 0.16, 1);
+  tacFoamPass(g, bs, tacFoamTint(TAC_FOAM_C.A, x, 0.93), 0, 0, 0.92);
+  tacFoamPass(
+    g,
+    bs,
+    'rgba(255,255,255,' + (0.75 * (1 - Math.min(0.8, x.char || 0) * 0.6)).toFixed(3) + ')',
+    -0.24,
+    -0.26,
+    0.42,
+  );
+}
+/** B 類：從落點往外攤開的一整片，會塌出破洞；AFFF 有水膜虹彩，無氟的較厚較白 */
+function tacFoamBlanket(g, r, x, seed, t, b) {
+  const [rx, ry, rw, rh] = r,
+    cx = rx + rw / 2,
+    cy = ry + rh * 0.55,
+    k = Math.min(1, 0.35 + b * 0.8),
+    N = 18,
+    f3 = !!x.fmF3;
+  const sheet = (/** @type {number} */ m) => {
+    g.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const j = i % N,
+        an = (j / N) * TAU,
+        w = m * k * (0.86 + 0.24 * hsh(j + seed, 91)),
+        px = cx + Math.cos(an) * rw * 0.52 * w,
+        py = cy + Math.sin(an) * rh * 0.5 * w;
+      if (i) g.lineTo(px, py);
+      else g.moveTo(px, py);
+    }
+    g.closePath();
+  };
+  g.lineJoin = 'round';
+  if (!f3) {
+    // 水膜：油面上的虹彩薄邊
+    sheet(1.1);
+    const gr = g.createLinearGradient(rx, ry, rx + rw, ry + rh);
+    for (const [p, c] of /** @type {[number, string][]} */ ([
+      [0, '120,200,235'],
+      [0.3, '190,150,230'],
+      [0.55, '245,190,140'],
+      [0.8, '150,225,185'],
+      [1, '120,180,240'],
+    ]))
+      gr.addColorStop(p, 'rgba(' + c + ',' + (0.34 * b).toFixed(3) + ')');
+    g.fillStyle = gr;
+    g.fill();
+  }
+  sheet(1);
+  g.fillStyle = 'rgba(92,84,64,' + (0.35 * b).toFixed(3) + ')';
+  g.save();
+  g.translate(1.5, 2.5);
+  g.fill();
+  g.restore();
+  g.fillStyle = tacFoamTint(f3 ? TAC_FOAM_C.F3 : TAC_FOAM_C.B, x, 0.42 + 0.42 * b);
+  g.fill();
+  // 表面的泡：大小不一的淡圈，隨時間慢慢合併
+  const bub = [];
+  for (let i = 0; i < 34; i++) {
+    const an = hsh(i + seed, 92) * TAU,
+      d = Math.sqrt(hsh(i + seed, 93)) * 0.46 * k;
+    bub.push([cx + Math.cos(an) * rw * d, cy + Math.sin(an) * rh * d, t * (0.018 + 0.035 * hsh(i + seed, 94))]);
+  }
+  tacFoamPass(g, bub, 'rgba(150,132,96,.3)', 0.12, 0.2, 1);
+  tacFoamPass(g, bub, 'rgba(255,253,244,.62)', 0, 0, 0.86);
+  // 塌掉的破洞：泡沫越少越多
+  const hole = [];
+  for (let i = 0; i < 9; i++)
+    if (hsh(i + seed, 95) > b * 1.3)
+      hole.push([
+        cx + (hsh(i + seed, 96) - 0.5) * rw * 0.7 * k,
+        cy + (hsh(i + seed, 97) - 0.5) * rh * 0.7 * k,
+        t * (0.04 + 0.05 * hsh(i + seed, 98)),
+      ]);
+  if (hole.length) tacFoamPass(g, hole, 'rgba(48,44,38,.6)', 0, 0, 1);
+}
+
+/**
+ * 泡沫射流：CAFS 是又直又密的白色泡沫柱，落點噴濺成塊；B 類經發泡瞄子，較寬、中段散成乳黃泡沫片後輕輕落下
+ * @param {any} g @param {'A'|'B'} k @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 落點
+ * @param {number} w 粗細 @param {number} arc 拋物線高度 @param {number} T @param {number} seed
+ */
+function tacFoamJet(g, k, x0, y0, x1, y1, w, arc, T, seed) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1,
+    nx = -(y1 - y0) / L,
+    ny = (x1 - x0) / L,
+    A = k === 'A',
+    at = (/** @type {number} */ p, /** @type {number} */ s) => [
+      x0 + (x1 - x0) * p + nx * s,
+      y0 + (y1 - y0) * p + ny * s - Math.sin(p * Math.PI) * arc,
+    ];
+  // 主幹：由細到粗分段畫，顏色較實
+  g.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const p0 = at(i / 6, 0),
+      p1 = at((i + 1) / 6, 0),
+      wd = w * (A ? 0.9 + i * 0.14 : 0.8 + i * 0.42);
+    g.lineWidth = wd + 1.6;
+    g.strokeStyle = A ? 'rgba(128,142,158,.4)' : 'rgba(150,126,78,' + (0.32 - i * 0.03).toFixed(2) + ')';
+    g.beginPath();
+    g.moveTo(p0[0], p0[1]);
+    g.lineTo(p1[0], p1[1]);
+    g.stroke();
+    g.lineWidth = wd;
+    g.strokeStyle = A ? 'rgba(248,251,253,.92)' : 'rgba(248,238,208,' + (0.88 - i * 0.09).toFixed(2) + ')';
+    g.stroke();
+  }
+  // 往前滾動的團塊
+  const n = A ? 9 : 14,
+    bs = [];
+  for (let i = 0; i < n; i++) {
+    const p = (T * (A ? 2 : 1.25) + i / n) % 1,
+      s = (hsh(i + seed, 71) - 0.5) * w * (A ? 1 + p * 1.6 : 1 + p * 5),
+      q = at(p, s);
+    bs.push([q[0], q[1], w * (A ? 0.42 + 0.3 * p : 0.3 + 0.55 * p * hsh(i + seed, 72))]);
+  }
+  tacFoamPass(g, bs, A ? 'rgba(150,164,180,.5)' : 'rgba(170,146,98,.4)', 0.15, 0.25, 1.05);
+  tacFoamPass(g, bs, A ? 'rgba(255,255,255,.95)' : 'rgba(253,246,224,.9)', 0, 0, 0.9);
+  g.lineCap = 'butt';
+  // 落點
+  const im = [],
+    m = A ? 10 : 14;
+  for (let i = 0; i < m; i++) {
+    const ph = (T * (A ? 1.5 : 0.7) + hsh(i + seed, 73)) % 1,
+      an = hsh(i + seed, 74) * TAU,
+      d = w * (A ? 1.2 + ph * 3.4 : 1 + ph * 5.5);
+    im.push([x1 + Math.cos(an) * d, y1 + Math.sin(an) * d * 0.7, w * (A ? 0.75 : 0.95) * (1 - ph * 0.75)]);
+  }
+  im.push([x1, y1, w * (A ? 1.7 : 2.2)]);
+  tacFoamPass(g, im, A ? 'rgba(130,144,160,.5)' : 'rgba(160,136,88,.38)', 0.08, 0.18, 1.05);
+  tacFoamPass(g, im, A ? 'rgba(252,254,255,.94)' : 'rgba(250,241,214,.86)', 0, 0, 0.92);
+}
+/** 樓層裡泡沫混進逕流的比例 0～1：流出門口與樓梯的水變乳白 @param {any} B @param {number} vf */
+function tacFoamRunoff(B, vf) {
+  if (!B.fmOn) return 0;
+  let f = 0,
+    w = 0;
+  for (const x of B.cells)
+    if (x.f >= vf) {
+      f += Math.max(x.fmA || 0, x.fmB || 0);
+      w += x.wmark || 0;
+    }
+  return w ? Math.min(1, f / w) : 0;
+}

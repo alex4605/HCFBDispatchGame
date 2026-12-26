@@ -260,8 +260,9 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     rtfArmor: rtf.rtfArmor || 0,
     mistPow: mst.mistPow || 0,
     // 71 / 搜 空壓機與 RIT
-    airRefillTime: cm.airTime || 3.0,
-    fwdAirRefillTime: cm.fwdAirTime || 4.0,
+    airRefillTime: cm.airTime || 8,
+    fwdAirRefillTime: cm.fwdAirTime || 9,
+    airFill: cm.airFill || 300,
     airFatBonus: cm.airFatBonus || 0,
     ritSpd: rit.ritSpd || 1.0,
     ritAir: rit.ritAir || 0.7,

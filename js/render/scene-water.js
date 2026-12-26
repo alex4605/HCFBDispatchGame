@@ -6,8 +6,10 @@ const WCOL = {
   dry: 'rgba(120,116,104,.85)',
   wet: 'rgba(60,150,125,.75)',
   flow: '#8fe3c4',
-  foamWet: 'rgba(190,120,30,.75)',
-  foamFlow: 'rgba(255,210,120,.95)',
+  // CAFS 偏白、B 類泡沫偏乳黃
+  foamWet: { A: 'rgba(150,168,186,.85)', B: 'rgba(190,140,60,.8)' },
+  foamFlow: { A: 'rgba(255,255,255,.97)', B: 'rgba(255,232,176,.97)' },
+  foamEdge: { A: 'rgba(214,226,238,.45)', B: 'rgba(240,206,140,.42)' },
   jetWet: 'rgba(70,130,190,.75)',
   jetFlow: 'rgba(200,230,255,.95)',
   edge: 'rgba(8,16,20,.6)',
@@ -241,7 +243,7 @@ function scWaterJets(inc, g, wOK, c, X, Y, cx, cy, atk, laid) {
   T.length = Math.min(T.length, laid);
   for (let li = 0; li < laid && atk.length; li++) {
     const a = atk[li % atk.length],
-      foam = a.code === '57' || a.code === '機' || !!(a.vstats && a.vstats.foamSys);
+      foam = foamOfUnit(inc, a);
     const sameIdx = Math.floor(li / atk.length);
     const latMul = sameIdx === 0 ? 0.14 : sameIdx === 1 ? -0.18 : 0;
     const ar = scVehRear(a, c, X, Y, 0.42, latMul);
@@ -277,11 +279,11 @@ function scWaterJets(inc, g, wOK, c, X, Y, cx, cy, atk, laid) {
     g.strokeStyle = WCOL.edge;
     g.lineWidth = Math.max(2.5, c * 0.15);
     g.stroke();
-    g.strokeStyle = !flow ? WCOL.dry : foam ? WCOL.foamWet : WCOL.jetWet;
+    g.strokeStyle = !flow ? WCOL.dry : foam ? WCOL.foamWet[foam] : WCOL.jetWet;
     g.lineWidth = Math.max(1.6, c * (flow ? 0.08 : 0.05));
     g.stroke();
     if (flow) {
-      g.strokeStyle = foam ? WCOL.foamFlow : WCOL.jetFlow;
+      g.strokeStyle = foam ? WCOL.foamFlow[foam] : WCOL.jetFlow;
       g.lineWidth = Math.max(1, c * 0.04);
       g.setLineDash([c * 0.32, c * 0.2]);
       g.lineDashOffset = -(S.t * 40 + li * 7) % (c * 0.52);
@@ -349,17 +351,17 @@ function scWaterStream(inc, g, c) {
     g.beginPath();
     g.moveTo(nx, ny);
     g.quadraticCurveTo(qx, qy, ex, ey);
-    g.strokeStyle = foam ? 'rgba(255,214,140,.35)' : 'rgba(170,215,255,.35)';
-    g.lineWidth = Math.max(2, c * 0.1);
+    g.strokeStyle = foam ? WCOL.foamEdge[foam] : 'rgba(170,215,255,.35)';
+    g.lineWidth = Math.max(2, c * (foam ? 0.13 : 0.1));
     g.stroke();
-    g.strokeStyle = foam ? 'rgba(255,236,190,.9)' : 'rgba(225,242,255,.9)';
-    g.lineWidth = Math.max(1, c * 0.035);
-    g.setLineDash([c * 0.22, c * 0.14]);
+    g.strokeStyle = foam ? WCOL.foamFlow[foam] : 'rgba(225,242,255,.9)';
+    g.lineWidth = Math.max(1, c * (foam ? 0.06 : 0.035));
+    g.setLineDash(foam ? [c * 0.26, c * 0.06] : [c * 0.22, c * 0.14]);
     g.lineDashOffset = -(S.t * 60 + li * 9) % (c * 0.36);
     g.stroke();
     g.setLineDash([]);
     if (reach >= 1) {
-      g.fillStyle = foam ? 'rgba(255,236,190,.7)' : 'rgba(225,242,255,.7)';
+      g.fillStyle = foam ? WCOL.foamFlow[foam] : 'rgba(225,242,255,.7)';
       for (let k = 0; k < 4; k++) {
         const p = (S.t * 2 + k / 4 + li * 0.3) % 1;
         g.beginPath();
@@ -376,7 +378,33 @@ function scWaterStream(inc, g, c) {
   }
   g.lineCap = 'butt';
 }
+/** 火點四周地上的泡沫：原液用得越多蓋得越廣；CAFS 白、B 類乳黃 */
+function scFoamGround(inc, g, c, cx, cy) {
+  const F = inc.fo;
+  if (!F) return;
+  for (const [k, n] of /** @type {['A' | 'B', number][]} */ ([
+    ['B', Math.min(1, F.B / 120)],
+    ['A', Math.min(1, F.A / 60)],
+  ])) {
+    if (n < 0.04) continue;
+    const bs = [],
+      sd = tacUidN(inc.id) + (k === 'A' ? 5 : 0);
+    for (let i = 0; i < 16; i++) {
+      if (hsh(i + sd, 101) > 0.25 + n * 0.75) continue;
+      const an = hsh(i + sd, 102) * TAU,
+        d = c * (0.28 + 0.45 * hsh(i + sd, 103)) * (0.5 + 0.5 * n);
+      bs.push([
+        cx + Math.cos(an) * d,
+        cy + c * 0.16 + Math.sin(an) * d * 0.5,
+        c * (0.04 + 0.06 * hsh(i + sd, 104)) * (0.6 + 0.4 * n),
+      ]);
+    }
+    tacFoamPass(g, bs, 'rgba(70,82,96,.35)', 0.1, 0.3, 1.05);
+    tacFoamPass(g, bs, k === 'A' ? 'rgba(246,249,250,.88)' : 'rgba(246,234,200,.85)', 0, 0, 0.92);
+  }
+}
 function scSplash(inc, g, d, effNow, wOK, c, cx, cy) {
+  scFoamGround(inc, g, c, cx, cy);
   // 射水衝擊處的水花與蒸汽
   if (d.w && effNow > 0 && wOK && !inc.dry) {
     g.fillStyle = 'rgba(40,75,110,.22)';

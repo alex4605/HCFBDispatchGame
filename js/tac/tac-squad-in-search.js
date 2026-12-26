@@ -40,7 +40,8 @@ function tacInSearchRate(inc, B, q, cl, dt, cmd) {
 
 /** 初期搜索進度；搜完可能發現桶裝瓦斯 */
 function tacInSearchPrim(inc, B, q, cl, rate) {
-  cl.srch = Math.min(1, cl.srch + rate / 0.6);
+  // 沒有煙的房間開門看一圈、喊一聲就好（約 25 秒），不用摸牆搜
+  cl.srch = Math.min(1, cl.srch + (rate / 0.6) * (cl.s < 0.05 && !cl.rub ? 1.8 : 1));
   if (cl.srch >= 1) {
     if (!cl.sl) tacPrim(B, cl, 0);
     if (B.gas !== undefined && !B.gasK && !B.gasX && !B.gasOut && q.f === B.gasF && q.c === B.gas) {
@@ -88,7 +89,7 @@ function tacInSearchSec(inc, B, q, cl, rate) {
 
 /** 本組氣量夠不夠把人帶到安全處；不夠回傳 true */
 function tacInSearchAirLow(B, q, cl, isAmb) {
-  const fw = tacFwdOK(B) && q.f > B.fwd.f && (B.fwd.stock > 0 || B.st.air);
+  const fw = tacFwdOK(B) && q.f > B.fwd.f && (B.fwd.stock > 0 || (B.airS || 0) >= (q.n || 1));
   const sf = q.mkF >= 0 && q.mkF < q.f ? q.mkF : null;
   let need,
     needScba = !!q.mk;

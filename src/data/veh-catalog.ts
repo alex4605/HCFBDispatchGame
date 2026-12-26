@@ -690,7 +690,7 @@ export const VEH_BODY = {
         short: '光離子化偵測器（PID）',
         w: 14,
         p: 0.5,
-        cost: 55,
+        cost: 32,
         detMult: 1.65,
         desc: '光離子化（PID）精密偵檢儀：毒氣與揮發性有機物辨識速度 +65%',
       },

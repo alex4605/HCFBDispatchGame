@@ -105,6 +105,25 @@ function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
     );
     return tacMoveAbort(q, inside);
   }
+  // 已經知道有污染區、前面一格消防衣擋不住：不是玩家親自下令的小組停下來退出，不跟著前一組走進去報廢裝備
+  if (
+    ns &&
+    ns[0] >= 0 &&
+    !q.pc &&
+    !q.mt &&
+    !(q.carry > 0) &&
+    q.ty !== 'robot' &&
+    (q.ppe || 'F') === 'F' &&
+    q.task !== 'exit' &&
+    q.task !== 'carry' &&
+    q.task !== 'attack' &&
+    (tacCel(B, ns[0], ns[1]).hz || 0) >= 2 &&
+    !(inside && (tacCel(B, q.f, q.c).hz || 0) >= 2) &&
+    tacHzKnown(inc, B)
+  ) {
+    radio(inc, q.cs, '前方' + tacNm(B, ns[0], ns[1]) + '有化學污染，消防衣擋不住，停止前進，等化災組。');
+    return tacMoveAbort(q, inside);
+  }
   // 救護組沒有呼吸防護：前方出現煙熱或危害就不再前進（撤出與搬運另找乾淨路線）
   if (
     ns &&

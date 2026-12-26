@@ -11,7 +11,7 @@ function tacCat(q) {
     q.ty !== 'robot' &&
     q.ty !== 'boat' &&
     q.ty !== 'ems' &&
-    (q.refill || q.prev || q.air < 1 || (q.fat > 0.5 && q.task === 'idle'))
+    (q.refill || q.prev || q.air < TAC_SWAP || (q.rst && q.task === 'idle'))
   )
     return 'rest';
   if (q.task === 'idle' && !q.tmv) return 'idle';
@@ -122,7 +122,8 @@ function tacDoing(B, q) {
   if (q.tmv) return '移車中';
   if (q.mate && !B.psych) return tacEmsMateSay(B, q);
   if (q.mkT > 0) return '接上肺力閥中';
-  if ((!tacIn(q) || q.task === 'fwdref') && q.refill === 'none') return '沒有備用氣瓶，等救助車（71）開設充填區';
+  if ((!tacIn(q) || q.task === 'fwdref') && q.refill === 'none')
+    return TAC.B && TAC.B.st.air ? '等空瓶灌好' : '沒有備用氣瓶，等救助車（71）開設充填區';
   if ((!tacIn(q) || q.task === 'fwdref') && q.refill) return '換瓶中';
   if (q.task === 'dress') return '換裝中';
   if (!tacReady(q)) return q.off ? '整裝、交 passkey 中' : '整裝中';
@@ -390,14 +391,20 @@ function tacTagHTML(inc, B, q, i) {
           noz +
           (gear ? '　<span class="sub">裝備</span> ' + gear : '') +
           '</div>';
+  const shyHtml =
+    hasAir && tacShy(inc, q)
+      ? ' <span class="sub" style="color:var(--amb)" title="士氣低落：休息比較久，接到入室命令會拖約 1 分鐘；有人受困時照常行動">士氣低</span>'
+      : '';
   const fatHtml =
     hasAir && q.fat > 0.4
       ? '<span class="sub" style="color:' +
         (q.fat > 0.7 ? 'var(--red)' : 'var(--amb)') +
-        '">疲勞 ' +
+        '" title="疲勞降到 30% 以下才算休息夠">' +
+        (q.rst && !tacIn(q) ? '休息中 ' : '疲勞 ') +
         Math.round(q.fat * 100) +
-        '%</span>'
-      : '';
+        '%</span>' +
+        shyHtml
+      : shyHtml;
   return (
     '<div class="mtag ty-' +
     q.ty +

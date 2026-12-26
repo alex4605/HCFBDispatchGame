@@ -105,6 +105,32 @@ function tacAiVolTrans(A, q) {
   return false;
 }
 
+/** 還有 B 類原液的幫浦組，沒有倒地 @param {any} q */
+const tacHasB = (q) => q.ty === 'pump' && !q.down && foamLeft(foamUnit(q)) > 0;
+/** 帶 B 類原液的車要先壓油火：油還在燒就不去搜索，火壓下來受困的人才活得了 @param {any} A @param {any} q */
+const tacOilFirst = (A, q) => tacHasB(q) && A.burning.some((x) => wagLiquid(A.B, x) && x.h > 0.15);
+
+/** 泡沫車、機場消防車一到，先用車頂砲塔蓋住燒著的油料，再談穩定、破壞與搜救 @param {any} A */
+function tacAiOil(A) {
+  const { inc, B, free, take, burning } = A;
+  for (const q of free.slice()) {
+    if (!tacOilFirst(A, q) || tacIn(q) || q.line || A.spare < 1) continue;
+    const t = burning
+      .filter(
+        (x) =>
+          wagLiquid(B, x) &&
+          x.h > 0.15 &&
+          !B.sq.some((y) => y !== q && y.task === 'sky' && y.lf === x.f && y.lc === x.c) &&
+          !B.sq.some((y) => tacIn(y) && y.f === x.f && y.c === x.c),
+      )
+      .find((x) => !tacCan(B, q, 'sky', x.f, x.c));
+    if (!t || !tacOrder(inc, q, 'sky', t.f, t.c, 1)) continue;
+    radio(inc, q.cs, '先以車頂砲塔打泡沫，蓋住' + tacNm(B, t.f, t.c) + '的油火。');
+    A.spare -= 2;
+    take(q);
+  }
+}
+
 /** 攻擊：幫浦組、機器人、義消+（自幫浦車拉線） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiAttack(A, q) {
   const { inc, B, burning, entryOK } = A;
@@ -121,13 +147,37 @@ function tacAiAttack(A, q) {
       )
         ? 0
         : 1;
+    // 油料火留給帶 B 類原液的車；那輛車在忙別的或原液用完，才由其他水線先擋著
+    const myB = tacHasB(q),
+      oilB = !myB && B.sq.some((y) => tacHasB(y) && !y.tmv && (y.task === 'idle' || y.task === 'attack'));
+    const onIt = (x) =>
+      B.sq.filter(
+        (y) =>
+          y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !tacHasB(y) && wagLiquid(B, x)),
+      ).length;
     const allB = burning
       .filter((x) => q.ty !== 'robot' || x.f < B.F)
-      .sort((a, b) => (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) || nearV(a) - nearV(b))
-      .filter((x) => !B.sq.some((y) => y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c));
-    const ts = q.ty === 'robot' ? allB : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F'));
-    // 化災起火點：先由屋外砲塔／過渡射水壓制火勢（不讓人員暴露在熱區內）
-    const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.22) || ts[0];
+      .filter((x) => !(oilB && wagLiquid(B, x)))
+      .sort(
+        (a, b) =>
+          (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) ||
+          onIt(a) - onIt(b) ||
+          nearV(a) - nearV(b) ||
+          (myB ? (wagLiquid(B, b) ? 1 : 0) - (wagLiquid(B, a) ? 1 : 0) : 0),
+      )
+      .filter(
+        (x) =>
+          // 燒得正旺的空間要有第二條線掩護、換瓶時才不會斷；其餘一組就夠
+          onIt(x) < (x.h > 0.6 && q.ty !== 'robot' ? 2 : 1),
+      );
+    // 消防衣進不去的火點（本身或路上是污染區）：機器人不受限
+    const noGo = (x) => q.ty !== 'robot' && (((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') || !tacGearOK(inc, B, q, x));
+    const ts = allB.filter((x) => !noGo(x));
+    // 這種火點先由屋外砲塔／過渡射水壓制，不讓人員暴露在熱區內；挑一個真的射得到、還沒有人在射的
+    const extOn = (x) => B.sq.some((y) => (y.task === 'sky' || y.task === 'trans') && y.lf === x.f && y.lc === x.c),
+      extCan = (x) => !tacCan(B, q, 'trans', x.f, x.c) || !tacCan(B, q, 'sky', x.f, x.c);
+    const extT = (tacIn(q) ? null : allB.find((x) => noGo(x) && !extOn(x) && extCan(x))) || ts[0],
+      extHz = !!extT && noGo(extT);
     if (
       q.ty === 'pump' &&
       !tacIn(q) &&
@@ -149,7 +199,7 @@ function tacAiAttack(A, q) {
       q.ty === 'pump' &&
       !tacIn(q) &&
       extT &&
-      (extT.h > 0.75 || (extT.hz || 0) >= 2) &&
+      (extT.h > 0.75 || extHz) &&
       A.spare >= 2 &&
       !B.sq.some((y) => y.task === 'sky' || (tacIn(y) && y.f === extT.f)) &&
       !tacCan(B, q, 'sky', extT.f, extT.c) &&
@@ -163,7 +213,7 @@ function tacAiAttack(A, q) {
       (q.ty === 'pump' || q.sk === 'volp') &&
       !tacIn(q) &&
       extT &&
-      (extT.h > 0.5 || (extT.hz || 0) >= 2) &&
+      (extT.h > 0.5 || extHz) &&
       !tacCan(B, q, 'trans', extT.f, extT.c) &&
       !B.sq.some((y) => y.task === 'trans' && y.lf === extT.f && y.lc === extT.c) &&
       tacOrder(inc, q, 'trans', extT.f, extT.c, 1)
@@ -171,12 +221,10 @@ function tacAiAttack(A, q) {
       A.spare--;
       return true;
     }
-    // 若為無窗高危害火點且現場無機器人、已設除污站：允許幫浦組持水線強攻壓制後除污
+    // 屋外射不到（無窗）、現場也沒有機器人，已設除污站：允許幫浦組持水線強攻壓制後除污
     const atkList = ts.length
       ? ts
-      : B.st.decon &&
-          !B.sq.some((y) => y.ty === 'robot') &&
-          !B.cells.some((x) => (x.hz || 0) >= 2 && x.h > 0.22 && !tacCan(B, q, 'trans', x.f, x.c))
+      : B.st.decon && !B.sq.some((y) => y.ty === 'robot') && !allB.some((x) => extOn(x) || extCan(x))
         ? allB
         : [];
     let ok = false;
@@ -189,6 +237,28 @@ function tacAiAttack(A, q) {
       if (!q.line) A.spare--;
       return true;
     }
+  }
+  return false;
+}
+
+/**
+ * 火舌已經竄出窗外、正在烤上一層：起火空間有人在打之後，再派一組帶水線到上一層守住，火一進來就打掉
+ * @param {any} A @param {any} q 小組 @returns {boolean} 已下令
+ */
+function tacAiAbove(A, q) {
+  const { inc, B, burning } = A;
+  if (B.out || q.ty !== 'pump' || !(A.spare > 0 || q.line) || !(A.entryOK || tacIn(q))) return false;
+  const has = (f, c) =>
+    B.sq.some((y) => y !== q && (y.task === 'attack' || y.task === 'hold') && y.tf === f && y.tc === c);
+  for (const x of burning) {
+    const f = x.f + 1;
+    if (x.h < 0.5 || !x.v || x.f < B.bf || f >= B.F || !B.L.N[x.c].win) continue;
+    const up = tacCel(B, f, x.c);
+    if (up.h > 0.05 || !(up.fu > 0) || !(up.ae > 0.05) || !has(x.f, x.c) || has(f, x.c)) continue;
+    if (!tacGearOK(inc, B, q, up) || !tacOrder(inc, q, 'attack', f, x.c, 1)) continue;
+    radio(inc, q.cs, '帶水線到' + tacNm(B, f, x.c) + '守住窗口，不讓火沿外牆往上燒。');
+    if (!q.line) A.spare--;
+    return true;
   }
   return false;
 }
@@ -262,7 +332,10 @@ function tacAiReel(A, q) {
       (d) =>
         d.live &&
         !tacDlBusy(B, q, d) &&
-        !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)),
+        !(B.chem && tacRoute(B, q, d.f, d.c).some((x) => (tacCel(B, x[0], x[1]).hz || 0) > ppe)) &&
+        tacGearOK(inc, B, q, tacCel(B, d.f, d.c)) &&
+        // 一般義消只能走乾淨的空間：路上有煙熱或瓦礫就不派，免得一直進去又退回來
+        !(q.sk === 'vol' && tacRoute(B, q, d.f, d.c).some((x) => !tacVolClean(tacCel(B, x[0], x[1])))),
     );
     if (
       live.length &&

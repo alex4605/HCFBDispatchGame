@@ -440,7 +440,7 @@ function tacStnDraw(g, k, cx, cy, T, B, inc) {
     g.fillRect(-15, -3, 8, 1.5);
     g.fillRect(-15, 0, 9, 1.5);
     // 備用 SCBA 氣瓶束
-    const nCyl = B && B.st && B.st.air ? 6 : B && B.fwd ? Math.max(0, Math.min(6, B.fwd.stock)) : 4;
+    const nCyl = B && B.fwd ? Math.max(0, Math.min(6, B.fwd.stock * 3)) : 4;
     for (let j = 0; j < nCyl; j++) {
       const r = j % 3,
         cl2 = Math.floor(j / 3);

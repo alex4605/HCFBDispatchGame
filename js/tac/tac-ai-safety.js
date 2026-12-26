@@ -22,10 +22,42 @@ function tacAiEvac(A) {
   }
 }
 
+/** 火已熄、煙已散、沒有洩漏、坍塌或 MAYDAY 時，不再需要一組在入口待命 @param {any} B */
+function tacRitDone(B) {
+  return (
+    !B.mayday &&
+    !B.sc &&
+    !B.chem &&
+    !B.cz &&
+    !B.sq.some((/** @type {any} */ q) => q.down) &&
+    B.cells.some((/** @type {any} */ x) => x.char > 0.05) &&
+    B.cells.every((/** @type {any} */ x) => x.h < 0.05 && x.s < 0.15 && !(x.hz > 0))
+  );
+}
+/** 火場轉為安全後，RIT 改投入搜索，跟疲累的小組輪替 @param {any} A */
+function tacAiRitFree(A) {
+  const { inc, B, free } = A;
+  if (!B.sq.some((/** @type {any} */ q) => q.task === 'rit' && !q.pc) || !tacRitDone(B)) return;
+  if (!tacNeedS2(B) && !B.cells.some((/** @type {any} */ x) => x.ty === 'room' && x.sl < 1)) return;
+  for (const q of B.sq)
+    if (q.task === 'rit' && !q.pc) {
+      q.task = 'idle';
+      free.push(q);
+      radio(inc, q.cs, '火勢已熄、煙已排除，解除 RIT 待命，投入搜索輪替。');
+    }
+}
+
 /** SOP（沒有安全官時）：四組以上到場就以一組編成 RIT（2 進 2 出），救人優先時不等 @param {any} A */
 function tacAiSopRit(A) {
   const { inc, B, free, take } = A;
-  if (!B.water && !B.rtf && tacCombatN(B) >= 4 && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo')) {
+  if (
+    !B.water &&
+    !B.rtf &&
+    !B.wild &&
+    tacCombatN(B) >= 4 &&
+    !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
+    !tacRitDone(B)
+  ) {
     const hzBusy = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)));
     const r =
       free.find(
@@ -61,7 +93,7 @@ function tacAiRoe(A) {
   }
 }
 
-/** 安全官編成 RIT；現場只剩一組時解除 @param {any} A */
+/** 安全官編成 RIT（山林、草地火警沒有入室，不編）；現場只剩一組時解除 @param {any} A */
 function tacAiRit(A) {
   const { inc, B, free, take } = A;
   if (!B.mayday) {
@@ -76,7 +108,14 @@ function tacAiRit(A) {
           free.push(rt);
         }
   }
-  if (!B.water && !B.rtf && !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') && tacCombatN(B) >= 3) {
+  if (
+    !B.water &&
+    !B.rtf &&
+    !B.wild &&
+    !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
+    tacCombatN(B) >= 3 &&
+    !tacRitDone(B)
+  ) {
     // 侷限空間或倒塌／瓦礫救助：救助組要執行支撐、生命探測與救援，RIT 改由幫浦組優先編成
     const needR = B.sc && /^(pit|collapse|crane|sink)$/.test(B.sc.k),
       r =

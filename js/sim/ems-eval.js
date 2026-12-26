@@ -123,6 +123,10 @@ function emsEvaluateCase(inc, ok, opt) {
           ' 秒）',
       );
     }
+    if (lgOut('med')) {
+      score -= 4;
+      factors.push('醫療耗材用完，只能用替代品處置');
+    }
     if (rem < 0.1) {
       score -= 10;
       factors.push('接近時限結案，反應偏慢');
