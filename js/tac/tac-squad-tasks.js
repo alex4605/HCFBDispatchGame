@@ -162,6 +162,17 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       }
       for (const x of hit) x.hp -= dt * 0.02;
     }
+    // 污染區的火人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
+    if ((lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
+      if (q.wk < 20 || lc.h >= 0.03) return;
+      q.wk = 0;
+      lc.h = 0;
+      lc.emb = 0;
+      lc.ovh = 1;
+      radio(inc, q.cs, tacNm(B, q.lf, q.lc) + '要經過污染區，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。');
+      q.task = 'idle';
+      return;
+    }
     if (q.wk >= 14 || lc.h < 0.1) {
       q.wk = 0;
       radio(inc, q.cs, tacNm(B, q.lf, q.lc) + '車頂砲塔壓制完成，停止砲塔，轉入室攻擊。');
@@ -212,13 +223,15 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     const hzRm = (lc.hz || 0) >= 2,
-      loTh = hzRm ? 0.12 : 0.24,
-      hiTh = hzRm ? 0.22 : 0.34;
+      gear = tacGearOK(inc, B, q, lc), // 穿消防衣進不去的污染區：留在屋外一直打到熄
+      loTh = !gear ? 0 : hzRm ? 0.12 : 0.24,
+      hiTh = !gear ? 0.05 : hzRm ? 0.22 : 0.34;
     if (!q.tHold && lc.h <= loTh) {
       q.tHold = 1;
       q.tWhy = '火勢壓制';
       if (
         !q.tMan &&
+        gear &&
         q.sk !== 'vol' &&
         !B.sq.some((y) => y !== q && y.task === 'attack' && y.tf === q.lf && y.tc === q.lc) &&
         tacOrder(inc, q, 'attack', q.lf, q.lc, 1)
@@ -247,7 +260,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       } else return;
     }
     if (q.line && eff > 0 && q.pf > 0) {
-      lc.h = Math.max(hzRm ? 0.06 : lc.fu > 0.1 ? 0.2 : 0, lc.h - dt * 0.14 * eff * q.pf);
+      lc.h = Math.max(hzRm ? 0 : lc.fu > 0.1 ? 0.2 : 0, lc.h - dt * 0.14 * eff * q.pf);
       if (hzRm) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
       lc.wet = 1;
       if (!lc.v) tacSfx(B, 'glassB');

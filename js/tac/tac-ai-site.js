@@ -54,8 +54,16 @@ function tacAiRequests(A) {
   // 指揮站開設後指派安全官（入口設人員管制板）
   if (M.stn && B.st.icp && !B.role.safety && Object.values(B.role).filter(Boolean).length < tacRoleSlots(inc, B))
     tacRoleSet(inc, B, 'safety', 1);
-  // A 級化學品但 A 級防護衣不足 2 套：請求增派化災車
-  if (!inc.train && M.stn && B.chem && B.chem.lv >= 3 && !B.chem.fuel && tacPPECap(inc).A < 2 && !B.hzReq) {
+  // A 級化學品但 A 級防護衣不足 2 套，或出現消防衣擋不住的污染區而沒有化災車（含途中）：請求增派化災車
+  if (
+    !inc.train &&
+    M.stn &&
+    B.chem &&
+    !B.chem.fuel &&
+    !B.hzReq &&
+    ((B.chem.lv >= 3 && tacPPECap(inc).A < 2) ||
+      (B.cells.some((x) => (x.hz || 0) >= 2) && !incHasUnit(inc, (u) => u.code === '51' || u.code === '機')))
+  ) {
     B.hzReq = 1;
     tacReinf(inc, B, 'hazmat');
   }

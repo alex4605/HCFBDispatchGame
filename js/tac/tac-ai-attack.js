@@ -141,9 +141,12 @@ function tacAiAttack(A, q) {
               y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !hasB(y) && wagLiquid(B, x)),
           ),
       );
-    const ts = q.ty === 'robot' ? allB : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F'));
+    const ts =
+      q.ty === 'robot'
+        ? allB
+        : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') && tacGearOK(inc, B, q, x));
     // 化災起火點：先由屋外砲塔／過渡射水壓制火勢（不讓人員暴露在熱區內）
-    const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.22) || ts[0];
+    const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.05) || ts[0];
     if (
       q.ty === 'pump' &&
       !tacIn(q) &&
@@ -192,7 +195,7 @@ function tacAiAttack(A, q) {
       ? ts
       : B.st.decon &&
           !B.sq.some((y) => y.ty === 'robot') &&
-          !B.cells.some((x) => (x.hz || 0) >= 2 && x.h > 0.22 && !tacCan(B, q, 'trans', x.f, x.c))
+          !B.cells.some((x) => (x.hz || 0) >= 2 && x.h > 0.05 && !tacCan(B, q, 'trans', x.f, x.c))
         ? allB
         : [];
     let ok = false;

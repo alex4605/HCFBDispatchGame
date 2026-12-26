@@ -36,15 +36,18 @@ function wagSave(inc) {
  * @type {Record<string, number>}
  */
 const WAG_OPEN = { hold: 0.2, overhaul: 0.5, confine: 0.7, guard: 0.6, dcool: 0.4 };
-/** 這一組現在的瞄子開度 @param {any} q @param {any} [B] 有給就看正在處理的是不是鋰電池 */
+/** 這一組現在的瞄子開度 @param {any} q @param {any} [B] 有給就看正在處理的是不是鋰電池或深層悶燒 */
 function wagOpen(q, B) {
   // 還在整裝、拉線的不算出水
   if (!q.line || !(q.pf > 0) || q.burst > 0 || q.down || !tacReady(q)) return 0;
   if (q.task === 'trans' && q.tHold) return 0.05;
   // 還在往火點推進：只有偶爾對上方熱煙短射
   if (q.task === 'attack' && (q.f !== q.tf || q.c !== q.tc)) return 0.25;
-  // 鋰電池的殘火處理要一直灌水降溫
-  if (B && q.task === 'overhaul' && q.f >= 0 && tacCel(B, q.f, q.c).li) return 1;
+  // 鋰電池降溫、堆置物深層悶燒要一直灌水
+  if (B && q.task === 'overhaul' && q.f >= 0) {
+    const x = tacCel(B, q.f, q.c);
+    if (x.li || x.deep) return 1;
+  }
   return (WAG_OPEN[q.task] || 1) * (TAC_WET_HEAVY[q.task] ? 2 : 1);
 }
 /** 接在出水口上的水線裡，實際開著的比例 @param {any} B @param {number} n 佔用的線數（含放在地上的） */

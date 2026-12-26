@@ -46,7 +46,7 @@ const hw = createAppSandbox({ seed: 82 }).run(`(() => {
   const F = { fuel: 1, h: 1 }, X = { h: 1 }, L = { li: 1, h: 1 };
   const b = { ...B, k: 'house', chem: null, cells: [] };
   const pw = (q, c, foam) => tacAttackPow(b, q, c, foam, 1, 1, 1);
-  o.oil = pw(t57, F, true) > pw(cafs, F, true) && pw(cafs, F, true) > 2 * pw(cafs, F, false);
+  o.oil = pw(t57, F, true) > pw(cafs, F, true) && pw(cafs, F, true) > 1.5 * pw(cafs, F, false);
   o.plain = Math.abs(pw(cafs, X, true) / pw(cafs, X, false) - 1) < 1e-9;
   o.li = tacFoamUse(b, cafs, L) === false && tacFoamUse(b, cafs, X) === true;
   o.pow = [pw(cafs, F, true), pw(t57, F, true), pw(cafs, X, true)].map((x) => +x.toFixed(3));

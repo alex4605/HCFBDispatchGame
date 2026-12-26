@@ -524,7 +524,7 @@ export const VEH_ITEMS = {
         gh: 1,
         w: 14,
         p: 0.5,
-        cost: 52,
+        cost: 30,
         detMult: 1.65,
         desc: '1×1 格｜光離子化（PID）精密偵檢儀：化物辨識速度 +65%，精準判讀揮發性毒化物',
       },

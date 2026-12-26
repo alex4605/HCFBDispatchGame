@@ -24,7 +24,8 @@ function tacAttackPow(B, q, cl, foam, eff, solMod, cmd) {
       (q.vcfg.mistPow || 1)
     : 1;
   const fo = cl.fuel ? (fb ? (big ? 1.25 : 1.05) : foam ? 0.55 : 0.3) : fb ? 1.25 : 1;
-  return 0.085 * eff * q.pf * fo * solMod * atkM * (q.n / 3) * cmd;
+  // 空間越大、可燃物越多，同一條線要打越久
+  return (0.085 * eff * q.pf * fo * solMod * atkM * (q.n / 3) * cmd) / Math.sqrt(tacSpan(B));
 }
 
 /** 水霧也會冷卻相鄰空間（禁水性物質外洩處除外） */
@@ -89,8 +90,13 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
   if (cl.h < 0.03) tacAttackNext(inc, B, q, wrK);
 }
 
-/** 殘火處理要幾秒：一般 8（現場約 1.5 分鐘）；鋰電池要大量水持續降溫約 10 分鐘 @param {any} cl */
-const tacOvhT = (cl) => (cl.li ? 60 : 8);
+/** 這個現場一格相當於一般住宅房間的幾倍寬：廠房、倉庫、堆置場約 2.2 倍；大樓的隔間跟住宅差不多 @param {any} B */
+const tacSpan = (B) => (KIND[B.k]?.fac || KIND_SET.hugeSite.has(B.k) ? tacMPU({ k: B.k }, B) / 4.5 : 1);
+/**
+ * 殘火處理要幾秒：一般房間 8（現場約 1.5 分鐘），空間越大越久；堆置物深層悶燒要翻開灌水約 7 分鐘；
+ * 鋰電池要大量水持續降溫約 10 分鐘 @param {any} B @param {any} cl
+ */
+const tacOvhT = (B, cl) => (cl.li ? 60 : cl.deep ? 40 : 8 * tacSpan(B));
 
 /** 殘火處理：翻開夾層、家具與天花板，徹底澆熄餘燼（含屋頂分區） */
 function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
@@ -113,7 +119,7 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
   }
   if (hasW) cl.wet = 1;
   q.wk += dt * (q.ty === 'pump' ? 1 : 0.6) * (q.n / 3) * cmd * (ow && !hasW ? 0.35 : 1);
-  if (q.wk >= tacOvhT(cl)) {
+  if (q.wk >= tacOvhT(B, cl)) {
     q.wk = 0;
     q.ovW = 0;
     cl.emb = 0;

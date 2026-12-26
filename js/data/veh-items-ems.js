@@ -23,7 +23,7 @@ Object.assign(VEH_ITEMS, {
         gh: 1,
         w: 14,
         p: 0.4,
-        cost: 45,
+        cost: 20,
         desc: '2×1 格｜平板式 POCUS 超音波：現場 FAST 內出血評估',
       },
       handheld: {
@@ -611,7 +611,7 @@ Object.assign(VEH_ITEMS, {
         gh: 1,
         w: 8,
         p: 0,
-        cost: 18,
+        cost: 10,
         desc: '1×1 格｜輕便車載自動體外電擊器與基礎外傷急救包：僅 8 kg 不耗車電，支援初期急救與現場 AED 需求',
       },
     },
