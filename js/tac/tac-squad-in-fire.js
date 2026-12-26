@@ -30,7 +30,7 @@ function tacAttackPow(B, q, cl, foam, eff, solMod, cmd) {
 
 /** 水霧也會冷卻相鄰空間（禁水性物質外洩處除外） */
 function tacAttackCoolNb(B, q, pw, wrK, dt) {
-  const nbs = q.f === B.F ? tacRoofNb(B, q.c) : B.L.N[q.c].nb;
+  const nbs = q.f === B.F ? tacRoofNb(B, q.c) : tacNb(B, q.f, q.c);
   for (const cc of nbs) {
     const nb = tacCel(B, q.f, cc);
     if (nb && !(wrK && (nb.cz || 0) > 0.12 && !nb.cover && !nb.neu)) {

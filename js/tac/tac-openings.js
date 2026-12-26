@@ -62,7 +62,7 @@ function tacBackdraft(inc, B, x, dmg, how, extra) {
   B.bdN = (B.bdN || 0) + 1;
   tacEvt(inc, B, 'danger', tacNm(B, x.f, x.c) + '爆燃（Backdraft）', 1, [x.f, x.c]);
   for (const q of B.sq) {
-    const near = q === extra || (tacIn(q) && q.f === x.f && (q.c === x.c || B.L.N[x.c].nb.includes(q.c)));
+    const near = q === extra || (tacIn(q) && q.f === x.f && (q.c === x.c || tacNb(B, x.f, x.c).includes(q.c)));
     if (near && q.ty !== 'robot' && !q.down) {
       const hm = tacHelmetDmgMult(q);
       q.hp = Math.max(0.15, q.hp - 0.35 * dmg * hm);
@@ -92,7 +92,7 @@ function tacEarlyVent(inc, B, x) {
     (q) =>
       q.line &&
       q.f === x.f &&
-      (q.c === x.c || B.L.N[x.c].nb.includes(q.c)) &&
+      (q.c === x.c || tacNb(B, x.f, x.c).includes(q.c)) &&
       (q.task === 'attack' || q.task === 'hold'),
   );
   if (x.h < 0.45 || x.wet || covered) return;
