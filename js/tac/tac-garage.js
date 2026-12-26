@@ -12,7 +12,7 @@ Object.assign(TAC_RK, {
 TAC_KINDS.garagefire = ['bed'];
 
 /** 降車要幾秒、烤多久會開始晃、多久會掉下來；維修區的火超過多少才算在烤 */
-const TAC_HOIST_T = { down: 6, creak: 34, fall: 58, hot: 0.3 };
+const TAC_HOIST_T = { down: 6, creak: 14, fall: 26, hot: 0.3 };
 
 /** 一樓最大間是維修區，次大間是油品間，樓上是老闆的家；要在起火點決定之前呼叫 @param {any} inc @param {any} B @param {(f: number, c: number, k: string) => void} use */
 function tacGarageFloors(inc, B, use) {
@@ -29,11 +29,17 @@ function tacGarageFloors(inc, B, use) {
   B.L.nm = '汽車保養廠';
   B.hoist = { c: rooms[0].c, oc: rooms[1] ? rooms[1].c : -1, st: 'up', t: 0, hot: 0, w: 0 };
   B.intro =
-    '汽車保養廠火警：維修區有一台車還頂在舉升機上，火一直烤會整台掉下來。先請老闆把車降下來，小組再進去；油品間燒起來要用泡沫。';
+    '汽車保養廠火警：維修區有一台車還頂在舉升機上，火一直烤會整台掉下來。先請老闆把車降下來，小組再進去；漏出來的汽油在燒，要用泡沫蓋。';
 }
 
 /** 車子還頂在上面 @param {any} B */
 const tacHoistUp = (B) => !!B.hoist && (B.hoist.st === 'up' || B.hoist.st === 'wait');
+
+/** 車子漏出來的汽油在燒：要泡沫才蓋得住；要在火勢初始化之後呼叫 @param {any} inc @param {any} B */
+function tacGarageInit(inc, B) {
+  if (inc.k !== 'garagefire' || !B.hoist) return;
+  tacCel(B, B.bf, B.hoist.c).fuel = 1;
+}
 
 /** 請老闆把車降下來 @param {any} inc @param {any} B */
 function tacHoistDown(inc, B) {
@@ -86,7 +92,9 @@ function tacHoistStep(inc, B, dt) {
     tacEvt(inc, B, 'info', '舉升機已降下');
     return;
   }
-  if (tacCel(B, B.bf, L.c).h > TAC_HOIST_T.hot) L.hot += dt;
+  // 車子的汽油在燒：水只壓得小，柱子還是一直被烤
+  const h = tacCel(B, B.bf, L.c).h;
+  L.hot += h > TAC_HOIST_T.hot ? dt : h > 0.05 ? dt * 0.6 : 0;
   if (L.hot > TAC_HOIST_T.creak && !L.said) {
     L.said = 1;
     radio(inc, '現場', '舉升機的柱子燒到變形，車子在晃，快要掉下來了！');
