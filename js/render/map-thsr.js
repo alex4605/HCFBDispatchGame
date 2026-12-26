@@ -3,6 +3,8 @@
 // 整條高架橋一次描成連續路徑：陰影 → 橋面與護欄 → 雙線無道碴軌道（沿曲線法向偏移）→ 電車線桿
 'use strict';
 const THSR_SMOOTH = 4; // 平滑半徑（格）：橫移一格分攤在前後各 4 格
+/** 月台中間離車站西緣幾格（車站俯視圖見 world/lmk-sights.js 的 hsr） */
+const THSR_PLAT = 0.825;
 /** 平滑後的中心線（格座標，含延伸出地圖邊緣的一點）；THSR 重建時重算 */
 let THSR_LINE = null,
   THSR_SRC = null;
@@ -21,6 +23,13 @@ function thsrLine() {
     out.push([sx / k + 0.5, THSR[i][1] + 0.5]);
   }
   if (n) {
+    // 接進車站的一段對準月台中間，往北 10 格內漸漸回到原路線
+    const h = LMK.find((m) => m.k === 'hsr'),
+      dx = h ? h.x0 + THSR_PLAT - out[0][0] : 0;
+    for (let i = 0; i < Math.min(10, n); i++) {
+      const u = Math.max(0, (i - 1) / 9);
+      out[i][0] += dx * (1 - u * u * (3 - 2 * u));
+    }
     // 起點接進高鐵站、終點延伸出地圖邊緣，不留斷頭
     out.unshift([out[0][0], out[0][1] + 0.6]);
     const L = out[out.length - 1];
