@@ -257,6 +257,15 @@ const TAC_OPS_CLICK = {
   tsand(_v, inc, B) {
     msg = tacSandScan(inc, B) || msg;
   },
+  tbarn(_v, inc, B) {
+    tacBarnOpen(inc, B);
+  },
+  tcine(v, inc, B) {
+    tacCineGo(inc, B, v);
+  },
+  tpop(_v, inc, B) {
+    tacPopHold(inc, B);
+  },
   tgasx(_v, inc, B) {
     msg = tacGasxGo(inc, B) || msg;
   },

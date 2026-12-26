@@ -53,8 +53,8 @@ function spawn(o) {
     // 國道的車禍、火燒車一定發生在國道上
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');
     if (c2.length) cand = c2;
-  } else if (o && KIND[o.k] && (KIND[o.k].z === 'rural' || o.k === 'altsick')) {
-    // 掩埋場、田裡噴藥只在鄉間（掩埋場還要大車進得去）；高山不適只在山區
+  } else if (o && KIND[o.k] && (KIND[o.k].z === 'rural' || o.k === 'altsick' || o.k === 'paraglide')) {
+    // 掩埋場、田裡噴藥只在鄉間（掩埋場還要大車進得去）；高山不適、飛行傘掛樹只在山區
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === KIND[o.k].z);
     if (c2.length) cand = c2;
   }
@@ -205,6 +205,9 @@ const STRAT_TAC_CAL = {
   ductfire: 1.3,
   cramfire: 1.0,
   arcadefire: 1.4,
+  jossshop: 1.2,
+  cinemafire: 0.95,
+  barnfire: 1.1,
   coldstore: 0.9,
   garagefire: 1.25,
   templefire: 1.1,

@@ -116,3 +116,57 @@ const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh
     r,
   );
 }
+{
+  const r = createAppSandbox({ seed: 12 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('barnfire'); inc.rev = 1; tacInit(inc); const G = inc.tac.barn; if (inc.z !== 'rural' || !G || G.n0 < 6) bad.push(i); }
+    const go = (open) => { const inc = mk('barnfire'); inc.rev = 1; tacInit(inc); const B = inc.tac, G = B.barn, c = +Object.keys(G.at)[0]; B.sop = 0; B.played = 1;
+      const o = { how: tacBarnHow(B).how, html: /data-tbarn/.test(tacBarnHTML(B)) };
+      if (open) tacBarnOpen(inc, B);
+      for (let i = 0; i < 90 && G.st !== 'done'; i++) { tacCel(B, B.bf, c).h = 0.6; tacBarnStep(inc, B, 1); }
+      return { ...o, n: G.n0, out: G.out, dead: G.dead, st: G.st, left: tacBarnLeft(B) }; };
+    const a = go(0), b = go(1), i2 = mk('barnfire'); arrive(i2);
+    return { bad, a, b, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('334. 畜舍火警：打開畜欄豬才跑得出來，不開就一頭一頭倒下；頭數對得起來；能結案',
+    !r.bad.length && /打開畜欄/.test(r.a.how) && r.a.html && r.a.dead >= 6 && !r.a.out && r.b.st === 'done' && r.b.dead * 2 < r.a.dead && r.b.out + r.b.dead === r.b.n && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 13 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('cinemafire'); inc.rev = 1; tacInit(inc); const B = inc.tac, G = B.cine;
+      if (!G || tacK(B, G.f, G.c) !== 'cinehall' || tacK(B, B.of, B.oc) !== 'snackbar' || B.of !== G.f) bad.push(i); }
+    const go = (k) => { const inc = mk('cinemafire'), B = arrive(inc), G = B.cine; for (let n = 0; !B.sq.some((q) => q.ty === 'pump' || q.ty === 'resc') && n < 9000; n++) step(0.05);
+      B.sop = 0; B.played = 1; Object.assign(G, { st: 'sit', n: G.n0, out: 0, hurt: 0, w: 0, k: 0, t: 0 }); tacCel(B, B.of, B.oc).h = 0.6; for (const q of B.sq) q.f = -1;
+      const o = { how: tacCineHow(B).how, html: (tacCineHTML(B).match(/data-tcine/g) || []).length, item: tacCineItems(B)[0].ok };
+      if (k) tacCineGo(inc, B, k);
+      for (let i = 0; i < 10; i++) tacCineStep(inc, B, 1);
+      o.mid = G.st;
+      if (k === 'door') { const q = B.sq.find((z) => z.ty === 'pump' || z.ty === 'resc'); q.f = G.f; q.c = G.c; }
+      for (let i = 0; i < 50; i++) { tacCel(B, B.of, B.oc).h = 0.6; tacCineStep(inc, B, 1); }
+      return { ...o, st: G.st, sum: G.n + G.out + G.hurt === G.n0, hurt: G.hurt }; };
+    const none = go(''), lobby = go('lobby'), door = go('door'), i2 = mk('cinemafire'); arrive(i2);
+    return { bad, none, lobby, door, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('335. 電影院火警：走大廳馬上走但會嗆傷人，太平門要小組到了才開、沒有人受傷；都不管就有人自己衝出去；能結案',
+    !r.bad.length && /開太平門/.test(r.none.how) && r.none.html === 2 && !r.none.item && r.none.st === 'sit' && r.none.hurt >= 2 && r.lobby.st === 'done' && r.lobby.hurt >= 1 && r.door.mid === 'door' && r.door.st === 'done' && !r.door.hurt && r.lobby.sum && r.door.sum && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 14 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('jossshop'); inc.rev = 1; tacInit(inc); const B = inc.tac, P = B.pop;
+      if (!P || P.n < 12 || tacK(B, B.bf, P.c) !== 'jossrm' || B.cells.some((x) => x.f === B.bf && x.vic > 0)) bad.push(i); }
+    const go = (hold) => { const inc = mk('jossshop'), B = arrive(inc), P = B.pop; for (let n = 0; !B.sq.some((q) => q.ty === 'pump') && n < 9000; n++) step(0.05);
+      B.sop = 0; B.played = 1; Object.assign(P, { st: 'run', n: 12, n0: 12, t: 0, w: 0, hit: 0 });
+      const q = B.sq.find((z) => z.ty === 'pump'); q.f = B.bf; q.c = P.c; q.hp = 5;
+      const o = { how: (tacPopHow(B) || {}).how, html: /data-tpop/.test(tacPopHTML(B)) };
+      if (hold) tacPopHold(inc, B);
+      const w1 = tacPopWait(B, q, [B.bf, P.c]) === !!hold && (!hold || /過渡射水|守在門外/.test(tacPopHow(B).how));
+      let t = 0; for (; P.st !== 'done' && t < 200; t++) tacPopStep(inc, B, 0.5);
+      return { ...o, t, hit: P.hit, hurt: q.hp < 5, how2: tacPopHow(B), wait: w1 && !tacPopWait(B, q, [B.bf, P.c]) }; };
+    const a = go(0), b = go(1), i2 = mk('jossshop'); arrive(i2);
+    return { bad, a, b, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('336. 金紙香燭店火警：鞭炮一箱一箱爆，沒守就進店面會被炸傷；守在門外射水爆得快又沒人受傷；能結案',
+    !r.bad.length && /先守在門外射水/.test(r.a.how) && r.a.html && r.a.hit >= 10 && r.a.hurt && !r.b.hit && r.b.t < r.a.t * 0.7 && !r.b.how2 && r.a.wait && r.b.wait && r.closed, r); // prettier-ignore
+}

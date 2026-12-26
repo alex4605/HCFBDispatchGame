@@ -400,6 +400,9 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.hoist && n.c === B.hoist.c && vf === B.bf) tacHoistDraw(g, B, r);
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
       if (B.sand) tacSandDraw(g, B, r, n.c);
+      if (B.cine && n.c === B.cine.c && vf === B.cine.f) tacCineDraw(g, B, r, burnt(x));
+      if (B.pop && n.c === B.pop.c && vf === B.bf) tacPopDraw(g, B, r);
+      if (B.barn && !burnt(x)) tacBarnDraw(g, B, r, n.c);
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);
@@ -583,8 +586,11 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         // 左上角已經寫了「初搜」而旁邊放不下名稱時，名稱移到第二行
         const nm = tacYardNm(B, n.c),
           yx = x.srch >= 1 && !x.vic ? 36 : 5,
-          low = yx > 5 && g.measureText(nm).width > r[2] - yx - 4 && r[3] > 32;
-        g.fillText(tacYardFit(g, nm, r[2] - (low ? 5 : yx) - 4), r[0] + (low ? 5 : yx), r[1] + (low ? 17 : 4));
+          tight = yx > 5 && g.measureText(nm).width > r[2] - yx - 4,
+          low = tight && r[3] > 32;
+        // 連第二行都放不下的小格子（手機的停車格）搜完就不寫名稱，免得只剩一個字母
+        if (!tight || low)
+          g.fillText(tacYardFit(g, nm, r[2] - (low ? 5 : yx) - 4), r[0] + (low ? 5 : yx), r[1] + (low ? 17 : 4));
       } else if (!n.court) {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
         const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),
