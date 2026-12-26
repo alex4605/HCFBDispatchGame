@@ -25,13 +25,13 @@ function tacInHydro(inc, B, q, cl, dt, eff) {
   if (q.line && eff > 0 && q.pf > 0) {
     cl.s = Math.max(0, cl.s - dt * 0.45 * q.pf);
     cl.wet = 1;
-    for (const o of B.L.N[q.c].nb)
+    for (const o of tacNb(B, q.f, q.c))
       if (!tacShut(B, q.f, q.c, o)) {
         const y = tacCel(B, q.f, o);
         y.s = Math.max(0, y.s - dt * 0.12 * q.pf);
       }
   }
-  if (cl.s < 0.05 && B.L.N[q.c].nb.every((o) => tacShut(B, q.f, q.c, o) || tacCel(B, q.f, o).s < 0.15)) {
+  if (cl.s < 0.05 && tacNb(B, q.f, q.c).every((o) => tacShut(B, q.f, q.c, o) || tacCel(B, q.f, o).s < 0.15)) {
     q.task = 'hold';
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '一帶濃煙已排除。');
   }

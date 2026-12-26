@@ -2,6 +2,7 @@
 'use strict';
 const EPA_KS = [
   'wastefire',
+  'landfill',
   'gasstn',
   'schoollab',
   'sewer',

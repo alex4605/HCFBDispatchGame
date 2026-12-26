@@ -4,7 +4,7 @@ const { check, createAppSandbox } = require('./harness');
 
 /** 建一個 2 層以上的 tactical 案，把嫌犯放到樓上並在樓梯間設路障；mode：pump／nopump／smoke／breach */
 function rtfRun(mode) {
-  const sb = createAppSandbox({ seed: 21 });
+  const sb = createAppSandbox({ seed: 23 });
   return sb.run(`(() => {
     S.spawn = 999;
     const inc = spawnK({ k: 'tactical' });

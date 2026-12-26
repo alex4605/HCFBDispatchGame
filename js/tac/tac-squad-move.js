@@ -32,6 +32,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (tacMoveDctrl(inc, B, q, M, dt)) return true;
   q.frc = 0;
   q.mt += dt;
+  if (tacLiftHop(B, q, ns)) tacLiftRide(B, q, ns[0], Math.min(1, q.mt / tacStepTime(B, q, ns)));
   if (q.mt >= tacStepTime(B, q, ns)) tacMoveEnter(inc, B, q, M);
   return true;
 }

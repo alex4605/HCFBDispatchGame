@@ -33,6 +33,7 @@ function ctxSwap(n) {
 function gridLines(c, x0, x1, y0, y1) {
   roadPass(c, Math.max(0, x0 - 1), Math.min(N - 1, x1 + 1), Math.max(0, y0 - 1), Math.min(N - 1, y1 + 1));
   coastWorks(c, x0, x1, y0, y1);
+  tunnelWorks(c, x0, x1, y0, y1);
   if (c >= MAP_LOD_MID && PYLON.length) drawPylons(c, x0, x1, y0, y1);
 }
 /** 一格地形的底色（跟倍率無關） */
@@ -115,7 +116,7 @@ function terrainFar(c, x0, x1, y0, y1) {
         r = RD[k];
       if (c >= 8) {
         if (CANAL[k]) drawCanal(x, y, x * c, y * c, c, r);
-      } else if (r && !TUNS.has(k)) {
+      } else if (r && !inTunnel(k)) {
         ctx.fillStyle = r === 1 && !inCity(x, y) ? '#4a4433' : RCOL[r];
         ctx.fillRect(x * c, y * c, c + 0.6, c + 0.6);
       }
@@ -155,7 +156,7 @@ function terrainNear(c, x0, x1, y0, y1) {
     for (let x = x0; x <= x1; x++)
       for (let y = y0; y <= y1; y++) {
         const k = K(x, y);
-        terrainDetail(x, y, k, TR[k], RD[k], SH[k], x * c, y * c, c);
+        terrainDetail(x, y, k, TR[k], MTNS.has(k) ? 0 : RD[k], SH[k], x * c, y * c, c);
       }
   });
 }

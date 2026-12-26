@@ -99,6 +99,7 @@ function callsHTML() {
       col = i.rev ? d.col : '#6b6960';
     const blk = incBlockers(i),
       pend = !!i.req || blk.length > 0;
+    const ldg = ldgWait(i);
     const meta = ['編組 ' + got + '/' + (i.rev ? tot : '?')];
     if (i.rev && i.ph >= 0) meta.push(i.phs[i.ph]);
     if (!i.rev && i.nurseTriage && i.nurseTriage.nonUrgent)
@@ -129,13 +130,15 @@ function callsHTML() {
           ? (i.nm || d.n) +
             (i.pm.lvl > 1 ? ' ' + ['', '一級', '二級', '三級', '四級'][i.pm.lvl] + '火警' : '') +
             (i.pm.trap ? ' 困' + i.pm.trap : '')
-          : (i.drill ? '演習 · ' : '') + d.cls + '類 · 待確認') +
+          : ldg
+            ? '客機迫降 · 等待落地'
+            : (i.drill ? '演習 · ' : '') + d.cls + '類 · 待確認') +
         '</span>' +
         '<span class="mono ctime" style="color:' +
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        (i.train ? '訓練' : '剩 ' + fmt(i.left)) +
+        (i.train ? '訓練' : ldg ? ldgTxt(i) : '剩 ' + fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +

@@ -72,9 +72,9 @@ function tacDrawCollapsed(g, B, G, vf) {
     g.fillText('樓板坍塌・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
   }
 }
-/** 樓梯間：前進指揮所與升降機 */
+/** 樓梯間：前進指揮所 */
 function tacDrawStairTags(g, B, G, vf, T) {
-  // 樓梯間：前進指揮所（2D 裝備圖示）、消防專用升降機
+  // 樓梯間：前進指揮所（2D 裝備圖示）
   if (vf < B.F) {
     const r0 = G.r(0);
     g.font = '600 10px ' + FONT;
@@ -88,11 +88,6 @@ function tacDrawStairTags(g, B, G, vf, T) {
         r0[0] + r0[2] / 2,
         r0[1] - (tacFwdOK(B) ? 27 : 2),
       );
-    }
-    if (B.elev && vf >= B.bf) {
-      g.fillStyle = B.elOn && vf <= tacElevTop(B) ? '#7db3e8' : '#6b6960';
-      g.textBaseline = 'top';
-      g.fillText(B.elOn && vf <= tacElevTop(B) ? '升降機 ●' : '升降機', r0[0] + r0[2] / 2, r0[1] + r0[3] + 2);
     }
   }
 }

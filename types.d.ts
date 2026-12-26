@@ -1390,6 +1390,8 @@ interface FiCase {
 interface Incident {
   /** 玩家讓它離場、不再自動補派的車：車輛 id 對車種（unit-release.js） */
   rel?: Record<string, string>;
+  /** 迫降客機：at 觸地時刻、dir 進場方向、st 進度（air-landing.js） */
+  ldg?: { at: number; dir: number; st: number };
   /** 沒有供水系統的案類後來起火，開始要接水源 */
   wet?: number;
   /** 車禍道路場面的上游回堵比例（0～1，戰略地圖事故回堵用） */
@@ -1512,6 +1514,8 @@ interface Squad {
   inj?: number;
 }
 interface Cell {
+  /** 掩埋場的垃圾堆：又厚又大（沒翻開前殘火處理很久）、已翻開、已覆土 */
+  big?: number; dug?: number; cov?: number;
   bd?: number; brk?: number; cSwp?: number; cSwpT?: number; co2T?: number; cover?: number; deep?: number; dike?: number;
   drift?: number; dust?: number; dw?: number;
   /** 邊坡、崩塌邊緣格（土石流、坍方） */
@@ -1533,6 +1537,10 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 垃圾車火警：車斗狀態與卸在路上的垃圾（js/tac/scenarios/tac-garb.js） */
+  garb?: any;
+  /** 垃圾掩埋場火警：挖土機與覆土（js/tac/scenarios/tac-landfill.js） */
+  fill?: any;
   /** 倒塌路樹或招牌所在的格子、是否已清除 */
   treeC?: number;
   treeClr?: number;

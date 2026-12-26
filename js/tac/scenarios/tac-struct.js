@@ -286,7 +286,7 @@ function tacStructInit(inc, B, T, put) {
   if (sc === 'lift') {
     const f = Math.min(B.F - 1, B.bf + tacRint(2, B.F - B.bf - 2)),
       cs = rooms.filter((n) => n.small && n.nb.some((o) => N[o].ty === 'hall')),
-      car = pk(cs.length ? cs : rooms.filter((n) => n.nb.some((o) => N[o].ty === 'hall')));
+      car = N.find((n) => n.ev) || pk(cs.length ? cs : rooms.filter((n) => n.nb.some((o) => N[o].ty === 'hall')));
     B.lift = { f, c: car.c };
     for (let ff = 0; ff < B.F; ff++) {
       const x = cel(ff, car.c);

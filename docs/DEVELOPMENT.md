@@ -107,6 +107,8 @@ git push origin v1.1.0
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
+- **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。
+- **電梯**：`tac-layout-lift.js`。六層以上、醫院、長照與百貨一定有，四、五層約四成有。井道是 `n.ev`（車廂數）加 `n.court`，四面是牆、不燃、不搜索；`n.lob` 是電梯口的走廊。火警時車廂回避難層，少數老舊大樓不會。消防專用升降機啟用後，小組找路（`tacPathOpt`）可以從電梯口搭到起火層下兩層；從屋外拉著水線的小組與民眾走樓梯，電梯口有濃煙就停用。
 - **民眾行為（火場）**：受困者放在哪一間由 `js/tac/tac-vic-place.js` 決定（依時段與空間用途加權，臥床者只在病房、寢室）；報案內容沒提到樓梯的住宅火警約三成開場樓梯有煙（`tacStairSmoky`）。能不能自己走在 `js/tac/tac-self-evac.js`，留在原地一定要有原因（`TAC_WHY`），側欄與平面圖都用 `tacWhyTxt`／`tacWhyTag` 顯示同一句；叫醒、同伴陪著、家屬說明位置、往屋頂避難在 `tac-self-kin.js`。自己走出來的人站到集合點（`tac-assembly.js` 的 `B.asm`），可以派人去問。
 - **民眾行為（RTF）**：`js/tac/scenarios/tac-rtf-civ.js` 與 `tac-rtf-civ-step.js` 管逃跑、躲藏、鎖門，`tac-rtf-contact.js` 管遇到警察之後（停下、確認身分、分流、陪同到集合點）、警力優先順序（`R.prio`，預設追捕）與全棟廣播。走到集合點才算安全（`escaped`），走出門口只是 `out`。
 - **RTF 樓梯路障與架梯**：路障在 `js/tac/scenarios/tac-rtf-hazard.js`、架梯在 `tac-rtf-ladder.js`，警方到樓梯口會自己拆，拆完才上樓。暖區傷患的樓梯全被封住時，`tacRtfLadWin` 找得到窗就由救助組改架雙節梯（SOP 建議與 AI 都用它）；窗內是已知熱區時拒絕架梯。
@@ -121,10 +123,12 @@ git push origin v1.1.0
 - **民眾與病人的俯視圖**：不戴頭盔的人一律用 `js/tac/tac-draw-civ.js` 的 `tacCivFig`／`civAt`（站、坐、走），躺著的用 `js/tac/tac-draw-lying.js` 的 `civLie`；外觀由編號決定（`civLook`），不用亂數。軍醫院在 `HOSP_STYLE` 標 `mil`，由 `hospPtLook` 依醫院比例決定誰是官兵（哪個軍種）、榮民或長者；醫護外觀在 `hospStaffLook`，分隊隊員的髮型與衣著在 `js/ui/stn-wear.js`。
 - **不經過 119 的急診病人**：`js/sim/hosp-visits.js` 的 `hospVisits` 由時刻與雜湊推算（自行就醫、民間轉院；軍醫院偶爾有部隊救護車），不存狀態、不用亂數；躺上床的由 `hospVisitBeds` 併入 `emocSnapshot`，只加減與平均的差，平均占床率不變。`hospPtGone` 決定 119 送來的病人療程結束後的去向；進出動畫在 `js/ui/hosp-comings.js`。特搜醫療組只找 `medPartner` 為真的醫院（軍醫院與精神專科除外）。
 - **急診對話的變化**：`js/ui/hosp-talk-topic.js` 放每日話題（各院每天兩個）、各醫院自己的話題（`HOSP_OWN_LINES`，新增醫院要補）、時段與雨天；`hospLocalLines` 依醫院挑，有危急個案時不聊玩笑話題。
+- **迫降與高鐵**：報案說「即將／準備迫降」的航空器案件（`js/sim/air-landing.js`）先記在 `inc.ldg`，車可以先派、到跑道外側待命；飛機停妥前 `ldgWait(inc)` 為真，不揭露災情、不計時、不能進戰術。飛機位置由 `S.t` 換算，畫在 `js/render/map-landing.js`；歷史性案件「大型客機迫降事故」一律從天上開始。高鐵列車（`js/render/map-thsr-train.js`）只是背景，班次用 `S.t` 與 `hsh` 決定，不動模擬。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
 - **底圖快取**：`js/render/map-cache.js` 分塊、分幀烤底圖，新圖備好才換上；縮放與拖曳時用舊圖墊底，不會閃黑。
+- **日常案類**：街頭、地方常見的案件放 `js/data/kinds-daily.js`（主訴在 `med-daily.js`，對話第三欄直接寫印象診斷）。`z: 'rural'` 的案類只在鄉間出現，要另外加進 `kinds-pool.js` 的鄉間清單。垃圾車火警（`tac-garb.js`，`B.garb`）車斗關著時火有下限，要卸料或灌水才滅得掉；掩埋場（`tac-landfill.js`，`B.fill`）的挖土機依 `mode` 自己找下一堆，玩家只選做法。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部子頁面**：秘書室與災害管理科在 `js/ui/hq-sec-mgmt.js` 各分三頁；連結寫成 `data-hqtab="科室:子頁"` 或 `hqFocus('mgmt:lg')` 就能直接開到，只寫科室則停在上次看的那一頁。
@@ -163,6 +167,7 @@ git push origin v1.1.0
 - **醫囑節點與單項用藥分開**：節點（`EMS_PROTO_TREE`）是核定與收費單位；一個節點可用 `parts` 包含多項用藥，適應症、禁忌與失誤風險一律以單項代號登記。查單項用 `emsProtoIdx().list`，`emsProtoHas(id)` 兩種代號都收。改節點代號時在 `EMS_PROTO_OLD_ID` 補舊代號，舊存檔才對得到。
 - **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。
 - **此刻說得通才說**：報案內容、對話泡泡、新聞與貼文都經過 `src/core/say-when.ts` 的時段與天氣規則；新文字若提到「現在」的線索（午餐、放學、下雨），在規則表補一條即可，不必在各處寫判斷。
+- **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
 

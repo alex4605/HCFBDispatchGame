@@ -13,9 +13,9 @@ const r = sb.run(`(() => {
     for (; n < T * 20 && !B.report; n++) { step(0.05); if (each) each(inc, B, n / 20); }
     return [inc, B, n / 20];
   };
-  // RTF：種子 6 每座樓梯都被路障封住，救助組會架梯，警方也會拆完，現場結得掉
+  // RTF：種子 28 每座樓梯都被路障封住，救助組會架梯，警方也會拆完，現場結得掉
   let lad = 0;
-  const [, B1, t1] = run('rtf', 6, 200, (inc, B) => {
+  const [, B1, t1] = run('rtf', 28, 200, (inc, B) => {
     if (B.sq.some((q) => q.task === 'pitchlad')) lad = 1;
   });
   o.rtf = [t1, lad, !!B1.report, B1.report && B1.report.sc.rtf];

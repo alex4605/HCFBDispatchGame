@@ -42,7 +42,12 @@ function tacSpreadWalls(X, x, srcW) {
     nd = B.L.N[x.c];
   // 隔牆穿燒：跳過地下室打通（nbO）與 1F 店面打通（nb1）；輕隔間／鐵皮／木板套房穿燒極快
   for (const cc of nd.wl) {
-    if ((x.f < B.bf && nd.nbO && nd.nbO.includes(cc)) || (x.f === B.bf && nd.nb1 && nd.nb1.includes(cc))) continue;
+    if (
+      (x.f < B.bf && nd.nbO && nd.nbO.includes(cc)) ||
+      (x.f === B.bf && nd.nb1 && nd.nb1.includes(cc)) ||
+      (x.f > B.bf && nd.nbF && nd.nbF[x.f] && nd.nbF[x.f].includes(cc))
+    )
+      continue;
     if (!B.out && B.wmat) {
       tacWallHeat(inc, B, dt, dh, x, cc, srcW);
       continue;

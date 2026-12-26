@@ -378,7 +378,10 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       ch = x.char || 0;
     TAC.hits.push({ t: 'cell', f: vf, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
     const kd = vf < B.F ? tacK(B, vf, n.c) : n.kind;
-    if (B.out) tacYardCell(g, G, B, n, x, r);
+    if (n.ev) {
+      tacLiftDraw(g, B, n, r, vf);
+      if (!B.lift) continue;
+    } else if (B.out) tacYardCell(g, G, B, n, x, r);
     else {
       g.fillStyle = burnt(x)
         ? '#13110f'
@@ -567,7 +570,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         g.textAlign = 'left';
         g.fillStyle = 'rgba(236,234,227,.6)';
         g.fillText(tacYardNm(B, n.c), r[0] + (x.srch >= 1 && !x.vic ? 36 : 5), r[1] + 4);
-      } else {
+      } else if (!n.court) {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
         const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),
           kdT = B.ship ? tacShipRm(B, vf, n.c) : TAC_RK[kd].n;

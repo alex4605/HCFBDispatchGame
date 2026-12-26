@@ -32,7 +32,7 @@ const PTM_CAUSE = {
   // ── 呼吸驅動不足 ──
   opioid: { g: '呼吸驅動不足', n: '鴉片類過量', ax: { gas: 1, brain: 0.6 }, t: 300, care: [0.6, 0.1], rx: { naloxone: 1.4 }, sig: { hr: -0.6 } }, // prettier-ignore
   sedate: { g: '呼吸驅動不足', n: '鎮靜藥物過量', ax: { gas: 0.6, brain: 1 }, t: 1000, care: [0.6, 0.15], rx: { vent_train: 0.3 }, sig: { hr: 0.2 } }, // prettier-ignore
-  neurotox: { g: '呼吸驅動不足', n: '神經性蛇毒', ax: { gas: 1, air: 0.5 }, t: 800, care: [0.25, 0.2], rx: { vent_train: 0.6, rocuronium: 0.2 } }, // prettier-ignore
+  neurotox: { g: '呼吸驅動不足', n: '神經毒素', ax: { gas: 1, air: 0.5 }, t: 800, care: [0.25, 0.2], rx: { vent_train: 0.6, rocuronium: 0.2 } }, // prettier-ignore
   vent: { g: '呼吸驅動不足', n: '呼吸器失效', ax: { gas: 1 }, t: 200, care: [0.8, 0.1], rx: { vent_train: 1 } }, // prettier-ignore
   fatigue: { g: '呼吸驅動不足', n: '呼吸肌衰竭', ax: { gas: 1, brain: 0.3 }, t: 600, care: [0.3, 0.1], rx: { cpap_bipap: 1, hfnc: 0.3 } }, // prettier-ignore
   // ── 吸入中毒：血氧數字看起來正常，人卻在惡化 ──
@@ -224,6 +224,10 @@ const PTM_DX = {
   obLabor: ['stable'], // prettier-ignore
   snHemo: ['venom'],
   snNeuro: ['neurotox'],
+  txFugu: ['neurotox'],
+  txTaro: ['stable'],
+  stJelly: ['stable'],
+  eyChem: ['stable'], // prettier-ignore
   hsStroke: ['heat'],
   sepRead: ['sepsis'],
   dvDcs: ['bubble'],

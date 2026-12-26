@@ -70,7 +70,7 @@ function tacFlowPath(B, npv) {
         if (x.h > 0.12 || x.s > 0.28 || (x.gh || 0) > 0.2) push(dEx, qEx, i);
         if (x.h < 0.15 && x.s < 0.35) push(dIn, qIn, i);
       }
-      if (nd.court && x.f >= B.bf) {
+      if (nd.court && !nd.ev && x.f >= B.bf) {
         push(dIn, qIn, i);
         if (x.s > 0.2) push(dEx, qEx, i);
       }

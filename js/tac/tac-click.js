@@ -230,6 +230,12 @@ const TAC_OPS_CLICK = {
   tsecmv(v, inc, B) {
     tacSecMove(inc, B, +v);
   },
+  tgarb(v, inc, B) {
+    msg = (B.garb && tacGarbGo(inc, B, v)) || msg;
+  },
+  tfill(v, inc, B) {
+    if (B.fill) tacFillSet(inc, B, v);
+  },
   telev(v, inc, B) {
     if (!B.elev || B.elOn || B.elT > 0) return;
     B.elT = 10;
