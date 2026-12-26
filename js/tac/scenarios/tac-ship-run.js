@@ -31,35 +31,45 @@ function tacShipPump(inc, B, k) {
   );
   return true;
 }
-/** 親自指揮時：船歪了還有幫浦沒架，問一次怎麼處理 @param {any} inc @param {any} B */
+/** 親自指揮時：船歪了，海巡還在對火射水或還有幫浦沒架，問一次怎麼處理 @param {any} inc @param {any} B */
 function tacShipTiltAsk(inc, B) {
   const sh = B.ship,
     on = tacShipOn(B),
+    jet = sh.cg.here && sh.cg.m === 'fire',
     K = ['fd', 'cg'].filter((k) => !sh.pump[k] && (k === 'fd' || sh.cg.here));
-  if (!K.length || sh.wt > 0.9) return;
+  if ((!K.length && !jet) || sh.wt > 0.9) return;
+  const pump = (/** @type {any} */ a, /** @type {any} */ b) => K.forEach((k) => tacShipPump(a, b, k)),
+    nm = K.map((k) => SHIP_PUMP[k].n).join('、'),
+    /** @type {any[][]} */
+    opts = [];
+  if (jet)
+    opts.push([
+      '請海巡停水，改冷卻船殼',
+      '灌進船裡的水大半是海巡打的' + (nm ? '；同時架' + nm : ''),
+      (/** @type {any} */ a, /** @type {any} */ b) => {
+        pump(a, b);
+        tacShipCgSet(a, b, 'cool', 'ply');
+      },
+    ]);
+  else opts.push([nm + '抽水', '邊打邊抽，約 ' + tacRF(SHIP_PUMP[K[0]].t) + '後開始退水', pump]);
+  if (on)
+    opts.push([
+      jet ? '全部停水，人先下船' : '抽水，人先全部下船',
+      '停止射水、撤到碼頭，水退了再上去；火會再變大',
+      (/** @type {any} */ a, /** @type {any} */ b) => {
+        pump(a, b);
+        if (jet) tacShipCgSet(a, b, 'cool', 'ply');
+        for (const q of b.sq) if (tacIn(q) && !q.down && q.ty !== 'robot' && !q.carry) tacOrder(a, q, 'exit', -1, 0, 1);
+      },
+    ]);
+  opts.push(['先不管，繼續打火', '再灌下去會沉']);
   tacDecide(
     inc,
     B,
     'shiptilt',
     '船身傾斜 ' + tacShipList(sh) + ' 度，怎麼辦？',
     '射進船裡的水排不掉，' + (on ? '船上還有 ' + on + ' 組。' : '船上沒有消防員。'),
-    [
-      [
-        K.map((k) => SHIP_PUMP[k].n).join('、') + '抽水',
-        '邊打邊抽，約 ' + tacRF(SHIP_PUMP[K[0]].t) + '後開始退水',
-        (/** @type {any} */ a, /** @type {any} */ b) => K.forEach((k) => tacShipPump(a, b, k)),
-      ],
-      [
-        '抽水，人先全部下船',
-        '停止射水、撤到碼頭，水退了再上去；火會再變大',
-        (/** @type {any} */ a, /** @type {any} */ b) => {
-          K.forEach((k) => tacShipPump(a, b, k));
-          for (const q of b.sq)
-            if (tacIn(q) && !q.down && q.ty !== 'robot' && !q.carry) tacOrder(a, q, 'exit', -1, 0, 1);
-        },
-      ],
-      ['先不管，繼續打火', '再灌下去會沉'],
-    ],
+    opts,
     0,
   );
 }
