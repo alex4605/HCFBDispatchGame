@@ -204,6 +204,12 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       radio(inc, q.cs, nm + '火勢已撲滅，過渡射水收線待命。');
       return;
     }
+    // 人進不去的污染區：熄了以後再從窗口灌水浸透餘燼
+    if (lc.h < 0.03 && q.wk >= 20 && !tacGearOK(inc, B, q, lc)) {
+      lc.emb = 0;
+      lc.ovh = 1;
+      return;
+    }
     const nbs = tacNb(B, q.lf, q.lc);
     const inside = B.sq.some(
       (x) =>

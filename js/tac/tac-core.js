@@ -105,7 +105,7 @@ const tacRStr = (t) =>
 const tacFrozen = (inc) => TAC.open && inc.id !== TAC.id;
 /** @type {TacticalUIState} */
 const TAC = { open: false, id: null, sq: null, ord: null, hits: [], spd: 0.3, autoPause: true, ms: [] };
-const TAC_AIR = 110; // 滿瓶可在室內作業的秒數
+const TAC_AIR = 165; // 滿瓶可在室內作業的秒數：6.8 L、300 bar 約 2,000 L，中度作業約現場 27 分鐘，攻擊、爬樓梯時更快
 /** @type {Record<string, number>} */
 const TAC_LADR = { 21: 10, 31: 7 }; // 雲梯可達樓層數（出廠預設）
 /** @param {Squad} q */

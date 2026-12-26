@@ -170,12 +170,14 @@ function tacAiAttack(A, q) {
           // 燒得正旺的空間要有第二條線掩護、換瓶時才不會斷；其餘一組就夠
           onIt(x) < (x.h > 0.6 && q.ty !== 'robot' ? 2 : 1),
       );
-    const ts =
-      q.ty === 'robot'
-        ? allB
-        : allB.filter((x) => !((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') && tacGearOK(inc, B, q, x));
-    // 化災起火點：先由屋外砲塔／過渡射水壓制火勢（不讓人員暴露在熱區內）
-    const extT = allB.find((x) => (x.hz || 0) >= 2 && x.h > 0.05) || ts[0];
+    // 消防衣進不去的火點（本身或路上是污染區）：機器人不受限
+    const noGo = (x) => q.ty !== 'robot' && (((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') || !tacGearOK(inc, B, q, x));
+    const ts = allB.filter((x) => !noGo(x));
+    // 這種火點先由屋外砲塔／過渡射水壓制，不讓人員暴露在熱區內；挑一個真的射得到、還沒有人在射的
+    const extOn = (x) => B.sq.some((y) => (y.task === 'sky' || y.task === 'trans') && y.lf === x.f && y.lc === x.c),
+      extCan = (x) => !tacCan(B, q, 'trans', x.f, x.c) || !tacCan(B, q, 'sky', x.f, x.c);
+    const extT = (tacIn(q) ? null : allB.find((x) => noGo(x) && !extOn(x) && extCan(x))) || ts[0],
+      extHz = !!extT && noGo(extT);
     if (
       q.ty === 'pump' &&
       !tacIn(q) &&
@@ -197,7 +199,7 @@ function tacAiAttack(A, q) {
       q.ty === 'pump' &&
       !tacIn(q) &&
       extT &&
-      (extT.h > 0.75 || (extT.hz || 0) >= 2) &&
+      (extT.h > 0.75 || extHz) &&
       A.spare >= 2 &&
       !B.sq.some((y) => y.task === 'sky' || (tacIn(y) && y.f === extT.f)) &&
       !tacCan(B, q, 'sky', extT.f, extT.c) &&
@@ -211,7 +213,7 @@ function tacAiAttack(A, q) {
       (q.ty === 'pump' || q.sk === 'volp') &&
       !tacIn(q) &&
       extT &&
-      (extT.h > 0.5 || (extT.hz || 0) >= 2) &&
+      (extT.h > 0.5 || extHz) &&
       !tacCan(B, q, 'trans', extT.f, extT.c) &&
       !B.sq.some((y) => y.task === 'trans' && y.lf === extT.f && y.lc === extT.c) &&
       tacOrder(inc, q, 'trans', extT.f, extT.c, 1)
@@ -219,12 +221,10 @@ function tacAiAttack(A, q) {
       A.spare--;
       return true;
     }
-    // 若為無窗高危害火點且現場無機器人、已設除污站：允許幫浦組持水線強攻壓制後除污
+    // 屋外射不到（無窗）、現場也沒有機器人，已設除污站：允許幫浦組持水線強攻壓制後除污
     const atkList = ts.length
       ? ts
-      : B.st.decon &&
-          !B.sq.some((y) => y.ty === 'robot') &&
-          !B.cells.some((x) => (x.hz || 0) >= 2 && x.h > 0.05 && !tacCan(B, q, 'trans', x.f, x.c))
+      : B.st.decon && !B.sq.some((y) => y.ty === 'robot') && !allB.some((x) => extOn(x) || extCan(x))
         ? allB
         : [];
     let ok = false;

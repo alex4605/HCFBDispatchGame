@@ -47,7 +47,7 @@ function donGearPick() {
     o = { id: uid++, day: S.day, donor: pick(src).n, kind, kindLbl, allowCodes: [] };
   if (g.k) return { ...o, note: g.note, budget: 20 + Math.round(rng() * 40), lg: g.k };
   const c = donGearDef(g).cost,
-    n = Math.max(1, Math.min(g.n, 1 + Math.floor(rng() * g.n), Math.floor(150 / c)));
+    n = Math.max(Math.ceil(20 / c), Math.min(g.n, 1 + Math.floor(rng() * g.n), Math.floor(150 / c)));
   return {
     ...o,
     note: '捐贈' + donGearDef(g).n + ' ' + n + ' 組，' + g.who,
