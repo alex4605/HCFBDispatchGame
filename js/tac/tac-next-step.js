@@ -155,6 +155,11 @@ function tacHowFire(inc, B) {
         : '拉水線的小組都沾到化學品，不能再進去：按「⚡ 下指令」開設除污站',
       ...at,
     };
+  // 能拉水線的都累了：再派也撐不久，先叫生力軍
+  if (pu.length && pu.every((/** @type {any} */ s) => s.task === 'idle' && !tacRested(s))) {
+    const f = pu.reduce((/** @type {any} */ a, /** @type {any} */ b) => (b.fat < a.fat ? b : a));
+    return { how: '拉水線的小組都在恢復體力（' + f.cs + '最快）：按「現場車輛」再叫幫浦車來輪替', ...at };
+  }
   return { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacBN(B, 'attack') + '」' + oil, ...at };
 }
 
