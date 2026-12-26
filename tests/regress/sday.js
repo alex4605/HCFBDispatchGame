@@ -153,7 +153,8 @@ module.exports = async (b) => {
       plDone = false;
     if (plInc) {
       plInc.addrAt = 0;
-      for (let i = 0; i < 6000 && S.inc.includes(plInc); i++) {
+      // 抽到偏遠地點時，等帶絕緣工具的救助車就要 5 分多鐘，所以給 9 分鐘
+      for (let i = 0; i < 10800 && S.inc.includes(plInc); i++) {
         step(0.05);
         if (plInc.pow >= 1) plPow1 = true;
       }

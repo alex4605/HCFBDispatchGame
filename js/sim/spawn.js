@@ -103,6 +103,9 @@ function spawn(o) {
   // 有些漁港大車進不去：換一個碼頭，不要變成別的案件
   if (o && o.k === 'ship' && !bigOK && (o.re || 0) < 8) return spawn({ ...o, re: (o.re || 0) + 1 });
   if (o) {
+    // 指定要大車才處理得了的案類、卻抽到大車進不去的巷弄：換個地點，真的找不到才改成一般救護
+    const tries = o.tries || 0;
+    if (!bigOK && kindNeedsBig(o.k) && tries < 8) return spawn({ ...o, tries: tries + 1 });
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
     const L = z === 'airport' && bigOK ? ldgPlan(k, o) : null;
     if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
@@ -193,9 +196,11 @@ const STRAT_TAC_CAL = {
   grassfire: 2.85,
   wastefire: 1.44,
   garbtruck: 1.85,
+  busfire: 1.7,
   rooffire: 1.6,
   ktvfire: 0.95,
   hotelfire: 0.95,
+  officefire: 0.95,
   shopfire: 1.35,
   templefire: 1.1,
   oldhouse: 1.2,

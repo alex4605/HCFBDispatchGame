@@ -570,7 +570,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.out) {
         g.textAlign = 'left';
         g.fillStyle = 'rgba(236,234,227,.6)';
-        g.fillText(tacYardNm(B, n.c), r[0] + (x.srch >= 1 && !x.vic ? 36 : 5), r[1] + 4);
+        const yx = x.srch >= 1 && !x.vic ? 36 : 5;
+        g.fillText(tacYardFit(g, tacYardNm(B, n.c), r[2] - yx - 4), r[0] + yx, r[1] + 4);
       } else if (!n.court) {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
         const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),

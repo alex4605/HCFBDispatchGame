@@ -64,7 +64,13 @@ function tacChatterLine(inc, B, T) {
     clue.push(
       '…這裡' + fl + '好像有人…',
       '…剛剛' + fl + '窗戶那邊有人在揮手…',
-      B.ship ? '…' + fl + '那邊是船員睡覺的地方…' : '…' + fl + '那戶的阿婆平常都在家…',
+      '…' +
+        fl +
+        (B.ship
+          ? '那邊是船員睡覺的地方…'
+          : KIND_SET.askOwner.has(B.k)
+            ? '那戶的阿婆平常都在家…'
+            : '那邊剛剛還有人在裡面…'),
       '…我有聽到' + fl + '有人在喊救命…',
     );
   } else if (B.vtot > 0 && B.resc >= B.vtot) {
@@ -88,12 +94,14 @@ function tacChatterLine(inc, B, T) {
       );
     }
   } else {
+    // 露天的火警（車輛、垃圾場）：看得到火和煙
+    if (!tacNoFire(B)) talk.push('…煙好黑，往後退一點…', '…拍一下拍一下…', '…那邊會不會燒到旁邊的車…');
     talk.push('…發生什麼事…', '…救護車來了，讓一下…', '…好可怕喔…', '…不要擠啦…');
     if (!media)
       rumor.push(
         '…聽說有人死掉了…',
         yard ? '…聽說裡面還有人沒出來…' : '…好像是有人在打架…',
-        B.traf ? '…我同學說是被車撞的…' : '…我朋友說新聞已經在報了…',
+        !tacNoFire(B) ? '…聽說燒起來之前有爆一聲…' : B.traf ? '…我同學說是被車撞的…' : '…我朋友說新聞已經在報了…',
       );
   }
   talk.push(...tacChatMore(B, fire));

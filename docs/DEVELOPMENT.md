@@ -133,6 +133,8 @@ git push origin v1.1.0
 - **KTV 與宮廟火警**：`js/tac/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
 - **旅館與店鋪住宅火警**：`js/tac/tac-hotel.js` 的 `B.hotel.st`（no／wait／got）管客房門鎖與房客名冊；`js/tac/tac-shophouse.js` 固定從一樓店面起火、開場樓梯就有煙，受困者都在樓上。這類「到場先按一次」的動作都接在 `tacStructHTML` 的按鈕與 `tacHowFire` 的下一步。
 - **三合院火警**（`oldhouse`，`js/tac/tac-oldhouse.js`）：只在鄉間。節點 0 是稻埕（`n.sky`：露天、不燃、煙會散掉、沒有大門），版面用 `T.qfd` 轉向，讓開口朝著停車的路。`B.ridge.st`（no／wait／cut）管屋頂木樑：沒斷開之前，火會直接加熱隔壁間，跟門和牆無關。
+- **公車火警**（`busfire`，`js/tac/scenarios/tac-busfire.js`，案類在 `js/data/kinds-street.js`）：版面沿用市區道路，車廂是 `busc`。`B.busf.st`（shut／valve／glass／open）管車門，`n` 是還在車上、走得動的人；門沒開時約每 17 秒有一人嗆倒，變成車廂裡走不動的傷患（`why: 'hurt'`）。
+- **辦公大樓機房火警**（`officefire`，`js/tac/tac-office.js`）：樓上某一層的一間單獨隔間是 `srvroom`，從那裡起火。`B.gasx.st`（ready／count／done）管氣體滅火：火勢 0.62 以下會悶熄，超過只壓得小；裡面有人就會倒下並扣評鑑，所以要等資訊主管回報後（`said`）按鈕才能按。
 - **大地圖上的火焰與濃煙**：`KIND.fire` 只有一般建築火警有（還會決定燃燒面積），畫面要不要畫火一律問 `scBurns(inc)`，大小用 `scFireSev(inc)`；新增會看到火的案類要登記到 `KIND_SET.visFire`，火小的再加 `smallFire`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。

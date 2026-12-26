@@ -351,3 +351,12 @@ function tacYardNm(B, c) {
       : '')
   );
 }
+/** 格子窄時縮短前面的名稱，保留最後的編號（儲…F） @param {CanvasRenderingContext2D} g @param {string} s @param {number} w */
+function tacYardFit(g, s, w) {
+  if (g.measureText(s).width <= w) return s;
+  const i = s.lastIndexOf(' ');
+  if (i < 0) return tacHistFit(g, s, w);
+  const no = s.slice(i + 1),
+    rest = w - g.measureText(no).width;
+  return rest < g.measureText('字…').width ? no : tacHistFit(g, s.slice(0, i), rest) + no;
+}
