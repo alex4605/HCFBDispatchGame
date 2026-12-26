@@ -13,13 +13,13 @@ export const KIND_SET = {
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
   airApron: set('aircraft airlanding truckfire carfire tanker'),
   /** 會燒在國道上的火警，地址報公里數 */
-  hiwayFire: set('carfire truckfire tanker cargo tunnel gasstn'),
+  hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
-  langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana'),
+  langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana dialysis'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
-  staffCall: set('clinic gynclinic clinicana'),
+  staffCall: set('clinic gynclinic clinicana dialysis'),
   /** 稽查公務 */
   insp: set('insp_fw insp_eq insp_ws'),
 
@@ -55,7 +55,7 @@ export const KIND_SET = {
 
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */
-  hugeSite: set('warehouse chemfire wastefire'),
+  hugeSite: set('warehouse chemfire wastefire landfill'),
   largeSite: set('deptfire hospfire'),
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
@@ -79,7 +79,7 @@ export const KIND_SET = {
   sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
   sayFuel: set('chemfire tanker gasstn subchem gasblast'),
   sayWild: set('grassfire forest tentfire joss'),
-  sayVehicle: set('carfire truckfire tunnel'),
+  sayVehicle: set('carfire truckfire garbtruck tunnel'),
   sayKitchen: set('cook cookodor alarm smokerep smoke'),
   sayShip: set('ship'),
 
@@ -105,7 +105,9 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['護理人員', set('nursing hospfire')],
   [
     '員工',
-    set('fact warehouse chemfire tinfire wastefire majorind gasstn chem machine cargo nh3leak dustexp bessfire'),
+    set(
+      'fact warehouse chemfire tinfire wastefire landfill majorind gasstn chem machine cargo nh3leak dustexp bessfire',
+    ),
   ],
   ['店員', set('deptfire market')],
   ['攤商', set('nightmkt')],
@@ -114,6 +116,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
     '目擊民眾',
     set('drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf'),
   ],
+  ['清潔隊員', set('garbtruck')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
   ['機場人員', set('aircraft airlanding')],

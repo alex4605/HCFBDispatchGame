@@ -215,7 +215,7 @@ function miniMap(c) {
         const k = K(i, j),
           tt = TR[k];
         g.fillStyle =
-          RD[k] && !TUNS.has(k)
+          RD[k] && !inTunnel(k)
             ? RD[k] === 4
               ? '#6a6050'
               : '#3a3a35'
@@ -343,7 +343,7 @@ function mapNightGround(c, x0, x1, y0, y1, nf, fl, lampAt) {
         px = x * c,
         py = y * c,
         s = SH[k];
-      if (skyDark(x, y) || TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 停電區、海底隧道沒有燈；地標與機場另外畫
+      if (skyDark(x, y) || inTunnel(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 停電區、隧道沒有燈；地標與機場另外畫
       if (r) {
         if (r <= 3 && hsh(k, 50) > (inCity(x, y) ? 0.55 : 0.85)) {
           if (!hwOn(x + 0.08, y + 0.08)) lampAt(px + c * 0.08, py + c * 0.08);

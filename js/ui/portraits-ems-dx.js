@@ -11,7 +11,8 @@ function emsDxCat(dx) {
   if (/^(ab|gu)/.test(dx)) return 'metabolic';
   if (dx === 'vPe') return 'resp';
   if (/^ob/.test(dx)) return 'gyn';
-  if (/^(sn|dr)/.test(dx)) return 'toxic';
+  if (/^(sn|dr|stJ)/.test(dx)) return 'toxic';
+  if (dx === 'eyChem') return 'trauma';
   if (dx === 'mdDt') return 'psych';
   if (dx === 'mdHtn' || dx === 'vAaa') return 'cardiac';
   if (/^(hs|md)/.test(dx)) return 'metabolic';
@@ -452,6 +453,10 @@ const EMS_DX_ART = {
     foot: '神經性蛇毒・注意呼吸衰竭',
     art: () => emsBodySVG('legL') + emsBodySVG('airway'),
   },
+  txTaro: { lbl: 'CALCIUM OXALATE', foot: '姑婆芋・口腔灼痛腫脹', art: () => emsBodySVG('airway') },
+  txFugu: { lbl: 'TETRODOTOXIN', foot: '河豚毒素・注意呼吸衰竭', art: () => emsPillSVG('#38bdf8', 'TETRODOTOXIN') },
+  stJelly: { lbl: 'JELLYFISH STING', foot: '水母螫傷・海水沖洗、熱敷', art: () => emsBodySVG('legL') },
+  eyChem: { lbl: 'EYE · CHEMICAL', foot: '化學灼傷・持續沖洗', art: () => emsBodySVG('head') },
   hsStroke: { lbl: 'HEATSTROKE 41.2°C', foot: '熱射病・立即積極降溫', art: () => emsBrainSVG('') },
   sepRead: { lbl: 'SEPSIS ?', foot: '敗血症・輸液抗生素', art: () => emsBodySVG('lungs') },
   dvDcs: { lbl: 'DCS · BENDS', foot: '減壓症・高壓氧中心', art: () => emsBodySVG('shoulder') },

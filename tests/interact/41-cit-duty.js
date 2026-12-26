@@ -9,7 +9,7 @@ const clinic = createAppSandbox({ seed: 11 }).run(`(() => {
     const t = n.log.map((l) => l.s).join();
     if (n.pm.lang || n.pm.unk || /我好怕|他看起來很不舒服|深呼吸|先不要緊張|如果他狀況|里程碑|路燈編號|電桿/.test(t) || !/號/.test(n.addr) && n.z !== 'airport') bad.push(k + t);
   }
-  o.kinds = ks.length === 3 && ks.every((k) => KIND[k]);
+  o.kinds = ks.length === 4 && ks.every((k) => KIND[k]);
   o.staff = bad.length === 0;
   return Object.assign(o, bad.length ? { bad: bad[0] } : {});
 })()`);

@@ -202,11 +202,11 @@ function pruneIslands() {
       HG[k] = 0;
     }
 }
-/** 最近的道路格（找不到回傳 null） @returns {[number,number]|null} */
+/** 最近的道路格，山裡的隧道不算（找不到回傳 null） @returns {[number,number]|null} */
 function nbRoad(x, y) {
   for (let i = 0; i < 4; i++) {
     const c = cls(x + DIR[i][0], y + DIR[i][1]);
-    if (c && c !== 4) return [x + DIR[i][0], y + DIR[i][1]];
+    if (c && c !== 4 && !MTNS.has(K(x + DIR[i][0], y + DIR[i][1]))) return [x + DIR[i][0], y + DIR[i][1]];
   }
   const d2 = [
     [1, 1],
@@ -216,7 +216,7 @@ function nbRoad(x, y) {
   ];
   for (let i = 0; i < 4; i++) {
     const c = cls(x + d2[i][0], y + d2[i][1]);
-    if (c && c !== 4) return [x + d2[i][0], y + d2[i][1]];
+    if (c && c !== 4 && !MTNS.has(K(x + d2[i][0], y + d2[i][1]))) return [x + d2[i][0], y + d2[i][1]];
   }
   return null;
 }

@@ -137,7 +137,7 @@ function tacSkySides(B, q, c) {
 // - hd：受熱損傷，累積到 .35 時車輛烤漆起泡、保險桿熔化變形、輪胎可能爆裂（通常在引燃前）
 // - 場內有牆的熱源（貨櫃、儲能櫃、鐵皮屋、民宅）：鋼板壁面燒紅或經破窗、開門向外輻射，強度較露天低；
 //   並排貨櫃約 25 分鐘、儲能櫃（鋰電池熱失控蔓延）約 12 分鐘引燃鄰櫃
-const TAC_VEHK = new Set(['car', 'scoot', 'cab', 'cargo', 'tankr', 'bus', 'rcar', 'loco', 'truck']);
+const TAC_VEHK = new Set(['car', 'scoot', 'cab', 'cargo', 'tankr', 'garb', 'bus', 'rcar', 'loco', 'truck']);
 const TAC_RADK = { scoot: 1.35, bess: 1.5, cont: 1 }; // 受熱體的引燃難易
 // 熱源的對外輻射比例：露天 1；鋼殼箱體（貨櫃、儲能櫃）.6；其他有牆建物 .35，窗戶破裂或有開口 .7
 const tacRadSrc = (B, x) => {

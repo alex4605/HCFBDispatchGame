@@ -138,7 +138,7 @@ function tacFurnWreck(g, r, kind, seed, ch) {
     g.lineTo(x + w * 0.82, y + p + u * 0.2);
     g.stroke();
     heap(x + w * 0.48, y + h * 0.52, w * 0.2, u * 0.1);
-  } else if (kind === 'bath') {
+  } else if (kind === 'bath' || kind === 'wc') {
     g.fillStyle = '#212326';
     g.fillRect(x + p, y + p, w * 0.55, h * 0.3);
     g.strokeStyle = cRib;
@@ -185,7 +185,9 @@ function tacFurn(g, r, kind, seed, dark, ch) {
     g.lineWidth = 1;
     g.strokeRect(a, b, c, d);
   };
-  if (kind === 'bed') {
+  if (kind === 'wc' || kind === 'pantry' || kind === 'meet') {
+    tacFurnWork(g, r, kind, !!dark || sc, fc, box);
+  } else if (kind === 'bed') {
     const bw = u * 0.36,
       bh = u * 0.52,
       bx = rnd() < 0.5 ? x + p : x + w - p - bw;

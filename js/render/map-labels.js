@@ -79,6 +79,12 @@ function mapLabels(c) {
     lb('田埔水庫', q[0], q[1] + 0.5, 12, WATER);
   }
   if (TUN.length && c >= 7) lb('過港隧道', TUN[TUN.length >> 1][0] + 0.5, TUN[0][1] + 1.6, 11, 'rgba(240,220,120,A)');
+  if (c >= 7)
+    for (const T of TUNNELS) {
+      if (T.sea) continue;
+      const q = T.cells[T.cells.length >> 1];
+      lb(T.n, q[0] + 0.5, q[1] - 1.1, 11, 'rgba(240,220,120,A)');
+    }
   if (c >= 7) for (const h of HAM) lb(h.n, h.c[0] + 0.5, h.c[1] - h.r - 0.6, 11, 'rgba(222,212,186,A)');
   for (const v of FVIL) lb(v.n, v.p[0] + 0.5, v.p[1] + (v.p[1] < 8 ? 2.2 : -1.2), 11, 'rgba(160,200,230,A)');
   if (SCHOOL) lb('消防訓練中心', SCHOOL.p[0] + 0.5, SCHOOL.y0 - 0.6, 12, 'rgba(190,170,240,A)');

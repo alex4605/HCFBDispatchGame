@@ -192,7 +192,7 @@ function tacHowPsych(inc, B) {
 /** 各場景自己的完成條件（爆裂物、積水、尚未確認的房間）；已經另外列出的不重複 @param {Incident} inc @param {any} B */
 function tacSceneItems(inc, B) {
   /** @type {any[]} */
-  const out = [];
+  const out = tacGarbItems(B);
   if (B.eod) {
     const E = B.eod,
       jam = B.cells.find((/** @type {any} */ x) => (x.crowd || 0) > 0.3),

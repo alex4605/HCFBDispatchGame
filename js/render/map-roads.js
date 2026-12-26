@@ -204,7 +204,7 @@ function roadBuckets(c, x0, x1, y0, y1) {
   for (let x = x0; x <= x1; x++)
     for (let y = y0; y <= y1; y++) {
       const k = K(x, y);
-      if (surf(k) && !TUNS.has(k)) {
+      if (surf(k) && !inTunnel(k)) {
         const ds = roadLinks(x, y);
         for (const i of ds.sm) seams.push([x, y, i]);
         ds.tn = c >= 8 && isTurn(ds) ? turnAt(x, y) : null;
@@ -274,7 +274,7 @@ function routeShields(c, x0, x1, y0, y1) {
     if (n < 6) continue;
     for (let i = Math.floor(gap / 2); i < n; i += gap) {
       const [x, y] = r.cells[i];
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      if (x < x0 || x > x1 || y < y0 || y > y1 || inTunnel(K(x, y))) continue;
       const sx = (x + 0.5) * c,
         sy = (y + 0.5) * c,
         tw = ctx.measureText(r.n).width + 8;

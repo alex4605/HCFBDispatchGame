@@ -3,7 +3,7 @@
 const { check, createAppSandbox } = require('./harness.js');
 
 const r = createAppSandbox({ seed: 7 }).run(`(() => {
-  S.spawn = 9e9; S.dspawn = 9e9; quickStart('cit', 777);
+  S.spawn = 9e9; S.dspawn = 9e9; quickStart('cit', 8);
   const inc = findInc(TAC.id), B = inc.tac, o = {}, until = (f) => { let n = 0; while (n++ < 3000 && !f()) step(0.05); };
   until(() => B.sq.some((q) => q.mate && q.mate.ph === 'work'));
   const q = B.sq.find((x) => x.mate), P = B.psych; TAC.sq = q.u; TAC.vf = q.f;
