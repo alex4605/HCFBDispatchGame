@@ -75,6 +75,7 @@ function tacShipSealStep(inc, B, dt) {
 function tacShipSealAsk(inc, B) {
   const s = B.sys && B.sys.co2;
   if (B.ship.seal || S.t - B.t0 < 45 || (s && !s.dead) || tacShipLow(B) < 3) return;
+  if (B.cells.some((x) => x.f < B.bf && x.vic > 0 && x.rep)) return; // 知道下面有人：先救人，救出來再問
   const inE = B.sq.filter((q) => tacIn(q) && q.f < B.bf && !q.down && q.ty !== 'robot').length;
   tacDecide(
     inc,

@@ -119,6 +119,18 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   tacDecPick(inc, B, 0);
   o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
   B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
+  // 船歪了、海巡還在對火射水：先問要不要停水；幫浦都架好了也要問
+  const pm0 = sh.pump, wt1 = sh.wt;
+  sh.pump = { fd: { t: 0, on: 1 }, cg: { t: 0, on: 1 } }; sh.wt = 0.5;
+  B.played = 1; B.dec = null; B.decd = {}; sh.cg.m = 'cool';
+  tacShipTiltAsk(inc, B);
+  const tNo = !B.dec;
+  sh.cg.m = 'fire';
+  tacShipTiltAsk(inc, B);
+  const tAsk = B.dec && B.dec.id === 'shiptilt' && B.dec.opts[0][0].includes('停水');
+  tacDecPick(inc, B, 0);
+  o.tilt = tNo && tAsk && sh.cg.m === 'cool';
+  sh.pump = pm0; sh.wt = wt1; B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
   // 隔壁漁船：外海側有火會烤到起火；巡防艇拖船時不能射水，拖開後就沒事
   const nb0 = sh.nb, cs = B.cells.map((c) => c.h);
   sh.nb = { h: 0.9 };
