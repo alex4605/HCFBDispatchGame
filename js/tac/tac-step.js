@@ -360,6 +360,8 @@ function tacReelWork(inc, B, q, dt) {
 }
 // 帶線搜索：初期搜索時手上帶著水線（較慢，但有水線掩護、可以邊搜邊射水降溫）
 const tacHsr = (q) => q.task === 'search' && !!q.hsr && !q.carry;
+/** 過渡射水暫停中，只持線警戒 @param {any} q */
+const tacStandby = (q) => (q.task === 'trans' && q.tHold ? 1 : 0);
 function tacLines(inc, B, dt) {
   B.wye = wyeOn(inc) ? 1 : 0;
   const L = tacCapAll(inc, B);
@@ -389,7 +391,8 @@ function tacLines(inc, B, dt) {
             tacOvhWet(B, tacCel(B, q.tf, q.tc)))) &&
         !q.down,
     )
-    .sort((a, b) => a.lt - b.lt);
+    // 出水口不夠時，暫停射水、只在窗外警戒的線讓給要打火的小組
+    .sort((a, b) => tacStandby(a) - tacStandby(b) || a.lt - b.lt);
   for (const q of B.sq) {
     q.line = 0;
     if (q.burst > 0) q.burst -= dt;
@@ -413,7 +416,8 @@ function tacLines(inc, B, dt) {
         radio(inc, '機關員', '關閉' + d.cs + '放下水線的出水口，改供' + q.cs + '。');
       }
     }
-    if (n >= L || (TAC_WET_HEAVY[q.task] && n + 2 > L)) break;
+    if (n >= L) break;
+    if (TAC_WET_HEAVY[q.task] && n + 2 > L) continue; // 砲塔要兩線的水量，不夠就先等，手持水線照出
     if (q.task === 'sky') {
       if (q.tmv || q.tside !== q.ws) continue;
       q.src = 'pump';

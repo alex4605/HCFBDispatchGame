@@ -241,6 +241,28 @@ function tacAiAttack(A, q) {
   return false;
 }
 
+/**
+ * 火舌已經竄出窗外、正在烤上一層：起火空間有人在打之後，再派一組帶水線到上一層守住，火一進來就打掉
+ * @param {any} A @param {any} q 小組 @returns {boolean} 已下令
+ */
+function tacAiAbove(A, q) {
+  const { inc, B, burning } = A;
+  if (B.out || q.ty !== 'pump' || !(A.spare > 0 || q.line) || !(A.entryOK || tacIn(q))) return false;
+  const has = (f, c) =>
+    B.sq.some((y) => y !== q && (y.task === 'attack' || y.task === 'hold') && y.tf === f && y.tc === c);
+  for (const x of burning) {
+    const f = x.f + 1;
+    if (x.h < 0.5 || !x.v || x.f < B.bf || f >= B.F || !B.L.N[x.c].win) continue;
+    const up = tacCel(B, f, x.c);
+    if (up.h > 0.05 || !(up.fu > 0) || !(up.ae > 0.05) || !has(x.f, x.c) || has(f, x.c)) continue;
+    if (!tacGearOK(inc, B, q, up) || !tacOrder(inc, q, 'attack', f, x.c, 1)) continue;
+    radio(inc, q.cs, '帶水線到' + tacNm(B, f, x.c) + '守住窗口，不讓火沿外牆往上燒。');
+    if (!q.line) A.spare--;
+    return true;
+  }
+  return false;
+}
+
 /** 水霧排煙：守線組所在空間濃煙仍重，又有窗可開 @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiHydro(A, q) {
   const { inc, B } = A;

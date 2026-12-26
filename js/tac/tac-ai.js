@@ -87,6 +87,7 @@ function tacAiSquad(A, q) {
     (tacAiOverhaul(A, q) ||
       (M.search && tacAiRescueFirst(A, q)) ||
       tacAiVolTrans(A, q) ||
+      tacAiAbove(A, q) ||
       tacAiAttack(A, q) ||
       tacAiHydro(A, q) ||
       tacAiDoorCtrl(A, q) ||
