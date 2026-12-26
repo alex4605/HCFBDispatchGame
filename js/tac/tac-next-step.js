@@ -22,9 +22,11 @@ const tacCodeEta = (inc, codes) => tacCarEta(inc, (u) => codes.includes(u.code))
 /** 還沒斷電：回傳該做的事，已斷電就回傳空字串 @param {Incident} inc @param {any} B */
 function tacHowPower(inc, B) {
   if (!(B.pwOn || (B.rf && B.rf.h > 0 && inc.pow < 2))) return '';
+  // 變電箱起火：乾粉、CO₂ 滅火器不導電，斷電前可以先用
+  const ext = B.T.sc === 'elec' && !tacBusyOn(B, ['ext']) ? '，可以先用「滅火器」壓制' : '';
   return inc.pow === 1
-    ? '等電力公司斷電，約 ' + tacRS(inc.powT) + '；斷電前不要射水、不要碰'
-    : '還帶著電：先通知斷電，斷電前不要射水、不要碰';
+    ? '等電力公司斷電，約 ' + tacRS(inc.powT) + '；斷電前不要射水、不要碰' + ext
+    : '還帶著電：先通知斷電，斷電前不要射水、不要碰' + ext;
 }
 
 /** 待救人數：水下失聯的人只算一次，警方正抬出來的也算 @param {any} B */

@@ -541,7 +541,13 @@ function tacCloseItems(inc, B) {
         ok: !evac && !left,
         quiet: !evac && !!left && !B.tx, // 還沒救出人：前一項已經說了，畫面上不重複
         how: evac ? (tacAmbFree(inc, B) >= B.pts.length ? '救護車正在接送傷患' : tacHowAmb(inc, B)) : '',
-        tx: evac ? '待後送 ' + evac + ' 名' : left ? (B.tx ? '已後送 ' + B.tx + ' 名' : '尚無人後送') : '後送完成',
+        tx: evac
+          ? '待後送 ' + evac + ' 名'
+          : left
+            ? B.tx
+              ? '後送未完（已送 ' + B.tx + ' 名）'
+              : '尚無人後送'
+            : '後送完成',
       });
     if (!tacScReadyDone(B) && items.every((x) => x.ok))
       items.push({ ok: false, tx: '現場收尾', how: '等小組把帶出來的人交給救護組' });

@@ -378,6 +378,8 @@ function tacStructHTML(inc, B, nf) {
       ' · 備用瓶 ' +
       (B.st.air ? '充填區供應' : B.fwd.stock) +
       '</span></div>';
+  // 只有自帶標題的內容（斷電、氣墊、人群）時，不再疊一層空標題
+  if (sh.startsWith('<div class="hd')) return sh;
   return sh ? '<div class="hd mt">結構與設施</div><div class="twater">' + sh + '</div>' : '';
 }
 /** 氣體偵測紀錄（最近 4 筆） */

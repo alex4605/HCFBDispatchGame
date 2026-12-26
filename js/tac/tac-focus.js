@@ -12,7 +12,11 @@ const tacFocusBy = (B, f, c) =>
       q.task !== 'station' &&
       // 只在旁邊處置、不會把人帶出來：沒被夾住的還要再派人去搬
       !(q.task === 'care' && q.cwS && !B.tri && !B.triTagN && q.f === f && q.c === c && !(tacCel(B, f, c).pin > 0)) &&
-      ((q.tf === f && q.tc === c) || (q.f === f && q.c === c)),
+      ((q.tf === f && q.tc === c) ||
+        (q.f === f && q.c === c) ||
+        // 繩索從上面垂降、雲梯停在外面：人不在那一格，但救的是那裡
+        (q.task === 'rope' && !!q.rT && q.rT.f === f && q.rT.c === c) ||
+        (q.task === 'ladder' && q.lf === f && q.lc === c)),
   );
 
 /**
@@ -36,7 +40,10 @@ function tacFocusList(B) {
       add(x.f, x.c, x.call ? '窗邊呼救，' + tacWhyTag(x) : tacVicCond(x.vh)[0], x.call ? 0 : 1);
       const o = M.get(x.f + ':' + x.c);
       if (o.p === (x.call ? 0 : 1)) o.n = Math.max(o.n, x.vic);
-    } else if (x.rep && x.srch < 1 && !(x.pin > 0 && x.vic > 0)) add(x.f, x.c, '民眾說裡面有人', 2);
+    } else if (x.rep && x.srch < 1 && !(x.pin > 0 && x.vic > 0)) {
+      const out = x.ledge && x.vic > 0;
+      add(x.f, x.c, out ? '懸在外面，隨時可能掉下去' : '民眾說裡面有人', out ? 0 : 2);
+    }
   }
   return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
 }
@@ -67,6 +74,18 @@ function tacFocusPick(B, f, c) {
     if (p) return p;
     // 離岸太遠或在水面下，又還沒有救生艇：岸上的小組幫不上忙
     return tacBoatOnly(B, f, c) ? { ...all[0], tag: '等救生艇', why: '岸上搆不到，要靠救生艇「水面搜救」' } : all[0];
+  }
+  // 懸在外牆：只有雲梯或繩索接得到，被夾住的也一樣
+  const x = tacCel(B, f, c);
+  if (x.ledge && x.vic > 0) {
+    const all = ['ladder', 'rope'].map((k) => tacFocusPickK(B, f, c, k));
+    return (
+      all.find((/** @type {any} */ y) => y.q) || {
+        ...all[1],
+        tag: '等雲梯或救助組',
+        why: '人懸在外面，要雲梯組「雲梯救援」或救助組「繩索救援」',
+      }
+    );
   }
   return tacFocusPickK(B, f, c, '');
 }
@@ -123,6 +142,8 @@ function tacFocusPickK(B, f, c, want) {
       extr: '破壞救援',
       throw: '拋繩救援',
       bsrch: '水面搜救',
+      ladder: '雲梯救援',
+      rope: '繩索救援',
     }[k],
     why: q
       ? ''

@@ -88,10 +88,15 @@ function tacChatterLine(inc, B, T) {
     }
   } else {
     talk.push('…發生什麼事…', '…救護車來了，讓一下…', '…好可怕喔…', '…不要擠啦…');
-    if (!media) rumor.push('…聽說有人死掉了…', '…好像是有人在打架…', '…我同學說是被車撞的…');
+    if (!media)
+      rumor.push(
+        '…聽說有人死掉了…',
+        yard ? '…聽說裡面還有人沒出來…' : '…好像是有人在打架…',
+        B.traf ? '…我同學說是被車撞的…' : '…我朋友說新聞已經在報了…',
+      );
   }
   talk.push(...tacChatMore(B, fire));
-  if (media) talk.push('…剛剛發言人有出來講了…', '…記者會說還在搜索…');
+  if (media) talk.push('…剛剛發言人有出來講了…', hid ? '…記者會說還在搜索…' : '…記者會說現場都在控制中…');
 
   let pool;
   const roll = r(3);

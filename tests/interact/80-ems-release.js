@@ -186,10 +186,20 @@ const v = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
   B.pts = [{ id: 1, sev: 'red', hp: 1, t: S.t, cont: 0 }];
   for (const u of S.units) if (u.inc === inc.id && isAmb(u)) Object.assign(u, { st: 'go', path: [[1, 1], [1, 2], [1, 3]] });
   o.eta = /約 .+到/.test(tacHowAmb(inc, B));
+  // 懸在外牆：待救的人可以直接派雲梯或繩索，派出去就顯示誰在救
+  inc = kind('balcony', 5);
+  run(14);
+  B = inc.tac;
+  B.sop = 0;
+  for (const x of B.sq) x.task = 'idle';
+  const e = B.cells.find((x) => x.ledge && x.vic > 0);
+  tacFocusSend(inc, B, e.f, e.c);
+  const by = tacFocusBy(B, e.f, e.c);
+  o.ledge = !!by && /^(ladder|rope)$/.test(by.task) && /懸在外面/.test(tacFocusHTML(inc, B));
   return o;
 })()`);
 check(
-  '237. 還沒接上消防栓時用車上水箱；下一步指名泡沫車、寫出救護車多久到；帶電時不喊排水',
+  '237. 還沒接上消防栓時用車上水箱；下一步指名泡沫車、寫出救護車多久到；帶電時不喊排水；外牆的人可直接派雲梯',
   Object.values(v).every(Boolean),
   v,
 );
