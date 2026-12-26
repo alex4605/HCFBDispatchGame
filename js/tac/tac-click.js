@@ -233,11 +233,17 @@ const TAC_OPS_CLICK = {
   tgarb(v, inc, B) {
     msg = (B.garb && tacGarbGo(inc, B, v)) || msg;
   },
+  tbus(v, inc, B) {
+    msg = (B.busf && tacBusGo(inc, B, v)) || msg;
+  },
   tktv(_v, inc, B) {
     tacKtvCut(inc, B);
   },
   tcard(_v, inc, B) {
     tacHotelAsk(inc, B);
+  },
+  tgasx(_v, inc, B) {
+    msg = tacGasxGo(inc, B) || msg;
   },
   tridge(_v, inc, B) {
     tacRidgeAsk(inc, B);

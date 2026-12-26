@@ -144,6 +144,7 @@ const TAC_OBST = new Set([
   'soil',
   'leach',
   'garb',
+  'busc',
   'stall',
   'stallr',
   'cars',
