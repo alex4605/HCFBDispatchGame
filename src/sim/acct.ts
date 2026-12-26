@@ -27,6 +27,7 @@ export type AcctCategoryKey =
   | 'emtpTrain'
   | 'emtpPay'
   | 'maint'
+  | 'ovh'
   | 'train'
   | 'certPay'
   | 'psy'
@@ -84,6 +85,7 @@ export const ACCT_CAT: Readonly<Record<AcctCategoryKey, readonly [string, AcctDi
   emtpTrain: ['EMT-P 養成訓練', '支出'],
   emtpPay: ['EMT-P 專業加給', '支出'],
   maint: ['車輛維護保養', '支出'],
+  ovh: ['車輛大修延役', '支出'],
   train: ['證照訓練與複訓', '支出'],
   certPay: ['證照專業加給', '支出'],
   psy: ['心理支持方案', '支出'],
