@@ -179,8 +179,8 @@ function evalNurseTriage(inc) {
 function mkMed() {
   const r = rng(),
     tier = r < 0.55 ? 0 : r < 0.86 ? 1 : 2;
-  // 依權重抽主訴（差分病況權重較低，避免胸痛／中風洗版）
-  const pool = medFit(MED.filter((m) => m.lv === tier && m.a));
+  // 依權重抽主訴（差分病況權重較低，避免胸痛／中風洗版；權重 0 的只給指定案類用）
+  const pool = medFit(MED.filter((m) => m.lv === tier && m.a && m.w !== 0));
   let wr = rng() * pool.reduce((s, x) => s + (x.w || 1), 0);
   let m = pool[pool.length - 1];
   for (const x of pool) {

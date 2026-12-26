@@ -206,6 +206,7 @@ const PTM_DX = {
   txEps: ['stable'],
   szRead: ['seize'],
   txBzd: ['sedate'],
+  txSed: ['sedate'],
   opRead: ['opioid'],
   txSu: ['sulfo'],
   txCcb: ['ccb'],

@@ -1553,6 +1553,12 @@ interface TacticalState {
   idol?: any;
   /** 餐廳油煙管的火（tac-duct.js） */
   duct?: any;
+  /** 補習班點名：st wait／count／done／end、少幾位（tac-cram.js） */
+  roll?: any;
+  /** 保養廠舉升機：st up／wait／down／fell、油品間是否起火（tac-garage.js） */
+  hoist?: any;
+  /** 騎樓一排機車：總台數、燒了幾台、拉開了沒（tac-arcade.js） */
+  mrow?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */
@@ -2674,6 +2680,7 @@ declare const EPA_ST: typeof import('./src/data/support-states').EPA_ST;
 declare const CGA_ST: typeof import('./src/data/support-states').CGA_ST;
 declare const DOC_ST: typeof import('./src/data/support-states').DOC_ST;
 declare const KIND_SET: typeof import('./src/data/kind-groups').KIND_SET;
+declare const opSeasonKey: () => string;
 declare const CIV_WHO: typeof import('./src/data/kind-groups').CIV_WHO;
 declare const CERTS: import('./src/data/certs').CertDef[];
 declare const CERT_BY: Record<string, import('./src/data/certs').CertDef>;

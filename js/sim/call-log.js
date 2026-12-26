@@ -53,6 +53,9 @@ const K_HIFIRE = {
   ktvfire: 1,
   hotelfire: 1,
   ductfire: 1,
+  cramfire: 1,
+  arcadefire: 1,
+  garagefire: 1,
   officefire: 1,
   skyscraper: 1,
   deptfire: 1,
@@ -86,6 +89,7 @@ const K_OUTEMS = {
   busfall: 1,
   roadrace: 1,
   farmroll: 1,
+  wellfall: 1,
   templefire: 1,
   oldhouse: 1,
 };
