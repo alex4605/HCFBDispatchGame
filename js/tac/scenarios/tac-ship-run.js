@@ -100,7 +100,7 @@ function tacShipWater(inc, B, dt) {
 }
 /** 鋼板導熱：下層的火把上一層同位置燒起來；冷卻船殼時慢很多 @param {any} B @param {number} dt */
 function tacShipHeat(B, dt) {
-  const k = 0.005 * (B.ship.cg.here && B.ship.cg.m === 'cool' ? 0.45 : 1);
+  const k = 0.0035 * (B.ship.cg.here && B.ship.cg.m === 'cool' ? 0.45 : 1);
   for (const x of B.cells) {
     if (x.f >= B.F - 1 || x.h < 0.35) continue;
     const y = tacCel(B, x.f + 1, x.c);
