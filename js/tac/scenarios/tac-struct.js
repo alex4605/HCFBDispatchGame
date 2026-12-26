@@ -11,6 +11,7 @@ Object.assign(TACK, {
 Object.assign(TAC_CVW, { forced: TAC_RES, odor: TAC_RES });
 Object.assign(TAC_RK, {
   court: { n: '天井', fk: 0, sr: 0.1 },
+  yard: { n: '卸貨場', fk: 0, sr: 0.1 },
   bus: { n: '遊覽車', fk: 1.3, sr: 1.2 },
   cfs: { n: '集散倉庫', fk: 1.5, sr: 1.4 },
   cont: { n: '貨櫃', fk: 1.3, sr: 0.8 },
