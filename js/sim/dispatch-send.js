@@ -230,6 +230,8 @@ function incNoAutoDisp(inc) {
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   return Bs.length > 0 && Bs.every((/** @type {any} */ B) => B.handed || B.done);
 }
+/** 只有化災車（或機場化學車）能補的需求 @param {string[]} c */
+const HAZ_ONLY = (c) => c.includes('51') && c.every((x) => x === '51' || x === '機');
 function auto(inc) {
   if (incNoAutoDisp(inc)) return;
   // 機場範圍內的勤務：優先派遣機場消防隊（火警與救助一併呼叫機場消防編組）
@@ -246,12 +248,10 @@ function auto(inc) {
   const skip = new Set();
   for (let pass = 0; pass < 14; pass++) {
     const f = fill(inc, 0);
-    let idx = -1;
-    for (let i = 0; i < inc.need.length; i++)
-      if (!skip.has(i) && f[i] + relN(inc, inc.need[i]) < inc.need[i].n) {
-        idx = i;
-        break;
-      }
+    const lack = (/** @type {number} */ i) => !skip.has(i) && f[i] + relN(inc, inc.need[i]) < inc.need[i].n;
+    // 化災車全市只有兩三輛：和幫浦車同分隊時人手先留給它，不要被幫浦車派光
+    let idx = inc.need.findIndex((/** @type {any} */ g, /** @type {number} */ i) => HAZ_ONLY(g.c) && lack(i));
+    if (idx < 0) idx = inc.need.findIndex((/** @type {any} */ _, /** @type {number} */ i) => lack(i));
     if (idx < 0) break;
     // 自動派遣：機場內案件優先動用機場消防隊；USAR 需求可動用特一特二
     const g = inc.need[idx],

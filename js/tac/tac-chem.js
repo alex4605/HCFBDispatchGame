@@ -98,6 +98,21 @@ const tacDressT = (q, lv) =>
           : lv === 'B'
             ? 35
             : 20) / (lv === 'F' ? 1 : q.vcfg && q.vcfg.hazSpd ? q.vcfg.hazSpd : 1);
+/** 沒有除污站時，用幫浦車水線緊急粗除污要幾秒（約現場 4 分鐘） */
+const TAC_GROSS_T = 24;
+/** 現場沒有除污站：受污染的小組在屋外由幫浦車水線沖洗、脫除裝備後才能再受命 @param {any} inc @param {any} B @param {any} q @param {number} dt */
+function tacGrossDecon(inc, B, q, dt) {
+  if (!q.cont || B.st.decon || q.down || q.ty === 'robot' || q.task !== 'idle') {
+    q.gdT = 0;
+    return;
+  }
+  if (!q.gdT) radio(inc, q.cs, '現場沒有除污站，先用幫浦車水線沖洗、脫掉外層裝備，緊急粗除污。');
+  q.gdT = (q.gdT || 0) + dt;
+  if (q.gdT < TAC_GROSS_T) return;
+  q.gdT = 0;
+  q.cont = 0;
+  radio(inc, q.cs, '緊急粗除污完成，換上備用裝備，可以再受命。');
+}
 /** 油料外洩起火後多久會流光（模擬秒，×10＝現場時間） */
 const LEAK_BURN = 600;
 // 化學品洩漏：濃度 cz（0～1）由洩漏源向相鄰空間擴散，室外順風擴散較快；止漏後慢慢消散
@@ -229,6 +244,7 @@ function tacHazStep(inc, B, q, dt) {
       radio(inc, q.cs, '前往' + TAC_SDN[q.side] + '側除污站除污。');
       return true;
     }
+    tacGrossDecon(inc, B, q, dt);
     return false;
   }
   if (q.down || q.ty === 'robot') return false;
