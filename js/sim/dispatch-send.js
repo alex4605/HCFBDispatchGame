@@ -100,6 +100,7 @@ const POL_CORDON_K = {
   hotelfire: 1,
   ductfire: 1,
   cramfire: 1,
+  arcadefire: 1,
   garagefire: 1,
   officefire: 1,
   templefire: 1,

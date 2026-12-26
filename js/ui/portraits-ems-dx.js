@@ -420,6 +420,7 @@ const EMS_DX_ART = {
     art: () => emsPillSVG('#c084fc', 'METOCLOPRAMIDE'),
   },
   szRead: { lbl: 'SEIZURE', foot: '癲癇發作・止痙', art: () => emsBrainSVG('') },
+  txSed: { lbl: 'SEDATION', foot: '舒眠麻醉過深・打開呼吸道、輔助通氣', art: () => emsPillSVG('#e2e8f0', 'PROPOFOL') },
   txBzd: { lbl: 'BZD OD', foot: '苯二氮平類・維持呼吸道', art: () => emsPillSVG('#60a5fa', 'BENZODIAZEPINE') },
   opRead: { lbl: 'OPIOID OD', foot: '鴉片類過量・naloxone', art: () => emsPillSVG('#94a3b8', 'OPIOID') },
   txSu: { lbl: 'SU OD · GLU 38', foot: '降血糖藥・反覆低血糖須送醫', art: () => emsPillSVG('#facc15', 'SULFONYLUREA') },

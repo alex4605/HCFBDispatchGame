@@ -83,6 +83,13 @@ const KIND_W = {
   fishbone: 3,
   altsick: 0.3,
   spokefoot: 1.5,
+  banquet: 1.5,
+  kidswallow: 2,
+  moving: 2,
+  beautyinj: 1.2,
+  coldsnap: 6,
+  fencespike: 1,
+  wellfall: 0.3,
   dental: 1.5,
   pilgrim: 1,
   chiroinj: 1.5,
@@ -128,6 +135,7 @@ const KIND_W = {
   shopfire: 1.5,
   ductfire: 1.2,
   cramfire: 0.6,
+  arcadefire: 1.3,
   garagefire: 1,
   officefire: 0.4,
   templefire: 0.8,
@@ -246,8 +254,14 @@ const KIND_ZX = {
   },
   rural: {
     boost: 3,
-    ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray', 'farmroll', 'templefire', 'oldhouse'],
+    ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray', 'farmroll', 'wellfall', 'templefire', 'oldhouse'],
   },
+};
+// 只在某些季節才常見的案類：[季節, 其他季節的倍率]（季節與輿情貼文同一套，依遊戲天數輪替）
+/** @type {Record<string, [string[], number]>} */
+const KIND_SEA = {
+  coldsnap: [['winter'], 0],
+  jelly: [['summer', 'autumn'], 0.25],
 };
 // 案類權重（未列入表中的新案類：依 rare 推估，否則視為一般小型案件）
 function kindW(k, z) {
@@ -258,6 +272,8 @@ function kindW(k, z) {
   if (d.z === z && KIND_ZB[z]) w *= KIND_ZB[z];
   const X = KIND_ZX[z];
   if (X && X.ks.includes(k)) w *= X.boost;
+  const sea = KIND_SEA[k];
+  if (sea && !sea[0].includes(opSeasonKey())) w *= sea[1];
   w *= traitKindX(k); // 局長體質：火、水屬性
   w *= hazKindMult(k); // 危險物品管理科：列管場所合規率
   return w;
