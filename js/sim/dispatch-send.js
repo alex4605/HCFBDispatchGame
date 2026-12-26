@@ -233,6 +233,8 @@ function incNoAutoDisp(inc) {
 }
 /** 只有化災車（或機場化學車）能補的需求 @param {string[]} c */
 const HAZ_ONLY = (c) => c.includes('51') && c.every((x) => x === '51' || x === '機');
+/** 只缺搬運人手時最後才派的車：指揮車只有兩個人，搜救車有專門任務；只有它們最近也先派幫浦車、警備車 */
+const HAND_LAST = new Set(['41', '搜']);
 function auto(inc) {
   if (incNoAutoDisp(inc)) return;
   // 機場範圍內的勤務：優先派遣機場消防隊（火警與救助一併呼叫機場消防編組）
@@ -256,7 +258,9 @@ function auto(inc) {
     if (idx < 0) break;
     // 自動派遣：機場內案件優先動用機場消防隊；USAR 需求可動用特一特二
     const g = inc.need[idx],
-      u = nearest(inc, g.c, g.als, { lim: apInc ? 'arff' : g.k === 'usar' ? 'usar' : null });
+      opt = { lim: apInc ? 'arff' : g.k === 'usar' ? 'usar' : null },
+      hand = g.k === 'manpower' ? g.c.filter((/** @type {string} */ c) => !HAND_LAST.has(c)) : [],
+      u = (hand.length && nearest(inc, hand, g.als, opt)) || nearest(inc, g.c, g.als, opt);
     if (!u) {
       skip.add(idx);
       continue;
