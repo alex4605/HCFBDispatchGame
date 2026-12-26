@@ -101,6 +101,9 @@ function spawn(o) {
       break;
     }
   if (o) {
+    // 指定要大車才處理得了的案類、卻抽到大車進不去的巷弄：換個地點，真的找不到才改成一般救護
+    const tries = o.tries || 0;
+    if (!bigOK && kindNeedsBig(o.k) && tries < 8) return spawn({ ...o, tries: tries + 1 });
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
     const L = z === 'airport' && bigOK ? ldgPlan(k, o) : null;
     if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
