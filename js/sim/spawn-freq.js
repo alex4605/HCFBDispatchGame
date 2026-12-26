@@ -71,6 +71,10 @@ const KIND_W = {
   fireworks: 1,
   foodpois: 1,
   dialysis: 4,
+  firewalk: 0.8,
+  roadrace: 1.2,
+  hotspring: 1,
+  gyminj: 1.5,
   wildfood: 1.5,
   eyechem: 2,
   alcgel: 1.5,
@@ -103,6 +107,8 @@ const KIND_W = {
   wastefire: 0.8,
   garbtruck: 0.8,
   rooffire: 1.5,
+  ktvfire: 0.2,
+  templefire: 0.8,
   landfill: 0.4,
   hifire: 0.8,
   fact: 0.8,
@@ -142,6 +148,9 @@ const KIND_W = {
   kidcar: 2,
   search: 1.5,
   machine: 1.5,
+  escalator: 1,
+  parktower: 0.5,
+  farmroll: 0.8,
   fall: 1.5,
   height: 1,
   chem: 0.6,
@@ -212,7 +221,7 @@ const KIND_ZX = {
       'gasblast',
     ],
   },
-  rural: { boost: 3, ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray'] },
+  rural: { boost: 3, ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray', 'farmroll', 'templefire'] },
 };
 // 案類權重（未列入表中的新案類：依 rare 推估，否則視為一般小型案件）
 function kindW(k, z) {

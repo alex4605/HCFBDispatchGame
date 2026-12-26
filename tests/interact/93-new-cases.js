@@ -10,9 +10,9 @@ const HEAD = `
 
 {
   const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
-    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem'], bad = [];
+    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj'], bad = [];
     for (const k of ks) {
-      if (!KIND[k].dlgm.every((l) => MED[l[2]] && EMS_MED_TAGS[MED[l[2]].imp])) bad.push(k + '：主訴');
+      if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
       if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
       const inc = mk(k);
       auto(inc); reindex();
@@ -108,4 +108,54 @@ const HEAD = `
     return o;
   })()`);
   check('305. 有人停在走道上：房間都看過時下一步會說去走道找；小組經過就會發現', /走道/.test(r.how) && r.seen === 1 && r.list, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const inc = mk('ktvfire'), B = arrive(inc), o = { lobby: B.cells.some((x) => x.f === B.bf && tacK(B, x.f, x.c) === 'lobby') };
+    B.sop = 0; B.played = 1; B.ktv.on = 1;
+    const x = B.cells.find((y) => y.f !== B.of && y.ty === 'room' && tacK(B, y.f, y.c) === 'ktv');
+    x.vic = 2; x.why = 'song'; x.vgo = 0; x.s = 0; x.h = 0; x.srch = 0; B.vtot += 2;
+    o.how = tacCloseItems(inc, B)[0].how; o.html = /data-tktv/.test(tacStructHTML(inc, B, false));
+    S.t += 10; tacSelfVics(inc, B); o.stay = x.vic === 2 && x.why === 'song';
+    tacKtvCut(inc, B); tacKtvStep(inc, B, 30);
+    o.off = B.ktv.on === 0; o.wake = !x.why && x.vgo > 0;
+    S.t += 15; tacSelfVics(inc, B); o.left = x.vic;
+    B.sop = 1; B.played = 0; o.t = run(inc, 700); o.closed = !S.inc.includes(inc);
+    return o;
+  })()`);
+  check('306. KTV：音樂開著時包廂裡的人不會自己走；下一步指到「關掉音響」，關掉後才往外走；能結案', r.lobby && /關掉音響/.test(r.how) && r.html && r.stay && r.off && r.wake && r.left < 2 && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    const go = (pre) => {
+      const inc = mk('templefire'), B = arrive(inc), I = B.idol, x = tacCel(B, I.f, I.c), o = { k: tacK(B, I.f, I.c), v0: B.vtot };
+      B.sop = 0; B.played = 1; x.h = 0; I.heat = 0; I.end = undefined; I.st = 'in'; I.w = 0;
+      pre(inc, B, I, x, o);
+      return o;
+    };
+    return {
+      run: go((inc, B, I, x, o) => { tacIdolStep(inc, B, 50); B.dec = null; tacIdolStep(inc, B, 1); o.v1 = B.vtot; o.rep = x.rep; }),
+      hold: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'hold'); tacIdolStep(inc, B, 60); o.v1 = B.vtot; o.end = I.end; }),
+      esc: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'esc'); const q = B.sq[0]; q.f = I.f; q.c = I.c; tacIdolStep(inc, B, 10); o.v1 = B.vtot; o.end = I.end; }),
+      lost: go((inc, B, I, x, o) => { tacIdolSet(inc, B, 'hold'); x.h = 1; tacIdolStep(inc, B, 90); o.end = I.end; }),
+      all: go((inc, B, I, x, o) => { B.sop = 1; B.played = 0; o.t = run(inc, 700); o.closed = !S.inc.includes(inc); }),
+    };
+  })()`);
+  check('307. 宮廟：沒人管會有信徒衝進正殿；拉封鎖線不會；派小組請得出神尊；燒太久保不住；能結案',
+    r.run.k === 'mainhall' && r.run.v1 === r.run.v0 + 1 && r.run.rep === 1 && r.hold.v1 === r.hold.v0 && r.esc.end === 'ok' && r.lost.end === 'lost' && r.all.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (const k of ['escalator', 'parktower', 'farmroll']) {
+      if (!PHX[k] || !(KIND_W[k] > 0) || !KIND_HOUR[k]) bad.push(k + '：階段、頻率或時段');
+      const inc = mk(k); auto(inc); reindex();
+      if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
+      if (S.units.some((u) => u.inc === inc.id && u.code === '41')) bad.push(k + '：帶了指揮車');
+      let n = 0; for (; S.inc.includes(inc) && n < 60000; n++) { step(0.05); if (inc.req && n % 20 === 0) answer(inc, true, false); }
+      if (S.inc.includes(inc)) bad.push(k + '：沒有結案');
+    }
+    return { bad, farm: mk('farmroll').z };
+  })()`);
+  check('308. 手扶梯夾傷、停車塔受困、農機翻覆：派得出救護車、不帶指揮車、能結案；農機只在鄉間', !r.bad.length && r.farm === 'rural', r); // prettier-ignore
 }

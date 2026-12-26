@@ -411,6 +411,48 @@ const ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['ktvfire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `唱到一半音樂全部停掉、燈打開，才知道${ad}這間 KTV 失火了`,
+      `${ad} KTV 樓下站滿拿著外套的客人，有人連鞋子都沒穿`,
+      '以後去唱歌先看一下逃生門在哪裡，包廂真的什麼都聽不到',
+    ],
+  },
+  {
+    ks: ['templefire'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}的廟燒起來了，從小拜到大，看到屋頂冒火真的很難過`,
+      `${ad}廟口好多信徒要衝進去請神尊，消防員把大家攔在外面`,
+    ],
+  },
+  {
+    ks: ['roadrace'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}路跑有選手倒下去，志工馬上拿 AED，救護車也到了，希望平安`],
+  },
+  {
+    ks: ['firewalk'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}廟會過火有人腳底燙傷，大家記得先沖水，不要塗香灰`],
+  },
+  {
+    ks: ['escalator'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}有小朋友的洞洞鞋被手扶梯捲進去，帶小孩搭手扶梯要牽好、站中間`],
+  },
+  {
+    ks: ['parktower'],
+    mood: 'urg',
+    pool: ({ ad }) => [`${ad}停車塔卡住，車子停在半空中，消防員爬上去救人，看得腿軟`],
+  },
+  {
+    ks: ['farmroll'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}阿伯的耕耘機翻到田溝裡，附近的人都跑去幫忙，希望人沒事`],
+  },
+  {
     ks: ['landfill'],
     mood: 'urg',
     pool: ({ ad }) => [

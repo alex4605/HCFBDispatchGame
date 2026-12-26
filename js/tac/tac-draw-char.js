@@ -335,7 +335,7 @@ function tacFloorPat(g, r, n, kd) {
     k === 'shop' ||
     k === 'care' ||
     k === 'bunk' ||
-    k === 'shrine' ||
+    /^(shrine|mainhall|sidehall)$/.test(k) ||
     k === 'clinic' ||
     k === 'act'
   ) {

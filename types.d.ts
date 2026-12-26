@@ -1536,6 +1536,10 @@ interface TacticalState {
   garb?: any;
   /** 頂樓加蓋：出租套房或神明廳（js/tac/tac-layout-rooftop.js）、接報說明 */
   radd?: any;
+  /** KTV 音響：on 1 開著、2 關閉中、0 已關（tac-ktv.js） */
+  ktv?: any;
+  /** 宮廟正殿的神尊（tac-temple.js） */
+  idol?: any;
   intro?: string;
   /** 垃圾掩埋場火警：挖土機與覆土（js/tac/scenarios/tac-landfill.js） */
   fill?: any;

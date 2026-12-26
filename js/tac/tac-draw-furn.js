@@ -129,7 +129,7 @@ function tacFurnWreck(g, r, kind, seed, ch) {
         tacCarDraw(g, px + cw / 2, y + p + 2 + clen / 2, clen, cwid, '#1c1a18', 1, true);
         heap(px + cw / 2, y + p + 2 + clen / 2, cwid * 0.55, clen * 0.28);
       }
-  } else if (kind === 'shrine') {
+  } else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     heap(x + w * 0.5, y + p + u * 0.12, w * 0.32, u * 0.12);
     g.strokeStyle = cRib;
     g.lineWidth = 1.2;
@@ -257,7 +257,7 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
   else if (kind === 'food') tacFurn(g, r, 'stall', seed, dark, ch);
-  else if (kind === 'shrine') {
+  else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     box(x + w * 0.15, y + p, w * 0.7, u * 0.2, dark || sc ? fc : '#6a3a2a');
     g.fillStyle = dark || sc ? fc : '#c9a040';
     g.fillRect(x + w * 0.45, y + p + u * 0.03, w * 0.1, u * 0.12);

@@ -328,6 +328,8 @@ const TAC_RK = {
   nurse: { n: '護理站', fk: 0.8, sr: 0.6 },
   food: { n: '美食街', fk: 1.3, sr: 1.1 },
   shrine: { n: '神明廳', fk: 1.15, sr: 0.8 },
+  mainhall: { n: '正殿', fk: 1.3, sr: 0.9 },
+  sidehall: { n: '偏殿', fk: 1.25, sr: 0.8 },
   clinic: { n: '門診', fk: 0.8, sr: 0.9 },
   act: { n: '活動室', fk: 0.9, sr: 0.9 },
   care: { n: '住房', fk: 0.9, sr: 1.2 },

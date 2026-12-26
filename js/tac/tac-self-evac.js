@@ -15,9 +15,12 @@ const TAC_WHY = {
   leg: '行動不便',
   sleep: '熟睡未察覺火警',
   hurt: '受傷走不動',
+  song: '音樂太大聲，不知道失火',
   block: '被物品擋住',
   with: '陪同家人',
 };
+/** 還不知道失火：熟睡，或包廂音樂太大聲（tac-ktv.js） @param {any} o */
+const tacAsleep = (o) => o.why === 'sleep' || o.why === 'song';
 /** 要用搬的，不能跟著走 @param {any} o */
 const tacNoWalk = (o) => o.why === 'leg' || o.why === 'hurt';
 /** 醒著的話自己走得動 @param {any} o */
@@ -106,9 +109,9 @@ function tacSelfVics(inc, B) {
     }
     if (x.why && x.callT && S.t >= x.callT) tacSelfCall(inc, B, x);
     // 走不動的人和陪他的人留下，同一間的其他人先走
-    const stay = x.why === 'sleep' ? x.vic : x.why ? 2 : 0,
+    const stay = tacAsleep(x) ? x.vic : x.why ? 2 : 0,
       n = x.vic - (x.bedv || 0) - stay;
-    if (x.why && x.why !== 'sleep' && n > -1) x.comp = 1;
+    if (x.why && !tacAsleep(x) && n > -1) x.comp = 1;
     if (!(x.vgo || x.comp) || n <= 0) continue;
     // 同室走不動的人不影響走得動的人
     if (!tacVicAmbulatory(Object.assign({}, x, { bedv: 0, why: '' }))) continue;

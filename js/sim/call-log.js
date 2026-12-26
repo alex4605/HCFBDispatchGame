@@ -46,7 +46,7 @@ const K_OUTFIRE = {
   acfire: 1,
   solarfire: 1,
 };
-const K_HIFIRE = { hifire: 1, rooffire: 1, skyscraper: 1, deptfire: 1, hospfire: 1, nursing: 1, dorm: 1 };
+const K_HIFIRE = { hifire: 1, rooffire: 1, ktvfire: 1, skyscraper: 1, deptfire: 1, hospfire: 1, nursing: 1, dorm: 1 };
 const K_OUTEMS = {
   rtc: 1,
   hiway: 1,
@@ -69,6 +69,10 @@ const K_OUTEMS = {
   burn: 1,
   jelly: 1,
   farmspray: 1,
+  firewalk: 1,
+  roadrace: 1,
+  farmroll: 1,
+  templefire: 1,
 };
 const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1 };
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;

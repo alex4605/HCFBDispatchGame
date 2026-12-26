@@ -233,6 +233,12 @@ const TAC_OPS_CLICK = {
   tgarb(v, inc, B) {
     msg = (B.garb && tacGarbGo(inc, B, v)) || msg;
   },
+  tktv(_v, inc, B) {
+    tacKtvCut(inc, B);
+  },
+  tidol(v, inc, B) {
+    tacIdolSet(inc, B, /** @type {'esc' | 'hold'} */ (v));
+  },
   tfill(v, inc, B) {
     if (B.fill) tacFillSet(inc, B, v);
   },

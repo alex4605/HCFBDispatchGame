@@ -95,6 +95,8 @@ const POL_CORDON_K = {
   majorind: 1,
   deptfire: 1,
   hospfire: 1,
+  ktvfire: 1,
+  templefire: 1,
   skyscraper: 1,
   market: 1,
   nursing: 1,

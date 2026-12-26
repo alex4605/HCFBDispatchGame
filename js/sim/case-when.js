@@ -31,6 +31,12 @@ const KIND_HOUR = {
   machine: [0.3, 7, 22],
   // 戶外活動
   heat: [0, 9.5, 18],
+  farmroll: [0, 5.5, 18.5],
+  // 路跑多半清晨開跑
+  roadrace: [0, 5.5, 11],
+  gyminj: [0, 6.5, 23],
+  hotspring: [0, 9, 24],
+  firewalk: [0, 9, 23],
   jelly: [0, 8, 18],
   farmspray: [0, 5.5, 18],
   sport: [0, 6.5, 22.5],
@@ -55,6 +61,9 @@ const KIND_HOUR = {
   garbtruck: [0.05, 13, 23],
   // 營業時間與人潮
   deptfire: [0.05, 10.5, 22],
+  ktvfire: [0, 13, 29],
+  escalator: [0, 7, 23],
+  parktower: [0.1, 7, 23.5],
   nightmkt: [0, 17.5, 25],
   crowd: [0, 18, 25],
   // 喝酒、衝突：入夜後多
