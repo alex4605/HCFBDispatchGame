@@ -162,10 +162,16 @@ function tacMajorInit(inc, B, T, put) {
         x.h = Math.max(x.h || 0, 0.35);
         x.s = 0.5;
       }
+      // 兩側被震傷、玻璃割傷的人：多半還能說話，等人來帶；連環氣爆（歷史性情境）人數多很多
+      const sh = rooms.filter((n) => !/sink|edge|slope/.test(n.kind)),
+        hurt = Math.max(tacRint(1, 2), (inc.pm.trap || 0) - tot);
+      for (let i = 0; i < hurt && sh.length; i++) put(0, sh[(i * 3) % sh.length].c, 1, 0.6 + R() * 0.35, 1);
       B.sc.brief =
         '街道氣爆：地下管線氣爆把路面炸開，坑洞還在冒火，車輛被炸翻掉進坑裡，約 ' +
         tot +
-        ' 名受困、兩側店面有人受傷。先通知管線業者關斷閥門、偵測可燃氣體濃度，火勢以水霧壓制保護救援，不要撲滅管線出口的火焰；坑洞邊緣隨時可能再崩，架設支撐後再破壞救援。';
+        ' 名受困、兩側約 ' +
+        hurt +
+        ' 名受傷。先通知管線業者關斷閥門、偵測可燃氣體濃度，火勢以水霧壓制保護救援，不要撲滅管線出口的火焰；坑洞邊緣隨時可能再崩，架設支撐後再破壞救援。';
       return true;
     }
     B.sc.brief =
