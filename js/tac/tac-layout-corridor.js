@@ -1,4 +1,4 @@
-// 走廊式樓層版面：分租套房、回字型、十字／T 型、L 型，與端部梯、中央梯廳、單邊外廊
+// 走廊式樓層版面：分租套房、回字型、十字／T 型、L 型，與端部梯、中央梯廳、單邊外廊（梯廳公寓、核心筒、U 型在 tac-layout-more.js）
 'use strict';
 
 /** @param {string} kind 案類 @param {Record<string, number>} [cvw] 指定情境自己的型態機率（quick-tac.js） */
@@ -76,8 +76,9 @@ function tacLayRing(D) {
     y4 = H - rd;
   const rw = Math.max(2.9, K * 1.02),
     xEnd = SW + rw,
-    useAtr = kind === 'skyscraper' || kind === 'deptfire' || (kind === 'hifire' && R() < 0.35);
-  L.nm = useAtr ? '中庭挑空回字型' : '回字型天井格局';
+    isle = /^(hospfire|nursing|skyscraper)$/.test(kind) && R() < 0.5, // 中間是一排無窗的內區房間，不是天井
+    useAtr = !isle && (kind === 'skyscraper' || kind === 'deptfire' || (kind === 'hifire' && R() < 0.35));
+  L.nm = isle ? '雙走廊內區格局' : useAtr ? '中庭挑空回字型' : '回字型天井格局';
   L.ct = 1;
   add({ ty: 'stair', gx: 0, gy: y2, gw: SW, gh: y3 - y2 });
   add({ ty: 'hall', gx: 0, gy: y1, gw: SW, gh: ch, lob: 1 });
@@ -86,7 +87,10 @@ function tacLayRing(D) {
   hallRow(SW, xEnd, 0.95, 1.45, y3, ch);
   add({ ty: 'hall', gx: SW, gy: y2, gw: ch, gh: y3 - y2 });
   add({ ty: 'hall', gx: xEnd - ch, gy: y2, gw: ch, gh: y3 - y2 });
-  if (useAtr) add({ ty: 'hall', gx: SW + ch, gy: y2, gw: rw - 2 * ch, gh: y3 - y2, atr: 1 });
+  if (isle) {
+    const xs = cuts(SW + ch, xEnd - ch, 0.6, 1.05);
+    for (let i = 0; i < xs.length - 1; i++) room(xs[i], y2, xs[i + 1] - xs[i], y3 - y2);
+  } else if (useAtr) add({ ty: 'hall', gx: SW + ch, gy: y2, gw: rw - 2 * ch, gh: y3 - y2, atr: 1 });
   else room(SW + ch, y2, rw - 2 * ch, y3 - y2, 'court').court = 1;
   fillBand(0, xEnd, 0, y1, false, unit, false);
   fillBand(0, xEnd, y4, H, true, unit, false);
@@ -157,7 +161,8 @@ function tacLayL(D) {
   const vh = cuts(y1, vEnd, 0.85, 1.35);
   for (let i = 0; i < vh.length - 1; i++) add({ ty: 'hall', gx: vx0, gy: vh[i], gw: ch, gh: vh[i + 1] - vh[i] });
   if (two) add({ ty: 'stair', gx: vx0, gy: vEnd, gw: ch, gh: SW });
-  fillBand(SW, L.GW, 0, y0, false, unit, false);
+  fillBand(SW, vx1, 0, y0, false, unit, false);
+  room(vx1, 0, er, y0);
   const eys = cuts(y0, H, 0.65, 1.1);
   for (let i = 0; i < eys.length - 1; i++) room(vx1, eys[i], er, eys[i + 1] - eys[i]);
   const iw = 0.85;
@@ -233,10 +238,13 @@ function tacLayCorr(D) {
 
 /** 走廊式：場景指定或依用途抽一種 @param {any} D 見 tacLayBlocks */
 function tacLayCorridor(D) {
-  const cv = (D.L.cv = D.T.cv || tacPickV(D.kind, D.T.cvw));
+  const cv = (D.L.cv = D.T.cv || tacPickV(D.kind, D.T.cvw || (D.T.home ? TAC_HOMEW : undefined)));
   if (cv === 'studio') tacLayStudio(D);
   else if (cv === 'ring') tacLayRing(D);
   else if (cv === 'cross') tacLayCross(D);
   else if (cv === 'lshape') tacLayL(D);
+  else if (cv === 'point' || cv === 'quad') tacLayPoint(D, cv === 'quad');
+  else if (cv === 'core') tacLayCoreTower(D);
+  else if (cv === 'ushape') tacLayU(D);
   else tacLayCorr(D);
 }

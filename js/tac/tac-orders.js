@@ -19,7 +19,7 @@ const tacCovered = (q, eff) => !!((TAC_WET[q.task] || tacHsr(q)) && q.line && ef
 const tacTmp = (B, x) => tacParam(B, x).temp;
 // 從目前位置（屋外時從最近入口）到目標經過的空間
 function tacRoute(B, q, f, c) {
-  const pOpt = q && q.ty === 'robot' ? { ty: 'robot' } : null;
+  const pOpt = tacPathOpt(B, q);
   if (q.f >= 0) return tacPath(B, q.f, q.c, f, c, pOpt);
   const e = tacBestEnt(B, q.side, f, c, false, q);
   return e ? [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, f, c, pOpt)) : [];

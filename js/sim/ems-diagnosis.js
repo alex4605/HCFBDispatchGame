@@ -178,6 +178,11 @@ const EMS_MED_TAGS = {
   氣切管阻塞: ['airway'],
   洗腎廔管破裂大出血: ['medBleed', 'hemorrhage', 'shock'],
   重量級病患跌倒無法起身: ['minorTrauma', 'pain'],
+  // 日常案類（med-daily.js）
+  水母螫傷: ['pain'],
+  姑婆芋中毒: ['pain'],
+  河豚毒素中毒: ['airway', 'rsi'],
+  眼部化學灼傷: ['pain'],
   重量級病患呼吸衰竭: ['pulmEdema', 'pneumonia'],
 };
 

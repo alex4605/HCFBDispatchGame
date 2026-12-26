@@ -47,7 +47,9 @@ const kindNeedsBig = (k) => {
         b = [];
       for (const k of keys) {
         const d = KIND[k];
-        if (d.lv > lv || (d.z !== z && d.z !== 'any')) continue;
+        // 隧道火警從國道與山區進線，地點由 tunSpawn 移到隧道裡
+        const at = d.z === z || d.z === 'any' || (d.z === 'tunnel' && (z === 'hiway' || z === 'forest'));
+        if (d.lv > lv || !at) continue;
         if (NOZ[z] && NOZ[z].includes(k)) continue;
         a.push(k);
         if (!kindNeedsBig(k)) b.push(k);
@@ -90,6 +92,7 @@ const kindNeedsBig = (k) => {
     'tanker',
     'gas',
     'gasblast',
+    'landfill',
     'confined',
     'fall',
     'machine',
@@ -149,7 +152,9 @@ const kindNeedsBig = (k) => {
   POOLB.rural = [];
   for (let lv = 0; lv <= 3; lv++) {
     const f = (k) => NORURAL.indexOf(k) < 0,
-      add = ['grassfire', 'grassfire', 'tinfire', 'ems', 'moto'];
+      add = ['grassfire', 'grassfire', 'tinfire', 'ems', 'moto', 'landfill', 'farmspray'].filter(
+        (k) => KIND[k].lv <= lv,
+      );
     POOL.rural[lv] = POOL.city[lv].filter(f).concat(add);
     POOLB.rural[lv] = POOLB.city[lv].filter(f).concat(add.filter((k) => !kindNeedsBig(k)));
   }

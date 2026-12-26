@@ -56,7 +56,7 @@ function tacRdFlow() {
 /** 道路版面：車禍與國道火燒車的分車道版面（2／3／2v／3v、city、mtn），以及市區、工業區道路與巷弄（單一路面） */
 const TAC_RD_STREET = { street: 1, ind: 1, alley: 1 };
 /** 會成為事故車（畫在道路上、要拖吊）的節點種類 */
-const TAC_RD_VK = /^(car|cab|bus|cargo|scoot|tankr)$/;
+const TAC_RD_VK = /^(car|cab|bus|cargo|scoot|tankr|garb)$/;
 
 /**
  * 道路幾何與事故車：分車道版面依車道列換算；單一路面（市區道路等）本向 1 車道、路邊停車格當路肩

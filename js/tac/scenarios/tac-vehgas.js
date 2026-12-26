@@ -296,7 +296,8 @@ function tacVehGasLay(T, K, L, add, room, cuts, R) {
   // 市區道路／工業區道路：兩側騎樓店面（或鐵皮廠房）、路邊停車、雙向車道
   // 店面與路邊停車之間有騎樓／人行道（可通行、不在車流中）；槽車翻覆時車道加寬，旁邊留一條可通行的車道
   const sw = 0.3,
-    tk = T.sc === 'tanker',
+    gb = T.sc === 'garb',
+    tk = T.sc === 'tanker' || gb,
     y0 = 0.7,
     y1 = y0 + sw,
     y2 = y1 + 0.62,
@@ -324,14 +325,7 @@ function tacVehGasLay(T, K, L, add, room, cuts, R) {
       vb = up ? y3 - 0.45 : y3;
     lanes(0, L.GW, up ? vb : y2, up ? y3 : va);
     lanes(0, x0, va, vb);
-    const xe = veh(
-      x0,
-      [va, vb],
-      [
-        ['cab', 0.55],
-        ['tankr', 1.6],
-      ],
-    );
+    const xe = veh(x0, [va, vb], [['cab', 0.55], gb ? ['garb', 0.85] : ['tankr', 1.6]]);
     lanes(xe, L.GW, va, vb);
   } else lanes(0, L.GW, y2, y3);
   curb(y3, y4, () => (v === 'ind' ? (R() < 0.6 ? 'car' : 'bay') : R() < 0.75 ? 'car' : 'scoot'));

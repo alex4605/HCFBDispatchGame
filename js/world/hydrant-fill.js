@@ -5,12 +5,15 @@
 const HYD_GAP_SUB = 8,
   HYD_GAP_RUR = 12;
 
+/** 農地工廠旁：沒有拉過消防水管 @param {number} x @param {number} y */
+const hydDry = (x, y) => LMK.some((m) => m.hid && Math.abs(m.p[0] - x) + Math.abs(m.p[1] - y) <= 5);
+
 /** 這一格該多密；0＝不補（棋盤市區、田間小路、山區、機場、港區、農地工廠旁） @param {number} x @param {number} y */
 function hydGap(x, y) {
   const k = K(x, y),
     t = TR[k];
   if ((RD[k] !== 2 && RD[k] !== 3) || (t !== 0 && t !== 5 && t !== 6)) return 0;
-  if (LMK.some((m) => m.hid && Math.abs(m.p[0] - x) + Math.abs(m.p[1] - y) <= 5)) return 0;
+  if (hydDry(x, y)) return 0;
   return isSub(x, y) ? HYD_GAP_SUB : inCity(x, y) ? 0 : HYD_GAP_RUR;
 }
 
@@ -46,4 +49,10 @@ function hydrantFill() {
       S.hyd.push([x, y]);
       hydSpread(D, [x, y]);
     }
+  // 山區隧道兩端洞口外各一支（農地工廠旁除外）
+  for (const T of TUNNELS) {
+    if (T.sea) continue;
+    for (const { a } of T.mouths)
+      if (!hydDry(a[0], a[1]) && !S.hyd.some((h) => h[0] === a[0] && h[1] === a[1])) S.hyd.push([a[0], a[1]]);
+  }
 }

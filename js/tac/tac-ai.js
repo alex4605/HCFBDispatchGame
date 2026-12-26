@@ -84,6 +84,7 @@ function tacAI(inc, B, dt, M) {
     !M.safety;
   if (M.attack) tacAiStairDoor(A);
   for (const q of free.slice()) tacAiSquad(A, q);
+  if (M.search) tacAiCallFirst(A);
   if (M.attack && M.search) tacAiBackToFire(A);
 }
 

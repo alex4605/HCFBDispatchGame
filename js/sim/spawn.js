@@ -29,6 +29,8 @@ function spawnBlocked() {
 }
 // o（特殊日用）：{k 指定案類, where(x,y) 限定位置, ov 報案對話／參數覆寫, ldg 航空器案件一定是等待迫降}
 function spawn(o) {
+  // 隧道火警一定在隧道裡，指定的位置不適用
+  if (o && o.k === 'tunnel') return tunSpawn(o.ov);
   // 候選災點（臨路的非道路陸地格）在地圖生成後快取一次，這裡只排除鄰近已有案件的格
   const bk = spawnBlocked();
   let cand = SPAWNC.filter((c) => !bk[K(c[0], c[1])]);
@@ -46,6 +48,10 @@ function spawn(o) {
   } else if (o && KIND[o.k] && KIND[o.k].z === 'hiway' && KIND[o.k].road) {
     // 國道的車禍、火燒車一定發生在國道上
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');
+    if (c2.length) cand = c2;
+  } else if (o && KIND[o.k] && KIND[o.k].z === 'rural') {
+    // 掩埋場、田裡噴藥只在鄉間（掩埋場還要大車進得去）
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'rural');
     if (c2.length) cand = c2;
   }
   // 特殊日等強制指定非機場案類時，避免落在機場管制區內
@@ -65,8 +71,8 @@ function spawn(o) {
     }
   }
   let a = nbRoad(c[0], c[1]);
-  if (!a && o) {
-    // 指定的案件（特殊日、劇本）抽到旁邊沒有路的格子時重抽，不能無聲消失
+  if (!a) {
+    // 抽到旁邊只有山裡隧道的格子時重抽，案件不能無聲消失
     cand = cand.filter((q) => nbRoad(q[0], q[1]));
     if (!cand.length) return;
     c = pick(cand);
@@ -108,6 +114,7 @@ function spawn(o) {
   }
   if (!pool.length) return;
   const k = pickKindW(pool, z);
+  if (k === 'tunnel') return tunSpawn();
   if (fiCut(k, c)) return;
   {
     const hi = hazSpawn(k);
@@ -178,6 +185,8 @@ const STRAT_TAC_CAL = {
   market: 1.53,
   grassfire: 2.85,
   wastefire: 1.44,
+  garbtruck: 1.85,
+  landfill: 0.85,
   drunk: 2.65,
   evfire: 3.4,
   solarfire: 1.15,

@@ -91,7 +91,14 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.setLineDash([]);
       }
     }
-    if (K2 === 'rtc' || K2 === 'hiway' || K2 === 'polrtc' || K2 === 'truckfire' || K2 === 'carfire') {
+    if (
+      K2 === 'rtc' ||
+      K2 === 'hiway' ||
+      K2 === 'polrtc' ||
+      K2 === 'truckfire' ||
+      K2 === 'garbtruck' ||
+      K2 === 'carfire'
+    ) {
       for (let i = 0; i < 2; i++) {
         const a = i ? 0.6 : -0.9;
         g.save();

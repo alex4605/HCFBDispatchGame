@@ -1,4 +1,4 @@
-// 補消防栓：郊區過渡帶與鄉間的幹道不再整段沒有消防栓；山區、田間小路、農地工廠旁維持沒有；舊存檔讀進來也有
+// 補消防栓：郊區過渡帶與鄉間的幹道不再整段沒有消防栓；山區（隧道洞口除外）、田間小路、農地工廠旁維持沒有；舊存檔讀進來也有
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
@@ -18,7 +18,8 @@ const run = (seed) =>
   }
   o['該補的路段沿路都夠近'] = far === 0;
   o['農地旁的幹道有消防栓'] = farm > 50;
-  o['山區與田間小路沒有補'] = !S.hyd.some(([x, y]) => TR[K(x, y)] === 2 && (!MTN_TC || !MTN_TC.x || MTN_TC.x[0] !== x || MTN_TC.x[1] !== y))
+  o['山區與田間小路沒有補'] = !S.hyd.some(([x, y]) => TR[K(x, y)] === 2 && (!MTN_TC || !MTN_TC.x || MTN_TC.x[0] !== x || MTN_TC.x[1] !== y)
+      && !TUNNELS.some((T) => T.mouths.some((m) => m.a[0] === x && m.a[1] === y)))
     && !S.hyd.some(([x, y]) => TR[K(x, y)] === 5 && RD[K(x, y)] === 1);
   o['農地工廠旁沒有'] = !S.hyd.some(([x, y]) => hydGap(x, y) === 0 && TR[K(x, y)] === 5 && !inFacility(x, y)
     && LMK.some((m) => m.hid && Math.abs(m.p[0] - x) + Math.abs(m.p[1] - y) <= 5));

@@ -57,7 +57,7 @@ const q = createAppSandbox({ seed: 7 }).run(`(() => {
   for (let s = 1; s <= 12; s++) {
     quickStart('apt', s);
     const i = inc(), b = i && i.tac;
-    if (!b || b.bf || b.F < 5 || b.F > 7 || b.of < 1 || b.of > b.F - 2 || !quickHome(i.x, i.y) || !['end', 'center', 'single'].includes(b.L.cv) || !tacTxt(i).includes('一二三四五六七'[b.of] + '樓')) bad.push([s, b && [b.bf, b.F, b.of, b.L.cv]]);
+    if (!b || b.bf || b.F < 5 || b.F > 7 || b.of < 1 || b.of > b.F - 2 || !quickHome(i.x, i.y) || !['end', 'center', 'single', 'point', 'quad'].includes(b.L.cv) || !tacTxt(i).includes('一二三四五六七'[b.of] + '樓')) bad.push([s, b && [b.bf, b.F, b.of, b.L.cv]]);
   }
   o.scene = !bad.length || bad;
   // 同一個種子是同一場

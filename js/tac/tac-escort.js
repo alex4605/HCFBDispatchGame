@@ -417,6 +417,11 @@ function tacMobCivStep(inc, B, dt) {
       const n = B.L.N[cv.c];
       if (n && n.wins && n.wins.length) {
         cv.waitT -= dt;
+        // 正要呼救時出口已經暢通：不呼救，直接走（tacSelfTry 平常每 4 秒才看一次外面）
+        if (cv.waitT <= 0 && !cv.why && !cv.announced) {
+          cv.seT = 0;
+          if (tacSelfTry(inc, B, cv)) continue;
+        }
         if (cv.waitT <= 0) {
           cv.state = 'window';
           cv.atWin = 1;
