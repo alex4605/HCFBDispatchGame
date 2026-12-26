@@ -367,6 +367,8 @@
   "js/tac/tac-road-rec-ui.js",
   "js/tac/tac-road-haz.js",
   "js/tac/tac-road-draw.js",
+  "js/tac/tac-road-surface.js",
+  "js/tac/tac-road-bar.js",
   "js/tac/tac-road-drag.js",
   "js/tac/tac-road-civ.js",
   "js/tac/tac-road-wreck.js",

@@ -109,12 +109,12 @@ function tacDeckRolls(g, x, y, n, r) {
 function tacDeck11(k, g, u, T, L, W) {
   const { bl, hw, lv, x0, suction, monitor, ladder, box, look } = k;
   if (look.kit === 1) {
-    // 梯子放中間，兩側各一支硬管，前方水帶捲
+    // 梯子放中間、標示在梯尾後方，兩側各一支硬管，前方水帶捲
     suction(x0 + bl * 0.06, x0 + bl * 0.76, -hw * 0.6);
     suction(x0 + bl * 0.06, x0 + bl * 0.76, hw * 0.6);
-    ladder(x0 + bl * 0.03, x0 + bl * 0.56, 0, W * 0.34);
-    monitor(x0 + bl * 0.66, 0);
-    tacDeckFoamTag(g, k, u, x0 + bl * 0.29, 0, W);
+    ladder(x0 + bl * 0.25, x0 + bl * 0.58, 0, W * 0.34);
+    monitor(x0 + bl * 0.67, 0);
+    tacDeckFoamTag(g, k, u, x0 + bl * 0.125, 0, W);
     return;
   }
   if (look.kit === 2) {
