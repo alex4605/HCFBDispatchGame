@@ -388,6 +388,9 @@ const TAC_OPS_CLICK = {
   tshpump(v, inc, B) {
     if (B.ship) tacShipPump(inc, B, v);
   },
+  tshtow(v, inc, B) {
+    if (B.ship) tacShipTow(inc, B, v);
+  },
   tshseal(v, inc, B) {
     if (B.ship) tacShipSealTog(inc, B);
   },

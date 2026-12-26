@@ -130,11 +130,18 @@ function tacBankGive(B, q) {
 function tacSpareFrom(B, q) {
   return q.cyl > 0 ? q : B.sq.find((/** @type {any} */ y) => y.cyl > 0 && y.ty === 'pump' && !y.vol) || null;
 }
+/** 前面還有更早把空瓶交出去、還在等的小組：灌好的先給他們，不然人少的組每次都先湊滿、人多的組永遠等不到 @param {any} B @param {any} q */
+const tacBankTurn = (B, q) =>
+  !B.sq.some(
+    (/** @type {any} */ x) =>
+      x !== q && x.emp && !x.gone && !x.down && !tacIn(x) && x.refill === 'none' && (!q.emp || x.empT < q.empT),
+  );
 /** 屋外換瓶：先拿充填區灌好的，再用幫浦車的備用瓶；都沒有就把空瓶交去灌、等灌好 @param {any} inc @param {any} B @param {any} q */
 function tacRefillPick(inc, B, q) {
   const n = q.n || 1,
-    sp = B.st.air && (B.airS || 0) + 1e-6 >= n ? null : tacSpareFrom(B, q);
-  q.refill = B.st.air && tacBankTake(B, n) ? 'air' : sp ? 'cyl' : 'none';
+    my = B.st.air && tacBankTurn(B, q),
+    sp = my && (B.airS || 0) + 1e-6 >= n ? null : tacSpareFrom(B, q);
+  q.refill = my && tacBankTake(B, n) ? 'air' : sp ? 'cyl' : 'none';
   if (q.refill !== 'none') {
     if (sp && q.refill === 'cyl') sp.cyl--;
     tacBankGive(B, q);
@@ -144,6 +151,7 @@ function tacRefillPick(inc, B, q) {
   if (B.st.air && !q.emp) {
     B.airE = (B.airE || 0) + n;
     q.emp = 1;
+    q.empT = S.t;
   }
   if (q.noCyl === (B.st.air ? 2 : 1)) return;
   q.noCyl = B.st.air ? 2 : 1;

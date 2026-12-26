@@ -3,7 +3,7 @@
 'use strict';
 
 /** 三種方式各抵幾條水線的水量 */
-const SHIP_CG_WATER = { hold: 0, cool: 0.3, fire: 1.7 };
+const SHIP_CG_WATER = { hold: 0, cool: 0.12, fire: 1.7 };
 const SHIP_CG_M = {
   hold: { n: '不射水', d: '只在外海側警戒，準備撈人' },
   cool: { n: '冷卻船殼', d: '水打在船殼外面，減慢鋼板導熱，大多流回海裡' },
@@ -39,8 +39,13 @@ function tacShipCgSet(inc, B, m, by) {
   const sh = B.ship,
     c = sh.cg;
   if (!c.here || sh.sunk) return false;
+  if (sh.nb && sh.nb.by === 'cg' && !sh.nb.gone) {
+    if (by === 'ply') msg = '巡防艇正在拖船，拖開之後才能射水';
+    return false;
+  }
   c.by = by;
   c.ask = 0;
+  if (m !== 'fire') c.win = 0;
   if (c.m === m) return true;
   c.m = m;
   c.jet = 0;
@@ -97,19 +102,27 @@ function tacShipCgArrive(inc, B) {
 function tacShipCgDecide(inc, B) {
   const on = tacShipOn(B),
     K = ['cool', 'hold', 'fire'],
-    best = tacShipCgBest(B);
+    nb = tacShipRaftOn(B) && !B.ship.nb.by ? B.ship.nb : null,
+    /** @type {any[][]} */
+    opts = [
+      ['冷卻船殼', '減慢鋼板把熱往上傳，水大多流回海裡'],
+      ['先不射水', '在外海側警戒、準備撈人'],
+      ['對火射水', '外海側的火退得快；煙熱會往碼頭側' + (on ? '和船上的人' : '') + '推，水都留在船上'],
+    ].map(([n, d], i) => [n, d, (/** @type {any} */ a, /** @type {any} */ b) => tacShipCgSet(a, b, K[i], 'ply')]);
+  if (nb)
+    opts.push([
+      '先拖開隔壁漁船',
+      '拖的時候不能射水，拖完再決定' + (nb.h > 0.2 ? '；它的船殼已經在發燙' : ''),
+      (/** @type {any} */ a, /** @type {any} */ b) => tacShipTow(a, b, 'cg'),
+    ]);
   return tacDecide(
     inc,
     B,
     'shipcg',
-    '海巡問：要不要從海上射水？',
+    '海巡到了，要不要從海上射水？',
     (on ? '船上現在有 ' + on + ' 組消防員。' : '船上現在沒有消防員。') + '之後隨時可以在側欄改。',
-    [
-      ['冷卻船殼', '減慢鋼板把熱往上傳，水大多流回海裡'],
-      ['先不射水', '在外海側警戒、準備撈人'],
-      ['對火射水', '外海側的火退得快；煙熱會往碼頭側' + (on ? '和船上的人' : '') + '推，水都留在船上'],
-    ].map(([n, d], i) => [n, d, (/** @type {any} */ a, /** @type {any} */ b) => tacShipCgSet(a, b, K[i], 'ply')]),
-    K.indexOf(best),
+    opts,
+    nb && nb.h > 0.2 ? 3 : K.indexOf(tacShipCgBest(B)),
   );
 }
 /** 對火射水時的效果：外海側降溫，煙熱推到碼頭側 @param {any} inc @param {any} B @param {number} dt */
@@ -212,6 +225,7 @@ function tacShipCg(inc, B, dt) {
     // 火滅了還在打只是把船灌沉：艇長自己會停
     if (c.m !== 'hold' && !tacShipLit(B)) {
       c.m = 'hold';
+      c.win = 0;
       radio(inc, '海巡', '看不到火了，我們停止射水，繼續在外海側警戒。');
     }
     if (!tacHistIsPlayerCmd(inc, B)) {
@@ -223,7 +237,7 @@ function tacShipCg(inc, B, dt) {
       // 沒有人回答：默契高的艇長照規矩來，生疏的看到火就打
       c.aiT = 8;
       tacShipCgSet(inc, B, syncVal('cga') >= 55 ? tacShipCgBest(B) : tacShipCgOwn(B), 'cg');
-    }
+    } else tacShipWin(inc, B, dt);
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
     else if (c.m === 'cool')
       // 冷卻船殼：靠海一側的艙間慢慢降溫，機艙也有一點

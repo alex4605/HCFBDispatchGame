@@ -68,7 +68,7 @@ const water = createAppSandbox({ seed: 7 }).run(`(() => {
   o.sunk = sh.sunk === 1 && sh.fell >= 1 && q.f < 0 && (q.inj === 1 || q.down > 0) && !B.cells.some((x) => x.h > 0) && B.ev.some((e) => e.s.startsWith('船沉沒'));
   o.no = tacRefuse(B, q, 'search', B.bf, 0).includes('沉');
   run(inc, 90, () => { if (B.sq.some((x) => x.f >= 0 && x.ty !== 'robot' && !x.down)) o.back = '又有人回到沉船上'; });
-  o.end = !!B.report && inc.pm.shipEnd.sunk === 1 && ['sad', 'complain'].includes(inc.pm.shipEnd.own) && B.report.notes.some((s) => s.includes('沉船時還有')) && B.report.sum.some((r) => r[0] === '船體' && r[1] === '沉沒');
+  o.end = !!B.report && inc.pm.shipEnd.sunk === 1 && ['sad', 'complain'].includes(inc.pm.shipEnd.own) && B.report.notes.some((s) => s.includes('沉船時還有')) && B.report.sum.some((r) => r[0] === '船體' && r[1] === '沉沒') && B.report.sum.some((r) => r[0] === '船主' && r[1]);
   return o;
 })()`);
 check('296. 船舶火警的積水：抽水會退、傾斜太大拒絕上船、沉船時船上的人落水受傷，報告寫明原因', all(water), water);
@@ -119,6 +119,38 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   tacDecPick(inc, B, 0);
   o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
   B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
+  // 隔壁漁船：外海側有火會烤到起火；巡防艇拖船時不能射水，拖開後就沒事
+  const nb0 = sh.nb, cs = B.cells.map((c) => c.h);
+  sh.nb = { h: 0.9 };
+  for (const c of B.cells) c.h = 0.8;
+  sh.cg.m = 'hold';
+  for (let i = 0; i < 100; i++) tacShipRaft(inc, B, 0.1);
+  const lit = sh.nb.burn > 0;
+  sh.nb = { h: 0 };
+  for (const c of B.cells) c.h = 0;
+  const tow = tacShipTow(inc, B, 'cg') && !tacShipCgSet(inc, B, 'cool', 'ply');
+  for (let i = 0; i < 700 && !sh.nb.gone; i++) tacShipRaft(inc, B, 0.1);
+  o.raft = lit && tow && sh.nb.gone === 1 && !sh.nb.burn && tacShipCgSet(inc, B, 'hold', 'ply');
+  sh.nb = nb0; [sh.cg.m, sh.cg.by] = m0;
+  // 射水空檔：船上沒人、外海側還在燒時問一次；答應就先射水、自動編組不上船，火壓下來就停
+  const sq0 = B.sq.map((z) => [z.f, z.tf]), vc0 = B.cells.map((c) => c.vic), wt0 = sh.wt;
+  for (const z of B.sq) if (z.f >= 0 || z.tf >= 0) { z.f = -1; z.tf = -1; }
+  for (const c of B.cells) { c.vic = 0; c.h = c.f < B.bf ? 0 : 0.6; }
+  sh.wt = 0.1; sh.cg.m = 'cool'; sh.cg.win = sh.cg.winT = sh.cg.winN = 0; sh.cg.winE = null;
+  B.played = 1; B.dec = null; B.decd = {};
+  for (let i = 0; i < 140 && !B.dec; i++) tacShipWin(inc, B, 0.1);
+  const wAsk = B.dec && B.dec.id === 'shipwin';
+  tacDecPick(inc, B, 0);
+  const wGo = sh.cg.m === 'fire' && sh.cg.win > 0;
+  tacAIRun = 1;
+  const wNo = tacShipRefuse(B, B.sq.find((x) => x.ty === 'pump'), 'attack', B.bf, 0, [[B.bf, 0]]).includes('停水');
+  tacAIRun = 0;
+  for (const c of B.cells) c.h = 0;
+  tacShipWin(inc, B, 0.1);
+  o.win = wAsk && wGo && wNo && sh.cg.m === 'cool' && !sh.cg.win;
+  B.sq.forEach((z, i) => ([z.f, z.tf] = sq0[i])); B.cells.forEach((c, i) => (c.vic = vc0[i])); sh.wt = wt0;
+  B.played = pl; paused = false; [sh.cg.m, sh.cg.by] = m0;
+  B.cells.forEach((c, i) => (c.h = cs[i]));
   // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
   const pq = B.sq.find((x) => x.ty === 'pump' && x !== q), keep = B.cells.map((c) => [c.h, c.vic, c.rep]), f0 = q.f;
   for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0.9 : 0; }

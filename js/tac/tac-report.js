@@ -111,7 +111,7 @@ function tacReport(inc, B) {
     sc,
     notes,
     sum: baseSum
-      .concat(B.ship ? tacShipSum(B) : [])
+      .concat(B.ship ? tacShipSum(inc, B) : [])
       .concat(recSum)
       .concat(histAar && histAar.sum ? histAar.sum : [])
       .concat(

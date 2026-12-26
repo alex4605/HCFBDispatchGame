@@ -31,6 +31,38 @@ function tacShipPump(inc, B, k) {
   );
   return true;
 }
+/** 親自指揮時：船歪了還有幫浦沒架，問一次怎麼處理 @param {any} inc @param {any} B */
+function tacShipTiltAsk(inc, B) {
+  const sh = B.ship,
+    on = tacShipOn(B),
+    K = ['fd', 'cg'].filter((k) => !sh.pump[k] && (k === 'fd' || sh.cg.here));
+  if (!K.length || sh.wt > 0.9) return;
+  tacDecide(
+    inc,
+    B,
+    'shiptilt',
+    '船身傾斜 ' + tacShipList(sh) + ' 度，怎麼辦？',
+    '射進船裡的水排不掉，' + (on ? '船上還有 ' + on + ' 組。' : '船上沒有消防員。'),
+    [
+      [
+        K.map((k) => SHIP_PUMP[k].n).join('、') + '抽水',
+        '邊打邊抽，約 ' + tacRF(SHIP_PUMP[K[0]].t) + '後開始退水',
+        (/** @type {any} */ a, /** @type {any} */ b) => K.forEach((k) => tacShipPump(a, b, k)),
+      ],
+      [
+        '抽水，人先全部下船',
+        '停止射水、撤到碼頭，水退了再上去；火會再變大',
+        (/** @type {any} */ a, /** @type {any} */ b) => {
+          K.forEach((k) => tacShipPump(a, b, k));
+          for (const q of b.sq)
+            if (tacIn(q) && !q.down && q.ty !== 'robot' && !q.carry) tacOrder(a, q, 'exit', -1, 0, 1);
+        },
+      ],
+      ['先不管，繼續打火', '再灌下去會沉'],
+    ],
+    0,
+  );
+}
 /** 水載與傾斜 @param {any} inc @param {any} B @param {number} dt */
 function tacShipWater(inc, B, dt) {
   const sh = B.ship;
@@ -60,12 +92,15 @@ function tacShipWater(inc, B, dt) {
     radio(inc, '安全官', '船身傾斜 ' + tacShipList(sh) + ' 度。' + w[1]);
     tacEvt(inc, B, sh.warn > 2 ? 'danger' : 'warn', '船身傾斜 ' + tacShipList(sh) + ' 度', sh.warn > 1 ? 1 : 0);
   }
+  // 抽水屬於後勤：SOP 只管安全後勤時也自動架；完全自己指揮的，歪了就問一次
+  if (sh.wt > 0.12 && !sh.pump.fd && B.sop === 2) tacShipPump(inc, B, 'fd');
+  if (sh.wt > 0.42) tacShipTiltAsk(inc, B);
   if (sh.warn && sh.wt < SHIP_WARN[sh.warn - 1][0] - 0.12) sh.warn--;
   if (sh.wt >= 1) tacShipSink(inc, B);
 }
 /** 鋼板導熱：下層的火把上一層同位置燒起來；冷卻船殼時慢很多 @param {any} B @param {number} dt */
 function tacShipHeat(B, dt) {
-  const k = 0.005 * (B.ship.cg.here && B.ship.cg.m === 'cool' ? 0.45 : 1);
+  const k = 0.0035 * (B.ship.cg.here && B.ship.cg.m === 'cool' ? 0.45 : 1);
   for (const x of B.cells) {
     if (x.f >= B.F - 1 || x.h < 0.35) continue;
     const y = tacCel(B, x.f + 1, x.c);
@@ -84,6 +119,9 @@ function tacShipSink(inc, B) {
   sh.sunk = 1;
   sh.sunkT = S.t;
   sh.cg.m = 'hold';
+  sh.seal = null;
+  sh.want = 0;
+  if (B.dec && B.dec.id.startsWith('ship')) B.dec = null; // 船沉了，還沒選的決策不用再問
   sh.fell = on.filter((q) => q.ty !== 'robot').length;
   B.fd = new Map(); // 艙門都在水下了
   B.lk.clear();
@@ -185,7 +223,7 @@ function tacShipStep(inc, B, dt) {
     for (const x of B.cells) if (x.h || x.emb) x.h = x.gh = x.s = x.emb = 0;
     // 正要上船的、剛到的都留在碼頭
     for (const q of B.sq)
-      if (q.f < 0 && q.tf >= 0) {
+      if (q.f < 0 && (q.tf >= 0 || q.task === 'master')) {
         q.task = 'idle';
         q.tf = -1;
         q.tc = q.hl = 0;
@@ -197,6 +235,7 @@ function tacShipStep(inc, B, dt) {
   if (B.sys && B.sys.co2 && B.sys.co2.on) for (const x of B.cells) if (x.f < B.bf && x.vic > 0) x.vh -= dt * 0.02; // 沒發現有人就放射
   tacShipSealStep(inc, B, dt);
   tacShipCg(inc, B, dt);
+  tacShipRaft(inc, B, dt);
   tacShipCrew(inc, B);
   tacShipWater(inc, B, dt);
 }
@@ -220,10 +259,14 @@ function tacShipCo2(B) {
   }
   return h > 0.8;
 }
+/** 小組在機艙裡，或正要下去 @param {any} B @param {any} q */
+const tacShipBelow = (B, q) => tacIn(q) && (q.f < B.bf || (q.tf >= 0 && q.tf < B.bf));
 /** 打了一陣子機艙還是很熱、下面沒有人、CO₂ 還沒用 @param {any} B */
-function tacShipCo2Late(B) {
+const tacShipCo2Late = (B) => tacShipCo2Hot(B) && !B.sq.some((q) => tacShipBelow(B, q));
+/** CO₂ 還沒用、機艙還很熱、裡面沒有已知的人（可能有小組在下面） @param {any} B */
+function tacShipCo2Hot(B) {
   const s = B.sys && B.sys.co2;
-  if (!s || s.on || s.dead || B.sq.some((q) => tacIn(q) && (q.f < B.bf || (q.tf >= 0 && q.tf < B.bf)))) return false;
+  if (!s || s.on || s.dead) return false;
   let h = 0;
   for (const x of B.cells) {
     if (x.f >= B.bf) continue;
@@ -238,12 +281,27 @@ function tacShipRefuse(B, q, k, f, c, rt) {
   if (!sh || k === 'exit') return '';
   if (sh.sunk) return '拒絕：船已經沉了';
   if (tacShipList(sh) >= SHIP_NOGO && !tacNoAir(q) && f >= 0)
-    return '拒絕：船身傾斜 ' + tacShipList(sh) + ' 度，不能再讓人上船，先抽水、少射水';
-  if (sh.seal && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
-  if (tacAIRun && rt.some((p) => p[0] < B.bf) && tacShipCo2(B)) return '拒絕：先等機艙 CO₂ 放射';
+    return (
+      '拒絕：船身傾斜 ' +
+      tacShipList(sh) +
+      ' 度，不能再讓人上船，' +
+      (sh.pump.fd ? '先少射水，等水抽掉' : '先到側欄架移動式幫浦抽水')
+    );
+  if ((sh.seal || sh.want) && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
+  if (tacAIRun && rt.some((p) => p[0] < B.bf) && (tacShipCo2(B) || (tacShipCo2Hot(B) && tacShipCount(B))))
+    return '拒絕：先等機艙 CO₂ 放射';
+  if (tacAIRun && sh.cg.win && !tacNoAir(q)) return '拒絕：海巡正在對火射水，停水後再上船';
   if (B.sys && B.sys.co2 && B.sys.co2.on && S.t - B.sys.co2.t0 < 120 && rt.some((p) => p[0] < B.bf))
     return '拒絕：機艙剛放射 CO₂，要等溫度下降、量測含氧後才能進入（約 2 分鐘）';
   return '';
+}
+/** 人都有著落、機艙還大火：先把下面的小組撤上來再放射 CO₂，不要留在下面硬打 @param {any} inc @param {any} B */
+function tacShipCo2Clear(inc, B) {
+  if (!tacShipCo2Hot(B) || !tacShipCount(B) || B.sys.co2.t > 0) return;
+  let n = 0;
+  for (const q of B.sq)
+    if (tacShipBelow(B, q) && !q.down && !q.carry && q.task !== 'exit' && tacOrder(inc, q, 'exit', -1, 0, 1)) n++;
+  if (n) radio(inc, '指揮官', '人都找到了，機艙 ' + n + ' 組先撤上來，艙門關好後放射 CO₂。');
 }
 /** 機器人不怕沉船，傾斜時仍可上船 @param {any} q */
 const tacNoAir = (q) => q.ty === 'robot';
@@ -263,9 +321,11 @@ function tacShipAI(inc, B) {
   if (!sh || sh.sunk) return;
   // 到場先點名，人都有著落才放射 CO₂；錯過開頭的，等機艙裡沒有人再放
   if (S.t - B.t0 > 14 && tacShipCount(B) && (tacShipCo2(B) || tacShipCo2Late(B))) tacSysTog(inc, B, 'co2', 1);
+  else if (S.t - B.t0 > 14) tacShipCo2Clear(inc, B);
   if (sh.wt > 0.12 && B.sq.some((q) => q.ty === 'pump')) tacShipPump(inc, B, 'fd');
   if (sh.wt > 0.3 && sh.cg.here) tacShipPump(inc, B, 'cg');
   tacShipSealAI(inc, B);
+  tacShipRaftAI(inc, B);
 }
 
 /** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg } */
@@ -371,6 +431,7 @@ function tacShipHints(inc, B, add) {
     add(1, '機艙 CO₂ 還可以用：確認機艙沒有人，先放射再派人處理上層，不必一開始就灌水下去。');
   if (tacShipLow(B) > 4 && !sh.seal && !(B.sys && B.sys.co2 && !B.sys.co2.dead) && !tacShipSealWhy(inc, B))
     add(1, '機艙大半都在燒，人下去很難壓住：可以封艙灌泡沫悶熄，人力留在上層。');
+  tacShipRaftHint(B, add);
   if (!inc.cga) add(2, '還沒通報海巡署（118）：外海側碰不到，名冊與抽水機也在他們那裡。');
   if (sh.cg.here && sh.cg.m === 'fire' && on)
     add(0, '海巡正在對火射水，煙熱往船上人員這邊壓：先改成冷卻船殼，或把人撤下來。');
@@ -399,15 +460,22 @@ function tacShipGrade(B, sc, notes) {
       notes.push('沉船時還有 ' + sh.fell + ' 組在船上：傾斜超過 ' + SHIP_NOGO + ' 度就要全部撤到碼頭');
     }
   } else if (sh.peakW > 0.7) notes.push('船身一度傾斜 ' + tacShipList({ wt: sh.peakW }) + ' 度，差一點沉船');
+  if (sh.nb && sh.nb.burn) {
+    sc.loss = Math.max(0, sc.loss - Math.round(10 + 15 * sh.nb.burn));
+    notes.push('火燒到綁在旁邊的漁船：外海側有火時先請海巡或救生艇把它拖開');
+  }
   if (sh.cg.pushT > 8) {
     sc.safe = Math.max(0, sc.safe - Math.min(25, Math.round(sh.cg.pushT * 0.4)));
     notes.push('船上還有人時海巡對火射水 ' + tacRF(sh.cg.pushT) + '，煙熱往人員這邊壓：先協調好誰先射水');
   }
 }
-/** 報告的摘要列 @param {any} B */
-const tacShipSum = (B) => [
+const SHIP_OWN = { thanks: '道謝', ok: '平靜接受', forgive: '體諒', sad: '難過，但體諒', complain: '向議員陳情' };
+/** 報告的摘要列 @param {any} inc @param {any} B */
+const tacShipSum = (inc, B) => [
   ['船體', B.ship.sunk ? '沉沒' : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）'],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
+  ...(B.ship.nb ? [['隔壁漁船', B.ship.nb.burn ? '被燒到' : B.ship.nb.gone ? '拖開，沒事' : '沒事']] : []),
+  ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
 ];
 
 registerTacScenario({
