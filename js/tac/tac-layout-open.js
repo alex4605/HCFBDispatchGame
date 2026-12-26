@@ -162,7 +162,8 @@ function tacLayGrid(D) {
       add({ ty: 'hall', gx: xs[i], gy: ym, gw: w, gh: L.GH - ym, atr: 1 });
     else if (!L.ct && T.st !== 2 && i > 0 && i < xs.length - 2 && R() < 0.22) {
       L.ct = 1;
-      room(xs[i], ym, w, L.GH - ym, 'court').court = 1;
+      // 廠房、倉庫的露天處是停貨車的卸貨場，不是種樹的天井
+      room(xs[i], ym, w, L.GH - ym, TAC_WALLK[D.kind] === 'plant' ? 'yard' : 'court').court = 1;
     } else room(xs[i], ym, w, L.GH - ym);
   }
   L.GW = we;

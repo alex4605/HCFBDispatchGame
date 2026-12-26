@@ -269,7 +269,7 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 }
 
 /* 民力運用科（雙板塊四維儀表板・專責訓練・活動治理・危機裁量） */
-.civ-sub{margin-bottom:8px}
+.civ-sub{margin:8px 0}
 .civ-crisis{margin-bottom:9px;border-color:rgba(226,86,79,.65);background:rgba(226,86,79,.07)}
 .civ-cr-title{font-size:13px;font-weight:700;color:var(--fg);margin:4px 0 3px}
 .civ-cr-desc{line-height:1.5;margin-bottom:7px}

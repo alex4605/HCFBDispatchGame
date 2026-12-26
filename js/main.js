@@ -76,7 +76,7 @@ function ui() {
     $('hClock').textContent = gameClock();
     $('hMoney').textContent = fmtMoney(S.money);
     $('hRep').textContent =
-      Math.round(S.rep) + (S.repLast && S.t - S.repLast.t < 4 ? ' +' + S.repLast.g.toFixed(1) : '');
+      Math.round(S.rep) + (!isPhone() && S.repLast && S.t - S.repLast.t < 4 ? ' +' + S.repLast.g.toFixed(1) : '');
     $('hScore').textContent = S.score;
     const hp = $('hPub');
     if (hp) {

@@ -28,3 +28,8 @@ const big = [2, 4, 7, 13].map((seed) =>
   })()`),
 );
 check('268. 連環氣爆情境的傷患一定夠多可以宣告；換案件時清掉上一案標示的位置', big.flat().every(Boolean), big);
+
+const bare = createAppSandbox({ seed: 1 }).run(
+  `Object.entries(KIND).filter(([, v]) => !v.n || !v.ch || !/^#/.test(v.col || '')).map(([k]) => k)`,
+);
+check('269. 每個案類都有名稱、圖示字和顏色（案件標籤看得到字）', !bare.length, bare);

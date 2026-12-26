@@ -11,13 +11,13 @@ Object.assign(TAC_RK, {
 TAC_KINDS.coldstore = ['coldrm', 'coldrm', 'packrm'];
 
 /** 火在牆板裡走到隔壁、熱顯像掃一圈、切開牆板各要幾秒；切斷以後隔多久會再找到別的路 */
-const TAC_SAND_T = { walk: 46, scan: 7, cut: 8, again: 34 };
+const TAC_SAND_T = { walk: 30, scan: 7, cut: 8, again: 34 };
 
 /** 要在火勢初始化之後呼叫 @param {any} inc @param {any} B */
 function tacSandInit(inc, B) {
   if (inc.k !== 'coldstore') return;
   B.L.nm = '冷凍倉庫';
-  B.sand = { st: 'idle', t: 0, c: -1, src: -1, known: 0, w: 0, nx: 6, cut: 0, clear: 0 };
+  B.sand = { st: 'idle', t: 0, c: -1, src: -1, known: 0, w: 0, nx: 2, cut: 0, clear: 0 };
   B.intro =
     '冷凍倉庫火警：牆板裡夾著保麗龍，火會躲在裡面往隔壁燒，外面看不到。用熱顯像掃牆板，找到火路就派一組過去切開；裡面待久了屋頂可能塌。';
 }

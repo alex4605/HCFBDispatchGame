@@ -335,6 +335,7 @@ function tacLayout(T, K, kind, two, ev) {
   tacLiftLobby(L);
   if (T.sc === 'lift') for (const c of L.ev) Object.assign(L.N[c], { court: 0, small: true }); // 電梯受困：井道有門可以打開
   tacLayDoors(T, L);
+  if (kind === 'coldstore') for (const n of L.N) if (n.kind === 'coldrm') n.darkRm = 1; // 冷凍庫的牆板沒有窗戶，水只能從門進去
   tacLayWindows(T, L);
   tacLayUse(T, kind, L);
   tacLayEntries(T, L);
