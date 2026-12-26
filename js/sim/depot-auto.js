@@ -48,6 +48,22 @@ function depotWornOut() {
   return S.units.filter((u) => fleetCounted(u) && fleetCond(u) < at && !fleetOvhInfo(u).ok);
 }
 
+/** 快要大修的車（車況離門檻不到 5 點）：輛數與估計費用，給會計室預告 */
+function depotAutoSoon() {
+  const A = depotAutoCfg(),
+    at = DEPOT_AUTO_AT[A.lv] + 5;
+  let n = 0,
+    cost = 0;
+  for (const u of S.units) {
+    if (!fleetCounted(u) || u.rsv === 1 || fleetCond(u) >= at) continue;
+    const I = fleetOvhInfo(u);
+    if (!I.ok || !I.cost) continue;
+    n++;
+    cost += I.cost;
+  }
+  return { n, cost, on: !!A.on };
+}
+
 /** 每 5 秒：車況最差的先排，一次一輛 */
 function depotAutoStep(dt) {
   DEPOT_AUTO_ACC += dt;

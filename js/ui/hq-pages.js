@@ -290,9 +290,9 @@ function hqMgmtHTML() {
     S.nst +
     '</b> / ' +
     SPOT.length +
-    ' 個分隊；每增設 1 個分隊每日公務預算基本額度 +' +
-    fmtMoney(ECON.stBonus) +
-    '（市府每日總撥款上限 ' +
+    ' 個分隊；每增設 1 個分隊每日撥款約 +' +
+    fmtMoney(ECON.stBonus + ECON.recurSt) +
+    '（政策預算上限 ' +
     fmtMoney(econBudgetCap()) +
     '），日常進線頻率同步依分隊數成比例提升，目前 <b>×' +
     spawnFreq().toFixed(2) +

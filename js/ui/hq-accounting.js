@@ -1,7 +1,8 @@
 // 局本部 · 會計室：公務預算試算、每日收支帳（分科目）、累計收支、預算撥入與保險理賠紀錄
 'use strict';
 function hqAcctHTML() {
-  const nextB = econDailyBudget(S.day + 1, S.rep, S.nst);
+  const nextB = econDailyBudget(S.day + 1, S.rep, S.nst),
+    soon = depotAutoSoon();
   const A = S.acct || { days: [], tot: {} },
     crashes = S.crashLog || [],
     blogs = S.budgetLog || [];
@@ -17,11 +18,14 @@ function hqAcctHTML() {
     '<div class="sec-h"><b>現有經費</b><span class="mono" style="color:var(--amb);font-size:14px">' +
     fmtMoney(S.money) +
     '</span></div>' +
-    '<div class="sec-h" style="margin-top:4px"><b>明日預估公務預算</b><span class="mono" style="color:var(--grn);font-size:14px">+' +
+    '<div class="sec-h" style="margin-top:4px"><b>明日預估撥款（扣固定支出）</b><span class="mono" style="color:var(--grn);font-size:14px">+' +
     fmtMoney(nextB.net) +
     '</span></div>' +
     '<div class="kv" style="margin:5px 0 4px">' +
-    '<div><b>基本額度（第 ' +
+    '<div><b>經常門（人事與業務，固定撥付）</b>' +
+    fmtMoney(nextB.recur) +
+    '</div>' +
+    '<div><b>政策預算基本額度（第 ' +
     (S.day + 1) +
     ' 日）</b>' +
     fmtMoney(nextB.base) +
@@ -48,7 +52,7 @@ function hqAcctHTML() {
     ((nextB.yrFac || 1) > 1 ? 'var(--grn)' : (nextB.yrFac || 1) < 1 ? 'var(--red)' : 'var(--fg)') +
     '">×' +
     (nextB.yrFac || 1).toFixed(2) +
-    '</span> → ' +
+    '</span> → 合計撥款 ' +
     fmtMoney(nextB.gross) +
     (nextB.capped ? ' <span class="sub">（達市府上限）</span>' : '') +
     '</div>' +
@@ -58,6 +62,9 @@ function hqAcctHTML() {
     '<div><b>分隊廳舍維護與折舊</b>' +
     (nextB.bld ? '-' + fmtMoney(nextB.bld) : '0萬') +
     '</div>' +
+    '<div><b>分隊業務費（油料、水電、裝備汰換）</b>-' +
+    fmtMoney(nextB.ops) +
+    '</div>' +
     '<div><b>跨縣市人情</b>' +
     maFavorTxt() +
     '</div>' +
@@ -65,15 +72,25 @@ function hqAcctHTML() {
     foldTip(
       'acctRule',
       '每日預算怎麼算、年底結餘會不會被收回',
-      '日常案件與公務計入評鑑，評鑑越高每日預算越多（最高 ×1.35，高於 100 的部分每天淡化 10%）；市政府每日公務預算基本額度上限 ' +
+      '撥款分兩部分。經常門付人事與業務，每天固定撥，不受評鑑影響，每個新年度調升 ' +
+        Math.round(ECON.recurYr * 100) +
+        '%。政策預算看表現：日常案件與公務計入評鑑，評鑑越高撥越多（最高 ×1.35，高於 100 的部分每天淡化 10%）；政策預算基本額度上限 ' +
         fmtMoney(ECON.dailyBaseCap) +
-        '、總撥款上限 ' +
+        '、加成後上限 ' +
         fmtMoney(econBudgetCap()) +
         '，親自指揮戰術案件另核發專案獎金。年度預算「用多少、明年編多少」：年終結餘超過約 ' +
         TERM_KEEP_D +
-        ' 天份預算的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見市政府「局長任期」）。',
+        ' 天份撥款的部分有一半要繳回市庫，執行率太低明年還會縮編（詳見市政府「局長任期」）。',
     ) +
     '</div>';
+  if (soon.n)
+    h +=
+      '<div class="note" style="margin:4px 0">快到大修門檻的車有 ' +
+      soon.n +
+      ' 輛，估計要 ' +
+      fmtMoney(soon.cost) +
+      (soon.on ? '，保養廠會自動分批送修，請先留錢。' : '。自動排程已關閉，要自己到災害搶救科送修。') +
+      '</div>';
   h += cityLinkHTML('city', '特別預算', '評鑑夠高時可向市府提案');
   // 每日收支（最近 7 日，分科目）
   h +=

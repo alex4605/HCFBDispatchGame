@@ -61,6 +61,8 @@ const HR_OT = {
 const HR_OT_RATE = 0.07; // 超勤每人每小時（萬元，含勞健保與退撫提撥）
 // 制度內超勤費由市府人事預算分擔的比例（局內只付其餘部分；召回加班全由局內負擔）
 const HR_OT_SUB = 0.4;
+// 一年壓縮成 15 天，遊戲一天約是實際 24 天：局內每天付 3 天份的制度內超勤費，其餘由市府人事預算吸收
+const HR_OT_DAYS = 3;
 // 下次可以再提醒「經費快見底，可改超勤發放方式」的日子（不存檔：重新載入後最多多提醒一次）
 let hrOtTipDay = 0;
 /** 局內每日負擔的制度內超勤費（萬元） @param {string} [mode] 超勤發放方式，預設目前設定 @param {number} [staff] 人數，預設全局 */
@@ -68,7 +70,7 @@ function hrOtLocal(mode, staff) {
   const H = hrEnsure();
   const o = HR_OT[mode || H.ot] || HR_OT.full;
   const n = staff != null ? staff : hrTotals().staff;
-  return n * hrOtPerDay() * HR_OT_RATE * o.pay * (1 - HR_OT_SUB);
+  return n * hrOtPerDay() * HR_OT_RATE * HR_OT_DAYS * o.pay * (1 - HR_OT_SUB);
 }
 const HR_STAFF_DAY = 1.2; // 超出市府人事補助基準的員額：每人每日局內負擔（裝備、保險、訓練攤提，萬元）
 const HR_DELAY_WAKE = 2; // 動用勤中休息人員：喚醒著裝延遲（秒）

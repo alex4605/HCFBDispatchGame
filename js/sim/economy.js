@@ -21,6 +21,19 @@ function econBudgetCap(nst) {
   return ECON.dailyBudgetCap + n * (ECON.capPerSt || 0);
 }
 
+/** 每日分隊業務費：油料、水電、服裝與裝備汰換，隨分隊、車輛與人員增加 */
+function econOps() {
+  let veh = 0;
+  for (const u of S.units) if (fleetCounted(u) && u.rsv !== 1) veh++;
+  return Math.round((S.nst | 0) * ECON.opsSt + veh * ECON.opsVeh + hrTotals().staff * ECON.opsStaff);
+}
+
+/** 每日經常門：依分隊數，每個新年度（15 天）調升一次，最多算到第 10 年 @param {number} day @param {number} nst */
+function econRecur(day, nst) {
+  const yr = Math.min(9, Math.floor((Math.max(1, day | 0) - 1) / TERM_YR));
+  return Math.round((ECON.recur + Math.max(0, (nst | 0) - NST0) * ECON.recurSt) * (1 + ECON.recurYr * yr));
+}
+
 function econDailyBudget(day, rep, nst) {
   const d = Math.max(1, day | 0);
   // 日常預算只隨年資小幅成長；要更多經費得拿出政績（評鑑、特別預算）或擴編分隊
@@ -38,7 +51,10 @@ function econDailyBudget(day, rep, nst) {
   const rawGross = Math.round((base + stBonus) * repFac * civFac * polFac * yrFac);
   const cap = econBudgetCap(nst);
   const capped = rawGross > cap;
-  const gross = capped ? cap : rawGross;
+  // 經常門固定撥付；評鑑、議會、民力與年度考核只影響上面的政策預算
+  const recur = econRecur(d, nst != null ? nst : S.nst);
+  const gross = recur + (capped ? cap : rawGross);
+  const ops = econOps();
   const cc = (S && S.cc) || { disp: 1, nurse: 0 };
   const extraDisp = Math.max(0, (cc.disp | 0) - 1);
   const nurse = cc.nurse | 0;
@@ -53,12 +69,14 @@ function econDailyBudget(day, rep, nst) {
     civFac,
     polFac,
     yrFac,
+    recur,
     gross,
+    ops,
     cap,
     capped,
     upkeep,
     bld,
-    net: gross - upkeep - bld,
+    net: gross - upkeep - bld - ops,
     nurse,
   };
 }
@@ -84,13 +102,15 @@ function econDailyTick() {
     S.money -= b.bld;
     acctLog('bld', -b.bld);
   }
+  S.money -= b.ops;
+  acctLog('ops', -b.ops);
   S.budgetLog = S.budgetLog || [];
   S.budgetLog.unshift({
     day: S.day,
     gross: b.gross,
     capped: b.capped ? 1 : 0,
     upkeep: paidUpkeep,
-    net: b.gross - paidUpkeep - b.bld,
+    net: b.gross - paidUpkeep - b.bld - b.ops,
     rep: Math.round(S.rep),
     repFac: +b.repFac.toFixed(2),
     civFac: +(b.civFac || 1).toFixed(2),
@@ -113,6 +133,8 @@ function econDailyTick() {
     capNote +
     (b.upkeep ? (pausedCC ? '；經費不足，指揮中心自動輔助暫停' : '；扣指揮中心維護 -' + fmtMoney(b.upkeep)) : '') +
     (b.bld ? '；廳舍維護 -' + fmtMoney(b.bld) : '') +
+    '；分隊業務費 -' +
+    fmtMoney(b.ops) +
     '）' +
     (gotDon ? '｜秘書室收到新的民間捐贈意向！' : '');
 }

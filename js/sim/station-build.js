@@ -214,7 +214,7 @@ function stnBuildDaily() {
         ' 個車位' +
         (o.fac ? '，四樓是' + STN_FAC[o.fac].n : '') +
         '。' +
-        (nb.length ? '新成立 ' + nb.join('、') : '每日公務預算基本額度 +' + fmtMoney(ECON.stBonus)),
+        (nb.length ? '新成立 ' + nb.join('、') : '每日撥款約 +' + fmtMoney(ECON.stBonus + ECON.recurSt)),
       'good',
     );
   }

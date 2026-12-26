@@ -132,9 +132,7 @@ function hqHrHTML() {
     HR_OT_WANT +
     '）· 預估每日超勤加班費 <b class="mono">' +
     fmtMoney(otDay) +
-    '</b>（局內負擔部分；本薪與制度內超勤 ' +
-    Math.round(HR_OT_SUB * 100) +
-    '% 由市府人事預算支應）</div>' +
+    '</b>（局內負擔部分；本薪與其餘超勤費由市府人事預算支應）</div>' +
     '<div class="sub">市府人事補助基準 <b class="mono">' +
     H.base +
     '</b> 人；超出部分每人每日局內負擔 ' +

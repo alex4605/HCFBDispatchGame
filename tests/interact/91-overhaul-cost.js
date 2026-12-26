@@ -20,8 +20,14 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   u.cond = 5;
   u.ovh = 0;
   o.worse = fleetOvhInfo(u).cost > cost && fleetOvhInfo(u).cost < fleetReplaceCost(u);
+  // 會計室預告快到門檻的車與費用
+  for (const x of S.units) if (typeof x.cond === 'number') x.cond = 90;
+  o.quiet = depotAutoSoon().n === 0 && !hqAcctHTML().includes('快到大修門檻');
+  u.cond = 48;
+  o.soon = depotAutoSoon().n === 1 && depotAutoSoon().cost === fleetOvhInfo(u).cost && hqAcctHTML().includes('快到大修門檻的車有 1 輛');
   return o;
 })()`);
 
 check('255. 大修費減半：曲折雲梯車車況 45 時 450 萬', r.half && r.worse, r);
+check('258. 會計室預告快到大修門檻的車', r.quiet && r.soon, r);
 check('256. 大修延役另列科目，不混在車輛維護保養', r.act && r.split && r.daily, r);

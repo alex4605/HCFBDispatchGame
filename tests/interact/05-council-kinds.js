@@ -76,7 +76,7 @@ const councilCheck29 = (() => {
     // 日常預算縮緊：評鑑係數上限 1.35、基本額度上限 600；開辦期起點 380、前 20 天每天 +4、第 21 天後每天 +1
     const econOk = econRepFactor(300) === 1.35 && econDailyBudget(400, 100, NST0).base === 600 && econDailyBudget(1, 100, NST0).base === 380 && econDailyBudget(16, 100, NST0).base === 440 && econDailyBudget(41, 100, NST0).base === 480 &&
       // 制度內超勤費市府分擔 40%，局內只付 60%；補休不花錢
-      Math.abs(hrOtLocal('full') - hrTotals().staff * hrOtPerDay() * HR_OT_RATE * HR_OT.full.pay * 0.6) < 1e-6 && hrOtLocal('comp') === 0;
+      Math.abs(hrOtLocal('full') - hrTotals().staff * hrOtPerDay() * HR_OT_RATE * HR_OT_DAYS * HR_OT.full.pay * 0.6) < 1e-6 && hrOtLocal('comp') === 0;
     const ok = badOk && htmlOk && promOk && answeredTwice && keptOk && lapseOk && rptOk && goodOk && spbOk && acctOk && fadeOk && noFadeLow && econOk;
     return { ok, badOk, htmlOk, promOk, answeredTwice, keptOk, lapseOk, rptOk, goodOk, spbOk, q1, acctOk, fadeOk, noFadeLow, econOk };
   })()`);
