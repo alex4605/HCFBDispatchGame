@@ -56,8 +56,9 @@ function cgaRoute(to) {
 /** 通報海巡署（118）@param {Incident} inc @param {number} [ai] 由電腦或派遣員自動通報 */
 function cgaCall(inc, ai) {
   // 船舶火警停在起火船的外海側，不壓在船上
-  const v = inc.k === 'ship' && TAC_SDV[inc.pm.seaSd],
-    out = v ? [inc.x + v[0] * 2, inc.y + v[1] * 2] : null,
+  const v = inc.k === 'ship' && TAC_SDV[inc.pm.seaSd];
+  /** @type {[number, number] | null} */
+  const out = v ? [inc.x + v[0] * 2, inc.y + v[1] * 2] : null,
     to = out && seaCell(out[0], out[1]) ? out : cgaSeaAt(inc.x, inc.y);
   if (inc.cga || !to) return;
   inc.cga = CGA_ST.going;
