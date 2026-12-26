@@ -179,7 +179,10 @@ function tacHints(inc, B) {
   if (ask.length)
     add(
       2,
-      ask.map((p) => tacAskAt(inc, B, p)).join('、') + '可以詢問' + (B.out ? '現場' : '屋內') + '狀況，請派一組去問。',
+      ask.map((p) => tacAskAt(inc, B, p)).join('、') +
+        '可以詢問' +
+        (B.ship ? '船上' : B.out ? '現場' : '屋內') +
+        '狀況，請派一組去問。',
     );
   const rep = B.cells.find((x) => x.rep && x.srch < 1);
   if (rep) add(2, tacNm(B, rep.f, rep.c) + '民眾指稱有人，尚未搜索。');
@@ -190,6 +193,16 @@ function tacHints(inc, B) {
   const em = B.cells.filter((x) => x.emb).length;
   if (em && !B.cells.some((x) => x.h > 0.05))
     add(3, '火勢已滅，仍有 ' + em + (B.out ? ' 處' : ' 間房') + '有餘燼，建議殘火處理。');
+  // 火還沒收完，能入室的組卻都在休息或等空瓶灌好
+  if (!nf && B.cells.some((x) => x.h > 0.05 || x.emb) && tacNoFresh(inc, B)) {
+    const dry = B.sq.filter((q) => q.refill === 'none' && !tacIn(q)).length;
+    add(
+      1,
+      '入室小組都要休息' +
+        (dry ? '，其中 ' + dry + ' 組在等氣瓶灌好' : '') +
+        '：建議請求加派幫浦車輪替，新到的組自己帶滿瓶。',
+    );
+  }
   const lowB = B.sq.filter((q) => tacIn(q) && q.air < 0.4 && q.task !== 'exit').length;
   if (lowB && tacAcc(B)) add(2, '管制板顯示 ' + lowB + ' 組氣量偏低，注意撤出時機。');
   {

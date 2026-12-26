@@ -321,7 +321,9 @@ function tacAskHTML(inc, B) {
     log = B.civ.log || [];
   if (!P.length && !log.length)
     return S.t < B.civ.until && !B.done
-      ? '<div class="hd mt">現場民眾</div><div class="sub">現場沒有可以詢問的人，屋內狀況要靠小組自己確認。</div>'
+      ? '<div class="hd mt">現場民眾</div><div class="sub">現場沒有可以詢問的人，' +
+          (B.ship ? '船上' : '屋內') +
+          '狀況要靠小組自己確認。</div>'
       : '';
   let h = '<div class="hd mt">現場民眾</div>';
   for (const p of P) {

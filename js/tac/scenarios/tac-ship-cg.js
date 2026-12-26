@@ -13,12 +13,14 @@ const SHIP_CG_ASK = 28; // 問了之後多久沒回答，艇長自己決定
 
 /** 主甲板以上的火勢 @param {any} B */
 const tacShipUp = (B) => B.cells.reduce((s, x) => s + (x.f >= B.bf ? x.h : 0), 0);
+/** 還有看得到的火 @param {any} B */
+const tacShipLit = (B) => B.cells.some((x) => x.h >= 0.04);
 /** 船上有沒有消防人員 @param {any} B */
 const tacShipOn = (B) => B.sq.filter((q) => tacIn(q) && !q.down && q.ty !== 'robot').length;
 /** 照規矩該怎麼射：船上有人或快歪了就不對火射水 @param {any} B */
 function tacShipCgBest(B) {
   const sh = B.ship;
-  if (sh.wt > 0.6) return 'hold';
+  if (sh.wt > 0.6 || !tacShipLit(B)) return 'hold';
   if (tacShipOn(B) || B.cells.some((x) => x.vic > 0))
     return tacShipUp(B) > 0.2 || B.cells.some((x) => x.h > 0.4) ? 'cool' : 'hold';
   return tacShipUp(B) > 1.2 && sh.wt < 0.4 ? 'fire' : B.cells.some((x) => x.h > 0.3) ? 'cool' : 'hold';
@@ -178,7 +180,7 @@ function tacShipCg(inc, B, dt) {
     c.aiT = (c.aiT || 0) - dt;
     if (c.ask > 0) c.ask -= dt;
     // 火滅了還在打只是把船灌沉：艇長自己會停
-    if (c.m !== 'hold' && !B.cells.some((x) => x.h >= 0.04)) {
+    if (c.m !== 'hold' && !tacShipLit(B)) {
       c.m = 'hold';
       radio(inc, '海巡', '看不到火了，我們停止射水，繼續在外海側警戒。');
     }
@@ -187,7 +189,7 @@ function tacShipCg(inc, B, dt) {
         c.aiT = 4;
         tacShipCgSet(inc, B, tacShipCgBest(B), 'ai');
       }
-    } else if (c.by !== 'ply' && c.ask <= 0 && c.aiT <= 0) {
+    } else if (c.by !== 'ply' && c.ask <= 0 && c.aiT <= 0 && tacShipLit(B)) {
       // 沒有人回答：默契高的艇長照規矩來，生疏的看到火就打
       c.aiT = 8;
       const v = syncVal('cga');

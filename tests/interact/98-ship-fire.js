@@ -100,6 +100,20 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   const up = (m) => { sh.cg.m = m; for (const c of B.cells) c.h = c.f < B.bf ? 0.9 : 0; for (let i = 0; i < 40; i++) tacShipHeat(B, 1); return B.cells.reduce((s, c) => s + (c.f === B.bf ? c.h : 0), 0); };
   const hold = up('hold'), cool = up('cool');
   o.cool = hold > 0 && cool < hold * 0.8;
+  // 火滅了就停，不會一直說要冷卻船殼
+  for (const c of B.cells) c.h = 0;
+  sh.cg.m = 'hold'; sh.cg.by = 'cg'; sh.cg.aiT = 0;
+  const n0 = B.ev.length;
+  for (let i = 0; i < 300; i++) tacShipCg(inc, B, 0.1);
+  o.quiet = B.ev.length === n0 && sh.cg.m === 'hold';
+  // 還有人找不到就不算點完名（自動編組不放 CO₂）；知道在哪裡才算
+  for (const c of B.cells) c.vic = c.rep = 0;
+  B.civs = []; B.resc = B.lost = 0; sh.miss = 1;
+  const v = B.cells.find((c) => c.k === 'cabin');
+  v.vic = 1;
+  const no = tacShipCount(B);
+  v.rep = 1;
+  o.count = !no && tacShipCount(B);
   o.ui = tacShipHTML(inc, B).includes('data-tshcg="cool"') && tacShipHTML(inc, B).includes('data-tshpump');
   return o;
 })()`);

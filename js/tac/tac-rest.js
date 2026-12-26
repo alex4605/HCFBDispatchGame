@@ -67,12 +67,17 @@ function tacAiWorn(inc, B) {
     )
       tacOrder(inc, q, 'exit', -1, 0, 1);
 }
-/** 沒有休息夠的警消幫浦組可以換手，也沒有幫浦車在路上 @param {any} inc @param {any} B */
+/** 警消幫浦組沒有人可以換手，或三組以上在等氣瓶、只剩一組能上，而且沒有幫浦車在路上 @param {any} inc @param {any} B */
 function tacNoFresh(inc, B) {
-  const P = B.sq.filter((/** @type {any} */ q) => q.ty === 'pump' && !q.vol && !q.down);
+  const P = B.sq.filter((/** @type {any} */ q) => q.ty === 'pump' && !q.vol && !q.down),
+    dry = P.filter((/** @type {any} */ q) => q.refill === 'none' && !tacIn(q)).length,
+    ok = P.filter(
+      (/** @type {any} */ q) =>
+        !q.rst && q.refill !== 'none' && q.fat < 0.4 && q.task !== 'rit' && q.task !== 'station',
+    ).length;
   return (
-    P.some((/** @type {any} */ q) => q.rst && !tacIn(q)) &&
-    !P.some((/** @type {any} */ q) => !q.rst && q.fat < 0.4 && q.task !== 'rit' && q.task !== 'station') &&
+    (P.some((/** @type {any} */ q) => q.rst && !tacIn(q)) || dry > 0) &&
+    ok <= (dry >= 3 ? 1 : 0) &&
     !S.units.some((u) => u.inc === inc.id && u.st === 'go' && (u.code === '11' || u.code === '16' || u.code === '12'))
   );
 }
