@@ -273,6 +273,15 @@ const KITEM = {
   electro: { ems: ['AED', '高級呼吸道套組', '燒燙傷包'] },
   grassfire: { water: ['1.5 吋瞄子', '水線與分水器'], manpower: ['人力編組', 'LED 充電式泛光工作燈'] },
   garbtruck: { water: ['1.5 吋瞄子', '水線與分水器'], foam: ['泡沫瞄與泡沫桶'], manpower: ['交通錐與閃燈'] },
+  busfire: {
+    water: ['1.5 吋瞄子', '水線與分水器'],
+    rescue: ['破壞器材組'],
+    ems: ['高級呼吸道套組', '燒燙傷包'],
+    manpower: ['交通錐與閃燈'],
+  },
+  spokefoot: { rescue: ['油壓剪', '破壞器材組'], ems: ['外傷急救包'] },
+  dental: { ems: ['高級呼吸道套組', '生命徵象監視器（12 導程）'] },
+  pilgrim: { ems: ['IV 輸液包', '生命徵象監視器（12 導程）'] },
   ktvfire: {
     water: ['1.5 吋瞄子', '水線與分水器'],
     vent: ['正壓排煙機', '負壓排煙機與排煙管'],

@@ -36,6 +36,7 @@ const K_OUTFIRE = {
   grassfire: 1,
   wastefire: 1,
   garbtruck: 1,
+  busfire: 1,
   landfill: 1,
   gasstn: 1,
   aircraft: 1,

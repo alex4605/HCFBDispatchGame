@@ -36,7 +36,7 @@ export const KIND_SET = {
   /** 現場環境帶來的傷情 */
   sceneWet: set('drown swift mob kayak flood diveacc ship'),
   sceneCrush: set(
-    'collapse gasblast dustexp crane scaffold machine escalator shutter parktower farmroll train derail slide',
+    'collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot parktower farmroll train derail slide',
   ),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
@@ -81,7 +81,7 @@ export const KIND_SET = {
   sayElec: set('evfire bessfire acfire solarfire elec powerline scrapfire'),
   sayFuel: set('chemfire tanker gasstn subchem gasblast'),
   sayWild: set('grassfire forest tentfire joss'),
-  sayVehicle: set('carfire truckfire garbtruck tunnel'),
+  sayVehicle: set('carfire truckfire garbtruck busfire tunnel'),
   sayKitchen: set('cook cookodor alarm smokerep smoke'),
   sayShip: set('ship'),
 
@@ -90,9 +90,9 @@ export const KIND_SET = {
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
-    joss carfire truckfire garbtruck evfire solarfire acfire elec`),
+    joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
-  smallFire: set('carfire garbtruck evfire acfire solarfire elec joss tentfire scrapfire'),
+  smallFire: set('carfire garbtruck busfire evfire acfire solarfire elec joss tentfire scrapfire'),
 
   // ── 新聞與輿情 ──
   newsViolence: set('brawl armedfight polinj terror lonewolf tactical'),
@@ -129,6 +129,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
     set('drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf'),
   ],
   ['清潔隊員', set('garbtruck')],
+  ['公車司機', set('busfire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
   ['機場人員', set('aircraft airlanding')],

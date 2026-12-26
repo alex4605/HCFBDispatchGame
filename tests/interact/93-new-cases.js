@@ -10,7 +10,7 @@ const HEAD = `
 
 {
   const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
-    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong', 'chiroinj', 'blooddon', 'examsick', 'hairdye'], bad = [];
+    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong', 'chiroinj', 'blooddon', 'examsick', 'hairdye', 'dental', 'pilgrim'], bad = [];
     for (const k of ks) {
       if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
       if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
@@ -147,7 +147,7 @@ const HEAD = `
 {
   const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
     const bad = [];
-    for (const k of ['escalator', 'parktower', 'shutter', 'farmroll']) {
+    for (const k of ['escalator', 'parktower', 'shutter', 'spokefoot', 'farmroll']) {
       if (!PHX[k] || !(KIND_W[k] > 0) || !KIND_HOUR[k]) bad.push(k + '：階段、頻率或時段');
       const inc = mk(k); auto(inc); reindex();
       if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
@@ -242,4 +242,26 @@ const HEAD = `
     return bad;
   })()`);
   check('322. 大地圖：倉庫、百貨、車輛等火警看得到火焰與濃煙，誤報與救護不會', !r.length, r);
+}
+{
+  const r = createAppSandbox({ seed: 4 }).run(`(() => {${HEAD}
+    const go = (f) => { const inc = mk('busfire'), B = arrive(inc); B.sop = 0; B.played = 1; return f(inc, B, B.busf, tacBusX(B)); };
+    return {
+      shut: go((inc, B, G, x) => {
+        const n = G.n, o = { how: tacBusHow(B).how, html: /data-tbus="valve"/.test(tacStructHTML(inc, B, false)), item: tacBusItems(B)[0].ok };
+        for (let i = 0; i < 40; i++) { x.h = 0.5; tacBusStep(inc, B, 1); }
+        return { ...o, hurt: G.hurt, vic: x.vic, left: n - G.n };
+      }),
+      valve: go((inc, B, G, x) => {
+        const n = G.n; tacBusCab(B).h = 0; tacBusGo(inc, B, 'valve');
+        for (let i = 0; i < 30; i++) tacBusStep(inc, B, 1);
+        return { n, out: G.out, hurt: G.hurt, how: tacBusHow(B), ok: tacBusItems(B)[0].ok };
+      }),
+      cab: go((inc, B, G) => { tacBusCab(B).h = 0.8; const no = tacBusGo(inc, B, 'valve'); tacBusGo(inc, B, 'glass'); return { no, st: G.st, how: tacBusHow(B).how }; }),
+      all: go((inc, B) => { B.sop = 1; B.played = 0; const t = run(inc, 700); return { t, closed: !S.inc.includes(inc) }; }),
+    };
+  })()`);
+  check('323. 公車火警：門打不開時陸續有人嗆倒，下一步指到開門閥；門開後乘客自己下車；車頭在燒改擊破車窗；能結案',
+    /扳緊急開門閥/.test(r.shut.how) && r.shut.html && !r.shut.item && r.shut.hurt === 2 && r.shut.vic === 2 && r.shut.left === 2 &&
+      r.valve.out === r.valve.n && !r.valve.hurt && r.valve.ok && /擊破車窗/.test(r.cab.no) && r.cab.st === 'glass' && /派一組到/.test(r.cab.how) && r.all.closed, r); // prettier-ignore
 }

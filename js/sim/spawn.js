@@ -191,6 +191,7 @@ const STRAT_TAC_CAL = {
   grassfire: 2.85,
   wastefire: 1.44,
   garbtruck: 1.85,
+  busfire: 1.7,
   rooffire: 1.6,
   ktvfire: 0.95,
   hotelfire: 0.95,

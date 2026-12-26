@@ -53,10 +53,11 @@ function tacVehGasInit(inc, B, T, put, seed) {
     if (hw) B.hyd = null;
     else if (B.hyd && !sd[B.hyd.side].road) B.hyd.side = B.arr;
   };
-  if (sc === 'car' || sc === 'truck' || sc === 'tanker' || sc === 'garb') {
+  if (sc === 'car' || sc === 'truck' || sc === 'tanker' || sc === 'garb' || sc === 'busf') {
     road();
     let o;
     if (sc === 'garb') o = tacGarbInit(inc, B, rooms);
+    else if (sc === 'busf') o = tacBusInit(inc, B, rooms);
     else if (sc === 'car') {
       const cs = rooms.filter((n) => n.kind === 'car' || n.kind === 'scoot');
       o = pk(

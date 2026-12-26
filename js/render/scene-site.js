@@ -99,6 +99,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       K2 === 'polrtc' ||
       K2 === 'truckfire' ||
       K2 === 'garbtruck' ||
+      K2 === 'busfire' ||
       K2 === 'carfire'
     ) {
       for (let i = 0; i < 2; i++) {

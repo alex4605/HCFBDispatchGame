@@ -233,6 +233,9 @@ const TAC_OPS_CLICK = {
   tgarb(v, inc, B) {
     msg = (B.garb && tacGarbGo(inc, B, v)) || msg;
   },
+  tbus(v, inc, B) {
+    msg = (B.busf && tacBusGo(inc, B, v)) || msg;
+  },
   tktv(_v, inc, B) {
     tacKtvCut(inc, B);
   },

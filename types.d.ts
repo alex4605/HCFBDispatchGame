@@ -1547,6 +1547,8 @@ interface TacticalState {
   hotel?: any;
   /** 宮廟正殿的神尊（tac-temple.js） */
   idol?: any;
+  /** 公車火警：車門狀態、車上人數（tac-busfire.js） */
+  busf?: any;
   /** 三合院屋頂相連：st no／wait／cut（tac-oldhouse.js） */
   ridge?: any;
   intro?: string;

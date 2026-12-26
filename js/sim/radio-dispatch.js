@@ -502,6 +502,7 @@ const OUTK = {
   evfire: 1,
   wastefire: 1,
   garbtruck: 1,
+  busfire: 1,
   landfill: 1,
   tunnel: 1,
 };
