@@ -1543,6 +1543,8 @@ interface TacticalState {
   radd?: any;
   /** KTV 音響：on 1 開著、2 關閉中、0 已關（tac-ktv.js） */
   ktv?: any;
+  /** 旅館萬用房卡：st no／wait／got（tac-hotel.js） */
+  hotel?: any;
   /** 宮廟正殿的神尊（tac-temple.js） */
   idol?: any;
   intro?: string;

@@ -271,6 +271,8 @@
   "js/tac/tac-layout-rooftop.js",
   "js/tac/tac-ktv.js",
   "js/tac/tac-temple.js",
+  "js/tac/tac-hotel.js",
+  "js/tac/tac-shophouse.js",
   "js/tac/tac-layout-use.js",
   "js/tac/tac-layout-house.js",
   "js/tac/tac-layout-open.js",

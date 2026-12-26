@@ -96,6 +96,7 @@ const POL_CORDON_K = {
   deptfire: 1,
   hospfire: 1,
   ktvfire: 1,
+  hotelfire: 1,
   templefire: 1,
   skyscraper: 1,
   market: 1,

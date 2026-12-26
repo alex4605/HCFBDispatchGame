@@ -236,6 +236,9 @@ const TAC_OPS_CLICK = {
   tktv(_v, inc, B) {
     tacKtvCut(inc, B);
   },
+  tcard(_v, inc, B) {
+    tacHotelAsk(inc, B);
+  },
   tidol(v, inc, B) {
     tacIdolSet(inc, B, /** @type {'esc' | 'hold'} */ (v));
   },

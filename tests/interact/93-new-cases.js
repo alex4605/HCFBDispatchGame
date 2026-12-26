@@ -10,7 +10,7 @@ const HEAD = `
 
 {
   const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
-    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj'], bad = [];
+    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong'], bad = [];
     for (const k of ks) {
       if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
       if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
@@ -158,4 +158,40 @@ const HEAD = `
     return { bad, farm: mk('farmroll').z };
   })()`);
   check('308. 手扶梯夾傷、停車塔受困、農機翻覆：派得出救護車、不帶指揮車、能結案；農機只在鄉間', !r.bad.length && r.farm === 'rural', r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 2 }).run(`(() => {${HEAD}
+    let inc, B;
+    for (let i = 0; i < 30 && !(B && B.hotel.st === 'no'); i++) { inc = mk('hotelfire'); B = arrive(inc); }
+    B.sop = 0; B.played = 1;
+    const dks = tacHotelDoors(B), o = { n: dks.length, lk: dks.filter((d) => B.lk.has(d)).length };
+    const x = B.cells.find((y) => y.f > B.bf && y.f !== B.of && tacK(B, y.f, y.c) === 'guestrm');
+    for (const y of B.cells) y.rep = 0;
+    for (const y of B.cells) if (tacK(B, y.f, y.c) === 'guestrm' && y.f > B.bf) { y.vic = 1; y.srch = 0; }
+    o.how = tacCloseItems(inc, B)[0].how; o.html = /data-tcard/.test(tacStructHTML(inc, B, false));
+    tacHotelAsk(inc, B); o.w = B.hotel.st; tacHotelStep(inc, B, 40);
+    o.st = B.hotel.st; o.lk2 = dks.filter((d) => B.lk.has(d)).length;
+    const g = B.cells.filter((y) => tacK(B, y.f, y.c) === 'guestrm' && y.f > B.bf);
+    o.rep = g.filter((y) => y.rep).length / g.length;
+    const i2 = mk('hotelfire'); arrive(i2); o.t = run(i2, 900); o.closed = !S.inc.includes(i2);
+    return o;
+  })()`);
+  check('309. 旅館：客房多半上鎖，下一步指到「拿萬用房卡」；拿到後門都能開、名冊標出多數有人的房間；能結案', r.lk > r.n * 0.6 && /拿萬用房卡/.test(r.how) && r.html && r.w === 'wait' && r.st === 'got' && r.lk2 === 0 && r.rep > 0.6 && r.rep < 1 && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
+    const bad = [], seen = {};
+    for (let i = 0; i < 40; i++) {
+      const inc = mk('shopfire'); inc.rev = 1; tacInit(inc);
+      const B = inc.tac, k = tacK(B, B.of, B.oc);
+      seen[k] = 1;
+      if (B.of !== B.bf) bad.push('起火樓層 ' + B.of);
+      if (!/^(shop|motoshop)$/.test(k)) bad.push('起火點 ' + k);
+      if (B.cells.some((x) => x.f === B.bf && x.vic > 0)) bad.push('一樓有受困者');
+      if (!B.cells.some((x) => x.ty === 'stair' && x.s >= 0.4)) bad.push('樓梯沒有煙');
+    }
+    const inc = mk('shopfire'); arrive(inc);
+    return { bad, seen, t: run(inc, 900), closed: !S.inc.includes(inc) };
+  })()`);
+  check('320. 店鋪住宅：從一樓店面起火、樓梯有煙、受困者都在樓上；能結案', !r.bad.length && r.seen.shop && r.seen.motoshop && r.closed, r); // prettier-ignore
 }

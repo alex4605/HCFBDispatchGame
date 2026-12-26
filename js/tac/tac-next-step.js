@@ -56,7 +56,7 @@ function tacHowFire(inc, B) {
     nm = x ? tacNm(B, x.f, x.c) : '';
   const pw = tacHowPower(inc, B);
   if (pw) return { how: pw, ...at };
-  const kt = tacKtvHow(B);
+  const kt = tacKtvHow(B) || tacHotelHow(B);
   if (kt) return kt;
   const gb = tacGarbHow(B);
   if (gb && !(x && x.c !== B.garb.c && x.h > 0.3)) return gb;
