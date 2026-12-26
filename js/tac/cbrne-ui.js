@@ -120,7 +120,7 @@ function tacSnDress(inc, B, x, free, take) {
       (/** @type {any} */ y) => y.vic > 0 && y.hz >= 3 && (y.rep || y.srch >= 1) && !tacFocusBy(B, y.f, y.c),
     ).length,
     on = B.sq.filter((/** @type {any} */ q) => q.task === 'dress' && q.ppeT === 'B').length;
-  if (on >= Math.min(3, rooms)) return;
+  if (on >= Math.max(1, Math.min(3, rooms))) return;
   const ok = free.filter(
       (/** @type {any} */ q) => (q.ty === 'resc' || q.ty === 'pump') && !q.vol && !tacIn(q) && !q.cont && q.fat < 0.7,
     ),
