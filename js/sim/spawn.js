@@ -100,6 +100,8 @@ function spawn(o) {
       bigOK = true;
       break;
     }
+  // 有些漁港大車進不去：換一個碼頭，不要變成別的案件
+  if (o && o.k === 'ship' && !bigOK && (o.re || 0) < 8) return spawn({ ...o, re: (o.re || 0) + 1 });
   if (o) {
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
     const L = z === 'airport' && bigOK ? ldgPlan(k, o) : null;

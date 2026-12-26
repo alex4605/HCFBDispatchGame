@@ -93,7 +93,9 @@ function tacTopHTML(inc) {
     '</div>' +
     ((inc.hist && (inc.hist.view === 'ov' || inc.hist.view === 'stn')) || !B || B.out
       ? ''
-      : '<span class="tspd tfl-ctl"><i class="tfl-lbl">樓層 </i>' +
+      : '<span class="tspd tfl-ctl"><i class="tfl-lbl">' +
+        tacShipWords(B, '樓層 ') +
+        '</i>' +
         tacFlr(B, TAC.vf) +
         ' <button data-tfl="1" title="上一層（]）"' +
         (TAC.vf >= B.F ? ' disabled' : '') +

@@ -36,6 +36,7 @@ function tacShipWater(inc, B, dt) {
   const sh = B.ship;
   let ln = 0;
   if (waterOK(inc)) for (const q of B.sq) ln += tacShipLoad(inc, B, q);
+  if (sh.seal && sh.seal.on) ln += SHIP_SEAL.ln;
   if (sh.cg.here) ln += SHIP_CG_WATER[sh.cg.m] * (sh.cg.jet || 0);
   let out = 0;
   for (const k in sh.pump) {
@@ -194,6 +195,7 @@ function tacShipStep(inc, B, dt) {
   }
   tacShipHeat(B, dt);
   if (B.sys && B.sys.co2 && B.sys.co2.on) for (const x of B.cells) if (x.f < B.bf && x.vic > 0) x.vh -= dt * 0.02; // 沒發現有人就放射
+  tacShipSealStep(inc, B, dt);
   tacShipCg(inc, B, dt);
   tacShipCrew(inc, B);
   tacShipWater(inc, B, dt);
@@ -237,6 +239,7 @@ function tacShipRefuse(B, q, k, f, c, rt) {
   if (sh.sunk) return '拒絕：船已經沉了';
   if (tacShipList(sh) >= SHIP_NOGO && !tacNoAir(q) && f >= 0)
     return '拒絕：船身傾斜 ' + tacShipList(sh) + ' 度，不能再讓人上船，先抽水、少射水';
+  if (sh.seal && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
   if (tacAIRun && rt.some((p) => p[0] < B.bf) && tacShipCo2(B)) return '拒絕：先等機艙 CO₂ 放射';
   if (B.sys && B.sys.co2 && B.sys.co2.on && S.t - B.sys.co2.t0 < 120 && rt.some((p) => p[0] < B.bf))
     return '拒絕：機艙剛放射 CO₂，要等溫度下降、量測含氧後才能進入（約 2 分鐘）';
@@ -262,6 +265,7 @@ function tacShipAI(inc, B) {
   if (S.t - B.t0 > 14 && tacShipCount(B) && (tacShipCo2(B) || tacShipCo2Late(B))) tacSysTog(inc, B, 'co2', 1);
   if (sh.wt > 0.12 && B.sq.some((q) => q.ty === 'pump')) tacShipPump(inc, B, 'fd');
   if (sh.wt > 0.3 && sh.cg.here) tacShipPump(inc, B, 'cg');
+  tacShipSealAI(inc, B);
 }
 
 /** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg } */
@@ -336,7 +340,13 @@ function tacShipCiv(inc, B, k) {
   }
   if (k === 'fire') return '從' + tacNm(B, B.of, B.oc) + '開始燒的。';
   if (k === 'gas') return fish ? '柴油大概還有半桶，廚房有一支瓦斯。' : '燃油櫃在機艙兩邊，貨艙是一般雜貨。';
-  if (k === 'lock') return '艙門都沒鎖，水密門要轉把手。';
+  if (k === 'lock') {
+    const L = tacShipLocks(B),
+      nm = [...new Set(L.map(([, x]) => tacNm(B, x.f, x.c)))];
+    if (!nm.length) return '艙門都沒鎖，水密門要轉把手。';
+    for (const [key] of L) B.lk.delete(key); // 拿到備用鑰匙，不用破門
+    return nm.join('、') + '有上鎖，備用鑰匙在我身上，你們拿去。其他門沒鎖，水密門要轉把手。';
+  }
   if (k === 'layout')
     return (
       '機艙在最下面，往上是' +
@@ -359,6 +369,8 @@ function tacShipHints(inc, B, add) {
   if (sh.wt > 0.35 && sh.ln > (sh.out || 0) + 0.3) add(1, '水進得比抽得快：減少一條線，或改水霧、泡沫。');
   if ((tacShipCo2(B) || tacShipCo2Late(B)) && B.sys.co2.t <= 0)
     add(1, '機艙 CO₂ 還可以用：確認機艙沒有人，先放射再派人處理上層，不必一開始就灌水下去。');
+  if (tacShipLow(B) > 4 && !sh.seal && !(B.sys && B.sys.co2 && !B.sys.co2.dead) && !tacShipSealWhy(inc, B))
+    add(1, '機艙大半都在燒，人下去很難壓住：可以封艙灌泡沫悶熄，人力留在上層。');
   if (!inc.cga) add(2, '還沒通報海巡署（118）：外海側碰不到，名冊與抽水機也在他們那裡。');
   if (sh.cg.here && sh.cg.m === 'fire' && on)
     add(0, '海巡正在對火射水，煙熱往船上人員這邊壓：先改成冷卻船殼，或把人撤下來。');

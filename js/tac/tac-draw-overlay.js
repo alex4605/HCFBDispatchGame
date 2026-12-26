@@ -44,7 +44,13 @@ function tacDrawHint(g, B, G, vf) {
         ? '先點選小組或車輛，再點房間'
         : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
   const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
-  tacTxtFit(g, hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
+  tacTxtFit(
+    g,
+    tacShipWords(B, hintTxt ? titleTxt + '　' + hintTxt : titleTxt),
+    hdrX,
+    isMob ? 5 : 8,
+    Math.max(60, tW - hdrX - 8),
+  );
 }
 /** 坍塌樓層：整層斜線遮罩 */
 function tacDrawCollapsed(g, B, G, vf) {

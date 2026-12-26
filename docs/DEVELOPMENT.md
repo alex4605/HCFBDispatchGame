@@ -96,7 +96,7 @@ git push origin v1.1.0
 - **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。單檔盡量在 600 行以內，超過就依內容拆成接續檔，檔頭寫明接到哪裡；純資料表（案類、器材）可以例外。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`、`kinds-ems.js`、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。檔名寫出功能，不用只有作者看得懂的縮寫（例如 `water-plan.js` 而不是 `wsp.js`、`duty-injury.js` 而不是 `lod.js`）；程式裡的函式前綴沿用舊名。長函式依步驟拆成小函式，一長串 `if (類型 === …)` 改成對照表（例：`TAC_VEH_DECK`、`TAC_HIST_FLOOR`、`TAC_HIST_TABS`）。戰術場景對照：
   - `tac-vehgas` 車輛火災、油罐車、瓦斯、一氧化碳、侷限空間、氯氣
   - `tac-struct` 隧道、貨櫃場、建物倒塌、破門、電梯
-  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-cg` 海巡射水；`-ui` 側欄；`-draw` 船殼、海面與巡防艇。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
+  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-seal` 機艙封艙灌泡沫；`-cg` 海巡射水；`-ui` 側欄與船上用語；`-draw` 船殼、海面與巡防艇。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
   - `tac-indus` 化學洩漏、實驗室、國道多車事故、吊車倒塌、人孔
   - `tac-major` 軌道、坍陷、邊坡、高空、航空器、變電箱、人潮、大量傷病患
   - `tac-minor` 車禍受困、機械夾傷、工安墜落、電線掉落等小型勤務

@@ -112,6 +112,24 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   const own = (up, wt) => { for (const c of B.cells) c.h = c.f < B.bf ? 0.6 : up; sh.wt = wt; return tacShipCgOwn(B); };
   o.own = [own(0.5, 0.1), own(0.5, 0.8), own(0.5, 0.5), own(0.5, 0.3), own(0, 0.3)].join() === 'fire,hold,hold,fire,cool';
   S.sync.cga.v = sv;
+  // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
+  const pq = B.sq.find((x) => x.ty === 'pump' && x !== q), keep = B.cells.map((c) => [c.h, c.vic, c.rep]), f0 = q.f;
+  for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0.9 : 0; }
+  if (B.sys && B.sys.co2) B.sys.co2.on = 0;
+  sh.wt = 0.1;
+  q.f = 0;
+  const busy = tacShipSealTog(inc, B) === false && !sh.seal;
+  q.f = f0;
+  for (const z of B.sq) if (z.f >= 0 && z.f < B.bf) { z.f = -1; z.side = sh.quay; }
+  const go = tacShipSealTog(inc, B, 1), no2 = tacShipRefuse(B, pq, 'attack', 0, 0, [[0, 0]]).includes('封艙');
+  for (let i = 0; i < 1700 && sh.seal; i++) tacShipSealStep(inc, B, 0.1);
+  o.seal = busy && go && no2 && !sh.seal && sh.sealed === 1 && tacShipLow(B) < 0.5 && !tacShipRefuse(B, pq, 'attack', 0, 0, [[0, 0]]).includes('封艙');
+  B.cells.forEach((c, i) => ([c.h, c.vic, c.rep] = keep[i]));
+  // 船長說得出哪幾間上鎖，問了就拿到鑰匙
+  const cb = B.L.N.find((n) => n.ty === 'room' && n.nb.some((o2) => B.L.N[o2].ty === 'hall') && tacK(B, B.bf, n.c) === 'cabin'),
+    hl = cb.nb.find((o2) => B.L.N[o2].ty === 'hall');
+  B.lk.add(tacDK(B, B.bf, cb.c, hl));
+  o.lock = tacShipCiv(inc, B, 'lock').includes(tacNm(B, B.bf, cb.c)) && B.lk.size === 0 && tacShipCiv(inc, B, 'lock').startsWith('艙門都沒鎖');
   o.words = !/屋頂|樓/.test(tacShipWords(B, '頂樓樓梯間屋頂出入口已開啟，上樓搜房間')) && tacShipWords({}, '屋頂') === '屋頂';
   // 還有人找不到就不算點完名（自動編組不放 CO₂）；知道在哪裡才算
   for (const c of B.cells) c.vic = c.rep = 0;

@@ -51,7 +51,7 @@ function tacShipHTML(inc, B) {
     else if (k === 'fd' || c.here)
       h += '<button data-tshpump="' + k + '" title="把船艙的水抽回海裡，約抵 ' + P.q + ' 條水線">' + (k === 'fd' ? '架設移動式幫浦' : '請海巡抽水') + '</button>'; // prettier-ignore
   }
-  h += '</div>';
+  h += '</div>' + tacShipSealHTML(inc, B);
   // 海巡
   if (!inc.cga)
     return (

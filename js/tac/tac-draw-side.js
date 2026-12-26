@@ -32,7 +32,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
   g.font = (slim ? '10px ' : '11px ') + FONT;
   g.textAlign = slim ? 'center' : 'left';
   g.textBaseline = 'top';
-  g.fillText(slim ? '樓層' : '樓層概況', slim ? G.sx + G.sw / 2 : G.sx, slim ? 5 : 8);
+  g.fillText(tacShipWords(B, slim ? '樓層' : '樓層概況'), slim ? G.sx + G.sw / 2 : G.sx, slim ? 5 : 8);
   const ry = G.fy(B.F),
     rh = G.sh - 3;
   if (!B.out) {
