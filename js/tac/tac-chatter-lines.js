@@ -3,14 +3,11 @@
 
 /** 場景分組與 TAC_SAY_GRP 相同，另加 fire（建物火警）、ship（船舶）與 psych @type {Record<string, string[]>} */
 const TAC_CHAT_TALK = {
-  fire: [
-    '…我連拖鞋都沒穿就跑下來了…',
-    '…貓呢？貓有抱出來嗎…',
-    '…水噴這麼遠，好厲害…',
-    '…晚上要去住誰家啊…',
-    '…消防員進去好久了，不要有事…',
-    '…住警器有響，不然我還在睡…',
-  ],
+  fire: ['…水噴這麼遠，好厲害…', '…消防員進去好久了，不要有事…', '…剛剛好大一聲，我以為打雷…'],
+  // 以下三組依起火場所加在 fire 後面
+  home: ['…我連拖鞋都沒穿就跑下來了…', '…貓呢？貓有抱出來嗎…', '…晚上要去住誰家啊…', '…住警器有響，不然我還在睡…'],
+  plant: ['…今天還有人在加班吧…', '…打卡的人有沒有都出來…', '…裡面堆很多貨，難怪燒這麼快…'],
+  care: ['…那些不能走的怎麼辦…', '…家屬一直打電話來問…', '…護理師還在裡面帶人…'],
   ship: [
     '…剛剛還好好的，機艙突然就冒煙了…',
     '…船綁在旁邊的要不要先開走…',
@@ -40,6 +37,11 @@ function tacChatMore(B, fire) {
   const sc = B.T && B.T.sc,
     o = (TAC_CHAT_TALK[B.ship ? 'ship' : fire ? 'fire' : sc === 'psych' ? sc : TAC_SAY_GRP[sc] || ''] || []).slice(),
     wx = sirenWx();
+  if (fire && !B.ship && B.k) {
+    if (KIND_SET.askOwner.has(B.k)) o.push(...TAC_CHAT_TALK.home);
+    else if (KIND_SET.sayPlant.has(B.k)) o.push(...TAC_CHAT_TALK.plant);
+    else if (KIND_SET.careFacility.has(B.k)) o.push(...TAC_CHAT_TALK.care);
+  }
   if (wx) o.push('…傘借我擋一下…', '…下這麼大還要出來救人，辛苦了…');
   else if (dayNF() > 0.5) o.push('…半夜被警笛吵醒…', '…明天還要上班耶…');
   return o;

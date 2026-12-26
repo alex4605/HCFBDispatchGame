@@ -64,7 +64,13 @@ function tacChatterLine(inc, B, T) {
     clue.push(
       '…這裡' + fl + '好像有人…',
       '…剛剛' + fl + '窗戶那邊有人在揮手…',
-      B.ship ? '…' + fl + '那邊是船員睡覺的地方…' : '…' + fl + '那戶的阿婆平常都在家…',
+      '…' +
+        fl +
+        (B.ship
+          ? '那邊是船員睡覺的地方…'
+          : KIND_SET.askOwner.has(B.k)
+            ? '那戶的阿婆平常都在家…'
+            : '那邊剛剛還有人在裡面…'),
       '…我有聽到' + fl + '有人在喊救命…',
     );
   } else if (B.vtot > 0 && B.resc >= B.vtot) {
