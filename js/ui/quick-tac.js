@@ -3,10 +3,10 @@
 'use strict';
 
 /**
- * 精選情境。k 案類；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
+ * 精選情境。k 案類；ks 多個案類時由種子抽一種（k 只是備用）；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
  * pol 開場就請警方到場；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
  */
 const QUICK = {
   apt: {
@@ -88,6 +88,30 @@ const QUICK = {
       (hsh(S.seed % 99991, 711) < 0.5 ? shipAtFishPort(x, y) : zoneOf(x, y) === 'port' && !shipAtFishPort(x, y)),
     dlg: () => null, // 船型由地點決定，報案內容跟著船型（ship-quay.js）
   },
+  mixfire: {
+    n: '特殊場所火警',
+    d: '每一場隨機抽一種：補習班、保養廠、騎樓機車、冷凍倉庫、公車、機房、餐廳油煙管、KTV、旅館、宮廟、頂樓加蓋或店鋪住宅。每一種都有自己要先處理的事。',
+    li: ['建物火警', '每場不同'],
+    tip: '先看「下一步」說的那件事（點名、降車、開車門、關設備等），再射水與找人',
+    k: 'cramfire',
+    ks: [
+      'cramfire',
+      'garagefire',
+      'arcadefire',
+      'coldstore',
+      'busfire',
+      'officefire',
+      'ductfire',
+      'ktvfire',
+      'hotelfire',
+      'templefire',
+      'rooffire',
+      'shopfire',
+    ],
+    nm: '',
+    lv: 2,
+    dlg: () => null, // 沿用該案類自己的報案內容
+  },
 };
 /** 沿用該案類既有的報案內容，只挑適合這個情境的 @param {string} k @param {number[]} L @param {(i: number) => number} r */
 function quickDlg(k, L, r) {
@@ -108,13 +132,14 @@ const quickHome = (x, y) => inCity(x, y) && zoneOf(x, y) === 'city';
 /** 依情境建立案件並派出編組；找不到適合的地點回傳 null @param {any} Q @param {(x: number, y: number) => boolean} where */
 function quickSpawn(Q, where) {
   const r = (i) => hsh(S.seed % 99991, 700 + i),
+    k = Q.ks ? Q.ks[Math.floor(r(9) * Q.ks.length)] : Q.k,
     tv = Q.tv && Q.tv(r),
     sc = Q.dlg(tv && tv.ofF ? '一二三四五六七八九十'[tv.ofF] : '', r);
   for (let i = 0; i < 40; i++) {
-    const inc = spawn({ k: Q.k, where, ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} } });
+    const inc = spawn({ k, where, ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} } });
     if (!inc) continue;
     // 地點只有小型車到得了時會換成別的案類：不要這一件，重抽
-    if (inc.k === Q.k) {
+    if (inc.k === k) {
       inc.rlv = 0; // 高危情境的規模固定在一般等級，成績才能互相比較
       if (Q.lv) sendLv(inc, Q.lv);
       if (Q.pol) {
