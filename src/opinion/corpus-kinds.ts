@@ -447,6 +447,24 @@ const ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`${ad}送餐志工發現阿伯跌倒，趕快叫了救護車，謝謝每天去看長輩的人`],
   },
   {
+    ks: ['oldhouse'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}那間三合院燒起來了，從小在稻埕玩到大，看到屋頂塌下去好難過`,
+      `${ad}的古厝巷子很窄，消防車停在巷口，水帶拉了好長一段才進去`,
+    ],
+  },
+  {
+    ks: ['hairdye'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}髮廊有客人染頭髮過敏，臉腫好大叫了救護車，染之前真的要先做測試`],
+  },
+  {
+    ks: ['shutter'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}有人被鐵捲門壓到，拜託大家不要從正在關的鐵捲門下面鑽過去`],
+  },
+  {
     ks: ['templefire'],
     mood: 'urg',
     pool: ({ ad }) => [

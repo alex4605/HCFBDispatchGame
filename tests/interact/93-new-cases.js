@@ -10,7 +10,7 @@ const HEAD = `
 
 {
   const r = createAppSandbox({ seed: 3 }).run(`(() => {${HEAD}
-    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong'], bad = [];
+    const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong', 'chiroinj', 'blooddon', 'examsick', 'hairdye'], bad = [];
     for (const k of ks) {
       if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
       if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
@@ -147,7 +147,7 @@ const HEAD = `
 {
   const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
     const bad = [];
-    for (const k of ['escalator', 'parktower', 'farmroll']) {
+    for (const k of ['escalator', 'parktower', 'shutter', 'farmroll']) {
       if (!PHX[k] || !(KIND_W[k] > 0) || !KIND_HOUR[k]) bad.push(k + '：階段、頻率或時段');
       const inc = mk(k); auto(inc); reindex();
       if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
@@ -194,4 +194,52 @@ const HEAD = `
     return { bad, seen, t: run(inc, 900), closed: !S.inc.includes(inc) };
   })()`);
   check('320. 店鋪住宅：從一樓店面起火、樓梯有煙、受困者都在樓上；能結案', !r.bad.length && r.seen.shop && r.seen.motoshop && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
+    const bad = [], seen = {};
+    for (let i = 0; i < 30; i++) {
+      const inc = mk('oldhouse'); inc.rev = 1; tacInit(inc);
+      const B = inc.tac, sd = tacDirOf(inc.ax - inc.x, inc.ay - inc.y);
+      seen[tacK(B, B.of, B.oc)] = 1;
+      if (inc.z !== 'rural') bad.push('不在鄉間');
+      if (!B.L.N[B.L.ent[sd]].sky) bad.push('入口不是稻埕');
+      for (const n of B.L.N) if (n.ty === 'room' && !n.nb.length) bad.push('沒有門');
+    }
+    // 屋頂沒斷：火傳到隔壁；斷了就不再傳
+    const go = (cut) => {
+      const inc = mk('oldhouse'), B = arrive(inc), o = tacCel(B, B.of, B.oc), n = B.L.N[B.oc];
+      B.sop = 0; B.played = 1; o.h = 0.9;
+      for (const x of B.cells) if (x !== o) x.h = 0;
+      if (cut) B.ridge.st = 'cut';
+      for (let i = 0; i < 40; i++) { o.h = 0.9; tacRidgeStep(inc, B, 1); }
+      return Math.max(...[...n.nb, ...n.wl].map((c) => tacCel(B, B.of, c).h));
+    };
+    const inc = mk('oldhouse'), B = arrive(inc); B.sop = 0; B.played = 1;
+    const o = { html: /data-tridge/.test(tacStructHTML(inc, B, false)) };
+    tacRidgeAsk(inc, B); o.st = B.ridge.st;
+    for (const x of B.cells) if (x.h > 0) x.h = 0.5;
+    for (let i = 0; i < 2000 && !B.sq.some((z) => z.ty !== 'ems'); i++) step(0.05);
+    for (const x of B.cells) if (x.h > 0) x.h = 0.5;
+    B.ridge = { st: 'wait', t: 0, w: 0 };
+    const q = B.sq.find((z) => z.ty !== 'ems'), safe = B.cells.find((x) => x.ty === 'room' && x.h < 0.05); q.f = safe.f; q.c = safe.c;
+    for (let i = 0; i < 20 && B.ridge.st !== 'cut'; i++) { safe.h = 0; tacRidgeStep(inc, B, 1); }
+    o.st2 = B.ridge.st;
+    const no = go(0), cut = go(1), i2 = mk('oldhouse'); arrive(i2);
+    return { bad, seen, no, cut, ...o, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('321. 三合院：入口是稻埕、每間都有門；屋頂沒斷火會傳到隔壁間，掀瓦斷火路後不再傳；能結案',
+    !r.bad.length && Object.keys(r.seen).length >= 3 && r.no > 0.12 && r.cut === 0 && r.html && r.st === 'wait' && r.st2 === 'cut' && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (const k of ['deptfire', 'warehouse', 'ktvfire', 'hotelfire', 'garbtruck', 'landfill', 'oldhouse', 'mfire']) {
+      const inc = { k, pm: {} };
+      if (!scBurns(inc) || !(scFireSev(inc) > 0.4 && scFireSev(inc) <= 1.7)) bad.push(k);
+    }
+    for (const k of ['alarm', 'smokerep', 'cookodor', 'gyminj', 'shutter']) if (scBurns({ k, pm: {} })) bad.push(k + ' 不該有火');
+    return bad;
+  })()`);
+  check('322. 大地圖：倉庫、百貨、車輛等火警看得到火焰與濃煙，誤報與救護不會', !r.length, r);
 }

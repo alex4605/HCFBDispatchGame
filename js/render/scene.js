@@ -175,7 +175,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // 射水衝擊處的水花與蒸汽
     scSplash(inc, g, d, effNow, wOK, c, cx, cy);
     // 火勢規模、作業進度與風向（後面多處共用）
-    const sev = d.fire ? Math.min(1.7, 0.7 + (inc.pm.area || 60) / 300) : 0.8;
+    const sev = scBurns(inc) ? scFireSev(inc) : 0.8;
     const prog = Math.min(1, inc.work / inc.dur);
     const [wx, wy] = skyWind(inc);
     // 災點：火焰與濃煙

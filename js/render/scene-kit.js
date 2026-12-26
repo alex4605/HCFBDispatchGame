@@ -56,6 +56,15 @@ function spark(g, x, y, r, col, n, t, spread) {
     g.fill();
   }
 }
+/** 畫面上看得到火焰與濃煙 */
+const scBurns = (inc) => !!KIND[inc.k].fire || KIND_SET.visFire.has(inc.k);
+/** 火焰與濃煙的大小：一般建築火警看燃燒面積，其他看案類 */
+const scFireSev = (inc) =>
+  KIND[inc.k].fire
+    ? Math.min(1.7, 0.7 + (inc.pm.area || 60) / 300)
+    : KIND_SET.smallFire.has(inc.k)
+      ? 0.6
+      : Math.min(1.5, 0.8 + (KIND[inc.k].lv || 0) * 0.22);
 function emsSafe(inc) {
   const d = KIND[inc.k];
   if (d.tac && inc.clr > 0) return false;
@@ -83,7 +92,7 @@ function sceneFx(g, inc, d, crew, c, cx, cy) {
     g.fillStyle = gr;
     g.fillRect(cx - c * 4.5, cy - c * 4.5, c * 9, c * 9);
   }
-  if (d.fire && inc.work < inc.dur) {
+  if (scBurns(inc) && inc.work < inc.dur) {
     const lit = Math.max(0.2, 1 - inc.work / inc.dur);
     for (let i = 0; i < 16; i++) {
       const p = (T * 0.3 + i / 16) % 1,

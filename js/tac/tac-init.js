@@ -132,6 +132,7 @@ function tacBuild(inc, T) {
   tacTempleFloors(inc, B, use);
   tacHotelFloors(inc, B, use);
   tacShopFloors(inc, B, T, use);
+  tacOldFloors(inc, B);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站
@@ -461,6 +462,7 @@ function tacBuild(inc, T) {
   tacSelfInit(inc, B); // 誰走不了、誰會自己下樓（tac-self-evac.js）
   tacKtvInit(inc, B);
   tacTempleInit(inc, B);
+  tacOldInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {
