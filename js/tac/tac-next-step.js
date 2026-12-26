@@ -288,6 +288,25 @@ function tacHowCrowd(B, jam, pre) {
 }
 
 /**
+ * 侷限空間只有救助組能下去（消防組、濾毒罐都不行）：說救助組在哪、怎麼讓他下去
+ * @param {Incident} inc @param {any} B @param {string} nm 待救者位置 @returns {string}
+ */
+function tacHowPit(inc, B, nm) {
+  const R = B.sq.filter((/** @type {any} */ q) => !q.down && (q.ty === 'resc' || q.usar)),
+    why = nm + '是侷限空間，只有救助組能下去：';
+  if (!R.length)
+    return (
+      why + (tacHasCar(inc, ['71', '搜']) ? '救助車在路上' + tacCodeEta(inc, ['71', '搜']) : '按「現場車輛」叫救助車')
+    );
+  if (!B.pitGm) return '下去前要先量氣體：派一組到人孔做「氣體偵測」';
+  const rit = R.find((/** @type {any} */ q) => q.task === 'rit');
+  if (rit) return why + '把' + rit.cs + '從 RIT 改派「初期搜索」，RIT 換幫浦組來擔任';
+  const on = R.find((/** @type {any} */ q) => q.task !== 'idle');
+  if (on) return why + on.cs + '忙完上一位就會過去；想快一點就按「現場車輛」再叫一台救助車';
+  return why + '選' + R[0].cs + '，按「初期搜索」再點' + nm;
+}
+
+/**
  * 有人等救、還沒有人過去：派得出人就說按鈕在哪，派不出來就說在等什麼
  * @param {Incident} inc @param {any} B @param {any} o 待救者 @returns {TacHow}
  */
@@ -296,6 +315,7 @@ function tacHowGo(inc, B, o) {
     at = { f: o.f, c: o.c },
     who = o.p === 0 ? '有人在' + nm + '窗邊呼救：' : '';
   const pk = tacFocusPick(B, o.f, o.c);
+  if (B.sc && B.sc.k === 'pit' && !pk.q && B.L.N[o.c].pipe) return { how: tacHowPit(inc, B, nm), ...at };
   if (pk.suit) {
     const su = tacHowSuit(B, (q) => !tacCan(B, { ...q, cont: 0 }, pk.k, o.f, o.c), '再派他去' + nm + '救人');
     if (su) return { how: su, ...at };
