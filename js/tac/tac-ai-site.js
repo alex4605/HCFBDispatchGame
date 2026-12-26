@@ -92,13 +92,13 @@ function tacAiRequests(A) {
     B.hzReq = 1;
     tacReinf(inc, B, 'hazmat');
   }
-  // 火還在燒、或還有很多房間沒搜，能入室的小組卻都累了：加派幫浦組來輪替（最多 3 組，至少隔 6 分鐘）
+  // 火還在燒、餘燼還沒處理、或還有很多房間沒搜，能入室的小組卻都累了或在等氣瓶：加派幫浦組來輪替（最多 3 組，至少隔 6 分鐘）
   if (
     !inc.train &&
     M.stn &&
     (B.rlfN || 0) < 3 &&
     S.t - (B.rlfT || -1e9) > 36 &&
-    (B.cells.some((x) => x.h > 0.3) || B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length >= 10) &&
+    (B.cells.some((x) => x.h > 0.3 || x.emb) || B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length >= 10) &&
     tacNoFresh(inc, B)
   ) {
     B.rlfN = (B.rlfN || 0) + 1;

@@ -146,7 +146,7 @@ const tacNb = (B, f, c) => {
 };
 // 位置名稱：3F-302 室、3F 走廊、3F 樓梯間
 function tacNm(B, f, c) {
-  if (f < 0) return '屋外';
+  if (f < 0) return B.ship ? '碼頭' : '屋外';
   if (B.out) return tacYardNm(B, c);
   if (B.ship && f < B.F) return tacShipNm(B, f, c);
   if (f === B.F && B.rfCells && B.rfCells[c])

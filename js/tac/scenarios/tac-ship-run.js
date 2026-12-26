@@ -198,10 +198,18 @@ function tacShipStep(inc, B, dt) {
   tacShipCrew(inc, B);
   tacShipWater(inc, B, dt);
 }
+/** 點名：沒下船的人在哪裡都知道了（被救出、看得到、或有人說得出位置） @param {any} B */
+function tacShipCount(B) {
+  let k = B.resc + B.lost;
+  for (const x of B.cells) if (x.rep) k += x.vic;
+  k += (B.civs || []).filter((v) => v.atWin && tacCivWait(v)).length;
+  return k >= B.ship.miss;
+}
 /** 貨輪的機艙 CO₂ 還能用、機艙燒得大、裡面沒有已知的人：放射前自動編組不要先下機艙 @param {any} B */
 function tacShipCo2(B) {
   const s = B.sys && B.sys.co2;
   if (!s || s.on || s.dead || S.t - B.t0 > 110) return false;
+  if (S.t - B.t0 > 45 && !tacShipCount(B)) return false; // 還有人找不到：不放射，改派人下去邊搜邊打
   let h = 0;
   for (const x of B.cells) {
     if (x.f >= B.bf) continue;
@@ -209,6 +217,18 @@ function tacShipCo2(B) {
     h += x.h;
   }
   return h > 0.8;
+}
+/** 打了一陣子機艙還是很熱、下面沒有人、CO₂ 還沒用 @param {any} B */
+function tacShipCo2Late(B) {
+  const s = B.sys && B.sys.co2;
+  if (!s || s.on || s.dead || B.sq.some((q) => tacIn(q) && (q.f < B.bf || (q.tf >= 0 && q.tf < B.bf)))) return false;
+  let h = 0;
+  for (const x of B.cells) {
+    if (x.f >= B.bf) continue;
+    if (x.vic > 0 && x.rep) return false;
+    h += x.h;
+  }
+  return h > 2;
 }
 /** 拒絕命令：傾斜太大不再上船、機艙剛放射 CO₂ @param {any} B @param {any} q @param {string} k @param {number} f @param {number} c @param {any[]} rt */
 function tacShipRefuse(B, q, k, f, c, rt) {
@@ -238,8 +258,8 @@ function tacShipSafety(inc, B) {
 function tacShipAI(inc, B) {
   const sh = B.ship;
   if (!sh || sh.sunk) return;
-  // 到場先問過有沒有人在機艙，再放射 CO₂
-  if (S.t - B.t0 > 14 && tacShipCo2(B)) tacSysTog(inc, B, 'co2', 1);
+  // 到場先點名，人都有著落才放射 CO₂；錯過開頭的，等機艙裡沒有人再放
+  if (S.t - B.t0 > 14 && tacShipCount(B) && (tacShipCo2(B) || tacShipCo2Late(B))) tacSysTog(inc, B, 'co2', 1);
   if (sh.wt > 0.12 && B.sq.some((q) => q.ty === 'pump')) tacShipPump(inc, B, 'fd');
   if (sh.wt > 0.3 && sh.cg.here) tacShipPump(inc, B, 'cg');
 }
@@ -273,6 +293,7 @@ function shipOwner(inc, e) {
     pubAdd(-0.2, '船沒燒多少卻沉了');
   }
   inc.pm.shipEnd = { ...e, own: r, say };
+  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '' }; // 隔天寫信到局長信箱
   radio(inc, own, say);
 }
 const SHIP_SEVERE = 0.45; // 船損到這個程度，沉了船主也不會怪
@@ -334,7 +355,7 @@ function tacShipHints(inc, B, add) {
   if (sh.ln > (sh.out || 0) + 0.2 && !sh.pump.fd && sh.wt > 0.08)
     add(1, '船上積水 ' + Math.round(sh.wt * 100) + '%，還沒有人抽水：先架移動式幫浦。');
   if (sh.wt > 0.35 && sh.ln > (sh.out || 0) + 0.3) add(1, '水進得比抽得快：減少一條線，或改水霧、泡沫。');
-  if (tacShipCo2(B) && B.sys.co2.t <= 0)
+  if ((tacShipCo2(B) || tacShipCo2Late(B)) && B.sys.co2.t <= 0)
     add(1, '機艙 CO₂ 還可以用：確認機艙沒有人，先放射再派人處理上層，不必一開始就灌水下去。');
   if (!inc.cga) add(2, '還沒通報海巡署（118）：外海側碰不到，名冊與抽水機也在他們那裡。');
   if (sh.cg.here && sh.cg.m === 'fire' && on)

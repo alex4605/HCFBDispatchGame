@@ -64,7 +64,7 @@ function tacChatterLine(inc, B, T) {
     clue.push(
       '…這裡' + fl + '好像有人…',
       '…剛剛' + fl + '窗戶那邊有人在揮手…',
-      '…' + fl + '那戶的阿婆平常都在家…',
+      B.ship ? '…' + fl + '那邊是船員睡覺的地方…' : '…' + fl + '那戶的阿婆平常都在家…',
       '…我有聽到' + fl + '有人在喊救命…',
     );
   } else if (B.vtot > 0 && B.resc >= B.vtot) {
@@ -75,7 +75,7 @@ function tacChatterLine(inc, B, T) {
     if (burning && attacking) talk.push('…有水了有水了…', '…煙變白了，應該有壓下來…');
     if (!yard && typeof B.of === 'number' && B.of < B.F) clue.push('…火好像是從' + tacChatFloor(B, B.of) + '開始燒的…');
     talk.push('…好嗆喔，往後退一點…', '…我家機車停在那邊啦…', '…拍一下拍一下…');
-    if (!yard) talk.push('…這棟之前就有人在亂堆東西…');
+    if (!yard && !B.ship) talk.push('…這棟之前就有人在亂堆東西…');
     if (!media) {
       const wrongF = Math.max(B.bf, Math.min(B.F - 1, (B.of | 0) + (r(5) < 0.5 ? 2 : -1)));
       if (wrongF !== B.of) rumor.push('…聽說是' + tacChatFloor(B, wrongF) + '起火的啦…');

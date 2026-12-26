@@ -1,4 +1,4 @@
-// 通報斷電：依現場決定找誰（電力公司、捷運行控中心、鐵路調度中心、廠方）與要等多久
+// 通報斷電：依現場決定找誰（電力公司、捷運行控中心、鐵路調度中心、廠方、船方）與要等多久
 'use strict';
 
 /** 斷電單位：n 名稱、t 最短與最多再加幾秒（現場時間約 1 秒＝6 秒）、ok 完成時的回報 */
@@ -9,10 +9,12 @@ const POW_WHO = {
   mrt: { n: '捷運行控中心', t: [8, 8], ok: '捷運行控中心回報軌道電源已切斷，列車停駛，可以進入軌道區。' },
   // 遙控切斷後還要確認區間淨空
   rail: { n: '鐵路調度中心', t: [15, 15], ok: '鐵路調度中心回報電車線已斷電，該區間停駛。' },
+  // 船上自己發電，跟岸上的電力公司無關
+  ship: { n: '船方輪機人員', t: [6, 6], ok: '輪機人員回報主配電盤與岸電都已切斷，只剩緊急照明。' },
   mach: { n: '廠方', t: [8, 8], ok: '廠方回報機台已斷電並上鎖掛牌。' },
 };
-/** 案件還沒開現場圖時，由案類判斷 @type {Record<string, 'mrt' | 'rail'>} */
-const POW_KIND = { subchem: 'mrt', transit: 'mrt', train: 'rail', derail: 'rail' };
+/** 案件還沒開現場圖時，由案類判斷 @type {Record<string, 'mrt' | 'rail' | 'ship'>} */
+const POW_KIND = { subchem: 'mrt', transit: 'mrt', train: 'rail', derail: 'rail', ship: 'ship' };
 
 /** 這件案子的電由誰切 @param {any} inc @returns {keyof typeof POW_WHO} */
 function powWho(inc) {

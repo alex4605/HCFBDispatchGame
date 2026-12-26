@@ -45,6 +45,7 @@ function tacDrawSurroundings(g, G, B, T) {
   // 標線畫在所有路面之後（路口轉角由兩條路共用）
   tacRoadMarks(g, G, B);
   for (const s of TAC_SIDES) {
+    if (B.ship && s !== B.ship.sea && s !== B.ship.quay) continue; // 艏艉兩端是同一片海
     const b = G.band[s],
       d = B.sd[s];
     g.font = '11px ' + FONT;

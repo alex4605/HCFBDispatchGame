@@ -17,7 +17,7 @@ Object.assign(TAC_RK, {
   deck: { n: '露天甲板', fk: 0.3, sr: 0.3 },
 });
 /** 一條水線全開幾秒會讓船沉（水全部留在船上時） */
-const SHIP_CAP = { fish: 170, cargo: 330 };
+const SHIP_CAP = { fish: 85, cargo: 150 };
 const SHIP_NM = { fish: '漁船', cargo: '貨輪' };
 /** 傾斜幾度：進水越多傾得越快 @param {any} sh */
 const tacShipList = (sh) => Math.round(24 * Math.pow(sh.wt, 1.3));
@@ -131,6 +131,12 @@ function tacShipIgnite(B, fish, pg) {
   B.of = o.f;
   B.oc = o.c;
 }
+/** 點名：沒下船的人數（含在窗邊呼救的）、其中幾名外籍、岸上點到幾名 @param {any} sh @param {number} n */
+function tacShipMiss(sh, n) {
+  sh.miss = n;
+  sh.missF = n ? Math.min(n, Math.max(1, Math.round((n * sh.crew.fr) / sh.crew.n))) : 0;
+  sh.ashore = sh.crew.n - n;
+}
 /** @param {Incident} inc @param {any} B @param {any} T @param {Function} put */
 function tacShipInit(inc, B, T, put) {
   if (T.sc !== 'ship') return false;
@@ -165,8 +171,8 @@ function tacShipInit(inc, B, T, put) {
   tacShipIgnite(B, fish, Math.min(0.8, inc.work / inc.dur));
   // 沒下船的人：多半在船員艙，也有人在機艙旁的舵機室；外籍船員在前
   const miss = pm.miss === undefined ? R() < 0.4 : pm.miss;
-  sh.miss = miss ? tacRint(1, fish ? 2 : 3) : R() < 0.25 ? 1 : 0;
-  sh.missF = Math.min(sh.miss, Math.max(1, Math.round((sh.miss * sh.crew.fr) / sh.crew.n)));
+  sh.miss = miss ? tacRint(1, fish ? 2 : 3) : R() < 0.35 ? 1 : 0;
+  tacShipMiss(sh, sh.miss);
   const cab = B.cells.filter((x) => x.f >= B.bf && x.h < 0.05 && ['cabin', 'mess', 'bridge'].includes(x.k)),
     st = N.find((n) => n.aft);
   for (let i = 0; i < sh.miss; i++)
@@ -175,8 +181,6 @@ function tacShipInit(inc, B, T, put) {
       const x = pick(cab);
       put(x.f, x.c, 1, 0.92, 0);
     }
-  if (!sh.miss) sh.missF = 0;
-  sh.ashore = sh.crew.n - sh.miss;
   B.L.varN = SHIP_NM[T.ves] + '，船員 ' + sh.crew.n + ' 名、外籍 ' + sh.crew.fr + ' 名';
   B.sc.brief =
     '船舶火警：機艙起火，鋼板會把熱往上層傳。人車只能從碼頭側的舷梯口上船，外海側要靠海巡。' +
