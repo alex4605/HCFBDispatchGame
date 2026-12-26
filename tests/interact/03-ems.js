@@ -146,7 +146,8 @@ const emsPhase1Check = (() => {
 
     // 6) 新主訴：極度不緊急 TTAS 5、稍不緊急 TTAS 4 藏危急（頭暈→小腦中風）、STEMI／中風差分立繪與醫囑禁忌
     const mi = (imp) => medIdxByImp(imp);
-    const mkCc = (imp) => makeInc('ems', cPos.c, cPos.a, 'city', true, mkProbe(), { pm: { cc: mi(imp), als: false, ohca: false } });
+    // 抽到語言不通的報案會改變派遣，重抽
+    const mkCc = (imp) => { let i; do i = makeInc('ems', cPos.c, cPos.a, 'city', true, mkProbe(), { pm: { cc: mi(imp), als: false, ohca: false } }); while (i.pm.lang); return i; };
     const nu5 = mkCc('門診檢驗異常待追蹤');
     const nu4 = mkCc('眩暈待查（周邊或中樞）');
     const ttasOk = nu5.nurseTriage && nu5.nurseTriage.ttas === 5 && nu4.nurseTriage && nu4.nurseTriage.ttas === 4;

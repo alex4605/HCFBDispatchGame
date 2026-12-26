@@ -99,9 +99,9 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
 const tacSpan = (B) => (KIND[B.k]?.fac || KIND_SET.hugeSite.has(B.k) ? tacMPU({ k: B.k }, B) / 4.5 : 1);
 /**
  * 殘火處理要幾秒：一般房間 8（現場約 1.5 分鐘），空間越大越久；堆置物深層悶燒要翻開灌水約 7 分鐘；
- * 鋰電池要大量水持續降溫約 10 分鐘 @param {any} B @param {any} cl
+ * 鋰電池要大量水持續降溫約 10 分鐘；掩埋場的垃圾堆又厚又大，沒有先翻開要更久 @param {any} B @param {any} cl
  */
-const tacOvhT = (B, cl) => (cl.li ? 60 : cl.deep ? 40 : 8 * tacSpan(B));
+const tacOvhT = (B, cl) => (cl.big ? 90 : cl.li ? 60 : cl.deep ? 40 : 8 * tacSpan(B));
 
 /** 殘火處理：翻開夾層、家具與天花板，徹底澆熄餘燼（含屋頂分區） */
 function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {

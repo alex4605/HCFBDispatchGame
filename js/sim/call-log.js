@@ -35,6 +35,8 @@ const K_OUTFIRE = {
   tentfire: 1,
   grassfire: 1,
   wastefire: 1,
+  garbtruck: 1,
+  landfill: 1,
   gasstn: 1,
   aircraft: 1,
   airlanding: 1,
@@ -65,6 +67,8 @@ const K_OUTEMS = {
   sport: 1,
   heat: 1,
   burn: 1,
+  jelly: 1,
+  farmspray: 1,
 };
 const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1 };
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;

@@ -12,6 +12,7 @@ const KIND_HOUR = {
   gynclinic: [0, 8, 21.5],
   clinicana: [0, 8, 21.5],
   schoolfood: [0, 11.5, 17],
+  dialysis: [0, 7, 22],
   schoollab: [0, 8, 17],
   campus: [0.1, 7, 21],
   poolgas: [0, 7, 21.5],
@@ -30,6 +31,8 @@ const KIND_HOUR = {
   machine: [0.3, 7, 22],
   // 戶外活動
   heat: [0, 9.5, 18],
+  jelly: [0, 8, 18],
+  farmspray: [0, 5.5, 18],
   sport: [0, 6.5, 22.5],
   bee: [0, 6, 19],
   kayak: [0, 7, 18.5],
@@ -44,8 +47,12 @@ const KIND_HOUR = {
   bathfall: [0.4, 6, 24],
   choke: [0.1, 6.5, 22],
   foodpois: [0.1, 11, 24],
+  wildfood: [0.1, 11, 24],
+  alcgel: [0, 11, 25],
   joss: [0.05, 8, 22],
   fireworks: [0.1, 16, 25],
+  // 垃圾車沿線收運的時間
+  garbtruck: [0.05, 13, 23],
   // 營業時間與人潮
   deptfire: [0.05, 10.5, 22],
   nightmkt: [0, 17.5, 25],

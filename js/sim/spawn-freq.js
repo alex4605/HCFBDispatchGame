@@ -70,6 +70,11 @@ const KIND_W = {
   doacrime: 1,
   fireworks: 1,
   foodpois: 1,
+  dialysis: 4,
+  wildfood: 1.5,
+  eyechem: 2,
+  alcgel: 1.5,
+  farmspray: 2,
   // ── 警方轉報與治安
   drunk: 12,
   polrtc: 10,
@@ -96,6 +101,8 @@ const KIND_W = {
   tinfire: 1.5,
   elec: 1.5,
   wastefire: 0.8,
+  garbtruck: 0.8,
+  landfill: 0.4,
   hifire: 0.8,
   fact: 0.8,
   smoke: 0.6,
@@ -170,6 +177,7 @@ const KIND_W = {
   flood: 2,
   fishing: 1,
   kayak: 0.5,
+  jelly: 0.8,
   swift: 0.4,
   mob: 0.4,
   diveacc: 0.3,
@@ -203,7 +211,7 @@ const KIND_ZX = {
       'gasblast',
     ],
   },
-  rural: { boost: 3, ks: ['grassfire', 'tinfire', 'farmfire'] },
+  rural: { boost: 3, ks: ['grassfire', 'tinfire', 'farmfire', 'landfill', 'farmspray'] },
 };
 // 案類權重（未列入表中的新案類：依 rare 推估，否則視為一般小型案件）
 function kindW(k, z) {

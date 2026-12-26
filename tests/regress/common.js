@@ -41,6 +41,8 @@ const TAC_KINDS = [
   'nursing',
   'skyscraper',
   'wastefire',
+  'garbtruck',
+  'landfill',
   'carfire',
   'truckfire',
   'tanker',

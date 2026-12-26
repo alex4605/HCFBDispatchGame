@@ -392,6 +392,44 @@ const ROWS: readonly OpKindRow[] = [
       `電池不要丟垃圾車、電池不要丟垃圾車、電池不要丟垃圾車，${ad}又燒了`,
     ],
   },
+  {
+    ks: ['garbtruck'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `倒垃圾倒到一半，${ad}那台垃圾車自己冒煙，清潔隊員叫大家退後`,
+      `${ad}垃圾車把整車垃圾倒在路上讓消防隊澆水，聽說裡面有行動電源`,
+      `行動電源拜託不要丟一般垃圾，${ad}的清潔隊員差點受傷`,
+    ],
+  },
+  {
+    ks: ['landfill'],
+    mood: 'urg',
+    pool: ({ ad }) => [
+      `${ad}掩埋場的煙飄到我們這邊，窗戶全關了還是聞得到`,
+      `${ad}那座垃圾山又燒了，消防員說底下悶燒，要一鏟一鏟翻開`,
+    ],
+  },
+  {
+    ks: ['jelly'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}海邊有水母，今天已經有人被螫送醫，帶小孩的先不要下水`],
+  },
+  {
+    ks: ['wildfood'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}有人把姑婆芋當芋頭吃，救護車都來了，不認識的植物真的不要亂煮`,
+      '姑婆芋葉子上的水會散開，芋頭葉的水會滾成珠，分不清楚就不要採',
+    ],
+  },
+  {
+    ks: ['alcgel'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}餐廳加酒精膏整個噴起來，救護車剛到，看得好怕`,
+      '小火鍋的火看起來熄了也不要直接加酒精膏，請店員換一罐新的',
+    ],
+  },
   { ks: ['solarfire'], mood: 'urg', pool: ({ ad }) => [`${ad}屋頂太陽能板在冒煙，消防員好像不能直接噴水，在等斷電`] },
   { ks: ['tinfire'], mood: 'urg', pool: ({ ad }) => [`${ad}鐵皮屋燒起來很快，才幾分鐘整面都紅了，隔壁都在搬瓦斯桶`] },
   {
@@ -534,7 +572,7 @@ const ROWS: readonly OpKindRow[] = [
     ],
   },
   {
-    ks: ['gyn', 'gynclinic', 'clinic', 'clinicana', 'ltc', 'inmate'],
+    ks: ['gyn', 'gynclinic', 'clinic', 'clinicana', 'dialysis', 'ltc', 'inmate'],
     mood: 'neu',
     pool: ({ ad }) => [
       `${ad}救護車來接人，後面的車多等一下就好，不要按喇叭`,

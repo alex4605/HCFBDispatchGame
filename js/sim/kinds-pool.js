@@ -90,6 +90,7 @@ const kindNeedsBig = (k) => {
     'tanker',
     'gas',
     'gasblast',
+    'landfill',
     'confined',
     'fall',
     'machine',
@@ -149,7 +150,9 @@ const kindNeedsBig = (k) => {
   POOLB.rural = [];
   for (let lv = 0; lv <= 3; lv++) {
     const f = (k) => NORURAL.indexOf(k) < 0,
-      add = ['grassfire', 'grassfire', 'tinfire', 'ems', 'moto'];
+      add = ['grassfire', 'grassfire', 'tinfire', 'ems', 'moto', 'landfill', 'farmspray'].filter(
+        (k) => KIND[k].lv <= lv,
+      );
     POOL.rural[lv] = POOL.city[lv].filter(f).concat(add);
     POOLB.rural[lv] = POOLB.city[lv].filter(f).concat(add.filter((k) => !kindNeedsBig(k)));
   }
