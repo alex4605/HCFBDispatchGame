@@ -46,6 +46,9 @@ function tacFreshFirst(inc, B, free) {
   const ok = free.filter((q) => tacIn(q) || tacRested(q));
   if (!ok.some((q) => q.ty === 'pump' || q.ty === 'resc'))
     for (const q of free) if (!ok.includes(q) && q.fat < 0.7 && tacKnownVic(B, q)) ok.push(q);
+  // 毒氣還在漏、裡面還有人：穿好防護衣的那一組往往是唯一能止漏的，還撐得住就先上
+  if (B.leak && B.leak.on && tacCbOn(B) && B.cells.some((x) => x.vic > 0))
+    for (const q of free) if (!ok.includes(q) && q.fat < 0.6 && (q.ppe === 'A' || q.ppe === 'B')) ok.push(q);
   return ok
     .map((q, i) => ({ q, i, s: tacShy(inc, q) ? 1 : 0 }))
     .sort((a, b) => a.s - b.s || a.i - b.i)

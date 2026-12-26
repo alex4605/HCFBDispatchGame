@@ -118,7 +118,7 @@ function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
     q.task !== 'exit' &&
     q.task !== 'carry' &&
     q.task !== 'attack' &&
-    (tacCel(B, ns[0], ns[1]).hz || 0) >= 2 &&
+    (tacCel(B, ns[0], ns[1]).hz || 0) >= (q.task === 'snatch' ? tacPPEx(q, 'snatch') + 1 : 2) &&
     !(inside && (tacCel(B, q.f, q.c).hz || 0) >= 2) &&
     tacHzKnown(inc, B)
   ) {
