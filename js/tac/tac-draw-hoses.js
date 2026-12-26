@@ -154,8 +154,10 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       const pts = [[f0, c0]].concat(tacPath(B, f0, c0, q.f, q.c, { noLad: true })).filter((p) => p[0] === vf);
       let first = !(vf === ef && !sp && ent && tp);
       let lx = null;
-      for (const p of pts) {
-        const c = G.ctr(p[1]);
+      // 人就在最後一格：最後一格的中央由人的位置代替，水帶不用先繞到房間中央
+      const ln = tacDoorLine(B, G, pts);
+      if (q.f === vf && !q.dlx && ln.length > 1) ln.pop();
+      for (const c of ln) {
         if (first) {
           g.moveTo(c[0] + off, c[1] + off);
           first = false;
@@ -165,7 +167,7 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       if (q.f === vf) {
         const pp = q.dlx ? [G.ctr(q.c)[0] + off, G.ctr(q.c)[1] + off] : tacSqPos(B, G, q, 0);
         if (pp && pts.length) {
-          const pv = pts.length > 1 ? G.ctr(pts[pts.length - 2][1]) : null,
+          const pv = ln.length > 1 ? ln[ln.length - 2] : null,
             fr = pp[0] !== lx[0] || pp[1] !== lx[1] ? lx : pv ? [pv[0] + off, pv[1] + off] : null;
           if (q.dlx) {
             nzP = lx;
