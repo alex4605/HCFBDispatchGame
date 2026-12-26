@@ -75,6 +75,7 @@ const POL_TRAF_K = {
   sinkhole: 1,
   tanker: 1,
   truckfire: 1,
+  garbtruck: 1,
   carfire: 1,
   tunnel: 1,
   polrtc: 1,

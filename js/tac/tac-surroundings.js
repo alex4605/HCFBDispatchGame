@@ -428,13 +428,13 @@ function tacOutPerimInit(B, T) {
   B.openPerim = gateNm ? 0 : 1;
   const ents = [];
   if (B.fenced) {
-    const lkP = y === 'apron' ? 0 : y === 'waste' || y === 'cargo' ? 0.35 : y === 'rail' ? 0.4 : 0.25;
+    const lkP = y === 'apron' ? 0 : y === 'waste' || y === 'fill' || y === 'cargo' ? 0.35 : y === 'rail' ? 0.4 : 0.25;
     for (const s of roads) {
       const base = B.ents.find((e) => e.side === s);
       const c = base ? base.c : L.ent[s];
       if (c === undefined) continue;
       const n = L.N[c],
-        canLock = y === 'waste' || y === 'cargo' || s !== B.arr;
+        canLock = y === 'waste' || y === 'fill' || y === 'cargo' || s !== B.arr;
       const lock = canLock && rng() < lkP ? 1 : 0;
       ents.push({ side: s, c, gate: 1, gateNm, lock, open: lock ? 0 : 1, pt: n ? tacEntPt(L, n, s) : null });
     }
