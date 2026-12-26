@@ -25,7 +25,11 @@ function tacAiCtx(inc, B, M) {
   // 已知遇水反應的化學品所在：AI 不射水（改由化災 AI 乾砂覆蓋）
   const wrX = B.chemK && B.chem && tacCP(B.chem).wr;
   const burning = (B.rfCells ? B.cells.concat(B.rfCells) : B.cells)
-    .filter((x) => x.h > 0.05 && !(wrX && (x.cz || 0) > 0.12 && !x.cover && !x.neu))
+    .filter(
+      (x) =>
+        (x.h > 0.05 || (B.ext && B.ext.h > 0 && B.ext.f === x.f && B.ext.c === x.c)) &&
+        !(wrX && (x.cz || 0) > 0.12 && !x.cover && !x.neu),
+    )
     .sort((a, b) => (a.ty === 'stair' ? 1 : 0) - (b.ty === 'stair' ? 1 : 0) || a.f - b.f || b.h - a.h);
   return { inc, B, M, free, take, burning, spare: 0, entryOK: false };
 }

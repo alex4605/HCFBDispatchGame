@@ -87,7 +87,8 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
   }
   const wrK = B.chemK && B.chem && tacCP(B.chem).wr;
   tacAttackCoolNb(B, q, pw, wrK, dt);
-  if (cl.h < 0.03) tacAttackNext(inc, B, q, wrK);
+  // 窗外的室外機還在燒：留在窗口繼續打，不然火很快又燒回室內
+  if (cl.h < 0.03 && !(B.ext && B.ext.h > 0 && B.ext.f === q.f && B.ext.c === q.c)) tacAttackNext(inc, B, q, wrK);
 }
 
 /** 這個現場一格相當於一般住宅房間的幾倍寬：廠房、倉庫、堆置場約 2.2 倍；大樓的隔間跟住宅差不多 @param {any} B */
