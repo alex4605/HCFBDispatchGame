@@ -91,8 +91,9 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
  #detail .hqtab{flex:none;min-height:36px;font-size:12px;padding:4px 11px;scroll-snap-align:start}
  #detail .mgmtbar{margin-top:3px}
  #detail .mgmtbar .sub{display:none}
- header #hHold{font-size:0}
- header #hHold::before{content:'⏸';font-size:12px}
+ header .chip-time{position:relative}
+ header #hHold{font-size:0;position:absolute;top:-7px;left:50%;margin:0;transform:translateX(-50%)}
+ header #hHold::before{content:'⏸';font-size:10px}
  /* 管理與升級頁面不顯示輿情卡片（跑馬燈保留），把高度還給內容 */
  #app:not([data-mobtab="map"]) #opinionBar .op-feed-wrap{display:none}
  #detail .pkg{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

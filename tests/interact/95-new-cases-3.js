@@ -81,3 +81,38 @@ const HEAD = `
   check('331. 寒流長者不適只在冬天出現，水母螫傷冬天少見',
     r.winter[0] > 0 && !r.spring[0] && !r.summer[0] && !r.autumn[0] && r.winter[1] < r.summer[1] / 2, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 10 }).run(`(() => {${HEAD}
+    const bad = [];
+    for (let i = 0; i < 20; i++) { const inc = mk('coldstore'); inc.rev = 1; tacInit(inc); const B = inc.tac; tacCel(B, B.of, B.oc).h = 0.6;
+      const p = tacSandPick(B); if (!B.sand || !p || p[0] === p[1] || B.L.N[p[1]].ty !== 'room') bad.push(i); }
+    const go = (cut) => { const inc = mk('coldstore'), B = arrive(inc), W = B.sand; for (let n = 0; !B.sq.some((q) => q.ty !== 'ems' && q.ty !== 'robot') && n < 9000; n++) step(0.05); B.sop = 0; B.played = 1; tacCel(B, B.of, B.oc).h = 0.6; Object.assign(W, { st: 'idle', c: -1, nx: 0, known: 0, hose: 0, clear: 0 });
+      for (const q of B.sq) { q.f = -1; q.down = 0; }
+      tacSandStep(inc, B, 1); const c = W.c, o = { c, item: tacSandItems(B)[0].ok, why: tacSandScan(inc, B) };
+      for (let i = 0; i < 8; i++) tacSandStep(inc, B, 1);
+      o.known = W.known; o.how = tacSandHow(B).how;
+      if (cut) { const q = B.sq.find((z) => z.ty !== 'ems' && z.ty !== 'robot'); q.f = B.bf; q.c = c; }
+      for (let i = 0; i < 45 && W.c === c; i++) { tacCel(B, B.of, B.oc).h = 0.6; tacSandStep(inc, B, 1); }
+      return { ...o, h: tacCel(B, B.bf, c).h, cut: W.cut, inc, B, W }; };
+    const a = go(0), b = go(1);
+    for (const x of b.B.cells) x.h = 0; b.W.c = -1; const how2 = tacSandHow(b.B).how; tacSandScan(b.inc, b.B); for (let i = 0; i < 8; i++) tacSandStep(b.inc, b.B, 1);
+    const i2 = mk('coldstore'); arrive(i2);
+    return { bad, known: a.known, how: a.how, item: a.item, h0: a.h, h1: b.h, cut: b.cut, how2, ok: tacSandItems(b.B)[0].ok, t: run(i2, 900), closed: !S.inc.includes(i2) };
+  })()`);
+  check('332. 冷凍倉庫：火在牆板裡往隔壁走，熱顯像才看得到；切開就斷，不切就燒過去；滅了要再掃一次才能結案；能結案',
+    !r.bad.length && r.known === 1 && /派一組過去/.test(r.how) && !r.item && r.h0 >= 0.2 && r.h1 < 0.1 && r.cut === 1 && /熱顯像掃牆板/.test(r.how2) && r.ok && r.closed, r); // prettier-ignore
+}
+{
+  const r = createAppSandbox({ seed: 11 }).run(`(() => {
+    const seen = new Set(), bad = [];
+const by = {}; for (let i = 1; i <= 400; i++) by[QUICK.mixfire.ks[Math.floor(hsh(i % 99991, 709) * QUICK.mixfire.ks.length)]] ||= i;
+    for (const k of QUICK.mixfire.ks) { quickStart('mixfire', by[k]); const inc = findInc(QT.inc); if (!inc || !inc.tac || inc.k !== k) bad.push(k); else seen.add(inc.k); }
+    quickStart('mixfire', 154); const sig = () => { const i = findInc(QT.inc); return JSON.stringify([i.k, i.addr, i.tac.F, i.tac.vtot]); }, a = sig(); quickStart('mixfire', 154);
+    return { bad, miss: QUICK.mixfire.ks.filter((k) => !seen.has(k)), same: a === sig() };
+  })()`);
+  check(
+    '333. 快速戰術「特殊場所火警」：每一種都抽得到、同一個種子是同一種',
+    !r.bad.length && !r.miss.length && r.same,
+    r,
+  );
+}

@@ -121,7 +121,9 @@ function tacAiRit(A) {
       r =
         (needR ? null : free.find((q) => q.ty === 'resc' && !tacIn(q))) ||
         free.find((q) => q.ty === 'pump' && !tacIn(q) && !q.line) ||
-        free.find((q) => q.ty === 'resc' && !tacIn(q));
+        // 只有一組救助組時不編 RIT，不然沒有人可以下去救
+        ((!needR || B.sq.filter((q) => q.ty === 'resc' && !q.down).length > 1) &&
+          free.find((q) => q.ty === 'resc' && !tacIn(q)));
     if (r) {
       tacOrder(inc, r, 'rit', -1, 0, 1);
       radio(inc, r.cs, '奉安全官指派編成 RIT，於入口待命。');

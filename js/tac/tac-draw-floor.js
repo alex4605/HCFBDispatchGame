@@ -399,6 +399,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.duct && n.c === B.duct.c) tacDuctDraw(g, B, r, vf);
       if (B.hoist && n.c === B.hoist.c && vf === B.bf) tacHoistDraw(g, B, r);
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
+      if (B.sand) tacSandDraw(g, B, r, n.c);
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);
@@ -453,7 +454,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
           atk = !nf2 && !ev && (B.evS !== undefined || (B.atkS && B.atkS.has(n.c)));
         g.font = '600 10px ' + FONT;
         g.fillStyle = atk ? '#e9a13b' : ev ? '#5dcaa5' : 'rgba(236,234,227,.45)';
-        g.fillText(no + '號梯' + (atk ? '・攻擊' : ev ? '・避難' : ''), r[0] + r[2] / 2, r[1] + r[3] * 0.68);
+        const full = no + '號梯' + (atk ? '・攻擊' : ev ? '・避難' : '');
+        // 樓梯間窄（手機）時改用短的，不要被牆蓋掉半個字
+        g.fillText(
+          g.measureText(full).width <= r[2] - 6 ? full : atk ? '攻擊梯' : ev ? '避難梯' : no + '梯',
+          r[0] + r[2] / 2,
+          r[1] + r[3] * (r[3] < 90 ? 0.5 : 0.68),
+        );
       }
     }
     if (x.h > 0.02) {
@@ -573,8 +580,11 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.out) {
         g.textAlign = 'left';
         g.fillStyle = 'rgba(236,234,227,.6)';
-        const yx = x.srch >= 1 && !x.vic ? 36 : 5;
-        g.fillText(tacYardFit(g, tacYardNm(B, n.c), r[2] - yx - 4), r[0] + yx, r[1] + 4);
+        // 左上角已經寫了「初搜」而旁邊放不下名稱時，名稱移到第二行
+        const nm = tacYardNm(B, n.c),
+          yx = x.srch >= 1 && !x.vic ? 36 : 5,
+          low = yx > 5 && g.measureText(nm).width > r[2] - yx - 4 && r[3] > 32;
+        g.fillText(tacYardFit(g, nm, r[2] - (low ? 5 : yx) - 4), r[0] + (low ? 5 : yx), r[1] + (low ? 17 : 4));
       } else if (!n.court) {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
         const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),

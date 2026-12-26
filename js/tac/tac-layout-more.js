@@ -263,5 +263,5 @@ function tacLayLPlant(D) {
   const m = d + (H - d) * (0.45 + R() * 0.12);
   room(SW, d, wing, m - d, kinds[Math.floor(R() * kinds.length)]).big = 1;
   room(SW, m, wing, H - m, 'dock').big = 1;
-  Object.assign(room(SW + wing, d, we - SW - wing, H - d, 'court'), { court: 1, darkRm: 1 });
+  Object.assign(room(SW + wing, d, we - SW - wing, H - d, 'yard'), { court: 1, darkRm: 1 });
 }

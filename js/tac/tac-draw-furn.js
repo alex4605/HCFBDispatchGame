@@ -165,8 +165,43 @@ function tacFurnWreck(g, r, kind, seed, ch) {
   }
   g.restore();
 }
+/** 廠房的露天卸貨場：水泥地、停車格線、一台貨車和幾個棧板 @param {CanvasRenderingContext2D} g @param {number[]} r @param {boolean | number} dark */
+function tacYardDraw(g, r, dark) {
+  const [x, y, w, h] = r,
+    VS = TAC.vs || 8,
+    len = Math.min(h * 0.6, 6.5 * VS),
+    wid = Math.min(w * 0.28, 2.3 * VS);
+  g.fillStyle = dark ? '#2a2b2e' : '#4a4b4e';
+  g.fillRect(x, y, w, h);
+  g.strokeStyle = 'rgba(233,215,150,.35)';
+  g.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) {
+    const px = x + w * (0.1 + k * 0.267);
+    g.beginPath();
+    g.moveTo(px, y + h * 0.06);
+    g.lineTo(px, y + h * 0.06 + len * 1.1);
+    g.stroke();
+  }
+  tacCarDraw(g, x + w * 0.233, y + h * 0.08 + len / 2, len, wid, '#5b6b78', 1, true);
+  g.strokeStyle = 'rgba(176,140,92,.8)';
+  for (let k = 0; k < 3; k++) {
+    const s = Math.min(w, h) * 0.11,
+      px = x + w * (0.52 + k * 0.14),
+      py = y + h * 0.14;
+    g.strokeRect(px, py, s, s);
+    g.beginPath();
+    g.moveTo(px, py + s / 2);
+    g.lineTo(px + s, py + s / 2);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(236,234,227,.55)';
+  g.font = '10px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('卸貨場（露天）', x + w / 2, y + h * 0.85);
+}
 function tacFurn(g, r, kind, seed, dark, ch) {
-  if (ch >= 0.62 && kind !== 'court' && kind !== 'lift' && kind !== 'pool') {
+  if (ch >= 0.62 && kind !== 'court' && kind !== 'yard' && kind !== 'lift' && kind !== 'pool') {
     tacFurnWreck(g, r, kind, seed, ch);
     return;
   }
@@ -291,6 +326,8 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
   else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
+  else if (kind === 'coldrm') tacFurn(g, r, 'rack', seed, dark, ch);
+  else if (kind === 'packrm') tacFurn(g, r, 'dock', seed, dark, ch);
   else if (kind === 'partsrm') tacFurn(g, r, 'shelf', seed, dark, ch);
   else if (kind === 'copyrm') tacFurn(g, r, 'office', seed, dark, ch);
   else if (kind === 'oilrm') {
@@ -451,6 +488,8 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'nurse') {
     box(x + p, y + h * 0.45, w - 2 * p, u * 0.14);
     box(x + p, y + p, u * 0.18, h * 0.3);
+  } else if (kind === 'yard') {
+    tacYardDraw(g, r, dark);
   } else if (kind === 'court') {
     g.fillStyle = dark ? fc : '#3a4034';
     g.fillRect(x, y, w, h);
