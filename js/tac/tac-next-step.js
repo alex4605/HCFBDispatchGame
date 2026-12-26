@@ -69,7 +69,15 @@ function tacHowFire(inc, B) {
   if (bh) return bh;
   const gb = tacGarbHow(B);
   if (gb && !(x && x.c !== B.garb.c && x.h > 0.3)) return gb;
-  if (B.gasL && B.gasL.t > 0) return { how: '瓦斯還沒關閥，先別滅管線的火：用水線保護周圍、救瓦礫下的人', ...at };
+  if (B.gasL && B.gasL.t > 0)
+    return {
+      how:
+        '瓦斯公司約 ' +
+        tacRS(B.gasL.t) +
+        '後關閥，在那之前別滅管線的火：用水線保護周圍' +
+        (tacLeftN(B) ? '、先救人' : '，等他們關好再收尾'),
+      ...at,
+    };
   if (B.chem && B.chemK && tacCP(B.chem).wr)
     return { how: B.chem.n + '遇水會反應，不能射水：派化災組用「中和／覆蓋」蓋乾砂', ...at };
   if (!x) {
@@ -112,10 +120,12 @@ function tacHowFire(inc, B) {
         : tacHasCar(inc, ['57', '機'])
           ? '（油火要用泡沫，泡沫車在路上' + tacCodeEta(inc, ['57', '機']) + '）'
           : '（油火要用泡沫，直接射水會擴大：按「現場車輛」叫泡沫車）';
-  const q = B.sq.find(
-    (/** @type {any} */ s) =>
-      !s.down && (s.task === 'attack' || (s.line && ['trans', 'sky', 'master', 'hsearch'].includes(s.task))),
-  );
+  // 停著警戒、沒有在射水的不算；有入室攻擊的先講
+  const q =
+    B.sq.find((/** @type {any} */ s) => !s.down && s.task === 'attack') ||
+    B.sq.find(
+      (/** @type {any} */ s) => !s.down && s.line && !s.tHold && ['trans', 'sky', 'master', 'hsearch'].includes(s.task),
+    );
   if (q) {
     const t = q.task === 'attack' && q.tf >= 0 && q.tc >= 0 ? { f: q.tf, c: q.tc } : at,
       on = q.f === q.tf && q.c === q.tc;
