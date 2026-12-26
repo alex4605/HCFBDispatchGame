@@ -329,6 +329,7 @@ function tacFloorPat(g, r, n, kd) {
   g.lineWidth = 1;
   if (
     k === 'bed' ||
+    k === 'guestrm' ||
     k === 'living' ||
     k === 'office' ||
     k === 'ward' ||

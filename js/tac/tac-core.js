@@ -22,6 +22,7 @@ function tacVar(inc) {
   for (const v of TAC_VAR[inc.k] || []) if (v[0].test(t)) Object.assign(T, v[1]);
   if (inc.k === 'forest' && inc.wf) T.fdir = inc.wf.trainDir || wfFireDir(inc); // 建物防護：林地朝向作戰圖上火的來向
   if (inc.k === 'ship') tacShipVar(inc, T);
+  tacOldVar(inc, T);
   if (inc.k === 'smokerep') {
     if (inc.pm && inc.pm.real) {
       T.hoax = 0;
@@ -342,6 +343,8 @@ const TAC_RK = {
   nurse: { n: '護理站', fk: 0.8, sr: 0.6 },
   food: { n: '美食街', fk: 1.3, sr: 1.1 },
   shrine: { n: '神明廳', fk: 1.15, sr: 0.8 },
+  guestrm: { n: '客房', fk: 1.1, sr: 1 },
+  motoshop: { n: '機車行', fk: 1.6, sr: 1 },
   mainhall: { n: '正殿', fk: 1.3, sr: 0.9 },
   sidehall: { n: '偏殿', fk: 1.25, sr: 0.8 },
   clinic: { n: '門診', fk: 0.8, sr: 0.9 },

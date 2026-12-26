@@ -97,6 +97,7 @@ const TAC_WALLK = {
   farmfire: 'tin',
   market: 'market',
   ktvfire: 'dorm',
+  hotelfire: 'care',
   templefire: 'market',
 };
 function tacWallProf(inc, B) {

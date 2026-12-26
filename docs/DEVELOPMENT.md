@@ -131,6 +131,9 @@ git push origin v1.1.0
 - **日常案類**：街頭、地方常見的案件放 `js/data/kinds-daily.js`（主訴在 `med-daily.js`，對話第三欄直接寫印象診斷）。`z: 'rural'` 的案類只在鄉間出現，要另外加進 `kinds-pool.js` 的鄉間清單。垃圾車火警（`tac-garb.js`，`B.garb`）車斗關著時火有下限，要卸料或灌水才滅得掉；掩埋場（`tac-landfill.js`，`B.fill`）的挖土機依 `mode` 自己找下一堆，玩家只選做法。
 - **頂樓加蓋火警**（`rooffire`，`js/tac/tac-layout-rooftop.js`）：出租套房版只有頂樓隔成小間，下面樓層用 `tacFloorOpen` 打通成一般公寓；神明廳版是透天，頂樓大間放供桌與金紙。說明文字放在 `B.intro`，頂樓名稱在 `B.radd.nm`。
 - **KTV 與宮廟火警**：`js/tac/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
+- **旅館與店鋪住宅火警**：`js/tac/tac-hotel.js` 的 `B.hotel.st`（no／wait／got）管客房門鎖與房客名冊；`js/tac/tac-shophouse.js` 固定從一樓店面起火、開場樓梯就有煙，受困者都在樓上。這類「到場先按一次」的動作都接在 `tacStructHTML` 的按鈕與 `tacHowFire` 的下一步。
+- **三合院火警**（`oldhouse`，`js/tac/tac-oldhouse.js`）：只在鄉間。節點 0 是稻埕（`n.sky`：露天、不燃、煙會散掉、沒有大門），版面用 `T.qfd` 轉向，讓開口朝著停車的路。`B.ridge.st`（no／wait／cut）管屋頂木樑：沒斷開之前，火會直接加熱隔壁間，跟門和牆無關。
+- **大地圖上的火焰與濃煙**：`KIND.fire` 只有一般建築火警有（還會決定燃燒面積），畫面要不要畫火一律問 `scBurns(inc)`，大小用 `scFireSev(inc)`；新增會看到火的案類要登記到 `KIND_SET.visFire`，火小的再加 `smallFire`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部子頁面**：秘書室與災害管理科在 `js/ui/hq-sec-mgmt.js` 各分三頁；連結寫成 `data-hqtab="科室:子頁"` 或 `hqFocus('mgmt:lg')` 就能直接開到，只寫科室則停在上次看的那一頁。
@@ -152,7 +155,6 @@ git push origin v1.1.0
 - **哪些案件用得到水**：一律問 `incWet(inc)`（`js/sim/unit-water.js`），不要直接看 `KIND[inc.k].w`；車禍之類原本不用水的案件一旦起火，`tacWetStep` 會設 `inc.wet` 並開始接水源。水線明細在水源部署圖右側，側欄只有不能開圖的案件才有「水線」分頁。
 - **滅火劑與用水量**：`js/sim/water-agent.js`。用水量一律問 `wagUse(inc, 線數)`（含分水器與 CAFS 省水），不要自己乘 `LPS`；燒的是不是油料問 `wagLiquid`、是不是鋰電池問 `wagLi`。本案的泡沫策略放在水源部署圖右側（`js/tac/tac-foam-panel.js`），作戰規則只留全域預設。瞄子開多大問 `wagOpen(q, B)`，整場實際開著的比例存在 `inc.duty`（`wagUse` 已經乘進去）；新增一種平常關著瞄子的任務時加進 `WAG_OPEN`。
 - **後勤專款與耗材**：`js/sim/logistics.js` 管專款、庫存與每日補貨，`logistics-use.js` 管哪裡用掉，`foam-stock.js` 管泡沫原液，畫面在 `js/ui/hq-logistics.js`。用掉耗材一律呼叫 `lgTake(種類, 萬元)`，不要直接改 `S.lg.st`，也不要再扣局庫；`lgTake` 會在庫存用完時臨時採購並記帳。現在打的是哪一類泡沫問 `foamKindOf`（小組）或 `foamOfUnit`（戰略地圖上的車），B 類還剩多少問 `foamLeft`。訓練、外縣市與義消的車不算我們的帳。
-- **裝備捐贈**：種類表在 `js/sim/donate-gear.js` 的 `DON_GEAR`，直接引用改裝中心的器材欄位與等級，價格不必另外填。
 - **泡沫痕跡**：每個空間的 `fmA`（CAFS）、`fmB`（B 類泡沫毯）由 `js/tac/tac-foam-mark.js` 每步更新、會存檔；`js/tac/tac-draw-foam.js` 只負責畫（`fmAg`、`fmBg` 記各是怎麼發泡的：0 一般 CAFS、1 高倍率 CAFS、2 一般瞄子，見 `tacFoamGen`）。清水射流在 `js/tac/tac-draw-water.js`，11／16／57／61 的車頂在 `js/tac/tac-veh-deck-water.js`；其他車種的車頂依類別放在 `tac-veh-deck-aerial／rescue／ems／command.js`，對照表是 `TAC_VEH_DECK`。同車種的外觀差分由 `tacVehLook`（警車 `tacPolLook`）從編號算出，不存檔、不用 `rng()`。戰略地圖上的泡沫顏色在 `js/render/scene-water.js` 的 `WCOL`。
 - **大型場所的火**：廠房、倉庫、堆置場一格比住宅房間大，壓制與殘火處理時間依 `tacSpan(B)` 拉長（`js/tac/tac-squad-in-fire.js`）。污染區的火先問 `tacGearOK`，穿消防衣進不去的就由砲塔或過渡射水在屋外打到熄；真的射不到又設了除污站，才強攻後除污。油火由帶 B 類原液的車先打（`tacAiOil`、`tacOilFirst`），壓下來才去搜索。貨櫃、倉庫高架與回收物是 `x.deep`（深層悶燒），殘火處理要久、瞄子全開。氣瓶時間在 `TAC_AIR`，門控脈衝最多幾輪在 `TAC_DP.max`，都以現場時間換算（1 秒＝現場 10 秒）。出水口不夠時的先後在 `tacLines`：`tacStandby`（暫停射水的過渡射水）排最後，砲塔要兩線水量、不夠就等。上一層守線是 `tacAiAbove`。已知污染區（`tacHzKnown`）時，`q.pc` 不為 1（不是玩家下令）的小組不會踏進去；沒有除污站時走 `tacGrossDecon`。受理時不是火警、後來才起火的案件由 `tacWetStep` 補挑水源，要傳 `inc.bigOK`，不然大車進不去的山路會一直等水庫車。
 - **國道案件**：車道上的車禍、火燒車由 `hwSpot` 放在國道格，車也只停國道格（`parkArms`），畫面用 `hwOff` 對齊平滑過的路面。`incNoHyd` 為真時沒有消防栓可接，也不能吸水，一律水庫車循環送水；隧道與加油站不算。
@@ -169,6 +171,14 @@ git push origin v1.1.0
 - **醫囑節點與單項用藥分開**：節點（`EMS_PROTO_TREE`）是核定與收費單位；一個節點可用 `parts` 包含多項用藥，適應症、禁忌與失誤風險一律以單項代號登記。查單項用 `emsProtoIdx().list`，`emsProtoHas(id)` 兩種代號都收。改節點代號時在 `EMS_PROTO_OLD_ID` 補舊代號，舊存檔才對得到。
 - **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。
 - **此刻說得通才說**：報案內容、對話泡泡、新聞與貼文都經過 `src/core/say-when.ts` 的時段與天氣規則；新文字若提到「現在」的線索（午餐、放學、下雨），在規則表補一條即可，不必在各處寫判斷。
+- **分頭作業**：畫面與可派的工作都在 `js/tac/tac-duo.js`（`tacDuoJobs` 列工作、`tacDuoWhy` 說明為什麼不能、按鈕屬性 `data-tduo`）；側欄卡片、已選欄、右鍵選單、手機警示列與平面圖標籤共用同一份清單，新增工作只改這裡。
+- **水霧與水柱**：`js/tac/tac-nozzle.js`。沒指定時依現場自動選，帶電目標只能用水霧。
+- **水損與泡沫覆蓋的深淺**：`js/tac/tac-water-loss.js` 依射水、出泡累積的秒數分級（`TAC_WL_T`、`TAC_FL_T`），`tac-draw-water-loss.js` 用和炭化相同的方式畫。只影響外觀與結案說明，不影響滅火。
+- **先救看得到的人**：窗邊呼救（`tacWinCall`）排在搜空房間前面；沒有空的小組時 `tacAiCallFirst` 會抽一組過去，玩家親自指揮的不動。
+- **人和水帶走門口**：畫面位置與水帶、路線一律經過 `tacDoorway`／`tacDoorLine`（`tac-draw-char.js`），不要直接連兩個房間的中心。
+- **人力支援派什麼車**：只缺搬運人手時先派幫浦車、警備車，指揮車與搜救車最後才派（`dispatch-send.js` 的 `HAND_LAST`）。
+- **通報斷電**：一律呼叫 `js/sim/power-cut.js` 的 `powCall(inc, 句首)`；找電力公司、捷運行控中心、鐵路調度中心或廠方由 `powWho` 決定，等待時間寫在 `POW_WHO`。
+- **化災車先派**：同分隊的幫浦車先出動，化災車就沒有人開，所以 `auto` 與火警編組（`sendHaz`）都先派化災車。危害 3 級又還有人在裡面時，SOP 會讓一組先換 B 級做快速救援（`tacSnDress`）。
 - **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。

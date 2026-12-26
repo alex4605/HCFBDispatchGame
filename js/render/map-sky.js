@@ -269,8 +269,8 @@ function mapSkyFires(c, x0, x1, y0, y1, fa) {
   for (const [id, p] of SKY_PLUME) if (S.t < p.t || S.t - p.t > 14) SKY_PLUME.delete(id);
   const seen = new Set();
   for (const inc of S.inc) {
-    if (!inc.rev || inc.wf || !KIND[inc.k].fire || !addrKnown(inc)) continue;
-    const sev = Math.min(1.8, 0.65 + (inc.pm.area || 40) / 320),
+    if (!inc.rev || inc.wf || !scBurns(inc) || !addrKnown(inc)) continue;
+    const sev = KIND[inc.k].fire ? Math.min(1.8, 0.65 + (inc.pm.area || 40) / 320) : scFireSev(inc),
       burn = skyBurn(inc),
       w = skyWind(inc);
     seen.add(inc.id);

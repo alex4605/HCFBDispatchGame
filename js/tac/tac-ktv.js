@@ -40,14 +40,14 @@ function tacKtvInit(inc, B) {
 }
 
 /** 櫃台還待得住人嗎 @param {any} B */
-const tacKtvDesk = (B) =>
+const tacDeskOK = (B) =>
   B.cells.some((/** @type {any} */ x) => x.f === B.bf && tacK(B, x.f, x.c) === 'lobby' && x.s < 0.4 && x.h < 0.2);
 
 /** 開始關音響 @param {any} inc @param {any} B */
 function tacKtvCut(inc, B) {
   const K = B.ktv;
   if (!K || K.on !== 1) return;
-  const desk = tacKtvDesk(B);
+  const desk = tacDeskOK(B);
   K.on = 2;
   K.t = desk ? TAC_KTV_T.desk : TAC_KTV_T.main;
   radio(inc, '指揮官', desk ? '櫃台把音響全部關掉、燈打開，廣播請客人走樓梯。' : '櫃台都是煙，改從外面關掉總電源。');

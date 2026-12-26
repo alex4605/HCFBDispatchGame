@@ -108,7 +108,7 @@ function tacStructHTML(inc, B, nf) {
         [...B.cz].map((f) => tacFlr(B, f)).join('、') +
         '</b></div>';
   }
-  sh += tacKtvHTML(B) + tacIdolHTML(B);
+  sh += tacKtvHTML(B) + tacHotelHTML(B) + tacIdolHTML(B) + tacRidgeHTML(B);
   if (B.spk && !nf) {
     const spkSt = !B.spk.ok
       ? '<b style="color:var(--red)">未動作（關閉或故障）</b>'

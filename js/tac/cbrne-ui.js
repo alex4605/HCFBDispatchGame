@@ -101,6 +101,17 @@ function tacCbRep(B, sc, notes) {
   sc.safe = Math.max(0, sc.safe);
   sc.loss = Math.max(0, sc.loss);
 }
+/** 污染區裡有已知的受困者、還沒有人過去：穿好防護衣的小組先救人，通風、圍堵往後排 @param {any} B */
+const tacSuitVic = (B) =>
+  tacCbOn(B) &&
+  B.cells.some(
+    (/** @type {any} */ x) => x.vic > 0 && (x.hz || 0) >= 2 && (x.rep || x.srch >= 1) && !tacFocusBy(B, x.f, x.c),
+  );
+/** 快速救援的路上每一格都要撐得住，不然會走到一半折返、白跑一趟 @param {any} B @param {any} q @param {any} x */
+const tacSnWay = (B, q, x) =>
+  tacRoute(B, q, x.f, x.c).every(
+    (/** @type {number[]} */ r) => (tacCel(B, r[0], r[1]).hz || 0) <= tacPPEx(q, 'snatch'),
+  );
 /** 危害太高、穿消防衣連快速救援都進不去：化災車到了就讓一組先換 B 級，不等辨識完 @param {any} inc @param {any} B @param {any} x @param {any[]} free @param {(q: any) => void} take */
 function tacSnDress(inc, B, x, free, take) {
   if (x.hz < 3 || !tacPPECap(inc).B) return;
@@ -128,7 +139,14 @@ function tacCbAI(inc, B, free, take) {
       continue;
     const r = free.find(
       (q) =>
-        !tacCbCan(B, q, 'snatch', x.f, x.c) && !tacIn(q) && !q.cont && q.air > 0.7 && TAC_PPE[q.ppe || 'F'].p < x.hz,
+        // 還沒止漏前，化災組要留著換裝去辨識、止漏，不要先衝進去沾污
+        !((q.ty === 'hazmat' || q.epa) && B.leak && B.leak.on) &&
+        !tacCbCan(B, q, 'snatch', x.f, x.c) &&
+        tacSnWay(B, q, x) &&
+        !tacIn(q) &&
+        !q.cont &&
+        q.air > 0.7 &&
+        TAC_PPE[q.ppe || 'F'].p < x.hz,
     );
     if (r && tacOrder(inc, r, 'snatch', x.f, x.c, 1)) {
       take(r);
@@ -156,7 +174,8 @@ function tacCbAI(inc, B, free, take) {
         B.st.decon.side = up;
       }
     }
-    if (!B.st.mdecon && B.pts.filter((p) => p.cont > 0).length >= 3) tacStnOpen(inc, B, 'mdecon', 1);
+    if (!B.st.mdecon && (B.pts.filter((p) => p.cont > 0).length >= 3 || tacDcnWait(B) >= 2))
+      tacStnOpen(inc, B, 'mdecon', 1);
   }
   const lk = B.leak;
   if (!B.chemK || !lk) return;
@@ -178,7 +197,14 @@ function tacCbAI(inc, B, free, take) {
     if (d && tacPPE(inc, B, d, need, 1)) take(d);
     return null;
   };
-  if (P.ph === 'l' && lc.h <= 0.25 && !lc.dike && !B.sq.some((y) => y.task === 'dike')) {
+  // 裡面還有人時先止漏，圍堵等止漏後再做
+  if (
+    P.ph === 'l' &&
+    lc.h <= 0.25 &&
+    !lc.dike &&
+    !(lk.on && B.cells.some((x) => x.vic > 0)) &&
+    !B.sq.some((y) => y.task === 'dike')
+  ) {
     const r = pick('dike', lk.f, lk.c);
     if (r && tacOrder(inc, r, 'dike', lk.f, lk.c, 1)) take(r);
   }

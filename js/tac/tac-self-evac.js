@@ -40,7 +40,7 @@ function tacSelfInit(inc, B) {
     const x = B.cells[i];
     if (x.ty !== 'room' || x.vic - (x.bedv || 0) <= 0 || x.rub || x.pin) continue;
     // 只有臥室、病房與客廳會有人在睡覺
-    const sl = /^(bed|bunk|care|ward|living)$/.test(tacK(B, x.f, x.c)) ? slp : 0,
+    const sl = /^(bed|bunk|care|ward|living|guestrm)$/.test(tacK(B, x.f, x.c)) ? slp : 0,
       all = P.leg + sl + P.hurt + P.block,
       // 報案人說有人受困的那一處，一定有走不了的理由；出口已經有煙就是理由
       rep = first && (B.hint < 0 || x.f === B.hint) && tacSelfPath(B, x.f, x.c).length > 0,

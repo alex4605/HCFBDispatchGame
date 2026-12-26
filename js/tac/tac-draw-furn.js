@@ -23,8 +23,8 @@ function tacFurnWreck(g, r, kind, seed, ch) {
     g.fill();
   };
   g.save();
-  if (kind === 'bed' || kind === 'ward' || kind === 'care' || kind === 'bunk') {
-    const n2 = kind === 'bed' ? 1 : Math.max(2, Math.min(3, Math.floor(w / (u * 0.36))));
+  if (kind === 'bed' || kind === 'guestrm' || kind === 'ward' || kind === 'care' || kind === 'bunk') {
+    const n2 = kind === 'bed' || kind === 'guestrm' ? 1 : Math.max(2, Math.min(3, Math.floor(w / (u * 0.36))));
     for (let i = 0; i < n2; i++) {
       const bw = n2 === 1 ? u * 0.36 : ((w - 2 * p) / n2) * 0.62,
         bh = n2 === 1 ? u * 0.5 : h * 0.34;
@@ -256,7 +256,27 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'shelf') {
     const n2 = Math.max(2, Math.floor(h / (u * 0.28)));
     for (let i = 0; i < n2; i++) box(x + w * 0.12, y + p + (i * (h - 2 * p)) / n2, w * 0.76, u * 0.07);
-  } else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
+  } else if (kind === 'motoshop') {
+    // 機車行：兩排待修機車、靠牆工具櫃與輪胎
+    box(x + p, y + p, w - 2 * p, u * 0.12);
+    const mw = u * 0.2,
+      ml = u * 0.46,
+      nx = Math.max(2, Math.floor((w - 2 * p) / (mw * 1.9)));
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < nx; i++) {
+        const cx = x + p + ((i + 0.5) * (w - 2 * p)) / nx,
+          cy = y + h * (j ? 0.74 : 0.4);
+        g.fillStyle = dark || sc ? fc : ['#8c3b32', '#3d5a7d', '#6f7479', '#c9b458'][(i + j * 3) % 4];
+        g.beginPath();
+        g.ellipse(cx, cy, mw * 0.36, ml * 0.4, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = '#17181a';
+        g.fillRect(cx - mw * 0.12, cy - ml * 0.55, mw * 0.24, ml * 0.24);
+        g.fillRect(cx - mw * 0.12, cy + ml * 0.31, mw * 0.24, ml * 0.24);
+        g.fillRect(cx - mw * 0.5, cy - ml * 0.28, mw, ml * 0.06);
+      }
+  } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
+  else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
   else if (kind === 'food') tacFurn(g, r, 'stall', seed, dark, ch);
   else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {

@@ -56,7 +56,7 @@ function tacHowFire(inc, B) {
     nm = x ? tacNm(B, x.f, x.c) : '';
   const pw = tacHowPower(inc, B);
   if (pw) return { how: pw, ...at };
-  const kt = tacKtvHow(B);
+  const kt = tacKtvHow(B) || tacHotelHow(B) || tacRidgeHow(B);
   if (kt) return kt;
   const gb = tacGarbHow(B);
   if (gb && !(x && x.c !== B.garb.c && x.h > 0.3)) return gb;
@@ -159,8 +159,8 @@ function tacHowSuit(B, who, then) {
     L = B.sq
       .filter((/** @type {any} */ q) => !q.down && q.task !== 'rit' && who(q))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => +(b.ty === 'hazmat') - +(a.ty === 'hazmat'));
-  if (!L.length || L.some((/** @type {any} */ q) => !q.cont && p(q.ppe || 'F') >= p(need))) return '';
-  const d = L.find((/** @type {any} */ q) => q.task === 'dress');
+  if (!L.length || L.some((/** @type {any} */ q) => (!q.cont || tacIn(q)) && p(q.ppe || 'F') >= p(need))) return '';
+  const d = B.sq.find((/** @type {any} */ q) => q.task === 'dress' && !q.down && p(q.ppeT) >= p(need));
   if (d) return d.cs + '正在換防護衣，換好' + then;
   const c = L.find((/** @type {any} */ q) => !q.cont && !tacIn(q));
   if (c) return '先選' + c.cs + '按「' + TAC_PPE[need].n + '」換防護衣，' + then;
@@ -195,7 +195,12 @@ function tacHowLeak(inc, B) {
     };
   }
   if (B.chem && !B.chem.fuel && B.chem.lv >= 3 && tacPPECap(inc).A < 2 && !B.sq.some((/** @type {any} */ q) => q.epa))
-    return { how: '止漏要穿 A 級防護衣，現場沒有：按「現場車輛」叫化災車', ...at };
+    return {
+      how: tacHasCar(inc, ['51', '機'])
+        ? '止漏要穿 A 級防護衣：等化災車到，其他人先待在上風處' + tacCodeEta(inc, ['51', '機'])
+        : '止漏要穿 A 級防護衣，現場沒有：按「現場車輛」叫化災車',
+      ...at,
+    };
   const su =
     B.chem && !B.chem.fuel
       ? tacHowSuit(B, (q) => !tacCan(B, { ...q, cont: 0 }, 'plug', B.leak.f, B.leak.c), '再派他去' + nm + '「止漏」')
@@ -204,8 +209,13 @@ function tacHowLeak(inc, B) {
   // 直接說派哪一組，免得派到沒換裝的
   const suited = B.sq.find(
     (/** @type {any} */ q) =>
-      !q.down && q.task === 'idle' && q.ppe && q.ppe !== 'F' && !tacCan(B, q, 'plug', B.leak.f, B.leak.c),
+      !q.down && q.task === 'idle' && tacSuitOK(B, q, { hz: 3 }) && !tacCan(B, q, 'plug', B.leak.f, B.leak.c),
   );
+  const busy =
+    !suited && tacCbOn(B) && B.sq.find((/** @type {any} */ q) => tacIn(q) && !q.down && tacSuitOK(B, q, { hz: 3 }));
+  if (busy) return { how: busy.cs + '還在裡面「' + tacQN(B, busy) + '」，做完再派去' + nm + '「止漏」', ...at };
+  if (suited && suited.rst)
+    return { how: suited.cs + '剛出來正在恢復體力，休息好就會再去' + nm + '「止漏」；急的話可以直接派他', ...at };
   return {
     how:
       '派' +

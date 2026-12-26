@@ -129,7 +129,10 @@ const emsPhase1Check = (() => {
     handleIncidentClick(nonUrg, { ntriage: 'advise' });
     const adviseOk = !S.inc.includes(nonUrg) && S.nurseSaved === 1;
 
-    const escInc = makeInc('kidfever', cPos.c, cPos.a, 'city', true, mkProbe(), { pm: { cc: medIdxByImp('發熱待查'), als: false } });
+    let escInc = makeInc('kidfever', cPos.c, cPos.a, 'city', true, mkProbe(), { pm: { cc: medIdxByImp('發熱待查'), als: false } });
+    // 偶爾會抽到語言不通或危急的報案：重抽到不緊急的
+    for (let i = 0; i < 30 && !(escInc.nurseTriage && escInc.nurseTriage.nonUrgent); i++)
+      escInc = makeInc('kidfever', cPos.c, cPos.a, 'city', true, mkProbe(), { pm: { cc: medIdxByImp('發熱待查'), als: false } });
     S.inc = [escInc];
     escInc.nurseTriage.hiddenCrit = 1;
     handleIncidentClick(escInc, { ntriage: 'advise' });
