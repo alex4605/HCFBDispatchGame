@@ -1,12 +1,5 @@
 // 戰術畫面 HUD：小組標記、作業進度條、樓層側欄與懸停資訊卡
 'use strict';
-// 水的射流粒子：淡藍細水滴，尾端散成水霧（泡沫射流見 tac-draw-foam.js）；ph 0→1 為飛行進度
-function tacJetDot(g, x, y, rad, ph) {
-  g.fillStyle = 'rgba(170,210,245,' + (0.6 - ph * 0.25).toFixed(2) + ')';
-  g.beginPath();
-  g.arc(x, y, rad, 0, TAU);
-  g.fill();
-}
 // 戰術畫布繪製單一作業進度條或阻塞標籤
 /**
  * @param {any[][]} [lbl] 這一幀已畫的文字框；有給就避開重疊（重疊時只畫進度條、不寫字）

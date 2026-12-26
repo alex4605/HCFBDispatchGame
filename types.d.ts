@@ -815,6 +815,8 @@ interface Cell {
   fmB?: number;
   fmT?: number;
   fmF3?: number;
+  /** 上次打的 A 類是高倍率 CAFS 的乾泡沫（只影響畫法） */
+  fmDry?: number;
   /** 油池是用 A 類 CAFS 蓋的，撐不久 */
   foamA?: number;
   li?: number;

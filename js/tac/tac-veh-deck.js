@@ -123,25 +123,9 @@ function tacVehKit(g, W, V) {
 }
 /** 各車種（車身樣式 st）的設備區 @type {Record<string, (k: any, g: any, u: any, T: number, L: number, W: number) => void>} */
 const TAC_VEH_DECK = {
-  pump(k, g, u, T, L, W) {
-    const { bl, c, cfg, hw, x0, reflect, rollups, silver, suction, monitor, ladder, box } = k;
-    rollups(4);
-    reflect(-hw + W * 0.03);
-    reflect(hw - W * 0.09);
-    silver();
-    ladder(x0 + bl * 0.05, x0 + bl * 0.99, hw * 0.53, W * 0.28);
-    suction(x0 + bl * 0.12, x0 + bl * 0.8, -hw * 0.66);
-    suction(x0 + bl * 0.12, x0 + bl * 0.8, -hw * 0.34);
-    box(x0 + bl * 0.06, -hw * 0.15, bl * 0.3, W * 0.18);
-    monitor(x0 + bl * 0.62, -hw * 0.04);
-    const fMode = (cfg && (cfg.foam || cfg.foam57)) || (u.cafs ? 'cafs' : c === '57' ? 'cafs' : 'none');
-    if (fMode === 'cafs' || fMode === 'cafs_hi' || fMode === 'foam') {
-      g.fillStyle = fMode === 'cafs_hi' ? '#34d399' : fMode === 'cafs' ? '#38bdf8' : '#facc15';
-      g.font = '700 ' + Math.max(4.8, W * 0.17).toFixed(1) + 'px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(fMode === 'cafs_hi' ? 'CAFS+' : fMode === 'cafs' ? 'CAFS' : '泡沫', x0 + bl * 0.21, -hw * 0.06);
-    }
+  // 給水與泡沫車在 tac-veh-deck-water.js
+  pump(...a) {
+    tacDeckPump(...a);
   },
   aerial(k, g, u, T, L, W) {
     const { R, bl, cabL, cfg, hl, hw, lv, st, x0, reflect, silver } = k;
@@ -220,28 +204,8 @@ const TAC_VEH_DECK = {
   platform(...a) {
     TAC_VEH_DECK.aerial(...a);
   },
-  tank(k, g, u, T, L, W) {
-    const { R, bl, cfg, hw, lv, x0, reflect, rollups, silver, suction, monitor, box } = k;
-    rollups(3);
-    reflect(-hw + W * 0.03);
-    reflect(hw - W * 0.09);
-    silver();
-    suction(x0 + bl * 0.08, x0 + bl * 0.7, -hw * 0.66);
-    suction(x0 + bl * 0.08, x0 + bl * 0.7, -hw * 0.34);
-    for (const mx of [x0 + bl * 0.2, x0 + bl * 0.48]) {
-      g.fillStyle = lv >= 3 ? '#334155' : '#4b5058';
-      g.beginPath();
-      g.arc(mx, hw * 0.42, W * 0.13, 0, TAU);
-      g.fill();
-      g.strokeStyle = '#9aa3ad';
-      g.lineWidth = 0.7;
-      g.stroke();
-    }
-    box(x0 + bl * 0.62, hw * 0.18, bl * 0.2, W * 0.26);
-    if (cfg && cfg.subpump61 === 'elec') {
-      R(x0 + bl * 0.65, hw * 0.24, bl * 0.12, W * 0.14, '#0ea5e9');
-    }
-    monitor(x0 + bl * 0.82, -hw * 0.1);
+  tank(...a) {
+    tacDeckTanker(...a);
   },
   rescue(k, g, u, T, L, W) {
     const { R, bl, c, cfg, hw, lv, x0, reflect, rollups, silver, box, drawWinch } = k;

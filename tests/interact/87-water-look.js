@@ -1,0 +1,33 @@
+// 外觀：清水射流、一般與高倍率 CAFS 的泡沫痕跡、11／16／57／61 的車頂
+'use strict';
+const { check, createAppSandbox } = require('./harness');
+
+const a = createAppSandbox({ seed: 5 }).run(`(() => {
+  const o = {};
+  // 只有高倍率 CAFS 留下乾泡沫；一般 CAFS 後來補打不會馬上把團塊抹平
+  const u57 = S.units.find((u) => u.code === '57'), p11 = S.units.find((u) => u.code === '11');
+  vehInitUnit(p11, false, true); vehInitUnit(u57, false, false);
+  o.wet = !tacFoamDry({ u: p11.id }) && !tacFoamDry({ u: u57.id });
+  u57.cfg.body.foam57 = 'cafs_hi';
+  o.dry = tacFoamDry({ u: u57.id });
+  // 每一種車頂（各底盤、各泡沫系統）與每一種射流都畫得出來，而且不動到遊戲狀態
+  const g = $('tcv').getContext('2d'), st = JSON.stringify(S);
+  for (const code of ['11', '16', '57', '61'])
+    for (const lv of [0, 1, 2, 3])
+      for (const f of ['none', 'foam', 'cafs', 'cafs_hi']) {
+        const body = { chassis: lv, subpump61: lv > 1 ? 'elec' : 'mech' };
+        body[code === '57' ? 'foam57' : 'foam'] = f;
+        tacVeh(g, { code, id: 1, st: 'work', cfg: { body, items: [] } }, 1, 90, 27, 0);
+      }
+  for (const fog of [false, true]) {
+    tacWaterJet(g, 0, 0, 120, 40, 4, 12, 1.5, 3, fog);
+    tacWaterJet(g, 5, 5, 5, 5, 4, 0, 1.5, 3, fog);
+  }
+  for (const k of [0, 1]) {
+    tacFoamCell(g, [0, 0, 90, 70], { fmA: 0.8, fmDry: k, h: 0 }, 3, 60);
+    tacFoamCell(g, [0, 0, 90, 70], { fmB: 0.8, fmF3: k, h: 0 }, 3, 60);
+  }
+  o.pure = JSON.stringify(S) === st;
+  return o;
+})()`);
+check('247. 清水射流、CAFS 乾濕泡沫與四種消防車車頂', Object.values(a).every(Boolean), a);

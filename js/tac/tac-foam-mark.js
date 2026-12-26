@@ -18,6 +18,12 @@ function tacJetCell(B, q) {
 /** 小組打這個空間時出的是哪一類泡沫；清水回傳空字串 @param {any} B @param {any} q @param {any} cl @returns {'A'|'B'|''} */
 const tacFoamK = (B, q, cl) => (cl && tacFoamUse(B, q, cl) ? foamKindOf(q, wagLiquid(B, cl)) : '');
 
+/** 出的 A 類泡沫是不是高倍率 CAFS 的乾泡沫（只影響畫法） @param {any} q */
+const tacFoamDry = (q) => {
+  const c = foamUnit(q).cfg || {};
+  return (c.body || {}).foam57 === 'cafs_hi';
+};
+
 /** 每步更新泡沫痕跡 @param {any} B @param {number} dt @param {number} eff */
 function tacFoamMarkStep(B, dt, eff) {
   const F = FOAM_MARK;
@@ -31,6 +37,8 @@ function tacFoamMarkStep(B, dt, eff) {
         add = dt * F.up * Math.min(1, op);
       x[f] = Math.min(1, (x[f] || 0) + add);
       x.fmT = S.t;
+      // 乾泡沫蓋過就看得到團塊；一般 CAFS 只有在泡沫快消光時才改回平整的一層
+      if (k === 'A' && (x.fmA < 0.1 || tacFoamDry(q))) x.fmDry = tacFoamDry(q) ? 1 : 0;
       if (k === 'B') x.fmF3 = foamGrade(foamUnit(q).vstats || q.vcfg) === 'f3' ? 1 : 0;
       B.fmOn = 1;
       // B 類往四周流開，相連的油池也會蓋到一點
