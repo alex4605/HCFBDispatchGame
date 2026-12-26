@@ -75,3 +75,21 @@ const s = createAppSandbox({ seed: 62 }).run(`(() => {
   return o;
 })()`);
 check('265. 化學案件：已知的先說、止漏優先、化災組不先沾污、累了撐得住的先止漏', Object.values(s).every(Boolean), s);
+
+const u = createAppSandbox({ seed: 91 }).run(`(() => {
+  const o = {};
+  for (const k of ['confined', 'co']) {
+    S.spawn = 9e9; S.dspawn = 9e9; S.inc.length = 0;
+    let inc = null; for (let i = 0; i < 80 && !(inc && inc.k === k); i++) { S.inc.length = 0; inc = spawn({ k }); }
+    sendLv(inc, 2); reindex(); auto(inc);
+    for (let i = 0; i < 20000 && !inc.rev; i++) { step(0.05); S.spawn = 9e9; }
+    tacInit(inc); const B = inc.tac; let ct = 0;
+    for (let i = 0; i < 9000 && S.inc.includes(inc) && !B.done; i++) {
+      step(0.05); S.spawn = 9e9;
+      if (B.sq.some((q) => q.cont > 0) || B.pts.some((p) => p.cont > 0)) ct = 1;
+    }
+    o[KIND[k].n + '不用除污'] = !!(B.chem && B.chem.util) && !ct && (!!B.done || !S.inc.includes(inc));
+  }
+  return o;
+})()`);
+check('266. 瓦斯、一氧化碳、硫化氫不沾在身上：小組與傷患都不用除污', Object.values(u).every(Boolean), u);
