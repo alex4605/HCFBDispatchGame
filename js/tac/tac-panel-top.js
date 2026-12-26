@@ -130,6 +130,7 @@ function tacWarnHTML(inc) {
     nx = tacNextMob(inc, B);
   return (
     nx +
+    tacDuoMob(B) +
     (al.length
       ? '<div class="twr">' +
         al

@@ -23,4 +23,4 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   o.last = S.units.some((u) => u.inc === inc.id && u.code === '41');
   return o;
 })()`);
-check('283. 只缺搬運人手時先派幫浦車、警備車；都沒空才動用指揮車', r.n >= 40 && r.cmd === 0 && r.hand === r.n && r.last, r); // prettier-ignore
+check('259. 只缺搬運人手時先派幫浦車、警備車；都沒空才動用指揮車', r.n >= 40 && r.cmd === 0 && r.hand === r.n && r.last, r); // prettier-ignore

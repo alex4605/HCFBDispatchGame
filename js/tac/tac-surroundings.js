@@ -321,7 +321,7 @@ function tacExpo(inc, B, dt) {
     }
     const cov = B.sq
       .filter((q) => q.task === 'cover' && q.cside === s && q.line && !q.tmv)
-      .reduce((a, q) => a + q.pf, 0);
+      .reduce((a, q) => a + q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8), 0);
     B.exp[s] = Math.max(0, Math.min(1, (B.exp[s] || 0) + dt * (0.004 * add - 0.03 * cov)));
     if (B.exp[s] > 0.5 && !B.expW[s]) {
       B.expW[s] = 1;

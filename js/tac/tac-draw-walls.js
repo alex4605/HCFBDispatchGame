@@ -5,6 +5,7 @@
 function tacDrawFloorWalls(g, B, G, L, vf, t, burnt) {
   // 牆與門（含 1F 騎樓店面打通無隔牆與門窗煙燻暈染）
   tacSootPlumes(g, G, B, vf);
+  tacSpillDraw(g, G, B, vf);
   g.strokeStyle = '#8a857a';
   g.lineWidth = 3;
   const opn = vf < B.bf; // 地下停車場：開放空間，只畫柱列與停車區標線

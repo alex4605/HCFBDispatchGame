@@ -137,36 +137,34 @@ function tacPsychMateHurt(inc, P) {
   if (f && tacPsychWpn(P).blade && hsh(K(inc.x, inc.y), 92) < 0.4) f.hurt = 1;
 }
 
-/** 右欄：這一組的兩個人各在做什麼，要不要改派 @param {any} B */
-function tacPsychMateHTML(B) {
+/** 另一個人現在可以做的事：code 給 tacPsychMatePick，急的在前 @param {any} B @returns {{ code: string, e: string, n: string, f: number, c: number }[]} */
+function tacPsychMateJobs(B) {
   const P = B.psych,
-    q = B.sq.find((x) => x.mate) || tacPsychMateFree(B);
-  if (!q || P.phase !== 'active') return '';
-  const m = q.mate,
-    f = m && P.fams.find((x) => x.id === m.id);
-  const what = !m
-    ? '兩人都在當事人旁邊'
-    : m.ph === 'back'
-      ? '一人正在回來會合'
-      : '一人陪當事人，一人在' +
-        { fam: (m.done ? '看著' : '問') + f.nm, cas: '幫' + f.nm + '包紮', door: '向' + f.nm + '問鑰匙' }[m.k];
-  const btn = (code, t) =>
-    '<button data-tpg="mate:' + code + '" style="padding:2px 6px;font-size:11px">' + t + '</button>';
-  let b = '';
-  if (m && m.ph !== 'back') b = btn('b', '叫回來');
-  else if (!m) {
-    for (const x of P.fams)
-      if (!x.boarded && x.type !== 'perpetrator' && x.heldBy == null && x.f === q.f)
-        b += btn((x.hurt === 1 ? 'c' : 'f') + x.id, (x.hurt === 1 ? '一人去包紮' : '一人去問') + esc(x.nm));
-    const near = P.fams.find((x) => !x.boarded && x.type !== 'perpetrator' && x.f === q.f);
-    if (P.doorLocked && P.key === undefined && near) b += btn('d' + near.id, '一人去問鑰匙');
-  }
-  return (
-    '<div class="row"><span><b>' + esc(q.cs) + '</b>　' + esc(what) + '</span></div>' +
-    (b ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px">' + b + '</div>' : '')
-  ); // prettier-ignore
+    q = P && P.phase === 'active' && !B.sq.some((x) => x.mate) && tacPsychMateFree(B);
+  if (!q) return [];
+  const L = P.fams.filter((x) => !x.boarded && x.type !== 'perpetrator' && x.heldBy == null && x.f === q.f),
+    at = (x) => ({ f: x.f, c: x.c }),
+    out = L.filter((x) => x.hurt === 1).map((x) => ({ code: 'c' + x.id, e: '🩹', n: '幫' + x.nm + '包紮', ...at(x) }));
+  if (P.doorLocked && P.key === undefined && L[0])
+    out.push({ code: 'd' + L[0].id, e: '🔑', n: '向' + L[0].nm + '問備用鑰匙', ...at(L[0]) });
+  for (const x of L)
+    if (x.hurt !== 1)
+      out.push(
+        tacPsychBadFam(B, x)
+          ? { code: 'f' + x.id, e: '🚪', n: '把' + x.nm + '帶開安撫', ...at(x) }
+          : { code: 'f' + x.id, e: '💬', n: '問' + x.nm + '病史', ...at(x) },
+      );
+  return out;
 }
-/** 右欄按鈕 @param {any} B @param {string} code */
+/** 拆開的那個人在做什麼 @param {any} B @param {any} q */
+function tacPsychMateSay(B, q) {
+  const m = q.mate,
+    f = B.psych.fams.find((x) => x.id === m.id),
+    nm = f ? f.nm : '家屬';
+  if (m.ph === 'back') return '正在回來會合';
+  return (m.ph === 'go' ? '走過去' : '正在') + { fam: (m.done ? '看著' : '問') + nm, cas: '幫' + nm + '包紮', door: '向' + nm + '問鑰匙' }[m.k]; // prettier-ignore
+}
+/** 分頭作業的按鈕（tac-duo.js） @param {any} B @param {string} code */
 function tacPsychMatePick(B, code) {
   const P = B.psych;
   if (code === 'b') {

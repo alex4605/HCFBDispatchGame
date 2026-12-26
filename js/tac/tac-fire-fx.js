@@ -133,7 +133,7 @@ function tacFireFx(g, B, G, vf) {
 /** 樓層的濕度：射水留下的濕痕總量 */
 function tacFloorWet(B, f) {
   let w = 0;
-  for (const x of B.cells) if (x.f === f) w += x.wmark || 0;
+  for (const x of B.cells) if (x.f === f) w += Math.min(1, (x.wq || 0) / 14);
   return w;
 }
 /** 這層往下流的水量 0～1（本層與樓上射的水） */

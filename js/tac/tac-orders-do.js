@@ -2,11 +2,15 @@
 'use strict';
 
 function tacOrder(inc, q, k, f, c, quiet, side, door) {
+  // 換射型、救護組分頭不是新任務：手上的工作照做，也不改變由誰指揮
+  if (k === 'noz') return tacNzTurn(inc, inc.tac, q, quiet);
+  if (k === 'duo') return tacDuoTurn(inc, inc.tac, q, quiet);
   const B = inc.tac,
     ok = tacOrderDo(inc, B, q, k, f, c, quiet, side, door);
   if (ok) {
     q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
+    q.nzl = '';
     if (!tacAIRun) {
       if (q.lv) relDel(inc, { id: q.u });
       q.lv = 0; // 又接到新命令：不走了

@@ -83,6 +83,7 @@ const HQ_CLICK = {
     }
     if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
     hqTab = tb;
+    hqSubTab(tb, sub);
     if (tb === 'insp' && sub) inspSub = sub;
     if (tb === 'ems' && sub) hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (sub);
     if (tb === 'rescue') hqRescTab = sub === 'gear' || sub === 'buy' ? sub : 'fleet';
@@ -246,6 +247,9 @@ const HQ_CLICK = {
   },
   dongear(v) {
     donGearAct(String(v));
+  },
+  donpick(v) {
+    donGearPickUnit(String(v));
   },
   lgset(v) {
     lgSet(v);

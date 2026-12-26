@@ -227,6 +227,8 @@ const TAC_TASK = {
   search2: '次級搜索',
   hsearch: '帶線搜索',
   reel: '收回水線',
+  noz: '水柱⇄水霧',
+  duo: '分頭作業',
   carry: '搬運傷者',
   carrygas: '搬離瓦斯桶',
   ask: '詢問民眾',
