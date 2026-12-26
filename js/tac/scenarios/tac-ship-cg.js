@@ -45,6 +45,7 @@ function tacShipCgSet(inc, B, m, by) {
   }
   c.by = by;
   c.ask = 0;
+  if (m !== 'fire') c.win = 0;
   if (c.m === m) return true;
   c.m = m;
   c.jet = 0;
@@ -224,6 +225,7 @@ function tacShipCg(inc, B, dt) {
     // 火滅了還在打只是把船灌沉：艇長自己會停
     if (c.m !== 'hold' && !tacShipLit(B)) {
       c.m = 'hold';
+      c.win = 0;
       radio(inc, '海巡', '看不到火了，我們停止射水，繼續在外海側警戒。');
     }
     if (!tacHistIsPlayerCmd(inc, B)) {
@@ -235,7 +237,7 @@ function tacShipCg(inc, B, dt) {
       // 沒有人回答：默契高的艇長照規矩來，生疏的看到火就打
       c.aiT = 8;
       tacShipCgSet(inc, B, syncVal('cga') >= 55 ? tacShipCgBest(B) : tacShipCgOwn(B), 'cg');
-    }
+    } else tacShipWin(inc, B, dt);
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
     else if (c.m === 'cool')
       // 冷卻船殼：靠海一側的艙間慢慢降溫，機艙也有一點

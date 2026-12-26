@@ -259,10 +259,14 @@ function tacShipCo2(B) {
   }
   return h > 0.8;
 }
+/** 小組在機艙裡，或正要下去 @param {any} B @param {any} q */
+const tacShipBelow = (B, q) => tacIn(q) && (q.f < B.bf || (q.tf >= 0 && q.tf < B.bf));
 /** 打了一陣子機艙還是很熱、下面沒有人、CO₂ 還沒用 @param {any} B */
-function tacShipCo2Late(B) {
+const tacShipCo2Late = (B) => tacShipCo2Hot(B) && !B.sq.some((q) => tacShipBelow(B, q));
+/** CO₂ 還沒用、機艙還很熱、裡面沒有已知的人（可能有小組在下面） @param {any} B */
+function tacShipCo2Hot(B) {
   const s = B.sys && B.sys.co2;
-  if (!s || s.on || s.dead || B.sq.some((q) => tacIn(q) && (q.f < B.bf || (q.tf >= 0 && q.tf < B.bf)))) return false;
+  if (!s || s.on || s.dead) return false;
   let h = 0;
   for (const x of B.cells) {
     if (x.f >= B.bf) continue;
@@ -284,10 +288,20 @@ function tacShipRefuse(B, q, k, f, c, rt) {
       (sh.pump.fd ? '先少射水，等水抽掉' : '先到側欄架移動式幫浦抽水')
     );
   if ((sh.seal || sh.want) && rt.some((p) => p[0] < B.bf)) return '拒絕：機艙正在封艙灌泡沫，要下去先停止封艙';
-  if (tacAIRun && rt.some((p) => p[0] < B.bf) && tacShipCo2(B)) return '拒絕：先等機艙 CO₂ 放射';
+  if (tacAIRun && rt.some((p) => p[0] < B.bf) && (tacShipCo2(B) || (tacShipCo2Hot(B) && tacShipCount(B))))
+    return '拒絕：先等機艙 CO₂ 放射';
+  if (tacAIRun && sh.cg.win && !tacNoAir(q)) return '拒絕：海巡正在對火射水，停水後再上船';
   if (B.sys && B.sys.co2 && B.sys.co2.on && S.t - B.sys.co2.t0 < 120 && rt.some((p) => p[0] < B.bf))
     return '拒絕：機艙剛放射 CO₂，要等溫度下降、量測含氧後才能進入（約 2 分鐘）';
   return '';
+}
+/** 人都有著落、機艙還大火：先把下面的小組撤上來再放射 CO₂，不要留在下面硬打 @param {any} inc @param {any} B */
+function tacShipCo2Clear(inc, B) {
+  if (!tacShipCo2Hot(B) || !tacShipCount(B) || B.sys.co2.t > 0) return;
+  let n = 0;
+  for (const q of B.sq)
+    if (tacShipBelow(B, q) && !q.down && !q.carry && q.task !== 'exit' && tacOrder(inc, q, 'exit', -1, 0, 1)) n++;
+  if (n) radio(inc, '指揮官', '人都找到了，機艙 ' + n + ' 組先撤上來，艙門關好後放射 CO₂。');
 }
 /** 機器人不怕沉船，傾斜時仍可上船 @param {any} q */
 const tacNoAir = (q) => q.ty === 'robot';
@@ -307,6 +321,7 @@ function tacShipAI(inc, B) {
   if (!sh || sh.sunk) return;
   // 到場先點名，人都有著落才放射 CO₂；錯過開頭的，等機艙裡沒有人再放
   if (S.t - B.t0 > 14 && tacShipCount(B) && (tacShipCo2(B) || tacShipCo2Late(B))) tacSysTog(inc, B, 'co2', 1);
+  else if (S.t - B.t0 > 14) tacShipCo2Clear(inc, B);
   if (sh.wt > 0.12 && B.sq.some((q) => q.ty === 'pump')) tacShipPump(inc, B, 'fd');
   if (sh.wt > 0.3 && sh.cg.here) tacShipPump(inc, B, 'cg');
   tacShipSealAI(inc, B);

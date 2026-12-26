@@ -201,7 +201,8 @@ function tacHints(inc, B) {
       1,
       '入室小組都要休息' +
         (dry ? '，其中 ' + dry + ' 組在等氣瓶灌好' : '') +
-        '：建議請求加派幫浦車輪替，新到的組自己帶滿瓶。',
+        '：建議請求加派幫浦車輪替，新到的組自己帶滿瓶。' +
+        (dry >= 3 && B.st.air ? '再加一輛救助車，灌瓶快一倍。' : ''),
     );
   }
   const lowB = B.sq.filter((q) => tacIn(q) && q.air < 0.4 && q.task !== 'exit').length;

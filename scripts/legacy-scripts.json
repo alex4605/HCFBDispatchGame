@@ -329,6 +329,7 @@
   "js/tac/scenarios/tac-ship-seal.js",
   "js/tac/scenarios/tac-ship-raft.js",
   "js/tac/scenarios/tac-ship-cg.js",
+  "js/tac/scenarios/tac-ship-window.js",
   "js/tac/scenarios/tac-ship-ui.js",
   "js/tac/scenarios/tac-ship-draw.js",
   "js/tac/scenarios/tac-indus.js",
