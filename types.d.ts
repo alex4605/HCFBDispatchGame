@@ -769,6 +769,8 @@ interface Cell {
   sl: number;
   s2: number;
   srch: number;
+  /** 冷凍倉庫：這一間的牆板已切開 */
+  sandCut?: number;
   ps?: number;
   /** 初搜遺漏的隱藏受困者數 */
   hid: number;
@@ -1559,6 +1561,8 @@ interface TacticalState {
   hoist?: any;
   /** 騎樓一排機車：總台數、燒了幾台、拉開了沒（tac-arcade.js） */
   mrow?: any;
+  /** 冷凍倉庫夾層牆板裡的火路（tac-coldstore.js） */
+  sand?: any;
   /** 機房氣體滅火（tac-office.js） */
   gasx?: any;
   /** 公車火警：車門狀態、車上人數（tac-busfire.js） */

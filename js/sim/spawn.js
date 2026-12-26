@@ -205,6 +205,7 @@ const STRAT_TAC_CAL = {
   ductfire: 1.3,
   cramfire: 1.0,
   arcadefire: 1.4,
+  coldstore: 0.9,
   garagefire: 1.25,
   templefire: 1.1,
   oldhouse: 1.2,

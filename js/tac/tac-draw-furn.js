@@ -291,6 +291,8 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
   else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
+  else if (kind === 'coldrm') tacFurn(g, r, 'rack', seed, dark, ch);
+  else if (kind === 'packrm') tacFurn(g, r, 'dock', seed, dark, ch);
   else if (kind === 'partsrm') tacFurn(g, r, 'shelf', seed, dark, ch);
   else if (kind === 'copyrm') tacFurn(g, r, 'office', seed, dark, ch);
   else if (kind === 'oilrm') {

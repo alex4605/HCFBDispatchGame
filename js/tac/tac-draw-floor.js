@@ -399,6 +399,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.duct && n.c === B.duct.c) tacDuctDraw(g, B, r, vf);
       if (B.hoist && n.c === B.hoist.c && vf === B.bf) tacHoistDraw(g, B, r);
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
+      if (B.sand) tacSandDraw(g, B, r, n.c);
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);

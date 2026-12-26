@@ -109,7 +109,7 @@ function tacStructHTML(inc, B, nf) {
         '</b></div>';
   }
   sh += tacKtvHTML(B) + tacHotelHTML(B) + tacIdolHTML(B) + tacRidgeHTML(B) + tacGasxHTML(B) + tacDuctHTML(B);
-  sh += tacRollHTML(B) + tacHoistHTML(B) + tacMrowHTML(B);
+  sh += tacRollHTML(B) + tacHoistHTML(B) + tacMrowHTML(B) + tacSandHTML(B);
   if (B.spk && !nf) {
     const spkSt = !B.spk.ok
       ? '<b style="color:var(--red)">未動作（關閉或故障）</b>'
