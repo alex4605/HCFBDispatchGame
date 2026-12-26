@@ -106,6 +106,38 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   const n0 = B.ev.length;
   for (let i = 0; i < 300; i++) tacShipCg(inc, B, 0.1);
   o.quiet = B.ev.length === n0 && sh.cg.m === 'hold';
+  // 默契不夠、沒人回答時自己決定：看得到火就打，歪得厲害就停、抽掉一半才再開；火都在水線下只冷卻
+  const sv = syncEnsure().cga.v;
+  S.sync.cga.v = 20;
+  const own = (up, wt) => { for (const c of B.cells) c.h = c.f < B.bf ? 0.6 : up; sh.wt = wt; return tacShipCgOwn(B); };
+  o.own = [own(0.5, 0.1), own(0.5, 0.8), own(0.5, 0.5), own(0.5, 0.3), own(0, 0.3)].join() === 'fire,hold,hold,fire,cool';
+  S.sync.cga.v = sv;
+  // 親自指揮時，海巡到場跳出決策；選了就照做
+  const pl = B.played, m0 = [sh.cg.m, sh.cg.by];
+  B.played = 1; B.dec = null; B.decd = {};
+  const askd = tacShipCgDecide(inc, B) && B.dec.id === 'shipcg' && B.dec.opts.length === 3;
+  tacDecPick(inc, B, 0);
+  o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
+  B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
+  // 封艙灌泡沫：機艙有人就不行；封艙期間不准下去、火慢慢悶熄，之後才能再進去
+  const pq = B.sq.find((x) => x.ty === 'pump' && x !== q), keep = B.cells.map((c) => [c.h, c.vic, c.rep]), f0 = q.f;
+  for (const c of B.cells) { c.vic = c.rep = 0; c.h = c.f < B.bf ? 0.9 : 0; }
+  if (B.sys && B.sys.co2) B.sys.co2.on = 0;
+  sh.wt = 0.1;
+  q.f = 0;
+  const busy = tacShipSealTog(inc, B) === false && !sh.seal;
+  q.f = f0;
+  for (const z of B.sq) if (z.f >= 0 && z.f < B.bf) { z.f = -1; z.side = sh.quay; }
+  const go = tacShipSealTog(inc, B, 1), no2 = tacShipRefuse(B, pq, 'attack', 0, 0, [[0, 0]]).includes('封艙');
+  for (let i = 0; i < 1700 && sh.seal; i++) tacShipSealStep(inc, B, 0.1);
+  o.seal = busy && go && no2 && !sh.seal && sh.sealed === 1 && tacShipLow(B) < 0.5 && !tacShipRefuse(B, pq, 'attack', 0, 0, [[0, 0]]).includes('封艙');
+  B.cells.forEach((c, i) => ([c.h, c.vic, c.rep] = keep[i]));
+  // 船長說得出哪幾間上鎖，問了就拿到鑰匙
+  const cb = B.L.N.find((n) => n.ty === 'room' && n.nb.some((o2) => B.L.N[o2].ty === 'hall') && tacK(B, B.bf, n.c) === 'cabin'),
+    hl = cb.nb.find((o2) => B.L.N[o2].ty === 'hall');
+  B.lk.add(tacDK(B, B.bf, cb.c, hl));
+  o.lock = tacShipCiv(inc, B, 'lock').includes(tacNm(B, B.bf, cb.c)) && B.lk.size === 0 && tacShipCiv(inc, B, 'lock').startsWith('艙門都沒鎖');
+  o.words = !/屋頂|樓/.test(tacShipWords(B, '頂樓樓梯間屋頂出入口已開啟，上樓搜房間')) && tacShipWords({}, '屋頂') === '屋頂';
   // 還有人找不到就不算點完名（自動編組不放 CO₂）；知道在哪裡才算
   for (const c of B.cells) c.vic = c.rep = 0;
   B.civs = []; B.resc = B.lost = 0; sh.miss = 1;
@@ -138,6 +170,14 @@ const own = createAppSandbox({ seed: 7 }).run(`(() => {
   const q = { id: 2, k: 'ship', pm: { ves: 'cargo' }, log: [], t0: 0, cga: CGA_ST.here };
   shipClose(q);
   o.strat = !!q.pm.shipEnd && !!q.pm.shipEnd.say;
+  // 大地圖上可以指定射水方式：登船前對火射水最快，登船後反而拖慢
+  const w = { id: 3, k: 'ship', pm: { ves: 'cargo' }, log: [], t0: 0, cga: CGA_ST.here, work: 0, dur: 100 };
+  cgaModeSet(w, 'fire');
+  const early = cgaWork(w);
+  w.work = 60;
+  o.mode = w.cgaM === 'fire' && early > 1.2 && cgaWork(w) < 1 && w.log.length > 0 && cgaModeHTML(w).includes('data-ext="cga:cool"');
+  cgaModeSet(w, 'cool');
+  o.mode2 = cgaWork(w) > 1 && w.log.length > 1;
   o.n = c;
   return o;
 })()`);

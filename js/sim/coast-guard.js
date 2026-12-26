@@ -90,8 +90,68 @@ function cgaStep(inc, dt) {
       : '巡防艇到場，開始海面搜索，岸際與近岸請消防負責。',
   );
 }
-/** 巡防艇在場時的處置加速：海面搜索多一組人，船舶火警多一艘抽水與冷卻的船 @param {Incident} inc */
-const cgaWork = (inc) => (inc.cga === CGA_ST.here ? (inc.k === 'ship' ? 1.1 : 1.18) : 1);
+/** 巡防艇在場時的處置加速：海面搜索多一組人；船舶火警看怎麼射水 @param {Incident} inc */
+function cgaWork(inc) {
+  if (inc.cga !== CGA_ST.here) return 1;
+  if (inc.k !== 'ship') return 1.18;
+  const m = cgaMode(inc);
+  // 對火射水：人還沒登船時壓火很快；登船之後煙熱往人員這邊趕，反而拖慢
+  if (m === 'fire') return inc.work < inc.dur * CGA_BOARD ? 1.3 : 0.88;
+  return m === 'cool' ? 1.1 : 1.04;
+}
+const CGA_BOARD = 0.3; // 處置到這個比例算已經登船
+/** 只在大地圖處理時的射水方式：指揮官有指定就照做，沒有就看默契 @param {Incident} inc @returns {string} */
+const cgaMode = (inc) => inc.cgaM || (syncVal('cga') >= 40 ? 'cool' : 'fire');
+/** 大地圖上請海巡換射水方式（戰術畫面開啟後改由那邊指揮）@param {Incident} inc @param {string} m */
+function cgaModeSet(inc, m) {
+  if (inc.cga !== CGA_ST.here || inc.k !== 'ship' || !Object.hasOwn(SHIP_CG_M, m)) return;
+  const s = inc.tac && inc.tac.ship,
+    same = inc.cgaM === m;
+  inc.cgaM = m;
+  if (s && s.cg.here) {
+    tacShipCgSet(inc, inc.tac, m, 'ply');
+    return;
+  }
+  if (same) return;
+  radio(
+    inc,
+    CC_CALLSIGN,
+    '請海巡' +
+      { hold: '不要射水，在外海側警戒。', cool: '冷卻船殼，不要打進船艙。', fire: '對火射水，碼頭人員注意煙熱。' }[m],
+  );
+}
+/** 船舶火警的射水方式按鈕（大地圖側欄）@param {Incident} inc */
+function cgaModeHTML(inc) {
+  if (inc.k !== 'ship' || inc.cga !== CGA_ST.here) return '';
+  const s = inc.tac && inc.tac.ship;
+  if (s && s.sunk) return '';
+  const cur = s && s.cg.here ? s.cg.m : cgaMode(inc),
+    tip = {
+      hold: '最不容易沉船，火也退得最慢',
+      cool: '減慢鋼板導熱，水大多流回海裡',
+      fire: '還沒登船時壓火最快；登船後煙熱會往人員這邊趕，水都留在船上，容易沉',
+    };
+  return (
+    '<span class="sub">海巡射水</span>' +
+    Object.keys(SHIP_CG_M)
+      .map(
+        (m) =>
+          '<button data-ext="cga:' +
+          m +
+          '"' +
+          (m === cur ? ' class="on"' : '') +
+          ' title="' +
+          tip[m] +
+          '">' +
+          SHIP_CG_M[m].n +
+          '</button>',
+      )
+      .join('') +
+    '<span class="sub">' +
+    tip[cur] +
+    '</span>'
+  );
+}
 /** 巡防艇在大地圖上的位置與朝向 @param {Incident} inc @returns {[number, number, number]} */
 function cgaPos(inc) {
   const P = inc.cgaP,

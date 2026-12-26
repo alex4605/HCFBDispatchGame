@@ -196,6 +196,8 @@ function tacHistLaunchScenario(key) {
     else if (c) inc = c;
   }
   if (!inc) return '目前地圖暫無合適的臨路災點可生成此歷史性案件';
+  // 市區連環氣爆是大量傷患情境：一般氣爆抽到的人數常常不到宣告門檻
+  if (kind === 'gasblast') inc.pm.trap = tacRint(8, 12);
   if (def.secs) {
     inc.pm.secs = def.secs;
     inc.nm = def.n;

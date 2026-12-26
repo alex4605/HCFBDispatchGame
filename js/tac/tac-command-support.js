@@ -8,6 +8,7 @@
  * @param {number[]} [at] 發生位置 [樓層, 格]，給爆炸與倒塌的畫面用
  */
 function tacEvt(inc, B, ty, s, pause, at) {
+  s = tacShipWords(B, s);
   B.ev = B.ev || [];
   B.ev.push({ t: S.t - (B.t0 || S.t), ty, s });
   if (TAC.open && TAC.id === inc.id) {

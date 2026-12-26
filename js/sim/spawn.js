@@ -100,6 +100,8 @@ function spawn(o) {
       bigOK = true;
       break;
     }
+  // 有些漁港大車進不去：換一個碼頭，不要變成別的案件
+  if (o && o.k === 'ship' && !bigOK && (o.re || 0) < 8) return spawn({ ...o, re: (o.re || 0) + 1 });
   if (o) {
     // 指定要大車才處理得了的案類、卻抽到大車進不去的巷弄：換個地點，真的找不到才改成一般救護
     const tries = o.tries || 0;

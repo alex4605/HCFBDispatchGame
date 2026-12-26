@@ -11,12 +11,16 @@ function mapScaleBar(c) {
   const x = 14,
     y = ch - 18;
   ctx.save();
+  // 底框跟著文字與比例線較寬的那個
+  const lb = '20m（1格） · 綠段 3.4m 車道';
+  ctx.font = '600 10px ' + FONT;
+  const bw = Math.max(barPx + 24, ctx.measureText(lb).width + 16);
   ctx.fillStyle = 'rgba(10,11,13,.8)';
-  rr(x - 8, y - 24, Math.max(barPx + 24, 128), 32, 5);
+  rr(x - 8, y - 24, bw, 32, 5);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.16)';
   ctx.lineWidth = 1;
-  rr(x - 8, y - 24, Math.max(barPx + 24, 128), 32, 5);
+  rr(x - 8, y - 24, bw, 32, 5);
   ctx.stroke();
   // 20m 比例線＋3.4m 車道標線刻段
   ctx.strokeStyle = '#e6e3db';
@@ -30,10 +34,9 @@ function mapScaleBar(c) {
   ctx.fillStyle = '#38d39f';
   ctx.fillRect(x, y - 2.2, lanePx, 2.2);
   ctx.fillStyle = '#e6e3db';
-  ctx.font = '600 10px ' + FONT;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('20m（1格） · 綠段 3.4m 車道', x, y - 13);
+  ctx.fillText(lb, x, y - 13);
   ctx.restore();
 }
 /** 中倍率簡化車輛的長寬（像素） */

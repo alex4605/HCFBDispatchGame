@@ -283,6 +283,7 @@ function tacShipOver(g, G, B, vf, T) {
     g.fillStyle = gr;
     g.fillRect(G.bx, G.by, G.bw, G.bh);
   }
+  tacShipFoam(g, G, B, vf, T);
   if (c.here) {
     const A = tacShipBoatAt(G, B);
     g.save();
