@@ -1385,6 +1385,8 @@ interface FiCase {
 interface Incident {
   /** 玩家讓它離場、不再自動補派的車：車輛 id 對車種（unit-release.js） */
   rel?: Record<string, string>;
+  /** 迫降客機：at 觸地時刻、dir 進場方向、st 進度（air-landing.js） */
+  ldg?: { at: number; dir: number; st: number };
   /** 沒有供水系統的案類後來起火，開始要接水源 */
   wet?: number;
   /** 車禍道路場面的上游回堵比例（0～1，戰略地圖事故回堵用） */

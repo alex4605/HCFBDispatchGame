@@ -191,7 +191,7 @@ function tacHistLaunchScenario(key) {
   /** @type {Incident | null} */
   let inc = null;
   for (let t = 0; t < 8 && !inc; t++) {
-    const c = spawn({ k: kind, where: t < 4 ? where : null });
+    const c = spawn({ k: kind, where: t < 4 ? where : null, ldg: 1 });
     if (c && c.k !== kind) S.inc.splice(S.inc.indexOf(c), 1);
     else if (c) inc = c;
   }
@@ -201,7 +201,12 @@ function tacHistLaunchScenario(key) {
     inc.nm = def.n;
   }
   sel = inc.id;
-  msg = '🏛 已啟動歷史性案件模擬：' + def.n + '（請由戰略地圖派遣人車，首車到場後進入總指揮！）';
+  msg =
+    '🏛 已啟動歷史性案件模擬：' +
+    def.n +
+    (ldgWait(inc)
+      ? '（客機還在天上，請先派車到跑道外側待命，停妥後進入總指揮！）'
+      : '（請由戰略地圖派遣人車，首車到場後進入總指揮！）');
   radio(inc, '119', '【歷史性重大災害通報】' + def.n + '，請立即調派先遣部隊趕赴現場並準備啟動總指揮！');
   return '';
 }

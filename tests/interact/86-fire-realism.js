@@ -22,14 +22,17 @@ const START = `
 
 const a = createAppSandbox({ seed: 9 }).run(`(() => {
   ${START}
-  const o = {}, inc = go('airlanding'), B = inc.tac;
+  const o = {}, inc = go('airlanding');
+  // 看有油火的那一區（機身區不一定燒起來）
+  const oil = (b) => b.cells.some((x) => x.fuel && x.h > 0.05), B = inc.tacS.find(oil);
+  o.fire = !!B;
   o.zone = isAirportInc(inc);
   o.arff = S.units.some((u) => u.inc === inc.id && u.code === '機');
   // 泡沫車先用砲塔壓油火：油還在燒時不去搜索
   let sky = 0;
-  run(inc, 25, (X) => { if (X.sq.some((q) => q.task === 'sky' && tacHasB(q))) sky = 1; return sky && !X.cells.some((x) => x.fuel && x.h > 0.05); });
+  run(inc, 45, () => { if (B.sq.some((q) => q.task === 'sky' && tacHasB(q))) sky = 1; return sky && !oil(B); });
   o.sky = !!sky;
-  o.out = !B.cells.some((x) => x.fuel && x.h > 0.05);
+  o.out = !oil(B);
   return o;
 })()`);
 check('247. 航空器案件在機場、機場消防車先用砲塔壓油火', Object.values(a).every(Boolean), a);
