@@ -190,13 +190,12 @@ function hqArrHTML() {
   return h;
 }
 
-// ④ 災害搶救科（車輛改裝中心、救災車輛增購與全市人員裝備整備統一入口）
-function hqRescueHTML() {
-  const gs = hqGearSummary();
-  const tab = hqRescTab;
-  const dn = (S.donations || []).length;
+/** 災害搶救科子頁面按鈕 */
+function hqRescSegHTML() {
+  const gs = hqGearSummary(),
+    tab = hqRescTab,
+    dn = (S.donations || []).length;
   let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
-  h += '<button class="' + (tab === 'fleet' ? 'on' : '') + '" data-resctab="fleet">車輛與改裝</button>';
   h +=
     '<button class="' +
     (tab === 'buy' ? 'on' : '') +
@@ -212,24 +211,28 @@ function hqRescueHTML() {
     gs.tot +
     '）</button>';
   h += '</div>';
-  if (tab === 'gear') return h + hqGearUnifiedHTML();
-  // 採購獨立一頁：按下去就扣款，不和改裝、車況放在一起
-  if (tab === 'buy') {
+  return h;
+}
+
+// ④ 災害搶救科（救災車輛增購與全市人員裝備整備；改裝、大修、汰換在保養廠 depot-page.js）
+function hqRescueHTML() {
+  const dn = (S.donations || []).length;
+  if (hqRescTab === 'gear') return hqGearUnifiedHTML();
+  let h =
+    '<div class="sub" style="margin-bottom:6px">增購滅火、救助與特種車輛，按下車種就會付款並配屬到選定的分隊。</div>';
+  if (dn)
     h +=
-      '<div class="sub" style="margin-bottom:6px">增購滅火、救助與特種車輛，按下車種就會付款並配屬到選定的分隊。</div>';
-    if (dn)
-      h +=
-        '<button class="hqgarbtn" ' +
-        hqDonGo() +
-        '><span class="hqgar-t">🎁 有 ' +
-        dn +
-        ' 件捐贈等你處理</span><span class="hqgar-s">捐贈方出錢，捐車選好車種、分隊與配備就能交車；捐裝備選好裝到哪輛車</span></button>';
-    return h + '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false) + hqVehGridHTML('rescue');
-  }
-  h += '<div class="sub" style="margin-bottom:6px">全車系改裝整備，以及車隊的車況、大修與汰換。</div>';
+      '<button class="hqgarbtn" ' +
+      hqDonGo() +
+      '><span class="hqgar-t">🎁 有 ' +
+      dn +
+      ' 件捐贈等你處理</span><span class="hqgar-s">捐贈方出錢，捐車選好車種、分隊與配備就能交車；捐裝備選好裝到哪輛車</span></button>';
+  const na = depotAdviceList().length;
   h +=
-    '<button data-garage="tpl:11" class="hqgarbtn"><span class="hqgar-t">🔧 局本部車輛改裝中心</span><span class="hqgar-s">全 20 車系出廠範本・車體升級・2D 器材櫃網格客製</span></button>';
-  return h + fleetSummaryHTML();
+    '<button class="hqgarbtn" data-hqtab="depot"><span class="hqgar-t">🔧 改裝、大修、汰換到保養廠辦</span><span class="hqgar-s">' +
+    (na ? '保養股長建議處理 ' + na + ' 輛車' : '保養股長在訓練中心保養廠，目前沒有急著要處理的車') +
+    '</span></button>';
+  return h + '<div class="shopg">選擇配屬分隊</div>' + hqStationSelectHTML(false) + hqVehGridHTML('rescue');
 }
 
 // 局本部各科待處理彙整（供頂欄「局本部」徽章、分頁紅點與快速跳轉條共用）

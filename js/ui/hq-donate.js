@@ -7,6 +7,10 @@ function hqDonGo() {
   return L.length === 1 && L[0].allowCodes.length ? 'data-doncfg="' + L[0].id + '"' : 'data-hqtab="sec:don"';
 }
 
+/** 來函附言；沒寫就不顯示 */
+const donNoteHTML = (d) =>
+  d.note ? '<div class="sub" style="line-height:1.5;color:var(--fg)">「' + esc(d.note) + '」</div>' : '';
+
 /** 捐贈待辦清單：每件直接附「規劃交車」與「婉謝」 */
 function hqDonHTML() {
   const dons = S.donations || [];
@@ -53,9 +57,9 @@ function hqDonHTML() {
         esc(codeTxt) +
         ' · ' +
         esc(stTxt) +
-        '</div><div class="sub" style="line-height:1.5;color:var(--fg)">「' +
-        esc(d.note) +
-        '」</div><div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0"><button data-doncfg="' +
+        '</div>' +
+        donNoteHTML(d) +
+        '<div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0"><button data-doncfg="' +
         d.id +
         '" class="on">🔧 規劃交車</button><button data-donrej="' +
         d.id +

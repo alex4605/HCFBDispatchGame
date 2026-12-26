@@ -27,7 +27,7 @@ function schoolHTML() {
     '>保養廠</button><button data-tctab="lv"' +
     (TC_TAB === 'lv' ? ' class="on"' : '') +
     '>指揮官訓練關卡</button></div>';
-  if (TC_TAB === 'depot') return tabs + tcViewHTML() + tcDepotHTML();
+  if (TC_TAB === 'depot') return tabs + tcDepotHTML();
   if (TC_TAB === 'cert') return tabs + tcViewHTML() + hqTrainHTML();
   return tabs + schoolLvHTML();
 }

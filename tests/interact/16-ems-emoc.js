@@ -450,7 +450,7 @@ const emsPhase2Check = (() => {
     // 3) 人員裝備歸屬災害搶救科子分頁（非獨立局處），整合消防・救助・救護三線並由緊急救護科提供快捷跳轉
     const noStandaloneGearTab = !HQ_TABS.some((t) => t[0] === 'gear');
     hqTab = 'rescue';
-    hqRescTab = 'fleet';
+    hqRescTab = 'buy';
     const rescFleetHtml = hqRescueHTML();
     hqRescTab = 'gear';
     hqGearTab = 'all';
@@ -460,7 +460,7 @@ const emsPhase2Check = (() => {
     const emsOpsHtml = hqEmsFullHTML();
     const gearUnifiedOk =
       noStandaloneGearTab &&
-      rescFleetHtml.includes('data-resctab="gear"') &&
+      hqRescSegHTML().includes('data-resctab="gear"') &&
       !rescFleetHtml.includes('data-hqgear="fire:') &&
       rescGearHtml.includes('消防裝備線') &&
       rescGearHtml.includes('救助裝備線') &&
