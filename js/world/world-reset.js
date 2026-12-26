@@ -176,6 +176,7 @@ function reset(seed) {
     canEnter,
     linkOK,
     medianCut: (k, d) => ((MEDB[k] >> d) & 1) === 1,
+    shutCell: (u) => tunShut(u.inc == null ? null : findInc(u.inc)),
     onJamRadio: (u) => {
       if (u.inc == null) return;
       const inc = findInc(u.inc);
