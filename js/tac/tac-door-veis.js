@@ -149,7 +149,7 @@ function tacVeisCan(B, q, f, c) {
   if (tacIn(q)) return '人員要在屋外（由窗口進入）';
   const n = B.L.N[c];
   if (n.ty !== 'room') return '請點選房間';
-  if (f < B.bf) return '地下室沒有對外窗';
+  if (f < B.bf) return tacBsm(B) + '沒有對外窗';
   if (!n.wins || !n.wins.length) return '這個房間沒有對外窗';
   const x = tacCel(B, f, c);
   if (x.h > 0.1) return '房間已經起火，不適合 VEIS（改派入室攻擊或雲梯救援）';

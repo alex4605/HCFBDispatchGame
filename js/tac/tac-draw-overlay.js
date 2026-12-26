@@ -19,7 +19,11 @@ function tacDrawHint(g, B, G, vf) {
       : tacFlr(B, vf) +
         ' 平面' +
         (B.radd && vf === B.F - 1 ? ' · ' + B.radd.nm : L.nm ? ' · ' + L.nm : '') +
-        (vf < B.bf ? '（地下室：無對外窗）' : vf === B.bf && L.arcade ? '（1F 騎樓店面）' : '');
+        (vf < B.bf
+          ? '（' + (B.ship ? '在水線下' : '地下室') + '：無對外窗）'
+          : vf === B.bf && L.arcade
+            ? '（1F 騎樓店面）'
+            : '');
   const hintTxt = isMob
     ? ''
     : sq

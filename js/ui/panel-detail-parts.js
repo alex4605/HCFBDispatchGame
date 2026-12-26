@@ -72,7 +72,8 @@ function dBlockers(inc) {
   if (!blk.length) return '';
   const btns = [];
   if (blk.some((b) => b.k === 'pol')) btns.push('<button data-ext="pol" class="on">立即轉報 110</button>');
-  if (blk.some((b) => b.k === 'pow')) btns.push('<button data-ext="pow" class="on">立即通報電力公司斷電</button>');
+  if (blk.some((b) => b.k === 'pow'))
+    btns.push('<button data-ext="pow" class="on">立即通報' + powName(inc) + '斷電</button>');
   return (
     '<div class="req"><div class="txt">⚠ 現場作業卡關：' +
     blk.map((b) => b.l).join('、') +

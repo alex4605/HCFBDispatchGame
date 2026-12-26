@@ -111,7 +111,8 @@ function tacBuild(inc, T) {
   for (const c of rooms) {
     const n = L.N[c];
     for (let f = 0; f < bf; f++) use(f, c, n === mech ? 'mech' : 'park');
-    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast) use(bf, c, n.uent ? 'shop' : n.small ? 'bath' : 'store');
+    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast)
+      use(bf, c, n.uent ? 'shop' : n.kind === 'bath' ? 'wc' : 'store');
     if (inc.k === 'skyscraper' && !n.small) use(bf, c, 'lobby');
   }
   // 各樓層用途差異（隨機）：透天樓上是臥室、頂樓神明廳；醫院 1F 門診；機構 1F 活動室；百貨地下室可能是美食街

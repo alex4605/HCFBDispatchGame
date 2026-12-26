@@ -27,15 +27,8 @@ function stepAgencies(inc, Kd, dt, first) {
     }
   }
   epaStep(inc, dt);
-  if (inc.pow === 1) {
-    // 協作默契：電力公司調度熟不熟本局通報，決定斷電確認快慢
-    inc.powT -= dt / syncMult('tpc');
-    if (inc.powT <= 0) {
-      inc.pow = 2;
-      syncOp('tpc');
-      radio(inc, '電力公司', '電力公司回報該區已停電，確認無電壓。');
-    }
-  }
+  powStep(inc, dt);
+  cgaStep(inc, dt);
   if (inc.pio === 1) {
     inc.pioT -= dt;
     // 急救先鋒有時比救護車晚到：救護人員已接手就取消
@@ -190,6 +183,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       flow *
       (inc.slow || 1) *
       (inc.epa === EPA_ST.here ? 1.25 : 1) *
+      cgaWork(inc) *
       (inc.dai && inc.dai !== 'none' ? 1.18 : 1) *
       (emsOhcaDcHold(inc) ? 0.3 : 1) *
       pioMul *

@@ -235,8 +235,8 @@ const fleetCheck13 = (() => {
     amb.oosReason = '故障送修';
     const panelOk = !unitHTML(amb, false).includes('data-ret=') && unitHTML(amb, false).includes('data-flt="replace:');
     hqTab = 'rescue';
-    hqRescTab = 'fleet';
-    const hqOk = hqRescueHTML().includes('車隊車況');
+    hqRescTab = 'buy';
+    const hqOk = !hqRescueHTML().includes('車隊車況') && tcDepotHTML().includes('車隊車況');
     return { ok: stowOk && ensureOk && wearOk && stopOk && ovhOk && replOk && rsvOk && subOk && backOk && maintOk && panelOk && hqOk,
       stowOk, namesOk, allHave, packBase, packCase, ensureOk, wearOk, stopOk, ovhOk, replOk, rsvOk, subOk, backOk, maintOk, panelOk, hqOk, seatsBefore };
   })()`);

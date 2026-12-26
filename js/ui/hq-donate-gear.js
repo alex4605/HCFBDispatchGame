@@ -183,9 +183,9 @@ function hqDonGearCard(d) {
     d.day +
     ' 日來函 · ' +
     (d.lg ? '捐贈耗材' : '捐贈裝備 · 剩款捐贈方同意轉作後勤') +
-    '</div><div class="sub" style="line-height:1.5;color:var(--fg)">「' +
-    esc(d.note) +
-    '」</div>' +
+    '</div>' +
+    donNoteHTML(d) +
+    '' +
     b +
     '<div class="row" style="justify-content:flex-start;gap:6px;padding:4px 0 0;flex-wrap:wrap">' +
     act +

@@ -21,6 +21,7 @@ function tacVar(inc) {
   T.txt = t;
   for (const v of TAC_VAR[inc.k] || []) if (v[0].test(t)) Object.assign(T, v[1]);
   if (inc.k === 'forest' && inc.wf) T.fdir = inc.wf.trainDir || wfFireDir(inc); // 建物防護：林地朝向作戰圖上火的來向
+  if (inc.k === 'ship') tacShipVar(inc, T);
   if (inc.k === 'smokerep') {
     if (inc.pm && inc.pm.real) {
       T.hoax = 0;
@@ -306,7 +307,17 @@ const tacRint = (a, b) => a + Math.floor(rng() * (b - a + 1));
 const tacCel = (B, f, c) => (f === B.F && B.rfCells ? B.rfCells[c] : B.cells[f * B.W + c]);
 /** @param {TacticalState} B @param {number} f */
 const tacFlr = (B, f) =>
-  f < 0 ? '屋外' : B.out ? '場區' : f >= B.F ? '屋頂' : f < B.bf ? 'B' + (B.bf - f) : f - B.bf + 1 + 'F';
+  f < 0
+    ? '屋外'
+    : B.ship
+      ? B.ship.dk[f] || '頂甲板'
+      : B.out
+        ? '場區'
+        : f >= B.F
+          ? '屋頂'
+          : f < B.bf
+            ? 'B' + (B.bf - f)
+            : f - B.bf + 1 + 'F';
 // 房間用途：可燃物倍率 fk、搜索時間倍率 sr
 /** @type {Record<string, { n: string, fk: number, sr: number }>} */
 const TAC_RK = {
@@ -314,6 +325,9 @@ const TAC_RK = {
   living: { n: '客廳', fk: 1.1, sr: 1 },
   kitchen: { n: '廚房', fk: 1.25, sr: 0.9 },
   bath: { n: '浴室', fk: 0.35, sr: 0.5 },
+  wc: { n: '廁所', fk: 0.3, sr: 0.5 },
+  pantry: { n: '茶水間', fk: 0.7, sr: 0.6 },
+  meet: { n: '會議室', fk: 0.9, sr: 0.8 },
   store: { n: '儲藏室', fk: 1.45, sr: 1.3 },
   ware: { n: '倉儲區', fk: 1.55, sr: 1.6 },
   dock: { n: '裝卸區', fk: 1.15, sr: 1.1 },

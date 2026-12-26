@@ -19,7 +19,8 @@ function tacKtvFloors(inc, B, use) {
   if (inc.k !== 'ktvfire') return;
   B.L.nm = 'KTV';
   for (const n of B.L.N)
-    if (n.ty === 'room' && !n.court && !n.ev && n.kind !== 'kitchen') use(B.bf, n.c, n.small ? 'store' : 'lobby');
+    if (n.ty === 'room' && !n.court && !n.ev && !/^(kitchen|wc)$/.test(n.kind))
+      use(B.bf, n.c, n.small ? 'store' : 'lobby');
 }
 
 /** 誰沒聽到警報；要在 tacSelfInit 之後呼叫 @param {any} inc @param {any} B */

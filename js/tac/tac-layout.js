@@ -151,8 +151,9 @@ function tacLayMirror(T, L) {
   const { N } = L,
     R = rng;
   // 隨機鏡射：同一種格局也會左右、上下顛倒（樓梯、入口、房間朝向都會不同）
+  // 船：格局以碼頭在北建立，同樣轉到實際方位
   // 建物防護：格局以林地在北建立，再依火的來向轉向（東西向時轉置），另一軸仍隨機鏡射
-  const fd = T.yard === 'wui' ? T.fdir || 'n' : null;
+  const fd = T.yard === 'wui' ? T.fdir || 'n' : T.qfd || null;
   if (fd === 'e' || fd === 'w') {
     for (const n of N) {
       [n.gx, n.gy] = [n.gy, n.gx];
@@ -294,7 +295,7 @@ function tacLayEntries(T, L) {
           n.lob ? 0 : n.ty === 'hall' ? 0.5 : n.ty === 'stair' ? 1 : n.kind === 'living' ? 1.5 : 2 + (n.small ? 1 : 0);
   for (const sd of ['n', 'e', 's', 'w']) {
     const cand = N.filter((n) => n.edge.includes(sd) && !n.court).sort(
-      (a, b) => pri(a) + (a.kind === 'bath' ? 5 : 0) - pri(b) - (b.kind === 'bath' ? 5 : 0),
+      (a, b) => pri(a) + (/^(bath|wc)$/.test(a.kind) ? 5 : 0) - pri(b) - (/^(bath|wc)$/.test(b.kind) ? 5 : 0),
     );
     const n = cand[0];
     if (!n) continue;
@@ -335,6 +336,7 @@ function tacLayout(T, K, kind, two, ev) {
   if (T.sc === 'lift') for (const c of L.ev) Object.assign(L.N[c], { court: 0, small: true }); // 電梯受困：井道有門可以打開
   tacLayDoors(T, L);
   tacLayWindows(T, L);
+  tacLayUse(T, kind, L);
   tacLayEntries(T, L);
   tacLayNumber(L);
   return L;

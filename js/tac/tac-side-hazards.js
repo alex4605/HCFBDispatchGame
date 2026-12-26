@@ -168,7 +168,7 @@ function tacStructHTML(inc, B, nf) {
       bad = kv.filter((d) => d.t === 'gone' || d.t === 'wedge');
     sh +=
       '<div class="row"><span>' +
-      (B.sc && B.sc.k === 'tunnel' ? '逃生通道防火門' : '樓梯間防火門') +
+      (B.sc && B.sc.k === 'tunnel' ? '逃生通道防火門' : tacFdWhere(B) + '防火門') +
       '</span><span>' +
       (!kv.length
         ? '未查明'

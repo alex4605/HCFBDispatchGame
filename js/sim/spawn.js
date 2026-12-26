@@ -37,6 +37,10 @@ function spawn(o) {
   if (o && o.where) {
     const c2 = cand.filter((c) => o.where(c[0], c[1]));
     if (c2.length) cand = c2;
+  } else if (o && o.k === 'ship') {
+    // 船舶火警一定在海邊的碼頭
+    const c2 = shipCands(cand);
+    if (c2.length) cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'water' && o.k !== 'flood') {
     // 指定水域案類但沒指定位置：一定挑臨水的災點
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
@@ -116,6 +120,7 @@ function spawn(o) {
   const k = pickKindW(pool, z);
   if (k === 'tunnel') return tunSpawn();
   if (fiCut(k, c)) return;
+  if (k === 'ship') return spawn({ k });
   {
     const hi = hazSpawn(k);
     if (hi) return hi;

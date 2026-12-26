@@ -148,6 +148,7 @@ const tacNb = (B, f, c) => {
 function tacNm(B, f, c) {
   if (f < 0) return '屋外';
   if (B.out) return tacYardNm(B, c);
+  if (B.ship && f < B.F) return tacShipNm(B, f, c);
   if (f === B.F && B.rfCells && B.rfCells[c])
     return '屋頂 ' + (TAC_RFK[B.rfCells[c].rfKind] ? TAC_RFK[B.rfCells[c].rfKind].n : '區域');
   const n = B.L.N[c];

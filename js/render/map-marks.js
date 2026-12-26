@@ -195,7 +195,7 @@ function mapIncHose(inc, c, m) {
 /** 案件圖示：底色光圈、案類字、進度環與受困標籤 */
 function mapIncMark(inc, c, m) {
   const d = KIND[inc.k];
-  const [hx, hy] = hwOff(inc.x, inc.y),
+  const [hx, hy] = incOff(inc),
     cx = (inc.x + hx + 0.5) * c,
     cy = (inc.y + hy + 0.5) * c,
     pl = 0.5 + 0.5 * Math.sin(S.t * 4.5);

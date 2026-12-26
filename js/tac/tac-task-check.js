@@ -148,7 +148,7 @@ function tacCanRoof(B, q, k) {
 /** 雲梯組 */
 function tacCanLadder(B, q, k, f, c) {
   const lmax = tacLadMax(q);
-  if (f < B.bf) return '地下室無法使用雲梯';
+  if (f < B.bf) return tacBsm(B) + '無法使用雲梯';
   if (k === 'roofres') return B.F - B.bf > lmax ? '屋頂超出雲梯可達高度（限 ' + lmax + 'F）' : '';
   if (f - B.bf >= lmax) return '超出雲梯可達高度（' + lmax + 'F 以下）';
   if (k === 'roof') return tacLadSide(B, q, null) ? '' : '沒有大型車可停靠的道路，雲梯無法架設';
@@ -234,7 +234,7 @@ const TAC_CAN = {
     q.ty !== 'vent'
       ? '負壓排煙需要排煙組的排風機'
       : f < B.bf
-        ? '地下室沒有對外窗'
+        ? tacBsm(B) + '沒有對外窗'
         : !B.L.N[c].wins
           ? '此處沒有對外窗'
           : '',
@@ -248,7 +248,7 @@ const TAC_CAN = {
     q.ty !== 'pump' && q.sk !== 'volp'
       ? '水霧排煙需要幫浦組或義消+的水線'
       : f < B.bf
-        ? '地下室沒有對外窗'
+        ? tacBsm(B) + '沒有對外窗'
         : !B.L.N[c].wins
           ? '此處沒有對外窗'
           : '',
@@ -265,7 +265,7 @@ const TAC_CAN = {
   roof: tacCanRoofWalk,
   vent: (B, q, f, c) =>
     f < B.bf
-      ? '地下室沒有對外窗，只能經樓梯與屋頂排煙'
+      ? tacBsm(B) + '沒有對外窗，只能經樓梯與屋頂排煙'
       : q.ty === 'robot'
         ? '機器人無法操作窗戶'
         : !B.L.N[c].win

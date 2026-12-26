@@ -20,7 +20,8 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       by = Y(inc.y),
       k0 = K(inc.x, inc.y),
       t0 = TR[k0];
-    if (!RD[k0] && t0 !== 1 && !inc.ldg) {
+    if (inc.k === 'ship') scShip(inc, g, c, cx, cy);
+    else if (!RD[k0] && t0 !== 1 && !inc.ldg) {
       const burnt = d.fire ? Math.min(1, inc.work / inc.dur) : 0;
       g.fillStyle = d.fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
       g.fillRect(bx + c * 0.04, by + c * 0.04, c * 0.92, c * 0.92);
@@ -128,7 +129,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.fill();
       }
     }
-    if (K2 === 'drown' || K2 === 'flood' || K2 === 'ship') {
+    if (K2 === 'drown' || K2 === 'flood') {
       g.strokeStyle = 'rgba(125,179,232,.5)';
       g.lineWidth = Math.max(1, c * 0.05);
       for (let i = 0; i < 3; i++) {

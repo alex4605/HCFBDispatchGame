@@ -10,6 +10,8 @@ const TAC_VP_W = {
   living: [5, 2],
   kitchen: [1.5, 0.4],
   bath: [0.4, 0.3],
+  wc: [0.4, 0.2],
+  pantry: [0.6, 0.2],
   shrine: [0.5, 0.2],
   nurse: [0.6, 0.6],
   act: [2, 0.4],

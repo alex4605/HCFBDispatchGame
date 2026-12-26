@@ -132,9 +132,13 @@ function dExternal(inc) {
         : '<span class="tag" style="background:var(--grn)">警方已到場</span>';
   h +=
     inc.pow === 0
-      ? '<button data-ext="pow"' + (inc.rev && Kx.pow ? ' class="on"' : '') + '>通報電力公司斷電</button>'
+      ? '<button data-ext="pow"' + (inc.rev && Kx.pow ? ' class="on"' : '') + '>通報' + powName(inc) + '斷電</button>'
       : inc.pow === 1
-        ? '<span class="tag" style="background:var(--amb)">電力公司處理中 ' + Math.ceil(inc.powT) + ' 秒</span>'
+        ? '<span class="tag" style="background:var(--amb)">' +
+          powName(inc) +
+          '處理中 ' +
+          Math.ceil(inc.powT) +
+          ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">已確認斷電</span>';
   if (inc.rev && !inc.train)
     h += '<button data-borrow="1" title="列出所有車在哪裡、多久會到，逐台挑">調車／借車…</button>';
@@ -148,6 +152,12 @@ function dExternal(inc) {
       : inc.epa === EPA_ST.going
         ? '<span class="tag" style="background:#7f77dd;color:#fff">毒化隊前往中 ' + Math.ceil(inc.epaT) + ' 秒</span>'
         : '<span class="tag" style="background:var(--grn)">毒化災應變隊已到場</span>';
+  h += cgaExtHTML(
+    inc,
+    'data-ext="cga"',
+    (t) => Math.ceil(t) + ' 秒',
+    (t, c) => '<span class="tag" style="background:' + c + '">' + t + '</span>',
+  );
   if (EPA_K(inc.k) && !inc.epa)
     h += '<span class="sub">建議呼叫毒化災應變隊（集結約 2～3 分鐘，精通化物辨識、止漏與除污）</span>';
   if (Kx.defl && !inc.defl && !inc.train) h += '<button data-defl="1">轉報' + Kx.defl + '</button>';

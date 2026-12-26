@@ -124,6 +124,8 @@ function tacComplexPost(inc, B, T, seed) {
           x.vic = 4;
           d -= cut;
         }
+        // 月台上看得到車廂裡有人倒下，站務員一定會說
+        if (x.vic > 0) x.rep = 1;
       }
     if (typeof seed === 'function') seed(55);
     B.sc.brief =

@@ -82,3 +82,22 @@ const g = createAppSandbox({ seed: 6 }).run(`(() => {
   return o;
 })()`);
 check('281. 裝備捐贈：一次多組、建議常出勤的車、勾選後一次配發、沒配發的不折現', Object.values(g).every(Boolean), g);
+
+const l = createAppSandbox({ seed: 6 }).run(`(() => {
+  const o = {};
+  STAGE_ALL = true; sel = HQ_ID; hqOfficeHide = false;
+  // 子頁面按鈕接在科室按鈕後面，內容在前、辦公室俯視圖在最後；沒有子頁面的科室照舊
+  const at = (h, t) => h.indexOf(t);
+  const seg = { sec: 'data-hqtab="sec:mail"', mgmt: 'data-hqtab="mgmt:lg"', ems: 'data-emstab="eval"', rescue: 'data-resctab="gear"', civil: 'data-civsub="act"' };
+  o.seg = Object.keys(seg).every((k) => {
+    handleHqClick({ hqtab: k }); const h = hqHTML(), cv = at(h, 'id="hqDeptView"');
+    return at(h, 'data-hqtab="insp"') < at(h, seg[k]) && at(h, seg[k]) < cv && h.length - cv < 200 && h.split(seg[k]).length === 2;
+  });
+  hqTab = 'acct'; const a = hqHTML(); o.acct = at(a, 'id="hqDeptView"') < at(a, 'data-hqtab="acct:hr"');
+  // 有捐贈時先列待辦；沒寫附言的來函不顯示空引號
+  hqTab = 'sec'; hqSecTab = 'don';
+  S.donations = [{ id: 7, day: 1, donor: '測試', kind: 'corp', kindLbl: '企業', allowCodes: [], note: '', budget: 60, eq: { slot: 'tic', tier: 'hires', n: 1, n0: 1 } }];
+  const h = hqHTML(); o.don = at(h, 'data-dongear') < at(h, '主任秘書頭像') && !h.includes('「」');
+  return o;
+})()`);
+check('284. 子頁面按鈕在科室按鈕正下方，內容在前、俯視圖在最後；空附言不顯示', Object.values(l).every(Boolean), l);

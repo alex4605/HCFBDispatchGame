@@ -103,7 +103,7 @@ function depotAutoSet(k) {
   else if (DEPOT_AUTO_AT[k]) A.lv = k;
 }
 
-/** 自動排程設定卡（保養廠分頁與災害搶救科共用） */
+/** 自動排程設定卡（保養廠「廠房與排程」） */
 function depotAutoHTML() {
   const A = depotAutoCfg(),
     worn = depotWornOut().length;

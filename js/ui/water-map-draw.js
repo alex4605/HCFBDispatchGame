@@ -182,7 +182,7 @@ function wmTag(g, x, y, t, col, r) {
   wmLabel(g, t, x, y + r + 11, '#ecebe3');
 }
 function wmFireDraw(g, inc, c) {
-  const [hx, hy] = hwOff(inc.x, inc.y),
+  const [hx, hy] = incOff(inc),
     x = wmX(inc.x + hx),
     y = wmY(inc.y + hy),
     r = Math.min(c, 80) * (0.5 + 0.05 * Math.sin(performance.now() / 180)),

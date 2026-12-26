@@ -153,7 +153,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     const hAt = wspHookAt(inc);
     const showHyd = !!hAt && hAt[0] >= x0 && hAt[0] <= x1 && hAt[1] >= y0 && hAt[1] <= y1;
     // 災點中心座標；夜間整體壓暗
-    const [hx, hy] = hwOff(inc.x, inc.y),
+    const [hx, hy] = incOff(inc),
       cx = X(inc.x + hx) + c / 2,
       cy = Y(inc.y + hy) + c / 2;
     // 迫降客機還沒停妥：現場只有在跑道外側待命的車

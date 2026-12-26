@@ -43,6 +43,11 @@ function hqHTML() {
   else if (hqTab === 'ems') body = hqEmsFullHTML();
   else if (hqTab === 'rescue') body = hqRescueHTML();
   else body = hqMgmtHTML();
+  const seg = hqSubSegHTML();
+  const office =
+    hqTab !== 'cc' && hqOfficeOn()
+      ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
+      : '';
   const quick = [];
   if (P.sec) quick.push('<button class="hqqa" ' + hqDonGo() + '>🎁 捐贈待審 ' + P.sec + '</button>');
   if (P.prev) quick.push('<button class="hqqa" data-hqtab="prev">⚗ 火災預防 ' + P.prev + '</button>');
@@ -110,11 +115,10 @@ function hqHTML() {
     }).join('') +
     '</div>' +
     (quick.length ? '<div class="hqqbar"><span class="sub">待辦：</span>' + quick.join('') + '</div>' : '') +
+    seg +
     '</div>' +
-    (hqTab !== 'cc' && hqOfficeOn()
-      ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
-      : '') +
-    body
+    // 有子頁面的科室先看內容，俯視圖放最後
+    (seg ? body + office : office + body)
   );
 }
 
