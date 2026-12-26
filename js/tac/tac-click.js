@@ -370,6 +370,9 @@ const TAC_OPS_CLICK = {
   tshpump(v, inc, B) {
     if (B.ship) tacShipPump(inc, B, v);
   },
+  tshseal(v, inc, B) {
+    if (B.ship) tacShipSealTog(inc, B);
+  },
   tpow(v, inc, B) {
     powCall(inc, '現場請求斷電，');
   },

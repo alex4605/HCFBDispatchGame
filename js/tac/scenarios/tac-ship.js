@@ -168,6 +168,8 @@ function tacShipInit(inc, B, T, put) {
   if (B.hyd) B.hyd.side = sh.quay;
   B.ramp = null;
   tacShipRooms(B, sh);
+  // 只有船員艙和漁具間會上鎖；駕駛台、餐廳與通往露天甲板的門平常開著
+  for (const [k, x] of tacShipLocks(B)) if (x.k !== 'cabin' && x.k !== 'gear') B.lk.delete(k);
   tacShipIgnite(B, fish, Math.min(0.8, inc.work / inc.dur));
   // 沒下船的人：多半在船員艙，也有人在機艙旁的舵機室；外籍船員在前
   const miss = pm.miss === undefined ? R() < 0.4 : pm.miss;
@@ -196,6 +198,15 @@ function tacShipNm(B, f, c) {
   if (n.ty === 'hall') return d + (n.gangway && f === B.bf ? ' 舷梯口' : ' 通道');
   const r = tacShipRm(B, f, c);
   return r.startsWith(d) ? r : d + ' ' + r;
+}
+/** 上鎖的門與門後的艙間 @param {any} B @returns {[number, any][]} */
+function tacShipLocks(B) {
+  return [...B.lk].map((k) => {
+    const f = Math.floor(k / (B.W * B.W)),
+      r = k - f * B.W * B.W,
+      p = [Math.floor(r / B.W), r % B.W];
+    return [k, tacCel(B, f, p.find((c) => B.L.N[c].ty === 'room') ?? p[0])];
+  });
 }
 /** 最下層的說法：船是水線下的機艙，建物是地下室 @param {any} B */
 const tacBsm = (B) => (B.ship ? '機艙' : '地下室');

@@ -591,6 +591,8 @@ interface Incident {
   cgaT?: number;
   cgaT0?: number;
   cgaP?: number[][];
+  /** 大地圖上指定的海巡射水方式：hold、cool、fire */
+  cgaM?: string;
   tcert?: number;
   tcertN?: string;
   tcertR?: number;

@@ -51,7 +51,7 @@ function tacShipHTML(inc, B) {
     else if (k === 'fd' || c.here)
       h += '<button data-tshpump="' + k + '" title="把船艙的水抽回海裡，約抵 ' + P.q + ' 條水線">' + (k === 'fd' ? '架設移動式幫浦' : '請海巡抽水') + '</button>'; // prettier-ignore
   }
-  h += '</div>';
+  h += '</div>' + tacShipSealHTML(inc, B);
   // 海巡
   if (!inc.cga)
     return (
@@ -90,4 +90,38 @@ function tacShipHTML(inc, B) {
     (sh.miss ? '岸上點到 ' + sh.ashore + ' 名' : '岸上全部點到') +
     '</div>'
   );
+}
+
+/** 大樓的說法換成船上的說法（長的先換）：喊話、無線電、事件與側欄共用 @type {[RegExp, string][]} */
+const TAC_SHIP_WORDS = [
+  [/經窗排煙或負壓排煙/g, '開艙口或負壓排煙'],
+  [/雲梯就位，頂樓樓梯間/g, '雲梯就位，頂甲板'],
+  [/頂樓屋頂出入口|屋頂出入口/g, '甲板艙口'],
+  [/頂樓門(扇)?|屋頂門/g, '甲板艙口'],
+  [/樓梯間|梯間/g, '艙梯'],
+  [/樓梯門/g, '艙梯的門'],
+  [/樓層樓梯/g, '艙層與艙梯'],
+  [/樓梯/g, '艙梯'],
+  [/頂樓/g, '最上層'],
+  [/屋頂/g, '頂甲板'],
+  [/屋外/g, '岸上'],
+  [/屋內/g, '船上'],
+  [/起火樓層/g, '起火艙層'],
+  [/各樓層|上下樓層/g, '各艙層'],
+  [/樓層/g, '艙層'],
+  [/樓板/g, '甲板'],
+  [/上樓|下樓/g, '走艙梯'],
+  [/牆板/g, '艙壁板'],
+  [/扶牆/g, '扶艙壁'],
+  [/貼牆/g, '貼著艙壁'],
+  [/房間、浴室、陽台/g, '艙房、廁所、機具後面'],
+  [/浴室跟房間/g, '廁所跟艙房'],
+  [/一間一間/g, '一艙一艙'],
+  [/房間/g, '艙房'],
+  [/(?<![舷門])窗口/g, '舷窗'],
+];
+/** @param {any} B @param {string} s */
+function tacShipWords(B, s) {
+  if (!B || !B.ship || !s) return s;
+  return TAC_SHIP_WORDS.reduce((x, [re, to]) => x.replace(re, to), s);
 }
