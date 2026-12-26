@@ -338,10 +338,16 @@ const HQ_CLICK = {
   nspick(v) {
     newStPick(String(v));
   },
+  nsall() {
+    fit();
+    if (isMob()) setMobTab('map');
+  },
   nsmap(v) {
     const s = SPOT.find((x) => x.n === v);
     if (!s) return;
-    newStPick(String(v));
+    // 施工中的只看位置，不動正在挑的地點
+    if (stnWips().some((o) => o.n === v)) flyTo({ x: s.p[0], y: s.p[1] });
+    else newStPick(String(v));
     if (isMob()) setMobTab('map');
   },
   nssize(v) {
@@ -353,11 +359,21 @@ const HQ_CLICK = {
   stnfac(v) {
     if (selStn === null) return;
     const si = selStn,
-      bad = stnFacBuild(si, String(v));
+      k0 = stnFac(si);
+    // 拆掉現有設施不能復原：同一個選項再按一次才動工
+    if (k0 && stnFacArm !== si + ':' + v) {
+      stnFacArm = si + ':' + v;
+      msg = '改建會拆掉現有的' + STN_FAC[k0].n + '，不退費。確定要改成' + STN_FAC[v].n + '，再按一次';
+      return;
+    }
+    stnFacArm = '';
+    const bad = stnFacBuild(si, String(v));
     msg = bad || stnName(si) + '四樓開始施工：' + STN_FAC[v].n + '，第 ' + (S.day + STN_FAC[v].days) + ' 天完工';
     if (!bad) UI_FOLD.stnFac = false;
   },
 };
 
+/** 四樓改建等著再按一次的「分隊:設施」 */
+let stnFacArm = '';
 /** @param {any} D @returns {boolean} 是否已消費該點擊事件 */
 const handleHqClick = (D) => clickRun(HQ_CLICK, D, null, clickRedraw);

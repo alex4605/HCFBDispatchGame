@@ -195,9 +195,11 @@ function stnSizeHTML(si) {
             '<button data-stnfac="' +
             k +
             '"' +
+            (stnFacArm === si + ':' + k ? ' class="garm"' : '') +
             (S.money < STN_FAC[k].cost ? ' disabled title="經費不足"' : '') +
             '>' +
             stnFacTxt(k) +
+            (stnFacArm === si + ':' + k ? '<i class="stn-warn">再按一次就動工</i>' : '') +
             '</button>',
         )
         .join('') +

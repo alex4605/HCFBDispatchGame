@@ -52,12 +52,29 @@ function newStTag(s, c, txt, col) {
   ctx.fillText(txt, cx, y0 - 8 * k);
 }
 
+/** 遠景的工地標記：大小固定，縮到全市也看得到 @param {any} s @param {number} c */
+function newStSitePin(s, c) {
+  const x = (s.p[0] + 0.5) * c,
+    y = (s.p[1] + 0.5) * c;
+  ctx.fillStyle = '#b7791f';
+  ctx.strokeStyle = '#ffe2a8';
+  ctx.lineWidth = 1.5;
+  rr(x - 8, y - 8, 16, 16, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = '700 11px ' + FONT;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('建', x, y + 0.5);
+}
+
 /** @param {number} c 每格像素 @param {number} m 標記尺寸上限 @param {boolean} far 遠景 */
 function mapNewStDraw(c, m, far) {
   for (const o of stnWips()) {
     const s = SPOT.find((x) => x.n === o.n);
     if (!s) continue;
-    if (far) mapBoxIcon(c, m, s.p[0], s.p[1], 1, 1, '#b7791f', '建');
+    if (far) newStSitePin(s, c);
     else newStSiteArt(s, newStProg(o), c);
     if (c >= 12) newStTag(s, c, o.n + '分隊 · 施工中，第 ' + o.due + ' 天完工', '#ffc658');
   }

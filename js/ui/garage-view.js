@@ -422,8 +422,8 @@ function garageLeftHTML(code, cls, u, isTpl) {
   if (GAR.filter !== 'all' && !catCodes.includes(GAR.filter)) GAR.filter = 'all';
   h +=
     '<div class="gfilt">' +
-    [['all', '全分類 ' + catOwn.length]]
-      .concat(catCodes.map((c) => [c, c + ' ' + catOwn.filter((x) => x.code === c).length]))
+    [['all', '全部 ' + catOwn.length + ' 輛']]
+      .concat(catCodes.map((c) => [c, c + '車 ' + catOwn.filter((x) => x.code === c).length + ' 輛']))
       .map(
         ([k, lb]) =>
           '<button data-gfilt="' + k + '" class="' + (GAR.filter === k ? 'on' : '') + '">' + lb + '</button>',
@@ -508,7 +508,7 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
         '</i>' +
         ch.n +
         '</b><span class="mono">' +
-        (!lv ? '現況' : ch.cost - from ? fmtMoney(ch.cost - from) : '出廠') +
+        garagePriceTxt('chassis', lv, !lv ? '現況' : ch.cost - from ? fmtMoney(ch.cost - from) : '出廠') +
         '</span></div>' +
         '<div class="sub">載重 ' +
         ch.maxW +
@@ -556,7 +556,7 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
         garLvTag(bk, grp, tk) +
         t.n +
         '</b><span class="mono">' +
-        (t.cost ? fmtMoney(t.cost) : t.free ? '免費' : '出廠') +
+        garagePriceTxt(bk, tk, t.cost ? fmtMoney(t.cost) : t.free ? '免費' : '出廠') +
         '</span></div>' +
         '<div class="sub">' +
         (specParts.length ? specParts.join(' · ') + ' — ' : '') +

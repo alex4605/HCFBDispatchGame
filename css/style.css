@@ -721,6 +721,7 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
 .ns-list button,.ns-size button,.ns-facs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;text-align:left;white-space:normal;line-height:1.4;font-size:12px;min-width:0}
 .ns-list button.on,.ns-size button.on,.ns-facs button.on{border-color:var(--amb);background:rgba(233,161,59,.16);color:var(--fg)}
 .ns-list .sub{font-size:10.5px}.ns-list .more-btn{grid-column:1/-1;align-items:center;margin:0}
+.ns-all{width:100%;margin-top:5px}.ns-none{padding:6px 0 10px}.ns-wip.new{background:rgba(93,202,165,.14);border-left-color:var(--grn)}
 .ns-facs .sub{font-size:11px}
 .ns-at,.ns-wip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;margin-bottom:8px;border-left:3px solid var(--amb);background:rgba(255,255,255,.03);border-radius:4px}
 .ns-at>div:first-child,.ns-wip>div:first-child{flex:1;min-width:0}.ns-at .sub,.ns-wip .sub{display:block}

@@ -357,6 +357,7 @@ const flt72 = (() => {
     S.money = c1.total + 100;
     const si = S.nst;
     // 發包當下扣款，工期滿才成立
+    newStPick(SPOT[si].n, true);
     handleHqClick({ newst: '1' });
     o.work = S.nst === si && S.money === 100 && stnWips().length === 1;
     S.day = stnWips()[0].due; stnBuildDaily();

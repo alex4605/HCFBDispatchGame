@@ -5,7 +5,10 @@ function garageBatchStats(code, cfg) {
   const idle = list.filter((u) => u.st === 'idle');
   let diffN = 0,
     busyN = 0,
-    totCost = 0;
+    totCost = 0,
+    downN = 0;
+  /** @type {Set<string>} */
+  const down = new Set();
   // 待命車馬上送保養廠；出勤或報停中的車也一併採購，回到待命後自動送廠施工
   for (const u of list) {
     if (!u.cfg) vehInitUnit(u, false, !!u.cafs);
@@ -14,9 +17,20 @@ function garageBatchStats(code, cfg) {
       diffN++;
       if (u.st !== 'idle') busyN++;
       totCost += vehDiffCost(code, want, cfg);
+      const dn = garageChanges(code, want, cfg).filter((c) => c.down);
+      if (dn.length) downN++;
+      for (const c of dn) down.add(c.n + ' ' + c.a);
     }
   }
-  return { tot: list.length, idleN: idle.length, diffN, busyN, totCost };
+  return {
+    tot: list.length,
+    idleN: idle.length,
+    diffN,
+    busyN,
+    totCost,
+    downN,
+    downTxt: [...down].slice(0, 3).join('、') + (down.size > 3 ? '等' : ''),
+  };
 }
 
 function garageUnitSummary(x) {

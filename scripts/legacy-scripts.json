@@ -355,6 +355,7 @@
   "js/ui/garage-view-grid.js",
   "js/ui/garage.js",
   "js/ui/garage-summary.js",
+  "js/ui/garage-changes.js",
   "js/ui/garage-input.js",
   "js/tac/tac-roof.js",
   "js/tac/tac-ladder-rescue.js",

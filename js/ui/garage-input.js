@@ -34,6 +34,13 @@
       return;
     }
     GAR.closeArm = false;
+    // 換車、換分類、換模式前，還沒套用的變更要再按一次才放棄
+    const go = D.gcat || D.gmode || D.gcls || D.gunit;
+    if (go) {
+      if (D.gunit && GAR.mode === 'unit' && +D.gunit === GAR.unitId) return;
+      if (garageHold(go)) return;
+    } else GAR.leaveArm = '';
+    if (D.gact !== 'batch') GAR.downArm = 0;
     if (D.mgmtrun) return; // 由 main.js 的全域點擊處理切換，避免重複觸發
     if (D.gdoncode) {
       const don = garageCurDon();
@@ -198,6 +205,10 @@
         garageRender();
         return;
       }
+      if (act === 'revert' && !readOnly) {
+        garageRevert();
+        return;
+      }
       if (act === 'factory' && !readOnly) {
         GAR.draft = vehFactoryCfg(code, false);
         GAR.selSlot = null;
@@ -239,6 +250,18 @@
         const ev = vehEval(code, GAR.draft);
         if (!ev || !ev.valid) return;
         const bs = garageBatchStats(code, GAR.draft);
+        if (bs.downN > 0 && !GAR.downArm) {
+          GAR.downArm = 1;
+          GAR.notice =
+            '有 ' +
+            bs.downN +
+            ' 輛車上的配備比範本好（' +
+            bs.downTxt +
+            '），套用後會拆掉，也不退錢。確定要換，再按一次「批次套用」';
+          garageRender();
+          return;
+        }
+        GAR.downArm = 0;
         if (bs.diffN > 0 && S.money >= bs.totCost) {
           S.money -= bs.totCost;
           acctLog('veh', -bs.totCost);
@@ -273,7 +296,12 @@
       if (act === 'applyunit' && !readOnly && u) {
         const ev = vehEval(code, GAR.draft);
         if (!ev || !ev.valid) return;
-        const cost = vehDiffCost(code, u.refitCfg || u.cfg, GAR.draft);
+        if (!garageChanges(code, garageBase(u), GAR.draft).length) {
+          garageRepack(u);
+          garageRender();
+          return;
+        }
+        const cost = vehDiffCost(code, garageBase(u), GAR.draft);
         if (S.money >= cost) {
           S.money -= cost;
           acctLog('veh', -cost);
