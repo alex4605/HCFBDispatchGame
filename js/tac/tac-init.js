@@ -286,6 +286,8 @@ function tacBuild(inc, T) {
     }
     B.gasL = { c: oc, t: 150 + rng() * 90 };
   }
+  // 貨櫃裡與倉庫高架上的貨物堆得密，表面熄了裡面還在燒，要翻開灌水
+  for (const x of B.cells) if (x.ty === 'room' && ['cont', 'rack', 'ware'].includes(tacK(B, x.f, x.c))) x.deep = 1;
   // 外部火源：室外機（外牆）、太陽能板（屋頂）
   if (T.ext) B.ext = { f: of, c: oc, h: 0.7, side: (L.N[oc].wins || [])[0] || 's' };
   if (T.roofF) B.rf = { h: 0.65 };
