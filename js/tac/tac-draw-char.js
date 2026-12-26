@@ -327,6 +327,8 @@ function tacSqPos(B, G, q, i) {
   }
   const p = at(q.f, q.c);
   if (!q.mt || (q.nf === q.f && q.nc === q.c)) return p;
+  if (tacLiftHop(B, q, [q.nf, q.nc]))
+    return tacLiftPos(B, G, q, q.mt / tacStepTime(B, q, [q.nf, q.nc]), p || at(q.nf, q.nc) || [0, 0]);
   let n = at(q.nf, q.nc);
   // 經由固定梯窗口撤出時，終點對齊該窗口外側梯端
   if (q.f >= 0 && q.nf < 0 && q.f === vf && !(q.f <= B.bf && B.ents.some((e) => e.c === q.c && tacEF(B, e) === q.f))) {

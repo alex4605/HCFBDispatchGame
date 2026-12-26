@@ -139,10 +139,10 @@ function tacParam(B, x) {
   };
 }
 const tacStair = (B, c) => B.L.N[c].ty === 'stair';
-// 鄰接：地下停車場打通（nbO）、1F 騎樓店面打通（nb1），其餘依平面門洞（nb）
+// 鄰接：地下停車場打通（nbO）、1F 騎樓店面打通（nb1）、個別樓層打通（nbF），其餘依平面門洞（nb）
 const tacNb = (B, f, c) => {
   const n = B.L.N[c];
-  return f < B.bf && n.nbO ? n.nbO : f === B.bf && n.nb1 ? n.nb1 : n.nb;
+  return f < B.bf && n.nbO ? n.nbO : f === B.bf && n.nb1 ? n.nb1 : (n.nbF && n.nbF[f]) || n.nb;
 };
 // 位置名稱：3F-302 室、3F 走廊、3F 樓梯間
 function tacNm(B, f, c) {
@@ -159,8 +159,12 @@ function tacNm(B, f, c) {
         ? ' 挑空區'
         : n.ty === 'hall'
           ? ' 走廊'
-          : '-' +
-            tacRm(B, f, f < B.bf ? n.bi : n.no) +
-            (n.u !== undefined || tacK(B, f, c) !== n.kind ? ' ' + TAC_RK[tacK(B, f, c)].n : ' 室'))
+          : n.court
+            ? n.ev
+              ? ' 電梯'
+              : ' 天井'
+            : '-' +
+              tacRm(B, f, f < B.bf ? n.bi : n.no) +
+              (n.u !== undefined || tacK(B, f, c) !== n.kind ? ' ' + TAC_RK[tacK(B, f, c)].n : ' 室'))
   );
 }

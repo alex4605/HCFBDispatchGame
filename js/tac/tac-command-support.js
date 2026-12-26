@@ -92,6 +92,7 @@ function tacElevOK(B, a, b) {
   return B.elOn && Math.max(a, b) <= tacElevTop(B) && Math.min(a, b) >= B.bf;
 }
 function tacElevStep(inc, B, dt) {
+  tacLiftStep(B, dt);
   if (!B.elev) return;
   if (B.elT > 0) {
     B.elT -= dt;
@@ -106,8 +107,9 @@ function tacElevStep(inc, B, dt) {
     }
   }
   if (B.elOn) {
+    const lob = tacLiftLob(B);
     for (let f = B.bf; f <= tacElevTop(B); f++)
-      if (tacCel(B, f, 0).s > 0.6) {
+      if (tacCel(B, f, lob < 0 ? 0 : lob).s > 0.6) {
         B.elOn = 0;
         radio(inc, '安全官', '升降機井道進煙，消防專用升降機停用！');
         tacEvt(inc, B, 'warn', '升降機井道進煙停用');

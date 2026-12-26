@@ -1,8 +1,8 @@
 // 戰術指揮：建物版面產生。依格局擺房間與走廊（tac-layout-house／-open／-corridor.js），再開門窗、定入口、編房號
 'use strict';
 
-/** 版面積木：加房間、切段、樓梯核、住宅單元 @param {any} T @param {number} K 開間數 @param {string} kind @param {boolean} two 是否有第二座樓梯 */
-function tacLayBlocks(T, K, kind, two) {
+/** 版面積木：加房間、切段、樓梯核、住宅單元 @param {any} T @param {number} K 開間數 @param {string} kind @param {boolean} two 是否有第二座樓梯 @param {number} ev 電梯車廂數 */
+function tacLayBlocks(T, K, kind, two, ev) {
   const R = rng,
     N = [],
     L = { N, door: {}, ent: {}, nu: 0 },
@@ -143,7 +143,7 @@ function tacLayBlocks(T, K, kind, two) {
     const xs = cuts(x0, x1, lo, hi);
     for (let i = 0; i < xs.length - 1; i++) add({ ty: 'hall', gx: xs[i], gy, gw: xs[i + 1] - xs[i], gh });
   };
-  return { T, K, kind, two, R, N, L, SW, kinds, unit, add, room, cuts, core, coreL, fillBand, hallRow };
+  return { T, K, kind, two, ev, R, N, L, SW, kinds, unit, add, room, cuts, core, coreL, fillBand, hallRow };
 }
 
 /** 隨機鏡射與轉向 @param {any} T @param {any} L */
@@ -309,27 +309,30 @@ function tacLayEntries(T, L) {
 function tacLayNumber(L) {
   const { N } = L;
   let no = 0;
-  const um = {};
-  N.filter((n) => n.ty === 'room')
+  const um = {},
+    rooms = N.filter((n) => n.ty === 'room' && !n.court); // 天井與電梯井道沒有房號
+  rooms
     .sort((a, b) => a.gy - b.gy || a.gx - b.gx)
     .forEach((n) => {
       if (n.u === undefined) n.no = ++no;
       else n.no = um[n.u] || (um[n.u] = ++no);
     });
-  N.filter((n) => n.ty === 'room')
-    .sort((a, b) => a.gy - b.gy || a.gx - b.gx)
-    .forEach((n, i) => (n.bi = i + 1)); // 地下室不分戶，逐區編號
-  L.nr = N.filter((n) => n.ty === 'room').length;
+  rooms.sort((a, b) => a.gy - b.gy || a.gx - b.gx).forEach((n, i) => (n.bi = i + 1)); // 地下室不分戶，逐區編號
+  L.nr = rooms.length;
 }
 
-function tacLayout(T, K, kind, two) {
-  const D = tacLayBlocks(T, K, kind, two),
+/** @param {any} T @param {number} K @param {string} kind @param {boolean} two @param {number} [ev] 電梯車廂數（tacLiftN） */
+function tacLayout(T, K, kind, two, ev) {
+  const D = tacLayBlocks(T, K, kind, two, ev || 0),
     { L } = D;
   if (T.lay === 'yard') tacYardLay(T, K, L, D.add, D.room, D.cuts, D.R);
   else if (T.lay === 'house') tacLayHouse(D);
   else if (T.lay === 'open') tacLayOpen(D);
   else tacLayCorridor(D);
+  tacLayLift(D, ev || 0);
   tacLayMirror(T, L);
+  tacLiftLobby(L);
+  if (T.sc === 'lift') for (const c of L.ev) Object.assign(L.N[c], { court: 0, small: true }); // 電梯受困：井道有門可以打開
   tacLayDoors(T, L);
   tacLayWindows(T, L);
   tacLayEntries(T, L);

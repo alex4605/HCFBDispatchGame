@@ -277,7 +277,7 @@ function tacLayPost(inc, B) {
   for (const x of B.cells)
     if (L.N[x.c].court) {
       x.fu = 0;
-      x.v = 1;
+      x.v = L.N[x.c].ev ? 0 : 1; // 電梯井道不通外氣
       x.srch = 1;
       x.sl = 2;
       x.fk = 0;

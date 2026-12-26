@@ -114,7 +114,7 @@ function tacAdj(B, f, c, opt) {
     if (f > 0 && ok(f - 1)) r.push([f - 1, c]);
     if (f < B.F - 1 && ok(f + 1)) r.push([f + 1, c]);
     if (f === B.F - 1 && !B.out && B.rfCells && !isBot) r.push([B.F, c]);
-  }
+  } else if (opt && opt.lift) r.push(...tacLiftHops(B, f, c));
   if (f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock))) r.push([-1, 0]);
   else if (!noLad && f >= B.bf && f < B.F && tacLadderOpenAt(B, f, c).length) r.push([-1, 0]);
   return r;
@@ -173,8 +173,9 @@ function tacPath(B, f0, c0, tf, tc, opt) {
     start = key(f0, c0);
   if (goal === start) return [];
   const isBot = !!(opt && opt.ty === 'robot'),
-    noLad = opt === true || isBot || !!(opt && opt.noLad);
-  let pv = (B.cz ? B.cz.size : 0) * 31 + (B.ents ? B.ents.length : 0) + (B.sbar ? 7919 : 0);
+    noLad = opt === true || isBot || !!(opt && opt.noLad),
+    lift = !!(opt && opt !== true && opt.lift);
+  let pv = (B.cz ? B.cz.size : 0) * 31 + (B.ents ? B.ents.length : 0) + (B.sbar ? 7919 : 0) + (B.elOn ? 104729 : 0);
   if (B.ents) for (let i = 0; i < B.ents.length; i++) if (B.ents[i].shop && B.ents[i].lock) pv += 1024 * (i + 1);
   if (B.ladders && B.ladders.length) {
     let lo = 0;
@@ -190,10 +191,10 @@ function tacPath(B, f0, c0, tf, tc, opt) {
     B._pc = new Map();
   }
   const modeTag = isBot ? 2 : noLad ? 1 : 0,
-    ck = (start * 100003 + goal) * 4 + modeTag,
+    ck = (start * 100003 + goal) * 8 + modeTag + (lift ? 4 : 0),
     hit = B._pc.get(ck);
   if (hit !== undefined) return hit;
-  const adjOpt = { ty: isBot ? 'robot' : null, noLad };
+  const adjOpt = { ty: isBot ? 'robot' : null, noLad, lift };
   // 室外先找不穿越實體物件的路線（物件格只能當起點或終點），找不到才退回一般最短路徑
   const bfs = (avoid) => {
     const prev = new Map([[start, null]]),
@@ -257,7 +258,7 @@ function tacNext(B, q) {
     if (!q.ent) q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);
     return q.ent ? [tacEF(B, q.ent), q.ent.c] : null;
   }
-  return tacPath(B, q.f, q.c, q.tf, q.tc, q.ty === 'robot' ? { ty: 'robot' } : null)[0] || null;
+  return tacPath(B, q.f, q.c, q.tf, q.tc, tacPathOpt(B, q))[0] || null;
 }
 function tacStepTime(B, q, ns) {
   if (q.ty === 'boat') return 1.3 / (q.vcfg && q.vcfg.boatSpd ? q.vcfg.boatSpd : 1);
@@ -279,8 +280,8 @@ function tacStepTime(B, q, ns) {
       : q.f < 0 || ns[0] < 0
         ? 1.5
         : ns[0] !== q.f
-          ? tacElevOK(B, q.f, ns[0])
-            ? 0.6
+          ? tacLiftHop(B, q, ns)
+            ? tacLiftTime(q.f, ns[0])
             : 2.2
           : 1.8;
   if ((q.ppe === 'A' || q.ppe === 'B' || q.ppe === 'C') && q.vcfg && q.vcfg.hazSpd) t /= q.vcfg.hazSpd;
