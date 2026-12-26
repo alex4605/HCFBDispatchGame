@@ -176,7 +176,7 @@ const KIND_W = {
   hiway: 4,
   truckfire: 0.8,
   pileup: 0.2,
-  tunnel: 0.1,
+  tunnel: 12, // 不吃區域加權；只從國道與山區兩區抽，實測約每 700 件一次
   ship: 0.3,
   cargo: 0.3,
   aircraft: 0.05,

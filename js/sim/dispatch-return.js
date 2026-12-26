@@ -124,7 +124,7 @@ function parkArms(inc) {
         ny = y + dv[1],
         k2 = K(nx, ny),
         cc = cls(nx, ny);
-      if (seen.has(k2) || !cc || (hw ? cc !== 4 && !HWL[k2] : cc === 4 || cc === 7)) continue;
+      if (seen.has(k2) || !cc || inTunnel(k2) || (hw ? cc !== 4 && !HWL[k2] : cc === 4 || cc === 7)) continue;
       seen.add(k2);
       par.set(k2, K(x, y));
       Q.push([nx, ny, dd + 1]);

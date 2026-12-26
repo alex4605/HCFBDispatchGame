@@ -47,7 +47,9 @@ const kindNeedsBig = (k) => {
         b = [];
       for (const k of keys) {
         const d = KIND[k];
-        if (d.lv > lv || (d.z !== z && d.z !== 'any')) continue;
+        // 隧道火警從國道與山區進線，地點由 tunSpawn 移到隧道裡
+        const at = d.z === z || d.z === 'any' || (d.z === 'tunnel' && (z === 'hiway' || z === 'forest'));
+        if (d.lv > lv || !at) continue;
         if (NOZ[z] && NOZ[z].includes(k)) continue;
         a.push(k);
         if (!kindNeedsBig(k)) b.push(k);

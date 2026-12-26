@@ -103,6 +103,12 @@ function incAddress(inc, d, c, a) {
   // 只有發生在路上或戶外的案件才用國道里程；國道旁住家裡的案件（家暴、急產等）照一般地址
   const onHw = incOnHw(inc);
   inc.addrHint = addrHintOf(onHw, z);
+  const tn = k === 'tunnel' && tunMouthAt(c[0], c[1]);
+  if (tn) {
+    inc.addr = inc.addrCue = tn.T.rt + tn.T.n + tn.m.n;
+    inc.addrKind = 'lmk_near';
+    return;
+  }
   const nearL = nearLmkOf(c);
   /** 說出口的線索加上正式地址 @param {string} kind @param {string} cue */
   const by = (kind, cue) => say(kind, cue, cue + '（' + baseAddr + '）');

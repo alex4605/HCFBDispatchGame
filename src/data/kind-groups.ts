@@ -13,7 +13,7 @@ export const KIND_SET = {
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
   airApron: set('aircraft airlanding truckfire carfire tanker'),
   /** 會燒在國道上的火警，地址報公里數 */
-  hiwayFire: set('carfire truckfire tanker cargo tunnel gasstn'),
+  hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
