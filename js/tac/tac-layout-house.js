@@ -114,6 +114,7 @@ function tacLayHouseStd(D) {
 /** 透天住宅：隨機挑一種 @param {any} D 見 tacLayBlocks */
 function tacLayHouse(D) {
   // 頂樓加蓋指定型態：下層是一般透天，或整棟分租
+  if (D.T.hv === 'court') return tacLayHouseCourt(D);
   if (D.T.hv === 'studio') return tacLayHouseStudio(D);
   const hv = D.T.hv === 'plain' ? [0.1, 0.3, 0.9][Math.floor(D.R() * 3)] : D.R();
   if (hv < 0.18) tacLayHouseDeep(D);

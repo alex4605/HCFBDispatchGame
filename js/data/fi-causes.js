@@ -47,7 +47,7 @@ const FI_ACT = {
     ic: '🏃',
     d: 7,
     cost: 8,
-    k: ['mfire', 'hifire', 'rooffire', 'shopfire', 'dorm', 'nursing', 'skyscraper', 'cook'],
+    k: ['mfire', 'hifire', 'rooffire', 'shopfire', 'oldhouse', 'dorm', 'nursing', 'skyscraper', 'cook'],
     esc: 0.4,
     fx: '周邊火警的受困者有 40% 依宣導自行避難',
   },
@@ -75,7 +75,7 @@ const FI_ACT = {
     ic: '🪔',
     d: 7,
     cost: 6,
-    k: ['mfire', 'rooffire', 'templefire', 'grassfire'],
+    k: ['mfire', 'rooffire', 'templefire', 'oldhouse', 'grassfire'],
     cut: 0.3,
     fx: '周邊住宅、宮廟火警與雜草火減少 30%',
   },
@@ -177,6 +177,7 @@ const FI_KCAUSE = {
   hotelfire: ['butt', 'wire', 'appl'],
   shopfire: ['wire', 'ebike', 'appl'],
   templefire: ['incense', 'wire'],
+  oldhouse: ['wire', 'incense', 'burn'],
   grassfire: ['butt', 'burn', 'arson'],
   fact: ['work_hot', 'wire'],
   warehouse: ['work_hot', 'wire'],
@@ -189,7 +190,7 @@ const FI_KCAUSE = {
   gasblast: ['gas_pipe'],
   co: ['heater'],
 };
-const FI_HOME = ['mfire', 'rooffire', 'shopfire', 'hifire', 'cook', 'cookodor', 'dorm', 'skyscraper'];
+const FI_HOME = ['mfire', 'rooffire', 'shopfire', 'oldhouse', 'hifire', 'cook', 'cookodor', 'dorm', 'skyscraper'];
 // 責任歸屬類案件（工廠、倉儲、機構等）
 const FI_LIAB = [
   'fact',

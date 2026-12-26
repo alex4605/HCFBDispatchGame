@@ -22,6 +22,7 @@ function tacVar(inc) {
   for (const v of TAC_VAR[inc.k] || []) if (v[0].test(t)) Object.assign(T, v[1]);
   if (inc.k === 'forest' && inc.wf) T.fdir = inc.wf.trainDir || wfFireDir(inc); // 建物防護：林地朝向作戰圖上火的來向
   if (inc.k === 'ship') tacShipVar(inc, T);
+  tacOldVar(inc, T);
   if (inc.k === 'smokerep') {
     if (inc.pm && inc.pm.real) {
       T.hoax = 0;

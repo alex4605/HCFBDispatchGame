@@ -84,6 +84,7 @@ const K_OUTEMS = {
   roadrace: 1,
   farmroll: 1,
   templefire: 1,
+  oldhouse: 1,
 };
 const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1 };
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;

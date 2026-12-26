@@ -60,6 +60,7 @@ const SDAY = {
       ['gas', 3],
       ['homefall', 2],
       ['mfire', 2],
+      ['parktower', 1],
       ['powerline', 1],
       ['fall', 1],
       ['collapse', 0.6, '', 1],

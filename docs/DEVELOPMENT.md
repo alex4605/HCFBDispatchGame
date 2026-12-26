@@ -132,6 +132,8 @@ git push origin v1.1.0
 - **頂樓加蓋火警**（`rooffire`，`js/tac/tac-layout-rooftop.js`）：出租套房版只有頂樓隔成小間，下面樓層用 `tacFloorOpen` 打通成一般公寓；神明廳版是透天，頂樓大間放供桌與金紙。說明文字放在 `B.intro`，頂樓名稱在 `B.radd.nm`。
 - **KTV 與宮廟火警**：`js/tac/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
 - **旅館與店鋪住宅火警**：`js/tac/tac-hotel.js` 的 `B.hotel.st`（no／wait／got）管客房門鎖與房客名冊；`js/tac/tac-shophouse.js` 固定從一樓店面起火、開場樓梯就有煙，受困者都在樓上。這類「到場先按一次」的動作都接在 `tacStructHTML` 的按鈕與 `tacHowFire` 的下一步。
+- **三合院火警**（`oldhouse`，`js/tac/tac-oldhouse.js`）：只在鄉間。節點 0 是稻埕（`n.sky`：露天、不燃、煙會散掉、沒有大門），版面用 `T.qfd` 轉向，讓開口朝著停車的路。`B.ridge.st`（no／wait／cut）管屋頂木樑：沒斷開之前，火會直接加熱隔壁間，跟門和牆無關。
+- **大地圖上的火焰與濃煙**：`KIND.fire` 只有一般建築火警有（還會決定燃燒面積），畫面要不要畫火一律問 `scBurns(inc)`，大小用 `scFireSev(inc)`；新增會看到火的案類要登記到 `KIND_SET.visFire`，火小的再加 `smallFire`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部子頁面**：秘書室與災害管理科在 `js/ui/hq-sec-mgmt.js` 各分三頁；連結寫成 `data-hqtab="科室:子頁"` 或 `hqFocus('mgmt:lg')` 就能直接開到，只寫科室則停在上次看的那一頁。

@@ -17,6 +17,8 @@ const TAC_SYSK = {
   hospfire: { smx: 0.8, stp: 0.6 },
   hifire: { smx: 0.4, stp: 0.5 },
   nursing: { smx: 0.4 },
+  hotelfire: { smx: 0.6, stp: 0.4 },
+  ktvfire: { smx: 0.5 },
   smoke: { pex: 0.9 },
   poolgas: { pvent: 1 },
   tunnel: { jet: 1, xpp: 1 },

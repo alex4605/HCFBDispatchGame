@@ -1547,6 +1547,8 @@ interface TacticalState {
   hotel?: any;
   /** 宮廟正殿的神尊（tac-temple.js） */
   idol?: any;
+  /** 三合院屋頂相連：st no／wait／cut（tac-oldhouse.js） */
+  ridge?: any;
   intro?: string;
   /** 垃圾掩埋場火警：挖土機與覆土（js/tac/scenarios/tac-landfill.js） */
   fill?: any;

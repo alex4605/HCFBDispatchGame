@@ -399,7 +399,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);
-      if (n.ty === 'hall') {
+      if (n.sky) tacCourtDraw(g, r, n);
+      else if (n.ty === 'hall') {
         g.strokeStyle = 'rgba(255,255,255,.05)';
         g.lineWidth = 1;
         for (let k = 1; k < 4; k++) {

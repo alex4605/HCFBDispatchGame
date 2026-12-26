@@ -196,6 +196,7 @@ const STRAT_TAC_CAL = {
   hotelfire: 0.95,
   shopfire: 1.35,
   templefire: 1.1,
+  oldhouse: 1.2,
   landfill: 0.85,
   drunk: 2.65,
   evfire: 3.4,
