@@ -110,22 +110,28 @@ function tacFocusPickK(B, f, c, want) {
               : 'stab'),
     can = (/** @type {any} */ q) => !q.tri && !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c),
     ok = (/** @type {any} */ q) => can(q) && tacSuitOK(B, q, x);
-  // 要戴面罩進去的現場，救護組留著照顧救出來的人
-  const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
+  // 要戴面罩進去的現場不建議救護組進去，留著照顧救出來的人（玩家自己選了就照玩家的）
+  const stay = (/** @type {any} */ q) => q.ty === 'ems' && tacNeedSCBA(B);
   if (z === 'hot') return { k, q: null, why: '還在熱區，等警方壓制後才能進去', tag: '熱區，等警方' };
   const sel = tacSelList(B),
     q =
       sel.find(ok) ||
-      B.sq
-        .filter(
-          (/** @type {any} */ x) =>
-            (x.task === 'idle' || x.task === 'emsby') && !x.prev && !x.lv && !x.rtfLock && tacReady(x) && ok(x),
-        )
-        .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
+      B.sq.find(
+        (/** @type {any} */ x) =>
+          (x.task === 'idle' || x.task === 'emsby') &&
+          !x.prev &&
+          !x.lv &&
+          !x.rtfLock &&
+          !stay(x) &&
+          tacReady(x) &&
+          ok(x),
+      ) ||
       null;
   // 有人待命卻不能去：把原因講出來（救護組多半本來就不能進去，最後才用他們說明）
   const idles = B.sq.filter((/** @type {any} */ y) => !y.down && y.task === 'idle' && tacReady(y)),
-    idle = q ? null : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles[0];
+    idle = q
+      ? null
+      : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles.find((/** @type {any} */ y) => !stay(y));
   if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
     return {
       k,

@@ -199,6 +199,17 @@ const v = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
   inc = kind('lift', 5);
   run(3);
   o.lift = tacTN(inc.tac, 'plug') === '電梯斷電' && /data-tord="plug" class="[^"]*nxt/.test(tacCmdHTML(inc, inc.tac));
+  // 電線掉落沒有起火：不提滅火器；變電箱起火才提
+  const pow = (k) => {
+    const c = kind(k, 5);
+    run(3);
+    for (const x of c.tac.sq) x.task = 'idle';
+    c.pow = 1;
+    c.powT = 30;
+    c.tac.pwOn = 1;
+    return tacHowPower(c, c.tac).includes('滅火器');
+  };
+  o.ext = !pow('powerline') && pow('elec');
   // 懸在外牆：待救的人可以直接派雲梯或繩索，派出去就顯示誰在救
   inc = kind('balcony', 5);
   run(14);
