@@ -258,7 +258,7 @@ function tacAlerts(inc, B) {
       lv: 'warn',
       tx:
         '現場尚未斷電（' +
-        (inc.pow === 1 ? '電力公司前往斷電中' : '請於側欄通知斷電') +
+        (inc.pow === 1 ? '電力公司前往斷電中' : '請在「概況」通知斷電') +
         '）：斷電前不要射水，也不要靠近帶電的東西',
     });
   if (
@@ -523,7 +523,7 @@ function tacCloseItems(inc, B) {
             (B.sq.some((q) => (q.ty === 'hazmat' || q.epa) && !q.down)
               ? '按「⚡ 下指令」開設除污站'
               : tacHasCar(inc, ['51', '機'])
-                ? '等化災車到了開設除污站'
+                ? '等化災車到了開設除污站' + tacCodeEta(inc, ['51', '機'])
                 : '按「現場車輛」叫化災車來開除污站'),
       });
     }

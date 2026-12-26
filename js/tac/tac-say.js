@@ -416,6 +416,9 @@ function tacSayLines(B, q, k) {
 function tacSayBase(B, q, k) {
   const base = TAC_SAY[k] || [];
   if (!B) return base;
+  // 積水處還帶電：幫浦還沒開，不能喊水位下降
+  if (k === 'drain' && B.pwOn)
+    return ['電還沒斷，幫浦先不要開！', '管子先架好，等電力公司斷電！', '水裡可能有電，誰都不要下去！'];
   const nf = tacNoFire(B),
     cl = q.f >= 0 && q.c >= 0 ? tacCel(B, q.f, q.c) : null;
   if (!nf) {

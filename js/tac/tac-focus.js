@@ -10,6 +10,8 @@ const tacFocusBy = (B, f, c) =>
       q.task !== 'idle' &&
       q.task !== 'exit' &&
       q.task !== 'station' &&
+      // 只在旁邊處置、不會把人帶出來：沒被夾住的還要再派人去搬
+      !(q.task === 'care' && q.cwS && !B.tri && !B.triTagN && q.f === f && q.c === c && !(tacCel(B, f, c).pin > 0)) &&
       ((q.tf === f && q.tc === c) || (q.f === f && q.c === c)),
   );
 

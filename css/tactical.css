@@ -195,7 +195,7 @@ button.hand:hover{background:#234f40}
 .tdec button span{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
 .tmore{opacity:.85}
 .tgrps .tquick{display:none}
- .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
+ .tmob-bar button .bdg{position:absolute;top:-6px;right:-2px}
 #tacTop .tsecs{display:flex;align-items:stretch;gap:3px;flex-shrink:0;max-width:44vw;overflow-x:auto;scrollbar-width:none}
 #tacTop .tsecs::-webkit-scrollbar{display:none}
 /* 宣告後站點多，放不下時站點頁籤橫向捲動，離開鈕不會被擠出去 */
@@ -538,7 +538,7 @@ button.hand:hover{background:#234f40}
  .tqbtn{display:none}.desk-only{display:none}
  .mchip{min-height:34px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:12px}
  #tacMsg{position:fixed;top:calc(52px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;margin:0 auto;transform:none;max-width:none;width:fit-content;z-index:72}
- .tmob-bar button[data-tmpane="fleet"] .bdg{position:absolute;top:-6px;right:-2px}
+ .tmob-bar button .bdg{position:absolute;top:-6px;right:-2px}
  #tacFleet{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:82dvh;z-index:66;border-radius:16px 16px 0 0;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
  #tacFleet .trf button,#tacFleet .tords button{min-height:40px}
 }

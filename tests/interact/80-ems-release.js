@@ -148,3 +148,48 @@ check(
   Object.values(n).every(Boolean),
   n,
 );
+
+const v = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
+  const o = {}, next = (inc) => (tacNextOf(inc, inc.tac, tacCloseItems(inc, inc.tac)) || {}).how || '';
+  // 停在消防栓旁但水帶還沒接好：先用車上水箱，不是零水壓
+  let inc = go('apt', 1), B = inc.tac;
+  run(14);
+  B = inc.tac;
+  const q = B.sq.find((x) => x.line && x.task === 'attack'), p = q && B.sq.find((x) => x.ty === 'pump' && !x.tmv);
+  const cap = tacHydCap;
+  B.hyd = { side: p.tside, nm: '消防栓', cap: 0 };
+  for (const u of onScene(inc)) if (u.tank !== undefined) u.tank = Math.max(u.tank, 3000);
+  Object.assign(inc.wsp, { open: 1 });
+  inc.wsp.src[0].kind = 'hyd';
+  o.none = !(cap(inc, B) > 0);
+  tacFlowShare(inc, B);
+  o.tank = q.pf > 0.2 && !(q.pfR || []).some((x) => /過載/.test(x[0]));
+  // 油火：指名有泡沫的小組；都沒有就叫泡沫車
+  inc = kind('gasstn', 5);
+  run(8);
+  B = inc.tac;
+  B.sop = 0;
+  for (let i = 0; i < 30 && !B.sq.some((x) => tacCanFoam(x)); i++) { run(1); B.sop = 0; }
+  for (const x of B.sq) Object.assign(x, { task: 'idle', pf: 0 });
+  o.foam = B.sq.some((x) => tacCanFoam(x) && next(inc).includes(x.cs + '有泡沫'));
+  B.sq = B.sq.filter((x) => !tacCanFoam(x));
+  for (const u of S.units) if (u.inc === inc.id && /^(57|機)$/.test(u.code)) u.inc = null;
+  o.call = /叫泡沫車/.test(next(inc));
+  // 還沒開始排水：帶電時不喊水位下降
+  inc = kind('flood', 5);
+  run(12);
+  B = inc.tac;
+  B.pwOn = 1;
+  const d = B.sq.find((x) => x.ty === 'pump');
+  o.drain = !tacSayLines(B, d, 'drain').some((x) => /水位開始降/.test(x));
+  // 救護車在路上：說還要多久
+  B.pts = [{ id: 1, sev: 'red', hp: 1, t: S.t, cont: 0 }];
+  for (const u of S.units) if (u.inc === inc.id && isAmb(u)) Object.assign(u, { st: 'go', path: [[1, 1], [1, 2], [1, 3]] });
+  o.eta = /約 .+到/.test(tacHowAmb(inc, B));
+  return o;
+})()`);
+check(
+  '237. 還沒接上消防栓時用車上水箱；下一步指名泡沫車、寫出救護車多久到；帶電時不喊排水',
+  Object.values(v).every(Boolean),
+  v,
+);

@@ -89,7 +89,7 @@ function tacMajorRefuse(B, q, k, f, c, rt) {
       return n.trk || /rcar|loco/.test(n.kind);
     })
   )
-    return '拒絕：' + tacRailPw(B) + '還沒斷電，進入軌道有觸電危險；先通知斷電（側欄）';
+    return '拒絕：' + tacRailPw(B) + '還沒斷電，進入軌道有觸電危險；先通知斷電（在「概況」）';
   if (sc === 'elec' && B.pwOn && c === B.ebx && /attack|sky|trans|confine|master|hydro|guard/.test(k))
     return '拒絕：變電箱帶電，禁止射水（觸電危險）；改用滅火器，或等電力公司斷電';
   if (sc === 'crowd' && k !== 'clear') {
