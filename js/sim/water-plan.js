@@ -145,7 +145,7 @@ function wspOf(inc) {
 }
 
 /** 有佔水／吸水的水源位置（消防栓或吸水點；水庫車循環、往返運水與非水源案件為 null），地圖與場景繪製用 @param {Incident} inc */
-const wspHookAt = (inc) => (KIND[inc.k] && KIND[inc.k].w && inc.hy && wspHooks(inc) ? wspSrc(inc).at : null);
+const wspHookAt = (inc) => (incWet(inc) && inc.hy && wspHooks(inc) ? wspSrc(inc).at : null);
 /** 目前使用的水源（出動時為 src[0]；改接後為 sel 指向的候選水源） @param {Incident} inc */
 const wspSrc = (inc) => {
   const w = wspOf(inc);

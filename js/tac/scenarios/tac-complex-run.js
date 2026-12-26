@@ -40,7 +40,7 @@ function tacComplexRefuse(B, q, k, f, c, rt) {
       return '拒絕：可疑爆裂物尚未由防爆小組拆解排除，人員不可貿然靠近（請先派機器人或化災組偵檢並淨空人潮）';
   }
   if (B.bess && B.pwOn && k === 'attack' && B.L.N[c] && B.L.N[c].kind === 'bess' && q.ty !== 'robot') {
-    return '拒絕：儲能貨櫃高壓電尚未切斷，近距離射水有感電危險；請先通知電力公司斷電（側欄）或派消防機器人／車頂砲塔遠距降溫';
+    return '拒絕：儲能貨櫃高壓電尚未切斷，近距離射水有感電危險；請先通知電力公司斷電（在「概況」）或派消防機器人／車頂砲塔遠距降溫';
   }
   return '';
 }
@@ -107,7 +107,7 @@ function tacComplexTask(inc, B, q, k, cl, dt) {
     if (B.pwOn) {
       if (!(q._pwWarn > S.t)) {
         q._pwWarn = S.t + 18;
-        radio(inc, q.cs, '積水地下道配電箱仍帶電，抽水作業暫緩，等待電力公司斷電（側欄）！');
+        radio(inc, q.cs, '積水地下道配電箱仍帶電，抽水作業暫緩，等待電力公司斷電（在「概況」）！');
       }
       return true;
     }
@@ -325,7 +325,7 @@ function tacComplexDone(B) {
 
 function tacComplexHints(inc, B, add) {
   if (B.water && B.water.mode === 'flood') {
-    if (B.pwOn) add(0, '地下道配電箱帶電中：請先於側欄通知電力公司斷電，方可安全啟動抽水！');
+    if (B.pwOn) add(0, '地下道配電箱帶電中：請先在「概況」通知電力公司斷電，方可安全啟動抽水！');
     if (B.water.floodLv > 0.25 && !B.sq.some((q) => q.task === 'drain'))
       add(1, '積水深度 ' + Math.round(B.water.floodLv * 100) + '%，請派幫浦車執行「抽水排水」降低水位。');
     else if (B.water.floodLv <= 0.25 && B.cells.some((x) => x.vic > 0))
@@ -346,11 +346,11 @@ function tacComplexHints(inc, B, add) {
       add(0, '高海拔低溫（' + B.sar.temp + '°C）：失溫患者體溫快速流失，請優先「醫療處置」復溫穩定！');
     if (B.cells.some((x) => x.ledge && x.vic > 0)) add(1, '斷崖處有受困登山客，請派救助組或特搜執行「繩索救援」。');
     if (B.cells.some((x) => x.hid > 0))
-      add(2, '尚有未定位失聯者，請分區執行「初期搜索」或「生命探測」（搜救犬／無人機可加速）。');
+      add(2, '尚有未定位失聯者，請分區執行「搜索」或「生命探測」（搜救犬／無人機可加速）。');
     return;
   }
   if (B.bess) {
-    if (B.pwOn) add(0, '儲能貨櫃高壓電未切斷：請先於側欄通知電力公司斷電，或由機器人／砲塔遠距冷卻！');
+    if (B.pwOn) add(0, '儲能貨櫃高壓電未切斷：請先在「概況」通知電力公司斷電，或由機器人／砲塔遠距冷卻！');
     add(2, '鋰電池熱失控易復燃：請以多線持續冷卻降溫並警戒相鄰電池櫃。');
   }
 }

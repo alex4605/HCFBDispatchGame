@@ -391,6 +391,7 @@ const INC_CLICK = {
   },
   auto(v, inc) {
     inc.rcHold = 0;
+    relClear(inc);
     auto(inc);
     sfxPtt('disp');
   },
@@ -407,6 +408,7 @@ const INC_CLICK = {
   send(v, inc, D) {
     const u = findUnit(+v);
     if (u && u.st === 'idle') {
+      relDel(inc, u);
       send(inc, u, D.mode || null);
       sfxPtt('disp');
     }

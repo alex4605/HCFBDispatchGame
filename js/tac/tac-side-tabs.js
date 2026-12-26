@@ -10,14 +10,17 @@ function tacSideChips(B, nf) {
   let c12;
   if (!nf)
     c12 =
-      chip(B.hoax ? '報案樓層' : '起火', tacFlr(B, B.of)) +
-      chip('火勢', B.hoax ? '無' : Math.round((sumH / Math.max(0.001, B.peak, sumH)) * 100) + '%');
+      (B.out ? '' : chip(B.hoax ? '報案樓層' : '起火', tacFlr(B, B.of))) +
+      chip(
+        '火勢',
+        B.hoax || (!B.peak && !sumH) ? '無' : Math.round((sumH / Math.max(0.001, B.peak, sumH)) * 100) + '%',
+      );
   else if (B.water) {
     const W = B.water,
       subN = B.cells.filter((x) => x.sub).length;
     c12 =
       chip('水流', (W.flow >= 0.75 ? '急流' : W.flow >= 0.5 ? '中強流' : '緩流') + (W.dir > 0 ? ' →' : ' ←')) +
-      chip('水下失聯', subN + ' 名', subN ? 'var(--amb)' : '');
+      (subN ? chip('水下失聯', subN + ' 名', 'var(--amb)') : '');
   } else if (B.psych) {
     const P = B.psych;
     const eC = P.emo >= 75 ? 'var(--red)' : P.emo >= 46 ? 'var(--amb)' : 'var(--grn)';
@@ -57,7 +60,9 @@ function tacSideChips(B, nf) {
       ) + chip('警力', B.rtf.pol.length + '/' + B.rtf.maxPol + ' 組' + (enr ? '（+' + enr + '途中）' : ''));
   } else if (B.chem && !B.chem.nochem) {
     c12 =
-      chip('洩漏', B.leak && B.leak.on ? '外洩中' : '已止漏', B.leak && B.leak.on ? 'var(--red)' : 'var(--grn)') +
+      (B.leak && B.leak.np
+        ? chip('毒氣', tacVapLeft(B) ? '還沒散' : '已降低', tacVapLeft(B) ? 'var(--red)' : 'var(--grn)')
+        : chip('洩漏', B.leak && B.leak.on ? '外洩中' : '已止漏', B.leak && B.leak.on ? 'var(--red)' : 'var(--grn)')) +
       chip(
         '防護',
         B.chemK ? (B.chem.lv ? ['', 'C', 'B', 'A'][B.chem.lv] + ' 級' : '消防衣（禁火源）') : '待辨識',
@@ -68,9 +73,16 @@ function tacSideChips(B, nf) {
       chip('位置', tacFlr(B, B.of)) +
       chip('電梯', B.leak && B.leak.on ? '未斷電' : '已鎖定', B.leak && B.leak.on ? 'var(--red)' : 'var(--grn)');
   } else if (B.cells.some((x) => x.pin > 0 || x.rub)) {
-    const pn = B.cells.filter((x) => x.pin > 0 || x.rub).length;
-    c12 = chip('現場', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('夾困', pn + ' 處', 'var(--amb)');
-  } else c12 = chip('位置', B.out ? '室外場區' : tacFlr(B, B.of)) + chip('狀態', '處置中');
+    // 瓦礫不一定有人，跟真的被夾住的人分開數
+    const pn = B.cells.filter((x) => x.pin > 0 && x.vic > 0).length,
+      rb = B.cells.filter((x) => x.rub).length;
+    c12 =
+      (B.out ? '' : chip('位置', tacFlr(B, B.of))) +
+      (pn ? chip('夾困', pn + ' 處', 'var(--amb)') : '') +
+      (rb ? chip('瓦礫', rb + ' 處') : '');
+  } else c12 = B.out ? '' : chip('位置', tacFlr(B, B.of));
+  const jam = Math.max(0, ...B.cells.map((x) => x.crowd || 0));
+  if (jam > 0.3) c12 += chip('人群', jam > 0.5 ? '擠到進不去' : '擁擠', jam > 0.5 ? 'var(--red)' : 'var(--amb)');
   return c12;
 }
 /** 側欄上方固定區：概況列、決策卡、結束條件與緊急提醒 */
@@ -78,7 +90,8 @@ function tacSideHead(inc, B, nf, noAcc) {
   const chip = tacChip,
     rit = B.sq.filter((q) => q.task === 'rit' || q.task === 'ritgo').map((q) => q.cs),
     rubble = B.cells.some((x) => x.rub),
-    unk = B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length;
+    unk = B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length,
+    all = Math.max(B.vtot, B.resc + B.lost + (B.psych ? 0 : tacLeftN(B)));
   let h =
     tacHistOfferHTML(inc) +
     tacHistBannerHTML(inc, B) +
@@ -86,8 +99,9 @@ function tacSideHead(inc, B, nf, noAcc) {
     tacSideChips(B, nf) +
     (B.psych
       ? ''
-      : chip('救出', B.resc + '／' + B.vtot + ' 人' + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '') +
-        chip('未搜', unk + (B.out ? ' 區' : ' 室'))) +
+      : (all
+          ? chip('救出', B.resc + '／' + all + ' 人' + (B.lost ? ' · 罹難 ' + B.lost : ''), B.lost ? 'var(--red)' : '')
+          : '') + (unk || !B.out ? chip('未搜', unk + (B.out ? ' 區' : ' 室')) : '')) +
     (tacNeedSCBA(B) || rubble || rit.length
       ? chip('RIT', rit.length ? rit.join('、') : '未編成', rit.length ? '' : 'var(--amb)')
       : '') +
@@ -114,6 +128,7 @@ function tacSideHead(inc, B, nf, noAcc) {
 function tacTabOverview(inc, B, nf, hs) {
   // 最常要找的放最前面：誰在哪裡等人救，再來才是建議（還沒開指揮站時，上方已經有開設按鈕）
   let h =
+    tacBriefHTML(B) +
     tacFocusHTML(inc, B) +
     tacRescHTML(B) +
     (hs
@@ -123,6 +138,7 @@ function tacTabOverview(inc, B, nf, hs) {
           : '<div class="sub">目前沒有特別建議。</div>')
       : '');
   h += tacEmsMateHTML(B);
+  h += tacLineHTML(inc, B);
   if (!tacRrHead(inc, B)) h += tacRrHTML(inc, B);
   h += tacScSideHTML(inc, B);
   h += tacChemHTML(inc, B, nf);
@@ -152,7 +168,11 @@ function tacChemHTML(inc, B, nf) {
     if (B.leak)
       h += rw(
         '洩漏',
-        B.leak.on ? '<b style="color:var(--red)">持續外洩（' + esc(tacNm(B, B.leak.f, B.leak.c)) + '）</b>' : '已止漏',
+        B.leak.np
+          ? '堵不住，靠送風降低濃度（' + esc(tacNm(B, B.leak.f, B.leak.c)) + '）'
+          : B.leak.on
+            ? '<b style="color:var(--red)">持續外洩（' + esc(tacNm(B, B.leak.f, B.leak.c)) + '）</b>'
+            : '已止漏',
       );
     h += rw(
       '防護衣',
@@ -214,13 +234,13 @@ function tacChemHTML(inc, B, nf) {
 /** 結構與設施（非火災時隱藏不相關的火場欄位，全空就不顯示標題） */
 function tacStructHTML(inc, B, nf) {
   let sh = '';
-  if ((!B.hoax && !nf) || B.dmg > 0 || B.cz) {
+  if ((!B.hoax && !nf && !B.out) || B.dmg > 0.005 || B.cz) {
     const dm = Math.min(1, B.dmg || 0),
       dmCol = dm >= 0.8 ? 'var(--red)' : dm >= 0.5 ? 'var(--amb)' : 'var(--grn)';
     sh +=
-      '<div class="row"><span>結構受損（穩定度' +
-      (inc.pm.stab || '—') +
-      '）</span>' +
+      '<div class="row"><span>結構受損' +
+      (inc.pm.stab ? '（耐燒程度' + inc.pm.stab + '）' : '') +
+      '</span>' +
       '<span>' +
       Math.round(dm * 100) +
       '% <span class="tbar"><i style="width:' +
@@ -363,6 +383,8 @@ function tacStructHTML(inc, B, nf) {
       ' · 備用瓶 ' +
       (B.st.air ? '充填區供應' : B.fwd.stock) +
       '</span></div>';
+  // 只有自帶標題的內容（斷電、氣墊、人群）時，不再疊一層空標題
+  if (sh.startsWith('<div class="hd')) return sh;
   return sh ? '<div class="hd mt">結構與設施</div><div class="twater">' + sh + '</div>' : '';
 }
 /** 氣體偵測紀錄（最近 4 筆） */
@@ -390,13 +412,20 @@ function tacGasLogHTML(B) {
 }
 /** 正在出水的小組 @param {TacticalState} B */
 const tacFlowing = (B) => B.sq.filter((q) => q.line && q.pf > 0 && !(q.burst > 0));
-/** 分頁：水線。供水的細節與操作都在水源部署圖，這裡只留狀態、警示與有問題的水線 @param {number} L 可用水線數 */
+/** 分頁：水線，只有沒有「水源」按鈕的案件（訓練、車禍的戒護水線）才出現。供水的細節與操作都在水源部署圖，這裡只留狀態、警示與有問題的水線 @param {number} L 可用水線數 */
 function tacTabWater(inc, B, L) {
   const h = '<div class="hd mt">水源與水線</div><div class="twater">' + tacWaterHTML(inc, B, L, false) + '</div>',
     b = wmBtnHTML(inc);
   // 桌機側欄最上面已經有「水源」按鈕，這裡不重複放；手機的態勢面板會蓋住底部按鈕，所以留著
   return b && !isMob() && tacWaterOn(inc, B) ? h.replace('<div class="wsmap">' + b + '</div>', '').replace(b, '') : h;
 }
+/** 水量、水壓的橫條 @param {number} v @param {string} c */
+const tacWaterBar = (v, c) =>
+  '<span class="tbar"><i style="width:' +
+  Math.round(Math.max(0, Math.min(1, v)) * 100) +
+  '%;background:' +
+  c +
+  '"></i></span>';
 /** 水源與水線的內容 @param {Incident} inc @param {TacticalState} B @param {number} L @param {boolean} map 放在水源部署圖裡（完整版） */
 function tacWaterHTML(inc, B, L, map) {
   const tp = tankPool(inc),
@@ -405,12 +434,7 @@ function tacWaterHTML(inc, B, L, map) {
     full = map || !wmBtnHTML(inc);
   const use = wyeLoad(inc, flowing.length) * LPS,
     hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
-  const bar = (v, c) =>
-    '<span class="tbar"><i style="width:' +
-    Math.round(Math.max(0, Math.min(1, v)) * 100) +
-    '%;background:' +
-    c +
-    '"></i></span>';
+  const bar = tacWaterBar;
   let h = '';
   const card = map ? wspCardHTML(inc, use, L, 'map') : wspBriefHTML(inc, use, L, true);
   // 有供水鏈卡片時，水源與供水／用水已在卡片摘要列，不重複列
@@ -467,6 +491,15 @@ function tacWaterHTML(inc, B, L, map) {
     L +
     ' 線</span></div>';
   if (!map) h += wyeHTML(inc, true);
+  return h + tacLineRows(inc, B, L, map, full);
+}
+/**
+ * 每條水線的水壓與不足的原因 @param {any} inc @param {any} B @param {number} L 可用水線數
+ * @param {boolean} map 放在水源部署圖裡 @param {boolean} full 全部列出；否則只列有問題的
+ */
+function tacLineRows(inc, B, L, map, full) {
+  let h = '';
+  const bar = tacWaterBar;
   const all = B.sq.filter((q) => q.ty !== 'ladder' && (q.line || TAC_WET[q.task])),
     ls = full ? all : all.filter((q) => q.burst > 0 || !q.line || q.pf < 0.7);
   for (const q of ls) {
@@ -507,6 +540,17 @@ function tacWaterHTML(inc, B, L, map) {
       '</div>';
   }
   return h;
+}
+/** 概況分頁：有問題的水線與大轉小。水源、供水量與正常的水線都在「水源」面板 @param {any} inc @param {any} B */
+function tacLineHTML(inc, B) {
+  if (B.done || !tacWaterOn(inc, B)) return '';
+  const w = wspOf(inc),
+    // 還有水線沒人拿時先派組，不急著大轉小
+    free = tacCapAll(inc, B) - B.sq.filter((/** @type {any} */ q) => q.line).length,
+    h =
+      (w.wye || w.wyeT || (!wyeGain(inc).why && free <= 0) ? wyeHTML(inc, true) : '') +
+      tacLineRows(inc, B, tacCapAll(inc, B), false, false);
+  return h ? '<div class="hd mt">水線</div><div class="twater">' + h + '</div>' : '';
 }
 /** 分頁：ICS（救護與編組） */
 function tacTabIcs(inc, B) {

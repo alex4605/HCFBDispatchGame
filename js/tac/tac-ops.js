@@ -124,7 +124,12 @@ function tacStnPick(inc, B, k, auto) {
     const hzActive = B.sq.filter((q) => (q.ty === 'hazmat' || q.epa) && !q.down && q.task !== 'station');
     const needHz = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)));
     const cleanFree = (q) =>
-      !tacIn(q) && !q.down && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'rit') && !tacStnBusy(B, q.u);
+      !tacIn(q) &&
+      !q.down &&
+      !q.cont &&
+      !q.tmv &&
+      (q.task === 'idle' || q.task === 'rit' || q.task === 'emsby') &&
+      !tacStnBusy(B, q.u);
     // 屋外乾淨的支援組（幫浦／排煙／救助）
     const support = (q) =>
       (q.ty === 'pump' || q.ty === 'vent' || q.ty === 'resc') &&
@@ -166,7 +171,9 @@ function tacStnPick(inc, B, k, auto) {
   if (k === 'mdecon' && !B.st.decon) return { why: '需先開設除污站' };
   // 檢傷官：玩家選取中的救護組優先；救護組在場內待命也可以（不必回到車旁）
   if (k === 'triage') {
-    const okQ = (q) => !q || (!q.down && !q.carry && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'hold'));
+    const okQ = (q) =>
+      !q ||
+      (!q.down && !q.carry && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby'));
     const sel = !auto && TAC.sq != null ? B.sq.find((x) => x.u === TAC.sq) : null;
     if (sel && d.codes.includes(sel.code)) {
       const u = findUnit(sel.u);
@@ -185,7 +192,8 @@ function tacStnPick(inc, B, k, auto) {
       if (d.drv) return { u: u.id }; // 由司機操作，不看小組狀態
       if (d.tp && !u.tp && u.code !== '99') continue;
       const q = B.sq.find((x) => x.u === u.id);
-      if (q && (tacIn(q) || q.down || q.cont || (q.task !== 'idle' && q.task !== 'rit') || q.tmv)) continue; // 受污染的小組要先除污
+      if (q && (tacIn(q) || q.down || q.cont || (q.task !== 'idle' && q.task !== 'rit' && q.task !== 'emsby') || q.tmv))
+        continue; // 受污染的小組要先除污
       return { u: u.id };
     }
   return { why: '需要' + d.need };
@@ -483,6 +491,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
     B.pts.push({ id: (B.pid = (B.pid || 0) + 1), sev, hp: Math.min(1, v + 0.15), t: S.t, cont: cont || 0 });
   }
   B.resc++;
+  if (!cont) tacEmsReadyTake(inc, B);
   if (TAC.open && TAC.id === inc.id) sfxRescue();
   if (cont) radio(inc, '救護組', '救出的受困者受化學品污染，要先除污才能後送。');
   tacEvt(inc, B, 'victim', (opt && opt.walk ? '疏散民眾 1 名需送醫（' : '救出受困者 1 名（') + TAC_SEVN[sev] + '）');
@@ -523,11 +532,12 @@ function tacEMS(inc, B, dt) {
   const has99 =
     B.sq.some((q) => q.ty === 'med' && !tacIn(q)) || onScene(inc).some((u) => u.code === '99' && u.st === 'work');
   const hmTreat = tacHistTreatMult(inc, B),
-    ccp1 = tacEmsMateCcp(B); // 救護組拆一個人在集結處照顧
+    ccp1 = tacEmsMateCcp(B), // 救護組拆一個人在集結處照顧
+    rdy = tacEmsReadyOn(B); // 救護組帶著擔架與器材在入口外待命
   for (const p of B.pts.slice()) {
     let r = p.sev === 'red' ? 0.006 : p.sev === 'yellow' ? 0.0018 : 0;
     if (B.st.treat) r *= 0.3 * hmTreat;
-    else if (ccp1) r *= EMT_CCP;
+    else if (ccp1 || rdy) r *= EMT_CCP;
     else if (B.st.triage && p.sev === 'red') r *= 0.75 * Math.min(1.2, Math.max(0.9, hmTreat));
     r *= stab;
     if (has99) r *= 0.42 / bestTent; // 特搜醫療組（大傷包＋醫療帳篷／負壓帳）在場：現場醫療處置與帳篷收治
@@ -615,6 +625,7 @@ function tacEMS(inc, B, dt) {
       }
       continue;
     }
+    const rdyU = tacEmsReadyOf(B, u.id);
     if (!tacEmsLoadOK(inc, B, u)) continue; // 救護組還在場內作業，等收隊再裝載
     const take =
       u.code === '95' ? q.slice(0, 6) : q[0].sev !== 'red' && q[1] && q[1].sev !== 'red' ? [q[0], q[1]] : [q[0]];
@@ -632,6 +643,7 @@ function tacEMS(inc, B, dt) {
       ((u.vstats ? (u.vstats.loadMult || 1) * (u.vstats.stairMult || 1) : 1) *
         (emsG ? emsG.loadMult * emsG.stairMult : 1) *
         (u.volEms ? 0.72 : 1) *
+        (rdyU ? EMR_LOAD : 1) *
         evM *
         tacRoadLoadM(B, u)) /
       bestTri;

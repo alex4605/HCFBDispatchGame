@@ -183,8 +183,10 @@ function inflowOf(inc) {
   // 主水源（栓量 × 分流與供水管線上限取小）＋現場水庫車補水
   return Math.round(wspSupply(inc) + Math.min(300, tend * 150));
 }
+/** 這一案用不用得到供水系統：火警類案件，或現場後來起火的車禍（inc.wet） @param {any} inc */
+const incWet = (inc) => !!(KIND[inc.k] && (KIND[inc.k].w || inc.wet));
 function waterOK(inc) {
-  if (!KIND[inc.k].w) return true;
+  if (!incWet(inc)) return true;
   if (inc.hooked) return true;
   let tk = 0;
   for (const u of onScene(inc)) if (tkU(inc, u)) tk += u.tank;

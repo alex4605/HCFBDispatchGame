@@ -148,7 +148,7 @@ function stepCC(dt) {
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
     if (cc.disp > 0 && cc.dispOn && !noAuto) {
-      if (inc.req) answer(inc, true, false);
+      if (inc.req && !relReq(inc)) answer(inc, true, false);
       if (!onScene(inc).length) {
         const waitTriage = inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.nurseTriage.action && S.t - inc.t0 < 18;
         const n0 = ccUnits(inc);
@@ -175,7 +175,7 @@ function stepCC(dt) {
         }
       } else if (free > 0 && inc.rev && cc.disp >= 2 && ccRefillOk(ccm)) {
         const fw = fill(inc, 0);
-        if (inc.need.some((g, idx) => fw[idx] < g.n)) {
+        if (inc.need.some((g, idx) => fw[idx] + relN(inc, g) < g.n)) {
           const n0 = ccUnits(inc);
           auto(inc);
           reindex();

@@ -355,7 +355,7 @@ function tacMajorInit(inc, B, T, put) {
     B.oc = (B.cells.find((x) => x.vic > 0) || { c: (rooms.find((n) => n.kind === 'loco') || rooms[0]).c }).c;
     const pwTxt =
       (T4.lrt ? '輕軌車輛電源（車載超級電容）' : mrt && !T4.tra ? '第三軌（750 伏特）' : '電車線（2.5 萬伏特）') +
-      '還沒斷電前不能進入軌道：先通知斷電（側欄），';
+      '還沒斷電前不能進入軌道：先通知斷電（在「概況」），';
     B.sc.brief =
       (T4.lrt
         ? '輕軌路口事故'
@@ -508,7 +508,7 @@ function tacMajorInit(inc, B, T, put) {
       s: { road: 0, big: false, nm: '草坪' },
     });
     // 有供水計畫就沿用（同一份水源）；機場案件多半沒有，才自己找最近的消防栓
-    const ws = KIND[inc.k] && KIND[inc.k].w && inc.hy ? wspSrc(inc) : null,
+    const ws = incWet(inc) && inc.hy ? wspSrc(inc) : null,
       hy = ws ? { h: ws.at, d: ws.d || 2 } : nearHyd(inc);
     if (hy && hy.h && hy.d <= 8 && (!ws || wspHooks(inc))) {
       let hs = tacDirOf(hy.h[0] - inc.x, hy.h[1] - inc.y);
@@ -588,9 +588,9 @@ function tacMajorInit(inc, B, T, put) {
             : '航空器事故：小型航空器落地失事') +
         '，傷患約 ' +
         tot +
-        ' 名，機艙內還有 ' +
-        pin +
-        ' 名受困。' +
+        ' 名' +
+        (pin ? '，機艙內還有 ' + pin + ' 名受困' : '') +
+        '。' +
         (fire ? '機翼油箱起火，火焰燒向機身：機場消防車與泡沫車以泡沫壓制、保護逃生路線；' : '') +
         (B.leak ? '燃油外洩，禁止火源、泡沫覆蓋；' : '') +
         '進入機艙搜救、破壞救援，大量傷病患指派檢傷官分類後送。';
@@ -623,7 +623,7 @@ function tacMajorInit(inc, B, T, put) {
     B.sc.brief =
       '變電箱起火：路邊' +
       tacNm(B, 0, o.c) +
-      '冒火、有爆裂聲，旁邊停著車、騎樓店面。斷電前禁止射水（觸電危險）：先用 CO₂ 或乾粉滅火器壓制（「滅火器」），通知電力公司斷電（側欄），斷電後才能射水；保護旁邊的車輛與店面。';
+      '冒火、有爆裂聲，旁邊停著車、騎樓店面。斷電前禁止射水（觸電危險）：先用 CO₂ 或乾粉滅火器壓制（「滅火器」），通知電力公司斷電（在「概況」），斷電後才能射水；保護旁邊的車輛與店面。';
     return true;
   }
   if (sc === 'crowd') {

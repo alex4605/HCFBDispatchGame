@@ -47,9 +47,11 @@ function tacPsychSideHTML(inc, B) {
   const scm = TAC_PSYCH_SCN[P.scn] || TAC_PSYCH_SCN.psychosis;
   const waitHealth = !!(P.healthPlan && tacPsychCollabMeta(P.healthPlan).waitWithPol);
   const waitHNm = waitHealth ? tacPsychCollabMeta(P.healthPlan).nm : '';
-  let h = '<div class="hd mt">' + esc(P.prof.title) + '</div><div class="twater">';
-  if (P.health || P.healthPlan || P.dvMode) h += portraitCitHTML(inc, B, { compact: 1 });
-  h +=
+  // 要按的（門鎖、通報警方、結案、引導誰）放最上面；數值、報告與說明放後面
+  let bg = P.health || P.healthPlan || P.dvMode ? portraitCitHTML(inc, B, { compact: 1 }) : '',
+    info = '',
+    h = '<div class="hd mt">' + esc(P.prof.title) + '</div><div class="twater">';
+  bg +=
     '<div class="row"><span>現場情境</span><b style="color:#c88fd0">' +
     esc(scm.nm) +
     '</b></div><div class="sub" style="margin:-2px 0 3px">' +
@@ -67,21 +69,6 @@ function tacPsychSideHTML(inc, B) {
     '">' +
     esc(stTxt) +
     '</b></div>';
-  // 反鎖房門提示卡
-  if (P.doorLocked && !P.transported && P.phase !== 'rtf') {
-    h +=
-      '<div class="note" style="margin:5px 0;background:' +
-      (P.triedTalkUnresp ? 'rgba(239,68,68,.16)' : 'rgba(245,158,11,.14)') +
-      ';border-left:3px solid ' +
-      (P.triedTalkUnresp ? '#ef4444' : '#f59e0b') +
-      ';color:var(--fg)">' +
-      (P.triedTalkUnresp
-        ? '<b>🚨 反鎖房門・隔門呼喚無回應！</b><br>屋內疑似意識不清，無法自行開門；請派救助組（71）或幫浦組（11）對房間執行「破門」進入救治！'
-        : '<b>🔒 房門反鎖（' +
-          esc(tacNm(B, P.pat.f, P.pat.c)) +
-          '）</b><br>① 各可行動地面編組點選房間／走廊執行「言語降階」可隔門勸導自行開門（零財損加分）<br>② 急迫或無回應時，改派救助（71）／幫浦（11）組「破門」進入') +
-      '</div>';
-  }
   // 警方狀態提示卡（依 polMode 區分：none 隱藏 / optional 靜態按鈕 / dispatch 警示）
   if (!P.polArrived && !P.transported && P.prof.polMode !== 'none') {
     const warnStyle = P.prof.polMode === 'dispatch' || P.viol >= 65;
@@ -128,16 +115,21 @@ function tacPsychSideHTML(inc, B) {
         : '<span class="sub">完成身體評估後自動通報</span>') +
       '</span></div>';
   }
-  h += bar('情緒溫度', P.emo, emoCol, P.unresponsive ? '昏迷' : P.emo <= 42 ? '穩定' : P.emo >= 75 ? '高危' : '激動');
-  h += bar('認知功能', P.cog, cogCol, P.unresponsive ? '無意識' : P.cog >= 45 ? '可溝通' : '受損');
-  h += bar(P.dvMode ? '施暴風險' : '暴力傾向', P.viol, violCol, P.viol >= 80 ? '逼近爆發' : '');
+  info += bar(
+    '情緒溫度',
+    P.emo,
+    emoCol,
+    P.unresponsive ? '昏迷' : P.emo <= 42 ? '穩定' : P.emo >= 75 ? '高危' : '激動',
+  );
+  info += bar('認知功能', P.cog, cogCol, P.unresponsive ? '無意識' : P.cog >= 45 ? '可溝通' : '受損');
+  info += bar(P.dvMode ? '施暴風險' : '暴力傾向', P.viol, violCol, P.viol >= 80 ? '逼近爆發' : '');
   {
     const w = tacPsychWpn(P),
       bad = scm.bad || 'attack';
     if (!P.unresponsive && P.prof.polMode !== 'none')
-      h += '<div class="row"><span>現場器械</span><b>' + w.ico + ' ' + w.nm + '</b></div>';
+      info += '<div class="row"><span>現場器械</span><b>' + w.ico + ' ' + w.nm + '</b></div>';
     if (!P.transported && !P.dvMode && (bad === 'impulse' || (bad === 'both' && P.selfHarm)) && !P.isTrain7)
-      h += bar(
+      info += bar(
         '衝動風險',
         P.imp || 0,
         (P.imp || 0) >= 60 ? 'var(--red)' : (P.imp || 0) >= 30 ? 'var(--amb)' : 'var(--grn)',
@@ -146,7 +138,7 @@ function tacPsychSideHTML(inc, B) {
   }
   // 身體評估報告與 AMA／現場交接結案按鈕
   if (P.assessed && P.assessReport) {
-    h +=
+    info +=
       '<div class="note" style="margin:6px 0;background:rgba(56,189,248,.12);border-left:3px solid #38bdf8;color:var(--fg)">' +
       '<b>🩺 身體評估報告</b><br>' +
       esc(P.assessReport.org) +
@@ -177,18 +169,15 @@ function tacPsychSideHTML(inc, B) {
     }
   } else if (!P.transported && P.phase !== 'rtf') {
     const colHint = P.health
-      ? '；啟動時' + P.health.nm + '將入室會同評估'
+      ? '做「身體評估」時，' + P.health.nm + '會一起進去評估'
       : waitHealth && !P.polArrived
-        ? '；警方到場時' + waitHNm + '將同步抵達'
+        ? waitHNm + '會跟警方一起到'
         : '';
-    h +=
-      '<div class="sub" style="margin:4px 0">尚未完成「身體評估」（' +
-      (P.doorLocked ? '須先解鎖或破門進房' : P.unresponsive ? '破門後即可直接評估' : '需先降階至情緒 58 以下') +
-      colHint +
-      '）。</div>';
+    if (colHint) h += '<div class="sub" style="margin:4px 0">' + colHint + '</div>';
   }
   if (P.accompanied && P.accompanied.length) {
-    h += '<div class="sub" style="margin:4px 0;color:#6ee7b7">🤝 陪同就醫：' + esc(P.accompanied.join('、')) + '</div>';
+    info +=
+      '<div class="sub" style="margin:4px 0;color:#6ee7b7">🤝 陪同就醫：' + esc(P.accompanied.join('、')) + '</div>';
   }
 
   // 現場人員清單與「引導移動」一鍵選取按鈕
@@ -196,7 +185,7 @@ function tacPsychSideHTML(inc, B) {
     const isSel = (k, id) =>
       TAC.ord === 'guide' && TAC.guideTgt && TAC.guideTgt.kind === k && String(TAC.guideTgt.id) === String(id);
     h +=
-      '<div class="sub" style="margin:6px 0 3px"><b>現場互動對象</b>（點右側按鈕啟動「引導移動」①選對象 → ②點房間或屋外安全區）</div>';
+      '<div class="sub" style="margin:6px 0 3px"><b>現場的人</b>：按「引導」，再點平面圖上的房間或屋外，就會請他過去</div>';
     h +=
       '<div class="row"><span>🧑 <b>' +
       esc(P.prof.patLbl) +
@@ -302,8 +291,7 @@ function tacPsychSideHTML(inc, B) {
         '</span></div>';
     }
   }
-  h += '</div>';
-  return h;
+  return h + info + bg + '</div>';
 }
 
 function tacPsychHints(inc, B, add) {

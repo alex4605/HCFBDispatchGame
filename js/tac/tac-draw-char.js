@@ -291,6 +291,7 @@ function tacSqPos(B, G, q, i) {
         const ap = tacAskStand(G, B, q);
         if (ap) return ap;
       }
+      if (q.task === 'emsby' && side === q.ws) return tacEmsReadyAt(G, B, q);
       // 屋外待命：站在自己的車旁（面向建物）；車在畫面外就站在該側道路末端
       const tp = TAC.tp && TAC.tp[q.u];
       if (

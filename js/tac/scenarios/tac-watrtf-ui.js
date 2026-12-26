@@ -219,7 +219,7 @@ function tacWatRtfHTML(inc, B) {
             .map((t) =>
               t.seen
                 ? tacNm(B, t.f, t.c) + (t.state === 'pinned' ? '・壓制中' : '')
-                : 'LKP ' +
+                : '最後看到在 ' +
                   tacNm(B, t.lkpF !== undefined ? t.lkpF : t.f, t.lkpC !== undefined ? t.lkpC : t.c) +
                   '・未目視',
             )
@@ -332,7 +332,7 @@ function tacWatRtfRows(B, x) {
       '#7dd3fc',
     ]);
     if (x.rope) out.push(['橫渡繩索　已架設（人員可安全通行）', '#86efac']);
-    if (x.sub) out.push(['水下目標　LKP 失聯點（須救生艇水面搜救）', '#fbbf24']);
+    if (x.sub) out.push(['水下目標　最後看到的位置（須救生艇水面搜救）', '#fbbf24']);
     if (x.drift) out.push(['水流漂移　落水者隨水流漂移中', '#fbbf24']);
   }
   if (B.rtf) {
@@ -528,7 +528,7 @@ function tacWatRtfOverlay(g, G, B, vf, T) {
         g.fillStyle = '#fde047';
         g.font = '700 10px ' + FONT;
         g.textAlign = 'center';
-        g.fillText('LKP', p[0], p[1] - 10);
+        g.fillText('最後看到', p[0], p[1] - 10);
         g.restore();
       }
     return;

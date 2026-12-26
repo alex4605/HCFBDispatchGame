@@ -63,6 +63,7 @@ function tacCanCrew(B, q, k, f, c) {
     k !== 'restrain' &&
     k !== 'rtf' &&
     k !== 'care' &&
+    k !== 'emsby' &&
     k !== 'search'
   )
     return '救護組專責救護與精神急症處置，不執行此項消防任務';
@@ -91,6 +92,7 @@ function tacCanStruct(B, q, k, f) {
 function tacCanGround(B, q, k) {
   const lad = q.ty === 'ladder';
   if (k === 'exit') return lad ? '雲梯組在建物外作業' : '';
+  if (k === 'emsby') return tacEmsReadyWhy(B, q);
   if (k === 'relay') return tacRelayCan(B, q);
   if (k === 'truck') return q.ty === 'pump' || lad ? '' : '只有幫浦車與雲梯車需要移車';
   if (k === 'stand')

@@ -153,6 +153,8 @@ function tacDoing(B, q) {
         ? '架設雲梯中'
         : '作業中';
   if (q.task === 'ask' && q.f < 0 && q.tf < 0) return q.wkS > 0 ? '走過去詢問' : '詢問中';
+  if (q.task === 'emsby')
+    return tacEmsReadySet(q) ? '擔架備妥' : q.f >= 0 ? '走出來中' : q.wkS > 0 ? '推擔架過去' : '備妥擔架中';
   if (q.task === 'pitchlad') return q.ladCut ? '自動剪除鐵窗中' : q.side === q.ws ? '架設雙節梯中' : '前往架梯側';
   if ((q.task === 'force' || q.task === 'dctrl') && q.f < 0)
     return q.frc > 0 || q.wk > 0 ? '破壞中' : q.side === q.dside ? '控門中' : '前往入口';
@@ -196,7 +198,7 @@ function tacDoing(B, q) {
     station: '駐守中',
     roofres: '救援中',
     ident: B.eod ? '爆裂物偵檢中' : '偵檢中',
-    plug: '止漏中',
+    plug: B.lift ? '電梯斷電中' : '止漏中',
     drain: B.pwOn ? '等待電力公司斷電' : '抽水排水中',
     bsrch: q.bCarry && q.bCarry.length ? '載回 ' + q.bCarry.length + ' 人返岸' : '水面搜救中',
     throw: '拋繩救援中',

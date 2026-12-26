@@ -563,12 +563,13 @@ function tacFlowShare(inc, B) {
       ? 0.1
       : (TAC_FLOWD[q.ty === 'ladder' ? 'master' : q.task] || 1) * (q.wyP ? WYE_USE / 2 : 1);
   // 消防栓那一側佔水的車共用消防栓水量
-  const hydP = B.hyd ? B.sq.filter((x) => x.ty === 'pump' && x.tside === B.hyd.side && !x.tmv) : [],
+  // 還沒接好、還沒出水時不算接消防栓，照樣用車上水箱
+  const hcap = tacHydCap(inc, B),
+    hydP = B.hyd && hcap > 0 ? B.sq.filter((x) => x.ty === 'pump' && x.tside === B.hyd.side && !x.tmv) : [],
     hydD =
       hydP.reduce((a, p) => a + (by[p.u] || []).reduce((b, q) => b + dem(q), 0), 0) +
       (by.sp && B.sp && hydP.some((p) => p.u === B.sp.u) ? by.sp.reduce((b, q) => b + dem(q), 0) : 0);
-  const hcap = tacHydCap(inc, B),
-    hf = hydD > hcap ? Math.pow(hcap / hydD, 0.7) : 1;
+  const hf = hydD > hcap ? Math.pow(hcap / hydD, 0.7) : 1;
   if (hf < 0.85 && !(B.fshHW > S.t)) {
     B.fshHW = S.t + 120;
     radio(

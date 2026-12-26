@@ -33,10 +33,12 @@ function tacDrawHint(g, B, G, vf) {
           '（Esc 取消）'
         : '【' +
           sq.cs +
-          (TAC.touch || isMob
+          (TAC.touch || isPhone()
             ? '】點兩下房間下預設行動；或選下方指令再點目標'
             : '】左鍵選取／看房況 · 右鍵點房間或道路下指示')
-      : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
+      : TAC.touch || isPhone()
+        ? '先點選小組或車輛，再點房間'
+        : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
   const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
   tacTxtFit(g, hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
 }

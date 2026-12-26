@@ -47,7 +47,7 @@ function wyeClose(inc) {
 }
 /** 玩家按「大轉小」：開始接、取消或收回；回傳給玩家看的一句話 @param {Incident} inc */
 function wyeClick(inc) {
-  if (!KIND[inc.k] || !KIND[inc.k].w) return '這個現場用不到水線';
+  if (!incWet(inc)) return '這個現場用不到水線';
   const w = wspOf(inc);
   if (w.wye) {
     w.wyeP = 1;

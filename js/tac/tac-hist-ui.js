@@ -272,7 +272,7 @@ function tacHistNextHTML(inc) {
     '<div class="th-next' +
     (s.urg ? ' urg' : '') +
     '"><div class="th-next-hd">' +
-    (s.urg ? '⚠ 優先處理' : '👉 下一步') +
+    (s.urg ? '📣 分區指揮官求助' : '👉 下一步') +
     '</div><b>' +
     esc(s.t) +
     '</b>' +

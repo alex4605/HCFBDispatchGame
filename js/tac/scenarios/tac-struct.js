@@ -342,7 +342,7 @@ function tacStructInit(inc, B, T, put) {
       tacFlr(B, f) +
       '附近，裡面有人。先到頂樓' +
       tacNm(B, B.F - 1, mc.c) +
-      '切斷電梯電源、鎖定煞車（「止漏」），再用電梯鑰匙開門救出；沒斷電就開門可能被夾或墜落。';
+      '切斷電梯電源、鎖定煞車（「電梯斷電」），再用電梯鑰匙開門救出；沒斷電就開門可能被夾或墜落。';
     return true;
   }
   return false;

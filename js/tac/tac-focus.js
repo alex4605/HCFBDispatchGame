@@ -10,7 +10,13 @@ const tacFocusBy = (B, f, c) =>
       q.task !== 'idle' &&
       q.task !== 'exit' &&
       q.task !== 'station' &&
-      ((q.tf === f && q.tc === c) || (q.f === f && q.c === c)),
+      // 只在旁邊處置、不會把人帶出來：沒被夾住的還要再派人去搬
+      !(q.task === 'care' && q.cwS && !B.tri && !B.triTagN && q.f === f && q.c === c && !(tacCel(B, f, c).pin > 0)) &&
+      ((q.tf === f && q.tc === c) ||
+        (q.f === f && q.c === c) ||
+        // 繩索從上面垂降、雲梯停在外面：人不在那一格，但救的是那裡
+        (q.task === 'rope' && !!q.rT && q.rT.f === f && q.rT.c === c) ||
+        (q.task === 'ladder' && q.lf === f && q.lc === c)),
   );
 
 /**
@@ -34,34 +40,131 @@ function tacFocusList(B) {
       add(x.f, x.c, x.call ? '窗邊呼救，' + tacWhyTag(x) : tacVicCond(x.vh)[0], x.call ? 0 : 1);
       const o = M.get(x.f + ':' + x.c);
       if (o.p === (x.call ? 0 : 1)) o.n = Math.max(o.n, x.vic);
-    } else if (x.rep && x.srch < 1) add(x.f, x.c, '民眾說裡面有人', 2);
+    } else if (x.rep && x.srch < 1 && !(x.pin > 0 && x.vic > 0)) {
+      const out = x.ledge && x.vic > 0;
+      add(x.f, x.c, out ? '懸在外面，隨時可能掉下去' : '民眾說裡面有人', out ? 0 : 2);
+    }
   }
   return [...M.values()].sort((a, b) => a.p - b.p || a.f - b.f);
 }
 
+/** 化學現場需要的防護等級，還沒辨識前一律當 A 級 @param {any} B */
+const tacSuitNeed = (B) => (B.chemK ? ['F', 'C', 'B', 'A'][B.chem.lv] || 'A' : 'A');
+/** 這一組的防護衣進得了這一格嗎（沒有化學品就不用管） @param {any} B @param {any} q @param {any} x */
+function tacSuitOK(B, q, x) {
+  if (!tacCbOn(B) || !((x.cz || 0) > 0.05 || (x.hz || 0) >= 2)) return true;
+  const p = (/** @type {string} */ k) => (k === 'F' ? 0 : TAC_PPE[k].p);
+  return p(q.ppe || 'F') >= p(tacSuitNeed(B));
+}
+
+/** 岸上搆不到、只有救生艇能到的位置 @param {any} B @param {number} f @param {number} c */
+function tacBoatOnly(B, f, c) {
+  const x = tacCel(B, f, c),
+    n = B.L.N[c];
+  return !!B.water && (!!x.sub || (!!n.water && tacWAdjShore(B, c) === null && !n.bar && !n.tetra));
+}
+
 /** 可以派去這一格的指令與小組：先用選取的小組，沒有就找待命中的 @param {any} B @param {number} f @param {number} c */
 function tacFocusPick(B, f, c) {
+  // 水域：依位置用拋繩、救生艇或上島，選第一個有人能做的
+  if (B.water) {
+    const ks = tacCel(B, f, c).sub ? ['bsrch'] : ['throw', 'bsrch', 'search'];
+    const all = ks.map((k) => tacFocusPickK(B, f, c, k));
+    const p = all.find((/** @type {any} */ y) => y.q);
+    if (p) return p;
+    // 離岸太遠或在水面下，又還沒有救生艇：岸上的小組幫不上忙
+    return tacBoatOnly(B, f, c) ? { ...all[0], tag: '等救生艇', why: '岸上搆不到，要靠救生艇「水面搜救」' } : all[0];
+  }
+  // 懸在外牆：只有雲梯或繩索接得到，被夾住的也一樣
+  const x = tacCel(B, f, c);
+  if (x.ledge && x.vic > 0) {
+    const all = ['ladder', 'rope'].map((k) => tacFocusPickK(B, f, c, k));
+    return (
+      all.find((/** @type {any} */ y) => y.q) || {
+        ...all[1],
+        tag: '等雲梯或救助組',
+        why: '人懸在外面，要雲梯組「雲梯救援」或救助組「繩索救援」',
+      }
+    );
+  }
+  return tacFocusPickK(B, f, c, '');
+}
+
+/** 指定指令（空字串＝依現場狀況決定）時派誰 @param {any} B @param {number} f @param {number} c @param {string} want @returns {any} */
+function tacFocusPickK(B, f, c, want) {
   const z = B.rtf && !B.rtf.cleared ? tacRtfZone(B, f, c) : '',
-    k = z === 'warm' ? 'rtf' : 'search',
-    ok = (/** @type {any} */ q) => !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c);
-  // 要戴面罩進去的現場，救護組留著照顧救出來的人
-  const late = (/** @type {any} */ q) => (q.ty === 'ems' && tacNeedSCBA(B) ? 1 : 0);
+    x = tacCel(B, f, c),
+    // 被夾住的先穩固（瓦礫先支撐）再破壞；其他人直接搜索救出
+    k =
+      want ||
+      (z === 'warm'
+        ? 'rtf'
+        : !(x.pin > 0)
+          ? 'search'
+          : x.rub
+            ? x.shore
+              ? 'extr'
+              : 'shore'
+            : x.stab
+              ? 'extr'
+              : 'stab'),
+    can = (/** @type {any} */ q) => !q.tri && !tacCan(B, q, k, f, c) && !tacRefuse(B, q, k, f, c),
+    ok = (/** @type {any} */ q) => can(q) && tacSuitOK(B, q, x);
+  // 要戴面罩進去的現場不建議救護組進去，留著照顧救出來的人（玩家自己選了就照玩家的）
+  const stay = (/** @type {any} */ q) => q.ty === 'ems' && tacNeedSCBA(B);
   if (z === 'hot') return { k, q: null, why: '還在熱區，等警方壓制後才能進去', tag: '熱區，等警方' };
   const sel = tacSelList(B),
     q =
       sel.find(ok) ||
-      B.sq
-        .filter((/** @type {any} */ x) => x.task === 'idle' && !x.prev && !x.lv && !x.rtfLock && tacReady(x) && ok(x))
-        .sort((/** @type {any} */ a, /** @type {any} */ b) => late(a) - late(b))[0] ||
+      B.sq.find(
+        (/** @type {any} */ x) =>
+          (x.task === 'idle' || x.task === 'emsby') &&
+          !x.prev &&
+          !x.lv &&
+          !x.rtfLock &&
+          !stay(x) &&
+          tacReady(x) &&
+          ok(x),
+      ) ||
       null;
+  // 有人待命卻不能去：把原因講出來（救護組多半本來就不能進去，最後才用他們說明）
+  const idles = B.sq.filter((/** @type {any} */ y) => !y.down && y.task === 'idle' && tacReady(y)),
+    idle = q
+      ? null
+      : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles.find((/** @type {any} */ y) => !stay(y));
+  if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
+    return {
+      k,
+      q,
+      suit: 1,
+      tag: '先換防護衣',
+      why: '那裡有化學品，防護衣不夠會受傷：先換「' + tacSuitNeed(B) + '級」',
+    };
   return {
     k,
     q,
+    nm: {
+      rtf: '編成 RTF',
+      search: '搜索救出',
+      shore: '架設支撐',
+      stab: '穩固車輛',
+      extr: '破壞救援',
+      throw: '拋繩救援',
+      bsrch: '水面搜救',
+      ladder: '雲梯救援',
+      rope: '繩索救援',
+    }[k],
     why: q
       ? ''
       : sel.length
-        ? sel[0].cs + '：' + (tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
-        : '沒有待命中的小組：先選一組，或叫支援',
+        ? sel[0].cs +
+          '：' +
+          ((sel[0].tri && '正在當檢傷官') || tacCan(B, sel[0], k, f, c) || '不能執行').replace(/^拒絕：/, '')
+        : idle
+          ? idle.cs +
+            '現在不能去：' +
+            tacRStr(tacCan(B, idle, k, f, c) || tacRefuse(B, idle, k, f, c)).replace(/^拒絕：/, '')
+          : '沒有待命中的小組：先選一組，或叫支援',
   };
 }
 
@@ -72,7 +175,7 @@ function tacFocusSend(inc, B, f, c) {
     msg = P.why;
     return;
   }
-  if (tacOrder(inc, P.q, P.k, f, c)) msg = P.q.cs + ' 去 ' + tacNm(B, f, c) + ' 救人';
+  if (tacOrder(inc, P.q, P.k, f, c)) msg = P.q.cs + ' 去 ' + tacNm(B, f, c) + P.nm;
 }
 
 /** 把畫面切到那個位置：換樓層、鏡頭移過去，並閃一下外框 @param {any} inc @param {any} B @param {number} f @param {number} c */
@@ -102,47 +205,60 @@ function tacFocusDraw(g, G, vf) {
   g.restore();
 }
 
+/**
+ * 一列待救者：左邊點了看位置，右邊派人或顯示誰去了
+ * @param {any} B @param {number} f @param {number} c @param {string} nm @param {string} sub 說明（HTML）
+ */
+function tacFocusRow(B, f, c, nm, sub) {
+  const at = f + ':' + c,
+    by = tacFocusBy(B, f, c),
+    P = by ? null : tacFocusPick(B, f, c);
+  return (
+    '<div class="tfoc"><button class="see" data-tsee="' +
+    at +
+    '" title="在平面圖上看這個位置"><b>📍 ' +
+    esc(nm) +
+    '</b><span>' +
+    sub +
+    '</span></button>' +
+    (by
+      ? '<span class="by">' + esc(by.cs) + (by.f === f && by.c === c ? ' 已到' : ' 前往') + '</span>'
+      : P && P.q
+        ? '<button class="go" data-tsend="' +
+          at +
+          '" title="派 ' +
+          esc(P.q.cs) +
+          '：' +
+          P.nm +
+          '">' +
+          (P.q.task === 'idle' || P.q.task === 'emsby' ? '派 ' : '改派 ') +
+          esc(P.q.cs) +
+          '</button>'
+        : '<button class="by no" data-tsend="' +
+          at +
+          '" title="' +
+          esc((P && P.why) || '') +
+          '">' +
+          ((P && P.tag) || '還沒有人去') +
+          '<small>看原因</small></button>') +
+    '</div>'
+  );
+}
+
 /** 側欄：待救的人 @param {any} inc @param {any} B */
 function tacFocusHTML(inc, B) {
   if (B.done || B.psych) return '';
   const L = tacFocusList(B);
   if (!L.length) return '';
-  const rows = L.slice(0, 6).map((o) => {
-    const at = o.f + ':' + o.c,
-      by = tacFocusBy(B, o.f, o.c),
-      P = by ? null : tacFocusPick(B, o.f, o.c);
-    return (
-      '<div class="tfoc"><button class="see" data-tsee="' +
-      at +
-      '" title="在平面圖上看這個位置"><b>📍 ' +
-      esc(tacNm(B, o.f, o.c)) +
-      (o.n > 1 ? ' · ' + o.n + ' 人' : '') +
-      '</b><span>' +
-      esc(o.tx) +
-      '</span></button>' +
-      (by
-        ? '<span class="by">' + esc(by.cs) + (by.f === o.f && by.c === o.c ? ' 已到' : ' 前往') + '</span>'
-        : P && P.q
-          ? '<button class="go" data-tsend="' +
-            at +
-            '" title="派 ' +
-            esc(P.q.cs) +
-            ' 過去">' +
-            (P.q.task === 'idle' ? '派 ' : '改派 ') +
-            esc(P.q.cs) +
-            '</button>'
-          : '<span class="by no" title="' +
-            esc((P && P.why) || '') +
-            '">' +
-            ((P && P.tag) || '還沒有人去') +
-            '</span>') +
-      '</div>'
-    );
-  });
+  const rows = L.slice(0, 6).map((o) =>
+    tacFocusRow(B, o.f, o.c, tacNm(B, o.f, o.c) + (o.n > 1 ? ' · ' + o.n + ' 人' : ''), esc(o.tx)),
+  );
   return (
     '<div class="hd mt">待救的人</div>' +
     rows.join('') +
-    (L.length > 6 ? '<div class="sub">另外還有 ' + (L.length - 6) + ' 處，看左側樓層列</div>' : '')
+    (L.length > 6
+      ? '<div class="sub">另外還有 ' + (L.length - 6) + ' 處，' + (B.out ? '平面圖上有標示' : '看左側樓層列') + '</div>'
+      : '')
   );
 }
 
@@ -175,6 +291,21 @@ function tacIcpHTML(inc, B, noAcc) {
       : '沒有人員管制板，看不到各組氣量。') +
     '</span>' +
     (B.role.safety ? '' : '<button data-trole="safety">🦺 指派安全官</button>') +
+    '</div>'
+  );
+}
+
+/** 這一案發生什麼事：指揮中心接報的說明，先放第一句，要看全文再展開 @param {any} B */
+function tacBriefHTML(B) {
+  const t = B.sc && !B.psych && !B.done ? B.sc.brief || '' : '';
+  if (!t) return '';
+  const i = t.search(/[。！]/),
+    s = i > 0 ? t.slice(0, i + 1) : t,
+    more = s.length < t.length;
+  return (
+    '<div class="hd mt">發生什麼事</div><div class="tbrief">' +
+    esc(TAC.brief ? t : s) +
+    (more ? ' <button data-tbrief="1">' + (TAC.brief ? '收合' : '看處置重點') + '</button>' : '') +
     '</div>'
   );
 }

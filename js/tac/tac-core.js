@@ -246,6 +246,7 @@ const TAC_TASK = {
   ladder: '雲梯救援',
   master: '雲梯射水',
   roofres: '屋頂救援',
+  emsby: '救護待命',
   rit: 'RIT 待命',
   ritgo: 'RIT 救援',
   deesc: '言語降階',
@@ -265,8 +266,16 @@ const TAC_OUTN = {
   search2: ['複搜', '徹底翻找，找出初搜遺漏的受困者'],
   exit: ['撤離', '撤離危險區域'],
 };
+// 電梯受困沒有東西會漏，「止漏」做的是到機房斷電
+/** @type {[string, string]} */
+const TAC_LIFTN = [
+  '電梯斷電',
+  '各組｜點頂樓的電梯機房｜切斷電梯主電源、鎖定機械煞車，之後才能安全開車廂門｜沒斷電就開門可能被夾或墜落',
+];
+/** 這個現場換了說法的指令（名稱、說明），沒換就是 undefined @param {TacticalState} B @param {string} k */
+const tacAltN = (B, k) => (!B ? undefined : B.lift && k === 'plug' ? TAC_LIFTN : B.out ? TAC_OUTN[k] : undefined);
 /** @param {TacticalState} B @param {string} k */
-const tacTN = (B, k) => (B && B.out && TAC_OUTN[k] ? TAC_OUTN[k][0] : TAC_TASK[k]);
+const tacTN = (B, k) => (tacAltN(B, k) || [TAC_TASK[k]])[0];
 /** 小組目前任務的名稱（帶線搜索是帶著水線的初期搜索） @param {TacticalState} B @param {Squad} q */
 const tacQN = (B, q) => (q.task === 'search' && q.hsr ? TAC_TASK.hsearch : tacTN(B, q.task));
 /** @type {Record<string, number>} */

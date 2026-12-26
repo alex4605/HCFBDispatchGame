@@ -1,5 +1,5 @@
 // 供水鏈卡片：[水源] ─ [佔水車] ─ [中繼×n] ─ [攻擊車] → N 線
-// 戰略層案件詳情「水情」、戰術畫面「水線」分頁與水源部署圖共用。摘要列：狀態燈＋一句話＋進水／用水量條；
+// 戰略層案件詳情「水情」、戰術側欄與水源部署圖共用。摘要列：狀態燈＋一句話＋進水／用水量條；
 // 展開後依序是警示、水箱倒數、鏈條（每節小字標角色）、操作按鈕，數字（L/min、kgf/cm²）收在「技術細節」。
 // 整張卡放在水源部署圖右側；側欄只留摘要、警示和開圖按鈕（wspBriefHTML）。訓練案不能開圖，側欄照舊放整張卡。
 'use strict';
@@ -41,7 +41,7 @@ const wspBriefHTML = (inc, use, cap, tac) => wspCardHTML(inc, use, cap, wmBtnHTM
  * @param {boolean | 'map' | 'brief'} [tac] true 戰術畫面（按鈕用戰術的點擊處理）、'map' 水源部署圖右側、'brief' 側欄的精簡版
  */
 function wspCardHTML(inc, use, cap, tac) {
-  if (!KIND[inc.k] || !KIND[inc.k].w) return '';
+  if (!incWet(inc)) return '';
   const inMap = tac === 'map';
   const w = wspOf(inc),
     s = wspSrc(inc),

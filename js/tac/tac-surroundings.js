@@ -452,3 +452,15 @@ function tacOutPerimInit(B, T) {
   }
   if (ents.length) B.ents = ents;
 }
+/** 受理時不是火警、現場後來燒起來（車禍的事故車、迫降的油池…）：從這時起和火警一樣要接水源，也看得到「水源」面板 @param {any} inc @param {any} B */
+function tacWetStep(inc, B) {
+  if (incWet(inc) || inc.train || B.psych || !B.cells.some((/** @type {any} */ x) => x.h > 0.05)) return;
+  // 受理時沒有挑水源，這時補挑；派遣編組不跟著改
+  const nd = inc.need;
+  inc.need = [];
+  incWater(inc, true);
+  inc.need = nd;
+  inc.wet = 1;
+  if (!B.hyd) tacHydPlace(inc, B);
+  radio(inc, '指揮官', '現場起火！幫浦車先用水箱的水壓制，同時找水源接水。');
+}

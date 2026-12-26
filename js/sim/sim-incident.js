@@ -15,7 +15,7 @@ function stepIncident(i, dt) {
     }
   const bon = 1 + Math.min(0.2, w.extra * 0.04),
     wo = waterOK(inc);
-  if (Kd.w && wo && !inc.fl.w) {
+  if (incWet(inc) && wo && !inc.fl.w) {
     inc.fl.w = 1;
     radio(inc, first ? first.cs : '現場', '水線佈設完成，開始出水。');
   }
@@ -156,9 +156,8 @@ function waterAsk(inc, first, pmp) {
   radio(inc, first.cs, s);
 }
 function stepWater(inc, dt, first) {
-  const Kd = KIND[inc.k];
   let flow = 1;
-  if (Kd.w) {
+  if (incWet(inc)) {
     if (!inc.lines && first) inc.lines = recLines(inc);
     tenderStep(inc, dt);
     let tend = 0,

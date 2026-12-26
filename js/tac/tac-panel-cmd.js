@@ -16,6 +16,7 @@ function tacOrdWhy(B, q, k) {
             ? '駐守站點中，請先撤除站點'
             : '';
   if (k === 'ask') return tacAskWhy(B, q);
+  if (k === 'emsby') return tacEmsReadyWhy(B, q);
   if (k === 'dcool')
     return tacIsBasicVol(q)
       ? '拒絕：' + tacSk(q).n + '限屋外水線，不執行室內門控冷卻（可改派義消+或正職）'
@@ -113,10 +114,14 @@ function tacCmdHTML(inc, B) {
   /** @type {Record<string, string>} */
   const why = {};
   TAC.cwhy = why;
+  // 「下一步」提到的指令：標出來，手機也排進常用
+  const nx = B.done ? null : tacNextOf(inc, B, tacCloseItems(inc, B)),
+    named = (/** @type {any} */ o) =>
+      !!nx && (nx.how.includes('「' + (tacTN(B, o[0]) || o[1]) + '」') || nx.how.includes('「' + o[1] + '」'));
   const btn = (o) => {
     const k = o[0],
       t = TAC_NEEDT[k],
-      on2 = B.out && TAC_OUTN[k];
+      on2 = tacAltN(B, k);
     let ok = 0,
       r = '';
     for (const q of qs) {
@@ -126,7 +131,7 @@ function tacCmdHTML(inc, B) {
     }
     if (!qs.length) r = '請先選擇小組';
     if (!ok) why[k] = r;
-    const cls = (TAC.ord === k ? 'on ' : '') + (ok ? '' : 'dis ') + (t ? 'otg' : 'onw');
+    const cls = (TAC.ord === k ? 'on ' : '') + (ok ? '' : 'dis ') + (t ? 'otg' : 'onw') + (named(o) ? ' nxt' : '');
     return (
       '<button data-tord="' +
       k +
@@ -137,6 +142,7 @@ function tacCmdHTML(inc, B) {
       '</i>' +
       (on2 ? on2[0] : o[1]) +
       (qs.length > 1 && ok && ok < qs.length ? ' <i class="cnt">' + ok + '/' + qs.length + '</i>' : '') +
+      (named(o) ? ' <i class="nxl">下一步</i>' : '') +
       (o[2] ? ' <span class="key">' + o[2] + '</span>' : '') +
       '</button>'
     );
@@ -145,16 +151,18 @@ function tacCmdHTML(inc, B) {
     hid = 0;
   /** @type {any[]} 本案顯示中的指令（依群組順序），供手機「常用」列挑選 */
   const shown = [];
+  /** 這件案件有沒有這個指令 @param {string} k */
+  const here = (k) => {
+    const w = TAC_ORD_ONLY[k];
+    if (!w) return true;
+    if (w === 'haz') return hzOn;
+    if (w === 'wild') return !!B.wild;
+    return TAC.allCmd || (w === 'rtf' ? !!(B.rtf && !B.rtf.cleared) : !!B.psych);
+  };
   for (const gp of TAC_GRP) {
-    if (
-      (gp[0] === '化災' && !hzOn) ||
-      (gp[0] === '野火' && !B.wild) ||
-      (gp[0] === 'RTF' && !(B.rtf && !B.rtf.cleared) && !TAC.allCmd) ||
-      (gp[0] === '精神急症' && !B.psych && !TAC.allCmd)
-    )
-      continue;
-    const os = gp[1].filter((o) => TAC.allCmd || TAC.ord === o[0] || tacCmdRel(B, o[0]));
-    hid += gp[1].length - os.length;
+    const all = gp[1].filter((o) => here(o[0])),
+      os = all.filter((o) => TAC.allCmd || TAC.ord === o[0] || tacCmdRel(B, o[0]));
+    hid += all.length - os.length;
     if (!os.length) continue;
     shown.push(...os);
     h += '<div class="tgrp"><span class="tgl">' + gp[0] + '</span>' + os.map(btn).join('') + '</div>';
@@ -170,13 +178,17 @@ function tacCmdHTML(inc, B) {
     const k = o[0];
     if (TAC.ord === k) return -3;
     if (sug && sug[0] === k) return -2;
+    if (named(o)) return (why[k] ? 99 : 0) - 1;
     const p = TAC_QUICK.indexOf(k);
     return (why[k] ? 100 : 0) + (p < 0 ? 50 + shown.indexOf(o) : p);
   };
-  const quick = shown
+  const top = shown
     .slice()
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, 6);
+  // 選了小組就只列他做得到的，做不到的收在「其他」（那裡會說原因）
+  const can = top.filter((o) => !why[o[0]] || TAC.ord === o[0]);
+  const quick = can.length > 1 ? can : top;
   const more = shown.length - quick.length;
   if (quick.length)
     h +=
@@ -208,6 +220,7 @@ const TAC_QUICK = [
   'trans',
   'ladder',
   'care',
+  'emsby',
   'extr',
   'search2',
   'ppv',
@@ -251,9 +264,11 @@ function tacCmdRel(B, k) {
     case 'stab':
       return has((x) => x.pin > 0 && !x.rub && !x.stab);
     case 'extr':
-      return has((x) => x.pin > 0);
+      return has((x) => x.pin > 0) || (B.treeC !== undefined && !B.treeClr);
     case 'cvl':
       return !!(B.traf && B.traf.rd) && (tacRdFuelOn(B) || has((x) => !!x.vhz || x.pin > 0));
+    case 'emsby':
+      return !B.psych && B.sq.some((q) => q.ty === 'ems');
     case 'care':
       return has((x) => (x.pin > 0 || x.hypo) && x.vic > 0);
     case 'locate':
@@ -378,7 +393,9 @@ function tacCmdInfo(B, qs, why) {
   sel = '<div class="tisel">' + sel + '</div>';
   if (!o) {
     const tip = !qs.length
-      ? '先選小組：點看板上的牌、畫面上的人員或按 1–9；Shift＋拖曳可框選多組；滑鼠停在房間上可看房況'
+      ? isMob()
+        ? '先選小組：點下方的小組牌或平面圖上的人員，再點房間下指示'
+        : '先選小組：點看板上的牌、畫面上的人員或按 1–9；Shift＋拖曳可框選多組；滑鼠停在房間上可看房況'
       : TAC.hord === 'evac'
         ? '⚠ 全員撤出：所有入室小組立即撤出建物，人員清點'
         : tacBarHidden()
@@ -395,7 +412,7 @@ function tacCmdInfo(B, qs, why) {
     }
     return sel + '<div class="tidesc"><span class="sub">' + tip + '</span>' + sg + '</div>';
   }
-  const on2 = B.out && TAC_OUTN[k],
+  const on2 = tacAltN(B, k),
     d = tacDescF(on2 ? on2[1] : o[3]),
     f = (l, v) => (v ? '<span><i>' + l + '</i>' + esc(v) + '</span>' : '');
   const goTxt =
@@ -443,7 +460,7 @@ function tacSelBarHTML(inc, B) {
   if (!qs.length) return '<span class="tbsel sub">點小組牌或平面圖人員選取，右鍵下指示</span>';
   const who = qs.length === 1 ? qs[0].cs : qs.length + ' 組';
   if (o) {
-    const on2 = B.out && TAC_OUTN[TAC.ord];
+    const on2 = tacAltN(B, TAC.ord);
     return (
       '<span class="tbsel go">▶ <b>' + who + '</b>：' + (on2 ? on2[0] : o[1]) + '，請點畫面上的目標（Esc 取消）</span>'
     );
@@ -578,7 +595,7 @@ function tacBotHTML(inc) {
   const curOrd = TAC.ord && TAC_ORD.find((x) => x[0] === TAC.ord);
   let tgtBanner = '';
   if (TAC.ord && curOrd) {
-    const on2 = B.out && TAC_OUTN[TAC.ord];
+    const on2 = tacAltN(B, TAC.ord);
     const lbl = (TAC_EMO[TAC.ord] || '') + ' ' + (on2 ? on2[0] : curOrd[1]);
     const stepTxt =
       TAC.ord === 'guide'

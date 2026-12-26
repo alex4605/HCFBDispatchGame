@@ -72,6 +72,7 @@ function tacIncidentStep(inc, dt, first, flow) {
     B.tWater = S.t - B.t0;
     tacOnce(inc, B, 'water', '首線出水');
   }
+  tacWetStep(inc, B);
   // AI 指揮時，到場就把現場問得到的人問一輪
   const ply = tacHistIsPlayerCmd(inc, B);
   if (!ply) tacAskAuto(inc, B);

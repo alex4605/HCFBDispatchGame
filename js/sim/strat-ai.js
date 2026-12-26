@@ -21,7 +21,7 @@ function stratAI(dt) {
     if (inc.train) continue; // 消防學校訓練案件不由戰略 AI 派遣
     const d = KIND[inc.k];
     // 現場請求一律同意（增派、位置確認）
-    if (inc.req) answer(inc, true, false);
+    if (inc.req && !relReq(inc)) answer(inc, true, false);
     if (inc.pm.ohca && !inc.dai) emsDaCpr(inc, '（AI 代理）');
     if (inc.pm.ohca && !inc.pio) callPioneer(inc);
     if (d.fire && !inc.dai && !d.wild && !d.road) {

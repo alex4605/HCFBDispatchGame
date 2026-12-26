@@ -128,7 +128,11 @@ function tacSquadCrew(X, Q) {
       sp2 = moving ? 1.9 : 1.5,
       lat = moving ? ((i % 2) - 0.5) * fr * 1.1 : Math.sin(i * 2.1 + qun) * fr * 1.3;
     // 精神急症約束與擔架搬運：成員各有固定站位
-    const pc = B.psych ? tacPsychCrewAt(G, B, q, i, p, a, fr, gait) : null;
+    const pc = B.psych
+      ? tacPsychCrewAt(G, B, q, i, p, a, fr, gait)
+      : q.task === 'emsby' && !moving && q.f < 0
+        ? tacEmsReadyCrew(q, i, p, fr)
+        : null;
     const ox = pc
         ? pc.x - p[0]
         : Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,

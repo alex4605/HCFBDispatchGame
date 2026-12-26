@@ -221,7 +221,7 @@ function wspAutoBack(inc, w) {
 }
 /** 玩家按鈕 @param {Incident} inc @param {string} v 's1' 改接、'r' 加中繼、'a' 交回自動、'd' 加開一條鏈、'x' 收最後一條鏈、'u' 自來水公司 */
 function wspClick(inc, v) {
-  if (!KIND[inc.k] || !KIND[inc.k].w) return '';
+  if (!incWet(inc)) return '';
   if (v === 'a') {
     const w = wspOf(inc);
     if (w.chains[0].ids) wspAutoBack(inc, w);

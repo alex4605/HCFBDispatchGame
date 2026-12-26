@@ -54,7 +54,11 @@ function tacChatterLine(inc, B, T) {
 
   // 真線索：還沒搜過、仍有人的房間所在樓層
   const hid = B.cells.find((x) => x.vic > 0 && !(x.srch >= 1) && x.f >= 0 && x.f < B.F);
-  if (hid) {
+  // 戶外現場沒有樓層，只說「那邊」
+  const yard = !!(B.out || (B.T && B.T.out));
+  if (hid && yard) {
+    clue.push('…那邊好像有人…', '…剛剛那邊有人在揮手…', '…我有聽到那邊有人在喊救命…');
+  } else if (hid) {
     const fl = tacChatFloor(B, hid.f);
     clue.push(
       '…這裡' + fl + '好像有人…',
@@ -68,8 +72,9 @@ function tacChatterLine(inc, B, T) {
   if (fire) {
     if (burning && !attacking && el > 25) clue.push('…你看是不是沒水…', '…怎麼還沒開始噴水…', '…消防栓是不是在對面…');
     if (burning && attacking) talk.push('…有水了有水了…', '…煙變白了，應該有壓下來…');
-    if (typeof B.of === 'number' && B.of < B.F) clue.push('…火好像是從' + tacChatFloor(B, B.of) + '開始燒的…');
-    talk.push('…好嗆喔，往後退一點…', '…我家機車停在那邊啦…', '…拍一下拍一下…', '…這棟之前就有人在亂堆東西…');
+    if (!yard && typeof B.of === 'number' && B.of < B.F) clue.push('…火好像是從' + tacChatFloor(B, B.of) + '開始燒的…');
+    talk.push('…好嗆喔，往後退一點…', '…我家機車停在那邊啦…', '…拍一下拍一下…');
+    if (!yard) talk.push('…這棟之前就有人在亂堆東西…');
     if (!media) {
       const wrongF = Math.max(B.bf, Math.min(B.F - 1, (B.of | 0) + (r(5) < 0.5 ? 2 : -1)));
       if (wrongF !== B.of) rumor.push('…聽說是' + tacChatFloor(B, wrongF) + '起火的啦…');
@@ -83,10 +88,15 @@ function tacChatterLine(inc, B, T) {
     }
   } else {
     talk.push('…發生什麼事…', '…救護車來了，讓一下…', '…好可怕喔…', '…不要擠啦…');
-    if (!media) rumor.push('…聽說有人死掉了…', '…好像是有人在打架…', '…我同學說是被車撞的…');
+    if (!media)
+      rumor.push(
+        '…聽說有人死掉了…',
+        yard ? '…聽說裡面還有人沒出來…' : '…好像是有人在打架…',
+        B.traf ? '…我同學說是被車撞的…' : '…我朋友說新聞已經在報了…',
+      );
   }
   talk.push(...tacChatMore(B, fire));
-  if (media) talk.push('…剛剛發言人有出來講了…', '…記者會說還在搜索…');
+  if (media) talk.push('…剛剛發言人有出來講了…', hid ? '…記者會說還在搜索…' : '…記者會說現場都在控制中…');
 
   let pool;
   const roll = r(3);

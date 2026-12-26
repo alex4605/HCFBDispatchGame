@@ -38,7 +38,7 @@ const wmInc = () => findInc(WMU.id);
 
 /** @param {Incident} inc */
 function wmOpen(inc) {
-  if (!inc || inc.train || !KIND[inc.k].w) return;
+  if (!inc || inc.train || !incWet(inc)) return;
   if (inc.tac) tacOWind(inc.tac); // 屋外風向：下風處的濃煙
   wmpMirror(inc);
   Object.assign(WMU, { on: true, id: inc.id, box: wmpBox(inc), drag: null, note: '', html: '' });
