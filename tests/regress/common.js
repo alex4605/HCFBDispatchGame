@@ -47,6 +47,7 @@ const TAC_KINDS = [
   'hotelfire',
   'shopfire',
   'cramfire',
+  'jossshop',
   'cinemafire',
   'barnfire',
   'coldstore',

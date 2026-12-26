@@ -278,6 +278,7 @@
   "js/tac/tac-cram.js",
   "js/tac/tac-garage.js",
   "js/tac/tac-arcade.js",
+  "js/tac/tac-jossshop.js",
   "js/tac/tac-hotel.js",
   "js/tac/tac-shophouse.js",
   "js/tac/tac-layout-use.js",

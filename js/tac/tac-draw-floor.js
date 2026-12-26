@@ -401,6 +401,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
       if (B.sand) tacSandDraw(g, B, r, n.c);
       if (B.cine && n.c === B.cine.c && vf === B.cine.f) tacCineDraw(g, B, r, burnt(x));
+      if (B.pop && n.c === B.pop.c && vf === B.bf) tacPopDraw(g, B, r);
       if (B.barn && !burnt(x)) tacBarnDraw(g, B, r, n.c);
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);

@@ -125,6 +125,8 @@ function tacBarnDraw(g, B, r, c) {
   if (n === undefined) return;
   const nx = Math.max(1, Math.round(Math.sqrt((12 * r[2]) / r[3]))),
     ny = Math.max(1, Math.ceil(12 / nx));
+  // 欄很小時豬也畫小一點，才不會疊成一團
+  const sc = Math.min(1, (r[2] - 32) / nx / 24, (r[3] - 32) / ny / 15);
   // 欄杆
   g.strokeStyle = 'rgba(190,196,200,.5)';
   g.lineWidth = 2;
@@ -138,6 +140,7 @@ function tacBarnDraw(g, B, r, c) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
+    g.scale(sc, sc);
     g.fillStyle = '#d79a94';
     g.beginPath();
     g.ellipse(0, 0, 7.5, 4.4, 0, 0, TAU);

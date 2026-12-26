@@ -263,6 +263,9 @@ const TAC_OPS_CLICK = {
   tcine(v, inc, B) {
     tacCineGo(inc, B, v);
   },
+  tpop(_v, inc, B) {
+    tacPopHold(inc, B);
+  },
   tgasx(_v, inc, B) {
     msg = tacGasxGo(inc, B) || msg;
   },

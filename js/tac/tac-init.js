@@ -138,6 +138,7 @@ function tacBuild(inc, T) {
   tacCramFloors(inc, B, use);
   tacGarageFloors(inc, B, use);
   tacArcadeFloors(inc, B, use);
+  tacJossFloors(inc, B, use);
   tacCineFloors(inc, B, T, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
@@ -466,6 +467,7 @@ function tacBuild(inc, T) {
   tacShopPost(inc, B, T);
   tacCramPost(inc, B);
   tacArcadePost(inc, B);
+  tacJossPost(inc, B);
   tacHotelInit(inc, B);
   tacSelfInit(inc, B); // 誰走不了、誰會自己下樓（tac-self-evac.js）
   tacKtvInit(inc, B);

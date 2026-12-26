@@ -68,7 +68,8 @@ function tacHowFire(inc, B) {
     tacSandHow(B) ||
     tacBarnHow(B) ||
     tacCineHow(B, true) ||
-    tacShipHow(B);
+    tacShipHow(B) ||
+    tacPopHow(B);
   if (kt) return kt;
   const bh = tacBusHow(B);
   if (bh) return bh;

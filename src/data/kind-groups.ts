@@ -88,7 +88,7 @@ export const KIND_SET = {
   // ── 地圖與現場畫面 ──
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire coldstore barnfire cinemafire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -106,7 +106,9 @@ export const KIND_SET = {
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
   /** 起火的是住家：屋主可能在門外等，可以派人去問 */
-  askOwner: set('mfire rooffire shopfire arcadefire oldhouse hifire skyscraper cook smoke cookodor acfire gasblast'),
+  askOwner: set(
+    'mfire rooffire shopfire jossshop arcadefire oldhouse hifire skyscraper cook smoke cookodor acfire gasblast',
+  ),
   /** 災情擴大時觸發報平安與捐款話題 */
   newsDisaster: set('collapse gasblast terror airlanding derail mci skyscraper'),
 };

@@ -101,6 +101,7 @@ const POL_CORDON_K = {
   ductfire: 1,
   cramfire: 1,
   arcadefire: 1,
+  jossshop: 1,
   cinemafire: 1,
   barnfire: 1,
   coldstore: 1,
