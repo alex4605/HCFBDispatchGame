@@ -3,7 +3,7 @@
 
 const { check, createAppSandbox } = require('./harness');
 
-// 63. 編制只有滿編的 2/3（鄉間 1/2）；火警編組：排後面的車替排前面、還在隊的車留人，救護車保留人力可切換；設定只在玩家調整時寫入
+// 63. 編制只有滿編的 2/3（鄉間 1/2）；火警編組：一格一格照順序留人，救護車保留人力可切換；設定只在玩家調整時寫入
 const staff63 = (() => {
   const sb = createAppSandbox({ seed: 63 });
   return sb.run(`(() => {
@@ -24,32 +24,85 @@ const staff63 = (() => {
     o.urban = Math.abs(S.hr.st[ur].auth / full(ur) - 2 / 3) < 0.06;
     o.rural = ru === undefined || Math.abs(S.hr.st[ru].auth / full(ru) - 1 / 2) < 0.08 || S.hr.st[ru].auth === 6;
     o.noCfg = !S.stnCfg;
-    const cfg = stnCfgGet(ur);
-    o.order = cfg.order[0] === '11' && cfg.amb === true && !S.stnCfg;
-    // 排序較後的車：要替排最前面、還在隊的那台留人
+    // 預設編組：幫浦或小型幫浦 → 水庫 → 雲梯 → 救護 → 救助，各一輛，只列本隊有的車種
+    const cfg = stnCfgGet(ur), kinds = stnStepKinds(ur);
+    const want = [['11', '16'], ['61'], ['21'], ['91'], ['71']].map((c) => c.filter((k) => kinds.has(k))).filter((c) => c.length);
+    o.order = JSON.stringify(cfg.steps) === JSON.stringify(want.map((c) => ({ c, n: 1 }))) && cfg.amb === true && !S.stnCfg;
     const us = S.units.filter((u) => u.si === ur && hrCounted(u));
-    const top = us.find((u) => u.code === cfg.order[0]);
-    const low = us.find((u) => !isAmb(u) && cfg.order.indexOf(u.code) > 0);
-    const amb = us.find((u) => isAmb(u));
-    o.resLow = !!low && hrReserve(low) >= hrNeed(top, false);
-    o.resAmb = !!amb && hrReserve(amb) === 0;
-    // 往前排之後，原本排後面的車不必再替它留人
-    stnAct('up', ur, low.code);
-    while (stnCfgGet(ur).order[0] !== low.code) stnAct('up', ur, low.code);
-    o.moved = stnCfgGet(ur).order[0] === low.code && !!S.stnCfg && hrReserve(low) <= hrNeed(amb, false);
-    // 救護車保留人力關掉後，不再替救護車留人
-    const r1 = hrReserve(top);
+    const p1 = us.find((u) => u.code === '11'), p2 = us.find((u) => u.code === '16'), amb = us.find((u) => isAmb(u));
+    const A = hrNeed(amb, false);
+    // 借用本隊的車排一個 幫浦或小幫浦×1 → 救護×1 → 其他 的編組，直接驗規則
+    const low = us.find((u) => !isAmb(u) && !['11', '16'].includes(u.code) && stnOrderable(u.code));
+    const lk = stnStepKey(low.code);
+    S.stnCfg = { [ur]: { steps: [{ c: ['11', '16'], n: 1 }, { c: ['91'], n: 1 }, { c: [lk], n: 1 }], amb: true } };
+    o.resLow = hrReserve(low) === A + hrNeed(p1, false);
+    o.resTop = hrReserve(p1) === A && hrReserve(p2) === A;
+    o.resAmb = hrReserve(amb) === 0;
+    // 第一格出去一台就算滿：小型幫浦車要替後面那一格留人，不再和幫浦車搶
+    const st = p1.st;
+    p1.st = 'work';
+    o.slot = hrReserve(low) === A && hrReserve(p2) === A + hrNeed(low, false);
+    // 維修中的車不佔格子
+    const all11 = us.filter((u) => u.code === '11');
+    for (const u of all11) u.st = 'oos';
+    o.oos = hrReserve(p2) === A && hrReserve(low) === A + hrNeed(p2, false);
+    for (const u of all11) u.st = 'idle';
+    p1.st = st;
+    // 自動挑車先避開要留人的隊；全市只剩這台時還是派得出去，救護車那組人照留
+    o.last = hrReserve(low, true) === A;
+    const near = (() => {
+      const inc = spawnK({ k: 'mfire' }), keep = S.units.map((u) => [u, u.st]), sh = hrShift;
+      hrShift = (si) => (si === ur ? { ...sh(si), on: A + hrNeed(p2, false), awake: A + hrNeed(p2, false), stopX: 0, off: 0 } : sh(si));
+      // 其他車都派不出去，本隊只剩小型幫浦車、水庫等在隊；第一格算已經出去
+      for (const u of S.units) if (u.code !== p2.code || u.si === ur) if (u.si !== ur) u.st = 'oos';
+      const oth = S.units.find((u) => u.code === '16' && u.si !== ur && !u.lim && hrCounted(u));
+      p1.st = 'work'; p1.crew = 0; for (const u of all11) if (u !== p1) u.st = 'oos';
+      hrDirty();
+      const strict = !hrCheck(p2, false).ok && hrCheck(p2, false, true).ok;
+      const a = nearest(inc, ['16']), other = !!a && a.si !== ur;
+      for (const u of S.units) if (u.code === '16' && u.si !== ur) u.st = 'oos';
+      const b = nearest(inc, ['16']);
+      hrShift = sh; for (const [u, s0] of keep) u.st = s0;
+      p1.st = 'idle'; hrDirty(); S.inc = [];
+      return { strict, other: !oth || other, only: b === p2 };
+    })();
+    o.near = near.strict && near.other && near.only;
+    p1.st = st;
+    // 救護車改成照順序：第一格出去後才輪到救護車留人
     stnAct('amb', ur);
-    o.ambOff = stnCfgGet(ur).amb === false && hrReserve(top) < r1;
+    o.ambOff = hrReserve(p1) === 0 && hrReserve(low) === hrNeed(p1, false);
+    p1.st = 'work';
+    o.ambTurn = hrReserve(low) === A;
+    p1.st = st;
+    // 操作：往前排、輛數、替代車種、加一格、拿掉、恢復預設
+    const T = () => stnCfgGet(ur).steps.map((s) => s.c.join('/') + 'x' + s.n).join('>');
+    stnAct('up', ur, '2'); o.up = T() === '11/16x1>' + lk + 'x1>91x1';
+    stnAct('dn', ur, '0'); o.dn = T() === lk + 'x1>11/16x1>91x1' && hrReserve(low) === 0;
+    stnAct('inc', ur, '1'); stnAct('alt', ur, '1', '16'); o.alt = T() === lk + 'x1>11x2>91x1';
+    o.keep1 = stnAct('alt', ur, '1', '11') === false && stnAct('up', ur, '0') === false && stnAct('add', ur, '搜') === false;
+    stnAct('dec', ur, '1'); stnAct('add', ur, '16'); stnAct('del', ur, '0'); o.edit = T() === '11x1>91x1>16x1';
+    const html = stnCfgHTML(ur);
+    o.html = html.includes('火警出車順序') && html.includes('data-stnv="add:') && !/undefined|NaN/.test(html);
+    // 舊存檔只有車種順序：一個車種一格，輛數照本隊的車
+    S.stnCfg = { [ur]: { order: ['16', '11'], amb: false } };
+    o.old = T() === '16x' + kinds.get('16') + '>11x' + kinds.get('11') && stnCfgGet(ur).amb === false;
     stnAct('reset', ur);
-    o.reset = !S.stnCfg[ur];
-    o.html = stnCfgHTML(ur).includes('火警出車順序');
-    o.ok = o.urban && o.rural && o.noCfg && o.order && o.resLow && o.resAmb && o.moved && o.ambOff && o.reset && o.html;
+    o.reset = !S.stnCfg[ur] && T() === want.map((c) => c.join('/') + 'x1').join('>');
+    // 每一隊的兩個子頁面都畫得出來：巡視頁有平面圖與編制，出車頁有順序與車輛
+    o.pages = true;
+    for (let k = 0; k < S.nst; k++) {
+      stnPage = 'cars'; const c = stnViewHTML(k);
+      stnPage = 'visit'; const v = stnViewHTML(k);
+      if (/undefined|NaN/.test(c + v) || !c.includes('配屬車輛') || c.includes('id="stnView"') || c.includes('局長巡視')) o.pages = false;
+      if (!v.includes('id="stnView"') || !v.includes('局長巡視') || v.includes('stn-units') || v.includes('stn-steps')) o.pages = false;
+      if (c.includes('火警出車順序') === hrPortSi(k) || v.includes('分隊編制') === hrPortSi(k)) o.pages = false;
+    }
+    o.ok = Object.values(o).every(Boolean);
     return o;
   })()`);
 })();
 check(
-  '63. 分隊編制只有滿編的 2/3（鄉間 1/2）；火警編組：排後面的車替排前面還在隊的車留人、救護車保留人力可切換、可恢復預設',
+  '63. 分隊編制只有滿編的 2/3（鄉間 1/2）；火警編組一格一格排車種與輛數，照順序留人，可改替代車種與恢復預設；分隊頁面分兩個子頁面',
   staff63.ok,
   staff63,
 );

@@ -15,7 +15,7 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
     return y;
   };
   o.guard = true;
-  for (let s = 1; s <= 8; s++) {
+  for (let s = 1; s <= 9; s++) {
     titleOpen('quick'); quickStart('apt', s);
     const B = findInc(QT.inc).tac;
     if (!B.by.gd || B.ents.some((e) => !e.shop && e.lock) || !B.ents.some((e) => !e.shop && e.known)) o.guard = false;

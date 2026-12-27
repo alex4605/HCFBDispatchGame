@@ -116,7 +116,10 @@ const stnMail58 = (() => {
     o.hit = stnHit(sp.p[0] + 0.5, sp.p[1] + 0.5, 20) === si;
     sel = null; selU = null; selStn = si;
     const html = detailHTML();
-    o.panel = html.includes('stnView') && html.includes(stnName(si)) && html.includes('配屬車輛');
+    o.panel = html.includes('stnView') && html.includes(stnName(si)) && html.includes('data-stnpage="cars"');
+    stnPage = 'cars';
+    o.panel = o.panel && detailHTML().includes('配屬車輛');
+    stnPage = 'visit';
     sel = S.inc.length ? S.inc[0].id : 12345;
     detailHTML();
     o.clear = selStn === null;
@@ -214,7 +217,10 @@ const visit60 = (() => {
     // 右欄：巡視區塊與在隊車的報停按鈕
     sel = null; selU = null; selStn = si;
     const html = detailHTML();
-    o.panel = html.includes('局長巡視') && html.includes('data-oos=') && html.includes('對局務的建言') && html.includes('近期火警') && html.includes('data-stnv="meal:');
+    o.panel = html.includes('局長巡視') && html.includes('對局務的建言') && html.includes('近期火警') && html.includes('data-stnv="meal:');
+    stnPage = 'cars';
+    o.panel = o.panel && detailHTML().includes('data-oos=');
+    stnPage = 'visit';
     // 交接漣漪：巡視 5 次算一件會被記住的事
     S.visit.tot = 5;
     o.deed = legacyActs().visits === 5;

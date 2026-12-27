@@ -12,7 +12,7 @@ const TAC_EV_D = 0.5;
  */
 function tacLiftN(inc, T, Fa) {
   if (T.out || T.lay === 'yard' || T.lay === 'house' || T.sc === 'ship' || T.sc === 'collapse') return 0;
-  if (T.sc === 'lift') return 1;
+  if (T.sc === 'lift' || T.lay === 'term') return 1;
   if (inc.k === 'hospfire') return 2;
   if (inc.k === 'nursing') return Fa >= 2 ? 1 : 0;
   if (T.lay === 'open') return T.st === 2 ? 2 : Fa >= 4 ? 1 : 0;

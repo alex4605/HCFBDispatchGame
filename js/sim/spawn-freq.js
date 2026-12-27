@@ -27,6 +27,7 @@ const KIND_W = {
   inmate: 2,
   // 衍生案類：岸際搜索、出勤車禍傷者只由其他案件衍生
   shore: 0,
+  shorecold: 0,
   ucrash: 0,
   schoolfood: 0.6,
   moto: 60,
@@ -225,6 +226,8 @@ const KIND_W = {
   slide: 0.3,
   tentfire: 0.3,
   drown: 1.5,
+  shoremoto: 1,
+  shorebody: 0.6,
   flood: 2,
   fishing: 1,
   kayak: 0.5,
@@ -240,6 +243,11 @@ const KIND_W = {
   cargo: 0.3,
   aircraft: 0.05,
   airlanding: 0.02,
+  hotbrake: 0.05,
+  fuelspill: 0.04,
+  cabinsmoke: 0.03,
+  termfire: 0.04,
+  feverflight: 0.05,
 };
 // 區域加權：山區、水域、港區、機場與國道的在地案類在該區比例較高；工業區的工安／化災案件；鄉間的雜草火與鐵皮屋
 const KIND_ZB = { forest: 20, water: 20, port: 20, airport: 20, hiway: 8 };

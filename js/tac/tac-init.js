@@ -140,6 +140,7 @@ function tacBuild(inc, T) {
   tacArcadeFloors(inc, B, use);
   tacJossFloors(inc, B, use);
   tacCineFloors(inc, B, T, use);
+  tacTermFloors(inc, B, T, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站

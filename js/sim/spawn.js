@@ -17,6 +17,34 @@ function spawnCands() {
       if (near && !inFacility(x, y)) SPAWNC.push([x, y]);
     }
 }
+/** 機場圍牆內的草坪、跑道邊：不是航廈、機坪、貨運站等有人作業的地方，一般案件不會發生在這裡 */
+const airGrass = (/** @type {number[]} */ c) => onAirport(c[0], c[1]) && !CROP[K(c[0], c[1])];
+/**
+ * 抽到機場草坪時，改到航廈、機坪、貨運站、棚廠或油庫；場內都有案件了就改到機場外
+ * （迫降的飛機由 air-landing.js 自己選跑道旁的草地，不經過這裡）
+ * @param {number[]} c 抽到的災點 @param {Uint8Array} bk 不能再出案的格 @param {string | null} k 指定的案類
+ */
+function airSnap(c, bk, k) {
+  if (!airGrass(c)) return c;
+  const free = SPAWNC.filter((q) => !bk[K(q[0], q[1])] && nbRoad(q[0], q[1])),
+    ap = free.filter((q) => onAirport(q[0], q[1]) && CROP[K(q[0], q[1])]),
+    fit = k ? ap.filter((q) => (AIRPORT_SUB[CROP[K(q[0], q[1])]] || []).includes(k)) : ap;
+  if (fit.length || ap.length) return pick(fit.length ? fit : ap);
+  return nearestOf(free, c) || c;
+}
+/** 離 c 最近的機場外災點 @param {number[][]} L @param {number[]} c @returns {number[] | null} */
+function nearestOf(L, c) {
+  let b = null,
+    bd = Infinity;
+  for (const q of L) {
+    const d = Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]);
+    if (d < bd && !onAirport(q[0], q[1])) {
+      b = q;
+      bd = d;
+    }
+  }
+  return b;
+}
 /** 鄰近已有案件、不能再出案的格（逐案件畫出範圍，不必每個候選格比對所有案件） @returns {Uint8Array} */
 function spawnBlocked() {
   const bk = new Uint8Array(NN);
@@ -46,9 +74,10 @@ function spawn(o) {
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
     if (c2.length) cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'airport') {
-    // 航空器案件一定在機場管制區內，機場消防隊才會出動
-    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'airport');
-    if (c2.length) cand = c2;
+    // 航空器案件一定在機場管制區內，機場消防隊才會出動；有專屬地點的（航廈、機坪）就在那裡
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'airport'),
+      c3 = c2.filter((c) => (AIRPORT_SUB[CROP[K(c[0], c[1])]] || []).includes(/** @type {string} */ (o.k)));
+    if (c2.length) cand = c3.length ? c3 : c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'hiway' && KIND[o.k].road) {
     // 國道的車禍、火燒車一定發生在國道上
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');
@@ -62,6 +91,14 @@ function spawn(o) {
   if (o && o.k && POOL.airport && POOL.airport[3] && !POOL.airport[3].includes(o.k)) {
     const nonAp = cand.filter((c) => zoneOf(c[0], c[1]) !== 'airport');
     if (nonAp.length) cand = nonAp;
+    else if (cand.length) {
+      // 指定的範圍整塊都在機場裡：改到機場外最近的地方
+      const q = nearestOf(
+        SPAWNC.filter((c) => !bk[K(c[0], c[1])] && nbRoad(c[0], c[1])),
+        cand[0],
+      );
+      if (q) cand = [q];
+    }
   }
   if (!cand.length) return;
   // 鄉間人口稀少：候選點落在市區外時多半重抽（附近有自家分隊時機率較高）
@@ -74,6 +111,7 @@ function spawn(o) {
       c = pick(cand);
     }
   }
+  c = airSnap(c, bk, o ? o.k : null);
   let a = nbRoad(c[0], c[1]);
   if (!a) {
     // 抽到旁邊只有山裡隧道的格子時重抽，案件不能無聲消失
@@ -207,6 +245,10 @@ const STRAT_TAC_CAL = {
   arcadefire: 1.4,
   jossshop: 1.2,
   cinemafire: 0.95,
+  hotbrake: 1.3,
+  fuelspill: 1.3,
+  cabinsmoke: 1.3,
+  termfire: 1.1,
   barnfire: 1.1,
   coldstore: 0.9,
   garagefire: 1.25,

@@ -49,6 +49,7 @@ const b = createAppSandbox({ seed: 21 }).run(`(() => {
   let inc = null;
   while (!inc || !ldgWait(inc)) { S.inc.length = 0; inc = spawn({ k: 'aircraft' }); }
   const left = inc.left, idle = S.units.slice();
+  hrEnsure(); // 編制依車輛推算：先算好再清空車輛，不然各分隊會只剩最低人數
   S.units.length = 0; reindex();
   for (let i = 0; i < 1000; i++) step(0.05);
   o.hold = inc.left === left;
@@ -81,3 +82,36 @@ const c = createAppSandbox({ seed: 5 }).run(`(() => {
   return o;
 })()`);
 check('272. 高鐵偶爾進站、停靠、出站，從地圖邊緣出現與離開，不會瞬間移動', c.in > 0 && c.stop > 0 && c.out > 0 && c.none > c.in + c.stop + c.out && !c.jump, c); // prettier-ignore
+
+// 機場草坪不出一般案件；場內案件都在有人作業的地方，名稱與報案內容是機場的說法
+const g = createAppSandbox({ seed: 4 }).run(`(() => {
+  S.spawn = 9e9; S.dspawn = 9e9;
+  const o = { n: 0, grass: 0, odd: 0, home: 0, move: 0, runway: 0 }, all = SPAWNC;
+  SPAWNC = all.filter((c) => onAirport(c[0], c[1]));
+  o.lawn = SPAWNC.filter(airGrass).length;
+  for (let i = 0; i < 400; i++) {
+    S.inc.length = 0;
+    const inc = spawn();
+    if (!inc || !onAirport(inc.x, inc.y) || inc.ldg) continue;
+    o.n++;
+    if (airGrass([inc.x, inc.y]) && !RD[K(inc.x, inc.y)]) o.grass++;
+    if (!POOL.airport[3].includes(inc.k)) o.odd++;
+    if (/住警器|國道|住戶|鄰居/.test((inc.nm || KIND[inc.k].n) + inc.log.map((l) => l.s).join(''))) o.home++;
+  }
+  SPAWNC = all;
+  // 指定住宅火警、車禍，範圍整塊在機場裡：改到機場外；指定燙傷：改到場內的設施
+  for (let i = 0; i < 40; i++)
+    for (const k of ['mfire', 'rtc', 'burn']) {
+      S.inc.length = 0;
+      const cx = AP.x0 + 4 + ((i * 7) % 30), cy = AP.y0 + 8,
+        inc = spawn({ k, where: (x, y) => Math.abs(x - cx) + Math.abs(y - cy) <= 2 });
+      if (!inc) { o.move++; continue; }
+      if (k === 'burn' ? airGrass([inc.x, inc.y]) : onAirport(inc.x, inc.y)) o.move++;
+    }
+  // 迫降的飛機仍停在跑道旁的草地
+  S.inc.length = 0;
+  const L = spawn({ k: 'airlanding', ldg: 1 });
+  o.runway = L && airGrass([L.x, L.y]) ? 1 : 0;
+  return o;
+})()`);
+check('機場草坪不會出現住宅火警等一般案件，迫降的飛機照舊停在草地', g.lawn > 100 && g.n > 200 && !g.grass && !g.odd && !g.home && !g.move && g.runway === 1, g); // prettier-ignore

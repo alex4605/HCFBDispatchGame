@@ -179,7 +179,7 @@ function dExternal(inc) {
     if (deadCase) h += '<button data-dai="dead">確認明顯死亡徵象</button>';
     else if (Kx.cls === '救護') h += '<button data-dai="cpr">轉接 DA-CPR</button>';
     if (inc.k === 'birth') h += '<button data-dai="birth">線上生產指導</button>';
-    if (Kx.cls === '救助' && !deadCase) h += '<button data-dai="bleed">線上止血指導</button>';
+    if (Kx.cls === '救助' && !deadCase && inc.k !== 'shoremoto') h += '<button data-dai="bleed">線上止血指導</button>';
     if (Kx.fire || Kx.hoax) h += '<button data-dai="esc">指導疏散避難</button>';
   } else h += '<span class="tag" style="background:var(--blu)">線上指導中</span>';
   if (Kx.cls === '救護' && !deadCase) {
@@ -254,10 +254,10 @@ function dPackages(inc, d) {
   if (inc.k === 'grassfire' || inc.k === 'forest') tags.add('grass');
   if (inc.k === 'forest' || (d.fire && d.z === 'forest')) tags.add('mtn');
   if (d.cls === '公務') tags.add('duty');
-  if (['drown', 'swift', 'mob', 'kayak', 'fishing', 'diveacc'].indexOf(inc.k) >= 0) tags.add('water');
+  if (['drown', 'swift', 'mob', 'kayak', 'fishing', 'diveacc', 'shoremoto'].indexOf(inc.k) >= 0) tags.add('water');
   if (['collapse', 'slide', 'majorind', 'gasblast'].indexOf(inc.k) >= 0) tags.add('usar');
   if (inc.k === 'ship') tags.add('ship');
-  if (['aircraft', 'airlanding'].indexOf(inc.k) >= 0) tags.add('air');
+  if (KIND_SET.airOwn.has(inc.k)) tags.add('air');
   if (inc.k === 'tunnel') tags.add('tunnel');
   if (['psych', 'crisis', 'selfharm', 'suicall', 'dv', 'campus'].indexOf(inc.k) >= 0) tags.add('behav');
   if (inc.pm && (inc.pm.ohca || (inc.k === 'traumaohca' && !inc.pm.dead))) tags.add('ohca');

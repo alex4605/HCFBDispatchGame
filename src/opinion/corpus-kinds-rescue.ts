@@ -249,6 +249,22 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['hotbrake', 'fuelspill', 'cabinsmoke', 'termfire'],
+    mood: 'urg',
+    pool: () => [
+      '在機場，好幾台消防車從旁邊開過去，廣播請大家先不要靠近，希望沒事',
+      '班機說要延誤，機場裡面有消防車進來，地勤一直在帶人，辛苦了',
+    ],
+  },
+  {
+    ks: ['feverflight'],
+    mood: 'neu',
+    pool: () => [
+      '入境的時候看到檢疫站圍起來，救護員都穿隔離衣，提醒大家出國回來發燒要主動講',
+      '同班機有人發燒，檢疫人員一個一個問，等比較久但是比較安心',
+    ],
+  },
+  {
     ks: ['mrescue', 'search', 'hypothermia'],
     mood: 'urg',
     pool: ({ ad }) => [
@@ -261,6 +277,19 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     ks: ['shore'],
     mood: 'urg',
     pool: ({ ad }) => [`海巡跟消防在${ad}沿岸一直找，家屬就坐在堤防上，看了很不忍心，請大家不要圍過去拍`],
+  },
+  {
+    ks: ['shoremoto'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}水邊有警察和消防在找人，經過請放慢，不要圍過去拍，希望人平安`,
+      '家裡有人突然聯絡不上，馬上去派出所報案就好，不用等 24 小時',
+    ],
+  },
+  {
+    ks: ['shorebody', 'shorecold'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}水邊今天拉了封鎖線，請大家不要拍照、不要轉傳，留一點空間給家屬`],
   },
   {
     ks: ['mealvol'],

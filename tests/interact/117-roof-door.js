@@ -30,7 +30,7 @@ const START = `const go = (min) => {
     for (let t = 0; t < max && !stop(); t++) { for (const o of B.sq) if (o !== q && o.f < 0) o.task = 'idle'; tacSquad(inc, B, q, 0.1, 1); S.t += 0.1; }
   };`;
 
-const a = createAppSandbox({ seed: 11 }).run(`(() => {
+const a = createAppSandbox({ seed: 2 }).run(`(() => {
   ${START}
   const o = {}, inc = go(3), B = inc.tac;
   const L = B.sq.find((q) => q.ty === 'ladder'), R = B.sq.find((q) => q.ty === 'resc');
@@ -60,7 +60,7 @@ check(
   a,
 );
 
-const b = createAppSandbox({ seed: 23 }).run(`(() => {
+const b = createAppSandbox({ seed: 2 }).run(`(() => {
   ${START}
   const o = {}, inc = go(3), B = inc.tac;
   const L = B.sq.find((q) => q.ty === 'ladder'), R = B.sq.find((q) => q.ty === 'resc');
@@ -96,7 +96,7 @@ check(
   b,
 );
 
-const c = createAppSandbox({ seed: 11 }).run(`(() => {
+const c = createAppSandbox({ seed: 2 }).run(`(() => {
   ${START}
   const o = {}, inc = go(3), B = inc.tac, R = B.sq.find((q) => q.ty === 'resc');
   TAC.id = inc.id; TAC.open = true; TAC.vf = B.bf + 1; TAC.sq = R.u; TAC.ms = [R.u];

@@ -57,7 +57,7 @@ let callOrd = [],
   callsHover = false;
 // 戰略層已到場案件的可行動卡關項目（僅在到場確認後顯示，避免提前劇透）
 function incBlockers(i) {
-  if (!i.rev || i.tac) return [];
+  if (!i.rev || i.tac || i.handed) return [];
   const d = KIND[i.k],
     out = [];
   if (d.pol && i.pol === POL_ST.none) out.push({ k: 'pol', l: '未轉報 110' });
@@ -95,13 +95,14 @@ function callsHTML() {
       f = fill(i, 0),
       got = f.reduce((a, b) => a + b, 0),
       tot = i.need.reduce((a, g) => a + g.n, 0);
-    const urg = i.left / i.max < 0.35,
+    const urg = i.left / i.max < 0.35 && !i.handed,
       col = i.rev ? d.col : '#6b6960';
     const blk = incBlockers(i),
       pend = !!i.req || blk.length > 0;
     const ldg = ldgWait(i);
-    const meta = ['編組 ' + got + '/' + (i.rev ? tot : '?')];
-    if (i.rev && i.ph >= 0) meta.push(i.phs[i.ph]);
+    const meta = [i.handed ? '消防已歸隊' : '編組 ' + got + '/' + (i.rev ? tot : '?')];
+    if (sfLong(i)) meta.push(sfMeta(i));
+    else if (i.rev && i.ph >= 0) meta.push(i.phs[i.ph]);
     if (!i.rev && i.nurseTriage && i.nurseTriage.nonUrgent)
       meta.push('<span style="color:#5dcaa5;font-weight:600">🩺 TTAS ' + i.nurseTriage.ttas + ' 非緊急</span>');
     if (i.pm && i.pm.ohcaRosc) meta.push('<span style="color:#4ade80;font-weight:600">💚 ROSC</span>');
@@ -131,14 +132,14 @@ function callsHTML() {
             (i.pm.lvl > 1 ? ' ' + ['', '一級', '二級', '三級', '四級'][i.pm.lvl] + '火警' : '') +
             (i.pm.trap ? ' 困' + i.pm.trap : '')
           : ldg
-            ? '客機迫降 · 等待落地'
+            ? '客機' + ldgNm(i) + ' · 等待落地'
             : (i.drill ? '演習 · ' : '') + d.cls + '類 · 待確認') +
         '</span>' +
         '<span class="mono ctime" style="color:' +
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        (i.train ? '訓練' : ldg ? ldgTxt(i) : '剩 ' + fmt(i.left)) +
+        (i.train ? '訓練' : i.handed ? '已交接' : ldg ? ldgTxt(i) : '剩 ' + fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +

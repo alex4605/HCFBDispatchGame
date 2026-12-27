@@ -49,6 +49,9 @@ const KIND_HOUR = {
   mobscoot: [0, 6, 20],
   fencespike: [0.1, 9, 24],
   wellfall: [0.02, 6, 19],
+  // 天亮後釣客、晨運的人才會發現
+  shoremoto: [0.25, 5, 20],
+  shorebody: [0.15, 5, 19],
   beautyinj: [0, 10.5, 21],
   coldsnap: [0.3, 4.5, 9.5],
   garagefire: [0.08, 8, 21],

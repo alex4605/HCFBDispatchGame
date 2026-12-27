@@ -26,12 +26,13 @@ function caseXSpawn(inc, d) {
   // 轉報待命的旅客：一部分休息後好轉、拒絕送醫（危急者一律送）
   if (d.stby && !pm.als) pm.refuse = rng() < 0.25 ? 1 : 0;
   if (d.li) pm.li = 1;
-  if (inc.k === 'carfire' && rng() < 0.3) {
+  if (inc.k === 'carfire' && inc.z !== 'airport' && rng() < 0.3) {
     pm.li = 1;
     inc.nm = '電動機車火警（鋰電池）';
     pm.sc = pick(LI_CAR_DLG);
   }
   if (d.shore) pm.shore = 1;
+  if (inc.k === 'shorebody') pm.dead = 1;
   if (inc.k === 'ship') shipSpawn(inc);
   if (inc.k === 'tree') cxTreeBlock(inc);
   cxLangSpawn(inc, d);
@@ -42,6 +43,7 @@ function caseXReveal(inc, u) {
   const d = KIND[inc.k];
   const pm = inc.pm;
   if (inc.k === 'schoolfood') cxSchoolReveal(inc, u);
+  if (sfReveal(inc, u) || ffReveal(inc, u)) return true;
   if (cxLangReveal(inc, u)) return true;
   if (pm.ns && NS_REVEAL[inc.k]) {
     inc.nm = d.n;
@@ -108,6 +110,8 @@ function caseXClose(inc) {
   if (inc.k === 'tree' && S.blk) for (const tk in S.blk) if (S.blk[tk] === inc.id) delete S.blk[tk];
   if (inc.train) return;
   if (inc.k === 'ship') shipClose(inc);
+  sfClose(inc);
+  ffClose(inc);
   if (pm.li && !pm.relit) {
     const p = KIND[inc.k] && KIND[inc.k].li ? RELIGHT_P.site : RELIGHT_P.car;
     if (rng() < p)
@@ -129,17 +133,6 @@ function caseXClose(inc) {
       msg: '溺者未尋獲：已成立「岸際搜索」，請持續派員搜索，提早撤收可能引來議員關切',
     });
   }
-  if (inc.k === 'shore') {
-    const body = rng() < 0.85;
-    radio(
-      inc,
-      '現場',
-      body
-        ? '岸際搜索於下游尋獲溺者遺體，已交付警方相驗並通知家屬。'
-        : '搜索人員於下游岸邊尋獲溺者，尚有微弱呼吸，已交救護後送。',
-    );
-    pubAdd(0.3, '岸際搜索持續到尋獲，家屬感謝');
-  }
   if (pm.ucrash) {
     const fast = S.t - inc.t0 < 150;
     hrMorale(fast ? 2 : 1);
@@ -149,7 +142,7 @@ function caseXClose(inc) {
 /** 逾時（沒派或沒做完）時：岸際搜索的議員關切、出勤車禍傷者的士氣 */
 function caseXTimeout(inc) {
   if (inc.train) return;
-  if (inc.k === 'shore') cxShorePol(inc, '岸際搜索逾時未完成');
+  if (inc.k === 'shore' || sfLong(inc)) cxShorePol(inc, '岸際搜索逾時未完成');
   if (inc.pm.ucrash) hrMorale(-4);
 }
 

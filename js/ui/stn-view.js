@@ -59,7 +59,7 @@ const STN_OUT_TXT = {
 function stnUnitState(u) {
   const w = stnUnitWhere(u);
   if (stnDrillHeld(u)) return '報停：' + u.oosReason;
-  if (w === 'home') return '在隊待命';
+  if (w === 'home') return u.rsv === 1 ? '備用車' : u.rsv === 2 ? '頂替待命' : '在隊待命';
   if (rbHeld(u)) return '重建換車中';
   if (w === 'fix') return depotTxt(u) || '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
@@ -107,7 +107,7 @@ const STN_CUP_LINES = [
   { t: '值班台上多備了一個杯子：老局長以前常半夜拎豆漿來。' },
 ];
 
-/** 右欄：分隊平面圖與狀況 */
+/** 右欄：分隊頁面，分「巡視・編制」與「出車・車輛」（stn-cars.js）兩個子頁面 */
 function stnViewHTML(si) {
   const sp = SPOT[si];
   if (!sp) return '';
@@ -131,6 +131,9 @@ function stnViewHTML(si) {
     (kind ? ' <span class="sub">' + kind + '</span>' : '') +
     '</div>' +
     (sp.kind === 'hq' ? '<button data-stnhq="back" class="trfold" style="margin:0 0 6px">🏛 回局本部</button>' : '') +
+    stnPageSegHTML(us.length);
+  if (stnPage === 'cars') return h + stnCarsHTML(si, us);
+  h +=
     '<div class="stnwrap"><canvas id="stnView" width="340" height="' +
     vh +
     '" style="height:' +
@@ -162,31 +165,7 @@ function stnViewHTML(si) {
     C.away +
     '</b></div>' +
     '</div>' +
-    stnActHTML(si) +
-    '<div class="hd mt">配屬車輛（' +
-    us.length +
-    '）</div><div class="stn-units">';
-  for (const u of us) {
-    const w = stnUnitWhere(u),
-      cond = fleetCond(u);
-    h +=
-      '<div class="stn-u ' +
-      w +
-      '"><b>' +
-      esc(u.cs) +
-      '</b><span>' +
-      esc((CODE[u.code] && CODE[u.code].n) || u.code) +
-      '</span><span class="stn-st">' +
-      stnUnitState(u) +
-      '</span><span class="mono stn-cond' +
-      (cond < 40 ? ' bad' : cond < 60 ? ' mid' : '') +
-      '">車況 ' +
-      Math.round(cond) +
-      '</span>' +
-      stnUnitBtns(u) +
-      '</div>';
-  }
-  h += '</div>';
+    stnActHTML(si);
   const notes = [];
   const D = stnDecor(si, C);
   if (L.cup) notes.push(lineFirst(STN_CUP_LINES) || '');

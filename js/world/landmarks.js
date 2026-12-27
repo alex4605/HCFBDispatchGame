@@ -479,7 +479,7 @@ function placeLandmarks() {
 }
 // 地標專屬案件：抽到的案類若適合某類地標，約三成機率改發生在該地標（地址寫地標名稱）；學校見 data/schools.js
 const LMK_KIND = {
-  beach: ['drown', 'heat', 'faint', 'sport', 'mob', 'jelly'],
+  beach: ['drown', 'heat', 'faint', 'sport', 'mob', 'jelly', 'shoremoto', 'shorebody'],
   t85: ['skyscraper', 'lift', 'ems', 'faint'],
   t50: ['skyscraper', 'lift', 'ems'],
   farm: ['farmfire', 'machine', 'fall', 'stuck'],
@@ -493,7 +493,7 @@ const LMK_KIND = {
   hot: ['co', 'slide', 'heat', 'homefall', 'gas', 'hotspring'],
   zoo: ['animal', 'dogbite', 'snake', 'bee', 'heat'],
   ferry: ['mob', 'drown', 'crowd', 'moto'],
-  light: ['fishing', 'mob'],
+  light: ['fishing', 'mob', 'shoremoto'],
   cga: ['mob', 'ship', 'drown', 'heat'],
   budd: ['crowd', 'joss', 'heat', 'buscrash'],
   mud: ['grassfire', 'stuck', 'gas'],

@@ -110,7 +110,7 @@ function detailHTML() {
     (inc.rev
       ? (inc.nm || d.n) + (inc.pm.lvl > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl] + '火警）' : '')
       : ldgWait(inc)
-        ? '客機迫降 · 等待落地'
+        ? '客機' + ldgNm(inc) + ' · 等待落地'
         : '受理中 · ' + d.cls + '類') +
     '</span>' +
     '<span class="mono" style="color:' +
@@ -118,7 +118,7 @@ function detailHTML() {
     '">' +
     esc(addrText(inc)) +
     ' · ' +
-    (inc.train ? '訓練' : ldgWait(inc) ? ldgTxt(inc) : '剩 ' + fmt(inc.left)) +
+    (inc.train ? '訓練' : inc.handed ? '已交接' : ldgWait(inc) ? ldgTxt(inc) : '剩 ' + fmt(inc.left)) +
     '</span></div>' +
     (ldgWait(inc)
       ? '<div class="note">✈️ 客機還沒落地：先派車到跑道外側待命，飛機停妥後才開始處置與計時。</div>'
@@ -249,7 +249,7 @@ function detailHTML() {
       esc(inc.note || '') +
       '" placeholder="指揮官註記">' +
       '<button data-note="1">儲存</button>' +
-      (inc.rev ? '<button data-auto="1">依回報補足</button>' : '') +
+      (inc.rev && !inc.handed ? '<button data-auto="1">依回報補足</button>' : '') +
       '</div><div class="err" id="nerr"></div>';
   } else if (dTab === 'disp') {
     if (inc.req) h += dRequest(inc);
@@ -361,10 +361,11 @@ function detailRevealed(inc, d, fw) {
   if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);
   if (inc.k === 'forced') h += portraitForcedWitnessHTML(inc, inc.tac);
+  h += sfHTML(inc) + ffHTML(inc);
   // 階段進度條
   h += dSteps(inc);
   // 本階段所需器材
-  h += dPhaseReq(inc);
+  if (!inc.handed) h += dPhaseReq(inc);
   // 現場卡關警示（缺警方／斷電／斷水）
   h += dBlockers(inc);
   // 現場請求
@@ -381,9 +382,9 @@ function detailRevealed(inc, d, fw) {
   // 水情
   h += dWater(inc, d);
   // 生命徵象 / 救助作業
-  h += dMedRescue(inc, d);
+  if (!sfLong(inc)) h += dMedRescue(inc, d);
   // 現場器材需求
-  h += dEqNeeds(inc, fw);
+  if (!inc.handed) h += dEqNeeds(inc, fw);
   // 完成
   return h;
 }

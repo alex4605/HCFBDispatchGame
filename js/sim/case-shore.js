@@ -18,7 +18,7 @@ function cxShorePol(inc, why) {
   if (rng() >= SHORE_POL_P) return;
   polAdd(-3);
   pubAdd(-0.6, why);
-  const t = '議員關切：「溺者都還沒找到，消防局就收隊了？」';
+  const t = '議員關切：「人都還沒找到，消防局就收隊了？」';
   uiToast('議員關切', t + '（議會關係 -3）', 'err', 6000);
   msg = t + '（議會關係 -3）';
 }

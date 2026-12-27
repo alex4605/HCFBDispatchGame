@@ -1,4 +1,4 @@
-// 隊員健康（0～100）：勤休打底，近期搶救負荷、缺員與停休往下扣，裝備與健康措施往上補
+// 隊員健康（0～100）：勤休打底，近期搶救負荷、缺員與停休往下扣，裝備、健康措施與搬運設備往上補
 // 裝備只減輕搶救負荷，不能抵銷長工時。心理壓力另外計算（ems-stress.js），不重複扣。本模組不呼叫 rng()
 'use strict';
 
@@ -74,8 +74,9 @@ function hrHealthTarget() {
     short: -Math.min(20, hrShortFrac() * 100),
     stop: -Math.min(20, H.stopD * 5),
     care: hrCareHp(),
+    lift: hrLiftFleet().hp,
   };
-  const t = 100 + parts.wk + parts.load + parts.short + parts.stop + parts.care;
+  const t = 100 + parts.wk + parts.load + parts.short + parts.stop + parts.care + parts.lift;
   return { t: Math.max(5, Math.min(100, t)), parts };
 }
 /** 目前的隊員健康 */

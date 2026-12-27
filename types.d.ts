@@ -298,6 +298,12 @@ interface IncidentParams {
   dead?: number;
   fake?: number;
   mal?: boolean;
+  /** 水邊失蹤搜索：long 長時間搜索、at 尋獲的進度（大於 1 表示找不到）、lead 海巡接手的時刻、stay 消防留下、wait 交接剩餘秒數、end 結果 */
+  /** 入境旅客疑似傳染病：發燒與全機人數、等待秒數、決定、檢疫人員到場秒數、負壓車（case-fever-flight.js） */
+  fv?: { n: number; all: number; w: number; mode: string; cdc: number; neg: number };
+  sf?: { safe?: number; long?: number; at?: number; lead?: number; stay?: number; wait?: number; end?: string };
+  /** 水邊明顯死亡：發現時人還在水面 */
+  float?: number;
   special?: boolean;
   keep?: number; // 動物報案留下由本局出勤，不轉報農業局
   sc?: any;
@@ -558,6 +564,8 @@ interface Incident {
   burstT: number;
   /** 已回報水箱快見底 */
   lowW?: number;
+  /** 已交給其他單位善後或搜索，不再自動派車 */
+  handed?: number;
   /** 本案自動放慢的次數與原因 */
   pace?: { n: number; k: Record<string, number> };
   /** 缺水求援的下次時間（避免反覆請求） */
@@ -638,6 +646,8 @@ interface GameState {
   stnWip?: StationWork[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
+  /** 停進訓練中心舊車停車場的報廢車（js/sim/scrap-lot.js） */
+  scrapLot?: any[];
   /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／10 個車位） */
   depotLv?: number;
   /** 自動排程大修：開關、門檻、自動汰換、當天排入輛數 */
@@ -1254,8 +1264,8 @@ interface GameState {
   stageOpen?: Record<string, number>;
   /** 外部協作默契（js/sim/partner-sync.js）：警方與急診用 v 默契值、day/got 當日累積、last 最近合作日、drill 最近演練日；其他單位只記 from 起算日、ds 近期合作日 */
   sync?: Record<string, any>;
-  /** 分隊勤務編組（js/sim/hr-station-duty.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
-  stnCfg?: Record<number, { order: string[]; amb: boolean }>;
+  /** 分隊勤務編組（js/sim/hr-station-duty.js）：steps 火警編組（c 車種、n 輛數）、amb 救護車保留人力；order 是舊存檔的車種順序；只在玩家調整過的分隊才有 */
+  stnCfg?: Record<number, { steps?: { c: string[]; n: number }[]; order?: string[]; amb: boolean }>;
   /** 分隊事件士氣偏移（js/sim/hr-station-duty.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
   /** 最近一件船舶火警的船主反應（局長信箱） */
   shipOwn?: { day: number; own: string; ves: string; ad: string; sk?: number; oil?: number };
@@ -1587,6 +1597,11 @@ interface TacticalState {
   barn?: any;
   /** 電影院影廳：還有幾位觀眾、怎麼帶出去（tac-cinema.js） */
   cine?: any;
+  /** 機場場景：起落架過熱、加油外洩、機艙冒煙、航廈旅客疏散（tac-air-ramp.js、tac-air-cabin.js、tac-terminal.js） */
+  gear?: any;
+  spill?: any;
+  cabin?: any;
+  term?: any;
   /** 金紙店的鞭炮：還有幾箱、有沒有守在門外（tac-jossshop.js） */
   pop?: any;
   /** 機房氣體滅火（tac-office.js） */

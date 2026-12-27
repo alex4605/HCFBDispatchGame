@@ -197,7 +197,11 @@ function tacProgOut(inc, B, q, k) {
   }
   if (k === 'sky') {
     if (!tacProgWet(inc, q)) return tacProgDry();
-    return { p: tacP01((q.wk || 0) / 14), l: '車頂砲塔', col: '#38bdf8' };
+    return {
+      p: tacP01((q.wk || 0) / 14),
+      l: tacFoamK(inc.tac, q, tacJetCell(inc.tac, q)) ? '泡沫砲塔' : '車頂砲塔',
+      col: '#38bdf8',
+    };
   }
   if (k === 'trans') {
     if (!tacProgWet(inc, q)) return tacProgDry();

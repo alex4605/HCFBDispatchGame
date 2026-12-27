@@ -67,7 +67,7 @@ function tacCbStep(inc, B, dt) {
         radio(inc, '安全官', tacNm(B, x.f, x.c) + '直接灌水，' + B.chem.n + '放熱噴濺！改用中和劑，水只能大量稀釋。');
       }
       // 含化學品的廢水：沒有圍堵就流進排水溝
-      if (!x.dike && x.cz > 0.08 && !B.chem.util) {
+      if (!x.dike && x.cz > 0.08 && !B.chem.util && !(B.spill && B.spill.fo)) {
         B.runoff = (B.runoff || 0) + dt * x.cz * (B.sea ? 24 : 12);
         if (B.runoff > 120 && !(B.viol || {}).env) {
           (B.viol || (B.viol = {})).env = 1;
