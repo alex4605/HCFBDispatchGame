@@ -107,7 +107,7 @@ function tacCrowdInit(inc, B) {
     k = tacCrowdKind(B),
     K = TAC_CROWD_K[k],
     H = (/** @type {number} */ a, /** @type {number} */ b) => hsh(inc.id * 37 + a, 900 + b),
-    hr = ((S.t % DAY_LEN) / DAY_LEN) * 24,
+    hr = tacHour(),
     wx = sirenWx();
   P.crowd = { k, ppl: /** @type {any[]} */ ([]), t: 0, sayT: 6, act: /** @type {any} */ (null), moved: 0, know: 0 };
   if (P.isTrain7 || inc.train || P.pat.f < 0 || !tacCel(B, P.pat.f, P.pat.c)) return;
