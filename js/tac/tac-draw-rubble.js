@@ -247,9 +247,9 @@ function tacRubSteel(g, G, s, kd) {
   if (kd === 1) {
     // 中間沉下去，越低越暗
     const sh = g.createLinearGradient(bx, 0, bx + bw, 0);
-    sh.addColorStop(0, 'rgba(255,250,235,.1)');
-    sh.addColorStop(0.5, 'rgba(0,0,0,.6)');
-    sh.addColorStop(1, 'rgba(255,250,235,.1)');
+    sh.addColorStop(0, 'rgba(0,0,0,0)');
+    sh.addColorStop(0.5, 'rgba(0,0,0,.5)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sh;
     g.fillRect(bx, by, bw, bh);
   }
