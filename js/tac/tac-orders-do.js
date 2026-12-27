@@ -491,7 +491,7 @@ function tacDown(inc, B, q, why) {
   q.cSwpI = null;
   q.cSwpDone = null;
   B.mayday++;
-  tacPaceCue(inc, 'md' + (B.mdN || 0), '隊員遇險');
+  tacPaceCue(inc, 'md' + (B.mdN || 0));
   B.mdN = (B.mdN || 0) + 1;
   q.inj = 1;
   q.downWhy = why || q.downWhy || '現場救災重傷';

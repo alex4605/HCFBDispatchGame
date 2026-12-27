@@ -397,7 +397,7 @@ const TAC_OPS_CLICK = {
   tshseal(v, inc, B) {
     if (B.ship) tacShipSealTog(inc, B);
   },
-  tpow(v, inc, B) {
+  tpow(v, inc) {
     powCall(inc, '現場請求斷電，');
   },
   tduo(v, inc, B) {

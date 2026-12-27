@@ -204,7 +204,7 @@ const HOSP_ZONE_COL = [['#2b5c8a', 'rgba(43,92,138,.07)'], ['#9a5b1f', 'rgba(200
 /** 各排病床、隔簾、走道與分區標示；沒有床的位置停推車 @param {any} G @param {any} L @param {any} Q @param {Map<any, { c: number, id?: number } | false>} occ */
 function hospBeds(G, L, Q, occ) {
   const x0 = L.hall.x;
-  Q.rows.forEach((/** @type {any} */ v, /** @type {number} */ r) => {
+  Q.rows.forEach((/** @type {any} */ v) => {
     G.R(x0, v.ay - 0.9, L.iw, 1.8, G.st.aisle);
     if (v.up) G.R(x0, v.y - 0.35, L.iw, 0.2, G.st.wall);
   });

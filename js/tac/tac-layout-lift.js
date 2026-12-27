@@ -154,9 +154,6 @@ function tacLiftLobby(L) {
   }
 }
 
-/** 是不是電梯井道 @param {any} B @param {number} c */
-const tacIsLift = (B, c) => !!(B.L.N[c] && B.L.N[c].ev);
-
 /**
  * 車廂：f 目前樓層（可帶小數）、to 要去的樓層、st 故障停在樓層間。火警受信後自動回避難層開門停用，
  * 老舊大樓有些沒有這個功能，會停在原本的樓層。用固定雜湊決定，不耗用模擬亂數

@@ -145,8 +145,8 @@ function wmDraw(g, w, h, inc) {
   wspCands(inc).forEach((s, i) => {
     if (s.kind === 'draft') wmTag(g, wmX(s.at[0]), wmY(s.at[1]), wspMark(i) + ' ' + s.nm + '吸水點', '#2b6ea8', 7);
   });
-  for (const l of W.lines) wmLineDraw(g, inc, W, l, c);
-  if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line, c);
+  for (const l of W.lines) wmLineDraw(g, inc, W, l);
+  if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line);
   WMU.cross = wmCrossAt(wmpCrossings(inc));
   wmAtkLines(g, inc);
   for (const p of W.ports) wmPortDraw(g, p, c);

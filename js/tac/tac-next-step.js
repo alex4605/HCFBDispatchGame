@@ -137,7 +137,7 @@ function tacHowFire(inc, B) {
   }
   // 沒有人代管水源時，水快用完要先接水，不然再派人也滅不掉
   if (tacWaterOn(inc, B) && (inc.dry || !B.sop)) {
-    const w = tacWaterState(inc, B)[0];
+    const w = tacWaterState(inc)[0];
     if (/^(沒水了|只剩水箱|水不夠用)/.test(w)) {
       const k = wspSrc(inc).kind;
       return {

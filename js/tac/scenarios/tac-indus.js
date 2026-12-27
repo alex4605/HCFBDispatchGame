@@ -81,14 +81,14 @@ function tacIndusLay(T, K, L, add, room, cuts, R) {
     L.varN = { tank: '儲槽區外洩', drum: '桶裝倉儲外洩', wharf: '碼頭儲槽區外洩' }[L.var];
     if (L.var === 'wharf') {
       // 臨港化學品儲槽：上排製程廠房與辦公室、儲槽區、碼頭（化學品船卸料）
-      row(0, y1, (i, n) => (i === 0 ? 'yoff' : 'proc'), 0.9, 1.3);
+      row(0, y1, (i) => (i === 0 ? 'yoff' : 'proc'), 0.9, 1.3);
       lanes(0, L.GW, y1, y2);
       {
         const pool = sh(['tankc', 'tankc', 'tankc', 'rackp']);
         row(y2, y3, (i) => pool[i % pool.length]);
       }
       lanes(0, L.GW, y3, y4);
-      row(y4, L.GH, (i, n) => (i === 1 ? 'dock' : 'wharf'), 1, 1.5);
+      row(y4, L.GH, (i) => (i === 1 ? 'dock' : 'wharf'), 1, 1.5);
       return true;
     }
     row(0, y1, () => 'home', 0.8, 1.1);

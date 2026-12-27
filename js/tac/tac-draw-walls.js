@@ -1,5 +1,5 @@
 // 戰術地面繪製：牆體、標記、整層繪製與火場鑑識
-// 由 tac-draw-floor.js 拆出：載入順序緊接在 tac-draw-floor.js 之後（同一個全域範圍，函式與常數照原順序）
+// 由 tac-draw-floor.js 拆出（同一個全域範圍）
 'use strict';
 
 function tacDrawFloorWalls(g, B, G, L, vf, t, burnt) {

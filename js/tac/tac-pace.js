@@ -52,7 +52,7 @@ function tacPaceShow() {
 /** 打開戰術畫面：從自動節奏重新開始 */
 function tacPaceOpen(inc) {
   if (PACE.on) PACE.sel = 0;
-  tacPaceCue(inc, 'open', '進入現場');
+  tacPaceCue(inc, 'open');
   TAC.spd = tacPaceWant(inc);
 }
 
@@ -73,9 +73,9 @@ function tacPaceToggle() {
 
 /**
  * 出事或有新決定：玩家選了別的速度也換回 1:3。同一個原因每案只換一次，超過次數就不再換
- * @param {Incident} inc @param {string} k 原因的鍵 @param {string} why 顯示的原因
+ * @param {Incident} inc @param {string} k 原因的鍵
  */
-function tacPaceCue(inc, k, why) {
+function tacPaceCue(inc, k) {
   if (!PACE.on || !TAC.open || !inc || TAC.id !== inc.id) return false;
   const c = inc.pace || (inc.pace = { n: 0, k: {} });
   if (c.k[k] || c.n >= (inc.hist ? TAC_PACE_MAXH : TAC_PACE_MAX)) return false;
@@ -164,7 +164,7 @@ function tacNearMiss(inc, B, id) {
   B.traf.nm = { t: TAC_LEAD, id };
   radio(inc, '安全官', '上游有民車急煞、交通錐被撞飛！車道上的人員注意，快補屏障或退到路肩！');
   tacEvt(inc, B, 'warn', '民車急煞，差點撞進作業區');
-  tacPaceCue(inc, 'near', '後方來車');
+  tacPaceCue(inc, 'near');
 }
 
 /**

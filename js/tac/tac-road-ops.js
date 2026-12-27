@@ -196,8 +196,8 @@ function tacRdAdjOpen(rd) {
 }
 
 // ===== 拖吊車 =====
-/** 請拖吊車 @param {Incident} inc @param {TacticalState} B @param {number} [auto] */
-function tacRoadTow(inc, B, auto) {
+/** 請拖吊車 @param {Incident} inc @param {TacticalState} B */
+function tacRoadTow(inc, B) {
   const rd = B.traf.rd;
   if (rd.tow) return '拖吊車已經請了';
   rd.tow = 1;

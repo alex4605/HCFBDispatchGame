@@ -26,7 +26,7 @@ function tacSecFind(inc, quiet) {
     '繞到另一側查看，回報：還有另一處現場【' + B.sec.n + '】' + (left ? '，估計 ' + left + ' 人待救！' : '！'),
   );
   if (B.sc && B.sc.brief) radio(inc, '受理', B.sc.brief);
-  tacPaceCue(inc, 'sec' + inc.secFound, '發現另一處現場');
+  tacPaceCue(inc, 'sec' + inc.secFound);
   if (watch) msg = '🔎 發現另一處現場【' + B.sec.sh + '】：可以從上方頁籤切過去看';
   else tacSecSplit(inc, true);
   tTopH = tSideH = tBotH = '';

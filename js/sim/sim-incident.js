@@ -314,5 +314,5 @@ function waterLowWarn(inc, u, left) {
   if (inc.lowW || inc.dry || !inc.tac || !u || left > TAC_LEAD + 2) return;
   inc.lowW = 1;
   radio(inc, u.cs, '車上的水快用完了，約 ' + tacRS(left) + '後中斷！');
-  tacPaceCue(inc, 'water', '水快接不上');
+  tacPaceCue(inc, 'water');
 }

@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { TAC_HIST_FINISH_ALL } = require('./harness-hist-finish.js');
 
 const BUNDLE_PATH = path.resolve(__dirname, '..', '..', 'dist', 'app.bundle.js');
 if (!fs.existsSync(BUNDLE_PATH)) {
@@ -12,32 +13,6 @@ if (!fs.existsSync(BUNDLE_PATH)) {
   process.exit(1);
 }
 const BUNDLE_CODE = fs.readFileSync(BUNDLE_PATH, 'utf8');
-const TAC_HIST_FINISH_ALL = `function tacHistFinishAll(inc) {
-  if (inc && !inc.hist) tacHistDeclare(inc, true);
-  const H = inc && inc.hist;
-  if (!H || !H.map) return;
-  for (let i = 0; i < 6; i++) {
-    if (H.svQ) {
-      for (const id of H.svQ.splice(0)) {
-        const sp = H.map.spaces.find((s) => s.id === id);
-        if (sp && tacHistSvOf(sp) === 0) histSvBegin(sp);
-      }
-    }
-    const act = H.map.spaces.filter((s) => s.sv === 1);
-    if (!act.length) break;
-    for (const sp of act) {
-      const fail = histSvFail(inc.id, sp);
-      sp.sv = fail ? 3 : 2;
-      sp.svT = sp.svD;
-      tacHistSvDone(inc, sp, fail, false);
-    }
-  }
-  for (const sp of H.map.spaces) {
-    if (!sp.rdy) continue;
-    for (const k of Object.keys(sp.rdy)) sp.rdy[k] = 1;
-  }
-  tacHistSyncStations(inc);
-}`;
 
 function check(name, cond, detail) {
   if (cond) {

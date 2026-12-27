@@ -178,7 +178,7 @@ function tacMajorLay(T, K, L, add, room, cuts, R) {
     L.var = T.slide ? 'slide' : 'sink';
     L.varN = T.street ? '市區主要道路' : T.slide ? '山區道路' : '市區道路';
     if (T.slide) {
-      row(0, y1, (i, n) => (i === 1 ? 'home' : 'slope'), 0.8, 1.2);
+      row(0, y1, (i) => (i === 1 ? 'home' : 'slope'), 0.8, 1.2);
       lanes(0, L.GW, y1, y2);
       const xs = 0.6 + R() * 0.8;
       seq(y2, y3, xs, [
@@ -262,7 +262,7 @@ function tacMajorLay(T, K, L, add, room, cuts, R) {
       return true;
     }
     lanes(0, L.GW, 0, y1);
-    row(y1, y2, (i, n) => (i === 0 ? 'stage' : T.mci ? 'venue' : 'crowd'), 0.9, 1.3);
+    row(y1, y2, (i) => (i === 0 ? 'stage' : T.mci ? 'venue' : 'crowd'), 0.9, 1.3);
     lanes(0, L.GW, y2, y3);
     row(y3, y4, (i, n) => (i === n - 1 ? 'stall' : T.mci ? 'venue' : 'crowd'), 0.9, 1.3);
     lanes(0, L.GW, y4, L.GH);
