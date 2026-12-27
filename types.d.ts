@@ -1827,7 +1827,7 @@ interface GameState {
   /** 緊急救護科預立醫囑科技樹解鎖狀態（js/sim/ems-proto.js） */
   emsDc?: { busy: Record<string, number>; msu: number; n: number };
   /** 衛生局保守度：c 0～100、暫停中的醫囑（到期日）、異動紀錄、最近出事日 */
-  doh?: { c: number; susp: Record<string, number>; log: Array<{ day: number; d: number; why: string }>; bad: number; next?: number };
+  doh?: { c: number; susp: Record<string, number>; log: Array<{ day: number; d: number; why: string }>; bad: number; next?: number; /** 和衛生局合作降低的保守度：當天已降、累計 */ coop?: { day: number; got: number; sum: number } };
   /** 前瞻救護成功紀錄（新聞與感謝函） */
   emsFu?: {
     q: Array<{ id: number; due: number; r?: any }>;

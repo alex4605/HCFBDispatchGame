@@ -745,6 +745,7 @@
   "js/ui/pol-hq.js",
   "js/ui/cga-hq.js",
   "js/ui/doh-hq.js",
+  "js/ui/doh-review.js",
   "js/ui/city-hall.js",
   "js/ui/venue-panel.js",
   "js/ui/places.js",

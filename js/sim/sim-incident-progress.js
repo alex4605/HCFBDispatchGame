@@ -10,7 +10,10 @@ function stepAgencies(inc, Kd, dt, first) {
       inc.pol = POL_ST.here;
       inc.polAt = S.t;
       syncOp(KIND[inc.k] && KIND[inc.k].z === 'hiway' ? 'hwp' : 'pol');
-      if (citDohCase(inc)) syncOp('doh');
+      if (citDohCase(inc)) {
+        syncOp('doh');
+        emsDohCoop('op');
+      }
       const pr = polRoleOf(inc);
       radio(
         inc,

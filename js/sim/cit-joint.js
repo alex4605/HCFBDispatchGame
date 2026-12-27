@@ -106,6 +106,7 @@ function rangeGain(k) {
     Y[g].last = S.day;
     o.push(SYNC_AG[g].n + '默契 +' + D.gain[g]);
   }
+  if (D.gain.doh) emsDohCoop('drill');
   if (D.cit) {
     citAdd(D.cit);
     o.push('警方 CIT 熟練度 +' + D.cit);
@@ -136,5 +137,6 @@ function citClassDone() {
     Y[k].v = Math.min(100, Math.round((Y[k].v + CIT_CLASS[k] * (1 - Y[k].v / 120)) * 100) / 100);
     Y[k].last = S.day;
   }
+  emsDohCoop('cls');
   citAdd(CIT_CLASS.cit * (1 - Y.pol.cit / 120));
 }
