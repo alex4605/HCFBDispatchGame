@@ -155,6 +155,7 @@ function tacMajorTask(inc, B, q, k, cl, dt) {
     q.wk += dt * (q.vcfg && q.vcfg.ropeMult ? q.vcfg.ropeMult : 1);
     if (q.wk < (q.usar ? 16 : 20)) return;
     q.wk = 0;
+    q.pk = tacVicTake(x, 1, 1);
     x.vic--;
     if (x.pin) x.pin = Math.min(x.pin, x.vic);
     q.carry = 1;

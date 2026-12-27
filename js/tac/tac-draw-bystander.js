@@ -57,7 +57,7 @@ function tacDrawByOut(g, B, G, T) {
       x = d[0] + (q[0] - d[0]) * p.u,
       y = d[1] + (q[1] - d[1]) * p.u,
       a = wk ? Math.atan2(q[1] - d[1], q[0] - d[0]) : q[2] + Math.sin(T * 0.4 + p.seed) * 0.35;
-    civAt(g, x, y, a, r * 0.92, tacByLook(p, { walk: wk ? Math.sin(T * 8 + p.id) : 0, arms: wk || p.kid || p.old ? '' : ['', 'phone', 'point', '', 'phone'][p.seed % 5] })); // prettier-ignore
+    civAt(g, x, y, a, r * 0.92, tacByLook(p, { ...tacByWho(B, p), walk: wk ? Math.sin(T * 8 + p.id) : 0, arms: wk || p.kid || p.old || p.pk ? '' : ['', 'phone', 'point', '', 'phone'][p.seed % 5] })); // prettier-ignore
     if (!wk) {
       mx += x;
       my0 += y;
@@ -206,7 +206,7 @@ function tacDrawByIn(g, B, G, vf, T) {
     const x = G.bx + p.gx * G.t,
       y = G.by + p.gy * G.t,
       wk = p.wp.length > 0;
-    civAt(g, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r * 0.92, tacByLook(p, { walk: wk ? Math.sin(T * 8 + p.id) : 0 })); // prettier-ignore
+    civAt(g, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r * 0.92, tacByLook(p, { ...tacByWho(B, p), walk: wk ? Math.sin(T * 8 + p.id) : 0 })); // prettier-ignore
     const t = tag.get(p.hh);
     if (!t || y > t[1]) tag.set(p.hh, [x, y, p.st === 'shelter' ? '住戶・關門等候' : '住戶']);
     if (p.sayT > 0) sp = [x, y, p.say];

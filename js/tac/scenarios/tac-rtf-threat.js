@@ -506,7 +506,7 @@ function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
       walk: gait,
       run: !hiding && !fighting && !stop && !cv.gp,
       arms: hiding ? 'headhold' : fighting ? 'punch' : stop ? 'up' : '',
-      seed: cv.seed || cv.id,
+      ...(cv.pk ? tacWho(B, cv.pk) : { seed: cv.seed || cv.id }),
       T,
     });
     const tag = tacRtfCivTag(cv);

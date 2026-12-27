@@ -175,6 +175,7 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
   else if (q.mk && q.task === 'carry' && q.carry && q.air < lowAt * 0.5) {
     const x = cl;
     x.vh = x.vic > 0 ? Math.min(x.vh || 1, q.cvh || 0.7) : q.cvh || 0.7;
+    tacVicPut(x, q);
     x.vic += q.carry;
     if (q.cbed) x.bedv = (x.bedv || 0) + 1;
     x.srch = 1;

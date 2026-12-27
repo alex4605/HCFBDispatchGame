@@ -172,8 +172,7 @@ function tacMajorLedgeDraw(g, G, B, vf, T) {
     tacVicDraw(g, px + sw * dv[1], py + sw * dv[0], tacPR(G.t), Math.atan2(-dv[1], -dv[0]), {
       pose: 'stand',
       wave: 1,
-      coat: '#ff8a6a',
-      seed: n.c + 7,
+      ...(x.ledge === 2 ? { seed: n.c + 7, old: 0, teen: 0, wear: 'work' } : tacWho(B, tacVicKey(x, 0))),
       T,
     });
     g.fillStyle = '#ff8a6a';

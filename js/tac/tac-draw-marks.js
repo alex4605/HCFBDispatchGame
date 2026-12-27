@@ -408,6 +408,8 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
     if (cv.f !== vf || cv.state === 'rescued' || cv.state === 'dead' || (!cv.revealed && !cv.atWin)) continue;
     const n2 = L.N[cv.c];
     if (!n2) continue;
+    const who = tacCivPerson(B, cv),
+      go = cv.state === 'evac';
     if (cv.atWin && n2.wins && n2.wins.length) {
       const ws = cv.winSide || n2.wins[0],
         wp = tacWinPt(G, cv.c, ws),
@@ -415,7 +417,13 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
       const px = wp[0] - dv[0] * 9,
         py = wp[1] - dv[1] * 9,
         ang = Math.atan2(dv[1], dv[0]);
-      tacVicDraw(g, px, py, tacPR(t), ang, { pose: 'stand', wave: 1, coat: '#38bdf8', seed: cv.c + 1, T });
+      tacVicDraw(g, px, py, tacPR(t), ang, {
+        pose: who.aid === 'chair' ? 'sit' : 'stand',
+        wave: 1,
+        ...who,
+        chair: who.aid === 'chair' ? 1 : 0,
+        T,
+      });
       const wv = Math.sin(T * 10) * 4;
       g.strokeStyle = '#fde047';
       g.lineWidth = 2;
@@ -433,9 +441,11 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
     } else {
       const ct = G.ctr(cv.c);
       tacVicDraw(g, ct[0] + t * 0.12, ct[1] + t * 0.1, tacPR(t), 0, {
-        pose: cv.state === 'evac' ? 'stand' : 'crouch',
-        coat: '#38bdf8',
-        seed: cv.c + 2,
+        ...who,
+        pose: go || who.aid === 'walker' ? 'stand' : who.aid ? 'sit' : 'crouch',
+        chair: who.aid === 'chair' ? 1 : 0,
+        walk: go ? Math.sin(T * 8 + who.seed) : 0,
+        arms: go ? '' : who.aid === 'walker' ? 'walker' : who.aid ? 'lap' : '',
         T,
       });
       g.fillStyle = '#7dd3fc';

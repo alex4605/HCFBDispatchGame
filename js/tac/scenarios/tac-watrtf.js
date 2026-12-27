@@ -293,6 +293,7 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
     q.wP = (q.wP || 0) + dt * (q.ty === 'resc' || q.usar ? 0.28 : 0.2);
     if (q.wP >= 1) {
       q.wP = 0;
+      q.pk = tacVicTake(tgt, 1, 1);
       tgt.vic--;
       if (!tgt.vic) {
         tgt.sl = 2;
@@ -361,6 +362,7 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
       q.rtfT = (q.rtfT || 0) + dt * (q.ty === 'med' || q.usar ? 0.38 : 0.28);
       if (q.rtfT >= 1) {
         q.rtfT = 0;
+        q.pk = tacVicTake(cl, 1, 1);
         cl.vic--;
         const vh = Math.min(1, cl.vh + 0.18); // 戰術止血帶與快速檢傷穩住傷勢
         if (!cl.vic) {

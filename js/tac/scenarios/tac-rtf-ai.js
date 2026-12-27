@@ -69,6 +69,7 @@ function tacRtfAid(inc, B, p, x, dt, msg) {
     p.state = 'clear';
     return;
   }
+  p.pk = tacVicTake(x, 1, 1);
   x.vic--;
   if (!x.vic) {
     x.sl = 2;

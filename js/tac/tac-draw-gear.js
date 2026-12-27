@@ -274,7 +274,7 @@ function scOhca(g, inc, crew, c, X, Y, onMap) {
   g.translate(vis.cx, vis.cy);
   g.rotate(vis.hd);
   g.translate(-len / 2 - L * 2.5, 0);
-  tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: rosc ? 0.7 : 0.2, seed: inc.id * 7 + 1, T });
+  tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: rosc ? 0.7 : 0.2, ...tacEmsWho(inc, inc.id * 7 + 1), T });
   if (luc && !rosc) tacLucasDraw(g, L, T);
   const hand = !luc && !rosc,
     ems = { role: 'ems', t: T };

@@ -59,8 +59,10 @@ function tacKinStay(B, x, cv) {
   if (y) {
     y.vic++;
     y.comp = 1;
-    if (x) x.vic--;
-    else {
+    if (x) {
+      tacVicTake(x, 1, 0);
+      x.vic--;
+    } else {
       cv.state = 'rescued'; // 改算在那一間的受困者裡
       cv.kin = 1;
     }
@@ -157,7 +159,7 @@ function tacSelfRoof(inc, B) {
     B.rdSay = 1;
     radio(inc, '民眾', '（屋頂）樓梯現在沒有煙了，我們自己走下去！');
   }
-  const cv = { id: 'rf' + (B.seN = (B.seN || 0) + 1), f: B.F - 1, c: st.c, hp: B.roofH, waitT: 0, targetC: null, winSide: null, revealed: B.roofS ? 1 : 0, announced: 0, up: 1, from: '屋頂' }; // prettier-ignore
+  const cv = { id: 'rf' + (B.seN = (B.seN || 0) + 1), f: B.F - 1, c: st.c, hp: B.roofH, waitT: 0, targetC: null, winSide: null, revealed: B.roofS ? 1 : 0, announced: 0, up: 1, from: '屋頂', pk: [B.F, 0, B.roofV, '', 0] }; // prettier-ignore
   tacSelfGo(inc, B, cv, tacSelfPath(B, cv.f, cv.c));
   (B.civs || (B.civs = [])).push(cv);
 }
