@@ -44,6 +44,7 @@ function tacShipWinGo(inc, B) {
 function tacShipHow(B) {
   const sh = B.ship;
   if (!sh || sh.sunk) return null;
+  if (sh.sk) return tacShipSkHow(B);
   if (sh.cg.win)
     return {
       how: sh.cg.winW ? '等船上的小組下來，海巡再對火射水' : '海巡正在對火射水：碼頭上的人退後，等停水再派人上船',

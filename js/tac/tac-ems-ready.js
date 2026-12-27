@@ -45,7 +45,7 @@ function tacEmsReadyTake(inc, B) {
 // ===== 畫面：擔架、氧氣瓶與急救包放在入口旁，隊員各站一個位置 =====
 /** 小組的位置：入口外、集結處的另一邊；多組往外排開 @param {any} G @param {any} B @param {any} q */
 function tacEmsReadyAt(G, B, q) {
-  const d = tacDoor(G, q.ws),
+  const d = tacDoor(tacQuayG(G), q.ws),
     v = TAC_SDV[q.ws],
     i = B.sq.filter((/** @type {any} */ y) => y.task === 'emsby').indexOf(q),
     o = -(G.t * 0.9 + Math.max(0, i) * tacPR(G.t) * 8);

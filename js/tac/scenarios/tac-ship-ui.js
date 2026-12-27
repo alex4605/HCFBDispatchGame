@@ -36,14 +36,16 @@ function tacShipHTML(inc, B) {
   const left = net > 0.02 ? ((1 - sh.wt) * sh.cap) / net : 0;
   h +=
     (net > 0.05
-      ? '進水比抽水快，照這樣 ' + col(left < 60 ? 'red' : 'amb', tacRF(left)) + ' 後沉沒'
+      ? (tacShipFilling(sh) ? '灌水中，約 ' : '進水比抽水快，照這樣 ') +
+        col(left < 60 ? 'red' : 'amb', tacRF(left)) +
+        ' 後沉沒'
       : net < -0.05 && sh.wt > 0.01
         ? col('grn', '水位在下降')
         : '水位沒有變化') + '</div></div></div>';
   if (tacShipList(sh) >= SHIP_NOGO)
     h += '<div class="note" style="background:var(--red);color:#111">傾斜太大，不能再派人上船</div>';
   h += '<div class="tords" style="margin-top:4px">';
-  for (const k of ['fd', 'cg']) {
+  for (const k of sh.sk ? [] : ['fd', 'cg']) {
     const p = sh.pump[k],
       P = SHIP_PUMP[k];
     if (p)
@@ -51,7 +53,7 @@ function tacShipHTML(inc, B) {
     else if (k === 'fd' || c.here)
       h += '<button data-tshpump="' + k + '" title="把船艙的水抽回海裡，約抵 ' + P.q + ' 條水線">' + (k === 'fd' ? '架設移動式幫浦' : '請海巡抽水') + '</button>'; // prettier-ignore
   }
-  h += '</div>' + tacShipSealHTML(inc, B) + tacShipRaftHTML(B);
+  h += '</div>' + (sh.sk ? '' : tacShipSealHTML(inc, B)) + tacShipRaftHTML(B) + tacShipSkHTML(inc, B);
   return h + tacSeaCgHTML(inc, B);
 }
 /** 海巡的射水方式、位置與誰在決定；船舶火警多一行船員名冊 @param {any} inc @param {any} B */

@@ -22,7 +22,7 @@ function tacShipLoad(inc, B, q) {
 /** 開始架設抽水 @param {any} inc @param {any} B @param {string} k */
 function tacShipPump(inc, B, k) {
   const sh = B.ship;
-  if (sh.sunk || sh.pump[k] || (k === 'cg' && !sh.cg.here)) return false;
+  if (sh.sunk || sh.sk || sh.pump[k] || (k === 'cg' && !sh.cg.here)) return false;
   sh.pump[k] = { t: SHIP_PUMP[k].t, on: 0 };
   radio(
     inc,
@@ -92,6 +92,10 @@ function tacShipWater(inc, B, dt) {
     }
     if (p.on) out += SHIP_PUMP[k].q;
   }
+  if (tacShipFilling(sh)) {
+    ln = tacShipFill(inc, B); // 沉船戰術：全力灌水，抽水機停下來
+    out = 0;
+  }
   sh.ln = ln;
   sh.out = out;
   sh.wt = Math.max(0, sh.wt + ((ln - out) * dt) / sh.cap);
@@ -99,12 +103,16 @@ function tacShipWater(inc, B, dt) {
   const w = SHIP_WARN[sh.warn];
   if (w && sh.wt >= w[0]) {
     sh.warn++;
-    radio(inc, '安全官', '船身傾斜 ' + tacShipList(sh) + ' 度。' + w[1]);
+    radio(
+      inc,
+      '安全官',
+      '船身傾斜 ' + tacShipList(sh) + ' 度。' + (tacShipFilling(sh) ? '船在往下沉，所有人離船邊遠一點。' : w[1]),
+    );
     tacEvt(inc, B, sh.warn > 2 ? 'danger' : 'warn', '船身傾斜 ' + tacShipList(sh) + ' 度', sh.warn > 1 ? 1 : 0);
   }
   // 抽水屬於後勤：SOP 只管安全後勤時也自動架；完全自己指揮的，歪了就問一次
-  if (sh.wt > 0.12 && !sh.pump.fd && B.sop === 2) tacShipPump(inc, B, 'fd');
-  if (sh.wt > 0.42) tacShipTiltAsk(inc, B);
+  if (sh.wt > 0.12 && !sh.sk && !sh.pump.fd && B.sop === 2) tacShipPump(inc, B, 'fd');
+  if (sh.wt > 0.42 && !sh.sk) tacShipTiltAsk(inc, B);
   if (sh.warn && sh.wt < SHIP_WARN[sh.warn - 1][0] - 0.12) sh.warn--;
   if (sh.wt >= 1) tacShipSink(inc, B);
 }
@@ -128,6 +136,7 @@ function tacShipSink(inc, B) {
   sh.dmg = tacShipDmg(B);
   sh.sunk = 1;
   sh.sunkT = S.t;
+  sh.at = tacShipAt(B);
   sh.cg.m = 'hold';
   sh.seal = null;
   sh.want = 0;
@@ -157,15 +166,19 @@ function tacShipSink(inc, B) {
     inc,
     '現場',
     SHIP_NM[sh.ves] +
-      '沉了！' +
+      (sh.sk ? '沉下去了，火滅了。位置在' + SHIP_AT[sh.at] + '。' : '沉了！') +
       (on.length
         ? '船上還有 ' + on.map((q) => q.cs).join('、') + '，' + (boat ? '小艇下去撈人！' : '現場沒有船可以馬上撈人！')
         : '消防人員都已經離船。'),
   );
-  tacEvt(inc, B, 'collapse', '船沉沒' + (on.length ? '，' + on.length + ' 組人員落水' : ''), 1, [
-    B.bf,
-    B.L.ent[sh.quay],
-  ]);
+  tacEvt(
+    inc,
+    B,
+    'collapse',
+    '船沉沒' + (sh.sk ? '在' + SHIP_AT[sh.at] : '') + (on.length ? '，' + on.length + ' 組人員落水' : ''),
+    1,
+    [B.bf, B.L.ent[sh.quay]],
+  );
   if (vic) {
     const d = vic - sv;
     if (d) {
@@ -247,6 +260,7 @@ function tacShipStep(inc, B, dt) {
   tacShipCg(inc, B, dt);
   tacShipRaft(inc, B, dt);
   tacShipCrew(inc, B);
+  tacShipSkStep(inc, B, dt);
   tacShipWater(inc, B, dt);
 }
 /** 點名：沒下船的人都有下落了（自己走下來、被救出、看得到、或有人說得出位置）。看還在船上的人，不用救出人數回推：自己走下來的不算在救出裡 @param {any} B */
@@ -290,6 +304,8 @@ function tacShipRefuse(B, q, k, f, c, rt) {
   const sh = B.ship;
   if (!sh || k === 'exit') return '';
   if (sh.sunk) return '拒絕：船已經沉了';
+  if (tacShipLoose(B)) return '拒絕：船已經離開碼頭，舷梯收掉了';
+  if (tacShipNoBoard(B)) return '拒絕：已經決定沉船，不再派人上船（要上船先取消沉船）';
   if (tacShipList(sh) >= SHIP_NOGO && !tacNoAir(q) && f >= 0)
     return (
       '拒絕：船身傾斜 ' +
@@ -318,7 +334,7 @@ const tacNoAir = (q) => q.ty === 'robot';
 /** 安全官：傾斜太大先把人撤下來 @param {any} inc @param {any} B */
 function tacShipSafety(inc, B) {
   const sh = B.ship;
-  if (!sh || sh.sunk || sh.wt < 0.66) return;
+  if (!sh || sh.sunk || sh.sk || sh.wt < 0.66) return;
   let n = 0;
   for (const q of B.sq)
     if (tacIn(q) && !q.down && q.ty !== 'robot' && q.task !== 'exit' && !(q.carry && q.tf < 0))
@@ -329,6 +345,10 @@ function tacShipSafety(inc, B) {
 function tacShipAI(inc, B) {
   const sh = B.ship;
   if (!sh || sh.sunk) return;
+  if (sh.sk) {
+    if (!sh.sk.auto && !sh.sk.fill && !tacHistIsPlayerCmd(inc, B)) sh.sk.auto = 'off'; // 指揮權交回來：照順序做完
+    return;
+  }
   // 到場先點名，人都有著落才放射 CO₂；錯過開頭的，等機艙裡沒有人再放
   if (S.t - B.t0 > 14 && tacShipCount(B) && (tacShipCo2(B) || tacShipCo2Late(B))) tacSysTog(inc, B, 'co2', 1);
   else if (S.t - B.t0 > 14) tacShipCo2Clear(inc, B);
@@ -338,7 +358,7 @@ function tacShipAI(inc, B) {
   tacShipRaftAI(inc, B);
 }
 
-/** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg } */
+/** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg, sk 是否主動沉船, at 沉在哪裡 } */
 function shipOwner(inc, e) {
   const nm = SHIP_NM[e.ves],
     own = e.ves === 'fish' ? '船長' : '船務代理',
@@ -353,10 +373,12 @@ function shipOwner(inc, e) {
     } else say = '燒掉不少，不過船還在，人平安最重要。';
   } else if (e.dmg >= SHIP_SEVERE) {
     r = 'forgive';
-    say = '都燒成這樣了，沉了也沒辦法，你們盡力了。';
-  } else if (rng() < 0.3) {
+    say = e.sk ? '都燒成這樣了，沉掉也是沒辦法的決定，人平安就好。' : '都燒成這樣了，沉了也沒辦法，你們盡力了。';
+  } else if (rng() < (e.sk ? 0.55 : 0.3)) {
     r = 'complain';
-    say = '火明明沒有燒很大，怎麼救到船沉了？這艘船是我們一家的生計。';
+    say =
+      (e.sk ? '火明明還救得下來，為什麼直接把船沉掉？' : '火明明沒有燒很大，怎麼救到船沉了？') +
+      (e.ves === 'fish' ? '這艘船是我們一家的生計。' : '船東和貨主都在問，我要怎麼交代？');
     pubAdd(-1.2, '船沒燒多少卻沉了');
     polAdd(-2);
     if (S.side !== 'quick')
@@ -367,7 +389,7 @@ function shipOwner(inc, e) {
     pubAdd(-0.2, '船沒燒多少卻沉了');
   }
   inc.pm.shipEnd = { ...e, own: r, say };
-  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '' }; // 隔天寫信到局長信箱
+  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '', sk: e.sk ? 1 : 0 }; // 隔天寫信到局長信箱
   radio(inc, own, say);
 }
 const SHIP_SEVERE = 0.45; // 船損到這個程度，沉了船主也不會怪
@@ -376,7 +398,8 @@ function shipClose(inc) {
   const B = inc.tac,
     ves = inc.pm.ves || 'cargo';
   if (B && B.ship) {
-    if (!inc.pm.shipEnd) shipOwner(inc, { ves, sunk: B.ship.sunk, dmg: B.ship.sunk ? B.ship.dmg : tacShipDmg(B) });
+    if (!inc.pm.shipEnd)
+      shipOwner(inc, { ves, sunk: B.ship.sunk, dmg: B.ship.sunk ? B.ship.dmg : tacShipDmg(B), sk: B.ship.sk ? 1 : 0 });
     return;
   }
   // 燒得越久船損越重；海巡一直對火射水比較容易沉，不射水最不容易
@@ -432,6 +455,8 @@ function tacShipHints(inc, B, add) {
   if (!sh || sh.sunk) return;
   const on = B.sq.filter((q) => tacIn(q) && !q.down && q.ty !== 'robot').length,
     ds = tacShipList(sh);
+  tacShipSkHints(inc, B, add);
+  if (sh.sk) return;
   if (ds >= SHIP_NOGO && on)
     add(0, '船身傾斜 ' + ds + ' 度，船上還有 ' + on + ' 組：先全部撤到碼頭，沉船時會跟著落水。');
   if (sh.ln > (sh.out || 0) + 0.2 && !sh.pump.fd && sh.wt > 0.08)
@@ -459,17 +484,20 @@ function tacShipGrade(B, sc, notes) {
   const sh = B.ship;
   if (sh.sunk) {
     const hv = sh.dmg >= SHIP_SEVERE;
-    sc.loss = Math.max(0, sc.loss - (hv ? 10 : 45));
-    notes.push(
-      hv
-        ? '船沉了，不過沉沒前已經燒掉約 ' + Math.round(sh.dmg * 100) + '%，損失差別不大'
-        : '船只燒掉約 ' + Math.round(sh.dmg * 100) + '% 卻沉了：灌進船裡的水太多，早點抽水、改用水霧或泡沫',
-    );
+    if (!sh.sk) {
+      sc.loss = Math.max(0, sc.loss - (hv ? 10 : 45));
+      notes.push(
+        hv
+          ? '船沉了，不過沉沒前已經燒掉約 ' + Math.round(sh.dmg * 100) + '%，損失差別不大'
+          : '船只燒掉約 ' + Math.round(sh.dmg * 100) + '% 卻沉了：灌進船裡的水太多，早點抽水、改用水霧或泡沫',
+      );
+    }
     if (sh.fell) {
       sc.safe = Math.max(0, sc.safe - Math.min(60, 25 + sh.fell * 8));
       notes.push('沉船時還有 ' + sh.fell + ' 組在船上：傾斜超過 ' + SHIP_NOGO + ' 度就要全部撤到碼頭');
     }
   } else if (sh.peakW > 0.7) notes.push('船身一度傾斜 ' + tacShipList({ wt: sh.peakW }) + ' 度，差一點沉船');
+  tacShipSkGrade(B, sc, notes);
   if (sh.nb && sh.nb.burn) {
     sc.loss = Math.max(0, sc.loss - Math.round(10 + 15 * sh.nb.burn));
     notes.push('火燒到綁在旁邊的漁船：外海側有火時先請海巡或救生艇把它拖開');
@@ -482,7 +510,14 @@ function tacShipGrade(B, sc, notes) {
 const SHIP_OWN = { thanks: '道謝', ok: '平靜接受', forgive: '體諒', sad: '難過，但體諒', complain: '向議員陳情' };
 /** 報告的摘要列 @param {any} inc @param {any} B */
 const tacShipSum = (inc, B) => [
-  ['船體', B.ship.sunk ? '沉沒' : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）'],
+  [
+    '船體',
+    B.ship.sunk
+      ? B.ship.sk
+        ? '主動沉船，沉在' + SHIP_AT[B.ship.at]
+        : '沉沒'
+      : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）',
+  ],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
   ...(B.ship.nb ? [['隔壁漁船', B.ship.nb.burn ? '被燒到' : B.ship.nb.gone ? '拖開，沒事' : '沒事']] : []),
   ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
@@ -494,8 +529,14 @@ registerTacScenario({
   init: tacShipInit,
   step: tacShipStep,
   refuse: tacShipRefuse,
-  // 船沉了，碼頭上的人不再往船上走
-  next: (B, q) => (B.ship && B.ship.sunk && q.f < 0 ? null : undefined),
+  // 船沉了、離岸了或決定沉船，碼頭上的人不再往船上走；離岸後船上的人也走不下來，要等船艇接
+  next: (B, q) =>
+    B.ship &&
+    (q.f < 0
+      ? B.ship.sunk || tacShipNoBoard(B)
+      : tacShipLoose(B) && q.f === B.bf && B.ents.some((/** @type {any} */ e) => e.c === q.c))
+      ? null
+      : undefined,
   safetyAI: tacShipSafety,
   ai: tacShipAI,
   civ: tacShipCiv,

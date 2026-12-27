@@ -21,6 +21,7 @@ function tacShipTow(inc, B, k, quiet) {
     if (!quiet) msg = k === 'cg' ? '海巡巡防艇還沒到' : '現場沒有救生艇';
     return false;
   }
+  if (k === 'boat' ? sh.tug && sh.tug.by === 'boat' : tacSeaTow(sh)) return false; // 同一艘船還在拖別的
   nb.by = k;
   nb.t = nb.t0 = SHIP_TOW[/** @type {'cg' | 'boat'} */ (k)].t * (k === 'cg' ? syncMult('cga') : 1);
   if (k === 'cg') {

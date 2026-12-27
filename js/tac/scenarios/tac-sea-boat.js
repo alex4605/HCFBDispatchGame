@@ -45,8 +45,11 @@ function tacSeaHot(B) {
   }
   return r;
 }
-/** 巡防艇正在拖隔壁船 @param {any} sh */
-const tacSeaTow = (sh) => !!sh.nb && !sh.nb.gone && sh.nb.by === 'cg';
+/** 正在拖隔壁船，或正在拖起火船（沉船戰術） @param {any} sh @param {string} by */
+const tacSeaTowBy = (sh, by) =>
+  (!!sh.nb && !sh.nb.gone && sh.nb.by === by) || (!!sh.tug && !sh.sunk && !sh.tug.done && sh.tug.by === by);
+/** 巡防艇正在拖船 @param {any} sh */
+const tacSeaTow = (sh) => tacSeaTowBy(sh, 'cg');
 /** 巡防艇該停在哪裡 @param {any} B */
 function tacSeaGoal(B) {
   const sh = tacSea(B),
@@ -121,7 +124,7 @@ function tacSeaHeed(inc, B) {
     c = sh.cg,
     v = syncVal('cga'),
     hi = v >= SEA_TRUST.hi;
-  if (B.ship && hi && sh.wt > 0.35 && !sh.pump.cg && !tacSeaTow(sh)) {
+  if (B.ship && hi && sh.wt > 0.35 && !sh.sk && !sh.pump.cg && !tacSeaTow(sh)) {
     radio(inc, '海巡', '船身開始歪了，我們先放抽水機過去。');
     tacShipPump(inc, B, 'cg');
   }
@@ -157,7 +160,7 @@ function tacRibStep(inc, B, dt) {
   }
   const r = sh.rib,
     pk = sh.pk && sh.pk.by === 'rib' ? sh.pk : null,
-    to = pk ? tacSeaU(B, pk.x.c) : sh.nb && !sh.nb.gone && sh.nb.by === 'boat' ? 0.4 : SEA_RIB_HOME;
+    to = pk ? tacSeaU(B, pk.x.c) : tacSeaTowBy(sh, 'boat') ? 0.4 : SEA_RIB_HOME;
   r.u = tacSeaStepU(r.u, to, dt * SEA_SPD.rib);
   r.nr = tacSeaStepU(r.nr, pk && Math.abs(r.u - to) < 0.05 ? 1 : 0, dt * 0.35);
 }
@@ -166,7 +169,8 @@ function tacRibDoing(B, q) {
   const sh = tacSea(B);
   if (!sh || q.ty !== 'boat' || q.task !== 'idle' || q !== tacSeaRib(B)) return '';
   if (sh.pk && sh.pk.by === 'rib') return '靠過去接人';
-  return sh.nb && !sh.nb.gone && sh.nb.by === 'boat' ? '拖開隔壁船' : '外海側戒護';
+  if (sh.tug && !sh.tug.done && sh.tug.by === 'boat') return '拖離起火船';
+  return tacSeaTowBy(sh, 'boat') ? '拖開隔壁船' : '外海側戒護';
 }
 
 /** 退到露天甲板或靠海窗邊的人：巡防艇有空就去，正在對火射水或拖船時由救生艇去 @param {any} inc @param {any} B @param {number} dt */
@@ -187,7 +191,7 @@ function tacSeaPick(inc, B, dt) {
     /** @type {Record<string, boolean>} */
     can = {
       cg: !!c.here && c.m !== 'fire' && !tacSeaTow(sh),
-      rib: !!q && !(sh.nb && !sh.nb.gone && sh.nb.by === 'boat'),
+      rib: !!q && !tacSeaTowBy(sh, 'boat'),
     };
   const p = sh.pk;
   if (!p || !ok(p.x) || !can[p.by]) {

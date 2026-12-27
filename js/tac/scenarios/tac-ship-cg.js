@@ -50,8 +50,12 @@ function tacShipCgSet(inc, B, m, by) {
   const sh = tacSea(B),
     c = sh.cg;
   if (!c.here || sh.sunk) return false;
-  if (sh.nb && sh.nb.by === 'cg' && !sh.nb.gone) {
+  if (tacSeaTow(sh)) {
     if (by === 'ply') msg = '巡防艇正在拖船，拖開之後才能射水';
+    return false;
+  }
+  if (tacShipFilling(sh)) {
+    if (by === 'ply') msg = '正在灌水沉船，要停水先按「停止灌水」';
     return false;
   }
   c.by = by;
@@ -211,7 +215,7 @@ function tacShipCgFire(inc, B, dt) {
 /** 碼頭上的煙：平常淡淡的，海上對火射水時整片灌過來；沒退後的車組會嗆傷、疲累 @param {any} inc @param {any} B @param {number} push @param {number} dt */
 function tacShipQuay(inc, B, push, dt) {
   const sh = tacSea(B),
-    tg = Math.min(1, tacShipUp(B) * 0.05 + push * 0.9);
+    tg = Math.min(1, tacShipUp(B) * 0.05 + push * 0.9) * Math.max(0, 1 - tacShipDist(B) * 3); // 船拖遠了就燻不到碼頭
   sh.qs += (tg - sh.qs) * Math.min(1, dt * 0.2);
   if (sh.qs < 0.3) return;
   let n = 0;
@@ -240,13 +244,17 @@ function tacShipCg(inc, B, dt) {
     c.aiT = (c.aiT || 0) - dt;
     if (c.ask > 0) c.ask -= dt;
     // 火滅了還在打只是把船灌沉：艇長自己會停
-    if (c.m !== 'hold' && !tacShipLit(B)) {
+    const fill = tacShipFilling(sh) && !tacSeaTow(sh);
+    if (c.m !== 'hold' && !fill && !tacShipLit(B)) {
       c.m = 'hold';
       c.win = 0;
       radio(inc, '海巡', '看不到火了，我們停止射水，繼續在外海側警戒。');
     }
     tacSeaHeed(inc, B);
-    if (!tacHistIsPlayerCmd(inc, B)) {
+    if (fill) {
+      c.m = 'fire'; // 沉船戰術：水砲一起往船艙灌
+      c.ask = c.win = 0;
+    } else if (!tacHistIsPlayerCmd(inc, B)) {
       if (c.aiT <= 0) {
         c.aiT = 4;
         tacShipCgSet(inc, B, tacShipCgBest(B), 'ai');
@@ -260,7 +268,7 @@ function tacShipCg(inc, B, dt) {
         syncVal('cga') >= SEA_TRUST.hi ? tacShipCgBest(B) : tacShipCgOwn(B),
         c.by === 'auto' ? 'auto' : 'cg',
       );
-    } else if (B.ship) tacShipWin(inc, B, dt);
+    } else if (B.ship && !sh.sk) tacShipWin(inc, B, dt);
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
     else if (c.m === 'cool')
       // 冷卻船殼：靠海一側的艙間慢慢降溫，機艙也有一點

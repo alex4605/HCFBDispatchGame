@@ -170,6 +170,7 @@ function tacShipHull(g, G, B, T) {
   const qy = (v[0] * -sn + v[1] * cs) * (W / 2);
   g.strokeStyle = '#cbbf9a';
   g.lineWidth = 1.6 * k;
+  let ri = 0;
   for (const [x, u] of [
     [x1 + b * 0.42, 1.16],
     [x1 + b * 0.1, 0.7],
@@ -179,10 +180,7 @@ function tacShipHull(g, G, B, T) {
     const p = loc(x, qy * 0.62),
       along = (hz ? cs : sn) >= 0 ? 1 : -1,
       e = at((u * along * L) / 2, 14 * k);
-    g.beginPath();
-    g.moveTo(p[0], p[1]);
-    g.quadraticCurveTo((p[0] + e[0]) / 2, (p[1] + e[1]) / 2 + 4, e[0], e[1]);
-    g.stroke();
+    tacShipRopeDraw(g, sh, p, e, ri++, k, T);
     g.fillStyle = '#14161a';
     g.beginPath();
     g.arc(e[0], e[1], 4.5 * k, 0, TAU);
@@ -192,7 +190,8 @@ function tacShipHull(g, G, B, T) {
     g.arc(e[0], e[1], 2 * k, 0, TAU);
     g.fill();
   }
-  // 舷梯
+  // 舷梯（離岸後收掉）
+  if (tacShipLoose(B)) return;
   const d = tacDoor(G, sh.quay),
     w = Math.max(14, G.t * 0.26);
   g.fillStyle = '#a7a9a6';
@@ -238,6 +237,8 @@ function tacShipOver(g, G, B, vf, T) {
   }
   tacShipFoam(g, G, B, vf, T);
   tacShipRaftDraw(g, G, B, T);
+  tacShipTugDraw(g, G, B);
+  tacShipQuayJet(g, G, B, T);
   tacSeaDraw(g, G, B, vf, T);
   // 碼頭上的煙
   if (sh.qs > 0.08) {

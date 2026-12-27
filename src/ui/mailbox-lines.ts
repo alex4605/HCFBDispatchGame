@@ -37,6 +37,8 @@ const shipOwn = (day: number): string => {
   const e = opRuntime().S?.shipOwn;
   return e && day - e.day >= 1 && day - e.day <= 2 ? e.own : '';
 };
+/** 船是現場主動沉掉的（沉船戰術） */
+const shipSunkOn = (): boolean => !!opRuntime().S?.shipOwn?.sk;
 const shipFrom = (): string => (opRuntime().S?.shipOwn?.ves === 'fish' ? '漁船船長' : '船務代理') + '（秘書室轉來）';
 
 /** 依狀態出現的信 */
@@ -63,7 +65,23 @@ export const MAILS: readonly MailLine[] = [
     t: '局長您好，那場火之後，船還在。我在碼頭看你們的人一邊打火，一邊還盯著船有沒有歪。機艙要修，但修得好。船上那幾個孩子要我一定要跟你們說謝謝，他們中文不好，寫了一張卡片，我放在值班台了。',
   },
   {
-    on: (x) => shipOwn(x.day) === 'sad',
+    on: (x) => shipOwn(x.day) === 'sad' && shipSunkOn(),
+    k: 'shipsadsk',
+    from: shipFrom,
+    subj: '那艘船',
+    tone: 'worry',
+    t: '局長您好，你們決定把船沉掉的時候，我就站在碼頭。那艘船跟了我二十幾年，說不難過是騙人的。現場有跟我說明為什麼，我聽得懂，只是希望下次這種決定，能讓船主早一點知道。',
+  },
+  {
+    on: (x) => shipOwn(x.day) === 'complain' && shipSunkOn(),
+    k: 'shipbadsk',
+    from: shipFrom,
+    subj: '請給我一個說明',
+    tone: 'worry',
+    t: '局長，火燒掉的不到一半，現場就決定把船沉掉。我已經請議員幫忙問了。我不是要找誰麻煩，我只是想知道，還有沒有別的辦法，那個決定是誰下的。',
+  },
+  {
+    on: (x) => shipOwn(x.day) === 'sad' && !shipSunkOn(),
     k: 'shipsad',
     from: shipFrom,
     subj: '那艘船',
@@ -72,7 +90,7 @@ export const MAILS: readonly MailLine[] = [
     go: { label: '點地圖上的海巡署南部分署，可辦水域聯合演練' },
   },
   {
-    on: (x) => shipOwn(x.day) === 'complain',
+    on: (x) => shipOwn(x.day) === 'complain' && !shipSunkOn(),
     k: 'shipbad',
     from: shipFrom,
     subj: '請給我一個說明',

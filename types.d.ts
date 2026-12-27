@@ -1254,7 +1254,7 @@ interface GameState {
   stnCfg?: Record<number, { order: string[]; amb: boolean }>;
   /** 分隊事件士氣偏移（js/sim/hr-station-duty.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
   /** 最近一件船舶火警的船主反應（局長信箱） */
-  shipOwn?: { day: number; own: string; ves: string; ad: string };
+  shipOwn?: { day: number; own: string; ves: string; ad: string; sk?: number };
   stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
   /** 分隊例行外出排程（js/sim/stn-outings.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
   rtn?: { day: number; done: Record<number, number>; nextT: number };

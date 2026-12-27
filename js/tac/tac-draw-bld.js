@@ -62,7 +62,8 @@ function tacGeo(B) {
   const mpu = (B.park && B.park.mpu) || 4.5,
     vs = Math.max(mob ? 3.2 : 4, Math.min(16, (bw + 20) / (L.GW * mpu + 16), (bh + 20) / (L.GH * mpu + 16)));
   TAC.vs = vs;
-  return {
+  /** @param {number} bx @param {number} by */
+  const at = (bx, by) => ({
     t,
     bx,
     by,
@@ -85,8 +86,21 @@ function tacGeo(B) {
       return [bx + (n.gx + n.gw / 2) * t, by + (n.cy !== undefined ? n.cy : n.gy + n.gh / 2) * t];
     },
     fy: (f) => top + (B.F - f) * sh,
-  };
+    /** @type {any} */
+    quay: null,
+  });
+  const G = at(bx, by),
+    dst = B.ship ? tacShipDist(B) : 0;
+  if (!dst) return G;
+  // 船離開碼頭：船身往海側移，碼頭、車輛與岸上的人留在原位（用 tacQuayG 取原位）
+  const v = TAC_SDV[/** @type {'n' | 'e' | 's' | 'w'} */ (B.ship.sea)],
+    d = dst * m[B.ship.sea] * 1.15,
+    O = at(bx + v[0] * d, by + v[1] * d);
+  O.quay = G;
+  return O;
 }
+/** 岸上的人與器材用的版面：船被拖走之後仍是靠碼頭時的位置 @param {any} G */
+const tacQuayG = (G) => G.quay || G;
 // 入口門的位置（依格局）
 function tacDoor(G, s) {
   const d = G.L.door[s] || [0, 0];
@@ -104,6 +118,7 @@ function tacStage(G, s, i, B) {
     const cr = tacCorners(G, B.arr)[0];
     if (cr) return [cr[0] + 14 + (i % 3) * 18, cr[1] + 30 + Math.floor(i / 3) * 16];
   }
+  G = tacQuayG(G);
   const d = tacDoor(G, s),
     a = 34 + (i % 8) * 36,
     b = 0;
