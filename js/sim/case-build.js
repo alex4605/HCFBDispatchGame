@@ -102,6 +102,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   const scl = schoolLines(LMK_NEXT, k); // 學校有各級專屬的報案內容
   incComplaint(inc, d, scl);
   if (d.hoax) inc.nm = d.disguise[0];
+  if (z === 'airport' && AIRPORT_NM[k]) inc.nm = AIRPORT_NM[k];
   caseXSpawn(inc, d);
   if (ov) {
     if (ov.sc) inc.pm.sc = ov.sc;
@@ -112,7 +113,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   if (inc.pm.ohca && !inc.pm.dead) initOhcaState(inc);
   evalNurseTriage(inc);
   // 戰術指揮會依報案內容調整建物，先選定這次的報案對話
-  if (!inc.pm.sc && !scl && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(callPool(d.dlg));
+  if (!inc.pm.sc && !scl && TAC_VAR[k] && d.dlg) inc.pm.sc = pick(callPool((z === 'airport' && d.dlgAp) || d.dlg));
   if (d.defl) inc.pm.special = rng() < (d.spP || 0.4);
   if (!inc.pm.sc && scl && !inc.pm.special) inc.pm.sc = pick(callPool(scl));
   incSpecial(inc);

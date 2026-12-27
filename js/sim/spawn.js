@@ -17,6 +17,34 @@ function spawnCands() {
       if (near && !inFacility(x, y)) SPAWNC.push([x, y]);
     }
 }
+/** 機場圍牆內的草坪、跑道邊：不是航廈、機坪、貨運站等有人作業的地方，一般案件不會發生在這裡 */
+const airGrass = (/** @type {number[]} */ c) => onAirport(c[0], c[1]) && !CROP[K(c[0], c[1])];
+/**
+ * 抽到機場草坪時，改到航廈、機坪、貨運站、棚廠或油庫；場內都有案件了就改到機場外
+ * （迫降的飛機由 air-landing.js 自己選跑道旁的草地，不經過這裡）
+ * @param {number[]} c 抽到的災點 @param {Uint8Array} bk 不能再出案的格 @param {string | null} k 指定的案類
+ */
+function airSnap(c, bk, k) {
+  if (!airGrass(c)) return c;
+  const free = SPAWNC.filter((q) => !bk[K(q[0], q[1])] && nbRoad(q[0], q[1])),
+    ap = free.filter((q) => onAirport(q[0], q[1]) && CROP[K(q[0], q[1])]),
+    fit = k ? ap.filter((q) => (AIRPORT_SUB[CROP[K(q[0], q[1])]] || []).includes(k)) : ap;
+  if (fit.length || ap.length) return pick(fit.length ? fit : ap);
+  return nearestOf(free, c) || c;
+}
+/** 離 c 最近的機場外災點 @param {number[][]} L @param {number[]} c @returns {number[] | null} */
+function nearestOf(L, c) {
+  let b = null,
+    bd = Infinity;
+  for (const q of L) {
+    const d = Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]);
+    if (d < bd && !onAirport(q[0], q[1])) {
+      b = q;
+      bd = d;
+    }
+  }
+  return b;
+}
 /** 鄰近已有案件、不能再出案的格（逐案件畫出範圍，不必每個候選格比對所有案件） @returns {Uint8Array} */
 function spawnBlocked() {
   const bk = new Uint8Array(NN);
@@ -62,6 +90,14 @@ function spawn(o) {
   if (o && o.k && POOL.airport && POOL.airport[3] && !POOL.airport[3].includes(o.k)) {
     const nonAp = cand.filter((c) => zoneOf(c[0], c[1]) !== 'airport');
     if (nonAp.length) cand = nonAp;
+    else if (cand.length) {
+      // 指定的範圍整塊都在機場裡：改到機場外最近的地方
+      const q = nearestOf(
+        SPAWNC.filter((c) => !bk[K(c[0], c[1])] && nbRoad(c[0], c[1])),
+        cand[0],
+      );
+      if (q) cand = [q];
+    }
   }
   if (!cand.length) return;
   // 鄉間人口稀少：候選點落在市區外時多半重抽（附近有自家分隊時機率較高）
@@ -74,6 +110,7 @@ function spawn(o) {
       c = pick(cand);
     }
   }
+  c = airSnap(c, bk, o ? o.k : null);
   let a = nbRoad(c[0], c[1]);
   if (!a) {
     // 抽到旁邊只有山裡隧道的格子時重抽，案件不能無聲消失

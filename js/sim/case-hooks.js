@@ -26,7 +26,7 @@ function caseXSpawn(inc, d) {
   // 轉報待命的旅客：一部分休息後好轉、拒絕送醫（危急者一律送）
   if (d.stby && !pm.als) pm.refuse = rng() < 0.25 ? 1 : 0;
   if (d.li) pm.li = 1;
-  if (inc.k === 'carfire' && rng() < 0.3) {
+  if (inc.k === 'carfire' && inc.z !== 'airport' && rng() < 0.3) {
     pm.li = 1;
     inc.nm = '電動機車火警（鋰電池）';
     pm.sc = pick(LI_CAR_DLG);

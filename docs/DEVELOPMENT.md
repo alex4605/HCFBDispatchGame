@@ -141,6 +141,7 @@ git push origin v1.1.0
 - **不經過 119 的急診病人**：`js/sim/hosp-visits.js` 的 `hospVisits` 由時刻與雜湊推算（自行就醫、民間轉院；軍醫院偶爾有部隊救護車），不存狀態、不用亂數；躺上床的由 `hospVisitBeds` 併入 `emocSnapshot`，只加減與平均的差，平均占床率不變。`hospPtGone` 決定 119 送來的病人療程結束後的去向；進出動畫在 `js/ui/hosp-comings.js`。特搜醫療組只找 `medPartner` 為真的醫院（軍醫院與精神專科除外）。
 - **急診對話的變化**：`js/ui/hosp-talk-topic.js` 放每日話題（各院每天兩個）、各醫院自己的話題（`HOSP_OWN_LINES`，新增醫院要補）、時段與雨天；`hospLocalLines` 依醫院挑，有危急個案時不聊玩笑話題。
 - **迫降與高鐵**：報案說「即將／準備迫降」的航空器案件（`js/sim/air-landing.js`）先記在 `inc.ldg`，車可以先派、到跑道外側待命；飛機停妥前 `ldgWait(inc)` 為真，不揭露災情、不計時、不能進戰術。飛機位置由 `S.t` 換算，畫在 `js/render/map-landing.js`；歷史性案件「大型客機迫降事故」一律從天上開始。高鐵列車（`js/render/map-thsr-train.js`）只是背景，班次用 `S.t` 與 `hsh` 決定，不動模擬。
+- **機場災點**：圍牆內沒有設施的格（`airGrass`：草坪、跑道邊）不出一般案件；抽到時由 `airSnap`（`js/sim/spawn.js`）改到航廈、機坪、塔台、貨運站、棚廠或油庫，各處的案類在 `AIRPORT_SUB`。機場裡的案件名稱在 `AIRPORT_NM`、報案內容用案類的 `dlgAp`；指定的案類不屬於機場時（住宅火警等）改到機場外最近的災點。迫降的飛機由 `air-landing.js` 自己選跑道旁的草地。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。滑行道在模擬裡是道路（車可以開），畫面上由 `site-taxiway` 整條另外畫，不套路底、路緣線、「栓」字等一般道路的畫法；國際機場與空軍基地共用，邊燈與場內消防栓也用同一組幾何（`twyGeo`）。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
