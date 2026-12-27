@@ -243,6 +243,7 @@ function tacShipStep(inc, B, dt) {
   const sh = B.ship;
   if (!sh) return;
   if (sh.sunk) {
+    tacShipPortStep(inc, B, dt);
     for (const x of B.cells) if (x.h || x.emb) x.h = x.gh = x.s = x.emb = 0;
     // 正要上船的、剛到的都留在碼頭
     for (const q of B.sq)
@@ -358,7 +359,7 @@ function tacShipAI(inc, B) {
   tacShipRaftAI(inc, B);
 }
 
-/** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg, sk 是否主動沉船, at 沉在哪裡 } */
+/** 結案後船主怎麼看 @param {Incident} inc @param {any} e { ves, sunk, dmg, sk 是否主動沉船, oil 油污 0 圍住、1 漏一些、2 擴散 } */
 function shipOwner(inc, e) {
   const nm = SHIP_NM[e.ves],
     own = e.ves === 'fish' ? '船長' : '船務代理',
@@ -389,7 +390,8 @@ function shipOwner(inc, e) {
     pubAdd(-0.2, '船沒燒多少卻沉了');
   }
   inc.pm.shipEnd = { ...e, own: r, say };
-  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '', sk: e.sk ? 1 : 0 }; // 隔天寫信到局長信箱
+  S.shipOwn = { day: S.day, own: r, ves: e.ves, ad: inc.addrCue || '', sk: e.sk ? 1 : 0, oil: e.oil || 0 };
+  if (e.oil > 1) pubAdd(-0.5, '沉船油污擴散'); // 隔天寫信到局長信箱
   radio(inc, own, say);
 }
 const SHIP_SEVERE = 0.45; // 船損到這個程度，沉了船主也不會怪
@@ -399,7 +401,13 @@ function shipClose(inc) {
     ves = inc.pm.ves || 'cargo';
   if (B && B.ship) {
     if (!inc.pm.shipEnd)
-      shipOwner(inc, { ves, sunk: B.ship.sunk, dmg: B.ship.sunk ? B.ship.dmg : tacShipDmg(B), sk: B.ship.sk ? 1 : 0 });
+      shipOwner(inc, {
+        ves,
+        sunk: B.ship.sunk,
+        dmg: B.ship.sunk ? B.ship.dmg : tacShipDmg(B),
+        sk: B.ship.sk ? 1 : 0,
+        oil: tacShipOil(B.ship),
+      });
     return;
   }
   // 燒得越久船損越重；海巡一直對火射水比較容易沉，不射水最不容易
@@ -520,6 +528,7 @@ const tacShipSum = (inc, B) => [
   ],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
   ...(B.ship.nb ? [['隔壁漁船', B.ship.nb.burn ? '被燒到' : B.ship.nb.gone ? '拖開，沒事' : '沒事']] : []),
+  ...(B.ship.sunk ? [['油污', ['圍住了', '漏出一些', '擴散到港區'][tacShipOil(B.ship)]]] : []),
   ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
 ];
 

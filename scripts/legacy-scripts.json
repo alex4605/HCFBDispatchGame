@@ -347,6 +347,7 @@
   "js/tac/scenarios/tac-shore.js",
   "js/tac/scenarios/tac-ship-window.js",
   "js/tac/scenarios/tac-ship-scuttle.js",
+  "js/tac/scenarios/tac-ship-port.js",
   "js/tac/scenarios/tac-ship-ui.js",
   "js/tac/scenarios/tac-ship-draw.js",
   "js/tac/scenarios/tac-sea-draw.js",

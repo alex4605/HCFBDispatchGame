@@ -142,11 +142,11 @@ function tacShipFillTog(inc, B, quiet) {
       ? '船上還有 ' + on.map((q) => q.cs).join('、') + '，人都離船才能灌水'
       : tacShipBotOn(B)
         ? '消防機器人還在船上，等它下來'
-        : sh.tug && !sh.tug.done && sh.cut
-          ? '正在往外拖，拖到定位再灌水'
-          : tacShipFill(inc, B) <= 0
-            ? '沒有水源打得到船：等海巡巡防艇或救生艇過去'
-            : '';
+        : sh.cut && !(sh.tug && sh.tug.done)
+          ? sh.tug
+            ? '正在往外拖，拖到定位再灌水'
+            : '船還在漂，先接拖帶拖到港外'
+          : tacShipPortNeed(B) || (tacShipFill(inc, B) <= 0 ? '沒有水源打得到船：等海巡巡防艇或救生艇過去' : '');
   if (w) {
     if (!quiet) msg = w;
     return false;
@@ -289,18 +289,33 @@ function tacShipSkAuto(inc, B) {
   const sh = B.ship,
     k = sh.sk;
   if (!k || !k.auto || k.fill || tacShipAboard(B).length || tacShipBotOn(B)) return;
+  const p = sh.port || {};
   if (k.auto === 'berth') {
+    if (p.berth === 0 && !(p.t > 0)) {
+      k.auto = 'off'; // 港務不同意，改成拖離
+      return;
+    }
+    if (p.berth !== 1) {
+      tacShipPortAsk(inc, B, 'berth');
+      return;
+    }
+    tacShipBoomGo(inc, B, 1);
+    if (!sh.boom || !sh.boom.on) return;
     if (!sh.back) tacShipBack(inc, B);
     tacShipFillTog(inc, B, 1);
     return;
   }
+  if (p.off !== 1) tacShipPortAsk(inc, B, 'off'); // 等答覆的時候先接拖帶、解纜
   if (tacShipRaftOn(B)) {
     if (!sh.nb.by && !tacShipTow(inc, B, 'cg', 1)) tacShipTow(inc, B, 'boat', 1);
   } else if (!sh.tug) {
     if (!tacShipTug(inc, B, 'cg', 1) && !inc.cga) tacShipTug(inc, B, 'boat', 1);
   } else if (!sh.cut && !(sh.cutT > 0)) {
     if (sh.tug.t <= 0) tacShipCut(inc, B);
-  } else if (sh.tug.done) tacShipFillTog(inc, B, 1);
+  } else if (sh.tug.done) {
+    tacShipBoomGo(inc, B, 1);
+    if (sh.boom && sh.boom.on) tacShipFillTog(inc, B, 1);
+  }
 }
 /** 親自指揮時：船大半燒掉、火還很大、人都有下落，問一次要不要放棄救船 @param {any} inc @param {any} B */
 function tacShipSkAsk(inc, B) {
@@ -311,17 +326,17 @@ function tacShipSkAsk(inc, B) {
     B,
     'shipsk',
     '船已經燒掉約 ' + Math.round(tacShipDmg(B) * 100) + '%，還要救船嗎？',
-    '船員都有下落了，火還很大。沉船可以把火一次滅掉，但船就沒了。',
+    '船員都有下落了，火還很大。主動灌沉是最後手段：火會滅，但船沒了，還要港務同意、防油污。',
     [
       ['繼續滅火', '保住船體；人力和氣瓶要撐得住'],
       [
         '拖離碼頭再沉',
-        '人員離船、接拖帶、解纜，拖到港外再灌水；較久，碼頭和航道不受影響',
+        '人員離船、接拖帶、解纜，拖到港外、圍好攔油索再灌水；港務多半會同意',
         (/** @type {any} */ a, /** @type {any} */ b) => tacShipSkGo(a, b, 'off'),
       ],
       [
         '在船席上灌沉',
-        '最快；纜繩會繃斷，碼頭要先淨空，船也會佔住船席',
+        '船傾到拖不出去時港務才會准；不准就改拖離。纜繩會繃斷，碼頭要淨空',
         (/** @type {any} */ a, /** @type {any} */ b) => tacShipSkGo(a, b, 'berth'),
       ],
     ],
@@ -333,6 +348,7 @@ function tacShipSkStep(inc, B, dt) {
   const sh = B.ship;
   tacShipRope(inc, B);
   tacShipSkAsk(inc, B);
+  tacShipPortStep(inc, B, dt);
   if (!sh.sk) return;
   // 還沒上船的不再上去；沒跟上命令的再叫一次
   for (const q of tacShipNoBoard(B) ? B.sq : [])
@@ -356,6 +372,14 @@ function tacShipSkStep(inc, B, dt) {
 /** 沉在哪裡 @param {any} B */
 const tacShipAt = (B) => (tacShipDist(B) >= 1 ? 'off' : tacShipLoose(B) ? 'way' : 'berth');
 
+/** 就定位之後還差哪一步 @param {any} B @param {string} s */
+function tacShipSkReady(B, s) {
+  const sh = B.ship,
+    w = tacShipPortNeed(B);
+  if (w) return s + (sh.port && sh.port.t > 0 ? '等港務單位答覆' : '到側欄請港務單位同意');
+  if (!sh.boom) return s + '到側欄按「佈攔油索」，再灌水';
+  return s + (sh.boom.on ? '到側欄按「開始灌水」' : '等攔油索圍好再灌水');
+}
 /** 「下一步」 @param {any} B */
 function tacShipSkHow(B) {
   const sh = B.ship,
@@ -371,10 +395,11 @@ function tacShipSkHow(B) {
         : '沉船戰術：等船上 ' + on + ' 組全部撤到碼頭',
     );
   if (sh.sk.fill) return s('正在灌水，等船沉下去；碼頭人員離纜繩遠一點');
-  if (sh.cut) return s(sh.tug ? (sh.tug.done ? '船到港外了：到側欄按「開始灌水」' : '正在往外拖，拖到定位再灌水') : '船在漂：馬上請海巡或救生艇接拖帶'); // prettier-ignore
+  if (sh.cut) return s(sh.tug ? (sh.tug.done ? tacShipSkReady(B, '船到港外了：') : '正在往外拖，拖到定位再灌水') : '船在漂：馬上請海巡或救生艇接拖帶'); // prettier-ignore
   if (sh.cutT > 0) return s('正在解纜');
   if (sh.tug) return s(sh.tug.t > 0 ? '等拖帶接好再解纜' : '拖帶接好了：到側欄按「解纜繩」');
-  return s('沉船戰術：到側欄先接拖船、再解纜繩，拖離後灌水；或直接在船席上灌水');
+  if (sh.port && sh.port.berth === 1) return s(tacShipSkReady(B, '港務同意沉在船席上：'));
+  return s('沉船戰術：到側欄請港務同意沉在港外、接拖船，再解纜繩拖離');
 }
 /** 幕僚建議 @param {any} inc @param {any} B @param {(p: number, s: string) => void} add */
 function tacShipSkHints(inc, B, add) {
@@ -382,32 +407,36 @@ function tacShipSkHints(inc, B, add) {
   if (tacShipTaut(sh) && !sh.back) add(0, '纜繩繃得很緊，斷掉會掃到碼頭上的人：到側欄按「碼頭淨空」。');
   if (!sh.sk) {
     if (tacShipDmg(B) >= SHIP_SEVERE && tacShipUp(B) > 1.5 && tacShipCount(B) && !tacShipSkWhy(B))
-      add(2, '船已經燒掉大半、人都有下落：可以考慮沉船戰術，先拖離碼頭再沉。');
+      add(2, '船已經燒掉大半、人都有下落：真的壓不住時，最後手段是沉船戰術，先拖離碼頭再沉。');
     return;
   }
   if (sh.cut && !sh.tug) add(0, '起火船沒有人拖，正在港內漂：馬上接拖帶，不然會撞到別的船。');
+  if (sh.sk.fill && !sh.boom) add(0, '船快沉了還沒佈攔油索：先圍起來，不然油會散到港區。');
   if (!inc.cga) add(1, '沉船要有船在旁邊：先通報海巡署（118），貨輪只有巡防艇拖得動。');
   if (!tacShipCount(B)) add(0, '還有船員找不到：沉船前先確認，灌水之後就救不了。');
   if (!sh.cut && !sh.sk.fill && tacShipDmg(B) < SHIP_SEVERE)
     add(1, '船只燒掉約 ' + Math.round(tacShipDmg(B) * 100) + '%，還救得回來；沉掉的話船主可能會陳情。');
 }
+/** 側欄的按鈕；w 是不能按的原因 @param {string} v @param {string} n @param {string} t @param {string} [w] @param {any} [on] */
+const tacShipSkBtn = (v, n, t, w = '', on = 0) =>
+  '<button data-tshsk="' + v + '"' + (on ? ' class="on"' : '') + (w ? ' disabled' : '') + ' title="' + (w || t) + '">' + n + '</button>'; // prettier-ignore
 /** 側欄：平常只有一個按鈕，決定沉船後才出現解纜等指令 @param {any} inc @param {any} B */
 function tacShipSkHTML(inc, B) {
   const sh = B.ship,
     k = sh.sk,
-    btn = (/** @type {string} */ v, /** @type {string} */ n, /** @type {string} */ t, /** @type {string} */ w = '', on = 0) =>
-      '<button data-tshsk="' + v + '"' + (on ? ' class="on"' : '') + (w ? ' disabled' : '') + ' title="' + (w || t) + '">' + n + '</button>', // prettier-ignore
+    btn = tacShipSkBtn,
     back = sh.cut ? '' : btn('back', '碼頭淨空', '碼頭人員離開纜繩，避免斷纜受傷；從碼頭灌的水會變少', '', sh.back);
   if (!k) {
     const w = tacShipSkWhy(B);
     if (!tacShipLit(B)) return '';
     return (
       '<div class="row"><span class="sub">' +
-      (w || '救不回來時：放棄船體，讓船沉下去滅火') +
+      (w || '最後手段：抽水、封艙都試過，船還是救不回來才用') +
       '</span>' +
-      btn('go', '改採沉船戰術', '船上人員全部撤離，之後可以解纜、拖離、灌水', w) +
+      btn('go', '改採沉船戰術', '放棄船體。船上人員全部撤離，港務同意、佈好攔油索後，拖到港外灌沉', w) +
       '</div>' +
-      (tacShipTaut(sh) ? '<div class="tords">' + back + '</div>' : '')
+      (tacShipTaut(sh) ? '<div class="tords">' + back + '</div>' : '') +
+      (sh.wt >= 0.35 || sh.boom ? tacShipPortHTML(inc, B, btn) : '')
     );
   }
   const on = tacShipAboard(B).length,
@@ -456,11 +485,18 @@ function tacShipSkHTML(inc, B) {
       tacShipRaftOn(B) ? '隔壁漁船還綁在外側，先把它拖開' : '',
     );
   h +=
-    btn('fill', k.fill ? '停止灌水' : '開始灌水', sh.cut ? '往船艙灌水讓船沉下去' : '不解纜就灌：最快，但纜繩會繃斷，船沉在船席上', !k.fill && on ? '人都離船才能灌水' : '', k.fill) +
+    btn('fill', k.fill ? '停止灌水' : '開始灌水', sh.cut ? '往船艙灌水讓船沉下去' : '不解纜就灌：纜繩會繃斷，船沉在船席上', k.fill ? '' : on ? '人都離船才能灌水' : tacShipPortNeed(B), k.fill) +
     back; // prettier-ignore
-  if (!k.fill) h += btn('auto', '照順序拖離再沉', '現場自己接拖帶、解纜、拖離、灌水', '', k.auto === 'off' ? 1 : 0);
+  if (!k.fill)
+    h += btn(
+      'auto',
+      '照順序拖離再沉',
+      '現場自己請港務同意、接拖帶、解纜、拖離、佈攔油索、灌水',
+      '',
+      k.auto === 'off' ? 1 : 0,
+    );
   if (!sh.cut && !(sh.cutT > 0)) h += btn('stop', '取消沉船', '繼續滅火');
-  return h + '</div>';
+  return h + '</div>' + tacShipPortHTML(inc, B, btn);
 }
 /** 側欄按鈕 @param {string} v @param {any} inc @param {any} B */
 function tacShipSkClick(v, inc, B) {
@@ -468,6 +504,8 @@ function tacShipSkClick(v, inc, B) {
   else if (v === 'stop') tacShipSkStop(inc, B);
   else if (v === 'cut') tacShipCut(inc, B);
   else if (v === 'fill') tacShipFillTog(inc, B);
+  else if (v === 'boom') tacShipBoomGo(inc, B);
+  else if (v.startsWith('perm:')) tacShipPortAsk(inc, B, v.slice(5));
   else if (v === 'back') tacShipBack(inc, B, '現場');
   else if (v === 'auto') {
     if (B.ship.sk) B.ship.sk.auto = B.ship.sk.auto ? '' : 'off';
@@ -487,6 +525,7 @@ function tacShipSkGrade(B, sc, notes) {
     else if (sh.at === 'way') cut('loss', 16, '船沉在航道中，港口要封閉打撈：拖到定位再灌水');
     else cut('loss', 14, '船沉在船席上，碼頭要封閉打撈：有船可以拖的話，先解纜拖離再沉');
   }
+  tacShipOilGrade(B, sc, notes);
   if (sh.hurt)
     cut('safe', Math.min(40, sh.hurt * 14), '纜繩斷裂掃傷 ' + sh.hurt + ' 組：船往下沉時先把碼頭淨空，或先解纜');
   if (sh.early)

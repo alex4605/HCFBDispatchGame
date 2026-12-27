@@ -51,6 +51,10 @@ const off = createAppSandbox({ seed: 7 }).run(`(() => {
   o.move = (y1.bx - y0.bx) * v[0] + (y1.by - y0.by) * v[1] > 5 && tacQuayG(y1).bx === y0.bx && tacQuayG(y1).by === y0.by && tacQuayG(y0) === y0;
   o.wait = !tacShipFillTog(inc, B, 1);
   o.away = run(inc, 90, () => sh.tug.done === 1) && !sh.hit;
+  o.perm = !tacShipFillTog(inc, B, 1) && tacShipPortNeed(B).includes('港外');
+  click(inc, 'perm:off');
+  click(inc, 'boom');
+  o.ready = run(inc, 40, () => sh.port.off === 1 && sh.boom.on === 1);
   click(inc, 'fill');
   o.sunk = run(inc, 160, () => sh.sunk === 1) && sh.at === 'off' && !sh.fell && !sh.snp && !B.cells.some((x) => x.h > 0);
   run(inc, 90);
@@ -69,6 +73,7 @@ const berth = createAppSandbox({ seed: 7 }).run(`(() => {
     run(inc, 20);
     click(inc, 'go');
     run(inc, 90, () => !tacShipAboard(B).length);
+    sh.port = { berth: 1 };
     const early = [tacShipFillTog(inc, B, 1)];
     let taut = false, off = 0;
     B.played = 1; TAC.open = true; TAC.id = inc.id; B.sop = 0;
@@ -137,3 +142,50 @@ const drift = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check('415. 太早解纜：水線與舷梯中斷、船漂去撞到別的船，要靠船艇接人、接拖帶；也能照順序自動做完', all(drift), drift);
+
+const port = createAppSandbox({ seed: 7 }).run(`(() => {
+  ${OPEN}
+  const o = {};
+  // 船席上：還拖得走就不准，傾到拖不出去才准；港外一定准
+  const inc = open('fish'), B = inc.tac, sh = B.ship;
+  here(inc);
+  run(inc, 20);
+  click(inc, 'go');
+  run(inc, 90, () => !tacShipAboard(B).length);
+  const ask = (at) => { click(inc, 'perm:' + at); for (let i = 0; i < 300 && sh.port.t > 0; i++) tacShipPortStep(inc, B, 0.1); return sh.port[at]; };
+  sh.wt = 0.1;
+  o.no = ask('berth') === 0 && !tacShipFillTog(inc, B, 1) && tacShipSkHTML(inc, B).includes('不同意');
+  o.off = ask('off') === 1 && !tacShipFillTog(inc, B, 1);
+  sh.wt = 0.65;
+  o.tilt = tacShipList(sh) >= SHIP_NOGO && ask('berth') === 1;
+  // 攔油索：船一移動就圍不住，就定位再佈
+  sh.wt = 0.1;
+  o.boom = tacShipBoomGo(inc, B, 1) && sh.boom.by === 'cg';
+  sh.cutT = 5;
+  tacShipPortStep(inc, B, 0.1);
+  o.gone = sh.boom === null && !tacShipBoomGo(inc, B, 1);
+  sh.cutT = 0;
+  // 沒佈就沉：油擴散，評等與信箱都反映；先佈好就圍住
+  B.played = 1; TAC.open = true; TAC.id = inc.id;
+  const end = (boom) => {
+    sh.sunk = 1; sh.dmg = 0.6; sh.at = 'berth'; sh.boom = boom; sh.oil = sh.oilS = 0;
+    for (let i = 0; i < 600; i++) tacShipPortStep(inc, B, 0.1);
+    const sc = { safe: 100, loss: 100 }, notes = [];
+    tacShipOilGrade(B, sc, notes);
+    return [tacShipOil(sh), sc.loss, sh.oil, notes.join()];
+  };
+  const a = end(null), b = end({ by: 'cg', t: 0, on: 1 }), c = end({ by: 'port', t: 10, t0: 36, on: 0 });
+  o.oil = a[0] === 2 && a[2] === 1 && b[0] === 0 && !b[2] && c[0] === 1 && a[1] < c[1] && c[1] < b[1] && a[3].includes('沒有佈攔油索');
+  sh.boom = null;
+  o.ui = tacShipHTML(inc, B).includes('data-tshsk="boom"');
+  shipOwner(inc, { ves: 'fish', sunk: 1, dmg: 0.6, sk: 1, oil: 2 });
+  o.mail = S.shipOwn.oil === 2;
+  // 照順序：選在船席上沉、港務不准，就自己改成拖離，攔油索圍好才灌水
+  const j = open('fish'), C = j.tac;
+  here(j);
+  run(j, 20);
+  tacShipSkGo(j, C, 'berth');
+  o.turn = run(j, 400, () => C.ship.sunk === 1) && C.ship.at === 'off' && C.ship.port.berth === 0 && tacShipOil(C.ship) === 0;
+  return o;
+})()`);
+check('420. 沉船要港務同意：港外准、船席上只有拖不出去才准；沒佈攔油索油污會擴散，評等與信箱都反映', all(port), port);

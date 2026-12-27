@@ -31,7 +31,7 @@ function tacShipHTML(inc, B) {
     '<div style="flex:1;min-width:0"><div class="row" style="padding:0"><span>船上積水</span><b>' + pct + '%</b></div>' +
     '<span class="tbar"><i style="width:' + pct + '%;background:var(--' + (pct >= 60 ? 'red' : pct >= 35 ? 'amb' : 'blu') + ')"></i></span>' +
     '<div class="sub">'; // prettier-ignore
-  if (sh.sunk) return h + '船已經沉了</div></div></div>';
+  if (sh.sunk) return h + '船已經沉了</div></div></div>' + tacShipPortHTML(inc, B, tacShipSkBtn);
   // 照現在的進水速度，多久會沉
   const left = net > 0.02 ? ((1 - sh.wt) * sh.cap) / net : 0;
   h +=
