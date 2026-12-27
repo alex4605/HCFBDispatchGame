@@ -43,6 +43,11 @@ const r = createAppSandbox({ seed: 6 }).run(`(() => {
   wmpOf(inc).lines[0].off[0] = [0.11, 0.1];
   const m = wmOp(inc, 'd');
   o['有改動就等執行'] = w().chains.length === 2 && (m.includes('執行') || m.includes('沒有'));
+  // 「執行改動」跟其他按鈕同一組，說明文字在按鈕那一排之前，不會把它擠到下一排
+  WMU.html = '';
+  wmTray(inc);
+  const tray = WMU.html, act = tray.indexOf('class="wmact"');
+  o['執行改動不被說明擠走'] = act > 0 && tray.indexOf('data-wm="run"') > act && tray.indexOf('class="wmsay"') < tray.indexOf('class="wmrow"') && !tray.slice(act).includes('<span');
   // 訓練案不能開圖：側欄維持整張卡
   inc.train = 1;
   o['訓練案照舊'] = /data-wsp="d"/.test(wspBriefHTML(inc, 0, 2));

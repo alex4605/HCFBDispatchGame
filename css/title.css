@@ -85,12 +85,12 @@ body.tt-live #tcv{border:0;border-radius:0}
  .wmbody{flex-direction:row}
  #wmSide{flex:0 0 250px;font-size:12px}
  #wmNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #wmTray .wmrow{flex-wrap:nowrap;overflow-x:auto}
- #wmTray .wmrow>*{flex:none}
+ .wmrow{flex-wrap:nowrap}
+ .wmtools{flex:1 1 0;flex-wrap:nowrap;overflow-x:auto}
+ .wmtools>*{flex:none}
  #wmTray svg{width:22px;height:22px}
  #wmTray .wmtool,#wmTray button{padding:3px 8px}
- .wmhd button,#wmTray .wmrow>button,.wmhose button{min-height:36px}
- .wmsp{flex:1 0 0!important}
+ .wmhd button,.wmact button,.wmhose button{min-height:36px}
  body:has(#wmap.open) #toastStack{top:44px;right:270px!important}
 }
 /* 水源部署圖教學 */
