@@ -15,7 +15,7 @@ function siteTower(s, x, y) {
   s.O(x, y, 0.07, 0.07, '#e8ecef');
 }
 function airbaseField(s, W, g) {
-  const { r0, e, ry, ty, links } = AFB;
+  const { r0, e, ry } = AFB;
   for (let i = 0; i < 9; i++) s.R(0, 0.1 + i * 0.3, W, 0.12, 'rgba(255,255,255,.012)');
   // 兩端的緩衝鋪面與箭頭
   for (const f of [0, 1]) {
@@ -36,15 +36,8 @@ function airbaseField(s, W, g) {
     s.R(x, ry - 0.1, 0.018, 1.2, '#1a1a1a');
     for (const y of [ry - 0.2, ry + 1.06]) s.R(x - 0.08, y, 0.18, 0.12, '#d8b84a');
   }
-  for (const x of links) {
-    s.R(x + 0.14, ry + 0.98, 0.72, ty - ry - 0.8, '#404448');
-    s.R(x + 0.49, ry + 1, 0.02, ty - ry - 0.5, '#d8b84a');
-    for (const q of [0.38, 0.43]) s.R(x + 0.16, ry + 1 + q, 0.68, 0.018, '#d8b84a');
-    s.R(x + 0.02, ry + 1.38, 0.1, 0.08, '#b3261e');
-  }
-  s.R(r0, ty + 0.15, e - r0, 0.7, '#404448');
-  s.R(r0 + 0.1, ty + 0.49, e - r0 - 0.2, 0.02, '#d8b84a');
-  for (const [x, y] of airfieldPapi(AFB)) s.R(x - 0.05, y - 0.04, 0.1, 0.08, '#e07a2c');
+  taxiwayArt(s, g, AFB, { near: !(g instanceof LodPen) });
+  airfieldPapiArt(s, AFB);
   // 風向袋
   s.O(12.4, 2.3, 0.18, 0.18, '#e8e4d8', 0.03);
   s.P([[12.4, 2.26], [12.76, 2.18], [12.76, 2.34], [12.4, 2.36]], '#e07a2c'); // prettier-ignore

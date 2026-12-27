@@ -175,13 +175,21 @@ function airfieldPapi(F) {
   }
   return o;
 }
+/** PAPI 燈箱：混凝土座上的小燈箱，鏡頭朝進場方向 @param {any} s sightPen @param {Airfield} F */
+function airfieldPapiArt(s, F) {
+  for (const [x, y] of airfieldPapi(F)) {
+    const w = x < (F.r0 + F.e) / 2 ? -1 : 1;
+    s.R(x - 0.065, y - 0.05, 0.13, 0.1, '#7d807d');
+    s.R(x - 0.035, y - 0.034, 0.07, 0.068, '#d8742c');
+    s.R(x + (w < 0 ? -0.035 : 0.021), y - 0.026, 0.014, 0.052, '#f4efe0');
+  }
+}
 /** 跑道、進場與滑行道燈 @param {Airfield} F @returns {SiteLamp[]} */
 function airfieldLamps(F) {
   /** @type {SiteLamp[]} */
   const o = [],
-    { r0, e, ry, ty, links } = F,
-    mid = ry + 0.5,
-    south = ty > ry; // 滑行道在跑道哪一側
+    { r0, e, ry } = F,
+    mid = ry + 0.5;
   // 跑道邊燈（最後一段轉黃）、中心線燈、著陸區燈
   for (let x = r0 + 0.5; x < e; x += 0.5)
     for (const y of [ry + 0.03, ry + 0.97]) o.push([x, y, 0.16, x < r0 + 4 || x > e - 4 ? RW_AMBER : RW_WHITE]);
@@ -204,14 +212,14 @@ function airfieldLamps(F) {
       for (let q = -2; q <= 2; q++) o.push([x, mid + q * (i === 3 ? 0.16 : 0.07), 0.1, RW_WHITE]);
     }
   // 滑行道：藍色邊燈、綠色中心線燈；聯絡道在跑道前有紅色停止燈
-  const link = (x) => links.some((l) => x > l + 0.1 && x < l + 0.9);
-  for (let x = r0 + 0.2; x < e; x += 0.55)
-    for (const q of [0.15, 0.85]) if (q > 0.5 === south || !link(x)) o.push([x, ty + q, 0.11, RW_BLUE]);
-  for (let x = r0 + 0.3; x < e; x += 0.4) o.push([x, ty + 0.5, 0.06, RW_GREEN]);
-  for (const l of links) {
-    for (let y = south ? ry + 1.1 : ty + 1.1; y < (south ? ty : ry) - 0.1; y += 0.3)
-      for (const x of [l + 0.12, l + 0.88]) o.push([x, y, 0.11, RW_BLUE]);
-    for (let i = 0; i < 6; i++) o.push([l + 0.2 + i * 0.12, south ? ry + 1.34 : ry - 0.34, 0.08, RW_RED]);
+  const G = twyGeo(F);
+  for (const [x, y] of twyEdgePts(G, F === AIR_CIV ? airTaxiOpen() : [])) o.push([x, y, 0.11, RW_BLUE]);
+  for (let x = G.x0 + 0.5; x < G.x1 - 0.4; x += 0.4) o.push([x, G.yc, 0.06, RW_GREEN]);
+  for (const l of G.links) {
+    for (const x of l.cx) for (let y = G.yc + G.sg * 0.35; (G.hold - y) * G.sg > 0.12; y += G.sg * 0.2) o.push([x, y, 0.06, RW_GREEN]); // prettier-ignore
+    const n = Math.round((l.b - l.a) / 0.13);
+    for (let i = 0; i <= n; i++)
+      o.push([l.a + 0.04 + (i * (l.b - l.a - 0.08)) / n, G.hold + G.sg * 0.11, 0.08, RW_RED]);
   }
   return o;
 }

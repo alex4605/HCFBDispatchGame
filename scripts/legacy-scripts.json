@@ -480,6 +480,7 @@
   "js/render/site-police.js",
   "js/render/site-airport.js",
   "js/render/site-lights.js",
+  "js/render/site-taxiway.js",
   "js/render/site-far.js",
   "js/render/site-parks.js",
   "js/render/site-live.js",
