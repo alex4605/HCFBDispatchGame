@@ -34,6 +34,12 @@ const TERM_GOALS = {
     v: () => (S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70),
     fmt: (x) => String(Math.round(x)),
   },
+  hp: {
+    n: '隊員健康',
+    t: (yr) => 60 + 2 * (yr - 1),
+    v: () => hrHealth(),
+    fmt: (x) => String(Math.round(x)),
+  },
   pol: {
     n: '議會關係',
     t: (yr) => 45 + 3 * (yr - 1),
@@ -64,14 +70,14 @@ const TERM_GOALS = {
   },
 };
 
-/** 市長：各有一項必列的施政重點 */
+/** 市長：各有一項必列的施政重點（also 為第二項） */
 const TERM_MAYORS = [
   { n: '林市長', pref: 'arr', d: '重視到場時效，常拿各區救護車到場時間質詢局長' },
   { n: '陳市長', pref: 'pub', d: '民調出身，在意市民觀感與網路聲量' },
   { n: '黃市長', pref: 'exec', d: '財經背景，預算編了就要用在刀口上' },
   { n: '吳市長', pref: 'nst', d: '主打偏鄉均衡，要求消防分隊布點' },
   { n: '蔡市長', pref: 'pol', d: '議會出身，要求局處跟議會好好溝通' },
-  { n: '許市長', pref: 'mor', d: '基層公務員出身，關心第一線勞動條件' },
+  { n: '許市長', pref: 'mor', also: 'hp', d: '基層公務員出身，關心第一線勞動條件' },
 ];
 
 function termRoll(a, b) {
@@ -101,6 +107,7 @@ function termPickGoals(T) {
   const can = (/** @type {string} */ k) => k !== 'nst' || !termFirstYear(T);
   const keys = Object.keys(TERM_GOALS).filter((k) => k !== M.pref && can(k) && !TERM_GOALS[k].rb);
   const out = can(M.pref) ? [M.pref] : [];
+  if (M.also) out.push(...keys.splice(keys.indexOf(M.also), 1));
   let i = 0;
   while (out.length < 3 && keys.length) {
     const j = Math.floor(termRoll((S.seed | 0) * 31 + T.n * 7 + T.yr, 40 + i++) * keys.length);

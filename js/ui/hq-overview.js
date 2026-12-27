@@ -216,7 +216,7 @@ function hqCouncilHTML() {
         R.due +
         ' 天前回應：</div>';
       for (const o of CWK_OPTS) {
-        const dis = o.k === 'st' && (S.nst >= SPOT.length || C.promise);
+        const dis = (o.k === 'st' && (S.nst >= SPOT.length || C.promise)) || (o.k === 'hp' && !cwkHpOk());
         h +=
           '<button class="hqnewst" data-cwk="' +
           o.k +

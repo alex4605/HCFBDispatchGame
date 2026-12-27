@@ -403,7 +403,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.fillText(String(u.cs).slice(-4), cx, cy - 6);
       g.fillStyle = '#7db3e8';
       g.fillText(stnUnitState(u), cx, cy + 6);
-      if (stnNewVeh(u) && D.hose) {
+      if (D.hose) {
         g.strokeStyle = '#d97706';
         g.lineWidth = 2;
         g.beginPath();

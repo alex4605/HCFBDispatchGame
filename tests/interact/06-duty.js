@@ -189,10 +189,9 @@ const ccMoodCheck34 = (() => {
   return s34.run(`(() => {
     const H = hrEnsure();
     // 1) 勤休：開局 20/4，勤一休一 20/4＋全額超勤的士氣目標最高
-    const tgt = (rot, rest, ot) => { H.rot = rot; H.rest = rest; H.ot = ot; return hrMoraleTarget().t; };
-    const t14 = tgt('d1', 4, 'full'), t18 = tgt('d1', 8, 'full'), t24 = tgt('d2', 4, 'full'), t28 = tgt('d2', 8, 'full'), t14c = tgt('d1', 4, 'comp');
-    tgt('d1', 4, 'full');
-    const restOk = S.hr.rest === 4 && t14 >= 76 && t14 > t18 + 8 && t14 > t24 + 10 && t14 > t28 && t14 > t14c + 10;
+    const tgt = (plan, ot) => { H.plan = plan; H.ot = ot; H.hp = -1; return hrMoraleTarget().t; };
+    const t16 = tgt('p16', 'full'), tOff = tgt('off2', 'full'), t14c = tgt('p20', 'comp'), t14 = tgt('p20', 'full');
+    const restOk = H.plan === 'p20' && t14 >= 76 && t14 > t16 + 3 && t16 > tOff && t14 > t14c + 10;
     // 2) 派遣員士氣分級、進線壓力
     S.inc = [];
     H.morale = 30; const tBurn = ccMoodTier();
@@ -238,7 +237,7 @@ const ccMoodCheck34 = (() => {
     const daOk = daHi - daLo > 0.15;
     H.morale = 70;
     const ok = restOk && tierOk && lvOk && paceOk && notifyOk && toneOk && replyOk && daOk;
-    return { ok, restOk, t14, t18, t24, t28, t14c, tierOk, loadPen, lvOk, paceOk, notifyOk, toneOk, lo: { n: lo.n, pub: lo.pub }, hi: { n: hi.n, pub: hi.pub }, midN: mid.n, replyOk, daOk, daLo, daHi };
+    return { ok, restOk, t14, t16, tOff, t14c, tierOk, loadPen, lvOk, paceOk, notifyOk, toneOk, lo: { n: lo.n, pub: lo.pub }, hi: { n: hi.n, pub: hi.pub }, midN: mid.n, replyOk, daOk, daLo, daHi };
   })()`);
 })();
 check(

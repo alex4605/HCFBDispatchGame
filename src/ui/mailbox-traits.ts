@@ -78,7 +78,7 @@ export const TRAIT_MAILS: readonly MailLine[] = [
     subj: '輪休',
     tone: 'ask',
     t: '局長，最近火場跑得比較多，弟兄都還撐得住，只是曬衣場已經沒有空位掛消防衣了。如果可以，想請您看一下最近的勤休，讓大家輪著喘口氣。',
-    go: { tab: 'acct:hr', label: '會計人事：勤休制度・超勤費・心理支持' },
+    go: { tab: 'acct:hr', label: '會計人事：勤休方案・健康措施・本俸' },
   },
   {
     trait: 'aqua',

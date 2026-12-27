@@ -33,6 +33,8 @@ export type AcctCategoryKey =
   | 'psy'
   | 'pub'
   | 'staffBurden'
+  | 'basePay'
+  | 'care'
   | 'bld'
   | 'ops'
   | 'ret'
@@ -92,6 +94,8 @@ export const ACCT_CAT: Readonly<Record<AcctCategoryKey, readonly [string, AcctDi
   psy: ['心理支持方案', '支出'],
   pub: ['新聞發言人', '支出'],
   staffBurden: ['人事負擔（裝備、保險、訓練攤提）', '支出'],
+  basePay: ['本俸調高', '支出'],
+  care: ['隊員健康措施', '支出'],
   bld: ['分隊廳舍維護與折舊', '支出'],
   ops: ['分隊業務費（油料、水電、裝備汰換）', '支出'],
   ret: ['年度結餘繳回市庫', '支出'],

@@ -77,6 +77,7 @@ function stnAdvice(si) {
   const G = stnGear();
   const wv = stnWorstVeh(si);
   const o = [];
+  const V = hrVoice();
   if (C.staff < C.auth)
     o.push({
       who: '小隊長',
@@ -96,13 +97,20 @@ function stnAdvice(si) {
       tab: 'cc',
       go: '指揮中心：增聘派遣員',
     });
-  if ((S.hr ? S.hr.morale : 70) < 60)
-    o.push({
-      who: '學長',
-      txt: '大家不是不做，是累。連續幾個大夜下來，連吃飯都在等出勤。勤休跟超勤費如果能動一下，會差很多。',
-      tab: 'acct:hr',
-      go: '會計人事：勤休制度・超勤費・心理支持',
-    });
+  // 先看是累、是錢，還是單純士氣低
+  const tired =
+    V.hp < 55
+      ? V.fires
+        ? '大家不是不做，是累。最近火場一場接一場，防火衣還沒乾又要穿。能不能讓大家輪著喘口氣？'
+        : '大家不是不做，是累。連續幾個大夜下來，連吃飯都在等出勤。勤休如果能動一下，會差很多。'
+      : (S.hr ? S.hr.morale : 70) < 60
+        ? V.cap
+          ? '班是照上，超勤卻沒有全領到。學弟妹嘴上不說，私底下都在算。'
+          : V.low
+            ? '休息是有多一點，可是學弟妹時薪低，超勤薪水領不滿，已經有人在問別的缺了。'
+            : '隊上最近悶悶的，問了也說沒事。局長有空多來坐坐，大家看到人會好一點。'
+        : '';
+  if (tired) o.push({ who: '學長', txt: tired, tab: 'acct:hr', go: '會計人事：勤休方案・健康措施・本俸' });
   if (!a.cert && !a.emtp && a.day >= 8)
     o.push({
       who: 'EMT-2 隊員',

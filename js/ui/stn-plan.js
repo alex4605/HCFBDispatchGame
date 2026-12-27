@@ -3,7 +3,7 @@
 // stnPlan 依當下時段排出待命的人、睡覺的床位、著裝區掛鉤與出勤人員的走位
 'use strict';
 
-/** 房間裡的小狀態：時段、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級後洗衣間有專用洗衣機 */
+/** 房間裡的小狀態：時段、煮飯、打電動；加菜金那天桌上多幾道菜；防火衣升級或開辦送洗後洗衣間有專用洗衣機 */
 function stnRoomFlags(si, C) {
   const hr = civHourNow();
   const day = hr >= 8 && hr < 18;
@@ -13,7 +13,7 @@ function stnRoomFlags(si, C) {
     cooking: (hr >= 10 && hr < 12) || (hr >= 16 && hr < 18),
     gaming: C.readyN >= 9,
     feast: stnMealInfo(si).today,
-    extractor: G.fire.suit === 'blend_drd',
+    extractor: G.fire.suit === 'blend_drd' || hrCareOn('wash'),
   };
 }
 

@@ -33,7 +33,7 @@ function lodCollectFacts(B) {
   const noAcc = !!(B && B.viol && B.viol.noAcc);
   const noIcp = !!(B && B.st && !B.st.icp);
   const earlyV = !!(B && B.viol && B.viol.earlyV);
-  const basicGear = !!(S.gear && S.gear.fire && S.gear.fire.suit === 'std' && S.gear.fire.pass === 'std');
+  const basicGear = !!(S.gear && S.gear.fire && S.gear.fire.suit === 'en469' && S.gear.fire.pass === 'std');
   const list = [];
   if (noRit) list.push('入室作業時尚未編成快速救援小組（RIT）');
   if (noAcc) list.push('現場未建立人員管制板，無法即時掌握氣量與入室位置');

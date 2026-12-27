@@ -81,13 +81,15 @@ function econDailyBudget(day, rep, nst) {
   };
 }
 
-/** 明天的撥款扣掉每天一定要付的錢還剩多少；訓練、大修與採購另計 @returns {{ b: any, ot: number, maint: number, burden: number, left: number }} */
+/** 明天的撥款扣掉每天一定要付的錢還剩多少；訓練、大修與採購另計 @returns {{ b: any, ot: number, maint: number, burden: number, pay: number, care: number, left: number }} */
 function econFree() {
   const b = econDailyBudget(S.day + 1, S.rep, S.nst),
     ot = Math.round(hrOtLocal()),
     maint = fleetMaintAll(),
-    burden = hrBurden();
-  return { b, ot, maint, burden, left: b.net - ot - maint - burden };
+    burden = hrBurden(),
+    pay = Math.round(hrPayCost()),
+    care = hrCareCost();
+  return { b, ot, maint, burden, pay, care, left: b.net - ot - maint - burden - pay - care };
 }
 
 function econDailyTick() {

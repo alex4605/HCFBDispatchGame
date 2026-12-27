@@ -1,11 +1,14 @@
 // 台詞的出現條件（見 docs/lore.md「台詞怎麼寫條件」）：每一句自己帶條件，統一在這裡判斷與挑選
 // 只讀狀態、不寫入存檔、不消耗模擬亂數；同一天、同一個種子挑到的句子固定
 
+import type { DutyVoice } from '../opinion/duty';
 import { opRuntime } from '../opinion/types';
 import { legacyActs, legacyNew, legacyShift, rescueActs } from './legacy';
 import type { LegacyActs, RescueActs } from './legacy';
 import { traitFacts } from './trait-facts';
 import type { TraitFacts } from './trait-facts';
+
+declare function hrVoice(): DutyVoice;
 
 export type GameMode = 'new' | 'cont' | 'rescue';
 
@@ -26,6 +29,8 @@ export interface LineCtx {
   r: RescueActs;
   /** 體質的進度 */
   tr: TraitFacts;
+  /** 勤休、健康與待遇的現況（js/sim/hr-voice.js） */
+  hr: DutyVoice;
 }
 
 /** 出現條件：每一項都可以省略，省略就是不限；有寫的要全部符合 */
@@ -61,6 +66,7 @@ export function lineCtx(day?: number): LineCtx {
     a,
     r: rescueActs(),
     tr: traitFacts(day ?? a.day),
+    hr: hrVoice(),
   };
 }
 

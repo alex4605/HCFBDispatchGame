@@ -20,6 +20,11 @@ const CWK_OPTS = [
     d: '議會關係 +2；' + CWK_PROMISE_D + ' 天內成立下一個分隊再 +3、評鑑 +4，跳票則議會關係 -8、民意 -2',
   },
   { k: 'rpt', n: '提出政績與改善報告', d: '耗用評鑑 5；評鑑 120 以上（拿得出政績）議會關係 +2，否則 -1' },
+  {
+    k: 'hp',
+    n: '說明隊員健檢成果',
+    d: '須在一年內辦過健檢：隊員有體力，出勤才穩。議會關係 +1，每年度限一次',
+  },
   { k: 'no', n: '低調帶過', d: '議會關係 -4、民意 -1（逾期未回應也是這個結果）' },
 ];
 
@@ -118,6 +123,9 @@ function councilNote(title, detail, tone) {
   msg = title + '（' + detail + '）';
 }
 
+/** 可以用健檢成果回應：一年內辦過，且本年度還沒用過 */
+const cwkHpOk = () => hrChkOk() && !(S.day < (councilEnsure().hpDay || -99) + TERM_YR);
+
 /** 回應質詢；auto 表示逾期自動處理 */
 function councilAnswer(k, auto) {
   const C = councilEnsure();
@@ -137,6 +145,12 @@ function councilAnswer(k, auto) {
     msg = okRep
       ? '局長提出政績報告，議員接受說明（評鑑 -5、議會關係 +2）'
       : '政績報告說服力不足，議員不買單（評鑑 -5、議會關係 -1）';
+  } else if (k === 'hp') {
+    if (!cwkHpOk()) return false;
+    polAdd(1);
+    C.hpDay = S.day;
+    R.ans = 'hp';
+    msg = '局長說明年度健檢與隊員健康狀況，議員接受說明（議會關係 +1）';
   } else if (k === 'no') {
     polAdd(-4);
     pubAdd(-1, '質詢未回應');

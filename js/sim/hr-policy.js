@@ -1,4 +1,4 @@
-// 人事系統：每日結算、勤休制度與員額爭取（由 hr.js 拆出，緊接其後載入）
+// 人事系統：每日結算、政策設定與員額爭取（由 hr.js 拆出，緊接其後載入）
 'use strict';
 /** 每日：發放超勤加班費、士氣趨近、離職、新進人員分發與招募 */
 function hrDaily() {
@@ -25,6 +25,9 @@ function hrDaily() {
     if (pb) acctLog('staffBurden', -pb);
     if (pb < burden) H.short = 1;
   }
+  hrPlanDaily();
+  hrCareDaily();
+  hrHealthDaily();
   // 士氣（日常事件的短期加減每日消退一成五）
   H.ev = Math.round(H.ev * 0.85 * 10) / 10;
   const tg = hrMoraleTarget().t;
@@ -105,23 +108,15 @@ function hrDaily() {
   }
 }
 
-/** 設定勤休制度與超勤政策 */
+/** 設定勤休方案、超勤政策與本俸 @param {string} key @param {string} val */
 function hrSetPolicy(key, val) {
-  const H = hrEnsure();
-  if (key === 'rot' && HR_ROT[val]) H.rot = val;
-  else if (key === 'rest' && HR_REST[val]) H.rest = Number(val);
-  else if (key === 'ot' && HR_OT[val]) H.ot = val;
-  else return;
-  hrDirty();
-  msg =
-    '勤休制度調整為「' +
-    HR_ROT[H.rot].n +
-    ' · ' +
-    HR_REST[H.rest].n +
-    ' · 超勤' +
-    HR_OT[H.ot].n +
-    '」，預估每日超勤費 ' +
-    fmtMoney(Math.round(hrOtLocal()));
+  if (key === 'plan') hrPlanSet(val);
+  else if (key === 'pay') hrPaySet(Number(val));
+  else if (key === 'ot' && HR_OT[val]) {
+    hrEnsure().ot = val;
+    hrDirty();
+    msg = '超勤加班費改為「' + HR_OT[val].n + '」，預估每日超勤費 ' + fmtMoney(Math.round(hrOtLocal()));
+  }
 }
 
 /** 每日人事負擔（萬元）：員額超出市府補助基準的部分 */
@@ -150,16 +145,17 @@ function hrCrashMult() {
   // 低士氣：開車忽快忽慢；高士氣：駕駛平穩，車禍率下降（最多 -20%）
   const m = S.hr.morale;
   const calm = 1 - Math.min(0.2, Math.max(0, m - 70) / 100);
-  return (1 + Math.max(0, 50 - m) / 100 + (hrWeekHours() > 70 ? 0.15 : 0)) * calm;
+  return (1 + Math.max(0, 50 - m) / 100 + Math.min(0.15, hrHealthLow() / 100)) * calm;
 }
 
 /** 分隊依車輛座位推算的需求編制 */
 function hrWant(si) {
   if (hrPortSi(si)) return 0;
-  // 玩家設定的目標編制（hr-establishment.js）優先
   const st = S.hr && S.hr.st && S.hr.st[si];
-  if (st && st.tgt != null) return st.tgt;
-  return Math.max(6, Math.ceil(hrStationSeats(si) * HR_AUTH_K * hrAuthFrac(si)));
+  const def = Math.max(6, Math.ceil(hrStationSeats(si) * HR_AUTH_K * hrAuthFrac(si)));
+  // 玩家設定的目標編制（hr-establishment.js）優先；全局增員（勤一休二要用的人）時至少補到 1.5 倍
+  const want = st && st.tgt != null ? st.tgt : def;
+  return S.hr && S.hr.wide ? Math.max(want, Math.ceil(def * HR_WIDE_K)) : want;
 }
 
 /** 核定編制佔滿編的比例：鄉間分隊 1/2、其他 2/3 */
@@ -405,6 +401,14 @@ function hrStopOrder(on) {
 /** 員額提案與 EMT-P 政策設定 */
 function hrSetPlan(key, val) {
   const H = hrEnsure();
+  if (key === 'wide') {
+    H.wide = val === '1' ? 1 : 0;
+    const gap = hrReqAmount('need').gap;
+    msg = H.wide
+      ? '全局增員提案：各分隊目標編制提高到 1.5 倍，尚缺員額 ' + gap + ' 人，每 ' + HR_COUNCIL_DAYS + ' 天送議會審議'
+      : '取消全局增員：不再提案，議會已核定的員額保留';
+    return;
+  }
   if (key === 'stop') {
     hrStopOrder(val === '1');
     return;

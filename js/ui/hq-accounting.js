@@ -76,6 +76,8 @@ function hqAcctHTML() {
     fmtMoney(F.maint) +
     '</div>' +
     (F.burden ? '<div><b>人事負擔</b>-' + fmtMoney(F.burden) + '</div>' : '') +
+    (F.pay ? '<div><b>本俸調高</b>-' + fmtMoney(F.pay) + '</div>' : '') +
+    (F.care ? '<div><b>隊員健康措施</b>-' + fmtMoney(F.care) + '</div>' : '') +
     '<div><b>跨縣市人情</b>' +
     maFavorTxt() +
     '</div>' +

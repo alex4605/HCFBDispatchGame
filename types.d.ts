@@ -1236,7 +1236,7 @@ interface GameState {
   blk?: Record<number, number>;
   xq?: Array<{ t: number; k: string; x: number; y: number; ov: any }>;
   /** 議會質詢週報、承諾、特別預算（js/sim/council.js） */
-  council?: { cur: any; log: any[]; promise: { n: number; due: number; day: number } | null; spb: { day: number; amt: number } | null };
+  council?: { cur: any; log: any[]; promise: { n: number; due: number; day: number } | null; spb: { day: number; amt: number } | null; hpDay?: number };
   /** 大型場所（js/sim/venue.js）：log 各場所案件紀錄、insp 安檢狀況、q 指定明天優先檢查的場所 */
   ven?: { log: Record<string, { d: number; n: string; ok: number }[]>; insp: Record<string, { d: number; def: string[]; due: number }>; q: string };
   /** 分階段開放（js/ui/stage.js，只影響介面）：提前開放到第幾階段、已通知到第幾階段、因待辦提前開放的科室 */
@@ -1341,7 +1341,16 @@ interface GameState {
   seed?: number;
   /** 危險物品管理科：列管場所、檢查紀錄、罰鍰累計 */
   hr?: {
-    rot: string; rest: number; ot: string; morale: number;
+    /** 勤休方案（hr-plan.js）與本俸 */
+    plan: string; planOld?: string; planDay?: number; planLow?: number; pay?: number; payOld?: number; payDay?: number; wide?: number;
+    /** 隊員健康與搶救負荷（hr-health.js） */
+    hp?: number; load?: number; loadNew?: number; stopD?: number;
+    /** 健康措施（hr-measures.js） */
+    care?: Record<string, number>; careDay?: Record<string, number>; exh?: number[]; exhDay?: number; anonLog?: number[]; chkDay?: number; sickN?: number; sickTo?: number;
+    restDay?: number; washFree?: number;
+    /** 剛湊齊勤一休二人數、人力不足開不出車、換發減輕負荷裝備的日子（輿情用） */
+    offDay?: number; noCrewDay?: number; gearDay?: number;
+    ot: string; morale: number;
     st: Array<{ auth: number; staff: number; tgt?: number }>;
     /** 局內機動員額：分隊下修編制空出、尚未分配的員額 */
     pool?: number;

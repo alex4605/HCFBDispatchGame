@@ -145,7 +145,16 @@ function hqDonGearCard(d) {
   const kCls = d.kind === 'temple' ? 'tm' : d.kind === 'corp' ? 'cp' : 'ct';
   let b = '',
     act = '';
-  if (d.lg)
+  if (d.hm)
+    act =
+      '<button data-dongear="' +
+      d.id +
+      ':0" class="on">' +
+      (d.hm === 'chk'
+        ? '接受贊助，本年度健檢不必自付'
+        : '收下，抵 ' + Math.round(d.budget / HR_CARE.wash.day) + ' 天送洗費用') +
+      '</button>';
+  else if (d.lg)
     act =
       '<button data-dongear="' +
       d.id +
@@ -182,7 +191,7 @@ function hqDonGearCard(d) {
     '</span></div><div class="sub sec-ct2">第 ' +
     d.day +
     ' 日來函 · ' +
-    (d.lg ? '捐贈耗材' : '捐贈裝備 · 剩款捐贈方同意轉作後勤') +
+    (d.hm ? '贊助隊員健康' : d.lg ? '捐贈耗材' : '捐贈裝備 · 剩款捐贈方同意轉作後勤') +
     '</div>' +
     donNoteHTML(d) +
     '' +

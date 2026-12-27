@@ -390,6 +390,7 @@ function hqBuyGear(lineKey, itemKey, tierId) {
   S.money -= tgt.c;
   acctLog('gear', -tgt.c);
   store[lineKey][itemKey] = tgt.id;
+  if (HR_LOAD_GEAR.some((g) => g[0] === lineKey && g[2] === tgt.id)) hrEnsure().gearDay = S.day;
   msg = '全市' + line.title + '升級完成：「' + tgt.n + '」（-' + fmtMoney(tgt.c) + '），全市人員外觀與戰力已同步更新';
   return true;
 }

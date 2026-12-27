@@ -21,9 +21,9 @@ env:
 
 jobs:
   static-checks:
-    name: Static Checks (syntax / lint / typecheck / interact)
+    name: Static Checks (syntax / lint / typecheck)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,15 +39,45 @@ jobs:
       - name: Run build checks
         run: npm run build
 
-      - name: Run core interactive regression tests
-        run: npm run test:interact
-
       - name: Upload compiled bundle
         uses: actions/upload-artifact@v4
         with:
           name: app-bundle
           path: dist/app.bundle.js
           retention-days: 1
+
+  interact:
+    name: Interactive Regression (shard ${{ matrix.shard }}/3)
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 單機要跑 13 分鐘以上，分三份同時跑
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: Run core interactive regression tests
+        env:
+          SHARD: ${{ matrix.shard }}/3
+        run: npm run test:interact
 
   playwright-fast:
     name: Playwright Fast Suites

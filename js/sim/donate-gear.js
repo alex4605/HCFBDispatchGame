@@ -96,6 +96,11 @@ const DON_LG = [
   { k: 'med', w: 5, note: '捐贈一批救護耗材（紗布、電極貼片、氧氣面罩、手套）' },
   { k: 'fire', w: 2, note: '捐贈一批消防水帶與瞄子' },
 ];
+/** 指名給隊員健康的捐贈（hr-measures.js） */
+const DON_HM = [
+  { hm: 'chk', w: 4, note: '贊助全體外勤一次年度健康檢查，希望弟兄姊妹先顧好自己' },
+  { hm: 'coat', w: 5, note: '捐贈一批備用防火衣，希望弟兄不用再穿濕的出門' },
+];
 
 /** 裝備的規格（名稱、造價） @param {any} e */
 const donGearDef = (e) => (e.body ? VEH_BODY[e.body] : VEH_ITEMS[e.slot]).tiers[e.tier];
@@ -103,7 +108,11 @@ const donGearDef = (e) => (e.body ? VEH_BODY[e.body] : VEH_ITEMS[e.slot]).tiers[
 /** 產生一件裝備或耗材捐贈 */
 function donGearPick() {
   // 捐贈方會先問局裡缺什麼：沒有車裝得下的裝備不會捐來
-  const L = [...DON_GEAR.filter((e) => garageOwnedUnits().some((u) => donGearFit(u, e))), ...DON_LG];
+  const L = [
+    ...DON_GEAR.filter((e) => garageOwnedUnits().some((u) => donGearFit(u, e))),
+    ...DON_LG,
+    ...DON_HM.filter((x) => x.hm !== 'chk' || !hrChkOk()),
+  ];
   let r = rng() * L.reduce((a, x) => a + x.w, 0);
   /** @type {any} */
   let g = L[0];
@@ -124,6 +133,13 @@ function donGearPick() {
     ),
     o = { id: uid++, day: S.day, donor: pick(src).n, kind, kindLbl, allowCodes: [] };
   if (g.k) return { ...o, note: g.note, budget: 20 + Math.round(rng() * 40), lg: g.k };
+  if (g.hm)
+    return {
+      ...o,
+      note: g.note,
+      budget: g.hm === 'chk' ? Math.round(hrStaffN() * HR_CHK_COST) : 100 + Math.round(rng() * 100),
+      hm: g.hm,
+    };
   const c = donGearDef(g).cost,
     room = garageOwnedUnits().filter((u) => donGearFit(u, g)).length,
     n = Math.max(1, Math.min(room, 1 + Math.floor(rng() * g.n), Math.floor(DON_GEAR_CAP[kind] / c)));
@@ -207,6 +223,12 @@ function donGearAct(v) {
   const [id0, us = ''] = String(v).split(':'),
     don = (S.donations || []).find((d) => d.id === +id0);
   if (!don) return;
+  if (don.hm) {
+    const nm = hrCareGift(don);
+    donGearDone(don, '', nm);
+    msg = '收下 ' + don.donor + ' 贊助的' + nm + '（約 ' + fmtMoney(don.budget) + '）';
+    return;
+  }
   if (don.lg) {
     const G = lgEnsure(),
       room = Math.max(0, lgNeed(don.lg) * LG_CAP_D - G.st[don.lg]),

@@ -1,4 +1,4 @@
-// 局本部 · 人事室：員額編制、勤休制度、士氣與超勤加班費
+// 局本部 · 人事室：員額編制、士氣與超勤加班費
 'use strict';
 
 function hrEsc(s) {
@@ -31,18 +31,14 @@ function hrPolicyRow(title, key, table, cur, costOf, attr) {
   return h + '</div>';
 }
 
-/** 試算：若改用指定政策，每週勤務時數與每日超勤費 */
+/** 試算：若改用指定政策，每週勤務時數、每日超勤費、超勤狀況與議會觀感 @param {'plan'|'ot'} key @param {string} val */
 function hrSimulate(key, val) {
   const H = hrEnsure();
-  const save = { rot: H.rot, rest: H.rest, ot: H.ot };
-  if (key === 'rest') H.rest = Number(val);
-  else H[key] = val;
-  const wk = hrWeekHours();
-  const cost = Math.round(hrOtLocal());
-  H.rot = save.rot;
-  H.rest = save.rest;
-  H.ot = save.ot;
-  return { wk, cost };
+  const old = H[key];
+  H[key] = val;
+  const r = { wk: hrWeekHours(), cost: Math.round(hrOtLocal()), pct: hrOtPct(), face: hrCouncilFace() };
+  H[key] = old;
+  return r;
 }
 
 /** 近期影響士氣的事件（殉職、議會刪減、撐過災害…） */
@@ -99,8 +95,9 @@ function hqHrHTML() {
   const P = M.parts;
   const part = (n, v) => (Math.round(v) ? n + ' ' + (v > 0 ? '+' : '') + Math.round(v) : '');
   const why = [
-    part('勤務疲勞', P.fat),
-    part('超勤收入', P.pay),
+    part('隊員健康', P.hp),
+    part('超勤與本俸', P.pay),
+    part('假難排', P.thin),
     part('缺員', P.under),
     part('停休命令', P.recall),
     part('欠發加班費', P.short),
@@ -140,7 +137,7 @@ function hqHrHTML() {
     ' 萬（裝備、保險、訓練攤提），目前每日 <b class="mono">' +
     fmtMoney(hrBurden()) +
     '</b>。新購車輛、新設分隊需要的人力越多，固定支出越高。</div>' +
-    '<div class="sub">基層收入＝本薪＋超勤。勤一休一 20/4 是實務常態，超勤領滿，隊員最開心；16/8 同時上班的人少，超勤領不滿；勤二休一連續在隊，容易過勞。局方想消化超勤、多發補休：省錢，對議會也好交代（目前議會觀感 ' +
+    '<div class="sub">基層收入＝本俸＋超勤。勤休方案決定工時：工時長，超勤領得滿，但健康負擔重；工時短，對議會好交代，但資淺隊員可能領不滿超勤薪水（目前議會觀感 ' +
     (hrCouncilFace() >= 0 ? '+' : '') +
     hrCouncilFace().toFixed(1) +
     '）。</div>' +
@@ -174,14 +171,8 @@ function hqHrHTML() {
     '<div class="sub">隊員在現場怎麼對待民眾，局裡沒辦法逐件掌握，只能從網路輿論和民意變化察覺。</div>' +
     hrXferHTML(H) +
     '</div>';
-  h += hrPolicyRow('輪休模式', 'rot', HR_ROT, H.rot, (k) => {
-    const r = hrSimulate('rot', k);
-    return '週 ' + Math.round(r.wk) + 'h · 每日 ' + fmtMoney(r.cost);
-  });
-  h += hrPolicyRow('勤中作息（勤務／休息）', 'rest', HR_REST, H.rest, (k) => {
-    const r = hrSimulate('rest', k);
-    return '週 ' + Math.round(r.wk) + 'h · 每日 ' + fmtMoney(r.cost);
-  });
+  h += hrPlanHTML();
+  h += hrParamHTML();
   h += hrPolicyRow('超勤加班費', 'ot', HR_OT, H.ot, (k) => '每日 ' + fmtMoney(hrSimulate('ot', k).cost));
   h +=
     '<div class="sub" style="margin:4px 0 8px">出勤時先動用清醒的當班人員；不足時喚醒勤中休息人員（延遲約 ' +
@@ -189,6 +180,7 @@ function hqHrHTML() {
     ' 秒），仍不足則該車無法出勤。平時不召回休假人員；只有災害預警或災害期間可於災害管理科下達停休命令，全體返隊（補位延遲約 ' +
     HR_DELAY_RECALL +
     ' 秒、返隊時數計超勤）。送訓、EMT-P 受訓、公務勤務與防火宣導都會佔用分隊人力。</div>';
+  h += hrCareHTML();
   {
     const X = emsXEnsure();
     const st = Math.round(X.stress);

@@ -340,7 +340,14 @@ const POST_LINES: readonly PostLine[] = [
   {
     act: { morale: [0, 55] },
     now: 'c_mor',
+    on: (x) => x.hr.long && !x.hr.changed,
     t: ['ff', 'neg', '新局長上任到現在，超勤還是沒少。不是要罵，就是累'],
+  },
+  {
+    act: { morale: [0, 55] },
+    now: 'c_mor',
+    on: (x) => x.hr.changed,
+    t: ['ff', 'neg', '新局長上任之後，班表是變了，人還是一樣累'],
   },
   { act: { morale: [82] }, now: 'c_morhi', t: ['ff', 'pos', '最近分隊氣氛很好，學長說好久沒這樣了'] },
   {

@@ -1,7 +1,7 @@
 // 核心互動自動化回歸測試（零外部相依，以 Node VM + 互動式 DOM/Canvas 測試殼執行真實 dist/app.bundle.js）
 // 涵蓋：戰略路況車流與塞車改道、派遣與局本部／名冊／ROE／改裝、歷史性案件雙動線／警力增援／醫療站併車順位／防誤觸退出、Ctrl+K 指令面板、介面密度、通知中心、手機版分頁切換與確定性驗證
 // 測試殼在 tests/interact/harness.js，各主題測試在 tests/interact/NN-*.js（自動找出，不必登記）；各檔互不相依，依 CPU 數同時執行
-// 只跑部分檔案：node tests/interact.js 34 35
+// 只跑部分檔案：node tests/interact.js 34 35；CI 分成幾台同時跑：SHARD=1/3 只跑第一份
 'use strict';
 
 const { spawn } = require('child_process');
@@ -11,10 +11,13 @@ const path = require('path');
 
 const dir = path.join(__dirname, 'interact');
 const only = process.argv.slice(2);
+// 分片：依檔名排序後輪流分給各份，每份都不漏、不重複
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 const files = fs
   .readdirSync(dir)
   .filter((f) => /^\d+-.*\.js$/.test(f) && (!only.length || only.includes(f.split('-')[0])))
-  .sort();
+  .sort()
+  .filter((_, i) => i % shards === shard - 1);
 const jobs = Math.max(1, Number(process.env.JOBS) || os.availableParallelism());
 
 let pass = 0,
