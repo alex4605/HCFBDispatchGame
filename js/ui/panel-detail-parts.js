@@ -287,6 +287,7 @@ function dMedRescue(inc, d) {
               ? '尚未回報，危急個案會以無線電回報'
               : '由現場救護員掌握，非危急不另回報（研發「5G 遠距救護車」後可即時顯示）') +
           '</div>';
+      h += ambcPanelHTML(inc);
       const sdx = emsShownDx(inc);
       h +=
         '<div class="kv" style="grid-template-columns:repeat(1,minmax(0,1fr))">' +
