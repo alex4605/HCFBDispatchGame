@@ -97,6 +97,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   if (k === 'guard' && side) {
     k = 'cover';
   }
+  if (k === 'cover' && B.ship) return tacShipCoolGo(inc, B, 'h', tacShipCoolOk(B, q) ? q : null, quiet);
   if (k === 'cover') {
     if (q.vol) {
       const why = !side || B.exp[side] === undefined ? '請點選鄰棟那一側' : tacIn(q) ? '人員在室內' : '';

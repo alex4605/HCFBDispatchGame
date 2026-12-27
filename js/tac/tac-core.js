@@ -276,8 +276,22 @@ const TAC_LIFTN = [
   '電梯斷電',
   '各組｜點頂樓的電梯機房｜切斷電梯主電源、鎖定機械煞車，之後才能安全開車廂門｜沒斷電就開門可能被夾或墜落',
 ];
+/** @type {[string, string]} */
+const TAC_SHIP_COVER = [
+  '冷卻船殼',
+  '幫浦組、雲梯車｜在屋外就能下｜從碼頭對船殼外面射水，減慢鋼板導熱，水大多流回海裡；要冷卻鄰船請用側欄｜',
+];
 /** 這個現場換了說法的指令（名稱、說明），沒換就是 undefined @param {TacticalState} B @param {string} k */
-const tacAltN = (B, k) => (!B ? undefined : B.lift && k === 'plug' ? TAC_LIFTN : B.out ? TAC_OUTN[k] : undefined);
+const tacAltN = (B, k) =>
+  !B
+    ? undefined
+    : B.ship && k === 'cover'
+      ? TAC_SHIP_COVER
+      : B.lift && k === 'plug'
+        ? TAC_LIFTN
+        : B.out
+          ? TAC_OUTN[k]
+          : undefined;
 /** @param {TacticalState} B @param {string} k */
 const tacTN = (B, k) => (tacAltN(B, k) || [TAC_TASK[k]])[0];
 /** 小組目前任務的名稱（帶線搜索是帶著水線的初期搜索） @param {TacticalState} B @param {Squad} q */

@@ -199,7 +199,7 @@ function tacProgOut(inc, B, q, k) {
     const lc = tacCel(B, q.lf, q.lc);
     return { p: lc ? tacP01(1 - lc.h) : 1, l: '過渡射水', col: '#38bdf8' };
   }
-  if (k === 'cover') return !tacProgWet(inc, q) ? tacProgDry() : { pulse: 1, l: '周界防護', col: '#38bdf8' };
+  if (k === 'cover') return !tacProgWet(inc, q) ? tacProgDry() : { pulse: 1, l: q.hull !== undefined ? tacShipCoolNm(q) : '周界防護', col: '#38bdf8' }; // prettier-ignore
   if (k === 'relay') return { pulse: 1, l: '中繼送水', col: '#38bdf8' };
   if (k === 'ask') return tacAskProg(B, q);
   if (k === 'ppv') return { pulse: 1, l: '正壓排煙', col: '#94a3b8' };

@@ -307,7 +307,7 @@ function tacShipSkAuto(inc, B) {
   }
   if (p.off !== 1) tacShipPortAsk(inc, B, 'off'); // 等答覆的時候先接拖帶、解纜
   if (tacShipRaftOn(B)) {
-    if (!sh.nb.by && !tacShipTow(inc, B, 'cg', 1)) tacShipTow(inc, B, 'boat', 1);
+    tacShipRaftClear(inc, B);
   } else if (!sh.tug) {
     if (!tacShipTug(inc, B, 'cg', 1) && !inc.cga) tacShipTug(inc, B, 'boat', 1);
   } else if (!sh.cut && !(sh.cutT > 0)) {
@@ -358,10 +358,14 @@ function tacShipSkStep(inc, B, dt) {
       q.tc = 0;
       q.prev = q.rl = null;
     } else if (tacIn(q) && !q.down && q.task !== 'exit' && !q.carry) tacOrder(inc, q, 'exit', -1, 0, 1);
-  // 船離岸後，碼頭上的雲梯與水砲都打不到了
+  // 船離岸後，碼頭上的雲梯與水砲都打不到了；在冷卻鄰船的照做
   if (tacShipLoose(B))
     for (const q of B.sq)
-      if (q.f < 0 && (q.line || ['sky', 'cover', 'trans'].includes(q.task))) {
+      if (
+        q.f < 0 &&
+        !(q.task === 'cover' && q.hull !== 'h') &&
+        (q.line || ['sky', 'cover', 'trans'].includes(q.task))
+      ) {
         q.task = 'idle';
         q.line = 0;
       }
@@ -500,6 +504,7 @@ function tacShipSkHTML(inc, B) {
 }
 /** 側欄按鈕 @param {string} v @param {any} inc @param {any} B */
 function tacShipSkClick(v, inc, B) {
+  if (tacShipCoolClick(v, inc, B)) return;
   if (v === 'go') tacShipSkGo(inc, B);
   else if (v === 'stop') tacShipSkStop(inc, B);
   else if (v === 'cut') tacShipCut(inc, B);
@@ -533,37 +538,6 @@ function tacShipSkGrade(B, sc, notes) {
   if (sh.hit) cut('loss', 12, '沒接拖船就解纜，起火船漂去撞到停泊的船：先接好拖帶');
 }
 
-/** 畫一條纜繩：綁著、繃緊、斷掉或解開 @param {CanvasRenderingContext2D} g @param {any} sh @param {number[]} p 船上 @param {number[]} e 繫船柱 @param {number} i 第幾條 @param {number} k @param {number} T */
-function tacShipRopeDraw(g, sh, p, e, i, k, T) {
-  g.strokeStyle = '#cbbf9a';
-  g.lineWidth = 1.6 * k;
-  g.beginPath();
-  if (sh.cut || i < (sh.snp || 0) || sh.sunk) {
-    if (sh.cut) {
-      // 解下來的纜繩盤在繫船柱旁
-      for (const r of [5, 7.5, 10]) {
-        g.moveTo(e[0] + r * k, e[1]);
-        g.arc(e[0], e[1], r * k, 0, TAU);
-      }
-    } else {
-      const a = Math.atan2(p[1] - e[1], p[0] - e[0]) + (i % 2 ? 1 : -1) * 1.5,
-        w = 26 * k * Math.min(1, (S.t - (sh.snpT || 0)) * 2 + 0.4);
-      g.moveTo(e[0], e[1]);
-      g.quadraticCurveTo(e[0] + Math.cos(a) * w * 0.6 - 6 * k, e[1] + Math.sin(a) * w * 0.6, e[0] + Math.cos(a) * w, e[1] + Math.sin(a) * w); // prettier-ignore
-    }
-    g.stroke();
-    return;
-  }
-  const taut = tacShipTaut(sh),
-    j = taut ? Math.sin(T * 38 + i * 2) * 1.1 : 0;
-  if (taut) {
-    g.strokeStyle = '#ff9a6a';
-    g.lineWidth = 2.1 * k;
-  }
-  g.moveTo(p[0], p[1]);
-  g.quadraticCurveTo((p[0] + e[0]) / 2 + j, (p[1] + e[1]) / 2 + (taut ? j : 4), e[0], e[1]);
-  g.stroke();
-}
 /** 拖纜：船頭或船側拉到拖船 @param {CanvasRenderingContext2D} g @param {any} G @param {any} B */
 function tacShipTugDraw(g, G, B) {
   const sh = B.ship,

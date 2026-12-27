@@ -47,7 +47,7 @@ function tacSeaHot(B) {
 }
 /** 正在拖隔壁船，或正在拖起火船（沉船戰術） @param {any} sh @param {string} by */
 const tacSeaTowBy = (sh, by) =>
-  (!!sh.nb && !sh.nb.gone && sh.nb.by === by) || (!!sh.tug && !sh.sunk && !sh.tug.done && sh.tug.by === by);
+  tacShipNbs(sh).some((n) => !n.gone && n.by === by) || (!!sh.tug && !sh.sunk && !sh.tug.done && sh.tug.by === by);
 /** 巡防艇正在拖船 @param {any} sh */
 const tacSeaTow = (sh) => tacSeaTowBy(sh, 'cg');
 /** 巡防艇該停在哪裡 @param {any} B */
