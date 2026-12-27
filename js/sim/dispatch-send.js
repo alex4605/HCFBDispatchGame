@@ -144,8 +144,7 @@ function callPol(inc, r) {
     pk = hwy ? 'hwp' : 'pol';
   inc.polT = (25 + (r === undefined ? rng() : r) * 20) * (inc.drillPolFast ? 0.5 : 1) * syncMult(pk);
   const role = polRoleOf(inc);
-  const withHealth =
-    inc.k === 'psych' || inc.k === 'crisis' || inc.k === 'suicall' || inc.k === 'selfharm' || inc.k === 'overdose';
+  const withHealth = citDohCase(inc);
   const eta = Math.ceil(inc.polT);
   radio(
     inc,
@@ -164,7 +163,7 @@ function callPol(inc, r) {
               ? '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場協助外圍警戒與人潮疏導。'
               : '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場。',
   );
-  const sn = syncNote(pk);
+  const sn = syncNote(pk) + (withHealth ? syncNote('doh') : '');
   if (sn) radio(inc, CC_CALLSIGN, '安民補充' + sn + '。');
 }
 // 急救先鋒（志願 CPR／AED 人員）：依人口密度決定響應機率與到場時間

@@ -9,6 +9,7 @@ const PLACE = {
   city: { id: -12, html: () => cityHallHTML() },
   council: { id: -13, html: () => councilHTML() },
   cga: { id: -15, html: (m) => cgaHqHTML(m) },
+  doh: { id: -16, html: () => dohHqHTML() },
 };
 const VENUE_ID = -14;
 /** 目前選取的大型場所 */
@@ -16,7 +17,7 @@ let venueSel = '';
 
 /** 目前選取的地標（沒有就 null） */
 function placeSel() {
-  if (sel === null || sel > -11 || sel < -15) return null;
+  if (sel === null || sel > -11 || sel < -16) return null;
   if (sel === VENUE_ID) return venues().find((m) => venueKey(m) === venueSel) || null;
   return LMK.find((m) => PLACE[m.k] && PLACE[m.k].id === sel) || null;
 }
@@ -36,7 +37,7 @@ function placeHit(x, y) {
   if (m) placePick(m);
   return !!m;
 }
-/** 由按鈕前往：k 為 city／council／polhq／cga */
+/** 由按鈕前往：k 為 city／council／polhq／cga／doh */
 function placeGo(k) {
   const m = LMK.find((q) => q.k === k);
   if (!m) return;

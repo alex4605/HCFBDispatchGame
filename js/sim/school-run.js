@@ -250,9 +250,10 @@ function trainStep() {
   if (L.goals.every((g) => g[1](inc, B))) {
     TRAIN.pass[TRAIN.lv - 1] = 1;
     trainSave();
+    const joint = rangeTrained(TRAIN.lv);
     const tail =
       L.done || (tacUnlocked() ? '已取得現場指揮權，可挑戰第 4～12 關進階專精與田埔山域訓練場課程！' : '繼續下一關。');
-    trainEnd('🎉 ' + L.n + ' 通過！' + tail);
+    trainEnd('🎉 ' + L.n + ' 通過！' + tail + joint);
   }
 }
 /**

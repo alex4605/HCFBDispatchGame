@@ -203,8 +203,9 @@ function tacPsychMoodDelta(B, P, sqInRoom, trM) {
 
   // 協同專業人員（衛生局／自殺防治／校護輔導師）在同層協助緩解
   if (P.health && P.health.f === pat.f && !P.doorLocked) {
-    dEmo -= 0.34;
-    dViol -= 0.2;
+    const k = P.isTrain7 || P.health.role === 'school' ? 1 : citDohMult(); // 和衛生局越熟，越接得上話
+    dEmo -= 0.34 * k;
+    dViol -= 0.2 * k;
   }
 
   // 家暴案件：施暴方已上銬或安全隔離時，現場暴力風險自然大幅消退

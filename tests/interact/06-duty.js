@@ -378,7 +378,7 @@ const syncCheck37 = (() => {
   return s37.run(`(() => {
     S.sync = null;
     const Y = syncEnsure();
-    const startOk = Object.keys(SYNC_AG).join() === 'pol,er,cga' && Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
+    const startOk = Object.keys(SYNC_AG).join() === 'pol,er,cga,doh' && Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
     // 1) 實際合作累積，每天有上限
     for (let i = 0; i < 50; i++) syncOp('pol');
     const capOk = Math.abs(Y.pol.v - (SYNC_START + SYNC_DAY_CAP)) < 0.01 && syncMult('pol') < 1;
@@ -427,7 +427,7 @@ const syncCheck37 = (() => {
     // 6) 介面
     const html = syncHTML();
     const uiOk = /外部協作默契/.test(html) && /聯合演練/.test(html) && /毒化災應變隊/.test(html) && /各急診/.test(html) && /不熟|流程/.test(html);
-    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill="[a-z]+"/g) || []).join() === 'data-syncdrill="er"' && /data-goplace="polhq"/.test(html) && /data-syncdrill="pol"/.test(polHqHTML()) && polOk && erOk && uiOk;
+    const ok = startOk && capOk && nextDay && decayOk && floorOk && drillOk && lvOk && (html.match(/data-syncdrill="[a-z]+"/g) || []).join() === 'data-syncdrill="er"' && /data-goplace="polhq"/.test(html) && !/data-syncdrill/.test(polHqHTML()) && !syncDrill('pol') && !syncDrill('doh') && /水域聯合演練/.test(syncAgRow('cga')) && polOk && erOk && uiOk;
     return { ok, startOk, capOk, nextDay, decayOk, floorOk, drillOk, lvs, lvOk, polOk, lo, hi: hi.t, erOk, er0, er1, uiOk };
   })()`);
 })();

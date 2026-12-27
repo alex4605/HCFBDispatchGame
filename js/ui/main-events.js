@@ -318,6 +318,9 @@ const HQ_CLICK = {
   syncdrill(v) {
     syncDrill(v);
   },
+  rangedrill(v) {
+    rangeDrill(v);
+  },
   stage(v) {
     stageAct(v);
   },

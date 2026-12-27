@@ -81,7 +81,8 @@ function hospIdxOf(u) {
   let bi = -1,
     bd = 1e9;
   HOSP.forEach((H, i) => {
-    const d = Math.hypot(u.x - (H.p[0] + (H.w || 1) / 2), u.y - (H.p[1] + (H.h || 1) / 2));
+    // 都用格子中心比：相鄰的兩家醫院（勝璇與民生）才不會認錯
+    const d = Math.hypot(u.x + 0.5 - (H.p[0] + (H.w || 1) / 2), u.y + 0.5 - (H.p[1] + (H.h || 1) / 2));
     if (d < bd && d <= Math.max(H.w || 1, H.h || 1) + 2.8) {
       bd = d;
       bi = i;

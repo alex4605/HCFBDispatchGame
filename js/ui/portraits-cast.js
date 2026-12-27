@@ -553,6 +553,23 @@ const HQ_CAST = {
     back: pkScreens('#9cc4ff'),
     front: (K) => pkBoard(24, 85, -8, '#3f5f9c', '#3b82f6') + pkHand(34, 92, K),
   },
+  // 衛生局心理衛生科：青綠背心、短髮、個案資料夾
+  doh_liaison: {
+    fem: 1,
+    skin: 'light',
+    face: 'round',
+    hair: 'bob',
+    hc: '#2a2230',
+    brow: 'kind',
+    mouth: 'warm',
+    glass: '#1f4a4a',
+    wear: 'vest',
+    w: { under: '#eef6f5', c: '#0f8a80', trim: '#0a5a54', band: '#d9f5ee' },
+    bg: ['#1f7f78', '#07282a'],
+    back: pkShelf('#5eead4', '#e8c98a'),
+    front: (K) =>
+      pkTag(31, 74, '衛生局', '#0a4a46', '#d9fff6') + pkBoard(68, 84, 8, '#0f766e', '#5eead4') + pkHand(60, 92, K),
+  },
   cga_liaison: {
     skin: 'tan',
     face: 'square',

@@ -198,7 +198,7 @@ function certOpen(id) {
   C.lastOpen = { id, n: c.n, day: S.day };
   certDirty();
   msg =
-    (c.pol ? '與警察局合辦' : '消防學校開辦') +
+    (c.id === 'cit' ? '與衛生局、警察局合辦' : c.pol ? '與警察局合辦' : '消防學校開辦') +
     '「' +
     certLabel(id) +
     '」課程，依目標比例每日最多送訓 ' +
@@ -264,7 +264,8 @@ function certDaily() {
   let grad = 0,
     sent = 0,
     spend = 0,
-    lapse = 0;
+    lapse = 0,
+    cit = 0;
   // 結訓
   C.pipe = C.pipe.filter((p) => {
     if (p.day > S.day) return true;
@@ -275,10 +276,12 @@ function certDaily() {
       if (cur < certPool(c, p.si)) {
         C.cnt[p.id][p.si] = cur + 1;
         grad++;
+        if (p.id === 'cit') cit++;
       }
     }
     return false;
   });
+  if (cit) citClassDone();
   // 複訓（證照效期屆滿）：每個效期週期一次付清全體持證者的複訓費（初訓費六成）；
   // 停辦或經費不足則三成持證者逾期失效，一週後再試
   let refresh = 0;

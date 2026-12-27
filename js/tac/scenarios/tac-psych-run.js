@@ -164,7 +164,8 @@ function tacPsychTaskAssess(inc, B, q, dt) {
 
   if (P.health && !P.health.coAssess && !P.health.coDone) tacPsychStartNurseAssess(inc, B, P);
   const need = q.psychNeed || (q.als ? 5.2 : 7.6);
-  const nurseM = P.health && P.health.coAssess ? 1.22 : 1;
+  const nurseM =
+    P.health && P.health.coAssess ? (P.isTrain7 || P.health.role === 'school' ? CIT_NURSE : citNurseMult()) : 1;
   q.wk = (q.wk || 0) + dt * (q.als ? 1.2 : 1) * spdMult * nurseM * (P.hist ? 1.25 : 1);
   if (P.health && P.health.coAssess) P.emo = Math.max(10, P.emo - dt * 1.2);
   if (rng() < dt * 0.35) tacSay(q, 'assess', B);
