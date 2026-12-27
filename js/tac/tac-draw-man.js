@@ -179,15 +179,18 @@ function tacPHaz(g, r, lv, o) {
 } // 肺力閥
 
 // 消防／救助／救護人員（面向 +x）
-// opt：role fire|rescue|ems、lead 小隊長、rookie 菜鳥、haz 防護等級（F/A/B/C）、hiRisk RTF／精神急症高危現場、
+// opt：role fire|rescue|ems|tcert（防災士是便服民眾，見 tac-draw-tcert.js）、lead 小隊長、rookie 菜鳥、haz 防護等級（F/A/B/C）、hiRisk RTF／精神急症高危現場、
 //      armor iiia|plate、stab 防刺背心、scba、step、kit、pose、down、
 //      emsR 救護分工：als 高級救護技術員（金色肩帶＋ALS 臂章）、vol 鳳凰救護義消（淡藍制服＋淡藍帽）
 function tacMan(g, x, y, r, col, a, opt) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
-  tacManBody(g, r, col, opt || {});
-  skyMan(g, r, true);
+  if (opt && opt.role === 'tcert') tacManTcert(g, r, opt);
+  else {
+    tacManBody(g, r, col, opt || {});
+    skyMan(g, r, true);
+  }
   g.restore();
 }
 function tacManBody(g, r, col, opt) {
@@ -205,11 +208,6 @@ function tacManBody(g, r, col, opt) {
   if (haz) {
     tacPHaz(g, r, haz, { step, pose, t });
     if (armor) tacPArmor(g, r, armor, '#facc15');
-    tacPProp(g, r, act, t, opt.gl);
-    return;
-  }
-  if (role === 'tcert') {
-    tacManTcert(g, r, { pose, step, t });
     tacPProp(g, r, act, t, opt.gl);
     return;
   }
@@ -505,48 +503,4 @@ function tacManEms(g, r, gs, o) {
   g.fillStyle = '#dc2626';
   g.fillRect(r * 0.0, -r * 0.06, r * 0.2, r * 0.12);
   g.fillRect(r * 0.04, -r * 0.16, r * 0.12, r * 0.32);
-}
-
-// T-CERT 社區防災士（便服袖＋高視度橘色反光背心＋白色輕搜救頭盔橘帶頭燈，無 SCBA）
-function tacManTcert(g, r, o) {
-  tacPFeet(g, r, o.step, '#1f2937');
-  tacPArms(g, r, o.pose, o.step, '#334155', '#e8c6ad', 0.34, o.t);
-  // 軀幹：便服底＋高視度橘色 T-CERT 背心＋銀黃反光條
-  tacPTorso(g, r, '#334155', 'rgba(0,0,0,.38)');
-  g.fillStyle = '#f97316';
-  g.beginPath();
-  g.ellipse(0, 0, r * 0.68, r * 1.02, 0, 0, TAU);
-  g.fill();
-  g.strokeStyle = '#c2410c';
-  g.lineWidth = Math.max(0.5, r * 0.08);
-  g.stroke();
-  // 銀黃反光條（雙直條）
-  g.fillStyle = '#fef08a';
-  g.fillRect(-r * 0.44, -r * 0.9, r * 0.16, r * 1.8);
-  g.fillRect(r * 0.16, -r * 0.86, r * 0.14, r * 1.72);
-  // 輕搜救腰側小包／手電筒微光
-  g.fillStyle = '#1e293b';
-  scRR(g, -r * 0.2, r * 0.86, r * 0.52, r * 0.34, r * 0.08);
-  g.fill();
-  g.fillStyle = 'rgba(254,240,138,.25)';
-  g.beginPath();
-  g.moveTo(r * 0.56, 0);
-  g.lineTo(r * 1.9, -r * 0.55);
-  g.lineTo(r * 1.9, r * 0.55);
-  g.closePath();
-  g.fill();
-  // 白色輕搜救安全頭盔＋橘色識別帶＋頭燈
-  g.fillStyle = '#f8fafc';
-  g.beginPath();
-  g.arc(r * 0.08, 0, r * 0.52, 0, TAU);
-  g.fill();
-  g.strokeStyle = 'rgba(15,23,42,.45)';
-  g.lineWidth = Math.max(0.5, r * 0.08);
-  g.stroke();
-  g.fillStyle = '#f97316';
-  g.fillRect(-r * 0.42, -r * 0.11, r * 0.98, r * 0.22);
-  g.fillStyle = '#fef08a';
-  g.beginPath();
-  g.arc(r * 0.54, 0, r * 0.14, 0, TAU);
-  g.fill();
 }

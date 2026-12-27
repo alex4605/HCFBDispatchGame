@@ -78,6 +78,7 @@ function tacSquadCrew(X, Q) {
     // 救護分工：ALS 組由第一員（高級救護技術員）背心電監視器；鳳凰義消協勤時最後一員是義消，攜鏟式擔架
     const emsR = q.ty !== 'ems' ? '' : q.volEms && i === n - 1 ? 'vol' : (q.als || q.volEms) && i === 0 ? 'als' : '';
     // 停車整裝：消防／救助隊員在車側背氣瓶、戴面罩；救護人員剛下車即穿救護背心取救護包
+    const who = isTc && !q.mil ? tcertWho(inc.id, i) : undefined;
     const gm = gear ? tacGearMember(B, q, i, n, fr, T, p) : null;
     if (gm && gm.hide) continue;
     if (gm && gm.step && i === 0) Q.tagP = [gm.x, gm.y]; // 走進來的途中，進度條跟著隊長
@@ -86,6 +87,7 @@ function tacSquadCrew(X, Q) {
       tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
         scba: !isEms && !isTc && !q.sdb && gm.scba,
         role,
+        who,
         lead: i === 0 && !isEms && !isTc,
         rookie: !!q.rookie,
         hiRisk,
@@ -151,11 +153,14 @@ function tacSquadCrew(X, Q) {
     }
     const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc ? 0.08 : 0.18),
       scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
-    if (lampBox) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
+    // 防災士只有拿手電筒的人照得亮
+    const lamp = lampBox && (!who || who.kit === 'torch');
+    if (lamp) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
     tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
       scba,
       step: gait,
       role,
+      who,
       lead: i === 0 && !isEms && !isTc,
       rookie: !!q.rookie,
       hiRisk,
@@ -175,7 +180,7 @@ function tacSquadCrew(X, Q) {
       haz: hazLv,
       down: !!q.down,
     });
-    if (lampBox) skyLampDot(g, p[0] + ox, p[1] + oy, ma, fr, lampK);
+    if (lamp && !who) skyLampDot(g, p[0] + ox, p[1] + oy, ma, fr, lampK);
     if (scba && q.vcfg && q.vcfg.scbaLed) tacAirLed(g, p[0] + ox, p[1] + oy, ma, fr, q.air, T);
   }
   if (tacK9SarOn(B, q)) tacSquadDog(X, Q, pr0);
