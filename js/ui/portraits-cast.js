@@ -75,7 +75,7 @@ const pkTruck = (x, y) =>
   y +
   ')"><rect x="0" y="0" width="30" height="24" rx="2.4" fill="#b8322a"/><rect x="3" y="4" width="24" height="9" rx="1.2" fill="#a9cfe4"/><rect x="5" y="-3.4" width="8" height="3.4" rx="1" fill="#4f8ff0"/><rect x="17" y="-3.4" width="8" height="3.4" rx="1" fill="#ef5350"/><rect x="0" y="15.4" width="30" height="2.4" fill="#f4f6f8"/><circle cx="5" cy="21" r="1.9" fill="#fff3c4"/><circle cx="25" cy="21" r="1.9" fill="#fff3c4"/></g>';
 
-/** 醫囑審查主管手上的卷宗 @param {[string, string, string]} K @param {string} mark 批註 */
+/** 醫政事務科科長手上的卷宗 @param {[string, string, string]} K @param {string} mark 批註 */
 const pkRevFront = (K, mark) =>
   pkTag(27, 80, '醫政科', '#1e2650', '#dfe4ff') +
   pkBoard(76, 81, 8, '#4b558f', '#94a3b8') +
@@ -575,7 +575,7 @@ const HQ_CAST = {
     front: (K) =>
       pkTag(31, 74, '衛生局', '#0a4a46', '#d9fff6') + pkBoard(68, 84, 8, '#0f766e', '#5eead4') + pkHand(60, 92, K),
   },
-  // 衛生局醫政事務科，審預立醫囑：深藍西裝、細框眼鏡，手上是審查卷；表情與卷上的批註隨保守度改變（HQ_CAST_MOOD）
+  // 衛生局醫政事務科科長，審預立醫囑：深藍西裝、細框眼鏡，手上是審查卷；表情與卷上的批註隨保守度改變（HQ_CAST_MOOD）
   doh_review: {
     skin: 'fair',
     face: 'slim',

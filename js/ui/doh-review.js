@@ -1,4 +1,4 @@
-// 衛生局醫政事務科：預立醫囑審查主管。保守度高時存疑、低時開放；對整體與每一項醫囑各有看法
+// 衛生局醫政事務科科長：審預立醫囑。保守度高時存疑、低時開放；對整體與每一項醫囑各有看法
 // 只讀狀態：保守度怎麼變、門檻多少都在 js/sim/ems-doh.js，這裡只決定說什麼、用哪一種表情
 'use strict';
 
@@ -57,7 +57,7 @@ const DOH_REV_LINES = [
   // 存疑
   {
     on: dohRevAt(0),
-    t: '敝姓邱，預立醫囑是我這邊審。先說在前面：醫師不在現場，藥就先打下去，這件事我到現在還不太放心。',
+    t: '敝姓邱，醫政事務科科長，預立醫囑是我這邊審。先說在前面：醫師不在現場，藥就先打下去，這件事我到現在還不太放心。',
   },
   { on: dohRevAt(0), t: '您說能救人，我相信。我要問的是，打錯的那一次，誰會知道、多久會知道。' },
   { on: dohRevAt(0), t: '線上問一下醫師，也不過一兩分鐘。貴局要說服我的，是那一兩分鐘為什麼不能等。' },
@@ -203,7 +203,7 @@ function dohRevTail(id) {
   return '';
 }
 
-/** 審查主管的橫幅 @param {string} txt @param {string} sub 已是 HTML @param {number} sz */
+/** 科長的橫幅 @param {string} txt @param {string} sub 已是 HTML @param {number} sz */
 const dohRevBannerHTML = (txt, sub, sz) =>
   portraitHqBannerHTML('doh_review', esc(txt), sub, { sz, mood: DOH_REV_ART[dohRevMood()] });
 /** 科技樹詳情裡的一小塊 @param {string} id */

@@ -26,7 +26,7 @@ const HQ_PORTRAIT_META = {
   vol_chief: { n: '義消總隊總隊長', col: '#fb923c', brd: 'rgba(249,115,22,.55)', bg: 'rgba(36,20,14,.78)' },
   pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
   doh_liaison: { n: '衛生局聯絡窗口', col: '#5eead4', brd: 'rgba(45,212,191,.55)', bg: 'rgba(10,36,36,.78)' },
-  doh_review: { n: '衛生局預立醫囑審查主管', col: '#a5b4fc', brd: 'rgba(129,140,248,.5)', bg: 'rgba(20,24,46,.78)' },
+  doh_review: { n: '衛生局醫政事務科科長', col: '#a5b4fc', brd: 'rgba(129,140,248,.5)', bg: 'rgba(20,24,46,.78)' },
   cga_liaison: { n: '海巡署聯絡官', col: '#7dd3e8', brd: 'rgba(80,180,210,.55)', bg: 'rgba(10,30,42,.78)' },
 };
 

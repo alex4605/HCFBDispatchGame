@@ -1,4 +1,4 @@
-// 390–391：衛生局預立醫囑審查主管的看法與表情；和衛生局合作很緩慢地降低保守度
+// 390–391：衛生局醫政事務科科長的看法與表情；和衛生局合作很緩慢地降低保守度
 'use strict';
 const { check, createAppSandbox } = require('./harness');
 
@@ -17,7 +17,7 @@ const a = createAppSandbox({ seed: 25 }).run(`(() => {
     D.c = c; scan(k);
     placeGo('doh');
     const h = detailHTML();
-    seen[k] = { view: dohRevView('decomp'), art: portraitHqAvatarSVG('doh_review', 60, DOH_REV_ART[dohRevMood()]), page: /衛生局預立醫囑審查主管/.test(h) && h.includes('目前態度：' + DOH_REV_MOOD[dohRevMood()]) };
+    seen[k] = { view: dohRevView('decomp'), art: portraitHqAvatarSVG('doh_review', 60, DOH_REV_ART[dohRevMood()]), page: /衛生局醫政事務科科長/.test(h) && h.includes('目前態度：' + DOH_REV_MOOD[dohRevMood()]) };
   }
   o.page = Object.values(seen).every((s) => s.page && !/undefined|NaN/.test(s.art));
   o.diff = new Set(Object.values(seen).map((s) => s.view)).size === 3 && new Set(Object.values(seen).map((s) => s.art)).size === 3;
@@ -31,11 +31,11 @@ const a = createAppSandbox({ seed: 25 }).run(`(() => {
   D.c = 80; D.susp = {};
   const w = dohRevWait();
   o.wait = w.length > 0 && w.every((q, i) => q.g < 80 && (!i || q.g <= w[i - 1].g)) && dohReviewHTML().includes('data-emstree="open:' + w[0].n.id + '"');
-  emsTreeOpen(w[0].n.id); o.open = emsTreeSel === w[0].n.id && $('emsTreeModal').innerHTML.includes('衛生局預立醫囑審查主管'); emsTreeClose();
+  emsTreeOpen(w[0].n.id); o.open = emsTreeSel === w[0].n.id && $('emsTreeModal').innerHTML.includes('衛生局醫政事務科科長'); emsTreeClose();
   return o;
 })()`);
 check(
-  '390. 醫囑審查主管：保守度高存疑、低則開放，表情與每一項醫囑的看法都跟著變',
+  '390. 醫政事務科科長：保守度高存疑、低則開放，表情與每一項醫囑的看法都跟著變',
   !a.bad.length && ['page', 'diff', 'susp', 'ids', 'wait', 'open'].every((k) => a[k]),
   a,
 );
