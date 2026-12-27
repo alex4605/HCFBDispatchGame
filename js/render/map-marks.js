@@ -264,6 +264,8 @@ function mapUnitBadge(u, c) {
     return ['燈', 'rgba(226,86,79,.88)', '#fff'];
   return null;
 }
+/** 名條上緣離車輛中心多遠：依車頭方向算車身在畫面上的高度，直向停的車也不會被名條蓋住 @param {number} L 車長 @param {number} W 車寬 @param {number} hd 車頭方向 */
+const vehTagDy = (L, W, hd) => Math.max(10, (Math.abs(Math.sin(hd)) * L + Math.abs(Math.cos(hd)) * W) / 2 + 4);
 /** 車輛呼號 */
 function mapUnitTag(u, c, vehLod, cx, labelY) {
   const lb = u.cs + (u.mode ? ' ' + u.mode : '');
@@ -300,7 +302,8 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       afloat = !RD[wk] && TR[wk] === 1;
     const mv = MAP_MOVING_ST.has(u.st),
       lightOn = MAP_LIGHT_ST.has(u.st);
-    const fadeOut = (fa > 0 && liveU.has(u.id) ? 1 - fa : 1) * (gt ? gt.a : 1),
+    // 現場畫面淡入途中，車輛與名條仍只由這裡畫；到門檻才整批交給現場畫面（scVehicles），不會疊成兩份
+    const fadeOut = gt ? gt.a : 1,
       gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
     ctx.save();
@@ -326,7 +329,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
         skyVeh(ctx, u, vl, vw, lightOn);
       }
       ctx.restore();
-      labelY = cy + Math.max(vw * 0.72 + 5, 10);
+      labelY = cy + vehTagDy(vl * gk, vw * gk, uhd);
     } else if (vehLod === 1) {
       // 次放大（20 <= c < SC_MAP）：車輛簡化俯視圖、面朝方向、尺寸固定清晰不用對齊車道
       const [sl, sw] = mapVehSimpleDim(u, c);
@@ -339,7 +342,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       ctx.restore();
       badgeDx = Math.max(8, sl * 0.34);
       badgeDy = -Math.max(11, sw * 0.85 + 5);
-      labelY = cy + Math.max(sw * 0.72 + 5, 11);
+      labelY = cy + vehTagDy(sl * gk, sw * gk, uhd);
     } else {
       // 次次放大（c < 20）：車輛 CAD 圖標固定橫放不旋轉，內含車輛呼號（數字代碼）
       const bw = Math.max(16, Math.min(26, c * 1.42 + 4)),

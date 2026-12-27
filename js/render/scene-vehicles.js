@@ -3,6 +3,8 @@
 'use strict';
 function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
   // 車輛（同步戰術模式俯視車體藍本 tacVeh；大地圖模式嚴格對齊 20m/格 道路標線比例並共用平滑姿態）
+  // 大地圖還在淡入時（未到 SC_MAP）車輛由 mapUnitsDraw 畫，這裡不重複畫
+  if (onMap && c < SC_MAP) return;
   const mapPpm = onMap ? c / MAP_SIG_CELL_M : 0;
   for (const u of crew) {
     if (u.st === 'idle' || u.st === 'oos' || u.st === 'back') continue;
@@ -214,7 +216,7 @@ function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
       g.font = '600 ' + fsz + 'px ' + FONT;
       const tw = g.measureText(lb).width + 6;
       const th = onMap ? 14 : c * 0.3;
-      const ty = onMap ? uy + Math.max(W2 * 0.72 + 4, 10) : uy + c * 0.2;
+      const ty = onMap ? uy + vehTagDy(L, W2, uhd) : uy + c * 0.2;
       g.fillStyle = 'rgba(0,0,0,.8)';
       scRR(g, ux - tw / 2, ty, tw, th, 2.5);
       g.fill();
