@@ -69,6 +69,16 @@ function emsFuOutcome(r) {
   const cat = emsFuCat(r);
   const d = 2 + Math.floor(emsIdHash(r.id, 92) * 8);
   if (cat === 'ohca') {
+    // 院前葉克膜啟動：現場沒恢復心跳的合適個案，到院後接上葉克膜仍有機會
+    if (!r.rosc && ids.includes('ecpr_alert')) {
+      const q = Math.max(0.08, Math.min(0.35, (r.sv || 0.2) * 0.7));
+      if (h < q)
+        return {
+          txt: '到院後接上葉克膜，心跳恢復，' + (h < q * 0.6 ? '神經預後良好出院' : '出院後仍需長期復健'),
+          good: h < q * 0.6 ? 2 : 1,
+          why: '現場提早啟動，醫院在病人到達前備妥葉克膜',
+        };
+    }
     if (!r.rosc) return { txt: '到院後持續急救無效，急診宣告死亡', good: 0, why: '到院前未恢復自發循環' };
     let p = (r.sv || 0.3) * 0.9 + g * 0.6;
     if (r.htFix) p += 0.15;

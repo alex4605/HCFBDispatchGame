@@ -16,16 +16,16 @@ const EMS_MED_TAGS = {
   衰弱與脫水: ['gi'],
   酒精中毒: ['alcohol', 'altered'],
   單純外傷: ['minorTrauma'],
-  疑似急性心肌梗塞: ['acs'],
+  疑似急性心肌梗塞: ['acs', 'stemi'],
   疑似急性冠心症: ['acs'],
   疑似急性腦中風: ['stroke'],
   // STEMI 差分：下壁合併右心室梗塞禁 NTG；左主幹病變（aVR）暫緩 P2Y12（可能緊急繞道手術）；主動脈剝離偽裝成 ACS，禁抗血小板與溶栓
-  急性前壁心肌梗塞: ['acs', 'pulmEdema'],
-  急性側壁心肌梗塞: ['acs'],
-  急性下壁心肌梗塞: ['acs', 'brady'],
-  急性下壁合併右心室梗塞: ['acs', 'brady', 'shock', 'rvInf'],
-  '疑似左主幹病變（aVR ST 上升）': ['acs', 'shock', 'lmca'],
-  急性後壁心肌梗塞: ['acs'],
+  急性前壁心肌梗塞: ['acs', 'stemi', 'pulmEdema'],
+  急性側壁心肌梗塞: ['acs', 'stemi'],
+  急性下壁心肌梗塞: ['acs', 'stemi', 'brady'],
+  急性下壁合併右心室梗塞: ['acs', 'stemi', 'brady', 'shock', 'rvInf'],
+  '疑似左主幹病變（aVR ST 上升）': ['acs', 'stemi', 'shock', 'lmca'],
+  急性後壁心肌梗塞: ['acs', 'stemi'],
   疑似主動脈剝離: ['acs', 'pain', 'aortic'],
   // 中風差分：後循環中風 FAST 陰性，靠 BE-FAST；腦幹、小腦中風易惡化
   '疑似急性腦中風（大血管阻塞）': ['stroke'],
@@ -280,10 +280,10 @@ const EMS_DX_MISREAD = {
 };
 /** 誤讀成的差分代碼 → 該判讀會帶出的病況標籤（不在 MED 中的「非 ST 上升急性冠心症」等） */
 const EMS_DX_READ_TAGS = {
-  stemiInf: ['acs', 'brady'],
-  stemiRv: ['acs', 'brady', 'shock', 'rvInf'],
-  stemiAnt: ['acs', 'pulmEdema'],
-  stemiLat: ['acs'],
+  stemiInf: ['acs', 'stemi', 'brady'],
+  stemiRv: ['acs', 'stemi', 'brady', 'shock', 'rvInf'],
+  stemiAnt: ['acs', 'stemi', 'pulmEdema'],
+  stemiLat: ['acs', 'stemi'],
   nstemi: ['acs'],
   teleAmi: ['acs'],
   tNonsp: [],

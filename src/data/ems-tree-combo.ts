@@ -94,16 +94,17 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
   {
     id: 'antiplatelet',
     name: '抗血小板藥',
-    dose: 'Aspirin 300 mg 嚼服；確認 STEMI 後加 Prasugrel 60 mg',
+    dose: 'Aspirin 300 mg 嚼服；確認 STEMI 後加 Prasugrel 20 mg',
     indication: '急性冠心症胸痛先給 Aspirin；完成 12 導程判讀複訓後，確認 STEMI 的病患再加上 Prasugrel 負荷劑量。',
-    contra: '疑似主動脈剝離、活動性出血或對水楊酸過敏者禁用；左主幹病變可能需要緊急開胸，暫緩 Prasugrel。',
+    contra:
+      '疑似主動脈剝離、活動性出血或對水楊酸過敏者禁用；曾中風或 TIA 者不可給 Prasugrel；左主幹病變可能需要緊急開胸，暫緩 Prasugrel。',
     branch: '基礎給藥',
     col: 1,
     row: 4.4,
     prereqs: ['basic_diag'],
     px: { s: 0.31, sys: 0, tr: 0.5 },
 
-    effectLabel: '心肌梗塞處置 +5%；STEMI 再 +8%（需 12 導程判讀複訓）',
+    effectLabel: '心肌梗塞處置 +7%；STEMI 再 +8%（需 12 導程判讀複訓）',
     desc: '到院前就開始抑制血小板凝集，縮短血管再通前的缺血時間。',
     bonus: {},
     parts: [
@@ -115,16 +116,16 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
           '經 12 導程評估疑似急性冠心症（ACS／STEMI）之典型或非典型缺血性胸痛（胸悶壓迫感、冒冷汗、輻射至左臂或下巴），且病患意識清醒可安全吞嚥。',
         contra:
           '已知水楊酸／NSAIDs 過敏、活動性消化道出血、疑似主動脈剝離（撕裂感背痛／雙臂血壓差）或剛發生嚴重出血創傷者禁用。',
-        bonus: { cardiac: 0.05, qual: 2 },
+        bonus: { cardiac: 0.07, qual: 2 },
       },
       {
         id: 'prasugrel',
-        name: 'Prasugrel 60 mg PO',
-        dose: '60 mg 單次口服負荷劑量（P2Y12 雙抗血小板）',
+        name: 'Prasugrel 20 mg PO',
+        dose: '20 mg 單次口服負荷劑量（台灣與日本核准的亞洲劑量；歐美為 60 mg）',
         indication:
           '12 導程確認 STEMI 並已完成心導管室（PCI）啟動之病患，經線上醫療指導醫師確認後提前給予第二種抗血小板負荷劑量，縮短血管再通血栓負荷。',
         contra:
-          '既往缺血性中風或 TIA 病史絕對禁用；年齡 ≥ 75 歲、體重 < 60 kg、活動性出血或疑似主動脈剝離（需緊急開胸手術）禁用。',
+          '活動性出血、曾中風或 TIA 者禁用；疑似主動脈剝離不可給。75 歲以上一般不建議使用，體重 < 60 kg 出血風險較高，兩者都不是絕對禁忌，由醫療指導醫師決定。',
         need: 'stemi_read',
         bonus: { cardiac: 0.08, qual: 3 },
       },
@@ -135,14 +136,15 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
     name: '電解質與代謝解毒',
     dose: '葡萄糖酸鈣・碳酸氫鈉・胰島素＋葡萄糖',
     indication: '高血鉀（洗腎未透、心電圖寬 QRS）、壓砸症候群脫困前後，以及鈣離子阻斷劑、乙型阻斷劑中毒。',
-    contra: '鈣劑與碳酸氫鈉不可走同一條管路；給胰島素前後都要測血糖；毛地黃中毒慎用鈣劑。胰島素須車載保冷箱。',
+    contra:
+      '鈣劑與碳酸氫鈉不可走同一條管路；給胰島素前後都要測血糖；毛地黃中毒慎用鈣劑。胰島素須醫師到場並有車載保冷箱。',
     branch: '進階給藥',
     col: 2,
     row: 11,
     prereqs: ['adv_pharm'],
     px: { s: 0.12, sys: 0, tr: 1.1 },
 
-    effectLabel: '高血鉀、壓砸傷與心血管藥物中毒 +4～6% · ROSC 最多 +6%',
+    effectLabel: '高血鉀、壓砸傷與心血管藥物中毒 +4～5% · ROSC +3%；醫師到場時胰島素再 +6%',
     desc: '先以鈣劑穩定心肌，再用碳酸氫鈉與胰島素把血鉀移回細胞內；高劑量胰島素也能改善阻斷劑中毒的心臟收縮。',
     bonus: {},
     parts: [
@@ -171,7 +173,8 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
         indication:
           '先以 Calcium Gluconate 穩定心肌後，針對嚴重高血鉀（洗腎未透、壓砸症候群脫困、心電圖寬 QRS／正弦波）迅速將血鉀移入細胞內降低致命心律不整風險；高劑量胰島素亦用於鈣離子與乙型阻斷劑中毒。',
         contra:
-          '給藥前必測指尖血糖（若原始血糖 > 250 mg/dL 可減量或暫緩 D50W），之後每 15–30 分鐘複測血糖防延遲性低血糖；正規胰島素需車載保冷箱儲運。',
+          '給藥前必測指尖血糖（若原始血糖 > 250 mg/dL 可減量或暫緩 D50W），之後每 15–30 分鐘複測血糖防延遲性低血糖；高警訊藥物，須醫師到場執行；需車載保冷箱儲運。',
+        md: 1,
         reqEquip: 'cooler',
         bonus: { trauma: 0.06, cardiac: 0.06, rosc: 0.03, qual: 4 },
       },
@@ -221,8 +224,8 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
     indication: '張力性氣胸造成低血壓或阻塞性休克，以及創傷性心跳停止的胸腔減壓。',
     contra: '單純穩定的氣胸不應穿刺；手指減壓僅限昏迷插管或創傷性心跳停止，且須到院前醫師在場執行。',
     branch: '戰術創傷',
-    col: 4,
-    row: 2.2,
+    col: 2,
+    row: 4.4,
     prereqs: ['basic_diag'],
     px: { s: 0.5, sys: 0, tr: 2.1 },
     certB: 'phtls',
@@ -262,12 +265,13 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
     id: 'cric',
     name: '環甲膜切開',
     dose: '套管針穿刺給氧；醫師在場時可做外科切開',
-    indication: '上呼吸道完全阻塞，無法插管也無法給氧（CICO）時的最後一道氣道處置。',
-    contra: '穿刺只能暫時給氧約 30～45 分鐘；12 歲以下兒童禁用外科切開；外科切開須到院前醫師在場執行。',
+    indication: '上呼吸道嚴重阻塞，無法插管也無法給氧（CICO）時的最後一道氣道處置。',
+    contra:
+      '穿刺只能暫時給氧約 30～45 分鐘；上呼吸道完全阻塞時吐不出氣，噴射給氧會造成氣壓傷；12 歲以下兒童禁用外科切開；外科切開須到院前醫師在場執行。',
     branch: '外科氣道',
-    col: 2,
-    row: 8.8,
-    prereqs: ['acls_recert'],
+    col: 4,
+    row: 6.6,
+    prereqs: ['intub'],
     px: { s: 0.5, sys: 0, tr: 2.5 },
 
     effectLabel: '完全氣道阻塞 +8%；醫師到場時再 +12%',
@@ -279,9 +283,9 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
         name: '針刺環甲膜切開術',
         dose: '14–16G 套管針經環甲膜穿刺 → 高壓噴射給氧（Jet ventilation）',
         indication:
-          '無法插管、無法給氧（CICO）且上呼吸道完全阻塞（異物、會厭炎、血管性水腫），為搶時間的暫時氧合；12 歲以下兒童首選的緊急侵入性氣道。',
+          '無法插管、無法給氧（CICO）且上呼吸道嚴重阻塞（異物、會厭炎、血管性水腫），為搶時間的暫時氧合；12 歲以下兒童首選的緊急侵入性氣道。',
         contra:
-          '僅能暫時給氧、二氧化碳難以排出（約 30–45 分鐘），須盡快換成確定性氣道；喉部骨折或解剖位置無法觸摸時改由醫師執行外科切開。',
+          '噴射給氧要靠上呼吸道仍有縫隙才能吐氣，完全阻塞時會氣壓傷，須改低流量並盡快做外科切開；僅能暫時給氧（約 30–45 分鐘），須盡快換成確定性氣道；喉部骨折或解剖位置無法觸摸時改由醫師執行外科切開。',
         bonus: { resp: 0.08, qual: 2 },
       },
       {
@@ -379,8 +383,8 @@ export const EMS_PROTO_TREE_COMBO: EmsProtoNode[] = [
     prereqs: ['prehosp_md', 'poct'],
     px: { s: 0.15, sys: 40, tr: 1.2 },
 
-    effectLabel: '全救護處置 +2% · 敗血症／腦膜炎 +8% · 開放性骨折 +6%',
-    desc: '與醫院感染科共同訂定篩檢與給藥流程，把首劑抗生素提前到現場。',
+    effectLabel: '全救護處置 +2% · 敗血症 +2% · 腦膜炎 +8% · 開放性骨折 +6%',
+    desc: '與醫院感染科共同訂定篩檢與給藥流程，把首劑抗生素提前到現場。大型試驗沒有看到敗血症死亡率下降，主要價值在流程與腦膜炎等時間緊迫的個案。',
     bonus: { spd: 0.02, qual: 4 },
     parts: [
       {

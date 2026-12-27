@@ -11,7 +11,7 @@ const HQ_SUB_LINES = {
         '被列為國賠的 ' + chiefEval('liab') + ' 件，病歷和時間軸我都對過了。多半不是不會做，是當下沒有把握就停住了。',
     },
     {
-      on: () => emsDohEnsure().c >= 60,
+      on: () => emsDohEnsure().c > 60,
       t: () =>
         '衛生局的保守度現在是 ' +
         Math.round(emsDohEnsure().c) +
