@@ -146,3 +146,53 @@ const voice = createAppSandbox({ seed: 22 }).run(`(() => {
   return { ok: Object.values(T).every(Boolean), T, n16: p16.n, cOff: off.c.slice(0, 200), mFire: fire.m.slice(0, 200) };
 })()`);
 check('輿情先看原因：工時長、領不滿、變相減薪、火場密集各說各的，換方案後不再出現舊說法', voice.ok, voice);
+
+const lift = createAppSandbox({ seed: 22 }).run(`(() => {
+  const H = hrEnsure(), A = S.units.filter((u) => u.code === '91' && fleetCounted(u));
+  const set = (n, o) => A.forEach((u, i) => Object.assign(u.cfg.body, { stretcher: 'std', stairchair: 'manual' }, i < n ? o : {}));
+  const base = hrHealthTarget().t, hp = (n, o) => (set(n, o), Math.round((hrHealthTarget().t - base) * 100) / 100);
+  const N = A.length, all = { stretcher: 'elec_lift', stairchair: 'crawler' };
+  const r = { N, zero: hp(0, {}), elec: hp(N, { stretcher: 'elec' }), lift: hp(N, { stretcher: 'elec_lift' }), all: hp(N, all) };
+  // 線性：每多一輛加的一樣多
+  const st = [1, 2, 3, N].map((n) => { set(n, all); return hrLiftFleet().hp / n; });
+  r.linear = st.every((x) => Math.abs(x - 4 / N) < 1e-9);
+  // 跨縣市支援車不算
+  A[0].ma = 1; r.ma = hrLiftFleet().n === N - 1; delete A[0].ma;
+  set(N, all); H.hp = -1; const h = hqHrHTML();
+  r.ui = h.includes('搬運設備普及度') && h.includes(N + '/' + N + ' 輛（100%）') && h.includes('搬運設備 +4') && !h.includes('NaN');
+  // 腰傷：走真正的結案抽職災，同樣的案件數比較腰傷次數，其他受傷不變
+  let idN = 70000;
+  const count = (o) => {
+    set(N, o); lodEnsure().cases = []; let back = 0, oth = 0;
+    const p0 = LOD_RISK.ems.p; LOD_RISK.ems.p = 0.9;
+    for (let i = 0; i < 1500; i++) {
+      const u = A[0], keep = [u.inc, u.st]; H.morale = 60; H.hp = 60;
+      const inc = { id: (idN += 1), k: K, nm: '', addr: '', need: [], log: [], pm: {}, x: 1, y: 1, t0: S.t };
+      u.inc = inc.id; u.st = 'work'; reindex();
+      const c = lodRiskClose(inc);
+      if (c) (msg.includes(LIFT_INJ) ? back++ : oth++);
+      [u.inc, u.st] = keep; delete u.oosAfter;
+    }
+    LOD_RISK.ems.p = p0; reindex();
+    return [back, oth];
+  };
+  const K = Object.keys(KIND).find((k) => lodRiskCat({ k }) === 'ems');
+  r.c0 = count({}); r.c1 = count(all);
+  r.cut = 1 - r.c1[0] / r.c0[0]; r.oth = r.c1[1] / r.c0[1];
+  return r;
+})()`);
+check(
+  '搬運設備普及度：健康依配備比例線性增加、支援車不算、搬運腰傷減少而其他受傷不變、人事頁看得到',
+  lift.zero === 0 &&
+    lift.elec === 1.5 &&
+    lift.lift === 3 &&
+    lift.all === 4 &&
+    lift.linear &&
+    lift.ma &&
+    lift.ui &&
+    lift.cut > 0.45 &&
+    lift.cut < 0.75 &&
+    lift.oth > 0.88 &&
+    lift.oth < 1.12,
+  lift,
+);
