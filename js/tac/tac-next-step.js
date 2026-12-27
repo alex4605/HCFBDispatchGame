@@ -135,6 +135,8 @@ function tacHowFire(inc, B) {
           : '火在屋頂，要從高處射水：按「現場車輛」叫雲梯車',
     };
   }
+  const def = tacHowDefend(B, x);
+  if (def) return { how: def, ...at };
   // 沒有人代管水源時，水快用完要先接水，不然再派人也滅不掉
   if (tacWaterOn(inc, B) && (inc.dry || !B.sop)) {
     const w = tacWaterState(inc)[0];

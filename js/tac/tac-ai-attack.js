@@ -183,7 +183,10 @@ function tacAiAttack(A, q) {
           onIt(x) < (x.h > 0.6 && q.ty !== 'robot' ? 2 : 1),
       );
     // 消防衣進不去的火點（本身或路上是污染區）：機器人不受限
-    const noGo = (x) => q.ty !== 'robot' && (((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') || !tacGearOK(inc, B, q, x));
+    // 結構快塌或已經塌了的樓層也一樣，只從屋外打
+    const noGo = (x) =>
+      !!tacCanStruct(B, q, 'attack', x.f) ||
+      (q.ty !== 'robot' && (((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') || !tacGearOK(inc, B, q, x)));
     // 化學防護衣不耐火：穿著它就不進去打火，沒有人要救時換回消防衣
     const suit = q.ty === 'pump' && (q.ppe || 'F') !== 'F';
     if (suit && !tacIn(q) && !q.cont && allB.length && !tacKnownIn(B) && tacPPE(inc, B, q, 'F', 1)) {

@@ -36,6 +36,10 @@ function tacOnce(inc, B, k, s) {
 const TAC_STAB = { 高: 3, 中: 1.2, 低: 0.6 };
 function tacStruct(inc, B, dt) {
   if (B.hoax) return;
+  if (B.steel) {
+    tacSteelStep(inc, B, dt);
+    return;
+  }
   let load = 0;
   for (const x of B.cells) if (x.ty === 'room' && x.h > 0.5) load += x.h - 0.5;
   B.dmg = Math.min(1.2, (B.dmg || 0) + (dt * 0.00012 * load) / B.stab);
@@ -44,6 +48,7 @@ function tacStruct(inc, B, dt) {
       B[k] = 1;
       radio(inc, '安全官', s);
       tacEvt(inc, B, 'struct', s, 1);
+      if (k === 'sw2') tacDefAsk(inc, B);
     }
   };
   warn('sw1', 0.5, '結構出現裂縫、樓板下陷，請各組注意撤退路線。');
@@ -63,28 +68,41 @@ function tacStruct(inc, B, dt) {
     cand.sort((a, b) => b[0] - a[0]);
     for (const x of cand.slice(0, 2)) B.cz.add(x[1]);
     if (!B.cz.size) B.cz.add(B.of);
-    const fl = [...B.cz].map((f) => tacFlr(B, f)).join('、');
-    radio(inc, '受理', fl + ' 樓板坍塌！該樓層禁止進入。');
-    tacEvt(inc, B, 'collapse', fl + ' 樓板坍塌', 1);
-    for (const q of B.sq)
-      if (tacIn(q) && B.cz.has(q.f) && !q.down && q.ty !== 'robot') {
-        const hm = tacHelmetDmgMult(q);
-        q.hp = Math.max(0.05, q.hp - 0.6 * hm);
-        tacDown(inc, B, q, '遭坍塌壓困');
-      }
-    for (const x of B.cells)
-      if (B.cz.has(x.f) && x.vic) {
-        B.lost += x.vic;
-        repLose(3 * x.vic, '受困者罹難', inc);
-        radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名遭坍塌罹難（評鑑 -' + 3 * x.vic + '）。');
-        x.vic = 0;
-      }
-    for (const x of B.cells)
-      if (B.cz.has(x.f) && x.hid) {
-        B.lost += x.hid;
-        x.hid = 0;
-      }
+    tacCollapse(inc, B, '樓板坍塌');
   }
+}
+/** B.cz 的樓層塌下來：壓到還在裡面的小組與受困者 @param {any} inc @param {any} B @param {string} what 塌了什麼 */
+function tacCollapse(inc, B, what) {
+  const fl = [...B.cz].map((f) => tacFlr(B, f)).join('、');
+  radio(inc, '受理', fl + ' ' + what + '！該樓層禁止進入。');
+  tacEvt(inc, B, 'collapse', fl + ' ' + what, 1);
+  tacStructHold(B);
+  tacDefFall(inc, B);
+  for (const q of B.sq)
+    if (tacIn(q) && B.cz.has(q.f) && !q.down && q.ty !== 'robot') {
+      const hm = tacHelmetDmgMult(q);
+      q.hp = Math.max(0.05, q.hp - 0.6 * hm);
+      tacDown(inc, B, q, '遭坍塌壓困');
+    }
+  for (const x of B.cells)
+    if (B.cz.has(x.f) && x.vic) {
+      B.lost += x.vic;
+      repLose(3 * x.vic, '受困者罹難', inc);
+      radio(inc, '受理', tacNm(B, x.f, x.c) + '受困者 ' + x.vic + ' 名遭坍塌罹難（評鑑 -' + 3 * x.vic + '）。');
+      x.vic = 0;
+    }
+  for (const v of B.civs || [])
+    if (B.cz.has(v.f) && v.state !== 'rescued' && v.state !== 'dead') {
+      Object.assign(v, { hp: 0, state: 'dead', revealed: 1 });
+      B.lost++;
+      repLose(3, '受困者罹難', inc);
+      radio(inc, '受理', tacNm(B, v.f, v.c) + '一名民眾遭坍塌罹難（評鑑 -3）。');
+    }
+  for (const x of B.cells)
+    if (B.cz.has(x.f) && x.hid) {
+      B.lost += x.hid;
+      x.hid = 0;
+    }
 }
 // ===== 消防專用升降機：消防模式下往返起火層下兩層以下的樓層 =====
 // 升降機可到的最高樓層：起火層下兩層；火在地下室時可到頂樓

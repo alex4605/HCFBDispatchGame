@@ -71,9 +71,14 @@ function tacCanCrew(B, q, k, f, c) {
 }
 /** 樓層坍塌或結構危險時的限制 */
 function tacCanStruct(B, q, k, f) {
-  if (B.cz && f !== undefined && B.cz.has(f) && k !== 'exit') return '該樓層已坍塌，禁止進入';
+  // 人在屋外往裡面射水不受限
+  if (k === 'sky' || k === 'trans' || k === 'master') return tacDefCan(B, q, k, f);
+  if (B.cz && f !== undefined && B.cz.has(f) && k !== 'exit') return '該樓層已坍塌，禁止進入（可從屋外射水）';
+  const def = tacDefCan(B, q, k, f);
+  if (def) return def;
   if (
     B.dmg >= 0.8 &&
+    !B.sOk &&
     f !== undefined &&
     f >= B.of &&
     q.ty !== 'ladder' &&
@@ -179,7 +184,7 @@ function tacCanLine(B, q, k) {
 function tacCanSky(B, q, f, c) {
   if (q.ty !== 'pump') return '車頂砲塔需要幫浦車';
   if (tacIn(q)) return '人員在室內，請先撤出';
-  if (tacSkyOpen(B, c))
+  if (tacSkyOpen(B, c) && f >= B.bf)
     return tacSkySides(B, q, c).length
       ? ''
       : '超出車頂砲塔射程（約 ' + TAC_SKYR * 5 + ' 公尺，從幫浦車可停靠的道路量起）';

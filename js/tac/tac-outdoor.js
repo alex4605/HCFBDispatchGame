@@ -115,6 +115,8 @@ function tacOutSmokeDraw(g, G, B, T) {
 // 室外露天（堆置區、車輛、油池、草地）：直接對火點射水，射程約 35 公尺（7 格），從幫浦車可停靠的那一側道路量起；有牆的建物仍照建物規則
 const TAC_SKYR = 7;
 const tacSkyOpen = (B, c) => {
+  // 鐵皮屋頂塌了之後整個掀開，也能直接打
+  if (tacSteelOpen(B, B.bf)) return true;
   const n = B.L.N[c];
   return !!B.out && !n.walled && !n.tube && !n.pipe && !n.hole;
 };

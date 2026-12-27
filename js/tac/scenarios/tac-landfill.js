@@ -334,23 +334,8 @@ function tacFillOver(g, G, B, _vf, _T) {
     s = G.t * 0.2;
   g.save();
   g.translate(ax + (bx - ax) * p, ay + (by - ay) * p);
-  g.fillStyle = '#26241f';
-  g.fillRect(-s * 0.75, -s * 0.62, s * 1.5, s * 0.28);
-  g.fillRect(-s * 0.75, s * 0.34, s * 1.5, s * 0.28);
-  g.fillStyle = '#d9a21b';
-  g.fillRect(-s * 0.6, -s * 0.4, s * 1.1, s * 0.8);
-  g.fillStyle = 'rgba(30,40,50,.8)';
-  g.fillRect(-s * 0.05, -s * 0.32, s * 0.38, s * 0.34);
   const wk = E.act === 'dig' || E.act === 'cover';
-  g.rotate(-0.5 + (wk ? 0.35 * Math.sin(S.t * 2) : 0));
-  g.strokeStyle = '#b98512';
-  g.lineWidth = Math.max(2, s * 0.16);
-  g.beginPath();
-  g.moveTo(s * 0.3, 0);
-  g.lineTo(s * 1.45, 0);
-  g.stroke();
-  g.fillStyle = '#3a3832';
-  g.fillRect(s * 1.35, -s * 0.2, s * 0.32, s * 0.4);
+  tacDrawDigger(g, s, 1.45, -0.5 + (wk ? 0.35 * Math.sin(S.t * 2) : 0));
   g.restore();
 }
 

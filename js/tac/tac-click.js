@@ -278,6 +278,13 @@ const TAC_OPS_CLICK = {
   tps(v, inc, B) {
     tacPsTog(inc, B, v);
   },
+  tdef(v, inc, B) {
+    if (v === 'back') tacDefUndo(inc, B);
+    else if (!tacDefGo(inc, B)) msg = tacDefWhy(B);
+  },
+  texc(v, inc, B) {
+    tacExcCall(inc, B);
+  },
   tfill(v, inc, B) {
     if (B.fill) tacFillSet(inc, B, v);
   },

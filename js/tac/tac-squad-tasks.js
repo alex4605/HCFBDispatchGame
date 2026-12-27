@@ -155,14 +155,21 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       }
       for (const x of hit) x.hp -= dt * 0.02;
     }
-    // 污染區的火人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
-    if ((lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
+    // 污染區、快塌或已經塌了的建物人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
+    const shut = tacCanStruct(B, q, 'attack', q.lf);
+    if (shut || (lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
       if (q.wk < 20 || lc.h >= 0.03) return;
       q.wk = 0;
       lc.h = 0;
       lc.emb = 0;
       lc.ovh = 1;
-      radio(inc, q.cs, tacNm(B, q.lf, q.lc) + '要經過污染區，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。');
+      radio(
+        inc,
+        q.cs,
+        tacNm(B, q.lf, q.lc) +
+          (shut ? '不能進去' : '要經過污染區') +
+          '，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。',
+      );
       q.task = 'idle';
       return;
     }
@@ -198,7 +205,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     // 人進不去的污染區：熄了以後再從窗口灌水浸透餘燼
-    if (lc.h < 0.03 && q.wk >= 20 && !tacGearOK(inc, B, q, lc)) {
+    if (lc.h < 0.03 && q.wk >= 20 && (tacCanStruct(B, q, 'attack', q.lf) || !tacGearOK(inc, B, q, lc))) {
       lc.emb = 0;
       lc.ovh = 1;
       return;

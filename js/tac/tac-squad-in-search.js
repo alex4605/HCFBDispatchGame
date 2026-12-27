@@ -25,7 +25,7 @@ function tacInSearchRate(inc, B, q, cl, dt, cmd) {
   return (
     (dt /
       (q.ty === 'resc' ? 5 : 8) /
-      (cl.rub ? (q.usar ? 1.2 : q.ty === 'resc' ? 2.5 : 4) * ((cl.shore ? 0.7 : 1) / hvyRate(inc)) : 1) /
+      (cl.rub ? (q.usar ? 1.2 : q.ty === 'resc' ? 2.5 : 4) * ((cl.shore ? 0.7 : 1) / tacExcRate(inc, cl)) : 1) /
       (q.usar ? 1.3 : 1) /
       (TAC_RK[tacK(B, q.f, q.c)] || { sr: 1 }).sr /
       (1 + cl.s * (tacTIC(q) ? 0.6 : 1.5)) /

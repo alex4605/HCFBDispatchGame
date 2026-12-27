@@ -60,9 +60,9 @@ function tacDrawCollapsed(g, B, G, vf) {
     g.beginPath();
     g.rect(G.bx, G.by, G.bw, G.bh);
     g.clip();
-    g.fillStyle = 'rgba(60,20,15,.55)';
+    g.fillStyle = 'rgba(60,20,15,.16)';
     g.fillRect(G.bx, G.by, G.bw, G.bh);
-    g.strokeStyle = 'rgba(255,90,60,.35)';
+    g.strokeStyle = 'rgba(255,90,60,.16)';
     g.lineWidth = 3;
     for (let k = -G.bh; k < G.bw; k += 22) {
       g.beginPath();
@@ -75,7 +75,11 @@ function tacDrawCollapsed(g, B, G, vf) {
     g.font = '700 18px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('樓板坍塌・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
+    g.strokeStyle = 'rgba(15,8,6,.85)';
+    g.lineWidth = 5;
+    g.lineJoin = 'round';
+    g.strokeText((B.steel ? '屋頂坍塌' : '樓板坍塌') + '・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
+    g.fillText((B.steel ? '屋頂坍塌' : '樓板坍塌') + '・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
   }
 }
 /** 樓梯間：前進指揮所 */

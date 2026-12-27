@@ -9,6 +9,10 @@ function tacAiPull(q) {
   q.tc = 0;
 }
 
+/** 還在屋外、正要進到危險樓層的小組停下來 @param {any} B */
+function tacStructHold(B) {
+  for (const q of B.sq) if (!tacIn(q) && !q.down && q.tf >= 0 && tacCanStruct(B, q, q.task, q.tf)) tacAiPull(q);
+}
 /** 結構嚴重受損：起火樓層以上的小組全部撤出 @param {any} A */
 function tacAiEvac(A) {
   const { inc, B } = A;
@@ -18,7 +22,10 @@ function tacAiEvac(A) {
       if (tacIn(q) && !q.down && q.task !== 'carry' && q.task !== 'ritgo' && q.task !== 'station') {
         tacAiPull(q);
       }
+    tacStructHold(B);
     radio(inc, '安全官', '結構有坍塌危險，入室小組全部撤出，改採外部防禦！');
+    // 玩家正在決定要不要放棄搶救時，不替他決定
+    if (!B.dec || B.dec.id !== 'def') tacDefGo(inc, B);
   }
 }
 

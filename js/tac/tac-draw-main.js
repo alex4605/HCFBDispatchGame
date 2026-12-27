@@ -281,9 +281,11 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacRoomLights(g, inc, B, G, vf);
   tacSkyLight(g, B, G, vf);
   tacFireFx(g, B, G, vf);
+  tacDefDraw(g, G, B);
   tacDrawPoliceSupport(g, inc, B, G, vf, T);
   tacDrawEntrances(g, B, G, TP, vf, t, T);
   tacDrawRoutesAndHoses(g, inc, B, G, TP, vf, t, T);
+  tacExcDraw(g, G, B, vf, T);
   tacDrawRopes(g, B, G, vf, T);
   tacDrawByIn(g, B, G, vf, T);
   tacDrawCrowd(g, B, G, vf, T);

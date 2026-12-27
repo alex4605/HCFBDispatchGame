@@ -1548,6 +1548,8 @@ interface Cell {
   layD?: number;
   /** 已完成生命探測 */
   loc?: number;
+  /** 營建義消已搬開上層瓦礫 */
+  clr?: number;
   neu?: number; polCritRep?: number; polInj?: number; polRep?: number; pool?: number; pre?: number;
   pwOn?: boolean | number; rfPre?: number; rfWarn?: number; rope?: number; shore?: number; spkOn?: boolean | number;
   triT?: number; triX?: number; vcz?: any; vv?: number;
@@ -1612,6 +1614,16 @@ interface TacticalState {
   wv?: { t0: number; n: number; q: number[]; qt: number };
   /** 坍塌警告已經給玩家看了幾秒 */
   sw2T?: number;
+  /** 鐵皮鋼構（tac-steel.js）：1 是；燒得最旺的樓層 */
+  steel?: number; steelF?: number;
+  /** 放棄搶救（tac-defend.js）：on 守外圍中、r 坍塌區公尺、early 結構還穩就下令、par 點到第幾組 */
+  def?: { on: number; t: number; r: number; early: number; par: number; n?: number; pt?: number; ok?: number; miss?: number; fell?: number };
+  /** 火滅了多久、安全官已評估可以進去清查 */
+  cold?: number; sOk?: number;
+  /** 坍塌時貼著牆作業被砸到的組數 */
+  wallHit?: number;
+  /** 營建義消的怪手（tac-excavator.js） */
+  exc?: { on: number; at: number; f: number; c: number; to: number[] | null; act: string; t: number; n: number; wait?: number };
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;
   /** 大型案件分區（js/tac/tac-sec.js）：i 分區索引、sh 簡稱 */
   sec?: { i: number; sh: string; [k: string]: any };
@@ -2359,6 +2371,7 @@ declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
 declare function sfxBlast(big?: number, far?: boolean): void;
 declare function sfxCollapse(big?: number, far?: boolean): void;
+declare function sfxEvacHorn(): void;
 declare function sfxQuake(big?: number): void;
 declare function sfxRollDoor(): void;
 declare function sfxAmbMuffle(on: boolean): void;

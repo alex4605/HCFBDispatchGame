@@ -32,7 +32,7 @@ function tacStructStep(inc, B, dt) {
     for (const q of B.sq) {
       if (!tacIn(q) || q.down || q.ty === 'robot') continue;
       const x = tacCel(B, q.f, q.c);
-      if (x.rub && !x.shore && rng() < 0.004) {
+      if (x.rub && !x.shore && rng() < (x.clr ? 0.002 : 0.004)) {
         const hm = tacHelmetDmgMult(q);
         q.hp -= 0.35 * hm;
         radio(

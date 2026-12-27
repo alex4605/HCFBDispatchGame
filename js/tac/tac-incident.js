@@ -70,6 +70,8 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacExpo(inc, B, dt);
   tacGas(inc, B);
   tacStruct(inc, B, dt);
+  tacDefStep(inc, B, dt);
+  tacExcStep(inc, B, dt);
   tacElevStep(inc, B, dt);
   if (B.sq.some((q) => q.line && q.pf > 0 && !(q.burst > 0) && q.task !== 'cover') && B.tWater === undefined) {
     B.tWater = S.t - B.t0;

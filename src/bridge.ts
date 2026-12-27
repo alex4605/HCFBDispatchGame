@@ -19,7 +19,7 @@ import { sfxAmbTick } from './core/sfx-amb';
 import { sfxCat, sfxDog, sfxFlashbang, sfxGun } from './core/sfx-arms';
 import { sfxSmokeChirp } from './core/sfx-amb-scene';
 import { sfxAmbMuffle } from './core/sfx-amb-core';
-import { sfxBlast, sfxCollapse, sfxQuake, sfxRollDoor } from './core/sfx-blast';
+import { sfxBlast, sfxCollapse, sfxEvacHorn, sfxQuake, sfxRollDoor } from './core/sfx-blast';
 import { sfxFireEvt } from './core/sfx-fire';
 import {
   sfxAmbDoor,
@@ -170,6 +170,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sfxFireEvt,
   sfxBlast,
   sfxCollapse,
+  sfxEvacHorn,
   sfxQuake,
   sfxRollDoor,
   sfxAmbMuffle,

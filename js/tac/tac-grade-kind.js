@@ -62,6 +62,7 @@ function tacGradeRtf(B, notes) {
 /** 把這類案件自己的項目加進分數 @param {any} B @param {Record<string, number>} sc @param {number} dur @param {string[]} notes */
 function tacGradeKind(B, sc, dur, notes) {
   const cl = (v) => Math.max(0, Math.min(100, v));
+  tacDefGrade(B, sc, notes);
   if (B.ship) tacShipGrade(B, sc, notes);
   if (B.shore) tacShoreGrade(B, sc, notes);
   if (B.psych && B.psych.resolution) sc.cit = cl(tacGradeCit(B, dur, notes));
