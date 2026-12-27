@@ -329,6 +329,29 @@ const tacIdleWho = (B) => {
   return L.find((/** @type {any} */ q) => q.ty !== 'ems') || L[0];
 };
 
+/** 毒氣還沒散，但有人穿著防護衣閒著、還有房間沒看過：不用等，先派他進去找人 @param {any} B @returns {TacHow | null} */
+function tacHowSuitIn(B) {
+  if (B.out || !tacCbOn(B)) return null;
+  for (const q of B.sq) {
+    if (q.task !== 'idle' || q.down || q.cont || (q.ppe || 'F') === 'F' || !tacRested(q)) continue;
+    const x = tacFirstUn(
+      B,
+      (y) =>
+        !tacGoingTo(B, y) &&
+        tacSuitOK(B, q, y) &&
+        !tacCan(B, q, 'search', y.f, y.c) &&
+        !tacRefuse(B, q, 'search', y.f, y.c),
+    );
+    if (x)
+      return {
+        how: q.cs + '穿著防護衣閒著，可以邊通風邊找人：派去' + tacNm(B, x.f, x.c) + '「' + tacBN(B, 'search') + '」',
+        f: x.f,
+        c: x.c,
+      };
+  }
+  return null;
+}
+
 /** 毒氣還沒散 @param {any} B */
 const tacHowVap = (B) =>
   tacBusyOn(B, ['ppv', 'npv', 'vent', 'hydro', 'vvent'])

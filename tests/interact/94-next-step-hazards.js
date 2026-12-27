@@ -88,3 +88,19 @@ const HEAD = `
   check('343. 船身太斜不能上船：下一步改叫人先抽水，抽水中就說等傾斜回來',
     /架設移動式幫浦/.test(r.seen && r.seen[0]) && /正在抽/.test(r.seen && r.seen[1]), r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 10 }).run(`(() => {${HEAD}
+    const inc = mk('schoollab'), B = arrive(inc), q = crew(B, 'pump'); B.sop = 0; B.sq = [q]; q.ppe = 'A'; q.tcb = 0;
+    if (B.leak) B.leak.on = 0;
+    B.st.decon = B.st.decon || { t: S.t }; if (B.chk) { tacCel(B, B.chk.f, B.chk.c).sl = 1; B.chk.pol = 1; }
+    for (const x of B.cells) { x.cz = 0.3; x.hz = 1; x.sl = 0; }
+    const go = tacHowSuitIn(B); q.ppe = 'F'; const plain = tacHowSuitIn(B);
+    // 顧送風機的小組沾到化學品：氣體散掉以後自己關機去除污，不會一直坐在那裡
+    Object.assign(q, { task: 'ppv', cont: 1 }); B.ppv = 1; tacHazStep(inc, B, q, 0.05); const still = q.task;
+    for (const x of B.cells) x.cz = x.hz = 0;
+    tacHazStep(inc, B, q, 0.05);
+    return { go, cs: q.cs, plain, still, task: q.task, ppv: B.ppv };
+  })()`);
+  check('344. 毒氣還沒散但有人穿著防護衣閒著：下一步叫他邊通風邊找人；顧送風機的小組等氣體散掉就去除污',
+    r.go && r.go.how.includes(r.cs) && /搜索/.test(r.go.how) && !r.plain && r.still === 'ppv' && r.task === 'decon' && !r.ppv, r); // prettier-ignore
+}

@@ -237,8 +237,12 @@ function tacHazStep(inc, B, q, dt) {
       B.st.decon &&
       !q.down &&
       q.ty !== 'robot' &&
-      (q.task === 'idle' || q.task === 'rit' || q.task === 'hold')
+      (q.task === 'idle' ||
+        q.task === 'rit' ||
+        q.task === 'hold' ||
+        (q.task === 'ppv' && !(B.leak && B.leak.on) && !tacVapLeft(B)))
     ) {
+      if (q.task === 'ppv') B.ppv = 0;
       q.task = 'decon';
       q.wk = 0;
       q.side = tacDcn(B).side;

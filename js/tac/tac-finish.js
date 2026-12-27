@@ -182,7 +182,7 @@ function tacCloseItems(inc, B) {
     }
     if (B.chem && !B.chem.nochem) {
       const vp = tacVapLeft(B);
-      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', how: tacHowVap(B) });
+      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', ...(tacHowSuitIn(B) || { how: tacHowVap(B) }) });
     }
     if (tacCbOn(B)) {
       const cn = B.sq.filter((q) => q.cont && q.task !== 'station').length,
