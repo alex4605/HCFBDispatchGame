@@ -244,7 +244,8 @@ function send(inc, u, mode, aboard) {
   const rtDiv = u.st !== 'idle' && !!stnRtOf(u);
   // 人力：清醒人員立即出動；不足時喚醒勤中休息人員（停休命令期間另有返隊人員補位），再不足則無法出勤
   const onBoard = rtDiv || !!aboard;
-  const hc = !onBoard ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
+  // 火警編組只影響自動挑哪一隊的車（nearest）；已經指定要派這台就讓它出去，只有救護車那組人照留
+  const hc = !onBoard ? hrCheck(u, mode === 'ALS', true) : { ok: true, delay: 0, tier: 0 };
   if (!hc.ok) {
     hrEnsure().noCrewDay = S.day;
     msg = (SPOT[u.si] ? SPOT[u.si].n + '分隊' : u.cs) + '人力不足，' + u.cs + ' 無法出勤（當班人員皆已出勤）';

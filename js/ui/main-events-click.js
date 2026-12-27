@@ -79,8 +79,12 @@ const UNIT_CLICK = {
     hospAct(act, +hi);
   },
   stnv(v) {
-    const [act, si, arg] = String(v).split(':');
-    stnAct(act, +si, arg);
+    const [act, si, arg, code] = String(v).split(':');
+    stnAct(act, +si, arg, code);
+  },
+  stnpage(v) {
+    stnPage = v === 'cars' ? 'cars' : 'visit';
+    stnStepOpen = -1;
   },
   flt(v) {
     const [act, id] = String(v).split(':');
