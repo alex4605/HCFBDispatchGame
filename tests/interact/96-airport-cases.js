@@ -40,10 +40,11 @@ const auto = (/** @type {string} */ k, /** @type {number} */ seed) =>
     fan.burst === 0 && water.burst > 0 && water.t < fan.t && slide < stairs && L.every((x) => x.how && x.html && x.sub) && end.closed, { fan, water, slide, stairs, how: L[0].how, end }); // prettier-ignore
 }
 {
-  const of = (/** @type {string[]} */ a, /** @type {number[]} */ seeds) =>
-      seeds.map((s) => play('fuelspill', s, a, 60)),
+  const of = (/** @type {string[]} */ a, /** @type {number[]} */ seeds, /** @type {number} */ T) =>
+      seeds.map((s) => play('fuelspill', s, a, T)),
     lit = (/** @type {any[]} */ L) => L.reduce((n, x) => n + x.lit, 0);
-  const none = of([], [1, 7]), all = of(['stop', 'ign', 'pax', 'foam'], [1, 7]), end = auto('fuelspill', 3); // prettier-ignore
+  // 60 秒內起火只有一成五，放久一點才不會看運氣
+  const none = of([], [1, 7, 14], 300), all = of(['stop', 'ign', 'pax', 'foam'], [1, 7], 60), end = auto('fuelspill', 3); // prettier-ignore
   check('433. 加油時燃油外洩：停加油、管制火源、蓋泡沫後不會起火，放著不管就可能起火；能結案',
     lit(none) > 0 && lit(all) === 0 && all.every((x) => x.foam >= 1) && /緊急停止/.test(none[0].how) && end.closed, { none: lit(none), all, end }); // prettier-ignore
 }

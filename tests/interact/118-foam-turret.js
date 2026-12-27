@@ -46,7 +46,7 @@ const a = createAppSandbox({ seed: 9 }).run(`(() => {
   return o;
 })()`);
 check(
-  '425. 泡沫砲塔：機場消防車與泡沫車對油火打 B 類、高倍率 CAFS 有加成、介面標出種類',
+  '448. 泡沫砲塔：機場消防車與泡沫車對油火打 B 類、高倍率 CAFS 有加成、介面標出種類',
   Object.values(a).every(Boolean),
   a,
 );

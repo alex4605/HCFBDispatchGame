@@ -42,4 +42,4 @@ const a = createAppSandbox({ seed: 9 }).run(`(() => {
   o.plain = Math.abs(shot(m, m.tac, '機').t - shot(m, m.tac, '11', { water: 1 }).t) < 0.2;
   return o;
 })()`);
-check('426. 清水砲塔壓油料火比 B 類泡沫慢，一般火不變', Object.values(a).every(Boolean), a);
+check('449. 清水砲塔壓油料火比 B 類泡沫慢，一般火不變', Object.values(a).every(Boolean), a);
