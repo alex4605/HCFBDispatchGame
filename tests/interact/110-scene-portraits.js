@@ -20,7 +20,7 @@ const r = createAppSandbox({ seed: 8 }).run(`(() => {
   o.diff = new Set(art).size === art.length;
   // T-CERT：多數戴安全帽，少數只穿反光背心；同一個里每次都是同一位
   o.hat = TCERT_CAST.filter((c) => c.hat === 'hard').length > TCERT_CAST.length / 2 && TCERT_CAST.some((c) => !c.hat && c.over);
-  o.same = tcertWho({ tcertN: '光華里' }) === tcertWho({ tcertN: '光華里', id: 9 });
+  o.same = tcertCastIdx({ tcertN: '光華里' }) === tcertCastIdx({ tcertN: '光華里', id: 9 });
   return o;
 })()`);
 check('400. 到場單位立繪：每張完整且不重複，T-CERT 多數戴安全帽', !r.bad.length && r.diff && r.hat && r.same, r);

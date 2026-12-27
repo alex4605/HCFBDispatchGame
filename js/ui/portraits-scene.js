@@ -227,7 +227,7 @@ const tcertSpec = (i) => ({
 });
 
 /** 這一隊 T-CERT 出面的是哪一位：同一個里固定；約四分之一是只穿反光背心的一般居民 @param {any} inc */
-function tcertWho(inc) {
+function tcertCastIdx(inc) {
   const s = String((inc && inc.tcertN) || '');
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

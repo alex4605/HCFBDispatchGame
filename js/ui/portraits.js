@@ -89,7 +89,7 @@ function portraitTcertHTML(inc, opt) {
   opt = opt || {};
   const vil = (inc && inc.tcertN) || '社區';
   const stTxt = opt.st || (inc && inc.rev ? '正在現場進行初期輕搜救與疏導' : '已先行於現場展開輕搜救');
-  const w = tcertWho(inc),
+  const w = tcertCastIdx(inc),
     svg = sceneSVG(
       'tcert' + w,
       () => pkArt('tcert' + w, tcertSpec(w)),
