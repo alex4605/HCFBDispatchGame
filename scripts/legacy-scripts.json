@@ -679,6 +679,7 @@
   "js/tac/tac-draw-man.js",
   "js/tac/tac-who.js",
   "js/tac/tac-draw-civ-wear.js",
+  "js/tac/tac-draw-tcert.js",
   "js/tac/tac-draw-civ.js",
   "js/tac/tac-draw-lying.js",
   "js/tac/tac-draw-stn.js",
