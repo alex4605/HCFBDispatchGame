@@ -21,7 +21,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       k0 = K(inc.x, inc.y),
       t0 = TR[k0];
     if (inc.k === 'ship') scShip(inc, g, c, cx, cy);
-    else if (!RD[k0] && t0 !== 1 && !inc.ldg) {
+    else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k)) {
       const fire = scBurns(inc),
         burnt = fire ? Math.min(1, inc.work / inc.dur) : 0;
       g.fillStyle = fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
@@ -48,6 +48,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       }
     }
     const K2 = inc.k;
+    if (K2 === 'shoremoto') scShoreMoto(g, c, cx, cy, inc.id);
     if (KIND[K2] && KIND[K2].road) {
       const ra = RD[K(inc.x + 1, inc.y)] || RD[K(inc.x - 1, inc.y)] ? 0 : Math.PI / 2;
       g.strokeStyle = 'rgba(20,20,20,.55)';
@@ -189,6 +190,69 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       g.fillRect(cx - c * 0.14, cy - c * 0.05 + Math.sin(S.t) * c * 0.04, c * 0.28, c * 0.22);
     }
   })();
+}
+/** 水邊的機車與遺留物：安全帽、背包、鞋子，旁邊圍警示錐 @param {CanvasRenderingContext2D} g @param {number} c @param {number} cx @param {number} cy @param {number} id */
+function scShoreMoto(g, c, cx, cy, id) {
+  if (c < 12) return;
+  const m = scPpm(c) * (_scOnMap ? 2.4 : 1.6); // 比實際略大，縮小時才看得出是機車
+  g.save();
+  g.translate(cx, cy + (_scOnMap ? c * 0.62 : 0)); // 大地圖上避開案件圖示
+  g.rotate(-0.5);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  scRR(g, -0.9 * m, -0.22 * m, 1.95 * m, 0.72 * m, 0.3 * m);
+  g.fill();
+  g.fillStyle = '#17191d';
+  scRR(g, 0.62 * m, -0.09 * m, 0.4 * m, 0.18 * m, 0.08 * m);
+  g.fill();
+  scRR(g, -1.02 * m, -0.1 * m, 0.4 * m, 0.2 * m, 0.08 * m);
+  g.fill();
+  // 車身、腳踏板、坐墊、把手與後照鏡
+  g.fillStyle = ['#b9c2cc', '#2f5f9e', '#a33a36', '#e4e6e8', '#3b7d6e'][id % 5];
+  scRR(g, -0.85 * m, -0.27 * m, 0.95 * m, 0.54 * m, 0.22 * m);
+  g.fill();
+  scRR(g, 0.34 * m, -0.24 * m, 0.42 * m, 0.48 * m, 0.18 * m);
+  g.fill();
+  g.fillStyle = '#4a4f57';
+  g.fillRect(0.08 * m, -0.17 * m, 0.28 * m, 0.34 * m);
+  g.fillStyle = '#22252b';
+  scRR(g, -0.72 * m, -0.18 * m, 0.72 * m, 0.36 * m, 0.16 * m);
+  g.fill();
+  g.strokeStyle = '#cfd5dc';
+  g.lineWidth = Math.max(0.8, 0.07 * m);
+  g.beginPath();
+  g.moveTo(0.42 * m, -0.38 * m);
+  g.lineTo(0.5 * m, 0);
+  g.lineTo(0.42 * m, 0.38 * m);
+  g.stroke();
+  // 安全帽、背包、一雙鞋
+  g.fillStyle = '#e8b23a';
+  g.beginPath();
+  g.arc(-0.35 * m, 0.72 * m, 0.17 * m, 0, TAU);
+  g.fill();
+  g.fillStyle = 'rgba(20,30,44,.8)';
+  g.beginPath();
+  g.arc(-0.29 * m, 0.72 * m, 0.1 * m, -1, 1);
+  g.fill();
+  g.fillStyle = '#5a6b4c';
+  scRR(g, 0.1 * m, 0.56 * m, 0.38 * m, 0.32 * m, 0.09 * m);
+  g.fill();
+  g.fillStyle = '#d9d6cd';
+  for (const s of [0, 1]) {
+    scRR(g, 0.72 * m, (0.6 + s * 0.15) * m, 0.28 * m, 0.1 * m, 0.05 * m);
+    g.fill();
+  }
+  g.fillStyle = '#ef7d2e';
+  for (const [x, y] of [
+    [-1.3, -0.7],
+    [1.4, -0.7],
+    [-1.3, 1.1],
+    [1.4, 1.1],
+  ]) {
+    g.beginPath();
+    g.arc(x * m, y * m, 0.13 * m, 0, TAU);
+    g.fill();
+  }
+  g.restore();
 }
 function scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy) {
   // 災點：火焰與濃煙

@@ -3,7 +3,7 @@
 'use strict';
 
 /** 會通報海巡的案類（離海 3 格內才通報，山溪與湖泊不歸海巡） */
-const CGA_K = new Set(['ship', 'mob', 'kayak', 'fishing', 'diveacc', 'drown', 'shore']);
+const CGA_K = new Set(['ship', 'mob', 'kayak', 'fishing', 'diveacc', 'drown', 'shore', 'shoremoto', 'shorebody']);
 /** 離現場最近的海面格 @param {number} x @param {number} y @returns {[number, number] | null} */
 function cgaSeaAt(x, y) {
   let b = null,
@@ -103,7 +103,7 @@ function cgaStep(inc, dt) {
       ? '巡防艇到場，在外海側警戒。船員名冊向船務代理調到了，要冷卻船殼或對火射水請跟我們說。'
       : cgaJets(inc)
         ? '巡防艇到場，在靠海這一側待命，要冷卻外牆或對火射水請跟我們說。'
-        : '巡防艇到場，開始海面搜索，岸際與近岸請消防負責。',
+        : sfCgaSay(inc) || '巡防艇到場，開始海面搜索，岸際與近岸請消防負責。',
   );
 }
 /** 巡防艇在場時的處置加速：海面搜索多一組人；船舶火警看怎麼射水 @param {Incident} inc */
@@ -179,6 +179,7 @@ function cgaModeHTML(inc) {
 }
 /** 巡防艇在大地圖上的位置與朝向 @param {Incident} inc @returns {[number, number, number]} */
 function cgaPos(inc) {
+  if (inc.cga === CGA_ST.here && sfLong(inc) && !inc.pm.sf.end) return cgaSweep(inc.cgaP);
   const P = inc.cgaP,
     k = inc.cga === CGA_ST.here ? 1 : Math.max(0, 1 - inc.cgaT / inc.cgaT0),
     at = k * (P.length - 1),
@@ -192,6 +193,21 @@ function cgaPos(inc) {
     a[1] + (b[1] - a[1]) * f,
     i + 1 < P.length ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Math.atan2(a[1] - c[1], a[0] - c[0]),
   ];
+}
+/** 長時間搜索：巡防艇沿進來的航線在附近海面來回找 @param {number[][]} P @returns {[number, number, number]} */
+function cgaSweep(P) {
+  const n = Math.min(P.length - 1, 7),
+    m = P.length - 1;
+  if (n < 1) return [P[m][0], P[m][1], 0];
+  const q = (S.t * 0.22) % (2 * n),
+    out = q < n,
+    d = out ? q : 2 * n - q,
+    i = Math.min(n - 1, Math.floor(d)),
+    a = P[m - i],
+    b = P[m - i - 1],
+    f = d - i,
+    s = out ? 1 : -1;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2((b[1] - a[1]) * s, (b[0] - a[0]) * s)];
 }
 /** 大地圖上看得到巡防艇在射水嗎：回傳射水方式，沒有就是空字串 @param {Incident} inc */
 function cgaMapJet(inc) {

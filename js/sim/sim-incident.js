@@ -16,6 +16,8 @@ function stepIncident(i, dt) {
       if (u.code === '41' || u.code === '指') cmd = Math.max(cmd, 1.2 * (u.vstats ? u.vstats.cmdBonus || 1 : 1));
     }
   if (ldgStep(inc, dt, first)) return;
+  if (inc.handed && sfLong(inc)) stepAgencies(inc, Kd, dt, first);
+  if (sfStep(inc, dt, first)) return;
   const bon = 1 + Math.min(0.2, w.extra * 0.04),
     wo = waterOK(inc);
   if (incWet(inc) && wo && !inc.fl.w) {

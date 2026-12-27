@@ -27,6 +27,7 @@ const KIND_W = {
   inmate: 2,
   // 衍生案類：岸際搜索、出勤車禍傷者只由其他案件衍生
   shore: 0,
+  shorecold: 0,
   ucrash: 0,
   schoolfood: 0.6,
   moto: 60,
@@ -225,6 +226,8 @@ const KIND_W = {
   slide: 0.3,
   tentfire: 0.3,
   drown: 1.5,
+  shoremoto: 1,
+  shorebody: 0.6,
   flood: 2,
   fishing: 1,
   kayak: 0.5,

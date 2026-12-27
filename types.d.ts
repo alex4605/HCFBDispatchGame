@@ -298,6 +298,10 @@ interface IncidentParams {
   dead?: number;
   fake?: number;
   mal?: boolean;
+  /** 水邊失蹤搜索：long 長時間搜索、at 尋獲的進度（大於 1 表示找不到）、lead 海巡接手的時刻、stay 消防留下、wait 交接剩餘秒數、end 結果 */
+  sf?: { safe?: number; long?: number; at?: number; lead?: number; stay?: number; wait?: number; end?: string };
+  /** 水邊明顯死亡：發現時人還在水面 */
+  float?: number;
   special?: boolean;
   keep?: number; // 動物報案留下由本局出勤，不轉報農業局
   sc?: any;
@@ -558,6 +562,8 @@ interface Incident {
   burstT: number;
   /** 已回報水箱快見底 */
   lowW?: number;
+  /** 已交給其他單位善後或搜索，不再自動派車 */
+  handed?: number;
   /** 本案自動放慢的次數與原因 */
   pace?: { n: number; k: Record<string, number> };
   /** 缺水求援的下次時間（避免反覆請求） */

@@ -134,7 +134,7 @@ function ui() {
     const mc = $('mobCallCnt');
     if (mc) {
       const cnt = callsN();
-      const urg = S.inc.some((i) => i.req || !onScene(i).length);
+      const urg = S.inc.some((i) => i.req || incNoUnit(i));
       mc.hidden = !cnt;
       if (cnt) mc.textContent = cnt > 99 ? '99+' : String(cnt);
       mc.classList.toggle('urg', urg);

@@ -7,7 +7,8 @@ export const KIND_SET = {
   // ── 進線與地址 ──
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
-    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide`),
+    hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide
+    shoremoto shorebody shorecold`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -17,7 +18,7 @@ export const KIND_SET = {
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire rooffire shopfire templefire oldhouse crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
-  langSkip: set('doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
+  langSkip: set('shorebody shorecold doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
   staffCall: set('clinic gynclinic clinicana dialysis'),
   /** 稽查公務 */
@@ -34,7 +35,7 @@ export const KIND_SET = {
   /** 兒童墜落、受困車內：處理的人心理負擔較重 */
   childTrauma: set('kidcar balcony'),
   /** 現場環境帶來的傷情 */
-  sceneWet: set('drown swift mob kayak flood diveacc ship'),
+  sceneWet: set('shorecold drown swift mob kayak flood diveacc ship'),
   /** 岸邊建築火警：旁邊就是海時，海巡巡防艇會到場從海上射水 */
   shoreFire: set(`mfire hifire fact deptfire skyscraper hospfire warehouse farmfire tinfire chemfire market nursing dorm
     acfire gasblast rooffire shopfire ktvfire templefire oldhouse officefire cramfire garagefire arcadefire jossshop hotelfire
@@ -44,23 +45,23 @@ export const KIND_SET = {
   ),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
-  warmRescue: set('drown swift mob kayak mrescue hypothermia'),
+  warmRescue: set('shoremoto drown swift mob kayak mrescue hypothermia'),
 
   // ── 救助與人員安全 ──
   /** 第一時間可能未尋獲，轉岸際搜索 */
   shoreMiss: set('drown swift mob kayak'),
   /** 職災類別：水域、遭受暴力 */
-  riskWater: set('drown swift mob kayak flood shore'),
+  riskWater: set('drown swift mob kayak flood shore shoremoto'),
   riskViolence: set('drunk drunkdown psych crisis suicall inmate rant brawl armedfight'),
   /** 隊員態度特別容易被看見：情緒危機、酒醉 */
   moodCrisis: set('psych crisis suicall rant dv'),
   moodDrunk: set('drunk drunkdown psych rant'),
   /** 不拿來說笑的案件 */
   grave: set(`traumaohca kidfever kidcar kidcall kidunres suicall selfharm crisis collapse tactical crowd lonewolf
-    terror mci dv`),
+    terror mci dv shore shoremoto shorebody`),
 
   /** 搜索型、不必破壞：默契高的警方會主動協助輕搜救（海巡看 CGA_K） */
-  partnerSearch: set('search mrescue hypothermia drown swift mob kayak fishing diveacc shore'),
+  partnerSearch: set('search mrescue hypothermia drown swift mob kayak fishing diveacc shore shoremoto'),
 
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */
@@ -93,6 +94,8 @@ export const KIND_SET = {
   sayShip: set('ship'),
 
   // ── 地圖與現場畫面 ──
+  /** 現場在水邊的空地，不畫建築 */
+  shoreScene: set('shoremoto shorebody shorecold'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire templefire shopfire rooffire oldhouse
@@ -109,9 +112,11 @@ export const KIND_SET = {
   newsTraffic: set('rtc polrtc moto pileup hiway buscrash derail bikefall ucrash'),
   newsMci: set('mci'),
   /** 死亡、自傷、家暴等：留言不配顏文字 */
-  newsSerious: set('odor dv suicall crisis selfharm psych campus overdose doa doacrime shore drown'),
+  newsSerious: set(
+    'odor dv suicall crisis selfharm psych campus overdose doa doacrime shore shoremoto shorebody shorecold drown',
+  ),
   /** 隔天不做後續報導 */
-  newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore'),
+  newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore shoremoto shorebody shorecold'),
   /** 起火的是住家：屋主可能在門外等，可以派人去問 */
   askOwner: set(
     'mfire rooffire shopfire jossshop arcadefire oldhouse hifire skyscraper cook smoke cookodor acfire gasblast',

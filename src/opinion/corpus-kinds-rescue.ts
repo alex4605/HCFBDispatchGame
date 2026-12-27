@@ -263,6 +263,19 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     pool: ({ ad }) => [`海巡跟消防在${ad}沿岸一直找，家屬就坐在堤防上，看了很不忍心，請大家不要圍過去拍`],
   },
   {
+    ks: ['shoremoto'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}水邊有警察和消防在找人，經過請放慢，不要圍過去拍，希望人平安`,
+      '家裡有人突然聯絡不上，馬上去派出所報案就好，不用等 24 小時',
+    ],
+  },
+  {
+    ks: ['shorebody', 'shorecold'],
+    mood: 'neu',
+    pool: ({ ad }) => [`${ad}水邊今天拉了封鎖線，請大家不要拍照、不要轉傳，留一點空間給家屬`],
+  },
+  {
     ks: ['mealvol'],
     mood: 'neu',
     pool: ({ ad }) => [`${ad}送餐志工發現阿伯跌倒，趕快叫了救護車，謝謝每天去看長輩的人`],

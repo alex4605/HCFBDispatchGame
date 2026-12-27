@@ -208,6 +208,11 @@ const INC_CLICK = {
   shend(v, inc) {
     if (shoreQuit(inc) && sel === inc.id) sel = null;
   },
+  sfh(v, inc) {
+    if (v === 'stay') sfStay(inc);
+    else if (sfHand(inc)) msg = '搜索已交接，消防人車歸隊：' + inc.addr;
+    else msg = sfHandWhy(inc);
+  },
   cb(v, inc) {
     if (!unclearCanCallback(inc)) return CLICK_OWN;
     const r = unclearCallback(inc);

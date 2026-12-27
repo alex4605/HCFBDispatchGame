@@ -5,7 +5,7 @@
 function tacTopHTML(inc) {
   const B = inc.tac,
     others = S.inc.filter((i) => i !== inc),
-    wait = others.filter((i) => !onScene(i).length).length;
+    wait = others.filter(incNoUnit).length;
   let idle = 0;
   for (const u of S.units) if (u.st === 'idle') idle++;
   const hw = !B.hOK && !B.done && B.peak > 0 && B.p >= 0.5 ? tacHandWhy(inc, B) : [];

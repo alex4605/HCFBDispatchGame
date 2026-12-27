@@ -32,6 +32,7 @@ function caseXSpawn(inc, d) {
     pm.sc = pick(LI_CAR_DLG);
   }
   if (d.shore) pm.shore = 1;
+  if (inc.k === 'shorebody') pm.dead = 1;
   if (inc.k === 'ship') shipSpawn(inc);
   if (inc.k === 'tree') cxTreeBlock(inc);
   cxLangSpawn(inc, d);
@@ -42,6 +43,7 @@ function caseXReveal(inc, u) {
   const d = KIND[inc.k];
   const pm = inc.pm;
   if (inc.k === 'schoolfood') cxSchoolReveal(inc, u);
+  if (sfReveal(inc, u)) return true;
   if (cxLangReveal(inc, u)) return true;
   if (pm.ns && NS_REVEAL[inc.k]) {
     inc.nm = d.n;
@@ -108,6 +110,7 @@ function caseXClose(inc) {
   if (inc.k === 'tree' && S.blk) for (const tk in S.blk) if (S.blk[tk] === inc.id) delete S.blk[tk];
   if (inc.train) return;
   if (inc.k === 'ship') shipClose(inc);
+  sfClose(inc);
   if (pm.li && !pm.relit) {
     const p = KIND[inc.k] && KIND[inc.k].li ? RELIGHT_P.site : RELIGHT_P.car;
     if (rng() < p)
@@ -149,7 +152,7 @@ function caseXClose(inc) {
 /** 逾時（沒派或沒做完）時：岸際搜索的議員關切、出勤車禍傷者的士氣 */
 function caseXTimeout(inc) {
   if (inc.train) return;
-  if (inc.k === 'shore') cxShorePol(inc, '岸際搜索逾時未完成');
+  if (inc.k === 'shore' || sfLong(inc)) cxShorePol(inc, '岸際搜索逾時未完成');
   if (inc.pm.ucrash) hrMorale(-4);
 }
 

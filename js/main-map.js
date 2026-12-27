@@ -358,7 +358,7 @@ registerUiHost({
         addr: inc.addr || '',
         cat: kd.c || '',
         lvl: inc.pm?.lvl || 0,
-        urgent: Boolean(inc.req || !onScene(inc).length),
+        urgent: Boolean(inc.req || incNoUnit(inc)),
         canTac: Boolean(tacUnlocked() || inc.train),
         isDuty: false,
       });
