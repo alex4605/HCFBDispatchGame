@@ -55,18 +55,19 @@ function hqCCIntro(cc) {
     (vac > 0 ? '、出缺 ' + vac + ' 席（空桌掛「出缺」牌）' : '，編制全數補齊') +
     '；你坐鎮中央，在<b>指揮科長</b>身後拍板。第 1 席免維護費，可增聘到 <b>6 席</b>（每席派出一件後要忙一陣子才能接下一件，分隊越多越需要增席），每席旁設有三色柱狀燈號（紅火警／黃救助／藍救護）。';
   if (cc.old) t += '<br>派遣系統老舊，每派出一件佔席時間加倍；到災害管理科用 1 個重建額度換新，或增聘派遣員分擔。';
-  const say = lineFirst(CC_SAY_LINES);
-  if (say) t += '<br><span class="ccsay">' + say + '</span>';
   return t;
 }
 
-// ① 救災救護指揮中心（含室內俯視圖＋派遣員／護理師聘用）
+/** 指揮科長立繪旁要說的故事台詞：整句都是引述時去掉「指揮科長：」與引號 */
+const ccChiefSay = () => lineFirst(CC_SAY_LINES).replace(/^指揮科長：「([^「」]*)」$/, '$1');
+
+// ① 救災救護指揮中心（室內俯視圖在頁面最上方＋派遣員／護理師聘用）
 function hqCCHTML() {
   const cc = S.cc || (S.cc = { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1, t: 0 });
   const extraDisp = Math.max(0, cc.disp - 1);
   const upkeep = extraDisp * ECON.ccDispUpkeep + cc.nurse * ECON.ccNurseUpkeep;
-  let h = '<div class="ccwrap"><canvas id="ccView" width="340" height="252"></canvas></div>';
-  h += '<div class="sub" style="margin:6px 0 4px">' + hqCCIntro(cc) + '</div>';
+  if (hqCcTab === 'arr') return hqArrHTML();
+  let h = '<div class="sub" style="margin:6px 0 4px">' + hqCCIntro(cc) + '</div>';
   h +=
     '<div class="shopg">指揮中心人力配置 <span class="sub">（每日增聘維護費 ' +
     fmtMoney(upkeep) +
@@ -108,9 +109,7 @@ function hqCCHTML() {
       '</span></button>';
   h += '</div>';
   h += ccLoadHTML();
-  h += '<div class="sub" style="margin:6px 0">' + ccMoodLine() + '</div>';
-  h += hqArrHTML();
-  return h;
+  return h + '<div class="sub" style="margin:6px 0">' + ccMoodLine() + '</div>';
 }
 
 /** ARR 編輯器目前展開的案類群組 */
@@ -190,28 +189,19 @@ function hqArrHTML() {
   return h;
 }
 
-/** 災害搶救科子頁面按鈕 */
+/** 災害搶救科業務分類按鈕 */
 function hqRescSegHTML() {
-  const gs = hqGearSummary(),
-    tab = hqRescTab,
-    dn = (S.donations || []).length;
-  let h = '<div class="ems-seg" role="tablist" aria-label="災害搶救科業務分頁">';
-  h +=
-    '<button class="' +
-    (tab === 'buy' ? 'on' : '') +
-    '" data-resctab="buy">車輛採購' +
-    (dn ? '（捐贈 ' + dn + '）' : '') +
-    '</button>';
-  h +=
-    '<button class="' +
-    (tab === 'gear' ? 'on' : '') +
-    '" data-resctab="gear">人員裝備（' +
-    gs.upg +
-    '/' +
-    gs.tot +
-    '）</button>';
-  h += '</div>';
-  return h;
+  const gs = hqGearSummary();
+  return hqSegHTML(
+    'rescue',
+    '災害搶救科',
+    hqRescTab,
+    [
+      ['buy', '車輛採購', (S.donations || []).length ? '(捐贈 ' + S.donations.length + ')' : ''],
+      ['gear', '人員裝備', '(' + gs.upg + '/' + gs.tot + ')'],
+    ],
+    'resctab',
+  );
 }
 
 // ④ 災害搶救科（救災車輛增購與全市人員裝備整備；改裝、大修、汰換在保養廠 depot-page.js）

@@ -165,7 +165,7 @@ function depotShopHTML(D) {
       Math.ceil(Math.max(0, u.oosT)) +
       ' 秒</span></div>';
   });
-  return tcViewHTML() + h + tcDepotExpandHTML(D) + depotAutoHTML();
+  return h + tcDepotExpandHTML(D) + depotAutoHTML();
 }
 
 /** 保養廠分頁 */

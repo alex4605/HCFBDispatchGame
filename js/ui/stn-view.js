@@ -136,6 +136,7 @@ function stnViewHTML(si) {
     '" style="height:' +
     vh +
     'px"></canvas></div>' +
+    stnLeadHTML(si) +
     rbStnHTML(si) +
     stnNowHTML(si, us) +
     stnSizeHTML(si) +

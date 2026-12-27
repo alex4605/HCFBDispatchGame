@@ -125,7 +125,7 @@ module.exports = async (b) => {
     out.pend = prevPending();
     hqTab = 'prev';
     prevSub = 'haz';
-    out.prev = /data-prevsub/.test(hqPrevHTML());
+    out.prev = /data-prevsub/.test(hqHTML());
     const sv = saveSnapshot();
     out.saved = !!(sv.s.hz && sv.s.hz.sites.length === H.sites.length);
     hqTab = 'haz';

@@ -15,22 +15,27 @@ function tcOpen(certSel, tab) {
 }
 
 function schoolHTML() {
-  const tabs =
-    '<div class="dh"><b>🎓 訓練中心（楠林消防學校）</b><span class="mono" style="color:var(--amb)">經費 ' +
-    fmtMoney(S.money) +
-    '</span></div>' +
-    '<div class="hqtabs" style="grid-template-columns:1fr 1fr 1fr">' +
-    '<button data-tctab="cert"' +
-    (TC_TAB === 'cert' ? ' class="on"' : '') +
-    '>證照科技樹・特考</button><button data-tctab="depot"' +
-    (TC_TAB === 'depot' ? ' class="on"' : '') +
-    '>保養廠</button><button data-tctab="lv"' +
-    (TC_TAB === 'lv' ? ' class="on"' : '') +
-    '>指揮官訓練關卡</button></div>';
-  if (TC_TAB === 'depot') return tabs + tcDepotHTML();
-  if (TC_TAB === 'cert') return tabs + tcViewHTML() + hqTrainHTML();
-  return tabs + schoolLvHTML();
+  const tabs = schoolTabsHTML();
+  // 和局本部各科同一種排法：俯視圖 → 負責人 → 內容
+  return tabs + tcViewHTML() + (TC_TAB === 'depot' ? tcDepotHTML() : TC_TAB === 'cert' ? tcCertHTML() : schoolLvHTML());
 }
+
+/** 證照科技樹分頁：總教官說明目前送訓狀況，下面是科技樹 */
+const tcCertHTML = () => hqSubHeadHTML('tc_instr') + hqTrainHTML();
+
+/** 訓練中心分頁按鈕 */
+const schoolTabsHTML = () =>
+  '<div class="dh"><b>🎓 訓練中心（楠林消防學校）</b><span class="mono" style="color:var(--amb)">經費 ' +
+  fmtMoney(S.money) +
+  '</span></div>' +
+  '<div class="hqtabs" style="grid-template-columns:1fr 1fr 1fr">' +
+  '<button data-tctab="cert"' +
+  (TC_TAB === 'cert' ? ' class="on"' : '') +
+  '>證照科技樹・特考</button><button data-tctab="depot"' +
+  (TC_TAB === 'depot' ? ' class="on"' : '') +
+  '>保養廠</button><button data-tctab="lv"' +
+  (TC_TAB === 'lv' ? ' class="on"' : '') +
+  '>指揮官訓練關卡</button></div>';
 
 /** 總教官的寒暄：依訓練進度換台詞（同一天固定一句，不用亂數） */
 function tcInstrLine() {

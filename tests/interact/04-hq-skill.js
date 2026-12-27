@@ -200,7 +200,7 @@ const secCheck18 = (() => {
     const b = secChiefSay();
     const tipOk = a.tip && b.tip && b.i === (a.i + 1) % SEC_TIPS.length && SEC_TIPS.length >= 20;
     hqTab = 'sec';
-    const html = hqSecHTML();
+    const html = hqHTML();
     const uiOk = html.includes('主任秘書') && html.includes('data-sectip="next"') && html.includes('<svg');
     S.donations = [{ id: 1 }];
     const c = secChiefSay();

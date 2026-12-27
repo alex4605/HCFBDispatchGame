@@ -23,31 +23,29 @@ function hqHTML() {
     hqAhSub = 'hr';
   }
   if (hqTab === 'train') hqTab = 'cc';
+  if (hqTab === 'stats') hqTab = 'insp';
+  if (hqTab === 'haz' || hqTab === 'fi') hqTab = 'prev';
   const cur = HQ_TABS.find((t) => t[0] === hqTab) || HQ_TABS[0];
   const P = hqPending();
   let body;
   if (stageLocked(hqTab)) body = stageLockHTML(hqTab);
   else if (hqTab === 'cc') body = hqCCHTML();
   else if (hqTab === 'sec') body = hqSecHTML();
-  else if (hqTab === 'acct')
-    body =
-      '<div class="hqtabs" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-hqtab="acct:acct"' +
-      (hqAhSub !== 'hr' ? ' class="on"' : '') +
-      '>會計</button><button data-hqtab="acct:hr"' +
-      (hqAhSub === 'hr' ? ' class="on"' : '') +
-      '>人事</button></div>' +
-      (hqAhSub === 'hr' ? hqHrHTML() : hqAcctHTML());
-  else if (hqTab === 'insp' || hqTab === 'stats') body = hqInspHTML();
-  else if (hqTab === 'prev' || hqTab === 'haz' || hqTab === 'fi') body = hqPrevHTML();
+  else if (hqTab === 'acct') body = hqAhSub === 'hr' ? hqHrHTML() : hqAcctHTML();
+  else if (hqTab === 'insp') body = hqInspHTML();
+  else if (hqTab === 'prev') body = hqPrevHTML();
   else if (hqTab === 'civil') body = hqCivilFullHTML();
   else if (hqTab === 'ems') body = hqEmsFullHTML();
   else if (hqTab === 'rescue') body = hqRescueHTML();
   else body = hqMgmtHTML();
-  const seg = hqSubSegHTML();
+  // 每一科同一種排法：辦公室俯視圖 → 主管立繪與建議 → 業務分類 → 內容
   const office =
-    hqTab !== 'cc' && hqOfficeOn()
-      ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
-      : '';
+    hqTab === 'cc'
+      ? '<div class="ccwrap"><canvas id="ccView" width="340" height="252"></canvas></div>'
+      : hqOfficeOn()
+        ? '<div class="ccwrap deptwrap"><canvas id="hqDeptView" width="340" height="220"></canvas></div>'
+        : '';
+  const chief = hqChiefHTML(hqTab);
   const quick = [];
   if (P.sec) quick.push('<button class="hqqa" ' + hqDonGo() + '>🎁 捐贈待審 ' + P.sec + '</button>');
   if (P.prev) quick.push('<button class="hqqa" data-hqtab="prev">⚗ 火災預防 ' + P.prev + '</button>');
@@ -115,10 +113,11 @@ function hqHTML() {
     }).join('') +
     '</div>' +
     (quick.length ? '<div class="hqqbar"><span class="sub">待辦：</span>' + quick.join('') + '</div>' : '') +
-    seg +
     '</div>' +
-    // 有子頁面的科室先看內容，俯視圖放最後
-    (seg ? body + office : office + body)
+    office +
+    chief +
+    hqSubSegHTML() +
+    body
   );
 }
 

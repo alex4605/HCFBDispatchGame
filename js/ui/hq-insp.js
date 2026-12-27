@@ -2,32 +2,21 @@
 'use strict';
 let inspSub = 'stats';
 
-function hqInspHTML() {
-  const errCnt = INSP.err.length + INSP.stuck.length;
-  const lodCnt = lodPending();
-  const subBar =
-    '<div class="prev-sub">' +
-    '<button data-inspsub="stats"' +
-    (inspSub === 'stats' ? ' class="on"' : '') +
-    '>📊 勤務戰情</button>' +
-    '<button data-inspsub="lod"' +
-    (inspSub === 'lod' ? ' class="on"' : '') +
-    '>⚖️ 職安撫卹' +
-    (lodCnt ? ' <span class="hqbdg red">' + lodCnt + '</span>' : '') +
-    '</button>' +
-    '<button data-inspsub="diag"' +
-    (inspSub === 'diag' ? ' class="on"' : '') +
-    '>🔎 系統診斷' +
-    (errCnt ? ' <span class="hqbdg red">' + errCnt + '</span>' : '') +
-    '</button></div>';
-  if (inspSub === 'lod') {
-    return subBar + hqLodHTML();
-  }
-  if (inspSub === 'stats') {
-    return subBar + hqStatsHTML();
-  }
-  return subBar + hqInspDiagHTML();
-}
+/** 督察室業務分類按鈕 */
+const hqInspSegHTML = () =>
+  hqSegHTML(
+    'insp',
+    '督察室',
+    inspSub,
+    [
+      ['stats', '📊 勤務戰情', ''],
+      ['lod', '⚖️ 職安撫卹', segN(lodPending()), 1],
+      ['diag', '🔎 系統診斷', segN(INSP.err.length + INSP.stuck.length), 1],
+    ],
+    'inspsub',
+  );
+
+const hqInspHTML = () => (inspSub === 'lod' ? hqLodHTML() : inspSub === 'stats' ? hqStatsHTML() : hqInspDiagHTML());
 
 function hqInspDiagHTML() {
   const F = INSP.fr,
@@ -50,12 +39,8 @@ function hqInspDiagHTML() {
     oos: '報停',
     away: '外縣市支援',
   };
-  let h = portraitHqBannerHTML(
-    'inspector',
-    '督察室系統異常與卡關診斷',
-    '彙整遊戲執行中的系統異常與疑似卡關案件。遇到問題時請按「匯出督察報告」，回報時附上下載的 JSON 檔。',
-    { sz: 50 },
-  );
+  let h =
+    '<div class="sub" style="margin:4px 0 6px">彙整遊戲執行中的系統異常與疑似卡關案件。遇到問題時請按「匯出督察報告」，回報時附上下載的 JSON 檔。</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;padding:0 0 6px"><button data-inspexp="1" class="on">📄 匯出督察報告</button><button data-inspclr="1">清除紀錄</button></div>';
   h +=

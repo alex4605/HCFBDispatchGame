@@ -5,10 +5,9 @@ function hqLodHTML() {
   const L = lodEnsure();
   const T = L.tot || { inj: 0, lodd: 0, paid: 0 };
   const pend = lodPending();
-  let h = portraitHqBannerHTML(
+  let h = hqSubHeadHTML(
     'inspector',
-    '督察室職安事故調查與撫卹核定',
-    '專責承辦外勤人員因公受傷與殉職調查；報告公開程度與補償標準將在<b>經費、媒體信任、議會關係與評鑑士氣</b>間產生連動取捨。',
+    '承辦因公受傷與殉職調查；報告公開程度與補償標準會牽動<b>經費、媒體信任、議會關係與評鑑士氣</b>。',
   );
 
   // 統計摘要卡

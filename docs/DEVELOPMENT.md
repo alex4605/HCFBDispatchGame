@@ -149,7 +149,9 @@ git push origin v1.1.0
 - **大地圖上的火焰與濃煙**：`KIND.fire` 只有一般建築火警有（還會決定燃燒面積），畫面要不要畫火一律問 `scBurns(inc)`，大小用 `scFireSev(inc)`；新增會看到火的案類要登記到 `KIND_SET.visFire`，火小的再加 `smallFire`。
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
-- **局本部子頁面**：秘書室與災害管理科在 `js/ui/hq-sec-mgmt.js` 各分三頁；連結寫成 `data-hqtab="科室:子頁"` 或 `hqFocus('mgmt:lg')` 就能直接開到，只寫科室則停在上次看的那一頁。
+- **局本部頁面排法**：每一科都是辦公室俯視圖、主管立繪與建議、業務分類按鈕、內容，由 `js/ui/hq-overview.js` 的 `hqHTML` 統一組合；分類按鈕一律用 `hqSegHTML`（`js/ui/hq-sec-mgmt.js`），各科頁面函式只回傳內容。連結寫成 `data-hqtab="科室:分類"` 或 `hqFocus('mgmt:lg')` 就能直接開到。業務分類有自己的負責人時，內容第一塊放 `hqSubHeadHTML(角色)`。
+- **主管說的話**：科室主管在 `js/ui/hq-chief-lines.js`，業務負責人在 `js/ui/hq-chief-sub-lines.js`，分隊幹部在 `js/ui/stn-chief.js`。每句寫出現條件 `on`、內容 `t`、相關頁面 `go`，`u: 1` 表示該先處理。挑選在 `js/ui/hq-chief.js`，依日期與時段輪替，不用模擬亂數、不寫入存檔。
+- **人物立繪**：全部由 `js/ui/portrait-kit.js` 依規格組成（膚色、髮型、服裝、道具），局本部人物的規格在 `js/ui/portraits-cast.js`、名稱與配色在 `js/ui/portraits-hq.js`，各分隊幹部在 `js/ui/portraits-station.js`（長相由分隊名稱決定）。加新人物只加規格，不要另外手畫一套臉。分隊頁面的值班幹部依序是分隊長或小隊長、資深隊員、役男、從缺（`stnLeadNow`）。
 - **裝備捐贈**：種類、用途說明、各車種用到的機會寫在 `js/sim/donate-gear.js` 的 `DON_GEAR`；選車清單依 `donGearRank`（出勤次數與轄區案件）排序，畫面在 `js/ui/hq-donate-gear.js`。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。
 - **評鑑**：只能用 `js/sim/rating.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。

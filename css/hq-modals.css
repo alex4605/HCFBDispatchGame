@@ -249,3 +249,13 @@
 .flt-row.adv-scrap .adv-h i{color:var(--red)}.flt-row.adv-rsv .adv-h i{color:var(--blu)}
 .flt-row .adv-w{font-size:12px;line-height:1.5;margin-top:3px}.flt-row .adv-hold{font-size:11.5px;color:var(--amb);margin-top:2px}
 .dep-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:5px;margin:4px 0 8px}.dep-kinds button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;text-align:left}
+
+/* 人物立繪橫幅：科室主管、業務負責人、分隊幹部 */
+.pt-ban{display:flex;gap:9px;align-items:center;padding:6px 8px;margin:4px 0 6px;border-radius:6px;border:1px solid}
+.pt-ban svg{align-self:flex-start}
+.pt-txt{min-width:0;flex:1;line-height:1.5}
+.pt-n{font-size:11px;font-weight:700}
+.pt-say{font-size:12.5px;color:#f1f5f9;margin:1px 0}
+.pt-txt .sub{font-size:10.5px}
+.chief-ft{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px}
+.chief-ft:empty{display:none}

@@ -176,7 +176,7 @@ const bk = createAppSandbox({ seed: 5 }).run(`(() => {
   const o = {};
   const say = (d) => { S.day = d; return secLoreOfDay(d); };
   const mails = () => { const L = []; for (let d = 1; d < 36; d++) { S.day = d; L.push(...mailLetters()); } return L; };
-  const txt = () => mails().map((m) => m.body).join('|') + secEpilogueLines().join('|') + roeLoreNote('std') + hqCCIntro(S.cc);
+  const txt = () => mails().map((m) => m.body).join('|') + secEpilogueLines().join('|') + roeLoreNote('std') + ccChiefSay();
   // 新任與沒有模式的舊存檔：維持原本的說法
   const base = txt();
   S.mode = 'new';
@@ -250,7 +250,7 @@ const rs = createAppSandbox({ seed: 5 }).run(`(() => {
     T.push(secLoreOfDay(d), secLegacySay(), mailHeader(), ...mailLetters().map((x) => x.from + x.subj + x.body));
     for (let s = 0; s < 8; s++) { const n = opLoreNews(s), p = opLoreComment(s); if (n) T.push(n.text); if (p) T.push(p.text); }
   }
-  T.push(...secEpilogueLines(), hqCCIntro(S.cc), roeLoreNote('std'), roeLoreNote('x'), roeLoreQuote('x'), SEC_TIPS.join('|'));
+  T.push(...secEpilogueLines(), ccChiefSay(), roeLoreNote('std'), roeLoreNote('x'), roeLoreQuote('x'), SEC_TIPS.join('|'));
   const bad = T.filter((x) => /老局長|延誤案|undefined/.test(x));
   o.world = !bad.length || bad.slice(0, 3);
   o.tale = T.some((x) => x.includes('凱歌路')) && secLoreOfDay(1).includes('鑰匙');
@@ -357,7 +357,7 @@ const story = createAppSandbox({ seed: 5 }).run(`(() => {
   o.keys = ['rescue', 'rbdone', 'rbwait', 'rbcc', 'fam3'].filter((k) => !keys.has(k)).join() || true;
   o.news = ['重建完工', '重建完成'].every((x) => txt.some((t) => t.includes(x)));
   // 派遣席、市長室、作戰規則、分隊閒聊都有這個世界的說法
-  S.cc.disp = 1; const c1 = hqCCIntro(S.cc); S.cc.disp = 2; const c2 = hqCCIntro(S.cc);
+  S.cc.disp = 1; const c1 = ccChiefSay(); S.cc.disp = 2; const c2 = ccChiefSay();
   o.cc = c1 !== c2 && c2.includes('旁邊有人');
   S.term = null; termEnsure(); fin(0, 0); const h0 = cityHallHTML(); o.city = Object.values(CITY_SAY_RESCUE).flat().some((x) => h0.includes(x)); S.term.n = 2; o.city = o.city && !Object.values(CITY_SAY_RESCUE).flat().some((x) => cityHallHTML().includes(x)); S.term.n = 1;
   o.roe = roeLoreNote('std') !== roeLoreNote('x') && roeLoreNote('std').includes('拍板');
@@ -368,7 +368,7 @@ const story = createAppSandbox({ seed: 5 }).run(`(() => {
   o.clean = ![...txt, ...ep, c1, c2, h0, roeLoreNote('std'), roeLoreNote('x')].some((x) => /老局長|延誤案|undefined|NaN/.test(x));
   // 其他模式不受影響
   S.mode = 'cont';
-  o.other = !rescueStnLines(2).length && !fam(9).length && !hqCCIntro(S.cc).includes('旁邊有人的時候');
+  o.other = !rescueStnLines(2).length && !fam(9).length && !ccChiefSay().includes('旁邊有人的時候');
   if (o.go === undefined) o.go = true;
   return o;
 })()`);

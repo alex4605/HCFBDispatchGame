@@ -9,7 +9,7 @@ function tcViewHTML() {
 
 /** 依目前分頁畫訓練中心室內俯視圖 */
 function drawTCView() {
-  if (sel !== SCHOOL_ID || TC_TAB === 'lv') return;
+  if (sel !== SCHOOL_ID) return;
   const cv = /** @type {HTMLCanvasElement | null} */ (document.getElementById('tcView'));
   if (!cv) return;
   const CW = cv.clientWidth || 340;
