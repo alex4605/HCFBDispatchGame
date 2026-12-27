@@ -407,7 +407,7 @@ const certCheck14 = (() => {
     pubAdd(1, 't');
     const hiGain = pubGet() - 95;
     const ampOk = bad > 1.2 && good < 0.8 && spk < good && hiGain < 0.2;
-    // 轉報動保處／認定非緊急：約三成五機率扣民意
+    // 轉報農業局／認定非緊急：約三成五機率扣民意
     P0.v = 60;
     for (let i = 0; i < 40; i++) pubOnRefer(i % 2 ? 'animal' : 'nonemg');
     const referOk = pubGet() < 60 && pubGet() > 60 - 40 * 0.5;
