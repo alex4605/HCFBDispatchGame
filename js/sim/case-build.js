@@ -253,9 +253,11 @@ function incComplaint(inc, d, scl) {
         inc.pm.dead = 1;
         inc.pm.als = false;
         inc.pm.ohca = false;
-        inc.phs = PHX.doa.slice();
+        // 要破門才進得去的案類（異味破門）：保留救助編組與自己的流程，救護組開不了鎖
+        const door = inc.need.filter((g) => g.k === 'rescue');
+        if (!door.length) inc.phs = PHX.doa.slice();
         // 明顯死亡：不急救、不後送，一輛 BLS 救護車到場以監視器確認即可
-        inc.need = mkItems('ems', 1, 0, ['生命徵象監視器（12 導程）']);
+        inc.need = door.concat(mkItems('ems', 1, 0, ['生命徵象監視器（12 導程）']));
       }
     }
     if (sc2[3] === 'fake') {
