@@ -1348,6 +1348,8 @@ interface GameState {
     /** 健康措施（hr-measures.js） */
     care?: Record<string, number>; careDay?: Record<string, number>; exh?: number[]; exhDay?: number; anonLog?: number[]; chkDay?: number; sickN?: number; sickTo?: number;
     restDay?: number; washFree?: number;
+    /** 剛湊齊勤一休二人數、人力不足開不出車、換發減輕負荷裝備的日子（輿情用） */
+    offDay?: number; noCrewDay?: number; gearDay?: number;
     ot: string; morale: number;
     st: Array<{ auth: number; staff: number; tgt?: number }>;
     /** 局內機動員額：分隊下修編制空出、尚未分配的員額 */

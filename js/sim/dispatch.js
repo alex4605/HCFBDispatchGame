@@ -246,6 +246,7 @@ function send(inc, u, mode, aboard) {
   const onBoard = rtDiv || !!aboard;
   const hc = !onBoard ? hrCheck(u, mode === 'ALS') : { ok: true, delay: 0, tier: 0 };
   if (!hc.ok) {
+    hrEnsure().noCrewDay = S.day;
     msg = (SPOT[u.si] ? SPOT[u.si].n + '分隊' : u.cs) + '人力不足，' + u.cs + ' 無法出勤（當班人員皆已出勤）';
     return false;
   }

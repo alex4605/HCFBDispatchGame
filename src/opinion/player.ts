@@ -1,7 +1,8 @@
 // 輿情系統：跟玩家經營直接連動的貼文與新聞
-// 義消年輕人多 → #義消生活；開辦新課程／結訓 → 隊員分享；士氣高低 → 隊員貼文與匿名板抱怨；
+// 義消年輕人多 → #義消生活；開辦新課程／結訓 → 隊員分享；士氣高低與勤休現況 → 隊員貼文與匿名板抱怨（duty.ts）；
 // 火場救出受困者、OHCA 救回（ROSC）→ 新聞與網友開心留言。全部以 opHash 決定，不耗用模擬 rng。
 
+import { dutyComplaints, dutyFreshNews, dutyNews, dutyPosts, type DutyPost } from './duty';
 import { opHash as opHashRaw, opPickUserForCat } from './helpers';
 import { opPlayerMoreNews } from './player-more';
 import {
@@ -276,7 +277,18 @@ export function opPlayerComment(
       ),
     );
   }
-  // 士氣
+  // 士氣與勤休現況
+  const duty = (pool: DutyPost[], k: string): OpComment => {
+    const p = pool[opHash(`${k}t|${day}|${slot}`) % pool.length],
+      seed = `${k}_u|${day}|${slot}`;
+    return mk(
+      p.who === 'res'
+        ? opPickUserForCat('life', seed, usedUsers)
+        : pickUser(p.who === 'anon' ? ANON_USERS : CREW_USERS, seed, usedUsers),
+      p.mood,
+      p.text,
+    );
+  };
   const mor = S.hr?.morale;
   if (typeof mor === 'number') {
     if (mor >= 82 && opHash(`pmh|${day}|${slot}`) % 3 === 0) {
@@ -293,20 +305,10 @@ export function opPlayerComment(
         ),
       );
     } else if (mor <= 50 && opHash(`pml|${day}|${slot}`) % 2 === 0) {
-      const pool = [
-        '連續超勤第三週，回家小孩都睡了，這樣還要撐多久',
-        '分隊又有人遞辭呈了，人越少案子越多，惡性循環',
-        '請假被打回來，說人力不足。我們也是人啊',
-        '同梯在討論要不要轉考別的公職，我也開始想了',
-      ];
-      cands.push(
-        mk(
-          pickUser(ANON_USERS, `pml_u|${day}|${slot}`, usedUsers),
-          'neg',
-          pool[opHash(`pmlt|${day}|${slot}`) % pool.length],
-        ),
-      );
+      cands.push(duty(dutyComplaints(), 'pml'));
     }
+    const posts = dutyPosts();
+    if (posts.length && opHash(`pdt|${day}|${slot}`) % 4 === 0) cands.push(duty(posts, 'pdt'));
   }
   if (!cands.length) return null;
   return cands[opHash(`pcpick|${day}|${slot}`) % cands.length];
@@ -364,9 +366,13 @@ export function opPlayerNews(
     return { tag: '地方', lv: 'good', text: `${nw.st}分隊新增${nw.n}一輛，今日起投入勤務` };
   }
   const mor = S.hr?.morale;
-  if (typeof mor === 'number' && mor <= 45 && opHash(`pnm|${day}|${newsSlot}`) % 3 === 0) {
-    return { tag: '地方焦點', lv: 'warn', text: '消防基層超勤嚴重，工會呼籲補足人力、落實休假' };
-  }
+  // 局裡剛做的勤休、待遇決定；其次是持續的現況
+  const fresh = S.hr ? dutyFreshNews() : [];
+  if (fresh.length && opHash(`pnp|${day}|${newsSlot}`) % 3 === 0)
+    return fresh[opHash(`pnpt|${day}|${newsSlot}`) % fresh.length];
+  const now = typeof mor === 'number' ? dutyNews(mor) : [];
+  if (now.length && opHash(`pnm|${day}|${newsSlot}`) % (mor && mor <= 45 ? 3 : 5) === 0)
+    return now[opHash(`pnmt|${day}|${newsSlot}`) % now.length];
   if (volYouth() >= 58 && opHash(`pnv|${day}|${newsSlot}`) % 4 === 0) {
     return {
       tag: '地方',

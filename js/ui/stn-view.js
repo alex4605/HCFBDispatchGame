@@ -205,7 +205,8 @@ function stnViewHTML(si) {
     );
   if (D.rb === 'old') notes.push('牆角有水痕，走廊放著一個接漏水的桶子。報修單寫了好幾年，都還在等。');
   if (notes.length) h += '<div class="sub stn-note">' + notes.map(esc).join('<br>') + '</div>';
-  h += '<div class="sub stn-note">勤休制度與招募是全局政策，在「會計人事」調整；證照送訓在「訓練中心」。</div>';
+  h +=
+    '<div class="sub stn-note">勤休方案、健康措施與招募是全局政策，在「會計人事」調整；證照送訓在「訓練中心」。</div>';
   return h;
 }
 

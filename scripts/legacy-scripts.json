@@ -101,6 +101,7 @@
   "js/sim/hr-plan.js",
   "js/sim/hr-health.js",
   "js/sim/hr-measures.js",
+  "js/sim/hr-voice.js",
   "js/sim/hr-policy.js",
   "js/sim/hr-transfer.js",
   "js/sim/hr-mood.js",

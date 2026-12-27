@@ -114,3 +114,35 @@ const care = createAppSandbox({ seed: 22 }).run(`(() => {
   return { ok, hot, p0, p1, p2, wk0, restOk, chkOk, paid, paid2, sick: H.sickN, anonOk, s0, s1, exhOk, two, seen, face, ansOk, offOk, donOk, goalOk, uiOk, riskOk, r0, r1, r2 };
 })()`);
 check('健康措施：負荷與裝備、恢復假、健檢、匿名諮商、廢氣排除、捐贈、議會與施政目標', care.ok, care);
+
+const voice = createAppSandbox({ seed: 22 }).run(`(() => {
+  const H = hrEnsure();
+  S.day = 20; H.morale = 40; H.chkDay = 0;
+  // 同一種現況下，論壇、新聞與信件會出現的全部說法
+  const all = () => {
+    const c = new Set(), n = new Set(), m = new Set();
+    const st = opAnalyzeState();
+    for (let i = 0; i < 400; i++) {
+      const o = opPlayerComment(st, OPINION.hist, i); if (o) c.add(o.text);
+      const w = opPlayerNews(st, OPINION.hist, i); if (w) n.add(w.text);
+    }
+    // 狀態信多的時候每天輪替，多看幾天
+    const d0 = S.day;
+    for (; S.day < d0 + 4; S.day++) for (const l of mailLetters()) m.add(l.body);
+    S.day = d0;
+    return { c: [...c].join('|'), n: [...n].join('|'), m: [...m].join('|'), a: stnAdvice(1).txt };
+  };
+  const set = (plan, o = {}) => { Object.assign(H, { plan, ot: 'full', pay: 0, planDay: 0, payDay: 0, hp: 60, morale: 40, load: 5 }, o); return all(); };
+  const p20 = set('p20'), p16 = set('p16', { planDay: 20 }), off = set('off2', { planDay: 20 }), off10 = set('off2', { pay: 10, planDay: 5 }), cap = set('p20', { ot: 'cap' }), cut = set('p20', { payDay: 20, payOld: 10 }), fire = set('p20', { load: 200, hp: 40 });
+  const T = {
+    long20: p20.c.includes('連續超勤第三週') && p20.n.includes('超勤嚴重') && !p20.c.includes('時薪低'),
+    p16: !p16.c.includes('連續超勤第三週') && !p16.n.includes('超勤嚴重') && p16.c.includes('時薪低') && p16.n.includes('增加勤中休息'),
+    off: off.c.includes('減薪') && off.n.includes('勤一休二') && off.n.includes('同步調整待遇'),
+    off10: off10.c.includes('接小孩放學') && !off10.c.includes('減薪') && !off10.n.includes('議員肯定落實健康權'),
+    cap: cap.n.includes('未全額給付'),
+    cut: cut.n.includes('調降待遇'),
+    fire: fire.n.includes('火警頻繁') && fire.c.includes('第幾場火') && fire.m.includes('胃藥'),
+  };
+  return { ok: Object.values(T).every(Boolean), T, n16: p16.n, cOff: off.c.slice(0, 200), mFire: fire.m.slice(0, 200) };
+})()`);
+check('輿情先看原因：工時長、領不滿、變相減薪、火場密集各說各的，換方案後不再出現舊說法', voice.ok, voice);

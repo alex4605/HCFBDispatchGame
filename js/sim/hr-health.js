@@ -8,7 +8,7 @@ const HR_HP_STEP = 0.15; // 每天往目標移動的比例
 const HR_LOAD_DAY = 8; // 平常的搶救負荷扣分
 const HR_LOAD_MAX = 25;
 const HR_LOAD_KEEP = 0.6; // 搶救負荷每天留下的比例（約三天散去）
-const HR_LOAD_NORM = 0.07; // 平常每位在隊人員累積的負荷量
+const HR_LOAD_NORM = 0.05; // 平常每位在隊人員累積的負荷量
 
 /** 裝備減輕搶救負荷的比例：線、欄位、等級 @type {Array<[string, string, string, number]>} */
 const HR_LOAD_GEAR = [

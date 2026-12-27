@@ -175,5 +175,5 @@ function hrCareGift(don) {
     H.washFree = (H.washFree || 0) + Math.round(don.budget / HR_CARE.wash.day);
     H.care.wash = 1;
   }
-  return don.hm === 'chk' ? '外勤健檢' : '備用防火衣';
+  return don.hm === 'chk' ? '一次外勤健康檢查' : '備用防火衣';
 }

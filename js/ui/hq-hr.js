@@ -173,7 +173,6 @@ function hqHrHTML() {
     '</div>';
   h += hrPlanHTML();
   h += hrParamHTML();
-  h += hrCareHTML();
   h += hrPolicyRow('超勤加班費', 'ot', HR_OT, H.ot, (k) => '每日 ' + fmtMoney(hrSimulate('ot', k).cost));
   h +=
     '<div class="sub" style="margin:4px 0 8px">出勤時先動用清醒的當班人員；不足時喚醒勤中休息人員（延遲約 ' +
@@ -181,6 +180,7 @@ function hqHrHTML() {
     ' 秒），仍不足則該車無法出勤。平時不召回休假人員；只有災害預警或災害期間可於災害管理科下達停休命令，全體返隊（補位延遲約 ' +
     HR_DELAY_RECALL +
     ' 秒、返隊時數計超勤）。送訓、EMT-P 受訓、公務勤務與防火宣導都會佔用分隊人力。</div>';
+  h += hrCareHTML();
   {
     const X = emsXEnsure();
     const st = Math.round(X.stress);

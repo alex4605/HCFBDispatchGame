@@ -202,6 +202,7 @@ function hrPlanDaily() {
     if (paid) acctLog('basePay', -paid);
     if (paid < due) H.short = 1;
   }
+  if (!H.offDay && hrPlanOk('off2')) H.offDay = S.day;
   const need = hrPlanNeed(H.plan) * HR_PLAN_KEEP;
   if (H.plan !== 'off2' || hrStaffN() >= need) {
     H.planLow = 0;

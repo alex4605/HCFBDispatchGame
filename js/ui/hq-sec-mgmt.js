@@ -10,6 +10,7 @@ let hqMgmtTab = 'new';
 function hqSubTab(tb, sub) {
   if (tb === 'sec' && (sub === 'don' || sub === 'mail' || sub === 'goal')) hqSecTab = sub;
   if (tb === 'mgmt' && (sub === 'new' || sub === 'lg' || sub === 'sync')) hqMgmtTab = sub;
+  if (tb === 'acct' && sub) hqAhSub = sub === 'hr' ? 'hr' : 'acct';
 }
 
 /** 子頁面按鈕列 @param {string} tb @param {string} name @param {string} cur @param {[string, string, string][]} L [代碼, 名稱, 提醒] */
