@@ -238,7 +238,7 @@ const TAC_TASK = {
   aeriallad: '架雲梯通道',
   vent: '經窗排煙',
   hydro: '水霧排煙',
-  roof: '屋頂排煙',
+  roof: '關屋頂出入口',
   ppv: '正壓排煙',
   npv: '負壓排煙',
   vvent: '垂直排煙',
@@ -249,7 +249,7 @@ const TAC_TASK = {
   overhaul: '殘火處理',
   ladder: '雲梯救援',
   master: '雲梯射水',
-  roofres: '屋頂救援',
+  roofres: '上屋頂',
   emsby: '救護待命',
   rit: 'RIT 待命',
   ritgo: 'RIT 救援',
@@ -276,8 +276,22 @@ const TAC_LIFTN = [
   '電梯斷電',
   '各組｜點頂樓的電梯機房｜切斷電梯主電源、鎖定機械煞車，之後才能安全開車廂門｜沒斷電就開門可能被夾或墜落',
 ];
+/** @type {[string, string]} */
+const TAC_SHIP_COVER = [
+  '冷卻船殼',
+  '幫浦組、雲梯車｜在屋外就能下｜從碼頭對船殼外面射水，減慢鋼板導熱，水大多流回海裡；要冷卻鄰船請用側欄｜',
+];
 /** 這個現場換了說法的指令（名稱、說明），沒換就是 undefined @param {TacticalState} B @param {string} k */
-const tacAltN = (B, k) => (!B ? undefined : B.lift && k === 'plug' ? TAC_LIFTN : B.out ? TAC_OUTN[k] : undefined);
+const tacAltN = (B, k) =>
+  !B
+    ? undefined
+    : B.ship && k === 'cover'
+      ? TAC_SHIP_COVER
+      : B.lift && k === 'plug'
+        ? TAC_LIFTN
+        : B.out
+          ? TAC_OUTN[k]
+          : undefined;
 /** @param {TacticalState} B @param {string} k */
 const tacTN = (B, k) => (tacAltN(B, k) || [TAC_TASK[k]])[0];
 /** 小組目前任務的名稱（帶線搜索是帶著水線的初期搜索） @param {TacticalState} B @param {Squad} q */

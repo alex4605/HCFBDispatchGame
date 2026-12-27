@@ -102,6 +102,8 @@ function tacRoomLights(g, inc, B, G, vf) {
   const nf = dayNF();
   g.save();
   for (const n of B.L.N) {
+    // 塌掉的房間沒有天花板，也就沒有燈
+    if (tacWallGone(B, vf, tacCel(B, vf, n.c))) continue;
     const r = G.r(n.c);
     if (!tacRoomLit(inc, B, vf, n.c)) {
       if (nf > 0.02) {

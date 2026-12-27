@@ -150,14 +150,13 @@ function tacDefault(B, q, f, c) {
   const wrX = B.chemK && B.chem && tacCP(B.chem).wr;
   // 屋頂分區（RF）智慧預設：避難民眾優先救援、帶電太陽能優先滅火器、火點射水、餘燼殘火
   if (f === B.F) {
-    if (q.ty === 'ladder')
-      return B.roofV > 0 && can('roofres') ? 'roofres' : x.h > 0.03 && can('master') ? 'master' : 'roof';
-    if (B.roofV > 0 && x.rfKind === 'open' && can('roofres')) return 'roofres';
+    if (q.ty === 'ladder') return !(B.roofV > 0) && x.h > 0.03 && can('master') ? 'master' : 'roofres';
+    if (B.roofV > 0 && (c === tacRoofSpot(B) || x.rfKind === 'open') && can('roofres')) return 'roofres';
     const ic = S.inc.find((i) => i.tac === B);
     if (x.rfKind === 'solar' && x.h > 0.03 && (!ic || ic.pow < 2) && can('extg')) return 'extg';
     if (x.h > 0.03 && can('attack')) return 'attack';
     if (x.emb && can('overhaul')) return 'overhaul';
-    if (x.rfKind === 'stair' && can('roof')) return 'roof';
+    if (x.rfKind === 'stair' && !B.roof && can('roofres')) return 'roofres';
     return 'move';
   }
   // 救生艇／水域救助／高危 RTF 智慧預設
@@ -206,7 +205,7 @@ function tacDefault(B, q, f, c) {
   // 雲梯組
   if (q.ty === 'ladder')
     return tacStair(B, c)
-      ? 'roof'
+      ? 'roofres'
       : x.h > 0.05 && x.srch >= 1 && !x.vic
         ? 'master'
         : x.vic > 0 || x.sl < 1
@@ -272,7 +271,7 @@ function tacDefault(B, q, f, c) {
     return x.h > 0.05 && !(wrX && (x.cz || 0) > 0.03) && (q.ty === 'pump' || q.ty === 'robot')
       ? 'attack'
       : tacStair(B, c) && f === B.F - 1 && q.ty !== 'pump'
-        ? 'roof'
+        ? 'roofres'
         : 'move';
   if (q.ty === 'pump' || q.ty === 'robot') {
     if (x.h > 0.05 && !(wrX && (x.cz || 0) > 0.03)) return 'attack';

@@ -507,6 +507,7 @@ function emsTreeRender() {
     '<p class="ems-insp-desc">' +
     esc(selNode.desc) +
     '</p>' +
+    (selNode.id === 'tele5g' ? ambcDemoHTML() : '') +
     emsTreePartsHTML(selNode) +
     dohRevNodeHTML(selNode.id) +
     '<div class="ems-insp-sec">前置需求（點擊跳轉）</div>' +

@@ -151,10 +151,15 @@ function wmTray(inc) {
     pre = edited && !why ? wmPrev(inc) : null,
     say = edited ? why || (loose && '另外' + loose.replace(/^有/, '還有')) : '',
     n65 = left(st[65]);
+  // 說明自己一行、按鈕自成一組不折行，「執行改動」才不會被擠到下一排
   // 國道上沒有地方接水帶，工具都用不到
   const html = incNoHyd(inc)
     ? '<div class="wmrow"></div>'
-    : '<div class="wmrow">' +
+    : '<div class="wmsay">' +
+      (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
+      (dry ? '<span class="sub wmgap">抽水幫浦還沒接水帶：從它往外拉到車或攻擊車</span>' : '') +
+      (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
+      '</div><div class="wmrow"><div class="wmtools">' +
       (st.hard[0] ? wmToolHTML('hard', '硬管', left(st.hard), '拖到消防栓旁的車，加壓抽水') : '') +
       (st.ramp[0] ? wmToolHTML('ramp', '護橋', left(st.ramp), '蓋在水帶上，車可以壓過') : '') +
       (WMU.shore && st.port[0] ? wmToolHTML('port', '抽水幫浦', left(st.port), '放到水邊，從河湖取水') : '') +
@@ -171,10 +176,7 @@ function wmTray(inc) {
           left(st.ldh) +
           ' 條</button>'
         : '<span><b>一般水帶</b><span class="sub">剩 ' + n65 + ' 條</span></span>') +
-      '</span><span class="wmsp"></span>' +
-      (say ? '<span class="sub wmgap">' + say + '</span>' : '') +
-      (dry ? '<span class="sub wmgap">抽水幫浦還沒接水帶：從它往外拉到車或攻擊車</span>' : '') +
-      (pre && pre.t ? '<span class="sub wmpre' + (pre.bad ? ' bad' : '') + '">' + pre.t + '</span>' : '') +
+      '</span></div><div class="wmact">' +
       (W.lines.length ? '<button data-wm="clear">全部收起</button>' : '') +
       (wspOf(inc).auto && !edited
         ? ''
@@ -185,7 +187,7 @@ function wmTray(inc) {
       (edited
         ? '<button data-wm="run" class="on wmrun"' + (why ? ' disabled title="' + why + '"' : '') + '>執行改動</button>'
         : '') +
-      '</div>';
+      '</div></div>';
   // 手指還按在按鈕上就先不重寫，不然這一下會按空
   if (html !== WMU.html && !WMU.press) $('wmTray').innerHTML = WMU.html = html;
   $('wmSt').textContent = wmState(inc, W);

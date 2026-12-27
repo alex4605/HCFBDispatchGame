@@ -57,7 +57,7 @@ function tacInFwdRef(inc, B, q, cl, dt) {
 function tacInShore(inc, B, q, cl, dt) {
   const shM = (q.vcfg ? q.vcfg.shorMult || 1 : 1) * (q.ty === 'resc' ? hqGearStats().rescue.workMult : 1);
   q.wk += dt;
-  if (q.wk >= (q.usar ? 14 : 20) / shM) {
+  if (q.wk >= (q.usar ? 14 : 20) / (shM * (cl.clr ? TAC_EXC_RATE : 1))) {
     q.wk = 0;
     cl.shore = 1;
     q.task = 'idle';

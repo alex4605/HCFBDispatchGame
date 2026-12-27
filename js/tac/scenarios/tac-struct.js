@@ -227,10 +227,11 @@ function tacStructInit(inc, B, T, put) {
   }
   if (sc === 'collapse') {
     const f = B.bf,
-      rb = rooms
-        .slice()
-        .sort(() => R() - 0.5)
-        .slice(0, tacRint(3, 4));
+      rb = tacGonePick(
+        rooms.slice().sort(() => R() - 0.5),
+        // 局部倒塌：小房子最多塌六成
+        Math.min(tacRint(3, 4), Math.max(2, Math.round(rooms.length * 0.6))),
+      );
     B.rub = rb.map((n) => n.c);
     for (const n of rb) {
       const x = cel(f, n.c);
@@ -238,11 +239,8 @@ function tacStructInit(inc, B, T, put) {
       x.fu = Math.min(x.fu, 0.4);
       x.s = 0.25;
     }
-    if (B.F - B.bf > 1)
-      for (const n of rb.slice(0, 2)) {
-        const x = cel(f + 1, n.c);
-        x.rub = 1;
-      }
+    // 上面的樓板與屋頂跟著掉下來，塌掉的位置沒有二樓以上
+    tacGoneSet(B, B.rub);
     const vicN = T.secCol ? 2 : /聲音|阿伯|有人/.test(t) ? tacRint(1, 3) : tacRint(0, 2);
     for (let i = 0; i < vicN; i++) {
       const c = rb[i % rb.length].c;
@@ -261,7 +259,9 @@ function tacStructInit(inc, B, T, put) {
       tacFlr(B, f) +
       '有 ' +
       rb.length +
-      ' 處瓦礫，結構不穩、可能二次崩塌。先由救助組或特搜「架設支撐」再搜救，瓦礫中搜索很慢。';
+      ' 處瓦礫，' +
+      (B.F - B.bf > 1 ? '上面的樓層整片塌下來，' : '') +
+      '結構不穩、可能二次崩塌。先由救助組或特搜「架設支撐」再搜救，瓦礫中搜索很慢。';
     return true;
   }
   if (sc === 'forced' || sc === 'odor') {

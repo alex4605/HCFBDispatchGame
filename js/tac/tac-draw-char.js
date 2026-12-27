@@ -271,7 +271,9 @@ function tacSqPos(B, G, q, i) {
       ) {
         const s = q.tside || side,
           hz = s === 'n' || s === 's';
-        const lane = s === 'n' ? G.by - 22 : s === 's' ? G.by + G.bh + 22 : s === 'w' ? G.bx - 22 : G.bx + G.bw + 22,
+        const Q = tacQuayG(G),
+          bk = B.ship && B.ship.back && !B.ship.cut ? 40 : 22, // 碼頭淨空：離纜繩遠一點
+          lane = s === 'n' ? Q.by - bk : s === 's' ? Q.by + G.bh + bk : s === 'w' ? Q.bx - bk : Q.bx + G.bw + bk,
           o = ((i % 3) - 1) * 12;
         return hz ? [tp[0] + o, lane] : [lane, tp[1] + o];
       }

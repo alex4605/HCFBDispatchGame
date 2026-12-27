@@ -22,7 +22,7 @@ function tacShipWinOk(inc, B) {
   return (
     c.here &&
     c.m !== 'fire' &&
-    !(sh.nb && sh.nb.by === 'cg' && !sh.nb.gone) &&
+    !tacSeaTow(sh) &&
     sh.wt < 0.4 &&
     tacShipSeaUp(B) > (on.length ? SHIP_WIN.one : SHIP_WIN.up) &&
     (!on.length || (on.length === 1 && !on[0].carry && tacNoFresh(inc, B))) &&
@@ -44,6 +44,7 @@ function tacShipWinGo(inc, B) {
 function tacShipHow(B) {
   const sh = B.ship;
   if (!sh || sh.sunk) return null;
+  if (sh.sk) return tacShipSkHow(B);
   if (sh.cg.win)
     return {
       how: sh.cg.winW ? '等船上的小組下來，海巡再對火射水' : '海巡正在對火射水：碼頭上的人退後，等停水再派人上船',

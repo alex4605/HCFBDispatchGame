@@ -14,7 +14,8 @@ function scShip(inc, g, c, cx, cy) {
     // 貼著岸：船越窄越往岸邊靠
     gap = 0.3 * c - W / 2;
   g.save();
-  g.translate(cx - v[0] * gap, cy - v[1] * gap);
+  const out = B && B.ship ? tacShipDist(B) * c * 0.45 - gap : -gap; // 解纜拖離後往外移
+  g.translate(cx + v[0] * out, cy + v[1] * out);
   g.rotate(v[0] ? Math.PI / 2 : 0);
   if (B && B.ship && B.ship.sunk) g.globalAlpha = 0.28;
   else {

@@ -299,6 +299,11 @@ tcv.addEventListener('pointerup', (e) => {
     tacMenuAsk(inc, e, d.x0, d.y0);
     return;
   }
+  // 選了小組再點門：開這扇門的選單
+  if (d.hit && d.hit.t === 'cell' && TAC.sq && tacDrAt(B, d.x0, d.y0, TAC.touch ? TAC_DR_TOUCH : TAC_DR_MOUSE)) {
+    tacMenuAsk(inc, e, d.x0, d.y0);
+    return;
+  }
   // 滑鼠左鍵只管選取：點房間看房況，再點一次或點空地取消（小組在 pointerdown 就選了）；Ctrl＋左鍵等同右鍵
   if (e.pointerType !== 'touch') {
     if (e.ctrlKey) {
@@ -403,7 +408,9 @@ function tacMenuAsk(inc, e, x, y) {
   // 點在小組身上：沒有選取別組時就選這一組；車停在空地上則列小組指令
   if (sq && (!TAC.sq || !hit)) tacSel(inc.tac, sq.id);
   if (!hit && !sq) return;
-  tacMenuOpen(inc, hit || { t: 'sq' }, e, x, y);
+  // 點在門上：列這扇門能做的事
+  const dr = !sq && hit && hit.t === 'cell' ? tacDrAt(inc.tac, x, y, TAC.touch ? TAC_DR_TOUCH : TAC_DR_MOUSE) : null;
+  tacMenuOpen(inc, dr || hit || { t: 'sq' }, e, x, y);
   tBotH = '';
   tacUI();
 }
@@ -448,14 +455,6 @@ function tacClick(inc, B, hit, x, y) {
   let f = -1,
     c = 0,
     side = null;
-  if (hit && hit.t === 'roof') {
-    qs.forEach((s, i) => tacOrder(inc, s, 'roofres', B.F - 1, 0, i > 0));
-    TAC.ord = null;
-    TAC.guideTgt = null;
-    tBotH = '';
-    tacUI();
-    return;
-  }
   if (hit && hit.t === 'cell') {
     f = hit.f;
     c = hit.c;
@@ -491,24 +490,8 @@ function tacClick(inc, B, hit, x, y) {
     let door = null,
       c2 = c;
     if ((k === 'force' || k === 'dctrl') && f >= 0) {
-      const G = tacGeo(B);
-      let bd = 20;
-      for (const o of tacNb(B, f, c)) {
-        const [mx, my] = tacDoorMid(G, c, o),
-          d = Math.hypot(mx - x, my - y);
-        if (d < bd) {
-          bd = d;
-          door = o;
-        }
-      }
-      if (door !== null) {
-        const a = tacCel(B, f, c),
-          b = tacCel(B, f, door);
-        if (a.h + a.s * 0.3 > b.h + b.s * 0.3) {
-          c2 = door;
-          door = c;
-        }
-      }
+      const d = tacDrAt(B, x, y, TAC_DR_ORD);
+      if (d && d.f === f && (d.c === c || d.o === c)) [c2, door] = tacDrSide(B, q, f, d.c, d.o);
     }
     if (tacOrder(inc, q, k, f, c2, i > 0, side, door)) ok++;
   });

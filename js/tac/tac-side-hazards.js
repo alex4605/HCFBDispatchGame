@@ -93,7 +93,7 @@ function tacStructHTML(inc, B, nf) {
       dmCol = dm >= 0.8 ? 'var(--red)' : dm >= 0.5 ? 'var(--amb)' : 'var(--grn)';
     sh +=
       '<div class="row"><span>結構受損' +
-      (inc.pm.stab ? '（耐燒程度' + inc.pm.stab + '）' : '') +
+      (B.steel ? '（鐵皮鋼構，不耐燒）' : inc.pm.stab ? '（耐燒程度' + inc.pm.stab + '）' : '') +
       '</span>' +
       '<span>' +
       Math.round(dm * 100) +
@@ -107,7 +107,9 @@ function tacStructHTML(inc, B, nf) {
         '<div class="row"><span>坍塌樓層</span><b style="color:var(--red)">' +
         [...B.cz].map((f) => tacFlr(B, f)).join('、') +
         '</b></div>';
+    sh += tacDefHTML(B);
   }
+  sh += tacExcHTML(B);
   sh += tacKtvHTML(B) + tacHotelHTML(B) + tacIdolHTML(B) + tacRidgeHTML(B) + tacGasxHTML(B) + tacDuctHTML(B);
   sh +=
     tacRollHTML(B) +

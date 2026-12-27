@@ -96,7 +96,7 @@ git push origin v1.1.0
 - **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。單檔盡量在 600 行以內，超過就依內容拆成接續檔，檔頭寫明接到哪裡；純資料表（案類、器材）可以例外。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`（場所與車船接在 `kinds-fire-places.js`）、`kinds-ems.js`（急病與心理接在 `kinds-ems-illness.js`）、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。檔名寫出功能，不用只有作者看得懂的縮寫（例如 `water-plan.js` 而不是 `wsp.js`、`duty-injury.js` 而不是 `lod.js`）；程式裡的函式前綴沿用舊名。長函式依步驟拆成小函式，一長串 `if (類型 === …)` 改成對照表（例：`TAC_VEH_DECK`、`TAC_HIST_FLOOR`、`TAC_HIST_TABS`）。戰術場景對照：
   - `tac-vehgas` 車輛火災、油罐車、瓦斯、一氧化碳、侷限空間、氯氣
   - `tac-struct` 隧道、貨櫃場、建物倒塌、破門、電梯
-  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-seal` 機艙封艙灌泡沫；`-raft` 並排綁著的隔壁漁船；`-cg` 海巡射水；`-window` 船上沒人時請海巡對火射水的空檔；`-ui` 側欄與船上用語；`-draw` 船殼與海面。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
+  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-seal` 機艙封艙灌泡沫；`-raft` 旁邊的船（`B.ship.nbs`：`k` 是 `raft` 併靠漁船 1～3 艘、`bow`／`stern` 前後船席的貨輪；`h` 烤熱、`burn` 燒多大、`by` 誰在拖），畫面與側欄在 `-raft-draw`；`-cool` 碼頭的幫浦組與雲梯車冷卻船殼或鄰船（任務是 `cover`，`q.hull` 記對象：`h` 或第幾艘；每幀的水量在 `B.ship.ck`）；`-cg` 海巡射水；`-window` 船上沒人時請海巡對火射水的空檔；`-scuttle` 沉船戰術（`B.ship.sk`：纜繩 `cut`、拖船 `tug`、離岸距離 `dist` 0～1、灌水 `sk.fill`、沉沒位置 `at`；離岸後 `tacGeo` 會把船身外移，岸上的人與器材要用 `tacQuayG(G)` 取原位）；`-port` 港務同意（`B.ship.port`）、攔油索（`boom`）與油污（`oil`）；`-ui` 側欄與船上用語；`-draw` 船殼與海面。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
   - `tac-sea-boat` 海上船艇的行動（船舶火警 `B.ship` 與岸邊建築火警 `B.shore` 共用，一律用 `tacSea(B)` 取狀態）：巡防艇的沿岸位置 `cg.u`、指定哪一段 `cg.sec`、依默契自主（`SEA_TRUST`：55 以上看到有人在裡面會先停水、會跟著火移動；40 以下照打、停在原地）、交給艇長（`cg.by = 'auto'`），以及救生艇戒護與接人；畫面在 `tac-sea-draw`
   - `tac-shore` 岸邊建築火警：`KIND_SET.shoreFire` 的案類旁邊那一格是海時成立，靠海側改成「海面」；默契 55 以上海巡看到煙會主動出港（`cgaCall`）。船艇俯視圖都在 `js/render/boat-art.js`（`cgaBoat`、`ribBoat`），大地圖與戰術共用
   - `tac-indus` 化學洩漏、實驗室、國道多車事故、吊車倒塌、人孔
@@ -107,6 +107,14 @@ git push origin v1.1.0
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **戰術 AI**：`js/tac/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
+- **鐵皮鋼構坍塌**：`js/tac/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。
+- **放棄搶救**：`js/tac/tac-defend.js`。`B.def.on` 為 1 時全員撤出、逐隊點名，牆外建物高度 1.5 倍劃為坍塌區；坍塌區超過 20 公尺，手持水線就打不到。結構還穩又有人救得到時不能下令。沒劃坍塌區就塌，貼著牆作業的組會受傷。火滅後由 `tacDefCold` 開放沒塌的樓層清查（`B.sOk`），火再大起來就重新封。
+- **營建義消**：`js/tac/tac-excavator.js`。`B.exc` 是到場的怪手，手臂搆得到三層樓。沒有探測、搜過或架支撐的地方不挖；清過的瓦礫記 `x.clr`，搜索、支撐與破壞救援快 1.5 倍，和民間怪手（`borrow.js`）取較快的，不疊加。火場塌下來的瓦礫要有人從外圍射水才翻得熄，否則翻開又冒火。
+- **倒塌俯視圖**：`js/tac/tac-draw-rubble.js` 畫瓦礫、斜壓樓板、鋼筋與塌下來的浪板，每層存成一張圖，瓦礫或支撐有變才重畫。六種倒塌樣子在 `tac-draw-rubble-kinds.js`，依樓層數與格局的雜湊決定（不用 `rng()`，不影響勝負），鐵皮屋頂另有三種。
+- **倒塌後沒有樓板**：`js/tac/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
+- **上屋頂**：`js/tac/tac-roof-rescue.js`，指令 `roofres`。避難民眾站在 `B.roofC`；小組由頂樓樓梯間走上去，經過就打開屋頂出入口（`B.roof`，樓梯間往上排煙）。雲梯搭在屋頂邊緣（`tacRoofEdge`），隊員分「登上、接人、帶到梯邊、下梯」四段（`q.rf`），帶下梯才扣 `B.roofV`；雲梯在接人時，屋頂上的小組改為幫忙扶人。`roof` 只剩關上出入口，出入口關著時下 `roof` 等於 `roofres`。
+- **直接點門**：`js/tac/tac-door-pick.js`。`tacDrAt` 找游標旁的門，選單 `tacDrActs` 只列符合現況的事，`tacDrSide` 決定站在哪一側。沒試過的鎖（不在 `B.lkK`）不能先說出來。
+- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。

@@ -391,7 +391,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
 function tacDrawEntrances(g, B, G, TP, vf, t, T) {
   // 出入口（1F）、送水口、正壓排煙送風機
   const accEnt = B.ents.find((x) => x.side === B.arr) || B.ents[0];
-  for (const e of B.ents) {
+  for (const e of B.ship && tacShipLoose(B) ? [] : B.ents) {
     const d = tacEDoor(G, e),
       hz = e.side === 'n' || e.side === 's',
       ef = tacEF(B, e);

@@ -43,6 +43,7 @@ function unitHTML(u, inRoster) {
     (inc ? ' · 執行 ' + (inc.nm || KIND[inc.k].n) + ' ' + esc(inc.addr) : '') +
     (dy ? ' · ' + dy.n : '') +
     '</div>';
+  if (!inRoster) h += ambcUnitHTML(u);
   if (fleetCounted(u)) h += '<div class="sub">' + fleetLineHTML(u) + '</div>';
   if (u.donor) h += '<div class="sub" style="color:var(--amb)">🎁 受贈銘牌：' + esc(u.donor) + ' 敬贈</div>';
   if (CODE[u.code].cap) h += '<div class="sub">水箱 ' + Math.round(u.tank) + ' / ' + CODE[u.code].cap + ' L</div>';

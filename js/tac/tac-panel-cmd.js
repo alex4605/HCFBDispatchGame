@@ -282,14 +282,15 @@ function tacCmdRel(B, k) {
     case 'ident':
       return !!B.chem || !!B.eod;
     case 'roofres':
-      return bld && B.F > 1 && (!nf || B.roofV > 0);
+      return bld && !!B.rfCells && (!nf || B.roofV > 0);
+    case 'roof':
+      return bld && !!B.roof;
     case 'dcool':
     case 'veis':
     case 'trans':
     case 'cover':
     case 'hydro':
     case 'vvent':
-    case 'roof':
       return !nf && (bld || has((x) => B.L.N[x.c].walled && x.h > 0.05));
     case 'dctrl':
       return (!nf && bld) || sc === 'gas' || has((x) => B.L.N[x.c].walled && x.h > 0.05);

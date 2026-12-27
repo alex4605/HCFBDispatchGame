@@ -132,18 +132,19 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   o.tilt = tNo && tAsk && sh.cg.m === 'cool';
   sh.pump = pm0; sh.wt = wt1; B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;
   // 隔壁漁船：外海側有火會烤到起火；巡防艇拖船時不能射水，拖開後就沒事
-  const nb0 = sh.nb, cs = B.cells.map((c) => c.h);
-  sh.nb = { h: 0.9 };
+  const nb0 = sh.nbs, cs = B.cells.map((c) => c.h);
+  sh.nbs = [{ k: 'raft', i: 0, p: 0, burn: 0, h: 0.9 }];
   for (const c of B.cells) c.h = 0.8;
   sh.cg.m = 'hold';
   for (let i = 0; i < 100; i++) tacShipRaft(inc, B, 0.1);
-  const lit = sh.nb.burn > 0;
-  sh.nb = { h: 0 };
+  const lit = sh.nbs[0].burn > 0;
+  const nb = { k: 'raft', i: 0, p: 0, burn: 0, h: 0 };
+  sh.nbs = [nb];
   for (const c of B.cells) c.h = 0;
   const tow = tacShipTow(inc, B, 'cg') && !tacShipCgSet(inc, B, 'cool', 'ply');
-  for (let i = 0; i < 700 && !sh.nb.gone; i++) tacShipRaft(inc, B, 0.1);
-  o.raft = lit && tow && sh.nb.gone === 1 && !sh.nb.burn && tacShipCgSet(inc, B, 'hold', 'ply');
-  sh.nb = nb0; [sh.cg.m, sh.cg.by] = m0;
+  for (let i = 0; i < 700 && !nb.gone; i++) tacShipRaft(inc, B, 0.1);
+  o.raft = lit && tow && nb.gone === 1 && !nb.burn && tacShipCgSet(inc, B, 'hold', 'ply');
+  sh.nbs = nb0; [sh.cg.m, sh.cg.by] = m0;
   // 射水空檔：船上沒人、外海側還在燒時問一次；答應就先射水、自動編組不上船，火壓下來就停
   const sq0 = B.sq.map((z) => [z.f, z.tf]), vc0 = B.cells.map((c) => [c.vic, c.rep]), ms0 = sh.miss, wt0 = sh.wt;
   for (const z of B.sq) if (z.f >= 0 || z.tf >= 0) { z.f = -1; z.tf = -1; }

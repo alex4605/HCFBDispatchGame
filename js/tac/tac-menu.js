@@ -7,8 +7,8 @@ const TAC_MENU_RF = {
   extg: (x) => x.h > 0.03,
   master: (x) => x.h > 0.03,
   overhaul: (x) => !!x.emb,
-  roofres: (x, B) => B.roofV > 0,
-  roof: (x) => x.rfKind === 'stair',
+  roofres: () => true,
+  roof: (x, B) => x.rfKind === 'stair' && !!B.roof,
   move: () => true,
 };
 /** 沒有小組做得到時不列灰字原因的指令（到處都成立，列出來只會變長） */
@@ -76,7 +76,7 @@ function tacMenuWhy(B, q, k, hit) {
   if (f >= B.F) {
     if (!TAC_MENU_RF[k] || !TAC_MENU_RF[k](x, B)) return null;
   } else if (k === 'roof' || k === 'roofres') {
-    if (f !== B.F - 1 || !tacStair(B, c) || (k === 'roofres' && !(B.roofV > 0))) return null;
+    if (f !== B.F - 1 || !tacStair(B, c) || (k === 'roof' && !B.roof)) return null;
   } else if (k !== 'move' && (!TAC_NEEDT[k] || !tacTgtOK(B, q, k === 'hsearch' ? 'search' : k, f, c))) return null;
   // 這幾項有自己的目標判斷（tacTgtOK 已經看過）
   if (k === 'dcool' || k === 'veis' || k === 'pitchlad' || k === 'aeriallad') return tacOrdWhy(B, q, k);
@@ -137,6 +137,7 @@ function tacMenuClose() {
 
 function tacMenuHTML(B, qs, hit) {
   if (hit.t === 'civ') return tacAskMenuHTML(B, qs, hit.id);
+  if (hit.t === 'door') return tacDrMenu(B, qs, hit);
   const side = hit.t === 'side' ? hit.s : null,
     self = hit.t === 'sq',
     f = side ? -1 : hit.f,
@@ -221,16 +222,25 @@ function tacMenuHTML(B, qs, hit) {
   return h;
 }
 
-/** 在滑鼠位置開啟選單 @param {any} inc @param {any} hit @param {PointerEvent} e @param {number} x @param {number} y */
+/** 在滑鼠位置開啟選單 @param {any} inc @param {any} hit @param {{ clientX: number, clientY: number }} e @param {number} x @param {number} y */
 function tacMenuOpen(inc, hit, e, x, y) {
   const B = inc.tac;
   if (hit.c !== undefined && hit.f >= 0 && !B.L.N[hit.c]) return; // 剛換案件，畫面還是上一張平面圖
-  tacMenuAt = { id: inc.id, B, hit: Object.assign({}, hit), x, y };
+  const spot = hit.t === 'door' ? tacSpotAt(x, y) : null;
+  tacMenuAt = {
+    id: inc.id,
+    B,
+    hit: Object.assign({}, hit),
+    x,
+    y,
+    at: { clientX: e.clientX, clientY: e.clientY },
+    room: spot && spot.t === 'cell' ? spot.c : hit.c,
+  };
   TAC.ord = null;
   TAC.guideTgt = null;
   TAC.pin = null;
   TAC.hov = null;
-  TAC.mnu = hit.t === 'side' || hit.t === 'sq' || hit.t === 'civ' ? null : { f: hit.f, c: hit.c };
+  TAC.mnu = hit.t === 'side' || hit.t === 'sq' || hit.t === 'civ' || hit.t === 'door' ? null : { f: hit.f, c: hit.c };
   tacMenuEl.innerHTML = tacMenuHTML(B, tacSelList(B), hit);
   tacMenuEl.hidden = false;
   tacMenuFit(e.clientX + 2, e.clientY + 2);
@@ -252,6 +262,10 @@ function tacMenuPick(k) {
   if (!M || !inc || inc.id !== M.id || inc.tac !== M.B) return;
   msg = '';
   if (M.hit.t === 'civ') tacAskGo(inc, M.B, M.hit.id, k);
+  else if (k === 'door:room') {
+    tacMenuOpen(inc, { t: 'cell', f: M.hit.f, c: M.room }, M.at, M.x, M.y);
+    return;
+  } else if (k.startsWith('door:')) tacDrGo(inc, M.B, k.slice(5), M.hit);
   else if (k.startsWith('duo:')) tacDuoPick(inc, M.B, k.slice(4));
   else if (k !== 'def' && !TAC_NEEDT[k] && !(k === 'ppv' && M.hit.t === 'side')) tacCmd(k);
   else {

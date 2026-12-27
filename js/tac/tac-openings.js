@@ -143,8 +143,9 @@ function tacParam(B, x) {
 const tacStair = (B, c) => B.L.N[c].ty === 'stair';
 // 鄰接：地下停車場打通（nbO）、1F 騎樓店面打通（nb1）、個別樓層打通（nbF），其餘依平面門洞（nb）
 const tacNb = (B, f, c) => {
-  const n = B.L.N[c];
-  return f < B.bf && n.nbO ? n.nbO : f === B.bf && n.nb1 ? n.nb1 : (n.nbF && n.nbF[f]) || n.nb;
+  const n = B.L.N[c],
+    nb = f < B.bf && n.nbO ? n.nbO : f === B.bf && n.nb1 ? n.nb1 : (n.nbF && n.nbF[f]) || n.nb;
+  return B.gone ? tacGoneNb(B, f, c, nb) : nb;
 };
 // 位置名稱：3F-302 室、3F 走廊、3F 樓梯間
 function tacNm(B, f, c) {

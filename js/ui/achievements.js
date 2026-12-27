@@ -1,5 +1,6 @@
 // 成就：跨局累積，存在瀏覽器（不寫進遊戲存檔、沒有獎勵、不影響模擬）
 // 多數成就直接讀目前這局的紀錄；結案當下才知道的（救回心跳、親自指揮）由 achCase 記一筆
+// 每項的小圖示在 achievement-icons.js；新增成就要一起加圖示
 // 測試模式（?pause=1）不自動檢查
 'use strict';
 
@@ -223,8 +224,10 @@ function achCheck() {
   for (const a of got) ACH.d[a.id] = Date.now();
   achSave();
   // 讀舊存檔時可能一次達成很多項：併成一則
-  if (got.length > 2) uiToast('🏅 解鎖 ' + got.length + ' 項成就', got.map((a) => a.n).join('、'), 'ok', 7000);
-  else for (const a of got) uiToast('🏅 成就：' + a.n, a.d, 'ok', 6000);
+  const ic = (l) => l.map((a) => achIcon(a.id)).join('');
+  if (got.length > 2)
+    uiToast('解鎖 ' + got.length + ' 項成就', got.map((a) => a.n).join('、'), 'ok', 7000, ic(got.slice(0, 6)));
+  else for (const a of got) uiToast('成就：' + a.n, a.d, 'ok', 6000, ic([a]));
   return got;
 }
 let achT = 0;
@@ -258,7 +261,9 @@ function achHTML(live) {
       h +=
         '<li class="ach' +
         (t ? ' got' : '') +
-        '"><b>' +
+        '">' +
+        achIcon(hd ? '' : a.id) +
+        '<div><b>' +
         (hn || a.n) +
         '</b><span>' +
         (hd || a.d) +
@@ -269,7 +274,7 @@ function achHTML(live) {
           : v
             ? '<em>' + v + ' / ' + m + '</em><i style="--v:' + Math.round((v / m) * 100) + '%"></i>'
             : '') +
-        '</li>';
+        '</div></li>';
     }
     h += '</ul>';
   }

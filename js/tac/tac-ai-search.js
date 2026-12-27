@@ -116,7 +116,7 @@ function tacAiSearch(A, q) {
   return false;
 }
 
-/** 雲梯：窗口救援、屋頂救援（搜救組長或 AI）；屋頂排煙與外部射水（AI） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
+/** 雲梯：窗口救援、上屋頂救人（搜救組長或 AI）；開屋頂出入口排煙與外部射水（AI） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiLadder(A, q) {
   const { inc, B, M, burning } = A;
   if (q.ty === 'ladder' && (M.search || M.attack)) {
@@ -141,7 +141,7 @@ function tacAiLadder(A, q) {
     if (vs.slice(0, 4).some((v) => tacOrder(inc, q, 'ladder', v.f, v.c, 1))) return true;
     if (M.attack) {
       const top = tacCel(B, B.F - 1, 0);
-      if (!B.roof && top.s > 0.5 && B.F - 1 - B.bf < reach && tacOrder(inc, q, 'roof', B.F - 1, 0, 1)) return true;
+      if (!B.roof && top.s > 0.5 && B.F - 1 - B.bf < reach && tacOrder(inc, q, 'roofres', B.F - 1, 0, 1)) return true;
       // 屋頂光電板、外牆室外機：雲梯射水
       if (A.spare > 0 && B.rf && B.rf.h > 0 && !B.sq.some((y) => y.task === 'master' && y.lf === B.F - 1)) {
         const tr = B.L.N.find((n) => n.ty === 'room' && n.wins && !tacCan(B, q, 'master', B.F - 1, n.c));

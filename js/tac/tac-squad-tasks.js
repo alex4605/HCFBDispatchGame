@@ -155,14 +155,21 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       }
       for (const x of hit) x.hp -= dt * 0.02;
     }
-    // 污染區的火人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
-    if ((lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
+    // 污染區、快塌或已經塌了的建物人員進不去，砲塔要在屋外打到熄、再灌水把深層餘燼浸透；一般火點壓下來就轉入室
+    const shut = tacCanStruct(B, q, 'attack', q.lf);
+    if (shut || (lc.hz || 0) >= 2 || !tacGearOK(inc, B, q, lc)) {
       if (q.wk < 20 || lc.h >= 0.03) return;
       q.wk = 0;
       lc.h = 0;
       lc.emb = 0;
       lc.ovh = 1;
-      radio(inc, q.cs, tacNm(B, q.lf, q.lc) + '要經過污染區，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。');
+      radio(
+        inc,
+        q.cs,
+        tacNm(B, q.lf, q.lc) +
+          (shut ? '不能進去' : '要經過污染區') +
+          '，車頂砲塔已從屋外把火打熄並灌水浸透，停止射水。',
+      );
       q.task = 'idle';
       return;
     }
@@ -198,7 +205,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     // 人進不去的污染區：熄了以後再從窗口灌水浸透餘燼
-    if (lc.h < 0.03 && q.wk >= 20 && !tacGearOK(inc, B, q, lc)) {
+    if (lc.h < 0.03 && q.wk >= 20 && (tacCanStruct(B, q, 'attack', q.lf) || !tacGearOK(inc, B, q, lc))) {
       lc.emb = 0;
       lc.ovh = 1;
       return;
@@ -302,40 +309,14 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     if (k === 'roofres') {
-      if (!B.roofS) {
-        q.wk += dt;
-        if (q.wk >= 5) {
-          q.wk = 0;
-          B.roofS = 1;
-          radio(inc, q.cs, '雲梯抵達屋頂，' + (B.roofV ? '發現避難民眾 ' + B.roofV + ' 名。' : '屋頂無人。'));
-        }
-        return;
-      }
-      if (B.roofV > 0) {
-        q.wk += dt;
-        if (q.wk >= 8) {
-          q.wk = 0;
-          B.roofV--;
-          tacPatient(
-            inc,
-            B,
-            B.roofH,
-            q.cs + ' 以雲梯自屋頂',
-            0,
-            (B.roofH === undefined ? 1 : B.roofH) >= 0.55 ? { walk: 1 } : null,
-          );
-        }
-        return;
-      }
-      q.task = 'idle';
+      tacRoofLadder(inc, B, q, dt);
       return;
     }
     const lc = tacCel(B, q.lf, q.lc);
     if (k === 'roof') {
-      const op = q.roofOp !== 'close';
-      if (!!B.roof !== op) {
-        B.roof = op ? 1 : 0;
-        radio(inc, q.cs, '雲梯就位，頂樓樓梯間屋頂出入口已' + (op ? '開啟，樓梯間的煙往上排出。' : '關閉。'));
+      if (B.roof) {
+        B.roof = 0;
+        radio(inc, q.cs, '雲梯就位，頂樓樓梯間屋頂出入口已關閉。');
       }
       q.task = 'idle';
       return;

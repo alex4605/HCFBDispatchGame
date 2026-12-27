@@ -73,7 +73,7 @@ function tacReport(inc, B) {
   if (B.rkN) notes.push('殘火復燃 ' + B.rkN + ' 次');
   if (Object.keys(B.expL).length) notes.push('火勢延燒至鄰棟');
   if (B.dws) notes.push('傷患在現場等待後送時死亡 ' + B.dws + ' 名');
-  if (B.cz) notes.push('發生樓板坍塌');
+  if (B.cz) notes.push(B.steel ? '鐵皮屋頂坍塌' : '發生樓板坍塌');
   if (B.rtf && B.rtf.hz && B.rtf.hz.lit)
     notes.push('事後鑑識：嫌犯在' + tacNm(B, B.rtf.hz.lit.f, B.rtf.hz.lit.c) + '蓄意縱火');
   for (const x of inc.lgRn || []) notes.push(x.cs + ' 穿消防衣進入化學污染區，' + x.why + '，' + x.n + ' 套衣帽鞋報廢');

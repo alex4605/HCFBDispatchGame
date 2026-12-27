@@ -232,6 +232,7 @@ function detailHTML() {
       else if (inc.pm && inc.pm.ohca) h += portraitOhcaHTML(inc);
       else if (inc.k === 'birth') h += portraitBirthHTML(inc);
       else if (d.cls === '救護' || (inc.pm && inc.pm.cc !== undefined)) h += portraitEmsHTML(inc);
+      h += ambcPanelHTML(inc);
       h += dNurseTriage(inc);
       h += dCallback(inc);
       h += dShore(inc);

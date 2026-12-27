@@ -110,7 +110,7 @@ function tacRoofNb(B, c) {
   if (!n) return [];
   const s = new Set(n.nb || []);
   for (const o of n.wl || []) s.add(o);
-  return [...s];
+  return tacGoneNb(B, B.F, c, [...s]);
 }
 // 屋頂火煙物理與設施互動（太陽能帶電、空調燃燒、水塔隔熱阻火、與頂樓熱交換）
 function tacRoofStep(inc, B, dt) {

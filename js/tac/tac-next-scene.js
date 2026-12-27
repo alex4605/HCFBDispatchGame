@@ -224,6 +224,7 @@ function tacSceneItems(inc, B) {
     tacRollItems(B),
     tacSandItems(B),
     tacCineItems(B),
+    tacShipNbItems(B),
   );
   if (B.eod) {
     const E = B.eod,

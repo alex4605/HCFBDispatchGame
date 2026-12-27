@@ -70,10 +70,16 @@ function tacCanCrew(B, q, k, f, c) {
   return '';
 }
 /** 樓層坍塌或結構危險時的限制 */
-function tacCanStruct(B, q, k, f) {
-  if (B.cz && f !== undefined && B.cz.has(f) && k !== 'exit') return '該樓層已坍塌，禁止進入';
+function tacCanStruct(B, q, k, f, c) {
+  if (f !== undefined && c !== undefined && tacGone(B, f, c)) return '這裡的樓板已經塌掉，沒有地方可以站';
+  // 人在屋外往裡面射水不受限
+  if (k === 'sky' || k === 'trans' || k === 'master') return tacDefCan(B, q, k, f);
+  if (B.cz && f !== undefined && B.cz.has(f) && k !== 'exit') return '該樓層已坍塌，禁止進入（可從屋外射水）';
+  const def = tacDefCan(B, q, k, f);
+  if (def) return def;
   if (
     B.dmg >= 0.8 &&
+    !B.sOk &&
     f !== undefined &&
     f >= B.of &&
     q.ty !== 'ladder' &&
@@ -138,7 +144,7 @@ function tacCanRoof(B, q, k) {
     if (B.F - B.bf > lmax) return '屋頂超出雲梯可達高度（限 ' + lmax + 'F）';
     if (k === 'roofres' || k === 'roof' || k === 'master')
       return tacLadSide(B, q, null) ? '' : '沒有大型車可停靠的道路，雲梯無法架設';
-    return '雲梯在屋頂只能執行屋頂救援、屋頂排煙或高空射水';
+    return '雲梯在屋頂只能上屋頂救人、開關屋頂出入口或高空射水';
   }
   if (k === 'attack' || k === 'confine' || k === 'guard')
     return q.ty === 'pump' || q.sk === 'volp' ? '' : '此組沒有水線';
@@ -179,7 +185,7 @@ function tacCanLine(B, q, k) {
 function tacCanSky(B, q, f, c) {
   if (q.ty !== 'pump') return '車頂砲塔需要幫浦車';
   if (tacIn(q)) return '人員在室內，請先撤出';
-  if (tacSkyOpen(B, c))
+  if (tacSkyOpen(B, c) && f >= B.bf)
     return tacSkySides(B, q, c).length
       ? ''
       : '超出車頂砲塔射程（約 ' + TAC_SKYR * 5 + ' 公尺，從幫浦車可停靠的道路量起）';
@@ -265,12 +271,12 @@ const TAC_CAN = {
   roof: tacCanRoofWalk,
   vent: (B, q, f, c) =>
     f < B.bf
-      ? tacBsm(B) + '沒有對外窗，只能經樓梯與屋頂排煙'
+      ? tacBsm(B) + '沒有對外窗，只能經樓梯與屋頂出入口排煙'
       : q.ty === 'robot'
         ? '機器人無法操作窗戶'
         : !B.L.N[c].win
           ? tacStair(B, c)
-            ? '屋頂排煙請點頂樓樓梯間'
+            ? '要從樓梯間往上排煙，請下「上屋頂」'
             : '此處沒有對外窗'
           : '',
 };
@@ -286,7 +292,7 @@ function tacCan(B, q, k, f, c) {
   if (cr) return cr;
   if (k === 'beat' || k === 'brk') return tacWildCan(B, q, k, c);
   if (q.task === 'station') return '駐守' + tacStnDef(q.stn).n + '，請先撤除站點';
-  const st = tacCanStruct(B, q, k, f);
+  const st = tacCanStruct(B, q, k, f, c);
   if (st) return st;
   const gd = tacCanGround(B, q, k);
   if (gd !== null) return gd;

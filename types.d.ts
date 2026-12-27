@@ -1016,6 +1016,8 @@ interface TacticalState {
   fdK?: Set<number>;
   roofV: number;
   roofS: number;
+  /** 屋頂避難的人站在哪一格（tac-roof-rescue.js） */
+  roofC?: number;
   roofH: number;
   roof: number;
   /** 已開設站點（icp, stage, air, decon, rehab, triage, med 等） */
@@ -1096,6 +1098,8 @@ interface TacticalState {
   stab?: number;
   dmg?: number;
   cz?: Set<number>;
+  /** 地面層塌掉的房間：正上方沒有樓板（tac-floor-void.js） */
+  gone?: Set<number>;
   elev?: boolean;
   elOn?: number | boolean;
   elT?: number;
@@ -1254,7 +1258,7 @@ interface GameState {
   stnCfg?: Record<number, { order: string[]; amb: boolean }>;
   /** 分隊事件士氣偏移（js/sim/hr-station-duty.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
   /** 最近一件船舶火警的船主反應（局長信箱） */
-  shipOwn?: { day: number; own: string; ves: string; ad: string };
+  shipOwn?: { day: number; own: string; ves: string; ad: string; sk?: number; oil?: number };
   stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
   /** 分隊例行外出排程（js/sim/stn-outings.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
   rtn?: { day: number; done: Record<number, number>; nextT: number };
@@ -1526,6 +1530,10 @@ interface Squad {
   trMd?: number;
   /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
   rl?: { id: number; ph: number; t: number; door?: number; n?: number } | null;
+  /** 雲梯上屋頂接人：階段、已過秒數、這一趟帶幾人；rfH 小組在屋頂上幫忙扶人 */
+  rf?: { ph: string; t: number; n: number } | null; rfH?: number;
+  /** 指定關上的那扇門（tac-door-pick.js） */
+  dsh?: number;
   /** 隊員受傷（撤出後報停送醫） */
   inj?: number;
 }
@@ -1548,6 +1556,8 @@ interface Cell {
   layD?: number;
   /** 已完成生命探測 */
   loc?: number;
+  /** 營建義消已搬開上層瓦礫 */
+  clr?: number;
   neu?: number; polCritRep?: number; polInj?: number; polRep?: number; pool?: number; pre?: number;
   pwOn?: boolean | number; rfPre?: number; rfWarn?: number; rope?: number; shore?: number; spkOn?: boolean | number;
   triT?: number; triX?: number; vcz?: any; vv?: number;
@@ -1612,6 +1622,16 @@ interface TacticalState {
   wv?: { t0: number; n: number; q: number[]; qt: number };
   /** 坍塌警告已經給玩家看了幾秒 */
   sw2T?: number;
+  /** 鐵皮鋼構（tac-steel.js）：1 是；燒得最旺的樓層 */
+  steel?: number; steelF?: number;
+  /** 放棄搶救（tac-defend.js）：on 守外圍中、r 坍塌區公尺、early 結構還穩就下令、par 點到第幾組 */
+  def?: { on: number; t: number; r: number; early: number; par: number; n?: number; pt?: number; ok?: number; miss?: number; fell?: number };
+  /** 火滅了多久、安全官已評估可以進去清查 */
+  cold?: number; sOk?: number;
+  /** 坍塌時貼著牆作業被砸到的組數 */
+  wallHit?: number;
+  /** 營建義消的怪手（tac-excavator.js） */
+  exc?: { on: number; at: number; f: number; c: number; to: number[] | null; act: string; t: number; n: number; wait?: number };
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;
   /** 大型案件分區（js/tac/tac-sec.js）：i 分區索引、sh 簡稱 */
   sec?: { i: number; sh: string; [k: string]: any };
@@ -2359,6 +2379,7 @@ declare function sfxCat(kind?: string, pan?: number): void;
 declare function sfxSmokeChirp(pan?: number): void;
 declare function sfxBlast(big?: number, far?: boolean): void;
 declare function sfxCollapse(big?: number, far?: boolean): void;
+declare function sfxEvacHorn(): void;
 declare function sfxQuake(big?: number): void;
 declare function sfxRollDoor(): void;
 declare function sfxAmbMuffle(on: boolean): void;
@@ -2455,6 +2476,7 @@ declare function uiToast(
   detail?: string,
   tone?: 'info' | 'ok' | 'warn' | 'err',
   durationMs?: number,
+  iconHTML?: string,
 ): void;
 declare function uiDensityGet(): 'comfortable' | 'compact';
 declare function uiDensityToggle(): 'comfortable' | 'compact';

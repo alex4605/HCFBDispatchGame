@@ -123,7 +123,7 @@ function tacLadCan(B, q, k, f, c) {
     if (q.ty !== 'ladder') return '需要雲梯車才能架設直線雲梯通道';
     if (f === undefined || f < 0) return '請點選有對外窗的房間';
     if (f < B.bf) return tacBsm(B) + '無法架設雲梯';
-    if (f >= B.F) return '屋頂救援請使用「屋頂救援」指令';
+    if (f >= B.F) return '屋頂上的人請用「上屋頂」去接';
     const lmax = tacLadMax(q);
     if (f - B.bf >= lmax) return '超出雲梯車可達樓層（限 ' + lmax + 'F 以下）';
     const r = tacPickLadSide(B, q, f, c, true);

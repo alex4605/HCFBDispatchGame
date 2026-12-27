@@ -41,32 +41,6 @@ function tacMarkGas(g, B, G, L, vf) {
       g.fillText('偵', r[0] + 14, r[1] + r[3] - 12);
     }
 }
-/** 氣爆瓦礫 */
-function tacMarkRubble(g, B, G, L, vf) {
-  // 氣爆瓦礫
-  if (vf < B.F)
-    for (const n of L.N) {
-      const x = tacCel(B, vf, n.c);
-      if (!x.rub) continue;
-      const r = G.r(n.c);
-      for (let k = 0; k < 14; k++) {
-        const a = ((n.c * 17 + k * 31) % 97) / 97,
-          b = ((n.c * 7 + k * 13) % 89) / 89,
-          sz = 6 + ((k * 7) % 9);
-        g.fillStyle = k % 3 ? '#5a5048' : '#6e6258';
-        g.save();
-        g.translate(r[0] + r[2] * (0.1 + 0.8 * a), r[1] + r[3] * (0.1 + 0.8 * b));
-        g.rotate(k);
-        g.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66);
-        g.restore();
-      }
-      g.fillStyle = 'rgba(233,161,59,.9)';
-      g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'bottom';
-      g.fillText('瓦礫', r[0] + r[2] / 2, r[1] + r[3] - 4);
-    }
-}
 /** 外牆室外機火 */
 function tacMarkExtFire(g, B, G, vf, t, T) {
   // 外牆室外機火
@@ -298,6 +272,8 @@ function tacMarkWins(g, B, G, L, vf, T) {
         rw = hz ? ww : 6,
         rh = hz ? 6 : ww;
       TAC.hits.push({ t: 'cell', f: vf, c: n.c, x: rx - 4, y: ry - 4, w: rw + 8, h: rh + 8 });
+      // 牆已經塌了就沒有窗
+      if (tacWallGone(B, vf, x)) continue;
       if (x.v) {
         g.fillStyle = '#07080a';
         g.fillRect(rx, ry, rw, rh);

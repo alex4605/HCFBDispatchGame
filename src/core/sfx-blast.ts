@@ -114,6 +114,30 @@ export function sfxQuake(big = 1): void {
     noiseHit(ac, m, t + 0.25 + u * (d - 0.6), 0.035, 8201 + i, 'bandpass', f, 5, 0.5 * Math.sin(Math.PI * u), 2);
   }
 }
+/** 撤離信號：消防車氣笛長鳴，連續三次 */
+export function sfxEvacHorn(): void {
+  const ac = sfxReady('fx', 5000, 'evacHorn');
+  if (!ac) return;
+  const t = ac.currentTime + 0.005;
+  const m = out(ac, 0.1);
+  for (let i = 0; i < 3; i++)
+    for (const f of [185, 233, 311]) {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      const at = t + i * 1.15;
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f * 0.94, at);
+      o.frequency.linearRampToValueAtTime(f, at + 0.08);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(0.3, at + 0.05);
+      g.gain.setValueAtTime(0.3, at + 0.8);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.95);
+      o.connect(g);
+      g.connect(m);
+      o.start(at);
+      o.stop(at + 1);
+    }
+}
 /** 車庫鐵捲門捲起：馬達低鳴、葉片一節節卡進捲箱，最後撞到頂 */
 export function sfxRollDoor(): void {
   const ac = sfxReady('fx', 2600, 'rollDoor');

@@ -278,6 +278,13 @@ const TAC_OPS_CLICK = {
   tps(v, inc, B) {
     tacPsTog(inc, B, v);
   },
+  tdef(v, inc, B) {
+    if (v === 'back') tacDefUndo(inc, B);
+    else if (!tacDefGo(inc, B)) msg = tacDefWhy(B);
+  },
+  texc(v, inc, B) {
+    tacExcCall(inc, B);
+  },
   tfill(v, inc, B) {
     if (B.fill) tacFillSet(inc, B, v);
   },
@@ -404,6 +411,9 @@ const TAC_OPS_CLICK = {
   },
   tshseal(v, inc, B) {
     if (B.ship) tacShipSealTog(inc, B);
+  },
+  tshsk(v, inc, B) {
+    if (B.ship) tacShipSkClick(v, inc, B);
   },
   tpow(v, inc) {
     powCall(inc, '現場請求斷電，');

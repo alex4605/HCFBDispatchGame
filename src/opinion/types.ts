@@ -378,7 +378,7 @@ export interface OpGameStateLike {
     pine: Array<{ si: number; t: number; day: number; self?: number }>;
   };
   visit?: { tot?: number; meal?: Record<number, number> };
-  shipOwn?: { day: number; own: string; ves: string; ad: string };
+  shipOwn?: { day: number; own: string; ves: string; ad: string; sk?: number; oil?: number };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
   fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };
   gear?: { fire?: { suit?: string } };

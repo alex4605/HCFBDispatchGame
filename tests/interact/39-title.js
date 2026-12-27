@@ -106,6 +106,9 @@ check(
 const a = createAppSandbox({ seed: 7 }).run(`(() => {
   const o = {};
   o.uniq = new Set(ACH_ALL.map((x) => x.id)).size === ACH_ALL.length;
+  // 每項都有自己的圖示，沒有多餘或重複的；條件還沒公開的只顯示問號
+  o.icon = ACH_ALL.every((x) => ACH_ART[x.id] && ACH_BG_OF[x.id]) && new Set(Object.values(ACH_ART)).size === ACH_ALL.length && Object.keys(ACH_ART).length === ACH_ALL.length;
+  o.iconHid = (traitOpen() || !achHTML(true).includes(ACH_ART.tr_pine)) && !achHTML(true).includes(ACH_ART.tr_none) && achHTML(true).includes(ACH_ART_HID) && achHTML(true).includes(ACH_ART.first);
   o.nan = ACH_ALL.every((x) => Number.isFinite(x.v()) && achMax(x) > 0);
   const before = JSON.stringify(S);
   achCheck(); achHTML(true);

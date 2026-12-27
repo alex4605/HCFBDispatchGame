@@ -74,14 +74,13 @@ function tacInVent(inc, B, q, cl, dt) {
   }
 }
 
-/** 開關頂樓屋頂出入口 */
+/** 關上頂樓的屋頂出入口（打開是上屋頂時順手做的） */
 function tacInRoof(inc, B, q, _cl, dt) {
   q.wk += dt;
   if (q.wk >= 4) {
     q.wk = 0;
-    const op = q.roofOp !== 'close';
-    B.roof = op ? 1 : 0;
+    B.roof = 0;
     q.task = 'idle';
-    radio(inc, q.cs, '頂樓屋頂出入口已' + (op ? (tacNoFire(B) ? '開啟。' : '開啟，樓梯間的煙往上排出。') : '關閉。'));
+    radio(inc, q.cs, '頂樓屋頂出入口已關閉。');
   }
 }

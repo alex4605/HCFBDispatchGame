@@ -166,7 +166,10 @@ function tacExtrStep(inc, B, q, cl, dt) {
   const n = B.sq.filter((y) => y.task === 'extr' && y.f === q.f && y.c === q.c && !y.down).length;
   // 車禍道路場面：油壓／電池器材的取捨（js/tac/tac-road-ops.js）
   const rdM = B.traf && B.traf.rd ? tacRdExtrM(inc, B, q, cl, dt) * tacRdHzM(inc, B, q, cl) : 1;
-  cl.exP = (cl.exP || 0) + ((dt * tacExtrRate(q) * rdM * tacHistQuietM(inc)) / (cl.rub ? 1.3 : 1)) * (cl.kidc ? 4 : 1);
+  cl.exP =
+    (cl.exP || 0) +
+    ((dt * tacExtrRate(q) * rdM * tacHistQuietM(inc)) / (cl.rub ? 1.3 / (cl.clr ? TAC_EXC_RATE : 1) : 1)) *
+      (cl.kidc ? 4 : 1);
   if (n > 1 && !cl.coW) {
     cl.coW = 1;
     radio(inc, q.cs, '兩組協同破壞救援' + tacNm(B, q.f, q.c) + '，一組撐開、一組剪切，進度加快。');

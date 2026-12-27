@@ -53,6 +53,21 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       } else g.setLineDash([]);
     };
     pen(col);
+    if (B.ship && q.task === 'cover' && q.hull !== undefined && TP[q.u]) {
+      // 從碼頭冷卻船殼或鄰船：雲梯車用車頂水砲，幫浦組由車尾接出
+      const rr = tacVehRear(q.u, TP[q.u], 2.5, 9),
+        a = q.ty === 'ladder' ? tacLadBase(q, TP[q.u]) : rr.out;
+      if (q.ty !== 'ladder') {
+        g.beginPath();
+        g.moveTo(rr.p[0], rr.p[1]);
+        g.lineTo(a[0], a[1]);
+        g.stroke();
+        rearDot(rr.p);
+      }
+      g.setLineDash([]);
+      if (charged) tacShipCoolJet(g, G, B, q, a, T);
+      continue;
+    }
     if (q.ty === 'ladder') {
       // 梯上水帶：由車尾接出經轉台沿梯身接到窗口
       if (q.lf === vf && TP[q.u] && q.ext >= 1 && q.lside) {

@@ -5,19 +5,19 @@
 function tacDrawAerial(g, inc, B, G, TP, q, vf, T) {
   if (q.ty !== 'ladder' || !q.lside || q.task === 'idle' || !TP[q.u] || q.tmv || !(q.ext >= 0.15)) return;
   const here = q.lf === vf;
-  const mid = {
-    n: [G.bx + G.bw / 2, G.by],
-    s: [G.bx + G.bw / 2, G.by + G.bh],
-    w: [G.bx, G.by + G.bh / 2],
-    e: [G.bx + G.bw, G.by + G.bh / 2],
-  };
+  const edge = (/** @type {number[]} */ p) => [G.bx + p[0] * G.t, G.by + p[1] * G.t];
   const tp = TP[q.u],
     tv = TAC.tv[q.u],
     hd = tv ? (tv.vert ? -Math.PI / 2 : Math.PI) : 0,
     vl = tv ? tv.len : 40,
     uu = findUnit(q.u),
     plat = !!(uu && TAC_VSTYLE[uu.code] === 'platform'),
-    w = q.task === 'roofres' ? mid[q.lside] : q.task === 'roof' ? tacDoor(G, q.lside) : tacWinPt(G, q.lc, q.lside);
+    w =
+      q.task === 'roofres'
+        ? edge(tacRoofEdge(B, q.lside))
+        : q.task === 'roof'
+          ? tacDoor(G, q.lside)
+          : tacWinPt(G, q.lc, q.lside);
   const [bx, by] = tacLadBase(q, tp),
     aT = Math.atan2(w[1] - by, w[0] - bx),
     full = Math.hypot(w[0] - bx, w[1] - by),

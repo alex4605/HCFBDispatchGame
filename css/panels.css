@@ -86,7 +86,18 @@
 .mail-go{display:block;margin-top:4px;font-size:11px;text-align:left}button.mail-go{padding:2px 7px}
 
 /* 分隊平面圖（局長巡視第一階段：只看不改） */
-#hospView{display:block;width:100%}
+#hospView,.ambc{display:block;width:100%}
+.ambc{aspect-ratio:340/342}
+.ambc-steps{display:flex;gap:3px;margin:0 0 5px}
+.ambc-steps>*{flex:1;min-width:0;height:5px;padding:0;border:0;border-radius:3px;background:var(--line2)}
+.ambc-steps>button{height:14px;cursor:pointer}
+.ambc-steps>.done{background:#0e7490}
+.ambc-steps>.on{background:#22d3ee}
+.ambc-now{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;margin-bottom:5px}
+.ambc-doc{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin-bottom:6px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--pnl2);min-height:52px}
+.ambc-doc.on{border-color:rgba(45,212,191,.4);background:rgba(10,36,38,.55);min-height:74px}
+.ambc-doc p{margin:1px 0 0;font-size:12px;line-height:1.5;color:var(--fg)}
+.ambc-tag{color:#f87171;font-size:10.5px;font-weight:700;margin-right:6px}
 .stnwrap{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin:4px 0 6px}
 .stn-now{font-size:11.5px;color:var(--fg2);margin:-2px 0 6px;padding:3px 8px;border-left:3px solid var(--line2);line-height:1.5}
 .stn-now.hot{color:#fca5a5;border-left-color:#ef4444}

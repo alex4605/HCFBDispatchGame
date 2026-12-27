@@ -1,5 +1,5 @@
 /* 標題畫面、成就、水源部署圖的手機版與快速戰術完成度 */
-/* 標題畫面（js/ui/title.js）與成就（js/ui/ach.js） */
+/* 標題畫面（js/ui/title.js）與成就（js/ui/achievements.js、achievement-icons.js） */
 #title{position:fixed;inset:0;z-index:94;overflow:auto;background:rgba(8,12,19,.62);backdrop-filter:blur(3px);color:var(--fg);font-family:var(--sans)}
 #title[hidden]{display:none}
 body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
@@ -66,8 +66,11 @@ body.tt-live #tcv{border:0;border-radius:0}
 .tt-n{margin:2px 0;font-size:13px;line-height:1.6;color:var(--amb)}
 .ach-g{display:flex;justify-content:space-between;margin:14px 0 0;font-size:14px;font-weight:600}
 .ach-g span{font:600 12px var(--mono);color:var(--fg2)}
-.ach-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.ach{position:relative;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:rgba(19,23,29,.7);overflow:hidden}
+.ach-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:8px}
+.ach-ic{display:block;flex:none;width:48px;height:48px;border-radius:12px;box-shadow:0 0 0 1px var(--line2)}
+.ach:not(.got) .ach-ic{filter:grayscale(1) brightness(.95);opacity:.75}.ach.got .ach-ic{box-shadow:0 0 0 1.5px var(--amb)}
+.ach>div{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.ach{position:relative;display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:rgba(19,23,29,.7);overflow:hidden}
 .ach b{font-size:14px;color:var(--fg2)}.ach span{font-size:12.5px;line-height:1.5;color:var(--fg2)}
 .ach q{font-size:12px;line-height:1.55;color:var(--fg3);quotes:none}
 .ach em{font:500 11.5px var(--mono);color:var(--fg2)}
@@ -82,12 +85,12 @@ body.tt-live #tcv{border:0;border-radius:0}
  .wmbody{flex-direction:row}
  #wmSide{flex:0 0 250px;font-size:12px}
  #wmNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #wmTray .wmrow{flex-wrap:nowrap;overflow-x:auto}
- #wmTray .wmrow>*{flex:none}
+ .wmrow{flex-wrap:nowrap}
+ .wmtools{flex:1 1 0;flex-wrap:nowrap;overflow-x:auto}
+ .wmtools>*{flex:none}
  #wmTray svg{width:22px;height:22px}
  #wmTray .wmtool,#wmTray button{padding:3px 8px}
- .wmhd button,#wmTray .wmrow>button,.wmhose button{min-height:36px}
- .wmsp{flex:1 0 0!important}
+ .wmhd button,.wmact button,.wmhose button{min-height:36px}
  body:has(#wmap.open) #toastStack{top:44px;right:270px!important}
 }
 /* 水源部署圖教學 */

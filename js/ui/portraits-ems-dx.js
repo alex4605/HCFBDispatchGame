@@ -346,45 +346,75 @@ function emsBodySVG(zone, child) {
   return body + (Z[zone] || '') + tape;
 }
 
+/** 各判讀結果的 12 導程分布：[ST 段上升, ST 段下降]；立繪卡與 5G 車內畫面（amb-cabin）共用 @type {Record<string, [string[], string[]]>} */
+const EMS_DX_LEADS = {
+  stemiAnt: [
+    ['V1', 'V2', 'V3', 'V4'],
+    ['III', 'aVF'],
+  ],
+  stemiLat: [
+    ['I', 'aVL', 'V5', 'V6'],
+    ['III', 'aVF'],
+  ],
+  stemiInf: [
+    ['II', 'III', 'aVF'],
+    ['I', 'aVL'],
+  ],
+  stemiRv: [
+    ['II', 'III', 'aVF', 'V4'],
+    ['I', 'aVL'],
+  ],
+  stemiAvr: [
+    ['aVR', 'V1'],
+    ['I', 'II', 'III', 'aVF', 'aVL', 'V4', 'V5', 'V6'],
+  ],
+  teleAmi: [[], []],
+  nstemi: [[], ['V4', 'V5', 'V6', 'I', 'II']],
+  stemiPost: [[], ['V1', 'V2', 'V3']],
+  tNonsp: [[], ['V3']],
+  arWellens: [[], ['V2', 'V3']],
+  none: [[], []],
+};
+
 /** 差分立繪：同一分類下依 dx 換成專屬導程分布／腦區圖（覆蓋 lbl、foot、art） */
 const EMS_DX_ART = {
   stemiAnt: {
     lbl: 'ANT STEMI',
     foot: '前壁梗塞・V1–V4 ST↑',
-    art: () => emsLeadGridSVG(['V1', 'V2', 'V3', 'V4'], ['III', 'aVF']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiAnt),
   },
   stemiLat: {
     lbl: 'LAT STEMI',
     foot: '側壁梗塞・I aVL V5–V6',
-    art: () => emsLeadGridSVG(['I', 'aVL', 'V5', 'V6'], ['III', 'aVF']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiLat),
   },
   stemiInf: {
     lbl: 'INF STEMI',
     foot: '下壁梗塞・II III aVF',
-    art: () => emsLeadGridSVG(['II', 'III', 'aVF'], ['I', 'aVL']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiInf),
   },
   stemiRv: {
     lbl: 'INF+RV · V4R',
     foot: '右心室梗塞・低血壓慎用 NTG',
     // 右側導程 V4R 取代 V4 顯示
-    art: () => emsLeadGridSVG(['II', 'III', 'aVF', 'V4'], ['I', 'aVL']).replace('>V4<', '>V4R<'),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiRv).replace('>V4<', '>V4R<'),
   },
   stemiAvr: {
     lbl: 'aVR ST↑ · LMCA',
     foot: '左主幹・廣泛 ST↓',
-    art: () => emsLeadGridSVG(['aVR', 'V1'], ['I', 'II', 'III', 'aVF', 'aVL', 'V4', 'V5', 'V6']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiAvr),
   },
   teleAmi: {
     lbl: '12-LEAD → 醫指',
     foot: '醫療指導判讀・急性心肌梗塞',
-    art: () => emsLeadGridSVG([], []),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.teleAmi),
   },
   nstemi: {
     lbl: 'NSTE-ACS',
     foot: 'ST 段下降・非 ST 上升',
-    art: () => emsLeadGridSVG([], ['V4', 'V5', 'V6', 'I', 'II']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.nstemi),
   },
-  stemiPost: { lbl: 'POST · V7–V9', foot: '後壁梗塞・V1–V3 ST↓', art: () => emsLeadGridSVG([], ['V1', 'V2', 'V3']) },
+  stemiPost: { lbl: 'POST · V7–V9', foot: '後壁梗塞・V1–V3 ST↓', art: () => emsLeadGridSVG(...EMS_DX_LEADS.stemiPost) },
   ad: {
     lbl: 'AORTIC DISSECT',
     foot: '主動脈剝離・禁抗血小板',
@@ -420,9 +450,9 @@ const EMS_DX_ART = {
   arWellens: {
     lbl: 'WELLENS · V2–V3',
     foot: 'T 波深倒置・左前降支狹窄',
-    art: () => emsLeadGridSVG([], ['V2', 'V3']),
+    art: () => emsLeadGridSVG(...EMS_DX_LEADS.arWellens),
   },
-  tNonsp: { lbl: 'T WAVE CHANGE', foot: 'T 波變化・非特異', art: () => emsLeadGridSVG([], ['V3']) },
+  tNonsp: { lbl: 'T WAVE CHANGE', foot: 'T 波變化・非特異', art: () => emsLeadGridSVG(...EMS_DX_LEADS.tNonsp) },
   arAvb3: { lbl: '3° AVB · ESCAPE', foot: '完全房室阻滯・經皮節律', art: () => emsRhythmSVG('avb') },
   brSinus: { lbl: 'SINUS BRADY', foot: '竇性心搏過緩・atropine', art: () => emsRhythmSVG('brady') },
   arJr: { lbl: 'JUNCTIONAL · K+', foot: '交界性心律・高血鉀補鈣', art: () => emsRhythmSVG('jr') },

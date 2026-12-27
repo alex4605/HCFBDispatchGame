@@ -103,7 +103,7 @@ function tacSuggest(inc, B, q) {
   }
   // 3. 雲梯組
   if (q.ty === 'ladder') {
-    if (B.roofV > 0 && ok('roofres', B.F - 1, 0)) return ['roofres', B.F - 1, 0, '屋頂雲梯救援'];
+    if (B.roofV > 0 && ok('roofres', B.F - 1, 0)) return ['roofres', B.F - 1, 0, '雲梯上屋頂接人'];
     for (const x of B.cells)
       if (x.vic > 0 && B.L.N[x.c].wins && ok('ladder', x.f, x.c))
         return ['ladder', x.f, x.c, '雲梯救援 ' + tacNm(B, x.f, x.c)];
