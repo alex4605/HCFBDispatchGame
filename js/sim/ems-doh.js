@@ -1,5 +1,6 @@
 // 衛生局保守度：醫囑開放的外部審查。出現處置缺失或國賠就升高，之後一段時間平安無事才逐日下降
 // - 每個醫囑依層級、失誤嚴重度、建置規模與是否須醫師在場，有一個「審查門檻」；保守度高於門檻時衛生局不核准
+// - 和衛生局合作（一起出勤、CIT 課堂與演練）也會下降，但很緩慢，每天有上限
 // - 國賠時，出事的醫囑會被降回線上醫療指導，或暫停數日
 'use strict';
 
@@ -9,6 +10,9 @@ const EMS_PRAC_N = 3;
 const EMS_PRAC_D = 14;
 /** 預立醫囑升級（免逐案請示）比核定線上醫療指導嚴格多少 */
 const EMS_DOH_LV2 = 5;
+
+/** 和衛生局合作各降多少保守度：op 會同出勤、cls 有人從 CIT 聯合概論結訓、drill CIT 聯合演練；cap 每天合計上限 */
+const EMS_DOH_COOP = { op: 0.1, cls: 0.1, drill: 0.3, cap: 0.3 };
 
 /** 逐案審查：每核定一項新醫囑，衛生局要審幾日才收下一件（依層級；保守時多 1 日） */
 const EMS_DOH_REV = [0, 0.5, 1, 2, 3, 3, 4, 5];
@@ -112,6 +116,24 @@ function emsDohBump(d, why) {
   }
 }
 
+/** 和衛生局合作一次：很緩慢地降低保守度，剛出過事也算 @param {'op' | 'cls' | 'drill'} k */
+function emsDohCoop(k) {
+  const D = emsDohEnsure();
+  const C = D.coop || (D.coop = { day: 0, got: 0, sum: 0 });
+  if (C.day !== S.day) {
+    C.day = S.day;
+    C.got = 0;
+  }
+  const c0 = D.c;
+  emsDohBump(-Math.max(0, Math.min(EMS_DOH_COOP[k], EMS_DOH_COOP.cap - C.got)), '');
+  const r = (/** @type {number} */ x) => Math.round(x * 10) / 10;
+  C.got = r(C.got + c0 - D.c);
+  C.sum = r(C.sum + c0 - D.c);
+}
+
+/** 平安無事時每天降多少：越保守降越快 */
+const emsDohRate = () => 0.2 + 0.008 * emsDohEnsure().c;
+
 /** 每日：當天沒有出事就下降（越保守降越快，不會一路降到零） */
 function emsDohDaily() {
   const D = emsDohEnsure();
@@ -119,8 +141,7 @@ function emsDohDaily() {
   const P = emsProtoEnsure();
   for (const k in P.unlocked) if (emsProtoLv(k) === 1 && !(P.prac && P.prac[k])) emsPracReset(k);
   if (D.bad >= (S.day || 1) - 1) return;
-  const d = -(0.2 + 0.008 * D.c);
-  D.c = Math.round(Math.max(5, D.c + d) * 10) / 10;
+  D.c = Math.round(Math.max(5, D.c - emsDohRate()) * 10) / 10;
 }
 
 /**

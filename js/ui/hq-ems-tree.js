@@ -345,7 +345,7 @@ function emsTreeRender() {
       ' 高於門檻 ' +
       selSt.doh +
       '，暫不核准</button>' +
-      '<div class="sub" style="margin-top:4px">處置缺失與國賠會讓衛生局更保守；一段時間平安無事、前瞻救護成功，保守度會逐日下降。</div>';
+      '<div class="sub" style="margin-top:4px">處置缺失與國賠會讓衛生局更保守；一段時間平安無事、前瞻救護成功，保守度會逐日下降；和衛生局合作也會很緩慢地下降。</div>';
   } else if (selSt.rev) {
     actHtml =
       '<button type="button" class="ems-unlock-btn" disabled>衛生局審查中，約 ' +
@@ -508,6 +508,7 @@ function emsTreeRender() {
     esc(selNode.desc) +
     '</p>' +
     emsTreePartsHTML(selNode) +
+    dohRevNodeHTML(selNode.id) +
     '<div class="ems-insp-sec">前置需求（點擊跳轉）</div>' +
     prereqHtml +
     '<div class="ems-insp-act">' +

@@ -116,6 +116,7 @@ const HQ_CLICK = {
   },
   emstree(v) {
     if (v === 'open') emsTreeOpen();
+    else if (v.startsWith('open:')) emsTreeOpen(v.slice(5));
     else if (!emsTreeAct(v)) emsTreeClose();
     return CLICK_OWN;
   },

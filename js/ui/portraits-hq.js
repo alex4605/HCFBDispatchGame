@@ -26,12 +26,18 @@ const HQ_PORTRAIT_META = {
   vol_chief: { n: '義消總隊總隊長', col: '#fb923c', brd: 'rgba(249,115,22,.55)', bg: 'rgba(36,20,14,.78)' },
   pol_liaison: { n: '警察局聯絡官', col: '#93c5fd', brd: 'rgba(59,130,246,.55)', bg: 'rgba(14,24,44,.78)' },
   doh_liaison: { n: '衛生局聯絡窗口', col: '#5eead4', brd: 'rgba(45,212,191,.55)', bg: 'rgba(10,36,36,.78)' },
+  doh_review: { n: '衛生局預立醫囑審查主管', col: '#a5b4fc', brd: 'rgba(129,140,248,.5)', bg: 'rgba(20,24,46,.78)' },
   cga_liaison: { n: '海巡署聯絡官', col: '#7dd3e8', brd: 'rgba(80,180,210,.55)', bg: 'rgba(10,30,42,.78)' },
 };
 
 /** 畫過的人物留著，畫面每次更新不必重組 @type {Record<string, string>} */
 const HQ_ART_MEMO = {};
-const hqArtOf = (/** @type {string} */ role) => HQ_ART_MEMO[role] || (HQ_ART_MEMO[role] = pkArt(role, HQ_CAST[role]));
+/** mood 為同一個人的另一種表情（HQ_CAST_MOOD） @param {string} role @param {string} [mood] */
+function hqArtOf(role, mood) {
+  const v = mood && HQ_CAST_MOOD[role] && HQ_CAST_MOOD[role][mood],
+    id = v ? role + '_' + mood : role;
+  return HQ_ART_MEMO[id] || (HQ_ART_MEMO[id] = pkArt(id, v ? { ...HQ_CAST[role], ...v } : HQ_CAST[role]));
+}
 
 /** 立繪框 @param {string} body @param {{ n: string, brd: string }} m @param {number} s */
 const portraitFrameSVG = (body, m, s) =>
@@ -47,9 +53,10 @@ const portraitFrameSVG = (body, m, s) =>
   body +
   '</svg>';
 
-function portraitHqAvatarSVG(role, sz) {
+/** @param {string} role @param {number} [sz] @param {string} [mood] */
+function portraitHqAvatarSVG(role, sz, mood) {
   return portraitFrameSVG(
-    hqArtOf(HQ_CAST[role] ? role : 'prev_insp'),
+    hqArtOf(HQ_CAST[role] ? role : 'prev_insp', mood),
     HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp,
     sz || 58,
   );
@@ -76,7 +83,13 @@ const portraitBannerHTML = (m, svg, label, headlineHtml, subHtml) =>
 function portraitHqBannerHTML(role, headlineHtml, subHtml, opt) {
   opt = opt || {};
   const m = HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp;
-  return portraitBannerHTML(m, portraitHqAvatarSVG(role, opt.sz || 56), opt.roleLabel || m.n, headlineHtml, subHtml);
+  return portraitBannerHTML(
+    m,
+    portraitHqAvatarSVG(role, opt.sz || 56, opt.mood),
+    opt.roleLabel || m.n,
+    headlineHtml,
+    subHtml,
+  );
 }
 
 function portraitHazDlgRole(t) {
