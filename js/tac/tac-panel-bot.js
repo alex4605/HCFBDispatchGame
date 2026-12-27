@@ -25,11 +25,17 @@ const TAC_COLS = [
   ['idle', '待命'],
   ['stn', '站點・後勤'],
 ];
+/** 車頂砲塔現在打的是清水還是哪一種泡沫 @param {any} B @param {any} q */
+function tacSkyNm(B, q) {
+  const k = tacFoamK(B, q, tacJetCell(B, q));
+  if (!k) return '車頂砲塔（清水）';
+  return '🫧 泡沫砲塔（' + (k === 'B' ? 'B 類泡沫' : 'A 類' + (wagKind(q) === 'CAFS' ? ' CAFS' : '泡沫')) + '）';
+}
 // 單位看板：攜帶水線（瞄子）
 /** @param {TacticalState} B @param {Squad} q */
 function tacNoz(B, q) {
   if (q.ty === 'ladder') return q.task === 'master' && q.line ? '雲梯瞄子' : '無';
-  if (q.task === 'sky') return '車頂砲塔（朝天瞄）';
+  if (q.task === 'sky') return tacSkyNm(B, q);
   if ((q.ty === 'pump' || q.vol) && (q.line || TAC_WET[q.task])) {
     const cl = q.f >= 0 ? tacCel(B, q.f, q.c) : null;
     const useFoam = tacFoamUse(B, q, cl);
@@ -346,8 +352,8 @@ function tacTagHTML(inc, B, q, i) {
       : B.sop && q.pc && !q.rtfLock
         ? '<button class="unsop" data-tunsop="' + q.u + '" title="解除手動接管，交回 SOP 自動指揮">交回SOP</button>'
         : '',
-    tacFoamUse(B, q, q.f >= 0 ? tacCel(B, q.f, q.c) : null)
-      ? '<i class="ppe" style="background:#0e7490" title="依 ROE 策略自動出泡沫瞄（可於 ROE 設定頁切換）">🫧泡沫</i>'
+    tacFoamUse(B, q, tacJetCell(B, q) || (q.f >= 0 ? tacCel(B, q.f, q.c) : null))
+      ? '<i class="ppe" style="background:#0e7490" title="依 ROE 策略自動出泡沫（可於 ROE 設定頁切換）">🫧泡沫</i>'
       : '',
     q.cafs ? '<i class="ppe" style="background:#2a6a5a" title="CAFS：省水 35% 並依 ROE 自動出泡沫瞄">CAFS</i>' : '',
     q.vcfg && q.vcfg.repeater

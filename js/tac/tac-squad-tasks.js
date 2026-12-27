@@ -131,7 +131,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       // 砲塔流量約是三條水線，油料火打 B 類泡沫時原液也用得快
       const fb = tacFoamUse(B, q, lc) && wagLiquid(B, lc) && foamLeft(foamUnit(q)) > 0;
       const skyM = q.vcfg
-          ? (q.vcfg.pumpMult || 1) * (q.vcfg.arffPow || 1) * (q.vcfg.hret ? 1.22 : 1) * (fb ? foamChem(q.vcfg) : 1)
+          ? (q.vcfg.pumpMult || 1) *
+            (q.vcfg.arffPow || 1) *
+            (q.vcfg.hret ? 1.22 : 1) *
+            (fb ? (q.vcfg.foamPow || 1) * foamChem(q.vcfg) : 1)
           : 1,
         pw = 0.3 * eff * q.pf * skyM;
       if (fb) foamLineB(inc, foamUnit(q), dt, 3);

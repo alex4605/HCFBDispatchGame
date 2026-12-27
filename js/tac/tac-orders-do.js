@@ -320,7 +320,9 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
         q.cs,
         '收到，' +
           (sd !== q.tside ? '移車至' + TAC_SDN[sd] + '側，' : '') +
-          '以車頂砲塔對' +
+          '以' +
+          (tacFoamK(B, q, tacCel(B, f, c)) ? '泡沫砲塔' : '車頂砲塔') +
+          '對' +
           tacNm(B, f, c) +
           '射水壓制' +
           (tacSkyOpen(B, c) ? '（直接打露天火點）' : '（經窗口打進室內）') +
