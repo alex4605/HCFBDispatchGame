@@ -299,6 +299,8 @@ interface IncidentParams {
   fake?: number;
   mal?: boolean;
   /** 水邊失蹤搜索：long 長時間搜索、at 尋獲的進度（大於 1 表示找不到）、lead 海巡接手的時刻、stay 消防留下、wait 交接剩餘秒數、end 結果 */
+  /** 入境旅客疑似傳染病：發燒與全機人數、等待秒數、決定、檢疫人員到場秒數、負壓車（case-fever-flight.js） */
+  fv?: { n: number; all: number; w: number; mode: string; cdc: number; neg: number };
   sf?: { safe?: number; long?: number; at?: number; lead?: number; stay?: number; wait?: number; end?: string };
   /** 水邊明顯死亡：發現時人還在水面 */
   float?: number;
@@ -1595,6 +1597,11 @@ interface TacticalState {
   barn?: any;
   /** 電影院影廳：還有幾位觀眾、怎麼帶出去（tac-cinema.js） */
   cine?: any;
+  /** 機場場景：起落架過熱、加油外洩、機艙冒煙、航廈旅客疏散（tac-air-ramp.js、tac-air-cabin.js、tac-terminal.js） */
+  gear?: any;
+  spill?: any;
+  cabin?: any;
+  term?: any;
   /** 金紙店的鞭炮：還有幾箱、有沒有守在門外（tac-jossshop.js） */
   pop?: any;
   /** 機房氣體滅火（tac-office.js） */

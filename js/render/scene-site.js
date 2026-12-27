@@ -171,6 +171,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.stroke();
       }
     }
+    if ((K2 === 'hotbrake' || K2 === 'fuelspill') && c >= 12) scRampSite(g, inc, c, cx, cy);
     if (K2 === 'aircraft' && !inc.ldg) {
       g.fillStyle = '#8e939b';
       g.save();
@@ -190,6 +191,35 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       g.fillRect(cx - c * 0.14, cy - c * 0.05 + Math.sin(S.t) * c * 0.04, c * 0.28, c * 0.22);
     }
   })();
+}
+/** 停機坪上的客機：起落架冒煙，或加油車旁一攤油 @param {CanvasRenderingContext2D} g @param {any} inc @param {number} c @param {number} cx @param {number} cy */
+function scRampSite(g, inc, c, cx, cy) {
+  const L = c * 1.7,
+    k = 1 - Math.min(1, inc.dur ? inc.work / inc.dur : 0);
+  if (inc.k === 'fuelspill') {
+    g.fillStyle = 'rgba(28,30,40,.5)';
+    g.beginPath();
+    g.ellipse(cx + c * 0.25, cy + c * 0.36, c * 0.5, c * 0.22, 0.2, 0, TAU);
+    g.fill();
+    g.fillStyle = '#d9dde3';
+    scRR(g, cx + c * 0.16, cy + c * 0.5, c * 0.46, c * 0.17, c * 0.06);
+    g.fill();
+    g.fillStyle = '#2f6fb0';
+    g.fillRect(cx + c * 0.06, cy + c * 0.51, c * 0.1, c * 0.15);
+  }
+  g.save();
+  g.translate(cx, cy);
+  g.scale(L / 64, L / 64);
+  civJet(g, 64, AIR_LIV[inc.id % AIR_LIV.length], false);
+  g.restore();
+  if (inc.k !== 'hotbrake' || !k) return;
+  for (let i = 0; i < 8; i++) {
+    const ph = (S.t * 0.25 + i / 8) % 1;
+    g.fillStyle = 'rgba(200,198,190,' + (0.4 * k * (1 - ph)).toFixed(3) + ')';
+    g.beginPath();
+    g.arc(cx + c * (0.05 + 0.5 * ph), cy + c * (0.12 - 0.35 * ph), c * (0.05 + 0.13 * ph), 0, TAU);
+    g.fill();
+  }
 }
 /** 水邊的機車與遺留物：安全帽、背包、鞋子，旁邊圍警示錐 @param {CanvasRenderingContext2D} g @param {number} c @param {number} cx @param {number} cy @param {number} id */
 function scShoreMoto(g, c, cx, cy, id) {

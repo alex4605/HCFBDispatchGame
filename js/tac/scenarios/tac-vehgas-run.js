@@ -114,7 +114,7 @@ function tacVehGasStep(inc, B, dt) {
         }
       }
     const fire = B.cells.some((x) => x.h > 0.05);
-    const ig = tacSmall(B) ? 0.004 : 0.03; // 每秒引燃機率：小案件（車禍受困等）低很多
+    const ig = B.spill ? 0 : tacSmall(B) ? 0.004 : 0.03; // 每秒引燃機率：小案件（車禍受困等）低很多；機坪漏油另外算（tac-air-ramp.js）
     for (const x of B.cells)
       if (
         (x.pool || x.fuel) &&

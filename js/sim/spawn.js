@@ -74,9 +74,10 @@ function spawn(o) {
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
     if (c2.length) cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'airport') {
-    // 航空器案件一定在機場管制區內，機場消防隊才會出動
-    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'airport');
-    if (c2.length) cand = c2;
+    // 航空器案件一定在機場管制區內，機場消防隊才會出動；有專屬地點的（航廈、機坪）就在那裡
+    const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'airport'),
+      c3 = c2.filter((c) => (AIRPORT_SUB[CROP[K(c[0], c[1])]] || []).includes(/** @type {string} */ (o.k)));
+    if (c2.length) cand = c3.length ? c3 : c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'hiway' && KIND[o.k].road) {
     // 國道的車禍、火燒車一定發生在國道上
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'hiway');
@@ -244,6 +245,10 @@ const STRAT_TAC_CAL = {
   arcadefire: 1.4,
   jossshop: 1.2,
   cinemafire: 0.95,
+  hotbrake: 1.3,
+  fuelspill: 1.3,
+  cabinsmoke: 1.3,
+  termfire: 1.1,
   barnfire: 1.1,
   coldstore: 0.9,
   garagefire: 1.25,

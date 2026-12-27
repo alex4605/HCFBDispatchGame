@@ -110,7 +110,7 @@ function detailHTML() {
     (inc.rev
       ? (inc.nm || d.n) + (inc.pm.lvl > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl] + '火警）' : '')
       : ldgWait(inc)
-        ? '客機迫降 · 等待落地'
+        ? '客機' + ldgNm(inc) + ' · 等待落地'
         : '受理中 · ' + d.cls + '類') +
     '</span>' +
     '<span class="mono" style="color:' +
@@ -361,7 +361,7 @@ function detailRevealed(inc, d, fw) {
   if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);
   if (inc.k === 'forced') h += portraitForcedWitnessHTML(inc, inc.tac);
-  h += sfHTML(inc);
+  h += sfHTML(inc) + ffHTML(inc);
   // 階段進度條
   h += dSteps(inc);
   // 本階段所需器材

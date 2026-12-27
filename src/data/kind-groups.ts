@@ -10,9 +10,11 @@ export const KIND_SET = {
     hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide
     shoremoto shorebody shorecold`),
   /** 機場案件的地點 */
-  airTerminal: set('lift crowd alarm smoke hazmat'),
+  airTerminal: set('lift crowd alarm smoke hazmat termfire feverflight'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
-  airApron: set('aircraft airlanding truckfire carfire tanker'),
+  airApron: set('aircraft airlanding hotbrake fuelspill cabinsmoke truckfire carfire tanker'),
+  /** 機場專屬、由機場消防隊優先出動的案件 */
+  airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire'),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
@@ -78,7 +80,7 @@ export const KIND_SET = {
   /** 先用 2.5 吋大口徑水線 */
   bigHose: set('hifire fact market warehouse coldstore chemfire'),
   /** 泡沫有用的火 */
-  foam: set('chemfire tanker gasstn airlanding evfire carfire'),
+  foam: set('chemfire tanker gasstn airlanding fuelspill evfire carfire'),
   /** 有護理人員在場的機構 */
   careFacility: set('nursing hospfire'),
 
@@ -98,7 +100,7 @@ export const KIND_SET = {
   shoreScene: set('shore shoremoto shorebody shorecold'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
-    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire templefire shopfire rooffire oldhouse
+    set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire termfire templefire shopfire rooffire oldhouse
     warehouse chemfire farmfire tinfire dustexp bessfire cargo gasstn wastefire landfill scrapfire grassfire tentfire
     joss carfire truckfire garbtruck busfire evfire solarfire acfire elec`),
   /** 其中火勢小的：單一車輛、設備或雜物 */
@@ -150,7 +152,7 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['大樓管理員', set('officefire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
-  ['機場人員', set('aircraft airlanding')],
+  ['機場人員', set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire')],
   ['船員', set('ship')],
   ['老師', set('schoollab campus cramfire')],
   ['救生員', set('poolgas')],

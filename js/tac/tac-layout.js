@@ -329,6 +329,7 @@ function tacLayout(T, K, kind, two, ev) {
   if (T.lay === 'yard') tacYardLay(T, K, L, D.add, D.room, D.cuts, D.R);
   else if (T.lay === 'house') tacLayHouse(D);
   else if (T.lay === 'open') tacLayOpen(D);
+  else if (T.lay === 'term') tacLayTerm(D);
   else tacLayCorridor(D);
   tacLayLift(D, ev || 0);
   tacLayMirror(T, L);

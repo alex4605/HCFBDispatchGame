@@ -15,8 +15,13 @@ function ldgPos(inc) {
     e = 1 - (1 - u) * (1 - u),
     k = Math.max(0, (e - 0.55) / 0.45),
     s = k * k * (3 - 2 * k),
-    y1 = inc.y + 0.5 + LDG_DOWN;
-  return { x: tx + (inc.x + 0.5 - tx) * e, y: ry + (y1 - ry) * s, hd: base - dir * 0.34 * s, alt: 0 };
+    y1 = ldgSoft(inc) ? ry : inc.y + 0.5 + LDG_DOWN;
+  return {
+    x: tx + (inc.x + 0.5 - tx) * e,
+    y: ry + (y1 - ry) * s,
+    hd: base - (ldgSoft(inc) ? 0 : dir * 0.34 * s),
+    alt: 0,
+  };
 }
 /** 機腹擦地的火花與煙 @param {number} L 機身長（像素） @param {number} k 強度 */
 function ldgSparks(L, k) {
@@ -84,7 +89,7 @@ function mapLandingDraw(c, air) {
       y = p.y * c;
     if (x < cam.x - L * 2 || x > cam.x + cw + L * 2 || y < cam.y - L * 2 || y > cam.y + ch + L * 2) continue;
     ctx.save();
-    if (!air) ldgScar(inc, c);
+    if (!air && !ldgSoft(inc)) ldgScar(inc, c);
     if (p.alt > 0) {
       // 影子落在地面：飛得越高離機身越遠
       ctx.save();
@@ -97,7 +102,7 @@ function mapLandingDraw(c, air) {
     ctx.rotate(p.hd);
     const k = (L / 64) * (1 + p.alt * 0.25);
     ctx.scale(k, k);
-    if (g.st === LDG_ST.roll) ldgSparks(64, 1 - Math.min(1, (S.t - g.at) / ldgRollT(inc)) * 0.6);
+    if (g.st === LDG_ST.roll && !ldgSoft(inc)) ldgSparks(64, 1 - Math.min(1, (S.t - g.at) / ldgRollT(inc)) * 0.6);
     civJet(ctx, 64, AIR_LIV[inc.id % AIR_LIV.length], false);
     if (air || g.st === LDG_ST.roll) {
       // 防撞燈與落地燈
@@ -116,7 +121,7 @@ function mapLandingDraw(c, air) {
 }
 /** 還沒停妥時的小牌：落地倒數 @param {any} inc @param {number} c @param {number} x @param {number} y 牌子中心 */
 function ldgTag(inc, c, x, y) {
-  const s = '迫降 · ' + ldgTxt(inc);
+  const s = ldgNm(inc) + ' · ' + ldgTxt(inc);
   ctx.font = '600 ' + Math.max(11, Math.min(14, c * 0.4)) + 'px ' + FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

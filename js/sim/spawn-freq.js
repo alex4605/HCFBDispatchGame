@@ -243,6 +243,11 @@ const KIND_W = {
   cargo: 0.3,
   aircraft: 0.05,
   airlanding: 0.02,
+  hotbrake: 0.05,
+  fuelspill: 0.04,
+  cabinsmoke: 0.03,
+  termfire: 0.04,
+  feverflight: 0.05,
 };
 // 區域加權：山區、水域、港區、機場與國道的在地案類在該區比例較高；工業區的工安／化災案件；鄉間的雜草火與鐵皮屋
 const KIND_ZB = { forest: 20, water: 20, port: 20, airport: 20, hiway: 8 };

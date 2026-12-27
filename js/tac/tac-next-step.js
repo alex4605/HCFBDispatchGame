@@ -105,6 +105,7 @@ function tacHowFire(inc, B) {
     tacSandHow(B) ||
     tacBarnHow(B) ||
     tacCineHow(B, true) ||
+    tacAirHow(inc, B) ||
     tacShipHow(B) ||
     tacPopHow(B);
   if (kt) return kt;

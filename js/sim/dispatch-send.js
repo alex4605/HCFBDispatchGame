@@ -115,6 +115,10 @@ const POL_CORDON_K = {
   dorm: 1,
   airlanding: 1,
   aircraft: 1,
+  hotbrake: 1,
+  fuelspill: 1,
+  cabinsmoke: 1,
+  termfire: 1,
 };
 function polRoleOf(inc) {
   if (!inc) return '';
@@ -266,7 +270,7 @@ function auto(inc) {
   if (incNoAutoDisp(inc)) return;
   // 機場範圍內的勤務：優先派遣機場消防隊（火警與救助一併呼叫機場消防編組）
   const apInc = isAirportInc(inc);
-  if (apInc && !inc.arff && (/火警/.test(KIND[inc.k].cls) || inc.k === 'aircraft' || inc.k === 'airlanding')) {
+  if (apInc && !inc.arff && (/火警/.test(KIND[inc.k].cls) || KIND_SET.airOwn.has(inc.k))) {
     inc.arff = 1;
     const p = PKG.find((x) => x.tag === 'arff');
     if (p && sendPkg(inc, p)) {

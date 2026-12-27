@@ -43,7 +43,7 @@ function caseXReveal(inc, u) {
   const d = KIND[inc.k];
   const pm = inc.pm;
   if (inc.k === 'schoolfood') cxSchoolReveal(inc, u);
-  if (sfReveal(inc, u)) return true;
+  if (sfReveal(inc, u) || ffReveal(inc, u)) return true;
   if (cxLangReveal(inc, u)) return true;
   if (pm.ns && NS_REVEAL[inc.k]) {
     inc.nm = d.n;
@@ -111,6 +111,7 @@ function caseXClose(inc) {
   if (inc.train) return;
   if (inc.k === 'ship') shipClose(inc);
   sfClose(inc);
+  ffClose(inc);
   if (pm.li && !pm.relit) {
     const p = KIND[inc.k] && KIND[inc.k].li ? RELIGHT_P.site : RELIGHT_P.car;
     if (rng() < p)

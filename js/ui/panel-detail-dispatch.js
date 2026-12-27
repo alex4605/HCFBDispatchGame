@@ -257,7 +257,7 @@ function dPackages(inc, d) {
   if (['drown', 'swift', 'mob', 'kayak', 'fishing', 'diveacc', 'shoremoto'].indexOf(inc.k) >= 0) tags.add('water');
   if (['collapse', 'slide', 'majorind', 'gasblast'].indexOf(inc.k) >= 0) tags.add('usar');
   if (inc.k === 'ship') tags.add('ship');
-  if (['aircraft', 'airlanding'].indexOf(inc.k) >= 0) tags.add('air');
+  if (KIND_SET.airOwn.has(inc.k)) tags.add('air');
   if (inc.k === 'tunnel') tags.add('tunnel');
   if (['psych', 'crisis', 'selfharm', 'suicall', 'dv', 'campus'].indexOf(inc.k) >= 0) tags.add('behav');
   if (inc.pm && (inc.pm.ohca || (inc.k === 'traumaohca' && !inc.pm.dead))) tags.add('ohca');

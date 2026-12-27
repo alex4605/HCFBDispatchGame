@@ -6,7 +6,7 @@
  * 精選情境。k 案類；ks 多個案類時由種子抽一種（k 只是備用）；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
  * pol 開場就請警方到場；cga 海巡最晚幾秒到；sync 指定外部單位的默契值；add 另外加派的車種（每組挑一輛最近的）；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, cga?: number, sync?: Record<string, number>, add?: string[][], where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, cga?: number, sync?: Record<string, number>, add?: string[][], where?: (x: number, y: number, k: string) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
  */
 const QUICK = {
   apt: {
@@ -118,6 +118,18 @@ const QUICK = {
     where: (x, y) => (hsh(S.seed % 99991, 709) * 3 < 1 ? zoneOf(x, y) === 'forest' : !!cgaSeaAt(x, y)),
     dlg: () => null,
   },
+  airport: {
+    n: '機場事故',
+    d: '每一場隨機抽一種：起落架過熱冒煙、加油時燃油外洩、機艙冒煙返航、航廈火警。先決定旅客怎麼離開，再決定怎麼處置；急著用最快的方法，常常會傷到人。',
+    li: ['機場消防', '每場不同'],
+    tip: '先看「下一步」：降溫方式、下機方式、火源管制的順序，都會影響有沒有人受傷',
+    k: 'hotbrake',
+    ks: ['hotbrake', 'fuelspill', 'cabinsmoke', 'termfire'],
+    nm: '',
+    lv: 2,
+    where: (x, y, k) => (AIRPORT_SUB[CROP[K(x, y)]] || []).includes(k),
+    dlg: () => null,
+  },
   mixfire: {
     n: '特殊場所火警',
     d: '每一場隨機抽一種：補習班、保養廠、騎樓機車、冷凍倉庫、公車、機房、餐廳油煙管、KTV、旅館、電影院、金紙店、宮廟、頂樓加蓋、豬舍或店鋪住宅。每一種都有自己要先處理的事。',
@@ -162,14 +174,18 @@ const QT = { id: '', inc: 0, seed: 0, note: '', arm: 0 };
 
 /** 市區住宅地：不在工業區、港區、機場與國道旁 @param {number} x @param {number} y */
 const quickHome = (x, y) => inCity(x, y) && zoneOf(x, y) === 'city';
-/** 依情境建立案件並派出編組；找不到適合的地點回傳 null @param {any} Q @param {(x: number, y: number) => boolean} where */
+/** 依情境建立案件並派出編組；找不到適合的地點回傳 null @param {any} Q @param {(x: number, y: number, k: string) => boolean} where */
 function quickSpawn(Q, where) {
   const r = (i) => hsh(S.seed % 99991, 700 + i),
     k = Q.ks ? Q.ks[Math.floor(r(9) * Q.ks.length)] : Q.k,
     tv = Q.tv && Q.tv(r),
     sc = Q.dlg(tv && tv.ofF ? '一二三四五六七八九十'[tv.ofF] : '', r);
   for (let i = 0; i < 40; i++) {
-    const inc = spawn({ k, where, ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} } });
+    const inc = spawn({
+      k,
+      where: (/** @type {number} */ x, /** @type {number} */ y) => where(x, y, k),
+      ov: { nm: Q.nm, sc, pm: tv ? { tv, lvl: 1 } : {} },
+    });
     if (!inc) continue;
     // 地點只有小型車到得了時會換成別的案類：不要這一件，重抽
     if (inc.k === k) {

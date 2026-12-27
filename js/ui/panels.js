@@ -132,7 +132,7 @@ function callsHTML() {
             (i.pm.lvl > 1 ? ' ' + ['', '一級', '二級', '三級', '四級'][i.pm.lvl] + '火警' : '') +
             (i.pm.trap ? ' 困' + i.pm.trap : '')
           : ldg
-            ? '客機迫降 · 等待落地'
+            ? '客機' + ldgNm(i) + ' · 等待落地'
             : (i.drill ? '演習 · ' : '') + d.cls + '類 · 待確認') +
         '</span>' +
         '<span class="mono ctime" style="color:' +

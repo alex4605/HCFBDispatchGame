@@ -33,6 +33,7 @@ function tacVar(inc) {
       T.smk = 1;
     }
   }
+  tacTermVar(inc, T);
   if (inc.tfl) T.f = inc.tfl; // 地標超高層（88 天際大樓、50 層大樓）
   if (mallIs(inc)) mallTac(T);
   if (inc.pm && inc.pm.tv) Object.assign(T, inc.pm.tv); // 快速戰術的指定情境（quick-tac.js）

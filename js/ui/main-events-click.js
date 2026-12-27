@@ -208,6 +208,9 @@ const INC_CLICK = {
   shend(v, inc) {
     if (shoreQuit(inc) && sel === inc.id) sel = null;
   },
+  ffm(v, inc) {
+    ffPick(inc, v);
+  },
   sfh(v, inc) {
     if (v === 'stay') sfStay(inc);
     else if (sfHand(inc)) msg = '搜索已交接，消防人車歸隊：' + inc.addr;

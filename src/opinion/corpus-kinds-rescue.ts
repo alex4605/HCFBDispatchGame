@@ -249,6 +249,22 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['hotbrake', 'fuelspill', 'cabinsmoke', 'termfire'],
+    mood: 'urg',
+    pool: () => [
+      '在機場，好幾台消防車從旁邊開過去，廣播請大家先不要靠近，希望沒事',
+      '班機說要延誤，機場裡面有消防車進來，地勤一直在帶人，辛苦了',
+    ],
+  },
+  {
+    ks: ['feverflight'],
+    mood: 'neu',
+    pool: () => [
+      '入境的時候看到檢疫站圍起來，救護員都穿隔離衣，提醒大家出國回來發燒要主動講',
+      '同班機有人發燒，檢疫人員一個一個問，等比較久但是比較安心',
+    ],
+  },
+  {
     ks: ['mrescue', 'search', 'hypothermia'],
     mood: 'urg',
     pool: ({ ad }) => [
