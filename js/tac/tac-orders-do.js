@@ -467,6 +467,7 @@ function tacDown(inc, B, q, why) {
   if (q.carry && q.f >= 0) {
     const x = tacCel(B, q.f, q.c);
     x.vh = x.vic > 0 ? Math.min(x.vh || 1, q.cvh || 0.7) : q.cvh || 0.7;
+    tacVicPut(x, q);
     x.vic += q.carry;
     if (q.cbed) x.bedv = (x.bedv || 0) + 1;
     q.cbed = 0;

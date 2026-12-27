@@ -43,17 +43,17 @@ function civLie(g, L0, k, o) {
   g.lineJoin = 'round';
   // 雙腿：仰躺微開、側躺彎曲、趴著一腳彎起；病人服露小腿
   const legs = lie === 'side' ? [[-0.12, 0.02, -0.42, 0.24, -0.78, 0.1], [-0.12, -0.08, -0.36, 0.16, -0.7, -0.02]] : lie === 'prone' ? [[-0.12, -0.12, -0.46, -0.16, -0.86, -0.14], [-0.12, 0.12, -0.38, 0.34, -0.66, 0.2]] : [[-0.12, -0.11, -0.5, -0.17, -0.88, -0.15], [-0.12, 0.11, -0.48, 0.22, -0.84, 0.22]]; // prettier-ignore
-  const legC = o.gown ? skin : k.pant;
+  const legC = o.gown || k.bare ? skin : k.pant;
   legs.forEach((p, i) => {
     if (o.blanket && !(o.cast && !i)) return;
     limb(p, 0.19, o.cast && !i ? '#f8fafc' : legC);
     const [fx, fy] = p.slice(-2);
-    dot(fx - 0.06, fy, 0.1, 0.07, o.gown || o.cast ? skin : k.mil ? '#14110f' : k.sd % 3 ? '#1c1917' : '#e5e7eb');
+    dot(fx - 0.06, fy, 0.1, 0.07, o.gown || o.cast || k.wear === 'pj' ? skin : civShoe(k));
   });
   const kj = o.tied ? Math.sin(performance.now() / 75) * o.tied * 0.05 : 0;
   if (k.skirt && !o.gown && !o.blanket) {
     // 百褶裙：腰到膝上
-    g.fillStyle = k.un.low;
+    g.fillStyle = k.skc || k.un.low;
     g.beginPath();
     g.moveTo(-L * 0.12, -L * 0.2);
     g.lineTo(-L * 0.46, -L * 0.31);
@@ -116,6 +116,7 @@ function civLie(g, L0, k, o) {
   else if (k.cut === 'pe')
     (R(-0.1, -0.4, 0.4, 0.18, '#f1f5f9'), R(-0.1, 0.22, 0.4, 0.18, '#f1f5f9'), R(0.12, -0.2, 0.05, 0.4, 'rgba(255,255,255,.85)')); // prettier-ignore
   else if (k.cut === 'hood') dot(0.4, 0, 0.14, 0.2, 'rgba(0,0,0,.22)');
+  else civWearLie(k, R, lie === 'supine');
   g.restore();
   // 放在身體上面的那隻手
   if (lie === 'side') {
@@ -155,7 +156,11 @@ function civLie(g, L0, k, o) {
     g.restore();
   }
   // 頭：仰躺看得到臉（閉眼、嘴），側躺與趴著多半是頭髮
-  const hx = 0.64;
+  // 小朋友的頭占身體的比例較大
+  const hx = 0.64,
+    hk = civHeadK(k);
+  g.translate(L * hx * (1 - hk), 0);
+  g.scale(hk, hk);
   if (CIV_EARLESS.has(k.hs)) dot(hx + 0.08, 0, 0.21, k.hs === 'long' || k.hs === 'half' ? 0.28 : 0.25, k.hair);
   else if (k.hs === 'braid' || k.hs === 'high')
     limb([hx + 0.1, -0.08, hx + 0.2, -0.24, hx + 0.04, -0.34], 0.09, k.hair);
@@ -230,7 +235,7 @@ function tacVicSheet(g, L, pol) {
 }
 
 /**
- * 俯視受困、待救民眾：pose 為 lie 倒地、bed 臥床、carry 擔架、doa 明顯死亡、stand 站立、crouch／sit 蹲坐；vh 為生命值
+ * 俯視受困、待救民眾：pose 為 lie 倒地（still 為熟睡，不揮手）、bed 臥床、crib 新生兒的嬰兒床、carry 擔架、doa 明顯死亡、stand 站立、crouch／sit 蹲坐；vh 為生命值
  * @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} sc @param {number} ang @param {any} [opt]
  */
 function tacVicDraw(g, x, y, sc, ang, opt = {}) {
@@ -251,6 +256,14 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
       crouch: pose !== 'stand',
     });
     g.restore();
+    if (opt.vh !== undefined) tacVicBar(g, x, y + L * 1.6, L, vh);
+    return;
+  }
+  if (pose === 'crib' || (opt.crib && pose === 'carry')) {
+    // 新生兒：整台嬰兒床推出來
+    civCrib(g, L, sd, T);
+    g.restore();
+    if (pose === 'crib') tacVicBar(g, x, y + L * 0.56, L, vh);
     return;
   }
   if (pose === 'doa') {
@@ -280,6 +293,7 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
     scRR(g, L * 0.46, -L * 0.36, L * 0.48, L * 0.72, L * 0.12);
     g.fill();
     civLie(g, L, k, { lie: sd % 4 === 1 ? 'side' : 'supine', pale, br, blanket: ['#7ca8c9', '#c98f9d', '#9bb58a', '#b9a27c'][sd % 4], fold: 0.06 }); // prettier-ignore
+    if (opt.baby) civBaby(g, L * 0.3, L * 0.4, 0, L * 0.3, sd, T);
     g.restore();
     tacVicBar(g, x, y + L * 0.72, L, vh);
     return;
@@ -302,6 +316,7 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
     for (const sx of [-0.56, -0.24, 0.16]) g.fillRect(L * sx, -L * 0.44, L * 0.1, L * 0.88);
     g.fillStyle = '#ea580c';
     for (const sx of [-0.56, -0.24, 0.16]) g.fillRect(L * sx, -L * 0.05, L * 0.1, L * 0.1);
+    if (opt.baby) civBaby(g, L * 0.16, 0, 0, L * 0.3, sd, T);
     g.restore();
     return;
   }
@@ -318,7 +333,8 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
   g.ellipse(1, 1.5, L * 0.94, L * 0.42, 0, 0, TAU);
   g.fill();
   const lie = crit ? ['prone', 'side', 'supine'][sd % 3] : sd % 4 === 3 ? 'side' : 'supine';
-  civLie(g, L, k, { lie, pale, br, wave: !crit && lie === 'supine' ? Math.sin(T * 5 + sd) * 0.14 : undefined });
+  civLie(g, L, k, { lie, pale, br, wave: !crit && !opt.still && lie === 'supine' ? Math.sin(T * 5 + sd) * 0.14 : undefined }); // prettier-ignore
+  if (opt.baby) civBaby(g, L * 0.2, L * 0.48, 0, L * 0.3, sd, T);
   g.restore();
   // 生命徵象微血條（低於 95% 時顯示，方便判讀優先搶救）
   tacVicBar(g, x, y + L * 0.78, L, vh);
