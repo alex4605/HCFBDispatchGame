@@ -156,6 +156,7 @@ function ui() {
       if (selStn !== null) drawStnView();
       else if (selHosp !== null) drawHospView();
       drawTCView();
+      drawAmbCabins();
       if (sel === HQ_ID) {
         if (hqTab === 'cc') drawCCView();
         else if (hqTab !== 'cc') drawHQDeptView(hqTab);

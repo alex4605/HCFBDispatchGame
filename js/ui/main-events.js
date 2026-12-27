@@ -120,6 +120,10 @@ const HQ_CLICK = {
     else if (!emsTreeAct(v)) emsTreeClose();
     return CLICK_OWN;
   },
+  ambc(v) {
+    ambcDemoAct(String(v));
+    return CLICK_OWN;
+  },
   emsnode(v) {
     emsTreeSel = v;
     emsTreeRender();

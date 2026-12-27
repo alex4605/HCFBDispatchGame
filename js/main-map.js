@@ -509,6 +509,7 @@ function loop(ts) {
         } else if (selStn !== null) drawStnView();
         else if (selHosp !== null) drawHospView();
         else drawTCView();
+        drawAmbCabins();
       }
     }
     sirenTick();
