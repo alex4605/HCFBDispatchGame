@@ -73,6 +73,7 @@ function tacMenuWhy(B, q, k, hit) {
     x = tacCel(B, f, c);
   if (k === 'exit') return tacIn(q) ? tacOrdWhy(B, q, k) : null;
   if (k === 'guide') return hit.t === 'psychAct' ? tacOrdWhy(B, q, k) : null;
+  if (!x) return null; // 點到屋外的家屬、員警（f=-1）：那裡沒有房間，只能引導或撤出
   if (f >= B.F) {
     if (!TAC_MENU_RF[k] || !TAC_MENU_RF[k](x, B)) return null;
   } else if (k === 'roof' || k === 'roofres') {
@@ -225,7 +226,7 @@ function tacMenuHTML(B, qs, hit) {
 /** 在滑鼠位置開啟選單 @param {any} inc @param {any} hit @param {{ clientX: number, clientY: number }} e @param {number} x @param {number} y */
 function tacMenuOpen(inc, hit, e, x, y) {
   const B = inc.tac;
-  if (hit.c !== undefined && hit.f >= 0 && !B.L.N[hit.c]) return; // 剛換案件，畫面還是上一張平面圖
+  if (hit.c !== undefined && hit.f >= 0 && (!B.L.N[hit.c] || !tacCel(B, hit.f, hit.c))) return; // 剛換案件，畫面還是上一張平面圖
   const spot = hit.t === 'door' ? tacSpotAt(x, y) : null;
   tacMenuAt = {
     id: inc.id,
