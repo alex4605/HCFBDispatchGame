@@ -243,6 +243,7 @@ function tacMobCivInit(inc, B) {
       id: 'mc' + (i + 1),
       f,
       c,
+      pk: [f, c, 50 + i, '', 0],
       state: 'alert',
       hp: 1,
       waitT: 5 + rng() * 8,
@@ -345,6 +346,7 @@ function tacMobCivStep(inc, B, dt) {
         tv.revealed = 1;
         minHp = Math.min(minHp, tv.hp);
       }
+      rescuer.pk = taken.map((tv) => tacCivKey(tv));
       rescuer.carry = taken.length;
       rescuer.cbed = 0;
       rescuer.cvh = Math.max(0.65, minHp);

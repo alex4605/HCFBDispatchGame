@@ -36,7 +36,7 @@ function tacDrawCrowd(g, B, G, vf, T) {
       a = wk ? p.a : Math.atan2(P.pat.vgy - p.gy, P.pat.vgx - p.gx) + Math.sin(T * 0.5 + p.seed) * 0.15,
       film = p.film && !wk && !p.bye,
       duty = p.nm === '值班同仁',
-      look = duty ? { coat: '#1e3a5f', pant: '#1f2937', cut: 'shirt', teen: 0 } : p.lead ? { teen: 0 } : C.k === 'campus' ? { teen: 1 } : {}; // prettier-ignore
+      look = duty ? { coat: '#1e3a5f', pant: '#1f2937', cut: 'shirt', teen: 0 } : p.lead ? { teen: 0 } : C.k === 'campus' ? { teen: 1 } : C.k === 'home' ? tacByWho(B, { ...p, hh: 0, hf: p.f, hc: p.c }) : {}; // prettier-ignore
     civAt(g, x, y, a, r * 0.92, tacByLook(p, { walk: wk ? Math.sin(T * 8 + p.id) : 0, arms: film ? 'phone' : p.lead && p.bye ? 'open' : '', ...look })); // prettier-ignore
     if (film) tacCrowdPhone(g, x, y, a, r * 0.92, T, p.seed);
     if (!wk) {

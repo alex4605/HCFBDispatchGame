@@ -352,7 +352,15 @@ function tacAmbOps(g, u, v, T, fr) {
       g.fillRect(-L * 1.18, -L * 0.07, L * 0.1, L * 0.14);
     }
     g.restore();
-    tacVicDraw(g, sx, 0, L, wob, { pose: 'carry', bed: 'none', seed: u.id * 7 + 3, T });
+    tacVicDraw(g, sx, 0, L, wob, {
+      pose: 'carry',
+      bed: 'none',
+      ...tacEmsWho(
+        S.inc.find((i) => i.id === u.inc),
+        u.id * 7 + 3,
+      ),
+      T,
+    });
     g.restore();
   }
   const fj = 1; // 負責到側門取器材的組員

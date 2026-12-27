@@ -232,26 +232,26 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
           const cols = Math.min(x.vic, x.vic > 2 ? 2 : x.vic),
             rows = Math.ceil(x.vic / cols),
             sc = tacVicSc(t);
+          let odd = '';
           for (let k = 0; k < x.vic; k++) {
+            const key = tacVicKey(x, k),
+              who = tacWho(B, key),
+              ps = tacVicPose(B, x, key, who),
+              up = /^(sit|stand|crouch)$/.test(ps.pose);
+            odd = odd || tacWhoTag(who);
             const ci = k % cols,
               ri = Math.floor(k / cols),
-              isBed = k < (x.bedv || 0);
+              isBed = ps.pose === 'bed' || ps.pose === 'crib';
             const vx = r[0] + r[2] * (((ci + 0.5) / cols) * 0.68 + 0.16),
               vy = r[1] + r[3] * (rows === 1 ? 0.62 : 0.34 + ((ri + 0.5) / rows) * 0.46);
             const ang = isBed ? 0 : (((n.c * 11 + k * 17) % 5) - 2) * 0.28;
-            tacVicDraw(g, vx, vy, sc, ang, {
-              pose: isBed ? 'bed' : 'lie',
-              vh: x.vh,
-              seed: n.c * 7 + k,
-              uni: B.T.uni,
-              T,
-            });
+            tacVicDraw(g, vx, vy, up ? tacPR(t) : sc, up ? ang + Math.PI / 2 : ang, { ...who, ...ps, vh: x.vh, T });
           }
           if ((T * 2) % 1 < 0.75) {
             if (x.triT) {
               tacTriDrawTag(g, x, r[0] + r[2] / 2, r[1] + r[3] - 11);
             } else {
-              const lb = '受困 ' + x.vic + (x.bedv ? '（臥床 ' + x.bedv + '）' : x.why && !x.comp ? '（' + TAC_WHY[x.why] + '）' : ''); // prettier-ignore
+              const lb = '受困 ' + x.vic + (x.bedv ? '（臥床 ' + x.bedv + '）' : x.why && !x.comp && !(x.why === 'leg' && odd) ? '（' + TAC_WHY[x.why] + '）' : odd ? '（' + odd + '）' : ''); // prettier-ignore
               const ck = tacCardK();
               g.font = '600 ' + 10 * ck + 'px ' + FONT;
               const tw = g.measureText(lb).width + 8 * ck,

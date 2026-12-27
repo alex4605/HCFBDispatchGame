@@ -254,6 +254,7 @@ function tacExtrStep(inc, B, q, cl, dt) {
   );
   tacEvt(inc, B, 'victim', '破壞救援：' + tacNm(B, q.f, q.c));
   if (cl.kidc && cl.vic > 0) {
+    q.pk = tacVicTake(cl, 1, 1);
     cl.vic--;
     q.carry = 1;
     q.cvh = cl.vh;

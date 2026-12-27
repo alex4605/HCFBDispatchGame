@@ -71,6 +71,7 @@ function tacCbTask(inc, B, q, k, cl, dt) {
       return true;
     }
     const take = Math.min(n, q.n >= 4 ? 2 : 1);
+    q.pk = tacVicTake(cl, take, !tacVicAmbulatory(cl));
     cl.vic -= take;
     q.carry = take;
     q.cvh = cl.vh;

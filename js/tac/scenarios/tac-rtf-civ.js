@@ -82,6 +82,7 @@ function tacRtfCivInit(inc, B, R, mode, okRooms, t0) {
       fought: 0,
       spot: role === 'hide' ? pk(TAC_RTF_HIDE) : '',
       seed: 100 + i * 17,
+      pk: [cell.f, cell.c, 70 + i, '', 0],
     });
   }
 }

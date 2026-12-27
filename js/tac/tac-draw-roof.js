@@ -218,7 +218,7 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
         tacVicDraw(g, vc[0] + Math.cos(a) * t * 0.22, vc[1] + Math.sin(a) * t * 0.22, tacPR(t), a, {
           pose: 'stand',
           wave: 1,
-          seed: k + 3,
+          ...tacWho(B, [B.F, 0, k, '', 0]),
           T,
         });
       }

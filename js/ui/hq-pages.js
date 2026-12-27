@@ -59,7 +59,7 @@ function hqCCIntro(cc) {
 }
 
 /** 指揮科長立繪旁要說的故事台詞：整句都是引述時去掉「指揮科長：」與引號 */
-const ccChiefSay = () => lineFirst(CC_SAY_LINES).replace(/^指揮科長：「([^「」]*)」$/, '$1');
+const ccChiefSay = () => (lineFirst(CC_SAY_LINES) || '').replace(/^指揮科長：「([^「」]*)」$/, '$1');
 
 // ① 救災救護指揮中心（室內俯視圖在頁面最上方＋派遣員／護理師聘用）
 function hqCCHTML() {

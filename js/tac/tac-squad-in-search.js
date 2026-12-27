@@ -156,6 +156,7 @@ function tacInSearchTake(inc, B, q, cl) {
     bed = lb || (cl.bedv || 0) > 0;
   const amb = !bed && tacVicAmbulatory(cl);
   const take = bed ? 1 : Math.min(tacPinFree(cl), q.n >= 4 ? 2 : 1);
+  q.pk = tacVicTake(cl, take, !amb);
   cl.vic -= take;
   if (lb) {
     cl.lbv--;
@@ -171,16 +172,20 @@ function tacInSearchTake(inc, B, q, cl) {
       );
   } else if (bed) {
     cl.bedv--;
-    if (q.n < 4) radio(inc, q.cs, '臥床病患要 4 人以上抬，本組只有 ' + q.n + ' 人，搬運會很慢。');
+    if (q.n < 4 && tacCarryWho(B, q, 0).crib)
+      radio(inc, q.cs, '新生兒要連同嬰兒床與維生設備一起移動，本組只有 ' + q.n + ' 人，搬運會很慢。');
+    else if (q.n < 4) radio(inc, q.cs, '臥床病患要 4 人以上抬，本組只有 ' + q.n + ' 人，搬運會很慢。');
   }
   q.cbed = bed ? 1 : 0;
   q.carry = take;
   q.cvh = cl.vh;
   q.cvc = cl.vcz || 0;
   tacInCarryOut(q, amb, amb && tacCanBuddyMask(q) && tacEscortSmoky(cl));
-  const who = amb ? '可行動民眾 ' : '受困者 ';
+  const who = amb ? '可行動民眾 ' : '受困者 ',
+    odd = tacWhoTag(tacCarryWho(B, q, 0)),
+    tag = odd ? '（' + odd + '）' : tacWhyTxt(cl);
   const how = amb ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '搬運撤出';
-  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名' + tacWhyTxt(cl) + '，' + how + '。');
+  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名' + tag + '，' + how + '。');
   q.sayT = 0;
   tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
   tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + '發現' + who + take + ' 名（' + q.cs + '）');
@@ -253,6 +258,7 @@ function tacInRoofRes(inc, B, q, _cl, dt) {
     const take = Math.min(B.roofV, q.n >= 4 ? 2 : 1),
       amb = (B.roofH === undefined ? 1 : B.roofH) >= 0.55;
     B.roofV -= take;
+    q.pk = Array.from({ length: take }, (_, i) => [B.F, 0, B.roofV + i, '', 0]);
     q.carry = take;
     q.cbed = 0;
     q.cvh = B.roofH;

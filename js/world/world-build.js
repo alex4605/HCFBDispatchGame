@@ -519,6 +519,8 @@ function clearSites() {
       TR[k] = 0;
       RD[k] = 0;
     }
+    // 替機關留的地沒有車要進出，門口的路照原本的規則，同一種子的道路與消防栓才不會變
+    if (/** @type {any} */ (s).annex) continue;
     for (const q of list)
       for (let i = 0; i < 4; i++) {
         const x = q[0] + DIR[i][0],
