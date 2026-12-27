@@ -55,6 +55,7 @@ function hrParamHTML() {
           ['缺員', P.short],
           ['停休', P.stop],
           ['健康措施', P.care],
+          ['搬運設備', P.lift],
         ]) +
         '）',
       t,
@@ -62,6 +63,7 @@ function hrParamHTML() {
     '<div class="sub">60 為中線：高於 60 士氣加分；低於 60，受傷、車禍、請假和過勞猝發疾病會變多。較好的消防衣、消防鞋與肺力閥只減輕搶救負荷' +
     (hrGearCut() ? '（目前 −' + Math.round(hrGearCut() * 100) + '%）' : '') +
     '，抵不掉長工時。</div>' +
+    hrLiftHTML() +
     hrBarHTML(
       '超勤狀況',
       pct,
