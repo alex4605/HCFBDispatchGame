@@ -35,4 +35,4 @@ const r = createAppSandbox({ seed: 103 }).run(`(() => {
   for (const F of [AIR_CIV, AFB]) for (const [x, y] of twyEdgePts(twyGeo(F))) if (y > F.ry && y < F.ry + 1) o.bad.push('燈 ' + x + ',' + y);
   return o;
 })()`);
-check('354. 滑行道與跑道頭：不套一般道路的大門、路緣線與「栓」字，消防栓與邊燈都在道面外', r.n > 8 && r.buck && r.mark && !r.bad.length, r); // prettier-ignore
+check('355. 滑行道與跑道頭：不套一般道路的大門、路緣線與「栓」字，消防栓與邊燈都在道面外', r.n > 8 && r.buck && r.mark && !r.bad.length, r); // prettier-ignore
