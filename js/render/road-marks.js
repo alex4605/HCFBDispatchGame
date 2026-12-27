@@ -117,23 +117,7 @@ function roadCellMarks(x, y, k, ds, c, sigSet) {
   // 一格的道路連線數（判斷路口；與路面同一套相鄰格規定）
   const nbr = (x, y) => (x < 0 || y < 0 || x >= N || y >= N || !surf(K(x, y)) ? 0 : roadLinks(x, y).length);
   const s = sty(k);
-  if (!s.cl || (ds.length > 2 && s.cl !== 't') || ds.bk) return;
-  if (s.cl === 't') {
-    ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(240,200,80,.75)';
-    ctx.lineWidth = Math.max(1, c * 0.025);
-    roadSeg(x * c, y * c, c, ds);
-    if (c >= 34 && (x + y) % 2 === 0) {
-      ctx.fillStyle = '#4a8aff';
-      for (const o of [-0.32, 0.32]) {
-        const hz = ds.some((d) => DIR[d][0]);
-        ctx.beginPath();
-        ctx.arc(x * c + c / 2 + (hz ? 0 : o * c), y * c + c / 2 + (hz ? o * c : 0), Math.max(1, c * 0.03), 0, TAU);
-        ctx.fill();
-      }
-    }
-    return;
-  }
+  if (!s.cl || ds.length > 2 || ds.bk) return;
   // 直線路段（含路底）才畫車道線與邊線；轉角只畫中線
   const straight =
     ds.length === 1 || (ds.length === 2 && DIR[ds[0]][0] === -DIR[ds[1]][0] && DIR[ds[0]][1] === -DIR[ds[1]][1]);

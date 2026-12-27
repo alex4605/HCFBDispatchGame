@@ -13,7 +13,7 @@ RSTY[RGK.TWN] = { w: 0.48, col: '#4b473d', cl: 'y', eg: 0.6 };
 RSTY[RGK.IND] = { w: 0.32, col: '#5e5442', cl: '' };
 RSTY[RGK.PATH] = { w: 0.24, col: '#3f3d37', cl: '' };
 RSTY[RGK.RAMP] = { w: 0.46, col: '#676050', cl: '' };
-RSTY[RGK.TWY] = { w: 0.66, col: '#2f3034', cl: 't' }; // 滑行道：深色道面、黃色中線、藍色邊燈
+RSTY[RGK.TWY] = { w: 0.66, col: '#3b3e42', cl: 't' }; // 滑行道：只有遠景用這裡的路面，放大後由 site-taxiway.js 整條畫
 RSTY[RGK.AIRS] = { w: 0.4, col: '#4a4a46', cl: '' }; // 機場聯絡道
 const CITY_MAIN = { w: 0.78, col: '#4a4943', cl: 'yy', ln: [3.4], eg: 1 };
 // 市區或鄉鎮聚落（路口畫行人穿越道、停止線退到穿越道外）
@@ -211,6 +211,7 @@ function roadBuckets(c, x0, x1, y0, y1) {
         ds.bk = false;
         const end = roadEndOf(x, y, k, ds);
         if (end) ends.push(end);
+        if (RG[k] === RGK.TWY ? c >= MAP_LOD_MID : RG[k] !== RGK.AIRS && onAirport(x, y)) continue; // 滑行道不套道路畫法；鋪路時誤伸進機場草地的巷子不畫
         const g = RD[k] === 7 ? RGK.RAMP : RG[k] || RGK.CITY;
         (buck[g] = buck[g] || []).push([x, y, k, ds]);
       }
@@ -244,14 +245,13 @@ function roadPass(c, x0, x1, y0, y1) {
   const order = [RGK.PATH, RGK.IND, RGK.AIRS, RGK.TWY, RGK.TWN, RGK.CITY, RGK.UND, RGK.CNTY, RGK.PROV, RGK.RAMP];
   roadEndPads(ends, c);
   each(order, (x, y, k, ds) => roadSurface(x, y, k, ds, c));
+  airTaxiwayPass(c, x0, x1, y0, y1);
   for (const [x, y, i] of seams) roadSeam(x, y, i, c);
   if (c >= 14) each(order, (x, y, k, ds) => roadBridgeRail(x, y, k, ds, c));
   if (c >= 20) {
     ctx.lineCap = 'butt';
     const sigSet = new Set(c >= 34 ? trafficSignalNodes() : []);
-    each([RGK.TWN, RGK.CITY, RGK.CNTY, RGK.PROV, RGK.TWY, RGK.UND], (x, y, k, ds) =>
-      roadCellMarks(x, y, k, ds, c, sigSet),
-    );
+    each([RGK.TWN, RGK.CITY, RGK.CNTY, RGK.PROV, RGK.UND], (x, y, k, ds) => roadCellMarks(x, y, k, ds, c, sigSet));
     ctx.setLineDash([]);
   }
   if (c >= 34) each([RGK.CITY, RGK.TWN, RGK.CNTY, RGK.PROV, RGK.UND], (x, y, k, ds) => roadCrosswalk(x, y, k, ds, c));
