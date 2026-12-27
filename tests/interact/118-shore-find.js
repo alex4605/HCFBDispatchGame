@@ -56,7 +56,7 @@ const sea = createAppSandbox({ seed: 7 }).run(`(() => {
   o.shore = sfHand(i) && !onScene(i).length && run(i, 900) && /body|live/.test(i.pm.sf.end);
   return o;
 })()`);
-check('420. 水邊只找到機車：海邊交給海巡主責，默契高會自己接手，也可以留下一起找', all(sea), sea);
+check('445. 水邊只找到機車：海邊交給海巡主責，默契高會自己接手，也可以留下一起找', all(sea), sea);
 
 const river = createAppSandbox({ seed: 7 }).run(`(() => {
   ${PRE}
@@ -88,7 +88,7 @@ const river = createAppSandbox({ seed: 7 }).run(`(() => {
   o.save = JSON.stringify(i.pm) === JSON.stringify(JSON.parse(JSON.stringify(i.pm)));
   return o;
 })()`);
-check('421. 河邊搜過一輪才能改定時巡查；尋獲有意識的人會另成救護案；車主平安就結束', all(river), river);
+check('446. 河邊搜過一輪才能改定時巡查；尋獲有意識的人會另成救護案；車主平安就結束', all(river), river);
 
 const body = createAppSandbox({ seed: 7 }).run(`(() => {
   ${PRE}
@@ -110,4 +110,4 @@ const body = createAppSandbox({ seed: 7 }).run(`(() => {
   o.land = !i.need.some((g) => g.k === 'marine') && run(i, 200);
   return o;
 })()`);
-check('422. 水邊明顯死亡：在水面時要有船移上岸，不急救不後送，交警方相驗', all(body), body);
+check('447. 水邊明顯死亡：在水面時要有船移上岸，不急救不後送，交警方相驗', all(body), body);
