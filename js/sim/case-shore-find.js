@@ -1,4 +1,4 @@
-// 水邊失蹤搜索（shoremoto）與水邊明顯死亡（shorebody）的流程
+// 水邊失蹤搜索（shoremoto）、救溺未尋獲的岸際搜索（shore）與水邊明顯死亡（shorebody）的流程
 // 失蹤搜索：警方先查車主。少數聯絡得上本人；多數要長時間搜索，消防可以把搜索交出去、讓人車歸隊：
 //   海邊交給海巡（默契高會自己接手），河邊搜過一輪後改由警方和消防定時巡查。交出去之後案件照樣進行，只是比較慢
 // 明顯死亡：人還在水面時，要救生艇或巡防艇先移上岸，才能確認與保全
@@ -12,7 +12,7 @@ const SF_LEAD_T = 40; // 默契十足的海巡接手後，等這麼久沒請消�
 const SF_FLOAT = 0.55; // 發現時人還在水面的比例
 
 /** 正在長時間搜索 @param {Incident} inc */
-const sfLong = (inc) => inc.k === 'shoremoto' && !!inc.pm.sf && !!inc.pm.sf.long;
+const sfLong = (inc) => (inc.k === 'shoremoto' || inc.k === 'shore') && !!inc.pm.sf && !!inc.pm.sf.long;
 /** 沒有車在現場、也沒交出去的案件：要提醒玩家派車 @param {Incident} inc */
 const incNoUnit = (inc) => !onScene(inc).length && !inc.handed;
 
@@ -30,6 +30,18 @@ function sfReveal(inc, u) {
             (inc.cga ? '請巡防艇或救生艇協助移上岸，' : '請求救生艇協助移上岸，') +
             '並請警方到場保全。'
         : '到達現場，人在岸邊，已明顯死亡，不予急救，請警方到場保全相驗。',
+    );
+    return true;
+  }
+  if (inc.k === 'shore') {
+    // 救溺轉來的：落水位置明確，搜到最後一定有結果
+    pm.sf = { long: 1, at: 0.9 };
+    if (!inc.train && !cgaNeeds(inc) && inc.pol === POL_ST.none) callPol(inc);
+    radio(
+      inc,
+      u.cs,
+      '到達最後目擊點，家屬在岸邊等。' +
+        (cgaNeeds(inc) ? '海上請海巡一起找，岸際由我們沿岸搜。' : '我們沿岸往下游找，請警方協助查訪。'),
     );
     return true;
   }
@@ -71,7 +83,7 @@ function sfCgaSay(inc) {
   }
   return v >= PS_ASK
     ? '巡防艇和岸巡到場，開始沿海搜索。這種要找很久，需要的話搜索可以交給我們。'
-    : '巡防艇和岸巡到場，開始沿海搜索。要交接的話，請先把機車位置和最後出現的時間跟我們說。';
+    : '巡防艇和岸巡到場，開始沿海搜索。要交接的話，請先把最後出現的位置和時間跟我們說。';
 }
 
 /** 現在不能交出搜索的原因；可以交就是空字串 @param {Incident} inc */
@@ -160,7 +172,6 @@ function sfStep(inc, dt, first) {
 }
 /** 結案時的說明 @param {Incident} inc */
 function sfClose(inc) {
-  if (inc.k !== 'shoremoto') return;
   if (inc.pm.sf && inc.pm.sf.safe) {
     radio(inc, '110', '聯絡上車主了，人平安，是搭朋友的車離開。機車由警方通知本人牽回，搜索結束。');
     return;
@@ -192,7 +203,8 @@ function sfHTML(inc) {
     b = '';
   } else {
     s =
-      '只找到機車和遺留物，要有長時間搜索的準備。消防留著一起找比較快，也比較有機會找到活著的人，但人車會被佔住。' +
+      (inc.k === 'shore' ? '溺者還沒找到，家屬在岸邊等。' : '只找到機車和遺留物，要有長時間搜索的準備。') +
+      '消防留著一起找比較快，也比較有機會找到活著的人，但人車會被佔住。' +
       (left >= 0 ? '海巡已經接手，' + left + ' 秒後消防自動歸隊。' : '');
     b =
       '<button data-sfh="hand"' +

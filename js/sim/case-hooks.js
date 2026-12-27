@@ -132,17 +132,6 @@ function caseXClose(inc) {
       msg: '溺者未尋獲：已成立「岸際搜索」，請持續派員搜索，提早撤收可能引來議員關切',
     });
   }
-  if (inc.k === 'shore') {
-    const body = rng() < 0.85;
-    radio(
-      inc,
-      '現場',
-      body
-        ? '岸際搜索於下游尋獲溺者遺體，已交付警方相驗並通知家屬。'
-        : '搜索人員於下游岸邊尋獲溺者，尚有微弱呼吸，已交救護後送。',
-    );
-    pubAdd(0.3, '岸際搜索持續到尋獲，家屬感謝');
-  }
   if (pm.ucrash) {
     const fast = S.t - inc.t0 < 150;
     hrMorale(fast ? 2 : 1);

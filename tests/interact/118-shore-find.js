@@ -50,6 +50,10 @@ const sea = createAppSandbox({ seed: 7 }).run(`(() => {
   run(i, 90, () => i.cga === CGA_ST.here);
   sfStay(i); run(i, SF_LEAD_T + 5);
   o.stay = !i.handed && onScene(i).length > 0;
+  // 救溺未尋獲轉來的岸際搜索：一樣可以交給海巡，一定有結果
+  i = mk('shore', true, 60, true);
+  run(i, 90, () => i.cga === CGA_ST.here);
+  o.shore = sfHand(i) && !onScene(i).length && run(i, 900) && /body|live/.test(i.pm.sf.end);
   return o;
 })()`);
 check('420. 水邊只找到機車：海邊交給海巡主責，默契高會自己接手，也可以留下一起找', all(sea), sea);
@@ -64,9 +68,13 @@ const river = createAppSandbox({ seed: 7 }).run(`(() => {
   o.first = /搜過一輪/.test(sfHandWhy(i));
   i.work = i.dur * 0.45;
   o.patrol = sfHand(i) && /定時巡查中/.test(sfMeta(i)) && run(i, 900);
+  i = mk('shore', false, 50, true);
+  o.shorePol = i.pol >= POL_ST.going && run(i, 90, () => i.pol === POL_ST.here) && !!S.inc.includes(i);
+  i.work = Math.max(i.work, i.dur * 0.45);
+  o.shorePatrol = sfHand(i) && run(i, 900);
   // 還有意識：另外成立救護案件
   i = mk('shoremoto', false, 50, true);
-  const r = rng; i.pm.sf.at = 0.5; i.t0 = S.t;
+  i.pm.sf.at = 0.5; i.t0 = S.t;
   for (let n = 0; n < 200 && i.pm.sf.end !== 'live'; n++) { S.xq = []; sfFind(i); }
   S.t += 2; caseXStep();
   const c = S.inc.find((x) => x.k === 'shorecold');

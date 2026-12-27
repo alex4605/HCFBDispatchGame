@@ -95,7 +95,7 @@ export const KIND_SET = {
 
   // ── 地圖與現場畫面 ──
   /** 現場在水邊的空地，不畫建築 */
-  shoreScene: set('shoremoto shorebody shorecold'),
+  shoreScene: set('shore shoremoto shorebody shorecold'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire templefire shopfire rooffire oldhouse

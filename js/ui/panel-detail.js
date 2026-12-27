@@ -382,7 +382,7 @@ function detailRevealed(inc, d, fw) {
   // 水情
   h += dWater(inc, d);
   // 生命徵象 / 救助作業
-  if (inc.k !== 'shoremoto') h += dMedRescue(inc, d);
+  if (!sfLong(inc)) h += dMedRescue(inc, d);
   // 現場器材需求
   if (!inc.handed) h += dEqNeeds(inc, fw);
   // 完成
