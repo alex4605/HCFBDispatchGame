@@ -766,6 +766,7 @@
   "js/sim/save.js",
   "js/ui/guide.js",
   "js/ui/achievements.js",
+  "js/ui/achievement-icons.js",
   "js/ui/title-stage.js",
   "js/ui/quick-tac.js",
   "js/ui/header-fit.js",

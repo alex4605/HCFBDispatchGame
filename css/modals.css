@@ -15,7 +15,10 @@
 #wmSide .row{display:flex;justify-content:space-between;gap:8px}
 #wmCv{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r-md);touch-action:none;cursor:grab}
 #wmTray{display:flex;flex-direction:column;gap:6px}
-.wmrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wmrow{display:flex;gap:6px;align-items:center}
+.wmtools{flex:1 1 0;min-width:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wmact{flex:none;display:flex;gap:6px;margin-left:auto}
+.wmsay{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:flex-end;min-height:18px}
 .wmtool{touch-action:none;cursor:grab;display:flex;align-items:center;gap:8px;text-align:left}
 .wmtool svg,.wmhose svg,.wmli svg{flex:none}
 .wmtool>span,.wmhose>span,.wmli>span{display:flex;flex-direction:column;line-height:1.3}
@@ -24,7 +27,6 @@
 .wmli{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .wmli>span{flex:1}
 .wmli button{padding:4px 8px}
-.wmsp{flex:1}
 .wmpre.bad{color:var(--amb)}
 .roebox.bbox{width:min(640px,96vw)}
 .bsec{display:flex;flex-direction:column}
@@ -247,7 +249,10 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #roe,#borrow,#wmap,#helpModal,#tacRep{padding:6px;align-items:flex-end}
  .wmhd{flex-wrap:wrap}
- .wmhd button,#wmTray .wmrow>button,.wmhose button,.wmli button{min-height:40px;padding:6px 14px}
+ .wmhd button,.wmhose button,.wmli button{min-height:40px;padding:6px 14px}
+ .wmrow{flex-wrap:wrap}.wmtools{flex-basis:100%}
+ .wmact button{min-height:40px;padding:6px 9px}
+ .wmsay{min-height:0;justify-content:flex-start}
  #wmSt{order:1;flex-basis:100%;margin-top:-8px}
  .wmbody{flex-direction:column}
  #wmSide{flex:0 1 44%}
@@ -353,7 +358,8 @@ kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--pnl3
 /* 水源部署圖開著時，提示不蓋住地圖與器材盤 */
 body:has(#wmap.open) #toastStack{left:auto!important;right:28px!important;bottom:110px!important;width:300px}
 @media(max-width:900px){body:has(#wmap.open) #toastStack{left:10px!important;right:10px!important;top:calc(6vh + 80px);bottom:auto!important;width:auto;padding-right:52px}
- body:has(#wmap.open) #toastStack .toast{pointer-events:none;font-size:12px;padding:6px 10px;max-height:58px;overflow:hidden}}
+ body:has(#wmap.open) #toastStack .toast{pointer-events:none;font-size:12px;padding:6px 10px;max-height:58px;overflow:hidden}
+ body:has(#wmap.open) .toast-ic.many{display:none}}
 .toast.ok{border-color:var(--grn-line)}
 .toast.warn{border-color:var(--amb-line)}
 .toast.err{border-color:var(--red-line)}
@@ -361,6 +367,9 @@ body:has(#wmap.open) #toastStack{left:auto!important;right:28px!important;bottom
 .toast.ok .toast-t{color:var(--grn)}
 .toast.warn .toast-t{color:var(--amb)}
 .toast.err .toast-t{color:var(--red)}
+.toast.has-ic{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.toast.has-ic .toast-t{align-self:end}.toast.has-ic .toast-d{grid-column:2;align-self:start}
+.toast-ic{grid-row:1/3;display:flex;flex-wrap:wrap;gap:5px}.toast-ic .ach-ic{width:38px;height:38px;border-radius:10px}
+.toast-ic.many{grid-area:auto/1/auto/-1;margin-bottom:4px}.toast.has-ic .many~*{grid-column:1/-1}
 .toast-d{font-size:11.5px;color:var(--fg2);line-height:1.4}
 @media (max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse){
  #toastStack{bottom:calc(66px + env(safe-area-inset-bottom));right:10px;left:10px;width:auto}
