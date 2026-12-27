@@ -90,6 +90,15 @@ export const MAILS: readonly MailLine[] = [
     go: { label: '點地圖上的海巡署南部分署，可辦水域聯合演練' },
   },
   {
+    on: (x) => !!shipOwn(x.day) && opRuntime().S?.shipOwn?.oil === 2,
+    k: 'shipoil',
+    from: '港務單位（秘書室轉來）',
+    subj: '港區油污',
+    tone: 'worry',
+    t: '局長您好，那艘船沉了之後，油散到旁邊的船席，我們和環保局清了一整天，漁民也來問什麼時候能出港。現場很忙我們知道，只想拜託一件事：船要沉之前先叫我們佈攔油索，工作船隨時可以出去。',
+    go: { label: '點地圖上的海巡署南部分署，可辦水域聯合演練' },
+  },
+  {
     on: (x) => shipOwn(x.day) === 'complain' && !shipSunkOn(),
     k: 'shipbad',
     from: shipFrom,

@@ -251,6 +251,7 @@ function tacShipOver(g, G, B, vf, T) {
       Math.min(q[3], G.bh + 120),
     );
   }
+  tacShipOilDraw(g, G, B, T);
   if (sh.sunk) tacShipSunk(g, G, B, T, P, k);
   else if (sh.wt > 0.15) {
     const ds = tacShipList(sh),
