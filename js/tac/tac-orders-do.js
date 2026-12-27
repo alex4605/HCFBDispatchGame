@@ -169,6 +169,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     return false;
   }
   q._clnSay = 0;
+  if (!quiet) q.hzPush = 0;
   q.ladCut = 0;
   q.cutSide = null;
   if (q.ty === 'ladder' && k !== 'aeriallad') tacClearAerialBy(B, q.u);
@@ -191,7 +192,10 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     q.ty !== 'ladder' &&
     q.ty !== 'robot'
   ) {
-    const p = tacPPEx(q, k) + (k === 'attack' && B.st.decon && B.chem.fl && !B.chem.tox ? 1 : 0),
+    const p =
+        k === 'attack' && q.hzPush
+          ? 3
+          : tacPPEx(q, k) + (k === 'attack' && B.st.decon && B.chem.fl && !B.chem.tox ? 1 : 0),
       st = q.f >= 0 ? [q.f, q.c] : null;
     const e = st ? null : tacBestEnt(B, q.side, f, c, false, q),
       path = st

@@ -76,6 +76,8 @@ function tacAiRequests(A) {
   if ((M.stn || M.water) && B.rf && B.rf.h > 0 && inc.pow === 0) {
     powCall(inc, '現場請求斷電，');
   }
+  // 室內漏瓦斯：電器開關、冰箱壓縮機都會冒火花，請電力公司從外面切
+  if (M.stn && !inc.train && inc.pow === 0 && tacGasPow(B)) powCall(inc, '室內有可燃氣體，請求從外面斷電，');
   // 指揮站開設後指派安全官（入口設人員管制板）
   if (M.stn && B.st.icp && !B.role.safety && Object.values(B.role).filter(Boolean).length < tacRoleSlots(inc, B))
     tacRoleSet(inc, B, 'safety', 1);

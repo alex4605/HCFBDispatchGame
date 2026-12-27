@@ -134,6 +134,9 @@ function tacAiOil(A) {
   }
 }
 
+/** 還有已知位置的人困在污染區 @param {any} B */
+const tacKnownIn = (B) => B.cells.some((x) => x.vic > 0 && (x.hz || 0) >= 2 && (x.rep || x.srch >= 1));
+
 /** 攻擊：幫浦組、機器人、義消+（自幫浦車拉線） @param {any} A @param {any} q 小組 @returns {boolean} 已下令 */
 function tacAiAttack(A, q) {
   const { inc, B, burning, entryOK } = A;
@@ -158,12 +161,16 @@ function tacAiAttack(A, q) {
         (y) =>
           y !== q && y.task === 'attack' && y.tf === x.f && y.tc === x.c && !(myB && !tacHasB(y) && wagLiquid(B, x)),
       ).length;
+    // 化學品還在漏的那一間先壓下來：溫度降了，化災組才進得去止漏
+    const lk = B.leak && B.leak.on && B.chemK && tacCbOn(B) ? B.leak : null,
+      atLeak = (x) => (lk && x.f === lk.f && x.c === lk.c && !onIt(x) ? 1 : 0);
     const allB = burning
       .filter((x) => q.ty !== 'robot' || x.f < B.F)
       .filter((x) => !(oilB && wagLiquid(B, x)))
       .sort(
         (a, b) =>
           (q.ty === 'robot' ? (b.hz || 0) - (a.hz || 0) : 0) ||
+          atLeak(b) - atLeak(a) ||
           onIt(a) - onIt(b) ||
           nearV(a) - nearV(b) ||
           (myB ? (wagLiquid(B, b) ? 1 : 0) - (wagLiquid(B, a) ? 1 : 0) : 0),
@@ -175,6 +182,12 @@ function tacAiAttack(A, q) {
       );
     // 消防衣進不去的火點（本身或路上是污染區）：機器人不受限
     const noGo = (x) => q.ty !== 'robot' && (((x.hz || 0) >= 2 && (q.ppe || 'F') === 'F') || !tacGearOK(inc, B, q, x));
+    // 化學防護衣不耐火：穿著它就不進去打火，沒有人要救時換回消防衣
+    const suit = q.ty === 'pump' && (q.ppe || 'F') !== 'F';
+    if (suit && !tacIn(q) && !q.cont && allB.length && !tacKnownIn(B) && tacPPE(inc, B, q, 'F', 1)) {
+      radio(inc, q.cs, '換回消防衣，準備拉水線。');
+      return true;
+    }
     const ts = allB.filter((x) => !noGo(x));
     // 這種火點先由屋外砲塔／過渡射水壓制，不讓人員暴露在熱區內；挑一個真的射得到、還沒有人在射的
     const extOn = (x) => B.sq.some((y) => (y.task === 'sky' || y.task === 'trans') && y.lf === x.f && y.lc === x.c),
@@ -224,18 +237,20 @@ function tacAiAttack(A, q) {
       A.spare--;
       return true;
     }
-    // 屋外射不到（無窗）、現場也沒有機器人，已設除污站：允許幫浦組持水線強攻壓制後除污
-    const atkList = ts.length
-      ? ts
-      : B.st.decon && !B.sq.some((y) => y.ty === 'robot') && !allB.some((x) => extOn(x) || extCan(x))
-        ? allB
+    // 污染區裡、屋外又射不到的火點，現場也沒有能用的機器人：設好除污站後，消防衣能耐熱的幫浦組輪流持水線短時間強攻，出來除污
+    const push =
+      q.ty === 'pump' && !suit && B.st.decon && q.hp > 0.8 && !B.sq.some((y) => y.ty === 'robot' && !y.down)
+        ? allB.filter((x) => noGo(x) && !onIt(x) && !extOn(x) && !extCan(x))
         : [];
     let ok = false;
-    for (const t of atkList)
+    for (const t of suit ? [] : ts.concat(push)) {
+      q.hzPush = push.includes(t) ? 1 : 0;
       if (tacOrder(inc, q, 'attack', t.f, t.c, 1)) {
         ok = true;
         break;
       }
+    }
+    if (ok && q.hzPush) radio(inc, q.cs, '屋外射不到，帶水線短時間進' + tacNm(B, q.tf, q.tc) + '壓制，出來就去除污。');
     if (ok) {
       if (!q.line) A.spare--;
       return true;

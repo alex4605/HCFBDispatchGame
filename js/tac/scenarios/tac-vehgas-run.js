@@ -53,7 +53,7 @@ function tacVehGasStep(inc, B, dt) {
   B.scT = (B.scT || 0) - dt;
   if (B.scT > 0) return;
   B.scT = 1;
-  // 可燃氣體：濃度到爆炸範圍（≥100% LEL）時，破壞器材的火花或住戶開關電器可能引燃
+  // 可燃氣體：濃度到爆炸範圍（≥100% LEL）時，破壞器材的火花或住戶開關電器可能引燃；整棟斷電後只剩靜電與電池門鈴
   if (B.chem && B.chem.lelk && !B.blasted && sc !== 'pit') {
     const lel = (x) => ((x.cz || 0) > 0.12 ? tacGasRead(B, x).lel : 0);
     let hot = 0,
@@ -69,7 +69,10 @@ function tacVehGasStep(inc, B, dt) {
       }
     }
     const src =
-      hot && S.t - B.t0 > 60 && !B.cells.some((x) => x.h > 0.05) && rng() < 0.0025 * Math.sqrt(hot)
+      hot &&
+      S.t - B.t0 > 60 &&
+      !B.cells.some((x) => x.h > 0.05) &&
+      rng() < 0.0025 * Math.sqrt(hot) * (inc.pow >= 2 ? 0.25 : 1)
         ? B.cells.filter((x) => lel(x) >= 100).sort((a, b) => b.cz - a.cz)[0]
         : null;
     if (spark) tacScBlast(inc, B, spark.x, spark.q.cs + ' 破壞門鎖的火花');

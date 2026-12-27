@@ -16,6 +16,8 @@ function tacAiCtx(inc, B, M) {
         !q.wd &&
         !q.lv &&
         !q.rtfLock &&
+        // 剛撤出來還沒緩過來的小組不馬上再派
+        (tacIn(q) || q.hp > 0.6) &&
         (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby') &&
         !q.prev &&
         (q.ty === 'ladder' || q.ty === 'robot' || q.ty === 'boat' || q.air > (tacIn(q) ? 0.45 : 0.6)) &&
@@ -90,10 +92,12 @@ function tacAI(inc, B, dt, M) {
 
 /** 還沒有任務的小組：由急到緩找事做，找到第一件就停 @param {any} A @param {any} q */
 function tacAiSquad(A, q) {
-  const { M } = A;
+  const { M, B } = A;
+  // 化學品還在漏：化災組留著體力止漏，不去翻殘火
+  const plugFirst = (q.ty === 'hazmat' || q.epa) && B.leak && B.leak.on && !B.leak.np && tacCbOn(B);
   if (
     M.attack &&
-    (tacAiOverhaul(A, q) ||
+    ((!plugFirst && tacAiOverhaul(A, q)) ||
       (M.search && tacAiRescueFirst(A, q)) ||
       tacAiVolTrans(A, q) ||
       tacAiAbove(A, q) ||

@@ -50,6 +50,17 @@ function tacShipHow(B) {
     };
   if (sh.seal && sh.seal.on && !B.cells.some((/** @type {any} */ x) => x.f >= B.bf && x.h > 0.1))
     return { how: '機艙封艙灌泡沫中，等它悶熄再派人下去檢查，先不要開艙門' };
+  // 太斜了沒有人能上船：再叫人入室攻擊也派不動，先把水抽掉
+  if (tacShipList(sh) >= SHIP_NOGO)
+    return {
+      how:
+        '船身傾斜 ' +
+        tacShipList(sh) +
+        ' 度，現在不能派人上船：' +
+        (sh.pump.fd
+          ? '水正在抽，先少射水，等傾斜低於 ' + SHIP_NOGO + ' 度再派人上去'
+          : '到側欄按「架設移動式幫浦」抽水'),
+    };
   return null;
 }
 /** 每幀：該問就問；射水中看火勢與水載，差不多了就停 @param {any} inc @param {any} B @param {number} dt */

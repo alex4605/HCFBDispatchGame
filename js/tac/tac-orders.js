@@ -88,6 +88,9 @@ function tacRefuse(B, q, k, f, c) {
     const w = tacScRefuse(B, q, k, f, c);
     if (w) return w;
   }
+  // 化學防護衣不耐火：穿著去打火，走到火邊就得撤出來
+  if (k === 'attack' && !TAC_PPE[q.ppe || 'F'].fire && tacCel(B, f, c).h > 0.25 * ((q.vcfg && q.vcfg.hazFire) || 1))
+    return '拒絕：' + TAC_PPE[q.ppe].n + '防護衣不耐火，要先在屋外換回消防衣才能進去滅火';
   if (TAC_HOSEK[k] || k === 'hsearch' || (k === 'search' && tacHsrOrd) || (k === 'neut' && B.chem && tacCP(B.chem).wr))
     return '';
   const lim = tacHotLim(q),

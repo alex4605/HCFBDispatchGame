@@ -23,6 +23,12 @@ function tacCarEta(inc, ok) {
 /** 依車種代碼查還要多久到 @param {Incident} inc @param {string[]} codes */
 const tacCodeEta = (inc, codes) => tacCarEta(inc, (u) => codes.includes(u.code));
 
+/** 室內有可燃氣體、又還沒著火：電器開關的火花會引爆，要從外面斷電 @param {any} B */
+const tacGasPow = (B) =>
+  !!(B.chem && B.chem.lelk && !B.out && !B.blasted) &&
+  !B.cells.some((/** @type {any} */ x) => x.h > 0.05) &&
+  ((B.leak && B.leak.on) || B.cells.some((/** @type {any} */ x) => (x.cz || 0) > 0.12));
+
 /** 還沒斷電：回傳該做的事，已斷電就回傳空字串 @param {Incident} inc @param {any} B */
 function tacHowPower(inc, B) {
   if (!(B.pwOn || (B.rf && B.rf.h > 0 && inc.pow < 2))) return '';
@@ -54,6 +60,27 @@ function tacHowStand(B, x, pu) {
   if (d) return d.cs + '正在做' + nm + '，好了就能從樓上的出水口接水線';
   if (pu.every((q) => tacIn(q) || tacCan(B, q, 'stand', -1, 0))) return '';
   return tacNm(B, x.f, x.c) + '太高，水帶拉不到：先派屋外的幫浦組做' + nm;
+}
+
+/** 另一間也燒大了還沒有水線，現場也有休息夠的幫浦組閒著：說出再派誰去哪裡 @param {Incident} inc @param {any} B @returns {TacHow | null} */
+function tacHowFire2(inc, B) {
+  if (B.out || B.sq.filter((/** @type {any} */ s) => s.line).length >= tacCapAll(inc, B)) return null;
+  let x = null;
+  for (const y of B.cells)
+    if (y.h > 0.4 && !y.wet && (!x || y.h > x.h) && !B.sq.some((/** @type {any} */ s) => s.tf === y.f && s.tc === y.c))
+      x = y;
+  const p =
+    x &&
+    B.sq.find(
+      (/** @type {any} */ s) => s.ty === 'pump' && s.task === 'idle' && tacRested(s) && tacCanGo(B, s, 'attack', x),
+    );
+  return p
+    ? {
+        how: tacNm(B, x.f, x.c) + '也在燒：再派' + p.cs + '去那裡「' + tacBN(B, 'attack') + '」',
+        f: x.f,
+        c: x.c,
+      }
+    : null;
 }
 
 /** 火還沒滅 @param {Incident} inc @param {any} B @returns {TacHow} */
@@ -143,6 +170,8 @@ function tacHowFire(inc, B) {
       (/** @type {any} */ s) => !s.down && s.line && !s.tHold && ['trans', 'sky', 'master', 'hsearch'].includes(s.task),
     );
   if (q) {
+    const mo = tacHowFire2(inc, B);
+    if (mo) return { ...mo, how: q.cs + '已經去滅火，' + mo.how + oil };
     const t = q.task === 'attack' && q.tf >= 0 && q.tc >= 0 ? { f: q.tf, c: q.tc } : at,
       on = q.f === q.tf && q.c === q.tc;
     return {
@@ -172,9 +201,26 @@ function tacHowFire(inc, B) {
     const f = pu.reduce((/** @type {any} */ a, /** @type {any} */ b) => (b.fat < a.fat ? b : a));
     return { how: '拉水線的小組都在恢復體力（' + f.cs + '最快）：按「現場車輛」再叫幫浦車來輪替', ...at };
   }
+  // 剛止完漏的幫浦組還穿著化學防護衣：不耐火，要先換回來
+  const st = pu.filter((/** @type {any} */ q) => !TAC_PPE[q.ppe || 'F'].fire);
+  if (st.length && st.length === pu.length) {
+    const d = st.find((/** @type {any} */ q) => q.task === 'dress' && q.ppeT === 'F');
+    return {
+      how: d
+        ? d.cs + '正在換回消防衣，換好再派他滅火'
+        : st[0].cs + '穿的化學防護衣不耐火：先按「消防衣」換回來，再派他滅火',
+      ...at,
+    };
+  }
   const sp = tacHowStand(B, x, pu);
   if (sp) return { how: sp, ...at };
-  return { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacBN(B, 'attack') + '」' + oil, ...at };
+  return tacHowOr(
+    B,
+    'attack',
+    x,
+    { how: '派' + (fm ? fm.cs : '幫浦組') + '去' + nm + '「' + tacBN(B, 'attack') + '」' + oil, ...at },
+    /^pump$/,
+  );
 }
 
 /** 餘燼 @param {any} B @returns {TacHow} */
@@ -215,6 +261,8 @@ function tacHowSuit(B, who, then) {
 function tacHowLeak(inc, B) {
   const at = { f: B.leak.f, c: B.leak.c },
     nm = tacNm(B, B.leak.f, B.leak.c);
+  if (!inc.pow && tacGasPow(B))
+    return { how: '室內有可燃氣體，開關電器就可能爆炸：先按「通報斷電」（在「現場車輛」），請電力公司從外面切', ...at };
   if (B.lift)
     return {
       how: (tacBusyOn(B, ['plug']) ? '小組正在' : '派一組去') + nm + '做「電梯斷電」，斷電前不要開車廂門',
@@ -407,18 +455,30 @@ const tacGoingTo = (B, x) =>
 const tacCanGo = (B, q, k, x) =>
   !q.down && /^(pump|resc|crew)$/.test(q.ty) && !tacCan(B, q, k, x.f, x.c) && !tacRefuse(B, q, k, x.f, x.c);
 
+/** 還沒搜的房間，照搜索順序挑下一間：民眾說有人的樓層、起火層、上一層、下一層，再往外 @param {any} B @param {(x: any) => boolean} [ok] */
+function tacFirstUn(B, ok) {
+  const pri = (/** @type {any} */ x) =>
+    (x.f === B.hint ? -20 : 0) + Math.abs(x.f - B.of) - (x.f > B.of ? 0.5 : 0) + tacGd(B, 0, x.c) * 0.1;
+  let b = null;
+  for (const x of B.cells)
+    if (x.ty === 'room' && x.f >= 0 && x.sl < 1 && (!ok || ok(x)) && (!b || pri(x) < pri(b))) b = x;
+  return b;
+}
+
 /** 還有房間沒人看、也有人閒著：說出可以再派誰去哪裡搜 @param {any} B @returns {TacHow | null} */
 function tacHowMore(B) {
-  const x = B.cells.find((/** @type {any} */ y) => y.ty === 'room' && y.f >= 0 && y.sl < 1 && !tacGoingTo(B, y)),
+  const x = tacFirstUn(B, (y) => !tacGoingTo(B, y)),
     q = x && B.sq.find((/** @type {any} */ y) => y.task === 'idle' && tacCanGo(B, y, 'search', x));
   return q
     ? { how: q.cs + '閒著，可以再派去' + tacNm(B, x.f, x.c) + '「' + tacBN(B, 'search') + '」', f: x.f, c: x.c }
     : null;
 }
 
-/** 派人去做這件事；現場沒有人能去就說為什麼（太累、沒氣、還沒除污） @param {any} B @param {string} k @param {any} x @param {TacHow} h @returns {TacHow} */
-function tacHowOr(B, k, x, h) {
-  const L = B.sq.filter((/** @type {any} */ q) => !q.down && q.task !== 'rit' && /^(pump|resc|crew)$/.test(q.ty)),
+/** 派人去做這件事；現場沒有人能去就說為什麼（太累、沒氣、還沒除污） @param {any} B @param {string} k @param {any} x @param {TacHow} h @param {RegExp} [ty] @returns {TacHow} */
+function tacHowOr(B, k, x, h, ty) {
+  const L = B.sq.filter(
+      (/** @type {any} */ q) => !q.down && q.task !== 'rit' && (ty || /^(pump|resc|crew)$/).test(q.ty),
+    ),
     why = (/** @type {any} */ q) => tacCan(B, q, k, x.f, x.c) || tacRefuse(B, q, k, x.f, x.c);
   if (!L.length || L.some((/** @type {any} */ q) => !why(q))) return h;
   return {

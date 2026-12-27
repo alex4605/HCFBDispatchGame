@@ -275,6 +275,8 @@ function tacFireCell(X, x, idx) {
   if (x.ty === 'stair') {
     // 樓梯間不自燃，但會吸收與冷卻湧入的高溫熱煙層
     x.gh = Math.max(0, (x.gh || 0) - dt * (0.035 + (x.wet ? 0.25 : 0) + (x.f === F - 1 && B.roof ? 0.12 : 0)));
+    // 爆炸、爆燃把火帶進樓梯間：沒有東西可燒，十幾秒就熄
+    if (x.h > 0) x.h = Math.max(0, x.h - dt * 0.05);
     return;
   }
   if (B.spk) tacFireSprinkler(X, x);

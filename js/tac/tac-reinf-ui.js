@@ -171,7 +171,7 @@ function tacReinfHTML(inc, B, nf) {
   h +=
     inc.pow === 0
       ? '<button data-text="pow"' +
-        (Kx.pow || B.pwScn ? ' class="on"' : '') +
+        (Kx.pow || B.pwScn || tacGasPow(B) ? ' class="on"' : '') +
         ' title="通報電力公司（或廠方、軌道營運單位）斷電；未確認斷電前不得射水">⚡ 通報斷電</button>'
       : tag(
           inc.pow === 1 ? '⚡ 斷電處理中 ' + tacRS(inc.powT) : '⚡ 已確認斷電',

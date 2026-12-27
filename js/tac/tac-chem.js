@@ -163,14 +163,14 @@ function tacChemStep(inc, B, dt) {
     x.hz = !L || !(x.cz > 0.06) ? 0 : Math.max(1, Math.min(L, x.cz > 0.55 ? L : x.cz > 0.25 ? L - 1 : 1));
     // 受困者暴露在化學品中也會惡化
     // 毒化攻擊：毒劑靠揮發擴散，多數人是吸入低濃度蒸氣，等得到化災車（東京地鐵沙林事件絕大多數人存活）
-    // 化學洩漏、實驗室：受困者會自行遠離、摀住口鼻，惡化較慢；待在有牆的室內（就地避難）再減半
+    // 化學洩漏、實驗室、捷運車廂：受困者會自行遠離、摀住口鼻，惡化較慢；待在有牆的室內（就地避難）再減半
     if (x.vic > 0 && x.hz)
       x.vh -=
         dt *
         0.002 *
         x.hz *
         (B.chem.tox || 1) *
-        (B.sc && B.sc.k === 'tchem' ? 0.3 : B.sc && /chem|lab/.test(B.sc.k) ? 0.55 : 1) *
+        (B.sc && B.sc.k === 'tchem' ? 0.3 : B.sc && (/chem|lab/.test(B.sc.k) || (B.T && B.T.subchem)) ? 0.55 : 1) *
         (B.out && B.L.N[x.c].walled ? 0.5 : 1);
   }
   tacCbStep(inc, B, dt);
@@ -261,6 +261,12 @@ function tacHazStep(inc, B, q, dt) {
       tacEvt(inc, B, 'danger', q.cs + ' 化學暴露（' + tacNm(B, q.f, q.c) + '）', 1);
     }
     if (q.hp < 0.3) tacDown(inc, B, q, '化學暴露');
+    // 短時間強攻：暴露到一個程度就先出來，換下一組
+    else if (q.hzPush && q.task === 'attack' && q.hp < 0.6) {
+      q.hzPush = 0;
+      radio(inc, q.cs, '暴露時間到了，撤出除污，請下一組接手。');
+      tacOrder(inc, q, 'exit', -1, 0, 1);
+    }
   } else q.hzW = 0;
   // 化學防護衣不耐火（禁水固體以乾砂／D 類滅火劑覆蓋時可短時承受較高輻射熱；51 升級防火纖維防護衣可提高耐熱門檻）
   const wrNeut = q.task === 'neut' && B.chem && tacCP(B.chem).wr;

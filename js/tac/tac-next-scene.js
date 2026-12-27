@@ -74,7 +74,7 @@ function tacHowSave(inc, B, left) {
   if (B.water && tacBusyOn(B, ['throw', 'bsrch', 'trv'])) return { how: '小組正在救水裡的人，救護組在岸邊準備接手' };
   if (B.water) return { how: '岸邊的小組可以「拋繩救援」，離岸太遠就靠救生艇「水面搜救」' };
   const rm = B.cells.filter((/** @type {any} */ x) => x.ty === 'room' && x.f >= 0),
-    un = rm.find((/** @type {any} */ x) => x.sl < 1);
+    un = tacFirstUn(B);
   if (!un) {
     // 瓦礫底下的人搜不到，要靠生命探測定位
     const z = rm.find((/** @type {any} */ x) => x.rub && !x.loc && !(x.vic > 0));
