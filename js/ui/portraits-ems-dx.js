@@ -290,20 +290,44 @@ function emsBodySVG(zone, child) {
     bruise:
       '<circle cx="42" cy="44" r="1.6" fill="#a78bfa"/><circle cx="54" cy="50" r="1.8" fill="#facc15"/><circle cx="37" cy="47" r="1.4" fill="#a78bfa"/><circle cx="57" cy="42" r="1.4" fill="#84cc16"/>',
   };
+  // 手腳先畫粗的深色線再疊淺色，看起來是有輪廓的肢體
+  const ft = child ? 62 : 63.4,
+    limbs = 'M41.6 38 Q34.6 44 31.6 56 M54.4 38 Q61.4 44 64.4 56 M45 57 L44 ' + ft + ' M51 57 L52 ' + ft,
+    top = child ? 35.4 : 32.8;
   const body =
+    '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    limbs +
+    '" stroke="#a9b6c8" stroke-width="5.4"/><path d="' +
+    limbs +
+    '" stroke="#46566d" stroke-width="3.6"/></g>' +
+    '<rect x="45.4" y="30" width="5.2" height="7" fill="#46566d"/>' +
+    '<path d="M44 ' +
+    top +
+    ' H52 Q57 ' +
+    (top + 0.6) +
+    ' 57.6 39.6 L55.6 49 L57 59 Q48 61.6 39 59 L40.4 49 L38.4 39.6 Q39 ' +
+    (top + 0.6) +
+    ' 44 ' +
+    top +
+    ' Z" fill="#46566d" stroke="#a9b6c8" stroke-width="0.9" stroke-linejoin="round"/>' +
     '<circle cx="48" cy="' +
     hy +
     '" r="' +
     hr +
-    '" fill="rgba(148,163,184,.14)" stroke="#94a3b8" stroke-width="1.1"/>' +
-    '<path d="M40 ' +
-    (child ? 36 : 33) +
-    ' H56 L57 58 H39 Z" fill="rgba(148,163,184,.12)" stroke="#94a3b8" stroke-width="1.1" stroke-linejoin="round"/>' +
-    '<path d="M40 37 L32 56 M56 37 L64 56 M43 58 L42 ' +
-    (child ? 63 : 64) +
-    ' M53 58 L54 ' +
-    (child ? 63 : 64) +
-    '" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>';
+    '" fill="#5a6c86" stroke="#a9b6c8" stroke-width="0.9"/>' +
+    '<path d="M48 ' +
+    (hy - hr) +
+    ' A' +
+    hr +
+    ' ' +
+    hr +
+    ' 0 0 1 48 ' +
+    (hy + hr) +
+    ' Z M49 ' +
+    (top + 0.6) +
+    ' H52 Q56.4 ' +
+    (top + 1) +
+    ' 57 39.6 L55 49 L56.4 58.6 Q53 59.8 49 60 Z" fill="rgba(6,12,22,.22)"/>';
   // Broselow 體重色帶（小兒依身長換算體重給藥）
   const tape = child
     ? ['#ec4899', '#f43f5e', '#a855f7', '#eab308', '#f8fafc', '#3b82f6', '#f97316', '#22c55e']

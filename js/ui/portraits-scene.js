@@ -1,4 +1,4 @@
-// 到場單位的立繪：T-CERT、防爆小組、毒化災應變隊、急救先鋒、CIT 協同、破門會同員警、快打警力與特勤、國軍
+// 到場單位的立繪：T-CERT、防爆小組、毒化災應變隊、急救先鋒、CIT 協同、破門會同員警、快打警力與特勤（國軍在 portraits-army.js）
 // 和局本部人物用同一套畫法（portrait-kit.js）；卡片上的文字與狀態在 portraits.js、portraits-special.js
 // 心電圖、急產、明顯死亡、傷病示意等是現場狀況圖，不是人物，畫在各自的檔案
 'use strict';
@@ -366,106 +366,6 @@ const RTF_CAST = {
       pkBallistic('url(#pkCamoN)', '#1c2a21', 4, '#6ee7a8') +
       pkPlate('#24352a', '#354a3a', '海陸特勤', '#d3f2dc') +
       pkShield('#26382c', '#86efac', 'MARINES'),
-  },
-};
-
-/** 步兵頭盔：迷彩盔布與下頦帶 */
-const PK_KEVLAR =
-  pkP(
-    'M31.4 34 Q30.6 11.8 48 11.2 Q65.4 11.8 64.6 34 Q48 29.4 31.4 34 Z',
-    'url(#pkCamoD)',
-    'stroke="#28311f" stroke-width="0.9"',
-  ) +
-  pkP('M48 11.2 Q65.4 11.8 64.6 34 Q58 31.8 52 31.4 Q57 19 48 11.2 Z', 'rgba(0,0,0,.24)') +
-  pkL('M32.4 28.4 Q48 23.6 63.6 28.4', '#28311f', 1.7) +
-  pkTwo(pkL('M35 33.4 Q36 47 41.6 53.6', '#2f3a22', 1.3));
-/** 圓鍬 */
-const PK_SHOVEL =
-  pkL('M79 62 L74 96', '#9a7448', 2.8) +
-  pkP('M74 46 Q80 43.4 86 47 L84.4 60 Q79.4 65 74.4 58.6 Z', '#8591a2', 'stroke="#465266" stroke-width="0.9"') +
-  pkL('M80 48 L79 58', 'rgba(255,255,255,.3)', 1);
-/** 救災臂章與名條 @param {string} t @param {string} bg @param {string} col */
-const pkMilTags = (t, bg, col) => pkTag(31, 74, t, bg, col) + pkTag(60, 72, '陸軍', '#e6ebdc', '#2a331f');
-const MIL_BASE = {
-  skin: 'tan',
-  face: 'square',
-  brow: 'thick',
-  mouth: 'firm',
-  hat: 'cap',
-  hatC: ['none', 'none', 'none'],
-  wear: 'duty',
-};
-const MIL_W = { c: 'url(#pkCamoD)', c2: '#5a6a44', tee: '#28311f', patch: '#3c4a2b' };
-/** 國軍 @type {Record<string, any>} */
-const MIL_CAST = {
-  infantry: {
-    ...MIL_BASE,
-    defs: PK_CAMO.digi,
-    w: MIL_W,
-    bg: ['#56703a', '#131c0d'],
-    back: pkHills('#7f9a5c', '#5c7842'),
-    front: (/** @type {any} */ K) =>
-      PK_KEVLAR + pkMilTags('救災', '#f2c94c', '#2a2208') + PK_SHOVEL + pkHand(76, 82, K),
-  },
-  reserve: {
-    ...MIL_BASE,
-    skin: 'mid',
-    face: 'round',
-    brow: 'kind',
-    mouth: 'warm',
-    age: 1,
-    defs: PK_CAMO.wood,
-    w: { c: 'url(#pkCamoW)', c2: '#66744a', tee: '#33402a', patch: '#8f2a22' },
-    hat: 'cap',
-    hatC: ['url(#pkCamoW)', '#3f4d2c', '#d9b24c'],
-    bg: ['#74683a', '#1c180b'],
-    back: pkHills('#a2935c', '#7a6d40'),
-    front: (/** @type {any} */ K) => pkMilTags('後備', '#a52a22', '#fff0e8') + PK_SHOVEL + pkHand(76, 82, K),
-  },
-  // 警戒哨：反光背心，步槍斜背
-  guard: {
-    ...MIL_BASE,
-    defs: PK_CAMO.digi,
-    w: MIL_W,
-    bg: ['#75702a', '#1a190a'],
-    back: pkHills('#a7a052', '#7b7638'),
-    over: pkHiVis('#e6c22e', '#f7f8ee'),
-    front:
-      pkL('M29 61.4 L66 96', '#20252e', 2.4) +
-      '<g transform="rotate(-38 74 74)"><rect x="56" y="71" width="38" height="5" rx="1.4" fill="#181d26" stroke="#4a5668" stroke-width="0.7"/><rect x="66" y="75" width="6" height="11" rx="1.2" fill="#181d26"/><path d="M48 70 H57 V78 L48 81 Z" fill="#222936"/></g>' +
-      PK_KEVLAR +
-      pkTag(35, 77, '警戒', '#2a2f1a', '#f6e58a'),
-  },
-  // C 級防護：兜帽、全面式面具與濾毒罐
-  mask: {
-    ...MIL_BASE,
-    defs: PK_CAMO.digi,
-    w: MIL_W,
-    bg: ['#5c7a34', '#121d0a'],
-    back: '<circle cx="14" cy="24" r="15" fill="#b9d86a"/><circle cx="82" cy="32" r="18" fill="#a4c758"/><circle cx="76" cy="12" r="9" fill="#cfe48c"/>',
-    over:
-      pkP('M31 62 Q27.6 20 48 18 Q68.4 20 65 62 Q48 71 31 62 Z', '#6b774e', 'stroke="#2c3520" stroke-width="0.9"') +
-      pkP('M48 18 Q68.4 20 65 62 Q58 66 50 66.6 Q62 44 48 18 Z', 'rgba(0,0,0,.2)') +
-      pkP(
-        'M35.4 38 Q36 28.4 48 28 Q60 28.4 60.6 38 Q60.4 52 54 57.4 H42 Q35.6 52 35.4 38 Z',
-        '#20261f',
-        'stroke="#0d100c" stroke-width="0.9"',
-      ) +
-      pkTwo(
-        '<ellipse cx="42.2" cy="39.4" rx="4.8" ry="4.4" fill="#9fd2e2" stroke="#0d100c" stroke-width="1.2"/>' +
-          pkL('M39.6 38.4 Q41 36.4 43 36.6', '#f1fbff', 1) +
-          '<ellipse cx="37" cy="53" rx="5" ry="5.6" transform="rotate(28 37 53)" fill="#39423a" stroke="#0d100c" stroke-width="0.9"/><ellipse cx="36.4" cy="53.6" rx="2.6" ry="3" transform="rotate(28 37 53)" fill="#566152"/>',
-      ) +
-      '<circle cx="48" cy="52" r="4" fill="#39423a" stroke="#0d100c" stroke-width="0.9"/><path d="M46 50.6 H50 M46 52.2 H50 M46 53.8 H50" stroke="#0d100c" stroke-width="0.7"/>',
-    front: (/** @type {any} */ K) =>
-      PK_KEVLAR +
-      pkMilTags('救災', '#f2c94c', '#2a2208') +
-      PK_SHOVEL +
-      pkP(
-        'M70.6 80 Q75 76.4 81 78.6 Q83 83 80 87 Q74 88.6 70.6 85 Z',
-        '#20261f',
-        'stroke="' + K[2] + '" stroke-width="0.4"',
-      ),
   },
 };
 

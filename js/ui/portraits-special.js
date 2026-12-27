@@ -207,7 +207,7 @@ function portraitBirthHTML(inc) {
     sz +
     '" height="' +
     sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#261620;border:1px solid rgba(244,114,182,.55)" aria-label="急產分娩母嬰平安立繪">' +
+    '" style="flex:0 0 auto;border-radius:6px;background:#261620;border:1px solid rgba(244,114,182,.55)" aria-label="急產分娩與新生兒立繪">' +
     '<defs>' +
     '<linearGradient id="brtBg" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0%" stop-color="#3b1d2e"/><stop offset="100%" stop-color="#1d111a"/>' +
@@ -229,9 +229,6 @@ function portraitBirthHTML(inc) {
     '<path d="M25 49 Q27 37 37 38 Q46 39 46 49 Q37 44 25 49 Z" fill="#fda4af"/>' +
     '<path d="M32 51 Q34 52.5 36 51 M39 51 Q41 52.5 43 51" stroke="#7c4a36" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
     '<path d="M36 56 Q38 57.5 40 56" stroke="#be185d" stroke-width="1" fill="none" stroke-linecap="round"/>' +
-    // 底部標籤
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(29,17,26,0.9)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="#fbcfe8" font-size="6.3" font-weight="700">急產接生 · 母嬰平安</text>' +
     '</svg>';
   return _portraitWrap(
     svg,
@@ -253,6 +250,7 @@ function portraitRtfHTML(inc, B, opt) {
     if (R.pol.some((p) => p.tier === 'marine')) tier = 'marine';
     else if (R.pol.some((p) => p.tier === 'npasog')) tier = 'npasog';
     else if (R.pol.some((p) => p.tier === 'swat')) tier = 'swat';
+    else if (!R.pol.some((p) => p.tier === 'patrol')) tier = 'army';
   } else if (inc && inc.k === 'terror') {
     tier = 'npasog';
   }
@@ -277,7 +275,14 @@ function portraitRtfHTML(inc, B, opt) {
       col: '#7dd3fc',
       brd: 'rgba(56,189,248,.55)',
     },
+    // 演練現場只有國軍、沒有警察
+    army: {
+      nm: '韌性演練 · 國軍戒護',
+      col: '#bef264',
+      brd: 'rgba(163,230,53,.5)',
+    },
   }[tier];
+  const army = R ? rtfArmyTiers(R) : [];
 
   let badge;
   if (R) {
@@ -300,7 +305,8 @@ function portraitRtfHTML(inc, B, opt) {
             ' 組</span>'
           : '<span style="color:#fb7185;font-weight:600">🔫 ' +
             act +
-            ' 名威脅活動中 · 現場警力 ' +
+            ' 名威脅活動中 · 現場' +
+            (army.length ? '警軍 ' : '警力 ') +
             R.pol.length +
             '/' +
             R.maxPol +
@@ -316,17 +322,51 @@ function portraitRtfHTML(inc, B, opt) {
             's）</span>'
           : '<span style="color:#f87171;font-weight:600">⚠ 高危暴力現場・務必待警力戒護</span>';
   }
-  const svg = sceneSVG('rtf_' + tier, () => pkArt('rtf_' + tier, RTF_CAST[tier]), meta.nm, meta.brd, opt.compact);
-  return _portraitWrap(
+  const svg =
+    tier === 'army'
+      ? milSVG('fight', army[0], opt.compact)
+      : sceneSVG('rtf_' + tier, () => pkArt('rtf_' + tier, RTF_CAST[tier]), meta.nm, meta.brd, opt.compact);
+  const card = _portraitWrap(
     svg,
     meta.nm,
     meta.col,
     badge,
     R && R.mode === 'fist'
       ? '衝突熱區交由快打警力隔開壓制；消防與救護可由警方編組 RTF 戒護進入暖區搶救傷患，或待控場後全面接手。'
-      : '熱區交由警方攻堅壓制；消防與救護僅能由警力編組 RTF 戒護進入暖區搶救傷患。',
+      : '熱區交由' +
+          (army.length ? '警方與國軍' : '警方') +
+          '攻堅壓制；消防與救護僅能由警力編組 RTF 戒護進入暖區搶救傷患。',
     meta.brd,
     'rgba(14,20,34,.8)',
+  );
+  // 韌性演練時步兵班、後備步兵班各有一張；已經當主圖的不重複
+  return card + (tier === 'army' ? army.slice(1) : army).map((k) => rtfArmyCard(R, k, opt.compact)).join('');
+}
+
+/** 對抗現場到了哪幾種步兵 @param {any} R @returns {string[]} */
+const rtfArmyTiers = (R) => ['infantry', 'reserve'].filter((k) => R.pol.some((/** @type {any} */ p) => p.tier === k));
+
+/** 國軍立繪圖；後備步兵有自己的一套 @param {string} look fight 對抗、guard 警戒、mask 面具 @param {string} tier @param {boolean} [compact] */
+function milSVG(look, tier, compact) {
+  const id = tier === 'reserve' ? look + '_reserve' : look;
+  return sceneSVG('mil_' + id, () => pkArt('mil_' + id, MIL_CAST[id]), '國軍', 'rgba(163,230,53,.5)', compact);
+}
+
+/** 韌性演練對抗現場的步兵班或後備步兵班 @param {any} R @param {string} tier @param {boolean} [compact] */
+function rtfArmyCard(R, tier, compact) {
+  const g = R.pol.filter((/** @type {any} */ p) => p.tier === tier),
+    men = g.reduce((/** @type {number} */ a, /** @type {any} */ p) => a + p.n, 0),
+    cars = [...new Set(g.map((/** @type {any} */ p) => TAC_HMMWV_NM[p.hmmwv]))].join('、');
+  return _portraitWrap(
+    milSVG('fight', tier, compact),
+    tier === 'reserve' ? '後備步兵班' : '陸軍步兵班',
+    tier === 'reserve' ? '#e3cb8a' : '#bef264',
+    '<span style="color:#ecfccb">到場 ' + g.length + ' 組、' + men + ' 人 · ' + cars + '悍馬車</span>',
+    tier === 'reserve'
+      ? '動員召集的後備軍人，與警方一起警戒、搜索，也協助把冷區傷患搬出來。'
+      : '常備部隊，壓制力比後備步兵班強，與警方一起搜索、攻堅。',
+    'rgba(163,230,53,.4)',
+    'rgba(20,28,16,.8)',
   );
 }
 
@@ -338,15 +378,12 @@ function portraitMilHTML(inc, B, opt) {
   const mode = opt.mode || (M ? M.tier : 'infantry');
   const res = mode === 'reserve',
     guard = mode === 'guard',
-    look = guard ? 'guard' : opt.mask ? 'mask' : res ? 'reserve' : 'infantry';
+    who = guard ? drillSideTier(inc.id & 1, inc) : res ? 'reserve' : 'infantry';
   const col = guard ? '#fde047' : res ? '#d9c38b' : '#a3e635';
-  const svg = sceneSVG(
-    'mil_' + look,
-    () => pkArt('mil_' + look, MIL_CAST[look]),
-    '國軍',
-    'rgba(163,230,53,.5)',
-    opt.compact,
-  );
+  const svg =
+    guard || opt.mask
+      ? milSVG(guard ? 'guard' : 'mask', who, opt.compact)
+      : sceneSVG('mil_' + who, () => pkArt('mil_' + who, MIL_CAST[who]), '國軍', 'rgba(163,230,53,.5)', opt.compact);
   const st =
     opt.st ||
     (guard
@@ -360,7 +397,15 @@ function portraitMilHTML(inc, B, opt) {
         : '到場支援救災');
   return _portraitWrap(
     svg,
-    guard ? '國軍警戒哨' : M ? esc(M.nm) : res ? '後備動員救災班' : '陸軍步兵救災班',
+    guard
+      ? who === 'reserve'
+        ? '後備步兵警戒哨'
+        : '陸軍步兵警戒哨'
+      : M
+        ? esc(M.nm)
+        : res
+          ? '後備動員救災班'
+          : '陸軍步兵救災班',
     col,
     '<span style="color:#ecfccb">' + esc(st) + '</span>',
     guard
