@@ -46,7 +46,7 @@ const LOD_RISK = {
     n: '救護',
     p: 0.003,
     die: 0,
-    inj: ['搬運病患下樓時腰部扭傷', '處置時遭針扎（血液暴露）', '遭病患家屬推擠受傷', '車內照護時急煞撞傷'],
+    inj: [LIFT_INJ, '處置時遭針扎（血液暴露）', '遭病患家屬推擠受傷', '車內照護時急煞撞傷'],
     cert: [['phtls', 0.15]],
   },
   emsViol: {
@@ -116,6 +116,8 @@ function lodRiskClose(inc) {
   if (rng() >= R.p * lodRiskMult(inc, cat, u)) return null;
   const dead = R.die > 0 && rng() < R.die;
   const why = pick(dead ? R.lodd : R.inj);
+  // 電動擔架、舉升器、爬梯機：這輛車有裝就少一部分搬運腰傷
+  if (why === LIFT_INJ && hrLiftInj(u) && rng() < hrLiftInj(u)) return null;
   // 高士氣：部分受傷是為了保護民眾（民意上升、網路聲援）
   const guard = !dead ? hrMoodGuard(inc, cat) : null;
   return lodRiskHit(inc, u, dead ? 'lodd' : 'injury', guard || why);
