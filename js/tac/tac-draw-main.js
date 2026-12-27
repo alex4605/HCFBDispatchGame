@@ -274,8 +274,10 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   );
   const TP = tacDrawVehicles(g, inc, B, G, T);
   tacDrawByOut(g, B, tacQuayG(G), T);
-  if (vf >= B.F) tacDrawRoof(g, inc, B, G, L, t, T);
-  else tacDrawFloor(g, inc, B, G, L, vf, t, T);
+  if (vf >= B.F) {
+    tacDrawRoof(g, inc, B, G, L, t, T);
+    if (B.gone) tacMarkRubble(g, B, G, L, vf);
+  } else tacDrawFloor(g, inc, B, G, L, vf, t, T);
   tacRunoff(g, B, G, vf);
   tacFloodDraw(g, B, G);
   tacRoomLights(g, inc, B, G, vf);

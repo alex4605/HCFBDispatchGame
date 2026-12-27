@@ -155,7 +155,8 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
       B.cells.some((x) => x.f === f && x.rep && x.srch < 1);
     const civ = tacCivFloor(B, f);
     const hasLad = !!(B.ladders && B.ladders.some((l) => l.ready && l.f === f));
-    const hasCz = !!(B.cz && B.cz.has(f));
+    const hasCz = !!(B.cz && B.cz.has(f)),
+      hasGone = !!B.gone && f > B.bf;
 
     if (slim) {
       const twoRow = h >= 26;
@@ -174,7 +175,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
       }
       if (twoRow) {
         const dots = [];
-        if (hasCz) dots.push(['坍', '#ff5a4a']);
+        if (hasCz || hasGone) dots.push([hasCz ? '坍' : '缺', '#ff5a4a']);
         if (civ.win) dots.push(['呼', '#fbbf24']);
         if (mh > 0.05) dots.push(['火', '#ff8a5a']);
         else if (emb) dots.push(['燼', '#f08a3c']);
@@ -211,6 +212,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
     }
     // 摘要：火勢與溫度、煙、受困、未搜索、餘燼
     const parts = [];
+    if (hasGone) parts.push(['部分塌落', '#ff8a5a']);
     if (civ.win) parts.push(['👋呼救 ' + civ.win, '#fbbf24']);
     if (mh > 0.05) parts.push(['火 ' + tmax + '°C', '#ff8a5a']);
     else if (ms > 0.15) parts.push([smk(ms), '#b5b2aa']);
@@ -269,7 +271,9 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
       const nm0 = tacNm(B, h0.f, h0.c),
         kn = !isRf && n.ty === 'room' ? TAC_RK[tacK(B, h0.f, h0.c)].n : '';
       const rows = [[nm0 + (kn && !nm0.includes(kn) ? '　' + kn : ''), '#eceae3']];
-      if (isRf) {
+      if (tacGone(B, h0.f, h0.c)) {
+        rows.push(['樓板已塌落，看下去是地面層的瓦礫', '#ff8a5a'], ['沒有地方可以站，不能派人上來', '#9d9a92']);
+      } else if (isRf) {
         rows.push([
           '火勢強度　' + Math.round((x.h || 0) * 100) + '% · 煙量 ' + Math.round((x.s || 0) * 100) + '%',
           x.h > 0.3 ? '#ff6a5a' : x.h > 0.02 ? '#e9a13b' : '#9d9a92',
@@ -389,6 +393,10 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
           rows.push(['氣體偵測（' + (a ? a + ' 分鐘前' : '剛剛') + '）', '#7db3e8']);
           for (const gk of TAC_GAS)
             rows.push(['　' + gk[1] + '　' + x.gm[gk[0]] + ' ' + gk[2], tacGasCol(gk[0], x.gm[gk[0]])]);
+        }
+        if (x.rub && B.sc && B.sc.k === 'collapse') {
+          const rk = tacRubKind(B, h0.c);
+          rows.push(['倒塌型態　' + TAC_RUB_NM[rk] + '：' + TAC_RUB_TIP[rk], '#e9a13b']);
         }
         if (x.emb) rows.push(['餘燼未處理（可能復燃）', '#ff8a5a']);
         if (B.gasK && !B.gasX && !B.gasOut && h0.f === B.gasF && h0.c === B.gas) {

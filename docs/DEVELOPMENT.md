@@ -110,7 +110,8 @@ git push origin v1.1.0
 - **鐵皮鋼構坍塌**：`js/tac/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。
 - **放棄搶救**：`js/tac/tac-defend.js`。`B.def.on` 為 1 時全員撤出、逐隊點名，牆外建物高度 1.5 倍劃為坍塌區；坍塌區超過 20 公尺，手持水線就打不到。結構還穩又有人救得到時不能下令。沒劃坍塌區就塌，貼著牆作業的組會受傷。火滅後由 `tacDefCold` 開放沒塌的樓層清查（`B.sOk`），火再大起來就重新封。
 - **營建義消**：`js/tac/tac-excavator.js`。`B.exc` 是到場的怪手，手臂搆得到三層樓。沒有探測、搜過或架支撐的地方不挖；清過的瓦礫記 `x.clr`，搜索、支撐與破壞救援快 1.5 倍，和民間怪手（`borrow.js`）取較快的，不疊加。火場塌下來的瓦礫要有人從外圍射水才翻得熄，否則翻開又冒火。
-- **倒塌俯視圖**：`js/tac/tac-draw-rubble.js` 畫瓦礫、斜壓樓板、鋼筋與塌下來的浪板，每層存成一張圖，瓦礫或支撐有變才重畫。
+- **倒塌俯視圖**：`js/tac/tac-draw-rubble.js` 畫瓦礫、斜壓樓板、鋼筋與塌下來的浪板，每層存成一張圖，瓦礫或支撐有變才重畫。六種倒塌樣子在 `tac-draw-rubble-kinds.js`，依樓層數與格局的雜湊決定（不用 `rng()`，不影響勝負），鐵皮屋頂另有三種。
+- **倒塌後沒有樓板**：`js/tac/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
 - **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。

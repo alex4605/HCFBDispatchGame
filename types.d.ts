@@ -1096,6 +1096,8 @@ interface TacticalState {
   stab?: number;
   dmg?: number;
   cz?: Set<number>;
+  /** 地面層塌掉的房間：正上方沒有樓板（tac-floor-void.js） */
+  gone?: Set<number>;
   elev?: boolean;
   elOn?: number | boolean;
   elT?: number;

@@ -70,7 +70,8 @@ function tacCanCrew(B, q, k, f, c) {
   return '';
 }
 /** 樓層坍塌或結構危險時的限制 */
-function tacCanStruct(B, q, k, f) {
+function tacCanStruct(B, q, k, f, c) {
+  if (f !== undefined && c !== undefined && tacGone(B, f, c)) return '這裡的樓板已經塌掉，沒有地方可以站';
   // 人在屋外往裡面射水不受限
   if (k === 'sky' || k === 'trans' || k === 'master') return tacDefCan(B, q, k, f);
   if (B.cz && f !== undefined && B.cz.has(f) && k !== 'exit') return '該樓層已坍塌，禁止進入（可從屋外射水）';
@@ -291,7 +292,7 @@ function tacCan(B, q, k, f, c) {
   if (cr) return cr;
   if (k === 'beat' || k === 'brk') return tacWildCan(B, q, k, c);
   if (q.task === 'station') return '駐守' + tacStnDef(q.stn).n + '，請先撤除站點';
-  const st = tacCanStruct(B, q, k, f);
+  const st = tacCanStruct(B, q, k, f, c);
   if (st) return st;
   const gd = tacCanGround(B, q, k);
   if (gd !== null) return gd;

@@ -96,8 +96,8 @@ function tacRubSlab(g, x, y, w, h, a, s) {
   g.restore();
 }
 
-/** 一室的瓦礫 @param {any} g @param {any} G @param {number[]} r @param {number} s 種子 @param {boolean} out 外牆要不要塌出去 */
-function tacRubRoom(g, G, r, s, out) {
+/** 一室的瓦礫 @param {any} g @param {any} G @param {number[]} r @param {number} s 種子 @param {boolean} out 外牆要不要塌出去 @param {boolean} [bare] 只畫碎塊，樑與樓板另外畫 */
+function tacRubRoom(g, G, r, s, out, bare) {
   const H = (/** @type {number} */ i) => hsh(s, i),
     o = tacRubOuter(G, r),
     ex = (/** @type {boolean} */ k) => (out && k ? 11 : -2),
@@ -134,6 +134,7 @@ function tacRubRoom(g, G, r, s, out) {
     g.fillRect(-z / 2, -z / 3, z, z * 0.7);
     g.restore();
   }
+  if (bare) return;
   // 斷樑
   for (let i = 0; i < 2; i++) {
     g.save();
@@ -181,8 +182,8 @@ function tacRubCrack(g, r, s) {
   }
 }
 
-/** 塌下來的鐵皮屋頂：扭曲的浪板與垂下來的鋼桁架，縫隙看得到底下的火 @param {any} g @param {any} G @param {number} s */
-function tacRubSteel(g, G, s) {
+/** 塌下來的鐵皮屋頂：扭曲的浪板與垂下來的鋼桁架，縫隙看得到底下的火 @param {any} g @param {any} G @param {number} s @param {number} kd 0 散落、1 中間下陷、2 一側還撐著 */
+function tacRubSteel(g, G, s, kd) {
   const H = (/** @type {number} */ i) => hsh(s, i),
     { bx, by, bw, bh, t } = G,
     nx = Math.max(3, Math.round(bw / (t * 0.8))),
@@ -197,7 +198,7 @@ function tacRubSteel(g, G, s) {
   const nt = Math.max(2, Math.round(bw / (t * 1.6)));
   for (let i = 0; i < nt; i++) {
     const x = bx + (bw * (i + 0.5)) / nt,
-      bend = (H(i) - 0.5) * t * 1.1,
+      bend = kd === 1 ? (nt / 2 - i - 0.5) * t * 0.5 : (H(i) - 0.5) * t * 1.1,
       at = (/** @type {number} */ u) => x + bend * Math.sin(u * Math.PI),
       a = [],
       b = [],
@@ -214,8 +215,12 @@ function tacRubSteel(g, G, s) {
     tacRubLine(g, b, '#5a463a', 2.4);
   }
   for (let i = 0; i < nx * ny; i++) {
-    // 約四分之一的位置沒有板子，露出底下
-    if (H(100 + i) < 0.26) continue;
+    const u = ((i % nx) + 0.5) / nx,
+      // 一側還撐著：那一半的浪板大致完整，另一半掉光
+      hold = kd === 2 && (H(3) < 0.5 ? u < 0.5 : u > 0.5),
+      turn = kd === 1 ? 0.4 : kd === 2 ? (hold ? 0.12 : 1.5) : 0.9;
+    // 沒有板子的位置露出底下
+    if (H(100 + i) < (hold ? 0.06 : kd === 2 ? 0.42 : 0.26)) continue;
     const w = cw * (0.85 + 0.45 * H(200 + i)),
       h = ch * (0.75 + 0.4 * H(300 + i));
     g.save();
@@ -223,7 +228,7 @@ function tacRubSteel(g, G, s) {
       bx + cw * ((i % nx) + 0.5 + (H(400 + i) - 0.5) * 0.5),
       by + ch * (Math.floor(i / nx) + 0.5 + (H(500 + i) - 0.5) * 0.5),
     );
-    g.rotate((H(600 + i) - 0.5) * 0.9);
+    g.rotate((H(600 + i) - 0.5) * turn);
     g.transform(1, (H(700 + i) - 0.5) * 0.3, (H(800 + i) - 0.5) * 0.4, 1, 0, 0);
     g.fillStyle = 'rgba(0,0,0,.45)';
     g.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
@@ -238,6 +243,15 @@ function tacRubSteel(g, G, s) {
     g.fillStyle = 'rgba(16,12,10,' + (0.2 + 0.4 * H(1000 + i)).toFixed(2) + ')';
     g.fillRect(-w / 2, -h / 2, w * (0.3 + 0.5 * H(1100 + i)), h);
     g.restore();
+  }
+  if (kd === 1) {
+    // 中間沉下去，越低越暗
+    const sh = g.createLinearGradient(bx, 0, bx + bw, 0);
+    sh.addColorStop(0, 'rgba(255,250,235,.1)');
+    sh.addColorStop(0.5, 'rgba(0,0,0,.6)');
+    sh.addColorStop(1, 'rgba(255,250,235,.1)');
+    g.fillStyle = sh;
+    g.fillRect(bx, by, bw, bh);
   }
   g.restore();
 }
@@ -259,17 +273,20 @@ function tacRubShore(g, r) {
   g.restore();
 }
 
-/** 這一室的外牆塌了：建物倒塌的瓦礫室，或整層坍塌 @param {any} B @param {number} vf @param {any} x */
-const tacWallGone = (B, vf, x) => !!((x.rub && B.sc && B.sc.k === 'collapse') || (B.cz && B.cz.has(vf)));
+/** 這一室的外牆塌了：建物倒塌的瓦礫室與它上面的缺口，或整層坍塌 @param {any} B @param {number} vf @param {any} x */
+const tacWallGone = (B, vf, x) =>
+  !!(tacGone(B, vf, x.c) || (x.rub && B.sc && B.sc.k === 'collapse') || (B.cz && B.cz.has(vf)));
 
 /** 畫這一層的瓦礫；在人員與水線之下、牆之上 @param {any} g @param {any} B @param {any} G @param {any} L @param {number} vf */
 function tacMarkRubble(g, B, G, L, vf) {
-  if (vf >= B.F || B.out) return;
+  if (vf > B.F || (vf === B.F && !B.gone) || B.out) return;
   const cz = !!(B.cz && B.cz.has(vf)),
-    rub = L.N.filter((/** @type {any} */ n) => tacCel(B, vf, n.c).rub),
+    rub = vf < B.F ? L.N.filter((/** @type {any} */ n) => tacCel(B, vf, n.c).rub) : [],
     down = !!B.sc && B.sc.k === 'collapse';
-  if (!cz && !rub.length) return;
-  const k = [vf, cz, G.t.toFixed(2), G.bw.toFixed(0), G.bh.toFixed(0), rub.map((/** @type {any} */ n) => n.c + (tacCel(B, vf, n.c).shore ? 's' : '')).join()].join('|'); // prettier-ignore
+  const gone = down && B.gone ? L.N.filter((/** @type {any} */ n) => tacGone(B, vf, n.c)) : [];
+  if (!cz && !rub.length && !gone.length) return;
+  const sd = tacRubSeed(L);
+  const k = [vf, cz, gone.length, G.t.toFixed(2), G.bw.toFixed(0), G.bh.toFixed(0), rub.map((/** @type {any} */ n) => n.c + (tacCel(B, vf, n.c).shore ? 's' : '')).join()].join('|'); // prettier-ignore
   if (TAC_RUB.B !== B || TAC_RUB.k !== k) {
     const c = document.createElement('canvas'),
       M = TAC_RUB_M;
@@ -279,23 +296,27 @@ function tacMarkRubble(g, B, G, L, vf) {
     if (!q) return;
     q.scale(TAC_RUB_X, TAC_RUB_X);
     q.translate(M - G.bx, M - G.by);
-    if (cz && B.steel) tacRubSteel(q, G, 31 + vf);
+    if (cz && B.steel) tacRubSteel(q, G, sd + vf, tacRubSteelKind(sd));
     for (const n of L.N) {
-      const x = tacCel(B, vf, n.c),
+      const x = tacCel(B, vf, n.c) || /** @type {any} */ ({}),
         r = G.r(n.c);
-      if (x.rub || (cz && !B.steel && n.ty !== 'stair')) tacRubRoom(q, G, r, n.c * 13 + vf * 5 + 3, down);
-      else if (down) tacRubCrack(q, r, n.c * 11 + 5);
+      if (gone.includes(n)) continue;
+      if (x.rub || (cz && !B.steel && n.ty !== 'stair'))
+        tacRubKindDraw(q, G, r, sd + n.c * 13 + vf * 5, down, tacRubKind(B, n.c), down ? tacRubHigh(B, G, n.c) : 'w');
+      else if (down && vf < B.F) tacRubCrack(q, r, n.c * 11 + 5);
     }
     for (const n of rub) if (tacCel(B, vf, n.c).shore) tacRubShore(q, G.r(n.c));
+    if (gone.length) tacRubVoid(q, B, G, vf, sd, gone);
     Object.assign(TAC_RUB, { B, k, c });
   }
   g.drawImage(TAC_RUB.c, G.bx - TAC_RUB_M, G.by - TAC_RUB_M, G.bw + TAC_RUB_M * 2, G.bh + TAC_RUB_M * 2);
+  if (gone.length) tacRubVoidLabel(g, B, G, vf, gone);
   for (const n of rub) {
-    const r = G.r(n.c);
-    g.fillStyle = 'rgba(233,161,59,.95)';
-    g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    g.fillText('瓦礫', r[0] + r[2] / 2, r[1] + r[3] - 4);
+    const r = G.r(n.c),
+      x = tacCel(B, vf, n.c),
+      nm = '瓦礫・' + TAC_RUB_NM[tacRubKind(B, n.c)],
+      // 下緣有「民眾指稱有人」時往上讓一行
+      up = x.rep && x.srch < 1 ? 14 * tacCardK() + 6 : 4;
+    tacRubLabel(g, nm.length * 10 * tacCardK() > r[2] ? '瓦礫' : nm, r[0] + r[2] / 2, r[1] + r[3] - up, '#f0b04e');
   }
 }
