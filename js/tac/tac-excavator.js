@@ -10,9 +10,9 @@ const TAC_EXC_T = { go: 4, dig: 14, slow: 24, turn: 10 };
 /** 搬開後，搜索、支撐與破壞救援快多少 */
 const TAC_EXC_RATE = 1.5;
 /** 義消到齊後，還要把怪手開上拖板車（模擬秒） */
-const TAC_EXC_LOAD = 45;
+const TAC_EXC_LOAD = 20;
 /** 多久後 SOP 會自己請求（模擬秒） */
-const TAC_EXC_ASK = 12;
+const TAC_EXC_ASK = 5;
 
 /** 怪手搆得到的樓層 @param {any} B @param {number} f */
 const tacExcReach = (B, f) => f >= B.bf && f < B.bf + TAC_EXC_F;
@@ -42,17 +42,24 @@ const tacExcClear = (x) => !!(x.shore || (!(x.vic > 0) && (x.loc || x.srch >= 1)
 /** 有沒有人正從外圍射水 @param {any} B */
 const tacExcWet = (B) =>
   B.sq.some((/** @type {any} */ q) => !q.down && q.line && q.pf > 0 && ['sky', 'trans', 'master'].includes(q.task));
-/** 有隊員在那裡作業，怪手不能過去挖 @param {any} B @param {any} x */
+/** 有隊員在那裡作業：沒架支撐時怪手不能過去挖，架好了就一起做，隊員先退開 @param {any} B @param {any} x */
 const tacExcMan = (B, x) => B.sq.some((/** @type {any} */ q) => q.f === x.f && q.c === x.c && q.ty !== 'robot');
 /** 下一處要處理的瓦礫：有人的先，火場的瓦礫等火壓下來 @param {any} B */
 function tacExcPick(B) {
   const L = B.cells.filter((/** @type {any} */ x) => tacExcReach(B, x.f)),
     rub = L.filter(
-      (/** @type {any} */ x) => x.rub && !x.clr && tacExcClear(x) && !tacExcMan(B, x) && (x.vic > 0 || x.srch < 1),
+      (/** @type {any} */ x) =>
+        x.rub && !x.clr && tacExcClear(x) && (x.shore || !tacExcMan(B, x)) && (x.vic > 0 || x.srch < 1),
     ),
     hot = L.filter(
       (/** @type {any} */ x) =>
-        B.cz && B.cz.has(x.f) && x.ty === 'room' && !x.dug && x.h < 0.45 && (x.h > 0.02 || x.emb > 0),
+        B.cz &&
+        B.cz.has(x.f) &&
+        x.ty === 'room' &&
+        !x.dug &&
+        !tacExcMan(B, x) &&
+        x.h < 0.45 &&
+        (x.h > 0.02 || x.emb > 0),
     );
   rub.sort((/** @type {any} */ a, /** @type {any} */ b) => (b.vic > 0 ? 1 : 0) - (a.vic > 0 ? 1 : 0));
   return rub[0] || hot[0] || null;
