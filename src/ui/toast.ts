@@ -40,7 +40,14 @@ function watchTacBot(host: HTMLElement): void {
   }).observe(bot);
 }
 
-export function uiToast(title: string, detail?: string, tone: ToastTone = 'info', durationMs = 3000): void {
+/** iconHTML：文字左邊的圖示（只給程式自己的 SVG，例如成就圖示）；一次多個就排在文字上方 */
+export function uiToast(
+  title: string,
+  detail?: string,
+  tone: ToastTone = 'info',
+  durationMs = 3000,
+  iconHTML = '',
+): void {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
   const host = document.getElementById('toastStack');
   if (!host || typeof document.createElement !== 'function') return;
@@ -55,6 +62,14 @@ export function uiToast(title: string, detail?: string, tone: ToastTone = 'info'
   const card = document.createElement('div');
   card.className = tone === 'info' ? 'toast' : `toast ${tone}`;
   card.setAttribute('role', 'status');
+
+  if (iconHTML) {
+    card.classList.add('has-ic');
+    const ic = document.createElement('div');
+    ic.className = iconHTML.split('<svg').length > 2 ? 'toast-ic many' : 'toast-ic';
+    ic.innerHTML = iconHTML;
+    card.appendChild(ic);
+  }
 
   const head = document.createElement('div');
   head.className = 'toast-t';
