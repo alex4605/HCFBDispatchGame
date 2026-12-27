@@ -1,5 +1,7 @@
 // 戰術小組屋外作業執行（tacSquadOutTask；室內作業見 tac-squad-in.js）
 'use strict';
+/** 砲塔打油面、沒有 B 類泡沫時剩幾成壓制力：清水三成、A 類泡沫五成五，和手持水線相同（tacAttackPow） @param {any} B @param {any} q @param {any} cl */
+const tacSkyOil = (B, q, cl) => (tacFoamK(B, q, cl) ? 0.55 : 0.3);
 /** 內外夾攻：射水房間與相鄰房間裡的入室小組，會被推回的熱煙燙到 */
 const tacPushHit = (B, q) =>
   B.sq.filter(
@@ -136,7 +138,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
             (q.vcfg.hret ? 1.22 : 1) *
             (fb ? (q.vcfg.foamPow || 1) * foamChem(q.vcfg) : 1)
           : 1,
-        pw = 0.3 * eff * q.pf * skyM;
+        pw = 0.3 * eff * q.pf * skyM * (lc.fuel && !fb ? tacSkyOil(B, q, lc) : 1);
       if (fb) foamLineB(inc, foamUnit(q), dt, 3);
       lc.h = Math.max(0, lc.h - dt * pw);
       lc.s = Math.max(0, lc.s - dt * pw * 0.2);
