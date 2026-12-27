@@ -178,7 +178,9 @@ function tacTgtDraw(g, G, B, vf, T, qs) {
     a = 0.55 + 0.35 * Math.sin(T * 4),
     pu = 0.5 + 0.5 * Math.sin(T * 5);
   g.save();
-  for (const c of C.cells) {
+  const byDoor = (k === 'force' || k === 'dctrl') && !B.out;
+  if (byDoor) tacDrTargets(g, G, B, vf, C.cells, T);
+  for (const c of byDoor ? [] : C.cells) {
     const r = G.r(c);
     g.fillStyle = 'rgba(93,202,165,' + (0.2 + 0.08 * Math.sin(T * 4)).toFixed(3) + ')';
     g.fillRect(r[0], r[1], r[2], r[3]);

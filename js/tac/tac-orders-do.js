@@ -72,11 +72,8 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   if (k === 'relay') return tacRelayOrder(inc, B, q, quiet);
   if (k === 'reel') return tacReelOrder(inc, B, q, quiet);
   if (k === 'hsearch') return tacHsearchOrder(inc, B, q, f, c, quiet, side, door);
-  let rOpen = 0;
-  if (k === 'vent' && f === B.F - 1 && tacStair(B, c)) {
-    k = 'roof';
-    rOpen = 1;
-  } // 經窗排煙點頂樓樓梯間＝開啟屋頂出入口
+  // 上屋頂會打開出入口；「關屋頂出入口」只在開著的時候有意義，經窗排煙點頂樓樓梯間也是上屋頂
+  if ((k === 'roof' && !B.roof) || (k === 'vent' && f === B.F - 1 && tacStair(B, c))) k = 'roofres';
   if (k === 'truck') return tacTruck(inc, B, q, side, quiet);
   if (k === 'hyd') {
     const why = tacCan(B, q, 'hyd');
@@ -358,6 +355,9 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   q.dpK = null;
   q.dpO = 0;
   q.dpRisk = 0;
+  q.rf = null;
+  q.rfH = 0;
+  q.dsh = 0;
   q.dpOpen = 0;
   q.dpDone = null;
   q.cSwpK = null;
@@ -412,15 +412,14 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
       side && B.ents.some((e) => e.side === side) ? side : (B.ents.find((e) => e.side === q.side) || B.ents[0]).side;
   } else if (k === 'roof') {
     q.task = 'roof';
-    q.roofOp = B.roof && !rOpen ? 'close' : 'open';
     q.tf = q.ty === 'ladder' ? -1 : B.F - 1;
-    q.tc = 0;
+    q.tc = q.ty === 'ladder' ? 0 : tacNearStair(B, B.F - 1, q.f >= 0 ? q.c : 0);
     q.lf = B.F - 1;
     q.lc = 0;
   } else if (k === 'roofres') {
     q.task = 'roofres';
-    q.tf = q.ty === 'ladder' ? -1 : B.F - 1;
-    q.tc = 0;
+    q.tf = q.ty === 'ladder' ? -1 : B.F;
+    q.tc = q.ty === 'ladder' ? 0 : tacRoofSpot(B);
     q.lf = B.F;
     q.lc = 0;
   } else if (k === 'vvent') {
@@ -444,7 +443,15 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     const sd = tacLadSide(B, q, k === 'roof' || k === 'roofres' || k === 'vvent' || f === B.F ? null : B.L.N[c].wins);
     q.lside = sd;
     if (sd !== q.tside) tacTruck(inc, B, q, sd, 1);
-  } else if (k !== 'stand' && k !== 'ppv' && k !== 'exit' && k !== 'rit' && k !== 'emsby' && k !== 'roof') {
+  } else if (
+    k !== 'stand' &&
+    k !== 'ppv' &&
+    k !== 'exit' &&
+    k !== 'rit' &&
+    k !== 'emsby' &&
+    k !== 'roof' &&
+    k !== 'roofres'
+  ) {
     q.task = k;
     q.tf = f;
     q.tc = c;

@@ -149,7 +149,7 @@ function tacSelfUp(inc, B, cv) {
 function tacSelfRoof(inc, B) {
   if (!B.se || !(B.roofV > 0) || S.t < (B.rdT || 0)) return;
   // 小組或雲梯已經到屋頂，跟著他們走
-  if (B.sq.some((/** @type {any} */ q) => q.task === 'roofres' && !q.down && (q.f === B.F - 1 || q.ext > 0))) return;
+  if (B.sq.some((/** @type {any} */ q) => q.task === 'roofres' && !q.down && (q.f >= B.F - 1 || q.ext > 0))) return;
   const st = B.L.N.find((/** @type {any} */ n) => n.ty === 'stair' && tacSelfOK(B, tacCel(B, B.F - 1, n.c)) && tacSelfPath(B, B.F - 1, n.c).length); // prettier-ignore
   B.rdN = st ? (B.rdN || 0) + 1 : 0;
   if (B.rdN < 4) return; // 看了幾秒確定沒有煙才走

@@ -6,6 +6,15 @@ const tacP01 = (/** @type {number} */ v) => Math.max(0, Math.min(1, v));
 /** 水線有水可射 */
 const tacProgWet = (/** @type {any} */ inc, /** @type {any} */ q) => q.line && q.pf > 0 && waterOK(inc);
 const tacProgDry = () => ({ wait: '待供水', col: '#ef4444' });
+/** 上屋頂：雲梯隊員接人的階段，或小組在屋頂上搜索、扶人 @param {any} q */
+const tacProgRoof = (q) =>
+  q.rf
+    ? {
+        p: tacP01(q.rf.t / TAC_RF_T[q.rf.ph]),
+        l: { look: '屋頂搜索', go: '過去接人', back: '帶到梯邊', down: '帶下雲梯' }[q.rf.ph],
+        col: '#4ade80',
+      }
+    : { p: tacP01((q.wk || 0) / TAC_RF_LOOK), l: q.rfH ? '帶到梯邊' : '屋頂搜索', col: '#4ade80' };
 /** VEIS：破窗 → 隔離 → 搜索 → 救人；last 為最後一步的秒數 */
 function tacProgVeis(q, last) {
   const [l, t, col] = [
@@ -157,10 +166,7 @@ function tacProgLadder(inc, B, q, k) {
     if (lc && lc.srch < 1) return { p: tacP01(lc.srch), l: '窗口搜索', col: '#34d399' };
     return { p: tacP01((q.wk || 0) / 6), l: '雲梯救人', col: '#4ade80' };
   }
-  if (k === 'roofres')
-    return !B.roofS
-      ? { p: tacP01((q.wk || 0) / 5), l: '屋頂搜索', col: '#34d399' }
-      : { p: tacP01((q.wk || 0) / 8), l: '屋頂救人', col: '#4ade80' };
+  if (k === 'roofres') return tacProgRoof(q);
   if (k === 'vvent') return { p: tacP01((q.wk || 0) / 10), l: '屋頂開孔', col: '#f59e0b' };
   if (k === 'veis') return tacProgVeis(q, 8);
   return { pulse: 1, l: '雲梯作業', col: '#fbbf24' };
@@ -323,8 +329,8 @@ const TAC_PROG_IN = {
   vvent: (q) => ({ p: tacP01((q.wk || 0) / (12 / (q.vcfg ? q.vcfg.sawMult : 1))), l: '垂直排煙', col: '#f59e0b' }),
   ask: (q, B) => tacAskProg(B, q),
   carrygas: (q) => ({ p: tacP01((q.wk || 0) / 4), l: '關閥搬離', col: '#fbbf24' }),
-  roof: (q) => ({ p: tacP01((q.wk || 0) / 4), l: '開關屋頂', col: '#94a3b8' }),
-  roofres: (q) => ({ p: tacP01((q.wk || 0) / 5), l: '屋頂搜救', col: '#4ade80' }),
+  roof: (q) => ({ p: tacP01((q.wk || 0) / 4), l: '關出入口', col: '#94a3b8' }),
+  roofres: tacProgRoof,
   ritgo: (q) => {
     const rs = (q.vcfg ? q.vcfg.ritSpd || 1 : 1) * hqGearStats().fire.ritDragMult;
     return { p: tacP01((q.wk || 0) / (4 / rs)), l: 'RIT急救', col: '#ef4444' };

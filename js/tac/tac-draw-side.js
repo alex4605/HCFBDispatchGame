@@ -242,6 +242,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
 
 function tacDrawHoverCard(g, inc, B, G, L, vf) {
   tacFocusDraw(g, G, vf);
+  if (tacDrHover(g, B, G, vf)) return;
   // 空間參數提示框（滑鼠停留或釘選查看的空間，支援 RF 屋頂分區）
   if (TAC.mnu && TAC.mnu.f === vf) {
     const r = G.r(TAC.mnu.c);
@@ -289,7 +290,7 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
         else if (x.rfKind === 'tank') rows.push(['蓄水塔區：不燃物理遮蔽，阻擋屋頂橫向延燒（繞行稍慢）', '#7db3e8']);
         else if (x.rfKind === 'stair')
           rows.push([
-            '屋頂排煙口：' + (B.roof ? '已開啟排煙' : '未開啟（登頂即可開啟）'),
+            '屋頂出入口：' + (B.roof ? '開著，樓梯間往上排煙' : '關著（小組上屋頂就會打開）'),
             B.roof ? '#5dcaa5' : '#9d9a92',
           ]);
         else rows.push(['屋頂空地：露天開放空間，可作為登頂集結或避難區', '#9d9a92']);

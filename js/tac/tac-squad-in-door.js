@@ -96,6 +96,10 @@ function tacInDctrlWatch(B, q) {
 
 /** 門控（室內）：有指定門就控制開度開門並守住，否則先關門再守著 */
 function tacInDctrl(inc, B, q, _cl, dt) {
+  if (q.dto != null && q.dsh) {
+    tacInDoorShut(inc, B, q, dt);
+    return;
+  }
   if (q.dto != null && !q.dcd) {
     tacInDctrlOpen(inc, B, q, dt);
     return;
@@ -107,10 +111,11 @@ function tacInDctrl(inc, B, q, _cl, dt) {
 /** 破壞進入：指定門則破開那扇門並打開，否則把本室其餘門鎖破開（沿路的鎖在移動時已破開） */
 function tacInForce(inc, B, q, _cl, dt) {
   if (q.dto != null) {
-    const dk = tacDK(B, q.f, q.c, q.dto);
+    const dk = tacDK(B, q.f, q.c, q.dto),
+      lock = B.lk.has(dk);
     if (!tacInBreakLock(B, q, dk, dt, 1)) return;
     B.cd.delete(dk);
-    radio(inc, q.cs, '破壞進入，' + tacNm(B, q.f, q.dto) + '的門已打開。');
+    radio(inc, q.cs, (lock ? '破壞進入，' : '') + tacNm(B, q.f, q.dto) + '的門已打開。');
     tacDoorIn(inc, B, q, tacCel(B, q.f, q.dto), 'force');
     tacPsychOnDoorBreak(inc, B, dk, q);
     q.dto = null;

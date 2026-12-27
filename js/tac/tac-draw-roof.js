@@ -7,15 +7,13 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
   g.strokeStyle = '#bdb6a8';
   g.lineWidth = 4;
   g.strokeRect(G.bx - 3, G.by - 3, G.bw + 6, G.bh + 6);
-  let openHost = null,
-    anySolFire = false;
+  let anySolFire = false;
   for (const n of L.N) {
     const r = G.r(n.c),
       x = tacCel(B, B.F, n.c) || /** @type {Cell} */ ({}),
       rk = x.rfKind || (n.ty === 'stair' ? 'stair' : 'open'),
       topC = tacCel(B, B.F - 1, n.c);
     TAC.hits.push({ t: 'cell', f: B.F, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
-    if (rk === 'open' && !openHost) openHost = r;
     // 屋頂分區底色與伸縮縫
     g.fillStyle =
       rk === 'stair'
@@ -142,7 +140,7 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
       g.font = '600 10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(B.roof ? '排煙口 開' : '屋頂出入口', r[0] + r[2] / 2, r[1] + r[3] * 0.24);
+      g.fillText(B.roof ? '出入口 開' : '屋頂出入口', r[0] + r[2] / 2, r[1] + r[3] * 0.24);
     } else {
       // 屋頂空地（水泥鋪面＋垂直排煙口）
       g.strokeStyle = 'rgba(255,255,255,.04)';
@@ -207,34 +205,7 @@ function tacDrawRoof(g, inc, B, G, L, t, T) {
       g.fillRect(r[0], r[1], r[2], r[3]);
     }
   }
-  // 屋頂避難民眾（安置於屋頂空地或中央）
-  const vc = openHost
-    ? [openHost[0] + openHost[2] / 2, openHost[1] + openHost[3] / 2]
-    : [G.bx + G.bw * 0.62, G.by + G.bh * 0.5];
-  if (B.roofV > 0) {
-    if (B.roofS) {
-      for (let k = 0; k < B.roofV; k++) {
-        const a = k * 1.3;
-        tacVicDraw(g, vc[0] + Math.cos(a) * t * 0.22, vc[1] + Math.sin(a) * t * 0.22, tacPR(t), a, {
-          pose: 'stand',
-          wave: 1,
-          ...tacWho(B, [B.F, 0, k, '', 0]),
-          T,
-        });
-      }
-      g.fillStyle = '#ff5a4a';
-      g.font = '600 11px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'bottom';
-      g.fillText('屋頂避難 ' + B.roofV + ' 名', vc[0], vc[1] - t * 0.32);
-    } else {
-      g.fillStyle = '#e9a13b';
-      g.font = '600 11px ' + FONT;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('通報：有民眾逃往屋頂（尚未確認）', vc[0], vc[1]);
-    }
-  }
+  tacRoofPeople(g, B, G, T);
   // 屋頂帶電警示橫條
   if (anySolFire || (B.rf && B.rf.h > 0)) {
     g.fillStyle = 'rgba(16,18,22,.84)';

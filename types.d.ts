@@ -1016,6 +1016,8 @@ interface TacticalState {
   fdK?: Set<number>;
   roofV: number;
   roofS: number;
+  /** 屋頂避難的人站在哪一格（tac-roof-rescue.js） */
+  roofC?: number;
   roofH: number;
   roof: number;
   /** 已開設站點（icp, stage, air, decon, rehab, triage, med 等） */
@@ -1528,6 +1530,10 @@ interface Squad {
   trMd?: number;
   /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
   rl?: { id: number; ph: number; t: number; door?: number; n?: number } | null;
+  /** 雲梯上屋頂接人：階段、已過秒數、這一趟帶幾人；rfH 小組在屋頂上幫忙扶人 */
+  rf?: { ph: string; t: number; n: number } | null; rfH?: number;
+  /** 指定關上的那扇門（tac-door-pick.js） */
+  dsh?: number;
   /** 隊員受傷（撤出後報停送醫） */
   inj?: number;
 }

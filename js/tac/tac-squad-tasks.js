@@ -309,40 +309,14 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       return;
     }
     if (k === 'roofres') {
-      if (!B.roofS) {
-        q.wk += dt;
-        if (q.wk >= 5) {
-          q.wk = 0;
-          B.roofS = 1;
-          radio(inc, q.cs, '雲梯抵達屋頂，' + (B.roofV ? '發現避難民眾 ' + B.roofV + ' 名。' : '屋頂無人。'));
-        }
-        return;
-      }
-      if (B.roofV > 0) {
-        q.wk += dt;
-        if (q.wk >= 8) {
-          q.wk = 0;
-          B.roofV--;
-          tacPatient(
-            inc,
-            B,
-            B.roofH,
-            q.cs + ' 以雲梯自屋頂',
-            0,
-            (B.roofH === undefined ? 1 : B.roofH) >= 0.55 ? { walk: 1 } : null,
-          );
-        }
-        return;
-      }
-      q.task = 'idle';
+      tacRoofLadder(inc, B, q, dt);
       return;
     }
     const lc = tacCel(B, q.lf, q.lc);
     if (k === 'roof') {
-      const op = q.roofOp !== 'close';
-      if (!!B.roof !== op) {
-        B.roof = op ? 1 : 0;
-        radio(inc, q.cs, '雲梯就位，頂樓樓梯間屋頂出入口已' + (op ? '開啟，樓梯間的煙往上排出。' : '關閉。'));
+      if (B.roof) {
+        B.roof = 0;
+        radio(inc, q.cs, '雲梯就位，頂樓樓梯間屋頂出入口已關閉。');
       }
       q.task = 'idle';
       return;

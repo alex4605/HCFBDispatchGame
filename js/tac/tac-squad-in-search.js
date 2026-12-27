@@ -1,4 +1,4 @@
-// 戰術小組室內作業：搜索與帶出受困者、屋頂救援、RIT 救援隊員
+// 戰術小組室內作業：搜索與帶出受困者、RIT 救援隊員
 'use strict';
 
 /** 改成往屋外走的任務（撤出、搬運） */
@@ -244,37 +244,6 @@ function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
   if (tacPinFree(cl) > 0 && tacEmsMateSplit(inc, B, q, cl)) return;
   if (tacPinFree(cl) > 0) tacInSearchTake(inc, B, q, cl);
   else tacInSearchNext(inc, B, q, k);
-}
-
-/** 登上屋頂救援避難民眾 */
-function tacInRoofRes(inc, B, q, _cl, dt) {
-  q.wk += dt;
-  if (q.wk < 5) return;
-  q.wk = 0;
-  if (!B.roofS) {
-    B.roofS = 1;
-    radio(inc, q.cs, '已登上屋頂，' + (B.roofV ? '發現避難民眾 ' + B.roofV + ' 名。' : '屋頂無人。'));
-  }
-  if (B.roofV > 0) {
-    const take = Math.min(B.roofV, q.n >= 4 ? 2 : 1),
-      amb = (B.roofH === undefined ? 1 : B.roofH) >= 0.55;
-    B.roofV -= take;
-    q.pk = Array.from({ length: take }, (_, i) => [B.F, 0, B.roofV + i, '', 0]);
-    q.carry = take;
-    q.cbed = 0;
-    q.cvh = B.roofH;
-    tacInCarryOut(q, amb, false);
-    radio(
-      inc,
-      q.cs,
-      '自屋頂' +
-        (amb ? '徒步引導可行動民眾 ' : '搬運民眾 ') +
-        take +
-        ' 名下樓' +
-        (amb ? '（優先走無煙路線）' : '') +
-        '。',
-    );
-  } else q.task = 'idle';
 }
 
 /** RIT 找到倒下的隊員：接氣、協同撤出 */

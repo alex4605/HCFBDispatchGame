@@ -144,7 +144,7 @@ function tacCanRoof(B, q, k) {
     if (B.F - B.bf > lmax) return '屋頂超出雲梯可達高度（限 ' + lmax + 'F）';
     if (k === 'roofres' || k === 'roof' || k === 'master')
       return tacLadSide(B, q, null) ? '' : '沒有大型車可停靠的道路，雲梯無法架設';
-    return '雲梯在屋頂只能執行屋頂救援、屋頂排煙或高空射水';
+    return '雲梯在屋頂只能上屋頂救人、開關屋頂出入口或高空射水';
   }
   if (k === 'attack' || k === 'confine' || k === 'guard')
     return q.ty === 'pump' || q.sk === 'volp' ? '' : '此組沒有水線';
@@ -271,12 +271,12 @@ const TAC_CAN = {
   roof: tacCanRoofWalk,
   vent: (B, q, f, c) =>
     f < B.bf
-      ? tacBsm(B) + '沒有對外窗，只能經樓梯與屋頂排煙'
+      ? tacBsm(B) + '沒有對外窗，只能經樓梯與屋頂出入口排煙'
       : q.ty === 'robot'
         ? '機器人無法操作窗戶'
         : !B.L.N[c].win
           ? tacStair(B, c)
-            ? '屋頂排煙請點頂樓樓梯間'
+            ? '要從樓梯間往上排煙，請下「上屋頂」'
             : '此處沒有對外窗'
           : '',
 };
