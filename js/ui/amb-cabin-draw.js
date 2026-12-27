@@ -1,4 +1,4 @@
-// 5G 車內畫面的上半部：救護車俯視剖面，車頭朝左；後車廂有推床、救護員、監視器、藥品櫃與車內鏡頭
+// 車內畫面的上半部：救護車俯視剖面，車頭朝左；後車廂有推床、救護員、監視器與藥品櫃；處置與人員的位置見 amb-cabin-care.js
 // 座標用公尺（原點在畫面左上角），人物沿用戰術模式的畫法
 'use strict';
 
@@ -102,45 +102,61 @@ function ambcShell(P, s, t) {
   P.R(1.07, 1.08, 0.09, 0.48, '#27445f', 0.04);
 }
 
-/** 左側牆的設備：藥品櫃、監視器、醫師視訊螢幕、氧氣與 5G 主機 @param {any} P @param {AmbcState} s @param {number} t */
+/** 左側牆的設備：藥品櫃、監視器、視訊螢幕、氧氣與 5G 主機 @param {any} P @param {AmbcState} s @param {number} t */
 function ambcWall(P, s, t) {
   const y = 1.69;
   P.R(1.05, y, 3.2, 0.28, '#aab7c1');
   // 藥品櫃：處置時打開一格
   P.R(1.08, y + 0.03, 0.62, 0.22, '#e2e8f0', 0.02);
-  for (let i = 0; i < 3; i++) P.R(1.1 + i * 0.2, y + 0.05 - (s.k === 'rx' && i === 1 ? 0.07 : 0), 0.18, 0.18, i === 1 ? '#fca5a5' : '#cbd5e1', 0.02); // prettier-ignore
+  for (let i = 0; i < 3; i++) P.R(1.1 + i * 0.2, y + 0.05 - ((s.k === 'rx' || s.prep2) && i === 1 ? 0.07 : 0), 0.18, 0.18, i === 1 ? '#fca5a5' : '#cbd5e1', 0.02); // prettier-ignore
   P.T('藥品', 1.39, y + 0.14, 8, '#7f1d1d');
   // 監視器：螢幕朝向推床
   P.R(1.8, y - 0.03, 0.5, 0.28, '#334155', 0.03);
   P.R(1.83, y, 0.44, 0.16, '#07130d');
-  if (s.vs && s.vs.hr) {
-    // 小小一段 II 導程，跟下方監視器同一個心率
+  const wave = ambcTrace(s);
+  if (wave && s.i > 0) {
+    // 小小一段 II 導程，跟下方監視器同一個心律
     const { g } = P,
-      m = AMBC_M,
-      rr = 60 / s.vs.hr;
+      m = AMBC_M;
     g.strokeStyle = '#4ade80';
     g.lineWidth = 1;
     g.beginPath();
-    for (let i = 0; i <= 28; i++)
-      g.lineTo((1.85 + i * 0.0143) * m, (y + 0.11 - ambcVolt('II', 0, (t + i * 0.05) % rr, rr) * 0.08) * m);
+    for (let i = 0; i <= 28; i++) g.lineTo((1.85 + i * 0.0143) * m, (y + 0.11 - wave(t + i * 0.05) * 0.08) * m);
     g.stroke();
   }
   P.R(1.85, y + 0.18, 0.06, 0.045, '#ef4444');
-  // 醫師視訊螢幕：小小的白袍醫師
+  // 視訊螢幕：線上醫療指導時才亮起小小的白袍醫師
+  const doc = ambcDocOn(s) && s.g5;
   P.R(2.42, y - 0.03, 0.56, 0.28, '#1e293b', 0.03);
-  P.R(2.45, y, 0.5, 0.22, '#1f6f78');
-  P.C(2.7, y + 0.2, 0.1, '#f8fafc');
-  P.C(2.7, y + 0.09, 0.06, '#3a2a26');
-  P.C(2.7, y + 0.1, 0.045, '#f1c8a9');
-  P.C(2.91, y + 0.035, 0.018, Math.sin(t * 4) > 0 ? '#ef4444' : '#7f1d1d');
+  P.R(2.45, y, 0.5, 0.22, doc ? '#1f6f78' : '#0b1220');
+  if (doc) {
+    P.C(2.7, y + 0.2, 0.1, '#f8fafc');
+    P.C(2.7, y + 0.09, 0.06, '#3a2a26');
+    P.C(2.7, y + 0.1, 0.045, '#f1c8a9');
+    P.C(2.91, y + 0.035, 0.018, Math.sin(t * 4) > 0 ? '#ef4444' : '#7f1d1d');
+  }
   // 氧氣與抽吸
   P.R(3.08, y + 0.03, 0.42, 0.2, '#16a34a', 0.08);
   P.R(3.46, y + 0.08, 0.08, 0.1, '#e5e7eb');
   P.T('O₂', 3.27, y + 0.135, 8, '#f0fdf4');
-  // 5G 主機：燈號在上傳時快閃
+  // 通訊主機：燈號在上傳時快閃
   P.R(3.66, y + 0.02, 0.52, 0.22, '#0f172a', 0.03);
-  P.T('5G', 3.85, y + 0.135, 9, '#67e8f9');
+  P.T(s.g5 ? '5G' : '通訊', 3.85, y + 0.135, s.g5 ? 9 : 7.5, '#67e8f9');
   for (let i = 0; i < 3; i++) P.R(4.0 + i * 0.05, y + 0.08, 0.03, 0.09, Math.sin(t * (s.k === 'send' ? 16 : 5) + i * 2) > 0 ? '#22d3ee' : '#164e63'); // prettier-ignore
+}
+
+/** 12 導程的電極片與導線 @param {any} P @param {AmbcState} s @param {number} x 推床左緣 */
+function ambcLeads(P, s, x) {
+  const B = AMBC_BED;
+  // 電極片與導線：一片一片貼上，線收到監視器
+  const n = s.k === 'lead' ? Math.floor(s.p * 11) : 10;
+  AMBC_PADS.slice(0, n).forEach(([a, b], i) => {
+    const px = x + a,
+      py = B.y + b;
+    P.Q([px, py, px + 0.05, B.y + B.h + 0.06, 2.0 + i * 0.012, 1.68], 'rgba(51,65,85,.6)', 0.8);
+    P.C(px, py, 0.026, '#f8fafc');
+    P.C(px, py, 0.015, i < 6 ? '#ef4444' : '#22c55e');
+  });
 }
 
 /** 推床與病人；dx 為還沒推進來的距離 @param {any} P @param {AmbcState} s @param {number} t @param {number} dx */
@@ -152,37 +168,30 @@ function ambcBed(P, s, t, dx) {
   P.R(x + 0.03, B.y + 0.05, B.w, B.h, 'rgba(0,0,0,.25)', 0.08);
   P.R(x, B.y, B.w, B.h, '#f59e0b', 0.08);
   P.R(x + 0.04, B.y + 0.04, B.w - 0.08, B.h - 0.08, '#f8fafc', 0.06);
-  // 胸痛病人採半坐臥：床頭抬高，靠背下緣有折線
-  P.R(x + 0.04, B.y + 0.04, 0.8, B.h - 0.08, '#e2e8f0', 0.06);
-  P.R(x + 0.83, B.y + 0.04, 0.02, B.h - 0.08, 'rgba(71,85,105,.5)');
+  // 清醒的病人採半坐臥：床頭抬高，靠背下緣有折線；急救與重大創傷放平
+  if (s.ty !== 'ohca' && s.ty !== 'rosc' && s.ty !== 'trauma') {
+    P.R(x + 0.04, B.y + 0.04, 0.8, B.h - 0.08, '#e2e8f0', 0.06);
+    P.R(x + 0.83, B.y + 0.04, 0.02, B.h - 0.08, 'rgba(71,85,105,.5)');
+  }
   P.R(x + 0.08, B.y + 0.12, 0.34, B.h - 0.24, '#ffffff', 0.06);
+  if (s.ty === 'go') return ambcKit(P, s);
   const L = 0.83 * m;
   g.save();
   g.translate((x + 0.86) * m, (B.y + B.h / 2) * m);
   g.rotate(Math.PI);
-  civLie(g, L, civLook(s.id, s.pt), {
-    lie: 'supine',
-    pale: 1,
-    br: Math.sin(t * 2.2) * 0.012,
-    gown: s.i >= 1 ? '#dbe7f0' : undefined,
-    blanket: '#9fc3d8',
-    fold: -0.12,
-  });
+  ambcPatient(g, s, t, L);
   g.restore();
   // 固定帶
-  if (s.i > 0 || s.p > 0.6) for (const q of [1.02, 1.55]) P.R(x + q, B.y - 0.01, 0.07, B.h + 0.02, '#1f2937');
+  // 急救中與生產時不扣胸腹的帶子
+  if (s.i > 0 || s.p > 0.6)
+    for (const q of s.ty === 'birth' ? [] : s.ty === 'ohca' ? [1.55] : [1.02, 1.55])
+      P.R(x + q, B.y - 0.01, 0.07, B.h + 0.02, '#1f2937');
+  if (s.ty === 'acs') {
+    if (s.i > 0) ambcLeads(P, s, x);
+  } else ambcCare(P, s, t, x);
   if (s.i < 1) return;
-  // 電極片與導線：一片一片貼上，線收到監視器
-  const n = s.k === 'lead' ? Math.floor(s.p * 11) : 10;
-  AMBC_PADS.slice(0, n).forEach(([a, b], i) => {
-    const px = x + a,
-      py = B.y + b;
-    P.Q([px, py, px + 0.05, B.y + B.h + 0.06, 2.0 + i * 0.012, 1.68], 'rgba(51,65,85,.6)', 0.8);
-    P.C(px, py, 0.026, '#f8fafc');
-    P.C(px, py, 0.015, i < 6 ? '#ef4444' : '#22c55e');
-  });
   // 血氧低於 90% 才給氧：鼻導管接到牆上的氧氣
-  if (s.vs && s.vs.sp && s.vs.sp < 90) {
+  if (s.o2) {
     P.R(x + 0.29, B.y + 0.22, 0.03, B.h - 0.44, '#38bdf8', 0.01);
     P.Q([x + 0.31, B.y + 0.36, 2.9, B.y + B.h - 0.1, 3.2, 1.72], 'rgba(56,189,248,.85)', 1.4);
   }
@@ -190,26 +199,7 @@ function ambcBed(P, s, t, dx) {
   P.Q([x + 1.0, B.y + 0.51, 2.5, 1.7, 2.2, 1.68], 'rgba(56,189,248,.8)', 1);
 }
 
-/** 車內鏡頭：廣角罩著推床，另一支在車尾 @param {any} P @param {number} t */
-function ambcCams(P, t) {
-  const { g } = P,
-    m = AMBC_M;
-  for (const [x, y, a, r] of [
-    [1.12, 0.36, 0.72, 1.35],
-    [4.16, 0.36, 2.42, 1.35],
-  ]) {
-    // prettier-ignore
-    g.fillStyle = 'rgba(34,211,238,' + (0.07 + 0.03 * Math.sin(t * 2 + x)).toFixed(3) + ')';
-    g.beginPath();
-    g.moveTo(x * m, y * m);
-    g.arc(x * m, y * m, r * m, a - 0.42, a + 0.42);
-    g.fill();
-    P.C(x, y, 0.065, '#0f172a');
-    P.C(x + Math.cos(a) * 0.02, y + Math.sin(a) * 0.02, 0.032, '#22d3ee');
-  }
-}
-
-/** 資料由監視器跑到 5G 主機，再往車外送 @param {any} P @param {AmbcState} s @param {number} t */
+/** 心電圖由監視器跑到通訊主機，再往車外送 @param {any} P @param {AmbcState} s @param {number} t */
 function ambcLink(P, s, t) {
   const { g } = P,
     m = AMBC_M,
@@ -261,8 +251,8 @@ function ambcCabin(g, s, t) {
     down = Math.PI / 2,
     busy = s.k === 'lead' || s.k === 'rx',
     reach = Math.sin(t * 2.4) * 0.03;
-  // 駕駛：送醫時才在座位上，手扶方向盤
-  if (s.drive) {
+  // 駕駛：行駛時才在座位上，手扶方向盤
+  if (s.drive || s.k === 'go') {
     P.man(0.74, 1.55, Math.PI, { pose: 'hands', t });
     g.strokeStyle = '#0b0f13';
     g.lineWidth = 2.4;
@@ -270,16 +260,27 @@ function ambcCabin(g, s, t) {
     g.ellipse(0.51 * m, 1.55 * m, 0.04 * m, 0.17 * m, 0, 0, TAU);
     g.stroke();
   }
+  // 去程：副駕駛座也有人，後座的人在準備器材
+  if (s.k === 'go') ambcGoCrew(P, s, t);
   /** 主要照顧病人的救護員：貼電極、給藥時俯身，其餘坐在長椅上 */
   let a = [2.5, 0.62];
   if (load) {
     a = [Math.min(4.05, 3.95 + dx), 1.3];
-    if (s.p > 0.55) a = [2.72 + (1 - Math.min(1, (s.p - 0.55) / 0.15)) * 0.8, 0.68];
-    P.man(a[0], a[1], s.p > 0.55 ? down : Math.PI, { emsR, pose: 'hands', t, step: s.p < 0.55 ? Math.sin(t * 7) : 0 });
-  } else if (s.k !== 'wait') {
+    if (s.ty !== 'acs' && s.p > 0.55) a = ambcCrew(P, s, t);
+    else {
+      if (s.p > 0.55) a = [2.72 + (1 - Math.min(1, (s.p - 0.55) / 0.15)) * 0.8, 0.68];
+      P.man(a[0], a[1], s.p > 0.55 ? down : Math.PI, {
+        emsR,
+        pose: 'hands',
+        t,
+        step: s.p < 0.55 ? Math.sin(t * 7) : 0,
+      });
+    }
+  } else if (s.ty !== 'acs' && s.i >= 0 && s.k !== 'go') a = ambcCrew(P, s, t);
+  else if (s.k !== 'wait' && s.k !== 'go') {
     a = s.k === 'rx' ? [1.98, 0.76 + reach] : busy ? [2.27, 0.76 + reach] : [2.5, 0.58];
     P.man(a[0], a[1], down, { emsR, pose: busy ? 'assess' : 'hands', t });
-    // 第二位在頭端：顧呼吸道，也負責和醫師對話
+    // 第二位在頭端：顧呼吸道，也負責聯絡醫院
     if (s.men > 1) P.man(1.34, 1.32, 0, { pose: s.k === 'call' ? 'hands' : '', t });
     if (s.k === 'rx' && s.rx.length) {
       // 藥遞到嘴邊
@@ -293,11 +294,11 @@ function ambcCabin(g, s, t) {
       P.R(a[0] - 0.1, a[1] + 0.22, 0.2, 0.13, s.i > 3 ? '#fecdd3' : '#0e7490');
     }
   }
-  ambcCams(P, t);
-  ambcLink(P, s, t);
+  if (s.ty === 'acs' && s.i > 0) ambcLink(P, s, t);
   g.restore();
   const b = ambcTalk(s);
   if (b) {
+    if (s.k === 'go') a = [1.38, 1.3];
     const at = b.who === 'pt' ? [AMBC_BED.x + 0.24, AMBC_BED.y + 0.12] : a;
     talkDraw(g, { x: at[0] * m, y: at[1] * m, s: b.s, a: Math.min(1, s.p * 12 + 0.2) }, AMBC_W, 10, 19, []);
   }
@@ -308,7 +309,7 @@ function ambcCabin(g, s, t) {
   g.restore();
 }
 
-/** 整張畫面：車廂、監視器、12 導程 @param {HTMLCanvasElement} cv @param {AmbcState} s @param {number} t */
+/** 整張畫面：車廂、監視器，最下面是 12 導程、CPR 紀錄或救護紀錄表 @param {HTMLCanvasElement} cv @param {AmbcState} s @param {number} t */
 function ambcPaint(cv, s, t) {
   const g = cv.getContext('2d'),
     w = cv.clientWidth;
@@ -326,5 +327,6 @@ function ambcPaint(cv, s, t) {
   g.fillRect(0, 0, AMBC_W, h);
   ambcCabin(g, s, t);
   ambcMonitor(g, s, t, AMBC_CAR + AMBC_GAP, AMBC_W, AMBC_MON);
-  ambcPaper(g, s, t, AMBC_CAR + AMBC_MON + AMBC_GAP * 2, AMBC_W, AMBC_ECG);
+  const low = s.ty === 'acs' ? ambcPaper : s.ty === 'ohca' ? ambcCprSheet : ambcForm;
+  low(g, s, t, AMBC_CAR + AMBC_MON + AMBC_GAP * 2, AMBC_W, AMBC_ECG);
 }
