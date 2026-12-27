@@ -21,7 +21,7 @@ const maps = [1, 2, 3, 7, 19, 42].map((seed) =>
   })()`),
 );
 check(
-  '356. 勝璇、民生醫院與衛生局同一街廓共 6 格，點得開、車輛不會認錯醫院',
+  '361. 勝璇、民生醫院與衛生局同一街廓共 6 格，點得開、車輛不會認錯醫院',
   maps.every((o) => Object.values(o).every(Boolean)),
   maps,
 );
@@ -58,7 +58,7 @@ const joint = createAppSandbox({ seed: 25 }).run(`(() => {
   return o;
 })()`);
 check(
-  '357. 靶場辦 RTF／CIT、課堂結訓與會同出勤都算進默契與熟練度，警察局沒有直接辦的按鈕',
+  '362. 靶場辦 RTF／CIT、課堂結訓與會同出勤都算進默契與熟練度，警察局沒有直接辦的按鈕',
   Object.values(joint).every(Boolean),
   joint,
 );
@@ -85,4 +85,4 @@ const beh = createAppSandbox({ seed: 25 }).run(`(() => {
   syncEnsure().doh.v = 50; const mid = Math.abs(citNurseMult() - 1.22) < 1e-9 && citDohP(0.6) === 0.6;
   return { ok: lo.all > 50 && lo.escalate > hi.escalate * 3 && hi.deesc > lo.deesc * 3 && dh.health > dl.health && sum && mid, lo, hi, dh: dh.health, dl: dl.health, sum, mid };
 })()`);
-check('358. CIT 熟練度高的員警多半主動降階、幾乎沒練過的容易不小心升階；衛生局默契影響派不派得出人', beh.ok, beh);
+check('363. CIT 熟練度高的員警多半主動降階、幾乎沒練過的容易不小心升階；衛生局默契影響派不派得出人', beh.ok, beh);

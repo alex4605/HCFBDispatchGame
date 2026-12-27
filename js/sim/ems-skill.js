@@ -13,7 +13,7 @@ const EMS_ORDER_RISK = {
   manual_defib: [3, 50],
   ecpr: [5, 90],
   norepi: [4, 70],
-  vent_train: [4, 70],
+  vent_train: [3, 60],
   rocuronium: [5, 85],
   stemi_read: [2, 40],
   aspirin_po: [1, 15],
@@ -21,14 +21,14 @@ const EMS_ORDER_RISK = {
   prasugrel: [3, 55],
   atropine_iv: [2, 40],
   adenosine_iv: [3, 55],
-  sync_cardio: [4, 65],
-  tcp: [4, 65],
+  sync_cardio: [3, 60],
+  tcp: [3, 60],
   magnesium_sulfate: [3, 50],
   rush_pocus: [2, 55],
   combivent: [1, 20],
   epi_im: [2, 35],
   dexamethasone: [1, 25],
-  cpap_bipap: [3, 50],
+  cpap_bipap: [2, 45],
   hfnc: [2, 45],
   blue_pocus: [2, 55],
   efast: [2, 55],
@@ -39,21 +39,21 @@ const EMS_ORDER_RISK = {
   calcium_gluconate: [3, 55],
   ri_d50w: [4, 70],
   tramadol: [2, 40],
-  ketamine: [4, 60],
+  ketamine: [3, 55],
   pfc_care: [3, 60],
   acetaminophen: [1, 20],
   d50w_gluc: [1, 30],
   naloxone: [2, 30],
-  midazolam: [4, 60],
+  midazolam: [3, 50],
   haloperidol: [3, 55],
   alteplase: [5, 85],
   metoclopramide: [1, 25],
-  needle_cric: [4, 65],
+  needle_cric: [5, 75],
   surgical_cric: [5, 80],
-  reboa: [5, 85],
+  reboa: [5, 90],
   ondansetron: [1, 20],
   hts: [3, 55],
-  fentanyl: [3, 50],
+  fentanyl: [3, 55],
   ceftriaxone: [2, 40],
   cefazolin: [1, 30],
   prehosp_md: [0, 0],
@@ -65,6 +65,8 @@ const EMS_ORDER_RISK = {
   nicardipine: [3, 55],
   labetalol: [3, 50],
   dsed: [3, 60],
+  intub: [4, 60],
+  ecpr_alert: [1, 35],
 };
 
 /** 教育訓練等級（每日經費） */
@@ -193,27 +195,33 @@ function emsSkillOnHire(base = 40) {
   P.skill = Math.round(((P.skill * (tot - 1) + base) / tot) * 10) / 10;
 }
 
-/** 單一醫囑本案失誤機率（能力低於門檻越多越高；到院前醫師在場減半；線上醫療指導在能力不足時降為三成半） */
+/** 能力遠高於門檻時，失誤率最低降到基準的幾成 */
+const EMS_ERR_FLOOR = 0.1;
+/** 重度（4）與致命（5）醫囑出錯時，真的造成病人傷害而國賠的機率；其餘列為處置缺失 */
+const EMS_HARM_P = { 4: 0.25, 5: 0.4 };
+
+/** 單一醫囑本案失誤機率（能力低於門檻越多越高；到院前醫師在場減半；線上醫療指導能力不足時降為三成半，折扣隨能力逐步退場） */
 function emsOrderErrP(id, skill, withMd, olmc) {
   const r = EMS_ORDER_RISK[id];
   if (!r || !r[0]) return 0;
   const gap = r[1] - skill;
-  let p = r[0] * 0.02 * (gap > 0 ? 1 + gap / 10 : Math.max(0.1, 1 + gap / 25));
+  let k = gap > 0 ? 1 + gap / 10 : Math.max(EMS_ERR_FLOOR, 1 + gap / 25);
+  // 線上醫療指導：醫師逐步把關，失誤率降為三成半；能力越好差別越小，但不會因為能力提升而變高
+  if (olmc) k = Math.min(k, Math.max(EMS_ERR_FLOOR, k * EMS_OLMC_ERR));
+  let p = r[0] * 0.02 * k;
   if (withMd) p *= 0.5;
-  // 線上醫療指導：超過能力時有醫師逐步把關，失誤率大幅下降（能力足夠時無差別）
-  if (olmc && gap > 0) p *= EMS_OLMC_ERR;
   p *= hrErrMult();
   return Math.min(0.6, p);
 }
 
 /**
- * 結案時判定本案已執行醫囑是否出錯；回傳最嚴重的一筆（無則 null）
+ * 結案時判定本案已執行醫囑是否出錯；回傳最嚴重的一筆（無則 null）。near：重大處置出錯但沒有造成傷害
  * @param {string[]} ids
  */
 function emsRollOrderErrors(ids, doc) {
   const P = emsSkillEnsure();
   const withMd = ids.includes('prehosp_md') || !!doc;
-  /** @type {{ id: string, name: string, sev: number } | null} */
+  /** @type {{ id: string, name: string, sev: number, near?: number } | null} */
   let worst = null;
   for (const id of ids) {
     const p = emsOrderErrP(id, P.skill, withMd, emsProtoLv(id) === 1 || !!doc);
@@ -223,6 +231,8 @@ function emsRollOrderErrors(ids, doc) {
       worst = { id, name: emsOrderName(id), sev };
     }
   }
+  // 出錯不等於造成傷害：多數及時發現，列為處置缺失
+  if (worst && worst.sev >= 4 && rng() >= EMS_HARM_P[worst.sev]) worst = Object.assign(worst, { sev: 3, near: 1 });
   return worst;
 }
 

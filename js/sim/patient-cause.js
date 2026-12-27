@@ -40,7 +40,7 @@ const PTM_CAUSE = {
   h2s: { g: '吸入中毒', n: '硫化氫中毒', ax: { gas: 1, circ: 0.5, brain: 1 }, t: 320, care: [0.4, 0.15], rx: { hfnc: 0.4, hydroxocobalamin: 0.8 }, sig: { sp: 0.5 } }, // prettier-ignore
   paraquat: { g: '吸入中毒', n: '巴拉刈中毒', ax: { gas: 1, circ: 0.3 }, t: 2400, care: [0, 0.05] }, // prettier-ignore
   // ── 出血 ──
-  bleed: { g: '出血', n: '外傷出血', ax: { circ: 1 }, t: 450, care: [0.35, 0.15], rx: { txa: 0.4, ltowb: 0.9, reboa: 0.9, calcium_gluconate: 0.1 } }, // prettier-ignore
+  bleed: { g: '出血', n: '外傷出血', ax: { circ: 1 }, t: 450, care: [0.35, 0.15], rx: { txa: 0.4, ltowb: 0.9, reboa: 0.4, calcium_gluconate: 0.1 } }, // prettier-ignore
   bleedIn: { g: '出血', n: '內科出血', ax: { circ: 1 }, t: 600, care: [0.15, 0.15], rx: { ltowb: 0.9 } }, // prettier-ignore
   bleedOb: { g: '出血', n: '產後出血', ax: { circ: 1 }, t: 400, care: [0.3, 0.15], rx: { oxytocin: 1, ltowb: 0.8, txa: 0.4 } }, // prettier-ignore
   bleedAc: { g: '出血', n: '抗凝血劑出血', ax: { circ: 1 }, t: 2600, care: [0.6, 0.1], to: ['tbi', 1500] }, // prettier-ignore
@@ -57,8 +57,8 @@ const PTM_CAUSE = {
   // ── 心律異常 ──
   svt: { g: '心律異常', n: '上心室頻脈', ax: { circ: 1 }, t: 1500, care: [0.05, 0.2], rx: { adenosine_iv: 1.2, sync_cardio: 0.8 }, sig: { hr: 0.5 } }, // prettier-ignore
   flutter: { g: '心律異常', n: '心房撲動', ax: { circ: 1 }, t: 1700, care: [0.05, 0.2], rx: { sync_cardio: 1 }, sig: { hr: 0.2 } }, // prettier-ignore
-  afib: { g: '心律異常', n: '心房顫動', ax: { circ: 1, gas: 0.3 }, t: 1200, care: [0.1, 0.2], rx: { magnesium_sulfate: 0.4, sync_cardio: 0.7 }, sig: { hr: 0.5 } }, // prettier-ignore
-  wct: { g: '心律異常', n: '寬 QRS 心搏過速', ax: { circ: 1 }, t: 700, care: [0, 0.2], rx: { sync_cardio: 1.2, magnesium_sulfate: 0.3, amio_arr: 0.4 }, sig: { hr: 0.6 }, to: ['vtBad', 420] }, // prettier-ignore
+  afib: { g: '心律異常', n: '心房顫動', ax: { circ: 1, gas: 0.3 }, t: 1200, care: [0.1, 0.2], rx: { sync_cardio: 0.7 }, sig: { hr: 0.5 } }, // prettier-ignore
+  wct: { g: '心律異常', n: '寬 QRS 心搏過速', ax: { circ: 1 }, t: 700, care: [0, 0.2], rx: { sync_cardio: 1.2, amio_arr: 0.4 }, sig: { hr: 0.6 }, to: ['vtBad', 420] }, // prettier-ignore
   vtBad: { g: '心律異常', n: '不穩定心搏過速', ax: { circ: 1, brain: 0.4 }, t: 260, care: [0, 0.15], rx: { sync_cardio: 1.4 }, sig: { hr: 0.4 } }, // prettier-ignore
   preex: { g: '心律異常', n: '旁路傳導', ax: { circ: 1 }, t: 480, care: [0, 0.15], rx: { sync_cardio: 1.3 }, sig: { hr: 0.5 } }, // prettier-ignore
   brady: { g: '心律異常', n: '心搏過緩', ax: { circ: 1 }, t: 1100, care: [0.05, 0.2], rx: { atropine_iv: 1, tcp: 0.8 }, sig: { hr: -1 } }, // prettier-ignore
@@ -69,7 +69,7 @@ const PTM_CAUSE = {
   electro: { g: '心律異常', n: '電擊後心律不整', ax: { circ: 1 }, t: 1000, care: [0.3, 0.2], rx: { sync_cardio: 0.3, fentanyl: 0.1 } }, // prettier-ignore
   // ── 血管擴張 ──
   ana: { g: '血管擴張', n: '過敏性休克', ax: { circ: 1, air: 0.8, gas: 0.4 }, t: 320, care: [0.15, 0.15], rx: { epi_im: 1.4, dexamethasone: 0.2, push_epi: 0.6 } }, // prettier-ignore
-  sepsis: { g: '血管擴張', n: '敗血症', ax: { circ: 1, brain: 0.4 }, t: 850, care: [0.2, 0.2], rx: { ceftriaxone: 0.6, norepi: 0.8, push_epi: 0.3, acetaminophen: 0.1 }, sig: { bt: 0.6 } }, // prettier-ignore
+  sepsis: { g: '血管擴張', n: '敗血症', ax: { circ: 1, brain: 0.4 }, t: 850, care: [0.2, 0.2], rx: { ceftriaxone: 0.3, norepi: 0.8, push_epi: 0.3, acetaminophen: 0.1 }, sig: { bt: 0.6 } }, // prettier-ignore
   neuro: { g: '血管擴張', n: '脊髓損傷休克', ax: { circ: 1, gas: 0.4 }, t: 800, care: [0.3, 0.2], rx: { push_epi: 0.8, atropine_iv: 0.3 }, sig: { hr: -0.5 } }, // prettier-ignore
   adrenal: { g: '血管擴張', n: '腎上腺危象', ax: { circ: 1, brain: 0.3 }, t: 800, care: [0.15, 0.1], rx: { dexamethasone: 1.2, push_epi: 0.3 } }, // prettier-ignore
   dehyd: { g: '血管擴張', n: '脫水', ax: { circ: 1 }, t: 1800, care: [0.4, 0.4], rx: { ondansetron: 0.2, metoclopramide: 0.2 } }, // prettier-ignore

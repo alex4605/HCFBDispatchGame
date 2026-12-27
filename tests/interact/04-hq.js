@@ -283,10 +283,10 @@ const certCheck14 = (() => {
     const openGate = emsProtoStatus('efast').state === 'available';
     const tor = emsProtoNode('tor');
     const torOk = !!tor && tor.prereqs.includes('manual_defib') && tor.cert === 'acls' && emsProtoNode('pocus_cert').cert === 'pocus1';
-    // 醫囑樹調整：TOR 與 LTOWB 同層；rt-PA 併入 MSU、抗生素併為一項且前置都有 POCT；Fentanyl 為第二級管制，排在 Tramadol 之後；外科環甲膜切開須醫師
+    // 醫囑樹調整：LTOWB 屬醫師階段，排在 TOR 之後；rt-PA 併入 MSU、抗生素併為一項且前置都有 POCT；Fentanyl 為第二級管制，排在 Tramadol 之後；外科環甲膜切開須醫師
     const pn = (id) => emsProtoNode(id);
     const treeOk =
-      tor.col === pn('ltowb').col &&
+      tor.col < pn('ltowb').col && pn('ltowb').prereqs.includes('prehosp_md') &&
       pn('alteplase').id === 'msu' && pn('msu').prereqs.includes('poct') &&
       pn('ceftriaxone').id === 'abx' && pn('cefazolin').id === 'abx' && pn('abx').prereqs.includes('poct') &&
       pn('ondansetron').prereqs.includes('metoclopramide') &&

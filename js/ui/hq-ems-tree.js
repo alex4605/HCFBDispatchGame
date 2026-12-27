@@ -140,9 +140,10 @@ function emsTreeRender() {
             ? '預立醫囑'
             : '已解鎖'
         : st.state === 'olmc'
-          ? '線上醫療指導 · 升級 ' + fmtMoney(emsProtoNextCost(n.id))
+          ? (n.mdFirst ? '醫師執行 · 升級 ' : '線上醫療指導 · 升級 ') + fmtMoney(emsProtoNextCost(n.id))
           : st.state === 'available'
-            ? (two ? '可核定線上指導 · ' : '可解鎖 · ') + fmtMoney(emsProtoNextCost(n.id))
+            ? (n.mdFirst ? '可核定醫師執行 · ' : two ? '可核定線上指導 · ' : '可解鎖 · ') +
+              fmtMoney(emsProtoNextCost(n.id))
             : st.doh
               ? '衛生局未核准 · 門檻 ' + st.doh
               : st.rev
@@ -322,11 +323,23 @@ function emsTreeRender() {
     '）' +
     (emsDohSusp(selNode.id) ? '<br><span style="color:var(--red)">國賠後暫停中</span>' : '') +
     '</b></div>';
-  if (selSt.doh) {
+  const olmcTxt = selNode.mdFirst
+    ? '⚕ 醫師執行階段：只有到場醫師能執行'
+    : '☎ 線上醫療指導中：現場 EMT-P 執行前須電話請示醫師';
+  if (selSt.prac) {
     actHtml =
-      (selSt.state === 'olmc'
-        ? '<div class="ems-done-bar olmc">☎ 線上醫療指導中：現場 EMT-P 執行前須電話請示醫師</div>'
-        : '') +
+      '<div class="ems-done-bar olmc">' +
+      olmcTxt +
+      '</div><button type="button" class="ems-unlock-btn" disabled>累積經驗中：再 ' +
+      selSt.prac.n +
+      ' 件或 ' +
+      selSt.prac.d +
+      ' 日</button><div class="sub" style="margin-top:4px">' +
+      emsPracWhy(selSt.prac) +
+      '。</div>';
+  } else if (selSt.doh) {
+    actHtml =
+      (selSt.state === 'olmc' ? '<div class="ems-done-bar olmc">' + olmcTxt + '</div>' : '') +
       '<button type="button" class="ems-unlock-btn" disabled>衛生局保守度 ' +
       Math.round(dohC) +
       ' 高於門檻 ' +
@@ -342,7 +355,10 @@ function emsTreeRender() {
   } else if (selSt.state === 'olmc') {
     const c2 = emsProtoNextCost(selNode.id);
     actHtml =
-      '<div class="ems-done-bar olmc">☎ 線上醫療指導中：現場 EMT-P 執行前須電話請示醫師，處置較慢，但超出能力時醫師把關、失誤率大幅降低</div>' +
+      '<div class="ems-done-bar olmc">' +
+      olmcTxt +
+      (selNode.mdFirst ? '' : '，處置較慢，但醫師把關、失誤率大幅降低') +
+      '</div>' +
       '<button type="button" class="ems-unlock-btn" data-emsunlock="' +
       selNode.id +
       '"' +
@@ -367,11 +383,17 @@ function emsTreeRender() {
       (selSt.canAfford ? '' : ' disabled') +
       '>' +
       (selSt.canAfford
-        ? (selTwo ? '核定為線上醫療指導（' : '核定並上線此預立醫囑（') + fmtMoney(emsProtoNextCost(selNode.id)) + '）'
+        ? (selNode.mdFirst ? '核定由醫師執行（' : selTwo ? '核定為線上醫療指導（' : '核定並上線此預立醫囑（') +
+          fmtMoney(emsProtoNextCost(selNode.id)) +
+          '）'
         : '經費不足（需 ' + fmtMoney(emsProtoNextCost(selNode.id)) + '）') +
       '</button>' +
       (selTwo
-        ? '<div class="sub" style="margin-top:4px">兩階段：先核定線上醫療指導（逐案電話請示醫師），之後可再升級為預立醫囑（直接執行）</div>'
+        ? '<div class="sub" style="margin-top:4px">' +
+          (selNode.mdFirst
+            ? '兩階段：先由到場醫師執行，累積經驗後再開放 EMT-P'
+            : '兩階段：先核定線上醫療指導（逐案電話請示醫師），累積經驗後再升級為預立醫囑（直接執行）') +
+          '</div>'
         : '');
   } else if (selSt.cert) {
     actHtml =

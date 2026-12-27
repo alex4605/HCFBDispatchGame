@@ -419,7 +419,7 @@ const merge96 = (() => {
     const ids = emsProtoIdx().list.map((x) => x.o.id);
     o.idx = new Set(ids).size === ids.length && [...Object.keys(EMS_ORDER_IND), ...Object.keys(EMS_ORDER_RISK)].every((k) => ids.includes(k));
     // Prasugrel 須先有 12 導程判讀；手指減壓與外科切開須醫師
-    const cc = MED.findIndex((m) => m.imp === '急性前壁心肌梗塞' || (EMS_MED_TAGS[m.imp] || []).join() === 'acs');
+    const cc = MED.findIndex((m) => m.lv >= 1 && (EMS_MED_TAGS[m.imp] || []).join() === 'acs,stemi');
     const med = { code: '91', tp: 1, st: 'work', cfg: vehFactoryCfg('91'), vstats: vehEval('91', vehFactoryCfg('91')).stats };
     const inc = { id: 5, k: 'cardiac', pm: { cc, als: 1 }, log: [] };
     const a = emsAppliedOrders(inc, [med]).ids; U.stemi_read = 2;
@@ -434,7 +434,7 @@ const merge96 = (() => {
     const sys = EMS_PROTO_TREE.filter((n) => !EMS_ORDER_IND[n.id]).reduce((t, n) => t + (n.bonus.spd || 0), 0);
     o.cap = Math.abs(sys - EMS_SYS_SPD_CAP) < 1e-9;
     emsTreeOpen('prasugrel'); const h = $('emsTreeModal').innerHTML;
-    o.ui = emsTreeSel === 'antiplatelet' && h.includes('包含項目') && h.includes('Prasugrel 60 mg PO'); emsTreeClose();
+    o.ui = emsTreeSel === 'antiplatelet' && h.includes('包含項目') && h.includes('Prasugrel 20 mg PO'); emsTreeClose();
     o.dbg = { a, b, c: c.ids, nd: c.noDoc, d: d.ids, sys };
     o.ok = o.save && o.idx && o.need && o.md && o.doh && o.cap && o.ui;
     return o;

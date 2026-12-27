@@ -222,13 +222,13 @@ function emsSkillReqHTML(id) {
   const sk = emsSkillEnsure().skill;
   const short = r.need > sk;
   const sevTxt = ['', '輕微', '輕度', '中度', '重度', '致命'][r.sev];
-  const pct = Math.round(emsOrderErrP(r.id, sk, false) * 1000) / 10;
+  const pct = Math.round(emsOrderErrP(r.id, sk, false, emsProtoLv(id) === 1) * 1000) / 10;
   return (
     '<div><span>失誤風險／建議 EMT-P 能力門檻</span><b style="color:' +
     (short ? 'var(--red)' : 'var(--grn)') +
     '">失誤後果' +
     sevTxt +
-    (r.sev >= 4 ? '（可能國賠）' : '') +
+    (r.sev >= 4 ? '（造成傷害時國賠）' : '') +
     ' · 門檻 ' +
     r.need +
     ' · 目前能力 ' +

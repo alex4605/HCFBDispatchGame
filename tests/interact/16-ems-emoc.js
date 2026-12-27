@@ -53,7 +53,7 @@ const emsPhase2Check = (() => {
       h0.resusUsed >= 1 &&
       RNG_ST === rngBefore;
 
-    // 2) 預立醫囑科技樹：預設核定基礎高級救命術、共 57 節點、嚴格由左至右無重疊、硬體門檻驗證
+    // 2) 預立醫囑科技樹：預設核定基礎高級救命術、共 59 節點、嚴格由左至右無重疊、硬體門檻驗證
     emsProtoEnsure();
     const defaultOk =
       emsProtoHas('acls_recert') &&
@@ -73,7 +73,7 @@ const emsPhase2Check = (() => {
       return !!n && reqs.every((r) => n.prereqs.includes(r));
     };
     const lineageOk =
-      EMS_PROTO_TREE.length === 57 &&
+      EMS_PROTO_TREE.length === 59 &&
       hasPrereq('atropine_iv', ['acls_recert']) &&
       hasPrereq('stemi_read', ['basic_diag']) &&
       hasPrereq('efast', ['pocus_cert']) &&
@@ -82,7 +82,10 @@ const emsPhase2Check = (() => {
       hasPrereq('cpap_bipap', ['combivent']) &&
       hasPrereq('hfnc', ['cpap_bipap']) &&
       hasPrereq('electrolyte', ['adv_pharm']) &&
-      hasPrereq('glucagon', ['electrolyte']) &&
+      hasPrereq('glucagon', ['basic_pharm']) &&
+      hasPrereq('cric', ['intub']) &&
+      hasPrereq('vent_train', ['intub']) &&
+      hasPrereq('ecpr', ['ecpr_alert']) &&
       hasPrereq('ecpr', ['doctor_car', 'pressor']) &&
       emsProtoNode('fentanyl').col > emsProtoNode('tramadol').col &&
       emsDohGate('fentanyl') < emsDohGate('tramadol') &&
@@ -145,7 +148,7 @@ const emsPhase2Check = (() => {
     D0.c = 5;
     // 逐案審查：核定一項後要等審查期才能送下一件
     D0.next = 0;
-    const avail = () => EMS_PROTO_TREE.filter((n) => n.col >= 2 && emsProtoStatus(n.id).state === 'available');
+    const avail = () => EMS_PROTO_TREE.filter((n) => n.col >= 1 && emsProtoStatus(n.id).state === 'available');
     const q1 = avail()[0];
     const q1Err = q1 ? emsProtoUnlock(q1.id) : 'none';
     const q2 = EMS_PROTO_TREE.find((n) => n.col >= 1 && !emsProtoHas(n.id) && emsProtoStatus(n.id).rev > 0);
@@ -227,15 +230,21 @@ const emsPhase2Check = (() => {
       !feverOrd.ids.some((id) => ['txa', 'ltowb', 'ketamine', 'efast'].includes(id)) &&
       !peaOrd.ids.includes('manual_defib') &&
       peaOrd.ids.includes('epi_ohca') &&
-      amiNoTp.ids.join() === 'aspirin_po' &&
+      amiNoTp.ids.length === 0 &&
+      amiNoTp.noMedic.includes('Aspirin 300 mg PO') &&
       amiNoTp.noMedic.includes('Nitroglycerin SL') &&
-      amiVol.ids.join() === 'aspirin_po' &&
+      amiVol.ids.length === 0 &&
       ordWithEquip.mult <= 1.4 &&
       roscWithEquip <= 0.2;
+    // 全血第一階段只由醫師執行；升級後 EMT-P 才能自行輸血
+    const ltU = emsProtoEnsure().unlocked;
+    const ltLv1 = emsAppliedOrders(traumaInc, [upg91]).noDoc.includes('LTOWB 低效價全血') && ltU.ltowb === 1;
+    ltU.ltowb = 2;
     const neuroWithBox = emsAppliedOrders(neuroInc, [upg91]);
     const traumaWithBlood = emsAppliedOrders(traumaInc, [upg91]);
 
     const equipGateOk =
+      ltLv1 &&
       newItemsExist &&
       upgEv.valid &&
       upgEv.stats.hasPortableMonitor === 1 &&
@@ -524,10 +533,12 @@ const emsPhase2Check = (() => {
     const lv1 = emsProtoLv(tid), st1 = emsProtoStatus(tid).state;
     const tr = emsNodeRisk(tid), rk = [tr.sev, tr.need], ro = tr.id;
     const pOl = emsOrderErrP(ro, rk[1] - 30, false, true), pSo = emsOrderErrP(ro, rk[1] - 30, false, false);
-    const pOkHi = emsOrderErrP(ro, rk[1] + 20, false, true) === emsOrderErrP(ro, rk[1] + 20, false, false);
+    const pOkHi = emsOrderErrP(ro, rk[1] + 25, false, true) === emsOrderErrP(ro, rk[1] + 25, false, false);
+    const early = emsProtoUnlock(tid);
+    for (let i = 0; i < EMS_PRAC_N; i++) emsPracAdd([tr.id]);
     const r2 = emsProtoUnlock(tid);
     const twoOk =
-      r1 === '' && lv1 === 1 && st1 === 'olmc' && pOl < pSo && pOkHi && r2 === '' && emsProtoLv(tid) === 2 &&
+      r1 === '' && /再執行 3 件/.test(early) && lv1 === 1 && st1 === 'olmc' && pOl < pSo && pOkHi && r2 === '' && emsProtoLv(tid) === 2 &&
       !emsOlmcIds().has('prehosp_md') && !emsOlmcIds().has('ecpr') && emsOlmcIds().has('stemi_read');
     emsDohRevAdd = revAdd0;
     return {

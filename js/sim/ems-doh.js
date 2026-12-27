@@ -3,7 +3,10 @@
 // - 國賠時，出事的醫囑會被降回線上醫療指導，或暫停數日
 'use strict';
 
-const EMS_DOH_START = 45;
+const EMS_DOH_START = 60;
+/** 線上醫療指導升級為預立醫囑：須累積的執行件數；案件太少時改以列管天數＋情境演練代替 */
+const EMS_PRAC_N = 3;
+const EMS_PRAC_D = 14;
 /** 預立醫囑升級（免逐案請示）比核定線上醫療指導嚴格多少 */
 const EMS_DOH_LV2 = 5;
 
@@ -24,7 +27,7 @@ function emsDohGate(id) {
   const rk = emsNodeRisk(id),
     sev = rk ? rk.sev : 0;
   const big = n.px && n.px.sys >= 500 ? 6 : 0;
-  const md = n.md || n.msu ? 4 : 0;
+  const md = n.md || n.msu || n.mdFirst ? 4 : 0;
   // 第二級管制藥品（Fentanyl）審查較嚴
   const ctl = n.ctl === 2 ? 8 : 0;
   return Math.max(15, Math.min(100, 100 - 7 * n.col - 4 * sev - big - md - ctl));
@@ -33,6 +36,37 @@ function emsDohGate(id) {
 /** 衛生局是否核准：lv 為要核定的層次（1 線上醫療指導／單階段、2 升級預立醫囑） */
 function emsDohOk(id, lv) {
   return emsDohEnsure().c <= emsDohGate(id) - (lv >= 2 ? EMS_DOH_LV2 : 0);
+}
+
+/** 重新開始累積執行件數（首次核定，或國賠後退回） @param {string} id 節點 */
+function emsPracReset(id) {
+  const P = emsProtoEnsure();
+  P.prac = P.prac || {};
+  P.prac[id] = { n: 0, d: S.day || 1 };
+}
+
+/** 結案時累積：本案執行過、仍在第一階段的醫囑各加一件 @param {string[]} ids */
+function emsPracAdd(ids) {
+  for (const id of new Set(ids.map((x) => (emsProtoNode(x) || { id: '' }).id))) {
+    if (!id || emsProtoLv(id) !== 1) continue;
+    const P = emsProtoEnsure();
+    if (!P.prac || !P.prac[id]) emsPracReset(id);
+    if (P.prac) P.prac[id].n++;
+  }
+}
+
+/** 升級為預立醫囑還差多少：n 件數、d 天數，任一項為 0 就能送審 @param {string} id 節點 */
+function emsPracLeft(id) {
+  const P = emsProtoEnsure();
+  // 舊存檔沒有紀錄：從現在開始算
+  if (!P.prac || !P.prac[id]) return { n: EMS_PRAC_N, d: EMS_PRAC_D };
+  const r = P.prac[id];
+  return { n: Math.max(0, EMS_PRAC_N - r.n), d: Math.max(0, EMS_PRAC_D - ((S.day || 1) - r.d)) };
+}
+
+/** 尚不能升級的說明 @param {{ n: number, d: number }} k */
+function emsPracWhy(k) {
+  return '還要再執行 ' + k.n + ' 件，或以情境演練補足（再 ' + k.d + ' 日），衛生局才受理升級';
 }
 
 /** 上一件審查還剩幾日（0 表示可送件） */
@@ -82,8 +116,10 @@ function emsDohBump(d, why) {
 function emsDohDaily() {
   const D = emsDohEnsure();
   for (const k in D.susp) if (D.susp[k] <= (S.day || 1)) delete D.susp[k];
+  const P = emsProtoEnsure();
+  for (const k in P.unlocked) if (emsProtoLv(k) === 1 && !(P.prac && P.prac[k])) emsPracReset(k);
   if (D.bad >= (S.day || 1) - 1) return;
-  const d = -(0.4 + 0.016 * D.c);
+  const d = -(0.2 + 0.008 * D.c);
   D.c = Math.round(Math.max(5, D.c + d) * 10) / 10;
 }
 
@@ -100,7 +136,8 @@ function emsDohOnError(err) {
     const base = nd.id;
     if (emsOlmcIds().has(base) && U[base] >= 2) {
       U[base] = 1;
-      return '；衛生局要求「' + nd.name + '」退回線上醫療指導';
+      emsPracReset(base);
+      return '；衛生局要求「' + nd.name + (nd.mdFirst ? '」退回由醫師執行' : '」退回線上醫療指導');
     }
     emsDohEnsure().susp[base] = (S.day || 1) + 3;
     return '；衛生局暫停「' + nd.name + '」3 日';
