@@ -115,7 +115,7 @@ const guard = createAppSandbox({ seed: 7 }).run(`(() => {
   // 親自指揮時，海巡到場跳出決策；選了就照做
   const pl = B.played, m0 = [sh.cg.m, sh.cg.by];
   B.played = 1; B.dec = null; B.decd = {};
-  const askd = tacShipCgDecide(inc, B) && B.dec.id === 'shipcg' && B.dec.opts.length === 3;
+  const askd = tacShipCgDecide(inc, B) && B.dec.id === 'shipcg' && B.dec.opts.length === 4 && B.dec.opts[3][0] === '交給艇長判斷';
   tacDecPick(inc, B, 0);
   o.dec = askd && sh.cg.m === 'cool' && sh.cg.by === 'ply' && !B.dec;
   B.played = pl; [sh.cg.m, sh.cg.by] = m0; paused = false;

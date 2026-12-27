@@ -65,8 +65,8 @@ const EMS_PORTRAIT_META = {
       // 腦部輪廓與左半球警示區
       '<path d="M36 46 C28 46 25 38 28 32 C26 25 34 20 42 23 C46 19 56 20 58 26 C66 26 69 34 65 40 C67 46 60 51 54 49 L48 55 L43 49 C40 50 38 48 36 46 Z" fill="rgba(192,132,252,.16)" stroke="#c084fc" stroke-width="1.4"/>' +
       '<circle cx="56" cy="34" r="5" fill="rgba(248,113,113,.45)" stroke="#fca5a5" stroke-width="1"/>' +
-      '<rect x="14" y="57" width="68" height="11" rx="2" fill="rgba(192,132,252,.16)" stroke="rgba(192,132,252,.45)" stroke-width="0.8"/>' +
-      '<text x="48" y="64.8" text-anchor="middle" fill="#e9d5ff" font-size="6.3" font-weight="700" font-family="monospace">F · A · S · T</text>',
+      '<rect x="14" y="54.4" width="68" height="9.6" rx="2" fill="#241636" stroke="rgba(192,132,252,.45)" stroke-width="0.8"/>' +
+      '<text x="48" y="61.5" text-anchor="middle" fill="#e9d5ff" font-size="6.3" font-weight="700" font-family="monospace">F · A · S · T</text>',
   },
   resp: {
     lbl: 'AIRWAY · SpO₂',
@@ -195,6 +195,13 @@ const EMS_PORTRAIT_META = {
   },
 };
 
+/** 圖上的字放不下時縮小：中文字算一格，英數算 0.6 格 @param {string} txt @param {number} max 最大字級 @param {number} w 可用寬度 */
+function emsFitFont(txt, max, w) {
+  let em = 0;
+  for (const c of txt) em += c.charCodeAt(0) > 0x2000 ? 1 : 0.61;
+  return Math.min(max, Math.floor((w / em) * 10) / 10);
+}
+
 // 全 EMS 救護案件專屬臨床立繪卡（未到場顯示報案評估、到場後顯示即時生命徵象與主懷疑）
 function portraitEmsHTML(inc) {
   if (!inc) return '';
@@ -271,7 +278,9 @@ function portraitEmsHTML(inc) {
     '<rect x="4" y="4" width="88" height="14" rx="2" fill="rgba(15,23,42,0.9)"/>' +
     '<text x="8" y="13.5" fill="' +
     meta.col +
-    '" font-size="7" font-weight="700" font-family="monospace">' +
+    '" font-size="' +
+    emsFitFont(meta.lbl, 7, 72) +
+    '" font-weight="700" font-family="monospace">' +
     meta.lbl +
     '</text>' +
     '<circle cx="85" cy="11" r="2.4" fill="' +
@@ -290,7 +299,9 @@ function portraitEmsHTML(inc) {
     '<rect x="4" y="83" width="88" height="10" rx="2" fill="rgba(15,23,42,0.92)"/>' +
     '<text x="48" y="90.3" text-anchor="middle" fill="' +
     meta.col +
-    '" font-size="5.9" font-weight="700">' +
+    '" font-size="' +
+    emsFitFont(meta.foot, 6.6, 84) +
+    '" font-weight="700">' +
     meta.foot +
     '</text>' +
     '</svg>';

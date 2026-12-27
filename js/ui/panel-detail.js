@@ -353,7 +353,7 @@ function detailRevealed(inc, d, fw) {
           TB.sq.find((x) => x.mil),
         ),
       });
-    else if (inc.drill && inc.pol >= POL_ST.here && !(TB && TB.rtf)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
+    else if (drillGuardOn(inc)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
   }
   if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
   if (scMeta && scMeta.sc === 'eod') h += portraitEodHTML(inc, inc.tac);

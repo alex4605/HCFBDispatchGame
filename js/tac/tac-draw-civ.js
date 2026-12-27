@@ -319,6 +319,7 @@ function civArms(o, T, sd) {
   if (ar === 'cradle') return [0.72, -0.22, 0.66, 0.42];
   if (ar === 'cover') return [0.62, -0.06, 0.5, 0.7];
   if (ar === 'walker') return [0.95, -0.86, 0.95, 0.86];
+  if (ar === 'sweep') return [1.2, -0.25 - Math.sin(T * 2.6 + sd) * 0.5, 0.5, 0.9];
   if (ar === 'phone') return [0.78, -0.12, 0.74, 0.16];
   if (ar === 'punch') {
     const k = Math.max(0, Math.sin(T * 9 + sd));
@@ -449,7 +450,7 @@ function civMedBag(g, r) {
 /**
  * 站著、坐著或走路的民眾（面向 +x；與消防、警察同一基準尺寸）
  * @param {CanvasRenderingContext2D} g @param {number} r
- * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包），其餘見 civLook
+ * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
  */
 function tacCivFig(g, r, o) {
   const T = o.T || 0,
@@ -482,7 +483,17 @@ function tacCivFig(g, r, o) {
     const x = a[s < 0 ? 0 : 2] * r,
       y = a[s < 0 ? 1 : 3] * r,
       y0 = s * r * 0.8 * wd;
-    tacPArm(g, r, 0, y0, x, y + s * r * (wd - 1) * 0.7, short ? k.skin : k.coat, k.skin, short ? 0.27 : 0.34);
+    tacPArm(
+      g,
+      r,
+      0,
+      y0,
+      x,
+      y + s * r * (wd - 1) * 0.7,
+      short ? k.skin : k.coat,
+      o.gear && o.gear.kit === 'glove' ? '#f1f5f9' : k.skin,
+      short ? 0.27 : 0.34,
+    );
     if (short) tacPArm(g, r, 0, y0, x * 0.42, y0 + (y - y0) * 0.42, k.coat, '', 0.38);
     if (o.medic && s < 0) civBand(g, r, x * 0.35, y0 + (y - y0) * 0.35);
   }
@@ -494,11 +505,13 @@ function tacCivFig(g, r, o) {
   civCloth(g, r, k, z);
   g.restore();
   if (o.medic) civMedBag(g, r);
+  if (o.gear) tcertBody(g, r, o.gear, k, a[0] * r, a[1] * r);
   if (o.sick === 'sling') civSick(g, r, 'sling', k);
   // 背包或斜背包（逃命、打架、抱頭時不畫）
   if (
     !cr &&
     !k.mil &&
+    !o.gear &&
     !k.old &&
     !o.arms &&
     !o.run &&
@@ -520,6 +533,7 @@ function tacCivFig(g, r, o) {
   if (o.baby) civProp(g, r, 'baby', k.sd);
   if (o.prop) civProp(g, r, o.prop, k.sd);
   civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
+  if (o.gear && o.gear.hat) tcertHat(g, r, o.gear.hat);
   if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
   if (o.arms === 'cover') civMuffle(g, r, k);
   if ((o.old || (k.vet && k.sd % 2)) && !cr && !o.aid && !o.baby) {
@@ -545,7 +559,7 @@ function tacCivFig(g, r, o) {
     g.arc(r * 0.14, 0, r * 0.85, 0, TAU);
     g.stroke();
   }
-  skyMan(g, r, false, cr);
+  skyMan(g, r, !!(o.gear && o.gear.vest), cr);
 }
 
 /** 在 (x, y) 畫一位民眾，a 為面向 @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} a @param {number} r @param {any} o 見 tacCivFig */

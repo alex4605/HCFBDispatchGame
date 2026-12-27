@@ -75,6 +75,13 @@ const pkTruck = (x, y) =>
   y +
   ')"><rect x="0" y="0" width="30" height="24" rx="2.4" fill="#b8322a"/><rect x="3" y="4" width="24" height="9" rx="1.2" fill="#a9cfe4"/><rect x="5" y="-3.4" width="8" height="3.4" rx="1" fill="#4f8ff0"/><rect x="17" y="-3.4" width="8" height="3.4" rx="1" fill="#ef5350"/><rect x="0" y="15.4" width="30" height="2.4" fill="#f4f6f8"/><circle cx="5" cy="21" r="1.9" fill="#fff3c4"/><circle cx="25" cy="21" r="1.9" fill="#fff3c4"/></g>';
 
+/** 醫政事務科科長手上的卷宗 @param {[string, string, string]} K @param {string} mark 批註 */
+const pkRevFront = (K, mark) =>
+  pkTag(27, 80, '醫政科', '#1e2650', '#dfe4ff') +
+  pkBoard(76, 81, 8, '#4b558f', '#94a3b8') +
+  (mark ? '<g transform="translate(76 81) rotate(8)">' + mark + '</g>' : '') +
+  pkHand(66, 90, K);
+
 /** @type {Record<string, any>} */
 const HQ_CAST = {
   // ── 各科主管 ──
@@ -568,6 +575,23 @@ const HQ_CAST = {
     front: (K) =>
       pkTag(31, 74, '衛生局', '#0a4a46', '#d9fff6') + pkBoard(68, 84, 8, '#0f766e', '#5eead4') + pkHand(60, 92, K),
   },
+  // 衛生局醫政事務科科長，審預立醫囑：深藍西裝、細框眼鏡，手上是審查卷；表情與卷上的批註隨保守度改變（HQ_CAST_MOOD）
+  doh_review: {
+    skin: 'fair',
+    face: 'slim',
+    hair: 'recede',
+    hc: '#5a5d66',
+    brow: 'flat',
+    mouth: 'flat',
+    age: 2,
+    glass: '#c3a25a',
+    glassR: 1.6,
+    wear: 'suit',
+    w: { c: '#2b3560', c2: '#37437a', tie: '#0f766e' },
+    bg: ['#4b558f', '#10142c'],
+    back: pkShelf('#a5b4fc', '#5eead4'),
+    front: (K) => pkRevFront(K, ''),
+  },
   cga_liaison: {
     skin: 'tan',
     face: 'square',
@@ -585,5 +609,24 @@ const HQ_CAST = {
     front:
       pkL('M41 61 Q38 72 43 80 M55 61 Q58 72 53 80', '#10181f', 1.4) +
       '<rect x="38" y="78" width="9" height="13" rx="2.4" fill="#141c26" stroke="#6b7a8e" stroke-width="0.8"/><rect x="49" y="78" width="9" height="13" rx="2.4" fill="#141c26" stroke="#6b7a8e" stroke-width="0.8"/><rect x="46.6" y="80" width="3" height="5" fill="#6b7a8e"/>',
+  },
+};
+
+/** 同一個人的其他表情：只寫和平常不同的地方 @type {Record<string, Record<string, any>>} */
+const HQ_CAST_MOOD = {
+  doh_review: {
+    // 保守度高：皺眉、抿嘴，卷上畫紅色問號
+    wary: {
+      brow: 'stern',
+      mouth: 'firm',
+      front: (/** @type {[string, string, string]} */ K) =>
+        pkRevFront(K, pkL('M0.6 -3.4 Q1 -7 4 -7 Q7.4 -6.6 6.8 -3.4 Q6.4 -1 3.8 0.4 V3 M3.8 6.2 V6.5', '#dc2626', 2)),
+    },
+    // 保守度低：眉頭放鬆、微笑，卷上打綠勾
+    open: {
+      brow: 'kind',
+      mouth: 'warm',
+      front: (/** @type {[string, string, string]} */ K) => pkRevFront(K, pkL('M-1 1 L2.4 5 L8 -4', '#16a34a', 2.6)),
+    },
   },
 };

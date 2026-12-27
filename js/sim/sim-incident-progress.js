@@ -10,7 +10,10 @@ function stepAgencies(inc, Kd, dt, first) {
       inc.pol = POL_ST.here;
       inc.polAt = S.t;
       syncOp(KIND[inc.k] && KIND[inc.k].z === 'hiway' ? 'hwp' : 'pol');
-      if (citDohCase(inc)) syncOp('doh');
+      if (citDohCase(inc)) {
+        syncOp('doh');
+        emsDohCoop('op');
+      }
       const pr = polRoleOf(inc);
       radio(
         inc,
@@ -23,7 +26,9 @@ function stepAgencies(inc, Kd, dt, first) {
               ? '警方已到場，於外圍拉設封鎖線警戒並協助疏導圍觀民眾。'
               : pr === 'psych'
                 ? '警方已到場協助戒護隔離與現場安全管制。'
-                : '警方已到場，現場由警方協助警戒管制。',
+                : psPolAuto(inc)
+                  ? '警方已到場，一部分人管制路口，其他人協助搜索。'
+                  : '警方已到場，現場由警方協助警戒管制。',
       );
     }
   }
@@ -185,6 +190,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       (inc.slow || 1) *
       (inc.epa === EPA_ST.here ? 1.25 : 1) *
       cgaWork(inc) *
+      psWork(inc) *
       citWork(inc) *
       (inc.dai && inc.dai !== 'none' ? 1.18 : 1) *
       (emsOhcaDcHold(inc) ? 0.3 : 1) *

@@ -1827,7 +1827,7 @@ interface GameState {
   /** 緊急救護科預立醫囑科技樹解鎖狀態（js/sim/ems-proto.js） */
   emsDc?: { busy: Record<string, number>; msu: number; n: number };
   /** 衛生局保守度：c 0～100、暫停中的醫囑（到期日）、異動紀錄、最近出事日 */
-  doh?: { c: number; susp: Record<string, number>; log: Array<{ day: number; d: number; why: string }>; bad: number; next?: number };
+  doh?: { c: number; susp: Record<string, number>; log: Array<{ day: number; d: number; why: string }>; bad: number; next?: number; /** 和衛生局合作降低的保守度：當天已降、累計 */ coop?: { day: number; got: number; sum: number } };
   /** 前瞻救護成功紀錄（新聞與感謝函） */
   emsFu?: {
     q: Array<{ id: number; due: number; r?: any }>;
@@ -2741,4 +2741,14 @@ interface Squad {
 interface TacticalState {
   /** 船舶火警：船型、積水、抽水、海巡配合（js/tac/scenarios/tac-ship.js） */
   ship?: any;
+  /** 岸邊建築火警：靠海的那一側與海巡巡防艇（js/tac/scenarios/tac-shore.js） */
+  shore?: any;
+}
+interface TacticalState {
+  /** 警察、海巡協助輕搜救：hold 待命、ask 開口請過、T 各組（js/tac/scenarios/tac-partner-search.js） */
+  ps?: any;
+}
+interface Cell {
+  /** 落水者抓著員警拋的救生圈：不再漂走、體力流失較慢 */
+  buoy?: number;
 }

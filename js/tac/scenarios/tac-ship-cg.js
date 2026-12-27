@@ -1,4 +1,5 @@
-// 船舶火警的海上射水：海巡巡防艇在外海側，不射水、冷卻船殼或對火射水，由現場指揮官跟海巡協調
+// 海上射水：海巡巡防艇在外海側，不射水、冷卻或對火射水，由現場指揮官跟海巡協調；船舶火警（B.ship）與岸邊建築火警（B.shore）共用
+// 艇在哪一段、什麼時候靠過去接人、照指示還是自己判斷，見 tac-sea-boat.js
 // 對火射水能壓外海側的火，但會把煙熱往碼頭側推（船上人員與碼頭上的車組都會受影響），水也全留在船上
 'use strict';
 
@@ -9,6 +10,16 @@ const SHIP_CG_M = {
   cool: { n: '冷卻船殼', d: '水打在船殼外面，減慢鋼板導熱，大多流回海裡' },
   fire: { n: '對火射水', d: '壓外海側的火很快，但煙熱會往碼頭推，水都留在船上' },
 };
+/** 岸邊建築沒有船殼：冷卻的是外牆與兩側鄰棟 */
+const SHORE_CG_M = {
+  hold: SHIP_CG_M.hold,
+  cool: { n: '冷卻外牆', d: '水打在靠海的外牆與兩側鄰棟，擋住輻射熱' },
+  fire: { n: '對火射水', d: '從靠海的窗口打進去，火退得快，但煙熱會往入口這邊推' },
+};
+/** 有海巡配合的現場：船舶火警或岸邊建築火警的共用狀態（sea 海面在哪一側、quay 陸地側、wt 水載、cg 巡防艇） @param {any} B */
+const tacSea = (B) => B.ship || B.shore;
+/** @param {any} B @returns {Record<string, { n: string, d: string }>} */
+const tacCgM = (B) => (B.ship ? SHIP_CG_M : SHORE_CG_M);
 const SHIP_CG_ASK = 28; // 問了之後多久沒回答，艇長自己決定
 
 /** 主甲板以上的火勢 @param {any} B */
@@ -19,7 +30,7 @@ const tacShipLit = (B) => B.cells.some((x) => x.h >= 0.04);
 const tacShipOn = (B) => B.sq.filter((q) => tacIn(q) && !q.down && q.ty !== 'robot').length;
 /** 照規矩該怎麼射：船上有人或快歪了就不對火射水 @param {any} B */
 function tacShipCgBest(B) {
-  const sh = B.ship;
+  const sh = tacSea(B);
   if (sh.wt > 0.6 || !tacShipLit(B)) return 'hold';
   if (tacShipOn(B) || B.cells.some((x) => x.vic > 0))
     return tacShipUp(B) > 0.2 || B.cells.some((x) => x.h > 0.4) ? 'cool' : 'hold';
@@ -27,7 +38,7 @@ function tacShipCgBest(B) {
 }
 /** 沒人回答、默契又不夠時艇長怎麼打：看得到火就打，看不到（在水線下）只冷卻船殼；船歪得厲害就停，抽掉一半水才再開 @param {any} B */
 function tacShipCgOwn(B) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     c = sh.cg,
     raw = syncVal('cga') < 40;
   c.tip = sh.wt > (raw ? 0.75 : 0.6) || (c.tip && sh.wt > 0.38) ? 1 : 0;
@@ -36,7 +47,7 @@ function tacShipCgOwn(B) {
 }
 /** 換射水方式；by：ply 指揮官指定、ai 戰術 AI、cg 艇長自己決定 @param {any} inc @param {any} B @param {string} m @param {string} by */
 function tacShipCgSet(inc, B, m, by) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     c = sh.cg;
   if (!c.here || sh.sunk) return false;
   if (sh.nb && sh.nb.by === 'cg' && !sh.nb.gone) {
@@ -45,34 +56,50 @@ function tacShipCgSet(inc, B, m, by) {
   }
   c.by = by;
   c.ask = 0;
+  c.ovr = by === 'ply' && m === 'fire' && tacShipOn(B) > 0 ? 1 : 0; // 船上有人還是要打：照指示，不再勸
   if (m !== 'fire') c.win = 0;
   if (c.m === m) return true;
   c.m = m;
   c.jet = 0;
+  c.say = 0;
   if (m === 'fire') c.warnT = 5;
   radio(
     inc,
-    by === 'cg' ? '海巡' : '現場',
-    (by === 'cg' ? '沒收到指示，艇長決定' : '請海巡') +
-      { hold: '停止射水，在外海側警戒。', cool: '冷卻船殼，不要打進船艙。', fire: '對火射水。' }[m] +
-      (m === 'fire' ? (by === 'cg' ? '岸上注意煙！' : '碼頭人員退後、戴好面罩。') : ''),
+    by === 'cg' || by === 'auto' ? '海巡' : '現場',
+    (by === 'cg' ? '沒收到指示，艇長決定' : by === 'auto' ? '艇長判斷，' : '請海巡') +
+      {
+        hold: '停止射水，在外海側警戒。',
+        cool: B.ship ? '冷卻船殼，不要打進船艙。' : '冷卻靠海的外牆，不要打進窗口。',
+        fire: '對火射水。',
+      }[m] +
+      (m === 'fire'
+        ? by === 'cg' || by === 'auto'
+          ? '岸上注意煙！'
+          : B.ship
+            ? '碼頭人員退後、戴好面罩。'
+            : '屋內的小組先退出來。'
+        : ''),
   );
   tacEvt(
     inc,
     B,
     m === 'fire' && tacShipOn(B) ? 'warn' : 'milestone',
-    '海巡' + SHIP_CG_M[m].n + (by === 'cg' ? '（自行決定）' : ''),
+    '海巡' + tacCgM(B)[m].n + (by === 'cg' || by === 'auto' ? '（自行決定）' : ''),
   );
   return true;
 }
 /** 巡防艇到場：交船員名冊、問要不要射水 @param {any} inc @param {any} B */
 function tacShipCgArrive(inc, B) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     c = sh.cg;
   c.here = 1;
-  if (inc.cgaM) tacShipCgSet(inc, B, inc.cgaM, 'ply'); // 大地圖上已經指定過
-  c.ask = inc.cgaM ? 0 : SHIP_CG_ASK * (syncVal('cga') < 40 ? 0.55 : 1);
   c.t0 = S.t;
+  if (inc.cgaM) tacShipCgSet(inc, B, inc.cgaM, 'ply'); // 大地圖上已經指定過
+  if (B.shore) {
+    tacShoreArrive(inc, B);
+    return;
+  }
+  c.ask = inc.cgaM ? 0 : SHIP_CG_ASK * (syncVal('cga') < 40 ? 0.55 : 1);
   const L = B.cells.filter((x) => x.vic > 0 && !x.rep);
   for (const x of L) if (rng() < 0.85) x.rep = 1;
   radio(
@@ -102,12 +129,16 @@ function tacShipCgArrive(inc, B) {
 function tacShipCgDecide(inc, B) {
   const on = tacShipOn(B),
     K = ['cool', 'hold', 'fire'],
-    nb = tacShipRaftOn(B) && !B.ship.nb.by ? B.ship.nb : null,
+    nb = B.ship && tacShipRaftOn(B) && !B.ship.nb.by ? B.ship.nb : null,
     /** @type {any[][]} */
     opts = [
-      ['冷卻船殼', '減慢鋼板把熱往上傳，水大多流回海裡'],
+      B.ship
+        ? ['冷卻船殼', '減慢鋼板把熱往上傳，水大多流回海裡']
+        : ['冷卻外牆', '擋住往兩側鄰棟的輻射熱，屋內的人不受影響'],
       ['先不射水', '在外海側警戒、準備撈人'],
-      ['對火射水', '外海側的火退得快；煙熱會往碼頭側' + (on ? '和船上的人' : '') + '推，水都留在船上'],
+      B.ship
+        ? ['對火射水', '外海側的火退得快；煙熱會往碼頭側' + (on ? '和船上的人' : '') + '推，水都留在船上']
+        : ['對火射水', '靠海那一側的火退得快；煙熱會往入口' + (on ? '和屋內的人' : '') + '推'],
     ].map(([n, d], i) => [n, d, (/** @type {any} */ a, /** @type {any} */ b) => tacShipCgSet(a, b, K[i], 'ply')]);
   if (nb)
     opts.push([
@@ -115,30 +146,43 @@ function tacShipCgDecide(inc, B) {
       '拖的時候不能射水，拖完再決定' + (nb.h > 0.2 ? '；它的船殼已經在發燙' : ''),
       (/** @type {any} */ a, /** @type {any} */ b) => tacShipTow(a, b, 'cg'),
     ]);
+  opts.push([
+    '交給艇長判斷',
+    syncVal('cga') >= SEA_TRUST.hi
+      ? '默契夠：會看有沒有人在裡面，自己換方式與位置'
+      : '默契還不夠：看到火多半就直接打，不一定會先問有沒有人在裡面',
+    (/** @type {any} */ a, /** @type {any} */ b) => tacSeaAuto(a, b),
+  ]);
   return tacDecide(
     inc,
     B,
     'shipcg',
     '海巡到了，要不要從海上射水？',
-    (on ? '船上現在有 ' + on + ' 組消防員。' : '船上現在沒有消防員。') + '之後隨時可以在側欄改。',
+    (B.ship ? '船上' : '屋內') + (on ? '現在有 ' + on + ' 組消防員。' : '現在沒有消防員。') + '之後隨時可以在側欄改。',
     opts,
     nb && nb.h > 0.2 ? 3 : K.indexOf(tacShipCgBest(B)),
   );
 }
 /** 對火射水時的效果：外海側降溫，煙熱推到碼頭側 @param {any} inc @param {any} B @param {number} dt */
 function tacShipCgFire(inc, B, dt) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     c = sh.cg,
     N = B.L.N;
   let push = 0;
-  for (let f = B.bf; f < B.F; f++) {
+  // 水砲打得到的高度有限，建築只到四樓；打進窗口的水比打在甲板上少
+  const top = B.ship ? B.F : Math.min(B.F, B.bf + SEA_REACH),
+    eff = B.ship ? 0.03 : 0.024;
+  for (let f = B.bf; f < top; f++) {
     let hot = 0;
     for (const n of N) {
       const x = tacCel(B, f, n.c);
       if (x.h < 0.02) continue;
       hot += x.h;
-      if (n.edge.includes(sh.sea)) x.h = Math.max(0, x.h - dt * 0.03 * c.jet);
-      else if (n.ty === 'hall') x.h = Math.max(0, x.h - dt * 0.012 * c.jet);
+      if (n.edge.includes(sh.sea)) {
+        const w = eff * c.jet * tacSeaNear(B, n.c); // 離艇越近的那一段壓得越快
+        x.h = Math.max(0, x.h - dt * w);
+        if (B.shore) tacWaterAdd(B, x, dt * w * 20);
+      } else if (n.ty === 'hall') x.h = Math.max(0, x.h - dt * 0.012 * c.jet);
     }
     const k = Math.min(1, hot * 0.6) * c.jet;
     push = Math.max(push, k);
@@ -159,14 +203,14 @@ function tacShipCgFire(inc, B, dt) {
       c.warnT = 30;
       const q = B.sq.find((z) => tacIn(z) && !z.down && z.ty !== 'robot');
       radio(inc, q.cs, '海上的水打進來，煙跟熱整個往我們這邊壓！請海巡先停！');
-      tacEvt(inc, B, 'danger', '海上射水把煙熱推向船上人員', 1);
+      tacEvt(inc, B, 'danger', '海上射水把煙熱推向' + (B.ship ? '船上' : '屋內') + '人員', 1);
     }
   }
   return push;
 }
 /** 碼頭上的煙：平常淡淡的，海上對火射水時整片灌過來；沒退後的車組會嗆傷、疲累 @param {any} inc @param {any} B @param {number} push @param {number} dt */
 function tacShipQuay(inc, B, push, dt) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     tg = Math.min(1, tacShipUp(B) * 0.05 + push * 0.9);
   sh.qs += (tg - sh.qs) * Math.min(1, dt * 0.2);
   if (sh.qs < 0.3) return;
@@ -184,42 +228,15 @@ function tacShipQuay(inc, B, push, dt) {
     tacEvt(inc, B, 'warn', '煙熱灌向碼頭');
   }
 }
-/** 退到露天甲板或靠海窗邊的人，巡防艇靠過去直接接走 @param {any} inc @param {any} B @param {number} dt */
-function tacShipPick(inc, B, dt) {
-  const c = B.ship.cg,
-    ok = (x) =>
-      x.vic > 0 &&
-      x.f >= B.bf &&
-      (x.k === 'deck' ||
-        (B.L.N[x.c].edge.includes(B.ship.sea) &&
-          (B.civs || []).some((v) => v.atWin && v.f === x.f && v.c === x.c && v.state !== 'rescued')));
-  if (!c.pk || !ok(c.pk.x)) {
-    const x = c.m === 'fire' ? null : B.cells.find(ok);
-    c.pk = x ? { x, t: 16 } : null;
-    if (x) radio(inc, '海巡', '看到' + tacNm(B, x.f, x.c) + '有人，我們靠過去接。');
-    return;
-  }
-  c.pk.t -= dt;
-  if (c.pk.t > 0) return;
-  const x = c.pk.x,
-    n = x.vic;
-  for (const v of B.civs || []) if (v.f === x.f && v.c === x.c && v.state !== 'dead') v.state = 'rescued';
-  x.vic = 0;
-  c.pk = null;
-  c.got = (c.got || 0) + n;
-  for (let i = 0; i < n; i++) tacPatient(inc, B, x.vh, '海巡', 0, { walk: 1 });
-  radio(inc, '海巡', n + ' 名船員接到艇上了，送回碼頭交給救護。');
-  tacEvt(inc, B, 'victim', '海巡從外海側接走 ' + n + ' 名船員');
-}
 /** 每幀：到場、等指示、射水 @param {any} inc @param {any} B @param {number} dt */
 function tacShipCg(inc, B, dt) {
-  const sh = B.ship,
+  const sh = tacSea(B),
     c = sh.cg;
   if (!c.here && inc.cga === CGA_ST.here) tacShipCgArrive(inc, B);
   let push = 0;
   if (c.here) {
-    c.jet = c.m === 'hold' ? 0 : Math.min(1, (c.jet || 0) + dt * 0.25); // 水砲起壓約 4 秒
-    tacShipPick(inc, B, dt);
+    c.jet = c.m === 'hold' ? 0 : Math.min(1, (c.jet || 0) + (dt * 0.25) / syncMult('cga')); // 水砲起壓約 4 秒，默契高的快一點
+    tacSeaMove(inc, B, dt);
     c.aiT = (c.aiT || 0) - dt;
     if (c.ask > 0) c.ask -= dt;
     // 火滅了還在打只是把船灌沉：艇長自己會停
@@ -228,6 +245,7 @@ function tacShipCg(inc, B, dt) {
       c.win = 0;
       radio(inc, '海巡', '看不到火了，我們停止射水，繼續在外海側警戒。');
     }
+    tacSeaHeed(inc, B);
     if (!tacHistIsPlayerCmd(inc, B)) {
       if (c.aiT <= 0) {
         c.aiT = 4;
@@ -236,17 +254,23 @@ function tacShipCg(inc, B, dt) {
     } else if (c.by !== 'ply' && c.ask <= 0 && c.aiT <= 0 && tacShipLit(B)) {
       // 沒有人回答：默契高的艇長照規矩來，生疏的看到火就打
       c.aiT = 8;
-      tacShipCgSet(inc, B, syncVal('cga') >= 55 ? tacShipCgBest(B) : tacShipCgOwn(B), 'cg');
-    } else tacShipWin(inc, B, dt);
+      tacShipCgSet(
+        inc,
+        B,
+        syncVal('cga') >= SEA_TRUST.hi ? tacShipCgBest(B) : tacShipCgOwn(B),
+        c.by === 'auto' ? 'auto' : 'cg',
+      );
+    } else if (B.ship) tacShipWin(inc, B, dt);
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
     else if (c.m === 'cool')
       // 冷卻船殼：靠海一側的艙間慢慢降溫，機艙也有一點
       for (const n of B.L.N)
         if (n.edge.includes(sh.sea))
-          for (let f = 0; f < B.F; f++) {
+          for (let f = B.ship ? 0 : B.bf; f < (B.ship ? B.F : Math.min(B.F, B.bf + SEA_REACH)); f++) {
             const x = tacCel(B, f, n.c);
-            if (x.h > 0.25) x.h -= dt * 0.0035 * c.jet;
+            if (x.h > 0.25) x.h -= dt * 0.0035 * c.jet * tacSeaNear(B, n.c);
           }
   }
-  tacShipQuay(inc, B, push, dt);
+  tacSeaPick(inc, B, dt);
+  if (B.ship) tacShipQuay(inc, B, push, dt);
 }

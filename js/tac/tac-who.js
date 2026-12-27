@@ -87,7 +87,7 @@ function tacWhoAt(id, k, o = {}) {
 
 /** 案件發生在晚上（21 點到清晨 7 點） @param {any} inc */
 function tacWhoNight(inc) {
-  const h = (((inc.t0 === undefined ? S.t : inc.t0) % DAY_LEN) / DAY_LEN) * 24;
+  const h = gameMinOfDay(inc.t0) / 60;
   return h >= 21 || h < 7;
 }
 

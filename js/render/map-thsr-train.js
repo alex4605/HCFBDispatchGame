@@ -42,7 +42,7 @@ function thsrTrainAt(tr, t) {
   const T = t + tr * THT_SLOT * 0.45,
     n = Math.floor(T / THT_SLOT),
     q = T - n * THT_SLOT,
-    hr = (((n * THT_SLOT - tr * THT_SLOT * 0.45) / DAY_LEN) * 24 + 48) % 24;
+    hr = gameMinOfDay(n * THT_SLOT - tr * THT_SLOT * 0.45) / 60;
   // 進站到出站約 4 個遊戲小時，半夜停駛；其他時段也不是每次都有
   if (hr < 5.5 || hr >= 21 || hsh(n, 61 + tr) > THT_P) return null;
   const D = L[L.length - 1] + THT_IN,

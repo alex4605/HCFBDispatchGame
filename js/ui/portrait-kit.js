@@ -1,6 +1,6 @@
 // 人物立繪共用畫法：臉、髮型、帽子、服裝與光影都從這裡拿，全局的人物才會是同一種畫風
 // 一個人物寫成一份規格（膚色、髮型、服裝、道具、背景），由 pkArt 組成 96×96 的 SVG 內容
-// 接續檔：portraits-cast.js（局本部與外部人物的規格）、portraits-station.js（各分隊帶班幹部）
+// 接續檔：portraits-cast.js（局本部與外部人物的規格）、portraits-station.js（各分隊帶班幹部）、portraits-scene.js（案件到場單位）
 // 光從左上方來：臉與衣服右下較暗；眼睛、眉毛、嘴的畫法固定，只換形狀與顏色
 'use strict';
 
@@ -408,24 +408,28 @@ const PK_DEFS =
   '<linearGradient id="pkFc" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0%" stop-color="#fff" stop-opacity=".2"/><stop offset="50%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#7a3416" stop-opacity=".3"/></linearGradient>' +
   '<linearGradient id="pkSh" x1="0" y1="0" x2="1" y2="0.8"><stop offset="0%" stop-color="#fff" stop-opacity=".1"/><stop offset="45%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".34"/></linearGradient>';
 
-/** 一個人物的完整內容：背景 → 後髮 → 身體 → 頭 → 領口 → 帽子 → 道具 @param {string} id @param {any} o */
+/** 背景：漸層底與後面的景物 @param {string} id @param {any} o */
+const pkGround = (id, o) =>
+  '<defs>' +
+  PK_DEFS +
+  (o.defs || '') +
+  '<radialGradient id="pkB_' +
+  id +
+  '" cx="36%" cy="26%" r="92%"><stop offset="0%" stop-color="' +
+  o.bg[0] +
+  '"/><stop offset="100%" stop-color="' +
+  o.bg[1] +
+  '"/></radialGradient></defs><rect width="96" height="96" fill="url(#pkB_' +
+  id +
+  ')"/>' +
+  (o.back ? '<g opacity=".62">' + o.back + '</g>' : '');
+
+/** 一個人物的完整內容：背景 → 後髮 → 身體 → 頭 → 領口 → 罩在外面的背心或面罩（over） → 帽子 → 道具（front） @param {string} id @param {any} o */
 function pkArt(id, o) {
   const w = PK_WEAR[o.wear] ? PK_WEAR[o.wear](o.w || {}) : PK_WEAR.duty(o.w || {}),
-    g = 'pkB_' + id,
     slim = o.fem ? '<g transform="translate(4.3 0) scale(.91 1)">' : '<g>';
   return (
-    '<defs>' +
-    PK_DEFS +
-    '<radialGradient id="' +
-    g +
-    '" cx="36%" cy="26%" r="92%"><stop offset="0%" stop-color="' +
-    o.bg[0] +
-    '"/><stop offset="100%" stop-color="' +
-    o.bg[1] +
-    '"/></radialGradient></defs><rect width="96" height="96" fill="url(#' +
-    g +
-    ')"/>' +
-    (o.back ? '<g opacity=".62">' + o.back + '</g>' : '') +
+    pkGround(id, o) +
     pkBackHair(o) +
     slim +
     w[0] +
@@ -434,23 +438,8 @@ function pkArt(id, o) {
     slim +
     w[1] +
     '</g>' +
+    (o.over || '') +
     (o.hat ? PK_HAT[o.hat](o.hatC) : '') +
     (o.front ? (typeof o.front === 'function' ? o.front(PK_SKIN[o.skin] || PK_SKIN.light) : o.front) : '')
   );
 }
-
-/** 只要頭的場合（案件立繪卡）：以頭頂到下巴為準縮放到指定位置 @param {any} o @param {number} x 臉中心 @param {number} y 眼睛高度 @param {number} k 倍率 */
-const pkHeadAt = (o, x, y, k) =>
-  '<defs>' +
-  PK_DEFS +
-  '</defs><g transform="translate(' +
-  (x - 48 * k) +
-  ' ' +
-  (y - 40 * k) +
-  ') scale(' +
-  k +
-  ')">' +
-  pkBackHair(o) +
-  pkHead(o) +
-  (o.hat ? PK_HAT[o.hat](o.hatC) : '') +
-  '</g>';

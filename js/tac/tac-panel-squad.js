@@ -125,7 +125,7 @@ function tacChipHTML(B, q, i, sop, bare) {
     (q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0 ? ' sel' : '') +
     (q.down ? ' dn' : '') +
     (q.task === 'idle' && S.t - (q.seen || 0) < 15 ? ' new' : '');
-  const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
+  const stTxt = q.down ? 'MAYDAY' : q.task === 'idle' ? tacRibDoing(B, q) || '待命' : tacQN(B, q) || q.task;
   const sopTag =
     sop && !q.pc
       ? ' <i>SOP</i>'
@@ -252,7 +252,7 @@ function tacBotHTML(inc) {
       ? B.sq
           .map((q) => {
             const isSel = q.u === TAC.sq || TAC.ms.indexOf(q.u) >= 0;
-            const st = q.down ? 'MAYDAY' : q.task === 'idle' ? '待命' : tacQN(B, q) || q.task;
+            const st = q.down ? 'MAYDAY' : q.task === 'idle' ? tacRibDoing(B, q) || '待命' : tacQN(B, q) || q.task;
             const hasAir = q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat' && q.ty !== 'ems';
             const tele = !!((q.vcfg && q.vcfg.scbaTele) || hqGearStats().fire.telePass);
             const airCol = q.air < 0.33 ? 'var(--red)' : q.air < 0.5 ? 'var(--amb)' : 'var(--grn)';

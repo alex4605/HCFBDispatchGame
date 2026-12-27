@@ -1,6 +1,6 @@
 // 案件與戰術面板立繪卡：DOA、T-CERT、防爆小組（EOD）、毒化災應變隊（EPA）、急救先鋒、
 // CIT 警消衛協同、破門警方會同、OHCA 心電監測、急產分娩、RTF 警政特勤分層
-// 以輕量內嵌 SVG 繪製，不依賴外部圖片資源，並即時連動案件／戰術狀態
+// 這裡決定標題、狀態與說明文字，並即時連動案件／戰術狀態；到場單位的人物畫在 portraits-scene.js
 'use strict';
 
 function _portraitWrap(svg, title, titleCol, badgeHtml, desc, borderCol, bgCol) {
@@ -89,52 +89,14 @@ function portraitTcertHTML(inc, opt) {
   opt = opt || {};
   const vil = (inc && inc.tcertN) || '社區';
   const stTxt = opt.st || (inc && inc.rev ? '正在現場進行初期輕搜救與疏導' : '已先行於現場展開輕搜救');
-  const sz = opt.compact ? 64 : 84;
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#161b24;border:1px solid rgba(249,115,22,.6)" aria-label="T-CERT 防災士立繪">' +
-    '<defs>' +
-    '<linearGradient id="tcBg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#1f2937"/><stop offset="100%" stop-color="#111827"/>' +
-    '</linearGradient>' +
-    '<linearGradient id="tcVest" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#tcBg)"/>' +
-    '<circle cx="48" cy="40" r="34" fill="rgba(251,146,60,0.1)"/>' +
-    '<path d="M18 96 L23 64 Q27 56 37 54 L59 54 Q69 56 73 64 L78 96 Z" fill="#334155"/>' +
-    '<path d="M29 55 L41 55 L48 66 L55 55 L67 55 L70 96 L26 96 Z" fill="url(#tcVest)" stroke="#c2410c" stroke-width="0.9"/>' +
-    '<rect x="31" y="55" width="5" height="41" fill="#fef08a" opacity="0.9"/>' +
-    '<rect x="60" y="55" width="5" height="41" fill="#fef08a" opacity="0.9"/>' +
-    '<rect x="27" y="78" width="42" height="5" fill="#fef08a" opacity="0.92"/>' +
-    '<rect x="40" y="67" width="16" height="7" rx="1.5" fill="#1e293b"/>' +
-    '<text x="48" y="72.4" text-anchor="middle" fill="#fde047" font-size="4.8" font-weight="700">T-CERT</text>' +
-    '<path d="M43 56 L48 64 L53 56" stroke="#38bdf8" stroke-width="1" fill="none"/>' +
-    '<circle cx="48" cy="64.5" r="1.6" fill="#e2e8f0"/>' +
-    '<rect x="70" y="73" width="6" height="14" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="0.8"/>' +
-    '<polygon points="73,73 66,58 80,58" fill="rgba(254,240,138,0.22)"/>' +
-    '<rect x="69.5" y="71.5" width="7" height="2.4" rx="0.8" fill="#fef08a"/>' +
-    pkHeadAt(
-      {
-        skin: 'mid',
-        face: 'oval',
-        brow: 'thick',
-        mouth: 'smile',
-        hat: 'hard',
-        hatC: ['#f8fafc', '#e2e8f0', '#f97316'],
-      },
-      48,
-      40,
-      0.98,
-    ) +
-    '<rect x="44" y="23.5" width="8" height="4.5" rx="1.4" fill="#1e293b"/><circle cx="48" cy="25.8" r="1.6" fill="#fef08a"/>' +
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.85)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="#fb923c" font-size="6.4" font-weight="700">台灣防災士 · 輕搜救</text>' +
-    '</svg>';
+  const w = tcertCastIdx(inc),
+    svg = sceneSVG(
+      'tcert' + w,
+      () => pkArt('tcert' + w, tcertSpec(w)),
+      'T-CERT 防災士',
+      'rgba(249,115,22,.6)',
+      opt.compact,
+    );
   return _portraitWrap(
     svg,
     esc(vil) + ' T-CERT 防災士',
@@ -177,57 +139,14 @@ function portraitEodHTML(inc, B, opt) {
             Math.ceil((inc && inc.polT) || 0) +
             's）</span>'
           : '<span style="color:#f87171;font-weight:600">⚠ 爆裂物管制・請轉報 110 防爆小組</span>';
-  const sz = opt.compact ? 64 : 84;
-  const ledCol = disarmed ? '#4ade80' : working ? '#38bdf8' : '#f59e0b';
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#12161d;border:1px solid ' +
-    (disarmed ? 'rgba(74,222,128,.6)' : 'rgba(245,158,11,.6)') +
-    '" aria-label="防爆小組 EOD 立繪">' +
-    '<defs>' +
-    '<linearGradient id="eodBg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#1e242e"/><stop offset="100%" stop-color="#0f131a"/>' +
-    '</linearGradient>' +
-    '<linearGradient id="eodSuit" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#526055"/><stop offset="100%" stop-color="#2f3a32"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#eodBg)"/>' +
-    // 警戒光暈與排爆機器人剪影（右側）
-    '<circle cx="38" cy="44" r="30" fill="rgba(245,158,11,0.08)"/>' +
-    '<g opacity="0.9">' +
-    '<rect x="65" y="65" width="22" height="10" rx="2.5" fill="#334155" stroke="#64748b" stroke-width="0.9"/>' +
-    '<rect x="63" y="74" width="26" height="5" rx="2.5" fill="#0f172a" stroke="#94a3b8" stroke-width="0.8"/>' +
-    '<path d="M76 65 L79 52 L88 47" stroke="#94a3b8" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="79" cy="52" r="2" fill="#f59e0b"/>' +
-    '<circle cx="88" cy="47" r="2" fill="' +
-    ledCol +
-    '"/>' +
-    '</g>' +
-    // 厚重防爆衣肩甲與軀幹
-    '<path d="M10 92 Q12 60 22 52 L54 52 Q64 60 66 92 Z" fill="url(#eodSuit)" stroke="#1f2922" stroke-width="1.2"/>' +
-    // 防爆衣立領護頸與胸甲分塊
-    '<path d="M22 53 Q38 45 54 53 L51 64 L25 64 Z" fill="#3f4d43" stroke="#64746a" stroke-width="0.9"/>' +
-    '<rect x="21" y="65" width="34" height="16" rx="3" fill="#46554a" stroke="#263029" stroke-width="0.9"/>' +
-    '<rect x="27" y="69" width="22" height="8" rx="1.5" fill="#111827"/>' +
-    '<text x="38" y="75" text-anchor="middle" fill="#fde047" font-size="5.6" font-weight="700" font-family="monospace">EOD</text>' +
-    // 厚重防爆頭盔與面罩
-    '<path d="M21 43 Q20 17 38 16 Q56 17 55 43 Q53 52 38 53 Q23 52 21 43 Z" fill="#364239" stroke="#64746a" stroke-width="1.1"/>' +
-    '<path d="M25 30 Q38 25 51 30 L50 43 Q38 47 26 43 Z" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>' +
-    '<path d="M29 33 Q36 30 44 32" stroke="#38bdf8" stroke-width="1.4" opacity="0.55" fill="none" stroke-linecap="round"/>' +
-    // 頭盔側邊警示燈
-    '<circle cx="53" cy="28" r="2.3" fill="' +
-    ledCol +
-    '"/>' +
-    // 底部標籤條
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.88)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="' +
-    (disarmed ? '#86efac' : '#fcd34d') +
-    '" font-size="6.3" font-weight="700">刑事局防爆小組 · EOD</text>' +
-    '</svg>';
+  const led = disarmed ? '#4ade80' : working ? '#38bdf8' : '#f59e0b',
+    svg = sceneSVG(
+      'eod' + led,
+      () => eodArt(led),
+      '防爆小組',
+      disarmed ? 'rgba(74,222,128,.6)' : 'rgba(245,158,11,.6)',
+      opt.compact,
+    );
   return _portraitWrap(
     svg,
     '防爆小組（EOD）聯防處置',
@@ -261,46 +180,7 @@ function portraitEpaHTML(inc, B, opt) {
   const desc =
     (chemKnown ? '已辨識：' + esc(B.chem.n) + '。' : '擅長快速 FTIR 化物辨識、止漏與除污，不消耗消防防護衣套數。') +
     (dwnWarn ? ' ⚠ 下風處氣體飄散中，需 110 協助疏散。' : '');
-  const sz = opt.compact ? 64 : 84;
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#141222;border:1px solid rgba(167,139,250,.6)" aria-label="環境部毒化災應變隊立繪">' +
-    '<defs>' +
-    '<linearGradient id="epaBg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#231c3d"/><stop offset="100%" stop-color="#110e1f"/>' +
-    '</linearGradient>' +
-    '<linearGradient id="epaSuit" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ca8a04"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#epaBg)"/>' +
-    // 毒氣霧氣背景
-    '<circle cx="20" cy="24" r="16" fill="rgba(163,230,53,0.12)"/>' +
-    '<circle cx="78" cy="30" r="18" fill="rgba(167,139,250,0.14)"/>' +
-    // A 級全氣密防護衣連帽輪廓
-    '<path d="M16 94 Q18 56 30 48 L30 28 Q31 13 46 13 Q61 13 62 28 L62 48 Q74 56 76 94 Z" fill="url(#epaSuit)" stroke="#854d0e" stroke-width="1.1"/>' +
-    // 防護衣拉鍊線與反光條
-    '<line x1="46" y1="49" x2="46" y2="85" stroke="#a16207" stroke-width="1.2"/>' +
-    '<rect x="25" y="64" width="42" height="4.5" fill="#fef9c3" opacity="0.85"/>' +
-    // 紫色 EPA 識別臂章
-    '<rect x="36" y="53" width="20" height="7.5" rx="1.5" fill="#4c1d95"/>' +
-    '<text x="46" y="58.6" text-anchor="middle" fill="#f5f3ff" font-size="5" font-weight="700" font-family="monospace">EPA·A</text>' +
-    // 氣密面窗
-    '<rect x="33" y="24" width="26" height="16" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.1"/>' +
-    '<path d="M37 28 Q45 25 54 28" stroke="#67e8f9" stroke-width="1.5" opacity="0.7" fill="none" stroke-linecap="round"/>' +
-    // 手持 FTIR 光譜偵檢儀（右側）
-    '<rect x="66" y="54" width="16" height="22" rx="2.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>' +
-    '<rect x="69" y="57" width="10" height="7" rx="1" fill="#052e16"/>' +
-    '<path d="M70 62 L73 59 L75 61 L78 58" stroke="#4ade80" stroke-width="1.2" fill="none"/>' +
-    '<line x1="74" y1="54" x2="78" y2="43" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>' +
-    '<circle cx="78" cy="43" r="2" fill="#a3e635"/>' +
-    // 底部標籤
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.88)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="#ddd6fe" font-size="6.1" font-weight="700">環境部毒化災應變隊</text>' +
-    '</svg>';
+  const svg = sceneSVG('epa', epaArt, '環境部毒化災應變隊', 'rgba(167,139,250,.6)', opt.compact);
   return _portraitWrap(
     svg,
     '環境部毒化災應變隊（EPA）',
@@ -328,41 +208,16 @@ function portraitPioneerHTML(inc) {
           (aed ? ' · 攜帶 AED' : '') +
           '）</span>'
         : '<span style="color:#94a3b8">○ 尚未有周邊急救先鋒響應</span>';
-  const sz = 84;
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#0e1c20;border:1px solid ' +
-    (pio === 2 ? 'rgba(74,222,128,.65)' : 'rgba(45,212,191,.55)') +
-    '" aria-label="急救先鋒志願者立繪">' +
-    '<defs>' +
-    '<linearGradient id="pioBg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#132a30"/><stop offset="100%" stop-color="#0b161a"/>' +
-    '</linearGradient>' +
-    '<linearGradient id="pioJkt" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#115e59"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#pioBg)"/>' +
-    '<circle cx="44" cy="40" r="32" fill="rgba(45,212,191,0.11)"/>' +
-    // 便服運動外套與志願者識別臂章
-    '<path d="M14 94 L20 62 Q24 54 34 52 L52 52 Q62 54 66 62 L72 94 Z" fill="url(#pioJkt)" stroke="#0f766e" stroke-width="0.9"/>' +
-    '<path d="M35 52 L43 66 L51 52 Z" fill="#e2e8f0"/>' +
-    '<rect x="19" y="64" width="12" height="6" rx="1.5" fill="#bef264"/>' +
-    '<text x="25" y="68.8" text-anchor="middle" fill="#14532d" font-size="4.4" font-weight="700">CPR</text>' +
-    // 頭像（無頭盔便服市民）
-    pkHeadAt({ skin: 'light', face: 'oval', hair: 'young', brow: 'soft', mouth: 'warm' }, 43, 38, 0.94) +
-    // 醒目 AED 電擊包（右側前景）
-    '<rect x="59" y="54" width="28" height="24" rx="4" fill="#facc15" stroke="#a16207" stroke-width="1.1"/>' +
-    '<path d="M68 54 L68 50 Q73 48 78 50 L78 54" stroke="#854d0e" stroke-width="1.8" fill="none"/>' +
-    '<path d="M73 60 C70 57 65 59 66 64 C67 68 73 72 73 72 C73 72 79 68 80 64 C81 59 76 57 73 60 Z" fill="#dc2626"/>' +
-    '<polygon points="73.5,61 70.5,66 73,66 72,70.5 76,65 73.5,65" fill="#fef08a"/>' +
-    // 底部標籤
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.88)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="#5eead4" font-size="6.3" font-weight="700">急救先鋒 · CPR / AED</text>' +
-    '</svg>';
+  const svg = sceneSVG(
+    'pio' + (aed ? 1 : 0),
+    () =>
+      pkArt('pio' + (aed ? 1 : 0), {
+        ...PIONEER_CAST,
+        front: (/** @type {any} */ K) => pkTag(31, 74, 'CPR', '#c8ee7a', '#1d4a20') + (aed ? pkAed(K) : ''),
+      }),
+    '急救先鋒',
+    pio === 2 ? 'rgba(74,222,128,.65)' : 'rgba(45,212,191,.55)',
+  );
   return _portraitWrap(
     svg,
     '聽見 AED · 急救先鋒志願者',
@@ -374,14 +229,6 @@ function portraitPioneerHTML(inc) {
   );
 }
 
-/** 四種協同人員各有自己的長相 @type {Record<string, any>} */
-const CIT_FACE = {
-  nurse: { fem: 1, skin: 'light', face: 'oval', hair: 'bun', brow: 'soft', mouth: 'smile' },
-  school: { fem: 1, skin: 'fair', face: 'round', hair: 'bob', hc: '#3a2a26', brow: 'kind', mouth: 'warm' },
-  suicide: { skin: 'light', face: 'slim', hair: 'side', brow: 'kind', mouth: 'smile', glass: '#26324a', glassR: 3 },
-  dv: { fem: 1, skin: 'mid', face: 'slim', hair: 'pony', brow: 'flat', mouth: 'smile' },
-};
-
 // A4. CIT 警消衛協同對象（衛生局公衛護理師／自殺防治訪視員／校護／家暴 113 協同）
 function portraitCitHTML(inc, B, opt) {
   opt = opt || {};
@@ -389,21 +236,8 @@ function portraitCitHTML(inc, B, opt) {
   const pol = inc ? inc.pol | 0 : 0;
   const hObj = P && (P.health || P.healthPlan);
   const role = P && P.dvMode && !hObj ? 'dv' : (hObj && hObj.role) || (inc && inc.k === 'dv' ? 'dv' : 'nurse');
-  const palette =
-    role === 'school'
-      ? { bg1: '#1c2b22', bg2: '#0f1813', vest: '#10b981', acc: '#6ee7b7', tag: '校護', lbl: '校園護理師 · 輔導協同' }
-      : role === 'suicide'
-        ? { bg1: '#14263a', bg2: '#0c1622', vest: '#0284c7', acc: '#7dd3fc', tag: '關懷', lbl: '自殺防治關懷訪視員' }
-        : role === 'dv'
-          ? {
-              bg1: '#2b1b2e',
-              bg2: '#160f1a',
-              vest: '#7c3aed',
-              acc: '#d8b4fe',
-              tag: '113',
-              lbl: '家暴防治 · 警消衛協同',
-            }
-          : { bg1: '#122c2c', bg2: '#0b191a', vest: '#0d9488', acc: '#5eead4', tag: '衛生局', lbl: '衛生局公衛護理師' };
+  const who = CIT_CAST[role] || CIT_CAST.nurse,
+    acc = { school: '#6ee7b7', suicide: '#7dd3fc', dv: '#d8b4fe' }[role] || '#5eead4';
 
   let title = (hObj && hObj.nm) || (role === 'dv' ? '家暴防治警消協同（113）' : '衛生局公衛護理師（CIT）');
   let badge;
@@ -452,62 +286,20 @@ function portraitCitHTML(inc, B, opt) {
         ? '家暴現場須先由警力隔離施暴方，再由救護評估傷勢並執行 113 責任通報。'
         : '精神急症／危機處置採 CIT 警消衛聯防，先言語降階再由公衛端會同評估。';
   }
-  const sz = opt.compact ? 64 : 84;
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:' +
-    palette.bg2 +
-    ';border:1px solid ' +
-    palette.vest +
-    '" aria-label="CIT 協同人員立繪">' +
-    '<defs>' +
-    '<linearGradient id="citBg_' +
-    role +
-    '" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="' +
-    palette.bg1 +
-    '"/><stop offset="100%" stop-color="' +
-    palette.bg2 +
-    '"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#citBg_' +
-    role +
-    ')"/>' +
-    '<circle cx="48" cy="38" r="32" fill="rgba(255,255,255,0.05)"/>' +
-    // 白襯衫＋醫療／社工背心
-    '<path d="M18 94 L23 62 Q27 54 37 52 L59 52 Q69 54 73 62 L78 94 Z" fill="#e2e8f0"/>' +
-    '<path d="M27 53 L40 53 L48 66 L56 53 L69 53 L72 94 L24 94 Z" fill="' +
-    palette.vest +
-    '"/>' +
-    // 識別證掛繩與職稱章
-    '<path d="M41 53 L48 64 L55 53" stroke="#94a3b8" stroke-width="1" fill="none"/>' +
-    '<rect x="38" y="66" width="20" height="8" rx="1.5" fill="#0f172a"/>' +
-    '<text x="48" y="72" text-anchor="middle" fill="' +
-    palette.acc +
-    '" font-size="5" font-weight="700">' +
-    palette.tag +
-    '</text>' +
-    // 手持評估板／醫療十字訪視包
-    '<rect x="65" y="61" width="19" height="20" rx="2.5" fill="#f8fafc" stroke="#64748b" stroke-width="1"/>' +
-    '<rect x="70" y="59" width="9" height="3.5" rx="1" fill="#475569"/>' +
-    '<path d="M74.5 66 V76 M69.5 71 H79.5" stroke="' +
-    palette.vest +
-    '" stroke-width="2.6" stroke-linecap="round"/>' +
-    // 頭像（溫和專業神情）
-    pkHeadAt(CIT_FACE[role] || CIT_FACE.nurse, 48, 37.5, 0.94) +
-    // 底部標籤
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.88)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="' +
-    palette.acc +
-    '" font-size="6.1" font-weight="700">' +
-    palette.lbl +
-    '</text>' +
-    '</svg>';
-  return _portraitWrap(svg, esc(title), palette.acc, badge, desc, palette.vest, 'rgba(15,23,32,.78)');
+  const svg = sceneSVG(
+    'cit' + who.tag,
+    () =>
+      pkArt('cit_' + role, {
+        ...who,
+        wear: 'vest',
+        w: { c: who.c, trim: 'rgba(255,255,255,.35)' },
+        front: (/** @type {any} */ K) => pkTag(33, 75, who.tag, '#0f1a28', acc) + pkCrossBoard(who.c)(K),
+      }),
+    'CIT 協同人員',
+    who.c,
+    opt.compact,
+  );
+  return _portraitWrap(svg, esc(title), acc, badge, desc, who.c, 'rgba(15,23,32,.78)');
 }
 
 // A5. 破門救援／異味破門：警方會同見證卡
@@ -528,65 +320,22 @@ function portraitForcedWitnessHTML(inc, B, opt) {
       Math.ceil((inc && inc.polT) || 0) +
       's）</span>';
   else badge = '<span style="color:#f87171;font-weight:600">🔒 住宅反鎖・依規定須轉報 110 會同破門</span>';
-  const sz = opt.compact ? 64 : 84;
-  const stCol = witOK && !noWit ? '#4ade80' : pol >= POL_ST.here ? '#4ade80' : '#fbbf24';
-  const svg =
-    '<svg viewBox="0 0 96 96" width="' +
-    sz +
-    '" height="' +
-    sz +
-    '" style="flex:0 0 auto;border-radius:6px;background:#141820;border:1px solid ' +
-    (pol >= POL_ST.here || (witOK && !noWit) ? 'rgba(74,222,128,.55)' : 'rgba(251,191,36,.55)') +
-    '" aria-label="破門警方會同見證立繪">' +
-    '<defs>' +
-    '<linearGradient id="witBg" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/>' +
-    '</linearGradient>' +
-    '</defs>' +
-    '<rect width="96" height="96" fill="url(#witBg)"/>' +
-    // 右側深鎖防盜鐵門
-    '<rect x="52" y="12" width="34" height="70" rx="2" fill="#334155" stroke="#64748b" stroke-width="1.2"/>' +
-    '<rect x="56" y="18" width="26" height="24" rx="1.5" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>' +
-    '<rect x="56" y="48" width="26" height="26" rx="1.5" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>' +
-    // 門鎖與狀態燈
-    '<circle cx="57" cy="45" r="2.6" fill="#e2e8f0"/>' +
-    '<rect x="64" y="25" width="10" height="9" rx="1.5" fill="' +
-    stCol +
-    '"/>' +
-    '<path d="M66.5 25 V22 A2.5 2.5 0 0 1 71.5 22 V25" stroke="' +
-    stCol +
-    '" stroke-width="1.6" fill="none"/>' +
-    // 左側會同員警剪影＋警徽
-    '<path d="M8 86 L12 58 Q16 51 26 50 L36 50 Q44 52 46 60 L49 86 Z" fill="#1e3a5f" stroke="#3b82f6" stroke-width="0.8"/>' +
-    pkHeadAt(
-      {
-        skin: 'light',
-        face: 'square',
-        brow: 'flat',
-        mouth: 'flat',
-        hat: 'peak',
-        hatC: ['#26407a', '#16264c', '#f0cc62'],
-      },
-      30,
-      37.5,
-      0.78,
-    ) +
-    '<path d="M24 50 L30 56 L36 50" fill="#cbd5e1" stroke="#1e3a5f" stroke-width="0.6"/>' +
-    '<rect x="37" y="56" width="7" height="2.2" rx="0.5" fill="#e5e7eb"/>' +
-    '<polygon points="22,60 27,58 32,60 31,66 27,69 23,66" fill="#facc15"/>' +
-    // 底部標籤
-    '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.9)"/>' +
-    '<text x="48" y="91.2" text-anchor="middle" fill="#fde68a" font-size="6.1" font-weight="700">' +
-    (isOdor ? '異味破門 · 警方會同' : '破門救援 · 警方見證') +
-    '</text>' +
-    '</svg>';
+  const ok = pol >= POL_ST.here || (witOK && !noWit),
+    lock = ok ? '#4ade80' : '#fbbf24',
+    svg = sceneSVG(
+      'wit' + lock,
+      () => pkArt('wit' + lock.slice(1), witnessSpec(lock)),
+      '破門會同員警',
+      ok ? 'rgba(74,222,128,.55)' : 'rgba(251,191,36,.55)',
+      opt.compact,
+    );
   return _portraitWrap(
     svg,
     isOdor ? '疑似異味反鎖・警方會同破門' : '住宅破門救援・警方會同見證',
     '#fde68a',
     badge,
     '非立即燃燒之住宅反鎖破門須會同警方見證；唯屋內受困者生命危急時可依緊急避難先行進入。',
-    pol >= POL_ST.here || (witOK && !noWit) ? 'rgba(74,222,128,.4)' : 'rgba(251,191,36,.42)',
+    ok ? 'rgba(74,222,128,.4)' : 'rgba(251,191,36,.42)',
     'rgba(18,24,36,.78)',
   );
 }

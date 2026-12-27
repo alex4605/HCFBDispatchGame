@@ -404,25 +404,7 @@ function mapVehSimple(g, u, t, L, W, mv, lightOn, afloat) {
   const hl = L / 2,
     hw = W / 2;
   if (afloat || st === 'boat') {
-    g.fillStyle = col;
-    g.beginPath();
-    g.moveTo(-hl, -hw * 0.86);
-    g.lineTo(hl * 0.45, -hw * 0.86);
-    g.lineTo(hl, 0);
-    g.lineTo(hl * 0.45, hw * 0.86);
-    g.lineTo(-hl, hw * 0.86);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(10,14,18,.75)';
-    g.lineWidth = 1;
-    g.stroke();
-    g.fillStyle = '#1e293b';
-    g.fillRect(-hl * 0.15, -hw * 0.48, hl * 0.5, hw * 0.96);
-    if (mv) {
-      g.fillStyle = 'rgba(255,255,255,.48)';
-      g.fillRect(-hl - L * 0.22, -hw * 0.25, L * 0.18, Math.max(1, W * 0.14));
-      g.fillRect(-hl - L * 0.34, hw * 0.12, L * 0.14, Math.max(1, W * 0.12));
-    }
+    ribBoat(g, L, { crew: afloat ? 3 : 0, sp: afloat && mv ? 0.8 : 0, T: t, dry: afloat ? 0 : 1 });
     if (lightOn) {
       g.fillStyle = ((t * 6) | 0) % 2 ? '#ff2d26' : '#3b82f6';
       g.beginPath();

@@ -7,7 +7,7 @@ const tacFdWhere = (B) => (B.ship ? '艙梯' : '樓梯間');
 const TAC_FDN = { auto: '常閉', mag: '常開（連動）', wedge: '被卡住常開', gone: '已被拆除' };
 // 小組經過樓梯間的防火門：常閉門開門通過後自動關回；有水帶通過時門被卡住無法關閉
 function tacFDPass(inc, B, q, key, d) {
-  if (!B.fdK.has(d.f)) {
+  if (!B.fdK.has(d.f) && !tacNoFire(B)) {
     B.fdK.add(d.f);
     const bad = [...B.fd.values()].filter((x) => x.f === d.f && (x.t === 'gone' || x.t === 'wedge'));
     if (bad.length) {

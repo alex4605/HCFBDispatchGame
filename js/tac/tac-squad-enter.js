@@ -116,7 +116,11 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
       if (B.hoseDoor) B.hoseDoor.delete(dk);
       if (wasShut && q.task !== 'exit' && !(B._dcSay && B._dcSay.has(dk))) {
         (B._dcSay || (B._dcSay = new Set())).add(dk);
-        radio(inc, q.cs, '進入' + tacNm(B, q.f, ns[1]) + '並隨手關門，維持火煙侷限。');
+        radio(
+          inc,
+          q.cs,
+          '進入' + tacNm(B, q.f, ns[1]) + (tacNoFire(B) ? '並隨手關門。' : '並隨手關門，維持火煙侷限。'),
+        );
       }
     } else {
       (B.hoseDoor || (B.hoseDoor = new Set())).add(dk);

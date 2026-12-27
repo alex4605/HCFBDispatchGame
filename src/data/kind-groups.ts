@@ -35,6 +35,10 @@ export const KIND_SET = {
   childTrauma: set('kidcar balcony'),
   /** 現場環境帶來的傷情 */
   sceneWet: set('drown swift mob kayak flood diveacc ship'),
+  /** 岸邊建築火警：旁邊就是海時，海巡巡防艇會到場從海上射水 */
+  shoreFire: set(`mfire hifire fact deptfire skyscraper hospfire warehouse farmfire tinfire chemfire market nursing dorm
+    acfire gasblast rooffire shopfire ktvfire templefire oldhouse officefire cramfire garagefire arcadefire jossshop hotelfire
+    ductfire coldstore barnfire cinemafire dustexp`),
   sceneCrush: set(
     'collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot fencespike parktower farmroll train derail slide',
   ),
@@ -54,6 +58,9 @@ export const KIND_SET = {
   /** 不拿來說笑的案件 */
   grave: set(`traumaohca kidfever kidcar kidcall kidunres suicall selfharm crisis collapse tactical crowd lonewolf
     terror mci dv`),
+
+  /** 搜索型、不必破壞：默契高的警方會主動協助輕搜救（海巡看 CGA_K） */
+  partnerSearch: set('search mrescue hypothermia drown swift mob kayak fishing diveacc shore'),
 
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */

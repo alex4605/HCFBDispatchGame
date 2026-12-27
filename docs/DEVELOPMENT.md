@@ -96,7 +96,9 @@ git push origin v1.1.0
 - **檔名與函式用內容命名**：不用 `2`、`3`、`-b` 這類流水號（`test:lint` 會擋）。單檔盡量在 600 行以內，超過就依內容拆成接續檔，檔頭寫明接到哪裡；純資料表（案類、器材）可以例外。拆檔時依內容分，例如案類依 `cls` 放在 `kinds-fire.js`（場所與車船接在 `kinds-fire-places.js`）、`kinds-ems.js`（急病與心理接在 `kinds-ems-illness.js`）、`kinds-rescue.js`、`kinds-rescue-mass.js`、`kinds-other.js`。檔名寫出功能，不用只有作者看得懂的縮寫（例如 `water-plan.js` 而不是 `wsp.js`、`duty-injury.js` 而不是 `lod.js`）；程式裡的函式前綴沿用舊名。長函式依步驟拆成小函式，一長串 `if (類型 === …)` 改成對照表（例：`TAC_VEH_DECK`、`TAC_HIST_FLOOR`、`TAC_HIST_TABS`）。戰術場景對照：
   - `tac-vehgas` 車輛火災、油罐車、瓦斯、一氧化碳、侷限空間、氯氣
   - `tac-struct` 隧道、貨櫃場、建物倒塌、破門、電梯
-  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-seal` 機艙封艙灌泡沫；`-raft` 並排綁著的隔壁漁船；`-cg` 海巡射水；`-window` 船上沒人時請海巡對火射水的空檔；`-ui` 側欄與船上用語；`-draw` 船殼、海面與巡防艇。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
+  - `tac-ship` 船舶火警的船型與艙間；`-run` 導熱、積水、傾斜、沉船與船主反應；`-seal` 機艙封艙灌泡沫；`-raft` 並排綁著的隔壁漁船；`-cg` 海巡射水；`-window` 船上沒人時請海巡對火射水的空檔；`-ui` 側欄與船上用語；`-draw` 船殼與海面。地點與船員在成案時由 `js/sim/ship-quay.js` 決定
+  - `tac-sea-boat` 海上船艇的行動（船舶火警 `B.ship` 與岸邊建築火警 `B.shore` 共用，一律用 `tacSea(B)` 取狀態）：巡防艇的沿岸位置 `cg.u`、指定哪一段 `cg.sec`、依默契自主（`SEA_TRUST`：55 以上看到有人在裡面會先停水、會跟著火移動；40 以下照打、停在原地）、交給艇長（`cg.by = 'auto'`），以及救生艇戒護與接人；畫面在 `tac-sea-draw`
+  - `tac-shore` 岸邊建築火警：`KIND_SET.shoreFire` 的案類旁邊那一格是海時成立，靠海側改成「海面」；默契 55 以上海巡看到煙會主動出港（`cgaCall`）。船艇俯視圖都在 `js/render/boat-art.js`（`cgaBoat`、`ribBoat`），大地圖與戰術共用
   - `tac-indus` 化學洩漏、實驗室、國道多車事故、吊車倒塌、人孔
   - `tac-major` 軌道、坍陷、邊坡、高空、航空器、變電箱、人潮、大量傷病患
   - `tac-minor` 車禍受困、機械夾傷、工安墜落、電線掉落等小型勤務
@@ -121,8 +123,12 @@ git push origin v1.1.0
 - **遠近景**：車輛與建物共用 `js/render/map-lod.js` 的 `mapLod(c)`：遠景（每格 < 20 px）只有圖示與色塊、中景（20～55）簡化輪廓、近景（56 以上）全部細節與動態。建物只寫一份細節畫法，包在 `lodArt(c, fn)` 裡，中景會自動略過實際尺寸太小的東西與文字；不想被略過的（車輛、進度環）用 `lodRaw`，停在建物裡的消防車用 `lodVeh`。機場與海、空軍基地、陸軍官校的遠景分區色塊在 `site-far.js`（改版面時要一起改）。不要在各檔另寫倍率門檻。
 - **醫院**：名單與位置在 `js/data/places-fixed.js`（棋盤定位的 `HIDX`、後加的 `HNEAR`；蓋在基地裡的用 `site` 指定保留地 `HOLD` 裡的位置），分級量能在 `js/sim/ems-emoc.js`，外觀在 `js/ui/hosp-style.js`，三處順序要一致；存檔記的是第幾家，新的一律加在最後。`below` 為緊接在哪一家下方；`annex` 不是醫院，蓋城時先放在 `HOSP` 裡替旁邊的機關留地，`placeLandmarks` 再移到 `LMK`，所以一定要是最後一筆（衛生局）。
 - **警消衛協力**：默契值都在 `js/sim/partner-sync.js` 的 `SYNC_AG`（警方、急診、海巡、衛生局），有 `cost` 的才能直接按鈕辦演練。警方與衛生局走 `js/sim/cit-joint.js`：`RANGE_DRILL` 是楠林室內靶場的 RTF、CIT 聯合演練（派員參演，或局長通過第 6、7 關），「CIT 聯合概論」有人結訓也算。`S.sync.pol.cit` 是員警的 CIT 熟練度，`citPolBehavior` 依它決定現場員警是警戒、主動降階還是不小心升階；衛生局默契決定派不派得出人（`citDohP`）、會同評估速度與安撫效果。教學關卡固定，不受這些數值影響。
+- **醫政事務科科長（醫囑審查）**：官銜比照高雄市政府衛生局組織規程（醫政事務科掌理緊急醫療救護）。衛生局有兩位窗口，CIT 是心理衛生科（`js/ui/doh-hq.js`），預立醫囑是醫政事務科（`js/ui/doh-review.js`）。態度只看保守度：55 以上存疑、35～54 審慎、低於 35 開放；整體看法在 `DOH_REV_LINES`，單一醫囑在 `DOH_REV_NODE`，沒有專屬台詞的依性質用 `DOH_REV_KIND`，新增醫囑不必另外補。立繪的表情寫在 `HQ_CAST_MOOD`，只列和平常不同的欄位。保守度的增減都在 `js/sim/ems-doh.js`：`emsDohCoop` 是和衛生局合作的緩慢下降（會同出勤、CIT 課堂各 0.1，CIT 聯合演練 0.3，每天合計最多 0.3）。
+- **警察、海巡自主輕搜救**：`js/sim/partner-search.js` 的 `psMode` 依默契決定配合程度（55 以上開口才幫、75 以上到場自己分區找、警方 90 以上多一組），適用案類在 `KIND_SET.partnerSearch` 與 `CGA_K`；要破壞、起火、有毒的現場不可以加進去。行動在 `js/tac/scenarios/tac-partner-search.js`（狀態 `B.ps`），人物俯視圖 `tacPsMan` 在 `tac-partner-draw.js`，巡防艇直接用 `cgaBoat`。員警與岸巡只走 `tacPsWalk` 允許的地形；消防派工與接續搜索先問 `tacPsAt`，才不會兩邊擠同一格。快速戰術「警消海巡聯合搜救」用 `sync` 指定默契，可以直接試。
 - **民眾與病人的俯視圖**：不戴頭盔的人一律用 `js/tac/tac-draw-civ.js` 的 `tacCivFig`／`civAt`（站、坐、走），躺著的用 `js/tac/tac-draw-lying.js` 的 `civLie`；外觀由編號決定（`civLook`），不用亂數。軍醫院在 `HOSP_STYLE` 標 `mil`，由 `hospPtLook` 依醫院比例決定誰是官兵（哪個軍種）、榮民或長者；醫護外觀在 `hospStaffLook`，分隊隊員的髮型與衣著在 `js/ui/stn-wear.js`。睡衣、汗衫、工作服等場合服裝（`CIV_WEAR`）與助行器、拐杖、嬰兒、嬰兒床在 `js/tac/tac-draw-civ-wear.js`。
+- **現場時段**：遊戲一天從 06:00 開始（`S.t = 0`），要問現在幾點一律用 `gameMinOfDay()` 或戰術層的 `tacHour()`，不要自己拿 `S.t % DAY_LEN` 換算（會少 6 小時）。測試 383。
 - **現場民眾是誰**：`js/tac/tac-who.js` 依場所、時段決定年齡、衣著、輔具與有沒有抱嬰兒，只影響畫面與文字。每個人用「一開始的位置代號」（`[樓層, 空間, 第幾位, 走不了的原因, 是否臥床]`）認人：房間裡用 `tacVicKey`，要把人帶走時**先呼叫 `tacVicTake` 再扣 `x.vic`**，結果記在小組的 `q.pk` 或民眾的 `cv.pk`；半路放下用 `tacVicPut`。這樣從房間、擔架到集合點都是同一位。抱著嬰兒的人仍算一名受困者。
+- **防災士的樣子**：`js/tac/tac-draw-tcert.js` 的 `tcertWho(案件編號, 第幾位)` 決定。人形用民眾那一套，多數戴安全帽、最多帶一樣東西（手電筒、棉手套、背包、腰包），約兩成的人只穿反光背心；第一位一定戴安全帽、拿手電筒。只影響畫面。
 - **不經過 119 的急診病人**：`js/sim/hosp-visits.js` 的 `hospVisits` 由時刻與雜湊推算（自行就醫、民間轉院；軍醫院偶爾有部隊救護車），不存狀態、不用亂數；躺上床的由 `hospVisitBeds` 併入 `emocSnapshot`，只加減與平均的差，平均占床率不變。`hospPtGone` 決定 119 送來的病人療程結束後的去向；進出動畫在 `js/ui/hosp-comings.js`。特搜醫療組只找 `medPartner` 為真的醫院（軍醫院與精神專科除外）。
 - **急診對話的變化**：`js/ui/hosp-talk-topic.js` 放每日話題（各院每天兩個）、各醫院自己的話題（`HOSP_OWN_LINES`，新增醫院要補）、時段與雨天；`hospLocalLines` 依醫院挑，有危急個案時不聊玩笑話題。
 - **迫降與高鐵**：報案說「即將／準備迫降」的航空器案件（`js/sim/air-landing.js`）先記在 `inc.ldg`，車可以先派、到跑道外側待命；飛機停妥前 `ldgWait(inc)` 為真，不揭露災情、不計時、不能進戰術。飛機位置由 `S.t` 換算，畫在 `js/render/map-landing.js`；歷史性案件「大型客機迫降事故」一律從天上開始。高鐵列車（`js/render/map-thsr-train.js`）只是背景，班次用 `S.t` 與 `hsh` 決定，不動模擬。
@@ -154,7 +160,7 @@ git push origin v1.1.0
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部頁面排法**：每一科都是辦公室俯視圖、主管立繪與建議、業務分類按鈕、內容，由 `js/ui/hq-overview.js` 的 `hqHTML` 統一組合；分類按鈕一律用 `hqSegHTML`（`js/ui/hq-sec-mgmt.js`），各科頁面函式只回傳內容。連結寫成 `data-hqtab="科室:分類"` 或 `hqFocus('mgmt:lg')` 就能直接開到。業務分類有自己的負責人時，內容第一塊放 `hqSubHeadHTML(角色)`。
 - **主管說的話**：科室主管在 `js/ui/hq-chief-lines.js`，業務負責人在 `js/ui/hq-chief-sub-lines.js`，分隊幹部在 `js/ui/stn-chief.js`。每句寫出現條件 `on`、內容 `t`、相關頁面 `go`，`u: 1` 表示該先處理。挑選在 `js/ui/hq-chief.js`，依日期與時段輪替，不用模擬亂數、不寫入存檔。
-- **人物立繪**：全部由 `js/ui/portrait-kit.js` 依規格組成（膚色、髮型、服裝、道具），局本部人物的規格在 `js/ui/portraits-cast.js`、名稱與配色在 `js/ui/portraits-hq.js`，各分隊幹部在 `js/ui/portraits-station.js`（長相由分隊名稱決定）。加新人物只加規格，不要另外手畫一套臉。分隊頁面的值班幹部依序是分隊長或小隊長、資深隊員、役男、從缺（`stnLeadNow`）。
+- **人物立繪**：全部由 `js/ui/portrait-kit.js` 依規格組成（膚色、髮型、服裝、道具），局本部人物的規格在 `js/ui/portraits-cast.js`、名稱與配色在 `js/ui/portraits-hq.js`，各分隊幹部在 `js/ui/portraits-station.js`（長相由分隊名稱決定），案件到場單位（T-CERT、警察與特勤、防爆、毒化災、CIT）在 `js/ui/portraits-scene.js`，國軍在 `js/ui/portraits-army.js`（步兵與後備各一套：救災、面具、警戒哨、演練對抗）。加新人物只加規格，不要另外手畫一套臉。分隊頁面的值班幹部依序是分隊長或小隊長、資深隊員、役男、從缺（`stnLeadNow`）。
 - **裝備捐贈**：種類、用途說明、各車種用到的機會寫在 `js/sim/donate-gear.js` 的 `DON_GEAR`；選車清單依 `donGearRank`（出勤次數與轄區案件）排序，畫面在 `js/ui/hq-donate-gear.js`。
 - **依編號查找**：案件用 `findInc(id)`、車輛用 `findUnit(id)`（`js/world/world-units.js`）。
 - **評鑑**：只能用 `js/sim/rating.js` 的 `repGain(base, why, inc)`（加分，邊際遞減）、`repLose(n, why, inc)`、`repAdd(d, why, inc)` 增減，不要直接改 `S.rep`。原因會彙整進局長日報；跟案件有關的要帶 `inc`，訓練案才不會計入（戰術現場的 `hazRel` 也一樣）。`tests/interact/13-rep.js` 會檢查。

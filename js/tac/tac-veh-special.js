@@ -53,22 +53,30 @@ function tacVehRobot(g, V) {
     g.stroke();
   }
 }
-/** 救生艇與拖車 */
+/** 救生艇架在拖車上：牽引桿、鍍鋅車架、輪子與絞盤，艇裡沒有人（下水後見 tacSquadBoat） */
 function tacVehBoat(g, V) {
-  const { L, R, W, hl, hw } = V;
-  // 救生艇＋拖車（不做 Lv.0~Lv.3 底盤差異）
-  R(-hl, -W * 0.06, L * 0.2, W * 0.12, '#3a3d44');
-  g.fillStyle = '#ea580c';
+  const { L, R, W, cfg, hl, hw } = V;
+  g.strokeStyle = '#aab3b9';
+  g.lineWidth = Math.max(1, W * 0.07);
   g.beginPath();
-  g.moveTo(-hl * 0.6, -hw);
-  g.lineTo(hl * 0.5, -hw);
-  g.quadraticCurveTo(hl, 0, hl * 0.5, hw);
-  g.lineTo(-hl * 0.6, hw);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = '#7c2d12';
-  g.lineWidth = W * 0.12;
+  for (const s of [-1, 1]) {
+    g.moveTo(hl, 0);
+    g.lineTo(hl * 0.62, s * hw * 0.5);
+    g.lineTo(-hl * 0.86, s * hw * 0.5);
+  }
+  for (const x of [-0.8, -0.3, 0.2]) {
+    g.moveTo(hl * x, -hw * 0.62);
+    g.lineTo(hl * x, hw * 0.62);
+  }
   g.stroke();
-  R(-hl * 0.3, -hw * 0.45, L * 0.35, W * 0.45, '#1e293b');
-  R(-hl * 0.62, -W * 0.12, L * 0.06, W * 0.24, '#cbd5e1');
+  for (const s of [-1, 1]) {
+    R(-hl * 0.42, s * hw * 0.92 - W * 0.09, L * 0.15, W * 0.18, '#111418');
+    R(-hl * 0.45, s * hw * 0.84 - W * 0.05, L * 0.18, W * 0.1, '#8d979e');
+    R(-hl * 0.92, s * hw * 0.52 - W * 0.05, L * 0.025, W * 0.1, '#d8322a'); // 尾燈
+  }
+  R(hl * 0.66, -W * 0.07, L * 0.05, W * 0.14, '#3a434b'); // 絞盤
+  g.save();
+  g.translate(-hl * 0.13, 0);
+  ribBoat(g, L * 0.76, { dry: 1, jet: cfg && cfg.boatprop === 'jet' ? 1 : 0 });
+  g.restore();
 }

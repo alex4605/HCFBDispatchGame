@@ -1,6 +1,18 @@
 // 戰術畫面：警方／國軍支援圖層與繪製進入點 drawTac、drawTacView（自 tac-draw.js 拆出）
 'use strict';
 
+/** 演練或重大災害時，由國軍接手的那個路口是步兵還是後備；立繪也看這裡 @param {number} si 第幾個路口 @param {any} inc */
+const drillSideTier = (si, inc) => (((inc.id | 0) + si) % 4 === 0 ? 'infantry' : 'reserve');
+
+/** 韌性演練時現場有沒有國軍警戒哨：還沒進戰術畫面時一律算有，進去後以實際畫出來的路口為準 @param {any} inc */
+function drillGuardOn(inc) {
+  const B = inc.tac;
+  if (!inc.drill || inc.pol < POL_ST.here || (B && (B.rtf || B.psych))) return false;
+  if (!B) return true;
+  const roads = TAC_SIDES.filter((s) => B.sd && B.sd[s] && B.sd[s].road).length;
+  return roads > (inc.id & 1);
+}
+
 // 非 RTF／非精神急症戰術場景的警方／國軍支援圖層：巡邏車／悍馬車、交通錐與指揮棒交管、外圍警戒封鎖線、明顯死亡現場保全
 function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   if (!inc || B.rtf || B.psych) return;
@@ -111,7 +123,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
           (S.sday.wrap && S.sday.wrap.id === inc.sd && S.sday.wrap.lv >= 1));
       const drillMil =
         (inc.drill && ((inc.id | 0) + si) % 2 === 0) || (majorDis && !inc.drill && ((inc.id | 0) + si) % 3 === 0);
-      const pTier = drillMil ? (((inc.id | 0) + si) % 4 === 0 ? 'infantry' : 'reserve') : 'patrol';
+      const pTier = drillMil ? drillSideTier(si, inc) : 'patrol';
       const hvVar = drillMil
         ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[((inc.id | 0) + si) % (inc.drill ? 3 : 2)]
         : undefined;

@@ -213,6 +213,7 @@ function tacSqPos(B, G, q, i) {
         const gp = tacGearCtr(q, tacPR(G.t));
         if (gp) return gp;
       }
+      if (q.ty === 'boat' && tacSea(B)) return tacRibAt(G, B); // 已經下水
       if (B.st.decon && q.task === 'decon') {
         const dg = tacDeconGeom(G, B);
         const actIds = tacDeconAct(B);

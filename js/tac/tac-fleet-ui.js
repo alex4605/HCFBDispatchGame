@@ -113,7 +113,7 @@ function tacFleetRow(inc, u) {
         ? q.down
           ? 'MAYDAY'
           : (tacIn(q) ? tacFlr(B, q.f) + ' ' : '') +
-            (q.task === 'idle' ? '待命' : tacDoing(B, q) || tacQN(B, q) || '作業中')
+            (q.task === 'idle' ? tacRibDoing(B, q) || '待命' : tacDoing(B, q) || tacQN(B, q) || '作業中')
         : u.load > 0
           ? '傷患上車中'
           : u.wd

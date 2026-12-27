@@ -98,6 +98,7 @@ function tacIncidentStep(inc, dt, first, flow) {
     tacSopStep(inc, B, dt);
     tacDecStep(inc, B, dt);
   }
+  tacShoreStep(inc, B, dt);
   tacKtvStep(inc, B, dt);
   tacIdolStep(inc, B, dt);
   tacRidgeStep(inc, B, dt);
@@ -191,7 +192,8 @@ function tacIncidentStep(inc, dt, first, flow) {
     B.doneT += dt;
     if (B.doneT >= 3 && !B.done) {
       B.done = 1;
-      B.burnt = B.cells.filter((x) => x.ty === 'room' && x.fu < 0.3).length;
+      // 沒起過火就沒有燒毀：電梯井、瓦礫、水域等格子本來就沒有可燃物，不能算進去
+      B.burnt = B.peak > 0 ? B.cells.filter((x) => x.ty === 'room' && x.fu < 0.3).length : 0;
       const half = B.burnt > B.R * B.F * 0.5;
       if (half && !inc.train) {
         repLose(5, '火場燒毀過半', inc);

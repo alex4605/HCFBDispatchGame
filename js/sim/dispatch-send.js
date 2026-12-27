@@ -130,7 +130,7 @@ function polNeedsAuto(inc) {
   if (!inc) return false;
   const d = KIND[inc.k] || {};
   if (d.police) return false;
-  if (d.pol || (inc.pm && inc.pm.dead)) return true;
+  if (d.pol || (inc.pm && inc.pm.dead) || psPolAuto(inc)) return true;
   if (POL_TRAF_K[inc.k] || POL_CORDON_K[inc.k]) return true;
   if (d.fire && inc.pm && inc.pm.lvl >= 2) return true;
   return false;
@@ -161,7 +161,9 @@ function callPol(inc, r) {
               : '安民通報，已轉報 110，轄區派出所與交通分隊預估 ' + eta + ' 秒到場協助交通疏導與車道警戒。'
             : role === 'cordon'
               ? '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場協助外圍警戒與人潮疏導。'
-              : '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場。',
+              : psPolAuto(inc)
+                ? '安民通報，已轉報 110，派出所主動派員協助找人，預估 ' + eta + ' 秒到場。'
+                : '安民通報，已轉報 110，警方預估 ' + eta + ' 秒到場。',
   );
   const sn = syncNote(pk) + (withHealth ? syncNote('doh') : '');
   if (sn) radio(inc, CC_CALLSIGN, '安民補充' + sn + '。');

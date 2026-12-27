@@ -1,5 +1,5 @@
 // 港都市政府衛生局：精神急症與自殺危機案件的協力單位（CIT 警消衛）。協作默契、CIT 聯合概論、會同中的案件都在這裡
-// 醫囑審查的「保守度」是另一回事（ems-doh.js），這裡只放入口
+// 醫囑審查的「保守度」是另一回事（ems-doh.js），審查的醫政事務科科長在 doh-review.js
 'use strict';
 
 /** 心理衛生科窗口的話：依默契高低換口氣，每天換一句 */
@@ -69,9 +69,7 @@ function dohHqHTML() {
     h +
     '<div class="shopg">CIT 聯合演練（實兵）</div><div class="sub">在楠林警察局訓練中心的室內靶場辦，衛生局也會派人參加。</div>' +
     '<button data-gopoltc="1" style="margin-top:4px">🛡️ 前往楠林室內靶場</button>' +
-    '<div class="shopg">預立醫囑審查</div><div class="sub">審查看的是保守度（目前 ' +
-    Math.round(emsDohEnsure().c) +
-    '），和協作默契分開計算，在緊急救護科處理。</div>' +
+    dohReviewHTML() +
     '<div class="shopg">合作訓練：CIT 聯合概論（課堂）</div><div class="sub" style="margin-bottom:4px">衛生局、警察局與本局的講師一起上，一般隊員都能報名。有人結訓的日子，衛生局默契與警方的 CIT 熟練度都會提升。</div>' +
     certDetailHTML(c)
   );
