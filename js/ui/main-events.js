@@ -131,6 +131,9 @@ const HQ_CLICK = {
     const [k, to] = String(v).split(':');
     hrSetPolicy(k, to);
   },
+  hrcare(v) {
+    hrCareSet(String(v));
+  },
   emstrain(v) {
     emsSkillSetTrain(Number(v));
   },

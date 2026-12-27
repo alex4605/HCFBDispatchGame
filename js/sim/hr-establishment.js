@@ -5,6 +5,9 @@
 'use strict';
 const HR_EST_MIN = 4; // 每分隊最少編制（至少開得動一台車）
 
+/** 分隊滿編人數 @param {number} si @param {number} def 預設需求 */
+const hrEstMax = (si, def) => Math.max(def, Math.ceil(hrStationSeats(si) * HR_AUTH_K));
+
 /** 分隊編制現況：目標、預設需求、核定、現員、受訓中、上限 */
 function hrEstGet(si) {
   const H = hrEnsure();
@@ -20,7 +23,7 @@ function hrEstGet(si) {
     auth: s.auth,
     staff: s.staff,
     pipe,
-    max: Math.max(def, Math.ceil(seats * HR_AUTH_K)),
+    max: hrEstMax(si, def),
     pool: H.pool | 0,
   };
 }

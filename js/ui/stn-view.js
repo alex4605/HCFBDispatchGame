@@ -191,7 +191,7 @@ function stnViewHTML(si) {
   if (L.cup) notes.push(lineFirst(STN_CUP_LINES) || '');
   if (L.dog) notes.push('門口那隻黑狗叫「水帶」，警鈴一響牠總是第一個衝到車庫。');
   notes.push(...stnPetNotes(si));
-  if (D.hose) notes.push('新式車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');
+  if (D.hose) notes.push('車輛熄火停妥後，尾管接上天花板滑軌的廢氣排除管，車庫不再一股柴油味。');
   if (D.poster) notes.push('起居室牆上貼了隊員小孩畫的消防車，電視旁多了一盆有人在澆的植物。');
   else if (D.mess) notes.push('起居室有點亂：便當盒沒收、紙箱疊在牆角。大家最近太累了。');
   if (D.vac) notes.push('二樓寢室有 ' + D.vac + ' 張床掛著「出缺」牌，床墊捲起來放在床頭。');
@@ -218,7 +218,6 @@ const STN_H = 500;
 function stnDecor(si, C) {
   const A = legacyActs();
   const mor = S.hr && typeof S.hr.morale === 'number' ? S.hr.morale : 70;
-  const us = stnUnits(si);
   const nst0 = typeof NST0 === 'number' ? NST0 : 16;
   return {
     poster: mor >= 75,
@@ -226,15 +225,10 @@ function stnDecor(si, C) {
     vac: Math.max(0, Math.min(6, (C.auth || 0) - (C.staff || 0))),
     board: !!(A && (A.cert || A.emtp)),
     vol: !!(A && A.volTier >= 1) && stnReg(SPOT[si]),
-    hose: us.some((u) => stnNewVeh(u)),
+    hose: hrExhOn(si),
     fresh: si >= nst0 || rbState(si) === 'done',
     rb: rbState(si),
   };
-}
-
-/** 新式車輛（底盤 Lv.2 以上）：停妥後接上廢氣排除管 */
-function stnNewVeh(u) {
-  return tacVehLv(u) >= 2 && u.code !== '警';
 }
 
 /** 出勤準備中（已派遣、整裝倒數未完） */

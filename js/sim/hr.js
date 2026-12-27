@@ -1,4 +1,4 @@
-// 人事系統：分隊編制員額、現員、勤休制度（輪休模式 × 勤中作息）、士氣、超勤加班費、召回與新進人員訓練
+// 人事系統：分隊編制員額、現員、勤休方案（hr-plan.js）、隊員健康（hr-health.js）、士氣、超勤加班費、召回與新進人員訓練
 // 基本薪資由市府人事預算支應（不從局內經費扣），局內經費只負擔超勤加班費、召回加班與新進訓練。
 // 本模組不呼叫 rng()：請假、離職皆以確定性比例與小數累積計算，維持固定種子可重現。
 'use strict';
@@ -23,27 +23,6 @@ const HR_SEATS = {
   機: 3,
   搜: 6,
   指: 3,
-};
-/** 輪休模式：當班比例 */
-const HR_ROT = {
-  d1: { n: '勤一休一', r: 1 / 2, mor: 0, d: '上一天班休一天，當班人力約一半，負擔較輕' },
-  d2: {
-    n: '勤二休一',
-    r: 2 / 3,
-    mor: -6,
-    d: '上兩天班休一天，當班人力約三分之二；連續兩天在隊、顧不了家，超勤時數與疲勞大增',
-  },
-};
-/** 勤中作息：24 小時勤務日內的勤務／休息時數 */
-const HR_REST = {
-  4: {
-    n: '20/4',
-    d: '勤務 20 小時、休息 4 小時，實務常態：隨時可出勤的人最多，超勤領得滿、隊員最開心；局內超勤費最高，帳面超勤時數也多',
-  },
-  8: {
-    n: '16/8',
-    d: '勤務 16 小時、休息 8 小時：每日當班人力合乎法規，但同時上班的人少、超勤領不滿；局內省錢，對議會也好交代',
-  },
 };
 /** 超勤加班費政策 */
 const HR_OT = {
@@ -77,7 +56,6 @@ const HR_DELAY_WAKE = 2; // 動用勤中休息人員：喚醒著裝延遲（秒�
 const HR_DELAY_RECALL = 12; // 停休命令返隊人員：補位出勤延遲（秒）
 const HR_MCI_RECALL = 0.25; // 重大災害電話召回：休假人員可補位的比例
 const HR_OT_WANT = 30; // 隊員理想的每週超勤時數：領滿超勤又不至於過勞
-const HR_FAT_WK = 70; // 每週勤務超過此時數開始累積疲勞（勤一休一 20/4 恰好 70 小時，為實務常態）
 const HR_OT_FULL_MOR = 4; // 超勤領滿的士氣加成
 const HR_STOP_MOR = 6; // 停休命令期間士氣壓力
 const HR_USAR_X = [0, 6, 12, 18]; // 特搜擴編等級：由一般分隊轉調人數
@@ -158,8 +136,7 @@ function hrStationSeats(si) {
 function hrEnsure() {
   if (!S.hr || typeof S.hr !== 'object') {
     S.hr = {
-      rot: 'd1',
-      rest: 4,
+      plan: 'p20',
       ot: 'full',
       morale: 70,
       st: [],
@@ -190,8 +167,9 @@ function hrEnsure() {
   if (!Array.isArray(H.cLog)) H.cLog = [];
   if (!HR_EMTP[H.emtp]) H.emtp = 'keep';
   if (!Array.isArray(H.tpPipe)) H.tpPipe = [];
-  // 舊存檔：18/6 已移除，改為 20/4
-  if (!HR_REST[H.rest]) H.rest = H.rest === 6 ? 4 : 8;
+  hrPlanEnsure(H);
+  hrHealthEnsure(H);
+  hrCareEnsure(H);
   if (!H.stop) H.stop = 0;
   if (!H.stopFor) H.stopFor = 0;
   if (!(H.usarX >= 0 && H.usarX < HR_USAR_X.length)) H.usarX = 0;
@@ -220,11 +198,11 @@ function hrOnNewStation(si) {
   H.st[si] = { auth, staff: Math.ceil(auth * 0.6) };
 }
 
-/** 請假比例：基本 4%，士氣低於 60 每點 +0.4%，補休政策 +6% */
+/** 請假比例：基本 4%，士氣低於 60 每點 +0.4%，補休政策 +6%，健康低於 60 每點 +0.1% */
 function hrLeaveFrac() {
   const H = hrEnsure();
   const ot = HR_OT[H.ot] || HR_OT.full;
-  return 0.04 + Math.max(0, 60 - H.morale) * 0.004 + ot.leave;
+  return 0.04 + Math.max(0, 60 - H.morale) * 0.004 + ot.leave + hrHealthLow() * 0.001 + hrCareOff();
 }
 
 /** 公務勤務與防火宣導佔用人數：執行中的勤務車組員、宣導活動頭兩天由最近分隊派 2 人 */
@@ -261,11 +239,11 @@ function hrNearSt(x, y) {
 function hrShift(si) {
   const H = hrEnsure();
   const s = H.st[si] || { auth: 0, staff: 0 };
-  const rot = HR_ROT[H.rot] || HR_ROT.d1;
+  const P = HR_PLAN[H.plan];
   // 送訓（證照課程、EMT-P 特考、NAP 特搜訓練）與宣導勤務人員離開分隊勤務
   const away = certAway(si) + hrDutyAway(si);
   const avail = Math.max(0, s.staff - away);
-  const shift = Math.floor(avail * rot.r);
+  const shift = Math.floor(avail * P.r);
   // 分隊出過大事：請假的人多一點（事件偏移 -15 約多 3%，js/sim/hr-station-duty.js）
   const leave = hrLeaveFrac() + Math.max(0, -stnMorOff(si)) * 0.002;
   // 被召回過的人：當天在隊上，之後幾天補休（js/sim/borrow.js 的調車清單）
@@ -274,7 +252,7 @@ function hrShift(si) {
     tired = call && !came ? Math.ceil(call.n / 2) : 0;
   const norm = Math.max(0, Math.floor(shift * (1 - leave)) - tired);
   const on = H.stop ? avail : Math.min(avail, norm + came);
-  const awake = Math.floor((norm * (24 - H.rest)) / 24);
+  const awake = Math.floor((norm * (24 - P.rest)) / 24);
   return { on, awake, stopX: on - norm, away, staff: s.staff, auth: s.auth, off: avail - shift };
 }
 
@@ -324,18 +302,6 @@ function hrCallIn(si, n) {
   if (c && c.day === S.day) c.n += n;
   else H.call[si] = { day: S.day, n };
   hrDirty();
-}
-
-/** 每週實際勤務時數（扣除勤中休息） */
-function hrWeekHours() {
-  const H = hrEnsure();
-  const rot = HR_ROT[H.rot] || HR_ROT.d1;
-  return (168 * rot.r * (24 - H.rest)) / 24;
-}
-
-/** 每人每日超勤時數（每週法定 40 小時以外） */
-function hrOtPerDay() {
-  return Math.max(0, hrWeekHours() - 40) / 7;
 }
 
 /** 每 tick：停休命令期間返隊人員的加班時數；災害解除自動復休 */
@@ -413,37 +379,19 @@ function hrTotals() {
   return { auth, staff, on, pipe };
 }
 
-/** 每週實領超勤時數（依加班費政策折算） */
-function hrPaidOtWk() {
-  const H = hrEnsure();
-  return Math.max(0, hrWeekHours() - 40) * (HR_OT[H.ot] || HR_OT.full).pay;
-}
-
-/** 局方對議會報告的每週超勤時數：補休可沖銷一半帳面時數 */
-function hrReportedOtWk() {
-  const H = hrEnsure();
-  return Math.max(0, hrWeekHours() - 40) * (HR_OT[H.ot] || HR_OT.full).rep;
-}
-
-/** 議會觀感（交代）：帳面超勤少＝「有照顧隊員健康權」，超勤多則被質詢；加在議會關係回歸目標上 */
-function hrCouncilFace() {
-  return Math.max(-8, Math.min(6, (HR_OT_WANT - hrReportedOtWk()) / 2.5));
-}
-
 /**
  * 士氣趨近目標與組成（供 UI 顯示）
- * 基層薪資＝本薪＋超勤：理想是領滿超勤又能休息。超勤收入不足（16/8、上限、補休）與過勞（勤二休一、20/4）都扣士氣
+ * 隊員健康、超勤狀況與本俸三個參數：健康見 hr-health.js，收入（超勤加本俸）見 hr-plan.js
  */
 function hrMoraleTarget() {
   const H = hrEnsure();
   const T = hrTotals();
-  const ot = HR_OT[H.ot] || HR_OT.full;
-  const rot = HR_ROT[H.rot] || HR_ROT.d1;
-  const fat = Math.max(0, hrWeekHours() - HR_FAT_WK) * 0.8 - rot.mor;
-  const inc = Math.min(1.2, hrPaidOtWk() / HR_OT_WANT);
-  // 超勤領滿才有快樂的消防員：收入到位另加士氣
-  const pay = (inc - 1) * 18 + (inc >= 0.99 ? HR_OT_FULL_MOR : 0) + ot.mor;
-  const fill = T.auth ? T.staff / T.auth : 1;
+  const hp = hrHealthMor();
+  const pay = hrPayMor();
+  const thin = hrLeaveMor();
+  // 缺員：議會先核下來、還沒補到人的擴編名額不算
+  const want = Math.min(T.auth, Math.ceil(hrSeatNeed() * Math.max(1, hrPlan().need || 0)));
+  const fill = want ? T.staff / want : 1;
   const under = fill < 0.9 ? (0.9 - fill) * 60 : 0;
   const stop = H.stop ? HR_STOP_MOR : 0;
   const short = H.short ? 8 : 0;
@@ -456,8 +404,9 @@ function hrMoraleTarget() {
     old: -old,
     who,
     base: 74,
-    fat: -fat,
+    hp,
     pay,
+    thin: -thin,
     under: -under,
     recall: -stop,
     short: -short,
@@ -465,6 +414,6 @@ function hrMoraleTarget() {
     ev,
     pub,
   };
-  const t = 74 - fat + pay - under - stop - short - psy + ev + pub - old + who;
+  const t = 74 + hp + pay - thin - under - stop - short - psy + ev + pub - old + who;
   return { t: Math.max(5, Math.min(95, Math.round(t))), parts };
 }

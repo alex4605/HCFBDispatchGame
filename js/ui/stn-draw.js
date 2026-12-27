@@ -357,11 +357,11 @@ function stnBlit(g, key, x, y, w, h, fn) {
   g.drawImage(c, x, y, c.width / d, c.height / d);
 }
 
-/** 停在車位的車：戰術模式同款車輛圖（車頭朝上、在隊時警示燈不亮）；新式車接廢氣排除管 */
+/** 停在車位的車：戰術模式同款車輛圖（車頭朝上、在隊時警示燈不亮）；分隊裝了廢氣排除設備就接上排氣管 */
 function stnDrawVeh(g, u, cx, cy, sz, t, out, rail) {
   const { L, W: Wd } = sz;
   const y = cy - out;
-  if (stnNewVeh(u) && rail !== undefined && out < 2) {
+  if (rail !== undefined && out < 2) {
     // 廢氣排除管：天花板滑軌垂下，接在車尾右後方的排氣管
     const tx = cx + Wd * 0.3,
       ty = y + L / 2;

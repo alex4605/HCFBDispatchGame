@@ -145,7 +145,7 @@ function kpiNewStationPreview(i, z, fac) {
     let tot = 0;
     for (const s of H.st) if (s) tot += s.staff;
     burden = (Math.max(0, tot + auth - H.base) - Math.max(0, tot - H.base)) * HR_STAFF_DAY;
-    ot = hrOtLocal(H.ot, auth);
+    ot = hrOtLocal(H.ot, auth) + hrPayCost(H.pay, auth);
   }
   const fleet =
     typeof FLEET_MAINT_K === 'number' ? codes.reduce((s, c) => s + (CODE[c].c || 0) * FLEET_MAINT_K * 0.6, 0) : 0;

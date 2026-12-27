@@ -24,7 +24,7 @@ function hqDonHTML() {
   /** @type {string[]} */
   const cards = [];
   for (const d of dons) {
-    if (d.eq || d.lg) {
+    if (d.eq || d.lg || d.hm) {
       cards.push(hqDonGearCard(d));
       continue;
     }

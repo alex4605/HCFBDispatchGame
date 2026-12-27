@@ -263,6 +263,7 @@ function closeIncident(inc, i) {
   lodRiskClose(inc);
   hrMoodClose(inc);
   emsStressOnClose(inc);
+  hrLoadOnClose(inc);
   let rg = 0,
     tail = unclearCloseTail(inc);
   if (inc.pm.ohca) {

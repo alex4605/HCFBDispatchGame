@@ -99,9 +99,9 @@ function lodRiskMult(inc, cat, u) {
   m *= 1 - Math.min(0.5, cut);
   const H = hrEnsure();
   if (H && H.morale < 50) m *= 1 + (50 - H.morale) / 50; // 士氣低落、精神不集中
-  const fat = Math.max(0, hrWeekHours() - HR_FAT_WK);
-  m *= 1 + fat / 40;
-  if (cat === 'fire' && S.gear && S.gear.fire && S.gear.fire.suit === 'std') m *= 1.2;
+  m *= 1 + hrHealthLow() / 40;
+  if (hrCareOn('coach')) m *= 0.9;
+  if (cat === 'fire' && S.gear && S.gear.fire && S.gear.fire.suit === 'en469') m *= 1.2;
   return m;
 }
 
@@ -155,8 +155,7 @@ function lodRiskCrash(u, severe) {
 /** 每日：長期超時勤務與停休命令可能導致執勤猝發疾病（過勞猝死） */
 function lodRiskDaily() {
   const H = hrEnsure();
-  const fat = Math.max(0, hrWeekHours() - HR_FAT_WK);
-  const p = (fat / 28) * 0.006 + (H.stop ? 0.004 : 0);
+  const p = ((hrHealthLow() / 28) * 0.006 + (H.stop ? 0.004 : 0)) * (hrChkOk() ? HR_CHK_DEATH : 1);
   if (p <= 0 || rng() >= p) return null;
   const us = S.units.filter((u) => typeof u.si === 'number' && u.si >= 0 && !u.ma && u.st !== 'oos');
   if (!us.length) return null;
