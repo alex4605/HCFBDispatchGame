@@ -44,7 +44,7 @@ function tacAskInit(inc, B) {
       P.push({ id: ty, ty, f: -1, c: 0, side, asked: {}, open: 0, seed: (inc.id * 53 + P.length * 211 + 9) & 0xffff });
   const home = KIND_SET.askOwner.has(inc.k) && !B.sc && !B.sdb && !B.hoax && !tacNoFire(B) && B.of >= B.bf,
     guard = !!(B.by && B.by.gd),
-    hr = ((S.t % DAY_LEN) / DAY_LEN) * 24;
+    hr = tacHour();
   if (home) {
     if (!B.civ.away && (inc.train || R(1) < 0.6)) add('owner');
     // 沒有另外畫出樓下住戶的現場，偶爾有鄰居在外面看

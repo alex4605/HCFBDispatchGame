@@ -33,7 +33,7 @@ const TAC_VP_STAIR = 0.3;
 const TAC_VP_STAIR_K = new Set(['hifire', 'cook', 'mfire', 'dorm', 'hotelfire']);
 
 /** 現在是幾點（0～24） */
-const tacHour = () => ((S.t % DAY_LEN) / DAY_LEN) * 24;
+const tacHour = () => gameMinOfDay() / 60;
 /** 建物的使用型態：home 有人住、work 廠房市場倉庫、public 其他 @param {string} k */
 function tacVpSort(k) {
   const L = TAC_KINDS[k] || (KIND_SET.askOwner.has(k) ? ['bed'] : []);
