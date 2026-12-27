@@ -62,6 +62,7 @@
   "js/sim/kinds-ems-dx.js",
   "js/sim/unclear-calls.js",
   "js/sim/case-nonurgent.js",
+  "js/sim/animal-refer.js",
   "js/sim/case-shore.js",
   "js/sim/ship-quay.js",
   "js/sim/case-lang.js",

@@ -299,6 +299,7 @@ interface IncidentParams {
   fake?: number;
   mal?: boolean;
   special?: boolean;
+  keep?: number; // 動物報案留下由本局出勤，不轉報農業局
   sc?: any;
   [key: string]: any;
 }

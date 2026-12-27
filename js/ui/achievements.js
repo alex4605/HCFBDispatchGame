@@ -209,8 +209,9 @@ function achCase(inc, ok, rep) {
   const add = (k) => (ACH.c[k] = achCnt(k) + 1);
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   if (inc.pm && inc.pm.ohcaRosc) add('rosc');
-  // 救貓：動物救援裡，報案人說的是貓
-  if (inc.k === 'animal' && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓'))) add('cat');
+  // 救貓：動物救援裡，報案人說的是貓；轉報農業局的不算
+  if (inc.k === 'animal' && !inc.defl && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓')))
+    add('cat');
   if (Bs.some((B) => B.played) && rep) add('tac');
   achSave();
 }

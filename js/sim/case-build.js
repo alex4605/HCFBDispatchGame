@@ -120,7 +120,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   inc.max = inc.left;
   inc.log = mkLog(k, d, inc);
   caseXLog(inc, d);
-  ccMoodLog(inc);
+  if (!referDue(inc)) ccMoodLog(inc); // 語氣台詞會說車已派出，轉報農業局的不說
   if (inc.calls >= 3) incMoreCallers(inc, d);
   incTcert(inc);
   fiOnSpawn(inc);
@@ -282,15 +282,19 @@ function incSpecial(inc) {
     inc.need = inc.need.concat([mkGroup('ems', 1, 0, ['生命徵象監視器（12 導程）', '氧氣與甦醒球'])]);
     inc.dur = Math.round(inc.dur * 1.2);
   }
-  if (inc.pm.special && (k === 'bee' || k === 'animal')) {
-    inc.nm = k === 'bee' ? '蜂螫傷救護' : '動物咬傷救護';
+  if (inc.pm.special && KIND[k].refer) {
+    inc.nm = k === 'bee' ? '蜂螫傷救護' : k === 'snake' ? '毒蛇咬傷救護' : '動物傷人救護';
     inc.need = [
       mkGroup('ems', 1, 0, ['外傷急救包', '生命徵象監視器（12 導程）', '氧氣與甦醒球']),
       mkGroup('rescue', 1, 0, k === 'bee' ? ['防蜂衣', '捕蜂網具與伸縮桿'] : ['捕蛇夾與捕犬網', '運輸籠']),
     ];
-    inc.phs = k === 'bee' ? PH.med.slice() : ['接觸傷患', '評估過敏反應', '傷處處置', '動物移置', '轉交救護'];
+    inc.phs = k !== 'animal' ? PH.med.slice() : ['接觸傷患', '評估過敏反應', '傷處處置', '動物移置', '轉交救護'];
     if (k === 'bee') {
       inc.pm.cc = 35;
+      inc.pm.als = true;
+    }
+    if (k === 'snake') {
+      inc.pm.cc = medIdxByImp('出血性毒蛇咬傷');
       inc.pm.als = true;
     }
     inc.dur = Math.round(inc.dur * 1.3);
