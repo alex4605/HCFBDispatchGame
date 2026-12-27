@@ -162,6 +162,7 @@ function ambcGoState(inc, u) {
     i: 0,
     p: ambcFar(u),
     addr: addrText(inc),
+    g5: !!emsProtoEnsure().unlocked.tele5g,
     men: 0,
     als: !!u.tp,
     drive: !(u.turn > 0),

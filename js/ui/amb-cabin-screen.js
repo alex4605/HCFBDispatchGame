@@ -108,7 +108,7 @@ function ambcMonitor(g, s, t, y, w, h) {
     }
   }
   // 還沒接上，或沒有回報數字：不畫波形，也不透露
-  if (!wave) T(s.i > 0 ? '數字由車上救護員掌握，沒有回傳' : s.k === 'go' ? '監視器待機' : '病人上車後接上監視器', 28, y + h * 0.33, 10, '#94a3b8', 600); // prettier-ignore
+  if (!wave) T(s.i > 0 ? (s.g5 ? '等待第一組量測' : '數字由車上救護員掌握，沒有回傳') : s.k === 'go' ? '監視器待機' : '病人上車後接上監視器', 28, y + h * 0.33, 10, '#94a3b8', 600); // prettier-ignore
   const x = w - 110;
   g.fillStyle = 'rgba(148,163,184,.25)';
   g.fillRect(x - 5, y + 4, 1, h - 8);
