@@ -73,6 +73,8 @@ function polHqHTML() {
   h +=
     '<div class="sub">默契靠聯合出勤與演練累積，久沒合作會慢慢生疏。默契越高，轉報後不用再來回確認，警方到場越快。CIT 辦得多，員警到精神急症現場會主動降階；幾乎沒辦過，就算是好意也容易講錯話，不小心讓對方更激動。</div>';
 
+  h += psNoteHTML('pol');
+
   h += '<div class="shopg">轉報中的案件</div>';
   if (!cases.length) h += '<div class="sub">目前沒有轉報給 110 的案件。</div>';
   for (const i of cases) {

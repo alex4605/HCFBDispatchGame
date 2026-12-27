@@ -221,7 +221,7 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
     for (const mc of [cl.c].concat(B.L.N[cl.c].nb)) {
       const y = tacCel(B, 0, mc);
       if (y && y.sub) {
-        q.wP = (q.wP || 0) + dt * (mc === cl.c ? 0.22 : 0.12) * bSpd;
+        q.wP = (q.wP || 0) + dt * (mc === cl.c ? 0.22 : 0.12) * bSpd * (B.water.wit ? 1.3 : 1); // wit：岸上問到目擊民眾
         if (q.wP >= 1) {
           q.wP = 0;
           y.sub = 0;

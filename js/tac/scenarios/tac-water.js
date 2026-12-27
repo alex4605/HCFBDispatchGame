@@ -520,10 +520,10 @@ function tacWaterStep(inc, B, dt) {
           : n.tetra
             ? 0.0007
             : 0.0014 * (0.7 + W.flow * 0.5);
-      x.vh = Math.max(0.08, x.vh - dt * decay);
+      x.vh = Math.max(0.08, x.vh - dt * decay * (x.buoy ? 0.45 : 1)); // buoy：抓著員警拋的救生圈
     }
     // 漂流（僅水中未卡住的漂流者，且未正在被救；邊界內夾緊絕不漂出地圖）
-    if (x.drift && !n.bar && !n.tetra && !beingSaved) {
+    if (x.drift && !x.buoy && !n.bar && !n.tetra && !beingSaved) {
       x.driftT = (x.driftT || 0) + dt * (0.45 + W.flow);
       if (x.driftT >= 18) {
         x.driftT = 0;

@@ -47,6 +47,7 @@ function cgaHqHTML(m) {
     '<div class="shopg">協作默契</div><div class="sec-box"><div class="kv">' +
     syncAgRow('cga') +
     '</div></div><div class="sub">默契越高，巡防艇越快到。船舶火警時，默契高的艇長會先問船上有沒有消防員，默契低的可能到了就直接對火射水，把煙熱往碼頭趕。</div>' +
+    psNoteHTML('cga') +
     '<div class="shopg">通報中的案件</div>';
   if (!cases.length) h += '<div class="sub">目前沒有通報給海巡的案件。</div>';
   for (const i of cases) {

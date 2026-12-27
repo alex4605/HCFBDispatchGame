@@ -2742,3 +2742,11 @@ interface TacticalState {
   /** 船舶火警：船型、積水、抽水、海巡配合（js/tac/scenarios/tac-ship.js） */
   ship?: any;
 }
+interface TacticalState {
+  /** 警察、海巡協助輕搜救：hold 待命、ask 開口請過、T 各組（js/tac/scenarios/tac-partner-search.js） */
+  ps?: any;
+}
+interface Cell {
+  /** 落水者抓著員警拋的救生圈：不再漂走、體力流失較慢 */
+  buoy?: number;
+}

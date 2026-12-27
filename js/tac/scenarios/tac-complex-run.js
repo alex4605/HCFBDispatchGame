@@ -261,7 +261,10 @@ function tacComplexAI(inc, B, free, take) {
     }
     const uns = B.cells.filter(
       (x) =>
-        x.ty === 'room' && x.sl < 1 && !B.sq.some((q) => (q.task === 'search' || q.task === 'locate') && q.tc === x.c),
+        x.ty === 'room' &&
+        x.sl < 1 &&
+        !tacPsAt(B, x.c) &&
+        !B.sq.some((q) => (q.task === 'search' || q.task === 'locate') && q.tc === x.c),
     );
     for (const x of uns) {
       const r = free.find((q) => q.ty !== 'robot' && q.ty !== 'ladder' && q.ty !== 'boat');

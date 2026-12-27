@@ -55,6 +55,9 @@ export const KIND_SET = {
   grave: set(`traumaohca kidfever kidcar kidcall kidunres suicall selfharm crisis collapse tactical crowd lonewolf
     terror mci dv`),
 
+  /** 搜索型、不必破壞：默契高的警方會主動協助輕搜救（海巡看 CGA_K） */
+  partnerSearch: set('search mrescue hypothermia drown swift mob kayak fishing diveacc shore'),
+
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */
   hugeSite: set('warehouse coldstore chemfire wastefire landfill'),
