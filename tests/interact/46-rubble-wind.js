@@ -28,7 +28,7 @@ check(
 
 /** 氣爆現場：火已撲滅，只剩一人深埋在已搜過兩次的瓦礫裡 @param {boolean} resc 現場有沒有救助組 */
 const blast = (resc) =>
-  createAppSandbox({ seed: 5 }).run(`(() => {
+  createAppSandbox({ seed: 14 }).run(`(() => {
   S.spawn = 9e9;
   tacHistLaunchScenario('gasblast');
   const inc = S.inc.find((i) => i.id === sel);

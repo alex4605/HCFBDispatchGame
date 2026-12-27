@@ -419,13 +419,27 @@ function portraitRtfHTML(inc, B, opt) {
     meta.tag +
     '</text>' +
     // 頭像與頭盔
-    '<ellipse cx="47" cy="36" rx="11.5" ry="12.5" fill="#d9b499"/>' +
+    pkHeadAt(
+      tier === 'patrol'
+        ? {
+            skin: 'light',
+            face: 'square',
+            brow: 'flat',
+            mouth: 'firm',
+            hat: 'cap',
+            hatC: [meta.helm, '#16264c', '#f0cc62'],
+          }
+        : { skin: 'mid', face: 'square', brow: 'stern', mouth: 'flat', hat: 'cap', hatC: ['none', 'none', 'none'] },
+      47,
+      36,
+      0.92,
+    ) +
     (tier !== 'patrol'
-      ? '<path d="M35 37 Q47 35 59 37 L58 46 Q47 49 36 46 Z" fill="#18181b"/>'
-      : '<circle cx="43" cy="36" r="1.3" fill="#111827"/><circle cx="43.45" cy="35.55" r="0.45" fill="#fff"/><circle cx="51" cy="36" r="1.3" fill="#111827"/><circle cx="51.45" cy="35.55" r="0.45" fill="#fff"/>') +
-    '<path d="M33 32 Q34 14 47 14 Q60 14 61 32 Q47 28 33 32 Z" fill="' +
-    meta.helm +
-    '" stroke="#475569" stroke-width="0.9"/>' +
+      ? '<path d="M34.6 38.6 Q47 36.6 59.4 38.6 L58.6 46 Q55 52.4 47 52.6 Q39 52.4 35.4 46 Z" fill="#18181b"/>' +
+        '<path d="M33 32 Q34 12 47 12 Q60 12 61 32 Q47 28 33 32 Z" fill="' +
+        meta.helm +
+        '" stroke="#475569" stroke-width="0.9"/>'
+      : '') +
     gearSvg +
     shieldSvg +
     // 底部標籤
@@ -520,11 +534,12 @@ function portraitMilHTML(inc, B, opt) {
       '<circle cx="48" cy="46" r="1.4" fill="#55604a"/>' +
       '<ellipse cx="37.5" cy="46.5" rx="3.6" ry="4.4" fill="#2b2f2a" stroke="#0b0d09" stroke-width="0.6" transform="rotate(25 37.5 46.5)"/>' +
       '<ellipse cx="58.5" cy="46.5" rx="3.6" ry="4.4" fill="#2b2f2a" stroke="#0b0d09" stroke-width="0.6" transform="rotate(-25 58.5 46.5)"/>'
-    : '<ellipse cx="36.4" cy="40" rx="2.4" ry="3.4" fill="#e2b896" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="59.6" cy="40" rx="2.4" ry="3.4" fill="#e2b896" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="48" cy="39" rx="12" ry="13" fill="#e2b896"/><path d="M39 43.55 Q48 52.26 57 43.55" stroke="rgba(120,60,40,.08)" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="43.5" cy="39.5" r="1.35" fill="#111827"/><circle cx="43.95" cy="39.05" r="0.45" fill="#fff"/>' +
-      '<circle cx="52.5" cy="39.5" r="1.35" fill="#111827"/><circle cx="52.95" cy="39.05" r="0.45" fill="#fff"/>' +
-      '<path d="M41 35.5 L46 35 M50 35 L55 35.5" stroke="#3b2a1e" stroke-width="1.1"/>' +
-      '<path d="M44.5 45.5 L51.5 45.5" stroke="#7c4a36" stroke-width="1.2" stroke-linecap="round"/>';
+    : pkHeadAt(
+        { skin: 'tan', face: 'square', brow: 'thick', mouth: 'flat', hat: 'cap', hatC: ['none', 'none', 'none'] },
+        48,
+        40.5,
+        0.92,
+      );
   const lbl = guard
     ? '韌性演習 · 外圍警戒'
     : mask

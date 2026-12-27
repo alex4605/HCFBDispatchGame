@@ -59,6 +59,13 @@ const AIR_LIV = ['#1f7a5a', '#6a3fa0', '#c8332c', '#1d4ed8', '#e08a2c', '#0e7490
 /** 登機門的 x（機場座標）：第三個門目前沒有飛機 */
 const AIR_GATES = [7.6, 9.9, 12.2, 14.5, 16.8, 18.9];
 const AIR_EMPTY = 2;
+/** 停機坪滑行線的 y（機場座標） */
+const AIR_LANE_Y = 6.55;
+/** 停機坪滑行線的起訖 x：航廈前、貨運與棚廠前 */
+const AIR_LANE_X = [
+  [6.6, 19.9],
+  [23.2, 33.4],
+];
 
 /** 整座機場（單位為格，AP 左上角為原點） */
 function airportArt(s, g) {
@@ -91,23 +98,20 @@ function airportArt(s, g) {
         );
   airportTerminal(s, g);
   airportAprons(s, g, ty);
-  // 跑道與滑行道的等待線
+  // 跑道；滑行道在道路之後才畫（site-taxiway.js）
   const w = r1 - r0 + 1;
   s.R(r0 - 1.3, ry + 0.02, w + 2.6, 0.96, '#3a3d40'); // 跑道端安全區
-  for (const e of [r0 - 1.25, r1 + 1.05])
-    for (let i = 0; i < 4; i++) s.R(e + i * 0.28, ry + 0.1, 0.08, 0.8, 'rgba(214,184,58,.5)');
+  for (const f of [-1, 1])
+    for (let i = 0; i < 3; i++) {
+      // 黃色人字紋：尖端朝跑道，這段不能起降也不能滑行
+      const x = (f < 0 ? r0 : r1 + 1) + f * (0.16 + i * 0.36);
+      s.L([[x + f * 0.34, ry + 0.1], [x, ry + 0.5], [x + f * 0.34, ry + 0.9]], 'rgba(214,184,58,.6)', 0.05); // prettier-ignore
+    }
   runwayArt(s, r0, ry + 0.06, w, 0.88, 8);
   siteText(g, r0 + 0.98, ry + 0.5, Math.PI / 2, '09', 0.42);
   siteText(g, r1 + 1 - 0.98, ry + 0.5, -Math.PI / 2, '27', 0.42);
-  for (const x of AL.links) {
-    s.R(x + 0.14, ry - 1.1, 0.72, 1.2, '#2f3034');
-    s.R(x + 0.49, ry - 1.1, 0.02, 1.5, '#d8b84a');
-    for (const q of [0, 0.05]) s.R(x + 0.16, ry - 0.42 + q, 0.68, 0.018, '#d8b84a');
-    for (let i = 0; i < 6; i++) s.R(x + 0.17 + i * 0.115, ry - 0.3, 0.06, 0.018, '#d8b84a');
-    s.R(x + 0.02, ry - 0.46, 0.1, 0.08, '#b3261e'); // 紅底等待牌
-  }
   // PAPI 燈箱、風向袋、進場雷達、左右定位台
-  for (const [x, y] of airfieldPapi(AIR_CIV)) s.R(x - 0.05, y - 0.04, 0.1, 0.08, '#e07a2c');
+  airfieldPapiArt(s, AIR_CIV);
   s.O(20.5, 8.4, 0.2, 0.2, '#e8e4d8', 0.03);
   s.P(
     [
@@ -141,7 +145,7 @@ function airportTerminal(s, g) {
   for (let i = 0; i < 9; i++) artCiv(g, 7.2 + i * 1.35, 2.08, 0, i % 3 ? 'sedan' : i % 2 ? 'bus' : 'van', 130 + i);
   AIR_GATES.forEach((x, i) => {
     // 停機導引線、空橋（旋轉平台與伸縮段）
-    s.R(x - 0.01, 3.7, 0.02, 2.7, '#d8b84a');
+    s.R(x - 0.01, 3.7, 0.02, AIR_LANE_Y - 3.7, '#d8b84a');
     s.R(x - 0.12, 3.86, 0.24, 0.02, '#d8b84a');
     s.O(x - 0.55, 3.62, 0.12, 0.12, '#707b84');
     if (i === AIR_EMPTY) {
@@ -239,7 +243,12 @@ function airportAprons(s, g, ty) {
   // 機場消防隊前的待命坪
   s.R(4.1, 4.05, 1.8, 1.7, '#55585b');
   for (let i = 0; i < 3; i++) s.R(4.25 + i * 0.55, 4.15, 0.02, 1.5, '#e8c65a');
-  s.R(4, ty - 0.14, 35 - 0.2, 0.02, '#c8332c'); // 機動區邊界紅線
+  // 機動區邊界紅線：滑行道與聯絡道路的開口斷開
+  let a = 4;
+  for (const [p, q] of [...airTaxiOpen().sort((m, n) => m[0] - n[0]), [38.8, 38.8]]) {
+    if (p > a) s.R(a, ty - 0.05, p - a, 0.02, '#c8332c');
+    a = Math.max(a, q);
+  }
 }
 /** 地形之後呼叫；道路與滑行道之後才畫上去 */
 function airportPass(c) {

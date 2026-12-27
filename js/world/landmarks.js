@@ -333,6 +333,18 @@ const LMK_DEF = [
     col: '#6a8a5a',
     ic: '🎭',
   },
+  // 衛生局：和勝璇醫院、民生醫院同一個街廓，位置由醫院那邊先留好（annex）
+  {
+    k: 'doh',
+    n: '港都市政府衛生局',
+    sub: '',
+    w: 2,
+    h: 1,
+    near: ['左屯', 0, 0],
+    annex: 1,
+    col: '#0f766e',
+    ic: '⚕',
+  },
 ];
 const lmkAt = (x, y) => LMKC.get(K(x, y));
 function placeLandmarks() {
@@ -373,6 +385,17 @@ function placeLandmarks() {
     return r === 1 || r === 2 || r === 3;
   };
   for (const d of LMK_DEF) {
+    if (d.annex) {
+      // 蓋城時已經留好地（HNEAR 的 annex），從醫院名單移到地標
+      const i = HOSP.findIndex((z) => z.annex && z.n === d.n);
+      if (i < 0) continue;
+      const [o] = HOSP.splice(i, 1);
+      const m = Object.assign({}, d, { x0: o.p[0], y0: o.p[1], w: o.w, h: o.h, cells: o.cells });
+      m.p = [m.x0 + (m.w - 1) / 2, m.y0 + (m.h - 1) / 2];
+      m.cells.forEach(([x, y]) => LMKC.set(K(x, y), { m, i: x - m.x0, j: y - m.y0 }));
+      LMK.push(m);
+      continue;
+    }
     const s = d.nearH ? HOSP.find((z) => z.n === d.near[0]) : SPOT.find((z) => z.n === d.near[0]);
     if (!s || !s.p) continue;
     any = d.any ? 1 : 0;

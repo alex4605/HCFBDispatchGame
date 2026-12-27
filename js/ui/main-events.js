@@ -88,15 +88,12 @@ const HQ_CLICK = {
       if (isMob()) setMobTab('detail');
       return CLICK_OWN;
     }
-    if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
+    const same = sel === HQ_ID && hqTab === tb;
     hqTab = tb;
     hqSubTab(tb, sub);
-    if (tb === 'insp' && sub) inspSub = sub;
-    if (tb === 'ems' && sub) hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (sub);
-    if (tb === 'rescue') hqRescTab = sub === 'gear' ? sub : 'buy';
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
-    hqTop();
+    hqTop(!!sub, same);
   },
   rebuild(v) {
     const bad = rbStart(+v),
@@ -105,11 +102,11 @@ const HQ_CLICK = {
   },
   resctab(v) {
     hqRescTab = /** @type {'buy' | 'gear'} */ (v);
-    hqTop();
+    hqTop(true, true);
   },
   emstab(v) {
     hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (v);
-    hqTop();
+    hqTop(true, true);
   },
   emsevalf(v) {
     hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (v);
@@ -143,6 +140,7 @@ const HQ_CLICK = {
   },
   inspsub(v) {
     inspSub = v;
+    hqTop(true, true);
   },
   lodstart(v) {
     const [id, mode] = String(v).split(':');
@@ -191,10 +189,11 @@ const HQ_CLICK = {
   },
   prevsub(v) {
     prevSub = v;
+    hqTop(true, true);
   },
   civsub(v) {
     civEnsure().ui.sub = v;
-    hqTop();
+    hqTop(true, true);
   },
   civsec(v) {
     civEnsure().ui.sec = v;
@@ -319,8 +318,14 @@ const HQ_CLICK = {
   syncdrill(v) {
     syncDrill(v);
   },
+  rangedrill(v) {
+    rangeDrill(v);
+  },
   stage(v) {
     stageAct(v);
+  },
+  chiefnext(v) {
+    chiefNext(v);
   },
   sectip() {
     secTipNext();

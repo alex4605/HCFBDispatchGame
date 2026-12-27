@@ -84,8 +84,9 @@ function tacSelfGo(inc, B, cv, path) {
 
 /** 把房間裡的一名受困者改成會自己行動的民眾 @param {any} B @param {any} x @param {any} [o] */
 function tacSelfOut(B, x, o) {
+  const pk = tacVicTake(x, 1, 0)[0];
   x.vic--;
-  const cv = { id: 'se' + (B.seN = (B.seN || 0) + 1), f: x.f, c: x.c, hf: x.f, hc: x.c, hp: x.vh, state: 'alert', waitT: 0, moveT: 0, targetC: null, atWin: 0, winSide: null, revealed: x.srch >= 1 ? 1 : 0, closedDoor: 0, announced: 0, from: tacNm(B, x.f, x.c), ...o }; // prettier-ignore
+  const cv = { id: 'se' + (B.seN = (B.seN || 0) + 1), f: x.f, c: x.c, hf: x.f, hc: x.c, hp: x.vh, state: 'alert', waitT: 0, moveT: 0, targetC: null, atWin: 0, winSide: null, revealed: x.srch >= 1 ? 1 : 0, closedDoor: 0, announced: 0, from: tacNm(B, x.f, x.c), pk, ...o }; // prettier-ignore
   (B.civs || (B.civs = [])).push(cv);
   return cv;
 }
@@ -162,7 +163,7 @@ function tacSelfWalk(inc, B, cv, dt) {
     cv.self = 1;
     B.esc = (B.esc || 0) + 1;
     B.vtot = Math.max(0, B.vtot - 1);
-    tacAsmAdd(B, inc.id * 97 + B.esc * 131);
+    tacAsmAdd(B, inc.id * 97 + B.esc * 131, undefined, tacCivKey(cv));
     if (!tacKinTell(inc, B, cv) && !(B.escW > S.t)) {
       B.escW = S.t + 30;
       radio(inc, '受理', '現場民眾回報：一名民眾從' + cv.from + '自行走出來了。');

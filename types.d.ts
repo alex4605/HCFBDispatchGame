@@ -299,6 +299,7 @@ interface IncidentParams {
   fake?: number;
   mal?: boolean;
   special?: boolean;
+  keep?: number; // 動物報案留下由本局出勤，不轉報農業局
   sc?: any;
   [key: string]: any;
 }
@@ -1844,6 +1845,8 @@ interface GameState {
     lv2?: number;
     /** 已購置的共用設備（如 IV Pump） */
     infra?: Record<string, number>;
+    /** 第一階段累積的執行件數與起算日（升級為預立醫囑的條件） */
+    prac?: Record<string, { n: number; d: number }>;
     skill?: number;
     train?: number;
     err?: { minor: number; mod: number; sev: number; paid: number };

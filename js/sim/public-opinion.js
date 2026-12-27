@@ -200,10 +200,10 @@ function pubTacStep(inc, B, dt) {
   }
 }
 
-/** 認定非緊急、轉報農業動保處：部分民眾不能接受（中機率扣民意） */
+/** 認定非緊急、轉報農業局：部分民眾不能接受（中機率扣民意） */
 function pubOnRefer(kind) {
   if (rng() < 0.35) {
-    pubAdd(kind === 'animal' ? -0.5 : -0.4, kind === 'animal' ? '轉報動保處' : '認定非緊急');
+    pubAdd(kind === 'animal' ? -0.5 : -0.4, kind === 'animal' ? '轉報農業局' : '認定非緊急');
     opinionViral('refer', null);
   }
 }

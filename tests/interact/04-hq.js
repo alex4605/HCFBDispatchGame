@@ -283,10 +283,10 @@ const certCheck14 = (() => {
     const openGate = emsProtoStatus('efast').state === 'available';
     const tor = emsProtoNode('tor');
     const torOk = !!tor && tor.prereqs.includes('manual_defib') && tor.cert === 'acls' && emsProtoNode('pocus_cert').cert === 'pocus1';
-    // 醫囑樹調整：TOR 與 LTOWB 同層；rt-PA 併入 MSU、抗生素併為一項且前置都有 POCT；Fentanyl 為第二級管制，排在 Tramadol 之後；外科環甲膜切開須醫師
+    // 醫囑樹調整：LTOWB 屬醫師階段，排在 TOR 之後；rt-PA 併入 MSU、抗生素併為一項且前置都有 POCT；Fentanyl 為第二級管制，排在 Tramadol 之後；外科環甲膜切開須醫師
     const pn = (id) => emsProtoNode(id);
     const treeOk =
-      tor.col === pn('ltowb').col &&
+      tor.col < pn('ltowb').col && pn('ltowb').prereqs.includes('prehosp_md') &&
       pn('alteplase').id === 'msu' && pn('msu').prereqs.includes('poct') &&
       pn('ceftriaxone').id === 'abx' && pn('cefazolin').id === 'abx' && pn('abx').prereqs.includes('poct') &&
       pn('ondansetron').prereqs.includes('metoclopramide') &&
@@ -407,7 +407,7 @@ const certCheck14 = (() => {
     pubAdd(1, 't');
     const hiGain = pubGet() - 95;
     const ampOk = bad > 1.2 && good < 0.8 && spk < good && hiGain < 0.2;
-    // 轉報動保處／認定非緊急：約三成五機率扣民意
+    // 轉報農業局／認定非緊急：約三成五機率扣民意
     P0.v = 60;
     for (let i = 0; i < 40; i++) pubOnRefer(i % 2 ? 'animal' : 'nonemg');
     const referOk = pubGet() < 60 && pubGet() > 60 - 40 * 0.5;

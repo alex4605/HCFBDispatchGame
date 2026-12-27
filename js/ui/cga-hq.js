@@ -1,4 +1,4 @@
-// 海巡署南部分署：海邊案件的協力窗口（118）。協作默契、聯合演練、通報中的案件都在這裡，下面接原本的場所搶救資料
+// 海巡署南部分署：海邊案件的協力窗口（118）。協作默契、水域聯合演練、通報中的案件都在這裡，下面接原本的場所搶救資料
 'use strict';
 
 /** 勤務指揮中心聯絡官的話：依默契高低換口氣，每天換一句 */
@@ -7,7 +7,7 @@ const CGA_SAY = [
   [
     '局長您好，敝姓蔡，118 這邊的窗口。以後海邊的案子，麻煩把船名、泊位跟風向先講，我們比較好靠過去。',
     '上次有一件，我們的艇到了才知道你們的人還在船上，水已經打出去了……下次先約好誰先射水。',
-    '建議先辦一次聯合演練。海上射水跟岸上射水，差很多。',
+    '建議先辦一次水域聯合演練。海上射水跟岸上射水，差很多。',
   ],
   // 還在磨合
   [
@@ -71,34 +71,3 @@ function cgaHqHTML(m) {
     '<li>對火射水要先跟現場指揮官講好：煙熱會往碼頭跑，船也可能因為水太多而沉。</li></ul>';
   return h + venueHTML(m).replace(/<div class="dh">.*?<\/div>/, '');
 }
-
-/** 聯絡官立繪：深藍海巡制服、白色大盤帽、救生衣與望遠鏡（96×96 的內容） */
-const cgaPortraitArt = () =>
-  '<defs><linearGradient id="hqG_cga" x1="0" y1="0" x2="0" y2="1">' +
-  '<stop offset="0%" stop-color="#1c5570"/><stop offset="100%" stop-color="#0a1c2a"/></linearGradient></defs>' +
-  '<rect width="96" height="96" fill="url(#hqG_cga)"/>' +
-  // 背景：海面與遠方的巡防艦
-  '<path d="M0 44 H96 V60 H0 Z" fill="rgba(125,179,232,.16)"/><path d="M4 50 q5 -3 10 0 t10 0 M70 54 q5 -3 10 0 t10 0" stroke="rgba(190,225,245,.4)" stroke-width="1" fill="none"/>' +
-  '<path d="M66 42 L92 42 L89 47 L69 47 Z M74 42 V37 H83 V42 M78 37 V32" fill="#dfe6e8" stroke="#dfe6e8" stroke-width="0.8"/><path d="M85 42 L87 42 L86 47 L84 47 Z" fill="#c8323a"/>' +
-  // 制服與救生衣
-  '<path d="M15 96 L21 62 Q26 54 38 52 L58 52 Q70 54 75 62 L81 96 Z" fill="#16324a" stroke="#3a6a8a" stroke-width="0.9"/>' +
-  '<path d="M39 51 L48 60 L57 51 L59 56 L48 66 L37 56 Z" fill="#f1f5f9"/><path d="M46.4 59 L49.6 59 L50.4 72 L48 75 L45.6 72 Z" fill="#0f2234"/>' +
-  '<path d="M27 56 L36 53 L43 68 L43 96 L25 96 Z M69 56 L60 53 L53 68 L53 96 L71 96 Z" fill="#e8762c" stroke="#b4531a" stroke-width="0.8"/>' +
-  '<path d="M26 77 H43 M53 77 H70 M26 88 H43 M53 88 H70" stroke="#f4f2ea" stroke-width="2.4"/>' +
-  // 望遠鏡
-  '<path d="M42 58 Q40 70 44 80 M54 58 Q56 70 52 80" stroke="#0a1018" stroke-width="1.1" fill="none"/>' +
-  '<rect x="39.5" y="79" width="7.6" height="11" rx="2" fill="#10181f" stroke="#51606c" stroke-width="0.7"/><rect x="48.9" y="79" width="7.6" height="11" rx="2" fill="#10181f" stroke="#51606c" stroke-width="0.7"/><rect x="46.6" y="81" width="2.8" height="4" fill="#51606c"/>' +
-  // 頭部
-  '<path d="M43 45 L43 53 Q48 57 53 53 L53 45 Z" fill="#c99a78"/>' +
-  '<ellipse cx="36.2" cy="38" rx="2.1" ry="3.2" fill="#d6a683"/><ellipse cx="59.8" cy="38" rx="2.1" ry="3.2" fill="#d6a683"/>' +
-  '<path d="M36.6 31 H59.4 L59.4 40 Q58 48.6 48 50.6 Q38 48.6 36.6 40 Z" fill="#dfb08e"/>' +
-  '<path d="M36.2 30 H38.4 L38 36 L36.4 35.4 Z M59.8 30 H57.6 L58 36 L59.6 35.4 Z" fill="#1c1c22"/>' +
-  // 白色大盤帽、黑帽簷、錨形帽徽
-  '<path d="M31.6 24 Q33 14.5 48 14 Q63 14.5 64.4 24 Q56 27.5 48 27.4 Q40 27.5 31.6 24 Z" fill="#f4f6f7" stroke="#b9c4ca" stroke-width="0.8"/>' +
-  '<path d="M36 25.8 Q48 29 60 25.8 L60 30 Q48 32.6 36 30 Z" fill="#14202a"/><path d="M35.6 30 Q48 33 60.4 30 Q56 35.4 48 35.2 Q40 35.4 35.6 30 Z" fill="#0a1016"/>' +
-  '<path d="M48 19.2 V26 M45.4 21 H50.6 M44.8 23.6 Q48 27.6 51.2 23.6" stroke="#d9a93a" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="48" cy="18.6" r="1.1" fill="none" stroke="#d9a93a" stroke-width="0.8"/>' +
-  // 眉眼、鼻、微笑
-  '<path d="M40.4 36.2 L45.2 35.9 M50.8 35.9 L55.6 36.2" stroke="#1c1c22" stroke-width="1.2" stroke-linecap="round"/>' +
-  '<circle cx="43" cy="39" r="1.25" fill="#111827"/><circle cx="53" cy="39" r="1.25" fill="#111827"/><circle cx="43.4" cy="38.6" r="0.4" fill="#fff"/><circle cx="53.4" cy="38.6" r="0.4" fill="#fff"/>' +
-  '<path d="M48 39.6 Q46.9 42.6 48.4 43" stroke="rgba(120,70,45,.5)" stroke-width="0.8" fill="none"/>' +
-  '<path d="M44 45.4 Q48 48 52 45.4" stroke="#7c4632" stroke-width="1.2" fill="none" stroke-linecap="round"/>';

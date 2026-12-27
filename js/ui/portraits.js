@@ -118,18 +118,20 @@ function portraitTcertHTML(inc, opt) {
     '<rect x="70" y="73" width="6" height="14" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="0.8"/>' +
     '<polygon points="73,73 66,58 80,58" fill="rgba(254,240,138,0.22)"/>' +
     '<rect x="69.5" y="71.5" width="7" height="2.4" rx="0.8" fill="#fef08a"/>' +
-    '<rect x="43" y="47" width="10" height="9" rx="3" fill="#e6bfa3"/>' +
-    '<ellipse cx="35.9" cy="40" rx="2.5" ry="3.5" fill="#ecc7ad" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="60.1" cy="40" rx="2.5" ry="3.5" fill="#ecc7ad" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="48" cy="39" rx="12.5" ry="13.5" fill="#ecc7ad"/><path d="M38.625 43.725 Q48 52.77 57.375 43.725" stroke="rgba(120,60,40,.08)" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
-    '<path d="M35.5 36 Q36 27 48 27 Q60 27 60.5 36 L58 34 Q48 31 38 34 Z" fill="#1f2937"/>' +
-    '<circle cx="43.5" cy="39" r="1.35" fill="#111827"/><circle cx="43.95" cy="38.55" r="0.45" fill="#fff"/>' +
-    '<circle cx="52.5" cy="39" r="1.35" fill="#111827"/><circle cx="52.95" cy="38.55" r="0.45" fill="#fff"/>' +
-    '<path d="M44.5 45 Q48 47.4 51.5 45" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
-    '<path d="M33 34 Q34 15 48 15 Q62 15 63 34 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>' +
-    '<path d="M31 34 Q48 31 65 34 L64 36.5 Q48 34 32 36.5 Z" fill="#e2e8f0"/>' +
-    '<rect x="34.5" y="27" width="27" height="3.8" rx="1.2" fill="#f97316"/>' +
-    '<rect x="44" y="23.5" width="8" height="4.5" rx="1.4" fill="#1e293b"/>' +
-    '<circle cx="48" cy="25.8" r="1.6" fill="#fef08a"/>' +
-    '<path d="M36 37 L42 50 M60 37 L54 50" stroke="#475569" stroke-width="0.9" fill="none"/>' +
+    pkHeadAt(
+      {
+        skin: 'mid',
+        face: 'oval',
+        brow: 'thick',
+        mouth: 'smile',
+        hat: 'hard',
+        hatC: ['#f8fafc', '#e2e8f0', '#f97316'],
+      },
+      48,
+      40,
+      0.98,
+    ) +
+    '<rect x="44" y="23.5" width="8" height="4.5" rx="1.4" fill="#1e293b"/><circle cx="48" cy="25.8" r="1.6" fill="#fef08a"/>' +
     '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.85)"/>' +
     '<text x="48" y="91.2" text-anchor="middle" fill="#fb923c" font-size="6.4" font-weight="700">台灣防災士 · 輕搜救</text>' +
     '</svg>';
@@ -351,12 +353,7 @@ function portraitPioneerHTML(inc) {
     '<rect x="19" y="64" width="12" height="6" rx="1.5" fill="#bef264"/>' +
     '<text x="25" y="68.8" text-anchor="middle" fill="#14532d" font-size="4.4" font-weight="700">CPR</text>' +
     // 頭像（無頭盔便服市民）
-    '<rect x="38" y="45" width="10" height="8" rx="3" fill="#e6bfa3"/>' +
-    '<ellipse cx="31.4" cy="37" rx="2.4" ry="3.4" fill="#f0cbb0" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="54.6" cy="37" rx="2.4" ry="3.4" fill="#f0cbb0" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="43" cy="36" rx="12" ry="13" fill="#f0cbb0"/><path d="M34 40.55 Q43 49.26 52 40.55" stroke="rgba(120,60,40,.08)" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-    '<path d="M31 35 Q31 20 43 20 Q55 20 55 35 Q51 27 43 27 Q35 27 31 35 Z" fill="#1e293b"/>' +
-    '<circle cx="38.5" cy="36.5" r="1.35" fill="#111827"/><circle cx="38.95" cy="36.05" r="0.45" fill="#fff"/>' +
-    '<circle cx="47.5" cy="36.5" r="1.35" fill="#111827"/><circle cx="47.95" cy="36.05" r="0.45" fill="#fff"/>' +
-    '<path d="M40 42.5 Q43 44.8 46 42.5" stroke="#7c4a36" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    pkHeadAt({ skin: 'light', face: 'oval', hair: 'young', brow: 'soft', mouth: 'warm' }, 43, 38, 0.94) +
     // 醒目 AED 電擊包（右側前景）
     '<rect x="59" y="54" width="28" height="24" rx="4" fill="#facc15" stroke="#a16207" stroke-width="1.1"/>' +
     '<path d="M68 54 L68 50 Q73 48 78 50 L78 54" stroke="#854d0e" stroke-width="1.8" fill="none"/>' +
@@ -376,6 +373,14 @@ function portraitPioneerHTML(inc) {
     'rgba(12,28,32,.78)',
   );
 }
+
+/** 四種協同人員各有自己的長相 @type {Record<string, any>} */
+const CIT_FACE = {
+  nurse: { fem: 1, skin: 'light', face: 'oval', hair: 'bun', brow: 'soft', mouth: 'smile' },
+  school: { fem: 1, skin: 'fair', face: 'round', hair: 'bob', hc: '#3a2a26', brow: 'kind', mouth: 'warm' },
+  suicide: { skin: 'light', face: 'slim', hair: 'side', brow: 'kind', mouth: 'smile', glass: '#26324a', glassR: 3 },
+  dv: { fem: 1, skin: 'mid', face: 'slim', hair: 'pony', brow: 'flat', mouth: 'smile' },
+};
 
 // A4. CIT 警消衛協同對象（衛生局公衛護理師／自殺防治訪視員／校護／家暴 113 協同）
 function portraitCitHTML(inc, B, opt) {
@@ -493,13 +498,7 @@ function portraitCitHTML(inc, B, opt) {
     palette.vest +
     '" stroke-width="2.6" stroke-linecap="round"/>' +
     // 頭像（溫和專業神情）
-    '<rect x="43" y="45" width="10" height="8" rx="3" fill="#e8c2a6"/>' +
-    '<ellipse cx="36.4" cy="37" rx="2.4" ry="3.4" fill="#f2ceb3" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="59.6" cy="37" rx="2.4" ry="3.4" fill="#f2ceb3" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="48" cy="36" rx="12" ry="13" fill="#f2ceb3"/><path d="M39 40.55 Q48 49.26 57 40.55" stroke="rgba(120,60,40,.08)" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-    '<path d="M35 39 Q34 19 48 19 Q62 19 61 39 Q59 27 48 26 Q37 27 35 39 Z" fill="#27272a"/>' +
-    '<path d="M34 36 Q33 46 37 49 M62 36 Q63 46 59 49" stroke="#27272a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="43.5" cy="36.5" r="1.3" fill="#111827"/><circle cx="43.95" cy="36.05" r="0.45" fill="#fff"/>' +
-    '<circle cx="52.5" cy="36.5" r="1.3" fill="#111827"/><circle cx="52.95" cy="36.05" r="0.45" fill="#fff"/>' +
-    '<path d="M44.5 42.5 Q48 45 51.5 42.5" stroke="#8a5240" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    pkHeadAt(CIT_FACE[role] || CIT_FACE.nurse, 48, 37.5, 0.94) +
     // 底部標籤
     '<rect x="4" y="84" width="88" height="10" rx="2" fill="rgba(15,23,42,0.88)"/>' +
     '<text x="48" y="91.2" text-anchor="middle" fill="' +
@@ -559,13 +558,19 @@ function portraitForcedWitnessHTML(inc, B, opt) {
     '" stroke-width="1.6" fill="none"/>' +
     // 左側會同員警剪影＋警徽
     '<path d="M8 86 L12 58 Q16 51 26 50 L36 50 Q44 52 46 60 L49 86 Z" fill="#1e3a5f" stroke="#3b82f6" stroke-width="0.8"/>' +
-    '<ellipse cx="20.8" cy="37" rx="1.9" ry="2.7" fill="#ecc7ad" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="39.2" cy="37" rx="1.9" ry="2.7" fill="#ecc7ad" stroke="rgba(0,0,0,.18)" stroke-width="0.6"/><ellipse cx="30" cy="36" rx="9.5" ry="10.5" fill="#ecc7ad"/><path d="M22.875 39.675 Q30 46.71 37.125 39.675" stroke="rgba(120,60,40,.08)" stroke-width="2.1" fill="none" stroke-linecap="round"/>' +
-    '<path d="M19 31 Q30 22 41 31 L39 34 Q30 31 21 34 Z" fill="#1e3a8a"/>' +
-    '<circle cx="30" cy="27.5" r="2.2" fill="#facc15"/>' +
-    '<path d="M24.5 35.2 L28 34.6 M32 34.6 L35.5 35.2" stroke="#3b2a1e" stroke-width="0.9" stroke-linecap="round"/>' +
-    '<circle cx="26.5" cy="37.5" r="1.1" fill="#111827"/><circle cx="26.85" cy="37.15" r="0.38" fill="#fff"/>' +
-    '<circle cx="33.5" cy="37.5" r="1.1" fill="#111827"/><circle cx="33.85" cy="37.15" r="0.38" fill="#fff"/>' +
-    '<path d="M27.5 42.4 L32.5 42.4" stroke="#7c4a36" stroke-width="1" stroke-linecap="round"/>' +
+    pkHeadAt(
+      {
+        skin: 'light',
+        face: 'square',
+        brow: 'flat',
+        mouth: 'flat',
+        hat: 'peak',
+        hatC: ['#26407a', '#16264c', '#f0cc62'],
+      },
+      30,
+      37.5,
+      0.78,
+    ) +
     '<path d="M24 50 L30 56 L36 50" fill="#cbd5e1" stroke="#1e3a5f" stroke-width="0.6"/>' +
     '<rect x="37" y="56" width="7" height="2.2" rx="0.5" fill="#e5e7eb"/>' +
     '<polygon points="22,60 27,58 32,60 31,66 27,69 23,66" fill="#facc15"/>' +

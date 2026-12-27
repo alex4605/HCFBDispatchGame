@@ -134,6 +134,7 @@ function emsProtoEnsure() {
 /**
  * 須經線上醫療指導階段的醫囑：有現場給藥／處置（EMS_ORDER_IND），且不是到院前醫師制度本身或其後續項目
  * （到院前醫師之後的重症項目由醫師在場或視訊授權，不受線上醫療指導影響）
+ * mdFirst（全血）例外：第一階段由到場醫師執行，升級後才開放 EMT-P
  * （EMS_ORDER_IND 在檔案後段定義，第一次用到時才計算）
  * @returns {Set<string>}
  */
@@ -152,7 +153,8 @@ function emsOlmcIds() {
   }
   const out = new Set();
   for (const n of EMS_PROTO_TREE)
-    if (emsNodeOrders(n).some((o) => EMS_ORDER_IND[o.id]) && !after.has(n.id) && !n.defaultUnlocked) out.add(n.id);
+    if (emsNodeOrders(n).some((o) => EMS_ORDER_IND[o.id]) && (!after.has(n.id) || n.mdFirst) && !n.defaultUnlocked)
+      out.add(n.id);
   EMS_OLMC_CACHE = out;
   return out;
 }
@@ -253,13 +255,16 @@ function emsProtoStatus(id) {
   const lv = emsProtoLv(id);
   if (lv === 2) return { state: 'unlocked', missing: [], canAfford: true };
   // 已在線上醫療指導階段：可再升級為預立醫囑
-  if (lv === 1)
+  if (lv === 1) {
+    const k = emsPracLeft(n.id);
     return {
       state: 'olmc',
       missing: [],
       canAfford: S.money >= emsProtoNextCost(id),
       doh: !emsDohOk(id, 2) ? emsDohGate(id) - EMS_DOH_LV2 : 0,
+      prac: k.n && k.d ? k : null,
     };
+  }
   const missing = n.prereqs.filter((pid) => !emsProtoHas(pid));
   const canAfford = S.money >= emsProtoNextCost(id);
   if (missing.length) return { state: 'locked', missing, canAfford };
@@ -278,6 +283,7 @@ function emsProtoUnlock(id) {
   if (st.state === 'unlocked') return '此項目已核定為預立醫囑';
   if (st.state === 'olmc') {
     const c2 = emsProtoNextCost(id);
+    if (st.prac) return emsPracWhy(st.prac);
     if (st.doh) return emsDohWhy(st.doh);
     if (S.money < c2) return '經費不足（需 ' + fmtMoney(c2) + '）';
     S.money -= c2;
@@ -310,6 +316,7 @@ function emsProtoUnlock(id) {
   }
   const olmc = emsOlmcIds().has(n.id);
   emsProtoEnsure().unlocked[n.id] = olmc ? 1 : 2;
+  if (olmc) emsPracReset(n.id);
   emsDohRevAdd(n.id);
   // 開放高風險醫囑：衛生局加強稽核
   const rk = emsNodeRisk(n.id);
@@ -329,7 +336,11 @@ function emsProtoUnlock(id) {
     '」（' +
     n.dose +
     '）' +
-    (olmc ? '；現場 EMT-P 須電話請示醫師後執行，可再升級為預立醫囑' : '') +
+    (n.mdFirst
+      ? '；先由到場醫師執行，累積經驗後可再開放 EMT-P'
+      : olmc
+        ? '；現場 EMT-P 須電話請示醫師後執行，可再升級為預立醫囑'
+        : '') +
     eqNote +
     skNote;
   uiToast(

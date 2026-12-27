@@ -10,6 +10,7 @@ function stepAgencies(inc, Kd, dt, first) {
       inc.pol = POL_ST.here;
       inc.polAt = S.t;
       syncOp(KIND[inc.k] && KIND[inc.k].z === 'hiway' ? 'hwp' : 'pol');
+      if (citDohCase(inc)) syncOp('doh');
       const pr = polRoleOf(inc);
       radio(
         inc,
@@ -184,6 +185,7 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
       (inc.slow || 1) *
       (inc.epa === EPA_ST.here ? 1.25 : 1) *
       cgaWork(inc) *
+      citWork(inc) *
       (inc.dai && inc.dai !== 'none' ? 1.18 : 1) *
       (emsOhcaDcHold(inc) ? 0.3 : 1) *
       pioMul *

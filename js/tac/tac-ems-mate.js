@@ -144,6 +144,7 @@ function tacEmsMateWork(inc, B, q) {
   }
   const out = tacEmsMateWalkN(x) && tacEmsMatePath(B, x.f, x.c, -1, 0);
   if (!out) return true;
+  m.pk = tacVicTake(x, 1, 0);
   x.vic--;
   m.carry = 1;
   m.cvh = x.vh === undefined ? 0.8 : x.vh;
@@ -268,8 +269,7 @@ function tacEmsMateDraw(X, q) {
     tacVicDraw(g, p[0] - Math.cos(ang) * fr * 1.9, p[1] - Math.sin(ang) * fr * 1.9, fr, ang, {
       pose: 'stand',
       walk: gait,
-      seed: tacUidN(q.u) + 9,
-      uni: B.T && B.T.uni,
+      ...tacCarryWho(B, { u: q.u, pk: m.pk }, 0),
       T,
     });
   tacMan(g, p[0], p[1], fr, '#f3c43b', ang, {

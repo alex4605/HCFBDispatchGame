@@ -9,7 +9,7 @@ import { EMS_PROTO_TREE_COMBO } from './ems-tree-combo';
 import { EMS_PROTO_TREE_PHARM } from './ems-tree-pharm';
 export const EMS_PROTO_TIERS = [
   '基礎認證核心學門',
-  '東亞主流預立醫囑',
+  '台灣已施行或擴大中',
   '歐美主流預立醫囑',
   '進階床邊診斷系統',
   '戰術與重症系統',
@@ -196,6 +196,8 @@ export interface EmsProtoNode {
   md?: number;
   /** 須行動中風救護車到場才能執行 */
   msu?: number;
+  /** 兩階段都由醫師起頭：首次核定只有醫師到場能執行，升級後 EMT-P 才能自行執行 */
+  mdFirst?: number;
   /** 須開辦之證照課程（開放門檻，效果依現場持證比例 0.5～1 倍） */
   cert?: string;
   /** 加成證照（效果依現場持證比例最多 +25%） */
@@ -311,14 +313,14 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
   {
     id: 'sync_cardio',
     name: '同步電擊',
-    dose: '窄規則 50–100 J · 寬規則 100 J · AF 120–200 J',
+    dose: '窄規則 50–100 J · 寬規則 100 J · 心房顫動至少 200 J',
     indication:
       '血行動力不穩定之頻脈（HR 通常 ≥ 150 bpm），合併低血壓（SBP < 90）、急性意識改變、休克徵象、缺血性胸痛或急性心衰竭。',
     contra:
       '不適用於竇性頻脈或無脈搏心律（無脈搏應立即非同步去顫）；每次電擊前必確認螢幕出現 R 波同步標記（Sync Marker）。',
     branch: '電氣治療',
     col: 2,
-    row: 0.5,
+    row: 0,
     prereqs: ['manual_defib'],
     cert: 'acls',
     px: { s: 0, sys: 5, tr: 1.0 },
@@ -337,7 +339,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
       '必須同時確認「電氣捕獲（寬 QRS）」與「機械捕獲（觸診股／頸動脈脈搏相符）」；意識清醒者須注意疼痛並評估鎮靜止痛。',
     branch: '電氣治療',
     col: 2,
-    row: 1.6,
+    row: 1.1,
     prereqs: ['manual_defib'],
     cert: 'acls',
     px: { s: 0.4, sys: 0, tr: 1.0 },
@@ -383,7 +385,7 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
   },
   {
     id: 'epi_im',
-    name: 'Epinephrine 1 mg IM',
+    name: 'Epinephrine IM（過敏性休克）',
     dose: '成人 0.3–0.5 mg · 兒童 0.01 mg/kg 大腿外側 IM',
     indication:
       '嚴重過敏反應／過敏性休克（蜂螫、藥物或食物引發急性喘鳴、喉頭水腫、廣泛蕁麻疹合併低血壓或呼吸困難），必要時 5–15 分鐘重複。',
@@ -420,7 +422,8 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     dose: '1 g IV/IO 稀釋 100 mL 慢滴 10 分鐘',
     indication:
       '受傷 3 小時內之重大鈍傷／穿刺傷伴失血性休克徵象（SBP < 90、HR > 110 或休克指數 SI ≥ 1.0）、明顯大出血或嚴重產後大出血（PPH）。',
-    contra: '受傷超過 3 小時後給藥反增出血死亡風險故禁止啟用；推注過快易誘發低血壓，且不可與血品或含鈣溶液同管路混合。',
+    contra:
+      '受傷超過 3 小時後給藥反增出血死亡風險故禁止啟用；推注過快易誘發低血壓，且不可與血品、含 Penicillin 或 Mannitol 的溶液混用；其他輸液的相容性不確定時，分開管路。',
     branch: '基礎給藥',
     col: 1,
     row: 9.9,
@@ -433,20 +436,20 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
   },
   {
     id: 'naloxone',
-    name: 'Naloxone IN',
-    dose: '4 mg 鼻內噴霧（或 0.4 mg IV 滴定）',
+    name: 'Naloxone',
+    dose: '0.4 mg IV／IM 滴定（有鼻噴劑型時 4 mg 鼻內）',
     indication:
       '疑似鴉片類藥物過量（海洛因、Fentanyl、美沙冬等）引發意識昏迷、呼吸抑制（RR < 10 次/分或 SpO₂ 下降）合併針尖狀瞳孔。',
     contra:
       '給藥目標為「恢復有效自發呼吸（RR ≥ 10）」而非完全喚醒；過度拮抗可能誘發急性戒斷劇烈躁動、嘔吐嗆咳或暴力，給藥前應優先 BVM 給氧。',
     branch: '基礎給藥',
     col: 1,
-    row: 8.8,
+    row: 17.6,
     prereqs: ['basic_pharm'],
     certB: 'amls',
     px: { s: 0.4, sys: 0, tr: 0.3 },
     effectLabel: '中毒與意識急症處置 +6%',
-    desc: '免針具鼻腔噴霧快速拮抗鴉片類受體，於無需建立靜脈管路下迅速恢復病患自發呼吸並降低現場針扎感染風險。',
+    desc: '快速拮抗鴉片類受體，恢復病患自發呼吸。以注射劑為主；取得鼻噴劑型時可免針具給藥，降低現場針扎風險。',
     bonus: { neuro: 0.06, spd: 0.02 },
   },
   {
@@ -481,6 +484,40 @@ export const EMS_PROTO_TREE: EmsProtoNode[] = [
     effectLabel: '救護品質評分 +2 · 處置 +2%',
     desc: '迅速緩解急性眩暈、腸胃炎或止痛藥引發之劇烈嘔吐，減少車內嘔吐嗆咳與氣道阻塞風險。',
     bonus: { spd: 0.02, qual: 2 },
+  },
+  {
+    id: 'intub',
+    name: '氣管插管',
+    dose: '直視或影像喉頭鏡 · 波形 EtCO₂ 確認並持續監測',
+    indication:
+      'OHCA 或深度昏迷、無保護性反射而聲門上呼吸道無法維持通氣的病患，由 EMT-P 建立確定性氣道；不使用肌肉鬆弛劑。',
+    contra: '插管不得中斷壓胸超過 10 秒，兩次失敗即改回聲門上呼吸道；沒有 EtCO₂ 波形就視為誤入食道，須立即拔除。',
+    branch: '呼吸處置',
+    col: 1,
+    row: 8.8,
+    prereqs: ['acls_recert'],
+    cert: 'acls',
+    px: { s: 0.3, sys: 0, tr: 1.8 },
+    effectLabel: 'OHCA 氣道 +5% · ROSC +1% · 解鎖環甲膜切開與呼吸機',
+    desc: '《救護技術員管理辦法》明列的高級救護技術員項目。成功率靠練習量維持，能力不足時最怕插進食道而沒有發現。',
+    bonus: { cardiac: 0.05, resp: 0.05, rosc: 0.01, qual: 2 },
+  },
+  {
+    id: 'ecpr_alert',
+    name: '院前葉克膜啟動',
+    dose: '現場篩選 → 通報重度級醫院葉克膜小組 → 持續 CPR 送醫',
+    indication:
+      '有人目擊倒下、很快開始壓胸、可電擊心律或頑固性 VF，且未滿 75 歲的 OHCA：現場先通報，讓醫院在病人到達前備妥葉克膜。',
+    contra: '葉克膜在醫院裝，不在現場裝；不可為了等醫院回覆而延誤電擊與後送。無目擊、心搏停止或末期疾病不適用。',
+    branch: '重症體系',
+    col: 2,
+    row: 2.2,
+    prereqs: ['manual_defib'],
+    cert: 'acls',
+    px: { s: 0, sys: 60, tr: 0.5 },
+    effectLabel: '現場未恢復心跳的合適個案，到院後仍有機會救回 · 評鑑 +4',
+    desc: '新竹縣、新北市與台中市等地已推動的做法：縮短到院後的準備時間，是現場 ECPR 之前比較可行的一步。',
+    bonus: { cardiac: 0.03, qual: 4 },
   },
   ...EMS_PROTO_TREE_PHARM,
 ];

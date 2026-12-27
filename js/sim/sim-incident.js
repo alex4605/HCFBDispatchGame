@@ -4,6 +4,7 @@
 function stepIncident(i, dt) {
   const inc = S.inc[i],
     Kd = KIND[inc.k];
+  if (referStep(inc)) return;
   const w = fill(inc, 1),
     got = w.reduce((a, b) => a + b, 0),
     tot = inc.need.reduce((a, g) => a + g.n, 0);

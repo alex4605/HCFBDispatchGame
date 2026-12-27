@@ -44,7 +44,8 @@ const hosp = [1, 3, 7, 11, 25, 42].map((seed) =>
       const [x, y] = h.p, w = h.w || 1, d = h.h || 1;
       for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (RD[K(x + i, y + j)] || TR[K(x + i, y + j)] === 1 || lmkAt(x + i, y + j)) bad.push(h.n + '壓到東西');
       if (h.x[0] !== x - 1 || h.x[1] !== y || !RD[K(x - 1, y)]) bad.push(h.n + '入口');
-      if (HOSP.some((q) => q !== h && Math.hypot(q.p[0] - x, q.p[1] - y) < 8)) bad.push(h.n + '太近');
+      const pair = (q) => q.n + h.n === '勝璇醫院民生醫院' || h.n + q.n === '勝璇醫院民生醫院';
+      if (HOSP.some((q) => q !== h && !pair(q) && Math.hypot(q.p[0] - x, q.p[1] - y) < 8)) bad.push(h.n + '太近');
     }
     // 每家都有路開得進去（海軍醫院蓋在基地裡，走自己的對外車道）
     const st = SPOT.find((q) => q.n === '鳳岡').x, F = getF({ x: st[0], y: st[1], ax: st[0], ay: st[1], id: 9e9 }, 0).D;
@@ -53,11 +54,11 @@ const hosp = [1, 3, 7, 11, 25, 42].map((seed) =>
     if (nh.p[0] + nh.w !== nv.x0 + nv.w || nh.p[1] !== nv.y0) bad.push('海軍醫院不在基地東北角');
     const tier = (t) => EMOC_HOSP_META.filter((m) => m.tier === t).length;
     const same = HOSP.every((h, i) => h.n === EMOC_HOSP_META[i].name);
-    return { ok: !bad.length && HOSP.length === 15 && same && tier('heavy') === 4 && tier('mid') === 7 && tier('basic') === 3 && tier('psych') === 1, bad, n: HOSP.length, same, t: ['heavy', 'mid', 'basic', 'psych'].map(tier) };
+    return { ok: !bad.length && HOSP.length === 16 && same && tier('heavy') === 4 && tier('mid') === 7 && tier('basic') === 4 && tier('psych') === 1, bad, n: HOSP.length, same, t: ['heavy', 'mid', 'basic', 'psych'].map(tier) };
   })()`),
 );
 check(
-  '139. 15 家醫院：分級正確，每張地圖都放得下、入口在左側馬路、彼此不擠在一起',
+  '139. 16 家醫院：分級正確，每張地圖都放得下、入口在左側馬路、彼此不擠在一起',
   hosp.every((r) => r.ok),
   hosp,
 );

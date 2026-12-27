@@ -75,6 +75,11 @@ const EMS_TAG_CAT = {
   htn: 'cardiac',
   refractoryVf: 'cardiac',
   ecprCand: 'cardiac',
+  stemi: 'cardiac',
+  unstTachy: 'cardiac',
+  asthmaSev: 'resp',
+  cellTox: 'resp',
+  longHold: 'trauma',
 };
 
 /**
@@ -90,16 +95,16 @@ const EMS_ORDER_IND = {
   vent_train: { tags: ['ohca', 'rsi'] },
   rocuronium: { tags: ['rsi'], minLv: 1 },
   stemi_read: { tags: ['acs'] },
-  aspirin_po: { tags: ['acs'], bls: true },
+  aspirin_po: { tags: ['acs'] },
   ntg_sl: { tags: ['acs', 'pulmEdema'] },
-  prasugrel: { tags: ['acs'], minLv: 1 },
+  prasugrel: { tags: ['stemi'], minLv: 1 },
   atropine_iv: { tags: ['brady', 'opPest'] },
   adenosine_iv: { tags: ['svt'] },
-  sync_cardio: { tags: ['arrhythmia', 'svt'], minLv: 1 },
+  sync_cardio: { tags: ['unstTachy'], minLv: 1 },
   tcp: { tags: ['brady'], minLv: 1 },
-  magnesium_sulfate: { tags: ['asthma', 'arrhythmia', 'eclampsia'] },
+  magnesium_sulfate: { tags: ['asthmaSev', 'eclampsia'] },
   rush_pocus: { tags: ['shock'], minLv: 1 },
-  combivent: { tags: ['asthma', 'pneumonia'] },
+  combivent: { tags: ['asthma', 'pneumonia'], bls: true },
   epi_im: { tags: ['anaphylaxis'] },
   dexamethasone: { tags: ['asthma', 'anaphylaxis', 'allergy', 'croup', 'adrenal'] },
   cpap_bipap: { tags: ['pulmEdema', 'pneumonia'] },
@@ -114,9 +119,9 @@ const EMS_ORDER_IND = {
   ri_d50w: { tags: ['hyperk', 'ccbOd', 'bbOd'] },
   tramadol: { tags: ['fracture', 'pain'] },
   ketamine: { tags: ['fractureMajor', 'traumaMajor', 'burn', 'crush'], minLv: 1 },
-  pfc_care: { tags: ['traumaMajor', 'crush', 'burn'], minLv: 1 },
+  pfc_care: { tags: ['longHold'], minLv: 1 },
   acetaminophen: { tags: ['fever', 'pain', 'burn'] },
-  d50w_gluc: { tags: ['hypogly', 'altered'] },
+  d50w_gluc: { tags: ['hypogly', 'altered'], bls: true },
   naloxone: { tags: ['opioid'] },
   midazolam: { tags: ['seizure', 'agitation'] },
   haloperidol: { tags: ['agitation'] },
@@ -136,10 +141,12 @@ const EMS_ORDER_IND = {
   sodium_bicarb: { tags: ['hyperk', 'crush'], minLv: 1 },
   push_epi: { tags: ['shock', 'rosc'], minLv: 1 },
   glucagon: { tags: ['bbOd', 'hypogly'] },
-  hydroxocobalamin: { tags: ['toxInhal'], minLv: 1 },
+  hydroxocobalamin: { tags: ['cellTox'], minLv: 1 },
   nicardipine: { tags: ['htn', 'aortic'], minLv: 1 },
   labetalol: { tags: ['htn', 'eclampsia', 'aortic'], minLv: 1 },
   dsed: { tags: ['refractoryVf'] },
+  intub: { tags: ['ohca'] },
+  ecpr_alert: { tags: ['ecprCand'] },
 };
 
 /** 線上醫療指導：每項請示醫師造成的處置效率損失（現場等醫師回電） */
@@ -175,6 +182,26 @@ const EMS_TAG_FALLBACK = [
   [/一氧化碳|硫化氫|中毒/, 'toxInhal'],
 ];
 
+/** 由生命徵象與現場狀況推得的標籤：不因誤讀病名而看不見 */
+const EMS_PHYS_TAGS = ['unstTachy', 'asthmaSev', 'cellTox', 'longHold'];
+
+/** 不穩定頻脈、重度氣喘、細胞窒息性毒氣、長時間受困 @param {any} inc @param {Set<string>} tags @param {string} txt */
+function emsPhysTags(inc, tags, txt) {
+  const pm = inc.pm,
+    Kd = KIND[inc.k] || {};
+  const vs = pm.vs2 || pm.vs1 || (pm.cc !== undefined ? MED[pm.cc] : null) || {};
+  // 預激合併心房顫動隨時會變成 VF，一律視為不穩定
+  if (
+    tags.has('preex') ||
+    ((tags.has('arrhythmia') || tags.has('svt')) && !tags.has('burn') && (tags.has('shock') || emsCaseSbp(inc) < 90))
+  )
+    tags.add('unstTachy');
+  if (tags.has('asthma') && vs.sp && vs.sp < 92) tags.add('asthmaSev');
+  if (tags.has('toxInhal') && (Kd.fire || /濃煙|氰|硫化氫/.test(txt))) tags.add('cellTox');
+  if (tags.has('crush') || ((tags.has('traumaMajor') || tags.has('burn')) && Kd.trap && (pm.lvl || 0) >= 2))
+    tags.add('longHold');
+}
+
 /** 依 MED 診斷與 OHCA 狀態推定病況等級與標籤（零 rng() 呼叫） */
 function emsCaseTags(inc) {
   /** @type {Set<string>} */
@@ -203,6 +230,7 @@ function emsCaseTags(inc) {
     const txt = (M ? M.n + ' ' + M.imp : '') + ' ' + (inc.nm || '') + ' ' + (Kd ? Kd.n || '' : '');
     for (const [re, t] of EMS_TAG_FALLBACK) if (re.test(txt)) tags.add(t);
   }
+  if (!pm.ohca) emsPhysTags(inc, tags, (M ? M.n + ' ' + M.imp : '') + ' ' + (inc.nm || ''));
   if (lv >= 1 || isEmsCritical(inc)) tags.add('crit');
   return { lv, tags, dead };
 }
@@ -269,7 +297,10 @@ function emsAppliedOrders(inc, unitsOpt) {
   const rd0 = emsDxRead(inc, units);
   const docFix = doc && rd0.read !== rd0.dx;
   const rd = docFix ? Object.assign({}, rd0, { read: rd0.dx, mis: false }) : rd0;
-  const readTags = rd.read !== rd.dx && EMS_DX_READ_TAGS[rd.read] ? new Set(EMS_DX_READ_TAGS[rd.read]) : ct.tags;
+  const readTags =
+    rd.read !== rd.dx && EMS_DX_READ_TAGS[rd.read]
+      ? new Set([...EMS_DX_READ_TAGS[rd.read], ...EMS_PHYS_TAGS.filter((t) => ct.tags.has(t))])
+      : ct.tags;
   /** @type {string[]} 須醫師或 MSU 到場才能執行的項目 */
   const noDoc = [];
   const medic = medic0 || doc;
@@ -315,7 +346,8 @@ function emsAppliedOrders(inc, unitsOpt) {
       missingEquip.push({ id: n.id, name: n.name, equip: '第二組 EMT-P 與電擊器' });
       continue;
     }
-    if ((n.md && !doc) || (n.msu && inc.msu !== DOC_ST.here)) {
+    // 全血第一階段只由醫師執行
+    if (((n.md || (node.mdFirst && unlocked[node.id] === 1)) && !doc) || (n.msu && inc.msu !== DOC_ST.here)) {
       noDoc.push(n.name);
       continue;
     }

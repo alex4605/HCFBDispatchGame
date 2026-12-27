@@ -81,7 +81,7 @@ function emsEvaluateCase(inc, ok, opt) {
   /** @type {string[]} 可以改善的原因（EMS_WK_CAUSE 的鍵），供每週救護品質檢討統計 */
   const cz = [];
   let score = 64;
-  /** @type {{ id: string, name: string, sev: number } | null} */
+  /** @type {{ id: string, name: string, sev: number, near?: number } | null} */
   let err = null;
 
   if (opts.diverted) {
@@ -270,6 +270,7 @@ function emsEvaluateCase(inc, ok, opt) {
       }
     }
     // EMT-P 能力不足之給藥／處置失誤
+    emsPracAdd(applied.ids);
     err = applied.ids.length ? emsRollOrderErrors(applied.ids, applied.doc) : null;
     // 小兒依體重換算劑量：沒有小兒救命術訓練時容易算錯
     if (!err && applied.peds && applied.ids.length && emsPedsCov(units) < 0.3 && rng() < 0.12)
@@ -288,7 +289,14 @@ function emsEvaluateCase(inc, ok, opt) {
         );
       } else if (err.sev === 3) {
         score -= 18;
-        factors.push('「' + err.name + '」處置失誤導致病況惡化（EMT-P 能力值 ' + Math.round(P.skill) + '）');
+        factors.push(
+          '「' +
+            err.name +
+            (err.near ? '」處置失誤，及時發現而沒有造成傷害' : '」處置失誤導致病況惡化') +
+            '（EMT-P 能力值 ' +
+            Math.round(P.skill) +
+            '）',
+        );
       } else {
         score -= 8;
         factors.push('「' + err.name + '」給藥流程瑕疵（劑量或紀錄不符）');

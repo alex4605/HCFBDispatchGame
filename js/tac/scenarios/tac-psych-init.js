@@ -376,7 +376,7 @@ function tacPsychInitPol(inc, B, at, halls) {
     const polCnt = inc.k === 'polesc' || R() < 0.65 ? 2 : 1;
     for (let i = 0; i < polCnt; i++) {
       const pr = R();
-      const beh = i === 0 ? (pr < 0.65 ? 'watch' : pr < 0.85 ? 'deesc' : 'escalate') : pr < 0.7 ? 'watch' : 'deesc';
+      const beh = i === 0 ? citPolBehavior(pr, 0.12, 0.2) : citPolBehavior(pr, 0.06, 0.24);
       const fc = i === 0 ? (doorLocked ? nearC : patC) : polHomeC;
       addPol(i, beh, pf, fc, (i - 0.5) * 0.28, 0.22, 0);
     }
@@ -387,28 +387,24 @@ function tacPsychInitPol(inc, B, at, halls) {
     for (let i = 0; i < polCnt; i++) {
       const pr = R();
       const beh =
-        prof.polMode === 'optional'
-          ? pr < 0.65
-            ? 'watch'
-            : 'deesc'
-          : prof.dvMode
-            ? i === 0
-              ? 'watch'
-              : pr < 0.7
-                ? 'watch'
-                : 'deesc'
-            : pr < 0.62
-              ? 'watch'
-              : pr < 0.82
-                ? 'escalate'
-                : 'deesc';
+        prof.dvMode && i === 0
+          ? 'watch'
+          : prof.dvMode || prof.polMode === 'optional'
+            ? citPolBehavior(pr, 0.06, 0.28)
+            : citPolBehavior(pr, 0.2, 0.2);
       const putOut = beh === 'watch' && (outPolN === 0 || R() < 0.55);
       if (putOut) {
         const slot = outPolN === 0 ? -0.36 : 0.36;
         outPolN++;
         addPol(i, beh, -1, 0, 0, 0, slot);
       } else {
-        const fc = doorLocked ? nearC : beh === 'escalate' ? patC : beh === 'deesc' && R() < 0.35 ? patC : polHomeC;
+        const fc = doorLocked
+          ? nearC
+          : beh === 'escalate'
+            ? patC
+            : beh === 'deesc' && R() < 0.2 + citVal() / 160
+              ? patC
+              : polHomeC;
         addPol(i, beh, pf, fc, (i - 0.5) * 0.26, 0.2, 0);
       }
     }
@@ -422,7 +418,10 @@ function tacPsychInitHealth(B, at, halls, rooms) {
   const R = rng,
     { pf, patC, nearC, isTrain7, prof } = at;
   const collabRole = isTrain7 ? 'nurse' : prof.collab || 'none';
-  if (collabRole !== 'none' && (isTrain7 || R() < (prof.collabP || 0))) {
+  if (
+    collabRole !== 'none' &&
+    (isTrain7 || R() < (collabRole === 'school' ? prof.collabP : citDohP(prof.collabP || 0)))
+  ) {
     const cm = TAC_COLLAB_META[collabRole] || TAC_COLLAB_META.nurse;
     const waitNode = halls.find((x) => x.c !== patC) || rooms.find((x) => x.c !== patC) || null;
     const hf = cm.waitWithPol ? (waitNode ? pf : -1) : waitNode ? pf : pf;

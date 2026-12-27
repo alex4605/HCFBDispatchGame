@@ -13,6 +13,7 @@ function mapHydHash(x, y, s) {
 // 'u'：地下式；'a'：地上式
 function mapHydType(x, y) {
   const k = K(x, y);
+  if (RG[k] === RGK.TWY) return 'u'; // 滑行道旁不能有突出物
   if (TR[k] === 7) return mapHydHash(x, y, 1) < 0.25 ? 'u' : 'a'; // 工業區多地上式
   if (inCity(x, y)) return mapHydHash(x, y, 1) < 0.75 ? 'u' : 'a';
   return mapHydHash(x, y, 1) < 0.3 ? 'u' : 'a';
@@ -21,6 +22,7 @@ function mapHydType(x, y) {
 function mapHydCurb(x, y) {
   const k = K(x, y);
   if (!RD[k]) return null;
+  if (RG[k] === RGK.TWY) return twyHydCurb(x, y);
   const road = (a, b) => a >= 0 && b >= 0 && a < N && b < N && RD[K(a, b)];
   const ew = road(x - 1, y) || road(x + 1, y),
     ns = road(x, y - 1) || road(x, y + 1);
@@ -79,7 +81,11 @@ function mapHydGeom(x, y, c, use) {
     ang = Math.atan2(cb.ay, cb.ax); // 沿路方向
     curb = [ox + cb.nx * cb.hw * c, oy + cb.ny * cb.hw * c];
     // 地上式：人行道上，距路緣約 0.6 公尺；地下式：車道邊，距路緣約 1 公尺
-    const off = ty === 'a' ? cb.hw * c + 0.6 * ppm + 0.45 * s : cb.hw * c - 1.5 * ppm;
+    const off = cb.air
+      ? (cb.hw + 0.17) * c // 滑行道：道肩外的草地
+      : ty === 'a'
+        ? cb.hw * c + 0.6 * ppm + 0.45 * s
+        : cb.hw * c - 1.5 * ppm;
     ox += cb.nx * off;
     oy += cb.ny * off;
   }
@@ -103,9 +109,11 @@ function mapHydHoseStart(G, bx, by, tx, ty) {
 }
 // 畫一支消防栓（位置以 mapHydGeom 算好的像素座標，bx、by 為所在格左上角）
 function mapHydDrawAt(ctx, G, bx, by) {
-  if (G.curb) mapHydCurbLine(ctx, bx + G.curb[0], by + G.curb[1], G.cb, G.ppm, G.ty === 'a' ? '#dc2626' : '#facc15');
+  const air = !!(G.cb && G.cb.air); // 滑行道旁沒有路緣禁停線
+  if (G.curb && !air)
+    mapHydCurbLine(ctx, bx + G.curb[0], by + G.curb[1], G.cb, G.ppm, G.ty === 'a' ? '#dc2626' : '#facc15');
   if (G.ty === 'a') mapHydAbove(ctx, bx + G.ox, by + G.oy, G.s, G.ang);
-  else mapHydUnder(ctx, bx + G.ox, by + G.oy, G.s, G.ang, G.use);
+  else mapHydUnder(ctx, bx + G.ox, by + G.oy, G.s, G.ang, G.use, air);
 }
 
 function mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1) {
@@ -197,15 +205,23 @@ function mapHydAbove(ctx, x, y, s, ang) {
 }
 // 地下式：黃色標線框（約 1.6 × 1.0 m，框內「栓」字樣）＋鑄鐵圓蓋（Ø0.6 m，格紋）
 // use（使用中）：圓蓋掀開擱在框外，栓口插上立管——立管頂部 T 形分水頭（兩端 65 mm 出水口＋黃銅接頭）與開關手輪
-function mapHydUnder(ctx, x, y, s, ang, use) {
+// air（滑行道旁）：沒有路面標線框，改成草地上的混凝土座
+function mapHydUnder(ctx, x, y, s, ang, use, air = false) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
   const bw = Math.max(5, 1.8 * s),
     bh = Math.max(3.4, 1.1 * s);
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = Math.max(1, 0.12 * s);
-  ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+  if (air) {
+    ctx.fillStyle = '#8b8e8c';
+    ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+    ctx.fillStyle = '#b91c1c'; // 紅色邊條：遠看認得出是消防栓
+    ctx.fillRect(bw / 2 - bw * 0.16, -bh / 2, bw * 0.16, bh);
+  } else {
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = Math.max(1, 0.12 * s);
+    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+  }
   const r = Math.max(1.5, 0.3 * s),
     hx = -bw * 0.18; // 栓口中心
   if (use) {
@@ -241,7 +257,7 @@ function mapHydUnder(ctx, x, y, s, ang, use) {
     ctx.stroke();
   } else mapHydLid(ctx, hx, 0, r);
   // 字樣（夠大才寫）
-  if (bh >= 9) {
+  if (bh >= 9 && !air) {
     ctx.fillStyle = '#facc15';
     ctx.font = '700 ' + Math.max(6, bh * 0.36) + 'px ' + FONT;
     ctx.textAlign = 'center';

@@ -34,10 +34,11 @@ function endKind(x, y, k, u, v) {
 }
 /** 這一格若是路底就回傳收尾資料 @param {number[]} ds @returns {RoadEnd | null} */
 function roadEndOf(x, y, k, ds) {
-  if (ds.length !== 1 || RD[k] === 7) return null; // 國道終點由 hwTails 收尾
+  if (ds.length !== 1 || RD[k] === 7 || RG[k] === RGK.TWY) return null; // 國道終點由 hwTails 收尾；滑行道盡頭是跑道頭，不是路底
   if (ROAD_ENDS.src !== ROUTES) ROAD_ENDS = { src: ROUTES, m: new Map() };
   const u = -DIR[ds[0]][0],
     v = -DIR[ds[0]][1];
+  if (RG[k] === RGK.AIRS && onAirport(x + u, y + v)) return null; // 場內道路接到塔台、油庫：不是大門
   let t = ROAD_ENDS.m.get(k);
   if (t === undefined) ROAD_ENDS.m.set(k, (t = endKind(x, y, k, u, v)));
   const s = sty(k);

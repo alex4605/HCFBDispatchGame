@@ -6,34 +6,48 @@ let hqSecTab = 'don';
 /** 災害管理科子頁面：new 成立新分隊、lg 後勤整備、sync 外部默契（含特殊日演練） @type {'new' | 'lg' | 'sync'} */
 let hqMgmtTab = 'new';
 
+/** 指揮中心子頁面：ppl 派遣人力、arr ARR 派遣編組 @type {'ppl' | 'arr'} */
+let hqCcTab = 'ppl';
+
 /** 切到科室的子頁面；沒指定就維持上次看的那一頁 @param {string} tb @param {string} [sub] */
 function hqSubTab(tb, sub) {
+  if (tb === 'cc' && (sub === 'ppl' || sub === 'arr')) hqCcTab = sub;
   if (tb === 'sec' && (sub === 'don' || sub === 'mail' || sub === 'goal')) hqSecTab = sub;
   if (tb === 'mgmt' && (sub === 'new' || sub === 'lg' || sub === 'sync')) hqMgmtTab = sub;
-  if (tb === 'acct' && sub) hqAhSub = sub === 'hr' ? 'hr' : 'acct';
+  if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
+  if (tb === 'rescue') hqRescTab = sub === 'gear' ? sub : 'buy';
+  if (tb === 'ems' && (sub === 'emoc' || sub === 'eval' || sub === 'ops')) hqEmsTab = sub;
+  if (tb === 'prev' && (sub === 'haz' || sub === 'fi')) prevSub = sub;
+  if (tb === 'insp' && (sub === 'stats' || sub === 'lod' || sub === 'diag')) inspSub = sub;
+  if (tb === 'civil' && (sub === 'ov' || sub === 'train' || sub === 'act')) civEnsure().ui.sub = sub;
 }
 
-/** 子頁面按鈕列 @param {string} tb @param {string} name @param {string} cur @param {[string, string, string][]} L [代碼, 名稱, 提醒] */
-const hqSegHTML = (tb, name, cur, L) =>
+/**
+ * 業務分類按鈕列（各科室與保養廠共用）
+ * @param {string} tb @param {string} name @param {string} cur
+ * @param {[string, string, string, number?][]} L [代碼, 名稱, 提醒, 1 為紅色提醒]
+ * @param {string} [attr] 按鈕的 data- 名稱；預設 hqtab，值是「科室:分類」，其他名稱的值只有分類代碼
+ */
+const hqSegHTML = (tb, name, cur, L, attr) =>
   '<div class="ems-seg" role="tablist" aria-label="' +
   name +
-  '功能分頁">' +
+  '業務分類">' +
   L.map(
-    ([k, n, bdg]) =>
+    ([k, n, bdg, red]) =>
       '<button role="tab" aria-selected="' +
       (k === cur) +
       '" class="' +
       (k === cur ? 'on' : '') +
-      '" data-hqtab="' +
-      tb +
-      ':' +
-      k +
+      '" data-' +
+      (attr ? attr + '="' + k : 'hqtab="' + tb + ':' + k) +
       '">' +
       n +
-      (bdg ? ' <b style="color:var(--amb)">' + bdg + '</b>' : '') +
+      (bdg ? ' <b style="color:var(--' + (red ? 'red' : 'amb') + ')">' + bdg + '</b>' : '') +
       '</button>',
   ).join('') +
   '</div>';
+/** 有件數才顯示的提醒 @param {number} n */
+const segN = (n) => (n ? '(' + n + ')' : '');
 
 /** 秘書室子頁面按鈕 */
 function hqSecSegHTML() {
@@ -48,31 +62,54 @@ function hqSecSegHTML() {
   ]);
 }
 
-/** 切換科室或子頁面後回到最上面，內容換了才看得到 */
-function hqTop() {
+/**
+ * 換科室後回到最上面；直接開到某個業務分類時捲到分類按鈕，內容才在眼前
+ * @param {boolean} [seg] 捲到業務分類
+ * @param {boolean} [stay] 同一科換分類：還看得到按鈕就不動
+ */
+function hqTop(seg, stay) {
   const d = document.getElementById('detail');
-  if (d) d.scrollTop = 0;
+  if (!d) return;
+  if (!seg) {
+    d.scrollTop = 0;
+    return;
+  }
+  requestAnimationFrame(() => {
+    /** @type {HTMLElement | null} */
+    const bar = d.querySelector('.ems-seg'),
+      /** @type {HTMLElement | null} */
+      top = d.querySelector('.dtop');
+    if (!bar) return;
+    const pin = top && getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0,
+      y = d.scrollTop + bar.getBoundingClientRect().top - d.getBoundingClientRect().top - pin - 4;
+    if (!stay || d.scrollTop > y) d.scrollTop = y;
+  });
 }
 
-/**
- * 有子頁面的科室：按鈕排在科室按鈕正下方，內容接著出現，辦公室俯視圖移到最後
- * @returns {string} 沒有子頁面（或科室還沒開放）時是空字串
- */
+/** 目前科室的業務分類按鈕，排在主管建議下面 @returns {string} 科室還沒開放時是空字串 */
 function hqSubSegHTML() {
   if (stageLocked(hqTab)) return '';
+  if (hqTab === 'cc')
+    return hqSegHTML('cc', '救災救護指揮中心', hqCcTab, [
+      ['ppl', '派遣人力', S.cc && S.cc.dispOn ? '' : '自動派遣暫停'],
+      ['arr', 'ARR 派遣編組', segN(Object.keys(S.arr || {}).length)],
+    ]);
   if (hqTab === 'sec') return hqSecSegHTML();
+  if (hqTab === 'acct')
+    return hqSegHTML('acct', '會計人事科', hqAhSub, [
+      ['acct', '會計', ''],
+      ['hr', '人事', ''],
+    ]);
   if (hqTab === 'mgmt') return hqMgmtSegHTML();
   if (hqTab === 'ems') return hqEmsSegHTML();
   if (hqTab === 'rescue') return hqRescSegHTML();
+  if (hqTab === 'prev') return hqPrevSegHTML();
+  if (hqTab === 'insp') return hqInspSegHTML();
   return hqTab === 'civil' ? civSubHTML() : '';
 }
 
-// ①-B 秘書室：有捐贈待辦時先列待辦，主秘的話排在後面
-function hqSecHTML() {
-  if (hqSecTab === 'don')
-    return (S.donations || []).length ? secDonHTML() + secChiefHTML() : secChiefHTML() + secDonHTML();
-  return secChiefHTML() + (hqSecTab === 'mail' ? secMailPageHTML() : secGoalHTML());
-}
+// ①-B 秘書室
+const hqSecHTML = () => (hqSecTab === 'don' ? secDonHTML() : hqSecTab === 'mail' ? secMailPageHTML() : secGoalHTML());
 
 /** 秘書室：捐贈待辦與受贈名錄 */
 function secDonHTML() {

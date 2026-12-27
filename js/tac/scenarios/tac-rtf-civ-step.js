@@ -45,7 +45,7 @@ function tacRtfCivExit(B, cv) {
   cv.state = 'out';
   cv.gp = 0;
   cv.mt = TAC_CT_OUT;
-  tacAsmAdd(B, cv.seed * 31 + cv.id, (B.ents[0] || {}).side);
+  tacAsmAdd(B, cv.seed * 31 + cv.id, (B.ents[0] || {}).side, cv.pk);
 }
 
 /** 威脅排除後：躲著的人等警方清到房間，或聽到廣播才出來，再走到集合點 @param {any} B @param {any} R @param {any} cv @param {any} ex @param {number} dt */

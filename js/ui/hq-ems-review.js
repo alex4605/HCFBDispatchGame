@@ -222,13 +222,13 @@ function emsSkillReqHTML(id) {
   const sk = emsSkillEnsure().skill;
   const short = r.need > sk;
   const sevTxt = ['', '輕微', '輕度', '中度', '重度', '致命'][r.sev];
-  const pct = Math.round(emsOrderErrP(r.id, sk, false) * 1000) / 10;
+  const pct = Math.round(emsOrderErrP(r.id, sk, false, emsProtoLv(id) === 1) * 1000) / 10;
   return (
     '<div><span>失誤風險／建議 EMT-P 能力門檻</span><b style="color:' +
     (short ? 'var(--red)' : 'var(--grn)') +
     '">失誤後果' +
     sevTxt +
-    (r.sev >= 4 ? '（可能國賠）' : '') +
+    (r.sev >= 4 ? '（造成傷害時國賠）' : '') +
     ' · 門檻 ' +
     r.need +
     ' · 目前能力 ' +
@@ -312,21 +312,19 @@ function hqEmsSkillHTML() {
   return h;
 }
 
-/** 緊急救護科子頁面按鈕 */
+/** 緊急救護科業務分類按鈕 */
 function hqEmsSegHTML() {
-  const ev = emsEvalEnsure(),
-    liabCnt = ev ? ev.counts.liab || 0 : 0;
-  let h = '<div class="ems-seg" role="tablist" aria-label="緊急救護科功能分頁">';
-  h += '<button class="' + (hqEmsTab === 'emoc' ? 'on' : '') + '" data-emstab="emoc">EMOC 急診看板</button>';
-  h +=
-    '<button class="' +
-    (hqEmsTab === 'eval' ? 'on' : '') +
-    '" data-emstab="eval">五等救護評鑑' +
-    (liabCnt ? ' <b style="color:var(--red)">(' + liabCnt + ')</b>' : '') +
-    '</button>';
-  h += '<button class="' + (hqEmsTab === 'ops' ? 'on' : '') + '" data-emstab="ops">車隊與 EMT-P</button>';
-  h += '</div>';
-  return h;
+  return hqSegHTML(
+    'ems',
+    '緊急救護科',
+    hqEmsTab,
+    [
+      ['emoc', 'EMOC 急診看板', ''],
+      ['eval', '五等救護評鑑', segN(emsEvalEnsure().counts.liab || 0), 1],
+      ['ops', '車隊與 EMT-P', ''],
+    ],
+    'emstab',
+  );
 }
 
 /** 緊急救護科主視圖（整合 EMOC、預立醫囑科技樹入口、五等品質評鑑與車隊人員管理） */
@@ -336,6 +334,7 @@ function hqEmsFullHTML() {
   for (let i = 0; i < S.nst; i++) tpTot += S.tp[i] || 0;
 
   let h =
+    (hqEmsTab === 'eval' ? hqSubHeadHTML('med_dir') : '') +
     '<button data-emstree="open" class="hqgarbtn ems-tree-launch">' +
     '<span class="hqgar-t">🧬 預立醫囑（Standing Orders 科技樹）</span>' +
     '<span class="hqgar-s">已核定 <b class="mono">' +

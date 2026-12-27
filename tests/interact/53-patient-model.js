@@ -115,7 +115,7 @@ const game = createAppSandbox({ seed: 7 }).run(`(() => {
 check('179. 會變化的病人接上案件：等得久的病人狀態確實變差，惡化至心跳停止時接上既有 OHCA 模型（現場目擊、立即 CPR）', game.hasPt && game.worse && game.arrest, game); // prettier-ignore
 
 // 4. 戰術現場：受傷就開始倒數，不是搬到集結處才算；檢傷貼標與醫療處置壓得下來
-const tac = createAppSandbox({ seed: 4 }).run(`(() => {
+const tac = createAppSandbox({ seed: 12 }).run(`(() => {
   const inc = spawnK({ k: 'rtc' });
   for (let t = 0; t < 300; t++) step(0.1);
   tacOpen(inc);

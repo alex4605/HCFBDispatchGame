@@ -268,7 +268,9 @@ function siteArtOf(m) {
   if (m.base) return SITE_BASE[m.base];
   if (m.k === 'edu') return schoolArt(m);
   return (
-    { polhq: polHqArt, city: cityHallArt, council: councilArt }[/** @type {'city'} */ (m.k)] || SIGHT_ART[m.k] || null
+    { polhq: polHqArt, city: cityHallArt, council: councilArt, doh: dohArt }[/** @type {'city'} */ (m.k)] ||
+    SIGHT_ART[m.k] ||
+    null
   );
 }
 /** 佔地特別大的基地（海軍、空軍、陸軍官校）：遠景照分區畫成大色塊（site-far.js），不用一個圖示代表 @param {any} m */

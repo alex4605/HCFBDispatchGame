@@ -129,16 +129,14 @@ function tacSquadEscort(X, Q) {
         pose: 'stand',
         walk: gait,
         buddyMask: !!q.buddyMask,
-        seed: tacUidN(q.u) + ci + 5,
-        uni: B.T && B.T.uni,
+        ...tacCarryWho(B, q, ci),
         T,
       });
     }
   } else if (q.carry && !q.psychCarry) {
     tacVicDraw(g, p[0] - Math.cos(a) * fr * 1.9, p[1] - Math.sin(a) * fr * 1.9, tacVicSc(t), a, {
       pose: 'carry',
-      seed: tacUidN(q.u) || 1,
-      uni: B.T && B.T.uni,
+      ...tacCarryWho(B, q, 0),
       T,
     });
   }

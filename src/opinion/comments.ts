@@ -43,7 +43,7 @@ const OP_VIRAL_POOL: Readonly<Record<string, readonly string[]>> = {
     '{a}的影片被剪成「消防隊見死不救」在轉，有沒有人知道實際狀況',
     '記者都在{a}外面等，消防局連個說明都沒有，難怪謠言滿天飛',
   ],
-  refer: ['打 119 說家裡有蛇，結果叫我自己找動保處？？消防局不是什麼都管嗎', '119 說我這個不算緊急不派車…真的很無言'],
+  refer: ['打 119 說家裡有蛇，結果叫我轉給農業局？？消防局不是什麼都管嗎', '119 說我這個不算緊急不派車…真的很無言'],
 };
 
 /** 產生 4 則貼近台灣社群風格的網路即時評論（平時約 8 成無關日常吐槽，穿插目擊／正面口碑，重大災情湧現報平安與捐款文） */
@@ -113,7 +113,7 @@ export function opinionComments(slotOverride?: number): OpComment[] {
   const mournCard = opMournComment(slot, usedUsers);
   if (mournCard) fireCards.unshift(mournCard);
 
-  // 1.6 現場畫面被拍下轉傳（窗口火煙未射水、臨窗呼救、人員休息、謠言、轉報動保處）
+  // 1.6 現場畫面被拍下轉傳（窗口火煙未射水、臨窗呼救、人員休息、謠言、轉報農業局）
   const vir = opViralComment(slot, usedUsers);
   if (vir) fireCards.unshift(vir);
 

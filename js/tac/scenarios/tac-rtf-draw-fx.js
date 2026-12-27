@@ -211,26 +211,17 @@ function tacRtfDrawPol(g, B, R, p, px, py, ur, T) {
     g.rotate(ang);
     g.fillStyle = '#e2e8f0';
     g.fillRect(-sp * 0.75, -ur * 0.75, sp * 1.5, ur * 1.5);
-    g.fillStyle = '#7a4a9a';
-    g.beginPath();
-    g.ellipse(0, 0, sp * 0.5, ur * 0.48, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = '#d9bfae';
-    g.beginPath();
-    g.arc(sp * 0.55, 0, ur * 0.36, 0, TAU);
-    g.fill();
+    civLie(g, sp * 0.72, civLook(...tacPkLook(B, p.pk)), { pale: p.cvh < 0.5 ? 1 : 0 });
     g.restore();
   }
   // 急救：中央傷患＋進度環＋綠十字
   if (aid) {
-    g.fillStyle = '#7a4a9a';
-    g.beginPath();
-    g.ellipse(px, py, ur * 1.3, ur * 0.55, a, 0, TAU);
-    g.fill();
-    g.fillStyle = '#d9bfae';
-    g.beginPath();
-    g.arc(px + Math.cos(a) * ur * 1.35, py + Math.sin(a) * ur * 1.35, ur * 0.38, 0, TAU);
-    g.fill();
+    const x = p.f >= 0 && p.f < B.F ? tacCel(B, p.f, p.c) : null;
+    g.save();
+    g.translate(px, py);
+    g.rotate(a);
+    civLie(g, ur * 1.7, civLook(...tacPkLook(B, x && x.vic > 0 ? [tacVicKey(x, 0)] : null)), { pale: 1 });
+    g.restore();
   }
   // 每位組員
   for (let i = 0; i < n; i++) {

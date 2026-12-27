@@ -15,22 +15,27 @@ function tcOpen(certSel, tab) {
 }
 
 function schoolHTML() {
-  const tabs =
-    '<div class="dh"><b>🎓 訓練中心（楠林消防學校）</b><span class="mono" style="color:var(--amb)">經費 ' +
-    fmtMoney(S.money) +
-    '</span></div>' +
-    '<div class="hqtabs" style="grid-template-columns:1fr 1fr 1fr">' +
-    '<button data-tctab="cert"' +
-    (TC_TAB === 'cert' ? ' class="on"' : '') +
-    '>證照科技樹・特考</button><button data-tctab="depot"' +
-    (TC_TAB === 'depot' ? ' class="on"' : '') +
-    '>保養廠</button><button data-tctab="lv"' +
-    (TC_TAB === 'lv' ? ' class="on"' : '') +
-    '>指揮官訓練關卡</button></div>';
-  if (TC_TAB === 'depot') return tabs + tcDepotHTML();
-  if (TC_TAB === 'cert') return tabs + tcViewHTML() + hqTrainHTML();
-  return tabs + schoolLvHTML();
+  const tabs = schoolTabsHTML();
+  // 和局本部各科同一種排法：俯視圖 → 負責人 → 內容
+  return tabs + tcViewHTML() + (TC_TAB === 'depot' ? tcDepotHTML() : TC_TAB === 'cert' ? tcCertHTML() : schoolLvHTML());
 }
+
+/** 證照科技樹分頁：總教官說明目前送訓狀況，下面是科技樹 */
+const tcCertHTML = () => hqSubHeadHTML('tc_instr') + hqTrainHTML();
+
+/** 訓練中心分頁按鈕 */
+const schoolTabsHTML = () =>
+  '<div class="dh"><b>🎓 訓練中心（楠林消防學校）</b><span class="mono" style="color:var(--amb)">經費 ' +
+  fmtMoney(S.money) +
+  '</span></div>' +
+  '<div class="hqtabs" style="grid-template-columns:1fr 1fr 1fr">' +
+  '<button data-tctab="cert"' +
+  (TC_TAB === 'cert' ? ' class="on"' : '') +
+  '>證照科技樹・特考</button><button data-tctab="depot"' +
+  (TC_TAB === 'depot' ? ' class="on"' : '') +
+  '>保養廠</button><button data-tctab="lv"' +
+  (TC_TAB === 'lv' ? ' class="on"' : '') +
+  '>指揮官訓練關卡</button></div>';
 
 /** 總教官的寒暄：依訓練進度換台詞（同一天固定一句，不用亂數） */
 function tcInstrLine() {
@@ -99,10 +104,43 @@ function schoolLvHTML() {
       '<button data-trainskip="1" style="margin-top:6px" title="不經訓練直接取得現場指揮權（之後仍可隨時回來練習）">⏭ 跳過基礎教學，直接取得指揮權</button>';
   return h;
 }
+/** 室內靶場的一種聯合演練：說明、效果與「派員參演」 @param {string} k */
+function rangeDrillHTML(k) {
+  const D = RANGE_DRILL[k],
+    Q = rangeQuote(k),
+    fx = Object.keys(D.gain).map((g) => SYNC_AG[g].n + '默契 +' + D.gain[g]);
+  if (D.cit) fx.push('警方 CIT 熟練度 +' + D.cit);
+  return (
+    '<div class="trlv"><div class="row" style="padding:0"><b>' +
+    D.n +
+    '</b><button data-rangedrill="' +
+    k +
+    '"' +
+    (Q.ok ? '' : ' disabled title="' + Q.why + '"') +
+    '>派員參演 ' +
+    fmtMoney(Q.cost) +
+    '</button></div><div class="sub">' +
+    D.d +
+    '</div><div class="sub trgoal">' +
+    fx.join('・') +
+    (Q.wait ? '（' + Q.wait + ' 天後才能再計）' : '') +
+    '</div></div>'
+  );
+}
 function polTcHTML() {
   let h =
     '<div class="dh"><b>🛡️ 港都市政府警察局訓練中心（楠林）</b></div>' +
     '<div class="sub" style="margin:4px 0 10px">緊鄰消防局教育訓練中心，設有室內射擊靶場、CQB 戰術模擬場與警車演練區，提供員警、霹靂小組與保一總隊維安特勤隊（NPASOG）常訓，並與消防局、衛生局共同辦理高危情境 RTF 與 CIT 警消衛聯合演訓。</div>' +
+    '<div class="shopg">室內靶場：警消衛聯合演練</div><div class="sec-box"><div class="kv">' +
+    syncAgRow('pol', '') +
+    syncAgRow('doh', '') +
+    citRowHTML() +
+    '</div></div>' +
+    rangeDrillHTML('rtf') +
+    rangeDrillHTML('cit') +
+    '<div class="shopg">局長親自指揮</div><div class="sub">不用經費，過關的效果和派員參演相同；同一種演練 ' +
+    SYNC_DRILL.cd +
+    ' 天計一次。</div>' +
     trainCard(5, '開始演訓') +
     trainCard(6, '開始演訓') +
     '<button data-gosch="1" style="margin-top:6px">🎓 前往消防學校（全部 ' +

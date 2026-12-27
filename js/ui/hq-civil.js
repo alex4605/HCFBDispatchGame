@@ -291,11 +291,6 @@ function civChiefHTML() {
     '">' +
     (adv.urgency === 'danger' ? '⚠ 急需處置' : adv.urgency === 'warn' ? '● 建議關注' : '✓ 運作穩健') +
     '</span></div>' +
-    ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px">' +
-      portraitHqAvatarSVG('civ_chief', 56) +
-      '<div style="min-width:0;flex:1;font-size:12px;line-height:1.5"><b>科長評估：</b>' +
-      esc(adv.headline) +
-      '</div></div>') +
     (nx
       ? '<div class="row" style="padding:5px 7px;margin:4px 0 6px;border-radius:5px;background:rgba(255,255,255,.04);gap:8px;align-items:center">' +
         '<div style="min-width:0;flex:1"><b>建議下一步：' +

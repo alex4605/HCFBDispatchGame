@@ -257,8 +257,12 @@ function hospPlace(d, idx = HOSP.length) {
   const add = (/** @type {number[]} */ p) => {
     const cells = [];
     for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push([p[0] + i, p[1] + j]);
-    HOSP.splice(idx, 0, { n: d.n, p, w: d.w, h: d.h, cells });
+    HOSP.splice(idx, 0, { n: d.n, p, w: d.w, h: d.h, cells, ...(d.annex && { annex: 1 }) });
   };
+  if (d.below) {
+    const o = HOSP.find((h) => h.n === d.below);
+    return add([o.p[0], o.p[1] + o.h]);
+  }
   if (d.site) {
     // 蓋在保留給基地的地上：左邊一欄鋪成對外車道，接到基地外圍的路
     const [k, i, j] = d.site,

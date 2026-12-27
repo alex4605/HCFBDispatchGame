@@ -1,4 +1,4 @@
-// 外部協作默契：警方與各急診用 0～100 默契值（可辦聯合演練）；其他單位只分生疏、普通、熟悉三級，全自動
+// 外部協作默契：警方、各急診、海巡、衛生局用 0～100 默契值；警方與衛生局的演練要到警察局訓練中心辦（cit-joint.js）；其他單位只分生疏、普通、熟悉三級，全自動
 // 外部單位不會因為「關係不好」就消極不配合；默契低只代表雙方流程不熟、窗口不認識，通報確認與交接要多花時間
 'use strict';
 
@@ -7,13 +7,12 @@ const SYNC_FLOOR = 35; // 久未合作只會生疏到這裡
 const SYNC_DAY_CAP = 6; // 每天靠實際合作最多累積多少
 const SYNC_DRILL = { gain: 10, cd: 5 };
 
-/** @type {Record<string, any>} n 名稱、who 對方窗口、op 每次合作累積量、cost 聯合演練費用、idle 幾天沒合作開始生疏（預設 3）、slow／fast 低默契與高默契時的描述 */
+/** @type {Record<string, any>} n 名稱、who 對方窗口、op 每次合作累積量、cost 聯合演練費用（沒有就不能直接按鈕辦）、drill 演練名稱（預設「聯合演練」）、idle 幾天沒合作開始生疏（預設 3）、slow／fast 低默契與高默契時的描述 */
 const SYNC_AG = {
   pol: {
     n: '警方',
     who: '警察局勤務指揮中心',
     op: 1.2,
-    cost: 60,
     slow: '轉報後還要來回確認地址與任務，到場較慢',
     fast: '派出所熟悉本局通報格式，接到就出動',
   },
@@ -30,9 +29,18 @@ const SYNC_AG = {
     who: '海巡署南部分署勤務指揮中心',
     op: 4,
     cost: 60,
+    drill: '水域聯合演練',
     idle: 10, // 海邊案件少，隔久一點才算沒合作
     slow: '要再確認船名與泊位，巡防艇較慢出港',
     fast: '勤指熟悉本局通報格式，巡防艇接到就出港',
+  },
+  doh: {
+    n: '衛生局',
+    who: '衛生局心理衛生科',
+    op: 1.5,
+    idle: 7,
+    slow: '個案資料要重新核對，會同評估較慢',
+    fast: '個案資料先調好，到場就能會同評估',
   },
 };
 
@@ -79,6 +87,7 @@ function syncEnsure() {
     const g = S.sync[k];
     if (!g || typeof g.v !== 'number') S.sync[k] = { v: SYNC_START, day: S.day | 0, got: 0, drill: -99 };
   }
+  citEnsure(S.sync.pol);
   // 舊存檔的這幾個單位是默契值，換成合作日清單，從「普通」重新起算
   for (const k in SYNC_LV_AG) {
     const g = S.sync[k];
@@ -128,7 +137,7 @@ function syncOp(k) {
   g.last = S.day;
 }
 
-/** 換日：警方與急診超過 3 天沒合作就慢慢生疏；三級單位清掉過期的合作日 */
+/** 換日：太久沒合作（idle 天）就慢慢生疏；三級單位清掉過期的合作日 */
 function syncDaily() {
   const Y = syncEnsure();
   for (const k in SYNC_AG) {
@@ -137,10 +146,13 @@ function syncDaily() {
     if (idle > (SYNC_AG[k].idle || 3) && g.v > SYNC_FLOOR)
       g.v = Math.round((g.v - (g.v - SYNC_FLOOR) * 0.06) * 100) / 100;
   }
+  citDaily();
   for (const k in SYNC_LV_AG) Y[k].ds = Y[k].ds.filter((d) => S.day - d < SYNC_LV_DAYS);
 }
 
-/** 聯合演練（警方、急診）：花錢換默契，各單位 5 天一次 */
+/** 聯合演練的名稱 @param {string} k */
+const syncDrillName = (k) => SYNC_AG[k].drill || '聯合演練';
+/** 直接按鈕辦的演練（急診、海巡）：花錢換默契，各單位 5 天一次 */
 function syncDrillQuote(k) {
   const A = SYNC_AG[k];
   const g = syncEnsure()[k];
@@ -150,7 +162,7 @@ function syncDrillQuote(k) {
 }
 
 function syncDrill(k) {
-  if (!SYNC_AG[k]) return false;
+  if (!SYNC_AG[k] || !SYNC_AG[k].cost) return false;
   const Q = syncDrillQuote(k);
   if (!Q.ok) return false;
   const g = S.sync[k];
@@ -159,7 +171,16 @@ function syncDrill(k) {
   g.drill = S.day;
   g.last = S.day;
   g.v = Math.min(100, g.v + SYNC_DRILL.gain);
-  msg = '與' + SYNC_AG[k].who + '完成聯合演練，協作默契 +' + SYNC_DRILL.gain + '（-' + fmtMoney(Q.cost) + '）';
+  msg =
+    '與' +
+    SYNC_AG[k].who +
+    '完成' +
+    syncDrillName(k) +
+    '，協作默契 +' +
+    SYNC_DRILL.gain +
+    '（-' +
+    fmtMoney(Q.cost) +
+    '）';
   return true;
 }
 
@@ -185,25 +206,37 @@ const syncRow = (/** @type {any} */ A, /** @type {string} */ body) =>
 const syncTag = (/** @type {string} */ c, /** @type {string} */ s) =>
   '<span class="mono" style="color:' + c + '">' + s + '</span> · ';
 
-/** 有默契值的單位（警方、各急診）一列；btn 省略時放聯合演練按鈕 @param {string} k @param {string} [btn] */
+/** 有默契值的單位一列；btn 省略時放聯合演練按鈕（要到別處演練的單位沒有） @param {string} k @param {string} [btn] */
 function syncAgRow(k, btn) {
   const v = syncEnsure()[k].v,
-    er = k === 'er',
-    Q = syncDrillQuote(k);
+    A = SYNC_AG[k],
+    Q = A.cost ? syncDrillQuote(k) : null,
+    // 影響什麼、快多少
+    [w, m] =
+      k === 'er'
+        ? ['交接', syncErMult()]
+        : k === 'doh'
+          ? ['會同評估', CIT_NURSE / citNurseMult()]
+          : ['到場', syncMult(k)];
   return syncRow(
-    SYNC_AG[k],
+    A,
     syncTag(v >= 55 ? 'var(--grn)' : v >= 40 ? 'var(--fg)' : 'var(--amb)', Math.round(v) + ' ' + syncTier(v)) +
-      (er ? '交接' : '到場') +
-      syncPct(er ? syncErMult() : syncMult(k)) +
+      w +
+      syncPct(m) +
       ' ' +
-      (btn ||
-        '<button data-syncdrill="' +
-          k +
-          '" class="trfold"' +
-          (Q.ok ? '' : ' disabled title="' + Q.why + '"') +
-          '>聯合演練 ' +
-          fmtMoney(Q.cost) +
-          '</button>'),
+      (btn !== undefined
+        ? btn
+        : !Q
+          ? ''
+          : '<button data-syncdrill="' +
+            k +
+            '" class="trfold"' +
+            (Q.ok ? '' : ' disabled title="' + Q.why + '"') +
+            '>' +
+            syncDrillName(k) +
+            ' ' +
+            fmtMoney(Q.cost) +
+            '</button>'),
   );
 }
 
@@ -211,11 +244,12 @@ function syncAgRow(k, btn) {
 function syncHTML() {
   syncEnsure();
   let h =
-    '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。警方與急診最常合作，默契靠聯合出勤、到院交接與聯合演練累積，超過 3 天沒合作會慢慢生疏（海巡是 10 天，最低 ' +
+    '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。默契靠聯合出勤、到院交接與演練累積，太久沒合作會慢慢生疏（警方與急診 3 天、衛生局 7 天、海巡 10 天，最低 ' +
     SYNC_FLOOR +
     '）。</div><div class="sec-box"><div class="kv">';
   h +=
     syncAgRow('pol', '<button data-goplace="polhq" class="trfold">前往警察局</button>') +
+    syncAgRow('doh', '<button data-goplace="doh" class="trfold">前往衛生局</button>') +
     syncAgRow('er') +
     syncAgRow('cga', '<button data-goplace="cga" class="trfold">前往海巡署</button>');
   h +=

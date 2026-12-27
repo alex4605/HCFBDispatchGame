@@ -17,8 +17,8 @@ const CIV_UNI = [
   { col: '#24594a', low: '#27493f', tie: '#d1a03a', pe: '#2f7d5f' },
   { col: '#3b3f4a', low: '#3f4654', tie: '#2f6f9f', pe: '#e08a2b' },
 ];
-/** 上衣款式：短袖、橫條短袖、帽 T、襯衫、格紋襯衫、敞開的外套 */
-const CIV_CUT = ['tee', 'stripe', 'hood', 'shirt', 'plaid', 'open'];
+/** 上衣款式：短袖、橫條短袖、帽 T、襯衫、格紋襯衫、敞開的外套、POLO 衫；女性、長者與場合服裝在 tac-draw-civ-wear.js */
+const CIV_CUT = ['tee', 'stripe', 'hood', 'shirt', 'plaid', 'open', 'polo'];
 /** 女性與男性的髮型（見 civHead） */
 const CIV_HS_F = ['long', 'pony', 'bob', 'bun', 'high', 'braid', 'twin', 'half', 'clip', 'bangs', 'perm', 'pixie'];
 const CIV_HS_M = ['short', 'part', 'short', 'buzz', 'crop', 'mop'];
@@ -38,6 +38,7 @@ const CIV_VET = { cap: '#1e3a5f', coat: ['#b8a47e', '#5f6b52', '#6b5a48', '#4856
  * 一位民眾的外觀：由編號決定，同一個人每次都長一樣
  * @param {number} seed @param {any} [o] 可指定 coat、pant、skin、hair、hs、fem、old、teen、kid、mil、vet
  *   uni 穿制服的學生（1 依編號決定制服或體育服，'pe' 一定是體育服；school 指定學校配色）
+ *   wear 場合服裝（見 CIV_WEAR）、tod 一到三歲的幼童
  *   （年紀沒指定時：約兩成長者、少數學生，其餘是青壯年與中年；ht 身高、wd 胖瘦的倍率）
  */
 function civLook(seed, o = {}) {
@@ -53,7 +54,7 @@ function civLook(seed, o = {}) {
     // 胖瘦：瘦、一般、壯、胖；軍人與學生多半精實
     w = H(16),
     wd = o.kid ? 0.92 + w * 0.16 : mil || teen ? 0.9 + w * 0.2 : w < 0.17 ? 0.85 : w < 0.6 ? 1 : w < 0.84 ? 1.1 : 1.21,
-    ht = o.kid ? 0.62 + H(17) * 0.2 : (old ? 0.88 : fem ? 0.9 : 0.96) + H(17) * 0.13;
+    ht = o.tod ? 0.52 : o.kid ? 0.62 + H(17) * 0.2 : (old ? 0.88 : fem ? 0.9 : 0.96) + H(17) * 0.13;
   const hs = mil
     ? fem
       ? q(3, ['bun', 'pixie'])
@@ -61,9 +62,9 @@ function civLook(seed, o = {}) {
     : o.hs || q(3, old ? (fem ? ['curl', 'bun', 'pixie', 'curl'] : ['bald', 'short', 'balding', 'crop']) : o.kid || teen ? (fem ? ['twin', 'pony', 'bangs', 'braid', 'bob'] : ['short', 'mop', 'crop']) : mid && !fem ? ['short', 'part', 'balding', 'crop'] : fem ? CIV_HS_F : CIV_HS_M); // prettier-ignore
   const pe = teen && (o.uni === 'pe' || H(18) < 0.25),
     un = CIV_UNI[(o.school === undefined ? sd : o.school) % CIV_UNI.length];
-  return {
+  const k = {
     un,
-    skirt: teen && fem && !pe,
+    skirt: teen && fem && !pe && !o.wear,
     sd,
     mil,
     vet,
@@ -74,14 +75,16 @@ function civLook(seed, o = {}) {
     wd,
     ht,
     kid: !!o.kid,
+    tod: !!o.tod,
     tie: q(8, CIV_TIE),
     skin: o.skin || q(0, CIV_SKIN),
     hair: o.hair || (old ? q(1, CIV_GRAY) : !mil && !teen && !o.kid && H(9) < (fem ? 0.3 : 0.1) ? q(10, CIV_DYE) : q(1, CIV_HAIR)), // prettier-ignore
     coat: mil ? mil.pal[0] : o.coat || (vet ? q(2, CIV_VET.coat) : teen ? (pe ? un.pe : q(2, ['#f1f5f9', '#e8eef5', '#f3f1ea'])) : q(2, CIV_TOP)), // prettier-ignore
     pant: mil ? mil.pal[1] : o.pant || (teen ? un.low : q(4, CIV_PANT)),
-    cut: mil ? 'mil' : o.cut || (vet ? q(5, CIV_VET.cut) : teen ? (pe ? 'pe' : fem ? 'unif' : 'unim') : old ? q(5, ['shirt', 'plaid', 'vest', 'open']) : q(5, CIV_CUT)), // prettier-ignore
-    glass: !mil && H(13) < (old || mid ? 0.4 : 0.25),
+    cut: mil ? 'mil' : o.cut || (vet ? q(5, CIV_VET.cut) : teen ? (pe ? 'pe' : fem ? 'unif' : 'unim') : old ? q(5, fem ? CIV_CUT_OLD_F : CIV_CUT_OLD_M) : q(5, fem ? CIV_CUT_F : CIV_CUT)), // prettier-ignore
+    glass: !mil && !o.tod && H(13) < (old || mid ? 0.4 : 0.25),
   };
+  return civWearOn(k, o, q);
 }
 
 /** 頭髮蓋住耳朵的髮型 */
@@ -236,7 +239,7 @@ function civCloth(g, r, k, z = 1) {
       } else if (k.cut === 'shirt') {
         R(0.2, -0.05, 0.7, 0.1, 'rgba(255,255,255,.55)');
         R(0.3, 0.34, 0.24, 0.3, 'rgba(0,0,0,.16)');
-      }
+      } else civWearTop(g, r, k, R);
       // 肩膀受光、背側較暗
       R(-1, -1.2, 0.5, 2.4, 'rgba(0,0,0,.13)');
     },
@@ -269,27 +272,31 @@ function civCloth(g, r, k, z = 1) {
 }
 
 /** 短袖的款式 */
-const CIV_SHORT = new Set(['tee', 'stripe', 'unim', 'unif', 'pe']);
+const CIV_SHORT = new Set(['tee', 'stripe', 'unim', 'unif', 'pe', 'polo', 'dress', 'flor', 'gown', 'apron', 'tank']);
 
-/** 百褶裙：比肩膀寬一點，走路時擺動 @param {CanvasRenderingContext2D} g @param {number} r @param {any} k @param {number} dx 往前的位移（坐著時蓋住大腿） @param {number} wk */
+/** 裙襬：比肩膀寬一點，走路時擺動；制服是百褶裙，洋裝、浴袍與病人服只有幾道摺 @param {CanvasRenderingContext2D} g @param {number} r @param {any} k @param {number} dx 往前的位移（坐著時蓋住大腿） @param {number} wk */
 function civSkirt(g, r, k, dx, wk) {
   g.save();
   g.translate(dx + wk * r * 0.06, 0);
-  g.fillStyle = k.un.low;
+  g.fillStyle = k.skc || k.un.low;
   g.beginPath();
   g.ellipse(0, 0, r * 1.1, r * 1.42, 0, 0, TAU);
   g.fill();
   g.strokeStyle = 'rgba(255,255,255,.4)';
   g.lineWidth = Math.max(0.4, r * 0.07);
   g.beginPath();
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * TAU + 0.2;
+  const n = k.skc ? 6 : 14;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + 0.2;
     g.moveTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 1.02);
     g.lineTo(Math.cos(a) * r * 1.09, Math.sin(a) * r * 1.4);
   }
   g.stroke();
   g.restore();
 }
+
+/** 鞋子的顏色：拖鞋、軍靴、深色鞋或白鞋 @param {any} k */
+const civShoe = (k) => (k.mil ? '#14110f' : k.foot || (k.sd % 3 ? '#1c1917' : '#e5e7eb'));
 
 /** 手臂姿勢：兩手的終點（左、右），單位為 r @param {any} o @param {number} T @param {number} sd @returns {number[]} */
 function civArms(o, T, sd) {
@@ -309,6 +316,9 @@ function civArms(o, T, sd) {
   if (ar === 'lap') return [0.8, -0.26, 0.8, 0.26];
   if (ar === 'belly') return [0.62, 0.02, 0.6, 0.24];
   if (ar === 'hands') return [0.95, -0.4, 0.95, 0.4];
+  if (ar === 'cradle') return [0.72, -0.22, 0.66, 0.42];
+  if (ar === 'cover') return [0.62, -0.06, 0.5, 0.7];
+  if (ar === 'walker') return [0.95, -0.86, 0.95, 0.86];
   if (ar === 'phone') return [0.78, -0.12, 0.74, 0.16];
   if (ar === 'punch') {
     const k = Math.max(0, Math.sin(T * 9 + sd));
@@ -319,8 +329,8 @@ function civArms(o, T, sd) {
   return [0.45 + sw, -0.98, 0.45 - sw, 0.98];
 }
 
-/** 民眾手上的東西 @param {CanvasRenderingContext2D} g @param {number} r @param {string} pr @param {string} skin */
-function civProp(g, r, pr, skin) {
+/** 民眾手上的東西 @param {CanvasRenderingContext2D} g @param {number} r @param {string} pr @param {number} sd 外觀編號 */
+function civProp(g, r, pr, sd) {
   if (pr === 'glass') {
     g.fillStyle = '#bae6fd';
     g.beginPath();
@@ -371,14 +381,7 @@ function civProp(g, r, pr, skin) {
     g.lineTo(r * 1.95, r * 0.5);
     g.stroke();
   } else if (pr === 'baby') {
-    g.fillStyle = '#fde68a';
-    g.beginPath();
-    g.ellipse(r * 0.62, 0, r * 0.42, r * 0.6, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = skin;
-    g.beginPath();
-    g.arc(r * 0.66, -r * 0.22, r * 0.2, 0, TAU);
-    g.fill();
+    civBaby(g, r * 0.86, r * 0.1, -Math.PI / 2, r * 0.62, sd);
   } else if (pr === 'phone') {
     g.fillStyle = '#111827';
     g.fillRect(r * 0.72, -r * 0.16, r * 0.34, r * 0.24);
@@ -446,7 +449,7 @@ function civMedBag(g, r) {
 /**
  * 站著、坐著或走路的民眾（面向 +x；與消防、警察同一基準尺寸）
  * @param {CanvasRenderingContext2D} g @param {number} r
- * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、medic 衛勤兵（臂章與急救包），其餘見 civLook
+ * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包），其餘見 civLook
  */
 function tacCivFig(g, r, o) {
   const T = o.T || 0,
@@ -461,14 +464,17 @@ function tacCivFig(g, r, o) {
   if (cr) {
     // 坐著或蹲著：大腿往前、膝蓋與鞋尖露在前方
     for (const s of [-1, 1]) {
-      tacPArm(g, r, r * 0.1, s * r * 0.38, r * 0.92, s * r * 0.34, k.pant, '', 0.44);
-      g.fillStyle = '#1c1917';
+      tacPArm(g, r, r * 0.1, s * r * 0.38, r * 0.92, s * r * 0.34, k.bare ? k.skin : k.pant, '', 0.44);
+      g.fillStyle = k.foot || '#1c1917';
       g.beginPath();
       g.ellipse(r * 1.18, s * r * 0.32, r * 0.2, r * 0.15, 0, 0, TAU);
       g.fill();
     }
-  } else tacPFeet(g, r, wk, k.mil ? '#14110f' : k.sd % 3 ? '#1c1917' : '#e5e7eb', null);
-  const a = civArms(o, T, k.sd),
+  } else tacPFeet(g, r, wk, civShoe(k), null);
+  if (o.chair) civLap(g, r, k.sd);
+  else if (o.aid === 'walker') civWalker(g, r);
+  else if (o.aid === 'crutch') civCrutch(g, r);
+  const a = civArms(o.baby && !o.arms ? { ...o, arms: 'cradle' } : o, T, k.sd),
     short = CIV_SHORT.has(k.cut);
   if (k.skirt) civSkirt(g, r * z, k, cr ? r * 0.3 : 0, wk);
   for (const s of [-1, 1]) {
@@ -490,7 +496,19 @@ function tacCivFig(g, r, o) {
   if (o.medic) civMedBag(g, r);
   if (o.sick === 'sling') civSick(g, r, 'sling', k);
   // 背包或斜背包（逃命、打架、抱頭時不畫）
-  if (!cr && !k.mil && !k.old && !o.arms && !o.run && !o.sick && (k.teen || k.sd % 5 === 2)) {
+  if (
+    !cr &&
+    !k.mil &&
+    !k.old &&
+    !o.arms &&
+    !o.run &&
+    !o.sick &&
+    !o.aid &&
+    !o.baby &&
+    !k.wear &&
+    !k.tod &&
+    (k.teen || k.sd % 5 === 2)
+  ) {
     g.fillStyle = k.teen
       ? ['#1e3a5f', '#7f1d1d', '#334155', '#166534'][k.sd % 4]
       : CIV_TOP[(k.sd + 7) % CIV_TOP.length];
@@ -499,10 +517,12 @@ function tacCivFig(g, r, o) {
     g.fillStyle = 'rgba(0,0,0,.25)';
     g.fillRect(-r * 0.94, -r * 0.34, r * 0.12, r * 0.68);
   }
-  if (o.prop) civProp(g, r, o.prop, k.skin);
-  civHead(g, r, k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
+  if (o.baby) civProp(g, r, 'baby', k.sd);
+  if (o.prop) civProp(g, r, o.prop, k.sd);
+  civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
   if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
-  if ((o.old || (k.vet && k.sd % 2)) && !cr) {
+  if (o.arms === 'cover') civMuffle(g, r, k);
+  if ((o.old || (k.vet && k.sd % 2)) && !cr && !o.aid && !o.baby) {
     // 拐杖
     g.strokeStyle = '#78350f';
     g.lineWidth = Math.max(1, r * 0.16);

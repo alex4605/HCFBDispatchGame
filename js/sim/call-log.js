@@ -103,7 +103,7 @@ const addrText = (inc) => (addrKnown(inc) ? inc.addr : '📍 位置確認中（'
 function calmPass(L, d, inc) {
   if (!L.length || ldgWait(inc)) return L;
   const last = L[L.length - 1];
-  if (last.w !== '台') return L;
+  if (last.w !== '台' || (d.refer && !inc.pm.special)) return L; // 轉報農業局的不說會派人過去
   const k = inc.k,
     body = L.slice(0, -1),
     out = [];
@@ -386,6 +386,13 @@ function mkLog(k, d, inc) {
       add('民', ln[1]);
     }
     if (d.close) add('台', d.close);
+    else if (d.refer)
+      add(
+        '台',
+        inc.pm.special
+          ? '請先離遠一點，不要自己處理，我們馬上派救護車和救助人員過去。'
+          : '沒有人受傷的話，這類案件由農業局處理，我們幫您轉過去。請先離遠一點，不要自己處理。',
+      );
     else if (d.pol)
       add(
         '台',

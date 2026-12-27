@@ -10,28 +10,33 @@ function prevPending() {
     (mallNoted() && !S.mall.chk ? 1 : 0)
   );
 }
+/** 火災預防科業務分類按鈕 */
+function hqPrevSegHTML() {
+  const F = S.fi,
+    n = F ? F.cases.filter((c) => c.st === 'act' || c.st === 'open').length + (F.evt ? 1 : 0) : 0;
+  return hqSegHTML(
+    'prev',
+    '火災預防科',
+    prevSub,
+    [
+      ['haz', '⚗ 危險物品管理', segN(((S.hz && S.hz.dlg) || []).length)],
+      ['fi', '🔍 火災調查', segN(n)],
+    ],
+    'prevsub',
+  );
+}
 function hqPrevHTML() {
-  const nd = ((S.hz && S.hz.dlg) || []).length,
-    F = S.fi,
-    na = F ? F.cases.filter((c) => c.st === 'act').length : 0,
-    no = F ? F.cases.filter((c) => c.st === 'open').length : 0;
-  const b = (k, t, n) =>
-    '<button data-prevsub="' +
-    k +
-    '"' +
-    (prevSub === k ? ' class="on"' : '') +
-    '>' +
-    t +
-    (n ? ' <span class="hqbdg">' + n + '</span>' : '') +
-    '</button>';
+  const fi = prevSub === 'fi';
   return (
-    '<div class="prev-sub">' +
-    b('haz', '⚗ 危險物品管理', nd) +
-    b('fi', '🔍 火災調查', na + no + (F && F.evt ? 1 : 0)) +
-    '</div>' +
+    (fi
+      ? hqSubHeadHTML('fire_inv')
+      : hqSubHeadHTML(
+          'prev_insp',
+          '合規率越高越少發生列管災情；近 ' + HAZ_FRESH_D + ' 日檢查合格場所於戰術畫面免化物辨識。',
+        )) +
     mallPrevHTML() +
     prevRelHTML() +
-    (prevSub === 'fi' ? hqFiHTML() : hqHazHTML())
+    (fi ? hqFiHTML() : hqHazHTML())
   );
 }
 // 長期關係：議會關係／媒體信任兩條量表，與目前生效的後果；以及可能被翻出的舊案
@@ -129,12 +134,6 @@ function hqHazHTML() {
         .join('') +
       '</div></div>';
   }
-  h += portraitHqBannerHTML(
-    'prev_insp',
-    '列管危險物品場所自動巡檢與合規督導',
-    '合規率越高越少發生列管災情；近 ' + HAZ_FRESH_D + ' 日檢查合格場所於戰術畫面免化物辨識。',
-    { sz: 50 },
-  );
   h +=
     '<div class="sec-box">' +
     '<div class="sec-h"><b>列管場所平均合規率</b><span class="mono" style="color:' +
@@ -384,7 +383,7 @@ function hqFiHTML() {
       c.why.map(esc).join('、') +
       '</div>' +
       ('<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><div style="flex:0 0 auto">' +
-        portraitHqAvatarSVG('prev_insp', 52) +
+        portraitHqAvatarSVG('fire_inv', 52) +
         '</div><div class="fi-find" style="min-width:0;flex:1;margin:0">' +
         (c.find || ['wire']).map((f, i) => '<div>' + (i ? '▸ ' : '🔥 起火原因：') + FI_CAUSE[f].n + '</div>').join('') +
         '</div></div>') +

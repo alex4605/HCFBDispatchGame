@@ -165,13 +165,6 @@ const UNIT_CLICK = {
 };
 
 /** 免派車、在勤指中心就結案：記統計並移出案件清單 @param {any} inc @param {number} g 得到的評鑑分數 */
-function incCloseByDesk(inc, g) {
-  statsRecord(inc, 1, g);
-  release(inc, 0);
-  S.inc.splice(S.inc.indexOf(inc), 1);
-  if (sel === inc.id) sel = null;
-}
-
 /** 選中案件的勤務派遣、線上指導（DAI）、跨單位協調與接管現場指揮 @type {Record<string, (v: any, inc: any, D: any) => any>} */
 const INC_CLICK = {
   tac(v, inc) {
@@ -195,14 +188,13 @@ const INC_CLICK = {
       repLose(4, '轉報被退回', inc);
       msg = ag + '回覆：現場有人受傷或危及安全，仍應由消防處理（評鑑 -4）';
       radio(inc, '受理', ag + '回覆本案涉及人員受傷，不予受理，請消防隊續處。');
-    } else {
-      const g = repGain(0.8, '轉報他機關', inc);
-      S.score += 30;
-      S.solved++;
-      msg = '已轉報' + ag + '受理：' + KIND[inc.k].n + ' ' + inc.addr + '（評鑑 +' + g.toFixed(1) + '）';
-      pubOnRefer(/動保|農業/.test(ag) ? 'animal' : 'nonemg');
-      incCloseByDesk(inc, g);
-    }
+    } else referOut(inc);
+  },
+  keep(v, inc) {
+    if (!referDue(inc)) return CLICK_OWN;
+    inc.pm.keep = 1;
+    inc.log.push({ w: '台', s: '這件改由本局出勤，我們會派人過去。', t: S.t - inc.t0 });
+    msg = '已留下由本局出勤：' + KIND[inc.k].n + ' ' + inc.addr + '，請派車';
   },
   wye(v, inc) {
     msg = wyeClick(inc);

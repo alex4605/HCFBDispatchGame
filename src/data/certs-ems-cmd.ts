@@ -348,9 +348,9 @@ export const CERTS_EMS_CMD: CertDef[] = [
   },
   {
     id: 'cit',
-    n: '危機介入概論',
+    n: 'CIT 聯合概論',
     ab: 'CIT',
-    full: '危機介入（CIT）概論',
+    full: 'CIT 聯合概論（危機介入）',
     pol: true,
     cat: 'ems',
     col: 2,
@@ -360,7 +360,7 @@ export const CERTS_EMS_CMD: CertDef[] = [
     days: 1,
     seats: 8,
     fx: [{ k: 'psych crisis suicall selfharm campus dv', w: 0.16 }],
-    d: '警消合辦的課堂課程：精神急症與自殺危機的溝通降溫、家屬安撫，以及什麼時候該請員警上前。',
+    d: '警察局、衛生局與本局合辦的課堂課程：精神急症與自殺危機的溝通降溫、家屬安撫，以及什麼時候該請員警上前。有人結訓的日子，衛生局默契與警方的 CIT 熟練度也會提升。',
     eff: '精神急症與自殺防治 +16%',
   },
   {
