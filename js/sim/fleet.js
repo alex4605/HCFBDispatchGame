@@ -272,14 +272,53 @@ function fleetAct(act, id) {
     S.money += salvage;
     if (salvage) acctLog('veh', salvage);
     crewDown(u);
+    scrapLotAdd(u, false);
     u.gone = 1;
     u.st = 'oos';
     u.oosReason = '報廢';
     u.rsv = 0;
     hrDirty();
-    msg = u.cs + ' 辦理報廢，殘值拍賣 +' + fmtMoney(salvage);
+    msg = u.cs + ' 辦理報廢，拖到訓練中心舊車停車場（殘值 +' + fmtMoney(salvage) + '）';
   } else return false;
   return true;
+}
+
+/** 等著再按一次的報廢車與期限（報廢不能復原，避免誤觸） */
+const SCRAP_ARM = { id: 0, till: 0 };
+const fleetScrapArmed = (u) => SCRAP_ARM.id === u.id && Date.now() < SCRAP_ARM.till;
+
+/** 玩家按下車隊管理按鈕：報廢要在 6 秒內再按一次，其餘直接做 @param {string} act @param {number} id */
+function fleetPress(act, id) {
+  const u = findUnit(id);
+  if (act === 'scrap' && u && (u.st === 'idle' || u.st === 'oos') && !rbHeld(u) && !fleetScrapArmed(u)) {
+    SCRAP_ARM.id = id;
+    SCRAP_ARM.till = Date.now() + 6000;
+    msg = '報廢後不能復原。確定要報廢 ' + u.cs + '，再按一次';
+    return false;
+  }
+  SCRAP_ARM.id = 0;
+  return fleetAct(act, id);
+}
+
+/** 轉備用車與報廢按鈕（分隊頁面與保養廠共用） @param {any} u @param {string} [rec] 保養股長建議的動作 */
+function fleetKeepBtns(u, rec) {
+  const on = (k) => (rec === k ? ' class="on"' : ''),
+    arm = fleetScrapArmed(u);
+  return (
+    '<button data-flt="rsv:' +
+    u.id +
+    '"' +
+    on('rsv') +
+    ' title="備用車不排入派遣、不佔人力，保養費減七成，同型車送修時自動頂替">' +
+    (u.rsv ? '恢復現役' : '轉備用車') +
+    '</button><button data-flt="scrap:' +
+    u.id +
+    '"' +
+    (arm ? ' class="on"' : on('scrap')) +
+    ' title="永久離開車隊，收回車價 5% 殘值，不能復原">' +
+    (arm ? '再按一次報廢' : '報廢') +
+    '</button>'
+  );
 }
 
 /** 車況說明列（車輛詳情與車隊總覽共用） */
@@ -330,18 +369,7 @@ function fleetBtnHTML(u, rec) {
     '>汰換新車 ' +
     fmtMoney(rc) +
     '</button>' +
-    '<button data-flt="rsv:' +
-    u.id +
-    '"' +
-    on('rsv') +
-    '>' +
-    (u.rsv ? '恢復現役' : '轉備用車') +
-    '</button>' +
-    '<button data-flt="scrap:' +
-    u.id +
-    '"' +
-    on('scrap') +
-    '>報廢</button>'
+    fleetKeepBtns(u, rec)
   );
 }
 

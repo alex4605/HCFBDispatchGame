@@ -84,6 +84,7 @@ function econTriggerCrash(u) {
   crewDown(u);
 
   if (severe) {
+    scrapLotAdd(u, true);
     u.gone = 1;
     u.st = 'oos';
     u.oosReason = '事故報廢';

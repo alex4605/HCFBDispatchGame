@@ -84,7 +84,7 @@ const UNIT_CLICK = {
   },
   flt(v) {
     const [act, id] = String(v).split(':');
-    fleetAct(act, +id);
+    fleetPress(act, +id);
   },
   ret(v) {
     const u = findUnit(+v);

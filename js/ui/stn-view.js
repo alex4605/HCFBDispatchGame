@@ -59,7 +59,7 @@ const STN_OUT_TXT = {
 function stnUnitState(u) {
   const w = stnUnitWhere(u);
   if (stnDrillHeld(u)) return '報停：' + u.oosReason;
-  if (w === 'home') return '在隊待命';
+  if (w === 'home') return u.rsv === 1 ? '備用車' : u.rsv === 2 ? '頂替待命' : '在隊待命';
   if (rbHeld(u)) return '重建換車中';
   if (w === 'fix') return depotTxt(u) || '維修中';
   if (u.st === 'go' && u.turn > 0) return '整裝出勤中';
