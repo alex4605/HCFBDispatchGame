@@ -621,6 +621,7 @@
   "js/ui/portraits-hq.js",
   "js/ui/portraits-cast.js",
   "js/ui/portraits-scene.js",
+  "js/ui/portraits-army.js",
   "js/ui/hq-sec-lore.js",
   "js/ui/hq-sec-lore-back.js",
   "js/ui/hq-sec-lore-rescue.js",
