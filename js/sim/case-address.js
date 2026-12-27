@@ -2,6 +2,8 @@
 'use strict';
 /** 災點的正式地址 @param {string} k 案類 @param {number[]} c 災點 @param {string} z 地區 @param {boolean} hidL 沒納管的農地工廠：沒有正式名稱，報案人只說得出在哪片田裡 @returns {string} */
 function siteAddr(k, c, z, hidL) {
+  // 衝出跑道、迫降的飛機停在跑道旁的草地（air-landing.js）
+  if (LDG_T[k] && z === 'airport' && c[1] === AP.y0 + AL.runways[0] - 1) return '港都國際機場 跑道旁';
   return hidL
     ? ruralAddr(c[0], c[1])
     : LMK_NEXT
@@ -103,6 +105,12 @@ function incAddress(inc, d, c, a) {
   // 只有發生在路上或戶外的案件才用國道里程；國道旁住家裡的案件（家暴、急產等）照一般地址
   const onHw = incOnHw(inc);
   inc.addrHint = addrHintOf(onHw, z);
+  const tn = k === 'tunnel' && tunMouthAt(c[0], c[1]);
+  if (tn) {
+    inc.addr = inc.addrCue = tn.T.rt + tn.T.n + tn.m.n;
+    inc.addrKind = 'lmk_near';
+    return;
+  }
   const nearL = nearLmkOf(c);
   /** 說出口的線索加上正式地址 @param {string} kind @param {string} cue */
   const by = (kind, cue) => say(kind, cue, cue + '（' + baseAddr + '）');

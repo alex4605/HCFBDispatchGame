@@ -47,7 +47,7 @@ function tacFoamMarkStep(B, dt, eff) {
       B.fmOn = 1;
       // B 類往四周流開，相連的油池也會蓋到一點
       if (k === 'B' && x.f < B.F)
-        for (const o of B.L.N[x.c].nb) {
+        for (const o of tacNb(B, x.f, x.c)) {
           const y = tacCel(B, x.f, o);
           if (!tacShut(B, x.f, x.c, o)) y.fmB = Math.min(0.6, (y.fmB || 0) + (add * F.nb) / F.up);
         }
@@ -60,6 +60,9 @@ function tacFoamMarkStep(B, dt, eff) {
     const w = x.wet && x.fmT !== S.t ? F.wash : 0;
     x.fmA = Math.max(0, (x.fmA || 0) - dt * (F.A + x.h * F.heat + w));
     x.fmB = Math.max(0, (x.fmB || 0) - dt * (F.B + x.h * F.heat + w));
+    // 消光了就從頭累積，下次打又是一小片
+    if (!x.fmA) x.fmAq = undefined;
+    if (!x.fmB) x.fmBq = undefined;
     if (x.fmA || x.fmB) left = 1;
   }
   B.fmOn = left;

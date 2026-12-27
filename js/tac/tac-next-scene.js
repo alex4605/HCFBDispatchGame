@@ -74,7 +74,7 @@ function tacHowSave(inc, B, left) {
   if (B.water && tacBusyOn(B, ['throw', 'bsrch', 'trv'])) return { how: '小組正在救水裡的人，救護組在岸邊準備接手' };
   if (B.water) return { how: '岸邊的小組可以「拋繩救援」，離岸太遠就靠救生艇「水面搜救」' };
   const rm = B.cells.filter((/** @type {any} */ x) => x.ty === 'room' && x.f >= 0),
-    un = rm.find((/** @type {any} */ x) => x.sl < 1);
+    un = tacFirstUn(B);
   if (!un) {
     // 瓦礫底下的人搜不到，要靠生命探測定位
     const z = rm.find((/** @type {any} */ x) => x.rub && !x.loc && !(x.vic > 0));
@@ -84,7 +84,33 @@ function tacHowSave(inc, B, left) {
         f: z.f,
         c: z.c,
       };
-    const y = rm.find((/** @type {any} */ x) => x.sl < 2);
+    // 房間都看過了還少人：可能有人逃到走道才停下來
+    const ha = B.out ? null : B.cells.find((/** @type {any} */ x) => x.ty === 'hall' && x.vic > 0 && x.f >= 0);
+    if (ha)
+      return tacHowOr(B, 'search', ha, {
+        how: '房間都看過了還少人，可能停在走道上：派小組到' + tacNm(B, ha.f, ha.c) + '「' + tacBN(B, 'search') + '」',
+        f: ha.f,
+        c: ha.c,
+      });
+    const s2 = B.sq.filter((/** @type {any} */ q) => !q.down && q.task === 'search2'),
+      y =
+        rm.find(
+          (/** @type {any} */ x) => x.sl < 2 && !s2.some((/** @type {any} */ q) => q.tf === x.f && q.tc === x.c),
+        ) || rm.find((/** @type {any} */ x) => x.sl < 2);
+    if (s2.length) {
+      const fr = y && B.sq.find((/** @type {any} */ q) => q.task === 'idle' && tacCanGo(B, q, 'search2', y));
+      return {
+        how:
+          s2.length +
+          ' 組正在複查' +
+          (B.out ? '角落和低處' : '浴室、儲藏室這些會躲人的地方') +
+          '，還沒找到人；' +
+          (fr
+            ? fr.cs + '閒著，可以再派去' + tacNm(B, y.f, y.c) + '「' + tacBN(B, 'search2') + '」'
+            : '去問現場民眾可以縮小範圍'),
+        ...(fr ? { f: y.f, c: y.c } : {}),
+      };
+    }
     return tacHowOr(B, 'search2', y || rm[0], {
       how:
         '初步搜過了還少人：派小組' +
@@ -192,7 +218,13 @@ function tacHowPsych(inc, B) {
 /** 各場景自己的完成條件（爆裂物、積水、尚未確認的房間）；已經另外列出的不重複 @param {Incident} inc @param {any} B */
 function tacSceneItems(inc, B) {
   /** @type {any[]} */
-  const out = [];
+  const out = tacGarbItems(B).concat(
+    tacBusItems(B),
+    tacDuctItems(B),
+    tacRollItems(B),
+    tacSandItems(B),
+    tacCineItems(B),
+  );
   if (B.eod) {
     const E = B.eod,
       jam = B.cells.find((/** @type {any} */ x) => (x.crowd || 0) > 0.3),
@@ -282,14 +314,46 @@ function tacNextMob(inc, B) {
     : '';
 }
 
+/** 「下一步」提到的一次性動作：直接在旁邊放按鈕，不用往下找「結構與設施」；這些按鈕的處理在 tac-click.js @type {Record<string, string>} */
+const TAC_HOW_BTN = {
+  關掉音響: 'data-tktv="1"',
+  拿萬用房卡: 'data-tcard="1"',
+  放出氣體滅火: 'data-tgasx="1"',
+  掀瓦斷火路: 'data-tridge="1"',
+  關排油煙機: 'data-tduct="1"',
+  請老師點名: 'data-troll="1"',
+  把車降下來: 'data-thoist="1"',
+  打開畜欄: 'data-tbarn="1"',
+  先守在門外射水: 'data-tpop="1"',
+  開太平門: 'data-tcine="door"',
+  走大廳出去: 'data-tcine="lobby"',
+  熱顯像掃牆板: 'data-tsand="1"',
+  拉開旁邊的機車: 'data-tmrow="1"',
+  扳緊急開門閥: 'data-tbus="valve"',
+  擊破車窗: 'data-tbus="glass"',
+  卸在路上: 'data-tgarb="dump"',
+  從投入口灌水: 'data-tgarb="flood"',
+};
+const TAC_HOW_AT = '到「結構與設施」按';
+/** @param {string} how */
+function tacHowBtns(how) {
+  if (!how.includes(TAC_HOW_AT)) return '';
+  let h = '';
+  for (const [n, d] of Object.entries(TAC_HOW_BTN))
+    if (how.includes('「' + n + '」')) h += '<button class="go" ' + d + '>' + n + '</button>';
+  return h;
+}
+
 /** 結案條件的「下一步」一行，還沒斷電就直接給通知的按鈕，知道位置的可以點去看 @param {Incident} inc @param {any} B @param {any} nx */
 function tacNextHTML(inc, B, nx) {
+  const act = tacHowBtns(nx.how);
   return (
     '<div class="tcnx"><span><b>下一步</b> ' +
-    esc(nx.how) +
+    esc(nx.how.replace(TAC_HOW_AT, '按')) +
     '</span>' +
+    act +
     (!inc.pow && nx.how === tacHowPower(inc, B) ? '<button class="go" data-tpow="1">⚡ 通知斷電</button>' : '') +
-    (nx.f >= 0 && nx.c >= 0
+    (!act && nx.f >= 0 && nx.c >= 0
       ? '<button data-tsee="' +
         nx.f +
         ':' +

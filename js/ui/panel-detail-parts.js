@@ -72,7 +72,8 @@ function dBlockers(inc) {
   if (!blk.length) return '';
   const btns = [];
   if (blk.some((b) => b.k === 'pol')) btns.push('<button data-ext="pol" class="on">立即轉報 110</button>');
-  if (blk.some((b) => b.k === 'pow')) btns.push('<button data-ext="pow" class="on">立即通報電力公司斷電</button>');
+  if (blk.some((b) => b.k === 'pow'))
+    btns.push('<button data-ext="pow" class="on">立即通報' + powName(inc) + '斷電</button>');
   return (
     '<div class="req"><div class="txt">⚠ 現場作業卡關：' +
     blk.map((b) => b.l).join('、') +
@@ -146,12 +147,20 @@ function dWater(inc, d) {
       flow = inc.hooked || inflow > 0;
     h += fh('water', '水情', 1);
     h += wspBriefHTML(inc, use, wspLineCap(inc));
+    // 載水的車一輛都還沒到：只說等車，不要顯示斷水與 0 公升
+    if (!crew.length)
+      return (
+        h +
+        '<div class="sub">幫浦車還沒到現場，到了就會佔水、佈線。' +
+        (wspIsHyd(inc) ? '最近的消防栓約 ' + ws.m + ' m。' : '') +
+        '</div></div>'
+      );
     h +=
       '<div class="row" style="padding:2px 0;align-items:flex-start"><span class="mono" style="font-size:12px;color:var(--blu);line-height:1.7">' +
       chain +
       '</span><span class="tag" style="background:' +
       (flow ? 'var(--grn)' : wo && !inc.hook ? 'var(--amb)' : inc.hook > 0 ? 'var(--amb)' : 'var(--red)') +
-      ';white-space:nowrap">' +
+      ';flex:none">' +
       (flow ? '已通水' : inc.hook > 0 ? '佔水中 ' + Math.ceil(inc.hook) + ' 秒' : wo ? '用車載水' : '未通水') +
       '</span></div>';
     h +=
@@ -201,7 +210,7 @@ function dWater(inc, d) {
       (net >= 0 ? '+' : '') +
       wspLpm(net) +
       ' L/min</span>' +
-      '<span class="tag" style="background:#2a2a27;color:#c9c6bd;white-space:nowrap">佈線由現場指揮決定</span></div>';
+      '<span class="tag" style="background:#2a2a27;color:#c9c6bd;flex:none">佈線由現場指揮決定</span></div>';
     h +=
       '<div style="background:#2a2a27;border-radius:4px;height:7px;overflow:hidden;margin:3px 0">' +
       '<div style="height:100%;width:' +

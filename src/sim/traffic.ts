@@ -443,6 +443,8 @@ export function trafficRebuildGrid(instant = true): void {
       inc.k === 'buscrash' ||
       inc.k === 'carfire' ||
       inc.k === 'truckfire' ||
+      inc.k === 'garbtruck' ||
+      inc.k === 'busfire' ||
       inc.k === 'tanker';
     const lvl = Number(inc.pm?.lvl || 0);
     // 警方到場後逐步建立交通管制：初到場先疏導（約緩解兩成），約 90 秒後完成管制、開設緊急車道（緩解六成）

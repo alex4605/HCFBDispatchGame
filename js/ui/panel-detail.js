@@ -83,7 +83,11 @@ function detailHTML() {
   if (!inc)
     return (
       mm +
-      '<div class="hd">案件詳情</div><div class="sub">在左側進線列表點選案件，點選地圖上的「局本部」開啟各局處選單，或按上方「名冊」查看各分隊車輛燈號與 EMT-P 狀態。' +
+      '<div class="hd">案件詳情</div><div class="sub">' +
+      (isMob()
+        ? '點下方「案件」選一件進線，點下方「局本部」開啟各科室，'
+        : '在左側進線列表點選案件，點選地圖上的「局本部」開啟各局處選單，') +
+      '或按右上角「☰」裡的「名冊」查看各分隊車輛燈號與 EMT-P 狀態。' +
       '地圖上灰色「？」代表尚未到場、災情不明。</div>'
     );
   const d = KIND[inc.k],
@@ -105,15 +109,20 @@ function detailHTML() {
     '<div class="row" style="padding:0"><span style="font-size:16px;font-weight:600">' +
     (inc.rev
       ? (inc.nm || d.n) + (inc.pm.lvl > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl] + '火警）' : '')
-      : '受理中 · ' + d.cls + '類') +
+      : ldgWait(inc)
+        ? '客機迫降 · 等待落地'
+        : '受理中 · ' + d.cls + '類') +
     '</span>' +
     '<span class="mono" style="color:' +
     (inc.left / inc.max < 0.35 ? 'var(--red)' : 'var(--fg2)') +
     '">' +
     esc(addrText(inc)) +
     ' · ' +
-    (inc.train ? '訓練' : '剩 ' + fmt(inc.left)) +
+    (inc.train ? '訓練' : ldgWait(inc) ? ldgTxt(inc) : '剩 ' + fmt(inc.left)) +
     '</span></div>' +
+    (ldgWait(inc)
+      ? '<div class="note">✈️ 客機還沒落地：先派車到跑道外側待命，飛機停妥後才開始處置與計時。</div>'
+      : '') +
     '<div class="sub" style="margin-top:2px">同時進線 <span style="color:' +
     ((inc.calls || 1) >= 4 ? 'var(--amb)' : (inc.calls || 1) === 1 ? 'var(--fg3)' : 'var(--fg2)') +
     '">' +
@@ -166,7 +175,9 @@ function detailHTML() {
             ? tacIsHistoric(inc, inc.tac)
               ? '現場規模大，交給 AI 會拖很久，建議親自指揮'
               : '親自指揮各小組；期間戰略 AI 代理派遣'
-            : '首車到場後可進入') +
+            : ldgWait(inc)
+              ? '客機停妥、首車到場後可進入'
+              : '首車到場後可進入') +
       '</span></div>';
   }
   if (inc.drill) {

@@ -501,6 +501,9 @@ const OUTK = {
   cargo: 1,
   evfire: 1,
   wastefire: 1,
+  garbtruck: 1,
+  busfire: 1,
+  landfill: 1,
   tunnel: 1,
 };
 const BEHAVK = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, hypervent: 1, dv: 1, campus: 1 };

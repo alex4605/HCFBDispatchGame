@@ -32,7 +32,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
   g.font = (slim ? '10px ' : '11px ') + FONT;
   g.textAlign = slim ? 'center' : 'left';
   g.textBaseline = 'top';
-  g.fillText(slim ? '樓層' : '樓層概況', slim ? G.sx + G.sw / 2 : G.sx, slim ? 5 : 8);
+  g.fillText(tacShipWords(B, slim ? '樓層' : '樓層概況'), slim ? G.sx + G.sw / 2 : G.sx, slim ? 5 : 8);
   const ry = G.fy(B.F),
     rh = G.sh - 3;
   if (!B.out) {
@@ -66,7 +66,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const rty = slim && rh >= 26 ? ry + 9 : ry + rh / 2;
-    g.fillText('RF', G.sx + (slim ? 3 : 4), rty);
+    g.fillText(B.ship ? '頂甲板' : 'RF', G.sx + (slim ? 3 : 4), rty);
     if (rns) {
       g.fillStyle = '#f3c43b';
       g.textAlign = 'right';
@@ -100,7 +100,7 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
         (rfTag ? rfTag + ' ' : B.rf && B.rf.h > 0 ? '光電火 ' : '') +
           (B.roof ? '排煙開 ' : '') +
           (B.roofV ? (B.roofS ? '避難 ' + B.roofV : '通報有人') : ''),
-        G.sx + 26,
+        G.sx + (B.ship ? 44 : 26),
         ry + rh / 2,
       );
       TAC.hits.push({ t: 'flr', scr: 1, f: B.F, x: G.sx, y: ry, w: G.sw, h: rh });
@@ -164,12 +164,13 @@ function tacDrawFloorSidebar(g, B, G, vf, T) {
       g.font = '600 10.5px ' + FONT;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.fillText(tacFlr(B, f), G.sx + 3, ty);
+      // 船的層名較長：窄條只寫「駕駛、上住艙」，組數放到下一行
+      g.fillText(B.ship ? tacFlr(B, f).replace(/^(.{2,})甲板$/, '$1') : tacFlr(B, f), G.sx + 3, ty);
       if (ns) {
         g.fillStyle = dn && (T * 3) % 1 < 0.5 ? '#ff5a4a' : '#f3c43b';
         g.font = '600 9.5px ' + FONT;
         g.textAlign = 'right';
-        g.fillText((dn ? '!' : '●') + ns, G.sx + G.sw - 2, ty);
+        g.fillText((dn ? '!' : '●') + ns, G.sx + G.sw - 2, B.ship && twoRow ? y + h - 9 : ty);
       }
       if (twoRow) {
         const dots = [];
@@ -378,11 +379,9 @@ function tacDrawHoverCard(g, inc, B, G, L, vf) {
                 : ch >= 0.15
                   ? '輕度燒灼 ' + Math.round(ch * 100) + '%'
                   : '煙燻痕跡 ' + Math.round(st * 100) + '%';
-          rows.push([
-            '火場痕跡　' + lb + ((x.wmark || 0) > 0.35 ? '（射水濕潤）' : ''),
-            ch >= 0.6 ? '#c99a78' : '#9d9a92',
-          ]);
+          rows.push(['火場痕跡　' + lb, ch >= 0.6 ? '#c99a78' : '#9d9a92']);
         }
+        for (const rr of tacLossRows(x)) rows.push(rr);
         if (!nf && B.fp && B.fp.hotNodes && B.fp.hotNodes.has(h0.f * B.W + h0.c))
           rows.push(['⚠ 通風路徑（Flow Path）：熱煙正被拉往排煙口', '#f08a3c']);
         if (x.gm) {

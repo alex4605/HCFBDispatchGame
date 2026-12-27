@@ -21,6 +21,8 @@ function tacVar(inc) {
   T.txt = t;
   for (const v of TAC_VAR[inc.k] || []) if (v[0].test(t)) Object.assign(T, v[1]);
   if (inc.k === 'forest' && inc.wf) T.fdir = inc.wf.trainDir || wfFireDir(inc); // 建物防護：林地朝向作戰圖上火的來向
+  if (inc.k === 'ship') tacShipVar(inc, T);
+  tacOldVar(inc, T);
   if (inc.k === 'smokerep') {
     if (inc.pm && inc.pm.real) {
       T.hoax = 0;
@@ -227,6 +229,8 @@ const TAC_TASK = {
   search2: '次級搜索',
   hsearch: '帶線搜索',
   reel: '收回水線',
+  noz: '水柱⇄水霧',
+  duo: '分頭作業',
   carry: '搬運傷者',
   carrygas: '搬離瓦斯桶',
   ask: '詢問民眾',
@@ -295,6 +299,7 @@ const tacOpn = (B, a, b, f) => {
   const k = Math.min(a, b) * 1000 + Math.max(a, b);
   if (B.L.op && B.L.op.has(k)) return true;
   if (f !== undefined && f === B.bf && B.L.op1 && B.L.op1.has(k)) return true;
+  if (f !== undefined && f > B.bf && B.L.opF && B.L.opF[f] && B.L.opF[f].has(k)) return true;
   if (f !== undefined && f < B.bf && B.L.N[a] && B.L.N[a].nbO && B.L.N[a].nbO.includes(b)) return true;
   return false;
 };
@@ -303,7 +308,17 @@ const tacRint = (a, b) => a + Math.floor(rng() * (b - a + 1));
 const tacCel = (B, f, c) => (f === B.F && B.rfCells ? B.rfCells[c] : B.cells[f * B.W + c]);
 /** @param {TacticalState} B @param {number} f */
 const tacFlr = (B, f) =>
-  f < 0 ? '屋外' : B.out ? '場區' : f >= B.F ? '屋頂' : f < B.bf ? 'B' + (B.bf - f) : f - B.bf + 1 + 'F';
+  f < 0
+    ? '屋外'
+    : B.ship
+      ? B.ship.dk[f] || '頂甲板'
+      : B.out
+        ? '場區'
+        : f >= B.F
+          ? '屋頂'
+          : f < B.bf
+            ? 'B' + (B.bf - f)
+            : f - B.bf + 1 + 'F';
 // 房間用途：可燃物倍率 fk、搜索時間倍率 sr
 /** @type {Record<string, { n: string, fk: number, sr: number }>} */
 const TAC_RK = {
@@ -311,6 +326,9 @@ const TAC_RK = {
   living: { n: '客廳', fk: 1.1, sr: 1 },
   kitchen: { n: '廚房', fk: 1.25, sr: 0.9 },
   bath: { n: '浴室', fk: 0.35, sr: 0.5 },
+  wc: { n: '廁所', fk: 0.3, sr: 0.5 },
+  pantry: { n: '茶水間', fk: 0.7, sr: 0.6 },
+  meet: { n: '會議室', fk: 0.9, sr: 0.8 },
   store: { n: '儲藏室', fk: 1.45, sr: 1.3 },
   ware: { n: '倉儲區', fk: 1.55, sr: 1.6 },
   dock: { n: '裝卸區', fk: 1.15, sr: 1.1 },
@@ -325,6 +343,10 @@ const TAC_RK = {
   nurse: { n: '護理站', fk: 0.8, sr: 0.6 },
   food: { n: '美食街', fk: 1.3, sr: 1.1 },
   shrine: { n: '神明廳', fk: 1.15, sr: 0.8 },
+  guestrm: { n: '客房', fk: 1.1, sr: 1 },
+  motoshop: { n: '機車行', fk: 1.6, sr: 1 },
+  mainhall: { n: '正殿', fk: 1.3, sr: 0.9 },
+  sidehall: { n: '偏殿', fk: 1.25, sr: 0.8 },
   clinic: { n: '門診', fk: 0.8, sr: 0.9 },
   act: { n: '活動室', fk: 0.9, sr: 0.9 },
   care: { n: '住房', fk: 0.9, sr: 1.2 },
@@ -392,8 +414,26 @@ const TAC_KINDS = {
 };
 // 樓層平面（隨機不規則）：gx/gy/gw/gh 為平面格座標；nb 為門、wl 為共用牆；
 // door[side] 為該側入口在平面上的位置、ent[side] 為入口通往的節點；房間貼著外牆的方向就有對外窗（wins）
-// 走廊式型態的機率（依案類）：端部梯、中央梯廳、單邊外廊、分租隔間套房、回字中庭、十字／T型、L型
-const TAC_RES = { end: 0.22, center: 0.2, single: 0.08, studio: 0.2, ring: 0.14, lshape: 0.1, cross: 0.06 };
+// 走廊式型態的機率（依案類）：端部梯、中央梯廳、單邊外廊、分租隔間套房、回字中庭、十字／T型、L型，
+// 雙拼梯廳 point、一層四戶 quad、核心筒 core、U 型中庭 ushape（沒列到的案類一律端部梯）
+const TAC_RES = {
+  end: 0.15,
+  center: 0.13,
+  single: 0.07,
+  studio: 0.14,
+  ring: 0.09,
+  lshape: 0.08,
+  cross: 0.04,
+  point: 0.14,
+  quad: 0.11,
+  ushape: 0.05,
+};
+/** 辦公、商業大樓 */
+const TAC_OFW = { core: 0.34, center: 0.18, ring: 0.2, cross: 0.1, lshape: 0.1, end: 0.08 };
+/** 學校：單邊外廊與 U 型居多 */
+const TAC_SCHW = { single: 0.45, ushape: 0.25, lshape: 0.15, end: 0.15 };
+/** 精神急症、家暴等住家現場 */
+const TAC_HOMEW = { end: 0.4, center: 0.25, point: 0.35 };
 const TAC_CVW = {
   hifire: TAC_RES,
   cook: TAC_RES,
@@ -405,10 +445,15 @@ const TAC_CVW = {
   acfire: TAC_RES,
   solarfire: TAC_RES,
   gasblast: TAC_RES,
-  skyscraper: { center: 0.35, ring: 0.3, cross: 0.15, lshape: 0.12, end: 0.08 },
-  hospfire: { cross: 0.4, ring: 0.22, lshape: 0.18, end: 0.12, center: 0.08 },
-  nursing: { cross: 0.3, lshape: 0.25, single: 0.22, ring: 0.13, end: 0.1 },
-  dorm: { studio: 0.42, single: 0.26, lshape: 0.18, end: 0.14 },
+  skyscraper: TAC_OFW,
+  height: TAC_OFW,
+  scaffold: TAC_OFW,
+  tactical: { end: 0.4, center: 0.3, lshape: 0.3 },
+  hospfire: { cross: 0.28, ring: 0.24, ushape: 0.16, lshape: 0.14, end: 0.1, center: 0.08 },
+  nursing: { cross: 0.22, lshape: 0.18, single: 0.18, ring: 0.18, ushape: 0.16, end: 0.08 },
+  dorm: { studio: 0.32, single: 0.22, ushape: 0.18, lshape: 0.16, end: 0.12 },
+  campus: TAC_SCHW,
+  schoollab: TAC_SCHW,
 };
 // 房號：3F 第 2 間為 302，B1 第 2 間為 B102
 const tacRm = (B, f, no) => (f < B.bf ? '0' + no : (f - B.bf + 1) * 100 + no);

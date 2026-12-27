@@ -46,6 +46,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   for (const q of B.sq) tacSquad(inc, B, q, dt, eff);
   B.sq = B.sq.filter((q) => !q.gone);
   tacFoamMarkStep(B, dt, eff);
+  tacWaterLossStep(inc, B, dt, eff);
   tacEmsMateStep(inc, B, dt);
   tacFire(inc, B, dt);
   tacRoofStep(inc, B, dt);
@@ -97,6 +98,19 @@ function tacIncidentStep(inc, dt, first, flow) {
     tacSopStep(inc, B, dt);
     tacDecStep(inc, B, dt);
   }
+  tacKtvStep(inc, B, dt);
+  tacIdolStep(inc, B, dt);
+  tacRidgeStep(inc, B, dt);
+  tacGasxStep(inc, B, dt);
+  tacDuctStep(inc, B, dt);
+  tacRollStep(inc, B, dt);
+  tacHoistStep(inc, B, dt);
+  tacMrowStep(inc, B, dt);
+  tacSandStep(inc, B, dt);
+  tacBarnStep(inc, B, dt);
+  tacCineStep(inc, B, dt);
+  tacPopStep(inc, B, dt);
+  tacHotelStep(inc, B, dt);
   tacAI(inc, B, dt, ply ? tacPlayMods(inc, B) : { safety: 1, water: 1, search: 1, ems: 1, attack: 1, stn: 1 });
   if (B.wui) {
     tacWuiStep(inc, B, dt, first);
@@ -262,6 +276,7 @@ function tacIncidentStep(inc, dt, first, flow) {
         S.score += (B.tx + (B.noTx || 0)) * 50 + (B.lodd ? 0 : 60);
       }
       tacEvt(inc, B, 'milestone', '結案');
+      if (B.ship && !inc.train) shipClose(inc); // 船主先表態，報告才寫得出來
       B.report = tacReport(inc, B);
       if (!sec) inc._tacRep = B.report;
       if (B.played && (sec || !tacOutro(inc, B, B.report))) tacShowRep(B.report);

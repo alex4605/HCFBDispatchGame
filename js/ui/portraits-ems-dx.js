@@ -11,7 +11,8 @@ function emsDxCat(dx) {
   if (/^(ab|gu)/.test(dx)) return 'metabolic';
   if (dx === 'vPe') return 'resp';
   if (/^ob/.test(dx)) return 'gyn';
-  if (/^(sn|dr)/.test(dx)) return 'toxic';
+  if (/^(sn|dr|stJ)/.test(dx)) return 'toxic';
+  if (dx === 'eyChem') return 'trauma';
   if (dx === 'mdDt') return 'psych';
   if (dx === 'mdHtn' || dx === 'vAaa') return 'cardiac';
   if (/^(hs|md)/.test(dx)) return 'metabolic';
@@ -419,6 +420,7 @@ const EMS_DX_ART = {
     art: () => emsPillSVG('#c084fc', 'METOCLOPRAMIDE'),
   },
   szRead: { lbl: 'SEIZURE', foot: '癲癇發作・止痙', art: () => emsBrainSVG('') },
+  txSed: { lbl: 'SEDATION', foot: '舒眠麻醉過深・打開呼吸道、輔助通氣', art: () => emsPillSVG('#e2e8f0', 'PROPOFOL') },
   txBzd: { lbl: 'BZD OD', foot: '苯二氮平類・維持呼吸道', art: () => emsPillSVG('#60a5fa', 'BENZODIAZEPINE') },
   opRead: { lbl: 'OPIOID OD', foot: '鴉片類過量・naloxone', art: () => emsPillSVG('#94a3b8', 'OPIOID') },
   txSu: { lbl: 'SU OD · GLU 38', foot: '降血糖藥・反覆低血糖須送醫', art: () => emsPillSVG('#facc15', 'SULFONYLUREA') },
@@ -452,6 +454,13 @@ const EMS_DX_ART = {
     foot: '神經性蛇毒・注意呼吸衰竭',
     art: () => emsBodySVG('legL') + emsBodySVG('airway'),
   },
+  txTaro: { lbl: 'CALCIUM OXALATE', foot: '姑婆芋・口腔灼痛腫脹', art: () => emsBodySVG('airway') },
+  txFugu: { lbl: 'TETRODOTOXIN', foot: '河豚毒素・注意呼吸衰竭', art: () => emsPillSVG('#38bdf8', 'TETRODOTOXIN') },
+  stJelly: { lbl: 'JELLYFISH STING', foot: '水母螫傷・海水沖洗、熱敷', art: () => emsBodySVG('legL') },
+  trDigit: { lbl: 'DIGIT AMPUTATION', foot: '斷指・加壓止血、斷指冰存', art: () => emsBodySVG('wrist') },
+  trBone: { lbl: 'FISH BONE', foot: '魚刺異物・不挖取、送耳鼻喉科', art: () => emsBodySVG('airway') },
+  dvAms: { lbl: 'AMS · ALTITUDE', foot: '高山病・給氧、下降高度', art: () => emsBodySVG('lungs') },
+  eyChem: { lbl: 'EYE · CHEMICAL', foot: '化學灼傷・持續沖洗', art: () => emsBodySVG('head') },
   hsStroke: { lbl: 'HEATSTROKE 41.2°C', foot: '熱射病・立即積極降溫', art: () => emsBrainSVG('') },
   sepRead: { lbl: 'SEPSIS ?', foot: '敗血症・輸液抗生素', art: () => emsBodySVG('lungs') },
   dvDcs: { lbl: 'DCS · BENDS', foot: '減壓症・高壓氧中心', art: () => emsBodySVG('shoulder') },

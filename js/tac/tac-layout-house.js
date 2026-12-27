@@ -1,4 +1,4 @@
-// 透天住宅的樓層版面：長條街屋、寬面透天、隔間分租、獨棟四種；各函式把房間加進 D.L
+// 透天住宅的樓層版面：長條街屋、寬面透天、隔間分租、獨棟（天井街屋、中央梯在 tac-layout-more.js）；各函式把房間加進 D.L
 'use strict';
 
 /** 長條街屋：前廳／1F 店面臨街、中段樓梯與走道、後段廚房浴室、最後是後間 @param {any} D 見 tacLayBlocks */
@@ -113,9 +113,14 @@ function tacLayHouseStd(D) {
 
 /** 透天住宅：隨機挑一種 @param {any} D 見 tacLayBlocks */
 function tacLayHouse(D) {
-  const hv = D.R();
-  if (hv < 0.26) tacLayHouseDeep(D);
-  else if (hv < 0.52) tacLayHouseWide(D);
-  else if (hv < 0.72) tacLayHouseStudio(D);
+  // 頂樓加蓋指定型態：下層是一般透天，或整棟分租
+  if (D.T.hv === 'court') return tacLayHouseCourt(D);
+  if (D.T.hv === 'studio') return tacLayHouseStudio(D);
+  const hv = D.T.hv === 'plain' ? [0.1, 0.3, 0.9][Math.floor(D.R() * 3)] : D.R();
+  if (hv < 0.18) tacLayHouseDeep(D);
+  else if (hv < 0.36) tacLayHouseWide(D);
+  else if (hv < 0.52) tacLayHouseStudio(D);
+  else if (hv < 0.68) tacLayHouseWell(D);
+  else if (hv < 0.84) tacLayHouseMid(D);
   else tacLayHouseStd(D);
 }

@@ -74,10 +74,10 @@ function tacAiRequests(A) {
   }
   // 屋頂光電板起火：通報電力公司斷電（斷電前雲梯只能水霧遠距射水）
   if ((M.stn || M.water) && B.rf && B.rf.h > 0 && inc.pow === 0) {
-    inc.pow = 1;
-    inc.powT = 30 + rng() * 30;
-    radio(inc, '受理', '現場請求通報電力公司斷電，預估 ' + tacRS(inc.powT) + '完成。');
+    powCall(inc, '現場請求斷電，');
   }
+  // 室內漏瓦斯：電器開關、冰箱壓縮機都會冒火花，請電力公司從外面切
+  if (M.stn && !inc.train && inc.pow === 0 && tacGasPow(B)) powCall(inc, '室內有可燃氣體，請求從外面斷電，');
   // 指揮站開設後指派安全官（入口設人員管制板）
   if (M.stn && B.st.icp && !B.role.safety && Object.values(B.role).filter(Boolean).length < tacRoleSlots(inc, B))
     tacRoleSet(inc, B, 'safety', 1);
@@ -94,13 +94,13 @@ function tacAiRequests(A) {
     B.hzReq = 1;
     tacReinf(inc, B, 'hazmat');
   }
-  // 火還在燒、或還有很多房間沒搜，能入室的小組卻都累了：加派幫浦組來輪替（最多 3 組，至少隔 6 分鐘）
+  // 火還在燒、餘燼還沒處理、或還有很多房間沒搜，能入室的小組卻都累了或在等氣瓶：加派幫浦組來輪替（最多 3 組，至少隔 6 分鐘）
   if (
     !inc.train &&
     M.stn &&
     (B.rlfN || 0) < 3 &&
     S.t - (B.rlfT || -1e9) > 36 &&
-    (B.cells.some((x) => x.h > 0.3) || B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length >= 10) &&
+    (B.cells.some((x) => x.h > 0.3 || x.emb) || B.cells.filter((x) => x.ty === 'room' && x.sl < 1).length >= 10) &&
     tacNoFresh(inc, B)
   ) {
     B.rlfN = (B.rlfN || 0) + 1;
@@ -156,7 +156,7 @@ function tacAiHighrise(A) {
   const { inc, B, M } = A;
   // 高樓：起火層在 3F 以上，或火在低樓層但上方樓層還要搜索時，開設前進指揮所
   const upS = B.F - B.bf >= 5 && B.cells.some((x) => x.f - B.bf >= 3 && x.ty === 'room' && (x.sl < 2 || x.vic > 0));
-  if (M.stn && B.F - B.bf >= 5 && (B.of - B.bf >= 3 || B.of < B.bf || upS)) {
+  if (M.stn && tacStandNeed(B) && B.F - B.bf >= 5 && (B.of - B.bf >= 3 || B.of < B.bf || upS)) {
     if (!B.st.fwd && B.st.icp && (B.of - B.bf >= 3 || upS)) tacStnOpen(inc, B, 'fwd', 1);
     if (B.elev && !B.elOn && !(B.elT > 0)) {
       B.elT = 10;

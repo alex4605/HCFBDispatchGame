@@ -2,6 +2,8 @@
 'use strict';
 
 // ===== 防火門 =====
+/** 防火門在哪裡：船上是艙梯 @param {any} B */
+const tacFdWhere = (B) => (B.ship ? '艙梯' : '樓梯間');
 const TAC_FDN = { auto: '常閉', mag: '常開（連動）', wedge: '被卡住常開', gone: '已被拆除' };
 // 小組經過樓梯間的防火門：常閉門開門通過後自動關回；有水帶通過時門被卡住無法關閉
 function tacFDPass(inc, B, q, key, d) {
@@ -10,8 +12,18 @@ function tacFDPass(inc, B, q, key, d) {
     const bad = [...B.fd.values()].filter((x) => x.f === d.f && (x.t === 'gone' || x.t === 'wedge'));
     if (bad.length) {
       const g = bad.some((x) => x.t === 'gone');
-      radio(inc, q.cs, tacFlr(B, d.f) + '樓梯間防火門' + (g ? '已被拆除' : '被雜物卡住常開') + '，樓梯間無法阻煙！');
-      tacEvt(inc, B, 'warn', tacFlr(B, d.f) + '樓梯間防火門' + (g ? '被拆除' : '卡住常開'));
+      radio(
+        inc,
+        q.cs,
+        tacFlr(B, d.f) +
+          tacFdWhere(B) +
+          '防火門' +
+          (g ? '已被拆除' : '被雜物卡住常開') +
+          '，' +
+          tacFdWhere(B) +
+          '無法阻煙！',
+      );
+      tacEvt(inc, B, 'warn', tacFlr(B, d.f) + tacFdWhere(B) + '防火門' + (g ? '被拆除' : '卡住常開'));
     }
   }
   if (d.t !== 'auto') return;

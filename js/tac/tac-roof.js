@@ -19,7 +19,8 @@ function tacRoofInit(inc, B) {
   const assign = {};
   // 太陽能板：以相鄰分區連成陣列（solarfire 必配光電陣列；一般建物約 55% 設有太陽能陣列）
   const isSolF = !!(B.T && B.T.roofF);
-  const hasSolar = isSolF || rng() < 0.55;
+  const ship = inc.k === 'ship'; // 船的頂甲板沒有光電板、空調機組與水塔
+  const hasSolar = !ship && (isSolF || rng() < 0.55);
   const nSolar = hasSolar
     ? Math.min(
         pool.length,
@@ -49,10 +50,10 @@ function tacRoofInit(inc, B) {
     }
   }
   // 空調機組／冷卻水塔（可燃機電負載）
-  const nAc = Math.min(pool.length, rooms.length >= 4 ? 2 : 1);
+  const nAc = ship ? 0 : Math.min(pool.length, rooms.length >= 4 ? 2 : 1);
   for (let i = 0; i < nAc && pool.length; i++) assign[pool.shift()] = 'ac';
   // 蓄水塔（不燃障礙與熱遮蔽）
-  const nTank = Math.min(pool.length, rooms.length >= 3 ? 1 : 0);
+  const nTank = ship ? 0 : Math.min(pool.length, rooms.length >= 3 ? 1 : 0);
   for (let i = 0; i < nTank && pool.length; i++) assign[pool.shift()] = 'tank';
   for (const n of L.N) {
     const rk = n.ty === 'stair' ? 'stair' : assign[n.c] || 'open';
@@ -117,7 +118,7 @@ function tacRoofStep(inc, B, dt) {
   const rf = B.rfCells,
     topF = B.F - 1;
   // 鐵皮屋頂（單層／低層開放倉庫）導熱較快；RC 鋼筋混凝土樓板（公寓／多層建物）具厚樓板隔熱，向下延燒極慢
-  const thinRoof = !!(B.thin || (B.T && B.T.lay === 'open' && B.F - B.bf <= 2));
+  const thinRoof = !!(B.thin || B.radd || (B.T && B.T.lay === 'open' && B.F - B.bf <= 2));
   let maxSolarH = 0,
     anySolarFire = false;
   for (const x of rf) {

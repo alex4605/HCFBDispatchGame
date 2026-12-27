@@ -586,6 +586,13 @@ interface Incident {
   /** 毒化隊狀態，見 EPA_ST */
   epa?: number;
   epaT?: number;
+  /** 海巡署南部分署狀態，見 CGA_ST；cgaT 剩餘秒數、cgaT0 全程秒數、cgaP 海上航線 */
+  cga?: number;
+  cgaT?: number;
+  cgaT0?: number;
+  cgaP?: number[][];
+  /** 大地圖上指定的海巡射水方式：hold、cool、fire */
+  cgaM?: string;
   tcert?: number;
   tcertN?: string;
   tcertR?: number;
@@ -762,6 +769,8 @@ interface Cell {
   sl: number;
   s2: number;
   srch: number;
+  /** 冷凍倉庫：這一間的牆板已切開 */
+  sandCut?: number;
   ps?: number;
   /** 初搜遺漏的隱藏受困者數 */
   hid: number;
@@ -812,6 +821,11 @@ interface Cell {
   wmark: number;
   /** 留在現場的泡沫（js/tac/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
   fmA?: number;
+  /** 射了多久（一條線全開的秒數）：A 類、B 類泡沫與水；wlk 樓上滲下來的（js/tac/tac-water-loss.js） */
+  fmAq?: number;
+  fmBq?: number;
+  wq?: number;
+  wlk?: number;
   fmB?: number;
   fmT?: number;
   fmF3?: number;
@@ -838,6 +852,8 @@ interface Cell {
 
 /** 戰術指揮小組（Squad，B.sq 元素） */
 interface Squad {
+  /** 玩家指定的瞄子射型（jet 水柱、fog 水霧）；沒指定就依任務自動 */
+  nzl?: '' | 'jet' | 'fog';
   /** 救護組拆開時的另一個人；被叫回來之後多久內不再自動派 */
   mate?: any;
   mateNo?: number;
@@ -1236,6 +1252,8 @@ interface GameState {
   /** 分隊勤務編組（js/sim/hr-station-duty.js）：order 火警出車順序、amb 救護車保留人力；只在玩家調整過的分隊才有 */
   stnCfg?: Record<number, { order: string[]; amb: boolean }>;
   /** 分隊事件士氣偏移（js/sim/hr-station-duty.js）：v 偏移、day 記錄日、why 事由、kind 事件種類、cond 已慰問 */
+  /** 最近一件船舶火警的船主反應（局長信箱） */
+  shipOwn?: { day: number; own: string; ves: string; ad: string };
   stnMor?: Record<number, { v: number; day: number; why: string; kind: string; cond: number }>;
   /** 分隊例行外出排程（js/sim/stn-outings.js）：day 當日、done 當日已外出的分隊、nextT 下次檢查時間 */
   rtn?: { day: number; done: Record<number, number>; nextT: number };
@@ -1378,6 +1396,8 @@ interface FiCase {
 interface Incident {
   /** 玩家讓它離場、不再自動補派的車：車輛 id 對車種（unit-release.js） */
   rel?: Record<string, string>;
+  /** 迫降客機：at 觸地時刻、dir 進場方向、st 進度（air-landing.js） */
+  ldg?: { at: number; dir: number; st: number };
   /** 沒有供水系統的案類後來起火，開始要接水源 */
   wet?: number;
   /** 車禍道路場面的上游回堵比例（0～1，戰略地圖事故回堵用） */
@@ -1500,6 +1520,8 @@ interface Squad {
   inj?: number;
 }
 interface Cell {
+  /** 掩埋場的垃圾堆：又厚又大（沒翻開前殘火處理很久）、已翻開、已覆土 */
+  big?: number; dug?: number; cov?: number;
   bd?: number; brk?: number; cSwp?: number; cSwpT?: number; co2T?: number; cover?: number; deep?: number; dike?: number;
   drift?: number; dust?: number; dw?: number;
   /** 邊坡、崩塌邊緣格（土石流、坍方） */
@@ -1521,6 +1543,41 @@ interface Cell {
   triT?: number; triX?: number; vcz?: any; vv?: number;
 }
 interface TacticalState {
+  /** 垃圾車火警：車斗狀態與卸在路上的垃圾（js/tac/scenarios/tac-garb.js） */
+  garb?: any;
+  /** 頂樓加蓋：出租套房或神明廳（js/tac/tac-layout-rooftop.js）、接報說明 */
+  radd?: any;
+  /** KTV 音響：on 1 開著、2 關閉中、0 已關（tac-ktv.js） */
+  ktv?: any;
+  /** 旅館萬用房卡：st no／wait／got（tac-hotel.js） */
+  hotel?: any;
+  /** 宮廟正殿的神尊（tac-temple.js） */
+  idol?: any;
+  /** 餐廳油煙管的火（tac-duct.js） */
+  duct?: any;
+  /** 補習班點名：st wait／count／done／end、少幾位（tac-cram.js） */
+  roll?: any;
+  /** 保養廠舉升機：st up／wait／down／fell、油品間是否起火（tac-garage.js） */
+  hoist?: any;
+  /** 騎樓一排機車：總台數、燒了幾台、拉開了沒（tac-arcade.js） */
+  mrow?: any;
+  /** 冷凍倉庫夾層牆板裡的火路（tac-coldstore.js） */
+  sand?: any;
+  /** 畜舍：各欄還有幾頭、跑出來與死亡幾頭（tac-barn.js） */
+  barn?: any;
+  /** 電影院影廳：還有幾位觀眾、怎麼帶出去（tac-cinema.js） */
+  cine?: any;
+  /** 金紙店的鞭炮：還有幾箱、有沒有守在門外（tac-jossshop.js） */
+  pop?: any;
+  /** 機房氣體滅火（tac-office.js） */
+  gasx?: any;
+  /** 公車火警：車門狀態、車上人數（tac-busfire.js） */
+  busf?: any;
+  /** 三合院屋頂相連：st no／wait／cut（tac-oldhouse.js） */
+  ridge?: any;
+  intro?: string;
+  /** 垃圾掩埋場火警：挖土機與覆土（js/tac/scenarios/tac-landfill.js） */
+  fill?: any;
   /** 倒塌路樹或招牌所在的格子、是否已清除 */
   treeC?: number;
   treeClr?: number;
@@ -2630,8 +2687,10 @@ declare const VEH_CLASSES: typeof import('./src/data/veh-classes').VEH_CLASSES &
 declare const VEH_CLASS_CODES: string[];
 declare const POL_ST: typeof import('./src/data/support-states').POL_ST;
 declare const EPA_ST: typeof import('./src/data/support-states').EPA_ST;
+declare const CGA_ST: typeof import('./src/data/support-states').CGA_ST;
 declare const DOC_ST: typeof import('./src/data/support-states').DOC_ST;
 declare const KIND_SET: typeof import('./src/data/kind-groups').KIND_SET;
+declare const opSeasonKey: () => string;
 declare const CIV_WHO: typeof import('./src/data/kind-groups').CIV_WHO;
 declare const CERTS: import('./src/data/certs').CertDef[];
 declare const CERT_BY: Record<string, import('./src/data/certs').CertDef>;
@@ -2666,4 +2725,8 @@ interface Squad {
   askP?: string;
   askK?: string;
   askPc?: number;
+}
+interface TacticalState {
+  /** 船舶火警：船型、積水、抽水、海巡配合（js/tac/scenarios/tac-ship.js） */
+  ship?: any;
 }

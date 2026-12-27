@@ -51,6 +51,7 @@ function mapSitesDraw(c, m, far, x0, x1, y0, y1, hospDrawnU) {
   }
   // 遠景：分隊、醫院與地標依實際格數畫成色塊圖示；中、近景改畫俯視圖（map-sites.js、site-kit.js）
   drawTHSR(c, x0, x1, y0, y1);
+  thsrTrainsDraw(c, x0, x1, y0, y1);
   if (c >= 12) lmkLabels(c, x0, x1, y0, y1);
   if (far)
     for (const lm of LMK) {
@@ -194,7 +195,7 @@ function mapIncHose(inc, c, m) {
 /** 案件圖示：底色光圈、案類字、進度環與受困標籤 */
 function mapIncMark(inc, c, m) {
   const d = KIND[inc.k];
-  const [hx, hy] = hwOff(inc.x, inc.y),
+  const [hx, hy] = incOff(inc),
     cx = (inc.x + hx + 0.5) * c,
     cy = (inc.y + hy + 0.5) * c,
     pl = 0.5 + 0.5 * Math.sin(S.t * 4.5);
@@ -212,7 +213,7 @@ function mapIncMark(inc, c, m) {
   if (c >= 12) {
     ctx.fillStyle = '#100f0e';
     ctx.font = '500 ' + m * 0.42 + 'px ' + FONT;
-    ctx.fillText(inc.rev ? d.ch : '？', cx, cy);
+    ctx.fillText(inc.rev || ldgWait(inc) ? d.ch : '？', cx, cy);
   }
   const rad = Math.max(6, m * 0.55);
   ctx.strokeStyle = 'rgba(255,255,255,.12)';
@@ -303,8 +304,8 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
     ctx.save();
-    // 在過港隧道裡：畫成水面下的淡影
-    const under = TUNS.has(wk) ? 0.4 : 1;
+    // 在隧道裡：畫成水面下或山體裡的淡影
+    const under = inTunnel(wk) ? 0.4 : 1;
     if (fadeOut * under < 1) ctx.globalAlpha = fadeOut * under;
     if (lightOn) mapSkyBeacon(u, cx, cy, c);
     let badgeDx = 0,

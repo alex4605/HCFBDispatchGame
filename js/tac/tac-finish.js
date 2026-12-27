@@ -182,7 +182,7 @@ function tacCloseItems(inc, B) {
     }
     if (B.chem && !B.chem.nochem) {
       const vp = tacVapLeft(B);
-      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', how: tacHowVap(B) });
+      items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', ...(tacHowSuitIn(B) || { how: tacHowVap(B) }) });
     }
     if (tacCbOn(B)) {
       const cn = B.sq.filter((q) => q.cont && q.task !== 'station').length,
@@ -194,13 +194,13 @@ function tacCloseItems(inc, B) {
         how: B.st.decon
           ? B.sq.some((q) => q.cont && tacIn(q) && q.task === 'idle')
             ? '還有沾到化學品的小組停在裡面：選他按「撤出」，出來就會去除污'
-            : '到除污站沖洗乾淨才能送醫、再出勤'
+            : tacHowDecon(B)
           : '沾到化學品的人要先除污才能送醫：' +
             (B.sq.some((q) => (q.ty === 'hazmat' || q.epa) && !q.down)
               ? '按「⚡ 下指令」開設除污站'
               : tacHasCar(inc, ['51', '機'])
                 ? '等化災車到了開設除污站' + tacCodeEta(inc, ['51', '機'])
-                : '按「現場車輛」叫化災車來開除污站'),
+                : '沒有除污站時，救護組約 1 分鐘後會就地粗除污再送；要快一點就按「現場車輛」叫化災車'),
       });
     }
     const left = tacLeftN(B);
@@ -274,6 +274,7 @@ function tacFinishHTML(inc, B) {
   if (hall.length) it.push(tacNm(B, hall[0].f, hall[0].c) + '有人倒臥，尚未帶出（搜索）');
   else if (F.left)
     it.push(F.un ? '還有受困者未救出（搜索）' : '人數對不上，可能有人躲在浴室、儲藏室、床下（次級搜索）');
+  else if (tacLeftN(B)) it.push('還有 ' + tacLeftN(B) + ' 名正在帶出來');
   if (F.pts) it.push('傷患 ' + F.pts + ' 名待後送');
   if (F.leak) it.push('洩漏未止');
   if (!it.length && !F.un && !B.hOK) return '';

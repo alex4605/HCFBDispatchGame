@@ -12,6 +12,8 @@ const TAC_AISLE = {
   solarfire: 0.4,
   evfire: 0.25,
 };
+/** L 型廠房（露天卸貨場）的機率 @type {Record<string, number>} */
+const TAC_LPLANT = { fact: 0.2, chemfire: 0.22, warehouse: 0.2, farmfire: 0.15, evfire: 0.2 };
 const TAC_FACOFF = { fact: 0.4, chemfire: 0.38, warehouse: 0.28, farmfire: 0.3, evfire: 0.35 };
 
 /** 十字巷弄市場：十字主次通道劃分四象限密集開放攤位島 @param {any} D 見 tacLayBlocks */
@@ -121,11 +123,14 @@ function tacLayAisle(D) {
   L.cv = 'aisle';
   L.nm = '走道式廠區';
   core(0, 0, L.GH, sy, 0.8);
+  // 分租小廠房：每一格都有自己的隔牆與門
+  const cell = (D.kind === 'fact' || D.kind === 'warehouse' || D.kind === 'chemfire') && R() < 0.5;
+  if (cell) L.nm = '分租隔間廠房';
   let y = 0;
   for (let b = 0; b <= na; b++) {
     const xs = cuts(SW, we, 0.55, 1.1);
     for (let i = 0; i < xs.length - 1; i++)
-      room(xs[i], y, xs[i + 1] - xs[i], rh, kinds[Math.floor(R() * kinds.length)]);
+      room(xs[i], y, xs[i + 1] - xs[i], rh, kinds[Math.floor(R() * kinds.length)]).walled = cell ? 1 : 0;
     y += rh;
     if (b < na) {
       hallRow(SW, we, 0.9, 1.4, y, aw);
@@ -157,7 +162,8 @@ function tacLayGrid(D) {
       add({ ty: 'hall', gx: xs[i], gy: ym, gw: w, gh: L.GH - ym, atr: 1 });
     else if (!L.ct && T.st !== 2 && i > 0 && i < xs.length - 2 && R() < 0.22) {
       L.ct = 1;
-      room(xs[i], ym, w, L.GH - ym, 'court').court = 1;
+      // 廠房、倉庫的露天處是停貨車的卸貨場，不是種樹的天井
+      room(xs[i], ym, w, L.GH - ym, TAC_WALLK[D.kind] === 'plant' ? 'yard' : 'court').court = 1;
     } else room(xs[i], ym, w, L.GH - ym);
   }
   L.GW = we;
@@ -170,7 +176,12 @@ function tacLayGrid(D) {
 /** 開放式：依用途與機率挑一種 @param {any} D 見 tacLayBlocks */
 function tacLayOpen(D) {
   const { T, R, kind } = D;
+  const pub = kind === 'lonewolf' || kind === 'terror'; // 車站、百貨、市集：多一點環形與十字動線
+  if (pub && R() < 0.35) return tacLayMall(D);
+  if (pub && R() < 0.3) return tacLayMarket(D);
   if (T.st !== 2 && ((kind === 'market' && R() < 0.55) || (kind === 'tinfire' && R() < 0.25))) tacLayMarket(D);
+  else if (T.st === 2 && R() < 0.5) tacLayMall(D);
+  else if (T.st !== 2 && R() < (TAC_LPLANT[kind] || 0)) tacLayLPlant(D);
   else if (T.st !== 2 && R() < (TAC_FACOFF[kind] || 0)) tacLayFacOff(D);
   else if ((kind === 'warehouse' || kind === 'cargo') && R() < 0.6) tacLayWare(D);
   else if (T.st !== 2 && R() < (TAC_AISLE[kind] || 0)) tacLayAisle(D);

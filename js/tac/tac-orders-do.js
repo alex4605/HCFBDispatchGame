@@ -2,11 +2,15 @@
 'use strict';
 
 function tacOrder(inc, q, k, f, c, quiet, side, door) {
+  // 換射型、救護組分頭不是新任務：手上的工作照做，也不改變由誰指揮
+  if (k === 'noz') return tacNzTurn(inc, inc.tac, q, quiet);
+  if (k === 'duo') return tacDuoTurn(inc, inc.tac, q, quiet);
   const B = inc.tac,
     ok = tacOrderDo(inc, B, q, k, f, c, quiet, side, door);
   if (ok) {
     q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
+    q.nzl = '';
     if (!tacAIRun) {
       if (q.lv) relDel(inc, { id: q.u });
       q.lv = 0; // 又接到新命令：不走了
@@ -165,6 +169,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     return false;
   }
   q._clnSay = 0;
+  if (!quiet) q.hzPush = 0;
   q.ladCut = 0;
   q.cutSide = null;
   if (q.ty === 'ladder' && k !== 'aeriallad') tacClearAerialBy(B, q.u);
@@ -187,7 +192,10 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     q.ty !== 'ladder' &&
     q.ty !== 'robot'
   ) {
-    const p = tacPPEx(q, k) + (k === 'attack' && B.st.decon && B.chem.fl && !B.chem.tox ? 1 : 0),
+    const p =
+        k === 'attack' && q.hzPush
+          ? 3
+          : tacPPEx(q, k) + (k === 'attack' && B.st.decon && B.chem.fl && !B.chem.tox ? 1 : 0),
       st = q.f >= 0 ? [q.f, q.c] : null;
     const e = st ? null : tacBestEnt(B, q.side, f, c, false, q),
       path = st
@@ -483,7 +491,7 @@ function tacDown(inc, B, q, why) {
   q.cSwpI = null;
   q.cSwpDone = null;
   B.mayday++;
-  tacPaceCue(inc, 'md' + (B.mdN || 0), '隊員遇險');
+  tacPaceCue(inc, 'md' + (B.mdN || 0));
   B.mdN = (B.mdN || 0) + 1;
   q.inj = 1;
   q.downWhy = why || q.downWhy || '現場救災重傷';

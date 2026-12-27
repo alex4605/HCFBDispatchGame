@@ -88,6 +88,9 @@ function tacOpen(inc) {
   TAC.ms = [];
   TAC.ord = null;
   TAC.guideTgt = null;
+  TAC.see = null; // 上一案標示的位置，這一案的平面圖不一定有
+  TAC.hov = null;
+  TAC.mnu = null;
   TAC.pin = null;
   TAC.lastClk = null;
   TAC.mPane = '';

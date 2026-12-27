@@ -21,10 +21,10 @@ const pace = createAppSandbox({ seed: 5 }).run(`(() => {
   o['照玩家的'] = near(0.5);
   TAC.ord = 'attack'; tacPaceTick(); TAC.ord = null; tacPaceTick();
   o['規劃完回到玩家選的'] = near(0.5);
-  tacPaceCue(inc, 'near', ''); tacPaceTick();
+  tacPaceCue(inc, 'near'); tacPaceTick();
   o['下一個事件回 1:3'] = near(0.3);
-  o['同一原因只換一次'] = !tacPaceCue(inc, 'near', '');
-  for (let i = 0; i < 20; i++) tacPaceCue(inc, 'x' + i, '');
+  o['同一原因只換一次'] = !tacPaceCue(inc, 'near');
+  for (let i = 0; i < 20; i++) tacPaceCue(inc, 'x' + i);
   o['每案至多 5 次'] = inc.pace.n === 5;
   tacPaceToggle(); tacPaceTick(); const v = TAC.spd; tacPaceTick();
   o['關掉就固定'] = !PACE.on && TAC.spd === v;

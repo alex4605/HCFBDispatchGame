@@ -97,6 +97,8 @@ export interface TrafficWorldAdapter {
   linkOK: (a: number, b: number) => boolean;
   /** 該格往 DIRS[d] 方向是否被分隔島擋住（地面平行並排道路） */
   medianCut?: (k: number, d: number) => boolean;
+  /** 這輛車的案件封住、不能穿過的格（隧道火場），沒有為 -1 */
+  shutCell?: (u: TrafficUnitLike) => number;
   onJamRadio?: (u: TrafficUnitLike, tk: number, jamLv: number, dens: number) => void;
   onRerouteRadio?: (u: TrafficUnitLike, savedPct: number) => void;
   onSignalRadio?: (u: TrafficUnitLike, tk: number, kind: 'outage' | 'queue') => void;

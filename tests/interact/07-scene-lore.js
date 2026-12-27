@@ -297,7 +297,7 @@ const hoseTry52 = (seed) => {
     return o;
   })()`);
 };
-const hose52 = [52, 53, 54, 55, 56].reduce((r, seed) => (r && r.got && r.steady ? r : hoseTry52(seed)), null);
+const hose52 = [53, 57, 52, 60, 61].reduce((r, seed) => (r && r.got && r.steady ? r : hoseTry52(seed)), null);
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,
@@ -345,7 +345,8 @@ const histPhase53 = (() => {
     if (inc.tacS) tacSecFind(inc);
     else {
       inc.lookT = HIST_LOOK_T;
-      // 看得出規模還不夠：待救人數沒到宣告門檻就不給宣告（這顆種子的氣爆只有 4 人）
+      // 看得出規模還不夠：待救人數沒到宣告門檻就不給宣告（情境本身傷患多，先壓到門檻以下）
+      inc.tac.vtot = HIST_MIN_VIC - 1;
       o.small = !tacSideHTML(inc).includes('data-thlv');
       inc.tac.vtot = HIST_MIN_VIC + 2;
     }

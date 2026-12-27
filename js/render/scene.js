@@ -153,9 +153,15 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     const hAt = wspHookAt(inc);
     const showHyd = !!hAt && hAt[0] >= x0 && hAt[0] <= x1 && hAt[1] >= y0 && hAt[1] <= y1;
     // 災點中心座標；夜間整體壓暗
-    const [hx, hy] = hwOff(inc.x, inc.y),
+    const [hx, hy] = incOff(inc),
       cx = X(inc.x + hx) + c / 2,
       cy = Y(inc.y + hy) + c / 2;
+    // 迫降客機還沒停妥：現場只有在跑道外側待命的車
+    if (ldgWait(inc)) {
+      scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
+      scBeaconGlow(g, crew, nf, c, X, Y);
+      return effNow;
+    }
     // 災點建物與景物
     scSite(inc, g, d, nf, c, X, Y, cx, cy);
     // 警戒圈 / 擔架動線 / 後送方向
@@ -169,7 +175,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // 射水衝擊處的水花與蒸汽
     scSplash(inc, g, d, effNow, wOK, c, cx, cy);
     // 火勢規模、作業進度與風向（後面多處共用）
-    const sev = d.fire ? Math.min(1.7, 0.7 + (inc.pm.area || 60) / 300) : 0.8;
+    const sev = scBurns(inc) ? scFireSev(inc) : 0.8;
     const prog = Math.min(1, inc.work / inc.dur);
     const [wx, wy] = skyWind(inc);
     // 災點：火焰與濃煙

@@ -121,7 +121,9 @@ function tacAiRit(A) {
       r =
         (needR ? null : free.find((q) => q.ty === 'resc' && !tacIn(q))) ||
         free.find((q) => q.ty === 'pump' && !tacIn(q) && !q.line) ||
-        free.find((q) => q.ty === 'resc' && !tacIn(q));
+        // 只有一組救助組時不編 RIT，不然沒有人可以下去救
+        ((!needR || B.sq.filter((q) => q.ty === 'resc' && !q.down).length > 1) &&
+          free.find((q) => q.ty === 'resc' && !tacIn(q)));
     if (r) {
       tacOrder(inc, r, 'rit', -1, 0, 1);
       radio(inc, r.cs, '奉安全官指派編成 RIT，於入口待命。');
@@ -166,15 +168,17 @@ function tacAiWithdraw(A) {
     const x = tacCel(B, q.f, q.c),
       prot = q.task === 'attack' && q.line && q.pf > 0.3 && q.f === q.tf && q.c === q.tc;
     // 化學品濃度超過防護等級：撤出（已設除污站且正持水線／泡沫壓制 2 級可燃液體火時，完成壓制後再撤出除污）
+    // 屋外射不到、輪流短時間強攻的小組：還撐得住就讓他壓完，暴露時間到了自己會出來（見 tacHazStep）
     const flAtk =
-      q.task === 'attack' &&
-      q.line &&
-      B.st.decon &&
-      B.chem &&
-      B.chem.fl &&
-      !B.chem.tox &&
-      (x.hz || 0) <= 2 &&
-      q.hp > 0.55;
+      (q.task === 'attack' && q.hzPush && B.st.decon && q.hp >= 0.6) ||
+      (q.task === 'attack' &&
+        q.line &&
+        B.st.decon &&
+        B.chem &&
+        B.chem.fl &&
+        !B.chem.tox &&
+        (x.hz || 0) <= 2 &&
+        q.hp > 0.55);
     if ((x.hz || 0) > tacPPEx(q, q.task) && !flAtk && q.task !== 'exit') {
       tacAiPull(q);
       radio(inc, '安全官', tacNm(B, q.f, q.c) + '化學品濃度超過' + q.cs + '的防護等級，立即撤出！');

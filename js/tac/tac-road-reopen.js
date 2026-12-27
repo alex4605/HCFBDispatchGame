@@ -12,7 +12,7 @@ function tacRdTowStep(inc, B) {
     const go = tacRrOn(inc, B)
       ? (rd.freeT = (rd.freeT || 0) + 1) > 12
       : rd.pin0 && !pin && (rd.freeT = (rd.freeT || 0) + 1) > 10;
-    if (go) tacRoadTow(inc, B, 1);
+    if (go) tacRoadTow(inc, B);
   }
   // 業者先到了：不必等通知，在下游待命（大型車仍要另外叫大型拖吊車）
   if (rd.early === 1 && !rd.tow && wx.length) tacRdTowEarly(inc, B);
@@ -197,7 +197,7 @@ function tacRecBegin(inc, B) {
   rd.par0 = rd.cl.filter((l) => l >= 0).length;
   rd.bad = 0;
   tacEvac(inc, B);
-  if (!rd.tow) tacRoadTow(inc, B, 1);
+  if (!rd.tow) tacRoadTow(inc, B);
   radio(inc, '現場指揮', '傷患都已送醫，人員退出車道。接下來移走事故車、逐步開放車道。');
   tacEvt(inc, B, 'milestone', '開始恢復交通');
   TAC.road = true;
@@ -291,7 +291,7 @@ function tacRecStep(inc, B) {
 function tacRecSop(inc, B) {
   const rd = B.traf.rd,
     wx = tacRdWx(B);
-  if (!rd.tow) tacRoadTow(inc, B, 1);
+  if (!rd.tow) tacRoadTow(inc, B);
   if (!rd.sh || !rd.sh.st) tacRrShdCheck(inc, B);
   if (!wx.some((w) => w.q > 0 && !w.st)) {
     const L = wx.filter((w) => !w.st),

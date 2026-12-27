@@ -181,7 +181,7 @@ function wmAlong(p, t) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[1] - a[1], b[0] - a[0])];
 }
 /** 一條水帶：虛線是還沒接通，藍色有水在流（亮點往火場跑）；硬管是粗黑螺紋管 */
-function wmLineDraw(g, inc, W, l, c) {
+function wmLineDraw(g, inc, W, l) {
   const p = wmLinePx(inc, l),
     src = W.lines.includes(l) ? wmpOwner(W, l) : [],
     at = wspOf(inc)

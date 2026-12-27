@@ -142,6 +142,8 @@ const EMS_MED_TAGS = {
   過度換氣症候群: ['hypervent'],
   自傷後傷口處置: ['minorTrauma'],
   輕度失溫: ['hypotherm'],
+  鎮靜麻醉藥過量: ['altered'],
+  中度失溫: ['hypotherm', 'altered'],
   疑似鴉片類藥物過量: ['opioid', 'altered'],
   動物咬傷: ['minorTrauma'],
   二度燙傷: ['burn', 'pain'],
@@ -178,6 +180,16 @@ const EMS_MED_TAGS = {
   氣切管阻塞: ['airway'],
   洗腎廔管破裂大出血: ['medBleed', 'hemorrhage', 'shock'],
   重量級病患跌倒無法起身: ['minorTrauma', 'pain'],
+  // 日常案類（med-daily.js）
+  水母螫傷: ['pain'],
+  手指截斷傷: ['minorTrauma', 'pain'],
+  咽喉魚刺異物: ['pain'],
+  急性高山病: ['gi', 'pain'],
+  疑似食道異物: ['pain'],
+  疑似足部骨折: ['fracture', 'pain'],
+  姑婆芋中毒: ['pain'],
+  河豚毒素中毒: ['airway', 'rsi'],
+  眼部化學灼傷: ['pain'],
   重量級病患呼吸衰竭: ['pulmEdema', 'pneumonia'],
 };
 

@@ -45,6 +45,9 @@ function fiFind(inc, why) {
     h = (n) => fiH(inc, n),
     B = inc.tac;
   let cs = FI_KCAUSE[inc.k] || ['wire'];
+  // 頂樓神明廳：用火引燃，不是租屋的電線
+  if (inc.k === 'rooffire' && inc.tac)
+    cs = inc.tac.radd.k === 'shrine' ? ['incense'] : cs.filter((c) => c !== 'incense');
   if (why.some((x) => /縱火/.test(x))) cs = ['arson'];
   f.push(cs[Math.floor(h(2) * cs.length)]);
   if (FI_HOME.includes(inc.k)) {

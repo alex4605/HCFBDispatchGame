@@ -128,10 +128,8 @@ function tacFocusPickK(B, f, c, want) {
       ) ||
       null;
   // 有人待命卻不能去：把原因講出來（救護組多半本來就不能進去，最後才用他們說明）
-  const idles = B.sq.filter((/** @type {any} */ y) => !y.down && y.task === 'idle' && tacReady(y)),
-    idle = q
-      ? null
-      : idles.find((/** @type {any} */ y) => y.ty !== 'ems') || idles.find((/** @type {any} */ y) => !stay(y));
+  const idle0 = q ? null : tacIdleWho(B),
+    idle = idle0 && idle0.ty === 'ems' && stay(idle0) ? null : idle0;
   if (!q && B.sq.some((/** @type {any} */ y) => can(y) && !tacSuitOK(B, y, x)))
     return {
       k,
@@ -270,6 +268,8 @@ function tacIcpHTML(inc, B, noAcc) {
   if (!B.st.icp) {
     const why = tacStnPick(inc, B, 'icp', true).why,
       go = why ? tacReinfUnits(inc).go.find((u) => u.code === '41' || u.code === '指') : null;
+    // 兩三組就處理得完、沒有火的小案件不需要指揮站，不要一直請玩家叫指揮車
+    if (why && !go && tacNoFire(B) && B.sq.length <= 3 && !B.chem) return '';
     return (
       '<div class="note ticp"><span>還沒有指揮站：看不到幕僚建議' +
       (noAcc ? '，也沒有人員管制板可看各組氣量' : '') +
@@ -297,7 +297,7 @@ function tacIcpHTML(inc, B, noAcc) {
 
 /** 這一案發生什麼事：指揮中心接報的說明，先放第一句，要看全文再展開 @param {any} B */
 function tacBriefHTML(B) {
-  const t = B.sc && !B.psych && !B.done ? B.sc.brief || '' : '';
+  const t = !B.psych && !B.done ? B.intro || (B.sc && B.sc.brief) || '' : '';
   if (!t) return '';
   const i = t.search(/[。！]/),
     s = i > 0 ? t.slice(0, i + 1) : t,

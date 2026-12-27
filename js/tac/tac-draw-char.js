@@ -1,7 +1,7 @@
 // 焦炭、煙燻、騎樓、開口位置、地板花紋與水線路徑
 'use strict';
 
-// 漸進焦炭與煙燻／濕痕繪製（第一層：地面焦黑斑紋、炭化裂紋與灰燼；第二層：覆蓋在家具上的灰屑與射水積水反光）
+// 漸進焦炭與煙燻／濕痕繪製（第一層：地面焦黑斑紋、炭化裂紋與灰燼；射水積水見 tac-draw-water-loss.js）
 function tacCharFloor(g, r, n, x, seed) {
   const ch = x.char || 0,
     st = x.soot || 0;
@@ -83,39 +83,6 @@ function tacCharFloor(g, r, n, x, seed) {
           ? 'rgba(155,150,142,' + ((ch - 0.55) * 0.38).toFixed(2) + ')'
           : 'rgba(92,86,78,' + ((ch - 0.55) * 0.34).toFixed(2) + ')';
       g.fillRect(ax, ay, 1.5 + rnd() * 2.5, 1.2 + rnd() * 2);
-    }
-  }
-  g.restore();
-}
-function tacCharTop(g, r, n, x, seed) {
-  const wm = x.wmark || 0,
-    ch = x.char || 0;
-  if (wm < 0.16 && ch < 0.5) return;
-  let sd = seed * 3571 + 11213;
-  const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  const [rx, ry, rw, rh] = r,
-    u = Math.min(rw, rh);
-  g.save();
-  g.beginPath();
-  g.rect(rx, ry, rw, rh);
-  g.clip();
-  // 射水濕痕與積水反光（區分已射水冷卻 vs 乾燥焦炭）
-  if (wm >= 0.16) {
-    const np = Math.min(5, 1 + Math.floor(wm * 4));
-    for (let i = 0; i < np; i++) {
-      const px = rx + rw * (0.18 + 0.64 * rnd()),
-        py = ry + rh * (0.18 + 0.64 * rnd()),
-        prx = u * (0.12 + 0.16 * rnd()) * (0.6 + wm * 0.5),
-        pry = prx * (0.55 + rnd() * 0.35);
-      g.fillStyle = 'rgba(52,102,152,' + (wm * (ch > 0.25 ? 0.24 : 0.15)).toFixed(3) + ')';
-      g.beginPath();
-      g.ellipse(px, py, prx, pry, rnd() * 3, 0, TAU);
-      g.fill();
-      g.strokeStyle = 'rgba(175,215,245,' + (wm * 0.26).toFixed(3) + ')';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.arc(px - prx * 0.2, py - pry * 0.15, Math.min(prx, pry) * 0.55, 0.2, 1.6);
-      g.stroke();
     }
   }
   g.restore();
@@ -327,6 +294,8 @@ function tacSqPos(B, G, q, i) {
   }
   const p = at(q.f, q.c);
   if (!q.mt || (q.nf === q.f && q.nc === q.c)) return p;
+  if (tacLiftHop(B, q, [q.nf, q.nc]))
+    return tacLiftPos(B, G, q, q.mt / tacStepTime(B, q, [q.nf, q.nc]), p || at(q.nf, q.nc) || [0, 0]);
   let n = at(q.nf, q.nc);
   // 經由固定梯窗口撤出時，終點對齊該窗口外側梯端
   if (q.f >= 0 && q.nf < 0 && q.f === vf && !(q.f <= B.bf && B.ents.some((e) => e.c === q.c && tacEF(B, e) === q.f))) {
@@ -343,6 +312,9 @@ function tacSqPos(B, G, q, i) {
     const d = tacDoorVia(B, G, q);
     if (d) return tacPolyAt([p, d, n], k);
   }
+  // 室內換到隔壁：從門口走過去，不直接穿牆
+  const dr = p && n && q.f >= 0 && q.f === q.nf ? tacDoorway(B, G, q.f, q.c, q.nc) : null;
+  if (dr) return tacPolyAt([p, dr, n], k);
   if (p && n) return [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k];
   return p || n;
 }
@@ -357,13 +329,14 @@ function tacFloorPat(g, r, n, kd) {
   g.lineWidth = 1;
   if (
     k === 'bed' ||
+    k === 'guestrm' ||
     k === 'living' ||
     k === 'office' ||
     k === 'ward' ||
     k === 'shop' ||
     k === 'care' ||
     k === 'bunk' ||
-    k === 'shrine' ||
+    /^(shrine|mainhall|sidehall)$/.test(k) ||
     k === 'clinic' ||
     k === 'act'
   ) {
@@ -380,7 +353,7 @@ function tacFloorPat(g, r, n, kd) {
       }
       g.stroke();
     }
-  } else if (k === 'kitchen' || k === 'bath' || k === 'lobby' || k === 'nurse') {
+  } else if (k === 'kitchen' || k === 'bath' || k === 'wc' || k === 'pantry' || k === 'lobby' || k === 'nurse') {
     g.strokeStyle = 'rgba(200,210,220,.12)';
     for (let a = 10; a < r[2]; a += 10) {
       g.beginPath();
@@ -412,6 +385,33 @@ function tacDoorMid(G, a, b) {
     (Math.max(ra[0], rb[0]) + Math.min(ra[0] + ra[2], rb[0] + rb[2])) / 2,
     (Math.max(ra[1], rb[1]) + Math.min(ra[1] + ra[3], rb[1] + rb[3])) / 2,
   ];
+}
+/** 兩個相鄰空間之間的門口；露天場區或平面上沒有靠在一起的（跨棟、跨層）回傳 null @param {any} B @param {any} G @param {number} f @param {number} a @param {number} b @returns {number[] | null} */
+function tacDoorway(B, G, f, a, b) {
+  if (a === b || B.out || f >= B.F) return null;
+  const ra = G.r(a),
+    rb = G.r(b),
+    ox = Math.min(ra[0] + ra[2], rb[0] + rb[2]) - Math.max(ra[0], rb[0]),
+    oy = Math.min(ra[1] + ra[3], rb[1] + rb[3]) - Math.max(ra[1], rb[1]),
+    e = G.t * 0.12;
+  return Math.min(ox, oy) > -e && Math.max(ox, oy) > e ? tacDoorMid(G, a, b) : null;
+}
+/**
+ * 同一層經過好幾個空間的折線：頭尾在空間中央，中間只經過門口（矩形空間裡兩個門口的連線不會穿牆）
+ * @param {any} B @param {any} G @param {number[][]} cells 依序經過的 [樓層, 空間] @returns {number[][]}
+ */
+function tacDoorLine(B, G, cells) {
+  /** @type {number[][]} */
+  const out = [];
+  let ctr = true; // 這個空間的中央要不要畫：頭尾，以及跟前後不相鄰的
+  cells.forEach((p, i) => {
+    const nx = cells[i + 1],
+      d = nx ? tacDoorway(B, G, p[0], p[1], nx[1]) : null;
+    if (ctr || !d) out.push(G.ctr(p[1]));
+    if (d) out.push(d);
+    ctr = !d;
+  });
+  return out;
 }
 // 屋外水帶：車 → 垂直拉到牆外通道 → 沿通道（轉角處轉彎）→ 入口門外 → 門口；o 為並排錯開量
 function tacHoseOut(B, G, ts, tp, es, d, o, lead) {

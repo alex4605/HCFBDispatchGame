@@ -507,7 +507,7 @@ function garageHTML() {
   return (
     '<div class="gbox">' +
     '<div class="ghd"><div><span class="hd" style="margin:0">' +
-    (isDon ? '局本部秘書室 · 受贈車輛規格規劃中心' : '局本部 · 全車系客製化改裝中心') +
+    (isDon ? '局本部秘書室 · 受贈車輛規格規劃中心' : '保養廠 · 全車系客製化改裝中心') +
     '</span><div class="sub">' +
     (isDon
       ? '於捐贈預算內自選車體升級與器材櫃裝備；若超出捐贈預算，差額將由局庫經費補貼'

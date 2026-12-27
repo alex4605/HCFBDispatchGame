@@ -263,8 +263,13 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     }
     if (q.line && eff > 0 && q.pf > 0) {
       // 從窗外打不到死角，一般火點只壓到剩小火再由入室組打熄；人進不去的就一直打到熄
+      // 水霧從窗外打不遠，還會把煙熱往裡面推
+      const fog = tacNzOf(inc, B, q) === 'fog';
+      if (fog && lc.h > 0.3)
+        for (const o of nbs)
+          if (!tacShut(B, q.lf, q.lc, o)) tacCel(B, q.lf, o).s = Math.min(1, tacCel(B, q.lf, o).s + dt * 0.03);
       const low = hzRm || !gear || lc.fu <= 0.1 ? 0 : 0.2;
-      lc.h = Math.min(lc.h, Math.max(low, lc.h - dt * 0.14 * eff * q.pf));
+      lc.h = Math.min(lc.h, Math.max(low, lc.h - dt * 0.14 * eff * q.pf * (fog ? 0.55 : 1)));
       if (hzRm || !gear) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
       lc.wet = 1;
       if (!lc.v) tacSfx(B, 'glassB');

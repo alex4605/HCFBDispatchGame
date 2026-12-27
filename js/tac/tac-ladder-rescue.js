@@ -105,7 +105,7 @@ function tacLadCan(B, q, k, f, c) {
     if (tacIn(q)) return '人員在室內，需在屋外架設雙節梯';
     if (f === undefined || f < 0) return '請點選 1F～3F 有對外窗的房間';
     const maxF = 2 + (q.vcfg && q.vcfg.lad11F ? q.vcfg.lad11F : 0);
-    if (f < B.bf) return '地下室無法架設雙節梯';
+    if (f < B.bf) return tacBsm(B) + '無法架設雙節梯';
     if (f >= B.F) return '車頂掛梯高度不足以架設至屋頂（限 1F～' + (maxF + 1) + 'F 窗口）';
     if (f - B.bf > maxF)
       return (
@@ -122,7 +122,7 @@ function tacLadCan(B, q, k, f, c) {
     if (B.out) return '室外場景不適用雲梯通道';
     if (q.ty !== 'ladder') return '需要雲梯車才能架設直線雲梯通道';
     if (f === undefined || f < 0) return '請點選有對外窗的房間';
-    if (f < B.bf) return '地下室無法架設雲梯';
+    if (f < B.bf) return tacBsm(B) + '無法架設雲梯';
     if (f >= B.F) return '屋頂救援請使用「屋頂救援」指令';
     const lmax = tacLadMax(q);
     if (f - B.bf >= lmax) return '超出雲梯車可達樓層（限 ' + lmax + 'F 以下）';

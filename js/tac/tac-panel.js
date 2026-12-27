@@ -47,7 +47,7 @@ function tacSideHTML(inc) {
         '</button>',
     ).join('') +
     '</div><div class="ttabc">' +
-    body +
+    tacShipWords(B, body) +
     '</div>'
   );
 }

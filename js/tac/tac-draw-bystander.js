@@ -153,8 +153,8 @@ function tacDrawByGuard(g, B, G, T) {
   if (gd.sayT > 0) tacPsychBubble(g, x, y - pr, gd.say, '#dbeafe', '#1e3a5f');
 }
 
-/** 廣播字幕：每一層走廊都聽得到 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */
-function tacDrawByCast(g, B, G, T) {
+/** 廣播字幕：每一層走廊都聽得到 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G */
+function tacDrawByCast(g, B, G) {
   const bc = B.by.bc;
   if (!bc) return;
   const s = '大樓廣播：' + bc.s,
@@ -222,5 +222,5 @@ function tacDrawByIn(g, B, G, vf, T) {
     g.fillText(s, x, y + r * 1.5 + 1);
   }
   if (sp) tacPsychBubble(g, sp[0], sp[1] - r, sp[2]);
-  tacDrawByCast(g, B, G, T);
+  tacDrawByCast(g, B, G);
 }

@@ -10,8 +10,8 @@ function tacFleetCount(inc) {
   return { on: onScene(inc).filter((u) => u.st === 'work').length, go: G.go.length, hosp: G.hosp.length };
 }
 
-/** 水源現在怎麼樣：狀態文字與顏色 @param {any} inc @param {any} B */
-function tacWaterState(inc, B) {
+/** 水源現在怎麼樣：狀態文字與顏色 @param {any} inc */
+function tacWaterState(inc) {
   const inflow = inflowOf(inc),
     use = wagUse(inc, effLines(inc)),
     tp = tankPool(inc),
@@ -43,7 +43,7 @@ function tacRoadBtnSt(B) {
 /** 側欄最上面的大按鈕：現場車輛、水源、道路 @param {any} inc @param {any} B */
 function tacQuickHTML(inc, B) {
   const n = tacFleetCount(inc),
-    w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
+    w = tacWaterOn(inc, B) ? tacWaterState(inc) : null;
   return (
     '<div class="tqbtn">' +
     '<button data-tmpane="fleet"' +
@@ -77,7 +77,7 @@ function tacQuickHTML(inc, B) {
 /** 手機底部的兩顆按鈕 @param {any} inc @param {any} B */
 function tacQuickDock(inc, B) {
   const n = tacFleetCount(inc),
-    w = tacWaterOn(inc, B) ? tacWaterState(inc, B) : null;
+    w = tacWaterOn(inc, B) ? tacWaterState(inc) : null;
   return (
     '<button data-tmpane="fleet" class="' +
     (TAC.mPane === 'fleet' ? 'on' : '') +

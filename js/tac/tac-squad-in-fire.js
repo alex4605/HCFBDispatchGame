@@ -29,12 +29,12 @@ function tacAttackPow(B, q, cl, foam, eff, solMod, cmd) {
 }
 
 /** 水霧也會冷卻相鄰空間（禁水性物質外洩處除外） */
-function tacAttackCoolNb(B, q, pw, wrK, dt) {
-  const nbs = q.f === B.F ? tacRoofNb(B, q.c) : B.L.N[q.c].nb;
+function tacAttackCoolNb(B, q, pw, wrK, dt, fog) {
+  const nbs = q.f === B.F ? tacRoofNb(B, q.c) : tacNb(B, q.f, q.c);
   for (const cc of nbs) {
     const nb = tacCel(B, q.f, cc);
     if (nb && !(wrK && (nb.cz || 0) > 0.12 && !nb.cover && !nb.neu)) {
-      nb.h = Math.max(0, nb.h - dt * pw * 0.2);
+      nb.h = Math.max(0, nb.h - dt * pw * (fog ? 0.35 : 0.2));
       if (nb.h < 0.02) nb.h = 0;
     }
   }
@@ -73,11 +73,13 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
     return;
   }
   const solMod = tacSolarAttackMod(inc, B, q, cl).mult;
-  let pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd);
+  const nz = foam ? 'jet' : tacNzOf(inc, B, q);
+  let pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd) * tacNzAtk(nz, cl);
   // 油面沒有 B 類泡沫蓋住：水與 A 類泡沫只壓得低，剩下的小火一直復燃，要等殘油燒完才會熄
   if (cl.fuel && cl.h < 0.3 && !(foam && foamKindOf(q, true) === 'B')) pw *= 0.15;
   if (foam && wagLiquid(B, cl) && foamLeft(foamUnit(q)) > 0) foamLineB(inc, foamUnit(q), dt);
-  tacSteam(inc, B, q, cl, pw, dt);
+  tacSteam(inc, B, q, cl, pw * tacNzSteam(nz), dt);
+  if (nz === 'fog') tacNzCool(B, q, cl, dt, Math.min(1, q.pf));
   cl.wet = 1;
   if (!isWr) {
     cl.h = Math.max(0, cl.h - dt * pw);
@@ -88,7 +90,7 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
     }
   }
   const wrK = B.chemK && B.chem && tacCP(B.chem).wr;
-  tacAttackCoolNb(B, q, pw, wrK, dt);
+  tacAttackCoolNb(B, q, pw, wrK, dt, nz === 'fog');
   // 窗外的室外機還在燒：留在窗口繼續打，不然火很快又燒回室內
   if (cl.h < 0.03 && !(B.ext && B.ext.h > 0 && B.ext.f === q.f && B.ext.c === q.c)) tacAttackNext(inc, B, q, wrK);
 }
@@ -97,9 +99,9 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
 const tacSpan = (B) => (KIND[B.k]?.fac || KIND_SET.hugeSite.has(B.k) ? tacMPU({ k: B.k }, B) / 4.5 : 1);
 /**
  * 殘火處理要幾秒：一般房間 8（現場約 1.5 分鐘），空間越大越久；堆置物深層悶燒要翻開灌水約 7 分鐘；
- * 鋰電池要大量水持續降溫約 10 分鐘 @param {any} B @param {any} cl
+ * 鋰電池要大量水持續降溫約 10 分鐘；掩埋場的垃圾堆又厚又大，沒有先翻開要更久 @param {any} B @param {any} cl
  */
-const tacOvhT = (B, cl) => (cl.li ? 60 : cl.deep ? 40 : 8 * tacSpan(B));
+const tacOvhT = (B, cl) => (cl.big ? 90 : cl.li ? 60 : cl.deep ? 40 : 8 * tacSpan(B));
 
 /** 殘火處理：翻開夾層、家具與天花板，徹底澆熄餘燼（含屋頂分區） */
 function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
@@ -132,10 +134,10 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
 }
 
 /** 防護射水：守住這個空間不讓火延燒進來 */
-function tacInGuard(_inc, B, q, cl, dt, eff) {
+function tacInGuard(inc, B, q, cl, dt, eff) {
   if (q.line && eff > 0 && q.pf > 0) {
     cl.wet = 1;
-    cl.h = Math.max(0, cl.h - dt * 0.03 * eff * q.pf);
+    cl.h = Math.max(0, cl.h - dt * 0.03 * eff * q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8));
     if (cl.h < 0.02) cl.h = 0;
   }
   if (B.out && q.line && eff > 0 && q.pf > 0)
@@ -143,19 +145,21 @@ function tacInGuard(_inc, B, q, cl, dt, eff) {
 }
 
 /** 侷限火勢：在火點附近對本室與相鄰房間射水降溫、濕潤，阻止延燒過來 */
-function tacInConfine(_inc, B, q, cl, dt, eff, cmd) {
+function tacInConfine(inc, B, q, cl, dt, eff, cmd) {
   if (q.line && eff > 0 && q.pf > 0) {
-    const pw = 0.035 * eff * q.pf * (q.n / 3) * cmd;
+    // 水柱集中在本室，水霧才顧得到旁邊的房間
+    const pw = 0.035 * eff * q.pf * (q.n / 3) * cmd,
+      jet = tacNzOf(inc, B, q) === 'jet';
     cl.wet = 1;
-    cl.h = Math.max(0, cl.h - dt * pw * 1.5);
+    cl.h = Math.max(0, cl.h - dt * pw * (jet ? 2 : 1.5));
     if (cl.h < 0.02) cl.h = 0;
     const nd = B.L.N[q.c];
     for (const o of nd.nb.concat(nd.wl)) {
       const y = tacCel(B, q.f, o);
       if (y.ty === 'stair') continue;
       y.wet = 1;
-      if (y.h > 0) y.h = Math.max(0, y.h - dt * pw);
-      if (y.pre) y.pre = Math.max(0, y.pre - dt * 0.01);
+      if (y.h > 0) y.h = Math.max(0, y.h - dt * pw * (jet ? 0.5 : 1));
+      if (y.pre) y.pre = Math.max(0, y.pre - dt * (jet ? 0.005 : 0.01));
     }
   }
 }

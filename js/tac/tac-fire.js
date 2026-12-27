@@ -70,7 +70,7 @@ function tacFlowPath(B, npv) {
         if (x.h > 0.12 || x.s > 0.28 || (x.gh || 0) > 0.2) push(dEx, qEx, i);
         if (x.h < 0.15 && x.s < 0.35) push(dIn, qIn, i);
       }
-      if (nd.court && x.f >= B.bf) {
+      if (nd.court && !nd.ev && x.f >= B.bf) {
         push(dIn, qIn, i);
         if (x.s > 0.2) push(dEx, qEx, i);
       }
@@ -211,7 +211,7 @@ function tacFire(inc, B, dt) {
     dcN,
     pset: B.ppvS || TAC_ESET,
     fp: B.fp || TAC_FP0,
-    thinWall: !!(B.thin || B.L.thinW),
+    thinWall: !!(B.thin || B.L.thinW || B.radd),
   };
   for (let idx = 0; idx < N; idx++) if (!tacQuiet(B.cells[idx])) tacFireCell(X, B.cells[idx], idx);
   if (B.out) tacRadiant(inc, B, dt, dh); // 露天輻射熱（tac-outdoor.js）
@@ -275,6 +275,8 @@ function tacFireCell(X, x, idx) {
   if (x.ty === 'stair') {
     // 樓梯間不自燃，但會吸收與冷卻湧入的高溫熱煙層
     x.gh = Math.max(0, (x.gh || 0) - dt * (0.035 + (x.wet ? 0.25 : 0) + (x.f === F - 1 && B.roof ? 0.12 : 0)));
+    // 爆炸、爆燃把火帶進樓梯間：沒有東西可燒，十幾秒就熄
+    if (x.h > 0) x.h = Math.max(0, x.h - dt * 0.05);
     return;
   }
   if (B.spk) tacFireSprinkler(X, x);
@@ -330,6 +332,7 @@ function tacFireSprinkler(X, x) {
     }
     x.wet = 1;
     x.wmark = Math.min(1, (x.wmark || 0) + dt * 0.1);
+    tacWaterAdd(B, x, dt * 0.4);
     if (x.h > 0.32) x.h = Math.max(0.32, x.h - dt * (x.h > 0.85 ? 0.004 : 0.01) * (B.sp && B.sp.on ? 1.5 : 1));
   }
 }

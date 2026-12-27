@@ -18,8 +18,12 @@ function tacDrawHint(g, B, G, vf) {
       ? '屋頂'
       : tacFlr(B, vf) +
         ' 平面' +
-        (L.nm ? ' · ' + L.nm : '') +
-        (vf < B.bf ? '（地下室：無對外窗）' : vf === B.bf && L.arcade ? '（1F 騎樓店面）' : '');
+        (B.radd && vf === B.F - 1 ? ' · ' + B.radd.nm : L.nm ? ' · ' + L.nm : '') +
+        (vf < B.bf
+          ? '（' + (B.ship ? '在水線下' : '地下室') + '：無對外窗）'
+          : vf === B.bf && L.arcade
+            ? '（1F 騎樓店面）'
+            : '');
   const hintTxt = isMob
     ? ''
     : sq
@@ -40,7 +44,13 @@ function tacDrawHint(g, B, G, vf) {
         ? '先點選小組或車輛，再點房間'
         : '先點選小組或車輛（或按 1–9）；左側／[ ] 切換樓層';
   const hdrX = G.sw > 0 ? G.sx + G.sw + (isMob ? 8 : 18) : 8;
-  tacTxtFit(g, hintTxt ? titleTxt + '　' + hintTxt : titleTxt, hdrX, isMob ? 5 : 8, Math.max(60, tW - hdrX - 8));
+  tacTxtFit(
+    g,
+    tacShipWords(B, hintTxt ? titleTxt + '　' + hintTxt : titleTxt),
+    hdrX,
+    isMob ? 5 : 8,
+    Math.max(60, tW - hdrX - 8),
+  );
 }
 /** 坍塌樓層：整層斜線遮罩 */
 function tacDrawCollapsed(g, B, G, vf) {
@@ -68,9 +78,9 @@ function tacDrawCollapsed(g, B, G, vf) {
     g.fillText('樓板坍塌・禁止進入', G.bx + G.bw / 2, G.by + G.bh / 2);
   }
 }
-/** 樓梯間：前進指揮所與升降機 */
+/** 樓梯間：前進指揮所 */
 function tacDrawStairTags(g, B, G, vf, T) {
-  // 樓梯間：前進指揮所（2D 裝備圖示）、消防專用升降機
+  // 樓梯間：前進指揮所（2D 裝備圖示）
   if (vf < B.F) {
     const r0 = G.r(0);
     g.font = '600 10px ' + FONT;
@@ -84,11 +94,6 @@ function tacDrawStairTags(g, B, G, vf, T) {
         r0[0] + r0[2] / 2,
         r0[1] - (tacFwdOK(B) ? 27 : 2),
       );
-    }
-    if (B.elev && vf >= B.bf) {
-      g.fillStyle = B.elOn && vf <= tacElevTop(B) ? '#7db3e8' : '#6b6960';
-      g.textBaseline = 'top';
-      g.fillText(B.elOn && vf <= tacElevTop(B) ? '升降機 ●' : '升降機', r0[0] + r0[2] / 2, r0[1] + r0[3] + 2);
     }
   }
 }

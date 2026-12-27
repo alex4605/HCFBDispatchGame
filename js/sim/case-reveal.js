@@ -38,6 +38,7 @@ function reveal(inc, u) {
     );
   }
   if (inc.pol === POL_ST.none && !inc.train && polNeedsAuto(inc)) callPol(inc);
+  if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
   if (caseXReveal(inc, u)) return;
   if (d.call && unclearReveal(inc, u)) return;
   if (d.fake) {

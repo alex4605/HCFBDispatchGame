@@ -205,45 +205,6 @@ function drawTCClass(g, W, H, t) {
   hqBox(g, W - 18, H - 14, 10, 10, '#cbd5e1', '#64748b', 2);
 }
 
-/** 保養廠分頁文字：車位施工中、排隊名單、與局本部的分工說明 */
-function tcDepotHTML() {
-  const D = depotState();
-  let h =
-    '<div class="sub">與訓練中心同一廳舍辦公。局本部災害搶救科照舊負責規劃、採購與改裝設計；故障送修、事故大修、大修延役、例行保養與改裝施工都在這裡做，同時只能施工 ' +
-    D.bays +
-    ' 輛，其餘依送廠先後排隊（排隊中修理時間不會減少）。</div>';
-  h += tcDepotExpandHTML(D);
-  h += depotAutoHTML();
-  h += '<div class="hd mt">施工中（' + D.on.length + ' / ' + D.bays + '）</div>';
-  if (!D.on.length) h += '<div class="sub">車位空著。</div>';
-  for (const u of D.on)
-    h +=
-      '<div class="row"><b>' +
-      hrEsc(u.cs) +
-      '</b><span>' +
-      hrEsc(u.oosReason || '') +
-      '・進度 ' +
-      Math.round(depotProg(u) * 100) +
-      '%・約 ' +
-      Math.ceil(Math.max(0, u.oosT)) +
-      ' 秒</span></div>';
-  h += '<div class="hd mt">排隊（' + D.q.length + '）</div>';
-  if (!D.q.length) h += '<div class="sub">沒有車在等。</div>';
-  D.q.forEach((u, i) => {
-    h +=
-      '<div class="row"><b>' +
-      (i + 1) +
-      '. ' +
-      hrEsc(u.cs) +
-      '</b><span>' +
-      hrEsc(u.oosReason || '') +
-      '・修理 ' +
-      Math.ceil(Math.max(0, u.oosT)) +
-      ' 秒</span></div>';
-  });
-  return h;
-}
-
 /** 保養廠擴建卡：目前規模、施工中的工程、下一級的費用／工期／維護費；排隊多時提醒 */
 function tcDepotExpandHTML(D) {
   const lv = S.depotLv | 0,

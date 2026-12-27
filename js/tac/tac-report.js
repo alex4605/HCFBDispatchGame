@@ -94,6 +94,7 @@ function tacReport(inc, B) {
         ['救出／送醫', rescTxt],
         ['罹難', B.lost],
         ['燒毀', burnt + ' / ' + rooms + ' 室'],
+        ['水損', tacLossSum(B) || '輕微'],
         ['MAYDAY', B.mdN || 0],
         ['殉職', B.lodd],
       ];
@@ -110,6 +111,7 @@ function tacReport(inc, B) {
     sc,
     notes,
     sum: baseSum
+      .concat(B.ship ? tacShipSum(inc, B) : [])
       .concat(recSum)
       .concat(histAar && histAar.sum ? histAar.sum : [])
       .concat(

@@ -42,7 +42,7 @@ function tacSquadJetOut(X, Q) {
     } else {
       const fk = tacFoamK(X.B, q, tacCel(X.B, vf, q.lc));
       if (fk) tacFoamJet(g, fk, p[0], p[1], c2[0], c2[1], 3.4 * tacFoamJetK(q), 9, T, tacUidN(q.u), tacFoamGen(q));
-      else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u));
+      else tacWaterJet(g, p[0], p[1], c2[0], c2[1], 3.4, 12, T, tacUidN(q.u), tacNzOf(X.inc, X.B, q) === 'fog');
     }
   }
 }
@@ -50,12 +50,21 @@ function tacSquadJetOut(X, Q) {
 function tacSquadJetIn(X, Q) {
   const { g, G, t, T, fr } = X;
   const { q, p, a, tgt, aim } = Q;
-  if (q.task === 'attack' && wagOpen(q) > 0 && tgt) {
-    const fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
+  if (
+    (q.task === 'attack' || q.task === 'confine' || q.task === 'guard' || q.task === 'hydro') &&
+    wagOpen(q) > 0 &&
+    tgt
+  ) {
+    const fog = tacNzOf(X.inc, X.B, q) === 'fog',
+      fk = q.f >= 0 ? tacFoamK(X.B, q, tacCel(X.B, q.f, q.c)) : '',
       pf = Math.max(0.25, q.pf),
       // 壓力越高射得越遠；瞄準火時打到火為止，而且不穿牆
-      far = aim ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * 0.95 * pf) : fr * 2 + t * 0.4 * pf,
-      d = Math.max(fr * 2.6, Math.min(far, tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
+      // 水霧散得快，射程比水柱短
+      far = aim
+        ? Math.min(Math.hypot(aim[0] - p[0], aim[1] - p[1]), fr * 2 + t * (fog ? 0.6 : 0.95) * pf)
+        : fr * 2 + t * 0.4 * pf,
+      // 火就在腳邊時也往後面掃過去，不然看不出在射水
+      d = Math.max(fr * 2.6, Math.min(Math.max(far, t * 0.42 * pf), tacJetWall(p, a, G.r(q.c)) - fr * 0.4)),
       ca = Math.cos(a),
       sa = Math.sin(a);
     if (fk) {
@@ -84,6 +93,7 @@ function tacSquadJetIn(X, Q) {
       0,
       T,
       tacUidN(q.u),
+      fog,
     );
   }
 }
@@ -228,9 +238,13 @@ function tacSquadsSay(X) {
   // 放大或移動時只看得到一部分，泡泡收進可見範圍
   const ck = tacCardK(),
     now = performance.now(),
-    BB = [];
-  for (const q of B.sq) {
-    if (!q.say || now < q.say.t || now - q.say.t > 3000 || tacAckOn(q.u)) continue;
+    BB = [],
+    say = B.sq.filter((q) => q.say && now >= q.say.t && now - q.say.t <= 3000 && !tacAckOn(q.u));
+  // 同時開口的太多會蓋住平面圖：選取的小組優先，其餘留最近開口的
+  const sel = (q) => (TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0 ? 1 : 0),
+    cap = tW <= 680 ? 3 : 6;
+  if (say.length > cap) say.sort((a, b) => sel(b) - sel(a) || b.say.t - a.say.t).splice(cap);
+  for (const q of say) {
     const p = TAC.sqp[q.u];
     if (!p || (tacIn(q) ? q.f !== vf : vf !== B.bf && !B.out)) continue;
     g.font = '600 11px ' + FONT;

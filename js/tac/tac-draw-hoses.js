@@ -96,19 +96,9 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
         rearDot(rr.p);
         const cx = Math.max(b[0], Math.min(b[0] + b[2], org[0])),
           cy = Math.max(b[1], Math.min(b[1] + b[3], org[1]));
-        g.beginPath();
-        g.moveTo(org[0], org[1]);
-        g.lineTo(cx, cy);
-        g.stroke();
         g.setLineDash([]);
         if (charged) {
-          g.fillStyle = 'rgba(170,210,245,.5)';
-          for (let k = 0; k < 6; k++) {
-            const ph = (T * 2 + k / 6) % 1;
-            g.beginPath();
-            g.arc(org[0] + (cx - org[0]) * ph, org[1] + (cy - org[1]) * ph, 3 + ph * 8, 0, TAU);
-            g.fill();
-          }
+          tacWaterJet(g, org[0], org[1], cx, cy, 3.4, 0, T, tacUidN(q.u), tacNzOf(inc, B, q) === 'fog');
         }
       }
       g.setLineDash([]);
@@ -164,8 +154,10 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       const pts = [[f0, c0]].concat(tacPath(B, f0, c0, q.f, q.c, { noLad: true })).filter((p) => p[0] === vf);
       let first = !(vf === ef && !sp && ent && tp);
       let lx = null;
-      for (const p of pts) {
-        const c = G.ctr(p[1]);
+      // 人就在最後一格：最後一格的中央由人的位置代替，水帶不用先繞到房間中央
+      const ln = tacDoorLine(B, G, pts);
+      if (q.f === vf && !q.dlx && ln.length > 1) ln.pop();
+      for (const c of ln) {
         if (first) {
           g.moveTo(c[0] + off, c[1] + off);
           first = false;
@@ -175,7 +167,7 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       if (q.f === vf) {
         const pp = q.dlx ? [G.ctr(q.c)[0] + off, G.ctr(q.c)[1] + off] : tacSqPos(B, G, q, 0);
         if (pp && pts.length) {
-          const pv = pts.length > 1 ? G.ctr(pts[pts.length - 2][1]) : null,
+          const pv = ln.length > 1 ? ln[ln.length - 2] : null,
             fr = pp[0] !== lx[0] || pp[1] !== lx[1] ? lx : pv ? [pv[0] + off, pv[1] + off] : null;
           if (q.dlx) {
             nzP = lx;

@@ -4,12 +4,15 @@
 /** 各種空間有人的相對機會：一般時段、深夜；沒列的都是 1 @type {Record<string, [number, number]>} */
 const TAC_VP_W = {
   bed: [5, 9],
+  guestrm: [5, 9],
   bunk: [5, 9],
   care: [5, 9],
   ward: [5, 9],
   living: [5, 2],
   kitchen: [1.5, 0.4],
   bath: [0.4, 0.3],
+  wc: [0.4, 0.2],
+  pantry: [0.6, 0.2],
   shrine: [0.5, 0.2],
   nurse: [0.6, 0.6],
   act: [2, 0.4],
@@ -18,7 +21,7 @@ const TAC_VP_W = {
   park: [0.6, 0.3],
 };
 /** 臥床的人只會在這些空間 */
-const TAC_VP_BED = new Set(['ward', 'care', 'bed', 'bunk']);
+const TAC_VP_BED = new Set(['ward', 'care', 'bed', 'bunk', 'guestrm']);
 /** 走不了的比例：leg 行動不便、hurt 受傷、block 被物品擋住；熟睡另依時段，只有住人的建物才有 @type {Record<string, { leg: number, hurt: number, block: number }>} */
 const TAC_VP_STAY = {
   home: { leg: 0.2, hurt: 0, block: 0 },
@@ -27,7 +30,7 @@ const TAC_VP_STAY = {
 };
 /** 住宅火警開場時樓梯間就有煙的比例 */
 const TAC_VP_STAIR = 0.3;
-const TAC_VP_STAIR_K = new Set(['hifire', 'cook', 'mfire', 'dorm']);
+const TAC_VP_STAIR_K = new Set(['hifire', 'cook', 'mfire', 'dorm', 'hotelfire']);
 
 /** 現在是幾點（0～24） */
 const tacHour = () => ((S.t % DAY_LEN) / DAY_LEN) * 24;

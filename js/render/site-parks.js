@@ -186,7 +186,7 @@ const PARK_ART = {
     parkDocks(s, g, 0.2, H - 0.46, W - 0.42, sd);
   },
   // 鋼鐵、鑄造廠：高煙囪、天車軌道與鋼捲
-  steel(s, W, H, sd) {
+  steel(s, W, H) {
     siteHall(s, 0.14, 0.14, W * 0.62, H - 0.52, '#6f4a3c');
     s.R(0.2, 0.14 + (H - 0.52) * 0.44, W * 0.62 - 0.12, 0.07, '#3a2a24');
     const x = W * 0.62 + 0.24;
@@ -247,7 +247,7 @@ const PARK_ART = {
     s.B(W * 0.7, 0.12, 0.12, 0.11, '#d8a02e');
   },
   // 變電站：變壓器、鐵構架與控制室
-  power(s, W, H, sd) {
+  power(s, W, H) {
     s.R(0.08, 0.08, W - 0.16, H - 0.18, '#6d6d68');
     for (let x = 0.2; x < W - 0.3; x += 0.26) {
       s.L([[x, 0.16], [x, H * 0.58]], '#aeb4b8', 0.018); // prettier-ignore

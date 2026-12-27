@@ -379,7 +379,7 @@ const syncCheck37 = (() => {
   return s37.run(`(() => {
     S.sync = null;
     const Y = syncEnsure();
-    const startOk = Object.keys(SYNC_AG).join() === 'pol,er' && Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
+    const startOk = Object.keys(SYNC_AG).join() === 'pol,er,cga' && Object.keys(SYNC_AG).every((k) => Y[k].v === SYNC_START) && syncMult('pol') === 1 && Math.abs(syncErMult() - 1) < 1e-9;
     // 1) 實際合作累積，每天有上限
     for (let i = 0; i < 50; i++) syncOp('pol');
     const capOk = Math.abs(Y.pol.v - (SYNC_START + SYNC_DAY_CAP)) < 0.01 && syncMult('pol') < 1;

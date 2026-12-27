@@ -87,10 +87,10 @@ function tacDrawPlan(g, B, G, q, vf, T) {
 /** 往目標走的路線 */
 function tacPlanRoute(g, B, G, q, vf, T, cc, sel, al) {
   let pts = [];
-  if (q.f >= 0) pts = [[q.f, q.c]].concat(tacPath(B, q.f, q.c, q.tf, q.tc, q));
+  if (q.f >= 0) pts = [[q.f, q.c]].concat(tacPath(B, q.f, q.c, q.tf, q.tc, tacPathOpt(B, q)));
   else {
     const e = q.ent || tacBestEnt(B, q.side, q.tf, q.tc, false, q);
-    if (e) pts = [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, q.tf, q.tc, q));
+    if (e) pts = [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, q.tf, q.tc, tacPathOpt(B, q)));
   }
   const on = pts.filter((p) => p[0] === vf);
   if (on.length) {
@@ -106,8 +106,9 @@ function tacPlanRoute(g, B, G, q, vf, T, cc, sel, al) {
       const d = tacEDoor(G, q.ent);
       g.moveTo(d[0], d[1]);
     }
-    on.forEach((p, k) => {
-      const c = G.ctr(p[1]);
+    const ln = tacDoorLine(B, G, on);
+    if (q.f === vf && ln.length > 1) ln.shift(); // 從人的位置直接往門口走
+    ln.forEach((c, k) => {
       if (k === 0 && q.f !== vf && !(q.f < 0 && q.ent && vf === tacEF(B, q.ent))) g.moveTo(c[0], c[1]);
       else g.lineTo(c[0], c[1]);
     });
@@ -136,8 +137,9 @@ function tacPlanEscort(g, B, G, q, vf, T, sel) {
         started = true;
       }
     }
-    for (const p of on) {
-      const c = G.ctr(p[1]);
+    const ln = tacDoorLine(B, G, q.f === vf ? [[q.f, q.c]].concat(on) : on);
+    if (q.f === vf && ln.length > 1) ln.shift();
+    for (const c of ln) {
       if (!started) {
         g.moveTo(c[0], c[1]);
         started = true;

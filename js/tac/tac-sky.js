@@ -111,7 +111,7 @@ function tacRoomLights(g, inc, B, G, vf) {
       continue;
     }
     const kd = n.ty === 'room' ? tacK(B, vf, n.c) : n.ty,
-      cool = n.ty !== 'room' || !/^(bed|living|kitchen|bath|shrine|home|ktv|bunk|care|counsel)$/.test(kd || ''),
+      cool = n.ty !== 'room' || !/^(bed|living|kitchen|bath|shrine|home|ktv|guestrm|bunk|care|counsel)$/.test(kd || ''),
       rgb = cool ? '226,238,255' : '255,214,150',
       cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2,

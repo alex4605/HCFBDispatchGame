@@ -1,15 +1,9 @@
 // 特殊構造場景的每幀更新、拒絕、AI、民眾與繪製（版面與初始化見 tac-struct.js）
 'use strict';
 
-// 每幀：船體熱傳導、二次崩塌、危險品貨櫃、電梯內不適
+// 每幀：二次崩塌、危險品貨櫃、電梯內不適
 function tacStructStep(inc, B, dt) {
   const sc = B.sc.k;
-  if (sc === 'ship')
-    for (const x of B.cells) {
-      if (x.f >= B.F - 1 || x.h < 0.5) continue;
-      const y = B.cells[(x.f + 1) * B.W + x.c];
-      if (y && y.fu > 0 && y.ty === 'room') y.h = Math.min(1, Math.max(y.h, 0.01) + dt * 0.004 * (x.h - 0.5));
-    }
   if (sc === 'lift' && B.lift) {
     const x = tacCel(B, B.lift.f, B.lift.c);
     if (x.vic > 0) x.vh -= dt * 0.0004;
@@ -68,19 +62,9 @@ function tacStructStep(inc, B, dt) {
     }
   }
 }
-// 拒絕命令：機艙 CO₂ 放射後、電梯未斷電
+// 拒絕命令：電梯未斷電
 function tacStructRefuse(B, q, k, f, c, rt) {
   const sc = B.sc.k;
-  if (
-    sc === 'ship' &&
-    B.sys &&
-    B.sys.co2 &&
-    B.sys.co2.on &&
-    S.t - B.sys.co2.t0 < 120 &&
-    k !== 'exit' &&
-    rt.some((p) => p[0] < B.bf)
-  )
-    return '拒絕：機艙剛放射 CO₂，要等溫度下降、量測含氧後才能進入（約 2 分鐘）';
   if (
     sc === 'lift' &&
     B.lift &&
@@ -121,27 +105,22 @@ function tacStructCiv(inc, B, k) {
   const sc = B.sc.k,
     vr = B.cells.filter((x) => x.vic > 0),
     nm = (x) => tacNm(B, x.f, x.c);
-  if (!['tunnel', 'cargo', 'ship', 'collapse', 'forced', 'odor', 'lift'].includes(sc)) return undefined;
+  if (!['tunnel', 'cargo', 'collapse', 'forced', 'odor', 'lift'].includes(sc)) return undefined;
   if (k === 'open')
     return sc === 'tunnel'
       ? ['前面有車在燒，煙一下子就整個灌過來，我們倒車出來的。', '後面還有車卡在裡面，有些人跑進避難通道了。']
       : sc === 'cargo'
         ? ['那個櫃子門縫一直冒黑煙，櫃門很燙，我們不敢開。', '旁邊的櫃子裝什麼不知道，要問船公司。']
-        : sc === 'ship'
+        : sc === 'collapse'
           ? [
-              '機艙先冒煙，接著就整個黑掉了，我們從舷梯跑上岸。',
-              B.vtot ? '還有人在下面艙間，沒有出來！' : '人應該都上岸了。',
+              '整面牆一下子垮下來，灰塵很大。',
+              B.vtot ? '裡面有人在喊救命，聲音從瓦礫下面傳出來！' : '不確定裡面有沒有人。',
             ]
-          : sc === 'collapse'
-            ? [
-                '整面牆一下子垮下來，灰塵很大。',
-                B.vtot ? '裡面有人在喊救命，聲音從瓦礫下面傳出來！' : '不確定裡面有沒有人。',
-              ]
-            : sc === 'forced'
-              ? ['我爸一個人住，兩天都聯絡不上，門反鎖。', '從門縫看燈是開著的，叫他都沒回應。']
-              : sc === 'odor'
-                ? ['這幾天走廊味道越來越重，那戶都沒人出來。', '敲門都沒有回應，管理員也聯絡不到家屬。']
-                : ['電梯卡在樓層中間，裡面的人按對講機沒人接。', '他們說裡面有點悶。'];
+          : sc === 'forced'
+            ? ['我爸一個人住，兩天都聯絡不上，門反鎖。', '從門縫看燈是開著的，叫他都沒回應。']
+            : sc === 'odor'
+              ? ['這幾天走廊味道越來越重，那戶都沒人出來。', '敲門都沒有回應，管理員也聯絡不到家屬。']
+              : ['電梯卡在樓層中間，裡面的人按對講機沒人接。', '他們說裡面有點悶。'];
   if (k === 'who') {
     for (const x of vr) if (rng() < 0.85) x.rep = 1;
     const r = vr.filter((x) => x.rep);
@@ -152,21 +131,19 @@ function tacStructCiv(inc, B, k) {
         : '其他人應該都出來了。';
   }
   if (k === 'fire')
-    return sc === 'tunnel' || sc === 'cargo' || sc === 'ship'
+    return sc === 'tunnel' || sc === 'cargo'
       ? '是從' + tacNm(B, B.of, B.oc) + '開始燒的。'
       : sc === 'lift'
         ? '電梯停在' + tacFlr(B, B.lift.f) + '附近，機房在頂樓。'
         : '就是那戶，' + tacNm(B, B.of, B.oc) + '。';
   if (k === 'gas')
-    return sc === 'ship'
-      ? '機艙裡有柴油櫃跟潤滑油。'
-      : sc === 'cargo'
-        ? B.dg
-          ? '附近好像有貼危險品標示的櫃子。'
-          : '應該都是一般貨。'
-        : sc === 'tunnel'
-          ? '燒的那台車我不知道載什麼。'
-          : '應該沒有。';
+    return sc === 'cargo'
+      ? B.dg
+        ? '附近好像有貼危險品標示的櫃子。'
+        : '應該都是一般貨。'
+      : sc === 'tunnel'
+        ? '燒的那台車我不知道載什麼。'
+        : '應該沒有。';
   if (k === 'lock')
     return sc === 'forced' || sc === 'odor'
       ? '門反鎖，沒有備用鑰匙。'
@@ -178,18 +155,15 @@ function tacStructCiv(inc, B, k) {
   if (k === 'layout')
     return sc === 'tunnel'
       ? '隧道上面有避難坑道，中間有連絡通道。'
-      : sc === 'ship'
-        ? '機艙在最下面，往上是船員艙間，只有碼頭這邊的舷梯可以上下。'
-        : B.out
-          ? '場內道路都可以進來。'
-          : '這棟' + (B.F - B.bf) + '層，樓梯在旁邊。';
+      : B.out
+        ? '場內道路都可以進來。'
+        : '這棟' + (B.F - B.bf) + '層，樓梯在旁邊。';
   return '';
 }
 const tacStructDone = (B) =>
   ({
     tunnel: '隧道內火勢撲滅、受困民眾都已救出',
     cargo: '貨櫃火勢撲滅、殘火處理完成',
-    ship: '機艙火勢撲滅、殘火處理完成',
     collapse: '瓦礫中受困者都已救出',
     forced: '已破門救出住戶送醫',
     odor: '已破門進入，住戶已明顯死亡，現場保留交警方處理',
@@ -277,7 +251,7 @@ function tacLayPost(inc, B) {
   for (const x of B.cells)
     if (L.N[x.c].court) {
       x.fu = 0;
-      x.v = 1;
+      x.v = L.N[x.c].ev ? 0 : 1; // 電梯井道不通外氣
       x.srch = 1;
       x.sl = 2;
       x.fk = 0;

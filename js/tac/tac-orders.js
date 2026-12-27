@@ -19,7 +19,7 @@ const tacCovered = (q, eff) => !!((TAC_WET[q.task] || tacHsr(q)) && q.line && ef
 const tacTmp = (B, x) => tacParam(B, x).temp;
 // 從目前位置（屋外時從最近入口）到目標經過的空間
 function tacRoute(B, q, f, c) {
-  const pOpt = q && q.ty === 'robot' ? { ty: 'robot' } : null;
+  const pOpt = tacPathOpt(B, q);
   if (q.f >= 0) return tacPath(B, q.f, q.c, f, c, pOpt);
   const e = tacBestEnt(B, q.side, f, c, false, q);
   return e ? [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, f, c, pOpt)) : [];
@@ -88,6 +88,9 @@ function tacRefuse(B, q, k, f, c) {
     const w = tacScRefuse(B, q, k, f, c);
     if (w) return w;
   }
+  // 化學防護衣不耐火：穿著去打火，走到火邊就得撤出來
+  if (k === 'attack' && !TAC_PPE[q.ppe || 'F'].fire && tacCel(B, f, c).h > 0.25 * ((q.vcfg && q.vcfg.hazFire) || 1))
+    return '拒絕：' + TAC_PPE[q.ppe].n + '防護衣不耐火，要先在屋外換回消防衣才能進去滅火';
   if (TAC_HOSEK[k] || k === 'hsearch' || (k === 'search' && tacHsrOrd) || (k === 'neut' && B.chem && tacCP(B.chem).wr))
     return '';
   const lim = tacHotLim(q),

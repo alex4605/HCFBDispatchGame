@@ -17,11 +17,13 @@ function tacBuild(inc, T) {
   const bf = T.bfN !== undefined ? T.bfN : rng() < T.b ? 1 : 0,
     Fa = tacRint(T.f[0], T.f[1]),
     F = Fa + bf,
+    ev = tacLiftN(inc, T, Fa),
     L = tacLayout(
       T,
       tacRint(T.k[0], T.k[1]),
       inc.k,
       T.lay === 'corridor' && (Fa >= 5 || inc.k === 'hospfire' || !!T.bed),
+      ev,
     ),
     W = L.N.length,
     R = L.nr;
@@ -97,7 +99,7 @@ function tacBuild(inc, T) {
   // 地下室：一間小房留作機房（有牆），其餘打通成停車場
   const mech = L.N.find((n) => n.ty === 'room' && n.small);
   if (bf) {
-    const op = (n) => n.ty !== 'stair' && n !== mech;
+    const op = (n) => n.ty !== 'stair' && n !== mech && !n.ev;
     for (const n of L.N) if (op(n)) n.nbO = n.nb.concat(n.wl.filter((o) => op(L.N[o]) && !n.nb.includes(o)));
   }
   // 各樓層用途：地下室為停車場與機房；公寓 1F 為店面、大樓 1F 為大廳
@@ -109,7 +111,8 @@ function tacBuild(inc, T) {
   for (const c of rooms) {
     const n = L.N[c];
     for (let f = 0; f < bf; f++) use(f, c, n === mech ? 'mech' : 'park');
-    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast) use(bf, c, n.uent ? 'shop' : n.small ? 'bath' : 'store');
+    if (Fa >= 3 && (T.unit || TAC_UNIT[inc.k]) && !T.blast)
+      use(bf, c, n.uent ? 'shop' : n.kind === 'bath' ? 'wc' : 'store');
     if (inc.k === 'skyscraper' && !n.small) use(bf, c, 'lobby');
   }
   // 各樓層用途差異（隨機）：透天樓上是臥室、頂樓神明廳；醫院 1F 門診；機構 1F 活動室；百貨地下室可能是美食街
@@ -123,6 +126,20 @@ function tacBuild(inc, T) {
     if (inc.k === 'hospfire' && !n.small) use(bf, c, rng() < 0.7 ? 'clinic' : 'office');
     if (inc.k === 'nursing' && !n.small && rng() < 0.5) use(bf, c, 'act');
   }
+  tacFloorVary(inc, B, T, use);
+  tacRaddFloors(B, T, use);
+  tacKtvFloors(inc, B, use);
+  tacTempleFloors(inc, B, use);
+  tacHotelFloors(inc, B, use);
+  tacShopFloors(inc, B, T, use);
+  tacOldFloors(inc, B);
+  tacOfficeFloors(inc, B, T, use);
+  tacDuctFloors(inc, B, use);
+  tacCramFloors(inc, B, use);
+  tacGarageFloors(inc, B, use);
+  tacArcadeFloors(inc, B, use);
+  tacJossFloors(inc, B, use);
+  tacCineFloors(inc, B, T, use);
   if (inc.k === 'deptfire' && bf && T.ofB === undefined && rng() < 0.5)
     for (const c of rooms) if (L.N[c] !== mech) for (let f = 0; f < bf; f++) use(f, c, 'food');
   // 醫院：每層走廊旁最近樓梯的一間小房為護理站
@@ -432,12 +449,13 @@ function tacBuild(inc, T) {
   B.viol = {};
   B.stab = TAC_STAB[inc.pm.stab] || 1;
   B.dmg = T.blast ? 0.4 : 0;
-  B.elev = Fa >= 6 && T.lay === 'corridor'; // 六層以上走廊式建物有消防專用升降機
+  B.elev = Fa >= 6 && !!L.ev.length && T.sc !== 'lift'; // 六層以上有消防專用升降機（用第一座井道的第一部）
   B.fwdF = Math.max(bf + 1, of >= bf + 3 ? of - 2 : bf + Math.floor((F - bf) / 2)); // 火在低樓層時設在建物中段，方便上方樓層搜索
   tacLayPost(inc, B);
   tacDoorInit(inc, B);
   tacRoofInit(inc, B);
   tacWinBarInit(inc, B);
+  tacRaddPost(inc, B, T);
   B.roeCfg = roeClone(ROE_GLOBAL);
   B.roe = B.roeCfg.entryMode;
   tacSdbInit(inc, B);
@@ -446,7 +464,20 @@ function tacBuild(inc, T) {
   if (B.out) tacOutPerimInit(B, T);
   tacDoorSyncLock(B);
   tacMobCivInit(inc, B);
+  tacShopPost(inc, B, T);
+  tacCramPost(inc, B);
+  tacArcadePost(inc, B);
+  tacJossPost(inc, B);
+  tacHotelInit(inc, B);
   tacSelfInit(inc, B); // 誰走不了、誰會自己下樓（tac-self-evac.js）
+  tacKtvInit(inc, B);
+  tacTempleInit(inc, B);
+  tacOldInit(inc, B);
+  tacOfficeInit(inc, B);
+  tacDuctInit(inc, B);
+  tacSandInit(inc, B);
+  tacGarageInit(inc, B);
+  tacBarnInit(inc, B);
   tacSysInit(inc, B);
   if (T.secBld === 'adj') {
     for (const x of B.cells) {
@@ -456,6 +487,7 @@ function tacBuild(inc, T) {
   }
   hazTacInit(inc, B);
   fiTacInit(inc, B);
+  tacLiftInit(inc, B); // 電梯車廂停在哪一層（tac-layout-lift.js）
   tacByInit(inc, B, T); // 同棟其他住戶與管理室（tac-bystander.js）
   tacDoorMainInit(inc, B); // 大門鎖不鎖、有沒有關（tac-door-main.js）
   return B;
@@ -473,7 +505,7 @@ function tacInitRadio(inc, B, T) {
       '受理',
       '指揮中心接管現場戰術指揮：報案指稱' + tacFlr(B, of) + '冒煙，現場未見明顯火光，請查證該層各戶。',
     );
-  else if (B.sc) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + B.sc.brief);
+  else if (B.sc || B.intro) radio(inc, '受理', '指揮中心接管現場戰術指揮：' + (B.intro || B.sc.brief));
   else if (T.nofire)
     radio(
       inc,

@@ -20,9 +20,11 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       by = Y(inc.y),
       k0 = K(inc.x, inc.y),
       t0 = TR[k0];
-    if (!RD[k0] && t0 !== 1) {
-      const burnt = d.fire ? Math.min(1, inc.work / inc.dur) : 0;
-      g.fillStyle = d.fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
+    if (inc.k === 'ship') scShip(inc, g, c, cx, cy);
+    else if (!RD[k0] && t0 !== 1 && !inc.ldg) {
+      const fire = scBurns(inc),
+        burnt = fire ? Math.min(1, inc.work / inc.dur) : 0;
+      g.fillStyle = fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
       g.fillRect(bx + c * 0.04, by + c * 0.04, c * 0.92, c * 0.92);
       if (burnt > 0.75) {
         g.fillStyle = 'rgba(10,8,7,' + ((burnt - 0.75) * 1.6).toFixed(2) + ')';
@@ -34,11 +36,11 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       g.lineWidth = 1;
       g.strokeRect(bx + c * 0.04, by + c * 0.04, c * 0.92, c * 0.92);
       if (c >= 16) {
-        const lit = d.fire ? Math.max(0.2, 1 - inc.work / inc.dur) : 0;
+        const lit = fire ? Math.max(0.2, 1 - inc.work / inc.dur) : 0;
         for (let wx = 0; wx < 3; wx++)
           for (let wy = 0; wy < 3; wy++) {
-            const fl = d.fire ? (Math.sin(S.t * 7 + wx * 2 + wy * 3) * 0.5 + 0.5) * lit : 0;
-            g.fillStyle = d.fire
+            const fl = fire ? (Math.sin(S.t * 7 + wx * 2 + wy * 3) * 0.5 + 0.5) * lit : 0;
+            g.fillStyle = fire
               ? 'rgba(255,' + ((140 + fl * 80) | 0) + ',60,' + (0.25 + fl * 0.6).toFixed(2) + ')'
               : 'rgba(220,214,170,' + (0.12 + nf * 0.35).toFixed(2) + ')';
             g.fillRect(bx + c * (0.16 + wx * 0.26), by + c * (0.16 + wy * 0.26), c * 0.16, c * 0.16);
@@ -91,7 +93,15 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.setLineDash([]);
       }
     }
-    if (K2 === 'rtc' || K2 === 'hiway' || K2 === 'polrtc' || K2 === 'truckfire' || K2 === 'carfire') {
+    if (
+      K2 === 'rtc' ||
+      K2 === 'hiway' ||
+      K2 === 'polrtc' ||
+      K2 === 'truckfire' ||
+      K2 === 'garbtruck' ||
+      K2 === 'busfire' ||
+      K2 === 'carfire'
+    ) {
       for (let i = 0; i < 2; i++) {
         const a = i ? 0.6 : -0.9;
         g.save();
@@ -121,7 +131,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.fill();
       }
     }
-    if (K2 === 'drown' || K2 === 'flood' || K2 === 'ship') {
+    if (K2 === 'drown' || K2 === 'flood') {
       g.strokeStyle = 'rgba(125,179,232,.5)';
       g.lineWidth = Math.max(1, c * 0.05);
       for (let i = 0; i < 3; i++) {
@@ -160,7 +170,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.stroke();
       }
     }
-    if (K2 === 'aircraft') {
+    if (K2 === 'aircraft' && !inc.ldg) {
       g.fillStyle = '#8e939b';
       g.save();
       g.translate(cx, cy);
@@ -182,7 +192,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
 }
 function scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy) {
   // 災點：火焰與濃煙
-  if (d.fire) {
+  if (scBurns(inc)) {
     const heat = Math.max(0.2, 1 - prog * 0.9);
     const dark = inc.pm.load === '極高' || inc.pm.load === '高' ? 1 : 0;
     g.fillStyle = 'rgba(30,16,10,' + (0.22 * sev * heat).toFixed(3) + ')';

@@ -81,13 +81,22 @@ const HQ_CLICK = {
       if (isMob()) setMobTab('detail');
       return CLICK_OWN;
     }
+    // 改裝、大修、汰換、報廢已移到訓練中心的保養廠
+    if (tb === 'depot') {
+      if (emsTreeOn) emsTreeClose();
+      depotOpen(sub);
+      if (isMob()) setMobTab('detail');
+      return CLICK_OWN;
+    }
     if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
     hqTab = tb;
+    hqSubTab(tb, sub);
     if (tb === 'insp' && sub) inspSub = sub;
     if (tb === 'ems' && sub) hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (sub);
-    if (tb === 'rescue') hqRescTab = sub === 'gear' || sub === 'buy' ? sub : 'fleet';
+    if (tb === 'rescue') hqRescTab = sub === 'gear' ? sub : 'buy';
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
+    hqTop();
   },
   rebuild(v) {
     const bad = rbStart(+v),
@@ -95,10 +104,12 @@ const HQ_CLICK = {
     msg = bad || n + '開始重建，第 ' + (S.day + RB_DAYS) + ' 天完工';
   },
   resctab(v) {
-    hqRescTab = /** @type {'fleet' | 'buy' | 'gear'} */ (v);
+    hqRescTab = /** @type {'buy' | 'gear'} */ (v);
+    hqTop();
   },
   emstab(v) {
     hqEmsTab = /** @type {'emoc' | 'ops' | 'eval'} */ (v);
+    hqTop();
   },
   emsevalf(v) {
     hqEmsEvalFilter = /** @type {'all' | 'exc' | 'good' | 'norm' | 'def' | 'liab'} */ (v);
@@ -180,6 +191,7 @@ const HQ_CLICK = {
   },
   civsub(v) {
     civEnsure().ui.sub = v;
+    hqTop();
   },
   civsec(v) {
     civEnsure().ui.sec = v;
@@ -246,6 +258,9 @@ const HQ_CLICK = {
   },
   dongear(v) {
     donGearAct(String(v));
+  },
+  donpick(v) {
+    donGearPickUnit(String(v));
   },
   lgset(v) {
     lgSet(v);

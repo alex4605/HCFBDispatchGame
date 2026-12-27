@@ -19,6 +19,8 @@ const tacCivWait = (v) => v.state !== 'rescued' && v.state !== 'dead' && v.state
 
 /** 熟睡的人：被煙嗆醒，或聽到警報、大樓廣播約 30 秒後醒來（約兩成聽不到） @param {any} inc @param {any} B */
 function tacSelfWake(inc, B) {
+  // 包廂裡的人看到煙從門縫進來才會發現
+  for (const x of B.cells) if (x.why === 'song' && x.s > 0.2) Object.assign(x, { why: '', vgo: S.t + 4 });
   const L = B.cells.filter((/** @type {any} */ x) => x.why === 'sleep' && x.vic > 0);
   if (!L.length) return;
   if (!B.almT) {
@@ -47,13 +49,13 @@ function tacKinStay(B, x, cv) {
       tacKin(B, o.f, o.c, y.f, y.c) &&
       ((y.f === o.f && y.c === o.c) || tacKinWay(B, tacPath(B, o.f, o.c, y.f, y.c, true)));
   for (const y of B.cells)
-    if (y.why === 'sleep' && y.vic > 0 && near(y)) {
+    if (tacAsleep(y) && y.vic > 0 && near(y)) {
       y.why = '';
       y.vgo = S.t + 8;
     }
   // 已經被消防人員看到的人不需要再有人去陪
   if (o.kin || (x && x.srch >= 1) || (cv && cv.revealed)) return false;
-  const y = B.cells.find((/** @type {any} */ v) => v.vic > (v.bedv || 0) && v.why && v.why !== 'sleep' && !v.comp && v.srch < 1 && v !== x && !v.rub && near(v)); // prettier-ignore
+  const y = B.cells.find((/** @type {any} */ v) => v.vic > (v.bedv || 0) && v.why && !tacAsleep(v) && !v.comp && v.srch < 1 && v !== x && !v.rub && near(v)); // prettier-ignore
   if (y) {
     y.vic++;
     y.comp = 1;

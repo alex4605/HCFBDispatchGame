@@ -322,7 +322,7 @@ function tacGas(inc, B) {
   x.fl = 1;
   for (const o of B.L.N[B.gas].nb) {
     const y = tacCel(B, B.gasF, o);
-    y.h = Math.min(1, Math.max(y.h, 0.4) + 0.3);
+    if (y.fu > 0) y.h = Math.min(1, Math.max(y.h, 0.4) + 0.3);
   }
   radio(inc, '安全官', tacNm(B, B.gasF, B.gas) + '桶裝瓦斯爆炸！');
   tacEvt(inc, B, 'danger', tacNm(B, B.gasF, B.gas) + '瓦斯桶爆炸', 1, [B.gasF, B.gas]);

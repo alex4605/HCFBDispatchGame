@@ -74,7 +74,7 @@ function tacPlantInit(inc, B, T, put, seed) {
       x.fk = TAC_RK.nh3m.fk;
     }
     B.chem = Object.assign({}, TAC_NH3);
-    B.chemK = 0;
+    B.chemK = 1; // 冷凍廠用什麼冷媒，廠方一開始就說得出來，不必再化物辨識
     B.leak = { f: 0, c: o.c, on: 1 };
     for (const m of o.nb) B.cd.add(tacDK(B, 0, o.c, m));
     // 至少兩間凍庫（大的空間優先改成凍庫）
@@ -91,12 +91,14 @@ function tacPlantInit(inc, B, T, put, seed) {
     const nv = tacRint(3, 6);
     for (let i = 0; i < nv; i++)
       put(0, pk(i < nv - 1 && cs.length ? cs : ds.length ? ds : rooms).c, 1, 0.72 + rng() * 0.2, 0);
+    // 逃出來的同事知道誰還在哪一間
+    for (const x of B.cells) if (x.vic > 0) x.rep = 1;
     if (T.varN) B.L.varN = T.varN;
     seed(110);
     B.sc.brief =
       '冷凍廠液氨外洩：' +
       tacNm(B, 0, o.c) +
-      '液氨管線破裂，氨氣擴散到凍庫與裝卸區，作業員咳嗽、倒地。氨有毒、會造成呼吸道灼傷與凍傷，高濃度時可燃：先化物辨識、劃設熱區，救人與止漏的小組要著 A 級防護；凍庫門厚、通道窄，受困者多在凍庫深處。禁用會產生火花的器材，止漏（關主閥、壓縮機停機）後再通風排除，受污染人員除污。';
+      '液氨管線破裂，氨氣擴散到凍庫與裝卸區，作業員咳嗽、倒地。氨有毒、會造成呼吸道灼傷與凍傷，高濃度時可燃。廠方已說明是液氨：先劃設熱區，救人與止漏的小組要著 A 級防護；凍庫門厚、通道窄，受困者多在凍庫深處。禁用會產生火花的器材，止漏（關主閥、壓縮機停機）後再通風排除，受污染人員除污。';
     return true;
   }
   // 粉塵爆炸：一次爆炸發生在起火點（瓦礫、結構受損），粉塵燃料在廠內持續燃燒；集塵室與機台上的積塵會二次爆炸

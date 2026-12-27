@@ -35,6 +35,9 @@ const K_OUTFIRE = {
   tentfire: 1,
   grassfire: 1,
   wastefire: 1,
+  garbtruck: 1,
+  busfire: 1,
+  landfill: 1,
   gasstn: 1,
   aircraft: 1,
   airlanding: 1,
@@ -44,7 +47,26 @@ const K_OUTFIRE = {
   acfire: 1,
   solarfire: 1,
 };
-const K_HIFIRE = { hifire: 1, skyscraper: 1, deptfire: 1, hospfire: 1, nursing: 1, dorm: 1 };
+const K_HIFIRE = {
+  hifire: 1,
+  rooffire: 1,
+  ktvfire: 1,
+  hotelfire: 1,
+  ductfire: 1,
+  cramfire: 1,
+  arcadefire: 1,
+  jossshop: 1,
+  cinemafire: 1,
+  barnfire: 1,
+  coldstore: 1,
+  garagefire: 1,
+  officefire: 1,
+  skyscraper: 1,
+  deptfire: 1,
+  hospfire: 1,
+  nursing: 1,
+  dorm: 1,
+};
 const K_OUTEMS = {
   rtc: 1,
   hiway: 1,
@@ -65,12 +87,21 @@ const K_OUTEMS = {
   sport: 1,
   heat: 1,
   burn: 1,
+  jelly: 1,
+  farmspray: 1,
+  firewalk: 1,
+  busfall: 1,
+  roadrace: 1,
+  farmroll: 1,
+  wellfall: 1,
+  templefire: 1,
+  oldhouse: 1,
 };
 const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1 };
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;
 const addrText = (inc) => (addrKnown(inc) ? inc.addr : '📍 位置確認中（' + (inc.addrHint || '定位中') + '）');
 function calmPass(L, d, inc) {
-  if (!L.length) return L;
+  if (!L.length || ldgWait(inc)) return L;
   const last = L[L.length - 1];
   if (last.w !== '台') return L;
   const k = inc.k,

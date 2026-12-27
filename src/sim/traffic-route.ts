@@ -124,6 +124,8 @@ export function trafficTryReroute(u: TrafficUnitLike): boolean {
   gScore.set(startK, 0);
 
   const closed = new Set<number>();
+  const shut = world.shutCell ? world.shutCell(u) : -1;
+  if (shut >= 0 && shut !== startK) closed.add(shut);
   let expanded = 0;
   let found = false;
 

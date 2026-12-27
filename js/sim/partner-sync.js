@@ -7,7 +7,7 @@ const SYNC_FLOOR = 35; // 久未合作只會生疏到這裡
 const SYNC_DAY_CAP = 6; // 每天靠實際合作最多累積多少
 const SYNC_DRILL = { gain: 10, cd: 5 };
 
-/** n 名稱、who 對方窗口、op 每次合作累積量、cost 聯合演練費用、slow／fast 低默契與高默契時的描述 */
+/** @type {Record<string, any>} n 名稱、who 對方窗口、op 每次合作累積量、cost 聯合演練費用、idle 幾天沒合作開始生疏（預設 3）、slow／fast 低默契與高默契時的描述 */
 const SYNC_AG = {
   pol: {
     n: '警方',
@@ -24,6 +24,15 @@ const SYNC_AG = {
     cost: 70,
     slow: '交接格式不一致，檢傷要重問一輪',
     fast: '照 ISBAR 交接，檢傷護理師直接接手',
+  },
+  cga: {
+    n: '海巡',
+    who: '海巡署南部分署勤務指揮中心',
+    op: 4,
+    cost: 60,
+    idle: 10, // 海邊案件少，隔久一點才算沒合作
+    slow: '要再確認船名與泊位，巡防艇較慢出港',
+    fast: '勤指熟悉本局通報格式，巡防艇接到就出港',
   },
 };
 
@@ -125,7 +134,8 @@ function syncDaily() {
   for (const k in SYNC_AG) {
     const g = Y[k];
     const idle = S.day - (g.last == null ? 0 : g.last);
-    if (idle > 3 && g.v > SYNC_FLOOR) g.v = Math.round((g.v - (g.v - SYNC_FLOOR) * 0.06) * 100) / 100;
+    if (idle > (SYNC_AG[k].idle || 3) && g.v > SYNC_FLOOR)
+      g.v = Math.round((g.v - (g.v - SYNC_FLOOR) * 0.06) * 100) / 100;
   }
   for (const k in SYNC_LV_AG) Y[k].ds = Y[k].ds.filter((d) => S.day - d < SYNC_LV_DAYS);
 }
@@ -201,10 +211,13 @@ function syncAgRow(k, btn) {
 function syncHTML() {
   syncEnsure();
   let h =
-    '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。警方與急診最常合作，默契靠聯合出勤、到院交接與聯合演練累積，超過 3 天沒合作會慢慢生疏（最低 ' +
+    '<div class="shopg">外部協作默契</div><div class="sub" style="margin-bottom:4px">外部單位都會配合，差別在流程熟不熟。警方與急診最常合作，默契靠聯合出勤、到院交接與聯合演練累積，超過 3 天沒合作會慢慢生疏（海巡是 10 天，最低 ' +
     SYNC_FLOOR +
     '）。</div><div class="sec-box"><div class="kv">';
-  h += syncAgRow('pol', '<button data-goplace="polhq" class="trfold">前往警察局</button>') + syncAgRow('er');
+  h +=
+    syncAgRow('pol', '<button data-goplace="polhq" class="trfold">前往警察局</button>') +
+    syncAgRow('er') +
+    syncAgRow('cga', '<button data-goplace="cga" class="trfold">前往海巡署</button>');
   h +=
     '</div></div><div class="sub" style="margin:6px 0 4px">其他單位依近 ' +
     SYNC_LV_DAYS +

@@ -38,7 +38,7 @@ const split = createAppSandbox({ seed: 7 }).run(`(() => {
   q.n = 2; run(0.2); const sent = !!q.mate; tacPsychPickGuide(B, 'mate:b'); run(6);
   o['叫回來'] = sent && !q.mate;
   tacPsychPickGuide(B, 'mate:f1');
-  o['手動派人'] = !!q.mate && q.mate.id === 1 && tacPsychMateHTML(B).includes('叫回來');
+  o['手動派人'] = !!q.mate && q.mate.id === 1 && tacDuoHTML(B).includes('叫回來');
   return o;
 })()`);
 check('174. CIT 拆組：一人陪當事人、一人帶開家屬問病史，約束前自動會合', Object.values(split).every(Boolean), split);

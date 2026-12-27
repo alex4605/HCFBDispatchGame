@@ -113,6 +113,7 @@ function tacSelBarHTML(inc, B) {
     '</b> <span class="sub">' +
     esc(tip) +
     '</span></span>' +
+    (qs.length === 1 ? tacNzChip(inc, B, q) + tacDuoChip(B, q) : '') +
     (s ? '<button data-tsug="1" class="sugb">💡 建議：' + esc(s[3]) + '</button>' : '')
   );
 }

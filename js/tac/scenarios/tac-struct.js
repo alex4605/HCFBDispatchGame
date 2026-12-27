@@ -1,8 +1,7 @@
-// 戰術指揮：特殊構造場景——隧道火警、船舶火警、貨櫃場火警、建物倒塌、破門救援、異味破門、電梯受困
+// 戰術指揮：特殊構造場景——隧道火警、貨櫃場火警、建物倒塌、破門救援、異味破門、電梯受困
 'use strict';
 Object.assign(TACK, {
   tunnel: { f: [1, 1], lay: 'yard', yard: 'tunnel', k: [3, 3], b: 0, out: 1, sc: 'tunnel' },
-  ship: { f: [3, 4], lay: 'corridor', k: [2, 3], b: 1, bfN: 1, ofB: 0, cv: 'single', sc: 'ship' },
   cargo: { f: [1, 1], lay: 'yard', yard: 'cargo', k: [3, 3], b: 0, out: 1, sc: 'cargo' },
   collapse: { f: [2, 4], lay: 'corridor', k: [2, 3], b: 0, nofire: 1, sc: 'collapse' },
   forced: { f: [3, 7], lay: 'corridor', k: [3, 3], b: 0, unit: 1, nofire: 1, sc: 'forced' },
@@ -12,11 +11,11 @@ Object.assign(TACK, {
 Object.assign(TAC_CVW, { forced: TAC_RES, odor: TAC_RES });
 Object.assign(TAC_RK, {
   court: { n: '天井', fk: 0, sr: 0.1 },
+  yard: { n: '卸貨場', fk: 0, sr: 0.1 },
   bus: { n: '遊覽車', fk: 1.3, sr: 1.2 },
   cfs: { n: '集散倉庫', fk: 1.5, sr: 1.4 },
   cont: { n: '貨櫃', fk: 1.3, sr: 0.8 },
   xp: { n: '避難連絡通道', fk: 0.1, sr: 0.5 },
-  engine: { n: '機艙', fk: 1.4, sr: 1.3 },
   lift: { n: '電梯車廂', fk: 0.2, sr: 0.6 },
 });
 Object.assign(TAC_YFU, { bus: 1.2, cfs: 1.5, cont: 1.3, xp: 0 });
@@ -226,25 +225,6 @@ function tacStructInit(inc, B, T, put) {
       '。';
     return true;
   }
-  if (sc === 'ship') {
-    B.L.varN = /漁船/.test(t) ? '漁船' : /貨船|貨輪/.test(t) ? '貨輪' : '';
-    const m = {};
-    for (const sd of TAC_SIDES)
-      m[sd] = sd === B.arr ? { road: 2, big: true, nm: '碼頭' } : { road: 0, big: false, nm: '海面' };
-    sides(m);
-    B.ramp = null;
-    for (const x of B.cells)
-      if (x.f < B.bf && x.ty === 'room') {
-        x.k = 'engine';
-        x.fk = TAC_RK.engine.fk;
-      }
-    const cab = rooms.filter((n) => !n.small);
-    if (/下面|艙間|還有人/.test(t) || R() < 0.4)
-      for (let i = 0, n = tacRint(1, 2); i < n; i++) put(B.bf, pk(cab).c, 1, 0.9, 0);
-    B.sc.brief =
-      '船舶火警：機艙（B1）起火，船體是鋼板：熱會經甲板往上層傳，艙間沒有對外窗、煙排不出去，只能從碼頭側舷梯上船。機艙有 CO₂ 全區放射系統：機艙人員撤出後可放射窒息滅火。';
-    return true;
-  }
   if (sc === 'collapse') {
     const f = B.bf,
       rb = rooms
@@ -307,7 +287,7 @@ function tacStructInit(inc, B, T, put) {
   if (sc === 'lift') {
     const f = Math.min(B.F - 1, B.bf + tacRint(2, B.F - B.bf - 2)),
       cs = rooms.filter((n) => n.small && n.nb.some((o) => N[o].ty === 'hall')),
-      car = pk(cs.length ? cs : rooms.filter((n) => n.nb.some((o) => N[o].ty === 'hall')));
+      car = N.find((n) => n.ev) || pk(cs.length ? cs : rooms.filter((n) => n.nb.some((o) => N[o].ty === 'hall')));
     B.lift = { f, c: car.c };
     for (let ff = 0; ff < B.F; ff++) {
       const x = cel(ff, car.c);

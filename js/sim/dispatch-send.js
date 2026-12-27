@@ -75,6 +75,8 @@ const POL_TRAF_K = {
   sinkhole: 1,
   tanker: 1,
   truckfire: 1,
+  garbtruck: 1,
+  busfire: 1,
   carfire: 1,
   tunnel: 1,
   polrtc: 1,
@@ -94,6 +96,19 @@ const POL_CORDON_K = {
   majorind: 1,
   deptfire: 1,
   hospfire: 1,
+  ktvfire: 1,
+  hotelfire: 1,
+  ductfire: 1,
+  cramfire: 1,
+  arcadefire: 1,
+  jossshop: 1,
+  cinemafire: 1,
+  barnfire: 1,
+  coldstore: 1,
+  garagefire: 1,
+  officefire: 1,
+  templefire: 1,
+  oldhouse: 1,
   skyscraper: 1,
   market: 1,
   nursing: 1,
@@ -212,9 +227,20 @@ function lvPk(i, al) {
   const b = PKG[i];
   return { g: b.g, n: b.n, cls: b.cls, l: Array.from(m.values()) };
 }
+/** 案件要化災車時先派：同分隊的幫浦車先出動，化災車就沒人開了 @param {any} inc @returns {number} 派出幾輛 */
+function sendHaz(inc) {
+  if (incNoAutoDisp(inc)) return 0;
+  const f = fill(inc, 0),
+    i = inc.need.findIndex((/** @type {any} */ g, /** @type {number} */ j) => HAZ_ONLY(g.c) && f[j] < g.n),
+    u = i < 0 ? null : nearest(inc, inc.need[i].c, 0);
+  if (!u || !send(inc, u, null)) return 0;
+  reindex();
+  radio(inc, CC_CALLSIGN, '現場疑似有化學品，化災車 ' + u.cs + ' 一併出動。');
+  return 1;
+}
 // 依序派遣到第 to 級：直接按二、三級會先補派較低級別，升級則只派下一級
 function sendLv(inc, to) {
-  let sent = 0;
+  let sent = sendHaz(inc);
   for (let L = (inc.al | 0) + 1; L <= to; L++) {
     const n = sendPkg(inc, PKG[L - 1]);
     if (!n) break;
@@ -233,6 +259,8 @@ function incNoAutoDisp(inc) {
 }
 /** 只有化災車（或機場化學車）能補的需求 @param {string[]} c */
 const HAZ_ONLY = (c) => c.includes('51') && c.every((x) => x === '51' || x === '機');
+/** 只缺搬運人手時最後才派的車：指揮車只有兩個人，搜救車有專門任務；只有它們最近也先派幫浦車、警備車 */
+const HAND_LAST = new Set(['41', '搜']);
 function auto(inc) {
   if (incNoAutoDisp(inc)) return;
   // 機場範圍內的勤務：優先派遣機場消防隊（火警與救助一併呼叫機場消防編組）
@@ -256,7 +284,9 @@ function auto(inc) {
     if (idx < 0) break;
     // 自動派遣：機場內案件優先動用機場消防隊；USAR 需求可動用特一特二
     const g = inc.need[idx],
-      u = nearest(inc, g.c, g.als, { lim: apInc ? 'arff' : g.k === 'usar' ? 'usar' : null });
+      opt = { lim: apInc ? 'arff' : g.k === 'usar' ? 'usar' : null },
+      hand = g.k === 'manpower' ? g.c.filter((/** @type {string} */ c) => !HAND_LAST.has(c)) : [],
+      u = (hand.length && nearest(inc, hand, g.als, opt)) || nearest(inc, g.c, g.als, opt);
     if (!u) {
       skip.add(idx);
       continue;

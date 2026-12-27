@@ -23,8 +23,8 @@ function tacFurnWreck(g, r, kind, seed, ch) {
     g.fill();
   };
   g.save();
-  if (kind === 'bed' || kind === 'ward' || kind === 'care' || kind === 'bunk') {
-    const n2 = kind === 'bed' ? 1 : Math.max(2, Math.min(3, Math.floor(w / (u * 0.36))));
+  if (kind === 'bed' || kind === 'guestrm' || kind === 'ward' || kind === 'care' || kind === 'bunk') {
+    const n2 = kind === 'bed' || kind === 'guestrm' ? 1 : Math.max(2, Math.min(3, Math.floor(w / (u * 0.36))));
     for (let i = 0; i < n2; i++) {
       const bw = n2 === 1 ? u * 0.36 : ((w - 2 * p) / n2) * 0.62,
         bh = n2 === 1 ? u * 0.5 : h * 0.34;
@@ -129,7 +129,7 @@ function tacFurnWreck(g, r, kind, seed, ch) {
         tacCarDraw(g, px + cw / 2, y + p + 2 + clen / 2, clen, cwid, '#1c1a18', 1, true);
         heap(px + cw / 2, y + p + 2 + clen / 2, cwid * 0.55, clen * 0.28);
       }
-  } else if (kind === 'shrine') {
+  } else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     heap(x + w * 0.5, y + p + u * 0.12, w * 0.32, u * 0.12);
     g.strokeStyle = cRib;
     g.lineWidth = 1.2;
@@ -138,7 +138,7 @@ function tacFurnWreck(g, r, kind, seed, ch) {
     g.lineTo(x + w * 0.82, y + p + u * 0.2);
     g.stroke();
     heap(x + w * 0.48, y + h * 0.52, w * 0.2, u * 0.1);
-  } else if (kind === 'bath') {
+  } else if (kind === 'bath' || kind === 'wc') {
     g.fillStyle = '#212326';
     g.fillRect(x + p, y + p, w * 0.55, h * 0.3);
     g.strokeStyle = cRib;
@@ -165,8 +165,43 @@ function tacFurnWreck(g, r, kind, seed, ch) {
   }
   g.restore();
 }
+/** 廠房的露天卸貨場：水泥地、停車格線、一台貨車和幾個棧板 @param {CanvasRenderingContext2D} g @param {number[]} r @param {boolean | number} dark */
+function tacYardDraw(g, r, dark) {
+  const [x, y, w, h] = r,
+    VS = TAC.vs || 8,
+    len = Math.min(h * 0.6, 6.5 * VS),
+    wid = Math.min(w * 0.28, 2.3 * VS);
+  g.fillStyle = dark ? '#2a2b2e' : '#4a4b4e';
+  g.fillRect(x, y, w, h);
+  g.strokeStyle = 'rgba(233,215,150,.35)';
+  g.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) {
+    const px = x + w * (0.1 + k * 0.267);
+    g.beginPath();
+    g.moveTo(px, y + h * 0.06);
+    g.lineTo(px, y + h * 0.06 + len * 1.1);
+    g.stroke();
+  }
+  tacCarDraw(g, x + w * 0.233, y + h * 0.08 + len / 2, len, wid, '#5b6b78', 1, true);
+  g.strokeStyle = 'rgba(176,140,92,.8)';
+  for (let k = 0; k < 3; k++) {
+    const s = Math.min(w, h) * 0.11,
+      px = x + w * (0.52 + k * 0.14),
+      py = y + h * 0.14;
+    g.strokeRect(px, py, s, s);
+    g.beginPath();
+    g.moveTo(px, py + s / 2);
+    g.lineTo(px + s, py + s / 2);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(236,234,227,.55)';
+  g.font = '10px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('卸貨場（露天）', x + w / 2, y + h * 0.85);
+}
 function tacFurn(g, r, kind, seed, dark, ch) {
-  if (ch >= 0.62 && kind !== 'court' && kind !== 'lift' && kind !== 'pool') {
+  if (ch >= 0.62 && kind !== 'court' && kind !== 'yard' && kind !== 'lift' && kind !== 'pool') {
     tacFurnWreck(g, r, kind, seed, ch);
     return;
   }
@@ -185,7 +220,9 @@ function tacFurn(g, r, kind, seed, dark, ch) {
     g.lineWidth = 1;
     g.strokeRect(a, b, c, d);
   };
-  if (kind === 'bed') {
+  if (kind === 'wc' || kind === 'pantry' || kind === 'meet') {
+    tacFurnWork(g, r, kind, !!dark || sc, fc, box);
+  } else if (kind === 'bed') {
     const bw = u * 0.36,
       bh = u * 0.52,
       bx = rnd() < 0.5 ? x + p : x + w - p - bw;
@@ -254,10 +291,63 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'shelf') {
     const n2 = Math.max(2, Math.floor(h / (u * 0.28)));
     for (let i = 0; i < n2; i++) box(x + w * 0.12, y + p + (i * (h - 2 * p)) / n2, w * 0.76, u * 0.07);
-  } else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
+  } else if (kind === 'motoshop') {
+    // 機車行：兩排待修機車、靠牆工具櫃與輪胎
+    box(x + p, y + p, w - 2 * p, u * 0.12);
+    const mw = u * 0.2,
+      ml = u * 0.46,
+      nx = Math.max(2, Math.floor((w - 2 * p) / (mw * 1.9)));
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < nx; i++) {
+        const cx = x + p + ((i + 0.5) * (w - 2 * p)) / nx,
+          cy = y + h * (j ? 0.74 : 0.4);
+        g.fillStyle = dark || sc ? fc : ['#8c3b32', '#3d5a7d', '#6f7479', '#c9b458'][(i + j * 3) % 4];
+        g.beginPath();
+        g.ellipse(cx, cy, mw * 0.36, ml * 0.4, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = '#17181a';
+        g.fillRect(cx - mw * 0.12, cy - ml * 0.55, mw * 0.24, ml * 0.24);
+        g.fillRect(cx - mw * 0.12, cy + ml * 0.31, mw * 0.24, ml * 0.24);
+        g.fillRect(cx - mw * 0.5, cy - ml * 0.28, mw, ml * 0.06);
+      }
+  } else if (kind === 'srvroom') {
+    // 電腦機房：一排排機櫃，正面有指示燈
+    const n2 = Math.max(2, Math.floor((h - 2 * p) / (u * 0.36)));
+    for (let i = 0; i < n2; i++) {
+      const by = y + p + (i * (h - 2 * p)) / n2,
+        bw = w - 2 * p - u * 0.16;
+      box(x + p, by, bw, u * 0.17);
+      if (!dark && !sc)
+        for (let j = 0; j < Math.floor(bw / (u * 0.1)); j++) {
+          g.fillStyle = (j + i) % 5 === 0 ? '#d9a441' : '#4fae7a';
+          g.fillRect(x + p + (j + 0.4) * u * 0.1, by + u * 0.12, u * 0.035, u * 0.025);
+        }
+    }
+  } else if (kind === 'guestrm') tacFurn(g, r, 'bed', seed, dark, ch);
+  else if (kind === 'care') tacFurn(g, r, 'ward', seed, dark, ch);
   else if (kind === 'clinic' || kind === 'act') tacFurn(g, r, 'office', seed, dark, ch);
-  else if (kind === 'food') tacFurn(g, r, 'stall', seed, dark, ch);
-  else if (kind === 'shrine') {
+  else if (kind === 'coldrm') tacFurn(g, r, 'rack', seed, dark, ch);
+  else if (kind === 'packrm') tacFurn(g, r, 'dock', seed, dark, ch);
+  else if (kind === 'feedrm') tacFurn(g, r, 'store', seed, dark, ch);
+  else if (kind === 'jossrm') tacFurn(g, r, 'shelf', seed, dark, ch);
+  else if (kind === 'jossst') tacFurn(g, r, 'store', seed, dark, ch);
+  else if (kind === 'partsrm') tacFurn(g, r, 'shelf', seed, dark, ch);
+  else if (kind === 'copyrm') tacFurn(g, r, 'office', seed, dark, ch);
+  else if (kind === 'oilrm') {
+    // 油品間：靠牆的油桶與一架瓶裝機油
+    const n2 = Math.max(3, Math.floor((w - 2 * p) / (u * 0.24)));
+    for (let i = 0; i < n2; i++) {
+      const cx = x + p + ((i + 0.5) * (w - 2 * p)) / n2;
+      g.fillStyle = dark || sc ? fc : ['#3f6b8c', '#8a4a35', '#4d5a44'][(i + seed) % 3];
+      g.beginPath();
+      g.arc(cx, y + p + u * 0.12, u * 0.09, 0, TAU);
+      g.fill();
+      g.strokeStyle = lc;
+      g.stroke();
+    }
+    box(x + p, y + h - p - u * 0.12, w - 2 * p, u * 0.12);
+  } else if (kind === 'food' || kind === 'diner') tacFurn(g, r, 'stall', seed, dark, ch);
+  else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
     box(x + w * 0.15, y + p, w * 0.7, u * 0.2, dark || sc ? fc : '#6a3a2a');
     g.fillStyle = dark || sc ? fc : '#c9a040';
     g.fillRect(x + w * 0.45, y + p + u * 0.03, w * 0.1, u * 0.12);
@@ -322,7 +412,7 @@ function tacFurn(g, r, kind, seed, dark, ch) {
           dark || sc,
         );
       }
-  } else if (kind === 'clsrm' || kind === 'class') {
+  } else if (kind === 'clsrm' || kind === 'class' || kind === 'cramrm') {
     // 教室：黑板、講桌與一排排課桌椅
     const nx = Math.max(2, Math.min(6, Math.floor(w / (u * 0.24)))),
       ny = Math.max(2, Math.min(4, Math.floor(h / (u * 0.3))));
@@ -401,6 +491,8 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'nurse') {
     box(x + p, y + h * 0.45, w - 2 * p, u * 0.14);
     box(x + p, y + p, u * 0.18, h * 0.3);
+  } else if (kind === 'yard') {
+    tacYardDraw(g, r, dark);
   } else if (kind === 'court') {
     g.fillStyle = dark ? fc : '#3a4034';
     g.fillRect(x, y, w, h);

@@ -69,7 +69,7 @@ function unitHTML(u, inRoster) {
     '</div>';
   h +=
     '<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">' +
-    (vehSupports(u.code) ? '<button data-garage="u:' + u.id + '">局本部改裝</button>' : '') +
+    (vehSupports(u.code) ? '<button data-garage="u:' + u.id + '">保養廠改裝</button>' : '') +
     (u.st === 'idle' ? '<button data-oos="' + u.id + '">報停</button>' : '') +
     (oosCanReturn(u) ? '<button data-ret="' + u.id + '">復歸</button>' : '') +
     (u.st === 'idle' || u.st === 'oos' ? fleetBtnHTML(u) : '') +
@@ -194,7 +194,7 @@ function rosterHTML() {
   const hqRow = row('局本部', hq, -1);
   if (hqRow)
     h +=
-      '<div class="rg" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>局本部 <span class="sub">與成德分隊同一廳舍辦公</span></span><button data-garage="tpl:11" style="padding:2px 8px;font-size:11px">消防車改裝中心</button></div>' +
+      '<div class="rg" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>局本部 <span class="sub">與成德分隊同一廳舍辦公</span></span><button data-garage="tpl:11" style="padding:2px 8px;font-size:11px">保養廠改裝中心</button></div>' +
       hqRow;
   {
     let sr = '';
@@ -274,9 +274,9 @@ function rosterHTML() {
 // 派遣台下方：6 大關係溫度計（民意、議會、媒體、士氣、評鑑、義消），點選開啟對應局處
 /** @type {[string, string, string, string][]} [鍵, 名稱, 開啟局處, 說明] */
 const REL_GAUGES = [
-  ['pub', '民意', 'sec', '市民對消防局的整體觀感，隨日常勤務表現變動；議會關係會慢慢回歸民意（秘書室可設發言人）'],
+  ['pub', '民意', 'sec:goal', '市民對消防局的整體觀感，隨日常勤務表現變動；議會關係會慢慢回歸民意（秘書室可設發言人）'],
   ['pol', '議會', 'council', '利益團體＋延遲的民意，決定公務預算審議係數與員額核准（市議會）'],
-  ['med', '媒體', 'sec', '記者對本局說法的信任：低時壞消息放大、好消息打折（秘書室：發言人、聯訪）'],
+  ['med', '媒體', 'sec:goal', '記者對本局說法的信任：低時壞消息放大、好消息打折（秘書室：發言人、聯訪）'],
   [
     'mor',
     '士氣',

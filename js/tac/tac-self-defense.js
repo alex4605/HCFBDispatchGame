@@ -6,11 +6,12 @@
 const TAC_SDBK = {
   fact: [0.2, 0.4],
   warehouse: [0.2, 0.4],
-  farmfire: [0.1, 0.35],
   tinfire: [0.1, 0.35],
   chemfire: [0.35, 0.4],
   nursing: [0.3, 0.4],
   hospfire: [0.5, 0.35],
+  ktvfire: [0.15, 0.35],
+  hotelfire: [0.2, 0.4],
 };
 const TAC_SDBN = { good: '訓練良好', avg: '訓練普通', poor: '訓練不足' };
 TAC_SKL.sdb = { n: '自衛消防', t: 1.45, w: 0.5, fat: 1.5 };

@@ -32,6 +32,13 @@ const fiOpen = (): number => (opRuntime().S?.fi?.cases || []).filter((c) => c.st
 const stnMorWhy = (day: number): string =>
   Object.values(opRuntime().S?.stnMor || {}).find((e) => e && !e.cond && day - e.day <= 3)?.why || '';
 
+/** 前一兩天那件船舶火警：船主的反應，沒有就是空字串 */
+const shipOwn = (day: number): string => {
+  const e = opRuntime().S?.shipOwn;
+  return e && day - e.day >= 1 && day - e.day <= 2 ? e.own : '';
+};
+const shipFrom = (): string => (opRuntime().S?.shipOwn?.ves === 'fish' ? '漁船船長' : '船務代理') + '（秘書室轉來）';
+
 /** 依狀態出現的信 */
 export const MAILS: readonly MailLine[] = [
   // 續任模式：老同事歡迎回鍋
@@ -46,6 +53,33 @@ export const MAILS: readonly MailLine[] = [
   },
   // 臨危受命：等車與換完車的分隊
   ...RESCUE_MAILS,
+  // 船舶火警的船主：保住船、船沉了
+  {
+    on: (x) => shipOwn(x.day) === 'thanks',
+    k: 'shipok',
+    from: shipFrom,
+    subj: '船保住了',
+    tone: 'thanks',
+    t: '局長您好，那場火之後，船還在。我在碼頭看你們的人一邊打火，一邊還盯著船有沒有歪。機艙要修，但修得好。船上那幾個孩子要我一定要跟你們說謝謝，他們中文不好，寫了一張卡片，我放在值班台了。',
+  },
+  {
+    on: (x) => shipOwn(x.day) === 'sad',
+    k: 'shipsad',
+    from: shipFrom,
+    subj: '那艘船',
+    tone: 'worry',
+    t: '局長您好，船撈起來了，已經不能用了。那艘船跟了我二十幾年，說不難過是騙人的。不過我也在現場，知道當時是什麼情形，謝謝你們願意衝上去。只是想請教，下次有沒有可能早一點開始抽水？',
+    go: { label: '點地圖上的海巡署南部分署，可辦聯合演練' },
+  },
+  {
+    on: (x) => shipOwn(x.day) === 'complain',
+    k: 'shipbad',
+    from: shipFrom,
+    subj: '請給我一個說明',
+    tone: 'worry',
+    t: '局長，火燒掉的不到一半，船是被水灌沉的。我已經請議員幫忙問了。我不是要找誰麻煩，我只是想知道，那些水是誰決定要一直打的。',
+    go: { label: '點地圖上的海巡署南部分署，可辦聯合演練' },
+  },
   ...TRAIT_MAILS,
   // 作戰規則：改掉老局長留下的標準版
   {
@@ -286,7 +320,7 @@ export const MAILS: readonly MailLine[] = [
       { now: 'veh', t: '局長，分隊的車最近常出狀況，維修要排很久。出勤路上拋錨的那種感覺，真的不想再有第二次。' },
       { t: '局長，分隊的車開了很多年了。老局長說人比車重要，預算都先給人。現在車常出狀況，出勤路上真的會怕。' },
     ],
-    go: { tab: 'rescue', label: '災害搶救科：車輛大修・汰換' },
+    go: { tab: 'depot', label: '保養廠：車輛大修・汰換' },
   },
   // 分隊日常連動：加菜金、火調積案、民眾送點心、新防火衣、分隊出了大事、鄉間義消老化
   {

@@ -145,8 +145,8 @@ function wmDraw(g, w, h, inc) {
   wspCands(inc).forEach((s, i) => {
     if (s.kind === 'draft') wmTag(g, wmX(s.at[0]), wmY(s.at[1]), wspMark(i) + ' ' + s.nm + '吸水點', '#2b6ea8', 7);
   });
-  for (const l of W.lines) wmLineDraw(g, inc, W, l, c);
-  if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line, c);
+  for (const l of W.lines) wmLineDraw(g, inc, W, l);
+  if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line);
   WMU.cross = wmCrossAt(wmpCrossings(inc));
   wmAtkLines(g, inc);
   for (const p of W.ports) wmPortDraw(g, p, c);
@@ -182,7 +182,7 @@ function wmTag(g, x, y, t, col, r) {
   wmLabel(g, t, x, y + r + 11, '#ecebe3');
 }
 function wmFireDraw(g, inc, c) {
-  const [hx, hy] = hwOff(inc.x, inc.y),
+  const [hx, hy] = incOff(inc),
     x = wmX(inc.x + hx),
     y = wmY(inc.y + hy),
     r = Math.min(c, 80) * (0.5 + 0.05 * Math.sin(performance.now() / 180)),

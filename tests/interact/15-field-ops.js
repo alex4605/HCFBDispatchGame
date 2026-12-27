@@ -232,13 +232,15 @@ const ui108 = createAppSandbox({ seed: 11 }).run(`(() => {
   const stay2 = TAC.open;
   B2.done = 1; tacRepClose();
   o.close = stay && stay2 && !TAC.open && /戰術指揮完成|建物燒毀/.test(msg);
-  // 捐贈：一件直達規劃頁，多件到秘書室且排在信箱之前
+  // 捐贈：一件直達規劃頁，多件到秘書室的捐贈待辦
   S.donations = []; const d1 = econTryDonate(true);
   const one = hqDonGo() === 'data-doncfg="' + d1.id + '"';
   econTryDonate(true);
+  hqSecTab = 'mail'; handleHqClick({ hqtab: 'sec:don' });
   const h = hqSecHTML();
-  o.don = one && hqDonGo() === 'data-hqtab="sec"' && h.split('捐贈待辦').length === 2 && h.indexOf('捐贈待辦') < h.indexOf('新聞發言人') && h.split('data-doncfg').length === 3 && /捐贈 2/.test(hqRescueHTML()) && !/件捐贈等你/.test(hqRescueHTML());
-  hqRescTab = 'buy'; o.don = o.don && /件捐贈等你/.test(hqRescueHTML()); hqRescTab = 'fleet';
+  hqRescTab = 'gear';
+  o.don = one && hqDonGo() === 'data-hqtab="sec:don"' && h.includes('🎁 捐贈待辦') && !h.includes('新聞發言人') && h.split('data-doncfg').length === 3 && /捐贈 2/.test(hqRescSegHTML()) && !/件捐贈等你/.test(hqRescueHTML());
+  hqRescTab = 'buy'; o.don = o.don && /件捐贈等你/.test(hqRescueHTML());
   // 改裝預覽框
   garageOpen({ mode: 'tpl', cls: '11' });
   const it = GAR.draft.items.find((x) => x.x >= 0);

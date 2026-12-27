@@ -430,7 +430,7 @@ function wmpStep(inc, dt) {
   if (!hot || W.smk < WMP_SMOKE_T) return;
   const u = findUnit(hot);
   wmpLose(inc, hot, u ? u.cs : '水源組', '煙太大，車待不住，先退出來！');
-  tacPaceCue(inc, 'wmpSmoke', '供水車被煙逼退');
+  tacPaceCue(inc, 'wmpSmoke');
 }
 /** 指揮官排的供水線少了一台車：收掉那條線；沒有別條可用就交回自動重新接水 @param {Incident} inc @param {number} id @param {string} cs @param {string} say */
 function wmpLose(inc, id, cs, say) {

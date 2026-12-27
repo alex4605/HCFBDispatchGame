@@ -230,6 +230,54 @@ const TAC_OPS_CLICK = {
   tsecmv(v, inc, B) {
     tacSecMove(inc, B, +v);
   },
+  tgarb(v, inc, B) {
+    msg = (B.garb && tacGarbGo(inc, B, v)) || msg;
+  },
+  tbus(v, inc, B) {
+    msg = (B.busf && tacBusGo(inc, B, v)) || msg;
+  },
+  tktv(_v, inc, B) {
+    tacKtvCut(inc, B);
+  },
+  tcard(_v, inc, B) {
+    tacHotelAsk(inc, B);
+  },
+  tduct(_v, inc, B) {
+    tacDuctOff(inc, B);
+  },
+  troll(_v, inc, B) {
+    tacRollGo(inc, B);
+  },
+  thoist(_v, inc, B) {
+    tacHoistDown(inc, B);
+  },
+  tmrow(_v, inc, B) {
+    tacMrowPull(inc, B);
+  },
+  tsand(_v, inc, B) {
+    msg = tacSandScan(inc, B) || msg;
+  },
+  tbarn(_v, inc, B) {
+    tacBarnOpen(inc, B);
+  },
+  tcine(v, inc, B) {
+    tacCineGo(inc, B, v);
+  },
+  tpop(_v, inc, B) {
+    tacPopHold(inc, B);
+  },
+  tgasx(_v, inc, B) {
+    msg = tacGasxGo(inc, B) || msg;
+  },
+  tridge(_v, inc, B) {
+    tacRidgeAsk(inc, B);
+  },
+  tidol(v, inc, B) {
+    tacIdolSet(inc, B, /** @type {'esc' | 'hold'} */ (v));
+  },
+  tfill(v, inc, B) {
+    if (B.fill) tacFillSet(inc, B, v);
+  },
   telev(v, inc, B) {
     if (!B.elev || B.elOn || B.elT > 0) return;
     B.elT = 10;
@@ -271,6 +319,10 @@ const TAC_OPS_CLICK = {
           ? 'SOP 只管安全與後勤（佔水、救護、RIT），攻擊與搜索由指揮官下令。'
           : '取消 SOP，各組待命，等指揮官下令。',
     );
+  },
+  tnz(v, inc, B) {
+    const q = B.sq.find((x) => x.u === tacSqId(v));
+    if (q) tacNzTurn(inc, B, q);
   },
   tunsop(v, inc, B) {
     const q = B.sq.find((x) => x.u === tacSqId(v));
@@ -333,11 +385,23 @@ const TAC_OPS_CLICK = {
     const [id, k] = v.split(':');
     tacAskGo(inc, B, id, k);
   },
-  tpow(v, inc, B) {
-    tacPowReq(inc, B);
+  tshcg(v, inc, B) {
+    if (B.ship) tacShipCgSet(inc, B, v, 'ply');
   },
-  tmate(v, inc, B) {
-    tacEmsMatePick(inc, B, v);
+  tshpump(v, inc, B) {
+    if (B.ship) tacShipPump(inc, B, v);
+  },
+  tshtow(v, inc, B) {
+    if (B.ship) tacShipTow(inc, B, v);
+  },
+  tshseal(v, inc, B) {
+    if (B.ship) tacShipSealTog(inc, B);
+  },
+  tpow(v, inc) {
+    powCall(inc, '現場請求斷電，');
+  },
+  tduo(v, inc, B) {
+    tacDuoPick(inc, B, v);
   },
   tcrowd(v, inc, B) {
     if (B.psych) tacCrowdClear(inc, B, v);

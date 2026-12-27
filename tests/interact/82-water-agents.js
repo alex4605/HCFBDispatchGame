@@ -36,11 +36,13 @@ const hw = createAppSandbox({ seed: 82 }).run(`(() => {
   const one = S.units.find((u) => u.inc === inc.id && u.code === '11'), st0 = one.st, vs0 = one.vstats;
   const only = inc.id;
   S.units.filter((u) => u !== one && u.inc === only).forEach((u) => (u.inc = -1 - only));
+  reindex();
   one.st = 'work'; one.vstats = { ...vs0, waterSave: 0.65 };
   o.save = Math.abs(wagUse(inc, 2) / (wyeLoad(inc, 2) * LPS) - 0.65) < 1e-9;
   TAC_OPS_CLICK.tfoam('off', inc, B); o.saveOff = wagSave(inc) === 1; TAC_OPS_CLICK.tfoam('auto', inc, B);
   one.st = st0; one.vstats = vs0;
   S.units.filter((u) => u.inc === -1 - only).forEach((u) => (u.inc = only));
+  reindex();
   // 滅火劑對不同火種的效果
   const cafs = { ty: 'pump', cafs: 1, code: '11', n: 4, pf: 1, vcfg: { foamPow: 1.2 } }, t57 = { ...cafs, code: '57' };
   const F = { fuel: 1, h: 1 }, X = { h: 1 }, L = { li: 1, h: 1 };

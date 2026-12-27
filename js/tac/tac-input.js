@@ -493,7 +493,7 @@ function tacClick(inc, B, hit, x, y) {
     if ((k === 'force' || k === 'dctrl') && f >= 0) {
       const G = tacGeo(B);
       let bd = 20;
-      for (const o of B.L.N[c].nb) {
+      for (const o of tacNb(B, f, c)) {
         const [mx, my] = tacDoorMid(G, c, o),
           d = Math.hypot(mx - x, my - y);
         if (d < bd) {

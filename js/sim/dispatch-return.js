@@ -124,7 +124,7 @@ function parkArms(inc) {
         ny = y + dv[1],
         k2 = K(nx, ny),
         cc = cls(nx, ny);
-      if (seen.has(k2) || !cc || (hw ? cc !== 4 && !HWL[k2] : cc === 4 || cc === 7)) continue;
+      if (seen.has(k2) || !cc || inTunnel(k2) || (hw ? cc !== 4 && !HWL[k2] : cc === 4 || cc === 7)) continue;
       seen.add(k2);
       par.set(k2, K(x, y));
       Q.push([nx, ny, dd + 1]);
@@ -243,14 +243,22 @@ function arrive(u) {
   u.rtn = 0;
   if (u.lead) {
     const ic = findInc(u.inc);
-    if (ic) radio(ic, u.cs, stName(u).replace(/分隊.*$/, '') + '分隊帶隊官隨車到場，率隊進入內圈作業。');
+    if (ic)
+      radio(
+        ic,
+        u.cs,
+        stName(u).replace(/分隊.*$/, '') +
+          '分隊帶隊官隨車到場，率隊' +
+          (ldgWait(ic) ? '在跑道外側待命。' : '進入內圈作業。'),
+      );
   }
   const inc = findInc(u.inc);
   if (!inc) return;
   statsOnArrive(u, inc);
   const lnSaid = boatArrive(u, inc);
   const ems = isEmsCase(inc);
-  if (!inc.rev) reveal(inc, u);
+  if (ldgWait(inc)) ldgStage(inc, u);
+  else if (!inc.rev) reveal(inc, u);
   else if (!lnSaid) radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
   if (isAmb(u)) {
     const needALS = inc.need.some((g) => g.als);

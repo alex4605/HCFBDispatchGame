@@ -32,6 +32,7 @@ function tacSquadMove(inc, B, q, inside, dt, eff) {
   if (tacMoveDctrl(inc, B, q, M, dt)) return true;
   q.frc = 0;
   q.mt += dt;
+  if (tacLiftHop(B, q, ns)) tacLiftRide(B, q, ns[0], Math.min(1, q.mt / tacStepTime(B, q, ns)));
   if (q.mt >= tacStepTime(B, q, ns)) tacMoveEnter(inc, B, q, M);
   return true;
 }
@@ -67,6 +68,10 @@ function tacMovePrep(inc, B, q, inside, dt) {
 }
 /** 前方或原地的狀況讓小組不能前進（高溫、煙熱、等水、接面罩）；回傳 true 表示停下 */
 function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
+  if (tacPopWait(B, q, ns)) {
+    q.mt = 0;
+    return true;
+  }
   // 引導可行動民眾：前方若突然成為高溫區，禁止帶民眾進入並等待改道／降溫／架梯
   if (ns && ns[0] >= 0 && q.escort && q.carry > 0 && tacEscortHot(B, tacCel(B, ns[0], ns[1]))) {
     q.mt = 0;
@@ -117,7 +122,7 @@ function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
     q.task !== 'exit' &&
     q.task !== 'carry' &&
     q.task !== 'attack' &&
-    (tacCel(B, ns[0], ns[1]).hz || 0) >= 2 &&
+    (tacCel(B, ns[0], ns[1]).hz || 0) >= (q.task === 'snatch' ? tacPPEx(q, 'snatch') + 1 : 2) &&
     !(inside && (tacCel(B, q.f, q.c).hz || 0) >= 2) &&
     tacHzKnown(inc, B)
   ) {

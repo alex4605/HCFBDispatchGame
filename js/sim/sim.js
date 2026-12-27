@@ -141,12 +141,9 @@ function stepCC(dt) {
     const noAuto = incNoAutoDisp(inc) || inc.rcHold > S.t;
     const notifyOk = ccNotifyReady(inc, ccm);
     if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
-      if (d.pow && inc.pow === 0) {
-        inc.pow = 1;
-        inc.powT = 30 + rng() * 30;
-        radio(inc, '受理', '（增聘派遣員）已自動通報電力公司，預估 ' + Math.ceil(inc.powT) + ' 秒完成斷電。');
-      }
+      if (d.pow) powCall(inc, '（增聘派遣員）');
       if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
+      if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
       if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
     }
     if (cc.disp > 0 && cc.dispOn && !noAuto) {

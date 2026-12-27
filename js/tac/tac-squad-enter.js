@@ -29,6 +29,7 @@ function tacMoveEnter(inc, B, q, M) {
   }
   q.f = ns[0];
   q.c = ns[1];
+  if (q.f >= 0 && q.f < B.F && !B.out) tacEnterHall(inc, B, q);
   // 記錄帶水線推進軌跡供「沿水帶撤退」使用
   if (q.f >= 0 && q.line) {
     const tr = q.hoseTrail || (q.hoseTrail = []),
@@ -44,6 +45,13 @@ function tacMoveEnter(inc, B, q, M) {
     q.inEnt = null;
     tacOutside(inc, B, q);
   }
+}
+/** 走道上有人倒著：經過的小組一定會碰到，不用另外下令搜索走道 @param {any} inc @param {any} B @param {any} q */
+function tacEnterHall(inc, B, q) {
+  const x = tacCel(B, q.f, q.c);
+  if (x.ty !== 'hall' || !(x.vic > 0) || x.srch >= 1) return;
+  x.srch = 1;
+  radio(inc, q.cs, '在' + tacNm(B, q.f, q.c) + '發現 ' + x.vic + ' 名民眾，需要帶出去。');
 }
 /** 由屋外入口（或架梯窗口）入室，並檢查 RIT 與人員管制 */
 function tacEnterBuilding(inc, B, q, M, dpDoneK) {

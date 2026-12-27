@@ -18,6 +18,8 @@ function tacOrdWhy(B, q, k) {
             : '';
   if (k === 'ask') return tacAskWhy(B, q);
   if (k === 'emsby') return tacEmsReadyWhy(B, q);
+  if (k === 'duo') return tacDuoWhy(B, q);
+  if (k === 'noz') return tacNzWhy(findInc(TAC.id), B, q);
   if (k === 'dcool')
     return tacIsBasicVol(q)
       ? '拒絕：' + tacSk(q).n + '限屋外水線，不執行室內門控冷卻（可改派義消+或正職）'
@@ -331,6 +333,10 @@ function tacCmdRel(B, k) {
       return (!nf && bld) || has((x) => x.ty === 'room' && x.walled) || !!B.sar;
     case 'hsearch':
       return (!nf && bld) || has((x) => x.h > 0.05);
+    case 'duo':
+      return B.sq.some((q) => q.ty === 'ems' && q.n >= 2);
+    case 'noz':
+      return B.sq.some((q) => TAC_NZ_ANY[q.task] && tacHandLine(B, q));
     case 'reel':
       return !!(B.dl && B.dl.length) || B.sq.some((q) => q.hl);
     case 'confine':

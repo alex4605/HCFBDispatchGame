@@ -206,7 +206,7 @@ const visit60 = (() => {
     // 巡視後聽到建言與火警感想：修繕瑣事不再出現；缺人時建言指向會計人事
     const A = stnAdvice(si), F = stnFireTalk(si);
     o.voice = !!A.txt && !!F.txt && typeof stnFinding === 'undefined';
-    o.advTab = !A.tab || ['acct:hr', 'cc', 'train', 'rescue', 'rescue:gear', 'civil'].includes(A.tab);
+    o.advTab = !A.tab || ['acct:hr', 'cc', 'train', 'rescue', 'rescue:gear', 'depot', 'civil'].includes(A.tab);
     // 近期火警：放一筆離分隊最近的火警，感想會提到它
     const st = statsEnsure();
     st.hist.unshift({ id: 999, day: S.day, ck: 'fire', nm: '住宅火警', addr: '測試路1號', x: SPOT[si].x[0], y: SPOT[si].x[1], ok: 1, grade: 'A' });

@@ -327,6 +327,9 @@ function tacSecSwitch(inc, i) {
   TAC.ms = [];
   TAC.ord = null;
   TAC.guideTgt = null;
+  TAC.see = null;
+  TAC.hov = null;
+  TAC.mnu = null;
   TAC.pin = null;
   TAC.hov = null;
   tTopH = tWarnH = tSideH = tBotH = '';

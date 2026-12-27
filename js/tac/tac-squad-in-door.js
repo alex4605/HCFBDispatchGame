@@ -48,13 +48,13 @@ function tacInDctrlClose(inc, B, q, dt) {
   q.wk = 0;
   q.dcd = 1;
   const nd = B.L.N[q.c];
-  let sh = nd.nb.filter((o) => {
+  let sh = tacNb(B, q.f, q.c).filter((o) => {
     const y = tacCel(B, q.f, o);
     return y.h > 0.05 || y.s > 0.35;
   });
-  if (!sh.length) sh = nd.nb.filter((o) => B.L.N[o].ty === 'room');
-  if (nd.ty === 'stair') sh = nd.nb.filter((o) => B.L.N[o].ty !== 'stair'); // 在樓梯間：關上該層的防火門
-  const nod = sh.filter((o) => tacOpn(B, q.c, o));
+  if (!sh.length) sh = tacNb(B, q.f, q.c).filter((o) => B.L.N[o].ty === 'room');
+  if (nd.ty === 'stair') sh = tacNb(B, q.f, q.c).filter((o) => B.L.N[o].ty !== 'stair'); // 在樓梯間：關上該層的防火門
+  const nod = sh.filter((o) => tacOpn(B, q.c, o, q.f));
   sh = sh.filter((o) => !nod.includes(o));
   const gone = sh.filter((o) => !tacFDClose(B, tacDK(B, q.f, q.c, o)));
   sh = sh.filter((o) => !gone.includes(o));
@@ -84,7 +84,7 @@ function tacInDctrlWatch(B, q) {
     }
   } else if (
     nd.ty === 'stair' ||
-    !nd.nb.some((o) => {
+    !tacNb(B, q.f, q.c).some((o) => {
       const y = tacCel(B, q.f, o);
       return y.h > 0.05 || y.s > 0.25;
     })

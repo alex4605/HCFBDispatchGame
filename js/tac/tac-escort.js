@@ -226,6 +226,7 @@ function tacRetreatNext(B, q) {
 function tacMobCivInit(inc, B) {
   B.civs = [];
   if (inc.train || B.out || B.hoax || tacNoFire(B) || B.F - B.bf < 2) return;
+  if (B.ship && !B.ship.miss) return; // 船員都點到了
   const rooms = B.L.N.filter((n) => n.ty === 'room' && !n.court).map((n) => n.c);
   if (!rooms.length) return;
   // 篩選未起火之地上樓層（優先起火層以上，若起火在頂樓則選其下方樓層）
@@ -255,6 +256,7 @@ function tacMobCivInit(inc, B) {
     });
   }
   B.vtot = (B.vtot || 0) + B.civs.length;
+  if (B.ship) tacShipMiss(B.ship, B.ship.miss + B.civs.length);
 }
 function tacPickSafeRoom(B, f, c0) {
   const rooms = B.L.N.filter((n) => n.ty === 'room' && !n.court);
@@ -417,6 +419,11 @@ function tacMobCivStep(inc, B, dt) {
       const n = B.L.N[cv.c];
       if (n && n.wins && n.wins.length) {
         cv.waitT -= dt;
+        // 正要呼救時出口已經暢通：不呼救，直接走（tacSelfTry 平常每 4 秒才看一次外面）
+        if (cv.waitT <= 0 && !cv.why && !cv.announced) {
+          cv.seT = 0;
+          if (tacSelfTry(inc, B, cv)) continue;
+        }
         if (cv.waitT <= 0) {
           cv.state = 'window';
           cv.atWin = 1;

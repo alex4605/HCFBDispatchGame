@@ -111,7 +111,7 @@ function* skyLitDraw() {
         px = x * P,
         py = y * P,
         city = inCity(x, y);
-      if (TUNS.has(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 海底隧道沒有路燈；地標與機場的燈另外畫
+      if (inTunnel(k) || lmkAt(x, y) || onAirport(x, y)) continue; // 隧道裡的路燈照不到外面；地標與機場的燈另外畫
       if (RD[k]) {
         const big = RD[k] >= 4;
         // 高架橋底下的路燈照不到橋面；橋上的路燈在最後沿橋面畫
@@ -269,8 +269,8 @@ function mapSkyFires(c, x0, x1, y0, y1, fa) {
   for (const [id, p] of SKY_PLUME) if (S.t < p.t || S.t - p.t > 14) SKY_PLUME.delete(id);
   const seen = new Set();
   for (const inc of S.inc) {
-    if (!inc.rev || inc.wf || !KIND[inc.k].fire || !addrKnown(inc)) continue;
-    const sev = Math.min(1.8, 0.65 + (inc.pm.area || 40) / 320),
+    if (!inc.rev || inc.wf || !scBurns(inc) || !addrKnown(inc)) continue;
+    const sev = KIND[inc.k].fire ? Math.min(1.8, 0.65 + (inc.pm.area || 40) / 320) : scFireSev(inc),
       burn = skyBurn(inc),
       w = skyWind(inc);
     seen.add(inc.id);

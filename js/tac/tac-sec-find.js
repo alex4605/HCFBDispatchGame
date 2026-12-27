@@ -26,7 +26,7 @@ function tacSecFind(inc, quiet) {
     '繞到另一側查看，回報：還有另一處現場【' + B.sec.n + '】' + (left ? '，估計 ' + left + ' 人待救！' : '！'),
   );
   if (B.sc && B.sc.brief) radio(inc, '受理', B.sc.brief);
-  tacPaceCue(inc, 'sec' + inc.secFound, '發現另一處現場');
+  tacPaceCue(inc, 'sec' + inc.secFound);
   if (watch) msg = '🔎 發現另一處現場【' + B.sec.sh + '】：可以從上方頁籤切過去看';
   else tacSecSplit(inc, true);
   tTopH = tSideH = tBotH = '';
@@ -63,6 +63,29 @@ function tacSecSplit(inc, silent) {
   if (n) radio(inc, '指揮官', n + ' 個單位由【' + from.sec.sh + '】轉往【' + to.sec.sh + '】。');
   if (!silent) msg = n ? '已分 ' + n + ' 個單位前往【' + to.sec.sh + '】' : '目前沒有可以抽調的單位';
   tTopH = tSideH = tBotH = '';
+  return n;
+}
+
+/** 某一區還有火或還有人、卻沒有任何幫浦車（含正在過去的）時，從幫浦車最多的一區分一半過去；回傳調了幾輛 @param {Incident} inc */
+function tacSecLendPump(inc) {
+  const open = tacSecKnownBs(inc).filter((B) => !B.done);
+  if (open.length < 2) return 0;
+  const isP = (/** @type {any} */ u) => /^(11|12|16|17|57|機)$/.test(u.code),
+    has = (/** @type {any} */ B) => tacSecRaw(inc).filter((u) => u.st === 'work' && isP(u) && u.tsec === B.sec.i);
+  let n = 0;
+  for (const to of open) {
+    if (has(to).length) continue;
+    const from = open.reduce((a, b) => (has(b).length > has(a).length ? b : a)),
+      L = has(from).filter((u) => !tacHistCanRecall(inc, u)),
+      k = Math.min(L.length, Math.floor(has(from).length / 2));
+    if (!k) continue;
+    for (const u of L.slice(-k)) {
+      u.tsec = to.sec.i;
+      u.tsecT = S.t + TAC_SECMV;
+    }
+    n += k;
+    radio(inc, '指揮官', '【' + to.sec.sh + '】還沒有水線，從【' + from.sec.sh + '】調 ' + k + ' 輛幫浦車過去。');
+  }
   return n;
 }
 

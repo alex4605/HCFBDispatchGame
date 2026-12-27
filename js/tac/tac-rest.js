@@ -46,6 +46,9 @@ function tacFreshFirst(inc, B, free) {
   const ok = free.filter((q) => tacIn(q) || tacRested(q));
   if (!ok.some((q) => q.ty === 'pump' || q.ty === 'resc'))
     for (const q of free) if (!ok.includes(q) && q.fat < 0.7 && tacKnownVic(B, q)) ok.push(q);
+  // 毒氣還在漏、裡面還有人：穿好防護衣的那一組往往是唯一能止漏的，還撐得住就先上
+  if (B.leak && B.leak.on && tacCbOn(B) && B.cells.some((x) => x.vic > 0))
+    for (const q of free) if (!ok.includes(q) && q.fat < 0.6 && (q.ppe === 'A' || q.ppe === 'B')) ok.push(q);
   return ok
     .map((q, i) => ({ q, i, s: tacShy(inc, q) ? 1 : 0 }))
     .sort((a, b) => a.s - b.s || a.i - b.i)
@@ -67,12 +70,17 @@ function tacAiWorn(inc, B) {
     )
       tacOrder(inc, q, 'exit', -1, 0, 1);
 }
-/** 沒有休息夠的警消幫浦組可以換手，也沒有幫浦車在路上 @param {any} inc @param {any} B */
+/** 警消幫浦組沒有人可以換手，或三組以上在等氣瓶、只剩一組能上，而且沒有幫浦車在路上 @param {any} inc @param {any} B */
 function tacNoFresh(inc, B) {
-  const P = B.sq.filter((/** @type {any} */ q) => q.ty === 'pump' && !q.vol && !q.down);
+  const P = B.sq.filter((/** @type {any} */ q) => q.ty === 'pump' && !q.vol && !q.down),
+    dry = P.filter((/** @type {any} */ q) => q.refill === 'none' && !tacIn(q)).length,
+    ok = P.filter(
+      (/** @type {any} */ q) =>
+        !q.rst && q.refill !== 'none' && q.fat < 0.4 && q.task !== 'rit' && q.task !== 'station',
+    ).length;
   return (
-    P.some((/** @type {any} */ q) => q.rst && !tacIn(q)) &&
-    !P.some((/** @type {any} */ q) => !q.rst && q.fat < 0.4 && q.task !== 'rit' && q.task !== 'station') &&
+    (P.some((/** @type {any} */ q) => q.rst && !tacIn(q)) || dry > 0) &&
+    ok <= (dry >= 3 ? 1 : 0) &&
     !S.units.some((u) => u.inc === inc.id && u.st === 'go' && (u.code === '11' || u.code === '16' || u.code === '12'))
   );
 }
@@ -122,11 +130,18 @@ function tacBankGive(B, q) {
 function tacSpareFrom(B, q) {
   return q.cyl > 0 ? q : B.sq.find((/** @type {any} */ y) => y.cyl > 0 && y.ty === 'pump' && !y.vol) || null;
 }
+/** 前面還有更早把空瓶交出去、還在等的小組：灌好的先給他們，不然人少的組每次都先湊滿、人多的組永遠等不到 @param {any} B @param {any} q */
+const tacBankTurn = (B, q) =>
+  !B.sq.some(
+    (/** @type {any} */ x) =>
+      x !== q && x.emp && !x.gone && !x.down && !tacIn(x) && x.refill === 'none' && (!q.emp || x.empT < q.empT),
+  );
 /** 屋外換瓶：先拿充填區灌好的，再用幫浦車的備用瓶；都沒有就把空瓶交去灌、等灌好 @param {any} inc @param {any} B @param {any} q */
 function tacRefillPick(inc, B, q) {
   const n = q.n || 1,
-    sp = B.st.air && (B.airS || 0) + 1e-6 >= n ? null : tacSpareFrom(B, q);
-  q.refill = B.st.air && tacBankTake(B, n) ? 'air' : sp ? 'cyl' : 'none';
+    my = B.st.air && tacBankTurn(B, q),
+    sp = my && (B.airS || 0) + 1e-6 >= n ? null : tacSpareFrom(B, q);
+  q.refill = my && tacBankTake(B, n) ? 'air' : sp ? 'cyl' : 'none';
   if (q.refill !== 'none') {
     if (sp && q.refill === 'cyl') sp.cyl--;
     tacBankGive(B, q);
@@ -136,6 +151,7 @@ function tacRefillPick(inc, B, q) {
   if (B.st.air && !q.emp) {
     B.airE = (B.airE || 0) + n;
     q.emp = 1;
+    q.empT = S.t;
   }
   if (q.noCyl === (B.st.air ? 2 : 1)) return;
   q.noCyl = B.st.air ? 2 : 1;

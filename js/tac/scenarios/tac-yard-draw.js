@@ -250,7 +250,7 @@ function tacYardCell(g, G, B, n, x, r) {
     }
   }
   tacCharFloor(g, r, n, x, n.c * 11 + 3);
-  tacCharTop(g, r, n, x, n.c * 13 + 2);
+  tacWaterFloor(g, r, x, n.c * 13 + 2);
   tacScDraw(g, G, B, n, x, r, k, dark, rnd);
   tacScPostDraw(g, B, x, r);
   g.strokeStyle = 'rgba(190,185,170,.18)';

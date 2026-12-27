@@ -143,7 +143,8 @@ function civTrainHTML(secKey) {
     ['搜義', '#b97122', '山域／水域搜救義消', specTxt('resc', CIV_SPEC_MAX.resc, ''), CIV_SPEC_META.resc.desc],
     ['資通', '#3e7482', '資通／後勤支援義消', specTxt('log', CIV_SPEC_MAX.log, ''), CIV_SPEC_META.log.desc],
   ];
-  let h = civSecPickerHTML(secKey);
+  const pick = civVolTrainPick(secKey);
+  let h = civVolHTML('vol_sec', secKey, pick) + civSecPickerHTML(secKey);
   h += '<div class="shopg">' + M.short + '板塊義消兵力編成（合併戰術動員）</div><div class="civ-roster">';
   for (const [tag, col, name, st, desc] of rosterRows) {
     h +=
@@ -188,6 +189,7 @@ function civTrainHTML(secKey) {
       '<div class="civ-ih"><div><b>' +
       esc(d.n) +
       '</b>' +
+      civVolTag('vol_sec', !!pick && pick.k === d.k) +
       (d.spec && !maxSpec
         ? ' <span class="civ-disc" style="background:rgba(45,111,163,.2);color:#93c5fd">Lv.' +
           specLv +
@@ -224,7 +226,8 @@ function civTrainHTML(secKey) {
 function civActHTML(secKey) {
   const c = civEnsure();
   const M = CIV_SEC_META[secKey];
-  let h = civSecPickerHTML(secKey);
+  const pick = civVolActPick(secKey);
+  let h = civVolHTML('vol_chief', secKey, pick) + civSecPickerHTML(secKey);
   h +=
     '<div class="shopg">' +
     M.short +
@@ -239,7 +242,9 @@ function civActHTML(secKey) {
       '<div class="civ-item">' +
       '<div class="civ-ih"><div><b>' +
       esc(title) +
-      '</b><div class="civ-gain">' +
+      '</b>' +
+      civVolTag('vol_chief', !!pick && pick.k === d.k) +
+      '<div class="civ-gain">' +
       esc(d.gain) +
       '</div><div class="sub">' +
       esc(d.risk) +
@@ -276,18 +281,20 @@ function civActHTML(secKey) {
   return h;
 }
 
-function hqCivilFullHTML() {
-  const c = civEnsure();
-  const sub = c.ui.sub || 'ov';
-  const sec = c.ui.sec || 'urban';
+/** 民力運用科子頁面按鈕 */
+function civSubHTML() {
+  const sub = civEnsure().ui.sub || 'ov';
   const b = (k, t) => '<button data-civsub="' + k + '"' + (sub === k ? ' class="on"' : '') + '>' + t + '</button>';
   return (
-    civCrisisHTML() +
     '<div class="prev-sub civ-sub">' +
     b('ov', '📊 總覽') +
     b('train', '🎯 訓練分科') +
     b('act', '🤝 活動世代') +
-    '</div>' +
-    (sub === 'train' ? civTrainHTML(sec) : sub === 'act' ? civActHTML(sec) : civOverviewHTML())
+    '</div>'
   );
+}
+
+function hqCivilFullHTML() {
+  const { sub = 'ov', sec = 'urban' } = civEnsure().ui;
+  return civCrisisHTML() + (sub === 'train' ? civTrainHTML(sec) : sub === 'act' ? civActHTML(sec) : civOverviewHTML());
 }

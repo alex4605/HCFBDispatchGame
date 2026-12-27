@@ -459,6 +459,6 @@ function tacSay(q, k, B) {
     ? fresh[Math.floor(r * fresh.length)]
     : a.reduce((x, y) => (said.indexOf(y) > said.indexOf(x) ? y : x));
   if (B) TAC_SAID.set(B, [s, ...said.filter((x) => x !== s)].slice(0, 40));
-  q.say = { s, t: performance.now() };
+  q.say = { s: tacShipWords(B, s), t: performance.now() };
   if (B) tacSayAnswer(B, q, k, s);
 }

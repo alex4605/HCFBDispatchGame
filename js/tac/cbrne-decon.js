@@ -110,6 +110,7 @@ function tacDwStep(inc, B, dt) {
   for (const x of B.cells) if ((B.out || x.v) && (x.cz || 0) > r) r = x.cz;
   r *= B.chem.lv >= 3 ? 1 : B.chem.lv >= 2 ? 0.6 : 0.3;
   if (!(B.leak && B.leak.on)) r *= 0.4;
+  if (B.chem.util && B.chem.h2s) r = 0; // 人孔、水肥坑裡的硫化氫積在底下，不會飄到附近住家
   D.r = r;
   // 化學品飄向下風處：自動轉報 110 協助疏散與交通管制（不論玩家或 AI 指揮）
   if (r > 0.06 && inc.pol === POL_ST.none && !D.polAsk) {
@@ -133,7 +134,8 @@ function tacDwStep(inc, B, dt) {
     [25, 1],
     [55, 2],
   ]) {
-    if (D.exp >= th && !(D.hit >= th)) {
+    // 瓦斯外洩怕的是爆炸，疏散照做，但不會有人咳嗽、需要除污
+    if (D.exp >= th && !(D.hit >= th) && !B.chem.util) {
       D.hit = th;
       for (let i = 0; i < n; i++)
         B.pts.push({
@@ -163,4 +165,18 @@ function tacDwSet(inc, B, mode) {
     D.mode = 'shelter';
     radio(inc, '指揮官', '廣播下風處民眾就地避難：關閉門窗與空調，待在室內。');
   }
+}
+/** 還在排隊、沒輪到沖洗的小組數 @param {any} B */
+const tacDcnWait = (B) =>
+  Math.max(0, B.sq.filter((/** @type {any} */ q) => q.task === 'decon' && !q.down).length - (B.st.mdecon ? 3 : 1));
+/** 等除污時的「下一步」：說出排隊幾組，隊伍長就提醒開大量除污 @param {any} B */
+function tacHowDecon(B) {
+  const w = tacDcnWait(B);
+  if (!w) return '到除污站沖洗乾淨才能送醫、再出勤';
+  return (
+    '除污站前面還有 ' +
+    w +
+    ' 組在排隊' +
+    (B.st.mdecon ? '，輪流沖洗中' : '，一次只能洗一組：開設「大量除污」可以同時洗三組')
+  );
 }
