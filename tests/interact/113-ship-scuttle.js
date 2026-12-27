@@ -11,7 +11,7 @@ const OPEN = `
       const i = findInc(QT.inc);
       if (!i || i.pm.ves !== ves) continue;
       const B = i.tac;
-      B.ship.nb = null;
+      B.ship.nbs = [];
       B.civs = [];
       for (const x of B.cells) x.vic = x.hid = 0;
       return i;
@@ -131,10 +131,10 @@ const drift = createAppSandbox({ seed: 7 }).run(`(() => {
   const j = open('fish'), C = j.tac;
   here(j);
   run(j, 20);
-  C.ship.nb = { h: 0 };
+  C.ship.nbs = [0, 1].map((i) => ({ k: 'raft', i, p: i, burn: 0, h: 0 }));
   tacShipSkGo(j, C, 'off');
   o.raft = tacShipTugWhy(C, 'cg').includes('隔壁漁船');
-  o.auto = run(j, 400, () => C.ship.sunk === 1) && C.ship.at === 'off' && C.ship.nb.gone === 1 && !C.ship.early && !C.ship.snp;
+  o.auto = run(j, 400, () => C.ship.sunk === 1) && C.ship.at === 'off' && C.ship.nbs.every((n) => n.gone === 1) && !C.ship.early && !C.ship.snp;
   // 有人等救援就不能沉
   const k = open('fish'), D = k.tac, x = D.cells.find((c) => c.k === 'cabin');
   x.vic = x.rep = 1;

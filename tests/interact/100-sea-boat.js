@@ -19,7 +19,7 @@ const move = createAppSandbox({ seed: 7 }).run(`(() => {
   ${OPEN}
   const o = {};
   const inc = open('ship', (i) => i.pm.ves === 'cargo'), B = inc.tac, sh = B.ship, c = here(inc);
-  sh.nb = null;
+  sh.nbs = [];
   const go = (n) => { c.tuT = 0; for (let i = 0; i < n; i++) tacSeaMove(inc, B, 0.1); };
   const sea = B.L.N.filter((n) => n.ty === 'room' && n.edge.includes(sh.sea)).sort((a, b) => tacSeaU(B, b.c) - tacSeaU(B, a.c));
   for (const x of B.cells) x.h = 0;
@@ -92,7 +92,7 @@ const rib = createAppSandbox({ seed: 7 }).run(`(() => {
   o.say = tacRibDoing(B, q) === '外海側戒護';
   // 巡防艇有空就由巡防艇去；正在對火射水就改由救生艇
   const c = here(inc);
-  sh.nb = null;
+  sh.nbs = [];
   x.vic = 1; c.m = 'hold'; tacSeaPick(inc, B, 0.1);
   o.cg = sh.pk.by === 'cg';
   c.m = 'fire'; tacSeaPick(inc, B, 0.1); tacSeaPick(inc, B, 0.1);

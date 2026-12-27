@@ -143,7 +143,8 @@ function tacShipInit(inc, B, T, put) {
   const pm = inc.pm,
     R = rng,
     fish = T.ves === 'fish',
-    N = B.L.N;
+    N = B.L.N,
+    raft = pm.raft === undefined ? fish && R() < 0.4 : pm.raft;
   /** @type {any} */
   const sh = (B.ship = {
     ves: T.ves,
@@ -154,13 +155,14 @@ function tacShipInit(inc, B, T, put) {
     wt: 0,
     ln: 0,
     pump: {},
-    nb: (pm.raft === undefined ? fish && R() < 0.4 : pm.raft) ? { h: 0 } : null, // 綁在外海側的隔壁漁船
+    nbs: [], // 旁邊的船（tac-ship-raft.js）
     cg: { m: 'hold', by: '', here: 0, u: 0, sec: 'auto', nr: 0 }, // u 沿岸位置、sec 指定哪一段、nr 靠過去接人
     crew: pm.crew || { n: fish ? 6 : 15, fr: fish ? 4 : 12, nat: '印尼' },
     qs: 0,
     warn: 0,
     sunk: 0,
   });
+  sh.nbs = tacShipNbInit(fish, sh.crew.n, raft);
   const m = {};
   for (const s of TAC_SIDES)
     m[s] = s === sh.quay ? { road: 2, big: true, nm: '碼頭' } : { road: 0, big: false, nm: '海面' };

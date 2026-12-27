@@ -61,6 +61,7 @@ function tacShipCgSet(inc, B, m, by) {
   c.by = by;
   c.ask = 0;
   c.ovr = by === 'ply' && m === 'fire' && tacShipOn(B) > 0 ? 1 : 0; // 船上有人還是要打：照指示，不再勸
+  c.tgt = undefined; // 要冷卻鄰船的話，之後再指定
   if (m !== 'fire') c.win = 0;
   if (c.m === m) return true;
   c.m = m;
@@ -133,7 +134,7 @@ function tacShipCgArrive(inc, B) {
 function tacShipCgDecide(inc, B) {
   const on = tacShipOn(B),
     K = ['cool', 'hold', 'fire'],
-    nb = B.ship && tacShipRaftOn(B) && !B.ship.nb.by ? B.ship.nb : null,
+    nb = B.ship ? tacShipNbSort(tacShipNbOn(B).filter((n) => !n.by))[0] : null,
     /** @type {any[][]} */
     opts = [
       B.ship
@@ -146,9 +147,9 @@ function tacShipCgDecide(inc, B) {
     ].map(([n, d], i) => [n, d, (/** @type {any} */ a, /** @type {any} */ b) => tacShipCgSet(a, b, K[i], 'ply')]);
   if (nb)
     opts.push([
-      '先拖開隔壁漁船',
+      '先拖開' + tacShipNbNm(B, nb),
       '拖的時候不能射水，拖完再決定' + (nb.h > 0.2 ? '；它的船殼已經在發燙' : ''),
-      (/** @type {any} */ a, /** @type {any} */ b) => tacShipTow(a, b, 'cg'),
+      (/** @type {any} */ a, /** @type {any} */ b) => tacShipTow(a, b, 'cg:' + nb.i),
     ]);
   opts.push([
     '交給艇長判斷',
@@ -270,7 +271,7 @@ function tacShipCg(inc, B, dt) {
       );
     } else if (B.ship && !sh.sk) tacShipWin(inc, B, dt);
     if (c.m === 'fire') push = tacShipCgFire(inc, B, dt);
-    else if (c.m === 'cool')
+    else if (c.m === 'cool' && c.tgt === undefined)
       // 冷卻船殼：靠海一側的艙間慢慢降溫，機艙也有一點
       for (const n of B.L.N)
         if (n.edge.includes(sh.sea))

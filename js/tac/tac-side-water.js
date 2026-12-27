@@ -109,7 +109,9 @@ function tacLineRows(inc, B, L, map, full) {
       q.src === 'sp' && q.line
         ? '連結送水管'
         : q.task === 'cover'
-          ? '鄰棟周界防護'
+          ? q.hull !== undefined
+            ? tacShipCoolNm(q)
+            : '鄰棟周界防護'
           : '自 ' + sup + (q.lent || q.inEnt ? ' · ' + TAC_SDN[(q.lent || q.inEnt).side] + '側入口' : '');
     h +=
       '<div class="tline"><b class="mono">' +

@@ -79,6 +79,7 @@ function tacShipWater(inc, B, dt) {
   let ln = 0;
   if (waterOK(inc)) for (const q of B.sq) ln += tacShipLoad(inc, B, q);
   if (sh.seal && sh.seal.on) ln += SHIP_SEAL.ln;
+  if (sh.ck && sh.ck.h) ln += SHIP_COOL.ln * sh.ck.h; // 冷卻船殼的水大多流回海裡
   if (sh.cg.here) ln += SHIP_CG_WATER[sh.cg.m] * (sh.cg.jet || 0);
   let out = 0;
   for (const k in sh.pump) {
@@ -118,7 +119,8 @@ function tacShipWater(inc, B, dt) {
 }
 /** 鋼板導熱：下層的火把上一層同位置燒起來；冷卻船殼時慢很多 @param {any} B @param {number} dt */
 function tacShipHeat(B, dt) {
-  const k = 0.0035 * (B.ship.cg.here && B.ship.cg.m === 'cool' ? 0.45 : 1);
+  const c = B.ship.cg,
+    k = 0.0035 * (c.here && c.m === 'cool' && c.tgt === undefined ? 0.45 : 1) * tacShipCoolHeat(B);
   for (const x of B.cells) {
     if (x.f >= B.F - 1 || x.h < 0.35) continue;
     const y = tacCel(B, x.f + 1, x.c);
@@ -244,6 +246,8 @@ function tacShipStep(inc, B, dt) {
   if (!sh) return;
   if (sh.sunk) {
     tacShipPortStep(inc, B, dt);
+    tacShipRaft(inc, B, dt);
+    tacShipCoolStep(inc, B, dt);
     for (const x of B.cells) if (x.h || x.emb) x.h = x.gh = x.s = x.emb = 0;
     // 正要上船的、剛到的都留在碼頭
     for (const q of B.sq)
@@ -255,11 +259,13 @@ function tacShipStep(inc, B, dt) {
       }
     return;
   }
+  tacShipCoolStep(inc, B, dt);
   tacShipHeat(B, dt);
   if (B.sys && B.sys.co2 && B.sys.co2.on) for (const x of B.cells) if (x.f < B.bf && x.vic > 0) x.vh -= dt * 0.02; // 沒發現有人就放射
   tacShipSealStep(inc, B, dt);
   tacShipCg(inc, B, dt);
   tacShipRaft(inc, B, dt);
+  tacShipNbAsk(inc, B);
   tacShipCrew(inc, B);
   tacShipSkStep(inc, B, dt);
   tacShipWater(inc, B, dt);
@@ -342,10 +348,11 @@ function tacShipSafety(inc, B) {
       if (tacOrder(inc, q, 'exit', -1, 0, 1)) n++;
   if (n) radio(inc, '安全官', '船身傾斜 ' + tacShipList(sh) + ' 度，船上 ' + n + ' 組全部撤到碼頭。');
 }
-/** 戰術 AI：積水就架幫浦 @param {any} inc @param {any} B */
-function tacShipAI(inc, B) {
+/** 戰術 AI：積水就架幫浦，多的人手冷卻船殼 @param {any} inc @param {any} B @param {any[]} free @param {Function} take */
+function tacShipAI(inc, B, free, take) {
   const sh = B.ship;
   if (!sh || sh.sunk) return;
+  tacShipCoolAI(inc, B, free, take);
   if (sh.sk) {
     if (!sh.sk.auto && !sh.sk.fill && !tacHistIsPlayerCmd(inc, B)) sh.sk.auto = 'off'; // 指揮權交回來：照順序做完
     return;
@@ -506,10 +513,7 @@ function tacShipGrade(B, sc, notes) {
     }
   } else if (sh.peakW > 0.7) notes.push('船身一度傾斜 ' + tacShipList({ wt: sh.peakW }) + ' 度，差一點沉船');
   tacShipSkGrade(B, sc, notes);
-  if (sh.nb && sh.nb.burn) {
-    sc.loss = Math.max(0, sc.loss - Math.round(10 + 15 * sh.nb.burn));
-    notes.push('火燒到綁在旁邊的漁船：外海側有火時先請海巡或救生艇把它拖開');
-  }
+  tacShipNbGrade(B, sc, notes);
   if (sh.cg.pushT > 8) {
     sc.safe = Math.max(0, sc.safe - Math.min(25, Math.round(sh.cg.pushT * 0.4)));
     notes.push('船上還有人時海巡對火射水 ' + tacRF(sh.cg.pushT) + '，煙熱往人員這邊壓：先協調好誰先射水');
@@ -527,7 +531,7 @@ const tacShipSum = (inc, B) => [
       : '保住（最大傾斜 ' + tacShipList({ wt: B.ship.peakW || 0 }) + ' 度）',
   ],
   ['船損', Math.round((B.ship.sunk ? B.ship.dmg : tacShipDmg(B)) * 100) + '%'],
-  ...(B.ship.nb ? [['隔壁漁船', B.ship.nb.burn ? '被燒到' : B.ship.nb.gone ? '拖開，沒事' : '沒事']] : []),
+  ...tacShipNbSum(B),
   ...(B.ship.sunk ? [['油污', ['圍住了', '漏出一些', '擴散到港區'][tacShipOil(B.ship)]]] : []),
   ...(inc.pm.shipEnd ? [['船主', SHIP_OWN[/** @type {keyof typeof SHIP_OWN} */ (inc.pm.shipEnd.own)]]] : []),
 ];
@@ -548,6 +552,7 @@ registerTacScenario({
       : undefined,
   safetyAI: tacShipSafety,
   ai: tacShipAI,
+  readyDone: (B) => !tacShipNbItems(B).length, // 旁邊的船也要打熄
   civ: tacShipCiv,
   hints: tacShipHints,
   sideHTML: (inc, B) => (B.ship ? tacShipHTML(inc, B) : ''),

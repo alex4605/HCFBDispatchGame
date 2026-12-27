@@ -22,7 +22,7 @@ function tacShipWinOk(inc, B) {
   return (
     c.here &&
     c.m !== 'fire' &&
-    !(sh.nb && sh.nb.by === 'cg' && !sh.nb.gone) &&
+    !tacSeaTow(sh) &&
     sh.wt < 0.4 &&
     tacShipSeaUp(B) > (on.length ? SHIP_WIN.one : SHIP_WIN.up) &&
     (!on.length || (on.length === 1 && !on[0].carry && tacNoFresh(inc, B))) &&

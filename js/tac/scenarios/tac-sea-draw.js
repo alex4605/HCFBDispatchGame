@@ -22,7 +22,9 @@ function tacSeaBoatAt(G, B) {
     L = Math.min(170, P.L * 0.5) * (G.mob ? 0.7 : 1),
     age = c.here ? S.t - c.t0 : 0,
     slide = Math.max(0, 1 - age / 6),
-    off = (P.hz ? b[3] : b[2]) * (P.hz ? 0.66 : 0.82) * (sh.nb && !sh.nb.gone ? 1.15 : 1) * (1 - 0.42 * (c.nr || 0)),
+    off =
+      Math.max((P.hz ? b[3] : b[2]) * (P.hz ? 0.66 : 0.82), tacShipRaftEdge(G, B) + 34 * (G.mob ? 0.7 : 1)) *
+      (1 - 0.42 * (c.nr || 0)),
     [x, y] = tacSeaPt(P, (c.u || 0) * 0.84 - slide * 1.8, off);
   return {
     x,
@@ -115,6 +117,13 @@ function tacSeaAim(G, B, vf, T) {
           ];
         })
         .sort((a, b) => (P.hz ? b[0] - a[0] : b[1] - a[1])); // 前面那具打前面，兩道水柱不交叉
+  }
+  if (B.ship && c.tgt !== undefined && tacShipNbs(sh)[c.tgt]) {
+    const p = tacShipNbAt(G, B, tacShipNbs(sh)[c.tgt]); // 冷卻指定的鄰船
+    return [-0.2, 0.2].map((u) => {
+      const d = u * p.L + Math.sin(T * 0.4 + u * 9) * 14;
+      return [p.x + Math.cos(p.a) * d, p.y + Math.sin(p.a) * d];
+    });
   }
   return [0, 1].map((i) => {
     const u = Math.max(-1, Math.min(1, (c.u || 0) * 0.8 + (i ? -0.22 : 0.22) + Math.sin(T * 0.35 + i * 1.7) * 0.3));

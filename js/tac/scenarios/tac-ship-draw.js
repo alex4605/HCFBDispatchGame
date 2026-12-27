@@ -72,6 +72,37 @@ function tacShipPath(g, L, W, b, s, o) {
   g.quadraticCurveTo(x0 - s - o, -h * 0.92, x0, -h);
   g.closePath();
 }
+/** 畫一條纜繩：綁著、繃緊、斷掉或解開 @param {CanvasRenderingContext2D} g @param {any} sh @param {number[]} p 船上 @param {number[]} e 繫船柱 @param {number} i 第幾條 @param {number} k @param {number} T */
+function tacShipRopeDraw(g, sh, p, e, i, k, T) {
+  g.strokeStyle = '#cbbf9a';
+  g.lineWidth = 1.6 * k;
+  g.beginPath();
+  if (sh.cut || i < (sh.snp || 0) || sh.sunk) {
+    if (sh.cut) {
+      // 解下來的纜繩盤在繫船柱旁
+      for (const r of [5, 7.5, 10]) {
+        g.moveTo(e[0] + r * k, e[1]);
+        g.arc(e[0], e[1], r * k, 0, TAU);
+      }
+    } else {
+      const a = Math.atan2(p[1] - e[1], p[0] - e[0]) + (i % 2 ? 1 : -1) * 1.5,
+        w = 26 * k * Math.min(1, (S.t - (sh.snpT || 0)) * 2 + 0.4);
+      g.moveTo(e[0], e[1]);
+      g.quadraticCurveTo(e[0] + Math.cos(a) * w * 0.6 - 6 * k, e[1] + Math.sin(a) * w * 0.6, e[0] + Math.cos(a) * w, e[1] + Math.sin(a) * w); // prettier-ignore
+    }
+    g.stroke();
+    return;
+  }
+  const taut = tacShipTaut(sh),
+    j = taut ? Math.sin(T * 38 + i * 2) * 1.1 : 0;
+  if (taut) {
+    g.strokeStyle = '#ff9a6a';
+    g.lineWidth = 2.1 * k;
+  }
+  g.moveTo(p[0], p[1]);
+  g.quadraticCurveTo((p[0] + e[0]) / 2 + j, (p[1] + e[1]) / 2 + (taut ? j : 4), e[0], e[1]);
+  g.stroke();
+}
 /** @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} T */
 function tacShipHull(g, G, B, T) {
   const sh = B.ship,
