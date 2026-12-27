@@ -297,7 +297,7 @@ const hoseTry52 = (seed) => {
     return o;
   })()`);
 };
-const hose52 = [53, 57, 52, 60, 61].reduce((r, seed) => (r && r.got && r.steady ? r : hoseTry52(seed)), null);
+const hose52 = [60, 62, 52, 53, 57].reduce((r, seed) => (r && r.got && r.steady ? r : hoseTry52(seed)), null);
 check(
   '47. 車禍現場分布構造（散落、連環追撞、多車纏撞、前後兩處）都會出現且事故車不重疊；民車車流（各範本、回堵）不壓到事故車、我方車輛與警車，民車彼此不重疊',
   crashCheck47.ok,

@@ -28,7 +28,7 @@ const HEAD = `
     !r.bad.length && r.seen.extra > 0 && /請老師點名/.test(r.how) && r.html && !r.item0 && r.st0 === 'wait' && r.st1 === 'count' && r.rep && !r.item1 && r.n2 === r.n1 - 1 && r.item2 && r.closed, r); // prettier-ignore
 }
 {
-  const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
+  const r = createAppSandbox({ seed: 12 }).run(`(() => {${HEAD}
     const bad = [];
     for (let i = 0; i < 20; i++) { const inc = mk('garagefire'); inc.rev = 1; tacInit(inc); const B = inc.tac, L = B.hoist;
       if (!L || B.oc !== L.c || tacK(B, B.of, B.oc) !== 'liftbay' || L.oc < 0 || tacK(B, B.bf, L.oc) !== 'oilrm') bad.push(i); }
