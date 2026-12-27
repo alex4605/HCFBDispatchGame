@@ -75,8 +75,6 @@ const pkTruck = (x, y) =>
   y +
   ')"><rect x="0" y="0" width="30" height="24" rx="2.4" fill="#b8322a"/><rect x="3" y="4" width="24" height="9" rx="1.2" fill="#a9cfe4"/><rect x="5" y="-3.4" width="8" height="3.4" rx="1" fill="#4f8ff0"/><rect x="17" y="-3.4" width="8" height="3.4" rx="1" fill="#ef5350"/><rect x="0" y="15.4" width="30" height="2.4" fill="#f4f6f8"/><circle cx="5" cy="21" r="1.9" fill="#fff3c4"/><circle cx="25" cy="21" r="1.9" fill="#fff3c4"/></g>';
 
-const PK_NAVY = ['#26375f', '#16213d', '#f0cc62'];
-
 /** @type {Record<string, any>} */
 const HQ_CAST = {
   // ── 各科主管 ──
