@@ -272,13 +272,14 @@ function hrDirty() {
 
 /**
  * 出勤人力判定：tier 0 清醒人員立即出動、1 喚醒休息人員、2 召回休假人員、ok=false 為人力不足
+ * @param {Unit} u @param {boolean} [als] @param {boolean} [last] 別處都派不出這種車，火警編組不再留人（救護車照留）
  * @returns {{ ok: boolean, delay: number, tier: number }}
  */
-function hrCheck(u, als) {
+function hrCheck(u, als, last) {
   if (!hrCounted(u)) return { ok: true, delay: 0, tier: 0 };
   const sh = hrShift(u.si);
   // 分隊火警編組：替排序較前、還在隊的車與救護車留人（js/sim/hr-station-duty.js）
-  const need = hrDeployed(u.si) + hrNeed(u, als) + hrReserve(u);
+  const need = hrDeployed(u.si) + hrNeed(u, als) + hrReserve(u, last);
   if (need <= sh.awake) return { ok: true, delay: 0, tier: 0 };
   if (need <= sh.on - sh.stopX) return { ok: true, delay: HR_DELAY_WAKE, tier: 1 };
   if (need <= sh.on) return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };

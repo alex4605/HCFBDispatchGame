@@ -602,6 +602,7 @@
   "js/ui/stn-pets.js",
   "js/ui/stn-pet-acts.js",
   "js/ui/stn-act.js",
+  "js/ui/stn-cars.js",
   "js/ui/hq-dept-kit.js",
   "js/ui/hq-dept-ops.js",
   "js/ui/hq-dept-prev-insp.js",

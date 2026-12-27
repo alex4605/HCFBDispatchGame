@@ -20,7 +20,8 @@ function nearest(inc, codes, als, opt) {
   let best = null,
     bd = INF,
     bAp = 2,
-    bBus = 2;
+    bBus = 2,
+    bLast = 1;
   for (const u of S.units) {
     const arffSub = apInc && u.code === '機' && codes.some((c) => c === '11' || c === '16' || c === '57' || c === '51');
     if (inc && inc.rel && inc.rel[u.id]) continue; // 玩家剛讓它離場
@@ -32,15 +33,26 @@ function nearest(inc, codes, als, opt) {
     if (als && isAmb(u) && tpFree(u.si) <= 0 && !civHasPhoenix(u.si)) continue;
     if (!fleetCanRun(u)) continue;
     if (boatNeedsTow(u) && !boatTowOf(u)) continue;
-    const hc = !rt ? hrCheck(u, !!als) : null;
-    if (hc && !hc.ok) continue;
+    // 火警編組要留人的車先不派；全市都沒有別台可派時才動用，不讓現場等不到車
+    let hc = !rt ? hrCheck(u, !!als) : null,
+      last = 0;
+    if (hc && !hc.ok) {
+      if (!bLast && best) continue;
+      hc = hrCheck(u, !!als, true);
+      if (!hc.ok) continue;
+      last = 1;
+    }
     let e = etaTo(u, inc);
     if (e === null) continue;
     if (hc && hc.delay) e += hc.delay;
     // 機場範圍內勤務優先派遣機場消防隊車輛、港區勤務優先派遣港務消防隊；大量傷患優先派大傷巴士（95）
     const apR = (apInc && u.lim === 'arff') || (portInc && u.lim === 'port') ? 0 : 1,
       busR = mci && u.code === '95' ? 0 : 1;
-    if (apR < bAp || (apR === bAp && (busR < bBus || (busR === bBus && e < bd)))) {
+    if (
+      last < bLast ||
+      (last === bLast && (apR < bAp || (apR === bAp && (busR < bBus || (busR === bBus && e < bd)))))
+    ) {
+      bLast = last;
       bAp = apR;
       bBus = busR;
       bd = e;

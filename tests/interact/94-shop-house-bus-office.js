@@ -2,9 +2,10 @@
 'use strict';
 const { check, createAppSandbox } = require('./harness.js');
 
+// mk：前一場的車先收回分隊，免得連開幾場把全市的人用光
 const HEAD = `
   S.spawn = 9e9;
-  const mk = (k) => { let inc; for (let i = 0; i < 80 && !(inc && inc.k === k); i++) inc = spawn({ k }); S.inc = [inc]; return inc; };
+  const mk = (k) => { let inc; for (let i = 0; i < 80 && !(inc && inc.k === k); i++) inc = spawn({ k }); S.inc = [inc]; for (const u of S.units) if (u.inc != null) { crewDown(u); Object.assign(u, { st: 'idle', inc: null, path: [], x: SPOT[u.si].p[0], y: SPOT[u.si].p[1] }); } reindex(); return inc; };
   const arrive = (inc) => { sendLv(inc, 2); reindex(); auto(inc); for (let n = 0; !inc.rev && n < 20000; n++) step(0.05); tacInit(inc); return inc.tac; };
   const run = (inc, cap, stop) => { let t = 0; for (; t < cap * 20 && S.inc.includes(inc) && !(stop && stop()); t++) { step(0.05); if (inc.req && t % 20 === 0) answer(inc, true, false); } return t / 20; };`;
 

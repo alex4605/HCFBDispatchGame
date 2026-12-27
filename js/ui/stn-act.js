@@ -210,8 +210,8 @@ function stnFireTalk(si) {
   return { who: best.ok ? '隊員' : '小隊長', txt };
 }
 
-/** 巡視、加菜金與分隊勤務編組 */
-function stnAct(act, si, arg) {
+/** 巡視、加菜金、分隊編制與火警編組（編組的操作在 stn-cars.js） */
+function stnAct(act, si, arg, code) {
   if (si == null || !SPOT[si]) return false;
   const name = stnName(si);
   if (act === 'cond') {
@@ -219,16 +219,7 @@ function stnAct(act, si, arg) {
     msg = '到' + name + '坐了很久，沒說什麼大道理，只是聽大家說。走的時候分隊長送你到門口。';
     return true;
   }
-  if (act === 'up' || act === 'amb' || act === 'reset') {
-    stnCfgSet(si, act, arg);
-    msg =
-      act === 'amb'
-        ? name + (stnCfgGet(si).amb ? '：救護車固定保留一組人' : '：救護人員可兼火警，救護車開走後就沒人開')
-        : act === 'reset'
-          ? name + '：勤務編組恢復預設'
-          : name + '：' + (LB[arg] || arg) + ' 在火警時提前出車';
-    return true;
-  }
+  if (STN_STEP_ACTS.has(act)) return stnStepAct(act, si, arg, code);
   if (act === 'estp' || act === 'estm' || act === 'estr') {
     const n = act === 'estr' ? 0 : (act === 'estp' ? 1 : -1) * (Number(arg) || 1);
     const note = hrEstSet(si, n);
@@ -353,7 +344,7 @@ function stnActHTML(si) {
       '</div>';
   }
   h += '</div>';
-  h += stnCfgHTML(si);
+  if (!hrPortSi(si)) h += stnEstHTML(si);
   // 人力與送訓沒有分隊層級的設定：指向能處理的地方
   const C = stnCrew(si);
   const links = [];
@@ -363,49 +354,6 @@ function stnActHTML(si) {
     '<div class="stn-links">' +
     links.map(([tab, l]) => '<button class="trfold" data-hqtab="' + tab + '">' + esc(l) + '</button>').join('') +
     '</div>';
-  return h;
-}
-
-/** 分隊勤務編組：當班人力、火警出車順序、救護車保留人力 */
-function stnCfgHTML(si) {
-  const cfg = stnCfgGet(si),
-    C = stnCrew(si);
-  const seats = hrStationSeats(si);
-  const sub = stnSubN(si);
-  let h =
-    '<div class="hd mt">分隊勤務編組</div><div class="sub">當班 <b>' +
-    C.on +
-    '</b> 人（清醒 ' +
-    C.awake +
-    '）· 所有車開滿要 ' +
-    seats +
-    ' 人' +
-    (sub ? ' · 役男 ' + sub + ' 名（顧值班台，部分跟救護）' : '') +
-    '。人手不夠時，排在後面的車會替前面還在隊的車留人。</div><div class="stn-cfg">';
-  if (cfg.order.length) {
-    h += '<div class="stn-ord"><span class="sub">火警出車順序</span>';
-    cfg.order.forEach((k, i) => {
-      h +=
-        '<span class="stn-chip">' +
-        (i + 1) +
-        '. ' +
-        esc(LB[k] || k) +
-        (i ? '<button data-stnv="up:' + si + ':' + k + '" title="往前排">▲</button>' : '') +
-        '</span>';
-    });
-    h += '</div>';
-  }
-  h +=
-    '<button data-stnv="amb:' +
-    si +
-    '"' +
-    (cfg.amb ? ' class="on"' : '') +
-    '>🚑 救護車保留人力：' +
-    (cfg.amb ? '保留' : '可兼火警') +
-    '</button>' +
-    (cfg.set ? '<button data-stnv="reset:' + si + '">恢復預設</button>' : '') +
-    '</div>';
-  if (!hrPortSi(si)) h += stnEstHTML(si);
   return h;
 }
 
