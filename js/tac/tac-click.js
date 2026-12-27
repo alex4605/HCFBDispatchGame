@@ -275,6 +275,9 @@ const TAC_OPS_CLICK = {
   tidol(v, inc, B) {
     tacIdolSet(inc, B, /** @type {'esc' | 'hold'} */ (v));
   },
+  tps(v, inc, B) {
+    tacPsTog(inc, B, v);
+  },
   tfill(v, inc, B) {
     if (B.fill) tacFillSet(inc, B, v);
   },

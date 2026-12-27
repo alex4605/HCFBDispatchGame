@@ -4,9 +4,9 @@
 
 /**
  * 精選情境。k 案類；ks 多個案類時由種子抽一種（k 只是備用）；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
- * pol 開場就請警方到場；where 地點（預設市區住宅地）；tip 選單下方的處置順序
+ * pol 開場就請警方到場；cga 海巡最晚幾秒到；sync 指定外部單位的默契值；add 另外加派的車種（每組挑一輛最近的）；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, cga?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, cga?: number, sync?: Record<string, number>, add?: string[][], where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
  */
 const QUICK = {
   apt: {
@@ -100,6 +100,24 @@ const QUICK = {
     where: (x, y) => !!shipSeaSide(x, y),
     dlg: () => ['港邊的倉庫燒起來了，靠海那一面的窗戶一直冒火', '裡面堆很多貨，好像還有人沒出來'],
   },
+  coop: {
+    n: '警消海巡聯合搜救',
+    d: '有人落海，或在郊山走失。平常合作得多，員警和海巡到場會自己分區幫忙找；溪溝、水下和抬人還是要靠你的人。',
+    li: ['警消海巡協同', '搜索'],
+    tip: '他們走步道、林地和岸邊，你把人派到他們去不了的地方；要他們先停，側欄可以請他們待命',
+    k: 'search',
+    ks: ['search', 'kayak', 'mob'],
+    nm: '',
+    pol: 1,
+    sync: { pol: 92, cga: 85 },
+    add: [
+      ['11', '12', '16'],
+      ['71', '72'],
+    ], // 郊外最近的車不一定有足夠人手，固定加派幫浦車與救助車
+    // 走失在郊山，落水在海邊
+    where: (x, y) => (hsh(S.seed % 99991, 709) * 3 < 1 ? zoneOf(x, y) === 'forest' : !!cgaSeaAt(x, y)),
+    dlg: () => null,
+  },
   mixfire: {
     n: '特殊場所火警',
     d: '每一場隨機抽一種：補習班、保養廠、騎樓機車、冷凍倉庫、公車、機房、餐廳油煙管、KTV、旅館、電影院、金紙店、宮廟、頂樓加蓋、豬舍或店鋪住宅。每一種都有自己要先處理的事。',
@@ -157,13 +175,17 @@ function quickSpawn(Q, where) {
     if (inc.k === k) {
       inc.rlv = 0; // 高危情境的規模固定在一般等級，成績才能互相比較
       if (Q.lv) sendLv(inc, Q.lv);
+      for (const c of Q.add || []) {
+        const u = nearest(inc, c, 0);
+        if (u) send(inc, u, null);
+      }
       if (Q.pol) {
         callPol(inc);
         inc.polT = Math.min(inc.polT, 10); // 警方與衛生局緊接著到
       }
-      if (cgaNeeds(inc) && Q.cga) {
+      if ((Q.cga || Q.sync) && cgaNeeds(inc)) {
         cgaCall(inc, 1);
-        inc.cgaT = inc.cgaT0 = Math.min(inc.cgaT, Q.cga); // 火還大的時候就到
+        inc.cgaT = inc.cgaT0 = Math.min(inc.cgaT, Q.cga || 12); // 火還大、人還沒找到的時候就到
       }
       reindex();
       auto(inc);
@@ -188,6 +210,7 @@ function quickStart(id, seed) {
   S.t = 195; // 晚上七點
   S.spawn = S.dspawn = 1e9; // 沒有其他案件
   guideStop();
+  if (Q.sync) for (const k in Q.sync) syncEnsure()[k].v = Q.sync[k];
   const inc = quickSpawn(Q, Q.where || quickHome);
   Object.assign(QT, { id, inc: inc ? inc.id : 0, seed: S.seed, note: '', arm: 0 });
   if (!inc) {

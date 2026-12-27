@@ -2744,3 +2744,11 @@ interface TacticalState {
   /** 岸邊建築火警：靠海的那一側與海巡巡防艇（js/tac/scenarios/tac-shore.js） */
   shore?: any;
 }
+interface TacticalState {
+  /** 警察、海巡協助輕搜救：hold 待命、ask 開口請過、T 各組（js/tac/scenarios/tac-partner-search.js） */
+  ps?: any;
+}
+interface Cell {
+  /** 落水者抓著員警拋的救生圈：不再漂走、體力流失較慢 */
+  buoy?: number;
+}

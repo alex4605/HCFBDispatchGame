@@ -207,6 +207,7 @@ function tacInSearchNext(inc, B, q, k) {
       (x.ty === 'room' || (lv === 2 && ((B.L.N[x.c] && B.L.N[x.c].trk) || x.hid > 0))) &&
       x.sl < lv &&
       x.h < tacHotLim(q) &&
+      !tacPsAt(B, x.c) &&
       (q.sk !== 'vol' || tacVolClean(x)) &&
       !B.sq.some((y) => y !== q && y.task === k && y.tf === q.f && y.tc === x.c),
   );
