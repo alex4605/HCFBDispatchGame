@@ -1,4 +1,4 @@
-// 船舶火警的畫面：碼頭岸緣、船殼（船頭收尖、船艉收圓）、纜繩與舷梯、外海側的巡防艇與水柱、沉沒後的水面
+// 船舶火警的畫面：碼頭岸緣、船殼（船頭收尖、船艉收圓）、纜繩與舷梯、沉沒後的水面（巡防艇與水柱在 tac-sea-draw.js）
 'use strict';
 
 /** 船身方位：船頭朝哪、長寬與中心 @param {any} G @param {any} B */
@@ -215,56 +215,9 @@ function tacShipHull(g, G, B, T) {
   }
 }
 
-/** 外海側的巡防艇：中心、朝向與長度（到場前從畫面外開進來） @param {any} G @param {any} B */
-function tacShipBoatAt(G, B) {
-  const sh = B.ship,
-    b = G.band[sh.sea],
-    v = TAC_SDV[sh.sea],
-    hz = sh.sea === 'n' || sh.sea === 's',
-    P = tacShipPose(G, B),
-    L = Math.min(170, P.L * 0.5) * (G.mob ? 0.7 : 1),
-    age = sh.cg.here ? S.t - sh.cg.t0 : 0,
-    slide = Math.max(0, 1 - age / 6) * P.L * 0.9,
-    off = (hz ? b[3] : b[2]) * (sh.nb ? 0.68 : 0.52),
-    x = hz ? P.cx - P.L * 0.08 - slide : v[0] < 0 ? b[0] + b[2] - off : b[0] + off,
-    y = hz ? (v[1] < 0 ? b[1] + b[3] - off : b[1] + off) : P.cy - P.L * 0.08 - slide;
-  return { x, y, a: hz ? 0 : Math.PI / 2, L, hz, v };
-}
-/** 水柱：從艇上水砲到船上一點，中段最亮、落點散開 */
-function tacShipJet(g, a, b, T, wide) {
-  const mx = (a[0] + b[0]) / 2,
-    my = (a[1] + b[1]) / 2;
-  for (const [w, c] of /** @type {Array<[number, string]>} */ ([
-    [wide * 2.4, 'rgba(160,205,240,.18)'],
-    [wide, 'rgba(200,228,250,.5)'],
-    [wide * 0.4, 'rgba(244,250,255,.85)'],
-  ])) {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(a[0], a[1]);
-    g.lineTo(b[0], b[1]);
-    g.stroke();
-  }
-  g.fillStyle = 'rgba(240,248,255,.8)';
-  for (let i = 0; i < 9; i++) {
-    const p = (T * 1.6 + i / 9) % 1,
-      j = Math.sin(i * 12.9) * wide * 1.2;
-    g.beginPath();
-    g.arc(a[0] + (b[0] - a[0]) * p + j * p, a[1] + (b[1] - a[1]) * p - j * p, 1.2 + p * 1.4, 0, TAU);
-    g.fill();
-  }
-  const pl = 0.7 + 0.3 * Math.sin(T * 9 + mx + my);
-  g.fillStyle = 'rgba(225,240,252,.35)';
-  g.beginPath();
-  g.arc(b[0], b[1], wide * 3 * pl, 0, TAU);
-  g.fill();
-}
 /** 疊在樓層圖上：巡防艇、水柱、碼頭上的煙、傾斜與沉沒 @param {any} g @param {any} G @param {any} B @param {number} vf @param {number} T */
 function tacShipOver(g, G, B, vf, T) {
   const sh = B.ship,
-    c = sh.cg,
     P = tacShipPose(G, B),
     k = G.mob ? 0.6 : 1;
   // 傾斜：往碼頭側斜，低的那一側泛水
@@ -285,49 +238,7 @@ function tacShipOver(g, G, B, vf, T) {
   }
   tacShipFoam(g, G, B, vf, T);
   tacShipRaftDraw(g, G, B, T);
-  if (c.here) {
-    const A = tacShipBoatAt(G, B);
-    g.save();
-    g.translate(A.x, A.y + Math.sin(T * 1.3) * 1.5);
-    g.rotate(A.a);
-    g.fillStyle = 'rgba(190,220,240,.14)';
-    g.beginPath();
-    g.ellipse(0, 0, A.L * 0.58, A.L * 0.23, 0, 0, TAU);
-    g.fill();
-    cgaBoat(g, A.L);
-    g.restore();
-    if (c.jet > 0.05) {
-      const v = A.v,
-        nose = [A.x - v[0] * A.L * 0.12 + (A.hz ? A.L * 0.28 : 0), A.y - v[1] * A.L * 0.12 + (A.hz ? 0 : A.L * 0.28)],
-        f = Math.max(B.bf, Math.min(B.F - 1, vf));
-      // 對火射水打最燒的外海側艙間；冷卻沿船殼來回掃
-      const hot = B.L.N.filter((n) => n.edge.includes(sh.sea)).sort(
-        (a, b) => tacCel(B, f, b.c).h - tacCel(B, f, a.c).h,
-      )[0];
-      if (c.m === 'fire' && hot) {
-        const p = G.ctr(hot.c);
-        tacShipJet(g, nose, [p[0] + Math.sin(T * 0.7) * 10, p[1] + Math.cos(T * 0.9) * 8], T, 6 * k * c.jet);
-        tacShipPush(g, G, B, T);
-      } else {
-        const u = Math.sin(T * 0.35) * P.L * 0.36,
-          e = [P.cx + (A.hz ? u : (v[0] * P.W) / 2 + v[0] * 5), P.cy + (A.hz ? (v[1] * P.W) / 2 + v[1] * 5 : u)];
-        tacShipJet(g, nose, e, T, 4 * k * c.jet);
-      }
-    }
-    const lb = '海巡巡防艇　' + SHIP_CG_M[c.m].n;
-    g.font = '600 ' + 10.5 * tacCardK() + 'px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const w = g.measureText(lb).width + 10,
-      vr = TAC.vr,
-      lx = Math.max((vr.xl || vr.x) + w / 2 + 3, Math.min(vr.x + vr.w - w / 2 - 3, A.x)), // 手機窄，不讓字被切掉
-      ly = A.y + (A.hz ? A.L * 0.24 : A.L * 0.6);
-    g.fillStyle = 'rgba(8,20,30,.82)';
-    scRR(g, lx - w / 2, ly - 8, w, 16, 4);
-    g.fill();
-    g.fillStyle = c.m === 'fire' ? '#ffd0a0' : '#bfe0f6';
-    g.fillText(lb, lx, ly);
-  }
+  tacSeaDraw(g, G, B, vf, T);
   // 碼頭上的煙
   if (sh.qs > 0.08) {
     const q = G.band[sh.quay];
@@ -358,9 +269,9 @@ function tacShipOver(g, G, B, vf, T) {
 }
 /** 煙熱被推向碼頭的箭頭 */
 function tacShipPush(g, G, B, T) {
-  const v = TAC_SDV[B.ship.quay],
+  const v = TAC_SDV[tacSea(B).quay],
     hz = !!v[1],
-    P = tacShipPose(G, B);
+    P = tacSeaPose(G, B);
   for (let i = 0; i < 5; i++) {
     const p = (T * 0.45 + i * 0.21) % 1,
       u = ((i - 2) / 5) * P.L * 0.9,

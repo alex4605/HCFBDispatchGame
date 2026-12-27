@@ -98,6 +98,7 @@ function tacIncidentStep(inc, dt, first, flow) {
     tacSopStep(inc, B, dt);
     tacDecStep(inc, B, dt);
   }
+  tacShoreStep(inc, B, dt);
   tacKtvStep(inc, B, dt);
   tacIdolStep(inc, B, dt);
   tacRidgeStep(inc, B, dt);

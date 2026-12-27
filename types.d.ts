@@ -2741,4 +2741,6 @@ interface Squad {
 interface TacticalState {
   /** 船舶火警：船型、積水、抽水、海巡配合（js/tac/scenarios/tac-ship.js） */
   ship?: any;
+  /** 岸邊建築火警：靠海的那一側與海巡巡防艇（js/tac/scenarios/tac-shore.js） */
+  shore?: any;
 }

@@ -46,7 +46,7 @@ function cgaHqHTML(m) {
     portraitHqBannerHTML('cga_liaison', esc(cgaHqSay(cases)), '海邊案件的窗口：勤務指揮中心（118）', { sz: 62 }) +
     '<div class="shopg">協作默契</div><div class="sec-box"><div class="kv">' +
     syncAgRow('cga') +
-    '</div></div><div class="sub">默契越高，巡防艇越快到。船舶火警時，默契高的艇長會先問船上有沒有消防員，默契低的可能到了就直接對火射水，把煙熱往碼頭趕。</div>' +
+    '</div></div><div class="sub">默契越高，巡防艇越快到。船舶火警時，默契高的艇長會先問船上有沒有消防員，默契低的可能到了就直接對火射水，把煙熱往碼頭趕。岸邊的建築失火，默契夠的看到煙會主動出港。</div>' +
     '<div class="shopg">通報中的案件</div>';
   if (!cases.length) h += '<div class="sub">目前沒有通報給海巡的案件。</div>';
   for (const i of cases) {
@@ -67,6 +67,7 @@ function cgaHqHTML(m) {
   h +=
     '<div class="shopg">分工</div><ul class="sub" style="margin:4px 0 6px;padding-left:18px;line-height:1.6">' +
     '<li>海面與港區外由海巡主導搜索，岸際和港內由消防先下水。</li>' +
+    '<li>岸邊的建築火警，巡防艇可以從海上冷卻外牆或對火射水，怎麼射由現場指揮官協調。</li>' +
     '<li>船舶火警由消防指揮。海巡在外海側警戒、調船員名冊、冷卻船殼、協助抽水。</li>' +
     '<li>對火射水要先跟現場指揮官講好：煙熱會往碼頭跑，船也可能因為水太多而沉。</li></ul>';
   return h + venueHTML(m).replace(/<div class="dh">.*?<\/div>/, '');

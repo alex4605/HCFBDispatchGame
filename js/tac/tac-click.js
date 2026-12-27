@@ -386,7 +386,12 @@ const TAC_OPS_CLICK = {
     tacAskGo(inc, B, id, k);
   },
   tshcg(v, inc, B) {
-    if (B.ship) tacShipCgSet(inc, B, v, 'ply');
+    if (!tacSea(B)) return;
+    if (v === 'auto') tacSeaAuto(inc, B);
+    else tacShipCgSet(inc, B, v, 'ply');
+  },
+  tshsec(v, inc, B) {
+    if (tacSea(B)) tacSeaSecSet(inc, B, v);
   },
   tshpump(v, inc, B) {
     if (B.ship) tacShipPump(inc, B, v);

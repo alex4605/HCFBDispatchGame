@@ -50,6 +50,7 @@ function tacSite(inc, B) {
   if (!sd[arr].road) sd[arr] = { road: 2, big: true, nm: '道路' };
   B.sd = sd;
   B.arr = arr;
+  tacShoreSite(inc, B, sd);
   for (const s of TAC_SIDES) if (!sd[s].road && sd[s].nm === '鄰棟') B.exp[s] = 0;
   const roads = TAC_SIDES.filter((s) => sd[s].road);
   // 出入口：北、南、西側開在樓梯間，東側開在走廊盡頭

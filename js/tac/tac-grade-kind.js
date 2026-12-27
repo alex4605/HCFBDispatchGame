@@ -63,6 +63,7 @@ function tacGradeRtf(B, notes) {
 function tacGradeKind(B, sc, dur, notes) {
   const cl = (v) => Math.max(0, Math.min(100, v));
   if (B.ship) tacShipGrade(B, sc, notes);
+  if (B.shore) tacShoreGrade(B, sc, notes);
   if (B.psych && B.psych.resolution) sc.cit = cl(tacGradeCit(B, dur, notes));
   else if (B.rtf) {
     const v = tacGradeRtf(B, notes);

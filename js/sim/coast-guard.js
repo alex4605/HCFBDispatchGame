@@ -19,7 +19,11 @@ function cgaSeaAt(x, y) {
   return b;
 }
 /** 這件要不要通報海巡 @param {Incident} inc */
-const cgaNeeds = (inc) => !inc.train && CGA_K.has(inc.k) && !!cgaSeaAt(inc.x, inc.y);
+const cgaNeeds = (inc) => !inc.train && ((CGA_K.has(inc.k) && !!cgaSeaAt(inc.x, inc.y)) || cgaShore(inc));
+/** 岸邊建築火警：旁邊那一格就是海，巡防艇可以從海上射水 @param {Incident} inc */
+const cgaShore = (inc) => !inc.train && KIND_SET.shoreFire.has(inc.k) && !!shipSeaSide(inc.x, inc.y);
+/** 這件的巡防艇會射水嗎 @param {Incident} inc */
+const cgaJets = (inc) => inc.k === 'ship' || cgaShore(inc);
 
 /** 從分署碼頭沿海面到現場的路線（格）；找不到水路就回傳直線的兩端 @param {[number, number]} to @returns {number[][]} */
 function cgaRoute(to) {
@@ -64,6 +68,16 @@ function cgaCall(inc, ai) {
   inc.cga = CGA_ST.going;
   inc.cgaP = cgaRoute(to);
   inc.cgaT0 = inc.cgaT = Math.max(18, Math.min(55, 12 + inc.cgaP.length * 0.4)) * syncMult('cga');
+  // 岸邊的火海上看得到煙：默契夠的不等通報，自己先過來
+  if (ai && cgaShore(inc) && syncVal('cga') >= SEA_TRUST.hi) {
+    inc.cgaT0 = inc.cgaT = inc.cgaT * 0.8;
+    radio(
+      inc,
+      '海巡',
+      '（118）我們在海上看到岸邊冒煙，巡防艇先靠過去，約 ' + Math.ceil(inc.cgaT) + ' 秒到，要射水再跟我們說。',
+    );
+    return;
+  }
   radio(
     inc,
     CC_CALLSIGN,
@@ -71,7 +85,7 @@ function cgaCall(inc, ai) {
       '海巡署南部分署（118），巡防艇出港，預估 ' +
       Math.ceil(inc.cgaT) +
       ' 秒到場' +
-      (inc.k === 'ship' ? '，要不要從海上射水由現場指揮官協調。' : '協助海面搜索。') +
+      (cgaJets(inc) ? '，要不要從海上射水由現場指揮官協調。' : '協助海面搜索。') +
       syncNote('cga'),
   );
 }
@@ -87,13 +101,15 @@ function cgaStep(inc, dt) {
     '海巡',
     inc.k === 'ship'
       ? '巡防艇到場，在外海側警戒。船員名冊向船務代理調到了，要冷卻船殼或對火射水請跟我們說。'
-      : '巡防艇到場，開始海面搜索，岸際與近岸請消防負責。',
+      : cgaJets(inc)
+        ? '巡防艇到場，在靠海這一側待命，要冷卻外牆或對火射水請跟我們說。'
+        : '巡防艇到場，開始海面搜索，岸際與近岸請消防負責。',
   );
 }
 /** 巡防艇在場時的處置加速：海面搜索多一組人；船舶火警看怎麼射水 @param {Incident} inc */
 function cgaWork(inc) {
   if (inc.cga !== CGA_ST.here) return 1;
-  if (inc.k !== 'ship') return 1.18;
+  if (!cgaJets(inc)) return 1.18;
   const m = cgaMode(inc);
   // 對火射水：人還沒登船時壓火很快；登船之後煙熱往人員這邊趕，反而拖慢
   if (m === 'fire') return inc.work < inc.dur * CGA_BOARD ? 1.3 : 0.88;
@@ -104,8 +120,8 @@ const CGA_BOARD = 0.3; // 處置到這個比例算已經登船
 const cgaMode = (inc) => inc.cgaM || (syncVal('cga') >= 40 ? 'cool' : 'fire');
 /** 大地圖上請海巡換射水方式（戰術畫面開啟後改由那邊指揮）@param {Incident} inc @param {string} m */
 function cgaModeSet(inc, m) {
-  if (inc.cga !== CGA_ST.here || inc.k !== 'ship' || !Object.hasOwn(SHIP_CG_M, m)) return;
-  const s = inc.tac && inc.tac.ship,
+  if (inc.cga !== CGA_ST.here || !cgaJets(inc) || !Object.hasOwn(SHIP_CG_M, m)) return;
+  const s = inc.tac && tacSea(inc.tac),
     same = inc.cgaM === m;
   inc.cgaM = m;
   if (s && s.cg.here) {
@@ -117,23 +133,32 @@ function cgaModeSet(inc, m) {
     inc,
     CC_CALLSIGN,
     '請海巡' +
-      { hold: '不要射水，在外海側警戒。', cool: '冷卻船殼，不要打進船艙。', fire: '對火射水，碼頭人員注意煙熱。' }[m],
+      {
+        hold: '不要射水，在外海側警戒。',
+        cool: inc.k === 'ship' ? '冷卻船殼，不要打進船艙。' : '冷卻靠海的外牆，不要打進窗口。',
+        fire: '對火射水，' + (inc.k === 'ship' ? '碼頭' : '屋內') + '人員注意煙熱。',
+      }[m],
   );
 }
 /** 船舶火警的射水方式按鈕（大地圖側欄）@param {Incident} inc */
 function cgaModeHTML(inc) {
-  if (inc.k !== 'ship' || inc.cga !== CGA_ST.here) return '';
-  const s = inc.tac && inc.tac.ship;
+  if (inc.cga !== CGA_ST.here || !cgaJets(inc)) return '';
+  const s = inc.tac && tacSea(inc.tac),
+    ship = inc.k === 'ship',
+    M = ship ? SHIP_CG_M : SHORE_CG_M;
   if (s && s.sunk) return '';
   const cur = s && s.cg.here ? s.cg.m : cgaMode(inc),
+    /** @type {Record<string, string>} */
     tip = {
-      hold: '最不容易沉船，火也退得最慢',
-      cool: '減慢鋼板導熱，水大多流回海裡',
-      fire: '還沒登船時壓火最快；登船後煙熱會往人員這邊趕，水都留在船上，容易沉',
+      hold: ship ? '最不容易沉船，火也退得最慢' : '在海面警戒，火退得最慢',
+      cool: ship ? '減慢鋼板導熱，水大多流回海裡' : '擋住往鄰棟的輻射熱',
+      fire: ship
+        ? '還沒登船時壓火最快；登船後煙熱會往人員這邊趕，水都留在船上，容易沉'
+        : '還沒進屋時壓火最快；進屋後煙熱會往人員這邊趕',
     };
   return (
     '<span class="sub">海巡射水</span>' +
-    Object.keys(SHIP_CG_M)
+    Object.keys(M)
       .map(
         (m) =>
           '<button data-ext="cga:' +
@@ -143,7 +168,7 @@ function cgaModeHTML(inc) {
           ' title="' +
           tip[m] +
           '">' +
-          SHIP_CG_M[m].n +
+          M[m].n +
           '</button>',
       )
       .join('') +
@@ -168,40 +193,13 @@ function cgaPos(inc) {
     i + 1 < P.length ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Math.atan2(a[1] - c[1], a[0] - c[0]),
   ];
 }
-/** 巡防艇（俯視，船頭朝 +x，原點在船中央）：白色船身、紅白藍斜紋、駕駛艙 @param {CanvasRenderingContext2D} g @param {number} L 船長（px） */
-function cgaBoat(g, L) {
-  const w = L * 0.3;
-  g.fillStyle = '#eeece4';
-  g.beginPath();
-  g.moveTo(-L / 2, -w * 0.42);
-  g.lineTo(L * 0.2, -w / 2);
-  g.quadraticCurveTo(L * 0.42, -w * 0.36, L / 2, 0);
-  g.quadraticCurveTo(L * 0.42, w * 0.36, L * 0.2, w / 2);
-  g.lineTo(-L / 2, w * 0.42);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = 'rgba(20,34,48,.7)';
-  g.lineWidth = Math.max(0.6, L * 0.012);
-  g.stroke();
-  ['#c8323a', '#f4f2ea', '#1f4f9a'].forEach((c, i) => {
-    g.fillStyle = c;
-    const x = L * (0.2 + i * 0.045);
-    g.beginPath();
-    g.moveTo(x, -w * 0.47);
-    g.lineTo(x + L * 0.045, -w * 0.46);
-    g.lineTo(x + L * 0.015, w * 0.46);
-    g.lineTo(x - L * 0.03, w * 0.47);
-    g.closePath();
-    g.fill();
-  });
-  g.fillStyle = '#c9cfd2';
-  g.fillRect(-L * 0.2, -w * 0.29, L * 0.3, w * 0.58);
-  g.fillStyle = '#22394a';
-  g.fillRect(L * 0.05, -w * 0.25, L * 0.05, w * 0.5);
-  g.fillStyle = '#7d8a8c';
-  g.fillRect(-L * 0.45, -w * 0.26, L * 0.17, w * 0.52);
-  g.fillStyle = Math.floor(S.t * 4) % 2 ? '#4a8ae0' : '#e2564f';
-  g.fillRect(-L * 0.08, -w * 0.12, L * 0.035, w * 0.24);
+/** 大地圖上看得到巡防艇在射水嗎：回傳射水方式，沒有就是空字串 @param {Incident} inc */
+function cgaMapJet(inc) {
+  if (inc.cga !== CGA_ST.here || !cgaJets(inc)) return '';
+  const s = inc.tac && tacSea(inc.tac);
+  if (s && (s.sunk || !tacShipLit(inc.tac))) return '';
+  const m = s && s.cg.here ? s.cg.m : cgaMode(inc);
+  return m === 'hold' ? '' : m;
 }
 /** 大地圖：巡防艇出港到現場 @param {CanvasRenderingContext2D} g @param {number} c 格寬 */
 function cgaDraw(g, c) {
@@ -211,7 +209,7 @@ function cgaDraw(g, c) {
       L = Math.max(11, c * 0.85);
     g.save();
     g.translate((x + 0.5) * c, (y + 0.5) * c);
-    if (inc.cga === CGA_ST.going) {
+    if (inc.cga === CGA_ST.going && L < BOAT_LOD.deck) {
       // 船尾的浪花
       g.strokeStyle = 'rgba(210,228,240,.45)';
       g.lineWidth = Math.max(1, c * 0.05);
@@ -223,8 +221,20 @@ function cgaDraw(g, c) {
       g.stroke();
     }
     g.rotate(a);
-    cgaBoat(g, L);
+    const jet = cgaMapJet(inc),
+      o = incOff(inc),
+      dx = (inc.x + o[0] - x) * c,
+      dy = (inc.y + o[1] - y) * c,
+      aim = jet ? Math.atan2(dy, dx) - a : 0;
+    cgaBoat(g, L, { sp: inc.cga === CGA_ST.going ? 0.8 : 0, T: S.t, aim: [aim, aim] });
     g.restore();
+    if (jet && c >= 20) {
+      // 到場射水：從前甲板水砲打向災點
+      const px = (x + 0.5) * c + Math.cos(a) * L * CGA_GUN[0][0],
+        py = (y + 0.5) * c + Math.sin(a) * L * CGA_GUN[0][0],
+        k = jet === 'fire' ? 0.86 : 0.66;
+      tacSeaJet(g, [px, py], [(x + 0.5) * c + dx * k, (y + 0.5) * c + dy * k], S.t, Math.max(1.4, c * 0.045));
+    }
     if (c >= 18 && inc.cga === CGA_ST.going) {
       const lb = '海巡 ' + Math.ceil(inc.cgaT) + ' 秒',
         px = (x + 0.5) * c,

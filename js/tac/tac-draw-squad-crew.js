@@ -44,33 +44,20 @@ function tacSquadRobot(X, Q) {
   g.fillRect(fr * 0.8, -fr * 0.25, fr * 1.4, fr * 0.5);
   g.restore();
 }
-/** 救生艇 */
+/** 救生艇（已下水）：艇上的人數、救起的人與航行時的水花 */
 function tacSquadBoat(X, Q) {
-  const { g, fr } = X;
-  const { q, p, a } = Q;
-
+  const { g, B, fr, T, G } = X;
+  const { q, p, a, moving } = Q;
   g.save();
   g.translate(p[0], p[1]);
-  g.rotate(a);
-  g.fillStyle = 'rgba(186,230,253,.35)';
-  g.beginPath();
-  g.ellipse(-fr * 2.2, 0, fr * 1.4, fr * 0.8, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#ea580c';
-  scRR(g, -fr * 2.4, -fr * 1.3, fr * 4.8, fr * 2.6, fr * 1.2);
-  g.fill();
-  g.strokeStyle = '#fef3c7';
-  g.lineWidth = 1;
-  g.stroke();
-  g.fillStyle = '#1e293b';
-  scRR(g, -fr * 1.4, -fr * 0.7, fr * 2.6, fr * 1.4, fr * 0.4);
-  g.fill();
-  if (q.bCarry && q.bCarry.length) {
-    g.fillStyle = '#fde047';
-    g.beginPath();
-    g.arc(fr * 0.4, 0, fr * 0.55, 0, TAU);
-    g.fill();
-  }
+  g.rotate(tacSea(B) && q.f < 0 && !moving ? tacRibHd(G, B) : a);
+  ribBoat(g, fr * 8.4, {
+    crew: q.down ? 0 : q.n,
+    pt: (q.bCarry && q.bCarry.length) || q.carry ? 1 : 0,
+    sp: moving ? 0.8 : 0.08,
+    jet: q.vcfg && q.vcfg.boatJet ? 1 : 0,
+    T,
+  });
   g.restore();
 }
 /** 每位隊員：停車整裝、行進縱隊、作業動作與頭燈 */

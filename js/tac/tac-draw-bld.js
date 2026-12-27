@@ -23,9 +23,11 @@ function tacGeo(B) {
       ? Math.round((B.sd[s].big ? 116 : 72) * rScale)
       : B.ship
         ? Math.round((s === B.ship.sea ? 104 : 74) * rScale)
-        : mob
-          ? 14
-          : 30; // 道路：外側兩排車位（窄路一排）、內側一條人員待命通道
+        : B.shore && s === B.shore.sea
+          ? Math.round(104 * rScale)
+          : mob
+            ? 14
+            : 30; // 道路：外側兩排車位（窄路一排）、內側一條人員待命通道
   const t = Math.max(
     mob ? 22 : 34,
     Math.min(170, (aw - m.w - m.e - pad * 2) / L.GW, (ah - m.n - m.s - pad * 2) / L.GH),
@@ -187,7 +189,8 @@ function tacCorners(G, side) {
     w: ['nw', 'sw', 'ne', 'se'],
   }[side];
   // 船：只有碼頭兩端是陸地
-  return (G.L.ship ? ord.slice(0, 2) : ord).map((k) => all[k]);
+  const wet = G.L.wetC || [];
+  return (G.L.ship ? ord.slice(0, 2) : ord.filter((k) => !wet.includes(k))).map((k) => all[k]);
 }
 // 家具：依房間用途畫，固定種子讓每次畫的位置一樣
 // 挑空與電扶梯：中央開口（看得到下層）＋兩道交錯的電扶梯

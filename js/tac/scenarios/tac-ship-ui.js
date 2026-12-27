@@ -52,32 +52,60 @@ function tacShipHTML(inc, B) {
       h += '<button data-tshpump="' + k + '" title="把船艙的水抽回海裡，約抵 ' + P.q + ' 條水線">' + (k === 'fd' ? '架設移動式幫浦' : '請海巡抽水') + '</button>'; // prettier-ignore
   }
   h += '</div>' + tacShipSealHTML(inc, B) + tacShipRaftHTML(B);
-  // 海巡
+  return h + tacSeaCgHTML(inc, B);
+}
+/** 海巡的射水方式、位置與誰在決定；船舶火警多一行船員名冊 @param {any} inc @param {any} B */
+function tacSeaCgHTML(inc, B) {
+  const sh = tacSea(B),
+    c = sh.cg,
+    M = tacCgM(B),
+    v = syncVal('cga'),
+    col = (/** @type {string} */ s, /** @type {string} */ t) => '<b style="color:var(--' + s + ')">' + t + '</b>';
   if (!inc.cga)
     return (
-      h +
-      '<div class="row"><span class="sub">外海側沒有人，海巡有抽水機與船員名冊</span><button class="on" data-text="cga">通報海巡署（118）</button></div>'
+      '<div class="row"><span class="sub">' +
+      (B.ship ? '外海側沒有人，海巡有抽水機與船員名冊' : '靠海這一側車子到不了，巡防艇可以從海上射水') +
+      '</span><button class="on" data-text="cga">通報海巡署（118）</button></div>'
     );
-  if (!c.here) return h + '<div class="sub">海巡巡防艇前往中，約 ' + tacRS(inc.cgaT) + '</div>';
-  h +=
-    '<div class="row" style="padding:4px 0 0"><span>海巡巡防艇</span><span class="sub">' +
+  if (!c.here) return '<div class="sub">海巡巡防艇前往中，約 ' + tacRS(inc.cgaT) + '</div>';
+  let h =
+    '<div class="row" style="padding:4px 0 0"><span>海巡巡防艇 <span class="sub">默契 ' +
+    Math.round(v) +
+    ' ' +
+    syncTier(v) +
+    '</span></span><span class="sub">' +
     (c.ask > 0 && c.by !== 'ply'
       ? col('amb', '等你指示，' + tacRS(c.ask) + '後自行決定')
-      : c.by === 'cg'
-        ? col('amb', '艇長自行決定')
+      : c.by === 'cg' || c.by === 'auto'
+        ? col('amb', '艇長自行判斷')
         : c.by === 'ply'
           ? '照你的指示'
           : '') +
     '</span></div><div class="tords">';
-  for (const m in SHIP_CG_M)
-    h +=
-      '<button data-tshcg="' + m + '"' + (c.m === m ? ' class="on"' : '') + ' title="' + SHIP_CG_M[m].d + '">' + SHIP_CG_M[m].n + '</button>'; // prettier-ignore
+  const btn = (/** @type {string} */ d, /** @type {string} */ k, /** @type {any} */ on, /** @type {string} */ t, /** @type {string} */ n) =>
+    '<button data-' + d + '="' + k + '"' + (on ? ' class="on"' : '') + ' title="' + t + '">' + n + '</button>'; // prettier-ignore
+  for (const m in M) h += btn('tshcg', m, c.m === m && c.by !== 'auto', M[m].d, M[m].n);
+  h += btn(
+    'tshcg',
+    'auto',
+    c.by === 'auto',
+    v >= SEA_TRUST.hi
+      ? '默契夠：看到有人在裡面會只冷卻，人都出來才打火，也會跟著火勢移動'
+      : '默契還不夠：看到火多半就直接打，可能把煙熱往你的人推',
+    '交給艇長',
+  );
+  h += '</div><div class="tords"><span class="sub" style="align-self:center">位置</span>';
+  const N3 = tacSeaSecN(B);
+  h += btn('tshsec', 'auto', c.sec === 'auto', v < SEA_TRUST.lo ? '默契太低，艇長不會自己跟著火移動，要指定位置' : '跟著火勢移動', '跟著火勢'); // prettier-ignore
+  for (const k in N3) h += btn('tshsec', k, c.sec === k, '離艇越近的那一段壓得越快', N3[k]);
   const on = tacShipOn(B);
   h +=
     '</div><div class="sub">' +
-    SHIP_CG_M[c.m].d +
-    (c.m === 'fire' && on ? '。' + col('red', '船上還有 ' + on + ' 組消防員') : '') +
+    (c.by === 'auto' ? '目前' + M[c.m].n + '：' : '') +
+    M[c.m].d +
+    (c.m === 'fire' && on ? '。' + col('red', (B.ship ? '船上' : '屋內') + '還有 ' + on + ' 組消防員') : '') +
     '</div>';
+  if (!B.ship) return h;
   return (
     h +
     '<div class="sub">船員名冊 ' +

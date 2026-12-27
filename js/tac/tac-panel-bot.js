@@ -240,7 +240,7 @@ function tacTagHTML(inc, B, q, i) {
     tName = q.task === 'carry' && q.escort ? '引導撤離' : tacQN(B, q) || q.task;
   const task = q.down
     ? '倒地待救（MAYDAY）'
-    : (q.task === 'idle' ? '待命' : q.task === 'station' ? tacStnDef(q.stn).n : tName) +
+    : (q.task === 'idle' ? tacRibDoing(B, q) || '待命' : q.task === 'station' ? tacStnDef(q.stn).n : tName) +
       (q.prev ? '（換瓶後續行）' : dn ? '（' + dn + '）' : '');
   const noz = tacNoz(B, q),
     gear = tacGear(B, q),

@@ -6,7 +6,7 @@
  * 精選情境。k 案類；ks 多個案類時由種子抽一種（k 只是備用）；nm 案名（空字串沿用案件自己的名稱）；tv(r) 指定建物（覆寫 TACK，r 為 0～1 的雜湊）；dlg(樓層, r) 報案內容；lv 派遣到第幾級火警（沒有就只派基本編組）；
  * pol 開場就請警方到場；where 地點（預設市區住宅地）；tip 選單下方的處置順序
  * 新增情境：加一筆即可，選單與紀錄會自己出現
- * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
+ * @type {Record<string, { n: string, d: string, tip: string, li: string[], k: string, ks?: string[], nm: string, lv?: number, pol?: number, cga?: number, where?: (x: number, y: number) => boolean, tv?: (r: (i: number) => number) => Record<string, any>, dlg: (f: string, r: (i: number) => number) => string[] | null }>}
  */
 const QUICK = {
   apt: {
@@ -88,6 +88,18 @@ const QUICK = {
       (hsh(S.seed % 99991, 711) < 0.5 ? shipAtFishPort(x, y) : zoneOf(x, y) === 'port' && !shipAtFishPort(x, y)),
     dlg: () => null, // 船型由地點決定，報案內容跟著船型（ship-quay.js）
   },
+  shorefire: {
+    n: '岸邊倉庫火警',
+    d: '港邊的倉庫起火，一側就是海，消防車開不過去。海巡巡防艇會從海上過來，可以冷卻外牆、對火射水，也可以交給艇長判斷；他會不會先注意到你的人還在裡面，要看平常累積的默契。',
+    li: ['海巡協同', '海上射水'],
+    tip: '屋內有小組時請海巡只冷卻外牆；要對火射水，先把人撤出來',
+    k: 'warehouse',
+    nm: '倉庫火警（港邊）',
+    lv: 2,
+    cga: 16,
+    where: (x, y) => !!shipSeaSide(x, y),
+    dlg: () => ['港邊的倉庫燒起來了，靠海那一面的窗戶一直冒火', '裡面堆很多貨，好像還有人沒出來'],
+  },
   mixfire: {
     n: '特殊場所火警',
     d: '每一場隨機抽一種：補習班、保養廠、騎樓機車、冷凍倉庫、公車、機房、餐廳油煙管、KTV、旅館、電影院、金紙店、宮廟、頂樓加蓋、豬舍或店鋪住宅。每一種都有自己要先處理的事。',
@@ -148,6 +160,10 @@ function quickSpawn(Q, where) {
       if (Q.pol) {
         callPol(inc);
         inc.polT = Math.min(inc.polT, 10); // 警方與衛生局緊接著到
+      }
+      if (cgaNeeds(inc) && Q.cga) {
+        cgaCall(inc, 1);
+        inc.cgaT = inc.cgaT0 = Math.min(inc.cgaT, Q.cga); // 火還大的時候就到
       }
       reindex();
       auto(inc);
