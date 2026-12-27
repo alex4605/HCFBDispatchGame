@@ -109,31 +109,51 @@ function tcLotSlots(F) {
   for (let i = 0; i < n; i++) out.push([(i + 0.5) * w, TC_DEPOT_V + (1 - TC_DEPOT_V) * 0.5]);
   return (SCHOOL.lotSlots = out);
 }
-/** 停車場裡的車：最近撞毀報廢的車（等拍賣）與除役舊車；離火災模擬屋最近的那格固定停舊 11 車（水線車） */
+/**
+ * 停車場裡的車：開局有幾台除役舊車，本局報廢的車照先後停進來（先停空格，再換掉除役舊車）；
+ * 離火災模擬屋最近的那格固定停舊 11 車（水線車）
+ */
 function tcLotCars(F) {
-  const slots = tcLotSlots(F);
-  const wrecks = (S.crashLog || []).filter((r) => r.severe).slice(0, Math.min(6, Math.ceil(slots.length * 0.5)));
-  const hose = tcHoseSlot(F);
-  const base = SCHOOL.burn ? K(SCHOOL.burn[0], SCHOOL.burn[1]) : 0;
-  const cars = [];
-  let w = 0;
+  const slots = tcLotSlots(F),
+    hose = tcHoseSlot(F),
+    base = SCHOOL.burn ? K(SCHOOL.burn[0], SCHOOL.burn[1]) : 0;
+  const free = [],
+    used = [],
+    cars = [];
+  slots.forEach((_, i) => {
+    if (i !== hose) (hsh(base + i * 17, i + 40) < 0.35 ? used : free).push(i);
+  });
+  const order = free.concat(used),
+    mine = new Map(scrapLotParked(order.length).map((q) => [order[q.i], q.r]));
   slots.forEach((p, i) => {
-    const k = base + i * 17;
-    if (i === hose) cars.push({ p, code: '11', old: true, h: i * 7 + k });
-    else if (w < wrecks.length) {
-      const r = wrecks[w++];
-      const h = [...String(r.cs)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-      cars.push({ p, code: r.code, wreck: true, tarp: h % 3 === 0, h });
-    } else if (hsh(k, i + 40) < 0.8) {
-      cars.push({ p, code: TC_OLD_CODES[(hsh(k, i + 70) * TC_OLD_CODES.length) | 0], old: true, h: i * 7 + k });
-    }
+    const r = mine.get(i),
+      h = i * 7 + base + i * 17;
+    if (r) {
+      const rh = [...String(r.cs)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      cars.push({ p, code: r.code, r, wreck: !!r.crash, tarp: !!r.crash && rh % 3 === 0, h: rh });
+    } else if (i === hose) cars.push({ p, code: '11', old: true, h });
+    else if (used.includes(i))
+      cars.push({ p, code: TC_OLD_CODES[(hsh(base + i * 17, i + 70) * TC_OLD_CODES.length) | 0], old: true, h });
   });
   return cars;
 }
 /** 畫一台停放的車（局部座標，車頭朝路）：舊車褪色生鏽、事故車凹陷焦黑、撞太慘的蓋帆布 */
 function tcCar(car, c) {
   const ppm = c / 35;
-  const u = { code: car.code, id: -100 - (car.h % 50), st: 'oos', trainee: 1 };
+  const r = car.r;
+  // 本局報廢的車照原本的樣子畫；除役舊車與舊存檔接上的事故車沒有外觀紀錄，畫成 Lv.0
+  const u =
+    r && r.id
+      ? {
+          code: r.code,
+          id: r.id,
+          si: r.si,
+          cs: r.cs,
+          st: 'oos',
+          cfg: r.body && { body: r.body },
+          vstats: { chassisLv: r.lv, ladLen: r.len },
+        }
+      : { code: car.code, id: -100 - (car.h % 50), st: 'oos', trainee: 1 };
   let [L, W] = tacVehDim(car.code, ppm * 1.15, 0, u);
   L = Math.min(L, c * (1 - TC_DEPOT_V) * 0.88);
   W = Math.min(W, c * 0.16);
@@ -234,15 +254,19 @@ function tcLotStill(F, c) {
     ctx.lineTo(i * sw, c * 0.97);
     ctx.stroke();
   }
-  for (const car of tcLotCars(F)) tcCar(car, c);
+  const cars = tcLotCars(F);
+  for (const car of cars) tcCar(car, c);
   ctx.restore();
+  // 放大到看得清楚時，在車位尾端標本局報廢車的車號
+  if (sw < 30) return;
+  for (const car of cars) if (car.r) tcLotLabel(F, c, car.p[0], 0.955, car.r.cs, 'rgba(253,230,138,.9)', 0.04);
 }
 /** 不會動的部分存成一張圖，每幀只貼圖 @type {{ cv: HTMLCanvasElement | null, F: any, key: string, last: string }} */
 const TC_STILL = { cv: null, F: null, key: '', last: '' };
-/** 畫不會動的部分：倍率、保養廠車位數與事故車沒變就沿用；縮放途中每幀倍率都不同，直接畫不存 */
+/** 畫不會動的部分：倍率、保養廠車位數與報廢車沒變就沿用；縮放途中每幀倍率都不同，直接畫不存 */
 function tcLotStillDraw(F, c) {
   const M = TC_STILL,
-    key = [c, dpr, depotBays(), ...(S.crashLog || []).filter((r) => r.severe).map((r) => r.cs + r.code)].join();
+    key = [c, dpr, depotBays(), ...scrapLotList().map((r) => r.n + r.cs + r.code)].join();
   if (M.F !== F || M.key !== key) {
     const same = M.last === key;
     M.last = key;

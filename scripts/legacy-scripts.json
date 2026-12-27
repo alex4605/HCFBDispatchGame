@@ -759,6 +759,7 @@
   "js/ui/depot-page.js",
   "js/sim/school-run.js",
   "js/sim/school-draw.js",
+  "js/sim/scrap-lot.js",
   "js/sim/school-closeup.js",
   "js/sim/school-views.js",
   "js/world/landmarks.js",

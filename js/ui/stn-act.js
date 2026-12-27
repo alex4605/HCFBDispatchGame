@@ -446,7 +446,7 @@ function stnEstHTML(si) {
   );
 }
 
-/** 車輛列的處理按鈕：報停保養／復歸，車況不佳時顯示大修與汰換 */
+/** 車輛列的處理按鈕：報停保養／復歸，車況不佳時顯示大修與汰換，在隊時可轉備用車或報廢 */
 function stnUnitBtns(u) {
   let b = '';
   if (u.st === 'idle') b += '<button data-oos="' + u.id + '">報停保養</button>';
@@ -473,5 +473,6 @@ function stnUnitBtns(u) {
       fmtMoney(rc) +
       '</button>';
   }
+  if (fleetCounted(u) && !rbHeld(u) && (u.st === 'idle' || u.st === 'oos')) b += fleetKeepBtns(u);
   return b ? '<span class="stn-ub">' + b + '</span>' : '';
 }

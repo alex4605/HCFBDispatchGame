@@ -644,6 +644,8 @@ interface GameState {
   stnWip?: StationWork[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
   crashLog: any[];
+  /** 停進訓練中心舊車停車場的報廢車（js/sim/scrap-lot.js） */
+  scrapLot?: any[];
   /** 訓練中心保養廠擴建等級（0～3，對應 3／5／7／10 個車位） */
   depotLv?: number;
   /** 自動排程大修：開關、門檻、自動汰換、當天排入輛數 */
