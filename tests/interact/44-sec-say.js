@@ -11,7 +11,7 @@ const sec = createAppSandbox({ seed: 48 }).run(`(() => {
   o.calm = !secNowLines().length && secChiefSay().tip === true;
   const seen = new Set(); for (let i = 0; i < SEC_TIPS.length; i++) { seen.add(secChiefSay().i); secTipNext(); }
   o.all = seen.size === SEC_TIPS.length && new Set(SEC_TIPS).size === SEC_TIPS.length; SEC_TIP_OFF = 0;
-  o.tabs = SEC_TIP_LIST.every((x) => !x.tab || HQ_TABS.some((t) => t[0] === x.tab)) && SEC_NOW_LINES.every((x) => !x.tab || x.tab === 'council' || HQ_TABS.some((t) => t[0] === x.tab));
+  o.tabs = SEC_TIP_LIST.every((x) => !x.tab || HQ_TABS.some((t) => t[0] === x.tab)) && SEC_NOW_LINES.every((x) => !x.tab || x.tab === 'council' || HQ_TABS.some((t) => t[0] === x.tab.split(':')[0]));
   // 相鄰幾天不會一直講同一個科室
   o.mix = SEC_TIP_LIST.every((x, i, L) => i < 5 || new Set(L.slice(i - 5, i + 1).map((y) => y.tab)).size > 1);
   // 科室還沒開放：不說它的提示；開放後才說
@@ -27,7 +27,7 @@ const sec = createAppSandbox({ seed: 48 }).run(`(() => {
   o.mor = says(() => { k = S.hr.morale; S.hr.morale = 50; }, () => { S.hr.morale = k; }, /士氣剩 50/);
   o.late = says(() => { k = [S.cc.lateD, S.cc.lateN]; S.cc.lateD = S.day; S.cc.lateN = 4; }, () => { S.cc.lateD = k[0]; S.cc.lateN = k[1]; }, /4 件案子/);
   o.sday = says(() => { sdayS(); k = S.sday.cur; S.sday.cur = { k: 'rain', lv: 1, t0: S.t, t1: S.t + 300, end: S.t + 300 }; }, () => { S.sday.cur = k; }, /期間，電話只會越來越多/);
-  o.go = (() => { k = S.hr.morale; S.hr.morale = 50; const h = secChiefHTML(); S.hr.morale = k; return h.includes('data-hqtab="acct"') && h.includes('局裡現況'); })();
+  o.go = (() => { k = S.hr.morale; S.hr.morale = 50; const h = secChiefHTML(); S.hr.morale = k; return h.includes('data-hqtab="acct:hr"') && h.includes('局裡現況'); })();
   // 有人殉職的那兩天只說一句，不談數字
   lodEnsure(); S.lod.hist.push({ kind: 'lodd', day: S.day }); S.lod.cases.push({ id: 9, kind: 'lodd', st: 'done', day: S.day }); S.hr.morale = 50;
   const q = secNowLines(); o.hush = q.length === 1 && /隊上坐一坐/.test(q[0].t) || JSON.stringify(q); 

@@ -6,7 +6,7 @@ const tacStandNeed = (B) => !tacNoFire(B) || !!(B.chem && B.chem.fl);
 
 /** 水源：佔水、送水口、鄰棟防護 @param {any} A */
 function tacAiWater(A) {
-  const { inc, B, free, take } = A;
+  const { inc, B, free, take, burning } = A;
   if (!tacHydOK(inc, B) && !B.sq.some((q) => q.tmv && q.tgt === B.hyd.side)) {
     const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCanSide(B, q, B.hyd.side));
     if (p && tacTruck(inc, B, p, B.hyd.side)) {
@@ -16,7 +16,9 @@ function tacAiWater(A) {
   }
   if (tacStandNeed(B) && B.sp && !B.sp.on && B.of - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
     const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCan(B, q, 'stand', -1, 0));
-    if (p && tacOrder(inc, p, 'stand', -1, 0, 1)) {
+    // 還沒看到火、又只來一組能進去查看的：先查看樓層，不能把人綁在送水口
+    const look = burning.length || B.sq.some((q) => q !== p && !q.down && /^(pump|resc|vent)$/.test(q.ty));
+    if (p && look && tacOrder(inc, p, 'stand', -1, 0, 1)) {
       take(p);
       radio(inc, p.cs, '前往' + TAC_SDN[B.sp.side] + '側送水口加壓。');
     }

@@ -10,7 +10,7 @@ const SEC_TIP_LIST = (() => {
 const SEC_TIPS = SEC_TIP_LIST.map((x) => x.t);
 
 /** 科室還沒開放就不提它的事 @param {string} tab */
-const secTabOpen = (tab) => !tab || !stageLocked(tab);
+const secTabOpen = (tab) => !tab || !stageLocked(tab.split(':')[0]);
 
 /** 評估局裡現況用的幾個數字 */
 const secRel = (/** @type {string} */ k) => Math.round(relGaugeVal(k));
@@ -62,7 +62,7 @@ const SEC_NOW_LINES = [
       '議會關係剩 ' + secRel('pol') + ' 了，低於 20 特別預算會被凍結。質詢有問必答，答應過的事記得做到，會慢慢回來的。',
   },
   {
-    tab: 'acct',
+    tab: 'acct:hr',
     on: () => secRel('mor') < 60,
     t: () =>
       '士氣剩 ' +
@@ -70,7 +70,7 @@ const SEC_NOW_LINES = [
       '。這種時候先走的，往往是最有能力的那幾個。勤休、本俸、健康措施，會計人事室那邊都能調整。',
   },
   {
-    tab: 'acct',
+    tab: 'acct:hr',
     on: () => hrVoice().hp < 50,
     t: () =>
       '隊員健康剩 ' +
@@ -80,12 +80,12 @@ const SEC_NOW_LINES = [
       '再這樣下去會有人倒下。可以先開健檢或恢復假，長久還是要看勤休方案。',
   },
   {
-    tab: 'acct',
+    tab: 'acct:hr',
     on: () => hrVoice().plan === 'less' && hrShortFrac() > 1 - HR_PLAN_KEEP,
     t: () => '現員不到需求編制的九成，現在又在減班，隊上排假已經很吃力。要嘛趕快補人，要嘛先改回勤一休一。',
   },
   {
-    tab: 'acct',
+    tab: 'acct:hr',
     on: () => hrVoice().anonUp,
     t: () => '這個禮拜諮商室的使用人次變多了。我們不知道是誰，也不應該知道。能說的是，有人去了。',
   },
@@ -243,9 +243,9 @@ function secChiefSay() {
   return { h: secGreet() + esc(SEC_TIPS[i]), tip: true, i, tab: SEC_TIP_LIST[i].tab };
 }
 
-/** 這句話說的科室：給一顆直接過去的按鈕（秘書室就在眼前，不用） @param {string | undefined} tab */
+/** 這句話說的科室：給一顆直接過去的按鈕（秘書室就在眼前，不用） @param {string | undefined} tab 可帶子頁面，例如 acct:hr */
 function secGoHTML(tab) {
-  const T = tab && tab !== 'sec' && HQ_TABS.find((t) => t[0] === tab);
+  const T = tab && tab !== 'sec' && HQ_TABS.find((t) => t[0] === tab.split(':')[0]);
   return T ? '<button class="trfold" data-hqtab="' + tab + '">→ ' + esc(T[2]) + '</button> ' : '';
 }
 
