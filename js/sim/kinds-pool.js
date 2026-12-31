@@ -58,54 +58,7 @@ const kindNeedsBig = (k) => {
       POOLB[z][lv] = b;
     }
   }
-  // 鄉間：沿用市區案類，但去掉高樓、百貨、捷運等都會型案件，加入雜草火與鐵皮屋
-  const NORURAL = [
-    'hifire',
-    'skyscraper',
-    'deptfire',
-    'hospfire',
-    'transit',
-    'subchem',
-    'scaffold',
-    'nightmkt',
-    'crowd',
-    'lonewolf',
-    'terror',
-    'sinkhole',
-    'chemfire',
-    'majorind',
-    'poolgas',
-    'polsta',
-    'rooffire',
-    'ktvfire',
-    'hotelfire',
-    'officefire',
-    'ductfire',
-    'cramfire',
-    'arcadefire',
-    'jossshop',
-    'cinemafire',
-    'hotbrake',
-    'fuelspill',
-    'cabinsmoke',
-    'termfire',
-    'concert',
-    'postcare',
-    'playstuck',
-    'beautyinj',
-    'garagefire',
-    'banquet',
-    'busfire',
-    'examsick',
-    'dental',
-    'busfall',
-    'daycare',
-    'escalator',
-    'parktower',
-    'tactical',
-    'armedfight',
-    'schoollab',
-  ];
+  // 鄉間：沿用市區案類，但去掉高樓、百貨、捷運等都會型案件（案類的 noRural 欄位），加入雜草火與鐵皮屋
   // 工業區：化工、工廠、工安、儲槽與管線相關案件
   const IND = [
     'chemfire',
@@ -182,7 +135,7 @@ const kindNeedsBig = (k) => {
   POOL.rural = [];
   POOLB.rural = [];
   for (let lv = 0; lv <= 3; lv++) {
-    const f = (k) => NORURAL.indexOf(k) < 0,
+    const f = (k) => !KIND[k].noRural,
       add = [
         'grassfire',
         'grassfire',
@@ -220,15 +173,4 @@ const AIRPORT_SUB = {
   19: ['warehouse', 'truckfire', 'machine', 'fall', 'hazmat', 'ems', 'heat'],
   20: ['fact', 'machine', 'fall', 'elec', 'electro', 'chem', 'ems', 'heat'],
   21: ['tanker', 'chem', 'elec', 'ems'],
-};
-/** 案類發生在機場時的名稱（報案內容用案類自己的 dlgAp）：原本的名稱是住家、國道或市區的說法 @type {Record<string, string>} */
-const AIRPORT_NM = {
-  alarm: '航廈火警警報',
-  smoke: '航廈地下室濃煙',
-  fact: '修護棚廠火警',
-  warehouse: '貨運站倉庫火警',
-  truckfire: '機場貨車火警',
-  carfire: '地勤車輛火警',
-  hazmat: '可疑行李查處',
-  crowd: '航廈人潮推擠',
 };

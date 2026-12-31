@@ -23,12 +23,6 @@ function stnHit(x, y, c) {
   return best;
 }
 
-/** 分隊全名 */
-function stnName(si) {
-  const n = SPOT[si] ? SPOT[si].n : '';
-  return ST_FULL[n] || n + '分隊';
-}
-
 /** 配屬本分隊的車輛 */
 function stnUnits(si) {
   return S.units.filter((u) => u.si === si && !u.gone);

@@ -94,3 +94,18 @@ function econFleetPremium() {
   }
   return n ? Math.max(1, Math.min(1.8, s / n)) : 1;
 }
+
+function garageOwnedUnits(code, cat) {
+  return S.units.filter(
+    (u) =>
+      !u.ma &&
+      !u.trainee &&
+      !u.gone &&
+      vehSupports(u.code) &&
+      (!code || u.code === code) &&
+      (!cat || VEH_CLASSES[u.code].cat === cat),
+  );
+}
+
+/** 這輛車的現況：已採購、等著送廠的改裝也算 @param {Unit | null} u */
+const garageBase = (u) => (u ? u.refitCfg || u.cfg || null : null);

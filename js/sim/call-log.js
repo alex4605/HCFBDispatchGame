@@ -28,80 +28,6 @@ const CALM = {
   staffTip: ['請先量好最近一次的生命徵象，車到時交班給救護人員。', '麻煩派一位同仁在門口引導救護車。'],
   duty: ['謝謝您的檢舉，我們會依規定處理。', '如需補充資料，可以再來電告知。'],
 };
-const K_OUTFIRE = {
-  carfire: 1,
-  hwfire: 1,
-  tanker: 1,
-  tentfire: 1,
-  grassfire: 1,
-  wastefire: 1,
-  garbtruck: 1,
-  busfire: 1,
-  landfill: 1,
-  gasstn: 1,
-  aircraft: 1,
-  airlanding: 1,
-  hotbrake: 1,
-  fuelspill: 1,
-  cabinsmoke: 1,
-  ship: 1,
-  container: 1,
-  tunnel: 1,
-  acfire: 1,
-  solarfire: 1,
-};
-const K_HIFIRE = {
-  hifire: 1,
-  rooffire: 1,
-  ktvfire: 1,
-  hotelfire: 1,
-  ductfire: 1,
-  cramfire: 1,
-  arcadefire: 1,
-  jossshop: 1,
-  cinemafire: 1,
-  termfire: 1,
-  barnfire: 1,
-  coldstore: 1,
-  garagefire: 1,
-  officefire: 1,
-  skyscraper: 1,
-  deptfire: 1,
-  hospfire: 1,
-  nursing: 1,
-  dorm: 1,
-};
-const K_OUTEMS = {
-  rtc: 1,
-  hiway: 1,
-  pileup: 1,
-  buscrash: 1,
-  train: 1,
-  derail: 1,
-  transit: 1,
-  drown: 1,
-  swift: 1,
-  mob: 1,
-  kayak: 1,
-  fishing: 1,
-  diveacc: 1,
-  fall: 1,
-  crowd: 1,
-  mci: 1,
-  sport: 1,
-  heat: 1,
-  burn: 1,
-  jelly: 1,
-  farmspray: 1,
-  firewalk: 1,
-  busfall: 1,
-  roadrace: 1,
-  farmroll: 1,
-  wellfall: 1,
-  templefire: 1,
-  oldhouse: 1,
-};
-const K_BEHAV = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, dv: 1, campus: 1 };
 const addrKnown = (inc) => !inc || inc.rev || inc.train || inc.addrAt === undefined || S.t - inc.t0 >= inc.addrAt;
 const addrText = (inc) => (addrKnown(inc) ? inc.addr : '📍 位置確認中（' + (inc.addrHint || '定位中') + '）');
 function calmPass(L, d, inc) {
@@ -125,7 +51,7 @@ function calmPass(L, d, inc) {
               : 'other';
   const isDead = k === 'doa' || k === 'odor' || !!inc.pm.dead;
   const isForced = k === 'forced';
-  const isBehav = !!K_BEHAV[k];
+  const isBehav = !!d.behav;
   const staff = KIND_SET.staffCall.has(k); // 診所醫護人員報案：不安撫，問答與叮囑都是交班的口氣
   const canCalm = d.cls !== '公務' && !d.police && !d.gps;
   // 開場安撫僅插入在第一句報案內容之後（問地址之前），絕不在報完地址後才問地址
@@ -164,14 +90,14 @@ function calmPass(L, d, inc) {
   else if (isDead || isForced || isBehav) pool = [];
   else if (key === 'fire') {
     if (d.wild) pool = CALM.fireWild;
-    else if (d.road || d.fac || K_OUTFIRE[k]) pool = CALM.fireOut;
+    else if (d.road || d.fac || d.calm === 'out') pool = CALM.fireOut;
     else if (k === 'hoaxfire' || k === 'alarm') pool = ['請先留意現場有無異常煙味或聲響。'];
-    else if (d.hi || K_HIFIRE[k]) pool = CALM.fireHi.concat(CALM.fireHome.slice(0, 2));
+    else if (d.hi || d.calm === 'hi') pool = CALM.fireHi.concat(CALM.fireHome.slice(0, 2));
     else pool = CALM.fireHome;
   } else if (key === 'ems') {
     if (inc.pm.ohca) pool = [];
     else if (staff) pool = CALM.staffTip;
-    else pool = d.road || K_OUTEMS[k] ? CALM.emsOut : CALM.emsHome;
+    else pool = d.road || d.calm === 'out' ? CALM.emsOut : CALM.emsHome;
   } else if (key === 'rescue') pool = CALM.rescue;
   else pool = CALM.other;
   const lastS = out[out.length - 1].s;
@@ -404,7 +330,7 @@ function mkLog(k, d, inc) {
     else if (d.pol)
       add(
         '台',
-        K_BEHAV[k]
+        d.behav
           ? '請保持冷靜、不要刺激對方，我們馬上安排派遣並協請警方到場。'
           : '收到，請保持安全距離不要靠近，我們馬上安排派遣並協請警方到場。',
       );

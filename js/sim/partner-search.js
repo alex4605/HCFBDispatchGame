@@ -10,7 +10,7 @@ const PS_WORK = 1.12; // 只在大地圖處理時，每個單位協助搜索的�
 /** 這個單位在這一案能不能協助搜索 @param {Incident} inc @param {string} ag pol 警方、cga 海巡 */
 function psFits(inc, ag) {
   if (!inc || inc.train || inc.hist) return false;
-  if (ag === 'cga') return CGA_K.has(inc.k) && inc.k !== 'ship';
+  if (ag === 'cga') return !!KIND[inc.k].cga && inc.k !== 'ship';
   return KIND_SET.partnerSearch.has(inc.k);
 }
 /** 配合程度：0 只做外圍管制、1 開口請才幫、2 到場自己分區找 @param {Incident} inc @param {string} ag */

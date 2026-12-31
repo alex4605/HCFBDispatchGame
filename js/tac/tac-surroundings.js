@@ -1,12 +1,9 @@
 // 戰術指揮：建物周邊（依大地圖決定四面道路、消防栓、送水口）、出入口、車輛停放與移車、水帶佈線與水壓
 'use strict';
-const TAC_SIDES = ['n', 'e', 's', 'w'];
 const TAC_SDN = { n: '北', e: '東', s: '南', w: '西' };
-const TAC_SDV = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const TAC_RDN = ['', '巷弄', '一般道路', '主幹道', '國道', '產業道路', '橋', '交流道'];
 const TAC_HOSE = 16; // 一條攻擊線最多可接的水帶條數（每條約 20 m）
 const TAC_SPMAX = 3; // 連結送水管同時可供的線數
-const tacDirOf = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'e' : 'w') : dy >= 0 ? 's' : 'n');
 const tacOpp = (a, b) =>
   (a === 'n' && b === 's') || (a === 's' && b === 'n') || (a === 'e' && b === 'w') || (a === 'w' && b === 'e');
 // 繞建物走到另一側的秒數、從車輛到入口的水帶條數

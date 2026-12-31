@@ -174,52 +174,19 @@ const maRot = () => MA_ROT[(maWeek() - 1) % MA_ROT.length];
 // 輪值單位的呼號：一搜等本身就是特搜分隊；「特搜」冠縣市名；其餘為分隊名加「搜」
 const maRotCs = (cty, st) =>
   st === '特搜' ? cty.slice(0, 2) + '特搜' : /搜$/.test(st) ? st : /隊$/.test(st) ? cty.slice(0, 2) + st : st + '搜';
-// 署特搜另可支援的重大救助案件
-const MA_RESC = [
-  'collapse',
-  'majorind',
-  'gasblast',
-  'slide',
-  'mrescue',
-  'aircraft',
-  'train',
-  'derail',
-  'transit',
-  'buscrash',
-  'confined',
-  'terror',
-];
 // 三級火警才能請求（有火警分級的看分級，其他火警看案類等級）；署特搜、輪值 Strike Force 另可支援重大救助
 function maThirdAlarm(inc) {
   const d = KIND[inc.k];
   if (d.cls !== '火警') return false;
   return (inc.pm.lvl !== undefined ? inc.pm.lvl : d.lv || 0) >= 3;
 }
-// 鄰縣市支援類型的適用案件：大型火警＝三級火警；山林火警＝山林／野火；救助量能＝重大救助；救護量能＝大量傷病患
-const MA_EMS = [
-  'mci',
-  'foodpois',
-  'crowd',
-  'buscrash',
-  'pileup',
-  'lonewolf',
-  'terror',
-  'airlanding',
-  'aircraft',
-  'train',
-  'derail',
-  'transit',
-  'gasblast',
-  'dustexp',
-  'nh3leak',
-  'majorind',
-];
+// 鄰縣市支援類型的適用案件：大型火警＝三級火警；山林火警＝山林／野火；救助量能＝重大救助（maResc）；救護量能＝大量傷病患（maEms）
 function maTypeOK(inc, t) {
   const d = KIND[inc.k];
   if (t === 'big') return maThirdAlarm(inc) && !d.wild;
   if (t === 'wild') return !!d.wild || inc.k === 'forest';
-  if (t === 'resc') return MA_RESC.includes(inc.k) || (d.cls === '救助' && (d.lv || 0) >= 2);
-  if (t === 'ems') return !!d.mci || MA_EMS.includes(inc.k);
+  if (t === 'resc') return !!d.maResc || (d.cls === '救助' && (d.lv || 0) >= 2);
+  if (t === 'ems') return !!d.mci || !!d.maEms;
   return false;
 }
 const maOK = (inc, key) => {
@@ -227,7 +194,7 @@ const maOK = (inc, key) => {
   const D = MA_DEF[key];
   if (!D) return false;
   if (D.t) return maTypeOK(inc, D.t);
-  return maThirdAlarm(inc) || MA_RESC.includes(inc.k);
+  return maThirdAlarm(inc) || !!KIND[inc.k].maResc;
 };
 // 行動指揮車（MCV）在場：跨縣市協調比較快
 const maMCV = (inc) => onScene(inc).some((u) => u.code === '指' && u.st === 'work');

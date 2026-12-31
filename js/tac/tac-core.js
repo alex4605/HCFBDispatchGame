@@ -53,27 +53,6 @@ const tacHas = (inc) =>
   inc.k === 'forest'
     ? !!(inc.tac || inc.train || (inc.wf && wfWuiTodo(inc.wf).length))
     : !!TACK[inc.k] && (!TACK[inc.k].only || !!tacVar(inc).ok);
-// 非火災戰術情境（初始無火且尚未起火）：隱藏純火場標記與參數，一旦起火自動恢復火場顯示
-/** @param {TacticalState} B */
-const tacNoFire = (B) =>
-  !!(
-    B &&
-    B.T &&
-    B.T.nofire &&
-    !(B.peak > 0) &&
-    !B.cells.some((x) => x.h > 0.02) &&
-    !(B.ext && B.ext.h > 0) &&
-    !(B.rf && B.rf.h > 0)
-  );
-// 是否需要呼吸器／氣瓶管控（火災、非油品化災、缺氧／毒氣／瓦斯／密閉空間）
-/** @param {TacticalState} B */
-const tacNeedSCBA = (B) =>
-  !tacNoFire(B) || !!(B.chem && !B.chem.fuel) || !!(B.sc && /^(pit|lab|pool|gas|co|chem)$/.test(B.sc.k));
-// 玩家戰術畫面的介面狀態
-// 時間尺度：場內動作（移動、氣瓶、火勢）約以 1:10 模擬（1 秒＝現實 10 秒）。
-// spd 為戰術畫面開著時的時間倍率：0.2／0.3／0.5／1 分別等於現實時間的 1:2／1:3／1:5／1:10，預設 1:3
-const TAC_RT = 10,
-  TAC_SPDS = [0.2, 0.3, 0.5, 1];
 // 顯示用：模擬秒數換算成現場時間（說明、無線電、側欄、報告一律用現場時間，和頂列「現場」時鐘一致）
 // 現場經過時間：未滿 1 小時 mm:ss，滿 1 小時改 h:mm:ss（避免長時間案件出現「130:30」這種分鐘數）
 function tacFmt(r) {
@@ -83,17 +62,6 @@ function tacFmt(r) {
   return h + ':' + fmt(r - h * 3600);
 }
 const tacRF = (s) => tacFmt(s * TAC_RT); // 時鐘 mm:ss／h:mm:ss
-function tacRS(s) {
-  const r0 = s * TAC_RT,
-    r = r0 < 10 ? Math.max(1, Math.round(r0)) : Math.round(r0 / 5) * 5;
-  return r < 60
-    ? r + ' 秒'
-    : r % 60 === 0
-      ? r / 60 + ' 分鐘'
-      : r < 600
-        ? Math.round(r / 6) / 10 + ' 分鐘'
-        : Math.round(r / 60) + ' 分鐘';
-}
 // 文字中的「N 秒」「A～B 秒」（模擬秒）改寫成現場時間
 const tacRStr = (t) =>
   String(t)
@@ -103,11 +71,6 @@ const tacRStr = (t) =>
       return (x.split(' ')[1] === y.split(' ')[1] ? x.split(' ')[0] : x) + '～' + y;
     })
     .replace(/(\d+(?:\.\d+)?) 秒/g, (m, a) => tacRS(+a));
-// 戰術畫面開著時，其他案件的時限暫停
-/** @param {Incident} inc */
-const tacFrozen = (inc) => TAC.open && inc.id !== TAC.id;
-/** @type {TacticalUIState} */
-const TAC = { open: false, id: null, sq: null, ord: null, hits: [], spd: 0.3, autoPause: true, ms: [] };
 const TAC_AIR = 165; // 滿瓶可在室內作業的秒數：6.8 L、300 bar 約 2,000 L，中度作業約現場 27 分鐘，攻擊、爬樓梯時更快
 /** @type {Record<string, number>} */
 const TAC_LADR = { 21: 10, 31: 7 }; // 雲梯可達樓層數（出廠預設）
@@ -299,12 +262,6 @@ const tacTN = (B, k) => (tacAltN(B, k) || [TAC_TASK[k]])[0];
 const tacQN = (B, q) => (q.task === 'search' && q.hsr ? TAC_TASK.hsearch : tacTN(B, q.task));
 /** @type {Record<string, number>} */
 const TAC_WET = { dcool: 1, confine: 1, attack: 1, sky: 1, hold: 1, trans: 1, guard: 1, hydro: 1, cover: 1, master: 1 };
-// 用水量較大的任務：占用兩條水線的流量
-/** @type {Record<string, number>} */
-const TAC_WET_HEAVY = { sky: 1 };
-// 門的開關：關上的門延燒與煙的流動都大幅降低（人員通過時會打開）
-/** @param {TacticalState} B @param {number} f @param {number} a @param {number} b */
-const tacDK = (B, f, a, b) => f * B.W * B.W + Math.min(a, b) * B.W + Math.max(a, b);
 // 門關著且確實隔絕煙熱（具通風口、玻璃窗門、被破壞的門關著也擋不住，見 tac-door.js）
 /** @param {TacticalState} B @param {number} f @param {number} a @param {number} b */
 const tacShut = (B, f, a, b) => tacSeal(B, f, a, b);
@@ -319,8 +276,6 @@ const tacOpn = (B, a, b, f) => {
   return false;
 };
 const tacRint = (a, b) => a + Math.floor(rng() * (b - a + 1));
-/** @param {TacticalState} B @param {number} f @param {number} c @returns {Cell} */
-const tacCel = (B, f, c) => (f === B.F && B.rfCells ? B.rfCells[c] : B.cells[f * B.W + c]);
 /** @param {TacticalState} B @param {number} f */
 const tacFlr = (B, f) =>
   f < 0

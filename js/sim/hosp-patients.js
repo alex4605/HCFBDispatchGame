@@ -79,7 +79,7 @@ function hospDept(inc) {
   const pm = inc.pm || {},
     M = pm.cc !== undefined ? MED[pm.cc] : null;
   if (pm.ohca || pm.ohcaRosc) return pm.ohcaRosc ? 'rosc' : 'ohca';
-  return (M && M.team) || KIND[inc.k].team || (PSY_HOSP_K.has(inc.k) ? 'psy' : '');
+  return (M && M.team) || KIND[inc.k].team || (KIND[inc.k].psyHosp ? 'psy' : '');
 }
 
 /** 心臟相關的主訴：到院後在檢傷做心電圖 */

@@ -5,27 +5,12 @@
 
 /** 三種方式各抵幾條水線的水量 */
 const SHIP_CG_WATER = { hold: 0, cool: 0.12, fire: 1.7 };
-const SHIP_CG_M = {
-  hold: { n: '不射水', d: '只在外海側警戒，準備撈人' },
-  cool: { n: '冷卻船殼', d: '水打在船殼外面，減慢鋼板導熱，大多流回海裡' },
-  fire: { n: '對火射水', d: '壓外海側的火很快，但煙熱會往碼頭推，水都留在船上' },
-};
-/** 岸邊建築沒有船殼：冷卻的是外牆與兩側鄰棟 */
-const SHORE_CG_M = {
-  hold: SHIP_CG_M.hold,
-  cool: { n: '冷卻外牆', d: '水打在靠海的外牆與兩側鄰棟，擋住輻射熱' },
-  fire: { n: '對火射水', d: '從靠海的窗口打進去，火退得快，但煙熱會往入口這邊推' },
-};
-/** 有海巡配合的現場：船舶火警或岸邊建築火警的共用狀態（sea 海面在哪一側、quay 陸地側、wt 水載、cg 巡防艇） @param {any} B */
-const tacSea = (B) => B.ship || B.shore;
 /** @param {any} B @returns {Record<string, { n: string, d: string }>} */
 const tacCgM = (B) => (B.ship ? SHIP_CG_M : SHORE_CG_M);
 const SHIP_CG_ASK = 28; // 問了之後多久沒回答，艇長自己決定
 
 /** 主甲板以上的火勢 @param {any} B */
 const tacShipUp = (B) => B.cells.reduce((s, x) => s + (x.f >= B.bf ? x.h : 0), 0);
-/** 還有看得到的火 @param {any} B */
-const tacShipLit = (B) => B.cells.some((x) => x.h >= 0.04);
 /** 船上有沒有消防人員 @param {any} B */
 const tacShipOn = (B) => B.sq.filter((q) => tacIn(q) && !q.down && q.ty !== 'robot').length;
 /** 照規矩該怎麼射：船上有人或快歪了就不對火射水 @param {any} B */

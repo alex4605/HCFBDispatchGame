@@ -160,14 +160,6 @@ function terrainNear(c, x0, x1, y0, y1) {
       }
   });
 }
-/** 格子雜湊 0～1：畫面細節都用它決定，穩定不閃動 */
-function hsh(k, i) {
-  let h = (k * 2654435761 + i * 40503) >>> 0;
-  h ^= h >>> 15;
-  h = Math.imul(h, 2246822519) >>> 0;
-  h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
-}
 function terrainDetail(x, y, k, t, r, s, px, py, c) {
   if (r) {
     // 道路本身由 roadPass 依等級繪製；市區道路格底下鋪人行道色

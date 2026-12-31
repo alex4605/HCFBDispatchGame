@@ -5,20 +5,6 @@ const FAR_P = 0.08; // 每件可後送的非危急救護案提出遠送的機率
 const FAR_POL_P = 0.12; // 遠送要求由議員服務處出面關心的機率
 const FAR_LOG_N = 12;
 const FUEL_P = 0.06; // 返隊途中順道加油
-const GORE_K = new Set([
-  'rtc',
-  'machine',
-  'buscrash',
-  'pileup',
-  'brawl',
-  'armedfight',
-  'fall',
-  'traumaohca',
-  'majortrauma',
-  'moto',
-  'selfharm',
-  'birth',
-]);
 const GORE_P = 0.45; // 血汙案件送醫後需返隊報停清消的機率
 const FAR_WHY = ['平常都在那邊看診，病歷在那裡', '主治醫師在那間', '家人在那邊上班比較好照顧', '上次在那裡開刀'];
 
@@ -119,7 +105,7 @@ function emsFarReq(u, inc) {
 /** 送醫前記下是否為血汙案件（交接清消後依此決定要不要返隊報停清消） */
 function emsGoreMark(u, inc) {
   if (!u || !inc || inc.train || u.ma || u.vol) return;
-  if (!GORE_K.has(inc.k) || rng() >= GORE_P) return;
+  if (!KIND[inc.k].gore || rng() >= GORE_P) return;
   u.gore = 1;
   lgMed(LG_MED.gore, 0, 0);
 }

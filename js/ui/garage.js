@@ -28,18 +28,6 @@ function garageCatCodes(cat) {
   return VEH_CLASS_CODES.filter((c) => VEH_CLASSES[c].cat === cat);
 }
 
-function garageOwnedUnits(code, cat) {
-  return S.units.filter(
-    (u) =>
-      !u.ma &&
-      !u.trainee &&
-      !u.gone &&
-      vehSupports(u.code) &&
-      (!code || u.code === code) &&
-      (!cat || VEH_CLASSES[u.code].cat === cat),
-  );
-}
-
 function garageCurDon() {
   if (GAR.mode !== 'donate') return null;
   return (S.donations || []).find((d) => d.id === GAR.donId) || null;

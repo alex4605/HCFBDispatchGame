@@ -3,7 +3,7 @@
 // 整條高架橋一次描成連續路徑：陰影 → 橋面與護欄 → 雙線無道碴軌道（沿曲線法向偏移）→ 電車線桿
 'use strict';
 const THSR_SMOOTH = 4; // 平滑半徑（格）：橫移一格分攤在前後各 4 格
-/** 月台中間離車站西緣幾格（車站俯視圖見 world/lmk-sights.js 的 hsr） */
+/** 月台中間離車站西緣幾格（車站俯視圖見 lmk-sights.js 的 hsr） */
 const THSR_PLAT = 0.825;
 /** 平滑後的中心線（格座標，含延伸出地圖邊緣的一點）；THSR 重建時重算 */
 let THSR_LINE = null,

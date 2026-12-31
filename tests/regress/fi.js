@@ -98,7 +98,7 @@ module.exports = async (b) => {
     };
     // 宣導救了一家人、金安獎、里長邀請、媒體信任折扣
     hazEnsure();
-    const hi = { id: 1, k: FI_HOME[0], fiFx: ['smoke'], nm: '測試住宅' };
+    const hi = { id: 1, k: Object.keys(KIND).find((k) => KIND[k].home), fiFx: ['smoke'], nm: '測試住宅' };
     while (fiH(hi, 7) >= 0.5) hi.id++;
     const s0 = F.nSave || 0;
     fiSaved(hi);

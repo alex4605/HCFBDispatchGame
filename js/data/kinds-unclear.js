@@ -37,6 +37,7 @@ Object.assign(KIND, {
       ['跌倒後腰背挫傷', 1],
       ['疑似一氧化碳中毒', 0.5],
     ],
+    freq: 6,
   },
   kidunres: {
     n: '小朋友報案·家人叫不醒',
@@ -64,6 +65,7 @@ Object.assign(KIND, {
       ['疑似一氧化碳中毒', 0.8],
       ['疑似硬腦膜下出血', 0.6],
     ],
+    freq: 3,
   },
   prank: {
     n: '惡作劇電話',
@@ -81,6 +83,7 @@ Object.assign(KIND, {
     pay: 160,
     pen: 6,
     q: '你在哪裡？旁邊有大人嗎？',
+    freq: 5,
   },
   swat: {
     n: '謊報重大案件（SWATTING）',
@@ -99,6 +102,7 @@ Object.assign(KIND, {
     pay: 260,
     pen: 10,
     q: '你現在安全嗎？現場有幾個人受傷？',
+    freq: 0.5,
   },
   abuse: {
     n: '謊報病情·叫車代步',
@@ -117,5 +121,6 @@ Object.assign(KIND, {
     pay: 300,
     pen: 7,
     q: '痛多久了？',
+    freq: 5,
   },
 });

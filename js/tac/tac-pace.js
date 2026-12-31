@@ -5,8 +5,6 @@ const TAC_PACE = { hold: 0.2, slow: 0.3, rec: 0.5, recF: 1 };
 /** 玩家選了別的速度時，每案最多自動換回 1:3 幾次；歷史性案件另計 */
 const TAC_PACE_MAX = 5,
   TAC_PACE_MAXH = 12;
-/** 從徵兆到出事至少留給玩家的時間（真實秒） */
-const TAC_LEAD = 6;
 const TAC_PACE_KEY = 'hcfb.tacPace';
 
 /** 自動換檔的狀態：on 開關、sel 玩家自己選的速度（0＝沒選，照 1:3） */

@@ -19,6 +19,8 @@ KIND.smokerep = {
   q: '你看得到火光嗎？味道像什麼？',
   close: '收到，車輛已出勤，請不要靠近，看到火光請立即離開。',
   dlg: [['巷子裡有一戶在冒煙', '黑漆漆的看不清楚，不知道是什麼在燒']],
+  freq: 10,
+  cal: 3.15,
 };
 KIND.ventpwr = {
   n: '居家呼吸器斷電',
@@ -40,6 +42,7 @@ KIND.ventpwr = {
     ['家裡的氧氣製造機停了，我媽嘴唇發紫', '我們沒有氧氣瓶，不知道怎麼辦'],
     ['停電呼吸器一直在叫', '病人是漸凍症，沒有呼吸器撐不久'],
   ],
+  freq: 2,
 };
 PHX.smokerep = ['到場查看', '確認煙源', '衛教說明'];
 PHX.ventpwr = PH.med;
@@ -394,4 +397,13 @@ function sdayGrid(cur) {
     for (let k = 0; k < N * N; k++) if (RD[k] === 2 || RD[k] === 3) g[k] = sv;
   }
   SDS = g;
+}
+
+/** 颱風／豪雨強度：{rain, wind}（特殊日中段最強） */
+function sirenWx() {
+  const cur = S.sday && S.sday.cur;
+  if (!cur || (cur.k !== 'rain' && cur.k !== 'typhoon')) return null;
+  const p = (S.t - cur.t0) / Math.max(1, cur.t1 - cur.t0);
+  const x = (0.45 + 0.55 * Math.sin(Math.PI * Math.max(0, Math.min(1, p)))) * (cur.lv ? 1 : 0.8);
+  return { rain: x, wind: cur.k === 'typhoon' ? x : 0 };
 }

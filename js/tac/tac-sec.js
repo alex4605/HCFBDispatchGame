@@ -94,8 +94,6 @@ function tacSecPin(B) {
   for (const x of B.cells) if ((x.pin || x.rub) && x.vic > 0) n += x.vic;
   return n;
 }
-// 在場的車（不經分區過濾）
-const tacSecRaw = (inc) => (S.ix && S.ix.m.get(inc.id)) || [];
 // 新到場（或轉移後無分區）的車：依需求與專長編入分區
 function tacSecAssign(inc, init, nInit) {
   const Bs = tacSecKnownBs(inc),

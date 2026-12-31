@@ -27,7 +27,6 @@ Object.assign(TAC_RK, {
 Object.assign(TAC_RK, { wharf: { n: '碼頭', fk: 0.1, sr: 0.5 } });
 Object.assign(TAC_YFU, { wharf: 0, tankc: 0.3, rackp: 0.2, proc: 1, crane: 0.3, debris: 0.3, scaf: 0.2 });
 Object.assign(TAC_TASK, { stab: '車輛穩固', extr: '破壞救援', cvl: '戒護水線' });
-EPA_KS.push('majorind');
 // ===== 版面 =====
 // 場區版面共用工具（tac-indus、tac-major、tac-struct、tac-vehgas）：lane 一段車道、lanes 依長度切成多段車道、row 一整列空間（walled 為有牆的用途）
 function tacLayKit(L, add, room, cuts, walled = /^$/) {

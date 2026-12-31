@@ -2,8 +2,6 @@
 // 一般水域案件協助海面搜索；船舶火警另外負責外海側警戒、船員名冊、抽水，射水要跟消防協調（戰術畫面見 tac-ship.js）
 'use strict';
 
-/** 會通報海巡的案類（離海 3 格內才通報，山溪與湖泊不歸海巡） */
-const CGA_K = new Set(['ship', 'mob', 'kayak', 'fishing', 'diveacc', 'drown', 'shore', 'shoremoto', 'shorebody']);
 /** 離現場最近的海面格 @param {number} x @param {number} y @returns {[number, number] | null} */
 function cgaSeaAt(x, y) {
   let b = null,
@@ -18,8 +16,8 @@ function cgaSeaAt(x, y) {
     }
   return b;
 }
-/** 這件要不要通報海巡 @param {Incident} inc */
-const cgaNeeds = (inc) => !inc.train && ((CGA_K.has(inc.k) && !!cgaSeaAt(inc.x, inc.y)) || cgaShore(inc));
+/** 這件要不要通報海巡：案類有 cga 欄位，而且離海 3 格內（山溪與湖泊不歸海巡） @param {Incident} inc */
+const cgaNeeds = (inc) => !inc.train && ((KIND[inc.k].cga && !!cgaSeaAt(inc.x, inc.y)) || cgaShore(inc));
 /** 岸邊建築火警：旁邊那一格就是海，巡防艇可以從海上射水 @param {Incident} inc */
 const cgaShore = (inc) => !inc.train && KIND_SET.shoreFire.has(inc.k) && !!shipSeaSide(inc.x, inc.y);
 /** 這件的巡防艇會射水嗎 @param {Incident} inc */

@@ -7,16 +7,6 @@ const TAC_PPE = {
   B: { n: 'B級', p: 2 },
   A: { n: 'A級', p: 3 },
 };
-// 化學品：lv 需要的防護等級（1 C、2 B、3 A）；fl 可燃（偵測器量得到 LEL）；h2s 為硫化氫
-/** 化學品：n 名稱、lv 危害等級、fl 可燃、h2s、tox 毒性倍率、lelk 等欄位依品項而定 @type {{n:string,lv:number,[k:string]:any}[]} */
-const TAC_CHEM = [
-  { n: '氨氣', lv: 3 },
-  { n: '氯氣', lv: 3 },
-  { n: '鹽酸', lv: 2 },
-  { n: '甲苯', lv: 2, fl: 1 },
-  { n: '硫化氫', lv: 3, h2s: 1 },
-  { n: '丙酮', lv: 2, fl: 1 },
-];
 const TAC_WASTE = [
   { n: '廢溶劑（甲苯、丙酮混合）', lv: 2, fl: 1 },
   { n: '強酸廢液', lv: 2 },
