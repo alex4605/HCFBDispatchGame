@@ -176,7 +176,7 @@ check(
   sky83,
 );
 
-// ===== 84. 戰術畫面的關鍵時刻（js/tac/tac-key-moments.js）=====
+// ===== 84. 戰術畫面的關鍵時刻（js/tac/draw/tac-key-moments.js）=====
 const fx84 = (() => {
   const sb = createAppSandbox({ seed: 84 });
   return sb.run(`(() => {
@@ -264,7 +264,7 @@ check(
   fx84,
 );
 
-// ===== 85. 爆炸與倒塌、現場的夜晚與雨天（js/tac/tac-boom.js、tac-sky.js）=====
+// ===== 85. 爆炸與倒塌、現場的夜晚與雨天（js/tac/draw/tac-boom.js、tac-sky.js）=====
 const sky85 = (() => {
   const sb = createAppSandbox({ seed: 85 });
   return sb.run(`(() => {
@@ -330,7 +330,7 @@ check(
   sky85,
 );
 
-// ===== 86. 火與水的細節、熱顯像與濃煙、地震、淹水（js/tac/tac-fire-fx.js、tac-thermal-view.js）=====
+// ===== 86. 火與水的細節、熱顯像與濃煙、地震、淹水（js/tac/draw/tac-fire-fx.js、tac-thermal-view.js）=====
 const fx86 = (() => {
   const sb = createAppSandbox({ seed: 86 });
   return sb.run(`(() => {

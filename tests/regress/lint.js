@@ -53,6 +53,9 @@ function lint() {
   });
   const layerN = Object.values(layer).flat().length;
   ok('相依方向例外清單沒有過期或增加', !stale.length && layerN <= LAYER_MAX, { stale, layerN, LAYER_MAX });
+  // js/tac 依內容分子資料夾，最上層只留主流程（分類見 docs/DEVELOPMENT.md）
+  const tacTop = diskFiles.filter((f) => /^js\/tac\/[^/]+$/.test(f) && !/tac-(core|init|incident|pace)\.js$/.test(f));
+  ok('js/tac 最上層只放主流程檔', !tacTop.length, tacTop);
   // 檔名依內容命名：不用流水號（foo2.js、foo-b.js）；k9 是工作犬的正式名稱
   const serial = [...diskFiles, ...Object.keys(tsSrc)].filter(
     (f) => /(?:[0-9]|-[a-e])\.(?:js|ts)$/.test(f) && !/k9\.js$/.test(f),
@@ -129,7 +132,7 @@ function lint() {
       for (const km of block[1].matchAll(/(?:^|[,\n\s])([a-z0-9_]+)\s*:\s*\{/g)) tackKeys.add(km[1]);
   }
   const badTacK = TAC_KINDS.filter((k) => !tackKeys.has(k));
-  const emsSrc = src['js/tac/tac-ems.js'] || '';
+  const emsSrc = src['js/tac/squad/tac-ems.js'] || '';
   const emsKinds = [];
   for (const m of emsSrc.matchAll(/const TAC_EMS_(?:FULL|COND)\s*=\s*new Set\(\[([^\]]*)\]\)/g))
     for (const k of m[1].matchAll(/'([a-z0-9_]+)'/g)) emsKinds.push(k[1]);

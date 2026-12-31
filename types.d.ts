@@ -830,9 +830,9 @@ interface Cell {
   char: number;
   soot: number;
   wmark: number;
-  /** 留在現場的泡沫（js/tac/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
+  /** 留在現場的泡沫（js/tac/fire/tac-foam-mark.js）：CAFS、B 類、最後一次補到的時間、B 類是不是無氟 */
   fmA?: number;
-  /** 射了多久（一條線全開的秒數）：A 類、B 類泡沫與水；wlk 樓上滲下來的（js/tac/tac-water-loss.js） */
+  /** 射了多久（一條線全開的秒數）：A 類、B 類泡沫與水；wlk 樓上滲下來的（js/tac/fire/tac-water-loss.js） */
   fmAq?: number;
   fmBq?: number;
   wq?: number;
@@ -1575,7 +1575,7 @@ interface Cell {
 interface TacticalState {
   /** 垃圾車火警：車斗狀態與卸在路上的垃圾（js/tac/scenarios/tac-garb.js） */
   garb?: any;
-  /** 頂樓加蓋：出租套房或神明廳（js/tac/tac-layout-rooftop.js）、接報說明 */
+  /** 頂樓加蓋：出租套房或神明廳（js/tac/building/tac-layout-rooftop.js）、接報說明 */
   radd?: any;
   /** KTV 音響：on 1 開著、2 關閉中、0 已關（tac-ktv.js） */
   ktv?: any;
@@ -1620,7 +1620,7 @@ interface TacticalState {
   noU?: Record<string, number>;
   /** 待命的救護組已在門口接手過傷患 */
   emsTk?: number;
-  /** 第一位、最後一位傷患離開危險區的時刻與累計人數（js/tac/tac-grade-kind.js） */
+  /** 第一位、最後一位傷患離開危險區的時刻與累計人數（js/tac/command/tac-grade-kind.js） */
   tRes1?: number;
   tResL?: number;
   tResN?: number;
@@ -1648,7 +1648,7 @@ interface TacticalState {
   /** 營建義消的怪手（tac-excavator.js） */
   exc?: { on: number; at: number; f: number; c: number; to: number[] | null; act: string; t: number; n: number; wait?: number };
   airOff?: number; dec?: any; icpOff?: number; played?: number; roeSet?: any; triCall?: number;
-  /** 大型案件分區（js/tac/tac-sec.js）：i 分區索引、sh 簡稱 */
+  /** 大型案件分區（js/tac/command/tac-sec.js）：i 分區索引、sh 簡稱 */
   sec?: { i: number; sh: string; [k: string]: any };
   /** 指揮站關閉的幕僚角色／站點 */
   staffOff?: Record<string, number>;
@@ -1679,7 +1679,7 @@ interface TacRoadPos {
   a: number;
   man?: number;
 }
-/** 車禍道路場面的道路模型（js/tac/tac-road.js） */
+/** 車禍道路場面的道路模型（js/tac/road/tac-road.js） */
 interface TacRoad {
   k: 'city' | 'mtn' | 'fwy' | 'viaduct';
   ln: number;
@@ -1722,7 +1722,7 @@ interface TacRoad {
   /** 車輛危害已抽、危害亂數序列 */
   hzI?: number;
   hsd?: number;
-  /** 移走事故車與恢復車道（js/tac/tac-road-rec.js）：每台事故車、大型拖吊車倒數、作業區被擦撞的停工秒數與次數 */
+  /** 移走事故車與恢復車道（js/tac/road/tac-road-rec.js）：每台事故車、大型拖吊車倒數、作業區被擦撞的停工秒數與次數 */
   wx?: TacRdWreck[];
   bigT?: number;
   towX?: number;
@@ -1750,7 +1750,7 @@ interface TacRoad {
   /** 只是在等拖吊：時間走快一點 */
   fast?: number;
   qM?: number;
-  /** 移車（js/tac/tac-road-move.js）：車子現在停的位置、正在開的那一段；拖吊車先到（1 還沒報、2 已報）、卡在車陣 */
+  /** 移車（js/tac/road/tac-road-move.js）：車子現在停的位置、正在開的那一段；拖吊車先到（1 還沒報、2 已報）、卡在車陣 */
   at?: Record<string, TacRoadPos>;
   mv?: Record<string, { x: number; ln: number; a: number; tx: number; tl: number; ta: number; t: number; T: number; why: string }>;
   early?: number;
@@ -1819,12 +1819,12 @@ interface TacticalUIState {
   rdBt?: number;
   B?: any; drag?: any; hov?: any; lastClk?: any; pin?: any; /** 右鍵選單的目標空間、最後一次是觸控 */
   mnu?: { f: number; c: number } | null; touch?: boolean; pmsg?: any; sqp?: any; tgC?: any; tp?: any; vis?: any; vs?: any; vt?: any;
-  /** 戰術畫面車輛位置與朝向（js/tac/tac-draw-ops.js） */
+  /** 戰術畫面車輛位置與朝向（js/tac/draw/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number; foot?: number }>;
   lblPre?: number[][];
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;
-  /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/tac-cam.js） */
+  /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/ui/tac-cam.js） */
   pl?: { key: string; ih: number; t: number; w: number; h: number } | null;
   vr?: { x: number; y: number; w: number; h: number; xl: number };
   mid?: { x: number; y: number; on: boolean } | null;
@@ -1857,7 +1857,7 @@ interface HazSite {
 interface GameState {
   /** 督察室因公受傷／因公殉職賠償與職安事故調查狀態（js/sim/duty-injury.js） */
   lod?: LodState;
-  /** 歷史性案件結案戰史紀錄（js/tac/tac-hist-ops.js） */
+  /** 歷史性案件結案戰史紀錄（js/tac/hist/tac-hist-ops.js） */
   histLog?: HistLogEntry[];
   /** 緊急救護科預立醫囑科技樹解鎖狀態（js/sim/ems-proto.js） */
   emsDc?: { busy: Record<string, number>; msu: number; n: number };
@@ -1947,7 +1947,7 @@ interface HistSpace {
   gy: number;
   side: TacSide | string;
   ty: string;
-  /** 商家種類（ty 為 'shop' 時；js/tac/tac-hist-shops.js） */
+  /** 商家種類（ty 為 'shop' 時；js/tac/hist/tac-hist-shops.js） */
   shop?: string;
   name: string;
   ic: string;
@@ -2753,9 +2753,9 @@ declare const EMS_PROTO_OLD_ID: Record<string, string>;
 /** 急診俯視圖登記可以說話的人：位置（公尺）、類別、由哪一類人回話、同一組的代號 */
 type HospSay = (q: number[], tag: string, to?: string, rm?: string) => void;
 interface TacticalState {
-  /** 無關民眾：同棟其他住戶與管理室（js/tac/tac-bystander.js） */
+  /** 無關民眾：同棟其他住戶與管理室（js/tac/people/tac-bystander.js） */
   by?: any;
-  /** 走到集合點的民眾（js/tac/tac-assembly.js） */
+  /** 走到集合點的民眾（js/tac/people/tac-assembly.js） */
   asm?: any[];
   /** 開場時樓梯間就有煙 */
   stSmk?: boolean | number;
