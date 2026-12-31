@@ -61,85 +61,15 @@ function nearest(inc, codes, als, opt) {
   }
   return best;
 }
-// 案件對應的警方任務分層：tac 高危武力／doa 明顯死亡保全／psych 行為戒護／traffic 交通疏導／cordon 外圍警戒疏導
-const POL_PSY_K = {
-  psych: 1,
-  crisis: 1,
-  suicall: 1,
-  selfharm: 1,
-  dv: 1,
-  overdose: 1,
-  drunk: 1,
-  campus: 1,
-  polinj: 1,
-  polsta: 1,
-  polesc: 1,
-  polfake: 1,
-};
-const POL_TRAF_K = {
-  rtc: 1,
-  hiway: 1,
-  pileup: 1,
-  buscrash: 1,
-  train: 1,
-  derail: 1,
-  transit: 1,
-  sinkhole: 1,
-  tanker: 1,
-  truckfire: 1,
-  garbtruck: 1,
-  busfire: 1,
-  carfire: 1,
-  tunnel: 1,
-  polrtc: 1,
-  moto: 1,
-};
-const POL_CORDON_K = {
-  crowd: 1,
-  mci: 1,
-  hazmat: 1,
-  forced: 1,
-  subchem: 1,
-  nightmkt: 1,
-  gasblast: 1,
-  dustexp: 1,
-  chem: 1,
-  chemfire: 1,
-  majorind: 1,
-  deptfire: 1,
-  hospfire: 1,
-  ktvfire: 1,
-  hotelfire: 1,
-  ductfire: 1,
-  cramfire: 1,
-  arcadefire: 1,
-  jossshop: 1,
-  cinemafire: 1,
-  barnfire: 1,
-  coldstore: 1,
-  garagefire: 1,
-  officefire: 1,
-  templefire: 1,
-  oldhouse: 1,
-  skyscraper: 1,
-  market: 1,
-  nursing: 1,
-  dorm: 1,
-  airlanding: 1,
-  aircraft: 1,
-  hotbrake: 1,
-  fuelspill: 1,
-  cabinsmoke: 1,
-  termfire: 1,
-};
+// 案件對應的警方任務分層：tac 高危武力／doa 明顯死亡保全／psych 行為戒護／traffic 交通疏導／cordon 外圍警戒疏導（後三種看案類的 polRole 欄位）
 function polRoleOf(inc) {
   if (!inc) return '';
   const d = KIND[inc.k] || {};
   if (d.tac) return 'tac';
   if (inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || (inc.pm && inc.pm.dead)) return 'doa';
-  if (POL_PSY_K[inc.k]) return 'psych';
-  if (d.road || POL_TRAF_K[inc.k]) return 'traffic';
-  if (POL_CORDON_K[inc.k] || d.pol || d.police || (d.fire && inc.pm && inc.pm.lvl >= 2)) return 'cordon';
+  if (d.polRole === 'psych') return 'psych';
+  if (d.road || d.polRole === 'traffic') return 'traffic';
+  if (d.polRole === 'cordon' || d.pol || d.police || (d.fire && inc.pm && inc.pm.lvl >= 2)) return 'cordon';
   return '';
 }
 function polNeedsAuto(inc) {
@@ -147,7 +77,7 @@ function polNeedsAuto(inc) {
   const d = KIND[inc.k] || {};
   if (d.police) return false;
   if (d.pol || (inc.pm && inc.pm.dead) || psPolAuto(inc)) return true;
-  if (POL_TRAF_K[inc.k] || POL_CORDON_K[inc.k]) return true;
+  if (d.polRole === 'traffic' || d.polRole === 'cordon') return true;
   if (d.fire && inc.pm && inc.pm.lvl >= 2) return true;
   return false;
 }
@@ -316,10 +246,9 @@ function auto(inc) {
     reindex();
   }
 }
-// 精神專科可收的個案：精神／危機／自殺意念且無生命危險（有外傷、中毒或危急徵象一律送綜合醫院急診）
-const PSY_HOSP_K = new Set(['psych', 'crisis', 'suicall']);
+// 精神專科可收的個案（案類的 psyHosp 欄位）：精神／危機／自殺意念且無生命危險（有外傷、中毒或危急徵象一律送綜合醫院急診）
 function psyHospOk(inc) {
-  if (!inc || !PSY_HOSP_K.has(inc.k)) return false;
+  if (!inc || !(KIND[inc.k] || {}).psyHosp) return false;
   const pm = inc.pm || {};
   if (pm.dead || pm.ohca || pm.als) return false;
   return !isEmsCritical(inc);

@@ -32,7 +32,7 @@ function fiWhy(inc) {
   if ((Kd.lv || 0) >= 3) w.push('重大火災，社會矚目');
   if (venueOf(inc)) w.push('地標建物起火，媒體關注');
   if (inc.hzSite) w.push('列管場所，涉公共危險物品管理責任');
-  else if (FI_LIAB.includes(inc.k) && h < 0.55) w.push('涉及業者／管理權人責任歸屬');
+  else if (KIND[inc.k].liab && h < 0.55) w.push('涉及業者／管理權人責任歸屬');
   if (!w.length && (inc.k === 'mfire' || inc.k === 'hifire' || inc.k === 'carfire') && h < 0.08)
     w.push('疑似人為縱火，需會同警方鑑定');
   else if (!w.length && (inc.k === 'mfire' || inc.k === 'cook' || inc.k === 'cookodor') && h < 0.14)
@@ -44,13 +44,13 @@ function fiFind(inc, why) {
   const f = [],
     h = (n) => fiH(inc, n),
     B = inc.tac;
-  let cs = FI_KCAUSE[inc.k] || ['wire'];
+  let cs = KIND[inc.k].fi || ['wire'];
   // 頂樓神明廳：用火引燃，不是租屋的電線
   if (inc.k === 'rooffire' && inc.tac)
     cs = inc.tac.radd.k === 'shrine' ? ['incense'] : cs.filter((c) => c !== 'incense');
   if (why.some((x) => /縱火/.test(x))) cs = ['arson'];
   f.push(cs[Math.floor(h(2) * cs.length)]);
-  if (FI_HOME.includes(inc.k)) {
+  if (KIND[inc.k].home) {
     if (B && B.lost > 0) f.push('bath');
     else if ((B && B.vtot > 0 && h(3) < 0.5) || (!B && h(3) < 0.25)) f.push('bath_found');
     f.push(h(4) < 0.45 ? 'alarm_ok' : 'alarm_no');
@@ -237,7 +237,7 @@ const fiCost = (A) => {
 function fiSaved(inc) {
   const fx = inc.fiFx || [];
   const a = fx.includes('smoke') ? 'smoke' : fx.includes('escape') ? 'escape' : '';
-  if (!a || !FI_HOME.includes(inc.k) || (inc.tac && inc.tac.lost > 0) || fiH(inc, 7) >= 0.5) return;
+  if (!a || !KIND[inc.k].home || (inc.tac && inc.tac.lost > 0) || fiH(inc, 7) >= 0.5) return;
   const F = fiEnsure(),
     g = repGain(1, '防火宣導救援', inc);
   F.nSave = (F.nSave || 0) + 1;

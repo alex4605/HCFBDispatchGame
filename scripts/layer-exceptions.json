@@ -1,86 +1,23 @@
 {
-  "js/data/train-levels.js": [
-    "tacHistBoards",
-    "tacHistStageUnits"
-  ],
-  "js/sim/borrow.js": [
-    "tacHistBoards",
-    "tacHistRecallToStage"
-  ],
-  "js/sim/case-build.js": [
-    "tacIsHistoric",
-    "tacSecFoot"
-  ],
-  "js/sim/case-hooks.js": [
-    "shipClose",
-    "stnRemember"
-  ],
-  "js/sim/chem-response-team.js": [
-    "rr"
-  ],
-  "js/sim/cit-joint.js": [
-    "TAC_CIT_PROFILES"
-  ],
-  "js/sim/civil.js": [
-    "hqGearStore"
-  ],
-  "js/sim/coast-guard.js": [
-    "BOAT_LOD",
-    "CGA_GUN",
-    "cgaBoat",
-    "rr",
-    "tacSeaJet",
-    "tacShipCgSet"
-  ],
-  "js/sim/dispatch-return.js": [
-    "hwDir",
-    "hwOff"
-  ],
-  "js/sim/ems-gear.js": [
-    "hqGearStats"
-  ],
-  "js/sim/ems-handover.js": [
-    "hospHandStart",
-    "hospReviewMark",
-    "stnRemember"
-  ],
-  "js/sim/fleet.js": [
-    "foldTip",
-    "moreList"
-  ],
-  "js/sim/foam-stock.js": [
-    "tacFoamK",
-    "tacJetCell"
-  ],
-  "js/sim/hosp-patients.js": [
-    "HOSP_BRIEF",
-    "hospHandGo"
-  ],
-  "js/sim/logistics-use.js": [
-    "HOSP_BRIEF"
-  ],
-  "js/sim/prev-haz-incident.js": [
-    "tacDoorSyncLock",
-    "tacHasDoor"
-  ],
-  "js/sim/public-opinion.js": [
-    "tacCat",
-    "tacEvt",
-    "tacIsHistoric"
-  ],
-  "js/sim/radio.js": [
-    "tacShipWords"
-  ],
-  "js/sim/save.js": [
-    "TITLE",
-    "dirty",
-    "guideLoad",
-    "guideStop",
-    "mapBgReset",
-    "tacClose",
-    "titleRender",
-    "ui"
-  ],
+  "js/data/train-levels.js": ["tacHistBoards", "tacHistStageUnits"],
+  "js/sim/borrow.js": ["tacHistBoards", "tacHistRecallToStage"],
+  "js/sim/case-build.js": ["tacIsHistoric", "tacSecFoot"],
+  "js/sim/case-hooks.js": ["shipClose", "stnRemember"],
+  "js/sim/chem-response-team.js": ["rr"],
+  "js/sim/cit-joint.js": ["TAC_CIT_PROFILES"],
+  "js/sim/civil.js": ["hqGearStore"],
+  "js/sim/coast-guard.js": ["BOAT_LOD", "CGA_GUN", "cgaBoat", "rr", "tacSeaJet", "tacShipCgSet"],
+  "js/sim/dispatch-return.js": ["hwDir", "hwOff"],
+  "js/sim/ems-gear.js": ["hqGearStats"],
+  "js/sim/ems-handover.js": ["hospHandStart", "hospReviewMark", "stnRemember"],
+  "js/sim/fleet.js": ["foldTip", "moreList"],
+  "js/sim/foam-stock.js": ["tacFoamK", "tacJetCell"],
+  "js/sim/hosp-patients.js": ["HOSP_BRIEF", "hospHandGo"],
+  "js/sim/logistics-use.js": ["HOSP_BRIEF"],
+  "js/sim/prev-haz-incident.js": ["tacDoorSyncLock", "tacHasDoor"],
+  "js/sim/public-opinion.js": ["tacCat", "tacEvt", "tacIsHistoric"],
+  "js/sim/radio.js": ["tacShipWords"],
+  "js/sim/save.js": ["TITLE", "dirty", "guideLoad", "guideStop", "mapBgReset", "tacClose", "titleRender", "ui"],
   "js/sim/school-run.js": [
     "dirty",
     "isMob",
@@ -104,84 +41,25 @@
     "tacVeh",
     "tacVehDim"
   ],
-  "js/sim/school.js": [
-    "dirty"
-  ],
-  "js/sim/scrap-lot.js": [
-    "tacVehLv"
-  ],
-  "js/sim/sday-run.js": [
-    "tacClose"
-  ],
-  "js/sim/ship-quay.js": [
-    "hwOff"
-  ],
-  "js/sim/sim-incident-progress.js": [
-    "hqGearStats"
-  ],
-  "js/sim/sim-incident.js": [
-    "tacIncident",
-    "tacPaceCue"
-  ],
-  "js/sim/sim.js": [
-    "guideHold",
-    "stageDaily",
-    "tacRdApproachM",
-    "tacRdLeaveM"
-  ],
-  "js/sim/stats.js": [
-    "achCase",
-    "stnRememberCase",
-    "tacGrade",
-    "tacShowRep"
-  ],
-  "js/sim/term.js": [
-    "secTermRenewSay"
-  ],
-  "js/sim/water-agent.js": [
-    "tacReady",
-    "tacRoe"
-  ],
-  "js/sim/water-hydrant.js": [
-    "mapHydType"
-  ],
-  "js/sim/water-map.js": [
-    "mapHydCurb",
-    "tacPaceCue"
-  ],
-  "js/sim/water-multi.js": [
-    "tacHydPlace"
-  ],
-  "js/sim/water-plan-manage.js": [
-    "tacHydPlace",
-    "tacSopOn"
-  ],
-  "js/sim/water-ramp.js": [
-    "WMU"
-  ],
-  "js/sim/water-tender.js": [
-    "wmBtnHTML"
-  ],
-  "js/sim/water-wye.js": [
-    "tacCapAll",
-    "tacHandLine",
-    "tacHydOK"
-  ],
-  "js/sim/wildfire.js": [
-    "tacWind"
-  ],
-  "js/world/tunnels.js": [
-    "reliefH"
-  ],
-  "js/world/world-reset.js": [
-    "clamp",
-    "flyWait",
-    "hospPublicState",
-    "hqGearDefaults",
-    "size",
-    "spdSync"
-  ],
-  "js/world/world-units.js": [
-    "tacSecOf"
-  ]
+  "js/sim/school.js": ["dirty"],
+  "js/sim/scrap-lot.js": ["tacVehLv"],
+  "js/sim/sday-run.js": ["tacClose"],
+  "js/sim/ship-quay.js": ["hwOff"],
+  "js/sim/sim-incident-progress.js": ["hqGearStats"],
+  "js/sim/sim-incident.js": ["tacIncident", "tacPaceCue"],
+  "js/sim/sim.js": ["guideHold", "stageDaily", "tacRdApproachM", "tacRdLeaveM"],
+  "js/sim/stats.js": ["achCase", "stnRememberCase", "tacGrade", "tacShowRep"],
+  "js/sim/term.js": ["secTermRenewSay"],
+  "js/sim/water-agent.js": ["tacReady", "tacRoe"],
+  "js/sim/water-hydrant.js": ["mapHydType"],
+  "js/sim/water-map.js": ["mapHydCurb", "tacPaceCue"],
+  "js/sim/water-multi.js": ["tacHydPlace"],
+  "js/sim/water-plan-manage.js": ["tacHydPlace", "tacSopOn"],
+  "js/sim/water-ramp.js": ["WMU"],
+  "js/sim/water-tender.js": ["wmBtnHTML"],
+  "js/sim/water-wye.js": ["tacCapAll", "tacHandLine", "tacHydOK"],
+  "js/sim/wildfire.js": ["tacWind"],
+  "js/world/tunnels.js": ["reliefH"],
+  "js/world/world-reset.js": ["clamp", "flyWait", "hospPublicState", "hqGearDefaults", "size", "spdSync"],
+  "js/world/world-units.js": ["tacSecOf"]
 }

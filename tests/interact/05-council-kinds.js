@@ -115,7 +115,7 @@ const newKindsCheck30 = (() => {
     const built = ks.map(mk);
     const logOk = built.every((inc) => inc.log.some((e) => e.addrLine));
     const ccOk = built.filter((inc) => KIND[inc.k].cls === '救護').every((inc) => inc.pm.cc !== undefined);
-    const wOk = KIND_W.shore === 0 && KIND_W.ucrash === 0 && KIND_W.drunkdown > 0 && POOL.airport[3].includes('apmed');
+    const wOk = KIND.shore.freq === 0 && KIND.ucrash.freq === 0 && KIND.drunkdown.freq > 0 && POOL.airport[3].includes('apmed');
     // 2) 增聘派遣員協助研判
     S.cc.disp = 2;
     const hinted = mk('rant');

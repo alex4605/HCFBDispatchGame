@@ -23,8 +23,21 @@ const refs100 = (() => {
       const who = new Map();
       for (const [w, s] of CIV_WHO) { see('CIV_WHO.' + w, s); for (const k of s) { if (who.has(k)) bad.push('身分重複:' + k); who.set(k, w); } }
       for (const c of CERTS) for (const f of c.fx || []) if (f.k) see('證照 ' + c.id, f.k.split(' '));
-      see('GORE_K', GORE_K); see('PSY_HOSP_K', PSY_HOSP_K); see('TAC_EMS_FULL', TAC_EMS_FULL); see('TAC_EMS_COND', TAC_EMS_COND); see('TAC_CIT_KINDS', TAC_CIT_KINDS);
+      see('TAC_EMS_FULL', TAC_EMS_FULL); see('TAC_EMS_COND', TAC_EMS_COND); see('TAC_CIT_KINDS', TAC_CIT_KINDS);
       see('PHX', Object.keys(PHX)); see('TACK', Object.keys(TACK)); see('TAC_SAY_ONLY', Object.keys(TAC_SAY_ONLY));
+      // 案類自己的欄位：要寫 freq，欄位名稱與值不能打錯（說明在 js/data/kinds-fire.js 檔頭）
+      const FLD = new Set(('n ch col lv w carry z cls fire big hi fac wild dlg base dur t pay pen q dlgAp close rare pow mci road hz quiet med police fake dlgm team ' +
+        'pol gps trap hw defl spP spq sp tac clrPh clrT refer hoax disguise call unk ccPool prank ns lmkOnly stby li shore ' +
+        'freq hour sea cal noRural nmAp calm radioOut behav restr polRole psyHosp fi home liab gore maEms maResc epa cga').split(' '));
+      for (const k of kinds) {
+        const d = KIND[k];
+        for (const f in d) if (!FLD.has(f)) bad.push('案類欄位 ' + k + '.' + f);
+        if (!(d.freq >= 0)) bad.push('沒寫 freq：' + k);
+        if (d.hour && d.hour.length !== 3) bad.push('hour：' + k);
+        if (d.calm && !['out', 'hi'].includes(d.calm)) bad.push('calm：' + k);
+        if (d.polRole && !['psych', 'traffic', 'cordon'].includes(d.polRole)) bad.push('polRole：' + k);
+        for (const c of d.fi || []) if (!FI_CAUSE[c]) bad.push('起火原因 ' + k + '：' + c);
+      }
       return JSON.stringify({ kinds, bad, cls: [...new Set(kinds.map((k) => KIND[k].cls))] });
     })()`),
   );

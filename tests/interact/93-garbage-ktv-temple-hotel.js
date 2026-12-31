@@ -14,7 +14,7 @@ const HEAD = `
     const ks = ['jelly', 'wildfood', 'dialysis', 'alcgel', 'farmspray', 'eyechem', 'firewalk', 'roadrace', 'hotspring', 'gyminj', 'busfall', 'daycare', 'mealvol', 'mahjong', 'chiroinj', 'blooddon', 'examsick', 'hairdye', 'dental', 'pilgrim', 'fingercut', 'fishbone', 'altsick'], bad = [];
     for (const k of ks) {
       if (!KIND[k].dlgm.every((l) => MED[l[2]] && (MED[l[2]].hr === 0 || EMS_MED_TAGS[MED[l[2]].imp]))) bad.push(k + '：主訴');
-      if (!PHX[k] || !(KIND_W[k] > 0)) bad.push(k + '：階段或頻率');
+      if (!PHX[k] || !(KIND[k].freq > 0)) bad.push(k + '：階段或頻率');
       const inc = mk(k);
       auto(inc); reindex();
       if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
@@ -149,7 +149,7 @@ const HEAD = `
   const r = createAppSandbox({ seed: 6 }).run(`(() => {${HEAD}
     const bad = [];
     for (const k of ['escalator', 'parktower', 'shutter', 'spokefoot', 'farmroll']) {
-      if (!PHX[k] || !(KIND_W[k] > 0) || !KIND_HOUR[k]) bad.push(k + '：階段、頻率或時段');
+      if (!PHX[k] || !(KIND[k].freq > 0) || !KIND[k].hour) bad.push(k + '：階段、頻率或時段');
       const inc = mk(k); auto(inc); reindex();
       if (!S.units.some((u) => u.inc === inc.id && isAmb(u))) bad.push(k + '：沒有派救護車');
       if (S.units.some((u) => u.inc === inc.id && u.code === '41')) bad.push(k + '：帶了指揮車');

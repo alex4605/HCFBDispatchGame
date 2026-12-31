@@ -14,6 +14,8 @@ function walkFiles(dir, ext, prefix, rel = '') {
   }
   return out;
 }
+/** 底層引用畫面層的例外上限；改掉幾處就跟著調低 */
+const LAYER_MAX = 101;
 function lint() {
   const fs = require('fs'),
     vm = require('vm'),
@@ -42,6 +44,15 @@ function lint() {
   const missDisk = loaded.filter((f) => !fs.existsSync(path.join(root, f)));
   const orphan = diskFiles.filter((f) => !loaded.includes(f));
   ok('scripts/legacy-scripts.json 腳本清單與檔案一致', !missDisk.length && !orphan.length, { missDisk, orphan });
+  // 相依方向的例外清單只減不增：檔案或名稱已經不在了就要刪掉（新增的引用由 ESLint 擋）
+  const layer = JSON.parse(fs.readFileSync(path.join(root, 'scripts/layer-exceptions.json'), 'utf8'));
+  const stale = Object.entries(layer).flatMap(([f, ns]) => {
+    const code = (src[f] || '').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ''),
+      seen = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+    return ns.filter((n) => !seen.has(n)).map((n) => f + ' ' + n);
+  });
+  const layerN = Object.values(layer).flat().length;
+  ok('相依方向例外清單沒有過期或增加', !stale.length && layerN <= LAYER_MAX, { stale, layerN, LAYER_MAX });
   // 檔名依內容命名：不用流水號（foo2.js、foo-b.js）；k9 是工作犬的正式名稱
   const serial = [...diskFiles, ...Object.keys(tsSrc)].filter(
     (f) => /(?:[0-9]|-[a-e])\.(?:js|ts)$/.test(f) && !/k9\.js$/.test(f),

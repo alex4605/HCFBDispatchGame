@@ -7,8 +7,8 @@ const when = createAppSandbox({ seed: 21 }).run(`(() => {
   const at = (h) => { S.t = (((h - 6 + 24) % 24) / 24) * DAY_LEN + 0.05; };
   const HRS = [...Array(48)].map((_, i) => i / 2);
   // 案類全天平均的權重不變；半夜沒有診所轉診、營養午餐與消防栓查察，白天沒有夜市氣爆
-  o.mean = Object.keys(KIND_HOUR).every((k) => { let s = 0; for (let h = 0; h < 240; h++) s += kindHourX(k, h / 10); return Math.abs(s / 240 - 1) < 0.02; });
-  o.kinds = Object.keys(KIND_HOUR).every((k) => KIND[k]);
+  o.mean = Object.keys(KIND).filter((k) => KIND[k].hour).every((k) => { let s = 0; for (let h = 0; h < 240; h++) s += kindHourX(k, h / 10); return Math.abs(s / 240 - 1) < 0.02; });
+  o.kinds = Object.values(KIND).filter((d) => d.hour).length > 80;
   at(3); const night = new Set(); for (let i = 0; i < 1500; i++) night.add(pickKindW(['ems', 'clinic', 'schoolfood', 'insp_ws', 'heat', 'drunk', 'cook'], 'city'));
   o.night = !night.has('clinic') && !night.has('schoolfood') && !night.has('insp_ws') && !night.has('heat') && night.has('ems') && night.has('drunk') && night.has('cook');
   at(10); const day = new Set(); for (let i = 0; i < 1500; i++) day.add(pickKindW(['nightmkt', 'clinic', 'crowd'], 'city'));

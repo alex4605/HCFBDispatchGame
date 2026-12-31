@@ -102,7 +102,7 @@ function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   const scl = schoolLines(LMK_NEXT, k); // 學校有各級專屬的報案內容
   incComplaint(inc, d, scl);
   if (d.hoax) inc.nm = d.disguise[0];
-  if (z === 'airport' && AIRPORT_NM[k]) inc.nm = AIRPORT_NM[k];
+  if (z === 'airport' && KIND[k].nmAp) inc.nm = KIND[k].nmAp;
   caseXSpawn(inc, d);
   if (ov) {
     if (ov.sc) inc.pm.sc = ov.sc;

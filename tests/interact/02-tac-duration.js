@@ -7,7 +7,7 @@ const histCalCheck = (() => {
   const sb = createAppSandbox({ seed: 13 });
   return sb.run(`(() => {
     const tacKeys = Object.keys(KIND).filter((k) => !!TACK[k]);
-    const calCovered = tacKeys.every((k) => typeof STRAT_TAC_CAL[k] === 'number' && STRAT_TAC_CAL[k] > 0);
+    const calCovered = tacKeys.every((k) => KIND[k].cal > 0);
     // 找市區可進大型車的格位生成各類案件
     let cPos = null;
     for (const c of SPAWNC) {

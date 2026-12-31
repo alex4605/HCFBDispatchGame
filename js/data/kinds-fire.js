@@ -1,7 +1,32 @@
 // 案類定義 KIND：火警（住宅、廠房、野外、隧道、市場、儲能與太陽能）；百貨、醫院、倉庫等場所與車船火警接在 kinds-fire-places.js
+//
+// 每種案件自己的設定都寫在它的 KIND 項目裡，不要另外開「案類 → 值」的表。跨系統的欄位：
+//   進線 freq 每千件約幾件（必填，只由其他案件衍生的寫 0）、hour [時段外剩多少, 起, 迄]（超過 24 為隔天）、
+//      sea [季節, 其他季節的倍率]、noRural 鄉間不會有、nmAp 發生在機場時的名稱
+//   電話 calm 受理員結尾的叮囑：out 戶外、hi 高樓與場所；behav 行為類，不安撫也不叮囑
+//   無線電 radioOut 在室外（不播室內用語）、restr 可以講約束與情緒
+//   支援 polRole 警方任務：psych 行為戒護、traffic 交通疏導、cordon 外圍警戒；epa 毒化災應變隊、cga 海巡、
+//      maEms 鄰縣市救護量能、maResc 署特搜與重大救助
+//   處置 cal 電腦自動處置的耗時倍率（有戰術畫面的案類要寫）、gore 血汙清消、psyHosp 可送精神專科
+//   火調 fi 可能的起火原因（FI_CAUSE）、home 住宅類、liab 涉及業者或管理權人責任
+// 一條規則適用一群案類時用 KIND_SET（src/data/kind-groups.ts）；案件池的地點清單順序會影響抽選，留在 kinds-pool.js
 'use strict';
 const KIND = {
-  mfire: { n: '民宅火警', ch: '火', col: C.red, lv: 0, w: 1, carry: 1, z: 'city', cls: '火警', fire: 1 },
+  mfire: {
+    n: '民宅火警',
+    ch: '火',
+    col: C.red,
+    lv: 0,
+    w: 1,
+    carry: 1,
+    z: 'city',
+    cls: '火警',
+    fire: 1,
+    freq: 5,
+    cal: 1.05,
+    fi: ['wire', 'appl', 'cook_left', 'incense', 'butt', 'arson', 'ebike'],
+    home: 1,
+  },
   hifire: {
     n: '高樓火警',
     ch: '高',
@@ -14,8 +39,31 @@ const KIND = {
     cls: '火警',
     fire: 1,
     hi: 1,
+    freq: 0.8,
+    cal: 1.9,
+    noRural: 1,
+    calm: 'hi',
+    fi: ['wire', 'appl', 'cook_left', 'butt', 'arson'],
+    home: 1,
   },
-  fact: { n: '工廠火警', ch: '工', col: C.red, lv: 2, w: 1, carry: 1, big: 1, z: 'city', cls: '火警', fire: 1, fac: 1 },
+  fact: {
+    n: '工廠火警',
+    ch: '工',
+    col: C.red,
+    lv: 2,
+    w: 1,
+    carry: 1,
+    big: 1,
+    z: 'city',
+    cls: '火警',
+    fire: 1,
+    fac: 1,
+    freq: 0.8,
+    cal: 1,
+    nmAp: '修護棚廠火警',
+    fi: ['work_hot', 'wire'],
+    liab: 1,
+  },
   forest: {
     n: '山林火警',
     ch: '林',
@@ -30,6 +78,9 @@ const KIND = {
       ['山上一直冒煙，火往山下的民宅燒過來', '風很大，附近好幾戶都在收東西準備撤'],
       ['果園旁邊的山坡燒起來了', '火線很長，已經燒到竹林'],
     ],
+    freq: 0, // 大型延燒山火由特殊日「山林大火」觸發
+    cal: 1.82,
+    radioOut: 1,
   },
   smoke: {
     n: '地下室濃煙',
@@ -56,6 +107,9 @@ const KIND = {
       ['地下室冒白煙，味道很嗆', '電箱那邊有啪啪的聲音，我不敢下去看'],
       ['社區 B1 都是煙，警報一直在響', '管理員說已經斷電了，可是煙還在冒'],
     ],
+    freq: 0.6,
+    cal: 3.1,
+    nmAp: '航廈地下室濃煙',
   },
   tunnel: {
     n: '隧道火警',
@@ -78,6 +132,12 @@ const KIND = {
       ['隧道口一直冒黑煙，車都退出來了', '裡面喇叭一直響，聽起來很多車停住'],
       ['前面有車撞護欄起火，煙很嗆', '我們躲在避難通道裡面，大概五個人'],
     ],
+    freq: 12, // 不吃區域加權；只從國道與山區兩區抽，實測約每 700 件一次
+    cal: 1.12,
+    calm: 'out',
+    radioOut: 1,
+    polRole: 'traffic',
+    liab: 1,
   },
   market: {
     n: '傳統市場火警',
@@ -106,6 +166,11 @@ const KIND = {
       ['早市那邊火很大，鐵皮頂都在燒', '攤商都跑出來了，可是東西還在裡面'],
       ['市場巷子很窄，火已經燒過去三攤', '消防車可能開不進來，要從後門'],
     ],
+    freq: 0.2,
+    cal: 1.53,
+    polRole: 'cordon',
+    fi: ['wire', 'appl'],
+    liab: 1,
   },
   grassfire: {
     n: '雜草火',
@@ -126,6 +191,11 @@ const KIND = {
       ['空地雜草燒起來了，風一吹一直擴大', '旁邊有鐵皮屋跟汽車'],
       ['河堤的芒草在燒，煙很大', '火往堤防另一邊延燒'],
     ],
+    freq: 6,
+    cal: 2.85,
+    calm: 'out',
+    radioOut: 1,
+    fi: ['butt', 'burn', 'arson'],
   },
   wastefire: {
     n: '資源回收場火警',
@@ -149,6 +219,13 @@ const KIND = {
       ['資源回收場整堆塑膠在燒，黑煙很大', '裡面還有瓦斯鋼瓶'],
       ['廢棄物堆置場悶燒好幾個小時，越燒越旺', '附近居民一直在咳嗽'],
     ],
+    freq: 0.8,
+    cal: 1.44,
+    calm: 'out',
+    radioOut: 1,
+    fi: ['batt', 'butt', 'arson'],
+    liab: 1,
+    epa: 1,
   },
   evfire: {
     n: '電動車／儲能火警',
@@ -171,6 +248,11 @@ const KIND = {
       ['地下停車場一台電動車在冒白煙，還有爆裂聲', '旁邊好幾台車都停得很近'],
       ['工廠的儲能櫃在冒煙，味道很刺鼻', '員工說電池模組溫度警報一直響'],
     ],
+    freq: 0.6,
+    cal: 3.4,
+    radioOut: 1,
+    fi: ['ebike', 'batt'],
+    liab: 1,
   },
   solarfire: {
     n: '太陽能板屋頂火警',
@@ -193,5 +275,10 @@ const KIND = {
       ['鐵皮屋頂的太陽能板冒火花，一直在燒', '屋頂上沒有人，下面是倉庫'],
       ['公寓頂樓的光電板起火了', '住戶說有聽到啪啪的聲音'],
     ],
+    freq: 0.5,
+    cal: 1.15,
+    calm: 'out',
+    fi: ['solar'],
+    liab: 1,
   },
 };

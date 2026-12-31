@@ -488,28 +488,6 @@ const say = (t, u, inc) =>
     .replace(/\{s\}/g, stName(u).replace(/分隊.*$/, ''))
     .replace(/\{L\}/g, inc ? effLines(inc) : 1);
 // 通聯文字與現場狀態對照：句子提到的事實在遊戲狀態中不成立時，就不播這一句
-const OUTK = {
-  carfire: 1,
-  truckfire: 1,
-  grassfire: 1,
-  tentfire: 1,
-  ship: 1,
-  aircraft: 1,
-  airlanding: 1,
-  hotbrake: 1,
-  fuelspill: 1,
-  cabinsmoke: 1,
-  elec: 1,
-  forest: 1,
-  cargo: 1,
-  evfire: 1,
-  wastefire: 1,
-  garbtruck: 1,
-  busfire: 1,
-  landfill: 1,
-  tunnel: 1,
-};
-const BEHAVK = { psych: 1, crisis: 1, selfharm: 1, suicall: 1, hypervent: 1, dv: 1, campus: 1 };
 /** 無線電用語合理性：[符合的用語, 當下狀態是否成立] @type {Array<[RegExp,(s:any)=>any]>} */
 const FITS = [
   [/警方已|由警方|警力|警方全程|警方陪同|警方會合|警方掩護/, (s) => s.pol],
@@ -565,9 +543,9 @@ function fitState(inc) {
     pol: inc.pol === POL_ST.here || !!d.police || !!d.tac,
     trap: inc.pm.trap > 0,
     eff: effLines(inc),
-    out: !!(OUTK[inc.k] || d.wild || inc.z === 'hiway' || inc.z === 'forest'),
+    out: !!(d.radioOut || d.wild || inc.z === 'hiway' || inc.z === 'forest'),
     tx: inc.phs.some((p) => /車內照護|到院交接|後送|送醫/.test(p)),
-    restr: !!BEHAVK[inc.k] || inc.need.some((g) => g.item === '約束器材'),
+    restr: !!d.restr || inc.need.some((g) => g.item === '約束器材'),
   };
 }
 function pickFit(list, inc, txt) {
