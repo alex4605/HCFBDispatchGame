@@ -132,6 +132,30 @@ const commonRules = {
   'no-unsafe-optional-chaining': 'error',
 };
 
+/**
+ * 相依方向：資料、世界、模擬（js/data、js/world、js/sim）不可引用畫面與戰術層
+ * （js/render、js/tac、js/ui 與 js/ 根目錄）宣告的名稱。整理前就有的引用列在
+ * scripts/layer-exceptions.json；那份清單只減不增，用不到的項目由 `npm run test:lint` 擋下。
+ */
+const LOW_LAYER = /^js\/(?:data|world|sim)\//;
+/** @type {Record<string, string[]>} */
+const layerExceptions = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/layer-exceptions.json'), 'utf8'));
+const upperNames = [...decls]
+  .filter(([, list]) => list.every((d) => d.file.startsWith('js/') && !LOW_LAYER.test(d.file)))
+  .map(([name, list]) => ({
+    name,
+    message: `它宣告在畫面／戰術層（${list[0].file}），資料、世界、模擬層不能引用；共用的部分請移到 js/data 或 js/sim。`,
+  }));
+/** @param {string} rel */
+const layerRules = (rel) => {
+  if (!LOW_LAYER.test(rel)) return {};
+  const skip = new Set(layerExceptions[rel] || []),
+    // 只放這個檔真的寫到的名稱，規則清單才不會拖慢檢查
+    seen = new Set(fs.readFileSync(path.join(ROOT, rel), 'utf8').match(/[A-Za-z_$][\w$]*/g));
+  const names = upperNames.filter((u) => seen.has(u.name) && !skip.has(u.name));
+  return names.length ? { 'no-restricted-globals': ['error', ...names] } : {};
+};
+
 // Build per-file configs for each classic browser script so symbols declared in
 // *other* files are exposed as globals, while duplicates across files trigger no-redeclare.
 const browserScriptConfigs = scriptFiles.map((rel) => {
@@ -154,7 +178,7 @@ const browserScriptConfigs = scriptFiles.map((rel) => {
         ...otherGlobals,
       },
     },
-    rules: commonRules,
+    rules: { ...commonRules, ...layerRules(rel) },
   };
 });
 

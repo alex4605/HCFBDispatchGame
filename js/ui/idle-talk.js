@@ -27,14 +27,6 @@ function talkPick(all, h, t) {
   return l;
 }
 
-/** 穩定雜湊 @param {string} s */
-function talkHash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  h ^= h >>> 13;
-  return Math.imul(h, 2654435761) >>> 0;
-}
-
 /** 今天聊的幾個話題：每個地方不同、隔天換一批 @param {string[][][]} T 話題表 @param {string} key 地點代號 @param {number} n 幾個 @returns {string[][]} */
 function talkTopics(T, key, n) {
   const o = [];

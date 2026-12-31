@@ -1,9 +1,6 @@
 // 改裝中心：跟車上現在的配備比，改了哪些、哪些是換低；還沒套用就換車的提醒；用滑鼠拖曳器材
 'use strict';
 
-/** 這輛車的現況：已採購、等著送廠的改裝也算 @param {Unit | null} u */
-const garageBase = (u) => (u ? u.refitCfg || u.cfg || null : null);
-
 /** 選項的費用 @param {any} cls @param {string} key @param {any} v */
 function garTierCost(cls, key, v) {
   if (key === 'chassis') return (cls.chassis[v] || cls.chassis[1]).cost;

@@ -2,8 +2,6 @@
 // 船舶火警與岸邊建築火警共用（tacSea）；射水效果在 tac-ship-cg.js，畫面在 tac-sea-draw.js。沿岸位置 u 為 -1～1（畫面左或上為 -1）
 'use strict';
 
-/** 默契門檻：hi 以上會自己注意船上有沒有人、火往哪一段燒；lo 以下到了就停在原地，要人指定 */
-const SEA_TRUST = { hi: 55, lo: 40 };
 const SEA_REACH = 4; // 水砲打得到建築幾層
 const SEA_SPD = { cg: 0.35, rib: 0.25 }; // 每秒移動多少 u
 const SEA_PICK = { cg: 16, rib: 26 }; // 靠過去之後接人要幾秒

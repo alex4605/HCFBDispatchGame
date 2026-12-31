@@ -32,14 +32,6 @@ function scRR(g, x, y, w, h, r) {
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
 }
-function crewOf(u) {
-  if (u.code === '91') return u.crew || 2;
-  if (u.code === '搜') return 5;
-  if (u.code === '41') return 2;
-  if (u.code === '指') return 4;
-  if (u.code === '艇') return 3;
-  return 3;
-}
 // 現場繪製是否正疊繪於大地圖真實 20m/格 比例層（由 sceneLayers() 設定）
 let _scOnMap = false;
 /** 現場圖層每公尺像素數：大地圖模式嚴格對齊 20m/格 標線比例，獨立現場面板採 0.09*c */

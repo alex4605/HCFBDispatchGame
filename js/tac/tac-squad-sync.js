@@ -97,7 +97,6 @@ function tacSync(inc) {
     return false;
   });
 }
-const tacIn = (q) => q.f >= 0;
 // 可通行的鄰點：同層經門相通；樓梯間上下樓（含登頂至 RF 屋頂分區）；1F 入口或已開通之架梯窗口通往屋外（機器人禁走梯與登頂）
 function tacAdj(B, f, c, opt) {
   const isBot = !!(opt && opt.ty === 'robot'),

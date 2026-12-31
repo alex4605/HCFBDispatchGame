@@ -270,3 +270,18 @@ const onScene = (inc) => {
 const incHasUnit = (inc, pred) => onScene(inc).some(pred) || S.units.some((u) => u.inc === inc.id && pred(u));
 // 艇下水、機器人卸載完成前（lnT）還不算投入作業
 const onDuty = (u) => (u.st === 'work' && !(u.lnT > S.t)) || u.st === 'tx' || u.st === 'give' || u.st === 'clean';
+
+/** 分隊全名 */
+function stnName(si) {
+  const n = SPOT[si] ? SPOT[si].n : '';
+  return ST_FULL[n] || n + '分隊';
+}
+
+function crewOf(u) {
+  if (u.code === '91') return u.crew || 2;
+  if (u.code === '搜') return 5;
+  if (u.code === '41') return 2;
+  if (u.code === '指') return 4;
+  if (u.code === '艇') return 3;
+  return 3;
+}

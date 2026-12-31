@@ -1,10 +1,6 @@
 // 車輛動態、進線案件、通聯紀錄、車輛資料、採購等面板 HTML
 // 接續檔：panels-roster.js（車輛資料、人員名冊與調動、關係量表的面板 HTML）
 'use strict';
-const fmt = (s) => {
-  s = Math.max(0, Math.round(s));
-  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-};
 // 可收合的說明（預設收合只顯示一行摘要；展開狀態跨重繪保留）：key 為唯一鍵，sum 為摘要，body 為完整說明 HTML
 /** @type {Record<string, boolean>} */
 const UI_FOLD = {};

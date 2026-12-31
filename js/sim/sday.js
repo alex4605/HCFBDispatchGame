@@ -395,3 +395,12 @@ function sdayGrid(cur) {
   }
   SDS = g;
 }
+
+/** 颱風／豪雨強度：{rain, wind}（特殊日中段最強） */
+function sirenWx() {
+  const cur = S.sday && S.sday.cur;
+  if (!cur || (cur.k !== 'rain' && cur.k !== 'typhoon')) return null;
+  const p = (S.t - cur.t0) / Math.max(1, cur.t1 - cur.t0);
+  const x = (0.45 + 0.55 * Math.sin(Math.PI * Math.max(0, Math.min(1, p)))) * (cur.lv ? 1 : 0.8);
+  return { rain: x, wind: cur.k === 'typhoon' ? x : 0 };
+}
