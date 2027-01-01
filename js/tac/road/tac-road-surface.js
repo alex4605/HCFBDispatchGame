@@ -1,13 +1,14 @@
 // 道路配置畫面：路面與車道線、交通錐、警車、資訊看板、防撞車與我方車輛
 'use strict';
 /** 路面、路肩、車道線、比例尺與作業區框線 */
-function tacRoadSurface(g, G, W, H, rd) {
+function tacRoadSurface(g, G, W, H, rd, B) {
   g.fillStyle = '#0d1015';
   g.fillRect(0, 0, W, H);
   // 路面、路肩、車道線、中央分隔
   const x0 = 0,
     x1 = W;
-  tacRoadPave(g, G, W, rd);
+  if (rd.st) tacRsStPave(g, G, W, B);
+  else tacRoadPave(g, G, W, rd);
   // 封閉車道底色
   for (const l of rd.cl) {
     g.fillStyle = 'rgba(240,160,60,.07)';
@@ -16,7 +17,9 @@ function tacRoadSurface(g, G, W, H, rd) {
   g.font = '10px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  const edgeN = { city: '騎樓店面', mtn: '邊坡', fwy: '護欄外', viaduct: '高架護欄外' }[rd.k],
+  const edgeN = rd.st
+      ? ['', '騎樓店面', '廠房', '民宅'][rd.st]
+      : { city: '騎樓店面', mtn: '邊坡', fwy: '護欄外', viaduct: '高架護欄外' }[rd.k],
     edge = (/** @type {string} */ tx, /** @type {number} */ y) => {
       g.fillStyle = 'rgba(13,16,21,.72)';
       g.fillRect(4, y - 7, g.measureText(tx).width + 8, 14);
@@ -24,7 +27,7 @@ function tacRoadSurface(g, G, W, H, rd) {
       g.fillText(tx, 8, y);
     };
   edge(edgeN, G.top - 9);
-  edge(rd.opp ? '對向車道外' : edgeN, G.bot + 9);
+  edge(rd.opp && !rd.st ? '對向車道外' : edgeN, G.bot + 9);
   // 每 50 m 刻度（不標建議長度，只是比例尺）；手機拉遠時隔幾格才寫字，不會疊在一起
   const every = G.v.s * 50 >= 62 ? 50 : G.v.s * 100 >= 62 ? 100 : 200;
   g.fillStyle = 'rgba(236,234,227,.45)';
@@ -44,7 +47,7 @@ function tacRoadSurface(g, G, W, H, rd) {
   g.setLineDash([4, 4]);
   // 只框本向車道（作業車道與封閉車道），不跨到對向
   const zl = Math.max(-1, ...rd.wk, ...rd.cl.filter((l) => l >= 0)),
-    zb = Math.min(G.bot, G.ly(zl) + G.lw / 2);
+    zb = rd.oc ? G.bot : Math.min(G.bot, G.ly(zl) + G.lw / 2);
   if (zl >= 0) g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
 }
@@ -144,7 +147,7 @@ function tacRoadCones(g, G, rd, R) {
       g.closePath();
       g.fill();
     };
-  if (rd.cl.some((l) => l >= 0) && (R.blkU || warnX > rd.Z)) {
+  if (!rd.oc && rd.cl.some((l) => l >= 0) && (R.blkU || warnX > rd.Z)) {
     const step = Math.max(6, 14 / s);
     const lanesAll = rd.cl.slice().sort((a, b) => a - b),
       lo = lanesAll[0],

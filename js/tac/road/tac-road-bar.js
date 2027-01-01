@@ -116,7 +116,7 @@ function tacRoadStatus(g, W, H, inc, rd, R) {
       mvN ? '… ' + mvN + ' 輛車移車中，停好才算數' : '',
       R.openN ? '⚠ 有車停在開放車道' : '',
       amUp.length ? '⚠ ' + amUp.map((u) => u.cs).join('、') + ' 停在作業區或上游，裝載離場較慢' : '',
-      tacRdAllClosed(rd) ? '本向全線封閉' : '',
+      tacRdAllClosed(rd) ? (rd.oc ? '雙向全線封閉' : '本向全線封閉') : '',
       rd.shT ? '路肩供車通行' : '',
       rd.qL > 15 ? '回堵 ' + (rd.qL >= 1000 ? (rd.qL / 1000).toFixed(1) + ' km' : rd.qL + ' m') : '',
       rd.tma === 2 ? (R.blkU ? '✓ 防撞緩衝車' : '') : rd.tma === 1 ? '… 高公局防撞車趕赴中' : '',
