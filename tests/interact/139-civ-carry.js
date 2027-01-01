@@ -1,4 +1,4 @@
-// 互動回歸測試 495、496：民眾帶的東西與姿勢（tac-draw-civ-carry.js）、樓下民眾避開擔架與警車（tac-draw-bystander.js）
+// 互動回歸測試 495～497：民眾帶的東西與姿勢（tac-draw-civ-carry.js）、樓下民眾避開擔架與警車（tac-draw-bystander.js）
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -61,3 +61,24 @@ const spot = app.run(`(() => {
   return o;
 })()`);
 check('496. 樓下民眾讓出救護組擔架的位置；高危現場退到警車外、對街的人行道', spot.ok, spot);
+
+const apart = app.run(`(() => {
+  const o = {}, B = TAC.B;
+  drawTac();
+  const G = { t: 60, bx: 100, by: 200, bw: 600, bh: 300 }, fr = 6, put = [];
+  const q = { u: 'a', ty: 'pump', task: 'idle', side: 'n', f: -1 };
+  const pos = [0, 1, 2, 3].map(() => tacOutApart(G, B, q, [300, 180], fr, put));
+  // 原地的不動，後來的沿牆面排開；做事中的不受影響
+  o.first = pos[0][0] === 300;
+  o.gap = pos.every((a, i) => pos.every((b, j) => i === j || Math.abs(a[0] - b[0]) >= fr * 5.6 - 0.01)) && pos.every((p) => p[1] === 180);
+  o.work = tacOutApart(G, B, { ...q, task: 'search' }, [300, 180], fr, put)[0] === 300;
+  // 不會站在車頂
+  const tv = TAC.tv;
+  TAC.tv = { x: { x: 300, y: 180, vert: false, s: 'n', len: 70, wid: 22 } };
+  const on = tacOffVeh(G, B, q, [310, 184], fr), off = tacOffVeh(G, B, q, [310, 260], fr), inn = tacOffVeh(G, { ...B, out: 0 }, { ...q, f: 0 }, [310, 184], fr);
+  TAC.tv = tv;
+  o.veh = Math.abs(on[1] - 180) >= 11 + fr && off[1] === 260 && inn[1] === 184;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('497. 屋外待命的小組沿牆面排開、不疊在一起，走過停著的車時從旁邊繞', apart.ok, apart);

@@ -20,9 +20,10 @@ function tacBySpot(G, B, i) {
     a1 = a0 + (hz ? G.bw : G.bh),
     at = hz ? d[0] : d[1],
     dir = at - a0 > a1 - at ? -1 : 1,
+    near = B.psych ? 14 : 6.5, // 離門口多遠開始站；精神急症現場門外兩側是戒護的員警
     // 救護組在門口備妥擔架時，外排讓出那一段，後面的人往隊尾補
     rd = dir < 0 && !B.rtf ? tacEmsReadyLats(G, B, s) : [],
-    lt = (/** @type {number} */ n) => at + dir * (r * 6.5 + Math.floor(n / 2) * r * 2.7 + (n % 2 ? r * 1.3 : 0) + hsh(n + 3, 17) * r * 0.7); // prettier-ignore
+    lt = (/** @type {number} */ n) => at + dir * (r * near + Math.floor(n / 2) * r * 2.7 + (n % 2 ? r * 1.3 : 0) + hsh(n + 3, 17) * r * 0.7); // prettier-ignore
   let k = 0;
   for (let left = i - 1; ; k++) {
     if (rd.length && k % 2 && rd.some((c) => Math.abs(lt(k) - c) < r * 5.2)) continue;
@@ -31,7 +32,7 @@ function tacBySpot(G, B, i) {
   const row = k % 2,
     j = Math.floor(k / 2),
     // 站到屋角就滿了，後面的人不畫、只算人數（回傳值第四項為 1）；門的另一頭是小組待命的位置，要空出來
-    full = j > Math.max(0, Math.floor(((dir > 0 ? a1 - at : at - a0) - r * 8.5) / (r * 2.7))) ? 1 : 0,
+    full = j > Math.max(0, Math.floor(((dir > 0 ? a1 - at : at - a0) - r * (near + 2)) / (r * 2.7))) ? 1 : 0,
     l = Math.max(a0 + r, Math.min(a1 - r, lt(k))),
     inner = hz ? (out < 0 ? b[1] + b[3] : b[1]) : out < 0 ? b[0] + b[2] : b[0],
     // 高危現場：警車停在靠建物那一側，民眾退到封鎖線外、對街的人行道
