@@ -416,6 +416,7 @@ interface WaterMap {
   on: number;
   /** 在這個時刻之前不再回報「路被中繼車擋住」 */
   carSay?: number;
+  hoseSay?: number; // 水帶擋路上次回報的時限
   by: string;
   /** 車的位置（格座標） */
   cars: Record<string, number[]>;
