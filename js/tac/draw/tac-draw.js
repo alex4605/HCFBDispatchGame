@@ -144,7 +144,7 @@ function tacFarTiles(g, G, B, T) {
 function tacVehRear(uId, tp, latOff, ext) {
   const tv = TAC.tv && TAC.tv[uId];
   if (!tv || !tp) return { p: tp, out: tp };
-  const hd = tv.vert ? -Math.PI / 2 : Math.PI;
+  const hd = tv.rot !== undefined ? tv.rot : tv.vert ? -Math.PI / 2 : Math.PI;
   const rx = -Math.cos(hd),
     ry = -Math.sin(hd);
   const lx = -ry,

@@ -96,6 +96,10 @@ function tacPan(dx, dy) {
 /** 看全圖：整張地圖縮進目前看得到的範圍 */
 function tacCamFit(inc) {
   const vz = tacVz(inc);
+  if (tacRsInc(inc) && tacRoadOn(inc)) {
+    tacRsLook(inc, false);
+    return;
+  }
   if (!tacMapOn(inc)) {
     viewClamp(Object.assign(vz, { z: 1 }), tW, tH);
     return;
@@ -136,7 +140,7 @@ function tacCamKey(e) {
     tacZoomBy(k === '+' || k === '=' ? 1.2 : 1 / 1.2, tW / 2, tH / 2, 0, 0);
     return true;
   }
-  if (k === 'home' && !tacRoadOn(inc)) {
+  if (k === 'home' && (!tacRoadOn(inc) || tacRsInc(inc))) {
     tacCamFit(inc);
     tacZoomSync();
     return true;

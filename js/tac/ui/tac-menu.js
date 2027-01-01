@@ -56,7 +56,9 @@ function tacMenuWhy(B, q, k, hit) {
     const ent = B.ents.find((e) => e.side === s);
     if (k === 'exit') return tacIn(q) ? tacOrdWhy(B, q, k) : null;
     if (k === 'truck')
-      return (q.ty === 'pump' || q.ty === 'ladder') && B.sd[s].road && s !== q.tside ? tacOrdWhy(B, q, k) : null;
+      return (q.ty === 'pump' || q.ty === 'ladder') && B.sd[s].road && (s !== q.tside || tacRsOn(B))
+        ? tacOrdWhy(B, q, k)
+        : null;
     if (k === 'cover')
       return B.exp[s] === undefined || (q.ty !== 'pump' && !q.vol)
         ? null

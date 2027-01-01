@@ -231,6 +231,8 @@ function tacSqPos(B, G, q, i) {
         const dg = tacDeconGeom(G, B);
         return [dg.opX, dg.opY];
       }
+      // 道路現場：站在自己車停的位置旁邊
+      if (G.rs && q.task !== 'ask') return tacRsOut(G, B, q, i, side);
       if (
         (q.task === 'trans' || q.task === 'pitchlad') &&
         side === q.ws &&

@@ -37,7 +37,7 @@ function tacAck(B, id) {
     q = B.sq.find((x) => x.u === id);
   if (!q || q.down || q.gone || q.ty === 'robot' || !tfxLive(B) || TFX.out || tacFxFocus() > 0) return;
   const inc = findInc(TAC.id);
-  if (!inc || tacRoadOn(inc)) return;
+  if (!inc || (tacRoadOn(inc) && !tacRsInc(inc))) return;
   if (now - TAC_ACK.last < TAC_ACK_GAP || now - (TAC_ACK.at.get(id) ?? -1e9) < TAC_ACK_SAME) return;
   if (TAC_ACK.at.size > 80) TAC_ACK.at.clear();
   TAC_ACK.at.set(id, now);

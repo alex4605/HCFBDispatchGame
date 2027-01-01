@@ -4,8 +4,15 @@
 // 接續檔：tac-road-surface.js（路面與車輛）、tac-road-bar.js（按鈕與狀態列）、tac-road-drag.js（拖曳車輛、緩撞車與拖吊車、移車動畫）
 'use strict';
 
-/** 道路配置模式是否開著（有道路模型才算） @param {Incident} inc */
-const tacRoadOn = (inc) => !!(TAC.road && inc && inc.tac && inc.tac.traf && inc.tac.traf.rd);
+/** 畫面是不是道路畫布：道路現場一律是，街道類案件要開「道路配置」 @param {Incident} inc */
+const tacRoadOn = (inc) =>
+  !!(
+    inc &&
+    inc.tac &&
+    inc.tac.traf &&
+    inc.tac.traf.rd &&
+    (TAC.road || (tacRsOn(inc.tac) && !(inc.hist && /^(ov|stn)$/.test(inc.hist.view))))
+  );
 
 /** 每公尺幾像素的範圍；一條車道連同車身比例相當於幾公尺寬（車身佔車道 0.62，換算剛好是 2.5 m 的車寬） */
 const TAC_RD_ZMIN = 0.6,
@@ -15,6 +22,11 @@ const TAC_RD_ZMIN = 0.6,
 /** 道路視圖狀態：s 每公尺幾像素、c 畫面中心（公尺）、oy 上下移動（像素） @param {TacRoad} rd @param {number} W */
 function tacRoadView(rd, W) {
   if (TAC.rv && TAC.rv.W === W) return TAC.rv;
+  // 道路現場：一開始看作業區，人員看得清楚
+  if (tacRsRd(rd) && rd.rec !== 1) {
+    TAC.rv = { W, s: tacRsNearS(rd, W), c: 0, oy: 0 };
+    return TAC.rv;
+  }
   // 恢復交通時拉近到作業區，看得清楚每一台事故車；平時看到整段上游
   const rec = rd.rec === 1,
     lo = -rd.Z - (rec ? 80 : 90),
@@ -51,11 +63,13 @@ function tacRoadGeo(rd, up, W, H) {
   // 路面位置固定，面板縮放時不重排；真的放不下才往上移
   const PH = TAC.pl ? TAC.pl.h : H,
     v = tacRoadView(rd, W),
+    rs = tacRsRd(rd),
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
-    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * TAC_RD_LANE),
-    tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0),
+    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * (rs ? TAC_RS_LANE : TAC_RD_LANE)),
+    ih = rs && rd.k === 'viaduct' ? lw * TAC_RS_EDGE.viaduct : 0, // 高架的內側路肩
+    tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
     hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
-    over = tall > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
+    over = tall + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
     mid = PH / 2 - tall / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
   v.oy = over ? Math.max(H - 90 - tall - mid, Math.min(hb - mid, v.oy || 0)) : 0;
@@ -76,7 +90,8 @@ function tacRoadGeo(rd, up, W, H) {
       }
       return best;
     };
-  return { v, sg, lw, over, top, sx, mx, ly, yl, bot: top + (rd.ln + rd.opp + rd.shd + (rd.opp ? 0.3 : 0)) * lw };
+  const bot = top + (rd.ln + rd.opp + rd.shd + (rd.opp ? 0.3 : 0)) * lw + ih;
+  return { v, sg, lw, over, top, sx, mx, ly, yl, bot, ih };
 }
 
 /**
@@ -88,10 +103,14 @@ function tacRoadDraw(g, W, H, inc, B, T) {
     up = B.traf.up,
     G = tacRoadGeo(rd, up, W, H),
     R = tacRoadRisk(inc, B); // 畫面即時重算（拖曳後馬上看到），不影響亂數
+  // 道路現場：救援的人員、受困者與水帶也畫在這張圖上（tac-road-scene-draw.js）
+  const S0 = tacRsGeo(B);
+  if (S0) tacRsFollow(inc, G);
   TAC.hits = [];
   TAC.rdHits = [];
   tacRoadSurface(g, G, W, H, rd);
   tacSkyRoadGround(g, G, W);
+  if (S0) skyCrewStart(g);
   skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRrBayDraw(g, G, inc, B);
@@ -103,11 +122,14 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   if (rd.cms) tacRoadCms(g, G, W);
   tacRrTowDraw(g, G, B, T);
   if (rd.tma === 2 && rd.tmaP) tacRoadTma(g, G, rd, T);
+  if (S0) tacRsGround(g, inc, B, S0, T);
   tacRoadUnits(g, G, inc, rd, R, T);
   tacRoadExtrLines(g, G, B, rd);
+  if (S0) tacRsPeople(g, inc, B, S0, T);
   tacRdDragDraw(g, G, inc, B);
   tacSkyRoadTop(g, W, G);
-  tacRrBadges(g, G, inc, B);
+  // 救援中畫面中央留給人員與受困者，移車順序看側欄或拉遠再排
+  if (!S0 || rd.rec || tacRsFar()) tacRrBadges(g, G, inc, B);
   tacRrTags(g, G, inc, B);
   g.lineWidth = 1; // 前面畫的刹車痕、管線會依倍率加粗
   // 放大後路面會伸到按鈕與狀態列底下：墊一層底色
@@ -118,4 +140,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   }
   tacRoadBar(g, G, W, inc, B, rd);
   tacRoadStatus(g, W, H, inc, rd, R);
+  if (!S0) return;
+  tacRsTop(g, inc, B, S0, T);
+  tacDrawPauseBar(g, S0);
 }

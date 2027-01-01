@@ -80,6 +80,7 @@ function tacCrossBld(G, a, b) {
 
 /** 屋外兩點之間：會穿過現場時改走外圍轉角，挑近的那一邊 @param {any} G @param {number[]} a @param {number[]} b @returns {number[][]} */
 function tacPerim(G, a, b) {
+  if (G.rs) return [a, b]; // 道路現場沒有外牆
   const inB = (/** @type {number[]} */ p) => p[0] > G.bx && p[0] < G.bx + G.bw && p[1] > G.by && p[1] < G.by + G.bh;
   if (inB(a) || inB(b) || !tacCrossBld(G, a, b)) return [a, b];
   // 防火巷走巷子中間；緊貼鄰棟的那一側走不過去，除非沒有別的路

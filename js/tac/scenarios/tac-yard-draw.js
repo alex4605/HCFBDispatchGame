@@ -42,6 +42,12 @@ function tacYardPool(g, r) {
 }
 // 繪製：各區（堆置物、化學桶、鋼瓶、辦公室、加油島、油槽、便利商店、車道）
 function tacYardCell(g, G, B, n, x, r) {
+  // 道路現場：路面、店面與事故車由道路畫布畫，這裡只加油池與受困標示
+  if (G.rs) {
+    if (x.pool) tacYardPool(g, r);
+    tacScPostDraw(g, B, x, r);
+    return;
+  }
   const t = G.t,
     ch = x.char || 0,
     burnt = (x.fu < 0.05 || ch >= 0.8) && n.ty === 'room',

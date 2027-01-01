@@ -439,7 +439,8 @@ function tacSysDraw(g, G, B, vf) {
       g.fillText('冷卻 ' + bv.cool.toFixed(1) + ' 線', r[0] + 4, r[1] + r[3] - 2);
     }
   }
-  if (B.traf) {
+  // 道路現場的阻擋與交管寫在下方的狀態列
+  if (B.traf && !G.rs) {
     const up = B.traf.up,
       y = G.by - 14,
       x0 = G.bx + 8,

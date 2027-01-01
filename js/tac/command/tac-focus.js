@@ -181,7 +181,8 @@ function tacFocusSee(inc, B, f, c) {
   tacFloor(B, f - TAC.vf);
   TAC.see = { f, c, t: performance.now() };
   if (isMob()) TAC.mPane = '';
-  tacCamFit(inc);
+  if (tacRsOn(B)) tacRsSee(inc, c);
+  else tacCamFit(inc);
 }
 
 /** 平面圖上閃動的外框（約 3 秒） @param {CanvasRenderingContext2D} g @param {any} G @param {number} vf */

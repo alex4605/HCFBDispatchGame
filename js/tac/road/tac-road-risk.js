@@ -182,6 +182,7 @@ function tacRoadStep(inc, B) {
     rd = T.rd;
   tacRoadOpsStep(inc, B);
   tacRoadAuto(inc, B);
+  if (tacRsRd(rd)) tacRsSides(B);
   tacRdMoveStep(inc, B, 1);
   const R = tacRoadRisk(inc, B);
   // 存檔只留數值（不放車輛與小組物件）

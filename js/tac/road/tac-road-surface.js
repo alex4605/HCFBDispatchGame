@@ -73,14 +73,24 @@ function tacRoadPave(g, G, W, rd) {
     for (let l = rd.ln + 1; l < rd.ln + rd.opp; l++) dash(G.ly(l) - G.lw / 2, 0.15);
   } else line(yMid - 0.4 * K, fwy ? RDA.white : RDA.yel, 0.2);
   // 路外
-  const strip = 18;
+  const strip = tacRsRd(rd) ? Math.max(18, G.lw * 0.9) : 18;
   for (const [y, k] of [
     [G.top, -1],
     [G.bot, 1],
   ]) {
     const C = rdaAx(g, true, Math.max(5, Math.min(K, 8)));
     if (city) {
-      rdaWalk(C, 0, W, y, y + k * strip, 'brick');
+      // 人行道固定寬度，後面是店面
+      const wk = Math.min(strip, 24);
+      rdaWalk(C, 0, W, y, y + k * wk, 'brick');
+      if (strip > wk) {
+        X.rect(0, W, y + k * wk, y + k * strip, '#35322d');
+        const sp = 5 * s;
+        for (let x = org % sp; x < W; x += sp) {
+          X.rect(x, x + 1.5, y + k * wk, y + k * strip, '#1d1b18');
+          X.rect(x + sp * 0.12, x + sp * 0.88, y + k * wk, y + k * (wk + 3), '#5b7486'); // 店面玻璃
+        }
+      }
       X.rect(0, W, y - k * 2.5, y - k * 0.5, RDA.red);
     } else {
       X.rect(0, W, y, y + k * strip, rd.k === 'mtn' ? '#26331f' : rd.k === 'viaduct' ? '#101317' : '#1f2a1c');
@@ -225,31 +235,45 @@ function tacRoadTma(g, G, rd, T) {
 function tacRoadUnits(g, G, inc, rd, R, T) {
   const s = G.v.s;
   // 我方車輛
-  const flash = Math.floor(T * 4) % 2,
+  const rs = tacRsRd(rd),
+    near = rs && s >= TAC_RS_NEAR,
+    flash = Math.floor(T * 4) % 2,
     dragId = TAC.rv.drag && TAC.rv.drag.id,
     labs = []; // 已畫的車名位置：相鄰的車錯開上下，避免文字重疊
+  if (rs) {
+    TAC.tp = {};
+    TAC.tv = {};
+    TAC.off = [];
+    TAC.lblPre = [];
+  }
   for (const u of tacRdUnits(inc)) {
     const p = rd.pos[u.id];
     if (!p) continue;
     const d = dragId === u.id ? TAC.rv.drag : null,
       at = tacRdDrawAt(rd, u.id),
+      // 剛到場：沿道路開進停車位置
+      go = rs && !d && !at.mv ? tacRsArrive(inc.tac, u, at.x) : { ar: 1, dx: 0 },
       m = d ? d.m : at.x,
       l = d ? d.l : at.ln,
-      dim = tacVehDim(u.code, s, 0, u, true),
-      // 車長照實際比例（最短 16 px），車寬不超過車長的 1/2.3，遠看才分得出車頭方向；跟事故車同比例才不會畫得互相重疊
-      len = Math.max(16, dim[0]),
-      wid = Math.max(6, Math.min(G.lw * 0.62, len / 2.3)),
-      x = G.sx(m),
+      { len, wid } = tacRdVehBox(G, u),
+      x = G.sx(m + go.dx),
       y = G.ly(l),
       opp = l >= rd.ln,
+      rot = (G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + (((at.mv ? at.a : p.a) || 0) * Math.PI) / 180,
       role = at.mv ? '' : tacRdRole(rd, p);
     if (!d) tacRdMvDraw(g, G, rd, u.id, x, y, len, wid);
     g.save();
     g.translate(x, y);
     // 車頭朝下游（對向車道反向）；斜停時車頭偏向封閉車道外側
-    g.rotate((G.sg > 0 ? Math.PI : 0) + (opp ? Math.PI : 0) + (((at.mv ? at.a : p.a) || 0) * Math.PI) / 180);
+    g.rotate(rot);
     if (d) g.globalAlpha = 0.7;
-    tacVehOut(g, u, T, len, wid, 0);
+    tacVehOut(g, u, T, len, wid, go.ar < 1 ? 0.6 : 0);
+    if (rs) {
+      const v = { x: G.sx(m), y, vert: false, rot, s: m > 0 ? 'e' : 'w', len, wid, gs: tacRsGearSide(rd, p, G.sg > 0 === opp), ar: go.ar }; // prettier-ignore
+      TAC.tp[u.id] = [x, y];
+      TAC.tv[u.id] = v;
+      if (near && go.ar >= 1 && !at.mv && !d) tacVehOps(g, inc, inc.tac, u, v, T, tacPR(s * TAC_RD_M));
+    }
     g.restore();
     // 導引車箭頭燈
     if (role === 'warn' || (R.warnX === p.x && p.x > rd.Z + 30 && !isAmb(u))) {
@@ -265,9 +289,12 @@ function tacRoadUnits(g, G, inc, rd, R, T) {
     g.textBaseline = 'top';
     const lab = u.cs + (at.mv ? '・移車中 ' + tacRS(Math.ceil(rd.mv[u.id].t)) : R.blkU === u ? '・屏障' : ''),
       lw = g.measureText(lab).width + 4;
-    let ly = y + wid / 2 + 2;
-    while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += 10;
+    // 道路現場：人員站在哪一側，車名就寫在另一側
+    const above = near && TAC.tv[u.id].gs * (G.sg > 0 === opp ? -1 : 1) < 0;
+    let ly = above ? y - wid / 2 - 12 : y + wid / 2 + 2;
+    while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += above ? -10 : 10;
     labs.push({ x, y: ly, w: lw });
+    if (rs) TAC.lblPre.push([x - lw / 2, ly, lw, 10]);
     g.fillText(lab, x, ly);
     TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }

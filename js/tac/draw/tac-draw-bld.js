@@ -3,6 +3,9 @@
 /** 道路不會穿過去的鄰側（地圖延伸段在這裡停住） */
 const TAC_BAND_HARD = new Set(['水域', '海面', '山體', '護欄外', '高架護欄外', '魚塭']);
 function tacGeo(B) {
+  // 道路本身就是現場：座標來自道路畫布（tac-road-scene.js）
+  const RS = tacRsGeo(B);
+  if (RS) return RS;
   // 地圖尺寸固定（TAC.pl），不跟著面板縮放重排
   const PW = TAC.pl ? TAC.pl.w : tW,
     PH = TAC.pl ? TAC.pl.h : tH,
@@ -106,12 +109,14 @@ const tacQuayG = (G) => G.quay || G;
 // 入口門的位置（依格局）
 function tacDoor(G, s) {
   const d = G.L.door[s] || [0, 0];
+  if (G.xy) return G.xy(d[0], d[1]);
   return [G.bx + d[0] * G.t, G.by + d[1] * G.t];
 }
 // 某個入口的位置（固定架梯出入口為窗口位置；店面鐵捲門、車道入口有自己的位置）
 function tacEDoor(G, e) {
   if (e && e.isLad) return tacWinPt(G, e.c, e.side);
   if (!e.pt) return tacDoor(G, e.side);
+  if (G.xy) return G.xy(e.pt[0], e.pt[1]);
   return [G.bx + e.pt[0] * G.t, G.by + e.pt[1] * G.t];
 }
 // 屋外人員在某側的站位（沿外牆排開）

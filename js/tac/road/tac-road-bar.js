@@ -8,7 +8,7 @@ function tacRoadBar(g, G, W, inc, B, rd) {
   g.fillStyle = '#ecebe3';
   g.font = '600 13px ' + FONT;
   g.fillText(
-    '🛣 道路配置｜' +
+    (tacRsRd(rd) ? '🛣 ' : '🛣 道路配置｜') +
       { city: '市區道路', mtn: '山區道路', fwy: '國道', viaduct: '國道高架' }[rd.k] +
       ' 速限 ' +
       TAC_RD_VLIM[rd.k] +
@@ -24,9 +24,11 @@ function tacRoadBar(g, G, W, inc, B, rd) {
   g.fillText(
     rd.rec === 1
       ? '點事故車上的圓圈排順序；左邊的車道名牌變綠色時，點一下就開放'
-      : W < 600
-        ? '拖曳車輛改停車位置，點一下切換斜停；拖曳空白處移動'
-        : '拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處或 A／D 移動，滾輪縮放',
+      : tacRsRd(rd)
+        ? tacRsHint(B, W)
+        : W < 600
+          ? '拖曳車輛改停車位置，點一下切換斜停；拖曳空白處移動'
+          : '拖曳車輛改停車位置（可拖到路肩、封閉車道或對向），點一下車輛切換斜停；拖曳空白處或 A／D 移動，滾輪縮放',
     12,
     34,
   );
@@ -57,7 +59,10 @@ function tacRoadBar(g, G, W, inc, B, rd) {
   btn('全部自動配置', 'auto', false, false);
   btn('＋', 'zin', false, false);
   btn('－', 'zout', false, false);
-  btn('回到救援現場', 'exit', false, false);
+  if (tacRsRd(rd)) {
+    btn('看現場', 'near', !tacRsFar(), false);
+    btn('看整段路', 'far', tacRsFar(), false);
+  } else btn('回到救援現場', 'exit', false, false);
   // 第二列：破壞器材策略（有人被夾住才需要）、逐步開放、拖吊、路肩
   bx = 12;
   by += bh + 4;

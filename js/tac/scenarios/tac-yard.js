@@ -342,6 +342,7 @@ function tacYardNm(B, c) {
   const n = B.L.N[c];
   if (n.carNo !== undefined) return n.carNo ? '第 ' + n.carNo + ' 節車廂' + (n.drl ? '（出軌）' : '') : '機車頭';
   if (n.qn) return n.qn;
+  if (n.ty === 'hall' && tacRsOn(B)) return tacRsLaneN(B, n) + (tacCel(B, 0, c).pool ? '（油池）' : '');
   if (n.ty === 'hall')
     return tacCel(B, 0, c).pool ? '車道（油池）' : n.levee ? '堤頂道路' : n.walk ? '騎樓人行道' : '場內車道';
   if (n.kind === 'grass' && B.T && B.T.yard === 'ramp') return '草坪';

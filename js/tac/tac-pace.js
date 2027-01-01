@@ -19,7 +19,9 @@ function tacPaceHold(inc) {
   if (!inc) return false;
   const H = inc.hist;
   if (H && ((H.drag && H.drag.moved) || (H.map && H.map.selStn && H.view === 'ov'))) return true;
-  if (tacRoadOn(inc) && inc.tac.traf.rd.rec !== 1) return true;
+  // 道路現場平時就在道路畫布上，拖曳車輛時才算規劃
+  if (tacRoadOn(inc) && inc.tac.traf.rd.rec !== 1 && (!tacRsInc(inc) || !!(TAC.rv && TAC.rv.drag && TAC.rv.drag.mv)))
+    return true;
   return !!TAC.ord;
 }
 

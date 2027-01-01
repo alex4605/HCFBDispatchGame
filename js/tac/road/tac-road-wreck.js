@@ -258,7 +258,8 @@ function tacRdWreckLayer(g, G, B, T) {
     g.strokeRect(-len / 2 - 2, -wid / 2 - 2, len + 4, wid + 4);
     g.setLineDash([]);
     g.restore();
-    if (s >= 2.5 && n.kind !== 'cargo') {
+    // 道路現場拉近時，名稱由格子標示（tacDrawFloorCells）
+    if (s >= 2.5 && n.kind !== 'cargo' && !(tacRsRd(rd) && s >= TAC_RS_NEAR && !rd.rec && v.st < 2)) {
       g.fillStyle = 'rgba(236,234,227,.7)';
       g.font = '9px ' + FONT;
       g.textAlign = 'center';
