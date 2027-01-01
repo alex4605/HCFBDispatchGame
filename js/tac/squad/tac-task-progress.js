@@ -37,7 +37,9 @@ function tacTaskProg(inc, B, q) {
   const h = tacProgHalt(B, q, k) || tacProgLine(q, k) || tacProgAir(q, k) || tacProgDoor(q);
   if (h) return h;
   // 帶著水線移動：邊走邊延伸水線
-  if (q.hl && !q.tmv && (!atTgt || q.mt > 0)) return { pulse: 1, l: '延伸水線', col: '#60a5fa' };
+  // 在屋外射水的任務沒有目標空間（tf 是 -1），走到定點就算到了
+  const atOut = (k === 'cover' || k === 'trans') && !inn && !(q.wkS > 0) && !tacOutWant(B, q);
+  if (q.hl && !q.tmv && ((!atTgt && !atOut) || q.mt > 0)) return { pulse: 1, l: '延伸水線', col: '#60a5fa' };
   if (TAC_PROG_NONE.has(k) || q.tmv) return null;
   if (q.ty === 'ladder') return tacProgLadder(inc, B, q, k);
   if (!inn) return tacProgOut(inc, B, q, k);

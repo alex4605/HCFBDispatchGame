@@ -761,6 +761,7 @@
   "js/tac/people/tac-chatter.js",
   "js/tac/draw/tac-draw.js",
   "js/tac/draw/tac-draw-routes.js",
+  "js/tac/draw/tac-draw-cover.js",
   "js/tac/draw/tac-draw-hoses.js",
   "js/tac/draw/tac-draw-aerial.js",
   "js/tac/draw/tac-draw-rope.js",

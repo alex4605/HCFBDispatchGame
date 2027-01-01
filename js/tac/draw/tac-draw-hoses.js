@@ -92,43 +92,25 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
     const latOff = vIdx === 1 ? 2.5 : vIdx === 2 ? -2.5 : vIdx === 3 ? 0 : ((vIdx % 3) - 1) * 3;
     const rr = tp ? tacVehRear(lu, tp, latOff, 9) : null;
     const ts = (B.sq.find((x) => x.u === lu) || q).tside;
-    if (q.task === 'cover') {
-      const b = G.band[q.cside];
-      if (tp && rr && b) {
-        const org = q.vol ? tacSqPos(B, G, q, 0) || rr.out : rr.out;
-        if (q.vol && org !== rr.out) {
-          g.beginPath();
-          const ps = tacHoseOut(B, G, ts, rr.p, q.ws || q.side, org, eo, rr.out);
-          g.moveTo(ps[0][0], ps[0][1]);
-          for (let k = 1; k < ps.length; k++) g.lineTo(ps[k][0], ps[k][1]);
-          g.stroke();
-        } else {
-          g.beginPath();
-          g.moveTo(rr.p[0], rr.p[1]);
-          g.lineTo(rr.out[0], rr.out[1]);
-          g.stroke();
-        }
-        rearDot(rr.p);
-        const cx = Math.max(b[0], Math.min(b[0] + b[2], org[0])),
-          cy = Math.max(b[1], Math.min(b[1] + b[3], org[1]));
-        g.setLineDash([]);
-        if (charged) {
-          tacWaterJet(g, org[0], org[1], cx, cy, 3.4, 0, T, tacUidN(q.u), tacNzOf(inc, B, q) === 'fog');
-        }
-      }
-      g.setLineDash([]);
-      continue;
-    }
-    // 過渡射水：車尾 → 延伸出車尾沿道路 → 窗外的射水手
+    // 過渡射水與周界防護：車尾 → 延伸出車尾沿道路 → 屋外的射水手（周界防護的水見 tac-draw-cover.js）
     if (q.task === 'sky') {
       g.setLineDash([]);
       continue;
     } // 車頂砲塔：不拉水帶
-    if (q.task === 'trans') {
+    if (q.task === 'trans' || q.task === 'cover') {
       const pp = tacSqPos(B, G, q, 0);
       if (tp && rr && pp) {
         g.beginPath();
-        const ps = tacHoseOut(B, G, ts, rr.p, q.ws || q.side, pp, eo, rr.out);
+        const ps = tacHoseOut(
+          B,
+          G,
+          ts,
+          rr.p,
+          q.task === 'cover' && !q.vol ? ts || q.side : q.ws || q.side,
+          pp,
+          eo,
+          rr.out,
+        );
         g.moveTo(ps[0][0], ps[0][1]);
         for (let k = 1; k < ps.length; k++) g.lineTo(ps[k][0], ps[k][1]);
         g.stroke();
