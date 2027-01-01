@@ -216,14 +216,17 @@ function scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap) {
       g.font = '600 ' + fsz + 'px ' + FONT;
       const tw = g.measureText(lb).width + 6;
       const th = onMap ? 14 : c * 0.3;
-      const ty = onMap ? uy + vehTagDy(L, W2, uhd) : uy + c * 0.2;
+      // 車頭朝上的救護車在現場作業時，車尾的急救與推床就在正下方：名牌改放左側，不和人疊在一起
+      const sd = onMap && working && isAmb(u) && Math.sin(uhd) < -0.35;
+      const ty = sd ? uy - th / 2 : onMap ? uy + vehTagDy(L, W2, uhd) : uy + c * 0.2,
+        tx = sd ? ux - (Math.abs(Math.cos(uhd)) * L + Math.abs(Math.sin(uhd)) * W2) / 2 - tw / 2 - 8 : ux;
       g.fillStyle = 'rgba(0,0,0,.8)';
-      scRR(g, ux - tw / 2, ty, tw, th, 2.5);
+      scRR(g, tx - tw / 2, ty, tw, th, 2.5);
       g.fill();
       g.fillStyle = '#ece9e1';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(lb, ux, ty + th / 2);
+      g.fillText(lb, tx, ty + th / 2);
     }
   }
 }
