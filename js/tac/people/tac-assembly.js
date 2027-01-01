@@ -2,16 +2,12 @@
 // 只影響畫面與問話，用固定雜湊決定外觀，不耗用模擬亂數
 'use strict';
 
-/** 畫面上最多站幾個人，其他只算人數 */
-const TAC_ASM_MAX = 10;
-
-/** 集合點在哪一側：有路的入口側 @param {any} B */
-const tacAsmSide = (B) =>
-  B.by && B.by.side
-    ? B.by.side
-    : B.sd[B.arr] && B.sd[B.arr].road
-      ? B.arr
-      : TAC_SIDES.find((s) => B.sd[s].road) || B.arr;
+/** 集合點在哪一側：有路的入口側；RTF 的入口側停滿救護車與警車，改到另一條路上 @param {any} B */
+const tacAsmSide = (B) => {
+  if (B.by && B.by.side) return B.by.side;
+  const o = B.rtf && TAC_SIDES.find((s) => s !== B.arr && B.sd[s].road);
+  return o || (B.sd[B.arr] && B.sd[B.arr].road ? B.arr : TAC_SIDES.find((s) => B.sd[s].road) || B.arr);
+};
 
 /** 一個人走出來 @param {any} B @param {number} seed @param {string} [es] 從哪一側的門出來 @param {any[]} [pk] 原本是哪一位（見 tac-who.js） */
 function tacAsmAdd(B, seed, es, pk) {

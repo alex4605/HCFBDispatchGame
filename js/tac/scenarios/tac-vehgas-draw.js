@@ -102,8 +102,8 @@ const tacVehGasDone = (B) =>
       : B.chem && B.chem.fuel
         ? '止漏完成、油池已處理'
         : '氣源已關斷、現場通風後氣體偵測正常';
-// 俯視車輛（長方形）：中心 x,y、車長 len、車寬 wid；vert 車頭朝下（停車格）；moto 機車
-function tacCarDraw(g, x, y, len, wid, col, vert, dark, moto) {
+// 俯視車輛（長方形）：中心 x,y、車長 len、車寬 wid；vert 車頭朝下（停車格）
+function tacCarDraw(g, x, y, len, wid, col, vert, dark) {
   g.save();
   g.translate(x, y);
   if (vert) g.rotate(Math.PI / 2);
@@ -112,17 +112,11 @@ function tacCarDraw(g, x, y, len, wid, col, vert, dark, moto) {
   g.fillStyle = dark ? '#1e1c19' : col;
   g.fillRect(-len / 2, -wid / 2, len, wid);
   if (!dark) {
-    if (moto) {
-      g.fillStyle = '#2a2a2a';
-      g.fillRect(-len / 2, -wid * 0.2, len * 0.14, wid * 0.4);
-      g.fillRect(len / 2 - len * 0.14, -wid * 0.2, len * 0.14, wid * 0.4);
-    } else {
-      g.fillStyle = 'rgba(20,24,30,.65)';
-      g.fillRect(len * 0.14, -wid * 0.38, len * 0.13, wid * 0.76);
-      g.fillRect(-len * 0.36, -wid * 0.36, len * 0.09, wid * 0.72);
-      g.fillStyle = 'rgba(255,255,255,.1)';
-      g.fillRect(-len * 0.24, -wid * 0.4, len * 0.36, wid * 0.8);
-    }
+    g.fillStyle = 'rgba(20,24,30,.65)';
+    g.fillRect(len * 0.14, -wid * 0.38, len * 0.13, wid * 0.76);
+    g.fillRect(-len * 0.36, -wid * 0.36, len * 0.09, wid * 0.72);
+    g.fillStyle = 'rgba(255,255,255,.1)';
+    g.fillRect(-len * 0.24, -wid * 0.4, len * 0.36, wid * 0.8);
   }
   g.restore();
 }
@@ -179,17 +173,10 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
       len = Math.min(r[3] * 0.85, 2 * VS),
       n2 = Math.max(2, Math.floor((r[2] - 6) / (wid * 1.6)));
     for (let i = 0; i < n2; i++)
-      tacCarDraw(
-        g,
-        r[0] + 3 + wid + (i * (r[2] - 6 - wid * 2)) / Math.max(1, n2 - 1),
-        r[1] + r[3] / 2,
-        len,
-        wid,
-        ['#8a8a8a', '#6a7a9a', '#9a6a5a', '#4a4a4a'][i % 4],
-        1,
-        dark,
-        1,
-      );
+      motoAt(g, r[0] + 3 + wid + (i * (r[2] - 6 - wid * 2)) / Math.max(1, n2 - 1), r[1] + r[3] / 2, Math.PI / 2, len, {
+        id: n.c * 31 + i,
+        burn: !!dark,
+      });
   } else if (k === 'shopf') {
     g.fillStyle = col('#3a3630');
     g.fillRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);

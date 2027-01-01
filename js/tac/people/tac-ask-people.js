@@ -15,7 +15,7 @@ function tacAskName(inc, B, p) {
   if (p.ty === 'owner') return '屋主';
   if (p.ty === 'guard') return '管理員';
   if (p.ty === 'near' && p.asm) return '集合點民眾';
-  if (p.ty === 'near') return B.by ? '樓下住戶' : '鄰居';
+  if (p.ty === 'near') return B.by ? '樓下' + B.by.nm : '鄰居';
   return tacCivWho(inc);
 }
 /** @param {any} inc @param {any} B @param {any} p 例：東側門外的屋主 */

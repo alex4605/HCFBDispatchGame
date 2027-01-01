@@ -18,12 +18,28 @@ const TAC_RTF_HIT = {
   civ: { exposed: 0.78, fight: 0.8, hiding: 0.65 },
 };
 
+/** 民眾在一間裡站的位置：sx、sy 是他自己的偏移（約 ±0.14、±0.12 格），空間大就站開一點 @param {any} B @param {number} c @param {number} sx @param {number} sy */
+function tacCvSpot(B, c, sx, sy) {
+  const p = tacRtfCellPt(B, c),
+    n = B.L.N[c] || { gw: 0, gh: 0 },
+    k = (/** @type {number} */ w, /** @type {number} */ s) => Math.max(0.6, Math.min(5, (w - 0.24) / s));
+  return [p[0] + sx * k(n.gw, 0.28), p[1] + sy * k(n.cy === undefined ? n.gh : 0, 0.24)];
+}
+
 // 依情境配置現場可行動民眾：Run（跑離，為主）、Hide（躲藏，為主）、Fight（反擊，極少）
 function tacRtfCivInit(inc, B, R, mode, okRooms, t0) {
   const rnd = rng,
     pk = (a) => a[Math.floor(rnd() * a.length)];
   const tot =
-    inc.train === 6 ? 4 : mode === 'active' ? tacRint(6, 10) : mode === 'fist' ? tacRint(3, 6) : tacRint(4, 7);
+    inc.train === 6
+      ? 4
+      : mode === 'active'
+        ? tacRint(30, 50)
+        : tacRtfIsBrawl(mode)
+          ? mode === 'fist'
+            ? tacRint(3, 6)
+            : tacRint(4, 7)
+          : tacRint(15, 30);
   const hasFight = !inc.train && mode !== 'fist' && rnd() < (mode === 'active' ? 0.25 : 0.18) ? 1 : 0;
   const rem = Math.max(0, tot - hasFight);
   // 孤狼隨機攻擊：跑離略多於躲藏；對峙戒護：躲藏略多於跑離；徒手鬥毆：路人多半迅速逃離現場
@@ -60,9 +76,9 @@ function tacRtfCivInit(inc, B, R, mode, okRooms, t0) {
             ? pk(warmCold)
             : pk(roomPool);
     if (!cell) continue;
-    const pt = tacRtfCellPt(B, cell.c);
     const sx = (rnd() - 0.5) * 0.28,
       sy = (rnd() - 0.5) * 0.24;
+    const at = tacCvSpot(B, cell.c, sx, sy);
     R.civs.push({
       id: i + 1,
       role,
@@ -70,8 +86,8 @@ function tacRtfCivInit(inc, B, R, mode, okRooms, t0) {
       f: cell.f,
       c: cell.c,
       vf: cell.f,
-      vgx: pt[0] + sx,
-      vgy: pt[1] + sy,
+      vgx: at[0],
+      vgy: at[1],
       slotX: sx,
       slotY: sy,
       ang: rnd() * TAU,

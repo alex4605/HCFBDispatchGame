@@ -1,5 +1,5 @@
 // 機場旅客的俯視小人：客艙座位上、走道排隊、滑梯、接駁梯與候機室都用同一批人
-// 一次要畫上百位，所以先把 tacCivFig 畫成小圖再貼；同一個編號永遠是同一位。只影響畫面
+// 一次要畫上百位，所以用民眾小圖（tac-draw-civ-stamp.js）貼；同一個編號永遠是同一位。只影響畫面
 'use strict';
 
 /** 姿勢 → tacCivFig 的參數；walk0～walk3 是一步的四格 @type {Record<string, any>} */
@@ -14,51 +14,16 @@ const AIR_POSE = {
   walk2: { walk: -0.9 },
   walk3: { walk: -0.2 },
 };
-const AIR_LOOKS = 48, // 幾種長相
-  AIR_SPR_H = 2.1; // 小圖半邊長（以 r 為單位），放得下手腳與影子
-/** 已畫好的小圖 @type {Map<string, any>} */
-const AIR_SPR = new Map();
+const AIR_LOOKS = 48; // 幾種長相
 /** 第 i 位旅客的樣子 @param {number} i */
 const airWho = (i) => tacWhoAt(7100 + (((i % AIR_LOOKS) + AIR_LOOKS) % AIR_LOOKS) * 13, 'gatelg');
 /** 走路的第幾格 @param {number} ph 走了幾步（可以有小數） */
-const airStep = (ph) => 'walk' + (((Math.floor(ph * 4) % 4) + 4) % 4);
+const airStep = (ph) => 'walk' + civStep(ph);
 
-/** 依畫面實際大小挑一張清楚的小圖；環境不支援就回傳 null @param {number} i @param {string} pose @param {number} px 螢幕上的 r（像素） */
-function airSprite(i, pose, px) {
-  const R = px <= 5 ? 7 : px <= 12 ? 14 : 28,
-    key = (((i % AIR_LOOKS) + AIR_LOOKS) % AIR_LOOKS) + pose + R,
-    hit = AIR_SPR.get(key);
-  if (hit !== undefined) return hit;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = Math.ceil(R * AIR_SPR_H * 2);
-  const q = cv.getContext('2d');
-  let out = null;
-  if (q) {
-    // 頭燈與夜色跟著主畫面的座標算，畫小圖時先關掉
-    const m = SKY_CREW.m,
-      o = SKY_OUT;
-    SKY_CREW.m = null;
-    SKY_OUT = null;
-    q.translate(R * AIR_SPR_H, R * AIR_SPR_H);
-    tacCivFig(q, R, { ...airWho(i), ...AIR_POSE[pose], T: 0 });
-    SKY_CREW.m = m;
-    SKY_OUT = o;
-    out = cv;
-  }
-  AIR_SPR.set(key, out);
-  return out;
-}
 /** 在 (x, y) 畫一位旅客，a 為面向 @param {CanvasRenderingContext2D} g @param {number} i 第幾位 @param {number} x @param {number} y @param {number} a @param {number} r @param {string} pose */
 function airMan(g, i, x, y, a, r, pose) {
-  const m = g.getTransform && g.getTransform(),
-    k = m ? Math.hypot(m.a, m.b) || 1 : 1,
-    im = airSprite(i, pose, r * k);
-  if (!im) return;
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
-  g.drawImage(im, -r * AIR_SPR_H, -r * AIR_SPR_H, r * AIR_SPR_H * 2, r * AIR_SPR_H * 2);
-  g.restore();
+  const k = ((i % AIR_LOOKS) + AIR_LOOKS) % AIR_LOOKS;
+  civStamp(g, 'air' + k + pose, x, y, a, r, () => ({ ...airWho(k), ...AIR_POSE[pose] }));
 }
 /** 沿著折線走路的一排人：n 位平均分布、循環往前 @param {CanvasRenderingContext2D} g @param {number[][]} pts @param {number} n @param {number} r @param {number} sp 每秒走幾個 r @param {{ id?: number, off?: number, pose?: string }} [o] off 左右錯開幾個 r */
 function airFile(g, pts, n, r, sp, o = {}) {

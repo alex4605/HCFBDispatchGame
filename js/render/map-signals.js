@@ -134,16 +134,25 @@ function mapSigMoto(ctx, x, y, ang, s, col) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
-  ctx.strokeStyle = col;
-  ctx.lineWidth = Math.max(0.6, s * 0.12);
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.9, 0);
-  ctx.lineTo(s * 0.9, 0);
-  ctx.moveTo(s * 0.55, -s * 0.38);
-  ctx.lineTo(s * 0.55, s * 0.38);
-  ctx.stroke();
+  // 路面漆的圖案：前後輪、車身、把手，同一個顏色
+  ctx.scale(s, s);
   ctx.fillStyle = col;
-  ctx.fillRect(-s * 0.4, -s * 0.2, s * 0.6, s * 0.4);
+  ctx.beginPath();
+  ctx.rect(-0.95, -0.07, 0.28, 0.14);
+  ctx.rect(0.66, -0.07, 0.3, 0.14);
+  ctx.moveTo(-0.67, -0.12);
+  ctx.quadraticCurveTo(-0.3, -0.3, 0.04, -0.13);
+  ctx.lineTo(0.3, -0.13);
+  ctx.lineTo(0.24, -0.42);
+  ctx.lineTo(0.36, -0.42);
+  ctx.quadraticCurveTo(0.6, -0.2, 0.66, 0);
+  ctx.quadraticCurveTo(0.6, 0.2, 0.36, 0.42);
+  ctx.lineTo(0.24, 0.42);
+  ctx.lineTo(0.3, 0.13);
+  ctx.lineTo(0.04, 0.13);
+  ctx.quadraticCurveTo(-0.3, 0.3, -0.67, 0.12);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
