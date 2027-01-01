@@ -52,3 +52,49 @@ check(
   city.walk === 'brick' && !city.site && lane.alley && !lane.walk && farm.rural && !farm.walk && site.site,
   look,
 );
+
+// 越往鄉間越舊、越常有違停；違停避開消防車與消防栓，不動模擬亂數，也不影響現場狀態
+const aged = createAppSandbox({ seed: 5 }).run(`(() => {
+  S.spawn = S.dspawn = 9e9;
+  document.getElementById('tacSide').offsetWidth = 300;
+  const bad = [], n = { city: 0, far: 0 }, ks = { city: [], far: [] };
+  const wild = (x, y) => {
+    let a = 0;
+    for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) if ([2, 5, 6].includes(ter(x + i, y + j))) a++;
+    return a / 225;
+  };
+  for (const z of ['city', 'far']) for (let s = 1; s <= 5; s++) {
+    QUICK.zz = { n: 'x', d: '', tip: '', li: [], k: 'hifire', nm: '', lv: 1, dlg: () => null,
+      where: (x, y) => (z === 'city' ? inCity(x, y) && wild(x, y) < 0.05 : wild(x, y) > 0.6) };
+    quickStart('zz', s);
+    const inc = S.inc.find((i) => i.id === QT.inc), B = inc && inc.tac;
+    if (!B) { bad.push(z + s + ' 沒有開場'); continue; }
+    ks[z].push(+tacRural(B).toFixed(2));
+    const r0 = RNG_ST, park0 = tacParkPlan;
+    let G = null;
+    tacParkPlan = (i, b, g) => { G = g; return park0(i, b, g); };
+    drawTac();
+    tacParkPlan = park0;
+    if (RNG_ST !== r0) bad.push(z + s + ' 畫面用掉了模擬亂數');
+    // 換不同位置的雜湊，累積足夠的樣本
+    const hsh0 = hsh;
+    for (let q = 0; q < 40; q++) {
+      hsh = (a, b) => hsh0(a + q * 977, b);
+      const free = tacIllegal(G, B, []);
+      n[z] += free.length;
+      if (free[0] && tacIllegal(G, B, [{ x: free[0].x, y: free[0].y, len: 40, wid: 20 }]).some((c) => c.x === free[0].x && c.y === free[0].y))
+        bad.push('違停壓到消防車');
+    }
+    hsh = hsh0;
+  }
+  return { bad: [...new Set(bad)], n, ks };
+})()`);
+check(
+  '464. 越往鄉間道路越舊、違停越多，違停讓開救災車輛，不動模擬亂數',
+  !aged.bad.length &&
+    aged.ks.city.every((k) => k < 0.2) &&
+    aged.ks.far.every((k) => k > 0.7) &&
+    aged.n.far > aged.n.city * 2 &&
+    aged.n.city > 0,
+  aged,
+);

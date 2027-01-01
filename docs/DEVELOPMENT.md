@@ -160,6 +160,7 @@ git push origin v1.1.0
 - **案件現場的道路**：筆法在 `js/render/road-art.js`（`rda*`，單位是公尺乘上比例 `M`；`rdaAx` 給沿路、橫向兩個座標，直的和橫的路用同一份程式），尺寸依《道路交通標誌標線號誌設置規則》：雙向之間畫黃線、同向車道畫白線，另有機慢車停等區、待轉區、枕木紋、紅黃線、網狀線與綠色標線型人行道。
   - 建物四周的道路在 `js/tac/building/tac-road-paint.js`，`tacRoadLook` 依路名分成市區道路、巷弄、鄉道、國道、碼頭與場區道路；新的路名如果不該有人行道或市區標線，就改這裡的判斷。
   - 車禍、火燒車、坍陷、國道、隧道等街道現場在 `tac-street-paint.js`：`tacStreet(B)` 從版面節點算出車道、停車列與人行道的界線，整條街一次畫完，車輛等節點再疊上去。停在路上的新節點種類要加進 `TAC_ONROAD`，否則會鋪一塊深色底。
+  - 越往鄉間越舊：`tac-road-rural.js` 的 `tacRural(B)` 看案發地點周圍的農田、魚塭與山林，回傳 0（市區）到 1（鄉間），決定補丁、裂縫、不平的人行道（筆法在 `js/render/road-wear.js`）和違停的機率。違停只是畫面，不佔車位，也不擋動線；消防車停進來的地方就不畫。國道、隧道、場區與碼頭不加違停。
   - 車禍的道路配置畫面是 `tac-road-surface.js` 的 `tacRoadPave`；歷史性案件是 `tac-hist-street.js` 與 `tac-hist-stn-surroundings.js`。道路不會動，由 `tacStill` 存成一張圖，只在大小或版面改變時重畫。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。滑行道在模擬裡是道路（車可以開），畫面上由 `site-taxiway` 整條另外畫，不套路底、路緣線、「栓」字等一般道路的畫法；國際機場與空軍基地共用，邊燈與場內消防栓也用同一組幾何（`twyGeo`）。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。

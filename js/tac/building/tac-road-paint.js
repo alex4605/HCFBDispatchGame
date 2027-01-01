@@ -58,6 +58,7 @@ function tacRoadLayer(g, G, B) {
   for (const r of sides) tacRoadEdge(g, G, r, R);
   for (const r of sides) tacRoadLines(g, G, r, R);
   tacRoadCorners(g, G, R);
+  tacRoadAged(g, G, B, R);
   tacStreetDraw(g, G, B, R);
 }
 
