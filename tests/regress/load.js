@@ -28,7 +28,18 @@ module.exports = async (b) => {
         if (row.some((x) => x.right > innerWidth)) out.push('超出畫面');
         if (row.some((x, i) => i && x.left < row[i - 1].right - 1)) out.push('重疊');
         app.classList.add('mob-menu-open');
-        const lost = ['btnHQ', 'btnTC', 'btnCity', 'btnCouncil', 'btnPol', 'btnRoster', 'btnRoe', 'btnHelp', 'btnFs'];
+        const lost = [
+          'btnHQ',
+          'btnTC',
+          'btnCity',
+          'btnCouncil',
+          'btnPol',
+          'btnDoh',
+          'btnRoster',
+          'btnRoe',
+          'btnHelp',
+          'btnFs',
+        ];
         out.push(...lost.filter((id) => !seen($(id))));
         app.classList.remove('mob-menu-open');
         return out;

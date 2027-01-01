@@ -1,6 +1,7 @@
 // 戰術指揮：救助案件深化——受困者創傷惡化與醫療處置、擠壓症候群、破壞救援的器材與協同（累積進度）、
 // 未爆氣囊、瓦礫中的生命探測（搜救犬、音響生命探測器）、脫困傷患以長背板搬運
 'use strict';
+
 Object.assign(TAC_TASK, { care: '醫療處置', locate: '生命探測' });
 // 重物壓住（瓦礫、聯結車、遊覽車、列車）：惡化較快，長時間受壓會有擠壓症候群
 const tacHeavy = (B, x) => !!x.rub || /cargo|bus|rcar|loco|cab/.test(tacK(B, x.f, x.c) || '');
@@ -102,7 +103,15 @@ function tacRescTask(inc, B, q, k, cl, dt) {
             : q.ty === 'med'
               ? '、建立靜脈管路輸液'
               : '';
-      radio(inc, q.cs, '醫療處置：' + tacNm(B, q.f, q.c) + '受困者頸椎保護、給氧' + adv + '，持續監測生命徵象。');
+      radio(
+        inc,
+        q.cs,
+        '醫療處置：' +
+          tacNm(B, q.f, q.c) +
+          (KIND_SET.sickNotHurt.has(inc.k) ? '病患擺復甦姿勢、給氧' : '受困者頸椎保護、給氧') +
+          adv +
+          '，持續監測生命徵象。',
+      );
     }
     return;
   }

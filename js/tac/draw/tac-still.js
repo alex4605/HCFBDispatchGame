@@ -4,7 +4,7 @@
 
 /** 整張圖層 @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any, x: number, y: number, ox: number, oy: number, p: number, mv: number }>} */
 const TAC_STILL = {};
-/** 圖塊；n 最後一次用到是第幾格 @type {Map<string, { cv: HTMLCanvasElement | null, key: string, last: string, n: number }>} */
+/** 圖塊；n 最後一次用到是第幾格 @type {Map<string, { cv: HTMLCanvasElement | null, key: string, last: string, n: number, sub?: string, a?: number, x?: number, y?: number }>} */
 const TAC_SPR = new Map();
 const TAC_SPR_KEEP = 240; // 幾格沒用到就丟掉
 /** 圖塊屬於哪一場、畫到第幾格 @type {{ B: any, n: number }} */
@@ -78,9 +78,9 @@ function tacStill(g, id, sub, draw) {
 /**
  * 一小塊：一輛車的車身、一個房間的地板。畫的東西不能超出 box，也不能有會隨時間動的部分
  * @param {any} g @param {string} id 哪一塊 @param {string} sub 內容的識別 @param {number[]} box 範圍 x0, y0, x1, y1（目前座標）
- * @param {(q: any) => void} draw
+ * @param {(q: any) => void} draw @param {boolean} [soft] 縮放途中先把舊的一張放大縮小貼上，停下來再重畫清楚（畫起來費時的才用）
  */
-function tacSprite(g, id, sub, box, draw) {
+function tacSprite(g, id, sub, box, draw, soft) {
   // 半透明時整塊一起淡掉和逐筆淡掉不一樣，照常畫；只存戰術畫布，其他小畫布不存
   const m = g === tctx && g.globalAlpha === 1 && g.getTransform ? g.getTransform() : null;
   if (!m) {
@@ -116,6 +116,14 @@ function tacSprite(g, id, sub, box, draw) {
   if (C.key !== key) {
     const still = C.last === key;
     C.last = key;
+    if (!still && soft && C.cv && C.sub === sub && C.a !== m.a && m.b === 0 && m.c === 0) {
+      const z = m.a / (C.a || 1);
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(C.cv, m.e + (C.x || 0) * z, m.f + (C.y || 0) * z, C.cv.width * z, C.cv.height * z);
+      g.restore();
+      return;
+    }
     // 放得很大時不存，免得佔太多記憶體
     if (!still || (x1 - x0) * (y1 - y0) > g.canvas.width * g.canvas.height) {
       g.save();
@@ -129,7 +137,7 @@ function tacSprite(g, id, sub, box, draw) {
     const q = cv2d(C.cv);
     q.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
     draw(q);
-    C.key = key;
+    Object.assign(C, { key, sub, a: m.a, x: x0 - m.e, y: y0 - m.f });
   }
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);

@@ -46,7 +46,8 @@ function ambcFit(u) {
 const ambcAtHead = (s) => s.men > 1 && s.i >= 0 && (s.ty === 'ohca' || s.ty === 'rosc' || s.ty === 'trauma');
 
 /** 監視電擊器的導線接頭：平常在頭側，頭側坐人時移到第一張座椅 @param {AmbcState} s @returns {[number, number]} */
-const ambcMonAt = (s) => (ambcAtHead(s) ? [AMBC_SEAT[0][0] + 0.1, 0.72] : [1.52, 1.06]);
+const ambcMonAt = (s) =>
+  ambcLeaving(s) ? ambcMonOff(s) : ambcAtHead(s) ? [AMBC_SEAT[0][0] + 0.1, 0.72] : [1.52, 1.06];
 
 /** 一張可旋轉的座椅，面向 a @param {any} P @param {number} x @param {number} y @param {number} a @param {readonly string[]} c @param {number} lv */
 function ambcChair(P, x, y, a, c, lv) {
@@ -141,6 +142,8 @@ function ambcRack(P, s, t) {
     P.R(1.06, 0.72, 0.45, 0.7, c[5], 0.03);
     P.R(1.08, 0.74, 0.41, 0.66, 'rgba(15,23,42,.12)', 0.02);
   }
+  // 監視電擊器已經放上推床帶下車
+  if (ambcLeaving(s)) return;
   const x = head ? AMBC_SEAT[0][0] - 0.22 : 1.09,
     y = head ? 0.34 : 0.84;
   // 監視電擊器：攜行式的螢幕較大；螢幕朝向病人與座椅
@@ -217,29 +220,37 @@ function ambcBedFrame(P, s, x) {
   P.R(x + 0.04, B.y + 0.04, B.w - 0.08, B.h - 0.08, '#f8fafc', 0.06);
 }
 
+/** 同行親友 @param {any} P @param {AmbcState} s @param {number} x @param {number} y @param {number} a @param {number} step @param {number} t */
+function ambcKinMan(P, s, x, y, a, step, t) {
+  const { g } = P;
+  g.save();
+  g.translate(x * AMBC_M, y * AMBC_M);
+  g.rotate(a);
+  tacCivFig(g, 0.235 * AMBC_M, { seed: s.id + 31, fem: s.kin && s.kin.fem, old: s.kin && s.kin.old, teen: 0, T: t, crouch: step ? 0 : 1, walk: step }); // prettier-ignore
+  g.restore();
+}
+
+/** 戒護的員警 @param {any} P @param {number} x @param {number} y @param {number} a @param {number} step */
+function ambcCopMan(P, x, y, a, step) {
+  const { g } = P;
+  g.save();
+  g.translate(x * AMBC_M, y * AMBC_M);
+  g.rotate(a);
+  tacRtfOfficer(g, 'patrol', 0.235 * AMBC_M, { step, gun: null });
+  g.restore();
+}
+
 /** 前座與第三張座椅上的同行者：親友在副駕駛座，講病史時轉過來；員警坐後座 @param {any} P @param {AmbcState} s @param {number} t */
 function ambcRiders(P, s, t) {
-  const { g } = P,
-    m = AMBC_M,
-    r = 0.235 * m,
-    sit = (/** @type {readonly number[]} */ q, /** @type {number} */ a, /** @type {() => void} */ fn) => {
-      g.save();
-      g.translate(q[0] * m, q[1] * m);
-      g.rotate(a);
-      fn();
-      g.restore();
-    };
-  // 推床固定好，跟車的人才上車
-  if (s.k === 'wait' || s.k === 'go' || (s.k === 'load' && s.p < 0.55)) return;
+  // 推床固定好，跟車的人才上車；下車時另外畫（amb-cabin-off.js）
+  if (s.k === 'wait' || s.k === 'go' || ambcLeaving(s) || (s.k === 'load' && s.p < 0.55)) return;
   if (s.kin) {
     const say = ambcTalk(s),
       on = !!say && say.who === 'kin',
       at = ambcKinAt(s);
-    sit(at, s.kin.back ? Math.PI / 2 : Math.PI - (on ? 0.75 : 0), () =>
-      tacCivFig(g, r, { seed: s.id + 31, fem: s.kin && s.kin.fem, old: s.kin && s.kin.old, teen: 0, T: t, crouch: 1 }),
-    );
+    ambcKinMan(P, s, at[0], at[1], s.kin.back ? Math.PI / 2 : Math.PI - (on ? 0.75 : 0), 0, t);
   }
-  if (s.cop) sit(AMBC_SEAT[2], Math.PI / 2, () => tacRtfOfficer(g, 'patrol', r, { step: 0, gun: null }));
+  if (s.cop) ambcCopMan(P, AMBC_SEAT[2][0], AMBC_SEAT[2][1], Math.PI / 2, 0);
 }
 
 /** 同行親友坐在哪裡 @param {AmbcState} s */
