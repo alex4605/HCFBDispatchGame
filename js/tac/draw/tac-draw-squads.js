@@ -80,7 +80,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       delete TAC.vis[q.u];
       continue;
     }
-    const v = tacSquadGlide(G, q, p0, fdt);
+    const v = tacSquadGlide(G, q, tacLowApart(B, G, q, p0, k, fr), fdt);
     const p = [v.x, v.y];
     const n = Math.min(4, q.n),
       sel = TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0,
@@ -116,7 +116,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.arc(p[0], p[1], fr * 4, 0, TAU);
       g.fill();
     }
-    const Q = { q, p, a, n, sel, moving, qun, tgt, aim };
+    const Q = { q, p, a, n, sel, moving, qun, tgt, aim, v, low: tacLowOf(B, G, v, p, q.f) };
     if (q.task === 'emsby' && q.f < 0 && !q.down) tacEmsReadyDraw(X, Q);
     if (q.ty === 'robot') tacSquadRobot(X, Q);
     else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);
