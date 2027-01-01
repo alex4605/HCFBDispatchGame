@@ -67,10 +67,13 @@ const AIR_LANE_X = [
   [23.2, 33.4],
 ];
 
+/** 民用機場的範圍；這局沒有機場時是空框，呼叫的地方本來就只在有機場時畫 */
+const apBox = () => AP || { x0: 0, x1: -1, y0: 0, y1: -1 };
 /** 整座機場（單位為格，AP 左上角為原點） */
 function airportArt(s, g) {
-  const W = AP.x1 - AP.x0 + 1,
-    H = AP.y1 - AP.y0 + 1,
+  const ap = apBox();
+  const W = ap.x1 - ap.x0 + 1,
+    H = ap.y1 - ap.y0 + 1,
     [r0, r1] = AL.rx,
     ry = AL.runways[0],
     ty = AL.twys[0];
@@ -252,26 +255,28 @@ function airportAprons(s, g, ty) {
 }
 /** 地形之後呼叫；道路與滑行道之後才畫上去 */
 function airportPass(c) {
+  const ap = apBox();
   const g = ctx;
   g.save();
-  g.translate(AP.x0 * c, AP.y0 * c);
+  g.translate(ap.x0 * c, ap.y0 * c);
   g.beginPath();
-  g.rect(0, 0, (AP.x1 - AP.x0 + 1) * c + 0.6, (AP.y1 - AP.y0 + 1) * c + 0.6);
+  g.rect(0, 0, (ap.x1 - ap.x0 + 1) * c + 0.6, (ap.y1 - ap.y0 + 1) * c + 0.6);
   g.clip();
   g.scale(c, c);
   g.lineCap = 'butt';
   g.lineJoin = 'round';
-  siteCullSet({ x0: AP.x0, y0: AP.y0 }, 0);
+  siteCullSet({ x0: ap.x0, y0: ap.y0 }, 0);
   airportArt(sightPen(g), g);
   siteCull = null;
   g.restore();
 }
 /** 設施名稱（字不隨夜色變暗） */
 function airportNames(c, x0, x1, y0, y1) {
-  if (!AP || AP.x0 > x1 || AP.x1 < x0 || AP.y0 > y1 || AP.y1 < y0) return;
+  const ap = apBox();
+  if (!AP || ap.x0 > x1 || ap.x1 < x0 || ap.y0 > y1 || ap.y1 < y0) return;
   const lab = (t, x, y, col) => {
     ctx.fillStyle = col || '#e6e3d6';
-    ctx.fillText(t, (AP.x0 + x) * c, (AP.y0 + y) * c);
+    ctx.fillText(t, (ap.x0 + x) * c, (ap.y0 + y) * c);
   };
   ctx.save();
   ctx.font = '700 ' + Math.max(11, Math.min(17, c * 0.2)) + 'px ' + FONT;

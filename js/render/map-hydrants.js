@@ -124,7 +124,7 @@ function mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1) {
     for (const inc of S.inc)
       if (mapHydInUse(inc)) {
         const at = wspHookAt(inc);
-        used.add(K(at[0], at[1]));
+        if (at) used.add(K(at[0], at[1]));
       }
   ctx.save();
   if (!detail) mapHydDots(ctx, c, m, x0, x1, y0, y1);

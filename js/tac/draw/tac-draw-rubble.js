@@ -292,7 +292,7 @@ function tacMarkRubble(g, B, G, L, vf) {
       M = TAC_RUB_M;
     c.width = Math.ceil((G.bw + M * 2) * TAC_RUB_X);
     c.height = Math.ceil((G.bh + M * 2) * TAC_RUB_X);
-    const q = c.getContext('2d');
+    const q = cv2d(c);
     if (!q) return;
     q.scale(TAC_RUB_X, TAC_RUB_X);
     q.translate(M - G.bx, M - G.by);

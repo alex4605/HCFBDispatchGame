@@ -102,6 +102,7 @@ function tcDepotDraw(F, c) {
 }
 /** 停車場車位（局部座標 [u, v]，車身沿 v）：一格寬約 5 個，複合區 2 格就有 10 個 */
 function tcLotSlots(F) {
+  if (!SCHOOL) return [];
   if (SCHOOL.lotSlots) return SCHOOL.lotSlots;
   const n = Math.max(3, Math.floor(F.len / 0.19)),
     w = F.len / n,
@@ -116,7 +117,7 @@ function tcLotSlots(F) {
 function tcLotCars(F) {
   const slots = tcLotSlots(F),
     hose = tcHoseSlot(F),
-    base = SCHOOL.burn ? K(SCHOOL.burn[0], SCHOOL.burn[1]) : 0;
+    base = SCHOOL && SCHOOL.burn ? K(SCHOOL.burn[0], SCHOOL.burn[1]) : 0;
   const free = [],
     used = [],
     cars = [];
@@ -222,6 +223,7 @@ function tcDepotCars(F, c, T) {
   const ppm = c / 35,
     bw = (F.len * c * 0.8) / D.bays;
   D.on.forEach((u, i) => {
+    if (!u) return;
     const x = (i + 0.5) * bw,
       y = TC_DEPOT_V * c * 0.5;
     let [L, W] = tacVehDim(u.code, ppm * 1.1, 0, u);
@@ -276,7 +278,7 @@ function tcLotStillDraw(F, c) {
     cv.width = Math.ceil((hz ? F.len : 1) * c * dpr);
     cv.height = Math.ceil((hz ? 1 : F.len) * c * dpr);
     const g = ctx,
-      q = cv.getContext('2d');
+      q = cv2d(cv);
     q.setTransform(dpr, 0, 0, dpr, -F.x0 * c * dpr, -F.y0 * c * dpr);
     ctxSwap(q);
     try {
@@ -329,6 +331,7 @@ function tcBurnHouse(c) {
 }
 /** 離火災模擬屋最近的停車位（水線車） */
 function tcHoseSlot(F) {
+  if (!SCHOOL) return -1;
   if (SCHOOL.hoseSlot !== undefined) return SCHOOL.hoseSlot;
   const B = tcBurnHouse(1);
   if (!B) return (SCHOOL.hoseSlot = -1);
@@ -417,6 +420,7 @@ function tcPerson(x, y, ang, c, o) {
 }
 /** 操場：穿運動服跑步的學員與拿板夾的教官；滅火訓練小組全套消防衣，水線從舊車拉到火災模擬屋；訓練塔攀爬穿救助吊帶與頭盔 */
 function tcYardLife(c, T) {
+  if (!SCHOOL) return;
   const yard = SCHOOL.cells.filter((q) => CROP[K(q[0], q[1])] === 15);
   if (!yard.length) return;
   const xs = yard.map((q) => q[0]),

@@ -324,8 +324,9 @@ function airTaxiwayPass(c, x0, x1, y0, y1) {
  */
 function twyHydCurb(x, y) {
   const G = twyGeo(AIR_CIV),
-    i = x - AP.x0,
-    row = y - AP.y0;
+    ap = apBox(),
+    i = x - ap.x0,
+    row = y - ap.y0;
   if (row === AL.twys[0]) {
     // 聯絡道開口與轉角外面最近的位置
     let along = 0;

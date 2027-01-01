@@ -40,7 +40,7 @@ function mapLitTile(g, src, k, px, ox, oy, r) {
   g.rect(a, p, b - a, q - p);
   g.clip();
   g.drawImage(src, a / k, p / k, (b - a) / k, (q - p) / k, a, p, b - a, q - p);
-  if (x1 > x0 && y1 > y0) {
+  if (SKY_LIT && x1 > x0 && y1 > y0) {
     const X = (x0 - ox) * px,
       Y = (y0 - oy) * px,
       W = (x1 - x0) * px,
@@ -80,7 +80,7 @@ function mapLitLow(c) {
   const at = (/** @type {number} */ v) => Math.round((v * D) / m),
     i = L.i % m,
     j = Math.floor(L.i / m);
-  mapLitTile(L.cv.getContext('2d'), bgc, D / bgc.width, D / N, 0, 0, [at(i), at(j), at(i + 1), at(j + 1)]);
+  mapLitTile(cv2d(L.cv), bgc, D / bgc.width, D / N, 0, 0, [at(i), at(j), at(i + 1), at(j + 1)]);
   if (++L.i === m * m) L.ok = true;
 }
 /** 底圖重設時一併作廢 */
