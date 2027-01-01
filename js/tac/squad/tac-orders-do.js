@@ -246,6 +246,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   if (k !== 'stand') tacSpLeave(inc, B, q);
   tacOrderReset(q, k);
   q.dto = (k === 'force' || k === 'dctrl') && door != null ? door : null;
+  q.dside = undefined; // 目標在裡面，不是上次守的那一側入口
   if (ln) q.lu = ln.u;
   q.ent =
     ln && ln.ent && ln.src === 'pump' && (ln.u === q.u || q.vol)

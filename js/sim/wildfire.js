@@ -315,20 +315,33 @@ function wfStep(inc, dt) {
       W.lost++;
       const pen = inc.wfWarn ? 0.5 : 1;
       repLose(pen, '山火延燒民宅', inc);
-      radio(
-        inc,
-        '受理',
-        '火勢延燒至（' +
-          c.x +
-          ',' +
-          c.y +
-          '）民宅工寮（' +
-          (inc.wfWarn ? '住戶已提早撤離，' : '') +
-          '評鑑 -' +
-          pen +
-          '），請加強周界防護。',
-      );
+      // 連續燒到好幾戶時併成一句，不逐戶洗版
+      const H = W.hitSay || (W.hitSay = { t: -99, n: 0, pen: 0 });
+      H.n++;
+      H.pen += pen;
+      H.x = c.x;
+      H.y = c.y;
     }
+  }
+  const said = W.hitSay;
+  if (said && said.n && S.t - said.t >= 20) {
+    radio(
+      inc,
+      '受理',
+      '火勢延燒至（' +
+        said.x +
+        ',' +
+        said.y +
+        '）' +
+        (said.n > 1 ? '等 ' + said.n + ' 處' : '') +
+        '民宅工寮（' +
+        (inc.wfWarn ? '住戶已提早撤離，' : '') +
+        '評鑑 -' +
+        said.pen +
+        '），請加強周界防護。',
+    );
+    said.t = S.t;
+    said.n = said.pen = 0;
   }
   // 飛火：猛烈的火線把火星順風送到 2～4 格外，可以跳過道路與防火線。整個火場每秒擲一次（陣風時約 20 秒一處、平時約 70 秒一處），
   // 不隨火場面積放大，避免飛火連鎖失控；鋒面降雨時不生飛火

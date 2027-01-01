@@ -47,8 +47,16 @@ function tacOutPpv(inc, B, q) {
     if (hot) tacEarlyVent(inc, B, hot);
   }
 }
+/** 目標是裡面的門、人卻還在屋外，表示目前沒有路走得進去：回報後待命 @returns {boolean} 已回報 */
+function tacOutNoWay(inc, B, q) {
+  if (q.dside) return false;
+  q.task = 'idle';
+  radio(inc, q.cs, '目前沒有路可以走到' + tacNm(B, Math.max(0, q.tf), q.tc) + '，在外面待命。');
+  return true;
+}
 /** 破壞進入：預先破開這一側入口的鐵捲門、鐵門或圍籬閘門 */
 function tacOutForce(inc, B, q, dt) {
+  if (tacOutNoWay(inc, B, q)) return;
   const e = B.ents.find((x) => x.side === q.dside);
   if (!e || e.free || !e.lock) {
     q.task = 'idle';
@@ -76,6 +84,7 @@ function tacOutForce(inc, B, q, dt) {
 }
 /** 門控進入：入口上鎖先破壞，之後守在入口控制開度，入口不會變成進氣路徑 */
 function tacOutDctrl(inc, B, q, dt) {
+  if (tacOutNoWay(inc, B, q)) return;
   const e = B.ents.find((x) => x.side === q.dside);
   if (!e || e.free || e.gate) {
     q.task = 'idle';

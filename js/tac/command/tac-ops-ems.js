@@ -158,6 +158,35 @@ function tacStnStep(inc, B, dt) {
 }
 // 救出的受困者：依受困時的狀況檢傷（紅、黃、綠），在傷患集結處等待救護車後送
 // 若為可自行行走且無化災污染、生命徵象穩定之民眾（opt.walk），僅低機率需要救護車；不需送醫者直接安全疏散、不佔用現場救護車需求
+/** 同一類回報隔幾秒才再講一次，中間的併成一句 */
+const TAC_SAYM_T = 15;
+/** 短時間內會連續發生的回報：第一次馬上講，之後累計人數再一起講 @type {Record<string, (n: number) => string>} */
+const TAC_SAYM = {
+  walk: (n) => '已引導可行動民眾 ' + n + ' 名安全撤出，經現場評估無明顯傷勢、免送醫（不佔用救護車）。',
+  cont: (n) => (n > 1 ? '又救出 ' + n + ' 名' : '救出的') + '受困者受化學品污染，要先除污才能後送。',
+};
+/** @param {Incident} inc @param {TacticalState} B @param {string} k TAC_SAYM 的項目 @param {string} who */
+function tacSayMerge(inc, B, k, who) {
+  const M = B.sayM || (B.sayM = {}),
+    m = M[k];
+  if (m && S.t - m.t < TAC_SAYM_T) {
+    m.n++;
+    m.who = who;
+    return;
+  }
+  M[k] = { t: S.t, n: 0, who };
+  radio(inc, who, TAC_SAYM[k](1));
+}
+/** 累計的回報時間到了就講；all 為結案前全部講完 @param {Incident} inc @param {TacticalState} B @param {boolean} [all] */
+function tacSayFlush(inc, B, all) {
+  for (const k in B.sayM) {
+    const m = B.sayM[k];
+    if (!m.n || (!all && S.t - m.t < TAC_SAYM_T)) continue;
+    radio(inc, m.who, TAC_SAYM[k](m.n));
+    m.n = 0;
+    m.t = S.t;
+  }
+}
 function tacPatient(inc, B, vh, who, cont, opt) {
   const v = vh === undefined ? 0.75 : vh;
   if (B.chem && B.chem.util) cont = 0; // 瓦斯、一氧化碳、硫化氫不沾在身上，不用除污
@@ -168,7 +197,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
       B.noTx = (B.noTx || 0) + 1;
       if (TAC.open && TAC.id === inc.id) sfxRescue();
       tacEvt(inc, B, 'victim', '安全疏散可行動民眾 1 名（無明顯傷勢，免送醫）');
-      radio(inc, who || '現場', '已引導可行動民眾 1 名安全撤出，經現場評估無明顯傷勢、免送醫（不佔用救護車）。');
+      tacSayMerge(inc, B, 'walk', who || '現場');
       return false;
     }
   }
@@ -181,7 +210,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
   B.resc++;
   if (!cont) tacEmsReadyTake(inc, B);
   if (TAC.open && TAC.id === inc.id) sfxRescue();
-  if (cont) radio(inc, '救護組', '救出的受困者受化學品污染，要先除污才能後送。');
+  if (cont) tacSayMerge(inc, B, 'cont', '救護組');
   tacEvt(inc, B, 'victim', (opt && opt.walk ? '疏散民眾 1 名需送醫（' : '救出受困者 1 名（') + TAC_SEVN[sev] + '）');
   radio(
     inc,
@@ -199,6 +228,7 @@ function tacPatient(inc, B, vh, who, cont, opt) {
 const TAC_SEVN = { red: '紅', yellow: '黃', green: '綠' },
   TAC_SEVP = { red: 0, yellow: 1, green: 2 };
 function tacEMS(inc, B, dt) {
+  if (B.sayM) tacSayFlush(inc, B);
   // 等待中惡化：醫療站處置可大幅減緩，檢傷官也能減緩紅色；對症的救護器材與 99 醫療帳篷進一步穩固傷患
   const emsG = hqGearStats().ems;
   // 惡化速度：器材對得上這類災害的傷情才抑制得住，缺關鍵器材反而較快（ems-gear.js）
