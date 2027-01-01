@@ -192,13 +192,7 @@ function tacStructDraw(g, G, B, n, x, r, k, dark) {
       g.fillRect(-t * 0.07, -t * 0.07, t * 0.14, t * 0.14);
       g.restore();
     }
-  } else if (k === 'bus')
-    tacLongVeh(g, B, n, r, 12, '#d8a83a', dark, (x, y, l, w) => {
-      g.fillStyle = 'rgba(20,24,30,.6)';
-      g.fillRect(x + l - 8, y + w * 0.1, 5, w * 0.8);
-      g.fillStyle = 'rgba(255,255,255,.18)';
-      g.fillRect(x + 6, y + w * 0.15, l - 18, w * 0.7);
-    });
+  } else if (k === 'bus') tacLongVeh(g, B, n, r, 12, { k: 'bus', col: '#d8a83a' }, dark);
   else if (k === 'cfs') {
     g.fillStyle = dark ? '#1e1c19' : '#3a3e44';
     g.fillRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);

@@ -121,6 +121,7 @@ git push origin v1.1.0
 - **倒塌後沒有樓板**：`js/tac/building/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
 - **上屋頂**：`js/tac/squad/tac-roof-rescue.js`，指令 `roofres`。避難民眾站在 `B.roofC`；小組由頂樓樓梯間走上去，經過就打開屋頂出入口（`B.roof`，樓梯間往上排煙）。雲梯搭在屋頂邊緣（`tacRoofEdge`），隊員分「登上、接人、帶到梯邊、下梯」四段（`q.rf`），帶下梯才扣 `B.roofV`；雲梯在接人時，屋頂上的小組改為幫忙扶人。`roof` 只剩關上出入口，出入口關著時下 `roof` 等於 `roofres`。
 - **直接點門**：`js/tac/building/tac-door-pick.js`。`tacDrAt` 找游標旁的門，選單 `tacDrActs` 只列符合現況的事，`tacDrSide` 決定站在哪一側。沒試過的鎖（不在 `B.lkK`）不能先說出來。
+- **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
 - **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
 - **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。

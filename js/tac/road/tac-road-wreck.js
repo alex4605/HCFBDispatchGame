@@ -65,7 +65,6 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
     hw = wid / 2,
     f = hl - p.cf * len * 0.16, // 車頭壓縮後的位置
     r = -hl + p.cr * len * 0.12;
-  const body = burn ? '#2c2522' : p.roll ? '#2b2d31' : col;
   // 車身輪廓：變形端畫成鋸齒
   g.beginPath();
   g.moveTo(r, -hw);
@@ -80,13 +79,39 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
     for (let i = 1; i <= n; i++) g.lineTo(r + (i % 2 ? -wid * 0.1 : wid * 0.06) * p.cr, hw - (wid * i) / n);
   }
   g.closePath();
-  g.fillStyle = body;
-  g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.5)';
-  g.lineWidth = 0.7;
-  g.stroke();
+  if (!p.roll) {
+    // 車體沿用民車的畫法，裁成撞擊後的輪廓；分兩節的長車各畫自己那一節
+    const L = f - r,
+      front = kind === 'cab' || kind === 'busa',
+      bus = kind === 'busa' || kind === 'busc' || kind === 'bus',
+      semi = kind === 'cab' || kind === 'cargo' || kind === 'tankr' || kind === 'garb',
+      all = kind === 'cab' ? L * 5 : kind === 'busa' ? L * 3.7 : kind === 'busc' ? L * 1.37 : semi ? L * 1.25 + 1 : L;
+    g.save();
+    g.clip();
+    g.save();
+    g.translate(front ? f - all / 2 : r + all / 2, 0);
+    tacRdCivCar(g, bus ? 'bus' : semi ? 'semi' : kind, all, wid, col, {
+      T: 0,
+      h: 0,
+      park: true,
+      burn,
+      cab: kind === 'cab' ? L : semi ? L * 0.25 : 0,
+    });
+    g.restore();
+    if (kind === 'garb' && !burn) {
+      g.fillStyle = col;
+      g.fillRect(r, -hw, L, wid);
+    }
+    if (kind === 'tankr' && !burn) tacTankBody(g, r, -hw, L, wid);
+    g.restore();
+  }
   if (p.roll) {
     // 翻覆：看到底盤、車軸與朝上的輪胎
+    g.fillStyle = burn ? '#2c2522' : '#2b2d31';
+    g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.5)';
+    g.lineWidth = 0.7;
+    g.stroke();
     g.fillStyle = '#3a3633';
     g.fillRect(r + len * 0.08, -hw * 0.35, f - r - len * 0.16, wid * 0.08);
     g.fillRect(r + len * 0.08, hw * 0.27, f - r - len * 0.16, wid * 0.08);
@@ -102,47 +127,25 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
     }
     return;
   }
-  if (kind === 'cargo') {
-    g.strokeStyle = 'rgba(0,0,0,.3)';
-    for (let i = 1; i < 5; i++) {
-      const x = r + ((f - r) * i) / 5;
+  if (!burn && p.cf > 0.3 && !['cargo', 'tankr', 'garb', 'busc'].includes(kind)) {
+    // 擋風玻璃碎裂
+    const cx = kind === 'cab' ? f - len * 0.25 : kind === 'bus' || kind === 'busa' ? f - wid * 0.2 : r + (f - r) * 0.69;
+    g.strokeStyle = 'rgba(220,235,245,.75)';
+    g.lineWidth = 0.6;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.4;
       g.beginPath();
-      g.moveTo(x, -hw);
-      g.lineTo(x, hw);
+      g.moveTo(cx, 0);
+      g.lineTo(cx + Math.cos(a) * len * (kind === 'bus' ? 0.02 : 0.06), Math.sin(a) * hw * 0.7);
       g.stroke();
-    }
-  } else if (kind === 'bus') {
-    g.fillStyle = 'rgba(30,42,54,.9)';
-    g.fillRect(f - len * 0.07, -hw * 0.8, len * 0.04, wid * 0.8);
-    g.fillStyle = '#b8bcc2';
-    g.fillRect(-len * 0.12, -hw * 0.4, len * 0.22, wid * 0.4);
-  } else {
-    // 小客車：擋風玻璃碎裂
-    const x = kind === 'cab' ? f - len * 0.28 : f - len * 0.3;
-    g.fillStyle = burn ? '#151210' : '#1e2a36';
-    g.fillRect(x, -hw * 0.78, len * 0.1, wid * 0.78);
-    if (!burn && p.cf > 0.3) {
-      g.strokeStyle = 'rgba(220,235,245,.75)';
-      g.lineWidth = 0.6;
-      const cx = x + len * 0.05;
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + 0.4;
-        g.beginPath();
-        g.moveTo(cx, 0);
-        g.lineTo(cx + Math.cos(a) * len * 0.06, Math.sin(a) * hw * 0.7);
-        g.stroke();
-      }
-    }
-    if (kind !== 'cab') {
-      g.fillStyle = burn ? '#151210' : '#1e2a36';
-      g.fillRect(r + len * 0.12, -hw * 0.7, len * 0.07, wid * 0.7);
     }
   }
   if (burn) {
     // 火燒：焦黑加上閃動的火光邊
     g.strokeStyle = Math.floor(T * 6) % 2 ? 'rgba(255,140,40,.9)' : 'rgba(255,90,30,.7)';
     g.lineWidth = 2;
-    g.strokeRect(r, -hw, f - r, wid);
+    tacRdRR(g, r, -hw, f - r, wid, kind === 'car' ? Math.min(hw, len * 0.14) : 2);
+    g.stroke();
   }
 }
 
@@ -231,22 +234,28 @@ function tacRdWreckLayer(g, G, B, T) {
     const n = B.L.N[w.c],
       q = tacRrXY(G, B, v, all[k].x),
       p = poses[k],
+      // 公車的前段是車身的一部分，不是聯結車的車頭
+      kd = n.kind === 'cab' && B.L.N.some((m) => m.vid === n.vid && m.kind === 'busc') ? 'busa' : n.kind,
       i = w.c,
       burn = B.cells.some((x) => x && x.c === i && x.h > 0.05),
       len = Math.max(8, n.gw * TAC_RD_M * s),
       wid = G.lw * (n.kind === 'scoot' ? 0.3 : n.kind === 'car' ? 0.5 : 0.62),
       col =
-        n.kind === 'bus'
-          ? '#c9a640'
-          : n.kind === 'cargo'
-            ? '#8a919b'
-            : n.kind === 'tankr'
-              ? '#b8bec6'
-              : TAC_RD_CIVCOL[Math.floor(tacRdHash(rd.sd, i, 8) * TAC_RD_CIVCOL.length)];
+        kd === 'busa' || kd === 'busc'
+          ? '#2f7d6b'
+          : n.kind === 'garb'
+            ? '#c9a227'
+            : n.kind === 'bus'
+              ? '#c9a640'
+              : n.kind === 'cargo'
+                ? '#8a919b'
+                : n.kind === 'tankr'
+                  ? '#b8bec6'
+                  : TAC_RD_CIVCOL[Math.floor(tacRdHash(rd.sd, i, 8) * TAC_RD_CIVCOL.length)];
     g.save();
     g.translate(q.x, q.y);
     g.rotate(base + p.a + p.jack);
-    tacRdWreckCar(g, n.kind, len, wid, col, p, burn, T);
+    tacRdWreckCar(g, kd, len, wid, col, p, burn, T);
     g.restore();
     // 事故車外框（紅色虛線）讓玩家看得出哪些是事故車
     g.save();

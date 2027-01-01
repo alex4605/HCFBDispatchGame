@@ -55,6 +55,14 @@ function tacStnPat(g, x, y, a, tag) {
   }
   g.restore();
 }
+/** 站點裡示意的公務車：熄燈停著，中心 x,y、車頭朝 a */
+function tacStnVeh(g, code, x, y, a, L, W) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  tacVeh(g, { code, id: -1, st: 'oos' }, 0, L, W, 0);
+  g.restore();
+}
 // 歷史性案件（正式設站）：放大的俯視站點分區，約 ±42 × ±28
 function tacStnHist(g, k, T) {
   const ff = '#2b2f36',
@@ -92,10 +100,7 @@ function tacStnHist(g, k, T) {
     g.strokeStyle = 'rgba(255,255,255,.35)';
     g.lineWidth = 0.8;
     g.strokeRect(4, -22, 34, 16);
-    g.fillStyle = '#7f1d1d';
-    g.fillRect(7, -20, 28, 12);
-    g.fillStyle = '#fca5a5';
-    g.fillRect(28, -19, 5, 10);
+    tacStnVeh(g, '41', 21, -14, 0, 28, 12);
     g.fillStyle = W;
     g.fillRect(8, 6, 22, 3);
     tacStnMan(g, 19, 13, -Math.PI / 2, ff, ffH, '', T);
@@ -127,15 +132,8 @@ function tacStnHist(g, k, T) {
       g.lineTo(-40 + i * 13, 4);
       g.stroke();
     }
-    const vc = ['#c8332c', '#eef2f6', '#c8332c', null, '#c8332c'];
-    vc.forEach((col, i) => {
-      if (!col) return;
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.fillRect(-37 + i * 13 + 1, -21 + 1, 8, 22);
-      g.fillStyle = col;
-      g.fillRect(-37 + i * 13, -21, 8, 22);
-      g.fillStyle = col === '#eef2f6' ? '#c8332c' : W;
-      g.fillRect(-37 + i * 13, -21, 8, 5);
+    ['11', '91', '16', '', '61'].forEach((code, i) => {
+      if (code) tacStnVeh(g, code, -33 + i * 13, -10, -Math.PI / 2, 22, 8);
     });
     tacCanopy(g, 26, -22, 14, 14, 'rgba(250,204,21,.55)', '#eab308', 1);
     for (let i = 0; i < 6; i++) tacStnCone(g, -38 + i * 15, 10);
