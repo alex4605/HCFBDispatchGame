@@ -92,3 +92,24 @@ const HEAD = `
   })()`);
   check('580. 守在起火層上方窗口的小組留在原地，不每隔一兩秒重新下令一次', r.ok.every(Boolean) && r.task === 'hold' && r.at && !r.said, r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 1 }).run(`(() => {${HEAD}
+    const [inc, B] = arrive('height');
+    const x = B.cells.find((y) => y.ledge && y.vic > 0);
+    for (let n = 0; !B.sq.some((q) => q.ty === 'resc') && n < 6000; n++) step(0.05);
+    const q = B.sq.find((y) => y.ty === 'resc');
+    q.task = 'rit';
+    q.pc = 0;
+    B.sq = [q];
+    LOG.length = 0;
+    tacMajorAI(inc, B, [], () => {});
+    const task = q.task;
+    x.pin = 1;
+    x.pT = 99;
+    const p = { ...q, u: 'z', ty: 'med', task: 'idle' };
+    B.sq.push(p);
+    tacRescAI(inc, B, [p], () => {});
+    return { led: !!x, task, said: LOG.some((s) => s.includes('改執行繩索救援')), care: p.task };
+  })()`);
+  check('581. 懸在外牆的人：會繩索救援的只剩 RIT 那組時改去救人，不派人到室內醫療處置', r.led && r.task === 'rope' && r.said && r.care === 'idle', r); // prettier-ignore
+}
