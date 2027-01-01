@@ -375,7 +375,12 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
       g.fill();
     }
     // 機關員：站在面板後方面向車尾操作
-    tacMan(g, px - fr * 1.6, 0, fr, '#f3c43b', 0, { role: 'fire', act: 'tool', t: T + u.id * 0.3 });
+    tacMan(g, px - fr * 1.6, 0, fr, '#f3c43b', 0, {
+      role: 'fire',
+      id: tacPId({ u: u.id }, 7),
+      act: 'tool',
+      t: T + u.id * 0.3,
+    });
   }
 }
 // 排煙機（俯視，面向 a）：ppv 引擎式正壓送風機（框架、護網、高速葉片殘影、後方引擎）＋往前的送風氣流；

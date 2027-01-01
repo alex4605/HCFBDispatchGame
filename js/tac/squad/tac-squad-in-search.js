@@ -142,11 +142,13 @@ function tacInSearchPin(inc, B, q, cl) {
     inc,
     q.cs,
     tacNm(B, q.f, q.c) +
-      '受困者被' +
-      (cl.rub ? '倒塌結構壓住' : '車體夾住') +
-      '，需要' +
-      (cl.rub ? '支撐後頂升' : '車輛穩固後破壞救援') +
-      '。',
+      (cl.rub
+        ? '受困者被倒塌結構壓住，需要支撐後頂升。'
+        : cl.ledge
+          ? '受困者懸在窗外，室內搆不到，要由上方繩索或雲梯接下來。'
+          : inc.k === 'kidcar'
+            ? '孩子被鎖在車裡，要破窗或開鎖才能抱出來。'
+            : '受困者被夾住，需要穩固後破壞救援。'),
   );
 }
 
@@ -184,7 +186,9 @@ function tacInSearchTake(inc, B, q, cl) {
   const who = amb ? '可行動民眾 ' : '受困者 ',
     odd = tacWhoTag(tacCarryWho(B, q, 0)),
     tag = odd ? '（' + odd + '）' : tacWhyTxt(cl);
-  const how = amb ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '搬運撤出';
+  const how = amb
+    ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : tacNoFire(B) ? '' : '（優先走無煙路線）')
+    : '搬運撤出';
   radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名' + tag + '，' + how + '。');
   q.sayT = 0;
   tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
@@ -195,6 +199,11 @@ function tacInSearchTake(inc, B, q, cl) {
 function tacInSearchNext(inc, B, q, k) {
   // 救護組不在火場裡逐間找人：這一處沒有人要搬了就撤出待命
   if (q.ty === 'ems' && !B.out && !tacNoFire(B)) {
+    tacInGoOut(q, 'exit');
+    return;
+  }
+  // 已經結案：不再換間、換樓層，收拾出來
+  if (B.done && !q.pc) {
     tacInGoOut(q, 'exit');
     return;
   }
@@ -215,7 +224,9 @@ function tacInSearchNext(inc, B, q, k) {
   if (best !== null) q.tc = best;
   else if (!tacNextFloor(inc, B, q, k)) {
     q.task = 'idle';
-    radio(inc, q.cs, tacFlr(B, q.f) + (k === 'search' ? ' 初期搜索完成。' : ' 次級搜索完成，本層確認淨空。'));
+    // 同一層還有別組在搜就由最後一組回報
+    if (q.pc || !B.sq.some((y) => y !== q && y.task === k && y.tf === q.f))
+      tacFlrSay(inc, B, q, k, k === 'search' ? '初期搜索完成。' : '次級搜索完成，本層確認淨空。');
   }
 }
 

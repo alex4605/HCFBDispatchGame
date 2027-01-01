@@ -107,7 +107,12 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
       g.save();
       g.translate(ox, oy);
       g.rotate(fa);
-      tacRtfOfficer(g, 'patrol', ur * 0.95, { step: 0, gun: null });
+      tacRtfOfficer(g, 'patrol', ur * 0.95, {
+        id: 60 + roadSides.indexOf(s) * 2 + (dir > 0 ? 1 : 0),
+        viz: 1,
+        step: 0,
+        gun: null,
+      });
       const wv = Math.sin(T * 4) * 0.7;
       g.strokeStyle = 'rgba(251,146,60,.95)';
       g.lineWidth = 2.2;

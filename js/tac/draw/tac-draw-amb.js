@@ -352,13 +352,14 @@ function tacAmbOps(g, u, v, T, fr) {
       g.fillRect(-L * 1.18, -L * 0.07, L * 0.1, L * 0.14);
     }
     g.restore();
+    const inc = S.inc.find((i) => i.id === u.inc),
+      seed = u.id * 7 + 3;
     tacVicDraw(g, sx, 0, L, wob, {
       pose: 'carry',
       bed: 'none',
-      ...tacEmsWho(
-        S.inc.find((i) => i.id === u.inc),
-        u.id * 7 + 3,
-      ),
+      ...tacEmsWho(inc, seed),
+      pack: emsPack(inc, seed, u.vstats),
+      cpr: inc && inc.pm && inc.pm.ohca ? 1 : 0,
       T,
     });
     g.restore();
@@ -382,7 +383,13 @@ function tacAmbOps(g, u, v, T, fr) {
           ],
           oe,
         );
-      tacMan(g, w.x, w.y, fr, '#f3c43b', w.a, { role: 'ems', emsR, step: Math.sin(T * 9 + i * 1.7), t: T });
+      tacMan(g, w.x, w.y, fr, '#f3c43b', w.a, {
+        role: 'ems',
+        id: tacPId({ u: u.id }, i),
+        emsR,
+        step: Math.sin(T * 9 + i * 1.7),
+        t: T,
+      });
       continue;
     }
     const side = y < 0 ? -1 : y > 0 ? 1 : 0,
@@ -421,6 +428,7 @@ function tacAmbOps(g, u, v, T, fr) {
     }
     tacMan(g, x, y, fr, '#f3c43b', ang, {
       role: 'ems',
+      id: tacPId({ u: u.id }, i),
       emsR,
       step,
       kit,

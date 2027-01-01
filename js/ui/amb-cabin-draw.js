@@ -78,6 +78,18 @@ function ambcLeads(P, s, x) {
     o = ambcMonAt(s);
   // 電極片與導線：一片一片貼上，線收到監視器
   const n = s.k === 'lead' ? Math.floor(s.p * 11) : 10;
+  if (ambcCovered(s)) {
+    // 女性與未成年：電極片貼在衣服底下，導線由領口與衣擺拉出來
+    for (let i = 0; i < n; i++) {
+      const neck = i % 2 === 0,
+        k = (i >> 1) * 0.022,
+        px = x + (neck ? 0.475 : 1.02),
+        py = B.y + (neck ? 0.2 : 0.13) + k;
+      P.Q([px, py, x + (neck ? 0.4 : 0.8), B.y - 0.1 + i * 0.012, o[0], o[1] + i * 0.012], 'rgba(51,65,85,.7)', 0.9);
+      P.C(px, py, 0.012, i < 6 ? '#ef4444' : '#22c55e');
+    }
+    return;
+  }
   AMBC_PADS.slice(0, n).forEach(([a, b], i) => {
     const px = x + a,
       py = B.y + b;
@@ -100,7 +112,7 @@ function ambcBed(P, s, t, dx) {
     P.R(x + 0.83, B.y + 0.04, 0.02, B.h - 0.08, 'rgba(71,85,105,.5)');
   }
   P.R(x + 0.08, B.y + 0.12, 0.34, B.h - 0.24, '#ffffff', 0.06);
-  if (s.ty === 'go') return ambcKit(P, s);
+  if (s.ty === 'go') return s.k === 'out' ? ambcOffGear(P, s) : ambcKit(P, s);
   const L = 0.83 * m;
   g.save();
   g.translate((x + 0.86) * m, (B.y + B.h / 2) * m);
@@ -109,17 +121,19 @@ function ambcBed(P, s, t, dx) {
   g.restore();
   // 固定帶
   // 急救中與生產時不扣胸腹的帶子
-  if (s.i > 0 || s.p > 0.6)
+  if (!s.pack && (s.i > 0 || s.p > 0.6))
     for (const q of s.ty === 'birth' ? [] : s.ty === 'ohca' ? [1.55] : [1.02, 1.55])
       P.R(x + q, B.y - 0.01, 0.07, B.h + 0.02, '#1f2937');
   if (s.ty === 'acs') {
     if (s.i > 0) ambcLeads(P, s, x);
   } else ambcCare(P, s, t, x);
+  if (s.k === 'off') ambcOffGear(P, s);
   if (s.i < 1) return;
   // 血氧低於 90% 才給氧：鼻導管接到頭側的氧氣面板
   if (s.o2) {
     P.R(x + 0.29, B.y + 0.22, 0.03, B.h - 0.44, '#38bdf8', 0.01);
-    P.Q([x + 0.31, B.y + 0.36, x + 0.1, B.y + B.h + 0.04, AMBC_O2[0], AMBC_O2[1]], 'rgba(56,189,248,.85)', 1.4);
+    const q = s.k === 'off' ? [x + 1.5, B.y + 0.46] : AMBC_O2;
+    P.Q([x + 0.31, B.y + 0.36, x + 0.1, B.y + B.h + 0.04, q[0], q[1]], 'rgba(56,189,248,.85)', 1.4);
   }
   // 指尖血氧
   const o = ambcMonAt(s);
@@ -160,8 +174,9 @@ function ambcCabin(g, s, t) {
     m = AMBC_M,
     load = s.k === 'load',
     // 前半段把推床推進車廂，後半段扣固定帶
-    dx = load ? 2.9 * (1 - gateEase(Math.min(1, s.p / 0.55))) : 0,
-    open = s.k === 'wait' || load,
+    off = ambcLeaving(s),
+    dx = load ? 2.9 * (1 - gateEase(Math.min(1, s.p / 0.55))) : ambcSlide(s),
+    open = s.k === 'wait' || load || (off && s.p > 0.2),
     sway = s.drive ? Math.sin(t * 2.3) * 0.9 : 0;
   g.save();
   g.beginPath();
@@ -182,7 +197,7 @@ function ambcCabin(g, s, t) {
     P.R(4.27, 1.09, 0.07, 0.03, '#475569');
   }
   // 救護車沒有病人時推床在現場，車廂是空的
-  if (s.k !== 'wait') ambcBed(P, s, t, dx);
+  if (s.k !== 'wait' && !(off && s.p >= AMBC_SLIDE[1])) ambcBed(P, s, t, dx);
   const emsR = s.als ? 'als' : '',
     down = Math.PI / 2,
     busy = s.k === 'lead' || s.k === 'rx',
@@ -201,7 +216,8 @@ function ambcCabin(g, s, t) {
   ambcRiders(P, s, t);
   /** 主要照顧病人的救護員：貼電極、給藥時俯身，其餘坐在中間的座椅 */
   let a = [2.5, 0.55];
-  if (load) {
+  if (off) ambcOffCrew(P, s, t);
+  else if (load) {
     a = [Math.min(4.05, 3.95 + dx), 1.3];
     if (s.ty !== 'acs' && s.p > 0.55) a = ambcCrew(P, s, t);
     else {
@@ -233,13 +249,17 @@ function ambcCabin(g, s, t) {
       P.R(a[0] - 0.1, a[1] + 0.22, 0.2, 0.13, s.i > 3 ? '#fecdd3' : '#0e7490');
     }
   }
-  if (s.ty === 'acs' && s.i > 0) ambcLink(P, s, t);
+  if (s.ty === 'acs' && s.i > 0 && !off) ambcLink(P, s, t);
   g.restore();
   const b = ambcTalk(s);
   if (b) {
     if (s.k === 'go') a = [2.1, 0.7];
     const at = b.who === 'pt' ? [AMBC_BED.x + 0.24, AMBC_BED.y + 0.12] : b.who === 'kin' ? ambcKinAt(s) : a;
     talkDraw(g, { x: at[0] * m, y: at[1] * m, s: b.s, a: Math.min(1, s.p * 12 + 0.2) }, AMBC_W, 10, 19, []);
+  }
+  if (off && s.p >= AMBC_SLIDE[1]) {
+    P.R(1.75, 1.12, 2.0, 0.32, 'rgba(15,23,42,.78)', 0.06);
+    P.T(s.k === 'off' ? '病人已推進急診' : '組員帶推床進現場', 2.75, 1.285, 9.5, '#e2e8f0');
   }
   if (s.k === 'wait') {
     P.R(1.75, 1.12, 2.0, 0.32, 'rgba(15,23,42,.78)', 0.06);

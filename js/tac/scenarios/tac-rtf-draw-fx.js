@@ -249,6 +249,8 @@ function tacRtfDrawPol(g, B, R, p, px, py, ur, T) {
     g.translate(ox, oy);
     g.rotate(a + (busy && aid ? (i ? 0 : Math.PI) : m.a));
     tacRtfOfficer(g, p.tier, ur, {
+      id: tacUidN(p.id || p.cs || 0) * 8 + i,
+      pk: tacPolKd(i),
       step: busy && aid ? 0 : step,
       kneel: m.k,
       low: tacLowEase(lv.v, i, gun === 'shield' ? Math.min(1, lowTo) : lowTo, lv.dt),

@@ -105,12 +105,14 @@ function tacDrawAerial(g, inc, B, G, TP, q, vf, T) {
   if (here && q.ext >= 1) {
     const fr2 = tacPR(G.t);
     tacMan(g, ex + ca * (plat ? 4 : 0), ey + sa * (plat ? 4 : 0), fr2, '#f3c43b', a, {
+      id: tacPId(q, 0),
       scba: 1,
       rookie: !!q.rookie,
       ...tacKitOf(q),
     });
     if (plat)
       tacMan(g, ex + ca * 4 + nxu * 5, ey + sa * 4 + nyu * 5, fr2, '#f3c43b', a, {
+        id: tacPId(q, 1),
         scba: 1,
         act: 'radio',
         t: T,

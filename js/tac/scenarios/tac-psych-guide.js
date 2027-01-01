@@ -17,6 +17,12 @@ function tacPsychTaskGuide(inc, B, q, dt) {
     q.psychTgt = null;
     return true;
   }
+  // 別組已經把這位家屬帶開了
+  if (gt.kind === 'fam' && obj.isolated && obj.f === gt.destF && obj.c === gt.destC) {
+    q.task = 'idle';
+    q.psychTgt = null;
+    return true;
+  }
   const need = q.psychNeed || 2.4;
   q.wk = (q.wk || 0) + dt * (isEms ? (q.als ? 1.15 : 1) * spdMult : 1);
   if (rng() < dt * 0.4) tacSay(q, 'guide', B);

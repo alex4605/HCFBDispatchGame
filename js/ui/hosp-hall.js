@@ -37,42 +37,51 @@ function hospCot(G, s, crit, body = '#64748b', id = 0) {
 const HOSP_PT_GOWN = ['#b4cee6', '#cddcc2', '#dfcbdd', '#e4d8b6'];
 
 /**
- * 躺著的病人（a 為腳的方向）：外觀由編號決定；床上的人換了病人服，剛送來的還穿自己的衣服。危急的戴氧氣面罩、貼電擊貼片
- * @param {any} G @param {{ x: number, y: number, a: number }} s @param {boolean} crit @param {number} [id] @param {number} [own] 1 為穿自己的衣服
+ * 躺著的病人（a 為腳的方向）：外觀由編號決定；床上的人換了病人服，剛送來的還穿自己的衣服。危急的戴氧氣面罩
+ * 到院前心跳停止的敞開上衣、貼去顫貼片；上了長背板或 SKED 的，換到病床上之前都還包著；做心電圖時男性敞開上衣，女性由領口拉線
+ * @param {any} G @param {{ x: number, y: number, a: number, ecg?: number }} s @param {boolean} crit @param {number} [id] @param {number} [own] 1 為穿自己的衣服
  */
 function hospPatient(G, s, crit, id = 0, own = 0) {
   const g = G.g,
     k = civLook(id + G.st.sd * 13, hospBedLook(G.st, id)),
     n = Math.floor(hsh(id + 1, 95) * 12),
-    L = 6.8;
+    L = 6.8,
+    pt = id ? (S.hospPt || []).find((/** @type {any} */ p) => p.n === id) : null,
+    arrest = !!pt && crit && (pt.d === 'ohca' || pt.d === 'rosc'),
+    pack = own && pt ? pt.pk : '';
   G.at(s.x, s.y, s.a + Math.PI, 0.15, () => {
     const R = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ c) => { g.fillStyle = c; g.fillRect(x * L, y * L, w * L, h * L); }; // prettier-ignore
+    if (pack) tacPackUnder(g, L, pack);
     civLie(g, L, k, {
-      lie: !crit && n < 3 ? 'side' : 'supine',
+      lie: !crit && !pack && !s.ecg && n < 3 ? 'side' : 'supine',
+      chest: arrest || (s.ecg && !k.fem) ? 1 : 0,
       pale: crit ? 1 : 0,
       br: Math.sin(G.t * (crit ? 3.2 : 1.7) + id) * 0.012,
       // 官兵在床上穿軍綠或深藍的內衣
       gown: own ? undefined : k.mil ? k.mil.tee : HOSP_PT_GOWN[k.sd % HOSP_PT_GOWN.length],
-      blanket: crit ? '#f3b4ae' : G.st.sheet,
+      blanket: pack ? undefined : crit ? '#f3b4ae' : G.st.sheet,
       fold: crit ? -0.16 : [0.02, 0.1, -0.08][n % 3],
       cast: !crit && n === 7 ? 1 : 0,
     });
+    if (pack) tacPackOver(g, L, pack, arrest);
+    if (arrest) civPads(g, L, k, [-0.1, -0.5]);
     if (crit) {
-      // 電擊貼片與導線、氧氣面罩
-      R(0.24, -0.2, 0.13, 0.15, '#f8fafc');
-      R(0.0, 0.08, 0.13, 0.15, '#f8fafc');
-      g.strokeStyle = '#64748b';
-      g.lineWidth = L * 0.025;
-      g.beginPath();
-      g.moveTo(L * 0.3, -L * 0.2);
-      g.quadraticCurveTo(L * 0.2, -L * 0.5, -L * 0.1, -L * 0.5);
-      g.stroke();
+      if (!arrest) {
+        // 監視器的導線由領口拉出來
+        g.strokeStyle = '#64748b';
+        g.lineWidth = L * 0.025;
+        g.beginPath();
+        g.moveTo(L * 0.42, -L * 0.08);
+        g.quadraticCurveTo(L * 0.3, -L * 0.5, -L * 0.1, -L * 0.5);
+        g.stroke();
+      }
       g.fillStyle = 'rgba(186,230,253,.92)';
       g.beginPath();
       g.ellipse(L * 0.55, 0, L * 0.1, L * 0.1, 0, 0, TAU);
       g.fill();
       return;
     }
+    if (pack) return;
     if (n === 8 || n === 9) R(0.7, -0.17, 0.08, 0.34, '#f8fafc'); // 頭上包紗布
     if (n === 4 || n === 5) R(0.545, -0.16, 0.03, 0.32, '#7dd3fc'); // 鼻導管
     if (n === 10) R(0.02, 0.0, 0.16, 0.1, '#0f172a'); // 拿著手機

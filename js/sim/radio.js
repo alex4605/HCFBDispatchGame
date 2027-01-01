@@ -43,6 +43,8 @@ function radioNormText(s) {
     .replace(/([\u4e00-\u9fff「」『』（）])([,;!?]+)/g, (_, a, b) => a + b.replace(/./g, toFull))
     .replace(/([,;!?]+)([\u4e00-\u9fff「」『』（）])/g, (_, a, b) => a.replace(/./g, toFull) + b)
     .replace(/([\u4e00-\u9fff]):/g, '$1：');
+  // 場所代號後面直接接中文時補空格：「汽車 A受困者」→「汽車 A 受困者」
+  t = t.replace(/([\u4e00-\u9fff] (?:[A-Z]|\d{1,2}))(?=[\u4e00-\u9fff])/g, '$1 ');
   // 統一呼號「安民」後方空格改為全形逗號（不含「安民通報」「安民收到」「安民回答」等無空格詞組）
   t = t.replace(/(^|）)安民\s+/g, '$1安民，');
   // 清除重複或相衝標點
@@ -196,6 +198,8 @@ function radioFormatStrat(cs, s, urg) {
 function radio(inc, cs, s, opt) {
   if (inc.train) s = String(s || '').replace(/（評鑑 [+-][\d.]+）/g, ''); // 訓練不計評鑑
   s = tacShipWords(inc.tac, s);
+  // 安全官還沒指派：這些觀察由先到場的指揮官回報
+  if (cs === '安全官' && inc.tac && inc.tac.role && !inc.tac.role.safety) cs = '現場指揮';
   const isCC = cs === '受理' || cs === CC_CALLSIGN;
   const inTac = TAC.open && TAC.id === inc.id;
   const raw = !!(opt && opt.raw);

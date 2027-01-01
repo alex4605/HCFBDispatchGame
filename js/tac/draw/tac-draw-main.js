@@ -128,7 +128,12 @@ function tacPolCtl(g, inc, B, G, c, si, o) {
     g.save();
     g.translate(ox, oy);
     g.rotate(hz ? (dir > 0 ? Math.PI : 0) : dir > 0 ? -Math.PI / 2 : Math.PI / 2);
-    tacRtfOfficer(g, tier, ur * 0.92, { step: 0, gun: mil && inc.drill ? 'rifle' : null });
+    tacRtfOfficer(g, tier, ur * 0.92, {
+      id: n * 4 + (dir < 0 ? 1 : 0),
+      viz: 1,
+      step: 0,
+      gun: mil && inc.drill ? 'rifle' : null,
+    });
     if (o.wave && !(mil && inc.drill)) {
       const wv = Math.sin(T * 4.5 + si + (dir < 0 ? 1 : 0)) * 0.7;
       g.strokeStyle = 'rgba(251,146,60,.95)';
