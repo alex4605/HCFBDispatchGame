@@ -138,6 +138,7 @@ function tacClose(why) {
   if (why) msg = why;
   size();
   dirty();
+  uiT = 1; // 下一格就把戰術期間沒更新的案件列表與詳情欄補上
 }
 // 點空間時的推薦行動（滑鼠右鍵選單第一項；觸控連點兩下）：依小組類型、場景與該空間狀態
 function tacDefault(B, q, f, c) {

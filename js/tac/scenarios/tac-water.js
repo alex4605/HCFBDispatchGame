@@ -501,6 +501,8 @@ function tacWaterStep(inc, B, dt) {
   }
   // 水中失溫／溺水體力流失＋水流漂移
   for (const x of B.cells) {
+    // 人已經不在這裡就不算水下失聯，不然會一直「待救」結不了案
+    if (x.sub && !x.vic) x.sub = x.hid = 0;
     if (!x.vic) continue;
     const n = B.L.N[x.c];
     if (!n.water) continue;

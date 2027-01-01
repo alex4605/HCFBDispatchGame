@@ -1,6 +1,33 @@
 // 戰術指揮繪製：樓層平面（隔間、牆門、標記、鐵窗、民眾與架梯出入口）；屋頂在 tac-draw-roof.js
 'use strict';
 
+/** 房間不會動的底：地板、焦痕與家具 @param {any} g @param {any} B @param {any} n @param {any} x @param {number[]} r @param {number} vf @param {string} kd @param {boolean} gone 燒毀 */
+function tacFloorBase(g, B, n, x, r, vf, kd, gone) {
+  const ch = x.char || 0,
+    empty = gone || x.fu < 0.3,
+    out = Math.max(0, 44 - r[2] / 2); // 窄的空間（天井等），名稱會寫到左右兩邊
+  tacSprite(
+    g,
+    'fl' + vf + ',' + n.c,
+    [r, n.ty, n.kind, kd, gone, empty, ch, x.soot || 0].join(),
+    [r[0] - out, r[1], r[0] + r[2] + out, r[1] + r[3]],
+    (q) => {
+      q.fillStyle = gone
+        ? '#13110f'
+        : ch > 0.4
+          ? '#1d1916'
+          : n.ty === 'room'
+            ? '#2b2722'
+            : n.ty === 'hall'
+              ? '#38352f'
+              : '#23262c';
+      q.fillRect(r[0], r[1], r[2], r[3]);
+      if (ch < 0.72) tacFloorPat(q, r, n, kd);
+      tacCharFloor(q, r, n, x, n.c * 11 + vf * 5 + 3);
+      if (n.ty === 'room') tacFurn(q, r, kd, n.c * 7 + vf * 3 + 1, empty, ch);
+    },
+  );
+}
 function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   // 已安全搬離至屋外的桶裝瓦斯
   if (B.gas !== undefined && B.gasOut === 2) {
@@ -47,8 +74,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   }
   for (const n of L.N) {
     const x = tacCel(B, vf, n.c),
-      r = G.r(n.c),
-      ch = x.char || 0;
+      r = G.r(n.c);
     TAC.hits.push({ t: 'cell', f: vf, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
     const kd = vf < B.F ? tacK(B, vf, n.c) : n.kind;
     if (n.ev) {
@@ -57,19 +83,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     } else if (air) tacScPostDraw(g, B, x, r);
     else if (B.out) tacYardCell(g, G, B, n, x, r);
     else {
-      g.fillStyle = burnt(x)
-        ? '#13110f'
-        : ch > 0.4
-          ? '#1d1916'
-          : n.ty === 'room'
-            ? '#2b2722'
-            : n.ty === 'hall'
-              ? '#38352f'
-              : '#23262c';
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      if (ch < 0.72) tacFloorPat(g, r, n, kd);
-      tacCharFloor(g, r, n, x, n.c * 11 + vf * 5 + 3);
-      if (n.ty === 'room') tacFurn(g, r, kd, n.c * 7 + vf * 3 + 1, burnt(x) || x.fu < 0.3, ch);
+      tacFloorBase(g, B, n, x, r, vf, kd, burnt(x));
       if (B.duct && n.c === B.duct.c) tacDuctDraw(g, B, r, vf);
       if (B.hoist && n.c === B.hoist.c && vf === B.bf) tacHoistDraw(g, B, r);
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);

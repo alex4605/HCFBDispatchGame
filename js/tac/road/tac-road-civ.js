@@ -38,11 +38,14 @@ const TAC_RD_CIVCOL = [
 /** 市區靠中線的內側車道畫了「禁行機車」（tacRoadSurface） @param {TacRoad} rd @param {number} l */
 const tacRdNoMoto = (rd, l) => rd.k === 'city' && ((rd.ln > 1 && l === rd.ln - 1) || (rd.opp > 1 && l === rd.ln));
 
+/** 外觀用的固定種子：rd.sd 每秒都會往下抽，拿來決定顏色或角度會每秒變一次 @param {TacRoad} rd */
+const tacRdLook = (rd) => (rd.lk === undefined ? (rd.lk = rd.sd || 1) : rd.lk);
+
 /** 依車道與序號挑車種與顏色 @param {TacRoad} rd @param {number} l @param {number} i */
 function tacRdCivPick(rd, l, i) {
   const k = rd.k === 'viaduct' ? 'fwy' : rd.k,
     pr = (v) => (v.k === 'scoot' && tacRdNoMoto(rd, l) ? 0 : v.p[k] || 0),
-    h = tacRdHash(rd.sd, l * 7919 + 13, i);
+    h = tacRdHash(tacRdLook(rd), l * 7919 + 13, i);
   let r = h * TAC_RD_CIV.reduce((a, v) => a + pr(v), 0);
   let v = TAC_RD_CIV[0];
   for (const x of TAC_RD_CIV)
@@ -50,7 +53,7 @@ function tacRdCivPick(rd, l, i) {
       v = x;
       break;
     }
-  const c = tacRdHash(rd.sd, l + 101, i * 3 + 1);
+  const c = tacRdHash(tacRdLook(rd), l + 101, i * 3 + 1);
   return { v, col: TAC_RD_CIVCOL[Math.floor(c * TAC_RD_CIVCOL.length)], h };
 }
 

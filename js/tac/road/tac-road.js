@@ -146,6 +146,7 @@ function tacRoadInit(inc, B) {
   // 業者自己聽到消息或剛好在附近：有時候拖吊車比消防車先到，在下游等
   if (B.sc && B.sc.k === 'mvc' && !inc.train && inc.k !== 'kidcar' && (rd.sd >>> 9) % 100 < TAC_RD_EARLYP) rd.early = 1;
   B.traf.rd = rd;
+  tacRdLook(rd);
   tacRsStInit(B, rd);
   tacRdFwbInit(inc, B);
   tacRoadTpl(B, k === 'city' ? (rd.wk.length < rd.ln ? 'one' : 'full') : k === 'mtn' ? 'full' : 'two', 1);

@@ -73,7 +73,7 @@ function tacRoadGeo(rd, up, W, H) {
     ih = rd.st ? lw : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
     eg = rd.st ? lw * tacRsStEdge(rd) : 0, // 街道兩側的人行道與店面
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
-    hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
+    hb = (TAC.rdBt || 96) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
     over = tall + eg + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
     mid = PH / 2 - tall / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
@@ -99,6 +99,17 @@ function tacRoadGeo(rd, up, W, H) {
   return { v, sg, lw, over, top, sx, mx, ly, yl, bot, ih };
 }
 
+/** 路面、標線與夜色的內容識別：這些都沒變就貼上一格存好的圖 @param {TacticalState} B @param {any} G @param {number} W @param {number} H @param {boolean} s0 */
+function tacRoadSurfKey(B, G, W, H, s0) {
+  const { rd, up } = B.traf,
+    wx = sirenWx();
+  return [
+    ...[G.v.s, G.v.c, G.top, G.bot, G.lw, G.ih, W, H, up, s0, TAC.vs],
+    ...[rd.k, rd.ln, rd.opp, rd.shd, rd.st, rd.fl, rd.oc, rd.Z, rd.wk, 'c', rd.cl],
+    Math.round(dayNF() * 500),
+    wx ? Math.round(wx.rain * 500) : '',
+  ].join('|');
+}
 /**
  * @param {CanvasRenderingContext2D} g @param {number} W @param {number} H
  * @param {Incident} inc @param {TacticalState} B @param {number} T
@@ -113,9 +124,12 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   if (S0) tacRsFollow(inc, G);
   TAC.hits = [];
   TAC.rdHits = [];
-  tacRoadSurface(g, G, W, H, rd, B);
-  if (S0 && (!rd.shd || rd.st) && !tacRsFar()) tacRsWear(g, G, B);
-  tacSkyRoadGround(g, G, W);
+  tacSpriteFrame(B);
+  tacStill(g, 'rdsurf', tacRoadSurfKey(B, G, W, H, !!S0), (q) => {
+    tacRoadSurface(q, G, W, H, rd, B);
+    if (S0 && (!rd.shd || rd.st) && !tacRsFar()) tacRsWear(q, G, B);
+    tacSkyRoadGround(q, G, W);
+  });
   if (S0) skyCrewStart(g);
   skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
@@ -142,12 +156,13 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 放大後路面會伸到按鈕與狀態列底下：墊一層底色
   if (G.over) {
     g.fillStyle = 'rgba(13,16,21,.88)';
-    g.fillRect(0, 0, W, Math.max(96, TAC.rdBt || 0) + 8);
+    g.fillRect(0, 0, W, (TAC.rdBt || 96) + 8);
     g.fillRect(0, H - 40, W, 40);
   }
   tacRoadBar(g, G, W, inc, B, rd);
   tacRoadStatus(g, W, H, inc, rd, R);
   if (!S0) return;
+  tacWindMark(g, B, W - 28, (TAC.rdBt || 96) + 32);
   tacRsTop(g, inc, B, S0, T);
   tacDrawPauseBar(g, S0);
 }

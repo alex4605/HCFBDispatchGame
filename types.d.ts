@@ -1706,8 +1706,9 @@ interface TacRoad {
   risk: any;
   hit: number;
   noBlk?: number;
-  /** 道路模型自己的亂數種子 */
+  /** 道路模型自己的亂數種子（每秒往下抽）；lk 是外觀用的固定種子（tacRdLook） */
   sd?: number;
+  lk?: number;
   /** 破壞器材策略 mix／hyd／elec、是否有人用油壓（多封一個車道） */
   tool?: string;
   hyd?: number;

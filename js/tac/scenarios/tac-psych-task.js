@@ -2,7 +2,8 @@
 'use strict';
 function tacPsychCan(B, q, k, f, c) {
   const P = B.psych;
-  if (!P) return null;
+  // 其他案件在「全部指令」也看得到這四個：沒有對象就不能下，不然小組會一直做不完
+  if (!P) return /^(deesc|assess|guide|restrain)$/.test(k) ? '這個案件沒有情緒失控的當事人' : null;
   // 若已昇階 RTF 且尚未壓制完成，defer 'rtf' 給 sc6，其餘 CIT 處置暫時鎖定
   if (P.phase === 'rtf' && B.rtf && !B.rtf.cleared) {
     if (k === 'rtf') return null;

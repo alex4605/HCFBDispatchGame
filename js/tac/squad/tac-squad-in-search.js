@@ -208,6 +208,7 @@ function tacInSearchNext(inc, B, q, k) {
       x.sl < lv &&
       x.h < tacHotLim(q) &&
       !tacPsAt(B, x.c) &&
+      (!B.water || tacWCanLand(B, x.c)) && // 不會為了找人走進深水
       (q.sk !== 'vol' || tacVolClean(x)) &&
       !B.sq.some((y) => y !== q && y.task === k && y.tf === q.f && y.tc === x.c),
   );

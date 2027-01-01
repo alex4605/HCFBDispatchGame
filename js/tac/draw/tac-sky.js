@@ -57,7 +57,7 @@ function tacSkyVehLights(g, nf, wet) {
     if (wet) tacSkyGlow(g, rgb, v.x, v.y + v.wid, v.wid * 0.7, 0.5 * k * nf, v.wid * 2.6);
   }
 }
-/** 地面（畫在四周道路之後、車輛之前）：變暗、路燈、車燈、窗光與火光 */
+/** 地面（畫在四周道路之後）：變暗、路燈。鏡頭停著時和四周道路存成同一張圖，不可以放會動的東西 */
 function tacSkyGround(g, inc, B, G) {
   const nf = dayNF(),
     wx = sirenWx(),
@@ -81,6 +81,15 @@ function tacSkyGround(g, inc, B, G) {
         tacSkyLamp(g, x, y, 62, 0.42);
       }
     }
+  g.restore();
+}
+/** 地面上的車頭燈與警示燈（畫在車輛之前），一直在閃，逐格畫 */
+function tacSkyGroundVeh(g) {
+  const nf = dayNF(),
+    wx = sirenWx();
+  if (nf < 0.02 && !wx) return;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
   tacSkyVehLights(g, Math.max(nf, wx ? 0.35 : 0), !!wx);
   g.restore();
 }

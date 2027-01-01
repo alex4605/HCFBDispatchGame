@@ -39,7 +39,8 @@ function setMobTab(tab) {
 }
 /** 上次捲到畫面內的局處分頁 */
 let hqTabSeen = '';
-function ui() {
+/** @param {boolean} [under] 戰術畫面蓋在上面：看不到的案件列表與詳情欄先不更新，關閉戰術時補上 */
+function ui(under) {
   reindex();
   // 平板：開啟局本部、訓練中心等長頁時加寬右側詳情欄（CSS 只在 821～1280px 生效）
   const mainW = document.querySelector('main');
@@ -125,10 +126,12 @@ function ui() {
     }
   }
   headerFit();
-  const b = callsHTML() + '<div class="callft">' + (dutyDrw ? '' : dutiesHTML()) + relGaugeHTML() + '</div>';
-  if (b !== rh) {
-    rh = b;
-    morph($('calls'), b);
+  if (!under) {
+    const b = callsHTML() + '<div class="callft">' + (dutyDrw ? '' : dutiesHTML()) + relGaugeHTML() + '</div>';
+    if (b !== rh) {
+      rh = b;
+      morph($('calls'), b);
+    }
   }
   {
     const mc = $('mobCallCnt');
@@ -147,8 +150,9 @@ function ui() {
     syncMobNav();
   }
   if (!(document.activeElement && document.activeElement.id === 'note')) {
+    // 供水計畫會在詳情欄第一次用到時建立，所以戰術畫面蓋著時內容仍然要算，只是不更新頁面
     const c = detailHTML();
-    if (c !== dh) {
+    if (c !== dh && !under) {
       const lb = $('logbox');
       const follow = !lb || lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 6;
       dh = c;

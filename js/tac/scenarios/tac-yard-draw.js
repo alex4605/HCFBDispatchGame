@@ -310,7 +310,7 @@ function tacYardTop(g, G, B, T) {
           d = ph * t * 2.2;
         g.fillStyle = 'rgba(70,70,74,' + ((1 - ph) * 0.45 * x.h).toFixed(3) + ')';
         g.beginPath();
-        g.arc(r[0] + r[2] / 2 + B.wind.d[0] * d, r[1] + r[3] / 2 + B.wind.d[1] * d, t * (0.12 + ph * 0.3), 0, TAU);
+        g.arc(r[0] + r[2] / 2 + B.wind.d[0] * d, r[1] + r[3] / 2 + tacWindY(B) * d, t * (0.12 + ph * 0.3), 0, TAU);
         g.fill();
       }
     }
@@ -348,38 +348,42 @@ function tacYardTop(g, G, B, T) {
       g.restore();
     }
   }
-  // 風向標（火災或化災顯示）
-  if (B.wind && (!tacNoFire(B) || B.chem)) {
-    const cx = G.bx + G.bw - 28,
-      cy = G.by - 34,
-      W = B.wind;
-    g.save();
-    g.translate(cx, cy);
-    g.fillStyle = 'rgba(12,12,11,.8)';
-    g.beginPath();
-    g.arc(0, 0, 18, 0, TAU);
-    g.fill();
-    g.strokeStyle = '#7db3e8';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.moveTo(-W.d[0] * 12, -W.d[1] * 12);
-    g.lineTo(W.d[0] * 12, W.d[1] * 12);
-    g.stroke();
-    g.fillStyle = '#7db3e8';
-    g.beginPath();
-    const a = Math.atan2(W.d[1], W.d[0]);
-    g.moveTo(W.d[0] * 14, W.d[1] * 14);
-    g.lineTo(W.d[0] * 14 - Math.cos(a - 0.5) * 8, W.d[1] * 14 - Math.sin(a - 0.5) * 8);
-    g.lineTo(W.d[0] * 14 - Math.cos(a + 0.5) * 8, W.d[1] * 14 - Math.sin(a + 0.5) * 8);
-    g.closePath();
-    g.fill();
-    g.restore();
-    g.fillStyle = '#cfe0f2';
-    g.font = '600 11px ' + FONT;
-    g.textAlign = 'right';
-    g.textBaseline = 'middle';
-    g.fillText(W.nm, cx - 24, cy);
-  }
+  // 風向標：道路現場的上方是按鈕列，改在 tacRoadDraw 畫在按鈕下面
+  if (!tacRsOn(B)) tacWindMark(g, B, G.bx + G.bw - 28, G.by - 34);
+}
+/** 風在畫面上的上下方向：街道火燒車的版面會上下翻面（rd.fl），風也要跟著翻 @param {any} B */
+const tacWindY = (B) => (B.traf && B.traf.rd && B.traf.rd.fl ? -B.wind.d[1] : B.wind.d[1]);
+/** 風向標（火災或化災顯示） @param {CanvasRenderingContext2D} g @param {any} B @param {number} cx @param {number} cy */
+function tacWindMark(g, B, cx, cy) {
+  const W = B.wind;
+  if (!W || (tacNoFire(B) && !B.chem)) return;
+  const dy = tacWindY(B);
+  g.save();
+  g.translate(cx, cy);
+  g.fillStyle = 'rgba(12,12,11,.8)';
+  g.beginPath();
+  g.arc(0, 0, 18, 0, TAU);
+  g.fill();
+  g.strokeStyle = '#7db3e8';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(-W.d[0] * 12, -dy * 12);
+  g.lineTo(W.d[0] * 12, dy * 12);
+  g.stroke();
+  g.fillStyle = '#7db3e8';
+  g.beginPath();
+  const a = Math.atan2(dy, W.d[0]);
+  g.moveTo(W.d[0] * 14, dy * 14);
+  g.lineTo(W.d[0] * 14 - Math.cos(a - 0.5) * 8, dy * 14 - Math.sin(a - 0.5) * 8);
+  g.lineTo(W.d[0] * 14 - Math.cos(a + 0.5) * 8, dy * 14 - Math.sin(a + 0.5) * 8);
+  g.closePath();
+  g.fill();
+  g.restore();
+  g.fillStyle = '#cfe0f2';
+  g.font = '600 11px ' + FONT;
+  g.textAlign = 'right';
+  g.textBaseline = 'middle';
+  g.fillText(W.nm, cx - 24, cy);
 }
 // 危害區（室內外共用）：辨識前為紫色「疑似化學品」，辨識後依等級標示熱區／暖區
 function tacHazDraw(g, G, B, vf) {
