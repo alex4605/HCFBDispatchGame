@@ -237,7 +237,9 @@ function tacPath(B, f0, c0, tf, tc, opt) {
   return out;
 }
 // 換瓶前的任務已經沒有意義（射水目標火已熄）
-const tacStale = (B, p) => !!TAC_WET[p.task] && p.task !== 'cover' && p.tf >= 0 && tacCel(B, p.tf, p.tc).h < 0.05;
+// 整場已經收尾（B.done）：換好瓶也不再回去接著做
+const tacStale = (B, p) =>
+  !!B.done || (!!TAC_WET[p.task] && p.task !== 'cover' && p.tf >= 0 && tacCel(B, p.tf, p.tc).h < 0.05);
 function tacNext(B, q) {
   {
     const sn = tacScNext(B, q);

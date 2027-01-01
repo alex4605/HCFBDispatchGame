@@ -165,7 +165,7 @@ function hospStaffBody(g, r, role, id, o) {
 /** 走路的步伐 @param {number} t @param {number} [ph] */
 const hospStep = (t, ph = 0) => Math.sin(t * 7 + ph);
 
-/** 救護組員的外觀：與災害現場同一套，跟著全市救護裝備升級 @param {any} G @param {any} u @param {{ x: number, y: number, a: number, clip?: number }} q @param {number} i 第幾位 @param {boolean} mv @param {boolean} push 推著床 */
+/** 救護組員的外觀：與災害現場同一套，跟著全市救護裝備升級 @param {any} G @param {any} u @param {{ x: number, y: number, a: number, clip?: number, aid?: number }} q @param {number} i 第幾位 @param {boolean} mv @param {boolean} push 推著床 */
 function hospEmsMan(G, u, q, i, mv, push) {
   G.fig(q.x, q.y, q.a, (/** @type {any} */ g, /** @type {number} */ r, /** @type {number} */ t) => {
     tacManBody(g, r, '#f3c43b', {
@@ -173,7 +173,7 @@ function hospEmsMan(G, u, q, i, mv, push) {
       emsR: (u.als || u.mode === 'ALS') && i === 0 ? 'als' : '',
       kit: push || i ? undefined : 0,
       step: mv ? hospStep(t, i * 1.6) : 0,
-      pose: q.clip || (push && !i) ? 'hands' : '',
+      pose: q.aid ? 'aid' : q.clip || (push && !i) ? 'hands' : '',
       t,
     });
     if (!q.clip) return;

@@ -192,7 +192,9 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // 車輛
     scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
     scAlight(g, inc, crew, c, X, Y, cx, cy, !!onMap);
-    scOhca(g, inc, crew, c, X, Y, onMap);
+    scBoard(g, inc, crew, c, X, Y, cx, cy, !!onMap);
+    scBystander(g, inc, crew, c, X, Y, cx, cy, !!onMap);
+    scOhca(g, inc, crew, c, X, Y, cx, cy, !!onMap);
     // 車輛警示燈地面光暈
     scBeaconGlow(g, crew, nf, c, X, Y);
     // 階段專屬作業特效

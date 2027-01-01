@@ -84,7 +84,8 @@ function civLook(seed, o = {}) {
     cut: mil ? 'mil' : o.cut || (vet ? q(5, CIV_VET.cut) : teen ? (pe ? 'pe' : fem ? 'unif' : 'unim') : old ? q(5, fem ? CIV_CUT_OLD_F : CIV_CUT_OLD_M) : q(5, fem ? CIV_CUT_F : CIV_CUT)), // prettier-ignore
     glass: !mil && !o.tod && H(13) < (old || mid ? 0.4 : 0.25),
   };
-  return civWearOn(k, o, q);
+  // 呼叫端指定衣著的（管理員、站務等）不另外戴帽子、口罩
+  return civWearOn({ ...k, fixed: !!o.coat || !!o.gear }, o, q);
 }
 
 /** 頭髮蓋住耳朵的髮型 */
@@ -272,7 +273,21 @@ function civCloth(g, r, k, z = 1) {
 }
 
 /** 短袖的款式 */
-const CIV_SHORT = new Set(['tee', 'stripe', 'unim', 'unif', 'pe', 'polo', 'dress', 'flor', 'gown', 'apron', 'tank']);
+const CIV_SHORT = new Set([
+  'scrub',
+  'jersey',
+  'tee',
+  'stripe',
+  'unim',
+  'unif',
+  'pe',
+  'polo',
+  'dress',
+  'flor',
+  'gown',
+  'apron',
+  'tank',
+]);
 
 /** 裙襬：比肩膀寬一點，走路時擺動；制服是百褶裙，洋裝、浴袍與病人服只有幾道摺 @param {CanvasRenderingContext2D} g @param {number} r @param {any} k @param {number} dx 往前的位移（坐著時蓋住大腿） @param {number} wk */
 function civSkirt(g, r, k, dx, wk) {
@@ -320,6 +335,11 @@ function civArms(o, T, sd) {
   if (ar === 'cover') return [0.62, -0.06, 0.5, 0.7];
   if (ar === 'walker') return [0.95, -0.86, 0.95, 0.86];
   if (ar === 'sweep') return [1.2, -0.25 - Math.sin(T * 2.6 + sd) * 0.5, 0.5, 0.9];
+  if (ar === 'film') return [1.16, -0.24 + Math.sin(T * 0.9 + sd) * 0.05, 1.16, 0.24 + Math.sin(T * 0.9 + sd) * 0.05];
+  if (ar === 'cross') return [0.84, 0.3, 0.92, -0.26];
+  if (ar === 'hip') return [-0.12, -1.5, -0.12, 1.5];
+  if (ar === 'sip') return [0.45 + wk * 0.35, -0.98, 0.98, 0.5];
+  if (ar === 'worry') return [0.6, -0.16, 0.5, 0.95];
   if (ar === 'phone') return [0.78, -0.12, 0.74, 0.16];
   if (ar === 'punch') {
     const k = Math.max(0, Math.sin(T * 9 + sd));
@@ -383,6 +403,12 @@ function civProp(g, r, pr, sd) {
     g.stroke();
   } else if (pr === 'baby') {
     civBaby(g, r * 0.86, r * 0.1, -Math.PI / 2, r * 0.62, sd);
+  } else if (pr === 'film') {
+    // 橫拿手機錄影
+    g.fillStyle = '#111827';
+    g.fillRect(r * 1.2, -r * 0.3, r * 0.14, r * 0.6);
+    g.fillStyle = '#93c5fd';
+    g.fillRect(r * 1.17, -r * 0.24, r * 0.06, r * 0.48);
   } else if (pr === 'phone') {
     g.fillStyle = '#111827';
     g.fillRect(r * 0.72, -r * 0.16, r * 0.34, r * 0.24);
@@ -418,6 +444,13 @@ function civSick(g, r, c, k) {
   }
 }
 
+/** 抱頭或摀嘴：前臂與手蓋在頭上，要畫在頭之後 @param {CanvasRenderingContext2D} g @param {number} r @param {any} k @param {boolean} short 短袖 @param {boolean} one 只有一隻手摀著嘴 */
+function civOnHead(g, r, k, short, one) {
+  const c = short ? k.skin : k.coat;
+  if (one) tacPArm(g, r, r * 0.55, -r * 0.72, r * 0.6, -r * 0.1, c, k.skin, 0.26);
+  else for (const s of [-1, 1]) tacPArm(g, r, r * 0.42, s * r * 0.98, -r * 0.08, s * r * 0.3, c, k.skin, 0.27);
+}
+
 /** 輪椅：兩側大輪、椅背與腳踏板 @param {CanvasRenderingContext2D} g @param {number} r */
 function civChair(g, r) {
   const R = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ c) => { g.fillStyle = c; scRR(g, x * r, y * r, w * r, h * r, r * 0.08); g.fill(); }; // prettier-ignore
@@ -450,7 +483,7 @@ function civMedBag(g, r) {
 /**
  * 站著、坐著或走路的民眾（面向 +x；與消防、警察同一基準尺寸）
  * @param {CanvasRenderingContext2D} g @param {number} r
- * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、low 在煙裡壓低（0–2，見 tac-draw-low.js）、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、hatC 便帽顏色、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
+ * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、low 在煙裡壓低（0–2，見 tac-draw-low.js）、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、hatC 便帽顏色、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、carry 帶著的東西（見 tac-draw-civ-carry.js，空字串是空手）、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
  */
 function tacCivFig(g, r, o) {
   const T = o.T || 0,
@@ -504,6 +537,7 @@ function tacCivFig(g, r, o) {
       short ? 0.27 : 0.34,
     );
     if (short) tacPArm(g, r, 0, y0, x * 0.42, y0 + (y - y0) * 0.42, k.coat, '', 0.38);
+    if (o.arms === 'hip') tacPArm(g, r, x, y, r * 0.3, s * r * 0.95, short ? k.skin : k.coat, k.skin, 0.26);
     if (o.medic && s < 0) civBand(g, r, x * 0.35, y0 + (y - y0) * 0.35);
   }
   // 胖的人肚子也比較前面
@@ -518,34 +552,21 @@ function tacCivFig(g, r, o) {
   if (o.medic) civMedBag(g, r);
   if (o.gear) tcertBody(g, r, o.gear, k, a[0] * r, a[1] * r);
   if (o.sick === 'sling') civSick(g, r, 'sling', k);
-  // 背包或斜背包（逃命、打架、抱頭時不畫）
-  if (
-    !cr &&
-    !lo &&
-    !k.mil &&
-    !o.gear &&
-    !k.old &&
-    !o.arms &&
-    !o.run &&
-    !o.sick &&
-    !o.aid &&
-    !o.baby &&
-    !k.wear &&
-    !k.tod &&
-    (k.teen || k.sd % 5 === 2)
-  ) {
-    g.fillStyle = k.teen
-      ? ['#1e3a5f', '#7f1d1d', '#334155', '#166534'][k.sd % 4]
-      : CIV_TOP[(k.sd + 7) % CIV_TOP.length];
-    scRR(g, -r * 1.08, -r * 0.5, r * 0.62, r, r * 0.2);
-    g.fill();
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    g.fillRect(-r * 0.94, -r * 0.34, r * 0.12, r * 0.68);
-  }
+  const carry = civCarryOf(k, o);
+  civCarry(g, r, carry, k, a[2] * r, a[3] * r);
   if (o.baby) civProp(g, r, 'baby', k.sd);
   if (o.prop) civProp(g, r, o.prop, k.sd);
+  if (o.arms === 'film') civProp(g, r, 'film', k.sd);
   tacPLowHead(g, r, lo, () => {
-    civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : o.hatC || '');
+    civHead(
+      g,
+      r * civHeadK(k),
+      k,
+      r * 0.06,
+      k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : o.hatC || (carry === 'poncho' ? '' : civCapOf(k)),
+    );
+    if (!o.sick && !o.buddyMask && !muf && o.arms !== 'cover') civTop(g, r * civHeadK(k), carry, k);
+    if (o.arms === 'headhold' || o.arms === 'worry') civOnHead(g, r, k, short, o.arms === 'worry');
     if (o.gear && o.gear.hat) tcertHat(g, r, o.gear.hat);
     if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
     if (o.arms === 'cover' || muf) civMuffle(g, r, k);
@@ -573,6 +594,7 @@ function tacCivFig(g, r, o) {
     g.arc(r * 0.14, 0, r * 0.85, 0, TAU);
     g.stroke();
   }
+  if (carry === 'umb') civUmbrella(g, r, k.sd);
   skyMan(g, r, !!(o.gear && o.gear.vest), cr);
 }
 

@@ -85,6 +85,8 @@ function tacRescTask(inc, B, q, k, cl, dt) {
       (!B.mach || !B.pwOn) &&
       (!cl.rub || cl.shore) &&
       q.ty !== 'med' &&
+      // 救護組留在受困者身邊，除非集結處有人等著後送
+      (q.ty !== 'ems' || B.pts.length > 0) &&
       !B.sq.some((y) => y !== q && y.tf === q.f && y.tc === q.c && /stab|extr|shore/.test(y.task) && !y.down)
     ) {
       q.task = 'idle';

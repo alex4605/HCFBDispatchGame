@@ -17,9 +17,27 @@ function tacPsRing(g, x, y, R) {
     g.stroke();
   }
 }
+/** 搜索人員身上的小東西：肩上無線電、腰間水壺；岸巡是背上的拋繩袋與救生刀 @param {any} g @param {string} ag @param {number} r @param {ReturnType<typeof tacPWho>} w */
+function tacPsKit(g, ag, r, w) {
+  const { E, R, L } = tacPBrush(g, r),
+    s = w.side;
+  L([0.08, s * 0.84, -0.34, s * 0.98], 0.07, '#0b0f17');
+  R(0.04, s * 0.82 - 0.11, 0.28, 0.22, '#111827', 0.05);
+  L([0.3, s * 0.74, 0.5, s * 0.44], 0.05, '#111827');
+  if (ag === 'cga') {
+    // 拋繩袋與哨子
+    R(-0.78, -s * 0.62 - 0.2, 0.44, 0.4, '#dc2626', 0.14);
+    L([-0.7, -s * 0.62, -0.42, -s * 0.62], 0.08, '#fde047');
+    E(0.56, -s * 0.3, 0.07, 0.07, '#f97316');
+  } else if (w.kit < 2) {
+    // 水壺或小背包
+    E(-0.5, -s * 0.98, 0.17, 0.14, '#4d7c0f');
+    E(-0.5, -s * 0.98, 0.07, 0.06, '#1f2937');
+  } else R(-1.02, -0.4, 0.4, 0.8, '#26324f', 0.14);
+}
 /**
  * 搜索人員（已平移、旋轉；+x 為面向）
- * o：step 步伐、act 動作（probe 探杖撥草、call 大聲公喊話、light 手電筒、throw 拋繩、help 蹲下照顧、lead 扶著民眾、look 舉望遠鏡）、T 時間、dark 天黑
+ * o：step 步伐、act 動作（probe 探杖撥草、call 大聲公喊話、light 手電筒、throw 拋繩、help 蹲下照顧、lead 扶著民眾、look 舉望遠鏡）、T 時間、dark 天黑、id 這個人的固定編號（身形、髮型與配件）
  * @param {any} g @param {string} ag @param {number} r @param {any} o
  */
 function tacPsMan(g, ag, r, o) {
@@ -27,8 +45,11 @@ function tacPsMan(g, ag, r, o) {
     T = o.T || 0,
     act = o.act || '',
     kn = act === 'help',
+    w = tacPWho(o.id),
+    fine = tacPFine(g, r),
     arm = (/** @type {number} */ s, /** @type {number} */ x, /** @type {number} */ y) =>
-      tacPArm(g, r, 0, s * r * 0.8, x * r, y * r, L.body, L.hand, 0.38);
+      tacPArm(g, r, 0, s * r * 0.8, x * r, y * r, L.body, w.skin, 0.38, ag === 'cga' ? '#f4f6f8' : undefined);
+  if (o.id !== undefined) g.scale(w.ht, w.ht * w.wd);
   // 手電筒的光先畫，壓在人物下面
   if (o.dark && !kn && act !== 'throw') {
     const a = Math.sin(T * 1.3) * 0.35,
@@ -90,6 +111,7 @@ function tacPsMan(g, ag, r, o) {
   g.fillStyle = L.tagC;
   scRR(g, -r * 0.74, -r * 0.4, r * 0.26, r * 0.8, r * 0.06);
   g.fill();
+  if (fine && !kn) tacPsKit(g, ag, r, w);
   // 手臂與手上的東西
   if (act === 'probe') {
     arm(1, 0.85, 0.32);
@@ -143,7 +165,13 @@ function tacPsMan(g, ag, r, o) {
   }
   if (o.ring) tacPsRing(g, -r * 0.1, r * 1.05, r * 0.52);
   tacPForm(g, r);
-  // 帽子
+  // 帽子：帽緣下露出頭髮與後頸
+  if (fine) {
+    const { E } = tacPBrush(g, r);
+    E(-0.06, 0, 0.5, 0.49, w.skin);
+    E(-0.14, 0, 0.47, 0.49, w.hair);
+    tacPHairBack(g, r, w);
+  }
   g.fillStyle = L.cap;
   g.beginPath();
   g.arc(r * 0.04, 0, r * 0.5, 0, TAU);
@@ -208,6 +236,8 @@ function tacPsDrawFoot(g, G, B, p, T, dark) {
     r = tacPR(G.t),
     sea = !!B.water,
     step = P.go ? Math.sin(T * 9) : 0,
+    // 每組每人固定的編號
+    id0 = 400 + (+p.id.slice(-1) || 0) * 2 + (p.ag === 'cga' ? 20 : 0),
     tool = ['probe', 'call'],
     // 同一組的兩人一人一種裝備
     act = (/** @type {number} */ i) => (sea ? ['light', 'look'][i] : tool[i]);
@@ -223,7 +253,7 @@ function tacPsDrawFoot(g, G, B, p, T, dark) {
       const s = i ? 1 : -1,
         bk = i ? -r * 0.8 : r * 0.4;
       tacPsAt2(g, P.x + nx * r * 1.75 * s + Math.cos(P.a) * bk, P.y + ny * r * 1.75 * s + Math.sin(P.a) * bk, P.a, p.ag, r, {
-        step: i ? -step : step, act: esc && !i ? 'lead' : i || esc ? '' : act(0), T, dark, ring: sea && i,
+        step: i ? -step : step, act: esc && !i ? 'lead' : i || esc ? '' : act(0), T, dark, ring: sea && i, id: id0 + i,
       }); // prettier-ignore
     }
   } else if (p.st === 'throw' && p.vx >= 0) {
@@ -241,11 +271,11 @@ function tacPsDrawFoot(g, G, B, p, T, dark) {
     g.quadraticCurveTo((hx + ex) / 2 + 6, (hy + ey) / 2 - 8 * (1 - p.wk), ex, ey);
     g.stroke();
     tacPsRing(g, ex, ey, r * 0.9);
-    tacPsAt2(g, P.x, P.y, a, p.ag, r, { act: 'throw', T, dark });
-    tacPsAt2(g, P.x - Math.sin(a) * r * 2.6, P.y + Math.cos(a) * r * 2.6, a, p.ag, r, { act: 'call', T });
+    tacPsAt2(g, P.x, P.y, a, p.ag, r, { act: 'throw', T, dark, id: id0 });
+    tacPsAt2(g, P.x - Math.sin(a) * r * 2.6, P.y + Math.cos(a) * r * 2.6, a, p.ag, r, { act: 'call', T, id: id0 + 1 });
   } else if (p.st === 'help') {
-    tacPsAt2(g, P.x - r * 2.9, P.y + r * 0.6, 0, p.ag, r, { act: 'help', T });
-    tacPsAt2(g, P.x + r * 2.6, P.y - r * 2.2, 2.4, p.ag, r, { act: '', T, dark });
+    tacPsAt2(g, P.x - r * 2.9, P.y + r * 0.6, 0, p.ag, r, { act: 'help', T, id: id0 });
+    tacPsAt2(g, P.x + r * 2.6, P.y - r * 2.2, 2.4, p.ag, r, { act: '', T, dark, id: id0 + 1 });
   } else {
     // 分頭在這一格裡來回看；岸邊的人面向水面
     const R = G.r(p.c),
@@ -258,7 +288,7 @@ function tacPsDrawFoot(g, G, B, p, T, dark) {
         y = P.y + (sea || !busy ? 0 : Math.sin(ph * 2) * h),
         out = B.water && B.water.roadSide === 's' ? -Math.PI / 2 : Math.PI / 2,
         a = sea || !busy ? out : Math.atan2(Math.cos(ph * 2) * 2 * h, Math.cos(ph) * w);
-      tacPsAt2(g, x, y, a, p.ag, r, { step: busy ? Math.sin(T * 7 + i) * 0.7 : 0, act: busy ? act(i) : '', T, dark, ring: sea && !i }); // prettier-ignore
+      tacPsAt2(g, x, y, a, p.ag, r, { step: busy ? Math.sin(T * 7 + i) * 0.7 : 0, act: busy ? act(i) : '', T, dark, ring: sea && !i, id: id0 + i }); // prettier-ignore
     }
   }
   tacPsTag(g, P.x, P.y - r * 3.6, p.cs, TAC_PS_AG[p.ag].col);

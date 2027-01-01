@@ -32,7 +32,8 @@ function tacExcCall(inc, B) {
   const m = civMetrics(civSectorOfInc(inc)),
     eta = Math.round(m ? (m.etaMin + m.etaMax) / 2 : 120) + TAC_EXC_LOAD;
   B.exc = { on: 0, at: S.t + eta, f: B.bf, c: -1, to: null, act: '', t: 0, n: 0 };
-  radio(inc, '受理', '已聯絡營建義消分隊，拖板車載怪手過去，約 ' + tacRS(eta) + '到。');
+  if (tacSayGap(inc, 'excAsk', 600))
+    radio(inc, '受理', '已聯絡營建義消分隊，拖板車載怪手過去，約 ' + tacRS(eta) + '到。');
   tacEvt(inc, B, 'info', '請求營建義消（怪手）');
   return true;
 }
@@ -73,9 +74,10 @@ function tacExcStep(inc, B, dt) {
     return;
   }
   if (!E.on) {
-    if (S.t < E.at) return;
+    if (S.t < E.at || B.done) return; // 收尾之後才到的就直接回去，不再下板
     E.on = 1;
-    radio(inc, '營建義消', '營建義消到了，怪手正在下板。要挖哪裡先跟我們說，底下有人的地方我們會慢慢挖。');
+    if (tacSayGap(inc, 'excOn', 600))
+      radio(inc, '營建義消', '營建義消到了，怪手正在下板。要挖哪裡先跟我們說，底下有人的地方我們會慢慢挖。');
     tacEvt(inc, B, 'milestone', '營建義消的怪手到場');
     return;
   }

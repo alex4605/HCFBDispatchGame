@@ -93,12 +93,16 @@ function tacFinishGo(inc, B, k) {
   return n;
 }
 // 搜索、殘火處理做完本層：往最近、還有目標的樓層續做（由任務自動銜接，不算玩家指揮）
+/** 同一句話隔 gap 秒以上才再說一次：可以說就回傳 true 並記下時間（B 可以是作業區，也可以是整件案子） @param {any} B @param {string} key @param {number} gap */
+function tacSayGap(B, key, gap) {
+  const said = B.sayAt || (B.sayAt = {});
+  if (said[key] !== undefined && S.t - said[key] < gap) return false;
+  said[key] = S.t;
+  return true;
+}
 /** 整層完成的回報：同一層同一件事，90 秒內只由一組說；玩家親自下令的小組一定回報 @param {any} inc @param {any} B @param {any} q @param {string} k @param {string} tx */
 function tacFlrSay(inc, B, q, k, tx) {
-  const key = k + q.f,
-    said = B.flrSay || (B.flrSay = {});
-  if (!q.pc && said[key] !== undefined && S.t - said[key] < 90) return;
-  said[key] = S.t;
+  if (!tacSayGap(B, k + q.f, 90) && !q.pc) return;
   radio(inc, q.cs, tacFlr(B, q.f) + ' ' + tx);
 }
 function tacNextFloor(inc, B, q, k) {
@@ -112,7 +116,8 @@ function tacNextFloor(inc, B, q, k) {
       const t = B.cells.find(
         (x) => x.f === f && pick(x) && !B.sq.some((y) => y !== q && y.task === k && y.tf === f && y.tc === x.c),
       );
-      if (t && q.air > 0.45 && tacOrder(inc, q, k, f, t.c, 1)) {
+      // 樓梯被路障或高溫擋住就到不了，不要在原地一直報「往下一層」
+      if (t && q.air > 0.45 && tacRoute(B, q, f, t.c).length && tacOrder(inc, q, k, f, t.c, 1)) {
         radio(inc, q.cs, tacFlr(B, q.f) + '完成，往' + tacFlr(B, f) + '續行' + tacTN(B, k) + '。');
         return true;
       }
