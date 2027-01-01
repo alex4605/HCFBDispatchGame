@@ -13,19 +13,20 @@ try {
   PACE.on = localStorage.getItem(TAC_PACE_KEY) !== 'off';
 } catch (e) {}
 
-/** 玩家正在規劃：開著水源部署圖或道路配置圖、拖曳車輛或站點、選了站點還沒放、選了指令還沒指定目標 @param {Incident} inc */
+/** 玩家正在規劃：開著水源部署圖或道路配置圖、拖曳車輛或站點、選了站點還沒放、選了指令還沒指定目標 @param {Incident | undefined} inc */
 function tacPaceHold(inc) {
   if (borrowOn || WMU.on) return true;
   if (!inc) return false;
   const H = inc.hist;
   if (H && ((H.drag && H.drag.moved) || (H.map && H.map.selStn && H.view === 'ov'))) return true;
   // 道路現場平時就在道路畫布上，拖曳車輛時才算規劃
-  if (tacRoadOn(inc) && inc.tac.traf.rd.rec !== 1 && (!tacRsInc(inc) || !!(TAC.rv && TAC.rv.drag && TAC.rv.drag.mv)))
+  const rd = inc.tac && inc.tac.traf && inc.tac.traf.rd;
+  if (rd && tacRoadOn(inc) && rd.rec !== 1 && (!tacRsInc(inc) || !!(TAC.rv && TAC.rv.drag && TAC.rv.drag.mv)))
     return true;
   return !!TAC.ord;
 }
 
-/** 這個案件現在該用的速度 @param {Incident} inc */
+/** 這個案件現在該用的速度 @param {Incident | undefined} inc */
 function tacPaceWant(inc) {
   if (tacPaceHold(inc)) return TAC_PACE.hold;
   if (!PACE.sel && inc && inc.tac && inc.tac.traf && inc.tac.traf.rd && inc.tac.traf.rd.rec === 1)
@@ -45,7 +46,8 @@ function tacPaceShow() {
     k = TAC.spd + (hold ? 'h' : '') + (PACE.on ? 'a' : '') + PACE.sel;
   if (k === PACE.shown) return;
   PACE.shown = k;
-  document.getElementById('tac').classList.toggle('pace-hold', hold);
+  const el = document.getElementById('tac');
+  if (el) el.classList.toggle('pace-hold', hold);
   tTopH = '';
 }
 
@@ -141,7 +143,10 @@ function tacWaveStep(inc, B) {
   if (!w || !w.q.length) return;
   const left = TAC_WAVE_T - (S.t - w.qt);
   if (w.q.length < TAC_WAVE_N && left > 0 && tacWaveMore(inc)) return;
-  const us = w.q.map(findUnit).filter((u) => u && u.inc === inc.id && u.st === 'work');
+  const us = w.q.flatMap((id) => {
+    const u = findUnit(id);
+    return u && u.inc === inc.id && u.st === 'work' ? [u] : [];
+  });
   w.q = [];
   if (!us.length) return;
   w.n++;
@@ -160,7 +165,7 @@ const tacWaveOut = (B, u) => !!(B.wv && B.wv.q.includes(u.id));
  * @param {Incident} inc @param {TacticalState} B @param {(string|number)} id 首當其衝的小組
  */
 function tacNearMiss(inc, B, id) {
-  if (B.traf.nm) return;
+  if (!B.traf || B.traf.nm) return;
   B.traf.nm = { t: TAC_LEAD, id };
   radio(inc, '安全官', '上游有民車急煞、交通錐被撞飛！車道上的人員注意，快補屏障或退到路肩！');
   tacEvt(inc, B, 'warn', '民車急煞，差點撞進作業區');
@@ -172,11 +177,12 @@ function tacNearMiss(inc, B, id) {
  * @param {Incident} inc @param {TacticalState} B @param {number} dt @param {Squad[]} ex 仍暴露在車道上的小組
  */
 function tacNearMissStep(inc, B, dt, ex) {
-  const m = B.traf.nm;
-  if (!m) return null;
+  const T = B.traf,
+    m = T && T.nm;
+  if (!T || !m) return null;
   m.t -= tacWall(dt);
   if (m.t > 0) return null;
-  B.traf.nm = null;
+  T.nm = null;
   if (ex.length) return ex.find((q) => q.u === m.id) || ex[0];
   radio(inc, '安全官', '來車擦過交通錐停住了，沒有人受傷。');
   tacEvt(inc, B, 'milestone', '後方來車沒有撞進作業區');

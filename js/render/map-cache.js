@@ -68,7 +68,7 @@ function bakeBG(c, budget) {
     bgSpare.width = bgSpare.height = D;
   }
   const B = bgNext,
-    bx = B.cv.getContext('2d'),
+    bx = cv2d(B.cv),
     g = ctx,
     lim = (v) => Math.max(0, Math.min(N - 1, v)),
     px = (v) => (v >= m ? D : Math.round(v * BG_TILE * c * dpr));
@@ -256,12 +256,12 @@ function mapViewStart(c) {
   if (V.c === c && V.w === w && V.h === h && Math.abs(dx) < w && Math.abs(dy) < h) {
     x = V.x + dx / dpr; // 對齊舊圖的像素，接起來沒有縫
     y = V.y + dy / dpr;
-    mvSpare.getContext('2d').drawImage(mvc, -dx, -dy);
+    cv2d(mvSpare).drawImage(mvc, -dx, -dy);
     const l = Math.max(0, -dx),
       r = Math.min(w, w - dx);
     if (dx) cut(dx > 0 ? r : 0, 0, dx > 0 ? w : l, h);
     if (dy) cut(l, dy > 0 ? h - dy : 0, r, dy > 0 ? h : -dy);
-    if (lit && lit === V.lit) mvLitSpare.getContext('2d').drawImage(mvLit, -dx, -dy);
+    if (lit && lit === V.lit) cv2d(mvLitSpare).drawImage(mvLit, -dx, -dy);
     else if (lit) cut(l, Math.max(0, -dy), r, Math.min(h, h - dy), false);
   } else cut(0, 0, w, h);
   mvNext = { c, x, y, w, h, i: 0, q, lit, fly };
@@ -276,11 +276,12 @@ function mapViewSlice(c, budget) {
   // 為飛行畫的：改飛別處，或中途停下、目的地不在眼前就作廢
   if (mvNext && mvNext.fly !== fly && (fly || mapViewRoom(mvNext) < 0)) mvNext = null;
   if (!mvNext) mapViewStart(c);
-  const V = mvNext,
-    g = ctx,
-    glit = V.lit ? mvLitSpare.getContext('2d') : null,
+  const V = mvNext;
+  if (!V) return false;
+  const g = ctx,
+    glit = V.lit ? cv2d(mvLitSpare) : null,
     litMax = Math.max(LIT_PX, (V.w * V.h) / 8),
-    mvx = mvSpare.getContext('2d'),
+    mvx = cv2d(mvSpare),
     lim = (v) => Math.max(0, Math.min(N - 1, v));
   let litPx = 0; // 這一幀合成了多少夜色；貼圖的時間不在 performance.now() 量得到的範圍，另外限量
   ctxSwap(mvx);
@@ -291,7 +292,7 @@ function mapViewSlice(c, budget) {
         [a, p, b, q] = r;
       litPx += V.lit ? (b - a) * (q - p) : 0;
       if (!raw) {
-        mapLitTile(glit, mvSpare, 1, V.c * dpr, V.x / V.c, V.y / V.c, r);
+        if (glit) mapLitTile(glit, mvSpare, 1, V.c * dpr, V.x / V.c, V.y / V.c, r);
         continue;
       }
       mvx.save();
@@ -344,7 +345,7 @@ function mapFlyKey() {
 function mapFlyBake() {
   const D = Math.min(FLY_SHEET, bgc.width),
     g = ctx,
-    f = flyCv.getContext('2d');
+    f = cv2d(flyCv);
   flyCv.width = flyCv.height = D;
   f.drawImage(bgc, 0, 0, D, D);
   ctxSwap(f);

@@ -28,7 +28,7 @@ function tacDoorMainInit(inc, B) {
   const p = B.civ.ppl.find((/** @type {any} */ x) => x.ty === 'owner');
   if (p) tacDoorLeave(B, p.side);
 }
-/** 有人從裡面走出來：這扇門就開過了，有些人沒有把門帶上 @param {any} B @param {string} side */
+/** 有人從裡面走出來：這扇門就開過了，有些人沒有把門帶上 @param {any} B @param {string} [side] */
 function tacDoorLeave(B, side) {
   if (B.out || !B.dmS) return;
   const e = B.ents.find((/** @type {any} */ x) => tacDmMain(x) && x.side === side) || B.ents.find(tacDmMain);

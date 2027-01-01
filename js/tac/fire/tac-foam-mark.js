@@ -36,7 +36,7 @@ function tacFoamMarkStep(B, dt, eff) {
       const op = wagOpen(q),
         x = op > 0 ? tacJetCell(B, q) : null,
         k = x ? tacFoamK(B, q, x) : '';
-      if (!k) continue;
+      if (!x || !k) continue;
       const f = k === 'A' ? 'fmA' : 'fmB',
         add = dt * F.up * Math.min(1, op);
       x[f] = Math.min(1, (x[f] || 0) + add);

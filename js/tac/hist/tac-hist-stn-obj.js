@@ -140,7 +140,7 @@ function tacHistStnLoad(inc, k) {
   const H = inc.hist;
   if (k === 'stage') return tacHistStageUnits(inc).length;
   if (k !== 'treat' && k !== 'treat2') return 0;
-  const n = H.med ? tacHistTotalMedQueue(inc) : 0,
+  const n = H && H.med ? tacHistTotalMedQueue(inc) : 0,
     two = !!tacHistSpaceOf(inc, 'treat2');
   return !two ? (k === 'treat' ? n : 0) : k === 'treat' ? Math.ceil(n / 2) : Math.floor(n / 2);
 }

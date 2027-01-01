@@ -443,7 +443,7 @@ const TAC_OPS_CLICK = {
 };
 
 const TAC_CLICK_SEL = clickSel(TAC_PANE_CLICK, TAC_VIEW_CLICK, TAC_OPS_CLICK, TAC_HIST_CLICK);
-document.getElementById('tac').addEventListener('click', (e) => {
+domEl('tac').addEventListener('click', (e) => {
   const b = evEl(e).closest(TAC_CLICK_SEL);
   if (!b) return;
   const D = b.dataset,
@@ -524,7 +524,9 @@ document.addEventListener('keydown', (e) => {
       const next = ((inc.tacA || 0) + 1) % tacSecKnownN(inc);
       tacSecSwitch(inc, next);
     } else {
-      const idle = inc.tac.sq.filter((q) => (q.task === 'idle' || q.task === 'hold') && !q.down && !q.gone);
+      const idle = (inc.tac ? inc.tac.sq : []).filter(
+        (q) => (q.task === 'idle' || q.task === 'hold') && !q.down && !q.gone,
+      );
       if (idle.length) {
         const curIdx = idle.findIndex((q) => q.u === TAC.sq);
         const nxt = idle[(curIdx + 1) % idle.length];
@@ -539,7 +541,7 @@ document.addEventListener('keydown', (e) => {
   } else if (k === '0') {
     tacTicToggle(inc.tac);
   } else if (/^[1-9]$/.test(k)) {
-    const q = inc.tac.sq[+k - 1];
+    const q = inc.tac && inc.tac.sq[+k - 1];
     if (q) tacSel(inc.tac, q.u);
   } else if (k === '[' || k === 'pagedown') {
     e.preventDefault();

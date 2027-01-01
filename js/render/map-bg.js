@@ -89,7 +89,7 @@ function terrainBase() {
   if (TER_BASE.src === ROUTES && TER_BASE.cv) return TER_BASE.cv;
   const cv = document.createElement('canvas');
   cv.width = cv.height = N;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     im = g.createImageData(N, N),
     px = new Uint32Array(im.data.buffer);
   for (let y = 0; y < N; y++)

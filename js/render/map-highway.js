@@ -186,7 +186,7 @@ const hwSty = (/** @type {number} */ g) =>
 /** 畫面範圍內的主線（依等級分段）與終點收窄段 */
 function hwRuns(x0, x1, y0, y1) {
   const runs = [],
-    tails = [];
+    tails = /** @type {[any, number, number][]} */ ([]);
   for (const P of hwCurves()) {
     let cur = null;
     const [i0, i1] = hwSpan(P);
@@ -300,7 +300,7 @@ function hwDecks(x0, x1, y0, y1) {
 let HWON = /** @type {{src: any, on: Uint8Array, near: Uint8Array}} */ ({
   src: null,
   on: new Uint8Array(0),
-  near: null,
+  near: new Uint8Array(0),
 });
 function hwCover() {
   const src = hwCurves();

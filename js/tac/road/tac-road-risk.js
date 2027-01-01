@@ -5,13 +5,13 @@
 const TAC_RD_GAP = 2;
 /** 車長（m） @param {Unit} u */
 const tacRdLen = (u) => tacVehDim(u.code, 1, 0, u, true)[0];
-/** 事故車撞停的位置（m，上游為正）與半長 @param {TacticalState} B @param {{c:number,l:number}} w */
+/** 事故車撞停的位置（m，上游為正）與半長 @param {RoadBoard} B @param {{c:number,l:number}} w */
 function tacRdWreckBase(B, w) {
   const n = B.L.N[w.c],
     gx = n.gx + n.gw / 2 - B.L.GW / 2;
   return { x: (B.traf.up === 'w' ? -gx : gx) * TAC_RD_M, h: (n.gw * TAC_RD_M) / 2, ln: w.l };
 }
-/** 事故車現在的位置：移到路肩後改算路肩的停放位置 @param {TacticalState} B @param {{c:number,l:number}} w */
+/** 事故車現在的位置：移到路肩後改算路肩的停放位置 @param {RoadBoard} B @param {{c:number,l:number}} w */
 function tacRdWreckM(B, w) {
   const m = tacRdWreckBase(B, w),
     o = tacRdWxOf(B, w.c);
@@ -21,7 +21,7 @@ function tacRdWreckM(B, w) {
   }
   return m;
 }
-/** 作業中的拖吊車位置：各停在正在移走的事故車前方（下游） @param {TacticalState} B */
+/** 作業中的拖吊車位置：各停在正在移走的事故車前方（下游） @param {RoadBoard} B */
 function tacRdTowPos(B) {
   return tacRdWx(B)
     .filter((w) => w.st === 1)
@@ -30,7 +30,7 @@ function tacRdTowPos(B) {
 /**
  * 警方（國道警察或轄區警車）停車位置：預警端再往上游 18 m 的路肩或封閉車道；
  * 同一車道那一段有我方車輛（導引車常停在預警端）就往上游讓開
- * @param {Incident} inc @param {TacticalState} B @param {number} warnX
+ * @param {Incident} inc @param {RoadBoard} B @param {number} warnX
  */
 function tacRdPolPos(inc, B, warnX) {
   const rd = B.traf.rd,
@@ -51,11 +51,11 @@ function tacRdPolPos(inc, B, warnX) {
   }
   return { x: Math.round(x * 10) / 10, ln, h };
 }
-/** 道路上不能停車的地方：事故車、防撞緩衝車、作業中的拖吊車 @param {TacticalState} B */
+/** 道路上不能停車的地方：事故車、防撞緩衝車、作業中的拖吊車 @param {RoadBoard} B */
 function tacRdObst(B) {
   const rd = B.traf.rd,
     o = /** @type {{x:number, h:number, ln:number}[]} */ ([]);
-  for (const w of tacRdWv(B)) if (tacRdWxOf(B, w.c).st < 3) o.push(tacRdWreckM(B, w));
+  for (const w of tacRdWv(B)) if (tacRdWxSt(B, w.c) < 3) o.push(tacRdWreckM(B, w));
   // 正要移到路肩的事故車：先把位置留好
   for (const w of tacRdWx(B)) if (w.st === 1 && w.sx !== undefined) o.push({ x: w.sx, h: w.h, ln: -1 });
   if (rd.tma === 2 && rd.tmaP) o.push({ x: rd.tmaP.x, h: 4.5, ln: rd.tmaP.ln });
@@ -65,7 +65,7 @@ function tacRdObst(B) {
 /**
  * 自動配置的車不重疊：同一車道依車長排開，避開事故車、防撞車、拖吊車與玩家拖過的車；
  * 作業區上游的車往上游讓，其餘往下游讓
- * @param {TacticalState} B @param {Unit[]} us @param {(u:Unit)=>any} man
+ * @param {RoadBoard} B @param {Unit[]} us @param {(u:Unit)=>any} man
  */
 function tacRdSpread(B, us, man) {
   const rd = B.traf.rd,
@@ -94,7 +94,7 @@ function tacRdSpread(B, us, man) {
 
 /**
  * 二次事故風險：防護係數 P＝1 −（1 − 屏障）（1 − 預警）（1 − 警方交管）
- * @param {Incident} inc @param {TacticalState} B
+ * @param {Incident} inc @param {RoadBoard} B
  */
 function tacRoadRisk(inc, B) {
   const rd = B.traf.rd,
@@ -129,7 +129,8 @@ function tacRoadRisk(inc, B) {
     warnX = Math.max(warnX, tp.x);
   }
   // 交通錐：屏障車後方約 20 m；有導引車就一路佈到導引車
-  if (blkU) warnX = Math.max(warnX, tacRdAt(rd, blkU.id).x + 20);
+  const blkA = blkU && tacRdAt(rd, blkU.id);
+  if (blkA) warnX = Math.max(warnX, blkA.x + 20);
   if (tp && tma) warnX = Math.max(warnX, tp.x + 20);
   // 回堵時車尾也要預警：沒有警方在車尾疏導，所需長度隨排隊長度往上游延伸
   const needQ = need + (inc.pol === POL_ST.here ? 0 : 0.5 * Math.min(rd.qL || 0, 800));
@@ -139,7 +140,7 @@ function tacRoadRisk(inc, B) {
     P = 1 - (1 - blkF) * (1 - warnF) * (1 - polF),
     // 在車道上、或在車道內的事故車旁作業的小組都算；拖吊人員也要防護
     ex = B.sq.filter((q) => tacIn(q) && !q.down && B.L.N[q.c] && tacRdNodeLn(B, B.L.N[q.c]) >= 0),
-    towN = rd.towX > 0 ? 0 : tacRdWx(B).filter((w) => w.st === 1 && w.l >= 0).length,
+    towN = (rd.towX || 0) > 0 ? 0 : tacRdWx(B).filter((w) => w.st === 1 && w.l >= 0).length,
     n = ex.length + towN + openN,
     adj = tacRdAdjOpen(rd),
     p1 = TAC_RD_BASE[rd.k] * tacRdFlow() * (tacRdNight() ? 1.4 : 1) * (1 + 0.6 * adj) * (1 - P),
@@ -175,7 +176,7 @@ function tacRdRng(rd) {
 
 /**
  * 每秒：自動配置、風險、後方來車撞入（每秒固定抽一次道路模型自己的亂數，讓戰術測試穩定）
- * @param {Incident} inc @param {TacticalState} B
+ * @param {Incident} inc @param {RoadBoard} B
  */
 function tacRoadStep(inc, B) {
   const T = B.traf,
@@ -234,7 +235,7 @@ function tacRoadStep(inc, B) {
   tacNearMiss(inc, B, q.u);
 }
 
-/** 後方來車撞入作業區 @param {Incident} inc @param {TacticalState} B @param {Squad|null} q */
+/** 後方來車撞入作業區 @param {Incident} inc @param {RoadBoard} B @param {Squad|null} q */
 function tacRoadHit(inc, B, q) {
   if (!q) return;
   const hm = tacHelmetDmgMult(q),
@@ -243,7 +244,7 @@ function tacRoadHit(inc, B, q) {
   if (rd) rd.hit = (rd.hit || 0) + 1;
   radio(inc, '安全官', '後方來車衝入作業區，撞及 ' + q.cs + (hm < 1 ? '（頭盔緩衝頭部衝擊）' : '') + '！');
   tacEvt(inc, B, 'danger', '後方來車撞入（' + q.cs + '）', 1);
-  B.viol.traf = 1;
+  (B.viol || (B.viol = {})).traf = 1;
   if (q.hp < 0.3) tacDown(inc, B, q, '遭後方來車撞擊');
 }
 
@@ -258,7 +259,7 @@ function tacRoadLoadM(B, u) {
   return p.x < -rd.Z ? 1 : p.x <= rd.Z ? 1.25 : 1.6;
 }
 
-/** 玩家拖曳後放下車輛 @param {Incident} inc @param {TacticalState} B @param {Unit} u @param {number} x @param {number} ln */
+/** 玩家拖曳後放下車輛 @param {Incident} inc @param {RoadBoard} B @param {Unit} u @param {number} x @param {number} ln */
 function tacRoadPlace(inc, B, u, x, ln) {
   const rd = B.traf.rd,
     lo = rd.shd ? -1 : 0,
@@ -283,7 +284,7 @@ function tacRoadPlace(inc, B, u, x, ln) {
   B.traf.w = 0;
   B.traf.wo = 0;
 }
-/** 切換斜停 @param {TacticalState} B @param {Unit} u */
+/** 切換斜停 @param {RoadBoard} B @param {Unit} u */
 function tacRoadAngle(B, u) {
   const rd = B.traf.rd,
     p = rd.pos[u.id];
@@ -291,7 +292,7 @@ function tacRoadAngle(B, u) {
   p.a = p.a ? 0 : 20;
   p.man = 1;
 }
-/** 全部交回自動配置 @param {TacticalState} B */
+/** 全部交回自動配置 @param {RoadBoard} B */
 function tacRoadReset(B) {
   const rd = B.traf.rd;
   for (const k in rd.pos) delete rd.pos[k].man;

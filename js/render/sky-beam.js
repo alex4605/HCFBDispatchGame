@@ -224,7 +224,7 @@ function skyTorch() {
   const cv = document.createElement('canvas');
   cv.width = 128;
   cv.height = 96;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     gr = g.createRadialGradient(0, 48, 2, 0, 48, 126);
   gr.addColorStop(0, 'rgba(236,244,255,.3)');
   gr.addColorStop(0.45, 'rgba(228,238,255,.12)');

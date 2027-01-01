@@ -16,19 +16,26 @@ function tacBySpot(G, B, i) {
     r = tacPR(G.t),
     d = tacDoor(G, s),
     out = s === 'n' || s === 'w' ? -1 : 1,
-    k = i - 1,
-    row = k % 2,
-    j = Math.floor(k / 2),
     a0 = hz ? G.bx : G.by,
     a1 = a0 + (hz ? G.bw : G.bh),
     at = hz ? d[0] : d[1],
     dir = at - a0 > a1 - at ? -1 : 1,
+    // 救護組在門口備妥擔架時，外排讓出那一段，後面的人往隊尾補
+    rd = dir < 0 && !B.rtf ? tacEmsReadyLats(G, B, s) : [],
+    lt = (/** @type {number} */ n) => at + dir * (r * 6.5 + Math.floor(n / 2) * r * 2.7 + (n % 2 ? r * 1.3 : 0) + hsh(n + 3, 17) * r * 0.7); // prettier-ignore
+  let k = 0;
+  for (let left = i - 1; ; k++) {
+    if (rd.length && k % 2 && rd.some((c) => Math.abs(lt(k) - c) < r * 5.2)) continue;
+    if (left-- <= 0) break;
+  }
+  const row = k % 2,
+    j = Math.floor(k / 2),
     // 站到屋角就滿了，後面的人不畫、只算人數（回傳值第四項為 1）；門的另一頭是小組待命的位置，要空出來
     full = j > Math.max(0, Math.floor(((dir > 0 ? a1 - at : at - a0) - r * 8.5) / (r * 2.7))) ? 1 : 0,
-    lat = at + dir * (r * 6.5 + j * r * 2.7 + (row ? r * 1.3 : 0) + hsh(k + 3, 17) * r * 0.7),
-    l = Math.max(a0 + r, Math.min(a1 - r, lat)),
+    l = Math.max(a0 + r, Math.min(a1 - r, lt(k))),
     inner = hz ? (out < 0 ? b[1] + b[3] : b[1]) : out < 0 ? b[0] + b[2] : b[0],
-    dep = inner + out * (r * 0.6 + row * r * 2.3);
+    // 高危現場：警車停在靠建物那一側，民眾退到封鎖線外、對街的人行道
+    dep = inner + out * (B.rtf ? (hz ? b[3] : b[2]) - r * 1.3 - row * r * 2.3 : r * 0.6 + row * r * 2.3);
   // 抬頭看自己住的大樓
   return hz ? [l, dep, -out * (Math.PI / 2), full] : [dep, l, out < 0 ? 0 : Math.PI, full];
 }
@@ -45,11 +52,14 @@ function tacBySite(B) {
   if (!n) TAC_BY_SITE.set(B, (n = ++tacBySiteN));
   return n;
 }
-/** 畫一位住戶：同一個姿勢貼存好的小圖 @param {CanvasRenderingContext2D} g @param {any} B @param {any} p @param {number} x @param {number} y @param {number} a @param {number} r @param {boolean} wk 走路中 @param {string} arms @param {number} T @param {number} [low] 煙裡壓低（0–2） */
+/** 畫一位住戶：同一個姿勢貼存好的小圖 @param {CanvasRenderingContext2D} g @param {any} B @param {any} p @param {number} x @param {number} y @param {number} a @param {number} r @param {boolean} wk 走路中 @param {string | null} arms 姿勢；null 是在樓下，依個人決定姿勢與帶的東西 @param {number} T @param {number} [low] 煙裡壓低（0–2） */
 function tacByMan(g, B, p, x, y, a, r, wk, arms, T, low = 0) {
   const s = wk ? civStep((T * 8 + p.id) / TAU) : -1,
-    id = ['by', tacBySite(B), p.pk ? p.pk.join() : 'h' + p.hh, p.seed, p.kid, p.old, s, arms];
-  const o = () => ({ seed: p.seed, kid: p.kid, old: p.old, ...tacByWho(B, p), walk: s < 0 ? 0 : CIV_STEP[s], arms });
+    id = ['by', tacBySite(B), p.pk ? p.pk.join() : 'h' + p.hh, p.seed, p.kid, p.old, s, arms, arms === null && sirenWx() ? 1 : 0]; // prettier-ignore
+  const o = () => {
+    const w = tacByWho(B, p);
+    return { seed: p.seed, kid: p.kid, old: p.old, ...w, walk: s < 0 ? 0 : CIV_STEP[s], ...(arms === null ? tacByHold(B, p, w, wk) : { arms }) }; // prettier-ignore
+  };
   // 壓低的人身體較長、姿勢連續變化，直接畫，不存成小圖
   if (low > 0.02) civAt(g, x, y, a, r * 0.92, { ...o(), low, T });
   else civStamp(g, id.join(), x, y, a, r * 0.92, o);
@@ -58,6 +68,7 @@ function tacByMan(g, B, p, x, y, a, r, wk, arms, T, low = 0) {
 /** 樓下的住戶 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */
 function tacDrawByOut(g, B, G, T) {
   const L = B.by ? B.by.ppl : B.asm;
+  TAC_BY_BUB.p = null;
   if (!L || !L.length) return;
   const r = tacPR(G.t),
     side = tacAsmSide(B);
@@ -79,7 +90,7 @@ function tacDrawByOut(g, B, G, T) {
       x = d[0] + (q[0] - d[0]) * p.u,
       y = d[1] + (q[1] - d[1]) * p.u,
       a = wk ? Math.atan2(q[1] - d[1], q[0] - d[0]) : q[2] + Math.sin(T * 0.4 + p.seed) * 0.35;
-    tacByMan(g, B, p, x, y, a, r, wk, wk || p.kid || p.old || p.pk ? '' : ['', 'phone', 'point', '', 'phone'][p.seed % 5], T); // prettier-ignore
+    tacByMan(g, B, p, x, y, a, r, wk, null, T);
     if (!wk) {
       const u = hz ? x - e[0] : y - e[1];
       if (Math.abs(u) > Math.abs(at)) at = u;
@@ -107,7 +118,16 @@ function tacDrawByOut(g, B, G, T) {
     g.fillStyle = '#b8c4d2';
     g.fillText(s, x, y);
   }
-  if (sp) tacPsychBubble(g, sp[0], sp[1] - r, sp[2]);
+  // 說的話等小組畫完再畫，才不會被擔架蓋住
+  TAC_BY_BUB.p = sp && [sp[0], sp[1] - r, sp[2]];
+}
+/** 樓下住戶正在說的話 @type {{ p: any[] | null }} */
+const TAC_BY_BUB = { p: null };
+/** @param {CanvasRenderingContext2D} g */
+function tacDrawBySay(g) {
+  const p = TAC_BY_BUB.p;
+  TAC_BY_BUB.p = null;
+  if (p) tacPsychBubble(g, p[0], p[1], p[2]);
 }
 
 /** 受信總機面板：每個樓層一顆燈 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */

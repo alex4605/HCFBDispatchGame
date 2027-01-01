@@ -55,7 +55,7 @@ function tacMajorStep(inc, B, dt) {
   }
   if (sc === 'elec' && B.ebx !== undefined) {
     const x = tacCel(B, 0, B.ebx);
-    if (B.pwOn && x.fu > 0 && !(x.co2T > S.t)) x.h = Math.max(x.h, 0.3);
+    if (B.pwOn && x.fu > 0 && !((x.co2T || 0) > S.t)) x.h = Math.max(x.h, 0.3);
   }
   if (sc === 'sink' && B.L.var === 'slide') {
     B.slT = (B.slT || 0) - dt;
@@ -94,7 +94,7 @@ function tacMajorRefuse(B, q, k, f, c, rt) {
     return '拒絕：變電箱帶電，禁止射水（觸電危險）；改用滅火器，或等電力公司斷電';
   if (sc === 'crowd' && k !== 'clear') {
     const x = tacCel(B, f, c);
-    if (x.crowd > 0.5) return '拒絕：' + tacNm(B, f, c) + '人潮太擠進不去，先人潮疏導';
+    if ((x.crowd || 0) > 0.5) return '拒絕：' + tacNm(B, f, c) + '人潮太擠進不去，先人潮疏導';
   }
   return '';
 }
@@ -120,7 +120,7 @@ function tacMajorCan(B, q, k, f, c) {
     return '';
   }
   if (k === 'clear') {
-    if (!(x.crowd > 0.3)) return '這裡的人群已經疏散';
+    if (!((x.crowd || 0) > 0.3)) return '這裡的人群已經疏散';
     return '';
   }
   return '';
@@ -294,7 +294,7 @@ function tacMajorAI(inc, B, free, take) {
   }
   if (sc === 'crowd') {
     const cs = B.cells.filter(
-      (x) => x.crowd > 0.5 && !B.sq.some((q) => q.task === 'clear' && q.tf === x.f && q.tc === x.c),
+      (x) => (x.crowd || 0) > 0.5 && !B.sq.some((q) => q.task === 'clear' && q.tf === x.f && q.tc === x.c),
     );
     for (const x of cs) {
       const r = free.find((q) => q.ty !== 'ladder' && q.ty !== 'robot' && !q.line);

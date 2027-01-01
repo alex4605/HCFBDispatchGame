@@ -81,7 +81,11 @@ function tacRsSpotDraw(g, inc, B, G, T) {
     g.textBaseline = 'middle';
     g.fillText(tx, x, y);
   };
-  if (B.pts.length || B.cells.some((/** @type {any} */ x) => x.vic > 0) || onScene(inc).some((u) => u.load > 0)) {
+  if (
+    B.pts.length ||
+    B.cells.some((/** @type {any} */ x) => x.vic > 0) ||
+    onScene(inc).some((u) => (u.load || 0) > 0)
+  ) {
     const [x, y] = tacRsPt(G, P.ccp, 0, 0),
       w = TAC_RS_LEN.ccp * s,
       h = G.rs.lw * 0.84;

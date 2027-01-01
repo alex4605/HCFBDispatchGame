@@ -91,7 +91,7 @@ function tacSelBarHTML(inc, B) {
   if (!qs.length) return '<span class="tbsel sub">點小組牌或平面圖人員選取，右鍵下指示</span>';
   const who = qs.length === 1 ? qs[0].cs : qs.length + ' 組';
   if (o) {
-    const on2 = tacAltN(B, TAC.ord);
+    const on2 = TAC.ord && tacAltN(B, TAC.ord);
     return (
       '<span class="tbsel go">▶ <b>' + who + '</b>：' + (on2 ? on2[0] : o[1]) + '，請點畫面上的目標（Esc 取消）</span>'
     );
@@ -223,6 +223,7 @@ function tacBotHTML(inc, pane = null) {
   if (inc.hist && inc.hist.view === 'ov') return tacHistBotHTML(inc);
   if (inc.hist && inc.hist.view === 'stn') return tacHistStnBotHTML(inc);
   const B = inc.tac;
+  if (!B) return '';
   const idle = tacIdleQ(inc, B);
   let h = pane === null || pane === 'board' ? tacBoardHTML(inc, B, idle) : '';
   // 指令列收著也要算：常用列與快捷鍵靠它記下的「不能下的原因」

@@ -230,7 +230,7 @@ function tacWuiStep(inc, B, dt, first) {
   let left = 0;
   for (const c of B.cells) left += c.vic + c.hid;
   for (const q of B.sq) left += q.carry;
-  const evac = B.pts.length + onScene(inc).filter((u) => u.load > 0).length;
+  const evac = B.pts.length + onScene(inc).filter((u) => (u.load || 0) > 0).length;
   if (heat < 0.05 && out && !left && !evac) {
     if (inc.train) {
       B.wuiPass = 1;

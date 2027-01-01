@@ -251,7 +251,7 @@ function tacHistVolPanelHTML(inc) {
       '（' +
       cnt +
       '）</b><span>' +
-      (live ? fx : '「' + tacHistStnMeta(stn).n + '」開設後才有效果') +
+      (live ? fx : '「' + (tacHistStnMeta(stn) || { n: '站點' }).n + '」開設後才有效果') +
       '</span></div><div class="th-polctl">' +
       '<button data-thvol="' +
       k +

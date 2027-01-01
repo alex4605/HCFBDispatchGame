@@ -23,7 +23,7 @@ function skyLamps(u, n) {
     ems = st === 'amb' || st === 'bus',
     lv = u && st !== 'robot' && st !== 'boat' ? tacVehLv(u) : 1,
     hi = !!(u && ((u.vstats && u.vstats.strobe) || (u.cfg && u.cfg.body && u.cfg.body.light === 'strobe')));
-  const o = { an: null, l: 0.5, r: 0.5, w: 0, hi, ems, t, bar: null, front: false };
+  const o = { an: null, l: 0.5, r: 0.5, w: 0, hi, ems, t, bar: /** @type {any} */ (null), front: false };
   // 系統設定減少動態效果：不閃，維持半亮
   if (SKY_CALM) return o;
   if (u && u.code === '警') {
@@ -51,7 +51,7 @@ function skyBeam() {
   const cv = document.createElement('canvas');
   cv.width = 128;
   cv.height = 96;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     gr = g.createRadialGradient(0, 48, 2, 0, 48, 126);
   gr.addColorStop(0, 'rgba(255,240,205,.6)');
   gr.addColorStop(0.4, 'rgba(255,236,196,.24)');
@@ -74,7 +74,7 @@ function skyShaft() {
   const cv = document.createElement('canvas');
   cv.width = 128;
   cv.height = 96;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     gr = g.createRadialGradient(0, 48, 1, 0, 48, 126);
   gr.addColorStop(0, 'rgba(255,90,76,.2)');
   gr.addColorStop(0.35, 'rgba(255,58,48,.1)');

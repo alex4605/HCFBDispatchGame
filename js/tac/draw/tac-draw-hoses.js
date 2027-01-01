@@ -169,7 +169,7 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
       }
       if (q.f === vf) {
         const pp = q.dlx ? [G.ctr(q.c)[0] + off, G.ctr(q.c)[1] + off] : tacSqPos(B, G, q, 0);
-        if (pp && pts.length) {
+        if (pp && lx) {
           const pv = ln.length > 1 ? ln[ln.length - 2] : null,
             fr = pp[0] !== lx[0] || pp[1] !== lx[1] ? lx : pv ? [pv[0] + off, pv[1] + off] : null;
           if (q.dlx) {

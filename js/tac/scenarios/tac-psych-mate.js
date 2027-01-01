@@ -178,8 +178,9 @@ function tacPsychMatePick(B, code) {
   }
   const q = tacPsychMateFree(B),
     f = P.fams.find((x) => String(x.id) === code.slice(1));
-  if (!q || !f) return;
-  tacPsychMateGo(B, q, { f: 'fam', c: 'cas', d: 'door' }[code[0]], f);
+  const to = { f: 'fam', c: 'cas', d: 'door' }[code[0]];
+  if (!q || !f || !to) return;
+  tacPsychMateGo(B, q, to, f);
   msg = q.cs + ' 一人留在當事人旁邊，一人過去找' + f.nm;
 }
 /** 拆開行動的那個人在畫面上的位置 @param {any} G @param {any} q */

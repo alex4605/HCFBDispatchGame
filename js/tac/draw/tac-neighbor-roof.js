@@ -242,7 +242,7 @@ const TAC_NB_MEMO = { k: '', P: null };
 function tacNbDraw(g, G, B) {
   if (!TAC_SIDES.some((s) => !B.sd[s].road && TAC_NB_HOUSE.has(B.sd[s].nm)) && !TAC_NB_HOUSE.has(tacNbOver(B))) return;
   const k = tacNbKey(G, B),
-    v = TAC.vr,
+    v = tacVr(),
     seen = (/** @type {number[]} */ r, /** @type {number} */ m) =>
       r[0] - m < v.x + v.w && r[0] + r[2] + m > v.x && r[1] - m < v.y + v.h && r[1] + r[3] + m > v.y;
   if (TAC_NB_MEMO.k !== k) Object.assign(TAC_NB_MEMO, { k, P: tacNbPlan(G, B) });

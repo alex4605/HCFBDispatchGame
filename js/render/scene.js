@@ -1,9 +1,9 @@
 // 現場畫面主流程 drawScene()：算出共用變數後依序呼叫各 scene-*.js 的繪製函式
 'use strict';
 function applySwap() {
-  const sw = document.getElementById('scenewrap'),
+  const sw = domEl('scenewrap'),
     mw = $('mapwrap'),
-    m = document.querySelector('main'),
+    m = /** @type {HTMLElement} */ (document.querySelector('main')),
     r = $('right');
   const want = wantSwap && sw.style.display !== 'none' && !rosterOn;
   if (want === isSwapped) return;
@@ -19,9 +19,9 @@ function applySwap() {
   size();
   if (want) fit();
 }
-const SCACHE = { key: '', cv: null };
+const SCACHE = { key: '', cv: /** @type {HTMLCanvasElement | null} */ (null) };
 function drawScene() {
-  const wrap = document.getElementById('scenewrap');
+  const wrap = domEl('scenewrap');
   const inc = findInc(sel);
   // 地圖現場模式：現場直接畫在大地圖上，不另開面板（山火作戰圖仍用面板）
   if (!inc || (scMode === 'map' && !inc.wf)) {
@@ -70,7 +70,7 @@ function drawScene() {
     const cv = SCACHE.cv || (SCACHE.cv = document.createElement('canvas'));
     cv.width = Math.round(scW * dpr);
     cv.height = Math.round(scH * dpr);
-    const tg = cv.getContext('2d');
+    const tg = cv2d(cv);
     tg.setTransform(dpr, 0, 0, dpr, 0, 0);
     tg.fillStyle = '#0b0b0a';
     tg.fillRect(0, 0, scW, scH);
@@ -128,7 +128,7 @@ function drawScene() {
         }
       }
   }
-  g.drawImage(SCACHE.cv, 0, 0, scW, scH);
+  if (SCACHE.cv) g.drawImage(SCACHE.cv, 0, 0, scW, scH);
   scWindowLights(g, nf, x0, x1, y0, y1, c, X, Y);
   if (nf > 0) {
     g.fillStyle = 'rgba(10,16,34,' + (0.5 * nf).toFixed(3) + ')';
