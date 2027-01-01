@@ -70,6 +70,7 @@ Object.assign(KIND, {
     ],
     freq: 0.25,
     maResc: 1,
+    cal: 1.3,
   },
   holdgas: {
     n: '貨艙缺氧昏倒',
@@ -94,6 +95,7 @@ Object.assign(KIND, {
     freq: 0.12,
     big: 1,
     maResc: 1,
+    cal: 2.45,
   },
   dgbox: {
     n: '危險品貨櫃洩漏',
@@ -119,6 +121,7 @@ Object.assign(KIND, {
     ],
     freq: 0.12,
     big: 1,
+    cal: 2.6,
   },
   cranehit: {
     n: '貨輪擦撞橋式機',
@@ -143,6 +146,7 @@ Object.assign(KIND, {
     freq: 0.06,
     big: 1,
     maResc: 1,
+    cal: 3,
   },
   ferryhit: {
     n: '渡輪擦撞碼頭',
@@ -167,6 +171,7 @@ Object.assign(KIND, {
     ],
     freq: 0.08,
     maEms: 1,
+    cal: 1.6,
   },
 });
 

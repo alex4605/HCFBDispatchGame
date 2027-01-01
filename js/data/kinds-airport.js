@@ -236,6 +236,7 @@ Object.assign(KIND, {
     noRural: 1,
     radioOut: 1,
     maResc: 1,
+    cal: 1.6,
   },
 });
 
