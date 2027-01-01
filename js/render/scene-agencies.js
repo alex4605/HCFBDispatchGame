@@ -174,23 +174,7 @@ function scPowerTruck(inc, g, c, X, Y) {
   g.save();
   g.translate(P.x, P.y);
   g.rotate(P.a);
-  g.fillStyle = '#f2c21b';
-  scRR(g, -L / 2, -W / 2, L, W, W * 0.16);
-  g.fill();
-  g.fillStyle = '#c79a10';
-  g.fillRect(L * 0.18, -W / 2, L * 0.32, W);
-  g.fillStyle = 'rgba(30,44,70,.6)';
-  g.fillRect(L * 0.36, -W / 2, L * 0.1, W);
-  g.strokeStyle = '#8a939d';
-  g.lineWidth = Math.max(1.2, W * 0.18);
-  g.beginPath();
-  g.moveTo(-L * 0.3, 0);
-  g.lineTo(L * 0.05, -W * 0.05);
-  g.stroke();
-  g.fillStyle = '#d8d4c8';
-  g.fillRect(-L * 0.46, -W * 0.2, L * 0.18, W * 0.4);
-  g.fillStyle = ((S.t * 5) | 0) % 2 ? '#ff9a3c' : '#8a5a1a';
-  g.fillRect(L * 0.2, -W * 0.5, Math.max(1.2, L * 0.09), W);
+  wkPower(g, L, W, S.t);
   g.restore();
   scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, '電力公司', '#f2c21b', c);
 }
@@ -207,15 +191,7 @@ function scEpaTruck(inc, g, c, X, Y) {
   g.save();
   g.translate(P.x, P.y);
   g.rotate(P.a);
-  g.fillStyle = '#ecebf2';
-  scRR(g, -L / 2, -W / 2, L, W, W * 0.16);
-  g.fill();
-  g.fillStyle = '#7f77dd';
-  g.fillRect(-L / 2, -W * 0.12, L, W * 0.24);
-  g.fillStyle = 'rgba(30,44,70,.6)';
-  g.fillRect(L * 0.3, -W / 2, L * 0.12, W);
-  g.fillStyle = ((S.t * 4) | 0) % 2 ? '#ff9a3c' : '#6a4a8a';
-  g.fillRect(L * 0.2, -W * 0.5, Math.max(1.2, L * 0.08), W);
+  wkEpa(g, L, W, S.t);
   g.restore();
   scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, '環保署化災隊', '#d8d4f6', c);
 }
@@ -223,12 +199,12 @@ function scEpaTruck(inc, g, c, X, Y) {
 /** Doctor Car（醫院醫師車）與行動中風救護車：由分流護理師請求、到場後停在外圍 */
 function scDoctorCar(inc, g, c, X, Y) {
   if (c < 12) return;
-  /** @type {Array<{ on: boolean, tag: string, L0: number, body: string, band: string, lbl: string }>} */
+  /** @type {Array<{ on: boolean, tag: string, L0: number, lbl: string }>} */
   const cars = [
-    { on: inc.dc === DOC_ST.here, tag: 'dcar', L0: 5.7, body: '#f5f5f4', band: '#be185d', lbl: 'Doctor Car' },
-    { on: inc.msu === DOC_ST.here, tag: 'msu', L0: 7.4, body: '#f8fafc', band: '#7c3aed', lbl: '行動中風救護車' },
+    { on: inc.dc === DOC_ST.here, tag: 'dcar', L0: 5.7, lbl: 'Doctor Car' },
+    { on: inc.msu === DOC_ST.here, tag: 'msu', L0: 7.4, lbl: '行動中風救護車' },
   ];
-  for (const { on, tag, L0, body, band, lbl } of cars) {
+  for (const { on, tag, L0, lbl } of cars) {
     if (!on) continue;
     const sp = scAgSpot(inc, tag);
     if (!sp) continue;
@@ -247,15 +223,7 @@ function scDoctorCar(inc, g, c, X, Y) {
       scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, lbl, '#f9a8d4', c);
       continue;
     }
-    g.fillStyle = body;
-    scRR(g, -L / 2, -W / 2, L, W, W * 0.2);
-    g.fill();
-    g.fillStyle = band;
-    g.fillRect(-L / 2, -W * 0.14, L, W * 0.28);
-    g.fillStyle = 'rgba(30,44,70,.6)';
-    g.fillRect(L * 0.26, -W / 2, L * 0.13, W);
-    g.fillStyle = ((S.t * 5) | 0) % 2 ? '#ef4444' : '#3b82f6';
-    g.fillRect(L * 0.12, -W * 0.5, Math.max(1.2, L * 0.07), W);
+    wkMsu(g, L, W, S.t);
     g.restore();
     scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, lbl, '#c4b5fd', c);
   }

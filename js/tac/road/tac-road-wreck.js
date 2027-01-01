@@ -98,11 +98,11 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
       cab: kind === 'cab' ? L : semi ? L * 0.25 : 0,
     });
     g.restore();
-    if (kind === 'garb' && !burn) {
-      g.fillStyle = col;
-      g.fillRect(r, -hw, L, wid);
+    if (kind === 'garb') {
+      g.translate((f + r) / 2, 0);
+      tacGarbBody(g, L, wid, { burn });
     }
-    if (kind === 'tankr' && !burn) tacTankBody(g, r, -hw, L, wid);
+    if (kind === 'tankr') tacTankBody(g, r, -hw, L, wid, { rear: -1, burn });
     g.restore();
   }
   if (p.roll) {

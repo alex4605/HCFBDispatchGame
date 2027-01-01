@@ -1,25 +1,5 @@
 // 大地圖中、近景的設施俯視圖：分隊（車庫、待命車）與醫院；機場在 site-airport.js
 'use strict';
-// 俯視消防車（長 L、寬 W，車頭朝 +x）；褪色用於除役車
-function siteTruck(x, y, a, L, W, col, u) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(a);
-  ctx.fillStyle = 'rgba(0,0,0,.35)';
-  ctx.fillRect(-L / 2 + 1, -W / 2 + 1.5, L, W);
-  ctx.fillStyle = col;
-  ctx.fillRect(-L / 2, -W / 2, L, W);
-  ctx.fillStyle = 'rgba(20,30,40,.65)';
-  ctx.fillRect(L / 2 - L * 0.2, -W / 2 + 1, L * 0.14, W - 2);
-  const on = u && (S.t * 3 + u.id) % 1 < 0.5;
-  if (u && u.st !== 'idle') {
-    ctx.fillStyle = on ? '#ff4a3a' : '#4a8aff';
-    ctx.fillRect(L / 2 - L * 0.26, -W / 2, L * 0.05, W);
-  }
-  ctx.fillStyle = 'rgba(255,255,255,.18)';
-  ctx.fillRect(-L / 2 + L * 0.08, -W * 0.12, L * 0.6, W * 0.24);
-  ctx.restore();
-}
 // 出勤準備中（整裝倒數）且畫在車庫內的車輛：大地圖車輛層略過，避免同一台畫兩次
 const ST_TURN_U = new Set();
 // 各車本次整裝倒數的起始秒數（只供畫面算進度，不寫回模擬狀態）
