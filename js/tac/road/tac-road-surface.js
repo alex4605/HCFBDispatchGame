@@ -7,67 +7,26 @@ function tacRoadSurface(g, G, W, H, rd) {
   // 路面、路肩、車道線、中央分隔
   const x0 = 0,
     x1 = W;
-  g.fillStyle = rd.k === 'viaduct' ? '#2a2d33' : '#25282d';
-  g.fillRect(x0, G.top, x1, G.bot - G.top);
-  if (rd.shd) {
-    g.fillStyle = '#2f3237';
-    g.fillRect(x0, G.top, x1, G.lw);
-  }
+  tacRoadPave(g, G, W, rd);
   // 封閉車道底色
   for (const l of rd.cl) {
     g.fillStyle = 'rgba(240,160,60,.07)';
     g.fillRect(x0, G.ly(l) - G.lw / 2, x1, G.lw);
   }
-  g.strokeStyle = 'rgba(236,234,227,.55)';
-  g.lineWidth = 1;
-  for (let l = 0; l < rd.ln; l++) {
-    const y = G.ly(l) - G.lw / 2;
-    g.setLineDash(l === 0 ? [] : [10, 12]);
-    g.beginPath();
-    g.moveTo(x0, y);
-    g.lineTo(x1, y);
-    g.stroke();
-  }
-  g.setLineDash([]);
-  const yMid = G.ly(rd.ln - 1) + G.lw / 2;
-  if (rd.opp) {
-    g.strokeStyle = 'rgba(232,192,64,.85)';
-    for (const d of [-1.5, 1.5]) {
-      g.beginPath();
-      g.moveTo(x0, yMid + 0.15 * G.lw + d);
-      g.lineTo(x1, yMid + 0.15 * G.lw + d);
-      g.stroke();
-    }
-    g.strokeStyle = 'rgba(236,234,227,.45)';
-    g.setLineDash([10, 12]);
-    for (let l = rd.ln + 1; l < rd.ln + rd.opp; l++) {
-      const y = G.ly(l) - G.lw / 2;
-      g.beginPath();
-      g.moveTo(x0, y);
-      g.lineTo(x1, y);
-      g.stroke();
-    }
-    g.setLineDash([]);
-  } else {
-    g.strokeStyle = 'rgba(236,234,227,.55)';
-    g.beginPath();
-    g.moveTo(x0, yMid);
-    g.lineTo(x1, yMid);
-    g.stroke();
-  }
-  // 路外：護欄、騎樓或邊坡
-  g.fillStyle = rd.k === 'city' ? '#1f2328' : rd.k === 'mtn' ? '#1c2a1f' : '#181b20';
-  g.fillRect(x0, G.top - 18, x1, 18);
-  g.fillRect(x0, G.bot, x1, 18);
-  g.fillStyle = 'rgba(236,234,227,.45)';
   g.font = '10px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  const edgeN = { city: '騎樓店面', mtn: '邊坡', fwy: '護欄外', viaduct: '高架護欄外' }[rd.k];
-  g.fillText(edgeN, 8, G.top - 9);
-  g.fillText(rd.opp ? '對向車道外' : edgeN, 8, G.bot + 9);
+  const edgeN = { city: '騎樓店面', mtn: '邊坡', fwy: '護欄外', viaduct: '高架護欄外' }[rd.k],
+    edge = (/** @type {string} */ tx, /** @type {number} */ y) => {
+      g.fillStyle = 'rgba(13,16,21,.72)';
+      g.fillRect(4, y - 7, g.measureText(tx).width + 8, 14);
+      g.fillStyle = 'rgba(236,234,227,.75)';
+      g.fillText(tx, 8, y);
+    };
+  edge(edgeN, G.top - 9);
+  edge(rd.opp ? '對向車道外' : edgeN, G.bot + 9);
   // 每 50 m 刻度（不標建議長度，只是比例尺）
-  g.fillStyle = 'rgba(236,234,227,.3)';
+  g.fillStyle = 'rgba(236,234,227,.45)';
   g.textAlign = 'center';
   const mL = Math.min(G.mx(0), G.mx(W)),
     mR = Math.max(G.mx(0), G.mx(W));
@@ -86,6 +45,76 @@ function tacRoadSurface(g, G, W, H, rd) {
     zb = Math.min(G.bot, G.ly(zl) + G.lw / 2);
   if (zl >= 0) g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
+}
+/** 鋪面與標線：車道線、分向限制線、標字，路外依道路種類畫人行道、側溝或護欄 @param {any} g @param {any} G @param {number} W @param {any} rd */
+function tacRoadPave(g, G, W, rd) {
+  const s = G.v.s,
+    X = rdaAx(g, true, s),
+    city = rd.k === 'city',
+    fwy = rd.k === 'fwy' || rd.k === 'viaduct',
+    K = G.lw / 3.6, // 橫向每公尺幾像素：縮小時車道寬有下限，標字與箭頭跟著車道寬走
+    yMid = G.ly(rd.ln - 1) + G.lw / 2,
+    // 捲動時標線跟著路走
+    org = G.sx(0),
+    dash = (/** @type {number} */ y, /** @type {number} */ m) => {
+      g.save();
+      g.translate(org, 0);
+      rdaDash(X, -org, W - org, y, RDA.white, 4, 6, m);
+      g.restore();
+    },
+    line = (/** @type {number} */ y, /** @type {string} */ c, /** @type {number} */ m) => rdaLine(X, 0, W, y, c, m);
+  X.rect(0, W, G.top, G.bot, rd.k === 'viaduct' ? '#2f3236' : '#2a2c2f');
+  if (rd.shd) X.rect(0, W, G.top, G.top + G.lw, '#313438');
+  // 車道線；最外側是路面邊線（市區路緣有人行道，免設）
+  for (let l = 1; l < rd.ln; l++) dash(G.ly(l) - G.lw / 2, 0.15);
+  if (rd.shd || !city) line(G.ly(0) - G.lw / 2 + (rd.shd ? 0 : 0.5 * K), RDA.white, 0.2);
+  if (rd.opp) {
+    for (const d of [-1.6, 1.6]) line(yMid + 0.15 * G.lw + d, RDA.yel, 0.1);
+    for (let l = rd.ln + 1; l < rd.ln + rd.opp; l++) dash(G.ly(l) - G.lw / 2, 0.15);
+  } else line(yMid - 0.4 * K, fwy ? RDA.white : RDA.yel, 0.2);
+  // 路外
+  const strip = 18;
+  for (const [y, k] of [
+    [G.top, -1],
+    [G.bot, 1],
+  ]) {
+    const C = rdaAx(g, true, Math.max(5, Math.min(K, 8)));
+    if (city) {
+      rdaWalk(C, 0, W, y, y + k * strip, 'brick');
+      X.rect(0, W, y - k * 2.5, y - k * 0.5, RDA.red);
+    } else {
+      X.rect(0, W, y, y + k * strip, rd.k === 'mtn' ? '#26331f' : rd.k === 'viaduct' ? '#101317' : '#1f2a1c');
+      if (rd.k === 'mtn' && k < 0) {
+        // 山側：水泥側溝
+        X.rect(0, W, y, y - 5, '#6a685f');
+        X.rect(0, W, y - 1.5, y - 3.5, '#1f201c');
+      } else {
+        X.rect(0, W, y, y + k * 4, '#85837b');
+        X.rect(0, W, y + k * 1.5, y + k * 2.5, '#b0ada3');
+      }
+      const p = 6 * s * (s < 2 ? 3 : 1);
+      for (let x = org % p; x < W; x += p) X.rect(x, x + 1, y, y + k * 4, '#2c2b27');
+    }
+  }
+  // 標字與指向線：沿路每隔一段重複
+  const st = Math.max(70, 330 / s),
+    dn = G.sg > 0 ? Math.PI : 0, // 本向車流往下游
+    m0 = Math.min(G.mx(0), G.mx(W)),
+    m1 = Math.max(G.mx(0), G.mx(W));
+  for (let m = Math.ceil(m0 / st) * st; m <= m1; m += st)
+    for (let l = 0; l < rd.ln + rd.opp; l++) {
+      const op = l >= rd.ln,
+        i = op ? l - rd.ln : rd.ln - 1 - l, // 0 為最靠中線的內側車道
+        n = op ? rd.opp : rd.ln,
+        a = op ? dn + Math.PI : dn,
+        x = G.sx(m + st * 0.3),
+        y = G.ly(l),
+        x2 = G.sx(m + st * 0.78);
+      rdaArrow(g, x, y, a, K, 's');
+      if (city && n > 1 && i === 0) rdaText(g, '禁行機車', x2, y, a, K, 'rgba(234,188,58,.5)', 1.5);
+      else if (city && i === n - 1) rdaMoto(g, x2, y, a, K, 1.5);
+      else if (rd.k === 'mtn' && i === 0) rdaText(g, '慢', x2, y, a, K, RDA.white, 2);
+    }
 }
 /** 交通錐：封閉車道邊界與上游收窄 */
 function tacRoadCones(g, G, rd, R) {

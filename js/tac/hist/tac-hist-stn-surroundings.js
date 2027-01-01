@@ -15,24 +15,19 @@ function tacHistDrawStnSurroundings(g, sp, W, H, hdrH, botY, ax, ay, aw, ah, T) 
   g.fillStyle = '#1a222d';
   g.fillRect(0, hdrH, W, Math.max(1, botY - hdrH));
 
-  // 場地四周 3 m 人行道（磚縫依 0.5 m 方磚）
+  // 場地四周 3 m 人行道：紅磚、路緣石與導盲磚（南側面向聯外道路）
   const walk = M(3);
-  g.fillStyle = '#212b38';
-  g.fillRect(ax - walk, ay - walk, aw + walk * 2, ah + walk * 2);
-  if (ppm >= 8) {
-    g.strokeStyle = 'rgba(148,163,184,.06)';
-    g.lineWidth = 1;
-    g.beginPath();
-    const st = M(1);
-    for (let x = ax - walk; x < ax + aw + walk; x += st) {
-      g.moveTo(x, ay - walk);
-      g.lineTo(x, ay + ah + walk);
-    }
-    for (let y = ay - walk; y < ay + ah + walk; y += st) {
-      g.moveTo(ax - walk, y);
-      g.lineTo(ax + aw + walk, y);
-    }
-    g.stroke();
+  {
+    const X = rdaAx(g, true, ppm),
+      V = rdaAx(g, false, ppm),
+      x0 = ax - walk,
+      x1 = ax + aw + walk;
+    rdaWalk(V, ay - walk, ay + ah + walk, x0, ax, 'brick', false);
+    rdaWalk(V, ay - walk, ay + ah + walk, x1, ax + aw, 'brick', false);
+    rdaWalk(X, x0, x1, ay - walk, ay, 'brick', false);
+    rdaWalk(X, x0, x1, ay + ah + walk, ay + ah, 'brick');
+    g.fillStyle = 'rgba(14,20,30,.34)'; // 夜間色調
+    g.fillRect(x0, ay - walk, x1 - x0, ah + walk * 2);
   }
 
   // 1) 左、右、後方：6 m 巷道外即為鄰房（地塊依真實面寬／進深切分，延伸出畫面外）
@@ -47,23 +42,28 @@ function tacHistDrawStnSurroundings(g, sp, W, H, hdrH, botY, ax, ay, aw, ah, T) 
     [ax + aw + walk, hdrH, lane, roadTop - hdrH],
     [ax - walk - lane, ay - walk - lane, aw + walk * 2 + lane * 2, lane],
   ];
-  g.fillStyle = '#161d26';
+  g.fillStyle = '#1d2126';
   for (const r of lanes) g.fillRect(r[0], r[1], r[2], r[3]);
-  // 巷道白色邊線
-  g.strokeStyle = 'rgba(226,232,240,.18)';
-  g.lineWidth = Math.max(0.6, M(0.12));
-  g.setLineDash([M(1.5), M(1.5)]);
-  g.beginPath();
-  g.moveTo(ax - walk - lane / 2, hdrH);
-  g.lineTo(ax - walk - lane / 2, blkT + lane / 2);
-  g.lineTo(ax + aw + walk + lane / 2, blkT + lane / 2);
-  g.lineTo(ax + aw + walk + lane / 2, hdrH);
-  g.moveTo(ax - walk - lane / 2, blkT + lane / 2);
-  g.lineTo(ax - walk - lane / 2, roadTop);
-  g.moveTo(ax + aw + walk + lane / 2, blkT + lane / 2);
-  g.lineTo(ax + aw + walk + lane / 2, roadTop);
-  g.stroke();
-  g.setLineDash([]);
+  // 巷道：靠場地側紅線，路面寫「慢」
+  {
+    const V = rdaAx(g, false, ppm),
+      X = rdaAx(g, true, ppm),
+      xl = ax - walk - lane / 2,
+      xr = ax + aw + walk + lane / 2;
+    g.globalAlpha = 0.7;
+    rdaLine(V, ay - walk, roadTop, ax - walk - M(0.3), RDA.red, 0.15);
+    rdaLine(V, ay - walk, roadTop, ax + aw + walk + M(0.3), RDA.red, 0.15);
+    rdaLine(X, ax - walk, ax + aw + walk, ay - walk - M(0.3), RDA.red, 0.15);
+    for (const [x, d] of [
+      [xl, 1],
+      [xr, 1],
+    ]) {
+      rdaText(g, '慢', x, roadTop - M(13), V.ang(d), ppm, RDA.white, 1.6);
+      rdaText(g, '停', x, roadTop - M(4), V.ang(d), ppm, RDA.white, 1.6);
+      V.rect(roadTop - M(1.2), roadTop - M(0.8), x - lane / 2 + M(0.4), x + lane / 2 - M(0.4), RDA.white);
+    }
+    g.globalAlpha = 1;
+  }
   {
     const depth = M(34); // 街廓縱深（背對背兩排透天／公寓）
     if (blkL > 4) {
@@ -93,16 +93,25 @@ function tacHistDrawStnSurroundings(g, sp, W, H, hdrH, botY, ax, ay, aw, ah, T) 
   }
 
   // 2) 南側聯外道路（12 m：雙向各一車道 3.5 m＋兩側路邊停車帶 2.5 m），延伸出畫面外
-  g.fillStyle = '#475569';
+  g.fillStyle = '#6f6d68';
   g.fillRect(0, roadTop - M(0.2), W, M(0.2));
-  g.fillStyle = '#161d26';
-  g.fillRect(0, roadTop, W, roadH);
+  const rX = rdaAx(g, true, ppm);
+  rdaAsphalt(rX, 0, W, roadTop, roadTop + roadH, seed, '#1d2126');
   const yC = roadTop + M(6),
     yPk2 = roadTop + M(9.5);
-  // 中央雙黃線
-  g.fillStyle = 'rgba(234,179,8,.6)';
-  g.fillRect(0, yC - M(0.25), W, M(0.15));
-  g.fillRect(0, yC + M(0.1), W, M(0.15));
+  // 中央雙黃線、標字與指向線（大門兩側）
+  g.globalAlpha = 0.75;
+  rdaDouble(rX, 0, W, yC);
+  {
+    const gx = ax + aw * 0.5;
+    for (const d of [-1, 1]) {
+      const y = yC + d * M(1.75);
+      rdaText(g, '慢', gx - d * M(17), y, rX.ang(d), ppm, RDA.white, 1.5);
+      rdaText(g, '50', gx - d * M(30), y, rX.ang(d), ppm, RDA.yel, 1.7);
+      rdaArrow(g, gx + d * M(22), y, rX.ang(d), ppm, 's');
+    }
+  }
+  g.globalAlpha = 1;
   // 路邊停車格（平行車格 2.5 m × 6 m，白線）
   const gateX = ax + aw * 0.5;
   const pkW = M(6);

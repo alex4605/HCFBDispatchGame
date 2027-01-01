@@ -109,12 +109,21 @@ function drawScene() {
           tg.fillStyle = RCOL[r];
           tg.fillRect(px, py, c + 0.6, c + 0.6);
           if (r >= 2 && r <= 3 && c > 13) {
-            tg.strokeStyle = 'rgba(255,255,255,.07)';
-            tg.lineWidth = 1;
-            tg.beginPath();
-            tg.moveTo(px, py + c / 2);
-            tg.lineTo(px + c, py + c / 2);
-            tg.stroke();
+            // 分向線：沿相鄰的道路格畫黃線（主幹道雙黃線），路口留白
+            const link = [0, 1, 2, 3].filter((i) => {
+              const ax = x + DIR[i][0],
+                ay = y + DIR[i][1];
+              return ax >= 0 && ay >= 0 && ax < N && ay < N && RD[K(ax, ay)] >= 2;
+            });
+            tg.fillStyle = 'rgba(225,185,70,.42)';
+            if (link.length < 3)
+              for (const i of link) {
+                const X = rdaAx(tg, DIR[i][0] !== 0, c / 20),
+                  m = (X.hz ? px : py) + c / 2,
+                  l = (X.hz ? py : px) + c / 2,
+                  e = m + ((DIR[i][0] + DIR[i][1]) * c) / 2;
+                for (const o of r === 3 ? [-1, 1] : [0]) X.rect(m, e, l + o - 0.5, l + o + 0.5);
+              }
           }
         }
       }

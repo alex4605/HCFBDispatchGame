@@ -267,6 +267,7 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.textBaseline = 'bottom';
     g.fillText(B.ppv ? '人孔（送風中）' : '人孔', cx, r[1] + r[3] - 2);
   } else if (k === 'bay') {
+    if (tacStreet(B)) return; // 街道現場的停車格已畫在路面上
     g.strokeStyle = 'rgba(233,231,224,.35)';
     g.lineWidth = 1.5;
     g.beginPath();

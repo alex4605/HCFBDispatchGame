@@ -22,16 +22,16 @@ function tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T) {
 
   g.save();
   // 1) 人行道底色＋地磚接縫
-  g.fillStyle = '#1d2632';
+  g.fillStyle = '#4a3733'; // 紅磚人行道（夜間色調）
   g.fillRect(rx, ry, cw, ch);
-  g.strokeStyle = 'rgba(148,163,184,.07)';
+  g.strokeStyle = 'rgba(20,12,10,.3)';
   g.lineWidth = 0.8;
   g.beginPath();
-  for (let x = rx + 10; x < rx + cw; x += 10) {
+  for (let x = rx + 5; x < rx + cw; x += 5) {
     g.moveTo(x, ry);
     g.lineTo(x, ry + ch);
   }
-  for (let y = ry + 10; y < ry + ch; y += 10) {
+  for (let y = ry + 5; y < ry + ch; y += 5) {
     g.moveTo(rx, y);
     g.lineTo(rx + cw, y);
   }
@@ -46,8 +46,8 @@ function tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T) {
     if (nW) g.fillRect(rx, cy - rh / 2 - pad, cw / 2 + pad, rh + pad * 2);
     if (nE) g.fillRect(cx - pad, cy - rh / 2 - pad, cw / 2 + pad, rh + pad * 2);
   };
-  drawRoadArm('#475569', TAC_HIST_CURB); // 混凝土路緣石
-  drawRoadArm('#161d26', 0); // 柏油車道
+  drawRoadArm('#6f6d68', TAC_HIST_CURB); // 混凝土路緣石
+  drawRoadArm('#1d2126', 0); // 柏油車道
 
   // 柏油輪轍微亮帶與路面人孔蓋／側溝蓋
   const deg = (nN ? 1 : 0) + (nS ? 1 : 0) + (nW ? 1 : 0) + (nE ? 1 : 0);
@@ -68,59 +68,25 @@ function tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T) {
   if (nN && !nW) g.fillRect(cx - rw / 2 + 1, ry + 4, 2.2, 4.5);
   if (nS && !nE) g.fillRect(cx + rw / 2 - 3.2, ry + ch - 8.5, 2.2, 4.5);
 
-  // 3) 車道標線：雙黃線／虛線、白色邊線與路口停止線
-  g.strokeStyle = 'rgba(234,179,8,.46)';
-  g.lineWidth = 1.1;
-  g.setLineDash(deg >= 3 ? [4, 4] : []);
-  g.beginPath();
-  const cutX = deg >= 3 ? rw * 0.52 : 0;
-  const cutY = deg >= 3 ? rh * 0.52 : 0;
-  if (nW) {
-    g.moveTo(rx + 1, cy - 0.9);
-    g.lineTo(cx - cutX, cy - 0.9);
-    g.moveTo(rx + 1, cy + 0.9);
-    g.lineTo(cx - cutX, cy + 0.9);
+  // 3) 車道標線：雙黃線、路緣紅線，路口枕木紋、停止線與機慢車停等區
+  for (const [on, hz, e, end] of /** @type {Array<[boolean, boolean, number, number]>} */ ([
+    [nW, true, cx - rw / 2, rx],
+    [nE, true, cx + rw / 2, rx + cw],
+    [nN, false, cy - rh / 2, ry],
+    [nS, false, cy + rh / 2, ry + ch],
+  ]))
+    if (on) tacHistStreetArm(rdaAx(g, hz, rw / 12), e, end, hz ? cy : cx, rw / 2, deg >= 3);
+  // 直行格：中線與路緣線接過路面中央
+  if (deg === 2 && ((nW && nE) || (nN && nS))) {
+    const hz = nW && nE,
+      X = rdaAx(g, hz, rw / 12),
+      m = hz ? cx : cy,
+      l = hz ? cy : cx;
+    tacHistStreetLines(X, m - rw / 2, m + rw / 2, l, rw / 2);
   }
-  if (nE) {
-    g.moveTo(cx + cutX, cy - 0.9);
-    g.lineTo(rx + cw - 1, cy - 0.9);
-    g.moveTo(cx + cutX, cy + 0.9);
-    g.lineTo(rx + cw - 1, cy + 0.9);
-  }
-  if (nN) {
-    g.moveTo(cx - 0.9, ry + 1);
-    g.lineTo(cx - 0.9, cy - cutY);
-    g.moveTo(cx + 0.9, ry + 1);
-    g.lineTo(cx + 0.9, cy - cutY);
-  }
-  if (nS) {
-    g.moveTo(cx - 0.9, cy + cutY);
-    g.lineTo(cx - 0.9, ry + ch - 1);
-    g.moveTo(cx + 0.9, cy + cutY);
-    g.lineTo(cx + 0.9, ry + ch - 1);
-  }
-  g.stroke();
-  g.setLineDash([]);
 
-  // 路口白斑馬線、停止線與微亮號誌燈（三叉或十字路口繪製）
+  // 路口微亮號誌燈（三叉或十字路口繪製）
   if (deg >= 3) {
-    g.fillStyle = 'rgba(226,232,240,.28)';
-    if (nN) {
-      for (let i = -2; i <= 2; i++) g.fillRect(cx + i * 3.6 - 0.9, cy - rh / 2 - 5.5, 1.8, 4.4);
-      g.fillRect(cx - rw / 2 + 1.5, cy - rh / 2 - 7.5, rw / 2 - 2.5, 1.2);
-    }
-    if (nS) {
-      for (let i = -2; i <= 2; i++) g.fillRect(cx + i * 3.6 - 0.9, cy + rh / 2 + 1.1, 1.8, 4.4);
-      g.fillRect(cx + 1, cy + rh / 2 + 6.3, rw / 2 - 2.5, 1.2);
-    }
-    if (nW) {
-      for (let i = -2; i <= 2; i++) g.fillRect(cx - rw / 2 - 5.5, cy + i * 3.4 - 0.9, 4.4, 1.8);
-      g.fillRect(cx - rw / 2 - 7.5, cy + 1, 1.2, rh / 2 - 2.5);
-    }
-    if (nE) {
-      for (let i = -2; i <= 2; i++) g.fillRect(cx + rw / 2 + 1.1, cy + i * 3.4 - 0.9, 4.4, 1.8);
-      g.fillRect(cx + rw / 2 + 6.3, cy - rh / 2 + 1.5, 1.2, rh / 2 - 2.5);
-    }
     // 路口角落交通號誌桿與切換紅綠燈光點
     const nsGreen = Math.sin((T || 0) * 0.45 + gx + gy) >= 0;
     const drawSig = (sx, sy, isGreen) => {
@@ -188,6 +154,26 @@ function tacHistDrawStreetCell(g, G, gx, gy, R, dockSets, T) {
   }
 
   g.restore();
+}
+
+/** 一段路的雙黃線與路緣紅線 @param {any} X @param {number} a0 @param {number} a1 @param {number} mid @param {number} half */
+function tacHistStreetLines(X, a0, a1, mid, half) {
+  X.g.globalAlpha = 0.75;
+  rdaDouble(X, a0, a1, mid);
+  for (const k of [-1, 1]) rdaLine(X, a0, a1, mid + k * (half - 0.9), RDA.red, 0.2);
+  X.g.globalAlpha = 1;
+}
+/** 從路口（e）往外到格邊（end）的一段路；路口的枕木紋與停等區會畫到相鄰路段上 @param {any} X @param {number} e @param {number} end @param {number} mid @param {number} half @param {boolean} cross 是不是路口 */
+function tacHistStreetArm(X, e, end, mid, half, cross) {
+  const k = end > e ? 1 : -1;
+  if (!cross) return tacHistStreetLines(X, Math.min(e, end), Math.max(e, end), mid, half);
+  const M = X.M,
+    to = X.right(-k) > 0;
+  X.rect(e, e + k * 5.2 * M, mid - half, mid + half, '#1d2126');
+  X.g.globalAlpha = 0.6;
+  rdaZebra(X, e + k * 0.9 * M, e + k * 3.7 * M, mid - half + 0.6 * M, mid + half - 0.6 * M);
+  rdaStop(X, e, k, to ? mid + 0.6 * M : mid - half + 0.6 * M, to ? mid + half - 0.6 * M : mid - 0.6 * M, 5, true);
+  X.g.globalAlpha = 1;
 }
 
 // 繪製周邊可運用空間的高細節 2D 街景底紋（操場跑道＋看台／停車場車位與燈柱／診所入口雨遮／公園步道涼亭／廣場地磚／貨櫃／碼頭／橋梁等）
