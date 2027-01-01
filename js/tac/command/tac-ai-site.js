@@ -1,21 +1,39 @@
 // 戰術 AI：現場管理——開設站點、救護整備、通報與增援請求、高樓前進指揮所
 'use strict';
 
-/** 站點：指揮站、氣瓶充填區、後勤照護區、聯訪處、集結區 @param {any} A */
-function tacAiStations(A) {
-  const { inc, B, free, take } = A;
-  if (!B.st.icp) tacStnOpen(inc, B, 'icp', 1);
-  // 沒有救助器材車就無法開設氣瓶充填區：有人開始用備用瓶時請求一輛救助車（只請求一次）
+/** 沒有救助器材車就無法開設氣瓶充填區：有人開始用備用瓶時請求一輛救助車（只請求一次） @param {any} inc @param {any} B */
+function tacAiAirTruck(inc, B) {
   if (
     !inc.train &&
     !B.st.air &&
     !B.req71 &&
-    !onScene(inc).some((u) => u.code === '71') &&
-    (B.airE > 0 || B.sq.some((q) => q.refill === 'none'))
+    !S.units.some((u) => u.inc === inc.id && u.code === '71' && u.st !== 'back') &&
+    (B.airE > 0 || B.sq.some((/** @type {any} */ q) => q.refill === 'none'))
   ) {
     B.req71 = 1;
     tacReinf(inc, B, 'resc');
   }
+}
+
+/** 持械攻擊現場被縱火：原本沒有派幫浦車，看到火就請求兩輛，不等集結區發現沒人可用（只請求一次） @param {any} inc @param {any} B */
+function tacAiArsonPump(inc, B) {
+  const lit = B.rtf && B.rtf.hz && B.rtf.hz.lit;
+  if (!lit || inc.train || B.reqFp || !B.cells.some((/** @type {any} */ x) => x.h > 0.2)) return;
+  B.reqFp = 1;
+  for (
+    let n = S.units.filter((u) => u.inc === inc.id && TAC_SQ[u.code] === 'pump' && u.st !== 'back').length;
+    n < 2;
+    n++
+  )
+    tacReinf(inc, B, 'pump');
+}
+
+/** 站點：指揮站、氣瓶充填區、後勤照護區、聯訪處、集結區 @param {any} A */
+function tacAiStations(A) {
+  const { inc, B, free, take } = A;
+  if (!B.st.icp) tacStnOpen(inc, B, 'icp', 1);
+  tacAiArsonPump(inc, B);
+  tacAiAirTruck(inc, B);
   // 兩組以上在等空瓶灌好：再叫一輛救助器材車一起灌（只請求一次）
   if (
     !inc.train &&

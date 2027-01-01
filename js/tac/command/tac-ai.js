@@ -57,6 +57,11 @@ function tacAI(inc, B, dt, M) {
     if (M.ems) tacEmsAI(inc, B, ef);
   }
   if (M.stn) tacAiStations(A);
+  else if (B.sop) {
+    // 玩家指揮、SOP 代管後勤時也要叫：沒有幫浦車滅不了火，沒有充填區就沒有人能再進去
+    tacAiArsonPump(inc, B);
+    tacAiAirTruck(inc, B);
+  }
   if (M.ems) tacAiMedical(A);
   tacAiRequests(A);
   tacAiHighrise(A);
