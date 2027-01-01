@@ -22,7 +22,9 @@ function tacOutExit(B, q) {
   if (tacHx(B, tacCel(B, q.f, q.c)) > tacHotLim(q)) return undefined;
   // 預定出口的路已經被擋過一次：這趟改走最近的路，不要兩條路之間來回折返
   if (q.xe === 0) return undefined;
-  if (!q.xe || !B.ents.includes(q.xe)) q.xe = tacBestEnt(B, q.tside || q.side, q.f, q.c, false, q);
+  // 道路現場的傷患集結處在下游：抬著人時往下游出來
+  const sd = q.carry && tacRsOn(B) ? tacRsDn(B) : q.tside || q.side;
+  if (!q.xe || !B.ents.includes(q.xe)) q.xe = tacBestEnt(B, sd, q.f, q.c, false, q);
   const e = q.xe;
   if (!e || e.isLad || e.lock) return undefined;
   const ef = tacEF(B, e);

@@ -14,6 +14,8 @@ const TAC_RS_LANE = 0.8 * TAC_RD_M;
 const tacRsRd = (rd) => !!rd && rd.shdN !== '路邊停車格';
 /** @param {any} B */
 const tacRsOn = (B) => !!(B && B.traf && tacRsRd(B.traf.rd));
+/** 下游那一頭 @param {any} B */
+const tacRsDn = (B) => (B.traf.up === 'w' ? 'e' : 'w');
 /** @param {any} inc */
 const tacRsInc = (inc) => !!inc && tacRsOn(inc.tac);
 
@@ -221,7 +223,7 @@ function tacRsArrive(B, u, x) {
 function tacRsSides(B) {
   const rd = B.traf.rd,
     up = B.traf.up,
-    dn = up === 'w' ? 'e' : 'w';
+    dn = tacRsDn(B);
   for (const q of B.sq) {
     const p = rd.pos[q.u];
     if (!p || q.tmv > 0 || Math.abs(p.x) < 3 || (B.hyd && q.ty === 'pump')) continue;
@@ -230,6 +232,7 @@ function tacRsSides(B) {
     // 人還在車旁就跟著車，已經進去的等回來時再走那一頭
     if (q.f < 0 && q.side === q.tside && !(q.wkS > 0) && !(q.mt > 0)) q.side = s;
     q.tside = s;
+    if (q.xe) delete q.xe; // 正要出來的改走新的那一頭
   }
 }
 

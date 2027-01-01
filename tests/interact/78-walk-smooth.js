@@ -4,15 +4,15 @@ const { check, createAppSandbox } = require('./harness');
 
 const r = createAppSandbox({ seed: 7 }).run(`(() => {
   const o = {};
-  // 露天現場：從離自己車最近的一側出來
+  // 露天現場：從離自己車最近的一側出來；道路現場抬著人時往下游的傷患集結處
   let ex = 0, far = 0;
   for (const [id, s] of [['rtc', 2], ['hwy', 3]]) {
     titleOpen('quick'); quickStart(id, s);
-    const inc = findInc(QT.inc), B = inc.tac, L = {};
+    const inc = findInc(QT.inc), B = inc.tac, L = {}, C = {};
     B.played = 1; B.decN = 2;
     for (let n = 0; n < 3200 && !B.report; n++) {
       step(0.05);
-      for (const q of B.sq) { if (L[q.u] >= 0 && q.f < 0) { ex++; if (q.side !== q.tside) far++; } L[q.u] = q.f; }
+      for (const q of B.sq) { if (L[q.u] >= 0 && q.f < 0) { ex++; if (q.side !== (C[q.u] && tacRsOn(B) ? tacRsDn(B) : q.tside)) far++; } L[q.u] = q.f; C[q.u] = q.carry; }
     }
     tacOutroEnd();
   }

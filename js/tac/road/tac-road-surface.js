@@ -25,7 +25,8 @@ function tacRoadSurface(g, G, W, H, rd) {
     };
   edge(edgeN, G.top - 9);
   edge(rd.opp ? '對向車道外' : edgeN, G.bot + 9);
-  // 每 50 m 刻度（不標建議長度，只是比例尺）
+  // 每 50 m 刻度（不標建議長度，只是比例尺）；手機拉遠時隔幾格才寫字，不會疊在一起
+  const every = G.v.s * 50 >= 62 ? 50 : G.v.s * 100 >= 62 ? 100 : 200;
   g.fillStyle = 'rgba(236,234,227,.45)';
   g.textAlign = 'center';
   const mL = Math.min(G.mx(0), G.mx(W)),
@@ -33,6 +34,7 @@ function tacRoadSurface(g, G, W, H, rd) {
   for (let m = Math.ceil(mL / 50) * 50; m <= mR; m += 50) {
     const x = G.sx(m);
     g.fillRect(x - 0.5, G.bot + 14, 1, 5);
+    if (m % every) continue;
     g.fillText((m > 0 ? '上游 ' : m < 0 ? '下游 ' : '') + Math.abs(m) + ' m', x, G.bot + 27);
   }
   // 作業區（事故車周邊）
