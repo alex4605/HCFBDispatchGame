@@ -59,6 +59,8 @@ function boatTowStep(u) {
     u.y = tow.y - Math.sin(hd) * 0.35;
     u.hd = hd;
     u.turn = tow.turn;
+    // 剩下的路線跟著拖車更新：到場時間才會對，中途脫鉤也從這裡接著走
+    u.path = tow.path.slice();
     return true;
   }
   if (!u.towBy) return false;
