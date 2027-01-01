@@ -170,6 +170,7 @@ function etaTo(u, o) {
     d = f.D[K(Math.round(u.x), Math.round(u.y))];
   return d === INF ? null : Math.round(d / CODE[u.code].s);
 }
+/** 從車子現在的位置照距離圖走到目的地；到不了回傳 null @returns {Unit['path'] | null} */
 function chase(f, u) {
   let k = K(Math.round(u.x), Math.round(u.y));
   if (!f) return null;
@@ -177,6 +178,7 @@ function chase(f, u) {
     if (HWL[k] && f.D[NN + HLI[k]] !== INF) k = NN + HLI[k];
     else return null;
   } // 車在高架上
+  /** @type {Unit['path']} */
   const p = [];
   while (f.P[k] >= 0) {
     k = f.P[k];

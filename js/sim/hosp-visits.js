@@ -27,6 +27,7 @@ function hospVisits(hi, meta) {
     per = stay / hospVisitAvg(meta),
     life = HOSP_VISIT_T.car.bed + HOSP_VISIT_STAY[1],
     psy = meta.tier === 'psych',
+    /** @type {any[]} */
     out = [];
   for (let i = Math.floor((S.t - life - HOSP_GONE_T) / per) - 1; i <= S.t / per + 1; i++) {
     const n = i + 4096,

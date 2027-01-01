@@ -185,7 +185,7 @@ const donGearKind = (e) => DON_GEAR.find((g) => g.slot === e.slot && g.body === 
 function donGearRank(u, e, area) {
   const g = donGearKind(e),
     /** @type {Record<string, number>} */
-    F = g ? g.fit : {},
+    F = /** @type {any} */ (g ? g.fit : {}),
     fit = F[u.code] || 0.3,
     rate = (u.runs || 0) / Math.max(1, Math.min(S.day, S.day - (u.born || 0) + 1)),
     n = area[u.si] || 0,

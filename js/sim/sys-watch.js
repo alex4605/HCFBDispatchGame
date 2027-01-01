@@ -4,8 +4,8 @@
 const INSP_KEY = 'hcfb.insp',
   INSP_MAX = 60;
 const INSP = {
-  err: [],
-  stuck: [],
+  err: /** @type {any[]} */ ([]),
+  stuck: /** @type {any[]} */ ([]),
   prog: new Map(),
   fr: { n: 0, sum: 0, max: 0, slow: 0, own: 0, ownMax: 0, by: {} },
   chkT: 0,

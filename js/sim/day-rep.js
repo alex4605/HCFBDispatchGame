@@ -107,6 +107,7 @@ function dayRepDaily() {
   const K = kpiRange(d, d);
   const T = termEnsure();
   const yr = T.log[0] && T.log[0].day === d ? T.log[0] : null;
+  /** @type {Record<string, any>} */
   const rep = {
     day: d,
     ok: st.ok,

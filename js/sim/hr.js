@@ -226,7 +226,8 @@ function hrNearSt(x, y) {
   for (let si = 0; si < S.nst; si++) {
     const p = SPOT[si];
     if (!p || SFIX[p.n]) continue;
-    const d = (p.x[0] - x) ** 2 + (p.x[1] - y) ** 2;
+    const g = stnGate(si),
+      d = (g[0] - x) ** 2 + (g[1] - y) ** 2;
     if (d < bd) {
       bd = d;
       bi = si;
@@ -284,7 +285,7 @@ function hrCheck(u, als, last) {
   if (need <= sh.on - sh.stopX) return { ok: true, delay: HR_DELAY_WAKE, tier: 1 };
   if (need <= sh.on) return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   // 重大災害召回：全市有大量傷病患或重大案件時，各分隊以電話召回約四分之一的休假人員補位（不必下停休命令，出勤延遲同停休返隊）
-  if (!S.hr.stop && farCityBusy() && need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL))
+  if (!(S.hr && S.hr.stop) && farCityBusy() && need <= sh.on + Math.floor(sh.off * HR_MCI_RECALL))
     return { ok: true, delay: HR_DELAY_RECALL, tier: 2 };
   return { ok: false, delay: 0, tier: 3 };
 }

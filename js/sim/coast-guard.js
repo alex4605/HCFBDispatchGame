@@ -94,7 +94,7 @@ function cgaCall(inc, ai) {
 /** @param {Incident} inc @param {number} dt */
 function cgaStep(inc, dt) {
   if (inc.cga !== CGA_ST.going) return;
-  inc.cgaT -= dt;
+  inc.cgaT = (inc.cgaT || 0) - dt;
   if (inc.cgaT > 0) return;
   inc.cga = CGA_ST.here;
   syncOp('cga');
@@ -184,9 +184,9 @@ function cgaModeHTML(inc) {
 }
 /** 巡防艇在大地圖上的位置與朝向 @param {Incident} inc @returns {[number, number, number]} */
 function cgaPos(inc) {
-  if (inc.cga === CGA_ST.here && sfLong(inc) && !inc.pm.sf.end) return cgaSweep(inc.cgaP);
-  const P = inc.cgaP,
-    k = inc.cga === CGA_ST.here ? 1 : Math.max(0, 1 - inc.cgaT / inc.cgaT0),
+  const P = inc.cgaP || [[inc.x, inc.y]];
+  if (inc.cga === CGA_ST.here && sfLong(inc) && !inc.pm.sf.end) return cgaSweep(P);
+  const k = inc.cga === CGA_ST.here ? 1 : Math.max(0, 1 - (inc.cgaT || 0) / (inc.cgaT0 || 1)),
     at = k * (P.length - 1),
     i = Math.min(P.length - 1, Math.floor(at)),
     a = P[i],
@@ -257,7 +257,7 @@ function cgaDraw(g, c) {
       tacSeaJet(g, [px, py], [(x + 0.5) * c + dx * k, (y + 0.5) * c + dy * k], S.t, Math.max(1.4, c * 0.045));
     }
     if (c >= 18 && inc.cga === CGA_ST.going) {
-      const lb = '海巡 ' + Math.ceil(inc.cgaT) + ' 秒',
+      const lb = '海巡 ' + Math.ceil(inc.cgaT || 0) + ' 秒',
         px = (x + 0.5) * c,
         py = (y + 0.5) * c + L * 0.42;
       g.font = '500 ' + Math.max(10, c * 0.26) + 'px ' + FONT;
@@ -281,6 +281,6 @@ function cgaExtHTML(inc, attr, rs, tag) {
           ' class="on" title="118：巡防艇從海上到場，海面搜索、外海側警戒、抽水；船舶火警時射水要跟消防協調">通報海巡署（118）</button>'
       : '';
   return inc.cga === CGA_ST.going
-    ? tag('海巡巡防艇前往中 ' + rs(inc.cgaT), 'var(--amb)')
+    ? tag('海巡巡防艇前往中 ' + rs(inc.cgaT || 0), 'var(--amb)')
     : tag('海巡巡防艇已到場', 'var(--grn)');
 }

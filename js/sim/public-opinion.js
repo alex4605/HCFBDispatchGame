@@ -6,7 +6,7 @@
 
 const PUB_START = 60;
 
-/** 確保民意狀態存在 */
+/** 確保民意狀態存在 @returns {PubState} */
 function pubEnsure() {
   if (!S.pub || typeof S.pub !== 'object') S.pub = { v: PUB_START, d: 0, why: {}, hist: [] };
   const P = S.pub;
@@ -14,9 +14,9 @@ function pubEnsure() {
   if (!P.why || typeof P.why !== 'object') P.why = {};
   if (!Array.isArray(P.hist)) P.hist = [];
   // 專責發言人每日僅 4 萬、效果明顯，預設開設（舊存檔保留原選擇）
-  if (!PUB_SPK[P.spk]) P.spk = 1;
-  if (!(P.rum >= 0)) P.rum = 0;
-  return P;
+  if (P.spk == null || !PUB_SPK[P.spk]) P.spk = 1;
+  if (!((P.rum ?? -1) >= 0)) P.rum = 0;
+  return /** @type {PubState} */ (P);
 }
 
 /** 目前民意值 */
@@ -95,7 +95,7 @@ function pubDaily() {
     const manner = hrMoodPubBias();
     const perf = Math.max(
       0,
-      Math.min(rbPubTop(), 50 + (row.ok / n - 0.9) * 300 + manner + (S.trait === 'hero' ? HERO_PUB : 0)),
+      Math.min(rbPubTop(), 50 + ((row ? row.ok : 0) / n - 0.9) * 300 + manner + (S.trait === 'hero' ? HERO_PUB : 0)),
     );
     const dv = (perf - P.v) * 0.12;
     P.v = Math.max(0, Math.min(100, P.v + dv));

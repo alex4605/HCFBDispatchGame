@@ -28,7 +28,9 @@ function stnOrderable(code) {
 }
 
 /** 分隊配屬（計入人力）的車輛：依分隊分組快取，車隊變動時重建 */
+/** @type {Unit[][] | null} */
 let HR_STN_U = null,
+  /** @type {string} */
   HR_STN_K = '';
 function hrStnUnits(si) {
   const key = S.t + '|' + S.units.length;

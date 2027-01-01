@@ -165,7 +165,7 @@ function syncDrill(k) {
   if (!SYNC_AG[k] || !SYNC_AG[k].cost) return false;
   const Q = syncDrillQuote(k);
   if (!Q.ok) return false;
-  const g = S.sync[k];
+  const g = syncEnsure()[k];
   S.money -= Q.cost;
   acctLog('drill', -Q.cost);
   g.drill = S.day;

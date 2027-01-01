@@ -95,7 +95,7 @@ function boatArrive(u, inc) {
   } else if (u.code === '71') {
     // 71 晚到：還在推艇下水的改用吊臂
     for (const v of onScene(inc))
-      if (v.code === '艇' && v.lnT > S.t + BOAT_LAUNCH_CRANE_S) {
+      if (v.code === '艇' && (v.lnT || 0) > S.t + BOAT_LAUNCH_CRANE_S) {
         v.lnT = S.t + BOAT_LAUNCH_CRANE_S;
         radio(inc, u.cs, '到場，以吊臂協助 ' + v.cs + ' 下水。');
       }

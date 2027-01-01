@@ -38,7 +38,7 @@ function mallEnsure() {
 /** 商場的位置：前津分隊轄區裡、離分隊約 7 格的市區 */
 function mallSite() {
   const si = SPOT.findIndex((s) => s.n === MALL_STN),
-    p = SPOT[si].x;
+    p = stnGate(si);
   let b = null,
     bd = Infinity;
   for (const c of SPAWNC) {
@@ -62,7 +62,7 @@ const mallIs = (inc) => !!(S.mall && S.mall.id && inc.id === S.mall.id && !inc.t
 
 /** 派人複查：清掉安全門前的雜物、修好警報與撒水 */
 function mallCheck() {
-  if (mallNoted() && !S.mall.chk) S.mall.chk = S.day;
+  if (mallNoted() && S.mall && !S.mall.chk) S.mall.chk = S.day;
 }
 
 /** 每步：到了那天深夜就起火；記下四輛水車到齊的時間；親自指揮時，受困者的狀況隨時間變差 @param {number} dt */
@@ -83,6 +83,7 @@ function mallStep(dt) {
   // 特殊日或訓練進行中就延到隔天晚上
   if (S.day < M.at || gameMinOfDay() < MALL_CLOCK || TRAIN.inc || (S.sday && S.sday.cur)) return;
   const a = nbRoad(M.x, M.y);
+  if (!a) return;
   LMK_NEXT = /** @type {any} */ ({ k: 'mall', n: MALL_N });
   try {
     const inc = makeInc(
@@ -111,19 +112,19 @@ function mallTac(T) {
   T.f = [5, 5];
   T.b = 0;
   T.ofF = 3; // 報案人說的四樓
-  T.spk = S.mall.chk ? 2 : 0;
+  T.spk = S.mall && S.mall.chk ? 2 : 0;
 }
 
 /** 附近兩個分隊完成重建的數量 */
 const mallStnN = () => MALL_CITY.filter((n) => rbState(SPOT.findIndex((s) => s.n === n)) === 'done').length;
 /** 四輛水車要在幾秒內到齊 */
-const mallLimit = () => MALL_ARR.base + (S.mall.chk ? MALL_ARR.chk : 0) + mallStnN() * MALL_ARR.stn;
+const mallLimit = () => MALL_ARR.base + (S.mall && S.mall.chk ? MALL_ARR.chk : 0) + mallStnN() * MALL_ARR.stn;
 
 /** 結案或逾時（statsRecord 呼叫）：親自進過戰術畫面看實際救援，否則看水車來不來得及 */
 function mallClose(inc, ok) {
-  if (!mallIs(inc) || S.mall.res) return;
-  const M = S.mall,
-    Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
+  const M = S.mall;
+  if (!M || !mallIs(inc) || M.res) return;
+  const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   const lost = !ok ? 1 : Bs.length ? (Bs.some((B) => B.lost > 0) ? 1 : 0) : M.arr && M.arr <= mallLimit() ? 0 : 1;
   M.res = { day: S.day, lost };
   const k = lost ? -1 : 1;
@@ -138,13 +139,13 @@ function mallClose(inc, ok) {
 
 /** 火災預防科：複查按鈕（預兆出現到起火之間） */
 function mallPrevHTML() {
-  if (!mallNoted()) return '';
-  const M = S.mall,
-    ns = MALL_CITY.map((n) => {
-      const si = SPOT.findIndex((s) => s.n === n),
-        st = rbState(si);
-      return stnName(si) + (st === 'done' ? '（已重建）' : st === 'on' ? '（施工中）' : '（待重建）');
-    });
+  const M = S.mall;
+  if (!mallNoted() || !M) return '';
+  const ns = MALL_CITY.map((n) => {
+    const si = SPOT.findIndex((s) => s.n === n),
+      st = rbState(si);
+    return stnName(si) + (st === 'done' ? '（已重建）' : st === 'on' ? '（施工中）' : '（待重建）');
+  });
   return (
     '<div class="sec-box hz-dlg"><div class="sec-h"><b>🏬 ' +
     MALL_N +

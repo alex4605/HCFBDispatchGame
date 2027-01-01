@@ -26,11 +26,12 @@ function home(u) {
     return;
   }
   const st = SPOT[u.si],
+    at = stnGate(u.si),
     m = modeOf(u.code);
   // 已在分隊原點：直接待命，避免空路徑卡在 back
-  if (Math.round(u.x) === st.x[0] && Math.round(u.y) === st.x[1]) {
-    u.x = st.x[0];
-    u.y = st.x[1];
+  if (Math.round(u.x) === at[0] && Math.round(u.y) === at[1]) {
+    u.x = at[0];
+    u.y = at[1];
     u.path = [];
     u.turn = 0;
     unitBackIn(u);
@@ -39,8 +40,8 @@ function home(u) {
   let p = chase(baseF(st, m), u);
   if ((!p || !p.length) && m !== 0) p = chase(baseF(st, 0), u);
   if (!p || !p.length) {
-    u.x = st.x[0];
-    u.y = st.x[1];
+    u.x = at[0];
+    u.y = at[1];
     u.path = [];
     u.turn = 0;
     unitBackIn(u);

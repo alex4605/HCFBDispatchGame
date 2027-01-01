@@ -19,14 +19,14 @@ function rescueStart() {
   for (const u of S.units) {
     if (!vehCanOld(u.code)) continue;
     const cfg = vehFactoryCfg(u.code, false);
+    if (!cfg) continue;
     cfg.body.chassis = 0;
     vehApplyToUnit(u, cfg);
   }
   S.cc.old = 1;
   pubEnsure().v = RESCUE_START.pub;
   Object.assign(hazEnsure().rel, { pol: RESCUE_START.pol, med: RESCUE_START.med });
-  hrEnsure();
-  S.hr.morale = RESCUE_START.morale;
+  hrEnsure().morale = RESCUE_START.morale;
   hrDirty();
 }
 

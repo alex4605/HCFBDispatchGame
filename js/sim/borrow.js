@@ -55,7 +55,7 @@ const borrowLeft = (u) =>
 /** 別的案件上的車能不能抽；不能時回傳原因 @param {Unit} u */
 function borrowHeld(u) {
   const src = u.inc != null ? findInc(u.inc) : null;
-  if (u.hTo != null || u.load > 0) return '載著傷患';
+  if (u.hTo != null || (u.load || 0) > 0) return '載著傷患';
   if (!src) return '';
   if (src.train) return '訓練中';
   if (u.st !== 'work') return '';
@@ -120,7 +120,8 @@ function borrowVol(inc, codes) {
     got = inc.volCar || {};
   const at = volNear(inc);
   if (at && codes.includes('16') && !got.pump) {
-    const e = borrowEta(inc, { code: '16', x: SPOT[at.si].x[0], y: SPOT[at.si].x[1] });
+    const g = stnGate(at.si),
+      e = borrowEta(inc, { code: '16', x: g[0], y: g[1] });
     if (e !== null)
       L.push({ src: 'vol', id: 'vpump', n: at.n + '義消幫浦車', eta: e + VOL_PREP, sub: '要等人從家裡趕來，車小水少' });
   }
@@ -158,7 +159,7 @@ function borrowMa(inc, codes) {
 
 /** 所有能來的車 @param {Incident} inc @param {string} k TAC_REQ 的車種鍵 @returns {BorrowRow[]} */
 function borrowList(inc, k) {
-  const codes = /** @type {string[]} */ (TAC_REQ.find((r) => r[0] === k)[2]);
+  const codes = /** @type {string[]} */ ((TAC_REQ.find((r) => r[0] === k) || [])[2] || []);
   return [...borrowOwn(inc, codes), ...borrowVol(inc, codes), ...borrowMa(inc, codes)];
 }
 
@@ -219,14 +220,15 @@ function borrowMaGo(inc, key) {
     msg = '評鑑太低，又沒有人情，現在開不了口';
     return '';
   }
-  const st = MA_CAR[cty][c].find((s) => maCtyCs(cty, c, s).cs === row.n),
-    u = maJoin(inc, {
-      key: cty,
-      code: c,
-      ...maCtyCs(cty, c, st),
-      e,
-      prep: row.eta - borrowEta(inc, { code: c, x: e[0], y: e[1] }),
-    });
+  const st = MA_CAR[cty][c].find((s) => maCtyCs(cty, c, s).cs === row.n);
+  if (!st) return '';
+  const u = maJoin(inc, {
+    key: cty,
+    code: c,
+    ...maCtyCs(cty, c, st),
+    e,
+    prep: row.eta - (borrowEta(inc, { code: c, x: e[0], y: e[1] }) || 0),
+  });
   if (!u) return '';
   maAskPay(inc, cty, true);
   radio(inc, '受理', '向' + MA_DEF[cty].grp + '借 ' + u.cs + '，集結後進入轄區。');

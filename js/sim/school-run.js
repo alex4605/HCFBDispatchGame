@@ -6,10 +6,12 @@ function trainStart(lv) {
   if (TRAIN.inc || !SCHOOL) return;
   const L = TRAIN_LV[lv - 1];
   if (!L) return;
-  const usePol = !!(L.polSite && POL_TC);
-  const useMtn = !!(L.mtnSite && MTN_TC);
-  const siteCell = useMtn ? MTN_TC.site : usePol ? POL_TC.bldg : SCHOOL.burn,
-    siteRoad = useMtn ? MTN_TC.x : usePol ? POL_TC.x : SCHOOL.x;
+  const pol = L.polSite ? POL_TC : null,
+    mtn = L.mtnSite ? MTN_TC : null;
+  const useMtn = !!mtn,
+    usePol = !!pol;
+  const siteCell = mtn ? mtn.site : pol ? pol.bldg : SCHOOL.burn,
+    siteRoad = (mtn || pol || SCHOOL).x;
   const inc = makeInc(L.k || 'mfire', siteCell, siteRoad, 'city', true, { ax: siteRoad[0], ay: siteRoad[1] });
   inc.train = lv;
   if (L.pol) inc.pol = L.pol;
@@ -229,8 +231,8 @@ function trainStep() {
     B.vtot = Math.max(0, B.vtot - cut);
   }
   // 車禍破壞救援：記錄開場時已穩固的位置，之後新完成穩固才算；救護編組開始醫療處置
-  if (!B.trStab0) B.trStab0 = new Set(B.cells.filter((x) => x.stab).map((x) => x.f + ':' + x.c));
-  if (B.cells.some((x) => x.stab && !B.trStab0.has(x.f + ':' + x.c))) B.trStab = 1;
+  const stab0 = (B.trStab0 = B.trStab0 || new Set(B.cells.filter((x) => x.stab).map((x) => x.f + ':' + x.c)));
+  if (B.cells.some((x) => x.stab && !stab0.has(x.f + ':' + x.c))) B.trStab = 1;
   if (B.sq.some((q) => q.ty === 'ems' && q.task === 'care' && q.cwS)) B.trCare = 1;
   if (!TAC.open) {
     trainEnd('已離開訓練場，訓練中止。');
@@ -239,11 +241,11 @@ function trainStep() {
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : [B];
   // RIT 演練：演習管制官安排倒地的那一組不算失敗（要由 RIT 救出）
   const badB = Bs.find(
-    (b) => b.lost || b.lodd || b.sq.some((q) => q.down && !q.trMd) || (L.wuiTrain && b.homeLost > 0),
+    (b) => b.lost || b.lodd || b.sq.some((q) => q.down && !q.trMd) || (L.wuiTrain && (b.homeLost || 0) > 0),
   );
   if (badB) {
     const whyFail =
-      L.wuiTrain && badB.homeLost > 0 ? '民宅遭山火延燒' : badB.lost ? '受困者罹難' : '有隊員倒地（MAYDAY）';
+      L.wuiTrain && (badB.homeLost || 0) > 0 ? '民宅遭山火延燒' : badB.lost ? '受困者罹難' : '有隊員倒地（MAYDAY）';
     trainEnd('訓練未通過：' + whyFail + '。請再試一次。');
     return;
   }
@@ -352,9 +354,9 @@ function trainCoach(inc, B) {
 // 戰術側欄上方：訓練目標清單
 /** @param {Incident} inc @param {number} [hist] 歷史性案件總覽：預設收合（下一步另由「下一步」卡顯示），只留進度 */
 function trainGoalsHTML(inc, hist) {
-  if (!inc.train) return '';
-  const B = inc.tac,
-    L = TRAIN_LV[inc.train - 1];
+  const B = inc.tac;
+  if (!inc.train || !B) return '';
+  const L = TRAIN_LV[inc.train - 1];
   const doneN = L.goals.filter((g) => g[1](inc, B)).length,
     fold = hist ? 0 : TRAIN.gFold;
   if (hist && !TRAIN.hOpen)

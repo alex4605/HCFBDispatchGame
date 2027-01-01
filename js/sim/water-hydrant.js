@@ -27,6 +27,7 @@ const wspInQ = (s) => (s.flt === 'low' ? (s.hard ? WS_LOW_HARD : WS_LOW_Q) : s.h
 
 /** 這支栓在這一案的狀況 @param {Incident} inc @param {WaterSource} s @returns {'' | 'dry' | 'low' | 'blk' | 'bury'} */
 function wspFate(inc, s) {
+  if (!s.at) return '';
   const k = 1000 + s.at[0] * 131 + s.at[1];
   if (wspRnd(inc, k) >= WS_FLT_P) return '';
   const t = wspRnd(inc, k + 0.5);
@@ -75,7 +76,7 @@ function wspHydStep(inc, dt) {
     }
   }
   for (const s of w.src) {
-    if (s.flt !== 'blk' || !(s.clrT > 0) || !(inc.train || inc.pol === POL_ST.here)) continue;
+    if (s.flt !== 'blk' || !s.clrT || s.clrT <= 0 || !(inc.train || inc.pol === POL_ST.here)) continue;
     s.clrT -= dt;
     if (s.clrT > 0) continue;
     delete s.flt;

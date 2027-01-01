@@ -38,14 +38,15 @@ function certEnsure() {
   // 舊存檔：「急流救援（SRT）」已併入進階急流救援員（R2）
   if (C.open.swr || C.cnt.swr || C.tgt.swr) {
     for (const k of /** @type {const} */ (['open', 'tgt', 'cnt', 'due'])) {
-      if (C[k].swr != null && C[k].r2 == null) C[k].r2 = C[k].swr;
-      delete C[k].swr;
+      const o = C[k] || {};
+      if (o.swr != null && o.r2 == null) o.r2 = o.swr;
+      delete o.swr;
     }
     for (const p of C.pipe) if (p.id === 'swr') p.id = 'r2';
   }
   // 舊存檔：「輻射偵檢班」已併入化災基礎／進階班講授
   if (C.open.rad || C.cnt.rad || C.tgt.rad) {
-    for (const k of /** @type {const} */ (['open', 'tgt', 'cnt', 'due'])) delete C[k].rad;
+    for (const k of /** @type {const} */ (['open', 'tgt', 'cnt', 'due'])) delete (C[k] || {}).rad;
     C.pipe = C.pipe.filter((p) => p.id !== 'rad');
   }
   return /** @type {CertState} */ (C);

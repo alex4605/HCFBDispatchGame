@@ -79,7 +79,7 @@ function wyeStep(inc, dt) {
     if (w.wyeT <= 0) wyeDone(inc);
     return;
   }
-  if (w.wyeP || !inc.hooked || w.wyeC > S.t || wspMgr(inc) !== 'off') return;
+  if (w.wyeP || !inc.hooked || (w.wyeC || 0) > S.t || wspMgr(inc) !== 'off') return;
   const n = effLines(inc),
     q = inflowOf(inc);
   if (
@@ -104,7 +104,8 @@ function wyeMark(B) {
     q.wyP = 0;
     if (!B.wye || !q.line || q.src !== 'pump' || !tacHandLine(B, q) || TAC_WET_HEAVY[q.task] || q.task === 'trans')
       continue;
-    const l = (by[q.lu] = by[q.lu] || []);
+    const lu = q.lu || 0,
+      l = (by[lu] = by[lu] || []);
     l.push(q);
     if (l.length > best.length) best = l;
   }

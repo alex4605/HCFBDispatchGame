@@ -24,7 +24,7 @@ function hrEstGet(si) {
     staff: s.staff,
     pipe,
     max: hrEstMax(si, def),
-    pool: H.pool | 0,
+    pool: H.pool || 0,
   };
 }
 
@@ -42,13 +42,13 @@ function hrEstSet(si, d) {
     // 下修：員額回收到局內機動員額，多的人調去有缺的分隊
     const free = s.auth - tgt;
     s.auth = tgt;
-    H.pool = (H.pool | 0) + free;
+    H.pool = (H.pool || 0) + free;
     const moved = hrEstShift(si);
     note = '核定編制減 ' + free + ' 人（併入局內機動員額）' + (moved ? '，' + moved + ' 人調往缺人的分隊' : '');
   } else if (tgt > s.auth) {
-    const use = Math.min(H.pool | 0, tgt - s.auth);
+    const use = Math.min(H.pool || 0, tgt - s.auth);
     s.auth += use;
-    H.pool = (H.pool | 0) - use;
+    H.pool = (H.pool || 0) - use;
     const gap = tgt - s.auth;
     note =
       (use ? '動用局內機動員額 ' + use + ' 人' : '') +
