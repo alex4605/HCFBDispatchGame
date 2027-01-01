@@ -60,6 +60,7 @@ module.exports = async (b) => {
     const boot = await p.evaluate(() => window.__boot);
     // 載入後先是標題畫面：背景只有示範城市在跑，生涯還沒開始；選了模式才開始乾淨的一局
     const title = opt.noBundle ? null : await p.evaluate(() => TITLE.on && (S.t === 0 || S.side === 'title'));
+    const ver = opt.noBundle ? '' : await p.textContent('#title .tt-ver');
     if (!opt.noBundle) {
       await p.click('[data-tt="new"]');
       await p.click('[data-tt="start:new"]');
@@ -77,9 +78,10 @@ module.exports = async (b) => {
       };
     });
     await ctx.close();
-    return { st: { ...st, title }, errs, boot };
+    return { st: { ...st, title }, errs, boot, ver };
   };
-  const { boot, ...a } = await run({});
+  const { boot, ver, ...a } = await run({});
+  ok('主選單顯示 package.json 的版本', ver === '版本 ' + require('../../package.json').version, { ver });
   // BOOT_N 的步數要和 buildSteps、resetSteps、bootSteps 的 yield 一致：每階段由 0 開始等距前進，最後一步停在 (n-1)/n
   const even = ['city', 'fleet', 'title'].every((k) => {
     const s = boot.filter((x) => x[0] === k);

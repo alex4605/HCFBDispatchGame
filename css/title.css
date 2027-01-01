@@ -111,3 +111,4 @@ body.tt-live #tcv{border:0;border-radius:0}
 .qleg{display:flex;flex-wrap:wrap;gap:4px 12px}.qleg em{font-style:normal;color:var(--qc)}.qleg em::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--qc);margin-right:5px}
 .qrep{display:flex;align-items:center;gap:8px;margin:6px 0 8px}.qrep+.qbar{margin-bottom:12px}#tacRep .rgrade[class*=qg-]{color:var(--qc)}
 .qlearn{width:100%}
+.tt-ver{width:fit-content;margin:4px 0 0;padding:2px 10px;border-radius:999px;background:rgba(8,12,18,.66);font-size:13px;color:#c5cfdb;font-variant-numeric:tabular-nums}

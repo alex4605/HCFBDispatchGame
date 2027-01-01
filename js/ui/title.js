@@ -64,7 +64,9 @@ function titleMainHTML() {
     b('save', '存檔', TITLE.live ? '存、讀、匯出' : sv ? '讀取與匯入' : '匯入存檔') +
     b('snd', '聲音', SFX.on ? '音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
     b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
-    '</div>'
+    '</div><p class="tt-ver">版本 ' +
+    GAME_VER +
+    '</p>'
   );
 }
 /** 右下角：現在背景在看什麼，以及鏡頭移動的開關 */
