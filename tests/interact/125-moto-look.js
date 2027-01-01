@@ -27,6 +27,11 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   run('機車行', () => tacFurn(g, [0, 0, 200, 140], 'motoshop', 3, false, 0), () => up.length >= 4);
   run('事故車', () => tacRdWreckCar(g, 'scoot', 20, 8, '#4b6a8a', { cf: 0.5, cr: 0, roll: false }, false, 0), () => dn.length === 1 && !up.length);
 
+  // 「禁行機車」的內側車道沒有機車，外側車道有；單車道不受限
+  const lane = (ln, opp, l) => Array.from({ length: 200 }, (_, i) => tacRdCivPick({ k: 'city', sd: 5, ln, opp }, l, i).v.k).filter((k) => k === 'scoot').length;
+  const ln = [lane(2, 2, 1), lane(2, 2, 2), lane(2, 2, 0), lane(2, 2, 3), lane(1, 1, 0), lane(1, 1, 1)];
+  if (ln[0] || ln[1] || ln.slice(2).some((n) => !n)) bad.push('車道 ' + ln);
+
   // 大地圖：機車車禍畫出倒地的機車，台數和報案內容一致，位置在馬路上
   const sc = (re) => {
     for (let i = 0; i < 400; i++) {

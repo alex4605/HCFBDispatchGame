@@ -35,14 +35,18 @@ const TAC_RD_CIVCOL = [
   '#5a4f78',
 ];
 
+/** 市區靠中線的內側車道畫了「禁行機車」（tacRoadSurface） @param {TacRoad} rd @param {number} l */
+const tacRdNoMoto = (rd, l) => rd.k === 'city' && ((rd.ln > 1 && l === rd.ln - 1) || (rd.opp > 1 && l === rd.ln));
+
 /** 依車道與序號挑車種與顏色 @param {TacRoad} rd @param {number} l @param {number} i */
 function tacRdCivPick(rd, l, i) {
   const k = rd.k === 'viaduct' ? 'fwy' : rd.k,
+    pr = (v) => (v.k === 'scoot' && tacRdNoMoto(rd, l) ? 0 : v.p[k] || 0),
     h = tacRdHash(rd.sd, l * 7919 + 13, i);
-  let r = h * TAC_RD_CIV.reduce((a, v) => a + (v.p[k] || 0), 0);
+  let r = h * TAC_RD_CIV.reduce((a, v) => a + pr(v), 0);
   let v = TAC_RD_CIV[0];
   for (const x of TAC_RD_CIV)
-    if ((r -= x.p[k] || 0) < 0) {
+    if ((r -= pr(x)) < 0) {
       v = x;
       break;
     }
