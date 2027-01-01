@@ -309,7 +309,7 @@ function tacPpvSet(B) {
   return set;
 }
 const TAC_NBH = 4; // 鄰棟高度（層）：只有這個高度以下的房間會烤到鄰棟
-// 鄰棟受熱：貼著鄰棟那面牆的房間燒得越旺越快累積（開窗加倍）；有防護射水會降溫；滿了就延燒過去
+// 鄰棟受熱：貼著鄰棟那面牆的房間燒得越旺越快累積（開窗加倍）；隔著防火巷慢得多；有防護射水會降溫；滿了就延燒過去
 function tacExpo(inc, B, dt) {
   for (const s of TAC_SIDES) {
     if (B.sd[s].road || B.sd[s].nm !== '鄰棟') continue;
@@ -322,7 +322,10 @@ function tacExpo(inc, B, dt) {
     const cov = B.sq
       .filter((q) => q.task === 'cover' && q.cside === s && q.line && !q.tmv)
       .reduce((a, q) => a + q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8), 0);
-    B.exp[s] = Math.max(0, Math.min(1, (B.exp[s] || 0) + dt * (0.004 * add - 0.03 * cov)));
+    B.exp[s] = Math.max(
+      0,
+      Math.min(1, (B.exp[s] || 0) + dt * (0.004 * (tacAlley(B, s) ? TAC_ALLEY.heat : 1) * add - 0.03 * cov)),
+    );
     if (B.exp[s] > 0.5 && !B.expW[s]) {
       B.expW[s] = 1;
       radio(inc, '安全官', TAC_SDN[s] + '側鄰棟外牆受熱嚴重，請佈線周界防護！');

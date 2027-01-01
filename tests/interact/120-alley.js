@@ -21,6 +21,20 @@ const a = createAppSandbox({ seed: 3 }).run(`(() => {
   const o = {}, inc = go('mfire', (B) => back(B) && B.L.N.some((n) => n.ty === 'room' && n.wins.length && n.wins.every((s) => tacAlley(B, s)))),
     B = inc.tac, e = back(B), s = e.side, n = B.L.N.find((x) => x.ty === 'room' && x.wins.length && x.wins.every((w) => tacAlley(B, w)));
   o.nbr = B.sd[s].nm === '鄰棟' && !B.sd[s].road && B.exp[s] === 0;
+  // 同樣的火，隔著防火巷受熱慢得多，但燒得夠久還是會延燒
+  const heat = (al) => {
+    const keep = B.cells.map((x) => [x.h, x.v]), sq = B.sq;
+    B.sq = []; B.sd[s].alley = al; B.exp[s] = 0;
+    for (const x of B.cells) { x.h = x.f === B.bf ? 0.9 : 0; x.v = 0; }
+    tacExpo(inc, B, 1);
+    const r = B.exp[s];
+    if (al) { for (let i = 0; i < 4000 && !B.expL[s]; i++) tacExpo(inc, B, 1); o.spread = !!B.expL[s]; delete B.expL[s]; }
+    B.cells.forEach((x, i) => ([x.h, x.v] = keep[i]));
+    B.sq = sq; B.exp[s] = 0;
+    return r;
+  };
+  const h0 = heat(0), h1 = heat(1);
+  o.heat = h1 > 0 && Math.abs(h1 / h0 - TAC_ALLEY.heat) < 1e-6;
   o.radio = tacSideNm(B, s).includes('有後門');
   // 同一個地點重來一次，防火巷與後門都一樣
   const B2 = { sd: JSON.parse(JSON.stringify(B.sd)), arr: B.arr, L: B.L, ents: B.ents.filter((x) => !x.back) };
@@ -47,7 +61,7 @@ const a = createAppSandbox({ seed: 3 }).run(`(() => {
   o.enter = tacBestEnt(B, s, B.bf, e.c, false, p) === e;
   return o;
 })()`);
-check('470. 防火巷只能走人：不能停車、架梯、過渡射水，後門可以走過去破壞並進入', Object.values(a).every((v) => v === true), a); // prettier-ignore
+check('470. 防火巷只能走人：不能停車、架梯、過渡射水，後門可以走過去破壞並進入；隔著防火巷延燒較慢', Object.values(a).every((v) => v === true), a); // prettier-ignore
 
 const b = createAppSandbox({ seed: 4 }).run(`(() => {
   ${START}
