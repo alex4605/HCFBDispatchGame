@@ -24,9 +24,8 @@ function schoolPlay(s, x, y) {
 }
 /** 停車棚：機車與腳踏車 */
 function schoolBikes(s, x, y, n) {
-  s.R(x, y, n * 0.036 + 0.02, 0.09, '#50545a');
-  for (let i = 0; i < n; i++)
-    s.R(x + 0.014 + i * 0.036, y + 0.015, 0.016, 0.06, ['#c9ced6', '#8a2f2a', '#2f6a8a', '#d6b23a'][i % 4]);
+  s.R(x, y, n * 0.045 + 0.02, 0.11, '#50545a');
+  for (let i = 0; i < n; i++) artCiv(ctx, x + 0.032 + i * 0.045, y + 0.055, -Math.PI / 2, 'scoot', i + n * 7);
 }
 const KID_ELEM = ['#e8d44a', '#f2f0ea', '#e8d44a', '#4a8ad0']; // 黃帽子
 const KID_JUN = ['#f2f0ea', '#3a5a9a', '#f2f0ea', '#2f7a5a'];

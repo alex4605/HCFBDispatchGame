@@ -523,6 +523,7 @@
   "js/render/map-shore.js",
   "js/render/map-coast.js",
   "js/render/boat-art.js",
+  "js/render/moto-art.js",
   "js/render/map-tunnel.js",
   "js/render/map-cache.js",
   "js/render/map-lit.js",

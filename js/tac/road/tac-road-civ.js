@@ -69,7 +69,7 @@ function tacRdRR(g, x, y, w, h, r) {
 /**
  * 民車俯視圖（車頭朝 +x）
  * @param {CanvasRenderingContext2D} g @param {string} k @param {number} len @param {number} wid @param {string} col
- * @param {{brake?:boolean, haz?:boolean, night?:boolean, T:number, h:number}} o
+ * @param {{brake?:boolean, haz?:boolean, night?:boolean, park?:boolean, T:number, h:number}} o
  */
 function tacRdCivCar(g, k, len, wid, col, o) {
   const hl = len / 2,
@@ -89,21 +89,9 @@ function tacRdCivCar(g, k, len, wid, col, o) {
     g.fill();
   }
   if (k === 'scoot') {
-    g.fillStyle = col;
-    tacRdRR(g, -hl, -hw * 0.55, len, hw * 1.1, hw * 0.5);
-    g.fill();
-    g.fillStyle = '#1b1d21';
-    g.fillRect(hl - len * 0.12, -hw, len * 0.06, hw * 2); // 把手
-    g.fillStyle = ['#e8e8e4', '#d04030', '#2b2e33', '#e0c040'][Math.floor(o.h * 4)]; // 安全帽
-    g.beginPath();
-    g.arc(-len * 0.02, 0, hw * 0.62, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = o.brake ? '#ff3b30' : '#8a1d18';
-    g.fillRect(-hl - 0.5, -hw * 0.25, 1.5, hw * 0.5);
-    if (o.night) {
-      g.fillStyle = 'rgba(255,244,200,.9)';
-      g.fillRect(hl - 1, -hw * 0.2, 1.5, hw * 0.4);
-    }
+    // 編號由顏色與 h 湊出，同一台車每一幀都一樣
+    const id = Math.floor(o.h * 99991) + col.charCodeAt(1) * 7 + col.charCodeAt(3);
+    motoArt(g, len, wid, { id, col, ride: !o.park, brake: o.brake, night: o.night });
     return;
   }
   const dark = 'rgba(0,0,0,.35)';

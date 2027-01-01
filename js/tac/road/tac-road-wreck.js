@@ -56,6 +56,11 @@ function tacRdWreckPose(B, w, all) {
  * @param {string} col @param {{cf:number,cr:number,roll:boolean}} p @param {boolean} burn @param {number} T
  */
 function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
+  // 機車撞了就倒，從上面看到的是側面
+  if (kind === 'scoot') {
+    motoDown(g, Math.max(len, wid * 1.6), { col, burn });
+    return;
+  }
   const hl = len / 2,
     hw = wid / 2,
     f = hl - p.cf * len * 0.16, // 車頭壓縮後的位置
@@ -111,9 +116,6 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
     g.fillRect(f - len * 0.07, -hw * 0.8, len * 0.04, wid * 0.8);
     g.fillStyle = '#b8bcc2';
     g.fillRect(-len * 0.12, -hw * 0.4, len * 0.22, wid * 0.4);
-  } else if (kind === 'scoot') {
-    g.fillStyle = '#1b1d21';
-    g.fillRect(f - len * 0.15, -hw * 1.4, len * 0.08, wid * 1.4);
   } else {
     // 小客車：擋風玻璃碎裂
     const x = kind === 'cab' ? f - len * 0.28 : f - len * 0.3;
@@ -301,8 +303,9 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
   const drawn = {};
   const free = (l, a, b) => !(drawn[l] || []).some(([c, d]) => a < d + 1 && b > c - 1);
   const put = (l, a, b) => (drawn[l] || (drawn[l] = [])).push([a, b]);
-  const len = (v) => Math.max(v.L * s, v.L * 2.2),
-    widOf = (v) => G.lw * (v.k === 'scoot' ? 0.24 : Math.min(0.62, (v.W / 2.5) * 0.62));
+  // 全景時路寬比路長放得大：機車至少畫成寬度的 1.7 倍長，不然只剩一個點
+  const widOf = (v) => G.lw * (v.k === 'scoot' ? 0.24 : Math.min(0.62, (v.W / 2.5) * 0.62)),
+    len = (v) => Math.max(v.L * s, v.L * 2.2, v.k === 'scoot' ? widOf(v) * 1.7 : 0);
   /**
    * @param {number} l @param {number} m @param {number} y @param {number} dir 1 往下游 −1 往上游
    * @param {number} i @param {{brake?:boolean, haz?:boolean, park?:boolean}} st
@@ -319,7 +322,14 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     g.save();
     g.translate(x, yy);
     g.rotate((G.sg > 0 ? Math.PI : 0) + (dir < 0 ? Math.PI : 0));
-    tacRdCivCar(g, c.v.k, L, widOf(c.v), c.col, { brake: st.brake, haz: st.haz, night: night && !st.park, T, h: c.h });
+    tacRdCivCar(g, c.v.k, L, widOf(c.v), c.col, {
+      brake: st.brake,
+      haz: st.haz,
+      night: night && !st.park,
+      park: st.park,
+      T,
+      h: c.h,
+    });
     g.restore();
   };
   /**

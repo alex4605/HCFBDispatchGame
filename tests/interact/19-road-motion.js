@@ -123,7 +123,7 @@ const lodAndFixCheck = (() => {
     const probeCtx = {
       save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, stroke() {},
       fill() { sigDrawCallsMid++; }, fillRect() { sigDrawCallsMid++; }, fillText() { sigDrawCallsMid++; },
-      translate() {}, rotate() {}, createRadialGradient() { return { addColorStop() {} }; },
+      translate() {}, rotate() {}, scale() {}, rect() {}, closePath() {}, quadraticCurveTo() {}, createRadialGradient() { return { addColorStop() {} }; },
       measureText() { return { width: 10 }; },
     };
     mapSignalsDraw(probeCtx, 40, 0, N - 1, 0, N - 1);

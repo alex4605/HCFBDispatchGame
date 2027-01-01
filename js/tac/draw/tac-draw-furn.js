@@ -294,21 +294,14 @@ function tacFurn(g, r, kind, seed, dark, ch) {
   } else if (kind === 'motoshop') {
     // 機車行：兩排待修機車、靠牆工具櫃與輪胎
     box(x + p, y + p, w - 2 * p, u * 0.12);
-    const mw = u * 0.2,
-      ml = u * 0.46,
+    const ml = Math.min(u * 0.36, MOTO_M.L * (TAC.vs || 8) * 1.1),
+      mw = ml * 0.45,
       nx = Math.max(2, Math.floor((w - 2 * p) / (mw * 1.9)));
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < nx; i++) {
         const cx = x + p + ((i + 0.5) * (w - 2 * p)) / nx,
           cy = y + h * (j ? 0.74 : 0.4);
-        g.fillStyle = dark || sc ? fc : ['#8c3b32', '#3d5a7d', '#6f7479', '#c9b458'][(i + j * 3) % 4];
-        g.beginPath();
-        g.ellipse(cx, cy, mw * 0.36, ml * 0.4, 0, 0, TAU);
-        g.fill();
-        g.fillStyle = '#17181a';
-        g.fillRect(cx - mw * 0.12, cy - ml * 0.55, mw * 0.24, ml * 0.24);
-        g.fillRect(cx - mw * 0.12, cy + ml * 0.31, mw * 0.24, ml * 0.24);
-        g.fillRect(cx - mw * 0.5, cy - ml * 0.28, mw, ml * 0.06);
+        motoAt(g, cx, cy, j ? Math.PI / 2 : -Math.PI / 2, ml, { id: seed + i * 7 + j * 3, burn: !!dark || sc });
       }
   } else if (kind === 'srvroom') {
     // 電腦機房：一排排機櫃，正面有指示燈

@@ -381,15 +381,15 @@ function quayFerry(g, G, B) {
     [u[0], c[0] - u[0]],
     [c[0] + c[2], u[0] + u[2] - c[0] - c[2]],
   ])
-    for (let i = 0; i * 15 < w - 32; i++) {
-      const f = hsh(i + Math.round(a), 97) < 0.4;
+    for (let i = 0, q = 0; q < w - 36; i++) {
+      const f = hsh(i + Math.round(a), 97) < 0.3;
+      // 倒下的車側躺，比站著的寬
       g.save();
-      g.translate(a + 18 + i * 15, y + h * 0.7);
-      g.rotate(f ? 0.9 : 0);
-      g.fillStyle = '#1b1e22';
-      g.fillRect(-2, -13, 4, 26);
-      g.fillStyle = ['#b8433a', '#3a6fae', '#d9d9d2', '#2f2f35'][i % 4];
-      g.fillRect(-3.5, -6, 7, 13);
+      g.translate(a + 18 + q + (f ? 4 : 0), y + h * 0.7);
+      g.rotate((f ? hsh(i, 98) * 0.3 : 0) - Math.PI / 2);
+      q += f ? 23 : 15;
+      if (f) motoDown(g, 26, { id: i * 7 + Math.round(a) });
+      else motoArt(g, 26, 11, { id: i * 7 + Math.round(a), steer: 0 });
       g.restore();
     }
 }
