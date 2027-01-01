@@ -148,14 +148,48 @@ function tacPortDraw(g, G, B, n, x, r, k) {
   else if (k === 'fdeck' || k === 'fcab') quayFerry(g, G, B);
   else if (k === 'fwait') {
     quayFloor(g, r, n.c);
-    g.fillStyle = 'rgba(70,98,120,.55)';
-    g.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
+    // 候船室：淺色地磚、三人一組的座椅、購票機與盆栽
+    const [x0, y0, w, h] = [r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8];
+    g.fillStyle = '#6d7880';
+    g.fillRect(x0, y0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.08)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let q = 9; q < w; q += 9) (g.moveTo(x0 + q, y0), g.lineTo(x0 + q, y0 + h));
+    for (let q = 9; q < h; q += 9) (g.moveTo(x0, y0 + q), g.lineTo(x0 + w, y0 + q));
+    g.stroke();
+    g.strokeStyle = '#b7bec2';
+    g.lineWidth = 2;
+    g.strokeRect(x0, y0, w, h);
     for (let i = 0; i < 2; i++)
-      for (let q = r[0] + 12; q < r[0] + r[2] - 14; q += 11) {
+      for (let q = x0 + 20, j = 0; q < x0 + w - 24; j++, q += j % 3 ? 10 : 18) {
+        const y = y0 + h * (0.3 + i * 0.36);
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.fillRect(q + 1, y + 1, 9, 9);
         g.fillStyle = '#3f6f96';
-        scRR(g, q, r[1] + r[3] * (0.28 + i * 0.36), 9, 8, 2);
+        scRR(g, q, y, 9, 8, 2);
         g.fill();
+        g.fillStyle = '#2d5272';
+        g.fillRect(q, i ? y + 6 : y, 9, 2);
       }
+    for (const q of [x0 + 9, x0 + w - 9]) {
+      g.fillStyle = '#4c3a2a';
+      g.beginPath();
+      g.arc(q, y0 + h - 9, 5, 0, TAU);
+      g.fill();
+      g.fillStyle = '#3f7a45';
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const c = (i / 6) * TAU;
+        g.moveTo(q, y0 + h - 9);
+        g.ellipse(q + Math.cos(c) * 3, y0 + h - 9 + Math.sin(c) * 3, 3.6, 1.7, c, 0, TAU);
+      }
+      g.fill();
+    }
+    g.fillStyle = '#d5d9da';
+    g.fillRect(x0 + w - 26, y0 + 2, 12, 6);
+    g.fillStyle = '#2f9e78';
+    g.fillRect(x0 + w - 24, y0 + 3, 8, 3);
   } else {
     g.restore();
     return false;
@@ -344,6 +378,60 @@ function quayShip(g, G, B) {
   g.restore();
   g.restore();
 }
+/** 渡輪的甲板與客艙：防滑鋼板、停車線、船頭跳板、木地板、走道、救生衣箱與艙門 @param {any} g @param {number[]} u 整艘船 @param {number[]} c 客艙 @param {number} y @param {number} h */
+function quayFerryDeck(g, u, c, y, h) {
+  // 防滑鋼板與接縫
+  g.strokeStyle = 'rgba(30,38,44,.2)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (const [a, b] of [
+    [u[0] + 9, c[0]],
+    [c[0] + c[2], u[0] + u[2] - 9],
+  ]) {
+    for (let x = a + 22; x < b; x += 22) (g.moveTo(x, y + 7), g.lineTo(x, y + h - 7));
+    for (let v = 24; v < h - 8; v += 24) (g.moveTo(a, y + v), g.lineTo(b, y + v));
+  }
+  g.stroke();
+  // 兩頭上下車的跳板與警示線
+  for (const k of [0, 1]) {
+    const x = k ? u[0] + u[2] - 15 : u[0] + 5;
+    for (let v = h * 0.3, i = 0; v < h * 0.7; v += 7, i++) {
+      g.fillStyle = i % 2 ? '#22262a' : '#e0b62c';
+      g.fillRect(x + (k ? 0 : 7), y + v, 3, Math.min(7, h * 0.7 - v));
+    }
+    g.fillStyle = 'rgba(40,48,54,.45)';
+    g.fillRect(x + (k ? 3 : 0), y + h * 0.3, 7, h * 0.4);
+  }
+  // 客艙地板
+  g.fillStyle = '#b9a988';
+  g.fillRect(c[0], y + 5, c[2], h - 10);
+  g.strokeStyle = 'rgba(80,60,34,.2)';
+  g.beginPath();
+  for (let v = 10; v < h - 6; v += 5) (g.moveTo(c[0], y + v), g.lineTo(c[0] + c[2], y + v));
+  g.stroke();
+  g.fillStyle = '#6f7f86';
+  g.fillRect(c[0], y + h * 0.45, c[2], h * 0.1);
+  g.fillStyle = 'rgba(233,200,90,.7)';
+  for (const v of [0.45, 0.55]) g.fillRect(c[0], y + h * v - 0.7, c[2], 1.4);
+  // 艙壁、兩頭的門、靠壁的救生衣箱
+  g.fillStyle = '#eef0ec';
+  for (const v of [y + 5, y + h - 9]) g.fillRect(c[0], v, c[2], 4);
+  for (const x of [c[0], c[0] + c[2] - 4]) {
+    g.fillRect(x, y + 5, 4, h * 0.36);
+    g.fillRect(x, y + h * 0.59, 4, h * 0.41 - 9);
+  }
+  g.fillStyle = '#5f8ba8';
+  for (let x = c[0] + 14; x < c[0] + c[2] - 20; x += 30) for (const v of [y + 6, y + h - 8]) g.fillRect(x, v, 18, 2);
+  // 舷邊的救生圈
+  for (const x of [u[0] + u[2] * 0.08, u[0] + u[2] * 0.92])
+    for (const v of [y + 12, y + h - 12]) {
+      g.strokeStyle = '#e8612c';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.arc(x, v, 4, 0, TAU);
+      g.stroke();
+    }
+}
 /** 渡輪：白色船身、兩頭停機車的甲板、中間客艙的座椅 @param {any} g @param {any} G @param {any} B */
 function quayFerry(g, G, B) {
   const u = quayUnion(G, B, /^(fdeck|fcab)$/),
@@ -358,10 +446,7 @@ function quayFerry(g, G, B) {
   g.fillStyle = '#8b9298';
   scRR(g, u[0] + 5, y + 5, u[2] - 10, h - 10, h * 0.12);
   g.fill();
-  g.fillStyle = '#dcd9cc';
-  g.fillRect(c[0], y + 5, c[2], h - 10);
-  g.fillStyle = '#b9b5a6';
-  g.fillRect(c[0], y + h * 0.46, c[2], h * 0.1);
+  quayFerryDeck(g, u, c, y, h);
   for (let q = c[0] + 9; q < c[0] + c[2] - 12; q += 13)
     for (const t of [0.12, 0.24, 0.62, 0.74]) {
       g.fillStyle = '#d27a2c';
