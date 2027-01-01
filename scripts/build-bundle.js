@@ -28,13 +28,18 @@ function readLegacyManifest() {
   return JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
 }
 
+/** 遊戲版本：唯一來源是 package.json 的 version，打包時寫成全域常數 GAME_VER */
+function readVersion() {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+}
+
 /** 計算所有輸入檔（src/**、legacy-scripts.json、js/**）的快取簽章 */
 function computeInputSignature(extraFiles = []) {
   const legacyFiles = readLegacyManifest();
   const tsFiles = listFilesRecursive(SRC_DIR)
     .filter((f) => f.endsWith('.ts'))
     .map((f) => `src/${f}`);
-  const allFiles = ['scripts/legacy-scripts.json', ...extraFiles, ...tsFiles, ...legacyFiles];
+  const allFiles = ['package.json', 'scripts/legacy-scripts.json', ...extraFiles, ...tsFiles, ...legacyFiles];
   let sig = '';
   for (const rel of allFiles) {
     const abs = path.join(ROOT, rel);
@@ -70,7 +75,10 @@ function buildBundle(options = {}) {
   }
 
   const coreCode = res.outputFiles[0].text;
-  const parts = [`/* === esbuild: src/index.ts (TypeScript ESM) === */\n${coreCode}\n;`];
+  const parts = [
+    `/* === esbuild: src/index.ts (TypeScript ESM) === */\n${coreCode}\n;`,
+    `const GAME_VER = ${JSON.stringify(readVersion())}; // package.json 的 version`,
+  ];
   for (const rel of legacyFiles) {
     const abs = path.join(ROOT, rel);
     const code = fs.readFileSync(abs, 'utf8');
@@ -96,6 +104,13 @@ function buildBundle(options = {}) {
   return { js, hash, legacyCount: legacyFiles.length, outPath: BUNDLE_OUT, minified: minify };
 }
 
+const BUNDLE_ATTR_RE = /data-src="dist\/app\.bundle\.js" data-size="0"/;
+/** 把 bundle 的網址與大小（位元組，載入進度用）寫進 index.html 的載入畫面 */
+function injectBundle(html, src, js) {
+  if (!BUNDLE_ATTR_RE.test(html)) throw new Error('index.html 找不到載入畫面的 data-src="dist/app.bundle.js"');
+  return html.replace(BUNDLE_ATTR_RE, `data-src="${src}" data-size="${Buffer.byteLength(js, 'utf8')}"`);
+}
+
 if (require.main === module) {
   const t0 = Date.now();
   const minify = process.argv.includes('--minify');
@@ -116,4 +131,5 @@ module.exports = {
   readLegacyManifest,
   computeInputSignature,
   buildBundle,
+  injectBundle,
 };

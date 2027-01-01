@@ -5,11 +5,16 @@
 // 第一次呼叫沿用網址或載入時的種子；之後「重新開始」未指定種子時另取新種子
 let RESET_N = 0;
 function reset(seed) {
+  const it = resetSteps(seed);
+  while (!it.next().done);
+}
+/** reset 的各個步驟；開機時逐步執行，讓載入畫面顯示進度 @param {number} [seed] @returns {Generator<[string, string], void>} */
+function* resetSteps(seed) {
   radioResetDispatch();
   opinionReset();
   const first = !RESET_N++,
     sd = rngSeed(seed !== undefined ? seed : first ? RNG_SEED : rngFresh());
-  build();
+  yield* buildSteps();
   S = /** @type {GameState} */ (
     /** @type {any} */ ({
       seed: sd,
@@ -39,6 +44,7 @@ function reset(seed) {
     })
   );
   civEnsure();
+  yield ['fleet', '消防栓與水源'];
   for (let x = 0; x < N; x++)
     for (let y = 0; y < N; y++) {
       const k = K(x, y);
@@ -61,6 +67,7 @@ function reset(seed) {
     S.hyd.push(MTN_TC.x.slice());
   airportHydrants();
   hydrantFill();
+  yield ['fleet', '各分隊車輛與人員'];
   const roster = [
     [0, '11', '16', '71', '71', '99'],
     [1, '11', '16', '71', '99'],
@@ -145,6 +152,7 @@ function reset(seed) {
       size();
     },
   });
+  yield ['fleet', '路況與交通號誌'];
   registerTrafficWorld({
     N,
     CITY,

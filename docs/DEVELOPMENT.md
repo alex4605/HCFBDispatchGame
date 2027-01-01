@@ -14,7 +14,7 @@
 發布包的特性：
 - 所有路徑都是相對路徑，放在網域根目錄、子路徑或 itch.io 的 iframe 裡都能執行。
 - bundle 已壓縮（約 3.3 MB，傳輸時 gzip 約 1.2 MB），檔名帶內容雜湊，部署新版後玩家不會讀到舊快取。
-- 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。
+- 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。載入畫面分五個階段，並顯示正在載入的項目。
 - 瀏覽器封鎖本機儲存時（itch.io 嵌入頁封鎖第三方 Cookie、無痕模式）遊戲照常執行，並提示玩家用遊戲選單「存檔」的「匯出／匯入存檔檔」保留進度。
 
 ### GitHub Pages
@@ -43,11 +43,23 @@
 3. 推送標籤即可：
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v0.2.0   # 和 package.json 的 version 相同
+git push origin v0.2.0
 ```
 
 > 沒有設定 `BUTLER_API_KEY` 時會略過 itch.io 上傳，不會讓發布失敗。第一次用 butler 上傳後，要到 itch.io 專案頁把該檔案設為 **played in the browser**。
+
+## 版本號
+
+版本只寫在 `package.json` 的 `version`，打包時寫成全域常數 `GAME_VER`，顯示在主選單下方；不要在別處另外寫一份。
+
+| 等級 | 什麼時候 | 怎麼加 | 例 |
+| --- | --- | --- | --- |
+| 大修 | 大型更動 | 第一碼 +1，後兩碼歸零 | 0.2.3 → 1.0.0 |
+| 中修 | 改變遊戲機制 | 第二碼 +1，第三碼歸零 | 0.2.3 → 0.3.0 |
+| 小修 | 修正錯誤，不改機制 | 第三碼 +1 | 0.2.3 → 0.2.4 |
+
+每個 PR 升一次版；同一個 PR 有多種修改時，取最大的那一級。併入別的分支時以 `main` 的版本為基準重算，不要重複加。
 
 ---
 
@@ -121,8 +133,10 @@ git push origin v1.1.0
 - **倒塌後沒有樓板**：`js/tac/building/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
 - **上屋頂**：`js/tac/squad/tac-roof-rescue.js`，指令 `roofres`。避難民眾站在 `B.roofC`；小組由頂樓樓梯間走上去，經過就打開屋頂出入口（`B.roof`，樓梯間往上排煙）。雲梯搭在屋頂邊緣（`tacRoofEdge`），隊員分「登上、接人、帶到梯邊、下梯」四段（`q.rf`），帶下梯才扣 `B.roofV`；雲梯在接人時，屋頂上的小組改為幫忙扶人。`roof` 只剩關上出入口，出入口關著時下 `roof` 等於 `roofres`。
 - **直接點門**：`js/tac/building/tac-door-pick.js`。`tacDrAt` 找游標旁的門，選單 `tacDrActs` 只列符合現況的事，`tacDrSide` 決定站在哪一側。沒試過的鎖（不在 `B.lkK`）不能先說出來。
+- **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
 - **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
+- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。
@@ -144,6 +158,8 @@ git push origin v1.1.0
 - **醫政事務科科長（醫囑審查）**：官銜比照高雄市政府衛生局組織規程（醫政事務科掌理緊急醫療救護）。衛生局有兩位窗口，CIT 是心理衛生科（`js/ui/doh-hq.js`），預立醫囑是醫政事務科（`js/ui/doh-review.js`）。態度只看保守度：55 以上存疑、35～54 審慎、低於 35 開放；整體看法在 `DOH_REV_LINES`，單一醫囑在 `DOH_REV_NODE`，沒有專屬台詞的依性質用 `DOH_REV_KIND`，新增醫囑不必另外補。立繪的表情寫在 `HQ_CAST_MOOD`，只列和平常不同的欄位。保守度的增減都在 `js/sim/ems-doh.js`：`emsDohCoop` 是和衛生局合作的緩慢下降（會同出勤、CIT 課堂各 0.1，CIT 聯合演練 0.3，每天合計最多 0.3）。
 - **水邊失蹤與尋獲**：案類在 `js/data/kinds-water.js`，流程在 `js/sim/case-shore-find.js`。`shoremoto`（只找到機車）到場時抽結果，八成要長時間搜索，狀態在 `inc.pm.sf`；`sfHand` 把搜索交出去：設 `inc.handed`（不再自動派車、不逾時）並讓消防歸隊，海邊由海巡主責、河邊搜過四成後改定時巡查，之後由 `sfStep` 推進。默契 75 以上的海巡會自己接手。救溺未尋獲轉來的 `shore` 到場後走同一套交接，只是一定找得到。`shorebody`（明顯死亡）固定 `pm.dead`，`pm.float` 時要有救生艇或巡防艇才能移上岸。`shorecold` 只由搜索尋獲衍生。沒有車又沒交接的案件一律用 `incNoUnit` 判斷。
 - **警察、海巡自主輕搜救**：`js/sim/partner-search.js` 的 `psMode` 依默契決定配合程度（55 以上開口才幫、75 以上到場自己分區找、警方 90 以上多一組），適用案類在 `KIND_SET.partnerSearch` 與案類的 `cga` 欄位；要破壞、起火、有毒的現場不可以加進去。行動在 `js/tac/scenarios/tac-partner-search.js`（狀態 `B.ps`），人物俯視圖 `tacPsMan` 在 `tac-partner-draw.js`，巡防艇直接用 `cgaBoat`。員警與岸巡只走 `tacPsWalk` 允許的地形；消防派工與接續搜索先問 `tacPsAt`，才不會兩邊擠同一格。快速戰術「警消海巡聯合搜救」用 `sync` 指定默契，可以直接試。
+- **入室人員的低姿勢與爬行**：`js/tac/draw/tac-draw-low.js`，只管畫面，不動模擬。`tacLowLv` 依所在房間決定姿勢：煙層下緣約 1.8 公尺以下（或房間有火）蹲低，約 1.2 公尺以下或濃煙看不到路爬行；露天與屋頂照常站著，樓梯間、拖救與破門等要用力的作業最低只到跪姿（爬行也能做的動作列在 `TAC_CRAWL_ACT`）。移動變慢是 `tacLowPost`，門檻另計。`tacMan` 的 `low`（0–2，可為中間值）適用消防、救助、救護與 A／B／C 級防護衣；新增服裝時把軀幹包在 `tacPLowBody`、頭包在 `tacPLowHead`。
+- **裝備升級的人員外觀**：全市配發的裝備（帽、衣、鞋、救命器、肺力閥、背心）由 `tacManBody` 讀 `hqGearStats()`；車上配備的氣瓶、化災防護衣材質、近火防護衣由 `js/data/veh-stats.js` 算成 `lookCyl`／`lookHaz`／`lookProx`（只給畫面用），再經 `js/tac/draw/tac-draw-gear.js` 的 `tacKitOf(q)` 傳給 `tacMan`。氣瓶顏色看車上的 SCBA，不看肺力閥。在戰術圖畫有小組的人時，記得展開 `...tacKitOf(q)`。
 - **民眾與病人的俯視圖**：不戴頭盔的人一律用 `js/tac/draw/tac-draw-civ.js` 的 `tacCivFig`／`civAt`（站、坐、走），躺著的用 `js/tac/draw/tac-draw-lying.js` 的 `civLie`；外觀由編號決定（`civLook`），不用亂數。軍醫院在 `HOSP_STYLE` 標 `mil`，由 `hospPtLook` 依醫院比例決定誰是官兵（哪個軍種）、榮民或長者；醫護外觀在 `hospStaffLook`，分隊隊員的髮型與衣著在 `js/ui/stn-wear.js`。睡衣、汗衫、工作服等場合服裝（`CIV_WEAR`）與助行器、拐杖、嬰兒、嬰兒床在 `js/tac/draw/tac-draw-civ-wear.js`。
 - **現場時段**：遊戲一天從 06:00 開始（`S.t = 0`），要問現在幾點一律用 `gameMinOfDay()` 或戰術層的 `tacHour()`，不要自己拿 `S.t % DAY_LEN` 換算（會少 6 小時）。測試 383。
 - **現場民眾是誰**：`js/tac/people/tac-who.js` 依場所、時段決定年齡、衣著、輔具與有沒有抱嬰兒，只影響畫面與文字。每個人用「一開始的位置代號」（`[樓層, 空間, 第幾位, 走不了的原因, 是否臥床]`）認人：房間裡用 `tacVicKey`，要把人帶走時**先呼叫 `tacVicTake` 再扣 `x.vic`**，結果記在小組的 `q.pk` 或民眾的 `cv.pk`；半路放下用 `tacVicPut`。這樣從房間、擔架到集合點都是同一位。抱著嬰兒的人仍算一名受困者。
@@ -214,7 +230,7 @@ git push origin v1.1.0
 - **哪些案件用得到水**：一律問 `incWet(inc)`（`js/sim/unit-water.js`），不要直接看 `KIND[inc.k].w`；車禍之類原本不用水的案件一旦起火，`tacWetStep` 會設 `inc.wet` 並開始接水源。水線明細在水源部署圖右側，側欄只有不能開圖的案件才有「水線」分頁。
 - **滅火劑與用水量**：`js/sim/water-agent.js`。用水量一律問 `wagUse(inc, 線數)`（含分水器與 CAFS 省水），不要自己乘 `LPS`；燒的是不是油料問 `wagLiquid`、是不是鋰電池問 `wagLi`。本案的泡沫策略放在水源部署圖右側（`js/tac/ui/tac-foam-panel.js`），作戰規則只留全域預設。瞄子開多大問 `wagOpen(q, B)`，整場實際開著的比例存在 `inc.duty`（`wagUse` 已經乘進去）；新增一種平常關著瞄子的任務時加進 `WAG_OPEN`。
 - **後勤專款與耗材**：`js/sim/logistics.js` 管專款、庫存與每日補貨，`logistics-use.js` 管哪裡用掉，`foam-stock.js` 管泡沫原液，畫面在 `js/ui/hq-logistics.js`。用掉耗材一律呼叫 `lgTake(種類, 萬元)`，不要直接改 `S.lg.st`，也不要再扣局庫；`lgTake` 會在庫存用完時臨時採購並記帳。現在打的是哪一類泡沫問 `foamKindOf`（小組）或 `foamOfUnit`（戰略地圖上的車），B 類還剩多少問 `foamLeft`。訓練、外縣市與義消的車不算我們的帳。
-- **泡沫痕跡**：每個空間的 `fmA`（CAFS）、`fmB`（B 類泡沫毯）由 `js/tac/fire/tac-foam-mark.js` 每步更新、會存檔；`js/tac/draw/tac-draw-foam.js` 只負責畫（`fmAg`、`fmBg` 記各是怎麼發泡的：0 一般 CAFS、1 高倍率 CAFS、2 一般瞄子，見 `tacFoamGen`）。清水射流在 `js/tac/draw/tac-draw-water.js`，11／16／57／61 的車頂在 `js/tac/vehicles/tac-veh-deck-water.js`；其他車種的車頂依類別放在 `tac-veh-deck-aerial／rescue／ems／command.js`，對照表是 `TAC_VEH_DECK`。同車種的外觀差分由 `tacVehLook`（警車 `tacPolLook`）從編號算出，不存檔、不用 `rng()`。戰略地圖上的泡沫顏色在 `js/render/scene-water.js` 的 `WCOL`。
+- **泡沫痕跡**：每個空間的 `fmA`（CAFS）、`fmB`（B 類泡沫毯）由 `js/tac/fire/tac-foam-mark.js` 每步更新、會存檔；`js/tac/draw/tac-draw-foam.js` 只負責畫（`fmAg`、`fmBg` 記各是怎麼發泡的：0 一般 CAFS、1 高倍率 CAFS、2 一般瞄子，見 `tacFoamGen`）。清水射流在 `js/tac/draw/tac-draw-water.js`，周界防護（鄰棟）的站位與落點在 `js/tac/draw/tac-draw-cover.js`，11／16／57／61 的車頂在 `js/tac/vehicles/tac-veh-deck-water.js`；其他車種的車頂依類別放在 `tac-veh-deck-aerial／rescue／ems／command.js`，對照表是 `TAC_VEH_DECK`。同車種的外觀差分由 `tacVehLook`（警車 `tacPolLook`）從編號算出，不存檔、不用 `rng()`。戰略地圖上的泡沫顏色在 `js/render/scene-water.js` 的 `WCOL`。
 - **大型場所的火**：廠房、倉庫、堆置場一格比住宅房間大，壓制與殘火處理時間依 `tacSpan(B)` 拉長（`js/tac/squad/tac-squad-in-fire.js`）。污染區的火先問 `tacGearOK`，穿消防衣進不去的就由砲塔或過渡射水在屋外打到熄；真的射不到又設了除污站，才強攻後除污。油火由帶 B 類原液的車先打（`tacAiOil`、`tacOilFirst`），壓下來才去搜索。貨櫃、倉庫高架與回收物是 `x.deep`（深層悶燒），殘火處理要久、瞄子全開。氣瓶時間在 `TAC_AIR`，門控脈衝最多幾輪在 `TAC_DP.max`，都以現場時間換算（1 秒＝現場 10 秒）。出水口不夠時的先後在 `tacLines`：`tacStandby`（暫停射水的過渡射水）排最後，砲塔要兩線水量、不夠就等。上一層守線是 `tacAiAbove`。已知污染區（`tacHzKnown`）時，`q.pc` 不為 1（不是玩家下令）的小組不會踏進去；沒有除污站時走 `tacGrossDecon`。受理時不是火警、後來才起火的案件由 `tacWetStep` 補挑水源，要傳 `inc.bigOK`，不然大車進不去的山路會一直等水庫車。
 - **國道案件**：車道上的車禍、火燒車由 `hwSpot` 放在國道格，車也只停國道格（`parkArms`），畫面用 `hwOff` 對齊平滑過的路面。`incNoHyd` 為真時沒有消防栓可接，也不能吸水，一律水庫車循環送水；隧道與加油站不算。
 - **消防栓分布**：`reset()` 先用 `rng()` 撒市區、工業區與聚落的栓，再由 `js/world/hydrant-fill.js` 補郊區過渡帶（沿路約 280 公尺）與鄉間（約 420 公尺）的幹道與一般道路。補的位置只看地圖，不呼叫 `rng()`，消防栓也不寫進存檔，所以改密度（`HYD_GAP_*`）後舊存檔讀進來就會套用。田間小路、山區與農地工廠旁刻意不補。

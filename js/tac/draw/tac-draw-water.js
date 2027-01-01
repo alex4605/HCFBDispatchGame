@@ -32,7 +32,7 @@ function tacJetWall(p, a, r) {
  * 清水射流
  * @param {any} g @param {number} x0 @param {number} y0 瞄子 @param {number} x1 @param {number} y1 落點
  * @param {number} w 粗細 @param {number} arc 拋物線高度 @param {number} T @param {number} seed
- * @param {boolean} [fog] 開花水霧：沒有實心水柱，也不畫落點水花
+ * @param {boolean | number} [fog] 開花水霧：沒有實心水柱，也不畫落點水花；給數字時是張開的程度（預設 0.34）
  */
 function tacWaterJet(g, x0, y0, x1, y1, w, arc, T, seed, fog) {
   const L = Math.hypot(x1 - x0, y1 - y0);
@@ -44,7 +44,8 @@ function tacWaterJet(g, x0, y0, x1, y1, w, arc, T, seed, fog) {
       y0 + (y1 - y0) * p + ny * s - Math.sin(p * Math.PI) * arc,
     ],
     // 半寬：直線水柱前段幾乎不變、後段才散開；開花從瞄子就張開
-    half = (/** @type {number} */ p) => (fog ? w * 0.35 + L * 0.34 * p : w * (0.42 + 0.22 * p + 1.05 * p * p * p)),
+    half = (/** @type {number} */ p) =>
+      fog ? w * 0.35 + L * (fog === true ? 0.34 : fog) * p : w * (0.42 + 0.22 * p + 1.05 * p * p * p),
     N = arc ? 12 : 8;
   /** 沿水柱的一片：k 是寬度倍率，到 end 為止 @param {number} k @param {number} end */
   const sheet = (k, end) => {
@@ -76,7 +77,7 @@ function tacWaterJet(g, x0, y0, x1, y1, w, arc, T, seed, fog) {
     g.fillStyle = grad('140,194,236', [
       [0, 0.8],
       [0.45, 0.5],
-      [1, 0],
+      [1, fog === true ? 0 : 0.2],
     ]);
     g.fill();
   } else {

@@ -3,13 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const express = require('express');
-const { buildBundle, computeInputSignature } = require('./scripts/build-bundle');
+const { buildBundle, computeInputSignature, injectBundle } = require('./scripts/build-bundle');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const INDEX_PATH = path.join(__dirname, 'index.html');
-const BUNDLE_TAG_RE = /<script\s+src="dist\/app\.bundle\.js"><\/script>/;
 
 let bundleCache = null;
 
@@ -21,9 +20,7 @@ function readBundle() {
 
   const { js, hash } = buildBundle({ write: true });
   const rawHtml = fs.readFileSync(INDEX_PATH, 'utf8');
-  const html = rawHtml
-    .replace(/href="(css\/[^"]+)"/g, 'href="/$1"')
-    .replace(BUNDLE_TAG_RE, `<script src="/dist/app.bundle.js?v=${hash}"></script>`);
+  const html = injectBundle(rawHtml, `/dist/app.bundle.js?v=${hash}`, js).replace(/href="(css\/[^"]+)"/g, 'href="/$1"');
 
   // 每次重建只壓縮一次，之後直接送記憶體中的壓縮結果（開發版 bundle 約 5 MB，gzip 後約 1.7 MB）
   const raw = Buffer.from(js, 'utf8');

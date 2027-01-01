@@ -13,8 +13,8 @@ const tidy = createAppSandbox({ seed: 11 }).run(`(() => {
     const bare = ROUTES.reduce((n, r) => n + r.cells.filter((q) => !RD[K(q[0], q[1])] && !HWL[K(q[0], q[1])]).length, 0);
     return { bare, short: ROUTES.filter((r) => r.cells.length < 2).length, blocks, parts: comps().sizes.length, reach: JSON.stringify([...SPOT, ...HOSP].map(at)), spot: JSON.stringify(SPOT.map((s) => s.p)), hosp: JSON.stringify(HOSP.map((h) => h.p)), end: RNG_ST };
   };
-  RNG_ST = 777; roadTidy = () => {}; build(); const a = scan();
-  RNG_ST = 777; roadTidy = real; build(); const b = scan();
+  RNG_ST = 777; roadTidy = () => {}; [...buildSteps()]; const a = scan();
+  RNG_ST = 777; roadTidy = real; [...buildSteps()]; const b = scan();
   // 路收乾淨了：全市仍是同一張網，每個分隊與醫院能不能到（含大型車）完全一樣，位置不變
   o.blocks = b.blocks < a.blocks * 0.3;
   o.whole = a.parts === 1 && b.parts === 1;

@@ -20,6 +20,35 @@ function tacGearLv(B, q, act, pr) {
   return undefined;
 }
 
+/** 氣瓶外觀：標準碳纖、高容輕量碳纖、數位遙測（瓶身、識別環） */
+const TAC_CYL_COL = [
+  ['#c9d0d8', '#facc15'],
+  ['#334155', '#38bdf8'],
+  ['#334155', '#4ade80'],
+];
+/** 這組車上配備決定的穿著：氣瓶、化災防護衣材質、近火防護衣；沒有車輛配備（義消、支援單位）用標準款 @param {any} q */
+function tacKitOf(q) {
+  const v = q.vcfg || {};
+  return { cyl: v.lookCyl || 0, hazMat: v.lookHaz || 0, prox: v.lookProx || 0 };
+}
+/** 面罩前的肺力閥：標準灰色；個人肺力閥橘色、外接供氣管；輕量化藍色、較小 @param {string} ldv 全市配發等級 */
+function tacPValve(g, r, ldv) {
+  const own = ldv === 'all_ldv',
+    lite = ldv === 'lite_ldv';
+  if (own) {
+    g.strokeStyle = '#111827';
+    g.lineWidth = Math.max(0.5, r * 0.11);
+    g.beginPath();
+    g.moveTo(r * 0.64, r * 0.04);
+    g.quadraticCurveTo(r * 0.82, r * 0.62, r * 0.12, r * 0.74);
+    g.stroke();
+  }
+  g.fillStyle = own ? '#f97316' : lite ? '#38bdf8' : '#64748b';
+  g.beginPath();
+  g.arc(r * (lite ? 0.62 : 0.64), 0, r * (own ? 0.16 : lite ? 0.1 : 0.12), 0, TAU);
+  g.fill();
+}
+
 /** 扇形掃描光 @param {string} rgb */
 function tacPFan(g, x, y, R, a, half, rgb, al) {
   const gr = g.createRadialGradient(x, y, 0, x, y, R);

@@ -126,7 +126,11 @@ function tacFurnWreck(g, r, kind, seed, ch) {
           cw = (w - 2 * p) / n2,
           cwid = Math.min(cw * 0.8, 1.8 * VS),
           clen = Math.min(h * 0.45, 4.5 * VS);
-        tacCarDraw(g, px + cw / 2, y + p + 2 + clen / 2, clen, cwid, '#1c1a18', 1, true);
+        tacCivStill(g, px + cw / 2, y + p + 2 + clen / 2, Math.PI / 2, clen, cwid, {
+          k: tacCivStillK(seed * 13 + i),
+          col: '#1c1a18',
+          burn: true,
+        });
         heap(px + cw / 2, y + p + 2 + clen / 2, cwid * 0.55, clen * 0.28);
       }
   } else if (/^(shrine|mainhall|sidehall)$/.test(kind)) {
@@ -182,7 +186,11 @@ function tacYardDraw(g, r, dark) {
     g.lineTo(px, y + h * 0.06 + len * 1.1);
     g.stroke();
   }
-  tacCarDraw(g, x + w * 0.233, y + h * 0.08 + len / 2, len, wid, '#5b6b78', 1, true);
+  tacCivStill(g, x + w * 0.233, y + h * 0.08 + len / 2, Math.PI / 2, len, wid, {
+    k: 'truck',
+    col: '#4b6a8a',
+    burn: !!dark,
+  });
   g.strokeStyle = 'rgba(176,140,92,.8)';
   for (let k = 0; k < 3; k++) {
     const s = Math.min(w, h) * 0.11,
@@ -394,16 +402,11 @@ function tacFurn(g, r, kind, seed, dark, ch) {
           cw = (w - 2 * p) / n2,
           cwid = Math.min(cw * 0.8, 1.8 * VS),
           clen = Math.min(h * 0.45, 4.5 * VS);
-        tacCarDraw(
-          g,
-          px + cw / 2,
-          y + p + 2 + clen / 2,
-          clen,
-          cwid,
-          ['#5a6470', '#6e5a4a', '#4a5a50', '#707070'][Math.floor(rnd() * 4)],
-          1,
-          dark || sc,
-        );
+        tacCivStill(g, px + cw / 2, y + p + 2 + clen / 2, Math.PI / 2, clen, cwid, {
+          k: tacCivStillK(seed * 13 + i),
+          col: tacCivCol(rnd()),
+          burn: !!dark || sc,
+        });
       }
   } else if (kind === 'clsrm' || kind === 'class' || kind === 'cramrm') {
     // 教室：黑板、講桌與一排排課桌椅

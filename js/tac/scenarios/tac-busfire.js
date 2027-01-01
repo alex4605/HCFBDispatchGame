@@ -197,28 +197,9 @@ function tacBusPax(g, B, r) {
 /** 車身：車頂、車窗與下車的乘客 @param {any} g @param {any} _G @param {any} B @param {any} n @param {any} _x @param {any} r @param {string} k @param {any} dark */
 function tacBusDraw(g, _G, B, n, _x, r, k, dark) {
   if (!tacBusOn(B)) return false;
+  const o = { k: 'bus', col: '#2f7d6b', all: 11.8 };
   if (k === 'cab') {
-    tacLongVeh(
-      g,
-      B,
-      n,
-      r,
-      3.2,
-      '#2f7d6b',
-      dark,
-      (
-        /** @type {number} */ cx,
-        /** @type {number} */ cy,
-        /** @type {number} */ l,
-        /** @type {number} */ w,
-        /** @type {boolean} */ left,
-      ) => {
-        g.fillStyle = '#e9ede8';
-        g.fillRect(left ? cx + l * 0.12 : cx, cy + w * 0.16, l * 0.88, w * 0.68);
-        g.fillStyle = 'rgba(20,28,34,.85)';
-        g.fillRect(left ? cx : cx + l * 0.88, cy + w * 0.08, l * 0.12, w * 0.84);
-      },
-    );
+    tacLongVeh(g, B, n, r, 3.2, { ...o, front: true }, dark);
     tacBusPax(g, B, r);
     return true;
   }
@@ -229,14 +210,10 @@ function tacBusDraw(g, _G, B, n, _x, r, k, dark) {
     n,
     r,
     8.6,
-    '#2f7d6b',
+    o,
     dark,
     (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ l, /** @type {number} */ w) => {
-      g.fillStyle = '#e9ede8';
-      g.fillRect(cx, cy + w * 0.16, l, w * 0.68);
-      g.fillStyle = 'rgba(20,28,34,.75)';
-      for (let i = 0; i < 6; i++)
-        for (const yy of [0.02, 0.88]) g.fillRect(cx + l * (0.04 + i * 0.16), cy + w * yy, l * 0.12, w * 0.1);
+      // 車頂：電動公車是電池艙，其他是冷氣
       g.fillStyle = B.busf.ev ? '#8fb7a8' : '#b9c0bb';
       g.fillRect(cx + l * 0.12, cy + w * 0.3, l * 0.22, w * 0.4);
       g.fillRect(cx + l * 0.6, cy + w * 0.3, l * 0.22, w * 0.4);

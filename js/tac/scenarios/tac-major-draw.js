@@ -47,7 +47,11 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
     g.strokeStyle = '#5a4a3a';
     g.lineWidth = 2;
     g.stroke();
-    if (x.vic > 0) tacCarDraw(g, r[0] + r[2] * 0.3, r[1] + r[3] * 0.35, r[2] * 0.4, r[3] * 0.3, '#6a7a8a', false, dark);
+    if (x.vic > 0) {
+      // 掉進坑洞的車：車頭朝下卡著，照實際大小畫
+      const len = Math.min(r[2] * 0.5, 4.5 * (TAC.vs || 8));
+      tacCivStill(g, r[0] + r[2] * 0.34, r[1] + r[3] * 0.36, 0.3, len, len * 0.4, { col: '#8a919b', burn: !!dark });
+    }
     return true;
   }
   if (k === 'edge') {

@@ -85,7 +85,7 @@ function collectScriptGlobals() {
   }
 
   /** @type {Record<string, 'readonly' | 'writable'>} */
-  const allGameGlobals = {};
+  const allGameGlobals = { GAME_VER: 'readonly' }; // 打包時寫入，見 scripts/build-bundle.js
   for (const [name, list] of decls) {
     const writable = list.some((d) => d.kind === 'let' || d.kind === 'var');
     allGameGlobals[name] = writable ? 'writable' : 'readonly';
@@ -160,7 +160,7 @@ const layerRules = (rel) => {
 // *other* files are exposed as globals, while duplicates across files trigger no-redeclare.
 const browserScriptConfigs = scriptFiles.map((rel) => {
   /** @type {Record<string, 'readonly' | 'writable'>} */
-  const otherGlobals = {};
+  const otherGlobals = { GAME_VER: 'readonly' };
   for (const [name, list] of decls) {
     const otherEntries = list.filter((d) => d.file !== rel);
     if (otherEntries.length > 0) {

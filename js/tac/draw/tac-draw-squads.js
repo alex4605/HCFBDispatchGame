@@ -80,7 +80,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       delete TAC.vis[q.u];
       continue;
     }
-    const v = tacSquadGlide(G, q, p0, fdt);
+    const v = tacSquadGlide(G, q, tacLowApart(B, G, q, p0, k, fr), fdt);
     const p = [v.x, v.y];
     const n = Math.min(4, q.n),
       sel = TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0,
@@ -102,6 +102,10 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       a = am ? Math.atan2(am[1] - p[1], am[0] - p[0]) : -Math.PI / 2 + Math.sin(T * 0.7 + qun) * 0.9;
       aim = am;
     }
+    if (tacCoverOn(B, q) && q.f < 0 && !moving && !X.G.rs && tacCoverAt(B, G, q)) {
+      aim = tacCoverAim(G, q, p, T);
+      a = Math.atan2(aim[1] - p[1], aim[0] - p[0]);
+    }
     if (sel) {
       g.strokeStyle = '#e9a13b';
       g.lineWidth = 2;
@@ -116,7 +120,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       g.arc(p[0], p[1], fr * 4, 0, TAU);
       g.fill();
     }
-    const Q = { q, p, a, n, sel, moving, qun, tgt, aim };
+    const Q = { q, p, a, n, sel, moving, qun, tgt, aim, v, low: tacLowOf(B, G, v, p, q.f) };
     if (q.task === 'emsby' && q.f < 0 && !q.down) tacEmsReadyDraw(X, Q);
     if (q.ty === 'robot') tacSquadRobot(X, Q);
     else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);

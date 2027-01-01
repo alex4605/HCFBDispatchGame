@@ -63,7 +63,7 @@ function lint() {
   ok('js/ 與 src/ 檔名不用流水號結尾', !serial.length, serial);
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const bundlePath = path.join(root, 'dist/app.bundle.js');
-  let bundleOk = /<script\s+src="dist\/app\.bundle\.js"><\/script>/.test(html) && fs.existsSync(bundlePath);
+  let bundleOk = /data-src="dist\/app\.bundle\.js" data-size="0"/.test(html) && fs.existsSync(bundlePath);
   let bundleErr = '';
   if (bundleOk) {
     try {

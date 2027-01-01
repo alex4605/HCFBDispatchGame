@@ -264,7 +264,8 @@ function tacEmsMateDraw(X, q) {
   const v = tacSquadGlide(G, { u: 'mate' + q.u }, p0, X.fdt),
     p = [v.x, v.y],
     ang = v.a,
-    gait = m.mt > 0 || v.sp > 6 ? Math.sin(T * 11) : 0;
+    gait = m.mt > 0 || v.sp > 6 ? Math.sin(T * 11) : 0,
+    low = tacLowEase(v, 0, Math.min(tacLowOf(B, G, v, p, m.p[m.i][0]), m.carry || m.ph === 'work' ? 1 : 2), X.fdt);
   if (m.carry)
     tacVicDraw(g, p[0] - Math.cos(ang) * fr * 1.9, p[1] - Math.sin(ang) * fr * 1.9, fr, ang, {
       pose: 'stand',
@@ -279,6 +280,7 @@ function tacEmsMateDraw(X, q) {
     armor: X.armKind,
     stab: !!(gsD && gsD.ems.stabVest),
     kit: 0,
+    low,
     t: T,
     pose: m.ph === 'work' ? 'assess' : '',
   });

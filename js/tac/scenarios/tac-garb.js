@@ -267,7 +267,10 @@ function tacGarbDraw(g, _G, B, n, x, r, k, dark, rnd) {
   const G = B.garb;
   if (k === 'garb') {
     const up = G.st === 'dump' || G.pile;
-    tacLongVeh(g, B, n, r, 5.4, '#c9a227', dark, (cx, cy, l, w) => {
+    tacLongVeh(g, B, n, r, 5.4, { k: 'truck', col: '#3a5a8a', all: 8 }, dark, (cx, cy, l, w) => {
+      g.fillStyle = '#c9a227';
+      scRR(g, cx, cy, l, w, w * 0.14);
+      g.fill();
       g.fillStyle = '#e8e4d8';
       g.fillRect(cx, cy + w * 0.42, l * 0.86, w * 0.16);
       g.fillStyle = up ? '#14130f' : '#4a4f55';

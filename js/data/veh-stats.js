@@ -149,6 +149,12 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
   const cbx = bySlot.ctrlbox || VEH_ITEMS.ctrlbox.tiers.none;
   const aux = bySlot.auxgen || VEH_ITEMS.auxgen.tiers.none;
   const pgen = bySlot.portgen || VEH_ITEMS.portgen.tiers.none;
+  /** 這一格器材升到第幾級（0 起），只給人員俯視圖用 @param {string} k */
+  const lookLv = (k) =>
+    Math.max(
+      0,
+      VEH_ITEMS[k].order.findIndex((t) => VEH_ITEMS[k].tiers[t] === bySlot[k]),
+    );
 
   const extrMult = +(
     (cut.extr || 1) *
@@ -250,6 +256,10 @@ function vehEvalStats(code, cls, cfg, ch, bDef, bySlot) {
     fatMult: +((scba.fat || 1) * (hzs.hazFat || 1)).toFixed(3),
     scbaTele: scba.tele || 0 || cmdP.teleBoard || 0,
     scbaLed: scba.tele || 0, // 背架上的氣量燈：只看背架本身
+    // 外觀：氣瓶、化災防護衣材質 0–2；近火防護衣 0 沒有、1 傳統鍍鋁、2 輕量複合
+    lookCyl: lookLv('scba'),
+    lookHaz: lookLv('hazsuit'),
+    lookProx: bySlot.proxsuit ? 1 + lookLv('proxsuit') : 0,
     ticLv: cls.itemKeys.includes('tic') ? tic.lv : 1,
     srchMult: srchCombined,
     k9Turn: k9.k9Turn || 1.0,

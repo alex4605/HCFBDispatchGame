@@ -5,6 +5,7 @@
 function tacSquadJetOut(X, Q) {
   const { g, G, vf, T } = X;
   const { q, p } = Q;
+  if (tacCoverOn(X.B, q)) tacCoverJet(X, Q);
   if (q.task === 'sky' && wagOpen(q) > 0 && q.lf === vf) {
     const tp2 = TAC.tp && TAC.tp[q.u],
       c2 = G.ctr(q.lc);

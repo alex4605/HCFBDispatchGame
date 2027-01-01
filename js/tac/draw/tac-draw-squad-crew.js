@@ -70,6 +70,7 @@ function tacSquadCrew(X, Q) {
     isTc = !!q.tcert,
     role = isTc ? 'tcert' : q.ty === 'resc' ? 'rescue' : isEms ? 'ems' : 'fire',
     hazLv = isTc || q.sdb ? '' : q.ppe || '',
+    kit = tacKitOf(q),
     lampBox = q.f >= 0 && !B.out && q.f < B.F && !q.mil ? tacRoomAt(B, G, p) : null,
     lampX = lampBox && tacCel(B, vf, lampBox[4]),
     lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
@@ -83,7 +84,7 @@ function tacSquadCrew(X, Q) {
     if (gm && gm.hide) continue;
     if (gm && gm.step && i === 0) Q.tagP = [gm.x, gm.y]; // 走進來的途中，進度條跟著隊長
     if (gm) {
-      if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a);
+      if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a, kit.cyl);
       tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
         scba: !isEms && !isTc && !q.sdb && gm.scba,
         role,
@@ -109,11 +110,12 @@ function tacSquadCrew(X, Q) {
         pose: gm.pose,
         t: T + i * 0.37 + qun * 0.11,
         haz: hazLv,
+        ...kit,
       });
       continue;
     }
-    // 行進時成縱隊、步伐擺動；靜止時散開成小圈
-    const gait = moving ? Math.sin(T * 11 + i * 1.7) : 0,
+    // 行進時成縱隊、步伐擺動；靜止時散開成小圈；爬行時手腳交替較慢
+    const gait = moving ? Math.sin(T * (Q.low === 2 ? 6.5 : 11) + i * 1.7) : 0,
       sp2 = moving ? 1.9 : 1.5,
       lat = moving ? ((i % 2) - 0.5) * fr * 1.1 : Math.sin(i * 2.1 + qun) * fr * 1.3;
     // 精神急症約束與擔架搬運：成員各有固定站位
@@ -122,12 +124,6 @@ function tacSquadCrew(X, Q) {
       : q.task === 'emsby' && !moving && q.f < 0
         ? tacEmsReadyCrew(q, i, p, fr)
         : null;
-    const ox = pc
-        ? pc.x - p[0]
-        : Math.cos(a) * (-i * fr * sp2) + Math.cos(a + Math.PI / 2) * lat + Math.cos(a) * gait * fr * 0.15,
-      oy = pc
-        ? pc.y - p[1]
-        : Math.sin(a) * (-i * fr * sp2) + Math.sin(a + Math.PI / 2) * lat + Math.sin(a) * gait * fr * 0.15;
     let act =
       q.down || q.carry || q.psychCarry
         ? ''
@@ -136,6 +132,18 @@ function tacSquadCrew(X, Q) {
     // 全組個人型熱顯像儀：每個人都在掃，不必一人看一人回報
     if (act === 'radio' && i % 2 && !q.mil && q.vcfg && q.vcfg.ticLv >= 3 && tacSqAct(pr0, 0, moving) === 'search')
       act = 'search';
+    // 煙層低就蹲低或爬行（tac-draw-low.js）；拖救、攙扶與要用力的作業最低只到跪姿。軍警、防災士另有畫法
+    const low =
+        isTc || q.mil || q.down || pc || !Q.v
+          ? 0
+          : tacLowEase(Q.v, i, Math.min(Q.low, q.carry || q.carryGas || !TAC_CRAWL_ACT.includes(act) ? 1 : 2), X.fdt),
+      [bk, lt] = tacLowSlot(i, i * sp2, lat / fr, low);
+    const ox = pc
+        ? pc.x - p[0]
+        : Math.cos(a) * (-bk * fr) + Math.cos(a + Math.PI / 2) * lt * fr + Math.cos(a) * gait * fr * 0.15,
+      oy = pc
+        ? pc.y - p[1]
+        : Math.sin(a) * (-bk * fr) + Math.sin(a + Math.PI / 2) * lt * fr + Math.sin(a) * gait * fr * 0.15;
     if (q.mil) {
       g.save();
       g.translate(p[0] + ox, p[1] + oy);
@@ -151,7 +159,7 @@ function tacSquadCrew(X, Q) {
       g.restore();
       continue;
     }
-    const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc ? 0.08 : 0.18),
+    const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc || low > 1 ? 0.08 : 0.18),
       scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
     // 防災士只有拿手電筒的人照得亮
     const lamp = lampBox && (!who || who.kit === 'torch');
@@ -178,6 +186,8 @@ function tacSquadCrew(X, Q) {
             ? q.task
             : '',
       haz: hazLv,
+      ...kit,
+      low,
       down: !!q.down,
     });
     if (lamp && !who) skyLampDot(g, p[0] + ox, p[1] + oy, ma, fr, lampK);

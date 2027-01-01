@@ -102,53 +102,6 @@ const tacVehGasDone = (B) =>
       : B.chem && B.chem.fuel
         ? '止漏完成、油池已處理'
         : '氣源已關斷、現場通風後氣體偵測正常';
-// 俯視車輛（長方形）：中心 x,y、車長 len、車寬 wid；vert 車頭朝下（停車格）
-function tacCarDraw(g, x, y, len, wid, col, vert, dark) {
-  g.save();
-  g.translate(x, y);
-  if (vert) g.rotate(Math.PI / 2);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(-len / 2 + 1.5, -wid / 2 + 1.5, len, wid);
-  g.fillStyle = dark ? '#1e1c19' : col;
-  g.fillRect(-len / 2, -wid / 2, len, wid);
-  if (!dark) {
-    g.fillStyle = 'rgba(20,24,30,.65)';
-    g.fillRect(len * 0.14, -wid * 0.38, len * 0.13, wid * 0.76);
-    g.fillRect(-len * 0.36, -wid * 0.36, len * 0.09, wid * 0.72);
-    g.fillStyle = 'rgba(255,255,255,.1)';
-    g.fillRect(-len * 0.24, -wid * 0.4, len * 0.36, wid * 0.8);
-  }
-  g.restore();
-}
-// 一格內的一排汽車：格子寬就橫停（沿車道），格子高就直停（停車格）
-function tacCarRow(g, r, dark, rnd) {
-  const VS = TAC.vs || 8,
-    vert = r[3] > r[2] * 1.15,
-    L2 = vert ? r[3] : r[2],
-    W2 = vert ? r[2] : r[3],
-    wid = Math.min(W2 * 0.8, 1.8 * VS),
-    len = Math.min(L2 * 0.92, 4.5 * VS),
-    n2 = Math.max(1, Math.floor(L2 / (len * 1.25)));
-  for (let i = 0; i < n2; i++) {
-    const c = ['#6a7a8a', '#8a6a5a', '#5a5a5a', '#7a7a6a', '#3a4a6a'][Math.floor(rnd() * 5)],
-      o = ((i + 0.5) * L2) / n2;
-    tacCarDraw(g, vert ? r[0] + r[2] / 2 : r[0] + o, vert ? r[1] + o : r[1] + r[3] / 2, len, wid, c, vert, dark);
-  }
-}
-// 長車（貨車車頭、貨斗、遊覽車、槽車）：依比例尺畫，貼齊同一輛車的另一節（vid）
-function tacLongVeh(g, B, n, r, realL, col, dark, draw) {
-  const VS = TAC.vs || 8,
-    len = Math.min(r[2] - 4, realL * VS),
-    wid = Math.min(r[3] * 0.85, 2.5 * VS),
-    pt = n.vid ? B.L.N.find((m) => m !== n && m.vid === n.vid) : null;
-  const x0 = pt ? (pt.gx > n.gx ? r[0] + r[2] - len : r[0]) : r[0] + (r[2] - len) / 2,
-    y0 = r[1] + (r[3] - wid) / 2;
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(x0 + 2, y0 + 2, len, wid);
-  g.fillStyle = dark ? '#1e1c19' : col;
-  g.fillRect(x0, y0, len, wid);
-  if (!dark && draw) draw(x0, y0, len, wid, pt && pt.gx > n.gx);
-}
 // 繪製：場區的車輛、騎樓店面、人孔、地下管道、邊坡
 function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
   const col = (c) => (dark ? '#1e1c19' : c);
@@ -192,26 +145,14 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
       g.lineTo(r[0] + r[2] - 6, yy);
       g.stroke();
     }
-  } else if (k === 'cab')
-    tacLongVeh(g, B, n, r, 2.6, '#3a5a8a', dark, (x, y, l, w, toR) => {
-      g.fillStyle = 'rgba(20,24,30,.7)';
-      g.fillRect(toR ? x + 2 : x + l - l * 0.22, y + w * 0.1, l * 0.2, w * 0.8);
-    });
-  else if (k === 'cargo')
-    tacLongVeh(g, B, n, r, 10, '#7a7468', dark, (x, y, l, w) => {
-      g.strokeStyle = 'rgba(30,28,25,.5)';
-      g.lineWidth = 1;
-      for (let i = 1; i < 8; i++) {
-        g.beginPath();
-        g.moveTo(x + (l * i) / 8, y);
-        g.lineTo(x + (l * i) / 8, y + w);
-        g.stroke();
-      }
-    });
+  } else if (k === 'cab') {
+    // 後面拖的是槽體、垃圾車斗或貨斗
+    const gb = B.sc.k === 'garb';
+    tacLongVeh(g, B, n, r, 2.6, { k: gb ? 'truck' : 'semi', col: '#3a5a8a', all: gb ? 8 : 12.6, front: true }, dark);
+  } else if (k === 'cargo') tacLongVeh(g, B, n, r, 10, { k: 'semi', col: '#3a5a8a', all: 12.6 }, dark);
   else if (k === 'tankr') {
-    tacLongVeh(g, B, n, r, 10, '#b8b4aa', dark, (x, y, l, w) => {
-      g.fillStyle = '#8a8680';
-      g.fillRect(x, y + w * 0.42, l, w * 0.16);
+    tacLongVeh(g, B, n, r, 10, { k: 'semi', col: '#3a5a8a', all: 12.6 }, dark, (x, y, l, w) => {
+      tacTankBody(g, x, y, l, w);
       g.save();
       g.translate(x + l / 2, y + w / 2);
       g.rotate(Math.PI / 4);
@@ -219,7 +160,6 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
       g.fillRect(-w * 0.18, -w * 0.18, w * 0.36, w * 0.36);
       g.restore();
     });
-
     g.fillStyle = 'rgba(236,234,227,.6)';
     g.font = '10px ' + FONT;
     g.textAlign = 'center';
