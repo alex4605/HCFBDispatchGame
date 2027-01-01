@@ -7,7 +7,7 @@ function prevPending() {
     ((S.hz && S.hz.dlg) || []).length +
     ((S.fi && S.fi.cases) || []).filter((c) => c.st === 'act').length +
     (S.fi && S.fi.evt ? 1 : 0) +
-    (mallNoted() && !S.mall.chk ? 1 : 0)
+    (mallNoted() && S.mall && !S.mall.chk ? 1 : 0)
   );
 }
 /** 火災預防科業務分類按鈕 */
@@ -311,7 +311,7 @@ function mapIcon(g, ic, x, y, px) {
   if (!im) {
     im = MAP_ICONS[ic] = document.createElement('canvas');
     im.width = im.height = D;
-    const q = im.getContext('2d');
+    const q = cv2d(im);
     q.font = P + 'px ' + FONT;
     q.textAlign = 'center';
     q.textBaseline = 'middle';

@@ -25,7 +25,7 @@ function rbBtnHTML(si) {
   if (st === 'done') return '<span class="rb-ok">✓ 完成</span>';
   if (st === 'on') {
     const o = rbEnsure().on.find((x) => x.si === si);
-    return '<span class="rb-on">施工中・第 ' + (o.d0 + RB_DAYS) + ' 天完工</span>';
+    return '<span class="rb-on">施工中' + (o ? '・第 ' + (o.d0 + RB_DAYS) + ' 天完工' : '') + '</span>';
   }
   return (
     '<button data-rebuild="' +

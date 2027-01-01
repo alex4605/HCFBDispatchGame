@@ -36,8 +36,9 @@ const HQ_CLICK = {
     dTab = v;
   },
   depotx() {
-    const e = depotExpand();
-    msg = e || '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[S.depotBuild.lv].bays + ' 個';
+    const e = depotExpand(),
+      B = S.depotBuild;
+    msg = e || !B ? e : '🏗️ 已發包訓練中心保養廠擴建工程，完工後車位增為 ' + DEPOT_TIERS[B.lv].bays + ' 個';
   },
   depotauto(v) {
     depotAutoSet(v);

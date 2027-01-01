@@ -308,7 +308,7 @@ function roeHTML() {
         '</button>',
     ).join('') +
     '<span class="sp"></span><span class="sub">' +
-    (curPre === 'custom' ? '目前模式：自訂微調' : ROE_PRESETS.find((p) => p.id === curPre).sub) +
+    (curPre === 'custom' ? '目前模式：自訂微調' : (ROE_PRESETS.find((p) => p.id === curPre) || ROE_PRESETS[0]).sub) +
     '</span></div>';
   const foamSum = (FOAM_POL.find((p) => p[0] === cfg.foamPolicy) || FOAM_POL[0])[isInc ? 1 : 2];
   return (
@@ -485,15 +485,15 @@ function roeRender() {
         saveRoe();
         msg = '已將本案 ROE 存為全域預設';
       } else if (D.roeact === 'fromGlobal' && isInc && B) {
-        B.roeCfg = roeClone(ROE_GLOBAL);
-        B.roe = B.roeCfg.entryMode;
+        const g = (B.roeCfg = roeClone(ROE_GLOBAL));
+        B.roe = g.entryMode;
         tacSyncFoam(B);
         msg = '已還原全域預設 ROE';
       } else if (D.roeact === 'applyInc' && !isInc) {
         const ci = roeCurInc();
         if (ci && ci.tac) {
-          ci.tac.roeCfg = roeClone(ROE_GLOBAL);
-          ci.tac.roe = ci.tac.roeCfg.entryMode;
+          const g = (ci.tac.roeCfg = roeClone(ROE_GLOBAL));
+          ci.tac.roe = g.entryMode;
           tacSyncFoam(ci.tac);
           msg = '已將全域 ROE 套用至本案';
         }

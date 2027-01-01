@@ -139,7 +139,7 @@ function hqVehGridHTML(kind) {
   const si = hqEnsureSt();
   const st = SPOT[si],
     nm = ST_FULL[st.n] || st.n + '分隊',
-    us = S.ix.bySt[si] || [],
+    us = (S.ix && S.ix.bySt[si]) || [],
     cnt = (c) => us.filter((u) => u.code === c).length,
     full = stnFull(si);
   let h = '';

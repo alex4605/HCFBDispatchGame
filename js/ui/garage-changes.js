@@ -105,15 +105,16 @@ function garageRepack(u) {
   /** @type {{ slot: string, b: HTMLElement, x: number, y: number, dx: number, dy: number, on: boolean } | null} */
   let D = null,
     done = 0;
+  const gcabRect = () => (el.querySelector('.gcab') || el).getBoundingClientRect();
   el.addEventListener('pointerdown', (e) => {
     const b = /** @type {HTMLElement | null} */ (evEl(e).closest('.gblk')),
       u = garageCurUnit();
     if (!b || e.pointerType === 'touch' || e.button || (GAR.mode === 'unit' && (!u || u.st !== 'idle'))) return;
-    const cells = el.querySelector('.gcab').getBoundingClientRect(),
+    const cells = gcabRect(),
       r = b.getBoundingClientRect(),
-      w = cells.width / vehGrid(garageCurCode(), GAR.draft.body).w;
+      w = cells.width / vehGrid(garageCurCode(), garageDraft().body).w;
     D = {
-      slot: b.dataset.gslot,
+      slot: b.dataset.gslot || '',
       b,
       x: e.clientX,
       y: e.clientY,
@@ -131,8 +132,8 @@ function garageRepack(u) {
       D.b.classList.add('drag');
     }
     D.b.style.transform = 'translate(' + (e.clientX - D.x) + 'px,' + (e.clientY - D.y) + 'px)';
-    const g = el.querySelector('.gcab').getBoundingClientRect(),
-      G = vehGrid(garageCurCode(), GAR.draft.body),
+    const g = gcabRect(),
+      G = vehGrid(garageCurCode(), garageDraft().body),
       x = Math.floor(((e.clientX - g.left) / g.width) * G.w),
       y = Math.floor(((e.clientY - g.top) / g.height) * G.h);
     GAR.hover = x < 0 || y < 0 || x >= G.w || y >= G.h ? null : { x: x - D.dx, y: y - D.dy };

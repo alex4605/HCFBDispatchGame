@@ -6,6 +6,7 @@ const WMU = {
   on: false,
   id: 0,
   box: [0, 0, 0, 0],
+  /** 正在拖的東西 @type {any} */
   drag: null,
   hose: '65',
   note: '',
@@ -104,7 +105,7 @@ function wmFrame() {
     cv.width = Math.round(w * d);
     cv.height = Math.round(h * d);
   }
-  const g = cv.getContext('2d');
+  const g = cv2d(cv);
   g.setTransform(d, 0, 0, d, 0, 0);
   if (!WMU.drag) wmpMirror(inc);
   wmBakeHi(w, h, d);
@@ -245,7 +246,7 @@ function wmPrev(inc) {
 }
 /** 水現在到哪裡 @param {Incident} inc @param {WaterMap} W */
 function wmState(inc, W) {
-  if ((wspDown(inc) || (inc.hooked && wspOf(inc).open > 0)) && !wspSupply(inc)) {
+  if ((wspDown(inc) || (inc.hooked && (wspOf(inc).open || 0) > 0)) && !wspSupply(inc)) {
     const q = inflowOf(inc);
     if (!q && !wspDown(inc)) return '拆開水帶讓車通過，暫時斷水';
     return q > 0 ? '主線斷水，水庫車補水 ' + wspLpm(q) + ' L/min' : '斷水中';
@@ -267,7 +268,7 @@ function wmState(inc, W) {
     return (
       mv.map((u) => u.cs).join('、') +
       ' 移車中 ' +
-      tacRS(Math.max(...mv.map((u) => Math.ceil(u.wd.T - u.wd.t)))) +
+      tacRS(Math.max(...mv.map((u) => (u.wd ? Math.ceil(u.wd.T - u.wd.t) : 0)))) +
       '，再 ' +
       tacRS(inc.hook) +
       '內接好水'
@@ -281,7 +282,10 @@ function wmPick(inc, px, py) {
   const W = wmpOf(inc),
     near = (x, y, r) => Math.hypot(px - x, py - y) <= r,
     r = Math.max(13, WMV.c * 0.22);
-  const end = W.lines.find((l) => !l.to && near(...wmLinePx(inc, l).at(-1), r));
+  const end = W.lines.find((l) => {
+    const e = !l.to && wmLinePx(inc, l).at(-1);
+    return !!e && near(e[0], e[1], r);
+  });
   if (end) return { line: end, old: true };
   const us = wmpUnits(inc),
     dist = (q) => Math.hypot(px - q[0], py - q[1]),
@@ -325,7 +329,7 @@ function wmDown(e) {
   }
   wmDrag(h, e);
   const D = WMU.drag;
-  if (h.from) {
+  if (h.from && D) {
     const c = wmpCellOf(h.at),
       p = wmCell(px, py);
     D.line = { from: h.from, to: null, cells: [c], off: [[wmSide(p[0], c[0]), wmSide(p[1], c[1])]], hose: WMU.hose };
@@ -373,16 +377,15 @@ function wmPull(inc, l, p, old) {
     l.cells.push(n);
     l.off.push([wmSide(p[0], n[0]), wmSide(p[1], n[1])]);
   }
-  const e = l.cells.at(-1);
+  const e = l.cells[l.cells.length - 1];
   if (e[0] === c[0] && e[1] === c[1]) l.off[l.off.length - 1] = [wmSide(p[0], c[0]), wmSide(p[1], c[1])];
 }
 /** 手指跳太快時補上中間的格子（最多繞 10 格） */
 function wmStep(a, b) {
   const Q = [[a]],
     seen = new Set([a.join()]);
-  while (Q.length) {
-    const p = Q.shift(),
-      e = p.at(-1);
+  for (let p = Q.shift(); p; p = Q.shift()) {
+    const e = p[p.length - 1];
     if (e[0] === b[0] && e[1] === b[1]) return p.slice(1);
     if (p.length > 10) continue;
     for (const [dx, dy] of DIR) {

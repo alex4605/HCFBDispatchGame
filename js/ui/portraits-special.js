@@ -245,6 +245,7 @@ function portraitBirthHTML(inc) {
 function portraitRtfHTML(inc, B, opt) {
   opt = opt || {};
   const R = B && B.rtf ? B.rtf : null;
+  /** @type {'marine' | 'npasog' | 'swat' | 'patrol' | 'army'} */
   let tier = 'patrol';
   if (R && R.pol && R.pol.length) {
     if (R.pol.some((p) => p.tier === 'marine')) tier = 'marine';

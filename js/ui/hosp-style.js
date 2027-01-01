@@ -51,7 +51,7 @@ function hospPtLook(st, id, o = {}) {
   const mix = HOSP_MIL_MIX[st.mil],
     vet = o.vet !== undefined ? !!o.vet : !fixed && !o.mil && h(94) < st.vet,
     on = mix && !o.kid && !o.old && !vet && (o.mil === undefined ? h(98) < 0.55 : o.mil),
-    mil = typeof o.mil === 'string' ? o.mil : on ? mix.find((v) => h(99) < v[1])[0] : '';
+    mil = typeof o.mil === 'string' ? o.mil : on ? (mix.find((v) => h(99) < v[1]) || mix[0])[0] : '';
   return {
     kid: o.kid ? 1 : 0,
     mil,

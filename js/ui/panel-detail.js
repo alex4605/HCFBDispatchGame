@@ -108,7 +108,8 @@ function detailHTML() {
     mm +
     '<div class="row" style="padding:0"><span style="font-size:16px;font-weight:600">' +
     (inc.rev
-      ? (inc.nm || d.n) + (inc.pm.lvl > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl] + '火警）' : '')
+      ? (inc.nm || d.n) +
+        ((inc.pm.lvl || 0) > 1 ? '（' + ['', '一級', '二級', '三級', '四級'][inc.pm.lvl || 0] + '火警）' : '')
       : ldgWait(inc)
         ? '客機' + ldgNm(inc) + ' · 等待落地'
         : '受理中 · ' + d.cls + '類') +
@@ -239,7 +240,7 @@ function detailHTML() {
       h += dLang(inc);
       if (inc.tcert) h += portraitTcertHTML(inc);
       if (inc.pio > 0 && !ohcaPioPre) h += portraitPioneerHTML(inc);
-      if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
+      if ((inc.epa || 0) > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
       h += logHTML(inc);
     }
     h += dExternal(inc);
@@ -356,7 +357,7 @@ function detailRevealed(inc, d, fw) {
       });
     else if (drillGuardOn(inc)) h += portraitMilHTML(inc, TB, { mode: 'guard' });
   }
-  if (inc.epa > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
+  if ((inc.epa || 0) > EPA_ST.none) h += portraitEpaHTML(inc, inc.tac);
   if (scMeta && scMeta.sc === 'eod') h += portraitEodHTML(inc, inc.tac);
   if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);

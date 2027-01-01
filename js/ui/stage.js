@@ -60,7 +60,7 @@ function stageLv() {
   if (stageAllOn()) return STAGES.length;
   let lv = 1;
   for (let i = 0; i < STAGES.length; i++) if (S.day >= STAGES[i].d) lv = i + 1;
-  return Math.max(lv, Math.min(STAGES.length, S.stageUp | 0));
+  return Math.max(lv, Math.min(STAGES.length, S.stageUp || 0));
 }
 
 /** 科室是否鎖定（有待辦就提前開放並記住） */
@@ -85,8 +85,8 @@ function stagePending(tab) {
 
 /** 提前開放到第 n 階段 */
 function stageUnlock(n) {
-  S.stageUp = Math.max(S.stageUp | 0, Math.min(STAGES.length, n | 0));
-  S.stageSeen = Math.max(S.stageSeen | 0, S.stageUp);
+  S.stageUp = Math.max(S.stageUp || 0, Math.min(STAGES.length, n | 0));
+  S.stageSeen = Math.max(S.stageSeen || 0, S.stageUp);
 }
 
 /** 老玩家：全部開放（存在瀏覽器）；off 為 true 時恢復分階段 */
@@ -102,7 +102,7 @@ function stageSetAll(on) {
 function stageDaily() {
   if (stageAllOn() || !S) return;
   const lv = stageLv();
-  if (lv <= (S.stageSeen | 0)) return;
+  if (lv <= (S.stageSeen || 0)) return;
   S.stageSeen = lv;
   if (lv > 1) uiToast('第 ' + lv + ' 階段「' + STAGES[lv - 1].n + '」開放', STAGES[lv - 1].say, 'ok', 12000);
 }

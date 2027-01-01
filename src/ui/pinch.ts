@@ -10,6 +10,9 @@ export interface ViewZoom {
   key?: string;
   /** 可移動範圍與最小倍率（畫布座標）；沒有時限制在畫布內、最小 1 倍 */
   box?: { x0: number; y0: number; x1: number; y1: number; min: number };
+  /** 上一格的倍率；和這一格相同時 snap 為真，鏡頭對齊整數像素 */
+  z0?: number;
+  snap?: boolean;
 }
 
 export const VIEW_ZOOM_MAX = 3;

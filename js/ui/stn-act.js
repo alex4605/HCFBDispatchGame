@@ -260,7 +260,7 @@ function stnAct(act, si, arg, code) {
     const V = stnVisitState();
     S.money -= STN_MEAL_COST;
     acctLog('psy', -STN_MEAL_COST);
-    V.meal[si] = S.day;
+    (V.meal = V.meal || {})[si] = S.day;
     hrMoraleEv(STN_MEAL_MOR, name + '加菜金');
     msg = '發了加菜金給' + name + '。今晚輪值煮飯的學弟說要去市場買一整隻雞。（-' + fmtMoney(STN_MEAL_COST) + '）';
     return true;

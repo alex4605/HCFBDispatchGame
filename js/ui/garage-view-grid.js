@@ -5,15 +5,16 @@
 function garagePrevCells(readOnly) {
   const cells = new Set(),
     code = garageCurCode(),
-    it = GAR.selSlot && GAR.draft ? GAR.draft.items.find((x) => x.slot === GAR.selSlot) : null;
+    draft = garageDraft(),
+    it = GAR.selSlot ? draft.items.find((x) => x.slot === GAR.selSlot) : null;
   if (!it || !GAR.hover || readOnly) return { cells, ok: false };
-  const GD = vehGrid(code, GAR.draft.body),
+  const GD = vehGrid(code, draft.body),
     d = vehItemDim(it.slot, it.tier, it.rot);
   if (!d.w || !d.h) return { cells, ok: false };
   const cx = Math.max(0, Math.min(GD.w - d.w, GAR.hover.x));
   const cy = Math.max(0, Math.min(GD.h - d.h, GAR.hover.y));
   for (let dy = 0; dy < d.h; dy++) for (let dx = 0; dx < d.w; dx++) cells.add(cx + dx + ',' + (cy + dy));
-  return { cells, ok: vehCanPlace(code, GAR.draft.items, it.slot, it.tier, cx, cy, it.rot, it.slot, GAR.draft.body) };
+  return { cells, ok: vehCanPlace(code, draft.items, it.slot, it.tier, cx, cy, it.rot, it.slot, draft.body) };
 }
 
 /** 滑鼠移動時只更新格子的預覽框；整頁重畫會讓畫面一閃一閃 */
@@ -29,8 +30,9 @@ function garageHoverPaint() {
 }
 
 function garageGridHTML(code, cls, ev, readOnly) {
-  const GD = vehGrid(code, GAR.draft.body);
-  const selIt = GAR.selSlot ? GAR.draft.items.find((x) => x.slot === GAR.selSlot) : null;
+  const draft = garageDraft(),
+    GD = vehGrid(code, draft.body);
+  const selIt = GAR.selSlot ? draft.items.find((x) => x.slot === GAR.selSlot) : null;
   const selDim = selIt ? vehItemDim(selIt.slot, selIt.tier, selIt.rot) : null;
   const pvw = garagePrevCells(readOnly);
   let h =
@@ -58,7 +60,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
     (readOnly ? ' disabled' : '') +
     ' title="恢復出廠標準配備">還原出廠</button>' +
     '<span class="sp"></span>' +
-    (selIt
+    (selIt && selDim
       ? '<span class="sub">已選：<b style="color:var(--amb)">' +
         VEH_ITEMS[selIt.slot].label +
         '</b>（' +
@@ -93,7 +95,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
         '"></button>';
     }
   }
-  for (const it of GAR.draft.items) {
+  for (const it of draft.items) {
     if (it.x < 0 || it.y < 0) continue;
     const meta = VEH_ITEMS[it.slot],
       td = meta && meta.tiers[it.tier];
@@ -144,7 +146,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
       '</button>';
   }
   h += '</div></div>';
-  const unpl = GAR.draft.items.filter((it) => it.x < 0 || it.y < 0);
+  const unpl = draft.items.filter((it) => it.x < 0 || it.y < 0);
   if (unpl.length) {
     h +=
       '<div class="gunpl"><div class="gunplh">待放入器材櫃（空間不足或已拿起，點選後再點上方空位放置）：</div><div class="gunplb">';
@@ -175,7 +177,7 @@ function garageGridHTML(code, cls, ev, readOnly) {
     const meta = VEH_ITEMS[sk];
     if (!meta) continue;
     const isReq = vehItemReq(code, sk);
-    const curIt = GAR.draft.items.find((x) => x.slot === sk);
+    const curIt = garageDraft().items.find((x) => x.slot === sk);
     const curTier = curIt ? curIt.tier : 'none';
     h +=
       '<div class="gitrow"><div class="gitlbl"><i style="background:' +
@@ -405,8 +407,8 @@ function garageHTML() {
   const isTpl = GAR.mode === 'tpl',
     isDon = !!don;
   const readOnly = !isTpl && !isDon && (!u || u.st !== 'idle');
-  if (!GAR.draft) garageLoadDraft();
-  const ev = vehEval(code, GAR.draft);
+  const ev = vehEval(code, garageDraft());
+  if (!ev) return '';
   const st = ev.stats;
   const noGrid = !!cls.noGrid,
     noCh = !!cls.noChassis;

@@ -91,7 +91,7 @@ function dayRepBody(r) {
       ((TERM_GOALS[g.k] || {}).low ? '≤' : '≥') +
       g.t +
       '</b></div>';
-  const dn = r === (S.dayRep.list || [])[0] ? (S.donations || []).length : 0;
+  const dn = r === ((S.dayRep && S.dayRep.list) || [])[0] ? (S.donations || []).length : 0;
   if (dn)
     h +=
       '<div class="dr-w"><span>🎁 有 ' +
@@ -118,7 +118,7 @@ function dayRepTick() {
     DAYREP.seen = r.day;
     // 手機先收成一行；有預警時標題會提示
     DAYREP.open = !mob;
-    DAYREP.closed = DAYREP.off || S.dayRep.shut === r.day; // 關掉的那一份，讀檔後不再跳出
+    DAYREP.closed = DAYREP.off || (!!S.dayRep && S.dayRep.shut === r.day); // 關掉的那一份，讀檔後不再跳出
     DAYREP.t = performance.now();
     DAYREP.hold = false;
   }

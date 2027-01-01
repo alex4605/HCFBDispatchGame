@@ -165,7 +165,11 @@ function drawTac() {
     vz = inc && inc.tac ? tacVz(inc) : null,
     map = !!vz && tacMapOn(inc);
   if (map) tacCamBox(vz, inc);
-  if (vz) viewClamp(vz, tW, tH);
+  if (vz) {
+    viewClamp(vz, tW, tH);
+    vz.snap = vz.z0 === vz.z;
+    vz.z0 = vz.z;
+  }
   const cam = vz && !tacRoadOn(inc) ? vz : null;
   tacCamVis(cam, map ? inc.tac : null);
   // 總覽與站點畫面整張跟著縮放；平面圖自己分地圖與固定在螢幕上的介面

@@ -283,7 +283,7 @@ function hqHrCouncilHTML() {
       '<div class="sub">已調整 ' +
       setN +
       ' 個分隊的目標編制（在分隊巡視頁設定）；局內機動員額 ' +
-      (H.pool | 0) +
+      (H.pool || 0) +
       ' 人，分隊上修時優先動用，不必等議會。</div>';
   h +=
     '<div class="ems-skill"><div class="ems-skill-hd"><b style="color:' +

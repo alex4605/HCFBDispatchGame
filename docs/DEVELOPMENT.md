@@ -109,7 +109,7 @@ git push origin v0.2.0
 - **陣列對齊**：分隊資料（`SNAME`、`SIDX`、`STP`）依索引對齊，前 `NST0` 隊為開局分隊。已成立的分隊永遠是 `SPOT[0..S.nst-1]`；玩家可以任選候選分隊，完工時由 `stnSwap` 換到第 `S.nst` 位，順序記在 `S.stnOrd`，讀檔時由 `stnReorder` 重排（`js/sim/station-build.js`）。所以尚未成立的分隊不要記索引，要記隊名。
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
 - **相依方向**：`js/data`、`js/world`、`js/sim` 不可引用畫面與戰術層（`js/render`、`js/tac`、`js/ui`）宣告的名稱，ESLint 會擋。純計算的小工具放 `js/data/shared-tools.js`，戰術現場的共用狀態與常數放 `js/data/tac-shared.js`，只負責畫圖的檔放 `js/render`。整理前就有的引用列在 `scripts/layer-exceptions.json`，只減不增：改掉一處就刪一項，沒刪的由 `npm run test:lint` 提醒。
-- **空資料檢查**：`js/data`、`js/world` 不准把可能是 `null` 或 `undefined` 的值直接拿來用，`npm run typecheck:null` 會擋（已含在 `npm run build`）。`node scripts/check-null.js --all` 列出其他資料夾還剩幾處；清完一層就加進 `scripts/check-null.js` 的 `CLEAN`，只增不減。分隊門口的路用 `stnGate(si)`、依名稱找鄉鎮用 `rtown(n)`，不要自己取 `SPOT[si].x` 或 `RTOWN.find()`。
+- **空資料檢查**：`js/data`、`js/world`、`js/ui` 不准把可能是 `null` 或 `undefined` 的值直接拿來用，`npm run typecheck:null` 會擋（已含在 `npm run build`）。`node scripts/check-null.js --all` 列出其他資料夾還剩幾處；清完一層就加進 `scripts/check-null.js` 的 `CLEAN`，只增不減。分隊門口的路用 `stnGate(si)`、依名稱找鄉鎮用 `rtown(n)`、畫布畫筆用 `cv2d(canvas)`、改裝草稿用 `garageDraft()`，不要自己取 `SPOT[si].x`、`RTOWN.find()` 或 `getContext('2d')`。
 - **`js/tac/` 子資料夾**：依內容放，檔名維持 `tac-` 開頭，載入順序仍看 `scripts/legacy-scripts.json`。最上層只留 `tac-core`、`tac-init`、`tac-incident`、`tac-pace` 四個主流程檔（`test:lint` 會擋）。
   - `building` 版面、門窗、牆、屋頂與四周；`fire` 火煙、化學品、水損與泡沫痕跡；`squad` 小組移動、作業、下令、救護編組與對話
   - `command` 戰術 AI、ICS、分區、增援、下一步、結案評等；`people` 民眾、自行逃生、檢傷；`vehicles` 車輛外觀、停放與提前離場
@@ -192,9 +192,11 @@ git push origin v0.2.0
     - 沒有火也沒有化學品的案件只當街景；國道、隧道、場區、碼頭與走道路畫布的現場（`tacRsOn`）不放。
     - 支援的「幫浦車」只派 11 與機車，「小型幫浦車」派 16（`TAC_REQ`）。
   - 車禍的道路配置畫面是 `tac-road-surface.js` 的 `tacRoadPave`；歷史性案件是 `tac-hist-street.js` 與 `tac-hist-stn-surroundings.js`。道路不會動，由 `tacStill` 存成一張圖，只在大小或版面改變時重畫。
-- **不動的畫面存成圖**（`js/tac/draw/tac-still.js`）：`tacStill` 存整張圖層（四周房屋、道路、路燈），`tacSprite` 存一小塊（房間地板、車身、鄰棟屋頂）。鏡頭和內容連續兩格沒變才存，之後每格只貼圖；鏡頭在動時照常逐筆畫。
+- **不動的畫面存成圖**（`js/tac/draw/tac-still.js`）：`tacStill` 存整張圖層（四周房屋、道路、路燈），`tacSprite` 存一小塊（房間地板、車身、鄰棟屋頂）。鏡頭和內容連續兩格沒變才存，之後每格只貼圖。移動鏡頭時也沿用：比例不變時鏡頭對齊整數像素（`tacInCam`、`vz.snap`），圖塊挪位置貼上，整層四周多存一圈（`TAC_STILL_PAD`），移出那一圈才重存；縮放途中照常逐筆畫。
   - 放進去的東西不能隨時間動（閃燈、風扇、水面、火光要留在外面逐格畫），不能超出 `box`，也不能在裡面推 `TAC.hits` 或改其他狀態，因為存好以後不會再執行。
   - 畫的時候用到什麼資料，就要寫進識別字串；漏掉的話，資料變了畫面不會跟著變。
+  - 存圖不一定划算：小而多的東西（站著的隊員、警示燈光暈）量過沒有變快，所以照常逐筆畫。要新增存圖，先用同一場景量改前改後。
+- **第一次才算的大東西要分散**：醫院的路線圖由主迴圈的 `hospWarm` 每幾格算一家，不要等第一次後送才一口氣算十幾張，畫面會頓一下。
 - **看不到的面板不更新頁面**：手機收起來的抽屜、戰術畫面蓋住的案件列表與詳情欄，都等看得到時才更新（`tacUI`、`ui(under)`）。組面板內容的函式仍然要呼叫：除污站位置、火場策略與供水計畫是在裡面第一次決定的，少呼叫會改變模擬結果。新寫的面板請不要在組內容時改狀態。
 - **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍，國道火燒車，以及街道上的汽機車、公車、垃圾車與槽車火警，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；其他街道類案件（電線掉落、路樹倒塌等）仍是兩個畫面，平面停車場的火燒車沒有道路模型、只有現場。做法在 `js/tac/road/tac-road-scene*.js`。
   - `tacGeo(B)` 對這類案件回傳 `tacRsGeo(B)`：形狀和一般版面相同，座標改由 `tacRoadGeo` 換算（1 格＝`TAC_RD_M` 公尺），多帶 `G.rs`（道路幾何）與 `G.xy(gx, gy)`。新的現場畫法只用 `G.ctr`、`G.r`、`G.xy` 取位置就兩種畫面都對；只適合建物四周的東西用 `G.rs` 跳過。

@@ -2,7 +2,7 @@
 // 存的是同一個位置、同一個比例的像素，貼上去和直接畫看起來一樣。只影響速度，不影響畫面與模擬
 'use strict';
 
-/** 整張圖層 @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any }>} */
+/** 整張圖層 @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any, x: number, y: number, ox: number, oy: number, p: number, mv: number }>} */
 const TAC_STILL = {};
 /** 圖塊；n 最後一次用到是第幾格 @type {Map<string, { cv: HTMLCanvasElement | null, key: string, last: string, n: number }>} */
 const TAC_SPR = new Map();
@@ -24,35 +24,54 @@ function tacStillCv() {
   }
   return tacStillBox.appendChild(document.createElement('canvas'));
 }
+/** 位移拆成整數像素與零頭：零頭一樣時，存好的圖挪整數像素貼上去，和重畫的像素相同 @param {number} v @returns {[number, number]} */
+function tacStillAt(v) {
+  const r = Math.round(v * 1000),
+    n = Math.floor(r / 1000);
+  return [n, r - n * 1000];
+}
+const TAC_STILL_PAD = 0.18; // 移動鏡頭時四周多存多少（畫布短邊的比例），移出去才重存
+const TAC_STILL_MOVE = 30; // 鏡頭停下幾格之後就不多存
 /** 整張畫布大小的一層 @param {any} g @param {string} id @param {string} sub 內容的識別 @param {(q: any) => void} draw */
 function tacStill(g, id, sub, draw) {
   const cv = g.canvas,
-    m = cv ? g.getTransform() : null;
-  if (!m) return draw(g);
-  const C = TAC_STILL[id] || (TAC_STILL[id] = { cv: null, key: '', last: '', B: null }),
+    m = g === tctx && cv ? g.getTransform() : null;
+  if (!m) return draw(g); // 正在畫另一張存圖：直接畫進去
+  const C =
+      TAC_STILL[id] ||
+      (TAC_STILL[id] = { cv: null, key: '', last: '', B: null, x: 0, y: 0, ox: 0, oy: 0, p: 0, mv: 0 }),
     inc = findInc(TAC.id),
-    v = TAC.vr || { x: 0, y: 0, w: 0, h: 0 },
-    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h, tacFontN, sub].join('|');
+    v = TAC.vr,
+    [x, fx] = tacStillAt(m.e),
+    [y, fy] = tacStillAt(m.f),
+    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, fx, fy, v && v.w, v && v.h, tacFontN, sub].join('|');
   // 換了一場（快速戰術每場的案件編號可能相同）就不能沿用
   if (C.B !== (inc && inc.tac)) {
     C.B = inc && inc.tac;
     C.key = C.last = '';
   }
-  if (C.key !== key) {
-    const still = C.last === key; // 連續兩幀停在同一處才存
+  C.mv = C.x !== x || C.y !== y ? TAC_STILL_MOVE : Math.max(0, C.mv - 1);
+  C.x = x;
+  C.y = y;
+  if (C.key !== key || Math.abs(x - C.ox) > C.p || Math.abs(y - C.oy) > C.p) {
+    const still = C.last === key; // 連續兩幀比例與內容都一樣才存
     C.last = key;
     if (!still) return draw(g);
+    const p = v && C.mv ? Math.round(Math.min(cv.width, cv.height) * TAC_STILL_PAD) : 0;
     if (!C.cv) C.cv = tacStillCv();
-    C.cv.width = cv.width;
-    C.cv.height = cv.height;
-    const q = C.cv.getContext('2d');
-    q.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+    C.cv.width = cv.width + p * 2;
+    C.cv.height = cv.height + p * 2;
+    const q = cv2d(C.cv);
+    q.setTransform(m.a, m.b, m.c, m.d, m.e + p, m.f + p);
+    // 多存的範圍也要畫到
+    if (p) TAC.vr = { ...v, x: v.x - p / m.a, y: v.y - p / m.d, w: v.w + (p * 2) / m.a, h: v.h + (p * 2) / m.d };
     draw(q);
-    C.key = key;
+    TAC.vr = v;
+    Object.assign(C, { key, p, ox: x, oy: y });
   }
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(C.cv, 0, 0);
+  g.drawImage(C.cv, x - C.ox - C.p, y - C.oy - C.p);
   g.restore();
 }
 
@@ -92,7 +111,8 @@ function tacSprite(g, id, sub, box, draw) {
   let C = TAC_SPR.get(id);
   if (!C) TAC_SPR.set(id, (C = { cv: null, key: '', last: '', n: 0 }));
   C.n = TAC_SPR_AT.n;
-  const key = [m.a, m.b, m.c, m.d, m.e, m.f, tacFontN, sub].join('|');
+  // 位移只差整數像素時是同一張圖
+  const key = [m.a, m.b, m.c, m.d, tacStillAt(m.e)[1], tacStillAt(m.f)[1], tacFontN, sub].join('|');
   if (C.key !== key) {
     const still = C.last === key;
     C.last = key;
@@ -106,7 +126,7 @@ function tacSprite(g, id, sub, box, draw) {
     if (!C.cv) C.cv = tacStillCv();
     C.cv.width = x1 - x0;
     C.cv.height = y1 - y0;
-    const q = C.cv.getContext('2d');
+    const q = cv2d(C.cv);
     q.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0);
     draw(q);
     C.key = key;

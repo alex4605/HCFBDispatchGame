@@ -95,8 +95,8 @@ check(
 
 // 鏡頭停住時道路存成一張圖；換一場（案件編號相同）要重畫，不能沿用上一場的路面
 const still = createAppSandbox({ seed: 5 }).run(`(() => {
-  const g = { canvas: { width: 9, height: 9 }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
-    save() {}, restore() {}, setTransform() {}, drawImage() {} };
+  // 只有戰術主畫布會存圖
+  const g = Object.assign(tctx, { canvas: { width: 9, height: 9 }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) });
   const inc = { id: 77, tac: { a: 1 } };
   S.inc.push(inc);
   TAC.id = 77;

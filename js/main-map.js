@@ -453,7 +453,8 @@ let faults = 0;
 /** 上一格遊戲自己花的時間（毫秒）與當時的畫面，供督察室判斷卡頓來源 */
 let loopWork = 0,
   loopAt = '';
-let frameN = 0;
+let frameN = 0,
+  warmN = 0;
 function loop(ts) {
   const fms = ts - last,
     dt = Math.min(0.05, fms / 1000 || 0);
@@ -490,6 +491,7 @@ function loop(ts) {
       uiToast('速度回到 1×', slow, 'info', 2500);
     }
     spdSync();
+    if (++warmN % 8 === 0) hospWarm();
     trainStep();
     if (TAC.open) drawTac();
     else {

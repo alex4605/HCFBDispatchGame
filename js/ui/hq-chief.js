@@ -11,6 +11,13 @@ function chiefCase(ck) {
 }
 /** 昨天或今天的說法 @param {any} h */
 const chiefWhen = (h) => (h.day === S.day ? '今天' : '昨天') + opShortAddr(h.addr, true) + '那件';
+/** 最近那件某類案件怎麼稱呼：哪一天、哪裡、什麼案件 @param {string} ck */
+const chiefThat = (ck) => {
+  const h = chiefCase(ck);
+  return h ? chiefWhen(h) + h.nm : '';
+};
+/** 等局長裁示的裁罰件數 */
+const chiefDlgN = () => ((S.hz && S.hz.dlg) || []).length;
 /** 全市某車種可出勤與總數 @param {string[]} codes */
 function chiefFleet(codes) {
   const L = S.units.filter((u) => codes.includes(u.code) && fleetCounted(u));

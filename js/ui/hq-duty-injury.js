@@ -45,6 +45,7 @@ function hqLodHTML() {
     h += '<div class="shopg">⚖️ 調查報告已出爐・待局長裁示</div>';
     for (const c of repCases) {
       const R = c.report;
+      if (!R) continue;
       const badge =
         c.kind === 'injury'
           ? '<span class="tag" style="background:var(--amb);color:#111">因公受傷</span>'

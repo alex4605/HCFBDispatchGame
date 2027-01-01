@@ -4,8 +4,14 @@
 export const PHONE_MQ =
   '(max-width:820px),(max-height:500px) and (pointer:coarse),(max-width:1024px) and (pointer:coarse)';
 
+/** 查詢結果物件會自己跟著視窗更新，留著重用；每次都重新解析這串條件，一格要做好幾十次 */
+let phoneMq: MediaQueryList | null = null;
+
 /** 目前是否使用手機版面 */
 export function isPhone(): boolean {
-  if (typeof matchMedia === 'function') return matchMedia(PHONE_MQ).matches;
+  if (typeof matchMedia === 'function') {
+    if (!phoneMq) phoneMq = matchMedia(PHONE_MQ);
+    return phoneMq.matches;
+  }
   return typeof innerWidth === 'number' && innerWidth <= 820;
 }

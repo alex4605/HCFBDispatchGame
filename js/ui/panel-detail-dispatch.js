@@ -406,7 +406,7 @@ function dOnScene(inc) {
           : '') +
         ' · ' +
         unitStName(u) +
-        (u.jam >= 2 ? '（塞車）' : u.jam === 1 ? '（緩行）' : '') +
+        ((u.jam || 0) >= 2 ? '（塞車）' : u.jam === 1 ? '（緩行）' : '') +
         (u.turn > 0 ? '（整裝）' : '') +
         '</span></span><button data-rc="' +
         u.id +

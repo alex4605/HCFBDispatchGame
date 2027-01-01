@@ -35,7 +35,7 @@ function hospOffice(G, Q, hi, t) {
   const bx = x + 2.1;
   if (!G.st.mil) G.R(bx - 0.1, y + h - 0.95, 3.25, 0.95, '#8b7355');
   if (!G.st.mil) hospBag(G, bx, y + h - 0.88, '#1d4ed8', 'DMAT');
-  if (medPartner(HOSP[hi].n) && !S.units.some((u) => u.docOn === hi || (u.docH === hi && u.docT > 0))) hospBag(G, bx + 1.75, y + h - 0.88, '#0f766e', '特搜'); // prettier-ignore
+  if (medPartner(HOSP[hi].n) && !S.units.some((u) => u.docOn === hi || (u.docH === hi && (u.docT || 0) > 0))) hospBag(G, bx + 1.75, y + h - 0.88, '#0f766e', '特搜'); // prettier-ignore
   if (ow > 5) {
     // 小圓桌、便當與咖啡機；一位護理師在兩者之間來回
     const tx = x + ow * 0.45;

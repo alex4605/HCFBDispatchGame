@@ -20,7 +20,7 @@ function wspCardExtra(inc, i, us, v) {
   if (!c.ids || c.ids.length) h += car('佔水', us[0]);
   for (let n = 0; n < c.relayN; n++) h += car('中繼', us[n + 1]);
   const t = wspNoUse(s)
-    ? WS_FLT_NM[s.flt]
+    ? wspFltNm(s)
     : c.on
       ? '送水 ' + wspLpm(v) + ' L/min'
       : '佔水中 約 ' + Math.max(0, Math.round(c.hk || 0)) + ' 秒';
@@ -69,9 +69,9 @@ function wspCardHTML(inc, use, cap, tac) {
     : '';
   const ev = [
     flt,
-    w.burst > 0 ? '供水線爆管，更換中' : '',
-    w.clog > 0 ? '濾水器堵塞，清除中' : '',
-    w.open > 0 ? '拆開水帶讓車通過，馬上恢復' : '',
+    (w.burst || 0) > 0 ? '供水線爆管，更換中' : '',
+    (w.clog || 0) > 0 ? '濾水器堵塞，清除中' : '',
+    (w.open || 0) > 0 ? '拆開水帶讓車通過，馬上恢復' : '',
   ]
     .filter(Boolean)
     .join('、');
@@ -144,7 +144,7 @@ function wspCardHTML(inc, use, cap, tac) {
       : w.wat === 2
         ? '自來水公司已加壓'
         : '',
-    (w.out || 0) >= 1 ? '斷水累計 ' + Math.round(w.out) + ' 秒' : '',
+    (w.out || 0) >= 1 ? '斷水累計 ' + Math.round(w.out || 0) + ' 秒' : '',
   ].filter(Boolean);
   det += '<div class="sub">' + notes.join(' · ') + '</div>';
   const tech =
@@ -188,7 +188,7 @@ function wspCardHTML(inc, use, cap, tac) {
         '="s' +
         a.id +
         '"' +
-        (wspNoUse(a) ? ' disabled title="' + WS_FLT_NM[a.flt] + '"' : '') +
+        (wspNoUse(a) ? ' disabled title="' + wspFltNm(a) + '"' : '') +
         '>' +
         (inMap ? wspMark(i) + ' ' : '') +
         '改接' +

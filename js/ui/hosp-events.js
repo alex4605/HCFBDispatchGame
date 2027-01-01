@@ -22,8 +22,9 @@ const HOSP_CALL_DC = new WeakMap(),
 /** 消防局來電請求出勤：Doctor Car 出動，或特搜醫療組要來接人 @param {number} hi @param {number} t @param {any} E */
 function hospReqCall(hi, t, E) {
   if (hospDocRun(hi) >= 0) {
-    const inc = findInc(S.emsDc.busy[hi]),
-      why = inc.pm && inc.pm.ohca ? '到院前心跳停止' : (KIND[inc.k] || {}).trap ? '有人受困' : '現場有危急傷病患';
+    const inc = S.emsDc && findInc(S.emsDc.busy[hi]);
+    if (!inc) return null;
+    const why = inc.pm && inc.pm.ohca ? '到院前心跳停止' : (KIND[inc.k] || {}).trap ? '有人受困' : '現場有危急傷病患';
     const c = hospCallNow(inc, t, [E.name + '急診您好。', '消防局請求 Doctor Car 出勤，' + why + '。', '好，馬上出發！', 'Doctor Car 出勤！背包帶著！'], HOSP_CALL_DC); // prettier-ignore
     if (c) return c;
   }
@@ -129,7 +130,7 @@ function hospMedCar(u, L, hi) {
   for (const a of HOSP_AT.values()) if (a.hi === hi) used.add(a.bay);
   let bay = HOSPV_DC_BAY - 1;
   while (bay > 0 && used.has(bay)) bay--;
-  const p = 1 - u.docT / MED_LOAD_T,
+  const p = 1 - (u.docT || 0) / MED_LOAD_T,
     x = L.bays[bay];
   if (p > 0.75) return { ...hospvCarOut({ bay, slot: 0, t: ((p - 0.75) / 0.25) * HOSPV_OUT_T }, L), bay };
   const pts = [[-5, L.laneOut], [x, L.laneOut], [x, HOSPV_BAY_Y]]; // prettier-ignore
@@ -152,9 +153,9 @@ function hospMedPair(G, P, hi, t, say) {
   let pts = [[f.x + 2.4, f.y + 3.7], [dx, f.y + 4.2], [dx, ay], [L.ex, ay], [L.ex, L.walk], [L.door, L.walk], [L.door, L.hall.y - 1]], // prettier-ignore
     q = 1 - Math.max(0, far - 1) / 10;
   if (car) {
-    if (u.docT < MED_LOAD_T * 0.3) return;
+    if ((u.docT || 0) < MED_LOAD_T * 0.3) return;
     pts = [[L.door, L.hall.y - 1], [L.door, L.laneOut], [L.bays[car.bay], L.laneOut], [L.bays[car.bay], 6.4]]; // prettier-ignore
-    q = (1 - u.docT / MED_LOAD_T - 0.25) / 0.42;
+    q = (1 - (u.docT || 0) / MED_LOAD_T - 0.25) / 0.42;
   }
   for (let i = 0; i < 2; i++) {
     const k = Math.max(0, Math.min(1, q - i * 0.05)),

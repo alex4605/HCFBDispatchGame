@@ -154,7 +154,7 @@ function stnDrawTalk(g, L, si, life, ready, vols, visitor, C, t, bays, famIn) {
     'duty' + si + (visitor ? visitor.k : ''),
     t + TALK_PER / 2,
     duty,
-    (tag) => (tag === 'visit' ? vt : desk ? [] : stnTalkLines(si, life, tag)),
+    (tag) => (tag === 'visit' ? vt || [] : desk ? [] : stnTalkLines(si, life, tag)),
     desk ? 0.9 : stnStandby(si).homeF + stnStandby(si).homeE ? 0.4 : 0.8, // 車都出去了，值班的人特別愛碎念
     (tag) => (desk ? [] : stnTalkHot(si, life, tag)),
   );

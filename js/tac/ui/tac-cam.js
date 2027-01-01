@@ -43,9 +43,11 @@ function tacCamVis(vz, B) {
 }
 /** 套用鏡頭後執行（畫地圖上的東西）；其餘直接畫在螢幕上 */
 function tacInCam(g, vz, fn) {
-  const k = dpr * TAC_UIS;
+  const k = dpr * TAC_UIS,
+    // 比例沒在變時對齊整數像素，移動中才能沿用存好的圖（tac-still.js）；縮放途中不對齊，免得抖動
+    at = (/** @type {number} */ v) => (vz.snap ? Math.round(v) : v);
   g.save();
-  g.setTransform(k * vz.z, 0, 0, k * vz.z, -vz.x * k * vz.z, -vz.y * k * vz.z);
+  g.setTransform(k * vz.z, 0, 0, k * vz.z, at(-vz.x * k * vz.z), at(-vz.y * k * vz.z));
   fn();
   g.restore();
 }

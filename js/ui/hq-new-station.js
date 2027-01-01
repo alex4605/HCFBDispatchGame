@@ -28,10 +28,8 @@ function newStPick(n, stay) {
 
 /** 離最近的已成立一般分隊多遠 @param {number} si */
 function newStNear(si) {
-  const h = kpiHome(SPOT[si].x[0], SPOT[si].x[1]);
-  return h < 0
-    ? ''
-    : '離' + stnName(h) + ' ' + Math.round(Math.sqrt(kpiDist2(h, SPOT[si].x[0], SPOT[si].x[1]))) + ' 格';
+  const h = kpiHome(...stnGate(si));
+  return h < 0 ? '' : '離' + stnName(h) + ' ' + Math.round(Math.sqrt(kpiDist2(h, ...stnGate(si)))) + ' 格';
 }
 
 /** 施工中的新分隊 */

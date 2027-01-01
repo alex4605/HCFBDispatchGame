@@ -26,6 +26,7 @@ let CERT_FR = /** @type {Record<string, number[]> | null} */ (null);
 let CERT_FR_S = /** @type {any} */ (null);
 
 /** 確保證照狀態存在 */
+/** @returns {CertState} */
 function certEnsure() {
   if (!S.cert || typeof S.cert !== 'object') S.cert = { open: {}, tgt: {}, cnt: {}, pipe: [], last: null };
   const C = S.cert;
@@ -47,7 +48,7 @@ function certEnsure() {
     for (const k of /** @type {const} */ (['open', 'tgt', 'cnt', 'due'])) delete C[k].rad;
     C.pipe = C.pipe.filter((p) => p.id !== 'rad');
   }
-  return C;
+  return /** @type {CertState} */ (C);
 }
 
 /** 分隊現員 */

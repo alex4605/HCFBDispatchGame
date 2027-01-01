@@ -24,7 +24,7 @@ function traitCheck() {
 
 /** 秘書室：這一局的體質 */
 function traitHTML() {
-  const T = TRAITS[S.trait];
+  const T = TRAITS[S.trait || ''];
   if (!T) return '';
   return (
     '<div class="shopg">局長的體質：' +

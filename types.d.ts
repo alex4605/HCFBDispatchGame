@@ -2573,6 +2573,9 @@ interface ViewZoom {
   x: number;
   y: number;
   key?: string;
+  /** 上一格的倍率；和這一格相同時 snap 為真 */
+  z0?: number;
+  snap?: boolean;
 }
 declare const VIEW_ZOOM_MAX: number;
 declare function viewZoomNew(key?: string): ViewZoom;
@@ -2810,3 +2813,10 @@ interface Window {
 
 /** 遊戲版本（package.json 的 version），由 scripts/build-bundle.js 寫入 */
 declare const GAME_VER: string;
+
+/** emsSkillEnsure()、hrEnsure()、hazEnsure()、certEnsure() 補齊欄位後的狀態 */
+type WithFields<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
+type EmsSkillState = WithFields<NonNullable<GameState['emsProto']>, 'skill' | 'train' | 'err'>;
+type HrState = WithFields<NonNullable<GameState['hr']>, 'pay' | 'hp' | 'load' | 'stopD' | 'care' | 'exh' | 'anonLog'>;
+type HazState = WithFields<NonNullable<GameState['hz']>, 'dlg' | 'q' | 'rel' | 'old'>;
+type CertState = WithFields<NonNullable<GameState['cert']>, 'due'>;

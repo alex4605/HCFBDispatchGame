@@ -22,17 +22,23 @@ function wmUp() {
     if (!D.old && D.line.cells.length + 0 > 0) W.lines = W.lines.filter((l) => !wmSameStart(l, D.line)).concat(D.line);
     // 從攻擊車再往外拉水帶：它改當中繼車，接到它的那條跟著改
     const f = D.line.from;
-    if (f.t === 'car' && !W.cars[f.id]) W.cars[f.id] = wmpAt(inc, findUnit(f.id));
+    if (f.t === 'car' && f.id !== undefined && !W.cars[f.id]) {
+      const fu = findUnit(f.id);
+      if (!fu) return; // 拖曳途中車子已經離開轄區
+      W.cars[f.id] = wmpAt(inc, fu);
+    }
     if (f.t === 'car')
       for (const l of W.lines) if (l.to && l.to.t === 'fire' && l.to.id === f.id) l.to = { t: 'car', id: f.id };
     wmLand(inc, D.line, p);
   } else if (D.car) {
     const u = findUnit(D.car);
+    if (!u) return; // 拖曳途中車子已經離開轄區
     const on = W.lines.filter((v) => wmLineDist(v, p) < 0.3);
     WMU.note = wmpPutCar(inc, u, p[0], p[1]);
     if (!WMU.note) {
       const why = on.filter((v) => W.lines.includes(v)).map((v) => wmpSplice(inc, u, v));
-      if (why.includes('')) WMU.note = u.cs + ' 接進這條水帶當' + wmRole(W, u)[0] + '了，按「執行改動」才會真的接。';
+      if (why.includes(''))
+        WMU.note = u.cs + ' 接進這條水帶當' + (wmRole(W, u) || ['供水車'])[0] + '了，按「執行改動」才會真的接。';
       else WMU.note = why.find((v) => v) || '';
       if (WMU.note) return;
     }
@@ -58,8 +64,9 @@ function wmUp() {
 /** 點一下（沒有拖）：說這是什麼、可以怎麼用 @param {Incident} inc @param {any} D */
 function wmTapNote(inc, D) {
   if (D.car) {
-    const u = findUnit(D.car),
-      r = wmRole(wmpOf(inc), u) || (wmAtk(inc)[0] === u ? ['攻擊車'] : ['待命']);
+    const u = findUnit(D.car);
+    if (!u) return '這台車已經離開了';
+    const r = wmRole(wmpOf(inc), u) || (wmAtk(inc)[0] === u ? ['攻擊車'] : ['待命']);
     return u.cs + '（' + r[0] + '）：按住車子拖曳可以換位置，從旁邊的藍點往外拉就是水帶。';
   }
   if (!D.from) return '';
@@ -94,7 +101,10 @@ function wmHardHelps(inc, l) {
 function wmHardDrop(inc, p) {
   const W = wmpOf(inc),
     near = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
-    l = W.lines.filter(wmpInlet).find((v) => near(v.cells[0]) < 1 || near(wmAt(inc, findUnit(v.to.id))) < 0.7);
+    l = W.lines.filter(wmpInlet).find((v) => {
+      const u = findUnit(v.to.id);
+      return near(v.cells[0]) < 1 || (!!u && near(wmAt(inc, u)) < 0.7);
+    });
   if (l) return l.hose === 'hard' ? '這裡已經接硬管了' : wmInletTap(inc, l);
   const u = wmpUnits(inc).find((v) => W.cars[v.id] && WMP_HARD[v.code] && near(wmAt(inc, v)) < 1);
   if (u && wmpHydHook(inc, u, 'hard')) return u.cs + ' 接上硬管了，再從車旁的藍點往火場拉水帶。';
@@ -112,7 +122,8 @@ function wmLand(inc, l, p) {
   if (!to) return;
   if (to.t === 'car') {
     const W = wmpOf(inc);
-    if (!W.cars[to.id]) W.cars[to.id] = wmpAt(inc, findUnit(to.id));
+    const u = findUnit(to.id);
+    if (u && !W.cars[u.id]) W.cars[u.id] = wmpAt(inc, u);
   }
   l.to = to;
   if (to.t === 'fire') WMU.note = wmLandNote(inc, l);
@@ -130,7 +141,7 @@ function wmLandNote(inc, l) {
 }
 /** 在這裡放手會接到什麼 @param {Incident} inc @param {WaterMapLine} l @param {number[]} p @returns {WaterMapLine['to']} */
 function wmTarget(inc, l, p) {
-  const e = l.cells.at(-1),
+  const e = l.cells[l.cells.length - 1],
     dist = (q) => Math.hypot(q[0] - p[0], q[1] - p[1]),
     u = wmpUnits(inc)
       .filter((v) => !(l.from.t === 'car' && l.from.id === v.id))
@@ -213,7 +224,7 @@ $('wmap').addEventListener('click', (e) => {
   if (e.target === $('wmap')) {
     if (WMU.out) wmClose();
   } else if (inc && wmSideClick(e, inc)) return;
-  else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm](inc);
+  else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm || ''](inc);
 });
 $('wmap').addEventListener('pointerdown', (e) => {
   WMU.out = e.target === $('wmap');
@@ -224,7 +235,8 @@ $('wmap').addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = /** @type {HTMLElement | null} */ (evEl(e).closest('[data-wmap]'));
-  if (b) wmOpen(findInc(+b.dataset.wmap));
+  const inc = b && findInc(+(b.dataset.wmap || 0));
+  if (inc) wmOpen(inc);
 });
 /** 打開水源部署圖的按鈕 @param {Incident} inc */
 const wmBtnHTML = (inc) =>

@@ -33,7 +33,8 @@ function hazGen() {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const sites = [],
-    used = [];
+    used = [],
+    zs = SPAWNC.map((c) => zoneOf(c[0], c[1])); // 每格屬於哪一區只查一次，十二處場所共用
   let id = 1;
   for (const t of Object.keys(HAZ_T)) {
     const T = HAZ_T[t];
@@ -41,8 +42,8 @@ function hazGen() {
       let cand = [];
       for (const z of T.z) {
         cand = SPAWNC.filter(
-          (c) =>
-            zoneOf(c[0], c[1]) === z &&
+          (c, i) =>
+            zs[i] === z &&
             (z !== 'city' || inCity(c[0], c[1])) &&
             !lmkAt(c[0], c[1]) &&
             used.every((u) => Math.abs(u[0] - c[0]) + Math.abs(u[1] - c[1]) >= 5),
@@ -77,6 +78,7 @@ function hazGen() {
   }
   return { sites, log: [], fineTot: 0 };
 }
+/** 確保列管場所狀態存在；地圖還沒建好時沒有資料 @returns {HazState} */
 function hazEnsure() {
   if (!S.hz && SPAWNC.length) S.hz = hazGen();
   if (S.hz) {
@@ -85,7 +87,7 @@ function hazEnsure() {
     if (!S.hz.rel) S.hz.rel = { pol: 50, med: 50 };
     if (!S.hz.old) S.hz.old = [];
   } // 舊存檔補欄位
-  return S.hz;
+  return /** @type {HazState} */ (S.hz);
 }
 // ── 長期關係 ──
 const HAZ_OLD_D = 30; // 舊案被翻出的追溯期（日）
