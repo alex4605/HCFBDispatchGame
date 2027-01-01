@@ -190,6 +190,10 @@ function hospResus(G, Q, occ, t) {
     // 床正上方的手術燈光圈
     if (on) G.R(b.x - 0.2, b.y - 0.1, b.w + 0.4, b.h + 0.2, 'rgba(254,249,195,.55)');
     hospBed(G, b, occ.get(b));
+    // 還沒恢復心跳的：醫護在床邊接手壓胸，輪流換手
+    const who = occ.get(b),
+      pt = who && who.c ? (S.hospPt || []).find((/** @type {any} */ p) => p.n === who.id) : null;
+    if (pt && pt.d === 'ohca') G.staff(b.x - 0.35, b.y + b.h * (b.up ? 0.42 : 0.58), 0, Math.floor(t / 20) % 2 ? 'nurse' : 'scrub', i + 5, { pose: 'aid' }); // prettier-ignore
     hospEcho(G, x + 4.35, y + 0.4, on, t);
     hospDefib(G, x + 4.35, y + 1.6, on, t);
     hospMonitor(G, x + 4.5, y + 2.75, on, t, 1);

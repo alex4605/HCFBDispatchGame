@@ -289,6 +289,7 @@ function scOhca(g, inc, crew, c, X, Y, onMap) {
   if (c < 40 || !inc.rev || !pm || !pm.ohca || pm.dead) return;
   const u = crew.find((v) => v.st === 'work' && isAmb(v) && !v.load);
   if (!u || S.t - (u.at || 0) < SC_ALIGHT.go) return; // 先下車、拉出推床
+  if (scBoardQ(inc, u) >= SC_BOARD.tail) return; // 正推上車（scene-board.js）
   const vis = onMap
       ? mapUnitVisual(u, c)
       : { cx: X(u.x + (u.ox || 0)) + c / 2, cy: Y(u.y + (u.oy || 0)) + c / 2, hd: u.hd || 0 },
