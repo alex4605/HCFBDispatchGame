@@ -63,6 +63,11 @@ function orientUnitToPath(u, p) {
     }
   }
 }
+/** 結案時還有沒有傷患要送：戰術現場的傷患在現場就逐一後送了，剩下的救護車空車返隊 @param {any} inc */
+function caseHasPt(inc) {
+  const Bs = inc.tacS || (inc.tac ? [inc.tac] : []);
+  return !Bs.length || Bs.some((/** @type {any} */ B) => B.pts && B.pts.length > 0);
+}
 function release(inc, ok) {
   let first = true;
   onScene(inc)
@@ -74,7 +79,7 @@ function release(inc, ok) {
       }
       u.inc = null;
       unpark(u);
-      if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx && !hospSent(inc)) {
+      if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx && !hospSent(inc) && caseHasPt(inc)) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
         hospBoard(u, inc, first);
@@ -242,17 +247,6 @@ function arrive(u) {
   u._sigKey = undefined;
   u.at = S.t;
   u.rtn = 0;
-  if (u.lead) {
-    const ic = findInc(u.inc);
-    if (ic)
-      radio(
-        ic,
-        u.cs,
-        stName(u).replace(/分隊.*$/, '') +
-          '分隊帶隊官隨車到場，率隊' +
-          (ldgWait(ic) ? '在跑道外側待命。' : '進入內圈作業。'),
-      );
-  }
   const inc = findInc(u.inc);
   if (!inc) return;
   statsOnArrive(u, inc);
@@ -261,6 +255,22 @@ function arrive(u) {
   if (ldgWait(inc)) ldgStage(inc, u);
   else if (!inc.rev) reveal(inc, u);
   else if (!lnSaid) radio(inc, u.cs, ems ? '到達現場。' : '到達現場，加入編組。');
+  // 同一分隊只報一次；有火才說進內圈
+  if (
+    u.lead &&
+    !S.units.some((v) => v !== u && v.inc === u.inc && v.lead && v.st === 'work' && stName(v) === stName(u))
+  )
+    radio(
+      inc,
+      u.cs,
+      stName(u).replace(/分隊.*$/, '') +
+        '分隊帶隊官隨車到場，' +
+        (ldgWait(inc)
+          ? '率隊在跑道外側待命。'
+          : (inc.tac ? tacNoFire(inc.tac) : !KIND[inc.k].w)
+            ? '在現場帶隊作業。'
+            : '率隊進入內圈作業。'),
+    );
   if (isAmb(u)) {
     const needALS = inc.need.some((g) => g.als);
     if (ems) {

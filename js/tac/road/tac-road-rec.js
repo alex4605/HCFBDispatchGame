@@ -256,7 +256,8 @@ function tacRrMark(inc, B) {
   }
   if (--w.mT > 0) return;
   w.mk = 1;
-  if (wx.every((o) => o.mk || o.st))
+  // 沒有碰撞的案件（車輛自燃、幼童鎖在車內）不用報事故標繪
+  if (wx.every((o) => o.mk || o.st) && B.sc && B.sc.k === 'mvc' && inc.k !== 'kidcar')
     radio(inc, inc.pol === POL_ST.here ? '警方' : '現場', '事故車位置與痕跡都標繪、拍照完成，可以移車。');
 }
 

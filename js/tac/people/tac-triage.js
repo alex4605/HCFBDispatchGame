@@ -256,7 +256,12 @@ function tacTriTask(inc, B, q, cl, dt) {
     q.tf = -1;
     q.tc = 0;
     q.tx = null;
-    radio(inc, q.cs, '已知傷患位置檢傷標記完成（共 ' + B.tri.tagN + ' 處），檢傷官回到傷患集結處協助分類後送。');
+    radio(
+      inc,
+      q.cs,
+      (B.tri.tagN ? '已知傷患位置檢傷標記完成（共 ' + B.tri.tagN + ' 處）' : '目前沒有需要就地檢傷的傷患') +
+        '，檢傷官回到傷患集結處協助分類後送。',
+    );
     return;
   }
   if (q.triP === 'ccp') {

@@ -156,7 +156,8 @@ function tacRetreatNext(B, q) {
           radio(
             incObj,
             q.cs,
-            '引導可行動民眾避開濃煙／高溫，改走無煙路線' + (viaLad ? '由固定架梯窗口撤出！' : '下樓撤出！'),
+            '引導可行動民眾避開濃煙／高溫，改走無煙路線' +
+              (viaLad ? '由固定架梯窗口撤出！' : B.out ? '撤出！' : '下樓撤出！'),
           );
         } else if (epDirty && tacCanBuddyMask(q)) {
           q._escSay = 1;
@@ -372,7 +373,9 @@ function tacMobCivStep(inc, B, dt) {
           ' 名' +
           tacWhyTxt(cv) +
           '，' +
-          (amb ? '徒步引導撤出' + (rescuer.buddyMask ? '（已配戴共生面罩）' : '（優先走無煙路線）') : '擔架搬運撤出') +
+          (amb
+            ? '徒步引導撤出' + (rescuer.buddyMask ? '（已配戴共生面罩）' : tacNoFire(B) ? '' : '（優先走無煙路線）')
+            : '擔架搬運撤出') +
           '！',
       );
       tacSay(rescuer, amb ? (rescuer.buddyMask ? 'buddy' : 'escort') : 'found', B);

@@ -18,7 +18,13 @@ function tacAiLeakShut(A) {
         r.cs,
         '前往' +
           tacNm(B, lk.f, lk.c) +
-          (B.chem.veh ? '封堵油箱破口止漏。' : B.chem.fuel ? '關閉緊急遮斷閥止漏。' : '關斷氣源。'),
+          (B.T && B.T.sc === 'lift'
+            ? '切斷電梯電源。'
+            : B.chem.veh
+              ? '封堵油箱破口止漏。'
+              : B.chem.fuel
+                ? '關閉緊急遮斷閥止漏。'
+                : '關斷氣源。'),
       );
     }
   }
