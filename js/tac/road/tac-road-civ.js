@@ -73,11 +73,12 @@ function tacRdRR(g, x, y, w, h, r) {
 /**
  * 民車俯視圖（車頭朝 +x）
  * @param {CanvasRenderingContext2D} g @param {string} k @param {number} len @param {number} wid @param {string} col
- * @param {{brake?:boolean, haz?:boolean, night?:boolean, park?:boolean, T:number, h:number}} o
+ * @param {{brake?:boolean, haz?:boolean, night?:boolean, park?:boolean, burn?:boolean, cab?:number, T:number, h:number}} o burn 燒毀、cab 聯結車與貨車的車頭長度
  */
 function tacRdCivCar(g, k, len, wid, col, o) {
   const hl = len / 2,
-    hw = wid / 2;
+    hw = wid / 2,
+    glass = o.burn ? '#0d0b0a' : '#1e2a36';
   if (o.night && k !== 'scoot') {
     // 大燈光錐
     const gr = g.createLinearGradient(hl, 0, hl + len * 0.9, 0);
@@ -95,14 +96,16 @@ function tacRdCivCar(g, k, len, wid, col, o) {
   if (k === 'scoot') {
     // 編號由顏色與 h 湊出，同一台車每一幀都一樣
     const id = Math.floor(o.h * 99991) + col.charCodeAt(1) * 7 + col.charCodeAt(3);
-    motoArt(g, len, wid, { id, col, ride: !o.park, brake: o.brake, night: o.night });
+    motoArt(g, len, wid, { id, col, ride: !o.park, brake: o.brake, night: o.night, burn: o.burn });
     return;
   }
-  const dark = 'rgba(0,0,0,.35)';
+  const dark = 'rgba(0,0,0,.35)',
+    box = (/** @type {string} */ c) => (o.burn ? '#37322d' : c);
+  if (o.burn) col = '#2a2521';
   if (k === 'semi') {
     // 曳引車＋貨櫃拖車
-    const cab = len * 0.2;
-    g.fillStyle = '#9aa1ab';
+    const cab = o.cab || len * 0.2;
+    g.fillStyle = box('#9aa1ab');
     g.fillRect(-hl, -hw, len - cab - 1, wid);
     g.strokeStyle = dark;
     g.lineWidth = 0.6;
@@ -116,11 +119,11 @@ function tacRdCivCar(g, k, len, wid, col, o) {
     g.fillStyle = col;
     tacRdRR(g, hl - cab, -hw * 0.92, cab, wid * 0.92, 2);
     g.fill();
-    g.fillStyle = '#1e2a36';
+    g.fillStyle = glass;
     g.fillRect(hl - cab * 0.35, -hw * 0.8, cab * 0.18, wid * 0.8);
   } else if (k === 'truck') {
-    const cab = len * 0.27;
-    g.fillStyle = '#d8dade';
+    const cab = o.cab || len * 0.27;
+    g.fillStyle = box('#d8dade');
     g.fillRect(-hl, -hw, len - cab - 1, wid);
     g.strokeStyle = dark;
     g.lineWidth = 0.6;
@@ -128,18 +131,18 @@ function tacRdCivCar(g, k, len, wid, col, o) {
     g.fillStyle = col;
     tacRdRR(g, hl - cab, -hw * 0.9, cab, wid * 0.9, 2);
     g.fill();
-    g.fillStyle = '#1e2a36';
+    g.fillStyle = glass;
     g.fillRect(hl - cab * 0.4, -hw * 0.75, cab * 0.2, wid * 0.75);
   } else if (k === 'bus') {
-    g.fillStyle = '#e8e2d0';
+    g.fillStyle = box('#e8e2d0');
     tacRdRR(g, -hl, -hw, len, wid, 2.5);
     g.fill();
     g.fillStyle = col;
     g.fillRect(-hl + 1, -hw, len - 2, wid * 0.14);
     g.fillRect(-hl + 1, hw - wid * 0.14, len - 2, wid * 0.14);
-    g.fillStyle = '#b8bcc2';
+    g.fillStyle = box('#b8bcc2');
     g.fillRect(-len * 0.15, -hw * 0.45, len * 0.25, wid * 0.45); // 冷氣機
-    g.fillStyle = '#1e2a36';
+    g.fillStyle = glass;
     g.fillRect(hl - len * 0.06, -hw * 0.85, len * 0.045, wid * 0.85);
   } else {
     // 小客車、休旅、廂型車
@@ -152,14 +155,20 @@ function tacRdCivCar(g, k, len, wid, col, o) {
     const ws = k === 'van' ? 0.36 : 0.2,
       roofA = k === 'van' ? -0.42 : -0.25,
       roofB = k === 'van' ? 0.3 : k === 'suv' ? 0.22 : 0.14;
-    g.fillStyle = '#1e2a36';
+    g.fillStyle = glass;
     g.fillRect(len * (ws - 0.06), -hw * 0.78, len * 0.11, wid * 0.78); // 擋風玻璃
     g.fillRect(len * (roofA - 0.08), -hw * 0.72, len * 0.07, wid * 0.72); // 後窗
     g.fillStyle = 'rgba(255,255,255,.1)';
     g.fillRect(len * roofA, -hw * 0.7, len * (roofB - roofA), wid * 0.7); // 車頂
   }
+  // 燒毀：車頂與引擎蓋燒到露出鐵鏽色
+  if (o.burn) {
+    g.fillStyle = 'rgba(128,74,42,.38)';
+    g.fillRect(-len * 0.16, -hw * 0.55, len * 0.2, wid * 0.42);
+    g.fillRect(len * 0.3, -hw * 0.3, len * 0.12, wid * 0.4);
+  }
   // 尾燈：煞車時亮紅
-  g.fillStyle = o.brake ? '#ff3b30' : '#7a1d18';
+  g.fillStyle = o.burn ? '#1a1614' : o.brake ? '#ff3b30' : '#7a1d18';
   g.fillRect(-hl - 0.3, -hw * 0.9, 1.6, hw * 0.4);
   g.fillRect(-hl - 0.3, hw * 0.5, 1.6, hw * 0.4);
   if (o.brake) {

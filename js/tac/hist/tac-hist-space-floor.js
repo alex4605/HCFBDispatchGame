@@ -7,21 +7,8 @@ function tacHistFloorKit(g, box) {
   const gx = ax + aw / 2; // 南側大門（車輛出入口）
   const hs = (i) => ((i * 2654435761) >>> 0) / 4294967296;
   // 俯視車輛（一般民車）：4.6 m × 1.8 m
-  const car = (x, y, ang, col) => {
-    g.save();
-    g.translate(x, y);
-    g.rotate(ang);
-    g.fillStyle = 'rgba(0,0,0,.3)';
-    g.fillRect(-M(2.3) + 1.5, -M(0.9) + 1.5, M(4.6), M(1.8));
-    g.fillStyle = col;
-    scRR(g, -M(2.3), -M(0.9), M(4.6), M(1.8), M(0.5));
-    g.fill();
-    g.fillStyle = 'rgba(15,23,42,.7)';
-    g.fillRect(M(0.6), -M(0.75), M(0.7), M(1.5));
-    g.fillRect(-M(1.6), -M(0.7), M(0.5), M(1.4));
-    g.restore();
-  };
-  const carCols = ['#cbd5e1', '#64748b', '#1e293b', '#f8fafc', '#7f1d1d', '#1e3a8a', '#a8a29e'];
+  const car = (x, y, ang, v) =>
+    tacCivStill(g, x, y, ang, M(4.6), M(1.8), { k: tacCivStillK(Math.floor(v * 9973)), col: tacCivCol(v) });
   // 樹冠（半徑公尺）
   const tree = (x, y, rm, seed) => {
     tacHistDrawTree2D(g, x, y, Math.max(5, M(rm)), seed);
@@ -61,7 +48,7 @@ function tacHistFloorKit(g, box) {
     g.fillText(txt, x, y);
   };
 
-  return { ...box, M, gx, hs, car, carCols, tree, columns, tiles, label };
+  return { ...box, M, gx, hs, car, tree, columns, tiles, label };
 }
 /** 依空間種類（sp.ty） @type {Record<string, (g: any, k: any) => void>} */
 const TAC_HIST_FLOOR = {
@@ -140,7 +127,7 @@ const TAC_HIST_FLOOR = {
     TAC_HIST_FLOOR.school(g, k);
   },
   parking(g, k) {
-    const { sp, ax, ay, aw, ah, M, gx, hs, car, carCols } = k;
+    const { sp, ax, ay, aw, ah, M, gx, hs, car } = k;
     // 平面停車場：上下兩排停車格（2.5 m × 5.5 m）＋6 m 車道；中央雙排格位已淨空供設站
     const stW = M(2.5),
       stD = M(5.5);
@@ -164,8 +151,7 @@ const TAC_HIST_FLOOR = {
         for (let i = 0; i < n; i++) {
           const cx = x0 + (i + 0.5) * stW;
           if (ri === 1 && Math.abs(cx - gx) < M(7)) continue;
-          if (hs(i * 7 + ri * 131 + sp.gx * 17 + sp.gy) < 0.42)
-            car(cx, y + stD / 2, Math.PI / 2, carCols[Math.floor(hs(i + ri * 37) * carCols.length)]);
+          if (hs(i * 7 + ri * 131 + sp.gx * 17 + sp.gy) < 0.42) car(cx, y + stD / 2, Math.PI / 2, hs(i + ri * 37));
         }
     });
     // 車道箭頭
@@ -234,13 +220,7 @@ const TAC_HIST_FLOOR = {
         g.fillStyle = 'rgba(148,163,184,.25)';
         g.fillRect(bx, ay, bayW, M(1.5));
         if (hs(i + sp.gx * 3) < 0.6) {
-          g.fillStyle = 'rgba(0,0,0,.3)';
-          g.fillRect(bx + M(1.6), ay + M(2.1), M(12), M(2.5));
-          g.fillStyle = i % 2 ? '#0f766e' : '#1d4ed8';
-          scRR(g, bx + M(1.2), ay + M(1.8), M(12), M(2.5), M(0.4));
-          g.fill();
-          g.fillStyle = 'rgba(226,232,240,.5)';
-          g.fillRect(bx + M(2), ay + M(2.2), M(10), M(1.7));
+          tacCivStill(g, bx + M(7.2), ay + M(3.05), 0, M(12), M(2.5), { k: 'bus', col: i % 2 ? '#0f766e' : '#1d4ed8' });
         }
       }
       label('客運月台', ax + aw * 0.1, ay + M(3));

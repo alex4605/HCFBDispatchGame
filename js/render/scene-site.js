@@ -110,11 +110,10 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.save();
         g.translate(cx + (i ? c * 0.3 : -c * 0.28), cy + (i ? c * 0.22 : -c * 0.18));
         g.rotate(a);
-        g.fillStyle = i ? '#5b5f66' : '#6d5a52';
-        scRR(g, -c * 0.22, -c * 0.13, c * 0.44, c * 0.26, c * 0.05);
-        g.fill();
-        g.fillStyle = 'rgba(20,20,20,.5)';
-        g.fillRect(-c * 0.04, -c * 0.13, c * 0.08, c * 0.26);
+        // 起火或出事的那一輛依案類畫，另一輛是小客車
+        const k = i ? 'car' : K2 === 'busfire' ? 'bus' : K2 === 'truckfire' || K2 === 'garbtruck' ? 'truck' : 'car',
+          L = c * (k === 'car' ? 0.46 : 0.66);
+        tacRdCivCar(g, k, L, k === 'car' ? L * 0.42 : L * 0.3, i ? '#8a919b' : '#7a3a3a', { T: 0, h: 0, park: true });
         g.restore();
       }
       g.fillStyle = 'rgba(180,180,180,.5)';
