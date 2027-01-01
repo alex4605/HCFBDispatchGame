@@ -382,7 +382,13 @@ function tacAmbOps(g, u, v, T, fr) {
           ],
           oe,
         );
-      tacMan(g, w.x, w.y, fr, '#f3c43b', w.a, { role: 'ems', emsR, step: Math.sin(T * 9 + i * 1.7), t: T });
+      tacMan(g, w.x, w.y, fr, '#f3c43b', w.a, {
+        role: 'ems',
+        id: tacPId({ u: u.id }, i),
+        emsR,
+        step: Math.sin(T * 9 + i * 1.7),
+        t: T,
+      });
       continue;
     }
     const side = y < 0 ? -1 : y > 0 ? 1 : 0,
@@ -421,6 +427,7 @@ function tacAmbOps(g, u, v, T, fr) {
     }
     tacMan(g, x, y, fr, '#f3c43b', ang, {
       role: 'ems',
+      id: tacPId({ u: u.id }, i),
       emsR,
       step,
       kit,

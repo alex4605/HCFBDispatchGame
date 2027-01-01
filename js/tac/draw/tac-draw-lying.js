@@ -300,17 +300,7 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
   }
   if (pose === 'carry') {
     // 橘色／鋁合金救護擔架＋固定帶（opt.bed === 'none'：擔架由呼叫端另畫，例如救護車推床）
-    if (opt.bed !== 'none') {
-      g.fillStyle = 'rgba(0,0,0,.38)';
-      scRR(g, -L * 1.05 + 1, -L * 0.52 + 1, L * 2.1, L * 1.04, L * 0.2);
-      g.fill();
-      g.fillStyle = '#e5e7eb';
-      scRR(g, -L * 1.05, -L * 0.52, L * 2.1, L * 1.04, L * 0.2);
-      g.fill();
-      g.strokeStyle = '#d97706';
-      g.lineWidth = Math.max(1.2, L * 0.12);
-      g.stroke();
-    }
+    if (opt.bed !== 'none') tacLitterFrame(g, L);
     civLie(g, L, k, { pale, br });
     g.fillStyle = 'rgba(30,41,59,.78)';
     for (const sx of [-0.56, -0.24, 0.16]) g.fillRect(L * sx, -L * 0.44, L * 0.1, L * 0.88);

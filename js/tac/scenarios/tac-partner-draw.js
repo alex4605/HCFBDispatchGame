@@ -142,6 +142,7 @@ function tacPsMan(g, ag, r, o) {
     g.fillRect(r * 1.02, r * 0.48, r * 0.12, r * 0.26);
   }
   if (o.ring) tacPsRing(g, -r * 0.1, r * 1.05, r * 0.52);
+  tacPForm(g, r);
   // 帽子
   g.fillStyle = L.cap;
   g.beginPath();
@@ -158,6 +159,7 @@ function tacPsMan(g, ag, r, o) {
   g.beginPath();
   g.arc(r * 0.26, 0, r * 0.1, 0, TAU);
   g.fill();
+  tacPGloss(g, r, 0, 0.16);
   skyMan(g, r, false, kn);
 }
 
