@@ -254,7 +254,7 @@ const gear92 = (() => {
     const amb = S.units.find((u) => isAmb(u) && u.tp) || S.units.find((u) => isAmb(u));
     const mk = (pm) => { const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm }); i.log = []; S.inc = [i]; amb.inc = i.id; amb.st = 'work'; amb.at = S.t - 9; amb.x = i.ax; amb.y = i.ay; amb.path = []; i.rev = 1; reindex(); return i; };
     const i1 = mk({ ohca: true, als: true, cc: 24 }), st0 = JSON.stringify(S);
-    const dr = () => rec((g) => scOhca(g, i1, onScene(i1), 84, (x) => x * 84, (y) => y * 84, false));
+    const dr = () => rec((g) => scOhca(g, i1, onScene(i1), 84, (x) => x * 84, (y) => y * 84, 0, 0, false));
     const vs0 = amb.vstats;
     amb.vstats = Object.assign({}, vs0, { lucasOn: 0 }); const man = dr();
     amb.vstats = Object.assign({}, vs0, { lucasOn: 1 }); const mach = dr();
