@@ -288,10 +288,7 @@ function wfDrawCrews(g, inc, W, M) {
         g.moveTo(px, py);
         g.lineTo(px + Math.cos(ang + sw) * c * 0.22, py + Math.sin(ang + sw) * c * 0.22);
         g.stroke();
-        g.fillStyle = '#f3c43b';
-        g.beginPath();
-        g.arc(px, py, Math.max(1.8, c * 0.08), 0, TAU);
-        g.fill();
+        tacMan(g, px, py, Math.max(2.4, c * 0.1), '#f3c43b', ang + sw * 0.25, { role: 'fire', pose: 'hands', lead: i === 1, id: u.id * 3 + i, step: 0 }); // prettier-ignore
       }
     }
   }
@@ -301,10 +298,8 @@ function wfDrawCrews(g, inc, W, M) {
       for (let i = 0; i < Math.min(6, crew.n * 2); i++) {
         const px = X(at.p[0]) + c * (0.2 + (i % 3) * 0.3),
           py = Y(at.p[1]) + c * (0.3 + Math.floor(i / 3) * 0.4);
-        g.fillStyle = '#4d7c0f';
-        g.beginPath();
-        g.arc(px, py, Math.max(1.8, c * 0.08), 0, TAU);
-        g.fill();
+        // 國軍與林務地面班：迷彩服、便帽，輪流彎腰清草
+        civStamp(g, 'wfc' + i, px, py, i * 1.1 + Math.sin(T * 1.5 + i) * 0.4, Math.max(2.4, c * 0.1), () => ({ seed: 90 + i * 7, mil: 'army', cap: 1, arms: 'hands' })); // prettier-ignore
       }
   }
 }

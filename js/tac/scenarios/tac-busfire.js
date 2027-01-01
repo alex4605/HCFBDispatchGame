@@ -180,18 +180,19 @@ function tacBusCiv(_inc, B, k) {
 /** 已經下車的乘客，站在車頭旁邊 @param {any} g @param {any} B @param {number[]} r */
 function tacBusPax(g, B, r) {
   const VS = TAC.vs || 8,
-    q = Math.max(2.5, VS * 0.24);
+    q = Math.max(3, VS * 0.3);
   for (let i = 0; i < Math.min(12, B.busf.out); i++) {
     const x = r[0] + r[2] * (0.1 + (0.8 * (i % 6)) / 5),
       y = i < 6 ? r[1] + q * 1.6 : r[1] + r[3] - q * 1.6;
-    g.fillStyle = ['#8a6a5a', '#5f7f9a', '#9a8a4f', '#7a5f8a'][i % 4];
-    g.beginPath();
-    g.ellipse(x, y, q * 1.25, q * 0.8, i, 0, TAU);
-    g.fill();
-    g.fillStyle = '#2b211b';
-    g.beginPath();
-    g.arc(x, y, q * 0.6, 0, TAU);
-    g.fill();
+    // 站在車旁等的乘客：看著公車，有人打電話、錄影
+    const id = 5200 + (B.k.length + i) * 13,
+      arms = ['', 'phone', '', 'film', 'worry', 'cross'][i % 6];
+    civStamp(g, 'bus' + id, x, y, (i < 6 ? 1 : -1) * (Math.PI / 2) + (hsh(id, 3) - 0.5), q * 1.1, () => ({
+      ...tacWhoAt(id, 'gatelg'),
+      aid: '',
+      arms,
+      carry: arms ? '' : ['tote', 'shop', 'pack'][(i >> 1) % 3],
+    }));
   }
 }
 
