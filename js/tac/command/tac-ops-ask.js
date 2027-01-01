@@ -93,7 +93,7 @@ function tacAskTalk(inc, B, p, by) {
       p.say = s;
       p.sayT = 4.5;
       L.push({ w: '民', s, n });
-      inc.log.push({ w: '民', s: '（現場' + n + '）' + s, t: S.t - inc.t0 });
+      inc.log.push({ w: '民', s: '（' + (n.startsWith('現場') ? '' : '現場') + n + '）' + s, t: S.t - inc.t0 });
     },
     /** @param {string} s */
     me(s) {
