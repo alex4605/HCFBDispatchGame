@@ -459,7 +459,6 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
       }
       continue;
     }
-    if (e.back && vf === B.bf) tacBackDoorDraw(g, d, e, t);
     if (e.lock && e.known && vf === B.bf) {
       g.fillStyle = '#8a2f2a';
       if (hz) g.fillRect(d[0] - t * 0.18, d[1] - 4, t * 0.36, 8);
@@ -491,7 +490,7 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
       g.font = '10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('入口', d[0] + TAC_SDV[e.side][0] * 14, d[1] + TAC_SDV[e.side][1] * 12);
+      g.fillText(tacEntNm(e), d[0] + TAC_SDV[e.side][0] * 14, d[1] + TAC_SDV[e.side][1] * 12);
     }
   }
   if (B.sp && !tacNoFire(B)) {

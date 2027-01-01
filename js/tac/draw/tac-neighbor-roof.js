@@ -331,17 +331,3 @@ function tacNbCell(g, L, n, r, m) {
       ppm: M, face, kind: w / k > 7.5 * M ? 'apt' : 'house', shops: shop, awningSide: shop ? face : null, flat: 1,
     }); // prettier-ignore
 }
-/** 防火巷的後門 @param {any} g @param {number[]} d 門口 @param {any} e @param {number} t */
-function tacBackDoorDraw(g, d, e, t) {
-  const hz = e.side === 'n' || e.side === 's',
-    w = Math.max(12, t * 0.22),
-    v = TAC_SDV[/** @type {'n' | 'e' | 's' | 'w'} */ (e.side)];
-  g.fillStyle = e.lock && e.known ? '#8a2f2a' : '#8d9a72';
-  if (hz) g.fillRect(d[0] - w / 2, d[1] - 3, w, 6);
-  else g.fillRect(d[0] - 3, d[1] - w / 2, 6, w);
-  g.fillStyle = '#d5e0b8';
-  g.font = '600 10px ' + FONT;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('後門', d[0] - v[0] * 18, d[1] - v[1] * 12 + (v[0] ? (e.lock && e.known ? 14 : 0) : 0));
-}
