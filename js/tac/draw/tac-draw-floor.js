@@ -41,7 +41,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   }
   // 傷患轉運交接口（歷史性案件：轉送至總覽集中醫療站登記後送）；一般案件的傷患集結處見 tac-stn-spots.js
   const histMedQ = inc && inc.hist ? tacHistTotalMedQueue(inc) : 0;
-  if (!G.rs && inc && inc.hist && (B.pts.length || histMedQ > 0 || onScene(inc).some((u) => u.load > 0))) {
+  if (!G.rs && inc && inc.hist && (B.pts.length || histMedQ > 0 || onScene(inc).some((u) => (u.load || 0) > 0))) {
     const e = B.ents.find((x) => x.side === B.arr) || B.ents[0],
       d = tacDoor(G, e.side),
       dv = TAC_SDV[e.side];

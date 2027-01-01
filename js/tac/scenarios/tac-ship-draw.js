@@ -29,7 +29,7 @@ function tacShipFar(B, band, far, xa, xb, ya, yb) {
 function tacShipSea(g, G, B, T) {
   const q = B.ship.quay,
     b = G.far[q],
-    v = TAC.vr,
+    v = tacVr(),
     x0 = q === 'w' ? b[0] + b[2] : v.x,
     x1 = q === 'e' ? b[0] : v.x + v.w,
     y0 = q === 'n' ? b[1] + b[3] : v.y,

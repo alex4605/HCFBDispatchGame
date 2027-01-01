@@ -293,7 +293,7 @@ function tacCan(B, q, k, f, c) {
   const cr = tacCanCrew(B, q, k, f, c);
   if (cr) return cr;
   if (k === 'beat' || k === 'brk') return tacWildCan(B, q, k, c);
-  if (q.task === 'station') return '駐守' + tacStnDef(q.stn).n + '，請先撤除站點';
+  if (q.task === 'station') return '駐守' + tacStnNm(q.stn) + '，請先撤除站點';
   const st = tacCanStruct(B, q, k, f, c);
   if (st) return st;
   const gd = tacCanGround(B, q, k);

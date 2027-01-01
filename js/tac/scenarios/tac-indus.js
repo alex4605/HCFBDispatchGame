@@ -134,7 +134,7 @@ function tacIndusLay(T, K, L, add, room, cuts, R) {
       for (let i = 0; i < xs.length - 1; i++) room(xs[i], 0, xs[i + 1] - xs[i], y1, 'slope');
     } else lanes(0, L.GW, 0, y1, { shd: 1 });
     const nv = Math.round(T.nv[0] + R() * (T.nv[1] - T.nv[0])),
-      occ = rows.map(() => []);
+      occ = rows.map(() => /** @type {any[]} */ ([]));
     const types = T.bus
       ? ['bus'].concat(
           Array(nv - 1)

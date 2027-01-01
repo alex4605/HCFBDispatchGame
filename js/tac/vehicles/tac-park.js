@@ -97,7 +97,7 @@ function tacParkModel(inc, B) {
       A = -F / 2,
       Z = F / 2,
       rows = B.sd[s].road && B.sd[s].big ? 2 : 1,
-      occ = [[], []];
+      occ = /** @type {number[][][]} */ ([[], []]);
     let over = 0;
     const free = (r, a, b) => a >= A && b <= Z && occ[r].every(([x, y]) => b + TAC_VGAP <= x || a >= y + TAC_VGAP);
     const put = (it, r, a) => {

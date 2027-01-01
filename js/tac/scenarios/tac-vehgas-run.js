@@ -92,7 +92,7 @@ function tacVehGasStep(inc, B, dt) {
       ) {
         for (const c of [q.c].concat(B.L.N[q.c].nb)) {
           const y = tacCel(B, 0, c);
-          if ((y.pool || y.fuel) && !(y.foam > S.t)) {
+          if ((y.pool || y.fuel) && !((y.foam || 0) > S.t)) {
             // B 類才能在油面形成封住油氣的膜；只剩 A 類時泡沫很快就被油破壞，得一直補
             const fu = foamUnit(q),
               kd = foamKindOf(q, true);

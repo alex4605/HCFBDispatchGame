@@ -164,7 +164,7 @@ function tacSquadCrew(X, Q) {
       scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
     // 防災士只有拿手電筒的人照得亮
     const lamp = lampBox && (!who || who.kit === 'torch');
-    if (lamp) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
+    if (lamp) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, (lampX && lampX.s) || 0, !isEms);
     tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
       scba,
       step: gait,

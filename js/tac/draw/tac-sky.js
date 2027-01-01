@@ -27,7 +27,7 @@ function tacSkyLamp(g, x, y, r, a) {
 }
 /** 只留室外：扣掉建物內部；露天場區與屋頂整片都算室外 */
 function tacSkyClip(g, B, G, vf) {
-  const v = TAC.vr;
+  const v = tacVr();
   g.beginPath();
   g.rect(v.x, v.y, v.w, v.h);
   if (!B.out && vf < B.F) g.rect(G.bx, G.by, G.bw, G.bh);
@@ -40,8 +40,9 @@ function tacSkyLampK(id) {
 }
 /** 停妥或行進中車輛的車頭燈與警示燈 @param {boolean} wet 濕地倒影 */
 function tacSkyVehLights(g, nf, wet) {
-  for (const id in TAC.tv || {}) {
-    const v = TAC.tv[id],
+  const tvs = TAC.tv || {};
+  for (const id in tvs) {
+    const v = tvs[id],
       hx = v.vert ? 0 : -1,
       hy = v.vert ? -1 : 0,
       L = Math.min(150, v.len * 1.7);
@@ -61,7 +62,7 @@ function tacSkyVehLights(g, nf, wet) {
 function tacSkyGround(g, inc, B, G) {
   const nf = dayNF(),
     wx = sirenWx(),
-    v = TAC.vr;
+    v = tacVr();
   if (nf < 0.02 && !wx) return;
   g.save();
   tacSkyDim(g, 0.5, 0.16, v.x, v.y, v.w, v.h);
@@ -176,8 +177,9 @@ function tacSkyLight(g, B, G, vf) {
     g.rect(G.bx - 9, G.by - 9, G.bw + 18, G.bh + 18);
     g.rect(G.bx + 4, G.by + 4, G.bw - 8, G.bh - 8);
     g.clip('evenodd');
-    for (const id in TAC.tv || {}) {
-      const v = TAC.tv[id];
+    const tvs = TAC.tv || {};
+    for (const id in tvs) {
+      const v = tvs[id];
       tacSkyGlow(g, '255,40,36', v.x, v.y, v.len * 1.9, 0.75 * tacSkyLampK(id) * nf);
     }
     g.restore();
@@ -236,7 +238,7 @@ function tacSkyWeather(g, B, G, vf) {
   if (!wx) return;
   g.save();
   tacSkyClip(g, B, G, vf);
-  tacSkyRain(g, wx, TAC.vr.x, TAC.vr.y, TAC.vr.x + TAC.vr.w, TAC.vr.y + TAC.vr.h);
+  tacSkyRain(g, wx, tacVr().x, tacVr().y, tacVr().x + tacVr().w, tacVr().y + tacVr().h);
   g.restore();
 }
 // ===== 道路事故（路面為橫向長條，沒有建物）=====
@@ -255,7 +257,7 @@ function tacSkyRoadTop(g, W, G) {
   g.save();
   if (nf > 0.02) {
     g.globalCompositeOperation = 'lighter';
-    for (const h of TAC.rdHits)
+    for (const h of TAC.rdHits || [])
       if (h.t === 'veh' && h.id !== 'tma')
         tacSkyGlow(g, '255,46,40', h.x + h.w / 2, h.y + h.h / 2, h.w * 1.3, 0.45 * tacSkyLampK(h.id) * nf);
     g.globalCompositeOperation = 'source-over';

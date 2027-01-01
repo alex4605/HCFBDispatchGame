@@ -20,7 +20,8 @@ function tacClickOrd(B, q, k, side, f) {
   if (side && k === 'guide') return k; // 引導目的地為屋外安全區（f=-1）
   // 防火巷的後門：破壞、門控與送風都走得進去
   if (side && !tacIn(q) && tacBackDoor(B, side) && (k === 'force' || k === 'dctrl' || k === 'ppv')) return k;
-  if (side && B.exp[side] !== undefined && !B.sd[side].road) k = q.ty === 'pump' || q.vol ? 'cover' : '';
+  if (side && B.exp[side] !== undefined && !((B.sd || {})[side] || {}).road)
+    k = q.ty === 'pump' || q.vol ? 'cover' : '';
   else if (side && k !== 'truck' && k !== 'cover' && k !== 'guard' && k !== 'force' && k !== 'dctrl')
     k = tacIn(q)
       ? 'exit'
@@ -324,7 +325,7 @@ document.addEventListener(
 window.addEventListener('blur', () => tacMenuClose());
 window.addEventListener('resize', () => tacMenuClose());
 // 在看板的小組牌上按右鍵：列出這一組不用選地點的指令
-document.getElementById('tacBot').addEventListener('contextmenu', (e) => {
+domEl('tacBot').addEventListener('contextmenu', (e) => {
   const b = evEl(e).closest('[data-tsq]'),
     inc = findInc(TAC.id);
   if (!b || !inc || !inc.tac || TAC.touch) return;

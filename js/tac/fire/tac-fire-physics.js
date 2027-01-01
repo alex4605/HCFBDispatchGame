@@ -194,7 +194,7 @@ function tacRelayDraw(g) {
   for (const r of B.sq) {
     if (r.task !== 'relay' || r.rel === 'sp' || r.tmv) continue;
     const a = TAC.tp[r.u],
-      b = TAC.tp[r.rel];
+      b = TAC.tp[r.rel || ''];
     if (!a || !b) continue;
     g.save();
     g.strokeStyle = 'rgba(125,179,232,.85)';

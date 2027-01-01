@@ -64,7 +64,7 @@ function tacStill(g, id, sub, draw) {
     const q = cv2d(C.cv);
     q.setTransform(m.a, m.b, m.c, m.d, m.e + p, m.f + p);
     // 多存的範圍也要畫到
-    if (p) TAC.vr = { ...v, x: v.x - p / m.a, y: v.y - p / m.d, w: v.w + (p * 2) / m.a, h: v.h + (p * 2) / m.d };
+    if (p && v) TAC.vr = { ...v, x: v.x - p / m.a, y: v.y - p / m.d, w: v.w + (p * 2) / m.a, h: v.h + (p * 2) / m.d };
     draw(q);
     TAC.vr = v;
     Object.assign(C, { key, p, ox: x, oy: y });

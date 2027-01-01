@@ -36,7 +36,7 @@ function tacWind() {
     nw: [0.71, 0.71],
     se: [-0.71, -0.71],
     sw: [0.71, -0.71],
-  }[k];
+  }[k] || [0, 1];
   const spd = Math.round(1 + rng() * 6);
   return { k, d: v, v: spd / 7, ms: spd, nm: TAC_WINDN[k] + '風 ' + spd + ' m/s' };
 }

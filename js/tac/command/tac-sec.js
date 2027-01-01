@@ -385,7 +385,7 @@ function tacSecTabsHTML(inc) {
         const left = tacSecLeft(B),
           fire = tacSecFire(B) >= 0.04,
           lk = !!(B.leak && B.leak.on),
-          mv = tacSecRaw(inc).filter((u) => u.tsec === i && u.tsecT > S.t).length;
+          mv = tacSecRaw(inc).filter((u) => u.tsec === i && (u.tsecT || 0) > S.t).length;
         const st = [];
         if (fire) st.push('🔥');
         if (lk) st.push('☣');

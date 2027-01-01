@@ -6,7 +6,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 /** 已納入的資料夾：清完一層就加進來，只增不減 */
-const CLEAN = ['js/data/', 'js/world/', 'js/sim/', 'js/ui/', 'js/main.js'];
+const CLEAN = ['js/data/', 'js/world/', 'js/sim/', 'js/ui/', 'js/tac/', 'js/main.js'];
 // 開 noImplicitAny 是為了讓 let best = null 之後的指定能被正確推論；它自己的提示（TS7xxx）與欄位沒宣告（TS2339、TS2551）不屬於這項檢查
 const SKIP = /^TS(7\d{3}|2339|2551)$/;
 

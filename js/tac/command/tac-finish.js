@@ -211,7 +211,7 @@ function tacCloseItems(inc, B) {
         tx: left ? '待救 ' + left + ' 名' : '人員救出',
         ...tacHowSave(inc, B, left),
       });
-    const evac = B.pts.length + onScene(inc).filter((u) => u.load > 0).length;
+    const evac = B.pts.length + onScene(inc).filter((u) => (u.load || 0) > 0).length;
     // 還有人沒救出來，就不能算後送完成
     if (evac > 0 || B.vtot > 0)
       items.push({

@@ -193,7 +193,11 @@ function tacAiWithdraw(A) {
     }
     // 地下室熱煙排不出去，閃燃前兆的門檻較低
     const ub = q.f < B.bf ? 0.12 : 0;
-    if (!prot && !x.fl && ((x.h > 0.7 - ub && x.s > 0.6 - ub) || (tacLayV(x) < 0.15 && x.h > 0.65 && x.layD < 0))) {
+    if (
+      !prot &&
+      !x.fl &&
+      ((x.h > 0.7 - ub && x.s > 0.6 - ub) || (tacLayV(x) < 0.15 && x.h > 0.65 && (x.layD || 0) < 0))
+    ) {
       tacAiPull(q);
       radio(inc, '安全官', tacNm(B, q.f, q.c) + '出現閃燃前兆（煙層下降、溫度急升），' + q.cs + ' 立即撤出！');
     }

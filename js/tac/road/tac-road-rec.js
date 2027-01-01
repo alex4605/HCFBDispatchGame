@@ -16,7 +16,7 @@ const TAC_RR_HITW = 15;
 
 /** 這些狀態的小組沒有在作業：移車、開放車道時請他們退出車道 */
 const TAC_RR_FREE = /^(idle|hold|guard|exit|move)$/;
-/** 請車道上沒有在作業的小組退到路外 @param {TacticalState} B @param {(c: number) => boolean} at */
+/** 請車道上沒有在作業的小組退到路外 @param {RoadBoard} B @param {(c: number) => boolean} at */
 function tacRrClear(B, at) {
   for (const q of B.sq)
     if (tacIn(q) && !q.down && !q.rtfLock && q.f === 0 && q.task !== 'exit' && TAC_RR_FREE.test(q.task) && at(q.c)) {
@@ -29,7 +29,7 @@ function tacRrClear(B, at) {
 
 /** 這個案件有沒有交通恢復（兒童受困車內是停好的車，訓練關卡由教官收尾） @param {Incident} inc @param {TacticalState} B */
 const tacRrOn = (inc, B) =>
-  !!(B && B.traf && B.traf.rd && B.sc && B.sc.k === 'mvc' && inc.k !== 'kidcar' && !inc.train && tacRdWx(B).length);
+  !!(tacRdHas(B) && B.sc && B.sc.k === 'mvc' && inc.k !== 'kidcar' && !inc.train && tacRdWx(B).length);
 
 /** 車道名稱：0 靠路肩（外側），往上是內側 @param {TacRoad} rd @param {number} l */
 function tacRdLaneN(rd, l) {
@@ -41,7 +41,7 @@ function tacRdLaneN(rd, l) {
 /** 放事故車的地方叫什麼：國道是路肩；市區、山區沒有路肩，用路邊的停車彎 @param {TacRoad} rd */
 const tacRdShdN = (rd) => (rd.shd ? rd.shdN || '路肩' : '路邊停車彎');
 
-/** 每台事故車（車頭與車斗算一台）的狀態；舊存檔沒有就當場建立 @param {TacticalState} B @returns {TacRdWreck[]} */
+/** 每台事故車（車頭與車斗算一台）的狀態；舊存檔沒有就當場建立 @param {RoadBoard} B @returns {TacRdWreck[]} */
 function tacRdWx(B) {
   const rd = B.traf.rd;
   if (rd.wx) return rd.wx;
@@ -63,9 +63,11 @@ function tacRdWx(B) {
   }
   return (rd.wx = [...by.values()]);
 }
-/** 節點屬於哪一台事故車 @param {TacticalState} B @param {number} c */
+/** 節點屬於哪一台事故車 @param {RoadBoard} B @param {number} c */
 const tacRdWxOf = (B, c) => tacRdWx(B).find((w) => w.cs.includes(c));
-/** 事故車的名稱（用車頭的名稱） @param {TacticalState} B @param {TacRdWreck} w */
+/** 節點那一台事故車的狀態（0 還在原位、1 移走中、2 在路肩、3 拖離） @param {RoadBoard} B @param {number} c */
+const tacRdWxSt = (B, c) => (tacRdWxOf(B, c) || { st: 0 }).st;
+/** 事故車的名稱（用車頭的名稱） @param {RoadBoard} B @param {TacRdWreck} w */
 const tacRdWxN = (B, w) =>
   tacNm(B, 0, w.cs.find((c) => B.L.N[c].kind !== 'cargo') ?? w.cs[0]).replace(/^車頭/, '大貨車');
 /** 事故車已經離開原位（在路肩或拖離） @param {TacticalState} B @param {number} c */
@@ -73,10 +75,10 @@ function tacRdGone(B, c) {
   const L = B.traf && B.traf.rd && B.traf.rd.wx;
   return !!L && L.some((w) => w.st > 1 && w.cs.includes(c));
 }
-/** 還在車道上的事故車 @param {TacticalState} B */
+/** 還在車道上的事故車 @param {RoadBoard} B */
 const tacRdWxLeft = (B) => tacRdWx(B).filter((w) => w.st < 2);
 
-/** 事故車移走後，作業車道只剩還有事故車的車道 @param {TacticalState} B */
+/** 事故車移走後，作業車道只剩還有事故車的車道 @param {RoadBoard} B */
 function tacRrWk(B) {
   B.traf.rd.wk = [...new Set(tacRdWxLeft(B).map((w) => w.l))].filter((l) => l >= 0).sort((a, b) => a - b);
 }
@@ -84,7 +86,7 @@ function tacRrWk(B) {
 // ===== 路肩 =====
 /** 路肩可以放事故車的範圍（m）：國道從作業區往下游，路邊停車彎只有一小段 @param {TacRoad} rd @returns {[number, number]} */
 const tacRrShdSpan = (rd) => (rd.shd ? [-rd.Z - 70, rd.Z - 4] : [-rd.Z - 34, -rd.Z - 8]);
-/** 路肩上現在停了什麼：[下游端, 上游端, 名稱] @param {Incident} inc @param {TacticalState} B @returns {Array<[number, number, string]>} */
+/** 路肩上現在停了什麼：[下游端, 上游端, 名稱] @param {Incident} inc @param {RoadBoard} B @returns {Array<[number, number, string]>} */
 function tacRrShdOcc(inc, B) {
   const rd = B.traf.rd,
     o = /** @type {Array<[number, number, string]>} */ ([]);
@@ -99,7 +101,7 @@ function tacRrShdOcc(inc, B) {
   if (rd.tma === 2 && rd.tmaP && rd.tmaP.ln < 0) o.push([rd.tmaP.x - 4.5, rd.tmaP.x + 4.5, '防撞緩衝車']);
   return o;
 }
-/** 找得到位置就回傳中心（m），放不下回傳 null @param {Incident} inc @param {TacticalState} B @param {number} h 半長 */
+/** 找得到位置就回傳中心（m），放不下回傳 null @param {Incident} inc @param {RoadBoard} B @param {number} h 半長 */
 function tacRrShdSlot(inc, B, h) {
   const [a, b] = tacRrShdSpan(B.traf.rd),
     occ = tacRrShdOcc(inc, B);
@@ -107,7 +109,7 @@ function tacRrShdSlot(inc, B, h) {
     if (!occ.some(([c, d]) => x - h < d + TAC_RD_GAP && x + h > c - TAC_RD_GAP)) return Math.round(x * 10) / 10;
   return null;
 }
-/** 路肩現在不能放這台車的原因；可以放回傳空字串 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 路肩現在不能放這台車的原因；可以放回傳空字串 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrShdWhy(inc, B, w) {
   const rd = B.traf.rd,
     n = tacRdShdN(rd),
@@ -120,7 +122,7 @@ function tacRrShdWhy(inc, B, w) {
   if (st === 3) return n + '清理中';
   return tacRrShdSlot(inc, B, w.h) === null ? n + '放不下' : '';
 }
-/** 派人確認路肩 @param {Incident} inc @param {TacticalState} B */
+/** 派人確認路肩 @param {Incident} inc @param {RoadBoard} B */
 function tacRrShdCheck(inc, B) {
   const rd = B.traf.rd,
     n = tacRdShdN(rd);
@@ -130,7 +132,7 @@ function tacRrShdCheck(inc, B) {
   radio(inc, '指揮官', (pol ? '請警方' : '派員') + '確認' + n + '能不能停放事故車。');
   return '正在確認' + n;
 }
-/** 每秒：確認與清理路肩 @param {Incident} inc @param {TacticalState} B */
+/** 每秒：確認與清理路肩 @param {Incident} inc @param {RoadBoard} B */
 function tacRrShdStep(inc, B) {
   const rd = B.traf.rd,
     s = rd.sh,
@@ -146,7 +148,7 @@ function tacRrShdStep(inc, B) {
   s.st = 2;
   radio(inc, '安全官', n + '確認可以使用' + (occ.length ? '，目前停著 ' + occ.length + ' 輛車' : '') + '。');
 }
-/** 路肩不能開給民車通行的原因 @param {Incident} inc @param {TacticalState} B */
+/** 路肩不能開給民車通行的原因 @param {Incident} inc @param {RoadBoard} B */
 function tacRrPassWhy(inc, B) {
   const rd = B.traf.rd;
   if (!rd.shd || (rd.k !== 'fwy' && rd.k !== 'viaduct')) return '只有國道的路肩可以暫時通行';
@@ -156,7 +158,7 @@ function tacRrPassWhy(inc, B) {
   const w = tacRdWx(B).find((w) => (w.sx !== undefined && w.st < 3) || (w.l < 0 && w.st < 2));
   return w ? '路肩停著' + tacRdWxN(B, w) : '';
 }
-/** 路肩暫時供車輛通行：開或關 @param {Incident} inc @param {TacticalState} B */
+/** 路肩暫時供車輛通行：開或關 @param {Incident} inc @param {RoadBoard} B */
 function tacRrPass(inc, B) {
   const rd = B.traf.rd;
   if (rd.shT) {
@@ -177,12 +179,12 @@ function tacRrPass(inc, B) {
 }
 
 // ===== 移走事故車 =====
-/** 這台車現在不能移走的原因（空字串表示可以動） @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 這台車現在不能移走的原因（空字串表示可以動） @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrWhy(inc, B, w) {
   const rd = B.traf.rd;
   for (const c of w.cs) {
     const x = tacCel(B, 0, c);
-    if (x.pin > 0) return '有人受困';
+    if ((x.pin || 0) > 0) return '有人受困';
     if (x.vic > 0 || x.hid > 0) return '傷患還在車內';
     if (x.h >= 0.04) return '還在燃燒';
     if (x.emb) return '殘火還沒清';
@@ -190,20 +192,20 @@ function tacRrWhy(inc, B, w) {
     if (B.leak && B.leak.on && B.leak.c === c) return '漏油還沒止住';
     if (B.sq.some((q) => q.f === 0 && q.c === c && !q.down && !TAC_RR_FREE.test(q.task))) return '隊員作業中';
   }
-  if (!w.mk) return w.mT > 0 ? '標繪中' : '等標繪位置';
-  if (!(rd.tow >= 2)) return rd.tow ? '拖吊車趕赴中' : '還沒叫拖吊車';
-  if (w.hv && rd.bigT > 0) return '大型拖吊車趕赴中';
+  if (!w.mk) return (w.mT || 0) > 0 ? '標繪中' : '等標繪位置';
+  if (!((rd.tow || 0) >= 2)) return rd.tow ? '拖吊車趕赴中' : '還沒叫拖吊車';
+  if (w.hv && (rd.bigT || 0) > 0) return '大型拖吊車趕赴中';
   return '';
 }
-/** 實際會用的方法：指定了就照指定；沒指定時路肩能放就先移到路肩 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w @returns {'shd'|'tow'} */
+/** 實際會用的方法：指定了就照指定；沒指定時路肩能放就先移到路肩 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w @returns {'shd'|'tow'} */
 function tacRrHow(inc, B, w) {
   if (w.how) return w.how;
   return tacRrShdWhy(inc, B, w) ? 'tow' : 'shd';
 }
-/** 移走這台最快要多久（秒）：評分基準與 SOP 排序用；實際時間另外看停車與動線（tac-road-move.js 的 tacRrCost） @param {TacticalState} B @param {TacRdWreck} w @param {'shd'|'tow'} how */
+/** 移走這台最快要多久（秒）：評分基準與 SOP 排序用；實際時間另外看停車與動線（tac-road-move.js 的 tacRrCost） @param {RoadBoard} B @param {TacRdWreck} w @param {'shd'|'tow'} how */
 const tacRrTime = (B, w, how) => Math.round(TAC_RR_T[w.hv ? 'big' : 'car'][how] * 0.25 + tacRrOwnT(B, w, how).t);
 
-/** 指揮官自己排了順序或開放車道：SOP 不再代排，也算一次親自做的決策 @param {TacticalState} B */
+/** 指揮官自己排了順序或開放車道：SOP 不再代排，也算一次親自做的決策 @param {RoadBoard} B */
 function tacRrMine(B) {
   const rd = B.traf.rd;
   if (rd.sopX) return '';
@@ -212,7 +214,7 @@ function tacRrMine(B) {
   rd.mine = 1;
   return '；之後由你排順序，要交回請按「SOP 代排」';
 }
-/** 排進順序；已經排了就取消 @param {Incident} inc @param {TacticalState} B @param {number} i @param {number} [first] 插到第一個 */
+/** 排進順序；已經排了就取消 @param {Incident} inc @param {RoadBoard} B @param {number} i @param {number} [first] 插到第一個 */
 function tacRrPick(inc, B, i, first) {
   const rd = B.traf.rd,
     wx = tacRdWx(B),
@@ -231,8 +233,8 @@ function tacRrPick(inc, B, i, first) {
 }
 /** 指定移車方法：先移到路肩或直接拖離；再按一次交回自動 @param {Incident} inc @param {TacticalState} B @param {number} i @param {'shd'|'tow'} how */
 function tacRrSetHow(inc, B, i, how) {
-  const w = tacRdWx(B)[i];
-  if (!w || w.st) return '';
+  const w = tacRdHas(B) && tacRdWx(B)[i];
+  if (!w || w.st || !tacRdHas(B)) return '';
   if (how === 'shd' && w.hv && !B.traf.rd.shd) return tacRdShdN(B.traf.rd) + '停不下大型車，只能直接拖離';
   w.how = w.how === how ? undefined : how;
   const n = tacRdWxN(B, w);
@@ -241,26 +243,26 @@ function tacRrSetHow(inc, B, i, how) {
   return n + (how === 'shd' ? '：先移到' + tacRdShdN(B.traf.rd) : '：直接拖離') + (why ? '（' + why + '）' : '');
 }
 
-/** 標繪位置與痕跡：車內沒有人之後才能做；警方較快，沒有警方就由隊員拍照 @param {Incident} inc @param {TacticalState} B */
+/** 標繪位置與痕跡：車內沒有人之後才能做；警方較快，沒有警方就由隊員拍照 @param {Incident} inc @param {RoadBoard} B */
 function tacRrMark(inc, B) {
   const can = (w) =>
     !w.mk &&
     !w.st &&
-    w.cs.every((c) => !(tacCel(B, 0, c).pin > 0) && !(tacCel(B, 0, c).vic > 0) && !(tacCel(B, 0, c).hid > 0));
+    w.cs.every((c) => !((tacCel(B, 0, c).pin || 0) > 0) && !(tacCel(B, 0, c).vic > 0) && !(tacCel(B, 0, c).hid > 0));
   const wx = tacRdWx(B);
-  let w = wx.find((o) => o.mT > 0 && can(o));
+  let w = wx.find((o) => (o.mT || 0) > 0 && can(o));
   if (!w) {
     w = wx.filter(can).sort((a, b) => (a.q || 99) - (b.q || 99))[0];
     if (!w) return;
     w.mT = inc.pol === POL_ST.here ? 4 : 8;
   }
-  if (--w.mT > 0) return;
+  if ((w.mT = (w.mT || 0) - 1) > 0) return;
   w.mk = 1;
   if (wx.every((o) => o.mk || o.st))
     radio(inc, inc.pol === POL_ST.here ? '警方' : '現場', '事故車位置與痕跡都標繪、拍照完成，可以移車。');
 }
 
-/** 開始移走一台 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 開始移走一台 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrStart(inc, B, w) {
   const rd = B.traf.rd,
     how = tacRrHow(inc, B, w);
@@ -286,7 +288,7 @@ function tacRrStart(inc, B, w) {
         cross.map((l) => tacRdLaneN(rd, l)).join('、') +
         '來車';
   }
-  if (w.hv && how === 'tow' && w.l >= 0 && !(rd.big >= 0)) {
+  if (w.hv && how === 'tow' && w.l >= 0 && !((rd.big ?? -1) >= 0)) {
     // 大型車直接吊走要伸腳架、轉動吊臂（移到路肩是用拖的，不必）：旁邊有開放車道就暫時多封一道
     const l = [w.l + 1, w.l - 1].find((l) => l >= 0 && l < rd.ln && !tacRdClosed(rd, l));
     if (l !== undefined) {
@@ -307,7 +309,7 @@ function tacRrStart(inc, B, w) {
       '。',
   );
 }
-/** 移走完成 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 移走完成 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrDone(inc, B, w) {
   const rd = B.traf.rd;
   w.st = w.do === 'shd' ? 2 : 3;
@@ -321,7 +323,7 @@ function tacRrDone(inc, B, w) {
       (w.st === 2 ? '已移到' + tacRdShdN(rd) : '已拖離') +
       (free ? '，' + tacRdLaneN(rd, w.l) + '沒有事故車了，清掃後可以開放。' : '。'),
   );
-  if (rd.big >= 0 && !tacRdWx(B).some((o) => o.st === 1 && o.hv)) {
+  if (rd.big !== undefined && rd.big >= 0 && !tacRdWx(B).some((o) => o.st === 1 && o.hv)) {
     const l = rd.big;
     rd.big = -1;
     // 只是暫時封的車道：沒有車停在上面就直接還給車流

@@ -3,6 +3,8 @@
 const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('cv'));
 /** 事件目標元素（事件委派：讀 dataset、closest 等動態屬性，回傳 any） @param {Event} e @returns {any} */
 const evEl = (e) => e.target;
+/** 頁面上一定有的元素（寫在 index.html 的）；可能不存在的請自己用 getElementById 判斷 @param {string} id @returns {HTMLElement} */
+const domEl = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /** 取畫布的 2D 畫筆（瀏覽器都支援，不會是 null） @param {HTMLCanvasElement} c */
 const cv2d = (c) => /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
 let ctx = cv.getContext('2d', { alpha: false });

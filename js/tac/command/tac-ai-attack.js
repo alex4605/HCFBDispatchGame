@@ -280,7 +280,7 @@ function tacAiAbove(A, q) {
     const f = x.f + 1;
     if (x.h < 0.5 || !x.v || x.f < B.bf || f >= B.F || !B.L.N[x.c].win) continue;
     const up = tacCel(B, f, x.c);
-    if (up.h > 0.05 || !(up.fu > 0) || !(up.ae > 0.05) || !has(x.f, x.c) || has(f, x.c)) continue;
+    if (up.h > 0.05 || !(up.fu > 0) || !((up.ae || 0) > 0.05) || !has(x.f, x.c) || has(f, x.c)) continue;
     if (!tacGearOK(inc, B, q, up) || !tacOrder(inc, q, 'attack', f, x.c, 1)) continue;
     radio(inc, q.cs, '帶水線到' + tacNm(B, f, x.c) + '守住窗口，不讓火沿外牆往上燒。');
     if (!q.line) A.spare--;

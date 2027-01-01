@@ -7,7 +7,7 @@ function tacDrawAerial(g, inc, B, G, TP, q, vf, T) {
   const here = q.lf === vf;
   const edge = (/** @type {number[]} */ p) => [G.bx + p[0] * G.t, G.by + p[1] * G.t];
   const tp = TP[q.u],
-    tv = TAC.tv[q.u],
+    tv = (TAC.tv || {})[q.u],
     hd = tv ? (tv.vert ? -Math.PI / 2 : Math.PI) : 0,
     vl = tv ? tv.len : 40,
     uu = findUnit(q.u),
