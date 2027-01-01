@@ -1,69 +1,5 @@
-// 戰術指揮繪製：樓層平面（站點、隔間、牆門、標記、鐵窗、民眾與架梯出入口）；屋頂在 tac-draw-roof.js
+// 戰術指揮繪製：樓層平面（隔間、牆門、標記、鐵窗、民眾與架梯出入口）；屋頂在 tac-draw-roof.js
 'use strict';
-
-// 現場站點（2D 俯視裝備與帳篷）：在樓層格與牆面之後繪製，避免被場區地面蓋住
-function tacDrawStations(g, inc, B, G, T) {
-  // 排在各自那側道路的末端路口
-  {
-    // 每個路口依大小排成格子（每格 64×50；歷史性案件正式設站放大為 96×74），大的路口先用
-    const hist = tacIsHistoric(inc, B),
-      SW0 = hist ? 96 : 64,
-      SH0 = hist ? 74 : 50;
-    const need = TAC_STN.filter(
-      (d) => B.st[d.k] && d.k !== 'decon' && d.k !== 'mdecon' && !(d.k === 'fwd' && B.fwd && !B.out),
-    ).length;
-    const cors = tacCorners(G, B.arr);
-    // 站點多、路口小時逐步縮小格子（最小 6 成），讓每個站點都有自己的位置、不互相重疊
-    let sc = 1,
-      slots = [];
-    for (; sc >= 0.6; sc -= 0.05) {
-      const SW = SW0 * sc,
-        SH = SH0 * sc;
-      slots = [];
-      cors
-        .map((cr, o) => ({ cr, o, cap: Math.max(1, Math.floor(cr[2] / SW)) * Math.max(1, Math.floor(cr[3] / SH)) }))
-        .sort((p, q) => q.cap - p.cap || p.o - q.o)
-        .forEach(({ cr }) => {
-          const cl = Math.max(1, Math.floor(cr[2] / SW)),
-            rw = Math.max(1, Math.floor(cr[3] / SH));
-          for (let j = 0; j < rw; j++)
-            for (let i = 0; i < cl; i++)
-              slots.push([cr[0] + (cr[2] * (i + 0.5)) / cl, cr[1] + (cr[3] * (j + 0.5)) / rw - 6]);
-        });
-      if (slots.length >= need) break;
-    }
-    sc = Math.max(0.6, Math.min(1, sc));
-    let i = 0;
-    for (const d of TAC_STN) {
-      const o = B.st[d.k];
-      if (!o || d.k === 'decon' || d.k === 'mdecon') continue;
-      if (d.k === 'fwd' && B.fwd && !B.out) continue; // 室內建物前進指揮所畫在目標樓層樓梯間旁
-      // 歷史性案件作業區為純作戰區，不顯示 ICS 戰區站點 2D 圖（站點已獨立設於總指揮總覽周邊空間，但效果同步套用）
-      if (inc && inc.hist && d.k !== 'fwd') continue;
-      const sp = slots[i++ % slots.length],
-        x = sp[0],
-        y = sp[1];
-      const dw = hist && tacHistStnDown(inc, B, d.k) ? ' ⚠下風' : '';
-      const lbl = tacStnLabel(d.k, inc, B) + dw;
-      g.save();
-      g.translate(x, y);
-      g.scale(sc, sc);
-      tacStnDraw(g, d.k, 0, 0, T, B, inc);
-      g.restore();
-      const ck = tacCardK();
-      g.font = '600 ' + 9.5 * ck + 'px ' + FONT;
-      const tw2 = g.measureText(lbl).width + 8 * ck;
-      g.fillStyle = dw ? 'rgba(127,29,29,.9)' : 'rgba(18,18,16,.84)';
-      const ly = y + (hist && d.k !== 'fwd' ? 29 : 15) * sc;
-      scRR(g, x - tw2 / 2, ly, tw2, 13 * ck, 3 * ck);
-      g.fill();
-      g.fillStyle = dw ? '#fca5a5' : '#eceae3';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(lbl, x, ly + 6.5 * ck);
-    }
-  }
-}
 
 function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   // 已安全搬離至屋外的桶裝瓦斯
@@ -76,41 +12,25 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       gy = d[1] + dv[1] * 34 - (dv[1] ? 0 : G.t * 0.65);
     tacGasCylDraw(g, gx, gy, 1, 'safe', T);
   }
-  // 傷患集結處（一般案件）／傷患轉運交接口（歷史性案件：轉送至總覽集中醫療站登記後送）
+  // 傷患轉運交接口（歷史性案件：轉送至總覽集中醫療站登記後送）；一般案件的傷患集結處見 tac-stn-spots.js
   const histMedQ = inc && inc.hist ? tacHistTotalMedQueue(inc) : 0;
-  if (!G.rs && (B.pts.length || (inc && inc.hist && histMedQ > 0) || onScene(inc).some((u) => u.load > 0))) {
+  if (!G.rs && inc && inc.hist && (B.pts.length || histMedQ > 0 || onScene(inc).some((u) => u.load > 0))) {
     const e = B.ents.find((x) => x.side === B.arr) || B.ents[0],
       d = tacDoor(G, e.side),
       dv = TAC_SDV[e.side];
     const bx = d[0] + dv[0] * 34 + (dv[0] ? 0 : G.t * 0.6),
       by = d[1] + dv[1] * 34 + (dv[1] ? 0 : G.t * 0.6);
-    if (inc && inc.hist) {
-      g.fillStyle = 'rgba(16,185,129,.18)';
-      scRR(g, bx - 44, by - 14, 118, 28, 5);
-      g.fill();
-      g.strokeStyle = 'rgba(52,211,153,.6)';
-      g.lineWidth = 1;
-      g.stroke();
-      g.fillStyle = '#a7f3d0';
-      g.font = '600 9.5px ' + FONT;
-      g.textAlign = 'left';
-      g.textBaseline = 'middle';
-      g.fillText('🚑 轉送總覽醫療站 (' + (histMedQ + B.pts.length) + ')', bx - 38, by);
-    } else {
-      g.fillStyle = 'rgba(236,234,227,.12)';
-      g.fillRect(bx - 36, by - 16, 90, 32);
-      B.pts.forEach((p, i) => {
-        g.fillStyle = p.sev === 'red' ? '#e2564f' : p.sev === 'yellow' ? '#e9a13b' : '#5dcaa5';
-        g.beginPath();
-        g.arc(bx - 28 + (i % 8) * 10, by - 6 + Math.floor(i / 8) * 10, 4, 0, TAU);
-        g.fill();
-      });
-      g.fillStyle = '#eceae3';
-      g.font = '10px ' + FONT;
-      g.textAlign = 'left';
-      g.textBaseline = 'top';
-      g.fillText('傷患集結 ' + B.pts.length, bx - 34, by + 6);
-    }
+    g.fillStyle = 'rgba(16,185,129,.18)';
+    scRR(g, bx - 44, by - 14, 118, 28, 5);
+    g.fill();
+    g.strokeStyle = 'rgba(52,211,153,.6)';
+    g.lineWidth = 1;
+    g.stroke();
+    g.fillStyle = '#a7f3d0';
+    g.font = '600 9.5px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText('🚑 轉送總覽醫療站 (' + (histMedQ + B.pts.length) + ')', bx - 38, by);
   }
   // 建物外牆底與 1F 騎樓
   const air = airYard(B);

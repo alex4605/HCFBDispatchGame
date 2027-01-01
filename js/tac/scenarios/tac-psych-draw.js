@@ -317,14 +317,11 @@ function tacPsychStreetLayout(G, B, P) {
     const hz = arr === 'n' || arr === 's';
     occ.push({ x: dr[0] + dv[0] * 24, y: dr[1] + dv[1] * 24, hw: hz ? 34 : 18, hh: hz ? 18 : 34 });
   }
-  // 已開設之站點帳篷（ICP 等）
-  if (B.st) {
-    const stN = Object.keys(B.st).filter((k) => B.st[k]).length;
-    const crs = tacCorners(G, arr);
-    for (let i = 0; i < Math.min(stN, crs.length); i++) {
-      const rc = crs[i];
-      occ.push({ x: rc[0] + rc[2] / 2, y: rc[1] + rc[3] / 2, hw: rc[2] / 2, hh: rc[3] / 2 });
-    }
+  // 已開設的站點與傷患集結處
+  const spots = inc && B.st ? tacStnPlan(inc, B, G).spots : {};
+  for (const k in spots) {
+    const r = spots[k].r;
+    occ.push({ x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, hw: (r[2] - r[0]) / 2, hh: (r[3] - r[1]) / 2 });
   }
 
   const o0 = (2.5 * VS) / 2 + 4,
