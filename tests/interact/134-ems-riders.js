@@ -58,7 +58,7 @@ const kin = createAppSandbox({ seed: 41 }).run(`(() => {
   for (let i = 0; i < 30; i++) { S.t += 0.1; u.y -= 0.1; escNote(u, 60); }
   const b = escBack(ESC_TRAIL.get(u.id).pts, ESC_GAP);
   o.follow = !!b && Math.abs(b.y * 60 - mapUnitVisual(u, 60).cy - ESC_GAP * 60) < 3;
-  u.st = 'give'; u.y = H.x[1]; u.path = [];
+  u.st = 'give'; u.y = H.x[1]; u.path = []; u.wait = T - 1;
   const s0 = JSON.stringify(S);
   mapEscortDraw(60); mapEscortDraw(30); selHosp = 0; drawHospView();
   o.siren = escSirens().length > 0; selHosp = null;

@@ -76,6 +76,9 @@ const hospCop = (G, v) =>
     tacRtfOfficer(g, 'patrol', r, { step: v.mv ? hospStep(S.t, 1) : 0, gun: null }),
   );
 
+/** 員警在檢傷旁等換床時站的位置 @type {WeakMap<object, number[]>} */
+const HOSP_COP_FROM = new WeakMap();
+
 /** 沿路線走在推床後面 d 公尺 @param {number[][]} pts @param {number} q 推床走了幾成 @param {number} d @param {number} mv */
 function hospBehind(pts, q, d, mv) {
   const len = hospLen(pts),
@@ -98,6 +101,7 @@ function hospCopNow(P, hi, crews, room) {
     if (c && (c.s.k === 'off' || c.s.k === 'tri') && S.t < p.go) {
       const w = hospCrew(c.u, c.a, c.p, L, Q, c.s),
         v = w.copAt;
+      if (v) HOSP_COP_FROM.set(p, [v.x, v.y]);
       // 還在車裡的不畫
       if (v && !(w.cut !== undefined && v.x > w.cut)) out.push(v);
       continue;
@@ -114,8 +118,13 @@ function hospCopNow(P, hi, crews, room) {
     const v = i ? null : hospTripAt(p, b, Q),
       // 床的左側；急救室的右側有醫護
       side = { x: b.x - 0.42, y: b.y + (b.up ? 0.9 : 1.5), a: 0, mv: 0 };
-    if (v && v.e < v.t1) out.push(hospBehind(v.pts, hosp01(v.e / v.t1), 2.9, 1));
-    else if (v && v.e < v.t1 + 1.5) {
+    if (v && v.e < v.t1) {
+      // 由等換床的位置走到病床後面，再一起走
+      const z = hospBehind(v.pts, hosp01(v.e / v.t1), 2.9, 1),
+        f = HOSP_COP_FROM.get(p) || [z.x, z.y],
+        k = gateEase(hosp01(v.e / Math.min(2, v.t1)));
+      out.push({ ...z, x: f[0] + (z.x - f[0]) * k, y: f[1] + (z.y - f[1]) * k });
+    } else if (v && v.e < v.t1 + 1.5) {
       const z = hospBehind(v.pts, 1, 2.9, 1),
         k = (v.e - v.t1) / 1.5;
       out.push({ x: z.x + (side.x - z.x) * k, y: z.y + (side.y - z.y) * k, a: z.a, mv: 1 });
