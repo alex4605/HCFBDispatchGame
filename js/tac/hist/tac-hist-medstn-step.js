@@ -395,7 +395,7 @@ function tacHistCivMove(inc, H, dt) {
     const lp = TAC_HIST_LOOPS[Math.floor(rng() * TAC_HIST_LOOPS.length)];
     if (!lp.some((p) => tacHistIsRoadBlocked(inc, p[0], p[1]))) {
       H.routes.civActors.push({
-        path: lp,
+        path: lp.map((p) => p.slice()),
         p: 0,
         spd: 0.16 + rng() * 0.08,
         seed: Math.floor(rng() * 997),
