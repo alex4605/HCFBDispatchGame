@@ -107,7 +107,7 @@ let SITE_LAMPS = { of: null, L: [] };
 const siteLamps = () =>
   (SITE_LAMPS.of === LMK
     ? SITE_LAMPS
-    : (SITE_LAMPS = { of: LMK, L: LMK.map((m) => ({ m, p: siteLampsOf(m) })).concat(parkLamps()) })
+    : (SITE_LAMPS = { of: LMK, L: [...LMK.map((m) => ({ m, p: siteLampsOf(m) })), ...parkLamps()] })
   ).L;
 
 /** 把地標的燈印在遠景燈火底圖上 @param {CanvasRenderingContext2D} g @param {number} P 每格像素 */

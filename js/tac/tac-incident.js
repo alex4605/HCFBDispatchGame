@@ -164,9 +164,9 @@ function tacIncidentStep(inc, dt, first, flow) {
   const hSecIdx = inc.hist ? tacHistIdxOf(inc, B) : -1;
   const hMedQ = inc.hist && inc.hist.med ? inc.hist.med.queue.filter((p) => p.secIdx === hSecIdx).length : 0;
   const hLoading = inc.hist
-    ? tacSecRaw(inc).filter((u) => u.load > 0 && u.carryP && u.carryP.some((p) => p.secIdx === hSecIdx)).length
+    ? tacSecRaw(inc).filter((u) => (u.load || 0) > 0 && u.carryP && u.carryP.some((p) => p.secIdx === hSecIdx)).length
     : 0;
-  const evac = B.pts.length + hMedQ + hLoading + onScene(inc).filter((u) => u.load > 0).length;
+  const evac = B.pts.length + hMedQ + hLoading + onScene(inc).filter((u) => (u.load || 0) > 0).length;
   // 主要目標達成（火已撲滅、受困者與現場傷患都已處置、沒有洩漏）：可交給轄區分隊善後
   B.hOK =
     !B.hoax &&
@@ -250,7 +250,7 @@ function tacIncidentStep(inc, dt, first, flow) {
       if (rg) {
         const g = repGain(rg, '現場指揮評等', inc),
           bn = Math.round(
-            { S: 165, A: 150, B: 100, C: 40 }[gd] *
+            ({ S: 165, A: 150, B: 100, C: 40 }[gd] || 0) *
               (1 + (KIND[inc.k].lv || 0) * 0.3) *
               pf *
               (sec ? 1 / inc.tacS.length : 1),

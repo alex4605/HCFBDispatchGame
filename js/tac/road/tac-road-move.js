@@ -29,7 +29,7 @@ function tacRdAt(rd, id) {
 
 /**
  * 移車要多久、為什麼（不改狀態，拖曳時也用來預估）
- * @param {Incident} inc @param {TacticalState} B @param {string|number} id
+ * @param {Incident} inc @param {RoadBoard} B @param {string|number} id
  * @param {{x:number,ln:number,a:number}} from @param {{x:number,ln:number,a:number}} to
  * @returns {{T:number, why:string[]}}
  */
@@ -63,7 +63,7 @@ function tacRdMoveT(inc, B, id, from, to) {
     if (p && !p.mv && on(p.x, p.ln)) own++;
   }
   for (const w of tacRdWv(B)) {
-    if (tacRdWxOf(B, w.c).st > 2) continue;
+    if (tacRdWxSt(B, w.c) > 2) continue;
     const m = tacRdWreckM(B, w);
     if (on(m.x, m.ln)) wr++;
   }
@@ -89,11 +89,11 @@ function tacRdMoveT(inc, B, id, from, to) {
   }
   return { T: Math.max(2, Math.round(t)), why };
 }
-/** 車上正拉著戒護水線或油壓管 @param {TacticalState} B @param {any} q */
+/** 車上正拉著戒護水線或油壓管 @param {RoadBoard} B @param {any} q */
 const tacRdHooked = (B, q) =>
   !!q.cvlOn || (q.task === 'extr' && q.f >= 0 && (q.ty === 'resc' || !!q.usar) && tacRdToolOf(B, q, true) === 'hyd');
 
-/** 每秒：目標換了就開始移，時間到就停好；dt 為 0 時只起步 @param {Incident} inc @param {TacticalState} B @param {number} dt */
+/** 每秒：目標換了就開始移，時間到就停好；dt 為 0 時只起步 @param {Incident} inc @param {RoadBoard} B @param {number} dt */
 function tacRdMoveStep(inc, B, dt) {
   const rd = B.traf.rd,
     at = rd.at || (rd.at = {}),
@@ -159,7 +159,7 @@ const tacRdLaneBusy = (inc, rd, l) =>
   });
 
 // ===== 拖吊車 =====
-/** 拖吊車待命的地方：下游、我方車輛後面 @param {Incident} inc @param {TacticalState} B */
+/** 拖吊車待命的地方：下游、我方車輛後面 @param {Incident} inc @param {RoadBoard} B */
 function tacRdTowWait(inc, B) {
   const rd = B.traf.rd,
     ln = rd.shd && !rd.shT ? -1 : (rd.cl.find((l) => l >= 0) ?? 0);
@@ -180,17 +180,17 @@ function tacRdTowWait(inc, B) {
   }
   return { x, ln };
 }
-/** 事故車本身的難度（秒）：評分基準也用這個，與停車好壞無關 @param {TacticalState} B @param {TacRdWreck} w @param {'shd'|'tow'} how */
+/** 事故車本身的難度（秒）：評分基準也用這個，與停車好壞無關 @param {RoadBoard} B @param {TacRdWreck} w @param {'shd'|'tow'} how */
 function tacRrOwnT(B, w, how) {
   const base = TAC_RR_T[w.hv ? 'big' : 'car'][how],
-    v = w.cs.map((c) => (tacCel(B, 0, c) || {}).vhz).filter(Boolean),
+    v = w.cs.map((c) => (tacCel(B, 0, c) || {}).vhz),
     why = /** @type {string[]} */ ([]);
   let t = base * 0.75;
-  if (v.some((x) => x.roll)) {
+  if (v.some((x) => x && x.roll)) {
     t += base * 0.4;
     why.push('翻覆要先扶正');
   }
-  if (v.some((x) => x.ev || x.bat)) {
+  if (v.some((x) => x && (x.ev || x.bat))) {
     t += 4;
     why.push('電動車要整台上平台');
   }
@@ -202,7 +202,7 @@ function tacRrOwnT(B, w, how) {
 }
 /**
  * 移走這台要多久：拖吊車開過去（ap）加上固定、拖走；why 說明慢在哪裡
- * @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w @param {'shd'|'tow'} how
+ * @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w @param {'shd'|'tow'} how
  */
 function tacRrCost(inc, B, w, how) {
   const rd = B.traf.rd,
@@ -235,7 +235,7 @@ function tacRrCost(inc, B, w, how) {
 }
 /** 拖吊車在回堵的車陣裡前進的速度（1 為不受影響） @param {Incident} inc @param {TacRoad} rd */
 function tacRdTowPace(inc, rd) {
-  if (!(rd.qL > 100)) return 1;
+  if (!((rd.qL || 0) > 100)) return 1;
   // 有路肩可以沿路肩進來；警方到場後會引導，或從下游逆向進入
   if (inc.pol === POL_ST.here) return 0.9;
   return rd.shd && !rd.shT ? 0.8 : 0.65;

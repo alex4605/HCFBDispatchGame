@@ -41,11 +41,11 @@ function tacOutPath(B, q, who, ladW, cost) {
   const key = (f, c) => (f < 0 ? -1 : f * B.W + c),
     start = key(q.f, q.c);
   const dist = new Map([[start, 0]]),
-    prev = new Map([[start, null]]);
+    prev = /** @type {Map<number, number[] | null>} */ (new Map([[start, null]]));
   const pq = [[0, q.f, q.c]];
   while (pq.length) {
     pq.sort((a, b) => a[0] - b[0]);
-    const [d, f, c] = pq.shift(),
+    const [d, f, c] = /** @type {number[]} */ (pq.shift()),
       k = key(f, c);
     if (d > (dist.get(k) ?? 1e9)) continue;
     if (f < 0) break;
@@ -71,8 +71,9 @@ function tacOutPath(B, q, who, ladW, cost) {
   let cur = [-1, 0];
   while (key(cur[0], cur[1]) !== start) {
     out.push(cur);
-    cur = prev.get(key(cur[0], cur[1]));
-    if (!cur) return [];
+    const p = prev.get(key(cur[0], cur[1]));
+    if (!p) return [];
+    cur = p;
   }
   return out.reverse();
 }

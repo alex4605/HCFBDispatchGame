@@ -6,6 +6,8 @@ function tacTopHTML(inc) {
   const B = inc.tac,
     others = S.inc.filter((i) => i !== inc),
     wait = others.filter(incNoUnit).length;
+  if (!B) return '';
+  const vf = TAC.vf || 0;
   let idle = 0;
   for (const u of S.units) if (u.st === 'idle') idle++;
   const hw = !B.hOK && !B.done && B.peak > 0 && B.p >= 0.5 ? tacHandWhy(inc, B) : [];
@@ -96,11 +98,11 @@ function tacTopHTML(inc) {
       : '<span class="tspd tfl-ctl"><i class="tfl-lbl">' +
         tacShipWords(B, '樓層 ') +
         '</i>' +
-        tacFlr(B, TAC.vf) +
+        tacFlr(B, vf) +
         ' <button data-tfl="1" title="上一層（]）"' +
-        (TAC.vf >= B.F ? ' disabled' : '') +
+        (vf >= B.F ? ' disabled' : '') +
         '>▲</button><button data-tfl="-1" title="下一層（[）"' +
-        (TAC.vf <= 0 ? ' disabled' : '') +
+        (vf <= 0 ? ' disabled' : '') +
         '>▼</button></span>') +
     '<button data-tpause="1">' +
     (paused ? '繼續' : '暫停') +

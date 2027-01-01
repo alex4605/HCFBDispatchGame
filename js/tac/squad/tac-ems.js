@@ -89,7 +89,7 @@ function tacEmsCan(B, q, k, f, c) {
   if (
     k === 'care' &&
     md === 'cond' &&
-    x.pin > 0 &&
+    (x.pin || 0) > 0 &&
     !B.rtf &&
     !B.sq.some((y) => y !== q && y.tf === f && y.tc === c && /stab|extr|shore/.test(y.task) && !y.down) &&
     !x.stab &&

@@ -21,7 +21,7 @@ function tacPsychCan(B, q, k, f, c) {
     return P.bleedCtl ? '已完成止血，正擔架後送' : '';
   }
   if (k === 'deesc' || k === 'assess' || k === 'guide' || k === 'restrain') {
-    if (q.task === 'station') return '駐守' + tacStnDef(q.stn).n + '，請先撤除站點';
+    if (q.task === 'station') return '駐守' + tacStnNm(q.stn) + '，請先撤除站點';
     if (k === 'assess' && q.ty !== 'ems') return '身體評估需使用血氧機、血糖機等救護器材，僅限救護編組（91／95）執行';
     if (k === 'restrain' && q.ty !== 'ems') return '保護性強制約束需使用約束器材與擔架，僅限救護編組（91／95）執行';
     if ((k === 'deesc' || k === 'guide') && !tacPsychHumanSq(q))

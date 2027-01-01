@@ -401,7 +401,7 @@ registerTacScenario({
   },
   readyDone: (B) => !B.pact || tacPactDone(B),
   civ: tacPortCiv,
-  done: (B) => (B.pact && TAC_PORT_DONE[B.k]) || '',
+  done: (B) => (B.pact && TAC_PORT_DONE[B.k || '']) || '',
   draw: tacPortDraw,
   overlay: tacPortOver,
 });

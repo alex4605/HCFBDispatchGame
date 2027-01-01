@@ -52,7 +52,8 @@ function tacStnStep(inc, B, dt) {
       }
     }
     B.chatT = (B.chatT === undefined ? 45 : B.chatT) - dt;
-    if (B.chatT <= 0 && !B.chat) {
+    // 戶外、沒有火也沒有毒化物的現場沒有人在用氣瓶，不問氣量
+    if (B.chatT <= 0 && !B.chat && !(B.out && tacNoFire(B) && !B.chem)) {
       B.chatT = 50 + rng() * 50;
       const qs = B.sq.filter(
         (q) =>
@@ -125,7 +126,9 @@ function tacStnStep(inc, B, dt) {
   if (inc.pol === POL_ST.here && !B.st.media && !B.done && B.vtot) {
     B.st.media = { u: null, side: B.arr, t: S.t, staff: 0, auto: 1 };
     tacEvt(inc, B, 'milestone', '警方協助開設聯訪處');
-    radio(inc, '110', '警方協助於' + TAC_SDN[B.arr] + '側封鎖線外開設聯訪處，統一對媒體與家屬發布。');
+    // 前後棟等多個作業區只報一次
+    if (tacSayGap(inc, 'media', 600))
+      radio(inc, '110', '警方協助於' + TAC_SDN[B.arr] + '側封鎖線外開設聯訪處，統一對媒體與家屬發布。');
   }
   if (B.vtot && !B.st.media && !B.done) {
     B.mediaT = (B.mediaT || 90) - dt;
@@ -253,7 +256,7 @@ function tacEMS(inc, B, dt) {
   const evM = tacHistEvacMult(inc);
   for (const u of onScene(inc)) {
     if (!isAmb(u) || u.st !== 'work' || tacStnBusy(B, u.id)) continue;
-    if (u.load > 0) {
+    if (u.load && u.load > 0) {
       u.load -= dt;
       if (u.load <= 0) {
         u.load = 0;

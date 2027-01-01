@@ -1,11 +1,11 @@
 // 車禍的交通恢復：拖吊、開放車道、等待交接與報告
 'use strict';
 
-/** 每秒：拖吊車到場、標繪、移車、清掃、開放 @param {Incident} inc @param {TacticalState} B */
+/** 每秒：拖吊車到場、標繪、移車、清掃、開放 @param {Incident} inc @param {RoadBoard} B */
 function tacRdTowStep(inc, B) {
   const rd = B.traf.rd,
     wx = tacRdWx(B),
-    pin = B.cells.some((c) => c && c.pin > 0);
+    pin = B.cells.some((c) => c && (c.pin || 0) > 0);
   if (pin) rd.pin0 = 1;
   if (wx.length && !rd.tow && inc.k !== 'kidcar') {
     // 車禍一確認就同步叫拖吊車（事故處理不必等救援結束）；其他道路案件等受困者救出後才叫
@@ -16,26 +16,27 @@ function tacRdTowStep(inc, B) {
   }
   // 業者先到了：不必等通知，在下游待命（大型車仍要另外叫大型拖吊車）
   if (rd.early === 1 && !rd.tow && wx.length) tacRdTowEarly(inc, B);
-  const go1 = rd.tow === 1 || rd.bigT > 0 ? tacRdTowPace(inc, rd) : 1;
+  const go1 = rd.tow === 1 || (rd.bigT || 0) > 0 ? tacRdTowPace(inc, rd) : 1;
   if (go1 < 0.85 && !rd.towJ) {
     rd.towJ = 1;
     radio(inc, '拖吊', '卡在回堵的車陣裡，會晚一點到。請警方引導，或留路肩給我們進來。');
   }
-  if (rd.tow === 1 && (rd.towT -= go1) <= 0) {
+  if (rd.tow === 1 && (rd.towT = (rd.towT || 0) - go1) <= 0) {
     rd.tow = 2;
     radio(inc, '拖吊', '拖吊車到場，在下游待命，要移走的事故車共 ' + tacRdWxLeft(B).length + ' 台。');
   }
-  if (rd.bigT > 0 && (rd.bigT -= go1) <= 0) radio(inc, '大型拖吊', '大型拖吊車到場，可以處理大型車。');
+  if (rd.bigT && rd.bigT > 0 && (rd.bigT -= go1) <= 0) radio(inc, '大型拖吊', '大型拖吊車到場，可以處理大型車。');
   if (wx.length) tacRrMark(inc, B);
   tacRrShdStep(inc, B);
-  for (const l in rd.sw || {}) if (rd.sw[l] > 0) rd.sw[l]--;
+  const sw = rd.sw || {};
+  for (const l in sw) if (sw[l] > 0) sw[l]--;
   // 車道上的車真的都開走了才收交通錐
   if (rd.op && --rd.op.t <= 0) {
     if (tacRdLaneBusy(inc, rd, rd.op.l) && (rd.op.x = (rd.op.x || 0) + 1) < 30) rd.op.t = 1;
     else tacRrOpened(inc, B);
   }
-  if (rd.towX > 0) rd.towX--;
-  else for (const w of wx) if (w.st === 1 && --w.w <= 0) tacRrDone(inc, B, w);
+  if (rd.towX && rd.towX > 0) rd.towX--;
+  else for (const w of wx) if (w.st === 1 && (w.w = (w.w || 0) - 1) <= 0) tacRrDone(inc, B, w);
   // 一般與大型拖吊車各一輛，照順序接下一台能動的車
   if (rd.tow === 2) {
     // 不走交通恢復的道路案件（汽機車火警等）：沒有人排順序就全部拖離
@@ -49,7 +50,7 @@ function tacRdTowStep(inc, B) {
   }
   if (rd.rec === 1) tacRecStep(inc, B);
 }
-/** 要不要先等路肩：指定移到路肩但還不能放，或沒指定、路肩正在確認 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 要不要先等路肩：指定移到路肩但還不能放，或沒指定、路肩正在確認 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrWait(inc, B, w) {
   const why = tacRrShdWhy(inc, B, w);
   if (!why || w.how === 'tow') return '';
@@ -59,16 +60,16 @@ function tacRrWait(inc, B, w) {
 }
 
 // ===== 開放車道 =====
-/** 節點在哪個車道（-1 為路肩或路外） @param {TacticalState} B @param {any} n */
+/** 節點在哪個車道（-1 為路肩或路外） @param {RoadBoard} B @param {any} n */
 function tacRdNodeLn(B, n) {
   const w = tacRdWv(B).find((o) => o.c === n.c);
   if (w) return w.l;
   if (!n.lane || n.shd) return -1;
-  if (TAC_RD_STREET[B.L.var]) return 0;
+  if (TAC_RD_STREET[B.L.var || '']) return 0;
   const l = Math.floor((n.gy + n.gh / 2 - (B.L.var === 'city' ? 0.7 : 0.5)) / 0.8);
   return l >= 0 && l < B.traf.rd.ln ? l : -1;
 }
-/** 車道還不能開放的原因；可以開放回傳空字串 @param {Incident} inc @param {TacticalState} B @param {number} l */
+/** 車道還不能開放的原因；可以開放回傳空字串 @param {Incident} inc @param {RoadBoard} B @param {number} l */
 function tacRrLaneWhy(inc, B, l) {
   const rd = B.traf.rd,
     wx = tacRdWx(B);
@@ -89,7 +90,7 @@ function tacRrLaneWhy(inc, B, l) {
 const tacRrIn = (inc, rd, l) => tacRdUnits(inc).filter((u) => (tacRdAt(rd, u.id) || { ln: -9 }).ln === l);
 /**
  * 開放車道：不指定車道時，開離作業車道最遠、已經清空的那一道；我方車輛先移走才開
- * @param {Incident} inc @param {TacticalState} B @param {number} [l] @param {number} [auto]
+ * @param {Incident} inc @param {RoadBoard} B @param {number} [l] @param {number} [auto]
  * @returns {string} 結果
  */
 function tacRoadOpenLane(inc, B, l, auto) {
@@ -107,7 +108,7 @@ function tacRoadOpenLane(inc, B, l, auto) {
   // 開放後改停其他封閉車道、路肩，或撤到路外
   for (const u of us) if (rd.pos[u.id].ln === l) delete rd.pos[u.id].man;
   rd.op = { l, t: us.length ? TAC_RR_OPENV : TAC_RR_OPEN };
-  const pin = B.cells.some((c) => c && c.pin > 0);
+  const pin = B.cells.some((c) => c && (c.pin || 0) > 0);
   if (pin && !rd.pinO) {
     rd.pinO = 1;
     radio(inc, '安全官', '受困者還沒救出就開放車道，旁邊作業的人員暴露變高，請注意上游來車。');
@@ -120,10 +121,10 @@ function tacRoadOpenLane(inc, B, l, auto) {
     (auto || rd.rec !== 1 ? '' : tacRrMine(B))
   );
 }
-/** 開放完成 @param {Incident} inc @param {TacticalState} B */
+/** 開放完成 @param {Incident} inc @param {RoadBoard} B */
 function tacRrOpened(inc, B) {
   const rd = B.traf.rd,
-    l = rd.op.l;
+    l = rd.op ? rd.op.l : -1;
   rd.op = null;
   rd.cl = rd.cl.filter((x) => x !== l);
   rd.clMan = 1;
@@ -144,7 +145,7 @@ function tacRrOpened(inc, B) {
 /**
  * 救援都完成、準備結案時呼叫：回傳 true 表示還在恢復交通，先不結案。
  * 沒有人親自指揮時交給警方與拖吊業者善後，和以前一樣直接結案
- * @param {Incident} inc @param {TacticalState} B
+ * @param {Incident} inc @param {RoadBoard} B
  */
 function tacRecWait(inc, B) {
   if (!tacRrOn(inc, B) || inc.hist || B.sec) return false;
@@ -178,7 +179,7 @@ function tacRecWait(inc, B) {
   tacRecHand(inc, B);
   return false;
 }
-/** 交給警方善後 @param {Incident} inc @param {TacticalState} B @param {number} [quiet] */
+/** 交給警方善後 @param {Incident} inc @param {RoadBoard} B @param {number} [quiet] */
 function tacRecHand(inc, B, quiet) {
   const rd = B.traf.rd;
   if (rd.rec === 2) return;
@@ -187,7 +188,7 @@ function tacRecHand(inc, B, quiet) {
   TAC.road = false;
   if (!quiet) radio(inc, '指揮官', '交通恢復交給警方與拖吊業者，消防車輛收拾返隊。');
 }
-/** 開始恢復交通：人員退出車道、打開道路配置圖 @param {Incident} inc @param {TacticalState} B */
+/** 開始恢復交通：人員退出車道、打開道路配置圖 @param {Incident} inc @param {RoadBoard} B */
 function tacRecBegin(inc, B) {
   const rd = B.traf.rd;
   rd.rec = 1;
@@ -209,7 +210,7 @@ function tacRecBegin(inc, B) {
 /**
  * 評分基準：恢復交通開始時一台都還沒移走，照最好的順序做，封閉車道的總時間（車道秒）。
  * 救援期間就先移走幾台，實際時間會比基準短
- * @param {TacticalState} B
+ * @param {RoadBoard} B
  */
 function tacRecPar(B) {
   const rd = B.traf.rd,
@@ -239,13 +240,13 @@ function tacRecPar(B) {
   }
   return best;
 }
-/** 每秒：交通恢復階段的計分、SOP 代排、完成判定 @param {Incident} inc @param {TacticalState} B */
+/** 每秒：交通恢復階段的計分、SOP 代排、完成判定 @param {Incident} inc @param {RoadBoard} B */
 function tacRecStep(inc, B) {
   const rd = B.traf.rd,
     own = rd.cl.filter((l) => l >= 0),
     left = tacRdWxLeft(B);
-  rd.loss += own.length;
-  if (left.some((w) => w.st === 1) && rd.risk && rd.risk.P < 0.5) rd.bad++;
+  rd.loss = (rd.loss || 0) + own.length;
+  if (left.some((w) => w.st === 1) && rd.risk && rd.risk.P < 0.5) rd.bad = (rd.bad || 0) + 1;
   if (!own.length && !left.length) {
     rd.rec = 2;
     rd.recE = S.t;
@@ -260,7 +261,7 @@ function tacRecStep(inc, B) {
     tacEvt(inc, B, 'milestone', '車道全部開放');
     return;
   }
-  const t = S.t - rd.recT;
+  const t = S.t - (rd.recT || 0);
   // 有工作在跑、也沒有事等指揮官決定：時間可以走快一點（tac-pace.js）
   rd.fast =
     (rd.op || left.some((w) => w.st === 1) || (rd.tow === 1 && left.some((w) => w.q > 0))) &&
@@ -287,7 +288,7 @@ function tacRecStep(inc, B) {
       left.length ? '拖吊車在等指示：請選下一台要移走的事故車，或交回 SOP 代排。' : '車道已經清空，請下令開放車道。',
     );
 }
-/** SOP 代排：先確認路肩，優先清最快能開放的車道，清空就開放 @param {Incident} inc @param {TacticalState} B */
+/** SOP 代排：先確認路肩，優先清最快能開放的車道，清空就開放 @param {Incident} inc @param {RoadBoard} B */
 function tacRecSop(inc, B) {
   const rd = B.traf.rd,
     wx = tacRdWx(B);
@@ -303,7 +304,7 @@ function tacRecSop(inc, B) {
   const l = rd.cl.find((l) => l >= 0 && !tacRrLaneWhy(inc, B, l));
   if (l !== undefined) tacRoadOpenLane(inc, B, l, 1);
 }
-/** SOP 代排開關 @param {TacticalState} B */
+/** SOP 代排開關 @param {RoadBoard} B */
 function tacRrSopTog(B) {
   const rd = B.traf.rd;
   rd.sopX = rd.sopX ? 0 : 1;
@@ -327,13 +328,15 @@ function tacRecRep(inc, B, sc, notes) {
   const hit = rd.towH || 0;
   sc.traf = Math.max(
     0,
-    Math.min(100, ((rd.par + 8 * rd.par0) / Math.max(1, rd.loss)) * 100) - hit * 20 - Math.min(20, rd.bad),
+    Math.min(100, (((rd.par || 0) + 8 * (rd.par0 || 0)) / Math.max(1, rd.loss || 0)) * 100) -
+      hit * 20 -
+      Math.min(20, rd.bad || 0),
   );
   if (sc.traf < 80 - hit * 20) notes.push('車道封閉較久：先移走最快能清空一個車道的事故車，清空就開放');
-  if (rd.bad > 5) notes.push('拖吊作業時上游沒有足夠的屏障或預警');
+  if ((rd.bad || 0) > 5) notes.push('拖吊作業時上游沒有足夠的屏障或預警');
   if (hit) notes.push('後方來車擦撞拖吊作業區 ' + hit + ' 次');
   return [
-    ['恢復通行', tacRF(rd.recE - rd.recT)],
+    ['恢復通行', tacRF((rd.recE || 0) - (rd.recT || 0))],
     ['最長回堵', (rd.qM || 0) + ' 公尺'],
   ];
 }

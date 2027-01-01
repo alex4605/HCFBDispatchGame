@@ -54,6 +54,7 @@ function tacRdFlow() {
 }
 
 /** 道路版面：車禍與國道火燒車的分車道版面（2／3／2v／3v、city、mtn），以及市區、工業區道路與巷弄（單一路面） */
+/** @type {Record<string, number>} */
 const TAC_RD_STREET = { street: 1, ind: 1, alley: 1 };
 /** 會成為事故車（畫在道路上、要拖吊）的節點種類 */
 const TAC_RD_VK = /^(car|cab|bus|cargo|scoot|tankr|garb)$/;
@@ -67,7 +68,7 @@ function tacRdLayout(inc, B) {
   const L = B.L,
     N = L.N,
     sc = B.sc && B.sc.k;
-  if (TAC_RD_STREET[L.var]) {
+  if (TAC_RD_STREET[L.var || '']) {
     // 單一路面：車道節點的上下界；事故車在路面上為 0，在路邊停車格為路肩（-1）
     const ln = N.filter((n) => n.lane && !n.walk && !n.shd);
     const ya = Math.min(...ln.map((n) => n.gy)),
@@ -130,7 +131,7 @@ function tacRoadInit(inc, B) {
     Z: Math.round((L.GW * TAC_RD_M) / 2),
     wk: G.wk,
     wv: G.wv,
-    shdN: TAC_RD_STREET[L.var] ? '路邊停車格' : '路肩',
+    shdN: TAC_RD_STREET[L.var || ''] ? '路邊停車格' : '路肩',
     tpl: '',
     cl: /** @type {number[]} */ ([]),
     pos: /** @type {Record<string, TacRoadPos>} */ ({}),
@@ -139,13 +140,14 @@ function tacRoadInit(inc, B) {
     // 種子混入地圖種子、案件位置與發生時間：同一局第 N 件案子不會每次都抽到一樣的結果（不動全域亂數）
     sd:
       (Math.imul(inc.id, 2654435761) ^
-        Math.imul(S.seed | 0, 1664525) ^
+        Math.imul((S.seed || 0) | 0, 1664525) ^
         Math.imul(Math.round(((inc.x || 0) + (inc.y || 0) * 7) * 97 + (inc.t0 || 0) * 13), 2246822519)) |
       0,
   };
   // 業者自己聽到消息或剛好在附近：有時候拖吊車比消防車先到，在下游等
   if (B.sc && B.sc.k === 'mvc' && !inc.train && inc.k !== 'kidcar' && (rd.sd >>> 9) % 100 < TAC_RD_EARLYP) rd.early = 1;
-  B.traf.rd = rd;
+  if (B.traf) B.traf.rd = rd;
+  if (!tacRdHas(B)) return rd;
   tacRdLook(rd);
   tacRsStInit(B, rd);
   tacRdFwbInit(inc, B);
@@ -153,7 +155,9 @@ function tacRoadInit(inc, B) {
   return rd;
 }
 
-/** 事故車清單（舊存檔沒有 rd.wv：當時只有車禍場景，全部車輛節點都是事故車） @param {TacticalState} B */
+/** 這個現場有沒有道路模型 @param {TacticalState | undefined | null} B @returns {B is RoadBoard} */
+const tacRdHas = (B) => !!(B && B.traf && B.traf.rd);
+/** 事故車清單（舊存檔沒有 rd.wv：當時只有車禍場景，全部車輛節點都是事故車） @param {RoadBoard} B */
 function tacRdWv(B) {
   const rd = B.traf.rd;
   if (rd.wv) return rd.wv;
@@ -177,7 +181,7 @@ function tacRoadAttach(inc, B) {
   const V = B.L && B.L.var;
   if (!V || !(TAC_RD_STREET[V] || /^[23]v?$/.test(V))) return;
   // 巷弄只有巷口進得去大型車：巷口當作上游
-  if (!B.traf) B.traf = { up: V === 'alley' && B.sc && TAC_RS_FIRE[B.sc.k] ? B.arr : TAC_RD_UP };
+  if (!B.traf) B.traf = { up: V === 'alley' && B.sc && TAC_RS_FIRE[B.sc.k] && B.arr ? B.arr : TAC_RD_UP };
   tacRoadInit(inc, B);
 }
 /** 所需預警長度（m） @param {TacRoad} rd */
@@ -252,7 +256,7 @@ function tacRdRole(rd, p) {
 /**
  * 依範本自動配置沒有被玩家拖曳過的車：屏障車（作業區上游約 18 m、斜停）、導引車（範本距離）、
  * 救助車與指揮車在作業區旁、救護車在下游車頭朝外。屏障車在邏輯格也移到上游那一側。
- * @param {Incident} inc @param {TacticalState} B
+ * @param {Incident} inc @param {RoadBoard} B
  */
 function tacRoadAuto(inc, B) {
   const rd = B.traf.rd,

@@ -81,9 +81,9 @@ function tacTgtOK(B, q, k, f, c) {
     case 'snatch':
       return tacPinFree(x) > 0 && (x.hz || 0) > 0 && !!(x.rep || x.srch >= 1 || B.out);
     case 'stab':
-      return x.pin > 0 && !x.rub && !x.stab;
+      return (x.pin || 0) > 0 && !x.rub && !x.stab;
     case 'extr':
-      return x.pin > 0 && (!x.rub || !!x.shore);
+      return (x.pin || 0) > 0 && (!x.rub || !!x.shore);
     case 'cvl':
       return tacRdCvlOk(B, f, c);
     case 'dike':

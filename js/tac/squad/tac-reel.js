@@ -16,7 +16,7 @@ function tacReelPick(B, q) {
 function tacReelCan(B, q) {
   if (q.ty === 'robot' || q.ty === 'ladder' || q.ty === 'ems' || q.ty === 'boat' || q.ty === 'med')
     return '此組不負責水帶佈線與收線';
-  if (q.task === 'station') return '駐守' + tacStnDef(q.stn).n + '，請先撤除站點';
+  if (q.task === 'station') return '駐守' + tacStnNm(q.stn) + '，請先撤除站點';
   if (q.hl) return '';
   if (q.air < 0.3) return '空氣瓶不足，需先撤出換瓶';
   return tacReelPick(B, q) ? '' : '現場沒有放下的水線';

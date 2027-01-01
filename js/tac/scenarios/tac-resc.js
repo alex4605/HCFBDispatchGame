@@ -85,6 +85,8 @@ function tacRescTask(inc, B, q, k, cl, dt) {
       (!B.mach || !B.pwOn) &&
       (!cl.rub || cl.shore) &&
       q.ty !== 'med' &&
+      // 救護組留在受困者身邊，除非集結處有人等著後送
+      (q.ty !== 'ems' || B.pts.length > 0) &&
       !B.sq.some((y) => y !== q && y.tf === q.f && y.tc === q.c && /stab|extr|shore/.test(y.task) && !y.down)
     ) {
       q.task = 'idle';
@@ -352,7 +354,7 @@ function tacRubbleAI(inc, B, free, take) {
       radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '生命探測。');
     }
   }
-  if (B.cells.some((x) => x.pin > 0 && x.vic > 0)) tacPinAI(inc, B, free, take);
+  if (B.cells.some((x) => (x.pin || 0) > 0 && x.vic > 0)) tacPinAI(inc, B, free, take);
 }
 // ===== 顯示 =====
 const tacVicCond = (vh) =>
@@ -380,7 +382,7 @@ function tacRescRows(B, x) {
   );
 }
 function tacRescHTML(B) {
-  const xs = B.cells.filter((x) => x.pin > 0 && x.vic > 0);
+  const xs = B.cells.filter((x) => (x.pin || 0) > 0 && x.vic > 0);
   if (!xs.length) return '';
   return (
     '<div class="hd mt">受困者（被夾、被壓）</div>' +

@@ -115,7 +115,7 @@ function tacZoneSet(inc, B, q) {
     inc,
     q ? q.cs : '指揮站',
     '管制區劃設完成：熱區以三角錐與警戒帶圍起，暖區留給除污走廊，冷區設在' +
-      (tacUpSide(B) ? TAC_SDN[tacUpSide(B)] + '側（上風處）' : '外圍') +
+      (tacUpNm(B) ? tacUpNm(B) + '（上風處）' : '外圍') +
       '；初始隔離約 ' +
       P.iso +
       ' 公尺。',
@@ -127,6 +127,11 @@ function tacOWind(B) {
   if (!B.owind) B.owind = tacWind();
   return B.owind;
 }
+/** 上風側的中文；四面都沒有就是空字串 @param {TacticalState} B */
+const tacUpNm = (B) => {
+  const s = tacUpSide(B);
+  return s ? TAC_SDN[s] + '側' : '';
+};
 // 上風側：四個方向中最逆風的（風從那裡吹來）；除污站、指揮站是帳篷，不一定要臨路（同樣逆風時臨路的優先）
 function tacUpSide(B) {
   const w = tacOWind(B);

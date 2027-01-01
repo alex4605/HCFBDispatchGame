@@ -38,7 +38,7 @@ const tacWhoBed = (/** @type {string} */ k) => TAC_VP_BED.has(k);
 
 /** 衣著：場所與時段常見的打扮，剩下的穿自己的便服 @param {string} at @param {string} k 房間用途 @param {{ kid: number, old: number, fem: number }} p @param {number} r 0～1 @param {boolean} night */
 function tacWhoWear(at, k, p, r, night) {
-  if (at === 'ward') return r < 0.85 ? 'gown' : '';
+  if (at === 'ward') return r < 0.85 ? 'gown' : p.old || p.kid || r < 0.94 ? '' : 'nurse';
   if (at === 'care') return r < 0.45 ? 'pj' : '';
   if (at === 'guest') return night ? (r < 0.4 && !p.kid ? 'robe' : r < 0.8 ? 'pj' : '') : r < 0.15 ? 'robe' : '';
   if (at === 'home' || at === 'dorm') {
@@ -49,7 +49,13 @@ function tacWhoWear(at, k, p, r, night) {
   if (p.kid) return '';
   if (at === 'work') return r < 0.75 ? 'work' : '';
   if (at === 'office') return r < 0.5 ? 'suit' : '';
-  if (at === 'mall') return p.old || r > 0.2 ? '' : k === 'food' || k === 'stall' ? 'apron' : 'clerk';
+  if (at === 'mall') {
+    if (k !== 'food' && k !== 'stall') return p.old || r > 0.2 ? '' : 'clerk';
+    return p.old || r > 0.22 ? '' : r < 0.08 ? 'cook' : 'apron';
+  }
+  if (at === 'temple') return r < 0.22 ? 'volun' : '';
+  // 路過的人：外送員、剛運動完的人
+  if (at === 'other' && !p.old) return r < 0.05 ? 'rider' : r < 0.12 ? 'sport' : '';
   return '';
 }
 
@@ -171,7 +177,7 @@ function tacByWho(B, p) {
     fem,
     // 住戶裡偶爾有人抱著嬰兒
     baby: home && at === 'home' && !p.kid && !p.old && H(2) < 0.08 ? 1 : 0,
-    wear: home ? tacWhoWear(at, '', { kid: p.kid, old: p.old, fem }, H(3), !!inc && tacWhoNight(inc)) : '',
+    wear: tacWhoWear(at, '', { kid: p.kid, old: p.old, fem }, H(3), !!inc && tacWhoNight(inc)),
   };
 }
 

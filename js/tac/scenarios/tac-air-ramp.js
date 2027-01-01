@@ -644,7 +644,7 @@ registerTacScenario({
     if ((!G && !F) || B.peak > 0) return null;
     const p = 1 - P.n / P.n0;
     if (G) return 0.7 * Math.min(1, Math.max(0, (0.9 - G.t) / (0.9 - TAC_BRK_COOL))) + 0.3 * p;
-    return ((B.leak.on ? 0 : 1) + (F.ign === 2 ? 1 : 0) + F.foam + (F.tow === 2 ? 1 : 0) + p) / 5;
+    return ((B.leak && B.leak.on ? 0 : 1) + (F.ign === 2 ? 1 : 0) + F.foam + (F.tow === 2 ? 1 : 0) + p) / 5;
   },
   readyDone: (B) => {
     const G = B.gear,

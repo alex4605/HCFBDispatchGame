@@ -155,6 +155,7 @@ function tacRefillPick(inc, B, q) {
   }
   if (q.noCyl === (B.st.air ? 2 : 1)) return;
   q.noCyl = B.st.air ? 2 : 1;
+  if (B.done) return; // 已經收尾，不必再請求補瓶
   radio(
     inc,
     q.cs,

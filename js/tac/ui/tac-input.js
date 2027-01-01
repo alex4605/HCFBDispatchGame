@@ -4,7 +4,7 @@
 tcv.addEventListener('contextmenu', (e) => e.preventDefault());
 // 指令按鈕滑過時，說明列顯示該指令的說明與不可執行的原因
 {
-  const tb = document.getElementById('tacBot'),
+  const tb = domEl('tacBot'),
     hv = (k) => {
       if (k !== TAC.hord) {
         TAC.hord = k;
@@ -28,7 +28,12 @@ function tacPt(e) {
     sy = (e.clientY - r.top) / TAC_UIS,
     map = inc && inc.tac && tacMapOn(inc);
   // rail：指在左側樓層列上，不算點到底下的地圖
-  return { ...viewToWorld(tacRoadOn(inc) ? null : TAC.vz, sx, sy), sx, sy, rail: !!map && sx < tacRailW(inc.tac) };
+  return {
+    ...viewToWorld(inc && tacRoadOn(inc) ? null : TAC.vz, sx, sy),
+    sx,
+    sy,
+    rail: !!map && sx < tacRailW(inc && inc.tac),
+  };
 }
 // 目前畫面的縮放鍵（換畫面就重置縮放）；道路配置模式有自己的縮放
 function tacVzKey(inc) {
@@ -53,7 +58,7 @@ tacZoomBtn.onclick = () => {
   if (inc && inc.tac) tacCamFit(inc);
   tacZoomSync();
 };
-tcv.parentElement.appendChild(tacZoomBtn);
+domEl('tacMid').appendChild(tacZoomBtn);
 function tacZoomSync() {
   const inc = findInc(TAC.id),
     v = inc && inc.tac && !tacRoadOn(inc) ? TAC.vz : null,

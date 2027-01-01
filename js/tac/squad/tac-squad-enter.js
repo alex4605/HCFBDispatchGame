@@ -114,8 +114,8 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
     if (!q.line) {
       B.cd.add(dk);
       if (B.hoseDoor) B.hoseDoor.delete(dk);
-      if (wasShut && q.task !== 'exit' && !(B._dcSay && B._dcSay.has(dk))) {
-        (B._dcSay || (B._dcSay = new Set())).add(dk);
+      // 同一組同一處只報一次，收尾之後不報
+      if (wasShut && q.task !== 'exit' && !B.done && tacSayGap(B, 'dc' + q.u + tacNm(B, q.f, ns[1]), 1e9)) {
         radio(
           inc,
           q.cs,
@@ -124,7 +124,7 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
       }
     } else {
       (B.hoseDoor || (B.hoseDoor = new Set())).add(dk);
-      if (wasShut && q.task !== 'exit')
+      if (wasShut && q.task !== 'exit' && !B.done && tacSayGap(B, 'hd' + q.u + tacNm(B, q.f, ns[1]), 1e9))
         radio(inc, q.cs, '帶水線進入' + tacNm(B, q.f, ns[1]) + '（水線卡門，門扇無法完全閉合）。');
     }
   } else if (wasShut && q.task !== 'exit')
@@ -133,7 +133,7 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
 /** 無門開口且未先掃射天花板：燒損、高溫空間上方掉落物可能砸傷入室人員 */
 function tacEnterDebris(inc, B, q, M) {
   const { farCel } = M;
-  if (farCel && !farCel.cSwp && !tacOpenAir(B, farCel) && q.ty !== 'robot' && q.task !== 'exit') {
+  if (!B.out && farCel && !farCel.cSwp && !tacOpenAir(B, farCel) && q.ty !== 'robot' && q.task !== 'exit') {
     const risk = (farCel.char || 0) >= 0.2 || farCel.h >= 0.35 || (B.dmg || 0) >= 0.4 || !!farCel.rub;
     if (risk && rng() < 0.28) {
       farCel.cSwp = 1;

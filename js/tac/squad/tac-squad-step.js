@@ -20,7 +20,7 @@ function tacSquad(inc, B, q, dt, eff) {
     if (u.st !== 'work' || !u.vstats) continue;
     if (u.code === '41' || u.code === '指') {
       if (u.vstats.cmdBonus > icpC) icpC = u.vstats.cmdBonus;
-      if (u.vstats.repeater >= 2 || u.vstats.satcom) cmdRep = 1;
+      if ((u.vstats.repeater || 0) >= 2 || u.vstats.satcom) cmdRep = 1;
     }
   }
   const hasVolLog = (B.volLog || 0) > 0;
@@ -89,6 +89,7 @@ function tacSquad(inc, B, q, dt, eff) {
   }
   // 進入瓦斯桶所在房間且能見度尚可時自動發現瓦斯桶
   if (
+    cl &&
     inside &&
     B.gas !== undefined &&
     !B.gasK &&

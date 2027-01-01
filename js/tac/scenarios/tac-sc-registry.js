@@ -138,7 +138,7 @@ function tacScRefuse(B, q, k, f, c) {
   const rt = tacRoute(B, q, f, c).concat([[f, c]]);
   for (const m of TAC_SC_DESC) {
     if (!m.refuse) continue;
-    const w = m.refuse(B, q, k, f, c, rt);
+    const w = m.refuse(B, q, k, f, c || 0, rt);
     if (w) return w;
   }
   return '';

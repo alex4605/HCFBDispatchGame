@@ -30,7 +30,7 @@ function tacTcertSafe(B, x, q) {
 // 國軍救災班位於化學污染區（需戴防護面具）
 const tacMilMask = (B, q) => {
   const x = q && q.mil && tacIn(q) ? tacCel(B, q.f, q.c) : null;
-  return !!(x && ((x.cz || 0) > 0.02 || x.hz > 0));
+  return !!(x && ((x.cz || 0) > 0.02 || (x.hz || 0) > 0));
 };
 
 // 輕搜救允許的指令：安全區初期輕搜救、人潮疏導、關門控煙、移動與撤出
@@ -42,7 +42,7 @@ function tacTcertCan(B, q, k, f, c) {
   if (!TAC_TCERTOK[k]) return who + '未受過專業消防訓練，限安全區輕搜救、搬運疏導與撤離（不執行滅火、破門或重型救助）';
   if (k === 'search' && f !== undefined && f >= 0) {
     const x = tacCel(B, f, c);
-    if (x && x.vic > 0 && x.pin > 0 && tacPinFree(x) <= 0)
+    if (x && x.vic > 0 && (x.pin || 0) > 0 && tacPinFree(x) <= 0)
       return '傷患受夾／重壓，超出' + who + '輕搜救能力，請改派消防救助組';
   }
   return '';
@@ -79,7 +79,7 @@ function tacTcertPickTarget(B, q) {
       x.ty === 'room' &&
       !B.L.N[x.c].court &&
       x.srch < 1 &&
-      !(x.pin > 0 && tacPinFree(x) <= 0) &&
+      !((x.pin || 0) > 0 && tacPinFree(x) <= 0) &&
       !B.sq.some((y) => y !== q && y.task === 'search' && y.tf === x.f && y.tc === x.c)
     ) {
       cands.push({ k: 'search', x, pr: (x.f === B.bf ? 10 : 4) + (x.vic > 0 ? 5 : 0) });
@@ -249,8 +249,8 @@ function tacTcertInit(inc, B) {
     n,
     on: 0,
     gone: 0,
-    act: [],
-    start: null,
+    act: /** @type {string[]} */ ([]),
+    start: /** @type {{ k: string, f: number, c: number } | null} */ (null),
     handT: 0,
     aiT: 0,
   });

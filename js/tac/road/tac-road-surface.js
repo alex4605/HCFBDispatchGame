@@ -239,7 +239,7 @@ function tacRoadTma(g, G, rd, T) {
   g.textAlign = 'center';
   g.textBaseline = 'top';
   g.fillText('高公局防撞車・屏障', x, y + wid / 2 + 2);
-  TAC.rdHits.push({ t: 'veh', id: 'tma', x: x - len / 2, y: y - wid / 2, w: len, h: wid });
+  (TAC.rdHits ||= []).push({ t: 'veh', id: 'tma', x: x - len / 2, y: y - wid / 2, w: len, h: wid });
 }
 /** 我方車輛與車名 */
 function tacRoadUnits(g, G, inc, rd, R, T) {
@@ -281,7 +281,7 @@ function tacRoadUnits(g, G, inc, rd, R, T) {
     if (rs) {
       const v = { x: G.sx(m), y, vert: false, rot, s: m > 0 ? 'e' : 'w', len, wid, gs: tacRsGearSide(rd, p, G.sg > 0 === opp), ar: go.ar }; // prettier-ignore
       TAC.tp[u.id] = [x, y];
-      TAC.tv[u.id] = v;
+      (TAC.tv ||= {})[u.id] = v;
       if (near && go.ar >= 1 && !at.mv && !d) tacVehOps(g, inc, inc.tac, u, v, T, tacPR(s * TAC_RD_M));
     }
     g.restore();
@@ -300,16 +300,16 @@ function tacRoadUnits(g, G, inc, rd, R, T) {
     const lab = u.cs + (at.mv ? '・移車中 ' + tacRS(Math.ceil(rd.mv[u.id].t)) : R.blkU === u ? '・屏障' : ''),
       lw = g.measureText(lab).width + 4;
     // 道路現場：人員站在哪一側，車名就寫在另一側
-    const above = near && TAC.tv[u.id].gs * (G.sg > 0 === opp ? -1 : 1) < 0;
+    const above = near && (((TAC.tv || {})[u.id] || {}).gs || 0) * (G.sg > 0 === opp ? -1 : 1) < 0;
     let ly = above ? y - wid / 2 - 12 : y + wid / 2 + 2;
     // 拉遠時車很密：只寫屏障車、移車中、拖曳中與選取的車
     if (!rs || near || d || at.mv || R.blkU === u || TAC.sq === u.id) {
       while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += above ? -10 : 10;
       labs.push({ x, y: ly, w: lw });
-      if (rs) TAC.lblPre.push([x - lw / 2, ly, lw, 10]);
+      if (rs) (TAC.lblPre ||= []).push([x - lw / 2, ly, lw, 10]);
       g.fillText(lab, x, ly);
     }
-    TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
+    (TAC.rdHits ||= []).push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }
 }
 /** 破壞救援的動力管 */

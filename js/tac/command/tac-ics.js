@@ -89,7 +89,7 @@ function tacIcsNode(inc, B, nd, cls) {
       def = tacStnDef(nd.s);
     on = !!o;
     attr = 'data-tstn="' + nd.s + '"';
-    tip = tacRStr(def.fx);
+    tip = tacRStr(def ? def.fx : '');
     if (!hist && (nd.s === 'triage' || nd.s === 'treat')) {
       tip = tip.replace(/檢傷站/g, '檢傷區').replace(/醫療站/g, '醫療區');
     }
@@ -99,7 +99,7 @@ function tacIcsNode(inc, B, nd, cls) {
         (o.staff
           ? '幕僚'
           : u
-            ? u.cs + (def.drv ? ' 司機' : '')
+            ? u.cs + (def && def.drv ? ' 司機' : '')
             : nd.s === 'media' || nd.s === 'morgue'
               ? '警方／幕僚'
               : '') || '開設中';
@@ -118,7 +118,8 @@ function tacIcsNode(inc, B, nd, cls) {
     const r = TAC_ROLE.find((x) => x.k === nd.r);
     on = !!B.role[nd.r];
     attr = 'data-trole="' + nd.r + '"';
-    tip = !hist && nd.r === 'ems' ? r.fx.replace(/醫療站/g, '醫療區') : r.fx;
+    const fx = r ? r.fx : '';
+    tip = !hist && nd.r === 'ems' ? fx.replace(/醫療站/g, '醫療區') : fx;
     st = on ? '已指派' : !B.st.icp ? '需開設指揮站' : used >= slots ? '幕僚已滿' : '可指派';
     if (!on && used >= slots) dis = ' disabled';
   }

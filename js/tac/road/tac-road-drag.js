@@ -6,8 +6,9 @@
  * @param {'down'|'move'|'up'} k @param {Incident} inc @param {number} x @param {number} y @param {PointerEvent} e
  */
 function tacRoadPtr(k, inc, x, y, e) {
-  const B = inc.tac,
-    rd = B.traf.rd,
+  const B = inc.tac;
+  if (!tacRdHas(B)) return false;
+  const rd = B.traf.rd,
     G = tacRoadGeo(rd, B.traf.up, tW, tH),
     v = G.v,
     rs = tacRsRd(rd);
@@ -71,8 +72,13 @@ function tacRoadPtr(k, inc, x, y, e) {
   if (d.pan) return true;
   if (d.id === 'tma') {
     // 防撞緩衝車：拖曳改位置、點一下切換斜停
-    if (d.mv) rd.tmaP = { x: Math.round(d.m), ln: Math.max(rd.shd ? -1 : 0, Math.min(rd.ln - 1, d.l)), a: rd.tmaP.a };
-    else rd.tmaP = { ...rd.tmaP, a: rd.tmaP.a ? 0 : 20 };
+    if (d.mv)
+      rd.tmaP = {
+        x: Math.round(d.m),
+        ln: Math.max(rd.shd ? -1 : 0, Math.min(rd.ln - 1, d.l)),
+        a: (rd.tmaP || { a: 0 }).a,
+      };
+    else if (rd.tmaP) rd.tmaP = { ...rd.tmaP, a: rd.tmaP.a ? 0 : 20 };
     tacRdMoveStep(inc, B, 0);
     msg = '高公局防撞車' + tacRdMvSay(rd, 'tma');
     return true;
@@ -97,7 +103,7 @@ function tacRoadPtr(k, inc, x, y, e) {
 const tacRsSqAt = (x, y) =>
   TAC.hits.some((h) => h.t === 'sq' && !h.veh && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
 
-/** 把車停到道路上的位置；回傳要顯示的訊息 @param {Incident} inc @param {TacticalState} B @param {Unit} u @param {number} m @param {number} l */
+/** 把車停到道路上的位置；回傳要顯示的訊息 @param {Incident} inc @param {RoadBoard} B @param {Unit} u @param {number} m @param {number} l */
 function tacRdDrop(inc, B, u, m, l) {
   const rd = B.traf.rd;
   tacRoadPlace(inc, B, u, m, l);
@@ -154,7 +160,7 @@ function tacRdMvSay(rd, id) {
   const m = rd.mv && rd.mv[id];
   return m ? '，約 ' + tacRS(Math.ceil(m.t)) + '停好' + (m.why ? '（' + m.why + '）' : '') : '';
 }
-/** 拖曳中：先告訴玩家移過去要多久、為什麼 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B */
+/** 拖曳中：先告訴玩家移過去要多久、為什麼 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {RoadBoard} B */
 function tacRdDragDraw(g, G, inc, B) {
   const rd = B.traf.rd,
     d = TAC.rv.drag;

@@ -100,6 +100,10 @@ const TAC_ROLE = [
   { k: 'ems', n: '救護組長', fx: '自動請求救護車、指派檢傷官與開設醫療站' },
 ];
 const tacStnDef = (k) => TAC_STN.find((x) => x.k === k);
+/** 站點名稱 @param {string} k */
+const tacStnNm = (k) => (tacStnDef(k) || { n: '站點' }).n;
+/** 幕僚角色名稱 @param {string} k */
+const tacRoleNm = (k) => (TAC_ROLE.find((x) => x.k === k) || { n: '幕僚' }).n;
 // 某單位是否已被站點佔用
 const tacStnBusy = (B, uid) => Object.values(B.st).some((s) => s && s.u === uid);
 // 可擔任站點的單位：小組須在屋外閒置；救護車不能正在裝載後送
@@ -113,6 +117,7 @@ function tacStnPick(inc, B, k, auto) {
   if (k === 'media' && !B.st.icp) return { why: '需先開設指揮站' };
   if (k === 'media' && inc.pol === POL_ST.here) return { u: null };
   if (k === 'fwd' && (!B.st.icp || B.F - B.bf < 5)) return { why: !B.st.icp ? '需先開設指揮站' : '五層以上建物才需要' };
+  if (!d) return { why: '沒有這個站點' };
   if (d.staff) {
     if (!B.st.icp) return { why: '需先開設指揮站（由幕僚開設）' };
     if (tacStaffUsed(B) >= tacRoleSlots(inc, B)) return { why: '幕僚不足（指揮車 2 名、行動指揮車 4 名）' };
@@ -176,7 +181,7 @@ function tacStnPick(inc, B, k, auto) {
       !q ||
       (!q.down && !q.carry && !q.cont && !q.tmv && (q.task === 'idle' || q.task === 'hold' || q.task === 'emsby'));
     const sel = !auto && TAC.sq != null ? B.sq.find((x) => x.u === TAC.sq) : null;
-    if (sel && d.codes.includes(sel.code)) {
+    if (sel && /** @type {string[]} */ (d.codes).includes(sel.code)) {
       const u = findUnit(sel.u);
       if (u && !u.load && !tacStnBusy(B, u.id) && okQ(sel)) return { u: u.id };
     }
@@ -203,7 +208,7 @@ function tacStnOpen(inc, B, k, quiet) {
   if (B.st[k]) return true;
   const r = tacStnPick(inc, B, k, !!quiet);
   if (r.why) {
-    if (!quiet) msg = tacStnDef(k).n + '：' + r.why;
+    if (!quiet) msg = tacStnNm(k) + '：' + r.why;
     return false;
   }
   const hSide =
@@ -221,19 +226,19 @@ function tacStnOpen(inc, B, k, quiet) {
     }
   }
   if (r.staff) {
-    tacEvt(inc, B, 'milestone', '開設' + tacStnDef(k).n);
-    radio(inc, '指揮站', tacStnDef(k).n + '由幕僚於' + TAC_SDN[hSide] + '側開設完成，後續到場小組至集結區報到。');
+    tacEvt(inc, B, 'milestone', '開設' + tacStnNm(k));
+    radio(inc, '指揮站', tacStnNm(k) + '由幕僚於' + TAC_SDN[hSide] + '側開設完成，後續到場小組至集結區報到。');
     return true;
   }
   if (r.selfDcn) {
-    tacEvt(inc, B, 'milestone', '開設' + tacStnDef(k).n);
-    radio(inc, '現場', tacStnDef(k).n + '已架設完成（由化災器材／司機支援），受污染人員可前往除污。');
+    tacEvt(inc, B, 'milestone', '開設' + tacStnNm(k));
+    radio(inc, '現場', tacStnNm(k) + '已架設完成（由化災器材／司機支援），受污染人員可前往除污。');
     return true;
   }
   if (k === 'air') B.airOff = 0;
-  if (tacStnDef(k).drv) {
+  if ((tacStnDef(k) || {}).drv) {
     const u = findUnit(r.u);
-    tacEvt(inc, B, 'milestone', '開設' + tacStnDef(k).n);
+    tacEvt(inc, B, 'milestone', '開設' + tacStnNm(k));
     const cpId = u && u.cfg && u.cfg.body ? u.cfg.body.comp : 'mech';
     const cpNm =
       cpId === 'digital' ? '數位空壓機（極速自動灌充）' : cpId === 'elec' ? '電動空壓機（高速灌充）' : '機械空壓機';
@@ -252,7 +257,7 @@ function tacStnOpen(inc, B, k, quiet) {
     q.stn = k;
     q.prev = null;
   }
-  tacEvt(inc, B, 'milestone', '開設' + tacStnDef(k).n);
+  tacEvt(inc, B, 'milestone', '開設' + tacStnNm(k));
   if (k === 'fwd' && q) {
     B.fwd = { f: B.fwdF, stock: tacFwdStock(B) };
     q.task = 'fwdgo';
@@ -270,7 +275,7 @@ function tacStnOpen(inc, B, k, quiet) {
   radio(
     inc,
     u ? u.cs : q ? q.cs : '110',
-    tacStnDef(k).n +
+    tacStnNm(k) +
       '開設完成' +
       (u || q ? '，由本車人員負責' + tentNote : k === 'morgue' ? '，已架設隱私圍幕與警戒區' : '，由到場警方協助') +
       '。',
@@ -292,7 +297,7 @@ function tacStnClose(inc, B, k, why) {
     q.stn = null;
   }
   if (k === 'fwd') B.fwd = null;
-  radio(inc, '受理', tacStnDef(k).n + (why || '撤除') + '。');
+  radio(inc, '受理', tacStnNm(k) + (why || '撤除') + '。');
   if (k === 'icp') for (const r in B.role) B.role[r] = 0;
 }
 // 幕僚使用數：職務與由幕僚開設的站點（集結區）
@@ -316,9 +321,9 @@ function tacRoleSet(inc, B, k, on) {
       return;
     }
     B.role[k] = 1;
-    radio(inc, '受理', '指派' + TAC_ROLE.find((x) => x.k === k).n + '。');
+    radio(inc, '受理', '指派' + tacRoleNm(k) + '。');
   } else if (!on && B.role[k]) {
     B.role[k] = 0;
-    radio(inc, '受理', '解除' + TAC_ROLE.find((x) => x.k === k).n + '。');
+    radio(inc, '受理', '解除' + tacRoleNm(k) + '。');
   }
 }

@@ -203,7 +203,7 @@ function tacRoofStep(inc, B, dt) {
             );
             tacEvt(inc, B, 'warn', '屋頂火勢延燒至直下層（' + tacNm(B, topF, x.c) + '）');
           }
-        } else if (top && top.rfPre > 0 && (top.wet || x.wet || x.h <= thr)) {
+        } else if (top && top.rfPre && top.rfPre > 0 && (top.wet || x.wet || x.h <= thr)) {
           top.rfPre = Math.max(0, top.rfPre - dt * 0.018);
           if (top.rfPre < 0.25) top.rfWarn = 0;
         }
@@ -211,7 +211,7 @@ function tacRoofStep(inc, B, dt) {
     } else {
       // 露天自然散煙，並冷卻直下層蓄熱
       x.s = Math.max(0, x.s - dt * 0.12);
-      if (top && top.rfPre > 0) {
+      if (top && top.rfPre && top.rfPre > 0) {
         top.rfPre = Math.max(0, top.rfPre - dt * 0.025);
         if (top.rfPre < 0.25) top.rfWarn = 0;
       }
