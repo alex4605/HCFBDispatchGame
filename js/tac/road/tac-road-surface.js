@@ -68,6 +68,25 @@ function tacRoadSurface(g, G, W, H, rd, B) {
   if (zl >= 0) g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
 }
+/** 路外兩側存好的圖 @type {Record<string, { cv: HTMLCanvasElement, key: string }>} */
+const RS_SIDE = {};
+/** 路外的景物自己存一張圖：天色每一格都在變的清晨傍晚，路面要重畫，這兩側不用 @param {any} g @param {number} k 哪一側 @param {any[]} sub @param {number[]} b 範圍 @param {(q: any) => void} draw */
+function tacRsSide(g, k, sub, b, draw) {
+  const m = g.getTransform ? g.getTransform() : null;
+  if (b[2] < 2 || b[3] < 2) return;
+  if (!m || !(m.a > 0) || m.b || m.c) return draw(g);
+  const C = RS_SIDE[k] || (RS_SIDE[k] = { cv: tacStillCv(), key: '' }),
+    key = [m.a, m.d, sub].join('|');
+  if (C.key !== key) {
+    C.key = key;
+    C.cv.width = Math.ceil(b[2] * m.a);
+    C.cv.height = Math.ceil(b[3] * m.d);
+    const q = cv2d(C.cv);
+    q.setTransform(m.a, 0, 0, m.d, -b[0] * m.a, -b[1] * m.d);
+    draw(q);
+  }
+  g.drawImage(C.cv, b[0], b[1], C.cv.width / m.a, C.cv.height / m.d);
+}
 /** 路外的草坡與樹：位置跟著里程走，捲動時不會跳動；高架橋下是遠遠的田與樹，壓得很暗
  * @param {any} g @param {number} org 0 公尺在哪 @param {number} W @param {number} y0 路邊 @param {number} y1 畫面邊 @param {number} s 每公尺幾像素 @param {string} k */
 function tacRsLand(g, org, W, y0, y1, s, k) {
@@ -168,10 +187,14 @@ function tacRoadPave(g, G, W, rd, H) {
       // 人行道固定寬度，後面是店面
       const wk = Math.min(strip, 24);
       rdaWalk(C, 0, W, y, y + k * wk, 'brick');
-      tacRsRoofs(g, org, W, y + k * wk, k < 0 ? 0 : H, s);
+      tacRsSide(g, k, [org, W, y, H, s], [0, k < 0 ? 0 : y, W, k < 0 ? y : H - y], (q) =>
+        tacRsRoofs(q, org, W, y + k * wk, k < 0 ? 0 : H, s),
+      );
       X.rect(0, W, y - k * 2.5, y - k * 0.5, RDA.red);
     } else {
-      tacRsLand(g, org, W, y, k < 0 ? 0 : H, s, rd.k);
+      tacRsSide(g, k, [org, W, y, H, s, rd.k], [0, k < 0 ? 0 : y, W, k < 0 ? y : H - y], (q) =>
+        tacRsLand(q, org, W, y, k < 0 ? 0 : H, s, rd.k),
+      );
       if (rd.k === 'mtn' && k < 0) {
         // 山側：水泥側溝
         X.rect(0, W, y, y - 5, '#6a685f');
