@@ -289,7 +289,9 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
   // 各車道的障礙物（事故車、我方車、警車、防撞車、拖吊車）
   const obs = /** @type {Record<number, number[][]>} */ ({});
   const add = (l, a, b) => (obs[l] || (obs[l] = [])).push([a, b]);
-  for (const o of tacRdObst(B)) add(o.ln, o.x - o.h, o.x + o.h);
+  // 受阻車輛靠在車道邊，民車從旁邊繞過，不算障礙物
+  const stuck = tacRsStuck(B);
+  for (const o of tacRdObst(B)) if (!stuck.some((k) => k.x === o.x && k.ln === o.ln)) add(o.ln, o.x - o.h, o.x + o.h);
   for (const u of tacRdUnits(inc)) {
     const p = tacRdAt(rd, u.id);
     if (p) add(p.ln, p.x - tacRdLen(u) / 2, p.x + tacRdLen(u) / 2);
@@ -319,7 +321,9 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     const hm = L / s / 2;
     if (hitO(l, m - hm, m + hm) || !free(l, m - hm, m + hm)) return;
     put(l, m - hm, m + hm);
-    const yy = c.v.k === 'scoot' ? y + (c.h - 0.5) * G.lw * 0.45 : y;
+    let yy = c.v.k === 'scoot' ? y + (c.h - 0.5) * G.lw * 0.45 : y;
+    for (const o of stuck)
+      if (o.ln === l) yy -= G.lw * 0.3 * Math.max(0, Math.min(1, 1.6 - Math.abs(m - o.x) / (hm + o.h + 6)));
     g.save();
     g.translate(x, yy);
     g.rotate((G.sg > 0 ? Math.PI : 0) + (dir < 0 ? Math.PI : 0));

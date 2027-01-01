@@ -66,7 +66,7 @@ function tacRoadGeo(rd, up, W, H) {
     rs = tacRsRd(rd),
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
     lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * (rs ? TAC_RS_LANE : TAC_RD_LANE)),
-    ih = rs && rd.k === 'viaduct' ? lw * TAC_RS_EDGE.viaduct : 0, // 高架的內側路肩
+    ih = rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
     hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
     over = tall + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
@@ -115,6 +115,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRrBayDraw(g, G, inc, B);
   tacRdWreckLayer(g, G, B, T);
+  tacRsStuckDraw(g, G, B, T);
   tacRoadCones(g, G, rd, R);
   // 民車車流（依車流模型動態產生）
   tacRdCivLayer(g, G, inc, B, R, T, W, Math.min(G.mx(0), G.mx(W)), Math.max(G.mx(0), G.mx(W)));
@@ -128,8 +129,8 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   if (S0) tacRsPeople(g, inc, B, S0, T);
   tacRdDragDraw(g, G, inc, B);
   tacSkyRoadTop(g, W, G);
-  // 救援中畫面中央留給人員與受困者，移車順序看側欄或拉遠再排
-  if (!S0 || rd.rec || tacRsFar()) tacRrBadges(g, G, inc, B);
+  // 救援中這個位置留給人員與受困者，移車順序在側欄排；進入恢復交通才在路上點
+  if (!S0 || rd.rec) tacRrBadges(g, G, inc, B);
   tacRrTags(g, G, inc, B);
   g.lineWidth = 1; // 前面畫的刹車痕、管線會依倍率加粗
   // 放大後路面會伸到按鈕與狀態列底下：墊一層底色

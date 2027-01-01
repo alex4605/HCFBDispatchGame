@@ -292,10 +292,13 @@ function tacRoadUnits(g, G, inc, rd, R, T) {
     // 道路現場：人員站在哪一側，車名就寫在另一側
     const above = near && TAC.tv[u.id].gs * (G.sg > 0 === opp ? -1 : 1) < 0;
     let ly = above ? y - wid / 2 - 12 : y + wid / 2 + 2;
-    while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += above ? -10 : 10;
-    labs.push({ x, y: ly, w: lw });
-    if (rs) TAC.lblPre.push([x - lw / 2, ly, lw, 10]);
-    g.fillText(lab, x, ly);
+    // 拉遠時車很密：只寫屏障車、移車中、拖曳中與選取的車
+    if (!rs || near || d || at.mv || R.blkU === u || TAC.sq === u.id) {
+      while (labs.some((o) => Math.abs(o.x - x) < (o.w + lw) / 2 && Math.abs(o.y - ly) < 10)) ly += above ? -10 : 10;
+      labs.push({ x, y: ly, w: lw });
+      if (rs) TAC.lblPre.push([x - lw / 2, ly, lw, 10]);
+      g.fillText(lab, x, ly);
+    }
     TAC.rdHits.push({ t: 'veh', id: u.id, x: x - len / 2, y: y - wid / 2, w: len, h: wid });
   }
 }
@@ -306,8 +309,9 @@ function tacRoadExtrLines(g, G, B, rd) {
     const p = q.task === 'extr' && q.f >= 0 && !q.down ? tacRdAt(rd, q.u) : null;
     if (!p || p.mv || (q.ty !== 'resc' && !q.usar)) continue;
     const x = tacCel(B, q.f, q.c),
-      ex = G.sx(0),
-      ey = G.ly(rd.wk.length ? rd.wk[0] : 0);
+      // 道路現場拉到正在破壞的那一台車
+      S0 = tacRsGeo(B),
+      [ex, ey] = S0 ? S0.ctr(q.c) : [G.sx(0), G.ly(rd.wk.length ? rd.wk[0] : 0)];
     if (tacGearLv(B, q, 'cutter', null) === 0 && x) {
       const px = G.sx(p.x),
         py = G.ly(p.ln);

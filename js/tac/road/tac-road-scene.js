@@ -18,17 +18,20 @@ const tacRsOn = (B) => !!(B && B.traf && tacRsRd(B.traf.rd));
 const tacRsInc = (inc) => !!inc && tacRsOn(inc.tac);
 
 /** 版面最下面那一排的高度（相對車道寬）：高架是內側路肩，其餘是邊坡、溪谷或對向的店面 */
-const TAC_RS_EDGE = { city: 0.875, mtn: 0.875, fwy: 0.875, viaduct: 0.625 };
+const TAC_RS_EDGE = { city: 0.875, mtn: 0.875, fwy: 0.625, viaduct: 0.625 };
 
-/** 邏輯格的 y → 螢幕 y：路肩、各車道、上下路外各自對齊道路畫布 @param {any} R tacRoadGeo @param {TacRoad} rd @param {number} gy */
-function tacRsY(R, rd, gy) {
-  const y1 = rd.k === 'city' ? 0.7 : 0.5,
-    yE = y1 + rd.ln * 0.8,
+/** 第一條車道的上緣（版面會隨機上下鏡射，邊坡或溪谷在上面時比較寬） @param {any} L */
+const tacRsY1 = (L) => Math.min(...L.N.map((/** @type {any} */ n) => (n.gy > 0.01 ? n.gy : 9)));
+/**
+ * 邏輯格的 y → 螢幕 y：路肩、各車道、上下路外各自對齊道路畫布
+ * @param {any} R tacRoadGeo @param {TacRoad} rd @param {number} y1 第一條車道的上緣 @param {number} GH @param {number} gy
+ */
+function tacRsY(R, rd, y1, GH, gy) {
+  const yE = y1 + rd.ln * 0.8,
     lane0 = R.ly(0) - R.lw / 2;
   if (gy < y1) return rd.shd ? R.top + (gy / y1) * R.lw : lane0 - (1 - gy / y1) * R.lw * TAC_RS_EDGE[rd.k];
   if (gy <= yE) return lane0 + ((gy - y1) / 0.8) * R.lw;
-  const h = rd.k === 'viaduct' ? 0.5 : 0.7;
-  return R.bot - (R.ih || 0) + ((gy - yE) / h) * R.lw * TAC_RS_EDGE[rd.k];
+  return R.bot - (R.ih || 0) + ((gy - yE) / (GH - yE)) * R.lw * TAC_RS_EDGE[rd.k];
 }
 
 /** 同 tacGeo 的版面物件；不是單一畫布的案件回傳 null @param {any} B */
@@ -41,7 +44,8 @@ function tacRsGeo(B) {
     t = s * TAC_RD_M,
     mob = tW <= 680,
     bx = tW / 2 + ((-L.GW / 2) * TAC_RD_M - R.sg * R.v.c) * s,
-    fy = (/** @type {number} */ y) => tacRsY(R, rd, y),
+    y1 = tacRsY1(L),
+    fy = (/** @type {number} */ y) => tacRsY(R, rd, y1, L.GH, y),
     by = fy(0),
     bw = L.GW * t,
     bh = fy(L.GH) - by,
@@ -89,11 +93,11 @@ function tacRsGeo(B) {
   };
 }
 
-/** 道路現場的空車道叫什麼：內側、外側或路肩 @param {any} B @param {any} n */
+/** 道路現場的空車道叫什麼：內側、外側或路肩；國道的路外（邊坡）畫成路肩 @param {any} B @param {any} n */
 function tacRsLaneN(B, n) {
-  const rd = B.traf.rd,
-    l = n.shd ? -1 : Math.floor((n.gy - (rd.k === 'city' ? 0.7 : 0.5)) / 0.8 + 0.01);
-  return l < 0 ? (n.gy > 1 ? '內側路肩' : '路肩') : tacRdLaneN(rd, Math.min(l, rd.ln - 1));
+  const rd = B.traf.rd;
+  if (n.shd || n.kind === 'verge') return n.gy > 1 ? '內側路肩' : '路肩';
+  return tacRdLaneN(rd, Math.max(0, Math.min(rd.ln - 1, Math.floor((n.gy - tacRsY1(B.L)) / 0.8 + 0.01))));
 }
 
 // ===== 鏡頭 =====
@@ -107,7 +111,7 @@ function tacRsLook(inc, far) {
   const rd = inc.tac.traf.rd,
     v = tacRoadView(rd, tW);
   if (far) {
-    const lo = -rd.Z - 90,
+    const lo = -rd.Z - 130, // 左邊留給車道狀態的字
       hi = Math.min(650, Math.max(tacRdNeed(rd) * 1.15, rd.Z + 160));
     v.s = Math.min(TAC_RS_NEAR - 1, (tW * 0.92) / (hi - lo));
     v.c = (hi + lo) / 2;
@@ -152,6 +156,37 @@ function tacRsFollow(inc, R) {
 }
 
 // ===== 車輛 =====
+/**
+ * 國道火燒車的受阻車輛：不是事故車、不必拖吊，停在車道裡等火場降溫；往車道的一邊靠，民車從旁邊繞過
+ * @param {any} B @returns {{c: number, x: number, h: number, ln: number}[]}
+ */
+function tacRsStuck(B) {
+  const rd = B.traf.rd;
+  if (!B.sc || B.sc.k !== 'truck' || !tacRsRd(rd) || rd.rec) return [];
+  const wv = tacRdWv(B),
+    y1 = tacRsY1(B.L),
+    /** @type {{c: number, x: number, h: number, ln: number}[]} */
+    out = [];
+  B.L.N.forEach((/** @type {any} */ n, /** @type {number} */ c) => {
+    if (n.kind !== 'car' || wv.some((w) => w.c === c)) return;
+    out.push({ c, ...tacRdWreckBase(B, { c, l: Math.floor((n.gy - y1) / 0.8 + 0.01) }) });
+  });
+  return out;
+}
+/** 受阻車輛俯視圖 @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} T */
+function tacRsStuckDraw(g, G, B, T) {
+  for (const o of tacRsStuck(B)) {
+    const h = tacRdHash(B.traf.rd.sd, o.c, 8),
+      x = tacCel(B, 0, o.c),
+      burn = x.h > 0.05,
+      col = x.char > 0.4 ? '#2c2522' : TAC_RD_CIVCOL[Math.floor(h * TAC_RD_CIVCOL.length)];
+    g.save();
+    g.translate(G.sx(o.x), G.ly(o.ln) + G.lw * 0.22);
+    g.rotate((G.sg > 0 ? Math.PI : 0) + (h - 0.5) * 0.12);
+    tacRdWreckCar(g, 'car', 4.6 * G.v.s, G.lw * 0.45, col, { cf: 0, cr: 0, roll: false }, burn, T);
+    g.restore();
+  }
+}
 /** 車身的長寬（像素）：車長照實際比例、車寬不超過車長的 1/2.3，遠看才分得出車頭方向 @param {any} G tacRoadGeo @param {any} u */
 function tacRdVehBox(G, u) {
   const len = Math.max(16, tacVehDim(u.code, G.v.s, 0, u, true)[0]);
