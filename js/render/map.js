@@ -189,8 +189,58 @@ function mapLookaheadHd(u) {
     tdy = py - u.y;
   return Math.hypot(tdx, tdy) > 1e-4 ? Math.atan2(tdy, tdx) : baseHd;
 }
+/** 正在拖著這台艇走的車；沒有被拖著走回傳 null @param {any} u */
+function mapTowOf(u) {
+  const t = u.towBy && MAP_MOVING_ST.has(u.st) ? findUnit(u.towBy) : null;
+  return t && t.st === u.st && t.inc === u.inc ? t : null;
+}
+/**
+ * 被拖著走的艇：像拖車架一樣跟在拖車畫出來的位置後面，由拖車拉著轉向。
+ * 不能自己照格子定位：拖車在高速公路上貼著平滑曲線走，艇若跟著一格一格的走向就會前後左右跳
+ * @param {any} u @param {any} tow @param {number} c
+ */
+function mapTowedVisual(u, tow, c) {
+  const a = mapUnitVisual(tow, c),
+    ax = a.cx / c - 0.5,
+    ay = a.cy / c - 0.5,
+    // 兩車中心的距離（格）：車尾接艇頭；低倍率是圖示，只錯開一點
+    D = c >= MAP_LOD_MID ? (gateRoadDim(tow, c)[0] + gateRoadDim(u, c)[0]) / 2 / c + 0.03 : 0.35,
+    v = _MAP_VEH_VIS.get(u.id);
+  let hd = a.hd,
+    r = D;
+  if (v && v.tow === tow.id && S.t >= v.t && S.t - v.t <= 1.5) {
+    const dx = ax - v.x - v.ox,
+      dy = ay - v.y - v.oy,
+      d = Math.hypot(dx, dy);
+    if (d > 1e-4 && d < 2.5) {
+      hd = Math.atan2(dy, dx);
+      // 只拉不推：拖車匯入曲線時稍微後退，艇留在原地等它往前
+      r = Math.min(D, Math.max(D - 0.2, d));
+    }
+  }
+  const x = ax - Math.cos(hd) * r,
+    y = ay - Math.sin(hd) * r;
+  _MAP_VEH_VIS.set(u.id, {
+    ox: x - u.x,
+    oy: y - u.y,
+    hd,
+    t: S.t,
+    x: u.x,
+    y: u.y,
+    arc: null,
+    hw: false,
+    out: false,
+    lane: -1,
+    ex: 0,
+    ey: 0,
+    tow: tow.id,
+  });
+  return { cx: (x + 0.5) * c, cy: (y + 0.5) * c, hd };
+}
 // 計算車輛平滑繪製座標與車頭角（轉角採車道對齊貝茲圓弧過彎，直線精準貼合車道，無瞬間彈跳與側滑）
 function mapUnitVisual(u, c) {
+  const tow = mapTowOf(u);
+  if (tow) return mapTowedVisual(u, tow, c);
   const now = S.t;
   const moving = MAP_MOVING_ST.has(u.st) && !u.ox && !u.oy;
   const useLane = c >= MAP_LOD_ALIGN || Boolean(u.ox || u.oy);
@@ -338,9 +388,7 @@ function mapUnitVisual(u, c) {
       vis.y = u.y;
     }
   }
-  const fx = useLane || inTurn || hw ? vis.ox : 0,
-    fy = useLane || inTurn || hw ? vis.oy : 0;
-  return { cx: (u.x + 0.5 + fx) * c, cy: (u.y + 0.5 + fy) * c, hd: vis.hd };
+  return { cx: (u.x + 0.5 + vis.ox) * c, cy: (u.y + 0.5 + vis.oy) * c, hd: vis.hd };
 }
 // 計算車輛於戰略地圖畫布的實際中心座標（含停車偏移或右側車道對齊）
 function mapUnitPos(u, c) {
