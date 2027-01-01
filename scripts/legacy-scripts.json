@@ -741,6 +741,7 @@
   "js/tac/draw/tac-draw-lying.js",
   "js/tac/draw/tac-draw-stn.js",
   "js/tac/draw/tac-draw-stn-hist.js",
+  "js/tac/draw/tac-stn-spots.js",
   "js/tac/fire/tac-foam-mark.js",
   "js/tac/fire/tac-water-loss.js",
   "js/tac/draw/tac-draw-foam.js",

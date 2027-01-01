@@ -1828,6 +1828,8 @@ interface TacticalUIState {
   /** 戰術畫面車輛位置與朝向（js/tac/draw/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number; foot?: number; rot?: number }>;
   lblPre?: number[][];
+  /** 消防栓畫在哪裡（站點避開） */
+  hydP?: number[] | null;
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;
   /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/ui/tac-cam.js） */
