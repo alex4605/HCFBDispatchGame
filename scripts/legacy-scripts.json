@@ -292,6 +292,7 @@
   "js/tac/hist/tac-hist-stn-surroundings.js",
   "js/tac/hist/tac-hist-stn.js",
   "js/tac/hist/tac-hist-stn-views.js",
+  "js/tac/hist/tac-hist-medstn-draw.js",
   "js/tac/hist/tac-hist-stn-views-support.js",
   "js/tac/hist/tac-hist-stn-ui.js",
   "js/tac/hist/tac-hist-stn-art.js",
