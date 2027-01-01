@@ -54,10 +54,7 @@ function tacObjBays(g, h, n) {
     g.lineTo(x, h * 0.4);
     g.stroke();
     if (i >= bays || i >= n) continue;
-    g.fillStyle = '#dc2626';
-    g.fillRect(x + w * 0.2, -h * 0.4, w * 0.6, h * 0.7);
-    g.fillStyle = '#e2e8f0';
-    g.fillRect(x + w * 0.26, -h * 0.34, w * 0.48, h * 0.14);
+    tacStnVeh(g, '11', x + w * 0.5, -h * 0.03, -Math.PI / 2, h * 0.8, w * 0.66);
   }
 }
 

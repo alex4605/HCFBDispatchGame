@@ -1,11 +1,13 @@
-// 建城：一開局把地形、道路、分隊與醫院一步步蓋出來；build() 是總流程，每一步一個函式
+// 建城：一開局把地形、道路、分隊與醫院一步步蓋出來；buildSteps() 是總流程，每一步一個函式
 // 順序不能調換：模擬亂數依序取用，換了順序同一種子會變成另一張圖
 'use strict';
-/** 建城總流程 */
-function build() {
+/** 建城總流程；yield 的 [階段, 說明] 給載入畫面用，只是停下來的地方，不影響結果 @returns {Generator<[string, string], void>} */
+function* buildSteps() {
+  yield ['city', '海岸、河川與山林'];
   buildReset();
   buildSea();
   buildHills();
+  yield ['city', '港區、機場與市區街道'];
   buildPortLand();
   buildSuburbFarms();
   buildStreets();
@@ -15,22 +17,27 @@ function build() {
   sprawl();
   buildIslandRoads();
   buildHarbourTunnel();
+  yield ['city', '國道與工業區'];
   buildFreeways();
   buildAlleys();
   buildIndustryBlocks();
+  yield ['city', '鄉間與山區道路'];
   ruralRoads();
   buildGulingTrail();
   pruneIslands();
+  yield ['city', '消防分隊與醫院'];
   placeStations();
   placeHospitals();
   spreadStations();
   placeHqAnnex();
   const { places, prot } = clearSites();
+  yield ['city', '巷弄與聯外道路'];
   thinStreets(prot);
   for (let k = 0; k < N * N; k++) SH[k] = rng();
   linkSites(places);
   pruneIslands();
   // 整體位移，補上北側郊區鄉間與西側海面，再設置北側分隊
+  yield ['city', '北側郊區與鄉鎮'];
   shiftWorld(SHX, SHY);
   extendNorth();
   HNEAR.forEach((h, i) => {
@@ -38,11 +45,13 @@ function build() {
   });
   for (const h of HOSP) for (const q of h.cells) TR[K(q[0], q[1])] = 0;
   pruneIslands();
+  yield ['city', '檢查路網'];
   relinkSites();
   roadTidy();
   roadGrades();
   indexLayers();
   ruralDetail();
+  yield ['city', '機關、場所與隧道'];
   placeSchool();
   placeLandmarks();
   buildTunnels();

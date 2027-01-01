@@ -265,8 +265,12 @@ function tacHistArtMedia(g, A, W, D, t, B, HS) {
   // SNG 衛星轉播車（7 × 2.4 m）＋碟形天線
   const vx = x0 + W - 3.2,
     vy = y0 + 1.5;
-  A.rect(vx, vy, 2.4, 7, '#f8fafc', 0.4);
-  A.rect(vx + 0.2, vy + 0.2, 2, 1.2, '#1e293b');
+  // 這裡的座標以公尺為單位，車體的線寬以像素計，先放大再畫
+  g.save();
+  g.translate(vx + 1.2, vy + 3.5);
+  g.scale(0.1, 0.1);
+  tacCivStill(g, 0, 0, -Math.PI / 2, 70, 24, { k: 'truck', col: '#e8e8e4' });
+  g.restore();
   g.fillStyle = '#cbd5e1';
   g.beginPath();
   g.arc(vx + 1.2, vy + 4.3, 0.9, 0, TAU);

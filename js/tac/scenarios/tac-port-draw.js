@@ -104,15 +104,7 @@ function quayCar(g, x, y, L, k) {
   g.ellipse(0, 0, L * 0.66, W * 0.9, 0, 0, TAU);
   g.fill();
   g.globalAlpha = 1 - k * 0.45;
-  g.fillStyle = '#c9ced4';
-  scRR(g, -L / 2, -W / 2, L, W, W * 0.28);
-  g.fill();
-  g.fillStyle = '#1d2a36';
-  scRR(g, -L * 0.24, -W * 0.42, L * 0.5, W * 0.84, W * 0.16);
-  g.fill();
-  g.fillStyle = '#b3bac1';
-  scRR(g, -L * 0.15, -W * 0.38, L * 0.3, W * 0.76, W * 0.12);
-  g.fill();
+  tacCivStill(g, 0, 0, 0, L, W, { col: '#c8ccd2', flat: true });
   g.globalAlpha = 1;
   // 車頭先沉：水蓋過引擎蓋
   g.fillStyle = 'rgba(16,58,88,' + (0.45 + 0.4 * k).toFixed(2) + ')';

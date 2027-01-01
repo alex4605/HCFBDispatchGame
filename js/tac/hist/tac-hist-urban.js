@@ -188,28 +188,8 @@ function tacHistDrawParkedCar(g, x, y, ang, seed, isScooter) {
     g.restore();
     return;
   }
-  const cols = ['#475569', '#64748b', '#334155', '#7f1d1d', '#1e3a5f', '#78716c', '#94a3b8', '#e5e7eb'];
-  const col = cols[Math.floor(_thHash(seed, 4, 9) * cols.length)];
   // 自小客車：長 4.6 m × 寬 1.8 m
-  const len = _thM(4.6),
-    wid = _thM(1.8),
-    rr = wid * 0.28;
-  g.fillStyle = 'rgba(0,0,0,.36)';
-  scRR(g, -len / 2 + wid * 0.15, -wid / 2 + wid * 0.2, len, wid, rr);
-  g.fill();
-  g.fillStyle = col;
-  scRR(g, -len / 2, -wid / 2, len, wid, rr);
-  g.fill();
-  // 前擋、後擋與車頂
-  g.fillStyle = '#0f172a';
-  g.fillRect(len * 0.12, -wid / 2 + wid * 0.12, len * 0.17, wid * 0.76);
-  g.fillRect(-len * 0.36, -wid / 2 + wid * 0.14, len * 0.11, wid * 0.72);
-  g.fillStyle = 'rgba(255,255,255,.16)';
-  g.fillRect(-len * 0.24, -wid / 2 + wid * 0.16, len * 0.36, wid * 0.68);
-  // 後視鏡
-  g.fillStyle = col;
-  g.fillRect(len * 0.1, -wid / 2 - wid * 0.1, len * 0.04, wid * 0.1);
-  g.fillRect(len * 0.1, wid / 2, len * 0.04, wid * 0.1);
+  tacCivStill(g, 0, 0, 0, _thM(4.6), _thM(1.8), { k: tacCivStillK(seed), col: tacCivCol(_thHash(seed, 4, 9)) });
   g.restore();
 }
 

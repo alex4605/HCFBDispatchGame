@@ -96,6 +96,13 @@ function buildBundle(options = {}) {
   return { js, hash, legacyCount: legacyFiles.length, outPath: BUNDLE_OUT, minified: minify };
 }
 
+const BUNDLE_ATTR_RE = /data-src="dist\/app\.bundle\.js" data-size="0"/;
+/** 把 bundle 的網址與大小（位元組，載入進度用）寫進 index.html 的載入畫面 */
+function injectBundle(html, src, js) {
+  if (!BUNDLE_ATTR_RE.test(html)) throw new Error('index.html 找不到載入畫面的 data-src="dist/app.bundle.js"');
+  return html.replace(BUNDLE_ATTR_RE, `data-src="${src}" data-size="${Buffer.byteLength(js, 'utf8')}"`);
+}
+
 if (require.main === module) {
   const t0 = Date.now();
   const minify = process.argv.includes('--minify');
@@ -116,4 +123,5 @@ module.exports = {
   readLegacyManifest,
   computeInputSignature,
   buildBundle,
+  injectBundle,
 };

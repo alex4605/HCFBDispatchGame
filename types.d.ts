@@ -2795,3 +2795,8 @@ interface Cell {
   /** 落水者抓著員警拋的救生圈：不再漂走、體力流失較慢 */
   buoy?: number;
 }
+
+/** 載入畫面（index.html 內嵌）；測試殼沒有這個物件 */
+interface Window {
+  hcfbBoot?: { stage(key: string, done: number, text?: string): void; start(): void; done(): void };
+}

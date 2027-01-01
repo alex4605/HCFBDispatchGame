@@ -149,11 +149,10 @@ function tacHoistDraw(g, B, r) {
     g.fillStyle = 'rgba(0,0,0,.45)';
     g.fillRect(-wd * 0.5 + 6, -len * 0.5 + 7, wd, len);
   }
-  g.fillStyle = tacCel(B, B.bf, B.hoist.c).char > 0.5 ? '#3a3633' : '#7f95a8';
-  scRR(g, -wd * 0.5, -len * 0.5, wd, len, wd * 0.22);
-  g.fill();
-  g.fillStyle = '#20262c';
-  g.fillRect(-wd * 0.38, -len * 0.22, wd * 0.76, len * 0.13);
-  g.fillRect(-wd * 0.38, len * 0.24, wd * 0.76, len * 0.1);
+  tacCivStill(g, 0, 0, -Math.PI / 2, len, wd, {
+    col: '#8a919b',
+    burn: tacCel(B, B.bf, B.hoist.c).char > 0.5,
+    flat: true,
+  });
   g.restore();
 }

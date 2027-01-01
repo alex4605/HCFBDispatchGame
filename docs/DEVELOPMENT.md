@@ -14,7 +14,7 @@
 發布包的特性：
 - 所有路徑都是相對路徑，放在網域根目錄、子路徑或 itch.io 的 iframe 裡都能執行。
 - bundle 已壓縮（約 3.3 MB，傳輸時 gzip 約 1.2 MB），檔名帶內容雜湊，部署新版後玩家不會讀到舊快取。
-- 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。
+- 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。載入畫面分五個階段，並顯示正在載入的項目。
 - 瀏覽器封鎖本機儲存時（itch.io 嵌入頁封鎖第三方 Cookie、無痕模式）遊戲照常執行，並提示玩家用遊戲選單「存檔」的「匯出／匯入存檔檔」保留進度。
 
 ### GitHub Pages
@@ -121,8 +121,10 @@ git push origin v1.1.0
 - **倒塌後沒有樓板**：`js/tac/building/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
 - **上屋頂**：`js/tac/squad/tac-roof-rescue.js`，指令 `roofres`。避難民眾站在 `B.roofC`；小組由頂樓樓梯間走上去，經過就打開屋頂出入口（`B.roof`，樓梯間往上排煙）。雲梯搭在屋頂邊緣（`tacRoofEdge`），隊員分「登上、接人、帶到梯邊、下梯」四段（`q.rf`），帶下梯才扣 `B.roofV`；雲梯在接人時，屋頂上的小組改為幫忙扶人。`roof` 只剩關上出入口，出入口關著時下 `roof` 等於 `roofres`。
 - **直接點門**：`js/tac/building/tac-door-pick.js`。`tacDrAt` 找游標旁的門，選單 `tacDrActs` 只列符合現況的事，`tacDrSide` 決定站在哪一側。沒試過的鎖（不在 `B.lkK`）不能先說出來。
+- **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
 - **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
+- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。
@@ -215,7 +217,7 @@ git push origin v1.1.0
 - **哪些案件用得到水**：一律問 `incWet(inc)`（`js/sim/unit-water.js`），不要直接看 `KIND[inc.k].w`；車禍之類原本不用水的案件一旦起火，`tacWetStep` 會設 `inc.wet` 並開始接水源。水線明細在水源部署圖右側，側欄只有不能開圖的案件才有「水線」分頁。
 - **滅火劑與用水量**：`js/sim/water-agent.js`。用水量一律問 `wagUse(inc, 線數)`（含分水器與 CAFS 省水），不要自己乘 `LPS`；燒的是不是油料問 `wagLiquid`、是不是鋰電池問 `wagLi`。本案的泡沫策略放在水源部署圖右側（`js/tac/ui/tac-foam-panel.js`），作戰規則只留全域預設。瞄子開多大問 `wagOpen(q, B)`，整場實際開著的比例存在 `inc.duty`（`wagUse` 已經乘進去）；新增一種平常關著瞄子的任務時加進 `WAG_OPEN`。
 - **後勤專款與耗材**：`js/sim/logistics.js` 管專款、庫存與每日補貨，`logistics-use.js` 管哪裡用掉，`foam-stock.js` 管泡沫原液，畫面在 `js/ui/hq-logistics.js`。用掉耗材一律呼叫 `lgTake(種類, 萬元)`，不要直接改 `S.lg.st`，也不要再扣局庫；`lgTake` 會在庫存用完時臨時採購並記帳。現在打的是哪一類泡沫問 `foamKindOf`（小組）或 `foamOfUnit`（戰略地圖上的車），B 類還剩多少問 `foamLeft`。訓練、外縣市與義消的車不算我們的帳。
-- **泡沫痕跡**：每個空間的 `fmA`（CAFS）、`fmB`（B 類泡沫毯）由 `js/tac/fire/tac-foam-mark.js` 每步更新、會存檔；`js/tac/draw/tac-draw-foam.js` 只負責畫（`fmAg`、`fmBg` 記各是怎麼發泡的：0 一般 CAFS、1 高倍率 CAFS、2 一般瞄子，見 `tacFoamGen`）。清水射流在 `js/tac/draw/tac-draw-water.js`，11／16／57／61 的車頂在 `js/tac/vehicles/tac-veh-deck-water.js`；其他車種的車頂依類別放在 `tac-veh-deck-aerial／rescue／ems／command.js`，對照表是 `TAC_VEH_DECK`。同車種的外觀差分由 `tacVehLook`（警車 `tacPolLook`）從編號算出，不存檔、不用 `rng()`。戰略地圖上的泡沫顏色在 `js/render/scene-water.js` 的 `WCOL`。
+- **泡沫痕跡**：每個空間的 `fmA`（CAFS）、`fmB`（B 類泡沫毯）由 `js/tac/fire/tac-foam-mark.js` 每步更新、會存檔；`js/tac/draw/tac-draw-foam.js` 只負責畫（`fmAg`、`fmBg` 記各是怎麼發泡的：0 一般 CAFS、1 高倍率 CAFS、2 一般瞄子，見 `tacFoamGen`）。清水射流在 `js/tac/draw/tac-draw-water.js`，周界防護（鄰棟）的站位與落點在 `js/tac/draw/tac-draw-cover.js`，11／16／57／61 的車頂在 `js/tac/vehicles/tac-veh-deck-water.js`；其他車種的車頂依類別放在 `tac-veh-deck-aerial／rescue／ems／command.js`，對照表是 `TAC_VEH_DECK`。同車種的外觀差分由 `tacVehLook`（警車 `tacPolLook`）從編號算出，不存檔、不用 `rng()`。戰略地圖上的泡沫顏色在 `js/render/scene-water.js` 的 `WCOL`。
 - **大型場所的火**：廠房、倉庫、堆置場一格比住宅房間大，壓制與殘火處理時間依 `tacSpan(B)` 拉長（`js/tac/squad/tac-squad-in-fire.js`）。污染區的火先問 `tacGearOK`，穿消防衣進不去的就由砲塔或過渡射水在屋外打到熄；真的射不到又設了除污站，才強攻後除污。油火由帶 B 類原液的車先打（`tacAiOil`、`tacOilFirst`），壓下來才去搜索。貨櫃、倉庫高架與回收物是 `x.deep`（深層悶燒），殘火處理要久、瞄子全開。氣瓶時間在 `TAC_AIR`，門控脈衝最多幾輪在 `TAC_DP.max`，都以現場時間換算（1 秒＝現場 10 秒）。出水口不夠時的先後在 `tacLines`：`tacStandby`（暫停射水的過渡射水）排最後，砲塔要兩線水量、不夠就等。上一層守線是 `tacAiAbove`。已知污染區（`tacHzKnown`）時，`q.pc` 不為 1（不是玩家下令）的小組不會踏進去；沒有除污站時走 `tacGrossDecon`。受理時不是火警、後來才起火的案件由 `tacWetStep` 補挑水源，要傳 `inc.bigOK`，不然大車進不去的山路會一直等水庫車。
 - **國道案件**：車道上的車禍、火燒車由 `hwSpot` 放在國道格，車也只停國道格（`parkArms`），畫面用 `hwOff` 對齊平滑過的路面。`incNoHyd` 為真時沒有消防栓可接，也不能吸水，一律水庫車循環送水；隧道與加油站不算。
 - **消防栓分布**：`reset()` 先用 `rng()` 撒市區、工業區與聚落的栓，再由 `js/world/hydrant-fill.js` 補郊區過渡帶（沿路約 280 公尺）與鄉間（約 420 公尺）的幹道與一般道路。補的位置只看地圖，不呼叫 `rng()`，消防栓也不寫進存檔，所以改密度（`HYD_GAP_*`）後舊存檔讀進來就會套用。田間小路、山區與農地工廠旁刻意不補。

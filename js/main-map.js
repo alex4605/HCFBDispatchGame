@@ -293,6 +293,8 @@ cv.addEventListener('dblclick', () => {
     dirty();
   }
 });
+/** 開機中：城市還沒蓋好，不回應視窗大小變化 */
+let booting = false;
 /** 地圖畫布配合版面大小；大小沒變就不動，免得白白清掉畫面（點設施時閃一下）。變了就立刻重畫，不留一幀空白 */
 function size() {
   const w = $('mapwrap'),
@@ -319,6 +321,7 @@ function size() {
   if (S) draw();
 }
 window.addEventListener('resize', () => {
+  if (booting) return; // 城市還沒蓋好，開完機會再量一次
   size();
   if (TAC.open) sizeTac();
 });
@@ -330,11 +333,6 @@ scv.addEventListener('dblclick', () => {
     dirty();
   }
 });
-size();
-reset();
-mapBgReset(true);
-// 測試用：?pause=1 載入後先暫停，避免即時畫面迴圈在測試開始前推進模擬
-if (RNG_QS.get('pause') === '1') paused = true;
 registerUiHost({
   isTacOpen: () => Boolean(TAC.open),
   getTacGroups: () => TAC_GRP,
@@ -541,11 +539,23 @@ function loop(ts) {
   loopAt = TAC.open ? '戰術' : sel === HQ_ID ? '局本部' : selStn !== null ? '分隊' : selHosp !== null ? '醫院' : '地圖';
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
-// 遊戲迴圈已啟動：移除 index.html 的載入畫面
-{
-  const boot = document.getElementById('boot');
-  if (boot && boot.className !== 'err') boot.remove();
+/** 載入畫面後三個階段各有幾步，對應 buildSteps、resetSteps 與 bootSteps 裡的 yield */
+const BOOT_N = { city: 9, fleet: 3, title: 2 };
+/** 開機的各個步驟 @returns {Generator<[string, string], void>} */
+function* bootSteps() {
+  size();
+  yield* resetSteps();
+  mapBgReset(true);
+  yield ['title', '佈置示範現場'];
+  titleOpen();
+  titleStageStep(1 / 60);
+  yield ['title', '繪製全市地圖'];
+  last = performance.now();
+  loop(last);
+}
+function bootDone() {
+  booting = false;
+  if (window.hcfbBoot) window.hcfbBoot.done();
   if (!storageAvailable())
     uiToast(
       '無法使用本機儲存',
@@ -554,4 +564,43 @@ requestAnimationFrame(loop);
       9000,
     );
 }
-if (RNG_QS.get('pause') !== '1') titleOpen();
+/** 一步步開機，步驟之間讓瀏覽器更新載入畫面；離上次更新不久就直接接著做，速度快的電腦不會因此變慢 */
+function bootRun() {
+  const it = bootSteps(),
+    n = { city: 0, fleet: 0, title: 0 };
+  let shown = 0;
+  const go = () => {
+    shown = performance.now();
+    for (;;) {
+      const r = it.next();
+      if (r.done) return bootDone();
+      const [k, tx] = /** @type {[string, string]} */ (r.value);
+      if (window.hcfbBoot) window.hcfbBoot.stage(k, n[k]++ / BOOT_N[k], tx);
+      if (document.hidden || performance.now() - shown < 24) continue;
+      // 等畫面真的更新過再做下一步；分頁中途被切到背景時 rAF 不會來，改由計時器接手
+      let on = false;
+      const next = () => {
+        if (on) return;
+        on = true;
+        go();
+      };
+      requestAnimationFrame(() => setTimeout(next));
+      setTimeout(next, 250);
+      return;
+    }
+  };
+  // 第一步之前先讓「程式載入完成」畫出來
+  setTimeout(go);
+}
+if (RNG_QS.get('pause') === '1') {
+  // 測試用：?pause=1 一次做完、先暫停、不開標題，避免即時畫面迴圈在測試開始前推進模擬
+  size();
+  reset();
+  mapBgReset(true);
+  paused = true;
+  requestAnimationFrame(loop);
+  bootDone();
+} else {
+  booting = true;
+  bootRun();
+}
