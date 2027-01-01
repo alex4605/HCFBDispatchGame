@@ -48,8 +48,17 @@ function tacEmsReadyAt(G, B, q) {
   const d = tacDoor(tacQuayG(G), q.ws),
     v = TAC_SDV[q.ws],
     i = B.sq.filter((/** @type {any} */ y) => y.task === 'emsby').indexOf(q),
-    o = -(G.t * 0.9 + Math.max(0, i) * tacPR(G.t) * 8);
-  return [d[0] + v[0] * 24 + (v[0] ? 0 : o), d[1] + v[1] * 24 + (v[1] ? 0 : o)];
+    r = tacPR(G.t),
+    o = -(G.t * 0.9 + Math.max(0, i) * r * 8),
+    dep = Math.max(24, r * 5); // 樓下的民眾站在靠牆那一排，擔架再往外一點
+  return [d[0] + v[0] * dep + (v[0] ? 0 : o), d[1] + v[1] * dep + (v[1] ? 0 : o)];
+}
+/** 已經在這一側備妥擔架的小組，沿著牆面的位置 @param {any} G @param {any} B @param {string} s @returns {number[]} */
+function tacEmsReadyLats(G, B, s) {
+  const hz = s === 'n' || s === 's';
+  return (B.sq || [])
+    .filter((/** @type {any} */ q) => q.task === 'emsby' && q.ws === s && q.f < 0)
+    .map((/** @type {any} */ q) => tacEmsReadyAt(G, B, q)[hz ? 0 : 1]);
 }
 /** 擔架的方向：和牆面平行 @param {any} q */
 const tacEmsReadyAng = (q) => (TAC_SDV[q.side] && TAC_SDV[q.side][0] ? Math.PI / 2 : 0);

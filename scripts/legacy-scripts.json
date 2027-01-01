@@ -753,6 +753,7 @@
   "js/tac/draw/tac-draw-man.js",
   "js/tac/people/tac-who.js",
   "js/tac/draw/tac-draw-civ-wear.js",
+  "js/tac/draw/tac-draw-civ-carry.js",
   "js/tac/draw/tac-draw-tcert.js",
   "js/tac/draw/tac-draw-civ.js",
   "js/tac/draw/tac-draw-civ-stamp.js",

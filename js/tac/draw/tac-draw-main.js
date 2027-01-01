@@ -281,6 +281,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacDrawCrowd(g, B, G, vf, T);
   tacDrawAskPeople(g, inc, B, tacQuayG(G), vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
+  tacDrawBySay(g);
   skySceneEnd();
   tacQuakeDust(g, B, G, vf);
   tacTicDraw(g, B, G, vf);

@@ -218,6 +218,6 @@ function tacSquadDog(X, Q, pr0) {
   g.save();
   g.translate(d.x, d.y);
   g.rotate(d.a);
-  tacK9Dog(g, fr, { kind: 'sar', pose: d.pose, step: d.step || 0, t: T + qun, bark: d.bark });
+  tacK9Dog(g, fr, { kind: 'sar', pose: d.pose, step: d.step || 0, t: T + qun, bark: d.bark, sd: qun });
   g.restore();
 }

@@ -33,7 +33,7 @@ function tacAskStand(G, B, q) {
     a = p && p.f < 0 && tacAskSpot(G, B, p, TAC.vf);
   if (!a) return null;
   const v = TAC_SDV[q.side],
-    r = tacPR(G.t) * 3.6;
+    r = tacPR(G.t) * (B.rtf && p.asm ? -3.6 : 3.6); // 對街的集合點：從靠建物那一面過去問
   return [a[0] + v[0] * r, a[1] + v[1] * r];
 }
 /** @param {CanvasRenderingContext2D} g @param {any} inc @param {any} B @param {any} G @param {number} vf @param {number} T */

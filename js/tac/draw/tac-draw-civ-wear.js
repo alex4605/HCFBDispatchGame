@@ -17,6 +17,17 @@ const CIV_WEAR = {
   suit: { cut: 'suit', top: ['#2b3445', '#3a3f4b', '#4a4038', '#27364f'], same: 1 },
   work: { cut: 'work', top: ['#4b5d78', '#5f6470', '#6b6a52', '#3f5f5a'], pant: '#3a4250' },
   apron: { cut: 'apron', top: ['#f1f5f9', '#c9d3df', '#d9c7b0'], pant: '#334155' },
+  cook: { cut: 'cook', top: ['#f8fafc', '#eef2f6'], pant: '#2b3140', foot: '#111827' },
+  rider: { cut: 'rider', top: ['#e0457b', '#2f9e5f', '#2b3445'], pant: '#1f2937' },
+  nurse: { cut: 'scrub', top: ['#8fc7d9', '#c9b8e0', '#a9d3bd', '#f0c4cf'], same: 1, foot: '#f8fafc' },
+  sport: {
+    cut: 'jersey',
+    top: ['#e0563f', '#2f7fc1', '#35a06b', '#f0b429', '#20242c'],
+    pant: '#20242c',
+    bare: 1,
+    foot: '#f8fafc',
+  },
+  volun: { cut: 'volun', top: ['#f1e9d6', '#cfd6df', '#6b7280'], pant: '#3f3f46' },
   clerk: { cut: 'vest', top: ['#c0392b', '#1f7a4d', '#c77d1e', '#2563a8'], pant: '#2e3440' },
 };
 /** 自己挑衣服時才有的款式：女性的洋裝與花上衣、長者的花上衣與汗衫 */
@@ -82,6 +93,32 @@ function civWearTop(g, r, k, R) {
   } else if (k.cut === 'dress') {
     R(0.26, -0.24, 0.6, 0.48, k.skin);
     R(-0.7, -1.1, 0.1, 2.2, 'rgba(255,255,255,.45)');
+  } else if (k.cut === 'cook') {
+    // 雙排釦廚師服與圍裙
+    R(0.1, -0.5, 0.9, 1, '#e2e8f0');
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) R(0.3 + i * 0.17, s * 0.22 - 0.04, 0.08, 0.08, '#475569');
+    R(-0.6, -0.9, 0.1, 1.8, '#94a3b8');
+  } else if (k.cut === 'rider') {
+    // 外送員：胸口與手臂反光
+    R(0.28, -1, 0.11, 2, '#e5e7eb');
+    R(-0.5, -1.1, 0.1, 2.2, '#e5e7eb');
+    R(0.4, -0.04, 0.5, 0.08, 'rgba(0,0,0,.35)');
+  } else if (k.cut === 'scrub') {
+    // 護理師：V 領、胸前名牌與筆
+    R(0.28, -0.2, 0.5, 0.4, k.skin);
+    R(0.4, 0.34, 0.24, 0.26, '#f8fafc');
+    R(0.42, -0.56, 0.2, 0.06, '#1d4ed8');
+  } else if (k.cut === 'jersey') {
+    // 運動背心：露肩、背號
+    for (const s of [-1, 1]) R(-1, s * 1.02 - 0.24, 2, 0.48, k.skin);
+    for (const s of [-1, 1]) R(-0.9, s * 0.72 - 0.05, 1.8, 0.1, 'rgba(255,255,255,.75)');
+    R(-0.66, -0.26, 0.16, 0.52, '#f8fafc');
+  } else if (k.cut === 'volun') {
+    // 廟裡的志工：紅背心黃滾邊
+    R(-0.72, -0.8, 1.5, 1.6, '#b91c1c');
+    for (const s of [-1, 1]) R(-0.72, s * 0.76 - 0.05, 1.5, 0.1, '#fbbf24');
+    R(0.14, -0.05, 0.7, 0.1, '#fbbf24');
+    R(-0.64, -0.4, 0.14, 0.8, '#fde68a');
   } else if (k.cut === 'flor')
     for (let i = 0; i < 15; i++) {
       const x = (-0.6 + (i % 5) * 0.3) * r,
@@ -117,7 +154,20 @@ function civWearLie(k, R, up) {
   } else if (k.cut === 'apron' && up) R(-0.3, -0.17, 0.6, 0.34, k.sd % 2 ? '#7a3b2e' : '#2f5d46');
   else if (k.cut === 'polo' && up) R(0.3, -0.12, 0.05, 0.24, 'rgba(255,255,255,.65)');
   else if (k.cut === 'dress') R(-0.14, -0.4, 0.035, 0.8, 'rgba(255,255,255,.5)');
-  else if (k.cut === 'flor')
+  else if (k.cut === 'cook' && up) {
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) R(0.02 + i * 0.12, s * 0.07 - 0.015, 0.03, 0.03, '#475569');
+  } else if (k.cut === 'rider') {
+    R(0.1, -0.4, 0.05, 0.8, '#e5e7eb');
+  } else if (k.cut === 'scrub' && up) {
+    R(0.3, -0.07, 0.14, 0.14, k.skin);
+    R(0.12, 0.1, 0.1, 0.1, '#f8fafc');
+  } else if (k.cut === 'jersey') {
+    for (const s of [-1, 1]) R(0.1, s * 0.25 - 0.05, 0.36, 0.1, k.skin);
+    for (const s of [-1, 1]) R(-0.3, s * 0.18 - 0.012, 0.7, 0.024, 'rgba(255,255,255,.75)');
+  } else if (k.cut === 'volun') {
+    R(-0.2, -0.24, 0.56, 0.48, '#b91c1c');
+    for (const s of [-1, 1]) R(-0.2, s * 0.22 - 0.015, 0.56, 0.03, '#fbbf24');
+  } else if (k.cut === 'flor')
     for (let i = 0; i < 12; i++)
       R(-0.2 + (i % 4) * 0.16, -0.26 + Math.floor(i / 4) * 0.2 + (i % 2) * 0.07, 0.05, 0.05, i % 3 ? '#fbe3ea' : '#fde68a'); // prettier-ignore
 }
