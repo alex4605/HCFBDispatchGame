@@ -303,7 +303,11 @@ function scOhca(g, inc, crew, c, X, Y, onMap) {
   g.translate(vis.cx, vis.cy);
   g.rotate(vis.hd);
   g.translate(-len / 2 - L * 2.5, 0);
-  tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: rosc ? 0.7 : 0.2, ...tacEmsWho(inc, inc.id * 7 + 1), T });
+  // 電擊器放在壓胸那個人的對側，導線接到兩片貼片
+  const seed = u.id * 7 + 3,
+    aed = [0.1, -1.05];
+  civAedBox(g, L, aed);
+  tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: rosc ? 0.7 : 0.2, ...tacEmsWho(inc, seed), cpr: 1, aed, pack: emsPack(inc, seed, u.vstats), T }); // prettier-ignore
   if (luc && !rosc) tacLucasDraw(g, L, T);
   const hand = !luc && !rosc,
     ems = { role: 'ems', t: T };

@@ -4,9 +4,10 @@
 /**
  * 躺著的身體：頭朝 +x、腳朝 -x，身長約 1.9 L0（再乘上身高）；衣著與髮型見 civLook
  * @param {CanvasRenderingContext2D} g @param {number} L0 @param {any} k civLook 的結果
- * @param {{ lie?: string, pale?: number, br?: number, wave?: number, gown?: string, blanket?: string, fold?: number, cast?: number, face?: number, tied?: number }} o
+ * @param {{ lie?: string, pale?: number, br?: number, wave?: number, gown?: string, blanket?: string, fold?: number, cast?: number, face?: number, tied?: number, chest?: number }} o
  *   lie 姿勢（supine 仰躺、side 側躺、prone 趴著）、pale 臉色蒼白、br 呼吸起伏、wave 舉手求救的擺動、gown 病人服顏色、
  *   blanket 被子顏色、fold 被子上緣位置、cast 1 為一腳打石膏露在被子外、
+ *   chest 1 為剪開上衣急救或做心電圖、雙手放身側（未成年維持衣物，見 tac-draw-pack.js），
  *   tied 為四肢被約束（一手在頭側、一手在身側），數值是掙扎幅度
  */
 function civLie(g, L0, k, o) {
@@ -15,7 +16,8 @@ function civLie(g, L0, k, o) {
     wd = k.wd;
   const lie = o.lie || 'supine',
     skin = o.pale ? '#e9d8cd' : k.skin,
-    top = o.gown || k.coat,
+    bare = !!o.chest && !civCover(k),
+    top = bare ? skin : o.gown || k.coat,
     br = o.br || 0,
     limb = (/** @type {number[]} */ p, /** @type {number} */ w, /** @type {string} */ c) => {
       g.strokeStyle = c;
@@ -64,7 +66,7 @@ function civLie(g, L0, k, o) {
     for (const i of [-2, -1, 0, 1, 2]) limb([-0.2, i * 0.07, -0.46, i * 0.11], 0.012, 'rgba(255,255,255,.35)');
   }
   // 手臂：先畫在身體下面，仰躺時一手放在肚子上
-  const short = !!o.gown || CIV_SHORT.has(k.cut),
+  const short = !!o.gown || bare || CIV_SHORT.has(k.cut),
     sl = short ? skin : top,
     arm = (/** @type {number[]} */ p) => {
       limb(p, short ? 0.12 : 0.15, sl);
@@ -99,7 +101,8 @@ function civLie(g, L0, k, o) {
   g.save();
   g.clip();
   const R = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rw, /** @type {number} */ rh, /** @type {string} */ c) => { g.fillStyle = c; g.fillRect(L * x, L * y, L * rw, L * rh); }; // prettier-ignore
-  if (o.gown) {
+  if (bare) civChestOpen(R, k, skin);
+  else if (o.gown) {
     // 病人服：小點與交叉的領口
     for (let i = 0; i < 12; i++)
       R(-0.18 + (i % 4) * 0.16, -0.26 + Math.floor(i / 4) * 0.22 + (i % 2) * 0.08, 0.035, 0.035, 'rgba(37,99,235,.45)');
@@ -122,7 +125,8 @@ function civLie(g, L0, k, o) {
   if (lie === 'side') {
     arm([0.28, 0.12, 0.34, 0.38, 0.58, 0.32]);
     arm([0.26, -0.04, 0.14, 0.3, 0.36, 0.4]);
-  } else if (lie === 'supine' && o.tied === undefined) arm([0.3, 0.27, 0.06, 0.36, 0.0, 0.08]);
+  } else if (lie === 'supine' && o.tied === undefined)
+    arm(o.chest ? [0.32, 0.28, 0.08, 0.4, -0.14, 0.36] : [0.3, 0.27, 0.06, 0.36, 0.0, 0.08]);
   if (o.blanket) {
     // 被子：上緣反折、中間一道腿的摺痕
     const f = o.fold === undefined ? 0.02 : o.fold;
@@ -236,6 +240,7 @@ function tacVicSheet(g, L, pol) {
 
 /**
  * 俯視受困、待救民眾：pose 為 lie 倒地（still 為熟睡，不揮手）、bed 臥床、crib 新生兒的嬰兒床、carry 擔架、doa 明顯死亡、stand 站立、crouch／sit 蹲坐；vh 為生命值
+ * carry 另有 pack 包裝（見 emsPack）、cpr 急救中（敞開上衣、貼去顫貼片、胸口不綁帶子）、aed 電擊器的位置
  * @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} sc @param {number} ang @param {any} [opt]
  */
 function tacVicDraw(g, x, y, sc, ang, opt = {}) {
@@ -300,7 +305,7 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
   }
   if (pose === 'carry') {
     // 橘色／鋁合金救護擔架＋固定帶（opt.bed === 'none'：擔架由呼叫端另畫，例如救護車推床）
-    if (opt.bed !== 'none') {
+    if (opt.bed !== 'none' && !opt.pack) {
       g.fillStyle = 'rgba(0,0,0,.38)';
       scRR(g, -L * 1.05 + 1, -L * 0.52 + 1, L * 2.1, L * 1.04, L * 0.2);
       g.fill();
@@ -311,11 +316,12 @@ function tacVicDraw(g, x, y, sc, ang, opt = {}) {
       g.lineWidth = Math.max(1.2, L * 0.12);
       g.stroke();
     }
-    civLie(g, L, k, { pale, br });
-    g.fillStyle = 'rgba(30,41,59,.78)';
-    for (const sx of [-0.56, -0.24, 0.16]) g.fillRect(L * sx, -L * 0.44, L * 0.1, L * 0.88);
-    g.fillStyle = '#ea580c';
-    for (const sx of [-0.56, -0.24, 0.16]) g.fillRect(L * sx, -L * 0.05, L * 0.1, L * 0.1);
+    if (opt.pack) tacPackUnder(g, L, opt.pack);
+    civLie(g, L, k, { pale, br: opt.cpr ? 0 : br, chest: opt.cpr ? 1 : 0 });
+    if (opt.cpr) civPads(g, L, k, opt.aed);
+    if (opt.pack) tacPackOver(g, L, opt.pack, !!opt.cpr);
+    else
+      for (const sx of opt.cpr ? [-0.66, -0.4] : [-0.56, -0.24, 0.16]) tacPackStrap(g, L, sx + 0.05, 0.44, 'rgba(30,41,59,.78)', '#ea580c'); // prettier-ignore
     if (opt.baby) civBaby(g, L * 0.16, 0, 0, L * 0.3, sd, T);
     g.restore();
     return;

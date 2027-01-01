@@ -69,13 +69,15 @@ function hospEcgCart(G, x, y) {
   G.R(x + 0.5, y + 0.06, 0.2, 0.5, '#fecdd3');
 }
 
-/** 正在做心電圖：導線接到胸前，紙帶慢慢印出來 @param {any} G @param {{ x: number, y: number, p: number }} e */
-function hospEcgOn(G, e) {
+/** 正在做心電圖：導線接到胸前，紙帶慢慢印出來 @param {any} G @param {{ x: number, y: number, p: number }} e @param {boolean} fem */
+function hospEcgOn(G, e, fem) {
   const x = e.x + 0.62,
     y = e.y - 1.5;
   hospEcgCart(G, x, y);
   for (let i = 0; i < 4; i++) {
-    G.R(e.x - 0.2 + i * 0.12, e.y - 0.02 + i * 0.1, 0.07, 0.07, i % 2 ? '#ef4444' : '#facc15');
+    // 女性的電極片在衣服底下，導線由領口拉出來
+    if (!fem) G.R(e.x - 0.2 + i * 0.12, e.y - 0.02 + i * 0.1, 0.07, 0.07, i % 2 ? '#ef4444' : '#facc15');
+    else G.R(e.x - 0.04 + i * 0.03, e.y - 0.34 - i * 0.02, 0.24 + i * 0.02, 0.03, 'rgba(51,65,85,.8)');
     G.R(e.x + 0.18 + i * 0.05, e.y - 0.9 + i * 0.05, 0.04, 0.95, 'rgba(51,65,85,.7)');
   }
   // 報告紙

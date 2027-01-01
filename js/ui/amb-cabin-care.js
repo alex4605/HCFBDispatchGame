@@ -5,24 +5,35 @@
 /** 傷處畫在推床的哪裡（公尺，相對於推床左上角） @type {Record<string, [number, number]>} */
 const AMBC_AT = { head: [0.27, 0.21], neck: [0.44, 0.29], chest: [0.66, 0.2], belly: [0.84, 0.24], pelvis: [1.0, 0.29], arm: [0.76, 0.03], hand: [0.98, 0.02], leg: [1.26, 0.17] }; // prettier-ignore
 
+/** 做心電圖時蓋著衣服：女性與未成年 @param {AmbcState} s */
+function ambcCovered(s) {
+  const k = civLook(s.id, s.pt);
+  return !!k.fem || civCover(k);
+}
+
 /** 躺在推床上的病人 @param {CanvasRenderingContext2D} g @param {AmbcState} s @param {number} t @param {number} L */
 function ambcPatient(g, s, t, L) {
   const arrest = s.ty === 'ohca',
     big = s.ty === 'trauma',
     /** @type {any} */ pt = { ...s.pt },
     foil = ambcDone(s, 'warm') > 0.4;
-  // 急救時胸口露出來
-  if (arrest || s.ty === 'rosc') Object.assign(pt, { coat: '#e9d8cd', cut: 'tee', teen: 0 });
-  civLie(g, L, civLook(s.id, pt), {
+  // 急救時剪開上衣；做心電圖時男性敞開上衣，女性與未成年蓋著衣服、導線由領口與衣擺拉出
+  const pads = arrest || s.ty === 'rosc',
+    k = civLook(s.id, pt),
+    ecg = s.ty === 'acs' && s.i >= 1;
+  if (s.pack) tacPackUnder(g, L, s.pack);
+  civLie(g, L, k, {
     // 孕婦左側躺，子宮不壓到大血管
     lie: s.ty === 'med' && s.tags.has('ob') ? 'side' : 'supine',
     pale: s.crit ? 1 : 0,
     br: arrest ? 0 : Math.sin(t * 2.2) * 0.012,
-    gown: s.ty === 'acs' && s.i >= 1 ? '#dbe7f0' : undefined,
+    chest: pads || (ecg && !ambcCovered(s)) ? 1 : 0,
     // 重大創傷先露出傷處檢查，做到保暖那一步才蓋上保暖毯；傷在腳上的不蓋
     blanket: big ? (foil ? '#e3c766' : undefined) : s.hurt.at.includes('leg') ? undefined : s.ty === 'birth' ? '#e7b9c6' : '#9fc3d8', // prettier-ignore
-    fold: s.ty === 'birth' ? 0.05 : -0.12,
+    fold: s.ty === 'birth' ? 0.05 : ecg ? -0.28 : -0.12,
   });
+  if (pads) civPads(g, L, k);
+  if (s.pack && !foil) tacPackOver(g, L, s.pack, pads);
 }
 
 /** 靜脈輸液：車頂掛著的點滴袋，一滴一滴流到手臂 @param {any} P @param {AmbcState} s @param {number} t @param {number} x */
@@ -72,7 +83,7 @@ function ambcWounds(P, s, t, x) {
       P.R(px - 0.2, py - 0.075, 0.05, 0.15, '#111827', 0.01);
       P.R(px - 0.205, py - 0.02, 0.06, 0.03, '#ef4444');
     }
-    if (!h.fix || fix < 0.4) continue;
+    if (!h.fix || fix < 0.4 || (at === 'neck' && s.pack)) continue;
     if (at === 'neck') {
       // 頸圈與兩側的頭部固定塊
       P.R(px - 0.05, py - 0.13, 0.09, 0.26, '#f1f5f9', 0.03);
@@ -123,12 +134,11 @@ function ambcArrest(P, s, t, x) {
     { g } = P,
     m = AMBC_M,
     zap = ambcZap(s);
-  // 電擊貼片：右鎖骨下、左側胸
-  P.R(x + 0.5, B.y + 0.35, 0.11, 0.11, '#f8fafc', 0.02);
-  P.R(x + 0.72, B.y + 0.09, 0.11, 0.11, '#f8fafc', 0.02);
-  const o = ambcMonAt(s);
-  P.Q([x + 0.56, B.y + 0.38, x + 0.42, B.y + 0.05, o[0], o[1]], '#334155', 1.1);
-  P.Q([x + 0.78, B.y + 0.12, x + 0.6, B.y - 0.1, o[0] + 0.05, o[1]], '#334155', 1.1);
+  // 兩片貼片（ambcPatient 畫）的導線接到監視電擊器
+  const o = ambcMonAt(s),
+    pad = civPadAt(civLook(s.id, s.pt)).map((q) => [x + 0.86 - q[0] * 0.83, B.y + B.h / 2 - q[1] * 0.83]);
+  P.Q([pad[0][0], pad[0][1], x + 0.42, B.y + 0.05, o[0], o[1]], '#334155', 1.1);
+  P.Q([pad[1][0], pad[1][1], x + 0.6, B.y - 0.1, o[0] + 0.05, o[1]], '#334155', 1.1);
   if (s.ty === 'ohca' && s.lucas) {
     g.save();
     g.translate((x + 0.86) * m, (B.y + B.h / 2) * m);
