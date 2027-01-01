@@ -250,7 +250,7 @@ function tacHandoff(inc, B) {
   const pumps = wk.filter((u) => CODE[u.code].cap && u.code !== '61' && !u.ma).sort((a, b) => dist(a) - dist(b));
   const keep = pumps[0] || wk[0] || on[0]; // 還在路上的車也一併返隊
   for (const u of on) {
-    if (u === keep || u.load > 0) continue;
+    if (u === keep || (u.load || 0) > 0) continue;
     u.inc = null;
     home(u);
   }

@@ -272,7 +272,7 @@ function tacMinorStep(inc, B, dt) {
   for (const x of B.cells) if (x.kidc && x.vic > 0) x.vh -= dt * 0.002;
   if (B.treeC !== undefined && !B.treeClr && B.treePinInit) {
     const x = tacCel(B, 0, B.treeC);
-    if (x && !(x.pin > 0)) B.treeClr = 1;
+    if (x && !((x.pin || 0) > 0)) B.treeClr = 1;
   }
 }
 // 能力：允許對無受困者的倒塌路樹／招牌執行「破壞救援」（鏈鋸鋸除／移除）
@@ -325,7 +325,7 @@ function tacMinorTask(inc, B, q, k, cl, dt) {
 function tacMinorAI(inc, B, free, take) {
   if (B.treeC === undefined || B.treeClr || B.pwOn) return;
   const x = tacCel(B, 0, B.treeC);
-  if (!x || x.pin > 0) return;
+  if (!x || (x.pin || 0) > 0) return;
   if (B.sq.some((q) => q.tf === 0 && q.tc === B.treeC && q.task === 'extr' && !q.down)) return;
   const r =
     free.find((q) => q.usar) || free.find((q) => q.ty === 'resc') || free.find((q) => q.ty === 'pump' && !q.line);

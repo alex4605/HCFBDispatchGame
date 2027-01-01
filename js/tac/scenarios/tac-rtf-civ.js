@@ -111,11 +111,11 @@ function tacRtfCivPath(B, R, activeT, f0, c0, ef, ec) {
     st = key(f0, c0),
     gl = key(ef, ec);
   const dist = new Map([[st, 0]]),
-    prev = new Map([[st, null]]),
+    prev = /** @type {Map<number, number[] | null>} */ (new Map([[st, null]])),
     pq = [[0, f0, c0]];
   while (pq.length) {
     pq.sort((a, b) => a[0] - b[0]);
-    const [d, f, c] = pq.shift(),
+    const [d, f, c] = /** @type {number[]} */ (pq.shift()),
       k = key(f, c);
     if (d > (dist.get(k) ?? 1e9)) continue;
     if (k === gl) break;
@@ -142,8 +142,9 @@ function tacRtfCivPath(B, R, activeT, f0, c0, ef, ec) {
   let cur = [ef, ec];
   while (key(cur[0], cur[1]) !== st) {
     out.push(cur);
-    cur = prev.get(key(cur[0], cur[1]));
-    if (!cur) return [];
+    const p = prev.get(key(cur[0], cur[1]));
+    if (!p) return [];
+    cur = p;
   }
   out.reverse();
   return out;

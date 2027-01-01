@@ -56,7 +56,7 @@ function tacRoadBar(g, G, W, inc, B, rd) {
     g.strokeRect(bx + 0.5, by + 0.5, w - 1, bh - 1);
     g.fillStyle = dis ? 'rgba(236,234,227,.3)' : '#ecebe3';
     g.fillText(lab, bx + 8, by + bh / 2);
-    if (!dis) TAC.rdHits.push({ t: 'btn', id, x: bx, y: by, w, h: bh });
+    if (!dis) (TAC.rdHits ||= []).push({ t: 'btn', id, x: bx, y: by, w, h: bh });
     bx += w + 6;
   };
   for (const k in TAC_RD_TPL) btn(TAC_RD_TPL[k], 'tpl:' + k, rd.tpl === k, k === 'contra' && !rd.opp);

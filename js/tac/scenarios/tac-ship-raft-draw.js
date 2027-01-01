@@ -192,7 +192,7 @@ function tacShipNbLabel(g, B, n, P) {
   const w = g.measureText(lb).width + 10,
     e = n.k === 'raft' ? P.L * (0.3 - 0.13 * n.i) : P.L * 0.3, // 前後船席的標籤放在靠近起火船的那一端
     ra = n.k === 'raft' ? P.a : P.dir,
-    v = TAC.vr,
+    v = tacVr(),
     // 前後船席的船多半在畫面外：標籤留在畫面邊緣，才看得到有沒有燒起來
     keep = (/** @type {number} */ p, /** @type {number} */ a, /** @type {number} */ b) =>
       n.k === 'raft' || b < a ? p : Math.max(a, Math.min(b, p)),

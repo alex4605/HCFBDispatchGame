@@ -71,7 +71,7 @@ function reliefMap() {
     M = reliefMask(),
     cv = document.createElement('canvas');
   cv.width = cv.height = W;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     im = g.createImageData(W, W),
     out = new Uint32Array(im.data.buffer);
   const at = (/** @type {number} */ i, /** @type {number} */ j) =>

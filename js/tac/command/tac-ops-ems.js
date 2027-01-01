@@ -254,7 +254,7 @@ function tacEMS(inc, B, dt) {
   const evM = tacHistEvacMult(inc);
   for (const u of onScene(inc)) {
     if (!isAmb(u) || u.st !== 'work' || tacStnBusy(B, u.id)) continue;
-    if (u.load > 0) {
+    if (u.load && u.load > 0) {
       u.load -= dt;
       if (u.load <= 0) {
         u.load = 0;

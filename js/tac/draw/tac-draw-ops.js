@@ -185,8 +185,8 @@ function tacGearMember(B, q, i, n, fr, T, p) {
   if (isEms) {
     // 救護組：輪流到後艙取器材，取到的器材一直帶在身上
     const kits = tacDressSteps(B, q)
+      .map((x) => (x ? x[3] : ''))
       .filter(Boolean)
-      .map((x) => x[3])
       .filter((x) => TAC_EMS_KIT[x] !== undefined);
     const cur = kits.indexOf(k);
     let kit = -1;
@@ -246,8 +246,8 @@ function tacGearMember(B, q, i, n, fr, T, p) {
 // 步驟先後（判斷某步驟是否已做完）
 function tacGearOrder(B, q) {
   const ks = tacDressSteps(B, q)
-    .filter(Boolean)
-    .map((x) => x[3]);
+    .map((x) => (x ? x[3] : ''))
+    .filter(Boolean);
   return {
     /** @param {string} key */
     after: (key, st) => {

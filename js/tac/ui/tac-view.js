@@ -1,7 +1,7 @@
 // 戰術畫面：畫布尺寸、開關、選取小組、樓層切換與下令
 'use strict';
 const tcv = /** @type {HTMLCanvasElement} */ (document.getElementById('tcv')),
-  tctx = tcv.getContext('2d');
+  tctx = cv2d(tcv);
 let tW = 800,
   tH = 500,
   tTopH = '',
@@ -22,7 +22,7 @@ function tacFlameGlow(g, fx, fy, rad, alpha) {
   if (!_tacGlow) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
-    const c = cv.getContext('2d');
+    const c = cv2d(cv);
     const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,230,120,.95)');
     gr.addColorStop(0.45, 'rgba(255,140,40,.85)');
@@ -40,9 +40,9 @@ function tacFlameGlow(g, fx, fy, rad, alpha) {
 }
 let TAC_UIS = 1; // 戰術畫面的縮放倍率（寬螢幕放大）
 function sizeTac() {
-  const mid = tcv.parentElement,
+  const mid = domEl('tacMid'),
     r = mid.getBoundingClientRect(),
-    sd = document.getElementById('tacSide');
+    sd = domEl('tacSide');
   const sideFloat = getComputedStyle(sd).position === 'fixed';
   const col = !sideFloat && getComputedStyle(mid).flexDirection === 'column';
   // 標題背景的示範沒有側欄與邊距，畫布鋪滿整個畫面
@@ -102,7 +102,7 @@ function tacOpen(inc) {
   stratT = 0;
   inc.tac.played = 1;
   tacPaceOpen(inc);
-  const tacEl = document.getElementById('tac');
+  const tacEl = domEl('tac');
   tacEl.hidden = false;
   tacEl.dataset.mpane = '';
   tTopH = tWarnH = tSideH = tBotH = '';
@@ -117,7 +117,7 @@ if (window.ResizeObserver)
     if (!TAC.open) return;
     sizeTac();
     drawTac(); // 改尺寸會清空畫布，馬上補畫，不留一幀空白
-  }).observe(document.getElementById('tacMid'));
+  }).observe(domEl('tacMid'));
 function tacClose(why) {
   const inc = findInc(TAC.id);
   if (inc) tacHistOnClose(inc);
@@ -132,7 +132,7 @@ function tacClose(why) {
   TAC.lastClk = null;
   TAC.mPane = '';
   tacMenuClose();
-  const tacEl = document.getElementById('tac');
+  const tacEl = domEl('tac');
   tacEl.hidden = true;
   tacEl.dataset.mpane = '';
   if (why) msg = why;
@@ -170,7 +170,7 @@ function tacDefault(B, q, f, c) {
     return 'move';
   }
   if (B.eod && !B.eod.disarmed) {
-    if (x.crowd > 0.3 && can('clear')) return 'clear';
+    if ((x.crowd || 0) > 0.3 && can('clear')) return 'clear';
     if (!B.zone && can('zone')) return 'zone';
     if (c === B.eod.c && !B.eod.found && (q.ty === 'hazmat' || q.ty === 'robot' || q.epa) && can('ident'))
       return 'ident';
@@ -181,7 +181,7 @@ function tacDefault(B, q, f, c) {
   }
   // 救護編組（醫療大傷場與條件式案類）：受困者先醫療處置，其餘傷患搬運
   if (q.ty === 'ems' && !B.psych) {
-    if (x.vic > 0 && x.pin > 0 && can('care')) return 'care';
+    if (x.vic > 0 && (x.pin || 0) > 0 && can('care')) return 'care';
     if (x.vic > 0 && can('search')) return 'search';
     return 'move';
   }
@@ -213,7 +213,7 @@ function tacDefault(B, q, f, c) {
           ? 'ladder'
           : 'master';
   // 特搜醫療組
-  if (q.ty === 'med') return x.pin > 0 && x.vic > 0 && can('care') ? 'care' : 'move';
+  if (q.ty === 'med') return (x.pin || 0) > 0 && x.vic > 0 && can('care') ? 'care' : 'move';
   // 化災專責（化災組、環保署化災應變隊）
   if ((q.ty === 'hazmat' || q.epa) && B.chem && !B.chem.fuel) {
     if (B.leak && B.leak.f === f && B.leak.c === c) {
@@ -229,14 +229,14 @@ function tacDefault(B, q, f, c) {
   if (sc === 'elec' && B.pwOn && c === B.ebx && x.h > 0.03) return can('extg') ? 'extg' : 'move';
   // 非火災／特災關鍵動作（高空、人潮、倒塌、車禍、油氣止漏）
   if (sc === 'ledge' && x.ledge && x.vic > 0) return can('rope') ? 'rope' : !B.cush && can('cush') ? 'cush' : 'move';
-  if (x.crowd > 0.3 && can('clear')) return 'clear';
+  if ((x.crowd || 0) > 0.3 && can('clear')) return 'clear';
   if (x.rub) {
     if (!x.shore && can('shore')) return 'shore';
     if (!x.loc && can('locate')) return 'locate';
-    if (x.pin > 0 && x.shore && can('extr')) return 'extr';
-    if (x.pin > 0 && x.vic > 0 && !tacCared(x) && can('care')) return 'care';
+    if ((x.pin || 0) > 0 && x.shore && can('extr')) return 'extr';
+    if ((x.pin || 0) > 0 && x.vic > 0 && !tacCared(x) && can('care')) return 'care';
   }
-  if (x.pin > 0 && !x.rub) {
+  if ((x.pin || 0) > 0 && !x.rub) {
     if (!x.stab && can('stab')) return 'stab';
     if (x.stab && can('extr')) return 'extr';
     if (x.vic > 0 && !tacCared(x) && can('care')) return 'care';
@@ -324,6 +324,7 @@ function tacCmd(k) {
   const inc = findInc(TAC.id);
   if (!inc) return;
   const B = inc.tac;
+  if (!B) return;
   if (k === 'evac') {
     const n = tacEvac(inc, B);
     radio(

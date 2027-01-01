@@ -115,7 +115,7 @@ function tacCivOpen(inc, B, p, by) {
   const { say, me } = tacAskTalk(inc, B, p, by);
   me('我們是消防隊，' + (B.out ? '現場' : '裡面') + '的狀況可以跟我說嗎？');
   if (B.sdb && !B.sc) {
-    for (const s of tacSdbOpen(B)) say(s);
+    for (const s of tacSdbOpen(B) || []) say(s);
     return;
   }
   if (B.sc) {

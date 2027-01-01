@@ -51,8 +51,9 @@ function tacPsychOverlay(g, G, B, vf, T) {
 // 引導移動第 2 步：到達側道路標出屋外安全區
 function tacPsychOvExit(g, G, B, T) {
   const sd = B.arr || 's',
-    bd = G.band && G.band[sd];
-  if (bd) {
+    bd = G.band && G.band[sd],
+    tgt = TAC.guideTgt;
+  if (bd && tgt) {
     g.save();
     const pul = 0.45 + 0.35 * Math.sin(T * 6);
     g.strokeStyle = 'rgba(52,211,153,' + pul.toFixed(2) + ')';
@@ -60,10 +61,7 @@ function tacPsychOvExit(g, G, B, T) {
     g.setLineDash([6, 4]);
     g.strokeRect(bd[0] + 3, bd[1] + 3, bd[2] - 6, bd[3] - 6);
     g.setLineDash([]);
-    const lb =
-      TAC.guideTgt.kind === 'pat'
-        ? '點此引導患者自願步出上救護車'
-        : '點此將【' + TAC.guideTgt.label + '】引導至屋外安全區';
+    const lb = tgt.kind === 'pat' ? '點此引導患者自願步出上救護車' : '點此將【' + tgt.label + '】引導至屋外安全區';
     g.font = '700 10px ' + FONT;
     const tw = g.measureText(lb).width + 14;
     const cx = bd[0] + bd[2] / 2,

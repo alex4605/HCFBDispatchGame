@@ -38,11 +38,9 @@ function tacRdHzRng(rd) {
 const tacRdIsWreck = (B, x) =>
   !!x &&
   !x.rub &&
-  (B.traf && B.traf.rd
-    ? tacRdWv(B).some((w) => w.c === x.c)
-    : /^(car|cab|bus|cargo)$/.test((B.L.N[x.c] || {}).kind || ''));
+  (tacRdHas(B) ? tacRdWv(B).some((w) => w.c === x.c) : /^(car|cab|bus|cargo)$/.test((B.L.N[x.c] || {}).kind || ''));
 
-/** 開場評估：每輛有人受困的事故車抽危害 @param {Incident} inc @param {TacticalState} B */
+/** 開場評估：每輛有人受困的事故車抽危害 @param {Incident} inc @param {RoadBoard} B */
 function tacRdHzInit(inc, B) {
   const rd = B.traf.rd;
   rd.hzI = 1;
@@ -50,11 +48,11 @@ function tacRdHzInit(inc, B) {
   if (inc.k === 'kidcar') return;
   const notes = [];
   for (const x of B.cells) {
-    if (!(x.pin > 0) || !tacRdIsWreck(B, x)) continue;
+    if (!((x.pin || 0) > 0) || !tacRdIsWreck(B, x)) continue;
     const kd = B.L.N[x.c].kind,
       car = kd === 'car',
       bus = kd === 'bus';
-    /** @type {{roll?:number, ev?:number, bat?:number, ab?:number, trT?:number, tr?:number, trC?:number, trU?:number, re?:number, done?:number}} */
+    /** @type {TacVehHz} */
     const v = {};
     if (tacRdHzRng(rd) < (bus ? 0.15 : 0.2)) v.roll = 1;
     if (tacRdHzRng(rd) < (car ? TAC_RD_PEV : bus ? 0.15 : 0)) v.ev = 1;
@@ -85,10 +83,10 @@ function tacRdHzInit(inc, B) {
   else if (tacRdFuelOn(B)) radio(inc, '現場指揮', '有車輛漏油，破壞時的火花可能點燃，建議幫浦組佈戒護水線。');
 }
 
-/** 車輛油料外洩中 @param {TacticalState} B */
+/** 車輛油料外洩中 @param {RoadBoard} B */
 const tacRdFuelOn = (B) => !!(B.leak && B.leak.on && B.chem && B.chem.veh);
 
-/** 現在充好水的戒護水線（同時清掉離開任務的組的狀態） @param {TacticalState} B */
+/** 現在充好水的戒護水線（同時清掉離開任務的組的狀態） @param {RoadBoard} B */
 function tacRdCvl(B) {
   let on = null;
   for (const q of B.sq) {
@@ -104,7 +102,7 @@ function tacRdCvl(B) {
 /** 穩固所需時間（秒）：翻覆、側翻的車要多點支撐、絞盤固定 @param {Cell} cl */
 const tacRdStabT = (cl) => (cl && cl.vhz && cl.vhz.roll ? 14 : 6);
 
-/** 穩固完成：回報危害處置，電動車開始斷高壓 @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {Cell} cl */
+/** 穩固完成：回報危害處置，電動車開始斷高壓 @param {Incident} inc @param {RoadBoard} B @param {Squad} q @param {Cell} cl */
 function tacRdStabDone(inc, B, q, cl) {
   const v = cl.vhz;
   if (!v) return '';
@@ -120,14 +118,14 @@ function tacRdStabDone(inc, B, q, cl) {
 
 /**
  * 危害與脫困方式對破壞速度的倍率（在 tacRdExtrM 之後相乘）
- * @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {Cell} cl
+ * @param {Incident} inc @param {RoadBoard} B @param {Squad} q @param {Cell} cl
  */
 function tacRdHzM(inc, B, q, cl) {
   const v = cl.vhz;
   let m = 1;
   if (v) {
     if (v.tr) return 0;
-    if (cl.hvT > 0) return 0;
+    if ((cl.hvT || 0) > 0) return 0;
     if (v.ab && !cl.ab) m *= 0.75;
     if (v.ev && !cl.stab && !q.evW) {
       q.evW = 1;
@@ -145,7 +143,7 @@ function tacRdHzM(inc, B, q, cl) {
   return m;
 }
 
-/** 救出 1 名時：快速脫困可能造成二次傷害（決策沿用到同一輛車的其他受困者） @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {Cell} cl */
+/** 救出 1 名時：快速脫困可能造成二次傷害（決策沿用到同一輛車的其他受困者） @param {Incident} inc @param {RoadBoard} B @param {Squad} q @param {Cell} cl */
 function tacRdRelease(inc, B, q, cl) {
   if (cl.dec === 'fast') {
     if (tacRdHzRng(B.traf.rd) < 0.35) {
@@ -158,11 +156,11 @@ function tacRdRelease(inc, B, q, cl) {
 
 /**
  * 指揮官決定脫困方式
- * @param {Incident} inc @param {TacticalState} B @param {number} i 受困位置在 B.cells 的索引 @param {string} k fast／full @param {number} [auto]
+ * @param {Incident} inc @param {RoadBoard} B @param {number} i 受困位置在 B.cells 的索引 @param {string} k fast／full @param {number} [auto]
  */
 function tacRdDecide(inc, B, i, k, auto) {
   const x = B.cells[i];
-  if (!x || !(x.pin > 0) || !TAC_RD_DEC[k]) return '';
+  if (!x || !((x.pin || 0) > 0) || !TAC_RD_DEC[k]) return '';
   x.dec = k;
   x.decA = auto ? 1 : 0;
   radio(
@@ -180,7 +178,7 @@ function tacRdDecide(inc, B, i, k, auto) {
 /**
  * 事故車受困者轉危急（取代一般的「受困者轉危急」決策點，tac-resc.js 呼叫）：
  * 指揮官親自指揮時跳決策點選脫困方式；否則依 SOP 完整拆頂（危急時再改快速脫困）
- * @param {Incident} inc @param {TacticalState} B @param {Cell} x
+ * @param {Incident} inc @param {RoadBoard} B @param {Cell} x
  */
 function tacRdRed(inc, B, x) {
   const i = B.cells.indexOf(x),
@@ -223,7 +221,7 @@ function tacRdRed(inc, B, x) {
   if (!ask) tacRdDecide(inc, B, i, 'full', 1);
 }
 
-/** 每秒：危害、戒護水線、脫困決策（在 tacRoadOpsStep 呼叫） @param {Incident} inc @param {TacticalState} B */
+/** 每秒：危害、戒護水線、脫困決策（在 tacRoadOpsStep 呼叫） @param {Incident} inc @param {RoadBoard} B */
 function tacRoadHazStep(inc, B) {
   const rd = B.traf.rd;
   if (!rd.hzI) tacRdHzInit(inc, B);
@@ -233,14 +231,15 @@ function tacRoadHazStep(inc, B) {
     const x = B.cells[i];
     if (!x) continue;
     const v = x.vhz;
-    if (x.hvT > 0 && --x.hvT <= 0) radio(inc, '救助組', tacNm(B, x.f, x.c) + '高壓已斷開、電容放電完成，可以破壞。');
+    if (x.hvT && x.hvT > 0 && --x.hvT <= 0)
+      radio(inc, '救助組', tacNm(B, x.f, x.c) + '高壓已斷開、電容放電完成，可以破壞。');
     // 電池熱失控
     // 受困者都救出後，電池交給拖吊與電池處理單位（不在戰術範圍內再起火）
-    if (v && v.bat && !(x.pin > 0) && !v.done) {
+    if (v && v.bat && !((x.pin || 0) > 0) && !v.done) {
       v.tr = 0;
       v.done = 1;
     }
-    if (v && v.bat && !v.tr && !v.done && --v.trT <= 0) {
+    if (v && v.bat && !v.tr && !v.done && (v.trT = (v.trT || 0) - 1) <= 0) {
       v.tr = 1;
       v.trC = 0;
       v.trU = 0;
@@ -254,7 +253,7 @@ function tacRoadHazStep(inc, B) {
     if (v && v.tr) {
       if (x.vic > 0) x.vh = Math.max(0.05, x.vh - 0.004);
       if (cv) {
-        if (++v.trC >= TAC_RD_TRCOOL) {
+        if ((v.trC = (v.trC || 0) + 1) >= TAC_RD_TRCOOL) {
           v.tr = 0;
           if (!v.re && tacRdHzRng(rd) < 0.25) {
             v.re = 1;
@@ -265,11 +264,11 @@ function tacRoadHazStep(inc, B) {
             radio(inc, cv.cs, tacNm(B, x.f, x.c) + '電池冷卻完成，溫度穩定，可以繼續破壞。');
           }
         }
-      } else if (++v.trU === TAC_RD_TRIGN) {
+      } else if ((v.trU = (v.trU || 0) + 1) === TAC_RD_TRIGN) {
         x.h = Math.max(x.h || 0, 0.35);
         radio(inc, '安全官', tacNm(B, x.f, x.c) + '熱失控的電池起火！沒有水線可以壓制，請馬上佈水線。');
         tacEvt(inc, B, 'danger', '電池起火（' + tacNm(B, x.f, x.c) + '）', 1);
-      } else if (v.trU >= TAC_RD_TRIGN + TAC_RD_TRBURN) {
+      } else if ((v.trU || 0) >= TAC_RD_TRIGN + TAC_RD_TRBURN) {
         // 一直沒有冷卻：電池模組燒完，火勢趨緩後才能恢復破壞（受困者已經拖了很久）
         v.tr = 0;
         v.done = 1;
@@ -285,13 +284,13 @@ function tacRoadHazStep(inc, B) {
       }
     }
     // SOP 決定完整拆頂後受困者危急：改快速脫困
-    if (x.pin > 0 && x.dec === 'full' && x.decA && x.vh < TAC_RD_DECV) {
+    if ((x.pin || 0) > 0 && x.dec === 'full' && x.decA && x.vh < TAC_RD_DECV) {
       radio(inc, '救護組', tacNm(B, x.f, x.c) + '受困者快撐不住了，來不及完整拆頂！');
       tacRdDecide(inc, B, i, 'fast', 1);
     }
   }
   // 破壞的火花點燃漏油
-  if (tacRdFuelOn(B) && B.cells.some((x) => x.pin > 0 && work(x))) {
+  if (B.leak && tacRdFuelOn(B) && B.cells.some((x) => (x.pin || 0) > 0 && work(x))) {
     const lc = tacCel(B, B.leak.f, B.leak.c);
     if (lc && !lc.foam && !lc.cover && !(lc.h > 0.03) && tacRdHzRng(rd) < 0.003) {
       lc.h = 0.3;
@@ -304,14 +303,14 @@ function tacRoadHazStep(inc, B) {
 // ===== 戒護水線 =====
 /** 能不能下戒護水線 @param {TacticalState} B @param {Squad} q @param {number} f @param {number} c */
 function tacRdCvlCan(B, q, f, c) {
-  if (!B.traf || !B.traf.rd) return '戒護水線用在車禍現場';
+  if (!tacRdHas(B)) return '戒護水線用在車禍現場';
   if (q.ty !== 'pump') return '戒護水線要由幫浦組（車上有水與泡沫）佈設';
   if (f === undefined || f < 0) return '請點選事故車';
   if (!tacRdCvlOk(B, f, c)) return '請點選事故車或漏油處';
   if (B.sq.some((y) => y !== q && y.task === 'cvl' && !y.down)) return '已經有一條戒護水線';
   return '';
 }
-/** 目標是事故車或漏油處 @param {TacticalState} B @param {number} f @param {number} c */
+/** 目標是事故車或漏油處 @param {RoadBoard} B @param {number} f @param {number} c */
 function tacRdCvlOk(B, f, c) {
   const x = tacCel(B, f, c);
   return tacRdIsWreck(B, x) || !!(B.leak && B.leak.f === f && B.leak.c === c);
@@ -321,10 +320,10 @@ const tacRdCvlReach = (rd, p) =>
   Math.abs(p.x) <= rd.Z + TAC_RD_CVLR && (p.ln < 0 || tacRdClosed(rd, p.ln) || rd.wk.includes(p.ln));
 /** 每幀：佈設、充水後持續戒護（水箱車要停在作業區旁） @param {Incident} inc @param {TacticalState} B @param {Squad} q @param {number} dt */
 function tacRdCvlTask(inc, B, q, dt) {
-  const rd = B.traf && B.traf.rd;
+  const rd = tacRdHas(B) ? B.traf.rd : undefined;
   let p = rd && rd.pos[q.u];
   // 自動配置的車：先移到作業區旁（路肩或作業車道），玩家拖過的車才回報拉不到
-  if (p && !tacRdCvlReach(rd, p) && !p.man) {
+  if (rd && p && tacRdHas(B) && !tacRdCvlReach(rd, p) && !p.man) {
     rd.pos[q.u] = { x: rd.Z - 4, ln: rd.shd ? -1 : rd.wk[0], a: 0, man: 1 };
     tacRoadAuto(inc, B);
     p = rd.pos[q.u];
@@ -332,7 +331,7 @@ function tacRdCvlTask(inc, B, q, dt) {
   }
   const at = rd && tacRdAt(rd, q.u);
   if (at && at.mv) return; // 車還在移：停好才能拉水線
-  if (p && !tacRdCvlReach(rd, p)) {
+  if (rd && p && !tacRdCvlReach(rd, p)) {
     if (!q.cvlW) {
       q.cvlW = 1;
       radio(inc, q.cs, '幫浦車停太遠，戒護水線拉不到：請把車停到作業區旁的封閉車道或路肩。');
@@ -348,26 +347,28 @@ function tacRdCvlTask(inc, B, q, dt) {
 }
 /** 戰術 AI：有漏油或受損電池、又有閒置的幫浦組，就佈戒護水線 @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {(q:Squad)=>void} take */
 function tacRdCvlAI(inc, B, free, take) {
-  if (!B.traf || !B.traf.rd || B.sq.some((q) => q.task === 'cvl' && !q.down)) return;
-  const bat = B.cells.find((x) => x.vhz && x.vhz.bat && !x.vhz.done && x.pin > 0);
+  if (!tacRdHas(B) || B.sq.some((q) => q.task === 'cvl' && !q.down)) return;
+  const bat = B.cells.find((x) => x.vhz && x.vhz.bat && !x.vhz.done && (x.pin || 0) > 0);
   if (!bat && !tacRdFuelOn(B)) return;
   const p = free.find((q) => q.ty === 'pump' && !q.line && !q.vol);
   if (!p) return;
-  const f = bat ? bat.f : B.leak.f,
-    c = bat ? bat.c : B.leak.c;
+  const at = bat || B.leak;
+  if (!at) return;
+  const f = at.f,
+    c = at.c;
   if (tacOrder(inc, p, 'cvl', f, c, 1)) {
     take(p);
     radio(inc, p.cs, '在' + tacNm(B, f, c) + '旁佈設戒護水線。');
   }
 }
 
-/** 受困者列的危害標記與脫困方式 @param {TacticalState} B @param {Cell} x */
+/** 受困者列的危害標記與脫困方式 @param {RoadBoard} B @param {Cell} x */
 function tacRdHzTag(B, x) {
   const v = x.vhz;
   let h = '';
   if (v) {
     if (v.roll) h += ' · 翻覆';
-    if (v.ev) h += x.hvT > 0 ? ' · 斷高壓中' : ' · 電動車';
+    if (v.ev) h += (x.hvT || 0) > 0 ? ' · 斷高壓中' : ' · 電動車';
     if (v.tr) h += ' · <b style="color:#ef4444">熱失控</b>';
     if (v.ab && !x.ab) h += ' · 氣囊未爆';
   }

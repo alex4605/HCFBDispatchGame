@@ -354,7 +354,7 @@ function tacRubbleAI(inc, B, free, take) {
       radio(inc, r.cs, '前往' + tacNm(B, x.f, x.c) + '生命探測。');
     }
   }
-  if (B.cells.some((x) => x.pin > 0 && x.vic > 0)) tacPinAI(inc, B, free, take);
+  if (B.cells.some((x) => (x.pin || 0) > 0 && x.vic > 0)) tacPinAI(inc, B, free, take);
 }
 // ===== 顯示 =====
 const tacVicCond = (vh) =>
@@ -382,7 +382,7 @@ function tacRescRows(B, x) {
   );
 }
 function tacRescHTML(B) {
-  const xs = B.cells.filter((x) => x.pin > 0 && x.vic > 0);
+  const xs = B.cells.filter((x) => (x.pin || 0) > 0 && x.vic > 0);
   if (!xs.length) return '';
   return (
     '<div class="hd mt">受困者（被夾、被壓）</div>' +

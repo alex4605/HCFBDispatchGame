@@ -93,7 +93,7 @@ const TAC_SKL = {
 const tacIsBasicVol = (q) => !!(q && (q.sk === 'vol' || q.sk === 'vol_log'));
 // 熱顯像儀（TIC）：消防車上大多都有；義消與菜鳥沒有，濃煙中幾乎看不見
 /** @param {Squad} q */
-const tacTIC = (q) => (q && q.vcfg ? q.vcfg.ticLv > 0 : !q.vol && !q.rookie && !q.tcert && q.ty !== 'robot');
+const tacTIC = (q) => (q && q.vcfg ? (q.vcfg.ticLv || 0) > 0 : !q.vol && !q.rookie && !q.tcert && q.ty !== 'robot');
 // 能見度（濃煙）對作業效率的影響：煙濃到能見度近 0 時，沒有 TIC 的小組效率大減；高解析／個人用 TIC 可進一步提升能見度
 // 煙層還高（下緣在一半以上）時，蹲低就看得到地面：濃煙的影響打七折
 /** @param {Squad} q @param {Cell | null} x */
@@ -101,7 +101,7 @@ const tacVisF = (q, x) => {
   if (!x) return 1;
   const s = x.lay !== undefined && x.lay > 0.5 ? x.s * 0.7 : x.s;
   if (s < 0.6) return 1;
-  const lv = q && q.vcfg ? q.vcfg.ticLv : tacTIC(q) ? 1 : 0;
+  const lv = q && q.vcfg ? q.vcfg.ticLv || 0 : tacTIC(q) ? 1 : 0;
   const pen = lv >= 3 ? 0.03 : lv === 2 ? 0.08 : lv === 1 ? 0.15 : 0.55;
   return 1 - (pen * (s - 0.6)) / 0.4;
 };
@@ -351,11 +351,11 @@ const TAC_RK = {
   guard: { n: '管理室', fk: 0.9, sr: 0.7 },
 };
 // 空間用途：同一格局的各樓層可有不同用途（地下停車場、1F 店面或大廳）；屋頂分區回傳 rfKind
-/** @param {TacticalState} B @param {number} f @param {number} c */
+/** @param {TacticalState} B @param {number} f @param {number} c @returns {string} 樓梯、走道這類沒有用途的是空字串 */
 const tacK = (B, f, c) => {
-  if (f === B.F && B.rfCells && B.rfCells[c]) return B.rfCells[c].rfKind;
+  if (f === B.F && B.rfCells && B.rfCells[c]) return B.rfCells[c].rfKind || '';
   const x = B.cells[f * B.W + c];
-  return (x && x.k) || B.L.N[c].kind;
+  return (x && x.k) || B.L.N[c].kind || '';
 };
 // 分戶住宅（走廊式公寓）：房間依戶分組，只有玄關所在的客廳開門到走廊
 /** @type {Record<string, number>} */

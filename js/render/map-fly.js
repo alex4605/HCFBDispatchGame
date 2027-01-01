@@ -198,7 +198,7 @@ function mapEdgeTags(c) {
   }
 }
 // 全市縮圖（地圖現場模式右下角）：顯示目前視野與各案件，點按移動視野
-const MINI = { cv: null, key: '', x: 0, y: 0, s: 0 };
+const MINI = { cv: /** @type {HTMLCanvasElement | null} */ (null), key: '', x: 0, y: 0, s: 0 };
 function miniMap(c) {
   const s = Math.min(150, Math.max(96, Math.min(cw, ch) * 0.22)),
     x = cw - s - 12,
@@ -212,7 +212,7 @@ function miniMap(c) {
     const mc = MINI.cv || (MINI.cv = document.createElement('canvas'));
     mc.width = Math.round(s * dpr);
     mc.height = Math.round(s * dpr);
-    const g = mc.getContext('2d'),
+    const g = cv2d(mc),
       q = (s * dpr) / N;
     for (let i = 0; i < N; i++)
       for (let j = 0; j < N; j++) {
@@ -244,7 +244,7 @@ function miniMap(c) {
   ctx.fillStyle = 'rgba(10,10,9,.85)';
   rr(x - 4, y - 4, s + 8, s + 8, 6);
   ctx.fill();
-  ctx.drawImage(MINI.cv, x, y, s, s);
+  if (MINI.cv) ctx.drawImage(MINI.cv, x, y, s, s);
   const q = s / N;
   for (const inc of S.inc) {
     const d = KIND[inc.k];
@@ -312,7 +312,7 @@ function mapNight(c, x0, x1, y0, y1, nf) {
   if (!_lampGlow) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
-    const g = cv.getContext('2d');
+    const g = cv2d(cv);
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,210,140,.32)');
     gr.addColorStop(1, 'rgba(255,210,140,0)');

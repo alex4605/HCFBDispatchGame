@@ -33,7 +33,7 @@ function tacDrAt(B, x, y, r) {
   const z = TAC.vz ? TAC.vz.z : 1;
   let best = null,
     bd = r / Math.min(1.6, Math.max(0.6, z));
-  for (const d of tacDrList(B, tacGeo(B), TAC.vf)) {
+  for (const d of tacDrList(B, tacGeo(B), TAC.vf || 0)) {
     const l = Math.hypot(d.x - x, d.y - y);
     if (l < bd) {
       bd = l;

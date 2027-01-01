@@ -70,7 +70,7 @@ function tacRtfSpawnPol(inc, B, tier, silent) {
           '（' +
           n +
           '人）搭乘' +
-          (TAC_HMMWV_NM[hmmwv] || '') +
+          (TAC_HMMWV_NM[hmmwv || ''] || '') +
           '悍馬車抵達投入警戒與壓制作業（現場警軍 ' +
           R.pol.length +
           '/' +

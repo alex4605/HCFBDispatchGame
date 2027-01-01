@@ -6,7 +6,7 @@ const TAC_CRASH_N = { scatter: '散落多處', chain: '連環追撞', cluster: '
 
 /**
  * 事故車姿態：角度、車頭／車尾變形、撞護欄、翻覆、聯結車折疊。只用道路種子雜湊，不抽亂數
- * @param {TacticalState} B @param {{c:number,l:number}} w @param {Array<{c:number,l:number,x:number,h:number}>} all
+ * @param {RoadBoard} B @param {{c:number,l:number}} w @param {Array<{c:number,l:number,x:number,h:number}>} all
  */
 function tacRdWreckPose(B, w, all) {
   const rd = B.traf.rd,
@@ -15,7 +15,7 @@ function tacRdWreckPose(B, w, all) {
     h1 = tacRdHash(tacRdLook(rd), w.c, 1),
     h2 = tacRdHash(tacRdLook(rd), w.c, 2),
     h3 = tacRdHash(tacRdLook(rd), w.c, 3),
-    me = all.find((o) => o.c === w.c),
+    me = all.find((o) => o.c === w.c) || { ...w, x: 0, h: 0 },
     // 同一輛聯結車（車頭＋貨櫃）共用基準角度
     key = n.vid !== undefined && n.vid !== 0 ? Math.round(n.vid * 1e6) : w.c,
     hv = tacRdHash(tacRdLook(rd), key, 4),
@@ -151,7 +151,7 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
 
 /**
  * 事故現場：刹車痕、撞護欄刮痕、碎片、漏油，再畫事故車
- * @param {CanvasRenderingContext2D} g @param {*} G @param {TacticalState} B @param {number} T
+ * @param {CanvasRenderingContext2D} g @param {*} G @param {RoadBoard} B @param {number} T
  */
 function tacRdWreckLayer(g, G, B, T) {
   const rd = B.traf.rd,
@@ -200,7 +200,7 @@ function tacRdWreckLayer(g, G, B, T) {
       p = poses[k];
     if (!(p.cf > 0.25 || p.cr > 0.25)) return;
     // 移走並清掃後就沒有碎片了
-    if (tacRdWxOf(B, w.c).st > 1 && !(rd.sw && rd.sw[w.l] > 0)) return;
+    if (tacRdWxSt(B, w.c) > 1 && !(rd.sw && rd.sw[w.l] > 0)) return;
     const xf = G.sx(o.x - o.h * (p.cf > 0.25 ? 1 : -1)),
       y = G.ly(w.l);
     for (let i = 0; i < 9; i++) {
@@ -230,7 +230,7 @@ function tacRdWreckLayer(g, G, B, T) {
   // 事故車
   ws.forEach((w, k) => {
     const v = tacRdWxOf(B, w.c);
-    if (v.st === 3) return;
+    if (!v || v.st === 3) return;
     const n = B.L.N[w.c],
       q = tacRrXY(G, B, v, all[k].x),
       p = poses[k],
@@ -281,7 +281,7 @@ function tacRdWreckLayer(g, G, B, T) {
 /**
  * 民車車流：依速度分段把「時間等距」的車換算成位置，慢的路段車距自然變短；
  * 回堵時排隊（停走波）、車尾打雙黃燈；封閉車道在收窄前併入隔壁車道；對向車道經過現場會減速看熱鬧
- * @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B
+ * @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {RoadBoard} B
  * @param {{warnX:number}} R @param {number} T @param {number} W @param {number} mL @param {number} mR
  * @returns {{drawn: Record<number, number[][]>, obs: Record<number, number[][]>}} 畫出的民車與障礙物區段（測試用）
  */
@@ -401,10 +401,10 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
       mg = Math.max(warnX, obMax(l)) + 4, // 封閉車道的併入點
       tgt = openL.length ? openL.reduce((a, b) => (Math.abs(b - l) < Math.abs(a - l) ? b : a)) : -1,
       v1 = v0 * (rd.cl.length ? 0.8 : 1);
-    if (rd.qL > 15) {
+    if ((rd.qL || 0) > 15) {
       // 回堵：從瓶頸往上游排隊，停走波讓車陣微微前後移動
       const hq = Math.max(closed ? mg : warnX + 12, obMax(l) + 3),
-        qE = hq + rd.qL;
+        qE = hq + (rd.qL || 0);
       let m = hq,
         j = 0;
       const ids = [];
