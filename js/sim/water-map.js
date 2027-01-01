@@ -532,7 +532,11 @@ function wmpGate(u, t, dt) {
     if ((u.wmpK || []).includes(key)) continue;
     u.wmpK = [...(u.wmpK || []).slice(-6), key];
     u.wmpG = { w: WMP_WAIT[h.t], t: h.t, inc: inc.id, s: h.s, r: h.r && [h.r[0], h.r[1]] };
-    if (h.t === 'hose') radio(inc, u.cs, '水帶橫在路上過不去，沒有護橋，要拆開水帶讓我過，供水會中斷幾秒。');
+    // 同一件案子一分鐘內只報一次，不必每台車都說
+    if (h.t === 'hose' && !((inc.wmp.hoseSay || 0) > S.t)) {
+      inc.wmp.hoseSay = S.t + 60;
+      radio(inc, u.cs, '水帶橫在路上過不去，沒有護橋，要拆開水帶讓我過，供水會中斷幾秒。');
+    }
     // 後面接連到的車都會卡在同一處，一分鐘內只報一次
     if (h.t === 'car' && !((inc.wmp.carSay || 0) > S.t)) {
       inc.wmp.carSay = S.t + 60;

@@ -285,8 +285,16 @@ function tacAiAbove(A, q) {
     if (x.h < 0.5 || !x.v || x.f < B.bf || f >= B.F || !B.L.N[x.c].win) continue;
     const up = tacCel(B, f, x.c);
     if (up.h > 0.05 || !(up.fu > 0) || !((up.ae || 0) > 0.05) || !has(x.f, x.c) || has(f, x.c)) continue;
+    // 已經守在這扇窗口的小組留在原地，不重複下令
+    if (q.line && q.f === f && q.c === x.c) {
+      q.task = 'hold';
+      q.tf = f;
+      q.tc = x.c;
+      return true;
+    }
     if (!tacGearOK(inc, B, q, up) || !tacOrder(inc, q, 'attack', f, x.c, 1)) continue;
-    radio(inc, q.cs, '帶水線到' + tacNm(B, f, x.c) + '守住窗口，不讓火沿外牆往上燒。');
+    if (tacSayGap(B, 'above' + q.u + '_' + f + '_' + x.c, 60))
+      radio(inc, q.cs, '帶水線到' + tacNm(B, f, x.c) + '守住窗口，不讓火沿外牆往上燒。');
     if (!q.line) A.spare--;
     return true;
   }

@@ -73,3 +73,22 @@ const HEAD = `
   })()`);
   check('579. 收尾之後小組不再回去搜索、不再爆管；同一句話隔一段時間才再說', r.i > 0 && !r.after.length && r.gap[0] && !r.gap[1], r); // prettier-ignore
 }
+{
+  const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
+    const [inc, B] = arrive('mfire');
+    const q = B.sq.find((y) => y.ty === 'pump');
+    const o = { ...q, u: 'z', task: 'attack' };
+    B.bf = B.bf || 0;
+    const x = B.cells.find((y) => y.f === B.bf && y.ty === 'room' && B.L.N[y.c].win && y.f + 1 < B.F);
+    Object.assign(x, { h: 0.9, v: 1 });
+    const up = tacCel(B, x.f + 1, x.c);
+    Object.assign(up, { h: 0, fu: 1, ae: 0.5 });
+    Object.assign(o, { f: x.f, c: x.c, tf: x.f, tc: x.c });
+    Object.assign(q, { f: up.f, c: up.c, task: 'idle', line: 1 });
+    B.sq = [q, o];
+    LOG.length = 0;
+    const ok = [1, 2, 3].map(() => ((q.task = 'idle'), tacAiAbove({ inc, B, burning: [x], spare: 1, entryOK: 1 }, q)));
+    return { ok, task: q.task, at: q.tf === up.f && q.tc === up.c, said: LOG.length };
+  })()`);
+  check('580. 守在起火層上方窗口的小組留在原地，不每隔一兩秒重新下令一次', r.ok.every(Boolean) && r.task === 'hold' && r.at && !r.said, r); // prettier-ignore
+}
