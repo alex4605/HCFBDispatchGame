@@ -2,8 +2,8 @@
 // 由地點的雜湊決定，不耗用模擬亂數；同一個地點每次都一樣
 'use strict';
 
-/** 屋後、兩側有防火巷的比例，以及防火巷那一側有後門的比例 */
-const TAC_ALLEY = { rear: 0.65, side: 0.3, rearDoor: 0.65, sideDoor: 0.35, lock: 0.6 };
+/** 屋後、兩側有防火巷的比例，防火巷那一側有後門的比例與上鎖的比例；heat 隔著防火巷時鄰棟受熱的倍率 */
+const TAC_ALLEY = { rear: 0.65, side: 0.3, rearDoor: 0.65, sideDoor: 0.35, lock: 0.6, heat: 0.4 };
 
 /** 這一側是不是防火巷 @param {any} B @param {string} s */
 const tacAlley = (B, s) => !!(B.sd && B.sd[s] && !B.sd[s].road && B.sd[s].alley);
