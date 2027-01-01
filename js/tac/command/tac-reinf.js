@@ -7,16 +7,23 @@ function tacReinf(inc, B, k) {
     msg = '訓練關卡僅使用消防學校訓中編組，不派遣外勤分隊';
     return;
   }
-  const r = TAC_REQ.find((x) => x[0] === k);
+  // AI 代叫幫浦車：一般與小型都可以，巷口被違停堵住時先找小型的
+  const any = k === 'pump' && tacAIRun,
+    alt = any && tacIllMouth(B, B.arr) ? 'pumpS' : k,
+    r = TAC_REQ.find((x) => x[0] === alt);
   if (!r) return;
-  const codes = /** @type {string[]} */ (r[2]);
+  const codes = any ? ['11', '16', '機'] : /** @type {string[]} */ (r[2]);
   // AI 代叫：玩家讓同型車走過就不補；玩家自己叫就重新開放
   if (tacAIRun) {
     if (relBlock(inc, codes)) return;
   } else relClear(inc, codes);
   const wantA = k === 'amb' && B.pts.some((p) => p.sev === 'red');
   // 救助車：先找 71；'搜' 會連特搜分隊的幫浦車一起算進來，只在沒有 71 時才用
-  const u = (k === 'resc' && nearest(inc, ['71'], false)) || nearest(inc, r[2], wantA) || nearest(inc, r[2], false);
+  const u =
+    (k === 'resc' && nearest(inc, ['71'], false)) ||
+    (alt !== k && nearest(inc, r[2], false)) ||
+    nearest(inc, codes, wantA) ||
+    nearest(inc, codes, false);
   // 沒有待命的：打開調車清單，從別的案件、休假人員、義消或鄰縣挑
   if (!u) {
     // AI 代叫時不要自己跳出視窗，用無線電提醒一次

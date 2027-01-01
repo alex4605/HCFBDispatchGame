@@ -160,6 +160,7 @@ function tacDoing(B, q) {
         ? '架設雲梯中'
         : '作業中';
   if (q.task === 'ask' && q.f < 0 && q.tf < 0) return q.wkS > 0 ? '走過去詢問' : '詢問中';
+  if (q.task === 'push' && q.f < 0) return q.wkS > 0 ? '走過去推車' : '推車中';
   if (q.task === 'emsby')
     return tacEmsReadySet(q) ? '擔架備妥' : q.f >= 0 ? '走出來中' : q.wkS > 0 ? '推擔架過去' : '備妥擔架中';
   if (q.task === 'pitchlad') return q.ladCut ? '自動剪除鐵窗中' : q.side === q.ws ? '架設雙節梯中' : '前往架梯側';

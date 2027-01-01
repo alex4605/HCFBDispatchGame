@@ -298,6 +298,14 @@ tcv.addEventListener('pointerup', (e) => {
     tacClick(inc, B, d.hit, d.x0, d.y0);
     return;
   }
+  // 點違停的車：側欄翻到概況頁的違停卡片
+  if (d.hit && d.hit.t === 'ill') {
+    TAC.tab = 'ov';
+    msg = '違停：在右側「概況」選擇廣播找車主、請警方拖吊或派人推開';
+    tSideH = '';
+    tacUI();
+    return;
+  }
   // 點可以詢問的人：開選單，選要問什麼
   if (d.hit && d.hit.t === 'civ') {
     tacMenuAsk(inc, e, d.x0, d.y0);
@@ -386,8 +394,8 @@ tcv.addEventListener('pointercancel', () => {
     tacHistPtrUp(inc, x, y);
   });
 }
-/** 可以詢問的人：正要下別的指令時不擋住底下的房間與道路 */
-const tacHitAsk = (h) => h.t !== 'civ' || !TAC.ord || TAC.ord === 'ask';
+/** 可以詢問的人與違停的車：正要下別的指令時不擋住底下的房間與道路 */
+const tacHitAsk = (h) => (h.t === 'ill' ? !TAC.ord : h.t !== 'civ' || !TAC.ord || TAC.ord === 'ask');
 /** 指到什麼：樓層列（固定在螢幕上）只比對螢幕座標，其餘比對地圖座標 */
 const tacHitAt = (P) =>
   TAC.hits.find((h) => {

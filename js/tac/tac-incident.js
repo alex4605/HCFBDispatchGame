@@ -36,6 +36,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   }
   tacSync(inc);
   tacFleetStep(inc, B);
+  tacIllStep(inc, B, dt);
   tacParkStep(inc, B, dt);
   tacAskPeopleStep(inc, B, dt);
   const eff = waterOK(inc) ? flow : 0;

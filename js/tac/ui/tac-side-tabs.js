@@ -136,6 +136,7 @@ function tacTabOverview(inc, B, nf, hs) {
   let h =
     tacBriefHTML(B) +
     tacFocusHTML(inc, B) +
+    tacIllHTML(inc, B) +
     tacRescHTML(B) +
     (hs
       ? '<div class="hd mt">幕僚建議</div>' +

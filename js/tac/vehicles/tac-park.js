@@ -108,11 +108,13 @@ function tacParkModel(inc, B) {
     want[s].sort((a, b) => a.pri - b.pri || a.u.id - b.u.id);
     for (const it of want[s]) {
       let done = false;
-      for (let r = 0; r < rows && !done; r++)
+      const shut = tacIllOut(B, s, it.u.code), // 巷口被違停堵住：停在巷口外
+        rowN = shut ? 0 : rows;
+      for (let r = 0; r < rowN && !done; r++)
         for (let d = 0; d <= F && !done; d += 0.5)
           for (const sg of [1, -1]) {
             const a = -it.len / 2 + sg * d;
-            if (free(r, a, a + it.len)) {
+            if (free(r, a, a + it.len) && (r || !tacIllHit(B, s, it.u.id, a, a + it.len))) {
               put(it, r, a);
               done = true;
               break;
@@ -120,7 +122,7 @@ function tacParkModel(inc, B) {
           }
       if (!done) {
         over += it.len + TAC_VGAP;
-        out.slots[it.u.id] = { s, off: 1, d: over, len: it.len, ghost: it.ghost };
+        out.slots[it.u.id] = { s, off: 1, d: over + (shut ? 16 : 0), len: it.len, ghost: it.ghost };
       }
     }
   }

@@ -450,6 +450,8 @@
   "js/tac/building/tac-road-paint.js",
   "js/tac/building/tac-street-paint.js",
   "js/tac/building/tac-road-rural.js",
+  "js/tac/building/tac-illegal.js",
+  "js/tac/ui/tac-illegal-ui.js",
   "js/tac/road/tac-road.js",
   "js/tac/road/tac-road-risk.js",
   "js/tac/road/tac-road-move.js",
