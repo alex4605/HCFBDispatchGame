@@ -244,6 +244,9 @@ function tacSqPos(B, G, q, i) {
           dist = q.task === 'trans' ? 26 : 18;
         return [w[0] + dv[0] * dist + (dv[1] ? (i - 1) * 14 : 0), w[1] + dv[1] * dist + (dv[0] ? (i - 1) * 14 : 0)];
       }
+      // 周界防護：靠鄰棟那一頭的屋角外
+      const cv = tacCoverOn(B, q) && (!q.vol || side === q.ws) ? tacCoverAt(B, G, q) : null;
+      if (cv) return cv;
       // 經由固定雙節梯／雲梯出入口登梯入室：站位於該梯窗口外側
       if (q.tf >= 0 && q.ent && q.ent.isLad && side === q.ent.side) {
         const w = tacWinPt(G, q.ent.c, q.ent.side),
