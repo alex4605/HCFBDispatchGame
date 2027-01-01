@@ -1,9 +1,12 @@
-# 部署到 GitHub Pages：每次推送到 main（或手動執行）以 npm run build:web 建置網頁發布包（build/web/）並部署
+# 部署到 GitHub Pages：main 的 CI 全部通過後（或手動執行）以 npm run build:web 建置網頁發布包（build/web/）並部署
+# CI 沒過就不部署，網頁上維持前一版
 # 使用前：Settings → Pages → Build and deployment → Source 選「GitHub Actions」
 name: Deploy to GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -21,16 +24,23 @@ concurrency:
 # 上傳的 artifact 要在 build job 結束後才保證查得到，避免 deploy-pages 偶發「找不到 github-pages」
 jobs:
   build:
+    # 只部署推送到 main 且測試通過的版本；PR 的 CI 與失敗、取消的 CI 都不部署
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 部署剛通過測試的那一版，不是之後才推上來的
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Install dependencies
-        run: npm install --no-package-lock
+        run: npm ci
       - name: Build web package
         # 與 itch.io 上傳包同一份：bundle 檔名帶內容雜湊、CSS 加版本參數，部署新版後不會讀到舊快取
         run: npm run build:web

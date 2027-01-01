@@ -14,24 +14,33 @@ function tacNearOut(B, q) {
   const x = tacCel(B, q.tf, q.tc);
   return !!x && x.h < 0.3 && (q.c === q.tc || tacNb(B, q.f, q.c).includes(q.tc));
 }
-// 室內人員維生狀態：面罩、共生面罩、耗氣、疲勞、低壓／過熱自動撤退與倒地判定；回傳 true 表示小組已倒地／結束本幀
-function tacSquadVitals(inc, B, q, cl, dt, eff) {
-  if (q.ty === 'ems' || B.psych) {
-    q.fat = Math.min(1, q.fat + (dt / 450) * (q.task === 'restrain' ? 1.6 : 1));
-    if (q.hp < 0.3) {
-      tacDown(inc, B, q, '現場受創倒地');
-      return true;
-    }
-    // 煙熱或化學品擴散過來：救護組沒有呼吸防護，立刻撤出（RTF 由警方護衛，另有規則）
-    if (q.ty === 'ems' && !B.psych && !q.rtfLock && !q.carry && q.task !== 'exit' && !tacSafe(cl)) {
-      radio(inc, q.cs, tacNm(B, q.f, q.c) + '有煙熱或危害擴散過來，救護組沒有呼吸防護，先撤到安全區。');
-      q.prev = null;
-      q.task = 'exit';
-      q.tf = -1;
-      q.tc = 0;
-    }
-    return false;
+/** 撤到屋外（保留原任務的記錄，之後可以回去接著做） */
+function tacGoOut(q) {
+  q.task = 'exit';
+  q.tf = -1;
+  q.tc = 0;
+}
+/** 放棄手上的任務，撤到屋外 */
+function tacQuitOut(q) {
+  q.prev = null;
+  tacGoOut(q);
+}
+/** 救護組與精神急症現場：不耗氣，只看疲勞、傷勢與煙熱；回傳 true 表示倒地 */
+function tacVitalsEms(inc, B, q, cl, dt) {
+  q.fat = Math.min(1, q.fat + (dt / 450) * (q.task === 'restrain' ? 1.6 : 1));
+  if (q.hp < 0.3) {
+    tacDown(inc, B, q, '現場受創倒地');
+    return true;
   }
+  // 煙熱或化學品擴散過來：救護組沒有呼吸防護，立刻撤出（RTF 由警方護衛，另有規則）
+  if (q.ty === 'ems' && !B.psych && !q.rtfLock && !q.carry && q.task !== 'exit' && !tacSafe(cl)) {
+    radio(inc, q.cs, tacNm(B, q.f, q.c) + '有煙熱或危害擴散過來，救護組沒有呼吸防護，先撤到安全區。');
+    tacQuitOut(q);
+  }
+  return false;
+}
+/** 面罩：緊急戴上、引導民眾時共用、回到安全區卸下 */
+function tacVitalsMask(inc, B, q, cl, dt) {
   // 面罩：在安全區不接肺力閥、不耗氣；煙熱突然進到所在空間時緊急戴上（吸到一點煙）
   if (!q.mk && !tacSafe(cl) && !B.wild && (q.ppe || 'F') !== 'C') {
     q.mk = 1;
@@ -78,6 +87,9 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     const ns = tacNext(B, q);
     if (!(ns && ns[0] >= 0 && !tacSafe(tacCel(B, ns[0], ns[1])))) q.mk = 0;
   }
+}
+/** 耗氣與疲勞 */
+function tacVitalsAir(inc, B, q, cl, dt, gs) {
   const hv =
     q.task === 'attack' ||
     q.task === 'search' ||
@@ -98,7 +110,6 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     (1 + Math.max(0, cl.h - 0.15) * 0.5) *
     (cl.s > 0.7 ? 1.08 : 1) *
     (1 + q.fat * 0.3);
-  const gs = hqGearStats();
   const civAirM = q.civMask ? 1.1 : 1;
   const civFatM = q.civMask ? 0.85 : 1;
   const prevAir = q.air;
@@ -116,28 +127,9 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
         (q.vcfg ? q.vcfg.fatMult : 1) *
         (gs ? (q.ty === 'resc' ? gs.rescue.fatMult : gs.fire.fatMult) : 1),
   );
-  // 一般義消／資通後勤義消所在空間進入煙熱或危害：立即撤出至屋外安全區
-  if (tacIsBasicVol(q) && !tacVolClean(cl) && q.task !== 'exit' && q.task !== 'carry') {
-    radio(inc, q.cs, tacNm(B, q.f, q.c) + '出現煙熱或危害，' + tacSk(q).n + '立即撤出至屋外安全區！');
-    q.prev = null;
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
-  }
-  // 體力透支：撤出到屋外休息，恢復後回原任務
-  if (q.fat >= 1 && q.task !== 'exit' && q.task !== 'carry' && !q.carryGas && q.task !== 'ritgo') {
-    radio(inc, q.cs, '隊員體力透支，撤出休息。');
-    q.prev = q.task === 'idle' || q.task === 'rit' ? null : { task: q.task, tf: q.tf, tc: q.tc };
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
-  }
-  if (q.air <= 0) {
-    q.air = 0;
-    tacDown(inc, B, q, '空氣瓶耗盡');
-    return true;
-  }
-  // 低壓：剩餘氣量不足以從目前位置撤到安全區（含安全餘裕）就撤出換瓶，換瓶後回原任務
+}
+/** 依現在位置撤到安全區需要的氣量（含安全餘裕），低於這個值就要撤出換瓶 */
+function tacAirLowAt(B, q) {
   const est =
       (Math.abs(q.f - (tacFwdOK(B) && q.f > B.fwd.f ? B.fwd.f : q.mkF >= 0 ? Math.min(q.f, q.mkF) : B.bf)) * 2.6 +
         (tacGd(B, q.c, tacNearStair(B, q.f, q.c)) + 1) * 1.8) *
@@ -147,6 +139,54 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
       (1 + q.fat * 0.3) *
       Math.max(1.13, (q.airK || 1) / 1.15),
     lowAt = Math.min(0.7, Math.max(0.33, (est * 1.3 + 8) / TAC_AIR)) * (tacNearOut(B, q) ? 0.72 : 1);
+  return lowAt;
+}
+/** 搬運／引導途中氣量見底：把民眾安置在原地（回報位置），撤出換瓶，由後續小組接手 */
+function tacAirDropVic(inc, B, q, x) {
+  x.vh = x.vic > 0 ? Math.min(x.vh || 1, q.cvh || 0.7) : q.cvh || 0.7;
+  tacVicPut(x, q);
+  x.vic += q.carry;
+  if (q.cbed) x.bedv = (x.bedv || 0) + 1;
+  x.srch = 1;
+  x.sl = Math.max(x.sl, 1);
+  x.rep = 1;
+  radio(
+    inc,
+    q.cs,
+    '氣量不足，將' +
+      (q.escort ? '民眾 ' : '傷者 ') +
+      q.carry +
+      ' 名安置在' +
+      tacNm(B, q.f, q.c) +
+      '，撤出換瓶，請後續小組接手' +
+      (q.escort ? '引導撤離！' : '搬運！'),
+  );
+  tacEvt(inc, B, 'warn', (q.escort ? '民眾暫置 ' : '傷者暫置 ') + tacNm(B, q.f, q.c) + '（' + q.cs + ' 氣量不足）');
+  q.carry = 0;
+  q.cbed = 0;
+  q.escort = 0;
+  q.buddyMask = 0;
+  q.escWait = 0;
+  q._escSay = 0;
+  q._bmSay = 0;
+  q._escHotW = 0;
+  q.low = 1;
+  tacQuitOut(q);
+}
+/** 搬離瓦斯桶途中氣量見底：暫置原地撤出換瓶 */
+function tacAirDropGas(inc, B, q) {
+  B.gasF = q.f;
+  B.gas = q.c;
+  B.gasOut = 0;
+  q.carryGas = 0;
+  q.low = 1;
+  tacQuitOut(q);
+  radio(inc, q.cs, '氣量不足，將瓦斯桶暫置在' + tacNm(B, q.f, q.c) + '，撤出換瓶，請後續小組接手搬離！');
+  tacEvt(inc, B, 'warn', '瓦斯桶暫置 ' + tacNm(B, q.f, q.c) + '（' + q.cs + ' 氣量不足）');
+}
+/** 空氣瓶低壓：撤出或到前進指揮所換瓶，換瓶後回原任務 */
+function tacVitalsLowAir(inc, B, q, cl) {
+  const lowAt = tacAirLowAt(B, q);
   if (
     q.mk &&
     q.air < lowAt &&
@@ -166,64 +206,20 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
       q.tf = B.fwd.f;
       q.tc = 0;
     } else {
-      q.task = 'exit';
-      q.tf = -1;
-      q.tc = 0;
+      tacGoOut(q);
     }
   }
   // 搬運／引導途中氣量見底：把民眾安置在原地（回報位置），撤出換瓶，由後續小組接手
-  else if (q.mk && q.task === 'carry' && q.carry && q.air < lowAt * 0.5) {
-    const x = cl;
-    x.vh = x.vic > 0 ? Math.min(x.vh || 1, q.cvh || 0.7) : q.cvh || 0.7;
-    tacVicPut(x, q);
-    x.vic += q.carry;
-    if (q.cbed) x.bedv = (x.bedv || 0) + 1;
-    x.srch = 1;
-    x.sl = Math.max(x.sl, 1);
-    x.rep = 1;
-    radio(
-      inc,
-      q.cs,
-      '氣量不足，將' +
-        (q.escort ? '民眾 ' : '傷者 ') +
-        q.carry +
-        ' 名安置在' +
-        tacNm(B, q.f, q.c) +
-        '，撤出換瓶，請後續小組接手' +
-        (q.escort ? '引導撤離！' : '搬運！'),
-    );
-    tacEvt(inc, B, 'warn', (q.escort ? '民眾暫置 ' : '傷者暫置 ') + tacNm(B, q.f, q.c) + '（' + q.cs + ' 氣量不足）');
-    q.carry = 0;
-    q.cbed = 0;
-    q.escort = 0;
-    q.buddyMask = 0;
-    q.escWait = 0;
-    q._escSay = 0;
-    q._bmSay = 0;
-    q._escHotW = 0;
-    q.low = 1;
-    q.prev = null;
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
-  }
+  else if (q.mk && q.task === 'carry' && q.carry && q.air < lowAt * 0.5) tacAirDropVic(inc, B, q, cl);
   // 搬離瓦斯桶途中氣量見底：暫置原地撤出換瓶
-  else if (q.mk && q.carryGas && q.air < lowAt * 0.5) {
-    B.gasF = q.f;
-    B.gas = q.c;
-    B.gasOut = 0;
-    q.carryGas = 0;
-    q.low = 1;
-    q.prev = null;
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
-    radio(inc, q.cs, '氣量不足，將瓦斯桶暫置在' + tacNm(B, q.f, q.c) + '，撤出換瓶，請後續小組接手搬離！');
-    tacEvt(inc, B, 'warn', '瓦斯桶暫置 ' + tacNm(B, q.f, q.c) + '（' + q.cs + ' 氣量不足）');
-  } else if (q.mk && q.air < lowAt && !q.low) {
+  else if (q.mk && q.carryGas && q.air < lowAt * 0.5) tacAirDropGas(inc, B, q);
+  else if (q.mk && q.air < lowAt && !q.low) {
     q.low = 1;
     radio(inc, q.cs, '空氣瓶低壓警報，完成手上任務後撤出。');
   }
+}
+/** 受熱：高溫傷害、沒有水線掩護或受熱過度就撤退 */
+function tacVitalsHeat(inc, B, q, cl, dt, eff, gs) {
   const prot =
     (q.task === 'attack' || q.task === 'guard' || q.task === 'confine' || q.task === 'hydro') &&
     q.line &&
@@ -243,20 +239,40 @@ function tacSquadVitals(inc, B, q, cl, dt, eff) {
     q.task === 'fwdref';
   if (!keep && !tacCovered(q, eff) && tacHx(B, cl) > tacHotLim(q) + 0.05 && !q.mt) {
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '煙層溫度約 ' + tacTmp(B, cl) + '°C，無水線掩護，撤退！');
-    q.prev = null;
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
+    tacQuitOut(q);
   }
   // 有水線也頂不住：隊員受熱過度，撤出休息，之後回原任務
   else if (!keep && q.hp < 0.45 && cl.h > 0.68 && !q.mt) {
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '煙層溫度約 ' + tacTmp(B, cl) + '°C，隊員受熱過度，撤出！');
     q.prev =
       TAC_WET[q.task] || q.task === 'search' || q.task === 'search2' ? { task: q.task, tf: q.tf, tc: q.tc } : null;
-    q.task = 'exit';
-    q.tf = -1;
-    q.tc = 0;
+    tacGoOut(q);
   }
+}
+// 室內人員維生狀態：面罩、共生面罩、耗氣、疲勞、低壓／過熱自動撤退與倒地判定；回傳 true 表示小組已倒地／結束本幀
+function tacSquadVitals(inc, B, q, cl, dt, eff) {
+  if (q.ty === 'ems' || B.psych) return tacVitalsEms(inc, B, q, cl, dt);
+  tacVitalsMask(inc, B, q, cl, dt);
+  const gs = hqGearStats();
+  tacVitalsAir(inc, B, q, cl, dt, gs);
+  // 一般義消／資通後勤義消所在空間進入煙熱或危害：立即撤出至屋外安全區
+  if (tacIsBasicVol(q) && !tacVolClean(cl) && q.task !== 'exit' && q.task !== 'carry') {
+    radio(inc, q.cs, tacNm(B, q.f, q.c) + '出現煙熱或危害，' + tacSk(q).n + '立即撤出至屋外安全區！');
+    tacQuitOut(q);
+  }
+  // 體力透支：撤出到屋外休息，恢復後回原任務
+  if (q.fat >= 1 && q.task !== 'exit' && q.task !== 'carry' && !q.carryGas && q.task !== 'ritgo') {
+    radio(inc, q.cs, '隊員體力透支，撤出休息。');
+    q.prev = q.task === 'idle' || q.task === 'rit' ? null : { task: q.task, tf: q.tf, tc: q.tc };
+    tacGoOut(q);
+  }
+  if (q.air <= 0) {
+    q.air = 0;
+    tacDown(inc, B, q, '空氣瓶耗盡');
+    return true;
+  }
+  tacVitalsLowAir(inc, B, q, cl);
+  tacVitalsHeat(inc, B, q, cl, dt, eff, gs);
   if (q.hp < 0.3) {
     tacDown(inc, B, q, '高溫受困');
     return true;
