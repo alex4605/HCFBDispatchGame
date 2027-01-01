@@ -82,6 +82,7 @@ function tacAiMedical(A) {
 /** 通報警方與電力公司、指派安全官、請求化災車／幫浦車／泡沫車 @param {any} A */
 function tacAiRequests(A) {
   const { inc, B, M } = A;
+  if (M.stn || M.water) tacIllAuto(inc, B);
   // 現場需要警方警戒／交管／保全或人潮疏導時，自動通報 110 到場
   if (
     !inc.train &&

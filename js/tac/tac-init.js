@@ -492,6 +492,7 @@ function tacBuild(inc, T) {
   tacLiftInit(inc, B); // 電梯車廂停在哪一層（tac-layout-lift.js）
   tacByInit(inc, B, T); // 同棟其他住戶與管理室（tac-bystander.js）
   tacDoorMainInit(inc, B); // 大門鎖不鎖、有沒有關（tac-door-main.js）
+  tacIllInit(inc, B); // 違停（tac-illegal.js）
   return B;
 }
 function tacInitRadio(inc, B, T) {

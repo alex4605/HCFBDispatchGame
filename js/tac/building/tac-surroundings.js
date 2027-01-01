@@ -96,6 +96,7 @@ function tacCanSide(B, q, s) {
   if (tacAlley(B, s)) return '該側為防火巷，太窄，只能走人，車輛進不去';
   if (!d.road) return '該側為' + d.nm + '，無法停車';
   if (BIG[q.code] && !d.big) return '該側為' + d.nm + '，大型車禁入';
+  if (q.ty === 'ladder') return tacIllLad(B, s);
   return '';
 }
 // 經固定架梯拉水線的垂直水帶長度估算（直線雲梯具立管折減，雙節梯按樓層計）

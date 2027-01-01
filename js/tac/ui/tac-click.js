@@ -405,6 +405,9 @@ const TAC_OPS_CLICK = {
     const [id, k] = v.split(':');
     tacAskGo(inc, B, id, k);
   },
+  till(v, inc, B) {
+    tacIllClick(inc, B, v);
+  },
   tshcg(v, inc, B) {
     if (!tacSea(B)) return;
     if (v === 'auto') tacSeaAuto(inc, B);
