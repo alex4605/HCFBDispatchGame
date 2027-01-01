@@ -104,6 +104,15 @@ function tacPHaz(g, r, lv, o) {
   if (low > 1 && !o.pose) tacPLowArms(g, r, o.step, suit, glove, armW);
   else tacPArms(g, r, o.pose, o.step, suit, glove, armW, o.t);
   tacPLowBody(g, r, low, () => tacPHazBody(g, r, lv, suit, dark));
+  if (lv === 'B')
+    tacPCyl(g, r, low, '#9ca3af', '#4b5563'); // 外背 SCBA
+  else if (lv === 'A' && low) {
+    // 趴低時，衣內的氣瓶在背上撐出一條長形隆起
+    g.fillStyle = 'rgba(70,82,10,.32)';
+    g.beginPath();
+    g.ellipse(-r * tacLowMix(low, 0.6, 0.7, 0.86), 0, r * tacLowMix(low, 0.4, 0.5, 0.66), r * 0.36, 0, 0, TAU);
+    g.fill();
+  }
   tacPLowHead(g, r, low, () => tacPHazHead(g, r, lv, suit));
 }
 function tacPHazBody(g, r, lv, suit, dark) {
@@ -121,13 +130,6 @@ function tacPHazBody(g, r, lv, suit, dark) {
     g.lineTo(r * 0.2, 0);
     g.stroke(); // 背部拉鍊縫線
     return;
-  }
-  if (lv === 'B') {
-    g.fillStyle = '#9ca3af';
-    scRR(g, -r * 1.08, -r * 0.42, r * 0.52, r * 0.84, r * 0.18);
-    g.fill(); // 外背 SCBA
-    g.fillStyle = '#4b5563';
-    g.fillRect(-r * 0.98, -r * 0.14, r * 0.32, r * 0.28);
   }
   tacPTorso(g, r, suit, 'rgba(0,0,0,.4)');
   tacPClip(g, r, () => {
@@ -294,7 +296,7 @@ function tacManBody(g, r, col, opt) {
       }
     }); // 訓練中心綠色識別條
     if (opt.scba) {
-      // SCBA 背架：背帶＋背上氣瓶（標準鋼瓶銀色黃環／輕量化碳纖瓶深灰藍環）
+      // SCBA 背帶
       g.strokeStyle = '#1f2937';
       g.lineWidth = Math.max(0.6, r * 0.13);
       g.beginPath();
@@ -303,23 +305,7 @@ function tacManBody(g, r, col, opt) {
       g.moveTo(-r * 0.5, r * 0.62);
       g.lineTo(r * 0.3, r * 0.72);
       g.stroke();
-      g.fillStyle = lite ? '#334155' : '#c9d0d8';
-      scRR(g, -r * 1.0, -r * 0.36, r * 0.66, r * 0.72, r * 0.3);
-      g.fill();
-      g.strokeStyle = 'rgba(0,0,0,.45)';
-      g.lineWidth = Math.max(0.5, r * 0.08);
-      g.stroke();
-      g.fillStyle = lite ? '#38bdf8' : '#facc15';
-      g.fillRect(-r * 0.84, -r * 0.36, r * 0.1, r * 0.72);
-      g.fillStyle = '#4b5563';
-      g.beginPath();
-      g.arc(-r * 0.36, 0, r * 0.12, 0, TAU);
-      g.fill();
     }
-    if (blend && !resc && !rookie) {
-      g.fillStyle = '#ef4444';
-      g.fillRect(-r * 0.5, -r * 0.2, r * 0.22, r * 0.4);
-    } // DRD 拖拉帶把手（後領）
     if (gs && gs.fire.pass === 'tele' && !resc) {
       g.fillStyle = opt.down ? '#ef4444' : '#34d399';
       g.beginPath();
@@ -328,6 +314,12 @@ function tacManBody(g, r, col, opt) {
     } // 遙測救命器
     if (armor) tacPArmor(g, r, armor, resc ? '#facc15' : lead ? '#f8fafc' : '#facc15');
   });
+  // 背上的氣瓶要蓋在防彈衣外面；後領的拖拉帶把手在氣瓶與頭盔之間
+  if (opt.scba) tacPCyl(g, r, low, lite ? '#334155' : '#c9d0d8', lite ? '#38bdf8' : '#facc15');
+  if (blend && !resc && !rookie) {
+    g.fillStyle = '#ef4444';
+    g.fillRect(-r * tacLowMix(low, 0.5, 0.42, 0.44), -r * 0.2, r * 0.22, r * 0.4);
+  }
   tacPLowHead(g, r, low, () => {
     // 頭部
     if (armor) tacPBallisticHelmet(g, r, resc ? '#facc15' : lead ? '#f8fafc' : '#facc15');

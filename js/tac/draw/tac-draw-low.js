@@ -62,6 +62,40 @@ function tacPLowBody(g, r, low, fn) {
   fn();
   g.restore();
 }
+/**
+ * 背上的氣瓶與背架。站著時從上面只看得到瓶身露在背後；越往前趴，越看得到整支氣瓶順著背脊平躺在兩肩之間，瓶閥在腰側那一端
+ * @param {string} col 瓶身 @param {string} ring 識別環
+ */
+function tacPCyl(g, r, low, col, ring) {
+  const x0 = -r * tacLowMix(low, 1.0, 1.1, 1.52),
+    x1 = -r * tacLowMix(low, 0.34, 0.26, 0.2),
+    h = r * tacLowMix(low, 0.36, 0.33, 0.29),
+    L = x1 - x0;
+  if (low) {
+    // 背架底板
+    g.fillStyle = '#1f2937';
+    scRR(g, x0 + L * 0.12, -h * 1.38, L * 0.82, h * 2.76, r * 0.14);
+    g.fill();
+  }
+  g.fillStyle = col;
+  scRR(g, x0, -h, L, h * 2, Math.min(h, r * 0.3));
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.45)';
+  g.lineWidth = Math.max(0.5, r * 0.08);
+  g.stroke();
+  if (low) {
+    // 瓶身反光與固定帶，看得出是圓筒
+    const k = Math.min(1, low);
+    g.fillStyle = 'rgba(255,255,255,' + 0.35 * k + ')';
+    g.fillRect(x0 + L * 0.16, -h * 0.55, L * 0.68, h * 0.3);
+  }
+  g.fillStyle = ring;
+  g.fillRect(x0 + L * 0.24, -h, r * 0.1, h * 2);
+  g.fillStyle = '#4b5563';
+  g.beginPath();
+  g.arc(low ? x0 - r * 0.02 : x1, 0, r * 0.12, 0, TAU);
+  g.fill();
+}
 /** 壓低時的頭：往前伸 */
 function tacPLowHead(g, r, low, fn) {
   if (!low) return fn();
