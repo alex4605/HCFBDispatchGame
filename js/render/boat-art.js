@@ -14,28 +14,39 @@ function boatCrew(g, x, y, r, a, vest, hat) {
   g.beginPath();
   g.ellipse(-r * 0.2, r * 0.35, r * 1.1, r * 1.55, 0, 0, TAU);
   g.fill();
-  g.strokeStyle = '#1d2733';
-  g.lineWidth = r * 0.62;
+  const el = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {string} */ c) => { g.fillStyle = c; g.beginPath(); g.ellipse(px * r, py * r, rx * r, ry * r, 0, 0, TAU); g.fill(); }; // prettier-ignore
+  // 手臂：手肘往外彎，前端是手套
   g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(r * 0.1, -r * 1.15);
-  g.lineTo(r * 1.35, -r * 0.5);
-  g.moveTo(r * 0.1, r * 1.15);
-  g.lineTo(r * 1.35, r * 0.5);
-  g.stroke();
+  for (const [w, c] of /** @type {[number, string][]} */ ([[0.74, 'rgba(0,0,0,.4)'], [0.54, '#22303f']])) {
+    g.strokeStyle = c;
+    g.lineWidth = r * w;
+    g.beginPath();
+    for (const s of [-1, 1]) {
+      g.moveTo(r * 0.05, s * r * 1.12);
+      g.quadraticCurveTo(r * 0.95, s * r * 1.28, r * 1.36, s * r * 0.52);
+    }
+    g.stroke();
+  } // prettier-ignore
   g.lineCap = 'butt';
-  g.fillStyle = vest;
-  g.beginPath();
-  g.ellipse(-r * 0.1, 0, r * 0.92, r * 1.45, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = 'rgba(255,255,255,.75)'; // 救生衣反光條
-  g.fillRect(-r * 0.75, -r * 1.12, r * 0.24, r * 2.24);
-  g.fillStyle = hat;
-  g.beginPath();
-  g.arc(r * 0.12, 0, r * 0.82, 0, TAU);
-  g.fill();
+  for (const s of [-1, 1]) el(1.4, s * 0.48, 0.27, 0.27, '#e2b48f');
+  // 乾式防寒衣的肩膀、救生衣、反光條與背後的救生刀
+  el(-0.1, 0, 0.9, 1.5, '#22303f');
+  el(-0.1, 0, 0.84, 1.2, vest);
+  el(0.0, -0.78, 0.34, 0.24, 'rgba(255,255,255,.22)');
+  el(0.0, 0.78, 0.34, 0.24, 'rgba(255,255,255,.14)');
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  g.fillRect(-r * 0.74, -r * 0.94, r * 0.2, r * 1.88);
+  for (const s of [-1, 1]) g.fillRect(-r * 0.6, s * r * 0.62 - r * 0.07, r * 1.1, r * 0.14);
+  // 頭盔：盔影、受光面、盔側通風孔與面鏡
+  el(-0.02, 0.04, 0.9, 0.86, 'rgba(0,0,0,.35)');
+  el(0.12, 0, 0.8, 0.76, hat);
+  el(0.58, 0, 0.26, 0.52, 'rgba(15,23,42,.72)');
+  for (const s of [-1, 1]) el(-0.02, s * 0.4, 0.2, 0.06, 'rgba(0,0,0,.35)');
+  el(-0.08, -0.26, 0.26, 0.16, 'rgba(255,255,255,.4)');
   g.strokeStyle = 'rgba(10,16,22,.55)';
-  g.lineWidth = Math.max(0.5, r * 0.16);
+  g.lineWidth = Math.max(0.4, r * 0.1);
+  g.beginPath();
+  g.ellipse(r * 0.12, 0, r * 0.8, r * 0.76, 0, 0, TAU);
   g.stroke();
   g.restore();
 }

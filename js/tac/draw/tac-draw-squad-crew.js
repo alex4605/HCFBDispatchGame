@@ -60,6 +60,22 @@ function tacSquadBoat(X, Q) {
   });
   g.restore();
 }
+/**
+ * 屋外待命的隊員並排站著，面向建物；道路現場沿著自己的車排開
+ * @param {any} G @param {any} q @param {number} i @param {number} n @param {number[]} p @param {number} fr
+ */
+function tacWaitLine(G, q, i, n, p, fr) {
+  const v = G.rs ? [0, 1] : TAC_SDV[q.side] || [0, 1],
+    id = tacPId(q, i),
+    l = (i - (n - 1) / 2) * 2.05 * fr,
+    d = (hsh(id, 31) - 0.5) * fr * 0.9; // 站得有前有後
+  return {
+    x: p[0] + (v[0] ? d : l),
+    y: p[1] + (v[0] ? l : d),
+    // 隊長看著現場，其他人偶爾轉頭
+    a: (G.rs ? (q.side === 'w' ? 0 : Math.PI) : Math.atan2(-v[1], -v[0])) + (i ? (hsh(id, 32) - 0.5) * 1.1 : 0),
+  };
+}
 /** 每位隊員：停車整裝、行進縱隊、作業動作與頭燈 */
 function tacSquadCrew(X, Q) {
   const { g, inc, B, G, vf, T, fr, hiRisk, armKind, gsD } = X;
@@ -124,7 +140,9 @@ function tacSquadCrew(X, Q) {
       ? tacPsychCrewAt(G, B, q, i, p, a, fr, gait)
       : q.task === 'emsby' && !moving && q.f < 0
         ? tacEmsReadyCrew(q, i, p, fr)
-        : null;
+        : q.f < 0 && !moving && !B.rtf && !q.down && !q.carry && !q.refill && TAC_OUT_WAIT.has(q.task)
+          ? tacWaitLine(G, q, i, n, p, fr)
+          : null;
     let act =
       q.down || q.carry || q.psychCarry
         ? ''
@@ -139,12 +157,25 @@ function tacSquadCrew(X, Q) {
           ? 0
           : tacLowEase(Q.v, i, Math.min(Q.low, q.carry || q.carryGas || !TAC_CRAWL_ACT.includes(act) ? 1 : 2), X.fdt),
       [bk, lt] = tacLowSlot(i, i * sp2, lat / fr, low);
-    const ox = pc
+    let ox = pc
         ? pc.x - p[0]
         : Math.cos(a) * (-bk * fr) + Math.cos(a + Math.PI / 2) * lt * fr + Math.cos(a) * gait * fr * 0.15,
       oy = pc
         ? pc.y - p[1]
         : Math.sin(a) * (-bk * fr) + Math.sin(a + Math.PI / 2) * lt * fr + Math.sin(a) * gait * fr * 0.15;
+    if (!q.down) {
+      // 隊伍排得長，每個人各自避開停著的車
+      const m = tacOffVeh(G, B, q, [p[0] + ox, p[1] + oy], fr, 1.15),
+        d = Math.hypot(m[0] - p[0] - ox, m[1] - p[1] - oy);
+      if (q.task === 'emsby' && pc && d > fr * 0.6) {
+        // 車停得近：改站到擔架靠牆的那一邊
+        ox = -ox;
+        oy = -oy;
+      } else if (d) {
+        ox = m[0] - p[0];
+        oy = m[1] - p[1];
+      }
+    }
     if (q.mil) {
       g.save();
       g.translate(p[0] + ox, p[1] + oy);

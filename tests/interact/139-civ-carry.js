@@ -70,8 +70,11 @@ const apart = app.run(`(() => {
   const pos = [0, 1, 2, 3].map(() => tacOutApart(G, B, q, [300, 180], fr, put));
   // 原地的不動，後來的沿牆面排開；做事中的不受影響
   o.first = pos[0][0] === 300;
-  o.gap = pos.every((a, i) => pos.every((b, j) => i === j || Math.abs(a[0] - b[0]) >= fr * 5.6 - 0.01)) && pos.every((p) => p[1] === 180);
+  o.gap = pos.every((a, i) => pos.every((b, j) => i === j || Math.abs(a[0] - b[0]) >= fr * 6.8 - 0.01)) && pos.every((p) => p[1] === 180);
   o.work = tacOutApart(G, B, { ...q, task: 'search' }, [300, 180], fr, put)[0] === 300;
+  // 同一組的人並排，肩膀不重疊，固定不變
+  const ln = (n) => Array.from({ length: n }, (_, i) => tacWaitLine(G, q, i, n, [300, 180], fr));
+  o.line = [2, 3, 4].every((n) => ln(n).every((a, i, L) => !i || a.x - L[i - 1].x > fr * 1.9)) && JSON.stringify(ln(3)) === JSON.stringify(ln(3));
   // 不會站在車頂
   const tv = TAC.tv;
   TAC.tv = { x: { x: 300, y: 180, vert: false, s: 'n', len: 70, wid: 22 } };

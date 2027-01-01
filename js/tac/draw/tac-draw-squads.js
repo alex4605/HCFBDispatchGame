@@ -50,14 +50,14 @@ function tacOutApart(G, B, q, p, fr, put) {
     if (c > a - fr * 4 && c < b + fr * 4 && free(c)) l = c;
   }
   const out = hz ? [l, p[1]] : [p[0], l];
-  put.push([out[0], out[1], 5.6]);
+  put.push([out[0], out[1], 6.8]);
   return out;
 }
 /**
  * 走到停著的車上時，往靠近的那一側讓開，人不會站在車頂
- * @param {any} G @param {any} B @param {any} q @param {number[]} p @param {number} fr @returns {number[]}
+ * @param {any} G @param {any} B @param {any} q @param {number[]} p @param {number} fr @param {number} [m] 離車身幾個 r @returns {number[]}
  */
-function tacOffVeh(G, B, q, p, fr) {
+function tacOffVeh(G, B, q, p, fr, m = 1.7) {
   if (!TAC.tv || (q.f >= 0 && !G.rs && !B.out) || q.tmv > 0 || tacGearing(B, q)) return p;
   for (const id in TAC.tv) {
     const F = tacVehFrame(TAC.tv[id]),
@@ -65,7 +65,7 @@ function tacOffVeh(G, B, q, p, fr) {
       dy = p[1] - F.y,
       u = dx * F.ax + dy * F.ay,
       w = dx * F.sx + dy * F.sy,
-      half = F.wid / 2 + fr * 1.7;
+      half = F.wid / 2 + fr * m;
     if (Math.abs(u) > F.len / 2 + fr * 0.8 || Math.abs(w) >= half) continue;
     // 幾乎在正中央的走作業的那一側
     return F.at(u, (Math.abs(w) > F.wid * 0.15 ? Math.sign(w) : F.bs) * half);
