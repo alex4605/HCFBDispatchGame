@@ -581,6 +581,7 @@
   "js/render/scene-water.js",
   "js/render/scene-vehicles.js",
   "js/render/scene-alight.js",
+  "js/render/scene-board.js",
   "js/render/scene-ops.js",
   "js/render/scene-transport.js",
   "js/render/scene-agencies.js",

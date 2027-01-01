@@ -25,27 +25,37 @@ function scAlight(g, inc, crew, c, X, Y, cx, cy, onMap) {
   if (c < (onMap ? 40 : 20)) return;
   for (const u of crew) {
     if (u.st !== 'work' || !isAmb(u) || u.load > 0 || !scAlightOn(inc, u)) continue;
-    const vis = onMap
-        ? mapUnitVisual(u, c)
-        : { cx: X(u.x + (u.ox || 0)) + c / 2, cy: Y(u.y + (u.oy || 0)) + c / 2, hd: u.hd || 0 },
-      ppm = scPpm(c, onMap),
-      [len, wid] = tacVehDim(u.code, ppm, onMap ? 0 : c * 0.18, u, !!onMap),
-      dx = cx - vis.cx,
-      dy = cy - vis.cy,
-      co = Math.cos(vis.hd),
-      si = Math.sin(vis.hd);
-    g.save();
-    g.translate(vis.cx, vis.cy);
-    g.rotate(vis.hd);
-    scAlightCrew(g, u, S.t - (u.at || 0), len, wid, ppm, [dx * co + dy * si, dy * co - dx * si]);
-    g.restore();
+    scAtCar(g, u, c, X, Y, cx, cy, onMap, (len, wid, ppm, to) =>
+      scAlightCrew(g, u, S.t - (u.at || 0), len, wid, ppm, to),
+    );
   }
 }
 
-/** 一台車的組員與推床（車頭朝 +x） @param {CanvasRenderingContext2D} g @param {any} u @param {number} e 到場後幾秒 @param {number} len @param {number} wid @param {number} ppm @param {number[]} to 往哪裡走 @param {boolean} [load] 推床上有病人（到醫院） */
-function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
-  const A = SC_ALIGHT,
-    fr = Math.max(2.6, Math.min(7.2, ppm * 0.62)),
+/**
+ * 把畫布移到車子中心、車頭朝 +x；to 為案件位置（車子座標）
+ * @param {CanvasRenderingContext2D} g @param {any} u @param {number} c @param {(x: number) => number} X @param {(y: number) => number} Y
+ * @param {number} cx @param {number} cy @param {boolean} onMap @param {(len: number, wid: number, ppm: number, to: number[]) => void} fn
+ */
+function scAtCar(g, u, c, X, Y, cx, cy, onMap, fn) {
+  const vis = onMap
+      ? mapUnitVisual(u, c)
+      : { cx: X(u.x + (u.ox || 0)) + c / 2, cy: Y(u.y + (u.oy || 0)) + c / 2, hd: u.hd || 0 },
+    ppm = scPpm(c, onMap),
+    [len, wid] = tacVehDim(u.code, ppm, onMap ? 0 : c * 0.18, u, !!onMap),
+    dx = cx - vis.cx,
+    dy = cy - vis.cy,
+    co = Math.cos(vis.hd),
+    si = Math.sin(vis.hd);
+  g.save();
+  g.translate(vis.cx, vis.cy);
+  g.rotate(vis.hd);
+  fn(len, wid, ppm, [dx * co + dy * si, dy * co - dx * si]);
+  g.restore();
+}
+
+/** 推床由車尾走到病人那裡的路線與各種尺寸 @param {number} len @param {number} wid @param {number} ppm @param {number[]} to */
+function scCotWay(len, wid, ppm, to) {
+  const fr = Math.max(2.6, Math.min(7.2, ppm * 0.62)),
     L = fr * 1.95,
     hl = len / 2,
     hw = wid / 2,
@@ -56,7 +66,31 @@ function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
     far = Math.hypot(to[0] - bx, to[1]) || 1,
     k = Math.min(1, (ppm * 16) / far),
     end = [bx + (to[0] - bx) * k, to[1] * k],
-    way = [[bx, 0], [bx - L * 0.6, sd * (hw * 0.6 + L * 0.5)], ...(to[0] > -hl ? [[bx, sd * (off + L)]] : []), end], // prettier-ignore
+    way = [[bx, 0], [bx - L * 0.6, sd * (hw * 0.6 + L * 0.5)], ...(to[0] > -hl ? [[bx, sd * (off + L)]] : []), end]; // prettier-ignore
+  return { fr, L, hl, hw, bx, off, way };
+}
+
+/** 救護車的推床；on 畫床上的人或東西 @param {CanvasRenderingContext2D} g @param {any} u @param {number} L @param {number} x @param {number} y @param {number} a @param {() => void} on */
+function scCot(g, u, L, x, y, a, on) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  scRR(g, -L * 1.05 + 1, -L * 0.48 + 1, L * 2.1, L * 0.96, L * 0.16);
+  g.fill();
+  g.fillStyle = ((u.cfg && u.cfg.body && u.cfg.body.stretcher) || 'std') === 'std' ? '#ea580c' : '#f5b301';
+  scRR(g, -L * 1.05, -L * 0.48, L * 2.1, L * 0.96, L * 0.16);
+  g.fill();
+  g.fillStyle = '#f8fafc';
+  g.fillRect(-L * 0.92, -L * 0.36, L * 1.84, L * 0.72);
+  on();
+  g.restore();
+}
+
+/** 一台車的組員與推床（車頭朝 +x） @param {CanvasRenderingContext2D} g @param {any} u @param {number} e 到場後幾秒 @param {number} len @param {number} wid @param {number} ppm @param {number[]} to 往哪裡走 @param {boolean} [load] 推床上有病人（到醫院） */
+function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
+  const A = SC_ALIGHT,
+    { fr, L, hl, hw, bx, off, way } = scCotWay(len, wid, ppm, to),
     q = hosp01((e - A.go) / (A.end - A.go)),
     bed = gateEase(hosp01((e - A.bed) / (A.go - A.bed))),
     T = tacLightClock(),
@@ -74,31 +108,23 @@ function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
       g.rect(-hl - L * 12, -hw * 2, L * 12, hw * 4);
       g.clip();
     }
-    g.translate(p.x, p.y);
-    g.rotate(p.a);
-    g.fillStyle = 'rgba(0,0,0,.3)';
-    scRR(g, -L * 1.05 + 1, -L * 0.48 + 1, L * 2.1, L * 0.96, L * 0.16);
-    g.fill();
-    g.fillStyle = ((u.cfg && u.cfg.body && u.cfg.body.stretcher) || 'std') === 'std' ? '#ea580c' : '#f5b301';
-    scRR(g, -L * 1.05, -L * 0.48, L * 2.1, L * 0.96, L * 0.16);
-    g.fill();
-    g.fillStyle = '#f8fafc';
-    g.fillRect(-L * 0.92, -L * 0.36, L * 1.84, L * 0.72);
-    if (load)
-      tacVicDraw(g, 0, 0, L, 0, {
-        pose: 'carry',
-        bed: 'none',
-        vh: 0.7,
-        seed: hospPtId(u),
-        pack: u.hpt && u.hpt[0] ? u.hpt[0].pk : '',
-        cpr: u.hpt && u.hpt[0] && u.hpt[0].d === 'ohca' ? 1 : 0,
-        T,
-      });
-    else {
-      // 放在推床上的急救包
-      g.fillStyle = '#dc2626';
-      g.fillRect(L * 0.1, -L * 0.26, L * 0.5, L * 0.52);
-    }
+    scCot(g, u, L, p.x, p.y, p.a, () => {
+      if (load)
+        tacVicDraw(g, 0, 0, L, 0, {
+          pose: 'carry',
+          bed: 'none',
+          vh: 0.7,
+          seed: hospPtId(u),
+          pack: u.hpt && u.hpt[0] ? u.hpt[0].pk : '',
+          cpr: u.hpt && u.hpt[0] && u.hpt[0].d === 'ohca' ? 1 : 0,
+          T,
+        });
+      else {
+        // 放在推床上的急救包
+        g.fillStyle = '#dc2626';
+        g.fillRect(L * 0.1, -L * 0.26, L * 0.5, L * 0.52);
+      }
+    });
     g.restore();
   }
   // 前座兩人各從自己那一側下車，走到車尾；副駕駛的位置較近，先到的拉推床
