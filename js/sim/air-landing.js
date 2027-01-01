@@ -48,16 +48,20 @@ const ldgTxt = (inc) => (ldgLeft(inc) > 0 ? '落地 ' + fmt(ldgLeft(inc)) : '滑
 
 /**
  * 航空器案件先決定報案內容，再決定飛機停在哪：迫降與衝出跑道都停在跑道旁的草地，不會在航廈門口
- * @param {string} k @param {any} o spawn 的參數；o.ldg 指定一定是等待迫降
+ * @param {string} k @param {any} o spawn 的參數；o.ldg 指定一定是等待迫降，o.down 指定已經停在跑道旁
  * @returns {{ c?: number[], a?: number[], ov: any, ldg?: any } | null} 停在停機坪上的只有報案內容，位置照一般抽選
  */
 function ldgPlan(k, o) {
-  if (!LDG_T[k] || !AP || (o && o.ov)) return null;
+  const down = !!(o && o.down),
+    ov0 = (o && o.ov) || {};
+  if (!LDG_T[k] || !AP || (o && o.ov && !down)) return null;
   const all = callPool(KIND[k].dlg),
-    L = o && o.ldg ? all.filter((/** @type {string[]} */ s) => LDG_WAIT_RE.test(s[0])) : all,
+    L = all.filter((/** @type {string[]} */ s) =>
+      down ? !LDG_WAIT_RE.test(s[0]) && !LDG_APRON_RE.test(s[0]) : !(o && o.ldg) || LDG_WAIT_RE.test(s[0]),
+    ),
     sc = pick(L.length ? L : all),
     txt = sc.join(' ');
-  if (LDG_APRON_RE.test(txt)) return { ov: { sc } };
+  if (LDG_APRON_RE.test(txt)) return { ov: { ...ov0, sc } };
   const dir = rng() < 0.5 ? 1 : -1,
     bk = spawnBlocked(),
     y = AP.y0 + AL.runways[0] - 1,
@@ -67,13 +71,13 @@ function ldgPlan(k, o) {
     const x = dir > 0 ? AP.x0 + AL.rx[0] + i : AP.x0 + AL.rx[1] - i;
     if (!RD[K(x - 1, y)] && !RD[K(x, y)] && !RD[K(x + 1, y)] && RD[K(x, y - 1)] && !bk[K(x, y)]) cs.push([x, y]);
   }
-  if (!cs.length) return { ov: { sc: all.find((/** @type {string[]} */ s) => LDG_APRON_RE.test(s[0])) || sc } };
+  if (!cs.length) return { ov: { ...ov0, sc: all.find((/** @type {string[]} */ s) => LDG_APRON_RE.test(s[0])) || sc } };
   const c = pick(cs),
-    wait = LDG_WAIT_RE.test(txt);
+    wait = !down && LDG_WAIT_RE.test(txt);
   return {
     c,
     a: [c[0], y - 1],
-    ov: { sc },
+    ov: { ...ov0, sc },
     ldg: { at: wait ? S.t + LDG_T[k] : S.t - 60, dir, st: wait ? LDG_ST.wait : LDG_ST.stop },
   };
 }
