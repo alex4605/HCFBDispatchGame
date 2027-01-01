@@ -1,7 +1,7 @@
 // 歷史性案件分階段開設的規則（純邏輯，不碰全域狀態）
 // 真實現場沒有人出門時就知道要「創造歷史」：先以一般事故處置，發現其他現場、評估災情後才宣告提升為歷史性案件。
 // 周邊空間要先派員勘查、洽詢管理單位同意借用；站點進駐後也需要時間搭設，搭設完成才發揮效果。
-// 無線電、訊息與自動配置等副作用留在 js/tac/tac-hist-phase.js。
+// 無線電、訊息與自動配置等副作用留在 js/tac/hist/tac-hist-phase.js。
 
 /** 戰區站點代號 */
 export type HistStnKey = 'icp' | 'stage' | 'treat' | 'treat2' | 'rehab' | 'air' | 'media' | 'morgue' | 'family' | 'lz';

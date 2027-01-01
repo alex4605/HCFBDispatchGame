@@ -76,7 +76,7 @@ function tacScInit(inc, B, T) {
     if (typeof d === 'number') vt += d;
   }
   if (B.L.varN && B.sc.brief) B.sc.brief = B.sc.brief.replace('：', '（' + B.L.varN + '）：');
-  // 有馬路的場景都掛道路模型（js/tac/tac-road.js）
+  // 有馬路的場景都掛道路模型（js/tac/road/tac-road.js）
   tacRoadAttach(inc, B);
   vt += tacRescInit(B);
   B.vtot = vt;

@@ -211,7 +211,7 @@ const mgmtCheck24 = (() => {
 {
   // 醫療站程式拆成 tac-hist-routes.js 與 tac-hist-medstn*.js，一起檢查
   const medSrc = ['tac-hist-routes.js', 'tac-hist-medstn.js', 'tac-hist-medstn-step.js']
-    .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'tac', f), 'utf8'))
+    .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'tac', 'hist', f), 'utf8'))
     .join('\n');
   const pushes = medSrc.split('H.routes.ambActors.push(').length - 1;
   const deduped = (

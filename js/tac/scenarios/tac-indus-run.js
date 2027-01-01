@@ -144,7 +144,7 @@ function tacIndusInit(inc, B, T, put, seed) {
       s: { road: 0, big: false, nm: city ? '騎樓店面' : mtn ? '溪谷' : /v/.test(V) ? '高架護欄外' : '護欄外' },
     });
     if (!city) B.hyd = null;
-    // 車流方向（上游）；市區也有後方來車。道路帶狀模型見 js/tac/tac-road.js
+    // 車流方向（上游）；市區也有後方來車。道路帶狀模型見 js/tac/road/tac-road.js
     // 市區原本不抽這個亂數；照舊只在非市區抽，避免後面的場景生成（漏油等）位移
     if (!city) R(); // 以前用來抽車流方向；現在固定（TAC_RD_UP），照舊抽一次
     B.traf = { up: TAC_RD_UP };

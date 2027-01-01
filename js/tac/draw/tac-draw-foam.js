@@ -1,6 +1,6 @@
 // 泡沫的俯視圖（怎麼發泡見 tacFoamGen）：一般瞄子打的泡沫氣泡大小不一、較稀、會露出地面；CAFS 又細又勻。
 // 一般 CAFS（A 類）是白而細緻、平整鋪開並薄薄附在牆腳的一層；高倍率 CAFS 較乾，會一坨坨堆在牆邊與家具上；B 類是攤平在地上的乳白泡沫毯，AFFF 較薄、邊緣有一圈虹彩水膜，無氟的較厚較白
-// 沾到煤灰變灰、受熱變黃褐，析水後塌掉露出地面。只讀模擬狀態（js/tac/tac-foam-mark.js），不用 rng()、不改遊戲狀態
+// 沾到煤灰變灰、受熱變黃褐，析水後塌掉露出地面。只讀模擬狀態（js/tac/fire/tac-foam-mark.js），不用 rng()、不改遊戲狀態
 'use strict';
 
 /** 兩色混合 @param {number[]} a @param {number[]} b @param {number} k @param {number} al */

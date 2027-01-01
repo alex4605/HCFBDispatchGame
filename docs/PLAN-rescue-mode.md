@@ -133,7 +133,7 @@
 
 技術上的重點：
 
-- **Lv.0 目前只是外觀。** 訓練中心的車用 `u.trainee` 畫成舊車，正式車輛的底盤最低是 Lv.1（`js/data/veh-upgrade.js` 的 `vehNormalizeCfg`、`js/tac/tac-draw-veh.js` 的 `tacVehLv`）。要新增獨立的「老車」狀態，不能借用 `trainee`，否則車會被當成訓練車而不列入車隊。
+- **Lv.0 目前只是外觀。** 訓練中心的車用 `u.trainee` 畫成舊車，正式車輛的底盤最低是 Lv.1（`js/data/veh-upgrade.js` 的 `vehNormalizeCfg`、`js/tac/vehicles/tac-draw-veh.js` 的 `tacVehLv`）。要新增獨立的「老車」狀態，不能借用 `trainee`，否則車會被當成訓練車而不列入車隊。
 - **模式判斷**沿用 `S.mode`，新增一個值；目前的 `legacyBack()` 只分兩種，要改成可以取得三種模式。
 - **自動化要接得上**：自動派遣、保養廠自動排程、跨區支援都要認得「老車」和「施工中的分隊」。
 - **舊存檔不受影響**：沒有模式的存檔照新任的說法。
