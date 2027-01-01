@@ -31,9 +31,9 @@ const CIV_CHIEF_MODES = [
 
 function civChiefSetMode(mode) {
   const c = civEnsure();
-  if (!CIV_CHIEF_MODES.some((m) => m.k === mode)) return '無效的科長治理方向';
-  c.chief.mode = mode;
   const def = CIV_CHIEF_MODES.find((m) => m.k === mode);
+  if (!def) return '無效的科長治理方向';
+  c.chief.mode = mode;
   msg = '民力運用科：科長治理大方向已設為「' + def.n + '」' + (mode === 'off' ? '（切回手動）' : '（每日自動代理）');
   return '';
 }

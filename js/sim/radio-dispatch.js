@@ -81,7 +81,7 @@ function radioFlushDispatch() {
           raw: 1,
         });
       } else {
-        const chief = g.length >= 4 || (inc.al | 0) >= 2 || g.some((x) => x[0].code === '41');
+        const chief = g.length >= 4 || (inc.al || 0) >= 2 || g.some((x) => x[0].code === '41');
         const codes = g.map((x) => x[0].code).join('、');
         radio(
           inc,

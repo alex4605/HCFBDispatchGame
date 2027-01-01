@@ -13,15 +13,15 @@ const DEPOT_TIERS = [
 ];
 /** 目前車位數 */
 function depotBays() {
-  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) | 0)].bays;
+  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) || 0)].bays;
 }
 /** 擴建工程的每日維護費（economy.js 併入廳舍維護） */
 function depotUpkeep() {
-  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) | 0)].upkeep;
+  return DEPOT_TIERS[Math.min(DEPOT_TIERS.length - 1, (S && S.depotLv) || 0)].upkeep;
 }
 /** 發包下一級擴建：扣工程費，工期滿後跨日完工（施工期間車位數不變）；回傳錯誤訊息或空字串 */
 function depotExpand() {
-  const lv = S.depotLv | 0,
+  const lv = S.depotLv || 0,
     T = DEPOT_TIERS[lv + 1];
   if (!T) return '保養廠已擴建到最大規模';
   if (S.depotBuild) return '擴建工程施工中';
@@ -74,7 +74,7 @@ function depotTick() {
       list.push(u);
     } else if (u.dq !== undefined) delete u.dq;
   }
-  list.sort((a, b) => a.dq - b.dq || a.id - b.id);
+  list.sort((a, b) => (a.dq || 0) - (b.dq || 0) || a.id - b.id);
   const n = depotBays();
   DEPOT_ON = new Set(list.slice(0, n).map((u) => u.id));
   DEPOT_Q = list.slice(n).map((u) => u.id);

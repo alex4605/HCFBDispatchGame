@@ -80,8 +80,9 @@ function stnFacAt(k) {
 const stnFacN = (k) => Math.min(STN_FAC_MAX, stnFacAt(k).length);
 /** 同大隊有大隊部：整裝時間倍率 @param {Unit} u */
 function stnBrigTurn(u) {
-  const b = S.brigMap && S.brigMap[u.si];
-  return b && !u.ma && stnFacAt('brig').some((si) => S.brigMap[si] === b) ? 0.92 : 1;
+  const M = S.brigMap,
+    b = M && M[u.si];
+  return M && b && !u.ma && stnFacAt('brig').some((si) => M[si] === b) ? 0.92 : 1;
 }
 /** 加開的教室，最多算 3 間：禮堂複合教室一間，救護訓練教室平常要練救護，算半間 */
 const stnClassN = () => Math.min(STN_FAC_MAX, stnFacAt('hall').length + stnFacAt('emsed').length / 2);
@@ -102,7 +103,7 @@ function stnFacFree() {
 function stnUpkeep() {
   let n = 0,
     vol = civEnsure().baseBuilt; // 舊存檔可能有兩座以上的民力基地，維護只算一座
-  for (const k in S.stnX || {}) {
+  for (const k in S.stnX) {
     const r = S.stnX[k];
     if (+k >= NST0) n += STN_SIZES[r.z].up;
     if (r.fac && !(r.fac === 'vol' && vol)) n += STN_FAC[r.fac].up;
@@ -219,7 +220,7 @@ function stnBuildDaily() {
     );
   }
   let brig = false;
-  for (const k in S.stnX || {}) {
+  for (const k in S.stnX) {
     const r = S.stnX[k];
     if (!r.w || S.day < r.w.due) continue;
     r.fac = r.w.k;

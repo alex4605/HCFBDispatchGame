@@ -10,7 +10,7 @@ const WMP_SNAP = 1.1;
  */
 function wmpLiveOf(inc) {
   const W = inc.wmp;
-  if (W && W.on) return W.live;
+  if (W && W.on) return W.live || null;
   if (!inc.hooked || inc.train || !((TAC.open && TAC.id === inc.id) || (WMU.on && WMU.id === inc.id))) return null;
   const V = wmpOf(inc);
   if (!V.al || S.t - V.al.t > 2 || S.t < V.al.t) {
@@ -146,7 +146,7 @@ function wmpRampAuto(inc) {
 }
 /** 車壓著護橋過去了：記下來，第一次回報 @param {Incident} inc @param {Unit} u @param {number[]} [at] */
 function wmpRampPass(inc, u, at) {
-  const r = at && inc.wmp.ramps.find((o) => wmpSameC(o, at));
+  const r = at && inc.wmp && inc.wmp.ramps.find((o) => wmpSameC(o, at));
   if (!r) return;
   r[3] = (r[3] || 0) + 1;
   if (r[3] === 1) radio(inc, u.cs, '壓著水帶護橋通過，水帶不用拆，供水沒有中斷。');

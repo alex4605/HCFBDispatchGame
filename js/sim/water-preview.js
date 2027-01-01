@@ -1,6 +1,6 @@
 // 水源部署圖：圖上的改動按下執行之前，先算出水量會變多少、要不要斷水
 'use strict';
-/** @param {Record<string, any>} o 只含資料的物件 */
+/** @param {any} o 只含資料的物件 */
 const wmpCopy = (o) => JSON.parse(JSON.stringify(o));
 /**
  * 在複本上執行一次圖上的改動，看結果後全部還原
@@ -12,6 +12,8 @@ function wmpPreview(inc) {
   const { wsp, wmp, tac, hooked, hook } = inc,
     foot = onScene(inc).map((u) => /** @type {[Unit, any]} */ ([u, u.foot]));
   Object.assign(inc, { wsp: wmpCopy(wsp), wmp: wmpCopy(wmp), tac: null });
+  const W = inc.wmp;
+  if (!W) return null;
   try {
     // 爆管、清濾水器、讓車通過都只是暫時的，前後都用恢復之後的水量來比
     const calm = () => {
@@ -20,13 +22,13 @@ function wmpPreview(inc) {
       return inflowOf(inc);
     };
     const now = calm();
-    wmpApply(inc, inc.wmp);
+    wmpApply(inc, W);
     const ch = wspOf(inc).chains,
       T = Math.max(...ch.map((c) => c.hk || 0)),
-      cut = now > 0 && !inc.hooked ? inc.wmp.T : 0;
+      cut = now > 0 && !inc.hooked ? W.T : 0;
     inc.hooked = 1;
     for (const c of ch) c.on = 1;
-    return { now, q: calm(), cut, T, mv: Math.max(0, ...Object.values(inc.wmp.mvT || {})), src: wspSrc(inc) };
+    return { now, q: calm(), cut, T, mv: Math.max(0, ...Object.values(W.mvT || {})), src: wspSrc(inc) };
   } finally {
     Object.assign(inc, { wsp, wmp, tac, hooked, hook });
     for (const [u, f] of foot) u.foot = f;

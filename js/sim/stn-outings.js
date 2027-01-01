@@ -72,11 +72,11 @@ function stnRtOf(u) {
 
 /** 分隊附近（4～12 格）可以停車的建築與路口 */
 function stnRtSpot(si) {
-  const p = SPOT[si];
+  const g = stnGate(si);
   for (let k = 0; k < 24; k++) {
-    const x = Math.round(p.x[0] + (rng() - 0.5) * 24),
-      y = Math.round(p.x[1] + (rng() - 0.5) * 24);
-    const dd = Math.abs(x - p.x[0]) + Math.abs(y - p.x[1]);
+    const x = Math.round(g[0] + (rng() - 0.5) * 24),
+      y = Math.round(g[1] + (rng() - 0.5) * 24);
+    const dd = Math.abs(x - g[0]) + Math.abs(y - g[1]);
     if (dd < 4 || dd > 12) continue;
     const kk = K(x, y);
     if (RD[kk] || TR[kk] || !(cls(x + 1, y) || cls(x, y + 1))) continue;

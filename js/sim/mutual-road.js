@@ -88,15 +88,15 @@ function mrAwayStep(u, dt) {
   }
   if (u.awPh === 'in') {
     if (mrMove(u, dt)) {
-      const st = SPOT[u.si];
-      u.x = st.x[0];
-      u.y = st.x[1];
+      const at = stnGate(u.si);
+      u.x = at[0];
+      u.y = at[1];
       mrHome(u);
     }
     return true;
   }
   // 在外縣市：支援時間到才回來
-  u.awayT -= dt;
+  u.awayT = (u.awayT || 0) - dt;
   if (u.awayT > 0) return true;
   const E = u.awPh === 'far' && u.awSide ? mrEdge(u.awSide) : null;
   if (E) {
@@ -109,9 +109,9 @@ function mrAwayStep(u, dt) {
       orientUnitToPath(u, p);
       return true;
     }
-    const st = SPOT[u.si];
-    u.x = st.x[0];
-    u.y = st.x[1];
+    const at = stnGate(u.si);
+    u.x = at[0];
+    u.y = at[1];
   }
   mrHome(u);
   return true;

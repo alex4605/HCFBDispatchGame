@@ -1,8 +1,10 @@
 // 危險物品：排班檢查、代派人員與檢查結果
 'use strict';
+/** 這個場所還有等局長裁示的事 @param {number} id */
+const hazHasDlg = (id) => !!(S.hz && S.hz.dlg && S.hz.dlg.some((g) => g.site === id));
 // 場所是否到期需檢查：待複查 > 合規低 > 超過例行週期；回傳排序分數（越大越優先），0 表示不需
 function hazDue(s) {
-  if (S.duties.some((d) => d.haz === s.id) || s.last === S.day || S.hz.dlg.some((g) => g.site === s.id)) return 0;
+  if (S.duties.some((d) => d.haz === s.id) || s.last === S.day || hazHasDlg(s.id)) return 0;
   if (s.re) return 3 + (S.day >= s.re - 1 ? 1 : 0);
   const age = s.last ? S.day - s.last : 99;
   if (s.comp < 0.5) return 2 + (1 - s.comp);
@@ -89,7 +91,7 @@ function hazAuto() {
       if (u && u.duty === d.id) u.duty = null;
     }
   }
-  if (H.q.day !== S.day) H.q = { day: S.day, n: 0 };
+  if (!H.q || H.q.day !== S.day) H.q = { day: S.day, n: 0 };
   if (H.q.n >= HAZ_DAYQ || hazRun() >= HAZ_MAXRUN) return;
   let best = null,
     bs = 0;

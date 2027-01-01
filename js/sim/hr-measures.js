@@ -83,13 +83,15 @@ const hrAnonDec = () => (hrCareOn('anon') ? 3 * (1 + stnFacAt('psy').length / Ma
 const hrCareCost = () => {
   const H = hrEnsure();
   let c = 0;
-  for (const k in HR_CARE) if (H.care[k] && !(k === 'wash' && H.washFree > 0)) c += HR_CARE[k].day || 0;
+  for (const k in HR_CARE) if (H.care[k] && !(k === 'wash' && (H.washFree || 0) > 0)) c += HR_CARE[k].day || 0;
   return c;
 };
 /** 恢復假與健檢後暫停外勤，少掉的在隊人力比例 */
 function hrCareOff() {
   const H = hrEnsure();
-  return (H.restDay === S.day ? HR_REST_OFF : 0) + (S.day < (H.sickTo || 0) ? H.sickN / Math.max(1, hrStaffN()) : 0);
+  return (
+    (H.restDay === S.day ? HR_REST_OFF : 0) + (S.day < (H.sickTo || 0) ? (H.sickN || 0) / Math.max(1, hrStaffN()) : 0)
+  );
 }
 /** 大火結案時安排隔天的恢復假；回傳這場火要累積的負荷 @param {number} v */
 function hrCareRest(v) {
@@ -127,7 +129,7 @@ function hrCareDaily() {
   for (const k in HR_CARE) {
     const c = HR_CARE[k].day;
     if (!c || !H.care[k]) continue;
-    if (k === 'wash' && H.washFree > 0) H.washFree--;
+    if (k === 'wash' && H.washFree && H.washFree > 0) H.washFree--;
     else if (S.money >= c) {
       S.money -= c;
       acctLog('care', -c);
@@ -172,7 +174,7 @@ function hrCareGift(don) {
   const H = hrEnsure();
   if (don.hm === 'chk') hrChkDo();
   else {
-    H.washFree = (H.washFree || 0) + Math.round(don.budget / HR_CARE.wash.day);
+    H.washFree = (H.washFree || 0) + Math.round(don.budget / (HR_CARE.wash.day || 1));
     H.care.wash = 1;
   }
   return don.hm === 'chk' ? '一次外勤健康檢查' : '備用防火衣';

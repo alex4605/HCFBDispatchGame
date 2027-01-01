@@ -132,7 +132,8 @@ function rbFinish(si) {
   R.done[si] = S.day;
   pubAdd(1.5, '分隊重建');
   polAdd(1.5);
-  hazEnsure().rel.med = Math.min(100, S.hz.rel.med + 1);
+  const rel = hazEnsure().rel;
+  rel.med = Math.min(100, rel.med + 1);
   hrMoraleEv(3, '重建完工');
   if (si === RB_CC) {
     delete S.cc.old;

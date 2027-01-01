@@ -110,7 +110,7 @@ function placeSchool() {
           bestNoPol = { x0, y0, w: W, h: H, side };
         }
       }
-    SCHOOL = best || bestNoPol;
+    SCHOOL = /** @type {any} */ (best || bestNoPol);
     if (SCHOOL) {
       const S0 = SCHOOL,
         cells = [],
@@ -161,7 +161,7 @@ function placeSchool() {
         P.bldg = pcells[0];
         P.x = nbRoad(P.bldg[0], P.bldg[1]) || nbRoad(pcells[1][0], pcells[1][1]) || S0.x.slice();
         P.p = [P.x0 + (P.w - 1) / 2, P.y0 + (P.h - 1) / 2];
-        POL_TC = P;
+        POL_TC = /** @type {any} */ (P);
       }
     }
   }
@@ -212,7 +212,7 @@ function placeSchool() {
           }
         }
       }
-    MTN_TC = bestM || bestMFb;
+    MTN_TC = /** @type {any} */ (bestM || bestMFb);
     if (MTN_TC) {
       const M = MTN_TC,
         mcells = [],
@@ -247,7 +247,7 @@ function placeSchool() {
         }
         if (rx) break;
       }
-      M.x = rx || nbRoad(M.site[0], M.site[1]) || nbRoad(mcells[0][0], mcells[0][1]) || tm.x.slice();
+      M.x = rx || nbRoad(M.site[0], M.site[1]) || nbRoad(mcells[0][0], mcells[0][1]) || (tm.x || tm.p).slice();
       M.p = [M.x0 + (M.w - 1) / 2, M.y0 + (M.h - 1) / 2];
     }
   }

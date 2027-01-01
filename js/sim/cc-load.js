@@ -68,12 +68,12 @@ function ccNoteWait(inc) {
     cc.lateD = S.day;
     cc.lateN = 0;
   }
-  cc.lateN = (cc.lateN | 0) + 1;
+  cc.lateN = (cc.lateN || 0) + 1;
 }
 
 /** 某一天因滿線等候過久的案件數 */
 function ccLateN(day) {
-  return S.cc && S.cc.lateD === day ? S.cc.lateN | 0 : 0;
+  return S.cc && S.cc.lateD === day ? S.cc.lateN || 0 : 0;
 }
 
 /** 依目前分隊數的平日案量，建議的派遣席數 */

@@ -130,7 +130,7 @@ const HAZ_OLD_T = {
 };
 // 舊案曝光：評鑑依媒體信任加重、關係下滑；場所的對應旗標一併解除（之後出事不再重複追究）
 function hazExpose(o, how) {
-  const H = S.hz,
+  const H = hazEnsure(),
     T = HAZ_OLD_T[o.t],
     s = hazSite(o.site),
     pen = Math.round(T.pen * hazMedK());
@@ -195,6 +195,7 @@ function hazRepFace() {
 const hazSite = (id) => (S.hz && S.hz.sites.find((s) => s.id === id)) || null;
 const hazRun = () => S.duties.filter((d) => d.haz).length;
 function hazLog(s, t) {
+  if (!S.hz) return;
   S.hz.log.unshift({ day: S.day, t: Math.round(S.t), n: s.n, s: t });
   if (S.hz.log.length > 24) S.hz.log.length = 24;
 }
@@ -280,7 +281,7 @@ function hazDemoLose(s, why) {
 function hazFine(s, f, txt) {
   S.money += f;
   acctLog('fine', f);
-  S.hz.fineTot += f;
+  if (S.hz) S.hz.fineTot += f;
   s.re = S.day + HAZ_RE_D;
   s.comp = +Math.max(s.comp, 0.55).toFixed(2);
   hazLog(s, txt);

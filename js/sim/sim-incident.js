@@ -94,7 +94,7 @@ function stepIncident(i, dt) {
     inc.wrap = 6 + tot * 1.6;
     radio(inc, first.cs, '任務目標達成，開始收整裝備與人員清點，預計 ' + Math.round(inc.wrap) + ' 秒。');
   }
-  if (inc.wrap > 0) {
+  if (inc.wrap && inc.wrap > 0) {
     inc.wrap -= dt;
     if (inc.wrap > 0) return;
   }
@@ -141,7 +141,7 @@ function wspLift(inc, s, ch) {
  * @param {Incident} inc @param {Unit} first 首車 @param {number} pmp 在場作業的幫浦車數
  */
 function waterAsk(inc, first, pmp) {
-  if (inc.tac || inc.req || inc.wrap || inc.askW > S.t) return;
+  if (inc.tac || inc.req || inc.wrap || (inc.askW || 0) > S.t) return;
   const kind = wspSrc(inc).kind;
   let s = '',
     c = '';

@@ -93,9 +93,10 @@ function econTriggerCrash(u) {
     u.oosT = 180 + Math.round(rng() * 120);
     u.oosT = fleetRepairT(u, u.oosT);
     u.oosReason = '事故大修';
-    if (SPOT[u.si] && SPOT[u.si].x) {
-      u.x = SPOT[u.si].x[0];
-      u.y = SPOT[u.si].x[1];
+    const at = SPOT[u.si] && SPOT[u.si].x;
+    if (at) {
+      u.x = at[0];
+      u.y = at[1];
     }
   }
 

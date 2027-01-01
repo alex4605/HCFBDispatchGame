@@ -110,7 +110,7 @@ function wspSwitch(inc, i, who) {
     s = src[i];
   if (!s || (w.sel || 0) === i) return '已經在用這個水源';
   if (w.chains.some((c, n) => n && c.src === i)) return '另一條供水鏈正在用這個水源';
-  if (wspNoUse(s)) return '這支消防栓' + WS_FLT_NM[s.flt];
+  if (wspNoUse(s)) return '這支消防栓' + WS_FLT_NM[s.flt || 'dry'];
   const r = wspNeedRelay(s, w.chains[0].hose);
   if (r > WS_RELAY_MAX) return '太遠，中繼超過 ' + WS_RELAY_MAX + ' 台';
   const ch = w.chains[0];
@@ -282,14 +282,14 @@ function wspStep(inc, dt, first) {
   wspStepLdhTwin(inc, dt);
   if (inc.hooked) {
     // 供水管線爆管（越長越容易）、吸水點堵塞與水位下降
-    if (w.burst > 0) {
+    if (w.burst && w.burst > 0) {
       w.burst -= dt;
       if (w.burst <= 0) {
         w.burst = 0;
         w.burstR = WS_BURST_REST;
         radio(inc, '水源組', '供水線破損水帶已更換，恢復送水。');
       }
-    } else if (w.burstR > 0) w.burstR -= dt;
+    } else if (w.burstR && w.burstR > 0) w.burstR -= dt;
     else if (hyd && wspNext(inc) < wspBurstP(s) * dt) {
       w.burst = mgr === 'off' ? WS_BURST_FIX_OFF : WS_BURST_FIX;
       radio(
@@ -301,7 +301,7 @@ function wspStep(inc, dt, first) {
       );
     }
     if (s.kind === 'draft') {
-      if (w.clog > 0) {
+      if (w.clog && w.clog > 0) {
         w.clog -= dt;
         if (w.clog <= 0) {
           w.clog = 0;
@@ -394,7 +394,7 @@ function wspManage(inc, dt, mgr) {
         inc,
         '水源組',
         wspSrcName(s) +
-          (s.flt ? WS_FLT_NM[s.flt] : '同管網多案共用，水量被分走') +
+          (s.flt ? WS_FLT_NM[s.flt || 'dry'] : '同管網多案共用，水量被分走') +
           (alt
             ? '，建議改接' + wspSrcName(alt) + '（約 ' + alt.m + ' m）。'
             : /^hyd/.test(s.kind) && !w.wat
@@ -414,12 +414,12 @@ function wspManage(inc, dt, mgr) {
   }
   if (mgr === 'off' && w.auto && inc.hooked) wspOffTune(inc, w);
   // 水源組長：有車要壓過水帶時，把護橋鋪好
-  if (mgr === 'off' && !(w.rmT > S.t) && wmpLiveOf(inc)) {
+  if (mgr === 'off' && !((w.rmT || 0) > S.t) && wmpLiveOf(inc)) {
     w.rmT = S.t + 5;
     wmpRampAuto(inc);
   }
   // 水源組長：管線長、送水量不夠時加派閒置幫浦車中繼
-  if (mgr === 'off' && w.auto && inc.hooked && !(w.rlT > S.t)) {
+  if (mgr === 'off' && w.auto && inc.hooked && !((w.rlT || 0) > S.t)) {
     const use = wagUse(inc, effLines(inc)),
       sup = wspSupply(inc);
     if (sup < use && sup < s.q * wspShare(inc) - 1 && ch.relayN < WS_RELAY_MAX && wspPumpN(inc) > ch.n) {
@@ -434,7 +434,7 @@ function wspManage(inc, dt, mgr) {
  * @param {Incident} inc @param {WaterPlan} w
  */
 function wspOffTune(inc, w) {
-  if (w.p3T > S.t) return;
+  if ((w.p3T || 0) > S.t) return;
   const use = wagUse(inc, effLines(inc)),
     inflow = inflowOf(inc),
     ch = w.chains[0];
@@ -470,7 +470,7 @@ function wspBestAlt(inc) {
 }
 /** 水源組長的見底預警：水箱（含移動式水槽）照目前收支約 3 分鐘內見底時提醒 @param {Incident} inc @param {WaterPlan} w */
 function wspWarnTank(inc, w) {
-  if (w.tkW > S.t) return;
+  if ((w.tkW || 0) > S.t) return;
   const use = wagUse(inc, effLines(inc)),
     net = use - inflowOf(inc);
   if (net <= 0) return;

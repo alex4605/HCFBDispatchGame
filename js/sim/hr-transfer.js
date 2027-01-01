@@ -164,5 +164,5 @@ function hrQGrads(H, staffBefore, n) {
 /** 人員素質對作業效率的影響（素質每點 ±0.2%） */
 function hrQMult() {
   const H = S.hr;
-  return H && H.q >= 0 ? 1 + (H.q - HR_Q0) * 0.002 : 1;
+  return H && H.q !== undefined && H.q >= 0 ? 1 + (H.q - HR_Q0) * 0.002 : 1;
 }

@@ -400,8 +400,8 @@ function wmpSmoke(inc) {
 function wmpStep(inc, dt) {
   const w = wspOf(inc),
     W = inc.wmp;
-  if (w.open > 0) w.open = Math.max(0, w.open - dt);
-  for (const c of w.chains) if (c.open > 0) c.open = Math.max(0, c.open - dt);
+  if (w.open && w.open > 0) w.open = Math.max(0, w.open - dt);
+  for (const c of w.chains) if (c.open && c.open > 0) c.open = Math.max(0, c.open - dt);
   if (W) wmpGone(inc, W);
   wmpDrive(inc, dt);
   if (!W || !W.on || W.by !== 'player' || W.wait) return;
@@ -418,11 +418,12 @@ function wmpStep(inc, dt) {
     return;
   }
   const sm = wmpSmoke(inc),
+    at = W.live ? W.live.cars : {},
     hot = sm.length
       ? w.chains
           .flatMap((c) => c.ids || [])
           .find((id) => {
-            const p = W.live.cars[id] && wmpCellOf(W.live.cars[id]);
+            const p = at[id] && wmpCellOf(at[id]);
             return p && sm.some((c) => c[0] === p[0] && c[1] === p[1]);
           })
       : 0;
@@ -473,9 +474,9 @@ function wmpTaken(inc, i) {
  * @returns {{ t: 'full'|'part'|'hose'|'car', k: string, s: number[], r?: number[] } | null} s：受影響的是哪幾個水源；r：壓過哪一處護橋
  */
 function wmpHit(inc, uid, a, b) {
-  const W = inc.wmp,
-    L = wmpLiveOf(inc);
-  if (!L) return null;
+  const L = wmpLiveOf(inc),
+    W = inc.wmp; // 自動接的水帶第一次查的時候才建圖，所以要在後面讀
+  if (!L || !W) return null;
   const lanes = wmpLanes(K(b[0], b[1])),
     at = Object.entries(L.cars)
       .filter(([id, p]) => +id !== uid && Math.round(p[0]) === b[0] && Math.round(p[1]) === b[1])
@@ -525,9 +526,10 @@ function wmpGate(u, t, dt) {
   for (const inc of S.inc) {
     const L = inc.hooked ? wmpLiveOf(inc) : null;
     if (!L || L.cars[u.id] || (L.ids && L.ids.includes(u.id))) continue;
-    const h = wmpHit(inc, u.id, a, b),
-      key = h && inc.id + ':' + inc.wmp.n + h.k;
-    if (!h || (u.wmpK || []).includes(key)) continue;
+    const h = wmpHit(inc, u.id, a, b);
+    if (!h || !inc.wmp) continue;
+    const key = inc.id + ':' + inc.wmp.n + h.k;
+    if ((u.wmpK || []).includes(key)) continue;
     u.wmpK = [...(u.wmpK || []).slice(-6), key];
     u.wmpG = { w: WMP_WAIT[h.t], t: h.t, inc: inc.id, s: h.s, r: h.r && [h.r[0], h.r[1]] };
     if (h.t === 'hose') radio(inc, u.cs, '水帶橫在路上過不去，沒有護橋，要拆開水帶讓我過，供水會中斷幾秒。');

@@ -145,7 +145,7 @@ function traitStart(id) {
 }
 
 /** 同一座城市結果固定，不消耗模擬亂數 */
-const traitRoll = (/** @type {number} */ i) => termRoll((S.seed | 0) + 811, i);
+const traitRoll = (/** @type {number} */ i) => termRoll(((S.seed || 0) | 0) + 811, i);
 
 /** 第 i 把火最早的起火時間（遊戲秒） */
 function fire3At(i) {
@@ -162,20 +162,20 @@ const traitZones = (k) => Object.keys(POOL).filter((z) => POOL[z][3] && POOL[z][
 function traitPlace(k, city) {
   const zs = traitZones(k),
     bk = spawnBlocked(),
-    stns = SPOT.filter((s, si) => si < S.nst && stnReg(s)),
+    stns = SPOT.flatMap((s, si) => (si < S.nst && stnReg(s) ? [stnGate(si)] : [])),
     L = SPAWNC.filter(
       ([x, y]) =>
         !bk[K(x, y)] &&
         (!city || inCity(x, y)) &&
         zs.includes(zoneOf(x, y)) &&
-        stns.some((s) => Math.abs(s.x[0] - x) + Math.abs(s.x[1] - y) <= FIRE3_NEAR),
+        stns.some((s) => Math.abs(s[0] - x) + Math.abs(s[1] - y) <= FIRE3_NEAR),
     );
   for (let n = 0; L.length && n < 12; n++) {
     const c = pick(L),
       a = nbRoad(c[0], c[1]);
     if (!a) continue;
     const D = getF({ ax: a[0], ay: a[1] }, 1).D;
-    if (stns.some((s) => D[K(s.x[0], s.x[1])] !== INF)) return c;
+    if (stns.some((s) => D[K(s[0], s[1])] !== INF)) return c;
   }
   return null;
 }
@@ -190,7 +190,7 @@ function murphySpawn() {
   // 特殊日、訓練、商場大火那一天，或已經有一件罕見案件：先等等
   if (TRAIN.inc || (S.sday && S.sday.cur) || S.inc.some((x) => murphyFam(x.k))) return false;
   if (S.mall && !S.mall.res && S.day >= S.mall.at) return false;
-  const top = S.day >= (MURPHY_LV3[S.mode] || MURPHY_LV3.new),
+  const top = S.day >= (MURPHY_LV3[S.mode || ''] || MURPHY_LV3.new),
     L = Object.values(MURPHY_KS)
       .flat()
       .filter((k) => !T.ks.includes(k) && (KIND[k].lv < 3 || top)),
@@ -257,7 +257,7 @@ function traitSday(k) {
 /** 案件建立時（makeInc 呼叫）：墨菲定律處理過同一類，現場作業較快 */
 function traitOnSpawn(inc) {
   const f = S.trait === 'murphy' && S.tr && !inc.train ? murphyFam(inc.k) : '';
-  if (!f || !S.tr.fam.includes(f)) return;
+  if (!f || !S.tr || !S.tr.fam.includes(f)) return;
   inc.dur *= MURPHY_DUR;
   inc.log.push({
     w: '台',
@@ -270,16 +270,15 @@ function traitOnSpawn(inc) {
 function traitSpot(cand) {
   if (S.trait === 'aqua') {
     if (rng() >= AQUA_P) return null;
+    const near = (x, y, si) => Math.abs(stnGate(si)[0] - x) + Math.abs(stnGate(si)[1] - y) <= FIRE3_NEAR;
     const c = cand.filter(
-      ([x, y]) =>
-        zoneOf(x, y) === 'water' &&
-        SPOT.some((s, si) => si < S.nst && stnReg(s) && Math.abs(s.x[0] - x) + Math.abs(s.x[1] - y) <= FIRE3_NEAR),
+      ([x, y]) => zoneOf(x, y) === 'water' && SPOT.some((s, si) => si < S.nst && stnReg(s) && near(x, y, si)),
     );
     return c.length ? pick(c) : null;
   }
   const L = pineOn();
   if (!L.length || rng() >= PINE_P) return null;
-  const p = SPOT[pick(L).si].x,
+  const p = stnGate(pick(L).si),
     c = cand.filter((q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) <= PINE_R);
   return c.length ? pick(c) : null;
 }
@@ -308,7 +307,7 @@ function traitClose(inc, ok) {
   // 人形鳳梨：巡視後一天內，附近的案件處理好幾件、有沒有逾時（成就用；自己跑來的不算巡視）
   if (S.trait === 'pine')
     for (const p of T.pine) {
-      const x = SPOT[p.si].x;
+      const x = stnGate(p.si);
       if (p.self || inc.t0 < p.t || inc.t0 >= p.t + PINE_DAYS * DAY_LEN) continue;
       if (Math.abs(inc.x - x[0]) + Math.abs(inc.y - x[1]) > PINE_R) continue;
       if (ok) p.ok = (p.ok || 0) + 1;

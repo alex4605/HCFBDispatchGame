@@ -264,7 +264,7 @@ function emsAppliedOrders(inc, unitsOpt) {
     qual: 0,
     sysRaw: 0,
     ordRaw: 0,
-    tags: [],
+    tags: /** @type {string[]} */ ([]),
     lv: 0,
     held: [],
     ciGiven: [],
