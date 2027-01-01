@@ -107,7 +107,11 @@ function tacAiSearch(A, q) {
       (x.f > B.of ? 0.5 : 0) +
       tacGd(B, 0, x.c) * 0.1;
     un.sort((a, b) => pri(a) - pri(b));
-    if (un.slice(0, 6).some((t) => tacGearOK(inc, B, q, t) && tacOrder(inc, q, 'search', t.f, t.c, 1))) return true;
+    // 人在建物裡、路被路障或高溫擋住就到不了的地方不派
+    const canGo = (/** @type {any} */ t) =>
+      !tacIn(q) || (q.f === t.f && q.c === t.c) || tacRoute(B, q, t.f, t.c).length > 0;
+    if (un.slice(0, 6).some((t) => tacGearOK(inc, B, q, t) && canGo(t) && tacOrder(inc, q, 'search', t.f, t.c, 1)))
+      return true;
     // 初搜都做完但人數還對不上：次級搜索（起火層與上方優先）
     if (!un.length && tacNeedS2(B)) {
       const s2 = tacS2Cells(B, q).sort((a, b) => pri(a) - pri(b) - ((a.ps || 0) - (b.ps || 0)) * 6);

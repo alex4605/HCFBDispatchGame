@@ -175,8 +175,8 @@ function drawTac() {
     vz.snap = vz.z0 === vz.z;
     vz.z0 = vz.z;
   }
-  const cam = vz && !tacRoadOn(inc) ? vz : null;
-  tacCamVis(cam, map ? inc.tac : null);
+  const cam = vz && inc && !tacRoadOn(inc) ? vz : null;
+  tacCamVis(cam, inc && map ? inc.tac : null);
   // 總覽與站點畫面整張跟著縮放；平面圖自己分地圖與固定在螢幕上的介面
   if (cam && !map && viewZoomed(cam)) tacInCam(tctx, cam, drawTacView);
   else drawTacView();
@@ -220,7 +220,7 @@ function drawTacView() {
     skySceneEnd();
     return;
   }
-  if (tacRoadOn(inc)) {
+  if (tacRoadOn(inc) && tacRdHas(B)) {
     tacRoadDraw(g, tW, tH, inc, B, T);
     skySceneEnd();
     return;
@@ -281,6 +281,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
   tacDrawCrowd(g, B, G, vf, T);
   tacDrawAskPeople(g, inc, B, tacQuayG(G), vf, T);
   tacDrawSquads(g, inc, B, G, TP, vf, t, T);
+  tacDrawBySay(g);
   skySceneEnd();
   tacQuakeDust(g, B, G, vf);
   tacTicDraw(g, B, G, vf);

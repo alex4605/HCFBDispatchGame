@@ -470,7 +470,7 @@ function parkPass(c, x0, x1, y0, y1) {
 const parkLamps = () =>
   parkPlots().map((m) => {
     const cold = m.k === 'fab' || m.k === 'lab' || m.k === 'gas' || m.k === 'chill',
-      p = [];
+      p = /** @type {SiteLamp[]} */ ([]);
     for (let i = 0; i < Math.max(1, m.w * m.h - 1); i++)
       p.push([m.x0 + 0.2 + (m.w - 0.4) * hsh(m.sd, i + 50), m.y0 + 0.2 + (m.h - 0.4) * hsh(m.sd, i + 55), 0.45, cold ? '214,232,255' : '255,206,140']); // prettier-ignore
     return { m, p };

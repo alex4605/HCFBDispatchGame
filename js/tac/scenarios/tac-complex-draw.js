@@ -92,8 +92,9 @@ function tacComplexHTML(inc, B) {
   return '';
 }
 
+/** @param {TacticalState} B @param {Cell} x */
 function tacComplexRows(B, x) {
-  const out = [];
+  const out = /** @type {[string, string][]} */ ([]);
   if (B.eod && x.c === B.eod.c) {
     out.push([
       '可疑包裹　' +

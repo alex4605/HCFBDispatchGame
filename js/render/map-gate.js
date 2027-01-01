@@ -100,11 +100,12 @@ function gateOutVis(u, v, c) {
     s = SPOT[u.si],
     f = gateFace(s);
   // 控制點在門前的路上：先直直駛出，再轉進車流
-  const mx = (s.x[0] + 0.5) * c,
-    my = (s.x[1] + 0.5) * c;
+  const gp = stnGate(u.si),
+    mx = (gp[0] + 0.5) * c,
+    my = (gp[1] + 0.5) * c;
   const d = GATE_DOOR.get(u.id),
     L1 = d ? gateRoadDim(u, c)[0] : 0;
-  const k = L1 > 0 ? 1 + ((d.L * c) / L1 - 1) * (1 - gateEase(p * 1.4)) : 0.55 + 0.45 * gateEase(p * 1.6);
+  const k = d && L1 > 0 ? 1 + ((d.L * c) / L1 - 1) * (1 - gateEase(p * 1.4)) : 0.55 + 0.45 * gateEase(p * 1.6);
   return {
     cx: gateBez(g.x * c, mx, v.cx, e),
     cy: gateBez(g.y * c, my, v.cy, e),

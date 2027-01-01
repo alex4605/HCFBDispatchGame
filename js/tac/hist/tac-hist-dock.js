@@ -57,7 +57,7 @@ function tacHistStartDragFromUI(inc, stnKey, e) {
 
 /** 放錯地方：站點彈回原處 @param {Incident} inc @param {{stnKey:string,x0:number,y0:number,x:number,y:number}} d */
 function tacHistBounce(inc, d) {
-  inc.hist.back = { k: d.stnKey, x: d.x, y: d.y, x0: d.x0, y0: d.y0, t: performance.now() };
+  if (inc.hist) inc.hist.back = { k: d.stnKey, x: d.x, y: d.y, x0: d.x0, y0: d.y0, t: performance.now() };
 }
 
 function tacHistPtrDown(inc, x, y, e) {

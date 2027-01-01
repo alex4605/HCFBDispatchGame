@@ -306,7 +306,7 @@ function tacIndusCan(B, q, k, f, c) {
   if (q.sk === 'vol') return '拒絕：義消（一般）不執行破壞救援';
   if (f === undefined || f < 0) return '請點選有人受困的車輛或倒塌結構';
   const x = tacCel(B, f, c);
-  if (!(x.pin > 0)) return '這裡沒有被夾住的受困者';
+  if (!((x.pin || 0) > 0)) return '這裡沒有被夾住的受困者';
   if (x.ledge) return '懸在外牆的受困者請用雲梯救援或繩索救援';
   if (k === 'stab') {
     if (x.rub) return '倒塌結構請用「支撐」';
@@ -349,7 +349,7 @@ const tacPinFree = (x) => Math.max(0, x.vic - (x.pin || 0));
 /** 被壓住、夾住的人：瓦礫先架支撐、車輛先穩固，再破壞救援 @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {Function} take */
 function tacPinAI(inc, B, free, take) {
   for (const x of B.cells) {
-    if (!(x.pin > 0)) continue;
+    if (!((x.pin || 0) > 0)) continue;
     if (B.sq.some((q) => q.tf === x.f && q.tc === x.c && /stab|extr|shore/.test(q.task))) continue;
     if (x.rub && !x.shore) {
       let r = free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.5);

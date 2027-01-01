@@ -176,7 +176,7 @@ function tacSeaDraw(g, G, B, vf, T) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const w = g.measureText(lb).width + 10,
-    vr = TAC.vr,
+    vr = tacVr(),
     lx = Math.max((vr.xl || vr.x) + w / 2 + 3, Math.min(vr.x + vr.w - w / 2 - 3, A.x)), // 手機窄，不讓字被切掉
     ly = A.y + (A.hz ? A.L * 0.24 * (A.v[1] < 0 ? -1 : 1) : A.L * 0.6);
   g.fillStyle = 'rgba(8,20,30,.82)';

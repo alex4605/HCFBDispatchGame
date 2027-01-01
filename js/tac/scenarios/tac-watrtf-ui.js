@@ -317,6 +317,7 @@ const TAC_POL_ST = {
 };
 
 function tacWatRtfRows(B, x) {
+  /** @type {[string, string][]} */
   const out = [];
   if (B.water) {
     const n = B.L.N[x.c];

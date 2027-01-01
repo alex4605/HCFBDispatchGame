@@ -15,7 +15,7 @@ function ldgPlane(g, inc) {
 function ldgPos(inc) {
   const { at, dir } = inc.ldg,
     t = S.t - at,
-    ry = AP.y0 + AL.runways[0] + 0.5,
+    ry = apBox().y0 + AL.runways[0] + 0.5,
     tx = ldgTouchX(dir),
     base = dir > 0 ? 0 : Math.PI;
   if (t <= 0) return { x: tx + dir * LDG_V * t, y: ry, hd: base, alt: Math.min(1, -t / LDG_FINAL) };
@@ -67,7 +67,7 @@ function ldgSmoke(inc, x, y, L) {
 /** 停妥後的傷痕：跑道與草地上的擦地痕 @param {any} inc @param {number} c */
 function ldgScar(inc, c) {
   const { dir } = inc.ldg,
-    ry = AP.y0 + AL.runways[0] + 0.5,
+    ry = apBox().y0 + AL.runways[0] + 0.5,
     p = ldgPos(inc);
   ctx.strokeStyle = 'rgba(18,16,14,.45)';
   ctx.lineWidth = Math.max(1, c * 0.1);

@@ -220,6 +220,22 @@ function hospTeam(w, bed, id) {
 /** 車上這位病人的編號：到院後與床上是同一個人 @param {any} u */
 const hospPtId = (u) => ((S.hospPt || []).find((x) => x.u === u.id) || { n: u.id }).n;
 
+/** 到院前心跳停止：壓胸的人跟著推床一起走，進門後換護理師；有自動心肺復甦機就由機器壓 @param {any} G @param {any} u @param {any} w @param {number} id */
+function hospCprRun(G, u, w, id) {
+  const s = w.pat || w.st,
+    p = u.hpt && u.hpt[0];
+  if (!p || p.d !== 'ohca' || !s || (s === w.st && !s.pat)) return;
+  if (u.vstats && u.vstats.lucasOn) return G.at(s.x, s.y, s.a + Math.PI, 0.15, () => tacLucasDraw(G.g, 6.8, G.t));
+  const hd = s.a + Math.PI,
+    mv = w.man[0] && w.man[0].mv ? 1 : 0,
+    // 站在身體側邊、胸口的位置，面向病人
+    x = s.x + Math.cos(hd) * 0.25 - Math.sin(hd) * 0.85,
+    y = s.y + Math.sin(hd) * 0.25 + Math.cos(hd) * 0.85,
+    o = { pose: 'aid', step: mv ? hospStep(G.t, 1) : 0 };
+  if ((u.crew || 2) > 2) hospEmsMan(G, u, { x, y, a: hd - Math.PI / 2, aid: 1 }, 2, !!mv, false);
+  else if (s.y > HOSPV_TOP) G.staff(x, y, hd - Math.PI / 2, 'nurse', id + 2, o);
+}
+
 /** 正在下車：推床與後面的救護員只畫出了車尾的部分，其餘被車身蓋住 @param {any} G @param {any} u @param {any} w @param {boolean} crit @param {number} id */
 function hospCrewCut(G, u, w, crit, id) {
   const { g, m } = G,
@@ -244,6 +260,7 @@ function hospCrewDraw(G, u, w) {
   if (w.cut !== undefined) return hospCrewCut(G, u, w, crit, id);
   if (w.st) hospCot(G, w.st, crit, undefined, id);
   if (w.pat) hospPatient(G, w.pat, crit, id, 1);
+  hospCprRun(G, u, w, id);
   if (w.ecg) hospEcgOn(G, w.ecg, !!civLook(id + G.st.sd * 13, hospBedLook(G.st, id)).fem);
   for (const s of w.staff) G.staff(...s);
   w.man.forEach((/** @type {any} */ q, /** @type {number} */ i) => {

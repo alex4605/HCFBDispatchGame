@@ -299,9 +299,15 @@ function tacHazDraw(g, G, B, vf) {
   if (!B.chem || vf >= B.F) return;
   for (const n of B.L.N) {
     const x = tacCel(B, vf, n.c);
-    if (!(x.hz > 0)) continue;
+    if (!((x.hz || 0) > 0)) continue;
     const r = G.r(n.c);
-    const col = !B.chemK ? '160,110,220' : x.hz >= 3 ? '226,86,79' : x.hz >= 2 ? '233,161,59' : '233,200,90';
+    const col = !B.chemK
+      ? '160,110,220'
+      : (x.hz || 0) >= 3
+        ? '226,86,79'
+        : (x.hz || 0) >= 2
+          ? '233,161,59'
+          : '233,200,90';
     g.fillStyle = 'rgba(' + col + ',' + (0.1 + 0.1 * Math.min(1, x.cz || 0)).toFixed(3) + ')';
     g.fillRect(r[0], r[1], r[2], r[3]);
     g.save();
@@ -326,7 +332,7 @@ function tacHazDraw(g, G, B, vf) {
         ? '疑似化學品'
         : B.chem.zone
           ? B.chem.zone
-          : x.hz >= B.chem.lv
+          : (x.hz || 0) >= B.chem.lv
             ? '熱區（' + ['', 'C', 'B', 'A'][B.chem.lv] + '級）'
             : '暖區',
       r[0] + r[2] / 2,

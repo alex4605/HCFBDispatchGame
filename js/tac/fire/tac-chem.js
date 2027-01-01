@@ -332,7 +332,8 @@ function tacIdent(inc, B, q, dt) {
   q.wk = 0;
   const x = tacCel(B, q.f, q.c);
   const hit =
-    x.cz > (standoff ? 0.01 : 0.03) || (standoff && tacNb(B, q.f, q.c).some((o) => (tacCel(B, q.f, o).cz || 0) > 0.03));
+    (x.cz || 0) > (standoff ? 0.01 : 0.03) ||
+    (standoff && tacNb(B, q.f, q.c).some((o) => (tacCel(B, q.f, o).cz || 0) > 0.03));
   if (!hit) {
     q.task = 'idle';
     radio(
@@ -492,12 +493,7 @@ function tacHazHints(inc, B, add) {
     const P = tacCP(B.chem),
       D = B.dcn;
     if (!B.zone && (B.chemK || B.cells.some((x) => x.hz > 0)))
-      add(
-        1,
-        '劃設管制區：熱區、暖區、冷區，指揮站與集結區設在上風處（' +
-          (tacUpSide(B) ? TAC_SDN[tacUpSide(B)] + '側' : '外圍') +
-          '）。',
-      );
+      add(1, '劃設管制區：熱區、暖區、冷區，指揮站與集結區設在上風處（' + (tacUpNm(B) || '外圍') + '）。');
     if (B.chemK && D && B.st.decon && D.mode !== P.dec && !(P.dec === 'dry' && !P.wr))
       add(
         1,
@@ -506,8 +502,7 @@ function tacHazHints(inc, B, add) {
             ? '遇水反應：除污站只能乾除污！'
             : '是' + (P.cor ? '腐蝕性' : '') + TAC_PHN[P.ph] + '，除污站要改濕除污。'),
       );
-    if (D && B.st.decon && tacDownSide(B, D.side))
-      add(1, '除污站在下風處，應移到上風處（' + (tacUpSide(B) ? TAC_SDN[tacUpSide(B)] + '側' : '') + '）。');
+    if (D && B.st.decon && tacDownSide(B, D.side)) add(1, '除污站在下風處，應移到上風處（' + tacUpNm(B) + '）。');
     if (B.chemK && P.wr && B.sq.some((q) => q.line && q.f >= 0))
       add(0, B.chem.n + '遇水反應：禁止射水，用乾砂覆蓋（中和／覆蓋）。');
     if (B.chemK && P.ph === 'l' && B.leak && !B.cells.some((x) => x.dike))

@@ -39,7 +39,7 @@ function tacGrade(sc, na, lost, lodd, tot) {
   if (low && sc[low[0]] < 60) lim(2, low[1] + '只有 ' + Math.round(sc[low[0]]) + ' 分');
   if (lost > 0) lim(1, '有 ' + lost + ' 人罹難');
   // 罹難比例：每四人有一人沒救回來最高 B，三分之一以上最高 C，過半最高 D
-  if (tot > 0 && lost > 0) {
+  if (tot && tot > 0 && lost > 0) {
     const r = lost / tot;
     const pc = Math.round(r * 100) + '%';
     if (r >= 0.5) lim(4, '罹難比例 ' + pc);

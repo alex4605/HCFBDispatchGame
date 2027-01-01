@@ -3,9 +3,11 @@
 const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('cv'));
 /** 事件目標元素（事件委派：讀 dataset、closest 等動態屬性，回傳 any） @param {Event} e @returns {any} */
 const evEl = (e) => e.target;
+/** 頁面上一定有的元素（寫在 index.html 的）；可能不存在的請自己用 getElementById 判斷 @param {string} id @returns {HTMLElement} */
+const domEl = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /** 取畫布的 2D 畫筆（瀏覽器都支援，不會是 null） @param {HTMLCanvasElement} c */
 const cv2d = (c) => /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
-let ctx = cv.getContext('2d', { alpha: false });
+let ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d', { alpha: false }));
 const ctxMain = ctx;
 // N：全圖邊長（格）；CITY：市區範圍（CITY×CITY，左上角在 (OX,OY)），其外為東側旗峰美里、南側林港、北側路田阿荷等鄉間
 // 地圖先以原點 (0,0) 生成基礎區域，再整體位移 (SHX,SHY)，在北側補上郊區鄉間、西側補上海面（見 world-north.js）

@@ -43,6 +43,7 @@ function tacRtfInit(inc, B, T, put) {
   scored.sort((a, b) => b.d - a.d);
   const t0 = scored[0] || { f: B.F - 1, c: rooms[rooms.length - 1].c };
   const pt0 = tacRtfCellPt(B, t0.c);
+  /** @type {any[]} */
   const threats = [
     {
       id: 1,

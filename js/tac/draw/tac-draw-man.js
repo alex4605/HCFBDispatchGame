@@ -116,10 +116,11 @@ function tacPHaz(g, r, lv, o) {
   if (low) tacPLowLegs(g, r, low, o.step, suit, boot, mat ? (lv === 'C' ? '#94a3b8' : '#e2e8f0') : undefined);
   else tacPFeet(g, r, o.step, boot);
   if (low > 1 && !o.pose) tacPLowArms(g, r, o.step, suit, glove, armW);
-  else tacPArms(g, r, o.pose, o.step, suit, glove, armW, o.t);
+  else tacPArms(g, r, o.pose, o.step, suit, glove, armW, o.t, lv === 'A' ? '#8f9c22' : '#d8c26a'); // 袖口用膠帶封住
   tacPLowBody(g, r, low, () => {
     tacPHazBody(g, r, lv, suit, dark);
     if (mat) tacPHazMat(g, r, lv, mat);
+    if (!low && tacPFine(g, r)) tacPHazKit(g, r, lv, tacPWho(o.id));
   });
   if (lv === 'B')
     tacPCyl(g, r, low, o.cyl || 0); // 外背 SCBA
@@ -131,6 +132,24 @@ function tacPHaz(g, r, lv, o) {
     g.fill();
   }
   tacPLowHead(g, r, low, () => tacPHazHead(g, r, lv, suit, o.ldv || ''));
+}
+/** 化災衣上的小東西：背後編號布、胸前氣體偵測器、腰間除污粉撲；氣密衣另有排氣閥與斜拉鍊 @param {any} g @param {number} r @param {string} lv @param {ReturnType<typeof tacPWho>} w */
+function tacPHazKit(g, r, lv, w) {
+  const { E, R, L } = tacPBrush(g, r),
+    s = w.side;
+  // 肩上的編組色條：同組兩人不同色，遠看分得出誰是誰
+  R(-0.34, -s * 0.94 - 0.1, 0.42, 0.2, ['#2563eb', '#dc2626', '#16a34a', '#f8fafc'][w.mark], 0.04);
+  if (lv === 'A') {
+    E(-0.44, s * 0.56, 0.13, 0.13, '#5f6a14');
+    E(-0.44, s * 0.56, 0.07, 0.07, '#1f2937');
+    L([0.56, -s * 0.66, 0.66, s * 0.3], 0.07, 'rgba(60,70,10,.75)');
+  } else {
+    // 胸前偵測器與無線電
+    R(0.34, s * 0.62 - 0.12, 0.26, 0.24, '#facc15', 0.05);
+    R(0.4, s * 0.62 - 0.07, 0.12, 0.14, '#1f2937', 0.02);
+    L([0.3, -s * 0.66, -0.1, -s * 0.84], 0.06, '#111827');
+    R(0.24, -s * 0.66 - 0.1, 0.26, 0.2, '#111827', 0.05);
+  }
 }
 /** 防火纖維材質：雙肩深灰耐磨片＋反光條；輕量款肩片較窄、兩條反光 @param {number} mat 1 防火薄膜、2 輕量 */
 function tacPHazMat(g, r, lv, mat) {
@@ -264,7 +283,7 @@ function tacManBody(g, r, col, opt) {
   if (low) tacPLowShadow(g, r, low);
   else tacPShadow(g, r);
   if (haz) {
-    tacPHaz(g, r, haz, { step, pose, t, low, mat: opt.hazMat, cyl: opt.cyl, ldv: gs ? gs.fire.ldv : '' });
+    tacPHaz(g, r, haz, { id: opt.id, step, pose, t, low, mat: opt.hazMat, cyl: opt.cyl, ldv: gs ? gs.fire.ldv : '' });
     if (armor) tacPLowBody(g, r, low, () => tacPArmor(g, r, armor, '#facc15'));
     tacPProp(g, r, act, t, opt.gl);
     return;

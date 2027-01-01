@@ -46,8 +46,9 @@ function tacOrdWhy(B, q, k) {
     return '拒絕：' + tacSk(q).n + '僅負責外圍水線、後勤與乾淨空間初搜，不執行高危任務（可改派義消+或正職）';
   const t = TAC_NEEDT[k],
     pr = (
-      B.L.N.find((n) => n.ty === 'room' && n.wins && n.wins.some((w) => B.sd[w].road)) ||
-      B.L.N.find((n) => n.ty === 'room')
+      B.L.N.find((n) => n.ty === 'room' && n.wins && n.wins.some((w) => ((B.sd || {})[w] || {}).road)) ||
+      B.L.N.find((n) => n.ty === 'room') ||
+      B.L.N[0]
     ).c;
   let why =
     k === 'truck'
@@ -269,7 +270,7 @@ function tacCmdRel(B, k) {
     case 'extr':
       return has((x) => x.pin > 0) || (B.treeC !== undefined && !B.treeClr);
     case 'cvl':
-      return !!(B.traf && B.traf.rd) && (tacRdFuelOn(B) || has((x) => !!x.vhz || x.pin > 0));
+      return tacRdHas(B) && (tacRdFuelOn(B) || has((x) => !!x.vhz || x.pin > 0));
     case 'emsby':
       return !B.psych && B.sq.some((q) => q.ty === 'ems');
     case 'care':

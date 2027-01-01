@@ -129,7 +129,7 @@ function tacDoing(B, q) {
   if (q.down) return '';
   if (q.tmv) return '移車中';
   if (q.mate && !B.psych) return tacEmsMateSay(B, q);
-  if (q.mkT > 0) return '接上肺力閥中';
+  if ((q.mkT || 0) > 0) return '接上肺力閥中';
   if ((!tacIn(q) || q.task === 'fwdref') && q.refill === 'none')
     return TAC.B && TAC.B.st.air ? '等空瓶灌好' : '沒有備用氣瓶，等救助車（71）開設充填區';
   if ((!tacIn(q) || q.task === 'fwdref') && q.refill) return '換瓶中';
@@ -145,7 +145,8 @@ function tacDoing(B, q) {
   if (q.carry) return tacDownStair(q) ? '搬運下樓中' : '搬運中';
   if (q.carryGas) return tacDownStair(q) ? '搬離瓦斯桶下樓中' : '搬離瓦斯桶撤出中';
   if (q.task === 'veis') return tacVeisDoing(q);
-  if (q.dpK) return q.line && q.pf > 0 ? '門控：開關門脈衝射水（第 ' + (q.dpN + 1) + ' 輪）' : '門控：開門觀察煙況';
+  if (q.dpK)
+    return q.line && q.pf > 0 ? '門控：開關門脈衝射水（第 ' + ((q.dpN || 0) + 1) + ' 輪）' : '門控：開門觀察煙況';
   if (q.cSwpK) return '入室前掃射天花板';
   const at = q.f >= 0 && q.f === q.tf && q.c === q.tc;
   if (q.task === 'trans' && q.tHold) return '持線警戒（' + (q.tWhy || '控溫待命') + '）';
@@ -161,13 +162,13 @@ function tacDoing(B, q) {
       : q.ext < 1
         ? '架設雲梯中'
         : '作業中';
-  if (q.task === 'ask' && q.f < 0 && q.tf < 0) return q.wkS > 0 ? '走過去詢問' : '詢問中';
-  if (q.task === 'push' && q.f < 0) return q.wkS > 0 ? '走過去推車' : '推車中';
+  if (q.task === 'ask' && q.f < 0 && q.tf < 0) return (q.wkS || 0) > 0 ? '走過去詢問' : '詢問中';
+  if (q.task === 'push' && q.f < 0) return (q.wkS || 0) > 0 ? '走過去推車' : '推車中';
   if (q.task === 'emsby')
-    return tacEmsReadySet(q) ? '擔架備妥' : q.f >= 0 ? '走出來中' : q.wkS > 0 ? '推擔架過去' : '備妥擔架中';
+    return tacEmsReadySet(q) ? '擔架備妥' : q.f >= 0 ? '走出來中' : (q.wkS || 0) > 0 ? '推擔架過去' : '備妥擔架中';
   if (q.task === 'pitchlad') return q.ladCut ? '自動剪除鐵窗中' : q.side === q.ws ? '架設雙節梯中' : '前往架梯側';
   if ((q.task === 'force' || q.task === 'dctrl') && q.f < 0)
-    return q.frc > 0 || q.wk > 0 ? '破壞中' : q.side === q.dside ? '控門中' : '前往入口';
+    return (q.frc || 0) > 0 || q.wk > 0 ? '破壞中' : q.side === q.dside ? '控門中' : '前往入口';
   if (q.task === 'reel' && q.rl)
     return ['前往收線', '關瞄子洩壓', '沿水帶拖出水線', '捲收水帶上車'][q.rl.ph] + (q.rl.door ? '（入口）' : '');
   if (q.tf >= 0 && !at) {
@@ -179,7 +180,7 @@ function tacDoing(B, q) {
         : q.ent && q.ent.isLad
           ? '登梯入室中'
           : '前往入口';
-    return q.mt && q.nf !== q.f ? '爬樓梯中' : q.knk > 0 ? '敲門呼叫中' : q.frc > 0 ? '破門中' : '移動中';
+    return q.mt && q.nf !== q.f ? '爬樓梯中' : (q.knk || 0) > 0 ? '敲門呼叫中' : (q.frc || 0) > 0 ? '破門中' : '移動中';
   }
   const D = {
     attack: q.line && q.pf > 0 ? '射水中' : '等待出水',
@@ -214,7 +215,7 @@ function tacDoing(B, q) {
     throw: '拋繩救援中',
     trv: '架設橫渡繩中',
     rtf:
-      q.hotLagT > 0
+      (q.hotLagT || 0) > 0
         ? '察覺熱區異狀…'
         : q.rtfPh === 'retreat'
           ? '熱區突變・緊急撤退'
@@ -249,7 +250,7 @@ function tacTagHTML(inc, B, q, i) {
     tName = q.task === 'carry' && q.escort ? '引導撤離' : tacQN(B, q) || q.task;
   const task = q.down
     ? '倒地待救（MAYDAY）'
-    : (q.task === 'idle' ? tacRibDoing(B, q) || '待命' : q.task === 'station' ? tacStnDef(q.stn).n : tName) +
+    : (q.task === 'idle' ? tacRibDoing(B, q) || '待命' : q.task === 'station' ? tacStnNm(q.stn || '') : tName) +
       (q.prev ? '（換瓶後續行）' : dn ? '（' + dn + '）' : '');
   const noz = tacNoz(B, q),
     gear = tacGear(B, q),
@@ -264,7 +265,7 @@ function tacTagHTML(inc, B, q, i) {
           ? tacNm(B, q.f, q.c)
           : q.ty === 'pump' || q.ty === 'ladder'
             ? q.tmv
-              ? '移車往' + TAC_SDN[q.tgt] + '側'
+              ? '移車往' + TAC_SDN[q.tgt || q.tside] + '側'
               : TAC_SDN[q.tside] + '側'
             : '屋外';
   let air = '';
@@ -289,10 +290,10 @@ function tacTagHTML(inc, B, q, i) {
           : '')
       : '<span class="sub">氣量 ？</span>';
   }
-  if (showAir && q.mk && tacIn(q) && q.airK > 1.3)
+  if (showAir && q.mk && tacIn(q) && (q.airK || 0) > 1.3)
     air +=
       '<span class="sub" style="color:var(--amb)" title="高溫、破門、爬樓梯、搬運或使用共生面罩共用氣瓶讓耗氣變快">耗氣×' +
-      q.airK.toFixed(1) +
+      (q.airK || 1).toFixed(1) +
       '</span>';
   const pr = tacTaskProg(inc, B, q);
   const prHtml = !pr

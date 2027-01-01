@@ -1719,7 +1719,7 @@ interface TacRoad {
   hit: number;
   noBlk?: number;
   /** 道路模型自己的亂數種子（每秒往下抽）；lk 是外觀用的固定種子（tacRdLook） */
-  sd?: number;
+  sd: number;
   lk?: number;
   /** 破壞器材策略 mix／hyd／elec、是否有人用油壓（多封一個車道） */
   tool?: string;
@@ -1848,7 +1848,7 @@ interface TacticalUIState {
   /** 消防栓畫在哪裡（站點避開） */
   hydP?: number[] | null;
   /** 雙指縮放檢視（src/ui/pinch.ts） */
-  vz?: ViewZoom;
+  vz?: ViewZoom | null;
   /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/ui/tac-cam.js） */
   pl?: { key: string; ih: number; t: number; w: number; h: number } | null;
   vr?: { x: number; y: number; w: number; h: number; xl: number };
@@ -2099,7 +2099,7 @@ interface HistRoutes {
   metrics: HistRouteMetrics;
   /** 這套動線是不是智慧配置畫的（穩妥解，總指揮調度分不給滿分） */
   auto?: number;
-  _drawing?: boolean;
+  _drawing?: boolean | null;
   _anchorMode?: string | null;
   _civCd?: number;
   _fireSpawnCd?: number;
@@ -2831,6 +2831,10 @@ type WithFields<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 type EmsSkillState = WithFields<NonNullable<GameState['emsProto']>, 'skill' | 'train' | 'err'>;
 type HrState = WithFields<NonNullable<GameState['hr']>, 'pay' | 'hp' | 'load' | 'stopD' | 'care' | 'exh' | 'anonLog'>;
 type HazState = WithFields<NonNullable<GameState['hz']>, 'dlg' | 'q' | 'rel' | 'old'>;
+/** 已經掛上道路模型的現場；用 tacRdHas(B) 確認（js/tac/road/tac-road.js） */
+/** 要播的警笛：[key, 型式, 音量, 種子, 左右] */
+type SirenWant = [string, string, number, number, number?];
+type RoadBoard = TacticalState & { traf: { rd: TacRoad } };
 type PubState = WithFields<NonNullable<GameState['pub']>, 'spk' | 'rum'>;
 /** 長時間的岸際搜索（js/sim/case-shore-find.js 的 sfLong） */
 type ShoreSearch = Incident & { pm: { sf: { at: number } } };

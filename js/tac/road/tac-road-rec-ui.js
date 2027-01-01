@@ -1,7 +1,7 @@
 // 交通恢復的操作畫面：側欄卡片（事故車順序與方法、路肩、車道開放）、道路配置圖上的順序標記、車道名牌與移車動畫
 'use strict';
 
-/** 車道標示用的短原因（道路配置圖左側名牌） @param {Incident} inc @param {TacticalState} B @param {number} l */
+/** 車道標示用的短原因（道路配置圖左側名牌） @param {Incident} inc @param {RoadBoard} B @param {number} l */
 function tacRrLaneSt(inc, B, l) {
   const rd = B.traf.rd;
   if (l < 0) {
@@ -22,7 +22,7 @@ function tacRrLaneSt(inc, B, l) {
 function tacRrDo(inc, B, v) {
   const [k, n] = v.split(':'),
     rd = B.traf && B.traf.rd;
-  if (!rd) return '';
+  if (!rd || !tacRdHas(B)) return '';
   tSideH = '';
   if (k === 'pick') return tacRrPick(inc, B, +n);
   if (k === 'first') return tacRrPick(inc, B, +n, 1);
@@ -39,16 +39,16 @@ function tacRrDo(inc, B, v) {
   return '';
 }
 
-/** 事故車一列的狀態文字 @param {Incident} inc @param {TacticalState} B @param {TacRdWreck} w */
+/** 事故車一列的狀態文字 @param {Incident} inc @param {RoadBoard} B @param {TacRdWreck} w */
 function tacRrWxSt(inc, B, w) {
   const rd = B.traf.rd;
   if (w.st === 3) return '已拖離';
   if (w.st === 2) return '停在' + tacRdShdN(rd);
   if (w.st === 1)
     return (
-      (rd.towX > 0
+      ((rd.towX || 0) > 0
         ? '停工中'
-        : w.W - w.w < (w.ap || 0)
+        : (w.W || 0) - (w.w || 0) < (w.ap || 0)
           ? '拖吊車就位中'
           : w.do === 'shd'
             ? '移往' + tacRdShdN(rd)
@@ -62,7 +62,7 @@ function tacRrWxSt(inc, B, w) {
 /** 卡片固定在側欄最上面：開著道路配置圖，或正在恢復交通；其他時候放在概況頁 @param {Incident} inc @param {TacticalState} B */
 const tacRrHead = (inc, B) => (tacRoadOn(inc) && !tacRsOn(B)) || !!(B.traf && B.traf.rd && B.traf.rd.rec === 1);
 
-/** 側欄卡片 @param {Incident} inc @param {TacticalState} B */
+/** 側欄卡片 @param {Incident} inc @param {RoadBoard} B */
 function tacRrHTML(inc, B) {
   if (!tacRrOn(inc, B)) return '';
   const rd = B.traf.rd,
@@ -82,7 +82,7 @@ function tacRrHTML(inc, B) {
     rd.tow === 3
       ? '事故車都移走了'
       : rd.tow === 2
-        ? '拖吊車待命' + (rd.bigT > 0 ? '，大型 ' + tacRS(rd.bigT) + '後到' : '')
+        ? '拖吊車待命' + ((rd.bigT || 0) > 0 ? '，大型 ' + tacRS(rd.bigT) + '後到' : '')
         : rd.tow === 1
           ? '拖吊車 ' + tacRS(rd.towT) + '後到'
           : '還沒叫拖吊車';
@@ -93,7 +93,7 @@ function tacRrHTML(inc, B) {
     (rd.rec === 1 ? '恢復交通' : '移車與車道') +
     '</b><span>' +
     (own ? '封閉 ' + own + '／' + rd.ln + ' 車道' : '車道全部開放') +
-    (rd.qL > 15 ? ' · 回堵 ' + rd.qL + ' m' : '') +
+    ((rd.qL || 0) > 15 ? ' · 回堵 ' + rd.qL + ' m' : '') +
     '</span></div><div class="rrs"><span>' +
     towS +
     '</span>' +
@@ -193,8 +193,8 @@ function tacRrHTML(inc, B) {
       '<div class="sub">' +
       (rd.sopX
         ? '由你決定順序與開放時機。'
-        : S.t - rd.recT < TAC_RR_GRACE
-          ? 'SOP ' + tacRS(TAC_RR_GRACE - (S.t - rd.recT)) + '後開始代排，自己排第一台就由你決定。'
+        : S.t - (rd.recT || 0) < TAC_RR_GRACE
+          ? 'SOP ' + tacRS(TAC_RR_GRACE - (S.t - (rd.recT || 0))) + '後開始代排，自己排第一台就由你決定。'
           : 'SOP 正在代排，自己排一台就改由你決定。') +
       '</div>';
   return h + '</div>';
@@ -205,17 +205,18 @@ function tacRrHTML(inc, B) {
 const TAC_RR_ANI = new WeakMap();
 /**
  * 事故車現在畫在哪裡：相對原位的位移（m、車道列），以及拖吊車離事故車多遠
- * @param {TacticalState} B @param {TacRdWreck} w
+ * @param {RoadBoard} B @param {TacRdWreck} w
  */
 function tacRrPose(B, w) {
   if (w.st === 2) return { dx: (w.sx ?? w.x) - w.x, k: 1, far: 0, p: 1 };
   if (w.st !== 1) return { dx: 0, k: 0, far: 0, p: 0 };
-  const want = 1 - w.w / w.W;
+  const W = w.W || 1,
+    want = 1 - (w.w || 0) / W;
   let p = TAC_RR_ANI.get(w) ?? want;
   p = want < p || want - p > 0.3 ? want : p + (want - p) * 0.06;
   TAC_RR_ANI.set(w, p);
   // 前段倒車進來、中段上架，後段拉走
-  const a = (w.ap || w.W * 0.25) / w.W,
+  const a = (w.ap || W * 0.25) / W,
     go = Math.max(0, ((p - a) / (1 - a) - 0.5) / 0.5),
     e = go * go * (3 - 2 * go);
   return {
@@ -225,7 +226,7 @@ function tacRrPose(B, w) {
     p,
   };
 }
-/** 事故車的螢幕位置 @param {*} G @param {TacticalState} B @param {TacRdWreck} w @param {number} x 節點中心（m） */
+/** 事故車的螢幕位置 @param {*} G @param {RoadBoard} B @param {TacRdWreck} w @param {number} x 節點中心（m） */
 function tacRrXY(G, B, w, x) {
   const o = tacRrPose(B, w),
     y0 = G.ly(w.l),
@@ -235,7 +236,7 @@ function tacRrXY(G, B, w, x) {
 /** 路肩（或路邊停車彎）的螢幕 y @param {*} G @param {TacRoad} rd */
 const tacRrShdY = (G, rd) => (rd.shd ? G.ly(-1) : G.top - G.lw * 0.5);
 
-/** 路邊停車彎：沒有路肩的道路，確認後畫在車道外側 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B */
+/** 路邊停車彎：沒有路肩的道路，確認後畫在車道外側 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {RoadBoard} B */
 function tacRrBayDraw(g, G, inc, B) {
   const rd = B.traf.rd;
   if (rd.shd || !tacRrOn(inc, B)) return;
@@ -265,7 +266,7 @@ function tacRrBayDraw(g, G, inc, B) {
   if (x1 - x0 > 50) g.fillText('停車彎', (x0 + x1) / 2, y + G.lw / 2);
 }
 
-/** 作業中的拖吊車：跟著正在移走的事故車 @param {CanvasRenderingContext2D} g @param {*} G @param {TacticalState} B @param {number} T */
+/** 作業中的拖吊車：跟著正在移走的事故車 @param {CanvasRenderingContext2D} g @param {*} G @param {RoadBoard} B @param {number} T */
 function tacRrTowDraw(g, G, B, T) {
   const s = G.v.s,
     rd = B.traf.rd,
@@ -316,7 +317,7 @@ function tacRrTowDraw(g, G, B, T) {
   }
 }
 
-/** 事故車的順序標記：點一下排進順序，再點一次取消 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B */
+/** 事故車的順序標記：點一下排進順序，再點一次取消 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {RoadBoard} B */
 function tacRrBadges(g, G, inc, B) {
   if (!tacRrOn(inc, B)) return;
   const R = isMob() ? 12 : 10,
@@ -351,12 +352,12 @@ function tacRrBadges(g, G, inc, B) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(w.q ? String(w.q) : '＋', c.x, c.y + 0.5);
-    TAC.rdHits.push({ t: 'btn', id: 'rr:pick:' + i, x: c.x - R, y: c.y - R, w: R * 2, h: R * 2 });
+    (TAC.rdHits ||= []).push({ t: 'btn', id: 'rr:pick:' + i, x: c.x - R, y: c.y - R, w: R * 2, h: R * 2 });
   });
   g.lineWidth = 1;
 }
 
-/** 左側的車道名牌：名稱與狀態，可以開放時點一下就開放 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {TacticalState} B */
+/** 左側的車道名牌：名稱與狀態，可以開放時點一下就開放 @param {CanvasRenderingContext2D} g @param {*} G @param {Incident} inc @param {RoadBoard} B */
 function tacRrTags(g, G, inc, B) {
   const rd = B.traf.rd,
     on = tacRrOn(inc, B),
@@ -378,6 +379,6 @@ function tacRrTags(g, G, inc, B) {
     g.fillRect(6, y - h / 2, w, h);
     g.fillStyle = can ? '#0d1015' : c === 'open' || c === 'ok' ? '#5dcaa5' : '#e0b070';
     g.fillText(tx, 12, y + 0.5);
-    if (can) TAC.rdHits.push({ t: 'btn', id: 'rr:open:' + l, x: 6, y: y - G.lw / 2, w, h: G.lw });
+    if (can) (TAC.rdHits ||= []).push({ t: 'btn', id: 'rr:open:' + l, x: 6, y: y - G.lw / 2, w, h: G.lw });
   }
 }

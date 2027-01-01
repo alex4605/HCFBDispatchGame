@@ -294,7 +294,7 @@ function tacSysDraw(g, G, B, vf) {
         c = B.chem.co ? '200,120,200' : B.chem.h2s ? '180,200,90' : '150,210,120';
       for (let k = 0; k < 3; k++) {
         const ph = (T * 0.12 + k / 3 + n.c * 0.11) % 1;
-        g.fillStyle = 'rgba(' + c + ',' + Math.min(0.3, x.cz * 0.3).toFixed(3) + ')';
+        g.fillStyle = 'rgba(' + c + ',' + Math.min(0.3, (x.cz || 0) * 0.3).toFixed(3) + ')';
         g.beginPath();
         g.ellipse(
           r[0] + r[2] * (0.2 + 0.6 * ph),

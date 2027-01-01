@@ -10,6 +10,7 @@ const tacEta = (u) => {
 };
 // 本案的非現場單位，依動態分組
 function tacReinfUnits(inc) {
+  /** @type {{go: Unit[], relay: Unit[], hosp: Unit[]}} */
   const G = { go: [], relay: [], hosp: [] };
   for (const u of S.units) {
     if (u.gone) continue;

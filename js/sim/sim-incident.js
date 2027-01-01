@@ -267,12 +267,12 @@ function stepWater(inc, dt, first) {
     }
     if (inc.burst > 0) {
       inc.burst -= dt;
-      if (inc.burst <= 0 && first) radio(inc, first.cs, '破損水帶已更換完成，恢復出水。');
+      if (inc.burst <= 0 && first && !inc.wrap) radio(inc, first.cs, '破損水帶已更換完成，恢復出水。');
     } else {
       inc.burstT -= dt;
       if (inc.burstT <= 0) {
         inc.burstT = 45 + rng() * 40;
-        if (inc.hooked && effLines(inc) >= 3 && rng() < 0.35 && first) {
+        if (inc.hooked && !inc.wrap && effLines(inc) >= 3 && rng() < 0.35 && first) {
           inc.burst = 10 + rng() * 6;
           inc.burstN = (inc.burstN || 0) + 1;
           radio(inc, first.cs, '第 ' + effLines(inc) + ' 線水帶爆管，該線暫停出水，更換中。');

@@ -270,7 +270,7 @@ function tacRsHydDraw(g, inc, B, G, T) {
     y = R.top + (ty === 'a' ? -0.16 : ty === 'u' ? 0.2 : -0.1) * R.lw,
     sup = B.sq.find((/** @type {any} */ q) => q.ty === 'pump' && q.tside === s && !q.tmv),
     tv = sup && TAC.tv && TAC.tv[sup.u],
-    use = !!tv && tv.ar >= 1 && !tacRdAt(B.traf.rd, sup.u).mv,
+    use = !!tv && tv.ar >= 1 && !(tacRdAt(B.traf.rd, sup.u) || { mv: 0 }).mv,
     outs = ty === 'd' ? [[x, y]] : mapHydOuts(ty, x, y, 0, VS * 1.25, use);
   if (ty === 'd') {
     g.fillStyle = '#2563eb';

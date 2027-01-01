@@ -82,8 +82,9 @@ function tacBuild(inc, T) {
   tacRoofInit(inc, B);
   tacWinBarInit(inc, B);
   tacRaddPost(inc, B, T);
-  B.roeCfg = roeClone(ROE_GLOBAL);
-  B.roe = B.roeCfg.entryMode;
+  const roe = roeClone(ROE_GLOBAL);
+  B.roeCfg = roe;
+  B.roe = roe.entryMode;
   tacSdbInit(inc, B);
   tacTcertInit(inc, B);
   if (T.sc) tacScInit(inc, B, T);

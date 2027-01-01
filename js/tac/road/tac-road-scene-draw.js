@@ -23,7 +23,7 @@ function tacRsGround(g, inc, B, G, T) {
       if (G.rd.st) tacYardCell(g, G, B, n, x, r);
       TAC.hits.push({ t: 'cell', f: 0, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
       if (x.h > 0.05) tacFlameGlow(g, r[0] + r[2] / 2, r[1] + r[3] / 2, Math.max(7, r[3] * 0.5 * x.h));
-      if (!(x.srch >= 1 && x.vic > 0) && !(x.pin > 0)) continue;
+      if (!(x.srch >= 1 && x.vic > 0) && !((x.pin || 0) > 0)) continue;
       // 還有人在車上的格子：紅點
       g.fillStyle = '#ff5a4a';
       g.beginPath();
@@ -76,7 +76,7 @@ function tacRsBadges(g, B, G) {
     if (q.f < 0 && v && !q.carry && q.task !== 'emsby' && q.task !== 'station') {
       TAC.sqp[q.u] = v;
       if (sel) {
-        const b = TAC.tv[q.u];
+        const b = (TAC.tv || {})[q.u];
         g.strokeStyle = '#e9a13b';
         g.lineWidth = 2;
         g.strokeRect(v[0] - b.len / 2 - 3, v[1] - b.wid / 2 - 3, b.len + 6, b.wid + 6);

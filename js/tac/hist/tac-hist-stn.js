@@ -46,12 +46,18 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   // 四周保留至少一段人行道＋鄰房，南側（大門）保留人行道與聯外道路可視帶
   const vm = (sp && tacHistVenueM(sp)) || [60, 40];
   // 兩側與後方各保留：人行道 3 m＋巷道 6 m＋鄰房 8 m；南側保留人行道 3 m＋半條聯外道路 7 m
-  const ppm = Math.max(1, Math.min((W - 8) / (vm[0] + 34), (botAreaY - hdrH - 4) / (vm[1] + 3 + 6 + 8 + 3 + 7)));
+  const fit = Math.max(1, Math.min((W - 8) / (vm[0] + 34), (botAreaY - hdrH - 4) / (vm[1] + 3 + 6 + 8 + 3 + 7))),
+    // 醫療站拉近到看得清楚傷患與處置（tac-hist-medstn-draw.js），比例仍是真實尺寸
+    near =
+      sp && (stnKey === 'treat' || stnKey === 'treat2')
+        ? tacHistMedZoom(sp, stnKey, vm, fit, W, botAreaY - hdrH)
+        : null,
+    ppm = near ? near.ppm : fit;
   TAC_HIST_PPM = ppm;
   const aw = vm[0] * ppm,
     ah = vm[1] * ppm;
-  const ax = (W - aw) / 2;
-  const ay = Math.max(hdrH + 17 * ppm, botAreaY - 10 * ppm - ah);
+  const ax = (W - aw) / 2 + (near ? near.dx : 0);
+  const ay = near ? botAreaY - TAC_MST.road * ppm - ah + near.dy : Math.max(hdrH + 17 * ppm, botAreaY - 10 * ppm - ah);
   const V0 = { ax, ay, aw, ah };
   TAC_HIST_GATE = { x: ax + aw / 2, y: ay + ah };
   TAC_HIST_OUTDOOR = !!(sp && !sp.indoor);
@@ -137,6 +143,11 @@ function tacHistDrawStationView(g, W, H, inc, T) {
     return;
   }
 
+  // 拉近時場地比畫面大，不要蓋到上方導覽列與底部無線電
+  g.save();
+  g.beginPath();
+  g.rect(0, hdrH, W, botAreaY - hdrH);
+  g.clip();
   tacHistDrawSpaceShell(g, sp, ax, ay, aw, ah, T);
   tacSkyHistStn(g, inc, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
   if (TAC_HIST_OUTDOOR) skyScene(g, 'h' + inc.id + sp.id, null, 0.6); // 四角有照明燈
@@ -190,6 +201,7 @@ function tacHistDrawStationView(g, W, H, inc, T) {
   else if (stnKey === 'lz') tacHistStnLz(g, W, H, inc, T, X);
 
   tacSkyHistStnRain(g, sp, [ax, ay, aw, ah], W, hdrH, botAreaY);
+  g.restore();
 
   // 站點視圖底部即時無線電 Chatter 條
   const rY = H - radioH - 6;

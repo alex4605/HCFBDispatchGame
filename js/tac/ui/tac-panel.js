@@ -4,8 +4,9 @@
 function tacSideHTML(inc) {
   if (inc.hist && inc.hist.view === 'ov') return tacHistSideHTML(inc);
   if (inc.hist && inc.hist.view === 'stn') return tacHistStnSideHTML(inc);
-  const B = inc.tac,
-    L = tacCapAll(inc, B),
+  const B = inc.tac;
+  if (!B) return '';
+  const L = tacCapAll(inc, B),
     nf = tacNoFire(B),
     noAcc = !tacAcc(B) && (tacNeedSCBA(B) || B.cells.some((x) => x.rub)),
     hsAll = tacHints(inc, B),

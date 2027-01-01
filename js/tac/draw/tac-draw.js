@@ -110,7 +110,7 @@ function tacRoadKey(G, B) {
 }
 /** 四周再往外：移動地圖時看得到的街廓，比現場暗一階 */
 function tacFarTiles(g, G, B, T) {
-  const v = TAC.vr,
+  const v = tacVr(),
     seen = (r) => r[0] < v.x + v.w && r[0] + r[2] > v.x && r[1] < v.y + v.h && r[1] + r[3] > v.y;
   // 對街：跟其他沒有路的一側同類（農地邊的路，對面也是田），都沒有就畫民宅
   const over = tacNbOver(B);
@@ -540,7 +540,7 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
 
 // 雲梯轉台在現場座標的位置（車尾約 36% 車長處）
 function tacLadBase(q, tp) {
-  const tv = TAC.tv[q.u],
+  const tv = (TAC.tv || {})[q.u],
     hd = tv ? (tv.vert ? -Math.PI / 2 : Math.PI) : 0,
     vl = tv ? tv.len : 40;
   return [tp[0] - Math.cos(hd) * vl * 0.36, tp[1] - Math.sin(hd) * vl * 0.36];
