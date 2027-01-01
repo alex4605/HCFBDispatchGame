@@ -57,22 +57,8 @@ function tacSidesDraw(g, G, B, T) {
     const b = G.far[s],
       d = B.sd[s];
     if (!d.road && !B.ship) {
-      if (!TAC_NB_HOUSE.has(d.nm)) tacBandBg(g, b, d, s, T);
+      if (!TAC_NB_HOUSE.has(d.nm)) tacBandBg(g, b, d, s, T, G, B);
       if (B.exp[s] !== undefined) tacNbHeat(g, G, B, s, T);
-      if (!TAC_BANDT[d.nm]) {
-        g.strokeStyle = 'rgba(255,255,255,.05)';
-        g.lineWidth = 1;
-        g.beginPath();
-        for (let k = -b[3]; k < b[2]; k += 10) {
-          g.moveTo(b[0] + k, b[1] + b[3]);
-          g.lineTo(b[0] + k + b[3], b[1]);
-        }
-        g.save();
-        g.rect(b[0], b[1], b[2], b[3]);
-        g.clip();
-        g.stroke();
-        g.restore();
-      }
     }
   }
   // 道路畫在所有地塊之後（路口轉角由兩條路共用）
@@ -82,20 +68,20 @@ function tacSidesDraw(g, G, B, T) {
     const b = G.band[s],
       d = B.sd[s];
     g.font = '11px ' + FONT;
-    g.fillStyle = d.road ? (d.big ? '#9d9a92' : '#e9a13b') : '#6b6960';
+    g.fillStyle = d.road ? (d.big ? '#9d9a92' : '#e9a13b') : '#a5a296';
     g.textBaseline = 'middle';
     const lb = tacSideLb(B, s);
     if (B.exp[s] > 0.5) g.fillStyle = '#ff8a6a';
     if (!d.road && TAC_NB_HOUSE.has(d.nm)) tacNbLabel(g, G, s, lb, B.exp[s] > 0.5);
     else if (s === 'n' || s === 's') {
       g.textAlign = 'left';
-      g.fillText(lb, b[0] + 6, b[1] + b[3] / 2);
+      tacHaloTxt(g, lb, b[0] + 6, b[1] + b[3] / 2);
     } else {
       g.save();
       g.translate(b[0] + b[2] / 2, b[1] + b[3] - 8);
       g.rotate(-Math.PI / 2);
       g.textAlign = 'left';
-      g.fillText(lb, 0, 0);
+      tacHaloTxt(g, lb, 0, 0);
       g.restore();
     }
   }
@@ -103,7 +89,7 @@ function tacSidesDraw(g, G, B, T) {
 
 /** 遠處街廓；有水面（會動）時不存 */
 function tacFarCached(g, G, B, T) {
-  if (TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面')) {
+  if (TAC_SIDES.some((s) => BAND_SEA.test(B.sd[s].nm))) {
     tacStill(g, 'nb', tacNbKey(G, B), (q) => tacNbDraw(q, G, B));
     return tacFarTiles(g, G, B, T);
   }
@@ -142,7 +128,7 @@ function tacFarTiles(g, G, B, T) {
         x = -((i * 37) % 90),
         r = hz ? [b[0] + x, p, b[2] - x, w] : [p, b[1] + x, w, b[3] - x];
       if (!seen(r)) break;
-      tacBandBg(g, r, { nm }, s, T);
+      tacBandBg(g, r, { nm, far: 1 }, s, T, G, B);
       g.fillStyle = 'rgba(8,10,14,.45)';
       g.fillRect(r[0], r[1], r[2], r[3]);
     }
