@@ -60,7 +60,7 @@ function tacRdObst(B) {
   for (const w of tacRdWx(B)) if (w.st === 1 && w.sx !== undefined) o.push({ x: w.sx, h: w.h, ln: -1 });
   if (rd.tma === 2 && rd.tmaP) o.push({ x: rd.tmaP.x, h: 4.5, ln: rd.tmaP.ln });
   for (const t of tacRdTowPos(B)) o.push({ x: t.x, h: t.h, ln: t.ln });
-  return o;
+  return o.concat(tacRsStuck(B));
 }
 /**
  * 自動配置的車不重疊：同一車道依車長排開，避開事故車、防撞車、拖吊車與玩家拖過的車；
@@ -182,6 +182,7 @@ function tacRoadStep(inc, B) {
     rd = T.rd;
   tacRoadOpsStep(inc, B);
   tacRoadAuto(inc, B);
+  if (tacRsRd(rd)) tacRsSides(B);
   tacRdMoveStep(inc, B, 1);
   const R = tacRoadRisk(inc, B);
   // 存檔只留數值（不放車輛與小組物件）

@@ -95,6 +95,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.setLineDash([]);
       }
     }
+    if (K2 === 'moto') scMotoCrash(g, inc, c, cx, cy);
     if (
       K2 === 'rtc' ||
       K2 === 'hiway' ||
@@ -220,6 +221,44 @@ function scRampSite(g, inc, c, cx, cy) {
     g.fill();
   }
 }
+/**
+ * 機車車禍：倒在地上的機車、碎片與漏油；報案說兩台對撞就畫兩台、說自摔就只畫一台，其他是和小客車相撞
+ * @param {CanvasRenderingContext2D} g @param {Incident} inc @param {number} c @param {number} cx @param {number} cy
+ */
+function scMotoCrash(g, inc, c, cx, cy) {
+  if (c < 12) return;
+  const m = scPpm(c) * (_scOnMap ? 2 : 1.6), // 比實際略大，縮小時才看得出是機車
+    id = inc.id,
+    say = String((inc.pm && inc.pm.sc) || ''),
+    solo = /自摔|滑倒|自己/.test(say),
+    two = /兩台|對撞/.test(say);
+  g.save();
+  // 沿著馬路畫；大地圖上往有路的那一頭挪，避開案件圖示又不會畫到路外
+  const E = RD[K(inc.x + 1, inc.y)],
+    hz = E || RD[K(inc.x - 1, inc.y)],
+    fwd = hz ? E : RD[K(inc.x, inc.y + 1)];
+  g.translate(cx, cy);
+  g.rotate((hz ? 0 : Math.PI / 2) + (fwd ? 0 : Math.PI));
+  if (_scOnMap) g.translate(c * 0.64, 0);
+  // 漏油、碎片
+  motoO(g, -0.5 * m, 0.55 * m, 0.55 * m, 0.24 * m, 'rgba(12,12,16,.45)');
+  for (let i = 0; i < 9; i++) {
+    g.fillStyle = ['#d8dde2', '#e8a53a', '#a8322a'][i % 3];
+    g.fillRect((hsh(id, i) * 3.4 - 1.7) * m, (hsh(id, i + 20) * 2 - 1) * m, 0.11 * m, 0.07 * m);
+  }
+  g.save();
+  g.translate(-0.7 * m, 0.1 * m);
+  g.rotate(0.35 + hsh(id, 41) * 0.5);
+  motoDown(g, MOTO_M.L * m, { id });
+  g.restore();
+  if (!solo) {
+    g.translate((two ? 1.3 : 2.6) * m, -0.45 * m);
+    g.rotate(Math.PI - 0.25 - hsh(id, 42) * 0.3);
+    if (two) motoDown(g, MOTO_M.L * m, { id: id + 5 });
+    else tacRdCivCar(g, 'sedan', 4.4 * m, 1.8 * m, '#8a919b', { T: 0, h: 0.3 });
+  }
+  g.restore();
+}
 /** 水邊的機車與遺留物：安全帽、背包、鞋子，旁邊圍警示錐 @param {CanvasRenderingContext2D} g @param {number} c @param {number} cx @param {number} cy @param {number} id */
 function scShoreMoto(g, c, cx, cy, id) {
   if (c < 12) return;
@@ -227,32 +266,7 @@ function scShoreMoto(g, c, cx, cy, id) {
   g.save();
   g.translate(cx, cy + (_scOnMap ? c * 0.62 : 0)); // 大地圖上避開案件圖示
   g.rotate(-0.5);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  scRR(g, -0.9 * m, -0.22 * m, 1.95 * m, 0.72 * m, 0.3 * m);
-  g.fill();
-  g.fillStyle = '#17191d';
-  scRR(g, 0.62 * m, -0.09 * m, 0.4 * m, 0.18 * m, 0.08 * m);
-  g.fill();
-  scRR(g, -1.02 * m, -0.1 * m, 0.4 * m, 0.2 * m, 0.08 * m);
-  g.fill();
-  // 車身、腳踏板、坐墊、把手與後照鏡
-  g.fillStyle = ['#b9c2cc', '#2f5f9e', '#a33a36', '#e4e6e8', '#3b7d6e'][id % 5];
-  scRR(g, -0.85 * m, -0.27 * m, 0.95 * m, 0.54 * m, 0.22 * m);
-  g.fill();
-  scRR(g, 0.34 * m, -0.24 * m, 0.42 * m, 0.48 * m, 0.18 * m);
-  g.fill();
-  g.fillStyle = '#4a4f57';
-  g.fillRect(0.08 * m, -0.17 * m, 0.28 * m, 0.34 * m);
-  g.fillStyle = '#22252b';
-  scRR(g, -0.72 * m, -0.18 * m, 0.72 * m, 0.36 * m, 0.16 * m);
-  g.fill();
-  g.strokeStyle = '#cfd5dc';
-  g.lineWidth = Math.max(0.8, 0.07 * m);
-  g.beginPath();
-  g.moveTo(0.42 * m, -0.38 * m);
-  g.lineTo(0.5 * m, 0);
-  g.lineTo(0.42 * m, 0.38 * m);
-  g.stroke();
+  motoArt(g, MOTO_M.L * m, MOTO_M.W * m, { id, lid: false, tail: '', steer: -0.5 });
   // 安全帽、背包、一雙鞋
   g.fillStyle = '#e8b23a';
   g.beginPath();

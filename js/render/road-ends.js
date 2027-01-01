@@ -198,8 +198,7 @@ const END_TOP = {
     for (let i = 0; i < 3; i++) {
       if (h(10 + i) < 0.35) continue;
       const y = e.w / 2 - 0.06 - i * 0.065;
-      endR(0.13, y, 0.13, 0.03, ['#3a5a8a', '#a33a34', '#d8d4c8'][i]);
-      endR(0.17, y + 0.004, 0.05, 0.022, '#1c1c1c');
+      artCiv(ctx, 0.17, y + 0.015, 0, 'scoot', e.k + i);
     }
     for (let i = 0; i < 2; i++) endTree(0.3, -e.w / 2 + 0.03 + i * 0.085, 0.032, END_LEAF[i]);
   },

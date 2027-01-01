@@ -60,7 +60,7 @@ function tacRrWxSt(inc, B, w) {
 }
 
 /** 卡片固定在側欄最上面：開著道路配置圖，或正在恢復交通；其他時候放在概況頁 @param {Incident} inc @param {TacticalState} B */
-const tacRrHead = (inc, B) => tacRoadOn(inc) || !!(B.traf && B.traf.rd && B.traf.rd.rec === 1);
+const tacRrHead = (inc, B) => (tacRoadOn(inc) && !tacRsOn(B)) || !!(B.traf && B.traf.rd && B.traf.rd.rec === 1);
 
 /** 側欄卡片 @param {Incident} inc @param {TacticalState} B */
 function tacRrHTML(inc, B) {
@@ -360,7 +360,7 @@ function tacRrBadges(g, G, inc, B) {
 function tacRrTags(g, G, inc, B) {
   const rd = B.traf.rd,
     on = tacRrOn(inc, B),
-    mini = tW < 600;
+    mini = tW < 600 || (tacRsRd(rd) && !tacRsFar()); // 看現場時名牌縮短，不蓋住下游的站點
   g.textBaseline = 'middle';
   g.textAlign = 'left';
   for (let l = rd.shd ? -1 : 0; l < rd.ln; l++) {

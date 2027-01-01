@@ -341,8 +341,10 @@ function tacMinorReadyDone(B) {
 // 繪製：掉落電線、機台、帳篷、倒塌路樹與倒塌招牌
 function tacMinorDraw(g, G, B, n, x, r, k, dark) {
   if (k === 'ftree' || k === 'fsign') {
-    g.fillStyle = dark ? '#161614' : '#2d2d2a';
-    g.fillRect(r[0], r[1], r[2], r[3]);
+    if (dark || !tacStreet(B)) {
+      g.fillStyle = dark ? '#161614' : '#2d2d2a';
+      g.fillRect(r[0], r[1], r[2], r[3]);
+    }
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2,
       sz = Math.min(r[2], r[3]);
@@ -412,8 +414,10 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     return true;
   }
   if (k === 'wire') {
-    g.fillStyle = dark ? '#151412' : '#2e2d2b';
-    g.fillRect(r[0], r[1], r[2], r[3]);
+    if (dark || !tacStreet(B)) {
+      g.fillStyle = dark ? '#151412' : '#2e2d2b';
+      g.fillRect(r[0], r[1], r[2], r[3]);
+    }
     g.strokeStyle = B.pwOn ? 'rgba(233,193,59,.25)' : 'rgba(120,115,105,.2)';
     g.lineWidth = 1;
     g.setLineDash([4, 4]);

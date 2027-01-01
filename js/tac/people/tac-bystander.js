@@ -3,8 +3,8 @@
 'use strict';
 
 /** 有住戶或上班族的多樓層建物 */
-const TAC_BY_FIRE = new Set(['hifire', 'cook', 'hoax', 'smoke', 'cookodor', 'alarm', 'evfire', 'acfire', 'solarfire', 'smokerep', 'skyscraper']); // prettier-ignore
-const TAC_BY_MAX = 18; // 全棟住戶上限（手機也畫得順）
+const TAC_BY_FIRE = new Set(['hifire', 'cook', 'hoax', 'smoke', 'cookodor', 'alarm', 'evfire', 'acfire', 'solarfire', 'smokerep', 'skyscraper', 'ktvfire', 'hotelfire', 'cramfire', 'officefire']); // prettier-ignore
+const TAC_BY_MAX = 18; // 救護現場的住戶上限；火警依場所決定（tac-by-place.js）
 const TAC_BY_GUARD_F = 5; // 地上幾層以上才有管理室
 /** 移動速度（平面格／遊戲秒）與每下一層樓的時間 */
 const TAC_BY_V = 0.62;
@@ -58,12 +58,15 @@ function tacByInit(inc, B, T) {
     N = B.L.N,
     Fa = B.F - B.bf,
     f0 = mode === 'home' ? B.psych.pat.f : B.of,
-    calm = mode === 'home' || !!B.hoax;
-  const by = { mode, f0, t: 0, ppl: /** @type {any[]} */ ([]), al: /** @type {number[]} */ ([]), gd: /** @type {any} */ (null), bc: /** @type {any} */ (null), said: {}, sayT: 3, side: '', nOut: 0 }; // prettier-ignore
+    calm = mode === 'home' || !!B.hoax,
+    PL = tacByPlace(inc),
+    max = mode === 'home' ? TAC_BY_MAX : PL.max,
+    occ = mode === 'home' ? 0.85 : tacByOcc(PL);
+  const by = { mode, nm: PL.nm, at: PL.say || '', f0, t: 0, ppl: /** @type {any[]} */ ([]), al: /** @type {number[]} */ ([]), gd: /** @type {any} */ (null), bc: /** @type {any} */ (null), said: {}, sayT: 3, side: '', nOut: 0 }; // prettier-ignore
   // 地面層：救護現場的一樓是店面，樓層高的另有管理室
   if (mode === 'home')
     for (const n of N) if (n.ty === 'room' && !n.court) tacCel(B, B.bf, n.c).k = n.small ? 'store' : 'shop';
-  const gc = Fa >= TAC_BY_GUARD_F ? tacByGuardRoom(B) : -1;
+  const gc = Fa >= TAC_BY_GUARD_F && !PL.rm ? tacByGuardRoom(B) : -1;
   if (gc >= 0) {
     tacCel(B, B.bf, gc).k = 'guard';
     const n = N[gc];
@@ -78,19 +81,22 @@ function tacByInit(inc, B, T) {
   for (let f = B.bf + 1; f < B.F; f++)
     base.forEach((/** @type {any} */ n, /** @type {number} */ i) => {
       if (mode === 'home' ? f === f0 : f === f0 && (n.c === B.oc || (n.u !== undefined && n.u === N[B.oc].u))) return;
-      if (H(f * 40 + i, 1) > (mode === 'home' ? 0.85 : 0.62)) return;
+      if (H(f * 40 + i, 1) > occ || (PL.rm && !PL.rm.includes(tacK(B, f, n.c)))) return;
       // 住在哪一間：同一戶裡挑一間沒有受困者的房間
       const own = N.filter((/** @type {any} */ m) => m.ty === 'room' && !m.court && (mode === 'home' || (n.u !== undefined ? m.u === n.u : m === n)) && !tacCel(B, f, m.c).vic && !(B.civs || []).some((/** @type {any} */ v) => v.f === f && v.c === m.c)); // prettier-ignore
       if (!own.length) return;
       const big = own.filter((/** @type {any} */ m) => !m.small),
-        rm = (big.length ? big : own)[Math.floor(H(f * 40 + i, 2) * (big.length || own.length))];
+        rm = PL.rm ? n : (big.length ? big : own)[Math.floor(H(f * 40 + i, 2) * (big.length || own.length))];
       hs.push({ f, c: rm.c, o: H(f * 40 + i, 3) });
     });
   hs.sort((a, b) => a.o - b.o);
   let id = 0;
   for (const h of hs) {
     const sd = h.f * 40 + h.c,
-      sz = Math.min(TAC_BY_MAX - id, 1 + Math.floor(H(sd, 4) * 2.6)),
+      sz = Math.min(
+        max - id,
+        mode === 'home' ? 1 + Math.floor(H(sd, 4) * 2.6) : tacBySize(PL, H(sd, 4), B.L.N[h.c].u !== undefined),
+      ),
       n = N[h.c],
       dF = h.f - f0,
       r = H(sd, 5);
@@ -99,6 +105,9 @@ function tacByInit(inc, B, T) {
     if (calm) {
       plan = r < (mode === 'home' ? 0.12 : 0.32) ? 'out' : r < 0.62 ? 'peek' : 'stay';
       d = 4 + H(sd, 6) * 45;
+    } else if (PL.out && r < PL.out) {
+      plan = 'out';
+      d = 1;
     } else if (dF === 0 || dF === 1) {
       plan = r < 0.7 ? 'out' : 'go';
       d = 1 + H(sd, 6) * 8;
@@ -110,17 +119,23 @@ function tacByInit(inc, B, T) {
       d = 8 + H(sd, 6) * 30;
     }
     for (let k = 0; k < sz; k++) {
-      const kid = k > 1 || (k === 1 && H(sd, 7) < 0.3) ? 1 : 0,
-        old = !kid && H(sd, 8 + k) < 0.2 ? 1 : 0;
+      // 特別場所的人依那個房間常見的年齡與衣著（tac-who.js）；住家的第三位起是小孩
+      const pk = PL.rm ? [h.f, h.c, 200 + k, '', 0] : undefined,
+        w = pk && tacWho(B, pk),
+        kid = (w ? w.kid : k > 1 || (k === 1 && H(sd, 7) < 0.3)) ? 1 : 0,
+        old = (w ? w.old : !kid && H(sd, 8 + k) < 0.2) ? 1 : 0;
       by.ppl.push({
         id: id++,
         hh: sd,
+        hd: k ? 0 : 1, // 這一戶由他開口說話
+        pk,
+        deaf: inc.k === 'ktvfire' && H(sd, 9) < TAC_KTV_DEAF ? 1 : 0, // 音樂太大聲，還不知道失火
         f: h.f,
         c: h.c,
         hf: h.f,
         hc: h.c,
-        gx: n.gx + n.gw * (0.5 + (H(sd, 11 + k) - 0.5) * 0.5),
-        gy: n.gy + n.gh * (0.5 + (H(sd, 14 + k) - 0.5) * 0.5),
+        gx: n.gx + n.gw * (0.5 + (H(sd, 11 + k) - 0.5) * (sz > 3 ? 0.72 : 0.5)),
+        gy: n.gy + n.gh * (0.5 + (H(sd, sz > 3 ? 31 + k : 14 + k) - 0.5) * (sz > 3 ? 0.68 : 0.5)),
         a: H(sd, 17 + k) * TAU,
         st: plan === 'out' ? 'out' : 'home',
         u: plan === 'out' ? 1 : 0,
@@ -135,7 +150,7 @@ function tacByInit(inc, B, T) {
         sayT: 0,
       });
     }
-    if (id >= TAC_BY_MAX) break;
+    if (id >= max) break;
   }
   // 聚集點：優先抵達側的人行道，讓出門口
   by.side = B.sd[B.arr] && B.sd[B.arr].road ? B.arr : TAC_SIDES.find((s) => B.sd[s].road) || B.arr;
@@ -180,7 +195,7 @@ function tacByRoute(B, p, tf, tc) {
     c = p.c;
   for (const [nf, nc] of path) {
     if (nf < 0) {
-      const e = B.ents.find((/** @type {any} */ x) => x.c === c && !(x.shop && x.lock)) || B.ents[0],
+      const e = B.ents.find((/** @type {any} */ x) => x.c === c && !tacEntShut(x)) || B.ents[0],
         d = (e && e.pt) || B.L.door[e ? e.side : B.arr] || [0, 0];
       wp.push({ f, c, x: d[0], y: d[1] }, { f: -1, c: 0, x: d[0], y: d[1], side: e ? e.side : B.arr });
       break;
@@ -238,9 +253,10 @@ function tacByWalk(B, p, dt, v) {
   return p.wp.length ? 0 : 1;
 }
 
-/** 說一句話（泡泡約 3.5 秒） @param {any} p @param {string} k @param {number} n */
-function tacByTalk(p, k, n) {
-  const L = TAC_BY_SAY[k];
+/** 說一句話（泡泡約 3.5 秒） @param {any} p @param {string} k @param {number} n @param {any} [by] */
+function tacByTalk(p, k, n, by) {
+  const A = by && by.at ? TAC_BY_SAY_AT[by.at] : null,
+    L = (A && A[k]) || TAC_BY_SAY[k];
   p.say = L[Math.floor(hsh(p.seed + n, 61) * L.length)];
   p.sayT = 3.5;
 }
@@ -258,7 +274,7 @@ function tacByPerson(inc, B, by, p, dt) {
     return;
   }
   const x = tacCel(B, p.f, p.c),
-    alone = p.id === by.ppl.findIndex((/** @type {any} */ q) => q.hh === p.hh),
+    alone = !!p.hd,
     v = TAC_BY_V * (p.old ? 0.6 : p.kid ? 0.85 : 1);
   if (p.wp.length) {
     const r = tacByWalk(B, p, dt, v);
@@ -291,7 +307,8 @@ function tacByPerson(inc, B, by, p, dt) {
     tacByCount(by);
     return;
   }
-  p.d -= dt;
+  // KTV 關掉音響以前，包廂裡的人不知道失火
+  if (!(p.deaf && B.ktv && B.ktv.on)) p.d -= dt;
   // 搜索小組到了這一戶：請住戶下樓
   if (
     by.mode === 'fire' &&
@@ -315,7 +332,7 @@ function tacByPerson(inc, B, by, p, dt) {
     }
     p.wp = w;
     p.st = 'down';
-    if (alone) tacByTalk(p, 'down', 3);
+    if (alone) tacByTalk(p, 'down', 3, by);
   };
   if (p.plan === 'go') go();
   else if (p.plan === 'peek') {
@@ -421,7 +438,7 @@ function tacByStep(inc, B, dt) {
     by.sayT = 7;
     const L = by.ppl.filter((/** @type {any} */ p) => p.st === 'out' && p.u >= 1);
     if (L.length)
-      tacByTalk(L[Math.floor(hsh(inc.id + Math.floor(by.t), 81) * L.length)], by.mode === 'fire' ? 'out' : 'calmOut', Math.floor(by.t)); // prettier-ignore
+      tacByTalk(L[Math.floor(hsh(inc.id + Math.floor(by.t), 81) * L.length)], by.mode === 'fire' ? 'out' : 'calmOut', Math.floor(by.t), by); // prettier-ignore
   }
 }
 
@@ -435,7 +452,11 @@ function tacByHTML(B) {
   if (!by) return '';
   const n = tacByIn(B);
   let h =
-    '<div class="row" title="同棟樓的其他住戶，不是受困者，不需要派小組救援"><span>同棟住戶</span><span>樓下 ' +
+    '<div class="row" title="同棟樓的其他' +
+    by.nm +
+    '，不是受困者，不需要派小組救援"><span>同棟' +
+    by.nm +
+    '</span><span>樓下 ' +
     by.nOut +
     ' 人 · 在屋內 ' +
     n +

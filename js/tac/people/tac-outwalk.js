@@ -22,7 +22,9 @@ function tacOutExit(B, q) {
   if (tacHx(B, tacCel(B, q.f, q.c)) > tacHotLim(q)) return undefined;
   // 預定出口的路已經被擋過一次：這趟改走最近的路，不要兩條路之間來回折返
   if (q.xe === 0) return undefined;
-  if (!q.xe || !B.ents.includes(q.xe)) q.xe = tacBestEnt(B, q.tside || q.side, q.f, q.c, false, q);
+  // 道路現場的傷患集結處在下游：抬著人時往下游出來
+  const sd = q.carry && tacRsOn(B) ? tacRsDn(B) : q.tside || q.side;
+  if (!q.xe || !B.ents.includes(q.xe)) q.xe = tacBestEnt(B, sd, q.f, q.c, false, q);
   const e = q.xe;
   if (!e || e.isLad || e.lock) return undefined;
   const ef = tacEF(B, e);
@@ -80,20 +82,23 @@ function tacCrossBld(G, a, b) {
 
 /** 屋外兩點之間：會穿過現場時改走外圍轉角，挑近的那一邊 @param {any} G @param {number[]} a @param {number[]} b @returns {number[][]} */
 function tacPerim(G, a, b) {
+  if (G.rs) return [a, b]; // 道路現場沒有外牆
   const inB = (/** @type {number[]} */ p) => p[0] > G.bx && p[0] < G.bx + G.bw && p[1] > G.by && p[1] < G.by + G.bh;
   if (inB(a) || inB(b) || !tacCrossBld(G, a, b)) return [a, b];
-  const m = 22,
-    x0 = G.bx - m,
-    y0 = G.by - m,
-    x1 = G.bx + G.bw + m,
-    y1 = G.by + G.bh + m,
+  // 防火巷走巷子中間；緊貼鄰棟的那一側走不過去，除非沒有別的路
+  const W = G.nb,
+    wall = [W.n.wall, W.e.wall, W.s.wall, W.w.wall], // 轉角 i 到 i+1 沿著哪一側
+    x0 = G.bx - W.w.off,
+    y0 = G.by - W.n.off,
+    x1 = G.bx + G.bw + W.e.off,
+    y1 = G.by + G.bh + W.s.off,
     C = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
   let best = [a, b],
     bd = Infinity;
   for (let i = 0; i < 4; i++)
     for (const j of [i, (i + 1) % 4, (i + 3) % 4]) {
       const P = i === j ? [a, C[i], b] : [a, C[i], C[j], b];
-      let d = 0,
+      let d = i !== j && wall[j === (i + 1) % 4 ? i : j] ? 1e5 : 0,
         ok = true;
       for (let k = 1; k < P.length && ok; k++) {
         ok = !tacCrossBld(G, P[k - 1], P[k]);

@@ -483,7 +483,8 @@ function tacRtfCivTag(cv) {
 }
 
 function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
-  const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t];
+  const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t],
+    tags = new Map();
   for (const cv of R.civs) {
     if (cv.f !== vf || !tacCvIn(cv)) continue;
     const [cx, cy] = cv.vgx !== undefined ? toPx(cv.vgx, cv.vgy) : G.ctr(cv.c);
@@ -501,24 +502,47 @@ function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
       g.stroke();
     }
     // 躲藏：蹲低抱頭；逃離：大幅擺臂奔跑；反擊：出拳
-    tacVicDraw(g, cx, cy, ur, cv.ang || 0, {
-      pose: hiding ? 'crouch' : 'stand',
-      walk: gait,
-      run: !hiding && !fighting && !stop && !cv.gp,
-      arms: hiding ? 'headhold' : fighting ? 'punch' : stop ? 'up' : '',
-      ...(cv.pk ? tacWho(B, cv.pk) : { seed: cv.seed || cv.id }),
-      T,
-    });
-    const tag = tacRtfCivTag(cv);
-    const col = fighting ? '#fdba74' : stop ? '#fde68a' : hiding ? '#cbd5e1' : '#86efac';
-    g.font = '600 8px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    g.fillStyle = 'rgba(15,23,42,.72)';
-    const tw = g.measureText(tag).width + 6;
-    g.fillRect(cx - tw / 2, cy - ur * 1.5 - 10, tw, 10);
-    g.fillStyle = col;
-    g.fillText(tag, cx, cy - ur * 1.5 - 1);
+    const run = !hiding && !fighting && !stop && !cv.gp,
+      wk = !hiding && (cv.mv || 0) > 0.25 ? civStep((cv.walk || 0) / TAU) : -1,
+      arms = hiding ? 'headhold' : stop ? 'up' : '',
+      look = () => ({
+        crouch: hiding,
+        walk: wk < 0 ? 0 : CIV_STEP[wk],
+        run,
+        arms,
+        ...(cv.pk ? tacWho(B, cv.pk) : { seed: cv.seed || cv.id }),
+      });
+    if (fighting) civAt(g, cx, cy, cv.ang || 0, ur, { ...look(), walk: gait, arms: 'punch', T });
+    else civStamp(g, ['cv', tacBySite(B), cv.id, wk, run ? 1 : 0, arms].join(), cx, cy, cv.ang || 0, ur, look);
+    // 同一間、同樣狀態的人合用一個標示，寫在最上面那一位的頭上
+    const tag = tacRtfCivTag(cv),
+      k = cv.c + tag,
+      o = tags.get(k);
+    if (o) {
+      o.n++;
+      o.x += cx;
+      o.y = Math.min(o.y, cy);
+    } else tags.set(k, { n: 1, x: cx, y: cy, tag, col: fighting ? '#fdba74' : stop ? '#fde68a' : hiding ? '#cbd5e1' : '#86efac' }); // prettier-ignore
     g.restore();
   }
+  g.save();
+  g.font = '600 8px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'bottom';
+  /** @type {number[][]} */
+  const used = [];
+  for (const o of tags.values()) {
+    const s = o.tag + (o.n > 1 ? ' ' + o.n + ' 人' : ''),
+      tw = g.measureText(s).width + 6,
+      x = o.x / o.n;
+    let y = o.y - ur * 1.5;
+    // 跟別的標示疊到就往上移一行
+    while (used.some((u) => Math.abs(u[0] - x) < (u[2] + tw) / 2 && Math.abs(u[1] - y) < 10)) y -= 11;
+    used.push([x, y, tw]);
+    g.fillStyle = 'rgba(15,23,42,.72)';
+    g.fillRect(x - tw / 2, y - 10, tw, 10);
+    g.fillStyle = o.col;
+    g.fillText(s, x, y - 1);
+  }
+  g.restore();
 }

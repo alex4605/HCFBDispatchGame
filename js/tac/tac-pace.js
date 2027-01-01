@@ -1,4 +1,4 @@
-// 戰術畫面的時間節奏：平時 1:3，規劃時（擺放、水源部署圖、道路配置圖）暫時 1:2，結束後回到原本的速度。後到的車分梯次報到；出事前的徵兆照玩家的時間計
+// 戰術畫面的時間節奏：平時 1:3，規劃時（擺放、水源部署圖、道路配置圖、道路現場拖曳車輛）暫時 1:2，結束後回到原本的速度。後到的車分梯次報到；出事前的徵兆照玩家的時間計
 'use strict';
 /** 規劃中 1:2、平時 1:3、恢復交通 1:5、只是在等拖吊時 1:10（TAC.spd 的倍率，1＝1:10） */
 const TAC_PACE = { hold: 0.2, slow: 0.3, rec: 0.5, recF: 1 };
@@ -19,7 +19,9 @@ function tacPaceHold(inc) {
   if (!inc) return false;
   const H = inc.hist;
   if (H && ((H.drag && H.drag.moved) || (H.map && H.map.selStn && H.view === 'ov'))) return true;
-  if (tacRoadOn(inc) && inc.tac.traf.rd.rec !== 1) return true;
+  // 道路現場平時就在道路畫布上，拖曳車輛時才算規劃
+  if (tacRoadOn(inc) && inc.tac.traf.rd.rec !== 1 && (!tacRsInc(inc) || !!(TAC.rv && TAC.rv.drag && TAC.rv.drag.mv)))
+    return true;
   return !!TAC.ord;
 }
 

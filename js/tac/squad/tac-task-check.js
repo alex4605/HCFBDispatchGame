@@ -190,7 +190,8 @@ function tacCanSky(B, q, f, c) {
       ? ''
       : '超出車頂砲塔射程（約 ' + TAC_SKYR * 5 + ' 公尺，從幫浦車可停靠的道路量起）';
   if (f < B.bf || f - B.bf > 2) return '車頂砲塔只能打 1F～3F 的窗口';
-  if (!tacSkySides(B, q, c).length) return '此室的窗戶不面向幫浦車可停靠的道路';
+  if (!tacSkySides(B, q, c).length)
+    return tacAlleyWhy(B, B.L.N[c].wins || [], '從外面射水', '此室的窗戶不面向幫浦車可停靠的道路');
   return '';
 }
 /** 過渡射水 */
@@ -199,7 +200,8 @@ function tacCanTrans(B, q, f, c) {
   if (tacIn(q)) return '過渡射水只能由室外經窗口往室內打，人員要先在屋外';
   if (f < B.bf || f - B.bf > 1) return '過渡射水只能從地面打 1F、2F 的窗口';
   const n = B.L.N[c];
-  if (!n.wins || !n.wins.some((w) => B.sd[w].road)) return '此室的窗戶不面向可站位的道路';
+  if (!n.wins || !n.wins.some((w) => B.sd[w].road))
+    return tacAlleyWhy(B, n.wins || [], '過渡射水', '此室的窗戶不面向可站位的道路');
   return '';
 }
 /** 搬離瓦斯桶 */

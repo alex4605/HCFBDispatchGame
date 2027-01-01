@@ -82,11 +82,14 @@ const artCiv = (g, x, y, a, k, id) => {
   const L = k === 'bus' ? 0.55 : k === 'truck' ? 0.38 : k === 'scoot' ? 0.1 : 0.22,
     col = ['#c9ced6', '#8a2f2a', '#2f4f7a', '#e6e4dc', '#3c4148', '#6a7a5a'][(hsh(id | 0, 17) * 6) | 0];
   artAt(g, x, y, a, L, (q, P) => {
-    q.fillStyle = 'rgba(0,0,0,.3)';
-    q.fillRect(-P / 2 + 2, -P * 0.18 + 3, P, P * 0.38);
+    if (k !== 'scoot') {
+      q.fillStyle = 'rgba(0,0,0,.3)';
+      q.fillRect(-P / 2 + 2, -P * 0.18 + 3, P, P * 0.38);
+    }
     tacRdCivCar(q, k, P, k === 'bus' ? P * 0.23 : k === 'truck' ? P * 0.32 : P * 0.42, col, {
       T: 0,
       h: hsh(id | 0, 18),
+      park: true,
     });
   });
 };

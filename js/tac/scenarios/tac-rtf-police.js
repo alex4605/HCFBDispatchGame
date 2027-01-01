@@ -14,6 +14,7 @@ function tacRtfPolice(inc, B, R, activeT, ex, hasSpec, dt) {
       : null;
   for (const p of R.pol) {
     const cfg = TAC_POL_TIER[p.tier] || TAC_POL_TIER.patrol;
+    p.tid = 0; // 這一步追哪名嫌犯；沒在追的警組不佔名額
     if (p.blindT > 0) p.blindT = Math.max(0, p.blindT - dt);
     if (p.supT > 0) p.supT = Math.max(0, p.supT - dt);
     if (p.state !== 'search') p.srT = 0;
@@ -57,7 +58,7 @@ function tacRtfPolice(inc, B, R, activeT, ex, hasSpec, dt) {
       p.tgtC = -1;
       continue;
     }
-    tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt);
+    tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt, reserve);
   }
   return dmg;
 }
@@ -126,28 +127,39 @@ function tacRtfEscort(inc, B, R, p, activeT) {
   }
 }
 
-// 追緝最近的威脅：已目視直追；未目視先到最後目擊位置（LKP）進房搜索，沒有再往相鄰空間推進
-function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt) {
-  let bestT = null,
-    bestD = 999,
-    bestP = null,
-    goal = null;
+/** 選要追的嫌犯：最近的優先；已有足夠警組在追的排後面，其他組繞過去找下一名，不會全部擠在入口對付同一人 @param {any} B @param {any} R @param {any} p @param {any[]} activeT @param {any} reserve */
+function tacRtfPickThreat(B, R, p, activeT, reserve) {
+  const can = [];
   for (const t of activeT) {
     const gf = t.seen ? t.f : t.lkpF,
       gc = t.seen ? t.c : t.lkpC;
     // 走不到的目標不算數（路障、濃煙）：空路徑只有在人已經在那一格時才代表抵達
     const rt = tacRtfRoute(B, p, gf, gc);
-    if (rt && rt.d < bestD) {
-      bestD = rt.d;
-      bestT = t;
-      bestP = rt;
-      goal = [gf, gc];
+    if (rt) can.push({ t, rt, goal: [gf, gc], full: 0 });
+  }
+  if (can.length > 1) {
+    const hunters = R.pol.filter((/** @type {any} */ o) => !o.rtfQ && !(o.carry > 0) && o !== reserve).length,
+      cap = Math.max(1, Math.ceil(hunters / can.length));
+    for (const o of can) {
+      const nx = o.rt.nx;
+      // 下一步就會撞上另一名看得到的嫌犯：不能硬闖過去，先處理眼前這名
+      const block = nx && activeT.some((t) => t !== o.t && t.seen && !t.hide && t.f === nx.f && t.c === nx.c);
+      if (block || R.pol.filter((/** @type {any} */ q) => q !== p && q.tid === o.t.id).length >= cap) o.full = 1;
     }
   }
-  if (!bestT) {
+  return can.sort((a, b) => a.full - b.full || a.rt.d - b.rt.d)[0] || null;
+}
+
+// 追緝威脅：已目視直追；未目視先到最後目擊位置（LKP）進房搜索，沒有再往相鄰空間推進
+function tacRtfHunt(inc, B, R, p, cfg, activeT, hasSpec, dmg, dt, reserve) {
+  const pick = tacRtfPickThreat(B, R, p, activeT, reserve);
+  if (!pick) {
     tacRtfBlocked(inc, B, R, p, dt);
     return;
   }
+  const { t: bestT, rt: bestP, goal } = pick,
+    bestD = bestP.d;
+  p.tid = bestT.id;
   p.tgtF = goal[0];
   p.tgtC = goal[1];
   // 抵達 LKP 卻未目視：進房搜索（手電筒逐一檢查桌下、櫃內等死角）

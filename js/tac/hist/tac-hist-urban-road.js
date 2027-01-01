@@ -6,14 +6,14 @@ function tacHistDrawArterialRoad(g, x, y, w, h, horiz, dirSign, label, T, seed) 
   if (w < 4 || h < 4) return;
   g.save();
   // 混凝土路緣石＋柏油車道
-  g.fillStyle = '#364152';
+  g.fillStyle = '#6f6d68';
   g.fillRect(x, y, w, h);
   const curb = 2.2;
   const rx = horiz ? x : x + curb;
   const ry = horiz ? y + curb : y;
   const rw = horiz ? w : Math.max(2, w - curb * 2);
   const rh = horiz ? Math.max(2, h - curb * 2) : h;
-  g.fillStyle = '#151c25';
+  g.fillStyle = '#1d2126';
   g.fillRect(rx, ry, rw, rh);
 
   // 柏油輪胎磨耗微光帶
@@ -26,41 +26,14 @@ function tacHistDrawArterialRoad(g, x, y, w, h, horiz, dirSign, label, T, seed) 
     g.fillRect(rx + rw * 0.64, ry, rw * 0.14, rh);
   }
 
-  // 雙黃中線
-  g.strokeStyle = 'rgba(234,179,8,.46)';
-  g.lineWidth = 1;
-  g.beginPath();
-  if (horiz) {
-    const cy = ry + rh / 2;
-    g.moveTo(rx, cy - 1.2);
-    g.lineTo(rx + rw, cy - 1.2);
-    g.moveTo(rx, cy + 1.2);
-    g.lineTo(rx + rw, cy + 1.2);
-  } else {
-    const cx = rx + rw / 2;
-    g.moveTo(cx - 1.2, ry);
-    g.lineTo(cx - 1.2, ry + rh);
-    g.moveTo(cx + 1.2, ry);
-    g.lineTo(cx + 1.2, ry + rh);
-  }
-  g.stroke();
-
-  // 車道邊白實線
-  g.strokeStyle = 'rgba(226,232,240,.2)';
-  g.lineWidth = 0.8;
-  g.beginPath();
-  if (horiz) {
-    g.moveTo(rx, ry + 2);
-    g.lineTo(rx + rw, ry + 2);
-    g.moveTo(rx, ry + rh - 2);
-    g.lineTo(rx + rw, ry + rh - 2);
-  } else {
-    g.moveTo(rx + 2, ry);
-    g.lineTo(rx + 2, ry + rh);
-    g.moveTo(rx + rw - 2, ry);
-    g.lineTo(rx + rw - 2, ry + rh);
-  }
-  g.stroke();
+  // 雙黃中線與路緣紅線
+  tacHistStreetLines(
+    rdaAx(g, horiz, (horiz ? rh : rw) / 12),
+    horiz ? rx : ry,
+    horiz ? rx + rw : ry + rh,
+    horiz ? ry + rh / 2 : rx + rw / 2,
+    (horiz ? rh : rw) / 2,
+  );
 
   // 路面白色方向指示箭頭
   const drawLaneArrow = (ax, ay, ang) => {

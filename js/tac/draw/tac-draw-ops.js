@@ -26,10 +26,12 @@ function tacGearSides(cars) {
   }
 }
 function tacVehFrame(v) {
-  const ax = v.vert ? 0 : -1,
-    ay = v.vert ? -1 : 0,
-    sx = v.vert ? 1 : 0,
-    sy = v.vert ? 0 : -1,
+  // rot：道路現場的車可以斜停，照實際角度；其餘車頭一律朝上或朝左
+  const rot = v.rot !== undefined,
+    ax = rot ? Math.cos(v.rot) : v.vert ? 0 : -1,
+    ay = rot ? Math.sin(v.rot) : v.vert ? -1 : 0,
+    sx = rot ? -ay : v.vert ? 1 : 0,
+    sy = rot ? ax : v.vert ? 0 : -1,
     bs = v.gs || TAC_BS[v.s] || 1;
   return {
     x: v.x,

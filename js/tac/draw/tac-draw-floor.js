@@ -78,7 +78,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   }
   // 傷患集結處（一般案件）／傷患轉運交接口（歷史性案件：轉送至總覽集中醫療站登記後送）
   const histMedQ = inc && inc.hist ? tacHistTotalMedQueue(inc) : 0;
-  if (B.pts.length || (inc && inc.hist && histMedQ > 0) || onScene(inc).some((u) => u.load > 0)) {
+  if (!G.rs && (B.pts.length || (inc && inc.hist && histMedQ > 0) || onScene(inc).some((u) => u.load > 0))) {
     const e = B.ents.find((x) => x.side === B.arr) || B.ents[0],
       d = tacDoor(G, e.side),
       dv = TAC_SDV[e.side];
@@ -116,6 +116,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   const air = airYard(B);
   // 飛機跨好幾格：鋪面與整架飛機先畫完，再逐格畫火光與受困者
   if (air) airSceneDraw(g, G, B);
+  else if (G.rs)
+    void 0; // 路面已經由 tacRoadSurface 畫好
   else if (B.out) tacYardBase(g, G, B);
   else if (B.ship) tacShipHull(g, G, B, T);
   else {
@@ -334,7 +336,9 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       g.font = 10 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'right';
       g.textBaseline = 'top';
-      if (B.out) {
+      if (G.rs && /^(shopf|slope|verge)$/.test(n.kind) && !(x.vic > 0))
+        void 0; // 道路現場：路外不是作業的地方，不寫名稱
+      else if (B.out) {
         g.textAlign = 'left';
         g.fillStyle = 'rgba(236,234,227,.6)';
         // 左上角已經寫了「初搜」而旁邊放不下名稱時，名稱移到第二行

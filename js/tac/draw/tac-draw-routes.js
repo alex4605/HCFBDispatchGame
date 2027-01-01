@@ -147,8 +147,7 @@ function tacPlanEscort(g, B, G, q, vf, T, sel) {
     }
     if (exitHere && started) {
       const lads = tacLadderOpenAt(B, vf, prevExit[1]);
-      const ent =
-        vf <= B.bf ? B.ents.find((e) => e.c === prevExit[1] && tacEF(B, e) === vf && !(e.shop && e.lock)) : null;
+      const ent = vf <= B.bf ? B.ents.find((e) => e.c === prevExit[1] && tacEF(B, e) === vf && !tacEntShut(e)) : null;
       const exPt = ent ? tacEDoor(G, ent) : lads.length ? tacWinPt(G, prevExit[1], lads[0].side) : null;
       if (exPt) g.lineTo(exPt[0], exPt[1]);
     }

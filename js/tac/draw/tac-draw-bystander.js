@@ -23,16 +23,34 @@ function tacBySpot(G, B, i) {
     a1 = a0 + (hz ? G.bw : G.bh),
     at = hz ? d[0] : d[1],
     dir = at - a0 > a1 - at ? -1 : 1,
+    // 站到屋角就滿了，後面的人不畫、只算人數（回傳值第四項為 1）；門的另一頭是小組待命的位置，要空出來
+    full = j > Math.max(0, Math.floor(((dir > 0 ? a1 - at : at - a0) - r * 8.5) / (r * 2.7))) ? 1 : 0,
     lat = at + dir * (r * 6.5 + j * r * 2.7 + (row ? r * 1.3 : 0) + hsh(k + 3, 17) * r * 0.7),
     l = Math.max(a0 + r, Math.min(a1 - r, lat)),
     inner = hz ? (out < 0 ? b[1] + b[3] : b[1]) : out < 0 ? b[0] + b[2] : b[0],
     dep = inner + out * (r * 0.6 + row * r * 2.3);
   // 抬頭看自己住的大樓
-  return hz ? [l, dep, -out * (Math.PI / 2)] : [dep, l, out < 0 ? 0 : Math.PI];
+  return hz ? [l, dep, -out * (Math.PI / 2), full] : [dep, l, out < 0 ? 0 : Math.PI, full];
 }
 
-/** @param {any} p @param {any} [o] */
+/** CIT 現場的旁人 @param {any} p @param {any} [o] */
 const tacByLook = (p, o) => ({ seed: p.seed, kid: p.kid, old: p.old, T: S.t, ...o });
+
+/** 每個現場一個代號，不同現場的人不會拿到同一張小圖 @type {WeakMap<any, number>} */
+const TAC_BY_SITE = new WeakMap();
+let tacBySiteN = 0;
+/** @param {any} B */
+function tacBySite(B) {
+  let n = TAC_BY_SITE.get(B);
+  if (!n) TAC_BY_SITE.set(B, (n = ++tacBySiteN));
+  return n;
+}
+/** 畫一位住戶：同一個姿勢貼存好的小圖 @param {CanvasRenderingContext2D} g @param {any} B @param {any} p @param {number} x @param {number} y @param {number} a @param {number} r @param {boolean} wk 走路中 @param {string} arms @param {number} T */
+function tacByMan(g, B, p, x, y, a, r, wk, arms, T) {
+  const s = wk ? civStep((T * 8 + p.id) / TAU) : -1,
+    id = ['by', tacBySite(B), p.pk ? p.pk.join() : 'h' + p.hh, p.seed, p.kid, p.old, s, arms];
+  civStamp(g, id.join(), x, y, a, r * 0.92, () => ({ seed: p.seed, kid: p.kid, old: p.old, ...tacByWho(B, p), walk: s < 0 ? 0 : CIV_STEP[s], arms })); // prettier-ignore
+}
 
 /** 樓下的住戶 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */
 function tacDrawByOut(g, B, G, T) {
@@ -42,40 +60,44 @@ function tacDrawByOut(g, B, G, T) {
     side = tacAsmSide(B);
   /** @type {any} */
   let sp = null;
+  const hz = side === 'n' || side === 's',
+    e = tacDoor(G, side);
   let all = 0,
-    mx = 0,
-    my = 0,
-    my0 = 0,
+    at = 0, // 人龍離門口最遠的一端（沿著外牆）
+    dep = 0, // 人龍離外牆的平均位置
     n = 0;
   for (const p of L) {
     if (p.st !== 'out') continue;
     all++;
-    if (!B.by && p.sl > TAC_ASM_MAX) continue;
-    const q = tacBySpot(G, B, p.sl),
-      wk = p.u < 1,
+    const q = tacBySpot(G, B, p.sl);
+    if (q[3]) continue;
+    const wk = p.u < 1,
       d = tacDoor(G, p.es || side),
       x = d[0] + (q[0] - d[0]) * p.u,
       y = d[1] + (q[1] - d[1]) * p.u,
       a = wk ? Math.atan2(q[1] - d[1], q[0] - d[0]) : q[2] + Math.sin(T * 0.4 + p.seed) * 0.35;
-    civAt(g, x, y, a, r * 0.92, tacByLook(p, { ...tacByWho(B, p), walk: wk ? Math.sin(T * 8 + p.id) : 0, arms: wk || p.kid || p.old || p.pk ? '' : ['', 'phone', 'point', '', 'phone'][p.seed % 5] })); // prettier-ignore
+    tacByMan(g, B, p, x, y, a, r, wk, wk || p.kid || p.old || p.pk ? '' : ['', 'phone', 'point', '', 'phone'][p.seed % 5], T); // prettier-ignore
     if (!wk) {
-      mx += x;
-      my0 += y;
-      my = side === 'n' ? Math.min(my || y, y) : Math.max(my, y);
+      const u = hz ? x - e[0] : y - e[1];
+      if (Math.abs(u) > Math.abs(at)) at = u;
+      dep += hz ? y : x;
       n++;
     }
     if (p.sayT > 0) sp = [x, y, p.say];
   }
   if (n) {
-    const hz = side === 'n' || side === 's';
+    // 人數寫在人龍的尾端，不壓到車輛與小組
     g.font = '600 9.5px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const s = (B.by ? '樓下住戶 ' : B.rtf ? '外圍集合點 ' : '集合點 ') + all + ' 人',
+    const s = (B.by ? '樓下' + B.by.nm + ' ' : B.rtf ? '外圍集合點 ' : '集合點 ') + all + ' 人',
       w = g.measureText(s).width + 10,
-      e = tacDoor(G, side),
-      x = hz ? mx / n : side === 'w' ? Math.min(mx / n, G.bx - w / 2 - 2) : Math.max(mx / n, G.bx + G.bw + w / 2 + 2),
-      y = hz ? my + (side === 'n' ? -r * 2.4 : r * 2.4) : e[1] + (my0 / n > e[1] ? 1 : -1) * r * 4.2;
+      b = G.band[side],
+      dir = at < 0 ? -1 : 1,
+      x = hz
+        ? Math.max(b[0] + w / 2 + 2, Math.min(b[0] + b[2] - w / 2 - 2, e[0] + at + dir * (w / 2 + r * 1.6)))
+        : dep / n,
+      y = hz ? dep / n : e[1] + at + dir * (r * 1.6 + 8);
     g.fillStyle = 'rgba(20,24,30,.78)';
     scRR(g, x - w / 2, y - 7, w, 14, 4);
     g.fill();
@@ -206,9 +228,9 @@ function tacDrawByIn(g, B, G, vf, T) {
     const x = G.bx + p.gx * G.t,
       y = G.by + p.gy * G.t,
       wk = p.wp.length > 0;
-    civAt(g, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r * 0.92, tacByLook(p, { ...tacByWho(B, p), walk: wk ? Math.sin(T * 8 + p.id) : 0 })); // prettier-ignore
+    tacByMan(g, B, p, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r, wk, '', T);
     const t = tag.get(p.hh);
-    if (!t || y > t[1]) tag.set(p.hh, [x, y, p.st === 'shelter' ? '住戶・關門等候' : '住戶']);
+    if (!t || y > t[1]) tag.set(p.hh, [x, y, by.nm + (p.st === 'shelter' ? '・關門等候' : '')]);
     if (p.sayT > 0) sp = [x, y, p.say];
   }
   g.font = '600 9px ' + FONT;

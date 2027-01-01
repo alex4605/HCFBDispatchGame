@@ -67,7 +67,10 @@ function tacPickLadSide(B, q, f, c, isAerial) {
   const n = B.L.N[c];
   if (!n || !n.wins || !n.wins.length) return { why: '此空間沒有對外窗，無法架梯' };
   const roadW = n.wins.filter((w) => B.sd[w] && B.sd[w].road && (!isAerial || !tacCanSide(B, q, w)));
-  if (!roadW.length) return { why: isAerial ? '此室窗戶未面向雲梯車可停靠之道路' : '此室窗戶未面向可架梯之道路／空地' };
+  if (!roadW.length) {
+    const why = isAerial ? '此室窗戶未面向雲梯車可停靠之道路' : '此室窗戶未面向可架梯之道路／空地';
+    return { why: tacAlleyWhy(B, n.wins, '架梯', why) };
+  }
   const okW = roadW.filter((w) => {
     const b = tacWinBar(B, f, c, w);
     return !b || b.type !== 'protruding';

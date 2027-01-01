@@ -147,7 +147,7 @@ function tacDrawHoses(g, inc, B, G, TP, vf, t, T) {
         pen(charged ? tacPfCol(q.pf, 0.35) : 'rgba(150,170,190,.15)');
         g.beginPath();
       } // 地面段在其他樓層畫淡
-      const ps = tacHoseOut(B, G, ts, rr.p, ent.side, d, eo, rr.out);
+      const ps = G.rs ? tacRsHose(rr.p, rr.out, d, eo) : tacHoseOut(B, G, ts, rr.p, ent.side, d, eo, rr.out);
       g.moveTo(ps[0][0], ps[0][1]);
       for (let k = 1; k < ps.length; k++) g.lineTo(ps[k][0], ps[k][1]);
       if (q.f < 0) {

@@ -79,6 +79,8 @@ function tacZoomBy(f, sx, sy, dx, dy) {
 attachPinch(tcv, {
   start: () => {
     TAC.drag = null;
+    TAC.mid = null;
+    if (TAC.rv) TAC.rv.drag = null;
     TAC.hov = null;
     const inc = findInc(TAC.id);
     if (inc && inc.hist) {
@@ -172,14 +174,17 @@ tcv.addEventListener('pointerdown', (e) => {
     tacHistPtrDown(inc, x, y, e);
     return;
   }
-  // 道路配置模式：拖曳車輛、平移與按鈕，不走一般的點選與框選
+  // 道路畫布：拖曳車輛與按鈕；道路現場的其餘點選照一般現場
   if (tacRoadOn(inc)) {
-    tacRoadPtr('down', inc, x, y, e);
-    tcv.setPointerCapture(e.pointerId);
-    return;
+    if (TAC.mnu || !tacRsInc(inc)) tacMenuClose();
+    if (tacRoadPtr('down', inc, x, y, e) || !tacRsInc(inc)) {
+      tcv.setPointerCapture(e.pointerId);
+      return;
+    }
   }
   const hit = tacHitAt(P);
-  if (e.pointerType !== 'touch' && !P.rail && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+  // 道路很長：手機在道路現場一指拖曳也是移動鏡頭
+  if ((e.pointerType !== 'touch' || tacRsInc(inc)) && !P.rail && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
     TAC.mid = { x: e.clientX, y: e.clientY, on: false };
     tcv.setPointerCapture(e.pointerId);
   }
@@ -255,8 +260,7 @@ tcv.addEventListener('pointerup', (e) => {
   }
   if (inc0 && tacRoadOn(inc0)) {
     const p1 = tacPt(e);
-    tacRoadPtr('up', inc0, p1.x, p1.y, e);
-    return;
+    if (tacRoadPtr('up', inc0, p1.x, p1.y, e) || !tacRsInc(inc0)) return;
   }
   const d = TAC.drag;
   TAC.drag = null;
@@ -468,6 +472,13 @@ function tacClick(inc, B, hit, x, y) {
     const k = TAC.ord ? tacClickOrd(B, q, TAC.ord, side, f) : tacDefOrd(B, q, hit);
     if (!k) {
       if (!i) msg = !TAC.ord ? q.cs + '：在這裡沒有可做的事' : '點鄰棟可下令幫浦組或義消做鄰棟周界防護';
+      return;
+    }
+    // 道路現場：直接停到點的位置（路上任何一處）
+    if (k === 'truck' && tacRsOn(B)) {
+      const why = tacCan(B, q, 'truck');
+      if (why) msg = q.cs + '：' + why.replace(/^拒絕：/, '');
+      else if (tacRsTruck(inc, B, q, x, y)) ok++;
       return;
     }
     if ((k === 'truck' || k === 'cover') && !side) {

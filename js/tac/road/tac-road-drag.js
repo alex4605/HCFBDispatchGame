@@ -2,23 +2,33 @@
 'use strict';
 
 /**
- * 道路配置畫面的指標事件；回傳 true 表示已處理
+ * 道路畫布的指標事件；回傳 true 表示已處理。道路現場沒點到按鈕或車輛時回傳 false，交給一般的點選、下令與拖曳
  * @param {'down'|'move'|'up'} k @param {Incident} inc @param {number} x @param {number} y @param {PointerEvent} e
  */
 function tacRoadPtr(k, inc, x, y, e) {
   const B = inc.tac,
     rd = B.traf.rd,
     G = tacRoadGeo(rd, B.traf.up, tW, tH),
-    v = G.v;
+    v = G.v,
+    rs = tacRsRd(rd);
   if (k === 'down') {
     const hs = (TAC.rdHits || []).filter((o) => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h),
       h = hs.find((o) => o.t === 'btn') || hs[0]; // 按鈕在最上層
+    // 右鍵下令、正在選目標、框選，或點到站在車旁的小組：照一般現場處理
+    if (
+      rs &&
+      (e.button === 2 ||
+        !h ||
+        (h.t !== 'btn' && (!!TAC.ord || e.shiftKey || e.ctrlKey || e.metaKey || tacRsSqAt(x, y))))
+    )
+      return false;
     if (h && h.t === 'btn') {
       if (h.id === 'auto') {
         tacRoadReset(B);
         msg = '全部車輛交回現場指揮依範本自動配置';
       } else if (h.id === 'zin') tacRoadZoom(inc, 1.3);
       else if (h.id === 'zout') tacRoadZoom(inc, 1 / 1.3);
+      else if (h.id === 'near' || h.id === 'far') tacRsLook(inc, h.id === 'far');
       else if (h.id === 'exit') {
         TAC.road = false;
         tTopH = '';
@@ -43,7 +53,7 @@ function tacRoadPtr(k, inc, x, y, e) {
     return true;
   }
   const d = v.drag;
-  if (!d) return k === 'move';
+  if (!d) return k === 'move' && !rs;
   if (k === 'move') {
     if (d.pan) {
       v.c = d.c0 - (x - d.x0) / (G.sg * v.s);
@@ -69,28 +79,42 @@ function tacRoadPtr(k, inc, x, y, e) {
   }
   const u = findUnit(d.id);
   if (!u) return true;
-  if (d.mv) {
-    tacRoadPlace(inc, B, u, d.m, d.l);
-    tacRdMoveStep(inc, B, 0);
-    const p = rd.pos[u.id],
-      // 停到還開著的本向車道：封閉範圍跟著延伸到那條車道
-      cl = tacRdCloseTo(B, p.ln);
-    msg =
-      u.cs +
-      '：停到' +
-      (p.x > 0 ? '上游 ' : '下游 ') +
-      Math.abs(p.x) +
-      ' m、' +
-      tacRdLaneN(rd, p.ln) +
-      tacRdMvSay(rd, u.id) +
-      (cl ? '，' + cl : '');
+  const q = rs ? B.sq.find((/** @type {any} */ o) => o.u === u.id) : null;
+  if (d.mv) msg = tacRdDrop(inc, B, u, d.m, d.l);
+  else if (q && TAC.sq !== q.u) {
+    // 道路現場：點車先選小組，再點一次才切換斜停
+    tacSel(B, q.u);
+    tBotH = '';
+    tacUI();
   } else {
     tacRoadAngle(B, u);
     tacRdMoveStep(inc, B, 0);
     msg = u.cs + (rd.pos[u.id].a ? '：改斜停' : '：改順向停') + tacRdMvSay(rd, u.id);
   }
-  void e;
   return true;
+}
+/** 點到畫在車外的小組（人員或編號牌） @param {number} x @param {number} y */
+const tacRsSqAt = (x, y) =>
+  TAC.hits.some((h) => h.t === 'sq' && !h.veh && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+
+/** 把車停到道路上的位置；回傳要顯示的訊息 @param {Incident} inc @param {TacticalState} B @param {Unit} u @param {number} m @param {number} l */
+function tacRdDrop(inc, B, u, m, l) {
+  const rd = B.traf.rd;
+  tacRoadPlace(inc, B, u, m, l);
+  tacRdMoveStep(inc, B, 0);
+  const p = rd.pos[u.id],
+    // 停到還開著的本向車道：封閉範圍跟著延伸到那條車道
+    cl = tacRdCloseTo(B, p.ln);
+  return (
+    u.cs +
+    '：停到' +
+    (p.x > 0 ? '上游 ' : '下游 ') +
+    Math.abs(p.x) +
+    ' m、' +
+    tacRdLaneN(rd, p.ln) +
+    tacRdMvSay(rd, u.id) +
+    (cl ? '，' + cl : '')
+  );
 }
 
 /** 高公局防撞緩衝車（車頭朝 +x）：黃色車頭、白色車斗、車尾黃黑斜紋緩衝墊、車頂箭頭燈板 @param {CanvasRenderingContext2D} g @param {number} len @param {number} wid @param {number} on */

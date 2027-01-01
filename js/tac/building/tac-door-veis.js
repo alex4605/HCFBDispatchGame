@@ -134,7 +134,8 @@ function tacDcoolStep(inc, B, q, dt) {
 // 由窗口進入沒起火的房間：先破窗（V），進入（E）後立刻關上房門隔離（I），快速徹底搜索（S），由窗口救出受困者。
 // 1F 各組都能做（架梯或直接爬窗）；2F～9F 要雲梯組架梯到窗口
 function tacVeisSide(B, q, c) {
-  const w = B.L.N[c].wins || [];
+  // 緊貼鄰棟的窗外沒有地方站；防火巷只有 1F 能爬窗，架不了梯
+  const w = (B.L.N[c].wins || []).filter((s) => !tacWalled(B, s));
   if (!w.length) return null;
   if (q.ty === 'ladder') return tacLadSide(B, q, w);
   return w.slice().sort((a, b) => (B.sd[b].road ? 1 : 0) - (B.sd[a].road ? 1 : 0) || (a === q.side ? -1 : 0))[0];
@@ -159,6 +160,7 @@ function tacVeisCan(B, q, f, c) {
   if (fl > 8) return 'VEIS 只做到 9F';
   if (q.ty === 'ladder' && fl >= tacLadMax(q)) return '超出雲梯可達高度';
   if (q.ty !== 'ladder' && q.fat >= 0.85) return '拒絕：隊員體力透支，需先休息';
+  if (n.wins.every((s) => tacWalled(B, s))) return '這個房間的窗戶緊貼鄰棟，窗外沒有地方可以進入';
   if (tacVeisSide(B, q, c) == null) return '沒有大型車可停靠的道路，雲梯無法架設';
   return '';
 }

@@ -10,20 +10,13 @@ function tacDrawSurroundings(g, G, B, T) {
     const b = G.far[s],
       d = B.sd[s];
     if (d.road) {
-      g.fillStyle = d.big ? '#2a2a27' : '#232320';
-      g.fillRect(b[0], b[1], b[2], b[3]);
-      tacRoadDeco(g, b, d, s);
       TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
     } else if (!B.ship) {
-      tacBandBg(g, b, d, s, T);
+      if (!TAC_NB_HOUSE.has(d.nm)) tacBandBg(g, b, d, s, T);
       if (B.exp[s] !== undefined) {
-        const ex = B.exp[s];
-        if (ex > 0.02) {
-          g.fillStyle = B.expL[s]
-            ? 'rgba(255,90,30,' + (0.35 + 0.15 * Math.sin(T * 6)).toFixed(2) + ')'
-            : 'rgba(255,110,40,' + (ex * 0.5).toFixed(2) + ')';
-          g.fillRect(b[0], b[1], b[2], b[3]);
-        }
+        tacNbHeat(g, G, B, s, T);
+        const r = tacNbFront(G, s);
+        TAC.hits.push({ t: 'side', s, x: r[0], y: r[1], w: r[2], h: r[3] });
         TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
       }
       if (!TAC_BANDT[d.nm]) {
@@ -42,8 +35,8 @@ function tacDrawSurroundings(g, G, B, T) {
       }
     }
   }
-  // 標線畫在所有路面之後（路口轉角由兩條路共用）
-  tacRoadMarks(g, G, B);
+  // 道路畫在所有地塊之後（路口轉角由兩條路共用）
+  tacRoadCached(g, G, B);
   for (const s of TAC_SIDES) {
     if (B.ship && s !== B.ship.sea && s !== B.ship.quay) continue; // 艏艉兩端是同一片海
     const b = G.band[s],
@@ -55,11 +48,12 @@ function tacDrawSurroundings(g, G, B, T) {
     const lb =
       TAC_SDN[s] +
       '側 ' +
-      d.nm +
+      tacSideNm(B, s) +
       (d.road && !d.big ? '（大型車禁入）' : '') +
       (showExp ? (B.expL[s] ? ' 已延燒！' : ' 受熱 ' + Math.round(B.exp[s] * 100) + '%') : '');
     if (B.exp[s] > 0.5) g.fillStyle = '#ff8a6a';
-    if (s === 'n' || s === 's') {
+    if (!d.road && TAC_NB_HOUSE.has(d.nm)) tacNbLabel(g, G, s, lb, B.exp[s] > 0.5);
+    else if (s === 'n' || s === 's') {
       g.textAlign = 'left';
       g.fillText(lb, b[0] + 6, b[1] + b[3] / 2);
     } else {
@@ -73,28 +67,33 @@ function tacDrawSurroundings(g, G, B, T) {
   }
 }
 
-// 遠處街廓的快取：鏡頭停住時每幀都一樣，存成一張圖直接貼；有水面（會動）或鏡頭正在動時照常重畫
-const FAR_CACHE = { cv: /** @type {HTMLCanvasElement|null} */ (null), key: '', last: '' };
-function tacFarCached(g, G, B, T) {
+// 鏡頭停住時每幀都一樣的圖層（遠處街廓、四周道路）：存成一張圖直接貼；鏡頭正在動時照常重畫
+/** @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any }>} */
+const TAC_STILL = {};
+/** @param {any} g @param {string} id @param {string} sub 內容的識別 @param {(q: any) => void} draw */
+function tacStill(g, id, sub, draw) {
   const cv = g.canvas,
-    wet = TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面');
-  const m = wet || !cv ? null : g.getTransform();
-  if (!m) return tacFarTiles(g, G, B, T);
-  const C = FAR_CACHE,
+    m = cv ? g.getTransform() : null;
+  if (!m) return draw(g);
+  const C = TAC_STILL[id] || (TAC_STILL[id] = { cv: null, key: '', last: '', B: null }),
+    inc = findInc(TAC.id),
     v = TAC.vr,
-    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h]
-      .concat(TAC_SIDES.map((s) => (B.sd[s].road ? 'r' : B.sd[s].nm) + G.far[s].join()))
-      .join('|');
+    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h, sub].join('|');
+  // 換了一場（快速戰術每場的案件編號可能相同）就不能沿用
+  if (C.B !== (inc && inc.tac)) {
+    C.B = inc && inc.tac;
+    C.key = C.last = '';
+  }
   if (C.key !== key) {
     const still = C.last === key; // 連續兩幀停在同一處才存
     C.last = key;
-    if (!still) return tacFarTiles(g, G, B, T);
+    if (!still) return draw(g);
     if (!C.cv) C.cv = document.createElement('canvas');
     C.cv.width = cv.width;
     C.cv.height = cv.height;
     const q = C.cv.getContext('2d');
     q.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
-    tacFarTiles(q, G, B, T);
+    draw(q);
     C.key = key;
   }
   g.save();
@@ -102,21 +101,39 @@ function tacFarCached(g, G, B, T) {
   g.drawImage(C.cv, 0, 0);
   g.restore();
 }
+/** 遠處街廓；有水面（會動）時不存 */
+function tacFarCached(g, G, B, T) {
+  if (TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面')) {
+    tacStill(g, 'nb', tacNbKey(G, B), (q) => tacNbDraw(q, G, B));
+    return tacFarTiles(g, G, B, T);
+  }
+  tacStill(g, 'far', tacNbKey(G, B) + TAC_SIDES.map((s) => G.far[s].join()).join('|'), (q) => {
+    tacNbDraw(q, G, B);
+    tacFarTiles(q, G, B, T);
+  });
+}
+/** 四周道路與街道現場的路面 */
+function tacRoadCached(g, G, B) {
+  const sub = TAC_SIDES.map((s) => B.sd[s].road + B.sd[s].nm + G.far[s].join() + G.band[s].join())
+    .concat(G.bx, G.by, G.t, G.vs, (B.traf && B.traf.up) || '')
+    .join('|');
+  tacStill(g, 'road', sub, (q) => tacRoadLayer(q, G, B));
+}
 /** 四周再往外：移動地圖時看得到的街廓，比現場暗一階 */
 function tacFarTiles(g, G, B, T) {
   const v = TAC.vr,
     seen = (r) => r[0] < v.x + v.w && r[0] + r[2] > v.x && r[1] < v.y + v.h && r[1] + r[3] > v.y;
   // 對街：跟其他沒有路的一側同類（農地邊的路，對面也是田），都沒有就畫民宅
-  const over = TAC_SIDES.map((s) => B.sd[s]).find((d) => !d.road && !TAC_BAND_HARD.has(d.nm));
+  const over = tacNbOver(B);
   for (const s of ['w', 'e', 'n', 's']) {
     const d = B.sd[s],
       hz = s === 'n' || s === 's',
-      nm = d.road ? (over ? over.nm : B.out ? '' : '民宅') : d.nm,
+      nm = d.road ? over : d.nm,
       b = G.far[s],
       w = 46,
       sg = s === 'n' || s === 'w' ? -1 : 1,
       e0 = sg < 0 ? (hz ? b[1] : b[0]) - w - (d.road ? 6 : 0) : (hz ? b[1] + b[3] : b[0] + b[2]) + (d.road ? 6 : 0);
-    if (!nm) continue;
+    if (!nm || TAC_NB_HOUSE.has(nm)) continue; // 房子由 tacNbDraw 整片畫
     for (let i = 0; i < 12; i++) {
       const p = e0 + sg * i * w,
         x = -((i * 37) % 90),
@@ -133,7 +150,7 @@ function tacFarTiles(g, G, B, T) {
 function tacVehRear(uId, tp, latOff, ext) {
   const tv = TAC.tv && TAC.tv[uId];
   if (!tv || !tp) return { p: tp, out: tp };
-  const hd = tv.vert ? -Math.PI / 2 : Math.PI;
+  const hd = tv.rot !== undefined ? tv.rot : tv.vert ? -Math.PI / 2 : Math.PI;
   const rx = -Math.cos(hd),
     ry = -Math.sin(hd);
   const lx = -ry,
@@ -289,7 +306,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
     // 遠離建物的外側路緣與往路內的法向量
     const edge = s === 'n' ? b[1] : s === 's' ? b[1] + b[3] : s === 'w' ? b[0] : b[0] + b[2];
     const inN = s === 'n' || s === 'w' ? 1 : -1;
-    const dep = ty === 'u' ? 1.5 * VS : ty === 'a' ? 0.7 * VS : b[hz ? 3 : 2] / 2;
+    const dep = ty === 'u' ? 1.5 * VS : ty === 'a' ? (tacRoadLook(B, s).walk ? -0.7 : 0.7) * VS : b[hz ? 3 : 2] / 2;
     // 沿路位置：建物轉角外約 40 px；地下式在車道上，若被停妥的車輛壓住就沿路緣挪到車間空檔
     const a0 = hz ? b[0] + 20 : b[1] + 20,
       a1 = hz ? b[0] + b[2] - 20 : b[1] + b[3] - 20;
@@ -479,7 +496,7 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
       g.font = '10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('入口', d[0] + TAC_SDV[e.side][0] * 14, d[1] + TAC_SDV[e.side][1] * 12);
+      g.fillText(tacEntNm(e), d[0] + TAC_SDV[e.side][0] * 14, d[1] + TAC_SDV[e.side][1] * 12);
     }
   }
   if (B.sp && !tacNoFire(B)) {

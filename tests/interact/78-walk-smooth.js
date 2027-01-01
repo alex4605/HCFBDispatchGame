@@ -4,21 +4,21 @@ const { check, createAppSandbox } = require('./harness');
 
 const r = createAppSandbox({ seed: 7 }).run(`(() => {
   const o = {};
-  // 露天現場：從離自己車最近的一側出來
+  // 露天現場：從離自己車最近的一側出來；道路現場抬著人時往下游的傷患集結處
   let ex = 0, far = 0;
   for (const [id, s] of [['rtc', 2], ['hwy', 3]]) {
     titleOpen('quick'); quickStart(id, s);
-    const inc = findInc(QT.inc), B = inc.tac, L = {};
+    const inc = findInc(QT.inc), B = inc.tac, L = {}, C = {};
     B.played = 1; B.decN = 2;
     for (let n = 0; n < 3200 && !B.report; n++) {
       step(0.05);
-      for (const q of B.sq) { if (L[q.u] >= 0 && q.f < 0) { ex++; if (q.side !== q.tside) far++; } L[q.u] = q.f; }
+      for (const q of B.sq) { if (L[q.u] >= 0 && q.f < 0) { ex++; if (q.side !== (C[q.u] && tacRsOn(B) ? tacRsDn(B) : q.tside)) far++; } L[q.u] = q.f; C[q.u] = q.carry; }
     }
     tacOutroEnd();
   }
   o.exit = [ex, far];
   // 屋外由東側到西側：不穿過現場，速度有上限，而且走得到
-  const G = { bx: 100, by: 100, bw: 300, bh: 200, t: 60 }, a = [425, 200], b = [75, 200];
+  const G = { bx: 100, by: 100, bw: 300, bh: 200, t: 60, nb: tacNbGaps({ out: 1, sd: { n: {}, e: {}, s: {}, w: {} } }, 8, false, 10) }, a = [425, 200], b = [75, 200];
   const P = tacPerim(G, a, b);
   o.round = P.length === 4 && P.every((p, i) => !i || !tacCrossBld(G, P[i - 1], p));
   TAC.vis = {}; TAC.vf = 0; TAC.spd = 0.3;

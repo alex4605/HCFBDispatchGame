@@ -125,7 +125,7 @@ function tacDrawPauseBar(g, G) {
       sideEnd = G.sw > 0 ? G.sx + G.sw + 8 : 8,
       tw = Math.min(tW - sideEnd - 8, g.measureText(tx).width + 24),
       bx = Math.max(sideEnd, sideEnd + (tW - sideEnd - tw) / 2),
-      by = tH - 30;
+      by = tH - (G.rs ? 58 : 30); // 道路現場下緣是防護狀態列
     g.fillStyle = 'rgba(120,24,20,.9)';
     g.fillRect(bx, by, tw, 22);
     g.fillStyle = '#fff';

@@ -33,6 +33,8 @@ const tacWaterOn = (inc, B) => !!wmBtnHTML(inc) && !!B && !B.psych && incWet(inc
 
 /** 車禍案件才有的「道路」按鈕，與目前封閉的車道數 @param {any} B */
 const tacRoadBtnOn = (B) => !!(B && B.traf && B.traf.rd);
+/** 正在看道路：街道類案件開著道路配置，道路現場則是拉遠看整段路 @param {any} B */
+const tacRoadFar = (B) => (tacRsOn(B) ? tacRsFar() : !!TAC.road);
 /** @param {any} B */
 function tacRoadBtnSt(B) {
   const rd = B.traf.rd,
@@ -66,9 +68,13 @@ function tacQuickHTML(inc, B) {
       : '') +
     (tacRoadBtnOn(B)
       ? '<button data-troad="1"' +
-        (TAC.road ? ' class="on"' : '') +
-        ' title="道路配置：車停哪裡、封幾個車道、拖吊順序；再按一次回到救援現場"><b>🛣 道路</b><span>' +
-        (TAC.road ? '按這裡回現場' : tacRoadBtnSt(B)) +
+        (tacRoadFar(B) ? ' class="on"' : '') +
+        ' title="' +
+        (tacRsOn(B)
+          ? '拉遠看整段路：車停哪裡、封幾個車道、回堵多長；再按一次拉近看救援現場'
+          : '道路配置：車停哪裡、封幾個車道、拖吊順序；再按一次回到救援現場') +
+        '"><b>🛣 道路</b><span>' +
+        (tacRoadFar(B) ? '按這裡回現場' : tacRoadBtnSt(B)) +
         '</span></button>'
       : '') +
     '</div>'
@@ -94,7 +100,11 @@ function tacQuickDock(inc, B) {
         '">💧 水源</button>'
       : '') +
     (tacRoadBtnOn(B)
-      ? '<button data-troad="1" class="' + (TAC.road ? 'on' : '') + '" title="' + tacRoadBtnSt(B) + '">🛣 道路</button>'
+      ? '<button data-troad="1" class="' +
+        (tacRoadFar(B) ? 'on' : '') +
+        '" title="' +
+        tacRoadBtnSt(B) +
+        '">🛣 道路</button>'
       : '')
   );
 }

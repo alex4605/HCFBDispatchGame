@@ -138,24 +138,13 @@ function tacMrowDraw(g, B, r) {
     dp = hz ? r[3] : r[2],
     gap = M.st === 'done' && M.hot < M.n ? len * 0.12 : 0,
     st = (len - gap) / M.n,
-    ml = Math.min(dp * 0.4, st * 2.6);
+    ml = Math.min(dp * 0.6, st * 2.3, MOTO_M.L * (TAC.vs || 8));
   for (let i = 0; i < M.n; i++) {
     const a = 8 + st * (i + 0.5) + (i >= M.hot ? gap : 0),
       b = dp * 0.5,
       x = r[0] + (hz ? a : b),
       y = r[1] + (hz ? b : a),
       burn = i < M.hot;
-    g.save();
-    g.translate(x, y);
-    if (!hz) g.rotate(Math.PI / 2);
-    g.fillStyle = burn ? '#17130f' : ['#8c3b32', '#3d5a7d', '#6f7479', '#c9b458'][(i * 3) % 4];
-    g.beginPath();
-    g.ellipse(0, 0, st * 0.24, ml * 0.4, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = '#101112';
-    g.fillRect(-st * 0.08, -ml * 0.55, st * 0.16, ml * 0.24);
-    g.fillRect(-st * 0.08, ml * 0.31, st * 0.16, ml * 0.24);
-    g.fillRect(-st * 0.32, -ml * 0.28, st * 0.64, ml * 0.06);
-    g.restore();
+    motoAt(g, x, y, hz ? Math.PI / 2 : 0, ml, { id: M.c * 31 + i, burn });
   }
 }

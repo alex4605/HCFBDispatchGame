@@ -75,9 +75,13 @@ const TAC_VIEW_CLICK = {
     tTopH = '';
     return CLICK_SOFT;
   },
-  troad() {
-    TAC.road = !TAC.road;
-    TAC.rv = null;
+  troad(v, inc) {
+    // 道路現場本來就在同一張圖上：這顆只切換遠近
+    if (tacRsInc(inc)) tacRsLook(inc, !tacRsFar());
+    else {
+      TAC.road = !TAC.road;
+      TAC.rv = null;
+    }
     tTopH = '';
     return CLICK_SOFT;
   },

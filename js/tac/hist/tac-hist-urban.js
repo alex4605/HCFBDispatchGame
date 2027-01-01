@@ -183,19 +183,8 @@ function tacHistDrawParkedCar(g, x, y, ang, seed, isScooter) {
   g.translate(x, y);
   g.rotate(ang);
   if (isScooter) {
-    const scols = ['#64748b', '#991b1b', '#1d4ed8', '#cbd5e1', '#334155', '#0f766e'];
-    // 機車：長 1.9 m × 寬 0.7 m
-    const sl = _thM(1.9),
-      sw = _thM(0.7);
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.fillRect(-sl / 2 + sw * 0.2, -sw / 2 + sw * 0.25, sl, sw);
-    g.fillStyle = scols[Math.floor(_thHash(seed, 3, 5) * scols.length)];
-    scRR(g, -sl / 2, -sw / 2, sl, sw, sw * 0.45);
-    g.fill();
-    g.fillStyle = '#0f172a';
-    g.fillRect(-sl * 0.2, -sw * 0.36, sl * 0.4, sw * 0.72); // 坐墊
-    g.fillStyle = '#cbd5e1';
-    g.fillRect(sl * 0.36, -sw * 0.5, sl * 0.06, sw); // 把手
+    // 機車：長 1.9 m × 寬 0.8 m（含後照鏡）
+    motoArt(g, _thM(MOTO_M.L), _thM(MOTO_M.W), { id: seed });
     g.restore();
     return;
   }

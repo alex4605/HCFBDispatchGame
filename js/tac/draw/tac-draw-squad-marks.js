@@ -285,7 +285,7 @@ function tacSquadsVeh(X) {
   for (const q of B.sq) {
     const p = TP[q.u];
     if (p && (q.ty === 'ladder' || q.ty === 'pump' || q.ty === 'boat' || q.ty === 'ems'))
-      TAC.hits.push({ t: 'sq', id: q.u, x: p[0] - 14, y: p[1] - 14, w: 28, h: 28 });
+      TAC.hits.push({ t: 'sq', veh: 1, id: q.u, x: p[0] - 14, y: p[1] - 14, w: 28, h: 28 });
     if (p && (q.ty === 'ladder' || q.ty === 'pump' || q.ty === 'boat' || q.ty === 'ems') && !TAC.sqp[q.u])
       TAC.sqp[q.u] = p;
     if (p && (TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0)) {
