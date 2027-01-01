@@ -52,7 +52,8 @@ function tacStnStep(inc, B, dt) {
       }
     }
     B.chatT = (B.chatT === undefined ? 45 : B.chatT) - dt;
-    if (B.chatT <= 0 && !B.chat) {
+    // 戶外、沒有火也沒有毒化物的現場沒有人在用氣瓶，不問氣量
+    if (B.chatT <= 0 && !B.chat && !(B.out && tacNoFire(B) && !B.chem)) {
       B.chatT = 50 + rng() * 50;
       const qs = B.sq.filter(
         (q) =>

@@ -112,7 +112,8 @@ function tacNextFloor(inc, B, q, k) {
       const t = B.cells.find(
         (x) => x.f === f && pick(x) && !B.sq.some((y) => y !== q && y.task === k && y.tf === f && y.tc === x.c),
       );
-      if (t && q.air > 0.45 && tacOrder(inc, q, k, f, t.c, 1)) {
+      // 樓梯被路障或高溫擋住就到不了，不要在原地一直報「往下一層」
+      if (t && q.air > 0.45 && tacRoute(B, q, f, t.c).length && tacOrder(inc, q, k, f, t.c, 1)) {
         radio(inc, q.cs, tacFlr(B, q.f) + '完成，往' + tacFlr(B, f) + '續行' + tacTN(B, k) + '。');
         return true;
       }

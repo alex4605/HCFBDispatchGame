@@ -133,7 +133,7 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
 /** 無門開口且未先掃射天花板：燒損、高溫空間上方掉落物可能砸傷入室人員 */
 function tacEnterDebris(inc, B, q, M) {
   const { farCel } = M;
-  if (farCel && !farCel.cSwp && !tacOpenAir(B, farCel) && q.ty !== 'robot' && q.task !== 'exit') {
+  if (!B.out && farCel && !farCel.cSwp && !tacOpenAir(B, farCel) && q.ty !== 'robot' && q.task !== 'exit') {
     const risk = (farCel.char || 0) >= 0.2 || farCel.h >= 0.35 || (B.dmg || 0) >= 0.4 || !!farCel.rub;
     if (risk && rng() < 0.28) {
       farCel.cSwp = 1;
