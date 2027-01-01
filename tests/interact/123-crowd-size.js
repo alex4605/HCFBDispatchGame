@@ -31,7 +31,7 @@ const fire = createAppSandbox({ seed: 5 }).run(`(() => {
   return o;
 })()`);
 check(
-  '458. 住宅、超高層、KTV、旅館、補習班、辦公大樓的民眾人數依場所與時段，不影響受困人數與亂數',
+  '459. 住宅、超高層、KTV、旅館、補習班、辦公大樓的民眾人數依場所與時段，不影響受困人數與亂數',
   fire.hifire[0] > 30 && fire.day && Object.values(fire).every((v) => v === true || (v[0] >= 12 && !v[2])),
   fire,
 );
@@ -59,7 +59,7 @@ const rtf = createAppSandbox({ seed: 3 }).run(`(() => {
   return o;
 })()`);
 check(
-  '459. RTF 可行動民眾 30～50 人，都站在房間裡，畫面不動模擬亂數；小圖有上限',
+  '460. RTF 可行動民眾 30～50 人，都站在房間裡，畫面不動模擬亂數；小圖有上限',
   rtf.n.every((n) => n >= 30 && n <= 50) && !rtf.out && !rtf.same && rtf.max > 0 && rtf.cap,
   rtf,
 );
@@ -77,4 +77,4 @@ const spot = createAppSandbox({ seed: 2 }).run(`(() => {
   for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) o.near = Math.min(o.near, Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1]) / r);
   return o;
 })()`);
-check('460. 樓下的人不會疊在一起，站不下的只算人數', spot.on >= 4 && spot.full > 0 && spot.near > 1.2, spot);
+check('461. 樓下的人不會疊在一起，站不下的只算人數', spot.on >= 4 && spot.full > 0 && spot.near > 1.2, spot);
