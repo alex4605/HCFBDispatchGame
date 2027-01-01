@@ -210,7 +210,7 @@ function tacRoadLines(g, G, r, R) {
       const to = X.right(-k) > 0, // 駛向路口的車走 l 較大的半邊
         s0 = to ? mid + 0.25 * M : r.k0 + 0.3 * M,
         s1 = to ? r.k1 - 0.3 * M : mid - 0.25 * M;
-      let z = 0;
+      let z;
       if (sig) {
         rdaZebra(X, e + k * 2.4 * M, e + k * 5.4 * M, r.k0 + 0.4 * M, r.k1 - 0.4 * M);
         if (main && hm >= 3) tacRoadHook(X, e, k, to ? r.k1 - 2.9 * M : r.k0 + 0.5 * M);
