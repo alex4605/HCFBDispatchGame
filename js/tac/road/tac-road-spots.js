@@ -16,7 +16,11 @@ function tacRsSpots(B) {
     /** @type {Record<string, {x: number, ln: number}>} */
     now = {},
     /** @type {number[][]} */
-    occ = tacRdObst(B).map((o) => [o.ln, o.x - o.h, o.x + o.h]);
+    // 沒有路肩的道路，移走的事故車停在路外的停車彎
+    occ = tacRdObst(B).map((o) => [o.ln < 0 && !rd.shd ? -2 : o.ln, o.x - o.h, o.x + o.h]),
+    bay = tacRrShdSpan(rd)
+      .slice()
+      .sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
   for (const k in rd.pos) {
     const u = findUnit(+k),
       h = u ? tacRdLen(u) / 2 : 5,
@@ -29,7 +33,10 @@ function tacRsSpots(B) {
   );
   if (!rows.length) rows.push(-2);
   const free = (/** @type {number} */ x, /** @type {number} */ l, /** @type {number} */ h) =>
-      rows.includes(l) && !occ.some((o) => o[0] === l && x - h < o[2] + 0.5 && x + h > o[1] - 0.5),
+      rows.includes(l) &&
+      // 路外只用停車彎平直的那一段，不壓到斜邊和店面
+      (l > -2 || (x - h >= bay[0] && x + h <= bay[1])) &&
+      !occ.some((o) => o[0] === l && x - h < o[2] + 0.5 && x + h > o[1] - 0.5),
     take = (/** @type {string} */ k, /** @type {number} */ len, /** @type {number} */ x0) => {
       const h = len / 2,
         o = old[k];
