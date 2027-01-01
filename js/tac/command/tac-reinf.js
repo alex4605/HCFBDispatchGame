@@ -15,7 +15,8 @@ function tacReinf(inc, B, k) {
     if (relBlock(inc, codes)) return;
   } else relClear(inc, codes);
   const wantA = k === 'amb' && B.pts.some((p) => p.sev === 'red');
-  const u = nearest(inc, r[2], wantA) || nearest(inc, r[2], false);
+  // 救助車：先找 71；'搜' 會連特搜分隊的幫浦車一起算進來，只在沒有 71 時才用
+  const u = (k === 'resc' && nearest(inc, ['71'], false)) || nearest(inc, r[2], wantA) || nearest(inc, r[2], false);
   // 沒有待命的：打開調車清單，從別的案件、休假人員、義消或鄰縣挑
   if (!u) {
     // AI 代叫時不要自己跳出視窗，用無線電提醒一次
