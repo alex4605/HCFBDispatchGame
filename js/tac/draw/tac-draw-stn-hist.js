@@ -40,18 +40,14 @@ function tacCanopy(g, x, y, w, h, col, edge, alpha) {
 }
 // 俯視傷患（躺在地墊／擔架上）：身體＋頭，腳邊檢傷色標
 function tacStnPat(g, x, y, a, tag) {
+  const L = 5;
   g.save();
   g.translate(x, y);
-  g.rotate(a);
-  g.fillStyle = '#94a3b8';
-  g.fillRect(-4.5, -1.8, 9, 3.6);
-  g.fillStyle = '#e0b48a';
-  g.beginPath();
-  g.arc(-4.6, 0, 1.5, 0, TAU);
-  g.fill();
+  g.rotate(a + Math.PI);
+  civLie(g, L, civLook(Math.abs(Math.round(x * 7 + y * 13))), { blanket: '#dfe6ec', fold: -0.1 });
   if (tag) {
     g.fillStyle = tag;
-    g.fillRect(3.2, -1.9, 1.8, 3.8);
+    g.fillRect(-L * 0.9, -L * 0.36, L * 0.24, L * 0.72);
   }
   g.restore();
 }

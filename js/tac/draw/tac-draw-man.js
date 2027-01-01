@@ -232,11 +232,14 @@ function tacPHazHead(g, r, lv, suit, ldv) {
 // opt：role fire|rescue|ems|tcert（防災士是便服民眾，見 tac-draw-tcert.js）、lead 小隊長、rookie 菜鳥、haz 防護等級（F/A/B/C）、hiRisk RTF／精神急症高危現場、
 //      armor iiia|plate、stab 防刺背心、scba、cyl 氣瓶等級、hazMat 防護衣材質、prox 近火防護衣（見 tac-draw-gear.js 的 tacKitOf）、step、kit、pose、down、
 //      low 低姿勢 1、爬行 2（可以是中間值，見 tac-draw-low.js）、
+//      id 這個人的固定編號（身形與隨身配件，見 tac-draw-form.js 的 tacPWho；沒給就用標準身形）、
 //      emsR 救護分工：als 高級救護技術員（金色肩帶＋ALS 臂章）、vol 鳳凰救護義消（淡藍制服＋淡藍帽）
 function tacMan(g, x, y, r, col, a, opt) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
+  const w = opt && opt.id !== undefined ? tacPWho(opt.id) : null;
+  if (w) g.scale(w.ht, w.ht * w.wd);
   if (opt && opt.role === 'tcert') tacManTcert(g, r, opt);
   else {
     tacManBody(g, r, col, opt || {});
@@ -251,6 +254,8 @@ function tacManBody(g, r, col, opt) {
     haz = opt.haz === 'A' || opt.haz === 'B' || opt.haz === 'C' ? opt.haz : '';
   const armor = opt.hiRisk ? opt.armor || '' : '',
     stab = !!(opt.hiRisk && role === 'ems' && opt.stab);
+  const who = tacPWho(opt.id),
+    fine = tacPFine(g, r);
   const act = opt.act || '',
     pose = act || opt.pose || '',
     step = act ? 0 : opt.step || 0,
@@ -275,6 +280,8 @@ function tacManBody(g, r, col, opt) {
       rookie,
       emsR: opt.emsR || '',
       low,
+      who,
+      fine,
     });
     tacPProp(g, r, act, t, opt.gl);
     return;
@@ -319,8 +326,8 @@ function tacManBody(g, r, col, opt) {
   const glove = resc ? '#111827' : '#2a1d14';
   if (low) tacPLowLegs(g, r, low, step, coat, '#14141a', hi3 ? '#f59e0b' : trimA);
   else tacPFeet(g, r, step, '#14141a', hi3 ? '#f59e0b' : null);
-  if (low > 1 && !pose) tacPLowArms(g, r, step, coat, glove);
-  else tacPArms(g, r, pose, step, coat, glove, undefined, t);
+  if (low > 1 && !pose) tacPLowArms(g, r, step, coat, glove, undefined, trimA);
+  else tacPArms(g, r, pose, step, coat, glove, undefined, t, trimA);
   const ldv = gs ? gs.fire.ldv : '',
     lite = ldv === 'lite_ldv';
   tacPLowBody(g, r, low, () => {
@@ -346,6 +353,8 @@ function tacManBody(g, r, col, opt) {
         g.fillRect(-r * 0.1, -r * 1.2, r * 0.12, r * 2.4);
       }
     }); // 訓練中心綠色識別條
+    if (fine && !armor)
+      tacPTurnout(g, r, who, low ? '' : prox ? '#8b95a3' : resc ? '#a16207' : lead ? '#a8780f' : '#16264f');
     if (opt.scba) {
       // SCBA 背帶
       g.strokeStyle = '#1f2937';
@@ -373,6 +382,7 @@ function tacManBody(g, r, col, opt) {
   }
   tacPLowHead(g, r, low, () => {
     // 頭部
+    if (fine && !opt.scba) tacPHairBack(g, r, who);
     if (armor) tacPBallisticHelmet(g, r, resc ? '#facc15' : lead ? '#f8fafc' : '#facc15');
     else if (resc) {
       const rh = gs ? gs.rescue.helmet : 'abs',
@@ -392,6 +402,7 @@ function tacManBody(g, r, col, opt) {
       g.moveTo(-r * 0.24, r * 0.16);
       g.lineTo(r * 0.3, r * 0.16);
       g.stroke();
+      tacPGloss(g, r, 0.1, rh === 'kevlar' ? 0.2 : 0.4);
       if (rh === 'kevlar') {
         g.fillStyle = '#fde047';
         g.beginPath();
@@ -412,15 +423,7 @@ function tacManBody(g, r, col, opt) {
       // 消防頭盔：盔體＋後簷；小隊長白盔紅脊、隊員黃盔；菜鳥灰白盔綠條
       const hc =
         prox && !lead ? '#dfe5ec' : rookie ? '#d1d5db' : lead ? '#f8fafc' : col && col !== '#f3c43b' ? col : '#f3c43b';
-      g.fillStyle = hc;
-      g.beginPath();
-      g.ellipse(-r * 0.02, 0, r * 0.56, r * 0.5, 0, 0, TAU);
-      g.fill(); // 盔體（含後簷）
-      g.strokeStyle = 'rgba(0,0,0,.4)';
-      g.lineWidth = Math.max(0.5, r * 0.08);
-      g.stroke();
-      g.fillStyle = lead ? '#dc2626' : rookie ? '#16a34a' : 'rgba(0,0,0,.18)';
-      g.fillRect(-r * 0.54, -r * 0.07, r * 0.92, r * 0.14); // 盔脊
+      tacPFireHelm(g, r, hc, lead ? '#dc2626' : rookie ? '#16a34a' : 'rgba(0,0,0,.2)', who, fine);
       if (opt.scba) {
         // 近火防護衣是鍍金面窗
         g.fillStyle = prox ? '#d9a21b' : '#111827';
@@ -478,8 +481,9 @@ function tacManEms(g, r, gs, o) {
     vT = e.vest;
   const sleeve = vol ? '#3d6b9e' : '#1e3a5f',
     glove = vol ? '#93c5fd' : '#60a5fa';
-  if (low > 1 && !o.pose) tacPLowArms(g, r, o.step, sleeve, glove);
-  else tacPArms(g, r, o.pose, o.step, sleeve, glove, undefined, o.t);
+  const cuff = '#dbe4ee';
+  if (low > 1 && !o.pose) tacPLowArms(g, r, o.step, sleeve, glove, undefined, cuff);
+  else tacPArms(g, r, o.pose, o.step, sleeve, glove, undefined, o.t, cuff);
   tacPLowBody(g, r, low, () => {
     tacPTorso(g, r, vol ? '#3a5a85' : '#1f2a44', 'rgba(0,0,0,.4)');
     g.fillStyle =
@@ -542,6 +546,7 @@ function tacManEms(g, r, gs, o) {
       }
       g.stroke();
     }
+    if (o.fine && !o.armor && !o.stab) tacPMedic(g, r, o.who, o.emsR === 'als');
     // 隨身器材（依組員分工）：0 急救包、1 AED／心電監視器、2 氧氣瓶、3 長背板、4 鏟式擔架（義消）
     const kit = o.kit;
     if (kit === 0) {
@@ -586,6 +591,7 @@ function tacManEms(g, r, gs, o) {
       tacPBallisticHelmet(g, r, '#ef4444');
       return;
     }
+    if (o.fine) tacPHairBack(g, r, o.who);
     const abs = e.helmet === 'abs',
       hr = r * (abs ? 0.52 : 0.48);
     g.fillStyle = abs ? '#f8fafc' : vol ? '#3b82f6' : '#1e3a8a';

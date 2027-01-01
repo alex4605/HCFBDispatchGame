@@ -117,8 +117,9 @@ function tacPCyl(g, r, low, lv) {
   g.arc(low ? x0 - r * 0.02 : x1, 0, r * 0.12, 0, TAU);
   g.fill();
 }
-/** 壓低時的頭：往前伸 */
+/** 畫頭之前先把身體的明暗補上；壓低時頭往前伸 */
 function tacPLowHead(g, r, low, fn) {
+  tacPForm(g, r);
   if (!low) return fn();
   g.save();
   g.translate(r * tacLowMix(low, 0, 0.22, 0.34), 0);
@@ -170,9 +171,9 @@ function tacPLowLegs(g, r, low, step, col, boot, band) {
   }
 }
 /** 爬行時空著手的手臂：雙手撐地，左右交替往前 */
-function tacPLowArms(g, r, step, sleeve, hand, w) {
+function tacPLowArms(g, r, step, sleeve, hand, w, cuff) {
   for (const s of [-1, 1])
-    tacPArm(g, r, -r * 0.25, s * r * 0.66, r * (0.85 - s * step * 0.42), s * r * 0.72, sleeve, hand, w);
+    tacPArm(g, r, -r * 0.25, s * r * 0.66, r * (0.85 - s * step * 0.42), s * r * 0.72, sleeve, hand, w, cuff);
 }
 /** 爬行時的影子跟著身體拉長 */
 function tacPLowShadow(g, r, low) {

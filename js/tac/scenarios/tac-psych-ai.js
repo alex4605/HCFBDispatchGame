@@ -154,7 +154,7 @@ function tacPsychAI(inc, B, free) {
   }
   // 4. 未評估先身體評估（僅限救護組）
   if (!P.assessed) {
-    if (eq) tacOrder(inc, eq, 'assess', P.pat.f, P.pat.c, 1);
+    if (eq && !B.sq.some((q) => q.task === 'assess')) tacOrder(inc, eq, 'assess', P.pat.f, P.pat.c, 1);
     return;
   }
   // 5. 可現場安全結案（拒送／交警／校方接手）時自動結案

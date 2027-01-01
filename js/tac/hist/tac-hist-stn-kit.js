@@ -453,60 +453,22 @@ function tacHistDrawCoGhost(g, k, R, inc, T, B, ppm, sp) {
 // 俯視人物（肩寬約 0.5 m；依目前比例尺縮放，但保留可辨識的最小尺寸）
 // vest：反光背心底色（志工／義消），cap：true 為鴨舌帽（志工）而非頭盔
 function tacHistDrawPerson2D(g, x, y, coatCol, helmetCol, ang, vest, cap) {
-  const k = Math.max(0.6, Math.min(1, (TAC_HIST_PPM * 0.62) / 14));
+  const r = 5 * Math.max(0.6, Math.min(1, (TAC_HIST_PPM * 0.62) / 14)),
+    a = ang || 0,
+    // 同一個位置固定是同一個人；左右微動的照護者用格子取整，不會一直換臉
+    n = Math.abs(Math.round(x / 40) * 31 + Math.round(y / 24) * 17) % 24;
+  civStamp(g, ['h2d', coatCol, helmetCol, vest, cap, n].join(), x, y, a, r, () => ({
+    seed: n * 11 + 3,
+    teen: 0,
+    coat: coatCol,
+    cut: 'shirt',
+    gear: cap ? { vest } : { hat: helmetCol, vest },
+    hatC: cap ? helmetCol : '',
+  }));
   g.save();
   g.translate(x, y);
-  g.rotate(ang || 0);
-  g.scale(k, k);
-  // 地面微落影
-  g.fillStyle = 'rgba(0,0,0,.38)';
-  g.beginPath();
-  g.ellipse(1.2, 1.5, 6.8, 4.6, 0, 0, TAU);
-  g.fill();
-  // 雙臂
-  g.fillStyle = coatCol;
-  g.beginPath();
-  g.ellipse(0, -5.6, 2.2, 1.7, 0, 0, TAU);
-  g.ellipse(0, 5.6, 2.2, 1.7, 0, 0, TAU);
-  g.fill();
-  // 肩背制服
-  scRR(g, -4.5, -6, 9, 12, 4);
-  g.fill();
-  if (vest) {
-    // 反光背心（前後片＋兩道銀色反光條）
-    g.fillStyle = vest;
-    scRR(g, -4, -5.2, 8, 10.4, 3);
-    g.fill();
-    g.fillStyle = 'rgba(241,245,249,.9)';
-    g.fillRect(-2.6, -5.2, 1.1, 10.4);
-    g.fillRect(1.5, -5.2, 1.1, 10.4);
-  } else {
-    // 細微肩部反光飾條
-    g.fillStyle = 'rgba(255,255,255,.26)';
-    g.fillRect(-1.2, -5.2, 2.4, 2.2);
-    g.fillRect(-1.2, 3, 2.4, 2.2);
-  }
-  // 頭盔／鴨舌帽
-  g.fillStyle = helmetCol;
-  g.beginPath();
-  g.arc(0, 0, 3.6, 0, TAU);
-  g.fill();
-  if (cap) {
-    // 帽簷朝前（+x）
-    g.beginPath();
-    g.ellipse(3.6, 0, 1.8, 2.6, 0, -Math.PI / 2, Math.PI / 2);
-    g.fill();
-  }
-  g.strokeStyle = 'rgba(15,23,42,.45)';
-  g.lineWidth = 0.7;
-  g.beginPath();
-  g.arc(0, 0, 3.6, 0, TAU);
-  g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.35)';
-  g.beginPath();
-  g.arc(-1.1, -1.1, 1.3, 0, TAU);
-  g.fill();
-  skyMan(g, 5.2, !!vest);
+  g.rotate(a);
+  skyMan(g, r, !!vest);
   g.restore();
 }
 

@@ -412,6 +412,8 @@ interface WaterCross {
 /** 水源部署圖的配置（js/sim/water-map.js） */
 interface WaterMap {
   on: number;
+  /** 在這個時刻之前不再回報「路被中繼車擋住」 */
+  carSay?: number;
   by: string;
   /** 車的位置（格座標） */
   cars: Record<string, number[]>;

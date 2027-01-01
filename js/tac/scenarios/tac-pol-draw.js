@@ -15,7 +15,7 @@ const TAC_INF_CAMO = ['#5f7440', '#3d4c29', '#7d734c', '#2b3222', '#4c5e34'];
 const TAC_RES_CAMO = ['#636b43', '#495232', '#8a7a52', '#3a3f28', '#566039'];
 
 // 俯視單一警員／軍方人員（已平移、旋轉到該員位置與朝向；+x 為面向）
-// o：step 步伐、kneel 蹲姿、gun shield|rifle|baton|pistol、hands 雙手前伸、light 槍燈、laser 雷射、rec 後座力、bv 互毆時霹靂改穿巡邏裝、saw 班用機槍
+// o：step 步伐、kneel 蹲姿、gun shield|rifle|baton|pistol、hands 雙手前伸、light 槍燈、laser 雷射、rec 後座力、id 這個人的固定編號（身形）、pk 背負裝備（見 tacPolPack）、viz 反光背心、bv 互毆時霹靂改穿巡邏裝、saw 班用機槍
 // 國軍制式防護面具（俯視：面罩＋雙側濾毒罐）
 function tacGasMask(g, r) {
   g.fillStyle = '#16181a';
@@ -46,7 +46,10 @@ function tacRtfOfficer(g, tier, ur, o) {
     isInf = tier === 'infantry',
     isRes = tier === 'reserve',
     mil = isMar || isInf || isRes;
-  const lo = o.low || 0;
+  const lo = o.low || 0,
+    fine = tacPFine(g, r),
+    w = tacPWho(o.id);
+  if (o.id !== undefined) g.scale(w.ht, w.ht * w.wd);
   if (lo) tacPLowShadow(g, r, lo);
   else tacPShadow(g, r);
   // 腳：蹲姿單膝前伸；行走時左右腳交替；煙裡壓低時見 tac-draw-low.js
@@ -73,58 +76,19 @@ function tacRtfOfficer(g, tier, ur, o) {
     g.closePath();
     g.fill();
   }
-  tacPLowBody(g, r, lo, () => tacPolBody(g, r, tier, L, bs, o));
+  tacPLowBody(g, r, lo, () => tacPolBody(g, r, tier, L, bs, o, w, fine));
   // 手臂與裝備
   const armCol = isMar ? '#4f5d33' : isInf ? '#536738' : isRes ? '#5f6840' : L.body;
-  const arm = (x0, y0, x1, y1) => tacPArm(g, r, x0, y0, x1, y1, armCol, L.glove, 0.38);
+  const arm = (x0, y0, x1, y1) => tacPArm(g, r, x0, y0, x1, y1, armCol, tier === 'patrol' ? w.skin : L.glove, 0.38);
   if (o.gun === 'shield') {
     arm(r * 0.1, -r * 0.7, r * 0.85, -r * 0.35);
     arm(r * 0.1, r * 0.7, r * 0.7, r * 0.5);
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = r * 0.55;
-    g.beginPath();
-    g.arc(-r * 0.2, 0, r * 1.55, -0.78, 0.78);
-    g.stroke();
-    g.strokeStyle = '#64748b';
-    g.lineWidth = r * 0.18;
-    g.beginPath();
-    g.arc(-r * 0.2, 0, r * 1.78, -0.74, 0.74);
-    g.stroke();
-    g.fillStyle = '#93c5fd';
-    g.fillRect(r * 1.2, -r * 0.26, r * 0.2, r * 0.52);
-  } // 防彈盾牌觀察窗
-  else if (o.gun === 'rifle') {
+    tacPolShield(g, r, fine);
+  } else if (o.gun === 'rifle') {
     arm(r * 0.05, -r * 0.6, r * 1.25 - rc, r * 0.08);
     arm(r * 0.1, r * 0.6, r * 0.5 - rc, r * 0.32);
     const ln = tier === 'npasog' ? 2.3 : o.saw ? 2.45 : mil ? 2.2 : 1.95;
-    g.lineCap = 'round';
-    g.strokeStyle = mil ? '#252622' : '#0b0f17';
-    g.lineWidth = r * (o.saw ? 0.34 : 0.3);
-    g.beginPath();
-    g.moveTo(r * 0.05 - rc, r * 0.3);
-    g.lineTo(r * ln - rc, r * 0.12);
-    g.stroke();
-    g.lineCap = 'butt';
-    if (isMar) {
-      g.fillStyle = '#8a7550';
-      g.fillRect(r * 0.2 - rc, r * 0.16, r * 0.5, r * 0.24);
-    } else if (isInf) {
-      g.fillStyle = '#4e5d34';
-      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.24); // T91 橄欖綠護木
-      if (o.saw) {
-        g.fillStyle = '#364420';
-        g.fillRect(r * 0.52 - rc, r * 0.28, r * 0.34, r * 0.3); // 班用機槍彈箱
-      }
-    } else if (isRes) {
-      g.fillStyle = '#333834';
-      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.22); // 65K2/T91 深灰護木
-    }
-    g.fillStyle = '#475569';
-    g.fillRect(r * 0.7 - rc, r * 0.03, r * 0.4, r * 0.2); // 光學瞄具／提把
-    if (tier === 'npasog') {
-      g.fillStyle = '#111';
-      g.fillRect(r * ln - rc, r * 0.04, r * 0.36, r * 0.16);
-    } // 滅音器
+    tacPolRifle(g, r, tier, ln, rc, !!o.saw, fine);
     if (o.laser) {
       g.strokeStyle = 'rgba(74,222,128,.55)';
       g.lineWidth = 0.9;
@@ -161,8 +125,8 @@ function tacRtfOfficer(g, tier, ur, o) {
   } else if (lo > 1) tacPLowArms(g, r, o.step || 0, armCol, L.glove, 0.38);
   else {
     const sw = (o.step || 0) * r * 0.45;
-    arm(0, -r * 0.66, sw, -r * 0.95);
-    arm(0, r * 0.66, -sw, r * 0.95);
+    arm(0, -r * 0.72, r * 0.5 + sw, -r * 1.02);
+    arm(0, r * 0.72, r * 0.5 - sw, r * 1.02);
   }
   // 開火槍口焰（後座力期間）
   if (o.flash && (o.gun === 'rifle' || o.gun === 'pistol')) {
@@ -192,12 +156,12 @@ function tacRtfOfficer(g, tier, ur, o) {
       g.stroke();
     }
   }
-  tacPLowHead(g, r, lo, () => tacPolHead(g, r, tier, o));
+  tacPLowHead(g, r, lo, () => tacPolHead(g, r, tier, o, w, fine));
   skyMan(g, r);
 }
 
-/** 軍警的軀幹：制服、背心與背上、腰間的裝備 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} L 見 TAC_POL_LOOK @param {number} bs 蹲姿的左右縮放 @param {any} o */
-function tacPolBody(g, r, tier, L, bs, o) {
+/** 軍警的軀幹：制服、背心與背上、腰間的裝備 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} L 見 TAC_POL_LOOK @param {number} bs 蹲姿的左右縮放 @param {any} o @param {ReturnType<typeof tacPWho>} w @param {boolean} fine */
+function tacPolBody(g, r, tier, L, bs, o, w, fine) {
   const isMar = tier === 'marine',
     isInf = tier === 'infantry',
     isRes = tier === 'reserve',
@@ -208,6 +172,7 @@ function tacPolBody(g, r, tier, L, bs, o) {
     const pal = isMar ? TAC_MARINE_CAMO : isInf ? TAC_INF_CAMO : TAC_RES_CAMO;
     tacPClip(g, r, () => tacPCamo(g, -r, -r * 1.2, r * 2, r * 2.4, pal, Math.max(0.8, r * 0.26)), bs);
   }
+  tacPRim(g, r, mil ? 'rgba(206,214,170,.3)' : 'rgba(148,172,214,.45)', bs);
   // 背心
   if (tier === 'patrol') {
     g.fillStyle = '#1f2430';
@@ -223,9 +188,16 @@ function tacPolBody(g, r, tier, L, bs, o) {
     g.arc(r * 0.3, -r * 0.36, r * 0.13, 0, TAU);
     g.fill(); // 胸前警徽
     g.fillStyle = '#0b0f17';
-    g.fillRect(-r * 0.12, -r * 1.02 * bs, r * 0.3, r * 0.22);
+    if (fine) tacPolDuty(g, r, w, !!o.viz, !!o.gun);
+    else if (o.viz) {
+      g.fillStyle = '#d9ec3c';
+      scRR(g, -r * 0.6, -r * 0.94 * bs, r * 1.12, r * 1.88 * bs, r * 0.32);
+      g.fill();
+    } else g.fillRect(-r * 0.12, -r * 1.02 * bs, r * 0.3, r * 0.22);
   } // 肩上無線電
   else {
+    // 背包、破門槌這些畫在背心後面
+    if (fine && o.id !== undefined) tacPolPack(g, r, tier, o.pk === undefined ? w.kit % 2 : o.pk);
     const pc =
         tier === 'swat' ? '#111a2e' : tier === 'npasog' ? '#3a3b40' : isInf ? '#4c5834' : isRes ? '#525937' : '#4b5536',
       pouch =
@@ -299,15 +271,22 @@ function tacPolBody(g, r, tier, L, bs, o) {
   }
 }
 
-/** 軍警的頭：警帽、戰術盔、國軍迷彩鋼盔、後備識別盔 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} o */
-function tacPolHead(g, r, tier, o) {
+/** 軍警的頭：警帽、戰術盔、國軍迷彩鋼盔、後備識別盔 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} o @param {ReturnType<typeof tacPWho>} w @param {boolean} fine */
+function tacPolHead(g, r, tier, o, w, fine) {
   const isMar = tier === 'marine',
     isInf = tier === 'infantry',
     isRes = tier === 'reserve',
     mil = isMar || isInf || isRes;
   // 頭部：警帽／戰術盔／國軍迷彩鋼盔／後備識別盔
   if (tier === 'patrol') {
-    g.fillStyle = '#172554';
+    if (fine) {
+      // 後頸與頭髮；女警綁包頭或馬尾
+      const { E } = tacPBrush(g, r);
+      E(-0.1, 0, 0.5, 0.5, w.skin);
+      E(-0.2, 0, 0.44, 0.46, w.hair);
+      tacPHairBack(g, r, w);
+    }
+    g.fillStyle = '#1d2f63';
     g.beginPath();
     g.arc(r * 0.04, 0, r * 0.5, 0, TAU);
     g.fill();
@@ -321,9 +300,9 @@ function tacPolHead(g, r, tier, o) {
     g.fillStyle = '#facc15';
     g.beginPath();
     g.arc(r * 0.28, 0, r * 0.11, 0, TAU);
-    g.fill();
-  } // 帽徽
-  else {
+    g.fill(); // 帽徽
+    tacPGloss(g, r, 0, 0.16);
+  } else {
     const hc =
       tier === 'swat' ? '#1f2c4d' : tier === 'npasog' ? '#1c1c20' : isInf ? '#55663a' : isRes ? '#5c643c' : '#5a6440';
     g.fillStyle = hc;
@@ -341,6 +320,13 @@ function tacPolHead(g, r, tier, o) {
     g.beginPath();
     g.arc(r * 0.04, 0, r * 0.56, 0, TAU);
     g.stroke();
+    tacPGloss(g, r, 0.05, mil ? 0.13 : 0.2);
+    if (fine && !isRes) {
+      // 盔側導軌與後方魔鬼氈識別片
+      const { R } = tacPBrush(g, r);
+      for (const s of [-1, 1]) R(-0.24, s * 0.5 - 0.05, 0.5, 0.1, '#0b0f17', 0.03);
+      R(-0.46, -0.13, 0.14, 0.26, tier === 'swat' ? '#dbe3ee' : mil ? '#2c3420' : '#4b5563', 0.03);
+    }
     if (!isRes) {
       g.fillStyle = '#0b0f17';
       g.beginPath();

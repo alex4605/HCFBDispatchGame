@@ -84,19 +84,9 @@ function tacEmsReadyDraw(X, Q) {
   if (moving) g.translate(p[0] + Math.cos(a) * L * 2.1, p[1] + Math.sin(a) * L * 2.1);
   else g.translate(p[0], p[1]);
   g.rotate(moving ? a : tacEmsReadyAng(q));
-  g.fillStyle = 'rgba(0,0,0,.36)';
-  scRR(g, -L * 1.12 + 1, -L * 0.4 + 1.4, L * 2.24, L * 0.8, L * 0.16);
-  g.fill();
-  for (const sx of [-0.92, 0.84]) for (const sy of [-0.47, 0.37]) R(sx, sy, 0.13, 0.1, '#0f172a');
-  for (const sy of [-0.3, 0.22]) R(-1.34, sy, 2.68, 0.08, '#94a3b8');
-  g.fillStyle = '#d97706';
-  scRR(g, -L * 1.12, -L * 0.4, L * 2.24, L * 0.8, L * 0.16);
-  g.fill();
-  g.fillStyle = '#dbe4ec';
-  scRR(g, -L * 1.04, -L * 0.32, L * 2.08, L * 0.64, L * 0.1);
-  g.fill();
-  R(0.62, -0.26, 0.36, 0.52, '#ffffff'); // 枕頭
+  tacCotFrame(g, L, 0.42);
   R(-1.0, -0.3, 0.42, 0.6, '#93c5fd'); // 摺好的毯子
+  R(-0.8, -0.3, 0.03, 0.6, 'rgba(30,64,110,.35)');
   for (const sx of [-0.36, 0.14]) R(sx, -0.4, 0.09, 0.8, 'rgba(30,41,59,.75)'); // 固定帶
   // 急救包與氧氣瓶：推著走時放在床上，就位後放在床邊地上
   const y = moving ? -0.18 : tacEmsReadyGearY(q);
