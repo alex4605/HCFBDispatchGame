@@ -261,6 +261,7 @@ Object.assign(KIND, {
     behav: 1,
     restr: 1,
     polRole: 'psych',
+    escort: 1,
     psyHosp: 1,
   },
   selfharm: {
@@ -286,6 +287,7 @@ Object.assign(KIND, {
     behav: 1,
     restr: 1,
     polRole: 'psych',
+    escort: 1,
     gore: 1,
   },
   doacrime: {
@@ -496,6 +498,7 @@ Object.assign(KIND, {
     behav: 1,
     restr: 1,
     polRole: 'psych',
+    escort: 1,
     psyHosp: 1,
   },
   crisis: {
@@ -523,6 +526,7 @@ Object.assign(KIND, {
     behav: 1,
     restr: 1,
     polRole: 'psych',
+    escort: 1,
     psyHosp: 1,
   },
   birth: {

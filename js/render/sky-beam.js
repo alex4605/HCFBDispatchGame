@@ -168,7 +168,7 @@ function skyCar(g, id, L, W, h, pol) {
   if (!p || !SKY_OUT || (SKY_OUT.inside && SKY_OUT.inside(p[0], p[1]))) return;
   skyDimCar(g, L, W);
   skyRoofLit(g, 'c' + id, L, W, h);
-  if (!pol) return;
+  if (!pol || PARKED) return;
   const seg = tacPolFlashSegs(polFlashMode(id, false), tacLightClock() + (id || 0) * 0.137),
     nf = Math.max(dayNF(), 0.45);
   g.save();

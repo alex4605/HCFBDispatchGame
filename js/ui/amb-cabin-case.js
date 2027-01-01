@@ -214,9 +214,36 @@ function ambcRxTalk(s) {
   return '準備 ' + s.rx[Math.min(s.rx.length - 1, Math.floor(s.p * s.rx.length))];
 }
 
-/** 車廂裡的對話：[誰說, 內容]，man 救護員、pt 病人 @param {AmbcState} s @returns {[string, string] | null} */
+/** 同行親友在哪一步說明病史 @type {Record<string, string>} */
+const AMBC_KIN_STEP = { med: 'ask', inj: 'vs', acs: 'read', ohca: 'rx', rosc: 'air', trauma: 'look', birth: 'mom' };
+/** 第二句：依跟病人的關係 @type {Record<string, string[]>} */
+const AMBC_KIN_MORE = {
+  老師: ['已經通知家長，會直接到醫院', '健康資料我有帶來'],
+  同事: ['公司有他的緊急聯絡人，打過了', '今天上班前看起來還好'],
+  同學: ['他爸媽的電話我有，已經打了', '今天早上還好好的'],
+  朋友: ['我已經打給他家人了', '他平常有沒有吃藥我不確定'],
+  室友: ['我已經打給他家人了', '平常吃的藥我拿來了'],
+  家屬: ['之前的病歷摘要在我這裡', '他對藥沒有過敏'],
+  '': ['平常吃的藥我有帶來', '健保卡在我這裡', '他對藥沒有過敏', '以前在這家醫院看過'],
+};
+
+/** 同行親友說的話；還沒輪到是 null @param {AmbcState} s @returns {[string, string] | null} */
+function ambcKinTalk(s) {
+  if (!s.kin || s.p < 0.4 || AMBC_KIN_STEP[s.ty] !== s.k) return null;
+  const more = AMBC_KIN_MORE[s.kin.r] || AMBC_KIN_MORE[''];
+  if (s.p >= 0.7) return ['kin', s.cop ? '他這陣子的藥都在我這裡' : more[s.id % more.length]];
+  if (s.kin.call && s.said) return ['kin', s.said];
+  return [
+    'kin',
+    s.cop ? '他最近都沒睡，也沒按時吃藥' : s.kin.old ? '剛剛在家突然就不舒服' : '剛剛還好好的，突然就這樣',
+  ];
+}
+
+/** 車廂裡的對話：[誰說, 內容]，man 救護員、pt 病人、kin 同行親友 @param {AmbcState} s @returns {[string, string] | null} */
 function ambcTalkOf(s) {
-  const out = !s.awake;
+  const out = !s.awake,
+    kin = ambcKinTalk(s);
+  if (kin) return kin;
   switch (s.ty + '.' + s.k) {
     case 'ohca.load':
       return ['man', '上車也不要停，繼續壓'];
@@ -364,7 +391,9 @@ function ambcNote(s) {
     case 'vs':
       return '量血壓、心跳、血氧、體溫和意識。';
     case 'ask':
-      return '問發生經過、過敏、平常吃的藥和過去病史。';
+      return s.kin
+        ? '由同行的' + s.kin.r + '說明發生經過、過敏、平常吃的藥和過去病史。'
+        : '問發生經過、過敏、平常吃的藥和過去病史。';
     case 'rx':
       return (
         (s.rx.length
@@ -409,7 +438,7 @@ function ambcRows(s) {
     ['生命徵象', v, { rosc: 'pulse', trauma: 'look', birth: 'mom' }[s.ty] || 'vs'],
     ['新生兒', '已擦乾保暖、完成評估', 'baby'],
     ['產婦', '觀察出血與子宮收縮', 'mom'],
-    ['病史', '過敏、用藥、過去病史', 'ask'],
+    ['病史', (s.kin ? s.kin.r + '提供：' : '') + '過敏、用藥、過去病史', 'ask'],
     ['傷處', care, s.ty === 'trauma' ? 'stop' : h.fix ? 'splint' : 'wrap'],
     ['保暖', '保暖毯', 'warm'],
     ['輸液', '靜脈輸液已建立', 'iv'],

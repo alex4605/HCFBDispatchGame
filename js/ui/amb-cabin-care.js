@@ -126,8 +126,9 @@ function ambcArrest(P, s, t, x) {
   // 電擊貼片：右鎖骨下、左側胸
   P.R(x + 0.5, B.y + 0.35, 0.11, 0.11, '#f8fafc', 0.02);
   P.R(x + 0.72, B.y + 0.09, 0.11, 0.11, '#f8fafc', 0.02);
-  P.Q([x + 0.56, B.y + 0.45, x + 0.6, 1.62, 2.02, 1.68], '#334155', 1.1);
-  P.Q([x + 0.8, B.y + 0.18, x + 0.95, 1.5, 2.1, 1.68], '#334155', 1.1);
+  const o = ambcMonAt(s);
+  P.Q([x + 0.56, B.y + 0.38, x + 0.42, B.y + 0.05, o[0], o[1]], '#334155', 1.1);
+  P.Q([x + 0.78, B.y + 0.12, x + 0.6, B.y - 0.1, o[0] + 0.05, o[1]], '#334155', 1.1);
   if (s.ty === 'ohca' && s.lucas) {
     g.save();
     g.translate((x + 0.86) * m, (B.y + B.h / 2) * m);
@@ -163,27 +164,28 @@ function ambcCare(P, s, t, x) {
   // 血壓計：量的時候壓脈帶充氣
   if (s.ty !== 'birth' && ambcDone(s, 'vs') > 0) {
     const k = s.k === 'vs' ? 0.012 + 0.012 * Math.sin(t * 3) : 0;
-    P.R(x + 0.62, B.y + 0.47 - k, 0.15, 0.09 + k * 2, '#1d4ed8', 0.02);
-    P.Q([x + 0.7, B.y + 0.56, 2.3, 1.66, 2.0, 1.69], 'rgba(30,64,175,.8)', 1.3);
+    const o = ambcMonAt(s);
+    P.R(x + 0.62, B.y + 0.01 - k, 0.15, 0.09 + k * 2, '#1d4ed8', 0.02);
+    P.Q([x + 0.66, B.y + 0.03, x + 0.3, B.y - 0.08, o[0], o[1] + 0.03], 'rgba(30,64,175,.8)', 1.3);
   }
 }
 
-/** 處置時站在哪裡：步驟 → [x, y, 手勢] @type {Record<string, [number, number, string]>} */
+/** 照顧病人的救護員在中間座椅附近的位置：步驟 → [x, y, 手勢] @type {Record<string, [number, number, string]>} */
 const AMBC_STAND = {
   cpr: [2.3, 0.96, 'aid'],
-  check: [2.62, 0.66, 'hands'],
-  shock: [2.62, 0.56, 'hands'],
-  pulse: [2.12, 0.78, 'assess'],
-  look: [2.4, 0.76, 'assess'],
-  warm: [2.7, 0.76, 'assess'],
+  check: [2.55, 0.62, 'hands'],
+  shock: [2.55, 0.5, 'hands'],
+  pulse: [2.38, 0.76, 'assess'],
+  look: [2.4, 0.74, 'assess'],
+  warm: [2.55, 0.74, 'assess'],
   iv: [2.4, 0.74, 'assess'],
   rx: [2.42, 0.74, 'assess'],
-  vs: [2.28, 0.76, 'assess'],
+  vs: [2.4, 0.74, 'assess'],
   mom: [2.55, 0.78, 'assess'],
-  baby: [2.3, 0.78, 'assess'],
-  ask: [2.4, 0.6, 'hands'],
-  card: [2.4, 0.66, 'hands'],
-  form: [2.5, 0.58, 'hands'],
+  baby: [2.42, 0.78, 'assess'],
+  ask: [2.46, 0.55, 'hands'],
+  card: [2.44, 0.58, 'hands'],
+  form: [2.5, 0.54, 'hands'],
 };
 
 /** 後車廂的救護員；回傳主要照顧者的位置 @param {any} P @param {AmbcState} s @param {number} t @returns {[number, number]} */
@@ -192,36 +194,32 @@ function ambcCrew(P, s, t) {
     emsR = s.als ? 'als' : '',
     reach = Math.sin(t * 2.4) * 0.025,
     /** @type {any} */ o = { emsR, t };
-  let [x, y, pose] = AMBC_STAND[s.k] || [2.5, 0.58, 'hands'];
+  let [x, y, pose] = AMBC_STAND[s.k] || [2.5, 0.54, 'hands'];
   // 傷在哪裡，人就站到哪裡
   if (['stop', 'cool', 'wrap', 'splint'].includes(s.k)) {
     const at = s.k === 'splint' ? s.hurt.at[s.hurt.at.length - 1] : s.hurt.at[0];
-    [x, y, pose] = [AMBC_BED.x + (at ? AMBC_AT[at][0] : 0.8), 0.76, 'assess'];
+    [x, y, pose] = [AMBC_BED.x + (at ? AMBC_AT[at][0] : 0.8), 0.74, 'assess'];
   }
   if (s.ty === 'birth' && s.i < 3) {
     // 生產時在產婦腳邊接生
     P.man(3.86, 1.32, Math.PI, { ...o, pose: s.k === 'load' ? 'hands' : 'assess' });
-    if (s.men > 1) P.man(1.9, 0.76, down, { t, pose: 'hands' });
+    if (s.men > 1) P.man(1.95, 0.7, down, { t, pose: 'hands' });
     return [3.86, 1.32];
   }
   const press = ambcPressing(s);
   if (s.ty === 'ohca' && s.i >= 0) {
-    if (s.lucas || !press) [x, y, pose] = s.k === 'rx' ? AMBC_STAND.rx : [2.62, 0.62, 'hands'];
+    if (s.lucas || !press) [x, y, pose] = s.k === 'rx' ? AMBC_STAND.rx : [2.55, 0.58, 'hands'];
     else [x, y, pose] = AMBC_STAND.cpr;
     // 身體跟著壓胸上下
     if (press && !s.lucas) y += Math.max(0, Math.sin(t * 11.5)) * 0.025;
   } else if (pose === 'assess') y += reach;
+  // 處置離第三張座椅太近時，往前讓一點給坐在那裡的人
+  if ((s.cop || (s.kin && s.kin.back)) && y < 0.8) x = Math.min(x, 2.62);
   P.man(x, y, down, { ...o, pose });
-  // 第二位在頭端：顧呼吸道、扶著頭
-  if (s.men > 1) P.man(s.k === 'shock' && !press ? 1.24 : 1.34, 1.32, 0, { t, pose: s.ty === 'med' || s.ty === 'inj' ? '' : 'hands' }); // prettier-ignore
-  if (s.kid) {
-    // 孩子的家長坐在長椅上陪著
-    P.g.save();
-    P.g.translate(3.4 * AMBC_M, 0.55 * AMBC_M);
-    P.g.rotate(down);
-    tacCivFig(P.g, 0.235 * AMBC_M, { seed: s.id + 31, old: 0, teen: 0, T: t, crouch: 1 });
-    P.g.restore();
-  }
+  // 第二位：要顧呼吸道、扶頭頸時坐到頭側，其餘坐在空著的座椅
+  if (s.men > 1 && ambcAtHead(s))
+    P.man(s.k === 'shock' && !press ? 1.24 : AMBC_HEAD[0], AMBC_HEAD[1], 0, { t, pose: 'hands' }); // prettier-ignore
+  else if (s.men > 1) P.man(x < 2.3 ? 2.56 : 1.8, 0.5, down, { t });
   if (s.k === 'rx' && pose === 'assess') {
     // 針筒：一支一支推
     const k = (t * 0.5) % 1,
@@ -274,8 +272,8 @@ function ambcKit(P, s) {
 function ambcGoCrew(P, s, t) {
   P.man(0.76, 0.63, Math.PI, { emsR: s.als && !s.back ? 'als' : '', t });
   if (!s.back) return;
-  if (!s.prep2) return P.man(2.3, 0.5, Math.PI / 2, { t });
-  // 在藥品櫃與推床之間來回
+  if (!s.prep2) return P.man(AMBC_SEAT[1][0], AMBC_SEAT[1][1], Math.PI, { t });
+  // 在頭側的器材架與推床之間來回
   const k = 0.5 + 0.5 * Math.sin(t * 0.9);
-  P.man(1.36, 1.3 + k * 0.08, k > 0.5 ? Math.PI / 2 : 0, { emsR: s.als ? 'als' : '', pose: 'assess', t });
+  P.man(1.84 + k * 0.5, 0.74, k > 0.5 ? Math.PI / 2 : Math.PI * 0.85, { emsR: s.als ? 'als' : '', pose: 'assess', t });
 }
