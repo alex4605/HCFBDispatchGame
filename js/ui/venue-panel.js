@@ -16,7 +16,10 @@ function venueHydM(m) {
 }
 /** 最近的兩個分隊 */
 function venueStns(m) {
-  const d = (i) => Math.hypot(SPOT[i].x[0] - m.p[0], SPOT[i].x[1] - m.p[1]);
+  const d = (i) => {
+    const g = stnGate(i);
+    return Math.hypot(g[0] - m.p[0], g[1] - m.p[1]);
+  };
   return Array.from({ length: S.nst }, (_, i) => i)
     .filter((i) => SPOT[i].p && !SFIX[SPOT[i].n])
     .sort((a, b) => d(a) - d(b))

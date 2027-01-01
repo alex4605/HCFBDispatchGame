@@ -490,11 +490,11 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
       '">';
     // 老車顯示目前的 Lv.0；其他車沒有這一階
     const from = vehOld(garageCurUnit()) ? cls.chassis[0].cost : 0; // 老車要先補到 Lv.1 的差額
-    for (const lv of cls.chassis[0] && (GAR.draft.body.chassis === 0 || vehOld(garageCurUnit()))
+    for (const lv of cls.chassis[0] && (garageDraft().body.chassis === 0 || vehOld(garageCurUnit()))
       ? [0, 1, 2, 3]
       : [1, 2, 3]) {
       const ch = cls.chassis[lv],
-        on = GAR.draft.body.chassis === lv;
+        on = garageDraft().body.chassis === lv;
       h +=
         '<button class="gopt' +
         (on ? ' on' : '') +
@@ -536,9 +536,9 @@ function garageBodyHTML(cls, noCh, noGrid, readOnly) {
     h += '<div class="ggrp"><div class="ggrpl">' + grp.label + '</div><div class="gopts' + (noGrid ? ' g2' : '') + '">';
     for (const tk of grp.order) {
       const t = grp.tiers[tk],
-        on = GAR.draft.body[bk] === tk;
-      const needPump = !!(t.reqPump && cls.bodyKeys.includes('pump') && GAR.draft.body.pump !== t.reqPump);
-      const needFoam = !!(t.reqFoam && cls.bodyKeys.includes('foam') && GAR.draft.body.foam === 'none');
+        on = garageDraft().body[bk] === tk;
+      const needPump = !!(t.reqPump && cls.bodyKeys.includes('pump') && garageDraft().body.pump !== t.reqPump);
+      const needFoam = !!(t.reqFoam && cls.bodyKeys.includes('foam') && garageDraft().body.foam === 'none');
       const specParts = [];
       if (t.w) specParts.push(t.w + ' kg');
       if (t.p) specParts.push(t.p.toFixed(1) + ' kW');

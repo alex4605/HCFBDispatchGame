@@ -60,7 +60,7 @@ function cgaHqHTML(m) {
       '</span></span><span style="white-space:nowrap"><b style="color:var(--' +
       (here ? 'grn' : 'amb') +
       ')">' +
-      (here ? '已到場' : Math.ceil(i.cgaT) + ' 秒') +
+      (here ? '已到場' : Math.ceil(i.cgaT || 0) + ' 秒') +
       '</b> <button class="trfold" data-sel="' +
       i.id +
       '">看案件</button></span></div>';

@@ -285,7 +285,7 @@ function drawCCView() {
   const cc = S.cc || { disp: 1, nurse: 0, dispOn: 1, nurseOn: 1 };
   const activeCalls = S.inc.length;
   const hasUrg = S.inc.some((i) => i.req || KIND[i.k].cls === '火警');
-  const hasEms = S.inc.some((i) => KIND[i.k].cls === '救護' || i.pm.ohca || i.pm.trap > 0);
+  const hasEms = S.inc.some((i) => KIND[i.k].cls === '救護' || i.pm.ohca || (i.pm.trap || 0) > 0);
   let idleN = 0;
   for (let i = 0; i < S.nst; i++) idleN += S.ix && S.ix.idle ? S.ix.idle[i] : 0;
 

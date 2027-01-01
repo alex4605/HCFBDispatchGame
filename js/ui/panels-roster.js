@@ -149,7 +149,7 @@ function rosterHTML() {
       '</div></div>'
     );
   };
-  const stUs = (i) => S.ix.bySt[i].filter((u) => own(u) && !u.hq);
+  const stUs = (i) => ((S.ix && S.ix.bySt[i]) || []).filter((u) => own(u) && !u.hq);
   let tpF = 0,
     tpT = 0;
   for (let i = 0; i < S.nst; i++) {
@@ -209,8 +209,9 @@ function rosterHTML() {
   }
   const reg = [];
   for (let i = 0; i < S.nst; i++) if (stnReg(SPOT[i])) reg.push(i);
-  const mcv = S.units.filter((u) => u.brig).sort((a, b) => a.brig - b.brig);
+  const mcv = S.units.filter((u) => u.brig).sort((a, b) => (a.brig || 0) - (b.brig || 0));
   if (!S.brigMap || Object.keys(S.brigMap).length !== reg.length) assignBrigades(Math.max(1, mcv.length));
+  /** @type {number[][]} */
   const grp = mcv.map(() => []);
   for (const i of reg) {
     const bi = S.brigMap && S.brigMap[i] ? S.brigMap[i] - 1 : 0;
@@ -223,7 +224,7 @@ function rosterHTML() {
     if (br)
       h +=
         '<div class="rg">第' +
-        BRIG_N[m.brig - 1] +
+        BRIG_N[(m.brig || 1) - 1] +
         '救災救護大隊 <span class="sub">所屬 ' +
         grp[k].length +
         ' 個分隊 · 大隊行動指揮車 ' +

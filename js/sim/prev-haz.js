@@ -77,6 +77,7 @@ function hazGen() {
   }
   return { sites, log: [], fineTot: 0 };
 }
+/** 確保列管場所狀態存在；地圖還沒建好時沒有資料 @returns {HazState} */
 function hazEnsure() {
   if (!S.hz && SPAWNC.length) S.hz = hazGen();
   if (S.hz) {
@@ -85,7 +86,7 @@ function hazEnsure() {
     if (!S.hz.rel) S.hz.rel = { pol: 50, med: 50 };
     if (!S.hz.old) S.hz.old = [];
   } // 舊存檔補欄位
-  return S.hz;
+  return /** @type {HazState} */ (S.hz);
 }
 // ── 長期關係 ──
 const HAZ_OLD_D = 30; // 舊案被翻出的追溯期（日）

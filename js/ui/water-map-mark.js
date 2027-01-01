@@ -48,8 +48,8 @@ function wmHydWhy(inc, h) {
   if (incNoHyd(inc)) return '這支消防栓在平面道路，水帶不能沿匝道拉上國道';
   const s = wmHydSrc(inc, h);
   if (!s || !s.chk || !wspNoUse(s)) return '';
-  if (s.flt !== 'blk') return '這支消防栓' + WS_FLT_NM[s.flt] + '，不能用';
-  if (inc.train || inc.pol === POL_ST.here) return '警察正在移車，還要約 ' + Math.ceil(s.clrT) + ' 秒';
+  if (s.flt !== 'blk') return '這支消防栓' + wspFltNm(s) + '，不能用';
+  if (inc.train || inc.pol === POL_ST.here) return '警察正在移車，還要約 ' + Math.ceil(s.clrT || 0) + ' 秒';
   return '有車壓在消防栓上，等警察到場移車' + (inc.polT > 0 ? '（約 ' + Math.ceil(inc.polT) + ' 秒到）' : '');
 }
 /** 消防栓：地上式是紅色立柱，地下式是黃框圓蓋；有狀況的打叉並寫原因 */
@@ -60,7 +60,7 @@ function wmHydDraw(g, inc, h, c) {
     used = W.lines.some((l) => l.from.t === 'hyd' && wmpSameC(l.cells[0], h)),
     { G, bx, by, x, y } = wmHydGeo(h, used),
     no = s ? wspMark(wspCands(inc).indexOf(s)) : '',
-    bad = !!f && wspNoUse(s),
+    bad = !!s && !!f && wspNoUse(s),
     r = Math.max(9, c * 0.17);
   g.save();
   // 底盤：遠看也找得到，藍色可以接、紅色不能用
@@ -92,7 +92,8 @@ function wmHydDraw(g, inc, h, c) {
     g.stroke();
   }
   g.restore();
-  const wait = f === 'blk' && (inc.train || inc.pol === POL_ST.here) ? '，移車中 ' + Math.ceil(s.clrT) + ' 秒' : '',
+  const wait =
+      s && f === 'blk' && (inc.train || inc.pol === POL_ST.here) ? '，移車中 ' + Math.ceil(s.clrT || 0) + ' 秒' : '',
     t = f ? no + wmHydName(h) + '・' + WS_FLT_NM[f] + wait : no || c >= 60 ? no + wmHydName(h) : '';
   if (t && !(used && !f)) wmLabel(g, t, x, y + r + 10, bad ? '#ffb3a1' : '#ecebe3');
 }
@@ -151,18 +152,18 @@ function wmLinePx(inc, l) {
     a0 = p[1],
     b0 = p[n0 - 2];
   // 自動接的線一路拉到火場門口，會超過停在前面的攻擊車：畫到攻擊車就好，不要拉過頭再折回來
-  if (end && l.to.t === 'fire') {
+  if (end && l.to && l.to.t === 'fire') {
     const c = wmpAt(inc, end),
       d = p.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])),
       j = d.indexOf(Math.min(...d));
     if (j >= 1) p.length = j + 1;
   }
   if (from && n0 > 1) p[0] = near(p[0], a0);
-  if (end && n0 > 1 && l.to.t === 'car') p[p.length - 1] = near(p[p.length - 1], b0);
+  if (end && n0 > 1 && l.to && l.to.t === 'car') p[p.length - 1] = near(p[p.length - 1], b0);
   // 車就停在栓旁：直接從出水口拉到車上
   const at = wmpInlet(l) && n0 === 1 ? [] : wmBendLine(p);
   if (from) at.unshift(hook(from, a0 || at[0]));
-  if (end) at.push(at.length ? hook(end, l.to.t === 'car' && b0 ? b0 : at.at(-1)) : wmAt(inc, end));
+  if (end) at.push(at.length ? hook(end, l.to && l.to.t === 'car' && b0 ? b0 : at.at(-1)) : wmAt(inc, end));
   const o = at.map((q) => [wmX(q[0]), wmY(q[1])]);
   if (l.from.t !== 'hyd') return o;
   const { G, bx, by } = wmHydGeo(l.cells[0], true),
@@ -187,7 +188,7 @@ function wmLineDraw(g, inc, W, l) {
     at = wspOf(inc)
       .chains.map((v, i) => (src.includes(v.src) ? i : -1))
       .filter((i) => i >= 0),
-    k = at.some((i) => wmpLeft(inc, i) >= 0),
+    k = at.some((i) => (wmpLeft(inc, i) ?? -1) >= 0),
     wet = at.some((i) => wmpWet(inc, i)),
     hard = l.hose === 'hard',
     w = hard ? 7 : l.hose === 'ldh' ? 6 : 3.5;
@@ -219,7 +220,7 @@ function wmLineDraw(g, inc, W, l) {
       g.fill();
     }
   if (!l.to && !(WMU.drag && WMU.drag.line === l)) {
-    const e = p.at(-1);
+    const e = p[p.length - 1];
     wmTag(g, e[0], e[1], '⚠ 還沒接上：拖這一頭到車或攻擊車', '#c8332c', 6);
   }
   if (wmpInlet(l)) return;
@@ -274,7 +275,7 @@ function wmRampsDraw(g, inc, W, c) {
   const D = WMU.drag,
     hold = !!D && D.moved && (D.tool === 'ramp' || !!D.ramp),
     q = hold ? wmCell(D.x, D.y) : null,
-    aim = hold ? wmpNearCross(WMU.cross, q[0], q[1]) : null;
+    aim = q ? wmpNearCross(WMU.cross, q[0], q[1]) : null;
   for (const o of WMU.cross) {
     const lift = D && D.moved && D.ramp && wmpSameC(D.ramp, o.at),
       have = lift ? 0 : o.have,

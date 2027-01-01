@@ -43,6 +43,13 @@ const r = createAppSandbox({ seed: 40 }).run(`(() => {
   o['重拉同一條夠長'] = D.cells.length === k.cells.length && !WMU.note;
   // 右側的按鈕還沒更新，水帶已經不在
   o['按鈕對應的水帶不在了'] = /收起來/.test(wmOp(a, 'i99'));
+  // 拖曳途中車子離開轄區（例如支援車返回）：放手與點一下都不出錯
+  const gone = { car: 'x', x: 10, y: 10 };
+  WMU.drag = { ...gone, moved: true };
+  wmUp();
+  WMU.drag = { ...gone, moved: false };
+  wmUp();
+  o['拖到一半車子離開'] = /已經離開/.test(WMU.note) && !WMU.drag;
   WMU.on = false;
   release(a, 0);
 

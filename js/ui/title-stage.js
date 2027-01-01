@@ -200,7 +200,7 @@ function titleStageCut() {
     const inc = findInc(TSTG.hero);
     if (inc) {
       tacOpen(inc);
-      inc.tac.played = 0; // 沒有玩家：全程由 AI 指揮，結束也不出報告
+      if (inc.tac) inc.tac.played = 0; // 沒有玩家：全程由 AI 指揮，結束也不出報告
     }
   }
   const el = $('ttCap');

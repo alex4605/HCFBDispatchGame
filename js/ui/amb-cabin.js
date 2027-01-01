@@ -198,7 +198,7 @@ function ambcState(inc, u0) {
     shown = vsShown(inc),
     raw = inc.pm.roscVs || inc.pm.vs2 || inc.pm.vs1 || M,
     who = ambcWho(inc, u, rd.dx),
-    given = O.ids.concat(O.ciGiven.map((x) => x.id)).filter((id) => !AMBC_NOT_RX.has(id)),
+    given = [...O.ids, ...O.ciGiven.map((x) => x.id)].filter((id) => !AMBC_NOT_RX.has(id)),
     // 兒童的劑量照體重，不寫成人劑量
     nm = (/** @type {string} */ n) => (who.pt.kid ? n.replace(/ \d.*$/, '（依體重）') : n),
     rx = given.map((x) => nm(emsOrderName(x))),

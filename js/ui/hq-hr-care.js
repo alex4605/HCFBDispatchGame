@@ -7,13 +7,13 @@ function hrCareState(k) {
   if (k === 'chk' && hrChkOk())
     return (
       '本年度已完成，效果到第 ' +
-      (H.chkDay + TERM_YR - 1) +
+      ((H.chkDay || 0) + TERM_YR - 1) +
       ' 天' +
       (S.day < (H.sickTo || 0) ? '；' + H.sickN + ' 人暫停外勤' : '')
     );
   if (k === 'anon' && H.anonLog.length) return '近 7 天使用 ' + hrAnonSum(-7) + ' 人次';
-  if (k === 'wash' && H.washFree > 0) return '捐贈的備用衣還可抵 ' + H.washFree + ' 天費用';
-  if (k === 'rest' && H.restDay >= S.day) return H.restDay === S.day ? '今天有人休恢復假' : '明天排恢復假';
+  if (k === 'wash' && (H.washFree || 0) > 0) return '捐贈的備用衣還可抵 ' + H.washFree + ' 天費用';
+  if (k === 'rest' && (H.restDay || 0) >= S.day) return H.restDay === S.day ? '今天有人休恢復假' : '明天排恢復假';
   return '';
 }
 

@@ -5,13 +5,17 @@ const GAR = {
   mode: 'unit', // 'tpl' 車種範本 | 'unit' 單車獨立改裝 | 'donate' 民間捐贈規劃交車
   cat: 'fire', // 當前分類頁籤：VEH_CATS[*].id
   cls: '11', // 範本編輯中之車種代碼
+  /** @type {number | null} */
   unitId: null, // 單車改裝中之車輛 ID
   donId: null, // 捐贈模式中之捐贈案 ID
   donCode: '91', // 捐贈模式中目前選取車種
   donSt: 0, // 捐贈模式中目前選取配屬分隊索引
   filter: 'all', // 單車清單於當前分類內的車種篩選：'all' | code
+  /** @type {{ body: any, items: any[] } | null} */
   draft: null, // 當前編輯草稿（VehicleConfig）
+  /** @type {string | null} */
   selSlot: null, // 目前在器材櫃中選取的裝備槽位鍵值（可點格移動或旋轉）
+  /** @type {{ x: number, y: number } | null} */
   hover: null, // {x,y} 網格預覽座標
   prevLv0: false, // 預覽區是否切換檢視 Lv.0（訓練中心舊塗裝）對照
   notice: '', // 操作回饋訊息
@@ -42,6 +46,12 @@ function garageCurCode() {
   if (GAR.mode === 'donate') return vehSupports(GAR.donCode) ? GAR.donCode : '91';
   const u = garageCurUnit();
   return u ? u.code : vehSupports(GAR.cls) ? GAR.cls : '11';
+}
+
+/** 編輯中的草稿；還沒有就先載入 @returns {{ body: any, items: any[] }} */
+function garageDraft() {
+  if (!GAR.draft) garageLoadDraft();
+  return GAR.draft || { body: {}, items: [] };
 }
 
 function garageLoadDraft() {

@@ -150,7 +150,7 @@ function wmgEnd() {
 /** 往下一步，略過這張圖用不到的 @param {Incident} inc */
 function wmgNext(inc) {
   do WMG.i++;
-  while (WMG_STEP[WMG.i] && WMG_STEP[WMG.i].skip && WMG_STEP[WMG.i].skip(inc));
+  while (WMG_STEP[WMG.i]?.skip?.(inc));
   WMG.n = wmpOf(inc).n;
   WMG.k = wmgCars(inc);
   if (!WMG_STEP[WMG.i]) wmgEnd();

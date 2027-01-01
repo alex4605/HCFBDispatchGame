@@ -152,7 +152,7 @@ function hqDonGearCard(d) {
       ':0" class="on">' +
       (d.hm === 'chk'
         ? '接受贊助，本年度健檢不必自付'
-        : '收下，抵 ' + Math.round(d.budget / HR_CARE.wash.day) + ' 天送洗費用') +
+        : '收下，抵 ' + Math.round(d.budget / (HR_CARE.wash.day || 1)) + ' 天送洗費用') +
       '</button>';
   else if (d.lg)
     act =

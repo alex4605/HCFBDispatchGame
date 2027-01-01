@@ -91,7 +91,8 @@
       GAR.prevLv0 = false;
       if (GAR.mode === 'unit') {
         const ownCat = garageOwnedUnits(null, GAR.cat);
-        if (!garageCurUnit() || garageCatOf(garageCurUnit().code) !== GAR.cat) {
+        const cur = garageCurUnit();
+        if (!cur || garageCatOf(cur.code) !== GAR.cat) {
           const pickU = ownCat[0] || garageOwnedUnits()[0];
           if (pickU) {
             GAR.unitId = pickU.id;
@@ -137,12 +138,13 @@
       cls = VEH_CLASSES[code];
     const readOnly = GAR.mode === 'unit' && (!u || u.st !== 'idle');
     if (D.gbody && !readOnly) {
+      const draft = garageDraft();
       const [fld, val] = D.gbody.split(':');
-      GAR.draft.body[fld] = fld === 'chassis' ? +val : val;
+      draft.body[fld] = fld === 'chassis' ? +val : val;
       const td = VEH_BODY[fld] && VEH_BODY[fld].tiers[val];
-      if (td && td.reqPump && cls.bodyKeys.includes('pump') && GAR.draft.body.pump !== td.reqPump) {
+      if (td && td.reqPump && cls.bodyKeys.includes('pump') && draft.body.pump !== td.reqPump) {
         GAR.notice = '提示：' + td.n + ' 須搭配「電腦穩壓幫浦」，請同步切換幫浦規格方可套用';
-      } else if (td && td.reqFoam && cls.bodyKeys.includes('foam') && GAR.draft.body.foam === 'none') {
+      } else if (td && td.reqFoam && cls.bodyKeys.includes('foam') && draft.body.foam === 'none') {
         GAR.notice = '提示：' + td.n + ' 須先加裝「車載泡沫系統」或「壓縮空氣泡沫（CAFS）」方可套用';
       } else GAR.notice = '';
       // 收納系統降階：超出邊界的器材自動重新排櫃
@@ -196,7 +198,7 @@
         return;
       }
       if (act === 'unplace' && !readOnly && GAR.selSlot) {
-        const it = GAR.draft.items.find((x) => x.slot === GAR.selSlot);
+        const it = garageDraft().items.find((x) => x.slot === GAR.selSlot);
         if (it) {
           it.x = -1;
           it.y = -1;

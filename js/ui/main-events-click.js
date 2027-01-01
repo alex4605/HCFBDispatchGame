@@ -92,7 +92,7 @@ const UNIT_CLICK = {
   },
   ret(v) {
     const u = findUnit(+v);
-    if (oosCanReturn(u)) {
+    if (u && oosCanReturn(u)) {
       u.st = 'idle';
       u.oosT = 0;
       u.oosReason = '';

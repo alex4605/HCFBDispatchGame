@@ -78,13 +78,13 @@ const EMS_TRAIN_LV = [
   { n: '專責教官制度', d: '各大隊專責教官、隨車督導與線上醫療指導回饋', cost: 180 },
 ];
 
-/** 確保能力值狀態（舊存檔補預設） */
+/** 確保能力值狀態（舊存檔補預設） @returns {EmsSkillState} */
 function emsSkillEnsure() {
   const P = emsProtoEnsure();
   if (typeof P.skill !== 'number') P.skill = 50;
   if (typeof P.train !== 'number') P.train = 0;
   if (!P.err || typeof P.err !== 'object') P.err = { minor: 0, mod: 0, sev: 0, paid: 0 };
-  return P;
+  return /** @type {EmsSkillState} */ (P);
 }
 
 /** 已核定、EMT-P 要會做的單項醫囑（須醫師到場的項目，成立到院前醫師制度後才列入） @returns {string[]} */

@@ -17,6 +17,8 @@ const WS_MAIN_SH = 0.5,
   WS_MAIN_HARD = 0.75;
 /** 狀況的說法 @type {Record<string, string>} */
 const WS_FLT_NM = { dry: '故障沒水', low: '壓力不足', blk: '被車擋住', bury: '埋住了' };
+/** 這個水源的狀況名稱；沒有狀況是空字串 @param {WaterSource} s */
+const wspFltNm = (s) => (s.flt ? WS_FLT_NM[s.flt] : '');
 
 /** 這個水源現在完全接不到水 @param {WaterSource} s */
 const wspNoUse = (s) => s.flt === 'dry' || s.flt === 'blk' || s.flt === 'bury';
@@ -81,7 +83,7 @@ function wspHydStep(inc, dt) {
   }
 }
 
-/** 這條水帶是從消防栓接進車子的那一段 @param {WaterMapLine} l */
+/** 這條水帶是從消防栓接進車子的那一段 @param {WaterMapLine} l @returns {l is WaterMapLine & { to: { t: 'car', id?: number } }} */
 const wmpInlet = (l) => l.from.t === 'hyd' && !!l.to && l.to.t === 'car';
 /** 能不能用硬管接：車要有硬管，而且就停在栓旁邊 @param {WaterMapLine} l @returns {string} 不行的原因 */
 function wmpHardWhy(l) {

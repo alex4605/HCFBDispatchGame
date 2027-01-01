@@ -230,7 +230,7 @@ function portraitEmsHTML(inc) {
   const alsOn = onScene(inc).some((u) => (u.st === 'work' || u.st === 'tx') && isAmb(u) && u.tp);
   const fr = inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
 
-  const title = inc.rev && M ? sd.imp || M.n : inc.nm || (d ? d.n : '緊急救護');
+  const title = sd && M ? sd.imp || M.n : inc.nm || (d ? d.n : '緊急救護');
   const badge = !inc.rev
     ? isCrit
       ? '<span style="color:#fbbf24;font-weight:600">⚠ 研判危急個案（建議配置 ALS 救護車）</span>'
@@ -248,7 +248,7 @@ function portraitEmsHTML(inc) {
         '</span>';
 
   const subText =
-    inc.rev && M
+    sd && M
       ? '主訴：' + M.n + ' · 發現：' + sd.f + (sd.note ? '（' + sd.note + '）' : '') + '。'
       : '依報案線索啟動救護處置流程，到場後評估並選擇送醫醫院。';
 

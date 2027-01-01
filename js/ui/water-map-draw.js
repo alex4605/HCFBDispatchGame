@@ -1,6 +1,7 @@
 // 水源部署圖的畫面：底圖直接用戰略地圖同一套畫法切出來，上面疊水帶、車、消防栓、護橋與濃煙
 'use strict';
 /** 視窗：格寬（像素）、左上角偏移；bake 是切好的整張底圖，hi 是放大後重畫的那一塊（at：視窗上次移動的時刻） */
+/** @type {{ c: number, ox: number, oy: number, bake: HTMLCanvasElement | null, bc: number, key: string, hi: { cv: HTMLCanvasElement, c: number, box: number[] } | null, at: number }} */
 const WMV = { c: 40, ox: 0, oy: 0, bake: null, bc: 0, key: '', hi: null, at: 0 };
 /** 一格最小、最大幾像素 */
 const WM_ZMIN = 6,
@@ -51,7 +52,7 @@ function wmBakeBox(box, c) {
     w = x1 - x0 + 1,
     h = y1 - y0 + 1,
     cv = document.createElement('canvas'),
-    b = cv.getContext('2d'),
+    b = cv2d(cv),
     old = ctx;
   cv.width = w * c;
   cv.height = h * c;
@@ -126,7 +127,7 @@ function wmDraw(g, w, h, inc) {
   g.fillStyle = '#0d1014';
   g.fillRect(0, 0, w, h);
   g.imageSmoothingEnabled = true;
-  g.drawImage(WMV.bake, WMV.ox, WMV.oy, (WMV.bake.width / WMV.bc) * c, (WMV.bake.height / WMV.bc) * c);
+  if (WMV.bake) g.drawImage(WMV.bake, WMV.ox, WMV.oy, (WMV.bake.width / WMV.bc) * c, (WMV.bake.height / WMV.bc) * c);
   if (WMV.hi) {
     const { cv, box, c: hc } = WMV.hi;
     g.drawImage(cv, wmX(box[0] - 0.5), wmY(box[1] - 0.5), (cv.width / hc) * c, (cv.height / hc) * c);
@@ -143,7 +144,8 @@ function wmDraw(g, w, h, inc) {
   for (const h2 of S.hyd)
     if (h2[0] >= x0 && h2[1] >= y0 && h2[0] <= WMU.box[2] && h2[1] <= WMU.box[3]) wmHydDraw(g, inc, h2, c);
   wspCands(inc).forEach((s, i) => {
-    if (s.kind === 'draft') wmTag(g, wmX(s.at[0]), wmY(s.at[1]), wspMark(i) + ' ' + s.nm + '吸水點', '#2b6ea8', 7);
+    if (s.kind === 'draft' && s.at)
+      wmTag(g, wmX(s.at[0]), wmY(s.at[1]), wspMark(i) + ' ' + s.nm + '吸水點', '#2b6ea8', 7);
   });
   for (const l of W.lines) wmLineDraw(g, inc, W, l);
   if (WMU.drag && WMU.drag.line) wmLineDraw(g, inc, W, WMU.drag.line);

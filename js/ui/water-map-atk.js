@@ -17,9 +17,10 @@ function wmAtk(inc) {
 }
 /** 這條水帶接到哪台攻擊車：指定過就是那台，沒有就是離水帶頭最近的 @param {Incident} inc @param {WaterMapLine} l @param {Unit[]} us */
 function wmAtkNear(inc, l, us) {
-  const e = l.cells.at(-1),
+  const e = l.cells[l.cells.length - 1],
+    id = l.to ? l.to.id : undefined,
     d = (/** @type {Unit} */ u) => Math.hypot(wmpAt(inc, u)[0] - e[0], wmpAt(inc, u)[1] - e[1]);
-  return us.find((u) => u.id === l.to.id) || us.slice().sort((a, b) => d(a) - d(b))[0] || null;
+  return us.find((u) => u.id === id) || us.slice().sort((a, b) => d(a) - d(b))[0] || null;
 }
 /** 接到火場的水帶實際接在哪台攻擊車上 @param {Incident} inc @param {WaterMapLine} l @returns {Unit | null} */
 const wmAtkOf = (inc, l) => wmAtkNear(inc, l, wmAtk(inc));
@@ -47,12 +48,12 @@ function wmAtkState(inc) {
   if (wmpEdited(W)) return { lv: 1, u, why: '' };
   if (w.chains.some((_, i) => wmpWet(inc, i))) return { lv: 3, u, why: '' };
   const why = wspNoUse(s)
-    ? '消防栓' + WS_FLT_NM[s.flt]
-    : w.burst > 0
+    ? '消防栓' + wspFltNm(s)
+    : (w.burst || 0) > 0
       ? '供水線爆管，更換中'
-      : w.clog > 0
+      : (w.clog || 0) > 0
         ? '濾水器堵塞，清除中'
-        : inc.hooked && w.open > 0
+        : inc.hooked && (w.open || 0) > 0
           ? '拆開水帶讓車通過，馬上恢復'
           : '';
   if (why && inflowOf(inc) > 0) return { lv: 4, u, why, t: '主線斷水，水庫車補水中' };

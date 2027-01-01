@@ -261,7 +261,7 @@ function secChiefHTML() {
         ? '局裡現況 · ' + secGoHTML(s.tab) + '<button data-sectip="next" class="trfold">還有什麼事 ▸</button>'
         : s.tip
           ? '小提示 ' +
-            (s.i + 1) +
+            ((s.i || 0) + 1) +
             ' / ' +
             SEC_TIPS.length +
             ' · ' +

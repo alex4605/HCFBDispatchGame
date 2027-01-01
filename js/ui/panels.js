@@ -82,10 +82,7 @@ function callsHTML() {
       .sort((a, b) => a.left - b.left)
       .map((i) => i.id);
   }
-  const list = callOrd
-    .map((id) => findInc(id))
-    .filter(Boolean)
-    .concat(S.inc.filter((i) => callOrd.indexOf(i.id) < 0));
+  const list = callOrd.flatMap((id) => findInc(id) || []).concat(S.inc.filter((i) => callOrd.indexOf(i.id) < 0));
   for (const i of list) {
     const d = KIND[i.k],
       f = fill(i, 0),
@@ -125,7 +122,7 @@ function callsHTML() {
         (i.drill ? '🪖 ' : '') +
         (i.rev
           ? (i.nm || d.n) +
-            (i.pm.lvl > 1 ? ' ' + ['', '一級', '二級', '三級', '四級'][i.pm.lvl] + '火警' : '') +
+            ((i.pm.lvl || 0) > 1 ? ' ' + ['', '一級', '二級', '三級', '四級'][i.pm.lvl || 0] + '火警' : '') +
             (i.pm.trap ? ' 困' + i.pm.trap : '')
           : ldg
             ? '客機' + ldgNm(i) + ' · 等待落地'

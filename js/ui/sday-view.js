@@ -38,7 +38,7 @@ function sdayDrawMap(ctx, c, x0, x1, y0, y1) {
       SDIMG = document.createElement('canvas');
       SDIMG.width = N;
       SDIMG.height = N;
-      const g = SDIMG.getContext('2d'),
+      const g = cv2d(SDIMG),
         im = g.createImageData(N, N);
       for (let k = 0; k < N * N; k++)
         if (SDS[k] < 0.7 && TR[k] !== 1) {
@@ -86,7 +86,7 @@ function sdayDrawMap(ctx, c, x0, x1, y0, y1) {
       SDIMG = document.createElement('canvas');
       SDIMG.width = N;
       SDIMG.height = N;
-      const g = SDIMG.getContext('2d'),
+      const g = cv2d(SDIMG),
         im = g.createImageData(N, N);
       for (let k = 0; k < N * N; k++)
         if (TR[k] === 2) {

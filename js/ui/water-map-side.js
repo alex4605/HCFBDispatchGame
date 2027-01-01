@@ -72,14 +72,15 @@ function wmSideClick(e, inc) {
     foam = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-tfoam]')),
     fold = /** @type {HTMLElement | null} */ (evEl(e).closest('#wmSide [data-wmfold]'));
   if (b) {
-    WMU.note = wmOp(inc, b.dataset.wmop);
+    WMU.note = wmOp(inc, b.dataset.wmop || '');
     WMU.busy = /開始鋪設。$/.test(WMU.note) && !wmpEdited(wmpOf(inc));
   } else if (foam) {
-    WMU.note = wagFoamSet(inc, inc.tac, foam.dataset.tfoam);
+    WMU.note = wagFoamSet(inc, inc.tac, foam.dataset.tfoam || '');
   } else if (fold) {
     // 開合記在 WMU，重寫內容後才不會自己收起來
     e.preventDefault();
-    WMU[fold.dataset.wmfold] = !WMU[fold.dataset.wmfold];
+    const k = fold.dataset.wmfold || '';
+    WMU[k] = !WMU[k];
   } else return false;
   WMU.sideT = 0;
   return true;

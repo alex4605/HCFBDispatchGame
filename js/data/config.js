@@ -3,6 +3,8 @@
 const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('cv'));
 /** 事件目標元素（事件委派：讀 dataset、closest 等動態屬性，回傳 any） @param {Event} e @returns {any} */
 const evEl = (e) => e.target;
+/** 取畫布的 2D 畫筆（瀏覽器都支援，不會是 null） @param {HTMLCanvasElement} c */
+const cv2d = (c) => /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
 let ctx = cv.getContext('2d', { alpha: false });
 const ctxMain = ctx;
 // N：全圖邊長（格）；CITY：市區範圍（CITY×CITY，左上角在 (OX,OY)），其外為東側旗峰美里、南側林港、北側路田阿荷等鄉間

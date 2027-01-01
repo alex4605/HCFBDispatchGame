@@ -85,7 +85,7 @@ const QUICK = {
     // 種子決定去漁港（漁船）還是商港（貨輪）
     where: (x, y) =>
       !!shipSeaSide(x, y) &&
-      (hsh(S.seed % 99991, 711) < 0.5 ? shipAtFishPort(x, y) : zoneOf(x, y) === 'port' && !shipAtFishPort(x, y)),
+      (hsh((S.seed || 0) % 99991, 711) < 0.5 ? shipAtFishPort(x, y) : zoneOf(x, y) === 'port' && !shipAtFishPort(x, y)),
     dlg: () => null, // 船型由地點決定，報案內容跟著船型（ship-quay.js）
   },
   shorefire: {
@@ -115,7 +115,7 @@ const QUICK = {
       ['71', '72'],
     ], // 郊外最近的車不一定有足夠人手，固定加派幫浦車與救助車
     // 走失在郊山，落水在海邊
-    where: (x, y) => (hsh(S.seed % 99991, 709) * 3 < 1 ? zoneOf(x, y) === 'forest' : !!cgaSeaAt(x, y)),
+    where: (x, y) => (hsh((S.seed || 0) % 99991, 709) * 3 < 1 ? zoneOf(x, y) === 'forest' : !!cgaSeaAt(x, y)),
     dlg: () => null,
   },
   airport: {
@@ -188,7 +188,7 @@ const QT = { id: '', inc: 0, seed: 0, note: '', arm: 0 };
 const quickHome = (x, y) => inCity(x, y) && zoneOf(x, y) === 'city';
 /** 依情境建立案件並派出編組；找不到適合的地點回傳 null @param {any} Q @param {(x: number, y: number, k: string) => boolean} where */
 function quickSpawn(Q, where) {
-  const r = (i) => hsh(S.seed % 99991, 700 + i),
+  const r = (i) => hsh((S.seed || 0) % 99991, 700 + i),
     k = Q.ks ? Q.ks[Math.floor(r(9) * Q.ks.length)] : Q.k,
     tv = Q.tv && Q.tv(r),
     sc = Q.dlg(tv && tv.ofF ? '一二三四五六七八九十'[tv.ofF] : '', r);
@@ -214,7 +214,7 @@ function quickSpawn(Q, where) {
       }
       if ((Q.cga || Q.sync) && cgaNeeds(inc)) {
         cgaCall(inc, 1);
-        inc.cgaT = inc.cgaT0 = Math.min(inc.cgaT, Q.cga || 12); // 火還大、人還沒找到的時候就到
+        inc.cgaT = inc.cgaT0 = Math.min(inc.cgaT ?? Infinity, Q.cga || 12); // 火還大、人還沒找到的時候就到
       }
       reindex();
       auto(inc);

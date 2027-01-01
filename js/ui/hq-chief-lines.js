@@ -58,7 +58,8 @@ const HQ_CHIEF = {
       },
       {
         on: () => Object.keys(S.arr || {}).length > 0,
-        t: () => '您改過的 ' + Object.keys(S.arr).length + ' 類派遣編組，我們都照著派。現場回報不夠的，派遣員會再補。',
+        t: () =>
+          '您改過的 ' + Object.keys(S.arr || {}).length + ' 類派遣編組，我們都照著派。現場回報不夠的，派遣員會再補。',
         go: ['cc:arr', '派遣編組'],
       },
       {
@@ -192,30 +193,21 @@ const HQ_CHIEF = {
           const h = chiefCase('fire');
           return !!h && !h.ok;
         },
-        t: () =>
-          chiefWhen(chiefCase('fire')) +
-          chiefCase('fire').nm +
-          '沒有收好。我去看過現場了，車到得晚，水也來得晚。該補哪一塊，我心裡有數。',
+        t: () => chiefThat('fire') + '沒有收好。我去看過現場了，車到得晚，水也來得晚。該補哪一塊，我心裡有數。',
       },
       {
         on: () => {
           const h = chiefCase('fire');
           return !!h && !!h.ok && /^[SA]$/i.test(h.grade || '');
         },
-        t: () =>
-          chiefWhen(chiefCase('fire')) +
-          chiefCase('fire').nm +
-          '打得漂亮。無線電錄音我會拿去當教材，先問過他們同不同意。',
+        t: () => chiefThat('fire') + '打得漂亮。無線電錄音我會拿去當教材，先問過他們同不同意。',
       },
       {
         on: () => {
           const h = chiefCase('resc');
           return !!h && !!h.ok;
         },
-        t: () =>
-          chiefWhen(chiefCase('resc')) +
-          chiefCase('resc').nm +
-          '順利把人帶出來了。繩子和油壓剪都收回來，少一個勾環我都會問。',
+        t: () => chiefThat('resc') + '順利把人帶出來了。繩子和油壓剪都收回來，少一個勾環我都會問。',
       },
       {
         on: () => stnGear().fire.suit === 'en469',
@@ -320,7 +312,8 @@ const HQ_CHIEF = {
       },
       {
         on: () => !!(S.emsAdv && S.emsAdv.thx),
-        t: () => '感謝函累計 ' + S.emsAdv.thx + ' 封。我都影印一份貼在各隊的救護車庫，原件請主秘收好。',
+        t: () =>
+          '感謝函累計 ' + ((S.emsAdv && S.emsAdv.thx) || 0) + ' 封。我都影印一份貼在各隊的救護車庫，原件請主秘收好。',
       },
       {
         on: () => syncVal('er') < 45,
@@ -393,7 +386,7 @@ const HQ_CHIEF = {
             '近七天準時到場 ' +
             Math.round(k.rate * 100) +
             '%，' +
-            stnName(k.worst.si) +
+            (k.worst ? stnName(k.worst.si) : '') +
             '那一帶最常超時。那邊不是人慢，是路太遠。'
           );
         },
@@ -445,8 +438,8 @@ const HQ_CHIEF = {
     L: [
       {
         u: 1,
-        on: () => !!(S.hz && S.hz.dlg.length),
-        t: () => '有 ' + S.hz.dlg.length + ' 件裁罰要請您決定。業者打過電話、議員也打過電話，我都說局長會看。',
+        on: () => chiefDlgN() > 0,
+        t: () => '有 ' + chiefDlgN() + ' 件裁罰要請您決定。業者打過電話、議員也打過電話，我都說局長會看。',
         go: ['prev:haz', '危險物品'],
       },
       {
@@ -463,7 +456,7 @@ const HQ_CHIEF = {
       },
       {
         u: 1,
-        on: () => mallNoted() && !S.mall.chk,
+        on: () => mallNoted() && !!S.mall && !S.mall.chk,
         t: '富安商場的檢舉內容我看過了，不像是亂寫的。請您安排人去一趟，越早越好。',
       },
       {
@@ -495,7 +488,7 @@ const HQ_CHIEF = {
         go: ['prev:fi', '火災調查'],
       },
       {
-        on: () => !!(S.hz && S.hz.rel.med >= 65),
+        on: () => !!(S.hz && S.hz.rel && S.hz.rel.med >= 65),
         t: '媒體最近願意幫忙登宣導。一則短片抵得過我們按一百戶門鈴，不過門鈴還是要按。',
       },
       {
@@ -535,7 +528,7 @@ const HQ_CHIEF = {
         go: ['civil:ov', '總覽'],
       },
       {
-        on: () => S.stats && S.stats.hist.some((/** @type {any} */ h) => h.day >= S.day - 1 && h.ck === 'fire'),
+        on: () => !!S.stats && S.stats.hist.some((/** @type {any} */ h) => h.day >= S.day - 1 && h.ck === 'fire'),
         t: '前面那場火，義消來得很快。我去補給站繞了一圈，熱湯是他們自己家裡煮的。',
       },
       { t: '義消不領薪水，所以不能用命令的。先問他有沒有空，他就會說有空。', go: ['civil:train', '訓練分科'] },
@@ -589,7 +582,10 @@ const HQ_CHIEF = {
       },
       {
         on: () => !!S.lod && S.lod.tot.inj > 0 && !lodPending(),
-        t: () => '到現在因公受傷 ' + S.lod.tot.inj + ' 件。每一件我都記得是哪一個動作出事，新進人員第一堂課由我來講。',
+        t: () =>
+          '到現在因公受傷 ' +
+          (S.lod ? S.lod.tot.inj : 0) +
+          ' 件。每一件我都記得是哪一個動作出事，新進人員第一堂課由我來講。',
         go: ['insp:lod', '職安撫卹'],
       },
       {
@@ -603,7 +599,9 @@ const HQ_CHIEF = {
           return !!T && T.tac >= 3;
         },
         t: () =>
-          '您親自指揮過 ' + S.stats.tot.tac + ' 場，檢討紀錄都在歷史檔案裡。局長的部分，我也是照同一套標準寫的。',
+          '您親自指揮過 ' +
+          (S.stats ? S.stats.tot.tac : 0) +
+          ' 場，檢討紀錄都在歷史檔案裡。局長的部分，我也是照同一套標準寫的。',
         go: ['insp:stats', '勤務戰情'],
       },
       {
