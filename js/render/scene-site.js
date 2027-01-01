@@ -171,18 +171,8 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
         g.stroke();
       }
     }
-    if ((K2 === 'hotbrake' || K2 === 'fuelspill') && c >= 12) scRampSite(g, inc, c, cx, cy);
-    if (K2 === 'aircraft' && !inc.ldg) {
-      g.fillStyle = '#8e939b';
-      g.save();
-      g.translate(cx, cy);
-      g.rotate(0.6);
-      scRR(g, -c * 0.7, -c * 0.09, c * 1.4, c * 0.18, c * 0.06);
-      g.fill();
-      scRR(g, -c * 0.12, -c * 0.5, c * 0.2, c * 1.0, c * 0.05);
-      g.fill();
-      g.restore();
-    }
+    // 迫降、返航的飛機在大地圖上由 mapLandingDraw 畫
+    if (c >= 12 && KIND_SET.airPlane.has(K2) && !(_scOnMap && inc.ldg)) scRampSite(g, inc, c, cx, cy);
     if (K2 === 'lift') {
       g.strokeStyle = 'rgba(200,200,200,.5)';
       g.lineWidth = Math.max(1, c * 0.05);
@@ -192,32 +182,40 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
     }
   })();
 }
-/** 停機坪上的客機：起落架冒煙，或加油車旁一攤油 @param {CanvasRenderingContext2D} g @param {any} inc @param {number} c @param {number} cx @param {number} cy */
+/** 出事的飛機，長度和旁邊的車同一個比例：起落架冒煙，或加油車旁一攤油 @param {CanvasRenderingContext2D} g @param {any} inc @param {number} c @param {number} cx @param {number} cy */
 function scRampSite(g, inc, c, cx, cy) {
-  const L = c * 1.7,
-    k = 1 - Math.min(1, inc.dur ? inc.work / inc.dur : 0);
+  const L = ldgLen(inc) * (_scOnMap ? c : scPpm(c) * MAP_SIG_CELL_M),
+    k = 1 - Math.min(1, inc.dur ? inc.work / inc.dur : 0),
+    dx = Math.sign(inc.ax - inc.x),
+    dy = dx ? 0 : Math.sign(inc.ay - inc.y),
+    off = _scOnMap ? 0 : Math.max(0, L * 0.46 - c * 0.72); // 現場面板比例較大：往外移，翼尖不壓到停在路上的車
+  g.save();
+  g.translate(cx - dx * off, cy - dy * off);
+  if (dx) g.rotate(Math.PI / 2);
   if (inc.k === 'fuelspill') {
     g.fillStyle = 'rgba(28,30,40,.5)';
     g.beginPath();
-    g.ellipse(cx + c * 0.25, cy + c * 0.36, c * 0.5, c * 0.22, 0.2, 0, TAU);
+    g.ellipse(L * 0.02, L * 0.24, L * 0.26, L * 0.1, 0.2, 0, TAU);
     g.fill();
-    g.fillStyle = '#d9dde3';
-    scRR(g, cx + c * 0.16, cy + c * 0.5, c * 0.46, c * 0.17, c * 0.06);
-    g.fill();
-    g.fillStyle = '#2f6fb0';
-    g.fillRect(cx + c * 0.06, cy + c * 0.51, c * 0.1, c * 0.15);
   }
   g.save();
-  g.translate(cx, cy);
+  if (inc.ldg && !ldgSoft(inc)) g.rotate(0.3);
   g.scale(L / 64, L / 64);
-  civJet(g, 64, AIR_LIV[inc.id % AIR_LIV.length], false);
+  ldgPlane(g, inc);
+  g.restore();
+  if (inc.k === 'fuelspill') {
+    g.translate(L * 0.1, L * 0.3);
+    airBowser(g, L * 0.25, false);
+  }
   g.restore();
   if (inc.k !== 'hotbrake' || !k) return;
+  const gx = cx - dx * (off - L * 0.07),
+    gy = cy - dy * (off - L * 0.07);
   for (let i = 0; i < 8; i++) {
     const ph = (S.t * 0.25 + i / 8) % 1;
     g.fillStyle = 'rgba(200,198,190,' + (0.4 * k * (1 - ph)).toFixed(3) + ')';
     g.beginPath();
-    g.arc(cx + c * (0.05 + 0.5 * ph), cy + c * (0.12 - 0.35 * ph), c * (0.05 + 0.13 * ph), 0, TAU);
+    g.arc(gx + L * 0.3 * ph, gy - L * 0.2 * ph, L * (0.03 + 0.08 * ph), 0, TAU);
     g.fill();
   }
 }

@@ -1,7 +1,16 @@
 // 戰略地圖：迫降客機進場、觸地滑行、停在跑道旁（資料見 sim/air-landing.js）；只負責畫面，不改模擬狀態
 'use strict';
-const LDG_LEN = 1.9, // 機身長（格），和停機坪上的客機同尺寸
+const LDG_LEN = 1.9, // 客機機身長（格），和停機坪上的客機同尺寸
+  LDG_LEN_S = 1.1, // 小型航空器（航空器事故）的機身長（格）
   LDG_MIN = 24; // 縮小時至少畫這麼長（像素）
+/** 出事飛機的機身長（格） @param {any} inc */
+const ldgLen = (inc) => (inc.k === 'aircraft' ? LDG_LEN_S : LDG_LEN);
+/** 畫出事的飛機（機身長 64 單位、機頭朝 +x）：航空器事故和戰術畫面一樣是螺旋槳小飛機，其餘是客機 @param {CanvasRenderingContext2D} g @param {any} inc */
+function ldgPlane(g, inc) {
+  const col = AIR_LIV[inc.id % AIR_LIV.length];
+  if (inc.k === 'aircraft') airProp(g, 64, { col });
+  else civJet(g, 64, col, false);
+}
 /** 這一刻飛機的位置、機頭方向與高度（0 在地面，1 為剛進入畫面） @param {any} inc @returns {{ x: number, y: number, hd: number, alt: number }} */
 function ldgPos(inc) {
   const { at, dir } = inc.ldg,
@@ -84,7 +93,7 @@ function mapLandingDraw(c, air) {
     if (air && ldgLeft(inc) > LDG_FINAL && c < SC_MAP) ldgTag(inc, c, (inc.x + 0.5) * c, (inc.y - 1.1) * c - 14);
     if (S.t < g.at - LDG_FINAL || S.t < g.at !== air) continue;
     const p = ldgPos(inc),
-      L = Math.max(LDG_MIN, LDG_LEN * c),
+      L = Math.max(LDG_MIN, ldgLen(inc) * c),
       x = p.x * c,
       y = p.y * c;
     if (x < cam.x - L * 2 || x > cam.x + cw + L * 2 || y < cam.y - L * 2 || y > cam.y + ch + L * 2) continue;
@@ -103,7 +112,7 @@ function mapLandingDraw(c, air) {
     const k = (L / 64) * (1 + p.alt * 0.25);
     ctx.scale(k, k);
     if (g.st === LDG_ST.roll && !ldgSoft(inc)) ldgSparks(64, 1 - Math.min(1, (S.t - g.at) / ldgRollT(inc)) * 0.6);
-    civJet(ctx, 64, AIR_LIV[inc.id % AIR_LIV.length], false);
+    ldgPlane(ctx, inc);
     if (air || g.st === LDG_ST.roll) {
       // 防撞燈與落地燈
       const on = (S.t * 1.6) % 1 < 0.18;

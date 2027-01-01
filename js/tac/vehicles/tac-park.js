@@ -51,7 +51,13 @@ const TAC_VGAP = 2;
 const TAC_VWID = { 91: 2.1, 95: 2.5, 99: 2.1, 41: 2, 警: 1.9, 43: 1.9, 履: 1.6, 16: 2.3, 機: 3, 艇: 2.2 };
 function tacMPU(inc, B) {
   const d = KIND[inc.k];
-  return d.fac || KIND_SET.hugeSite.has(inc.k) ? 10 : B.F >= 7 || KIND_SET.largeSite.has(inc.k) ? 8 : 4.5;
+  return d.fac || KIND_SET.hugeSite.has(inc.k)
+    ? 10
+    : B.F >= 7 || KIND_SET.largeSite.has(inc.k)
+      ? 8
+      : KIND_SET.jetSite.has(inc.k)
+        ? 6.5
+        : 4.5;
 }
 function tacParkModel(inc, B) {
   const L = B.L,

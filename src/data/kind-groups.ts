@@ -69,6 +69,9 @@ export const KIND_SET = {
   /** 每格較大的廠區、較大的大樓 */
   hugeSite: set('warehouse coldstore chemfire wastefire landfill'),
   largeSite: set('deptfire hospfire'),
+  /** 停著一架客機的機坪與跑道 */
+  airPlane: set('aircraft airlanding hotbrake fuelspill cabinsmoke'), // 現場有一架出事的飛機
+  jetSite: set('airlanding hotbrake fuelspill cabinsmoke'),
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
   /** 多為固定玻璃帷幕 */

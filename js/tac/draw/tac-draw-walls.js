@@ -96,6 +96,8 @@ function tacDrawFloorWalls(g, B, G, L, vf, t, burnt) {
             ? '#38352f'
             : '#23262c';
   };
+  // 飛機的艙門、斷口由 tac-air-draw.js 畫
+  if (airYard(B)) return;
   for (const a of L.N)
     for (const bc of tacNb(B, vf, a.c)) {
       if (bc < a.c || (opn && a.nbO && L.N[bc].nbO) || (B.out && !a.walled && !L.N[bc].walled)) continue;

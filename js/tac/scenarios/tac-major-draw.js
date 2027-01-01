@@ -75,34 +75,6 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
     }
     return true;
   }
-  if (k === 'nose' || k === 'fuse' || k === 'tail') {
-    g.fillStyle = dark ? '#1a1816' : '#d8dce2';
-    const rr =
-      k === 'nose'
-        ? [r[0] + r[2] * 0.2, r[1] + r[3] * 0.2, r[2] * 0.8, r[3] * 0.6]
-        : [r[0], r[1] + r[3] * 0.2, r[2], r[3] * 0.6];
-    g.fillRect(rr[0], rr[1], rr[2], rr[3]);
-    if (k !== 'tail') {
-      g.fillStyle = 'rgba(60,90,130,.7)';
-      for (let xx = rr[0] + 6; xx < rr[0] + rr[2] - 4; xx += 8) g.fillRect(xx, rr[1] + 3, 4, 4);
-    }
-    if (k === 'tail') {
-      g.fillStyle = dark ? '#1a1816' : '#c8332c';
-      g.fillRect(r[0] + r[2] * 0.5, r[1], r[2] * 0.3, r[3]);
-    }
-    return true;
-  }
-  if (k === 'wing') {
-    g.fillStyle = dark ? '#1a1816' : '#b8bcc4';
-    g.beginPath();
-    g.moveTo(r[0], r[1] + r[3] * 0.8);
-    g.lineTo(r[0] + r[2], r[1] + r[3] * 0.35);
-    g.lineTo(r[0] + r[2], r[1] + r[3] * 0.6);
-    g.lineTo(r[0], r[1] + r[3]);
-    g.closePath();
-    g.fill();
-    return true;
-  }
   if (k === 'crowd' || k === 'venue' || k === 'gate') {
     if (k === 'gate') {
       g.fillStyle = '#3a3833';
