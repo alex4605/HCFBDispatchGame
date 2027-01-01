@@ -222,6 +222,7 @@ function econDonChance() {
 function econPickDonation(rep) {
   const r = rep == null ? 100 : Number(rep);
   // 依評鑑層級決定可觸發的捐贈類型與額度（台灣實務以救護車、警備／指揮車最常見，高評鑑漸增企業重車捐贈）
+  /** @type {{ w: number, kind: string, codes: string[], free?: boolean, bMin: number, bMax: number, note: string }[]} */
   const pool = [
     {
       w: 34,

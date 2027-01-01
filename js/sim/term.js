@@ -110,7 +110,7 @@ function termPickGoals(T) {
   if (M.also) out.push(...keys.splice(keys.indexOf(M.also), 1));
   let i = 0;
   while (out.length < 3 && keys.length) {
-    const j = Math.floor(termRoll((S.seed | 0) * 31 + T.n * 7 + T.yr, 40 + i++) * keys.length);
+    const j = Math.floor(termRoll(((S.seed || 0) | 0) * 31 + T.n * 7 + T.yr, 40 + i++) * keys.length);
     out.push(keys.splice(j, 1)[0]);
   }
   return out;
@@ -133,7 +133,7 @@ function termEnsure() {
     const d0 = S.day <= 2 ? 1 : S.day;
     const T = {
       n: 1,
-      mayor: Math.floor(termRoll(S.seed | 0, 77) * TERM_MAYORS.length),
+      mayor: Math.floor(termRoll((S.seed || 0) | 0, 77) * TERM_MAYORS.length),
       yr: 1,
       met: 0,
       d0,
@@ -244,7 +244,8 @@ function termReview(T) {
     if (stay) {
       const old = T.mayor;
       T.n++;
-      T.mayor = (old + 1 + Math.floor(termRoll(T.n, S.seed | 0) * (TERM_MAYORS.length - 1))) % TERM_MAYORS.length;
+      T.mayor =
+        (old + 1 + Math.floor(termRoll(T.n, (S.seed || 0) | 0) * (TERM_MAYORS.length - 1))) % TERM_MAYORS.length;
       T.yr = 1;
       T.met = 0;
       T.d0 = S.day;

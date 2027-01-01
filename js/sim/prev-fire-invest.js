@@ -113,9 +113,10 @@ function fiInvestigate(id) {
     fi: id,
   });
   const hq = S.units.filter((u) => u.hq && u.code === '警' && u.st === 'idle');
+  /** @type {Unit | null} */
   let u = null;
   if (hq.length) {
-    const p = hq.map((x) => [x, chase(getF(d, modeOf(x.code)), x)]).find((a) => a[1]);
+    const p = hq.map((x) => /** @type {[Unit, any]} */ ([x, chase(getF(d, modeOf(x.code)), x)])).find((a) => a[1]);
     if (p) {
       u = p[0];
       u._dp = p[1];
@@ -166,7 +167,7 @@ function fiDaily() {
       }
       fiLog(c.n + '：逾期未完成調查，遭議會與媒體質疑（評鑑 -' + p + '，媒體信任 -5、議會關係 -3）');
       msg = '火災調查逾期：' + c.n + '（評鑑 -' + p + '）';
-    } else if (c.st === 'act' && S.day > c.actDue) {
+    } else if (c.st === 'act' && S.day > (c.actDue || 0)) {
       c.st = 'done';
       fiLog(c.n + '：未辦理宣導活動，結案');
     }

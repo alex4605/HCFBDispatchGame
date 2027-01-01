@@ -43,7 +43,7 @@ function arrDefault(k) {
     if (d.fire)
       return arrGear(
         k,
-        (d.wild ? WARR[1] : ARR[1]).map((x) => /** @type {[string,number,number?]} */ (x.slice())),
+        ((d.wild ? WARR[1] : ARR[1]) || []).map((x) => /** @type {[string,number,number?]} */ (x.slice())),
       );
     if (d.cls === '救護') return [['91', 1]];
     return [
@@ -70,7 +70,7 @@ function arrDefault(k) {
 const arrCustom = (k) => !!(S.arr && S.arr[k] && !(KIND[k] && KIND[k].disguise));
 /** @param {string} k @returns {Array<[string,number,number?]>} */
 function arrGet(k) {
-  const o = arrCustom(k) && S.arr[k];
+  const o = arrCustom(k) && S.arr && S.arr[k];
   return o ? o.map((x) => /** @type {[string,number,number?]} */ (x.slice())) : arrDefault(k);
 }
 /** 這個案件適用的 ARR 鍵 @param {Incident} inc */

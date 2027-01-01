@@ -35,7 +35,8 @@ function wspFlows(inc, P) {
       p = i ? wspExtraPumps(inc, i) : 1;
     let v = 0;
     if (!i) v = wspMainSup(inc, P);
-    else if (c.on && !(c.open > 0) && s && p) v = wspSrcSup(inc, s, Math.min(c.n, p), c.hose, wspShareOf(inc, s));
+    else if (c.on && !((c.open || 0) > 0) && s && p)
+      v = wspSrcSup(inc, s, Math.min(c.n, p), c.hose, wspShareOf(inc, s));
     const g = c.join === undefined ? i : c.join;
     if (g !== i) v = Math.min(v, Math.max(0, wspChainCap(c.trunk || 10, 1, 0, c.hose) - sum[g]));
     sum[g] = (sum[g] || 0) + v;
@@ -174,18 +175,18 @@ function wmpWalk(inc, V = wmpOf(inc)) {
           done = true;
           break;
         }
-        car = l.to.id;
+        car = l.to.id || 0;
       }
       if (seen.has(car)) break;
       seen.add(car);
       ids.push(car);
-      l = V.lines.find((v) => v.from.t === 'car' && v.from.id === car);
+      l = V.lines.find((v) => v.from.t === 'car' && v.from.id === car) || null;
       // 車就停在消防栓旁：水帶種類看它往下拉的那一條
       if (l && ids.length === 1 && s.line && (s.line.cells.length === 1 || s.src.hard)) hose = l.hose;
       car = 0;
     }
     if (done) {
-      all.push({ ...s.src, ids, path, seg: wmpSeg(path), hose });
+      all.push({ ...s.src, ids, path, seg: wmpSeg(path), hose: /** @type {'65' | 'ldh'} */ (hose) });
       continue;
     }
     if (ids.length <= far) continue;
@@ -254,7 +255,7 @@ function wmpOwnOf(list) {
 /** 第 i 條鏈還要幾秒接好：0 已經接好、-1 還沒開始 @param {Incident} inc @param {number} i */
 function wmpLeft(inc, i) {
   const c = wspOf(inc).chains[i];
-  if (i) return c.on ? 0 : c.hk > 0 && wspExtraPumps(inc, i) ? c.hk : -1;
+  if (i) return c.on ? 0 : c.hk && c.hk > 0 && wspExtraPumps(inc, i) ? c.hk : -1;
   return inc.hooked ? 0 : inc.hook > 0 ? inc.hook : -1;
 }
 /** 這條水帶裡有水在流 @param {Incident} inc @param {number} i 第幾條鏈 */
@@ -262,8 +263,8 @@ function wmpWet(inc, i) {
   const w = wspOf(inc),
     c = w.chains[i];
   if (!inc.hooked) return false;
-  if (!i) return !wspDown(inc) && !(w.open > 0);
-  return !!c.on && !(c.open > 0) && !wspNoUse(w.src[c.src]) && wspExtraPumps(inc, i) > 0;
+  if (!i) return !wspDown(inc) && !((w.open || 0) > 0);
+  return !!c.on && !((c.open || 0) > 0) && !wspNoUse(w.src[c.src]) && wspExtraPumps(inc, i) > 0;
 }
 /** 圖上這條線對應到的水源：沿用已知的，沒有就新增 @param {Incident} inc @param {WaterPath} p @param {Set<number>} used @returns {WaterSource} */
 function wmpSrcOf(inc, p, used) {
@@ -448,8 +449,10 @@ function wmpRescue(inc) {
 }
 /** 這台車退出供水線：把它和接在它身上的水帶收掉，其他線照常。還有別的線可用回傳 true @param {Incident} inc @param {number} id */
 function wmpDrop(inc, id) {
-  wmpStrip(inc.wmp, id);
-  return wmpApply(inc, inc.wmp.live).length > 0;
+  const W = inc.wmp;
+  if (!W) return false;
+  wmpStrip(W, id);
+  return !!W.live && wmpApply(inc, W.live).length > 0;
 }
 /** 把這台車和接在它身上的水帶從圖上拿掉 @param {WaterMap} W @param {number} id */
 function wmpStrip(W, id) {
@@ -511,11 +514,12 @@ function wmpAutoLay(inc) {
 }
 /** @param {Incident} inc @param {WaterSource} s @param {Unit[]} us @param {string} hose @param {number} i */
 function wmpHydLay(inc, s, us, hose, i) {
-  const path = wmpRoute(inc, s.at);
+  const path = s.at ? wmpRoute(inc, s.at) : [];
   return path.length ? wmpLay(path, us, hose, i) : null;
 }
 /** 自動架設的吸水點：一台車在岸邊吸水，往火場送 @param {Incident} inc @param {WaterSource} s @param {Unit[]} us */
 function wmpDraftLay(inc, s, us) {
+  if (!s.at) return null;
   const u = us.find((v) => WMP_HARD[v.code]) || us[0],
     [x, y] = s.at,
     p = [];

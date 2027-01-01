@@ -40,7 +40,7 @@ const ldgWait = (inc) => !!inc.ldg && inc.ldg.st < LDG_ST.stop;
 /** 滑行幾秒停下來（等減速） @param {any} inc */
 const ldgRollT = (inc) => (2 * Math.abs(inc.x + 0.5 - ldgTouchX(inc.ldg.dir))) / LDG_V;
 /** 觸地點 @param {number} dir */
-const ldgTouchX = (dir) => (dir > 0 ? AP.x0 + AL.rx[0] + LDG_TD : AP.x0 + AL.rx[1] + 1 - LDG_TD);
+const ldgTouchX = (dir) => (AP ? AP.x0 : 0) + (dir > 0 ? AL.rx[0] + LDG_TD : AL.rx[1] + 1 - LDG_TD);
 /** 離觸地還有幾秒 @param {any} inc */
 const ldgLeft = (inc) => Math.max(0, inc.ldg.at - S.t);
 /** 面板與地圖上的短句 @param {any} inc */

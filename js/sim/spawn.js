@@ -130,7 +130,7 @@ function spawn(o) {
   const fs = getF(probe, 0);
   let ok = false;
   for (let i = 0; i < S.nst; i++)
-    if (fs.D[K(SPOT[i].x[0], SPOT[i].x[1])] !== INF) {
+    if (fs.D[K(stnGate(i)[0], stnGate(i)[1])] !== INF) {
       ok = true;
       break;
     }
@@ -138,7 +138,7 @@ function spawn(o) {
   const fb = getF(probe, 1);
   let bigOK = false;
   for (let i = 0; i < S.nst; i++)
-    if (fb.D[K(SPOT[i].x[0], SPOT[i].x[1])] !== INF) {
+    if (fb.D[K(stnGate(i)[0], stnGate(i)[1])] !== INF) {
       bigOK = true;
       break;
     }
@@ -151,7 +151,7 @@ function spawn(o) {
     if (!bigOK && kindNeedsBig(o.k) && tries < 8) return spawn({ ...o, tries: tries + 1 });
     const k = !bigOK && kindNeedsBig(o.k) ? 'ems' : o.k;
     const L = z === 'airport' && bigOK ? ldgPlan(k, o) : null;
-    if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
+    if (L && L.c && L.a) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
     const hw = hwSpot(k, z, c, a);
     return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, L ? L.ov : k === o.k ? o.ov : null);
   }
@@ -180,7 +180,7 @@ function spawn(o) {
     if (KIND[k].lmkOnly) return;
   }
   const L = z === 'airport' && bigOK ? ldgPlan(k, null) : null;
-  if (L && L.c) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
+  if (L && L.c && L.a) return makeInc(k, L.c, L.a, z, bigOK, {}, L.ov, L.ldg);
   const hw = hwSpot(k, z, c, a);
   return makeInc(k, c, hw, z, bigOK || hw !== a, hw === a ? probe : {}, L ? L.ov : null);
 }

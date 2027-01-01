@@ -36,12 +36,12 @@ const SELF_TIME = { d: 45, w: 0.3 };
 const SELF_UP = [0.4, 0.9];
 const SELF_UP_MOR = 3;
 
-const selfOn = () => !!S.tr && !!SELF_START[S.trait];
+const selfOn = () => !!S.tr && !!SELF_START[S.trait || ''];
 
 /** 開局的底子（titleStart 在模式的開局設定之後呼叫） */
 function traitBoot() {
   if (!selfOn()) return;
-  const A = SELF_START[S.trait],
+  const A = SELF_START[S.trait || ''],
     k = S.mode === 'rescue' ? SELF_RESCUE : 1,
     add = (o, f, d) => (o[f] = Math.max(0, Math.min(100, o[f] + d)));
   add(hrEnsure(), 'morale', A.mor * k);
@@ -63,7 +63,7 @@ function traitBoot() {
       const n = Math.min(certStaff(si) - (S.tp[si] || 0), certStaff(si) >= 30 ? 2 : 1);
       if (n <= 0) continue;
       S.tp[si] += n;
-      S.tr.tp += n;
+      if (S.tr) S.tr.tp += n;
     }
     certDirty();
   }
@@ -72,9 +72,9 @@ function traitBoot() {
 
 /** 弟兄對局長的觀感 0～1：熟了、一起做過事，就不再看出身 */
 function traitGrow() {
-  if (!selfOn()) return 0;
-  const T = S.tr,
-    time = Math.min(1, (S.day - 1) / SELF_TIME.d) * SELF_TIME.w,
+  const T = S.tr;
+  if (!T || !selfOn()) return 0;
+  const time = Math.min(1, (S.day - 1) / SELF_TIME.d) * SELF_TIME.w,
     tac = statsEnsure().tot.tac || 0,
     vis = (S.visit && S.visit.tot) || 0;
   let d = 0;
@@ -88,7 +88,7 @@ function traitGrow() {
 /** 長期士氣加減（hrMoraleTarget 呼叫）；沒有體質是 0 */
 function traitMor() {
   if (!selfOn()) return 0;
-  const [a, b] = SELF_MOR[S.trait];
+  const [a, b] = SELF_MOR[S.trait || ''];
   return (a + (b - a) * traitGrow()) * (S.mode === 'rescue' ? SELF_RESCUE : 1);
 }
 
@@ -109,7 +109,7 @@ function traitTacStep(inc, B, dt) {
 function selfClose(inc, Bs) {
   const T = S.tr,
     K = KIND[inc.k];
-  if (K.cls !== '火警') return;
+  if (!T || K.cls !== '火警') return;
   if (S.trait === 'medic' && Bs.length) T.n++;
   if (S.trait !== 'vol') return;
   // 沒有親自指揮的大火，由現場指揮官安排，兩邊都會上
@@ -126,8 +126,8 @@ function selfClose(inc, Bs) {
 
 /** 換日：觀感到了下一個階段 */
 function selfDaily() {
-  if (!selfOn()) return;
   const T = S.tr;
+  if (!T || !selfOn()) return;
   if (T.up >= SELF_UP.length || traitGrow() < SELF_UP[T.up]) return;
   // 光靠時間不算：至少要親自指揮過一次，或兩邊一起做過一場
   if (!(S.trait === 'medic' || S.trait === 'vol' ? T.n : statsEnsure().tot.tac)) return;

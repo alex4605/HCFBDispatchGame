@@ -66,7 +66,9 @@ let SDS = null,
   SDFLZ = null,
   SDIMG = null;
 function sdayS() {
-  return S.sday || (S.sday = { next: 9 + ((((S.seed | 0) % 4) + 4) % 4), sched: null, cur: null, log: [], seq: 1 });
+  return (
+    S.sday || (S.sday = { next: 9 + (((((S.seed || 0) | 0) % 4) + 4) % 4), sched: null, cur: null, log: [], seq: 1 })
+  );
 }
 function sdayName(k, lv) {
   return SDAY[k].lv[lv];
@@ -234,7 +236,7 @@ function sdayVolSend(inc, cur) {
         ' 組' +
         (civ ? '開自用車' : '搭義消警備車') +
         '趕往現場協助，預計 ' +
-        (etaTo(u, inc) + Math.round(u.turn)) +
+        ((etaTo(u, inc) || 0) + Math.round(u.turn)) +
         ' 秒到達。',
     );
   } else u.gone = 1;

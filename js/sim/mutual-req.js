@@ -39,7 +39,8 @@ function mrNew() {
 }
 /** 移除一件請求 */
 function mrDrop(r) {
-  S.mr.splice(S.mr.indexOf(r), 1);
+  const L = S.mr || [];
+  L.splice(L.indexOf(r), 1);
   if (sel === r.id) sel = null;
 }
 /** 婉拒（或放著不回） */
@@ -77,6 +78,7 @@ function mrStep(dt) {
 }
 /** 能派去支援的待命車：USAR 只能由特搜分隊出勤，其他依車種；待命車多的分隊排前面 */
 function mrCands(g) {
+  const idle = S.ix ? S.ix.idle : [];
   return S.units
     .filter(
       (u) =>
@@ -85,7 +87,7 @@ function mrCands(g) {
         fleetCanRun(u) &&
         (g.c === 'usar' ? u.usar && u.code !== '99' : u.code === g.c && !u.usar),
     )
-    .sort((a, b) => S.ix.idle[b.si] - S.ix.idle[a.si]);
+    .sort((a, b) => idle[b.si] - idle[a.si]);
 }
 /** 照對方要的車種挑滿；不夠回傳 null */
 function mrPick(r) {
@@ -159,7 +161,7 @@ function mrNeedHTML(r, g, sel) {
           '"' +
           (on.includes(u) ? ' class="on"' : '') +
           ' title="該分隊待命 ' +
-          S.ix.idle[u.si] +
+          (S.ix ? S.ix.idle[u.si] : 0) +
           ' 車">' +
           u.cs +
           '</button>',

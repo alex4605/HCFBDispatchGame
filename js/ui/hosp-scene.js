@@ -115,6 +115,7 @@ function hospvLane(G, L, hi, t) {
     const o = HOSP_OUT.get(u.id);
     if (o && o.hi === hi && o.t < HOSPV_OUT_T) put(u, hospvCarOut(o, L), 0, '#15803d');
   }
+  hospvPolice(G, crews);
   // 車號，底色是交接階段的顏色
   g.font = '700 8px ' + FONT;
   g.textAlign = 'center';
@@ -242,10 +243,15 @@ function drawHospView() {
   for (const v of flow.men) near.push([v.x, v.y]);
   const docs = hospDocRunAt(P, hi);
   for (const v of docs) near.push([v.x, v.y]);
+  const kins = hospKinNow(P, hi, crews),
+    cops = hospCopNow(P, hi, crews, hospvWay(P));
+  for (const v of kins.concat(cops)) near.push([v.x, v.y]);
   if (Q.psy) hospPsyGate(G, L, near);
   hospFlowDraw(G, P, flow, t, say);
   hospDocRunDraw(G, docs, hi, t, say);
   hospTripDraw(G, trips, t);
+  hospKinDraw(G, kins);
+  for (const v of cops) hospCop(G, v);
   for (const [u, w] of draws) hospCrewDraw(G, u, w);
 
   say([Q.st.x + 2.2, Q.st.y + 1.3], 'nurse');

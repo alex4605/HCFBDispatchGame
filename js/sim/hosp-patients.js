@@ -125,6 +125,8 @@ function hospBoard(u, inc, first, carry) {
     u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d), ecg: hospEcg(inc, d) }]; // prettier-ignore
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
   if (u.hpt) HOSP_BRIEF.set(u.hpt, inc);
+  // 救護案件的親友與戒護員警跟第一位病人同車
+  if (u.hpt && u.hpt.length === 1 && first && KIND[inc.k].cls === '救護') Object.assign(u.hpt[0], emsRiders(inc));
 }
 
 /** 救護案件的病人已經由別台車送走：這台車不必再跑一趟醫院 @param {any} inc */
@@ -204,6 +206,8 @@ function hospAdmit(u, hi, T) {
       e: free('ed', 'e'),
       o: free('obs', 'o'),
       ecg: v.ecg,
+      ...(v.kin && { kin: v.kin }),
+      ...(v.cop && { cop: 1 }),
       T,
       go,
       rush: !i && v.c && route[0][0] === 'resus' && !hospCath(u) ? 1 : 0,

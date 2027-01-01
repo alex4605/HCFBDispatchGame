@@ -25,7 +25,7 @@ function nearHyd(inc) {
 function arrNeed(level, wild, trap) {
   const acc = {},
     tbl = wild ? WARR : ARR;
-  for (let l = 1; l <= level; l++) for (const it of tbl[l]) acc[it[0]] = (acc[it[0]] || 0) + it[1];
+  for (let l = 1; l <= level; l++) for (const it of tbl[l] || []) acc[it[0]] = (acc[it[0]] || 0) + it[1];
   const order = ['11', '21', '57', '61', '75', '71', '履', '41', '91'];
   return order
     .filter((c) => acc[c])
@@ -65,7 +65,7 @@ function mkFire(d) {
   if (trap >= 1 && !need.some((g) => g.c.indexOf('71') >= 0)) need.push(G(['71'], 1, '救助器材車'));
   if (stab === '低' && !d.wild) need.push(G(['履'], 1, '消防機器人'));
   if (load === '極高' && !need.some((g) => g.c.indexOf('57') >= 0) && !d.wild) need.push(G(['57'], 1, '泡沫車'));
-  const LF = { 低: 0.85, 中: 1, 高: 1.25, 極高: 1.5 }[load];
+  const LF = { 低: 0.85, 中: 1, 高: 1.25, 極高: 1.5 }[load] || 1;
   const tot = need.reduce((a, g) => a + g.n, 0);
   return {
     need,

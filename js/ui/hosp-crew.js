@@ -50,7 +50,7 @@ function hospCrew(u, a, car, L, Q, s) {
     up = -Math.PI / 2,
     tail = [car.x - Math.cos(car.hd) * 4, car.y - Math.sin(car.hd) * 4],
     // 精神專科只有一個出入口：先直直走完門禁再轉彎
-    ym = Q.psy || rush ? L.walk : L.hall.y + 4.7,
+    ym = Q.psy || rush ? L.walk : L.hall.y + 4.2,
     rx = bed.x - 0.74,
     ry = bed.y + bed.h / 2 + 0.1,
     p = (S.hospPt || []).find((/** @type {any} */ x) => x.u === u.id);
@@ -76,32 +76,41 @@ function hospCrew(u, a, car, L, Q, s) {
 /** 推床由車尾到換床的地方：一般個案進檢傷格，危急個案直接進急救室；r 為進度，前面是組員駕駛，進門後換院內的人接手 @param {any} C */
 function hospCrewIn(C) {
   const { w, L, Q, el, t0, rush, from, car, id } = C,
-    e = el - t0.off,
-    pts = [C.tail, ...C.inn, ...(rush ? [[from.x, L.walk], [from.x, from.y]] : [[from.x, C.ym], [from.x, from.y]])], // prettier-ignore
-    avail = t0.tri - t0.off + (rush ? (t0.doc - t0.tri) * 0.5 : -0.1),
+    A = hospAlightT(t0), // 先下車
+    e = el - t0.off - A,
+    // 門在車尾後方時斜著走過去，不在車尾轉直角
+    far = C.tail[0] - L.door > 3,
+    pts = [C.tail, ...(far ? [[C.tail[0] - 1.7, L.hall.y - 1.1], ...C.inn.slice(1)] : C.inn), ...(rush ? [[from.x, L.walk], [from.x, from.y]] : [[from.x, C.ym], [from.x, from.y]])], // prettier-ignore
+    avail =
+      t0.tri - t0.off - A + (rush ? (t0.doc - t0.tri) * 0.5 : Math.min(1, (t0.doc - t0.tri) * (C.ecg ? 0.03 : 0.32))),
     v = hospGo(pts, e, avail),
     len = hospLen(pts),
-    L1 = hospLen([C.tail, ...C.inn.slice(0, 2)]),
+    L1 = hospLen(pts.slice(0, 3)),
     e1 = (L1 / len) * Math.min(avail, len / HOSP_WALK), // 推到門口的時刻
     at = v.q * len,
     c = Math.cos(v.a) * 1.5,
     s = Math.sin(v.a) * 1.5,
     front = [v.x + c, v.y + s],
     door = [L.door + 1.3, L.hall.y + 1.1];
-  w.st = { x: v.x, y: v.y, a: v.a + (rush ? Math.PI : 0), pat: C.load ? 1 : 0 };
-  w.man[0] = { x: v.x - c, y: v.y - s, a: v.a, mv: v.mv };
+  if (e < 0) hospAlightOut(C, 1 + e / A, v.a);
+  else {
+    w.st = { x: v.x, y: v.y, a: v.a + (rush ? Math.PI : 0), pat: C.load ? 1 : 0 };
+    w.man[0] = { x: v.x - c, y: v.y - s, a: v.a, mv: v.mv };
+    if (far && at < 1.6) w.cut = car.x - 2.95;
+  }
+  // 戒護的員警跟在後面
+  w.copAt = e < 0.2 ? { x: C.tail[0] + 0.7, y: C.tail[1], a: Math.PI, mv: 1 } : hospBehind(pts, v.q, 2.9, v.mv);
+  if (e < 0.2) w.copAt.x += (0.2 - e) * 2;
   if (at < L1) {
-    w.man[1] = { x: front[0], y: front[1], a: v.a, mv: v.mv };
+    w.man[1] = hospAlightDrv(C, e + A, e1 + A);
     if (C.load && !rush) {
-      const h = hospGo([hospPorterHome(L, Q), door], e, e1);
+      const h = hospGo([hospPorterHome(L, Q), door], e + A, e1 + A);
       w.staff.push([h.x, h.y, h.mv ? h.a : -Math.PI / 2, 'porter', id, { step: h.mv ? hospStep(S.t) : 0 }]);
     }
   } else {
     // 駕駛走回車上，準備移車
-    const b = hospGo([[C.tail[0], L.hall.y - 1.1].map((x, i) => (i ? x : L.door)), [car.x + 1, L.laneIn + 1.5]], e - e1, t0.doc - t0.off - e1); // prettier-ignore
-    const v0 = hospAlong(pts, L1 / len, 0.6),
-      m = hospMix({ x: v0.x + Math.cos(v0.hd) * 1.5, y: v0.y + Math.sin(v0.hd) * 1.5 }, b, hosp01((e - e1) / 0.7)); // 放開推床、轉身
-    w.man[1] = b.q < 1 ? { ...b, x: m.x, y: m.y } : null;
+    const b = hospGo([[L.door + 1, L.hall.y - 1.2], [C.tail[0] - 0.6, C.tail[1] + hospDrvSide(Q) * 1.5], [car.x + 1.4, car.y + hospDrvSide(Q) * 1.5]], e - e1, t0.doc - t0.off - A - e1 - 0.15); // prettier-ignore
+    w.man[1] = b.q < 1 ? b : null;
     const h = hospStepTo(door, front, (e - e1) / 1.2, v.a);
     if (C.load || !v.mv) w.staff.push([h.x, h.y, v.mv ? v.a : v.a + Math.PI, rush ? 'nurse' : 'porter', id, { pose: 'hands', step: v.mv ? hospStep(S.t) : 0 }]); // prettier-ignore
   }
@@ -117,7 +126,7 @@ const HOSP_CREW = {
   tri(C) {
     const { w, el, t0, rush, from, to, up, id, Q } = C,
       d = t0.doc - t0.tri,
-      Lf = Math.min(2.8, d * (rush || C.ecg ? 0.45 : 0.8)), // 過床花的時間
+      Lf = Math.min(2.8, d * (rush || C.ecg ? 0.45 : 0.65)), // 過床花的時間
       z = (el - (C.ecg ? t0.tri + Math.min(0.3, d * 0.05) : t0.doc - Lf)) / Lf;
     hospCrewIn(C);
     if (rush) hospTeam(w, C.bed, id);
@@ -211,11 +220,27 @@ function hospTeam(w, bed, id) {
 /** 車上這位病人的編號：到院後與床上是同一個人 @param {any} u */
 const hospPtId = (u) => ((S.hospPt || []).find((x) => x.u === u.id) || { n: u.id }).n;
 
+/** 正在下車：推床與後面的救護員只畫出了車尾的部分，其餘被車身蓋住 @param {any} G @param {any} u @param {any} w @param {boolean} crit @param {number} id */
+function hospCrewCut(G, u, w, crit, id) {
+  const { g, m } = G,
+    x = G.X(w.cut);
+  g.save();
+  g.beginPath();
+  g.rect(G.st.mir ? x : 0, 0, G.st.mir ? HOSPV_W * m - x : x, HOSPV_TOP * m);
+  g.clip();
+  hospCot(G, w.st, crit, undefined, id);
+  hospEmsMan(G, u, w.man[0], 0, !!w.man[0].mv, true);
+  g.restore();
+  for (const s of w.staff) G.staff(...s);
+  if (w.man[1]) hospEmsMan(G, u, w.man[1], 1, !!w.man[1].mv, false);
+}
+
 /** 畫出一組：救護推床、醫院的床、病人、組員與院內人員 @param {any} G @param {any} u @param {any} w */
 function hospCrewDraw(G, u, w) {
   const crit = hospCrit(u),
     id = hospPtId(u);
   if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd', id);
+  if (w.cut !== undefined) return hospCrewCut(G, u, w, crit, id);
   if (w.st) hospCot(G, w.st, crit, undefined, id);
   if (w.pat) hospPatient(G, w.pat, crit, id, 1);
   if (w.ecg) hospEcgOn(G, w.ecg);

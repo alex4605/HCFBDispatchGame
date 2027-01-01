@@ -296,7 +296,7 @@ function send(inc, u, mode, aboard) {
         inc,
         u.cs,
         '當班人力已全數出勤，' +
-          (S.hr.stop ? '由停休返隊人員補位' : '重大災害電話召回休假人員補位') +
+          (S.hr && S.hr.stop ? '由停休返隊人員補位' : '重大災害電話召回休假人員補位') +
           '，約 ' +
           Math.round(u.turn) +
           ' 秒後出動。',
@@ -307,7 +307,7 @@ function send(inc, u, mode, aboard) {
   let cnt = 0;
   for (const v of S.units) if (v.inc === inc.id) cnt++;
   u.off = cnt - 1;
-  if (cnt <= 8) radioQueueDispatch(inc, u, etaTo(u, inc) + Math.round(u.turn));
+  if (cnt <= 8) radioQueueDispatch(inc, u, (etaTo(u, inc) || 0) + Math.round(u.turn));
   else if (cnt % 4 === 0) radio(inc, CC_CALLSIGN, '安民通報，已陸續增派，目前編組 ' + cnt + ' 車。');
   statsOnDispatch(u);
   if (tow) boatHitch(inc, u, tow);

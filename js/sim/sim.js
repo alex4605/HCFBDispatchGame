@@ -131,14 +131,14 @@ function stepCC(dt) {
           t: S.t - inc.t0,
         });
       }
-      if (d.cls === '救助' && !deadCase && !inc.dai && inc.pm.trap > 0) {
+      if (d.cls === '救助' && !deadCase && !inc.dai && (inc.pm.trap || 0) > 0) {
         inc.dai = 'bleed';
         inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
       }
     }
     // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
     // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
-    const noAuto = incNoAutoDisp(inc) || inc.rcHold > S.t;
+    const noAuto = incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t;
     const notifyOk = ccNotifyReady(inc, ccm);
     if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
       if (d.pow) powCall(inc, '（增聘派遣員）');
@@ -159,7 +159,7 @@ function stepCC(dt) {
           if (arrCustom(arrKey(inc))) {
             arrSend(inc);
             reindex();
-          } else if (d.cls === '火警' && !d.wild && !d.road && !(inc.al | 0)) {
+          } else if (d.cls === '火警' && !d.wild && !d.road && !inc.al) {
             sendLv(inc, ccFireLv(inc, ccm));
             reindex();
           }
@@ -206,7 +206,7 @@ function stepUnit(u, dt) {
   if (u.st === 'away') {
     // 有行程階段的支援車隊：整裝、開往邊界、外縣市、返隊（mutual-road.js）
     if (u.awPh && mrAwayStep(u, dt)) return;
-    u.awayT -= dt;
+    u.awayT = (u.awayT || 0) - dt;
     if (u.awayT <= 0) {
       u.st = 'idle';
       u.awayTo = null;
@@ -244,7 +244,7 @@ function stepUnit(u, dt) {
     u.turn -= dt;
     return;
   }
-  if (u.docT > 0 && u.st === 'go') {
+  if ((u.docT || 0) > 0 && u.st === 'go') {
     medLoad(u, dt);
     return;
   }
@@ -367,7 +367,7 @@ function stepUnit(u, dt) {
     const sigMul = trafficStepSignal(u, tk, dt);
     if (sigMul > 0 && econStepCrash(u, dt)) return;
     if (u.jam === 2) trafficTryReroute(u);
-    const sp = CODE[u.code].s * MULT[tc] * (u.vstats ? u.vstats.speedMult : 1) * sdMul * trfMul * sigMul * dt;
+    const sp = CODE[u.code].s * MULT[tc] * (u.vstats ? u.vstats.speedMult || 1 : 1) * sdMul * trfMul * sigMul * dt;
     const dx = t[0] - u.x,
       dy = t[1] - u.y,
       d = Math.hypot(dx, dy);

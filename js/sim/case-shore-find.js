@@ -11,7 +11,7 @@ const SF_RIVER = 0.4; // 河邊至少搜到這個比例，才能改成定時巡�
 const SF_LEAD_T = 40; // 默契十足的海巡接手後，等這麼久沒請消防留下就讓消防歸隊
 const SF_FLOAT = 0.55; // 發現時人還在水面的比例
 
-/** 正在長時間搜索 @param {Incident} inc */
+/** 正在長時間搜索 @param {Incident} inc @returns {inc is ShoreSearch} */
 const sfLong = (inc) => (inc.k === 'shoremoto' || inc.k === 'shore') && !!inc.pm.sf && !!inc.pm.sf.long;
 /** 沒有車在現場、也沒交出去的案件：要提醒玩家派車 @param {Incident} inc */
 const incNoUnit = (inc) => !onScene(inc).length && !inc.handed;
@@ -95,7 +95,7 @@ function sfHandWhy(inc) {
 }
 /** 把搜索交給海巡或改成定時巡查，消防人車歸隊 @param {Incident} inc @param {number} [auto] 海巡主動接手 @returns {boolean} */
 function sfHand(inc, auto) {
-  if (sfHandWhy(inc)) return false;
+  if (sfHandWhy(inc) || !sfLong(inc)) return false;
   const sea = inc.cga === CGA_ST.here,
     v = syncVal(sea ? 'cga' : 'pol');
   inc.handed = 1;
@@ -126,7 +126,7 @@ function sfRate(inc) {
   return (inc.cga === CGA_ST.here ? 0.55 + syncVal('cga') / 400 : 0.5) * (hourIn(h, 5.5, 18.5) ? 1 : 0.7);
 }
 
-/** 找到人，或確定找不到 @param {Incident} inc */
+/** 找到人，或確定找不到 @param {ShoreSearch} inc */
 function sfFind(inc) {
   const sf = inc.pm.sf,
     who = inc.handed ? (inc.cga === CGA_ST.here ? '海巡' : '110') : '現場';
@@ -164,7 +164,7 @@ function sfStep(inc, dt, first) {
   if (!sf.end && inc.work >= inc.dur * Math.min(sf.at, 0.97)) sfFind(inc);
   if (sf.lead && !sf.stay && !inc.handed && first && S.t - sf.lead >= SF_LEAD_T) sfHand(inc, 1);
   if (!inc.handed) return false;
-  if (sf.wait > 0) sf.wait -= dt;
+  if (sf.wait && sf.wait > 0) sf.wait -= dt;
   else inc.work += dt * sfRate(inc);
   inc.ph = Math.max(inc.ph, Math.min(inc.phs.length - 1, Math.floor((inc.work / inc.dur) * inc.phs.length)));
   if (inc.work >= inc.dur) closeIncident(inc, S.inc.indexOf(inc));

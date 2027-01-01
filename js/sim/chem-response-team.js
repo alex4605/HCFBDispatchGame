@@ -8,7 +8,7 @@ function epaBase() {
   return s ? [s.p[0], s.p[1]] : [N - 2, N - 2];
 }
 /** 剩餘時間：開了現場圖就用現場時間 @param {any} inc */
-const epaTxt = (inc) => (inc.tac ? tacRS(inc.epaT) : fmt(inc.epaT));
+const epaTxt = (inc) => (inc.tac ? tacRS(inc.epaT) : fmt(inc.epaT || 0));
 function epaCall(inc, ai) {
   if (inc.epa) return;
   inc.epa = EPA_ST.muster;
@@ -80,7 +80,8 @@ function epaDraw(ctx, c) {
       ctx.fillText('毒', x + ox, y + oy);
     }
     if (c >= 18 && inc.epa < EPA_ST.here) {
-      const lb = inc.epa === EPA_ST.muster ? '毒化隊集結 ' + fmt(inc.epaT) : '毒化隊 ' + Math.ceil(inc.epaT) + ' 秒';
+      const lb =
+        inc.epa === EPA_ST.muster ? '毒化隊集結 ' + fmt(inc.epaT || 0) : '毒化隊 ' + Math.ceil(inc.epaT || 0) + ' 秒';
       ctx.font = '500 ' + Math.max(10, c * 0.26) + 'px ' + FONT;
       const tw = ctx.measureText(lb).width + 8;
       ctx.fillStyle = 'rgba(0,0,0,.8)';

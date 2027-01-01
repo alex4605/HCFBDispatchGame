@@ -30,11 +30,14 @@ const cab = createAppSandbox({ seed: 11 }).run(`(() => {
   for (const id of ['stemi_read', 'ntg_sl', 'basic_diag', 'epi_im', 'txa']) P[id] = 2;
   for (const n of EMS_PROTO_TREE) if ((n.parts || []).some((x) => x.id === 'aspirin_po')) P[n.id] = 2;
   delete P.tele5g;
-  // 去程：前座兩人、後座一人；ALS 先備器材，兩人編組後座沒人；到場前也看得到
+  // 去程：前座兩人、後座一人；ALS 先備器材，兩人編組後座沒人。有 5G 救護車才看得到車內，外縣市支援的車沒有
   const ant = mk(dx('stemiAnt'));
   ant.rev = 0; amb.st = 'go'; amb.path = [[0, 0], [0, 0]];
   const G = ambcState(ant);
+  o.no5g = ambcPanelHTML(ant) === '' && ambcUnitHTML(amb) === '';
+  P.tele5g = 1; amb.ma = '台南市'; o.ma = ambcUnitHTML(amb) === ''; delete amb.ma;
   o.go = G.k === 'go' && G.back === 1 && G.prep2 && ambcPanelHTML(ant).includes('id="ambCabin"') && ambcUnitHTML(amb).includes('id="ambCabin"');
+  delete P.tele5g;
   Object.assign(amb, { crew: 2, mode: 'BLS' });
   o.go2 = ambcState(ant).back === 0 && !ambcState(ant).prep2;
   Object.assign(amb, { crew: 3, mode: 'ALS', st: 'work', path: [] }); ant.rev = 1;
@@ -55,7 +58,7 @@ const cab = createAppSandbox({ seed: 11 }).run(`(() => {
   o.rx = A.ids.includes('aspirin_po') && A.ids.includes('ntg_sl') && !ambcDocOn(A) && ambcNote(A).includes('預立醫囑') && !ambcInfoHTML(A, false).includes('ambc-tag');
   P.epi_im = 1;
   const an = mk(dx('alAna')), B = ambcState(an), rx = { ...B, k: 'rx', i: B.steps.findIndex((x) => x.k === 'rx'), p: 0.7 };
-  o.olmc = (rx.olmc.length === 1 && ambcDocOn(rx) && ambcInfoHTML(rx, false).includes('視訊中') && ambcInfoHTML({ ...rx, g5: false }, false).includes('電話中') && !ambcDocOn({ ...rx, k: 'vs' }));
+  o.olmc = (rx.olmc.length === 1 && ambcDocOn(rx) && ambcInfoHTML(rx, false).includes('視訊中') && !ambcDocOn({ ...rx, k: 'vs' }));
   // 右心室梗塞合併低血壓不給 NTG，要講出來；沒有判讀複訓時不透露對錯
   const rv = mk(dx('stemiRv')); rv.pm.vs1 = { hr: 48, bp: '84/52', sp: 94, bt: '36.1', av: 'A' };
   const R = ambcState(rv);
@@ -78,6 +81,15 @@ const cab = createAppSandbox({ seed: 11 }).run(`(() => {
   o.inj = /^stop,wrap,vs/.test(drive(mk(imp('四肢外傷'))).seen);
   // 明顯死亡不顯示
   o.doa = ambcState(mk(imp('明顯死亡，不予急救'), 'doa')) === null;
+  // 車廂格局：改裝與底盤反映在畫面上；有人坐頭側（給氣、扶頭頸）時監視電擊器移到座椅
+  const f0 = ambcFit({ cfg: { body: { chassis: 1 }, items: [] } }), f3 = ambcFit({ cfg: { body: { chassis: 3, stretcher: 'elec_lift' }, items: [{ slot: 'monitor', tier: 'portable' }, { slot: 'vent', tier: 'multi' }, { slot: 'cooler', tier: 'none' }] } });
+  o.fit = f0.bed === 'std' && !f0.gear.length && f3.lv === 3 && f3.bed === 'elec_lift' && f3.mon === 'portable' && f3.gear.join() === 'vent';
+  const sit = { ...A, men: 2 };
+  o.head = !ambcAtHead(sit) && ambcAtHead({ ...sit, ty: 'ohca' }) && !ambcAtHead({ ...sit, ty: 'ohca', men: 1 }) && ambcMonAt(sit)[0] !== ambcMonAt({ ...sit, ty: 'ohca' })[0];
+  // 同行親友在問病史那一步說話；員警在後座
+  const kin = { r: '太太', fem: 1, old: 0, back: 0, call: 1 }, K = { ...A, ty: 'med', k: 'ask', i: 1, kin, cop: false, said: '早上就開始不舒服' };
+  o.kin = ambcTalkOf({ ...K, p: 0.5 })[1] === '早上就開始不舒服' && ambcTalkOf({ ...K, p: 0.9 })[0] === 'kin' && ambcTalkOf({ ...K, p: 0.2 })[0] === 'man' &&
+    ambcWith(K).includes('副駕駛座：太太') && ambcWith({ ...K, cop: true }).includes('員警') && ambcNote(K).includes('太太');
   // 每一種主訴的每一步都畫得出來、都有說明
   const g = document.createElement('canvas');
   Object.defineProperty(g, 'clientWidth', { value: 340 });

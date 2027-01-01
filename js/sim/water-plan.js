@@ -67,7 +67,7 @@ function wspChainCap(m, P, elev, hose) {
 /** 供水鏈的流量上限：在水源部署圖上排過的照實際最長的一段，其餘照距離平均分段 @param {Incident} inc @param {WaterSource} s @param {number} P @param {string} [hose] */
 function wspCap(inc, s, P, hose) {
   const c = wspOf(inc).chains.find((v) => v.src === s.id && v.seg);
-  return c ? wspChainCap(c.seg, 1, s.elev, hose) : wspChainCap(s.m, P, s.elev, hose);
+  return c ? wspChainCap(c.seg || 0, 1, s.elev, hose) : wspChainCap(s.m, P, s.elev, hose);
 }
 
 /**
@@ -263,7 +263,7 @@ function wspSrcSup(inc, s, P, hose, sh) {
 /** 主鏈送的水：消防栓無水、供水線爆管、濾水器堵塞時斷水；壓力不足只剩一半 @param {Incident} inc @param {number} [P] */
 function wspMainSup(inc, P) {
   const w = wspOf(inc);
-  return w.burst > 0 || w.clog > 0 || w.open > 0
+  return (w.burst || 0) > 0 || (w.clog || 0) > 0 || (w.open || 0) > 0
     ? 0
     : wspSrcSup(inc, wspSrc(inc), P === undefined ? wspPumpsInChain(inc) : P, w.chains[0].hose, wspShare(inc));
 }

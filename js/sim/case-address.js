@@ -3,7 +3,7 @@
 /** 災點的正式地址 @param {string} k 案類 @param {number[]} c 災點 @param {string} z 地區 @param {boolean} hidL 沒納管的農地工廠：沒有正式名稱，報案人只說得出在哪片田裡 @returns {string} */
 function siteAddr(k, c, z, hidL) {
   // 衝出跑道、迫降的飛機停在跑道旁的草地（air-landing.js）
-  if (LDG_T[k] && z === 'airport' && c[1] === AP.y0 + AL.runways[0] - 1) return '港都國際機場 跑道旁';
+  if (LDG_T[k] && AP && z === 'airport' && c[1] === AP.y0 + AL.runways[0] - 1) return '港都國際機場 跑道旁';
   return hidL
     ? ruralAddr(c[0], c[1])
     : LMK_NEXT

@@ -93,6 +93,7 @@ function draw() {
   const { live, liveU } = mapLiveScenes(c, fa, x0, x1, y0, y1);
   mapIncsDraw(c, m, fa, live);
   mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU);
+  mapEscortDraw(c);
   epaDraw(ctx, c);
   cgaDraw(ctx, c);
   mapLandingDraw(c, true);

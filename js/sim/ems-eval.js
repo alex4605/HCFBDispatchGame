@@ -334,7 +334,7 @@ function emsEvaluateCase(inc, ok, opt) {
     diverted: !!opts.diverted,
     err: err ? { name: err.name, sev: err.sev } : null,
     cz,
-    arr: inc.tArr >= inc.t0 ? Math.round(inc.tArr - inc.t0) : 0,
+    arr: inc.tArr && inc.tArr >= inc.t0 ? Math.round(inc.tArr - inc.t0) : 0,
     tor: !!(inc.pm && inc.pm.tor),
     // 升級前效果預估與後續追蹤用：主訴、標籤、現場作業秒數、OHCA 救活度與病因
     k: inc.k,

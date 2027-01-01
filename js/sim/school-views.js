@@ -207,7 +207,7 @@ function drawTCClass(g, W, H, t) {
 
 /** 保養廠擴建卡：目前規模、施工中的工程、下一級的費用／工期／維護費；排隊多時提醒 */
 function tcDepotExpandHTML(D) {
-  const lv = S.depotLv | 0,
+  const lv = S.depotLv || 0,
     T = DEPOT_TIERS[lv + 1],
     B = S.depotBuild;
   let h =

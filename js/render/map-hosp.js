@@ -84,7 +84,8 @@ function hospGround(G, L, hi) {
     ctx.fill();
   }
   // 剩的空間停一般車
-  const dc = hospDocCar(hi);
+  const dc = hospDocCar(hi),
+    pol = hospPolStall(L, hi);
   for (let y = L.bays[L.bays.length - 1] + 3.6, k = 0; y + 1.2 < D - 0.6; y += 2.8, k++) {
     // 第一格留給 Doctor Car
     if (!k && dc) {
@@ -92,6 +93,13 @@ function hospGround(G, L, hi) {
       G.R(L.bayX - 2.8, y + 1.15, 5.6, 0.12, '#be185d');
       if (dc !== 2) hospDocCarVeh(G, L.bayX, y, hi);
       else G.T('Doctor Car 出勤', L.bayX, y, 0.8, '#f472b6');
+      continue;
+    }
+    // 最後一格留給送人來的警車
+    if (y === pol) {
+      G.R(L.bayX - 2.8, y - 1.25, 5.6, 0.12, '#3b82f6');
+      G.R(L.bayX - 2.8, y + 1.15, 5.6, 0.12, '#3b82f6');
+      G.T('警用', L.bayX, y, 0.9, 'rgba(147,197,253,.8)');
       continue;
     }
     artAt(ctx, G.X(L.bayX), G.Y(y), 0, 4.5 * G.m, (q, P) =>
@@ -294,6 +302,14 @@ function hospSite(H, c, hospDrawnU) {
       p = hospCar(u, a, L, s);
     if (p) list.push({ u, a, s, p });
   }
+  // 到院：組員下車，推病人到急診門口
+  const crew = (/** @type {any} */ u, /** @type {any} */ p, /** @type {any} */ s) => {
+    const [l, w] = tacVehDim(u.code, G.m, 0, u, true);
+    ctx.save();
+    ctx.translate(G.X(p.x), G.Y(p.y));
+    scAlightCrew(ctx, u, s.p * SC_ALIGHT.end, l, w, G.m, [(L.door - p.x) * G.m, (L.hall.y - p.y) * G.m], !u.hpt || u.hpt.length > 0); // prettier-ignore
+    ctx.restore();
+  };
   for (const { u, p, s } of list) veh(u, p, hospDoor(s), s.k === 'arr' ? 1 - p.x / 12 : 0);
   for (const [id, o] of HOSP_OUT) {
     const u = o.hi === hi ? findUnit(id) : null;
@@ -302,6 +318,7 @@ function hospSite(H, c, hospDrawnU) {
     veh(u, p, 0, p.x < 0 ? 1 : 1 - p.x / 12);
   }
   lodArt(c, () => hospCanopy(hospPen(ctx, G.X(0), G.Y(0), G.m), L, E.tier === 'psych'));
+  if (near) for (const { u, p, s } of list) if (s.k === 'off') crew(u, p, s);
   // 車道上的標籤放在車子上方，暫停格的放在車子下方的空隙，不蓋住車
   for (const { p, s } of list) {
     const bay = p.x > L.side + 3,

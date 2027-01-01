@@ -61,7 +61,7 @@ function caseXLog(inc, d) {
   add('民', pick(lines));
   add('台', '（系統）報案手機定位：' + (inc.addrCue || inc.addr || '定位中'), { addrLine: 1 });
   const self = langSelf(inc, L);
-  if (self) add('台', '（' + L.n + '）' + L.ask[Math.floor(hrMoodRoll(hrMoodIncId(inc), 59) * L.ask.length)]);
+  if (self && L.ask) add('台', '（' + L.n + '）' + L.ask[Math.floor(hrMoodRoll(hrMoodIncId(inc), 59) * L.ask.length)]);
   add('台', '報案人為' + pm.lang.who + '，講' + L.n + (self ? '，派遣員可直接問案。' : '，可轉接' + L.via + '。'));
   inc.log = out;
   if (self) langInterp(inc, true);

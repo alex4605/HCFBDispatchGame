@@ -73,6 +73,7 @@ Object.assign(KIND, {
     freq: 6,
     cal: 2.6,
     polRole: 'psych',
+    escort: 1,
   },
   polfake: {
     n: '警方轉報·拘束中不適',
@@ -98,6 +99,7 @@ Object.assign(KIND, {
     freq: 3,
     cal: 1.95,
     polRole: 'psych',
+    escort: 1,
   },
   polrtc: {
     n: '警方轉報·小車禍受傷',

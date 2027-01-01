@@ -22,7 +22,7 @@ function kpiHome(x, y, nst) {
   for (let si = 0; si < n; si++) {
     const p = SPOT[si];
     if (!p || SFIX[p.n]) continue;
-    const d = (p.x[0] - x) ** 2 + (p.x[1] - y) ** 2;
+    const d = kpiDist2(si, x, y);
     if (d < bd) {
       bd = d;
       bi = si;
@@ -126,7 +126,7 @@ function kpiDaily() {
 }
 
 /** 分隊接線點到座標的距離平方 @param {number} si @param {number} x @param {number} y */
-const kpiDist2 = (si, x, y) => (SPOT[si].x[0] - x) ** 2 + (SPOT[si].x[1] - y) ** 2;
+const kpiDist2 = (si, x, y) => (stnGate(si)[0] - x) ** 2 + (stnGate(si)[1] - y) ** 2;
 
 /** 成立候選分隊 i 的效益預覽：每日淨收支、回本天數、近期落在新轄區的案件 @param {number} [i] @param {string} [z] 規模 @param {string} [fac] 四樓設施 */
 function kpiNewStationPreview(i, z, fac) {

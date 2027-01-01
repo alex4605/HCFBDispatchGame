@@ -36,9 +36,10 @@ function cxTreeBlock(inc) {
 }
 /** 行車速度倍率：路樹還沒清掉就只能慢慢鑽過去 */
 function cxRoadSlow(tk) {
-  const id = S.blk && S.blk[tk];
-  if (id === undefined) return 1;
+  const B = S.blk,
+    id = B && B[tk];
+  if (!B || id === undefined) return 1;
   if (S.inc.some((i) => i.id === id)) return TREE_SLOW;
-  delete S.blk[tk];
+  delete B[tk];
   return 1;
 }

@@ -83,7 +83,7 @@ function hrDaily() {
     quitTp: xf.outTp,
     xin: xf.in,
     xinTp: xf.inTp,
-    q: Math.round(H.q),
+    q: Math.round(H.q || 0),
     arrived,
     hired,
     tpGrad: tpR.grad,

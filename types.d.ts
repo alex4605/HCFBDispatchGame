@@ -76,7 +76,15 @@ interface Unit {
   /** 後送個案須專科處置 */
   hcrit?: number;
   /** 車上載的病人：病情類別與是否危急（js/sim/hosp-patients.js） */
-  hpt?: Array<{ d: string; c: number; z?: number; ecg?: number }>;
+  hpt?: Array<{
+    d: string;
+    c: number;
+    z?: number;
+    ecg?: number;
+    /** 同行親友與戒護員警（js/sim/ems-kin.js） */
+    kin?: { r: string; fem: number; old: number; back: number; call: number };
+    cop?: number;
+  }>;
   /** 特搜醫療組接醫師：要去的醫院、登車剩餘秒數、已上車的人來自哪一間（js/sim/med-team.js） */
   docH?: number;
   docT?: number;
@@ -149,7 +157,7 @@ interface Unit {
   /** 鳳凰救護義消第三人隨車協勤（升級 3 人 ALS 編組與 Scoop & Run） */
   volEms?: number;
   /** 消防役男隨車（一般救護三人編組，不佔隊員人力；js/sim/hr-station-duty.js） */
-  sub?: number;
+  sub?: number | null;
   vstats?: VehicleStats | null;
 }
 
@@ -911,7 +919,7 @@ interface Squad {
   air: number;
   airK?: number;
   cyl: number;
-  refill?: boolean | 'none' | number;
+  refill?: boolean | 'none' | number | null;
   /** 休息中（還沒恢復到能再入室）；士氣低落時接到入室命令還要拖幾秒 */
   rst?: number;
   shyT?: number;
@@ -2311,7 +2319,7 @@ interface LodCase {
 interface LodState {
   cases: LodCase[];
   hist: LodCase[];
-  tot: { inj: number; lodd: number; death?: number; paid: number };
+  tot: { inj: number; lodd: number; death: number; paid: number };
   nextId: number;
 }
 
@@ -2819,4 +2827,7 @@ type WithFields<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 type EmsSkillState = WithFields<NonNullable<GameState['emsProto']>, 'skill' | 'train' | 'err'>;
 type HrState = WithFields<NonNullable<GameState['hr']>, 'pay' | 'hp' | 'load' | 'stopD' | 'care' | 'exh' | 'anonLog'>;
 type HazState = WithFields<NonNullable<GameState['hz']>, 'dlg' | 'q' | 'rel' | 'old'>;
+type PubState = WithFields<NonNullable<GameState['pub']>, 'spk' | 'rum'>;
+/** 長時間的岸際搜索（js/sim/case-shore-find.js 的 sfLong） */
+type ShoreSearch = Incident & { pm: { sf: { at: number } } };
 type CertState = WithFields<NonNullable<GameState['cert']>, 'due'>;

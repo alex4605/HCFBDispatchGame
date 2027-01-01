@@ -133,8 +133,9 @@ const HAZ_DLG = {
   },
 };
 function hazDlg(t, s, f, txt, who) {
-  S.hz.dlg.push({ id: uid++, t, site: s.id, fine: f, txt, day: S.day, who: who || '' });
-  S.hz.dlgDay = S.day;
+  const H = hazEnsure();
+  H.dlg.push({ id: uid++, t, site: s.id, fine: f, txt, day: S.day, who: who || '' });
+  H.dlgDay = S.day;
   hazLog(s, txt + '（待局長裁示）');
   msg = '火災預防科：' + s.n + ' ' + HAZ_DLG[t].n + '，請至局本部「火災預防」頁裁示';
 }
@@ -348,9 +349,9 @@ function hazBlame(inc, s) {
     hazLog(s, t + '（評鑑 -' + n + '）');
     msg = t + '：' + s.n + '（評鑑 -' + n + '）';
   };
-  const H = S.hz,
+  const H = hazEnsure(),
     old = (t) => {
-      const i = H.old ? H.old.findIndex((x) => x.t === t && x.site === s.id) : -1;
+      const i = H.old.findIndex((x) => x.t === t && x.site === s.id);
       if (i >= 0) H.old.splice(i, 1);
     };
   if (s.lob) {
