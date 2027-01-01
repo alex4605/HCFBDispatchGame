@@ -1,4 +1,4 @@
-// 互動回歸測試 501、502：現場把病人推上車（scene-board.js）與到院壓胸不中斷（hosp-crew.js）、現場的心肺復甦（scene-cpr.js）
+// 互動回歸測試 541、542：現場把病人推上車（scene-board.js）與到院壓胸不中斷（hosp-crew.js）、現場的心肺復甦（scene-cpr.js）
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -35,7 +35,7 @@ const board = createAppSandbox({ seed: 47 }).run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('501. 現場推病人上車只在出發前那一段演、到院途中壓胸不中斷', board.ok, board);
+check('541. 現場推病人上車只在出發前那一段演、到院途中壓胸不中斷', board.ok, board);
 
 const cpr = createAppSandbox({ seed: 51 }).run(`(() => {
   paused = true;
@@ -61,4 +61,4 @@ const cpr = createAppSandbox({ seed: 51 }).run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('502. 現場心肺復甦：到場前由報案人或急救先鋒壓胸，到場後分析、電擊、換手', cpr.ok, cpr);
+check('542. 現場心肺復甦：到場前由報案人或急救先鋒壓胸，到場後分析、電擊、換手', cpr.ok, cpr);

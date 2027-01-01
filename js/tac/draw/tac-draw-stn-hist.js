@@ -407,7 +407,7 @@ function tacStnDraw(g, k, cx, cy, T, B, inc) {
   if (k !== 'fwd') {
     g.save();
     g.translate(cx, cy);
-    const ok = hist ? tacStnHist(g, k, T) : tacStnSimple(g, k, T);
+    const ok = hist ? tacStnHist(g, k, T) : tacStnSimple(g, k, T, B);
     g.restore();
     if (ok) return;
   }
