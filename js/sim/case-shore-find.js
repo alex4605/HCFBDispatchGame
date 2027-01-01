@@ -10,6 +10,7 @@ const SF_DUR = 170; // 長時間搜索的處置量（人車齊全時約 9 小時
 const SF_RIVER = 0.4; // 河邊至少搜到這個比例，才能改成定時巡查
 const SF_LEAD_T = 40; // 默契十足的海巡接手後，等這麼久沒請消防留下就讓消防歸隊
 const SF_FLOAT = 0.55; // 發現時人還在水面的比例
+const SF_WAIT = [60, 240]; // 沒有船艇可用時：提醒派船、改由附近漁船協助的秒數
 
 /** 正在長時間搜索 @param {Incident} inc @returns {inc is ShoreSearch} */
 const sfLong = (inc) => (inc.k === 'shoremoto' || inc.k === 'shore') && !!inc.pm.sf && !!inc.pm.sf.long;
@@ -151,12 +152,27 @@ function sfFind(inc) {
   }
 }
 
+/** 沒有人派船也沒請海巡：先提醒一次，再等不到就由附近作業的漁船協助，案件不會停在這一步 @param {Incident} inc @param {number} dt */
+function sfFloatWait(inc, dt) {
+  const t0 = inc.pm.floatT || 0,
+    t = (inc.pm.floatT = t0 + dt);
+  if (t0 < SF_WAIT[0] && t >= SF_WAIT[0])
+    radio(inc, '現場', '人還在水面上，岸邊搆不到，請派救生艇，或請海巡的巡防艇過來。');
+  if (t < SF_WAIT[1]) return;
+  inc.pm.float = 0;
+  inc.need = inc.need.filter((g) => g.k !== 'marine');
+  radio(inc, '現場', '附近作業的漁船過來幫忙，人已經移上岸，交給警方保全相驗。');
+}
+
 /** 每幀：交接、尋獲、水面移上岸；回傳 true 表示這件由外單位接手，不走一般處置 @param {Incident} inc @param {number} dt @param {Unit | null} first */
 function sfStep(inc, dt, first) {
   if (inc.k === 'shorebody') {
     // 還沒有船到：停在移上岸這一步
-    if (inc.pm.float && inc.cga !== CGA_ST.here && !onScene(inc).some((u) => u.st === 'work' && isBoat(u.code)))
+    if (inc.pm.float && inc.cga !== CGA_ST.here && !onScene(inc).some((u) => u.st === 'work' && isBoat(u.code))) {
       inc.work = Math.min(inc.work, (inc.dur * 1.8) / inc.phs.length);
+      if (first && inc.cga !== CGA_ST.going && !S.units.some((u) => u.inc === inc.id && isBoat(u.code)))
+        sfFloatWait(inc, dt);
+    }
     return false;
   }
   if (!sfLong(inc)) return false;

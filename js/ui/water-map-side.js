@@ -99,7 +99,9 @@ function wmOp(inc, v) {
   }
   if (v === 'd' && ((W.on && W.by === 'player') || wmpEdited(W))) return wmpAddSrc(inc);
   if (v[0] === 's') {
-    const ask = wmAsk(inc, v, '改接', wspOf(inc).src[+v.slice(1)].kind);
+    const s = wspOf(inc).src[+v.slice(1)];
+    if (!s) return '水源的清單剛更新，請再選一次。';
+    const ask = wmAsk(inc, v, '改接', s.kind);
     if (ask) return ask;
   }
   return wspClick(inc, v) || wmDid(inc, v);

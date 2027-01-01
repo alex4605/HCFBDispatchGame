@@ -314,6 +314,8 @@ interface IncidentParams {
   sf?: { safe?: number; long?: number; at?: number; lead?: number; stay?: number; wait?: number; end?: string };
   /** 水邊明顯死亡：發現時人還在水面 */
   float?: number;
+  /** 人在水面、還沒有船來的等待秒數 */
+  floatT?: number;
   special?: boolean;
   keep?: number; // 動物報案留下由本局出勤，不轉報農業局
   sc?: any;
@@ -1117,6 +1119,8 @@ interface TacticalState {
   ti?: number;
   ev?: any[];
   viol?: Record<string, any>;
+  /** 短時間連續發生的同類回報：上次講的時間、還沒講的人數（tac-ops-ems.js 的 tacSayMerge） */
+  sayM?: Record<string, { t: number; n: number; who: string }>;
   stab?: number;
   dmg?: number;
   cz?: Set<number>;

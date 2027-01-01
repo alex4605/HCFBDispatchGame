@@ -284,6 +284,18 @@ function tacExtrStep(inc, B, q, cl, dt) {
   }
 }
 // ===== 戰術 AI：生命探測、醫療處置、第二組協同破壞 =====
+/**
+ * 次級搜索回報要用生命探測，但現場已經沒有救助組能做（倒地、離場或正在擔任 RIT）：
+ * 退回次級搜索，由一般小組以敲擊呼叫法找人 @param {TacticalState} B @param {any} x @returns {boolean} 已退回
+ */
+function tacRubbleBack(B, x) {
+  if (!x.hidW || x.loc || !(x.hid > 0)) return false;
+  if (B.sq.some((q) => (q.ty === 'resc' || q.usar) && !q.down && !q.gone && q.task !== 'rit')) return false;
+  x.sl = 1;
+  x.s2 = 0;
+  x.hidW = 0;
+  return true;
+}
 function tacRescAI(inc, B, free, take) {
   for (const x of B.cells) {
     if (!x.rub || (x.loc && !(x.hid > 0)) || B.sq.some((q) => q.task === 'locate' && q.tf === x.f && q.tc === x.c))
@@ -336,16 +348,9 @@ function tacRescAI(inc, B, free, take) {
  * @param {Incident} inc @param {TacticalState} B @param {Squad[]} free @param {Function} take
  */
 function tacRubbleAI(inc, B, free, take) {
-  const canLoc = (q) => (q.ty === 'resc' || q.usar) && !q.down && !q.gone && q.task !== 'rit';
   for (const x of B.cells) {
     if (!x.hidW || x.loc || !(x.hid > 0) || x.h >= 0.45) continue;
     if (B.sq.some((q) => q.task === 'locate' && q.tf === x.f && q.tc === x.c)) continue;
-    if (!B.sq.some(canLoc)) {
-      x.sl = 1;
-      x.s2 = 0;
-      x.hidW = 0;
-      continue;
-    }
     const r = free.find((q) => q.usar) || free.find((q) => q.ty === 'resc' && q.air > 0.5);
     if (r && tacOrder(inc, r, 'locate', x.f, x.c, 1)) {
       take(r);

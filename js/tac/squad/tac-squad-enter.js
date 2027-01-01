@@ -114,8 +114,10 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
     if (!q.line) {
       B.cd.add(dk);
       if (B.hoseDoor) B.hoseDoor.delete(dk);
-      if (wasShut && q.task !== 'exit' && !(B._dcSay && B._dcSay.has(dk))) {
-        (B._dcSay || (B._dcSay = new Set())).add(dk);
+      // 同一組在同一層只講一次，之後每過一道門照樣關，不再逐扇回報
+      const say = q.u + ':' + q.f;
+      if (wasShut && q.task !== 'exit' && !(B._dcSay && B._dcSay.has(say))) {
+        (B._dcSay || (B._dcSay = new Set())).add(say);
         radio(
           inc,
           q.cs,
