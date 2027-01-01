@@ -376,6 +376,7 @@ Object.assign(KIND, {
     behav: 1,
     restr: 1,
     polRole: 'psych',
+    escort: 1,
   },
   // 診所端報案（報案人為醫護人員，已先處置；主訴在 kinds-ems-dx.js 補上）
   gynclinic: {

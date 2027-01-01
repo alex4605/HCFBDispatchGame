@@ -36,6 +36,17 @@ export const KIND_SET = {
   /** 不適用現場終止急救：創傷、溺水、兒童、低體溫、中毒等可逆原因 */
   noTor: set(`traumaohca majortrauma drown mob kayak swift diveacc kidfever kidcar daycare birth hypothermia hypogly co
     overdose`),
+  /** 送醫時誰會同行，依案件地點分（js/sim/ems-kin.js）；沒列到的看戶外、車禍與地標，其餘算住家 */
+  kinNone:
+    set(`watch misdial drunk drunkdown dv abuse fakesick rant kidcall kidunres inmate ucrash shorecold feverflight turbhurt crewsick
+    suicall swat`),
+  kinSchool: set('campus schoolfood examsick daycare'),
+  kinWork: set('electro fingercut farmspray eyechem'),
+  kinCare: set('ltc postcare beautyinj dental mealvol'),
+  kinVenue:
+    set(`hsrmed apmed concert banquet gyminj hotspring firewalk mahjong chiroinj blooddon hairdye foodpois alcgel choke
+    pilgrim ferryhit`),
+  kinRoad: set('traumaohca majortrauma mobscoot dogbite'),
   /** 送醫須專科處置 */
   needSpecialist: set('majortrauma traumaohca stroke'),
   /** 兒童墜落、受困車內：處理的人心理負擔較重 */

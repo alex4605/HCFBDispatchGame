@@ -1,6 +1,7 @@
 // 救護車車內畫面：哪些案件看得到、演到哪一步，以及案件面板、車輛資料與示範的 HTML
-// 點了這件救護或這輛救護車才會出現；只讀案件狀態、不用 rng()，不影響處置與送醫
-// 接續檔：amb-cabin-case.js（各類個案的步驟與文字）、amb-cabin-draw.js（車廂俯視圖）、amb-cabin-care.js（處置與人員）、
+// 有「5G 遠距救護車」才有車內畫面，點了這件救護或這輛救護車就會出現；只讀案件狀態、不用 rng()，不影響處置與送醫
+// 接續檔：amb-cabin-case.js（各類個案的步驟與文字）、amb-cabin-draw.js（車廂俯視圖）、amb-cabin-room.js（車廂格局與同行者）、
+// amb-cabin-care.js（處置與人員）、
 // amb-cabin-screen.js（監視器與 12 導程）、amb-cabin-form.js（CPR 與救護紀錄表）
 'use strict';
 
@@ -31,11 +32,13 @@ const AMBC_FEM = { stemiAnt: 0, stemiLat: 0, stemiInf: 0, stemiRv: 1, stemiAvr: 
  * @property {Set<string>} tags @property {string} imp 現場判讀的診斷 @property {{ at: string[], open?: 1, fix?: 1, burn?: 1 }} hurt
  * @property {[string[], string[]]} st ST 段上升與下降的導程 @property {string} say 判讀的話 @property {boolean} tele 由醫療指導醫師群組判讀
  * @property {string[]} ids 已執行的醫囑 @property {string[]} rx 其中的給藥與處置 @property {string[]} held 因禁忌暫緩的
- * @property {string[]} olmc 經線上醫療指導才執行的 @property {boolean} g5 有 5G，醫師看得到畫面 @property {boolean} iv
+ * @property {string[]} olmc 經線上醫療指導才執行的 @property {boolean} iv
  * @property {string} rhy OHCA 心律 @property {boolean} shk 可電擊 @property {number} shocks @property {boolean} lucas
  * @property {string} hosp @property {string} prep 請醫院準備的團隊 @property {string} addr
  * @property {number} men 後車廂有幾位救護員 @property {boolean} als @property {boolean} drive 車子在走
  * @property {number} back 去程坐後座的人數 @property {boolean} prep2 去程先備器材（ALS 案件）
+ * @property {ReturnType<typeof ambcFit>} fit 車廂配備 @property {EmsKin | null} kin 同行親友 @property {boolean} cop 員警同車戒護
+ * @property {string} said 親友報案時說過的話
  */
 
 /** 各欄位的預設值 @type {AmbcState} */
@@ -62,7 +65,6 @@ const AMBC_BASE = {
   rx: [],
   held: [],
   olmc: [],
-  g5: false,
   iv: false,
   rhy: '',
   shk: false,
@@ -76,6 +78,10 @@ const AMBC_BASE = {
   drive: false,
   back: 0,
   prep2: false,
+  fit: { lv: 1, bed: 'std', mon: 'aed12', lock: false, gear: [] },
+  kin: null,
+  cop: false,
+  said: '',
 };
 /** 示範用的個案：前壁心肌梗塞，NTG 還在線上醫療指導階段 @type {AmbcState} */
 const AMBC_DEMO = {
@@ -92,9 +98,11 @@ const AMBC_DEMO = {
   ids: ['aspirin_po', 'ntg_sl'],
   rx: ['Aspirin 300 mg PO', 'Nitroglycerin SL'],
   olmc: ['Nitroglycerin SL'],
-  g5: true,
   prep: '心導管室',
   als: true,
+  fit: { lv: 2, bed: 'elec', mon: 'portable', lock: true, gear: ['airway', 'trauma', 'cooler', 'ultrasound'] },
+  kin: { r: '太太', fem: 1, old: 1, back: 0, call: 1 },
+  said: '他胸口悶了快半小時',
 };
 /** 示範播放：at 為起點（秒），hold 為暫停時停在第幾秒，null 是播放中 @type {{ at: number, hold: number | null }} */
 const ambcDemo = { at: 0, hold: null };
@@ -162,7 +170,7 @@ function ambcGoState(inc, u) {
     i: 0,
     p: ambcFar(u),
     addr: addrText(inc),
-    g5: !!emsProtoEnsure().unlocked.tele5g,
+    fit: ambcFit(u),
     men: 0,
     als: !!u.tp,
     drive: !(u.turn > 0),
@@ -231,7 +239,10 @@ function ambcState(inc, u0) {
     rx,
     held: O.held.slice(),
     olmc: (O.olmc || []).map(nm).filter((/** @type {string} */ n) => rx.includes(n)),
-    g5: !!emsProtoEnsure().unlocked.tele5g,
+    fit: ambcFit(u),
+    kin: emsKin(inc),
+    cop: emsEscort(inc),
+    said: ambcSaid(inc),
     // 有身體病因的危急個案才打點滴；情緒危機沒有病況標籤
     iv: M.lv >= 1 && !who.pt.kid && !tags.has('agitation') && [...tags].some((x) => x !== 'crit'),
     rhy: inc.pm.ohcaRhythm || 'asystole',
@@ -254,6 +265,12 @@ function ambcState(inc, u0) {
   return s;
 }
 
+/** 親友可以照著說的病史：報案時的第二句，太長或有旁白的不用 @param {any} inc */
+function ambcSaid(inc) {
+  const s = emsKinSaid(inc)[1] || '';
+  return s.length <= 24 && !/[（）「」]/.test(s) ? s.replace(/^他|^她/, '') : '';
+}
+
 /** 示範播到哪裡 @param {number} t 秒 @returns {AmbcState} */
 function ambcDemoState(t) {
   const L = AMBC_DEMO.steps,
@@ -264,7 +281,7 @@ function ambcDemoState(t) {
   return { ...AMBC_DEMO, k, i, p: e / AMBC_DEMO_SEC - i, drive: k !== 'load' };
 }
 
-/** 車廂裡的對話泡泡：who 為 man 救護員或 pt 病人 @param {AmbcState} s @returns {{ who: string, s: string } | null} */
+/** 車廂裡的對話泡泡：who 為 man 救護員、pt 病人或 kin 親友 @param {AmbcState} s @returns {{ who: string, s: string } | null} */
 function ambcTalk(s) {
   const b = ambcTalkOf(s);
   return b && { who: b[0], s: b[1] };
@@ -301,15 +318,28 @@ function ambcInfoHTML(s, demo) {
     '">' +
     (ambcDocOn(s)
       ? portraitHqAvatarSVG('med_dir', 46) +
-        '<div><span class="ambc-tag">● ' +
-        (s.g5 ? '視訊中' : '電話中') +
-        '</span><span class="sub">線上醫療指導</span><p>' +
+        '<div><span class="ambc-tag">● 視訊中</span><span class="sub">線上醫療指導</span><p>' +
         esc(s.p < 0.45 ? '我看一下病人的狀況和生命徵象。' : '可以執行：' + s.olmc.join('、') + '。給完再量一次血壓。') +
         '</p></div>'
       : '<div><p>' + esc(ambcNote(s)) + '</p></div>') +
-    '</div>'
+    '</div>' +
+    (ambcWith(s) ? '<div class="sub">' + esc(ambcWith(s)) + '</div>' : '')
   );
 }
+
+/** 誰跟車、坐哪裡 @param {AmbcState} s */
+function ambcWith(s) {
+  if (s.i < 0 || s.ty === 'go') return '';
+  return [
+    s.kin ? (s.kin.back ? '後座' : '副駕駛座') + '：' + s.kin.r + (s.kin.back ? '陪同' : '，說明病史') : '',
+    s.cop ? '後座：員警一名戒護就醫' : '',
+  ]
+    .filter(Boolean)
+    .join('　');
+}
+
+/** 這輛車有沒有車內鏡頭：核定「5G 遠距救護車」以後，本市的救護車才有 @param {any} u */
+const ambcHas = (u) => !!u && !u.ma && !!emsProtoEnsure().unlocked.tele5g;
 
 /** 一塊車內畫面 @param {AmbcState | null} s */
 function ambcBoxHTML(s) {
@@ -324,12 +354,12 @@ function ambcBoxHTML(s) {
 
 /** 案件面板的車內畫面：查明前只有救護案的去程 @param {any} inc */
 function ambcPanelHTML(inc) {
-  return ambcBoxHTML(inc && isEmsCase(inc) ? ambcState(inc) : null);
+  return ambcBoxHTML(inc && isEmsCase(inc) && ambcHas(ambcCar(inc)) ? ambcState(inc) : null);
 }
 
 /** 車輛資料的車內畫面：點了這輛救護車才有 @param {any} u */
 function ambcUnitHTML(u) {
-  return ambcBoxHTML(isAmb(u) && u.inc != null ? ambcState(findInc(u.inc), u) : null);
+  return ambcBoxHTML(isAmb(u) && u.inc != null && ambcHas(u) ? ambcState(findInc(u.inc), u) : null);
 }
 
 /** 預立醫囑科技樹「5G 遠距救護車」說明裡的示範 */
@@ -340,7 +370,7 @@ function ambcDemoHTML() {
     '<div class="ems-insp-sec">車內畫面示範：胸痛（疑似心肌梗塞）</div>' +
     '<div><div class="stnwrap"><canvas class="ambc" id="ambCabinDemo"></canvas></div><div id="ambcInfo">' +
     ambcInfoHTML(ambcDemoState(ambcDemo.at), true) +
-    '</div><div class="sub">點選救護案或救護車就看得到車內。核定後會多出即時生命徵象；執行「線上醫療指導」的醫囑時，電話改成視訊。</div></div>'
+    '</div><div class="sub">核定後，點選救護案或救護車才看得到車內與即時生命徵象；執行「線上醫療指導」的醫囑時，醫師改用視訊連線。</div></div>'
   );
 }
 
@@ -368,7 +398,8 @@ function drawAmbCabins() {
     demo = /** @type {HTMLCanvasElement | null} */ (document.getElementById('ambCabinDemo'));
   if (live) {
     const u = selU ? findUnit(selU) : null,
-      s = u ? ambcState(findInc(u.inc), u) : ambcState(findInc(sel));
+      inc = u ? findInc(u.inc) : findInc(sel),
+      s = inc && ambcHas(u || ambcCar(inc)) ? ambcState(inc, u || undefined) : null;
     if (s) ambcPaint(live, s, t);
   }
   if (demo) {

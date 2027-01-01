@@ -520,8 +520,11 @@ function sirenTick() {
   }
   const stnOpen = !TAC.open && selStn !== null;
   const base = TAC.open ? (inc ? sirenWanted(inc) : []) : stnOpen ? sirenWantedStn(selStn) : sirenWantedMap();
-  // 醫院的 Doctor Car：分隊平面圖開著時聽不到
-  const want = stnOpen || (TAC.open && !inc) ? base : hospDcSirens(inc).concat(base).slice(0, SIREN_MAXV);
+  // 醫院的 Doctor Car 與戒護的警車：分隊平面圖開著時聽不到
+  const want =
+    stnOpen || (TAC.open && !inc)
+      ? base
+      : (inc ? [] : escSirens()).concat(hospDcSirens(inc), base).slice(0, SIREN_MAXV);
   if (!want.length && !SIREN.v.size) return;
   const ac = sirenCtx();
   if (!ac) return;

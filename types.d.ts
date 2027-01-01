@@ -76,7 +76,15 @@ interface Unit {
   /** 後送個案須專科處置 */
   hcrit?: number;
   /** 車上載的病人：病情類別與是否危急（js/sim/hosp-patients.js） */
-  hpt?: Array<{ d: string; c: number; z?: number; ecg?: number }>;
+  hpt?: Array<{
+    d: string;
+    c: number;
+    z?: number;
+    ecg?: number;
+    /** 同行親友與戒護員警（js/sim/ems-kin.js） */
+    kin?: { r: string; fem: number; old: number; back: number; call: number };
+    cop?: number;
+  }>;
   /** 特搜醫療組接醫師：要去的醫院、登車剩餘秒數、已上車的人來自哪一間（js/sim/med-team.js） */
   docH?: number;
   docT?: number;
