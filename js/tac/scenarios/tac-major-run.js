@@ -287,8 +287,15 @@ function tacMajorAI(inc, B, free, take) {
         continue;
       }
       if (x.ledge === 2) {
-        const r = free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.6);
-        if (r && tacMajorRopeOrder(inc, B, r, x.f, x.c, 1)) take(r);
+        // 會繩索救援的只有編成 RIT 的那一組時，解除待命先去救人（現場沒有火，人懸在牆外會墜落）
+        const r =
+          free.find((q) => (q.ty === 'resc' || q.usar) && q.air > 0.6) ||
+          B.sq.find((q) => (q.ty === 'resc' || q.usar) && q.task === 'rit' && !q.pc && !q.down);
+        const rit = r && r.task === 'rit';
+        if (r && tacMajorRopeOrder(inc, B, r, x.f, x.c, 1)) {
+          take(r);
+          if (rit) radio(inc, r.cs, '解除 RIT 待命，改執行繩索救援。');
+        }
       }
     }
   }

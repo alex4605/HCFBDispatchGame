@@ -312,6 +312,7 @@ function tacRescAI(inc, B, free, take) {
     if (
       !(x.pin > 0) ||
       !(x.vic > 0) ||
+      x.ledge || // 懸在窗外的人室內搆不到
       (x.pT || 0) < 15 ||
       B.sq.some((q) => q.task === 'care' && q.tf === x.f && q.tc === x.c) ||
       (x.careQ && x.careQ.task === 'care' && !x.careQ.down) ||
