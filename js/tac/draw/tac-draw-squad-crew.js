@@ -174,8 +174,13 @@ function tacSquadCrew(X, Q) {
         ox = -ox;
         oy = -oy;
       } else if (d) {
-        ox = m[0] - p[0];
-        oy = m[1] - p[1];
+        // 推多遠就沿車身散開多遠，走過去時才不會擠成一團
+        const ux = (m[0] - p[0] - ox) / d,
+          uy = (m[1] - p[1] - oy) / d,
+          sl =
+            (i - (n - 1) / 2) * Math.min(d, fr * 1.9) * (Math.abs(ux) > Math.abs(uy) ? Math.sign(ux) : -Math.sign(uy));
+        ox = m[0] - p[0] - uy * sl;
+        oy = m[1] - p[1] + ux * sl;
       }
     }
     if (q.mil) {
