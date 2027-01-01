@@ -3,6 +3,8 @@
 
 // 繪製：場區地面與圍籬（僅封閉場區繪製圍籬護欄與立柱，開放式露天區域不畫圍牆）
 function tacYardBase(g, G, B) {
+  // 街道類現場的路面已經跟四周道路一起畫好（tacStreetDraw）
+  if (tacStreet(B)) return;
   g.fillStyle = '#24231f';
   g.fillRect(G.bx - 5, G.by - 5, G.bw + 10, G.bh + 10);
   g.save();
@@ -31,20 +33,34 @@ function tacYardBase(g, G, B) {
   }
   g.restore();
 }
+/** 油池 @param {any} g @param {number[]} r */
+function tacYardPool(g, r) {
+  g.fillStyle = 'rgba(120,90,160,.28)';
+  g.beginPath();
+  g.ellipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 0.4, r[3] * 0.38, 0, 0, TAU);
+  g.fill();
+}
 // 繪製：各區（堆置物、化學桶、鋼瓶、辦公室、加油島、油槽、便利商店、車道）
 function tacYardCell(g, G, B, n, x, r) {
   const t = G.t,
     ch = x.char || 0,
-    burnt = (x.fu < 0.05 || ch >= 0.8) && n.ty === 'room';
+    burnt = (x.fu < 0.05 || ch >= 0.8) && n.ty === 'room',
+    st = tacStreet(B),
+    road = !!st && st.on.has(n.c); // 底下是 tacStreetDraw 畫好的路面
+  if (n.ty === 'hall' && road) {
+    if (x.pool) tacYardPool(g, r);
+    tacScDraw(g, G, B, n, x, r, undefined, false, () => 0.5);
+    return;
+  }
   if (n.ty === 'hall' && n.walk) {
     // 騎樓／人行道：地磚
     g.fillStyle = '#45423b';
     g.fillRect(r[0], r[1], r[2], r[3]);
     g.strokeStyle = 'rgba(255,255,255,.06)';
     g.lineWidth = 1;
-    const st = Math.max(8, t * 0.22);
+    const gap = Math.max(8, t * 0.22);
     g.beginPath();
-    for (let xx = r[0] + st; xx < r[0] + r[2]; xx += st) {
+    for (let xx = r[0] + gap; xx < r[0] + r[2]; xx += gap) {
       g.moveTo(xx, r[1]);
       g.lineTo(xx, r[1] + r[3]);
     }
@@ -68,16 +84,12 @@ function tacYardCell(g, G, B, n, x, r) {
     }
     g.stroke();
     g.setLineDash([]);
-    if (x.pool) {
-      g.fillStyle = 'rgba(120,90,160,.28)';
-      g.beginPath();
-      g.ellipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 0.4, r[3] * 0.38, 0, 0, TAU);
-      g.fill();
-    }
+    if (x.pool) tacYardPool(g, r);
     tacScDraw(g, G, B, n, x, r, undefined, false, () => 0.5);
     return;
   }
   g.fillStyle = burnt ? '#13110f' : ch > 0.35 ? '#1e1b18' : '#2a2823';
+  if (road) g.fillStyle = burnt ? 'rgba(12,10,8,.7)' : ch > 0.35 ? 'rgba(18,15,12,.5)' : 'rgba(0,0,0,0)';
   g.fillRect(r[0], r[1], r[2], r[3]);
   let sd = n.c * 9301 + 49297;
   const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
@@ -253,7 +265,7 @@ function tacYardCell(g, G, B, n, x, r) {
   tacWaterFloor(g, r, x, n.c * 13 + 2);
   tacScDraw(g, G, B, n, x, r, k, dark, rnd);
   tacScPostDraw(g, B, x, r);
-  g.strokeStyle = 'rgba(190,185,170,.18)';
+  g.strokeStyle = road ? 'rgba(190,185,170,.1)' : 'rgba(190,185,170,.18)';
   g.lineWidth = 1;
   g.strokeRect(r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2);
 }

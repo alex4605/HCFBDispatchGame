@@ -153,6 +153,10 @@ git push origin v1.1.0
 - **機場與港區的其他勤務**：港區案類在 `js/data/kinds-port.js`，地點一律靠海（`KIND_SET.quay`、`quayCands`／`quayOK`，方位與船型由 `quaySpawn` 寫進 `inc.pm.seaSd`／`inc.pm.ves`，地圖上有沒有畫船看 `quayShipOn`）。新增這類案件分兩種：
   - 一般案件、到場後二選一（亂流受傷、戒備降落、爆裂物恐嚇、船員急病、港區油污）：資料在 `js/sim/case-choice.js` 的 `CHOICE`。首車回報線索（`pm.ch.cue`），線索不同時比較好的做法也不同；`CH_WAIT` 秒沒決定就照 `best` 做。按鈕是 `data-chm`。
   - 戰術案件（機坪碰撞、車輛落海、貨艙缺氧、危險品貨櫃、橋式機、渡輪）：版面 `yard: 'quay'` 與開場在 `tac-port.js`，碼頭道路固定在北、水面在南；畫面在 `tac-port-draw.js`。要先請別人做的事寫在 `tac-port-act.js` 的 `TAC_PACT`（按鈕 `data-tpact`、狀態 `B.pact`），`lock` 是做完以前不能下的指令，`opt` 表示不做也能結案；沒有人指揮時由 SOP 自己做。落海的車是 `B.qcar`（`B.car` 是電梯車廂）。貨艙沿用侷限空間，字面由 `tacHoldWords` 換成船上的說法。測試 453～457。
+- **案件現場的道路**：筆法在 `js/render/road-art.js`（`rda*`，單位是公尺乘上比例 `M`；`rdaAx` 給沿路、橫向兩個座標，直的和橫的路用同一份程式），尺寸依《道路交通標誌標線號誌設置規則》：雙向之間畫黃線、同向車道畫白線，另有機慢車停等區、待轉區、枕木紋、紅黃線、網狀線與綠色標線型人行道。
+  - 建物四周的道路在 `js/tac/building/tac-road-paint.js`，`tacRoadLook` 依路名分成市區道路、巷弄、鄉道、國道、碼頭與場區道路；新的路名如果不該有人行道或市區標線，就改這裡的判斷。
+  - 車禍、火燒車、坍陷、國道、隧道等街道現場在 `tac-street-paint.js`：`tacStreet(B)` 從版面節點算出車道、停車列與人行道的界線，整條街一次畫完，車輛等節點再疊上去。停在路上的新節點種類要加進 `TAC_ONROAD`，否則會鋪一塊深色底。
+  - 車禍的道路配置畫面是 `tac-road-surface.js` 的 `tacRoadPave`；歷史性案件是 `tac-hist-street.js` 與 `tac-hist-stn-surroundings.js`。道路不會動，由 `tacStill` 存成一張圖，只在大小或版面改變時重畫。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。滑行道在模擬裡是道路（車可以開），畫面上由 `site-taxiway` 整條另外畫，不套路底、路緣線、「栓」字等一般道路的畫法；國際機場與空軍基地共用，邊燈與場內消防栓也用同一組幾何（`twyGeo`）。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
