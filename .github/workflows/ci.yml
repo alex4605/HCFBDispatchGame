@@ -34,7 +34,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
-        run: npm install --no-package-lock
+        run: npm ci
 
       - name: Run build checks
         run: npm run build
@@ -72,7 +72,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
-        run: npm install --no-package-lock
+        run: npm ci
 
       - name: Run core interactive regression tests
         env:
@@ -101,7 +101,7 @@ jobs:
 
       - name: Install dependencies
         # web 套件會以 esbuild 重新產生網頁發布包（GitHub Pages／itch.io）
-        run: npm install --no-package-lock
+        run: npm ci
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
