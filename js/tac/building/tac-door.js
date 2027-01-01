@@ -359,13 +359,16 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
     q.cSwpK = key;
     q.cSwpT = 0;
     q.cSwpI = info;
-    radio(
-      inc,
-      q.cs,
-      tacNm(B, y.f, y.c) +
-        (y.ty === 'room' ? '沒有門，入室前' : '煙層還熱，通過前') +
-        '先掃射天花板，將上方掉落物掃落並冷卻煙層。',
-    );
+    // 幾組同時掃同一處，只由第一組報
+    q.cSwpSay = tacSayGap(B, 'cs' + y.f + '_' + y.c, 30);
+    if (q.cSwpSay)
+      radio(
+        inc,
+        q.cs,
+        tacNm(B, y.f, y.c) +
+          (y.ty === 'room' ? '沒有門，入室前' : '煙層還熱，通過前') +
+          '先掃射天花板，將上方掉落物掃落並冷卻煙層。',
+      );
     tacSay(q, 'csweep', B);
   }
   q.cSwpT += dt;
@@ -381,7 +384,7 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
   q.cSwpK = null;
   q.cSwpI = null;
   q.cSwpT = 0;
-  radio(inc, q.cs, tacNm(B, y.f, y.c) + '天花板掉落物已掃落，安全入室。');
+  if (q.cSwpSay) radio(inc, q.cs, tacNm(B, y.f, y.c) + '天花板掉落物已掃落，安全入室。');
   return false;
 }
 // 繪製：脈衝射水中的門（開門的瞬間畫成開著，水霧往門內噴）與無門入室前掃射天花板

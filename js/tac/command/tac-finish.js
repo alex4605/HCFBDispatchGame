@@ -93,7 +93,7 @@ function tacFinishGo(inc, B, k) {
   return n;
 }
 // 搜索、殘火處理做完本層：往最近、還有目標的樓層續做（由任務自動銜接，不算玩家指揮）
-/** 同一句話隔 gap 秒以上才再說一次：可以說就回傳 true 並記下時間 @param {any} B @param {string} key @param {number} gap */
+/** 同一句話隔 gap 秒以上才再說一次：可以說就回傳 true 並記下時間（B 可以是作業區，也可以是整件案子） @param {any} B @param {string} key @param {number} gap */
 function tacSayGap(B, key, gap) {
   const said = B.sayAt || (B.sayAt = {});
   if (said[key] !== undefined && S.t - said[key] < gap) return false;

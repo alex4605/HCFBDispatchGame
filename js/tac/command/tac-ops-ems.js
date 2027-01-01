@@ -126,7 +126,9 @@ function tacStnStep(inc, B, dt) {
   if (inc.pol === POL_ST.here && !B.st.media && !B.done && B.vtot) {
     B.st.media = { u: null, side: B.arr, t: S.t, staff: 0, auto: 1 };
     tacEvt(inc, B, 'milestone', '警方協助開設聯訪處');
-    radio(inc, '110', '警方協助於' + TAC_SDN[B.arr] + '側封鎖線外開設聯訪處，統一對媒體與家屬發布。');
+    // 前後棟等多個作業區只報一次
+    if (tacSayGap(inc, 'media', 600))
+      radio(inc, '110', '警方協助於' + TAC_SDN[B.arr] + '側封鎖線外開設聯訪處，統一對媒體與家屬發布。');
   }
   if (B.vtot && !B.st.media && !B.done) {
     B.mediaT = (B.mediaT || 90) - dt;
