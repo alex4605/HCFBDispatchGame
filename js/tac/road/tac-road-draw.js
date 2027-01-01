@@ -109,6 +109,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   TAC.hits = [];
   TAC.rdHits = [];
   tacRoadSurface(g, G, W, H, rd);
+  if (S0 && !rd.shd && !tacRsFar()) tacRsWear(g, G, B);
   tacSkyRoadGround(g, G, W);
   if (S0) skyCrewStart(g);
   skyScene(g, 'r' + inc.id);

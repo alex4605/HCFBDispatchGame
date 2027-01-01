@@ -1,6 +1,16 @@
 // 道路現場的各圖層：格子與受困者、標示、路線與水帶、小組；拉遠時小組只畫編號牌。由 tacRoadDraw 呼叫
 'use strict';
 
+/** 市區與山區道路的補丁和裂縫（只畫作業區附近），跟著路面捲動 @param {any} g @param {any} G @param {any} B */
+function tacRsWear(g, G, B) {
+  const a = 80 * G.v.s,
+    X = rdaAx(g, true, G.v.s);
+  g.save();
+  g.translate(G.sx(0), 0);
+  rdaRoadWear(X, -a, a, G.top + 4, G.bot - 4, tacRoadSeed(B), tacRoadWear(B));
+  g.restore();
+}
+
 /** 作業區（畫在車輛下層）：油池、火、煙、受困者 @param {any} g @param {any} inc @param {any} B @param {any} G @param {number} T */
 function tacRsGround(g, inc, B, G, T) {
   TAC.vf = 0;

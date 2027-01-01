@@ -76,7 +76,7 @@ for (const [k, zone, n] of [
     }
     return { bad: [...new Set(bad)], far, sides };
   })()`);
-  check(`463. 道路現場單一畫布（${k}）：格子對得上車道、遠近都點得到小組、拖曳車輛、不動模擬亂數`, !r.bad.length && r.far === n && r.sides > 0, r); // prettier-ignore
+  check(`472. 道路現場單一畫布（${k}）：格子對得上車道、遠近都點得到小組、拖曳車輛、不動模擬亂數`, !r.bad.length && r.far === n && r.sides > 0, r); // prettier-ignore
 }
 
 // 停在路邊的街道類案件照舊是兩個畫面
@@ -92,4 +92,4 @@ const st = createAppSandbox({ seed: 5 }).run(`(() => {
   }
   return out;
 })()`);
-check('464. 街道類車輛火警維持現場與道路配置兩個畫面', st.every(Boolean), st);
+check('473. 街道類車輛火警維持現場與道路配置兩個畫面', st.every(Boolean), st);
