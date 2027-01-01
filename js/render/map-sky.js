@@ -56,7 +56,7 @@ function skySpr(rgb, a) {
   if (SKY_SPR[k]) return SKY_SPR[k];
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
-  const g = cv.getContext('2d'),
+  const g = cv2d(cv),
     gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
   gr.addColorStop(0.45, 'rgba(' + rgb + ',' + a * 0.5 + ')');
@@ -97,9 +97,9 @@ function* skyLitDraw() {
   const road = mk(),
     home = mk(),
     wet = mk(),
-    gr = road.getContext('2d'),
-    gh = home.getContext('2d'),
-    gw = wet.getContext('2d'),
+    gr = cv2d(road),
+    gh = cv2d(home),
+    gw = cv2d(wet),
     P = SKY_PX,
     lamp = skySpr('255,196,120', 0.5);
   const HC = ['255,206,130', '255,226,170', '214,228,255'];
@@ -245,7 +245,7 @@ function mapSkyStore(c, fa, sharp) {
     skc.width = cv.width;
     skc.height = cv.height;
   }
-  skc.getContext('2d').drawImage(ctx.canvas, 0, 0);
+  cv2d(skc).drawImage(ctx.canvas, 0, 0);
   C.key = skyCacheKey(c, fa);
 }
 
@@ -353,7 +353,7 @@ function skyRainTile(lean, len, a) {
   const D = 240,
     cv = document.createElement('canvas');
   cv.width = cv.height = D;
-  const g = cv.getContext('2d');
+  const g = cv2d(cv);
   g.strokeStyle = 'rgba(190,212,238,' + a + ')';
   g.lineWidth = 1;
   g.beginPath();

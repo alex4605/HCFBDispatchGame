@@ -7,7 +7,7 @@ function wfGlow() {
   if (!_wfGlow) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
-    const c2 = cv.getContext('2d');
+    const c2 = cv2d(cv);
     const gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,230,120,.95)');
     gr.addColorStop(1, 'rgba(255,80,20,0)');

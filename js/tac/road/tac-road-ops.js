@@ -37,7 +37,7 @@ function tacRdExtrM(inc, B, q, cl, dt) {
     tool = tacRdToolOf(B, q, heavy),
     base = q.vcfg.extrMult || 1;
   if (tool === 'elec') {
-    if (q.batW > 0) {
+    if (q.batW && q.batW > 0) {
       q.batW -= dt;
       return 0;
     }
@@ -61,7 +61,7 @@ function tacRdExtrM(inc, B, q, cl, dt) {
   return near ? hm : hm * 0.6;
 }
 
-/** 有沒有人會用油壓（決定要不要多封一個車道給動力管與救助車） @param {Incident} inc @param {TacticalState} B */
+/** 有沒有人會用油壓（決定要不要多封一個車道給動力管與救助車） @param {Incident} inc @param {RoadBoard} B */
 function tacRdHydNeed(inc, B) {
   const rd = B.traf.rd;
   if (rd.tool === 'hyd') return true;
@@ -69,10 +69,10 @@ function tacRdHydNeed(inc, B) {
   if (!rs.length) return false; // 還沒有救助組到場：先不多封
   if (!rs.some((q) => q.vcfg && q.vcfg.elecTool)) return true;
   if (rd.tool === 'elec') return false;
-  return B.cells.some((c) => c && c.pin > 0 && tacHeavy(B, c));
+  return B.cells.some((c) => c && (c.pin || 0) > 0 && tacHeavy(B, c));
 }
 
-/** 切換破壞器材策略 @param {Incident} inc @param {TacticalState} B @param {string} t */
+/** 切換破壞器材策略 @param {Incident} inc @param {RoadBoard} B @param {string} t */
 function tacRoadTool(inc, B, t) {
   const rd = B.traf.rd;
   if (!TAC_RD_TOOL[t]) return;
@@ -80,7 +80,7 @@ function tacRoadTool(inc, B, t) {
   tacRdHydSync(inc, B);
   msg = '破壞器材：' + TAC_RD_TOOL[t] + (rd.hyd ? '（油壓救助車要停作業區旁，多封一個車道）' : '（救助車可停路肩）');
 }
-/** 依油壓需求重套範本（玩家手動開放過車道就不動） @param {Incident} inc @param {TacticalState} B */
+/** 依油壓需求重套範本（玩家手動開放過車道就不動） @param {Incident} inc @param {RoadBoard} B */
 function tacRdHydSync(inc, B) {
   const rd = B.traf.rd,
     h = tacRdHydNeed(inc, B) ? 1 : 0;
@@ -119,7 +119,7 @@ function tacRdLeaveM(u) {
 }
 /**
  * 每秒更新上游排隊（輛）與長度（m）：車流需求依時段與警方改道，容量看還開著幾個車道。
- * @param {Incident} inc @param {TacticalState} B
+ * @param {Incident} inc @param {RoadBoard} B
  */
 function tacRdQueue(inc, B) {
   const rd = B.traf.rd;
@@ -172,7 +172,7 @@ function tacRdApproachM(u) {
 /**
  * 玩家把車停到還開著的本向車道：封閉範圍自動延伸到那條車道（與作業車道之間的車道一起封，保持連續）。
  * 借用對向車道的範本不自動改。回傳新封閉的車道（1 起算）說明，沒有變動回傳空字串
- * @param {TacticalState} B @param {number} l
+ * @param {RoadBoard} B @param {number} l
  */
 function tacRdCloseTo(B, l) {
   const rd = B.traf.rd;
@@ -196,7 +196,7 @@ function tacRdAdjOpen(rd) {
 }
 
 // ===== 拖吊車 =====
-/** 請拖吊車 @param {Incident} inc @param {TacticalState} B */
+/** 請拖吊車 @param {Incident} inc @param {RoadBoard} B */
 function tacRoadTow(inc, B) {
   const rd = B.traf.rd;
   if (rd.tow) return '拖吊車已經請了';
@@ -213,12 +213,12 @@ function tacRoadTow(inc, B) {
       '，預估 ' +
       rd.towT +
       ' 秒到場' +
-      (rd.bigT > 0 ? '，大型拖吊車約 ' + rd.bigT + ' 秒' : '') +
+      ((rd.bigT || 0) > 0 ? '，大型拖吊車約 ' + rd.bigT + ' 秒' : '') +
       '。',
   );
   return '';
 }
-/** 拖吊車比救災車輛先到：小型拖吊已在現場，大型車照樣要通知大型拖吊車 @param {Incident} inc @param {TacticalState} B */
+/** 拖吊車比救災車輛先到：小型拖吊已在現場，大型車照樣要通知大型拖吊車 @param {Incident} inc @param {RoadBoard} B */
 function tacRdTowEarly(inc, B) {
   const rd = B.traf.rd,
     hw = incHwy(inc);
@@ -229,11 +229,11 @@ function tacRdTowEarly(inc, B) {
     inc,
     '拖吊',
     '我們在附近先到了，車停在下游待命，人救出來、警方標繪好就可以開始拖。' +
-      (rd.bigT > 0 ? '大型車我們拖不動，已請大型拖吊車過來。' : ''),
+      ((rd.bigT || 0) > 0 ? '大型車我們拖不動，已請大型拖吊車過來。' : ''),
   );
 }
 // ===== 高公局：防撞緩衝車（TMA）與資訊可變標誌 =====
-/** 國道案件開戰術時通報高公局：交控中心先亮資訊可變標誌，再派防撞緩衝車 @param {Incident} inc @param {TacticalState} B */
+/** 國道案件開戰術時通報高公局：交控中心先亮資訊可變標誌，再派防撞緩衝車 @param {Incident} inc @param {RoadBoard} B */
 function tacRdFwbInit(inc, B) {
   const rd = B.traf.rd;
   if (!incHwy(inc) || rd.tma) return;
@@ -242,14 +242,14 @@ function tacRdFwbInit(inc, B) {
   rd.tmaT = Math.round((70 + 50 * tacRdRng(rd)) * m);
   rd.cmsT = Math.round(rd.tmaT * 0.4);
 }
-/** 每秒：高公局 @param {Incident} inc @param {TacticalState} B */
+/** 每秒：高公局 @param {Incident} inc @param {RoadBoard} B */
 function tacRdFwbStep(inc, B) {
   const rd = B.traf.rd;
-  if (rd.cmsT > 0 && --rd.cmsT <= 0) {
+  if (rd.cmsT && rd.cmsT > 0 && --rd.cmsT <= 0) {
     rd.cms = 1;
     radio(inc, '高公局', '交控中心已在上游資訊可變標誌顯示「前方事故 車道封閉 請減速」。');
   }
-  if (rd.tma === 1 && --rd.tmaT <= 0) {
+  if (rd.tma === 1 && (rd.tmaT = (rd.tmaT || 0) - 1) <= 0) {
     rd.tma = 2;
     const blk = rd.risk && rd.risk.blk != null ? findUnit(rd.risk.blk) : null;
     rd.tmaP = { x: rd.Z + 25, ln: rd.wk[0] ?? 0, a: 0 };
@@ -267,7 +267,7 @@ function tacRdFwbStep(inc, B) {
   else if (!rd.wk.includes(rd.tmaP.ln)) rd.tmaP.ln = rd.wk[0];
 }
 
-/** 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {TacticalState} B */
+/** 每秒更新（在 tacRoadStep 開頭呼叫） @param {Incident} inc @param {RoadBoard} B */
 function tacRoadOpsStep(inc, B) {
   const rd = B.traf.rd;
   if (!rd.tool) rd.tool = 'mix';

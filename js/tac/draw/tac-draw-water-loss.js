@@ -110,8 +110,8 @@ function tacSpillDraw(g, G, B, vf) {
   for (const n of B.L.N) {
     const x = tacCel(B, vf, n.c),
       w = x.wlk ? 0 : tacWaterLv(x),
-      fa = x.fmA >= 0.1 ? tacFoamLv(x.fmAq, x.fmA) : 0,
-      fb = x.fmB >= 0.1 ? tacFoamLv(x.fmBq, x.fmB) : 0,
+      fa = (x.fmA || 0) >= 0.1 ? tacFoamLv(x.fmAq, x.fmA) : 0,
+      fb = (x.fmB || 0) >= 0.1 ? tacFoamLv(x.fmBq, x.fmB) : 0,
       f = Math.max(fa, fb);
     if (w < 0.4 && f < 0.6) continue;
     for (const o of tacNb(B, vf, n.c)) {

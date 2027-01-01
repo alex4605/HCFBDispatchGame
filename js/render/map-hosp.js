@@ -243,7 +243,7 @@ function hospIcons(c) {
   if (c < 9) return;
   const r = Math.max(5.5, Math.min(8, c * 0.32));
   HOSP.forEach((H, hi) => {
-    const L = S.units.filter((u) => HOSP_AT.has(u.id) && HOSP_AT.get(u.id).hi === hi),
+    const L = S.units.filter((u) => (HOSP_AT.get(u.id) || { hi: -1 }).hi === hi),
       n = Math.min(5, L.length),
       cx = (H.p[0] + (H.w || 1) / 2) * c,
       y = H.p[1] * c - r - 3;

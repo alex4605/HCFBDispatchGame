@@ -134,7 +134,7 @@ function schoolLiveArt(c, tc, pol, mtn) {
   if (tc) tcLive(c, T);
   if (pol) polTrainLive(c, T);
   if (mtn) {
-    const wu = MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
+    const wu = MTN_TC && MTN_TC.cells.find((q) => CROP[K(q[0], q[1])] === 21);
     if (wu) {
       // 建物防護水霧演練動畫
       ctx.fillStyle = 'rgba(186,230,253,.45)';

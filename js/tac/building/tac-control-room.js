@@ -60,7 +60,8 @@ function tacFDStep(inc, B, dt) {
       if (!o.w) {
         o.w = 1;
         const q = B.sq.find((y) => o.h.has(y.u));
-        radio(inc, q ? q.cs : '安全官', '水帶通過' + tacNm(B, d.f, d.s) + '防火門，門無法關閉，注意樓梯間進煙。');
+        if (tacSayGap(B, 'fd' + key, 120))
+          radio(inc, q ? q.cs : '安全官', '水帶通過' + tacNm(B, d.f, d.s) + '防火門，門無法關閉，注意樓梯間進煙。');
       }
       continue;
     }
@@ -250,7 +251,7 @@ function tacHandoff(inc, B) {
   const pumps = wk.filter((u) => CODE[u.code].cap && u.code !== '61' && !u.ma).sort((a, b) => dist(a) - dist(b));
   const keep = pumps[0] || wk[0] || on[0]; // 還在路上的車也一併返隊
   for (const u of on) {
-    if (u === keep || u.load > 0) continue;
+    if (u === keep || (u.load || 0) > 0) continue;
     u.inc = null;
     home(u);
   }

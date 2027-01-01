@@ -85,7 +85,7 @@ function tacSync(inc) {
       u.inc === inc.id &&
       u.st === 'work' &&
       !(q.ty === 'ems' && !B.psych && tacAmbLoading(u)) &&
-      (!B.sec || (u.tsec === B.sec.i && !(u.tsecT > S.t)))
+      (!B.sec || (u.tsec === B.sec.i && !((u.tsecT || 0) > S.t)))
     )
       return true;
     if (q.down) B.mayday = Math.max(0, B.mayday - 1);
@@ -201,7 +201,7 @@ function tacPath(B, f0, c0, tf, tc, opt) {
   const adjOpt = { ty: isBot ? 'robot' : null, noLad, lift };
   // 室外先找不穿越實體物件的路線（物件格只能當起點或終點），找不到才退回一般最短路徑
   const bfs = (avoid) => {
-    const prev = new Map([[start, null]]),
+    const prev = /** @type {Map<number, number[] | null>} */ (new Map([[start, null]])),
       qu = [[f0, c0]];
     let qi = 0;
     while (qi < qu.length) {
@@ -230,14 +230,16 @@ function tacPath(B, f0, c0, tf, tc, opt) {
   let cur = tf < 0 ? [-1, 0] : [tf, tc];
   while (key(cur[0], cur[1]) !== start) {
     out.push(cur);
-    cur = prev.get(key(cur[0], cur[1]));
+    cur = prev.get(key(cur[0], cur[1])) || [f0, c0];
   }
   out.reverse();
   B._pc.set(ck, out);
   return out;
 }
 // 換瓶前的任務已經沒有意義（射水目標火已熄）
-const tacStale = (B, p) => !!TAC_WET[p.task] && p.task !== 'cover' && p.tf >= 0 && tacCel(B, p.tf, p.tc).h < 0.05;
+// 整場已經收尾（B.done）：換好瓶也不再回去接著做
+const tacStale = (B, p) =>
+  !!B.done || (!!TAC_WET[p.task] && p.task !== 'cover' && p.tf >= 0 && tacCel(B, p.tf, p.tc).h < 0.05);
 function tacNext(B, q) {
   {
     const sn = tacScNext(B, q);

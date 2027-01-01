@@ -173,8 +173,8 @@ const SIREN_TYPE = {
   },
 };
 const SIREN = {
-  ctx: null,
-  master: null,
+  ctx: /** @type {AudioContext | null} */ (null),
+  master: /** @type {GainNode | null} */ (null),
   v: new Map(),
   on: (() => {
     try {
@@ -204,10 +204,12 @@ function sirenCtx() {
   const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
   if (!shared && !AC) return null;
   try {
-    SIREN.ctx = shared || new AC();
-    SIREN.master = SIREN.ctx.createGain();
-    SIREN.master.gain.value = 0.07 * SFX.vol;
-    SIREN.master.connect(SIREN.ctx.destination);
+    const ctx = shared || new AC(),
+      master = ctx.createGain();
+    SIREN.ctx = ctx;
+    SIREN.master = master;
+    master.gain.value = 0.07 * SFX.vol;
+    master.connect(ctx.destination);
   } catch {
     SIREN.ctx = null;
   }
@@ -347,11 +349,12 @@ function sirenVoice(ty, seed, initPan) {
     g.connect(gate);
     out = gate;
   }
+  const end = SIREN.master || ac.destination;
   if (pan) {
     pan.pan.value = typeof initPan === 'number' ? initPan : ((seed % 9) - 4) / 6;
     out.connect(pan);
-    pan.connect(SIREN.master);
-  } else out.connect(SIREN.master);
+    pan.connect(end);
+  } else out.connect(end);
   osc.start();
   osc2.start();
   lfo.start();
@@ -397,7 +400,7 @@ function sfxStationBell(kind) {
 }
 // 戰術畫面需要發聲的車輛：[key, 型式, 音量 0～1, 種子]
 function sirenWanted(inc) {
-  const out = [];
+  const out = /** @type {SirenWant[]} */ ([]);
   for (const u of S.units) {
     if (u.inc !== inc.id || u.st !== 'go' || u.turn > 0 || !u.path) continue;
     const d = u.path.length;
@@ -433,7 +436,7 @@ function sirenWantedMap() {
   if (!(c >= minC)) return [];
   const cx = (cam.x + cw / 2) / c,
     cy = (cam.y + ch / 2) / c;
-  const out = [];
+  const out = /** @type {SirenWant[]} */ ([]);
   /** @type {Map<number, 'st_fire'|'st_ems'>} 準備出勤中之分隊 → 警鈴種類（火警優先） */
   const stPrep = new Map();
   for (const u of S.units) {
@@ -470,7 +473,7 @@ function sirenWantedMap() {
 function sirenWantedStn(si) {
   const st = SPOT[si];
   if (!st || !st.p) return [];
-  const out = [];
+  const out = /** @type {SirenWant[]} */ ([]);
   for (const u of S.units) {
     if (u.si !== si || (u.st !== 'go' && u.st !== 'tx') || u.turn > 0) continue;
     const dx = u.x - st.p[0],
@@ -524,7 +527,7 @@ function sirenTick() {
   const want =
     stnOpen || (TAC.open && !inc)
       ? base
-      : (inc ? [] : escSirens()).concat(hospDcSirens(inc), base).slice(0, SIREN_MAXV);
+      : /** @type {SirenWant[]} */ (inc ? [] : escSirens()).concat(hospDcSirens(inc), base).slice(0, SIREN_MAXV);
   if (!want.length && !SIREN.v.size) return;
   const ac = sirenCtx();
   if (!ac) return;

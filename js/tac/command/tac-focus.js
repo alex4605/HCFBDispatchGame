@@ -11,7 +11,15 @@ const tacFocusBy = (B, f, c) =>
       q.task !== 'exit' &&
       q.task !== 'station' &&
       // 只在旁邊處置、不會把人帶出來：沒被夾住的還要再派人去搬
-      !(q.task === 'care' && q.cwS && !B.tri && !B.triTagN && q.f === f && q.c === c && !(tacCel(B, f, c).pin > 0)) &&
+      !(
+        q.task === 'care' &&
+        q.cwS &&
+        !B.tri &&
+        !B.triTagN &&
+        q.f === f &&
+        q.c === c &&
+        !((tacCel(B, f, c).pin || 0) > 0)
+      ) &&
       ((q.tf === f && q.tc === c) ||
         (q.f === f && q.c === c) ||
         // 繩索從上面垂降、雲梯停在外面：人不在那一格，但救的是那裡
@@ -36,7 +44,7 @@ function tacFocusList(B) {
   for (const v of B.civs || [])
     if (v.atWin && v.state !== 'rescued' && v.state !== 'dead') add(v.f, v.c, '窗邊呼救，' + tacWhyTag(v), 0);
   for (const x of B.cells) {
-    if (x.vic > 0 && !(x.pin > 0) && (x.call || x.srch >= 1)) {
+    if (x.vic > 0 && !((x.pin || 0) > 0) && (x.call || x.srch >= 1)) {
       add(x.f, x.c, x.call ? '窗邊呼救，' + tacWhyTag(x) : tacVicCond(x.vh)[0], x.call ? 0 : 1);
       const o = M.get(x.f + ':' + x.c);
       if (o.p === (x.call ? 0 : 1)) o.n = Math.max(o.n, x.vic);
@@ -99,7 +107,7 @@ function tacFocusPickK(B, f, c, want) {
       want ||
       (z === 'warm'
         ? 'rtf'
-        : !(x.pin > 0)
+        : !((x.pin || 0) > 0)
           ? 'search'
           : x.rub
             ? x.shore
@@ -178,7 +186,7 @@ function tacFocusSend(inc, B, f, c) {
 
 /** 把畫面切到那個位置：換樓層、鏡頭移過去，並閃一下外框 @param {any} inc @param {any} B @param {number} f @param {number} c */
 function tacFocusSee(inc, B, f, c) {
-  tacFloor(B, f - TAC.vf);
+  tacFloor(B, f - (TAC.vf || 0));
   TAC.see = { f, c, t: performance.now() };
   if (isMob()) TAC.mPane = '';
   if (tacRsOn(B)) tacRsSee(inc, c);

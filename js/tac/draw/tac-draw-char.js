@@ -322,7 +322,7 @@ function tacSqPos(B, G, q, i) {
   }
   // 室內換到隔壁：從門口走過去，不直接穿牆
   const dr = p && n && q.f >= 0 && q.f === q.nf ? tacDoorway(B, G, q.f, q.c, q.nc) : null;
-  if (dr) return tacPolyAt([p, dr, n], k);
+  if (p && n && dr) return tacPolyAt([p, dr, n], k);
   if (p && n) return [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k];
   return p || n;
 }

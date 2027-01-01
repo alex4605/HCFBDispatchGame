@@ -8,7 +8,7 @@ const TAC_WL_T = 14,
 /** 水損程度 0～1 @param {any} x */
 const tacWaterLv = (x) => (x.wq > 0 ? 1 - Math.exp(-x.wq / TAC_WL_T) : 0);
 /** 泡沫擴散程度 0～1；沒有累積紀錄的（舊存檔、化災覆蓋）用泡沫量代替 @param {number | undefined} v @param {number} a */
-const tacFoamLv = (v, a) => (v === undefined ? Math.min(1, a * 1.1) : 1 - Math.exp(-v / TAC_FL_T));
+const tacFoamLv = (v, a = 0) => (v === undefined ? Math.min(1, a * 1.1) : 1 - Math.exp(-v / TAC_FL_T));
 /** 程度的說法，跟炭化一樣分輕、中、重 @param {number} k */
 const tacLossN = (k) => (k >= 0.65 ? '重度' : k >= 0.35 ? '中度' : '輕度');
 

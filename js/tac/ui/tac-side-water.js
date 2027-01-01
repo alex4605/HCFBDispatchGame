@@ -24,7 +24,8 @@ function tacWaterHTML(inc, B, L, map) {
     flowing = tacFlowing(B),
     full = map || !wmBtnHTML(inc);
   const use = wagUse(inc, effLines(inc)),
-    hydU = B.hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv);
+    hyd = B.hyd,
+    hydU = hyd && B.sq.find((q) => q.ty === 'pump' && q.tside === hyd.side && !q.tmv);
   const bar = tacWaterBar;
   let h = '';
   const card = map ? wspCardHTML(inc, use, L, 'map') : wspBriefHTML(inc, use, L, true);

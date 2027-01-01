@@ -65,9 +65,11 @@ function tacCard(g, x, y, fn) {
   fn();
   g.restore();
 }
+/** 看得到的地圖範圍；還沒畫過時是整張畫布 @returns {{x:number, y:number, w:number, h:number, xl:number}} */
+const tacVr = () => TAC.vr || { x: 0, y: 0, w: tW, h: tH, xl: 0 };
 /** 看得到的地圖範圍，換算成以 (x, y) 為定點的字卡座標 */
 function tacCardVr(x, y) {
-  const v = TAC.vr,
+  const v = tacVr(),
     k = tacCardK(),
     X = (a) => x + (a - x) / k,
     Y = (a) => y + (a - y) / k;

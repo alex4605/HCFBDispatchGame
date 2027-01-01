@@ -276,7 +276,7 @@ function tacVeisStep(inc, B, q, dt) {
       if (q.wk < (lad ? 8 : 6) * (bed ? 2 : 1)) return;
       q.wk = 0;
       x.vic--;
-      if (bed) x.bedv--;
+      if (bed) x.bedv = (x.bedv || 0) - 1;
       tacPatient(inc, B, x.vh, q.cs + ' 以 VEIS 由窗口', x.vcz, amb ? { walk: 1 } : null);
       return;
     }

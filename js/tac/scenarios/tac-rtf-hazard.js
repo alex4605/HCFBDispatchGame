@@ -30,7 +30,7 @@ function tacRtfSafePath(B, f0, c0, tf, tc) {
     goal = key(tf, tc),
     start = key(f0, c0);
   if (goal === start) return [];
-  const prev = new Map([[start, null]]),
+  const prev = /** @type {Map<number, number[] | null>} */ (new Map([[start, null]])),
     qu = [[f0, c0]];
   for (let i = 0; i < qu.length; i++) {
     const n = qu[i];
@@ -48,7 +48,7 @@ function tacRtfSafePath(B, f0, c0, tf, tc) {
   let cur = tf < 0 ? [-1, 0] : [tf, tc];
   while (key(cur[0], cur[1]) !== start) {
     out.push(cur);
-    cur = prev.get(key(cur[0], cur[1]));
+    cur = prev.get(key(cur[0], cur[1])) || [f0, c0];
   }
   return out.reverse();
 }
@@ -198,7 +198,7 @@ function tacRtfHazStep(inc, B, R, activeT, dt) {
   tacRtfBarrStep(inc, B, R, hz, activeT, dt);
 }
 function tacRtfHazInit(inc, B, R) {
-  const hz = { smk: 0, arson: 0, lit: null, barr: null, lad: null, unT: 0 };
+  const hz = { smk: 0, arson: 0, lit: null, barr: /** @type {{ f: number } | null} */ (null), lad: null, unT: 0 };
   if (!inc.train && (R.mode === 'standoff' || R.mode === 'active' || R.terror)) {
     if (rng() < TAC_RTF_ARSON_P) hz.arson = 1;
     const pb = TAC_RTF_BARR_P[R.terror ? 'terror' : R.mode] || 0;

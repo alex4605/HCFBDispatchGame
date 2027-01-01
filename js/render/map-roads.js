@@ -206,7 +206,7 @@ function roadBuckets(c, x0, x1, y0, y1) {
       const k = K(x, y);
       if (surf(k) && !inTunnel(k)) {
         const ds = roadLinks(x, y);
-        for (const i of ds.sm) seams.push([x, y, i]);
+        for (const i of ds.sm || []) seams.push([x, y, i]);
         ds.tn = c >= 8 && isTurn(ds) ? turnAt(x, y) : null;
         ds.bk = false;
         const end = roadEndOf(x, y, k, ds);

@@ -164,7 +164,7 @@ function tacSquadTag(X, Q) {
     atVeh = q.f < 0 && !sel && !q.down && !q.off && !tacReady(q);
   // 車還在駛入：人在車上，車位上不先出現進度條
   const tv = TAC.tv && TAC.tv[q.u],
-    inCar = atVeh && tv && tv.ar < 1;
+    inCar = atVeh && tv && (tv.ar ?? 1) < 1;
   if (pr && !inCar)
     tacCard(g, p[0], p[1] + fr * 2.2, () =>
       tacDrawTaskBar(g, p[0], p[1] + fr * 2.2, pr, T, sel ? undefined : LBL, atVeh),

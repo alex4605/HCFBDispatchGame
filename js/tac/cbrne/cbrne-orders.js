@@ -36,7 +36,7 @@ function tacCbCan(B, q, k, f, c) {
   const x = tacCel(B, f, c),
     P = tacCP(B.chem);
   if (
-    !(x.cz > 0.03) &&
+    !((x.cz || 0) > 0.03) &&
     !(B.leak && B.leak.f === f && B.leak.c === c) &&
     !(B.chem.veh && (x.pool || x.fuel) && x.fu > 0)
   )

@@ -263,8 +263,11 @@ function arrive(u) {
     radio(
       inc,
       u.cs,
-      stName(u).replace(/分隊.*$/, '') +
-        '分隊帶隊官隨車到場，' +
+      // 名稱本來就以「隊」結尾（機場消防隊）的不再加「分隊」
+      stName(u)
+        .replace(/分隊.*$/, '')
+        .replace(/([^隊])$/, '$1分隊') +
+        '帶隊官隨車到場，' +
         (ldgWait(inc)
           ? '率隊在跑道外側待命。'
           : (inc.tac ? tacNoFire(inc.tac) : !KIND[inc.k].w)

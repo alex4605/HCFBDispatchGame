@@ -30,7 +30,7 @@ function tacAskSpot(G, B, p, vf) {
 /** 問話的小組站的位置：在對方靠馬路的那一面 @param {any} G @param {any} B @param {any} q */
 function tacAskStand(G, B, q) {
   const p = B.civ && B.civ.ppl && B.civ.ppl.find((/** @type {any} */ x) => x.id === q.askP),
-    a = p && p.f < 0 && tacAskSpot(G, B, p, TAC.vf);
+    a = p && p.f < 0 && tacAskSpot(G, B, p, TAC.vf || 0);
   if (!a) return null;
   const v = TAC_SDV[q.side],
     r = tacPR(G.t) * (B.rtf && p.asm ? -3.6 : 3.6); // 對街的集合點：從靠建物那一面過去問

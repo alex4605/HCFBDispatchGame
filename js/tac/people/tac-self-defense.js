@@ -27,7 +27,7 @@ function tacSdbInit(inc, B) {
     lv,
     n: lv === 'good' ? tacRint(4, 6) : lv === 'avg' ? tacRint(3, 4) : tacRint(2, 3),
     acc: lv === 'good' ? 1 : lv === 'avg' ? 0.5 : 0,
-    act: [],
+    act: /** @type {string[]} */ ([]),
   });
   const burn = B.cells.filter((x) => x.h > 0.05 && x.ty === 'room');
   const doors = (x) =>

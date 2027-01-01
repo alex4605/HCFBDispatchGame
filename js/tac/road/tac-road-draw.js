@@ -37,8 +37,9 @@ function tacRoadView(rd, W) {
 /** 縮放：畫面上這一點（預設中央）的位置不動，道路與車輛長寬一起變 @param {Incident} inc @param {number} f @param {number} [x] @param {number} [y] */
 function tacRoadZoom(inc, f, x = tW / 2, y = tH / 2) {
   const v = TAC.rv,
-    T = inc.tac.traf;
-  if (!v) return;
+    B = inc.tac;
+  if (!v || !tacRdHas(B)) return;
+  const T = B.traf;
   const a = tacRoadGeo(T.rd, T.up, tW, tH),
     m = a.mx(x),
     r = (y - a.top) / a.lw;
@@ -99,7 +100,7 @@ function tacRoadGeo(rd, up, W, H) {
   return { v, sg, lw, over, top, sx, mx, ly, yl, bot, ih };
 }
 
-/** 路面、標線與夜色的內容識別：這些都沒變就貼上一格存好的圖 @param {TacticalState} B @param {any} G @param {number} W @param {number} H @param {boolean} s0 */
+/** 路面、標線與夜色的內容識別：這些都沒變就貼上一格存好的圖 @param {RoadBoard} B @param {any} G @param {number} W @param {number} H @param {boolean} s0 */
 function tacRoadSurfKey(B, G, W, H, s0) {
   const { rd, up } = B.traf,
     wx = sirenWx();
@@ -112,7 +113,7 @@ function tacRoadSurfKey(B, G, W, H, s0) {
 }
 /**
  * @param {CanvasRenderingContext2D} g @param {number} W @param {number} H
- * @param {Incident} inc @param {TacticalState} B @param {number} T
+ * @param {Incident} inc @param {RoadBoard} B @param {number} T
  */
 function tacRoadDraw(g, W, H, inc, B, T) {
   const rd = B.traf.rd,

@@ -540,6 +540,7 @@ registerTacScenario({
   rows(B, x) {
     const P = B.psych;
     if (!P) return [];
+    /** @type {[string, string][]} */
     const out = [];
     if (P.pat && P.pat.f === x.f && P.pat.c === x.c) {
       out.push([

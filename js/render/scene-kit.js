@@ -1,7 +1,7 @@
 // 現場畫面：畫布、人員與擔架圖元、車組動畫、通用特效
 'use strict';
 const scv = /** @type {HTMLCanvasElement} */ (document.getElementById('sc')),
-  sctx = scv.getContext('2d');
+  sctx = cv2d(scv);
 let scW = 400,
   scH = 260,
   wantSwap = true,
@@ -15,7 +15,7 @@ try {
 } catch {}
 wantSwap = scMode === 'big';
 function sizeScene() {
-  const w = document.getElementById('scenewrap');
+  const w = domEl('scenewrap');
   scW = Math.max(180, w.clientWidth - 10);
   scH = isSwapped ? Math.max(220, w.clientHeight - 12) : 260;
   scv.width = Math.round(scW * dpr);

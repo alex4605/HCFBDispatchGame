@@ -23,7 +23,7 @@ function civSprite(id, px, o) {
   }
   const cv = document.createElement('canvas');
   cv.width = cv.height = Math.ceil(R * CIV_SPR_H * 2);
-  const q = cv.getContext('2d');
+  const q = cv2d(cv);
   im = null;
   if (q) {
     // 頭燈與夜色跟著主畫面的座標算，畫小圖時先關掉

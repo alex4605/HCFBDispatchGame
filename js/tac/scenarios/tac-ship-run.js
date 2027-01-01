@@ -547,7 +547,7 @@ registerTacScenario({
     B.ship &&
     (q.f < 0
       ? B.ship.sunk || tacShipNoBoard(B)
-      : tacShipLoose(B) && q.f === B.bf && B.ents.some((/** @type {any} */ e) => e.c === q.c))
+      : tacShipLoose(B) && q.f === B.bf && (B.ents || []).some((/** @type {any} */ e) => e.c === q.c))
       ? null
       : undefined,
   safetyAI: tacShipSafety,

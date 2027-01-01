@@ -98,8 +98,9 @@ function tacEarlyVent(inc, B, x) {
       (q.task === 'attack' || q.task === 'hold'),
   );
   if (x.h < 0.45 || x.wet || covered) return;
-  if (!B.viol.earlyV) {
-    B.viol.earlyV = 1;
+  const viol = B.viol || (B.viol = {});
+  if (!viol.earlyV) {
+    viol.earlyV = 1;
     tacEvt(inc, B, 'warn', '過早排煙：' + tacNm(B, x.f, x.c) + '火點尚無水線就開口');
   }
   radio(inc, '安全官', '注意：' + tacNm(B, x.f, x.c) + '還沒有水線壓制就開口排煙，火勢會因進氣變大！');
@@ -169,6 +170,6 @@ function tacNm(B, f, c) {
               : ' 天井'
             : '-' +
               tacRm(B, f, f < B.bf ? n.bi : n.no) +
-              (n.u !== undefined || tacK(B, f, c) !== n.kind ? ' ' + TAC_RK[tacK(B, f, c)].n : ' 室'))
+              (n.u !== undefined || tacK(B, f, c) !== (n.kind || '') ? ' ' + TAC_RK[tacK(B, f, c)].n : ' 室'))
   );
 }
