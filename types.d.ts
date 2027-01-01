@@ -2800,3 +2800,6 @@ interface Cell {
 interface Window {
   hcfbBoot?: { stage(key: string, done: number, text?: string): void; start(): void; done(): void };
 }
+
+/** 遊戲版本（package.json 的 version），由 scripts/build-bundle.js 寫入 */
+declare const GAME_VER: string;
