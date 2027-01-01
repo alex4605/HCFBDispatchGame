@@ -150,7 +150,7 @@ const roadCheck44 = (() => {
     tacRoadTpl(B, 'full', 1);
     const idle = () => { for (const q of B.sq) if (tacIn(q)) { q.task = 'exit'; q.f = -1; } };
     idle();
-    const open = () => { const r = tacRoadOpenLane(inc, B); for (let t = 0; t < 20 && rd.op; t++) tacRdTowStep(inc, B); return r; };
+    const open = () => { const r = tacRoadOpenLane(inc, B); for (let t = 0; t < 40 && rd.op; t++) tacRdTowStep(inc, B); return r; }; // 車道上有車要先移走，最久 35 秒
     const wk0 = rd.wk.slice(), o1 = open(), n1 = rd.cl.filter((l) => l >= 0).length, o3 = open();
     const openOk = /^開放內側車道/.test(o1) && n1 === rd.ln - 1 && /不能開放：還有 \\d+ 台事故車/.test(o3) && rd.cl.filter((l) => l >= 0).length === n1;
     // 拖吊：人都救出、火滅了，排好順序才會移走
@@ -161,7 +161,7 @@ const roadCheck44 = (() => {
     const towT0 = rd.towT;
     tacRdWx(B).forEach((w, i) => tacRrPick(inc, B, i));
     for (let t = 0; t < 2000 && rd.tow !== 3; t++) tacRdTowStep(inc, B);
-    for (let t = 0; t < 30; t++) tacRdTowStep(inc, B);
+    for (let t = 0; t < 40 || (rd.op && t < 80); t++) tacRdTowStep(inc, B);
     const o4 = open();
     for (let t = 0; t < 4 && rd.cl.some((l) => l >= 0); t++) open();
     const towOk = towT0 > 0 && rd.tow === 3 && /^開放/.test(o4) && !rd.cl.some((l) => l >= 0);

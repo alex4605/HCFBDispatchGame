@@ -161,6 +161,10 @@ git push origin v1.1.0
   - 建物四周的道路在 `js/tac/building/tac-road-paint.js`，`tacRoadLook` 依路名分成市區道路、巷弄、鄉道、國道、碼頭與場區道路；新的路名如果不該有人行道或市區標線，就改這裡的判斷。
   - 車禍、火燒車、坍陷、國道、隧道等街道現場在 `tac-street-paint.js`：`tacStreet(B)` 從版面節點算出車道、停車列與人行道的界線，整條街一次畫完，車輛等節點再疊上去。停在路上的新節點種類要加進 `TAC_ONROAD`，否則會鋪一塊深色底。
   - 車禍的道路配置畫面是 `tac-road-surface.js` 的 `tacRoadPave`；歷史性案件是 `tac-hist-street.js` 與 `tac-hist-stn-surroundings.js`。道路不會動，由 `tacStill` 存成一張圖，只在大小或版面改變時重畫。
+- **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍與國道火燒車，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；停在路邊的街道類案件（汽機車火警等）仍是兩個畫面。做法在 `js/tac/road/tac-road-scene*.js`。
+  - `tacGeo(B)` 對這類案件回傳 `tacRsGeo(B)`：形狀和一般版面相同，座標改由 `tacRoadGeo` 換算（1 格＝`TAC_RD_M` 公尺），多帶 `G.rs`（道路幾何）與 `G.xy(gx, gy)`。新的現場畫法只用 `G.ctr`、`G.r`、`G.xy` 取位置就兩種畫面都對；只適合建物四周的東西用 `G.rs` 跳過。
+  - 車輛位置只有 `rd.pos` 一份。小組從自己車子停的那一頭進出（`tacRsSides`），水帶、屋外小組也從車的實際位置畫起。傷患集結處與各站點由 `tacRsSpots` 排在下游的路肩或封閉車道，只影響畫面。
+  - 遠近由倍率決定：每公尺 `TAC_RS_NEAR` 像素以上畫人員與細節，以下只畫小組編號牌（`tacRsFar`）；按鈕切換用 `tacRsLook`。國道火燒車的受阻車輛是 `tacRsStuck`，不算事故車。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。滑行道在模擬裡是道路（車可以開），畫面上由 `site-taxiway` 整條另外畫，不套路底、路緣線、「栓」字等一般道路的畫法；國際機場與空軍基地共用，邊燈與場內消防栓也用同一組幾何（`twyGeo`）。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
@@ -197,14 +201,14 @@ git push origin v1.1.0
 - **戰術鏡頭**：`js/tac/ui/tac-cam.js`。地圖尺寸在開啟案件時固定，拉動看板只改變看得到的範圍，不重算平面圖。
 - **戶外走路與離場**：`js/tac/people/tac-outwalk.js`。露天現場從離自己車最近的一側出來（`tacOutExit`），屋外換邊沿現場外圍走（`tacPerim`），畫面位置由 `tacSquadGlide` 限制速度，不會滑過現場。醫院推床的進度用 `js/ui/hosp-ward.js` 的 `hospPace` 逐格累加，不可以用「經過時間 ÷ 目前倍率」回推，倍率一抖人就會來回跳。
 - **現場車輛面板**：`js/tac/ui/tac-fleet-ui.js`（畫面與入口按鈕）、`js/tac/ui/tac-reinf-ui.js`（途中車輛與呼叫支援）、`js/tac/vehicles/tac-fleet.js`（提前離場）。離場命令是小組的 `q.lv`：先撤出、走回車旁，`tacFleetStep` 再讓車開走；`tacFleetNo` 是不能離場的原因，`tacFleetWarn` 是要再按一次確認的後果。
-- **戰術畫面的按鈕**：同一個功能在同一個畫面只放一顆。常用入口（現場車輛、水源、車禍的道路配置）在 `tacQuickHTML`／`tacQuickDock`，設定類在上方列（手機在「工具」）。按鈕沒有作用時不要顯示或寫明原因；按下去的結果寫進 `msg`，由 `tacMsgShow` 顯示在平面圖上，快速戰術只顯示玩家操作帶出來的訊息。
+- **戰術畫面的按鈕**：同一個功能在同一個畫面只放一顆。常用入口（現場車輛、水源、道路）在 `tacQuickHTML`／`tacQuickDock`，設定類在上方列（手機在「工具」）。按鈕沒有作用時不要顯示或寫明原因；按下去的結果寫進 `msg`，由 `tacMsgShow` 顯示在平面圖上，快速戰術只顯示玩家操作帶出來的訊息。
 - **側欄的「下一步」與「待救的人」**：結案條件每一項在 `tacCloseItems` 帶一句 `how`，側欄顯示第一個沒完成的；待救名單在 `js/tac/command/tac-focus.js`，只列玩家已經知道的（窗邊呼救、已搜到、民眾指稱），還沒找到的不可以列。`how` 的文字集中在 `js/tac/command/tac-next-step.js` 與 `tac-next-scene.js`，規則有四條：已經有人在做就說誰在做，不再叫玩家派；車已在路上就說在路上；現場沒有人做得到就說原因或該叫哪種車；提到的「指令名」一定要和指令列的按鈕同名，而且當下按得到。新增案類後把 SOP 關掉，只照「下一步」打一次，走不下去就是少了一句。等車時用 `tacCarEta` 寫出還要多久到；有人閒著、還有房間沒人看時由 `tacHowMore` 說出可以再派誰去哪裡。懸在外牆的人只派雲梯或繩索。派不出人時按鈕改成「看原因」。「下一步」裡用「」寫到的指令名稱，指令列會標成下一步並排進手機的常用（`tacCmdHTML` 的 `named`），所以名稱要跟按鈕一致；現場換了說法的指令由 `tacAltN` 給名稱。文字要跟現場一致：手機用 `tacNextMob` 改寫位置說明，因為名單在點開後的面板裡。
 - **還沒接好的消防栓**：`tacFlowShare` 只有在水源真的送得出水時才算「接消防栓」，否則照樣用車上水箱，不會變成零水壓。
 - **指令分類**：`js/tac/squad/tac-order-list.js` 的 `TAC_GRP` 固定十類（水線、進入、搜索、救助、醫療、水域、排煙、雲梯、戰術、調度）；只有某些現場才有的指令登記在 `TAC_ORD_ONLY`，其餘是否顯示由 `tacCmdRel` 判斷。
 - **救護待命**：`js/tac/squad/tac-ems-ready.js`，任務代號 `emsby`。救護組帶擔架與裝備在入口外等，備妥後處置較快、等車的傷患惡化較慢，也不佔用他們（`tacEmsBusy` 為否，救護車來了照樣可以裝載）；SOP 在救護組沒事做時會自動下這道指令。
 - **讓車離場後不補派**：`js/sim/unit-release.js`。玩家讓走的車型記在 `inc.rel`，自動派遣、AI 與增援請求都先問 `relBlock`；玩家自己再叫同型車就解除。唯一例外是還有傷患等送醫、現場又沒有救護車（`relAmbNeed`）。
 - **歷史性案件**：進場是一般戰術板，`js/tac/command/tac-sec-find.js` 管「發現第二處現場」（`inc.secFound`）；玩家宣告後 `tacHistDeclare` 才建立 `inc.hist` 與總覽，所以 `inc.hist` 存在就代表已宣告。周邊商家在 `tac-hist-shops.js`，加一種店就加一筆。
-- **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.2＝1:2、0.3＝1:3、1＝1:10）。平時一律 1:3，車禍恢復交通時 1:5、只是在等拖吊時 1:10；擺放站點、拉水線、畫動線、開著水源部署圖或道路配置圖這類「想的時候」暫時降到 1:2，結束後換回去；要新增一種「正在擺放」的狀態就在 `tacPaceHold` 加一條判斷，不要各自改 `TAC.spd`。
+- **時間尺度**：戰術時間倍率由 `js/tac/tac-pace.js` 統一管理（`TAC.spd` 0.2＝1:2、0.3＝1:3、1＝1:10）。平時一律 1:3，車禍恢復交通時 1:5、只是在等拖吊時 1:10；擺放站點、拉水線、畫動線、開著水源部署圖或街道類案件的道路配置圖、在道路現場拖曳車輛這類「想的時候」暫時降到 1:2，結束後換回去；要新增一種「正在擺放」的狀態就在 `tacPaceHold` 加一條判斷，不要各自改 `TAC.spd`。
 - **車禍的移車與車道**：道路模型在 `js/tac/road/tac-road.js`（`B.traf.rd`），移走事故車、確認路肩、開放車道與「交通恢復」階段在 `js/tac/road/tac-road-rec.js` 與 `tac-road-reopen.js`，畫面在 `tac-road-rec-ui.js`。每台事故車的狀態在 `rd.wx`（`tacRdWx`，舊存檔會當場補建），`rd.wk` 只留還有事故車的車道，**可能是空的**。能不能移、能不能開一律問 `tacRrWhy`、`tacRrLaneWhy`（空字串才可以），不要另外判斷，畫面上顯示的原因也用同一句。救援完成後由 `tacRecWait` 擋住結案：快速戰術直接進入恢復階段，生涯模式先問（預設交給警方），沒有人親自指揮時照舊結案。車流方向固定用 `TAC_RD_UP`（靠右行駛），車道名稱用 `tacRdLaneN`。指揮車輛換位置與拖吊車就位都要時間：`js/tac/road/tac-road-move.js` 的 `tacRdMoveT` 是唯一的算法，依距離、倒車、跨車道、角度、大型車與路上擋著的車計算，並回傳原因，拖曳預估與實際執行都用它。約四分之一的車禍拖吊車會比消防車先到（`rd.early`），這是正常現象，不要當成錯誤修掉。
 - **哪些案件用得到水**：一律問 `incWet(inc)`（`js/sim/unit-water.js`），不要直接看 `KIND[inc.k].w`；車禍之類原本不用水的案件一旦起火，`tacWetStep` 會設 `inc.wet` 並開始接水源。水線明細在水源部署圖右側，側欄只有不能開圖的案件才有「水線」分頁。
 - **滅火劑與用水量**：`js/sim/water-agent.js`。用水量一律問 `wagUse(inc, 線數)`（含分水器與 CAFS 省水），不要自己乘 `LPS`；燒的是不是油料問 `wagLiquid`、是不是鋰電池問 `wagLi`。本案的泡沫策略放在水源部署圖右側（`js/tac/ui/tac-foam-panel.js`），作戰規則只留全域預設。瞄子開多大問 `wagOpen(q, B)`，整場實際開著的比例存在 `inc.duty`（`wagUse` 已經乘進去）；新增一種平常關著瞄子的任務時加進 `WAG_OPEN`。

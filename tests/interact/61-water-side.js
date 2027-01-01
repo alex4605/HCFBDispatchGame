@@ -75,8 +75,12 @@ const zoom = createAppSandbox({ seed: 5 }).run(`(() => {
     const h = TAC.rdHits.filter((x) => x.t === 'veh' && x.id !== 'tma')[0];
     return h.w / h.h;
   };
+  // 道路現場平時就在道路畫布上：只有拖曳車輛時才放慢成 1:2
   paused = false; tacPaceTick();
-  o['道路配置圖開著 1:2'] = TAC.spd === TAC_PACE.hold;
+  const free = TAC.spd;
+  tacRoadView(T.rd, tW).drag = { id: 1, mv: 1 }; tacPaceTick();
+  o['拖曳車輛時 1:2'] = TAC.spd === TAC_PACE.hold && free !== TAC_PACE.hold;
+  TAC.rv.drag = null;
   while (TAC.rv === null || TAC.rv.s < 8) { geo(); tacRoadZoom(inc, 1.3); }
   const r = [car()], x = tW / 3, y = tH / 2, m = geo().mx(x), l0 = geo().lw;
   tacRoadZoom(inc, 1.3, x, y);
