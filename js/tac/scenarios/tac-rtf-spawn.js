@@ -366,9 +366,7 @@ function tacRtfSyncVis(B, R, dt) {
   }
   for (const cv of R.civs || []) {
     if (!tacCvIn(cv)) continue;
-    const pt = tacRtfCellPt(B, cv.c);
-    const tx = pt[0] + (cv.slotX || 0),
-      ty = pt[1] + (cv.slotY || 0);
+    const [tx, ty] = tacCvSpot(B, cv.c, cv.slotX || 0, cv.slotY || 0);
     if (cv.vf !== cv.f || cv.vgx === undefined) {
       cv.vgx = tx;
       cv.vgy = ty;

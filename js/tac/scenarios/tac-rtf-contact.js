@@ -28,8 +28,10 @@ function tacCtSafe(B, R, activeT, cv, ex) {
 
 /** 民眾頭上的短句 @param {any} R @param {any} B @param {any} o @param {string} txt */
 function tacCtMark(R, B, o, txt) {
+  // 同一間好幾個人聽到同一句話：只標一次
+  if (R.marks.some((/** @type {any} */ m) => m.txt === txt && m.f === o.f && m.c === o.c && m.t > 0)) return;
   const p = tacRtfPos(B, o);
-  R.marks.push({ f: o.f, x: p[0], y: p[1], txt, t: 3, maxT: 3 });
+  R.marks.push({ f: o.f, c: o.c, x: p[0], y: p[1], txt, t: 3, maxT: 3 });
 }
 
 /** 每步：民眾遇到警察或 RTF @param {any} inc @param {any} B @param {any} R @param {any[]} activeT @param {any} ex @param {number} dt */
