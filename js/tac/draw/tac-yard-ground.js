@@ -10,6 +10,7 @@ const YD_GND = {
   pave: { c: '#4b4842', l: 'rgba(18,16,12,.26)', m: 0.9, sp: ['rgba(255,245,225,.045)', 'rgba(0,0,0,.1)'] },
   ballast: { c: '#3f3d39', sp: ['rgba(190,185,175,.22)', 'rgba(15,14,12,.35)', 'rgba(140,120,100,.25)'] },
   grass: { c: '#35432a', sp: ['rgba(140,165,85,.2)', 'rgba(15,25,8,.25)'] },
+  water: { c: '#323336', sp: ['rgba(235,235,240,.06)', 'rgba(0,0,0,.2)'] },
   wild: { c: '#2b3a28', sp: ['rgba(120,145,80,.17)', 'rgba(10,18,8,.3)'] },
 };
 /** 長草或長樹的用途與底色（地面那一層畫好，格子本身只畫燒過的樣子） @type {Record<string, string>} */
@@ -35,19 +36,21 @@ function ydGndOf(B) {
   if (v) return v;
   const ks = new Set(B.L.N.map((/** @type {any} */ n) => n.kind || '')),
     has = (/** @type {string} */ s) => s.split(' ').some((k) => ks.has(k));
-  v = has('woods trail ridge')
-    ? 'wild'
-    : has('grass reed shrub forest tent')
-      ? 'grass'
-      : has('rcar loco')
-        ? 'ballast'
-        : has('proc mach cont cfs bess plastic paper metal island')
-          ? 'conc'
-          : has('gmix gcov slope scaf debris crane')
-            ? 'dirt'
-            : has('crowd stage venue gate')
-              ? 'pave'
-              : 'asph';
+  v = has('deep rapid sea surf')
+    ? 'water'
+    : has('woods trail ridge')
+      ? 'wild'
+      : has('grass reed shrub forest tent')
+        ? 'grass'
+        : has('rcar loco')
+          ? 'ballast'
+          : has('proc mach cont cfs bess plastic paper metal island')
+            ? 'conc'
+            : has('gmix gcov slope scaf debris crane')
+              ? 'dirt'
+              : has('crowd stage venue gate')
+                ? 'pave'
+                : 'asph';
   YD_GND_OF.set(B.L, v);
   return v;
 }
@@ -367,6 +370,7 @@ function ydGround(g, G, B) {
   }
   if (nat || k === 'ballast') ydWild(g, G, B, M);
   if (k === 'ballast') ydRail(g, G, B, M);
+  if (k === 'water') ydWaterBase(g, G, B, M);
   for (const c of B.L.N) if (c.ty === 'hall' && !c.trk && !c.plat && k !== 'wild') ydLane(g, G, c, k, M);
   g.restore();
 }

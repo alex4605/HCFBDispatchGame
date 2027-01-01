@@ -241,44 +241,24 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.moveTo(r[0] + r[2] - 2, r[1] + 3);
     g.lineTo(r[0] + r[2] - 2, r[1] + r[3] - 3);
     g.stroke();
-  } else if (k === 'basin') {
-    g.fillStyle = '#14130f';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    g.fillStyle = 'rgba(70,80,50,.7)';
-    g.fillRect(r[0] + 6, r[1] + r[3] * 0.35, r[2] - 12, r[3] * 0.58);
-    g.strokeStyle = 'rgba(160,170,120,.3)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 3; i++) {
-      g.beginPath();
-      g.moveTo(r[0] + 10, r[1] + r[3] * (0.5 + i * 0.12));
-      g.lineTo(r[0] + r[2] - 10, r[1] + r[3] * (0.5 + i * 0.12));
-      g.stroke();
-    }
-    g.strokeStyle = 'rgba(125,179,232,.35)';
-    g.lineWidth = 2;
-    g.setLineDash([8, 5]);
-    g.strokeRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(236,234,227,.45)';
+  } else if (k === 'basin' || k === 'pipe') {
+    const M = tacPR(G.t) * 2.7;
+    tacSprite(g, 'sw' + n.c, [r, k].join(), [r[0], r[1], r[0] + r[2], r[1] + r[3]], (q) => {
+      q.beginPath();
+      q.rect(r[0], r[1], r[2], r[3]);
+      q.clip();
+      ydSewer(q, r, M, k === 'pipe', n.c);
+    });
+    g.fillStyle = 'rgba(240,238,232,.75)';
     g.font = '10px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('污水池（只能經人孔進出）', r[0] + r[2] / 2, r[1] + r[3] * 0.2);
-  } else if (k === 'pipe') {
-    g.fillStyle = '#14130f';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    g.strokeStyle = 'rgba(125,179,232,.35)';
-    g.lineWidth = 2;
-    g.setLineDash([8, 5]);
-    g.strokeRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(60,80,70,.5)';
-    g.fillRect(r[0] + 6, r[1] + r[3] * 0.62, r[2] - 12, r[3] * 0.3);
-    g.fillStyle = 'rgba(236,234,227,.45)';
-    g.font = '10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('地下（只能經人孔進出）', r[0] + r[2] / 2, r[1] + r[3] * 0.28);
+    tacHaloTxt(
+      g,
+      k === 'pipe' ? '地下（只能經人孔進出）' : '污水池（只能經人孔進出）',
+      r[0] + r[2] / 2,
+      r[1] + r[3] * (k === 'pipe' ? 0.3 : 0.2),
+    );
   }
   // 受鄰近火勢烤灼：焦黑漸層；變形後加註
   if ((x.hd || 0) > 0.12 && x.h < 0.3 && TAC_VEHK.has(k)) {
