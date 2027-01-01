@@ -449,7 +449,6 @@ const tacIndusDone = (B) =>
   })[B.sc && B.sc.k] || '';
 // ===== 繪製 =====
 function tacIndusDraw(g, G, B, n, x, r, k, dark) {
-  const t = G.t;
   if (k === 'wharf') {
     g.fillStyle = dark ? '#1e1c19' : '#5a5a58';
     g.fillRect(r[0], r[1], r[2], r[3] * 0.7);
@@ -490,61 +489,7 @@ function tacIndusDraw(g, G, B, n, x, r, k, dark) {
     }
     return true;
   }
-  if (k === 'proc') {
-    g.fillStyle = dark ? '#1a1816' : '#4a4e54';
-    g.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    g.strokeStyle = '#8a857a';
-    g.lineWidth = 3;
-    g.strokeRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    return true;
-  }
-  if (k === 'crane') {
-    g.strokeStyle = '#e9a13b';
-    g.lineWidth = Math.max(3, t * 0.06);
-    g.beginPath();
-    g.moveTo(r[0] + 4, r[1] + r[3] * 0.8);
-    g.lineTo(r[0] + r[2] - 4, r[1] + r[3] * 0.25);
-    g.stroke();
-    g.strokeStyle = 'rgba(233,161,59,.5)';
-    g.lineWidth = 1;
-    for (let i = 1; i < 8; i++) {
-      const u = i / 8;
-      g.beginPath();
-      g.moveTo(r[0] + 4 + (r[2] - 8) * u, r[1] + r[3] * (0.8 - 0.55 * u) - 5);
-      g.lineTo(r[0] + 4 + (r[2] - 8) * u, r[1] + r[3] * (0.8 - 0.55 * u) + 5);
-      g.stroke();
-    }
-  }
-  if (k === 'debris' || k === 'crane') {
-    for (let i = 0; i < 10; i++) {
-      const a = ((n.c * 17 + i * 31) % 97) / 97,
-        b = ((n.c * 7 + i * 13) % 89) / 89,
-        sz = 6 + ((i * 7) % 8);
-      g.fillStyle = i % 3 ? '#5a5048' : '#6e6258';
-      g.save();
-      g.translate(r[0] + r[2] * (0.1 + 0.8 * a), r[1] + r[3] * (0.15 + 0.7 * b));
-      g.rotate(i);
-      g.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66);
-      g.restore();
-    }
-  }
-  if (k === 'scaf') {
-    g.strokeStyle = '#9a958a';
-    g.lineWidth = 1.5;
-    for (let i = 0; i <= 4; i++) {
-      g.beginPath();
-      g.moveTo(r[0] + (r[2] * i) / 4, r[1] + 4);
-      g.lineTo(r[0] + (r[2] * i) / 4 + 6, r[1] + r[3] - 4);
-      g.stroke();
-    }
-    for (let j = 1; j < 4; j++) {
-      g.beginPath();
-      g.moveTo(r[0] + 2, r[1] + (r[3] * j) / 4);
-      g.lineTo(r[0] + r[2] - 2, r[1] + (r[3] * j) / 4 + 4);
-      g.stroke();
-    }
-  }
-  return k === 'tankc' || k === 'rackp' || k === 'proc';
+  return false;
 }
 // 被夾住的受困者與穩固、支撐狀態（畫在車輛、瓦礫之上）
 function tacIndusPin(g, B, x, r) {

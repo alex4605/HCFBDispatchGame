@@ -279,7 +279,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         void 0; // 道路現場：路外不是作業的地方，不寫名稱
       else if (B.out) {
         g.textAlign = 'left';
-        g.fillStyle = 'rgba(236,234,227,.6)';
+        g.fillStyle = 'rgba(240,238,232,.8)';
         // 左上角已經寫了「初搜」而旁邊放不下名稱時，名稱移到第二行
         const nm = tacYardNm(B, n.c),
           yx = x.srch >= 1 && !x.vic ? 36 : 5,
@@ -287,7 +287,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
           low = tight && r[3] > 32;
         // 連第二行都放不下的小格子（手機的停車格）搜完就不寫名稱，免得只剩一個字母
         if (!tight || low)
-          g.fillText(tacYardFit(g, nm, r[2] - (low ? 5 : yx) - 4), r[0] + (low ? 5 : yx), r[1] + (low ? 17 : 4));
+          tacHaloTxt(g, tacYardFit(g, nm, r[2] - (low ? 5 : yx) - 4), r[0] + (low ? 5 : yx), r[1] + (low ? 17 : 4));
       } else if (!n.court) {
         // 房間縮得很小（手機、抽屜展開）時：放不下就只留房號，再小連房號也不畫，避免文字疊在一起
         const rmT = B.ship ? '' : tacRm(B, vf, vf < B.bf ? n.bi : n.no),

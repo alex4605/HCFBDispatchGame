@@ -191,24 +191,23 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.textBaseline = 'bottom';
     g.fillText('翻覆', r[0] + r[2] / 2, r[1] + r[3] - 2);
   } else if (k === 'verge') {
-    g.fillStyle = dark ? '#161412' : '#2e3a24';
-    g.fillRect(r[0], r[1], r[2], r[3]);
+    if (tacStreet(B)) {
+      tacSprite(g, 'vg' + n.c, [r, !!dark].join(), [r[0], r[1] - 4, r[0] + r[2], r[1] + r[3]], (q) => {
+        q.fillStyle = dark ? '#1d1a16' : '#33402a';
+        q.fillRect(r[0], r[1], r[2], r[3]);
+        const M = tacPR(G.t) * 2.7,
+          f = ydRnd(n.c * 19 + 3);
+        if (dark) return;
+        ydTufts(q, r, Math.round((r[2] * r[3] * 4) / (M * M)), 0.36 * M, ['#55683a', '#66783f', '#45582f'], f);
+        for (let i = 0; i < 3; i++) ydTree(q, r[0] + r[2] * f(), r[1] + r[3] * (0.35 + 0.5 * f()), M * 0.5, f, 1);
+      });
+    }
     g.strokeStyle = 'rgba(200,200,190,.5)';
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(r[0], r[1] + 2);
     g.lineTo(r[0] + r[2], r[1] + 2);
     g.stroke();
-  } else if (k === 'site') {
-    for (let i = 0; i < 3; i++) {
-      g.fillStyle = col(['#c8a03a', '#5a5650', '#8a6a3a'][i]);
-      g.fillRect(r[0] + r[2] * (0.15 + i * 0.27), r[1] + r[3] * (0.3 + 0.2 * rnd()), r[2] * 0.16, r[3] * 0.25);
-    }
-    g.strokeStyle = 'rgba(233,161,59,.55)';
-    g.setLineDash([5, 4]);
-    g.lineWidth = 1.5;
-    g.strokeRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);
-    g.setLineDash([]);
   } else if (k === 'hole') {
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2,

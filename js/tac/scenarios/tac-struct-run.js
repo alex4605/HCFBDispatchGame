@@ -173,17 +173,6 @@ const tacStructDone = (B) =>
 function tacStructDraw(g, G, B, n, x, r, k, dark) {
   const t = G.t;
   if (k === 'cont') {
-    const col = dark ? '#1e1c19' : ['#9a4a3a', '#3a6a9a', '#4a7a4a', '#a08a3a'][n.c % 4];
-    g.fillStyle = col;
-    g.fillRect(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 8);
-    g.strokeStyle = 'rgba(0,0,0,.35)';
-    g.lineWidth = 1;
-    for (let i = 1; i < 6; i++) {
-      g.beginPath();
-      g.moveTo(r[0] + 3 + ((r[2] - 6) * i) / 6, r[1] + 4);
-      g.lineTo(r[0] + 3 + ((r[2] - 6) * i) / 6, r[1] + r[3] - 4);
-      g.stroke();
-    }
     if (B.dg && B.dg.c === n.c) {
       g.save();
       g.translate(r[0] + r[2] / 2, r[1] + r[3] / 2);
@@ -193,21 +182,7 @@ function tacStructDraw(g, G, B, n, x, r, k, dark) {
       g.restore();
     }
   } else if (k === 'bus') tacLongVeh(g, B, n, r, 12, { k: 'bus', col: '#d8a83a' }, dark);
-  else if (k === 'cfs') {
-    g.fillStyle = dark ? '#1e1c19' : '#3a3e44';
-    g.fillRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);
-    g.strokeStyle = 'rgba(255,255,255,.08)';
-    g.lineWidth = 1;
-    for (let q = r[0] + 6; q < r[0] + r[2] - 4; q += 5) {
-      g.beginPath();
-      g.moveTo(q, r[1] + 4);
-      g.lineTo(q, r[1] + r[3] - 4);
-      g.stroke();
-    }
-    g.strokeStyle = '#8a857a';
-    g.lineWidth = 2;
-    g.strokeRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);
-  } else if (k === 'xp') {
+  else if (k === 'xp') {
     g.fillStyle = '#22332a';
     g.fillRect(r[0], r[1], r[2], r[3]);
     g.strokeStyle = 'rgba(226,86,79,.8)';

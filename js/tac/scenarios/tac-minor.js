@@ -456,53 +456,11 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     return true;
   }
   if (k === 'mach') {
-    g.fillStyle = dark ? '#1a1816' : '#3a3e44';
-    g.fillRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.3, r[2] * 0.76, r[3] * 0.45);
-    for (let i = 0; i < 3; i++) {
-      const cx = r[0] + r[2] * (0.28 + 0.22 * i),
-        cy = r[1] + r[3] * 0.52,
-        R = Math.min(r[2], r[3]) * 0.11;
-      g.fillStyle = '#8a8f96';
-      g.beginPath();
-      g.arc(cx, cy, R, 0, TAU);
-      g.fill();
-      g.strokeStyle = '#4f555c';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(cx - R * 0.7, cy);
-      g.lineTo(cx + R * 0.7, cy);
-      g.stroke();
-    }
     g.fillStyle = B.pwOn ? '#e9c13b' : '#7d7a74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
-    g.fillText(B.pwOn ? '⚡ 電源未斷' : '已斷電上鎖', r[0] + r[2] / 2, r[1] + r[3] * 0.74);
-    return true;
-  }
-  if (k === 'tent') {
-    const burnt = x.fu < 0.3;
-    g.fillStyle = burnt ? '#161412' : '#1a2e1e';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    const cols = ['#d9823b', '#3b7dd9', '#4fae6a', '#c44a4a'];
-    for (let i = 0; i < 2; i++) {
-      const cx = r[0] + r[2] * (0.3 + 0.4 * i),
-        cy = r[1] + r[3] * (0.4 + 0.2 * i),
-        w = Math.min(r[2], r[3]) * 0.32;
-      g.fillStyle = burnt ? '#2a2622' : cols[(n.c + i) % 4];
-      g.beginPath();
-      g.moveTo(cx, cy - w * 0.6);
-      g.lineTo(cx + w * 0.7, cy + w * 0.5);
-      g.lineTo(cx - w * 0.7, cy + w * 0.5);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = 'rgba(0,0,0,.4)';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(cx, cy - w * 0.6);
-      g.lineTo(cx, cy + w * 0.5);
-      g.stroke();
-    }
+    tacHaloTxt(g, B.pwOn ? '⚡ 電源未斷' : '已斷電上鎖', r[0] + r[2] / 2, r[1] + r[3] - 16);
     return true;
   }
   return false;
