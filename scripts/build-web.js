@@ -7,12 +7,11 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const { ROOT, buildBundle } = require('./build-bundle');
+const { ROOT, buildBundle, injectBundle } = require('./build-bundle');
 
 const OUT_ROOT = path.join(ROOT, 'build');
 const WEB_DIR = path.join(OUT_ROOT, 'web');
 const ZIP_PATH = path.join(OUT_ROOT, 'hcfb-web.zip');
-const BUNDLE_TAG_RE = /<script\s+src="dist\/app\.bundle\.js"><\/script>/;
 
 /** 遞迴列出目錄內的檔案（相對路徑，正斜線，已排序） */
 function listFiles(dir, rel = '') {
@@ -38,10 +37,10 @@ function buildWeb(options = {}) {
   const bundleName = `app.${jsHash}.js`;
 
   const rawHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  if (!BUNDLE_TAG_RE.test(rawHtml)) throw new Error('index.html 找不到 <script src="dist/app.bundle.js">');
-  const html = rawHtml
-    .replace(BUNDLE_TAG_RE, `<script src="dist/${bundleName}"></script>`)
-    .replace(/href="(css\/[^"?]+\.css)"/g, `href="$1?v=${cssV}"`);
+  const html = injectBundle(rawHtml, `dist/${bundleName}`, js).replace(
+    /href="(css\/[^"?]+\.css)"/g,
+    `href="$1?v=${cssV}"`,
+  );
 
   fs.rmSync(WEB_DIR, { recursive: true, force: true });
   fs.mkdirSync(path.join(WEB_DIR, 'dist'), { recursive: true });

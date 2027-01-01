@@ -12,46 +12,146 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b3261e'/%3E%3Cpath d='M32 10c4 9 14 14 14 27a14 14 0 0 1-28 0c0-7 4-11 7-15 1 5 3 7 5 8-1-8 0-14 2-20z' fill='%23ffd166'/%3E%3C/svg%3E">
 <style>
 #boot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0f1115;color:#e6e6e6;font:15px/1.6 system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}
+#boot *{box-sizing:border-box}
 #boot b{font-size:20px;letter-spacing:.06em}
 #boot i{width:42px;height:42px;border-radius:50%;border:4px solid #333;border-top-color:#e2564f;animation:bootspin 1s linear infinite}
-#boot.err i{display:none}
+#bootBar{display:flex;gap:5px;width:min(440px,86vw);margin-top:6px;font-size:12px;color:#717b8a}
+#bootBar span{flex:1 1 0;min-width:0;white-space:nowrap}
+#bootBar u{display:block;height:6px;margin-bottom:5px;border-radius:3px;background:#262b33;overflow:hidden}
+#bootBar s{display:block;height:100%;background:#e2564f;transform:scaleX(0);transform-origin:0 0;transition:transform .2s ease-out}
+#bootBar .on{color:#e6e6e6}
+#bootBar .ok{color:#8fd6bb}
+#bootBar .ok s{background:#4ecfa1}
+#bootNow{display:flex;flex-wrap:wrap;justify-content:space-between;width:min(440px,86vw);margin:0;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
+#bootNow strong{font-weight:600}
+#bootNow em{font-style:normal;color:#a0a9b6}
+#bootNow small{flex-basis:100%;min-height:1.6em;font-size:13px;color:#a0a9b6}
+#boot.done{opacity:0;pointer-events:none;transition:opacity .25s}
+#boot.err i,#boot.err #bootBar,#boot.err #bootNow{display:none}
 #boot pre{max-width:90vw;white-space:pre-wrap;color:#f2b8b5;font-size:12px;text-align:left}
 @keyframes bootspin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){#boot i{animation:none}}
+@media (prefers-reduced-motion:reduce){#boot i{animation:none}#bootBar s,#boot.done{transition:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/layout-responsive.css">
-<link rel="stylesheet" href="css/panels.css">
-<link rel="stylesheet" href="css/tactical.css">
-<link rel="stylesheet" href="css/modals.css">
-<link rel="stylesheet" href="css/hq-modals.css">
-<link rel="stylesheet" href="css/title.css">
 </head>
 <body>
-<div id="boot" role="status" aria-live="polite"><i></i><b>港都市政府消防局</b><span id="bootMsg">勤務指揮中心系統載入中…</span><noscript>本遊戲需要啟用 JavaScript。</noscript></div>
+<div id="boot" role="status" aria-live="polite" data-src="dist/app.bundle.js" data-size="0"><i></i><b>港都市政府消防局</b><span id="bootMsg">勤務指揮中心系統載入中…</span><div id="bootBar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><p id="bootNow" aria-live="off"><strong></strong><em></em><small></small></p><noscript>本遊戲需要啟用 JavaScript。</noscript></div>
 <script>
-// 載入畫面：bundle 執行前的錯誤（檔案缺失、瀏覽器過舊）直接顯示在畫面上，不會只剩空白頁
+// 載入畫面：五個階段各有一段進度條，顯示現在正在載入什麼。前兩段在這裡推進，後三段由 js/main-map.js 的 bootRun 回報。
+// bundle 執行前的錯誤（檔案缺失、瀏覽器過舊）直接顯示在畫面上，不會只剩空白頁
 (function () {
+  // 代號、短名、完整說明、佔整體的百分比
+  var ST = [
+    ['css', '介面', '載入介面與字型', 8],
+    ['js', '程式', '下載遊戲程式', 42],
+    ['city', '轄區', '建立港都市轄區', 28],
+    ['fleet', '車隊', '部署分隊與車隊', 6],
+    ['title', '主畫面', '準備主畫面', 16]
+  ];
+  var box = document.getElementById('boot'), bar = document.getElementById('bootBar'), now = document.getElementById('bootNow').children;
+  var src = box.getAttribute('data-src'), size = Number(box.getAttribute('data-size')) || 0;
+  var f = [0, 0, 0, 0, 0], tx = ['', '', '', '', ''], busy = true, got = null;
+  bar.innerHTML = ST.map(function (s) { return '<span style="flex-grow:' + Math.max(12, s[3]) + '"><u><s></s></u>' + s[1] + '</span>'; }).join('');
+  function show() {
+    var at = 0, pct = 0;
+    while (at < 4 && f[at] >= 1) at++;
+    for (var i = 0; i < 5; i++) {
+      pct += f[i] * ST[i][3];
+      var el = bar.children[i];
+      el.className = f[i] >= 1 ? 'ok' : i === at ? 'on' : '';
+      el.firstChild.firstChild.style.transform = 'scaleX(' + f[i].toFixed(3) + ')';
+    }
+    pct = Math.round(pct);
+    bar.setAttribute('aria-valuenow', pct);
+    bar.setAttribute('aria-valuetext', ST[at][2]);
+    now[0].textContent = (at + 1) + '／5　' + ST[at][2];
+    now[1].textContent = pct + '%';
+    now[2].textContent = tx[at];
+  }
+  /** 回報進度：階段代號、這一階段做到幾成、正在做什麼；介面和程式同時下載，後三階段開始時前面的一定都完成了 */
+  function stage(k, v, t) {
+    for (var i = 0; ST[i][0] !== k; i++) if (k !== 'js') f[i] = 1;
+    f[i] = Math.max(f[i], Math.min(1, v));
+    tx[i] = t || '';
+    show();
+  }
   function fail(msg) {
-    var b = document.getElementById('boot');
-    if (!b) return;
-    b.className = 'err';
+    if (!busy || box.className === 'err') return;
+    box.className = 'err';
     document.getElementById('bootMsg').textContent = '載入失敗，請重新整理頁面；仍然失敗時請改用最新版 Chrome、Edge、Firefox 或 Safari。';
     var pre = document.createElement('pre');
     pre.textContent = String(msg || '');
-    b.appendChild(pre);
+    box.appendChild(pre);
   }
   window.addEventListener('error', function (e) {
     var t = e && e.target;
     if (t && t.tagName === 'SCRIPT') fail('無法載入 ' + (t.getAttribute('src') || '程式檔'));
     else if (typeof ErrorEvent !== 'undefined' && e instanceof ErrorEvent) fail(e.message);
   }, true);
+  // 載入中按鍵不進遊戲（不擋瀏覽器自己的快捷鍵）
+  window.addEventListener('keydown', function (e) { if (busy) e.stopImmediatePropagation(); }, true);
+  // 一、樣式與字型：每載完一個檔（失敗也算）前進一格，說明顯示下一個還在等的
+  function cssTick(e) {
+    var t = e.target;
+    if (!busy || !t || !t.getAttribute || !t.getAttribute('data-boot')) return;
+    t.bootOk = 1;
+    var all = [].slice.call(document.querySelectorAll('link[data-boot]')), left = all.filter(function (l) { return !l.bootOk; });
+    stage('css', (all.length - left.length) / all.length, left.length ? left[0].getAttribute('data-boot') : '');
+  }
+  document.addEventListener('load', cssTick, true);
+  document.addEventListener('error', cssTick, true);
+  // 二、程式：先用 fetch 下載才知道收到多少，再由快取執行。雙擊開啟（file://）不能 fetch，直接執行
+  var mb = function (n) { return (n / 1048576).toFixed(1); };
+  if (/^http/.test(location.protocol) && window.fetch && window.ReadableStream)
+    got = fetch(src).then(function (r) {
+      if (!r.ok || !r.body) return;
+      var rd = r.body.getReader(), n = 0;
+      return (function pump() {
+        return rd.read().then(function (o) {
+          if (o.done) return;
+          n += o.value.length;
+          stage('js', size ? 0.9 * Math.min(1, n / size) : 0, '已下載 ' + mb(n) + (size ? '／' + mb(size) : '') + ' MB');
+          return pump();
+        });
+      })();
+    }).catch(function () {});
+  function run() {
+    stage('js', 0.9, '啟動系統');
+    var s = document.createElement('script');
+    s.src = src;
+    document.body.appendChild(s);
+  }
+  window.hcfbBoot = {
+    stage: stage,
+    /** 頁面與樣式都就緒：執行程式 */
+    start: function () {
+      stage('css', 1);
+      if (got) got.then(run);
+      else run();
+    },
+    /** 第一個畫面已經畫好：補滿進度、淡出 */
+    done: function () {
+      if (!busy || box.className === 'err') return;
+      stage('title', 1);
+      busy = false;
+      if (/[?&]pause=1/.test(location.search)) return box.remove();
+      box.className = 'done';
+      setTimeout(function () { box.remove(); }, 260);
+    }
+  };
+  stage('css', 0, '中文字型');
 })();
 </script>
+<link data-boot="中文字型" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<link data-boot="配色與字級" rel="stylesheet" href="css/tokens.css">
+<link data-boot="主畫面" rel="stylesheet" href="css/style.css">
+<link data-boot="版面配置" rel="stylesheet" href="css/layout-responsive.css">
+<link data-boot="案件與車輛面板" rel="stylesheet" href="css/panels.css">
+<link data-boot="戰術指揮畫面" rel="stylesheet" href="css/tactical.css">
+<link data-boot="對話視窗" rel="stylesheet" href="css/modals.css">
+<link data-boot="局本部頁面" rel="stylesheet" href="css/hq-modals.css">
+<link data-boot="標題畫面" rel="stylesheet" href="css/title.css">
 <div id="app" data-mobtab="map">
 <header>
  <span class="brand" title="虛構作品：港都市（Harbor City）及其機關、醫院、場所與人物皆為虛構，與現實無關">港都市政府消防局<span>勤務指揮中心 CAD</span></span>
@@ -128,6 +228,6 @@
 <div id="cmdPalette" aria-hidden="true"></div>
 <div id="toastStack" aria-live="polite" aria-atomic="false"></div>
 <!-- 由 esbuild 打包 src/（TypeScript ESM）與 scripts/legacy-scripts.json（傳統腳本）產生，支援伺服器與雙擊 index.html 執行 -->
-<script src="dist/app.bundle.js"></script>
+<script>hcfbBoot.start();</script>
 </body>
 </html>

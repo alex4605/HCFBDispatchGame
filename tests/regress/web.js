@@ -36,9 +36,28 @@ module.exports = async (b) => {
     if (opt.noBundle) await ctx.route('**/dist/*.js', (r) => r.abort());
     const p = await ctx.newPage();
     const errs = [];
+    // 記下載入畫面回報過的階段與進度
+    await p.addInitScript(() => {
+      const log = (window.__boot = []);
+      let api;
+      Object.defineProperty(window, 'hcfbBoot', {
+        get: () => api,
+        set: (v) => {
+          const stage = v.stage;
+          v.stage = (k, f, t) => {
+            log.push([k, f, t]);
+            stage(k, f, t);
+          };
+          api = v;
+        },
+      });
+    });
     p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(webURL + '?seed=' + SEED);
-    await p.waitForTimeout(opt.noBundle ? 500 : 800);
+    // 開機分段進行，等載入畫面自己收起來；載入失敗時畫面會留著
+    if (opt.noBundle) await p.waitForTimeout(500);
+    else await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000 });
+    const boot = await p.evaluate(() => window.__boot);
     // 載入後先是標題畫面：背景只有示範城市在跑，生涯還沒開始；選了模式才開始乾淨的一局
     const title = opt.noBundle ? null : await p.evaluate(() => TITLE.on && (S.t === 0 || S.side === 'title'));
     if (!opt.noBundle) {
@@ -58,9 +77,15 @@ module.exports = async (b) => {
       };
     });
     await ctx.close();
-    return { st: { ...st, title }, errs };
+    return { st: { ...st, title }, errs, boot };
   };
-  const a = await run({});
+  const { boot, ...a } = await run({});
+  // BOOT_N 的步數要和 buildSteps、resetSteps、bootSteps 的 yield 一致：每階段由 0 開始等距前進，最後一步停在 (n-1)/n
+  const even = ['city', 'fleet', 'title'].every((k) => {
+    const s = boot.filter((x) => x[0] === k);
+    return s.length > 1 && s.every((x, i) => Math.abs(x[1] - i / s.length) < 1e-9 && x[2]);
+  });
+  ok('載入畫面依序回報各階段與正在載入的項目', even, even ? undefined : boot);
   ok(
     '發布包載入後移除載入畫面、停在標題，選模式後開始模擬',
     !a.st.boot && a.st.title && a.st.t > 0 && a.st.t < 10 && !a.st.side && !a.errs.length && !a.st.toast,
