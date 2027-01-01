@@ -55,7 +55,7 @@ git push origin v0.2.0
 
 ## 版本號
 
-版本只寫在 `package.json` 的 `version`，打包時寫成全域常數 `GAME_VER`，顯示在主選單下方；不要在別處另外寫一份。
+版本只寫在 `package.json` 的 `version`，打包時寫成全域常數 `GAME_VER`，顯示在主選單下方；不要在別處另外寫一份。改完執行 `npm install --package-lock-only`，讓 `package-lock.json` 裡的版本一起更新。
 
 | 等級 | 什麼時候 | 怎麼加 | 例 |
 | --- | --- | --- | --- |

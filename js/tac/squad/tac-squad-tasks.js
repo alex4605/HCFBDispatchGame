@@ -119,7 +119,7 @@ const TAC_OUT_WORK = {
   stand: tacOutStand,
 };
 /** 屋外的雲梯車能做的事 */
-const TAC_OUT_LADDER = { ladder: 1, master: 1, vent: 1, roof: 1, roofres: 1 };
+const TAC_OUT_LADDER = { ladder: 1, master: 1, vent: 1, roof: 1, roofres: 1, vvent: 1 };
 // 屋外小組作業：休整換瓶、正壓排煙、入口破門／門控、砲塔、過渡射水、送水口、架梯／VEIS／氣墊與雲梯任務
 function tacSquadOutTask(inc, B, q, k, dt, eff) {
   if (tacOutRest(inc, B, q, dt)) return;

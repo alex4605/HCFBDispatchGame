@@ -10,6 +10,10 @@ function tacOutLadder(inc, B, q, k, dt, eff) {
     tacRoofLadder(inc, B, q, dt);
     return;
   }
+  if (k === 'vvent') {
+    tacLadVvent(inc, B, q, dt);
+    return;
+  }
   const lc = tacCel(B, q.lf, q.lc);
   if (k === 'roof') {
     if (B.roof) {
@@ -32,6 +36,17 @@ function tacOutLadder(inc, B, q, k, dt, eff) {
     return;
   }
   tacLadRescue(inc, B, q, lc, dt);
+}
+/** 雲梯垂直排煙：在目標正上方的屋頂開孔 */
+function tacLadVvent(inc, B, q, dt) {
+  q.wk += dt;
+  if (q.wk < 10) return;
+  q.wk = 0;
+  const x = tacCel(B, B.F - 1, q.vc);
+  x.vv = 1;
+  tacEarlyVent(inc, B, x);
+  q.task = 'idle';
+  radio(inc, q.cs, '雲梯就位，於' + tacNm(B, B.F - 1, q.vc) + '正上方屋頂開孔，垂直排煙建立。');
 }
 /** 雲梯射水：屋頂光電板、外牆室外機、屋頂火點或窗內的房間 */
 function tacLadMaster(inc, B, q, lc, dt, eff) {
