@@ -332,8 +332,9 @@ function tacParkStep(inc, B, dt) {
   B.park = tacParkModel(inc, B);
   for (const q of B.sq) {
     const sl = B.park.slots[q.u];
-    q.off = sl && sl.off ? 1 : 0;
-    q.offD = sl && sl.off && Number.isFinite(sl.d) ? sl.d : 0;
+    // 道路現場的車都停在同一張畫布上，沒有停在畫面外這回事
+    q.off = sl && sl.off && !tacRsOn(B) ? 1 : 0;
+    q.offD = q.off && Number.isFinite(sl.d) ? sl.d : 0;
     q.xh = q.off ? Math.ceil(q.offD / 20) : 0;
     const walkPen = q.off ? Math.min(8, q.offD / (B.st.stage ? 18 : 12)) : 0;
     const curDur = q.epa ? 0 : Math.max(1, tacDressN(B, q) + walkPen);

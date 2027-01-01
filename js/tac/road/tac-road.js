@@ -121,6 +121,7 @@ function tacRoadInit(inc, B) {
   const k = mvcRoadKind(inc, B),
     L = B.L,
     G = tacRdLayout(inc, B);
+  /** @type {TacRoad} */
   const rd = {
     k,
     ln: G.ln,
@@ -145,6 +146,7 @@ function tacRoadInit(inc, B) {
   // 業者自己聽到消息或剛好在附近：有時候拖吊車比消防車先到，在下游等
   if (B.sc && B.sc.k === 'mvc' && !inc.train && inc.k !== 'kidcar' && (rd.sd >>> 9) % 100 < TAC_RD_EARLYP) rd.early = 1;
   B.traf.rd = rd;
+  tacRsStInit(B, rd);
   tacRdFwbInit(inc, B);
   tacRoadTpl(B, k === 'city' ? (rd.wk.length < rd.ln ? 'one' : 'full') : k === 'mtn' ? 'full' : 'two', 1);
   return rd;
@@ -173,7 +175,8 @@ function tacRoadAttach(inc, B) {
   if (B.traf && B.traf.rd) return;
   const V = B.L && B.L.var;
   if (!V || !(TAC_RD_STREET[V] || /^[23]v?$/.test(V))) return;
-  if (!B.traf) B.traf = { up: TAC_RD_UP };
+  // 巷弄只有巷口進得去大型車：巷口當作上游
+  if (!B.traf) B.traf = { up: V === 'alley' && B.sc && TAC_RS_FIRE[B.sc.k] ? B.arr : TAC_RD_UP };
   tacRoadInit(inc, B);
 }
 /** 所需預警長度（m） @param {TacRoad} rd */
@@ -210,6 +213,8 @@ function tacRoadTpl(B, t, quiet) {
   rd.shT = 0;
   rd.op = null;
   rd.tpl = t;
+  // 街道火燒車的全線封閉：對向也停下來，水帶與人員才過得去
+  rd.oc = rd.st && rd.opp && t === 'full' ? 1 : 0;
   // 封閉車道要連續：事故車分在兩側車道時，中間那道也一起封
   const tr = cl.filter((l) => l >= 0);
   for (let l = Math.min(...tr); l <= Math.max(...tr); l++) cl.push(l);
@@ -224,7 +229,7 @@ function tacRoadTpl(B, t, quiet) {
   return '';
 }
 /** 車道是否封閉 @param {TacRoad} rd @param {number} l */
-const tacRdClosed = (rd, l) => rd.cl.includes(l);
+const tacRdClosed = (rd, l) => rd.cl.includes(l) || (!!rd.oc && l >= rd.ln);
 /** 本向車道是否全部封閉（後到車輛要繞道或等候） @param {TacRoad} rd */
 const tacRdAllClosed = (rd) => rd.cl.filter((x) => x >= 0).length >= rd.ln && rd.tpl !== 'contra';
 
@@ -258,6 +263,7 @@ function tacRoadAuto(inc, B) {
     out = rd.cl.includes(-1) ? -1 : clN.length ? clN[0] : near,
     // 剛清空的車道等著開放，不要再把車開進去
     side = rd.rec || (rd.wx && rd.wx.some((w) => w.st > 1)) ? undefined : clN.find((l) => !rd.wk.includes(l));
+  if (rd.st) for (const q of B.sq) if (rd.pos[q.u]) tacRsStFree(B, q, rd.pos[q.u]);
   // 車道都開放了：我方車輛撤到路外，只留指揮官自己停在路肩的車
   if (rd.wx && !clN.length && !rd.wk.length) {
     for (const k in rd.pos) if (!rd.pos[k].man || rd.pos[k].ln >= 0) delete rd.pos[k];
@@ -271,8 +277,17 @@ function tacRoadAuto(inc, B) {
     }
     return null;
   };
-  const taken = [];
-  const blk = rd.noBlk || rd.tma === 2 || hasRole('blk') ? null : pick(taken);
+  // 街道火燒車：佔消防栓的幫浦車不抽去當屏障
+  const taken = rd.st ? us.filter((u) => tacRsHydS(B) !== B.traf.up && B.sq.some((q) => q.u === u.id && q.ty === 'pump' && (q.tmv > 0 ? q.tgt : q.tside) === tacRsHydS(B))) : []; // prettier-ignore
+  const keepHyd = taken.slice();
+  // 第一台幫浦車留在最靠近火場的位置；已經就位的屏障車不再換人
+  const cap = rd.st ? us.find((u) => !man(u) && CODE[u.code].cap && !(rd.pos[u.id] && rd.pos[u.id].a)) : null;
+  if (cap && !taken.includes(cap)) {
+    taken.push(cap);
+    keepHyd.push(cap);
+  }
+  const cur = rd.st && us.find((u) => !man(u) && rd.pos[u.id] && rd.pos[u.id].a);
+  const blk = rd.noBlk || rd.tma === 2 || hasRole('blk') ? null : cur || pick(taken);
   if (blk) {
     taken.push(blk);
     rd.pos[blk.id] = { x: rd.Z + 18, ln: near, a: 20 };
@@ -284,8 +299,10 @@ function tacRoadAuto(inc, B) {
   const warn = rd.noBlk || hasRole('warn') || pumps < 3 ? null : pick(taken);
   if (warn) {
     taken.push(warn);
-    rd.pos[warn.id] = { x: rd.Z + TAC_RD_TPLW, ln: out, a: 0 };
+    rd.pos[warn.id] = { x: rd.Z + TAC_RD_TPLW, ln: rd.st ? near : out, a: 0 };
   }
+  const rest = rd.st ? us.filter((u) => !man(u) && (keepHyd.includes(u) || !taken.includes(u))) : [];
+  if (rd.st) tacRsStAuto(B, rest);
   let iw = 0,
     id = 0;
   // 已經停在下游、位置還可以用的車不必因為別人離開就往前遞補
@@ -295,7 +312,7 @@ function tacRoadAuto(inc, B) {
     return p.ln < 0 ? rd.cl.includes(-1) : clN.includes(p.ln);
   };
   for (const u of us) {
-    if (man(u) || taken.includes(u)) continue;
+    if (rd.st || man(u) || taken.includes(u)) continue;
     if (isAmb(u) && keep(u)) {
       id++;
       continue;
