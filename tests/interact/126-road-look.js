@@ -97,6 +97,8 @@ check(
 const still = createAppSandbox({ seed: 5 }).run(`(() => {
   const g = { canvas: { width: 9, height: 9 }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     save() {}, restore() {}, setTransform() {}, drawImage() {} };
+  const t0 = tctx;
+  tctx = g; // 只有戰術主畫布會存圖
   const inc = { id: 77, tac: { a: 1 } };
   S.inc.push(inc);
   TAC.id = 77;
@@ -107,6 +109,7 @@ const still = createAppSandbox({ seed: 5 }).run(`(() => {
   inc.tac = { a: 2 };
   const next = [go(), go(), go()];
   S.inc.pop();
+  tctx = t0;
   return { same, next };
 })()`);
 check(

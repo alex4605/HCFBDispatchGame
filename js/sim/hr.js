@@ -128,7 +128,7 @@ function hrSeatsOf(u) {
 /** 分隊車輛滿編座位數（開局與新設分隊推算編制用） */
 function hrStationSeats(si) {
   let n = 0;
-  for (const u of S.units) if (hrCounted(u) && u.si === si) n += hrNeed(u, false);
+  for (const u of S.units) if (u.si === si && hrCounted(u)) n += hrNeed(u, false); // 先比分隊，全市車輛才不必每台都查
   return n;
 }
 

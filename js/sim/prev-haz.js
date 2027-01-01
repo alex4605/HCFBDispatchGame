@@ -33,7 +33,8 @@ function hazGen() {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const sites = [],
-    used = [];
+    used = [],
+    zs = SPAWNC.map((c) => zoneOf(c[0], c[1])); // 每格屬於哪一區只查一次，十二處場所共用
   let id = 1;
   for (const t of Object.keys(HAZ_T)) {
     const T = HAZ_T[t];
@@ -41,8 +42,8 @@ function hazGen() {
       let cand = [];
       for (const z of T.z) {
         cand = SPAWNC.filter(
-          (c) =>
-            zoneOf(c[0], c[1]) === z &&
+          (c, i) =>
+            zs[i] === z &&
             (z !== 'city' || inCity(c[0], c[1])) &&
             !lmkAt(c[0], c[1]) &&
             used.every((u) => Math.abs(u[0] - c[0]) + Math.abs(u[1] - c[1]) >= 5),

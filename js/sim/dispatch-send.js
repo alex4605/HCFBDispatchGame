@@ -281,6 +281,11 @@ function hospFor(x, y, inc) {
   if (pb && pd < INF && pd <= bd * 1.5) return { h: pb, d: pd };
   return { h: b, d: bd };
 }
+/** 先算好一家醫院的路線圖：第一次後送才一口氣算完全部醫院，手機會頓一下；由主迴圈分散到開局後的幾秒 */
+function hospWarm() {
+  const h = HOSP.find((q) => !q.F || !q.F[0]);
+  if (h) baseF(h, 0);
+}
 function toHosp(u) {
   // 醫院拒收後改送指定的重度級醫院
   const dh = emsRedirDest(u);

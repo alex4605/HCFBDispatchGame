@@ -44,16 +44,21 @@ function tacShipSea(g, G, B, T) {
   g.strokeStyle = 'rgba(125,179,232,.16)';
   g.lineWidth = 1.2;
   const st = 34;
+  // 浪與浪不重疊，全部放在同一條路徑一次畫
+  g.beginPath();
   for (let r = Math.floor(y0 / st); r * st < y1 + st; r++) {
     // 一段一段的浪，隔排錯開
     const off = ((r * 53) % 97) + Math.sin(T * 0.5 + r) * 6;
     for (let x = Math.floor((x0 - off) / 120) * 120 + off; x < x1; x += 120) {
       const w = 38 + ((r * 31 + Math.round(x - off)) % 34);
-      g.beginPath();
-      for (let u = 0; u <= w; u += 6) g.lineTo(x + u, r * st + Math.sin((u + T * 9) / 9 + r) * 2.2);
-      g.stroke();
+      for (let u = 0; u <= w; u += 6) {
+        const y = r * st + Math.sin((u + T * 9) / 9 + r) * 2.2;
+        if (u) g.lineTo(x + u, y);
+        else g.moveTo(x, y);
+      }
     }
   }
+  g.stroke();
   g.restore();
 }
 /** 船殼外形路徑（船頭朝 +x）：b 船頭長、s 船艉長、o 往外擴 */
@@ -103,45 +108,9 @@ function tacShipRopeDraw(g, sh, p, e, i, k, T) {
   g.quadraticCurveTo((p[0] + e[0]) / 2 + j, (p[1] + e[1]) / 2 + (taut ? j : 4), e[0], e[1]);
   g.stroke();
 }
-/** @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} T */
-function tacShipHull(g, G, B, T) {
-  const sh = B.ship,
-    P = tacShipPose(G, B),
-    { L, W } = P,
-    fish = sh.ves === 'fish',
-    k = G.mob ? 0.6 : 1,
-    b = 54 * k,
-    s = 20 * k;
-  // 船與岸之間的水面
-  g.fillStyle = '#0c2031';
-  g.fillRect(G.bx - 12, G.by - 12, G.bw + 24, G.bh + 24);
-  // 岸緣：水泥收邊、碰墊、繫船柱
-  const hz = sh.quay === 'n' || sh.quay === 's',
-    q = G.band[sh.quay],
-    v = TAC_SDV[sh.quay],
-    ex = v[0] < 0 ? q[0] + q[2] : q[0],
-    ey = v[1] < 0 ? q[1] + q[3] : q[1];
-  g.fillStyle = '#8d897c';
-  if (hz) g.fillRect(q[0], ey - (v[1] < 0 ? 5 : 0), q[2], 5);
-  else g.fillRect(ex - (v[0] < 0 ? 5 : 0), q[1], 5, q[3]);
-  const at = (u, d) => (hz ? [P.cx + u, ey + d * v[1]] : [ex + d * v[0], P.cy + u]);
-  for (let i = -4; i <= 4; i++) {
-    const [x, y] = at((i * L) / 8, -3);
-    g.fillStyle = '#1b1b1a';
-    g.beginPath();
-    g.arc(x, y, 4 * k, 0, TAU);
-    g.fill();
-    g.strokeStyle = '#3d3c38';
-    g.lineWidth = 1;
-    g.stroke();
-  }
-  g.save();
-  g.translate(P.cx, P.cy);
-  g.rotate(P.a);
-  // 水線的白沫與船殼
-  tacShipPath(g, L, W, b, s, 11);
-  g.fillStyle = 'rgba(190,220,240,' + (0.1 + 0.04 * Math.sin(T * 1.6)).toFixed(3) + ')';
-  g.fill();
+/** 不會動的船殼與甲板（原點在船中央、船頭朝 +x） @param {any} g @param {any} P @param {number} k @param {number} b 船頭長 @param {number} s 船艉長 @param {boolean} fish 漁船 */
+function tacShipDeck(g, P, k, b, s, fish) {
+  const { L, W } = P;
   tacShipPath(g, L, W, b, s, 7);
   g.fillStyle = fish ? '#2c6f86' : '#7a2f28';
   g.fill();
@@ -192,7 +161,52 @@ function tacShipHull(g, G, B, T) {
   g.rotate(-P.a);
   g.fillText('船頭', 0, 0);
   g.restore();
+}
+/** @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} T */
+function tacShipHull(g, G, B, T) {
+  const sh = B.ship,
+    P = tacShipPose(G, B),
+    { L, W } = P,
+    fish = sh.ves === 'fish',
+    k = G.mob ? 0.6 : 1,
+    b = 54 * k,
+    s = 20 * k;
+  // 船與岸之間的水面
+  g.fillStyle = '#0c2031';
+  g.fillRect(G.bx - 12, G.by - 12, G.bw + 24, G.bh + 24);
+  // 岸緣：水泥收邊、碰墊、繫船柱
+  const hz = sh.quay === 'n' || sh.quay === 's',
+    q = G.band[sh.quay],
+    v = TAC_SDV[sh.quay],
+    ex = v[0] < 0 ? q[0] + q[2] : q[0],
+    ey = v[1] < 0 ? q[1] + q[3] : q[1];
+  g.fillStyle = '#8d897c';
+  if (hz) g.fillRect(q[0], ey - (v[1] < 0 ? 5 : 0), q[2], 5);
+  else g.fillRect(ex - (v[0] < 0 ? 5 : 0), q[1], 5, q[3]);
+  const at = (u, d) => (hz ? [P.cx + u, ey + d * v[1]] : [ex + d * v[0], P.cy + u]);
+  for (let i = -4; i <= 4; i++) {
+    const [x, y] = at((i * L) / 8, -3);
+    g.fillStyle = '#1b1b1a';
+    g.beginPath();
+    g.arc(x, y, 4 * k, 0, TAU);
+    g.fill();
+    g.strokeStyle = '#3d3c38';
+    g.lineWidth = 1;
+    g.stroke();
+  }
+  g.save();
+  g.translate(P.cx, P.cy);
+  g.rotate(P.a);
+  // 水線的白沫與船殼
+  tacShipPath(g, L, W, b, s, 11);
+  g.fillStyle = 'rgba(190,220,240,' + (0.1 + 0.04 * Math.sin(T * 1.6)).toFixed(3) + ')';
+  g.fill();
+  const m = 12;
+  tacSprite(g, 'hull', [L, W, k, fish, P.a].join(), [-L / 2 - s - m, -W / 2 - m, L / 2 + b + m, W / 2 + m], (c) =>
+    tacShipDeck(c, P, k, b, s, fish),
+  );
   g.restore();
+  const x1 = L / 2;
   // 纜繩：艏艉各兩條拉到繫船柱
   const cs = Math.cos(P.a),
     sn = Math.sin(P.a),

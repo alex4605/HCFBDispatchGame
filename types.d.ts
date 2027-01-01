@@ -2573,6 +2573,9 @@ interface ViewZoom {
   x: number;
   y: number;
   key?: string;
+  /** 上一格的倍率；和這一格相同時 snap 為真 */
+  z0?: number;
+  snap?: boolean;
 }
 declare const VIEW_ZOOM_MAX: number;
 declare function viewZoomNew(key?: string): ViewZoom;
