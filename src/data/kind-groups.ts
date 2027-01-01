@@ -4,6 +4,8 @@
 const set = (s: string): ReadonlySet<string> => new Set(s.split(/\s+/).filter(Boolean));
 
 export const KIND_SET = {
+  /** 生病、中毒、受熱而不是外傷：現場醫療處置不固定頸椎 */
+  sickNotHurt: set('foodpois kidcar co sewer confined lift chem subchem nh3leak schoollab holdgas'),
   // ── 進線與地址 ──
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
