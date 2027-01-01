@@ -422,12 +422,14 @@ function tacMarkCivs(g, B, G, L, vf, t, T) {
         g.fillText('👋呼救・' + tacWhyTag(cv), wp[0] + dv[0] * 24, wp[1] + dv[1] * 16);
       }
     } else {
-      const ct = G.ctr(cv.c);
+      const ct = G.ctr(cv.c),
+        lv = tacFreeLow(B, cv);
       tacVicDraw(g, ct[0] + t * 0.12, ct[1] + t * 0.1, tacPR(t), 0, {
         ...who,
         pose: go || who.aid === 'walker' ? 'stand' : who.aid ? 'sit' : 'crouch',
         chair: who.aid === 'chair' ? 1 : 0,
         walk: go ? Math.sin(T * 8 + who.seed) : 0,
+        low: go ? tacLowEase(lv.v, 0, lv.to, lv.dt) : 0,
         arms: go ? '' : who.aid === 'walker' ? 'walker' : who.aid ? 'lap' : '',
         T,
       });

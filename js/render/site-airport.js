@@ -172,7 +172,7 @@ function airportTerminal(s, g) {
     );
     s.R(x - 0.2, 4.1, 0.13, 0.14, '#5b666f');
     // 地勤：行李拖車、加油車、推車頭
-    for (let q = 0; q < 4; q++) s.R(x + 0.42 + q * 0.12, 5.3, 0.09, 0.07, q ? '#b9862f' : '#2f6a8a');
+    artAt(g, x + 0.63, 5.33, Math.PI, 0.5, (q, P) => airTug(q, P, 3, false));
     artCiv(g, x + 0.62, 4.3, 0.3, 'truck', 140 + i);
     s.B(x - 0.05, 3.72, 0.1, 0.13, '#e0c040');
     for (const [a, b] of [

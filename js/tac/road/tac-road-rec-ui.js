@@ -298,7 +298,7 @@ function tacRrTowDraw(g, G, B, T) {
     g.save();
     g.translate(x, c.y);
     g.rotate(G.sg > 0 ? Math.PI : 0); // 車頭朝下游，車尾對著事故車
-    tacRdTowDraw(g, len, wid, T);
+    tacRdTowDraw(g, len, wid, T, !!w.hv);
     g.restore();
     if (o.far < 1) {
       g.strokeStyle = '#f2c230';

@@ -234,7 +234,7 @@ const PARK_ART = {
     siteBlock(s, W * 0.7, H - 0.6, W * 0.22, 0.34, '#9a9686', sd);
   },
   // 料場：成堆的廢鐵、棧板與堆高機
-  scrap(s, W, H, sd) {
+  scrap(s, W, H, sd, g) {
     s.R(0.08, 0.08, W - 0.16, H - 0.18, '#6a5f4c');
     for (let i = 0; i < W * H * 9; i++) {
       const x = 0.2 + hsh(sd, i) * (W - 0.42),
@@ -245,6 +245,7 @@ const PARK_ART = {
     siteHut(s, 0.14, 0.12, 0.36, 0.17, '#4f7288');
     s.R(W * 0.55, 0.16, W * 0.35, 0.03, '#d8a02e');
     s.B(W * 0.7, 0.12, 0.12, 0.11, '#d8a02e');
+    artAt(g, W * 0.48, 0.24, 0.5, 0.2, (q, P) => wkForklift(q, P, true));
   },
   // 變電站：變壓器、鐵構架與控制室
   power(s, W, H) {

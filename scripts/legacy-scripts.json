@@ -468,6 +468,7 @@
   "js/tac/road/tac-road-drag.js",
   "js/tac/road/tac-road-civ.js",
   "js/tac/vehicles/tac-draw-civ-still.js",
+  "js/tac/vehicles/tac-draw-work-veh.js",
   "js/tac/road/tac-road-wreck.js",
   "js/tac/fire/tac-fire-physics.js",
   "js/tac/people/tac-self-defense.js",

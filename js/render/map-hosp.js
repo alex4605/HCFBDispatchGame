@@ -94,7 +94,12 @@ function hospGround(G, L, hi) {
       else G.T('Doctor Car 出勤', L.bayX, y, 0.8, '#f472b6');
       continue;
     }
-    siteTruck(G.X(L.bayX), G.Y(y), Math.PI, 4.4 * G.m, 1.8 * G.m, ['#4b5563', '#64748b', '#57534e'][k % 3], null);
+    artAt(ctx, G.X(L.bayX), G.Y(y), 0, 4.5 * G.m, (q, P) =>
+      tacCivStill(q, 0, 0, Math.PI, P, P * 0.41, {
+        k: tacCivStillK(hi * 31 + k),
+        col: tacCivCol(tacRdHash(hi, k, 7)),
+      }),
+    );
   }
 }
 

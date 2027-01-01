@@ -223,11 +223,16 @@ function tacRoadTma(g, G, rd, T) {
     x = G.sx(m),
     y = G.ly(l);
   if (!d) tacRdMvDraw(g, G, rd, 'tma', x, y, len, wid);
+  // 箭頭燈板指向還開放的那一側；兩側都通或都不通就不指
+  const ln = Math.round(l),
+    own = Array.from({ length: rd.ln }, (_, i) => i).filter((i) => i !== ln && !tacRdClosed(rd, i)),
+    hi = own.some((i) => i > ln),
+    dir = hi === own.some((i) => i < ln) ? 0 : (hi ? 1 : -1) * Math.sign(G.ly(1) - G.ly(0)) * (G.sg > 0 ? -1 : 1);
   g.save();
   g.translate(x, y);
   g.rotate((G.sg > 0 ? Math.PI : 0) + ((rd.tmaP.a || 0) * Math.PI) / 180);
   if (d) g.globalAlpha = 0.7;
-  tacRdTmaDraw(g, len, wid, Math.floor(T * 3) % 2);
+  tacRdTmaDraw(g, len, wid, Math.floor(T * 3) % 2, dir);
   g.restore();
   g.fillStyle = 'rgba(236,234,227,.85)';
   g.font = '9px ' + FONT;

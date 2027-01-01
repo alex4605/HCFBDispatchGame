@@ -44,8 +44,9 @@ function lmkDetail(L, px, py, c) {
     }
     ctx.fillStyle = '#6a5a3a';
     ctx.fillRect(px + c * 0.1, py + c * 0.72, c * 0.3, c * 0.18);
-    ctx.fillStyle = '#d8d6cc';
-    ctx.fillRect(px + c * 0.6, py + c * 0.74, c * 0.3, c * 0.12);
+    artAt(ctx, px + c * 0.75, py + c * 0.8, 0, c * 0.34, (q, P) =>
+      tacCivStill(q, 0, 0, 0, P, P * 0.32, { k: 'truck', col: '#4b6a8a' }),
+    );
   } else if (m.k === 'beach') {
     // 海水浴場：沙灘、陽傘、救生台，臨海側有浪花
     ctx.fillStyle = '#c8b280';
