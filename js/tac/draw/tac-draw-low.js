@@ -50,6 +50,19 @@ function tacLowApart(B, G, q, p, k, fr) {
     m = Math.min(fr * 2.2, box[3] / 2);
   return [p[0], Math.max(box[1] + m, Math.min(box[1] + box[3] - m, y))];
 }
+/** 不在 TAC.vis 裡的人（軍警編組、自行走動的民眾）目前的姿勢：只給畫面用，不寫回模擬 @type {WeakMap<object, {low: number, t: number, lowM?: number[]}>} */
+const TAC_LOW_VIS = new WeakMap();
+/** 這個人（或這一組）在所在的房間要壓多低 @param {any} B @param {{f: number, c: number}} p @returns {{v: any, to: number, dt: number}} v 給 tacLowEase 記住每一位的姿勢 */
+function tacFreeLow(B, p) {
+  let v = TAC_LOW_VIS.get(p);
+  const now = performance.now();
+  if (!v) TAC_LOW_VIS.set(p, (v = { low: 0, t: now }));
+  const dt = Math.max(0, Math.min(0.1, (now - v.t) / 1000)),
+    x = p.f >= 0 && p.f < B.F ? tacCel(B, p.f, p.c) : null;
+  v.t = now;
+  v.low = !x || tacOpenAir(B, x) ? 0 : Math.min(x.ty === 'stair' ? 1 : 2, tacLowLv(x, v.low));
+  return { v, to: v.low, dt };
+}
 
 /** 在 0、1、2 三個姿勢的數值之間內插 */
 const tacLowMix = (low, a, b, c) => (low <= 1 ? a + (b - a) * low : b + (c - b) * (low - 1));

@@ -450,7 +450,7 @@ function civMedBag(g, r) {
 /**
  * 站著、坐著或走路的民眾（面向 +x；與消防、警察同一基準尺寸）
  * @param {CanvasRenderingContext2D} g @param {number} r
- * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
+ * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、low 在煙裡壓低（0–2，見 tac-draw-low.js）、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
  */
 function tacCivFig(g, r, o) {
   const T = o.T || 0,
@@ -460,8 +460,11 @@ function tacCivFig(g, r, o) {
     z = cr ? 1.04 : k.fem ? 0.95 : 1,
     wd = k.wd;
   r *= k.ht;
+  // 坐輪椅、用助行器的人彎不下去；蹲著的已經夠低
+  const lo = cr || o.chair || o.aid ? 0 : o.low || 0;
   if (o.chair) civChair(g, r);
-  tacPShadow(g, r, (cr ? 1.05 : 1) * wd);
+  if (lo) tacPLowShadow(g, r, lo);
+  else tacPShadow(g, r, (cr ? 1.05 : 1) * wd);
   if (cr) {
     // 坐著或蹲著：大腿往前、膝蓋與鞋尖露在前方
     for (const s of [-1, 1]) {
@@ -471,11 +474,17 @@ function tacCivFig(g, r, o) {
       g.ellipse(r * 1.18, s * r * 0.32, r * 0.2, r * 0.15, 0, 0, TAU);
       g.fill();
     }
-  } else tacPFeet(g, r, wk, civShoe(k), null);
+  } else if (lo) tacPLowLegs(g, r, lo, wk, k.bare ? k.skin : k.pant, civShoe(k));
+  else tacPFeet(g, r, wk, civShoe(k), null);
   if (o.chair) civLap(g, r, k.sd);
   else if (o.aid === 'walker') civWalker(g, r);
   else if (o.aid === 'crutch') civCrutch(g, r);
-  const a = civArms(o.baby && !o.arms ? { ...o, arms: 'cradle' } : o, T, k.sd),
+  // 壓低走時一手摀住口鼻；爬行時雙手撐地
+  const muf = lo > 0.3 && lo <= 1.5 && !o.arms && !o.baby && !o.buddyMask,
+    a =
+      lo > 1.5 && !o.baby
+        ? [0.85 + wk * 0.42, -0.72, 0.85 - wk * 0.42, 0.72]
+        : civArms(o.baby && !o.arms ? { ...o, arms: 'cradle' } : muf ? { ...o, arms: 'cover' } : o, T, k.sd),
     short = CIV_SHORT.has(k.cut);
   if (k.skirt) civSkirt(g, r * z, k, cr ? r * 0.3 : 0, wk);
   for (const s of [-1, 1]) {
@@ -498,18 +507,21 @@ function tacCivFig(g, r, o) {
     if (o.medic && s < 0) civBand(g, r, x * 0.35, y0 + (y - y0) * 0.35);
   }
   // 胖的人肚子也比較前面
-  g.save();
-  g.translate((wd - 1) * r * 0.25, 0);
-  g.scale(1 + (wd - 1) * 1.1, wd);
-  tacPTorso(g, r, k.coat, 'rgba(0,0,0,.3)', z);
-  civCloth(g, r, k, z);
-  g.restore();
+  tacPLowBody(g, r, lo, () => {
+    g.save();
+    g.translate((wd - 1) * r * 0.25, 0);
+    g.scale(1 + (wd - 1) * 1.1, wd);
+    tacPTorso(g, r, k.coat, 'rgba(0,0,0,.3)', z);
+    civCloth(g, r, k, z);
+    g.restore();
+  });
   if (o.medic) civMedBag(g, r);
   if (o.gear) tcertBody(g, r, o.gear, k, a[0] * r, a[1] * r);
   if (o.sick === 'sling') civSick(g, r, 'sling', k);
   // 背包或斜背包（逃命、打架、抱頭時不畫）
   if (
     !cr &&
+    !lo &&
     !k.mil &&
     !o.gear &&
     !k.old &&
@@ -532,11 +544,13 @@ function tacCivFig(g, r, o) {
   }
   if (o.baby) civProp(g, r, 'baby', k.sd);
   if (o.prop) civProp(g, r, o.prop, k.sd);
-  civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
-  if (o.gear && o.gear.hat) tcertHat(g, r, o.gear.hat);
-  if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
-  if (o.arms === 'cover') civMuffle(g, r, k);
-  if ((o.old || (k.vet && k.sd % 2)) && !cr && !o.aid && !o.baby) {
+  tacPLowHead(g, r, lo, () => {
+    civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
+    if (o.gear && o.gear.hat) tcertHat(g, r, o.gear.hat);
+    if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
+    if (o.arms === 'cover' || muf) civMuffle(g, r, k);
+  });
+  if ((o.old || (k.vet && k.sd % 2)) && !cr && lo <= 1 && !o.aid && !o.baby) {
     // 拐杖
     g.strokeStyle = '#78350f';
     g.lineWidth = Math.max(1, r * 0.16);

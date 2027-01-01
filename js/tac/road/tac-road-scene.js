@@ -1,7 +1,8 @@
 // 道路本身就是現場的案件（國道、山區、市區車禍與國道火燒車）：救援與交通畫在同一張畫布上
 // 這裡把邏輯格（B.L.N）換算到道路畫布的座標，做出和 tacGeo 相同形狀的版面物件，現場的人員、水帶、標示都沿用原本的畫法。
 // 沿路 1 格＝TAC_RD_M 公尺，和道路模型 rd.pos 同一把尺；車道列照 tacRoadGeo 的車道位置擺。
-// 停在路邊的街道類案件（汽機車火警、電線掉落…）仍是「現場」與「道路配置」兩個畫面。
+// 市區、工業區、巷弄的火燒車（rd.st）也是單一畫布，街道的換算在 tac-road-street.js；
+// 其他街道類案件（電線掉落、路樹倒塌…）仍是「現場」與「道路配置」兩個畫面。
 // 接續檔：tac-road-scene-draw.js（各圖層）、tac-road-spots.js（集結處與站點的位置）
 'use strict';
 
@@ -10,8 +11,8 @@ const TAC_RS_NEAR = 8;
 /** 一條車道相當於幾公尺寬：格子的車道列是 0.8 格，人員與車輛才有一樣的比例 */
 const TAC_RS_LANE = 0.8 * TAC_RD_M;
 
-/** 這條路是不是單一畫布（街道類的道路模型有「路邊停車格」） @param {TacRoad | null | undefined} rd */
-const tacRsRd = (rd) => !!rd && rd.shdN !== '路邊停車格';
+/** 這條路是不是單一畫布（街道類的道路模型有「路邊停車格」，只有火燒車合併） @param {TacRoad | null | undefined} rd */
+const tacRsRd = (rd) => !!rd && (rd.shdN !== '路邊停車格' || !!rd.st);
 /** @param {any} B */
 const tacRsOn = (B) => !!(B && B.traf && tacRsRd(B.traf.rd));
 /** 下游那一頭 @param {any} B */
@@ -47,10 +48,13 @@ function tacRsGeo(B) {
     mob = tW <= 680,
     bx = tW / 2 + ((-L.GW / 2) * TAC_RD_M - R.sg * R.v.c) * s,
     y1 = tacRsY1(L),
-    fy = (/** @type {number} */ y) => tacRsY(R, rd, y1, L.GH, y),
-    by = fy(0),
+    sy = rd.st ? tacRsStY(B, R) : null,
+    // d：從哪一側看這條界線（街道版面中間隔著對向車道）；0 取中間
+    fy = (/** @type {number} */ y, d = 0) =>
+      !sy ? tacRsY(R, rd, y1, L.GH, y) : d ? sy(y, d) : (sy(y, -1) + sy(y, 1)) / 2,
+    by = Math.min(fy(0), fy(L.GH)),
     bw = L.GW * t,
-    bh = fy(L.GH) - by,
+    bh = Math.abs(fy(L.GH) - fy(0)),
     xy = (/** @type {number} */ gx, /** @type {number} */ gy) => [bx + gx * t, fy(gy)],
     side = { gap: 6, off: 0, alley: false, wall: false },
     far = Math.max(tW, 200);
@@ -82,12 +86,14 @@ function tacRsGeo(B) {
     nb: { n: side, e: side, s: side, w: side },
     r: (/** @type {number} */ c) => {
       const n = L.N[c],
-        a = xy(n.gx, n.gy),
-        b = xy(n.gx + n.gw, n.gy + n.gh);
-      return [a[0], a[1], b[0] - a[0], b[1] - a[1]];
+        x = bx + n.gx * t,
+        ya = fy(n.gy, 1),
+        yb = fy(n.gy + n.gh, -1);
+      return [x, Math.min(ya, yb), n.gw * t, Math.abs(yb - ya)];
     },
     ctr: (/** @type {number} */ c) => {
       const n = L.N[c];
+      if (sy) return [bx + (n.gx + n.gw / 2) * t, fy(n.gy + n.gh / 2)];
       return xy(n.gx + n.gw / 2, n.cy !== undefined ? n.cy : n.gy + n.gh / 2);
     },
     fy: () => 20,
@@ -98,6 +104,7 @@ function tacRsGeo(B) {
 /** 道路現場的空車道叫什麼：內側、外側或路肩；國道的路外（邊坡）畫成路肩 @param {any} B @param {any} n */
 function tacRsLaneN(B, n) {
   const rd = B.traf.rd;
+  if (rd.st) return tacRsStLaneN(B, n);
   if (n.shd || n.kind === 'verge') return n.gy > 1 ? '內側路肩' : '路肩';
   return tacRdLaneN(rd, Math.max(0, Math.min(rd.ln - 1, Math.floor((n.gy - tacRsY1(B.L)) / 0.8 + 0.01))));
 }
@@ -226,9 +233,9 @@ function tacRsSides(B) {
     dn = tacRsDn(B);
   for (const q of B.sq) {
     const p = rd.pos[q.u];
-    if (!p || q.tmv > 0 || Math.abs(p.x) < 3 || (B.hyd && q.ty === 'pump')) continue;
+    if (!p || q.tmv > 0 || Math.abs(p.x) < 3 || (B.hyd && q.ty === 'pump' && !rd.st)) continue;
     const s = p.x > 0 ? up : dn;
-    if (q.tside === s) continue;
+    if (q.tside === s || (rd.st && tacRsStKeep(B, q, p, s))) continue;
     // 人還在車旁就跟著車，已經進去的等回來時再走那一頭
     if (q.f < 0 && q.side === q.tside && !(q.wkS > 0) && !(q.mt > 0)) q.side = s;
     q.tside = s;

@@ -60,7 +60,7 @@ function tacCarRow(g, r, dark, rnd) {
  * @param {CanvasRenderingContext2D} g @param {any} B @param {any} n @param {number[]} r @param {number} realL 這一節的長度（m）
  * @param {{k: string, col: string, all?: number, front?: boolean}} o all 整輛車的長度（m，只有一節時不用給）；front 這一節是車頭
  * @param {any} dark 燒毀
- * @param {((x: number, y: number, len: number, wid: number, toR: boolean) => void) | null} [draw] 疊在車身上的細節；toR 另一節在右邊
+ * @param {((x: number, y: number, len: number, wid: number, toR: boolean) => void) | null} [draw] 疊在車身上的細節（燒毀時也會呼叫）；toR 另一節在右邊
  */
 function tacLongVeh(g, B, n, r, realL, o, dark, draw) {
   const VS = TAC.vs || 8,
@@ -92,24 +92,5 @@ function tacLongVeh(g, B, n, r, realL, o, dark, draw) {
     cab: cut ? (L * (o.front ? realL : /** @type {number} */ (o.all) - realL)) / /** @type {number} */ (o.all) : 0,
   });
   g.restore();
-  if (!dark && draw) draw(x0, y0, len, wid, toR);
-}
-
-/** 槽車的槽體：圓筒狀，兩側暗、中間亮，上面是走道與人孔蓋 @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} l @param {number} w */
-function tacTankBody(g, x, y, l, w) {
-  const gr = g.createLinearGradient(0, y, 0, y + w);
-  gr.addColorStop(0, '#77746d');
-  gr.addColorStop(0.45, '#d6d3ca');
-  gr.addColorStop(1, '#77746d');
-  g.fillStyle = gr;
-  scRR(g, x, y, l, w, w * 0.3);
-  g.fill();
-  g.fillStyle = '#8a8680';
-  g.fillRect(x + w * 0.3, y + w * 0.44, l - w * 0.6, w * 0.12);
-  for (const f of [0.25, 0.75]) {
-    g.fillStyle = '#5d5a54';
-    g.beginPath();
-    g.arc(x + l * f, y + w / 2, w * 0.14, 0, TAU);
-    g.fill();
-  }
+  if (draw) draw(x0, y0, len, wid, toR);
 }

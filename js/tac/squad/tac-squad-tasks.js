@@ -49,6 +49,10 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
     return;
   }
   if (q.air >= TAC_SWAP) q.low = 0;
+  if (k === 'push') {
+    tacIllWork(inc, B, q, dt);
+    return;
+  }
   if (k === 'ask') {
     tacAskWork(inc, B, q, dt);
     return;

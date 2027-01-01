@@ -20,6 +20,7 @@ function tacRsGround(g, inc, B, G, T) {
     for (const n of B.L.N) {
       const x = tacCel(B, 0, n.c),
         r = G.r(n.c);
+      if (G.rd.st) tacYardCell(g, G, B, n, x, r);
       TAC.hits.push({ t: 'cell', f: 0, c: n.c, x: r[0], y: r[1], w: r[2], h: r[3] });
       if (x.h > 0.05) tacFlameGlow(g, r[0] + r[2] / 2, r[1] + r[3] / 2, Math.max(7, r[3] * 0.5 * x.h));
       if (!(x.srch >= 1 && x.vic > 0) && !(x.pin > 0)) continue;
@@ -43,6 +44,7 @@ function tacRsGround(g, inc, B, G, T) {
 function tacRsPeople(g, inc, B, G, T) {
   const t = G.t,
     TP = TAC.tp;
+  tacRsHydDraw(g, inc, B, G, T);
   if (tacRsFar()) {
     tacRsSpotDraw(g, inc, B, G, T);
     tacRsBadges(g, B, G);

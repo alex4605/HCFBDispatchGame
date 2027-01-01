@@ -45,11 +45,14 @@ function tacBySite(B) {
   if (!n) TAC_BY_SITE.set(B, (n = ++tacBySiteN));
   return n;
 }
-/** 畫一位住戶：同一個姿勢貼存好的小圖 @param {CanvasRenderingContext2D} g @param {any} B @param {any} p @param {number} x @param {number} y @param {number} a @param {number} r @param {boolean} wk 走路中 @param {string} arms @param {number} T */
-function tacByMan(g, B, p, x, y, a, r, wk, arms, T) {
+/** 畫一位住戶：同一個姿勢貼存好的小圖 @param {CanvasRenderingContext2D} g @param {any} B @param {any} p @param {number} x @param {number} y @param {number} a @param {number} r @param {boolean} wk 走路中 @param {string} arms @param {number} T @param {number} [low] 煙裡壓低（0–2） */
+function tacByMan(g, B, p, x, y, a, r, wk, arms, T, low = 0) {
   const s = wk ? civStep((T * 8 + p.id) / TAU) : -1,
     id = ['by', tacBySite(B), p.pk ? p.pk.join() : 'h' + p.hh, p.seed, p.kid, p.old, s, arms];
-  civStamp(g, id.join(), x, y, a, r * 0.92, () => ({ seed: p.seed, kid: p.kid, old: p.old, ...tacByWho(B, p), walk: s < 0 ? 0 : CIV_STEP[s], arms })); // prettier-ignore
+  const o = () => ({ seed: p.seed, kid: p.kid, old: p.old, ...tacByWho(B, p), walk: s < 0 ? 0 : CIV_STEP[s], arms });
+  // 壓低的人身體較長、姿勢連續變化，直接畫，不存成小圖
+  if (low > 0.02) civAt(g, x, y, a, r * 0.92, { ...o(), low, T });
+  else civStamp(g, id.join(), x, y, a, r * 0.92, o);
 }
 
 /** 樓下的住戶 @param {CanvasRenderingContext2D} g @param {any} B @param {any} G @param {number} T */
@@ -227,8 +230,9 @@ function tacDrawByIn(g, B, G, vf, T) {
     if (p.st === 'out' || p.f !== vf || !tacBySeen(B, by, p)) continue;
     const x = G.bx + p.gx * G.t,
       y = G.by + p.gy * G.t,
-      wk = p.wp.length > 0;
-    tacByMan(g, B, p, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r, wk, '', T);
+      wk = p.wp.length > 0,
+      lv = tacFreeLow(B, p);
+    tacByMan(g, B, p, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r, wk, '', T, tacLowEase(lv.v, 0, lv.to, lv.dt)); // prettier-ignore
     const t = tag.get(p.hh);
     if (!t || y > t[1]) tag.set(p.hh, [x, y, by.nm + (p.st === 'shelter' ? '・關門等候' : '')]);
     if (p.sayT > 0) sp = [x, y, p.say];

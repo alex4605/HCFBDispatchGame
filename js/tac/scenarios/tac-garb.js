@@ -261,20 +261,20 @@ const tacGarbDone = (B) =>
       : '垃圾車車斗灌水完成、殘火處理完成'
     : '';
 
+/** 垃圾車車頭的顏色，和車斗同一色系 */
+const TAC_GARB_COL = '#d6ae2b';
 /** 車斗與路上的垃圾堆 */
 function tacGarbDraw(g, _G, B, n, x, r, k, dark, rnd) {
   if (!tacGarbOn(B)) return false;
   const G = B.garb;
   if (k === 'garb') {
     const up = G.st === 'dump' || G.pile;
-    tacLongVeh(g, B, n, r, 5.4, { k: 'truck', col: '#3a5a8a', all: 8 }, dark, (cx, cy, l, w) => {
-      g.fillStyle = '#c9a227';
-      scRR(g, cx, cy, l, w, w * 0.14);
-      g.fill();
-      g.fillStyle = '#e8e4d8';
-      g.fillRect(cx, cy + w * 0.42, l * 0.86, w * 0.16);
-      g.fillStyle = up ? '#14130f' : '#4a4f55';
-      g.fillRect(cx + l * 0.82, cy + w * 0.08, l * 0.16, w * 0.84);
+    tacLongVeh(g, B, n, r, 5.4, { k: 'truck', col: TAC_GARB_COL, all: 8 }, dark, (cx, cy, l, w, toR) => {
+      g.save();
+      g.translate(cx + l / 2, cy + w / 2);
+      if (!toR) g.rotate(Math.PI); // 投入口在車尾，也就是離車頭遠的那一端
+      tacGarbBody(g, l, w, { up, burn: !!dark });
+      g.restore();
     });
     return true;
   }

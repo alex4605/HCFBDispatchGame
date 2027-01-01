@@ -65,15 +65,20 @@ function tacRoadGeo(rd, up, W, H) {
     v = tacRoadView(rd, W),
     rs = tacRsRd(rd),
     sg = up === 'w' ? -1 : 1, // 上游在左（西）時公尺越大越往左
-    lw = Math.max(18, Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)), v.s * (rs ? TAC_RS_LANE : TAC_RD_LANE)),
-    ih = rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩
+    lw = Math.max(
+      18,
+      Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)),
+      v.s * (rs ? (rd.st ? tacRsStU(rd) * TAC_RD_M : TAC_RS_LANE) : TAC_RD_LANE),
+    ),
+    ih = rd.st ? lw : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
+    eg = rd.st ? lw * tacRsStEdge(rd) : 0, // 街道兩側的人行道與店面
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
-    hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
-    over = tall + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
+    hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
+    over = tall + eg + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
     mid = PH / 2 - tall / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
-  v.oy = over ? Math.max(H - 90 - tall - mid, Math.min(hb - mid, v.oy || 0)) : 0;
-  const top = over ? mid + v.oy : Math.max(hb, Math.min(H - 84 - tall, mid));
+  v.oy = over ? Math.max(H - 90 - tall - eg - mid, Math.min(hb - mid, v.oy || 0)) : 0;
+  const top = over ? mid + v.oy : Math.max(hb, Math.min(H - 84 - tall - eg, mid));
   const sx = (m) => W / 2 + sg * (m - v.c) * v.s,
     mx = (x) => v.c + (x - W / 2) / (sg * v.s),
     row = (l) => (l < 0 ? 0 : l + rd.shd + (l >= rd.ln ? 0.3 : 0)), // 對向車道前留一點中線間隔
@@ -108,14 +113,14 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   if (S0) tacRsFollow(inc, G);
   TAC.hits = [];
   TAC.rdHits = [];
-  tacRoadSurface(g, G, W, H, rd);
-  if (S0 && !rd.shd && !tacRsFar()) tacRsWear(g, G, B);
+  tacRoadSurface(g, G, W, H, rd, B);
+  if (S0 && (!rd.shd || rd.st) && !tacRsFar()) tacRsWear(g, G, B);
   tacSkyRoadGround(g, G, W);
   if (S0) skyCrewStart(g);
   skyScene(g, 'r' + inc.id);
   // 事故車（邏輯格的車輛節點換算到道路上）：刹車痕、碎片、依分布構造的姿態
   tacRrBayDraw(g, G, inc, B);
-  tacRdWreckLayer(g, G, B, T);
+  if (!rd.st) tacRdWreckLayer(g, G, B, T); // 街道火燒車的車輛在格子裡畫
   tacRsStuckDraw(g, G, B, T);
   tacRoadCones(g, G, rd, R);
   // 民車車流（依車流模型動態產生）

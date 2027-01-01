@@ -98,11 +98,11 @@ function tacRdWreckCar(g, kind, len, wid, col, p, burn, T) {
       cab: kind === 'cab' ? L : semi ? L * 0.25 : 0,
     });
     g.restore();
-    if (kind === 'garb' && !burn) {
-      g.fillStyle = col;
-      g.fillRect(r, -hw, L, wid);
+    if (kind === 'garb') {
+      g.translate((f + r) / 2, 0);
+      tacGarbBody(g, L, wid, { burn });
     }
-    if (kind === 'tankr' && !burn) tacTankBody(g, r, -hw, L, wid);
+    if (kind === 'tankr') tacTankBody(g, r, -hw, L, wid, { rear: -1, burn });
     g.restore();
   }
   if (p.roll) {
@@ -309,6 +309,18 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     const pp = tacRdPolPos(inc, B, warnX);
     add(pp.ln, pp.x - pp.h, pp.x + pp.h);
   }
+  // 街道：消防栓旁與傷患集結處、站點的地方不停民車
+  if (rd.st) {
+    const hx = tacRsHydX(B),
+      P = tacRsSpots(B);
+    if (hx !== null) add(-1, hx - 4, hx + 4);
+    for (const k in P) add(P[k].ln, P[k].x - 4.5, P[k].x + 4.5);
+    // 除污站架在作業區那一頭，壓到另一側的停車格
+    if (B.st.decon) {
+      const e = tacDcn(B).side === B.traf.up ? 1 : -1;
+      add(rd.ln + rd.opp + 1, e * (rd.Z + 4) - 4, e * (rd.Z + 4) + 4);
+    }
+  }
   const hitO = (l, a, b) => (obs[l] || []).some(([c, d]) => a < d + 1.5 && b > c - 1.5);
   const obMax = (l) => Math.max(-1e9, ...(obs[l] || []).map((o) => o[1]));
   /** @type {Record<number, number[][]>} */
@@ -371,13 +383,14 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     wz = -rd.Z - 25;
   // 路邊停車格：靜態停放的民車
   if (rd.shd && rd.shdN === '路邊停車格') {
-    for (let m = Math.ceil(bot / 6.5) * 6.5, j = 0; m < top; m += 6.5, j++) {
-      const k = Math.round(m / 6.5);
-      if (tacRdHash(rd.sd, -1, k) < 0.45) continue;
-      const c = tacRdCivPick(rd, -1, k);
-      if (c.v.L > 5.5) continue;
-      car(-1, m, G.ly(-1), 1, k, { park: true });
-    }
+    for (const [l, y, dir] of tacRsPark(G, rd))
+      for (let m = Math.ceil(bot / 6.5) * 6.5, j = 0; m < top; m += 6.5, j++) {
+        const k = Math.round(m / 6.5);
+        if (tacRdHash(rd.sd, l, k) < 0.45 || (rd.st && Math.abs(m) < rd.Z + 3)) continue;
+        const c = tacRdCivPick(rd, l, k);
+        if (c.v.L > 5.5) continue;
+        car(l, m, y, dir, k, { park: true });
+      }
   }
   // 本向車道
   const openL = [];
@@ -468,6 +481,16 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
   // 對向車道：經過現場減速；借用對向車道時，作業區那一段不畫對向車
   for (let l = rd.ln; l < rd.ln + rd.opp; l++) {
     const y = G.ly(l);
+    if (rd.oc) {
+      // 對向也封閉：警方還沒到場引導改道前，幾台車停在封鎖線外等
+      let m = Math.min(-rd.Z - 24, ...(obs[l] || []).map((o) => o[0] - 8));
+      for (let j = 0; j < 4 && inc.pol !== POL_ST.here; j++) {
+        const L = tacRdCivPick(rd, l, 50000 + j).v.L;
+        car(l, m - L / 2, y, -1, 50000 + j, { brake: true, haz: j > 1 });
+        m -= L + 2.2;
+      }
+      continue;
+    }
     for (const [mm, i] of stream(
       [
         [bot, -rd.Z - 40, v0],

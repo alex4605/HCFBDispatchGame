@@ -318,12 +318,12 @@ function tacNbLabel(g, G, s, lb, hot) {
   g.fillText(lb, 0, 0);
   g.restore();
 }
-/** 露天現場裡的民宅、騎樓店面：同樣畫成屋頂，門口朝場區中間 @param {any} g @param {any} L @param {any} n @param {number[]} r @param {number} m 四周留幾點 */
-function tacNbCell(g, L, n, r, m) {
+/** 露天現場裡的民宅、騎樓店面：同樣畫成屋頂，門口朝場區中間 @param {any} g @param {any} L @param {any} n @param {number[]} r @param {number} m 四周留幾點 @param {boolean} [fl] 版面上下翻面 */
+function tacNbCell(g, L, n, r, m, fl = false) {
   // 淺的格子把屋頂設備一起縮小，不會凸出去
   const M = Math.min(Math.max(5, TAC.vs || 8), (r[3] - m * 2) / 11),
     shop = n.kind === 'shopf',
-    face = n.gy + n.gh / 2 < L.GH / 2 ? 's' : 'n',
+    face = n.gy + n.gh / 2 < L.GH / 2 !== fl ? 's' : 'n',
     w = r[2] - m * 2,
     k = Math.max(1, Math.round(w / (9 * M)));
   for (let i = 0; i < k; i++)

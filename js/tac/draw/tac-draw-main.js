@@ -18,6 +18,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   if (!inc || B.rtf || B.psych) return;
   const roadSides = TAC_SIDES.filter((s) => B.sd && B.sd[s] && B.sd[s].road);
   if (!roadSides.length) return;
+  G = tacQuayG(G); // 船被拖走之後，岸上的管制還在原位
   const bd = G.band,
     ur = tacPR(G.t),
     flash = Math.floor(tacLightClock() * 6) % 2;
@@ -38,143 +39,119 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   }
   if (inc.pol < POL_ST.here) return;
   const role = polRoleOf(inc);
-  const seg = tacBandSeg(bd);
+  const lineIn = role === 'doa' || (B.sc && (B.sc.k === 'crowd' || B.sc.k === 'odor' || B.sc.k === 'forced')),
+    // 警戒、保全與下風疏散：路的兩頭拉封鎖線；單純交管只擺交通錐
+    dwPol = !!(B.dwn && (B.dwn.polAsk || B.dwn.mode === 'evac' || B.dwn.mode === 'evac0')),
+    tape = role === 'cordon' || lineIn || dwPol;
   g.save();
-  // 外圍黃黑警戒封鎖線（警戒／人潮／大傷／DOA 現場）
-  const dwPol = !!(B.dwn && (B.dwn.polAsk || B.dwn.mode === 'evac' || B.dwn.mode === 'evac0'));
-  if (
-    role === 'cordon' ||
-    role === 'doa' ||
-    dwPol ||
-    B.sc?.k === 'crowd' ||
-    B.sc?.k === 'odor' ||
-    B.sc?.k === 'forced'
-  ) {
-    const m = 11,
-      x0 = G.bx - m,
-      y0 = G.by - m,
-      x1 = G.bx + G.bw + m,
-      y1 = G.by + G.bh + m;
-    g.strokeStyle = '#facc15';
-    g.lineWidth = 2.4;
-    g.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    g.strokeStyle = '#111827';
-    g.setLineDash([5, 6]);
-    g.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    g.setLineDash([]);
-    const tl =
-      role === 'doa'
-        ? '🚓 警方封鎖・現場保全'
-        : B.sc?.k === 'crowd'
-          ? '🚓 警方警戒疏導'
-          : dwPol
-            ? '🚓 警方下風處疏散管制'
-            : B.sc?.k === 'forced'
-              ? '🚓 警方會同破門'
-              : '🚓 警方外圍警戒';
-    g.font = '700 8.5px ' + FONT;
-    const tw = g.measureText(tl).width + 10;
-    const lx = (x0 + x1) / 2,
-      ly = y1;
-    g.fillStyle = '#facc15';
-    g.fillRect(lx - tw / 2, ly - 6, tw, 12);
-    g.fillStyle = '#111827';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(tl, lx, ly);
-  }
-  // 道路端點：巡邏車＋交通錐＋值勤員警（交管揮動指揮棒／警戒戒護）
-  const maxSides = role === 'traffic' ? roadSides.length : Math.min(2, roadSides.length);
-  for (let si = 0; si < maxSides; si++) {
-    const s = roadSides[si],
-      b = bd[s],
-      [A, Z] = seg[s],
-      hz = s === 'n' || s === 's';
-    const ends =
-      role === 'traffic'
-        ? [
-            [A + 16, 1],
-            [Z - 16, -1],
-          ]
-        : [[A + 18, 1]];
-    for (let ei = 0; ei < ends.length; ei++) {
-      const [end, dir] = ends[ei];
-      // 交通錐（道路／車禍／交管／警戒）
-      for (let j = 0; j < 3; j++) {
-        const w = hz ? b[3] : b[2],
-          o = w * (0.22 + j * 0.28);
-        const cx = hz ? end : b[0] + o,
-          cy = hz ? b[1] + o : end;
-        g.fillStyle = '#f97316';
-        g.beginPath();
-        g.arc(cx, cy, 2.8, 0, TAU);
-        g.fill();
-        g.strokeStyle = '#fff';
-        g.lineWidth = 0.9;
-        g.beginPath();
-        g.arc(cx, cy, 1.4, 0, TAU);
-        g.stroke();
-      }
-      // 警車（城鎮韌性防空演習或重大災害期間，一定比例替換為國軍步兵班／後備步兵班悍馬車協助交管）停於道路外側端點
-      const majorDis =
-        inc.sd &&
-        S.sday &&
-        ((S.sday.cur && S.sday.cur.id === inc.sd && S.sday.cur.lv >= 1) ||
-          (S.sday.wrap && S.sday.wrap.id === inc.sd && S.sday.wrap.lv >= 1));
-      const drillMil =
-        (inc.drill && ((inc.id | 0) + si) % 2 === 0) || (majorDis && !inc.drill && ((inc.id | 0) + si) % 3 === 0);
-      const pTier = drillMil ? drillSideTier(si, inc) : 'patrol';
-      const hvVar = drillMil
-        ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[((inc.id | 0) + si) % (inc.drill ? 3 : 2)]
-        : undefined;
-      if (ei === 0) {
-        const len = Math.max(22, (G.vs || 8) * (drillMil ? 4.2 : 3.8)),
-          wid = Math.max(10, (G.vs || 8) * (drillMil ? 1.95 : 1.65));
-        const ar = Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5));
-        const ease = 1 - Math.pow(1 - ar, 3);
-        const tx = hz ? end + dir * (len * 0.68) : b[0] + b[2] * 0.5,
-          ty = hz ? b[1] + b[3] * 0.5 : end + dir * (len * 0.68);
-        const from = hz
-          ? dir > 0
-            ? bd.w[0] - len * 0.7
-            : bd.e[0] + bd.e[2] + len * 0.7
-          : dir > 0
-            ? bd.n[1] - len * 0.7
-            : bd.s[1] + bd.s[3] + len * 0.7;
-        const vx = hz ? from + (tx - from) * ease : tx,
-          vy = hz ? ty : from + (ty - from) * ease;
-        const rot = hz ? (dir > 0 ? 0 : Math.PI) : dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        g.save();
-        g.translate(vx, vy);
-        g.rotate(rot);
-        tacRtfCar(g, pTier, len, wid, flash, 0, si + 1, T, hvVar, dir);
-        g.restore();
-      }
-      // 值勤員警／國軍警戒哨（重大災害交管揮指揮棒；韌性演習警戒持槍）
-      {
-        const ox = hz ? end + dir * 10 : b[0] + b[2] * 0.5,
-          oy = hz ? b[1] + b[3] * 0.5 : end + dir * 10;
-        const fa = hz ? (dir > 0 ? Math.PI : 0) : dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-        g.save();
-        g.translate(ox, oy);
-        g.rotate(fa);
-        tacRtfOfficer(g, pTier, ur * 0.92, { step: 0, gun: drillMil && inc.drill ? 'rifle' : null });
-        if ((role === 'traffic' || role === 'cordon') && !(drillMil && inc.drill)) {
-          const wv = Math.sin(T * 4.5 + si + ei) * 0.7;
-          g.strokeStyle = 'rgba(251,146,60,.95)';
-          g.lineWidth = 2;
-          g.lineCap = 'round';
-          g.beginPath();
-          g.moveTo(ur * 0.75, ur * 0.65);
-          g.lineTo(ur * 0.75 + Math.cos(wv) * ur * 2.0, ur * 0.65 + Math.sin(wv) * ur * 2.0);
-          g.stroke();
-          g.lineCap = 'butt';
-        }
-        g.restore();
-      }
-    }
+  if (lineIn) tacPolFrontTape(g, B, G, roadSides);
+  const name = role === 'doa' ? '封鎖・現場保全' : B.sc?.k === 'crowd' ? '警戒疏導' : dwPol ? '下風處疏散管制' : B.sc?.k === 'forced' ? '會同破門' : role === 'traffic' ? '交通管制' : '外圍警戒'; // prettier-ignore
+  // 交管點在車輛與站點的最外圈（tac-stn-spots.js）
+  for (const c of tacStnPlan(inc, B, G).ctl) {
+    const si = roadSides.indexOf(c.s);
+    if (role !== 'traffic' && !tape && si > 1) continue;
+    tacPolCtl(g, inc, B, G, c, si, { tape, name, flash, T, ur, wave: role === 'traffic' || role === 'cordon', both: role === 'traffic' }); // prettier-ignore
   }
   g.restore();
+}
+/** 黃黑警戒帶 @param {any} g @param {number[][]} pts */
+function tacPolTape(g, pts) {
+  g.beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+  g.strokeStyle = '#facc15';
+  g.lineWidth = 2.4;
+  g.stroke();
+  g.strokeStyle = '#111827';
+  g.setLineDash([5, 6]);
+  g.stroke();
+  g.setLineDash([]);
+}
+/** 內圈封鎖線：露天場區圍一圈，建物只拉在臨路的門前 @param {any} g @param {any} B @param {any} G @param {string[]} roadSides */
+function tacPolFrontTape(g, B, G, roadSides) {
+  const m = 11,
+    x0 = G.bx - m,
+    y0 = G.by - m,
+    x1 = G.bx + G.bw + m,
+    y1 = G.by + G.bh + m,
+    /** @type {Record<string, number[][]>} */
+    E = {
+      n: [[x0, y0], [x1, y0]],
+      s: [[x0, y1], [x1, y1]],
+      w: [[x0, y0], [x0, y1]],
+      e: [[x1, y0], [x1, y1]],
+    }; // prettier-ignore
+  for (const s of B.out ? TAC_SIDES : roadSides) tacPolTape(g, E[s]);
+}
+/** 一個交管點：交通錐（或封鎖線）橫過路面，外側停警車，員警站在管制點內側 @param {any} g @param {any} inc @param {any} B @param {any} G @param {any} c @param {number} si 第幾條路 @param {any} o */
+function tacPolCtl(g, inc, B, G, c, si, o) {
+  const b = G.band[c.s],
+    hz = tacSsHz(c.s),
+    w = hz ? b[3] : b[2],
+    { at, dir } = c,
+    { T, ur } = o,
+    /** @param {number} al @param {number} f 橫過路面的比例 */
+    P = (al, f) => (hz ? [al, b[1] + w * f] : [b[0] + w * f, al]);
+  for (let j = 0; j < 4; j++) {
+    const [cx, cy] = P(at, 0.08 + j * 0.28);
+    g.fillStyle = '#f97316';
+    g.beginPath();
+    g.arc(cx, cy, 2.8, 0, TAU);
+    g.fill();
+    g.strokeStyle = '#fff';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.arc(cx, cy, 1.4, 0, TAU);
+    g.stroke();
+  }
+  if (o.tape) tacPolTape(g, [P(at, 0.02), P(at, 0.98)]);
+  // 城鎮韌性防空演習或重大災害期間，一定比例換成國軍步兵班／後備步兵班的悍馬車協助交管
+  const day = inc.sd && S.sday && [S.sday.cur, S.sday.wrap].some((x) => x && x.id === inc.sd && x.lv >= 1),
+    n = (inc.id | 0) + si,
+    mil = (inc.drill && n % 2 === 0) || (day && !inc.drill && n % 3 === 0),
+    tier = mil ? drillSideTier(si, inc) : 'patrol';
+  if (c.car) {
+    const hv = mil ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[n % (inc.drill ? 3 : 2)] : undefined, // prettier-ignore
+      len = Math.max(22, (G.vs || 8) * (mil ? 4.2 : 3.8)),
+      wid = Math.max(10, (G.vs || 8) * (mil ? 1.95 : 1.65)),
+      ar = Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5)),
+      // 從外面開過來，斜停擋住一半路面
+      [vx, vy] = P(at - dir * (len * 0.62 + 8 + 260 * Math.pow(1 - ar, 3)), 0.36);
+    g.save();
+    g.translate(vx, vy);
+    g.rotate((hz ? (dir > 0 ? 0 : Math.PI) : dir > 0 ? Math.PI / 2 : -Math.PI / 2) + (ar < 1 ? 0 : 0.3));
+    tacRtfCar(g, tier, len, wid, o.flash, 0, si + 1, T, hv, dir);
+    g.restore();
+  }
+  if (c.car || o.both) {
+    // 值勤員警面向來車揮指揮棒；韌性演習的警戒哨持槍
+    const [ox, oy] = P(at + dir * 9, 0.68);
+    g.save();
+    g.translate(ox, oy);
+    g.rotate(hz ? (dir > 0 ? Math.PI : 0) : dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+    tacRtfOfficer(g, tier, ur * 0.92, { step: 0, gun: mil && inc.drill ? 'rifle' : null });
+    if (o.wave && !(mil && inc.drill)) {
+      const wv = Math.sin(T * 4.5 + si + (dir < 0 ? 1 : 0)) * 0.7;
+      g.strokeStyle = 'rgba(251,146,60,.95)';
+      g.lineWidth = 2;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(ur * 0.75, ur * 0.65);
+      g.lineTo(ur * 0.75 + Math.cos(wv) * ur * 2.0, ur * 0.65 + Math.sin(wv) * ur * 2.0);
+      g.stroke();
+      g.lineCap = 'butt';
+    }
+    g.restore();
+  }
+  const tl = '🚓 ' + o.name,
+    [lx, ly] = P(at - dir * (hz ? 0 : 1), 0.5);
+  g.font = '700 8.5px ' + FONT;
+  const tw = g.measureText(tl).width + 10;
+  g.fillStyle = '#facc15';
+  g.fillRect(lx - tw / 2, ly - 6, tw, 12);
+  g.fillStyle = '#111827';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(tl, lx, ly);
 }
 
 // 戰術畫布繪製：雙指縮放時整張畫布套用檢視變換（點擊座標由 tacPt 反推）
@@ -272,7 +249,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
     't' + inc.id,
     B.out || vf >= B.F ? null : (x, y) => x > G.bx && y > G.by && x < G.bx + G.bw && y < G.by + G.bh,
   );
-  tacIllegalDraw(g, G, inc, B);
+  tacIllDraw(g, G, inc, B);
   const TP = tacDrawVehicles(g, inc, B, G, T);
   tacDrawByOut(g, B, tacQuayG(G), T);
   if (vf >= B.F) {

@@ -513,7 +513,13 @@ function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
         ...(cv.pk ? tacWho(B, cv.pk) : { seed: cv.seed || cv.id }),
       });
     if (fighting) civAt(g, cx, cy, cv.ang || 0, ur, { ...look(), walk: gait, arms: 'punch', T });
-    else civStamp(g, ['cv', tacBySite(B), cv.id, wk, run ? 1 : 0, arms].join(), cx, cy, cv.ang || 0, ur, look);
+    else {
+      // 躲著的人已經蹲下；其餘在煙裡彎腰摀口鼻
+      const lv = tacFreeLow(B, cv),
+        low = tacLowEase(lv.v, 0, hiding ? 0 : lv.to, lv.dt);
+      if (low > 0.02) civAt(g, cx, cy, cv.ang || 0, ur, { ...look(), low, T });
+      else civStamp(g, ['cv', tacBySite(B), cv.id, wk, run ? 1 : 0, arms].join(), cx, cy, cv.ang || 0, ur, look);
+    }
     // 同一間、同樣狀態的人合用一個標示，寫在最上面那一位的頭上
     const tag = tacRtfCivTag(cv),
       k = cv.c + tag,

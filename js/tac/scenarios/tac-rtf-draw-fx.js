@@ -223,6 +223,9 @@ function tacRtfDrawPol(g, B, R, p, px, py, ur, T) {
     civLie(g, ur * 1.7, civLook(...tacPkLook(B, x && x.vic > 0 ? [tacVicKey(x, 0)] : null)), { pale: 1 });
     g.restore();
   }
+  // 煙裡壓低：搜索與前進可以爬行，其餘（警戒、交戰、持盾、急救、搬運、破門）最低到跪姿
+  const lv = tacFreeLow(B, p),
+    lowTo = srch || st === 'advance' ? lv.to : Math.min(1, lv.to);
   // 每位組員
   for (let i = 0; i < n; i++) {
     const m = mem[i],
@@ -248,6 +251,7 @@ function tacRtfDrawPol(g, B, R, p, px, py, ur, T) {
     tacRtfOfficer(g, p.tier, ur, {
       step: busy && aid ? 0 : step,
       kneel: m.k,
+      low: tacLowEase(lv.v, i, gun === 'shield' ? Math.min(1, lowTo) : lowTo, lv.dt),
       gun,
       hands: busy,
       light,

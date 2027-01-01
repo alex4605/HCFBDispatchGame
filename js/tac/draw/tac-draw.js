@@ -294,6 +294,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
         : [e[0] + lat + (o.s === 'w' ? -4 : 4), e[1] + along];
     }
   }
+  TAC.hydP = null;
   // 消防栓與供水管（非火災且非化災不顯示）：栓在該側道路外側路緣（地上式在人行道、地下式在車道邊），
   // 水帶由栓的出水口接出、沿路面拉到佔水車車尾，接在靠水帶那一側的側後方進水口
   if (B.hyd && (!tacNoFire(B) || (B.chem && !B.chem.nochem))) {
@@ -328,6 +329,7 @@ function tacDrawVehicles(g, inc, B, G, T) {
       }
     }
     const hp = hz ? [al, edge + inN * dep] : [edge + inN * dep, al];
+    TAC.hydP = hp; // 站點避開消防栓
     const ang = hz ? 0 : Math.PI / 2,
       hs = VS * 1.25;
     const sup = B.sq.find((q) => q.ty === 'pump' && q.tside === s && !q.tmv);

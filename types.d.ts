@@ -1696,6 +1696,10 @@ interface TacRoad {
   /** 事故車（節點索引、車道；-1 為路肩或路邊停車格）、路肩名稱 */
   wv?: Array<{ c: number; l: number }>;
   shdN?: string;
+  /** 街道類火燒車的單一畫布：1 市區、2 工業區、3 巷弄；fl 上下翻面；oc 對向也封閉 */
+  st?: number;
+  fl?: number;
+  oc?: number;
   tpl: string;
   cl: number[];
   pos: Record<string, TacRoadPos>;
@@ -1828,6 +1832,8 @@ interface TacticalUIState {
   /** 戰術畫面車輛位置與朝向（js/tac/draw/tac-draw-ops.js） */
   tv?: Record<number, { x: number; y: number; vert: boolean; s: string; len: number; wid: number; gs?: number; ar?: number; foot?: number; rot?: number }>;
   lblPre?: number[][];
+  /** 消防栓畫在哪裡（站點避開） */
+  hydP?: number[] | null;
   /** 雙指縮放檢視（src/ui/pinch.ts） */
   vz?: ViewZoom;
   /** 固定的地圖尺寸、看得到的地圖範圍、滑鼠中鍵拖曳起點（js/tac/ui/tac-cam.js） */

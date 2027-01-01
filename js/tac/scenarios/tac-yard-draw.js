@@ -43,7 +43,7 @@ function tacYardPool(g, r) {
 // 繪製：各區（堆置物、化學桶、鋼瓶、辦公室、加油島、油槽、便利商店、車道）
 function tacYardCell(g, G, B, n, x, r) {
   // 道路現場：路面、店面與事故車由道路畫布畫，這裡只加油池與受困標示
-  if (G.rs) {
+  if (G.rs && !G.rd.st) {
     if (x.pool) tacYardPool(g, r);
     tacScPostDraw(g, B, x, r);
     return;
@@ -56,6 +56,10 @@ function tacYardCell(g, G, B, n, x, r) {
   if (n.ty === 'hall' && road) {
     if (x.pool) tacYardPool(g, r);
     tacScDraw(g, G, B, n, x, r, undefined, false, () => 0.5);
+    return;
+  }
+  if (n.ty === 'hall' && n.walk && G.rs) {
+    tacScDraw(g, G, B, n, x, r, undefined, false, () => 0.5); // 人行道由道路畫布畫
     return;
   }
   if (n.ty === 'hall' && n.walk) {
@@ -233,7 +237,7 @@ function tacYardCell(g, G, B, n, x, r) {
         g.fill();
       }
     }
-  } else if (k === 'home' && !dark) tacNbCell(g, G.L, n, r, 6);
+  } else if (k === 'home' && !dark) tacNbCell(g, G.L, n, r, 6, !!(G.rd && G.rd.fl));
   else if (k === 'home') {
     g.fillStyle = dark ? '#1a1816' : '#4a3530';
     g.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);

@@ -130,7 +130,7 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
         id: n.c * 31 + i,
         burn: !!dark,
       });
-  } else if (k === 'shopf' && !dark) tacNbCell(g, B.L, n, r, 3);
+  } else if (k === 'shopf' && !dark) tacNbCell(g, B.L, n, r, 3, !!(G.rd && G.rd.fl));
   else if (k === 'shopf') {
     g.fillStyle = col('#3a3630');
     g.fillRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);
@@ -148,11 +148,20 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
   } else if (k === 'cab') {
     // 後面拖的是槽體、垃圾車斗或貨斗
     const gb = B.sc.k === 'garb';
-    tacLongVeh(g, B, n, r, 2.6, { k: gb ? 'truck' : 'semi', col: '#3a5a8a', all: gb ? 8 : 12.6, front: true }, dark);
+    tacLongVeh(
+      g,
+      B,
+      n,
+      r,
+      2.6,
+      { k: gb ? 'truck' : 'semi', col: gb ? TAC_GARB_COL : '#3a5a8a', all: gb ? 8 : 12.6, front: true },
+      dark,
+    );
   } else if (k === 'cargo') tacLongVeh(g, B, n, r, 10, { k: 'semi', col: '#3a5a8a', all: 12.6 }, dark);
   else if (k === 'tankr') {
-    tacLongVeh(g, B, n, r, 10, { k: 'semi', col: '#3a5a8a', all: 12.6 }, dark, (x, y, l, w) => {
-      tacTankBody(g, x, y, l, w);
+    tacLongVeh(g, B, n, r, 10, { k: 'semi', col: '#3a5a8a', all: 12.6 }, dark, (x, y, l, w, toR) => {
+      tacTankBody(g, x, y, l, w, { rear: toR ? -1 : 1, burn: !!dark });
+      if (dark) return;
       g.save();
       g.translate(x + l / 2, y + w / 2);
       g.rotate(Math.PI / 4);

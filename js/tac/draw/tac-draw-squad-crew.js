@@ -132,9 +132,9 @@ function tacSquadCrew(X, Q) {
     // 全組個人型熱顯像儀：每個人都在掃，不必一人看一人回報
     if (act === 'radio' && i % 2 && !q.mil && q.vcfg && q.vcfg.ticLv >= 3 && tacSqAct(pr0, 0, moving) === 'search')
       act = 'search';
-    // 煙層低就蹲低或爬行（tac-draw-low.js）；拖救、攙扶與要用力的作業最低只到跪姿。軍警、防災士另有畫法
+    // 煙層低就蹲低或爬行（tac-draw-low.js）；拖救、攙扶與要用力的作業最低只到跪姿。防災士遇煙就撤出，不必壓低
     const low =
-        isTc || q.mil || q.down || pc || !Q.v
+        isTc || q.down || pc || !Q.v
           ? 0
           : tacLowEase(Q.v, i, Math.min(Q.low, q.carry || q.carryGas || !TAC_CRAWL_ACT.includes(act) ? 1 : 2), X.fdt),
       [bk, lt] = tacLowSlot(i, i * sp2, lat / fr, low);
@@ -151,6 +151,7 @@ function tacSquadCrew(X, Q) {
       tacRtfOfficer(g, q.milTier || 'infantry', fr, {
         step: gait,
         gun: null,
+        low,
         hands: !!(q.carry || q.task === 'search' || q.task === 'clear'),
         lead: i === 0,
         radio: act === 'radio' ? T : 0,

@@ -40,17 +40,20 @@ function tacRtfOfficer(g, tier, ur, o) {
   const L = TAC_POL_LOOK[tier],
     r = ur,
     k = o.kneel || 0,
-    bs = 1 - k * 0.12,
+    bs = o.low ? 1 : 1 - k * 0.12,
     rc = (o.rec || 0) * r * 0.4,
     isMar = tier === 'marine',
     isInf = tier === 'infantry',
     isRes = tier === 'reserve',
     mil = isMar || isInf || isRes;
-  tacPShadow(g, r);
-  // 腳：蹲姿單膝前伸；行走時左右腳交替
+  const lo = o.low || 0;
+  if (lo) tacPLowShadow(g, r, lo);
+  else tacPShadow(g, r);
+  // 腳：蹲姿單膝前伸；行走時左右腳交替；煙裡壓低時見 tac-draw-low.js
   const boot = isRes ? '#3f3424' : mil ? '#5c4a32' : '#0b1020';
   g.fillStyle = boot;
-  if (k > 0.5) {
+  if (lo) tacPLowLegs(g, r, lo, o.step || 0, isMar ? '#4f5d33' : isInf ? '#536738' : isRes ? '#5f6840' : L.body, boot);
+  else if (k > 0.5) {
     g.beginPath();
     g.ellipse(r * 0.78, r * 0.42, r * 0.46, r * 0.24, 0, 0, TAU);
     g.fill();
@@ -70,6 +73,135 @@ function tacRtfOfficer(g, tier, ur, o) {
     g.closePath();
     g.fill();
   }
+  tacPLowBody(g, r, lo, () => tacPolBody(g, r, tier, L, bs, o));
+  // 手臂與裝備
+  const armCol = isMar ? '#4f5d33' : isInf ? '#536738' : isRes ? '#5f6840' : L.body;
+  const arm = (x0, y0, x1, y1) => tacPArm(g, r, x0, y0, x1, y1, armCol, L.glove, 0.38);
+  if (o.gun === 'shield') {
+    arm(r * 0.1, -r * 0.7, r * 0.85, -r * 0.35);
+    arm(r * 0.1, r * 0.7, r * 0.7, r * 0.5);
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = r * 0.55;
+    g.beginPath();
+    g.arc(-r * 0.2, 0, r * 1.55, -0.78, 0.78);
+    g.stroke();
+    g.strokeStyle = '#64748b';
+    g.lineWidth = r * 0.18;
+    g.beginPath();
+    g.arc(-r * 0.2, 0, r * 1.78, -0.74, 0.74);
+    g.stroke();
+    g.fillStyle = '#93c5fd';
+    g.fillRect(r * 1.2, -r * 0.26, r * 0.2, r * 0.52);
+  } // 防彈盾牌觀察窗
+  else if (o.gun === 'rifle') {
+    arm(r * 0.05, -r * 0.6, r * 1.25 - rc, r * 0.08);
+    arm(r * 0.1, r * 0.6, r * 0.5 - rc, r * 0.32);
+    const ln = tier === 'npasog' ? 2.3 : o.saw ? 2.45 : mil ? 2.2 : 1.95;
+    g.lineCap = 'round';
+    g.strokeStyle = mil ? '#252622' : '#0b0f17';
+    g.lineWidth = r * (o.saw ? 0.34 : 0.3);
+    g.beginPath();
+    g.moveTo(r * 0.05 - rc, r * 0.3);
+    g.lineTo(r * ln - rc, r * 0.12);
+    g.stroke();
+    g.lineCap = 'butt';
+    if (isMar) {
+      g.fillStyle = '#8a7550';
+      g.fillRect(r * 0.2 - rc, r * 0.16, r * 0.5, r * 0.24);
+    } else if (isInf) {
+      g.fillStyle = '#4e5d34';
+      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.24); // T91 橄欖綠護木
+      if (o.saw) {
+        g.fillStyle = '#364420';
+        g.fillRect(r * 0.52 - rc, r * 0.28, r * 0.34, r * 0.3); // 班用機槍彈箱
+      }
+    } else if (isRes) {
+      g.fillStyle = '#333834';
+      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.22); // 65K2/T91 深灰護木
+    }
+    g.fillStyle = '#475569';
+    g.fillRect(r * 0.7 - rc, r * 0.03, r * 0.4, r * 0.2); // 光學瞄具／提把
+    if (tier === 'npasog') {
+      g.fillStyle = '#111';
+      g.fillRect(r * ln - rc, r * 0.04, r * 0.36, r * 0.16);
+    } // 滅音器
+    if (o.laser) {
+      g.strokeStyle = 'rgba(74,222,128,.55)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(r * 2.2 - rc, r * 0.12);
+      g.lineTo(r * 8, r * 0.12);
+      g.stroke();
+    }
+  } else if (o.gun === 'baton') {
+    arm(r * 0.1, -r * 0.62, r * 0.7, -r * 0.75);
+    arm(r * 0.1, r * 0.62, r * 0.85 - rc, r * 0.3);
+    g.strokeStyle = '#111827';
+    g.lineWidth = r * 0.2;
+    g.beginPath();
+    g.moveTo(r * 0.85 - rc, r * 0.3);
+    g.lineTo(r * 2.05 - rc, r * 0.05);
+    g.stroke();
+    g.fillStyle = '#facc15';
+    g.fillRect(-r * 0.35, -r * 0.95, r * 0.35, r * 0.2);
+  } // 腰間電擊槍
+  else if (o.gun === 'pistol') {
+    arm(r * 0.1, -r * 0.62, r * 1.0 - rc, -r * 0.05);
+    arm(r * 0.1, r * 0.62, r * 1.0 - rc, r * 0.05);
+    g.fillStyle = '#0b0f17';
+    g.fillRect(r * 1.0 - rc, -r * 0.1, r * 0.5, r * 0.2);
+  } else if (o.hands && o.cpr) {
+    const k = Math.abs(Math.sin(o.cpr * 9)) * 0.18;
+    arm(0, -r * 0.62, r * (1.2 - k), -r * 0.08);
+    arm(0, r * 0.62, r * (1.2 - k), r * 0.08);
+  } // 胸外按壓
+  else if (o.hands) {
+    arm(0, -r * 0.62, r * 0.95, -r * 0.4);
+    arm(0, r * 0.62, r * 0.95, r * 0.4);
+  } else if (lo > 1) tacPLowArms(g, r, o.step || 0, armCol, L.glove, 0.38);
+  else {
+    const sw = (o.step || 0) * r * 0.45;
+    arm(0, -r * 0.66, sw, -r * 0.95);
+    arm(0, r * 0.66, -sw, r * 0.95);
+  }
+  // 開火槍口焰（後座力期間）
+  if (o.flash && (o.gun === 'rifle' || o.gun === 'pistol')) {
+    const mx = o.gun === 'rifle' ? r * (tier === 'npasog' ? 2.66 : o.saw ? 2.45 : mil ? 2.2 : 1.95) - rc : r * 1.5 - rc,
+      my = o.gun === 'rifle' ? r * 0.12 : 0;
+    g.fillStyle = 'rgba(253,224,71,.9)';
+    g.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const an = (k * Math.PI) / 4,
+        rr = k % 2 ? r * 0.18 : r * 0.5;
+      g.lineTo(mx + r * 0.25 + Math.cos(an) * rr, my + Math.sin(an) * rr);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fff7ed';
+    g.beginPath();
+    g.arc(mx + r * 0.22, my, r * 0.14, 0, TAU);
+    g.fill();
+  }
+  // 隊長／班長回報：肩上無線電訊號
+  if (o.radio && Math.floor(o.radio * 2.5) % 3 !== 2) {
+    g.strokeStyle = mil ? 'rgba(190,242,100,.82)' : 'rgba(125,211,252,.75)';
+    g.lineWidth = Math.max(0.5, r * 0.08);
+    for (const k of [1, 1.6]) {
+      g.beginPath();
+      g.arc(-r * 0.05, -r * 0.95, r * 0.3 * k, -2.4, -0.7);
+      g.stroke();
+    }
+  }
+  tacPLowHead(g, r, lo, () => tacPolHead(g, r, tier, o));
+  skyMan(g, r);
+}
+
+/** 軍警的軀幹：制服、背心與背上、腰間的裝備 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} L 見 TAC_POL_LOOK @param {number} bs 蹲姿的左右縮放 @param {any} o */
+function tacPolBody(g, r, tier, L, bs, o) {
+  const isMar = tier === 'marine',
+    isInf = tier === 'infantry',
+    isRes = tier === 'reserve',
+    mil = isMar || isInf || isRes;
   // 軀幹（制服／戰術服／數位迷彩）
   tacPTorso(g, r, L.body, 'rgba(0,0,0,.4)', bs);
   if (mil) {
@@ -165,123 +297,14 @@ function tacRtfOfficer(g, tier, ur, o) {
       g.stroke();
     }
   }
-  // 手臂與裝備
-  const armCol = isMar ? '#4f5d33' : isInf ? '#536738' : isRes ? '#5f6840' : L.body;
-  const arm = (x0, y0, x1, y1) => tacPArm(g, r, x0, y0, x1, y1, armCol, L.glove, 0.38);
-  if (o.gun === 'shield') {
-    arm(r * 0.1, -r * 0.7, r * 0.85, -r * 0.35);
-    arm(r * 0.1, r * 0.7, r * 0.7, r * 0.5);
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = r * 0.55;
-    g.beginPath();
-    g.arc(-r * 0.2, 0, r * 1.55, -0.78, 0.78);
-    g.stroke();
-    g.strokeStyle = '#64748b';
-    g.lineWidth = r * 0.18;
-    g.beginPath();
-    g.arc(-r * 0.2, 0, r * 1.78, -0.74, 0.74);
-    g.stroke();
-    g.fillStyle = '#93c5fd';
-    g.fillRect(r * 1.2, -r * 0.26, r * 0.2, r * 0.52);
-  } // 防彈盾牌觀察窗
-  else if (o.gun === 'rifle') {
-    arm(r * 0.05, -r * 0.6, r * 1.25 - rc, r * 0.08);
-    arm(r * 0.1, r * 0.6, r * 0.5 - rc, r * 0.32);
-    const ln = tier === 'npasog' ? 2.3 : o.saw ? 2.45 : mil ? 2.2 : 1.95;
-    g.lineCap = 'round';
-    g.strokeStyle = mil ? '#252622' : '#0b0f17';
-    g.lineWidth = r * (o.saw ? 0.34 : 0.3);
-    g.beginPath();
-    g.moveTo(r * 0.05 - rc, r * 0.3);
-    g.lineTo(r * ln - rc, r * 0.12);
-    g.stroke();
-    g.lineCap = 'butt';
-    if (isMar) {
-      g.fillStyle = '#8a7550';
-      g.fillRect(r * 0.2 - rc, r * 0.16, r * 0.5, r * 0.24);
-    } else if (isInf) {
-      g.fillStyle = '#4e5d34';
-      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.24); // T91 橄欖綠護木
-      if (o.saw) {
-        g.fillStyle = '#364420';
-        g.fillRect(r * 0.52 - rc, r * 0.28, r * 0.34, r * 0.3); // 班用機槍彈箱
-      }
-    } else if (isRes) {
-      g.fillStyle = '#333834';
-      g.fillRect(r * 0.22 - rc, r * 0.16, r * 0.55, r * 0.22); // 65K2/T91 深灰護木
-    }
-    g.fillStyle = '#475569';
-    g.fillRect(r * 0.7 - rc, r * 0.03, r * 0.4, r * 0.2); // 光學瞄具／提把
-    if (tier === 'npasog') {
-      g.fillStyle = '#111';
-      g.fillRect(r * ln - rc, r * 0.04, r * 0.36, r * 0.16);
-    } // 滅音器
-    if (o.laser) {
-      g.strokeStyle = 'rgba(74,222,128,.55)';
-      g.lineWidth = 0.9;
-      g.beginPath();
-      g.moveTo(r * 2.2 - rc, r * 0.12);
-      g.lineTo(r * 8, r * 0.12);
-      g.stroke();
-    }
-  } else if (o.gun === 'baton') {
-    arm(r * 0.1, -r * 0.62, r * 0.7, -r * 0.75);
-    arm(r * 0.1, r * 0.62, r * 0.85 - rc, r * 0.3);
-    g.strokeStyle = '#111827';
-    g.lineWidth = r * 0.2;
-    g.beginPath();
-    g.moveTo(r * 0.85 - rc, r * 0.3);
-    g.lineTo(r * 2.05 - rc, r * 0.05);
-    g.stroke();
-    g.fillStyle = '#facc15';
-    g.fillRect(-r * 0.35, -r * 0.95, r * 0.35, r * 0.2);
-  } // 腰間電擊槍
-  else if (o.gun === 'pistol') {
-    arm(r * 0.1, -r * 0.62, r * 1.0 - rc, -r * 0.05);
-    arm(r * 0.1, r * 0.62, r * 1.0 - rc, r * 0.05);
-    g.fillStyle = '#0b0f17';
-    g.fillRect(r * 1.0 - rc, -r * 0.1, r * 0.5, r * 0.2);
-  } else if (o.hands && o.cpr) {
-    const k = Math.abs(Math.sin(o.cpr * 9)) * 0.18;
-    arm(0, -r * 0.62, r * (1.2 - k), -r * 0.08);
-    arm(0, r * 0.62, r * (1.2 - k), r * 0.08);
-  } // 胸外按壓
-  else if (o.hands) {
-    arm(0, -r * 0.62, r * 0.95, -r * 0.4);
-    arm(0, r * 0.62, r * 0.95, r * 0.4);
-  } else {
-    const sw = (o.step || 0) * r * 0.45;
-    arm(0, -r * 0.66, sw, -r * 0.95);
-    arm(0, r * 0.66, -sw, r * 0.95);
-  }
-  // 開火槍口焰（後座力期間）
-  if (o.flash && (o.gun === 'rifle' || o.gun === 'pistol')) {
-    const mx = o.gun === 'rifle' ? r * (tier === 'npasog' ? 2.66 : o.saw ? 2.45 : mil ? 2.2 : 1.95) - rc : r * 1.5 - rc,
-      my = o.gun === 'rifle' ? r * 0.12 : 0;
-    g.fillStyle = 'rgba(253,224,71,.9)';
-    g.beginPath();
-    for (let k = 0; k < 8; k++) {
-      const an = (k * Math.PI) / 4,
-        rr = k % 2 ? r * 0.18 : r * 0.5;
-      g.lineTo(mx + r * 0.25 + Math.cos(an) * rr, my + Math.sin(an) * rr);
-    }
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#fff7ed';
-    g.beginPath();
-    g.arc(mx + r * 0.22, my, r * 0.14, 0, TAU);
-    g.fill();
-  }
-  // 隊長／班長回報：肩上無線電訊號
-  if (o.radio && Math.floor(o.radio * 2.5) % 3 !== 2) {
-    g.strokeStyle = mil ? 'rgba(190,242,100,.82)' : 'rgba(125,211,252,.75)';
-    g.lineWidth = Math.max(0.5, r * 0.08);
-    for (const k of [1, 1.6]) {
-      g.beginPath();
-      g.arc(-r * 0.05, -r * 0.95, r * 0.3 * k, -2.4, -0.7);
-      g.stroke();
-    }
-  }
+}
+
+/** 軍警的頭：警帽、戰術盔、國軍迷彩鋼盔、後備識別盔 @param {CanvasRenderingContext2D} g @param {number} r @param {string} tier @param {any} o */
+function tacPolHead(g, r, tier, o) {
+  const isMar = tier === 'marine',
+    isInf = tier === 'infantry',
+    isRes = tier === 'reserve',
+    mil = isMar || isInf || isRes;
   // 頭部：警帽／戰術盔／國軍迷彩鋼盔／後備識別盔
   if (tier === 'patrol') {
     g.fillStyle = '#172554';
@@ -368,5 +391,4 @@ function tacRtfOfficer(g, tier, ur, o) {
       g.fillRect(r * 0.38, -r * 0.34, r * 0.22, r * 0.68);
     }
   }
-  skyMan(g, r);
-} // 護目鏡
+}

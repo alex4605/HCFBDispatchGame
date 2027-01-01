@@ -130,6 +130,7 @@ function tacSquadEscort(X, Q) {
         pose: 'stand',
         walk: gait,
         buddyMask: !!q.buddyMask,
+        low: Q.v ? tacLowEase(Q.v, 20 + ci, Math.min(1, Q.low), X.fdt) : 0, // 被帶著走的人跟著彎腰，不爬行
         ...tacCarryWho(B, q, ci),
         T,
       });
