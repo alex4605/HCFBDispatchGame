@@ -113,7 +113,10 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     }
   }
   // 建物外牆底與 1F 騎樓
-  if (B.out) tacYardBase(g, G, B);
+  const air = airYard(B);
+  // 飛機跨好幾格：鋪面與整架飛機先畫完，再逐格畫火光與受困者
+  if (air) airSceneDraw(g, G, B);
+  else if (B.out) tacYardBase(g, G, B);
   else if (B.ship) tacShipHull(g, G, B, T);
   else {
     g.fillStyle = '#4a463f';
@@ -129,7 +132,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     if (n.ev) {
       tacLiftDraw(g, B, n, r, vf);
       if (!B.lift) continue;
-    } else if (B.out) tacYardCell(g, G, B, n, x, r);
+    } else if (air) tacScPostDraw(g, B, x, r);
+    else if (B.out) tacYardCell(g, G, B, n, x, r);
     else {
       g.fillStyle = burnt(x)
         ? '#13110f'
@@ -149,7 +153,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
       if (B.sand) tacSandDraw(g, B, r, n.c);
       if (B.cine && n.c === B.cine.c && vf === B.cine.f) tacCineDraw(g, B, r, burnt(x));
-      if (B.T.lay === 'term' && n.ty === 'room') tacTermDraw(g, B, r, kd, vf, n.c, burnt(x));
+      if (B.T.lay === 'term' && n.ty === 'room') tacTermDraw(g, B, r, kd, vf, n.c, burnt(x), t);
       if (B.pop && n.c === B.pop.c && vf === B.bf) tacPopDraw(g, B, r);
       if (B.barn && !burnt(x)) tacBarnDraw(g, B, r, n.c);
       tacWaterFloor(g, r, x, n.c * 13 + vf * 7 + 2);
@@ -215,14 +219,15 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         );
       }
     }
-    if (x.h > 0.02) {
+    const lit = air ? airCellRect(G, B, n, r) : r; // 室外飛機旁邊沒有牆：不把整格塗成煙或火的顏色
+    if (x.h > 0.02 && lit) {
       g.fillStyle = 'rgba(255,' + ((110 - x.h * 60) | 0) + ',30,' + (x.h * 0.45).toFixed(3) + ')';
-      g.fillRect(r[0], r[1], r[2], r[3]);
+      g.fillRect(lit[0], lit[1], lit[2], lit[3]);
     }
     if (x.h > 0.15) {
       const nF = Math.ceil(x.h * 6);
       for (let k = 0; k < nF; k++) {
-        const [fx, fy] = tacFlamePt(n.c, r, k),
+        const [fx, fy] = tacFlamePt(n.c, lit || r, k),
           fr = t * (0.06 + 0.1 * x.h) * (0.8 + 0.25 * Math.sin(T * 9 + k * 2));
         tacFlameGlow(g, fx, fy, fr * 1.6);
       }
@@ -358,7 +363,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     if (x.s > 0.03) {
       const sc = tacSmokeCol(x);
       g.fillStyle = 'rgba(' + sc.base + ',' + (0.12 + (0.68 - 0.2 * sc.w) * x.s).toFixed(3) + ')';
-      g.fillRect(r[0], r[1], r[2], r[3]);
+      if (lit) g.fillRect(lit[0], lit[1], lit[2], lit[3]);
       for (let k = 0; k < 3; k++) {
         const ph = (T * 0.15 + k / 3 + n.c * 0.13) % 1;
         g.fillStyle = 'rgba(' + sc.puff + ',' + (x.s * (0.18 + 0.14 * sc.w)).toFixed(3) + ')';

@@ -203,28 +203,35 @@ function tacMajorLay(T, K, L, add, room, cuts, R) {
   }
   if (T.yard === 'apron') {
     // 機場：滑行道、機翼、機身（駕駛艙、客艙、機尾）、機翼、滑行道、旅客集合的草坪
-    L.GW = 4.8 + K * 0.4;
+    // 客機機身 4.6 格（一格約 6.5 公尺）、小飛機 2.1 格（一格約 4.5 公尺），和消防車同一個比例
     const big = T.big,
-      y1 = 0.55,
-      y2 = y1 + 0.5,
+      wh = big ? 1.1 : 0.7,
+      y1 = 0.5,
+      y2 = y1 + wh,
       y3 = y2 + 0.7,
-      y4 = y3 + 0.5,
-      y5 = y4 + 0.55;
-    L.GH = y5 + 0.6;
+      y4 = y3 + wh,
+      y5 = y4 + 0.5;
+    L.GW = big ? 5.4 + K * 0.1 : 4.8 + K * 0.1;
+    L.GH = y5 + 0.5;
     L.var = big ? 'jet' : 'small';
     L.varN = big ? '客機' : '小型航空器';
     const nf = big ? 3 : 1,
-      x0 = 0.5 + R() * 0.5,
-      wx = x0 + 0.5 + (nf > 1 ? 0.6 : 0.1);
+      x0 = big ? 0.4 + R() * 0.4 : 1 + R() * 0.6,
+      wx = x0 + (big ? 1.7 : 0.55);
     const ov = big && R() < 0.45;
     if (ov) {
       L.var = 'over';
       L.varN = '客機衝出跑道';
     }
     lanes(0, L.GW, 0, y1);
-    seq(y1, y2, wx, [['wing', big ? 1.6 : 1]]);
-    seq(y2, y3, x0, [['nose', 0.5]].concat(Array(nf).fill(['fuse', 1])).concat([['tail', 0.6]]));
-    seq(y3, y4, wx, [['wing', big ? 1.6 : 1]]);
+    seq(y1, y2, wx, [['wing', big ? 1.5 : 1]]);
+    seq(
+      y2,
+      y3,
+      x0,
+      [['nose', 0.5]].concat(Array(nf).fill(['fuse', big ? 1.1 : 1])).concat([['tail', big ? 0.8 : 0.6]]),
+    );
+    seq(y3, y4, wx, [['wing', big ? 1.5 : 1]]);
     if (ov) row(y4, y5, () => 'reed', 0.9, 1.4);
     else lanes(0, L.GW, y4, y5);
     row(y5, L.GH, () => (ov ? 'reed' : 'grass'), 1, 1.5);

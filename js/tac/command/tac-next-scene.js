@@ -225,6 +225,7 @@ function tacSceneItems(inc, B) {
     tacSandItems(B),
     tacCineItems(B),
     tacAirItems(inc, B),
+    tacPactItems(B),
     tacShipNbItems(B),
   );
   if (B.eod) {
@@ -293,6 +294,9 @@ function tacSceneItems(inc, B) {
 /** 現在該做的事：有人在窗邊等救又沒人過去就先救人，其餘照結案條件的順序 @param {Incident} inc @param {any} B @param {any[]} items @returns {any} */
 function tacNextOf(inc, B, items) {
   if (B.done) return null;
+  // 港區、機坪：要先請人做的事沒做，派人也救不了
+  const ph = tacPactHow(B);
+  if (ph) return ph;
   const o = B.psych ? null : tacFocusList(B).find((l) => l.p === 0 && !tacFocusBy(B, l.f, l.c));
   if (o) return tacHowGo(inc, B, o);
   // 能出勤的都沾到化學品：先除污，不然誰都不能再派
@@ -310,7 +314,12 @@ function tacNextMob(inc, B) {
   return nx
     ? '<button class="twn" data-tmpane="side"><b>下一步</b><span>' +
         esc(
-          nx.how.replace('按鈕在下面', '點這裡看').replace('可以直接按下面「待救的人」的按鈕', '點這裡看「待救的人」'),
+          tacShipWords(
+            B,
+            nx.how
+              .replace('按鈕在下面', '點這裡看')
+              .replace('可以直接按下面「待救的人」的按鈕', '點這裡看「待救的人」'),
+          ),
         ) +
         '</span><i>詳情 ›</i></button>'
     : '';
@@ -342,6 +351,15 @@ const TAC_HOW_BTN = {
   走陸側大廳: 'data-tair="land"',
   開登機門到停機坪: 'data-tair="apron"',
   關空調: 'data-tair="ac"',
+  拖車熄火放輪擋: 'data-tpact="chock"',
+  停止附近推機: 'data-tpact="jet"',
+  喊話開窗爬出來: 'data-tpact="shout"',
+  開另一個艙蓋: 'data-tpact="cover"',
+  請櫃場查艙單: 'data-tpact="list"',
+  拖船頂住貨輪: 'data-tpact="tug"',
+  橋式機斷電鎖軌: 'data-tpact="lockc"',
+  廣播留在座位: 'data-tpact="stay"',
+  繫船放跳板: 'data-tpact="gang"',
   熱顯像掃牆板: 'data-tsand="1"',
   拉開旁邊的機車: 'data-tmrow="1"',
   扳緊急開門閥: 'data-tbus="valve"',

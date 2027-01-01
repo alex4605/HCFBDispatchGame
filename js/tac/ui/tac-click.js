@@ -260,6 +260,9 @@ const TAC_OPS_CLICK = {
   tbarn(_v, inc, B) {
     tacBarnOpen(inc, B);
   },
+  tpact(v, inc, B) {
+    tacPactDo(inc, B, v);
+  },
   tair(v, inc, B) {
     tacAirDo(inc, B, v);
   },

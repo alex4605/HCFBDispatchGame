@@ -203,7 +203,14 @@ function tacMarkDoors(g, B, G, L, vf, T) {
           !(B.leak && B.leak.on && B.leak.f === vf && B.leak.c === x.c)
         ) {
           const sck = B.sc && B.sc.k,
-            lb = sck === 'pit' ? '⬇人孔入口' : sck === 'lift' ? '🛗受困電梯' : '📍通報位置';
+            lb =
+              sck === 'pit'
+                ? B.L.var === 'hold'
+                  ? '⬇貨艙口'
+                  : '⬇人孔入口'
+                : sck === 'lift'
+                  ? '🛗受困電梯'
+                  : '📍通報位置';
           g.fillStyle = 'rgba(125,179,232,.95)';
           g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';

@@ -152,8 +152,9 @@ function tacLayMirror(T, L) {
     R = rng;
   // 隨機鏡射：同一種格局也會左右、上下顛倒（樓梯、入口、房間朝向都會不同）
   // 船：格局以碼頭在北建立，同樣轉到實際方位
+  // 港區：碼頭道路固定在北側，水面在南側，只左右鏡射
   // 建物防護：格局以林地在北建立，再依火的來向轉向（東西向時轉置），另一軸仍隨機鏡射
-  const fd = T.yard === 'wui' ? T.fdir || 'n' : T.qfd || null;
+  const fd = T.yard === 'wui' ? T.fdir || 'n' : T.qfd || (T.yard === 'quay' ? 'n' : null);
   if (fd === 'e' || fd === 'w') {
     for (const n of N) {
       [n.gx, n.gy] = [n.gy, n.gx];

@@ -153,6 +153,6 @@ const TAC_SHIP_WORDS = [
 ];
 /** @param {any} B @param {string} s */
 function tacShipWords(B, s) {
-  if (!B || !B.ship || !s) return s;
+  if (!B || !B.ship || !s) return tacHoldWords(B, s);
   return TAC_SHIP_WORDS.reduce((x, [re, to]) => x.replace(re, to), s);
 }

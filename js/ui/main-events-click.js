@@ -212,6 +212,9 @@ const INC_CLICK = {
   shend(v, inc) {
     if (shoreQuit(inc) && sel === inc.id) sel = null;
   },
+  chm(v, inc) {
+    chPick(inc, v);
+  },
   ffm(v, inc) {
     ffPick(inc, v);
   },

@@ -213,27 +213,94 @@ function tacTermHTML(B) {
       : '')
   );
 }
-/** 房間裡的陳設：候機座椅、報到櫃檯、行李轉盤；起火樓層的候機室畫出還沒離開的旅客 @param {CanvasRenderingContext2D} g @param {any} B @param {number[]} r @param {string} kd @param {number} f @param {number} c @param {boolean} dark */
-function tacTermDraw(g, B, r, kd, f, c, dark) {
+/** 候機室的連排座椅：兩排背對背一組，前面留走道；坐著的旅客和腳邊的行李 @param {CanvasRenderingContext2D} g @param {any} B @param {number[]} r0 @param {string} kd @param {number} f @param {number} c @param {boolean} dark @param {number} t 每格像素 */
+function tacTermSeats(g, B, r0, kd, f, c, dark, t) {
+  const [X, Y, W, H] = r0,
+    r = tacPR(t) * 0.84, // 和現場其他人同一個比例
+    pitch = r * 2.5,
+    nx = Math.max(2, Math.floor((W * 0.86) / pitch)),
+    sets = kd === 'gatelg' ? Math.max(1, Math.floor((H * 0.84) / (r * 7))) : 1,
+    G = B.term && B.term.f === f && B.term.lg.includes(c) ? B.term : null,
+    // 電梯受困時航廈照常營運；其他警報的旅客已經離開
+    full = G ? Math.min(0.95, Math.max(0.45, G.P.n0 / (G.lg.length * nx * sets * 2))) * (G.P.n / G.P.n0) : B.k === 'lift' ? 0.45 : 0, // prettier-ignore
+    x0 = X + (W - nx * pitch) / 2,
+    men = [];
+  for (let j = 0; j < sets; j++) {
+    const y0 = Y + H * 0.12 + ((j + 0.5) * H * 0.84) / sets;
+    g.fillStyle = dark ? '#151311' : '#1f2932';
+    g.fillRect(x0, y0 - r * 0.14, nx * pitch, r * 0.28); // 椅背中間的橫樑
+    for (let i = 0; i < nx; i++)
+      for (const s of [-1, 1]) {
+        const x = x0 + (i + 0.5) * pitch,
+          y = y0 + s * r * 1.15,
+          k = c * 29 + j * 40 + i * 2 + (s > 0 ? 1 : 0);
+        g.fillStyle = dark ? '#1b1916' : kd === 'viplg' ? '#6d5a3c' : i % 6 === 5 ? '#4b6a58' : '#3f5872';
+        scRR(g, x - pitch * 0.43, y - r * 0.85, pitch * 0.86, r * 1.7, r * 0.3);
+        g.fill();
+        g.fillStyle = dark ? '#151311' : kd === 'viplg' ? '#4d3f2a' : '#2b3f54';
+        g.fillRect(x - pitch * 0.43, s > 0 ? y - r * 0.85 : y + r * 0.5, pitch * 0.86, r * 0.35);
+        if (dark || hsh(k, 17) >= full) continue;
+        men.push([k, x, y, s]);
+      }
+  }
+  for (const [k, x, y, s] of men) {
+    if (hsh(k, 18) < 0.3) {
+      // 隨身行李箱
+      g.fillStyle = ['#7d3b3b', '#33506e', '#2b2f36', '#4b6a4a', '#8a6a34'][k % 5];
+      scRR(g, x + pitch * 0.18, y + s * r * 1.25 - r * 0.4, r * 0.62, r * 0.8, r * 0.14);
+      g.fill();
+      g.fillStyle = 'rgba(230,234,238,.6)';
+      g.fillRect(x + pitch * 0.18 + r * 0.2, y + s * r * 1.25 - r * 0.1, r * 0.22, r * 0.2);
+    }
+    airMan(g, k, x, y, (s * Math.PI) / 2, r, hsh(k, 19) < 0.35 ? 'phone' : 'sit');
+  }
+}
+/** 正在疏散的旅客：從候機室走出來，經安檢通道往陸側大廳，或往空橋口下到停機坪 @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} vf */
+function tacTermWalk(g, G, B, vf) {
+  const E = B.term,
+    P = E && E.P;
+  if (!P || vf !== E.f || P.n <= 0 || !P.way || (P.way === 'apron' && P.t + P.out < 9)) return;
+  const lg = B.L.N.filter((/** @type {any} */ n) => n.tz === 0),
+    lob = B.L.N.filter((/** @type {any} */ n) => n.lob),
+    air = lob.find((/** @type {any} */ n) => Math.abs(n.gy - lg[0].gy) < 0.01),
+    land = lob.find((/** @type {any} */ n) => n !== air),
+    mid = B.L.N.find((/** @type {any} */ n) => n.ty === 'hall' && !n.lob && n.gh > 0.7);
+  if (!air || !land || !mid) return;
+  const ctr = (/** @type {any} */ n) => G.ctr(n.c),
+    dn = land.gy > air.gy ? 1 : -1, // 陸側在畫面上的方向
+    row = (/** @type {any} */ n, /** @type {number} */ s) => {
+      const r = G.r(n.c);
+      return s > 0 ? r[1] + r[3] : r[1];
+    },
+    y1 = row(air, dn) + dn * G.t * 0.23, // 空側長廊
+    y2 = row(mid, dn) + dn * G.t * 0.23, // 陸側長廊
+    r = tacPR(G.t) * 0.84,
+    smoky = tacTermSmoky(B),
+    each = Math.max(1, Math.min(P.way === 'land' ? 7 : 4, Math.ceil(P.n / lg.length / 4)));
+  lg.forEach((/** @type {any} */ n, /** @type {number} */ i) => {
+    const d = B.L.N.find((/** @type {any} */ m) => m.ty === 'hall' && !m.lob && n.nb.includes(m.c)),
+      a = G.r(n.c),
+      b = d ? G.r(d.c) : a,
+      x = (Math.max(a[0], b[0]) + Math.min(a[0] + a[2], b[0] + b[2])) / 2; // 門在兩邊重疊的中間
+    const end =
+      P.way === 'land'
+        ? [[ctr(mid)[0], y1], [ctr(mid)[0], y2], [ctr(land)[0], y2], [ctr(land)[0], row(land, dn) - dn * 4]] // prettier-ignore
+        : [[ctr(air)[0], y1], [ctr(air)[0], row(air, -dn) + dn * 4]]; // prettier-ignore
+    airFile(g, [[x, row(n, dn) - dn * r * 2], [x, y1], ...end], each, r, smoky ? 3.4 : 2.8, { id: i * 40, off: 1.1, pose: smoky && P.way === 'land' ? 'cover' : '' }); // prettier-ignore
+  });
+}
+/** 房間裡的陳設：候機座椅、報到櫃檯、行李轉盤；起火樓層的候機室畫出還沒離開的旅客 @param {CanvasRenderingContext2D} g @param {any} B @param {number[]} r @param {string} kd @param {number} f @param {number} c @param {boolean} dark @param {number} t 每格像素 */
+function tacTermDraw(g, B, r, kd, f, c, dark, t) {
   const [X, Y, W, H] = r,
     u = Math.min(W, H);
   if (kd === 'gatelg' || kd === 'viplg' || kd === 'arrive') {
-    const nx = Math.max(3, Math.min(9, Math.floor(W / 15))),
-      ny = kd === 'gatelg' ? 4 : 2,
-      G = B.term && B.term.f === f && B.term.lg.includes(c) ? B.term : null;
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        const x = X + W * 0.1 + ((i + 0.5) * W * 0.8) / nx,
-          y = Y + H * 0.28 + ((j + 0.5) * H * 0.62) / ny;
-        g.fillStyle = dark ? '#1b1916' : kd === 'viplg' ? '#6d5a3c' : '#3f5872';
-        g.fillRect(x - 4, y - 3, 8, 6);
-        if (!G || dark || hsh(c * 41 + j * nx + i, 17) >= G.P.n / G.P.n0) continue;
-        g.fillStyle = ['#e0c3a0', '#c9d3dc', '#d8b48c', '#b9c7a8'][(i * 5 + j * 3) % 4];
-        g.beginPath();
-        g.arc(x, y, 3, 0, TAU);
-        g.fill();
-      }
+    tacTermSeats(g, B, r, kd, f, c, dark, t);
   } else if (kd === 'checkin') {
+    if (B.k === 'lift' && !dark)
+      // 照常營運：櫃檯前有人排隊
+      for (let i = 0; i < Math.floor(W / 34); i++)
+        for (let j = 0; j < 1 + Math.floor(hsh(c * 7 + i, 20) * 3); j++)
+          airMan(g, c * 31 + i * 5 + j, X + W * 0.12 + i * 34, Y + H * 0.4 - j * tacPR(t) * 2.3, Math.PI / 2, tacPR(t) * 0.84, 'stand'); // prettier-ignore
     // 一排櫃檯與行李輸送帶
     g.fillStyle = dark ? '#1b1916' : '#59636e';
     g.fillRect(X + W * 0.08, Y + H * 0.62, W * 0.84, u * 0.08);
@@ -264,4 +331,5 @@ registerTacScenario({
   id: 'airterm',
   priority: 84,
   readyDone: (/** @type {any} */ B) => !B.term || !B.term.P.n,
+  overlay: (g, G, B, vf) => tacTermWalk(g, G, B, vf),
 });

@@ -415,8 +415,6 @@ const TAC_FENCED_YARD = {
   plant: '廠區大門',
   csite: '工地圍籬門',
   rail: '鐵道護欄門',
-  apron: '空側閘門',
-  ramp: '空側閘門',
 };
 function tacOutPerimInit(B, T) {
   const y = T && T.yard,
@@ -427,14 +425,7 @@ function tacOutPerimInit(B, T) {
   B.openPerim = gateNm ? 0 : 1;
   const ents = [];
   if (B.fenced) {
-    const lkP =
-      y === 'apron' || y === 'ramp'
-        ? 0
-        : y === 'waste' || y === 'fill' || y === 'cargo'
-          ? 0.35
-          : y === 'rail'
-            ? 0.4
-            : 0.25;
+    const lkP = y === 'waste' || y === 'fill' || y === 'cargo' ? 0.35 : y === 'rail' ? 0.4 : 0.25;
     for (const s of roads) {
       const base = B.ents.find((e) => e.side === s);
       const c = base ? base.c : L.ent[s];

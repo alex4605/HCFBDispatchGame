@@ -69,6 +69,10 @@ function spawn(o) {
     // 船舶火警一定在海邊的碼頭
     const c2 = shipCands(cand);
     if (c2.length) cand = c2;
+  } else if (o && KIND_SET.quay.has(o.k)) {
+    // 港區事故一定在靠海的碼頭；貨輪的案件在商港
+    const c2 = quayCands(o.k, cand);
+    if (c2.length) cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'water' && o.k !== 'flood') {
     // 指定水域案類但沒指定位置：一定挑臨水的災點
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
@@ -139,7 +143,8 @@ function spawn(o) {
       break;
     }
   // 有些漁港大車進不去：換一個碼頭，不要變成別的案件
-  if (o && o.k === 'ship' && !bigOK && (o.re || 0) < 8) return spawn({ ...o, re: (o.re || 0) + 1 });
+  if (o && (o.k === 'ship' || KIND_SET.quay.has(o.k)) && !bigOK && (o.re || 0) < 8)
+    return spawn({ ...o, re: (o.re || 0) + 1 });
   if (o) {
     // 指定要大車才處理得了的案類、卻抽到大車進不去的巷弄：換個地點，真的找不到才改成一般救護
     const tries = o.tries || 0;
@@ -163,7 +168,7 @@ function spawn(o) {
   const k = pickKindW(pool, z);
   if (k === 'tunnel') return tunSpawn();
   if (fiCut(k, c)) return;
-  if (k === 'ship') return spawn({ k });
+  if (k === 'ship' || KIND_SET.quay.has(k)) return spawn({ k });
   {
     const hi = hazSpawn(k);
     if (hi) return hi;

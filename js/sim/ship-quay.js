@@ -1,4 +1,4 @@
-// 船舶火警的地點與船：一定靠在海邊的碼頭；漁港是漁船，商港是貨輪。船員人數、外籍船員與報案內容都在成案時決定
+// 港區事故（KIND_SET.quay）也用這裡的碼頭與船；以下是船舶火警的地點與船：一定靠在海邊的碼頭；漁港是漁船，商港是貨輪。船員人數、外籍船員與報案內容都在成案時決定
 'use strict';
 
 /** 海面方向 → 碼頭方向（船身和碼頭平行，碼頭在海的對面） @type {Record<string, string>} */
@@ -41,6 +41,38 @@ function shipCands(cand) {
   return !port.length || (fish.length && rng() < 0.5) ? fish : port;
 }
 
+/** 港區事故的船：貨輪靠在商港的長碼頭；渡輪、落海車輛、油污在哪個碼頭都可以 @type {Record<string, string>} */
+const QUAY_VES = { crewsick: 'cargo', holdgas: 'cargo', cranehit: 'cargo', dgbox: 'yard', ferryhit: 'ferry' };
+/** 港區事故的候選地點；渡輪優先在渡輪站附近 @param {string} k @param {number[][]} cand @returns {number[][]} */
+function quayCands(k, cand) {
+  const sea = cand.filter((c) => shipSeaSide(c[0], c[1]) && nbRoad(c[0], c[1])),
+    port = sea.filter((c) => ter(c[0], c[1]) === 3 && !shipAtFishPort(c[0], c[1])),
+    long = port.filter((c) => shipBerth(c[0], c[1]));
+  if (k === 'ferryhit') {
+    const P = LMK.filter((m) => m.k === 'ferry').map((m) => [m.x0, m.y0]),
+      near = sea.filter((c) => P.some((p) => Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) <= 4)),
+      wide = near.filter((c) => shipBerth(c[0], c[1]));
+    return wide.length ? wide : near.length ? near : long.length ? long : sea;
+  }
+  if (!QUAY_VES[k]) return sea;
+  return long.length ? long : port.length ? port : sea;
+}
+/** 這一格適不適合這種港區事故（快速戰術挑地點用） @type {{ src: any, m: Record<string, Set<number>> }} */
+const QUAY_OK = { src: null, m: {} };
+/** @param {string} k @param {number} x @param {number} y */
+function quayOK(k, x, y) {
+  if (QUAY_OK.src !== SPAWNC) Object.assign(QUAY_OK, { src: SPAWNC, m: {} });
+  QUAY_OK.m[k] = QUAY_OK.m[k] || new Set(quayCands(k, SPAWNC).map((c) => K(c[0], c[1])));
+  return QUAY_OK.m[k].has(K(x, y));
+}
+/** 成案時決定靠在哪一側、什麼船 @param {Incident} inc */
+function quaySpawn(inc) {
+  const pm = inc.pm;
+  pm.seaSd = shipSeaSide(inc.x, inc.y) || SHIP_OPP[tacDirOf(inc.ax - inc.x, inc.ay - inc.y)];
+  if (QUAY_VES[inc.k]) pm.ves = QUAY_VES[inc.k];
+  if (inc.k !== 'ferryhit') shipAddr(inc);
+}
+
 /** 報案內容：fish 漁船、cargo 貨輪；第三欄 1 表示報案時就說有人沒出來，第四欄 1 表示旁邊綁著別的船 @type {Record<string, any[]>} */
 const SHIP_DLG = {
   fish: [
@@ -70,9 +102,16 @@ function shipAddr(inc) {
   inc.addrCue = cue;
   inc.addrKind = 'lmk_near';
 }
+/** 碼頭旁看得到那艘船；船員急病的貨輪在外海錨地，改成進港才會靠過來 @param {any} inc */
+function quayShipOn(inc) {
+  if (inc.k === 'ship') return true;
+  const pm = inc.pm || {};
+  if (!pm.ves || pm.ves === 'yard') return false;
+  return inc.k !== 'crewsick' || !!(pm.ch && pm.ch.m === 'pilot' && pm.ch.ok);
+}
 /** 災點在地圖上的偏移：船靠在碼頭外的水面，國道案件在車道上 @param {any} inc @returns {number[]} */
 function incOff(inc) {
-  const v = inc.k === 'ship' && TAC_SDV[inc.pm.seaSd];
+  const v = quayShipOn(inc) && TAC_SDV[inc.pm.seaSd];
   return v ? [v[0] * 0.95, v[1] * 0.95] : hwOff(inc.x, inc.y);
 }
 /** 成案時決定船型、方位與船員 @param {Incident} inc */

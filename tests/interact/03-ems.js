@@ -68,7 +68,9 @@ const emsPhase1Check = (() => {
 
     // 3) 無線電瘦身：一般 BLS 救護到場僅報 1 則到達現場，無呼叫禮儀／二人編組／階段／例行閒聊洗版
     amb.inc = null; amb.st = 'idle'; amb.tp = false;
-    const blsInc = makeInc('sport', cPos.c, cPos.a, 'city', true, mkProbe());
+    // 這一項驗證的是一般病患：抽到危急個案（撞到頭等）就重抽
+    let blsInc = makeInc('sport', cPos.c, cPos.a, 'city', true, mkProbe());
+    for (let i = 0; i < 40 && isEmsCritical(blsInc); i++) blsInc = makeInc('sport', cPos.c, cPos.a, 'city', true, mkProbe());
     blsInc.log = [];
     S.inc = [blsInc];
     amb.inc = blsInc.id; amb.st = 'go'; amb.x = blsInc.ax; amb.y = blsInc.ay;

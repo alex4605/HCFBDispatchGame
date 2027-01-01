@@ -361,7 +361,7 @@ function detailRevealed(inc, d, fw) {
   if (scMeta && scMeta.sc === 'rtf') h += portraitRtfHTML(inc, inc.tac);
   if (isCit) h += portraitCitHTML(inc, inc.tac);
   if (inc.k === 'forced') h += portraitForcedWitnessHTML(inc, inc.tac);
-  h += sfHTML(inc) + ffHTML(inc);
+  h += sfHTML(inc) + ffHTML(inc) + chHTML(inc);
   // 階段進度條
   h += dSteps(inc);
   // 本階段所需器材

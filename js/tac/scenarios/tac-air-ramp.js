@@ -19,13 +19,15 @@ for (const k of ['gear', 'bowser', 'njet', 'gse']) TAC_OBST.add(k);
 /** 版面：客機停在滑行道或機坪上，機翼旁是主起落架；加油的場景多一台加油車、鄰機與地勤車輛 @param {any} T */
 function tacRampLay(T, _K, L, add, room, cuts, R) {
   if (T.yard !== 'ramp') return false;
+  // 一格約 6.5 公尺：機身 4.5 格，和旁邊的消防車同一個比例
   const { lanes, row } = tacLayKit(L, add, room, cuts),
-    y1 = 0.6,
-    y2 = y1 + 0.55,
+    y1 = 0.5,
+    y2 = y1 + 1.15,
     y3 = y2 + 0.7,
-    y4 = y3 + 0.55,
-    y5 = y4 + 0.6,
-    x0 = 0.55 + R() * 0.4;
+    y4 = y3 + 1.15,
+    y5 = y4 + 0.5,
+    x0 = 0.35 + R() * 0.3,
+    x9 = 5.5; // 右邊界；加油的場景再往右是鄰近機位
   const seq = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x, /** @type {any[]} */ ps) => {
     lanes(0, x, a, b);
     for (const [k, w] of ps) {
@@ -33,40 +35,39 @@ function tacRampLay(T, _K, L, add, room, cuts, R) {
       if (/fuse|nose|tail/.test(k)) n.walled = 1;
       x += w;
     }
-    lanes(x, L.GW, a, b);
+    lanes(x, x9, a, b);
   };
-  L.GW = 5.4;
+  L.GW = T.njet ? x9 + 1.5 : x9;
   L.var = 'ramp';
   L.varN = T.njet ? '客機停機坪' : T.sc === 'cabin' ? '跑道上' : '滑行道';
   lanes(0, L.GW, 0, y1);
-  seq(y1, y2, x0 + 0.9, [
+  seq(y1, y2, x0 + 1.65, [
+    ['wing', 1],
     ['gear', 0.55],
-    ['wing', 1.2],
   ]);
   seq(y2, y3, x0, [
     ['nose', 0.5],
-    ['fuse', 1.1],
-    ['fuse', 1.1],
-    ['tail', 0.65],
+    ['fuse', 1.6],
+    ['fuse', 1.6],
+    ['tail', 0.8],
   ]);
   seq(
     y3,
     y4,
-    x0 + 0.9,
+    x0 + 1.65,
     [
+      ['wing', 1],
       ['gear', 0.55],
-      ['wing', 1.2],
-    ].concat(T.njet ? [['bowser', 0.75]] : []),
+    ].concat(T.njet ? [[T.gsep ? 'gsep' : 'bowser', 0.95]] : []),
   );
-  lanes(0, L.GW, y4, y5);
   if (T.njet) {
-    L.GH = y5 + 0.8;
-    seq(y5, L.GH, 0.5 + R() * 0.3, [
-      ['njet', 2.2],
-      ['gse', 0.7],
-    ]);
-  } else {
-    L.GH = y5 + 0.5;
+    room(x9, y1, 1.5, 1.95, 'njet');
+    room(x9, y1 + 1.95, 1.5, y4 - y1 - 1.95, 'gse');
+  }
+  lanes(0, L.GW, y4, y5);
+  if (T.njet) L.GH = y5;
+  else {
+    L.GH = y5 + 0.4;
     row(y5, L.GH, () => 'grass', 1, 1.5);
   }
   return true;
@@ -126,7 +127,7 @@ const airSop = (B) => !!B.sop || !B.played;
 const TAC_BRK = {
   fan: { n: '風扇吹風降溫', rate: 0.013, pre: 6, risk: 0 },
   mist: { n: '水霧間歇降溫', rate: 0.022, pre: 4, risk: 0.008 },
-  water: { n: '直接射水降溫', rate: 0.042, pre: 2, risk: 0.07 },
+  water: { n: '直接射水降溫', rate: 0.042, pre: 2, risk: 0.2 },
   wait: { n: '不降溫，等它冷', rate: 0.0055, pre: 0, risk: 0 },
 };
 /** 溫度（0～1）換成攝氏度數，四捨五入到十位 @param {number} t */
@@ -599,210 +600,6 @@ function tacAirHTML(B) {
   return B.cabin ? tacCabinHTML(B) : B.term ? tacTermHTML(B) : '';
 }
 
-// ===== 繪製 =====
-/** 起落架、加油車、鄰機、地勤車輛；機身旁的滑梯與接駁梯 */
-function tacRampDraw(g, _G, B, n, x, r, k, dark) {
-  const [X, Y, W, H] = r,
-    u = Math.min(W, H);
-  if (B.T.yard === 'ramp' && /^(wing|nose|fuse|tail)$/.test(k)) {
-    airHullDraw(g, B, n, r, k, dark);
-    return true;
-  }
-  if (k === 'gear') {
-    // 四個輪子一組的主起落架，越燙越紅
-    const t = B.gear && B.gear.c === n.c ? Math.max(0, Math.min(1, (B.gear.t - 0.3) / 0.6)) : 0,
-      cx = X + W / 2,
-      cy = Y + H / 2;
-    g.fillStyle = '#7a8088';
-    g.fillRect(cx - u * 0.05, cy - H * 0.42, u * 0.1, H * 0.84);
-    for (const i of [-1, 1])
-      for (const j of [-1, 1]) {
-        const wx = cx + i * u * 0.2,
-          wy = cy + j * u * 0.22,
-          flat = B.gear && B.gear.c === n.c && B.gear.burst > (i + 1) / 2 + (j + 1);
-        g.fillStyle = dark ? '#141210' : '#23252a';
-        scRR(g, wx - u * 0.13, wy - u * 0.1, u * 0.26, u * 0.2, u * 0.05);
-        g.fill();
-        g.fillStyle = flat
-          ? '#4a4038'
-          : 'rgb(' + Math.round(110 + 145 * t) + ',' + Math.round(116 - 40 * t) + ',' + Math.round(124 - 90 * t) + ')';
-        g.beginPath();
-        g.arc(wx, wy, u * 0.06, 0, TAU);
-        g.fill();
-      }
-    if (t > 0.05) {
-      g.fillStyle = 'rgba(255,110,50,' + (0.3 * t).toFixed(3) + ')';
-      g.beginPath();
-      g.arc(cx, cy, u * 0.44, 0, TAU);
-      g.fill();
-      for (let i = 0; i < 6; i++) {
-        const ph = (S.t * 0.25 + i / 6) % 1;
-        g.fillStyle = 'rgba(190,188,182,' + (0.34 * t * (1 - ph)).toFixed(3) + ')';
-        g.beginPath();
-        g.arc(cx + (hsh(i, 3) - 0.3) * u * ph, cy - u * 0.5 * ph, u * (0.07 + 0.14 * ph), 0, TAU);
-        g.fill();
-      }
-    }
-    return true;
-  }
-  if (k === 'bowser' || k === 'gse') {
-    const L = W * 0.8,
-      h = Math.min(H * 0.56, L * 0.42),
-      x0 = X + (W - L) / 2,
-      y0 = Y + (H - h) / 2 + (k === 'gse' ? 0 : H * 0.06);
-    g.fillStyle = dark ? '#1a1816' : k === 'bowser' ? '#d9dde3' : '#c9a23a';
-    scRR(g, x0 + L * 0.24, y0, L * 0.76, h, h * 0.35);
-    g.fill();
-    g.fillStyle = dark ? '#141210' : k === 'bowser' ? '#2f6fb0' : '#8a6d20';
-    scRR(g, x0, y0 + h * 0.06, L * 0.21, h * 0.88, h * 0.14);
-    g.fill();
-    g.fillStyle = 'rgba(30,40,55,.8)';
-    g.fillRect(x0 + L * 0.03, y0 + h * 0.16, L * 0.05, h * 0.68);
-    if (k === 'bowser' && !dark) {
-      g.fillStyle = '#c8332c';
-      g.fillRect(x0 + L * 0.3, y0 + h * 0.42, L * 0.62, h * 0.16);
-      // 加油管接到機翼
-      g.strokeStyle = '#1f2328';
-      g.lineWidth = Math.max(1.5, u * 0.04);
-      g.beginPath();
-      g.moveTo(x0 + L * 0.3, y0 + h * 0.2);
-      g.quadraticCurveTo(X + W * 0.1, Y + H * 0.02, X - W * 0.25, Y + H * 0.25);
-      g.stroke();
-    }
-    return true;
-  }
-  if (k === 'njet') {
-    // 已拖走就只剩空機位的標線
-    g.strokeStyle = 'rgba(233,193,59,.5)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(X + 8, Y + H / 2);
-    g.lineTo(X + W - 8, Y + H / 2);
-    g.stroke();
-    const G = B.spill;
-    if (G && G.tow === 2) return true;
-    const L = Math.min(W * 0.92, H * 2.1),
-      off = G && G.tow === 1 ? (G.tt / TAC_SPILL_T.tow) * W * 0.12 : 0;
-    g.save();
-    g.translate(X + W / 2 - off, Y + H / 2);
-    g.scale(L / 64, L / 64);
-    civJet(g, 64, AIR_LIV[(n.c + 1) % AIR_LIV.length], false);
-    g.restore();
-    return true;
-  }
-  return false;
-}
-/** 客機機身與機翼：機頭收圓、機尾有水平尾翼，機翼由機身往外往後收窄，下面掛一具發動機 @param {CanvasRenderingContext2D} g @param {any} B @param {any} n @param {number[]} r @param {string} k @param {boolean} dark */
-function airHullDraw(g, B, n, r, k, dark) {
-  const [X, Y, W, H] = r,
-    f = B.L.N.filter((/** @type {any} */ m) => /^(nose|tail)$/.test(m.kind)),
-    fwd = f[0].kind === 'nose' ? (f[0].gx < f[1].gx ? 1 : -1) : f[1].gx < f[0].gx ? 1 : -1, // 1：機頭在左邊
-    px = (/** @type {number} */ u) => (fwd > 0 ? X + W * u : X + W * (1 - u)), // u 由機頭往機尾
-    body = dark ? '#1a1816' : '#dfe3e8',
-    metal = dark ? '#1a1816' : '#b8bec7';
-  if (k === 'wing') {
-    const up = n.gy < f[0].gy, // 機身在下方
-      py = (/** @type {number} */ v) => (up ? Y + H * (1 - v) : Y + H * v); // v 由機身往翼尖
-    g.fillStyle = metal;
-    g.beginPath();
-    g.moveTo(px(0.02), py(-0.2));
-    g.lineTo(px(0.62), py(0.96));
-    g.lineTo(px(0.8), py(0.96));
-    g.lineTo(px(0.72), py(-0.2));
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(40,46,54,.45)';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(px(0.6), py(-0.05));
-    g.lineTo(px(0.75), py(0.9));
-    g.stroke();
-    g.fillStyle = dark ? '#141210' : '#6d747e';
-    scRR(g, Math.min(px(0.06), px(0.34)), py(0.42) - H * 0.09, W * 0.28, H * 0.18, H * 0.08);
-    g.fill();
-    return;
-  }
-  const y0 = Y + H * 0.2,
-    h = H * 0.6;
-  if (k === 'tail') {
-    g.fillStyle = metal;
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(px(0.35), Y + H * (0.5 + s * 0.22));
-      g.lineTo(px(0.78), Y + H * (0.5 + s * 0.62));
-      g.lineTo(px(0.94), Y + H * (0.5 + s * 0.62));
-      g.lineTo(px(0.8), Y + H * (0.5 + s * 0.12));
-      g.closePath();
-      g.fill();
-    }
-  }
-  g.fillStyle = body;
-  g.beginPath();
-  if (k === 'nose') {
-    g.moveTo(px(1), y0);
-    g.quadraticCurveTo(px(0.25), y0, px(0.12), Y + H * 0.5);
-    g.quadraticCurveTo(px(0.25), y0 + h, px(1), y0 + h);
-  } else if (k === 'tail') {
-    g.moveTo(px(0), y0);
-    g.quadraticCurveTo(px(0.55), y0 + h * 0.06, px(0.97), Y + H * 0.46);
-    g.lineTo(px(0.97), Y + H * 0.54);
-    g.quadraticCurveTo(px(0.55), y0 + h * 0.94, px(0), y0 + h);
-  } else g.rect(X, y0, W, h);
-  g.closePath();
-  g.fill();
-  if (dark) return;
-  if (k === 'nose') {
-    g.fillStyle = 'rgba(30,40,55,.85)';
-    g.fillRect(Math.min(px(0.36), px(0.46)), Y + H * 0.36, W * 0.1, H * 0.28);
-  } else if (k === 'tail') {
-    g.fillStyle = '#c8332c';
-    g.fillRect(Math.min(px(0.4), px(0.92)), Y + H * 0.465, W * 0.52, H * 0.07);
-  } else {
-    // 兩側舷窗與走道
-    g.fillStyle = 'rgba(60,90,130,.7)';
-    for (let x = X + 6; x < X + W - 4; x += 9) {
-      g.fillRect(x, y0 + 3, 4, 3);
-      g.fillRect(x, y0 + h - 6, 4, 3);
-    }
-    g.fillStyle = 'rgba(110,120,134,.28)';
-    g.fillRect(X, Y + H * 0.47, W, H * 0.06);
-  }
-}
-/** 機身旁的滑梯（黃）與接駁梯（灰），走出來的旅客畫成小圓點 @param {CanvasRenderingContext2D} g @param {any} B @param {any} n @param {number[]} r */
-function airExitDraw(g, B, n, r) {
-  const P = airPaxOf(B);
-  if (!P || !/^(slide|stairs)$/.test(P.way)) return;
-  const [X, Y, W, H] = r,
-    sl = P.way === 'slide',
-    gy = B.gear ? B.L.N[B.gear.c].gy > n.gy : 1,
-    d = gy ? -1 : 1, // 從沒有冒煙的那一側下機
-    y0 = gy ? Y + H * 0.2 : Y + H * 0.8,
-    len = H * (sl ? 0.75 : 0.62);
-  if (!sl && B.L.N.find((/** @type {any} */ m) => m.kind === 'fuse') !== n) return;
-  const x0 = X + W * 0.18;
-  g.save();
-  g.fillStyle = sl ? '#e9c13b' : '#8c939c';
-  g.fillRect(x0 - W * 0.05, d > 0 ? y0 : y0 - len, W * 0.1, len);
-  g.strokeStyle = 'rgba(0,0,0,.35)';
-  g.lineWidth = 1;
-  if (!sl)
-    for (let i = 1; i < 7; i++) {
-      g.beginPath();
-      g.moveTo(x0 - W * 0.05, y0 + (d * len * i) / 7);
-      g.lineTo(x0 + W * 0.05, y0 + (d * len * i) / 7);
-      g.stroke();
-    }
-  if (P.n > 0 && P.t > (sl ? 3 : 14))
-    for (let i = 0; i < 4; i++) {
-      const ph = (S.t * (sl ? 0.7 : 0.35) + i / 4) % 1;
-      g.fillStyle = ['#e0c3a0', '#8fb3d8', '#d88f8f', '#a9cf98'][i];
-      g.beginPath();
-      g.arc(x0, y0 + d * len * ph, 3, 0, TAU);
-      g.fill();
-    }
-  g.restore();
-}
-
 // ===== 現場人員怎麼說 =====
 /** @param {any} _inc @param {any} B @param {string} k */
 function tacRampCiv(_inc, B, k) {
@@ -857,8 +654,4 @@ registerTacScenario({
   },
   civ: tacRampCiv,
   done: (B) => (B.gear ? '煞車已冷卻，客機交回航務' : B.spill ? '油面已控制，等候清除油污' : ''),
-  draw: tacRampDraw,
-  overlay: (g, G, B) => {
-    if (B.gear || B.cabin) for (const n of B.L.N) if (n.kind === 'fuse') airExitDraw(g, B, n, G.r(n.c));
-  },
 });
