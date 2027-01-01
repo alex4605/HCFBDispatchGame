@@ -7,7 +7,7 @@ function tacRoadSurface(g, G, W, H, rd, B) {
   // 路面、路肩、車道線、中央分隔
   const x0 = 0,
     x1 = W;
-  if (rd.st) tacRsStPave(g, G, W, B);
+  if (rd.st) tacRsStPave(g, G, W, B, H);
   else tacRoadPave(g, G, W, rd, H);
   // 封閉車道底色
   for (const l of rd.cl) {
@@ -28,22 +28,20 @@ function tacRoadSurface(g, G, W, H, rd, B) {
     };
   edge(edgeN, G.top - 9);
   edge(rd.opp && !rd.st ? '對向車道外' : edgeN, G.bot + 9);
-  if (!rd.st) {
-    // 上方按鈕與下方狀態列後面壓暗，字才看得清楚
-    const tp = Math.min((TAC.rdBt || 96) + 10, Math.max(0, G.top - 4)),
-      bt = Math.min(44, Math.max(0, H - G.bot - 4));
-    for (const [y, h, k] of [
-      [0, tp, 0],
-      [H - bt, bt, 1],
-    ]) {
-      if (h < 8) continue;
-      const q = g.createLinearGradient(0, y, 0, y + h);
-      q.addColorStop(k, 'rgba(13,16,21,.86)');
-      q.addColorStop(k ? 0.35 : 0.75, 'rgba(13,16,21,.66)');
-      q.addColorStop(1 - k, 'rgba(13,16,21,0)');
-      g.fillStyle = q;
-      g.fillRect(0, y, W, h);
-    }
+  // 上方按鈕與下方狀態列後面壓暗，字才看得清楚
+  const tp = Math.min((TAC.rdBt || 96) + 10, Math.max(0, G.top - 4)),
+    bt = Math.min(44, Math.max(0, H - G.bot - 4));
+  for (const [y, h, k] of [
+    [0, tp, 0],
+    [H - bt, bt, 1],
+  ]) {
+    if (h < 8) continue;
+    const q = g.createLinearGradient(0, y, 0, y + h);
+    q.addColorStop(k, 'rgba(13,16,21,.86)');
+    q.addColorStop(k ? 0.35 : 0.75, 'rgba(13,16,21,.66)');
+    q.addColorStop(1 - k, 'rgba(13,16,21,0)');
+    g.fillStyle = q;
+    g.fillRect(0, y, W, h);
   }
   // 每 50 m 刻度（不標建議長度，只是比例尺）；手機拉遠時隔幾格才寫字，不會疊在一起
   const every = G.v.s * 50 >= 62 ? 50 : G.v.s * 100 >= 62 ? 100 : 200;
@@ -118,8 +116,8 @@ function tacRsLand(g, org, W, y0, y1, s, k) {
   g.fillRect(0, a, W, h);
   g.restore();
 }
-/** 市區道路兩旁的房子：第一排面向道路，屋後隔著防火巷再一排 @param {any} g @param {number} org @param {number} W @param {number} y0 人行道外緣 @param {number} y1 畫面邊 @param {number} s */
-function tacRsRoofs(g, org, W, y0, y1, s) {
+/** 市區道路兩旁的房子：第一排面向道路，屋後隔著防火巷再一排 @param {any} g @param {number} org @param {number} W @param {number} y0 人行道外緣 @param {number} y1 畫面邊 @param {number} s @param {number} [j0] 從第幾排開始，0 是臨路的店面 */
+function tacRsRoofs(g, org, W, y0, y1, s, j0 = 0) {
   const a = Math.min(y0, y1),
     h = Math.abs(y1 - y0),
     sg = y1 < y0 ? -1 : 1,
@@ -133,7 +131,7 @@ function tacRsRoofs(g, org, W, y0, y1, s) {
   g.fillStyle = '#262522';
   g.fillRect(0, a, W, h);
   // 看整段路時只畫靠路的兩排，其餘留暗底
-  for (let j = 0, o = 0; o < h && j < (s < 4 ? 2 : 9); j++) {
+  for (let j = j0, o = 0; o < h && j < (s < 4 ? 2 : 9); j++) {
     const d = (11 + 4 * hsh(j + sg * 3, 17)) * M,
       near = j % 2 === 0,
       y = sg > 0 ? y0 + o : y0 - o - d;

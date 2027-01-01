@@ -134,15 +134,42 @@ function tacYardCell(g, G, B, n, x, r) {
     g.lineWidth = 3;
     g.strokeRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
   } else if (k === 'shack') {
-    g.fillStyle = dark ? '#1a1816' : '#5a6268';
-    g.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
-    g.strokeStyle = 'rgba(200,205,210,.35)';
+    // 鐵皮廠房的屋頂：浪板、屋脊、採光罩、通風器與鏽斑，每一棟顏色不同
+    const [x0, y0, w, h] = [r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12],
+      hz = w >= h;
+    g.fillStyle = dark ? '#1a1816' : ['#5a6268', '#3f5b70', '#5f6a5c', '#6b4a40'][n.c % 4];
+    g.fillRect(x0, y0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    if (hz) g.fillRect(x0, y0 + h / 2, w, h / 2);
+    else g.fillRect(x0 + w / 2, y0, w / 2, h);
+    g.strokeStyle = `rgba(225,230,235,${dark ? 0.1 : 0.16})`;
     g.lineWidth = 1;
-    for (let yy = r[1] + 10; yy < r[1] + r[3] - 8; yy += 5) {
+    g.beginPath();
+    for (let q = 4; q < (hz ? w : h); q += 4)
+      hz ? (g.moveTo(x0 + q, y0), g.lineTo(x0 + q, y0 + h)) : (g.moveTo(x0, y0 + q), g.lineTo(x0 + w, y0 + q));
+    g.stroke();
+    if (!dark) {
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = 'rgba(122,74,44,.3)';
+        g.fillRect(x0 + (w - 9) * rnd(), y0 + (h - 9) * rnd(), 3 + 6 * rnd(), 3 + 6 * rnd());
+      }
+      g.fillStyle = 'rgba(190,214,220,.34)';
+      for (const f of [0.22, 0.7])
+        hz ? g.fillRect(x0 + w * f, y0 + h * 0.1, 5, h * 0.3) : g.fillRect(x0 + w * 0.1, y0 + h * f, w * 0.3, 5);
+    }
+    g.fillStyle = dark ? '#2c2a27' : '#aab2b6';
+    if (hz) g.fillRect(x0, y0 + h / 2 - 1.5, w, 3);
+    else g.fillRect(x0 + w / 2 - 1.5, y0, 3, h);
+    for (const f of [0.36, 0.64]) {
+      const [cx, cy] = hz ? [x0 + w * f, y0 + h / 2] : [x0 + w / 2, y0 + h * f];
+      g.fillStyle = 'rgba(0,0,0,.35)';
       g.beginPath();
-      g.moveTo(r[0] + 7, yy);
-      g.lineTo(r[0] + r[2] - 7, yy);
-      g.stroke();
+      g.arc(cx + 1.5, cy + 1.5, t * 0.07, 0, TAU);
+      g.fill();
+      g.fillStyle = dark ? '#37332e' : '#c9ced0';
+      g.beginPath();
+      g.arc(cx, cy, t * 0.065, 0, TAU);
+      g.fill();
     }
   } else if (k === 'wash') {
     g.strokeStyle = 'rgba(125,179,232,.3)';

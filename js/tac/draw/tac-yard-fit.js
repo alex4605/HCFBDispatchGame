@@ -253,9 +253,9 @@ function ydCell(g, G, B, n, x, r, burnt, dark) {
   const k = n.kind,
     nat = YD_NAT.test(k),
     // 道路現場裡的鐵皮屋等是路邊房子，照鄰棟畫屋頂
-    D = tacStreet(B) ? undefined : YD_BLDG[k],
+    D = YD_BLDG[k],
     fit = FN_FIT['yd' + k];
-  if (!nat && !D && !fit) return false;
+  if ((!nat && !D && !fit) || (D && tacStreet(B))) return false;
   const ch = Math.round((x.char || 0) * 20) / 20,
     b = Math.max(ch, burnt ? 0.9 : dark ? 0.62 : 0);
   if (nat && !burnt) return true; // 草木畫在地面那一層
