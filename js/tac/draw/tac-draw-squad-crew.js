@@ -87,6 +87,7 @@ function tacSquadCrew(X, Q) {
     role = isTc ? 'tcert' : q.ty === 'resc' ? 'rescue' : isEms ? 'ems' : 'fire',
     hazLv = isTc || q.sdb ? '' : q.ppe || '',
     kit = tacKitOf(q),
+    field = tacFieldWear(B),
     lampBox = q.f >= 0 && !B.out && q.f < B.F && !q.mil ? tacRoomAt(B, G, p) : null,
     lampX = lampBox && tacCel(B, vf, lampBox[4]),
     lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
@@ -128,6 +129,7 @@ function tacSquadCrew(X, Q) {
         t: T + i * 0.37 + qun * 0.11,
         haz: hazLv,
         ...kit,
+        field,
       });
       continue;
     }
@@ -195,7 +197,7 @@ function tacSquadCrew(X, Q) {
       continue;
     }
     const ma = q.down ? a + Math.PI / 2 : (pc ? pc.a : a) + gait * (pc || low > 1 ? 0.08 : 0.18),
-      scba = !isEms && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
+      scba = !isEms && !field && !isTc && !q.sdb && (q.f >= 0 || q.task === 'rit' || act === 'mask');
     // 防災士只有拿手電筒的人照得亮
     const lamp = lampBox && (!who || who.kit === 'torch');
     if (lamp) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
@@ -223,6 +225,7 @@ function tacSquadCrew(X, Q) {
             : '',
       haz: hazLv,
       ...kit,
+      field,
       low,
       down: !!q.down,
     });

@@ -1,4 +1,4 @@
-// 互動回歸測試 495～497：民眾帶的東西與姿勢（tac-draw-civ-carry.js）、樓下民眾避開擔架與警車（tac-draw-bystander.js）
+// 互動回歸測試 550～553：民眾帶的東西與姿勢（tac-draw-civ-carry.js）、樓下民眾避開擔架與警車（tac-draw-bystander.js）
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -33,7 +33,7 @@ const hold = app.run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('495. 民眾帶的東西：同一人固定不變，下雨才撐傘，穿睡衣逃出來的披毛毯，抱嬰兒的不拿別的', hold.ok, hold);
+check('550. 民眾帶的東西：同一人固定不變，下雨才撐傘，穿睡衣逃出來的披毛毯，抱嬰兒的不拿別的', hold.ok, hold);
 
 const spot = app.run(`(() => {
   const o = {};
@@ -60,7 +60,7 @@ const spot = app.run(`(() => {
   o.ok = o.clear && o.far;
   return o;
 })()`);
-check('496. 樓下民眾讓出救護組擔架的位置；高危現場退到警車外、對街的人行道', spot.ok, spot);
+check('551. 樓下民眾讓出救護組擔架的位置；高危現場退到警車外、對街的人行道', spot.ok, spot);
 
 const apart = app.run(`(() => {
   const o = {}, B = TAC.B;
@@ -84,4 +84,24 @@ const apart = app.run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('497. 屋外待命的小組沿牆面排開、不疊在一起，走過停著的車時從旁邊繞', apart.ok, apart);
+check('552. 屋外待命的小組沿牆面排開、不疊在一起，走過停著的車時從旁邊繞', apart.ok, apart);
+
+const field = app.run(`(() => {
+  const o = {}, g = document.createElement('canvas').getContext('2d'), r0 = RNG_ST;
+  o.wear = tacFieldWear({ water: {} }) === 'water' && tacFieldWear({ sar: {} }) === 'wild' && tacFieldWear({}) === '' && tacFieldWear({ wild: 1 }) === '';
+  // 水域、山域的每一種姿勢都畫得出來；化災服、防彈衣優先，不會被蓋掉
+  let n = 0;
+  const d0 = tacManField;
+  tacManField = (a, b, c) => { n++; return d0(a, b, c); };
+  for (const fd of ['water', 'wild']) for (const role of ['fire', 'rescue']) for (const low of [0, 1, 2]) for (const pose of ['', 'hands', 'carry']) for (let id = 0; id < 3; id++) tacMan(g, 0, 0, 12, '#f3c43b', 0, { field: fd, role, low, pose, id, lead: !id, rookie: id === 2 });
+  const all = n;
+  tacMan(g, 0, 0, 12, '#f3c43b', 0, { field: 'water', role: 'fire', haz: 'A' });
+  tacMan(g, 0, 0, 12, '#f3c43b', 0, { field: 'water', role: 'fire', armor: 'iiia', hiRisk: true });
+  tacMan(g, 0, 0, 12, '#f3c43b', 0, { field: 'water', role: 'ems' });
+  tacManField = d0;
+  o.draw = all === 108 && n === all;
+  o.pure = RNG_ST === r0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('553. 水域穿救生衣、山搜背大背包；化災服與防彈衣優先，救護照原本的穿著', field.ok, field);
