@@ -272,6 +272,7 @@ function tacDrawMap(g, inc, B, G, L, vf, t, T) {
     't' + inc.id,
     B.out || vf >= B.F ? null : (x, y) => x > G.bx && y > G.by && x < G.bx + G.bw && y < G.by + G.bh,
   );
+  tacIllegalDraw(g, G, inc, B);
   const TP = tacDrawVehicles(g, inc, B, G, T);
   tacDrawByOut(g, B, tacQuayG(G), T);
   if (vf >= B.F) {

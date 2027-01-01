@@ -80,6 +80,15 @@ function tacStreetDraw(g, G, B, R) {
   else if (S0.k === 'mtn') tacStMtn(C);
   else if (S0.k === 'alley') tacStAlley(C);
   else tacStCity(C);
+  tacStAged(C);
+}
+
+/** 補丁與裂縫（國道、隧道與停車場除外），停車列與人行道不畫 @param {any} C */
+function tacStAged(C) {
+  const { X, Y, a0, a1, S, B, M } = C;
+  if (S.k === 'fwy' || S.k === 'tun' || S.k === 'lot') return;
+  const w = tacRoadWear(B) + (S.k === 'alley' ? 0.15 : 0);
+  rdaRoadWear(X, a0, a1, Y(S.ya) + M, Y(S.yb) - M, tacRoadSeed(B), Math.min(1, w));
 }
 
 /** 市區與工業區街道：兩側人行道、路邊停車格、雙向車道，兩端接橫向道路 @param {any} C */
@@ -102,6 +111,8 @@ function tacStCity(C) {
   rdaGutter(X, a0, a1, k1, -1);
   rdaWalk(X, a0, a1, k0, w0, tone);
   rdaWalk(X, a0, a1, k1, w1, tone);
+  rdaWalkWear(X, a0, a1, k0, w0, tacRoadSeed(C.B) + 1, tacRoadWear(C.B));
+  rdaWalkWear(X, a0, a1, k1, w1, tacRoadSeed(C.B) + 2, tacRoadWear(C.B));
   const d0 = S.walk ? Math.max(k0, c0) : k0,
     d1 = S.walk ? Math.min(k1, c1) : k1,
     red = 5.5 * M;
