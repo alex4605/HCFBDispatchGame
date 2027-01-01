@@ -34,6 +34,8 @@ function caseXSpawn(inc, d) {
   if (d.shore) pm.shore = 1;
   if (inc.k === 'shorebody') pm.dead = 1;
   if (inc.k === 'ship') shipSpawn(inc);
+  else if (KIND_SET.quay.has(inc.k)) quaySpawn(inc);
+  chSpawn(inc);
   if (inc.k === 'tree') cxTreeBlock(inc);
   cxLangSpawn(inc, d);
 }
@@ -43,7 +45,7 @@ function caseXReveal(inc, u) {
   const d = KIND[inc.k];
   const pm = inc.pm;
   if (inc.k === 'schoolfood') cxSchoolReveal(inc, u);
-  if (sfReveal(inc, u) || ffReveal(inc, u)) return true;
+  if (sfReveal(inc, u) || ffReveal(inc, u) || chReveal(inc, u)) return true;
   if (cxLangReveal(inc, u)) return true;
   if (pm.ns && NS_REVEAL[inc.k]) {
     inc.nm = d.n;
@@ -112,6 +114,7 @@ function caseXClose(inc) {
   if (inc.k === 'ship') shipClose(inc);
   sfClose(inc);
   ffClose(inc);
+  chClose(inc);
   if (pm.li && !pm.relit) {
     const p = KIND[inc.k] && KIND[inc.k].li ? RELIGHT_P.site : RELIGHT_P.car;
     if (rng() < p)

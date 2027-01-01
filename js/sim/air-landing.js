@@ -2,11 +2,11 @@
 // 案件資料 inc.ldg：at 觸地時刻、dir 進場方向（1 朝東、-1 朝西）、st 進度。飛機位置只由 S.t 換算，畫面在 render/map-landing.js
 'use strict';
 /** 報案內容是「還在天上」的說法 */
-const LDG_WAIT_RE = /準備迫降|即將迫降|返航/;
+const LDG_WAIT_RE = /準備迫降|即將迫降|返航/; // 亂流、故障戒備的報案內容都有「返航」
 /** 報案內容是已經停在停機坪上的飛機（其他都停在跑道旁） */
 const LDG_APRON_RE = /停機坪/;
 /** 從通報到觸地的秒數（和報案人說的時間一致） @type {Record<string, number>} */
-const LDG_T = { airlanding: 90, aircraft: 120, cabinsmoke: 90 };
+const LDG_T = { airlanding: 90, aircraft: 120, cabinsmoke: 90, turbhurt: 90, precaut: 100 };
 const LDG_V = 3, // 進場速度（格／秒，約 60 m/s）
   LDG_TD = 4.5, // 觸地點離跑道頭幾格
   LDG_FINAL = 30, // 觸地前幾秒進入最後進場
@@ -14,7 +14,9 @@ const LDG_V = 3, // 進場速度（格／秒，約 60 m/s）
   LDG_ST = { wait: 0, final: 1, roll: 2, stop: 3 };
 
 /** 正常落地、停在跑道上的返航客機（沒有擦地、沒有衝出跑道） @param {any} inc */
-const ldgSoft = (inc) => inc.k === 'cabinsmoke';
+const ldgSoft = (inc) => inc.k === 'cabinsmoke' || ldgCalm(inc);
+/** 飛機本身沒有冒煙：只是載著傷者或故障戒備 @param {any} inc */
+const ldgCalm = (inc) => inc.k === 'turbhurt' || inc.k === 'precaut';
 /** 面板上怎麼叫這架飛機 @param {any} inc */
 const ldgNm = (inc) => (ldgSoft(inc) ? '返航' : '迫降');
 /** 塔台的通報：進場、觸地、停妥，以及還沒有車到場時的提醒 @param {any} inc */
@@ -22,8 +24,8 @@ const ldgSay = (inc) =>
   ldgSoft(inc)
     ? {
         final: '返航客機進入最後進場',
-        roll: '客機觸地，正常減速，客艙還在冒煙！',
-        stop: '客機停在跑道上，跑道已關閉，消防與救護可以靠近！',
+        roll: ldgCalm(inc) ? '客機觸地，正常減速。' : '客機觸地，正常減速，客艙還在冒煙！',
+        stop: ldgCalm(inc) ? '客機停妥，消防與救護可以靠近。' : '客機停在跑道上，跑道已關閉，消防與救護可以靠近！',
         none: '客機已落地',
       }
     : {

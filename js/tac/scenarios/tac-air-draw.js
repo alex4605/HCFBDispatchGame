@@ -591,7 +591,7 @@ function airSceneDraw(g, G, B) {
   if (!A.big) airProp(g, L, { col, lost: id % 2 ? 1 : -1 });
   else if (crash) airCrash(g, L, id, col);
   else {
-    const f = P ? (P.n / P.n0) * Math.min(1, P.n0 / 170) : 0,
+    const f = P ? (P.n / P.n0) * Math.min(1, P.n0 / 170) : B.T.sc === 'aprhit' ? 0.8 : 0,
       go = P && P.way && P.way !== 'stay' && P.n > 0;
     airLiner(g, L, {
       col,
@@ -647,7 +647,8 @@ function airSceneDraw(g, G, B) {
       if (d < 0) g.rotate(Math.PI);
       airBowser(g, bl, burnt(n));
       g.restore();
-    } else if (n.kind === 'njet') airNjet(g, B, r, vs, id, burnt(n));
+    } else if (n.kind === 'gsep') airCrashCart(g, B, n, r, vs);
+    else if (n.kind === 'njet') airNjet(g, B, r, vs, id, burnt(n));
     else if (n.kind === 'gse') {
       g.save();
       g.translate(r[0] + r[2] / 2, r[1] + r[3] / 2);
@@ -712,6 +713,48 @@ function airCrash(g, L, id, col) {
   g.fillStyle = 'rgba(30,24,20,.55)';
   g.fillRect(-0.04 * L, -0.02 * L, 0.05 * L, 0.03 * L);
   g.restore();
+}
+/** 撞在一起的行李拖車與輸送帶車，熄火後放上輪擋 @param {CanvasRenderingContext2D} g @param {any} B @param {any} _n @param {number[]} r @param {number} vs */
+function airCrashCart(g, B, _n, r, vs) {
+  const L = Math.min(r[2] * 0.9, 9 * vs),
+    cy = r[1] + r[3] * 0.62,
+    cx = r[0] + r[2] / 2,
+    st = B.pact ? B.pact.chock.st : 2;
+  g.save();
+  g.translate(cx - L * 0.2, cy + L * 0.1);
+  airTug(g, L * 0.95, 2, false);
+  g.restore();
+  // 輸送帶車：斜停在拖車前面
+  g.save();
+  g.translate(cx + L * 0.28, cy - L * 0.22);
+  g.rotate(-1.05);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.fillRect(-L * 0.38, -L * 0.07, L * 0.8, L * 0.18);
+  g.fillStyle = '#d7dbe0';
+  scRR(g, -L * 0.4, -L * 0.09, L * 0.8, L * 0.18, L * 0.03);
+  g.fill();
+  g.fillStyle = '#23282d';
+  g.fillRect(-L * 0.38, -L * 0.045, L * 0.76, L * 0.09);
+  g.strokeStyle = 'rgba(220,220,220,.35)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = 1; i < 9; i++)
+    (g.moveTo((-0.38 + i * 0.084) * L, -L * 0.045), g.lineTo((-0.38 + i * 0.084) * L, L * 0.045));
+  g.stroke();
+  g.restore();
+  if (st === 2) {
+    g.fillStyle = '#f2c230';
+    for (const x of [0.2, 0.06]) g.fillRect(cx + (x - 0.2) * L, cy + L * 0.19, L * 0.035, L * 0.035);
+  } else {
+    // 還在發動：排氣
+    for (let i = 0; i < 4; i++) {
+      const p = (S.t * 0.6 + i / 4) % 1;
+      g.fillStyle = 'rgba(150,150,150,' + (0.35 * (1 - p)).toFixed(3) + ')';
+      g.beginPath();
+      g.arc(cx + L * (0.1 - p * 0.12), cy + L * (0.02 - p * 0.14), L * (0.02 + p * 0.05), 0, TAU);
+      g.fill();
+    }
+  }
 }
 /** 鄰機：拖離時由拖車頭拉著往外走 @param {CanvasRenderingContext2D} g @param {any} B @param {number[]} r @param {number} vs @param {number} id @param {boolean} dark */
 function airNjet(g, B, r, vs, id, dark) {

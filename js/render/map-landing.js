@@ -124,7 +124,7 @@ function mapLandingDraw(c, air) {
       for (const s of [-1, 1]) ctx.fillRect(5, s * 4.6 - 0.6, 1.6, 1.2);
     }
     ctx.restore();
-    if (g.st === LDG_ST.stop) ldgSmoke(inc, x, y, L);
+    if (g.st === LDG_ST.stop && !ldgCalm(inc)) ldgSmoke(inc, x, y, L);
     if (ldgWait(inc)) ldgTag(inc, c, x, y - L * 0.5 - 14);
   }
 }

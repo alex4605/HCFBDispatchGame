@@ -12,9 +12,13 @@ export const KIND_SET = {
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat termfire feverflight'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
-  airApron: set('aircraft airlanding hotbrake fuelspill cabinsmoke truckfire carfire tanker'),
+  airApron: set(
+    'aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit truckfire carfire tanker',
+  ),
   /** 機場專屬、由機場消防隊優先出動的案件 */
-  airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire'),
+  airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire precaut bombair aprhit'),
+  /** 港區專屬、一定在靠海碼頭的案件（船舶火警另外處理） */
+  quay: set('crewsick oilspill carsea holdgas dgbox cranehit ferryhit'),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
@@ -37,23 +41,23 @@ export const KIND_SET = {
   /** 兒童墜落、受困車內：處理的人心理負擔較重 */
   childTrauma: set('kidcar balcony'),
   /** 現場環境帶來的傷情 */
-  sceneWet: set('shorecold drown swift mob kayak flood diveacc ship'),
+  sceneWet: set('carsea shorecold drown swift mob kayak flood diveacc ship'),
   /** 岸邊建築火警：旁邊就是海時，海巡巡防艇會到場從海上射水 */
   shoreFire: set(`mfire hifire fact deptfire skyscraper hospfire warehouse farmfire tinfire chemfire market nursing dorm
     acfire gasblast rooffire shopfire ktvfire templefire oldhouse officefire cramfire garagefire arcadefire jossshop hotelfire
     ductfire coldstore barnfire cinemafire dustexp`),
   sceneCrush: set(
-    'collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot fencespike parktower farmroll train derail slide',
+    'aprhit cranehit collapse gasblast dustexp crane scaffold machine escalator shutter spokefoot fencespike parktower farmroll train derail slide',
   ),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
-  warmRescue: set('shoremoto drown swift mob kayak mrescue hypothermia'),
+  warmRescue: set('carsea shoremoto drown swift mob kayak mrescue hypothermia'),
 
   // ── 救助與人員安全 ──
   /** 第一時間可能未尋獲，轉岸際搜索 */
   shoreMiss: set('drown swift mob kayak'),
   /** 職災類別：水域、遭受暴力 */
-  riskWater: set('drown swift mob kayak flood shore shoremoto'),
+  riskWater: set('carsea drown swift mob kayak flood shore shoremoto'),
   riskViolence: set('drunk drunkdown psych crisis suicall inmate rant brawl armedfight'),
   /** 隊員態度特別容易被看見：情緒危機、酒醉 */
   moodCrisis: set('psych crisis suicall rant dv'),
@@ -63,15 +67,15 @@ export const KIND_SET = {
     terror mci dv shore shoremoto shorebody`),
 
   /** 搜索型、不必破壞：默契高的警方會主動協助輕搜救（海巡看案類的 cga 欄位） */
-  partnerSearch: set('search mrescue hypothermia drown swift mob kayak fishing diveacc shore shoremoto'),
+  partnerSearch: set('carsea search mrescue hypothermia drown swift mob kayak fishing diveacc shore shoremoto'),
 
   // ── 戰術現場 ──
   /** 每格較大的廠區、較大的大樓 */
   hugeSite: set('warehouse coldstore chemfire wastefire landfill'),
   largeSite: set('deptfire hospfire'),
   /** 停著一架客機的機坪與跑道 */
-  airPlane: set('aircraft airlanding hotbrake fuelspill cabinsmoke'), // 現場有一架出事的飛機
-  jetSite: set('airlanding hotbrake fuelspill cabinsmoke'),
+  airPlane: set('aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit'), // 現場有一架出事的飛機
+  jetSite: set('airlanding hotbrake fuelspill cabinsmoke aprhit'),
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
   /** 多為固定玻璃帷幕 */
@@ -100,7 +104,7 @@ export const KIND_SET = {
 
   // ── 地圖與現場畫面 ──
   /** 現場在水邊的空地，不畫建築 */
-  shoreScene: set('shore shoremoto shorebody shorecold'),
+  shoreScene: set('shore shoremoto shorebody shorecold crewsick oilspill carsea'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire termfire templefire shopfire rooffire oldhouse
@@ -111,7 +115,7 @@ export const KIND_SET = {
 
   // ── 新聞與輿情 ──
   newsViolence: set('brawl armedfight polinj terror lonewolf tactical'),
-  newsChem: set('chem chemfire gas gasstn gasblast poolgas co nh3leak subchem odor tanker dustexp'),
+  newsChem: set('dgbox chem chemfire gas gasstn gasblast poolgas co nh3leak subchem odor tanker dustexp'),
   newsUtility: set('tree smokerep powerline elec flood sinkhole slide'),
   newsDuty: set('insp_fw insp_eq insp_ws bee animal hoax alarm'),
   newsTraffic: set('rtc polrtc moto pileup hiway buscrash derail bikefall ucrash'),
@@ -146,7 +150,9 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['移工', set('dorm')],
   [
     '目擊民眾',
-    set('drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf'),
+    set(
+      'drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf carsea',
+    ),
   ],
   ['清潔隊員', set('garbtruck')],
   ['保養廠師傅', set('garagefire')],
@@ -155,7 +161,9 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['大樓管理員', set('officefire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
-  ['機場人員', set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire')],
+  ['機場人員', set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire turbhurt precaut bombair aprhit')],
+  ['港區人員', set('crewsick oilspill holdgas dgbox cranehit')],
+  ['乘客', set('ferryhit')],
   ['船員', set('ship')],
   ['老師', set('schoollab campus cramfire')],
   ['救生員', set('poolgas')],

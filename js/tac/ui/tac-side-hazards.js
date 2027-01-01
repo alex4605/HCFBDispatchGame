@@ -119,6 +119,7 @@ function tacStructHTML(inc, B, nf) {
     tacBarnHTML(B) +
     tacCineHTML(B) +
     tacAirHTML(B) +
+    tacPactHTML(B) +
     tacPopHTML(B);
   if (B.spk && !nf) {
     const spkSt = !B.spk.ok

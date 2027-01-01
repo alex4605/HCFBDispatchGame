@@ -20,7 +20,8 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       by = Y(inc.y),
       k0 = K(inc.x, inc.y),
       t0 = TR[k0];
-    if (inc.k === 'ship') scShip(inc, g, c, cx, cy);
+    if (inc.k === 'oilspill') scOilSheen(inc, g, c, cx, cy);
+    if (quayShipOn(inc)) scShip(inc, g, c, cx, cy);
     else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k)) {
       const fire = scBurns(inc),
         burnt = fire ? Math.min(1, inc.work / inc.dur) : 0;

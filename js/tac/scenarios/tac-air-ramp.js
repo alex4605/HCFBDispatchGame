@@ -58,7 +58,7 @@ function tacRampLay(T, _K, L, add, room, cuts, R) {
     [
       ['wing', 1],
       ['gear', 0.55],
-    ].concat(T.njet ? [['bowser', 0.95]] : []),
+    ].concat(T.njet ? [[T.gsep ? 'gsep' : 'bowser', 0.95]] : []),
   );
   if (T.njet) {
     room(x9, y1, 1.5, 1.95, 'njet');
