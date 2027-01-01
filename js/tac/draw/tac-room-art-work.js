@@ -224,6 +224,16 @@ Object.assign(FN_ART, {
     for (let i = 0; i < 5; i++) P.box(-w / 2, -d / 2 + (d * i) / 5, w, d * 0.13, '#a07a4c', 0, 1);
     const k = o.v || P.pick(['box', 'box', 'sack', 'wrap', 'empty']);
     if (k === 'empty') return;
+    if (k === 'drum') {
+      for (let i = 0; i < 4; i++)
+        P.dot(
+          (i % 2 ? 0.23 : -0.23) * w,
+          (i < 2 ? -0.23 : 0.23) * d,
+          w * 0.22,
+          P.pick(['#3f6b9c', '#a8452f', '#c9a02e']),
+        );
+      return;
+    }
     if (k === 'joss') {
       // 一疊疊金紙
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) P.box(-w * 0.46 + i * w * 0.23, -d * 0.46 + j * d * 0.31, w * 0.22, d * 0.3, P.pick(['#d9a63a', '#e3c46a', '#c9402f']), 0); // prettier-ignore

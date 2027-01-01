@@ -380,6 +380,7 @@ Object.assign(FN_FIT, {
     R.wall('desk', 1.1, 0.55);
   },
   oilrm(R) {
+    R.grid('pallet', 1.3, 1.25, { gx: 0.9, gy: 1.1, mx: 1.3, my: 1.3 }, () => ({ v: 'drum' }));
     for (let i = 0; i < 8; i++)
       R.wall('drum', 0.6, 0.6, {
         s: R.W >= R.H ? 'nsew' : 'wens',

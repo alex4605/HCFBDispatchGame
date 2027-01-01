@@ -10,7 +10,7 @@ function tacFloorBase(g, B, G, n, x, r, vf, kd, burnt) {
     soot = q20(x.soot),
     empty = gone || (x.fu < 0.3 && ch >= 0.25),
     // 在這裡算才會知道門改在哪裡（隔間打通）
-    doors = n.ty === 'room' ? fnDoors(B, G, vf, n) : [],
+    doors = n.ty === 'stair' ? [] : fnDoors(B, G, vf, n),
     out = Math.max(0, 44 - r[2] / 2); // 窄的空間（天井等），名稱會寫到左右兩邊
   tacSprite(
     g,
@@ -27,8 +27,14 @@ function tacFloorBase(g, B, G, n, x, r, vf, kd, burnt) {
       if (ch < 0.72) fnFloorPat(q, r, fnFloorOf(B, vf, n, kd), M, seed);
       if (n.ty === 'stair') fnStairDraw(q, r, M);
       tacCharFloor(q, r, n, { char: ch, soot }, n.c * 11 + vf * 5 + 3);
-      if (n.ty !== 'room') return;
+      if (n.ty === 'stair') return;
       const b = Math.max(ch, gone ? 0.9 : empty ? 0.62 : 0, soot * 0.45);
+      if (n.ty === 'hall') {
+        // 挑空的走廊中間是電扶梯
+        if (!n.atr) fnRoomDraw(q, r, fnHallOf(B, vf), Math.floor(st * 9973), b, G.t, doors);
+        return;
+      }
+      if (B.cine && n.c === B.cine.c && vf === B.cine.f) return; // 座位與觀眾由 tacCineDraw 畫
       if (!fnRoomDraw(q, r, kd, Math.floor(st * 9973), b, G.t, doors)) tacFurn(q, r, kd, seed, empty, ch);
     },
     true,

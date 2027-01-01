@@ -210,10 +210,11 @@ Object.assign(FN_FIT, {
     const col = R.pick(['#8c3448', '#5b3f86', '#2f5f78']),
       W = R.W >= R.H;
     R.wall('tv', 1.9, 0.35, { s: W ? 'en' : 'nw', at: [0.5, 0.3, 0.7] });
-    R.wall('sofa', Math.min(4.5, R.W - 0.6), 0.8, { s: W ? 's' : 'es', col, at: [0, 1, 0.5] });
-    R.wall('sofa', Math.min(3, R.H - 1.6), 0.8, { s: 'w', col, at: [0, 0.5, 1] });
-    R.wall('sofa', 1.4, 0.8, { col });
-    R.mid('bar', 0.5, 0.52, Math.min(2.4, R.W * 0.4), 0.8, { rot: W ? 0 : 1, gap: 0 });
+    for (let i = 0; i < 3; i++)
+      R.wall('sofa', 2.1, 0.8, { s: W ? 's' : 'e', col, at: [0, 0.34, 0.67, 1], off: 0.02, gap: -0.02 });
+    for (let i = 0; i < 3; i++)
+      R.wall('sofa', 1.9, 0.8, { s: W ? 'we' : 'sn', col, at: [0.5, 0, 1], off: 0.02, gap: -0.02 });
+    R.mid('bar', 0.5, 0.52, Math.min(2.8, Math.max(R.W, R.H) * 0.42), 0.9, { rot: W ? 0 : 1, gap: 0 });
     R.wall('vend', 0.6, 0.45);
   },
 });

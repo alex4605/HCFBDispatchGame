@@ -157,10 +157,6 @@ function tacFurn(g, r, kind, seed, dark, ch) {
       }
   } else if (kind === 'yard') {
     tacYardDraw(g, r, dark);
-  } else if (kind === 'engine') {
-    tacFurn(g, r, 'machine', seed, dark, ch);
-    g.fillStyle = dark || sc ? fc : '#5a4a3a';
-    g.fillRect(x + w * 0.62, y + h * 0.2, w * 0.25, h * 0.6);
   } else if (kind === 'lift') {
     box(x + p, y + p, w - 2 * p, h - 2 * p, dark ? fc : '#5a6068');
     g.fillStyle = 'rgba(236,234,227,.7)';
@@ -179,21 +175,5 @@ function tacFurn(g, r, kind, seed, dark, ch) {
       g.lineTo(x + p + ((w - 2 * p) * i) / 5, y + h - p);
       g.stroke();
     }
-  } else if (kind === 'machine') {
-    box(x + w * 0.12, y + h * 0.2, w * 0.45, h * 0.4, dark || sc ? fc : '#4f555c');
-    g.strokeStyle = lc;
-    g.lineWidth = 2;
-    for (let k = 0; k < 2; k++) {
-      g.beginPath();
-      g.arc(x + w * 0.25 + k * w * 0.2, y + h * 0.4, u * 0.07, 0, TAU);
-      g.stroke();
-    }
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x + w * 0.1, y + h * 0.78);
-    g.lineTo(x + w * 0.9, y + h * 0.78);
-    g.moveTo(x + w * 0.1, y + h * 0.84);
-    g.lineTo(x + w * 0.9, y + h * 0.84);
-    g.stroke();
   }
 }
