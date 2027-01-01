@@ -34,8 +34,8 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {
   return o;
 })()`);
 check(
-  '474. 周界防護：站在靠鄰棟的屋角外，水打在鄰棟外牆，不穿過起火建物',
+  '475. 周界防護：站在靠鄰棟的屋角外，水打在鄰棟外牆，不穿過起火建物',
   r.n === 32 && !r.bad.length,
   JSON.stringify(r),
 );
-check('475. 周界防護：走到定點後顯示周界防護，走過去途中才是延伸水線', r.lb[0] === '周界防護' && r.lb[1] === '延伸水線', JSON.stringify(r.lb)); // prettier-ignore
+check('476. 周界防護：走到定點後顯示周界防護，走過去途中才是延伸水線', r.lb[0] === '周界防護' && r.lb[1] === '延伸水線', JSON.stringify(r.lb)); // prettier-ignore
