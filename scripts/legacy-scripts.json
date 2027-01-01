@@ -738,6 +738,7 @@
   "js/tac/draw/tac-room-fit-work.js",
   "js/tac/draw/tac-room-fit-places.js",
   "js/tac/draw/tac-yard-ground.js",
+  "js/tac/draw/tac-yard-tunnel.js",
   "js/tac/draw/tac-yard-water.js",
   "js/tac/draw/tac-yard-art.js",
   "js/tac/draw/tac-yard-fit.js",

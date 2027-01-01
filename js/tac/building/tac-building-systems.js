@@ -368,11 +368,11 @@ function tacSysDraw(g, G, B, vf) {
       g.strokeStyle = '#6a665e';
       g.lineWidth = 5;
       g.strokeRect(G.bx + x0 * t, G.by + y0 * t, (x1 - x0) * t, (y1 - y0) * t);
-      g.fillStyle = 'rgba(236,234,227,.65)';
       g.font = '600 11px ' + FONT;
-      g.textBaseline = 'bottom';
+      g.textBaseline = 'middle';
       g.textAlign = 'left';
-      g.fillText('主隧道（封閉，煙排不出去）', G.bx + x0 * t + 6, G.by + y1 * t - 4);
+      g.fillStyle = '#eceae3';
+      tacHaloTxt(g, '主隧道（封閉，煙排不出去）', G.bx + x0 * t + 8, G.by + (y0 + (y1 - y0) * 0.64) * t);
     }
   }
   // 啟動中的場所設備

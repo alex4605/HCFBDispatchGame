@@ -80,6 +80,7 @@ function tacStreetDraw(g, G, B, R) {
   else if (S0.k === 'mtn') tacStMtn(C);
   else if (S0.k === 'alley') tacStAlley(C);
   else tacStCity(C);
+  if (S0.k === 'tun') ydTunnel(g, G, B, M);
   tacStAged(C);
 }
 

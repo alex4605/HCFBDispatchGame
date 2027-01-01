@@ -183,34 +183,21 @@ function tacStructDraw(g, G, B, n, x, r, k, dark) {
     }
   } else if (k === 'bus') tacLongVeh(g, B, n, r, 12, { k: 'bus', col: '#d8a83a' }, dark);
   else if (k === 'xp') {
-    g.fillStyle = '#22332a';
-    g.fillRect(r[0], r[1], r[2], r[3]);
+    // 防火區劃的兩端畫一道紅線，通道本身在地面那一層
     g.strokeStyle = 'rgba(226,86,79,.8)';
     g.lineWidth = 3;
     g.setLineDash([7, 4]);
-    g.strokeRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4);
+    g.beginPath();
+    for (const y of [r[1] + 2, r[1] + r[3] - 2]) (g.moveTo(r[0], y), g.lineTo(r[0] + r[2], y));
+    g.stroke();
     g.setLineDash([]);
-    g.fillStyle = '#5dcaa5';
-    g.font = '600 10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('逃生通道', r[0] + r[2] / 2, r[1] + r[3] * 0.42);
-    g.fillStyle = '#ff8a7a';
-    g.font = '9px ' + FONT;
-    g.fillText('防火區劃', r[0] + r[2] / 2, r[1] + r[3] * 0.72);
   }
-  if (n.ty === 'hall' && n.safe) {
-    g.fillStyle = 'rgba(93,202,165,.08)';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    g.fillStyle = 'rgba(93,202,165,.6)';
-    g.font = '10px ' + FONT;
+  if (n.ty === 'hall' && n.safe && !n.gx) {
+    g.font = '600 11px ' + FONT;
     g.textAlign = 'left';
-    g.textBaseline = 'top';
-    g.fillText(n.twin ? '對向隧道（避難）' : '避難坑道', r[0] + 4, r[1] + 3);
-  }
-  if (n.ty === 'hall' && n.tube && !n.portal) {
-    g.fillStyle = 'rgba(0,0,0,.18)';
-    g.fillRect(r[0], r[1], r[2], r[3]);
+    g.textBaseline = 'middle';
+    g.fillStyle = '#7fe0b8';
+    tacHaloTxt(g, n.twin ? '對向隧道（避難）' : '避難坑道', r[0] + 8, r[1] + r[3] / 2);
   }
 }
 
