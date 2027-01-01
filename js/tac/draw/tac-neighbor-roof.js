@@ -4,11 +4,13 @@
 
 /** 畫成屋頂的鄰側 */
 const TAC_NB_HOUSE = new Set(['鄰棟', '民宅', '騎樓店面', '廠區']);
+/** 四面都是路的露天場區，對街是什麼 @type {Record<string, string>} */
+const TAC_NB_YARD = { plaza: '民宅', nightmkt: '民宅', cargo: '貨櫃堆場', ramp: '滑行道' };
 /** 沒有路的其他鄰側（農田、樹林…）決定對街是什麼；都沒有就是民宅 @param {any} B */
 const tacNbOver = (B) => {
   if (B.ship) return '廠區'; // 碼頭後面是倉庫
   const d = TAC_SIDES.map((s) => B.sd[s]).find((x) => !x.road && !TAC_BAND_HARD.has(x.nm));
-  return d ? d.nm : B.out ? '' : '民宅';
+  return d ? d.nm : B.out ? TAC_NB_YARD[B.T && B.T.yard] || '' : '民宅';
 };
 
 /**

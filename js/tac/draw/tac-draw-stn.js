@@ -16,7 +16,7 @@ function tacStnCone(g, x, y) {
   g.fill();
 }
 // 一般（非歷史性）案件的簡易分區：沒有帳篷與站體，只是路邊劃一塊地方、放幾樣器材、站著幾個人
-function tacStnSimple(g, k, T) {
+function tacStnSimple(g, k, T, B) {
   const ff = '#2b2f36',
     ffH = '#f3c43b',
     ems = '#1e3a8a',
@@ -109,7 +109,23 @@ function tacStnSimple(g, k, T) {
     g.fillRect(-19, -8, 30, 19);
     g.fillStyle = '#166534';
     g.fillRect(-20, -9, 30, 19);
-    tacVicDraw(g, -5, -1.5, 6.6, Math.PI, { pose: 'carry', seed: 23, vh: 0.8, T });
+    // 擔架上是集結處最重的那一位；沒有人等就是空擔架
+    const pat = tacTreatPat(B);
+    if (pat)
+      tacVicDraw(g, -5, -1.5, 6.6, Math.PI, {
+        pose: 'carry',
+        seed: pat.id,
+        vh: pat.hp === undefined ? 0.8 : pat.hp,
+        T,
+      });
+    else {
+      g.fillStyle = '#ea580c';
+      scRR(g, -12, -4.7, 14, 6.4, 1.2);
+      g.fill();
+      g.fillStyle = '#f1f5f9';
+      scRR(g, -11, -3.9, 12, 4.8, 0.8);
+      g.fill();
+    }
     g.fillStyle = '#ea580c';
     scRR(g, -14, 4, 6, 4, 1);
     g.fill();
@@ -117,8 +133,8 @@ function tacStnSimple(g, k, T) {
     scRR(g, -6, 4.5, 8, 2.6, 1.2);
     g.fill();
     tacStnMan(g, 0, 6.5, -Math.PI / 2, ems, emsH, '', T);
-    tacStnMan(g, -4, -9, Math.PI / 2, ems, emsH, '', T);
-    if ((T * 2.5) % 1 < 0.5) {
+    if (pat) tacStnMan(g, -4, -9, Math.PI / 2, ems, emsH, '', T);
+    if (pat && (T * 2.5) % 1 < 0.5) {
       g.fillStyle = '#4ade80';
       g.beginPath();
       g.arc(4, -6.5, 1, 0, TAU);

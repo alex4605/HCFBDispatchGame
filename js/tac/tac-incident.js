@@ -233,6 +233,7 @@ function tacIncidentStep(inc, dt, first, flow) {
             '。',
         );
       if (B.st.media) repGain(B.st.media.auto ? 1 : 2, '現場聯訪處', inc);
+      if (B.sayM) tacSayFlush(inc, B, true);
       // 遺體暫置處加分：多分區案件每案只計一次
       if (B.st.morgue && !inc.morgueRep) {
         inc.morgueRep = 1;

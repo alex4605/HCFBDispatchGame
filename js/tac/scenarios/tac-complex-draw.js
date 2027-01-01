@@ -122,8 +122,6 @@ function tacComplexRows(B, x) {
 // ===== 2D 畫面繪製 =====
 function tacComplexDraw(g, G, B, n, x, r, k, dark) {
   if (k === 'eodbox') {
-    g.fillStyle = dark ? '#181816' : '#33363b';
-    g.fillRect(r[0], r[1], r[2], r[3]);
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2;
     g.strokeStyle = B.eod && B.eod.disarmed ? '#4ade80' : 'rgba(251,191,36,.85)';
@@ -145,87 +143,17 @@ function tacComplexDraw(g, G, B, n, x, r, k, dark) {
     g.fillText(B.eod && B.eod.disarmed ? '已拆解' : '💣 可疑包裹', cx, r[1] + r[3] - 3);
     return true;
   }
-  if (/^(trail|woods|ravine|cliff|hut|ridge)$/.test(k)) {
-    const cm = {
-      trail: '#4a4638',
-      woods: '#1f3a26',
-      ravine: '#1b313a',
-      cliff: '#4a423c',
-      hut: '#5c4938',
-      ridge: '#354038',
-    };
-    g.fillStyle = dark ? '#141916' : cm[k];
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    if (k === 'trail') {
-      g.strokeStyle = 'rgba(214,199,165,.45)';
-      g.lineWidth = 3;
-      g.setLineDash([7, 5]);
-      g.beginPath();
-      g.moveTo(r[0] + r[2] / 2, r[1] + 3);
-      g.lineTo(r[0] + r[2] / 2, r[1] + r[3] - 3);
-      g.stroke();
-      g.setLineDash([]);
-    } else if (k === 'woods') {
-      g.fillStyle = 'rgba(34,90,48,.65)';
-      for (let i = 0; i < 5; i++) {
-        g.beginPath();
-        g.arc(
-          r[0] + r[2] * (0.18 + ((i * 37) % 64) / 100),
-          r[1] + r[3] * (0.22 + ((i * 53) % 58) / 100),
-          Math.min(r[2], r[3]) * 0.12,
-          0,
-          TAU,
-        );
-        g.fill();
-      }
-    } else if (k === 'cliff') {
-      g.strokeStyle = 'rgba(209,213,219,.45)';
-      g.lineWidth = 1.5;
-      for (let i = 0; i < 3; i++) {
-        const yy = r[1] + r[3] * (0.25 + i * 0.25);
-        g.beginPath();
-        g.moveTo(r[0] + 6, yy);
-        g.lineTo(r[0] + r[2] - 6, yy + 4);
-        g.stroke();
-      }
-    } else if (k === 'hut') {
-      g.fillStyle = '#8b5a2b';
-      g.fillRect(r[0] + r[2] * 0.25, r[1] + r[3] * 0.28, r[2] * 0.5, r[3] * 0.44);
-      g.strokeStyle = '#e2c091';
-      g.lineWidth = 1.5;
-      g.strokeRect(r[0] + r[2] * 0.25, r[1] + r[3] * 0.28, r[2] * 0.5, r[3] * 0.44);
-    } else if (k === 'ravine') {
-      g.strokeStyle = 'rgba(125,211,252,.35)';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(r[0] + 4, r[1] + r[3] * 0.5);
-      g.quadraticCurveTo(r[0] + r[2] / 2, r[1] + r[3] * 0.3, r[0] + r[2] - 4, r[1] + r[3] * 0.55);
-      g.stroke();
-    }
-    return true;
-  }
-  if (k === 'stall' || k === 'stallr') {
-    g.fillStyle = dark ? '#1c1816' : k === 'stallr' ? '#4a2822' : '#38332c';
-    g.fillRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4);
-    const cols = ['#c2410c', '#1d4ed8', '#15803d', '#b45309'];
-    g.fillStyle = dark ? '#26201c' : cols[n.c % cols.length];
-    g.fillRect(r[0] + 5, r[1] + 5, r[2] - 10, Math.max(8, r[3] * 0.28));
-    g.strokeStyle = 'rgba(255,255,255,.18)';
-    g.lineWidth = 1;
-    g.strokeRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    return true;
-  }
   if (k === 'bess') {
-    g.fillStyle = dark ? '#181a1e' : '#334155';
-    g.fillRect(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 8);
-    g.strokeStyle = x.h > 0.05 ? '#f97316' : '#38bdf8';
-    g.lineWidth = 1.8;
-    g.strokeRect(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 8);
+    if (x.h > 0.05) {
+      g.strokeStyle = '#f97316';
+      g.lineWidth = 1.8;
+      g.strokeRect(r[0] + 3, r[1] + 4, r[2] - 6, r[3] - 8);
+    }
     g.fillStyle = x.h > 0.05 ? '#fb923c' : '#7dd3fc';
     g.font = '700 9px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('⚡BESS', r[0] + r[2] / 2, r[1] + r[3] / 2);
+    tacHaloTxt(g, '⚡BESS', r[0] + r[2] / 2, r[1] + r[3] / 2);
     return true;
   }
   return false;

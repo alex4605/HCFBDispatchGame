@@ -1,4 +1,4 @@
-// 互動回歸測試 503：歷史案件醫療站俯視圖（tac-hist-medstn-draw.js）——傷患都在自己的區裡、不重疊、點得到
+// 互動回歸測試 543：歷史案件醫療站俯視圖（tac-hist-medstn-draw.js）——傷患都在自己的區裡、不重疊、點得到
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -45,4 +45,4 @@ const med = createAppSandbox({ seed: 5 }).run(`(() => {
   o.rows = rows.filter((r) => !r.all || r.over || r.out || r.ppm <= 10);
   return o;
 })()`);
-check('503. 醫療站俯視圖：各種場地都拉近，三區傷患不重疊、不超出畫面', med.ok, med);
+check('543. 醫療站俯視圖：各種場地都拉近，三區傷患不重疊、不超出畫面', med.ok, med);

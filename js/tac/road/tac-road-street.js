@@ -186,8 +186,8 @@ const tacRsPark = (G, rd) =>
       ]
     : [[-1, G.ly(-1), 1]];
 
-/** 街道的路面：兩側停車格、分向線、人行道與店面 @param {any} g @param {any} G @param {number} W @param {any} B */
-function tacRsStPave(g, G, W, B) {
+/** 街道的路面：兩側停車格、分向線、人行道與店面 @param {any} g @param {any} G @param {number} W @param {any} B @param {number} H */
+function tacRsStPave(g, G, W, B, H) {
   const rd = B.traf.rd,
     s = G.v.s,
     shop = tacRsStBands(B, G).filter((b) => b.k === 'shop'),
@@ -225,6 +225,13 @@ function tacRsStPave(g, G, W, B) {
       y2 = y + k * wk;
     if (wk) rdaWalk(C, 0, W, y, y2, rd.st === 2 ? 'plain' : 'brick');
     X.rect(0, W, y2, y2 + k * d, '#2b2925');
+    // 店面後面的街廓
+    const yo = y2 + k * d;
+    X.rect(0, W, yo, yo + k * 1.3 * s, '#24231f');
+    if (k < 0 ? yo > 1 : yo < H - 1)
+      tacRsSide(g, k, [org, W, yo, H, s], [0, k < 0 ? 0 : yo, W, k < 0 ? yo : H - yo], (q) => {
+        tacRsRoofs(q, org, W, yo + k * 1.2 * s, k < 0 ? 0 : H, s, 1);
+      });
     if (s < TAC_RS_NEAR) continue;
     // 火場以外的鄰棟：和火場裡的店面同一種屋頂
     const face = k < 0 ? 's' : 'n',

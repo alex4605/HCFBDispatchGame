@@ -19,7 +19,7 @@ const HEAD = `
     const n = (re) => LOG.filter((s) => re.test(s)).length;
     return { closed: !S.inc.includes(inc), sweep: n(/初期搜索/), assess: n(/身體評估完成/), rit: n(/RIT/), resc: B.resc, end: LOG.filter((s) => s.includes('處置完成')).join() };
   })()`);
-  check('540. 精神急症：不逐層搜索、不編 RIT，身體評估只做一次，結案句沒有多餘標點', r.closed && !r.sweep && !r.rit && r.assess <= 1 && !/。，|）。，/.test(r.end), r); // prettier-ignore
+  check('570. 精神急症：不逐層搜索、不編 RIT，身體評估只做一次，結案句沒有多餘標點', r.closed && !r.sweep && !r.rit && r.assess <= 1 && !/。，|）。，/.test(r.end), r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 1 }).run(`(() => {${HEAD}
@@ -28,7 +28,7 @@ const HEAD = `
     play(inc);
     return { tx: B.tx, closed: !S.inc.includes(inc), ghost: S.units.filter((u) => u.st === 'hosp' && u.hpt && u.hpt.length).length };
   })()`);
-  check('541. 戰術現場的傷患都後送之後結案：剩下的救護車空車返隊，不會載著不存在的病人去醫院', r.closed && r.ghost <= r.tx, r); // prettier-ignore
+  check('571. 戰術現場的傷患都後送之後結案：剩下的救護車空車返隊，不會載著不存在的病人去醫院', r.closed && r.ghost <= r.tx, r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 1 }).run(`(() => {${HEAD}
@@ -39,7 +39,7 @@ const HEAD = `
     const q = { cs: '甲16', f: 0 };
     return { door: LOG.filter((s) => s.includes('隨手關門')).length, gap: LOG.filter((s) => /[\\u4e00-\\u9fff] [A-Z][\\u4e00-\\u9fff]/.test(s)), say: [say(q, 'x'), say({ cs: '乙16', f: 0 }, 'x'), say({ cs: '丙16', f: 0, pc: 1 }, 'x')] };
   })()`);
-  check('542. 戶外沒有門可以關；場所代號後面留空格；同一層的完成回報只由一組說，玩家下令的小組照樣回報', !r.door && !r.gap.length && r.say.join() === '1,0,1', r); // prettier-ignore
+  check('572. 戶外沒有門可以關；場所代號後面留空格；同一層的完成回報只由一組說，玩家下令的小組照樣回報', !r.door && !r.gap.length && r.say.join() === '1,0,1', r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 1 }).run(`(() => {${HEAD}
@@ -50,5 +50,5 @@ const HEAD = `
     B.role.safety = was;
     return LOG.slice(-2);
   })()`);
-  check('543. 安全官還沒指派時，觀察由現場指揮回報', r[0].includes('現場指揮') && r[1].includes('安全官'), r);
+  check('573. 安全官還沒指派時，觀察由現場指揮回報', r[0].includes('現場指揮') && r[1].includes('安全官'), r);
 }

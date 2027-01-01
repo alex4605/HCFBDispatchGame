@@ -49,8 +49,10 @@ function tacEmsReadyAt(G, B, q) {
     v = TAC_SDV[q.ws],
     i = B.sq.filter((/** @type {any} */ y) => y.task === 'emsby').indexOf(q),
     r = tacPR(G.t),
-    o = -(G.t * 0.9 + Math.max(0, i) * r * 8),
-    dep = Math.max(24, r * 5); // 樓下的民眾站在靠牆那一排，擔架再往外一點
+    o = -(G.t * 0.9 + Math.max(0, i) * r * 8.8),
+    // 有民眾站在靠牆那一排時，擔架再往外一點
+    ppl = B.by ? B.by.ppl : B.asm,
+    dep = ppl && ppl.length && !B.rtf && tacAsmSide(B) === q.ws ? Math.max(24, r * 5) : 24;
   return [d[0] + v[0] * dep + (v[0] ? 0 : o), d[1] + v[1] * dep + (v[1] ? 0 : o)];
 }
 /** 已經在這一側備妥擔架的小組，沿著牆面的位置 @param {any} G @param {any} B @param {string} s @returns {number[]} */

@@ -271,6 +271,7 @@ function tacManBody(g, r, col, opt) {
     gs = rookie ? null : hqGearStats();
   const role = opt.role || 'fire',
     haz = opt.haz === 'A' || opt.haz === 'B' || opt.haz === 'C' ? opt.haz : '';
+  if (opt.field && !haz && !opt.armor && (role === 'fire' || role === 'rescue')) return tacManField(g, r, opt);
   const armor = opt.hiRisk ? opt.armor || '' : '',
     stab = !!(opt.hiRisk && role === 'ems' && opt.stab);
   const who = tacPWho(opt.id),

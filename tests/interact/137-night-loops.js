@@ -18,7 +18,7 @@ const HEAD = `
     play(inc);
     return { closed: !S.inc.includes(inc), most: most(), on: LOG.filter((s) => s.includes('續行初期搜索')).length };
   })()`);
-  check('544. 樓梯被路障擋住時，搜索小組不會在原地一直報「往下一層續行」', r.closed && r.most < 10 && r.on < 10, r);
+  check('574. 樓梯被路障擋住時，搜索小組不會在原地一直報「往下一層續行」', r.closed && r.most < 10 && r.on < 10, r);
 }
 {
   const r = createAppSandbox({ seed: 7 }).run(`(() => {${HEAD}
@@ -31,7 +31,7 @@ const HEAD = `
     }
     return out;
   })()`);
-  check('545. 機械夾傷與受困：救護組留在受困者身邊，不會重複前往', Object.values(r).every((x) => x.closed && x.most < 6), r); // prettier-ignore
+  check('575. 機械夾傷與受困：救護組留在受困者身邊，不會重複前往', Object.values(r).every((x) => x.closed && x.most < 6), r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 1 }).run(`(() => {${HEAD}
@@ -41,7 +41,7 @@ const HEAD = `
     for (let i = 0; i < 60; i++) tacEnterDebris(inc, B, q, { farCel: { f: 0, c: 0, char: 1, h: 1 } });
     return { out: B.out, hit: LOG.filter((s) => s.includes('天花板')).length };
   })()`);
-  check('546. 戶外現場不會有天花板掉落物砸中人員', r.out && !r.hit, r);
+  check('576. 戶外現場不會有天花板掉落物砸中人員', r.out && !r.hit, r);
 }
 {
   const r = createAppSandbox({ seed: 5 }).run(`(() => {${HEAD}
@@ -51,7 +51,7 @@ const HEAD = `
     play(inc);
     return { closed: !S.inc.includes(inc), ask: LOG.filter((s) => s.includes('醫療站') && s.includes('增派救護車')).length, died: LOG.filter((s) => s.includes('待送期間不治')).length };
   })()`);
-  check('547. 歷史性案件：醫療站沒有救護車時會請求增派，傷患都送走、案件結案', r.closed && r.ask > 0 && !r.died, r); // prettier-ignore
+  check('577. 歷史性案件：醫療站沒有救護車時會請求增派，傷患都送走、案件結案', r.closed && r.ask > 0 && !r.died, r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 21 }).run(`(() => {${HEAD}
@@ -61,7 +61,7 @@ const HEAD = `
     play(inc);
     return { closed: !S.inc.includes(inc), sum: Bs.map((B) => [B.vtot, B.resc + B.lost]) };
   })()`);
-  check('548. 歷史性案件：救護組還在場內帶人時不把車開走，受困人數等於救出加罹難', r.closed && r.sum.every(([a, b]) => a === b), r); // prettier-ignore
+  check('578. 歷史性案件：救護組還在場內帶人時不把車開走，受困人數等於救出加罹難', r.closed && r.sum.every(([a, b]) => a === b), r); // prettier-ignore
 }
 {
   const r = createAppSandbox({ seed: 11 }).run(`(() => {${HEAD}
@@ -71,5 +71,5 @@ const HEAD = `
     const i = LOG.findIndex((s) => s.includes('任務目標達成'));
     return { i, after: LOG.slice(i).filter((s) => /續行|爆管|隨手關門/.test(s)), gap: [tacSayGap(B, 'x', 9), tacSayGap(B, 'x', 9)] };
   })()`);
-  check('549. 收尾之後小組不再回去搜索、不再爆管；同一句話隔一段時間才再說', r.i > 0 && !r.after.length && r.gap[0] && !r.gap[1], r); // prettier-ignore
+  check('579. 收尾之後小組不再回去搜索、不再爆管；同一句話隔一段時間才再說', r.i > 0 && !r.after.length && r.gap[0] && !r.gap[1], r); // prettier-ignore
 }
