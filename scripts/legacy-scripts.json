@@ -712,6 +712,7 @@
   "js/tac/ui/tac-input.js",
   "js/tac/ui/tac-click.js",
   "js/tac/command/tac-ics.js",
+  "js/tac/draw/tac-still.js",
   "js/tac/draw/tac-draw-bld.js",
   "js/tac/draw/tac-draw-furn.js",
   "js/tac/draw/tac-draw-furn-work.js",

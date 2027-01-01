@@ -103,6 +103,44 @@ function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);
   skyVeh(g, u, L, W, !tacLightOff(u));
 }
+/** 車身外觀會用到的資料，變了就要重畫 @param {any} u @param {number} L @param {number} W */
+const tacVehKey = (u, L, W) =>
+  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, JSON.stringify(u.vstats), JSON.stringify(u.cfg)].join('|');
+/** 車輛不會動的部分：陰影、輪胎、駕駛室、車身與車頂器材 @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W @param {any} V @param {any} o */
+function tacVehBase(g, u, T, L, W, V, o) {
+  const { R, amb, bl, cabL, cabR, hl, hw, st, x0 } = V,
+    { auxGen, rep, hiRep } = o;
+  // 陰影與輪胎（依車長 2～3 軸）
+  g.fillStyle = 'rgba(0,0,0,.38)';
+  scRR(g, -hl + 2, -hw + 2.5, L, W, cabR);
+  g.fill();
+  const ax = L > W * 4.2 ? [hl - cabL * 0.55, -hl + L * 0.28, -hl + L * 0.14] : [hl - cabL * 0.55, -hl + L * 0.2];
+  g.fillStyle = '#0b0d10';
+  for (const x of ax) {
+    g.fillRect(x - W * 0.2, -hw - W * 0.06, W * 0.4, W * 0.14);
+    g.fillRect(x - W * 0.2, hw - W * 0.08, W * 0.4, W * 0.14);
+  }
+  if (st === 'robot') {
+    tacVehRobot(g, V);
+    return;
+  }
+  if (st === 'boat') {
+    tacVehBoat(g, V);
+    return;
+  }
+  if (amb) tacVehAmbCab(g, u, V);
+  else tacVehCab(g, V);
+  // 車身後段設備區與各車種專屬外觀（tac-draw-veh-body.js）
+  tacVehBody(g, u, T, L, W, V);
+  // 外掛小型發電機（獨立於底盤等級）
+  if (auxGen && bl > W * 0.5) {
+    R(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22, '#d97706');
+    g.strokeStyle = '#111827';
+    g.lineWidth = 0.6;
+    g.strokeRect(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22);
+  }
+  if (rep) tacVehRepeater(g, V, hiRep);
+}
 function tacVeh(g, u, T, L, W, mv) {
   if (u.code === '警') {
     tacPvCar(g, u, T, L, W, mv);
@@ -153,9 +191,10 @@ function tacVeh(g, u, T, L, W, mv) {
   const cabL = amb ? AG.cabL : Math.min(L * (lv >= 3 ? 0.265 : lv === 0 ? 0.225 : 0.24), W * (lv >= 3 ? 1.24 : 1.15)),
     cabX = hl - cabL; // 駕駛艙長度（Lv.3 高頂流線略長）
   const cabR = lv === 0 ? W * 0.05 : lv === 1 ? W * 0.11 : lv === 2 ? W * 0.14 : W * 0.19;
+  let pen = g; // 畫不會動的車身時換成圖塊
   const R = (x, y, w, h, col) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, w, h);
+    pen.fillStyle = col;
+    pen.fillRect(x, y, w, h);
   };
   // 車頂警示燈位置：緊貼前擋風玻璃後方（各世代前擋深度不同），Lv.3 高頂導流脊改放在燈條後方不再互相重疊
   const wsK = lv === 0 ? 0.24 : lv === 1 ? 0.28 : lv === 2 ? 0.34 : 0.38,
@@ -196,36 +235,21 @@ function tacVeh(g, u, T, L, W, mv) {
       x0,
       look: tacVehLook(u),
     };
-  // 陰影與輪胎（依車長 2～3 軸）
-  g.fillStyle = 'rgba(0,0,0,.38)';
-  scRR(g, -hl + 2, -hw + 2.5, L, W, cabR);
-  g.fill();
-  const ax = L > W * 4.2 ? [hl - cabL * 0.55, -hl + L * 0.28, -hl + L * 0.14] : [hl - cabL * 0.55, -hl + L * 0.2];
-  g.fillStyle = '#0b0d10';
-  for (const x of ax) {
-    g.fillRect(x - W * 0.2, -hw - W * 0.06, W * 0.4, W * 0.14);
-    g.fillRect(x - W * 0.2, hw - W * 0.08, W * 0.4, W * 0.14);
+  // 不會動的部分存成圖塊：車停著、鏡頭也停著時只貼一張圖。排煙車的風扇會轉，照常畫
+  const base = (/** @type {any} */ q) => {
+    pen = q;
+    tacVehBase(q, u, T, L, W, V, { auxGen, rep, hiRep });
+    pen = g;
+  };
+  if (c === '75') {
+    g.save();
+    base(g);
+    g.restore();
+  } else {
+    const m = Math.max(W, L * 0.1);
+    tacSprite(g, 've' + u.id, tacVehKey(u, L, W), [-hl - m, -hw - m, hl + m, hw + m], base);
   }
-  if (st === 'robot') {
-    tacVehRobot(g, V);
-    return;
-  }
-  if (st === 'boat') {
-    tacVehBoat(g, V);
-    return;
-  }
-  if (amb) tacVehAmbCab(g, u, V);
-  else tacVehCab(g, V);
-  // 車身後段設備區與各車種專屬外觀（tac-draw-veh-body.js）
-  tacVehBody(g, u, T, L, W, V);
-  // 外掛小型發電機（獨立於底盤等級）
-  if (auxGen && bl > W * 0.5) {
-    R(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22, '#d97706');
-    g.strokeStyle = '#111827';
-    g.lineWidth = 0.6;
-    g.strokeRect(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22);
-  }
-  if (rep) tacVehRepeater(g, V, hiRep);
+  if (noLv) return;
   tacVehLights(g, u, V);
   // 頭燈（駛入中）與煞車燈（減速時）
   if (mv > 0) {

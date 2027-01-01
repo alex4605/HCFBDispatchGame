@@ -81,8 +81,11 @@ function tacUI() {
   if (tacEl && tacEl.dataset.mpane !== mp) tacEl.dataset.mpane = mp;
   const a = tacTopHTML(inc),
     w = tacWarnHTML(inc),
+    // 手機的態勢、看板、指令是抽屜：收起來時看不到，打開那一次再更新。
+    // 態勢的內容還是要算：除污站位置、火場策略是在這裡第一次決定的，不算會改變模擬結果
+    ph = isPhone(),
     b = tacSideHTML(inc),
-    c = tacBotHTML(inc),
+    c = tacBotHTML(inc, ph ? mp : null),
     f = mp === 'fleet' ? tacFleetHTML(inc) : '',
     elF = $('tacFleet');
   if (a !== tTopH) {
@@ -98,7 +101,7 @@ function tacUI() {
       else elW.innerHTML = '';
     }
   }
-  if (b !== tSideH) {
+  if (b !== tSideH && (!ph || mp === 'side')) {
     tSideH = b;
     morph($('tacSide'), b);
   }

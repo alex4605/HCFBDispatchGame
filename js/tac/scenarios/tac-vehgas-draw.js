@@ -125,11 +125,27 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
       wid = Math.min(r[2] * 0.12, 0.8 * VS),
       len = Math.min(r[3] * 0.85, 2 * VS),
       n2 = Math.max(2, Math.floor((r[2] - 6) / (wid * 1.6)));
-    for (let i = 0; i < n2; i++)
-      motoAt(g, r[0] + 3 + wid + (i * (r[2] - 6 - wid * 2)) / Math.max(1, n2 - 1), r[1] + r[3] / 2, Math.PI / 2, len, {
-        id: n.c * 31 + i,
-        burn: !!dark,
-      });
+    const row = (/** @type {any} */ q) => {
+      for (let i = 0; i < n2; i++)
+        motoAt(
+          q,
+          r[0] + 3 + wid + (i * (r[2] - 6 - wid * 2)) / Math.max(1, n2 - 1),
+          r[1] + r[3] / 2,
+          Math.PI / 2,
+          len,
+          {
+            id: n.c * 31 + i,
+            burn: !!dark,
+          },
+        );
+    };
+    tacSprite(
+      g,
+      'mo' + n.c,
+      [r, VS, !!dark].join(),
+      [r[0], r[1] + (r[3] - len) / 2, r[0] + r[2], r[1] + (r[3] + len) / 2],
+      row,
+    );
   } else if (k === 'shopf' && !dark) tacNbCell(g, B.L, n, r, 3, !!(G.rd && G.rd.fl));
   else if (k === 'shopf') {
     g.fillStyle = col('#3a3630');

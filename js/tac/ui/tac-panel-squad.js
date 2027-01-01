@@ -146,19 +146,15 @@ function tacChipHTML(B, q, i, sop, bare) {
     '</span>'
   );
 }
-/** @param {Incident} inc */
-function tacBotHTML(inc) {
-  if (inc.hist && inc.hist.view === 'ov') return tacHistBotHTML(inc);
-  if (inc.hist && inc.hist.view === 'stn') return tacHistStnBotHTML(inc);
-  const B = inc.tac;
+/** 管制牌看板與 SOP @param {Incident} inc @param {any} B @param {Squad[]} idle 待分派的小組 */
+function tacBoardHTML(inc, B, idle) {
   // 沒有小組的欄位縮窄，讓有小組的欄位寬一點
   /** @type {Array<[Squad, number]>} */
   const indexedSq = B.sq.map((q, i) => /** @type {[Squad, number]} */ ([q, i]));
   /** @type {Array<[string[], Array<[Squad, number]>]>} */
   const cols = TAC_COLS.map((c) => [c, indexedSq.filter((x) => tacCat(x[0]) === c[0])]);
-  const idle = tacIdleQ(inc, B),
-    sop = tacSopOn(inc, B),
-    nS = B.sq.filter((q) => !q.pc).length;
+  const sop = tacSopOn(inc, B),
+    nS = B.sq.filter((/** @type {Squad} */ q) => !q.pc).length;
   let h =
     '<div class="tb-board-wrap">' +
     '<div class="msheet-hd mob-only"><b>👥 管制牌看板與 SOP</b><button data-tmpane="board">✕ 關閉</button></div>' +
@@ -217,12 +213,26 @@ function tacBotHTML(inc) {
     h += '</div>';
   }
   if (!B.sq.length) h += '<div class="sub">尚無可編組的小組到場（幫浦、雲梯、救助、排煙、機器人）。</div>';
-  h += '</div>';
-  h +=
-    '<div class="tb-cmd-wrap">' +
-    '<div class="msheet-hd mob-only"><b>⚡ 下達戰術指令</b><button data-tmpane="cmd">✕ 關閉</button></div>' +
-    tacCmdHTML(inc, B) +
-    '</div>';
+  return h + '</div>';
+}
+/**
+ * @param {Incident} inc
+ * @param {string | null} [pane] 手機目前打開的抽屜；給了就只輸出打開的那一個。沒給是全部輸出
+ */
+function tacBotHTML(inc, pane = null) {
+  if (inc.hist && inc.hist.view === 'ov') return tacHistBotHTML(inc);
+  if (inc.hist && inc.hist.view === 'stn') return tacHistStnBotHTML(inc);
+  const B = inc.tac;
+  const idle = tacIdleQ(inc, B);
+  let h = pane === null || pane === 'board' ? tacBoardHTML(inc, B, idle) : '';
+  // 指令列收著也要算：常用列與快捷鍵靠它記下的「不能下的原因」
+  const cmd = tacCmdHTML(inc, B);
+  if (pane === null || pane === 'cmd')
+    h +=
+      '<div class="tb-cmd-wrap">' +
+      '<div class="msheet-hd mob-only"><b>⚡ 下達戰術指令</b><button data-tmpane="cmd">✕ 關閉</button></div>' +
+      cmd +
+      '</div>';
   // 手機版常駐底部戰術操作列（目標取消橫幅＋橫向小組滑軌＋4 顆抽屜切換鍵）
   const curOrd = TAC.ord && TAC_ORD.find((x) => x[0] === TAC.ord);
   let tgtBanner = '';

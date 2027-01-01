@@ -326,8 +326,11 @@ function tacNbCell(g, L, n, r, m, fl = false) {
     face = n.gy + n.gh / 2 < L.GH / 2 !== fl ? 's' : 'n',
     w = r[2] - m * 2,
     k = Math.max(1, Math.round(w / (9 * M)));
-  for (let i = 0; i < k; i++)
-    tacHistDrawRoofBuilding(g, r[0] + m + (w * i) / k, r[1] + m, w / k - (i < k - 1 ? 1.5 : 0), r[3] - m * 2, n.c * 37 + i * 7 + 5, {
+  const draw = (/** @type {any} */ q) => {
+    for (let i = 0; i < k; i++)
+    tacHistDrawRoofBuilding(q, r[0] + m + (w * i) / k, r[1] + m, w / k - (i < k - 1 ? 1.5 : 0), r[3] - m * 2, n.c * 37 + i * 7 + 5, {
       ppm: M, face, kind: w / k > 7.5 * M ? 'apt' : 'house', shops: shop, awningSide: shop ? face : null, flat: 1,
     }); // prettier-ignore
+  };
+  tacSprite(g, 'nb' + n.c, [r, m, M, face, shop].join(), [r[0], r[1], r[0] + r[2], r[1] + r[3]], draw);
 }
