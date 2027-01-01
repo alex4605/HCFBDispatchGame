@@ -32,7 +32,10 @@ function civSprite(id, px, o) {
     SKY_CREW.m = null;
     SKY_OUT = null;
     q.translate(R * CIV_SPR_H, R * CIV_SPR_H);
-    tacCivFig(q, R, { ...o(), T: 0 });
+    const p = o();
+    if (p.fig)
+      p.fig(q, R); // 不是民眾：呼叫端自己畫
+    else tacCivFig(q, R, { ...p, T: 0 });
     SKY_CREW.m = m;
     SKY_OUT = out;
     im = cv;

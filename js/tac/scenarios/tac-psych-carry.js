@@ -66,18 +66,7 @@ function tacPsychStretcher(g, x, y, L, ang, o) {
   g.translate(x, y);
   g.rotate(ang);
   // 擔架：床面、兩側護欄、頭尾握把與輪子
-  g.fillStyle = 'rgba(0,0,0,.36)';
-  scRR(g, -L * 1.12 + 1, -L * 0.54 + 1.4, L * 2.24, L * 1.08, L * 0.16);
-  g.fill();
-  for (const sx of [-0.92, 0.84]) for (const sy of [-0.6, 0.5]) R(sx, sy, 0.13, 0.1, '#0f172a');
-  for (const sy of [-0.36, 0.28]) R(-1.26, sy, 2.52, 0.08, '#94a3b8');
-  g.fillStyle = '#d97706';
-  scRR(g, -L * 1.12, -L * 0.54, L * 2.24, L * 1.08, L * 0.16);
-  g.fill();
-  g.fillStyle = '#e8edf2';
-  scRR(g, -L * 1.03, -L * 0.45, L * 2.06, L * 0.9, L * 0.1);
-  g.fill();
-  R(0.42, -0.34, 0.54, 0.68, '#ffffff');
+  tacCotFrame(g, L, 0.53);
   const k = civLook(o.seed, o.uni ? { uni: o.uni } : { coat: o.coat }),
     kick = o.kick || 0;
   civLie(g, L, k, {
@@ -85,7 +74,7 @@ function tacPsychStretcher(g, x, y, L, ang, o) {
     pale: o.mask || o.wrap ? 1 : 0,
     tied: o.tie ? kick : undefined,
   });
-  for (const sy of [-0.54, 0.47]) R(-0.7, sy, 1.3, 0.07, '#cbd5e1'); // 護欄蓋在手臂外側
+  tacCotRail(g, L, 0.53);
   if (o.tie) {
     // 四肢軟式約束帶：藍色護腕、白色繫帶綁到床架
     const cuffs = [[0.62, -0.42, 0.5, -0.54], [-0.12, 0.42, 0.0, 0.54], [-0.82, -0.17, -0.72, -0.54], [-0.79, 0.21, -0.69, 0.54]]; // prettier-ignore

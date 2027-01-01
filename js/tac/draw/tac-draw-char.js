@@ -326,66 +326,6 @@ function tacSqPos(B, G, q, i) {
   if (p && n) return [p[0] + (n[0] - p[0]) * k, p[1] + (n[1] - p[1]) * k];
   return p || n;
 }
-// 地板材質：木地板（臥室、客廳、辦公、病房）、磁磚（廚房、浴室）、水泥（倉庫、廠區、走廊、賣場）
-function tacFloorPat(g, r, n, kd) {
-  const k = n.ty === 'hall' ? 'hall' : n.ty === 'stair' ? '' : kd || n.kind;
-  if (!k) return;
-  g.save();
-  g.beginPath();
-  g.rect(r[0], r[1], r[2], r[3]);
-  g.clip();
-  g.lineWidth = 1;
-  if (
-    k === 'bed' ||
-    k === 'guestrm' ||
-    k === 'living' ||
-    k === 'office' ||
-    k === 'ward' ||
-    k === 'shop' ||
-    k === 'care' ||
-    k === 'bunk' ||
-    /^(shrine|mainhall|sidehall)$/.test(k) ||
-    k === 'clinic' ||
-    k === 'act'
-  ) {
-    g.strokeStyle = 'rgba(120,90,60,.22)';
-    const hz = r[2] >= r[3];
-    for (let a = 7; a < (hz ? r[3] : r[2]); a += 7) {
-      g.beginPath();
-      if (hz) {
-        g.moveTo(r[0], r[1] + a);
-        g.lineTo(r[0] + r[2], r[1] + a);
-      } else {
-        g.moveTo(r[0] + a, r[1]);
-        g.lineTo(r[0] + a, r[1] + r[3]);
-      }
-      g.stroke();
-    }
-  } else if (k === 'kitchen' || k === 'bath' || k === 'wc' || k === 'pantry' || k === 'lobby' || k === 'nurse') {
-    g.strokeStyle = 'rgba(200,210,220,.12)';
-    for (let a = 10; a < r[2]; a += 10) {
-      g.beginPath();
-      g.moveTo(r[0] + a, r[1]);
-      g.lineTo(r[0] + a, r[1] + r[3]);
-      g.stroke();
-    }
-    for (let a = 10; a < r[3]; a += 10) {
-      g.beginPath();
-      g.moveTo(r[0], r[1] + a);
-      g.lineTo(r[0] + r[2], r[1] + a);
-      g.stroke();
-    }
-  } else {
-    g.fillStyle = 'rgba(255,255,255,.04)';
-    for (let k2 = 0; k2 < 18; k2++) {
-      const a = ((n.c * 31 + k2 * 17) % 97) / 97,
-        b = ((n.c * 13 + k2 * 29) % 89) / 89;
-      g.fillRect(r[0] + a * r[2], r[1] + b * r[3], 2, 2);
-    }
-  }
-  g.restore();
-}
-
 function tacDoorMid(G, a, b) {
   const ra = G.r(a),
     rb = G.r(b);

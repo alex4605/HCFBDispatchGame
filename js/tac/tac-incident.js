@@ -223,14 +223,11 @@ function tacIncidentStep(inc, dt, first, flow) {
             (half
               ? '建物大部分燒毀，火勢因燃料耗盡熄滅（評鑑 -5）'
               : B.sc && (!B.peak || B.out)
-                ? tacScDone(B)
+                ? tacScDone(B).replace(/。$/, '')
                 : '火勢完全撲滅、殘火處理完成') +
-            '，救出 ' +
-            B.resc +
-            ' 名、送醫 ' +
-            B.tx +
-            ' 名' +
-            (B.noTx ? '、安全疏散免送醫 ' + B.noTx + ' 名' : '') +
+            (B.resc || B.tx || B.noTx || B.lost
+              ? '，救出 ' + B.resc + ' 名、送醫 ' + B.tx + ' 名' + (B.noTx ? '、安全疏散免送醫 ' + B.noTx + ' 名' : '')
+              : '，無人受困') +
             (B.lost ? '、罹難 ' + B.lost + ' 名' : '') +
             (B.burnt ? '，燒毀 ' + B.burnt + ' 室' : '') +
             '。',
@@ -294,10 +291,8 @@ function tacIncidentStep(inc, dt, first, flow) {
   const w = inc.dur * (B.done ? 1 : Math.min(0.96, B.p));
   if (w > inc.work) inc.work = w;
   const np = Math.min(inc.phs.length - 1, Math.floor((inc.work / inc.dur) * inc.phs.length));
-  if (np > inc.ph) {
-    inc.ph = np;
-    radioPhaseSay(inc, first, inc.phs[np]);
-  }
+  // 戰術現場有小組自己的回報，不再播戰略層依進度推算的階段句（人還沒救出就說已救出）
+  if (np > inc.ph) inc.ph = np;
   if (!B.done) inc.left -= dt * (first ? 0.22 : 1);
 }
 // 外部火源：外牆室外機、屋頂光電板、氣爆後持續供氣的瓦斯管線

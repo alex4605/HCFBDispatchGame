@@ -43,7 +43,11 @@ function tacStnStep(inc, B, dt) {
             ' bar（' +
             p +
             '%）' +
-            (q.air < 0.5 ? '，準備撤出換瓶。' : '，繼續作業。'),
+            (q.air < 0.5
+              ? '，準備撤出換瓶。'
+              : q.air > 0.98
+                ? '，這裡沒有煙，面罩還沒接上，繼續作業。'
+                : '，繼續作業。'),
         );
       }
     }
@@ -75,7 +79,7 @@ function tacStnStep(inc, B, dt) {
     }
   }
   // 氣瓶充填區：任一輛救助器材車到場即由司機自動開設（指揮官手動撤除後不再自動開設）
-  if (!B.st.air && !B.airOff && onScene(inc).some((u) => u.code === '71' && u.st === 'work'))
+  if (!B.st.air && !B.airOff && !B.psych && onScene(inc).some((u) => u.code === '71' && u.st === 'work'))
     tacStnOpen(inc, B, 'air', 1);
   // ROE 自動開設指揮站（41／行動指揮車到場）與依幕僚優先序自動分派
   if (!B.done) {
@@ -179,7 +183,11 @@ function tacPatient(inc, B, vh, who, cont, opt) {
   radio(
     inc,
     who || '現場',
-    (opt && opt.walk ? '引導可行動民眾 1 名撤出，有輕微不適／嗆傷需救護車評估（' : '救出受困者 1 名（') +
+    (opt && opt.walk
+      ? '引導可行動民眾 1 名撤出，有輕微不適／嗆傷需救護車評估（'
+      : B.psych
+        ? '當事人已送到屋外（'
+        : '救出受困者 1 名（') +
       { red: '紅色・危急', yellow: '黃色・嚴重', green: '綠色・輕傷' }[sev] +
       (inc && inc.hist ? '），已轉送至總覽醫療站進行後送登記。' : '），送至傷患集結處。'),
   );

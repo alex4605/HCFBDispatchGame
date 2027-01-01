@@ -403,6 +403,7 @@ for (const [id, k] of [
   ['btnCity', 'city'],
   ['btnCouncil', 'council'],
   ['btnPol', 'polhq'],
+  ['btnDoh', 'doh'],
 ])
   $(id).onclick = () => {
     closeMobMenu();

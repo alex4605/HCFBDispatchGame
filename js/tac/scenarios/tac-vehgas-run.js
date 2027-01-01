@@ -159,7 +159,7 @@ function tacScBlast(inc, B, x, why) {
     }
     if (y.vic) y.vh -= 0.45;
   }
-  for (const y of B.cells) if (y.f === f) y.cz *= 0.1;
+  for (const y of B.cells) if (y.f === f) y.cz = (y.cz || 0) * 0.1;
   for (const q of B.sq)
     if (tacIn(q) && q.f === f && near.includes(q.c) && q.ty !== 'robot' && !q.down) {
       const hm = tacHelmetDmgMult(q);

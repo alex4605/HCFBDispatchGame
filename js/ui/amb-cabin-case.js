@@ -9,6 +9,8 @@
  */
 /** @type {AmbcStep} */
 const AMBC_LOAD = { k: 'load', n: '上車固定', w: 0, on: [0.83, 1] };
+/** 送醫的最後一步：到院後才演 @type {AmbcStep} */
+const AMBC_OFF = { k: 'off', n: '到院下車', w: 0 };
 /** @type {Record<string, AmbcStep[]>} */
 const AMBC_PLAN = {
   acs: [
@@ -191,8 +193,16 @@ function ambcPlan(s) {
   const ask = L.findIndex((x) => x.k === 'ask'),
     rx = L.findIndex((x) => x.k === 'rx');
   if (s.crit && ask >= 0 && rx > ask) L.splice(rx, 0, ...L.splice(ask, 1));
+  L.push(AMBC_OFF);
   return L;
 }
+
+/** 上車時說明傷患怎麼固定 @type {Record<string, string>} */
+const AMBC_PACK_SAY = {
+  board: '傷患固定在長背板上，連同頭部固定器一起移上推床。',
+  vac: '傷患包在抽吸式固定擔架裡，抽掉空氣後整個貼著身體變硬。',
+  sked: '傷患包在 SKED 捲式擔架裡救出來，直接放上推床再固定。',
+};
 
 /** 某一步做到幾成：還沒到是 0、做完是 1 @param {AmbcState} s @param {string} k */
 function ambcDone(s, k) {
@@ -339,7 +349,14 @@ function ambcNote(s) {
         : '兩人都在前座，到場再一起下車。';
     case 'wait':
       return '組員和推床在現場，病人還沒上車。';
+    case 'out':
+      return '前座兩人由兩側下車，拿急救包、從後門把推床拉出來。';
+    case 'off':
+      return s.p < AMBC_SLIDE[1]
+        ? '監視器和氧氣放上推床，後門打開，把病人推下車。'
+        : '病人已經推進急診，車廂等著清消。';
     case 'load':
+      if (s.pack) return AMBC_PACK_SAY[s.pack];
       return s.ty === 'ohca' ? '推床一邊推進來，壓胸不中斷。' : '推床固定在車廂裡，再扣好固定帶。';
     case 'lead':
       return '十片電極依序貼好，V1、V2 在第四肋間。';
@@ -431,7 +448,7 @@ function ambcRows(s) {
     h = s.hurt,
     care = [h.open ? '止血包紮' : '', h.burn ? '濕敷降溫' : '', h.fix ? '固定' : ''].filter(Boolean).join('、'),
     first = s.steps[1] ? s.steps[1].k : 'load',
-    last = s.steps[s.steps.length - 1].k;
+    last = s.steps.filter((x) => x.k !== 'off').slice(-1)[0].k;
   /** @type {[string, string, string][]} */
   const all = [
     ['判斷', s.ty === 'birth' ? '到院前分娩' : s.ty === 'rosc' ? '恢復自發性循環（ROSC）' : s.imp, first],

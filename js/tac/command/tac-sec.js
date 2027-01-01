@@ -284,10 +284,7 @@ function tacSecStep(inc, dt, first, flow) {
   const w = inc.dur * (done ? 1 : Math.min(0.96, p));
   if (w > inc.work) inc.work = w;
   const np = Math.min(inc.phs.length - 1, Math.floor((inc.work / inc.dur) * inc.phs.length));
-  if (np > inc.ph) {
-    inc.ph = np;
-    radioPhaseSay(inc, first, inc.phs[np]);
-  }
+  if (np > inc.ph) inc.ph = np;
   if (done && !inc.secDone) {
     inc.secDone = 1;
     if (inc.hist && !inc.train) tacHistLogRecord(inc, inc.tacS[0].report0 || tacReport(inc, inc.tacS[0]));

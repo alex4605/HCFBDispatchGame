@@ -2,7 +2,7 @@
 // 有「5G 遠距救護車」才有車內畫面，點了這件救護或這輛救護車就會出現；只讀案件狀態、不用 rng()，不影響處置與送醫
 // 接續檔：amb-cabin-case.js（各類個案的步驟與文字）、amb-cabin-draw.js（車廂俯視圖）、amb-cabin-room.js（車廂格局與同行者）、
 // amb-cabin-care.js（處置與人員）、
-// amb-cabin-screen.js（監視器與 12 導程）、amb-cabin-form.js（CPR 與救護紀錄表）
+// amb-cabin-off.js（到場與到院下車）、amb-cabin-screen.js（監視器與 12 導程）、amb-cabin-form.js（CPR 與救護紀錄表）
 'use strict';
 
 const AMBC_DEMO_SEC = 6; // 示範每一步幾秒
@@ -38,6 +38,7 @@ const AMBC_FEM = { stemiAnt: 0, stemiLat: 0, stemiInf: 0, stemiRv: 1, stemiAvr: 
  * @property {number} men 後車廂有幾位救護員 @property {boolean} als @property {boolean} drive 車子在走
  * @property {number} back 去程坐後座的人數 @property {boolean} prep2 去程先備器材（ALS 案件）
  * @property {ReturnType<typeof ambcFit>} fit 車廂配備 @property {EmsKin | null} kin 同行親友 @property {boolean} cop 員警同車戒護
+ * @property {string} pack 長背板、抽吸式固定擔架或 SKED（見 emsPack）
  * @property {string} said 親友報案時說過的話
  */
 
@@ -81,13 +82,14 @@ const AMBC_BASE = {
   fit: { lv: 1, bed: 'std', mon: 'aed12', lock: false, gear: [] },
   kin: null,
   cop: false,
+  pack: '',
   said: '',
 };
 /** 示範用的個案：前壁心肌梗塞，NTG 還在線上醫療指導階段 @type {AmbcState} */
 const AMBC_DEMO = {
   ...AMBC_BASE,
   ty: 'acs',
-  steps: AMBC_PLAN.acs,
+  steps: [...AMBC_PLAN.acs, AMBC_OFF],
   pt: { fem: 0, old: 1, coat: '#7d9db5' },
   vs: { hr: 104, bp: '138/84', sp: 95, bt: 36.4, av: 'A' },
   crit: true,
@@ -119,7 +121,13 @@ function ambcCase(inc) {
 function ambcCar(inc) {
   const L = onScene(inc).filter(isAmb),
     on = L.filter((x) => x.st === 'work');
-  return L.find((x) => x.st === 'tx') || on.find((x) => x.tp) || on[0] || L.find((x) => x.st === 'go') || null;
+  return (
+    L.find((x) => x.st === 'tx' || x.st === 'give') ||
+    on.find((x) => x.tp) ||
+    on[0] ||
+    L.find((x) => x.st === 'go') ||
+    null
+  );
 }
 
 /** 這趟路走到幾成；車子塞住時不倒退。鍵是車輛與去程或送醫 @type {Map<string, { inc: number, n: number, q: number }>} */
@@ -195,7 +203,11 @@ function ambcState(inc, u0) {
     u = u0 || main;
   if (!u) return null;
   if (u.st === 'go') return ambcGoState(inc, u);
-  if ((u.st !== 'work' && u.st !== 'tx') || !ambcCase(inc)) return null;
+  // 剛到場先演下車；還沒查明前車廂是空的
+  if (u.st === 'work' && isEmsCase(inc) && (!inc.rev || (ambcOutP(u) < 1 && !u.load))) return ambcOutState(inc, u);
+  if ((u.st !== 'work' && u.st !== 'tx' && u.st !== 'give') || !ambcCase(inc)) return null;
+  // 支援的車沒有載病人
+  if (u.st === 'give' && u.hpt && !u.hpt.length) return null;
   const M = MED[inc.pm.cc],
     O = emsAppliedOrders(inc),
     rd = O.read,
@@ -242,6 +254,7 @@ function ambcState(inc, u0) {
     fit: ambcFit(u),
     kin: emsKin(inc),
     cop: emsEscort(inc),
+    pack: emsPack(inc, who.id, u.vstats),
     said: ambcSaid(inc),
     // 有身體病因的危急個案才打點滴；情緒危機沒有病況標籤
     iv: M.lv >= 1 && !who.pt.kid && !tags.has('agitation') && [...tags].some((x) => x !== 'crit'),
@@ -260,6 +273,7 @@ function ambcState(inc, u0) {
     go = inc.phs.indexOf('車內照護') / inc.phs.length;
   // 病人只上一輛車，其他救護車的車廂是空的
   if (u.st === 'tx') Object.assign(s, ambcStepAt(ambcFar(u), s.steps));
+  else if (u.st === 'give') Object.assign(s, { i: s.steps.length - 1, p: ambcOffP(u) });
   else if (u === main) Object.assign(s, ambcSceneAt(f / go, s.steps));
   s.k = s.i < 0 ? 'wait' : s.steps[s.i].k;
   return s;
@@ -278,7 +292,7 @@ function ambcDemoState(t) {
     e = ambcDemo.hold === null ? (((t - ambcDemo.at) % n) + n) % n : ambcDemo.hold,
     i = Math.min(L.length - 1, Math.floor(e / AMBC_DEMO_SEC)),
     k = L[i].k;
-  return { ...AMBC_DEMO, k, i, p: e / AMBC_DEMO_SEC - i, drive: k !== 'load' };
+  return { ...AMBC_DEMO, k, i, p: e / AMBC_DEMO_SEC - i, drive: k !== 'load' && k !== 'off' };
 }
 
 /** 車廂裡的對話泡泡：who 為 man 救護員、pt 病人或 kin 親友 @param {AmbcState} s @returns {{ who: string, s: string } | null} */
@@ -293,7 +307,15 @@ const ambcDocOn = (s) => s.k === 'rx' && s.olmc.length > 0;
 /** 步驟列與說明（畫布以外的部分）；demo 為 true 時步驟可以點 @param {AmbcState} s @param {boolean} demo */
 function ambcInfoHTML(s, demo) {
   const where =
-      s.k === 'go' ? (s.drive ? '前往現場' : '準備出動') : s.drive ? '往' + s.hosp + '途中' : '救護車停在現場',
+      s.k === 'go'
+        ? s.drive
+          ? '前往現場'
+          : '準備出動'
+        : s.drive
+          ? '往' + s.hosp + '途中'
+          : s.k === 'off'
+            ? '抵達' + s.hosp
+            : '救護車停在現場',
     bar = s.steps.length > 1;
   return (
     '<div class="ambc-steps"' +
@@ -329,7 +351,7 @@ function ambcInfoHTML(s, demo) {
 
 /** 誰跟車、坐哪裡 @param {AmbcState} s */
 function ambcWith(s) {
-  if (s.i < 0 || s.ty === 'go') return '';
+  if (s.i < 0 || s.ty === 'go' || s.k === 'off') return '';
   return [
     s.kin ? (s.kin.back ? '後座' : '副駕駛座') + '：' + s.kin.r + (s.kin.back ? '陪同' : '，說明病史') : '',
     s.cop ? '後座：員警一名戒護就醫' : '',

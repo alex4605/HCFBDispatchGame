@@ -450,7 +450,7 @@ function civMedBag(g, r) {
 /**
  * 站著、坐著或走路的民眾（面向 +x；與消防、警察同一基準尺寸）
  * @param {CanvasRenderingContext2D} g @param {number} r
- * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、low 在煙裡壓低（0–2，見 tac-draw-low.js）、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
+ * @param {any} o arms 手臂姿勢（見 civArms）、prop 手持物、crouch 蹲坐、low 在煙裡壓低（0–2，見 tac-draw-low.js）、walk 步伐、sick 看得出來的不舒服（見 civSick）、cap 戴小帽、hatC 便帽顏色、chair 坐輪椅、aid 輔具（walker 助行器、crutch 拐杖與石膏）、baby 抱著嬰兒、medic 衛勤兵（臂章與急救包）、gear 防災士穿戴的東西（見 tcertWho），其餘見 civLook
  */
 function tacCivFig(g, r, o) {
   const T = o.T || 0,
@@ -545,7 +545,7 @@ function tacCivFig(g, r, o) {
   if (o.baby) civProp(g, r, 'baby', k.sd);
   if (o.prop) civProp(g, r, o.prop, k.sd);
   tacPLowHead(g, r, lo, () => {
-    civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : '');
+    civHead(g, r * civHeadK(k), k, r * 0.06, k.vet ? CIV_VET.cap : o.cap && k.mil ? k.mil.cap : o.hatC || '');
     if (o.gear && o.gear.hat) tcertHat(g, r, o.gear.hat);
     if (o.sick && o.sick !== 'sling') civSick(g, r, o.sick, k);
     if (o.arms === 'cover' || muf) civMuffle(g, r, k);

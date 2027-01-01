@@ -138,6 +138,7 @@ function tacSquadEscort(X, Q) {
   } else if (q.carry && !q.psychCarry) {
     tacVicDraw(g, p[0] - Math.cos(a) * fr * 1.9, p[1] - Math.sin(a) * fr * 1.9, tacVicSc(t), a, {
       pose: 'carry',
+      pack: q.cbed ? '' : emsPack(X.inc || S.inc.find((i) => i.tac === B), tacCarryWho(B, q, 0).seed, q.vcfg),
       ...tacCarryWho(B, q, 0),
       T,
     });

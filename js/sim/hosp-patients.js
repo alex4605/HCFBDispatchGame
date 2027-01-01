@@ -125,6 +125,12 @@ function hospBoard(u, inc, first, carry) {
     u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d), ecg: hospEcg(inc, d) }]; // prettier-ignore
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
   if (u.hpt) HOSP_BRIEF.set(u.hpt, inc);
+  // 長背板、SKED 等包裝跟著病人進急診
+  if (u.hpt)
+    u.hpt.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+      const pk = emsPack(inc, u.id * 7 + 3 + i, u.vstats);
+      if (pk) x.pk = pk;
+    });
   // 救護案件的親友與戒護員警跟第一位病人同車
   if (u.hpt && u.hpt.length === 1 && first && KIND[inc.k].cls === '救護') Object.assign(u.hpt[0], emsRiders(inc));
 }
@@ -207,6 +213,7 @@ function hospAdmit(u, hi, T) {
       o: free('obs', 'o'),
       ecg: v.ecg,
       ...(v.kin && { kin: v.kin }),
+      ...(v.pk && { pk: v.pk }),
       ...(v.cop && { cop: 1 }),
       T,
       go,

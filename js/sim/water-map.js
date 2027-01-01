@@ -533,7 +533,11 @@ function wmpGate(u, t, dt) {
     u.wmpK = [...(u.wmpK || []).slice(-6), key];
     u.wmpG = { w: WMP_WAIT[h.t], t: h.t, inc: inc.id, s: h.s, r: h.r && [h.r[0], h.r[1]] };
     if (h.t === 'hose') radio(inc, u.cs, '水帶橫在路上過不去，沒有護橋，要拆開水帶讓我過，供水會中斷幾秒。');
-    if (h.t === 'car') radio(inc, u.cs, '路被中繼車擋住，進不去。');
+    // 後面接連到的車都會卡在同一處，一分鐘內只報一次
+    if (h.t === 'car' && !((inc.wmp.carSay || 0) > S.t)) {
+      inc.wmp.carSay = S.t + 60;
+      radio(inc, u.cs, '路被中繼車擋住，進不去，後面的車先停在外面走路進來。');
+    }
     return true;
   }
   return false;

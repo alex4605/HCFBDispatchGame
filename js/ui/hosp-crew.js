@@ -239,11 +239,12 @@ function hospCrewCut(G, u, w, crit, id) {
 function hospCrewDraw(G, u, w) {
   const crit = hospCrit(u),
     id = hospPtId(u);
+  if (w.bed && w.ecg) w.bed.ecg = 1;
   if (w.bed) hospCot(G, w.bed, crit, '#7fa8bd', id);
   if (w.cut !== undefined) return hospCrewCut(G, u, w, crit, id);
   if (w.st) hospCot(G, w.st, crit, undefined, id);
   if (w.pat) hospPatient(G, w.pat, crit, id, 1);
-  if (w.ecg) hospEcgOn(G, w.ecg);
+  if (w.ecg) hospEcgOn(G, w.ecg, !!civLook(id + G.st.sd * 13, hospBedLook(G.st, id)).fem);
   for (const s of w.staff) G.staff(...s);
   w.man.forEach((/** @type {any} */ q, /** @type {number} */ i) => {
     if (q) hospEmsMan(G, u, q, i, !!q.mv, !!q.push || !!q.lift || (!i && !!w.st && !!q.mv && !!w.st.pat));
