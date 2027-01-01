@@ -1,4 +1,4 @@
-// 互動回歸測試 436：現場把病人推上車（scene-board.js）與到院壓胸不中斷（hosp-crew.js）
+// 互動回歸測試 436、437：現場把病人推上車（scene-board.js）與到院壓胸不中斷（hosp-crew.js）、現場的心肺復甦（scene-cpr.js）
 'use strict';
 
 const { check, createAppSandbox } = require('./harness');
@@ -36,3 +36,29 @@ const board = createAppSandbox({ seed: 47 }).run(`(() => {
   return o;
 })()`);
 check('436. 現場推病人上車只在出發前那一段演、到院途中壓胸不中斷', board.ok, board);
+
+const cpr = createAppSandbox({ seed: 51 }).run(`(() => {
+  paused = true;
+  const o = {}, g = document.createElement('canvas').getContext('2d');
+  const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a), amb = S.units.find((u) => isAmb(u) && u.code === '91');
+  const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] });
+  Object.assign(i.pm, { cc: MED.findIndex((m) => m.imp === '到院前心跳停止'), ohca: true, ohcaShockable: true }); i.log = []; i.rev = 0; S.inc = [i];
+  const by = (v, crew) => scCprBy(Object.assign(i, { dai: null, daiRef: 0, pio: 0, pioAed: 0, rev: 0 }, v), crew || []);
+  // 沒有線上指導就看不到；拒絕時只在旁邊；急救先鋒到了接手
+  o.by = by({}) === '' && by({ dai: 'cpr' }) === 'kin' && by({ dai: 'cpr', daiRef: 1 }) === 'call' && by({ dai: 'cpr', pio: 1 }) === 'kin' && by({ dai: 'cpr', pio: 2, pioAed: 1 }) === 'pio' && by({ dai: 'birth' }) === '';
+  // 救護車到了、推床拉出來後才換救護員；查明不是 OHCA 就不再畫
+  Object.assign(amb, { inc: i.id, st: 'work', at: S.t, x: i.ax, y: i.ay, path: [], tp: 1, load: 0, crew: 3, mode: 'ALS' });
+  o.hand = by({ dai: 'cpr' }, [amb]) === 'kin'; amb.at = S.t - 30; o.hand = o.hand && by({ dai: 'cpr' }, [amb]) === '';
+  i.pm.ohca = false; o.not = by({ dai: 'cpr', rev: 1 }) === ''; i.pm.ohca = true;
+  // 一輪：壓胸、離手、可電擊才電擊、換位；下一輪由另一位壓
+  const A = scCprBeat(3, true), B = scCprBeat(SC_CPR.stop + 0.1, true), Z = scCprBeat(SC_CPR.shock + 0.1, true), N = scCprBeat(SC_CPR.shock + 0.1, false), W = scCprBeat(SC_CPR.len - 0.01, true), X2 = scCprBeat(SC_CPR.len + 3, true);
+  o.beat = !A.off && B.off && !B.zap && Z.zap && !N.zap && W.sw > 0.9 && A.n !== X2.n && X2.sw === 0;
+  const st = JSON.stringify(S), r0 = RNG_ST, t0 = tacLightClock;
+  for (const v of [{ dai: 'cpr' }, { dai: 'cpr', daiRef: 1 }, { pio: 2, pioAed: 1 }, { pio: 2 }]) { by(v); for (const t of [1, 12, 14]) { tacLightClock = () => t; scBystander(g, i, [], 120, (x) => x * 120, (y) => y * 120, 0, 0, true); } }
+  by({}); i.rev = 1; i.work = 0;
+  for (const luc of [0, 1]) for (const rosc of [0, 1]) { amb.vstats = { ...amb.vstats, lucasOn: luc }; i.pm.ohcaRosc = rosc; for (const t of [1, 12, 12.9, 14.2]) { tacLightClock = () => t; scOhca(g, i, [amb], 120, (x) => x * 120, (y) => y * 120, 0, 0, true); } }
+  tacLightClock = t0; o.rng = RNG_ST === r0;
+  o.ok = Object.values(o).every(Boolean);
+  return o;
+})()`);
+check('437. 現場心肺復甦：到場前由報案人或急救先鋒壓胸，到場後分析、電擊、換手', cpr.ok, cpr);
