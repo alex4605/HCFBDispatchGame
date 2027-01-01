@@ -90,16 +90,10 @@ function tacRsSpotDraw(g, inc, B, G, T) {
     g.lineWidth = 1.2;
     g.fillRect(x - w / 2, y - h / 2, w, h);
     g.strokeRect(x - w / 2, y - h / 2, w, h);
-    const r = Math.max(1.6, Math.min(4, s * 0.3)),
-      n = Math.max(1, Math.floor((w - r * 2) / (r * 2.6)));
-    B.pts.forEach((/** @type {any} */ p, /** @type {number} */ i) => {
-      const yy = y - h / 2 + r * 2 + Math.floor(i / n) * r * 2.6;
-      if (yy > y + h / 2 - r) return;
-      g.fillStyle = p.sev === 'red' ? '#e2564f' : p.sev === 'yellow' ? '#e9a13b' : '#5dcaa5';
-      g.beginPath();
-      g.arc(x - w / 2 + r * 2 + (i % n) * r * 2.6, yy, r, 0, TAU);
-      g.fill();
-    });
+    g.save();
+    g.translate(x, y);
+    tacCcpPeople(g, B, w - 2, h - 2, T);
+    g.restore();
     if (near || B.pts.length) tag('傷患集結 ' + B.pts.length, x, y + h / 2 + 8);
   }
   for (const d of TAC_STN) {

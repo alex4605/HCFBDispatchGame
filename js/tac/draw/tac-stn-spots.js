@@ -352,7 +352,7 @@ function tacDrawStations(g, inc, B, G, T) {
     g.save();
     g.translate(p.x, p.y);
     g.rotate(p.a);
-    if (n === 'ccp') tacCcpMat(g, B, p.k);
+    if (n === 'ccp') tacCcpMat(g, B, p.k, T);
     else {
       g.scale(p.k, p.k);
       tacStnDraw(g, n, 0, 0, T, B, inc);
@@ -372,8 +372,8 @@ function tacDrawStations(g, inc, B, G, T) {
     g.fillText(lbl, p.lx, ly + 6.5 * ck);
   }
 }
-/** 傷患集結處：路邊鋪一塊墊子，等車的傷患依序排開 @param {any} g @param {any} B @param {number} k */
-function tacCcpMat(g, B, k) {
+/** 傷患集結處：路邊鋪一塊墊子，等車的傷患依序排開 @param {any} g @param {any} B @param {number} k @param {number} T */
+function tacCcpMat(g, B, k, T) {
   const w = TAC_SS.ccp * k,
     h = TAC_SS.h * k;
   g.fillStyle = 'rgba(93,202,165,.16)';
@@ -381,12 +381,5 @@ function tacCcpMat(g, B, k) {
   g.strokeStyle = 'rgba(93,202,165,.7)';
   g.lineWidth = 1;
   g.strokeRect(-w / 2, -h / 2, w, h);
-  const n = Math.max(8, Math.ceil(B.pts.length / 3)),
-    d = (w - 8) / n;
-  B.pts.forEach((/** @type {any} */ p, /** @type {number} */ i) => {
-    g.fillStyle = p.sev === 'red' ? '#e2564f' : p.sev === 'yellow' ? '#e9a13b' : '#5dcaa5';
-    g.beginPath();
-    g.arc(-w / 2 + 4 + ((i % n) + 0.5) * d, (Math.floor(i / n) - 1) * h * 0.3, Math.min(4, d * 0.42), 0, TAU);
-    g.fill();
-  });
+  tacCcpPeople(g, B, w - 4, h - 3, T);
 }

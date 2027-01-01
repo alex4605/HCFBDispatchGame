@@ -772,6 +772,7 @@
   "js/tac/draw/tac-draw-pack.js",
   "js/tac/draw/tac-draw-stn-man.js",
   "js/tac/draw/tac-draw-stn.js",
+  "js/tac/draw/tac-draw-ccp.js",
   "js/tac/draw/tac-draw-stn-hist.js",
   "js/tac/draw/tac-stn-spots.js",
   "js/tac/fire/tac-foam-mark.js",
