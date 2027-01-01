@@ -68,16 +68,22 @@ function tacDrawSurroundings(g, G, B, T) {
 }
 
 // 鏡頭停住時每幀都一樣的圖層（遠處街廓、四周道路）：存成一張圖直接貼；鏡頭正在動時照常重畫
-/** @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string }>} */
+/** @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any }>} */
 const TAC_STILL = {};
 /** @param {any} g @param {string} id @param {string} sub 內容的識別 @param {(q: any) => void} draw */
 function tacStill(g, id, sub, draw) {
   const cv = g.canvas,
     m = cv ? g.getTransform() : null;
   if (!m) return draw(g);
-  const C = TAC_STILL[id] || (TAC_STILL[id] = { cv: null, key: '', last: '' }),
+  const C = TAC_STILL[id] || (TAC_STILL[id] = { cv: null, key: '', last: '', B: null }),
+    inc = findInc(TAC.id),
     v = TAC.vr,
     key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h, sub].join('|');
+  // 換了一場（快速戰術每場的案件編號可能相同）就不能沿用
+  if (C.B !== (inc && inc.tac)) {
+    C.B = inc && inc.tac;
+    C.key = C.last = '';
+  }
   if (C.key !== key) {
     const still = C.last === key; // 連續兩幀停在同一處才存
     C.last = key;

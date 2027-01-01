@@ -98,3 +98,25 @@ check(
     aged.n.city > 0,
   aged,
 );
+
+// 鏡頭停住時道路存成一張圖；換一場（案件編號相同）要重畫，不能沿用上一場的路面
+const still = createAppSandbox({ seed: 5 }).run(`(() => {
+  const g = { canvas: { width: 9, height: 9 }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    save() {}, restore() {}, setTransform() {}, drawImage() {} };
+  const inc = { id: 77, tac: { a: 1 } };
+  S.inc.push(inc);
+  TAC.id = 77;
+  TAC.vr = { x: 0, y: 0, w: 9, h: 9 };
+  let n = 0;
+  const go = () => { const m = n; tacStill(g, 'test', 'same', () => n++); return n - m; };
+  const same = [go(), go(), go(), go()];
+  inc.tac = { a: 2 };
+  const next = [go(), go(), go()];
+  S.inc.pop();
+  return { same, next };
+})()`);
+check(
+  '465. 道路靜止圖層：鏡頭停住只畫兩次，換一場就重畫',
+  still.same.join() === '1,1,0,0' && still.next.join() === '1,1,0',
+  still,
+);
