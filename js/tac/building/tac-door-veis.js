@@ -306,7 +306,7 @@ function tacVeisDraw(g, G, B, vf) {
       tacPR(G.t),
       '#f3c43b',
       Math.atan2(-dv[1], -dv[0]),
-      { scba: 1, rookie: !!q.rookie, ...tacKitOf(q) },
+      { id: tacPId(q, 0), scba: 1, rookie: !!q.rookie, ...tacKitOf(q) },
     );
     g.fillStyle = '#f3c43b';
     g.font = '600 9px ' + FONT;

@@ -86,6 +86,7 @@ function tacSquadCrew(X, Q) {
     if (gm) {
       if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a, kit.cyl);
       tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
+        id: tacPId(q, i),
         scba: !isEms && !isTc && !q.sdb && gm.scba,
         role,
         who,
@@ -149,6 +150,8 @@ function tacSquadCrew(X, Q) {
       g.translate(p[0] + ox, p[1] + oy);
       g.rotate(q.down ? a + Math.PI / 2 : a + gait * 0.18);
       tacRtfOfficer(g, q.milTier || 'infantry', fr, {
+        id: tacPId(q, i),
+        pk: tacPolKd(i),
         step: gait,
         gun: null,
         low,
@@ -166,6 +169,7 @@ function tacSquadCrew(X, Q) {
     const lamp = lampBox && (!who || who.kit === 'torch');
     if (lamp) skyCrewLamp(g, lampBox, p[0] + ox, p[1] + oy, ma, fr, lampK, lampX.s || 0, !isEms);
     tacMan(g, p[0] + ox, p[1] + oy, fr, '#f3c43b', ma, {
+      id: tacPId(q, i),
       scba,
       step: gait,
       role,

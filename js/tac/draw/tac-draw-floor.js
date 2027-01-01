@@ -228,7 +228,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
             g.save();
             g.translate(r[0] + Math.max(ur * 1.6, r[2] * 0.16), r[1] + r[3] * 0.3);
             g.rotate(0.5);
-            tacRtfOfficer(g, 'patrol', ur * 0.92, { step: 0, gun: null });
+            tacRtfOfficer(g, 'patrol', ur * 0.92, { id: n.c + inc.id, step: 0, gun: null });
             g.restore();
             tacForensic(g, dcx + VL * 0.4, dcy - VL * 0.95, ur, T + n.c);
           }
