@@ -177,7 +177,8 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
         id: n.c * 31 + i,
         burn: !!dark,
       });
-  } else if (k === 'shopf') {
+  } else if (k === 'shopf' && !dark) tacNbCell(g, B.L, n, r, 3);
+  else if (k === 'shopf') {
     g.fillStyle = col('#3a3630');
     g.fillRect(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6);
     g.strokeStyle = dark ? '#2a221c' : '#8a857a';

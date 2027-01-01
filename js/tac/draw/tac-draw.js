@@ -12,15 +12,11 @@ function tacDrawSurroundings(g, G, B, T) {
     if (d.road) {
       TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
     } else if (!B.ship) {
-      tacBandBg(g, b, d, s, T);
+      if (!TAC_NB_HOUSE.has(d.nm)) tacBandBg(g, b, d, s, T);
       if (B.exp[s] !== undefined) {
-        const ex = B.exp[s];
-        if (ex > 0.02) {
-          g.fillStyle = B.expL[s]
-            ? 'rgba(255,90,30,' + (0.35 + 0.15 * Math.sin(T * 6)).toFixed(2) + ')'
-            : 'rgba(255,110,40,' + (ex * 0.5).toFixed(2) + ')';
-          g.fillRect(b[0], b[1], b[2], b[3]);
-        }
+        tacNbHeat(g, G, B, s, T);
+        const r = tacNbFront(G, s);
+        TAC.hits.push({ t: 'side', s, x: r[0], y: r[1], w: r[2], h: r[3] });
         TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
       }
       if (!TAC_BANDT[d.nm]) {
@@ -52,11 +48,12 @@ function tacDrawSurroundings(g, G, B, T) {
     const lb =
       TAC_SDN[s] +
       '側 ' +
-      d.nm +
+      tacSideNm(B, s) +
       (d.road && !d.big ? '（大型車禁入）' : '') +
       (showExp ? (B.expL[s] ? ' 已延燒！' : ' 受熱 ' + Math.round(B.exp[s] * 100) + '%') : '');
     if (B.exp[s] > 0.5) g.fillStyle = '#ff8a6a';
-    if (s === 'n' || s === 's') {
+    if (!d.road && TAC_NB_HOUSE.has(d.nm)) tacNbLabel(g, G, s, lb, B.exp[s] > 0.5);
+    else if (s === 'n' || s === 's') {
       g.textAlign = 'left';
       g.fillText(lb, b[0] + 6, b[1] + b[3] / 2);
     } else {
@@ -100,9 +97,14 @@ function tacStill(g, id, sub, draw) {
 }
 /** 遠處街廓；有水面（會動）時不存 */
 function tacFarCached(g, G, B, T) {
-  if (TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面')) return tacFarTiles(g, G, B, T);
-  const sub = TAC_SIDES.map((s) => (B.sd[s].road ? 'r' : B.sd[s].nm) + G.far[s].join()).join('|');
-  tacStill(g, 'far', sub, (q) => tacFarTiles(q, G, B, T));
+  if (TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面')) {
+    tacStill(g, 'nb', tacNbKey(G, B), (q) => tacNbDraw(q, G, B));
+    return tacFarTiles(g, G, B, T);
+  }
+  tacStill(g, 'far', tacNbKey(G, B) + TAC_SIDES.map((s) => G.far[s].join()).join('|'), (q) => {
+    tacNbDraw(q, G, B);
+    tacFarTiles(q, G, B, T);
+  });
 }
 /** 四周道路與街道現場的路面 */
 function tacRoadCached(g, G, B) {
@@ -116,16 +118,16 @@ function tacFarTiles(g, G, B, T) {
   const v = TAC.vr,
     seen = (r) => r[0] < v.x + v.w && r[0] + r[2] > v.x && r[1] < v.y + v.h && r[1] + r[3] > v.y;
   // 對街：跟其他沒有路的一側同類（農地邊的路，對面也是田），都沒有就畫民宅
-  const over = TAC_SIDES.map((s) => B.sd[s]).find((d) => !d.road && !TAC_BAND_HARD.has(d.nm));
+  const over = tacNbOver(B);
   for (const s of ['w', 'e', 'n', 's']) {
     const d = B.sd[s],
       hz = s === 'n' || s === 's',
-      nm = d.road ? (over ? over.nm : B.out ? '' : '民宅') : d.nm,
+      nm = d.road ? over : d.nm,
       b = G.far[s],
       w = 46,
       sg = s === 'n' || s === 'w' ? -1 : 1,
       e0 = sg < 0 ? (hz ? b[1] : b[0]) - w - (d.road ? 6 : 0) : (hz ? b[1] + b[3] : b[0] + b[2]) + (d.road ? 6 : 0);
-    if (!nm) continue;
+    if (!nm || TAC_NB_HOUSE.has(nm)) continue; // 房子由 tacNbDraw 整片畫
     for (let i = 0; i < 12; i++) {
       const p = e0 + sg * i * w,
         x = -((i * 37) % 90),
@@ -457,6 +459,7 @@ function tacDrawEntrances(g, B, G, TP, vf, t, T) {
       }
       continue;
     }
+    if (e.back && vf === B.bf) tacBackDoorDraw(g, d, e, t);
     if (e.lock && e.known && vf === B.bf) {
       g.fillStyle = '#8a2f2a';
       if (hz) g.fillRect(d[0] - t * 0.18, d[1] - 4, t * 0.36, 8);

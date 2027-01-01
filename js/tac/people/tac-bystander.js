@@ -195,7 +195,7 @@ function tacByRoute(B, p, tf, tc) {
     c = p.c;
   for (const [nf, nc] of path) {
     if (nf < 0) {
-      const e = B.ents.find((/** @type {any} */ x) => x.c === c && !(x.shop && x.lock)) || B.ents[0],
+      const e = B.ents.find((/** @type {any} */ x) => x.c === c && !tacEntShut(x)) || B.ents[0],
         d = (e && e.pt) || B.L.door[e ? e.side : B.arr] || [0, 0];
       wp.push({ f, c, x: d[0], y: d[1] }, { f: -1, c: 0, x: d[0], y: d[1], side: e ? e.side : B.arr });
       break;

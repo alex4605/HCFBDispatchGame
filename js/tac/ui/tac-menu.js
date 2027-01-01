@@ -18,6 +18,8 @@ const TAC_MENU_MUTE = { search2: 1, hsearch: 1, gas: 1, vvent: 1, ladder: 1, mas
 /** @param {TacticalState} B @param {Squad} q @param {string} k @param {string | null} side @param {number} f */
 function tacClickOrd(B, q, k, side, f) {
   if (side && k === 'guide') return k; // 引導目的地為屋外安全區（f=-1）
+  // 防火巷的後門：破壞、門控與送風都走得進去
+  if (side && !tacIn(q) && tacBackDoor(B, side) && (k === 'force' || k === 'dctrl' || k === 'ppv')) return k;
   if (side && B.exp[side] !== undefined && !B.sd[side].road) k = q.ty === 'pump' || q.vol ? 'cover' : '';
   else if (side && k !== 'truck' && k !== 'cover' && k !== 'guard' && k !== 'force' && k !== 'dctrl')
     k = tacIn(q)

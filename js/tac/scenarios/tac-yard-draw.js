@@ -227,7 +227,8 @@ function tacYardCell(g, G, B, n, x, r) {
         g.fill();
       }
     }
-  } else if (k === 'home') {
+  } else if (k === 'home' && !dark) tacNbCell(g, G.L, n, r, 6);
+  else if (k === 'home') {
     g.fillStyle = dark ? '#1a1816' : '#4a3530';
     g.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
     g.strokeStyle = dark ? '#2a221c' : '#8a5a4a';

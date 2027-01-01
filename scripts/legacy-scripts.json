@@ -445,6 +445,8 @@
   "js/tac/building/tac-building-systems.js",
   "js/tac/fire/tac-bleve.js",
   "js/tac/building/tac-surroundings-road.js",
+  "js/tac/building/tac-neighbor.js",
+  "js/tac/draw/tac-neighbor-roof.js",
   "js/tac/building/tac-road-paint.js",
   "js/tac/building/tac-street-paint.js",
   "js/tac/road/tac-road.js",

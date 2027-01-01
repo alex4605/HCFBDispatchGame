@@ -83,35 +83,6 @@ function tacBandBg(g, b, d, s, T) {
       g.textBaseline = 'middle';
       g.fillText('（高架橋下方，懸空）', b[0] + b[2] / 2, b[1] + b[3] * 0.7);
     }
-  } else if (nm === '騎樓店面' || nm === '民宅' || nm === '鄰棟' || nm === '廠區') {
-    g.fillStyle = '#1d1b18';
-    g.fillRect(b[0], b[1], b[2], b[3]);
-    const L = hz ? b[2] : b[3];
-    let u = 0;
-    while (u < L) {
-      const w = (nm === '廠區' ? 60 : 28) + rnd() * (nm === '廠區' ? 50 : 24);
-      const r = hz ? [b[0] + u + 1, b[1] + 3, w - 2, b[3] - 6] : [b[0] + 3, b[1] + u + 1, b[2] - 6, w - 2];
-      g.fillStyle = nm === '廠區' ? '#2c2e30' : ['#2c2823', '#27241f', '#302b25'][Math.floor(rnd() * 3)];
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      g.strokeStyle = 'rgba(0,0,0,.4)';
-      g.lineWidth = 1;
-      g.strokeRect(r[0] + 0.5, r[1] + 0.5, r[2] - 1, r[3] - 1);
-      if (nm === '廠區') {
-        g.strokeStyle = 'rgba(255,255,255,.06)';
-        for (let q = 4; q < (hz ? r[2] : r[3]); q += 5) {
-          g.beginPath();
-          if (hz) {
-            g.moveTo(r[0] + q, r[1]);
-            g.lineTo(r[0] + q, r[1] + r[3]);
-          } else {
-            g.moveTo(r[0], r[1] + q);
-            g.lineTo(r[0] + r[2], r[1] + q);
-          }
-          g.stroke();
-        }
-      }
-      u += w;
-    }
   } else if (nm === '工區圍籬' || nm === '停車場邊界' || nm === '貨櫃堆') {
     g.fillStyle = '#1c1b18';
     g.fillRect(b[0], b[1], b[2], b[3]);

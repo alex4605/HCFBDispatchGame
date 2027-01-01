@@ -62,6 +62,7 @@ function tacGeo(B) {
   const mpu = (B.park && B.park.mpu) || 4.5,
     vs = Math.max(mob ? 3.2 : 4, Math.min(16, (bw + 20) / (L.GW * mpu + 16), (bh + 20) / (L.GH * mpu + 16)));
   TAC.vs = vs;
+  const nb = tacNbGaps(B, vs, mob, pad);
   /** @param {number} bx @param {number} by */
   const at = (bx, by) => ({
     t,
@@ -77,6 +78,7 @@ function tacGeo(B) {
     mob,
     L,
     vs,
+    nb,
     r: (c) => {
       const n = L.N[c];
       return [bx + n.gx * t, by + n.gy * t, n.gw * t, n.gh * t];
@@ -121,7 +123,7 @@ function tacStage(G, s, i, B) {
   G = tacQuayG(G);
   const d = tacDoor(G, s),
     a = 34 + (i % 8) * 36,
-    b = 0;
+    b = G.nb[s].off - 22; // 防火巷窄，站在巷子中間
   return s === 'n'
     ? [d[0] + a, G.by - 22 - b]
     : s === 's'

@@ -82,18 +82,20 @@ function tacCrossBld(G, a, b) {
 function tacPerim(G, a, b) {
   const inB = (/** @type {number[]} */ p) => p[0] > G.bx && p[0] < G.bx + G.bw && p[1] > G.by && p[1] < G.by + G.bh;
   if (inB(a) || inB(b) || !tacCrossBld(G, a, b)) return [a, b];
-  const m = 22,
-    x0 = G.bx - m,
-    y0 = G.by - m,
-    x1 = G.bx + G.bw + m,
-    y1 = G.by + G.bh + m,
+  // 防火巷走巷子中間；緊貼鄰棟的那一側走不過去，除非沒有別的路
+  const W = G.nb,
+    wall = [W.n.wall, W.e.wall, W.s.wall, W.w.wall], // 轉角 i 到 i+1 沿著哪一側
+    x0 = G.bx - W.w.off,
+    y0 = G.by - W.n.off,
+    x1 = G.bx + G.bw + W.e.off,
+    y1 = G.by + G.bh + W.s.off,
     C = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
   let best = [a, b],
     bd = Infinity;
   for (let i = 0; i < 4; i++)
     for (const j of [i, (i + 1) % 4, (i + 3) % 4]) {
       const P = i === j ? [a, C[i], b] : [a, C[i], C[j], b];
-      let d = 0,
+      let d = i !== j && wall[j === (i + 1) % 4 ? i : j] ? 1e5 : 0,
         ok = true;
       for (let k = 1; k < P.length && ok; k++) {
         ok = !tacCrossBld(G, P[k - 1], P[k]);

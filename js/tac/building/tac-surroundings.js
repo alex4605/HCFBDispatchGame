@@ -53,6 +53,7 @@ function tacSite(inc, B) {
   // 出入口：北、南、西側開在樓梯間，東側開在走廊盡頭
   B.ents = roads.map((s) => ({ side: s, c: B.L.ent[s] }));
   tacExtraEnts(B);
+  tacAlleyInit(inc, B);
   tacHydPlace(inc, B);
   // 送水口在最寬的道路一側
   // 連結送水管：七層以上，或五、六層的大型場所（百貨、醫院、機構、超高層）
@@ -92,6 +93,7 @@ const tacHydN = (B) => (B.hyd && B.hyd.draft ? B.hyd.nm + '吸水點' : B.hyd &&
 // 大型車（雲梯、幫浦等）能否停在某側
 function tacCanSide(B, q, s) {
   const d = B.sd[s];
+  if (tacAlley(B, s)) return '該側為防火巷，太窄，只能走人，車輛進不去';
   if (!d.road) return '該側為' + d.nm + '，無法停車';
   if (BIG[q.code] && !d.big) return '該側為' + d.nm + '，大型車禁入';
   return '';

@@ -114,7 +114,7 @@ function tacAdj(B, f, c, opt) {
     if (f < B.F - 1 && ok(f + 1)) r.push([f + 1, c]);
     if (f === B.F - 1 && !B.out && B.rfCells && !isBot) r.push([B.F, c]);
   } else if (opt && opt.lift) r.push(...tacLiftHops(B, f, c));
-  if (f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock))) r.push([-1, 0]);
+  if (f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !tacEntShut(e))) r.push([-1, 0]);
   else if (!noLad && f >= B.bf && f < B.F && tacLadderOpenAt(B, f, c).length) r.push([-1, 0]);
   return r;
 }
@@ -180,7 +180,7 @@ function tacPath(B, f0, c0, tf, tc, opt) {
     noLad = opt === true || isBot || !!(opt && opt.noLad),
     lift = !!(opt && opt !== true && opt.lift);
   let pv = (B.cz ? B.cz.size : 0) * 31 + (B.ents ? B.ents.length : 0) + (B.sbar ? 7919 : 0) + (B.elOn ? 104729 : 0);
-  if (B.ents) for (let i = 0; i < B.ents.length; i++) if (B.ents[i].shop && B.ents[i].lock) pv += 1024 * (i + 1);
+  if (B.ents) for (let i = 0; i < B.ents.length; i++) if (tacEntShut(B.ents[i])) pv += 1024 * (i + 1);
   if (B.ladders && B.ladders.length) {
     let lo = 0;
     for (let i = 0; i < B.ladders.length; i++) {

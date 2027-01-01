@@ -8,8 +8,9 @@ function tacRtfLadSpot(B, t) {
     if (n.ty !== 'room' || !n.wins || !n.wins.length) continue;
     if (!tacRtfReach(B, t.f, n.c, t.f, t.c)) continue;
     for (const side of n.wins) {
+      if (tacAlley(B, side)) continue; // 防火巷太窄，架不了梯
       const bar = tacWinBar(B, t.f, n.c, side);
-      const sc = (bar && bar.type !== 'none' ? 10 : 0) + (n.c === t.c ? 5 : 0);
+      const sc = (tacWalled(B, side) ? 20 : 0) + (bar && bar.type !== 'none' ? 10 : 0) + (n.c === t.c ? 5 : 0);
       if (!best || sc < best.sc) best = { f: t.f, c: n.c, side, sc };
     }
   }

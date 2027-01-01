@@ -56,7 +56,7 @@ function tacOutPath(B, q, who, ladW, cost) {
         if (x < 0) continue;
         w += x;
         if (nf !== f) w += 1.2;
-      } else if (!(f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !(e.shop && e.lock)))) w += ladW;
+      } else if (!(f <= B.bf && B.ents.some((e) => e.c === c && tacEF(B, e) === f && !tacEntShut(e)))) w += ladW;
       const nk = key(nf, nc),
         nd = d + w;
       if (nd < (dist.get(nk) ?? 1e9)) {

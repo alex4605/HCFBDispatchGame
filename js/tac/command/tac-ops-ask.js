@@ -249,7 +249,7 @@ function tacAskLock(B, p) {
   if (B.openPerim) return '現場是開放式露天區域，沿馬路都可以直接進去，沒有門鎖。';
   for (const e of B.ents) e.known = 1;
   const lk = B.ents.filter((e) => e.lock),
-    nm = (/** @type {any} */ e) => TAC_SDN[e.side] + '側' + (e.gate ? e.gateNm || '閘門' : '');
+    nm = (/** @type {any} */ e) => TAC_SDN[e.side] + '側' + (e.gate ? e.gateNm || '閘門' : e.back ? '後門' : '');
   const aj = B.ents.find((e) => e.ajar && !e.lock);
   if (aj && lk.every((e) => e.shop)) return TAC_SDN[aj.side] + '側大門剛剛跑出來就沒關，直接進去就好。';
   if (!lk.length) return B.fenced ? '圍籬閘門都開著沒上鎖，可以直接進去。' : '門都沒鎖，可以直接進去。';
@@ -273,7 +273,7 @@ function tacAskLock(B, p) {
   return (
     TAC_SDN[e.side] +
     '側的' +
-    (e.gate ? e.gateNm || '閘門' : '鐵捲門') +
+    (e.gate ? e.gateNm || '閘門' : e.back ? '後門' : '鐵捲門') +
     '我有鑰匙／遙控器，我幫你們打開。' +
     (lk.length > 1 ? '其他門是鎖著的。' : '')
   );

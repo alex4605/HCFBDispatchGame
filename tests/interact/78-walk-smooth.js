@@ -18,7 +18,7 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   }
   o.exit = [ex, far];
   // 屋外由東側到西側：不穿過現場，速度有上限，而且走得到
-  const G = { bx: 100, by: 100, bw: 300, bh: 200, t: 60 }, a = [425, 200], b = [75, 200];
+  const G = { bx: 100, by: 100, bw: 300, bh: 200, t: 60, nb: tacNbGaps({ out: 1, sd: { n: {}, e: {}, s: {}, w: {} } }, 8, false, 10) }, a = [425, 200], b = [75, 200];
   const P = tacPerim(G, a, b);
   o.round = P.length === 4 && P.every((p, i) => !i || !tacCrossBld(G, P[i - 1], p));
   TAC.vis = {}; TAC.vf = 0; TAC.spd = 0.3;

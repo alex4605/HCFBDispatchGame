@@ -77,7 +77,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
         q.cs,
         e && e.free
           ? TAC_SDN[q.dside] + '側為開放式露天邊界，可直接步入。'
-          : TAC_SDN[q.dside] + '側' + (e && e.gate ? e.gateNm || '圍籬閘門' : '入口') + '未上鎖，可直接進入。',
+          : TAC_SDN[q.dside] + '側' + tacEntNm(e) + '未上鎖，可直接進入。',
       );
       return;
     }
@@ -90,9 +90,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
       radio(
         inc,
         q.cs,
-        TAC_SDN[e.side] +
-          '側' +
-          (e.gate ? (e.gateNm || '圍籬閘門') + '剪鎖破開完成，可以進入。' : '入口破壞完成，可以進入。'),
+        TAC_SDN[e.side] + '側' + (tacEntNm(e) + (e.gate ? '剪鎖破開完成，可以進入。' : '破壞完成，可以進入。')),
       );
     }
     return;
@@ -113,7 +111,7 @@ function tacSquadOutTask(inc, B, q, k, dt, eff) {
         q.wk = 0;
         q.frc = 0;
         e.lock = 0;
-        radio(inc, q.cs, TAC_SDN[e.side] + '側入口破壞完成，門控中，控制進氣。');
+        radio(inc, q.cs, TAC_SDN[e.side] + '側' + tacEntNm(e) + '破壞完成，門控中，控制進氣。');
       }
     }
     return;

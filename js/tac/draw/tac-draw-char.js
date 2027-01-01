@@ -434,7 +434,8 @@ function tacHoseOut(B, G, ts, tp, es, d, o, lead) {
   };
   if (ts !== es) {
     if (tacOpp(ts, es)) {
-      const via = hz(ts) ? (B.sd.e.road || !B.sd.w.road ? 'e' : 'w') : B.sd.s.road || !B.sd.n.road ? 's' : 'n';
+      const [p, r] = hz(ts) ? ['e', 'w'] : ['s', 'n'],
+        via = B.sd[p].road ? p : B.sd[r].road ? r : tacAlley(B, r) ? r : p;
       turn(via);
     }
     turn(es);

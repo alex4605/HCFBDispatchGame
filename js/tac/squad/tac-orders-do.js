@@ -232,12 +232,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     q.ws = side;
     q.dside = side;
     q.ent = null;
-    if (!quiet)
-      radio(
-        inc,
-        q.cs,
-        '收到，' + TAC_TASK[k] + '，' + TAC_SDN[side] + '側' + (se.gate ? se.gateNm || '圍籬閘門' : '入口') + '。',
-      );
+    if (!quiet) radio(inc, q.cs, '收到，' + TAC_TASK[k] + '，' + TAC_SDN[side] + '側' + tacEntNm(se) + '。');
     return true;
   }
   if (k === 'vvent' && q.ty !== 'ladder') {

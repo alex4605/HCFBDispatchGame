@@ -7,9 +7,9 @@
 // 依樓高投射東南向陰影；頂樓加蓋鐵皮（藍／綠／鏽紅／銀）、樓梯間、不鏽鋼水塔（Ø1.2 m）、冷氣室外機、
 // 太陽能板、曬衣架、頂樓盆栽；大樓另有電梯機房、FRP 方形水箱與冷卻水塔；臨街面直立招牌與遮雨棚
 function tacHistDrawRoofBuilding(g, bx, by, bw, bh, seed, opts) {
-  const ppm = TAC_HIST_PPM;
-  if (bw < 4 || bh < 4) return;
   const o = opts || {};
+  const ppm = o.ppm || TAC_HIST_PPM;
+  if (bw < 4 || bh < 4) return;
   const M = (m) => m * ppm;
   const H = (k) => _thHash(seed, k, 7);
   const wm = bw / ppm,
@@ -23,7 +23,7 @@ function tacHistDrawRoofBuilding(g, bx, by, bw, bh, seed, opts) {
   g.save();
 
   // 1) 依樓高的陰影（太陽在西北，影子朝東南；約樓高 × 0.16）
-  const sh = M(floors * 3.2 * 0.16);
+  const sh = o.flat ? M(0.5) : M(floors * 3.2 * 0.16);
   g.fillStyle = 'rgba(2,6,14,.42)';
   g.beginPath();
   g.moveTo(bx + bw, by);
