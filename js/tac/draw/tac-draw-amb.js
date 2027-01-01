@@ -352,13 +352,14 @@ function tacAmbOps(g, u, v, T, fr) {
       g.fillRect(-L * 1.18, -L * 0.07, L * 0.1, L * 0.14);
     }
     g.restore();
+    const inc = S.inc.find((i) => i.id === u.inc),
+      seed = u.id * 7 + 3;
     tacVicDraw(g, sx, 0, L, wob, {
       pose: 'carry',
       bed: 'none',
-      ...tacEmsWho(
-        S.inc.find((i) => i.id === u.inc),
-        u.id * 7 + 3,
-      ),
+      ...tacEmsWho(inc, seed),
+      pack: emsPack(inc, seed, u.vstats),
+      cpr: inc && inc.pm && inc.pm.ohca ? 1 : 0,
       T,
     });
     g.restore();
