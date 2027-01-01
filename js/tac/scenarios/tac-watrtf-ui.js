@@ -384,86 +384,13 @@ function tacWatRtfRows(B, x) {
 }
 
 // ===== 2D 畫面繪製（水域地形＋流向＋LKP＋橫渡繩；RTF 熱暖冷區＋威脅＋自主警力＋護衛連線） =====
-function tacWatRtfDraw(g, G, B, n, x, r, k, dark) {
+function tacWatRtfDraw(g, G, B, n, _x, r, k) {
   if (!B.water || !k) return false;
-  const t = G.t || 0;
-  const colMap = {
-    bank: '#4c5548',
-    launch: '#5e6770',
-    pier: '#5a5e63',
-    bar: '#8d7e5e',
-    tetra: '#566573',
-    shallow: '#216b85',
-    rapid: '#185f8a',
-    deep: '#103f66',
-    eddy: '#0d3356',
-    surf: '#1f6e8c',
-    sea: '#0e3b5e',
-    reef: '#10465e',
-  };
-  g.fillStyle = dark ? '#0c1824' : colMap[k] || '#164c72';
-  g.fillRect(r[0], r[1], r[2], r[3]);
-  if (n.water && !n.bar && !n.tetra) {
-    // 水波紋動畫（依流向移動）
-    const dir = B.water.dir || 1,
-      spd = (B.water.flow || 0.4) * 18;
-    g.strokeStyle = n.swift || n.surf ? 'rgba(186,230,253,.32)' : 'rgba(125,211,252,.2)';
-    g.lineWidth = 1.2;
-    for (let i = 0; i < 3; i++) {
-      const yy = r[1] + r[3] * (0.22 + i * 0.28);
-      const off = (((t * spd * dir + i * 17) % 22) + 22) % 22;
-      g.beginPath();
-      for (let xx = r[0] - 22 + off; xx < r[0] + r[2] + 10; xx += 22) {
-        g.moveTo(Math.max(r[0], xx), yy);
-        g.quadraticCurveTo(Math.min(r[0] + r[2], xx + 6), yy - 2.5, Math.min(r[0] + r[2], xx + 12), yy);
-      }
-      g.stroke();
-    }
-    if (k === 'eddy') {
-      g.strokeStyle = 'rgba(147,197,253,.35)';
-      g.lineWidth = 1.3;
-      const cx = r[0] + r[2] / 2,
-        cy = r[1] + r[3] / 2,
-        rr = Math.min(r[2], r[3]) * 0.26;
-      g.beginPath();
-      g.arc(cx, cy, rr, t * 1.6, t * 1.6 + Math.PI * 1.4);
-      g.stroke();
-    }
-  } else if (k === 'bar') {
-    // 溪中沙洲（暴漲時水位漫上變藍）
-    const flood = B.water.rise || 0;
-    g.fillStyle = flood > 0.7 ? '#3b6978' : '#9c8c69';
-    g.beginPath();
-    g.ellipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * (0.42 - flood * 0.12), r[3] * (0.38 - flood * 0.1), 0, 0, TAU);
-    g.fill();
-  } else if (k === 'tetra') {
-    // 幾何消波塊
-    g.fillStyle = '#78828c';
-    g.strokeStyle = '#3c434a';
-    g.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      const px = r[0] + r[2] * (0.22 + (i % 2) * 0.52),
-        py = r[1] + r[3] * (0.28 + Math.floor(i / 2) * 0.44),
-        sz = Math.min(r[2], r[3]) * 0.15;
-      g.beginPath();
-      g.moveTo(px, py - sz);
-      g.lineTo(px + sz, py + sz * 0.8);
-      g.lineTo(px - sz, py + sz * 0.8);
-      g.closePath();
-      g.fill();
-      g.stroke();
-    }
-  } else if (k === 'launch') {
-    // 下水坡道斜線標記
-    g.strokeStyle = 'rgba(250,204,21,.45)';
-    g.lineWidth = 1.5;
-    for (let yy = r[1] + 6; yy < r[1] + r[3] - 4; yy += 6) {
-      g.beginPath();
-      g.moveTo(r[0] + 8, yy);
-      g.lineTo(r[0] + r[2] - 8, yy);
-      g.stroke();
-    }
-  }
+  // 淹水的地下道：路面與車照常畫，水由 tacComplexOverlay 蓋上去
+  if (B.water.mode === 'flood') return false;
+  const M = tacPR(G.t) * 2.7;
+  if (k === 'bar') ydBar(g, n, r, M, B.water.rise || 0);
+  else if (YD_WATER[k] && k !== 'tetra') ydWaterLive(g, G, B, n, r, M);
   return true;
 }
 

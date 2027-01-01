@@ -5,8 +5,14 @@
 function tacYardBase(g, G, B) {
   // 街道類現場的路面已經跟四周道路一起畫好（tacStreetDraw）
   if (tacStreet(B)) return;
-  g.fillStyle = '#24231f';
-  g.fillRect(G.bx - 5, G.by - 5, G.bw + 10, G.bh + 10);
+  tacSprite(
+    g,
+    'ydg',
+    [G.bx, G.by, G.t].join(),
+    [G.bx - 5, G.by - 5, G.bx + G.bw + 5, G.by + G.bh + 5],
+    (q) => ydGround(q, G, B),
+    true,
+  );
   g.save();
   if (B.fenced) {
     g.strokeStyle = 'rgba(205,198,180,.78)';
@@ -50,7 +56,8 @@ function tacYardCell(g, G, B, n, x, r) {
   }
   const t = G.t,
     ch = x.char || 0,
-    burnt = (x.fu < 0.05 || ch >= 0.8) && n.ty === 'room',
+    // 鷹架、瓦礫這類本來就沒有東西可燒的，沒有焦黑就不算燒過
+    burnt = ((x.fu < 0.05 && ch > 0.12) || ch >= 0.8) && n.ty === 'room',
     st = tacStreet(B),
     road = !!st && st.on.has(n.c); // 底下是 tacStreetDraw 畫好的路面
   if (n.ty === 'hall' && road) {
@@ -79,97 +86,23 @@ function tacYardCell(g, G, B, n, x, r) {
     return;
   }
   if (n.ty === 'hall') {
-    g.fillStyle = '#33322e';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    g.strokeStyle = 'rgba(233,200,90,.25)';
-    g.setLineDash([8, 8]);
-    g.lineWidth = 1.5;
-    g.beginPath();
-    if (r[2] >= r[3]) {
-      g.moveTo(r[0], r[1] + r[3] / 2);
-      g.lineTo(r[0] + r[2], r[1] + r[3] / 2);
-    } else {
-      g.moveTo(r[0] + r[2] / 2, r[1]);
-      g.lineTo(r[0] + r[2] / 2, r[1] + r[3]);
-    }
-    g.stroke();
-    g.setLineDash([]);
     if (x.pool) tacYardPool(g, r);
     tacScDraw(g, G, B, n, x, r, undefined, false, () => 0.5);
     return;
   }
-  g.fillStyle = burnt ? '#13110f' : ch > 0.35 ? '#1e1b18' : '#2a2823';
-  if (road) g.fillStyle = burnt ? 'rgba(12,10,8,.7)' : ch > 0.35 ? 'rgba(18,15,12,.5)' : 'rgba(0,0,0,0)';
-  g.fillRect(r[0], r[1], r[2], r[3]);
+  // 底下是整個場區的地面；燒過的壓黑
+  if (burnt || ch > 0.35) {
+    g.fillStyle = burnt ? 'rgba(14,12,10,.5)' : 'rgba(18,15,12,.28)';
+    g.fillRect(r[0], r[1], r[2], r[3]);
+  }
   let sd = n.c * 9301 + 49297;
   const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   const k = n.kind,
-    dark = burnt || x.fu < 0.3 || ch >= 0.5;
-  const heap = (cols, nb) => {
-    for (let i = 0; i < nb; i++) {
-      const cx = r[0] + r[2] * (0.15 + 0.7 * rnd()),
-        cy = r[1] + r[3] * (0.18 + 0.64 * rnd()),
-        rx = r[2] * (0.12 + 0.12 * rnd()),
-        ry = r[3] * (0.1 + 0.1 * rnd());
-      g.fillStyle = dark ? '#181613' : cols[i % cols.length];
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, rnd() * 3, 0, TAU);
-      g.fill();
-    }
-  };
-  if (k === 'plastic') heap(['#4a6a8a', '#7a5a4a', '#5a7a5a', '#8a8a6a'], 14);
-  else if (k === 'paper') heap(['#8a7a5a', '#9a8a6a', '#7a6a4a'], 12);
-  else if (k === 'metal') heap(['#6a6e74', '#55595e', '#7a7e84'], 12);
-  else if (k === 'ewaste') heap(['#3a3e44', '#4a4e54', '#2f6f4a'], 12);
-  else if (k === 'drum') {
-    const nx = Math.max(2, Math.floor(r[2] / (t * 0.2))),
-      ny = Math.max(2, Math.floor(r[3] / (t * 0.2)));
-    for (let i = 0; i < nx; i++)
-      for (let j = 0; j < ny; j++) {
-        if (rnd() < 0.2) continue;
-        g.fillStyle = dark ? '#1a1816' : ['#2f5f9a', '#c9a03a', '#3a3e44'][(i + j) % 3];
-        g.beginPath();
-        g.arc(r[0] + (r[2] * (i + 0.5)) / nx, r[1] + (r[3] * (j + 0.5)) / ny, t * 0.07, 0, TAU);
-        g.fill();
-      }
-  } else if (k === 'cylz') {
-    for (let i = 0; i < 12; i++) {
-      g.fillStyle = dark ? '#1a1816' : '#8a9096';
-      g.beginPath();
-      g.arc(r[0] + r[2] * (0.15 + 0.7 * rnd()), r[1] + r[3] * (0.2 + 0.6 * rnd()), t * 0.045, 0, TAU);
-      g.fill();
-    }
-  } else if (k === 'yoff' || k === 'mart') {
-    g.fillStyle = dark ? '#1a1816' : '#3f3b35';
-    g.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    g.strokeStyle = '#8a857a';
-    g.lineWidth = 3;
-    g.strokeRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    if (k === 'mart') {
-      g.fillStyle = dark ? '#1a1816' : '#4a443c';
-      for (let i = 0; i < 3; i++) g.fillRect(r[0] + r[2] * 0.15, r[1] + r[3] * (0.25 + i * 0.2), r[2] * 0.6, t * 0.05);
-    }
-  } else if (k === 'island') {
-    g.fillStyle = dark ? '#1a1816' : '#5a5650';
-    g.fillRect(r[0] + r[2] * 0.2, r[1] + r[3] * 0.1, r[2] * 0.6, r[3] * 0.8);
-    for (let i = 0; i < 2; i++) {
-      g.fillStyle = dark ? '#1a1816' : '#c8332c';
-      g.fillRect(r[0] + r[2] * 0.3, r[1] + r[3] * (0.2 + i * 0.4), r[2] * 0.4, r[3] * 0.18);
-    }
-  } else if (k === 'tank') {
-    for (let i = 0; i < 3; i++) {
-      g.strokeStyle = dark ? '#1a1816' : '#9a958a';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(r[0] + r[2] * (0.25 + i * 0.25), r[1] + r[3] * 0.5, t * 0.08, 0, TAU);
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(236,234,227,.45)';
-    g.font = '10px ' + FONT;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    g.fillText('地下油槽注油口', r[0] + r[2] / 2, r[1] + r[3] - 4);
-  } else if (x.brk) {
+    dark = burnt || (x.fu < 0.3 && ch > 0.12) || ch >= 0.5;
+  // 焦痕壓在東西下面，燒剩的輪廓才看得見；草木長在地面那一層，焦痕蓋在上面，燒光的由 ydCell 畫成灰燼
+  const nat = YD_NAT.test(k);
+  if (!nat) tacCharFloor(g, r, n, x, n.c * 11 + 3);
+  if (x.brk) {
     g.fillStyle = '#4a3a2a';
     g.fillRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4);
     g.strokeStyle = 'rgba(160,130,90,.5)';
@@ -185,58 +118,8 @@ function tacYardCell(g, G, B, n, x, r) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('防火線', r[0] + r[2] / 2, r[1] + r[3] / 2);
-  } else if (k === 'grass' || k === 'reed' || k === 'shrub') {
-    if (burnt) {
-      g.fillStyle = '#141210';
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      for (let i = 0; i < 14; i++) {
-        g.fillStyle = 'rgba(135,130,120,.38)';
-        g.fillRect(r[0] + r[2] * rnd(), r[1] + r[3] * rnd(), 3, 2);
-      }
-    } else {
-      g.fillStyle = k === 'reed' ? '#4a4a2c' : k === 'shrub' ? '#2e4028' : '#3b4a2a';
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      g.strokeStyle = k === 'reed' ? '#9a9a5a' : k === 'shrub' ? '#4e6a3a' : '#6a7a3a';
-      g.lineWidth = 1;
-      const nn = k === 'shrub' ? 10 : 28;
-      for (let i = 0; i < nn; i++) {
-        const tx = r[0] + r[2] * rnd(),
-          ty = r[1] + r[3] * rnd();
-        if (k === 'shrub') {
-          g.fillStyle = '#3e5a32';
-          g.beginPath();
-          g.arc(tx, ty, t * 0.06, 0, TAU);
-          g.fill();
-        } else {
-          g.beginPath();
-          g.moveTo(tx, ty);
-          g.lineTo(tx - 2, ty - (k === 'reed' ? 9 : 5));
-          g.moveTo(tx, ty);
-          g.lineTo(tx + 2, ty - (k === 'reed' ? 8 : 4));
-          g.stroke();
-        }
-      }
-    }
-  } else if (k === 'forest') {
-    if (burnt) {
-      g.fillStyle = '#141210';
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      for (let i = 0; i < 10; i++) {
-        g.fillStyle = '#26201a';
-        g.beginPath();
-        g.arc(r[0] + r[2] * rnd(), r[1] + r[3] * rnd(), t * 0.05, 0, TAU);
-        g.fill();
-      }
-    } else {
-      g.fillStyle = '#1a2e1e';
-      g.fillRect(r[0], r[1], r[2], r[3]);
-      for (let i = 0; i < 14; i++) {
-        g.fillStyle = ['#24402a', '#2c4c30', '#1f3824'][i % 3];
-        g.beginPath();
-        g.arc(r[0] + r[2] * (0.1 + 0.8 * rnd()), r[1] + r[3] * (0.1 + 0.8 * rnd()), t * (0.09 + 0.06 * rnd()), 0, TAU);
-        g.fill();
-      }
-    }
+  } else if (ydCell(g, G, B, n, x, r, burnt, dark)) {
+    if (k === 'cars') tacCarRow(g, r, dark, rnd);
   } else if (k === 'home' && !dark) tacNbCell(g, G.L, n, r, 6, !!(G.rd && G.rd.fl));
   else if (k === 'home') {
     g.fillStyle = dark ? '#1a1816' : '#4a3530';
@@ -251,18 +134,44 @@ function tacYardCell(g, G, B, n, x, r) {
     g.lineWidth = 3;
     g.strokeRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
   } else if (k === 'shack') {
-    g.fillStyle = dark ? '#1a1816' : '#5a6268';
-    g.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
-    g.strokeStyle = 'rgba(200,205,210,.35)';
+    // 鐵皮廠房的屋頂：浪板、屋脊、採光罩、通風器與鏽斑，每一棟顏色不同
+    const [x0, y0, w, h] = [r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12],
+      hz = w >= h;
+    g.fillStyle = dark ? '#1a1816' : ['#5a6268', '#3f5b70', '#5f6a5c', '#6b4a40'][n.c % 4];
+    g.fillRect(x0, y0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    if (hz) g.fillRect(x0, y0 + h / 2, w, h / 2);
+    else g.fillRect(x0 + w / 2, y0, w / 2, h);
+    g.strokeStyle = `rgba(225,230,235,${dark ? 0.1 : 0.16})`;
     g.lineWidth = 1;
-    for (let yy = r[1] + 10; yy < r[1] + r[3] - 8; yy += 5) {
-      g.beginPath();
-      g.moveTo(r[0] + 7, yy);
-      g.lineTo(r[0] + r[2] - 7, yy);
-      g.stroke();
+    g.beginPath();
+    for (let q = 4; q < (hz ? w : h); q += 4)
+      hz ? (g.moveTo(x0 + q, y0), g.lineTo(x0 + q, y0 + h)) : (g.moveTo(x0, y0 + q), g.lineTo(x0 + w, y0 + q));
+    g.stroke();
+    if (!dark) {
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = 'rgba(122,74,44,.3)';
+        g.fillRect(x0 + (w - 9) * rnd(), y0 + (h - 9) * rnd(), 3 + 6 * rnd(), 3 + 6 * rnd());
+      }
+      g.fillStyle = 'rgba(190,214,220,.34)';
+      for (const f of [0.22, 0.7])
+        hz ? g.fillRect(x0 + w * f, y0 + h * 0.1, 5, h * 0.3) : g.fillRect(x0 + w * 0.1, y0 + h * f, w * 0.3, 5);
     }
-  } else if (k === 'cars') tacCarRow(g, r, dark, rnd);
-  else if (k === 'wash') {
+    g.fillStyle = dark ? '#2c2a27' : '#aab2b6';
+    if (hz) g.fillRect(x0, y0 + h / 2 - 1.5, w, 3);
+    else g.fillRect(x0 + w / 2 - 1.5, y0, 3, h);
+    for (const f of [0.36, 0.64]) {
+      const [cx, cy] = hz ? [x0 + w * f, y0 + h / 2] : [x0 + w / 2, y0 + h * f];
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.beginPath();
+      g.arc(cx + 1.5, cy + 1.5, t * 0.07, 0, TAU);
+      g.fill();
+      g.fillStyle = dark ? '#37332e' : '#c9ced0';
+      g.beginPath();
+      g.arc(cx, cy, t * 0.065, 0, TAU);
+      g.fill();
+    }
+  } else if (k === 'wash') {
     g.strokeStyle = 'rgba(125,179,232,.3)';
     g.lineWidth = 1;
     for (let i = 1; i < 5; i++) {
@@ -272,7 +181,7 @@ function tacYardCell(g, G, B, n, x, r) {
       g.stroke();
     }
   }
-  tacCharFloor(g, r, n, x, n.c * 11 + 3);
+  if (nat && !burnt) tacCharFloor(g, r, n, x, n.c * 11 + 3);
   tacWaterFloor(g, r, x, n.c * 13 + 2);
   tacScDraw(g, G, B, n, x, r, k, dark, rnd);
   tacScPostDraw(g, B, x, r);

@@ -7,8 +7,8 @@ function tacRoadSurface(g, G, W, H, rd, B) {
   // 路面、路肩、車道線、中央分隔
   const x0 = 0,
     x1 = W;
-  if (rd.st) tacRsStPave(g, G, W, B);
-  else tacRoadPave(g, G, W, rd);
+  if (rd.st) tacRsStPave(g, G, W, B, H);
+  else tacRoadPave(g, G, W, rd, H);
   // 封閉車道底色
   for (const l of rd.cl) {
     g.fillStyle = 'rgba(240,160,60,.07)';
@@ -28,6 +28,21 @@ function tacRoadSurface(g, G, W, H, rd, B) {
     };
   edge(edgeN, G.top - 9);
   edge(rd.opp && !rd.st ? '對向車道外' : edgeN, G.bot + 9);
+  // 上方按鈕與下方狀態列後面壓暗，字才看得清楚
+  const tp = Math.min((TAC.rdBt || 96) + 10, Math.max(0, G.top - 4)),
+    bt = Math.min(44, Math.max(0, H - G.bot - 4));
+  for (const [y, h, k] of [
+    [0, tp, 0],
+    [H - bt, bt, 1],
+  ]) {
+    if (h < 8) continue;
+    const q = g.createLinearGradient(0, y, 0, y + h);
+    q.addColorStop(k, 'rgba(13,16,21,.86)');
+    q.addColorStop(k ? 0.35 : 0.75, 'rgba(13,16,21,.66)');
+    q.addColorStop(1 - k, 'rgba(13,16,21,0)');
+    g.fillStyle = q;
+    g.fillRect(0, y, W, h);
+  }
   // 每 50 m 刻度（不標建議長度，只是比例尺）；手機拉遠時隔幾格才寫字，不會疊在一起
   const every = G.v.s * 50 >= 62 ? 50 : G.v.s * 100 >= 62 ? 100 : 200;
   g.fillStyle = 'rgba(236,234,227,.45)';
@@ -51,8 +66,90 @@ function tacRoadSurface(g, G, W, H, rd, B) {
   if (zl >= 0) g.strokeRect(Math.min(zx0, zx1), G.top + 1, Math.abs(zx1 - zx0), zb - G.top - 2);
   g.setLineDash([]);
 }
-/** 鋪面與標線：車道線、分向限制線、標字，路外依道路種類畫人行道、側溝或護欄 @param {any} g @param {any} G @param {number} W @param {any} rd */
-function tacRoadPave(g, G, W, rd) {
+/** 路外兩側存好的圖 @type {Record<string, { cv: HTMLCanvasElement, key: string }>} */
+const RS_SIDE = {};
+/** 路外的景物自己存一張圖：天色每一格都在變的清晨傍晚，路面要重畫，這兩側不用 @param {any} g @param {number} k 哪一側 @param {any[]} sub @param {number[]} b 範圍 @param {(q: any) => void} draw */
+function tacRsSide(g, k, sub, b, draw) {
+  const m = g.getTransform ? g.getTransform() : null;
+  if (b[2] < 2 || b[3] < 2) return;
+  if (!m || !(m.a > 0) || m.b || m.c) return draw(g);
+  const C = RS_SIDE[k] || (RS_SIDE[k] = { cv: tacStillCv(), key: '' }),
+    key = [m.a, m.d, sub].join('|');
+  if (C.key !== key) {
+    C.key = key;
+    C.cv.width = Math.ceil(b[2] * m.a);
+    C.cv.height = Math.ceil(b[3] * m.d);
+    const q = cv2d(C.cv);
+    q.setTransform(m.a, 0, 0, m.d, -b[0] * m.a, -b[1] * m.d);
+    draw(q);
+  }
+  g.drawImage(C.cv, b[0], b[1], C.cv.width / m.a, C.cv.height / m.d);
+}
+/** 路外的草坡與樹：位置跟著里程走，捲動時不會跳動；高架橋下是遠遠的田與樹，壓得很暗
+ * @param {any} g @param {number} org 0 公尺在哪 @param {number} W @param {number} y0 路邊 @param {number} y1 畫面邊 @param {number} s 每公尺幾像素 @param {string} k */
+function tacRsLand(g, org, W, y0, y1, s, k) {
+  const a = Math.min(y0, y1),
+    h = Math.abs(y1 - y0),
+    sg = y1 < y0 ? -1 : 1,
+    M = Math.max(4, s),
+    c = M * 4;
+  g.save();
+  g.beginPath();
+  g.rect(0, a, W, h);
+  g.clip();
+  g.fillStyle = k === 'mtn' ? '#26351f' : '#2f3d25';
+  g.fillRect(0, a, W, h);
+  for (let j = 0; j * c < h; j++)
+    for (let i = Math.floor(-org / c) - 1; org + i * c < W + c; i++) {
+      const rnd = ydRnd(Math.abs(i * 7919 + j * 104729 + sg * 31) % 99991),
+        x = org + i * c,
+        y = y0 + sg * (j + 0.35 + 0.6 * rnd()) * c;
+      g.fillStyle = rnd() < 0.5 ? 'rgba(110,125,65,.14)' : 'rgba(8,14,5,.18)';
+      ydBlob(g, x + c * rnd(), y, c * (0.4 + 0.4 * rnd()), c * 0.4, rnd, 8);
+      g.fill();
+      ydTufts(g, [x, y - c / 2, c, c], 26, M * 0.36, ['#55683a', '#45582f'], rnd);
+      // 靠路邊只有草，越往外樹越密
+      const n = j < 1 ? 0 : k === 'mtn' ? 3 : j < 3 ? (rnd() < 0.3 ? 1 : 0) : 2;
+      for (let q = 0; q < n; q++) ydTree(g, x + c * rnd(), y + c * (rnd() - 0.5), M * (0.8 + 0.6 * rnd()), rnd, Math.floor(rnd() * 3)); // prettier-ignore
+    }
+  g.fillStyle = k === 'viaduct' ? 'rgba(8,11,15,.74)' : 'rgba(8,10,13,.3)';
+  g.fillRect(0, a, W, h);
+  g.restore();
+}
+/** 市區道路兩旁的房子：第一排面向道路，屋後隔著防火巷再一排 @param {any} g @param {number} org @param {number} W @param {number} y0 人行道外緣 @param {number} y1 畫面邊 @param {number} s @param {number} [j0] 從第幾排開始，0 是臨路的店面 */
+function tacRsRoofs(g, org, W, y0, y1, s, j0 = 0) {
+  const a = Math.min(y0, y1),
+    h = Math.abs(y1 - y0),
+    sg = y1 < y0 ? -1 : 1,
+    M = Math.max(4, s),
+    c = 12 * M,
+    at = (/** @type {number} */ i, /** @type {number} */ j) => org + (i + 0.4 * hsh(i * 31 + j * 7 + sg, 41)) * c;
+  g.save();
+  g.beginPath();
+  g.rect(0, a, W, h);
+  g.clip();
+  g.fillStyle = '#262522';
+  g.fillRect(0, a, W, h);
+  // 看整段路時只畫靠路的兩排，其餘留暗底
+  for (let j = j0, o = 0; o < h && j < (s < 4 ? 2 : 9); j++) {
+    const d = (11 + 4 * hsh(j + sg * 3, 17)) * M,
+      near = j % 2 === 0,
+      y = sg > 0 ? y0 + o : y0 - o - d;
+    for (let i = Math.floor(-org / c) - 2; org + i * c < W + c; i++) {
+      const x = at(i, j),
+        w = at(i + 1, j) - x - 0.4 * M,
+        sd = Math.abs(i * 613 + j * 97 + (sg > 0 ? 5000 : 0)) % 9973;
+      if (x > W || x + w < 0) continue;
+      tacHistDrawRoofBuilding(g, x, y, w, d, sd, { ppm: M, face: near === sg > 0 ? 'n' : 's', kind: hsh(sd, 3) < 0.5 ? 'apt' : 'house', shops: !j, awningSide: j ? null : sg > 0 ? 'n' : 's' }); // prettier-ignore
+    }
+    o += d + (near ? 2 : 6) * M;
+  }
+  g.fillStyle = 'rgba(10,11,14,.36)';
+  g.fillRect(0, a, W, h);
+  g.restore();
+}
+/** 鋪面與標線：車道線、分向限制線、標字，路外依道路種類畫人行道、側溝或護欄 @param {any} g @param {any} G @param {number} W @param {any} rd @param {number} H */
+function tacRoadPave(g, G, W, rd, H) {
   const s = G.v.s,
     X = rdaAx(g, true, s),
     city = rd.k === 'city',
@@ -88,17 +185,14 @@ function tacRoadPave(g, G, W, rd) {
       // 人行道固定寬度，後面是店面
       const wk = Math.min(strip, 24);
       rdaWalk(C, 0, W, y, y + k * wk, 'brick');
-      if (strip > wk) {
-        X.rect(0, W, y + k * wk, y + k * strip, '#35322d');
-        const sp = 5 * s;
-        for (let x = org % sp; x < W; x += sp) {
-          X.rect(x, x + 1.5, y + k * wk, y + k * strip, '#1d1b18');
-          X.rect(x + sp * 0.12, x + sp * 0.88, y + k * wk, y + k * (wk + 3), '#5b7486'); // 店面玻璃
-        }
-      }
+      tacRsSide(g, k, [org, W, y, H, s], [0, k < 0 ? 0 : y, W, k < 0 ? y : H - y], (q) =>
+        tacRsRoofs(q, org, W, y + k * wk, k < 0 ? 0 : H, s),
+      );
       X.rect(0, W, y - k * 2.5, y - k * 0.5, RDA.red);
     } else {
-      X.rect(0, W, y, y + k * strip, rd.k === 'mtn' ? '#26331f' : rd.k === 'viaduct' ? '#101317' : '#1f2a1c');
+      tacRsSide(g, k, [org, W, y, H, s, rd.k], [0, k < 0 ? 0 : y, W, k < 0 ? y : H - y], (q) =>
+        tacRsLand(q, org, W, y, k < 0 ? 0 : H, s, rd.k),
+      );
       if (rd.k === 'mtn' && k < 0) {
         // 山側：水泥側溝
         X.rect(0, W, y, y - 5, '#6a685f');

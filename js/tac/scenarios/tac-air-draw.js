@@ -35,6 +35,17 @@ function airSide(B, A, G) {
 }
 
 // ===== 地面 =====
+/** 鋪面以外的草坪，邊緣補到道路旁 @param {any} g @param {any} G @param {any} B */
+function airTurf(g, G, B) {
+  const rnd = ydRnd(fnSite(B) % 9973);
+  g.fillStyle = YD_WILD.grass;
+  g.fillRect(G.bx - 9, G.by - 9, G.bw + 18, G.bh + 18);
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = i % 2 ? 'rgba(120,140,74,.3)' : 'rgba(12,18,8,.3)';
+    g.fillRect(G.bx - 9 + (G.bw + 18) * rnd(), i % 4 < 2 ? G.by - 9 + 8 * rnd() : G.by + G.bh + 8 * rnd(), 1.4, 2.4);
+  }
+  ydWild(g, G, B, tacPR(G.t) * 2.7);
+}
 /** 鋪面：機坪與跑道是混凝土版塊，迫降的飛機停在草地上 @param {CanvasRenderingContext2D} g @param {any} G @param {any} B */
 function airGround(g, G, B) {
   const inc = S.inc.find((i) => i.tac === B),
@@ -42,6 +53,14 @@ function airGround(g, G, B) {
     y0 = Math.min(
       ...B.L.N.filter((/** @type {any} */ n) => n.ty === 'hall').map((/** @type {any} */ n) => G.r(n.c)[1]),
     );
+  tacSprite(
+    g,
+    'airg',
+    [G.bx, G.by, G.t, turf].join(),
+    [G.bx - 9, G.by - 9, G.bx + G.bw + 9, G.by + G.bh + 9],
+    (q) => airTurf(q, G, B),
+    true,
+  );
   for (const n of B.L.N) {
     const x = tacCel(B, 0, n.c),
       r = G.r(n.c),
@@ -68,7 +87,24 @@ function airGround(g, G, B) {
   g.beginPath();
   for (const n of B.L.N) if (!/^(grass|reed)$/.test(n.kind || '') && !(turf && G.r(n.c)[1] > y0 + 1)) ((r) => g.rect(r[0], r[1], r[2], r[3]))(G.r(n.c)); // prettier-ignore
   g.clip();
-  // 版塊接縫、油漬
+  // 混凝土版塊：每一塊新舊不同，接縫、油漬、輪胎痕
+  for (let i = 0, y = G.by; y < G.by + G.bh; y += sl)
+    for (let x = G.bx; x < G.bx + G.bw; x += sl, i++) {
+      const q = hsh(i, 49);
+      g.fillStyle = q > 0.5 ? `rgba(226,226,214,${(q - 0.5) * 0.1})` : `rgba(0,0,0,${(0.5 - q) * 0.2})`;
+      g.fillRect(x, y, sl, sl);
+    }
+  g.strokeStyle = 'rgba(12,12,14,.2)';
+  g.lineWidth = Math.max(1.5, G.t * 0.035);
+  for (let i = 0; i < 5; i++) {
+    const x = G.bx + G.bw * hsh(i, 50),
+      y = G.by + G.bh * (0.1 + 0.8 * hsh(i, 51)),
+      a = G.t * (1.2 + 1.6 * hsh(i, 52)),
+      c = G.t * (hsh(i, 53) - 0.5);
+    g.beginPath();
+    for (const d of [0, G.t * 0.13]) (g.moveTo(x, y + d), g.quadraticCurveTo(x + a * 0.6, y + d, x + a, y + d + c));
+    g.stroke();
+  }
   g.strokeStyle = 'rgba(0,0,0,.24)';
   g.lineWidth = 1;
   g.beginPath();

@@ -284,7 +284,7 @@ function fnRoomDraw(g, r, kind, seed, ch, t, doors, win) {
     if (q.rot) g.rotate((q.rot * Math.PI) / 2);
     P.sd = Math.floor(q.o.sd * 233280);
     FN_ART[q.k](P, q.w, q.d, q.o);
-    if (ch >= 0.62 && !FN_HARD.test(q.k)) fnChar(P, q.w, q.d);
+    if (ch >= 0.62 && !q.o.flat && !q.o.hard && !FN_HARD.test(q.k)) fnChar(P, q.w, q.d);
     g.restore();
   }
   g.restore();

@@ -268,35 +268,26 @@ const tacFillDone = (B) =>
       '完成，交由場方持續監看'
     : '';
 
-function tacFillDraw(g, _G, B, n, x, r, k, dark, rnd) {
+function tacFillDraw(g, G, B, n, x, r, k, dark) {
   if (!tacFillOn(B)) return false;
-  const blob = (/** @type {string[]} */ cols, /** @type {number} */ nb, /** @type {number} */ s) => {
-    for (let i = 0; i < nb; i++) {
-      g.fillStyle = cols[i % cols.length];
-      g.beginPath();
-      g.ellipse(
-        r[0] + r[2] * (0.12 + 0.76 * rnd()),
-        r[1] + r[3] * (0.12 + 0.76 * rnd()),
-        r[2] * s * (0.6 + rnd()),
-        r[3] * s * (0.5 + 0.7 * rnd()),
-        rnd() * 3,
-        0,
-        TAU,
-      );
-      g.fill();
-    }
-  };
+  // 垃圾面不會動，存成圖
+  const face = (/** @type {string} */ v) =>
+    tacSprite(g, 'lf' + n.c, [r, v, !!dark].join(), [r[0], r[1], r[0] + r[2], r[1] + r[3]], (q) => {
+      const P = new FnPen(q, tacPR(G.t) * 2.7, dark ? 0.7 : 0, 1);
+      P.sd = n.c * 911 + 17;
+      q.beginPath();
+      q.rect(r[0], r[1], r[2], r[3]);
+      q.clip();
+      q.translate(r[0] + r[2] / 2, r[1] + r[3] / 2);
+      FN_ART.waste(P, r[2], r[3], { v });
+    });
   g.save();
   g.beginPath();
   g.rect(r[0], r[1], r[2], r[3]);
   g.clip();
   let hit = true;
   if (k === 'gmix') {
-    if (x.cov) blob(['#6b5437', '#77603f', '#5f4a30'], 26, 0.13);
-    else {
-      blob(dark ? ['#1d1a16', '#25201a'] : ['#5b5648', '#6a6350', '#4d4a3e'], 12, 0.15);
-      blob(dark ? ['#1a1815', '#2a251f'] : ['#7d8fa8', '#a39a86', '#6f8763', '#94705f', '#c9c3b2'], 46, 0.022);
-    }
+    face(x.cov ? 'cov' : 'mix');
     if (x.dug) {
       g.strokeStyle = 'rgba(20,18,15,.7)';
       g.lineWidth = 2;
@@ -307,9 +298,15 @@ function tacFillDraw(g, _G, B, n, x, r, k, dark, rnd) {
         g.stroke();
       }
     }
-  } else if (k === 'gcov') blob(['#5f5a38', '#6b6540', '#57613a'], 24, 0.13);
-  else if (k === 'soil') blob(['#7a5f3c', '#6b5333', '#8a6d47'], 14 + 6 * B.fill.soil, 0.05 + 0.03 * B.fill.soil);
-  else if (k === 'leach') {
+  } else if (k === 'gcov') face('green');
+  else if (k === 'soil') {
+    // 備用的土堆，用掉就變小
+    const P = new FnPen(g, tacPR(G.t) * 2.7, dark ? 0.6 : 0, 1),
+      q = 0.45 + 0.15 * Math.min(3, B.fill.soil);
+    P.sd = 77 + n.c;
+    g.translate(r[0] + r[2] / 2, r[1] + r[3] * 0.55);
+    ydHeap(P, r[2] * q, r[3] * q * 0.8, ['#6b5333', '#7d6340', '#90734c'], ['#8a6d47', '#5f4a2e'], 4, 0.16);
+  } else if (k === 'leach') {
     g.fillStyle = '#23302a';
     g.beginPath();
     g.roundRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.12, r[2] * 0.76, r[3] * 0.76, 10);

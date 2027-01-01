@@ -5,22 +5,6 @@
 function tacMajorDraw(g, G, B, n, x, r, k, dark) {
   const t = G.t;
   if (n.trk) {
-    g.strokeStyle = '#8a857a';
-    g.lineWidth = 2;
-    for (const yy of [0.35, 0.65]) {
-      g.beginPath();
-      g.moveTo(r[0], r[1] + r[3] * yy);
-      g.lineTo(r[0] + r[2], r[1] + r[3] * yy);
-      g.stroke();
-    }
-    g.strokeStyle = 'rgba(138,133,122,.5)';
-    g.lineWidth = 2;
-    for (let xx = r[0] + 4; xx < r[0] + r[2]; xx += 9) {
-      g.beginPath();
-      g.moveTo(xx, r[1] + r[3] * 0.28);
-      g.lineTo(xx, r[1] + r[3] * 0.72);
-      g.stroke();
-    }
     if (B.pwOn) {
       g.strokeStyle = 'rgba(233,193,59,.55)';
       g.setLineDash([3, 5]);
@@ -30,10 +14,6 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
       g.stroke();
       g.setLineDash([]);
     }
-  }
-  if (n.plat) {
-    g.fillStyle = 'rgba(233,193,59,.7)';
-    g.fillRect(r[0], r[1] + 2, r[2], 3);
   }
   if (k === 'rcar' || k === 'loco') {
     tacTrainDraw(g, B, n, r, k, dark);
@@ -66,19 +46,6 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
     }
     return true;
   }
-  if (k === 'slope') {
-    g.fillStyle = '#4a3a2a';
-    g.fillRect(r[0], r[1], r[2], r[3]);
-    for (let i = 0; i < 12; i++) {
-      const a = ((n.c * 17 + i * 31) % 97) / 97,
-        b = ((n.c * 7 + i * 13) % 89) / 89;
-      g.fillStyle = i % 2 ? '#6a5a48' : '#5a4a38';
-      g.beginPath();
-      g.arc(r[0] + r[2] * a, r[1] + r[3] * b, t * 0.05 + (i % 3) * 2, 0, TAU);
-      g.fill();
-    }
-    return true;
-  }
   if (k === 'crowd' || k === 'venue' || k === 'gate') {
     if (k === 'gate') {
       g.fillStyle = '#3a3833';
@@ -102,13 +69,6 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
       g.textBaseline = 'top';
       g.fillText('人群 ' + Math.round(d * 100) + '%', r[0] + r[2] / 2, r[1] + 14);
     }
-    return true;
-  }
-  if (k === 'stage') {
-    g.fillStyle = dark ? '#1a1816' : '#3a2a4a';
-    g.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
-    g.fillStyle = 'rgba(233,193,59,.6)';
-    for (let i = 0; i < 4; i++) g.fillRect(r[0] + r[2] * (0.15 + i * 0.2), r[1] + 6, 4, 4);
     return true;
   }
   if (k === 'ebox') {
