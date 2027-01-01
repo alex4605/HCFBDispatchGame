@@ -261,7 +261,7 @@ function tacGearOrder(B, q) {
   };
 }
 // 地上的空氣呼吸器（黃色氣瓶＋黑色背架）
-function tacScbaProp(g, x, y, r, a) {
+function tacScbaProp(g, x, y, r, a, lv = 0) {
   g.save();
   g.translate(x, y);
   g.rotate(a);
@@ -269,9 +269,13 @@ function tacScbaProp(g, x, y, r, a) {
   g.fillRect(-r * 0.9 + 1, -r * 0.32 + 1, r * 1.8, r * 0.64);
   g.fillStyle = '#1f2328';
   g.fillRect(-r * 0.95, -r * 0.36, r * 1.9, r * 0.72);
-  g.fillStyle = '#facc15';
+  const [col, ring] = TAC_CYL_COL[lv] || TAC_CYL_COL[0];
+  g.fillStyle = col;
   scRR(g, -r * 0.85, -r * 0.26, r * 1.6, r * 0.52, r * 0.25);
   g.fill();
+  g.fillStyle = ring;
+  g.fillRect(-r * 0.45, -r * 0.26, r * 0.12, r * 0.52);
+  if (lv === 2) g.fillRect(-r * 0.2, -r * 0.26, r * 0.12, r * 0.52);
   g.fillStyle = '#9ca3af';
   g.fillRect(r * 0.75, -r * 0.12, r * 0.25, r * 0.24);
   g.restore();

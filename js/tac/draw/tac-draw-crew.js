@@ -42,18 +42,20 @@ function tacPTorso(g, r, col, edge, k) {
   g.stroke();
 }
 function tacPFeet(g, r, step, col, toe) {
-  if (!step) return;
-  const s = step * r * 0.5;
+  if (!step && !toe) return;
+  // 有鞋頭配色的鞋：往前露出一點，站著不動也看得到
+  const s = step * r * 0.5,
+    f = toe ? r * 0.55 : 0;
   g.fillStyle = col;
   g.beginPath();
-  g.ellipse(s, -r * 0.46, r * 0.32, r * 0.2, 0, 0, TAU);
-  g.ellipse(-s, r * 0.46, r * 0.32, r * 0.2, 0, 0, TAU);
+  g.ellipse(f + s, -r * 0.46, r * 0.32, r * 0.2, 0, 0, TAU);
+  g.ellipse(f - s, r * 0.46, r * 0.32, r * 0.2, 0, 0, TAU);
   g.fill();
   if (toe) {
     g.fillStyle = toe;
     g.beginPath();
-    g.arc(s + r * 0.2, -r * 0.46, r * 0.1, 0, TAU);
-    g.arc(-s + r * 0.2, r * 0.46, r * 0.1, 0, TAU);
+    g.ellipse(f + s + r * 0.2, -r * 0.46, r * 0.15, r * 0.19, 0, 0, TAU);
+    g.ellipse(f - s + r * 0.2, r * 0.46, r * 0.15, r * 0.19, 0, 0, TAU);
     g.fill();
   }
 }

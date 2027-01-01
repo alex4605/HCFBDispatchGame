@@ -64,9 +64,10 @@ function tacPLowBody(g, r, low, fn) {
 }
 /**
  * 背上的氣瓶與背架。站著時從上面只看得到瓶身露在背後；越往前趴，越看得到整支氣瓶順著背脊平躺在兩肩之間，瓶閥在腰側那一端
- * @param {string} col 瓶身 @param {string} ring 識別環
+ * @param {number} lv 等級（TAC_CYL_COL）：2 級上端有數位氣量顯示
  */
-function tacPCyl(g, r, low, col, ring) {
+function tacPCyl(g, r, low, lv) {
+  const [col, ring] = TAC_CYL_COL[lv] || TAC_CYL_COL[0];
   const x0 = -r * tacLowMix(low, 1.0, 1.1, 1.52),
     x1 = -r * tacLowMix(low, 0.34, 0.26, 0.2),
     h = r * tacLowMix(low, 0.36, 0.33, 0.29),
@@ -91,6 +92,13 @@ function tacPCyl(g, r, low, col, ring) {
   }
   g.fillStyle = ring;
   g.fillRect(x0 + L * 0.24, -h, r * 0.1, h * 2);
+  if (lv === 2) {
+    g.fillRect(x0 + L * 0.42, -h, r * 0.1, h * 2);
+    if (low) {
+      g.fillStyle = '#a7f3d0';
+      g.fillRect(x0 + L * 0.66, -h * 0.5, L * 0.18, h);
+    }
+  }
   g.fillStyle = '#4b5563';
   g.beginPath();
   g.arc(low ? x0 - r * 0.02 : x1, 0, r * 0.12, 0, TAU);

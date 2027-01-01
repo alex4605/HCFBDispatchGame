@@ -70,6 +70,7 @@ function tacSquadCrew(X, Q) {
     isTc = !!q.tcert,
     role = isTc ? 'tcert' : q.ty === 'resc' ? 'rescue' : isEms ? 'ems' : 'fire',
     hazLv = isTc || q.sdb ? '' : q.ppe || '',
+    kit = tacKitOf(q),
     lampBox = q.f >= 0 && !B.out && q.f < B.F && !q.mil ? tacRoomAt(B, G, p) : null,
     lampX = lampBox && tacCel(B, vf, lampBox[4]),
     lampK = lampBox ? skyRoomDark(B, vf, lampX, tacPowerOn(inc), tacRoomLit(inc, B, vf, lampBox[4])) : 0;
@@ -83,7 +84,7 @@ function tacSquadCrew(X, Q) {
     if (gm && gm.hide) continue;
     if (gm && gm.step && i === 0) Q.tagP = [gm.x, gm.y]; // 走進來的途中，進度條跟著隊長
     if (gm) {
-      if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a);
+      if (!isEms && !isTc && gm.cyl) tacScbaProp(g, gm.cyl[0], gm.cyl[1], fr, gm.a, kit.cyl);
       tacMan(g, gm.x, gm.y, fr, '#f3c43b', gm.a, {
         scba: !isEms && !isTc && !q.sdb && gm.scba,
         role,
@@ -109,6 +110,7 @@ function tacSquadCrew(X, Q) {
         pose: gm.pose,
         t: T + i * 0.37 + qun * 0.11,
         haz: hazLv,
+        ...kit,
       });
       continue;
     }
@@ -184,6 +186,7 @@ function tacSquadCrew(X, Q) {
             ? q.task
             : '',
       haz: hazLv,
+      ...kit,
       low,
       down: !!q.down,
     });

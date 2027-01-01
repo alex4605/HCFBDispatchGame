@@ -93,19 +93,36 @@ function tacPBallisticHelmet(g, r, band) {
 
 // 化災防護衣（A：氣密全身式、B：防濺式＋外背 SCBA、C：連身防護衣＋全面罩濾毒罐）
 function tacPHaz(g, r, lv, o) {
-  const suit = lv === 'A' ? '#c9d63c' : lv === 'B' ? '#ea7a1e' : '#eef2f6',
+  // 材質升級（防火纖維）仍用該級的底色，認得出 A／B／C；輕量款顏色較亮
+  const lt = o.mat === 2,
+    suit =
+      lv === 'A'
+        ? lt
+          ? '#dbe85a'
+          : '#c9d63c'
+        : lv === 'B'
+          ? lt
+            ? '#fb923c'
+            : '#ea7a1e'
+          : lt
+            ? '#ffffff'
+            : '#eef2f6',
     dark = lv === 'A' ? '#8f9c22' : lv === 'B' ? '#a8530f' : '#b6bfcc';
   const glove = lv === 'C' ? '#22c55e' : lv === 'B' ? '#1f2937' : '#14532d';
   const low = o.low || 0,
+    mat = o.mat || 0,
     boot = lv === 'C' ? '#facc15' : '#111827',
     armW = lv === 'A' ? 0.46 : 0.4;
-  if (low) tacPLowLegs(g, r, low, o.step, suit, boot);
+  if (low) tacPLowLegs(g, r, low, o.step, suit, boot, mat ? (lv === 'C' ? '#94a3b8' : '#e2e8f0') : undefined);
   else tacPFeet(g, r, o.step, boot);
   if (low > 1 && !o.pose) tacPLowArms(g, r, o.step, suit, glove, armW);
   else tacPArms(g, r, o.pose, o.step, suit, glove, armW, o.t);
-  tacPLowBody(g, r, low, () => tacPHazBody(g, r, lv, suit, dark));
+  tacPLowBody(g, r, low, () => {
+    tacPHazBody(g, r, lv, suit, dark);
+    if (mat) tacPHazMat(g, r, lv, mat);
+  });
   if (lv === 'B')
-    tacPCyl(g, r, low, '#9ca3af', '#4b5563'); // 外背 SCBA
+    tacPCyl(g, r, low, o.cyl || 0); // 外背 SCBA
   else if (lv === 'A' && low) {
     // 趴低時，衣內的氣瓶在背上撐出一條長形隆起
     g.fillStyle = 'rgba(70,82,10,.32)';
@@ -113,7 +130,29 @@ function tacPHaz(g, r, lv, o) {
     g.ellipse(-r * tacLowMix(low, 0.6, 0.7, 0.86), 0, r * tacLowMix(low, 0.4, 0.5, 0.66), r * 0.36, 0, 0, TAU);
     g.fill();
   }
-  tacPLowHead(g, r, low, () => tacPHazHead(g, r, lv, suit));
+  tacPLowHead(g, r, low, () => tacPHazHead(g, r, lv, suit, o.ldv || ''));
+}
+/** 防火纖維材質：雙肩深灰耐磨片＋反光條；輕量款肩片較窄、兩條反光 @param {number} mat 1 防火薄膜、2 輕量 */
+function tacPHazMat(g, r, lv, mat) {
+  tacPClip(
+    g,
+    r,
+    () => {
+      const w = r * (mat === 2 ? 0.36 : 0.56);
+      g.fillStyle = '#374151';
+      g.fillRect(-r, -r * 1.3, r * 2, w);
+      g.fillRect(-r, r * 1.3 - w, r * 2, w);
+      g.fillStyle = lv === 'C' ? '#94a3b8' : '#f8fafc';
+      g.fillRect(-r * 0.56, -r * 1.3, r * 0.13, r * 2.6);
+      if (mat === 2) g.fillRect(r * 0.3, -r * 1.3, r * 0.11, r * 2.6);
+    },
+    lv === 'A' ? 1.1 : 1,
+  );
+  // 肩片與反光條蓋到了外框，補回來
+  tacPTorsoPath(g, r, lv === 'A' ? 1.1 : 1);
+  g.strokeStyle = 'rgba(0,0,0,.45)';
+  g.lineWidth = Math.max(0.5, r * 0.1);
+  g.stroke();
 }
 function tacPHazBody(g, r, lv, suit, dark) {
   if (lv === 'A') {
@@ -148,7 +187,7 @@ function tacPHazBody(g, r, lv, suit, dark) {
     g.stroke();
   } // 背帶
 }
-function tacPHazHead(g, r, lv, suit) {
+function tacPHazHead(g, r, lv, suit, ldv) {
   if (lv === 'A') {
     g.fillStyle = suit;
     g.beginPath();
@@ -186,17 +225,12 @@ function tacPHazHead(g, r, lv, suit) {
     g.arc(r * 0.56, r * 0.3, r * 0.15, 0, TAU);
     g.fill();
   } // 雙濾毒罐
-  else {
-    g.fillStyle = '#64748b';
-    g.beginPath();
-    g.arc(r * 0.6, 0, r * 0.12, 0, TAU);
-    g.fill();
-  }
-} // 肺力閥
+  else tacPValve(g, r, ldv);
+}
 
 // 消防／救助／救護人員（面向 +x）
 // opt：role fire|rescue|ems|tcert（防災士是便服民眾，見 tac-draw-tcert.js）、lead 小隊長、rookie 菜鳥、haz 防護等級（F/A/B/C）、hiRisk RTF／精神急症高危現場、
-//      armor iiia|plate、stab 防刺背心、scba、step、kit、pose、down、
+//      armor iiia|plate、stab 防刺背心、scba、cyl 氣瓶等級、hazMat 防護衣材質、prox 近火防護衣（見 tac-draw-gear.js 的 tacKitOf）、step、kit、pose、down、
 //      low 低姿勢 1、爬行 2（可以是中間值，見 tac-draw-low.js）、
 //      emsR 救護分工：als 高級救護技術員（金色肩帶＋ALS 臂章）、vol 鳳凰救護義消（淡藍制服＋淡藍帽）
 function tacMan(g, x, y, r, col, a, opt) {
@@ -225,7 +259,7 @@ function tacManBody(g, r, col, opt) {
   if (low) tacPLowShadow(g, r, low);
   else tacPShadow(g, r);
   if (haz) {
-    tacPHaz(g, r, haz, { step, pose, t, low });
+    tacPHaz(g, r, haz, { step, pose, t, low, mat: opt.hazMat, cyl: opt.cyl, ldv: gs ? gs.fire.ldv : '' });
     if (armor) tacPLowBody(g, r, low, () => tacPArmor(g, r, armor, '#facc15'));
     tacPProp(g, r, act, t, opt.gl);
     return;
@@ -248,7 +282,9 @@ function tacManBody(g, r, col, opt) {
   // ---- 滅火編組（消防衣帽鞋）／救助編組（救助服＋救助盔）／菜鳥（固定訓練裝） ----
   const resc = role === 'rescue' && !rookie,
     lead = !!opt.lead && !rookie;
-  const blend = !!(gs && gs.fire.suit === 'blend_drd'),
+  // 機場消防車的近火防護衣：1 傳統鍍鋁銀衣、2 輕量複合；菜鳥穿訓練裝
+  const prox = resc || rookie ? 0 : opt.prox || 0;
+  const blend = !prox && !!(gs && gs.fire.suit === 'blend_drd'),
     gtx = !!(gs && gs.rescue.suit === 'goretex');
   const coat = rookie
     ? '#2b3447'
@@ -256,14 +292,28 @@ function tacManBody(g, r, col, opt) {
       ? gtx
         ? '#fde047'
         : '#eab308'
-      : lead
-        ? blend
-          ? '#d6a321'
-          : '#e6b422'
-        : blend
-          ? '#1d4ed8'
-          : '#1e3a8a';
-  const trimA = rookie ? '#cbd5e1' : resc ? '#e5e7eb' : blend ? '#d9f99d' : lead ? '#e5e7eb' : '#facc15',
+      : prox
+        ? TAC_PROX_COL[prox - 1]
+        : lead
+          ? blend
+            ? '#d6a321'
+            : '#e6b422'
+          : blend
+            ? '#1d4ed8'
+            : '#1e3a8a';
+  const trimA = rookie
+      ? '#cbd5e1'
+      : resc
+        ? '#e5e7eb'
+        : prox
+          ? prox === 2
+            ? '#bef264'
+            : '#8b95a3'
+          : blend
+            ? '#d9f99d'
+            : lead
+              ? '#e5e7eb'
+              : '#facc15',
     trimB = blend || resc ? '#f1f5f9' : '#cbd5e1';
   const hi3 = !!(gs && gs.fire.boots === 'hi3') && !resc;
   const glove = resc ? '#111827' : '#2a1d14';
@@ -271,8 +321,8 @@ function tacManBody(g, r, col, opt) {
   else tacPFeet(g, r, step, '#14141a', hi3 ? '#f59e0b' : null);
   if (low > 1 && !pose) tacPLowArms(g, r, step, coat, glove);
   else tacPArms(g, r, pose, step, coat, glove, undefined, t);
-  // SCBA 背架（標準鋼瓶／輕量化碳纖瓶）
-  const lite = !!(gs && gs.fire.ldv === 'lite_ldv');
+  const ldv = gs ? gs.fire.ldv : '',
+    lite = ldv === 'lite_ldv';
   tacPLowBody(g, r, low, () => {
     tacPTorso(g, r, coat, 'rgba(0,0,0,.4)');
     tacPClip(g, r, () => {
@@ -281,6 +331,7 @@ function tacManBody(g, r, col, opt) {
         g.fillRect(-r, -r * 1.2, r * 0.6, r * 0.5);
         g.fillRect(-r, r * 0.7, r * 0.6, r * 0.5);
       } // 高爾特深藍肩片
+      if (prox) tacPProx(g, r, prox);
       // 反光條：背後橫向雙條（高視度／混紡為三條）
       g.fillStyle = trimA;
       g.fillRect(-r * 0.52, -r * 1.2, r * 0.13, r * 2.4);
@@ -315,7 +366,7 @@ function tacManBody(g, r, col, opt) {
     if (armor) tacPArmor(g, r, armor, resc ? '#facc15' : lead ? '#f8fafc' : '#facc15');
   });
   // 背上的氣瓶要蓋在防彈衣外面；後領的拖拉帶把手在氣瓶與頭盔之間
-  if (opt.scba) tacPCyl(g, r, low, lite ? '#334155' : '#c9d0d8', lite ? '#38bdf8' : '#facc15');
+  if (opt.scba) tacPCyl(g, r, low, opt.cyl || 0);
   if (blend && !resc && !rookie) {
     g.fillStyle = '#ef4444';
     g.fillRect(-r * tacLowMix(low, 0.5, 0.42, 0.44), -r * 0.2, r * 0.22, r * 0.4);
@@ -355,11 +406,12 @@ function tacManBody(g, r, col, opt) {
       else {
         g.fillStyle = '#64748b';
         g.fillRect(r * 0.48, -r * 0.12, r * 0.12, r * 0.24);
-      }
-    } // 頭燈扣
-    else {
+      } // 頭燈扣
+      if (opt.scba) tacPValve(g, r, ldv);
+    } else {
       // 消防頭盔：盔體＋後簷；小隊長白盔紅脊、隊員黃盔；菜鳥灰白盔綠條
-      const hc = rookie ? '#d1d5db' : lead ? '#f8fafc' : col && col !== '#f3c43b' ? col : '#f3c43b';
+      const hc =
+        prox && !lead ? '#dfe5ec' : rookie ? '#d1d5db' : lead ? '#f8fafc' : col && col !== '#f3c43b' ? col : '#f3c43b';
       g.fillStyle = hc;
       g.beginPath();
       g.ellipse(-r * 0.02, 0, r * 0.56, r * 0.5, 0, 0, TAU);
@@ -370,14 +422,12 @@ function tacManBody(g, r, col, opt) {
       g.fillStyle = lead ? '#dc2626' : rookie ? '#16a34a' : 'rgba(0,0,0,.18)';
       g.fillRect(-r * 0.54, -r * 0.07, r * 0.92, r * 0.14); // 盔脊
       if (opt.scba) {
-        g.fillStyle = '#111827';
+        // 近火防護衣是鍍金面窗
+        g.fillStyle = prox ? '#d9a21b' : '#111827';
         g.beginPath();
-        g.ellipse(r * 0.48, 0, r * (lite ? 0.14 : 0.2), r * 0.34, 0, 0, TAU);
+        g.ellipse(r * 0.48, 0, r * (lite ? 0.14 : 0.2), r * (prox ? 0.42 : 0.34), 0, 0, TAU);
         g.fill();
-        g.fillStyle = '#64748b';
-        g.beginPath();
-        g.arc(r * 0.62, 0, r * (lite ? 0.08 : 0.12), 0, TAU);
-        g.fill();
+        tacPValve(g, r, ldv);
       } // 面罩與肺力閥
       else {
         g.fillStyle = 'rgba(15,23,42,.55)';
@@ -393,6 +443,27 @@ function tacManBody(g, r, col, opt) {
     }
   });
   tacPProp(g, r, act, t, opt.gl);
+}
+
+/** 近火防護衣的底色：傳統鍍鋁、輕量複合 */
+const TAC_PROX_COL = ['#d3dae2', '#aeb9c6'];
+/** 近火防護衣的布面（已裁在軀幹內）：傳統款是整片鍍鋁皺褶反光，輕量款雙肩是深藍複合布 */
+function tacPProx(g, r, lv) {
+  if (lv === 2) {
+    g.fillStyle = '#1e3a5f';
+    g.fillRect(-r, -r * 1.2, r * 2, r * 0.5);
+    g.fillRect(-r, r * 0.7, r * 2, r * 0.5);
+    return;
+  }
+  g.lineWidth = Math.max(0.5, r * 0.09);
+  for (let k = -3; k <= 3; k++) {
+    g.strokeStyle = k % 2 ? 'rgba(255,255,255,.85)' : 'rgba(100,116,139,.5)';
+    g.beginPath();
+    g.moveTo(-r * 0.8, k * r * 0.3);
+    g.lineTo(-r * 0.1, k * r * 0.3 + r * 0.14);
+    g.lineTo(r * 0.8, k * r * 0.3 - r * 0.06);
+    g.stroke();
+  }
 }
 
 // 救護人員：只依救護裝備線變化；RTF／精神急症高危現場另顯示防刺背心或防彈衣
