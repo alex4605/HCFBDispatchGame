@@ -1,32 +1,50 @@
 // 戰術指揮繪製：樓層平面（隔間、牆門、標記、鐵窗、民眾與架梯出入口）；屋頂在 tac-draw-roof.js
 'use strict';
 
-/** 房間不會動的底：地板、焦痕與家具 @param {any} g @param {any} B @param {any} n @param {any} x @param {number[]} r @param {number} vf @param {string} kd @param {boolean} gone 燒毀 */
-function tacFloorBase(g, B, n, x, r, vf, kd, gone) {
-  const ch = x.char || 0,
-    empty = gone || x.fu < 0.3,
+/** 房間不會動的底：地板、焦痕與家具 @param {any} g @param {any} B @param {any} G @param {any} n @param {any} x @param {number[]} r @param {number} vf @param {string} kd @param {boolean} burnt 燒毀 */
+function tacFloorBase(g, B, G, n, x, r, vf, kd, burnt) {
+  const gone = burnt && !n.court; // 露天的天井、卸貨場沒有東西可燒，不算燒毀
+  // 焦黑與煙燻分級：燃燒中每一幀只差一點點，分級後存好的圖可以沿用
+  const q20 = (/** @type {number} */ v) => Math.round((v || 0) * 20) / 20,
+    ch = q20(x.char),
+    soot = q20(x.soot),
+    empty = gone || (x.fu < 0.3 && ch >= 0.25),
+    // 在這裡算才會知道門改在哪裡（隔間打通）
+    doors = n.ty === 'stair' ? [] : fnDoors(B, G, vf, n),
     out = Math.max(0, 44 - r[2] / 2); // 窄的空間（天井等），名稱會寫到左右兩邊
   tacSprite(
     g,
     'fl' + vf + ',' + n.c,
-    [r, n.ty, n.kind, kd, gone, empty, ch, x.soot || 0].join(),
+    [r, n.ty, n.kind, kd, gone, empty, ch, soot, doors.join(';')].join(),
     [r[0] - out, r[1], r[0] + r[2] + out, r[1] + r[3]],
     (q) => {
-      q.fillStyle = gone
-        ? '#13110f'
-        : ch > 0.4
-          ? '#1d1916'
-          : n.ty === 'room'
-            ? '#2b2722'
-            : n.ty === 'hall'
-              ? '#38352f'
-              : '#23262c';
+      const M = fnScale(Math.min(r[2], r[3]), G.t, n.ty === 'room' ? kd : ''),
+        seed = n.c * 7 + vf * 3 + 1,
+        st = hsh(fnSite(B) + seed * 31, 53);
+      q.fillStyle = fnFloorCol(B, vf, n, { char: ch }, kd, gone);
       q.fillRect(r[0], r[1], r[2], r[3]);
-      if (ch < 0.72) tacFloorPat(q, r, n, kd);
-      tacCharFloor(q, r, n, x, n.c * 11 + vf * 5 + 3);
-      if (n.ty === 'room') tacFurn(q, r, kd, n.c * 7 + vf * 3 + 1, empty, ch);
+      if (n.court && kd === 'court') return fnCourtDraw(q, r, M, seed, gone);
+      if (ch < 0.72) fnFloorPat(q, r, fnFloorOf(B, vf, n, kd), M, seed);
+      if (n.ty === 'stair') fnStairDraw(q, r, M);
+      tacCharFloor(q, r, n, { char: ch, soot }, n.c * 11 + vf * 5 + 3);
+      if (n.ty === 'stair') return;
+      const b = Math.max(ch, gone ? 0.9 : empty ? 0.62 : 0, soot * 0.45);
+      if (n.ty === 'hall') {
+        // 挑空的走廊中間是電扶梯
+        if (!n.atr) fnRoomDraw(q, r, fnHallOf(B, vf), Math.floor(st * 9973), b, G.t, doors);
+        return;
+      }
+      if (B.cine && n.c === B.cine.c && vf === B.cine.f) return; // 座位與觀眾由 tacCineDraw 畫
+      if (!fnRoomDraw(q, r, kd, Math.floor(st * 9973), b, G.t, doors)) tacFurn(q, r, kd, seed, empty, ch);
     },
+    true,
   );
+}
+/** 這個房間的門口（含通往屋外的），家具不會擋在前面 @param {any} B @param {any} G @param {number} f @param {any} n @returns {number[][]} */
+function fnDoors(B, G, f, n) {
+  const out = tacNb(B, f, n.c).map((/** @type {number} */ c) => tacDoorMid(G, n.c, c));
+  if (f === B.bf) for (const e of B.ents) if (e.n === n.c || e.c === n.c) out.push(tacEDoor(G, e));
+  return out.map((/** @type {number[]} */ p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
 }
 function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
   // 已安全搬離至屋外的桶裝瓦斯
@@ -83,7 +101,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
     } else if (air) tacScPostDraw(g, B, x, r);
     else if (B.out) tacYardCell(g, G, B, n, x, r);
     else {
-      tacFloorBase(g, B, n, x, r, vf, kd, burnt(x));
+      tacFloorBase(g, B, G, n, x, r, vf, kd, burnt(x));
       if (B.duct && n.c === B.duct.c) tacDuctDraw(g, B, r, vf);
       if (B.hoist && n.c === B.hoist.c && vf === B.bf) tacHoistDraw(g, B, r);
       if (B.mrow && n.c === B.mrow.c && vf === B.bf) tacMrowDraw(g, B, r);
@@ -96,46 +114,29 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       if (B.sc && n.ty === 'room') tacScPostDraw(g, B, x, r);
       if (n.atr) tacAtr(g, r, vf === B.F - 1);
       if (n.sky) tacCourtDraw(g, r, n);
-      else if (n.ty === 'hall') {
-        g.strokeStyle = 'rgba(255,255,255,.05)';
-        g.lineWidth = 1;
-        for (let k = 1; k < 4; k++) {
-          g.beginPath();
-          g.moveTo(r[0] + (r[2] * k) / 4, r[1]);
-          g.lineTo(r[0] + (r[2] * k) / 4, r[1] + r[3]);
-          g.stroke();
-        }
-      }
     }
     if (B.fmOn || x.foam) tacFoamCell(g, r, x, n.c * 17 + vf * 5, t);
     if (n.ty === 'stair') {
-      g.strokeStyle = 'rgba(200,200,190,.25)';
-      g.lineWidth = 1;
-      for (let k = 1; k < 10; k++) {
-        const yy = r[1] + (r[3] * k) / 10;
-        g.beginPath();
-        g.moveTo(r[0] + r[2] * 0.12, yy);
-        g.lineTo(r[0] + r[2] * 0.88, yy);
-        g.stroke();
-      }
-      g.fillStyle = 'rgba(236,234,227,.55)';
+      g.fillStyle = 'rgba(240,238,232,.9)';
       g.font = '600 11px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(
+      tacHaloTxt(
+        g,
         '▲ ' + (vf < B.F - 1 ? tacFlr(B, vf + 1) : B.ship ? '頂甲板' : B.roof ? '屋頂 開' : '屋頂'),
         r[0] + r[2] / 2,
         r[1] + 14,
       );
-      g.fillText(
+      tacHaloTxt(
+        g,
         vf === B.bf ? '▼ 出口' + (B.bf ? '／' + tacFlr(B, B.bf - 1) : '') : vf > 0 ? '▼ ' + tacFlr(B, vf - 1) : '',
         r[0] + r[2] / 2,
         r[1] + r[3] - 14,
       );
       if (B.sp && !tacNoFire(B)) {
-        g.fillStyle = B.sp.on ? '#7db3e8' : '#6b6960';
+        g.fillStyle = B.sp.on ? '#7db3e8' : '#b5b2a8';
         g.font = '10px ' + FONT;
-        g.fillText(B.sp.on ? '出水口 ●' : '出水口', r[0] + r[2] / 2, r[1] + r[3] * 0.32);
+        tacHaloTxt(g, B.sp.on ? '出水口 ●' : '出水口', r[0] + r[2] / 2, r[1] + r[3] * 0.32);
       }
       // 多座樓梯：編號與攻擊梯／避難梯
       const sts = L.N.filter((m) => m.ty === 'stair');
@@ -148,7 +149,8 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         g.fillStyle = atk ? '#e9a13b' : ev ? '#5dcaa5' : 'rgba(236,234,227,.45)';
         const full = no + '號梯' + (atk ? '・攻擊' : ev ? '・避難' : '');
         // 樓梯間窄（手機）時改用短的，不要被牆蓋掉半個字
-        g.fillText(
+        tacHaloTxt(
+          g,
           g.measureText(full).width <= r[2] - 6 ? full : atk ? '攻擊梯' : ev ? '避難梯' : no + '梯',
           r[0] + r[2] / 2,
           r[1] + r[3] * (r[3] < 90 ? 0.5 : 0.68),
@@ -245,11 +247,14 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
           g.fillText(dlb, dcx, r[1] + r[3] - 11 * ck);
         }
         if (!x.vic && !x.doa && !B.wild && !(B.sc && B.out) && !n.court) {
-          g.fillStyle = x.sl >= 2 ? 'rgba(93,202,165,.75)' : 'rgba(233,161,59,.75)';
+          g.fillStyle = x.sl >= 2 ? 'rgba(105,222,182,.95)' : 'rgba(245,176,72,.95)';
           g.font = '600 ' + 10 * tacCardK() + 'px ' + FONT;
           g.textAlign = 'left';
           g.textBaseline = 'top';
-          g.fillText(x.sl >= 2 ? '次搜✓' : '初搜', r[0] + 4, r[1] + 4);
+          const s2 = x.sl >= 2,
+            lb = s2 ? '次搜✓' : '初搜';
+          // 房間很小時只打勾，不要蓋住半間
+          tacHaloTxt(g, g.measureText(lb).width > r[2] * 0.4 ? (s2 ? '✓✓' : '✓') : lb, r[0] + 4, r[1] + 4);
         }
         if (x.sl === 1 && x.s2 > 0 && x.s2 < 1) {
           g.fillStyle = 'rgba(93,202,165,.85)';
@@ -260,13 +265,13 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
           g.fillStyle = 'rgba(125,179,232,.85)';
           g.fillRect(r[0] + 4, r[1] + r[3] - 6, (r[2] - 8) * x.srch, 3);
         }
-        g.fillStyle = 'rgba(236,234,227,.2)';
+        g.fillStyle = 'rgba(236,234,227,.34)';
         g.font = '600 ' + Math.max(12, (t * 0.22) | 0) + 'px ' + FONT;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText('?', r[0] + r[2] / 2, r[1] + r[3] / 2);
       }
-      g.fillStyle = 'rgba(236,234,227,.45)';
+      g.fillStyle = 'rgba(236,234,227,.72)';
       g.font = 10 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'right';
       g.textBaseline = 'top';
@@ -290,11 +295,11 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
         const rmW = g.measureText(rmT).width;
         const kx = x.srch >= 1 && !x.vic ? 36 : 5;
         const kW = g.measureText(kdT).width;
-        if (rmW + 10 <= r[2]) g.fillText(rmT, r[0] + r[2] - 5, r[1] + 4);
+        if (rmW + 10 <= r[2]) tacHaloTxt(g, rmT, r[0] + r[2] - 5, r[1] + 4);
         if (kx + kW + rmW + 12 <= r[2]) {
           g.textAlign = 'left';
-          g.fillStyle = 'rgba(236,234,227,.4)';
-          g.fillText(kdT, r[0] + kx, r[1] + 4);
+          g.fillStyle = 'rgba(240,238,232,.82)';
+          tacHaloTxt(g, kdT, r[0] + kx, r[1] + 4);
         }
       }
     }
