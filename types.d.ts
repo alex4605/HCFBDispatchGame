@@ -159,8 +159,8 @@ interface Station {
   /** 分隊類型：'air' 機場、'port' 港務、'usar' 特搜、'hq' 成德（局本部同址）、'' 一般 */
   kind: string;
   p: [number, number];
-  /** 接線點（道路格；地圖生成後才設定） */
-  x?: [number, number];
+  /** 接線點（道路格；地圖生成後才設定，生成途中可能找不到） */
+  x?: [number, number] | null;
   tp: number;
   [key: string]: any;
 }

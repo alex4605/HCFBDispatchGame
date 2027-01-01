@@ -228,7 +228,7 @@ const TRAIN_LV = [
     goals: [
       ['開設防火線（隔絕林地火頭）', (inc, B) => B.cells.some((x) => x.brk) || !!B.trBrk],
       ['執行民宅周界防護或壓制延燒火點', (inc, B) => !!B.trWuiDef],
-      ['守住民宅零燒毀並待火線安全過境', (inc, B) => !!B.wuiPass && !(B.homeLost > 0)],
+      ['守住民宅零燒毀並待火線安全過境', (inc, B) => !!B.wuiPass && !((B.homeLost || 0) > 0)],
     ],
   },
 ];

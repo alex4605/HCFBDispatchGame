@@ -105,7 +105,7 @@ function extendNorth() {
   }
   // 鄉鎮：路田、阿荷、湖濱、茄萊（沿海）、田埔（丘陵）
   for (const n of ['路田', '阿荷', '湖濱', '茄萊', '田埔']) {
-    const t = RTOWN.find((z) => z.n === n),
+    const t = rtown(n),
       [cx, cy] = t.c;
     for (let x = cx - t.r; x <= cx + t.r; x++)
       for (let y = cy - t.r; y <= cy + t.r; y++) {

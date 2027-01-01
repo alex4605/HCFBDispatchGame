@@ -62,6 +62,8 @@ const RC = [],
   RR = [];
 /** @type {Station[]} */
 let SPOT = [];
+/** 分隊門口接的那格路；還沒找到路時用廳舍本身那一格 @param {number} si @returns {[number, number]} */
+const stnGate = (si) => SPOT[si].x || SPOT[si].p;
 let FX = 0,
   FY = 0,
   FYE = 0;
@@ -270,7 +272,7 @@ function hospPlace(d, idx = HOSP.length) {
     for (let y = p[1]; y < p[1] + d.h; y++) RD[K(p[0] - 1, y)] = 2;
     return add(p);
   }
-  const [ax, ay] = d.at || RTOWN.find((t) => t.n === d.town).c,
+  const [ax, ay] = d.at || rtown(d.town || '').c,
     tx = d.at ? ax + OX : ax,
     ty = d.at ? ay + OY : ay,
     far = d.hill ? 5 : 3, // 山坡上的可以臨山路（等級 5）
@@ -293,7 +295,7 @@ function hospPlace(d, idx = HOSP.length) {
         r = cls(x - 1, y);
       if (dd >= bd || r < 1 || r > far || r === 4 || cls(x, y + d.h)) continue;
       let free = true;
-      for (let i = 0; i < d.w && free; i++) for (let j = 0; j < d.h && free; j++) free = ok(x + i, y + j);
+      for (let i = 0; i < d.w && free; i++) for (let j = 0; j < d.h && free; j++) free = !!ok(x + i, y + j);
       if (!free) continue;
       bd = dd;
       best = [x, y];
