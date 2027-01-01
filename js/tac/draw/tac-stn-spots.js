@@ -132,7 +132,7 @@ function tacStnPlan(inc, B, G0) {
   const G = tacQuayG(G0),
     PL = tacParkPlan(inc, B, G),
     hist = tacIsHistoric(inc, B),
-    ill = tacIllegal(G, B, PL.cars),
+    ill = tacIllegal(G, B),
     keys = TAC_STN.filter(
       (d) =>
         B.st[d.k] &&
