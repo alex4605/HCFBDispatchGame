@@ -359,7 +359,13 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
     q.cSwpK = key;
     q.cSwpT = 0;
     q.cSwpI = info;
-    radio(inc, q.cs, tacNm(B, y.f, y.c) + '沒有門，入室前先掃射天花板，將上方掉落物掃落並冷卻煙層。');
+    radio(
+      inc,
+      q.cs,
+      tacNm(B, y.f, y.c) +
+        (y.ty === 'room' ? '沒有門，入室前' : '煙層還熱，通過前') +
+        '先掃射天花板，將上方掉落物掃落並冷卻煙層。',
+    );
     tacSay(q, 'csweep', B);
   }
   q.cSwpT += dt;

@@ -93,12 +93,16 @@ function tacFinishGo(inc, B, k) {
   return n;
 }
 // 搜索、殘火處理做完本層：往最近、還有目標的樓層續做（由任務自動銜接，不算玩家指揮）
+/** 同一句話隔 gap 秒以上才再說一次：可以說就回傳 true 並記下時間 @param {any} B @param {string} key @param {number} gap */
+function tacSayGap(B, key, gap) {
+  const said = B.sayAt || (B.sayAt = {});
+  if (said[key] !== undefined && S.t - said[key] < gap) return false;
+  said[key] = S.t;
+  return true;
+}
 /** 整層完成的回報：同一層同一件事，90 秒內只由一組說；玩家親自下令的小組一定回報 @param {any} inc @param {any} B @param {any} q @param {string} k @param {string} tx */
 function tacFlrSay(inc, B, q, k, tx) {
-  const key = k + q.f,
-    said = B.flrSay || (B.flrSay = {});
-  if (!q.pc && said[key] !== undefined && S.t - said[key] < 90) return;
-  said[key] = S.t;
+  if (!tacSayGap(B, k + q.f, 90) && !q.pc) return;
   radio(inc, q.cs, tacFlr(B, q.f) + ' ' + tx);
 }
 function tacNextFloor(inc, B, q, k) {

@@ -73,7 +73,7 @@ function tacExcStep(inc, B, dt) {
     return;
   }
   if (!E.on) {
-    if (S.t < E.at) return;
+    if (S.t < E.at || B.done) return; // 收尾之後才到的就直接回去，不再下板
     E.on = 1;
     radio(inc, '營建義消', '營建義消到了，怪手正在下板。要挖哪裡先跟我們說，底下有人的地方我們會慢慢挖。');
     tacEvt(inc, B, 'milestone', '營建義消的怪手到場');

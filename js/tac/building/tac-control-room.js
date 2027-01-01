@@ -60,7 +60,8 @@ function tacFDStep(inc, B, dt) {
       if (!o.w) {
         o.w = 1;
         const q = B.sq.find((y) => o.h.has(y.u));
-        radio(inc, q ? q.cs : '安全官', '水帶通過' + tacNm(B, d.f, d.s) + '防火門，門無法關閉，注意樓梯間進煙。');
+        if (tacSayGap(B, 'fd' + key, 120))
+          radio(inc, q ? q.cs : '安全官', '水帶通過' + tacNm(B, d.f, d.s) + '防火門，門無法關閉，注意樓梯間進煙。');
       }
       continue;
     }
