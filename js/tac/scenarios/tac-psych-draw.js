@@ -56,7 +56,7 @@ function tacPsychDrawPatrol(g, x, y, r, ang, beh, T) {
           : beh === 'hold'
             ? { hands: 1 }
             : { step: beh === 'deesc' ? 0.3 * Math.sin(T * 2 + i) : 0 };
-      tacRtfOfficer(g, 'patrol', r, o);
+      tacRtfOfficer(g, 'patrol', r, { ...o, id: 41 + i });
     }
     // 行為臂章（左臂）
     g.fillStyle = arm;

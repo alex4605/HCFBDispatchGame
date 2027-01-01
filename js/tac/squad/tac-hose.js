@@ -128,7 +128,7 @@ function tacHoseGet(inc, B, q, inside, dt) {
     if (q.hf && q.hf.ent) q.ent = q.hf.ent;
     if (q.hf && (q.f >= 0 || q.hf.k !== 'veh') && !(q.hfSay > S.t)) {
       q.hfSay = S.t + 10;
-      radio(inc, q.cs, TAC_HF_N[q.hf.k](q.hf) + '。');
+      radio(inc, q.cs, TAC_HF_N[q.hf.k]({ ...q.hf, cs: q.hf.cs === q.cs ? '剛才' : q.hf.cs }) + '。');
     }
   }
   const h = q.hf;

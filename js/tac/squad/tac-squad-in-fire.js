@@ -53,7 +53,7 @@ function tacAttackNext(inc, B, q, wrK) {
     q.task = 'hold';
     q.tf = q.f;
     q.tc = q.c;
-    radio(inc, q.cs, tacFlr(B, q.f) + ' 火勢已撲滅，原地守線。');
+    tacFlrSay(inc, B, q, 'fire', '火勢已撲滅，原地守線。');
   }
 }
 
@@ -113,7 +113,7 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
     }
     if (q.f < B.F && tacNextFloor(inc, B, q, 'overhaul')) return;
     q.task = 'idle';
-    radio(inc, q.cs, tacFlr(B, q.f) + ' 殘火處理完成。');
+    tacFlrSay(inc, B, q, 'ovh', '殘火處理完成。');
     return;
   }
   const ow = tacOvhWet(B, cl),

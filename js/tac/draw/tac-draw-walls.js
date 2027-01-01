@@ -86,15 +86,7 @@ function tacDrawFloorWalls(g, B, G, L, vf, t, burnt) {
   const flr = (c) => {
     const x = tacCel(B, vf, c),
       n = L.N[c];
-    return burnt(x)
-      ? '#13110f'
-      : (x.char || 0) > 0.4
-        ? '#1d1916'
-        : n.ty === 'room'
-          ? '#2b2722'
-          : n.ty === 'hall'
-            ? '#38352f'
-            : '#23262c';
+    return fnFloorCol(B, vf, n, x, vf < B.F ? tacK(B, vf, c) : n.kind, burnt(x));
   };
   // 飛機的艙門、斷口由 tac-air-draw.js 畫
   if (airYard(B)) return;

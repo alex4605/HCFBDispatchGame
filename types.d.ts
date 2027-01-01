@@ -84,6 +84,8 @@ interface Unit {
     /** 同行親友與戒護員警（js/sim/ems-kin.js） */
     kin?: { r: string; fem: number; old: number; back: number; call: number };
     cop?: number;
+    /** 長背板、SKED 等包裝（js/sim/ems-pack.js） */
+    pk?: string;
   }>;
   /** 特搜醫療組接醫師：要去的醫院、登車剩餘秒數、已上車的人來自哪一間（js/sim/med-team.js） */
   docH?: number;
@@ -410,6 +412,8 @@ interface WaterCross {
 /** 水源部署圖的配置（js/sim/water-map.js） */
 interface WaterMap {
   on: number;
+  /** 在這個時刻之前不再回報「路被中繼車擋住」 */
+  carSay?: number;
   by: string;
   /** 車的位置（格座標） */
   cars: Record<string, number[]>;

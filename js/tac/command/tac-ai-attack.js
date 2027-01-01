@@ -80,7 +80,11 @@ function tacAiOverhaul(A, q) {
     const em = (B.rfCells ? B.cells.concat(B.rfCells) : B.cells)
       .filter(
         (x) =>
-          x.emb && x.h < 0.05 && !B.sq.some((y) => y !== q && y.task === 'overhaul' && y.tf === x.f && y.tc === x.c),
+          x.emb &&
+          x.h < 0.05 &&
+          !B.sq.some((y) => y !== q && y.task === 'overhaul' && y.tf === x.f && y.tc === x.c) &&
+          // 一般義消走不過去的地方不派，免得一直進去又退回來
+          !(q.sk === 'vol' && tacRoute(B, q, x.f, x.c).some((n) => !tacVolClean(tacCel(B, n[0], n[1])))),
       )
       .sort((a, b) => Math.abs(a.f - (q.f < 0 ? B.bf : q.f)) - Math.abs(b.f - (q.f < 0 ? B.bf : q.f)));
     const fireOnFloor = q.f >= 0 && burning.some((x) => x.f === q.f);

@@ -63,7 +63,7 @@ function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
     step = Math.sin(T * 8),
     p = q > 0 ? scAlightAt(way, q) : { x: bx + (1 - bed) * L * 2.6, y: 0, a: Math.PI, mv: bed > 0 && bed < 1 ? 1 : 0 },
     man = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {boolean} */ mv, /** @type {number} */ i) =>
-      tacMan(g, x, y, fr, '#f3c43b', a, { role: 'ems', emsR: u.mode === 'ALS' && !i ? 'als' : '', step: mv ? step : 0, pose: bed > 0 ? 'hands' : '', kit: undefined, t: T }); // prettier-ignore
+      tacMan(g, x, y, fr, '#f3c43b', a, { role: 'ems', id: tacPId({ u: u.id }, i), emsR: u.mode === 'ALS' && !i ? 'als' : '', step: mv ? step : 0, pose: bed > 0 ? 'hands' : '', kit: undefined, t: T }); // prettier-ignore
   // 走到門口時淡出
   g.globalAlpha *= Math.min(1, (1 - q) * 6);
   // 推床：還在車裡的部分不畫
@@ -84,7 +84,16 @@ function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
     g.fill();
     g.fillStyle = '#f8fafc';
     g.fillRect(-L * 0.92, -L * 0.36, L * 1.84, L * 0.72);
-    if (load) tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: 0.7, seed: hospPtId(u), T });
+    if (load)
+      tacVicDraw(g, 0, 0, L, 0, {
+        pose: 'carry',
+        bed: 'none',
+        vh: 0.7,
+        seed: hospPtId(u),
+        pack: u.hpt && u.hpt[0] ? u.hpt[0].pk : '',
+        cpr: u.hpt && u.hpt[0] && u.hpt[0].d === 'ohca' ? 1 : 0,
+        T,
+      });
     else {
       // 放在推床上的急救包
       g.fillStyle = '#dc2626';

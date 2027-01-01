@@ -119,6 +119,7 @@ function tacAiRit(A) {
     !B.water &&
     !B.rtf &&
     !B.wild &&
+    !B.psych &&
     !B.sq.some((q) => q.task === 'rit' || q.task === 'ritgo') &&
     tacCombatN(B) >= 3 &&
     !tacRitDone(B)
@@ -133,7 +134,7 @@ function tacAiRit(A) {
           free.find((q) => q.ty === 'resc' && !tacIn(q)));
     if (r) {
       tacOrder(inc, r, 'rit', -1, 0, 1);
-      radio(inc, r.cs, '奉安全官指派編成 RIT，於入口待命。');
+      radio(inc, r.cs, (B.role.safety ? '奉安全官指派' : '依標準作業') + '編成 RIT，於入口待命。');
       take(r);
     }
   }

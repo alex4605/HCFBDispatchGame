@@ -274,6 +274,7 @@ function tacEmsMateDraw(X, q) {
       T,
     });
   tacMan(g, p[0], p[1], fr, '#f3c43b', ang, {
+    id: tacPId(q, 1),
     step: gait,
     role: 'ems',
     hiRisk: X.hiRisk,

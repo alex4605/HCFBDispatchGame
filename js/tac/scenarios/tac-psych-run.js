@@ -162,6 +162,12 @@ function tacPsychTaskAssess(inc, B, q, dt) {
   const P = B.psych,
     spdMult = tacPsychSpd(q);
 
+  // 別組已經評估完：不重做一次
+  if (P.assessed) {
+    q.task = 'idle';
+    q.wk = 0;
+    return true;
+  }
   if (P.health && !P.health.coAssess && !P.health.coDone) tacPsychStartNurseAssess(inc, B, P);
   const need = q.psychNeed || (q.als ? 5.2 : 7.6);
   const nurseM =

@@ -20,8 +20,9 @@ function tacAiRescueFirst(A, q) {
     );
     const nS = B.sq.filter((y) => y.task === 'search' || y.task === 'carry').length;
     // 已經有一組在救人、火卻還沒有人打：這一組先拉水線打火，火壓住了所有人才有時間出來
+    // 人在哪裡還不確定（只有報案人說）、現場也沒有水線時一樣先打火，不要領了搜救又馬上折回來
     if (
-      nS > 0 &&
+      (nS > 0 || !kv.some((x) => x.srch >= 1 || x.rub || tacWinCall(B, x))) &&
       A.burning.some((x) => x.h > 0.3) &&
       !B.sq.some((y) => y !== q && (y.task === 'attack' || y.task === 'sky' || y.task === 'trans'))
     )
@@ -69,6 +70,7 @@ function tacAiSearch(A, q) {
   const hzHold = !!(B.chem && !B.chem.fuel && (!B.chemK || tacLeakOn(B)) && !B.vtot && (q.ty === 'hazmat' || q.epa));
   if (
     M.search &&
+    !B.psych && // 精神急症的當事人就在眼前，不用全棟逐間找人
     !hzHold &&
     !tacOilFirst(A, q) &&
     !B.water &&
@@ -228,7 +230,13 @@ function tacAiBackToFire(A) {
   can.sort((/** @type {any} */ a, /** @type {any} */ b) => Math.abs(a.f - x.f) - Math.abs(b.f - x.f));
   for (const q of can)
     if (tacOrder(inc, q, 'attack', x.f, x.c, 1)) {
-      radio(inc, q.cs, tacNm(B, x.f, x.c) + '又燒起來、沒有水線在打，先暫停搜索去壓制。');
+      radio(
+        inc,
+        q.cs,
+        tacNm(B, x.f, x.c) +
+          (x.wet || x.char > 0.3 || x.emb ? '又燒起來' : '的火還在燒') +
+          '、沒有水線在打，先暫停搜索去壓制。',
+      );
       A.spare--;
       return;
     }

@@ -8,20 +8,43 @@ function tacPR(t) {
 // 倒地／擔架上傷患的統一尺寸（地上、擔架搬運、救護車裝載、精神急症個案都用同一個比例）
 const tacVicSc = (t) => Math.max(5.5, tacPR(t) * 1.95);
 function tacPShadow(g, r, k) {
-  g.fillStyle = 'rgba(0,0,0,.34)';
+  k = k || 1;
+  g.fillStyle = 'rgba(0,0,0,.32)';
   g.beginPath();
-  g.ellipse(r * 0.14, r * 0.2, r * 1.0 * (k || 1), r * 0.9 * (k || 1), 0, 0, TAU);
+  g.ellipse(r * 0.16, r * 0.22, r * 1.03 * k, r * 1.0 * k, 0, 0, TAU);
   g.fill();
 }
-function tacPArm(g, r, x0, y0, x1, y1, sleeve, hand, w) {
+/** 手臂（也用來畫彎起的腿）：手肘微微往外彎，外緣有深色邊，跟身體分得開 @param {string} [cuff] 袖口反光條 */
+function tacPArm(g, r, x0, y0, x1, y1, sleeve, hand, w, cuff) {
+  const wd = Math.max(1.3, r * (w || 0.36)),
+    s = y0 < 0 ? -1 : 1,
+    dx = x1 - x0,
+    dy = y1 - y0,
+    // 往身體外側的法線方向彎
+    k = (dx * s >= 0 ? 1 : -1) * 0.17,
+    cx = (x0 + x1) / 2 - dy * k,
+    cy = (y0 + y1) / 2 + dx * k;
   g.lineCap = 'round';
-  g.strokeStyle = sleeve;
-  g.lineWidth = Math.max(1.3, r * (w || 0.36));
-  g.beginPath();
-  g.moveTo(x0, y0);
-  g.lineTo(x1, y1);
-  g.stroke();
+  for (const edge of [true, false]) {
+    g.strokeStyle = edge ? 'rgba(0,0,0,.3)' : sleeve;
+    g.lineWidth = edge ? wd + r * 0.13 : wd;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(cx, cy, x1, y1);
+    g.stroke();
+  }
   g.lineCap = 'butt';
+  if (cuff) {
+    // 曲線末段（u 約 0.62 到 0.76）
+    const q = (/** @type {number} */ u, /** @type {number} */ a, /** @type {number} */ c, /** @type {number} */ b) =>
+      (1 - u) * (1 - u) * a + 2 * u * (1 - u) * c + u * u * b;
+    g.strokeStyle = cuff;
+    g.lineWidth = wd;
+    g.beginPath();
+    g.moveTo(q(0.62, x0, cx, x1), q(0.62, y0, cy, y1));
+    g.lineTo(q(0.76, x0, cx, x1), q(0.76, y0, cy, y1));
+    g.stroke();
+  }
   if (hand) {
     g.fillStyle = hand;
     g.beginPath();
@@ -42,10 +65,9 @@ function tacPTorso(g, r, col, edge, k) {
   g.stroke();
 }
 function tacPFeet(g, r, step, col, toe) {
-  if (!step && !toe) return;
-  // 有鞋頭配色的鞋：往前露出一點，站著不動也看得到
+  // 鞋尖往前露出一點，站著不動也看得到
   const s = step * r * 0.5,
-    f = toe ? r * 0.55 : 0;
+    f = r * (toe ? 0.55 : 0.52 * (1 - Math.abs(step)));
   g.fillStyle = col;
   g.beginPath();
   g.ellipse(f + s, -r * 0.46, r * 0.32, r * 0.2, 0, 0, TAU);
@@ -62,9 +84,9 @@ function tacPFeet(g, r, step, col, toe) {
 // 手臂姿勢：''（擺臂）、deesc 攤掌、assess 蹲檢、restrain 壓制、carry 搬運、hands 雙手前伸；
 // 作業動作（t 為動畫時間）：mask 雙手扶面罩接肺力閥、nozzle 雙手握瞄子、hose 腰側拖水帶、force 揮擊破壞器材、
 // tool 持油壓／工具作業、search 單手前探搜索、aid 雙手按壓急救、detect 持偵測器、door 扶門、decon 張臂受洗、radio 手持無線電、dress 整理背架
-function tacPArms(g, r, pose, step, sleeve, hand, w, t) {
+function tacPArms(g, r, pose, step, sleeve, hand, w, t, cuff) {
   const sw = step ? step * 0.3 : 0,
-    A = (x1, y1, s) => tacPArm(g, r, 0, s * r * 0.8, x1, y1, sleeve, hand, w);
+    A = (x1, y1, s) => tacPArm(g, r, 0, s * r * 0.8, x1, y1, sleeve, hand, w, cuff);
   t = t || 0;
   if (pose === 'deesc') {
     A(r * 1.05, -r * 0.62, -1);
@@ -151,8 +173,8 @@ function tacPArms(g, r, pose, step, sleeve, hand, w, t) {
     A(r * (0.3 + k), -r * 0.6, -1);
     A(r * (0.3 - k), r * 0.6, 1);
   } else {
-    A(r * (0.4 + sw), -r * 0.98, -1);
-    A(r * (0.4 - sw), r * 0.98, 1);
+    A(r * (0.56 + sw), -r * 1.02, -1);
+    A(r * (0.56 - sw), r * 1.02, 1);
   }
 }
 // 作業進度標籤（tacTaskProg 的 l）→ 小組成員動作

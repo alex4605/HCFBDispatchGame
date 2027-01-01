@@ -110,7 +110,7 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
     tacSfx(B, 'doorOpen');
     if (q.task !== 'exit') tacDoorIn(inc, B, q, farCel, hotHandle || dpDoneK === dk ? 'dctrl' : tacEntryMode(B, q));
   }
-  if (roe.doorPass === 'close' && !tacDGone(B, dk) && !(B.dm && B.dm.get(dk) && B.dm.get(dk).panel)) {
+  if (!B.out && roe.doorPass === 'close' && !tacDGone(B, dk) && !(B.dm && B.dm.get(dk) && B.dm.get(dk).panel)) {
     if (!q.line) {
       B.cd.add(dk);
       if (B.hoseDoor) B.hoseDoor.delete(dk);

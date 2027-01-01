@@ -2,59 +2,6 @@
 'use strict';
 
 // ===== 2D 俯視開設站點繪製（指揮站、待命集結區、氣瓶充填區、後勤照護區、檢傷區／站、醫療區／站、前進指揮所、聯訪處）=====
-// 俯視小人（站點用）：肩膀橢圓＋頭／安全帽；it：'cam' 肩扛攝影機、'mic' 長桿麥克風、'clip' 記錄板、'sit' 坐姿（無帽）
-function tacStnMan(g, x, y, a, body, head, it, T, id) {
-  const r = 3.1;
-  g.save();
-  g.translate(x, y);
-  g.rotate(a);
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  g.beginPath();
-  g.ellipse(0.7, 0.7, r * 0.75, r * 1.15, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = body;
-  g.beginPath();
-  g.ellipse(0, 0, r * 0.7, r * 1.1, 0, 0, TAU);
-  g.fill();
-  if (it === 'cam') {
-    // 肩扛式攝影機（朝前方，右肩）
-    g.fillStyle = '#111827';
-    g.fillRect(-0.6, r * 0.35, r * 1.9, r * 0.75);
-    g.fillStyle = '#374151';
-    g.fillRect(r * 1.3, r * 0.42, r * 0.5, r * 0.6);
-    if (((T || 0) * 1.7 + (id || 0) * 0.37) % 1 < 0.06) {
-      g.fillStyle = 'rgba(254,249,195,.95)';
-      g.beginPath();
-      g.arc(r * 2.1, r * 0.72, 2.4, 0, TAU);
-      g.fill();
-    }
-  } else if (it === 'mic') {
-    // 長桿收音麥克風（毛罩）伸向前方
-    g.strokeStyle = '#9ca3af';
-    g.lineWidth = 0.7;
-    g.beginPath();
-    g.moveTo(0, -r * 0.6);
-    g.lineTo(r * 3.2, -r * 0.9);
-    g.stroke();
-    g.fillStyle = '#6b7280';
-    g.beginPath();
-    g.ellipse(r * 3.4, -r * 0.9, 1.6, 0.9, 0, 0, TAU);
-    g.fill();
-  } else if (it === 'hand') {
-    // 手持錄音筆／手機伸向前
-    g.fillStyle = '#1f2937';
-    g.fillRect(r * 0.6, -r * 0.9, r * 0.9, r * 0.5);
-  } else if (it === 'clip') {
-    g.fillStyle = '#f8fafc';
-    g.fillRect(r * 0.4, -r * 0.5, r * 0.8, r * 1.0);
-  }
-  g.fillStyle = head;
-  g.beginPath();
-  g.arc(0, 0, r * 0.55, 0, TAU);
-  g.fill();
-  skyMan(g, r);
-  g.restore();
-}
 // 交通錐（俯視）
 function tacStnCone(g, x, y) {
   g.fillStyle = '#ea580c';
@@ -162,15 +109,7 @@ function tacStnSimple(g, k, T) {
     g.fillRect(-19, -8, 30, 19);
     g.fillStyle = '#166534';
     g.fillRect(-20, -9, 30, 19);
-    g.fillStyle = '#cbd5e1';
-    scRR(g, -15, -5, 20, 7, 1.5);
-    g.fill();
-    g.fillStyle = '#fbbf24';
-    g.beginPath();
-    g.arc(-12.5, -1.5, 2, 0, TAU);
-    g.fill();
-    g.fillStyle = '#e5e7eb';
-    g.fillRect(-10, -4, 12, 5);
+    tacVicDraw(g, -5, -1.5, 6.6, Math.PI, { pose: 'carry', seed: 23, vh: 0.8, T });
     g.fillStyle = '#ea580c';
     scRR(g, -14, 4, 6, 4, 1);
     g.fill();
