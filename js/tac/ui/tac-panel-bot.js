@@ -121,6 +121,8 @@ function tacGear(B, q) {
   if (q.vol) g.push('手電筒');
   return g.join('、') || '—';
 }
+/** 正在下樓梯（走出門口、上樓都不算） @param {Squad} q */
+const tacDownStair = (q) => q.mt > 0 && q.nf >= 0 && q.nf < q.f;
 // 單位看板：現行動作（括號內）
 /** @param {TacticalState} B @param {Squad} q */
 function tacDoing(B, q) {
@@ -134,14 +136,14 @@ function tacDoing(B, q) {
   if (q.task === 'dress') return '換裝中';
   if (!tacReady(q)) return q.off ? '整裝、交 passkey 中' : '整裝中';
   if (q.task === 'idle') return q.f >= 0 ? '原地待命' : '';
-  if (q.task === 'exit') return q.f >= 0 ? (q.nf !== q.f && q.mt ? '下樓梯中' : '撤出中') : '';
+  if (q.task === 'exit') return q.f >= 0 ? (tacDownStair(q) ? '下樓梯中' : '撤出中') : '';
   if (q.carry && q.escort) {
     if (q.escWait) return '高溫阻隔・避熱待援';
-    if (q.buddyMask) return q.nf !== q.f && q.mt ? '共生面罩引導下樓中' : '共生面罩通過濃煙中';
-    return q.nf !== q.f && q.mt ? '徒步引導下樓中' : '徒步引導撤出中';
+    if (q.buddyMask) return tacDownStair(q) ? '共生面罩引導下樓中' : '共生面罩通過濃煙中';
+    return tacDownStair(q) ? '徒步引導下樓中' : '徒步引導撤出中';
   }
-  if (q.carry) return q.nf !== q.f && q.mt ? '搬運下樓中' : '搬運中';
-  if (q.carryGas) return q.nf !== q.f && q.mt ? '搬離瓦斯桶下樓中' : '搬離瓦斯桶撤出中';
+  if (q.carry) return tacDownStair(q) ? '搬運下樓中' : '搬運中';
+  if (q.carryGas) return tacDownStair(q) ? '搬離瓦斯桶下樓中' : '搬離瓦斯桶撤出中';
   if (q.task === 'veis') return tacVeisDoing(q);
   if (q.dpK) return q.line && q.pf > 0 ? '門控：開關門脈衝射水（第 ' + (q.dpN + 1) + ' 輪）' : '門控：開門觀察煙況';
   if (q.cSwpK) return '入室前掃射天花板';

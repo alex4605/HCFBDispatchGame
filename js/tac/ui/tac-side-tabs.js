@@ -62,7 +62,7 @@ function tacSideChips(B, nf) {
   } else if (B.chem && !B.chem.nochem) {
     c12 =
       (B.leak && B.leak.np
-        ? chip('毒氣', tacVapLeft(B) ? '還沒散' : '已降低', tacVapLeft(B) ? 'var(--red)' : 'var(--grn)')
+        ? chip('毒氣', tacGasLeft(B) ? '還沒散' : '已降低', tacGasLeft(B) ? 'var(--red)' : 'var(--grn)')
         : chip('洩漏', B.leak && B.leak.on ? '外洩中' : '已止漏', B.leak && B.leak.on ? 'var(--red)' : 'var(--grn)')) +
       chip(
         '防護',

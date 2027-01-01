@@ -4,6 +4,9 @@
 /** 要不要先把水打上樓：有火，或有可燃氣體隨時會燒；單純救人的案件不用 @param {any} B */
 const tacStandNeed = (B) => !tacNoFire(B) || !!(B.chem && B.chem.fl);
 
+/** 目前有火的最高樓層（含屋頂）：地下室或低樓層起火後往上燒，也要靠送水口 @param {any} B */
+const tacFireTop = (B) => [...B.cells, ...(B.rfCells || [])].reduce((m, x) => (x.h > 0.15 && x.f > m ? x.f : m), B.of);
+
 /** 水源：佔水、送水口、鄰棟防護 @param {any} A */
 function tacAiWater(A) {
   const { inc, B, free, take, burning } = A;
@@ -14,7 +17,7 @@ function tacAiWater(A) {
       radio(inc, p.cs, '前往' + TAC_SDN[B.hyd.side] + '側' + tacHydN(B) + (B.hyd.draft ? '吸水。' : '佔水。'));
     }
   }
-  if (tacStandNeed(B) && B.sp && !B.sp.on && B.of - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
+  if (tacStandNeed(B) && B.sp && !B.sp.on && tacFireTop(B) - B.bf >= 2 && !B.sq.some((q) => q.task === 'stand')) {
     const p = free.find((q) => q.ty === 'pump' && !tacIn(q) && !tacCan(B, q, 'stand', -1, 0));
     // 還沒看到火、又只來一組能進去查看的：先查看樓層，不能把人綁在送水口
     const look = burning.length || B.sq.some((q) => q !== p && !q.down && /^(pump|resc|vent)$/.test(q.ty));

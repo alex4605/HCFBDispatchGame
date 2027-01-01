@@ -415,7 +415,6 @@ registerTacScenario({
     if (B.psych) tacPsychStep(inc, B, dt);
   },
   can(B, q, k, f, c) {
-    if (!B.psych) return null;
     return tacPsychCan(B, q, k, f, c);
   },
   order(inc, B, q, k, f, c, quiet) {

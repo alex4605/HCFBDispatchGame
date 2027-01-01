@@ -73,7 +73,7 @@ function tacRoadGeo(rd, up, W, H) {
     ih = rd.st ? lw : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
     eg = rd.st ? lw * tacRsStEdge(rd) : 0, // 街道兩側的人行道與店面
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
-    hb = Math.max(96, TAC.rdBt || 0) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
+    hb = (TAC.rdBt || 96) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
     over = tall + eg + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
     mid = PH / 2 - tall / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
@@ -142,12 +142,13 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   // 放大後路面會伸到按鈕與狀態列底下：墊一層底色
   if (G.over) {
     g.fillStyle = 'rgba(13,16,21,.88)';
-    g.fillRect(0, 0, W, Math.max(96, TAC.rdBt || 0) + 8);
+    g.fillRect(0, 0, W, (TAC.rdBt || 96) + 8);
     g.fillRect(0, H - 40, W, 40);
   }
   tacRoadBar(g, G, W, inc, B, rd);
   tacRoadStatus(g, W, H, inc, rd, R);
   if (!S0) return;
+  tacWindMark(g, B, W - 28, (TAC.rdBt || 96) + 32);
   tacRsTop(g, inc, B, S0, T);
   tacDrawPauseBar(g, S0);
 }

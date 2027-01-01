@@ -185,7 +185,7 @@ function tacRsStuck(B) {
 /** 受阻車輛俯視圖 @param {CanvasRenderingContext2D} g @param {any} G @param {any} B @param {number} T */
 function tacRsStuckDraw(g, G, B, T) {
   for (const o of tacRsStuck(B)) {
-    const h = tacRdHash(B.traf.rd.sd, o.c, 8),
+    const h = tacRdHash(tacRdLook(B.traf.rd), o.c, 8),
       x = tacCel(B, 0, o.c),
       burn = x.h > 0.05,
       col = x.char > 0.4 ? '#2c2522' : TAC_RD_CIVCOL[Math.floor(h * TAC_RD_CIVCOL.length)];

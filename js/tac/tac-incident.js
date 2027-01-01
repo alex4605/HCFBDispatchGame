@@ -6,6 +6,8 @@ const tacLeakOn = (B) => !!(B.leak && B.leak.on && !B.leak.np);
 const tacVapLeft = (B) =>
   !!(B.chem && B.chem.vap && B.cells.some((x) => (x.cz || 0) > 0.1)) ||
   !!(B.chk && (tacCel(B, B.chk.f, B.chk.c).sl < 1 || !B.chk.pol));
+/** 有沒有哪裡的氣體還沒散（只給畫面用；侷限空間與可燃氣體不擋結案，所以 tacVapLeft 不算） @param {any} B */
+const tacGasLeft = (B) => B.cells.some((/** @type {any} */ x) => (x.cz || 0) > 0.1);
 // 由 stepIncident 呼叫：有戰術現場的案件改由戰術模擬推進，不走抽象進度
 function tacIncident(inc, dt, first, flow) {
   tacAIRun = 1;

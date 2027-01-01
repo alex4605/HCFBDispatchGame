@@ -180,7 +180,8 @@ function tacCloseItems(inc, B) {
         ...tacHowLeak(inc, B),
       });
     }
-    if (B.chem && !B.chem.nochem) {
+    // 不要求散完才能結案的氣體（侷限空間、可燃氣體）不列，免得還很濃就寫「氣體安全」
+    if (B.chem && !B.chem.nochem && (B.chem.vap || B.chk)) {
       const vp = tacVapLeft(B);
       items.push({ ok: !vp, tx: vp ? '毒氣排煙中' : '氣體安全', ...(tacHowSuitIn(B) || { how: tacHowVap(B) }) });
     }
@@ -259,7 +260,7 @@ function tacCloseHTML(inc, B) {
       .filter((x) => !x.quiet)
       .map((x) => '<span class="tci ' + (x.ok ? 'ok' : 'todo') + '">' + (x.ok ? '✓ ' : '○ ') + esc(x.tx) + '</span>')
       .join('') +
-    (nx ? tacNextHTML(inc, B, nx) : '') +
+    (nx ? tacShipWords(B, tacNextHTML(inc, B, nx)) : '') +
     '</div>'
   );
 }

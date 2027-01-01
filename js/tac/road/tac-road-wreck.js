@@ -12,13 +12,13 @@ function tacRdWreckPose(B, w, all) {
   const rd = B.traf.rd,
     n = B.L.N[w.c],
     cr = B.L.crash || 'scatter',
-    h1 = tacRdHash(rd.sd, w.c, 1),
-    h2 = tacRdHash(rd.sd, w.c, 2),
-    h3 = tacRdHash(rd.sd, w.c, 3),
+    h1 = tacRdHash(tacRdLook(rd), w.c, 1),
+    h2 = tacRdHash(tacRdLook(rd), w.c, 2),
+    h3 = tacRdHash(tacRdLook(rd), w.c, 3),
     me = all.find((o) => o.c === w.c),
     // 同一輛聯結車（車頭＋貨櫃）共用基準角度
     key = n.vid !== undefined && n.vid !== 0 ? Math.round(n.vid * 1e6) : w.c,
-    hv = tacRdHash(rd.sd, key, 4),
+    hv = tacRdHash(tacRdLook(rd), key, 4),
     p = { a: 0, cf: 0, cr: 0, roll: false, rail: 0, jack: 0 };
   const same = all.filter((o) => o !== me && o.l === w.l && !(n.vid && B.L.N[o.c].vid === n.vid));
   // 前後 2.5 m 內有車：前面有車 → 車頭撞凹，後面有車 → 車尾被撞
@@ -169,7 +169,7 @@ function tacRdWreckLayer(g, G, B, T) {
       o = all[k],
       p = poses[k];
     if (n.kind === 'cargo') return;
-    const Ls = 10 + 25 * tacRdHash(rd.sd, w.c, 5),
+    const Ls = 10 + 25 * tacRdHash(tacRdLook(rd), w.c, 5),
       y0 = G.ly(w.l),
       x0 = G.sx(o.x + o.h),
       x1 = G.sx(o.x + o.h + Ls),
@@ -204,8 +204,8 @@ function tacRdWreckLayer(g, G, B, T) {
     const xf = G.sx(o.x - o.h * (p.cf > 0.25 ? 1 : -1)),
       y = G.ly(w.l);
     for (let i = 0; i < 9; i++) {
-      const a = tacRdHash(rd.sd, w.c * 31 + i, 6) * Math.PI * 2,
-        d = tacRdHash(rd.sd, w.c * 31 + i, 7) * Math.max(6, o.h * s * 0.8),
+      const a = tacRdHash(tacRdLook(rd), w.c * 31 + i, 6) * Math.PI * 2,
+        d = tacRdHash(tacRdLook(rd), w.c * 31 + i, 7) * Math.max(6, o.h * s * 0.8),
         c = i % 3;
       g.fillStyle = c === 0 ? 'rgba(200,225,240,.75)' : c === 1 ? 'rgba(90,90,96,.9)' : 'rgba(200,50,40,.8)';
       g.fillRect(xf + Math.cos(a) * d, y + Math.sin(a) * d * 0.5, 1.6, 1.6);
@@ -251,7 +251,7 @@ function tacRdWreckLayer(g, G, B, T) {
                 ? '#8a919b'
                 : n.kind === 'tankr'
                   ? '#b8bec6'
-                  : TAC_RD_CIVCOL[Math.floor(tacRdHash(rd.sd, i, 8) * TAC_RD_CIVCOL.length)];
+                  : TAC_RD_CIVCOL[Math.floor(tacRdHash(tacRdLook(rd), i, 8) * TAC_RD_CIVCOL.length)];
     g.save();
     g.translate(q.x, q.y);
     g.rotate(base + p.a + p.jack);
@@ -386,7 +386,7 @@ function tacRdCivLayer(g, G, inc, B, R, T, W, mL, mR) {
     for (const [l, y, dir] of tacRsPark(G, rd))
       for (let m = Math.ceil(bot / 6.5) * 6.5, j = 0; m < top; m += 6.5, j++) {
         const k = Math.round(m / 6.5);
-        if (tacRdHash(rd.sd, l, k) < 0.45 || (rd.st && Math.abs(m) < rd.Z + 3)) continue;
+        if (tacRdHash(tacRdLook(rd), l, k) < 0.45 || (rd.st && Math.abs(m) < rd.Z + 3)) continue;
         const c = tacRdCivPick(rd, l, k);
         if (c.v.L > 5.5) continue;
         car(l, m, y, dir, k, { park: true });

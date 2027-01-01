@@ -32,6 +32,11 @@ function tacRoadBar(g, G, W, inc, B, rd) {
     12,
     34,
   );
+  // 手機打開下方面板時地圖只剩一半：先收起按鈕，不然會蓋住事故現場
+  if (isMob() && TAC.mPane) {
+    TAC.rdBt = 42;
+    return;
+  }
   let bx = 12,
     by = 48;
   const bh = isMob() ? 32 : 22, // 手指點得到
