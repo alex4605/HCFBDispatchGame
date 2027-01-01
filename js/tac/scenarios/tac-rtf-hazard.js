@@ -14,7 +14,8 @@ const TAC_RTF_BARR_P = { standoff: 0.35, active: 0.15, terror: 0.2 }; // 樓梯�
 const TAC_RTF_LAD_REACH = { ground: 2, assault: 3 }; // 可架到的樓層（地面層起算，0 = 1F）：雙節梯到 3F、攻堅梯車到 4F
 /** 一組警力單獨拆除樓梯路障的秒數 @type {Record<string, number>} */
 const TAC_RTF_UNBAR_T = { patrol: 60, reserve: 50, infantry: 40, swat: 32, npasog: 26, marine: 24 };
-const TAC_RTF_BREACH_T = 240; // 路障或無法抵達超過此秒數：特勤破除路障／嫌犯冒煙逃竄
+const TAC_RTF_BREACH_T = 240; // 有路障、無法抵達超過此秒數：特勤破除路障
+const TAC_RTF_FLEE_T = 90; // 只被濃煙隔開超過此秒數：嫌犯耐不住煙熱，往出口逃竄到警方到得了的地方
 /** 該格是否有濃煙或高溫（員警不進入） @param {any} B @param {number} f @param {number} c */
 function tacRtfSmoky(B, f, c) {
   if (f < 0) return false;
@@ -339,6 +340,16 @@ function tacRtfBarrStep(inc, B, R, hz, activeT, dt) {
   hz.chkT = 2;
   const ex = tacRtfEx(B);
   const cut = activeT.filter((t) => t.f >= 0 && !tacRtfReach(B, ex.f, ex.c, t.f, t.c));
+  // 最後目擊位置被煙封住、人其實在到得了的地方：改往有動靜的位置搜索，不要在入口空等
+  for (const t of activeT) {
+    if (t.seen || t.lkpF === undefined || cut.includes(t) || tacRtfReach(B, ex.f, ex.c, t.lkpF, t.lkpC)) t.lostT = 0;
+    else if ((t.lostT = (t.lostT || 0) + 2) >= 10) {
+      t.lostT = 0;
+      t.lkpF = t.f;
+      t.lkpC = t.c;
+      radio(inc, '警方指揮', '原搜索位置進不去，' + tacNm(B, t.f, t.c) + '附近有動靜，改往該處搜索！');
+    }
+  }
   if (!cut.length) {
     hz.unT = 0;
     return;
@@ -349,20 +360,24 @@ function tacRtfBarrStep(inc, B, R, hz, activeT, dt) {
     (l) => l.ready && tacLadderOpenAt(B, l.f, l.c).length && tacRtfReach(B, l.f, l.c, t.f, t.c),
   );
   if (!viaLad && !hz.lad) tacRtfLadPlan(inc, B, R, hz, t);
-  if (hz.unT >= TAC_RTF_BREACH_T) {
+  if (hz.barr) {
+    if (hz.unT < TAC_RTF_BREACH_T) return;
     hz.unT = 0;
-    if (hz.barr) tacRtfBarrClear(inc, B, hz, '特勤以破門彈與油壓擴張器強行破除樓梯間路障，攻堅組由樓梯推進！');
-    else {
-      // 煙熱圍困、沒有任何路線：嫌犯撐不住冒煙往外逃竄（煙熱傷害照算）
-      for (const x of cut) {
-        const pt = tacPath(B, x.f, x.c, ex.f, ex.c);
-        if (pt.length && pt[0][0] >= 0) {
-          x.f = pt[0][0];
-          x.c = pt[0][1];
-        }
-      }
-      radio(inc, '警方指揮', '受困嫌犯耐不住煙熱冒險移動，各組注意！');
-    }
+    tacRtfBarrClear(inc, B, hz, '特勤以破門彈與油壓擴張器強行破除樓梯間路障，攻堅組由樓梯推進！');
+    return;
+  }
+  if (hz.unT < TAC_RTF_FLEE_T) return;
+  // 煙熱圍困、沒有任何路線：嫌犯撐不住冒煙往出口逃竄，每次檢查走一格，直到警方到得了（煙熱傷害照算）
+  for (const x of cut) {
+    const pt = tacPath(B, x.f, x.c, ex.f, ex.c);
+    if (!pt.length || pt[0][0] < 0) continue;
+    x.hide = 0;
+    x.f = x.lkpF = pt[0][0];
+    x.c = x.lkpC = pt[0][1];
+  }
+  if (!(hz.fleeSaid > S.t - 60)) {
+    hz.fleeSaid = S.t;
+    radio(inc, '警方指揮', '受困嫌犯耐不住煙熱冒險移動，各組注意！');
   }
 }
 function tacRtfBarrClear(inc, B, hz, msg) {

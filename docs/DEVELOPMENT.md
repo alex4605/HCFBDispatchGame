@@ -129,6 +129,7 @@ git push origin v1.1.0
 - **民眾行為（火場）**：受困者放在哪一間由 `js/tac/people/tac-vic-place.js` 決定（依時段與空間用途加權，臥床者只在病房、寢室）；報案內容沒提到樓梯的住宅火警約三成開場樓梯有煙（`tacStairSmoky`）。能不能自己走在 `js/tac/people/tac-self-evac.js`，留在原地一定要有原因（`TAC_WHY`），側欄與平面圖都用 `tacWhyTxt`／`tacWhyTag` 顯示同一句；叫醒、同伴陪著、家屬說明位置、往屋頂避難在 `tac-self-kin.js`。自己走出來的人站到集合點（`tac-assembly.js` 的 `B.asm`），可以派人去問。
 - **無關民眾的人數**：同棟住戶、客人、房客、學生、員工（`B.by`）的人數在 `js/tac/people/tac-by-place.js` 的 `TAC_BY_PLACE`，依場所、時段與戶數決定，新場所加一筆並把案類放進 `TAC_BY_FIRE`。他們會自己避難，不算受困者、不耗用 `rng()`、不影響難度；要改難度請改受困人數（`TACK` 的 `vic`）。RTF 可行動民眾在 `tacRtfCivInit`（孤狼 30～50、對峙 15～30），站位用 `tacCvSpot` 依房間大小散開，同一間同狀態合用一個標示。CIT 旁人會影響當事人情緒，人數不要跟著調。樓下的人由 `tacBySpot` 排位，站不下的只算人數。畫面上人多的地方用 `civStamp`（`js/tac/draw/tac-draw-civ-stamp.js`）貼存好的小圖，不要逐一呼叫 `civAt`。測試 459～461。
 - **民眾行為（RTF）**：`js/tac/scenarios/tac-rtf-civ.js` 與 `tac-rtf-civ-step.js` 管逃跑、躲藏、鎖門，`tac-rtf-contact.js` 管遇到警察之後（停下、確認身分、分流、陪同到集合點）、警力優先順序（`R.prio`，預設追捕）與全棟廣播。走到集合點才算安全（`escaped`），走出門口只是 `out`。
+- **RTF 警組分配**：`tac-rtf-police.js` 的 `tacRtfPickThreat` 依嫌犯人數平均分組（`p.tid` 是正在追的嫌犯），追的人夠了其他組就找下一名。嫌犯只被濃煙隔開超過 `TAC_RTF_FLEE_T` 秒會往出口逃；最後目擊位置進不去而人在別處時，改搜他所在的位置。
 - **RTF 樓梯路障與架梯**：路障在 `js/tac/scenarios/tac-rtf-hazard.js`、架梯在 `tac-rtf-ladder.js`，警方到樓梯口會自己拆，拆完才上樓。暖區傷患的樓梯全被封住時，`tacRtfLadWin` 找得到窗就由救助組改架雙節梯（SOP 建議與 AI 都用它）；窗內是已知熱區時拒絕架梯。
 - **建物大門**：`js/tac/building/tac-door-main.js`。有管理室的大樓不上鎖；透天的屋主已經跑出來就一定是開的；有一部分的門沒帶上（`e.ajar`），煙會從那裡流通，派人門控就能擋住。
 - **結案評等**：共同項目在 `js/tac/command/tac-grade.js` 與 `tac-report.js`，各類案件自己的項目在 `js/tac/command/tac-grade-kind.js`（CIT 溝通降階、RTF 傷患處置時效、火勢控制依規模給時間）。因為現場限制而做不到的事（樓梯被封、依法必須約束）不可以扣分。
