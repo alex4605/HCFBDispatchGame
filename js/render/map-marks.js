@@ -266,13 +266,19 @@ function mapUnitBadge(u, c) {
 }
 /** 名條上緣離車輛中心多遠：依車頭方向算車身在畫面上的高度，直向停的車也不會被名條蓋住 @param {number} L 車長 @param {number} W 車寬 @param {number} hd 車頭方向 */
 const vehTagDy = (L, W, hd) => Math.max(10, (Math.abs(Math.sin(hd)) * L + Math.abs(Math.cos(hd)) * W) / 2 + 4);
-/** 車輛呼號 */
-function mapUnitTag(u, c, vehLod, cx, labelY) {
+/** 拖車與艇前後相連：在畫面上方的那一台名條放到車身上方，才不會蓋住另一台 @param {any} u @param {number} cy */
+function mapTagUp(u, cy, c) {
+  const o = mapTowOf(u) || S.units.find((b) => b.towBy === u.id && mapTowOf(b) === u);
+  return !!o && mapUnitVisual(o, c).cy > cy;
+}
+/** 車輛呼號；up 為名條放在車身上方，cy 為車輛中心 */
+function mapUnitTag(u, c, vehLod, cx, cy, labelY, up) {
   const lb = u.cs + (u.mode ? ' ' + u.mode : '');
   const fsz = vehLod === 2 ? 10.5 * mapTagK(c) : Math.max(9.5, Math.min(11, c * 0.32));
   ctx.font = '600 ' + fsz + 'px ' + FONT;
   const tw = ctx.measureText(lb).width + 6;
   const th = Math.round(fsz + 4);
+  if (up) labelY = 2 * cy - labelY - th;
   ctx.fillStyle = 'rgba(0,0,0,.8)';
   rr(cx - tw / 2, labelY, tw, th, 3);
   ctx.fill();
@@ -375,7 +381,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       ctx.stroke();
     }
     // 次放大與最放大皆顯示完整車輛呼號；次次放大已在橫向 CAD 圖標內顯示呼號數字代碼
-    if (vehLod >= 1) mapUnitTag(u, c, vehLod, cx, labelY);
+    if (vehLod >= 1) mapUnitTag(u, c, vehLod, cx, cy, labelY, mapTagUp(u, cy, c));
     ctx.restore();
   }
   skySceneEnd();
