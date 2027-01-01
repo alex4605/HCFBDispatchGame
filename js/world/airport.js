@@ -19,8 +19,9 @@ const AL = {
 const onAirport = (x, y) => !!AP && x >= AP.x0 && x <= AP.x1 && y >= AP.y0 && y <= AP.y1;
 // 基礎地圖生成時呼叫（AP 已設定、場內道路已清除）
 function airportLayout() {
-  const A = AP,
-    W = A.x1 - A.x0 + 1,
+  const A = AP;
+  if (!A) return;
+  const W = A.x1 - A.x0 + 1,
     H = A.y1 - A.y0 + 1,
     at = (i, j) => K(A.x0 + i, A.y0 + j),
     road = (i, j, g) => {

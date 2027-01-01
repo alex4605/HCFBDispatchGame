@@ -451,6 +451,7 @@ function placeLandmarks() {
           best = { x0, y0, w: W, h: H };
         }
     if (!best) continue;
+    /** @type {any} */
     const m = Object.assign({}, d, best, { cells: [] });
     m.p = [best.x0 + (best.w - 1) / 2, best.y0 + (best.h - 1) / 2];
     for (let i = 0; i < best.w; i++)

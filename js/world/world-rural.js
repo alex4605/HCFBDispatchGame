@@ -34,6 +34,12 @@ const RTOWN = [
   { n: '甲嵐', r: 2 },
   { n: '茂谷', r: 2 },
 ];
+/** 依名稱找鄉鎮；地圖設定寫了不存在的名稱時，直接說是哪一個 @param {string} n @returns {any} */
+function rtown(n) {
+  const t = RTOWN.find((z) => z.n === n);
+  if (!t) throw new Error('沒有這個鄉鎮：' + n);
+  return t;
+}
 // 港屏溪：貼著地圖東緣，對岸南屏縣只露出一條河灘地，沒有聚落
 const riverX = (y) =>
   OX + Z(187) - Math.max(0, OY + Z(60) - y) * 0.06 + 3 * Math.sin((y - OY) / 9) + 1.2 * Math.sin((y - OY) / 3.7);

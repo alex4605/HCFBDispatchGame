@@ -60,11 +60,8 @@ function* resetSteps(seed) {
   // 農地工廠蓋在田裡，附近沒有拉過消防水管
   S.hyd = S.hyd.filter((h) => !LMK.some((m) => m.hid && Math.abs(m.p[0] - h[0]) + Math.abs(m.p[1] - h[1]) <= 5));
   // 消防訓練中心、警訓中心與機場內部消防栓
-  if (SCHOOL && !S.hyd.some((h) => h[0] === SCHOOL.x[0] && h[1] === SCHOOL.x[1])) S.hyd.push(SCHOOL.x.slice());
-  if (POL_TC && POL_TC.x && !S.hyd.some((h) => h[0] === POL_TC.x[0] && h[1] === POL_TC.x[1]))
-    S.hyd.push(POL_TC.x.slice());
-  if (MTN_TC && MTN_TC.x && !S.hyd.some((h) => h[0] === MTN_TC.x[0] && h[1] === MTN_TC.x[1]))
-    S.hyd.push(MTN_TC.x.slice());
+  for (const c of [SCHOOL, POL_TC, MTN_TC])
+    if (c && c.x && !S.hyd.some((h) => h[0] === c.x[0] && h[1] === c.x[1])) S.hyd.push(c.x.slice());
   airportHydrants();
   hydrantFill();
   yield ['fleet', '各分隊車輛與人員'];
@@ -344,6 +341,7 @@ function spreadStations() {
   for (let i = 0; i < SPOT.length; i++) {
     if (!mov[i]) continue;
     const s = SPOT[i];
+    /** @type {[number, number] | null} */
     let best = null;
     for (let r = 0; r < 12 && !best; r++)
       for (let a = -r; a <= r && !best; a++)

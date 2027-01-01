@@ -51,8 +51,7 @@ function unitRehome(u, si) {
     cs0 = u.cs;
   u.cs = unitCsNext(si, u.code);
   u.si = si;
-  u.x = SPOT[si].x[0];
-  u.y = SPOT[si].x[1];
+  [u.x, u.y] = stnGate(si);
   u.path = [];
   reindex();
   hrDirty();
@@ -60,7 +59,8 @@ function unitRehome(u, si) {
   return '';
 }
 function addU(si, code, useTpl) {
-  const st = SPOT[si];
+  const st = SPOT[si],
+    gate = stnGate(si);
   // 機場消防隊的機場消防車呼號為「機消1、機消2…」
   const u = /** @type {Unit} */ (
     /** @type {any} */ ({
@@ -70,8 +70,8 @@ function addU(si, code, useTpl) {
       cs: unitCsNext(si, code),
       usar: st.kind === 'usar' ? 1 : 0,
       lim: stnLim(si),
-      x: st.x[0],
-      y: st.x[1],
+      x: gate[0],
+      y: gate[1],
       path: [],
       st: 'idle',
       inc: null,
@@ -136,6 +136,7 @@ function assignBrigades(K) {
       }
       return [sx / g.length, sy / g.length];
     });
+    /** @type {number[][]} */
     const ng = Array.from({ length: k }, () => []);
     const cand = reg.map((i) => {
       const ds = ctr
@@ -168,7 +169,7 @@ function mcvBrigades() {
   for (let i = 0; i < S.nst; i++) if (stnReg(SPOT[i])) reg.push(i);
   const want = Math.min(BRIG_N.length, Math.max(1, Math.floor((reg.length + 1) / 5)));
   const grp = assignBrigades(want);
-  const mcvs = S.units.filter((u) => u.brig).sort((a, b) => a.brig - b.brig);
+  const mcvs = S.units.filter((u) => u.brig).sort((a, b) => (a.brig || 0) - (b.brig || 0));
   const created = [];
   const hostOf = (g, usedSi) => {
     const fb = g.find((i) => stnFac(i) === 'brig' && !usedSi.has(i)); // 有大隊部的分隊優先
@@ -200,8 +201,7 @@ function mcvBrigades() {
       if (h !== undefined) {
         m.si = h;
         if (m.st === 'idle') {
-          m.x = SPOT[h].x[0];
-          m.y = SPOT[h].x[1];
+          [m.x, m.y] = stnGate(h);
         }
       }
     }
@@ -238,7 +238,9 @@ function tpFree(si) {
 function reindex() {
   S.tick = (S.tick || 0) + 1;
   const m = new Map(),
+    /** @type {Unit[][]} */
     bySt = [],
+    /** @type {number[]} */
     idle = [];
   for (let i = 0; i < SPOT.length; i++) {
     bySt.push([]);
@@ -260,7 +262,8 @@ const onScene = (inc) => {
   const a = (S.ix && S.ix.m.get(inc.id)) || [];
   if (inc.tacS) {
     const s = tacSecOf(inc);
-    if (s >= 0) return a.filter((u) => (u.tsec === undefined ? u.st !== 'work' : u.tsec === s && !(u.tsecT > S.t)));
+    if (s >= 0)
+      return a.filter((u) => (u.tsec === undefined ? u.st !== 'work' : u.tsec === s && !((u.tsecT || 0) > S.t)));
   }
   // 歷史性案件：停在待命集結區（u.tsec === -1）的車尚未投入任何分區，戰略與戰術判斷一律不算在現場（集結區操作改用 tacSecRaw）
   if (inc.hist) return a.filter((u) => u.tsec !== -1);

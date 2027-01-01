@@ -42,7 +42,8 @@ function vehFactoryCfg(code, asCafs) {
 function vehNormalizeCfg(code, raw) {
   const cls = VEH_CLASSES[code];
   const f = vehFactoryCfg(code, false);
-  if (!raw || !raw.body) return f;
+  if (!cls || !f || !raw || !raw.body) return f;
+  /** @type {{ body: any, items: any[] }} */
   const out = { body: Object.assign({}, f.body), items: [] };
   const maxCh = cls.noChassis ? 1 : 3;
   const ch = raw.body.chassis | 0;
@@ -296,6 +297,7 @@ function vehInitUnit(u, useTpl, forceCafs) {
   let cfg = null;
   if (useTpl && VEH_STORE.autoApply[u.code]) cfg = vehGetTemplate(u.code);
   if (!cfg) cfg = vehFactoryCfg(u.code, !!forceCafs);
+  if (!cfg) return;
   if (forceCafs) {
     if (VEH_CLASSES[u.code].bodyKeys.includes('pump')) cfg.body.pump = 'elec_ctrl';
     if (VEH_CLASSES[u.code].bodyKeys.includes('foam')) cfg.body.foam = 'cafs';

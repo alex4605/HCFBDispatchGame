@@ -155,7 +155,7 @@ function tunSpawn(ov) {
       const probe = { k: 'tunnel', x: m.c[0], y: m.c[1], ax: m.a[0], ay: m.a[1] },
         D = getF(probe, 1).D;
       for (let i = 0; i < S.nst; i++) {
-        const d = D[K(SPOT[i].x[0], SPOT[i].x[1])];
+        const d = D[K(...stnGate(i))];
         if (d < bd) {
           bd = d;
           best = { m, probe };
