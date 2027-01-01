@@ -240,8 +240,9 @@ function drawTacView() {
 }
 /** 平面圖上會跟著鏡頭移動的一切 */
 function tacDrawMap(g, inc, B, G, L, vf, t, T) {
-  tacDrawSurroundings(g, G, B, T);
-  tacSkyGround(g, inc, B, G);
+  tacSpriteFrame(B);
+  tacDrawSurroundings(g, G, B, T, inc);
+  tacSkyGroundVeh(g);
   tacRunoffOut(g, B, G, vf);
   skyCrewStart(g);
   skyScene(

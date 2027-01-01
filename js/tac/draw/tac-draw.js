@@ -1,24 +1,64 @@
 // 戰術指揮繪製：主繪製流程 drawTac() 與各圖層繪製函式（周邊、車輛、屋頂、樓層、水帶、小組、側欄與檢視卡）
 'use strict';
 
-function tacDrawSurroundings(g, G, B, T) {
+function tacDrawSurroundings(g, G, B, T, inc) {
+  // 可以點的範圍
+  for (const s of TAC_SIDE_ORD(B)) {
+    const b = G.far[s];
+    if (B.sd[s].road) TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
+    else if (!B.ship && B.exp[s] !== undefined) {
+      const r = tacNbFront(G, s);
+      TAC.hits.push({ t: 'side', s, x: r[0], y: r[1], w: r[2], h: r[3] });
+      TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
+    }
+  }
+  const wx = sirenWx(),
+    draw = (/** @type {any} */ q) => {
+      tacSidesDraw(q, G, B, T);
+      tacSkyGround(q, inc, B, G);
+    };
+  // 水面會動、鄰棟延燒的火光會閃：逐格畫
+  if (B.ship || TAC_SIDES.some((s) => /^(水域|海面)$/.test(B.sd[s].nm) || B.expL[s])) return draw(g);
+  tacStill(
+    g,
+    'sides',
+    [
+      tacNbKey(G, B),
+      tacRoadKey(G, B),
+      Math.round(dayNF() * 500),
+      wx ? Math.round(wx.rain * 500) : '',
+      skyDark(inc.x, inc.y),
+      ...TAC_SIDES.map(
+        (s) => tacSideLb(B, s) + (B.exp[s] > 0.02 ? (B.exp[s] * 0.6).toFixed(2) : '') + (B.exp[s] > 0.5),
+      ),
+    ].join('|'),
+    draw,
+  );
+}
+/** 先畫鄰棟等地塊，道路疊在上面往外接續 @param {any} B */
+const TAC_SIDE_ORD = (B) => ['w', 'e', 'n', 's'].sort((a, b) => (B.sd[a].road ? 1 : 0) - (B.sd[b].road ? 1 : 0));
+/** 這一側的名稱、大型車限制與受熱 @param {any} B @param {string} s */
+function tacSideLb(B, s) {
+  const d = B.sd[s],
+    showExp = B.exp[s] !== undefined && (!tacNoFire(B) || B.exp[s] > 0 || B.expL[s]);
+  return (
+    TAC_SDN[s] +
+    '側 ' +
+    tacSideNm(B, s) +
+    (d.road && !d.big ? '（大型車禁入）' : '') +
+    (showExp ? (B.expL[s] ? ' 已延燒！' : ' 受熱 ' + Math.round(B.exp[s] * 100) + '%') : '')
+  );
+}
+function tacSidesDraw(g, G, B, T) {
   // 四周：道路（含名稱與大型車限制）、鄰棟、水域
   tacFarCached(g, G, B, T);
   if (B.ship) tacShipSea(g, G, B, T);
-  // 先畫鄰棟等地塊，道路疊在上面往外接續
-  for (const s of ['w', 'e', 'n', 's'].sort((a, b) => (B.sd[a].road ? 1 : 0) - (B.sd[b].road ? 1 : 0))) {
+  for (const s of TAC_SIDE_ORD(B)) {
     const b = G.far[s],
       d = B.sd[s];
-    if (d.road) {
-      TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
-    } else if (!B.ship) {
+    if (!d.road && !B.ship) {
       if (!TAC_NB_HOUSE.has(d.nm)) tacBandBg(g, b, d, s, T);
-      if (B.exp[s] !== undefined) {
-        tacNbHeat(g, G, B, s, T);
-        const r = tacNbFront(G, s);
-        TAC.hits.push({ t: 'side', s, x: r[0], y: r[1], w: r[2], h: r[3] });
-        TAC.hits.push({ t: 'side', s, x: b[0], y: b[1], w: b[2], h: b[3] });
-      }
+      if (B.exp[s] !== undefined) tacNbHeat(g, G, B, s, T);
       if (!TAC_BANDT[d.nm]) {
         g.strokeStyle = 'rgba(255,255,255,.05)';
         g.lineWidth = 1;
@@ -44,13 +84,7 @@ function tacDrawSurroundings(g, G, B, T) {
     g.font = '11px ' + FONT;
     g.fillStyle = d.road ? (d.big ? '#9d9a92' : '#e9a13b') : '#6b6960';
     g.textBaseline = 'middle';
-    const showExp = B.exp[s] !== undefined && (!tacNoFire(B) || B.exp[s] > 0 || B.expL[s]);
-    const lb =
-      TAC_SDN[s] +
-      '側 ' +
-      tacSideNm(B, s) +
-      (d.road && !d.big ? '（大型車禁入）' : '') +
-      (showExp ? (B.expL[s] ? ' 已延燒！' : ' 受熱 ' + Math.round(B.exp[s] * 100) + '%') : '');
+    const lb = tacSideLb(B, s);
     if (B.exp[s] > 0.5) g.fillStyle = '#ff8a6a';
     if (!d.road && TAC_NB_HOUSE.has(d.nm)) tacNbLabel(g, G, s, lb, B.exp[s] > 0.5);
     else if (s === 'n' || s === 's') {
@@ -67,40 +101,6 @@ function tacDrawSurroundings(g, G, B, T) {
   }
 }
 
-// 鏡頭停住時每幀都一樣的圖層（遠處街廓、四周道路）：存成一張圖直接貼；鏡頭正在動時照常重畫
-/** @type {Record<string, { cv: HTMLCanvasElement | null, key: string, last: string, B: any }>} */
-const TAC_STILL = {};
-/** @param {any} g @param {string} id @param {string} sub 內容的識別 @param {(q: any) => void} draw */
-function tacStill(g, id, sub, draw) {
-  const cv = g.canvas,
-    m = cv ? g.getTransform() : null;
-  if (!m) return draw(g);
-  const C = TAC_STILL[id] || (TAC_STILL[id] = { cv: null, key: '', last: '', B: null }),
-    inc = findInc(TAC.id),
-    v = TAC.vr,
-    key = [TAC.id, cv.width, cv.height, m.a, m.b, m.c, m.d, m.e, m.f, v.x, v.y, v.w, v.h, sub].join('|');
-  // 換了一場（快速戰術每場的案件編號可能相同）就不能沿用
-  if (C.B !== (inc && inc.tac)) {
-    C.B = inc && inc.tac;
-    C.key = C.last = '';
-  }
-  if (C.key !== key) {
-    const still = C.last === key; // 連續兩幀停在同一處才存
-    C.last = key;
-    if (!still) return draw(g);
-    if (!C.cv) C.cv = document.createElement('canvas');
-    C.cv.width = cv.width;
-    C.cv.height = cv.height;
-    const q = C.cv.getContext('2d');
-    q.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
-    draw(q);
-    C.key = key;
-  }
-  g.save();
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(C.cv, 0, 0);
-  g.restore();
-}
 /** 遠處街廓；有水面（會動）時不存 */
 function tacFarCached(g, G, B, T) {
   if (TAC_SIDES.some((s) => B.sd[s].nm === '水域' || B.sd[s].nm === '海面')) {
@@ -114,10 +114,13 @@ function tacFarCached(g, G, B, T) {
 }
 /** 四周道路與街道現場的路面 */
 function tacRoadCached(g, G, B) {
-  const sub = TAC_SIDES.map((s) => B.sd[s].road + B.sd[s].nm + G.far[s].join() + G.band[s].join())
+  tacStill(g, 'road', tacRoadKey(G, B), (q) => tacRoadLayer(q, G, B));
+}
+/** 道路層的內容識別 */
+function tacRoadKey(G, B) {
+  return TAC_SIDES.map((s) => B.sd[s].road + B.sd[s].nm + G.far[s].join() + G.band[s].join())
     .concat(G.bx, G.by, G.t, G.vs, (B.traf && B.traf.up) || '')
     .join('|');
-  tacStill(g, 'road', sub, (q) => tacRoadLayer(q, G, B));
 }
 /** 四周再往外：移動地圖時看得到的街廓，比現場暗一階 */
 function tacFarTiles(g, G, B, T) {

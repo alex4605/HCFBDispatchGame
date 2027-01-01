@@ -515,7 +515,7 @@ function loop(ts) {
     uiT += dt;
     if (uiT > 0.28 && !TSTG.on) {
       uiT = 0;
-      ui();
+      ui(TAC.open);
       if (TAC.open) tacUI();
     }
     if (msg) {
