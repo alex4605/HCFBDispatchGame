@@ -55,295 +55,24 @@ function tacHsearchOrder(inc, B, q, f, c, quiet, side, door) {
     );
   return true;
 }
-function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
+/** 手上的事不能中斷：檢傷官、RTF 護衛中、正在搬瓦斯桶；回傳 true 表示不接受新命令 */
+function tacOrderBusy(inc, q, k, quiet) {
   if (q.tri) {
     if (!quiet) msg = q.cs + '：擔任檢傷官中，撤除檢傷官後才能改派';
-    return false;
+    return true;
   }
   if (q.rtfLock) {
     if (!quiet) tacNo(inc, q, '該組正由警方護衛執行 RTF 任務，暫時不受消防單獨控制');
-    return false;
+    return true;
   }
   if (q.carryGas && k !== 'exit') {
     if (!quiet) msg = q.cs + '：正在搬離瓦斯桶撤出中，待放置屋外安全區後再下令';
-    return false;
-  }
-  if (/^ppe/.test(k)) return tacPPE(inc, B, q, k.slice(3), quiet);
-  if (k === 'relay') return tacRelayOrder(inc, B, q, quiet);
-  if (k === 'reel') return tacReelOrder(inc, B, q, quiet);
-  if (k === 'hsearch') return tacHsearchOrder(inc, B, q, f, c, quiet, side, door);
-  // 上屋頂會打開出入口；「關屋頂出入口」只在開著的時候有意義，經窗排煙點頂樓樓梯間也是上屋頂
-  if ((k === 'roof' && !B.roof) || (k === 'vent' && f === B.F - 1 && tacStair(B, c))) k = 'roofres';
-  if (k === 'truck') return tacTruck(inc, B, q, side, quiet);
-  if (k === 'hyd') {
-    const why = tacCan(B, q, 'hyd');
-    if (why) {
-      if (!quiet) msg = q.cs + '：' + why;
-      return false;
-    }
-    if (tacTruck(inc, B, q, B.hyd.side, 1)) {
-      radio(
-        inc,
-        q.cs,
-        '收到，移車至' + TAC_SDN[B.hyd.side] + '側' + tacHydN(B) + (B.hyd.draft ? '架設吸水管取水。' : '佔水。'),
-      );
-      return true;
-    }
-    return false;
-  }
-  if (k === 'guard' && side) {
-    k = 'cover';
-  }
-  if (k === 'cover' && B.ship) return tacShipCoolGo(inc, B, 'h', tacShipCoolOk(B, q) ? q : null, quiet);
-  if (k === 'cover') {
-    if (q.vol) {
-      const why = !side || B.exp[side] === undefined ? '請點選鄰棟那一側' : tacIn(q) ? '人員在室內' : '';
-      const p = why ? null : tacVolPump(B, null, side);
-      const ws =
-        why || !p
-          ? null
-          : TAC_SIDES.filter((x) => x !== side && !tacOpp(x, side) && B.sd[x].road).sort(
-              (a, b) => tacOutLen(p.tside, a) - tacOutLen(p.tside, b),
-            )[0] || null;
-      if (why || !p || !ws) {
-        if (!quiet) msg = q.cs + '：' + (why || (!p ? '現場無停妥之警消幫浦車可供拉水線' : '沒有相鄰道路可站位射水'));
-        return false;
-      }
-      q.prev = null;
-      q.task = 'cover';
-      q.cside = side;
-      q.tf = -1;
-      q.tc = 0;
-      q.lt = S.t;
-      q.ws = ws;
-      q.lu = p.u;
-      if (!quiet)
-        radio(
-          inc,
-          q.cs,
-          '收到，自 ' + p.cs + ' 拉水線於' + TAC_SDN[ws] + '側對' + TAC_SDN[side] + '側鄰棟外牆周界防護。',
-        );
-      return true;
-    }
-    const why =
-      q.ty !== 'pump'
-        ? '只有幫浦組能做周界防護'
-        : !side || B.exp[side] === undefined
-          ? '請點選鄰棟那一側'
-          : tacIn(q)
-            ? '人員在室內'
-            : '';
-    const ts = why ? null : tacCoverSide(B, q, side);
-    if (why || !ts) {
-      if (!quiet) msg = q.cs + '：' + (why || '沒有相鄰道路可停車射水');
-      return false;
-    }
-    if (B.sp && B.sp.u === q.u) {
-      B.sp.on = 0;
-      B.sp.u = null;
-      radio(inc, q.cs, '離開送水口，連結送水管停止加壓！');
-    }
-    q.prev = null;
-    q.task = 'cover';
-    q.cside = side;
-    q.tf = -1;
-    q.tc = 0;
-    q.lt = S.t;
-    q.ws = null;
-    if (ts !== q.tside) tacTruck(inc, B, q, ts, 1);
-    if (!quiet) radio(inc, q.cs, '收到，於' + TAC_SDN[ts] + '側對' + TAC_SDN[side] + '側鄰棟外牆周界防護。');
     return true;
   }
-  {
-    const po = tacScPreOrder(inc, B, q, k, f, c, quiet);
-    if (po !== null) return po;
-  }
-  if (k === 'dcool') return tacDcoolOrder(inc, B, q, f, c, quiet);
-  if (k === 'veis') return tacVeisOrder(inc, B, q, f, c, quiet);
-  if (k === 'ask') return tacAskOrder(inc, B, q, door, quiet);
-  const why = tacCan(B, q, k, f, c) || tacRefuse(B, q, k, f, c);
-  if (why) {
-    if (!quiet) tacNo(inc, q, why);
-    return false;
-  }
-  q._clnSay = 0;
-  if (!quiet) q.hzPush = 0;
-  q.ladCut = 0;
-  q.cutSide = null;
-  if (q.ty === 'ladder' && k !== 'aeriallad') tacClearAerialBy(B, q.u);
-  {
-    const lo = tacLadOrder(inc, B, q, k, f, c, quiet);
-    if (lo !== null) return lo;
-  }
-  {
-    const so = tacScOrder(inc, B, q, k, f, c, quiet);
-    if (so !== null) return so;
-  }
-  // AI 下令（quiet）：路線或目標經過超過本組防護等級的化學品區域就不派
-  if (
-    quiet &&
-    B.chem &&
-    f >= 0 &&
-    k !== 'exit' &&
-    k !== 'trans' &&
-    k !== 'sky' &&
-    q.ty !== 'ladder' &&
-    q.ty !== 'robot'
-  ) {
-    const p =
-        k === 'attack' && q.hzPush
-          ? 3
-          : tacPPEx(q, k) + (k === 'attack' && B.st.decon && B.chem.fl && !B.chem.tox ? 1 : 0),
-      st = q.f >= 0 ? [q.f, q.c] : null;
-    const e = st ? null : tacBestEnt(B, q.side, f, c, false, q),
-      path = st
-        ? tacPath(B, st[0], st[1], f, c)
-        : e
-          ? [[tacEF(B, e), e.c]].concat(tacPath(B, tacEF(B, e), e.c, f, c))
-          : [];
-    if (path.some((x) => (tacCel(B, x[0], x[1]).hz || 0) > p)) return false;
-  }
-  // 攻擊線：先確認水帶拉得到
-  let ln = null;
-  if ((k === 'force' || k === 'dctrl') && side) {
-    const se = B.ents.find((e) => e.side === side);
-    if (!se) {
-      if (!quiet) msg = q.cs + '：該側沒有入口';
-      return false;
-    }
-    if (B.openPerim || se.free) {
-      if (!quiet) msg = q.cs + '：此側為開放式露天邊界，可直接步入，不需破壞或門控';
-      return false;
-    }
-    if (k === 'dctrl' && se.gate) {
-      if (!quiet) msg = q.cs + '：圍籬閘門無需室內門控，請直接進入或視上鎖狀態下令破壞進入';
-      return false;
-    }
-    if (B.sp && B.sp.u === q.u) {
-      B.sp.on = 0;
-      B.sp.u = null;
-    }
-    q.prev = null;
-    q.wk = 0;
-    q.dcd = 0;
-    q.task = k;
-    q.tf = -1;
-    q.tc = 0;
-    q.ws = side;
-    q.dside = side;
-    q.ent = null;
-    if (!quiet) radio(inc, q.cs, '收到，' + TAC_TASK[k] + '，' + TAC_SDN[side] + '側' + tacEntNm(se) + '。');
-    return true;
-  }
-  if (k === 'vvent' && q.ty !== 'ladder') {
-    q.prev = null;
-    q.wk = 0;
-    q.task = 'vvent';
-    q.vc = c;
-    q.tf = B.F - 1;
-    q.tc = tacNearStair(B, B.F - 1, c);
-    q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);
-    if (!quiet) radio(inc, q.cs, '收到，上屋頂於' + tacNm(B, f, c) + '正上方開孔垂直排煙。');
-    return true;
-  }
-  if (k === 'trans') {
-    const p = q.vol ? tacVolPump(B, q.side) : q;
-    if (q.vol && !p) {
-      if (!quiet) msg = q.cs + '：現場無停妥之警消幫浦車可供拉水線';
-      return false;
-    }
-    const sd = B.L.N[c].wins
-      .filter((w) => B.sd[w].road)
-      .sort((a, b) => tacOutLen(p.tside, a) - tacOutLen(p.tside, b))[0];
-    const p2 = q.vol ? tacVolPump(B, sd) || p : q;
-    if (B.sp && B.sp.u === q.u) {
-      B.sp.on = 0;
-      B.sp.u = null;
-      radio(inc, q.cs, '離開送水口，連結送水管停止加壓！');
-    }
-    q.prev = null;
-    q.wk = 0;
-    q.task = 'trans';
-    q.tf = -1;
-    q.tc = 0;
-    q.lf = f;
-    q.lc = c;
-    q.ws = sd;
-    q.lt = S.t;
-    q.ent = null;
-    q.lu = p2.u;
-    q.warn = 0;
-    q.tHold = 0;
-    q.tWhy = '';
-    q.tMan = quiet ? 0 : 1;
-    if (!quiet)
-      radio(
-        inc,
-        q.cs,
-        '收到，' +
-          (q.vol ? '自 ' + p2.cs + ' 拉水線' : '') +
-          '由' +
-          TAC_SDN[sd] +
-          '側窗口對' +
-          tacNm(B, f, c) +
-          '過渡射水，壓制降溫並持線警戒（室內有人時自動停放）。',
-      );
-    return true;
-  }
-  if (k === 'sky') {
-    const sd = tacSkySides(B, q, c).sort((a, b) => (a === q.tside ? 0 : 1) - (b === q.tside ? 0 : 1))[0];
-    if (B.sp && B.sp.u === q.u) {
-      B.sp.on = 0;
-      B.sp.u = null;
-      radio(inc, q.cs, '離開送水口，連結送水管停止加壓！');
-    }
-    q.prev = null;
-    q.wk = 0;
-    q.task = 'sky';
-    q.tf = -1;
-    q.tc = 0;
-    q.lf = f;
-    q.lc = c;
-    q.ws = sd;
-    q.lt = S.t;
-    q.ent = null;
-    q.warn = 0;
-    if (sd !== q.tside) tacTruck(inc, B, q, sd, 1);
-    if (!quiet)
-      radio(
-        inc,
-        q.cs,
-        '收到，' +
-          (sd !== q.tside ? '移車至' + TAC_SDN[sd] + '側，' : '') +
-          '以' +
-          (tacFoamK(B, q, tacCel(B, f, c)) ? '泡沫砲塔' : '車頂砲塔') +
-          '對' +
-          tacNm(B, f, c) +
-          '射水壓制' +
-          (tacSkyOpen(B, c) ? '（直接打露天火點）' : '（經窗口打進室內）') +
-          '。',
-      );
-    return true;
-  }
-  if (k === 'attack' || k === 'guard' || k === 'hydro' || k === 'confine') {
-    ln = tacLineTo(B, q, f, c);
-    if (!ln) {
-      if (!quiet)
-        msg =
-          q.cs +
-          '：水帶長度不足（上限 ' +
-          TAC_HOSE +
-          ' 條）' +
-          (B.sp && f >= 1 ? '，請先做送水口加壓，改由各樓層出水口接線' : '') +
-          '，或移車到較近入口那側';
-      return false;
-    }
-  }
-  if (B.sp && B.sp.u === q.u && k !== 'stand') {
-    B.sp.on = 0;
-    B.sp.u = null;
-    radio(inc, q.cs, '離開送水口，連結送水管停止加壓！');
-  }
+  return false;
+}
+/** 接到新命令：把上一個任務留下的進度與目標清掉 */
+function tacOrderReset(q, k) {
   q.prev = null;
   q.wk = 0;
   q.ext = 0;
@@ -362,14 +91,9 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   q.cSwpT = 0;
   q.cSwpDone = null;
   if (k !== 'fwdref') q.refill = null;
-  q.dto = (k === 'force' || k === 'dctrl') && door != null ? door : null;
-  if (ln) q.lu = ln.u;
-  q.ent =
-    ln && ln.ent && ln.src === 'pump' && (ln.u === q.u || q.vol)
-      ? ln.ent
-      : f >= 0 && q.ty !== 'ladder'
-        ? tacBestEnt(B, q.side, f, c, false, q)
-        : null;
+}
+/** 依命令設定任務與目標；回傳 true 表示已經處理完（再下一次正壓排煙就是關掉送風機） */
+function tacOrderTask(inc, B, q, k, f, c, side, quiet) {
   if (k === 'exit') {
     q.task = 'exit';
     q.tf = -1;
@@ -433,6 +157,10 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     q.lf = f;
     q.lc = c;
   }
+  return false;
+}
+/** 雲梯車決定架在哪一側；其他小組把目標設成指定的房間 */
+function tacOrderAim(inc, B, q, k, f, c) {
   if (
     q.ty === 'ladder' &&
     (k === 'ladder' || k === 'master' || k === 'vent' || k === 'roof' || k === 'roofres' || k === 'vvent')
@@ -453,6 +181,80 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
     q.tf = f;
     q.tc = c;
   }
+}
+function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
+  if (tacOrderBusy(inc, q, k, quiet)) return false;
+  if (/^ppe/.test(k)) return tacPPE(inc, B, q, k.slice(3), quiet);
+  if (k === 'relay') return tacRelayOrder(inc, B, q, quiet);
+  if (k === 'reel') return tacReelOrder(inc, B, q, quiet);
+  if (k === 'hsearch') return tacHsearchOrder(inc, B, q, f, c, quiet, side, door);
+  // 上屋頂會打開出入口；「關屋頂出入口」只在開著的時候有意義，經窗排煙點頂樓樓梯間也是上屋頂
+  if ((k === 'roof' && !B.roof) || (k === 'vent' && f === B.F - 1 && tacStair(B, c))) k = 'roofres';
+  if (k === 'truck') return tacTruck(inc, B, q, side, quiet);
+  if (k === 'hyd') return tacHydOrder(inc, B, q, quiet);
+  if (k === 'guard' && side) {
+    k = 'cover';
+  }
+  if (k === 'cover' && B.ship) return tacShipCoolGo(inc, B, 'h', tacShipCoolOk(B, q) ? q : null, quiet);
+  if (k === 'cover') return (q.vol ? tacCoverVolOrder : tacCoverOrder)(inc, B, q, side, quiet);
+  {
+    const po = tacScPreOrder(inc, B, q, k, f, c, quiet);
+    if (po !== null) return po;
+  }
+  if (k === 'dcool') return tacDcoolOrder(inc, B, q, f, c, quiet);
+  if (k === 'veis') return tacVeisOrder(inc, B, q, f, c, quiet);
+  if (k === 'ask') return tacAskOrder(inc, B, q, door, quiet);
+  const why = tacCan(B, q, k, f, c) || tacRefuse(B, q, k, f, c);
+  if (why) {
+    if (!quiet) tacNo(inc, q, why);
+    return false;
+  }
+  q._clnSay = 0;
+  if (!quiet) q.hzPush = 0;
+  q.ladCut = 0;
+  q.cutSide = null;
+  if (q.ty === 'ladder' && k !== 'aeriallad') tacClearAerialBy(B, q.u);
+  {
+    const lo = tacLadOrder(inc, B, q, k, f, c, quiet);
+    if (lo !== null) return lo;
+  }
+  {
+    const so = tacScOrder(inc, B, q, k, f, c, quiet);
+    if (so !== null) return so;
+  }
+  if (quiet && tacOrderHzPath(B, q, k, f, c)) return false;
+  if ((k === 'force' || k === 'dctrl') && side) return tacEntOrder(inc, B, q, k, side, quiet);
+  if (k === 'vvent' && q.ty !== 'ladder') return tacVventOrder(inc, B, q, f, c, quiet);
+  if (k === 'trans') return tacTransOrder(inc, B, q, f, c, quiet);
+  if (k === 'sky') return tacSkyOrder(inc, B, q, f, c, quiet);
+  // 攻擊線：先確認水帶拉得到
+  let ln = null;
+  if (k === 'attack' || k === 'guard' || k === 'hydro' || k === 'confine') {
+    ln = tacLineTo(B, q, f, c);
+    if (!ln) {
+      if (!quiet)
+        msg =
+          q.cs +
+          '：水帶長度不足（上限 ' +
+          TAC_HOSE +
+          ' 條）' +
+          (B.sp && f >= 1 ? '，請先做送水口加壓，改由各樓層出水口接線' : '') +
+          '，或移車到較近入口那側';
+      return false;
+    }
+  }
+  if (k !== 'stand') tacSpLeave(inc, B, q);
+  tacOrderReset(q, k);
+  q.dto = (k === 'force' || k === 'dctrl') && door != null ? door : null;
+  if (ln) q.lu = ln.u;
+  q.ent =
+    ln && ln.ent && ln.src === 'pump' && (ln.u === q.u || q.vol)
+      ? ln.ent
+      : f >= 0 && q.ty !== 'ladder'
+        ? tacBestEnt(B, q.side, f, c, false, q)
+        : null;
+  if (tacOrderTask(inc, B, q, k, f, c, side, quiet)) return true;
+  tacOrderAim(inc, B, q, k, f, c);
   if (TAC_WET[k]) q.lt = S.t;
   if (!quiet)
     radio(

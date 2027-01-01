@@ -13,14 +13,14 @@
 
 發布包的特性：
 - 所有路徑都是相對路徑，放在網域根目錄、子路徑或 itch.io 的 iframe 裡都能執行。
-- bundle 已壓縮（約 3.3 MB，傳輸時 gzip 約 1.2 MB），檔名帶內容雜湊，部署新版後玩家不會讀到舊快取。
+- bundle 已壓縮（約 5.6 MB，傳輸時 gzip 約 2.2 MB），檔名帶內容雜湊，部署新版後玩家不會讀到舊快取。
 - 載入時有載入畫面；程式檔載入失敗時會顯示說明，不會只剩空白頁。載入畫面分五個階段，並顯示正在載入的項目。
 - 瀏覽器封鎖本機儲存時（itch.io 嵌入頁封鎖第三方 Cookie、無痕模式）遊戲照常執行，並提示玩家用遊戲選單「存檔」的「匯出／匯入存檔檔」保留進度。
 
 ### GitHub Pages
 
 1. 到 repo 的 **Settings → Pages → Build and deployment**，Source 選 **GitHub Actions**。
-2. 之後每次推送到 `main`，`.github/workflows/pages.yml` 就會自動建置並部署。
+2. 之後每次推送到 `main`，CI 全部通過後 `.github/workflows/pages.yml` 就會自動建置並部署；CI 沒過就維持前一版。急著上線時可到 Actions 頁手動執行「Deploy to GitHub Pages」（不等測試）。
 
 ### itch.io
 
@@ -48,6 +48,10 @@ git push origin v0.2.0
 ```
 
 > 沒有設定 `BUTLER_API_KEY` 時會略過 itch.io 上傳，不會讓發布失敗。第一次用 butler 上傳後，要到 itch.io 專案頁把該檔案設為 **played in the browser**。
+
+## 套件版本
+
+開發工具的版本鎖在 `package-lock.json`，CI、發布與雲端環境都用 `npm ci` 照鎖定的版本安裝。要升級時執行 `npm update`（或 `npm install 套件@版本`），跑過測試後把 `package-lock.json` 一起提交。
 
 ## 版本號
 
@@ -124,6 +128,8 @@ git push origin v0.2.0
   - `tac-complex` 積水、爆裂物、鬥毆、山搜、儲能貨櫃、鷹架、夜市氣爆等
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/building/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
+- **建立戰術板**：`js/tac/tac-init.js` 的 `tacBuild` 只列步驟，內容在 `building/tac-build-layout.js`（每格初始狀態、樓層用途）、`fire/tac-build-origin.js`（起火位置、火勢、受困者）、`building/tac-build-doors.js`（門鎖、防火門、瓦斯桶）。步驟順序就是取亂數的順序，調動會改變模擬結果。軌道、坍陷、高空、航空器、變電箱、人潮的開場在 `tac-major-init.js` 的 `TAC_MAJOR_INIT`。
+- **小組命令與屋外作業**：下命令從 `squad/tac-orders-do.js` 的 `tacOrderDo` 進去，佔水、周界防護、過渡射水、砲塔等各自的下法在 `tac-orders-kinds.js`。屋外每幀的工作由 `tac-squad-tasks.js` 的 `TAC_OUT_WORK` 對照表決定，射水在 `tac-squad-out-water.js`、雲梯在 `tac-squad-out-ladder.js`；新增屋外任務就加一項。
 - **戰術 AI**：`js/tac/command/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **鐵皮鋼構坍塌**：`js/tac/building/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。
 - **放棄搶救**：`js/tac/fire/tac-defend.js`。`B.def.on` 為 1 時全員撤出、逐隊點名，牆外建物高度 1.5 倍劃為坍塌區；坍塌區超過 20 公尺，手持水線就打不到。結構還穩又有人救得到時不能下令。沒劃坍塌區就塌，貼著牆作業的組會受傷。火滅後由 `tacDefCold` 開放沒塌的樓層清查（`B.sOk`），火再大起來就重新封。
