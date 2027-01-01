@@ -43,7 +43,7 @@ for (const [ks, zone, want] of [
 const look = createAppSandbox({ seed: 5 }).run(`(() => {
   const side = (road, nm) => ({ road, nm });
   const of = (road, nm) =>
-    tacRoadLook({ sd: { A: side(road, nm), B: side(0, '鄰房'), C: side(0, '鄰房'), D: side(0, '鄰房') } }, 'A');
+    tacRoadLook({ sd: { n: side(road, nm), e: side(0, '鄰房'), s: side(0, '鄰房'), w: side(0, '鄰房') } }, 'n');
   return { city: of(2, '中正路'), lane: of(1, '巷弄'), farm: of(2, '鄉道'), site: of(2, '廠內道路') };
 })()`);
 const { city, lane, farm, site } = look;
