@@ -409,21 +409,26 @@ function scSplash(inc, g, d, effNow, wOK, c, cx, cy) {
   if (d.w && effNow > 0 && wOK && !inc.dry) {
     g.fillStyle = 'rgba(40,75,110,.22)';
     g.beginPath();
-    g.ellipse(cx, cy + c * 0.12, c * (0.55 + 0.5 * Math.min(1, inc.work / inc.dur)), c * 0.3, 0, 0, TAU);
+    g.ellipse(cx, cy, c * (0.55 + 0.3 * Math.min(1, inc.work / inc.dur)), c * 0.5, 0, 0, TAU);
     g.fill();
-    for (let i = 0; i < 5; i++) {
-      const ph = (S.t * 1.3 + i * 0.2) % 1;
-      g.fillStyle = 'rgba(215,235,255,' + (0.4 * (1 - ph)).toFixed(2) + ')';
+    // 從正上方看：水花往四周濺開，蒸汽往上升所以越來越大，並順風飄
+    for (let i = 0; i < 6; i++) {
+      const ph = (S.t * 1.3 + i / 6) % 1,
+        a = i * 2.4 + Math.floor(S.t * 1.3 + i / 6);
+      g.fillStyle = 'rgba(215,235,255,' + (0.45 * (1 - ph)).toFixed(2) + ')';
       g.beginPath();
-      g.arc(cx + Math.sin(i * 2.3 + S.t * 3) * c * 0.3, cy - ph * c * 0.7, c * 0.07 * (1 - ph * 0.6), 0, TAU);
+      g.arc(cx + Math.cos(a) * ph * c * 0.34, cy + Math.sin(a) * ph * c * 0.34, c * 0.045 * (1 - ph * 0.5), 0, TAU);
       g.fill();
     }
+    const [wx, wy] = skyWind(inc),
+      al = g.globalAlpha,
+      im = skySpr('235,240,245', 0.7);
     for (let i = 0; i < 4; i++) {
-      const ph = (S.t * 0.5 + i * 0.25) % 1;
-      g.fillStyle = 'rgba(235,240,245,' + (0.2 * (1 - ph)).toFixed(2) + ')';
-      g.beginPath();
-      g.arc(cx + Math.cos(i * 1.6) * c * 0.35, cy - ph * c * 1.5, c * (0.2 + ph * 0.5), 0, TAU);
-      g.fill();
+      const ph = (S.t * 0.4 + i * 0.25) % 1,
+        r = c * (0.16 + ph * 0.42);
+      g.globalAlpha = al * 0.45 * (1 - ph) * Math.min(1, ph * 6);
+      skyPut(g, im, cx + Math.cos(i * 1.6) * c * 0.2 + wx * ph * c * 0.8, cy + Math.sin(i * 1.6) * c * 0.2 + wy * ph * c * 0.8, r); // prettier-ignore
     }
+    g.globalAlpha = al;
   }
 }

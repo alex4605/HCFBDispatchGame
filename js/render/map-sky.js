@@ -316,7 +316,7 @@ function skyPlume(c, x0, x1, y0, y1, id, x, y, sev, burn, w, al) {
     const ph = (S.t * 0.11 + i / n) % 1,
       sway = Math.sin(i * 2.4 + S.t * 0.5) * u * 0.6 * ph,
       px = cx + w[0] * len * ph - w[1] * sway,
-      py = cy + w[1] * len * ph + w[0] * sway - u * 0.5 * ph,
+      py = cy + w[1] * len * ph + w[0] * sway,
       r = u * (0.5 + 1.9 * ph) * (0.6 + 0.4 * sev),
       a = al * Math.min(1, ph * 7) * Math.pow(1 - ph, 0.8) * (0.5 + 0.35 * burn);
     ctx.globalAlpha = a * burn;

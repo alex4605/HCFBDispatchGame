@@ -1,9 +1,22 @@
 // 案類定義 KIND：救護（一般救護、警方轉報、重大外傷、燒燙傷與觸電）；中毒、急病、心理與生產接在 kinds-ems-illness.js
 'use strict';
 Object.assign(KIND, {
-  ems: { n: '緊急救護', ch: '救', t: 110, col: C.ems, lv: 0, carry: 1, z: 'any', cls: '救護', med: 1, freq: 120 },
+  ems: {
+    n: '緊急救護',
+    look: 'home',
+    ch: '救',
+    t: 110,
+    col: C.ems,
+    lv: 0,
+    carry: 1,
+    z: 'any',
+    cls: '救護',
+    med: 1,
+    freq: 120,
+  },
   polinj: {
     n: '警方轉報·衝突受傷',
+    look: 'shop:#2c5a9a',
     ch: '警',
     t: 135,
     col: '#7db3e8',
@@ -28,6 +41,7 @@ Object.assign(KIND, {
   },
   polsta: {
     n: '警方轉報·分局內急症',
+    look: 'shop:#2c5a9a',
     ch: '署',
     t: 130,
     col: '#7db3e8',
@@ -52,6 +66,7 @@ Object.assign(KIND, {
   },
   polesc: {
     n: '警方轉報·戒護送醫',
+    look: 'shop:#2c5a9a',
     ch: '戒',
     t: 150,
     col: '#7db3e8',
@@ -77,6 +92,7 @@ Object.assign(KIND, {
   },
   polfake: {
     n: '警方轉報·拘束中不適',
+    look: 'shop:#2c5a9a',
     ch: '訴',
     t: 150,
     col: '#7db3e8',
@@ -103,6 +119,7 @@ Object.assign(KIND, {
   },
   polrtc: {
     n: '警方轉報·小車禍受傷',
+    look: 'bump',
     ch: '碰',
     t: 140,
     col: '#7db3e8',
@@ -127,6 +144,7 @@ Object.assign(KIND, {
   },
   traumaohca: {
     n: '創傷性心跳停止',
+    look: 'pole',
     ch: '創',
     t: 130,
     col: C.red,
@@ -151,6 +169,7 @@ Object.assign(KIND, {
   },
   majortrauma: {
     n: '重大創傷',
+    look: 'pole',
     team: 'trauma',
     ch: '重',
     t: 130,
@@ -175,6 +194,7 @@ Object.assign(KIND, {
   },
   dogbite: {
     n: '動物咬傷',
+    look: 'home animal',
     ch: '犬',
     t: 150,
     col: C.ems,
@@ -197,6 +217,7 @@ Object.assign(KIND, {
   },
   burn: {
     n: '燙傷',
+    look: 'tin',
     ch: '燙',
     t: 140,
     col: C.ems,
@@ -220,6 +241,7 @@ Object.assign(KIND, {
   },
   electro: {
     n: '電擊傷',
+    look: 'tin',
     ch: '擊',
     t: 140,
     col: C.red,

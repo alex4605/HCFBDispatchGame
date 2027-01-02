@@ -172,7 +172,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
       return effNow;
     }
     // 災點建物與景物
-    scSite(inc, g, d, nf, c, X, Y, cx, cy);
+    const art = scSite(inc, g, d, nf, c, X, Y, cx, cy);
     // 警戒圈 / 擔架動線 / 後送方向
     scCordonRing(g, d, c, cx, cy);
     // 水線部署：供水／中繼水帶、消防栓、攻擊水線
@@ -183,12 +183,10 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     if (d.w) scWaterJets(inc, g, wOK, c, X, Y, cx, cy, wr.atk, effLines(inc));
     // 射水衝擊處的水花與蒸汽
     scSplash(inc, g, d, effNow, wOK, c, cx, cy);
-    // 火勢規模、作業進度與風向（後面多處共用）
-    const sev = scBurns(inc) ? scFireSev(inc) : 0.8;
-    const prog = Math.min(1, inc.work / inc.dur);
+    // 災點：火焰與濃煙，順著風向飄
     const [wx, wy] = skyWind(inc);
-    // 災點：火焰與濃煙
-    scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy);
+    scFireSmoke(inc, g, d, c, cx, cy, art, wx, wy);
+    scPin(g, inc, d, c, cx, cy);
     // 車輛
     scVehicles(inc, g, d, crew, nf, c, X, Y, cx, cy, onMap);
     scAlight(g, inc, crew, c, X, Y, cx, cy, !!onMap);

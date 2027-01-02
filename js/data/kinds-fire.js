@@ -10,11 +10,13 @@
 //   處置 cal 電腦自動處置的耗時倍率（有戰術畫面的案類要寫）、gore 血汙清消、psyHosp 可送精神專科、escort 員警同車戒護送醫
 //   時限 noLim 不倒數、不會逾時
 //   火調 fi 可能的起火原因（FI_CAUSE）、home 住宅類、liab 涉及業者或管理權人責任
+//   現場 look 大地圖放大後畫什麼（scene-art.js 的 SC_ART 代號，必填）
 // 一條規則適用一群案類時用 KIND_SET（src/data/kind-groups.ts）；案件池的地點清單順序會影響抽選，留在 kinds-pool.js
 'use strict';
 const KIND = {
   mfire: {
     n: '民宅火警',
+    look: 'row',
     ch: '火',
     col: C.red,
     lv: 0,
@@ -30,6 +32,7 @@ const KIND = {
   },
   hifire: {
     n: '高樓火警',
+    look: 'apt',
     ch: '高',
     col: C.red,
     lv: 1,
@@ -49,6 +52,7 @@ const KIND = {
   },
   fact: {
     n: '工廠火警',
+    look: 'tin',
     ch: '工',
     col: C.red,
     lv: 2,
@@ -67,6 +71,7 @@ const KIND = {
   },
   forest: {
     n: '山林火警',
+    look: 'woods',
     ch: '林',
     col: C.lime,
     lv: 1,
@@ -85,6 +90,7 @@ const KIND = {
   },
   smoke: {
     n: '地下室濃煙',
+    look: 'apt',
     ch: '煙',
     base: [G(['75'], 1, '排煙車'), G(['11', '16'], 3, '幫浦車'), G(['91'], 1, '救護車'), G(['41'], 1, '指揮車')],
     dur: 14,
@@ -114,6 +120,7 @@ const KIND = {
   },
   tunnel: {
     n: '隧道火警',
+    look: 'none',
     ch: '隧',
     t: 205,
     col: C.red,
@@ -142,6 +149,7 @@ const KIND = {
   },
   market: {
     n: '傳統市場火警',
+    look: 'market',
     ch: '市',
     t: 220,
     col: C.red,
@@ -175,6 +183,7 @@ const KIND = {
   },
   grassfire: {
     n: '雜草火',
+    look: 'grassfire',
     ch: '草',
     t: 190,
     col: C.red,
@@ -200,6 +209,7 @@ const KIND = {
   },
   wastefire: {
     n: '資源回收場火警',
+    look: 'heap',
     ch: '收',
     t: 240,
     col: C.red,
@@ -230,6 +240,7 @@ const KIND = {
   },
   evfire: {
     n: '電動車／儲能火警',
+    look: 'evcar',
     ch: '電',
     t: 230,
     col: C.red,
@@ -257,6 +268,7 @@ const KIND = {
   },
   solarfire: {
     n: '太陽能板屋頂火警',
+    look: 'row:pv',
     ch: '光',
     t: 220,
     col: C.red,

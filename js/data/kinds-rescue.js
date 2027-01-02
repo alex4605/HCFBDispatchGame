@@ -3,6 +3,7 @@
 Object.assign(KIND, {
   rtc: {
     n: '車禍受困',
+    look: 'crash',
     ch: '事',
     t: 130,
     col: C.cmd,
@@ -24,6 +25,7 @@ Object.assign(KIND, {
   },
   hiway: {
     n: '國道事故',
+    look: 'hiway',
     ch: '國',
     t: 150,
     col: C.cmd,
@@ -45,6 +47,7 @@ Object.assign(KIND, {
   },
   drown: {
     n: '水域救溺',
+    look: 'water',
     ch: '溺',
     base: [G(['艇'], 1, '救生艇'), G(['91'], 1, '救護 ALS', 1), G(['71'], 1, '救助器材車')],
     dur: 12,
@@ -69,6 +72,7 @@ Object.assign(KIND, {
   },
   slide: {
     n: '邊坡崩塌',
+    look: 'slide',
     ch: '崩',
     t: 240,
     col: '#9ac95d',
@@ -98,6 +102,7 @@ Object.assign(KIND, {
   },
   confined: {
     n: '侷限空間救援',
+    look: 'manhole',
     ch: '侷',
     t: 190,
     col: C.spec,
@@ -122,6 +127,7 @@ Object.assign(KIND, {
   },
   crane: {
     n: '吊車倒塌',
+    look: 'crane',
     ch: '吊',
     t: 200,
     col: C.cmd,
@@ -151,6 +157,7 @@ Object.assign(KIND, {
   },
   sinkhole: {
     n: '路面坍陷',
+    look: 'sinkhole',
     ch: '陷',
     t: 210,
     col: C.cmd,
@@ -176,6 +183,7 @@ Object.assign(KIND, {
   },
   kidcar: {
     n: '兒童受困車內',
+    look: 'parked',
     ch: '童',
     t: 140,
     col: C.red,
@@ -199,6 +207,7 @@ Object.assign(KIND, {
   },
   machine: {
     n: '機械夾傷',
+    look: 'tin',
     ch: '械',
     t: 170,
     col: C.cmd,
@@ -228,6 +237,7 @@ Object.assign(KIND, {
   },
   stuck: {
     n: '肢體受困',
+    look: 'home',
     ch: '卡',
     t: 200,
     col: '#8fb8d0',
@@ -251,6 +261,7 @@ Object.assign(KIND, {
   },
   height: {
     n: '高空受困',
+    look: 'apt gondola',
     ch: '高',
     t: 190,
     col: C.cmd,
@@ -275,6 +286,7 @@ Object.assign(KIND, {
   },
   swift: {
     n: '溪流暴漲受困',
+    look: 'water:swift',
     ch: '溪',
     t: 190,
     col: '#8fb8d0',
@@ -298,6 +310,7 @@ Object.assign(KIND, {
   },
   hypothermia: {
     n: '登山失溫',
+    look: 'woods search',
     ch: '溫',
     t: 220,
     col: '#8fb8d0',
@@ -320,6 +333,7 @@ Object.assign(KIND, {
   },
   poolgas: {
     n: '游泳池氣體中毒',
+    look: 'pool fume',
     ch: '池',
     t: 220,
     col: C.spec,
@@ -348,6 +362,7 @@ Object.assign(KIND, {
   },
   kayak: {
     n: '水上活動意外',
+    look: 'water:kayak',
     ch: '舟',
     t: 170,
     col: '#8fb8d0',
@@ -373,6 +388,7 @@ Object.assign(KIND, {
   },
   odor: {
     n: '異味破門',
+    look: 'home',
     ch: '味',
     t: 210,
     col: '#8f8b82',
@@ -396,6 +412,7 @@ Object.assign(KIND, {
   },
   sewer: {
     n: '下水道硫化氫',
+    look: 'manhole',
     ch: '硫',
     t: 175,
     col: C.spec,
@@ -421,6 +438,7 @@ Object.assign(KIND, {
   },
   forced: {
     n: '破門救援',
+    look: 'home ladder',
     ch: '門',
     t: 165,
     col: C.cmd,
@@ -447,6 +465,7 @@ Object.assign(KIND, {
   },
   fall: {
     n: '工安墜落',
+    look: 'tin',
     ch: '墜',
     t: 150,
     col: C.cmd,
@@ -478,6 +497,7 @@ Object.assign(KIND, {
   },
   search: {
     n: '失蹤協尋',
+    look: 'grass search',
     ch: '尋',
     t: 230,
     col: '#8fb8d0',
@@ -500,6 +520,7 @@ Object.assign(KIND, {
   },
   lift: {
     n: '電梯受困',
+    look: 'home',
     ch: '梯',
     t: 155,
     col: '#8fb8d0',
@@ -536,6 +557,7 @@ Object.assign(KIND, {
   },
   mrescue: {
     n: '山區搜救',
+    look: 'woods search',
     ch: '山',
     base: [G(['71'], 1, '救助器材車'), G(['91'], 1, '救護 ALS', 1), G(['41'], 1, '指揮車')],
     dur: 20,

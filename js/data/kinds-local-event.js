@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   fishing: {
     n: '釣客受困消波塊',
+    look: 'water:rock',
     ch: '釣',
     t: 180,
     col: C.cmd,
@@ -27,6 +28,7 @@ Object.assign(KIND, {
   },
   tentfire: {
     n: '露營帳篷火警',
+    look: 'camp',
     ch: '帳',
     t: 200,
     col: C.red,
@@ -52,6 +54,7 @@ Object.assign(KIND, {
   },
   schoollab: {
     n: '學校實驗室藥劑外洩',
+    look: 'school',
     ch: '實',
     t: 200,
     col: '#c88fd0',
@@ -84,6 +87,7 @@ Object.assign(KIND, {
   },
   foodpois: {
     n: '集體食物中毒',
+    look: 'shop:#c8473c',
     ch: '食',
     t: 170,
     col: C.ems,
@@ -108,6 +112,7 @@ Object.assign(KIND, {
   },
   fireworks: {
     n: '鞭炮炸傷',
+    look: 'cracker',
     ch: '炮',
     t: 150,
     col: C.ems,
@@ -130,6 +135,7 @@ Object.assign(KIND, {
   },
   diveacc: {
     n: '潛水意外',
+    look: 'water:dive',
     ch: '潛',
     t: 170,
     col: C.cmd,
@@ -153,6 +159,7 @@ Object.assign(KIND, {
   },
   bessfire: {
     n: '儲能貨櫃火警',
+    look: 'boxes:bess',
     ch: '儲',
     t: 240,
     col: C.red,
@@ -176,6 +183,7 @@ Object.assign(KIND, {
   },
   scaffold: {
     n: '高樓鷹架崩塌',
+    look: 'apt scaffold',
     ch: '鷹',
     t: 200,
     col: C.cmd,
@@ -201,6 +209,7 @@ Object.assign(KIND, {
   },
   nightmkt: {
     n: '夜市瓦斯連環氣爆',
+    look: 'market',
     ch: '夜',
     t: 220,
     col: C.red,
@@ -228,6 +237,7 @@ Object.assign(KIND, {
   },
   nh3leak: {
     n: '冷凍廠液氨外洩',
+    look: 'ware:cold fume:w',
     ch: '氨',
     t: 220,
     col: '#c88fd0',
@@ -263,6 +273,7 @@ Object.assign(KIND, {
   },
   dustexp: {
     n: '工廠粉塵爆炸',
+    look: 'plant',
     ch: '塵',
     t: 250,
     col: C.red,
@@ -291,6 +302,7 @@ Object.assign(KIND, {
   },
   subchem: {
     n: '地下捷運毒化縱火',
+    look: 'walk manhole fume',
     ch: '捷',
     t: 230,
     col: '#c88fd0',
@@ -319,6 +331,7 @@ Object.assign(KIND, {
   },
   dv: {
     n: '家暴／親密關係衝突',
+    look: 'home tape',
     ch: '暴',
     t: 145,
     col: '#e07a9a',
@@ -348,6 +361,7 @@ Object.assign(KIND, {
   },
   campus: {
     n: '校園情緒危機',
+    look: 'school',
     ch: '校',
     t: 155,
     col: '#68b8d6',
@@ -381,6 +395,7 @@ Object.assign(KIND, {
   // 診所端報案（報案人為醫護人員，已先處置；主訴在 kinds-ems-dx.js 補上）
   gynclinic: {
     n: '婦科診所轉報',
+    look: 'shop:#3a9a8a cot',
     ch: '婦',
     t: 120,
     col: C.red,
@@ -405,6 +420,7 @@ Object.assign(KIND, {
   },
   clinicana: {
     n: '診所轉報過敏',
+    look: 'hosp',
     ch: '敏',
     t: 120,
     col: C.red,
