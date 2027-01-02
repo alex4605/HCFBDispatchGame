@@ -168,11 +168,11 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   amb[0].ma = 'x'; const b3 = hit(); delete amb[0].ma; delete amb[0].rsv;
   o.ambLv = amb.length > 5 && !b0 && b1 && !b2 && part && b3;
   for (const [u, c] of back) vehApplyToUnit(u, c);
-  // 什麼風把您吹來這裡：真的按巡視；市區分隊不算，鄉間、離島分隊才算
+  // 什麼風把您吹來這裡：真的按巡視；鄉間與山區分隊才算，市區分隊與旗洲不算
   const fr = ACH_ALL.find((x) => x.id === 'far'), at2 = (n) => SPOT.findIndex((s) => s.n === n), ov = S.visit, om = S.money;
   const go = (n) => { S.visit = undefined; S.money = 999; return [stnAct('visit', at2(n)), fr.v()].join(); };
   S.visit = undefined; const f0 = fr.v();
-  o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,1' && go('林港') === 'true,1';
+  o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,0' && go('林港') === 'true,1';
   S.visit = ov; S.money = om;
   // 解鎖橫幅：一次一張排隊，超過兩項併成一張；新成就有標記，離開成就頁就清掉
   ACHP.q.length = 0; ACHP.cur = true;
