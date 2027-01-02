@@ -439,6 +439,8 @@ $('btnHelp').onclick = () => {
   closeMobMenu();
   helpToggle();
 };
+// iPhone 的瀏覽器不能把網頁放到全螢幕：不顯示按鈕
+$('btnFs').hidden = !document.documentElement.requestFullscreen;
 $('btnFs').onclick = () => {
   closeMobMenu();
   if (document.fullscreenElement) document.exitFullscreen();

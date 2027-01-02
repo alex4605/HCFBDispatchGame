@@ -11,7 +11,7 @@
  /* 手機與平板：段落／頂端改為小圓鈕，只在捲動時與剛捲動後出現，停下來就淡出，不擋住內容與按鈕 */
  #detNav{right:8px;bottom:8px;flex-direction:column-reverse;gap:6px;transition:opacity .25s}
  #detNav:not(.act):not(:has(#detNavPop:not([hidden]))){opacity:0;pointer-events:none}
- #detNav>button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:0;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+ #detNav>button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:0;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
  #detNav>button::before{font-size:16px;line-height:1}
  #detNav>button[data-detnav="list"]::before{content:'☰'}
  #detNav>button[data-detnav="top"]::before{content:'↑'}
