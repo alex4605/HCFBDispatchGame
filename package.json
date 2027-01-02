@@ -1,6 +1,6 @@
 {
   "name": "harbor-city-fire-cad",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "搶救指揮官：消防策略模擬（Fireground: Incident Command Strategy）。扮演港都市政府消防局（Harbor City Fire Bureau）局長，指揮 119 派遣與火場戰術",
