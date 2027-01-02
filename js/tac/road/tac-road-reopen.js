@@ -65,7 +65,7 @@ function tacRdNodeLn(B, n) {
   const w = tacRdWv(B).find((o) => o.c === n.c);
   if (w) return w.l;
   if (!n.lane || n.shd) return -1;
-  if (TAC_RD_STREET[B.L.var || '']) return 0;
+  if (TAC_RD_STREET[B.L.var || ''] || (B.traf.rd.st || 0) > 3) return 0;
   const l = Math.floor((n.gy + n.gh / 2 - (B.L.var === 'city' ? 0.7 : 0.5)) / 0.8);
   return l >= 0 && l < B.traf.rd.ln ? l : -1;
 }

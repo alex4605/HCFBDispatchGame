@@ -18,7 +18,7 @@ function tacRoadSurface(g, G, W, H, rd, B) {
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   const edgeN = rd.st
-      ? ['', '騎樓店面', '廠房', '民宅', '邊坡', '騎樓店面'][rd.st]
+      ? ['', '騎樓店面', '廠房', '民宅', '邊坡', '騎樓店面', '騎樓店面', '騎樓店面', '山體'][rd.st]
       : { city: '騎樓店面', mtn: '邊坡', fwy: '護欄外', viaduct: '高架護欄外' }[rd.k],
     edge = (/** @type {string} */ tx, /** @type {number} */ y) => {
       g.fillStyle = 'rgba(13,16,21,.72)';
@@ -27,7 +27,7 @@ function tacRoadSurface(g, G, W, H, rd, B) {
       g.fillText(tx, 8, y);
     };
   edge(edgeN, G.top - 9);
-  edge(rd.st === 4 ? '溪谷' : rd.opp && !rd.st ? '對向車道外' : edgeN, G.bot + 9);
+  edge(rd.st === 4 ? '溪谷' : rd.st === 7 ? '工地' : rd.opp && !rd.st ? '對向車道外' : edgeN, G.bot + 9);
   // 上方按鈕與下方狀態列後面壓暗，字才看得清楚
   const tp = Math.min((TAC.rdBt || 96) + 10, Math.max(0, G.top - 4)),
     bt = Math.min(44, Math.max(0, H - G.bot - 4));

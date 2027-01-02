@@ -488,6 +488,7 @@
   "js/tac/road/tac-road-street.js",
   "js/tac/road/tac-road-slide.js",
   "js/tac/road/tac-road-people.js",
+  "js/tac/road/tac-road-yard.js",
   "js/tac/road/tac-road-spots.js",
   "js/tac/road/tac-road-scene-draw.js",
   "js/tac/road/tac-road-draw.js",

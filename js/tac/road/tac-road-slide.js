@@ -5,7 +5,9 @@
 
 /** 路外那一排（邊坡、店面）畫多高，相對車道寬 */
 /** @type {Record<number, number>} */
-const TAC_RS_SLOPE = { 4: 2, 5: 1.75 };
+const TAC_RS_SLOPE = { 4: 2, 5: 1.75, 6: 0.5, 7: 1.5, 8: 1.7 };
+/** 下面那一側，相對上面那一側（溪谷比較窄、人孔下方的剖面比較高） @type {Record<number, number>} */
+const TAC_RS_LOW = { 4: 0.25, 6: 5.8, 7: 1.2, 8: 0.4 };
 /** 倒下的路樹、垂落的電線沿路佔多長（一半，公尺） */
 const TAC_RS_FALL = 3.2;
 /** 二次崩塌的土石衝下來幾秒 */
@@ -138,6 +140,7 @@ function tacRsLog(g, x, y, a, L, rnd) {
 /** 崩塌的土石或坍陷的坑 @param {any} g @param {any} G tacRoadGeo @param {any} B @param {any} S0 tacRsGeo */
 function tacRsSlGround(g, G, B, S0) {
   g.save();
+  if (B.traf.rd.st > 5) return tacRsYdGround(g, G, B, S0);
   if (B.traf.rd.st === 4) tacRsSlideSoil(g, G, B);
   else tacRsSinkPit(g, G, B, S0);
   g.restore();

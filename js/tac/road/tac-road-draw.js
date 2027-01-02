@@ -73,7 +73,7 @@ function tacRoadGeo(rd, up, W, H) {
     ),
     ih = rd.st ? (rd.st > 3 ? 0 : lw) : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
     eg = rd.st ? lw * tacRsStEdge(rd) : 0, // 街道兩側的人行道與店面
-    eb = rd.st === 4 ? eg * 0.25 : eg, // 溪谷那一側比較窄
+    eb = eg * (TAC_RS_LOW[rd.st || 0] || 1),
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
     hb = (TAC.rdBt || 96) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
     over = tall + eb + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下

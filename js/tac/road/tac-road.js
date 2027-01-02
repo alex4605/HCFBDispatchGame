@@ -37,6 +37,7 @@ const TAC_RD_PBLK = 0.9,
  */
 function mvcRoadKind(inc, B) {
   const v = (B && B.L && B.L.var) || '';
+  if (B && B.T && B.T.yard === 'tunnel') return 'mtn';
   if (KIND[inc.k] && KIND[inc.k].z === 'hiway') return /v/.test(v) ? 'viaduct' : 'fwy';
   if (v === 'city') return 'city';
   if (v === 'mtn' || v === 'slide') return 'mtn';
@@ -68,6 +69,7 @@ function tacRdLayout(inc, B) {
   const L = B.L,
     N = L.N,
     sc = B.sc && B.sc.k;
+  if (tacRsStN(B) > 5) return tacRsYdLayout(tacRsStN(B));
   if (TAC_RD_STREET[L.var || '']) {
     // 單一路面：車道節點的上下界；事故車在路面上為 0，在路邊停車格為路肩（-1）
     const ln = N.filter((n) => n.lane && !n.walk && !n.shd);
@@ -131,7 +133,7 @@ function tacRoadInit(inc, B) {
     Z: Math.round((L.GW * TAC_RD_M) / 2),
     wk: G.wk,
     wv: G.wv,
-    shdN: TAC_RD_STREET[L.var || ''] && !(TAC_RS_STN[L.var || ''] > 3) ? '路邊停車格' : '路肩',
+    shdN: TAC_RD_STREET[L.var || ''] && !(tacRsStN(B) > 3) ? '路邊停車格' : '路肩',
     tpl: '',
     cl: /** @type {number[]} */ ([]),
     pos: /** @type {Record<string, TacRoadPos>} */ ({}),
@@ -179,9 +181,11 @@ function tacRdWv(B) {
 function tacRoadAttach(inc, B) {
   if (B.traf && B.traf.rd) return;
   const V = B.L && B.L.var;
-  if (!V || !(TAC_RD_STREET[V] || /^[23]v?$/.test(V))) return;
+  if (!V || !(TAC_RD_STREET[V] || /^[23]v?$/.test(V) || tacRsStN(B) > 5)) return;
   // 巷弄只有巷口進得去大型車：巷口當作上游
-  if (!B.traf) B.traf = { up: V === 'alley' && B.sc && TAC_RS_SC[B.sc.k] && B.arr ? B.arr : TAC_RD_UP };
+  // 隧道從上游洞口進攻：現場決定的到達側就是上游
+  const byArr = tacRsStN(B) === 8 || (V === 'alley' && B.sc && TAC_RS_SC[B.sc.k]);
+  if (!B.traf) B.traf = { up: byArr && B.arr ? B.arr : TAC_RD_UP };
   tacRoadInit(inc, B);
 }
 /** 所需預警長度（m） @param {TacRoad} rd */
@@ -195,7 +199,7 @@ const tacRdNeed = (rd) => TAC_RD_NEED[rd.k] * (tacRdNight() ? 1.5 : 1);
 function tacRoadTpl(B, t, quiet) {
   const rd = B.traf && B.traf.rd;
   if (!rd || !TAC_RD_TPL[t]) return '沒有這個範本';
-  if ((rd.st || 0) > 3 && t !== 'full') return '整條路都斷了，只能雙向封閉';
+  if ((rd.st || 0) > 3 && t !== 'full') return '作業區橫跨整條路，只能全線封閉';
   if (t === 'contra' && !rd.opp) return '這條路沒有可借用的對向車道';
   const all = Array.from({ length: rd.ln }, (_, i) => i),
     wk = rd.wk.length ? rd.wk : [0];
