@@ -198,5 +198,5 @@ check('473. 其他街道類案件維持現場與道路配置兩個畫面', st.le
     run('gasblast', 2, '街道路面整個炸開');
     return { bad: [...new Set(bad)], seen: Object.keys(seen).sort().join() };
   })()`);
-  check('653. 邊坡崩塌、路面坍陷、電線、變電箱、路樹：單一道路畫布、土石切斷整條路、車不停在上面', !r.bad.length && /4f/.test(r.seen) && /5/.test(r.seen), r); // prettier-ignore
+  check('660. 邊坡崩塌、路面坍陷、電線、變電箱、路樹：單一道路畫布、土石切斷整條路、車不停在上面', !r.bad.length && /4f/.test(r.seen) && /5/.test(r.seen), r); // prettier-ignore
 }

@@ -130,7 +130,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   tacStill(g, 'rdsurf', tacRoadSurfKey(B, G, W, H, !!S0), (q) => {
     tacRoadSurface(q, G, W, H, rd, B);
     if (S0 && (!rd.shd || rd.st) && !tacRsFar()) tacRsWear(q, G, B);
-    if (rd.st > 3) tacRsSlGround(q, G, B, S0); // 崩塌的土石、坍陷的坑
+    if ((rd.st || 0) > 3) tacRsSlGround(q, G, B, S0); // 崩塌的土石、坍陷的坑
     tacSkyRoadGround(q, G, W);
   });
   if (S0) skyCrewStart(g);

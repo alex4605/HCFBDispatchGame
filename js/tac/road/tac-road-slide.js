@@ -4,6 +4,7 @@
 'use strict';
 
 /** 路外那一排（邊坡、店面）畫多高，相對車道寬 */
+/** @type {Record<number, number>} */
 const TAC_RS_SLOPE = { 4: 2, 5: 1.75 };
 /** 倒下的路樹、垂落的電線沿路佔多長（一半，公尺） */
 const TAC_RS_FALL = 3.2;
@@ -324,7 +325,7 @@ function tacRsSlCell(g, G, B, n, x, r) {
       g,
       'rsl' + n.c,
       [r, G.rs.lw, G.rs.v.s, TAC.vs].join(),
-      [r[0] - 4, r[1] - r[3] * 0.3, r[0] + r[2] + 4, r[1] + r[3] * 1.35],
+      [r[0] - 4, r[1] - r[3] * 0.3, r[0] + r[2] + 4, r[1] + r[3] * 1.9],
       (q) => tacRsBuried(q, G, B, n, r),
       true,
     );
@@ -387,12 +388,13 @@ function tacRsBuried(g, G, B, n, r) {
     }
     return;
   }
-  const a = (rnd() - 0.5) * 1.1 + (rnd() < 0.5 ? Math.PI : 0),
+  // 車被推斜，朝山的那一半埋在土裡，另一半露在外面
+  const a = Math.PI / 2 + (rnd() - 0.5) * 0.9,
+    y = cy + G.rs.lw * 0.42,
     dx = Math.cos(a) * len,
     dy = Math.sin(a) * len;
-  tacCivStill(g, cx, cy, a, len, Math.min(G.rs.lw * 0.5, len * 0.42), { col });
-  // 車頭那一半埋在土裡，車尾露出來
-  heap(cx + dx * 0.34, cy + dy * 0.34 - s * 0.3, len * 0.42, G.rs.lw * 0.42);
+  tacCivStill(g, cx, y, a + (rnd() < 0.5 ? Math.PI : 0), len, Math.min(G.rs.lw * 0.46, len * 0.42), { col });
+  heap(cx - dx * 0.42, y - dy * 0.42, len * 0.42, G.rs.lw * 0.3);
 }
 
 /** 畫在格子上面、車輛下面：滾落的碎石、倒在路上的樹、垂到路面的電線 @param {any} g @param {any} B @param {any} G tacRsGeo @param {number} T */

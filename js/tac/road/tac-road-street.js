@@ -10,7 +10,7 @@ const TAC_RS_STN = { street: 1, ind: 2, alley: 3, slide: 4, sink: 5 };
 /** 車道列在格子裡的高度（格）：巷弄較窄 @param {TacRoad} rd */
 const tacRsStU = (rd) => (rd.st === 3 ? 0.55 : 0.8);
 /** 人行道加店面（巷弄是民宅）的高度，相對車道寬 @param {TacRoad} rd */
-const tacRsStEdge = (rd) => (rd.st > 3 ? TAC_RS_SLOPE[rd.st] : rd.st === 3 ? 1 / 0.55 : 1 / 0.8);
+const tacRsStEdge = (rd) => TAC_RS_SLOPE[rd.st || 0] || (rd.st === 3 ? 1 / 0.55 : 1 / 0.8);
 
 /**
  * 一排一排的格子（由上往下）：k 為 shop 店面民宅、walk 人行道、curb 路邊停車、veh 大型事故車所在的車道、lane 車道

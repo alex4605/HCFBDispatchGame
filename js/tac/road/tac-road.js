@@ -195,7 +195,7 @@ const tacRdNeed = (rd) => TAC_RD_NEED[rd.k] * (tacRdNight() ? 1.5 : 1);
 function tacRoadTpl(B, t, quiet) {
   const rd = B.traf && B.traf.rd;
   if (!rd || !TAC_RD_TPL[t]) return '沒有這個範本';
-  if (rd.st > 3 && t !== 'full') return '整條路都斷了，只能雙向封閉';
+  if ((rd.st || 0) > 3 && t !== 'full') return '整條路都斷了，只能雙向封閉';
   if (t === 'contra' && !rd.opp) return '這條路沒有可借用的對向車道';
   const all = Array.from({ length: rd.ln }, (_, i) => i),
     wk = rd.wk.length ? rd.wk : [0];
