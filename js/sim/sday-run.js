@@ -143,14 +143,10 @@ function sdayAbortDrill(inc) {
   const ac = sdayAbortCost(inc);
   for (const u of S.units) {
     if (u.inc !== inc.id) continue;
-    u.inc = null;
-    crewDown(u);
-    home(u);
+    unitLeave(inc, u, { over: 1 });
   }
   if (TAC.open && TAC.id === inc.id) tacClose();
-  const idx = S.inc.indexOf(inc);
-  if (idx >= 0) S.inc.splice(idx, 1);
-  if (sel === inc.id) sel = null;
+  incEnd(inc, 0);
   repAdd(ac.rep, '特殊日案件裁示');
   const H = hazEnsure();
   if (H && H.rel) {

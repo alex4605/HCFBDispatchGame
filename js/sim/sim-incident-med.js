@@ -142,26 +142,17 @@ function medReports(inc, nm, first) {
       if (crit) cars.sort((a, b) => (b.tp ? 1 : 0) - (a.tp ? 1 : 0));
       for (const u of cars) {
         if (hospSent(inc)) {
-          u.inc = null;
-          unpark(u);
-          home(u);
+          unitLeave(inc, u, { keep: 1 });
           unitBackFuel(u, inc);
           continue;
         }
-        hospBoard(u, inc, lead);
-        lead = false;
-        emsGoreMark(u, inc);
-        emsFarReq(u, inc);
-        const th = toHosp(u),
-          bp2 = th.p,
-          hb2 = th.h;
-        if (bp2) {
+        const th = hospDepart(u, inc, { first: lead });
+        // 這台車沒有路可走：病人改由下一台送
+        if (th) {
+          const bp2 = th.p,
+            hb2 = th.h;
+          lead = false;
           inc.pm.sent = 1;
-          u.path = bp2;
-          u.st = 'tx';
-          u.hcrit = hospCrit(u) ? 1 : 0; // 拒收判斷看是不是危急個案
-          u.txT = 0;
-          unpark(u);
           if (emsQuiet) {
             // 情緒危機（無外傷、生命徵象穩定）不走急救室預告
             if (crit && !inc.fl.hospPre && !(M && /情緒危機/.test(M.n + M.imp))) {

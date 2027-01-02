@@ -192,7 +192,7 @@ function tacHistLaunchScenario(key) {
   let inc = null;
   for (let t = 0; t < 8 && !inc; t++) {
     const c = spawn({ k: kind, where: t < 4 ? where : null, ldg: 1 });
-    if (c && c.k !== kind) S.inc.splice(S.inc.indexOf(c), 1);
+    if (c && c.k !== kind) incEnd(c, 0);
     else if (c) inc = c;
   }
   if (!inc) return '目前地圖暫無合適的臨路災點可生成此歷史性案件';

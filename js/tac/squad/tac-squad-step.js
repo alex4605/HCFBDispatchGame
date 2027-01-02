@@ -60,12 +60,7 @@ function tacSquad(inc, B, q, dt, eff) {
       msg = '消防人員殉職：' + q.cs + (inc.train ? '（訓練，不計評鑑）' : '（評鑑 -12）');
       radio(inc, '受理', q.cs + ' 隊員搶救無效，現場全員默哀，請各組確實人員清點。');
       const u = findUnit(q.u);
-      if (u) {
-        u.inc = null;
-        crewDown(u);
-        home(u);
-        u.oosAfter = 900;
-      }
+      if (u) unitLeave(inc, u, { oos: 900 });
       tacEvt(inc, B, 'danger', '殉職：' + q.cs, 1);
       lodRegister(inc, B, q, 'lodd');
       q.gone = 1;
@@ -220,12 +215,7 @@ function tacOutside(inc, B, q) {
     radio(inc, q.cs, '受傷隊員已撤出送醫，本車人力不足，報停返隊。');
     tacEvt(inc, B, 'warn', q.cs + ' 隊員受傷送醫，報停');
     lodRegister(inc, B, q, 'injury');
-    if (u) {
-      u.inc = null;
-      crewDown(u);
-      home(u);
-      u.oosAfter = 180;
-    }
+    if (u) unitLeave(inc, u, { oos: 180 });
     q.gone = 1;
   }
   tacScOutside(inc, B, q);

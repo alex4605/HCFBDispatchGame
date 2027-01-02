@@ -252,8 +252,7 @@ function tacHandoff(inc, B) {
   const keep = pumps[0] || wk[0] || on[0]; // 還在路上的車也一併返隊
   for (const u of on) {
     if (u === keep || (u.load || 0) > 0) continue;
-    u.inc = null;
-    home(u);
+    unitLeave(inc, u, { keep: 1 });
   }
   reindex();
   for (const x of B.cells) {

@@ -166,15 +166,14 @@ function borrowList(inc, k) {
 /** 從原本的案件或歸隊途中抽出來 @param {Unit} u */
 function borrowFree(u) {
   const src = u.inc != null ? findInc(u.inc) : null;
-  if (src) {
-    wmpTaken(src, wmpChainAt(src, u));
-    if (src.hist) tacHistRecallToStage(src, u.id);
-    if (src.rev) src.rcHold = S.t + 60;
-    radio(src, '受理', u.cs + ' 改派支援其他案件，現場請自行調整。');
+  if (!src) {
+    u.inc = null;
+    crewDown(u);
+    return home(u);
   }
-  u.inc = null;
-  crewDown(u);
-  home(u);
+  if (src.rev) src.rcHold = S.t + 60;
+  unitLeave(src, u);
+  radio(src, '受理', u.cs + ' 改派支援其他案件，現場請自行調整。');
 }
 
 /** 叫一台 @param {Incident} inc @param {string} id 清單列的 id @param {string} [mode] */

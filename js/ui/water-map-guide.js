@@ -248,7 +248,7 @@ function wmgPractice() {
     if (!v) continue;
     const s = wspSrc(v);
     if (v.k === 'mfire' && s.at && /^hyd/.test(s.kind) && !wspFate(v, s) && v.relay === 1) inc = v;
-    else S.inc.splice(S.inc.indexOf(v), 1);
+    else incEnd(v, 0);
   }
   if (!inc) return titleOpen('quick');
   inc.rev = 1;

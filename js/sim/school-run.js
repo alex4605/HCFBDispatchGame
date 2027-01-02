@@ -146,10 +146,7 @@ function trainEnd(why) {
   const L = lv ? TRAIN_LV[lv - 1] : null;
   const inc = findInc(TRAIN.inc);
   if (TAC.open && TAC.id === TRAIN.inc) tacClose(why);
-  if (inc) {
-    release(inc, 0);
-    S.inc.splice(S.inc.indexOf(inc), 1);
-  }
+  if (inc) incEnd(inc, 0);
   S.units = S.units.filter((u) => !u.trainee);
   reindex();
   TRAIN.inc = null;

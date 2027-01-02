@@ -93,6 +93,7 @@
   "js/sim/case-reveal.js",
   "js/sim/dispatch-send.js",
   "js/sim/dispatch-return.js",
+  "js/sim/case-leave.js",
   "js/sim/unit-release.js",
   "js/sim/boat-tow.js",
   "js/sim/water-plan.js",

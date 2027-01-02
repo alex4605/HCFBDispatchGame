@@ -79,11 +79,7 @@ function tacFleetStay(inc, u) {
 }
 /** 車輛真的離開 @param {any} inc @param {any} u */
 function tacFleetOff(inc, u) {
-  if (u.st === 'work') wmpTaken(inc, wmpChainAt(inc, u));
-  if (inc.hist) tacHistRecallToStage(inc, u.id);
-  u.inc = null;
-  crewDown(u);
-  home(u);
+  unitLeave(inc, u);
   reindex();
 }
 /** 每步：收隊中的小組撤出、走回車旁，到了就離場 @param {any} inc @param {any} B */

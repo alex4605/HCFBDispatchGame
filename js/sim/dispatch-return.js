@@ -10,9 +10,13 @@ function ambTripEnd(u) {
   u.txT = 0;
   u.txS = 0;
   u.retInc = 0;
+  if (u.load > 0 || u.carryP) {
+    u.load = 0;
+    u.carryP = null;
+  }
 }
-/** 車上有傷患（後送中或交接中）：不能撤回 @param {any} u */
-const ambBusy = (u) => isAmb(u) && (u.st === 'tx' || u.st === 'hosp' || u.st === 'give');
+/** 車上有傷患（正在上車、後送中或交接中）：不能撤回 @param {any} u */
+const ambBusy = (u) => isAmb(u) && (u.load > 0 || u.st === 'tx' || u.st === 'hosp' || u.st === 'give');
 function home(u) {
   unpark(u);
   medDrop(u);
@@ -90,8 +94,6 @@ function release(inc, ok) {
         u.inc = null;
         return;
       }
-      u.inc = null;
-      unpark(u);
       if (
         ok &&
         isAmb(u) &&
@@ -103,26 +105,18 @@ function release(inc, ok) {
         caseHasPt(inc)
       ) {
         u.hTo = undefined;
-        u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
-        hospBoard(u, inc, first);
+        const went = hospDepart(u, inc, { st: 'hosp', first, off: 1 });
         inc.pm.sent = 1;
         first = false;
-        emsGoreMark(u, inc);
-        emsFarReq(u, inc);
-        const tp = toHosp(u).p;
-        if (tp && tp.length) {
-          u.path = tp;
-          orientUnitToPath(u, tp);
-          u.st = 'hosp';
+        if (!went) {
+          // 沒有路可走：直接交接
+          unpark(u);
+          u.inc = null;
           u.turn = 0;
-        } else {
-          u.path = [];
-          u.wait = emsHandoverWait(u);
-          u.st = 'give';
-          u.turn = 0;
+          hospArrive(u, 1);
         }
       } else {
-        home(u);
+        unitLeave(inc, u, { over: 1, keep: 1 });
         unitBackFuel(u, inc);
       }
     });
