@@ -133,6 +133,9 @@ function newsCands(S: OpGameStateLike): News[] {
   }
   const fi = (S.fi?.cases || []).find((c) => c.st && c.st !== 'done' && typeof c.day === 'number' && day - c.day <= 3);
   if (fi) o.push(['後續', 'info', `「${fi.n || '火警'}」起火原因調查中，火災預防科已派員採證，請勿自行臆測`]);
+  const nw = (S.fi?.news || []).find((e) => !e.a && day - e.day <= 3);
+  if (nw)
+    o.push(['防災', 'info', `「${nw.n}」新聞播出後，不少市民回家檢查延長線與瓦斯爐，消防局：習慣比新聞更久才有用`]);
   const newU = (S.units || []).filter((u) => !u.gone && (u.code === '91' || u.code === '95')).length;
   if (newU >= 40) o.push(['市政', 'good', `港都線上救護車達 ${newU} 輛，消防局：車多了，還是請留給真正需要的人`]);
   if ((S.nst || 0) >= 45) o.push(['專題', 'good', `港都消防分隊已達 ${S.nst} 隊，偏鄉與沿海到場時間明顯縮短`]);

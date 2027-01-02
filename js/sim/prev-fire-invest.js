@@ -2,6 +2,7 @@
 // 社會矚目（重大火災、有人罹難、地標）或涉及法律責任歸屬（列管場所、工廠、機構、疑似縱火）的火災結案後立案調查。
 // 玩家派員（警備車）到現場勘查，返隊後撰寫鑑定報告 1 日；逾期未完成扣評鑑。
 // 鑑定出起火原因與延伸發現（住警器、逃生行為等），完成後可選一項與發現有因果關係的宣導，短期降低火場周邊相關案類。
+// 矚目火警另有全市效應，逐日淡忘（prev-fire-news.js）。
 'use strict';
 const FI_DUE = 4; // 立案後須完成調查的天數
 const FI_LAB = 1; // 現場勘查後撰寫鑑定報告天數
@@ -62,8 +63,12 @@ function fiFind(inc, why) {
 function fiOnClose(inc) {
   if (TRAIN.inc && TRAIN.inc === inc.id) return;
   fiSaved(inc);
-  const w = fiWhy(inc);
-  if (!w) return;
+  const w = fiWhy(inc),
+    nw = fiNewsRank(inc);
+  if (!w) {
+    if (nw) fiNewsClose(inc, nw);
+    return;
+  }
   const F = fiEnsure(),
     hi = w.some((x) => /罹難|殉職|矚目|媒體/.test(x));
   F.cases.push({
@@ -79,12 +84,14 @@ function fiOnClose(inc) {
     due: S.day + FI_DUE,
     why: w,
     hi: hi ? 1 : 0,
+    news: nw ? 1 : 0,
     st: 'open',
     rdy: 0,
     act: '',
     find: fiFind(inc, w),
   });
   msg += '；火災預防科已立案調查（' + w[0] + '）';
+  if (nw) fiNewsClose(inc, nw);
 }
 // 調查完成後可選的宣導（與調查發現有因果關係）
 const fiActs = (c) => [...new Set((c.find || ['wire']).map((f) => FI_CAUSE[f].a))];
@@ -173,6 +180,7 @@ function fiDaily() {
     }
   }
   F.fx = F.fx.filter((f) => S.day <= f.until);
+  if (F.news) F.news = fiNewsOn();
   if (S.day % FI_AWARD_D === 0) fiAward();
   F.cases = F.cases.filter((c) => !(c.st === 'done' || c.st === 'fail') || S.day - c.day < 12);
 }
@@ -198,9 +206,13 @@ function fiAct(id, a) {
   const m = fiMedX();
   fiEnsure().fx.push({ a, x: c.x, y: c.y, until: S.day + A.d, src: c.n, m });
   if (S.hz) hazRel('med', 2);
+  const nw = c.news ? fiNewsAdd(c.n, m, a) : null,
+    city = nw ? '；全市相關火警' + fiNewsFx(nw) + '，逐日淡忘' : '';
   const car = civCarNote(prevCarDuties(a, c.x, c.y, c.addr));
-  fiLog(c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（宣導效果 ×' + m + '）' : '') + car);
-  return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）' + car;
+  fiLog(
+    c.n + '：於周邊辦理「' + A.n + '」，為期 ' + A.d + ' 日' + (m !== 1 ? '（宣導效果 ×' + m + '）' : '') + city + car,
+  );
+  return '已於 ' + c.addr + ' 周邊辦理' + A.n + '（-' + cost + ' 萬，' + A.d + ' 日）' + city + car;
 }
 // 宣導效果：位置 (x,y) 上對案類 k 有效的活動
 function fiFx(k, x, y) {
@@ -208,15 +220,25 @@ function fiFx(k, x, y) {
   if (!F || !F.fx.length) return [];
   return F.fx.filter((f) => FI_ACT[f.a].k.includes(k) && Math.abs(f.x - x) + Math.abs(f.y - y) <= FI_FX_R);
 }
-// 進線時：宣導範圍內的案類有機率不發生（spawn 呼叫，回傳 true 表示取消）
+// 進線時：宣導範圍內與全市新聞效應的案類有機率不發生，取較高的一項（spawn 呼叫，回傳 true 表示取消）
 function fiCut(k, c) {
-  const fs = fiFx(k, c[0], c[1]);
-  if (!fs.length) return false;
-  const cut = Math.max(...fs.map((f) => (FI_ACT[f.a].cut || 0) * (f.m || 1)));
-  return cut > 0 && rng() < cut;
+  const near = Math.max(0, ...fiFx(k, c[0], c[1]).map((f) => (FI_ACT[f.a].cut || 0) * (f.m || 1))),
+    city = fiCityCut(k),
+    cut = Math.max(near, city);
+  if (!(cut > 0 && rng() < cut)) return false;
+  if (city > near) {
+    const F = fiEnsure();
+    F.nCity = (F.nCity || 0) + 1;
+  }
+  return true;
 }
 // 案件建立後：早期偵知縮短處置、逃生宣導標記
 function fiOnSpawn(inc) {
+  const ce = fiCityEsc(inc.k);
+  if (ce > 0) {
+    inc.fiEsc = Math.max(inc.fiEsc || 0, ce);
+    inc.fiNews = 1;
+  }
   const fs = fiFx(inc.k, inc.x, inc.y);
   if (!fs.length) return;
   for (const f of fs) {
@@ -308,7 +330,9 @@ function fiTacInit(inc, B) {
       '受理',
       inc.hzDemo && !(inc.fiFx || []).includes('escape')
         ? '業者自衛消防編組已引導 ' + n + ' 名員工疏散至集合點。'
-        : '報案人表示：社區日前辦理火場逃生宣導，已有 ' + n + ' 名住戶依「小火快逃、濃煙關門」自行避難。',
+        : inc.fiNews && !(inc.fiFx || []).some((a) => FI_ACT[a].esc)
+          ? '報案人表示：看過日前的火警新聞，已有 ' + n + ' 名住戶依「小火快逃、濃煙關門」自行避難。'
+          : '報案人表示：社區日前辦理火場逃生宣導，已有 ' + n + ' 名住戶依「小火快逃、濃煙關門」自行避難。',
     );
   }
 }

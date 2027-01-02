@@ -7,7 +7,8 @@ const { buildBundle, computeInputSignature, injectBundle } = require('./scripts/
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+// 預設只有這台電腦連得到；要用手機等同一個網路的裝置測試時，設環境變數 HOST=0.0.0.0
+const HOST = process.env.HOST || '127.0.0.1';
 const INDEX_PATH = path.join(__dirname, 'index.html');
 
 let bundleCache = null;
