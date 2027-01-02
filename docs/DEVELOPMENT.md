@@ -269,6 +269,7 @@ git push origin v0.2.0
 - **歷史性案件的重量**：宣告門檻在 `js/tac/command/tac-sec-find.js`（`HIST_MIN_VIC`，規模不夠的小案不給宣告）；結案等級由 `js/tac/command/tac-grade.js` 的 `tacGrade` 計算，罹難比例會壓等級；總指揮調度分（`sc.hist`）不送底分，智慧配置代勞的動線記 `H.routes.auto`，只給穩妥解的分數。
 - **室內小組任務**：`js/tac/squad/tac-squad-in.js` 的 `TAC_IN_TASK` 依任務代號對應處理函式，實作分在 `-fire`、`-vent`、`-door`、`-search`；新增任務加一個函式並登記到表裡。
 - **對話泡泡的記憶**：分隊跑過的案件記在 `js/ui/talk-recent.js`（只在記憶體，不進存檔），台詞在 `talk-lines-recent.js`；`talkNow` 的 `hot` 是剛發生的話題，講過的話共用 5 分鐘冷卻（`TALK_COOL`）。現場的事件記憶、戶外過濾與一問一答在 `js/tac/squad/tac-say-reply.js`。貓狗此刻在做什麼在 `js/ui/stn-pet-acts.js`。這些都不能用 `rng()` 或改 `S`。
+- **分隊內部的底圖**：地板、牆、門窗、樓梯、車庫地坪與不會動的傢俱由 `js/ui/stn-shell.js` 的 `stnBase` 存成一張圖，影響擺設的狀態（時段、士氣、裝備等）放在它的鍵裡，沒變就不重畫。各房間擺什麼登記在 `STN_STILL`：一樓 `stn-fit.js`、二三樓與床 `stn-fit-upper.js`、四樓 `stn-fit-top.js`（代號由 `stnTopKey` 決定，地板在 `STN_TOP_FLOOR`）；傢俱用 `StnKit`，`put` 直接沿用戰術圖的 `FN_ART`。會動的部分（螢幕、爐火、跑帶、人）留在 `stn-rooms*.js`、`stn-top-floor.js`、`stn-facilities-draw.js`。改座位（`stn-layout.js`）時要一起改傢俱位置。各分隊的地板、牆、沙發與寢具顏色由分隊編號決定，不用亂數。測試 560。
 - **救護器材對症**：器材對處置速度、評核與戰術惡化的影響全部寫在 `js/sim/ems-gear.js` 的 `EMS_GEAR_RULES`（器材格 × 病情標籤 → 加減），改裝說明與案件面板由同一張表產生；不要在器材資料另外寫速度倍率，也不要用案件代號猜病情。
 - **醫囑節點與單項用藥分開**：節點（`EMS_PROTO_TREE`）是核定與收費單位；一個節點可用 `parts` 包含多項用藥，適應症、禁忌與失誤風險一律以單項代號登記。查單項用 `emsProtoIdx().list`，`emsProtoHas(id)` 兩種代號都收。改節點代號時在 `EMS_PROTO_OLD_ID` 補舊代號，舊存檔才對得到。
 - **能重算的不存檔**：車輛性能 `vstats` 由 `cfg` 推導，存檔時略過（`SAVE_U_SKIP`），讀檔時重算。

@@ -7,28 +7,11 @@ function stnAmbBack(g, L, life, t, lead) {
   const D = L.desk,
     N = L.dine,
     lx = D.x + D.w * 0.48;
-  const night = life.mode === 'night',
-    day = life.hr >= 7 && life.hr < 17;
-  stnAmbProps(g, L);
-  // 左側外牆窗戶與照進來的光
-  for (const R of [L.desk, L.office, L.boss, L.gym, ...(L.top ? [L.top] : [])]) {
-    const wy = R.y + R.h * 0.42;
-    g.fillStyle = day ? 'rgba(147,197,253,.75)' : life.hr >= 17 && life.hr < 19 ? 'rgba(251,146,60,.6)' : '#1e3a5f';
-    g.fillRect(R.x - 1, wy, 2, 14);
-    if (day) {
-      g.fillStyle = 'rgba(253,230,138,.05)';
-      g.beginPath();
-      g.moveTo(R.x + 1, wy);
-      g.lineTo(R.x + 26, wy + 8);
-      g.lineTo(R.x + 26, wy + 24);
-      g.lineTo(R.x + 1, wy + 14);
-      g.fill();
-    }
-  }
+  const night = life.mode === 'night';
   // 電視的光打在交誼廳地上，換畫面時變色
   if (!lead && !night) {
     const c = ['96,165,250', '74,222,128', '248,180,113', '196,181,253'][Math.floor(t / 3.5) % 4];
-    g.fillStyle = 'rgba(' + c + ',' + (0.07 + 0.025 * Math.sin(t * 9)).toFixed(3) + ')';
+    g.fillStyle = 'rgba(' + c + ',' + (0.13 + 0.03 * Math.sin(t * 9)).toFixed(3) + ')';
     g.beginPath();
     g.moveTo(lx + 5, D.y + 17);
     g.lineTo(lx + 33, D.y + 17);
@@ -64,83 +47,9 @@ function stnAmbBack(g, L, life, t, lead) {
   stnBox(g, L.W * 0.44, L.h1Y - 3.4, 6, 5, '#15803d', 1);
   g.fillStyle = Math.sin(t * 2) > 0 ? '#bbf7d0' : '#4ade80';
   g.fillRect(L.W * 0.44 + 2, L.h1Y - 2, 2, 2);
-  stnBox(g, N.x + 3, N.y + 13, 6, 6, '#bfdbfe', 1.5);
+  // 飲水機的燈
   g.fillStyle = Math.floor(t * 1.5) % 4 ? '#ef4444' : '#22c55e';
-  g.fillRect(N.x + 5.4, N.y + 14.4, 1.2, 1.2);
-  // 公布欄
-  stnBox(g, N.x + 14, N.y + 11.5, 17, 5.5, '#78552f', 0.8);
-  for (const [k, c] of ['#fef3c7', '#bfdbfe', '#fecaca', '#dcfce7'].entries()) {
-    g.fillStyle = c;
-    g.fillRect(N.x + 15.4 + k * 3.9, N.y + 12.7, 2.9, 3);
-  }
-}
-
-/** 房間裡的固定擺設，補在原本空著的角落；快取成點陣圖，不用每張畫面重畫 */
-function stnAmbProps(g, L) {
-  stnBlit(g, 'props|' + L.W + '|' + (L.cache ? 1 : 0), 0, L.desk.y, L.W, L.H - L.desk.y, (gg) => stnPaintProps(gg, L));
-}
-
-function stnPaintProps(g, L) {
-  const line = (c, w, pts) => {
-    g.strokeStyle = c;
-    g.lineWidth = w;
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.stroke();
-  };
-  // 餐廳：分類垃圾桶、微波爐架
-  const N = L.dine;
-  ['#2563eb', '#16a34a', '#64748b'].forEach((c, k) => stnBox(g, N.x + 5 + k * 8, N.y + N.h - 9, 6.5, 6, c, 1.5));
-  stnBox(g, N.x + N.w * 0.62, N.y + N.h - 10, 13, 7, '#3f4651', 1);
-  stnBox(g, N.x + N.w * 0.62 + 1.5, N.y + N.h - 8.5, 7, 4, '#0f172a', 0.8);
-  // 澡堂：洗手台與鏡子、毛巾架
-  const B = L.bath;
-  for (let k = 0; k < 3; k++) {
-    stnBox(g, B.x + 25 + k * 11, B.y + B.h - 9, 9, 6, '#cbd5e1', 2);
-    g.fillStyle = '#64748b';
-    g.beginPath();
-    g.ellipse(B.x + 29.5 + k * 11, B.y + B.h - 6, 2.6, 1.7, 0, 0, TAU);
-    g.fill();
-  }
-  // 隊員寢室：地毯、書架、換鞋長椅
-  const C = L.crew,
-    cx = C.x + C.w - 42;
-  if (C.w > 150) {
-    stnBox(g, cx - 2, C.y + C.h * 0.36, 22, 22, 'rgba(120,113,108,.22)', 3);
-    stnBox(g, cx + 4, C.y + C.h - 9, 20, 5, '#6b4f35', 1);
-    for (let k = 0; k < 7; k++) {
-      g.fillStyle = ['#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7', '#f97316', '#94a3b8'][k];
-      g.fillRect(cx + 5 + k * 2.6, C.y + C.h - 8, 1.9, 3.2);
-    }
-  }
-  // 洗衣間：燙衣板與洗衣籃
-  const A = L.wash;
-  stnBox(g, A.x + A.w - 27, A.y + A.h * 0.45, 20, 6, '#94a3b8', 3);
-  stnBox(g, A.x + A.w - 15, A.y + A.h * 0.45 + 1, 6, 4, '#38bdf8', 1);
-  stnBox(g, A.x + 6, A.y + A.h * 0.45, 9, 8, '#a16207', 1.5);
-  stnBox(g, A.x + 8, A.y + A.h * 0.45 + 1.5, 5, 5, '#e2e8f0', 1.5);
-  // 勤教室：講桌、轄區圖、資料櫃
-  const R = L.brief,
-    rx = R.x + R.w;
-  if (R.w > 100) {
-    stnBox(g, rx - 46, R.y + 24, 13, 8, '#6b4f35', 1);
-    stnBox(g, rx - 28, R.y + R.h - 32, 23, 17, '#dbeafe', 1);
-    line('#64748b', 0.8, [
-      [rx - 26, R.y + R.h - 20],
-      [rx - 18, R.y + R.h - 27],
-      [rx - 8, R.y + R.h - 22],
-    ]);
-    line('#38bdf8', 1.2, [
-      [rx - 24, R.y + R.h - 30],
-      [rx - 15, R.y + R.h - 21],
-      [rx - 12, R.y + R.h - 16],
-    ]);
-    g.fillStyle = '#ef4444';
-    g.beginPath();
-    g.arc(rx - 18, R.y + R.h - 24, 1.3, 0, TAU);
-    g.fill();
-    for (let k = 0; k < 3; k++) stnBox(g, rx - 50 + k * 7, R.y + R.h - 9, 6, 6, '#475569', 0.8);
-  }
+  g.fillRect(N.x + 8, N.y + 17.6, 1.2, 1.2);
 }
 
 /** 熱氣、夜燈、睡覺的呼吸聲、車頭警示燈測試（畫在人員之後） */
@@ -170,15 +79,33 @@ function stnAmbFront(g, L, P, bays, life, F, t, lead) {
     }
   }
   if (life.mode === 'night') {
-    // 寢室關燈，值班台留一盞燈
-    g.fillStyle = 'rgba(2,6,23,.38)';
-    for (const R of [L.boss, L.crew, L.gym, L.brief, ...(L.top ? [L.top] : [])])
-      g.fillRect(R.x + 1, R.y + 11, R.w - 2, R.h - 12);
-    const gr = g.createRadialGradient(D.x + 24, D.y + 34, 2, D.x + 24, D.y + 34, 34);
-    gr.addColorStop(0, 'rgba(253,224,130,.16)');
-    gr.addColorStop(1, 'rgba(253,224,130,0)');
+    // 夜裡關燈：寢室與三、四樓最暗，車庫、餐廳與走廊留小燈，值班台、樓梯照常亮著
+    g.fillStyle = 'rgba(3,8,24,.56)';
+    for (const R of [
+      L.boss,
+      L.crew,
+      L.wash,
+      L.gym,
+      L.brief,
+      L.store,
+      L.comp,
+      ...(L.top ? [L.top] : []),
+      ...(L.cache ? [L.cache] : []),
+    ])
+      // prettier-ignore
+      g.fillRect(R.x + 1.5, R.y + 1.5, R.w - 3, R.h - 3);
+    g.fillStyle = 'rgba(3,8,24,.36)';
+    g.fillRect(7, L.gy + 1, L.W - 14, L.gh - 2);
+    for (const R of [L.dine, L.bath, ...(life.gameNight ? [] : [L.office])])
+      g.fillRect(R.x + 1.5, R.y + 1.5, R.w - 3, R.h - 3);
+    for (const y of [L.h1Y, L.h2Y, L.h3Y, ...(L.top ? [L.h4Y] : [])]) g.fillRect(7, y - 4, L.stair.x - 8, 8);
+    // 交誼廳那半邊也關燈，只剩值班台的檯燈
+    g.fillRect(D.x + D.w * 0.47, D.y + 1.5, D.w * 0.53 - 1.5, D.h - 3);
+    const gr = g.createRadialGradient(D.x + 24, D.y + 34, 2, D.x + 24, D.y + 34, 40);
+    gr.addColorStop(0, 'rgba(255,226,140,.3)');
+    gr.addColorStop(1, 'rgba(255,226,140,0)');
     g.fillStyle = gr;
-    g.fillRect(D.x + 1, D.y + 11, D.w * 0.5, D.h - 12);
+    g.fillRect(D.x + 2, D.y + 2, D.w * 0.45, D.h - 4);
   }
   // 睡著的人：輪流冒 Z
   g.textAlign = 'left';
