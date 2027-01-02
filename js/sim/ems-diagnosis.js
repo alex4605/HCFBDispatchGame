@@ -374,7 +374,7 @@ function emsShownDx(inc, unitsOpt) {
   const note = rd && rd.src ? EMS_DX_SRC_N[rd.src] || '' : '';
   if (rd && rd.read !== rd.dx)
     return { imp: EMS_DX_READ_N[rd.read] || M.imp, f: EMS_DX_READ_F[rd.read] || M.f, mis: true, note };
-  return { imp: M.imp, f: M.f, mis: false, note };
+  return { imp: M.imp, f: agriWound(inc) || M.f, mis: false, note };
 }
 
 /** 到場救護車小兒救命術持證比例（PHPLS、PALS 取高者，0～1） */

@@ -140,7 +140,8 @@ function stepCC(dt) {
     }
     // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
     // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
-    const noAuto = incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t;
+    // 沒有人受傷的動物報案等著轉報農業局，也不派車（派了就變成本局自己處理）
+    const noAuto = referDue(inc) || incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t;
     const notifyOk = ccNotifyReady(inc, ccm);
     if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
       if (d.pow) powCall(inc, '（增聘派遣員）');

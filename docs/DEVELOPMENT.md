@@ -224,7 +224,7 @@ git push origin v0.2.0
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
 - **底圖快取**：`js/render/map-cache.js` 分塊、分幀烤底圖，新圖備好才換上；縮放與拖曳時用舊圖墊底，不會閃黑。
-- **動物報案**：案類標 `refer: 1`（捕蛇、蜂窩、動物受困）的，沒有人受傷時派遣員在受理 35 秒後自動轉報農業局（`js/sim/animal-refer.js`）；按「留下由本局出勤」或先派車就不轉。`pm.special` 表示有人受傷，一定由本局派救護與救助。`sp` 只放有人受傷的對話，`dlg` 只放沒人受傷的。
+- **動物報案**：案類標 `refer: 1`（捕蛇、蜂窩、動物受困）的，沒有人受傷時派遣員在受理 35 秒後自動轉報農業局（`js/sim/animal-refer.js`）；按「留下由本局出勤」或先派車就不轉。`pm.special` 表示有人受傷，一定由本局派救護與救助。這時現場一定有傷患（`pm.cc`），走一般救護流程；農業局同時到場主辦捕蜂捉蛇（`inc.agr`、`agriStep()`），救助人員只負責警戒與配合。增聘派遣員與 AI 代理都不會對等待轉報的案件派車（`referDue()`），不分派遣員士氣。`sp` 只放有人受傷的對話，`dlg` 只放沒人受傷的。
 - **日常案類**：街頭、地方常見的案件放 `js/data/kinds-daily.js`（主訴在 `med-daily.js`，對話第三欄直接寫印象診斷）。`z: 'rural'` 的案類只在鄉間出現，要另外加進 `kinds-pool.js` 的鄉間清單。垃圾車火警（`tac-garb.js`，`B.garb`）車斗關著時火有下限，要卸料或灌水才滅得掉；掩埋場（`tac-landfill.js`，`B.fill`）的挖土機依 `mode` 自己找下一堆，玩家只選做法。
 - **頂樓加蓋火警**（`rooffire`，`js/tac/building/tac-layout-rooftop.js`）：出租套房版只有頂樓隔成小間，下面樓層用 `tacFloorOpen` 打通成一般公寓；神明廳版是透天，頂樓大間放供桌與金紙。說明文字放在 `B.intro`，頂樓名稱在 `B.radd.nm`。
 - **KTV 與宮廟火警**：`js/tac/venues/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/venues/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
