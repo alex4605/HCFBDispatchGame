@@ -146,7 +146,7 @@ git push origin v0.2.0
 - **工程車俯視圖**：`js/tac/vehicles/tac-draw-work-veh.js`，車頭一律朝 +x。拖吊車 `tacRdTowDraw`（最後一個參數是重型）、防撞緩衝車 `tacRdTmaDraw`（`dir` 是開放車道在車身哪一側，燈板箭頭跟著轉）、垃圾車斗 `tacGarbBody`（投入口在車尾）、槽體 `tacTankBody`（`rear` 車尾在哪一頭）、電力工程車 `wkPower`、化災偵檢車 `wkEpa`、行動中風救護車 `wkMsu`、堆高機 `wkForklift`。新增工程車用 `wkBase`、`wkCab`、`wkBar` 組合；警示燈要畫在 `skyCar` 之後，夜裡才亮。大地圖上的車用 `artAt` 縮放。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
 - **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.k` 跨局記下遇過的案類與由本局處理好幾件（「全部做過」類的成就共用，用 `achTodo(案類集合)` 看還差哪些，`r` 欄位列在成就頁；為民服務是 `KIND_SET.civic`）。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
-- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
+- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/ui/boot-steps.js` 的 `stepsRun` 逐步執行 `bootSteps`。從選單讀檔也用同一個畫面：`saveLoadShow` 逐步執行 `saveLoadSteps`，期間 `booting` 為真、主迴圈停下；`saveLoad`、`saveApply` 仍一次跑完，結果相同。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`、`LOAD_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。
@@ -208,10 +208,11 @@ git push origin v0.2.0
   - 畫的時候用到什麼資料，就要寫進識別字串；漏掉的話，資料變了畫面不會跟著變。
   - 存圖不一定划算：小而多的東西（站著的隊員、警示燈光暈）量過沒有變快，所以照常逐筆畫。要新增存圖，先用同一場景量改前改後。
 - **第一次才算的大東西要分散**：醫院的路線圖由主迴圈的 `hospWarm` 每幾格算一家，不要等第一次後送才一口氣算十幾張，畫面會頓一下。
-- **每格的時間分配**（`js/render/frame-pace.js`、`js/ui/frame-fit.js`）：一格有 16 毫秒，新案件進線、烤底圖、更新面板不要擠在同一格。烤底圖用 `frameLeft` 問這一格還剩多少時間；這一格已經忙時，面板更新最多晚兩格。
+- **每格的時間分配**（`js/render/frame-pace.js`、`js/ui/frame-fit.js`）：一格有 16 毫秒，新案件進線、烤底圖、更新面板不要擠在同一格。烤底圖用 `frameLeft` 問這一格還剩多少時間；這一格已經忙時，面板更新最多晚兩格。剛換到另一頁時也拆開：量寬高、畫底圖、畫人車各一格，畫整頁的那一格地圖沿用上一格的畫面。
   - 更新面板後要讀寬高（`offsetWidth`、`scrollHeight`）的，放進 `frameFit`，不要在 `ui()` 裡直接讀：剛改完頁面就讀，瀏覽器得當場重新排版。
   - `zoneOf`、`seaCell`、`vehTotalValue` 會沿用算過的結果；地圖重建時由 `spawnCands` 清掉前兩個。
-  - 督察室把卡頓分成遊戲運算（`F.by`）和其他原因（`F.etc`：讀取存檔、點按後的處理、瀏覽器排版或整理記憶體、瀏覽器或電腦忙碌）。主迴圈以外的長時間工作用 `inspNote` 記下來，才說得出原因。
+  - 大地圖只畫畫面附近的車（`mapUnitsDraw` 的 `pad`）；要加畫得更遠的光或字時一併放大 `pad`。
+  - 督察室把卡頓分成遊戲運算（`F.by` 依畫面、`F.part` 再分模擬、畫面繪製、面板更新）和其他原因（`F.etc`：點按後的處理、瀏覽器排版或整理記憶體、瀏覽器或電腦忙碌）。主迴圈以外的長時間工作用 `inspNote` 記下來，才說得出原因。
 - **看不到的面板不更新頁面**：手機收起來的抽屜、戰術畫面蓋住的案件列表與詳情欄，都等看得到時才更新（`tacUI`、`ui(under)`）。組面板內容的函式仍然要呼叫：除污站位置、火場策略與供水計畫是在裡面第一次決定的，少呼叫會改變模擬結果。新寫的面板請不要在組內容時改狀態。
 - **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍，國道火燒車，以及街道上的汽機車、公車、垃圾車與槽車火警，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；其他街道類案件（電線掉落、路樹倒塌等）仍是兩個畫面，平面停車場的火燒車沒有道路模型、只有現場。做法在 `js/tac/road/tac-road-scene*.js`。
   - `tacGeo(B)` 對這類案件回傳 `tacRsGeo(B)`：形狀和一般版面相同，座標改由 `tacRoadGeo` 換算（1 格＝`TAC_RD_M` 公尺），多帶 `G.rs`（道路幾何）與 `G.xy(gx, gy)`。新的現場畫法只用 `G.ctr`、`G.r`、`G.xy` 取位置就兩種畫面都對；只適合建物四周的東西用 `G.rs` 跳過。
@@ -295,6 +296,8 @@ git push origin v0.2.0
 - **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
+- **存檔內容檢查**：存檔可能是別人給的檔案，`saveCheck` 先用 `js/sim/save-guard.js` 整理再遷移：文字裡的 HTML 符號換成全形、檢查必要欄位的型別。所以寫進 `S` 的文字不要含 HTML，新增必要欄位時在 `saveShapeOk` 補檢查；套用途中出錯會回到讀取前的進度。
+- **內容安全政策（CSP）**：寫在 `index.html` 的 meta，只執行遊戲自己的程式。畫面的 HTML 不能用 `onclick=` 之類的行內事件（用 `data-*`），要連新的外部網站得先加進政策；改了 `index.html` 的內嵌腳本，`npm run bundle` 會停下來並印出要換上的 sha256。
 
 ### 指令
 
