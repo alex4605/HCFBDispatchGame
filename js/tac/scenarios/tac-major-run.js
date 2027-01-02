@@ -181,13 +181,16 @@ function tacMajorTask(inc, B, q, k, cl, dt) {
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '以滅火器撲滅。');
       return;
     }
-    cl.h = Math.max(0, cl.h - dt * 0.03 * (cl.k === 'ebox' ? 1.5 : cl.rfKind === 'solar' ? 1.6 : 1));
+    const w = tacTeamF(inc, B, q, 'extg', tacTeamKey('extg', q.f, q.c), 1, dt);
+    cl.h = Math.max(0, cl.h - dt * 0.03 * w * (cl.k === 'ebox' ? 1.5 : cl.rfKind === 'solar' ? 1.6 : 1));
     cl.co2T = S.t + 6;
     if (rng() < dt * 0.05) tacSay(q, 'attack', B);
     return;
   }
   if (k === 'clear') {
-    cl.crowd = Math.max(0, cl.crowd - dt * 0.025 * Math.min(1.3, q.n / 3) * (inc.pol === POL_ST.here ? 1.6 : 1));
+    const r = Math.min(1.3, q.n / 3),
+      w = tacTeamF(inc, B, q, 'clear', tacTeamKey('clear', q.f, q.c), r, dt);
+    cl.crowd = Math.max(0, cl.crowd - dt * 0.025 * r * w * (inc.pol === POL_ST.here ? 1.6 : 1));
     if (cl.crowd <= 0.3) {
       q.task = 'idle';
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '人潮疏導完成，可以進入搜救。');
@@ -208,9 +211,12 @@ function tacCushBest(inc, q) {
 }
 function tacMajorCush(inc, B, q, dt) {
   const { spd: cSpd, fire: cFire } = tacCushBest(inc, q);
-  q.wk += dt * cSpd;
-  if (q.wk < 15) return;
-  q.wk = 0;
+  if (!B.cush && !tacTeamWk(inc, B, q, 'cush', 'cush', dt * cSpd, 15, dt)) return;
+  if (B.cush) {
+    q.task = 'idle';
+    q.wk = 0;
+    return;
+  }
   B.cush = cFire ? 2 : 1;
   q.task = 'idle';
   radio(

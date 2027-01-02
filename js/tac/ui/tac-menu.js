@@ -166,6 +166,12 @@ function tacMenuHTML(B, qs, hit) {
     '</b><span>' +
     (!qs.length ? '未選小組' : qs.length > 1 ? qs.length + ' 組' : esc(qs[0].cs)) +
     '</span></div>';
+  // 同一處已經有人在做、或一次派好幾組：先說再派有沒有幫助
+  const team = (/** @type {string} */ k) => (self ? null : tacTeamHint(B, qs, k, f, c, side)),
+    teamTx = (/** @type {string} */ k) => {
+      const t = team(k);
+      return t ? '<b class="' + (t.full ? 'tmn-full' : 'tmn-more') + '">' + t.tx + '</b>' : '';
+    };
   /** @param {{ k: string, n: number }} o */
   const ordItem = (o) => {
     const od = TAC_ORD.find((y) => y[0] === o.k) || [];
@@ -173,7 +179,7 @@ function tacMenuHTML(B, qs, hit) {
       o.k,
       TAC_EMO[o.k] || '',
       esc((tacAltN(B, o.k) || [od[1]])[0] || o.k),
-      (qs.length > 1 && o.n < qs.length ? o.n + '/' + qs.length + ' 組 ' : '') + (od[2] || ''),
+      (qs.length > 1 && o.n < qs.length ? o.n + '/' + qs.length + ' 組 ' : '') + (teamTx(o.k) || od[2] || ''),
       '',
     );
   };
@@ -206,7 +212,7 @@ function tacMenuHTML(B, qs, hit) {
   const ks = tacDefKeys(B, qs, hit),
     one = ks.length === 1 ? ks[0] : '',
     dn = one ? tacTN(B, one) || one : ks.length ? '各組自動判斷' : '';
-  if (dn) h += item('def', TAC_EMO[one] || '▶', esc(dn), '推薦', 'def');
+  if (dn) h += item('def', TAC_EMO[one] || '▶', esc(dn), (one && teamTx(one)) || '推薦', 'def');
   h += duo;
   // 推薦的那一項已經在最上面，分類裡不重複
   /** @type {Array<{ k: string, n: number }>} */

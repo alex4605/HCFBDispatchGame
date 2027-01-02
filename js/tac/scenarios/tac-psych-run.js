@@ -45,6 +45,8 @@ function tacPsychTaskDeesc(inc, B, q, dt) {
     (tacPsychAlone(B, q) ? PSY_ALONE : 1) *
     (P.health ? 1.12 : 1) *
     (P.crowd && P.crowd.know ? TAC_CROWD_KNOWN : 1);
+  // 同一時間只由一個人跟當事人說話，其他組不會讓情緒降得更快
+  dt *= tacTeamF(inc, B, q, 'deesc', 'deesc', eff, dt);
   q.wk = (q.wk || 0) + dt * eff;
   P.emo = Math.max(
     12,
@@ -89,6 +91,7 @@ function tacPsychTaskDoorTalk(inc, B, q, need, eff, dt) {
   const P = B.psych,
     isEms = q.ty === 'ems';
 
+  dt *= tacTeamF(inc, B, q, 'deesc', 'deesc', eff, dt);
   q.wk = (q.wk || 0) + dt * eff;
   if (!P.unresponsive) {
     const perpBad = P.dvMode && !tacPsychPerpSafe(B, P);

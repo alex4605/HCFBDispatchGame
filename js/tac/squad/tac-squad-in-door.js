@@ -2,19 +2,18 @@
 'use strict';
 
 /** 破開指定門的鎖；還沒破開回傳 false。slow＞1 為慢慢破開（門控） */
-function tacInBreakLock(B, q, dk, dt, slow) {
+function tacInBreakLock(inc, B, q, dk, dt, slow) {
   if (!B.lk.has(dk)) return true;
   const rW = q.ty === 'resc' ? hqGearStats().rescue.workMult : 1;
-  q.wk += dt;
   const need =
     ((q.ty === 'resc' ? 4 : 9) / (q.usar ? 1.6 : 1) / (q.vcfg ? q.vcfg.breakMult : 1) / rW) * slow * tacDoorHard(B, dk);
+  // 破到一半的門由下一組接著破
+  const ok = tacTeamWk(inc, B, q, 'force', 'door:' + dk, dt, need, dt, { keep: true });
   if (slow > 1) {
     q.frc = q.wk;
     q.frN = need;
   }
-  if (q.wk < need) return false;
-  q.wk = 0;
-  if (slow > 1) q.frc = 0;
+  if (!ok) return false;
   B.lk.delete(dk);
   tacDoorBrk(B, dk);
   return true;
@@ -23,7 +22,7 @@ function tacInBreakLock(B, q, dk, dt, slow) {
 /** 門控開門：慢慢破開指定的門，控制開度 */
 function tacInDctrlOpen(inc, B, q, dt) {
   const dk = tacDK(B, q.f, q.c, q.dto);
-  if (!tacInBreakLock(B, q, dk, dt, 1.5)) return;
+  if (!tacInBreakLock(inc, B, q, dk, dt, 1.5)) return;
   const dtoCel = tacCel(B, q.f, q.dto);
   if (
     (B.cd.has(dk) || (tacHasDoor(B, q.f, q.c, q.dto) && tacDoorRisk(B, dtoCel))) &&
@@ -113,7 +112,7 @@ function tacInForce(inc, B, q, _cl, dt) {
   if (q.dto != null) {
     const dk = tacDK(B, q.f, q.c, q.dto),
       lock = B.lk.has(dk);
-    if (!tacInBreakLock(B, q, dk, dt, 1)) return;
+    if (!tacInBreakLock(inc, B, q, dk, dt, 1)) return;
     B.cd.delete(dk);
     radio(inc, q.cs, (lock ? '破壞進入，' : '') + tacNm(B, q.f, q.dto) + '的門已打開。');
     tacDoorIn(inc, B, q, tacCel(B, q.f, q.dto), 'force');

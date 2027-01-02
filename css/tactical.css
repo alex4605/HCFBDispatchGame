@@ -461,6 +461,7 @@ button.hand:hover{background:#234f40}
 .tmn-fly.lft{left:auto;right:100%}
 .tmn-t{display:flex;justify-content:space-between;gap:10px;padding:3px 8px 6px}
 .tmn-t span{color:var(--fg2);font-size:12px}
+.tmn-more{color:var(--grn);font-weight:600}.tmn-full{color:var(--amb);font-weight:600}
 .tmn-no{padding:3px 8px;color:var(--fg2);font-size:11.5px;line-height:1.45}
 /* 雙指縮放後的倍率／還原鈕 */
 #tacZoomBtn{position:absolute;top:8px;right:8px;z-index:5;min-height:32px;padding:4px 10px;font-size:12px;font-weight:600;border-radius:8px;background:rgba(15,23,42,.88);border:1px solid #38bdf8;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.5)}

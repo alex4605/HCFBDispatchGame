@@ -898,6 +898,10 @@ interface Cell {
   /** 醫療處置到什麼時候為止、處置者的器材加成、只有一個人在處置到什麼時候為止 */
   careT?: number;
   careM?: number;
+  /** 醫療處置能力最後更新的時間 */
+  cmT?: number;
+  /** 救生艇在這裡找失聯者的進度 0～1 */
+  sbP?: number;
   careS?: number;
   doa?: number;
   walled?: boolean;

@@ -56,9 +56,8 @@ function tacInFwdRef(inc, B, q, cl, dt) {
 /** 架設支撐，讓瓦礫下可以進入搜救 */
 function tacInShore(inc, B, q, cl, dt) {
   const shM = (q.vcfg ? q.vcfg.shorMult || 1 : 1) * (q.ty === 'resc' ? hqGearStats().rescue.workMult : 1);
-  q.wk += dt;
-  if (q.wk >= (q.usar ? 14 : 20) / (shM * (cl.clr ? TAC_EXC_RATE : 1))) {
-    q.wk = 0;
+  const need = (q.usar ? 14 : 20) / (shM * (cl.clr ? TAC_EXC_RATE : 1));
+  if (tacTeamWk(inc, B, q, 'shore', tacTeamKey('shore', q.f, q.c), dt, need, dt)) {
     cl.shore = 1;
     q.task = 'idle';
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '支撐架設完成，可以進入瓦礫搜救。');
@@ -68,9 +67,7 @@ function tacInShore(inc, B, q, cl, dt) {
 
 /** 氣體偵測：到點量測約 5 秒 */
 function tacInGas(inc, B, q, cl, dt) {
-  q.wk += dt;
-  if (q.wk >= 5) {
-    q.wk = 0;
+  if (tacTeamWk(inc, B, q, 'gas', tacTeamKey('gas', q.f, q.c), dt, 5, dt)) {
     tacGasMeas(inc, B, q, cl);
     q.task = 'idle';
   }
@@ -150,6 +147,7 @@ const TAC_IN_ANY = new Set(['reel', 'attack', 'move', 'fwdgo', 'fwdref', 'beat',
 
 /** 室內小組推進目前的任務 */
 function tacSquadInTask(inc, B, q, k, cl, dt, eff, cmd) {
+  if (tacTeamLate(inc, B, q, k, cl)) return;
   if (!TAC_IN_ANY.has(k) && tacScTask(inc, B, q, k, cl, dt)) return;
   const run = TAC_IN_TASK[k];
   if (run) run(inc, B, q, cl, dt, eff, cmd, k);

@@ -75,6 +75,7 @@ function tacInAttack(inc, B, q, cl, dt, eff, cmd) {
   const solMod = tacSolarAttackMod(inc, B, q, cl).mult;
   const nz = foam ? 'jet' : tacNzOf(inc, B, q);
   let pw = tacAttackPow(B, q, cl, foam, eff, solMod, cmd) * tacNzAtk(nz, cl);
+  pw *= tacTeamF(inc, B, q, 'attack', tacTeamKey('attack', q.f, q.c), pw, dt);
   // 油面沒有 B 類泡沫蓋住：水與 A 類泡沫只壓得低，剩下的小火一直復燃，要等殘油燒完才會熄
   if (cl.fuel && cl.h < 0.3 && !(foam && foamKindOf(q, true) === 'B')) pw *= 0.15;
   if (foam && wagLiquid(B, cl) && foamLeft(foamUnit(q)) > 0) foamLineB(inc, foamUnit(q), dt);
@@ -123,9 +124,8 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '是深層悶燒，需要水線邊翻邊灑水，沒有水線很慢。');
   }
   if (hasW) cl.wet = 1;
-  q.wk += dt * (q.ty === 'pump' ? 1 : 0.6) * (q.n / 3) * cmd * (ow && !hasW ? 0.35 : 1);
-  if (q.wk >= tacOvhT(B, cl)) {
-    q.wk = 0;
+  const d = dt * (q.ty === 'pump' ? 1 : 0.6) * (q.n / 3) * cmd * (ow && !hasW ? 0.35 : 1);
+  if (tacTeamWk(inc, B, q, 'overhaul', tacTeamKey('overhaul', q.f, q.c), d, tacOvhT(B, cl), dt, { keep: true })) {
     q.ovW = 0;
     cl.emb = 0;
     cl.ovh = 1;
@@ -137,7 +137,8 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
 function tacInGuard(inc, B, q, cl, dt, eff) {
   if (q.line && eff > 0 && q.pf > 0) {
     cl.wet = 1;
-    cl.h = Math.max(0, cl.h - dt * 0.03 * eff * q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8));
+    const pw = 0.03 * eff * q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8);
+    cl.h = Math.max(0, cl.h - dt * pw * tacTeamF(inc, B, q, 'attack', tacTeamKey('attack', q.f, q.c), pw, dt));
     if (cl.h < 0.02) cl.h = 0;
   }
   if (B.out && q.line && eff > 0 && q.pf > 0)
@@ -148,7 +149,8 @@ function tacInGuard(inc, B, q, cl, dt, eff) {
 function tacInConfine(inc, B, q, cl, dt, eff, cmd) {
   if (q.line && eff > 0 && q.pf > 0) {
     // 水柱集中在本室，水霧才顧得到旁邊的房間
-    const pw = 0.035 * eff * q.pf * (q.n / 3) * cmd,
+    const p0 = 0.035 * eff * q.pf * (q.n / 3) * cmd,
+      pw = p0 * tacTeamF(inc, B, q, 'attack', tacTeamKey('attack', q.f, q.c), p0, dt),
       jet = tacNzOf(inc, B, q) === 'jet';
     cl.wet = 1;
     cl.h = Math.max(0, cl.h - dt * pw * (jet ? 2 : 1.5));

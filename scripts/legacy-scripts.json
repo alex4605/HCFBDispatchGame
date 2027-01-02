@@ -243,6 +243,7 @@
   "js/tac/squad/tac-ems-ready.js",
   "js/tac/people/tac-triage.js",
   "js/tac/squad/tac-rest.js",
+  "js/tac/squad/tac-team-work.js",
   "js/tac/squad/tac-squad-tasks.js",
   "js/tac/squad/tac-squad-out-water.js",
   "js/tac/squad/tac-squad-out-ladder.js",

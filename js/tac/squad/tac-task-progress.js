@@ -26,8 +26,14 @@ function tacProgVeis(q, last) {
 }
 /** 不顯示進度條的任務：純移動或待命 */
 const TAC_PROG_NONE = new Set(['idle', 'move', 'exit', 'carry', 'station', 'rit', 'fwdgo']);
-/** @param {any} inc @param {any} B @param {any} q @returns {any} */
+/** 進度條；幾組一起做時標出組數，擠不下的組顯示在旁邊待命 @param {any} inc @param {any} B @param {any} q @returns {any} */
 function tacTaskProg(inc, B, q) {
+  const r = tacProgOne(inc, B, q);
+  if (!r || r.wait || r.pulse || !(q.tmN > 1) || !(S.t - q.tmT < 0.5)) return r;
+  return q.tmX ? { wait: '人手已滿，待命接手', col: '#60a5fa', hold: 1 } : { ...r, l: r.l + '・' + q.tmN + ' 組' };
+}
+/** @param {any} inc @param {any} B @param {any} q @returns {any} */
+function tacProgOne(inc, B, q) {
   if (!q || q.down || q.gone) return null;
   const k = q.task,
     inn = tacIn(q),

@@ -523,6 +523,12 @@ function tacClick(inc, B, hit, x, y) {
     tacHistSetCmd(inc, tacHistIdxOf(inc, B), 'player');
   }
   if (qs.length > 1) msg = '下令 ' + ok + ' / ' + qs.length + ' 組';
+  // 派過去的組數超過這裡施展得開的：說清楚，但照樣出發（可以當接手的）
+  const kd = ok ? q.task : '',
+    row = kd && (f >= 0 || kd === 'cover') ? tacTeamRow(B, kd, f, c) : null,
+    on = row ? tacTeamOn(B, kd, f, c, side).length : 0;
+  if (row && on > row.length)
+    msg = (qs.length > 1 ? msg + '。' : '') + '這裡最多 ' + row.length + ' 組有幫助，現在派了 ' + on + ' 組';
   TAC.ord = null;
   TAC.guideTgt = null;
   tBotH = tSideH = '';
