@@ -140,6 +140,13 @@ function tacRsPitPanel(g, G, B, S0, e) {
   }
   g.strokeRect(r[0], r[1], r[2], r[3]);
   g.setLineDash([]);
+  if (G.v.s >= TAC_RS_NEAR) {
+    g.font = '600 10px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(240,238,232,.85)';
+    tacHaloTxt(g, '地下剖面（只能經人孔進出）', r[0] + 6, r[1] + r[3] + 10);
+  }
   // 豎井的爬梯
   g.strokeStyle = 'rgba(190,188,180,.55)';
   g.lineWidth = Math.max(1, s * 0.07);

@@ -9,7 +9,7 @@ function tacRoadBar(g, G, W, inc, B, rd) {
   g.font = '600 13px ' + FONT;
   g.fillText(
     (tacRsRd(rd) ? '🛣 ' : '🛣 道路配置｜') +
-      { city: '市區道路', mtn: '山區道路', fwy: '國道', viaduct: '國道高架' }[rd.k] +
+      (rd.st === 8 ? '隧道' : { city: '市區道路', mtn: '山區道路', fwy: '國道', viaduct: '國道高架' }[rd.k]) +
       ' 速限 ' +
       TAC_RD_VLIM[rd.k] +
       ' km/h' +
@@ -92,7 +92,7 @@ function tacRoadBar(g, G, W, inc, B, rd) {
     bx += 8;
   }
   if (!side && !opIn && !cut) open1();
-  if (!side && !cut)
+  if (!side && !cut && !rd.ps)
     btn(
       rd.tow === 3 ? '事故車已移走' : rd.tow ? (rd.tow === 1 ? '拖吊車趕赴中' : '拖吊車已到場') : '叫拖吊車',
       'tow',
