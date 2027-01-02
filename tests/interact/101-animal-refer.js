@@ -40,6 +40,34 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {
   const f = mk('animal', false), g = mk('animal', true);
   stratT = 0; stratAI(1);
   o.ai = !S.units.some((x) => x.inc === f.id) && S.units.some((x) => x.inc === g.id);
+  // 增聘派遣員：不論士氣高低，沒受傷的都不派車、時間到轉出；指揮官留下的才派
+  const cc0 = S.cc;
+  hrEnsure();
+  o.cc = [90, 60, 30].map((m) => KS.every((k) => {
+    S.inc = []; for (const x of S.units) { x.inc = null; x.st = 'idle'; }
+    S.cc = { disp: 3, dispOn: 1, nurse: 0, t: 0 }; S.hr.morale = m;
+    const a = mk(k, false);
+    let sent = 0;
+    for (let t = 0; t < REFER_T + 8 && live(a); t++) { S.t += 1; stepCC(1); sent += S.units.filter((x) => x.inc === a.id).length; stepIncident(S.inc.indexOf(a), 1); }
+    const b = mk(k, false); INC_CLICK.keep('1', b);
+    for (let t = 0; t < 40; t++) { S.t += 1; stepCC(1); }
+    return !live(a) && !sent && S.units.some((x) => x.inc === b.id);
+  })).join();
+  S.cc = cc0;
+  // 有人受傷：現場有傷患要處置；農業局主辦，消防人員在場配合；消防還沒到農業局也會自己做完
+  o.hurt = KS.map((k) => {
+    S.inc = []; for (const x of S.units) { x.inc = null; x.st = 'idle'; }
+    const a = mk(k, true), pt = !!MED[a.pm.cc] && a.phs.includes('到院交接');
+    const v = S.units.find((x) => x.code === '71');
+    v.inc = a.id; v.st = 'work'; reindex();
+    for (let t = 0; t < 150; t++) agriStep(a, 1);
+    const L = a.log.map((l) => l.s).join('');
+    const b = mk(k, true);
+    for (let t = 0; t < 200; t++) agriStep(b, 1);
+    return [k, pt, a.agr.st === 3 && /由我們處理/.test(L) && /配合農業局作業完成/.test(L), b.agr.st === 3].join();
+  });
+  S.inc = []; for (const x of S.units) { x.inc = null; x.st = 'idle'; }
+  reindex();
   // 路樹倒塌不是動物案件，仍由指揮官決定要不要轉報
   const w = mk('tree', false); run(w, REFER_T + 20); o.tree = live(w) && /轉報養工處/.test(referHTML(w));
   o.bee = MED[35].imp; o.snake = MED[medIdxByImp('出血性毒蛇咬傷')].imp;
@@ -47,6 +75,13 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {
 })()`);
 check(
   '345. 動物報案：沒人受傷轉報農業局、有人受傷出動救護與救助、可留下自己處理，代理派遣也照辦',
-  r.ks === 'animal,bee,snake' && r.each.every((x) => /(,true){5}$/.test(x)) && r.keep && r.sent && r.ai && r.tree,
+  r.ks === 'animal,bee,snake' &&
+    r.each.every((x) => /(,true){5}$/.test(x)) &&
+    r.keep &&
+    r.sent &&
+    r.ai &&
+    r.tree &&
+    r.cc === 'true,true,true' &&
+    r.hurt.every((x) => /(,true){3}$/.test(x)),
   r,
 );

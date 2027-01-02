@@ -18,8 +18,8 @@ const START = `const go = (k, ok) => {
 
 const a = createAppSandbox({ seed: 3 }).run(`(() => {
   ${START}
-  const o = {}, inc = go('mfire', (B) => back(B) && B.L.N.some((n) => n.ty === 'room' && n.wins.length && n.wins.every((s) => tacAlley(B, s)))),
-    B = inc.tac, e = back(B), s = e.side, n = B.L.N.find((x) => x.ty === 'room' && x.wins.length && x.wins.every((w) => tacAlley(B, w)));
+  const o = {}, inc = go('mfire', (B) => back(B) && B.L.N.some((n) => n.ty === 'room' && n.wins && n.wins.length && n.wins.every((s) => tacAlley(B, s)))),
+    B = inc.tac, e = back(B), s = e.side, n = B.L.N.find((x) => x.ty === 'room' && x.wins && x.wins.length && x.wins.every((w) => tacAlley(B, w)));
   o.nbr = B.sd[s].nm === '鄰棟' && !B.sd[s].road && B.exp[s] === 0;
   // 同樣的火，隔著防火巷受熱慢得多，但燒得夠久還是會延燒
   const heat = (al) => {

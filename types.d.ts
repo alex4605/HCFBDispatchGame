@@ -498,6 +498,8 @@ interface WaterUse {
   fill: { hyd: number; tender: number; draft: number };
 }
 interface Incident {
+  /** 有人受傷的動物案件請農業局到場：st 1 前往、2 作業中、3 完成，t 剩餘秒數，say 消防已回報警戒（animal-refer.js） */
+  agr?: { st: number; t: number; say?: number };
   /** 累計用水（water-use.js） */
   wu?: WaterUse;
   /** 這一案的泡沫原液：A、B 公升數與 a、b 金額；上次打 B 類的時刻、打過無氟泡沫、桶裝原液送到的時刻 */

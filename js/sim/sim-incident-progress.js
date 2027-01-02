@@ -35,6 +35,7 @@ function stepAgencies(inc, Kd, dt, first) {
   epaStep(inc, dt);
   powStep(inc, dt);
   cgaStep(inc, dt);
+  agriStep(inc, dt);
   if (inc.pio === 1) {
     inc.pioT -= dt;
     // 急救先鋒有時比救護車晚到：救護人員已接手就取消
@@ -274,7 +275,7 @@ function closeIncident(inc, i) {
   emsStressOnClose(inc);
   hrLoadOnClose(inc);
   let rg = 0,
-    tail = unclearCloseTail(inc);
+    tail = unclearCloseTail(inc) + agriTail(inc);
   if (inc.pm.ohca) {
     if (inc.dai === 'cpr') {
       S.score += 90;

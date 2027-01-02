@@ -218,6 +218,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     // ===== 電力公司工程車與人員（斷電確認後到場） =====
     scPowerTruck(inc, g, c, X, Y);
     scEpaTruck(inc, g, c, X, Y);
+    scAgriTruck(inc, g, c, X, Y);
     scDoctorCar(inc, g, c, X, Y);
     // 照明燈塔
     scLightTower(g, crew, nf, c, X, Y, cx, cy);

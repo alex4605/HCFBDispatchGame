@@ -12,7 +12,8 @@ function stepIncident(i, dt) {
     first = null;
   for (const u of onScene(inc))
     if (onDuty(u)) {
-      if (!first) first = u;
+      // 有人受傷的動物案件：傷患由救護員回報，不由配合農業局的救助人員代報
+      if (!first || (inc.agr && isAmb(u) && !isAmb(first))) first = u;
       if (u.code === '41' || u.code === '指') cmd = Math.max(cmd, 1.2 * (u.vstats ? u.vstats.cmdBonus || 1 : 1));
     }
   if (ldgStep(inc, dt, first)) return;
