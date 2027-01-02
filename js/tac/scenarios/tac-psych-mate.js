@@ -184,8 +184,7 @@ function tacPsychMatePick(B, code) {
   msg = q.cs + ' 一人留在當事人旁邊，一人過去找' + f.nm;
 }
 /** 拆開行動的那個人在畫面上的位置 @param {any} G @param {any} q */
-const tacPsychMateAt = (G, q) => ({
-  x: G.bx + q.mate.vgx * G.t,
-  y: G.by + q.mate.vgy * G.t,
-  a: q.mate.ang || 0,
-});
+function tacPsychMateAt(G, q) {
+  const [x, y] = tacGxy(G, q.mate.vgx, q.mate.vgy);
+  return { x, y, a: q.mate.ang || 0 };
+}

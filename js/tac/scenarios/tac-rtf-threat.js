@@ -483,7 +483,7 @@ function tacRtfCivTag(cv) {
 }
 
 function tacRtfDrawCivs(g, G, B, R, vf, ur, T) {
-  const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t],
+  const toPx = (gx, gy) => tacGxy(G, gx, gy),
     tags = new Map();
   for (const cv of R.civs) {
     if (cv.f !== vf || !tacCvIn(cv)) continue;

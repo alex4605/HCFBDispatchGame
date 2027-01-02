@@ -55,7 +55,10 @@ function tacRsGeo(B) {
     by = Math.min(fy(0), fy(L.GH)),
     bw = L.GW * t,
     bh = Math.abs(fy(L.GH) - fy(0)),
-    xy = (/** @type {number} */ gx, /** @type {number} */ gy) => [bx + gx * t, fy(gy)],
+    // 以人為中心的案件：店面、民宅裡的人畫在門口的騎樓，不站在屋頂上
+    wk = rd.st === 3 ? 0 : (0.3 * R.lw) / 0.8,
+    fp = (/** @type {number} */ gy) => (rd.ps ? Math.max(R.top - wk - 7, Math.min(R.bot + wk + 7, fy(gy))) : fy(gy)),
+    xy = (/** @type {number} */ gx, /** @type {number} */ gy) => [bx + gx * t, fp(gy)],
     side = { gap: 6, off: 0, alley: false, wall: false },
     far = Math.max(tW, 200);
   TAC.vs = Math.max(4, Math.min(16, s));
@@ -93,7 +96,7 @@ function tacRsGeo(B) {
     },
     ctr: (/** @type {number} */ c) => {
       const n = L.N[c];
-      if (sy) return [bx + (n.gx + n.gw / 2) * t, fy(n.gy + n.gh / 2)];
+      if (sy) return [bx + (n.gx + n.gw / 2) * t, fp(n.gy + n.gh / 2)];
       return xy(n.gx + n.gw / 2, n.cy !== undefined ? n.cy : n.gy + n.gh / 2);
     },
     fy: () => 20,

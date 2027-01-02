@@ -48,6 +48,8 @@ function tacRsPeople(g, inc, B, G, T) {
   tacRsHydDraw(g, inc, B, G, T);
   if (tacRsFar()) {
     tacRsSpotDraw(g, inc, B, G, T);
+    if (B.psych) tacPsychDrawStreet(g, G, B, B.psych, T);
+    if (B.rtf) tacRtfDrawPerimeter(g, G, B, B.rtf, T);
     tacRsBadges(g, B, G);
     return;
   }

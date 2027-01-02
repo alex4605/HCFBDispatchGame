@@ -156,8 +156,10 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     // 精神急症：救護組在患者身旁作業時面向患者
     {
       const P = B.psych;
-      if (P && !moving && P.pat && P.pat.f === q.f && P.pat.c === q.c && P.pat.vgx !== undefined)
-        a = Math.atan2(G.by + P.pat.vgy * G.t - p[1], G.bx + P.pat.vgx * G.t - p[0]);
+      if (P && !moving && P.pat && P.pat.f === q.f && P.pat.c === q.c && P.pat.vgx !== undefined) {
+        const o = tacGxy(G, P.pat.vgx, P.pat.vgy);
+        a = Math.atan2(o[1] - p[1], o[0] - p[0]);
+      }
     }
     if ((q.task === 'attack' || q.task === 'confine' || q.task === 'guard' || q.task === 'hydro') && q.line && tgt) {
       const am = tacJetAim(tacCel(B, q.f, q.c), G.r(q.c), T, qun);

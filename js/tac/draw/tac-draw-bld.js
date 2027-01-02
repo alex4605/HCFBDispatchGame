@@ -106,18 +106,18 @@ function tacGeo(B) {
 }
 /** 岸上的人與器材用的版面：船被拖走之後仍是靠碼頭時的位置 @param {any} G */
 const tacQuayG = (G) => G.quay || G;
+/** 格子座標 → 螢幕：道路現場的車道列和格子不等高，要用它的換算 @param {any} G @param {number} x @param {number} y @returns {number[]} */
+const tacGxy = (G, x, y) => (G.xy ? G.xy(x, y) : [G.bx + x * G.t, G.by + y * G.t]);
 // 入口門的位置（依格局）
 function tacDoor(G, s) {
   const d = G.L.door[s] || [0, 0];
-  if (G.xy) return G.xy(d[0], d[1]);
-  return [G.bx + d[0] * G.t, G.by + d[1] * G.t];
+  return tacGxy(G, d[0], d[1]);
 }
 // 某個入口的位置（固定架梯出入口為窗口位置；店面鐵捲門、車道入口有自己的位置）
 function tacEDoor(G, e) {
   if (e && e.isLad) return tacWinPt(G, e.c, e.side);
   if (!e.pt) return tacDoor(G, e.side);
-  if (G.xy) return G.xy(e.pt[0], e.pt[1]);
-  return [G.bx + e.pt[0] * G.t, G.by + e.pt[1] * G.t];
+  return tacGxy(G, e.pt[0], e.pt[1]);
 }
 // 屋外人員在某側的站位（沿外牆排開）
 function tacStage(G, s, i, B) {

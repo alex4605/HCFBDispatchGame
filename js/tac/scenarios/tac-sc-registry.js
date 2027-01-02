@@ -67,6 +67,7 @@ function tacScInit(inc, B, T) {
       x.s = 0;
     }
   }
+  tacRsPsSides(B);
   for (const m of TAC_SC_DESC) {
     if (m.init && m.init(inc, B, T, put, seed)) break;
   }

@@ -1763,6 +1763,8 @@ interface TacRoad {
   shdN?: string;
   /** 街道類案件的單一畫布：1 市區、2 工業區、3 巷弄、4 邊坡崩塌、5 路面坍陷；fl 上下翻面；oc 對向也封閉 */
   st?: number;
+  /** 以人為中心的街道案件（精神危機、酒醉、鬥毆） */
+  ps?: number;
   fl?: number;
   oc?: number;
   tpl: string;

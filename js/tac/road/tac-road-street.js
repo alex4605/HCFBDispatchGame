@@ -5,7 +5,7 @@
 'use strict';
 
 /** 哪些情境用單一畫布 */
-const TAC_RS_SC = { car: 1, tanker: 1, garb: 1, busf: 1, elec: 1, crane: 1, sink: 1 };
+const TAC_RS_SC = { car: 1, tanker: 1, garb: 1, busf: 1, elec: 1, crane: 1, sink: 1, psych: 1, rtf: 1 };
 const TAC_RS_STN = { street: 1, ind: 2, alley: 3, slide: 4, sink: 5 };
 /** 車道列在格子裡的高度（格）：巷弄較窄 @param {TacRoad} rd */
 const tacRsStU = (rd) => (rd.st === 3 ? 0.55 : 0.8);
@@ -30,7 +30,14 @@ function tacRsRows(L) {
 /** 掛上道路模型時決定種類與要不要上下翻面 @param {any} B @param {TacRoad} rd */
 function tacRsStInit(B, rd) {
   const L = B.L;
-  if (!B.sc || !TAC_RS_SC[B.sc.k] || !TAC_RS_STN[L.var] || B.oc === undefined) return;
+  if (!B.sc || !TAC_RS_SC[B.sc.k] || !TAC_RS_STN[L.var]) return;
+  if (/^(psych|rtf)$/.test(B.sc.k)) {
+    rd.st = TAC_RS_STN[L.var];
+    rd.fl = 0;
+    rd.ps = 1;
+    return;
+  }
+  if (B.oc === undefined) return;
   if (TAC_RS_STN[L.var] > 3) {
     rd.st = TAC_RS_STN[L.var];
     // 邊坡固定在上方：土石由上往下沖
@@ -62,7 +69,8 @@ function tacRsStBands(B, R) {
   const set = (/** @type {number} */ i, /** @type {number} */ y0, /** @type {number} */ y1) =>
     (out[i] = { ...rows[i], y0, y1 });
   const at = (/** @type {number} */ l) => [R.ly(l) - R.lw / 2, R.ly(l) + R.lw / 2];
-  set(m, at(0)[0], at(0)[1]);
+  // 以人為中心的案件：車道那一排包含對向車道，人走到路中央不會跳一格
+  set(m, at(0)[0], at(rd.ps && rd.opp ? rd.ln : 0)[1]);
   set(m - 1, R.top, R.top + R.lw);
   let y = R.top;
   for (let i = m - 2; i >= 0; i--) {
@@ -121,7 +129,7 @@ function tacRsStObst(B) {
   });
   // 倒在路上的路樹、垂到路面的電線：起火那一側的路邊連同本向車道都不能停
   const o = B.L.N[B.oc];
-  if (o && ((o.kind === 'ftree' && !B.treeClr) || o.kind === 'wire'))
+  if (o && !rd.ps && ((o.kind === 'ftree' && !B.treeClr) || o.kind === 'wire'))
     for (const l of [-1, 0]) out.push({ ...tacRdWreckBase(B, { c: o.c, l }), h: TAC_RS_FALL });
   return out;
 }
@@ -142,6 +150,12 @@ function tacRsStAuto(B, us) {
     near = opp && !tacRsStBig(B) ? [[Z - 6, o], [Z - 17, o]] : [], // prettier-ignore
     upL = opp ? [[Z + 7, 0], [Z + 7, o], [Z + 18, o], [Z + 29, o]] : [[Z + 7, 0], [Z + 29, 0]], // prettier-ignore
     dnL = opp ? [[-Z - 7, o], [-Z - 18, o]] : [[-Z - 7, 0]]; // prettier-ignore
+  // 對向車道留給警車
+  if (rd.ps) {
+    near.length = 0;
+    upL.splice(0, 9, [Z + 7, 0], [Z + 30, 0], [Z + 41, 0], [Z + 72, 0]);
+    dnL.splice(0, 9, [-Z - 45, 0], [-Z - 56, 0]);
+  }
   // 已經停好、那一頭也對的車留在原地，後面才到的車補空位，不必每來一台就全部挪一次
   const end = (/** @type {Unit} */ u) => {
       const q = B.sq.find((/** @type {any} */ s) => s.u === u.id),
