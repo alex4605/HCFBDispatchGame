@@ -266,9 +266,12 @@ function mapUnitBadge(u, c) {
 }
 /** 名條上緣離車輛中心多遠：依車頭方向算車身在畫面上的高度，直向停的車也不會被名條蓋住 @param {number} L 車長 @param {number} W 車寬 @param {number} hd 車頭方向 */
 const vehTagDy = (L, W, hd) => Math.max(10, (Math.abs(Math.sin(hd)) * L + Math.abs(Math.cos(hd)) * W) / 2 + 4);
-/** 拖車與艇前後相連：在畫面上方的那一台名條放到車身上方，才不會蓋住另一台 @param {any} u @param {number} cy */
-function mapTagUp(u, cy, c) {
-  const o = mapTowOf(u) || S.units.find((b) => b.towBy === u.id && mapTowOf(b) === u);
+/**
+ * 拖車與艇前後相連：在畫面上方的那一台名條放到車身上方，才不會蓋住另一台
+ * @param {any} u @param {number} cy @param {number} c @param {any[]} towed 全市被拖著的艇
+ */
+function mapTagUp(u, cy, c, towed) {
+  const o = mapTowOf(u) || towed.find((b) => b.towBy === u.id && mapTowOf(b) === u);
   return !!o && mapUnitVisual(o, c).cy > cy;
 }
 /** 車輛呼號；up 為名條放在車身上方，cy 為車輛中心 */
@@ -288,6 +291,9 @@ function mapUnitTag(u, c, vehLod, cx, cy, labelY, up) {
 function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
   const vehLod = mapLod(c);
   skyScene(ctx, 'map' + c);
+  const towed = S.units.filter((b) => b.towBy),
+    // 車在畫面外多遠就不必畫：車身、名條與光暈的範圍；夜晚與雨天的光柱最長 190 像素，照得進畫面
+    pad = 2 * c + (SKY_OUT ? 240 : 120);
   for (const u of S.units) {
     // 回隊中：俯視圖由分隊那層畫倒車入庫，縮小時圖示滑進分隊
     const gi = far ? gateInVis(u, c) : null;
@@ -312,6 +318,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
     const fadeOut = gt ? gt.a : 1,
       gk = gt ? gt.k : 1;
     if (fadeOut <= 0.01) continue;
+    if (cx < cam.x - pad || cx > cam.x + cw + pad || cy < cam.y - pad || cy > cam.y + ch + pad) continue;
     ctx.save();
     // 在隧道裡：畫成水面下或山體裡的淡影
     const under = inTunnel(wk) ? 0.4 : 1;
@@ -381,7 +388,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
       ctx.stroke();
     }
     // 次放大與最放大皆顯示完整車輛呼號；次次放大已在橫向 CAD 圖標內顯示呼號數字代碼
-    if (vehLod >= 1) mapUnitTag(u, c, vehLod, cx, cy, labelY, mapTagUp(u, cy, c));
+    if (vehLod >= 1) mapUnitTag(u, c, vehLod, cx, cy, labelY, mapTagUp(u, cy, c, towed));
     ctx.restore();
   }
   skySceneEnd();

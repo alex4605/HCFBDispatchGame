@@ -214,29 +214,36 @@ function saveMigrate1(snap) {
 /** 檢查存檔格式；回傳錯誤原因，沒問題回傳 '' */
 function saveCheck(snap) {
   if (!snap || typeof snap !== 'object') return '不是存檔格式';
-  saveMigrate(snap);
-  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
-  if (
-    !Number.isFinite(snap.seed) ||
-    !snap.s ||
-    !Number.isFinite(snap.s.day) ||
-    !Array.isArray(snap.units) ||
-    !snap.units.length
-  )
+  try {
+    if (!saveClean(snap)) return '存檔內容不完整';
+    saveMigrate(snap);
+  } catch {
     return '存檔內容不完整';
-  return '';
+  }
+  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
+  return saveShapeOk(snap) ? '' : '存檔內容不完整';
 }
 
+/** 一口氣做完逐步執行的工作 @template T @param {Generator<any, T>} it @returns {T} */
+function stepsAll(it) {
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
 /** 套用存檔：以存檔種子重建地圖，再還原車隊與經營狀態；回傳錯誤原因，成功回傳 '' */
-function saveApply(snap) {
+const saveApply = (/** @type {any} */ snap) => stepsAll(saveApplySteps(snap));
+/** saveApply 的各個步驟；yield 只讓載入畫面顯示進度，不影響結果 @param {any} snap @returns {Generator<[string, string], string>} */
+function* saveApplySteps(snap) {
   const bad = saveCheck(snap);
   if (bad) return bad;
-  reset(snap.seed);
+  yield* resetSteps(snap.seed);
+  yield ['fleet', '還原車隊與經營狀態'];
   stnReorder(snap.s.stnOrd);
   S.units = [];
   let maxId = 0;
   for (const su of snap.units) {
-    if (!SPOT[su.si] || !CODE[su.code]) continue;
+    if (!SPOT[su.si] || !Object.hasOwn(CODE, su.code)) continue;
     const u = addU(su.si, su.code);
     Object.assign(u, su);
     u.jam = 0;
@@ -460,10 +467,24 @@ function saveHTML(live = true) {
 }
 
 /** 讀檔並接著存到同一格；回傳錯誤原因，成功回傳 '' @param {any} v @param {number} slot @param {string} from */
-function saveLoad(v, slot, from) {
-  const t0 = performance.now();
+const saveLoad = (v, slot, from) => stepsAll(saveLoadSteps(v, slot, from));
+/** saveLoad 的各個步驟 @param {any} v @param {number} slot @param {string} from @returns {Generator<[string, string], string>} */
+function* saveLoadSteps(v, slot, from) {
   if (TAC.open) tacClose('讀取存檔');
-  const err = saveApply(v);
+  const keep = S.side || TRAIN.inc || (TITLE.on && !TITLE.live) ? null : saveSnapshot();
+  let err;
+  try {
+    err = yield* saveApplySteps(v);
+  } catch (e) {
+    // 套用到一半才發現內容損壞：回到讀取前的進度
+    inspErr(e, '讀取存檔');
+    err = '存檔內容損壞';
+    if (keep) saveApply(keep);
+    else {
+      reset();
+      S.side = 'title';
+    }
+  }
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
     if (S.mode && S.mode !== 'new') guideStop();
@@ -471,7 +492,7 @@ function saveLoad(v, slot, from) {
   }
   msg = err ? '讀檔失敗：' + err : '已讀取' + from + '：' + saveDesc(v);
   mapBgReset(true);
-  inspNote('讀取存檔', t0, performance.now());
+  yield ['title', '繪製全市地圖'];
   return err;
 }
 
@@ -487,8 +508,8 @@ function saveUi() {
   ui();
 }
 
-/** 存檔頁的按鈕；讀取成功回傳 true @param {string} key */
-function saveAction(key) {
+/** 存檔頁的按鈕；讀取成功回傳 true @param {string} key @param {typeof saveLoad} [load] 怎麼讀：畫面上的按鈕用 saveLoadShow */
+function saveAction(key, load = saveLoad) {
   const [k, sn] = String(key).split(':');
   const slot = sn ? Math.max(1, Math.min(SAVE_SLOTS, Number(sn) | 0 || 1)) : saveSlot;
   if (k === 'cancel') {
@@ -510,7 +531,7 @@ function saveAction(key) {
       return undefined;
     }
     if (p.kind === 'load') {
-      return !saveLoad(p.v, p.slot, p.from);
+      return !load(p.v, p.slot, p.from);
     }
   }
   if ((k === 'save' || k === 'export') && (TRAIN.inc || S.side)) return undefined;
@@ -535,7 +556,7 @@ function saveAction(key) {
   if (k === 'load') {
     const v = saveRead(slot);
     // 沒有進行中的局：沒有東西會被取代，直接讀取
-    if (v && TITLE.on && !TITLE.live) return !saveLoad(v, slot, '第 ' + slot + ' 格存檔');
+    if (v && TITLE.on && !TITLE.live) return !load(v, slot, '第 ' + slot + ' 格存檔');
     if (v) saveLoadConfirm(v, '第 ' + slot + ' 格存檔', slot);
     else msg = '第 ' + slot + ' 格沒有存檔';
     return undefined;
@@ -567,6 +588,11 @@ function saveAction(key) {
     inp.onchange = () => {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      if (f.size > SAVE_MAX) {
+        msg = '匯入失敗：檔案太大，不是存檔檔';
+        saveUi();
+        return;
+      }
       f.text().then((t) => {
         let v = null;
         try {

@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 內容安全政策：只執行遊戲自己的程式。改了下面的內嵌腳本要更新 sha256（npm run bundle 會檢查並印出新的值）；file: 供雙擊開啟，static.itch.io 供 itch.io 頁面自己的腳本 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: https://static.itch.io 'sha256-ojH7bhUoW+iMYHB9QBPWVQ7mezOKKwsCHiWjribJX9s=' 'sha256-rVOtQvMzIl1HUEwNSfkZn+vkuKenACIUohsmu9EF4Ww='; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>港都市政府消防局 · 勤務指揮中心｜Harbor City Fire Bureau</title>
 <meta name="description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。瀏覽器免安裝即可遊玩。">
@@ -49,14 +51,21 @@
     ['fleet', '車隊', '部署分隊與車隊', 6],
     ['title', '主畫面', '準備主畫面', 16]
   ];
-  var box = document.getElementById('boot'), bar = document.getElementById('bootBar'), now = document.getElementById('bootNow').children;
+  var box = document.getElementById('boot'), bar = document.getElementById('bootBar'), say = document.getElementById('bootMsg'), now = document.getElementById('bootNow').children;
   var src = box.getAttribute('data-src'), size = Number(box.getAttribute('data-size')) || 0;
-  var f = [0, 0, 0, 0, 0], tx = ['', '', '', '', ''], busy = true, got = null;
-  bar.innerHTML = ST.map(function (s) { return '<span style="flex-grow:' + Math.max(12, s[3]) + '"><u><s></s></u>' + s[1] + '</span>'; }).join('');
+  var f, tx, busy, got = null;
+  /** 從頭開始：各階段的進度歸零 */
+  function open() {
+    f = ST.map(function () { return 0; });
+    tx = ST.map(function () { return ''; });
+    busy = true;
+    bar.innerHTML = ST.map(function (s) { return '<span style="flex-grow:' + Math.max(12, s[3]) + '"><u><s></s></u>' + s[1] + '</span>'; }).join('');
+  }
+  open();
   function show() {
     var at = 0, pct = 0;
-    while (at < 4 && f[at] >= 1) at++;
-    for (var i = 0; i < 5; i++) {
+    while (at < ST.length - 1 && f[at] >= 1) at++;
+    for (var i = 0; i < ST.length; i++) {
       pct += f[i] * ST[i][3];
       var el = bar.children[i];
       el.className = f[i] >= 1 ? 'ok' : i === at ? 'on' : '';
@@ -65,13 +74,14 @@
     pct = Math.round(pct);
     bar.setAttribute('aria-valuenow', pct);
     bar.setAttribute('aria-valuetext', ST[at][2]);
-    now[0].textContent = (at + 1) + '／5　' + ST[at][2];
+    now[0].textContent = (at + 1) + '／' + ST.length + '　' + ST[at][2];
     now[1].textContent = pct + '%';
     now[2].textContent = tx[at];
   }
   /** 回報進度：階段代號、這一階段做到幾成、正在做什麼；介面和程式同時下載，後三階段開始時前面的一定都完成了 */
   function stage(k, v, t) {
-    for (var i = 0; ST[i][0] !== k; i++) if (k !== 'js') f[i] = 1;
+    for (var i = 0; ST[i] && ST[i][0] !== k; i++) if (k !== 'js') f[i] = 1;
+    if (!ST[i]) return;
     f[i] = Math.max(f[i], Math.min(1, v));
     tx[i] = t || '';
     show();
@@ -79,7 +89,7 @@
   function fail(msg) {
     if (!busy || box.className === 'err') return;
     box.className = 'err';
-    document.getElementById('bootMsg').textContent = '載入失敗，請重新整理頁面；仍然失敗時請改用最新版 Chrome、Edge、Firefox 或 Safari。';
+    say.textContent = '載入失敗，請重新整理頁面；仍然失敗時請改用最新版 Chrome、Edge、Firefox 或 Safari。';
     var pre = document.createElement('pre');
     pre.textContent = String(msg || '');
     box.appendChild(pre);
@@ -94,7 +104,7 @@
   // 一、樣式與字型：每載完一個檔（失敗也算）前進一格，說明顯示下一個還在等的
   function cssTick(e) {
     var t = e.target;
-    if (!busy || !t || !t.getAttribute || !t.getAttribute('data-boot')) return;
+    if (!busy || ST[0][0] !== 'css' || !t || !t.getAttribute || !t.getAttribute('data-boot')) return;
     t.bootOk = 1;
     var all = [].slice.call(document.querySelectorAll('link[data-boot]')), left = all.filter(function (l) { return !l.bootOk; });
     stage('css', (all.length - left.length) / all.length, left.length ? left[0].getAttribute('data-boot') : '');
@@ -129,6 +139,19 @@
       stage('css', 1);
       if (got) got.then(run);
       else run();
+    },
+    /** 讀取存檔也要重建整座城市：再開一次同一個載入畫面，只有後三個階段 */
+    again: function () {
+      ST = [
+        ['city', '轄區', '重建存檔的轄區', 76],
+        ['fleet', '車隊', '還原車隊與經營狀態', 10],
+        ['title', '地圖', '準備地圖', 14]
+      ];
+      say.textContent = '讀取存檔中…';
+      box.className = '';
+      document.body.appendChild(box);
+      open();
+      show();
     },
     /** 第一個畫面已經畫好：補滿進度、淡出 */
     done: function () {

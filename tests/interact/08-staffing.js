@@ -269,7 +269,7 @@ const mr69 = (() => {
     const o = {};
     o.sideE = mrSide('南屏縣') === 'e' && mrSide('洄瀾縣') === 'e';
     o.sideN = mrSide('中都市') === 'n' && mrSide('府城市') === 'n';
-    const r = { id: 999001, from: '中都市', n: '大樓火災', need: [{ c: '11', n: 1 }], rep: 6, left: 120, dur: 60, sent: 0, us: [] };
+    const r = { id: 999001, k: 'tower', from: '中都市', n: '大樓火災', need: [{ c: '11', n: 1 }], rep: 6, left: 120, dur: 60, sent: 0, us: [] };
     S.mr = [r];
     o.sent = mrSend(r);
     const u = S.units.find((v) => v.id === r.us[0]);

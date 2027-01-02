@@ -174,6 +174,31 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   S.visit = undefined; const f0 = fr.v();
   o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,0' && go('林港') === 'true,1';
   S.visit = ov; S.money = om;
+  // 萬事屋：每種為民服務都由本局處理好才算；轉報出去、逾時不算，轉報被退回仍由本局處理的算
+  const cv = ACH_ALL.find((x) => x.id === 'civic'), ks = [...KIND_SET.civic];
+  ACH.k = {};
+  const done = (k, ok, p) => achCase({ id: 5, k, pm: {}, log: [], ...p }, ok, null);
+  done(ks[0], 0); done(ks[1], 1, { defl: 1 }); const k0 = cv.v(), met = Object.keys(ACH.k).length;
+  done(ks[1], 1, { defl: 1, pm: { special: true } }); const k1 = cv.v();
+  ks.slice(2).forEach((k) => done(k, 1)); const k9 = cv.v() === achMax(cv) - 1 && achHTML(true).includes('還差：' + KIND[ks[0]].n + '<');
+  done(ks[0], 1); done(ks[0], 1);
+  o.civic = k0 === 0 && met === 2 && k1 === 1 && k9 && cv.v() === achMax(cv) && JSON.parse(localStorage.getItem('hcfb.ach')).k[ks[0]] === 2;
+  // 不能比拇指大（化災）、叫叫伸拋划（救生）：每種都處理好才算，只遇到（逾時）不算
+  o.every = ['hazchem', 'lifesave'].every((id) => {
+    const a = ACH_ALL.find((x) => x.id === id), hs = [...KIND_SET[id]];
+    hs.forEach((k) => done(k, 0)); const h0 = a.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = a.v() === hs.length - 1; done(hs[0], 1);
+    return h0 === 0 && h1 && a.v() === achMax(a);
+  });
+  // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
+  const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
+  const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
+  const ldAt = (c) => { const a = sq.v(); S.t = c.ldg.at - 10; ldgStep(c, 0.1, null); const b = sq.v(); S.t = t0; return a + ',' + b; };
+  const c1 = fly('airlanding', { ldg: 1 }), r1 = ldAt(c1); c1.train = 1; const r2 = sq.v();
+  const r3 = ldAt(fly('aircraft', { ldg: 1 })), r4 = ['cabinsmoke', 'precaut', 'turbhurt'].map((k) => ldAt(fly(k, { ldg: 1 }))).join('|');
+  const c5 = fly('aircraft', { down: 1 }); c5.rev = 1; const r5 = sq.v();
+  const c6 = fly('airlanding', { down: 1 }), r6 = sq.v(); c6.rev = 1;
+  o.sq = [r1, r2, r3, r4, r5, r6, sq.v()].join(' ') === '0,1 0 0,1 0,0|0,0|0,0 0 0 1';
+  S.inc = oi;
   // 解鎖橫幅：一次一張排隊，超過兩項併成一張；新成就有標記，離開成就頁就清掉
   ACHP.q.length = 0; ACHP.cur = true;
   const L = ACH_ALL.slice(0, 5); for (const x of L) ACH.d[x.id] = 1;

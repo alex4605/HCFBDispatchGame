@@ -288,7 +288,7 @@ function titleAct(key) {
   } else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
   else if (k === 'go') {
     const v = saveRead(+a);
-    if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();
+    if (v) saveLoadShow(v, +a, '第 ' + a + ' 格存檔');
   } else {
     // 臨危受命先看開場，按「收下鑰匙」才開局
     titleGo(k === 'start' ? 'intro' : k);
@@ -303,7 +303,7 @@ document.addEventListener('click', (e) => {
   if (b && b.dataset.tt) return titleAct(b.dataset.tt);
   const s = evEl(e).closest('#title [data-save]');
   if (!s || !s.dataset.save) return;
-  if (saveAction(s.dataset.save)) titleClose();
+  if (saveAction(s.dataset.save, saveLoadShow)) titleClose();
   else titleRender();
 });
 /** 在戰略畫面，沒有彈窗、結案報告：可以直接打開遊戲選單 */

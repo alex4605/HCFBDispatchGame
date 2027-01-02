@@ -77,21 +77,48 @@ module.exports = async (b) => {
         saveWarn: typeof saveHTML === 'function' ? saveHTML().includes('無法使用本機儲存') : null,
       };
     });
+    // 從選單讀檔：重建城市時顯示同一個載入畫面，做完收起、回到存檔的進度
+    const load = opt.load
+      ? await (async () => {
+          await p.evaluate(() => {
+            S.money = 4321;
+            saveAction('save:2');
+            S.money = 1;
+            window.__boot.length = 0;
+            titleOpen('save', true);
+          });
+          await p.click('#title [data-save="load:2"]');
+          await p.click('#title [data-save="confirm"]');
+          const shown = await p.evaluate(() => !!document.getElementById('boot'));
+          await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 20000 });
+          return p.evaluate(
+            (shown) => ({ shown, money: S.money, title: TITLE.on, booting, at: window.__boot.slice() }),
+            shown,
+          );
+        })()
+      : null;
     await ctx.close();
-    return { st: { ...st, title }, errs, boot, ver };
+    return { st: { ...st, title }, errs, boot, ver, load };
   };
-  const { boot, ver, ...a } = await run({});
+  const { boot, ver, load, ...a } = await run({ load: true });
   ok('主選單顯示 package.json 的版本', ver === '版本 ' + require('../../package.json').version, { ver });
   // BOOT_N 的步數要和 buildSteps、resetSteps、bootSteps 的 yield 一致：每階段由 0 開始等距前進，最後一步停在 (n-1)/n
-  const even = ['city', 'fleet', 'title'].every((k) => {
-    const s = boot.filter((x) => x[0] === k);
-    return s.length > 1 && s.every((x, i) => Math.abs(x[1] - i / s.length) < 1e-9 && x[2]);
-  });
+  const evenly = (log, min) =>
+    ['city', 'fleet', 'title'].every((k) => {
+      const s = log.filter((x) => x[0] === k);
+      return s.length >= min && s.every((x, i) => Math.abs(x[1] - i / s.length) < 1e-9 && x[2]);
+    });
+  const even = evenly(boot, 2);
   ok('載入畫面依序回報各階段與正在載入的項目', even, even ? undefined : boot);
   ok(
     '發布包載入後移除載入畫面、停在標題，選模式後開始模擬',
     !a.st.boot && a.st.title && a.st.t > 0 && a.st.t < 10 && !a.st.side && !a.errs.length && !a.st.toast,
     a,
+  );
+  ok(
+    '讀取存檔時顯示載入畫面與進度，做完回到存檔的進度',
+    load.shown && load.money === 4321 && !load.title && !load.booting && evenly(load.at, 1) && !a.errs.length,
+    load,
   );
   const n = await run({ noStorage: true });
   ok(

@@ -318,6 +318,8 @@ export interface OpGameStateLike {
   units?: OpUnitLike[];
   donDone?: Array<{ day?: number; donor: string; cs: string; code: string; st: string; gear?: string }>;
   mr?: Array<{
+    /** 類型代號（js/data/mutual-types.js） */
+    k?: string;
     sent?: number | boolean;
     from?: string;
     n?: string;

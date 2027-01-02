@@ -246,7 +246,7 @@ const HQ_CLICK = {
     msg = fiAct(+id, key) || msg;
   },
   save(v) {
-    saveAction(v);
+    saveAction(v, saveLoadShow);
   },
   sdprep(v) {
     sdayPrep(v);

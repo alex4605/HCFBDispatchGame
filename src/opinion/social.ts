@@ -313,6 +313,13 @@ export function opMutualAidNews(newsSlot: number): OpHeadline | null {
         text: pool[opHash(`usar_out_n|${from}|${newsSlot}`) % pool.length],
       };
     }
+    if (sentMr && sentMr.k === 'nuke')
+      return {
+        tag: '跨縣馳援',
+        lv: 'good',
+        mutualPost: 1,
+        text: `${from}核電廠進入警戒，電廠表示沒有外洩，港都派出化災車與救護車協助長者預防性疏散`,
+      };
     return {
       tag: '跨縣馳援',
       lv: 'good',
@@ -372,6 +379,17 @@ export function opMutualAidComment(slot: number, usedUsers?: Set<string>): OpCom
         incId: 0,
         mutualPost: 1,
         usarPost: 1,
+      };
+    }
+    if (sentMr && sentMr.k === 'nuke') {
+      const [src, user] = opPickUserForCat('fire', `nuke_out_u|${from}|${slot}`, usedUsers);
+      return {
+        src,
+        user,
+        mood: 'neu',
+        text: `${from}核電廠警戒，新聞說偵檢數值都正常，只是先把長輩接出來。我們的消防車也過去幫忙了，大家平安回來`,
+        incId: 0,
+        mutualPost: 1,
       };
     }
     const pool = [
