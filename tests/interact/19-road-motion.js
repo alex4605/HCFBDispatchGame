@@ -145,6 +145,7 @@ const lodAndFixCheck = (() => {
     try {
       ctx.fillText = function(t) { drawnMidTexts.push(String(t)); return origFillText.apply(this, arguments); };
       setZoom(32 / base);
+      center(uMove); // 畫面外的車不畫
       draw();
       uMove.jam = 0;
       ctx.fillText = function(t) { drawnMidLightTexts.push(String(t)); return origFillText.apply(this, arguments); };
@@ -152,6 +153,7 @@ const lodAndFixCheck = (() => {
       uMove.jam = 2;
       ctx.fillText = function(t) { drawnMaxTexts.push(String(t)); return origFillText.apply(this, arguments); };
       setZoom(72 / base);
+      center(uMove); // 畫面外的車不畫
       draw();
       ctx.fillText = origFillText;
       setZoom(12 / base);

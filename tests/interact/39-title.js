@@ -33,6 +33,12 @@ const o = createAppSandbox({ seed: 7 }).run(`(() => {
   o.picked = !TITLE.on && saveSlot === 3 && S.day === 1;
   // 讀回新任的那格：分階段開放照舊
   titleOpen('save');
+  // 沙箱沒有畫面更新：直接一次讀完；分步與載入畫面由 web 測試在瀏覽器裡驗證
+  saveLoadShow = (v, slot, from) => {
+    const e = saveLoad(v, slot, from);
+    if (!e) titleClose();
+    return e;
+  };
   titleAct('go:1');
   o.load = !TITLE.on && S.day === 9 && S.mode === 'new' && saveSlot === 1 && stageLocked('ems');
   titleAct('go:1');
@@ -189,6 +195,13 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
     hs.forEach((k) => done(k, 0)); const h0 = a.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = a.v() === hs.length - 1; done(hs[0], 1);
     return h0 === 0 && h1 && a.v() === achMax(a);
   });
+  // 萬中選一的勇者呀：玩家自己推播才算（有沒有人接單都算），自動推播、訓練、已推播過的不算
+  const pn = ACH_ALL.find((x) => x.id === 'pioneer'), pc = (p) => ({ id: 6, k: 'ohca', z: 'city', pio: 0, t0: 0, log: [], radio: [], pm: {}, ...p });
+  const p0 = pc(); callPioneer(p0); const v0 = pn.v();
+  achPioneer(p0); achPioneer(pc({ train: 1 })); const v1 = pn.v();
+  const im = spawn({ k: 'choke' }); im.pio = 0; INC_CLICK.ext('pio', im); 
+  o.pio = v0 === 0 && v1 === 0 && pn.v() === 1 && im.pio !== 0;
+  S.inc = S.inc.filter((x) => x !== im);
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
