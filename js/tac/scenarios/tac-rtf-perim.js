@@ -139,8 +139,11 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     if (p.pkx === undefined || p.pkS !== it.s) {
       const hz = it.s === 'n' || it.s === 's',
         e = i % 2 ? seg[it.s][1] + len : seg[it.s][0] - len;
-      p.pkx = hz ? e : it.x;
-      p.pky = hz ? it.y : e;
+      // 打開畫面時就在場的直接停在車位上
+      const on = tacHere(p);
+      if (TAC.here) TAC.here.delete(p);
+      p.pkx = hz && !on ? e : it.x;
+      p.pky = hz || on ? it.y : e;
       p.pkS = it.s;
     }
     const kk = ar < 1 ? ease * 0.25 + 0.02 : 0.12;
@@ -181,7 +184,10 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     });
     g.restore();
   }
-  for (const p of PL.off) p.pkx = undefined;
+  for (const p of PL.off) {
+    p.pkx = undefined;
+    if (TAC.here) TAC.here.delete(p); // 之後排到車位才開進來
+  }
   // 畫面外的警用／軍用車輛：在第一條道路末端（車位之外）標示數量與車種
   if (PL.off.length) {
     const s = roadSides[0],

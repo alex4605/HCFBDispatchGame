@@ -102,6 +102,7 @@ function tacOpen(inc) {
   stratT = 0;
   inc.tac.played = 1;
   tacPaceOpen(inc);
+  tacHereMark(inc);
   const tacEl = domEl('tac');
   tacEl.hidden = false;
   tacEl.dataset.mpane = '';

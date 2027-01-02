@@ -59,7 +59,9 @@ function tacGearP(B, q) {
 }
 // 車輛駛入與下車的時間（遊戲秒）：t0 開始駛入、arr 駛入多久、out 停妥後全員下車多久。
 // 從小組報到（開始整裝）起算：分梯報到的車早就到了外圍，用到場時間算會直接出現在車位上，看不到駛入與下車
+// 打開畫面時就在場的不重播（tac-seen.js）
 function tacAlightTime(u, q) {
+  if (tacHereU(u)) return { t0: -1e9, arr: 1.5, out: 1.5 };
   if (q && Number.isFinite(q.rdy) && q.rdyDur > 0) {
     const len = tacAlightLen(q.rdyDur),
       arr = Math.min(1.5, len * 0.5);
@@ -161,7 +163,9 @@ function tacGearMember(B, q, i, n, fr, T, p) {
   if (v.foot) {
     // 從畫面外沿道路走進來，到定位後才開始著裝
     const e =
-      k === 'walk' || (q.vol && k === 'muster') ? Math.max(0, Math.min(1, sp * (1 + 0.12 * (n - 1)) - 0.12 * i)) : 1;
+      k === 'walk' || (q.vol && k === 'muster' && !tacHere(q.u))
+        ? Math.max(0, Math.min(1, sp * (1 + 0.12 * (n - 1)) - 0.12 * i))
+        : 1;
     if (e < 1) {
       const far = v.vert ? [slot[0], slot[1] + fr * 24] : [slot[0] + fr * 24, slot[1]],
         w = tacPathAt([far, slot], e);

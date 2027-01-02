@@ -154,6 +154,7 @@ function tacHistInspect(inc, secIdx) {
   if (inc.tacS) tacSecSwitch(inc, secIdx);
   H.view = 'sec';
   TAC.B = B;
+  tacHereMark(inc);
   if (TAC.vf === undefined || TAC.vf > B.F) TAC.vf = Math.min(B.F - 1, B.of);
   tTopH = tWarnH = tSideH = tBotH = '';
 }
