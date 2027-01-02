@@ -376,7 +376,7 @@ const INC_CLICK = {
     }
     let n2 = 0;
     for (const u of onScene(inc).slice())
-      if (!keep.has(u.id)) {
+      if (!keep.has(u.id) && !ambBusy(u)) {
         u.inc = null;
         crewDown(u);
         home(u);
@@ -411,7 +411,9 @@ const INC_CLICK = {
   },
   rc(v, inc) {
     const u = findUnit(+v);
-    if (u) {
+    if (u && ambBusy(u)) {
+      msg = u.cs + ' 車上有傷患，送醫交接完才能返隊';
+    } else if (u) {
       u.inc = null;
       crewDown(u);
       home(u);

@@ -412,7 +412,9 @@ function dOnScene(inc) {
         (u.turn > 0 ? '（整裝）' : '') +
         '</span></span><button data-rc="' +
         u.id +
-        '">撤回</button></div>';
+        '"' +
+        (ambBusy(u) ? ' disabled title="車上有傷患，送醫交接完才能返隊"' : '') +
+        '>撤回</button></div>';
     });
   }
   return h;

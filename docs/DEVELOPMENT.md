@@ -131,6 +131,7 @@ git push origin v0.2.0
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/building/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **建立戰術板**：`js/tac/tac-init.js` 的 `tacBuild` 只列步驟，內容在 `building/tac-build-layout.js`（每格初始狀態、樓層用途）、`fire/tac-build-origin.js`（起火位置、火勢、受困者）、`building/tac-build-doors.js`（門鎖、防火門、瓦斯桶）。步驟順序就是取亂數的順序，調動會改變模擬結果。軌道、坍陷、高空、航空器、變電箱、人潮的開場在 `tac-major-init.js` 的 `TAC_MAJOR_INIT`。
+- **後送註記**：改送目的地 `u.hTo`、危急註記 `u.hcrit`、交接倒數 `u.wait`／`u.clean`、送完返回現場 `u.retInc` 只在這一趟有效，結束或中斷（返隊、車禍、返回現場）一律由 `ambTripEnd(u)` 清掉；新增這類欄位時一起加進去，也加進 `save.js` 的 `SAVE_U_SKIP`。載著傷患或交接中的車（`ambBusy`）不能撤回。在院病人只有 `S.hospPt` 一份，床位由時刻推算，不另外加減計數；讀檔時間退回當天開頭，之後才到院的病人會清掉。OHCA 的倒下時刻與當時救護人員在不在場記在 `inc.pm.pt` 的 `zT`、`zEms`，和確認 OHCA 的時刻分開。`tests/interact/176-ems-state.js` 會檢查。
 - **用水紀錄**：`js/sim/water-use.js` 在 `stepWater` 每步把打出去的水記進 `inc.wu`（公升，換算同供水面板），補進水箱的水等真的打出去才算。只做記錄：不用 `rng()`，其他模擬程式也不可讀 `inc.wu` 來決定勝負。用水最多的 5 件火警在 `S.stats.wat`。
 - **小組命令與屋外作業**：下命令從 `squad/tac-orders-do.js` 的 `tacOrderDo` 進去，佔水、周界防護、過渡射水、砲塔等各自的下法在 `tac-orders-kinds.js`。屋外每幀的工作由 `tac-squad-tasks.js` 的 `TAC_OUT_WORK` 對照表決定，射水在 `tac-squad-out-water.js`、雲梯在 `tac-squad-out-ladder.js`；新增屋外任務就加一項。
 - **戰術 AI**：`js/tac/command/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。

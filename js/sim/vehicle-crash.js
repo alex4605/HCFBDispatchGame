@@ -79,8 +79,7 @@ function econTriggerCrash(u) {
   u.back = null;
   u.path = [];
   u.turn = 0;
-  u.wait = 0;
-  u.clean = 0;
+  ambTripEnd(u);
   crewDown(u);
 
   if (severe) {

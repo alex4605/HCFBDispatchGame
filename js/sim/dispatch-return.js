@@ -1,6 +1,18 @@
 // 派遣：返隊、解除任務、現場停車與到場
 'use strict';
 
+/** 這一趟後送結束或中斷：目的地、交接倒數與送完返回現場的註記一起清掉，不留到下一件 @param {any} u */
+function ambTripEnd(u) {
+  u.hTo = undefined;
+  u.hcrit = 0;
+  u.wait = 0;
+  u.clean = 0;
+  u.txT = 0;
+  u.txS = 0;
+  u.retInc = 0;
+}
+/** 車上有傷患（後送中或交接中）：不能撤回 @param {any} u */
+const ambBusy = (u) => isAmb(u) && (u.st === 'tx' || u.st === 'hosp' || u.st === 'give');
 function home(u) {
   unpark(u);
   medDrop(u);
@@ -15,7 +27,7 @@ function home(u) {
   u._sigRepAt = undefined;
   u.tsec = undefined;
   u.tsecT = 0;
-  u.hTo = undefined;
+  ambTripEnd(u);
   // 跨縣市支援車隊：任務結束直接返回原縣市（離開轄區）
   // 特殊日義消車（民車／警備車）：任務結束就地解散
   if (u.ma || u.vol) {
@@ -80,7 +92,16 @@ function release(inc, ok) {
       }
       u.inc = null;
       unpark(u);
-      if (ok && isAmb(u) && KIND[inc.k].carry && !inc.pm.dead && !inc.pm.noTx && !hospSent(inc) && caseHasPt(inc)) {
+      if (
+        ok &&
+        isAmb(u) &&
+        KIND[inc.k].carry &&
+        !inc.pm.dead &&
+        !inc.pm.noTx &&
+        !inc.pm.tor &&
+        !hospSent(inc) &&
+        caseHasPt(inc)
+      ) {
         u.hTo = undefined;
         u.hcrit = inc.pm.als || inc.pm.ohca || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0;
         hospBoard(u, inc, first);

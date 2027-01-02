@@ -38,10 +38,10 @@ function lgMedHosp(u) {
   const o = !!(inc && inc.pm && inc.pm.ohca);
   for (const p of u.hpt) lgMed(p.c ? (o ? LG_MED.ohca : LG_MED.crit) : LG_MED.std, lgBackRate(), 1);
 }
-/** 沒有送醫的救護案件（拒送、現場宣告死亡）：全部自付 @param {any} inc */
+/** 沒有送醫的救護案件（拒送、現場宣告死亡、現場終止急救）：全部自付 @param {any} inc */
 function lgMedStay(inc) {
   const pm = inc.pm || {};
-  if (inc.train || !isEmsCase(inc) || KIND[inc.k].hoax || !(pm.noTx || pm.dead)) return;
+  if (inc.train || !isEmsCase(inc) || KIND[inc.k].hoax || !(pm.noTx || pm.dead || pm.tor)) return;
   if (onScene(inc).some((/** @type {any} */ u) => isAmb(u) && !u.ma)) lgMed(pm.ohca ? LG_MED.ohca : LG_MED.no, 0, 1);
 }
 

@@ -123,8 +123,10 @@ function stepCC(dt) {
     // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播急救先鋒，以及生產／外傷線上指導
     if (cc.nurse > 0 && cc.nurseOn) {
       const deadCase = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
-      if (inc.pm.ohca && !inc.dai) emsDaCpr(inc, '（分流護理師）確認無呼吸，');
-      if (inc.pm.ohca && !inc.pio) callPioneer(inc);
+      // 救護人員接觸後才確認的 OHCA（ptmArr）由現場處置，不再指導報案人壓胸
+      const oh = inc.pm.ohca && !inc.pm.ptmArr;
+      if (oh && !inc.dai) emsDaCpr(inc, '（分流護理師）確認無呼吸，');
+      if (oh && !inc.pio) callPioneer(inc);
       if (inc.k === 'birth' && !inc.dai) {
         inc.dai = 'birth';
         inc.log.push({
@@ -202,6 +204,8 @@ function stepCC(dt) {
       }
     }
 }
+/** 後送途中完全沒有前進超過幾秒，就當成卡死 */
+const TX_STUCK = 60;
 // 單一車輛：報停計時、整裝、補水、公務、沿路徑移動與抵達後的狀態轉換
 /** @param {Unit} u @param {number} dt */
 function stepUnit(u, dt) {
@@ -233,7 +237,14 @@ function stepUnit(u, dt) {
   }
   if (u.st === 'tx') {
     u.txT = (u.txT || 0) + dt;
-    if (!u.path.length || u.txT > 150) {
+    // 只有整整 60 秒連一格都沒前進才當成卡死、直接算到院；路途遠或塞車要照實開完
+    if (u.path.length !== u.txL) {
+      u.txL = u.path.length;
+      u.txS = 0;
+    } else u.txS = (u.txS || 0) + dt;
+    if (!u.path.length || u.txS > TX_STUCK) {
+      if (u.path.length) [u.x, u.y] = u.path[u.path.length - 1];
+      u.path = [];
       u.wait = emsHandoverWait(u);
       u.st = 'give';
       u.clean = 1;
@@ -284,6 +295,7 @@ function stepUnit(u, dt) {
           u.retInc = 0;
           const p = ric && !ric.wrap && pathTo(u, ric);
           if (p && p.length) {
+            ambTripEnd(u);
             u.inc = ric.id;
             u.st = 'go';
             u.parked = 0;
