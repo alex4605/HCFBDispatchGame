@@ -126,6 +126,13 @@ const ACH_LIST = [
         v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
       },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
+      {
+        id: 'nuke',
+        n: '不好也不壞',
+        d: '支援核電廠警戒任務，全員平安返隊',
+        m: 1,
+        v: () => (S.mrNk === 2 ? 1 : 0),
+      },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
   },

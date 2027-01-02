@@ -203,6 +203,8 @@
   "js/ui/wildfire-panel.js",
   "js/sim/mutual-favor.js",
   "js/sim/mutual.js",
+  "js/data/mutual-types.js",
+  "js/sim/mutual-pick.js",
   "js/sim/mutual-req.js",
   "js/sim/mutual-road.js",
   "js/sim/borrow.js",
