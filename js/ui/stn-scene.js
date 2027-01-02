@@ -20,6 +20,7 @@ function drawStnView() {
   const L = stnKindLayout(stnLayout(W, H, stnLevels(geo.slots), geo.top), stnKind(si));
   L.slots = geo.slots;
   L.court = geo.top && stnTopEmpty(si);
+  L.topKey = geo.top ? stnTopKey(si) : '';
   const preps = us.filter(stnPrep);
   for (const id of STN_T0.keys()) if (!us.some((u) => u.id === id && stnLeave(u))) STN_T0.delete(id);
   // 最新一筆出勤決定燈號顏色與廣播內容
@@ -36,7 +37,6 @@ function drawStnView() {
   const leadInc = lead ? stnIncOf(lead) : null;
   const lampCol = lead ? STN_LIGHT[leadInc ? ccCallLight(leadInc) : 'yellow'] : null;
   const kind = stnKind(si);
-  const floor = D.fresh ? 'rgba(148,197,255,.06)' : STN_KIND_FLOOR[kind] || 'rgba(255,255,255,.035)';
   // 有出勤時一律照出勤畫面；其餘每遊戲分鐘才重算一次
   const life = lead
     ? { ...st.life, mode: 'day', gameNight: false, run: 0, tea: false, drink: false, stairRun: false }
@@ -48,10 +48,18 @@ function drawStnView() {
     fam = st.visitor && st.visitor.k === 'fam' ? st.visitor : null;
   const vols = st.vols;
 
-  g.fillStyle = '#12161c';
-  g.fillRect(0, 0, W, H);
+  stnBase(g, L, si, {
+    used: us.length,
+    sky: st.life.hr >= 7 && st.life.hr < 17 ? 'day' : st.life.hr >= 5 && st.life.hr < 19 ? 'dusk' : 'night',
+    poster: D.poster,
+    mess: D.mess,
+    board: D.board,
+    vol: D.vol,
+    extractor: F.extractor,
+    ems: S.gear && S.gear.ems ? S.gear.ems : 0,
+  });
   stnKindRoad(g, W, kind);
-  const bays = stnDrawGarage(g, L, us, D, floor, t);
+  const bays = stnDrawGarage(g, L, us, D, t);
   stnSweep(g, L, bays);
   stnLamp(g, W - 14, L.gy + 8, lampCol, t);
 
@@ -62,57 +70,37 @@ function drawStnView() {
 
   // ── 一樓 ──
   const ctx = { t, lead, leadP, lampCol, L: Lr, D, C, ...F, life, visitor };
-  // 走廊
-  g.fillStyle = 'rgba(255,255,255,.02)';
-  g.fillRect(6, L.h1Y - 4.5, L.stair.x - 6, 9);
-  g.fillRect(6, L.h2Y - 4.5, L.stair.x - 6, 9);
-  g.fillRect(6, L.h3Y - 4.5, L.stair.x - 6, 9);
-  if (L.top) g.fillRect(6, L.h4Y - 4.5, L.stair.x - 6, 9);
-  const room = (R, title, fn, doors, dash) => {
-    stnRoom(g, R.x, R.y, R.w, R.h, title, floor, dash);
-    for (const dx of doors) stnDoor(g, dx - 5, R.y, 10);
-    stnLamp(g, R.x + R.w - 6, R.y + 6, lampCol, t + R.x * 0.001);
+  const room = (R, title, fn) => {
     fn(g, R, ctx);
+    stnLamp(g, R.x + R.w - 6, R.y + 6, lampCol, t + R.x * 0.001);
+    g.fillStyle = '#f1f5f9';
+    g.font = '600 8px ' + FONT;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    stnTxt(g, title, R.x + 4, R.y + 3);
   };
-  room(L.desk, '值班台・交誼廳', stnRmDesk, [L.door.desk, L.door.pub]);
-  room(L.dine, '餐廳・廚房', stnRmDine, [L.door.dine]);
-  room(L.office, '辦公室', stnRmOffice, [L.door.office]);
-  room(L.bath, '廁所・澡堂', stnRmBath, [L.door.bath]);
-  room(L.comp, '空壓機', stnRmComp, [L.door.comp]);
-  room(L.store, '裝備庫房', stnRmStore, [L.door.store]);
+  room(L.desk, '值班台・交誼廳', stnRmDesk);
+  room(L.dine, '餐廳・廚房', stnRmDine);
+  room(L.office, '辦公室', stnRmOffice);
+  room(L.bath, '廁所・澡堂', stnRmBath);
+  room(L.comp, '空壓機', stnRmComp);
+  room(L.store, '裝備庫房', stnRmStore);
   // 樓梯
-  stnRoom(g, L.stair.x, L.stair.y, L.stair.w, L.stair.h, '樓梯', floor);
-  stnDoor(g, L.stairMid - 5, L.stair.y, 10);
-  stnRmStair(g, L.stair, L);
+  stnRmStair(g, L);
   // ── 二樓 ──
-  g.fillStyle = 'rgba(203,213,225,.4)';
-  g.font = '600 7.5px ' + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'bottom';
-  g.fillText('二樓', 8, L.h2Y - 4.5);
-  room(L.boss, '幹部寢室', stnRmBoss, [L.door.boss], true);
-  room(L.crew, '隊員寢室', () => {}, [L.door.crew], true);
-  room(L.wash, '洗衣間', stnRmWash, [L.door.wash], true);
+  room(L.boss, '幹部寢室', stnRmBoss);
+  room(L.crew, '隊員寢室', () => {});
+  room(L.wash, '洗衣間', stnRmWash);
   // ── 三樓 ──
-  g.fillStyle = 'rgba(203,213,225,.4)';
-  g.font = '600 7.5px ' + FONT;
-  g.textAlign = 'left';
-  g.textBaseline = 'bottom';
-  g.fillText('三樓', 8, L.h3Y - 4.5);
-  room(L.gym, '健身房', stnRmGym, [L.door.gym], true);
-  room(L.brief, '勤教室', stnRmBrief, [L.door.brief], true);
+  room(L.gym, '健身房', stnRmGym);
+  room(L.brief, '勤教室', stnRmBrief);
   // ── 四樓：大型分隊的特色空間或設施 ──
   if (L.top) {
-    g.fillStyle = 'rgba(203,213,225,.4)';
-    g.font = '600 7.5px ' + FONT;
-    g.textAlign = 'left';
-    g.textBaseline = 'bottom';
-    g.fillText('四樓', 8, L.h4Y - 4.5);
     const [tn, tf] = stnTopRoom(si);
-    room(L.top, tn, tf, [L.door.top], true);
-    if (L.cache) room(L.cache, '器材倉儲', stnRmCache, [L.door.cache], true);
+    room(L.top, tn, tf);
+    if (L.cache) room(L.cache, '器材倉儲', () => {});
   }
-  stnDrawDorm(g, L, P);
+  stnDrawDorm(g, L, P, si);
   stnAmbBack(g, L, life, t, lead);
 
   if (life.mode === 'drill') stnDrawDrill(g, L, bays, life, t);
@@ -173,16 +161,27 @@ function drawStnView() {
   if (fam && lead) stnFamBye(g, L, fam, st.life, leadP);
 }
 
+/** 門前的路：柏油、中線，靠車庫這側是禁停的黃網線 */
 function stnDrawRoad(g, W) {
-  g.fillStyle = '#23272e';
+  g.fillStyle = '#33383e';
   g.fillRect(0, 0, W, 18);
-  g.strokeStyle = 'rgba(250,204,21,.45)';
-  g.setLineDash([8, 6]);
+  for (let i = 0; i < W / 3; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.14)';
+    g.fillRect(hsh(i, 681) * W, hsh(i, 682) * 18, 1.4, 1);
+  }
+  g.fillStyle = '#e0b32e';
+  for (let x = -4; x < W; x += 14) g.fillRect(x, 5.6, 8, 1);
+  g.strokeStyle = 'rgba(224,179,46,.75)';
+  g.lineWidth = 0.9;
+  g.strokeRect(8, 11.5, W - 16, 6);
   g.beginPath();
-  g.moveTo(0, 9);
-  g.lineTo(W, 9);
+  for (let x = 8; x < W - 14; x += 6) {
+    g.moveTo(x, 17.5);
+    g.lineTo(x + 6, 11.5);
+    g.moveTo(x, 11.5);
+    g.lineTo(x + 6, 17.5);
+  }
   g.stroke();
-  g.setLineDash([]);
 }
 
 // 返隊倒車入庫：返隊途中最後約 2.5 格從門外倒車進來，停好前到隊就接著倒完（約 2.5 秒）
@@ -247,9 +246,9 @@ function stnSweep(g, L, bays) {
 }
 /** 兩層車庫之間的車道：後層的車由這裡繞出去 */
 function stnDrawLane(g, W, y) {
-  g.fillStyle = '#23272e';
-  g.fillRect(6, y, W - 12, STN_LANE);
-  g.strokeStyle = 'rgba(250,204,21,.4)';
+  g.fillStyle = '#33383e';
+  g.fillRect(4, y, W - 8, STN_LANE);
+  g.strokeStyle = 'rgba(224,179,46,.8)';
   g.lineWidth = 1;
   g.setLineDash([8, 6]);
   g.beginPath();
@@ -257,34 +256,45 @@ function stnDrawLane(g, W, y) {
   g.lineTo(W - 24, y + STN_LANE / 2);
   g.stroke();
   g.setLineDash([]);
-  g.fillStyle = 'rgba(203,213,225,.6)';
+  g.fillStyle = '#e2e8f0';
   g.font = '600 8px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.fillText('後層車庫車道', 12, y + STN_LANE / 2);
   g.fillText('▶', W - 20, y + STN_LANE / 2);
 }
-/** 空著的車位：捲門關著、地上畫格線 */
-function stnDrawFreeBays(g, L, from, n, perRow, bw, bh) {
+/** 鐵捲門：關著是一片片門片，打開時捲到上面、外面的光照進來 @param {any} g @param {number} x @param {number} gy @param {number} w @param {number} up 0 關、1 全開 */
+function stnDrawShutter(g, x, gy, w, up) {
+  const h = 5.4 * (1 - up) + 1.2;
+  if (up > 0) {
+    g.fillStyle = '#3a4046';
+    g.fillRect(x, gy - 2.4, w, 6);
+    const gr = g.createLinearGradient(0, gy + 3, 0, gy + 34);
+    gr.addColorStop(0, 'rgba(225,238,250,' + (0.2 * up).toFixed(2) + ')');
+    gr.addColorStop(1, 'rgba(225,238,250,0)');
+    g.fillStyle = gr;
+    g.fillRect(x, gy + 3, w, 31);
+  }
+  g.fillStyle = '#a8adb0';
+  g.fillRect(x, gy - 2.4, w, h);
+  g.fillStyle = 'rgba(40,46,50,.55)';
+  for (let y = 1.1; y < h; y += 1.5) g.fillRect(x, gy - 2.4 + y, w, 0.5);
+}
+/** 空著的車位：捲門關著（地上放的東西在 stn-shell.js 的 stnPaintFreeBay） */
+function stnDrawFreeBays(g, L, from, n, perRow, bw) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '600 8px ' + FONT;
   for (let i = from; i < n; i++) {
     const x = 8 + (i % perRow) * bw,
       gy = L.gy + Math.floor(i / perRow) * (STN_GH + STN_LANE);
-    g.fillStyle = '#6f6f6a';
-    g.fillRect(x + 3, gy - 2, bw - 6, 5);
-    g.strokeStyle = 'rgba(148,163,184,.22)';
-    g.lineWidth = 1;
-    g.setLineDash([3, 3]);
-    g.strokeRect(x + 2, gy + 8, bw - 4, bh - 4);
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(148,163,184,.45)';
-    g.fillText('空位', x + bw / 2, gy + 6 + bh / 2);
+    stnDrawShutter(g, x + 3, gy, bw - 6, 0);
+    g.fillStyle = 'rgba(226,232,240,.7)';
+    stnTxt(g, '空位', x + bw / 2, gy + 20);
   }
 }
 /** 車庫：每輛配屬車一格，車頭朝鐵捲門；車多的分隊分前後兩層，各有鐵捲門。回傳各車位 */
-function stnDrawGarage(g, L, us, D, floor, t) {
+function stnDrawGarage(g, L, us, D, t) {
   const W = L.W,
     n = Math.max(1, us.length, L.slots || 0),
     perRow = Math.ceil(n / L.lv),
@@ -293,21 +303,15 @@ function stnDrawGarage(g, L, us, D, floor, t) {
   for (let r = 0; r < L.lv; r++) {
     const gy = L.gy + r * (STN_GH + STN_LANE);
     if (r) stnDrawLane(g, W, gy - STN_LANE);
-    stnRoom(g, 6, gy, W - 12, STN_GH, '', floor);
-    g.strokeStyle = 'rgba(0,0,0,.35)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(10, gy + STN_GH - 2);
-    g.lineTo(W - 10, gy + STN_GH - 2);
-    g.stroke();
     if (!D.hose) continue;
-    g.strokeStyle = 'rgba(148,163,184,.55)';
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(200,210,218,.8)';
     g.beginPath();
     g.moveTo(10, gy + STN_GH - 6);
     g.lineTo(W - 10, gy + STN_GH - 6);
     g.stroke();
   }
-  stnDrawFreeBays(g, L, us.length, n, perRow, bw, bh);
+  stnDrawFreeBays(g, L, us.length, n, perRow, bw);
   const bays = us.map((u, i) => {
     const r = Math.floor(i / perRow),
       x = 8 + (i % perRow) * bw,
@@ -334,12 +338,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       back = stnBackIn(u),
       shop = depotNeeds(u);
     const up = prep ? Math.min(1, stnProg(u) * 3.3) : w === 'out' || back !== null || stnSvcKind(u) === 'wash' ? 1 : 0;
-    g.fillStyle = '#8a8a84';
-    g.fillRect(x + 3, gy - 2, bw - 6, 4 * (1 - up) + 1);
-    g.strokeStyle = 'rgba(250,204,21,.32)';
-    g.setLineDash([3, 3]);
-    g.strokeRect(x + 2, y + 2, bw - 4, bh - 4);
-    g.setLineDash([]);
+    stnDrawShutter(g, x + 3, gy, bw - 6, up);
     const svc = stnSvcKind(u);
     if (svc) {
       g.save();
@@ -360,8 +359,9 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       stnDrawVeh(g, u, cx, cy, sz, t, out, D.hose ? rail : undefined);
       g.restore();
     }
-    g.fillStyle = 'rgba(226,232,240,.85)';
-    g.font = '700 8px ' + FONT;
+    g.fillStyle = '#f1f5f9';
+    // 車位窄時字縮小一點，隔壁的車號才不會連在一起
+    g.font = '700 ' + Math.min(8, (bw - 3) / 3.3).toFixed(1) + 'px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
     if (shop) {
@@ -369,11 +369,11 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.fillStyle = '#fbbf24';
       g.font = '700 8.5px ' + FONT;
       g.textBaseline = 'middle';
-      g.fillText(String(u.cs).slice(-4), cx, cy - 7);
+      stnTxt(g, String(u.cs).slice(-4), cx, cy - 7);
       const dw = depotWaiting(u) ? '排隊' : '施工',
         full = '🔧 保養廠' + dw;
       // 車位窄時縮成兩個字，才不會和隔壁車位疊在一起
-      g.fillText(g.measureText(full).width <= bw ? full : '送修' + dw, cx, cy + 6, bw);
+      stnTxt(g, g.measureText(full).width <= bw ? full : '送修' + dw, cx, cy + 6, bw);
     } else if (svc) {
       // 清消、檢修：車身中段標車號與目前在做什麼
       const s = svc === 'wash' ? STN_WASH_TXT[stnWashStage(u)] : '隊上檢修',
@@ -382,27 +382,27 @@ function stnDrawGarage(g, L, us, D, floor, t) {
       g.textBaseline = 'middle';
       g.font = '700 ' + Math.min(8, bw * 0.17).toFixed(1) + 'px ' + FONT;
       g.fillStyle = '#e2e8f0';
-      g.fillText(u.cs, cx, ly - 4, bw * 0.78);
+      stnTxt(g, u.cs, cx, ly - 4, bw * 0.78);
       g.font = '700 ' + Math.min(7, (bw * 0.78) / s.length).toFixed(1) + 'px ' + FONT;
       g.fillStyle = '#7dd3fc';
-      g.fillText(s, cx, ly + 5);
+      stnTxt(g, s, cx, ly + 5);
     } else if (w === 'fix') {
       g.fillStyle = 'rgba(15,23,42,.6)';
       g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
       g.fillStyle = '#fbbf24';
       g.font = '700 9px ' + FONT;
       g.textBaseline = 'middle';
-      g.fillText(rbHeld(u) ? '🔧 換新' : '🔧 維修', cx, cy);
+      stnTxt(g, rbHeld(u) ? '🔧 換新' : '🔧 維修', cx, cy);
     } else if (back !== null) {
       g.fillStyle = '#fbbf24';
-      g.fillText('倒車入庫', cx, y + bh - 3);
+      stnTxt(g, '倒車入庫', cx, y + bh - 3);
     } else if (w === 'out' && !prep) {
-      g.fillStyle = 'rgba(148,163,184,.75)';
+      g.fillStyle = '#cbd5e1';
       g.font = '600 8.5px ' + FONT;
       g.textBaseline = 'middle';
-      g.fillText(String(u.cs).slice(-4), cx, cy - 6);
-      g.fillStyle = '#7db3e8';
-      g.fillText(stnUnitState(u), cx, cy + 6);
+      stnTxt(g, String(u.cs).slice(-4), cx, cy - 6);
+      g.fillStyle = '#93c5fd';
+      stnTxt(g, stnUnitState(u), cx, cy + 6);
       if (D.hose) {
         g.strokeStyle = '#d97706';
         g.lineWidth = 2;
@@ -411,7 +411,7 @@ function stnDrawGarage(g, L, us, D, floor, t) {
         g.lineTo(cx + 6, rail - 8);
         g.stroke();
       }
-    } else g.fillText(String(u.cs).slice(-4), cx, y + bh - 3);
+    } else stnTxt(g, String(u.cs).slice(-4), cx, y + bh - 3);
   }
   return bays;
 }
@@ -437,7 +437,13 @@ function stnPaintGearRack(g, L, hooks, taken, D, bays) {
   const W = L.W,
     y0 = L.cy0 + 2;
   const G = stnGear();
-  stnRoom(g, 6, L.cy0, W - 12, L.ch0, '', 'rgba(255,255,255,.02)');
+  // 整排鐵櫃的背板與掛鉤
+  g.fillStyle = '#3c464e';
+  g.fillRect(8, y0 - 1, W - 16, 13.6);
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  g.fillRect(8, y0 - 1, W - 16, 0.7);
+  g.fillStyle = '#2a3239';
+  for (let x = 14; x < W - 12; x += 6) g.fillRect(x, y0 + 2, 0.7, 8.6);
   hooks.forEach((hs, bi) => {
     const u = bays[bi].u;
     const cw = Math.min(11, bays[bi].bw / L.lv / hs.length - 1.5);
@@ -445,9 +451,11 @@ function stnPaintGearRack(g, L, hooks, taken, D, bays) {
       const kit = stnKitOf(u, k),
         K = stnKitLook(kit, G);
       // 櫃體
-      g.fillStyle = '#262c35';
+      g.fillStyle = '#1d242a';
       g.fillRect(hx - cw / 2, y0, cw, 12);
-      g.strokeStyle = 'rgba(148,163,184,.3)';
+      g.fillStyle = '#66727c';
+      g.fillRect(hx - cw / 2, y0 + 4.7, cw, 0.6);
+      g.strokeStyle = 'rgba(178,190,198,.85)';
       g.lineWidth = 0.6;
       g.strokeRect(hx - cw / 2 + 0.3, y0 + 0.3, cw - 0.6, 11.4);
       if (taken.has(bi + '|' + k)) return;

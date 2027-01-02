@@ -93,6 +93,11 @@ function stnPerson(g, x, y, ang, o) {
   const i = o.i || 0,
     gear = o.gear || 0;
   const K = gear > 0 ? stnKitLook(o.kit || 'fire', o.G) : null;
+  // 影子
+  g.fillStyle = 'rgba(0,0,0,.26)';
+  g.beginPath();
+  g.ellipse(x + 0.9, y + 1.3, 4, 3.4, 0, 0, Math.PI * 2);
+  g.fill();
   g.save();
   g.translate(x, y);
   // 待著的人會慢慢晃、偶爾轉頭看旁邊；吃飯的手會夾菜
@@ -243,7 +248,7 @@ function stnPerson(g, x, y, ang, o) {
 }
 
 /** 床上睡覺的人：頭在枕頭上，棉被蓋到肩膀；女性的長髮散在枕頭上 */
-function stnSleeper(g, x, y, w, h, headTop, i, fem) {
+function stnSleeper(g, x, y, w, h, headTop, i, fem, quilt) {
   const hx = x + w / 2,
     hy = headTop ? y + 4 : y + h - 4;
   const col = STN_HAIR[i % STN_HAIR.length];
@@ -262,48 +267,20 @@ function stnSleeper(g, x, y, w, h, headTop, i, fem) {
   g.arc(hx, hy + (headTop ? -0.6 : 0.6), 2, headTop ? Math.PI : 0, headTop ? Math.PI * 2 : Math.PI);
   g.fill();
   // 棉被下的身體起伏
-  g.fillStyle = 'rgba(125,160,205,.55)';
+  g.fillStyle = quilt || '#5a7396';
   const by = headTop ? y + 7 : y + 2,
     bh = h - 9;
   scRR(g, x + 1.5, by, w - 3, bh, 2);
   g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.12)';
-  g.lineWidth = 0.6;
+  g.fillStyle = 'rgba(255,255,255,.13)';
   g.beginPath();
-  g.moveTo(x + 2, by + bh * 0.4);
-  g.lineTo(x + w - 2, by + bh * 0.45);
-  g.stroke();
+  g.ellipse(hx - 0.8, by + bh * 0.5, w * 0.2, bh * 0.4, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ddd8ca';
+  g.fillRect(x + 1.8, headTop ? by : by + bh - 1.8, w - 3.6, 1.8);
 }
 
 // ── 房間與家具 ──
-
-function stnRoom(g, x, y, w, h, title, floor, dash) {
-  g.fillStyle = floor || 'rgba(255,255,255,.035)';
-  g.fillRect(x, y, w, h);
-  g.strokeStyle = 'rgba(203,213,225,.28)';
-  g.lineWidth = 1.4;
-  if (dash) g.setLineDash([4, 3]);
-  g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  g.setLineDash([]);
-  if (title) {
-    g.fillStyle = 'rgba(203,213,225,.78)';
-    g.font = '600 8.5px ' + FONT;
-    g.textAlign = 'left';
-    g.textBaseline = 'top';
-    g.fillText(title, x + 4, y + 3);
-  }
-}
-
-/** 牆上的門洞（在房間上牆挖一段） */
-function stnDoor(g, x, y, w) {
-  g.fillStyle = '#12161c';
-  g.fillRect(x, y - 1, w, 3);
-  g.strokeStyle = 'rgba(203,213,225,.25)';
-  g.lineWidth = 0.6;
-  g.beginPath();
-  g.arc(x, y + 1, w, 0, Math.PI / 2);
-  g.stroke();
-}
 
 function stnBox(g, x, y, w, h, fill, r) {
   g.fillStyle = fill;
@@ -314,7 +291,7 @@ function stnBox(g, x, y, w, h, fill, r) {
 /** 牆上燈號：平時暗綠，出勤時依案件類別閃爍 */
 function stnLamp(g, x, y, col, t) {
   const on = col && Math.sin(t * 9) > -0.2;
-  g.fillStyle = col ? (on ? col : 'rgba(80,80,80,.6)') : 'rgba(34,197,94,.35)';
+  g.fillStyle = col ? (on ? col : 'rgba(80,80,80,.6)') : 'rgba(74,222,128,.75)';
   g.beginPath();
   g.arc(x, y, 2.6, 0, Math.PI * 2);
   g.fill();
