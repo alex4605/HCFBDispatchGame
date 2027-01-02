@@ -370,7 +370,7 @@ function tacAirBrief(B, big, secAir, fire, tot, pin) {
   );
 }
 /** 變電箱起火 */
-function tacElecInit(inc, B, T, put) {
+function tacElecInit(inc, B) {
   const rooms = tacMajorRooms(B),
     cel = (f, c) => tacCel(B, f, c);
   B.lk.clear();

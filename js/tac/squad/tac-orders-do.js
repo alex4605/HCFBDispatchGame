@@ -9,6 +9,7 @@ function tacOrder(inc, q, k, f, c, quiet, side, door) {
     ok = tacOrderDo(inc, B, q, k, f, c, quiet, side, door);
   if (ok) {
     q.hsr = k === 'hsearch' && q.task === 'search' ? 1 : 0;
+    q.fch = k === 'fetch' && q.task === 'search' ? 1 : 0;
     q.wd = 0;
     q.nzl = '';
     if (!tacAIRun) {
@@ -54,6 +55,19 @@ function tacHsearchOrder(inc, B, q, f, c, quiet, side, door) {
       '收到，帶線搜索，目標 ' + tacNm(B, f, c) + '，' + (q.hl ? '帶著手上的水線推進。' : '先取得水線再推進。'),
     );
   return true;
+}
+// 搬運傷者：任務沿用搜索（路線、換瓶後接手、別組不重複派都相同），到了直接把人帶出來，不搜索
+let tacFetchOrd = 0;
+function tacFetchOrder(inc, B, q, f, c, quiet, side, door) {
+  const why = tacCan(B, q, 'fetch', f, c);
+  if (why) {
+    if (!quiet) tacNo(inc, q, why);
+    return false;
+  }
+  tacFetchOrd = 1;
+  const ok = tacOrderDo(inc, B, q, 'search', f, c, quiet, side, door);
+  tacFetchOrd = 0;
+  return ok;
 }
 /** 手上的事不能中斷：檢傷官、RTF 護衛中、正在搬瓦斯桶；回傳 true 表示不接受新命令 */
 function tacOrderBusy(inc, q, k, quiet) {
@@ -187,6 +201,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
   if (/^ppe/.test(k)) return tacPPE(inc, B, q, k.slice(3), quiet);
   if (k === 'relay') return tacRelayOrder(inc, B, q, quiet);
   if (k === 'reel') return tacReelOrder(inc, B, q, quiet);
+  if (k === 'fetch') return tacFetchOrder(inc, B, q, f, c, quiet, side, door);
   if (k === 'hsearch') return tacHsearchOrder(inc, B, q, f, c, quiet, side, door);
   // 上屋頂會打開出入口；「關屋頂出入口」只在開著的時候有意義，經窗排煙點頂樓樓梯間也是上屋頂
   if ((k === 'roof' && !B.roof) || (k === 'vent' && f === B.F - 1 && tacStair(B, c))) k = 'roofres';
@@ -262,7 +277,7 @@ function tacOrderDo(inc, B, q, k, f, c, quiet, side, door) {
       inc,
       q.cs,
       '收到，' +
-        TAC_TASK[q.task] +
+        TAC_TASK[tacFetchOrd ? 'fetch' : q.task] +
         (f >= 0 && k !== 'rit' && k !== 'exit' && k !== 'ppv'
           ? '，' + (k === 'move' ? '前往 ' : '目標 ') + (k === 'roof' || k === 'roofres' ? '屋頂' : tacNm(B, f, c))
           : '') +

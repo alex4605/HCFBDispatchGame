@@ -19,6 +19,7 @@ const TAC_EMS_COND = new Set([
   'armedfight',
   'lonewolf',
   'terror',
+  'hijack',
   'tactical',
   'hiway',
   'train',

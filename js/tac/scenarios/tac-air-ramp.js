@@ -39,7 +39,7 @@ function tacRampLay(T, _K, L, add, room, cuts, R) {
   };
   L.GW = T.njet ? x9 + 1.5 : x9;
   L.var = 'ramp';
-  L.varN = T.njet ? '客機停機坪' : T.sc === 'cabin' ? '跑道上' : '滑行道';
+  L.varN = T.njet ? '客機停機坪' : T.sc === 'cabin' || T.sc === 'hijack' ? '跑道上' : '滑行道';
   lanes(0, L.GW, 0, y1);
   seq(y1, y2, x0 + 1.65, [
     ['wing', 1],
@@ -473,6 +473,7 @@ function tacAirDo(inc, B, k) {
   else if (B.spill) tacSpillDo(inc, B, k);
   else if (B.cabin) tacCabinDo(inc, B, k);
   else if (B.term) tacTermDo(inc, B, k);
+  else if (B.hj) tacHijackDo(inc, B, k);
 }
 /** 每一步 @param {any} inc @param {any} B @param {number} dt */
 function tacAirStep(inc, B, dt) {
@@ -480,20 +481,23 @@ function tacAirStep(inc, B, dt) {
   if (B.spill) tacSpillStep(inc, B, dt);
   if (B.cabin) tacCabinStep(inc, B, dt);
   if (B.term) tacTermStep(inc, B, dt);
+  if (B.hj) tacHijackStep(inc, B, dt);
 }
 /** 火還在燒時，比射水更要緊的事 @param {any} inc @param {any} B @returns {TacHow | null} */
 function tacAirHow(inc, B) {
   if (B.gear) return tacCel(B, 0, B.gear.c).h > 0.04 ? tacBrakeHow(B) : null;
   if (B.spill) return tacSpillHow(inc, B);
   if (B.cabin) return tacCabinHow(B, true);
+  if (B.hj) return tacHijackHow(B, true);
   return B.term ? tacTermHow(B, true) : null;
 }
 /** 旅客還沒全部離開 @param {any} B */
-const airPaxOf = (B) => (B.gear || B.spill || B.cabin || B.term || {}).P;
+const airPaxOf = (B) => (B.gear || B.spill || B.cabin || B.term || B.hj || {}).P;
 /** 結案清單 @param {any} inc @param {any} B @returns {any[]} */
 function tacAirItems(inc, B) {
   const P = airPaxOf(B);
   if (!P) return [];
+  if (B.hj) return tacHijackItems(B);
   const h = B.gear ? tacBrakeHow(B) : B.spill ? tacSpillHow(inc, B) : B.cabin ? tacCabinHow(B) : tacTermHow(B),
     w = h || { how: '旅客正在離開，再等一下' },
     out = [];
@@ -597,6 +601,7 @@ function tacAirHTML(B) {
       (P.n && !P.way ? airRow('怎麼離開', airBtn('pax', '旅客退回航廈', '從空橋走回去，不會受傷', 0)) : '')
     );
   }
+  if (B.hj) return tacHijackHTML(B);
   return B.cabin ? tacCabinHTML(B) : B.term ? tacTermHTML(B) : '';
 }
 

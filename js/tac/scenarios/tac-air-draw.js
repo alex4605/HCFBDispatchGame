@@ -185,7 +185,7 @@ function airMarks(g, G, B, turf) {
     }
     return;
   }
-  const rw = !!B.cabin || B.T.sc === 'cabin';
+  const rw = B.T.sc === 'cabin' || B.T.sc === 'hijack';
   if (rw) {
     g.fillStyle = 'rgba(236,236,228,.75)';
     const w = A.L * 0.28;

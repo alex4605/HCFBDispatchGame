@@ -42,7 +42,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   const lineIn = role === 'doa' || (B.sc && (B.sc.k === 'crowd' || B.sc.k === 'odor' || B.sc.k === 'forced')),
     // 警戒、保全與下風疏散：路的兩頭拉封鎖線；單純交管只擺交通錐
     dwPol = !!(B.dwn && (B.dwn.polAsk || B.dwn.mode === 'evac' || B.dwn.mode === 'evac0')),
-    tape = role === 'cordon' || lineIn || dwPol;
+    tape = role === 'cordon' || lineIn || dwPol || !!B.hj;
   g.save();
   if (lineIn) tacPolFrontTape(g, B, G, roadSides);
   const name = role === 'doa' ? '封鎖・現場保全' : B.sc?.k === 'crowd' ? '警戒疏導' : dwPol ? '下風處疏散管制' : B.sc?.k === 'forced' ? '會同破門' : role === 'traffic' ? '交通管制' : '外圍警戒'; // prettier-ignore

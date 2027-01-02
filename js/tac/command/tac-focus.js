@@ -108,7 +108,9 @@ function tacFocusPickK(B, f, c, want) {
       (z === 'warm'
         ? 'rtf'
         : !((x.pin || 0) > 0)
-          ? 'search'
+          ? tacFetchOn(x)
+            ? 'fetch'
+            : 'search'
           : x.rub
             ? x.shore
               ? 'extr'
@@ -152,6 +154,7 @@ function tacFocusPickK(B, f, c, want) {
     nm: {
       rtf: '編成 RTF',
       search: '搜索救出',
+      fetch: '搬運',
       shore: '架設支撐',
       stab: '穩固車輛',
       extr: '破壞救援',
@@ -174,8 +177,19 @@ function tacFocusPickK(B, f, c, want) {
   };
 }
 
+/** 人就在眼前、卻還在做次級搜索的小組：可以改成先搬運 @param {any} B @param {number} f @param {number} c */
+const tacFocusS2 = (B, f, c) =>
+  tacFetchOn(tacCel(B, f, c)) &&
+  !B.sq.some((/** @type {any} */ q) => q.task === 'search' && q.tf === f && q.tc === c) &&
+  B.sq.find((/** @type {any} */ q) => q.task === 'search2' && q.f === f && q.c === c && !tacCan(B, q, 'fetch', f, c));
+
 /** 派人去待救者的位置 @param {any} inc @param {any} B @param {number} f @param {number} c */
 function tacFocusSend(inc, B, f, c) {
+  const s2 = tacFocusS2(B, f, c);
+  if (s2) {
+    if (tacOrder(inc, s2, 'fetch', f, c)) msg = s2.cs + ' 先把' + tacNm(B, f, c) + '的人帶出來';
+    return;
+  }
   const P = tacFocusPick(B, f, c);
   if (!P.q) {
     msg = P.why;
@@ -219,6 +233,7 @@ function tacFocusDraw(g, G, vf) {
 function tacFocusRow(B, f, c, nm, sub) {
   const at = f + ':' + c,
     by = tacFocusBy(B, f, c),
+    s2 = tacFocusS2(B, f, c),
     P = by ? null : tacFocusPick(B, f, c);
   return (
     '<div class="tfoc"><button class="see" data-tsee="' +
@@ -228,26 +243,34 @@ function tacFocusRow(B, f, c, nm, sub) {
     '</b><span>' +
     sub +
     '</span></button>' +
-    (by
-      ? '<span class="by">' + esc(by.cs) + (by.f === f && by.c === c ? ' 已到' : ' 前往') + '</span>'
-      : P && P.q
-        ? '<button class="go" data-tsend="' +
-          at +
-          '" title="派 ' +
-          esc(P.q.cs) +
-          '：' +
-          P.nm +
-          '">' +
-          (P.q.task === 'idle' || P.q.task === 'emsby' ? '派 ' : '改派 ') +
-          esc(P.q.cs) +
-          '</button>'
-        : '<button class="by no" data-tsend="' +
-          at +
-          '" title="' +
-          esc((P && P.why) || '') +
-          '">' +
-          ((P && P.tag) || '還沒有人去') +
-          '<small>看原因</small></button>') +
+    (s2
+      ? '<button class="go" data-tsend="' +
+        at +
+        '" title="' +
+        esc(s2.cs) +
+        '正在複查這裡，改成先把看得到的人帶出來">' +
+        esc(s2.cs) +
+        ' 先搬運</button>'
+      : by
+        ? '<span class="by">' + esc(by.cs) + (by.f === f && by.c === c ? ' 已到' : ' 前往') + '</span>'
+        : P && P.q
+          ? '<button class="go" data-tsend="' +
+            at +
+            '" title="派 ' +
+            esc(P.q.cs) +
+            '：' +
+            P.nm +
+            '">' +
+            (P.q.task === 'idle' || P.q.task === 'emsby' ? '派 ' : '改派 ') +
+            esc(P.q.cs) +
+            '</button>'
+          : '<button class="by no" data-tsend="' +
+            at +
+            '" title="' +
+            esc((P && P.why) || '') +
+            '">' +
+            ((P && P.tag) || '還沒有人去') +
+            '<small>看原因</small></button>') +
     '</div>'
   );
 }

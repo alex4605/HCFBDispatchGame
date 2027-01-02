@@ -15,10 +15,10 @@ export const KIND_SET = {
   airTerminal: set('lift crowd alarm smoke hazmat termfire feverflight'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
   airApron: set(
-    'aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit truckfire carfire tanker',
+    'aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit hijack truckfire carfire tanker',
   ),
   /** 機場專屬、由機場消防隊優先出動的案件 */
-  airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire precaut bombair aprhit'),
+  airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire precaut bombair aprhit hijack'),
   /** 港區專屬、一定在靠海碼頭的案件（船舶火警另外處理） */
   quay: set('crewsick oilspill carsea holdgas dgbox cranehit ferryhit'),
   /** 車輛跌落農田、魚塭：只在鄉間；車上坐好幾個人但一定沒有人受傷 */
@@ -93,7 +93,7 @@ export const KIND_SET = {
   moodDrunk: set('drunk drunkdown psych rant'),
   /** 不拿來說笑的案件 */
   grave: set(`traumaohca kidfever kidcar kidcall kidunres suicall selfharm crisis collapse tactical crowd lonewolf
-    terror mci dv shore shoremoto shorebody`),
+    terror hijack mci dv shore shoremoto shorebody`),
 
   /** 搜索型、不必破壞：默契高的警方會主動協助輕搜救（海巡看案類的 cga 欄位） */
   partnerSearch: set('carsea search mrescue hypothermia drown swift mob kayak fishing diveacc shore shoremoto'),
@@ -103,8 +103,8 @@ export const KIND_SET = {
   hugeSite: set('warehouse coldstore chemfire wastefire landfill'),
   largeSite: set('deptfire hospfire'),
   /** 停著一架客機的機坪與跑道 */
-  airPlane: set('aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit'), // 現場有一架出事的飛機
-  jetSite: set('airlanding hotbrake fuelspill cabinsmoke aprhit'),
+  airPlane: set('aircraft airlanding hotbrake fuelspill cabinsmoke turbhurt precaut bombair aprhit hijack'), // 現場有一架出事的飛機
+  jetSite: set('airlanding hotbrake fuelspill cabinsmoke aprhit hijack'),
   /** 五、六層就有連結送水管的大型場所 */
   standpipe: set('deptfire hospfire skyscraper nursing'),
   /** 多為固定玻璃帷幕 */
@@ -143,7 +143,7 @@ export const KIND_SET = {
   smallFire: set('carfire garbtruck busfire evfire acfire solarfire elec joss tentfire scrapfire'),
 
   // ── 新聞與輿情 ──
-  newsViolence: set('brawl armedfight polinj terror lonewolf tactical'),
+  newsViolence: set('brawl armedfight polinj terror lonewolf tactical hijack'),
   newsChem: set('dgbox chem chemfire gas gasstn gasblast poolgas co nh3leak subchem odor tanker dustexp'),
   newsUtility: set('tree smokerep powerline elec flood sinkhole slide'),
   newsDuty: set('insp_fw insp_eq insp_ws bee animal hoax alarm'),
@@ -151,7 +151,7 @@ export const KIND_SET = {
   newsMci: set('mci'),
   /** 死亡、自傷、家暴等：留言不配顏文字 */
   newsSerious: set(
-    'odor dv suicall crisis selfharm psych campus overdose doa doacrime shore shoremoto shorebody shorecold drown',
+    'odor dv suicall crisis selfharm psych campus overdose doa doacrime shore shoremoto shorebody shorecold drown hijack',
   ),
   /** 隔天不做後續報導 */
   newsNoFollow: set('odor dv suicall crisis selfharm psych campus doa doacrime shore shoremoto shorebody shorecold'),
@@ -192,7 +192,10 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ['大樓管理員', set('officefire')],
   ['目擊駕駛', set('rtc hiway pileup buscrash kidcar carfire truckfire tanker tunnel')],
   ['站務員', set('train transit derail subchem')],
-  ['機場人員', set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire turbhurt precaut bombair aprhit')],
+  [
+    '機場人員',
+    set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire turbhurt precaut bombair aprhit hijack'),
+  ],
   ['港區人員', set('crewsick oilspill holdgas dgbox cranehit')],
   ['乘客', set('ferryhit')],
   ['船員', set('ship')],

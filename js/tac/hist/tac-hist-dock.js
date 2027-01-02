@@ -246,11 +246,6 @@ function tacHistCanvasClick(inc, hit) {
     tacUI();
     return true;
   }
-  if (hit.t === 'hauto') {
-    tacHistAutoUpwind(inc);
-    tacUI();
-    return true;
-  }
   if (hit.t === 'hsite') {
     const H = tacHistEnsure(inc);
     if (H && H.map) {

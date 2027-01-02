@@ -54,6 +54,7 @@ const TAC_KINDS = [
   'cabinsmoke',
   'termfire',
   'aprhit',
+  'hijack',
   'carsea',
   'fieldcar',
   'pondcar',

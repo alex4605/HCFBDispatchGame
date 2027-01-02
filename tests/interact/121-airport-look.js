@@ -7,6 +7,7 @@ for (const [k, lo, hi, way] of [
   ['fuelspill', 4, 5.6, 'gate'],
   ['cabinsmoke', 4, 5.6, 'slide'],
   ['airlanding', 4, 5.6, ''],
+  ['hijack', 4, 5.6, ''],
   ['aircraft', 1.8, 3.2, ''],
   ['termfire', 0, 0, 'apron'],
 ]) {
@@ -43,7 +44,7 @@ for (const [k, lo, hi, way] of [
   check(`451. 機場俯視圖（${k}）：飛機與消防車同比例、旅客畫成小人、不動模擬亂數`, Object.keys(r).length === 1, r);
 }
 
-// 快速戰術「機場事故」：七種都抽得到，飛機已經停妥、可以馬上指揮，交給 SOP 打得完
+// 快速戰術「機場事故」：八種都抽得到，飛機已經停妥、可以馬上指揮，交給 SOP 打得完
 const q = createAppSandbox({ seed: 3 }).run(`(() => {
   const Q = QUICK.airport, o = { bad: [], seen: [] }, by = {};
   for (let i = 1; i <= 400; i++) by[Q.ks[Math.floor(hsh(i % 99991, 709) * Q.ks.length)]] ||= i;
@@ -60,4 +61,4 @@ const q = createAppSandbox({ seed: 3 }).run(`(() => {
   }
   return o;
 })()`);
-check('452. 快速戰術機場事故：七種都抽得到、飛機已停妥、打得完', !q.bad.length && q.seen.length === 7, q);
+check('452. 快速戰術機場事故：八種都抽得到、飛機已停妥、打得完', !q.bad.length && q.seen.length === 8, q);

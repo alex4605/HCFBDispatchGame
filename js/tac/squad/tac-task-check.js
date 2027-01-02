@@ -286,6 +286,7 @@ const TAC_CAN = {
 function tacCan(B, q, k, f, c) {
   if (q.down) return '該組已倒地，等待 RIT 救援';
   if (k === 'reel') return tacReelCan(B, q);
+  if (k === 'fetch') return tacFetchCan(B, q, f, c);
   if (k === 'hsearch')
     return q.ty === 'robot' ? '機器人不做搜索' : tacCan(B, q, 'attack', f, c) || tacCan(B, q, 'search', f, c);
   const sp = tacCanSpecial(B, q, k, f, c);

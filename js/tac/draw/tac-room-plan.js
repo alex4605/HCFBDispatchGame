@@ -20,8 +20,8 @@ function fnScale(u, t, kd = '') {
 }
 
 class FnRoom {
-  /** @param {number[]} r @param {number} M @param {number} seed @param {number[][]} [doors] 門口位置 @param {string} [win] 有窗的牆 */
-  constructor(r, M, seed, doors, win) {
+  /** @param {number[]} r @param {number} M @param {number} seed @param {number[][]} [doors] 門口位置 */
+  constructor(r, M, seed, doors) {
     this.x = r[0];
     this.y = r[1];
     this.w = r[2];
@@ -29,7 +29,6 @@ class FnRoom {
     this.M = M;
     this.W = r[2] / M; // 公尺
     this.H = r[3] / M;
-    this.win = win || '';
     this.sd = (seed * 9301 + 49297) % 233280;
     /** @type {FnItem[]} */
     this.it = [];
@@ -252,13 +251,13 @@ function fnChar(P, w, d) {
 
 /**
  * 一個房間的家具；沒有排法的房間回傳 false（由 tacFurn 照舊畫）
- * @param {any} g @param {number[]} r @param {string} kind @param {number} seed @param {number} ch 焦黑程度 @param {number} t 格子大小 @param {number[][]} [doors] @param {string} [win]
+ * @param {any} g @param {number[]} r @param {string} kind @param {number} seed @param {number} ch 焦黑程度 @param {number} t 格子大小 @param {number[][]} [doors]
  */
-function fnRoomDraw(g, r, kind, seed, ch, t, doors, win) {
+function fnRoomDraw(g, r, kind, seed, ch, t, doors) {
   const fit = FN_FIT[kind];
   if (!fit) return false;
   const M = fnScale(Math.min(r[2], r[3]), t, kind),
-    R = new FnRoom(r, M, seed, doors, win);
+    R = new FnRoom(r, M, seed, doors);
   fit(R);
   const m = g.getTransform ? g.getTransform() : null,
     P = new FnPen(g, M, Math.round(Math.min(0.92, ch * 1.25) * 20) / 20, (m && Math.hypot(m.a, m.b)) || 1);
