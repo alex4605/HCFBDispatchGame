@@ -193,6 +193,7 @@ const KITEM = {
     ems: ['擔架', '保暖器材', '氧氣與甦醒球'],
   },
   shoremoto: { marine: ['充氣救生艇與舷外機', '水域搜索裝備'], manpower: ['人力編組', 'LED 充電式泛光工作燈'] },
+  raft: { marine: ['充氣救生艇與舷外機', '救生衣與拋繩袋'], manpower: ['人力編組', 'LED 充電式泛光工作燈'] },
   shorebody: { ems: ['生命徵象監視器（12 導程）'] },
   shorecold: { ems: ['保暖器材', '生命徵象監視器（12 導程）', '擔架'] },
   flood: { supply: ['移動式抽水幫浦', '沙包與導水板'], manpower: ['人力編組', 'LED 充電式泛光工作燈'] },

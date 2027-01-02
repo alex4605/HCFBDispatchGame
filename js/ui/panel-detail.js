@@ -119,7 +119,15 @@ function detailHTML() {
     '">' +
     esc(addrText(inc)) +
     ' · ' +
-    (inc.train ? '訓練' : inc.handed ? '已交接' : ldgWait(inc) ? ldgTxt(inc) : '剩 ' + fmt(inc.left)) +
+    (inc.train
+      ? '訓練'
+      : inc.handed
+        ? '已交接'
+        : ldgWait(inc)
+          ? ldgTxt(inc)
+          : d.noLim
+            ? '不限時'
+            : '剩 ' + fmt(inc.left)) +
     '</span></div>' +
     (ldgWait(inc)
       ? '<div class="note">✈️ 客機還沒落地：先派車到跑道外側待命，飛機停妥後才開始處置與計時。</div>'

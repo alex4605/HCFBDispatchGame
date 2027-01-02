@@ -132,7 +132,7 @@ function callsHTML() {
         (urg ? 'var(--red)' : 'var(--fg2)') +
         '">' +
         (tacFrozen(i) ? '⏸ ' : '') +
-        (i.train ? '訓練' : i.handed ? '已交接' : ldg ? ldgTxt(i) : '剩 ' + fmt(i.left)) +
+        (i.train ? '訓練' : i.handed ? '已交接' : ldg ? ldgTxt(i) : d.noLim ? '不限時' : '剩 ' + fmt(i.left)) +
         '</span></div>' +
         '<div class="sub caddr">' +
         esc(addrText(i)) +

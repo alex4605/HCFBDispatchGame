@@ -10,7 +10,7 @@ export const KIND_SET = {
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
     hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide
-    shoremoto shorebody shorecold`),
+    shoremoto shorebody shorecold raft`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat termfire feverflight'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -26,7 +26,7 @@ export const KIND_SET = {
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire rooffire shopfire templefire oldhouse crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
-  langSkip: set('shorebody shorecold doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
+  langSkip: set('raft shorebody shorecold doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
   staffCall: set('clinic gynclinic clinicana dialysis'),
   /** 稽查公務 */
@@ -117,7 +117,7 @@ export const KIND_SET = {
 
   // ── 地圖與現場畫面 ──
   /** 現場在水邊的空地，不畫建築 */
-  shoreScene: set('shore shoremoto shorebody shorecold crewsick oilspill carsea'),
+  shoreScene: set('raft shore shoremoto shorebody shorecold crewsick oilspill carsea'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire termfire templefire shopfire rooffire oldhouse

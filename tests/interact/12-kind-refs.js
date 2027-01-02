@@ -28,7 +28,7 @@ const refs100 = (() => {
       // 案類自己的欄位：要寫 freq，欄位名稱與值不能打錯（說明在 js/data/kinds-fire.js 檔頭）
       const FLD = new Set(('n ch col lv w carry z cls fire big hi fac wild dlg base dur t pay pen q dlgAp close rare pow mci road hz quiet med police fake dlgm team ' +
         'pol gps trap hw defl spP spq sp tac clrPh clrT refer hoax disguise call unk ccPool prank ns lmkOnly stby li shore ' +
-        'freq hour sea cal noRural nmAp calm radioOut behav restr polRole psyHosp escort fi home liab gore maEms maResc epa cga').split(' '));
+        'freq hour sea cal noRural nmAp calm radioOut behav restr polRole psyHosp escort fi home liab gore maEms maResc epa cga noLim').split(' '));
       for (const k of kinds) {
         const d = KIND[k];
         for (const f in d) if (!FLD.has(f)) bad.push('案類欄位 ' + k + '.' + f);

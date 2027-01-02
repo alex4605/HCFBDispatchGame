@@ -87,7 +87,7 @@ function stepIncident(i, dt) {
       got === 0 && inc.pm.cc !== undefined && onScene(inc).some((u) => isAmb(u) && (u.st === 'work' || u.st === 'tx'));
     // 玩家在戰術畫面親自指揮時，其他案件的時限暫停（時間視為無限），回到戰略層才繼續倒數
     const pioSlow = (inc.pio === 2 && inc.pm.ohca ? 0.6 : 1) * (emsOhcaDcHold(inc) ? 0.4 : 1);
-    if (!((got > 0 || blsGo) && wo && !held && flow > 0) && !tacFrozen(inc))
+    if (!Kd.noLim && !((got > 0 || blsGo) && wo && !held && flow > 0) && !tacFrozen(inc))
       inc.left -= dt * (first ? (gm ? 0.35 : held ? 0.75 : 0.5) : 1) * pioSlow;
   }
   if (inc.work >= inc.dur && !inc.wrap && first && inc.phs[inc.phs.length - 1] !== '到院交接' && !isEmsCase(inc)) {
@@ -102,7 +102,7 @@ function stepIncident(i, dt) {
     closeIncident(inc, i);
     return;
   }
-  if (inc.left <= 0) {
+  if (inc.left <= 0 && !Kd.noLim) {
     const pen0 = sdayPen(inc);
     repLose(pen0, '案件逾時', inc);
     msg = '逾時：' + (inc.nm || Kd.n) + ' ' + inc.addr + '（評鑑 -' + pen0 + '）';

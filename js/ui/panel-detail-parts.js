@@ -367,7 +367,7 @@ function dMedRescue(inc, d) {
       }
       h += '</div>';
     } else if (d.cls === '救助' || d.tac) {
-      const trap0 = inc.pm.trap || 1,
+      const trap0 = inc.pm.trap || inc.pm.raftN || 1,
         saved = Math.min(trap0, Math.round(trap0 * Math.min(1, inc.work / inc.dur)));
       const ritOK = onScene(inc).some((u) => u.st === 'work' && (u.code === '71' || u.code === '搜'));
       h += '<div class="hd mt">救助作業</div>';

@@ -239,7 +239,8 @@ function stepProgress(inc, dt, first, got, tot, cmd, bon, flow, wo, held, atH) {
 }
 // 現場與指揮官的例行無線電回報（依案件緊急度切換語氣與文本池；一般 EMS 案件不發例行閒聊）
 function stepChatter(inc, Kd, dt, first) {
-  if (isEmsCase(inc)) return;
+  // 泛舟受困：沒有傷患也沒有車輛要穩固，一般救助的閒聊不合用
+  if (isEmsCase(inc) || inc.k === 'raft') return;
   if (first) {
     inc.ambT = (inc.ambT || 20) - dt;
     if (inc.ambT <= 0) {
