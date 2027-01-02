@@ -30,7 +30,7 @@ const r = createAppSandbox({ seed: 4 }).run(`(() => {
   return o;
 })()`);
 check(
-  '620. 匯入存檔：正常存檔不變；HTML 符號換成全形；壞掉的欄位拒收；套用失敗回到原進度',
+  '645. 匯入存檔：正常存檔不變；HTML 符號換成全形；壞掉的欄位拒收；套用失敗回到原進度',
   Object.values(r).every(Boolean),
   r,
 );
