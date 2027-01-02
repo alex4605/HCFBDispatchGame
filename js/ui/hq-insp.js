@@ -18,9 +18,17 @@ const hqInspSegHTML = () =>
 
 const hqInspHTML = () => (inspSub === 'lod' ? hqLodHTML() : inspSub === 'stats' ? hqStatsHTML() : hqInspDiagHTML());
 
+/** 一次卡頓的說明 @param {SlowFrame} r */
+const inspTopTxt = (r) =>
+  Math.round(r.ms) + ' ms（' + r.where + (r.why ? '・' + r.why : '') + '，第 ' + r.day + ' 日）';
+
 function hqInspDiagHTML() {
   const F = INSP.fr,
-    avg = F.n ? F.sum / F.n : 0;
+    avg = F.n ? F.sum / F.n : 0,
+    etc = Object.keys(F.etc)
+      .sort((a, b) => F.etc[b] - F.etc[a])
+      .map((k) => k + ' ' + F.etc[k])
+      .join('・');
   const st = {};
   for (const u of S.units) st[u.st] = (st[u.st] || 0) + 1;
   const STN = {
@@ -81,6 +89,8 @@ function hqInspDiagHTML() {
         '）'
       : '') +
     '</div>' +
+    (etc ? '<div><b>其餘卡頓</b>' + etc + '</div>' : '') +
+    (F.top.length ? '<div><b>最慢的幾次</b>' + F.top.map(inspTopTxt).join('、') + '</div>' : '') +
     '<div><b>地圖種子・日數</b><span class="mono">' +
     S.seed +
     ' · 第 ' +

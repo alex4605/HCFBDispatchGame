@@ -296,7 +296,8 @@ cv.addEventListener('dblclick', () => {
 /** 開機中：城市還沒蓋好，不回應視窗大小變化 */
 let booting = false;
 /** 地圖畫布配合版面大小；大小沒變就不動，免得白白清掉畫面（點設施時閃一下）。變了就立刻重畫，不留一幀空白 */
-function size() {
+/** @param {boolean} [later] 主迴圈接著就會畫地圖，不必先畫一次 */
+function size(later) {
   const w = $('mapwrap'),
     d = window.devicePixelRatio || 1;
   // 手機切到別的分頁時地圖隱藏、寬高為 0：只記下看不到，縮放基準、鏡頭與畫布都留著，切回來位置不變
@@ -318,7 +319,7 @@ function size() {
   const swEl = document.getElementById('scenewrap');
   if (swEl && swEl.style.display !== 'none') sizeScene();
   if (S) flyResume();
-  if (S) draw();
+  if (S && !later) draw();
 }
 window.addEventListener('resize', () => {
   if (booting) return; // 城市還沒蓋好，開完機會再量一次
@@ -459,10 +460,12 @@ function loop(ts) {
   const fms = ts - last,
     dt = Math.min(0.05, fms / 1000 || 0);
   last = ts;
-  if (fms > 0 && fms < 1000) inspFrame(fms, loopWork, loopAt);
+  if (fms > 0 && fms < 1000) inspFrame(fms, loopWork, loopAt, FRAME.ms, ts);
   const w0 = performance.now();
+  FRAME.t0 = FRAME.at = w0;
   SFX.hush = TSTG.on; // 標題背景的示範現場不出聲
   try {
+    frameFit();
     titleStageStep(dt);
     quickStep();
     // 戰術畫面開著時整體時間放慢（戰略與戰術共用同一個時鐘）
@@ -493,6 +496,7 @@ function loop(ts) {
     spdSync();
     if (++warmN % 8 === 0) hospWarm();
     trainStep();
+    frameMark('sim');
     if (TAC.open) drawTac();
     else {
       // 手機版切到其他分頁時地圖收起、畫布寬高為 0：不畫地圖，後面的介面更新照常
@@ -501,22 +505,19 @@ function loop(ts) {
         zoomStep(fms);
         draw();
       }
-      if ((++frameN & 1) === 0) {
+      if (((++frameN & 1) === 0 || FRAME.scene) && !FRAME.wait) {
         drawScene();
-        if (sel === HQ_ID) {
-          if (hqTab === 'cc') drawCCView();
-          else if (hqTab !== 'cc') drawHQDeptView(hqTab);
-        } else if (selStn !== null) drawStnView();
-        else if (selHosp !== null) drawHospView();
-        else drawTCView();
-        drawAmbCabins();
+        drawDetailScene();
+        FRAME.scene = false;
       }
     }
+    frameMark('draw');
     sirenTick();
     inspTick();
     uiT += dt;
-    if (uiT > 0.28 && !TSTG.on) {
-      uiT = 0;
+    // 這一格已經花了不少時間（新案件進線、換地圖底圖）就晚一兩格再更新面板，不擠在同一格
+    if (uiT > 0.28 && !TSTG.on && (performance.now() - w0 < 8 || ++FRAME.late > 2)) {
+      uiT = FRAME.late = 0;
       ui(TAC.open);
       if (TAC.open) tacUI();
     }
@@ -537,6 +538,8 @@ function loop(ts) {
     dh = '';
   }
   SFX.hush = false;
+  frameMark('ui');
+  FRAME.t0 = 0;
   loopWork = performance.now() - w0;
   loopAt = TAC.open ? '戰術' : sel === HQ_ID ? '局本部' : selStn !== null ? '分隊' : selHosp !== null ? '醫院' : '地圖';
   requestAnimationFrame(loop);

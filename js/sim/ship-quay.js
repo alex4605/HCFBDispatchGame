@@ -5,9 +5,15 @@
 const SHIP_OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
 const SHIP_NAT = ['印尼', '越南', '菲律賓'];
 
+/** 各格查過的結果：0 還沒查、1 不是海、2 是海；地圖重建（spawnCands）時清掉 */
+let SEAC = new Uint8Array(NN);
 /** 這一格是不是海（河道與湖泊不算） @param {number} x @param {number} y */
-const seaCell = (x, y) =>
-  x >= 0 && y >= 0 && x < N && y < N && TR[K(x, y)] === 1 && !RD[K(x, y)] && waterName(x, y) === '海岸';
+function seaCell(x, y) {
+  if (x < 0 || y < 0 || x >= N || y >= N) return false;
+  const k = K(x, y);
+  if (!SEAC[k]) SEAC[k] = TR[k] === 1 && !RD[k] && waterName(x, y) === '海岸' ? 2 : 1;
+  return SEAC[k] === 2;
+}
 /** 旁邊的海面方向；同時有好幾面時，挑背對道路的那一面（車停碼頭、船在外側） @param {number} x @param {number} y */
 function shipSeaSide(x, y) {
   let r = '';

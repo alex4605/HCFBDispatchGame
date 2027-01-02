@@ -38,7 +38,17 @@ function setMobTab(tab) {
   }
 }
 /** 上次捲到畫面內的局處分頁 */
-let hqTabSeen = '';
+let detailAt = '';
+/** 詳情欄裡的俯視圖：局本部各科室、分隊、醫院、訓練中心與救護車車內 */
+function drawDetailScene() {
+  if (sel === HQ_ID) {
+    if (hqTab === 'cc') drawCCView();
+    else drawHQDeptView(hqTab);
+  } else if (selStn !== null) drawStnView();
+  else if (selHosp !== null) drawHospView();
+  else drawTCView();
+  drawAmbCabins();
+}
 /** @param {boolean} [under] 戰術畫面蓋在上面：看不到的案件列表與詳情欄先不更新，關閉戰術時補上 */
 function ui(under) {
   reindex();
@@ -49,7 +59,7 @@ function ui(under) {
     mainW.classList.toggle('detw', detW);
     // 上下堆疊版面（821～1024px）：切到長頁時回到頂端，詳情欄就在眼前
     if (detW && !isPhone() && window.innerWidth <= 1024) window.scrollTo(0, 0);
-    requestAnimationFrame(size);
+    FRAME.size = true;
   }
   const hqp = hqPending();
   const trfSum = trafficHudSummary();
@@ -125,7 +135,8 @@ function ui(under) {
       if (sb.hidden !== !t) sb.hidden = !t;
     }
   }
-  headerFit();
+  frameWait();
+  FRAME.fit = true; // 頂欄收納與詳情欄導覽鈕要量寬高，等下一格瀏覽器排好版再量（frameFit）
   if (!under) {
     const b = callsHTML() + '<div class="callft">' + (dutyDrw ? '' : dutiesHTML()) + relGaugeHTML() + '</div>';
     if (b !== rh) {
@@ -157,22 +168,11 @@ function ui(under) {
       const follow = !lb || lb.scrollTop + lb.clientHeight >= lb.scrollHeight - 6;
       dh = c;
       morph($('detail'), c);
-      if (selStn !== null) drawStnView();
-      else if (selHosp !== null) drawHospView();
-      drawTCView();
-      drawAmbCabins();
-      if (sel === HQ_ID) {
-        if (hqTab === 'cc') drawCCView();
-        else if (hqTab !== 'cc') drawHQDeptView(hqTab);
-        // 手機局處分頁為橫向捲動列：切換後把目前局處捲進畫面
-        if (hqTab !== hqTabSeen) {
-          hqTabSeen = hqTab;
-          const on = /** @type {HTMLElement | null} */ (document.querySelector('#detail .hqtab.on'));
-          const bar = on && on.parentElement;
-          if (on && bar && bar.scrollWidth > bar.clientWidth)
-            bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2);
-        }
-      }
+      // 剛換到另一頁：排版與整間辦公室的圖分在兩格做，下一格主迴圈就會畫
+      const at = [sel, selStn, selHosp, hqTab].join();
+      if (at === detailAt) drawDetailScene();
+      else FRAME.scene = true;
+      detailAt = at;
       const nb = $('logbox');
       if (nb && follow) nb.scrollTop = nb.scrollHeight;
     }
@@ -195,7 +195,6 @@ function ui(under) {
   guideTick();
   dayRepTick();
   achTick();
-  detNavTick();
 }
 function center(o) {
   flyWait = cw && ch ? null : { x: o.x, y: o.y, still: true };

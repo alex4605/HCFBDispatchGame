@@ -110,6 +110,8 @@ function buildMedians() {
 }
 // 路徑場節點 → 格索引
 const cellOf = (n) => (n < NN ? n : HLC[n - NN]);
+/** field 用的堆積：固定的兩個陣列重複使用，不必每次從空陣列長到上萬筆（每條路最多放入一次） */
+const FHEAP = { d: new Float32Array(NN * 4), k: new Int32Array(NN * 4) };
 /** @param {number} tx @param {number} ty @param {number} mode @param {number} [shut] 到得了但不能穿過的格（隧道火場） */
 function field(tx, ty, mode, shut = -1) {
   const M = NN + HLC.length,
@@ -118,12 +120,29 @@ function field(tx, ty, mode, shut = -1) {
     k0 = K(tx, ty);
   if (!canEnter(kcls(k0, mode), mode)) return { D, P };
   D[k0] = 0;
-  const h = [];
-  hpush(h, k0, 0);
-  while (h.length) {
-    hpop(h);
-    const d = _hpD,
-      n = _hpK;
+  const hd = FHEAP.d,
+    hk = FHEAP.k;
+  hd[0] = 0;
+  hk[0] = k0;
+  let m = 1;
+  while (m) {
+    const d = hd[0],
+      n = hk[0];
+    // 取出最小的：最後一筆往下沉（順序和 hpop 相同）
+    const ld = hd[--m],
+      lk = hk[m];
+    for (let i = 0; ;) {
+      let s = 2 * i + 1;
+      if (s + 1 < m && hd[s + 1] < hd[s]) s++;
+      if (s >= m || hd[s] >= ld) {
+        hd[i] = ld;
+        hk[i] = lk;
+        break;
+      }
+      hd[i] = hd[s];
+      hk[i] = hk[s];
+      i = s;
+    }
     if (d > D[n] || n === shut) continue;
     const L = n >= NN,
       k = L ? HLC[n - NN] : n,
@@ -147,7 +166,17 @@ function field(tx, ty, mode, shut = -1) {
       if (step < D[nn]) {
         D[nn] = step;
         P[nn] = n;
-        hpush(h, nn, step);
+        // 放入：往上浮（順序和 hpush 相同）
+        let q = m++;
+        while (q > 0) {
+          const p = (q - 1) >> 1;
+          if (hd[p] <= step) break;
+          hd[q] = hd[p];
+          hk[q] = hk[p];
+          q = p;
+        }
+        hd[q] = step;
+        hk[q] = nn;
       }
     }
   }

@@ -345,11 +345,19 @@ function vehExtraValue(code, ev) {
   return Math.max(0, ev.value - (fev ? fev.value : 0));
 }
 
+/** 各種配備算過的帳面總值 @type {Map<string, number>} */
+const VEH_VALUE = new Map();
 // 計算單輛車之帳面總值（空車基準價＋超出出廠標配的選配淨值，供保險理賠計算）
 function vehTotalValue(u) {
   if (!u) return 0;
   const base = (CODE[u.code] && CODE[u.code].c) || 0;
   if (!vehSupports(u.code) || !u.cfg) return base;
-  const ev = vehEval(u.code, u.cfg);
-  return base + vehExtraValue(u.code, ev);
+  // 每天的維護費與財主科頁面會逐車重算，同樣配備的車只算一次
+  const key = u.code + JSON.stringify(u.cfg);
+  let v = VEH_VALUE.get(key);
+  if (v === undefined) {
+    if (VEH_VALUE.size > 400) VEH_VALUE.clear();
+    VEH_VALUE.set(key, (v = base + vehExtraValue(u.code, vehEval(u.code, u.cfg))));
+  }
+  return v;
 }

@@ -423,6 +423,7 @@ function saveHTML(live = true) {
 
 /** 讀檔並接著存到同一格；回傳錯誤原因，成功回傳 '' @param {any} v @param {number} slot @param {string} from */
 function saveLoad(v, slot, from) {
+  const t0 = performance.now();
   if (TAC.open) tacClose('讀取存檔');
   const err = saveApply(v);
   if (!err && slot) saveSetSlot(slot);
@@ -432,6 +433,7 @@ function saveLoad(v, slot, from) {
   }
   msg = err ? '讀檔失敗：' + err : '已讀取' + from + '：' + saveDesc(v);
   mapBgReset(true);
+  inspNote('讀取存檔', t0, performance.now());
   return err;
 }
 

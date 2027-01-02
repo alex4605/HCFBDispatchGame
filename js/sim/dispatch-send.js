@@ -285,6 +285,7 @@ function hospFor(x, y, inc) {
 function hospWarm() {
   const h = HOSP.find((q) => !q.F || !q.F[0]);
   if (h) baseF(h, 0);
+  else sdayFloodMap(); // 淹水範圍一張地圖只算一次，也先算好
 }
 function toHosp(u) {
   // 醫院拒收後改送指定的重度級醫院

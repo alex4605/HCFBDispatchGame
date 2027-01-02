@@ -4,6 +4,8 @@
 let SPAWNC = [];
 function spawnCands() {
   SPAWNC = [];
+  ZONEC = new Array(NN).fill('');
+  SEAC = new Uint8Array(NN);
   for (let x = 1; x < N - 1; x++)
     for (let y = 1; y < N - 1; y++) {
       const k = K(x, y);
