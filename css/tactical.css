@@ -77,7 +77,7 @@ body.tacfx #toastStack{opacity:0;pointer-events:none}
 /* 規劃中：時間暫時 1:2 */
 #tac.pace-hold #tacMid::after{content:'時間 1:2　規劃中';position:absolute;inset:6px;pointer-events:none;border:2px solid #7dd3fc;border-radius:8px;box-shadow:inset 0 0 26px rgba(125,211,252,.28);z-index:6;font-size:12px;font-weight:700;color:#7dd3fc;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;text-shadow:0 1px 3px #000}
 /* 結案報告 */
-#tacRep{position:fixed;inset:0;z-index:60;background:var(--scrim);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+#tacRep{position:fixed;inset:0;z-index:60;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
 #tacRep[hidden]{display:none}
 #tacRep .rbox{width:min(720px,94vw);max-height:88vh;overflow:auto;background:var(--pnl);border:1px solid var(--line2);border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-lg);animation:modalIn var(--dur-med) var(--ease-out)}
 .rnext{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:-18px;padding:10px 0 14px;background:var(--pnl)}#tacRep .rnext button{min-height:40px;padding:8px 16px;font-size:14px}.rnext button.pri{background:#a83128;border-color:#c9493e;color:#fff}
@@ -280,7 +280,7 @@ button.hand:hover{background:#234f40}
 .th-stn-tl span{font-size:10.5px;color:#bae6fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th-stn-hd{display:flex;gap:6px;margin-bottom:8px}.th-stn-hd button{flex:1;min-height:32px;font-size:11.5px}
 .th-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:6px}
-.th-drag-item{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 6px;border-radius:6px;background:rgba(18,26,38,.9);border:1px solid var(--line);cursor:grab;user-select:none;transition:border-color .15s,background .15s;min-width:0}
+.th-drag-item{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 6px;border-radius:6px;background:rgba(18,26,38,.9);border:1px solid var(--line);cursor:grab;-webkit-user-select:none;user-select:none;transition:border-color .15s,background .15s;min-width:0}
 .th-drag-item:active{cursor:grabbing}
 .th-drag-item.placed{border-color:rgba(52,211,153,.48);background:rgba(16,42,36,.48)}
 .th-drag-item.sel{border-color:#fbbf24;background:rgba(217,119,6,.26);box-shadow:0 0 0 1px rgba(251,191,36,.45) inset}

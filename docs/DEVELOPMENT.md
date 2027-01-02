@@ -315,6 +315,7 @@ npm run test:fast           # 快速回歸（load / web / det / map / dispatch /
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試
 npm run test:play           # 試玩檢查：全部案類自動跑到結案
+npm run test:phone          # 手機實際點一遍；BROWSER=webkit node tests/regress.js phone 改用 Safari 的核心（CI 會跑）
 npm run test:chaos          # 試玩檢查：戰術案類隨機亂下令、亂按，之後仍要能結案
 npm run test:click          # 試玩檢查：管理頁面亂點
 npm test                    # build + interact + fast + tac

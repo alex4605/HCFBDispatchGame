@@ -250,3 +250,52 @@ jobs:
           NODE_PATH: /tmp/pw/node_modules
           SHARD: ${{ matrix.shard }}
         run: npm run test:${{ matrix.suite }}
+
+  playwright-safari:
+    name: Safari (WebKit ${{ matrix.suite }})
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 同一套檢查改用 Safari 的核心跑：手機實際點一遍、載入、存檔、管理頁面亂點，加上各類案件代表
+        include:
+          - { suite: phone }
+          - { suite: load }
+          - { suite: save }
+          - { suite: click }
+          - { suite: play, kinds: 'mfire,hifire,rtc,chem,rtf,swift,airlanding,derail,tunnel,forest,mci,psych,flood' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install WebKit browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps webkit
+
+      - name: Run suite on WebKit
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          BROWSER: webkit
+          KINDS: ${{ matrix.kinds }}
+        run: node tests/regress.js ${{ matrix.suite }}

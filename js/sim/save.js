@@ -460,6 +460,9 @@ function saveHTML(live = true) {
     (storageAvailable()
       ? ''
       : '<div class="sub save-note red"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔，下次再「匯入存檔檔」。</div>') +
+    (/^((?!Chrom|Android|CriOS|FxiOS).)*Safari/.test(navigator.userAgent)
+      ? '<div class="sub save-note">Safari 可能會刪除好幾天沒開的網頁的存檔。隔一陣子才會再玩的話，請先匯出。</div>'
+      : '') +
     '<div class="save-list">' +
     rows +
     '</div><div class="row save-io" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +

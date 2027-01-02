@@ -341,12 +341,10 @@ function tacHistArtTreat(g, A, W, D, t, B, HS) {
     th = 5.5;
   A.shadow(tx, ty, tw, th, 0.5);
   g.fillStyle = '#e5e7eb';
-  g.beginPath();
-  g.roundRect(tx, ty, tw, th, 1.2);
+  scRR(g, tx, ty, tw, th, 1.2);
   g.fill();
   g.fillStyle = 'rgba(15,23,42,.55)';
-  g.beginPath();
-  g.roundRect(tx + 0.35, ty + 0.35, tw - 0.7, th - 0.7, 0.9);
+  scRR(g, tx + 0.35, ty + 0.35, tw - 0.7, th - 0.7, 0.9);
   g.fill();
   g.strokeStyle = 'rgba(226,232,240,.55)';
   g.lineWidth = 0.18;

@@ -119,7 +119,7 @@ export function sfxCtx(): AudioContext | null {
 
 export function sfxUnlock(): void {
   SFX.unlocked = true;
-  if (SFX.ctx && SFX.ctx.state === 'suspended') {
+  if (SFX.ctx && SFX.ctx.state !== 'running') {
     SFX.ctx.resume().catch(() => {});
   }
 }
@@ -128,6 +128,8 @@ export function initSfx(): void {
   sfxLoad();
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', sfxUnlock);
+    // iPhone 的觸控要放開手指才算操作，按下時還不能開聲音；切出去再回來也要重新開
+    document.addEventListener('pointerup', sfxUnlock);
     document.addEventListener('keydown', sfxUnlock);
   }
 }
@@ -139,7 +141,7 @@ export function sfxReady(ch?: SfxChannel, cdMs?: number, cdKey?: string): AudioC
   const k = cdKey || ch || 'all';
   if (cdMs && now - (SFX.cd[k] || 0) < cdMs) return null;
   const ac = sfxCtx();
-  if (!ac || ac.state === 'suspended') return null;
+  if (!ac || ac.state !== 'running') return null;
   SFX.cd[k] = now;
   return ac;
 }

@@ -29,6 +29,7 @@
     "test:play": "node tests/regress.js play",
     "test:chaos": "node tests/regress.js chaos",
     "test:click": "node tests/regress.js click",
+    "test:phone": "node tests/regress.js phone",
     "test": "npm run build && npm run test:interact && npm run test:fast && npm run test:tac"
   },
   "dependencies": {

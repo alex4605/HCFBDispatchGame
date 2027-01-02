@@ -147,6 +147,15 @@ const commonRules = {
   'no-extend-native': 'error',
   'no-useless-return': 'error',
   'no-alert': 'error',
+  // 較舊的 Safari 不支援，正規式那一種會讓整個遊戲載不進來
+  'no-restricted-syntax': [
+    'error',
+    { selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]', message: '不要用 lookbehind，16.4 之前的 Safari 載不進來' },
+    {
+      selector: "CallExpression[callee.property.name='roundRect']",
+      message: '用 scRR，16 之前的 Safari 沒有 roundRect',
+    },
+  ],
 };
 
 /**
