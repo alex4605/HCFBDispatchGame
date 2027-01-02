@@ -89,6 +89,34 @@ const refuse = run(
 );
 check('176.3. 拒收改送：只有改送的醫院建立病人紀錄，原醫院沒有', refuse.to !== undefined && refuse.to !== refuse.from && refuse.at0 === 0 && refuse.hosps.join() === String(refuse.to) && refuse.left === undefined, refuse); // prettier-ignore
 
+// 3.1 一般救護後送到院也會被拒收：改送後只有新醫院收治、只拒一次、案件照常結案；演訓不適用
+const txRef = run(
+  7,
+  `
+  const o = {};
+  for (const train of [0, 1]) {
+    const i = mk('急性肺水腫'), u = go(i), n0 = A.length;
+    until(() => u.st === 'tx');
+    const from = HOSP.indexOf(toHosp(u).h), s0 = emsXSnap, r0 = rng, e0 = emsHospRefuse, ref0 = emsXEnsure().ref;
+    // 這家醫院滿床、機率抽中；只在判斷當下替換
+    emsHospRefuse = (x) => {
+      const s = emocSnapshot(); Object.assign(s.hospitals[from], { tier: 'basic', edPct: 100, resusAvail: 0 });
+      emsXSnap = () => s; rng = () => 0;
+      try { return e0(x); } finally { emsXSnap = s0; rng = r0; }
+    };
+    i.train = train;
+    until(() => A.length > n0);
+    emsHospRefuse = e0; i.train = 0;
+    const g = { from, hs: A.slice(n0).map((a) => a.h), to: u.hTo, ref: emsXEnsure().ref - ref0, say: i.log.some((l) => /無法收治/.test(l.s)) };
+    until(() => u.st === 'idle');
+    Object.assign(g, { closed: !S.inc.includes(i), free: u.hTo === undefined && !u.hcrit && u.inc == null });
+    o['t' + train] = g;
+  }
+  return o;
+`,
+);
+check('176.10. 一般救護送醫也會被拒收改送：只有新醫院收治、只拒一次、照常結案；演訓不適用', txRef.t0.ref === 1 && txRef.t0.say && txRef.t0.hs.length === 1 && txRef.t0.hs[0] === txRef.t0.to && txRef.t0.to !== txRef.t0.from && txRef.t0.closed && txRef.t0.free && txRef.t1.ref === 0, txRef); // prettier-ignore
+
 // 4. 後送中或交接中不能撤回，病人不會憑空消失
 const recall = run(
   7,

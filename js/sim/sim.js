@@ -244,6 +244,7 @@ function stepUnit(u, dt) {
     } else u.txS = (u.txS || 0) + dt;
     if (!u.path.length || u.txS > TX_STUCK) {
       if (u.path.length) [u.x, u.y] = u.path[u.path.length - 1];
+      else if (emsTxRefuse(u)) return;
       u.path = [];
       u.wait = emsHandoverWait(u);
       u.st = 'give';
@@ -445,6 +446,7 @@ function unitArrived(u, moved) {
     u.wait = emsHandoverWait(u);
     u.st = 'give';
   } else if (u.st === 'tx') {
+    if (emsTxRefuse(u)) return;
     u.wait = emsHandoverWait(u);
     u.st = 'give';
     u.clean = 1;

@@ -159,6 +159,7 @@ function medReports(inc, nm, first) {
           inc.pm.sent = 1;
           u.path = bp2;
           u.st = 'tx';
+          u.hcrit = hospCrit(u) ? 1 : 0; // 拒收判斷看是不是危急個案
           u.txT = 0;
           unpark(u);
           if (emsQuiet) {

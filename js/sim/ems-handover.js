@@ -132,3 +132,15 @@ function emsHospRefuse(u) {
   msg = (u.cs || u.code) + '：' + HOSP[hi].n + '拒收（' + why + '），改送' + HOSP[to].n;
   return true;
 }
+
+/**
+ * 一般救護案件後送到院：和結案後才後送的車用同一套拒收規則，改送後案件跟著救護車繼續走
+ * 戰術現場、歷史性案件與演訓的後送不適用 @param {any} u @returns {boolean} 已改道
+ */
+function emsTxRefuse(u) {
+  const inc = u.inc != null ? findInc(u.inc) : null;
+  if (!inc || inc.train || !isEmsCase(inc) || !emsHospRefuse(u)) return false;
+  const r = emsXEnsure().refLog.slice(-1)[0];
+  radio(inc, u.cs, r.from + '無法收治（' + r.why + '），改送' + r.to + '。');
+  return true;
+}
