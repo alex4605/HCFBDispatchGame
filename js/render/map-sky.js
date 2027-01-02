@@ -216,6 +216,8 @@ function mapSkyGround(c, x0, x1, y0, y1, fa, lit = false) {
 // ===== 靜止畫面快取：鏡頭沒動時，底圖加天色只要貼一張圖 =====
 const skc = document.createElement('canvas');
 const SKY_CACHE = { key: '', last: '', ok: false };
+/** 已經為了忙碌延後幾格 */
+let skyLate = 0;
 function skyCacheKey(c, fa) {
   const cur = S.sday && S.sday.cur;
   const tq = cur ? Math.floor(S.t * 3) : Math.floor(S.t); // 天色變化慢，約每秒更新；特殊日較密
@@ -241,6 +243,12 @@ function mapSkyStore(c, fa, sharp) {
   C.ok = sharp && C.last === pos;
   C.last = pos;
   if (!C.ok) return;
+  // 整張複製很花時間：這一格已經很忙就晚幾格再存，底圖先照常重畫
+  if (frameLeft(99) < 6 && ++skyLate < 8) {
+    C.ok = false;
+    return;
+  }
+  skyLate = 0;
   if (skc.width !== cv.width || skc.height !== cv.height) {
     skc.width = cv.width;
     skc.height = cv.height;

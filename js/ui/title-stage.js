@@ -51,7 +51,6 @@ const TSTG_T0 = 160,
 function simCarryReset() {
   hrDirty();
   HR_STN_U = null;
-  HR_STN_K = '';
   stratT = 0;
   FLEET_ACC = 0;
   DEPOT_AUTO_ACC = 0;

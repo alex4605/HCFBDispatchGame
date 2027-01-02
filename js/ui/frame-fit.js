@@ -24,5 +24,7 @@ function frameFit() {
     headerFit();
     hqTabShow();
     detNavTick();
+    // 剛換頁：整間辦公室的圖再晚一格畫
+    if (FRAME.scene) FRAME.wait = 1;
   }
 }

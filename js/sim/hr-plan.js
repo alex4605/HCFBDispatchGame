@@ -68,9 +68,10 @@ const hrPlan = () => HR_PLAN[hrEnsure().plan];
 
 /** 依車輛座位算的需求編制（不看玩家自訂的目標編制） */
 function hrSeatNeed() {
-  let n = 0;
-  for (let si = 0; si < S.nst; si++) n += hrPortSi(si) ? 0 : hrEstGet(si).def;
-  return n;
+  // 車輛只走一遍：局本部頁面每次更新都要算，逐分隊找車在車多時很慢
+  const seats = new Array(S.nst).fill(0);
+  for (const u of S.units) if (u.si < S.nst && hrCounted(u)) seats[u.si] += hrNeed(u, false);
+  return seats.reduce((n, k, si) => n + hrEstDef(si, k), 0);
 }
 /** 全市現員 */
 function hrStaffN() {

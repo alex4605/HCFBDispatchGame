@@ -878,6 +878,7 @@
   "js/ui/quick-tac.js",
   "js/ui/header-fit.js",
   "js/ui/frame-fit.js",
+  "js/ui/boot-steps.js",
   "js/ui/title.js",
   "js/ui/day-rep.js",
   "js/ui/detail-nav.js",
