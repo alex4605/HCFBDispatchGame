@@ -328,10 +328,18 @@ function tacFillOver(g, G, B, _vf, _T) {
     [ax, ay] = at(a),
     [bx, by] = at(b),
     s = G.t * 0.2;
+  const wk = E.act === 'dig' || E.act === 'cover',
+    go = E.act === 'go' && E.to >= 0,
+    q = wk ? excPose(S.t, 8) : null;
   g.save();
   g.translate(ax + (bx - ax) * p, ay + (by - ay) * p);
-  const wk = E.act === 'dig' || E.act === 'cover';
-  tacDrawDigger(g, s, 1.45, -0.5 + (wk ? 0.35 * Math.sin(S.t * 2) : 0));
+  tacDrawDigger(g, s, 1.7 * (q ? q.k : 1), -0.5 + (q ? 1.2 * q.sw : 0), {
+    trk: go ? Math.atan2(by - ay, bx - ax) : 0,
+    load: !!q && q.load,
+    curl: q ? q.curl : 0.8,
+    T: S.t,
+    on: wk || go,
+  });
   g.restore();
 }
 

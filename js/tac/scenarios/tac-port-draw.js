@@ -35,20 +35,6 @@ function quaySea(g, r, col) {
     }
   }
 }
-/** 一只貨櫃：車頂的浪板紋與四角 @param {any} g @param {number} x @param {number} y @param {number} w @param {number} h @param {string} col */
-function quayBox(g, x, y, w, h, col) {
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(x + 2, y + 2, w, h);
-  g.fillStyle = col;
-  g.fillRect(x, y, w, h);
-  g.strokeStyle = 'rgba(0,0,0,.22)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let i = x + 4; i < x + w - 2; i += 4) (g.moveTo(i, y + 1), g.lineTo(i, y + h - 1));
-  g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.28)';
-  g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-}
 /** 菱形危險品標誌 @param {any} g @param {number} x @param {number} y @param {number} s */
 function quayPlacard(g, x, y, s) {
   g.save();
@@ -273,110 +259,6 @@ function quayStack(g, B, n, r, k) {
       g.fill();
     }
   }
-}
-/** 橋式機的門腳：斜撐、輪台與夾軌器 @param {any} g @param {any} B @param {number[]} r */
-function quayLeg(g, B, r) {
-  const [x, y, w, h] = r,
-    ok = B.pact.lockc && B.pact.lockc.st === 2;
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(x + w * 0.2 + 4, y + 4, w * 0.6, h);
-  g.fillStyle = '#c4472f';
-  g.fillRect(x + w * 0.2, y, w * 0.16, h);
-  g.fillRect(x + w * 0.64, y, w * 0.16, h);
-  g.strokeStyle = '#c4472f';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(x + w * 0.28, y);
-  g.lineTo(x + w * 0.72, y + h * 0.5);
-  g.lineTo(x + w * 0.28, y + h);
-  g.stroke();
-  g.fillStyle = ok ? '#4fbf7a' : '#2b2f33';
-  for (const q of [0.04, 0.86]) g.fillRect(x + w * 0.14, y + h * q, w * 0.72, h * 0.1);
-}
-/** 貨輪甲板、艙口與剖開的貨艙 @param {any} g @param {any} G @param {any} B @param {any} n @param {any} x @param {number[]} r @param {string} k */
-function quayHold(g, G, B, n, x, r, k) {
-  const [a, b, w, h] = r;
-  if (k !== 'hold') {
-    g.fillStyle = '#7a4038';
-    g.fillRect(a, b, w + 1, h + 1);
-    g.strokeStyle = 'rgba(0,0,0,.18)';
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let y = Math.ceil(b / 12) * 12; y < b + h; y += 12) (g.moveTo(a, y), g.lineTo(a + w, y));
-    g.stroke();
-    if (k === 'sdeck') {
-      g.fillStyle = '#c9ccc8';
-      for (let i = 0; i < 2; i++) (g.beginPath(), g.arc(a + w * (0.25 + 0.5 * i), b + h * 0.24, 5, 0, TAU), g.fill());
-      return;
-    }
-    const open = k === 'hatch' || (B.pact.cover && B.pact.cover.st === 2);
-    g.fillStyle = '#d8b23a';
-    g.fillRect(a + w * 0.08, b + h * 0.1, w * 0.84, h * 0.8);
-    g.fillStyle = open ? '#0b0d0f' : '#8b9298';
-    g.fillRect(a + w * 0.15, b + h * 0.18, w * 0.7, h * 0.64);
-    if (!open) {
-      g.strokeStyle = 'rgba(40,46,52,.6)';
-      g.beginPath();
-      for (let i = 1; i < 5; i++) (g.moveTo(a + w * (0.15 + i * 0.14), b + h * 0.18), g.lineTo(a + w * (0.15 + i * 0.14), b + h * 0.82)); // prettier-ignore
-      g.stroke();
-    } else if (k === 'hatch') {
-      // 直梯
-      g.strokeStyle = '#c9ccc8';
-      g.lineWidth = 2;
-      g.beginPath();
-      for (const q of [0.42, 0.58]) (g.moveTo(a + w * q, b + h * 0.2), g.lineTo(a + w * q, b + h * 0.8));
-      for (let i = 0; i < 6; i++) (g.moveTo(a + w * 0.42, b + h * (0.25 + i * 0.1)), g.lineTo(a + w * 0.58, b + h * (0.25 + i * 0.1))); // prettier-ignore
-      g.stroke();
-    }
-    return;
-  }
-  const u = quayUnion(G, B, /^hold$/);
-  g.fillStyle = '#191b1d';
-  g.fillRect(a, b, w + 1, h + 1);
-  // 艙壁的肋骨
-  g.fillStyle = '#4a2f2a';
-  g.fillRect(u[0], u[1], u[2], 7);
-  for (let q = u[0]; q < u[0] + u[2]; q += 30) g.fillRect(q, u[1], 4, u[3]);
-  g.fillRect(u[0], u[1] + u[3] - 7, u[2], 7);
-  // 散裝的貨：一堆一堆
-  for (let i = 0; i < 9; i++) {
-    const cx = u[0] + (u[2] * (i + 0.5)) / 9,
-      cy = u[1] + u[3] * (0.66 + 0.1 * hsh(i, 95));
-    g.fillStyle = i % 2 ? '#8a7247' : '#7a6440';
-    g.beginPath();
-    g.ellipse(cx, cy, u[2] * 0.085, u[3] * 0.24, 0, 0, TAU);
-    g.fill();
-  }
-  const d = Math.max(0, 21 - (x.o2 || 21)) / 12;
-  g.fillStyle = 'rgba(120,60,150,' + Math.min(0.32, d * 0.4).toFixed(3) + ')';
-  g.fillRect(a, b, w + 1, h + 1);
-}
-/** 靠在碼頭外、還在晃的貨輪；拖船頂住後就不動 @param {any} g @param {any} G @param {any} B */
-function quayShip(g, G, B) {
-  const u = quayUnion(G, B, /^ship$/),
-    st = B.pact.tug ? B.pact.tug.st : 2,
-    sw = st === 2 ? 0 : Math.sin(S.t * 0.8) * 4;
-  quaySea(g, u, '#123f5c');
-  const L = u[2] * 0.96,
-    W = u[3] * 1.5;
-  g.save();
-  g.translate(u[0] + u[2] / 2, u[1] + 6 + W / 2 + sw);
-  tacShipPath(g, L, W, W * 0.6, W * 0.2, 0);
-  g.fillStyle = '#7a2f28';
-  g.fill();
-  g.save();
-  g.clip();
-  g.fillStyle = '#4d5450';
-  g.fillRect(-L / 2 + 6, -W / 2 + 7, L - 12, W);
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 4; j++)
-      quayBox(g, -L * 0.26 + i * L * 0.072, -W * 0.42 + j * W * 0.13, L * 0.066, W * 0.115, QUAY_BOX[Math.floor(hsh(i * 7 + j, 96) * 6)]); // prettier-ignore
-  g.fillStyle = '#e4e2d8';
-  g.fillRect(-L * 0.44, -W * 0.42, L * 0.13, W);
-  g.fillStyle = '#27445a';
-  g.fillRect(-L * 0.33, -W * 0.4, L * 0.012, W);
-  g.restore();
-  g.restore();
 }
 /** 渡輪的甲板與客艙：防滑鋼板、停車線、船頭跳板、木地板、走道、救生衣箱與艙門 @param {any} g @param {number[]} u 整艘船 @param {number[]} c 客艙 @param {number} y @param {number} h */
 function quayFerryDeck(g, u, c, y, h) {

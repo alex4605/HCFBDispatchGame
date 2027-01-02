@@ -48,26 +48,21 @@ function tacMajorDraw(g, G, B, n, x, r, k, dark) {
   }
   if (k === 'crowd' || k === 'venue' || k === 'gate') {
     if (k === 'gate') {
-      g.fillStyle = '#3a3833';
-      g.fillRect(r[0], r[1], 3, r[3]);
-      g.fillRect(r[0] + r[2] - 3, r[1], 3, r[3]);
+      // 出口閘門：兩側的鐵柵欄與底座
+      for (const u of [r[0] + 2, r[0] + r[2] - 2]) {
+        raLine(g, [u + 1.5, r[1] + 1.5, u + 1.5, r[1] + r[3]], 'rgba(0,0,0,.4)', 3);
+        raLine(g, [u, r[1], u, r[1] + r[3]], '#a9b0b5', 2.4);
+        for (let y = r[1] + 2; y < r[1] + r[3]; y += r[3] / 5) raLine(g, [u - 4, y, u + 4, y], '#5b6268', 2);
+      }
     }
-    const d = x.crowd || 0,
-      nn = Math.round(6 + d * 40);
-    for (let i = 0; i < nn; i++) {
-      const a = ((n.c * 31 + i * 17) % 101) / 101,
-        b = ((n.c * 13 + i * 29) % 97) / 97;
-      g.fillStyle = ['#c8b48a', '#8aa0c8', '#c88a8a', '#9ac88a'][i % 4];
-      g.beginPath();
-      g.arc(r[0] + r[2] * (0.05 + 0.9 * a), r[1] + r[3] * (0.08 + 0.84 * b), 2.2, 0, TAU);
-      g.fill();
-    }
+    const d = x.crowd || 0;
+    raCrowd(g, G, B, n, r, d);
     if (d > 0.3) {
       g.fillStyle = d > 0.5 ? 'rgba(226,86,79,.9)' : 'rgba(233,161,59,.9)';
       g.font = '600 10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'top';
-      g.fillText('人群 ' + Math.round(d * 100) + '%', r[0] + r[2] / 2, r[1] + 14);
+      tacHaloTxt(g, '人群 ' + Math.round(d * 100) + '%', r[0] + r[2] / 2, r[1] + 14);
     }
     return true;
   }
@@ -118,113 +113,6 @@ function tacMajorLedgeDraw(g, G, B, vf, T) {
     g.fillText(x.ledge === 2 ? '外牆受困' : '陽台外', px + dv[0] * 26, py + dv[1] * 18 + (dv[1] ? 0 : -12));
   }
 }
-// 俯視火車：車頂（集電弓、冷氣機、車頂走道）、兩側色帶、車廂間連結通道；車頭在列車外側那端（斜削的車鼻與擋風玻璃）；
-// 捷運沒有機車頭，第一節是同色系的駕駛車廂；出軌車廂歪斜
-function tacTrainDraw(g, B, n, r, k, dark) {
-  const VS = TAC.vs || 8,
-    mates = B.L.N.filter((m) => m.vid && m.vid === n.vid && !!m.drl === !!n.drl).sort((a, b) => a.gx - b.gx),
-    i = mates.indexOf(n),
-    first = i === 0,
-    last = i === mates.length - 1;
-  const mrt = B.L.var === 'mrt',
-    cab = k === 'loco' && (first || last),
-    nL = cab && first,
-    nR = cab && last && !first;
-  const wid = Math.min(r[3] * 0.62, 3.2 * VS),
-    x0 = r[0] + (first ? 4 : 1),
-    len = r[2] - (first ? 4 : 1) - (last ? 4 : 1),
-    y0 = r[1] + (r[3] - wid) / 2,
-    nose = len * 0.16;
-  g.save();
-  if (n.drl) {
-    g.translate(r[0] + r[2] / 2, r[1] + r[3] / 2);
-    g.rotate(-0.22);
-    g.translate(-(r[0] + r[2] / 2), -(r[1] + r[3] / 2));
-  }
-  const shape = () => {
-    g.beginPath();
-    g.moveTo(x0 + (nL ? nose : 0), y0);
-    g.lineTo(x0 + len - (nR ? nose : 0), y0);
-    if (nR) {
-      g.lineTo(x0 + len, y0 + wid * 0.28);
-      g.lineTo(x0 + len, y0 + wid * 0.72);
-    }
-    g.lineTo(x0 + len - (nR ? nose : 0), y0 + wid);
-    g.lineTo(x0 + (nL ? nose : 0), y0 + wid);
-    if (nL) {
-      g.lineTo(x0, y0 + wid * 0.72);
-      g.lineTo(x0, y0 + wid * 0.28);
-    }
-    g.closePath();
-  };
-  g.save();
-  g.translate(2, 2);
-  shape();
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fill();
-  g.restore();
-  shape();
-  g.fillStyle = dark ? '#1e1c19' : k === 'loco' && !mrt ? '#c8732c' : mrt ? '#b8c0c8' : '#a8adb4';
-  g.fill();
-  if (dark) {
-    g.restore();
-    return;
-  }
-  // 兩側色帶（國鐵電聯車藍色、捷運綠色、機車頭白色）
-  const sx = x0 + (nL ? nose : 0),
-    sl = len - (nL || nR ? nose : 0),
-    sw = Math.max(1.5, wid * 0.09);
-  g.fillStyle = k === 'loco' && !mrt ? '#f0ece4' : mrt ? '#3a9a6a' : '#2f5fb0';
-  g.fillRect(sx, y0, sl, sw);
-  g.fillRect(sx, y0 + wid - sw, sl, sw);
-  // 車頂中央走道與分段線
-  g.strokeStyle = 'rgba(40,40,44,.35)';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(x0 + 6, y0 + wid / 2);
-  g.lineTo(x0 + len - 6, y0 + wid / 2);
-  g.stroke();
-  for (let s = 1; s < 4; s++) {
-    g.beginPath();
-    g.moveTo(x0 + (len * s) / 4, y0 + wid * 0.15);
-    g.lineTo(x0 + (len * s) / 4, y0 + wid * 0.85);
-    g.stroke();
-  }
-  // 冷氣機（車廂兩具；捷運駕駛車廂也有）
-  if (k === 'rcar' || mrt) {
-    g.fillStyle = '#d8dce2';
-    for (const u of [0.3, 0.7]) g.fillRect(x0 + len * u - len * 0.08, y0 + wid * 0.28, len * 0.16, wid * 0.44);
-  }
-  // 擋風玻璃
-  g.fillStyle = 'rgba(30,40,55,.85)';
-  if (nL) g.fillRect(x0 + len * 0.08, y0 + wid * 0.22, len * 0.07, wid * 0.56);
-  if (nR) g.fillRect(x0 + len * 0.85, y0 + wid * 0.22, len * 0.07, wid * 0.56);
-  // 集電弓（國鐵機車頭與第二節；捷運走第三軌沒有）
-  if (!mrt && (k === 'loco' || i === 1 || i === mates.length - 2)) {
-    const px = x0 + len * (nL ? 0.6 : nR ? 0.4 : 0.5),
-      py = y0 + wid / 2,
-      pw = wid * 0.34;
-    g.strokeStyle = B.pwOn ? '#e9c13b' : '#4a4a4a';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(px - pw, py);
-    g.lineTo(px, py - pw * 0.8);
-    g.lineTo(px + pw, py);
-    g.lineTo(px, py + pw * 0.8);
-    g.closePath();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(px - pw * 1.2, py);
-    g.lineTo(px + pw * 1.2, py);
-    g.stroke();
-  }
-  // 連結通道
-  g.fillStyle = '#3a3a3e';
-  if (!last) g.fillRect(x0 + len - 1, y0 + wid * 0.3, 3, wid * 0.4);
-  if (!first) g.fillRect(x0 - 2, y0 + wid * 0.3, 3, wid * 0.4);
-  g.restore();
-}
-
 registerTacScenario({
   id: 'major',
   priority: 40,
