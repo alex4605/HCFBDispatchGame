@@ -19,6 +19,8 @@ function inspFr() {
     top: /** @type {SlowFrame[]} */ ([]),
   };
 }
+/** 只留檔名：雙擊開啟時，錯誤位置會帶著電腦上的資料夾（含使用者名稱），督察報告會交給別人看 @param {string} t */
+const inspBase = (t) => t.replace(/(?:file|https?|blob):\/\/[^\s"\\]*\//g, '');
 const INSP_TOP = 6; // 最慢的記幾次
 const INSP = {
   err: /** @type {any[]} */ ([]),
@@ -32,7 +34,7 @@ const INSP = {
   chkT: 0,
   seen: (() => {
     try {
-      return JSON.parse(localStorage.getItem(INSP_KEY) || '[]');
+      return JSON.parse(inspBase(localStorage.getItem(INSP_KEY) || '[]'));
     } catch {
       return [];
     }
@@ -40,8 +42,8 @@ const INSP = {
 }; // 上次遊玩留下的異常（關閉網頁前未匯出）
 // 記錄一筆異常（相同訊息與位置只累計次數）
 function inspErr(e, src) {
-  const m = String((e && e.message) || e || '未知錯誤').slice(0, 300),
-    st = String((e && e.stack) || '')
+  const m = inspBase(String((e && e.message) || e || '未知錯誤')).slice(0, 300),
+    st = inspBase(String((e && e.stack) || ''))
       .split('\n')
       .slice(0, 6)
       .join('\n');
