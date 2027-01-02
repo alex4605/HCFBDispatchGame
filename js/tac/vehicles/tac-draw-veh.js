@@ -103,9 +103,19 @@ function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);
   skyVeh(g, u, L, W, !tacLightOff(u));
 }
+/** 每份配備的編號：換配備時 vehApplyToUnit 會換成新的物件，拿編號比對就好，不必每格把整份配備轉成文字 @type {WeakMap<object, number>} */
+const TAC_VEH_KIT = new WeakMap();
+let tacVehKitN = 0;
+/** @param {any} o */
+function tacVehKitId(o) {
+  if (!o) return 0;
+  let n = TAC_VEH_KIT.get(o);
+  if (!n) TAC_VEH_KIT.set(o, (n = ++tacVehKitN));
+  return n;
+}
 /** 車身外觀會用到的資料，變了就要重畫 @param {any} u @param {number} L @param {number} W */
 const tacVehKey = (u, L, W) =>
-  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, JSON.stringify(u.vstats), JSON.stringify(u.cfg)].join('|');
+  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, tacVehKitId(u.vstats), tacVehKitId(u.cfg)].join('|');
 /** 車輛不會動的部分：陰影、輪胎、駕駛室、車身與車頂器材 @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W @param {any} V @param {any} o */
 function tacVehBase(g, u, T, L, W, V, o) {
   const { R, amb, bl, cabL, cabR, hl, hw, st, x0 } = V,

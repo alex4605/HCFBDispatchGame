@@ -87,7 +87,15 @@ function mkTrap() {
   if (trap >= 2) need.push(G(['41'], 1, '指揮車'));
   return { need, pm: { trap }, dur: 12 + trap * 2, pay: 1100 + trap * 520, pen: 10 + trap * 2 };
 }
+/** 每一格屬於哪一區，第一次問到才算；地圖重建（spawnCands）時清掉 @type {string[]} */
+let ZONEC = [];
+/** @param {number} x @param {number} y @returns {string} */
 function zoneOf(x, y) {
+  if (!(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < N && y < N)) return zoneCalc(x, y);
+  const k = K(x, y);
+  return ZONEC[k] || (ZONEC[k] = zoneCalc(x, y));
+}
+function zoneCalc(x, y) {
   for (let i = 0; i < 4; i++) {
     const c = cls(x + DIR[i][0], y + DIR[i][1]);
     if (c === 4 || c === 7) return 'hiway';

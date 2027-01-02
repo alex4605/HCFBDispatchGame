@@ -46,9 +46,11 @@ function mapSigJunction(x, y, c) {
 function mapSigRect(ctx, cx, cy, dx, dy, a0, a1, l0, l1) {
   const rx = -dy,
     ry = dx;
-  const xs = [cx + dx * a0 + rx * l0, cx + dx * a1 + rx * l1],
-    ys = [cy + dy * a0 + ry * l0, cy + dy * a1 + ry * l1];
-  ctx.fillRect(Math.min(xs[0], xs[1]), Math.min(ys[0], ys[1]), Math.abs(xs[1] - xs[0]), Math.abs(ys[1] - ys[0]));
+  const xa = cx + dx * a0 + rx * l0,
+    xb = cx + dx * a1 + rx * l1,
+    ya = cy + dy * a0 + ry * l0,
+    yb = cy + dy * a1 + ry * l1;
+  ctx.fillRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
 }
 // 路面文字（字頭朝路口，來車讀得到）；a 為距路口中心沿路距離（負值＝進入側）
 function mapSigText(ctx, cx, cy, dx, dy, a, l, txt, sz) {
@@ -291,13 +293,27 @@ function mapSignalNode(ctx, c, k, x, y, ppm) {
     }
   }
 }
-/** 逐一畫出畫面範圍內的路口（機場內不畫；國道高架下的部分由 hwUnder 裁掉） @param {(k: number, x: number, y: number) => void} draw */
-function mapSigEach(ctx, nodes, c, x0, x1, y0, y1, draw) {
-  ctx.save();
+/** 各組路口目前畫面範圍內有哪些 [格, x, y]；鏡頭沒動就沿用，不必每格把全市路口掃一遍 @type {WeakMap<object, { at: number[], L: number[][] }>} */
+const MAP_SIG_VIS = new WeakMap();
+/** @param {readonly number[]} nodes @returns {number[][]} */
+function mapSigVis(nodes, x0, x1, y0, y1) {
+  const V = MAP_SIG_VIS.get(nodes),
+    n = nodes.length;
+  if (V && V.at[0] === x0 && V.at[1] === x1 && V.at[2] === y0 && V.at[3] === y1 && V.at[4] === n) return V.L;
+  const L = /** @type {number[][]} */ ([]);
   for (const k of nodes) {
     const x = (k / N) | 0,
       y = k % N;
     if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1 || onAirport(x, y)) continue;
+    L.push([k, x, y]);
+  }
+  MAP_SIG_VIS.set(nodes, { at: [x0, x1, y0, y1, n], L });
+  return L;
+}
+/** 逐一畫出畫面範圍內的路口（機場內不畫；國道高架下的部分由 hwUnder 裁掉） @param {(k: number, x: number, y: number) => void} draw */
+function mapSigEach(ctx, nodes, c, x0, x1, y0, y1, draw) {
+  ctx.save();
+  for (const [k, x, y] of mapSigVis(nodes, x0, x1, y0, y1)) {
     hwUnder(c, x, y, x0, x1, y0, y1, () => draw(k, x, y));
   }
   ctx.restore();

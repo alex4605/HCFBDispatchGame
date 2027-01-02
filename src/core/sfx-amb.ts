@@ -443,6 +443,7 @@ export function sfxAmbTick(lv: SfxAmbLevels | null): void {
     if (AMB_V.size) sfxAmbStop();
     return;
   }
+  let made = false;
   for (const k of Object.keys(AMB_SPEC) as AmbKey[]) {
     const x = lv[k] || 0;
     if (!(x > 0.01)) {
@@ -452,6 +453,8 @@ export function sfxAmbTick(lv: SfxAmbLevels | null): void {
     const [peak, mk] = AMB_SPEC[k];
     let v = AMB_V.get(k);
     if (!v) {
+      if (made) continue; // 產生聲音要算很多取樣點：一次只加一種，下次（0.25 秒後）再加
+      made = true;
       v = mk(ac);
       AMB_V.set(k, v);
     }

@@ -129,7 +129,9 @@ function mapHydrantsDraw(ctx, c, m, x0, x1, y0, y1) {
   ctx.save();
   if (!detail) mapHydDots(ctx, c, m, x0, x1, y0, y1);
   else
-    for (const [x, y] of S.hyd) {
+    for (const h of S.hyd) {
+      const x = h[0],
+        y = h[1];
       if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
       // 不在道路上（訓練中心、場站內）時 mapHydGeom 回傳格中央
       hwUnder(c, x, y, x0, x1, y0, y1, () => mapHydDrawAt(ctx, mapHydGeom(x, y, c, used.has(K(x, y))), x * c, y * c));

@@ -148,8 +148,11 @@ function mapBaseDraw(c, x0, x1, y0, y1) {
     fits = bgUse(c);
   MAP_LIT_ON = false;
   if (!fly && (still || !BG_LIT.ok)) mapLitLow(c);
-  if (!bgScale && (V.c || !fits)) bakeBG(BG_LOW / dpr / N, BG_MS);
-  else if (bgScale !== c && fits && (still || !bgScale)) bakeBG(c, bgScale ? BG_MS : 1e9);
+  const ms = frameLeft(BG_MS);
+  if (!bgScale && (V.c || !fits)) {
+    if (ms > 0) bakeBG(BG_LOW / dpr / N, ms);
+  } else if (bgScale !== c && fits && !bgScale) bakeBG(c, 1e9);
+  else if (bgScale !== c && fits && still && ms > 0) bakeBG(c, ms);
   if (bgScale === c && fits) {
     mvNext = null;
     ctx.drawImage(bgc, 0, 0, N * c, N * c);
