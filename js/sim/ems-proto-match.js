@@ -280,7 +280,7 @@ function emsAppliedOrders(inc, unitsOpt) {
   if (ct.dead) return Object.assign({}, empty, { lv: 0 });
   const unlocked = emsProtoEnsure().unlocked;
   const medic0 = emsCaseHasParamedic(units);
-  const skill = emsSkillNow(); // 畫面也會呼叫本函式：只讀，不補存檔欄位
+  const skill = emsSkillEnsure().skill;
   /** @type {string[]} */
   const orders = [];
   /** @type {string[]} */

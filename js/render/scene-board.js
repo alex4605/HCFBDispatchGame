@@ -41,9 +41,7 @@ function scBoardCrew(g, inc, u, q, len, wid, ppm, to) {
     y = k >= 1 ? 0 : v.y,
     mv = (k > 0 && k < 1) || (up > 0 && up < 1),
     seed = u.id * 7 + 3,
-    arrest = !!inc.pm.ohca,
-    // 現場處置過的病人本來就在推床上，做好的處置跟著走
-    ords = scOrdList(inc);
+    arrest = !!inc.pm.ohca;
   const rear = (/** @type {() => void} */ fn) => {
     // 進了車廂的部分不畫
     g.save();
@@ -54,14 +52,13 @@ function scBoardCrew(g, inc, u, q, len, wid, ppm, to) {
     g.restore();
   };
   g.save();
-  g.globalAlpha *= Math.min(1, k * 6 + (arrest || ords.length ? 1 : 0));
+  g.globalAlpha *= Math.min(1, k * 6 + (arrest ? 1 : 0));
   if (up < 1)
     rear(() =>
-      scCot(g, u, L, x, y, a, () => {
-        tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: arrest ? 0.2 : 0.8, ...tacEmsWho(inc, seed), pack: emsPack(inc, seed, u.vstats), cpr: arrest ? 1 : 0, T }); // prettier-ignore
-        scOrdGear(g, L, ords, ords.length, 0, T, true);
-      }),
-    );
+      scCot(g, u, L, x, y, a, () =>
+        tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: arrest ? 0.2 : 0.8, ...tacEmsWho(inc, seed), pack: emsPack(inc, seed, u.vstats), cpr: arrest ? 1 : 0, T }),
+      ),
+    ); // prettier-ignore
   // 一人在腳端推、一人在側邊扶（急救中的是壓胸），推進去後駕駛走回駕駛座、其他人由後門上車
   const n = Math.max(2, Math.min(3, u.crew || 2)),
     step = Math.sin(T * 8);

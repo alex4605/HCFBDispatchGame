@@ -1,7 +1,7 @@
 // 救護車車內畫面：哪些案件看得到、演到哪一步，以及案件面板、車輛資料與示範的 HTML
 // 有「5G 遠距救護車」才有車內畫面，點了這件救護或這輛救護車就會出現；只讀案件狀態、不用 rng()，不影響處置與送醫
 // 接續檔：amb-cabin-case.js（各類個案的步驟與文字）、amb-cabin-draw.js（車廂俯視圖）、amb-cabin-room.js（車廂格局與同行者）、
-// amb-cabin-care.js（處置與人員）、
+// amb-cabin-care.js（處置與人員）、amb-cabin-orders.js（預立醫囑的處置）、
 // amb-cabin-off.js（到場與到院下車）、amb-cabin-screen.js（監視器與 12 導程）、amb-cabin-form.js（CPR 與救護紀錄表）
 'use strict';
 
@@ -31,8 +31,8 @@ const AMBC_FEM = { stemiAnt: 0, stemiLat: 0, stemiInf: 0, stemiRv: 1, stemiAvr: 
  * @property {boolean} o2 血氧低，正在給氧 @property {boolean} awake 清醒、能對答 @property {boolean} kid @property {boolean} crit
  * @property {Set<string>} tags @property {string} imp 現場判讀的診斷 @property {{ at: string[], open?: 1, fix?: 1, burn?: 1 }} hurt
  * @property {[string[], string[]]} st ST 段上升與下降的導程 @property {string} say 判讀的話 @property {boolean} tele 由醫療指導醫師群組判讀
- * @property {string[]} ids 已執行的醫囑 @property {string[]} rx 其中的給藥與處置 @property {boolean} gave 在現場就給了（scene-orders.js），車上改成追蹤反應 @property {string[]} held 因禁忌暫緩的
- * @property {string[]} olmc 經線上醫療指導才執行的 @property {boolean} iv
+ * @property {string[]} ids 已執行的醫囑 @property {string[]} rx 其中的給藥與處置 @property {AmbcOrd[]} ords 在車上一項一項演的處置 @property {string[]} held 因禁忌暫緩的
+ * @property {boolean} iv 打了點滴
  * @property {string} rhy OHCA 心律 @property {boolean} shk 可電擊 @property {number} shocks @property {boolean} lucas
  * @property {string} hosp @property {string} prep 請醫院準備的團隊 @property {string} addr
  * @property {number} men 後車廂有幾位救護員 @property {boolean} als @property {boolean} drive 車子在走
@@ -64,9 +64,8 @@ const AMBC_BASE = {
   tele: false,
   ids: [],
   rx: [],
-  gave: false,
+  ords: [],
   held: [],
-  olmc: [],
   iv: false,
   rhy: '',
   shk: false,
@@ -100,7 +99,10 @@ const AMBC_DEMO = {
   say: AMBC_READ.stemiAnt,
   ids: ['aspirin_po', 'ntg_sl'],
   rx: ['Aspirin 300 mg PO', 'Nitroglycerin SL'],
-  olmc: ['Nitroglycerin SL'],
+  ords: [
+    { id: 'aspirin_po', nm: 'Aspirin 300 mg PO', ask: false, doc: false },
+    { id: 'ntg_sl', nm: 'Nitroglycerin SL', ask: true, doc: false },
+  ],
   prep: '心導管室',
   als: true,
   fit: { lv: 2, bed: 'elec', mon: 'portable', lock: true, gear: ['airway', 'trauma', 'cooler', 'ultrasound'] },
@@ -250,10 +252,8 @@ function ambcState(inc, u0) {
     tele: rd.src === 'tele',
     ids: given,
     rx,
-    // 胸痛要先做完 12 導程、急產在車上接生、OHCA 每幾分鐘重複給藥，這三種在車上給
-    gave: ty !== 'acs' && ty !== 'birth' && ty !== 'ohca',
+    ords: ambcOrds(inc, O, nm),
     held: O.held.slice(),
-    olmc: (O.olmc || []).map(nm).filter((/** @type {string} */ n) => rx.includes(n)),
     fit: ambcFit(u),
     kin: emsKin(inc),
     cop: emsEscort(inc),
@@ -305,7 +305,17 @@ function ambcTalk(s) {
 }
 
 /** 醫師現在有沒有連線：只有正在執行「線上醫療指導」的醫囑時才有 @param {AmbcState} s */
-const ambcDocOn = (s) => s.k === 'rx' && s.olmc.length > 0;
+function ambcDocOn(s) {
+  const o = s.k === 'rx' && ambcOrdAt(s).o;
+  return !!o && o.ask;
+}
+
+/** 醫師視訊時說的話 @param {AmbcState} s */
+function ambcDocSay(s) {
+  const q = ambcOrdAt(s);
+  if (!q.o || q.ask) return '我看一下病人的狀況和生命徵象。';
+  return '可以執行：' + q.o.nm + '。做完再量一次血壓。';
+}
 
 /** 步驟列與說明（畫布以外的部分）；demo 為 true 時步驟可以點 @param {AmbcState} s @param {boolean} demo */
 function ambcInfoHTML(s, demo) {
@@ -333,7 +343,7 @@ function ambcInfoHTML(s, demo) {
       })
       .join('') +
     '</div><div class="ambc-now"><b>' +
-    (s.i >= 0 ? s.steps[s.i].n : '病人還沒上車') +
+    (s.i >= 0 ? ambcStepName(s) : '病人還沒上車') +
     '</b>' +
     (demo
       ? '<button type="button" data-ambc="play">' + (ambcDemo.hold === null ? '⏸ 暫停' : '▶ 播放') + '</button>'
@@ -344,13 +354,7 @@ function ambcInfoHTML(s, demo) {
     (ambcDocOn(s)
       ? portraitHqAvatarSVG('med_dir', 46) +
         '<div><span class="ambc-tag">● 視訊中</span><span class="sub">線上醫療指導</span><p>' +
-        esc(
-          s.p < 0.45
-            ? '我看一下病人的狀況和生命徵象。'
-            : s.gave
-              ? '收到，' + s.olmc.join('、') + ' 已經給了。繼續觀察，有變化馬上說。'
-              : '可以執行：' + s.olmc.join('、') + '。給完再量一次血壓。',
-        ) +
+        esc(ambcDocSay(s)) +
         '</p></div>'
       : '<div><p>' + esc(ambcNote(s)) + '</p></div>') +
     '</div>' +

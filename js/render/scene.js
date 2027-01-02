@@ -195,7 +195,6 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     scBoard(g, inc, crew, c, X, Y, cx, cy, !!onMap);
     scBystander(g, inc, crew, c, X, Y, cx, cy, !!onMap);
     scOhca(g, inc, crew, c, X, Y, cx, cy, !!onMap);
-    scOrders(g, inc, crew, c, X, Y, cx, cy, !!onMap);
     // 車輛警示燈地面光暈
     scBeaconGlow(g, crew, nf, c, X, Y);
     // 階段專屬作業特效
@@ -233,8 +232,6 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
     sceneRescueFx(g, inc, d, crew, c, X, Y, cx, cy);
     // 空中水柱（畫在車輛與人員之上，避免被遮住）
     scWaterStream(inc, g, c);
-    // 救護處置的放大框，疊在警示燈光暈之上
-    scOrdZoom(g, inc, crew, c, cx, cy, !!onMap);
     return eff;
   } finally {
     _scOnMap = prevOnMap;

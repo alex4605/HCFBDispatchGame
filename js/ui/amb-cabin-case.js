@@ -173,7 +173,7 @@ function ambcPlan(s) {
     .filter(
       ({ k }) =>
         !(
-          (k === 'rx' && s.ty !== 'acs' && !s.rx.length) ||
+          (k === 'rx' && s.ty !== 'acs' && !s.ords.length) ||
           (k === 'iv' && !s.iv) ||
           (k === 'shock' && !s.shk) ||
           (k === 'call' && !s.crit && (s.ty === 'med' || s.ty === 'inj')) ||
@@ -185,7 +185,8 @@ function ambcPlan(s) {
         ),
     )
     .map((x) => {
-      if (x.k === 'rx' && s.gave) return { ...x, n: '追蹤用藥反應' };
+      // 處置越多，這一步越長
+      if (x.k === 'rx') return { ...x, w: Math.max(x.w, Math.min(0.5, s.ords.length * 0.06)) };
       // 沒有外傷口的重大創傷不叫「止血」
       if (s.ty !== 'trauma' || x.k !== 'stop' || h.open) return x;
       return { ...x, n: h.fix ? '固定傷處' : '處理傷處' };
@@ -211,23 +212,35 @@ function ambcDone(s, k) {
   return j < 0 || s.i < j ? 0 : s.i > j ? 1 : s.p;
 }
 
-/** 依醫囑給藥時救護員說的話：預立醫囑自己給，線上醫療指導等醫師同意 @param {AmbcState} s */
+/** 畫面上的步驟名稱：處置時寫正在做哪一項 @param {AmbcState} s */
+function ambcStepName(s) {
+  const q = ambcOrdAt(s),
+    n = s.steps[s.i].n;
+  return q.o ? AMBC_ORD[q.o.id].n + (s.ords.length > 1 ? '（' + (q.i + 1) + '/' + s.ords.length + '）' : '') : n;
+}
+
+/** 依醫囑處置時救護員說的話：預立醫囑自己做，線上醫療指導等醫師同意 @param {AmbcState} s */
 function ambcRxTalk(s) {
-  if (s.gave) {
-    const n = s.rx[Math.min(s.rx.length - 1, Math.floor(s.p * s.rx.length))];
-    if (s.olmc.length) return s.p < 0.45 ? '醫師，' + s.olmc[0] + ' 在現場給了' : '好，再量一次血壓';
-    return s.awake && !s.kid ? '剛剛用了 ' + n + '，有比較好嗎？' : n + ' 用了，再量一次';
-  }
-  if (s.olmc.length) return s.p < 0.45 ? '醫師，' + s.olmc[0] + ' 可以給嗎？' : '醫師同意了，現在給';
-  if (s.ty === 'acs') {
-    const L = [
-      s.ids.includes('aspirin_po') ? '這個藥嚼碎再吞下去' : '',
-      s.ids.includes('ntg_sl') ? '這顆含在舌下，不要吞' : '',
-    ].filter(Boolean);
-    if (L.length) return L[Math.min(L.length - 1, Math.floor(s.p * L.length))];
-  }
-  if (!s.rx.length) return '有不舒服馬上跟我說';
-  return '準備 ' + s.rx[Math.min(s.rx.length - 1, Math.floor(s.p * s.rx.length))];
+  const q = ambcOrdAt(s);
+  if (!q.o) return '有不舒服馬上跟我說';
+  if (q.ask) return '醫師，' + AMBC_ORD[q.o.id].n + '，可以嗎？';
+  if (q.o.ask && q.p < 0.7) return '醫師同意了，現在做';
+  if (s.awake && q.o.id === 'aspirin_po') return '這個藥嚼碎再吞下去';
+  if (s.awake && q.o.id === 'ntg_sl') return '這顆含在舌下，不要吞';
+  return AMBC_ORD[q.o.id].n;
+}
+
+/** 處置那一步的說明：誰做、依什麼做、現在是哪一項 @param {AmbcState} s */
+function ambcRxNote(s) {
+  const o = ambcOrdAt(s).o,
+    by = !o
+      ? ''
+      : o.doc
+        ? '到場醫師執行：'
+        : (s.als ? 'EMT-P ' : '') + (o.ask ? '經線上醫療指導執行：' : '依預立醫囑執行：');
+  return (
+    (o ? by + o.nm + '。' : '先維持監測，不急著用藥。') + (s.held.length ? s.held.join('、') + ' 有禁忌，先不給。' : '')
+  );
 }
 
 /** 同行親友在哪一步說明病史 @type {Record<string, string>} */
@@ -418,15 +431,7 @@ function ambcNote(s) {
         ? '由同行的' + s.kin.r + '說明發生經過、過敏、平常吃的藥和過去病史。'
         : '問發生經過、過敏、平常吃的藥和過去病史。';
     case 'rx':
-      return (
-        (s.rx.length
-          ? (s.als ? 'EMT-P ' : '') +
-            (s.gave ? '在現場' : '') +
-            (s.olmc.length ? '經線上醫療指導執行：' : '依預立醫囑執行：') +
-            s.rx.join('、') +
-            (s.gave ? '。上車後看反應，再量一次生命徵象。' : '。')
-          : '先維持監測，不急著用藥。') + (s.held.length ? s.held.join('、') + ' 有禁忌，先不給。' : '')
-      );
+      return ambcRxNote(s);
     case 'card':
       return '確認身分和健保卡，掛號比較快。';
     case 'form':

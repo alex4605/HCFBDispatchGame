@@ -34,7 +34,7 @@ function ambcPatient(g, s, t, L) {
   });
   if (pads) civPads(g, L, k);
   if (s.pack && !foil) tacPackOver(g, L, s.pack, pads);
-  if (s.gave && s.ty !== 'rosc') scOrdCabin(g, L, s.ids, t);
+  ambcOrdGear(g, L, s, t);
 }
 
 /** 靜脈輸液：車頂掛著的點滴袋，一滴一滴流到手臂 @param {any} P @param {AmbcState} s @param {number} t @param {number} x */
@@ -147,14 +147,16 @@ function ambcArrest(P, s, t, x) {
     tacLucasDraw(g, 0.83 * m * 0.8, ambcPressing(s) ? t : 0);
     g.restore();
   }
-  // 面罩與甦醒球：約六秒一次
+  // 面罩與甦醒球：約六秒一次；接上呼吸機以後收起來
   const k = Math.max(0, Math.sin(t * (s.ty === 'rosc' ? 1.05 : 1.5))) ** 6;
-  P.C(x + 0.27, B.y + 0.29, 0.075, 'rgba(186,230,253,.85)');
-  P.C(x + 0.27, B.y + 0.29, 0.03, '#0ea5e9');
-  g.fillStyle = '#38bdf8';
-  g.beginPath();
-  g.ellipse((x + 0.12) * m, (B.y + 0.29) * m, 0.11 * m, (0.08 - k * 0.035) * m, 0, 0, TAU);
-  g.fill();
+  if (!ambcOrdVent(s)) {
+    P.C(x + 0.27, B.y + 0.29, 0.075, 'rgba(186,230,253,.85)');
+    P.C(x + 0.27, B.y + 0.29, 0.03, '#0ea5e9');
+    g.fillStyle = '#38bdf8';
+    g.beginPath();
+    g.ellipse((x + 0.12) * m, (B.y + 0.29) * m, 0.11 * m, (0.08 - k * 0.035) * m, 0, 0, TAU);
+    g.fill();
+  }
   if (zap) {
     g.strokeStyle = 'rgba(250,204,21,' + zap.toFixed(2) + ')';
     g.lineWidth = 3;
@@ -224,21 +226,17 @@ function ambcCrew(P, s, t) {
     // 身體跟著壓胸上下
     if (press && !s.lucas) y += Math.max(0, Math.sin(t * 11.5)) * 0.025;
   } else if (pose === 'assess') y += reach;
+  // 處置做到哪裡，人就站到哪裡
+  const ord = ambcOrdAt(s);
+  if (ord.o && pose === 'assess') x = ambcOrdX(s);
   // 處置離第三張座椅太近時，往前讓一點給坐在那裡的人
   if ((s.cop || (s.kin && s.kin.back)) && y < 0.8) x = Math.min(x, 2.62);
-  P.man(x, y, down, { ...o, pose });
+  if (ord.o && ord.o.doc) ambcOrdDoc(P, x, y, t);
+  else P.man(x, y, down, { ...o, pose });
   // 第二位：要顧呼吸道、扶頭頸時坐到頭側，其餘坐在空著的座椅
   if (s.men > 1 && ambcAtHead(s))
     P.man(s.k === 'shock' && !press ? 1.24 : AMBC_HEAD[0], AMBC_HEAD[1], 0, { t, pose: 'hands' }); // prettier-ignore
   else if (s.men > 1) P.man(x < 2.3 ? 2.56 : 1.8, 0.5, down, { t });
-  if (s.k === 'rx' && pose === 'assess' && !s.gave) {
-    // 針筒：一支一支推
-    const k = (t * 0.5) % 1,
-      sy = y + 0.27;
-    P.R(x - 0.035, sy, 0.05, 0.13, 'rgba(248,250,252,.95)', 0.01);
-    P.R(x - 0.025, sy + 0.02 + k * 0.05, 0.03, 0.09 - k * 0.05, '#f43f5e');
-    P.R(x - 0.014, sy + 0.13, 0.008, 0.06, '#94a3b8');
-  }
   if (s.k === 'card') {
     P.R(x - 0.09, y + 0.24, 0.18, 0.115, '#fdf2f8', 0.02);
     P.R(x - 0.07, y + 0.265, 0.05, 0.035, '#d4a017');
