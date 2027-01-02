@@ -1451,6 +1451,8 @@ interface GameState {
     old?: { t: string; site: number; n: string; day: number; who: string }[] };
   /** 火災調查科（js/sim/prev-fire-invest.js）：調查案件、宣導活動效果 */
   fi?: { cases: FiCase[]; fx: { a: string; x: number; y: number; until: number; src: string; m?: number }[]; log: { day: number; s: string }[]; nDone: number; nFail: number;
+    /** 矚目火警的全市效應（prev-fire-news.js）；nCity 因此沒發生的火警件數 */
+    news?: { n: string; day: number; p: number; a?: string }[]; nCity?: number;
     nSave?: number; per?: { done: number; fail: number; save: number }; awards?: { day: number; tier: string; pts: number }[];
     /** 社區事件（FI_EVT）：待回覆事件與各事件最近出現日 */
     evt?: { k: string; day: number } | null; evtH?: Record<string, number> };
@@ -1461,6 +1463,8 @@ interface FiCase {
   day: number; due: number; why: string[];
   /** 社會矚目（逾期扣分較重） */
   hi: number;
+  /** 上了新聞：之後的宣導效果擴及全市 */
+  news?: number;
   /** open 待勘查、lab 鑑定報告、act 待選宣導、done 結案、fail 逾期 */
   st: string;
   rdy: number; act: string; actDue?: number;
@@ -1494,6 +1498,8 @@ interface Incident {
   foot?: any;
   /** 火災調查科：逃生宣導範圍內，受困者自行避難機率 */
   fiEsc?: number;
+  /** 全市逃生宣導新聞期間發生的案件 */
+  fiNews?: number;
   /** 本案受惠的宣導活動、示範場所 */
   fiFx?: string[]; hzDemo?: number;
   /** 民眾通報細節 */

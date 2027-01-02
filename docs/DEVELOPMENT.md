@@ -73,7 +73,7 @@ git push origin v0.2.0
 
 ```text
 ├── index.html              # 入口（載入 dist/app.bundle.js）
-├── server.js               # Express 本機靜態伺服器
+├── server.js               # Express 本機靜態伺服器（預設只限本機連線；手機測試設 HOST=0.0.0.0）
 ├── css/                    # tokens／style／layout-responsive／panels／tactical／modals／hq-modals／title（依序載入，後面的蓋過前面）
 ├── src/                    # TypeScript ES Module 核心（經 src/bridge.ts 掛到全域）
 │   ├── core/               # rng.ts（確定性亂數）、sfx*.ts（音效與環境音）、chatter.ts、storage.ts
@@ -145,7 +145,7 @@ git push origin v0.2.0
 - **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **工程車俯視圖**：`js/tac/vehicles/tac-draw-work-veh.js`，車頭一律朝 +x。拖吊車 `tacRdTowDraw`（最後一個參數是重型）、防撞緩衝車 `tacRdTmaDraw`（`dir` 是開放車道在車身哪一側，燈板箭頭跟著轉）、垃圾車斗 `tacGarbBody`（投入口在車尾）、槽體 `tacTankBody`（`rear` 車尾在哪一頭）、電力工程車 `wkPower`、化災偵檢車 `wkEpa`、行動中風救護車 `wkMsu`、堆高機 `wkForklift`。新增工程車用 `wkBase`、`wkCab`、`wkBar` 組合；警示燈要畫在 `skyCar` 之後，夜裡才亮。大地圖上的車用 `artAt` 縮放。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
-- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.k` 跨局記下遇過的案類與由本局處理好幾件（「全部做過」類的成就共用，用 `achTodo(案類集合)` 看還差哪些，`r` 欄位列在成就頁；為民服務是 `KIND_SET.civic`、化災是 `KIND_SET.hazchem`、救生是 `KIND_SET.lifesave`；救護 `KIND_SET.emsMeet` 只要遇過就算，用 `achUnmet`）。「28秒、27秒、26秒、3250秒」（`jam`）跟著「車陣完全停滯」的無線電回報解鎖（`trafficUnitSlow` 判定停滯連續 8 秒）；塞車最多把車速降到三成，不會降到零。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
+- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。主體用 `aiFit(外框, 圖案)` 放進中央 40×40（四邊留 4），只有地面、海面等背景畫到邊，天空不另外上色，大小才會一致。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.k` 跨局記下遇過的案類與由本局處理好幾件（「全部做過」類的成就共用，用 `achTodo(案類集合)` 看還差哪些，`r` 欄位列在成就頁；為民服務是 `KIND_SET.civic`、化災是 `KIND_SET.hazchem`、救生是 `KIND_SET.lifesave`；救護 `KIND_SET.emsMeet` 只要遇過就算，用 `achUnmet`）。「28秒、27秒、26秒、3250秒」（`jam`）跟著「車陣完全停滯」的無線電回報解鎖（`trafficUnitSlow` 判定停滯連續 8 秒）；塞車最多把車速降到三成，不會降到零。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
 - **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/ui/boot-steps.js` 的 `stepsRun` 逐步執行 `bootSteps`。從選單讀檔也用同一個畫面：`saveLoadShow` 逐步執行 `saveLoadSteps`，期間 `booting` 為真、主迴圈停下；`saveLoad`、`saveApply` 仍一次跑完，結果相同。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`、`LOAD_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
@@ -249,6 +249,7 @@ git push origin v0.2.0
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部頁面排法**：每一科都是辦公室俯視圖、主管立繪與建議、業務分類按鈕、內容，由 `js/ui/hq-overview.js` 的 `hqHTML` 統一組合；分類按鈕一律用 `hqSegHTML`（`js/ui/hq-sec-mgmt.js`），各科頁面函式只回傳內容。連結寫成 `data-hqtab="科室:分類"` 或 `hqFocus('mgmt:lg')` 就能直接開到。業務分類有自己的負責人時，內容第一塊放 `hqSubHeadHTML(角色)`。
+- **矚目火警的全市效應**：`js/sim/prev-fire-news.js`。幅度 `FI_NEWS`（罹難 30%、重大（`lv` 3）25%、大型場所（`lv` 2）與地標 15%，由 `fiNewsRank` 判斷）、每日留存 `FI_NEWS_KEEP`、淡忘門檻 `FI_NEWS_MIN`。影響案類是有寫 `fi` 的火警；上新聞的案件查明原因後辦的宣導，對應案類也會擴及全市。火場周邊的宣導（`fiFx`）不淡忘，兩者取較高的一項。
 - **主管說的話**：科室主管在 `js/ui/hq-chief-lines.js`，業務負責人在 `js/ui/hq-chief-sub-lines.js`，分隊幹部在 `js/ui/stn-chief.js`。每句寫出現條件 `on`、內容 `t`、相關頁面 `go`，`u: 1` 表示該先處理。挑選在 `js/ui/hq-chief.js`，依日期與時段輪替，不用模擬亂數、不寫入存檔。
 - **人物立繪**：全部由 `js/ui/portrait-kit.js` 依規格組成（膚色、髮型、服裝、道具），局本部人物的規格在 `js/ui/portraits-cast.js`、名稱與配色在 `js/ui/portraits-hq.js`，各分隊幹部在 `js/ui/portraits-station.js`（長相由分隊名稱決定），案件到場單位（T-CERT、警察與特勤、防爆、毒化災、CIT）在 `js/ui/portraits-scene.js`，國軍在 `js/ui/portraits-army.js`（步兵與後備各一套：救災、面具、警戒哨、演練對抗）。加新人物只加規格，不要另外手畫一套臉。分隊頁面的值班幹部依序是分隊長或小隊長、資深隊員、役男、從缺（`stnLeadNow`）。
 - **裝備捐贈**：種類、用途說明、各車種用到的機會寫在 `js/sim/donate-gear.js` 的 `DON_GEAR`；選車清單依 `donGearRank`（出勤次數與轄區案件）排序，畫面在 `js/ui/hq-donate-gear.js`。
@@ -298,6 +299,7 @@ git push origin v0.2.0
 - **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
+- **同時開兩個分頁**：`js/sim/save-tabs.js` 記得每格存檔最後由這個分頁碰過的樣子，自動存檔前發現被別的分頁存過，就改存到空格，四格都滿則暫停並提醒。`js/ui/tab-sync.js` 收別的分頁的消息。成就、訓練過關、快速戰術成績這類寫進 localStorage 的累計紀錄，要在這裡合併，否則後寫的會蓋掉先寫的。
 - **存檔內容檢查**：存檔可能是別人給的檔案，`saveCheck` 先用 `js/sim/save-guard.js` 整理再遷移：文字裡的 HTML 符號換成全形、檢查必要欄位的型別。所以寫進 `S` 的文字不要含 HTML，新增必要欄位時在 `saveShapeOk` 補檢查；套用途中出錯會回到讀取前的進度。
 - **內容安全政策（CSP）**：寫在 `index.html` 的 meta，只執行遊戲自己的程式。畫面的 HTML 不能用 `onclick=` 之類的行內事件（用 `data-*`），要連新的外部網站得先加進政策；改了 `index.html` 的內嵌腳本，`npm run bundle` 會停下來並印出要換上的 sha256。
 
@@ -315,6 +317,7 @@ npm run test:fast           # 快速回歸（load / web / det / map / dispatch /
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試
 npm run test:play           # 試玩檢查：全部案類自動跑到結案
+npm run test:phone          # 手機實際點一遍；BROWSER=webkit node tests/regress.js phone 改用 Safari 的核心（CI 會跑）
 npm run test:chaos          # 試玩檢查：戰術案類隨機亂下令、亂按，之後仍要能結案
 npm run test:click          # 試玩檢查：管理頁面亂點
 npm test                    # build + interact + fast + tac

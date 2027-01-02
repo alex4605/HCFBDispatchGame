@@ -1,17 +1,17 @@
 /* 標題畫面、成就、水源部署圖的手機版與快速戰術完成度 */
 /* 標題畫面（js/ui/title.js）與成就（js/ui/achievements.js、achievement-icons.js） */
-#title{position:fixed;inset:0;z-index:94;overflow:auto;background:rgba(8,12,19,.62);backdrop-filter:blur(3px);color:var(--fg);font-family:var(--sans)}
+#title{position:fixed;inset:0;z-index:94;overflow:auto;background:rgba(8,12,19,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--fg);font-family:var(--sans)}
 #title[hidden]{display:none}
 body:has(#title:not([hidden])) :is(#guide,#dayrep){display:none}
 .tt-shade,.tt-fade{position:fixed;inset:0;pointer-events:none}
 .tt-fade{display:none;background:#05080d}
 /* 還沒開局：遊戲畫面本身當背景，介面收起來、地圖與戰術平面鋪滿 */
-body.tt-live #title{background:none;backdrop-filter:none}
+body.tt-live #title{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.tt-live .tt-shade{background:linear-gradient(90deg,rgba(6,9,14,.5),transparent 52%)}
 body.tt-live:has(#title:not(.tt-v-main)) .tt-shade{background:rgba(6,9,14,.66)}
 body.tt-live .tt-fade{display:block}
 body.tt-live :is(header,#calls,#right,#opinionBar,#mobNav,#zc,#mapbar,#legend,#roster,#tacTop,#tacWarn,#tacSide,#tacBot,#tacZoomBtn){display:none!important}
-.tt-v-main .tt-b{background:rgba(10,14,20,.6);border-color:rgba(255,255,255,.14);backdrop-filter:blur(8px);transition:background .16s,border-color .16s,transform .16s;animation:ttin .45s cubic-bezier(.2,.8,.3,1) both}
+.tt-v-main .tt-b{background:rgba(10,14,20,.6);border-color:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .16s,border-color .16s,transform .16s;animation:ttin .45s cubic-bezier(.2,.8,.3,1) both}
 .tt-v-main .tt-c>.tt-b{min-height:60px;padding:12px 18px}.tt-v-main .tt-c>.tt-b b{font-size:18px}
 .tt-v-main .tt-c>:nth-child(2){animation-delay:.06s}.tt-v-main .tt-c>:nth-child(3){animation-delay:.12s}.tt-v-main .tt-row .tt-b{animation-delay:.18s}
 .tt-v-main .tt-b:hover,.tt-v-main .tt-b:focus-visible{background:rgba(28,35,45,.9);border-color:rgba(255,255,255,.34);transform:translateX(5px)}
@@ -67,8 +67,8 @@ body.tt-live #tcv{border:0;border-radius:0}
 .ach-g{display:flex;justify-content:space-between;margin:14px 0 0;font-size:14px;font-weight:600}
 .ach-g span{font:600 12px var(--mono);color:var(--fg2)}
 .ach-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:8px}
-.ach-ic{display:block;flex:none;width:48px;height:48px;border-radius:12px;box-shadow:0 0 0 1px var(--line2)}
-.ach:not(.got) .ach-ic{filter:grayscale(1) brightness(.95);opacity:.75}.ach.got .ach-ic{box-shadow:0 0 0 1.5px var(--amb)}
+.ach-ic{display:block;flex:none;width:48px;height:48px;border-radius:12px;outline:1.5px solid rgba(160,174,190,.5);outline-offset:-1.5px}
+.ach:not(.got) .ach-ic{filter:grayscale(1) brightness(.95);opacity:.75}.ach.got .ach-ic{outline-color:var(--amb)}
 .ach>div{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .ach{position:relative;display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:rgba(19,23,29,.7);overflow:hidden}
 .ach b{font-size:14px;color:var(--fg2)}.ach span{font-size:12.5px;line-height:1.5;color:var(--fg2)}
@@ -76,7 +76,7 @@ body.tt-live #tcv{border:0;border-radius:0}
 .ach .ach-r{font-size:12px;color:#8b96a5}
 .ach em{font:500 11.5px var(--mono);color:var(--fg2)}
 .ach i{position:absolute;left:0;bottom:0;height:3px;width:var(--v);background:var(--blu)}
-.ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got em{color:var(--amb)}
+.ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got q{color:#b8a581}.ach.got em{color:var(--amb)}
 /* 還沒看過的新成就：成就頁的標籤、選單按鈕與主選單的點 */
 .ach.new{box-shadow:0 0 0 1px var(--amb),0 0 22px rgba(240,168,56,.22)}
 .ach.new::after{content:'新';position:absolute;right:0;top:0;padding:2px 9px 3px;border-radius:0 0 0 var(--r-md);background:var(--amb);color:#241703;font-size:12px;font-weight:700}
@@ -91,9 +91,9 @@ body.tacfx #achPop,body:has(#title:not([hidden])) #achPop{visibility:hidden}
 #achPop.is-tac .ap{pointer-events:none}
 #achPop.out .ap{animation:apOut .3s ease-in both}
 .ap-m{position:relative;flex:none;display:grid;place-items:center;width:72px;height:72px}
-.ap-m .ach-ic{position:relative;width:68px;height:68px;border-radius:17px;box-shadow:0 0 0 2.5px #ffd35a,0 5px 16px rgba(0,0,0,.5);animation:apMedal .8s .12s cubic-bezier(.2,1.5,.4,1) both}
+.ap-m .ach-ic{position:relative;outline:0;width:68px;height:68px;border-radius:17px;box-shadow:0 0 0 2.5px #ffd35a,0 5px 16px rgba(0,0,0,.5);animation:apMedal .8s .12s cubic-bezier(.2,1.5,.4,1) both}
 .ap-ics{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.ap-ics .ach-ic{width:33px;height:33px;border-radius:9px;box-shadow:0 0 0 1.5px #ffd35a}
+.ap-ics .ach-ic{outline:0;width:33px;height:33px;border-radius:9px;box-shadow:0 0 0 1.5px #ffd35a}
 .ap-ray{position:absolute;inset:-34px;border-radius:50%;background:repeating-conic-gradient(rgba(255,211,90,.34) 0 11deg,transparent 11deg 30deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:apRay 6s linear both}
 .ap-m>i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--c);opacity:0;animation:apSpark .85s .34s ease-out}
 .ap-t{position:relative;min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}

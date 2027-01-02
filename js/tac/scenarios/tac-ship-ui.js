@@ -149,7 +149,7 @@ const TAC_SHIP_WORDS = [
   [/浴室跟房間/g, '廁所跟艙房'],
   [/一間一間/g, '一艙一艙'],
   [/房間/g, '艙房'],
-  [/(?<![舷門])窗口/g, '舷窗'],
+  [/(^|[^舷門])窗口/g, '$1舷窗'], // 不用 lookbehind：16.4 之前的 Safari 會整個載不進來
 ];
 /** @param {any} B @param {string} s */
 function tacShipWords(B, s) {

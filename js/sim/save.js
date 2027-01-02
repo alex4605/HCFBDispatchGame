@@ -287,6 +287,7 @@ try {
 } catch {}
 function saveSetSlot(slot) {
   saveSlot = Math.max(1, Math.min(SAVE_SLOTS, slot | 0 || 1));
+  saveSee(saveSlot);
   try {
     localStorage.setItem('hcfb.saveSlot', String(saveSlot));
   } catch {}
@@ -295,6 +296,7 @@ function saveSetSlot(slot) {
 function saveWrite(snap, slot) {
   try {
     localStorage.setItem(saveKey(slot || saveSlot), JSON.stringify(snap));
+    saveSee(slot || saveSlot);
     return true;
   } catch {
     return false;
@@ -344,6 +346,7 @@ function saveNewest() {
 let saveFail = false; // 上一次自動存檔沒寫進去：只在剛開始失敗時提醒，不每天重複
 function saveAuto() {
   if (S.over || TRAIN.inc || S.side) return;
+  if (!saveOwnSlot()) return;
   const bad = !saveWrite(saveSnapshot());
   if (bad && !saveFail)
     uiToast(
@@ -377,6 +380,19 @@ function saveStamp(ts) {
 
 let savePend = null;
 
+/** 匯入的存檔沒有格子：自動存檔放哪一格（目前這格空著就用它，不然第一個空格；四格都滿回傳 0） */
+function saveFreeSlot() {
+  for (const i of [saveSlot, 1, 2, 3, 4]) if (!saveMark(i)) return i;
+  return 0;
+}
+/** 匯入前說清楚之後會存到哪一格，免得蓋掉自己的進度 */
+function saveImportNote() {
+  const i = saveFreeSlot();
+  return i
+    ? '讀取後每日自動存到空白的第 ' + i + ' 格，其他存檔不受影響。'
+    : '<b>四格都有存檔，讀取後每日結算會蓋掉第 ' + saveSlot + ' 格</b>；想保留請先取消，另選一格設為自動存檔。';
+}
+
 /** 讀取或刪除前的確認；沒有待確認的回傳空字串 */
 function savePendHTML() {
   let pend = '';
@@ -390,6 +406,7 @@ function savePendHTML() {
         saveDesc(savePend.v) +
         '</b>）' +
         (TITLE.on && !TITLE.live ? '' : '將取代目前進度，進行中的案件不會保留。') +
+        (savePend.slot ? '' : saveImportNote()) +
         '確定讀取？';
     pend =
       '<div class="note" style="margin:6px 0 2px;padding:8px 10px;background:rgba(245,158,11,.14);border-left:3px solid #f59e0b;color:var(--fg)">' +
@@ -457,6 +474,9 @@ function saveHTML(live = true) {
     (storageAvailable()
       ? ''
       : '<div class="sub save-note red"><b>這個瀏覽器目前無法使用本機儲存</b>（常見於嵌入在其他網站的頁面、封鎖第三方 Cookie 或無痕模式）。存檔只會保留到關閉分頁為止，請用下方「匯出目前進度」下載存檔檔，下次再「匯入存檔檔」。</div>') +
+    (/^((?!Chrom|Android|CriOS|FxiOS).)*Safari/.test(navigator.userAgent)
+      ? '<div class="sub save-note">Safari 可能會刪除好幾天沒開的網頁的存檔。隔一陣子才會再玩的話，請先匯出。</div>'
+      : '') +
     '<div class="save-list">' +
     rows +
     '</div><div class="row save-io" style="justify-content:flex-start;gap:6px;padding:4px 0;flex-wrap:wrap">' +
@@ -485,8 +505,9 @@ function* saveLoadSteps(v, slot, from) {
       S.side = 'title';
     }
   }
-  if (!err && slot) saveSetSlot(slot);
+  if (!err) saveSetSlot(slot || saveFreeSlot() || saveSlot);
   if (!err) {
+    tabSay();
     if (S.mode && S.mode !== 'new') guideStop();
     else guideLoad();
   }

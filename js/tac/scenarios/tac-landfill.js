@@ -308,8 +308,7 @@ function tacFillDraw(g, G, B, n, x, r, k, dark) {
     ydHeap(P, r[2] * q, r[3] * q * 0.8, ['#6b5333', '#7d6340', '#90734c'], ['#8a6d47', '#5f4a2e'], 4, 0.16);
   } else if (k === 'leach') {
     g.fillStyle = '#23302a';
-    g.beginPath();
-    g.roundRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.12, r[2] * 0.76, r[3] * 0.76, 10);
+    scRR(g, r[0] + r[2] * 0.12, r[1] + r[3] * 0.12, r[2] * 0.76, r[3] * 0.76, 10);
     g.fill();
     g.strokeStyle = '#8a857a';
     g.lineWidth = 2;
