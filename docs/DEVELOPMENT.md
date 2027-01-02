@@ -73,7 +73,7 @@ git push origin v0.2.0
 
 ```text
 ├── index.html              # 入口（載入 dist/app.bundle.js）
-├── server.js               # Express 本機靜態伺服器
+├── server.js               # Express 本機靜態伺服器（預設只限本機連線；手機測試設 HOST=0.0.0.0）
 ├── css/                    # tokens／style／layout-responsive／panels／tactical／modals／hq-modals／title（依序載入，後面的蓋過前面）
 ├── src/                    # TypeScript ES Module 核心（經 src/bridge.ts 掛到全域）
 │   ├── core/               # rng.ts（確定性亂數）、sfx*.ts（音效與環境音）、chatter.ts、storage.ts
