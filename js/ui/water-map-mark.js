@@ -106,8 +106,7 @@ function wmParked(g, x, y, len, ang) {
   g.fillStyle = '#c9ccd0';
   g.strokeStyle = '#1b1d20';
   g.lineWidth = 1;
-  g.beginPath();
-  g.roundRect(-len / 2, -w / 2, len, w, w * 0.3);
+  scRR(g, -len / 2, -w / 2, len, w, w * 0.3);
   g.fill();
   g.stroke();
   g.fillStyle = '#26333f';

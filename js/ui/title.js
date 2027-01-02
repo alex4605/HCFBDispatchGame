@@ -250,6 +250,7 @@ function titleStart(mode, slot, trait) {
   const ids = Object.keys(TRAITS).filter((k) => k !== 'none');
   traitStart(trait === 'luck' ? ids[Math.floor(traitRoll(50) * ids.length)] : trait);
   saveSetSlot(slot);
+  tabSay();
   msg = '';
   if (mode === 'rescue') rescueStart();
   traitBoot();

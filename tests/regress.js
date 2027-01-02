@@ -1,4 +1,4 @@
-// 回歸測試（Playwright，無頭 Chromium）：node tests/regress.js [all|lint|load|web|det|map|normal|dispatch|rules|tac|handoff|school|wall|sday|haz|fi|sec|mci|save|soak|play|chaos|click|fast]
+// 回歸測試（Playwright，無頭 Chromium）：node tests/regress.js [all|lint|load|web|det|map|normal|dispatch|rules|tac|handoff|school|wall|sday|haz|fi|sec|mci|save|phone|soak|play|chaos|click|fast]
 // det：固定劇本跑完後把整體狀態取雜湊，與 tests/golden.json 比對；重構／效能優化必須逐位元不變。刻意改動玩法時用 UPDATE_GOLDEN=1 更新
 // 需要可 require('playwright') 的環境；直接開啟 index.html，不需要伺服器
 // 亂數固定種子（預設 1，可用 SEED=123 指定），同一種子每次結果相同；失敗時會印出重現指令
@@ -27,6 +27,7 @@ const FAST = [
   'mci',
   'handoff',
   'save',
+  'phone',
 ];
 const ALL = [
   'load',
@@ -46,6 +47,7 @@ const ALL = [
   'fi',
   'sday',
   'rules',
+  'phone',
 ];
 const which = process.argv[2] || 'all';
 
@@ -83,8 +85,8 @@ async function runFast() {
   }
   if (which === 'all' || which === 'lint') lint();
   if (which !== 'lint') {
-    const { chromium } = require('playwright');
-    const b = await chromium.launch();
+    // BROWSER=webkit：Safari 的核心；預設 chromium
+    const b = await require('playwright')[process.env.BROWSER || 'chromium'].launch();
     for (const n of which === 'all' ? ALL : [which]) await (n in play ? play[n] : require('./regress/' + n))(b);
     await b.close();
   }

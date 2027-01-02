@@ -479,6 +479,7 @@ function createAppSandbox(opts = {}) {
       setItem: (k, v) => storage.set(k, String(v)),
       removeItem: (k) => storage.delete(k),
     },
+    navigator: { userAgent: '' },
     location: { search: `?seed=${seed}&pause=1`, href: `http://localhost:3000/?seed=${seed}&pause=1` },
     innerWidth: width,
     innerHeight: height,

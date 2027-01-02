@@ -26,6 +26,18 @@ function achSave() {
   } catch {}
 }
 
+/** 別的分頁存了成就：合併進來，這個分頁之後再存才不會蓋掉 @param {any} v */
+function achMerge(v) {
+  if (!v || typeof v !== 'object') return;
+  for (const id in v.d || {})
+    if (!ACH.d[id]) {
+      ACH.d[id] = v.d[id];
+      if ((v.n || []).includes(id)) ACH.n.push(id);
+    }
+  for (const id in v.c || {}) ACH.c[id] = Math.max(ACH.c[id] || 0, v.c[id]);
+  for (const k in v.k || {}) ACH.k[k] = Math.max(ACH.k[k] || 0, v.k[k]);
+}
+
 const achCnt = (k) => ACH.c[k] || 0;
 /** 只在臨危受命計算 */
 const achRb = (f) => () => (legacyRescue() ? f() : 0);

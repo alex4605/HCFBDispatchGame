@@ -1,6 +1,7 @@
 /* 頂欄逐級收納、手機與平板版面、輿情區與關係溫度計 */
 /* 行動裝置專用元件預設於桌面隱藏；次要頂欄按鈕組於桌面維持原行內排版 */
 .mob-only{display:none}
+#btnFs[hidden]{display:none!important}
 .hdr-extra,.hdr-pop,.hdr-places,.hdr-more{display:contents}
 /* 桌面頂欄固定一排：放不下時由 js/ui/header-fit.js 量剩餘寬度，依序加上 fit1～fit8（累加），逐級收納 */
 header{position:relative}
@@ -127,7 +128,7 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
 .civ-good{border-color:var(--grn)!important}
 
 /* 指揮中心下方即時輿情區（新聞跑馬燈＋網路即時評論） */
-#opinionBar{flex:none;display:flex;flex-direction:column;background:var(--pnl);border-top:1px solid var(--line2);z-index:8;user-select:none}
+#opinionBar{flex:none;display:flex;flex-direction:column;background:var(--pnl);border-top:1px solid var(--line2);z-index:8;-webkit-user-select:none;user-select:none}
 #opinionBar .op-news{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px 0 10px;background:linear-gradient(90deg,rgba(18,22,28,.96) 0%,rgba(14,17,22,.94) 100%);border-bottom:1px solid var(--line)}
 #opinionBar.collapsed .op-news{border-bottom:0}
 #opinionBar .op-live{flex:none;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:var(--r-xs);background:rgba(56,211,159,.1);border:1px solid rgba(56,211,159,.28);color:var(--grn);font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
@@ -202,7 +203,7 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
 @media (min-width:1025px),(min-width:821px) and (pointer:fine){#calls{display:flex;flex-direction:column}}
 #calls>*{flex-shrink:0}
 #calls .callft{margin:auto -8px -9px;position:sticky;bottom:-9px;z-index:2}
-#calls .relg{padding:8px 10px 10px;background:var(--pnl-glass);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+#calls .relg{padding:8px 10px 10px;background:var(--pnl-glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
 #calls .relg-hd{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;color:var(--fg2);margin-bottom:6px}
 #calls .relg-hd span{font-size:10.5px;font-weight:400;color:var(--fg3)}
 #calls .callft{container-type:inline-size}
@@ -252,3 +253,5 @@ header.fit8 #btnSday{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ell
  /* 矮螢幕：詳情頁首不固定在上方，否則會佔掉大半畫面、蓋住下方按鈕 */
  #detail .dtop{position:static}
 }
+/* iPhone：輸入欄的字小於 16px 時，點進去整頁會自動放大 */
+@supports (-webkit-touch-callout:none){input:not([type=range]):not([type=checkbox]),select,textarea{font-size:16px!important}}

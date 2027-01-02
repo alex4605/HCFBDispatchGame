@@ -87,8 +87,9 @@ function trainCard(i, btn) {
     '</div></div>'
   );
 }
+const TRAIN_KEY = 'hcfb.train';
 try {
-  const v = JSON.parse(localStorage.getItem('hcfb.train') || 'null');
+  const v = JSON.parse(localStorage.getItem(TRAIN_KEY) || 'null');
   if (v && Array.isArray(v.pass)) TRAIN.pass = Array.from({ length: TRAIN_N }, (_, i) => (v.pass[i] ? 1 : 0));
 } catch {}
 const tacUnlocked = () => TRAIN.pass.slice(0, 3).every(Boolean);
@@ -99,9 +100,13 @@ function trainSkip() {
   msg = '已跳過教學，取得現場指揮權；之後仍可回消防學校與田埔山域訓練場練習。';
   dirty();
 }
+/** 別的分頁過了關：兩邊通過的都算 @param {any} v */
+function trainMerge(v) {
+  if (v && Array.isArray(v.pass)) TRAIN.pass = TRAIN.pass.map((x, i) => (x || v.pass[i] ? 1 : 0));
+}
 function trainSave() {
   try {
-    localStorage.setItem('hcfb.train', JSON.stringify({ pass: TRAIN.pass }));
+    localStorage.setItem(TRAIN_KEY, JSON.stringify({ pass: TRAIN.pass }));
   } catch {}
 }
 const tacFireOut = (B) => B.peak > 0 && !B.cells.some((x) => x.h > 0.05);
