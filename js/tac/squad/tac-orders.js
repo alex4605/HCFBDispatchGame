@@ -60,8 +60,18 @@ function tacMaskNeed(B, q, ns) {
   if (!tacSafe(tacCel(B, ns[0], ns[1]))) return true;
   return tacHiR(B) && ns[0] >= B.of && B.cells.some((x) => x.f === B.of && (x.h > 0.05 || x.s > 0.2));
 }
+/** 已經知道位置、沒被壓住的受困者：找到的、在窗邊呼救的（民眾只說「裡面有人」的還要搜） @param {any} x */
+const tacFetchOn = (x) => !!x && tacPinFree(x) > 0 && (x.srch >= 1 || !!x.call);
+/** 「搬運傷者」這一格能不能下；其餘條件與搜索相同 @param {any} B @param {any} q @param {number} f @param {number} c */
+function tacFetchCan(B, q, f, c) {
+  const x = f === undefined || f < 0 ? null : tacCel(B, f, c);
+  if (x && x.vic > 0 && (x.pin || 0) > 0 && !tacFetchOn(x))
+    return x.rub ? '傷患被壓住，要先「支撐」再「破壞救援」才搬得動' : '傷患被夾住，要先「破壞救援」脫困才搬得動';
+  return tacFetchOn(x) ? tacCan(B, q, 'search', f, c) : '這裡沒有看得到的受困者';
+}
 // 小組拒絕命令：回傳以「拒絕：」開頭的原因（'' 表示接受）。機器人不會拒絕
 function tacRefuse(B, q, k, f, c) {
+  if (k === 'fetch') k = 'search';
   if (q.ty === 'robot' || q.ty === 'ladder' || q.down) return '';
   if (
     k === 'exit' ||

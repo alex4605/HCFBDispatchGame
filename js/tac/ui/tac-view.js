@@ -102,6 +102,7 @@ function tacOpen(inc) {
   stratT = 0;
   inc.tac.played = 1;
   tacPaceOpen(inc);
+  tacHereMark(inc);
   const tacEl = domEl('tac');
   tacEl.hidden = false;
   tacEl.dataset.mpane = '';
@@ -149,6 +150,8 @@ function tacDefault(B, q, f, c) {
     srch = x.sl >= 1 ? 'search2' : 'search';
   const can = (k) => !(tacCan(B, q, k, f, c) || tacRefuse(B, q, k, f, c));
   const wrX = B.chemK && B.chem && tacCP(B.chem).wr;
+  // 人已經看得到：搬運；還沒找到才搜索
+  const fetch = tacFetchOn(x) && !((x.hz || 0) > tacPPEx(q, 'search')) && can('fetch');
   // 屋頂分區（RF）智慧預設：避難民眾優先救援、帶電太陽能優先滅火器、火點射水、餘燼殘火
   if (f === B.F) {
     if (q.ty === 'ladder') return !(B.roofV > 0) && x.h > 0.03 && can('master') ? 'master' : 'roofres';
@@ -166,6 +169,7 @@ function tacDefault(B, q, f, c) {
     if (B.water.mode === 'flood' && (B.water.floodLv || 0) > 0.25 && q.ty === 'pump' && can('drain')) return 'drain';
     if ((n.bar || n.tetra) && !x.rope && can('trv')) return 'trv';
     if (n.water && !x.sub && can('throw')) return 'throw';
+    if (fetch) return 'fetch';
     if (can('search')) return 'search';
     return 'move';
   }
@@ -177,11 +181,12 @@ function tacDefault(B, q, f, c) {
   }
   if (B.rtf && !B.rtf.cleared) {
     if (tacRtfZone(B, f, c) === 'warm' && can('rtf')) return 'rtf';
-    if (tacRtfZone(B, f, c) === 'cold' && can('search')) return 'search';
+    if (tacRtfZone(B, f, c) === 'cold' && can('search')) return fetch ? 'fetch' : 'search';
   }
   // 救護編組（醫療大傷場與條件式案類）：受困者先醫療處置，其餘傷患搬運
   if (q.ty === 'ems' && !B.psych) {
     if (x.vic > 0 && (x.pin || 0) > 0 && can('care')) return 'care';
+    if (fetch) return 'fetch';
     if (x.vic > 0 && can('search')) return 'search';
     return 'move';
   }
@@ -232,12 +237,14 @@ function tacDefault(B, q, f, c) {
   if ((x.crowd || 0) > 0.3 && can('clear')) return 'clear';
   if (x.rub) {
     if (!x.shore && can('shore')) return 'shore';
+    if (fetch) return 'fetch';
     if (!x.loc && can('locate')) return 'locate';
     if ((x.pin || 0) > 0 && x.shore && can('extr')) return 'extr';
     if ((x.pin || 0) > 0 && x.vic > 0 && !tacCared(x) && can('care')) return 'care';
   }
   if ((x.pin || 0) > 0 && !x.rub) {
     if (!x.stab && can('stab')) return 'stab';
+    if (fetch) return 'fetch';
     if (x.stab && can('extr')) return 'extr';
     if (x.vic > 0 && !tacCared(x) && can('care')) return 'care';
   }
@@ -248,6 +255,8 @@ function tacDefault(B, q, f, c) {
       return (q.ty === 'pump' || q.sk === 'volp') && can('attack') ? 'attack' : can('beat') ? 'beat' : 'move';
     return x.emb && can('overhaul') ? 'overhaul' : can('brk') ? 'brk' : 'move';
   }
+  // 看得到的人先帶出來；火還在燒的，有水線的組先打火
+  if (fetch && !(x.h > 0.05 && (q.ty === 'pump' || q.vol))) return 'fetch';
   // 一般義消（屋外過渡射水／周界／殘火／乾淨無煙空間初期搜索）
   if (q.sk === 'vol') {
     if (x.h > 0.05 && can('trans')) return 'trans';
@@ -279,7 +288,7 @@ function tacDefault(B, q, f, c) {
     if (q.ty === 'robot') return 'attack';
     return (x.hz || 0) > tacPPEx(q, 'search') ? 'move' : srch;
   }
-  if (q.ty === 'vent') return !B.out && can('vent') ? 'vent' : srch;
+  if (q.ty === 'vent') return !B.out && tacCmdRel(B, 'vent') && can('vent') ? 'vent' : srch;
   return (x.hz || 0) > tacPPEx(q, 'search') ? 'move' : srch;
 }
 // 選取：一般點選＝單選；Shift／Ctrl＝加入或移除；框選＝框內全部

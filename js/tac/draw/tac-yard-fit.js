@@ -289,6 +289,11 @@ function ydBoom(g, r, M, b) {
   g.fillStyle = 'rgba(0,0,0,.3)';
   g.fillRect(-L / 2, -M * 0.4, L, M * 0.8);
   g.translate(-3, -4);
+  // 車身倒在吊臂根部，吊臂壓在上面
+  g.save();
+  g.translate(-L * 0.29, 0);
+  raCraneBody(P, L * 0.42);
+  g.restore();
   FN_ART.boom(P, L, M * 1.05, {});
   g.restore();
 }

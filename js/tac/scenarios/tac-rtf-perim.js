@@ -1,14 +1,8 @@
 // 戰術指揮：高危 RTF 外圍部署繪製（封鎖線、三角錐、警車停放規劃與畫面外車輛提示）
 // 由 tacRtfOverlay（tac-rtf-draw.js）呼叫；本檔只讀取 B.rtf 繪圖
 'use strict';
-// ===== 外圍部署：黃黑警戒膠帶封鎖線、三角錐、警車（車門開啟＋車門後掩蔽警戒）、霹靂／NPASOG 特勤車、交管員警 =====
-function tacRtfDrawPerimeter(g, G, B, R, T) {
-  const bd = G.band,
-    ur = tacPR(G.t);
-  const flash = Math.floor(tacLightClock() * 6) % 2;
-  const bcx = G.bx + G.bw / 2,
-    bcy = G.by + G.bh / 2;
-  g.save();
+/** 封鎖線：黃黑警戒膠帶繞現場一圈 @param {any} g @param {any} G @param {number} T */
+function tacRtfTape(g, G, T) {
   // 1) 封鎖線（黃黑警戒膠帶，柱間微垂並隨風擺動）
   const m = 14,
     x0 = G.bx - m,
@@ -71,12 +65,9 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     g.fillStyle = '#111827';
     g.fillText(tl, lx, ly);
   }
-  const roadSides = TAC_SIDES.filter((s) => B.sd[s] && B.sd[s].road);
-  if (!roadSides.length) {
-    g.restore();
-    return;
-  }
-  const seg = tacBandSeg(bd);
+}
+/** 道路兩端的三角錐與交管員警 @param {any} g @param {any} B @param {any} bd @param {any} seg @param {string[]} roadSides @param {number} ur @param {number} T */
+function tacRtfRoadEnds(g, B, bd, seg, roadSides, ur, T) {
   // 2) 道路兩端：三角錐管制＋交管員警（揮動指揮棒）
   for (const s of roadSides) {
     const [A, Z] = seg[s],
@@ -125,6 +116,24 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
       g.restore();
     }
   }
+}
+// ===== 外圍部署：黃黑警戒膠帶封鎖線、三角錐、警車（車門開啟＋車門後掩蔽警戒）、霹靂／NPASOG 特勤車、交管員警 =====
+function tacRtfDrawPerimeter(g, G, B, R, T) {
+  const bd = G.band,
+    ur = tacPR(G.t);
+  const flash = Math.floor(tacLightClock() * 6) % 2;
+  const bcx = G.bx + G.bw / 2,
+    bcy = G.by + G.bh / 2;
+  g.save();
+  if (G.rs) tacRsTape(g, G, T);
+  else tacRtfTape(g, G, T);
+  const roadSides = TAC_SIDES.filter((s) => B.sd[s] && B.sd[s].road);
+  if (!roadSides.length) {
+    g.restore();
+    return;
+  }
+  const seg = tacBandSeg(bd);
+  if (!G.rs) tacRtfRoadEnds(g, B, bd, seg, roadSides, ur, T);
   // 3) 各警組的車輛：固定車位（不重疊），裝甲越重越靠近現場；車位不足時，裝甲較輕的車輛移到畫面外
   const PL = tacRtfPerimPlan(G, B, R, roadSides, seg);
   for (const it of PL.on) {
@@ -136,11 +145,14 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     // 車位換手（裝甲車到場後警車讓位）時平滑移動；初次到場從道路端駛入（約 1.5 秒遊戲時間，減速停車）
     const ar = Math.min(1, Math.max(0, (S.t - (p.arrT || -99)) / 1.5)),
       ease = 1 - Math.pow(1 - ar, 3);
-    if (p.pkx === undefined || p.pkS !== it.s) {
+    if (!G.rs && (p.pkx === undefined || p.pkS !== it.s)) {
       const hz = it.s === 'n' || it.s === 's',
         e = i % 2 ? seg[it.s][1] + len : seg[it.s][0] - len;
-      p.pkx = hz ? e : it.x;
-      p.pky = hz ? it.y : e;
+      // 打開畫面時就在場的直接停在車位上
+      const on = tacHere(p);
+      if (TAC.here) TAC.here.delete(p);
+      p.pkx = hz && !on ? e : it.x;
+      p.pky = hz || on ? it.y : e;
       p.pkS = it.s;
     }
     const kk = ar < 1 ? ease * 0.25 + 0.02 : 0.12;
@@ -181,7 +193,10 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
     });
     g.restore();
   }
-  for (const p of PL.off) p.pkx = undefined;
+  for (const p of PL.off) {
+    p.pkx = undefined;
+    if (TAC.here) TAC.here.delete(p); // 之後排到車位才開進來
+  }
   // 畫面外的警用／軍用車輛：在第一條道路末端（車位之外）標示數量與車種
   if (PL.off.length) {
     const s = roadSides[0],
@@ -228,7 +243,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
   }
   // 5) 冷區消防／救護集結點（消防車輛停於畫面外）
   {
-    const cr = tacCorners(G, B.arr)[0];
+    const cr = G.rs ? null : tacCorners(G, B.arr)[0];
     if (cr) {
       g.fillStyle = 'rgba(234,179,8,.14)';
       g.fillRect(cr[0] + 3, cr[1] + 3, cr[2] - 6, cr[3] - 6);
@@ -298,6 +313,7 @@ function tacRtfPerimPlan(G, B, R, roadSides, seg) {
   const ord = (lv ? R.pol.concat([lv]) : R.pol.slice()).sort(
     (a, b) => (TAC_POL_ARMOR[b.tier] || 1) - (TAC_POL_ARMOR[a.tier] || 1) || a.id - b.id,
   );
+  if (G.rs) return tacRsRtfCars(G, B, ord);
   const on = [],
     off = [];
   ord.forEach((p, i) => {

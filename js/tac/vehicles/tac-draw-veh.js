@@ -96,8 +96,10 @@ function tacAmbClosedDoors(g, L, W, lv, AG, kind) {
 }
 // 不開警示燈的勤務狀態（與路況系統的不鳴笛車一致）
 const TAC_LIGHT_OFF_ST = new Set(['idle', 'oos', 'back', 'dgo', 'duty', 'fill', 'filling']);
-/** 這台車現在不開警示燈：不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
-const tacLightOff = (u) => TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u);
+/** 本身沒有警示燈的單位：救生艇由拖車拖著走，燈在拖車上；消防機器人卸下車作業後也沒有 @param {any} u */
+const unitNoLamp = (u) => u.code === '艇' || (u.code === '履' && u.st === 'work');
+/** 這台車現在不開警示燈：沒有燈的單位、不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
+const tacLightOff = (u) => unitNoLamp(u) || TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u) || hjDark(u);
 /** 現場室外的車：畫車，再依夜色與雨勢變暗、亮燈 */
 function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);
@@ -115,7 +117,9 @@ function tacVehKitId(o) {
 }
 /** 車身外觀會用到的資料，變了就要重畫 @param {any} u @param {number} L @param {number} W */
 const tacVehKey = (u, L, W) =>
-  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, tacVehKitId(u.vstats), tacVehKitId(u.cfg)].join('|');
+  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, tacVehKitId(u.vstats), tacVehKitId(u.cfg), tacBoatOut(u)].join(
+    '|',
+  );
 /** 車輛不會動的部分：陰影、輪胎、駕駛室、車身與車頂器材 @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W @param {any} V @param {any} o */
 function tacVehBase(g, u, T, L, W, V, o) {
   const { R, amb, bl, cabL, cabR, hl, hw, st, x0 } = V,
@@ -124,7 +128,11 @@ function tacVehBase(g, u, T, L, W, V, o) {
   g.fillStyle = 'rgba(0,0,0,.38)';
   scRR(g, -hl + 2, -hw + 2.5, L, W, cabR);
   g.fill();
-  const ax = L > W * 4.2 ? [hl - cabL * 0.55, -hl + L * 0.28, -hl + L * 0.14] : [hl - cabL * 0.55, -hl + L * 0.2];
+  const ax = V.cmd
+    ? [hl - L * 0.18, -hl + L * 0.2]
+    : L > W * 4.2
+      ? [hl - cabL * 0.55, -hl + L * 0.28, -hl + L * 0.14]
+      : [hl - cabL * 0.55, -hl + L * 0.2];
   g.fillStyle = '#0b0d10';
   for (const x of ax) {
     g.fillRect(x - W * 0.2, -hw - W * 0.06, W * 0.4, W * 0.14);
@@ -135,19 +143,24 @@ function tacVehBase(g, u, T, L, W, V, o) {
     return;
   }
   if (st === 'boat') {
-    tacVehBoat(g, V);
+    tacVehBoat(g, V, tacBoatOut(u));
     return;
   }
-  if (amb) tacVehAmbCab(g, u, V);
-  else tacVehCab(g, V);
-  // 車身後段設備區與各車種專屬外觀（tac-draw-veh-body.js）
-  tacVehBody(g, u, T, L, W, V);
-  // 外掛小型發電機（獨立於底盤等級）
+  if (V.cmd)
+    tacVehCmd(g, V); // 指揮車：廂型車或休旅車（tac-veh-cmd.js）
+  else {
+    if (amb) tacVehAmbCab(g, u, V);
+    else tacVehCab(g, V);
+    // 車身後段設備區與各車種專屬外觀（tac-draw-veh-body.js）
+    tacVehBody(g, u, T, L, W, V);
+  }
+  // 外掛小型發電機（獨立於底盤等級）；指揮車固定在車頂，不能超出車頂邊
   if (auxGen && bl > W * 0.5) {
-    R(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22, '#d97706');
+    const ay = hw * (V.cmd ? 0.2 : 0.52);
+    R(x0 + bl * 0.03, ay, Math.max(3, bl * 0.12), W * 0.22, '#d97706');
     g.strokeStyle = '#111827';
     g.lineWidth = 0.6;
-    g.strokeRect(x0 + bl * 0.03, hw * 0.52, Math.max(3, bl * 0.12), W * 0.22);
+    g.strokeRect(x0 + bl * 0.03, ay, Math.max(3, bl * 0.12), W * 0.22);
   }
   if (rep) tacVehRepeater(g, V, hiRep);
 }
@@ -191,14 +204,18 @@ function tacVeh(g, u, T, L, W, mv) {
       ? arffCol
       : red;
   // 救護車為短車鼻廂型車（Granvia／T5／T6 類）：車鼻引擎蓋＋斜前擋＋駕駛室車頂，後段為醫療艙
+  // 指揮車（41）也有車鼻，幾何另算
   const amb = st === 'amb',
-    AG = tacAmbGeo(L, lv),
-    noseL = amb ? AG.noseL : 0,
-    wsL = amb ? AG.wsL : 0,
+    cmd = c === '41',
+    van = amb || cmd,
+    CG = tacCmdGeo(u, L),
+    AG = cmd ? CG : tacAmbGeo(L, lv),
+    noseL = van ? AG.noseL : 0,
+    wsL = van ? AG.wsL : 0,
     vanXh = hl - noseL,
     vanXw = vanXh - wsL,
     vanNw = AG.nw;
-  const cabL = amb ? AG.cabL : Math.min(L * (lv >= 3 ? 0.265 : lv === 0 ? 0.225 : 0.24), W * (lv >= 3 ? 1.24 : 1.15)),
+  const cabL = van ? AG.cabL : Math.min(L * (lv >= 3 ? 0.265 : lv === 0 ? 0.225 : 0.24), W * (lv >= 3 ? 1.24 : 1.15)),
     cabX = hl - cabL; // 駕駛艙長度（Lv.3 高頂流線略長）
   const cabR = lv === 0 ? W * 0.05 : lv === 1 ? W * 0.11 : lv === 2 ? W * 0.14 : W * 0.19;
   let pen = g; // 畫不會動的車身時換成圖塊
@@ -208,10 +225,10 @@ function tacVeh(g, u, T, L, W, mv) {
   };
   // 車頂警示燈位置：緊貼前擋風玻璃後方（各世代前擋深度不同），Lv.3 高頂導流脊改放在燈條後方不再互相重疊
   const wsK = lv === 0 ? 0.24 : lv === 1 ? 0.28 : lv === 2 ? 0.34 : 0.38,
-    lbW = amb ? Math.max(2.4, L * 0.05) : Math.max(2.4, cabL * (strobe ? 0.13 : 0.16)),
-    lbX = amb ? vanXw - lbW - L * 0.012 : hl - cabL * wsK - lbW - cabL * 0.05;
+    lbW = van ? Math.max(2.4, L * 0.05) : Math.max(2.4, cabL * (strobe ? 0.13 : 0.16)),
+    lbX = van ? vanXw - lbW - L * 0.012 : hl - cabL * wsK - lbW - cabL * 0.05;
   // 各部分共用的尺寸與顏色
-  const x0 = -hl + 1.5,
+  const x0 = cmd ? -hl + CG.tail : -hl + 1.5,
     bl = cabX - x0 - 1.5,
     V = {
       AG,
@@ -226,6 +243,7 @@ function tacVeh(g, u, T, L, W, mv) {
       cabR,
       cabX,
       cfg,
+      cmd,
       hl,
       hw,
       lbW,
@@ -275,14 +293,16 @@ function tacVeh(g, u, T, L, W, mv) {
     g.closePath();
     g.fill();
   }
-  if (!amb) {
+  if (!van) {
     const hdCol = lv >= 3 ? '#e0f2fe' : '#fff7d6';
     R(hl - 1.2, -hw * 0.85, 1.2, W * 0.18, hdCol);
     R(hl - 1.2, hw * 0.67, 1.2, W * 0.18, hdCol);
   }
   const br = mv > 0 ? '#ff2d20' : '#7f1d1d';
-  R(-hl, -hw * 0.85, 1.4, W * 0.18, br);
-  R(-hl, hw * 0.67, 1.4, W * 0.18, br);
+  // 指揮車的車尾是圓角，尾燈短一點、往內收
+  const bh = W * (cmd ? 0.12 : 0.18);
+  R(-hl, -hw * (cmd ? 0.84 : 0.85), 1.4, bh, br);
+  R(-hl, hw * (cmd ? 0.6 : 0.67), 1.4, bh, br);
   if (mv > 0) {
     g.fillStyle = 'rgba(255,45,32,' + (0.3 * mv).toFixed(2) + ')';
     g.beginPath();

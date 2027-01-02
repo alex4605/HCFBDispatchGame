@@ -11,7 +11,8 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   vehApplyToUnit(u, cfg);
   o.lv0 = tacVehLv(u) === 0;
   const t0 = S.t;
-  // 車早就到了外圍，現在才報到
+  // 車早就到了外圍，現在才報到：不算打開畫面時就在場（tac-seen.js）
+  TAC.here.clear();
   u.at = t0 - 60;
   const run = (q, el, tv) => {
     q.rdyDur = tacDressN(B, q);

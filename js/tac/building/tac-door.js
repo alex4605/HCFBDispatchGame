@@ -304,7 +304,8 @@ function tacDPulse(inc, B, q, y, key, dt, info) {
     if (rng() < 0.4) tacSay(q, 'dpulse', B);
   }
   if (ph < TAC_DP.open) {
-    const pw = (dt / TAC_DP.open) * q.pf * Math.min(1.2, q.n / 3);
+    const w = tacTeamF(inc, B, q, 'force', 'dp:' + key, q.pf * q.n, dt),
+      pw = (dt / TAC_DP.open) * q.pf * Math.min(1.2, q.n / 3) * w;
     y.h = Math.max(0, y.h - pw * 0.11);
     y.gh = Math.max(0, (y.gh || 0) - pw * 0.12);
     if (y.fl && y.h < 0.25) y.fl = 0;
@@ -373,7 +374,8 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
   }
   q.cSwpT += dt;
   q.mt = 0;
-  const pw = dt * q.pf * Math.min(1.2, q.n / 3);
+  const w = tacTeamF(inc, B, q, 'force', 'dp:' + key, q.pf * q.n, dt),
+    pw = dt * q.pf * Math.min(1.2, q.n / 3) * w;
   y.gh = Math.max(0, (y.gh || 0) - pw * 0.1);
   y.h = Math.max(0, y.h - pw * 0.04);
   if (y.h > 0.3) y.lay = Math.min(1, tacLayV(y) + pw * 0.08);

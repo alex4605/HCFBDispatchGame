@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   garbtruck: {
     n: '垃圾車火警',
+    look: 'burn:garb',
     ch: '圾',
     t: 160,
     col: C.red,
@@ -36,6 +37,7 @@ Object.assign(KIND, {
   },
   rooffire: {
     n: '頂樓加蓋火警',
+    look: 'row:annex',
     ch: '頂',
     t: 170,
     col: C.red,
@@ -68,6 +70,7 @@ Object.assign(KIND, {
   },
   landfill: {
     n: '垃圾掩埋場火警',
+    look: 'heap',
     ch: '埋',
     t: 250,
     col: C.red,
@@ -99,6 +102,7 @@ Object.assign(KIND, {
   },
   jelly: {
     n: '水母螫傷',
+    look: 'water:none',
     ch: '螫',
     t: 160,
     col: C.ems,
@@ -124,6 +128,7 @@ Object.assign(KIND, {
   },
   wildfood: {
     n: '誤食有毒動植物',
+    look: 'shop:#c8473c',
     ch: '毒',
     t: 150,
     col: C.ems,
@@ -148,6 +153,7 @@ Object.assign(KIND, {
   },
   dialysis: {
     n: '洗腎中心轉送',
+    look: 'shop:#3a9a8a cot',
     ch: '腎',
     t: 150,
     col: C.ems,
@@ -179,6 +185,7 @@ Object.assign(KIND, {
   },
   alcgel: {
     n: '酒精膏燒燙傷',
+    look: 'shop:#c8473c',
     ch: '膏',
     t: 130,
     col: C.ems,
@@ -202,6 +209,7 @@ Object.assign(KIND, {
   },
   farmspray: {
     n: '噴農藥不適',
+    look: 'field',
     ch: '噴',
     t: 150,
     col: C.ems,
@@ -226,6 +234,7 @@ Object.assign(KIND, {
   },
   eyechem: {
     n: '化學品噴到眼睛',
+    look: 'walk drums',
     ch: '眼',
     t: 145,
     col: C.ems,

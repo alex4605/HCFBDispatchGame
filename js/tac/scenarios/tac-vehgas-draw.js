@@ -209,28 +209,14 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.lineTo(r[0] + r[2], r[1] + 2);
     g.stroke();
   } else if (k === 'hole') {
-    const cx = r[0] + r[2] / 2,
-      cy = r[1] + r[3] / 2,
-      rr = Math.min(r[2], r[3]) * 0.3;
-    g.fillStyle = '#0a0a09';
-    g.beginPath();
-    g.arc(cx, cy, rr, 0, TAU);
-    g.fill();
-    g.strokeStyle = '#8a857a';
-    g.lineWidth = 3;
-    g.stroke();
-    g.strokeStyle = '#c8a03a';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(cx - rr * 1.3, cy + rr * 1.4);
-    g.lineTo(cx, cy - rr * 1.5);
-    g.lineTo(cx + rr * 1.3, cy + rr * 1.4);
-    g.stroke();
+    tacSprite(g, 'mh' + n.c, [r, !!B.ppv].join(), [r[0], r[1], r[0] + r[2], r[1] + r[3]], (q) =>
+      raManhole(q, r, tacPR(G.t) * 2.7, !!B.ppv),
+    );
     g.fillStyle = 'rgba(236,234,227,.7)';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
-    g.fillText(B.ppv ? '人孔（送風中）' : '人孔', cx, r[1] + r[3] - 2);
+    g.fillText(B.ppv ? '人孔（送風中）' : '人孔', r[0] + r[2] / 2, r[1] + r[3] - 2);
   } else if (k === 'bay') {
     if (tacStreet(B)) return; // 街道現場的停車格已畫在路面上
     g.strokeStyle = 'rgba(233,231,224,.35)';
@@ -253,6 +239,7 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.font = '10px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    if (G.rs) return; // 道路現場：剖面上方寫一次就好
     tacHaloTxt(
       g,
       k === 'pipe' ? '地下（只能經人孔進出）' : '污水池（只能經人孔進出）',

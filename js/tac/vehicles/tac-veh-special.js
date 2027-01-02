@@ -53,8 +53,8 @@ function tacVehRobot(g, V) {
     g.stroke();
   }
 }
-/** 救生艇架在拖車上：牽引桿、鍍鋅車架、輪子與絞盤，艇裡沒有人（下水後見 tacSquadBoat） */
-function tacVehBoat(g, V) {
+/** 救生艇架在拖車上：牽引桿、鍍鋅車架、輪子與絞盤，艇裡沒有人；下水後只剩空拖車（艇見 tacSquadBoat） @param {any} g @param {any} V @param {boolean} out */
+function tacVehBoat(g, V, out) {
   const { L, R, W, cfg, hl, hw } = V;
   g.strokeStyle = '#aab3b9';
   g.lineWidth = Math.max(1, W * 0.07);
@@ -75,6 +75,7 @@ function tacVehBoat(g, V) {
     R(-hl * 0.92, s * hw * 0.52 - W * 0.05, L * 0.025, W * 0.1, '#d8322a'); // 尾燈
   }
   R(hl * 0.66, -W * 0.07, L * 0.05, W * 0.14, '#3a434b'); // 絞盤
+  if (out) return;
   g.save();
   g.translate(-hl * 0.13, 0);
   ribBoat(g, L * 0.76, { dry: 1, jet: cfg && cfg.boatprop === 'jet' ? 1 : 0 });

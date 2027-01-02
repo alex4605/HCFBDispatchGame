@@ -1,11 +1,12 @@
 // 案類：機場專屬——起落架過熱、加油時燃油外洩、機艙冒煙返航、航廈火警、入境旅客疑似傳染病、
-// 亂流受傷返航、故障戒備降落、班機爆裂物恐嚇、機坪地勤車碰撞（前三種的決定卡在 js/sim/case-choice.js）
+// 亂流受傷返航、故障戒備降落、班機爆裂物恐嚇、機坪地勤車碰撞、客機遭劫持（Squawk 7500）（前三種的決定卡在 js/sim/case-choice.js）
 // 戰術場景在 js/tac/scenarios/tac-air-ramp.js、tac-air-cabin.js、tac-terminal.js；入境旅客的流程在 js/sim/case-fever-flight.js
 'use strict';
 
 Object.assign(KIND, {
   hotbrake: {
     n: '起落架過熱冒煙',
+    look: 'none',
     ch: '輪',
     t: 200,
     col: C.cmd,
@@ -32,6 +33,7 @@ Object.assign(KIND, {
   },
   fuelspill: {
     n: '加油時燃油外洩',
+    look: 'none',
     ch: '油',
     t: 190,
     col: C.spec,
@@ -58,6 +60,7 @@ Object.assign(KIND, {
   },
   cabinsmoke: {
     n: '機艙冒煙返航',
+    look: 'none',
     ch: '返',
     t: 260,
     col: C.red,
@@ -84,6 +87,7 @@ Object.assign(KIND, {
   },
   termfire: {
     n: '航廈火警',
+    look: 'gate',
     ch: '廈',
     t: 190,
     col: C.red,
@@ -114,6 +118,7 @@ Object.assign(KIND, {
   },
   feverflight: {
     n: '入境旅客疑似傳染病',
+    look: 'gate',
     ch: '疫',
     t: 200,
     col: C.ems,
@@ -136,6 +141,7 @@ Object.assign(KIND, {
   },
   turbhurt: {
     n: '亂流受傷返航',
+    look: 'none',
     ch: '亂',
     t: 240,
     col: C.ems,
@@ -165,6 +171,7 @@ Object.assign(KIND, {
   },
   precaut: {
     n: '班機故障戒備降落',
+    look: 'none',
     ch: '備',
     t: 230,
     col: C.cmd,
@@ -189,6 +196,7 @@ Object.assign(KIND, {
   },
   bombair: {
     n: '班機爆裂物恐嚇',
+    look: 'bomb',
     ch: '嚇',
     t: 220,
     col: C.spec,
@@ -214,6 +222,7 @@ Object.assign(KIND, {
   },
   aprhit: {
     n: '機坪地勤車碰撞',
+    look: 'none',
     ch: '坪',
     t: 200,
     col: C.cmd,
@@ -238,6 +247,38 @@ Object.assign(KIND, {
     maResc: 1,
     cal: 1.6,
   },
+  hijack: {
+    n: '客機遭劫持',
+    look: 'none',
+    ch: '劫',
+    t: 300,
+    col: '#b91c1c',
+    lv: 3,
+    carry: 1,
+    z: 'airport',
+    cls: '救助',
+    police: 1,
+    tac: 1,
+    clrPh: 1,
+    clrT: [60, 90],
+    rare: 0.05,
+    base: [GB('foam', 1), GB('water', 2), GB('ems', 2, 1), GB('ems', 2), GB('rescue', 1), GB('cmd', 1)],
+    dur: 30,
+    pay: 9000,
+    pen: 26,
+    q: '機上多少人？預計停在哪裡？我們要在哪裡集結？',
+    close: '收到，消防與救護在外圍集結，不開警示燈，等警方通知才靠近飛機。',
+    dlg: [
+      ['（航警局）有班機的應答機轉到 7500，研判遭劫持，正在返航', '大約一分半後落地，會停在跑道上，維安特勤隊已經出動'],
+      ['（航警局）塔台收到 7500，機長說機上有人持械，正在返航', '機上一百多人，陸戰隊特勤隊也在路上，請你們在外圍待命'],
+      ['（航警局）遭劫持的客機已經降落，停在跑道上', '應答機一直是 7500，歹徒不准任何車輛靠近，請派消防和救護過來待命'],
+    ],
+    freq: 0.005,
+    cal: 1.6,
+    noRural: 1,
+    radioOut: 1,
+    maEms: 1,
+  },
 });
 
 for (const ln of KIND.feverflight.dlgm) {
@@ -254,6 +295,7 @@ PHX.turbhurt = ['停機位待命', '檢傷分類', '頸椎固定', '分批下機
 PHX.precaut = ['跑道旁待命', '跟車檢查', '測量溫度', '解除戒備'];
 PHX.bombair = ['外圍待命', '旅客疏散', '航警搜索', '解除警戒'];
 PHX.aprhit = ['停止作業', '固定車輛', '頂舉脫困', '傷患處置', '恢復機坪'];
+PHX.hijack = ['外圍待命', '特勤攻堅', '檢傷分類', '客艙搜索', '後送交接'];
 PHX.feverflight = ['穿戴防護', '分區評估', '隔離引導', '車內照護', '到院交接'];
 
 // 出動要帶的裝備
@@ -287,6 +329,13 @@ Object.assign(KITEM, {
     foam: ['乾粉滅火系統'],
     ems: ['長背板', '外傷急救包'],
     cmd: ['人員管制板'],
+  },
+  hijack: {
+    foam: ['泡沫瞄與泡沫桶'],
+    water: ['1.5 吋瞄子', '水線與分水器'],
+    ems: ['高級呼吸道套組', '外傷急救包', '擔架'],
+    rescue: ['破壞器材組'],
+    cmd: ['人員管制板', '檢傷標籤'],
   },
   feverflight: { ems: ['生命徵象監視器（12 導程）', '擔架'] },
 });

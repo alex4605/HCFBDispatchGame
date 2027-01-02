@@ -99,6 +99,7 @@ function skyBeamLv(b, x, y) {
 /** 車頂高度：0 轎車、休旅車；1 救護車、廂型車；2 消防車、大客車 @param {any} u */
 function skyVehH(u) {
   if (u.code === '警') return pvOf(u) === 'van' ? 1 : 0;
+  if (u.code === '41') return tacCmdKind(u) === 'van' ? 1 : 0;
   const st = TAC_VSTYLE[u.code] || 'pump';
   return st === 'boat' || st === 'robot' ? 0 : st === 'amb' || st === 'util4' || st === 'cmd' ? 1 : 2;
 }

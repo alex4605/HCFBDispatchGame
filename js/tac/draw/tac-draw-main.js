@@ -42,7 +42,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   const lineIn = role === 'doa' || (B.sc && (B.sc.k === 'crowd' || B.sc.k === 'odor' || B.sc.k === 'forced')),
     // 警戒、保全與下風疏散：路的兩頭拉封鎖線；單純交管只擺交通錐
     dwPol = !!(B.dwn && (B.dwn.polAsk || B.dwn.mode === 'evac' || B.dwn.mode === 'evac0')),
-    tape = role === 'cordon' || lineIn || dwPol;
+    tape = role === 'cordon' || lineIn || dwPol || !!B.hj;
   g.save();
   if (lineIn) tacPolFrontTape(g, B, G, roadSides);
   const name = role === 'doa' ? '封鎖・現場保全' : B.sc?.k === 'crowd' ? '警戒疏導' : dwPol ? '下風處疏散管制' : B.sc?.k === 'forced' ? '會同破門' : role === 'traffic' ? '交通管制' : '外圍警戒'; // prettier-ignore
@@ -113,7 +113,7 @@ function tacPolCtl(g, inc, B, G, c, si, o) {
     const hv = mil ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[n % (inc.drill ? 3 : 2)] : undefined, // prettier-ignore
       len = Math.max(22, (G.vs || 8) * (mil ? 4.2 : 3.8)),
       wid = Math.max(10, (G.vs || 8) * (mil ? 1.95 : 1.65)),
-      ar = Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5)),
+      ar = tacHere('pol') ? 1 : Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5)),
       // 從外面開過來，斜停擋住一半路面
       [vx, vy] = P(at - dir * (len * 0.62 + 8 + 260 * Math.pow(1 - ar, 3)), 0.36);
     g.save();

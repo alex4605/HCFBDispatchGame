@@ -6,7 +6,7 @@ function tacPsychOverlay(g, G, B, vf, T) {
   const P = B.psych;
   if (!P) return;
   tacPsychDrawStreet(g, G, B, P, T);
-  const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t];
+  const toPx = (gx, gy) => tacGxy(G, gx, gy);
   const r = tacPR(G.t); // 與消防／警察／民眾統一人物尺寸
   const pat = P.pat;
   // 有編組帶著走時，人、標籤與陪同者都跟著編組的畫面位置，不留在原來的房間
@@ -21,7 +21,7 @@ function tacPsychOverlay(g, G, B, vf, T) {
   let oa = o;
   if (esc && at) {
     const [bx, by] = toPx(pat.vgx, pat.vgy);
-    oa = { ...o, toPx: (gx, gy) => [at.x + G.bx + gx * G.t - bx, at.y + G.by + gy * G.t - by] };
+    oa = { ...o, toPx: (gx, gy) => tacGxy(G, gx, gy).map((v, i) => v + (i ? at.y - by : at.x - bx)) };
   }
 
   if (guideMode && TAC.guideTgt) tacPsychOvExit(g, G, B, T);
@@ -51,7 +51,10 @@ function tacPsychOverlay(g, G, B, vf, T) {
 // 引導移動第 2 步：到達側道路標出屋外安全區
 function tacPsychOvExit(g, G, B, T) {
   const sd = B.arr || 's',
-    bd = G.band && G.band[sd],
+    b0 = G.band && G.band[sd],
+    // 道路現場的路很長：只框作業區外的那一段
+    w = G.rs ? 13 * G.rs.v.s : 0,
+    bd = b0 && w ? [sd === 'w' ? b0[0] + b0[2] - w : b0[0], b0[1], w, b0[3]] : b0,
     tgt = TAC.guideTgt;
   if (bd && tgt) {
     g.save();

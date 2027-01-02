@@ -120,7 +120,7 @@ function tacComplexRows(B, x) {
 }
 
 // ===== 2D 畫面繪製 =====
-function tacComplexDraw(g, G, B, n, x, r, k, dark) {
+function tacComplexDraw(g, G, B, n, x, r, k) {
   if (k === 'eodbox') {
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2;
@@ -131,11 +131,7 @@ function tacComplexDraw(g, G, B, n, x, r, k, dark) {
     g.arc(cx, cy, Math.min(r[2], r[3]) * 0.34, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    g.fillStyle = '#92400e';
-    g.fillRect(cx - 8, cy - 6, 16, 12);
-    g.strokeStyle = '#facc15';
-    g.lineWidth = 1.2;
-    g.strokeRect(cx - 8, cy - 6, 16, 12);
+    raParcel(g, cx, cy, tacPR(G.t) * 2.7, !!(B.eod && B.eod.disarmed));
     g.fillStyle = B.eod && B.eod.disarmed ? '#86efac' : '#fde047';
     g.font = '600 9px ' + FONT;
     g.textAlign = 'center';

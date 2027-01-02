@@ -144,7 +144,7 @@ function sirenPets(si, prep) {
 function sirenAmbStn(si) {
   let prep = 0;
   for (const u of S.units) {
-    if (u.si !== si || u.st !== 'go' || !(u.turn > 0)) continue;
+    if (u.si !== si || u.st !== 'go' || !(u.turn > 0) || sirenNone(u)) continue;
     prep++;
     if (!sirenEngOn.has(u.id)) {
       sirenEngOn.add(u.id);

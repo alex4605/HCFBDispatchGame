@@ -113,7 +113,10 @@ function tacComplexTask(inc, B, q, k, cl, dt) {
     }
     const supM = tacFloodDrainMult(inc, q);
     const prev = B.water.floodLv;
-    B.water.floodLv = Math.max(0, B.water.floodLv - dt * 0.018 * supM);
+    B.water.floodLv = Math.max(
+      0,
+      B.water.floodLv - dt * 0.018 * supM * tacTeamF(inc, B, q, 'drain', 'drain', supM, dt),
+    );
     if (prev > 0.25 && B.water.floodLv <= 0.25) {
       radio(inc, q.cs, '地下道積水已抽降至安全深度，人員可直接涉水進入車道搶救受困車輛！');
       tacEvt(inc, B, 'milestone', '積水抽降至安全水位');
@@ -138,9 +141,7 @@ function tacComplexTask(inc, B, q, k, cl, dt) {
       return true;
     }
     const need = q.ty === 'robot' && q.vcfg && q.vcfg.roboSens ? 3 : q.epa ? 5 : 9;
-    q.wk += dt;
-    if (q.wk >= need) {
-      q.wk = 0;
+    if (tacTeamWk(inc, B, q, 'ident', tacTeamKey('ident', q.f, q.c), dt, need, dt)) {
       E.found = 1;
       q.task = 'idle';
       const tool =
@@ -157,9 +158,8 @@ function tacComplexTask(inc, B, q, k, cl, dt) {
   }
   // 山區生命探測（locate on B.sar）
   if (k === 'locate' && B.sar) {
-    q.wk += dt * (q.vcfg ? q.vcfg.srchMult || 1 : 1);
-    if (q.wk >= (q.usar ? 8 : 16)) {
-      q.wk = 0;
+    const d = dt * (q.vcfg ? q.vcfg.srchMult || 1 : 1);
+    if (tacTeamWk(inc, B, q, 'locate', tacTeamKey('locate', q.f, q.c), d, q.usar ? 8 : 16, dt)) {
       cl.loc = 1;
       q.task = 'idle';
       let found = 0;

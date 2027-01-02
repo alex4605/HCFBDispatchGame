@@ -220,6 +220,7 @@ function tacMinorPost(inc, B, T) {
     const hasInj = /流血|受傷|擦到/.test(t) || (!hasWire && R() < 0.45);
     const cs = rooms.filter((n) => /^(car|scoot|bay)$/.test(n.kind));
     const o = pk(cs.length ? cs : rooms);
+    const was = tacNm(B, 0, o.c); // 被壓到的是什麼：改成倒塌物之前先記下來
     o.kind = isSign ? 'fsign' : 'ftree';
     const x = cel(o.c);
     x.k = '';
@@ -243,8 +244,8 @@ function tacMinorPost(inc, B, T) {
     }
     B.sc.brief =
       (isSign ? '招牌掉落倒塌：' : '路樹倒塌阻道：') +
-      (isSign ? '招牌掉落砸在' : '大樹倒伏橫跨') +
-      tacNm(B, 0, o.c) +
+      (isSign ? '招牌掉落砸在' : '大樹倒伏壓在') +
+      was +
       (hasWire ? '且勾掛在路旁電線上仍可能帶電' : '阻斷車道通行') +
       (hasInj ? '，現場有 1 名民眾受傷' + (x.pin ? '遭壓困' : '待救護評估') : '，目前無人員受困') +
       '。' +
@@ -306,9 +307,8 @@ function tacMinorTask(inc, B, q, k, cl, dt) {
     q.task = 'idle';
     return true;
   }
-  q.wk += dt * (q.ty === 'resc' || q.usar ? 1.45 : 1);
-  if (q.wk >= 8) {
-    q.wk = 0;
+  const d = dt * (q.ty === 'resc' || q.usar ? 1.45 : 1);
+  if (tacTeamWk(inc, B, q, 'tree', 'tree', d, 8, dt)) {
     B.treeClr = 1;
     q.task = 'idle';
     radio(
@@ -347,65 +347,23 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     }
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2,
-      sz = Math.min(r[2], r[3]);
+      M = tacPR(G.t) * 2.7,
+      ok = !!B.treeClr;
+    // 道路現場還沒鋸除的路樹跨過停車格與車道，由 tacRsTreeFall 畫
+    if (!(G.rs && k === 'ftree' && !ok))
+      tacSprite(g, 'ft' + n.c, [r, k, ok].join(), [r[0] - M, r[1] - M, r[0] + r[2] + M, r[1] + r[3] + M], (q) =>
+        k === 'fsign' ? raSign(q, r, M, ok) : ok ? raLogs(q, r, M) : raTree(q, r, M, n.c),
+      );
     if (k === 'ftree') {
-      if (B.treeClr) {
-        // 已鋸除：整齊堆放在路側的原木段
-        g.fillStyle = '#6b4c32';
-        for (let i = 0; i < 3; i++) g.fillRect(r[0] + r[2] * 0.14, r[1] + r[3] * (0.14 + i * 0.12), r[2] * 0.34, 4);
-      } else {
-        // 橫倒路中的粗樹幹＋綠葉樹冠
-        g.save();
-        g.translate(cx, cy);
-        g.rotate(-0.22);
-        g.fillStyle = '#5e4028';
-        g.fillRect(-r[2] * 0.42, -4, r[2] * 0.62, 8);
-        g.fillStyle = '#3f6e34';
-        for (const [ox, oy, rd] of [
-          [r[2] * 0.18, -6, sz * 0.22],
-          [r[2] * 0.28, 4, sz * 0.2],
-          [r[2] * 0.08, 7, sz * 0.18],
-          [r[2] * 0.22, -1, sz * 0.16],
-        ]) {
-          g.beginPath();
-          g.arc(ox, oy, rd, 0, TAU);
-          g.fill();
-        }
-        g.restore();
-      }
       g.fillStyle = B.treeClr ? '#86efac' : '#bef264';
       g.font = '600 10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(B.treeClr ? '✓ 路樹已清除' : '🌳 倒塌路樹', cx, r[1] + r[3] - 3);
+      tacHaloTxt(g, B.treeClr ? '✓ 路樹已清除' : '🌳 倒塌路樹', cx, r[1] + r[3] - 3);
       return true;
     }
-    // 倒塌招牌
-    if (B.treeClr) {
-      g.fillStyle = '#475569';
-      g.fillRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.15, r[2] * 0.32, r[3] * 0.18);
-    } else {
-      g.save();
-      g.translate(cx, cy);
-      g.rotate(0.18);
-      g.fillStyle = '#1e3a5f';
-      g.strokeStyle = '#cbd5e1';
-      g.lineWidth = 2;
-      g.fillRect(-r[2] * 0.36, -r[3] * 0.18, r[2] * 0.72, r[3] * 0.36);
-      g.strokeRect(-r[2] * 0.36, -r[3] * 0.18, r[2] * 0.72, r[3] * 0.36);
-      g.fillStyle = '#f59e0b';
-      g.fillRect(-r[2] * 0.26, -r[3] * 0.08, r[2] * 0.52, r[3] * 0.16);
-      g.restore();
-      if (B.pwScn && B.pwOn) {
-        g.strokeStyle = '#fde047';
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(r[0] + 4, r[1] + 6);
-        g.lineTo(cx, cy);
-        g.lineTo(r[0] + r[2] - 4, r[1] + r[3] * 0.35);
-        g.stroke();
-      }
-    }
+    if (!ok && B.pwScn && B.pwOn)
+      raLine(g, [r[0] + 4, r[1] + 6, cx, cy, r[0] + r[2] - 4, r[1] + r[3] * 0.35], '#fde047', 1.6);
     g.fillStyle = B.treeClr ? '#86efac' : B.pwOn ? '#fde047' : '#fdba74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';
@@ -425,29 +383,8 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     g.arc(r[0] + r[2] / 2, r[1] + r[3] / 2, Math.min(r[2], r[3]) * 0.46, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    g.strokeStyle = '#c9c4b8';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    for (let i = 0; i <= 8; i++) {
-      const u = i / 8,
-        xx = r[0] + r[2] * u,
-        yy = r[1] + r[3] * (0.3 + 0.4 * u) + Math.sin(u * 9) * 6;
-      i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
-    }
-    g.stroke();
-    if (B.pwOn && Math.sin(S.t * 13 + n.c) > 0.3) {
-      const sx = r[0] + r[2] * (0.3 + 0.4 * rng()),
-        sy = r[1] + r[3] * 0.5;
-      g.strokeStyle = '#ffe27a';
-      g.lineWidth = 1.5;
-      for (let i = 0; i < 5; i++) {
-        const a = rng() * TAU;
-        g.beginPath();
-        g.moveTo(sx, sy);
-        g.lineTo(sx + Math.cos(a) * 8, sy + Math.sin(a) * 8);
-        g.stroke();
-      }
-    }
+    // 道路現場：電桿與垂到路面的線由 tacRsWireFall 畫
+    if (!G.rs) raWire(g, r, tacPR(G.t) * 2.7, !!B.pwOn, n.c);
     g.fillStyle = B.pwOn ? '#e9c13b' : '#7d7a74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';

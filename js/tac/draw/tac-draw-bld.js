@@ -106,18 +106,18 @@ function tacGeo(B) {
 }
 /** 岸上的人與器材用的版面：船被拖走之後仍是靠碼頭時的位置 @param {any} G */
 const tacQuayG = (G) => G.quay || G;
+/** 格子座標 → 螢幕：道路現場的車道列和格子不等高，要用它的換算 @param {any} G @param {number} x @param {number} y @returns {number[]} */
+const tacGxy = (G, x, y) => (G.xy ? G.xy(x, y) : [G.bx + x * G.t, G.by + y * G.t]);
 // 入口門的位置（依格局）
 function tacDoor(G, s) {
   const d = G.L.door[s] || [0, 0];
-  if (G.xy) return G.xy(d[0], d[1]);
-  return [G.bx + d[0] * G.t, G.by + d[1] * G.t];
+  return tacGxy(G, d[0], d[1]);
 }
 // 某個入口的位置（固定架梯出入口為窗口位置；店面鐵捲門、車道入口有自己的位置）
 function tacEDoor(G, e) {
   if (e && e.isLad) return tacWinPt(G, e.c, e.side);
   if (!e.pt) return tacDoor(G, e.side);
-  if (G.xy) return G.xy(e.pt[0], e.pt[1]);
-  return [G.bx + e.pt[0] * G.t, G.by + e.pt[1] * G.t];
+  return tacGxy(G, e.pt[0], e.pt[1]);
 }
 // 屋外人員在某側的站位（沿外牆排開）
 function tacStage(G, s, i, B) {
@@ -139,6 +139,34 @@ function tacStage(G, s, i, B) {
 }
 // ===== 車輛停放（繪製） =====
 // 依模擬端的停放模型（tacParkModel，以公尺計）換算到畫面：每側道路段的長度對應該側可停長度
+/**
+ * 艇的拖車架接在拖車正後方（車頭一律朝左或朝上，車尾在座標大的那一頭）；後面停了別台車，就把拖車移到艇前面，都不行就各停各的
+ * @param {any} b 艇 @param {any[]} cars @param {any} seg 各側可停的範圍 @param {number} VS 每公尺幾像素
+ */
+function tacHitchPark(b, cars, seg, VS) {
+  const t = cars.find((x) => x.u.id === b.u.towId);
+  if (!t || t.s !== b.s || t.ghost || b.ghost) return;
+  const al = b.vert ? 'y' : 'x',
+    la = b.vert ? 'x' : 'y',
+    d = (t.len + b.len) / 2 + 0.2 * VS,
+    fit = (/** @type {any} */ c, /** @type {number} */ m, /** @type {number} */ lat) =>
+      m - c.len / 2 >= seg[b.s][0] &&
+      m + c.len / 2 <= seg[b.s][1] &&
+      cars.every(
+        (o) =>
+          o === t ||
+          o === b ||
+          Math.abs(o[la] - lat) > (o.wid + c.wid) / 2 ||
+          Math.abs(o[al] - m) > (o.len + c.len) / 2 + 0.5 * VS,
+      ),
+    move = (/** @type {any} */ c, /** @type {number} */ m, /** @type {number} */ lat) => {
+      c[al] = m;
+      c[la] = lat;
+      c.hp = [c.x, c.y];
+    };
+  if (fit(b, t[al] + d, t[la])) move(b, t[al] + d, t[la]);
+  else if (fit(t, b[al] - d, b[la])) move(t, b[al] - d, b[la]);
+}
 function tacParkPlan(inc, B, G) {
   const P = B.park || (B.park = tacParkModel(inc, B)),
     bd = G.band,
@@ -197,6 +225,7 @@ function tacParkPlan(inc, B, G) {
       hp: hz ? [m, cc] : [cc, m],
     });
   }
+  for (const b of cars) if (b.u.code === '艇') tacHitchPark(b, cars, seg, VS);
   return { cars, off, edge };
 }
 // 建物四角的路口：放站點帳篷（車輛不會停在那裡）；抵達側兩角優先

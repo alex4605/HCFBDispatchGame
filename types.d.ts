@@ -898,6 +898,10 @@ interface Cell {
   /** 醫療處置到什麼時候為止、處置者的器材加成、只有一個人在處置到什麼時候為止 */
   careT?: number;
   careM?: number;
+  /** 醫療處置能力最後更新的時間 */
+  cmT?: number;
+  /** 救生艇在這裡找失聯者的進度 0～1 */
+  sbP?: number;
   careS?: number;
   doa?: number;
   walled?: boolean;
@@ -1206,6 +1210,10 @@ interface TacticalUIState {
   /** 熱顯像視角開關 */
   tic?: boolean;
   ms: Array<number | string>;
+  /** 打開畫面時已經在場的車與人（tac-seen.js） */
+  here?: Map<any, any>;
+  /** 平滑移動的暫存 */
+  ani?: WeakMap<object, any>;
   vf?: number;
   tab?: string;
   bmin?: boolean;
@@ -1389,7 +1397,6 @@ interface GameState {
       avg: number;
       /** 用水公升數 */
       wl?: number;
-      emsGradeLabel?: string;
       repObj: any;
     }>;
     /** 用水最多的火警（water-use.js） */
@@ -1411,7 +1418,7 @@ interface GameState {
     /** 隊員健康與搶救負荷（hr-health.js） */
     hp?: number; load?: number; loadNew?: number; stopD?: number;
     /** 健康措施（hr-measures.js） */
-    care?: Record<string, number>; careDay?: Record<string, number>; exh?: number[]; exhDay?: number; anonLog?: number[]; chkDay?: number; sickN?: number; sickTo?: number;
+    care?: Record<string, number>; careDay?: Record<string, number>; exh?: number[]; anonLog?: number[]; chkDay?: number; sickN?: number; sickTo?: number;
     restDay?: number; washFree?: number;
     /** 剛湊齊勤一休二人數、人力不足開不出車、換發減輕負荷裝備的日子（輿情用） */
     offDay?: number; noCrewDay?: number; gearDay?: number;
@@ -1597,6 +1604,8 @@ interface Squad {
   hl?: number;
   /** 帶線搜索（帶著水線的初期搜索） */
   hsr?: number;
+  /** 搬運傷者（任務是 search，到了直接把已知的人帶出來，不搜索） */
+  fch?: number;
   /** 第二關 RIT 演練：演習管制官安排發出 MAYDAY 的小組 */
   trMd?: number;
   /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */
@@ -1662,6 +1671,8 @@ interface TacticalState {
   gear?: any;
   spill?: any;
   cabin?: any;
+  /** 客機遭劫持（tac-hijack.js） */
+  hj?: any;
   /** 港區事故與機坪碰撞（tac-port.js）：要先處理的事、進行了多久、拖太久的後果發生過沒有；car 落海的車、fer 渡輪 */
   pact?: any;
   pactW?: number;
@@ -1757,8 +1768,10 @@ interface TacRoad {
   /** 事故車（節點索引、車道；-1 為路肩或路邊停車格）、路肩名稱 */
   wv?: Array<{ c: number; l: number }>;
   shdN?: string;
-  /** 街道類火燒車的單一畫布：1 市區、2 工業區、3 巷弄；fl 上下翻面；oc 對向也封閉 */
+  /** 街道類案件的單一畫布：1 市區、2 工業區、3 巷弄、4 邊坡崩塌、5 路面坍陷；fl 上下翻面；oc 對向也封閉 */
   st?: number;
+  /** 以人為中心的街道案件（精神危機、酒醉、鬥毆） */
+  ps?: number;
   fl?: number;
   oc?: number;
   tpl: string;
@@ -1782,7 +1795,6 @@ interface TacRoad {
   /** 拖吊：0 未叫、1 趕赴、2 作業、3 完成；倒數秒數 */
   tow?: number;
   towT?: number;
-  towW?: number;
   pin0?: number;
   freeT?: number;
   /** 高公局：防撞緩衝車 0／1 趕赴／2 到場、位置、資訊可變標誌 */
@@ -2485,12 +2497,6 @@ declare const SAY_CALL: readonly SayRule[];
 declare const SAY_TALK: readonly SayRule[];
 declare function hourIn(h: number, a: number, b: number): boolean;
 declare function sayFits(rules: readonly SayRule[], text: string | readonly string[], now: SayNow): boolean;
-declare function sayPool<T>(
-  rules: readonly SayRule[],
-  pool: readonly T[],
-  now: SayNow,
-  txt: (x: T) => string | readonly string[],
-): T[];
 declare function sfxAmbTick(
   lv: {
     fire?: number;

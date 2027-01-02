@@ -31,6 +31,7 @@ function tacRsGround(g, inc, B, G, T) {
       g.fill();
     }
   }
+  tacRsStOver(g, B, G, T);
   // 作業區以外的本向道路：上游與下游兩頭
   const y = G.rs.top,
     h = G.rs.bot - y;
@@ -45,8 +46,11 @@ function tacRsPeople(g, inc, B, G, T) {
   const t = G.t,
     TP = TAC.tp;
   tacRsHydDraw(g, inc, B, G, T);
+  tacExcDraw(g, G, B, 0, T);
   if (tacRsFar()) {
     tacRsSpotDraw(g, inc, B, G, T);
+    if (B.psych) tacPsychDrawStreet(g, G, B, B.psych, T);
+    if (B.rtf) tacRtfDrawPerimeter(g, G, B, B.rtf, T);
     tacRsBadges(g, B, G);
     return;
   }

@@ -1,15 +1,29 @@
-// 街道類火燒車（市區火燒車、槽車、公車、垃圾車）的單一道路畫布：街道的格子列對到道路畫布、停車位置、兩側停車格與店面、消防栓
-// 道路模型 rd.st：1 市區街道、2 工業區道路、3 巷弄；其他街道類案件（電線掉落、路樹…）沒有 rd.st，仍是兩個畫面。
+// 街道類案件（火燒車、槽車、公車、垃圾車、變電箱起火、電線掉落、路樹與招牌倒塌）的單一道路畫布：街道的格子列對到道路畫布、停車位置、兩側停車格與店面、消防栓
+// 道路模型 rd.st：1 市區街道、2 工業區道路、3 巷弄、4 邊坡崩塌、5 路面坍陷（4、5 在 tac-road-slide.js）、
+// 6 路中人孔、7 吊臂倒向道路、8 隧道（6～8 在 tac-road-yard.js）。
+// 街道上的精神危機、酒醉、鬥毆以人為中心（rd.ps），警車與封鎖線在 tac-road-people.js。
 // 起火車輛那一側固定畫在上方（靠右停的路邊），版面相反時整張上下翻面（rd.fl）；街道的格子上下是對稱的。
 'use strict';
 
 /** 哪些情境用單一畫布 */
-const TAC_RS_FIRE = { car: 1, tanker: 1, garb: 1, busf: 1 };
-const TAC_RS_STN = { street: 1, ind: 2, alley: 3 };
+const TAC_RS_SC = {
+  car: 1,
+  tanker: 1,
+  garb: 1,
+  busf: 1,
+  elec: 1,
+  crane: 1,
+  sink: 1,
+  psych: 1,
+  rtf: 1,
+  pit: 1,
+  tunnel: 1,
+};
+const TAC_RS_STN = { street: 1, ind: 2, alley: 3, slide: 4, sink: 5 };
 /** 車道列在格子裡的高度（格）：巷弄較窄 @param {TacRoad} rd */
-const tacRsStU = (rd) => (rd.st === 3 ? 0.55 : 0.8);
+const tacRsStU = (rd) => (rd.st === 3 ? 0.55 : rd.st === 8 ? 1 : 0.8);
 /** 人行道加店面（巷弄是民宅）的高度，相對車道寬 @param {TacRoad} rd */
-const tacRsStEdge = (rd) => (rd.st === 3 ? 1 / 0.55 : 1 / 0.8);
+const tacRsStEdge = (rd) => TAC_RS_SLOPE[rd.st || 0] || (rd.st === 3 ? 1 / 0.55 : 1 / 0.8);
 
 /**
  * 一排一排的格子（由上往下）：k 為 shop 店面民宅、walk 人行道、curb 路邊停車、veh 大型事故車所在的車道、lane 車道
@@ -28,22 +42,38 @@ function tacRsRows(L) {
 }
 /** 掛上道路模型時決定種類與要不要上下翻面 @param {any} B @param {TacRoad} rd */
 function tacRsStInit(B, rd) {
-  const L = B.L;
-  if (!B.sc || !TAC_RS_FIRE[B.sc.k] || !TAC_RS_STN[L.var] || B.oc === undefined) return;
+  const L = B.L,
+    st = tacRsStN(B);
+  if (!B.sc || !TAC_RS_SC[B.sc.k] || !st) return;
+  if (/^(psych|rtf)$/.test(B.sc.k)) {
+    rd.st = st;
+    rd.fl = 0;
+    rd.ps = 1;
+    return;
+  }
+  if (B.oc === undefined) return;
+  if (st > 3) {
+    rd.st = st;
+    // 邊坡固定在上方：土石由上往下沖
+    rd.fl =
+      st > 5 ? tacRsYdFlip(B, st) : L.N.some((/** @type {any} */ n) => n.kind === 'slope' && n.gy > L.GH * 0.7) ? 1 : 0;
+    return;
+  }
   const rows = tacRsRows(L),
     v = rows.findIndex((r) => r.k === 'veh'),
     l = rows.findIndex((r) => r.k === 'lane');
   if (l < 0) return;
-  rd.st = TAC_RS_STN[L.var];
+  rd.st = st;
   rd.fl = (v >= 0 ? l < v : L.N[B.oc].gy > rows[l].a) ? 1 : 0;
 }
 /** 這個案件的事故車是不是佔在車道上的大型車 @param {any} B */
-const tacRsStBig = (B) => B.L.N.some((/** @type {any} */ n) => n.vid !== undefined);
+const tacRsStBig = (B) => B.traf.rd.st > 3 || B.L.N.some((/** @type {any} */ n) => n.vid !== undefined);
 
 /** 各排在畫面上的上下緣 @param {any} B @param {any} R tacRoadGeo */
 function tacRsStBands(B, R) {
-  const rd = B.traf.rd,
-    H = B.L.GH,
+  const rd = B.traf.rd;
+  if (rd.st > 3) return rd.st > 5 ? tacRsYdBands(B, R) : tacRsSlBands(B, R);
+  const H = B.L.GH,
     u = R.lw / tacRsStU(rd);
   let rows = tacRsRows(B.L);
   if (rd.fl) rows = rows.map((r) => ({ a: H - r.b, b: H - r.a, k: r.k })).reverse();
@@ -54,7 +84,8 @@ function tacRsStBands(B, R) {
   const set = (/** @type {number} */ i, /** @type {number} */ y0, /** @type {number} */ y1) =>
     (out[i] = { ...rows[i], y0, y1 });
   const at = (/** @type {number} */ l) => [R.ly(l) - R.lw / 2, R.ly(l) + R.lw / 2];
-  set(m, at(0)[0], at(0)[1]);
+  // 以人為中心的案件：車道那一排包含對向車道，人走到路中央不會跳一格
+  set(m, at(0)[0], at(rd.ps && rd.opp ? rd.ln : 0)[1]);
   set(m - 1, R.top, R.top + R.lw);
   let y = R.top;
   for (let i = m - 2; i >= 0; i--) {
@@ -91,6 +122,9 @@ function tacRsStY(B, R) {
 /** 空車道、人行道叫什麼 @param {any} B @param {any} n */
 function tacRsStLaneN(B, n) {
   if (n.walk) return '人行道';
+  if (n.kind === 'verge') return '護欄外';
+  if (B.traf.rd.st > 5) return tacRsYdLaneN(B, n);
+  if (B.traf.rd.st > 3) return ['路肩', '車道', '對向車道'][tacRsSlRow(B, n) - 1] || '車道';
   if (B.traf.rd.st === 3) return '巷道';
   const v = B.L.N.find((/** @type {any} */ o) => o.vid !== undefined);
   return v && Math.abs(v.gy - n.gy) > 0.05 ? '對向車道' : '車道';
@@ -100,6 +134,7 @@ function tacRsStLaneN(B, n) {
 function tacRsStObst(B) {
   const rd = B.traf.rd;
   if (!rd.st) return [];
+  if (rd.st > 3) return rd.st > 5 ? tacRsYdObst(B) : tacRsSlObst(B);
   const L = B.L,
     row = tacRsRows(L).filter((r) => r.k === 'curb')[rd.fl ? 1 : 0],
     /** @type {{x: number, h: number, ln: number}[]} */
@@ -108,6 +143,10 @@ function tacRsStObst(B) {
     const l = n.vid !== undefined ? 0 : row && /^(car|scoot)$/.test(n.kind) && Math.abs(n.gy - row.a) < 0.05 ? -1 : 9;
     if (l < 9) out.push(tacRdWreckBase(B, { c, l }));
   });
+  // 倒在路上的路樹、垂到路面的電線：起火那一側的路邊連同本向車道都不能停
+  const o = B.L.N[B.oc];
+  if (o && !rd.ps && ((o.kind === 'ftree' && !B.treeClr) || o.kind === 'wire'))
+    for (const l of [-1, 0]) out.push({ ...tacRdWreckBase(B, { c: o.c, l }), h: TAC_RS_FALL });
   return out;
 }
 
@@ -122,11 +161,17 @@ function tacRsStAuto(B, us) {
   const rd = B.traf.rd,
     up = B.traf.up,
     Z = rd.Z,
-    opp = rd.opp > 0 && rd.oc,
-    o = opp ? rd.ln : 0,
+    opp = (rd.opp > 0 && rd.oc) || rd.ln > 1, // 第二條可以停車的車道：對向，或隧道外的內側車道
+    o = rd.ln > 1 ? 1 : opp ? rd.ln : 0,
     near = opp && !tacRsStBig(B) ? [[Z - 6, o], [Z - 17, o]] : [], // prettier-ignore
     upL = opp ? [[Z + 7, 0], [Z + 7, o], [Z + 18, o], [Z + 29, o]] : [[Z + 7, 0], [Z + 29, 0]], // prettier-ignore
     dnL = opp ? [[-Z - 7, o], [-Z - 18, o]] : [[-Z - 7, 0]]; // prettier-ignore
+  // 對向車道留給警車
+  if (rd.ps) {
+    near.length = 0;
+    upL.splice(0, 9, [Z + 7, 0], [Z + 30, 0], [Z + 41, 0], [Z + 72, 0]);
+    dnL.splice(0, 9, [-Z - 45, 0], [-Z - 56, 0]);
+  }
   // 已經停好、那一頭也對的車留在原地，後面才到的車補空位，不必每來一台就全部挪一次
   const end = (/** @type {Unit} */ u) => {
       const q = B.sq.find((/** @type {any} */ s) => s.u === u.id),

@@ -1,16 +1,14 @@
 // 指揮車與後勤車的車頂
 'use strict';
-/** 指揮車（41、指） @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
+/** 行動指揮車（指）；一般指揮車（41）在 tac-veh-cmd.js @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckCommand(k, g, u, T, L, W) {
-  const { R, bl, c, hw, look, lv, satcom, x0, reflect, rollups, silver } = k;
+  const { R, bl, hw, look, lv, satcom, x0, reflect, rollups, silver } = k;
   reflect(-hw + W * 0.03);
   reflect(hw - W * 0.1);
   R(x0 + bl * 0.08, -hw * 0.62, bl * 0.78, W * 0.62, lv >= 3 ? 'rgba(15,23,42,.36)' : 'rgba(0,0,0,.2)');
-  if (c === '指') {
-    rollups(3);
-    silver();
-    R(x0 + bl * 0.08, -hw * 0.58, bl * 0.78, W * 0.58, lv >= 3 ? 'rgba(30,41,59,.45)' : 'rgba(15,23,42,.28)');
-  }
+  rollups(3);
+  silver();
+  R(x0 + bl * 0.08, -hw * 0.58, bl * 0.78, W * 0.58, lv >= 3 ? 'rgba(30,41,59,.45)' : 'rgba(15,23,42,.28)');
   // 車頂行李架，或車尾一個工具箱
   if (look.kit === 1) for (const y of [-0.345, 0.315]) R(x0 + bl * 0.1, W * y, bl * 0.74, W * 0.03, '#94a3b8');
   else if (look.kit === 2) tacLookBoxes(k, x0 + bl * 0.05, x0 + bl * 0.16, -W * 0.2, W * 0.4, 1);
@@ -37,14 +35,7 @@ function tacDeckCommand(k, g, u, T, L, W) {
     g.fill();
   }
   g.fillStyle = lv >= 3 ? '#bef264' : '#f3d34a';
-  tacDeckText(
-    g,
-    c === '指' ? 'MCV' : '指揮',
-    x0 + bl * (satcom ? 0.64 : 0.5),
-    0,
-    Math.max(5.5, W * (c === '指' ? 0.24 : 0.3)),
-    g.fillStyle,
-  );
+  tacDeckText(g, 'MCV', x0 + bl * (satcom ? 0.64 : 0.5), 0, Math.max(5.5, W * 0.24), g.fillStyle);
 }
 /** 警備車的舊圖示 @param {any} k @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W */
 function tacDeckUtil(k, g, u, T, L, W) {

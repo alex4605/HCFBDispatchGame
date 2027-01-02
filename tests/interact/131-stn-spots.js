@@ -5,12 +5,16 @@ const { check, createAppSandbox } = require('./harness');
 const r = createAppSandbox({ seed: 7 }).run(`(() => {
   const o = { road: true, apart: true, cars: true, ring: true, press: true, keep: true, rng: true, air: true }, seen = [];
   for (const k of ['mfire', 'hifire', 'fact', 'ship', 'gas', 'tactical', 'psych', 'crowd']) {
-    S.inc.length = 0;
     let inc = null;
-    for (let i = 0; i < 200 && !inc; i++) inc = spawn({ k });
-    inc.rev = 1; sendLv(inc, 2); reindex();
-    for (let n = 0; n < 4000 && onScene(inc).length < 7; n++) step(0.05);
-    tacInit(inc);
+    // 抽到街道上的案件就換一件：道路現場的站點由 tac-road-spots.js 排
+    for (let m = 0; m < 20 && (!inc || tacRsOn(inc.tac)); m++) {
+      S.inc.length = 0;
+      inc = null;
+      for (let i = 0; i < 200 && !inc; i++) inc = spawn({ k });
+      inc.rev = 1; sendLv(inc, 2); reindex();
+      for (let n = 0; n < 4000 && onScene(inc).length < 7; n++) step(0.05);
+      tacInit(inc);
+    }
     const B = inc.tac;
     TAC.open = 1; TAC.id = inc.id; TAC.pl = { w: 1130, h: 720 };
     for (let n = 0; n < 100; n++) step(0.05);

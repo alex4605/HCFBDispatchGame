@@ -205,12 +205,12 @@ function tacIndusInit(inc, B, T, put, seed) {
     const rdv = B.L.var === 'road';
     tacIndusSides(
       B,
-      rdv
+      rdv || T.tree
         ? {
             e: { road: 2, big: true, nm: '道路' },
             w: { road: 2, big: true, nm: '道路' },
             n: { road: 0, big: false, nm: '騎樓店面' },
-            s: { road: 0, big: false, nm: '工區圍籬' },
+            s: { road: 0, big: false, nm: T.tree ? '騎樓店面' : '工區圍籬' },
           }
         : {
             e: { road: 2, big: true, nm: '工區道路' },
@@ -328,10 +328,8 @@ function tacIndusTask(inc, B, q, k, cl, dt) {
     q.task = 'idle';
     return;
   }
-  q.wk += dt;
   if (k === 'stab') {
-    if (q.wk < tacRdStabT(cl)) return;
-    q.wk = 0;
+    if (!tacTeamWk(inc, B, q, 'stab', tacTeamKey('stab', q.f, q.c), dt, tacRdStabT(cl), dt)) return;
     cl.stab = 1;
     q.task = 'idle';
     const hz = tacRdStabDone(inc, B, q, cl);

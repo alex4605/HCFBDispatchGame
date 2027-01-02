@@ -275,7 +275,7 @@ function tacDrawFloorCells(g, inc, B, G, L, vf, t, T, burnt) {
       g.font = 10 * tacCardK() + 'px ' + FONT;
       g.textAlign = 'right';
       g.textBaseline = 'top';
-      if (G.rs && /^(shopf|slope|verge)$/.test(n.kind) && !(x.vic > 0))
+      if (G.rs && /^(shopf|slope|verge|edge)$/.test(n.kind) && !(x.vic > 0))
         void 0; // 道路現場：路外不是作業的地方，不寫名稱
       else if (B.out) {
         g.textAlign = 'left';

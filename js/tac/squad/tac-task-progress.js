@@ -26,8 +26,14 @@ function tacProgVeis(q, last) {
 }
 /** 不顯示進度條的任務：純移動或待命 */
 const TAC_PROG_NONE = new Set(['idle', 'move', 'exit', 'carry', 'station', 'rit', 'fwdgo']);
-/** @param {any} inc @param {any} B @param {any} q @returns {any} */
+/** 進度條；幾組一起做時標出組數，擠不下的組顯示在旁邊待命 @param {any} inc @param {any} B @param {any} q @returns {any} */
 function tacTaskProg(inc, B, q) {
+  const r = tacProgOne(inc, B, q);
+  if (!r || r.wait || r.pulse || !(q.tmN > 1) || !(S.t - q.tmT < 0.5)) return r;
+  return q.tmX ? { wait: '人手已滿，待命接手', col: '#60a5fa', hold: 1 } : { ...r, l: r.l + '・' + q.tmN + ' 組' };
+}
+/** @param {any} inc @param {any} B @param {any} q @returns {any} */
+function tacProgOne(inc, B, q) {
   if (!q || q.down || q.gone) return null;
   const k = q.task,
     inn = tacIn(q),
@@ -247,6 +253,7 @@ const TAC_PROG_IN = {
   hold: () => ({ pulse: 1, l: '守線警戒', col: '#60a5fa' }),
   search: (q, B, cl) => {
     if (cl && cl.pin > 0 && !tacPinFree(cl)) return { wait: cl.rub ? '待支撐頂升' : '待穩固破拆', col: '#f59e0b' };
+    if (q.fch) return { pulse: 1, l: '準備搬運', col: '#34d399' };
     return { p: tacP01(cl ? cl.srch : 0), l: '初期搜索', col: '#34d399' };
   },
   search2: (q, B, cl) => {

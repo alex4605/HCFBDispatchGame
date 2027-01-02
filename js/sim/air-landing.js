@@ -6,7 +6,7 @@ const LDG_WAIT_RE = /準備迫降|即將迫降|返航/; // 亂流、故障戒備
 /** 報案內容是已經停在停機坪上的飛機（其他都停在跑道旁） */
 const LDG_APRON_RE = /停機坪/;
 /** 從通報到觸地的秒數（和報案人說的時間一致） @type {Record<string, number>} */
-const LDG_T = { airlanding: 90, aircraft: 120, cabinsmoke: 90, turbhurt: 90, precaut: 100 };
+const LDG_T = { airlanding: 90, aircraft: 120, cabinsmoke: 90, turbhurt: 90, precaut: 100, hijack: 90 };
 const LDG_V = 3, // 進場速度（格／秒，約 60 m/s）
   LDG_TD = 4.5, // 觸地點離跑道頭幾格
   LDG_FINAL = 30, // 觸地前幾秒進入最後進場
@@ -15,25 +15,32 @@ const LDG_V = 3, // 進場速度（格／秒，約 60 m/s）
 
 /** 正常落地、停在跑道上的返航客機（沒有擦地、沒有衝出跑道） @param {any} inc */
 const ldgSoft = (inc) => inc.k === 'cabinsmoke' || ldgCalm(inc);
-/** 飛機本身沒有冒煙：只是載著傷者或故障戒備 @param {any} inc */
-const ldgCalm = (inc) => inc.k === 'turbhurt' || inc.k === 'precaut';
+/** 飛機本身沒有冒煙：載著傷者、故障戒備或遭劫持 @param {any} inc */
+const ldgCalm = (inc) => inc.k === 'turbhurt' || inc.k === 'precaut' || inc.k === 'hijack';
 /** 面板上怎麼叫這架飛機 @param {any} inc */
-const ldgNm = (inc) => (ldgSoft(inc) ? '返航' : '迫降');
+const ldgNm = (inc) => (inc.k === 'hijack' ? '遭劫持' : ldgSoft(inc) ? '返航' : '迫降');
 /** 塔台的通報：進場、觸地、停妥，以及還沒有車到場時的提醒 @param {any} inc */
 const ldgSay = (inc) =>
-  ldgSoft(inc)
+  inc.k === 'hijack'
     ? {
-        final: '返航客機進入最後進場',
-        roll: ldgCalm(inc) ? '客機觸地，正常減速。' : '客機觸地，正常減速，客艙還在冒煙！',
-        stop: ldgCalm(inc) ? '客機停妥，消防與救護可以靠近。' : '客機停在跑道上，跑道已關閉，消防與救護可以靠近！',
-        none: '客機已落地',
+        final: '遭劫持的客機進入最後進場',
+        roll: '客機觸地，正常減速。',
+        stop: '客機停在跑道上，跑道已關閉。現場由警方指揮，消防與救護在外圍待命，不要靠近飛機。',
+        none: '遭劫持的客機已落地',
       }
-    : {
-        final: '迫降客機進入最後進場',
-        roll: '客機觸地，機腹擦出火花，正在減速！',
-        stop: '客機偏出跑道停在草地上，跑道已關閉，消防與救護可以進場！',
-        none: '客機已迫降',
-      };
+    : ldgSoft(inc)
+      ? {
+          final: '返航客機進入最後進場',
+          roll: ldgCalm(inc) ? '客機觸地，正常減速。' : '客機觸地，正常減速，客艙還在冒煙！',
+          stop: ldgCalm(inc) ? '客機停妥，消防與救護可以靠近。' : '客機停在跑道上，跑道已關閉，消防與救護可以靠近！',
+          none: '客機已落地',
+        }
+      : {
+          final: '迫降客機進入最後進場',
+          roll: '客機觸地，機腹擦出火花，正在減速！',
+          stop: '客機偏出跑道停在草地上，跑道已關閉，消防與救護可以進場！',
+          none: '客機已迫降',
+        };
 
 /** 飛機還沒停妥：現場車輛只能待命 @param {any} inc */
 const ldgWait = (inc) => !!inc.ldg && inc.ldg.st < LDG_ST.stop;

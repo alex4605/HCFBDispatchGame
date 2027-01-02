@@ -31,6 +31,13 @@ function tacHowSave(inc, B, left) {
     const un = L.filter((l) => !tacFocusBy(B, l.f, l.c)),
       o = un.find((l) => tacFocusPick(B, l.f, l.c).q) || un[0];
     if (!o) {
+      const s2 = L.find((l) => tacFocusS2(B, l.f, l.c));
+      if (s2)
+        return {
+          how: tacNm(B, s2.f, s2.c) + '的人還在等：小組正在複查，按下面「先搬運」先把人帶出來',
+          f: s2.f,
+          c: s2.c,
+        };
       const m = left > L.reduce((n, l) => n + l.n, 0) ? tacHowMore(B) : null;
       return m
         ? { ...m, how: '看得到的人都有小組過去了，還有人沒找到；' + m.how }
@@ -343,6 +350,10 @@ const TAC_HOW_BTN = {
   旅客先留在機上: 'data-tair="stay"',
   放滑梯: 'data-tair="slide"',
   接駁梯下機: 'data-tair="stairs"',
+  關燈退到車後: 'data-tair="back"',
+  設傷患集結點: 'data-tair="ccp"',
+  泡沫水線待命: 'data-tair="line"',
+  備妥接駁梯: 'data-tair="steps"',
   按緊急停止: 'data-tair="stop"',
   管制火源: 'data-tair="ign"',
   旅客退回航廈: 'data-tair="pax"',
