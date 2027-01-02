@@ -365,6 +365,36 @@ function fiEvtHTML(F) {
     '</div></div>'
   );
 }
+/** 矚目火警的全市效應：目前幅度、剩餘程度與幾日後淡忘 @param {NonNullable<GameState['fi']>} F */
+function fiNewsHTML(F) {
+  const L = fiNewsOn();
+  if (!L.length) return '';
+  let h =
+    '<div class="shopg">📺 全市關注中的火警' +
+    (F.nCity ? '<span class="sub"> · 累計少發生 ' + F.nCity + ' 件</span>' : '') +
+    '</div><div class="sec-log">';
+  for (const e of L) {
+    const left = Math.round(Math.pow(FI_NEWS_KEEP, S.day - e.day) * 100);
+    h +=
+      '<div class="sec-lr"><span><b>' +
+      (e.a ? FI_ACT[e.a].ic + ' ' + FI_ACT[e.a].n : '全市防火意識提高') +
+      '</b> · ' +
+      esc(e.n) +
+      '（第 ' +
+      e.day +
+      ' 日）<br><span class="sub">' +
+      (e.a ? '全市相關火警' : '全市人為疏失火警') +
+      fiNewsFx(e) +
+      '</span><br><span class="hz-bar"><i style="width:' +
+      left +
+      '%;background:var(--amb)"></i></span> <span class="sub">關注度剩 ' +
+      left +
+      '% · 約 ' +
+      fiNewsLeft(e) +
+      ' 日後淡忘</span></span></div>';
+  }
+  return h + '</div>';
+}
 function hqFiHTML() {
   const F = fiEnsure(),
     act = F.cases.filter((c) => c.st === 'act'),
@@ -409,6 +439,9 @@ function hqFiHTML() {
         A.d +
         ' 日</span><br><span class="sub">' +
         A.fx +
+        (c.news
+          ? '<br>📺 上新聞的案件：全市相關火警' + fiNewsFx({ n: '', day: S.day, p: fiMedX(), a }) + '，每日淡忘兩成'
+          : '') +
         '</span></button>';
     }
     h += '<button data-fiact="' + c.id + ':none"><b>不辦理宣導</b><br><span class="sub">直接結案</span></button>';
@@ -431,11 +464,13 @@ function hqFiHTML() {
         FI_LAB +
         ' 日 → 選擇宣導。逾期未完成扣評鑑（矚目 -4、其餘 -2）。<br>' +
         '・<b>宣導</b>：依起火原因與延伸發現（住警器、躲浴室等）挑選，短期降低周邊相關案類；媒體信任 70 以上費用減半。<br>' +
+        '・<b>全市關注</b>：有人罹難、重大火災、大型場所與地標的火警結案後上新聞，全市人為疏失火警減少約 15～30%；查明原因並辦理宣導，對應火警的全市發生率也會下降。效果每日淡忘兩成，同類火警只取最高的一項。<br>' +
         '・<b>正面回饋</b>：縱火案鑑定協助破案；宣導區內住宅火警因住警器或逃生宣導而無人罹難時會上新聞；每 ' +
         FI_AWARD_D +
         ' 日評比金安獎（特優 +30 萬、優等 +15 萬）。',
     ) +
     '</div>';
+  h += fiNewsHTML(F);
   h += '<div class="shopg">調查中案件</div>';
   if (!open.length) h += '<div class="sub" style="padding:4px 8px">目前沒有待調查的火災案件。</div>';
   else {

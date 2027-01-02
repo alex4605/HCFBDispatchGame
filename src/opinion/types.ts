@@ -382,7 +382,10 @@ export interface OpGameStateLike {
   visit?: { tot?: number; meal?: Record<number, number> };
   shipOwn?: { day: number; own: string; ves: string; ad: string; sk?: number; oil?: number };
   stnMor?: Record<string, { v: number; day: number; why: string; kind: string; cond: number }>;
-  fi?: { cases?: Array<{ st?: string; n?: string; day?: number }> };
+  fi?: {
+    cases?: Array<{ st?: string; n?: string; day?: number }>;
+    news?: Array<{ n: string; day: number; a?: string }>;
+  };
   gear?: { fire?: { suit?: string } };
   emsFar?: Array<{ t: number; day: number; si: number; h: string; ok: number; pol: number; addr: string }>;
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string } | null;
