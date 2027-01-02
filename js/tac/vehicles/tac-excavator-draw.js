@@ -232,13 +232,15 @@ function excMan(g, x, y, a, r, arms, seed, T) {
     seed, teen: 0, old: 0, fem: 0, wear: 'work', carry: '', coat: '#46505a', arms, T, gear: { vest: '#f97316', hat: '#f2c230' },
   }); // prettier-ignore
 }
+/** 怪手的大小；道路畫布的格子比較扁，要放大才不會比小客車還小 @param {any} G */
+const excS = (G) => G.t * (G.rs ? 0.34 : 0.24);
 const EXC_SWING = 1; // 倒料時迴轉幾弧度
 /**
  * 怪手停在哪裡、對著哪裡：露天現場停在旁邊的車道上；建物從道路側開進來，靠邊的瓦礫就壓上去，不佔路邊停車與站點；還沒動工時停在牆外
  * @param {any} G @param {any} B @param {number[] | null} at
  */
 function tacExcAt(G, B, at) {
-  const s = G.t * 0.24,
+  const s = excS(G),
     r = at ? G.r(at[1]) : [G.bx, G.by, G.bw, G.bh],
     tx = r[0] + r[2] / 2,
     ty = r[1] + r[3] / 2;
@@ -287,7 +289,7 @@ function tacExcDraw(g, G, B, vf, T) {
     p = go ? 1 - Math.max(0, E.t) / TAC_EXC_T.go : 1,
     x = a.x + (b.x - a.x) * p,
     y = a.y + (b.y - a.y) * p,
-    s = G.t * 0.24,
+    s = excS(G),
     r = tacPR(G.t),
     dig = E.act === 'dig',
     // 底下有人時慢慢挖

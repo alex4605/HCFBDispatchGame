@@ -239,6 +239,7 @@ function tacVehGasDraw(g, G, B, n, x, r, k, dark, rnd) {
     g.font = '10px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    if (G.rs) return; // 道路現場：剖面上方寫一次就好
     tacHaloTxt(
       g,
       k === 'pipe' ? '地下（只能經人孔進出）' : '污水池（只能經人孔進出）',

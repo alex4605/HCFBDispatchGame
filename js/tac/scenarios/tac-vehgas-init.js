@@ -14,7 +14,7 @@ function tacVehGasInit(inc, B, T, put, seed) {
     // 周邊：車道兩端是道路；另兩側是騎樓店面（市區）或護欄、邊坡（國道）；坑道則只有道路那一側
     const hw = sc === 'truck',
       sd = {};
-    if (sc === 'pit') {
+    if (sc === 'pit' && tacRsStN(B) !== 6) {
       const ln = N.filter((n) => n.lane),
         cy = ln.reduce((a, n) => a + n.gy + n.gh / 2, 0) / ln.length,
         ls = cy < B.L.GH / 2 ? 'n' : 's';
@@ -39,6 +39,7 @@ function tacVehGasInit(inc, B, T, put, seed) {
       c: B.L.ent[s],
       lock: 0,
     }));
+    tacRsPitEnts(B);
     if (!sd[B.arr] || !sd[B.arr].road) B.arr = B.ents[0].side;
     // 變化：高架路段兩側懸空；停車場、巷弄、工業區的兩側；巷弄只有巷口能進大型車
     const V = B.L.var;

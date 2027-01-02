@@ -285,6 +285,7 @@ function tacPsychStreetLayout(G, B, P) {
   const bd = G.band,
     VS = G.vs || 8;
   if (!bd) return out;
+  if (G.rs) return tacRsPsychCars(G, B, P);
   const roadSides = TAC_SIDES.filter((s) => B.sd[s] && B.sd[s].road);
   if (!roadSides.length) return out;
   const seg = tacBandSeg(bd);
@@ -442,7 +443,7 @@ function tacPsychDrawStreet(g, G, B, P, T) {
     // 依車頭方向決定從哪一端畫面外滑入：rot≈0 向東(由西進)、rot≈π 向西(由東進)、rot≈-π/2 向北(由南進)、rot≈π/2 向南(由北進)
     const dirX = Math.cos(sl.rot),
       dirY = Math.sin(sl.rot);
-    const fromX = dirX >= 0 ? bd.w[0] - sl.len * 0.7 : bd.e[0] + bd.e[2] + sl.len * 0.7;
+    const fromX = sl.fx !== undefined ? sl.fx : dirX >= 0 ? bd.w[0] - sl.len * 0.7 : bd.e[0] + bd.e[2] + sl.len * 0.7;
     const fromY = dirY >= 0 ? bd.n[1] - sl.len * 0.7 : bd.s[1] + bd.s[3] + sl.len * 0.7;
     const dx = hz ? fromX + (sl.cx - fromX) * ease : sl.cx;
     const dy = hz ? sl.cy : fromY + (sl.cy - fromY) * ease;

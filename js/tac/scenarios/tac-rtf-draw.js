@@ -24,7 +24,7 @@ const TAC_POL_TAG = {
 function tacRtfOverlay(g, G, B, vf, t) {
   const R = B.rtf,
     ur = tacPR(G.t);
-  const toPx = (gx, gy) => [G.bx + gx * G.t, G.by + gy * G.t];
+  const toPx = (gx, gy) => tacGxy(G, gx, gy);
   // 0) 外圍：封鎖線、警車／特勤車、外圍戒護警力、冷區集結點（每一層都畫：樓上看的是同一條街）
   tacRtfDrawPerimeter(g, G, B, R, t);
   // 1) 區域底色、清場標記、乾粉粉塵、乾粉雲／煙霧、反鎖房門、警方通報倒人

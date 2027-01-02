@@ -220,6 +220,7 @@ function tacMinorPost(inc, B, T) {
     const hasInj = /流血|受傷|擦到/.test(t) || (!hasWire && R() < 0.45);
     const cs = rooms.filter((n) => /^(car|scoot|bay)$/.test(n.kind));
     const o = pk(cs.length ? cs : rooms);
+    const was = tacNm(B, 0, o.c); // 被壓到的是什麼：改成倒塌物之前先記下來
     o.kind = isSign ? 'fsign' : 'ftree';
     const x = cel(o.c);
     x.k = '';
@@ -243,8 +244,8 @@ function tacMinorPost(inc, B, T) {
     }
     B.sc.brief =
       (isSign ? '招牌掉落倒塌：' : '路樹倒塌阻道：') +
-      (isSign ? '招牌掉落砸在' : '大樹倒伏橫跨') +
-      tacNm(B, 0, o.c) +
+      (isSign ? '招牌掉落砸在' : '大樹倒伏壓在') +
+      was +
       (hasWire ? '且勾掛在路旁電線上仍可能帶電' : '阻斷車道通行') +
       (hasInj ? '，現場有 1 名民眾受傷' + (x.pin ? '遭壓困' : '待救護評估') : '，目前無人員受困') +
       '。' +
@@ -349,9 +350,11 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
       cy = r[1] + r[3] / 2,
       M = tacPR(G.t) * 2.7,
       ok = !!B.treeClr;
-    tacSprite(g, 'ft' + n.c, [r, k, ok].join(), [r[0] - M, r[1] - M, r[0] + r[2] + M, r[1] + r[3] + M], (q) =>
-      k === 'fsign' ? raSign(q, r, M, ok) : ok ? raLogs(q, r, M) : raTree(q, r, M, n.c),
-    );
+    // 道路現場還沒鋸除的路樹跨過停車格與車道，由 tacRsTreeFall 畫
+    if (!(G.rs && k === 'ftree' && !ok))
+      tacSprite(g, 'ft' + n.c, [r, k, ok].join(), [r[0] - M, r[1] - M, r[0] + r[2] + M, r[1] + r[3] + M], (q) =>
+        k === 'fsign' ? raSign(q, r, M, ok) : ok ? raLogs(q, r, M) : raTree(q, r, M, n.c),
+      );
     if (k === 'ftree') {
       g.fillStyle = B.treeClr ? '#86efac' : '#bef264';
       g.font = '600 10px ' + FONT;
@@ -381,7 +384,8 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     g.arc(r[0] + r[2] / 2, r[1] + r[3] / 2, Math.min(r[2], r[3]) * 0.46, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    raWire(g, r, tacPR(G.t) * 2.7, !!B.pwOn, n.c);
+    // 道路現場：電桿與垂到路面的線由 tacRsWireFall 畫
+    if (!G.rs) raWire(g, r, tacPR(G.t) * 2.7, !!B.pwOn, n.c);
     g.fillStyle = B.pwOn ? '#e9c13b' : '#7d7a74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';

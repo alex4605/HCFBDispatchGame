@@ -249,8 +249,7 @@ function tacDrawByIn(g, B, G, vf, T) {
   const tag = new Map();
   for (const p of by.ppl) {
     if (p.st === 'out' || p.f !== vf || !tacBySeen(B, by, p)) continue;
-    const x = G.bx + p.gx * G.t,
-      y = G.by + p.gy * G.t,
+    const [x, y] = tacGxy(G, p.gx, p.gy),
       wk = p.wp.length > 0,
       lv = tacFreeLow(B, p);
     tacByMan(g, B, p, x, y, p.a + (wk ? 0 : Math.sin(T * 0.5 + p.seed) * 0.3), r, wk, '', T, tacLowEase(lv.v, 0, lv.to, lv.dt)); // prettier-ignore

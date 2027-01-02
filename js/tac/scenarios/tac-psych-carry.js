@@ -31,8 +31,7 @@ function tacPsychCrewAt(G, B, q, i, p, a, fr, gait) {
     return { x: p[0] + Math.cos(a) * u - Math.sin(a) * s[1], y: p[1] + Math.sin(a) * u + Math.cos(a) * s[1], a };
   }
   if (q !== tacPsychTying(B)) return null;
-  const cx = G.bx + P.pat.vgx * G.t,
-    cy = G.by + P.pat.vgy * G.t,
+  const [cx, cy] = tacGxy(G, P.pat.vgx, P.pat.vgy),
     s = [[L * 0.5, -L * 0.56 - fr], [-L * 0.62, L * 0.5 + fr], [L * 0.2, L * 0.56 + fr], [-L * 0.62, -L * 0.5 - fr]][i & 3]; // prettier-ignore
   return { x: cx + s[0], y: cy + s[1], a: s[1] > 0 ? -Math.PI / 2 : Math.PI / 2 };
 }
@@ -44,7 +43,10 @@ function tacPsychCrewAt(G, B, q, i, p, a, fr, gait) {
 function tacPsychPatAt(G, B, vf) {
   const pat = B.psych.pat,
     q = tacPsychEsc(B);
-  if (!q) return pat.f === vf ? { x: G.bx + pat.vgx * G.t, y: G.by + pat.vgy * G.t, a: pat.ang || 0, esc: null } : null;
+  if (!q) {
+    const [x, y] = tacGxy(G, pat.vgx, pat.vgy);
+    return pat.f === vf ? { x, y, a: pat.ang || 0, esc: null } : null;
+  }
   const p = TAC.sqp && TAC.sqp[q.u],
     v = TAC.vis && TAC.vis[q.u];
   if (!p) return null;

@@ -137,7 +137,7 @@ git push origin v0.2.0
 - **鐵皮鋼構坍塌**：`js/tac/building/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。
 - **放棄搶救**：`js/tac/fire/tac-defend.js`。`B.def.on` 為 1 時全員撤出、逐隊點名，牆外建物高度 1.5 倍劃為坍塌區；坍塌區超過 20 公尺，手持水線就打不到。結構還穩又有人救得到時不能下令。沒劃坍塌區就塌，貼著牆作業的組會受傷。火滅後由 `tacDefCold` 開放沒塌的樓層清查（`B.sOk`），火再大起來就重新封。
 - **營建義消**：`js/tac/vehicles/tac-excavator.js`。`B.exc` 是到場的怪手，手臂搆得到三層樓。沒有探測、搜過或架支撐的地方不挖；清過的瓦礫記 `x.clr`，搜索、支撐與破壞救援快 1.5 倍，和民間怪手（`borrow.js`）取較快的，不疊加。火場塌下來的瓦礫要有人從外圍射水才翻得熄，否則翻開又冒火。
-- **怪手的畫法**：`js/tac/vehicles/tac-excavator-draw.js`。`tacDrawDigger(g, s, arm, wk, o)` 畫一台履帶怪手，手臂朝 +x、原點是迴轉中心、`s` 約 1.6 公尺；`wk` 是上半身迴轉，`o.trk` 是履帶朝向，`o.load`、`o.curl` 是挖斗狀態，`excPose(T, 週期)` 給出挖、收斗、迴轉、倒料一輪的動作。營建義消、掩埋場的挖土機與道路現場共用這一支，不要另外畫。停放位置由 `tacExcAt` 決定：露天現場停在旁邊的車道，建物壓在靠邊的瓦礫上，不佔路邊停車與站點。
+- **怪手的畫法**：`js/tac/vehicles/tac-excavator-draw.js`。`tacDrawDigger(g, s, arm, wk, o)` 畫一台履帶怪手，手臂朝 +x、原點是迴轉中心、`s` 約 1.6 公尺；`wk` 是上半身迴轉，`o.trk` 是履帶朝向，`o.load`、`o.curl` 是挖斗狀態，`excPose(T, 週期)` 給出挖、收斗、迴轉、倒料一輪的動作。營建義消、掩埋場的挖土機與道路現場共用這一支，不要另外畫。停放位置由 `tacExcAt` 決定：露天現場停在旁邊的車道，建物壓在靠邊的瓦礫上，不佔路邊停車與站點。道路畫布（`G.rs`）由 `tacRsPeople` 呼叫 `tacExcDraw`，大小由 `excS` 放大。
 - **鄰棟屋頂與防火巷**：四周與對街的房子由 `js/tac/draw/tac-neighbor-roof.js` 排成一棟一棟的屋頂（`tacNbPlan`：同一排沿街連棟，屋後背對背，再過去是巷道），沿用 `tacHistDrawRoofBuilding`；排法由地點雜湊決定，不用 `rng()`。防火巷與後門在 `js/tac/building/tac-neighbor.js`（`tacAlleyInit`）：只有「鄰棟」那幾側會有，記在 `B.sd[s].alley`，後門是 `B.ents` 裡 `back: 1` 的出入口。防火巷的 `road` 仍是 0，所以不能停車、架梯、過渡射水，人可以走進去、從後門拉水線、破壞、門控或送風；沒有防火巷的鄰棟是緊貼的，人繞不過去也不能從那側爬窗。隔著防火巷時鄰棟受熱速度是緊貼時的四成（`TAC_ALLEY.heat`，在 `tacExpo`）。判斷請用 `tacAlley`、`tacWalled`、`tacBackDoor`、`tacEntShut`。
 - **倒塌俯視圖**：`js/tac/draw/tac-draw-rubble.js` 畫瓦礫、斜壓樓板、鋼筋與塌下來的浪板，每層存成一張圖，瓦礫或支撐有變才重畫。六種倒塌樣子在 `tac-draw-rubble-kinds.js`，依樓層數與格局的雜湊決定（不用 `rng()`，不影響勝負），鐵皮屋頂另有三種。
 - **倒塌後沒有樓板**：`js/tac/building/tac-floor-void.js`。`B.gone` 記地面層塌掉的房間，正上方每一層與屋頂都是缺口（`tacGone`）：`tacNb` 與 `tacRoofNb` 不會走進去、`tacCanStruct` 不能下令，畫面上看得到地面層的瓦礫。
@@ -219,12 +219,15 @@ git push origin v0.2.0
   - 大地圖只畫畫面附近的車（`mapUnitsDraw` 的 `pad`）；要加畫得更遠的光或字時一併放大 `pad`。
   - 督察室把卡頓分成遊戲運算（`F.by` 依畫面、`F.part` 再分模擬、畫面繪製、面板更新）和其他原因（`F.etc`：點按後的處理、瀏覽器排版或整理記憶體、瀏覽器或電腦忙碌）。主迴圈以外的長時間工作用 `inspNote` 記下來，才說得出原因。
 - **看不到的面板不更新頁面**：手機收起來的抽屜、戰術畫面蓋住的案件列表與詳情欄，都等看得到時才更新（`tacUI`、`ui(under)`）。組面板內容的函式仍然要呼叫：除污站位置、火場策略與供水計畫是在裡面第一次決定的，少呼叫會改變模擬結果。新寫的面板請不要在組內容時改狀態。
-- **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍，國道火燒車，以及街道上的汽機車、公車、垃圾車與槽車火警，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；其他街道類案件（電線掉落、路樹倒塌等）仍是兩個畫面，平面停車場的火燒車沒有道路模型、只有現場。做法在 `js/tac/road/tac-road-scene*.js`。
+- **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍，國道火燒車，街道上的汽機車、公車、垃圾車與槽車火警，邊坡崩塌、路面坍陷、街道氣爆、變電箱起火、電線掉落、路樹與招牌倒塌，街道上的酒醉、精神危機、鬥毆，路中人孔、吊臂倒向道路、隧道火警，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；平面停車場、夜市、廣場與廠區工地不在道路上，沒有道路模型、只有現場。做法在 `js/tac/road/tac-road-scene*.js`。
   - `tacGeo(B)` 對這類案件回傳 `tacRsGeo(B)`：形狀和一般版面相同，座標改由 `tacRoadGeo` 換算（1 格＝`TAC_RD_M` 公尺），多帶 `G.rs`（道路幾何）與 `G.xy(gx, gy)`。新的現場畫法只用 `G.ctr`、`G.r`、`G.xy` 取位置就兩種畫面都對；只適合建物四周的東西用 `G.rs` 跳過。
   - 車輛位置只有 `rd.pos` 一份。小組從自己車子停的那一頭進出（`tacRsSides`），水帶、屋外小組也從車的實際位置畫起。傷患集結處與各站點由 `tacRsSpots` 排在下游的路肩或封閉車道，只影響畫面。
   - 遠近由倍率決定：每公尺 `TAC_RS_NEAR` 像素以上畫人員與細節，以下只畫小組編號牌（`tacRsFar`）；按鈕切換用 `tacRsLook`。國道火燒車的受阻車輛是 `tacRsStuck`，不算事故車。
-  - 街道火燒車在 `js/tac/road/tac-road-street.js`（`rd.st`：1 市區、2 工業區、3 巷弄）。`tacRsStBands` 把一排排的格子對到停車格、本向車道、對向車道、人行道與店面；起火的那一側固定在上方，版面相反時整張上下翻面（`rd.fl`）。同一條界線在上下兩排可能隔著對向車道，所以取位置要用 `G.r` 或 `G.ctr`，不要自己拿 `gy` 換算。車輛用格子原本的畫法（`tacYardCell`），不畫 `tacRdWreckLayer`。
+  - 街道類案件在 `js/tac/road/tac-road-street.js`（`rd.st`：1 市區、2 工業區、3 巷弄）。`tacRsStBands` 把一排排的格子對到停車格、本向車道、對向車道、人行道與店面；起火的那一側固定在上方，版面相反時整張上下翻面（`rd.fl`）。同一條界線在上下兩排可能隔著對向車道，所以取位置要用 `G.r` 或 `G.ctr`，不要自己拿 `gy` 換算。車輛用格子原本的畫法（`tacYardCell`），不畫 `tacRdWreckLayer`。
   - 街道火燒車預設雙向封閉（`rd.oc`）。自動停車 `tacRsStAuto`：第一台幫浦車最靠近火場，停好的車不因後到的車重排；幫浦車停在自己進出的那一頭，玩家拖到消防栓那一頭就是佔水。沒有 `rd.st` 的舊存檔照舊是兩個畫面。
+  - 邊坡崩塌（`rd.st` 4）與路面坍陷、街道氣爆（5）在 `js/tac/road/tac-road-slide.js`：五排格子對到路外、路肩、本向車道、對向車道、路外，邊坡固定在上方。土石與坑洞是跨格子的一整塊，跟路面存成同一張圖（`tacRsSlGround`），被埋的車與民宅在格子裡畫（`tacRsSlCell`）。整條路切斷，只能雙向封閉，也沒有拖吊與開放車道。倒樹與垂落的電線由 `tacRsStOver` 跨車道畫，車輛不能停在上面（`tacRsStObst`）。二次崩塌的時間記在 `B.slA`，只給畫面用。
+  - 以人為中心的街道案件（`rd.ps`，`js/tac/road/tac-road-people.js`）：車道那一排一路畫到對向，店面裡的人畫在騎樓；警車由 `tacRsPolSlots` 排在對向車道，我方車輛只停本向，封鎖線拉在作業區兩頭。現場人員的位置一律用 `tacGxy(G, gx, gy)` 換算，兩種畫面都對。
+  - 路中人孔（`rd.st` 6，管道畫成路面下方的剖面）、吊臂倒向公共道路（7，工地接在路旁）、隧道（8，山體剖開、我方車輛停在洞口外）在 `js/tac/road/tac-road-yard.js`；種類由 `tacRsStN(B)` 判斷，各排的高度在 `tacRsYdBands`。
 - **園區俯視圖**：佔好幾格的地標由 `js/render/site-kit.js` 的 `sitePass` 整張畫一次（座標以格為單位、左上角為原點，直向的地用 `siteTurn` 旋轉）；兵工廠、海軍、空軍、陸軍官校（含旁邊的鳳岡山）、學校、警察單位、機場各在 `site-bases`、`site-navy`、`site-airbase`、`site-army`、`site-schools`、`site-police`、`site-airport`，燈光在 `site-lights`（新地標的燈加在 `siteLampsOf`），會動的人車在 `site-live`。滑行道在模擬裡是道路（車可以開），畫面上由 `site-taxiway` 整條另外畫，不套路底、路緣線、「栓」字等一般道路的畫法；國際機場與空軍基地共用，邊燈與場內消防栓也用同一組幾何（`twyGeo`）。現成的車輛與人員素材用 `artAt` 縮放擺放。
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。

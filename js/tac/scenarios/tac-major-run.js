@@ -64,6 +64,7 @@ function tacMajorStep(inc, B, dt) {
       if (rng() < 0.0012) {
         const tg = B.cells.filter((x) => x.rub && !x.shore);
         if (tg.length) {
+          B.slA = S.t; // 畫面：一波土石衝下來（tacRsSlFall）
           radio(inc, '安全官', '邊坡又滑落一波土石！');
           tacEvt(inc, B, 'danger', '二次崩塌', 1, [tg[0].f, tg[0].c]);
           for (const q of B.sq)

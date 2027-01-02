@@ -6,7 +6,7 @@ function tacAskSpot(G, B, p, vf) {
   const r = tacPR(G.t);
   if (p.f >= 0) {
     if (p.f !== vf) return null;
-    if (p.ty === 'look') return [G.bx + p.gx * G.t, G.by + p.gy * G.t, 0];
+    if (p.ty === 'look') return [...tacGxy(G, p.gx, p.gy), 0];
     // 管理員的位置與 tacDrawByGuard 一致
     const b = G.r(p.c),
       u = Math.min(b[2], b[3]);

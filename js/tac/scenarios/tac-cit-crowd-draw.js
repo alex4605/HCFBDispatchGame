@@ -30,8 +30,7 @@ function tacDrawCrowd(g, B, G, vf, T) {
   let sp = null;
   for (const p of C.ppl) {
     if (p.f !== vf || p.st === 'wait' || p.st === 'gone') continue;
-    const x = G.bx + p.gx * G.t,
-      y = G.by + p.gy * G.t,
+    const [x, y] = tacGxy(G, p.gx, p.gy),
       wk = p.wp.length > 0,
       a = wk ? p.a : Math.atan2(P.pat.vgy - p.gy, P.pat.vgx - p.gx) + Math.sin(T * 0.5 + p.seed) * 0.15,
       film = p.film && !wk && !p.bye,

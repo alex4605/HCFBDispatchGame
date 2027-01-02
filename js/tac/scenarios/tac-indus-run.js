@@ -205,12 +205,12 @@ function tacIndusInit(inc, B, T, put, seed) {
     const rdv = B.L.var === 'road';
     tacIndusSides(
       B,
-      rdv
+      rdv || T.tree
         ? {
             e: { road: 2, big: true, nm: '道路' },
             w: { road: 2, big: true, nm: '道路' },
             n: { road: 0, big: false, nm: '騎樓店面' },
-            s: { road: 0, big: false, nm: '工區圍籬' },
+            s: { road: 0, big: false, nm: T.tree ? '騎樓店面' : '工區圍籬' },
           }
         : {
             e: { road: 2, big: true, nm: '工區道路' },

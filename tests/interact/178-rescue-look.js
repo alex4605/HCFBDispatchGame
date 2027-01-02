@@ -40,6 +40,15 @@ const a = createAppSandbox({ seed: 8 }).run(`(() => {
       for (const T of [0.5, 3, 5, 7]) tacExcDraw(g, G, B, B.bf, T);
     }
     o['rng_' + k] = RNG_ST === st;
+    // 道路畫布也要看得到怪手
+    if (k === 'slide') {
+      const old = g.fillText, seen = [];
+      g.fillText = (t) => seen.push(t);
+      B.exc = { on: 1, at: 0, f: x.f, c: x.c, to: [x.f, x.c], act: 'dig', t: 2, n: 2 };
+      tacRsPeople(g, inc, B, G, 1);
+      g.fillText = old;
+      o.road = !!G.rs && seen.includes('營建義消');
+    }
     tacClose();
   }
   // 其他救助現場：每一格都畫得出來，座標正常，狀態改變（送風、斷電、清除、拆解）也畫得出來
