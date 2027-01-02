@@ -218,5 +218,5 @@ function lodRaw(fn) {
 /** 停在建物裡、院區裡的消防局車輛：跟路上同一個分級（近景細節俯視圖，中景簡化俯視圖） */
 function lodVeh(c, u, L, W, drive = 0) {
   if (mapLod(c) === 2) tacVeh(ctx, u, S.t, L, W, drive);
-  else mapVehSimple(ctx, u, S.t, L, W, !!drive, MAP_LIGHT_ST.has(u.st), false);
+  else mapVehSimple(ctx, u, S.t, L, W, !!drive, MAP_LIGHT_ST.has(u.st) && !unitNoLamp(u), false);
 }

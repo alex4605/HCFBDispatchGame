@@ -110,6 +110,8 @@ function tacPumping(B, u) {
     B.sq.some((q) => q.u === u.id && q.ty === 'pump' && q.tside === B.hyd.side && !q.tmv && B.sq.some((y) => y.line))
   );
 }
+/** 拖艇的車，前後車門在車長方向的位置：小型消防車是駕駛艙，警備車與越野車的車門在車身中段 @param {any} u @param {number} L @param {number} W */
+const tacTowDoors = (u, L, W) => (u.code === '16' ? tacCabDoors(L, W) : [L * 0.07, -L * 0.13]);
 // 小組整裝時在車側的中心位置（tacSqPos 用）
 function tacGearCtr(q, fr) {
   const v = TAC.tv && TAC.tv[q.u];
@@ -157,7 +159,10 @@ function tacGearMember(B, q, i, n, fr, T, p) {
   const wob = Math.sin(ph * TAU * 2) * fr * 0.3;
   // 車還在駛入：隊員在車上
   if (v.ar !== undefined && v.ar < 1) return { hide: 1 };
-  const slot = F.at(along, lat);
+  const slot = F.at(along, lat),
+    boat = q.ty === 'boat',
+    car = boat ? tacBoatCar(q) : null;
+  if (car && car.ar < 1) return { hide: 1 };
   if (v.foot) {
     // 從畫面外沿道路走進來，到定位後才開始著裝
     const e =
@@ -171,6 +176,18 @@ function tacGearMember(B, q, i, n, fr, T, p) {
     // 由駕駛艙門依序下車，沿車側走到定位
     const e = tacAlightP(findUnit(q.u), q, i, n);
     if (e <= 0) return { hide: 1 };
+    if (e < 1 && boat) {
+      // 救生艇的人坐在拖車上：從拖車的車門下來，沿車側走到艇旁；外縣市的艇沒有畫出拖車，由道路那頭走來
+      let pts = [v.vert ? [slot[0], slot[1] + fr * 14] : [slot[0] + fr * 14, slot[1]], slot];
+      if (car) {
+        const C = tacVehFrame(car),
+          bs = car.s === v.s ? F.bs : C.bs,
+          dx = tacTowDoors(findUnit(findUnit(q.u).towId), car.len, car.wid)[i % 2];
+        pts = [C.at(dx, bs * car.wid * 0.42), C.at(dx, bs * (car.wid / 2 + fr * 1.6)), slot];
+      }
+      const w = tacPathAt(pts, e);
+      return { x: w.x, y: w.y, a: w.a, act: '', pose: '', scba: false, cyl: null, step: Math.sin(T * 9 + i * 1.7) };
+    }
     if (e < 1) {
       const dx = tacCabDoors(v.len, v.wid)[i % 2],
         w = tacPathAt([F.at(dx, F.bs * v.wid * 0.42), F.at(dx, lat), slot], e);
@@ -281,8 +298,8 @@ function tacScbaProp(g, x, y, r, a, lv = 0) {
   g.restore();
 }
 // 駕駛艙前後車門向外打開（車輛座標系，整裝側）
-function tacCabDoorsOpen(g, L, W, bs) {
-  for (const dx of tacCabDoors(L, W)) {
+function tacCabDoorsOpen(g, L, W, bs, at = tacCabDoors(L, W)) {
+  for (const dx of at) {
     const w = W * 0.3;
     g.fillStyle = '#11161d';
     g.fillRect(dx - w / 2, bs > 0 ? W / 2 - W * 0.1 : -W / 2, w, W * 0.1);
@@ -301,6 +318,19 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
       if (DS && DS.r > 0.01 && tacAmbDoorType(u) === 'lift') tacAmbDoors(g, u, v.len, v.wid, DS.r, 'over');
     }
     return;
+  }
+  // 拖艇的車：救生艇隊員由這台車下車
+  const bq = B.sq.find((q) => q.ty === 'boat' && !tacReady(q) && !tacIn(q) && (findUnit(q.u) || {}).towId === u.id),
+    bn = bq ? Math.min(4, bq.n) : 0;
+  if (bq && tacAlightP(findUnit(bq.u), bq, bn - 1, bn) < 1) {
+    const o = TAC.tv[bq.u];
+    tacCabDoorsOpen(
+      g,
+      v.len,
+      v.wid,
+      (o && o.s === v.s && o.gs) || v.gs || TAC_BS[v.s] || 1,
+      tacTowDoors(u, v.len, v.wid),
+    );
   }
   const st = TAC_VSTYLE[u.code];
   if (!TAC_CMP_ST[st]) return;
