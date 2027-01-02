@@ -56,6 +56,15 @@ const achFar = () =>
     const s = SPOT[+si];
     return s && civSectorOfStation(s.n) === 'rural' && !inCity(s.p[0], s.p[1]);
   }).length;
+/** 有本局的車這一趟回報過「車陣完全停滯」（單純等紅燈、車多緩行不會回報；外縣市支援、訓練案不算） */
+const achJam = () =>
+  S.units.some((/** @type {any} */ u) => {
+    if (u._jamRepAt === undefined || u.ma || u.inc == null) return false;
+    const inc = findInc(u.inc);
+    return !!inc && !inc.train;
+  })
+    ? 1
+    : 0;
 /** 飛機迫降：客機迫降，以及通報時還在天上、準備迫降的小飛機；正常落地的返航與已在地面的航空器事故不算 @param {any} inc */
 const achLandK = (inc) => inc.k === 'airlanding' || (inc.k === 'aircraft' && !!inc.ldg && inc.ldg.at > inc.t0);
 /** 進入最後進場，或首車到場確認後才算，橫幅不會搶在通報之前；結案也記一筆，快轉時不會漏掉 */
@@ -128,6 +137,13 @@ const ACH_LIST = [
         v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
       },
       {
+        id: 'beesnake',
+        n: '咦不是回歸農業局了嗎?',
+        d: '本局出勤，處理好一件捕蜂或捉蛇案件（轉給農業局的不算）',
+        m: 1,
+        v: () => (ACH.k.bee || 0) + (ACH.k.snake || 0),
+      },
+      {
         id: 'hazchem',
         n: '不能比拇指大',
         d: '每一種化災案件都處理好一次（跨局累計，極罕見的不列入）',
@@ -150,6 +166,13 @@ const ACH_LIST = [
         q: '後半段寫了什麼我也不知道，反正鞋子已經穿好了',
         m: 1,
         v: () => achCnt('pioneer'),
+      },
+      {
+        id: 'jam',
+        n: '28秒、27秒、26秒、3250秒',
+        d: '出勤的車遇到塞車，回報車陣完全停滯、無法動彈',
+        m: 1,
+        v: achJam,
       },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
