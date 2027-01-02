@@ -171,7 +171,8 @@ function tacSuggest(inc, B, q) {
   }
   if (!rit && inside && q.ty !== 'robot' && ok('rit')) return ['rit', -1, 0, '編成 RIT'];
   for (const x of vic)
-    if (ok('search', x.f, x.c))
+    if (tacFetchOn(x) && ok('fetch', x.f, x.c)) return ['fetch', x.f, x.c, TAC_TASK.fetch + ' ' + tacNm(B, x.f, x.c)];
+    else if (ok('search', x.f, x.c))
       return ['search', x.f, x.c, tacTN(B, 'search') + ' ' + tacNm(B, x.f, x.c) + '（有受困者）'];
   const un = B.cells
     .filter((x) => x.ty === 'room' && x.sl < 1 && x.h < 0.45 && !((x.hz || 0) > tacPPEx(q, 'search')))
