@@ -380,6 +380,19 @@ function saveStamp(ts) {
 
 let savePend = null;
 
+/** 匯入的存檔沒有格子：自動存檔放哪一格（目前這格空著就用它，不然第一個空格；四格都滿回傳 0） */
+function saveFreeSlot() {
+  for (const i of [saveSlot, 1, 2, 3, 4]) if (!saveMark(i)) return i;
+  return 0;
+}
+/** 匯入前說清楚之後會存到哪一格，免得蓋掉自己的進度 */
+function saveImportNote() {
+  const i = saveFreeSlot();
+  return i
+    ? '讀取後每日自動存到空白的第 ' + i + ' 格，其他存檔不受影響。'
+    : '<b>四格都有存檔，讀取後每日結算會蓋掉第 ' + saveSlot + ' 格</b>；想保留請先取消，另選一格設為自動存檔。';
+}
+
 /** 讀取或刪除前的確認；沒有待確認的回傳空字串 */
 function savePendHTML() {
   let pend = '';
@@ -393,6 +406,7 @@ function savePendHTML() {
         saveDesc(savePend.v) +
         '</b>）' +
         (TITLE.on && !TITLE.live ? '' : '將取代目前進度，進行中的案件不會保留。') +
+        (savePend.slot ? '' : saveImportNote()) +
         '確定讀取？';
     pend =
       '<div class="note" style="margin:6px 0 2px;padding:8px 10px;background:rgba(245,158,11,.14);border-left:3px solid #f59e0b;color:var(--fg)">' +
@@ -491,7 +505,7 @@ function* saveLoadSteps(v, slot, from) {
       S.side = 'title';
     }
   }
-  if (!err && slot) saveSetSlot(slot);
+  if (!err) saveSetSlot(slot || saveFreeSlot() || saveSlot);
   if (!err) {
     tabSay();
     if (S.mode && S.mode !== 'new') guideStop();

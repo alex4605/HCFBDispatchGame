@@ -231,18 +231,10 @@ function ambcCabin(g, s, t) {
     }
   } else if (s.ty !== 'acs' && s.i >= 0 && s.k !== 'go') a = ambcCrew(P, s, t);
   else if (s.k !== 'wait' && s.k !== 'go') {
-    a = s.k === 'rx' ? [2.3, 0.72 + reach] : busy ? [2.38, 0.74 + reach] : [2.5, 0.55];
+    a = s.k === 'rx' ? [ambcOrdX(s), 0.72 + reach] : busy ? [2.38, 0.74 + reach] : [2.5, 0.55];
     P.man(a[0], a[1], down, { emsR, pose: busy ? 'assess' : 'hands', t });
     // 第二位坐最前面的座椅：看監視器，也負責聯絡醫院
     if (s.men > 1) P.man(AMBC_SEAT[0][0] - 0.06, AMBC_SEAT[0][1], down, { pose: s.k === 'call' ? 'hands' : '', t });
-    if (s.k === 'rx' && s.rx.length) {
-      // 藥遞到嘴邊
-      const q = (t * 0.5) % 1,
-        mx = a[0] - 0.05 - q * 0.3,
-        my = a[1] + 0.3 + q * 0.2;
-      P.C(mx, my, 0.028, '#fef2f2');
-      P.C(mx, my, 0.018, '#f43f5e');
-    }
     if (!busy) {
       // 手上的平板：和醫院端看同一份資料
       P.R(a[0] - 0.12, a[1] + 0.2, 0.24, 0.17, '#0f172a', 0.02);

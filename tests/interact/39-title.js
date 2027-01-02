@@ -260,7 +260,13 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   });
   put({ id: 3, tac: { mil: { tier: 'reserve', on: 0 } } }); const wait = su('reserve');
   S.inc[0].tac.mil.on = 1; o.mil = !wait && su('reserve') === 1 && !su('infantry');
+  // 國道上的奇蹄目：國道警察到了國道案件現場才算，市區案件的警察、還在路上、訓練不算
+  const hp = (k, pol, train) => { put({ id: 3, k, pol, train }); return ACH_ALL.find((x) => x.id === 'sup_hwp').v(); };
+  o.hwp = [hp('hiway', POL_ST.going), hp('rtc', POL_ST.here), hp('hiway', POL_ST.here, 5), hp('hiway', POL_ST.here), hp('pileup', POL_ST.here)].join('') === '00011';
   S.inc = old;
+  // 每項都有副標題；名稱還沒公開的成就不顯示副標題
+  const tn = ACH_ALL.find((x) => x.id === 'tr_none'); delete ACH.d.tr_none; const q0 = achHTML(false).includes(tn.q); ACH.d.tr_none = 1;
+  o.sub = ACH_ALL.every((x) => x.q) && !q0 && achHTML(false).includes(tn.q); delete ACH.d.tr_none;
   // 定海安民：做滿兩任並續聘才算
   const T = termEnsure(), t2 = ACH_ALL.find((x) => x.id === 'term2');
   const at = (n) => { T.n = n; return t2.v() >= achMax(t2); };

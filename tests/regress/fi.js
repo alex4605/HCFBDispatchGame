@@ -54,8 +54,29 @@ module.exports = async (b) => {
     for (let i = 0; i < 400; i++) if (fiCut(ak, [c.x, c.y])) cut++;
     out.cut = cut / 400;
     out.exp = FI_ACT[a].cut;
+    // 全市新聞效應：遠處也減少，逐日淡忘；清掉新聞後只剩火場周邊的宣導
+    const L = F.news || [],
+      away = [c.x + 40, c.y + 40],
+      cityNow = () => [fiCityCut(ak), fiCityCut('grassfire'), fiCityCut('smokerep'), fiCityCut('ems')],
+      d0 = S.day,
+      gen = L.find((e) => !e.a),
+      nw = { n: L.length, html: /全市關注中的火警/.test(hqFiHTML()), now: cityNow(), days: [], hit: 0 };
+    for (let i = 0; i < 400; i++) if (fiCut(ak, away)) nw.hit++;
+    nw.cnt = F.nCity;
+    for (let i = 0; i < 20; i++, S.day++) nw.days.push(gen ? fiNewsCut(gen) : 0);
+    nw.gone = fiNewsOn().length;
+    S.day = d0;
+    nw.left = gen ? fiNewsLeft(gen) : 0;
+    nw.weak = !fiNewsAdd('較弱', 0.01) && F.news.includes(gen);
+    nw.strong = !!fiNewsAdd('較強', 0.5) && !F.news.includes(gen) && F.news.filter((e) => !e.a).length === 1;
+    F.news = [fiNewsAdd('逃生', 1, 'escape')];
+    const ei = window.spawnK({ k: 'mfire' });
+    nw.esc = [ei.fiEsc, ei.fiNews];
+    S.inc.splice(S.inc.indexOf(ei), 1);
+    F.news = [];
+    out.news = nw;
     let far = 0;
-    for (let i = 0; i < 50; i++) if (fiCut(ak, [c.x + 40, c.y + 40])) far++;
+    for (let i = 0; i < 50; i++) if (fiCut(ak, away)) far++;
     out.far = far;
     out.other = fiCut('ems', [c.x, c.y]);
     // 因果：離火未熄 → 人離火熄；有人罹難的住宅火警 → 浴室發現 → 火場逃生；住宅 → 住警器
@@ -209,6 +230,28 @@ module.exports = async (b) => {
     far: r.far,
     other: r.other,
   });
+  const nw = r.news;
+  ok(
+    '矚目火警：全市對應火警減少、每日淡忘兩成、較弱的新聞不取代、逃生宣導擴及全市',
+    nw.n === 2 &&
+      nw.html &&
+      Math.abs(nw.now[0] - r.exp) < 0.01 &&
+      nw.now[1] > 0.15 &&
+      nw.now[1] < nw.now[0] &&
+      nw.now[2] === 0 &&
+      nw.now[3] === 0 &&
+      Math.abs(nw.hit / 400 - r.exp) < 0.1 &&
+      nw.cnt === nw.hit &&
+      Math.abs(nw.days[2] / nw.days[1] - 0.8) < 1e-9 &&
+      nw.days[nw.left - 1] >= 0.03 &&
+      nw.days[nw.left] < 0.03 &&
+      nw.gone === 0 &&
+      nw.weak &&
+      nw.strong &&
+      nw.esc[0] === 0.4 &&
+      nw.esc[1] === 1,
+    nw,
+  );
   ok(
     '火災調查：起火原因與宣導的因果對應',
     r.causal.cook && r.causal.bath && r.causal.alarm && r.causal.co && r.arson === 30,
