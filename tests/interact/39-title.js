@@ -183,10 +183,12 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   ks.slice(2).forEach((k) => done(k, 1)); const k9 = cv.v() === achMax(cv) - 1 && achHTML(true).includes('還差：' + KIND[ks[0]].n + '<');
   done(ks[0], 1); done(ks[0], 1);
   o.civic = k0 === 0 && met === 2 && k1 === 1 && k9 && cv.v() === achMax(cv) && JSON.parse(localStorage.getItem('hcfb.ach')).k[ks[0]] === 2;
-  // 不能比拇指大：每種化災都處理好才算，只遇到（逾時）不算
-  const hz = ACH_ALL.find((x) => x.id === 'hazchem'), hs = [...KIND_SET.hazchem];
-  hs.forEach((k) => done(k, 0)); const h0 = hz.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = hz.v() === hs.length - 1; done(hs[0], 1);
-  o.haz = h0 === 0 && h1 && hz.v() === achMax(hz);
+  // 不能比拇指大（化災）、叫叫伸拋划（救生）：每種都處理好才算，只遇到（逾時）不算
+  o.every = ['hazchem', 'lifesave'].every((id) => {
+    const a = ACH_ALL.find((x) => x.id === id), hs = [...KIND_SET[id]];
+    hs.forEach((k) => done(k, 0)); const h0 = a.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = a.v() === hs.length - 1; done(hs[0], 1);
+    return h0 === 0 && h1 && a.v() === achMax(a);
+  });
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
