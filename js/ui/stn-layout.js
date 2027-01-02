@@ -54,7 +54,6 @@ function stnLayout(W, H, lv, top) {
     ch0,
     gearY: cy0 + 17,
     yA,
-    hA,
     h1Y: h1 + 4.5,
     yB,
     hB,

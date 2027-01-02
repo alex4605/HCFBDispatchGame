@@ -92,7 +92,7 @@ function calmPass(L, d, inc) {
   else if (key === 'fire') {
     if (d.wild) pool = CALM.fireWild;
     else if (d.road || d.fac || d.calm === 'out') pool = CALM.fireOut;
-    else if (k === 'hoaxfire' || k === 'alarm') pool = ['請先留意現場有無異常煙味或聲響。'];
+    else if (k === 'alarm') pool = ['請先留意現場有無異常煙味或聲響。'];
     else if (d.hi || d.calm === 'hi') pool = CALM.fireHi.concat(CALM.fireHome.slice(0, 2));
     else pool = CALM.fireHome;
   } else if (key === 'ems') {

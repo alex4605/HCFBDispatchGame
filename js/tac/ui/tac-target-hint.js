@@ -26,6 +26,8 @@ function tacTgtOK(B, q, k, f, c) {
       return !!x.emb;
     case 'search':
       return (room && x.sl < 1) || x.vic > 0;
+    case 'fetch':
+      return tacFetchOn(x) || ((x.pin || 0) > 0 && x.vic > 0);
     case 'search2':
       return (room || !!n.trk || x.hid > 0) && x.sl < 2;
     case 'vent':

@@ -149,6 +149,12 @@ const TAC_GRP = [
     '救助',
     [
       [
+        'fetch',
+        '搬運傷者',
+        '',
+        '各組（機器人、雲梯組除外；一般義消限乾淨無煙空間）｜點已經看得到受困者的位置｜到了直接把人帶出來，不搜索：不能走的搬運，能走的引導；一趟 1 名，4 人以上的小組一趟 2 名｜同一處可能還有沒找到的人，帶出來之後再下次級搜索；被壓住或夾住的要先破壞救援',
+      ],
+      [
         'stab',
         '車輛穩固',
         '',
@@ -479,6 +485,7 @@ const TAC_EMO = {
   aeriallad: '🚒',
   search: '🔦',
   search2: '🔍',
+  fetch: '🚑',
   hsearch: '🧵',
   reel: '➰',
   noz: '🌫️',
@@ -573,6 +580,7 @@ const TAC_NEEDT = {
   restrain: 1,
   search: 1,
   search2: 1,
+  fetch: 1,
   hsearch: 1,
   carrygas: 1,
   ask: 1,

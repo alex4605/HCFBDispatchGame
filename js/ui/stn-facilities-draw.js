@@ -6,8 +6,8 @@
 const stnFacBusy = (c, a, b) => !c.lead && !!c.life && c.life.hr >= a && c.life.hr < b;
 
 /** 小標籤 */
-function stnFacTag(g, s, x, y, col) {
-  g.fillStyle = col || '#f1f5f9';
+function stnFacTag(g, s, x, y) {
+  g.fillStyle = '#f1f5f9';
   g.font = '600 6.5px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
