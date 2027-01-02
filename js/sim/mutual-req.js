@@ -1,37 +1,17 @@
 // 外縣市請求我方支援：玩家逐台挑車，完成後加評鑑，並得到 1 點人情（mutual-favor.js）；婉拒沒有後果
+// 有哪些類型、多常見、要什麼車在 js/data/mutual-types.js；抽哪一種、核電廠警戒的規則在 mutual-pick.js
 'use strict';
-const MR_FROM = ['府城市', '南屏縣', '嘉義縣', '後山縣', '中都市', '洄瀾縣', '雲野縣'];
-const MR_TYPE = [
-  ['大樓火災', [['11', 2]], 6],
-  [
-    '工廠火警',
-    [
-      ['11', 1],
-      ['61', 1],
-    ],
-    5,
-  ],
-  ['建物倒塌', [['usar', 2]], 8],
-  [
-    '山林火警',
-    [
-      ['11', 2],
-      ['71', 1],
-    ],
-    7,
-  ],
-  ['大量傷病患', [['91', 2]], 5],
-];
-/** 哪個縣市來要、要什麼車 */
-function mrNew() {
-  const t = pick(MR_TYPE);
+/** 哪個縣市來要、要什麼車 @param {string} [k] 指定類型（不給就照權重抽） */
+function mrNew(k) {
+  const t = MR_TYPE[k || mrPickType()];
   return {
     id: uid++,
-    from: pick(MR_FROM),
-    n: t[0],
-    need: t[1].map((x) => ({ c: x[0], n: x[1] })),
-    rep: t[2],
-    left: 120,
+    k: t.k,
+    from: pick(t.from || MR_FROM),
+    n: t.n,
+    need: mrNeedOf(t),
+    rep: t.rep,
+    left: t.left || 120,
     dur: 360 + rng() * 240,
     sent: 0,
     us: [],
@@ -46,6 +26,7 @@ function mrDrop(r) {
 /** 婉拒（或放著不回） */
 function mrDecline(r, late) {
   mrDrop(r);
+  if (r.k === 'nuke') mrNukeEnd(false);
   msg = late ? r.from + '的支援請求已由其他縣市承接' : '已婉拒' + r.from + '的支援請求';
 }
 /** 支援的車全部回來：評鑑照派出比例；派出一半以上得到 1 點人情 */
@@ -54,22 +35,42 @@ function mrDone(r) {
     g = repGain(r.rep * k, '支援外縣市');
   S.score += r.rep * k * 25;
   if (k >= 0.5) maFavorAdd(1);
-  msg = '支援' + r.from + '（' + r.n + '）完成返隊：評鑑 +' + g.toFixed(1) + (k >= 0.5 ? '、人情 +1' : '');
+  msg =
+    '支援' +
+    r.from +
+    '（' +
+    r.n +
+    '）完成返隊' +
+    (r.k === 'nuke' ? '，全員偵檢數值正常' : '') +
+    '：評鑑 +' +
+    g.toFixed(1) +
+    (k >= 0.5 ? '、人情 +1' : '');
   mrDrop(r);
+  if (r.k === 'nuke') mrNukeEnd(true);
 }
 const mrNeedN = (r) => r.need.reduce((a, g) => a + g.n, 0);
+/** 收到一件請求 */
+function mrAdd(r) {
+  (S.mr = S.mr || []).push(r);
+  if (r.k === 'nuke' && S.mrNk !== 2) S.mrNk = 1;
+  msg = r.from + '消防局請求跨縣市支援：' + r.n + '（點進線案件查看）';
+}
 function mrStep(dt) {
   S.mr = S.mr || [];
-  S.mrT = S.mrT === undefined ? 420 + rng() * 300 : S.mrT - dt;
+  mrNukeBack();
+  mrAfterCall();
+  // 本市自己正在受災：其他縣市不會向我們開口，解除後才接著算
+  const cur = S.sday && S.sday.cur;
+  if (S.mrT === undefined) S.mrT = 420 + rng() * 300;
+  else if (!cur || cur.man) S.mrT -= dt;
   if (S.mrT <= 0) {
     S.mrT = 600 + rng() * 420;
     if (!S.mr.some((r) => !r.sent)) {
-      const r = mrNew();
-      S.mr.push(r);
-      msg = r.from + '消防局請求跨縣市支援：' + r.n + '（點進線案件查看）';
+      mrAdd(mrNew());
     }
   }
   for (const r of S.mr.slice()) {
+    if (r.sent) mrLogStep(r);
     if (!r.sent) {
       if (!TAC.open) r.left -= dt;
       if (r.left <= 0) mrDecline(r, true);
@@ -120,11 +121,12 @@ function mrSend(r) {
   for (const u of us) {
     u.awayT = r.dur;
     u.awayTo = r.from;
-    if (u.code === '91') crewUp(u, 'BLS');
+    if (isAmb(u)) crewUp(u, 'BLS');
     mrDepart(u, r.from);
   }
   r.sent = 1;
   r.us = us.map((u) => u.id);
+  r.cs = us.map((u) => (u.usar ? 'usar' : u.code));
   msg =
     '已派 ' +
     us.map((u) => u.cs).join('、') +
@@ -189,7 +191,10 @@ function mrHTML(r, mm) {
     (r.sent ? '' : ' · 回覆時限 ' + fmt(r.left)) +
     ' · 評鑑 +' +
     r.rep +
-    '（派得少就少一點），派出一半以上人情 +1</div>';
+    '（派得少就少一點），派出一半以上人情 +1</div>' +
+    '<div class="sub" style="margin:6px 0;color:var(--fg2)">' +
+    MR_TYPE[r.k].d +
+    '</div>';
   if (r.sent)
     return (
       h +
@@ -198,7 +203,8 @@ function mrHTML(r, mm) {
         .filter((u) => r.us.includes(u.id))
         .map(mrUnitTxt)
         .join('、') +
-      '</div>'
+      '</div>' +
+      mrLogHTML(r)
     );
   const us = mrSel(r);
   h += r.need.map((g) => mrNeedHTML(r, g, us)).join('');

@@ -750,6 +750,8 @@ interface GameState {
   ix: UnitIndex | null;
   tick?: number;
   mr?: any[];
+  /** 核電廠警戒任務（js/sim/mutual-pick.js）：1 收到或支援中、2 已平安返隊 */
+  mrNk?: number;
   brigMap?: Record<number, number>;
   repLast?: { g: number; t: number };
   /** 今天評鑑變動的原因彙整（js/sim/rating.js），換日寫進局長日報後清空 */
