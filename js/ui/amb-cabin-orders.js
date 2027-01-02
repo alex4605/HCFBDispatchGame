@@ -75,8 +75,6 @@ const AMBC_ORD = {
   ecpr_alert: { k: 'call', n: '通報葉克膜小組' },
   ecpr: { k: 'ecmo', n: '裝葉克膜' },
 };
-/** 病人上車以前就做完、車內看不到的 */
-const AMBC_ORD_OUT = new Set(['drone_aed', 'prehosp_md']);
 const AMBC_ORD_SEQ = Object.keys(AMBC_ORD);
 /** 做完以後還留在病人身上的畫法；其餘做完就收走 */
 const AMBC_ORD_STAY = new Set(['mon2', 'pace', 'neb', 'cpap', 'hfnc', 'tube', 'vent', 'drip', 'pump', 'blood', 'warm', 'ecmo', 'neck', 'neck2', 'groin']); // prettier-ignore

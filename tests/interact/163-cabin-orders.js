@@ -18,7 +18,7 @@ const ord = createAppSandbox({ seed: 57 }).run(`(() => {
   const rx = (i, p) => { const s = ambcState(i); return { ...s, k: 'rx', i: s.steps.findIndex((y) => y.k === 'rx'), p }; }, ids = (i) => ambcState(i).ords.map((x) => x.id).join();
   P.tele5g = 1;
   // 有適應症的醫囑都有車內畫法（上車前做完的除外）；表裡沒有寫錯的代號
-  o.table = Object.keys(EMS_ORDER_IND).every((id) => AMBC_ORD[id] || AMBC_ORD_OUT.has(id)) && AMBC_ORD_SEQ.every((id) => EMS_ORDER_IND[id] || id === 'poct');
+  o.table = Object.keys(EMS_ORDER_IND).every((id) => AMBC_ORD[id] || ['drone_aed', 'prehosp_md'].includes(id)) && AMBC_ORD_SEQ.every((id) => EMS_ORDER_IND[id] || id === 'poct');
   // 核定前沒有；線上醫療指導先視訊請示，升級後直接做、醫師不連線
   o.none = ids(mk(dx('alAna'))) === '' && !ambcState(S.inc[0]).steps.some((x) => x.k === 'rx');
   P.epi_im = 1; const A = mk(dx('alAna')), a1 = rx(A, 0.1), a2 = rx(A, 0.8);
