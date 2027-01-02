@@ -264,6 +264,7 @@ function saveApply(snap) {
   S.ix = null;
   reindex();
   sdayAfterLoad();
+  showAfterLoad();
   trafficRebuildGrid();
   return '';
 }

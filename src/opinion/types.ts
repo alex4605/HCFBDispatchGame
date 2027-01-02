@@ -402,6 +402,15 @@ export interface OpGameStateLike {
   };
 }
 
+/** 已公告的演唱會（js/sim/show.js） */
+export interface OpShowLike {
+  lv: number;
+  act: string;
+  vn: string;
+  day: number;
+  live?: unknown;
+}
+
 export interface OpRuntimeGlobals {
   S?: OpGameStateLike;
   KIND?: Record<string, OpKindLike>;
@@ -417,6 +426,7 @@ export interface OpRuntimeGlobals {
   roadNameAt?: (x: number, y: number, onHw?: boolean) => string;
   trafficHudSummary?: () => { label: string; jamCount: number; congestedPct: number } | null;
   hospState?: () => OpHospState[];
+  showNext?: () => OpShowLike | null;
   size?: () => void;
 }
 
@@ -435,6 +445,7 @@ export interface OpHostAdapter {
   roadNameAt?: (x: number, y: number, onHw?: boolean) => string;
   trafficHudSummary?: () => { label: string; jamCount: number; congestedPct: number } | null;
   hospState?: () => OpHospState[];
+  showNext?: () => OpShowLike | null;
   size?: () => void;
 }
 
@@ -464,6 +475,7 @@ export function opRuntime(): OpRuntimeGlobals {
     roadNameAt: opinionHost.roadNameAt || g.roadNameAt,
     trafficHudSummary: opinionHost.trafficHudSummary || g.trafficHudSummary,
     hospState: opinionHost.hospState || g.hospState,
+    showNext: opinionHost.showNext || g.showNext,
     size: opinionHost.size || g.size,
   };
 }

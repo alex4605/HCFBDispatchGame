@@ -329,6 +329,7 @@ function closeIncident(inc, i) {
   if (!inc.train && !(inc.tac && inc.tac.lodd)) sfxClear(); // 有人殉職就不放結案音
   fiOnClose(inc);
   if (inc.sd) sdayDone(inc, 1);
+  if (inc.show) showDone(inc, 1);
   statsRecord(inc, 1, rg);
   release(inc, 1);
   S.inc.splice(i, 1);

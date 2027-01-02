@@ -145,6 +145,7 @@ function* resetSteps(seed) {
     roadNameAt: (x, y, onHw) => roadNameAt(x, y, onHw),
     trafficHudSummary: () => trafficHudSummary(),
     hospState: () => hospPublicState(),
+    showNext: () => showNext(),
     size: () => {
       size();
     },
@@ -167,6 +168,7 @@ function* resetSteps(seed) {
     getHospitals: () => HOSP,
     getStations: () => SPOT,
     getUnits: () => S.units,
+    getEvents: () => showJams(),
     getSdayKind: () => (S.sday && S.sday.cur ? S.sday.cur.k : null),
     getSdayLevel: () => (S.sday && S.sday.cur ? S.sday.cur.lv || 0 : 0),
     isOutageAt: (x, y) => {
@@ -264,7 +266,7 @@ function roadNameAt(x, y, onHw) {
   return /[路街大道]$/.test(nm) ? nm : nm + '路';
 }
 // 分隊均勻分布：依人口權重（市區建物 > 郊區 > 鄉鎮 > 港區 > 農地）做 Lloyd 迭代，
-// 每個可移動的分隊移到自己責任區的重心，再貼齊最近、臨一般道路或幹道的空地；鄉鎮、特搜與離島分隊固定
+// 每個可移動的分隊移到自己責任區的重心，再貼齊最近、臨一般道路或幹道的空地；鄉鎮、特搜與旗洲分隊固定
 function spreadStations() {
   const W = new Float32Array(N * N);
   for (let x = 0; x < N; x++)

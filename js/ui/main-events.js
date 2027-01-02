@@ -251,6 +251,9 @@ const HQ_CLICK = {
   sdprep(v) {
     sdayPrep(v);
   },
+  showprep(v) {
+    showPrep(v);
+  },
   sdgo(v) {
     const [k2, l2] = String(v).split(':');
     msg = sdaySchedule(k2, l2 === 'c' ? 'c' : +l2, true) || msg;

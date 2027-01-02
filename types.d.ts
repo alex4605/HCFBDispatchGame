@@ -1378,6 +1378,8 @@ interface GameState {
   mrT?: number;
   /** 特殊日狀態（js/sim/sday.js） */
   sday?: any;
+  /** 演唱會：場次編號、下一場（當天多一個 live）、最近幾場的結果（js/sim/show.js） */
+  show?: { n: number; next: any; log: any[] };
   /** 地圖種子 */
   seed?: number;
   /** 危險物品管理科：列管場所、檢查紀錄、罰鍰累計 */
@@ -1491,6 +1493,9 @@ interface Incident {
   drillOpfor?: number;
   drillKind?: string;
   drillPolFast?: number;
+  /** 演唱會場次編號；事前安排聯合維安，警方較快到 */
+  show?: number;
+  polFast?: number;
   /** 發生在列管場所（危險物品管理科）；hzInfo：近期檢查合格、已掌握化學品資料 */
   hzSite?: number;
   hzInfo?: number;

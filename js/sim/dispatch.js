@@ -1,7 +1,7 @@
 // 派遣：編組比對、出動與上下車
 'use strict';
 function spawnDuty() {
-  const t = pick(DUTY),
+  const t = pick(DUTY.filter((d) => !d.show)),
     cand = [];
   for (let x = OX + 2; x < OX + CITY - 2; x++)
     for (let y = OY + 2; y < OY + CITY - 2; y++) {
