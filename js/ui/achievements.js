@@ -84,12 +84,13 @@ const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
 const achLate = (k, f) => achCnt(k) || (S.inc.some(f) ? 1 : 0);
 /** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
 const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
-/** @param {ReadonlySet<string>} set */
-const achTodoTxt = (set) =>
-  '還差：' +
-  achTodo(set)
-    .map((k) => KIND[k].n)
-    .join('、');
+/** 一組案類裡還沒遇過的，沒處理好也算遇過（跨局累計） @param {ReadonlySet<string>} set */
+const achUnmet = (set) => [...set].filter((k) => !(k in ACH.k));
+/** 還差哪些；太多時只列前 12 種 @param {string[]} ks */
+const achTodoTxt = (ks) => {
+  const ns = ks.slice(0, 12).map((k) => KIND[k].n);
+  return ks.length > 12 ? '還差 ' + ks.length + ' 種：' + ns.join('、') + '…' : '還差：' + ns.join('、');
+};
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -141,7 +142,7 @@ const ACH_LIST = [
         id: 'civic',
         n: '萬事屋',
         d: '每一種為民服務案件都處理好一次，由本局出勤才算（跨局累計）',
-        r: () => achTodoTxt(KIND_SET.civic),
+        r: () => achTodoTxt(achTodo(KIND_SET.civic)),
         m: KIND_SET.civic.size,
         v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
       },
@@ -156,7 +157,7 @@ const ACH_LIST = [
         id: 'hazchem',
         n: '不能比拇指大',
         d: '每一種化災案件都處理好一次（跨局累計，極罕見的不列入）',
-        r: () => achTodoTxt(KIND_SET.hazchem),
+        r: () => achTodoTxt(achTodo(KIND_SET.hazchem)),
         m: KIND_SET.hazchem.size,
         v: () => KIND_SET.hazchem.size - achTodo(KIND_SET.hazchem).length,
       },
@@ -164,9 +165,18 @@ const ACH_LIST = [
         id: 'lifesave',
         n: '叫、叫、伸、拋、划',
         d: '每一種救生案件都處理好一次（跨局累計，極罕見的不列入）',
-        r: () => achTodoTxt(KIND_SET.lifesave),
+        r: () => achTodoTxt(achTodo(KIND_SET.lifesave)),
         m: KIND_SET.lifesave.size,
         v: () => KIND_SET.lifesave.size - achTodo(KIND_SET.lifesave).length,
+      },
+      {
+        id: 'emsall',
+        n: '確認現場環境是否安全',
+        d: '每一種救護案件都遇過一次（跨局累計，極罕見的不列入）',
+        q: '戴手套、口罩，必要時戴護目鏡、穿防護衣...你大概做夢都會念了',
+        r: () => achTodoTxt(achUnmet(KIND_SET.emsMeet)),
+        m: KIND_SET.emsMeet.size,
+        v: () => KIND_SET.emsMeet.size - achUnmet(KIND_SET.emsMeet).length,
       },
       {
         id: 'pioneer',

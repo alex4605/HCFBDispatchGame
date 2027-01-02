@@ -189,6 +189,10 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
     hs.forEach((k) => done(k, 0)); const h0 = a.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = a.v() === hs.length - 1; done(hs[0], 1);
     return h0 === 0 && h1 && a.v() === achMax(a);
   });
+  // 確認現場環境是否安全：救護種類全部遇過，沒處理好也算；還差很多時只列前幾種
+  const ea = ACH_ALL.find((x) => x.id === 'emsall'), es = [...KIND_SET.emsMeet]; es.forEach((k) => delete ACH.k[k]);
+  const e0 = ea.v(), er = ea.r(); es.slice(1).forEach((k) => done(k, 0)); const e9 = ea.v() === es.length - 1 && ea.r() === '還差：' + KIND[es[0]].n; done(es[0], 0);
+  o.emsall = e0 === 0 && er.includes('還差 ' + es.length + ' 種') && er.endsWith('…') && e9 && ea.v() === achMax(ea) && es.every((k) => KIND[k].cls === '救護');
   // 萬中選一的勇者呀：玩家自己推播才算（有沒有人接單都算），自動推播、訓練、已推播過的不算
   const pn = ACH_ALL.find((x) => x.id === 'pioneer'), pc = (p) => ({ id: 6, k: 'ohca', z: 'city', pio: 0, t0: 0, log: [], radio: [], pm: {}, ...p });
   const p0 = pc(); callPioneer(p0); const v0 = pn.v();
