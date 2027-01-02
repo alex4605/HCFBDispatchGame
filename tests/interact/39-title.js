@@ -33,6 +33,12 @@ const o = createAppSandbox({ seed: 7 }).run(`(() => {
   o.picked = !TITLE.on && saveSlot === 3 && S.day === 1;
   // 讀回新任的那格：分階段開放照舊
   titleOpen('save');
+  // 沙箱沒有畫面更新：直接一次讀完；分步與載入畫面由 web 測試在瀏覽器裡驗證
+  saveLoadShow = (v, slot, from) => {
+    const e = saveLoad(v, slot, from);
+    if (!e) titleClose();
+    return e;
+  };
   titleAct('go:1');
   o.load = !TITLE.on && S.day === 9 && S.mode === 'new' && saveSlot === 1 && stageLocked('ems');
   titleAct('go:1');
