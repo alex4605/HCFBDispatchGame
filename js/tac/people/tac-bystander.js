@@ -442,9 +442,8 @@ function tacByStep(inc, B, dt) {
   }
 }
 
-/** 還在屋內的住戶人數（樓層列與概況用） @param {any} B @param {number} [f] */
-const tacByIn = (B, f) =>
-  B.by ? B.by.ppl.filter((/** @type {any} */ p) => p.st !== 'out' && (f === undefined || p.f === f)).length : 0;
+/** 還在屋內的住戶人數（概況用） @param {any} B */
+const tacByIn = (B) => (B.by ? B.by.ppl.filter((/** @type {any} */ p) => p.st !== 'out').length : 0);
 
 /** 現場概況：住戶動向與受信總機（問過管理員，或有小組進到管理室才知道） @param {any} B */
 function tacByHTML(B) {

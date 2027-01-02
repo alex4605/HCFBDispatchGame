@@ -187,7 +187,7 @@ function tacDoing(B, q) {
     hold: '守線中',
     confine: q.line && q.pf > 0 ? '射水降溫中' : '等待出水',
     guard: '射水中',
-    search: '搜索中',
+    search: q.fch ? '準備搬運' : '搜索中',
     search2: '搜索中',
     carrygas: '關閉瓦斯閥、準備搬離',
     ask: '詢問中',

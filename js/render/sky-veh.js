@@ -14,8 +14,8 @@ const SKY_LED = {
  * an 為旋轉燈的角度（只有 Lv.0 有）；l、r 為左右兩側亮的比例（0–1），w 為白光；hi 為爆閃燈
  * @param {any} u 車輛；查不到（外縣市支援等）時當一般 LED 車
  * @param {number} n 車輛編號
- * bar 為燈條各段亮滅（每側由內往外），front 為救護車車前燈
- * @returns {{ an: number | null, l: number, r: number, w: number, hi: boolean, ems: boolean, t: number, bar: any, front: boolean }}
+ * bar 為燈條各段亮滅（每側由內往外），front 為救護車車前燈，bx 為燈條離車中心多遠（佔車長）
+ * @returns {{ an: number | null, l: number, r: number, w: number, hi: boolean, ems: boolean, t: number, bar: any, front: boolean, bx: number }}
  */
 function skyLamps(u, n) {
   const t = tacLightClock() + n * 0.37,
@@ -23,7 +23,8 @@ function skyLamps(u, n) {
     ems = st === 'amb' || st === 'bus',
     lv = u && st !== 'robot' && st !== 'boat' ? tacVehLv(u) : 1,
     hi = !!(u && ((u.vstats && u.vstats.strobe) || (u.cfg && u.cfg.body && u.cfg.body.light === 'strobe')));
-  const o = { an: null, l: 0.5, r: 0.5, w: 0, hi, ems, t, bar: /** @type {any} */ (null), front: false };
+  const o = { an: null, l: 0.5, r: 0.5, w: 0, hi, ems, t, bar: /** @type {any} */ (null), front: false, bx: 0.3 };
+  if (u && u.code === '41') o.bx = 0.463 - tacCmdGeo(u, 1).noseL - tacCmdGeo(u, 1).wsL;
   // 系統設定減少動態效果：不閃，維持半亮
   if (SKY_CALM) return o;
   if (u && u.code === '警') {
@@ -141,13 +142,13 @@ function skyVehBeams(g, u, id, L, W, a0, nf, rain) {
   const D = Math.min(150, L * 1.25);
   for (const sy of [-1, 1]) {
     g.save();
-    g.translate(L * 0.3, sy * W * 0.24);
+    g.translate(L * F.bx, sy * W * 0.24);
     g.rotate(F.an + (sy > 0 ? Math.PI : 0));
     g.globalAlpha = a0 * 0.9 * q;
     g.drawImage(skyShaft(), 0, -D * 0.36, D, D * 0.72);
     g.restore();
     g.globalAlpha = a0 * k * 0.8;
-    skyPut(g, red, L * 0.3, sy * W * 0.24, W * 0.42);
+    skyPut(g, red, L * F.bx, sy * W * 0.24, W * 0.42);
   }
 }
 /**
@@ -175,14 +176,14 @@ function skyVehGlow(g, F, L, W, a, s) {
         c += at(k);
         m++;
         g.globalAlpha = Math.min(1, a * 0.9);
-        skyPut(g, F.bar && F.bar.col[k] === '#ffffff' ? wht : red, L * 0.3, sy * at(k), W * 0.3);
+        skyPut(g, F.bar && F.bar.col[k] === '#ffffff' ? wht : red, L * F.bx, sy * at(k), W * 0.3);
       }
       g.globalAlpha = Math.min(1, a * (0.3 + 0.36 * v));
-      skyPut(g, red, L * 0.3, sy * (W * 0.12 + (c / m) * 1.25), R);
+      skyPut(g, red, L * F.bx, sy * (W * 0.12 + (c / m) * 1.25), R);
     }
     if (F.w) {
       g.globalAlpha = a * 0.4;
-      skyPut(g, wht, L * 0.3, 0, R * 0.75);
+      skyPut(g, wht, L * F.bx, 0, R * 0.75);
     }
     // 救護車車前燈：照亮車頭前方地面；Lv.3 與車頂燈條輪流亮
     if (F.front) {

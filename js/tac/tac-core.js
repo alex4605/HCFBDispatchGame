@@ -191,6 +191,7 @@ const TAC_TASK = {
   confine: '侷限火勢',
   search: '初期搜索',
   search2: '次級搜索',
+  fetch: '搬運傷者',
   hsearch: '帶線搜索',
   reel: '收回水線',
   noz: '水柱⇄水霧',
@@ -260,7 +261,8 @@ const tacAltN = (B, k) =>
 /** @param {TacticalState} B @param {string} k */
 const tacTN = (B, k) => (tacAltN(B, k) || [TAC_TASK[k]])[0];
 /** 小組目前任務的名稱（帶線搜索是帶著水線的初期搜索） @param {TacticalState} B @param {Squad} q */
-const tacQN = (B, q) => (q.task === 'search' && q.hsr ? TAC_TASK.hsearch : tacTN(B, q.task));
+const tacQN = (B, q) =>
+  q.task === 'search' && q.hsr ? TAC_TASK.hsearch : q.task === 'search' && q.fch ? TAC_TASK.fetch : tacTN(B, q.task);
 /** @type {Record<string, number>} */
 const TAC_WET = { dcool: 1, confine: 1, attack: 1, sky: 1, hold: 1, trans: 1, guard: 1, hydro: 1, cover: 1, master: 1 };
 // 門關著且確實隔絕煙熱（具通風口、玻璃窗門、被破壞的門關著也擋不住，見 tac-door.js）

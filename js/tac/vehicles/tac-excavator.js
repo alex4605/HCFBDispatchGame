@@ -148,12 +148,12 @@ function tacExcHTML(B) {
   );
 }
 
-/** 怪手：手臂朝 +x，原點是車身中心 @param {any} g @param {number} s 大小 @param {number} arm 手臂長度（s 的幾倍） @param {number} wk 挖掘的擺動 @param {string} [col] */
-function tacDrawDigger(g, s, arm, wk, col) {
+/** 怪手：手臂朝 +x，原點是車身中心 @param {any} g @param {number} s 大小 @param {number} arm 手臂長度（s 的幾倍） @param {number} wk 挖掘的擺動 */
+function tacDrawDigger(g, s, arm, wk) {
   g.fillStyle = '#26241f';
   g.fillRect(-s * 0.75, -s * 0.62, s * 1.5, s * 0.28);
   g.fillRect(-s * 0.75, s * 0.34, s * 1.5, s * 0.28);
-  g.fillStyle = col || '#d9a21b';
+  g.fillStyle = '#d9a21b';
   g.fillRect(-s * 0.6, -s * 0.4, s * 1.1, s * 0.8);
   g.fillStyle = 'rgba(30,40,50,.8)';
   g.fillRect(-s * 0.05, -s * 0.32, s * 0.38, s * 0.34);
