@@ -113,7 +113,7 @@ function tacPolCtl(g, inc, B, G, c, si, o) {
     const hv = mil ? (inc.drill ? ['open', 'hardtop', 'turret'] : ['open', 'hardtop'])[n % (inc.drill ? 3 : 2)] : undefined, // prettier-ignore
       len = Math.max(22, (G.vs || 8) * (mil ? 4.2 : 3.8)),
       wid = Math.max(10, (G.vs || 8) * (mil ? 1.95 : 1.65)),
-      ar = Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5)),
+      ar = tacHere('pol') ? 1 : Math.min(1, Math.max(0, (S.t - (inc.polAt ?? -99) - si * 0.25) / 1.5)),
       // 從外面開過來，斜停擋住一半路面
       [vx, vy] = P(at - dir * (len * 0.62 + 8 + 260 * Math.pow(1 - ar, 3)), 0.36);
     g.save();

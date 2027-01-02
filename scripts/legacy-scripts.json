@@ -789,6 +789,7 @@
   "js/tac/vehicles/tac-veh-cmd.js",
   "js/tac/draw/tac-draw-lights.js",
   "js/tac/vehicles/tac-draw-pvcar.js",
+  "js/tac/draw/tac-seen.js",
   "js/tac/draw/tac-draw-ops.js",
   "js/tac/draw/tac-draw-amb.js",
   "js/tac/draw/tac-draw-form.js",

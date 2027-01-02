@@ -317,6 +317,7 @@ function tacSecSwitch(inc, i) {
   inc.tac = B;
   B.played = 1;
   TAC.B = B;
+  tacHereMark(inc);
   TAC.vf = Math.min(B.F - 1, B.of);
   TAC.sq = null;
   TAC.ms = [];

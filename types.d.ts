@@ -1210,6 +1210,10 @@ interface TacticalUIState {
   /** 熱顯像視角開關 */
   tic?: boolean;
   ms: Array<number | string>;
+  /** 打開畫面時已經在場的車與人（tac-seen.js） */
+  here?: Map<any, any>;
+  /** 平滑移動的暫存 */
+  ani?: WeakMap<object, any>;
   vf?: number;
   tab?: string;
   bmin?: boolean;

@@ -264,7 +264,8 @@ const tacAlightLen = (dur) => Math.min(3, dur * 0.55);
 // 停車整裝目前的步驟：{ l 詳細, s 短標籤, k 動畫鍵, sp 本步進度, i 第幾步, n 共幾步 }（畫面外的車先步行到場）
 function tacDressStep(B, q, el, dur) {
   const st = /** @type {TacStep[]} */ (tacDressSteps(B, q).filter(Boolean));
-  const walk = q.off ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0;
+  // 打開畫面時就在場的已經走到了，時間都算在整裝上
+  const walk = q.off && !tacHere(q.u) ? Math.min(8, (q.offD || 18) / (B.st.stage ? 18 : 12)) : 0;
   // 第一步包含車輛駛入停妥與全員下車：拉長到看得完，其餘步驟按比例縮短，總時間不變
   if (st.length > 1 && st[0][3] === 'muster' && !q.off && !q.vol) {
     const rest = st.reduce((a, x) => a + x[2], 0) - st[0][2],

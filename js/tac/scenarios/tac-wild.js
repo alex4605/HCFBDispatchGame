@@ -302,6 +302,7 @@ function tacWuiStep(inc, B, dt, first) {
         );
         if (TAC.open && TAC.id === inc.id) {
           TAC.B = N2;
+          if (TAC.here) TAC.here.clear(); // 車要開到下一戶
           TAC.vf = 0;
           TAC.sq = null;
           TAC.ms = [];
