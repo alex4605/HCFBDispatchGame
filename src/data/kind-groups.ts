@@ -25,6 +25,9 @@ export const KIND_SET = {
   farmCar: set('fieldcar pondcar'),
   /** 為民服務：沒有立即的生命危險，民眾自己處理不來而請消防隊幫忙的事（成就「萬事屋」） */
   civic: set('bee snake animal lift ringstuck stuck playstuck flood tree signfall'),
+  /** 化災：化學品、毒氣或可燃氣體外洩為主的案件（成就「不能比拇指大」）；實際進線每千件不到 0.15 件的
+   *  schoollab、poolgas、nh3leak、subchem 與 terror 不列入，免得永遠收集不完 */
+  hazchem: set('gas sewer chem dgbox tanker chemfire'),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */

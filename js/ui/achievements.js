@@ -66,6 +66,12 @@ const achMayLand = () =>
     : 0;
 /** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
 const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
+/** @param {ReadonlySet<string>} set */
+const achTodoTxt = (set) =>
+  '還差：' +
+  achTodo(set)
+    .map((k) => KIND[k].n)
+    .join('、');
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -117,13 +123,17 @@ const ACH_LIST = [
         id: 'civic',
         n: '萬事屋',
         d: '每一種為民服務案件都處理好一次，由本局出勤才算（跨局累計）',
-        r: () =>
-          '還差：' +
-          achTodo(KIND_SET.civic)
-            .map((k) => KIND[k].n)
-            .join('、'),
+        r: () => achTodoTxt(KIND_SET.civic),
         m: KIND_SET.civic.size,
         v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
+      },
+      {
+        id: 'hazchem',
+        n: '不能比拇指大',
+        d: '每一種化災案件都處理好一次（跨局累計，極罕見的不列入）',
+        r: () => achTodoTxt(KIND_SET.hazchem),
+        m: KIND_SET.hazchem.size,
+        v: () => KIND_SET.hazchem.size - achTodo(KIND_SET.hazchem).length,
       },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
