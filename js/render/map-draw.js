@@ -68,6 +68,7 @@ function draw() {
   }
   mapFlareDraw(c, x0, x1, y0, y1);
   siteLive(c, x0, x1, y0, y1);
+  mapShowDraw(c, x0, x1, y0, y1);
   ferryDraw(c);
   if (mapHeatOn) drawHeatmap(c, x0, x1, y0, y1);
   trafficDrawMap(ctx, c, x0, x1, y0, y1);
@@ -83,6 +84,7 @@ function draw() {
   mapSitesDraw(c, m, far, x0, x1, y0, y1, hospDrawnU);
   mapNewStDraw(c, m, far);
   mapDutiesDraw(c, m);
+  mapShowTag(c);
   hazDrawMap(ctx, c);
   mallDrawMap(ctx, c);
   fiDrawMap(ctx, c);

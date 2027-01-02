@@ -99,11 +99,11 @@ function makeInc(k, c, a, z, bigOK, probe, ov, ldg) {
   if (d.w) incWater(inc, bigOK);
   incGearList(inc);
   inc.calls = ldgWait(inc) ? 1 : incCallCount(inc, d); // 還沒落地：只有塔台通報
-  const scl = schoolLines(LMK_NEXT, k); // 學校有各級專屬的報案內容
+  const scl = (ov && ov.lines) || schoolLines(LMK_NEXT, k); // 演唱會指定的報案內容；學校有各級專屬的
   incComplaint(inc, d, scl);
   if (d.hoax) inc.nm = d.disguise[0];
   if (z === 'airport' && KIND[k].nmAp) inc.nm = KIND[k].nmAp;
-  caseXSpawn(inc, d);
+  caseXSpawn(inc, d, ov && ov.langP);
   if (ov) {
     if (ov.sc) inc.pm.sc = ov.sc;
     if (ov.nm) inc.nm = ov.nm;

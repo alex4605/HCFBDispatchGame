@@ -145,6 +145,7 @@ function* resetSteps(seed) {
     roadNameAt: (x, y, onHw) => roadNameAt(x, y, onHw),
     trafficHudSummary: () => trafficHudSummary(),
     hospState: () => hospPublicState(),
+    showNext: () => showNext(),
     size: () => {
       size();
     },
@@ -167,6 +168,7 @@ function* resetSteps(seed) {
     getHospitals: () => HOSP,
     getStations: () => SPOT,
     getUnits: () => S.units,
+    getEvents: () => showJams(),
     getSdayKind: () => (S.sday && S.sday.cur ? S.sday.cur.k : null),
     getSdayLevel: () => (S.sday && S.sday.cur ? S.sday.cur.lv || 0 : 0),
     isOutageAt: (x, y) => {

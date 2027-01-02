@@ -23,7 +23,7 @@ export interface TrafficJam {
   buildup: number; // 0.35 ~ 1.0 漸進累積係數
   ttl: number;
   maxTtl: number;
-  kind: 'rush' | 'work' | 'signal' | 'freight' | 'incident' | 'clearing';
+  kind: 'rush' | 'work' | 'signal' | 'freight' | 'incident' | 'clearing' | 'event';
   label: string;
   incId?: number;
 }
@@ -86,6 +86,8 @@ export interface TrafficWorldAdapter {
   getHospitals?: () => readonly TrafficFacilityLike[];
   getStations?: () => readonly TrafficFacilityLike[];
   getUnits?: () => readonly TrafficUnitLike[];
+  /** 大型活動（演唱會）的周邊回堵；每次重算網格時取一次 */
+  getEvents?: () => readonly { x: number; y: number; hops: number; sev: number; label: string }[];
   getSdayKind: () => string | null;
   getSdayLevel?: () => number;
   isOutageAt?: (x: number, y: number) => boolean;

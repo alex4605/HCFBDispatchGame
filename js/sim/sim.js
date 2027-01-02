@@ -39,6 +39,7 @@ function stepCore(dt) {
     econDailyTick();
     lgDaily();
     sdayDaily();
+    showDaily();
     pubDaily();
     hazDaily();
     venueDaily();
@@ -79,6 +80,7 @@ function stepCore(dt) {
     S.dspawn = 130 + rng() * 80;
   }
   sdayStep(dt);
+  showStep();
   caseXStep();
   hrStep(dt);
   fleetStep(dt);

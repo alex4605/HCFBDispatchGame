@@ -10,8 +10,8 @@ const LI_CAR_DLG = [
   ['地下室機車停車格有台電動機車起火，一直有爆裂聲', '煙很濃，管理員已經在疏散'],
 ];
 
-/** makeInc 建立案件時：抽病況、決定是否為非緊急來電、鋰電池變體 */
-function caseXSpawn(inc, d) {
+/** makeInc 建立案件時：抽病況、決定是否為非緊急來電、鋰電池變體 @param {any} inc @param {any} d @param {number} [langP] 指定語言不通的機率 */
+function caseXSpawn(inc, d, langP) {
   const pm = inc.pm;
   if (d.ccPool && !d.call) {
     const ci = cxPickCc(d.ccPool);
@@ -37,7 +37,7 @@ function caseXSpawn(inc, d) {
   else if (KIND_SET.quay.has(inc.k)) quaySpawn(inc);
   chSpawn(inc);
   if (inc.k === 'tree') cxTreeBlock(inc);
-  cxLangSpawn(inc, d);
+  cxLangSpawn(inc, d, langP);
 }
 
 /** 到場揭露；回傳 true 表示已處理（不走一般到場無線電） */

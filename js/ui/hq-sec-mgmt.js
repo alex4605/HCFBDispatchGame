@@ -3,7 +3,7 @@
 
 /** 秘書室子頁面：don 捐贈待辦、mail 局長信箱（含日報）、goal 施政目標（含發言人） @type {'don' | 'mail' | 'goal'} */
 let hqSecTab = 'don';
-/** 災害管理科子頁面：new 成立新分隊、lg 後勤整備、sync 外部默契（含特殊日演練） @type {'new' | 'lg' | 'sync'} */
+/** 災害管理科子頁面：new 成立新分隊、lg 後勤整備、sync 外部默契（含特殊日演練）、show 大型活動 @type {'new' | 'lg' | 'sync' | 'show'} */
 let hqMgmtTab = 'new';
 
 /** 指揮中心子頁面：ppl 派遣人力、arr ARR 派遣編組 @type {'ppl' | 'arr'} */
@@ -13,7 +13,7 @@ let hqCcTab = 'ppl';
 function hqSubTab(tb, sub) {
   if (tb === 'cc' && (sub === 'ppl' || sub === 'arr')) hqCcTab = sub;
   if (tb === 'sec' && (sub === 'don' || sub === 'mail' || sub === 'goal')) hqSecTab = sub;
-  if (tb === 'mgmt' && (sub === 'new' || sub === 'lg' || sub === 'sync')) hqMgmtTab = sub;
+  if (tb === 'mgmt' && (sub === 'new' || sub === 'lg' || sub === 'sync' || sub === 'show')) hqMgmtTab = sub;
   if (tb === 'acct' || tb === 'hr') hqAhSub = tb === 'hr' || sub === 'hr' ? 'hr' : 'acct';
   if (tb === 'rescue') hqRescTab = sub === 'gear' ? sub : 'buy';
   if (tb === 'ems' && (sub === 'emoc' || sub === 'eval' || sub === 'ops')) hqEmsTab = sub;
@@ -174,11 +174,13 @@ const sdayShown = () => !!(S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched
 /** 災害管理科子頁面按鈕 */
 function hqMgmtSegHTML() {
   const low = lgLow().length,
-    wip = stnWips().length;
+    wip = stnWips().length,
+    sh = showNext();
   return hqSegHTML('mgmt', '災害管理科', hqMgmtTab, [
     ['new', '成立新分隊', wip ? '(施工 ' + wip + ')' : ''],
     ['lg', '後勤整備', low ? '⚠' : ''],
     ['sync', '外部默契', ''],
+    ['show', '大型活動', sh ? (sh.day === S.day ? '(今天)' : '(' + (sh.day - S.day) + ' 天後)') : ''],
   ]);
 }
 
@@ -186,7 +188,13 @@ function hqMgmtSegHTML() {
 function hqMgmtHTML() {
   return (
     (sdayShown() ? sdayHQHTML() : '') +
-    (hqMgmtTab === 'lg' ? lgHTML() : hqMgmtTab === 'sync' ? mgmtSyncHTML() : mgmtNewHTML())
+    (hqMgmtTab === 'lg'
+      ? lgHTML()
+      : hqMgmtTab === 'sync'
+        ? mgmtSyncHTML()
+        : hqMgmtTab === 'show'
+          ? showHTML()
+          : mgmtNewHTML())
   );
 }
 

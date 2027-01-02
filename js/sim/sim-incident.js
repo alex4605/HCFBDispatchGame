@@ -110,6 +110,7 @@ function stepIncident(i, dt) {
     pubOnCase('timeout', inc, pen0);
     caseXTimeout(inc);
     if (inc.sd) sdayDone(inc, 0);
+    if (inc.show) showDone(inc, 0);
     emsEvaluateCase(inc, 0);
     statsRecord(inc, 0, -pen0);
     release(inc, 0);

@@ -88,7 +88,7 @@ function callPol(inc, r) {
   // 國道案件由國道警察負責（各自的協作默契）
   const hwy = KIND[inc.k] && KIND[inc.k].z === 'hiway',
     pk = hwy ? 'hwp' : 'pol';
-  inc.polT = (25 + (r === undefined ? rng() : r) * 20) * (inc.drillPolFast ? 0.5 : 1) * syncMult(pk);
+  inc.polT = (25 + (r === undefined ? rng() : r) * 20) * (inc.drillPolFast || inc.polFast ? 0.5 : 1) * syncMult(pk);
   const role = polRoleOf(inc);
   const withHealth = citDohCase(inc);
   const eta = Math.ceil(inc.polT);
