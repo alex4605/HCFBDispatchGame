@@ -22,8 +22,8 @@ function stratAI(dt) {
     const d = KIND[inc.k];
     // 現場請求一律同意（增派、位置確認）
     if (inc.req && !relReq(inc)) answer(inc, true, false);
-    if (inc.pm.ohca && !inc.dai) emsDaCpr(inc, '（AI 代理）');
-    if (inc.pm.ohca && !inc.pio) callPioneer(inc);
+    if (inc.pm.ohca && !inc.pm.ptmArr && !inc.dai) emsDaCpr(inc, '（AI 代理）');
+    if (inc.pm.ohca && !inc.pm.ptmArr && !inc.pio) callPioneer(inc);
     if (d.fire && !inc.dai && !d.wild && !d.road) {
       inc.dai = 'esc';
       inc.log.push({

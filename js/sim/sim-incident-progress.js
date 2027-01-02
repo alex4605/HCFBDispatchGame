@@ -291,7 +291,8 @@ function closeIncident(inc, i) {
     if (inc.dai === 'cpr') {
       S.score += 90;
       rg += repGain(2.4, 'OHCA 處置', inc);
-    } else if (inc.pio !== 2) {
+    } else if (inc.pio !== 2 && !inc.pm.ptmArr) {
+      // 報案後才惡化的（ptmArr）：報案當時不是 OHCA，沒有線上指導可言
       repLose(3, 'OHCA 未實施 DA-CPR', inc);
       tail = '；OHCA 未實施 DA-CPR，預後不佳（評鑑 -3）';
     }

@@ -210,21 +210,31 @@ function ptmTick(inc, dt) {
   const tx = ptmCareOf(inc, p);
   ptmStep(p, dt, tx);
   if (ptmLow(p) > 0) return;
+  if (p.zT === undefined) {
+    // 記下倒下的時刻，以及當時救護人員在不在場（發生時間和發現時間不一定相同）
+    p.zT = S.t;
+    p.zEms = onScene(inc).some((u) => isAmb(u) && (u.st === 'work' || u.st === 'tx')) ? 1 : 0;
+  }
   p.z = (p.z || 0) + dt;
   if (tx.care && isEmsCase(inc)) ptmArrest(inc, p);
 }
 
-/** 病人惡化到心跳停止：救護人員在場目擊，立即 CPR @param {any} inc @param {PatientState} p */
+/** 病人惡化到心跳停止：救護人員在場時倒下才算救護人員目擊；到場前就倒下的，有沒有旁人看到照 emsOhcaInit 抽 @param {any} inc @param {PatientState} p */
 function ptmArrest(inc, p) {
   const pm = inc.pm;
   pm.ohca = 1;
   pm.als = 1;
   pm.ptmArr = 1;
   initOhcaState(inc);
-  pm.ohcaWit = 1;
+  if (p.zEms) pm.ohcaWit = 1;
   pm.ohcaNf = Math.min(60, 1 + (p.z || 0));
   const u = onScene(inc).find((x) => isAmb(x) && (x.st === 'work' || x.st === 'tx'));
-  radio(inc, u ? u.cs : '現場', '病人惡化為 OHCA，CPR 中。', { urg: 1 });
+  radio(
+    inc,
+    u ? u.cs : '現場',
+    p.zEms ? '病人惡化為 OHCA，CPR 中。' : '接觸時病人已經沒有呼吸心跳，到場前就倒下了，CPR 中。',
+    { urg: 1 },
+  );
 }
 
 /** 量一組生命徵象：起始數值加上到目前為止的變化 @param {any} inc @param {any} v0 */

@@ -149,6 +149,9 @@ interface Unit {
   gone?: boolean | number;
   clean?: number;
   txT?: number;
+  /** 後送途中上一步剩幾格、已經幾秒沒前進 */
+  txL?: number;
+  txS?: number;
   awayT?: number;
   awayTo?: string | null;
   /** 支援外縣市行程：out 前往邊界、far 在外縣市、in 返回分隊 */
@@ -295,6 +298,9 @@ interface PatientState {
   rx?: string[];
   rxT?: number;
   z?: number;
+  /** 倒下的時刻，與當時救護人員在不在場 */
+  zT?: number;
+  zEms?: number;
 }
 interface IncidentParams {
   lvl?: number;

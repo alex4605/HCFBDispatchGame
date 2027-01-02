@@ -60,6 +60,8 @@ const SAVE_U_SKIP = new Set([
   'at',
   'rtn',
   'txT',
+  'txL',
+  'txS',
   'clean',
   'say',
   'sayT',
@@ -72,6 +74,17 @@ const SAVE_U_SKIP = new Set([
   '_sigStopT',
   '_sigKey',
   '_sigRepAt',
+  // 後送與接醫師途中的註記：讀檔後車都在隊上，留著會把下一位病人送錯醫院
+  'hTo',
+  'hpt',
+  'hcrit',
+  'retInc',
+  'load',
+  'carryP',
+  'gore',
+  'docH',
+  'docT',
+  'docOn',
   'vstats', // 由 cfg 推導，讀檔時重算（vehApplyToUnit）
 ]);
 // 不屬於本市常備車隊的車輛：跨縣市支援、訓練車、已報廢
@@ -245,7 +258,8 @@ function* saveApplySteps(snap) {
   for (const su of snap.units) {
     if (!SPOT[su.si] || !Object.hasOwn(CODE, su.code)) continue;
     const u = addU(su.si, su.code);
-    Object.assign(u, su);
+    // 舊存檔可能還帶著途中的註記，一樣略過
+    for (const k in su) if (!SAVE_U_SKIP.has(k)) u[k] = su[k];
     u.jam = 0;
     u.sigWait = 0;
     u.evp = 0;
@@ -265,6 +279,8 @@ function* saveApplySteps(snap) {
     for (const [si, codes] of PORT_ROSTER) if (!S.units.some((u) => u.si === si)) for (const c of codes) addU(si, c);
   // 時間接在該日開頭；新的一日結算在本日結束時
   S.t = DAY_LEN * (S.day - 1);
+  // 時間退回當天開頭：之後才到院的病人還沒發生，留著會把急救室占滿
+  if (Array.isArray(S.hospPt)) S.hospPt = S.hospPt.filter((/** @type {any} */ p) => p && p.t <= S.t);
   S.over = S.rep <= 0 || !!(S.term && S.term.out);
   uid = Math.max(uid, snap.uid || 0, maxId + 1);
   stnSizeMigrate();
