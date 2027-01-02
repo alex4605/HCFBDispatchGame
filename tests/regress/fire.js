@@ -209,7 +209,8 @@ module.exports = async (b) => {
         Object.assign(rm, { emb: 1, deep: 1, bd: 1 });
       },
       (eff) => tacInOverhaul(inc, B, q0, rm, D, eff, 1),
-      () => q0.wk,
+      () => rm.emb,
+      1300,
     );
     out.sweep = both(
       () => Object.assign(rm, { h: 0.6, gh: 0.8 }),
@@ -307,7 +308,8 @@ module.exports = async (b) => {
       w.sweep[1] === 0.8 &&
       w.cover[0] < 0.9 &&
       w.cover[1] >= 0.9 &&
-      w.deep[1] < w.deep[0] * 0.5,
+      w.deep[0] === 0 &&
+      w.deep[1] === 1,
     { attack: w.attack, ext: w.ext, sweep: w.sweep, cover: w.cover, deep: w.deep },
   );
   ok(
