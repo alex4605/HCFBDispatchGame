@@ -202,6 +202,22 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   const im = spawn({ k: 'choke' }); im.pio = 0; INC_CLICK.ext('pio', im); 
   o.pio = v0 === 0 && v1 === 0 && pn.v() === 1 && im.pio !== 0;
   S.inc = S.inc.filter((x) => x !== im);
+  // 咦不是回歸農業局了嗎?：捕蜂、捉蛇由本局出勤處理好才算，轉給農業局、逾時不算
+  const bs = ACH_ALL.find((x) => x.id === 'beesnake'), bk = { ...ACH.k }; delete ACH.k.bee; delete ACH.k.snake;
+  done('bee', 1, { defl: 1 }); done('snake', 0); const bn0 = bs.v(); done('snake', 1); const bn1 = bs.v(); delete ACH.k.snake; done('bee', 1);
+  o.bs = bn0 === 0 && bn1 === 1 && bs.v() === 1; ACH.k = bk;
+  // 28秒、27秒、26秒、3250秒：真的堵死一條路，車陣停滯滿 8 秒回報才算；外縣市支援、訓練案不算
+  const jm = ACH_ALL.find((x) => x.id === 'jam'), ji = S.inc, ju = S.units, jt = S.t, rk = RD.findIndex((v, k) => v === 3 && Math.floor(k / N) > OX + 10 && k % N > OY + 10);
+  const jx = Math.floor(rk / N), jy = rk % N, jc = { ...pc(), k: 'mfire', x: jx, y: jy, ax: jx, ay: jy };
+  S.inc = [jc, { ...pc(), id: 99988, k: 'pileup', x: jx, y: jy, ax: jx, ay: jy, pol: 0, rdq: 1, pm: { lvl: 3 } }];
+  trafficRebuildGrid(true); for (let i = 0; i < 4; i++) trafficRebuildGrid(false);
+  const stuck = (p, train) => {
+    const u = { si: 0, code: '11', cs: '測11', x: jx, y: jy, st: 'go', inc: 6, path: [[jx + 1, jy, 0]], ...p }; jc.train = train; S.units = [u]; reindex();
+    const a = jm.v(); trafficUnitSlow(u, rk); S.t += 5; trafficUnitSlow(u, rk); const b = jm.v(); S.t += 4; trafficUnitSlow(u, rk); S.t = jt;
+    return [b - a, jm.v() - a].join();
+  };
+  o.jam = [stuck({ ma: 1 }, 0), stuck({}, 1), stuck({}, 0)].join(' ') === '0,0 0,0 0,1';
+  S.inc = ji; S.units = ju; reindex(); trafficRebuildGrid(true);
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
