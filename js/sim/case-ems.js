@@ -123,7 +123,7 @@ function evalNurseTriage(inc) {
       flaggedCrit: 1,
       ttas: pm.ohca ? 1 : 2,
       reason: pm.ohca
-        ? 'TTAS 第 1 級（復甦急救）：高度疑似 OHCA，建議立即啟動 DA-CPR 與急救先鋒並派遣 ALS！'
+        ? 'TTAS 第 1 級（復甦急救）：高度疑似 OHCA，建議立即啟動 DA-CPR 與CPR志願者並派遣 ALS！'
         : 'TTAS 第 2 級（危急）：主訴具高度潛在風險（' + (M ? M.n : d.n) + '），建議優先配置 ALS（EMT-P）救護車。',
       hiddenCrit: 0,
       action: null,

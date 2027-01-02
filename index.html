@@ -5,11 +5,11 @@
 <!-- 內容安全政策：只執行遊戲自己的程式。改了下面的內嵌腳本要更新 sha256（npm run bundle 會檢查並印出新的值）；file: 供雙擊開啟，static.itch.io 供 itch.io 頁面自己的腳本 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: https://static.itch.io 'sha256-ojH7bhUoW+iMYHB9QBPWVQ7mezOKKwsCHiWjribJX9s=' 'sha256-rVOtQvMzIl1HUEwNSfkZn+vkuKenACIUohsmu9EF4Ww='; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>港都市政府消防局 · 勤務指揮中心｜Harbor City Fire Bureau</title>
+<title>搶救指揮官：消防策略模擬｜Fireground: Incident Command Strategy</title>
 <meta name="description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。瀏覽器免安裝即可遊玩。">
 <meta name="theme-color" content="#0f1115">
 <meta property="og:type" content="website">
-<meta property="og:title" content="港都市政府消防局 · 勤務指揮中心 CAD">
+<meta property="og:title" content="搶救指揮官：消防策略模擬｜Fireground: Incident Command Strategy">
 <meta property="og:description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b3261e'/%3E%3Cpath d='M32 10c4 9 14 14 14 27a14 14 0 0 1-28 0c0-7 4-11 7-15 1 5 3 7 5 8-1-8 0-14 2-20z' fill='%23ffd166'/%3E%3C/svg%3E">
 <style>
@@ -38,7 +38,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body>
-<div id="boot" role="status" aria-live="polite" data-src="dist/app.bundle.js" data-size="0"><i></i><b>港都市政府消防局</b><span id="bootMsg">勤務指揮中心系統載入中…</span><div id="bootBar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><p id="bootNow" aria-live="off"><strong></strong><em></em><small></small></p><noscript>本遊戲需要啟用 JavaScript。</noscript></div>
+<div id="boot" role="status" aria-live="polite" data-src="dist/app.bundle.js" data-size="0"><i></i><b>搶救指揮官：消防策略模擬</b><span id="bootMsg">勤務指揮中心系統載入中…</span><div id="bootBar" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><p id="bootNow" aria-live="off"><strong></strong><em></em><small></small></p><noscript>本遊戲需要啟用 JavaScript。</noscript></div>
 <script>
 // 載入畫面：五個階段各有一段進度條，顯示現在正在載入什麼。前兩段在這裡推進，後三段由 js/main-map.js 的 bootRun 回報。
 // bundle 執行前的錯誤（檔案缺失、瀏覽器過舊）直接顯示在畫面上，不會只剩空白頁

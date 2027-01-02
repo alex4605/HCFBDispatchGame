@@ -323,7 +323,7 @@ export const OP_CIVIC_COMMENTS_DEBATE: readonly OpCivicCommentItem[] = [
     cat: 'econ',
     mood: 'neu',
     tod: 'morning',
-    text: '今天開盤前先拜一下綠色乖乖，拜託等等讓我看到一點紅光就好 (人´∀`)',
+    text: '今天開盤前先拜一下綠色包裝的餅乾，拜託等等讓我看到一點紅光就好 (人´∀`)',
   },
   {
     cat: 'econ',

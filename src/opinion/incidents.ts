@@ -1,4 +1,4 @@
-// 輿情系統：現場事件連動生成器（案件頭條、現場直擊、特殊日、重大災情、車輛目擊、過度派遣、急救先鋒、罕見特種裝備作業）
+// 輿情系統：現場事件連動生成器（案件頭條、現場直擊、特殊日、重大災情、車輛目擊、過度派遣、CPR志願者、罕見特種裝備作業）
 
 import { opComposeIncidentText, opIsSerious, opStripKao } from './feed';
 import { opKindPosts } from './corpus-kinds';
@@ -82,7 +82,7 @@ export function opOverdispatchComment(
   return { src, user, mood: 'neu', text: pool[h % pool.length], incId: inc.id, overdispatch: 1 };
 }
 
-/** 偵測進行中案件是否通報急救先鋒（有人拿著 AED 狂奔或在場先期壓胸） */
+/** 偵測進行中案件是否通報CPR志願者（有人拿著 AED 狂奔或在場先期壓胸） */
 export function opPioneerComment(
   active: readonly OpActiveItem[],
   slot: number,
@@ -99,19 +99,19 @@ export function opPioneerComment(
   let pool: string[];
   if (inc.pio === 1 && inc.pioAed) {
     pool = [
-      `剛在${ad}路口看到有人抱著一台 AED 狂奔過去！應該是手機跳急救先鋒通知衝去救人了，超帥 (ง •̀_•́)ง`,
+      `剛在${ad}路口看到有人抱著一台 AED 狂奔過去！應該是手機跳CPR志願者APP通知衝去救人了，超帥 (ง •̀_•́)ง`,
       `嚇一跳，剛剛一個路人拎著 AED 往${ad}方向一路狂跑，希望趕得上把人救回來 QQ`,
-      `在${ad}附近看到熱心民眾拿著 AED 邊喊借過邊衝刺，急救先鋒真的好猛！`,
+      `在${ad}附近看到熱心民眾拿著 AED 邊喊借過邊衝刺，CPR志願者真的好猛！`,
     ];
   } else if (inc.pio === 1) {
     pool = [
-      `剛看到有人瞄一眼手機就往${ad}方向狂奔過去，好像是接到急救先鋒通報衝去幫忙壓胸！`,
+      `剛看到有人瞄一眼手機就往${ad}方向狂奔過去，好像是接到CPR志願者APP通報衝去幫忙壓胸！`,
       `路過${ad}看到一位民眾一路衝進去幫忙急救，救護車還在路上就有人先趕去接手太感人 QQ`,
     ];
   } else {
     pool = [
       `在${ad}看到救護車還沒到就已經有民眾${inc.pioAed ? '拿著 AED 並' : ''}跪在地上接力壓胸，好人一生平安 (´▽｀)`,
-      `剛剛${ad}有人倒地，還好附近急救先鋒秒衝過來${inc.pioAed ? '貼上 AED ' : ''}先做 CPR，看了真的超感動 T_T`,
+      `剛剛${ad}有人倒地，還好附近CPR志願者秒衝過來${inc.pioAed ? '貼上 AED ' : ''}先做 CPR，看了真的超感動 T_T`,
     ];
   }
   const h = opHash(`pio|${inc.id}|${inc.pio}|${inc.pioAed ? 1 : 0}|${slot}`);

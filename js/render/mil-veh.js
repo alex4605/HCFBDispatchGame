@@ -1,4 +1,4 @@
-// 軍用車輛俯視圖：軍卡（帆布篷、人員板凳、油罐、指揮廂）、八輪裝甲車、戰車、兩棲突擊車；悍馬車沿用 tac-pol-veh.js 的 tacHumvee
+// 軍用車輛俯視圖：軍卡（帆布篷、人員板凳、油罐、指揮廂）、八輪裝甲車、戰車、兩棲突擊車；軍用越野車沿用 tac-pol-veh.js 的 tacHumvee
 // 車頭一律朝 +x，原點在車中心；len、wid 為繪製尺寸（像素），細節以 len 60 左右為準
 'use strict';
 const MIL_PAL = { body: '#4b5a2e', dark: '#2f3a1d', tan: '#6b5a3a', edge: 'rgba(0,0,0,.55)', steel: '#1c2015' };

@@ -114,7 +114,7 @@ function callPol(inc, r) {
   const sn = syncNote(pk) + (withHealth ? syncNote('doh') : '');
   if (sn) radio(inc, CC_CALLSIGN, '安民補充' + sn + '。');
 }
-// 急救先鋒（志願 CPR／AED 人員）：依人口密度決定響應機率與到場時間
+// CPR志願者（接到 APP 推播的志願 CPR／AED 人員）：依人口密度決定響應機率與到場時間
 function callPioneer(inc) {
   if (!inc || inc.pio !== 0) return;
   const z = inc.z,
@@ -130,7 +130,7 @@ function callPioneer(inc) {
     radio(
       inc,
       CC_CALLSIGN,
-      '安民通報，已推播「急救先鋒」，附近有志願 CPR 人員接單前往（預估 ' +
+      '安民通報，已推播「CPR志願者APP」，附近有志願 CPR 人員接單前往（預估 ' +
         Math.ceil(inc.pioT) +
         ' 秒' +
         (inc.pioAed ? '，攜帶 AED' : '') +
@@ -138,7 +138,7 @@ function callPioneer(inc) {
     );
   } else {
     inc.pio = -1;
-    radio(inc, CC_CALLSIGN, '安民通報，已推播「急救先鋒」，目前周邊暫無志願人員接單。');
+    radio(inc, CC_CALLSIGN, '安民通報，已推播「CPR志願者APP」，目前周邊暫無志願人員接單。');
   }
 }
 function sendPkg(inc, p) {

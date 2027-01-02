@@ -56,7 +56,7 @@ function carries(u) {
       rep('單節梯', b.ladder16 === 'fg2' ? '玻璃纖維絕緣雙節梯' : '工業用鋁合金雙節梯');
     }
     if (cls.bodyKeys.includes('arff_turret') && b.arff_turret === 'hret') {
-      rep('大流量車頂砲塔', 'HRET 伸縮臂穿刺噴嘴（Snozzle）');
+      rep('大流量車頂砲塔', 'HRET 伸縮臂穿刺噴嘴');
       drop('穿刺噴嘴');
     }
     if (cls.bodyKeys.includes('lad21') || cls.bodyKeys.includes('lad31')) {
@@ -267,8 +267,8 @@ function carries(u) {
       const aw = itOf('airway');
       if (aw) rep('高級呼吸道套組', aw.tier === 'video' ? '影像喉頭鏡＋電動抽吸器' : '傳統喉頭鏡＋氣動抽吸機');
     }
-    if (cls.itemKeys.includes('lucas') && itOf('lucas')) add('自動 CPR 機（LUCAS）');
-    if (cls.itemKeys.includes('istat') && itOf('istat')) add('攜帶式血氣分析儀（i-STAT）');
+    if (cls.itemKeys.includes('lucas') && itOf('lucas')) add('自動 CPR 機');
+    if (cls.itemKeys.includes('istat') && itOf('istat')) add('攜帶式血氣分析儀');
     if (cls.itemKeys.includes('bloodwarmer') && itOf('bloodwarmer')) add('全血箱＋加壓加溫輸血器');
     if (cls.itemKeys.includes('cooler') && itOf('cooler')) add('2–8°C 醫療級車載保冷箱');
     if (cls.itemKeys.includes('bloodtype') && itOf('bloodtype')) add('快速血型試劑卡');

@@ -139,7 +139,7 @@ function unclearLog(inc, d, add) {
     return;
   }
   if (d.call === 'abuse') {
-    const want = pick(['長庚', '榮總', '高醫', '義大']);
+    const want = pick(['港都長青', '港都榮總', '港醫', '毅大']);
     pm.abuseH = want;
     add('民', pick(['我胸口很痛，快喘不過氣，叫救護車', '我頭暈到站不起來', '我喘不過氣，好難過']));
     add('台', '地址給我一下。');

@@ -87,7 +87,7 @@ module.exports = async (b) => {
     const repBefore = S.rep;
     const polBefore = hazEnsure().rel.pol;
     const medBefore = hazEnsure().rel.med;
-    // 驗證紅軍假想敵於戰術系統中設定 opfor=1，且演習期間一定比例替換為步兵班／後備步兵班＋三種悍馬車差分
+    // 驗證紅軍假想敵於戰術系統中設定 opfor=1，且演習期間一定比例替換為步兵班／後備步兵班＋三種軍用越野車差分
     let opforFlag = 0,
       milInf = 0,
       milRes = 0,
@@ -110,7 +110,7 @@ module.exports = async (b) => {
           hvVars.add(tacRtfPickHmmwv('infantry'));
           hvVars.add(tacRtfPickHmmwv('reserve'));
         }
-        // 測試繪製步兵班、後備步兵班與開頂／硬頂／機槍盾三種悍馬車無錯誤
+        // 測試繪製步兵班、後備步兵班與開頂／硬頂／機槍盾三種軍用越野車無錯誤
         const cv = document.createElement('canvas');
         cv.width = 240;
         cv.height = 160;
@@ -289,7 +289,7 @@ module.exports = async (b) => {
     { out: r.out, errs: errs.slice(0, 3) },
   );
   ok(
-    '特殊日：城鎮韌性演習（UXO／紅軍假想敵／步兵與後備悍馬替換／終止演習與真實災情代價減免）',
+    '特殊日：城鎮韌性演習（UXO／紅軍假想敵／步兵與後備越野車替換／終止演習與真實災情代價減免）',
     r.resCheck.uxoKind === 'uxo' &&
       r.resCheck.opforInc &&
       r.resCheck.opforFlag === 1 &&
@@ -313,7 +313,7 @@ module.exports = async (b) => {
     r.resCheck,
   );
   ok(
-    '電腦派遣員：電線掉落案件自動通報台電斷電並順利結案不卡住',
+    '電腦派遣員：電線掉落案件自動通報電力公司斷電並順利結案不卡住',
     r.plCheck.spawned && r.plCheck.plPow1 && r.plCheck.plDone && !errs.length,
     r.plCheck,
   );

@@ -1,4 +1,4 @@
-// 現場的心肺復甦：救護車到之前，報案人依線上指導壓胸、急救先鋒接手；到場後救護員在車尾急救，兩分鐘一輪分析心律並換手
+// 現場的心肺復甦：救護車到之前，報案人依線上指導壓胸、CPR志願者接手；到場後救護員在車尾急救，兩分鐘一輪分析心律並換手
 // 大地圖與現場畫面共用；只給畫面用，急救結果在 sim/ems-ohca.js
 'use strict';
 
@@ -41,7 +41,7 @@ function scCprZap(g, L) {
 }
 
 /**
- * 救護車還沒到：看得到報案人或急救先鋒在壓胸；報案人不敢壓時，人待在旁邊講電話
+ * 救護車還沒到：看得到報案人或CPR志願者在壓胸；報案人不敢壓時，人待在旁邊講電話
  * @param {any} inc @param {any[]} crew @returns {'' | 'call' | 'kin' | 'pio'}
  */
 function scCprBy(inc, crew) {
@@ -90,7 +90,7 @@ function scBystander(g, inc, crew, c, X, Y, cx, cy, onMap) {
       g.restore();
     },
     K = { seed: seed + 11, ...(kin ? { fem: kin.fem, old: kin.old } : { old: 0 }), kid: 0, teen: 0 };
-  // 壓胸的人跪在胸側；急救先鋒接手後，報案人退到腳邊講電話
+  // 壓胸的人跪在胸側；CPR志願者接手後，報案人退到腳邊講電話
   if (who !== 'call')
     fig(L * 0.22, L * 0.5 + fr * (stop ? 1.7 : 1.25) - push, -Math.PI / 2, {
       ...(who === 'pio'
@@ -104,7 +104,7 @@ function scBystander(g, inc, crew, c, X, Y, cx, cy, onMap) {
   g.restore();
 }
 
-/** 到場後：救護車尾一人壓胸一人給氣；有 LUCAS 時機器壓胸，救護員空出手做處置
+/** 到場後：救護車尾一人壓胸一人給氣；有自動 CPR 機時機器壓胸，救護員空出手做處置
  * @param {CanvasRenderingContext2D} g @param {any} inc @param {any[]} crew */
 function scOhca(g, inc, crew, c, X, Y, cx, cy, onMap) {
   const pm = inc.pm;

@@ -38,7 +38,7 @@ const AMBC_FEM = { stemiAnt: 0, stemiLat: 0, stemiInf: 0, stemiRv: 1, stemiAvr: 
  * @property {number} men 後車廂有幾位救護員 @property {boolean} als @property {boolean} drive 車子在走
  * @property {number} back 去程坐後座的人數 @property {boolean} prep2 去程先備器材（ALS 案件）
  * @property {ReturnType<typeof ambcFit>} fit 車廂配備 @property {EmsKin | null} kin 同行親友 @property {boolean} cop 員警同車戒護
- * @property {string} pack 長背板、抽吸式固定擔架或 SKED（見 emsPack）
+ * @property {string} pack 長背板、抽吸式固定擔架或捲式擔架（見 emsPack）
  * @property {string} said 親友報案時說過的話
  */
 

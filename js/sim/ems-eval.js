@@ -153,7 +153,7 @@ function emsEvaluateCase(inc, ok, opt) {
       }
       if (inc.pio === 2) {
         score += inc.pioAed ? 8 : 6;
-        factors.push(inc.pioAed ? '急救先鋒 CPR+AED 提前介入' : '急救先鋒提前接手 CPR');
+        factors.push(inc.pioAed ? 'CPR志願者帶 AED 提前介入' : 'CPR志願者提前接手 CPR');
       }
       if (inc.pm.ohcaRosc) {
         const add = g.k === 'high' ? 12 : g.k === 'mid' ? 16 : 20;
@@ -189,7 +189,7 @@ function emsEvaluateCase(inc, ok, opt) {
       if (inc.dai !== 'cpr' && inc.pio !== 2 && !inc.pm.ptmArr) {
         score -= 22;
         cz.push('noCpr');
-        factors.push('OHCA 未實施 DA-CPR 且無先鋒介入，延誤黃金時間');
+        factors.push('OHCA 未實施 DA-CPR 且無CPR志願者介入，延誤黃金時間');
       }
     }
 

@@ -82,9 +82,9 @@ function garageUnitSummary(x) {
   else if (st.identMult > 1.5) sum.push('FTIR');
   if (st.liftAuto) sum.push('自動頂舉');
   if (st.ropeElec) sum.push('電動上升器');
-  if (st.lucasOn) sum.push('LUCAS');
+  if (st.lucasOn) sum.push('自動 CPR 機');
   if (st.bloodOn) sum.push('全血');
-  else if (st.istatOn) sum.push('i-STAT');
+  else if (st.istatOn) sum.push('血氣分析儀');
   if (st.traumaTac) sum.push('戰術創傷');
   if (st.warmthLv >= 3) sum.push('鋁毯烤燈');
   if (st.hasAed) sum.push('AED');

@@ -1,4 +1,4 @@
-// 戰術現場繪圖：手持器材升級後的樣子（熱顯像儀、破壞剪與撐開器、化物辨識光譜儀、救生氣墊）與地圖現場的 LUCAS 自動 CPR 機
+// 戰術現場繪圖：手持器材升級後的樣子（熱顯像儀、破壞剪與撐開器、化物辨識光譜儀、救生氣墊）與地圖現場的自動 CPR 機
 // 只畫圖，不影響模擬；改造等級讀小組的 vcfg（車輛改造彙整）
 'use strict';
 
@@ -264,7 +264,7 @@ function tacCushUnder(g, B, x, y, a, T) {
   tacCushDraw(g, x, y, a, B.cush ? 1 : Math.min(0.98, (q ? q.wk : 0) / 15), fire ? 2 : b.spd > 1.1 ? 1 : 0, T);
 }
 
-/** LUCAS：跨在胸口的拱架與活塞，每分鐘約 102 下 @param {number} L 傷患比例尺 */
+/** 自動 CPR 機：跨在胸口的拱架與活塞，每分鐘約 102 下 @param {number} L 傷患比例尺 */
 function tacLucasDraw(g, L, T) {
   const k = Math.max(0, Math.sin(T * 10.7)),
     x = L * 0.22;

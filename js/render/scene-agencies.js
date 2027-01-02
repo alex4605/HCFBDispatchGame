@@ -87,7 +87,7 @@ const SC_POL_PSY = ['psych', 'crisis', 'suicall', 'selfharm', 'overdose', 'drunk
 function scPolFleet(inc, d, role) {
   if (d.z === 'hiway') return ['car', 'car']; // 國道警察：沒有機車
   if (d.tac) {
-    if (inc.k === 'hijack') return ['car', 'car', 'van', 'van', 'mil']; // 陸戰隊特勤隊搭悍馬車
+    if (inc.k === 'hijack') return ['car', 'car', 'van', 'van', 'mil']; // 陸戰隊特勤隊搭軍用越野車
     if (SC_POL_TAC.includes(inc.k)) return ['car', 'car', 'car', 'car', 'van'];
     const f = ['car', 'car', 'car', 'car'];
     if (inc.id % 2 === 0) for (let i = 0; i < 4 + 2 * (inc.id % 3); i++) f.push('moto');

@@ -7,7 +7,7 @@ const pack = createAppSandbox({ seed: 43 }).run(`(() => {
   paused = true;
   const o = {}, r0 = RNG_ST, g = document.createElement('canvas').getContext('2d');
   const rate = (k, want, v) => { let n = 0; for (let i = 0; i < 400; i++) if (emsPack({ id: i, k, pm: {} }, i * 7, v) === want) n++; return n / 400; };
-  // 局限空間多半用 SKED、車禍用長背板（改裝後換抽吸式），火災與一般救護不包
+  // 局限空間多半用捲式擔架、車禍用長背板（改裝後換抽吸式），火災與一般救護不包
   o.kind = rate('confined', 'sked') > 0.85 && rate('rtc', 'board') > 0.7 && rate('rtc', 'vac', { spineVac: 1 }) > 0.7 && rate('rtc', 'board', { spineVac: 1 }) === 0 && rate('ems', '') === 1 && rate('mfire', '') === 1;
   o.dx = EMS_PACK_DX.test('骨盆骨折併出血性休克') && !EMS_PACK_DX.test('單純擦挫傷') && !EMS_PACK_DX.test('踝關節扭傷');
   // 衣著：未成年維持衣物；女性與未成年做心電圖時蓋著
@@ -38,4 +38,4 @@ const pack = createAppSandbox({ seed: 43 }).run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('435. 急救外觀：SKED 與長背板看案類與傷勢、未成年維持衣物、車內到場與到院下車', pack.ok, pack);
+check('435. 急救外觀：捲式擔架與長背板看案類與傷勢、未成年維持衣物、車內到場與到院下車', pack.ok, pack);

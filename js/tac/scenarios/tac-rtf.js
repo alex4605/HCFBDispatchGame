@@ -132,10 +132,10 @@ const TAC_POL_TIER = {
   patrol: { nm: '員警', min: 2, max: 4, atk: 0.034, pin: 0.55, spd: 1.6, col: '#3b82f6' },
   swat: { nm: '霹靂小組', min: 4, max: 6, atk: 0.072, pin: 0.9, spd: 1.35, col: '#1d4ed8' },
   npasog: { nm: 'NPASOG', min: 4, max: 6, atk: 0.115, pin: 1.25, spd: 1.2, col: '#6366f1' },
-  // 城鎮韌性演習軍方支援：陸軍常備步兵班與後備步兵班（搭乘開頂／硬頂／機槍盾悍馬車）
+  // 城鎮韌性演習軍方支援：陸軍常備步兵班與後備步兵班（搭乘開頂／硬頂／機槍盾軍用越野車）
   infantry: { nm: '步兵班', min: 5, max: 7, atk: 0.088, pin: 1.05, spd: 1.25, col: '#65a30d' },
   reserve: { nm: '後備步兵班', min: 5, max: 7, atk: 0.056, pin: 0.78, spd: 1.32, col: '#ca8a04' },
-  // 第 12 組：海軍陸戰隊特勤隊（ROCMCSSC），只在複合式恐怖攻擊出動；4~6 人編組＋軍用悍馬車，攜帶化防裝備
+  // 第 12 組：海軍陸戰隊特勤隊（ROCMCSSC），只在複合式恐怖攻擊出動；4~6 人編組＋軍用越野車，攜帶化防裝備
   marine: { nm: '陸戰隊特勤隊', min: 4, max: 6, atk: 0.13, pin: 1.35, spd: 1.15, col: '#4d7c0f' },
 };
 

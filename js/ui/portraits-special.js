@@ -2,7 +2,7 @@
 // 由 portraits.js 拆出：載入順序緊接在 portraits.js 之後（同一個全域範圍，函式與常數照原順序）
 'use strict';
 
-// B1. OHCA 五態專屬心電監測立繪卡（1.待救 / 2.急救先鋒到場 / 3.可電擊急救 / 4.不可電擊急救 / 5.ROSC 回傳 VS）
+// B1. OHCA 五態專屬心電監測立繪卡（1.待救 / 2.CPR志願者到場 / 3.可電擊急救 / 4.不可電擊急救 / 5.ROSC 回傳 VS）
 function portraitOhcaHTML(inc) {
   const fr = inc && inc.dur ? Math.min(1, (inc.work || 0) / inc.dur) : 0;
   const stage = ohcaStageOf(inc);
@@ -24,7 +24,7 @@ function portraitOhcaHTML(inc) {
       sub: hasDa ? 'DA-CPR 引導' : 'NO PULSE',
       foot: 'OHCA 待救・無呼吸脈搏',
       wave: 'M6 48 L22 48 L26 45 L30 50 L35 48 L56 48 L60 46 L63 49 L67 48 L90 48',
-      badge: '<span style="color:#f87171;font-weight:600">🚨 OHCA 無呼吸脈搏！立即啟動 DA-CPR 與急救先鋒</span>',
+      badge: '<span style="color:#f87171;font-weight:600">🚨 OHCA 無呼吸脈搏！立即啟動 DA-CPR 與CPR志願者</span>',
       title: 'OHCA 到院前心跳停止（待救）',
       art:
         '<circle cx="48" cy="36" r="11" fill="rgba(239,68,68,.16)" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3 2"/>' +
@@ -37,14 +37,14 @@ function portraitOhcaHTML(inc) {
       brd: 'rgba(52,211,153,.55)',
       bg: '#081714',
       top: inc && inc.pioAed ? 'PIONEER · AED' : 'PIONEER · CPR',
-      sub: inc && inc.pioAed ? (shocks ? 'AED 電擊×' + shocks : 'AED 分析中') : '先鋒壓胸中',
-      foot: '急救先鋒到場・黃金壓胸',
+      sub: inc && inc.pioAed ? (shocks ? 'AED 電擊×' + shocks : 'AED 分析中') : '志願者壓胸中',
+      foot: 'CPR志願者到場・黃金壓胸',
       wave: 'M6 48 L14 48 L18 34 L22 54 L26 48 L36 48 L40 34 L44 54 L48 48 L58 48 L62 34 L66 54 L70 48 L80 48 L84 34 L88 54',
       badge:
-        '<span style="color:#34d399;font-weight:600">🏃 急救先鋒到場接手壓胸' +
+        '<span style="color:#34d399;font-weight:600">🏃 CPR志願者到場接手壓胸' +
         (inc && inc.pioAed ? '＋AED 貼片分析' : '') +
         '</span>',
-      title: 'OHCA・急救先鋒到場搶救',
+      title: 'OHCA・CPR志願者到場搶救',
       art:
         // AED 機盒＋電極貼片與按壓雙手示意
         '<rect x="64" y="21" width="22" height="17" rx="3" fill="#0f2f25" stroke="#34d399" stroke-width="1.2"/>' +
@@ -58,7 +58,7 @@ function portraitOhcaHTML(inc) {
       brd: 'rgba(251,191,36,.62)',
       bg: '#161106',
       top: (rhy === 'pvt' ? 'pVT' : 'VF') + ' · 可電擊',
-      sub: 'SHOCK ×' + shocks + (hasLucas ? ' · LUCAS' : ''),
+      sub: '電擊×' + shocks + (hasLucas ? ' · 機器壓胸' : ''),
       foot: '可電擊心律・去顫急救中',
       wave:
         rhy === 'pvt'
@@ -70,7 +70,7 @@ function portraitOhcaHTML(inc) {
         ' · 已電擊 ' +
         shocks +
         ' 次）' +
-        (hasLucas ? '（LUCAS）' : '') +
+        (hasLucas ? '（自動 CPR 機）' : '') +
         '</span>',
       title: 'OHCA 急救中・可電擊心律',
       art:
@@ -84,7 +84,7 @@ function portraitOhcaHTML(inc) {
       brd: 'rgba(56,189,248,.58)',
       bg: '#07111a',
       top: (rhy === 'asystole' ? 'ASYSTOLE' : 'PEA') + ' · 不可電擊',
-      sub: hasLucas ? 'LUCAS + EPI' : 'CPR 110 + EPI',
+      sub: hasLucas ? '機器壓胸 + EPI' : 'CPR 110 + EPI',
       foot: '不可電擊心律・壓胸給藥中',
       wave:
         rhy === 'asystole'
@@ -129,9 +129,9 @@ function portraitOhcaHTML(inc) {
 
   const bits = [];
   bits.push('DA-CPR：' + (hasDa ? '已指導' : '未實施'));
-  if (hasPio) bits.push('急救先鋒：壓胸中' + (inc.pioAed ? '（AED）' : ''));
+  if (hasPio) bits.push('CPR志願者：壓胸中' + (inc.pioAed ? '（AED）' : ''));
   if (shocks > 0) bits.push('累計電擊 ' + shocks + ' 次');
-  if (hasLucas) bits.push('LUCAS 自動壓胸中');
+  if (hasLucas) bits.push('自動 CPR 機壓胸中');
   if (stage === 'rosc' && rvs) bits.push('意識 ' + rvs.av + ' · 準備 12 導程與目標體溫管理後送');
   const sz = 84;
   const svg =
@@ -362,7 +362,7 @@ function rtfArmyCard(R, tier, compact) {
     milSVG('fight', tier, compact),
     tier === 'reserve' ? '後備步兵班' : '陸軍步兵班',
     tier === 'reserve' ? '#e3cb8a' : '#bef264',
-    '<span style="color:#ecfccb">到場 ' + g.length + ' 組、' + men + ' 人 · ' + cars + '悍馬車</span>',
+    '<span style="color:#ecfccb">到場 ' + g.length + ' 組、' + men + ' 人 · ' + cars + '軍用越野車</span>',
     tier === 'reserve'
       ? '動員召集的後備軍人，與警方一起警戒、搜索，也協助把冷區傷患搬出來。'
       : '常備部隊，壓制力比後備步兵班強，與警方一起搜索、攻堅。',
@@ -393,7 +393,7 @@ function portraitMilHTML(inc, B, opt) {
         ? M.gone
           ? '已撤至外圍休整'
           : M.on
-            ? '到場支援救災（' + M.n + ' 人）' + (M.veh ? '・搭乘悍馬車' : '・徒步')
+            ? '到場支援救災（' + M.n + ' 人）' + (M.veh ? '・搭乘軍用越野車' : '・徒步')
             : '抵達中'
         : '到場支援救災');
   return _portraitWrap(

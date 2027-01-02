@@ -203,7 +203,7 @@ function ambcPlan(s) {
 const AMBC_PACK_SAY = {
   board: '傷患固定在長背板上，連同頭部固定器一起移上推床。',
   vac: '傷患包在抽吸式固定擔架裡，抽掉空氣後整個貼著身體變硬。',
-  sked: '傷患包在 SKED 捲式擔架裡救出來，直接放上推床再固定。',
+  sked: '傷患包在捲式擔架裡救出來，直接放上推床再固定。',
 };
 
 /** 某一步做到幾成：還沒到是 0、做完是 1 @param {AmbcState} s @param {string} k */

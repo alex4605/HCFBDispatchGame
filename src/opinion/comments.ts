@@ -88,7 +88,7 @@ export function opinionComments(slotOverride?: number): OpComment[] {
     }
   }
 
-  // 1.5 高互動玩家即時回饋：急救先鋒拿 AED 狂奔／過度誇張派車吐槽／跨縣市支援與特搜出動／特種裝備作業／急診排隊
+  // 1.5 高互動玩家即時回饋：CPR志願者拿 AED 狂奔／過度誇張派車吐槽／跨縣市支援與特搜出動／特種裝備作業／急診排隊
   const od = opOverdispatchInfo(st.active);
   const pioCard = opPioneerComment(st.active, slot, usedUsers);
   const maCard = opMutualAidComment(slot, usedUsers);

@@ -1,6 +1,6 @@
-# 港都市政府消防局 · 勤務指揮中心 CAD
+# 搶救指揮官：消防策略模擬
 
-**Harbor City Fire Bureau · Dispatch CAD**（HCFB）
+**Fireground: Incident Command Strategy**
 
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Play](https://img.shields.io/badge/Play-GitHub%20Pages-2ea44f)](https://alex4605.github.io/HCFBDispatchGame/)
@@ -15,7 +15,7 @@
 
 > ☕ 本遊戲免費遊玩。喜歡的話可以到 [Ko-fi 贊助作者](https://ko-fi.com/F0H32BQUSS)，支持持續開發。
 
-你是港都市政府消防局的**新任局長**。消防體系出身，懂救災，但不熟港都。前任老局長退休後，市長找你接任，交代的第一件事是：「先坐鎮勤務指揮中心，把 119 顧好。」
+你是港都市政府消防局（Harbor City Fire Bureau，HCFB）的**新任局長**。消防體系出身，懂救災，但不熟港都。前任老局長退休後，市長找你接任，交代的第一件事是：「先坐鎮勤務指揮中心，把 119 顧好。」
 
 ![勤務指揮中心：左側進線案件、中央全市地圖、右側患者與現場資訊，左下是六個關係溫度計](docs/img/cad.jpg)
 

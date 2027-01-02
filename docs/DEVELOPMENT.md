@@ -1,6 +1,6 @@
 # 開發與發布
 
-給想改程式或自己架站的人。玩家說明請看 [README](../README.md)。
+給想改《搶救指揮官：消防策略模擬》程式或自己架站的人。玩家說明請看 [README](../README.md)。
 
 ## 發布到網頁（GitHub Pages、itch.io）
 

@@ -22,15 +22,15 @@ const pick = <T>(a: readonly T[], seed: string): T => a[opHash(seed) % a.length]
 
 /** 消防局官方粉專（虛構） */
 const FANPAGE: readonly OpUserPair[] = [
-  ['Facebook', '港都市政府消防局'],
-  ['Instagram', 'hcfb.official'],
-  ['Threads', '港都消防小編'],
+  ['生活動態', '港都市政府消防局'],
+  ['相片牆', 'hcfb.official'],
+  ['短文牆', '港都消防小編'],
 ];
 /** 救護與值班隊員（虛構） */
 const EMS_CREW: readonly OpUserPair[] = [
-  ['Threads', '91 後車廂的人'],
-  ['Instagram', '救護車上的咖啡'],
-  ['Dcard 消防板', '匿名・救護組'],
+  ['短文牆', '91 後車廂的人'],
+  ['相片牆', '救護車上的咖啡'],
+  ['匿名論壇 消防板', '匿名・救護組'],
 ];
 
 /** 官方粉專防災宣導：依季節挑選 */
@@ -84,10 +84,10 @@ const DOH_STRICT = [
 
 /** 在地社團（虛構）：社區與分隊的日常互動 */
 const COMMUNITY_USERS: readonly OpUserPair[] = [
-  ['Facebook', '港都在地生活圈'],
-  ['Facebook', '小澳里社區群組'],
-  ['LINE 社群', '前津區媽媽交流'],
-  ['Threads', '巷口觀察員'],
+  ['生活動態', '港都在地生活圈'],
+  ['生活動態', '小澳里社區群組'],
+  ['聊天群組', '前津區媽媽交流'],
+  ['短文牆', '巷口觀察員'],
 ];
 const COMMUNITY_POSTS: readonly string[] = [
   '里長今天請分隊來教 CPR 和 AED，阿公阿嬤都很認真練習壓胸 👏',

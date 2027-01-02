@@ -1,4 +1,4 @@
-// 車輛改裝器材櫃裝備定義：救護器材（超音波、呼吸道、LUCAS、監視器、固定與保暖等）；血品、輸液與藥品接在 veh-items-ems-drugs.js
+// 車輛改裝器材櫃裝備定義：救護器材（超音波、呼吸道、自動 CPR 機、監視器、固定與保暖等）；血品、輸液與藥品接在 veh-items-ems-drugs.js
 'use strict';
 Object.assign(VEH_ITEMS, {
   ultrasound: {
@@ -168,7 +168,7 @@ Object.assign(VEH_ITEMS, {
     order: ['none', 'trad', 'video'],
   },
   lucas: {
-    label: '自動 CPR 機（LUCAS）',
+    label: '自動 CPR 機',
     color: '#be123c',
     req: false,
     tiers: {
@@ -184,8 +184,8 @@ Object.assign(VEH_ITEMS, {
         desc: '由救護人員手動執行胸外按壓',
       },
       lucas: {
-        n: '自動 CPR 機（LUCAS）',
-        short: 'LUCAS 自動CPR',
+        n: '自動 CPR 機',
+        short: '自動 CPR 機',
         gw: 2,
         gh: 1,
         w: 12,
@@ -198,7 +198,7 @@ Object.assign(VEH_ITEMS, {
     order: ['none', 'lucas'],
   },
   istat: {
-    label: '攜帶式血氣分析儀（i-STAT）',
+    label: '攜帶式血氣分析儀',
     color: '#7c3aed',
     req: false,
     tiers: {
@@ -214,8 +214,8 @@ Object.assign(VEH_ITEMS, {
         desc: '未配置床邊血液生化／氣體分析儀',
       },
       istat: {
-        n: '攜帶式血氣分析儀（i-STAT）',
-        short: 'i-STAT 血氣儀',
+        n: '攜帶式血氣分析儀',
+        short: '手持血氣儀',
         gw: 1,
         gh: 1,
         w: 4,

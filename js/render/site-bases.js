@@ -1,5 +1,5 @@
 // 軍事基地俯視圖共用畫法（軍車擺放、營區道路、跑道、障礙場），以及兵工廠；海軍、空軍基地與陸軍官校在 site-navy.js、site-airbase.js、site-army.js
-// 悍馬車與官兵沿用戰術畫面的素材，軍卡、裝甲車、飛機、軍艦在 mil-veh.js、mil-craft.js
+// 軍用越野車與官兵沿用戰術畫面的素材，軍卡、裝甲車、飛機、軍艦在 mil-veh.js、mil-craft.js
 'use strict';
 
 const milV = (g, x, y, a, len, ratio, fn) => artAt(g, x, y, a, len, (q, L) => fn(q, L, L * ratio));

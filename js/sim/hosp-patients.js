@@ -125,7 +125,7 @@ function hospBoard(u, inc, first, carry) {
     u.hpt = [{ d, c: isEmsCritical(inc) || pm.als || KIND_SET.needSpecialist.has(inc.k) ? 1 : 0, z: hospZone(inc, d), ecg: hospEcg(inc, d) }]; // prettier-ignore
   } else u.hpt = isEmsCase(inc) ? [] : [{ d, c: 0, z: hospZone(inc, d) }];
   if (u.hpt) HOSP_BRIEF.set(u.hpt, inc);
-  // 長背板、SKED 等包裝跟著病人進急診
+  // 長背板、捲式擔架等包裝跟著病人進急診
   if (u.hpt)
     u.hpt.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
       const pk = emsPack(inc, u.id * 7 + 3 + i, u.vstats);

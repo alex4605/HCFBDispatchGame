@@ -206,7 +206,7 @@ Object.assign(KITEM, {
     ems: ['氧氣與甦醒球', '保暖器材'],
   },
   holdgas: {
-    rescue: ['繩索與三腳架', 'SKED 軟式擔架'],
+    rescue: ['繩索與三腳架', '捲式擔架'],
     vent: ['正壓排煙機'],
     detect: ['五用氣體偵測器'],
     ems: ['氧氣與甦醒球', '擔架'],

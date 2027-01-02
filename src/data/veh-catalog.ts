@@ -192,7 +192,7 @@ export const VEH_BODY = {
         desc: '標準機場大流量車頂水／泡沫砲塔',
       },
       hret: {
-        n: 'HRET 伸縮臂穿刺噴嘴（Snozzle）',
+        n: 'HRET 伸縮臂穿刺噴嘴',
         short: 'HRET 穿刺臂',
         w: 420,
         p: 1.6,

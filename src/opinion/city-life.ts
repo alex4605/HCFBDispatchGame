@@ -17,11 +17,11 @@ type News = readonly [tag: string, lv: OpNewsLevel, text: string];
 type Post = readonly [who: string, mood: OpMood, text: string];
 
 const FF: readonly OpUserPair[] = [
-  ['Threads', '水箱車駕駛阿德'],
-  ['Dcard 消防板', '分隊小隊員'],
-  ['Threads', '水帶捲不完'],
-  ['Instagram', '分隊廚房今天煮什麼'],
-  ['Dcard 消防板', '役男倒數中'],
+  ['短文牆', '水箱車駕駛阿德'],
+  ['匿名論壇 消防板', '分隊小隊員'],
+  ['短文牆', '水帶捲不完'],
+  ['相片牆', '分隊廚房今天煮什麼'],
+  ['匿名論壇 消防板', '役男倒數中'],
 ];
 
 const stnName = (si: number | undefined): string => {

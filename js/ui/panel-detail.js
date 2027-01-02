@@ -342,7 +342,7 @@ function dutyDetailHTML(dy, mm) {
 /** @param {Incident} inc @param {any} d @param {number[]} fw */
 function detailRevealed(inc, d, fw) {
   let h = '';
-  // 立繪卡：明顯死亡（DOA）／OHCA 五態／急產／全 EMS 臨床立繪／急救先鋒／T-CERT／毒化隊／防爆 EOD／RTF 特勤／CIT 協同／破門會同
+  // 立繪卡：明顯死亡（DOA）／OHCA 五態／急產／全 EMS 臨床立繪／CPR志願者／T-CERT／毒化隊／防爆 EOD／RTF 特勤／CIT 協同／破門會同
   const isDoa = inc.k === 'doa' || inc.k === 'doacrime' || inc.k === 'odor' || !!(inc.pm && inc.pm.dead);
   const scMeta = TACK[inc.k] || null;
   const isCit = inc.k === 'dv' || tacIsCitKind(inc.k);

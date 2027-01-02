@@ -250,7 +250,7 @@ function tacRtfInit(inc, B, T, put) {
   }
   // 依情境配置可行走民眾（Run 為主、Hide 為主、Fight 極少）
   tacRtfCivInit(inc, B, B.rtf, mode, okRooms, t0);
-  // 初期警力／軍方聯防：城鎮韌性演習期間一定比例的警政單位替換為步兵班／後備步兵班（乘悍馬車）
+  // 初期警力／軍方聯防：城鎮韌性演習期間一定比例的警政單位替換為步兵班／後備步兵班（乘軍用越野車）
   if (B.rtf.drill || B.rtf.opfor) {
     tacRtfSpawnPol(inc, B, rng() < 0.45 ? 'reserve' : 'patrol', true);
     tacRtfSpawnPol(inc, B, rng() < 0.55 ? 'infantry' : 'reserve', true);
@@ -284,7 +284,7 @@ function tacRtfInit(inc, B, T, put) {
           vt +
           ' 名槍傷倒地傷患散落各區，另有 ' +
           B.rtf.civs.length +
-          ' 名民眾正逃生／躲藏。國安層級全面動員：警力最多 12 組（員警／霹靂小組／NPASOG），第 12 組由國防部支援海軍陸戰隊特勤隊（ROCMCSSC，攜帶化防裝備）搭悍馬車到場。紅色熱區嚴禁消防進入；暖區傷患下達「編成 RTF」隨警進入止血後送。現場可能還有第二枚爆裂物或化學毒劑，注意其他分區回報。'
+          ' 名民眾正逃生／躲藏。國安層級全面動員：警力最多 12 組（員警／霹靂小組／NPASOG），第 12 組由國防部支援海軍陸戰隊特勤隊（ROCMCSSC，攜帶化防裝備）搭軍用越野車到場。紅色熱區嚴禁消防進入；暖區傷患下達「編成 RTF」隨警進入止血後送。現場可能還有第二枚爆裂物或化學毒劑，注意其他分區回報。'
         : mode === 'fist'
           ? '街頭徒手鬥毆傷患處置（快打控場＋救護）：甲乙兩派共 ' +
             threats.length +

@@ -154,8 +154,8 @@ function titleRender() {
   const v = TITLE.v;
   el.className = 'tt-v-' + v;
   el.innerHTML =
-    '<i class="tt-shade"></i><i class="tt-fade" id="ttFade"></i><div class="tt-in"><div class="tt-h"><h1>港都市政府消防局</h1><p>' +
-    (TITLE.live ? '遊戲暫停' : '勤務指揮中心') +
+    '<i class="tt-shade"></i><i class="tt-fade" id="ttFade"></i><div class="tt-in"><div class="tt-h"><h1>搶救指揮官</h1><p>' +
+    (TITLE.live ? '遊戲暫停' : '消防策略模擬') +
     '</p></div><div class="tt-c">' +
     (v === 'new'
       ? titleNewHTML()

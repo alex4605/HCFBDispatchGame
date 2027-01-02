@@ -351,7 +351,7 @@ function rdaBays(X, a0, a1, l0, l1, n = 1) {
   }
 }
 
-/** 人行道上的設施：t 行道樹（含樹穴）、p 電線桿（黃黑斜紋護套）、b 台電變電箱 @param {RdaAx} X @param {string} k @param {number} a @param {number} l @param {number} h */
+/** 人行道上的設施：t 行道樹（含樹穴）、p 電線桿（黃黑斜紋護套）、b 電力公司變電箱 @param {RdaAx} X @param {string} k @param {number} a @param {number} l @param {number} h */
 function rdaProp(X, k, a, l, h) {
   const { g, M } = X,
     [x, y] = X.pt(a, l);

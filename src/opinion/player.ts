@@ -24,26 +24,26 @@ function opHash(s: string): number {
 
 /** 隊員自己的帳號（虛構） */
 const CREW_USERS: readonly OpUserPair[] = [
-  ['Instagram', 'firefighter.daily_tw'],
-  ['Instagram', '小隊員的值班日記'],
-  ['Threads', '水帶捲不完'],
-  ['Threads', '91 後車廂的人'],
-  ['Instagram', '分隊廚房今天煮什麼'],
-  ['Facebook', '消防小弟阿哲'],
+  ['相片牆', 'firefighter.daily_tw'],
+  ['相片牆', '小隊員的值班日記'],
+  ['短文牆', '水帶捲不完'],
+  ['短文牆', '91 後車廂的人'],
+  ['相片牆', '分隊廚房今天煮什麼'],
+  ['生活動態', '消防小弟阿哲'],
 ];
 /** 匿名抱怨板（虛構帳號） */
 const ANON_USERS: readonly OpUserPair[] = [
-  ['Dcard 消防板', '匿名・某分隊'],
-  ['PTT 消防版', 'tired_119'],
-  ['Threads', '匿名基層'],
-  ['Dcard 消防板', '匿名・救護組'],
+  ['匿名論壇 消防板', '匿名・某分隊'],
+  ['港灣BBS 消防版', 'tired_119'],
+  ['短文牆', '匿名基層'],
+  ['匿名論壇 消防板', '匿名・救護組'],
 ];
 /** 年輕義消帳號（虛構） */
 const VOL_YOUNG_USERS: readonly OpUserPair[] = [
-  ['Instagram', '下班後的義消'],
-  ['Threads', '大學生兼義消'],
-  ['Instagram', 'vol.ff_kao'],
-  ['TikTok', '義消小隊長的日常'],
+  ['相片牆', '下班後的義消'],
+  ['短文牆', '大學生兼義消'],
+  ['相片牆', 'vol.ff_kao'],
+  ['短影音', '義消小隊長的日常'],
 ];
 
 const VOL_LIFE = [

@@ -249,7 +249,7 @@ const gear92 = (() => {
     const lv = (v, a, pr, x) => tacGearLv(B, Object.assign({}, q, { vcfg: Object.assign({}, q.vcfg, v) }, x || {}), a, pr), id = { l: '化災偵檢' };
     o.lv = lv({}, 'search') === 3 && lv({}, 'spread') === 1 && lv({ elecTool: 0 }, 'spread') === 0 && lv({ elecTool: 0 }, 'spread', null, { ty: 'eng' }) === undefined &&
       lv({}, 'detect', id) === 2 && lv({ standoffSpec: 0 }, 'detect', id) === 1 && lv({ standoffSpec: 0, identMult: 1 }, 'detect', id) === 0;
-    // 地圖現場 OHCA：徒手壓胸與 LUCAS 不同，ROSC 後機器停下；不動模擬
+    // 地圖現場 OHCA：徒手壓胸與自動 CPR 機不同，ROSC 後機器停下；不動模擬
     const c = SPAWNC.map((c) => ({ c, a: nbRoad(c[0], c[1]) })).find((x) => x.a);
     const amb = S.units.find((u) => isAmb(u) && u.tp) || S.units.find((u) => isAmb(u));
     const mk = (pm) => { const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] }, { pm }); i.log = []; S.inc = [i]; amb.inc = i.id; amb.st = 'work'; amb.at = S.t - 9; amb.x = i.ax; amb.y = i.ay; amb.path = []; i.rev = 1; reindex(); return i; };
@@ -282,7 +282,7 @@ const gear92 = (() => {
   })()`);
 })();
 check(
-  '92. 手持器材各等級在現場看得出差別（熱顯像、破壞器材、光譜儀、氣墊、LUCAS）；生命徵象平常不顯示、危急才報、5G 救護車即時顯示',
+  '92. 手持器材各等級在現場看得出差別（熱顯像、破壞器材、光譜儀、氣墊、自動 CPR 機）；生命徵象平常不顯示、危急才報、5G 救護車即時顯示',
   gear92.ok,
   gear92,
 );

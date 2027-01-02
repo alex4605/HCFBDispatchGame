@@ -341,9 +341,9 @@ export function opPickReply(tgt: OpComment, activeIds: ReadonlySet<number>, seed
   const h = opHash(seed);
   const src = String(tgt.src || '');
   const txt = String(tgt.text || '');
-  const isPtt = /^PTT/.test(src);
-  const isForum = /^巴哈|^Dcard/.test(src);
-  const isNewsSocial = /爆料公社|在地社團|新聞直播間/.test(src);
+  const isPtt = /^港灣BBS/.test(src);
+  const isForum = /^電玩論壇|^匿名論壇/.test(src);
+  const isNewsSocial = /爆料站|在地社團|新聞直播間/.test(src);
 
   // 1) 嚴肅／家屬致謝／重大災害／批評貼文：嚴格使用尊重或務實回文
   if (tgt.familyThanks) {

@@ -161,7 +161,7 @@ const opinionCheck = (() => {
     }
     const volOpinionOk = baseVolNews === 0 && baseVolCmt === 0 && highVolNews > 0 && highVolCmt > 0;
 
-    // 5) 路上移動車輛即時目擊貼文＋過度誇張派車回饋＋急救先鋒持 AED 狂奔＋結案家屬感謝貼文
+    // 5) 路上移動車輛即時目擊貼文＋過度誇張派車回饋＋CPR志願者持 AED 狂奔＋結案家屬感謝貼文
     const sampleRoute = (ROUTES || []).find((r) => r && r.cells && r.cells.length > 2 && !/^國|^台/.test(r.n || ''));
     const samplePt = sampleRoute ? sampleRoute.cells[Math.floor(sampleRoute.cells.length / 2)] : [30, 30];
     const savedUnits = S.units;
@@ -205,7 +205,7 @@ const opinionCheck = (() => {
       odHl.some((h) => h.overdispatch === 1 && h.text.includes('5 輛')) &&
       odCm.some((c) => c.overdispatch === 1 && c.incId === 88050 && /停了|排滿|來了/.test(c.text));
 
-    // 5.3) 通報急救先鋒（有人抱著 AED 狂奔）
+    // 5.3) 通報CPR志願者（有人抱著 AED 狂奔）
     S.inc = [{ id: 88060, k: 'ohca', nm: 'OHCA 倒地', addr: '五福三路20號', al: 0, pm: { ohca: 1 }, pio: 1, pioAed: 1, left: 120, max: 150, log: [] }];
     S.units = [];
     const pioCm = opinionComments();
@@ -289,7 +289,7 @@ const opinionCheck = (() => {
     S.sday = S.sday || {};
     const sdTests = [
       ['quake', /地震|搖|吊燈|晃/],
-      ['typhoon', /颱風假|全聯|衣架|招牌/],
+      ['typhoon', /颱風假|超市|衣架|招牌/],
       ['rain', /咕嚕|泳池|臉盆|地下道/],
       ['resilience', /警報|手機|演習|嚇/],
     ];

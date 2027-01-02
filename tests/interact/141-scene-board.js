@@ -44,7 +44,7 @@ const cpr = createAppSandbox({ seed: 51 }).run(`(() => {
   const i = makeInc('ems', c.c, c.a, 'city', true, { ax: c.a[0], ay: c.a[1] });
   Object.assign(i.pm, { cc: MED.findIndex((m) => m.imp === '到院前心跳停止'), ohca: true, ohcaShockable: true }); i.log = []; i.rev = 0; S.inc = [i];
   const by = (v, crew) => scCprBy(Object.assign(i, { dai: null, daiRef: 0, pio: 0, pioAed: 0, rev: 0 }, v), crew || []);
-  // 沒有線上指導就看不到；拒絕時只在旁邊；急救先鋒到了接手
+  // 沒有線上指導就看不到；拒絕時只在旁邊；CPR志願者到了接手
   o.by = by({}) === '' && by({ dai: 'cpr' }) === 'kin' && by({ dai: 'cpr', daiRef: 1 }) === 'call' && by({ dai: 'cpr', pio: 1 }) === 'kin' && by({ dai: 'cpr', pio: 2, pioAed: 1 }) === 'pio' && by({ dai: 'birth' }) === '';
   // 救護車到了、推床拉出來後才換救護員；查明不是 OHCA 就不再畫
   Object.assign(amb, { inc: i.id, st: 'work', at: S.t, x: i.ax, y: i.ay, path: [], tp: 1, load: 0, crew: 3, mode: 'ALS' });
@@ -61,4 +61,4 @@ const cpr = createAppSandbox({ seed: 51 }).run(`(() => {
   o.ok = Object.values(o).every(Boolean);
   return o;
 })()`);
-check('542. 現場心肺復甦：到場前由報案人或急救先鋒壓胸，到場後分析、電擊、換手', cpr.ok, cpr);
+check('542. 現場心肺復甦：到場前由報案人或CPR志願者壓胸，到場後分析、電擊、換手', cpr.ok, cpr);
