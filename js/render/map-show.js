@@ -21,7 +21,7 @@ function showCrowd(c, q) {
     cy = (m.y0 + m.h / 2) * c,
     rx = m.w * 0.5 * c,
     ry = m.h * 0.5 * c,
-    R = near ? c * 0.026 : Math.max(1, Math.min(1.9, c * 0.035));
+    R = near ? Math.max(2.3, c * 0.03) : Math.max(1, Math.min(1.9, c * 0.035));
   for (let i = 0; i < n; i++) {
     const a = hsh(i, 41) * TAU,
       sp = 0.02 + hsh(i, 42) * 0.02,
@@ -64,7 +64,7 @@ function showStage(c, q) {
     const a = (i * TAU) / 4 + T * 0.15,
       gx = open ? cx - u * 0.1 : cx + Math.cos(a) * u * 0.3,
       gy = open ? cy + (i - 1.5) * u * 0.08 : cy + Math.sin(a) * m.h * c * 0.28;
-    ctx.globalAlpha = on * (0.16 + 0.42 * nf) * (0.7 + 0.3 * Math.sin(T * 3 + i * 1.7));
+    ctx.globalAlpha = on * (0.16 + 0.5 * nf) * (0.7 + 0.3 * Math.sin(T * 3 + i * 1.7));
     skyPut(ctx, skySpr(SHOW_GLOW[i], 0.7), gx, gy, u * (open ? 0.24 : 0.28));
   }
   if (open && ph === 1) {
@@ -77,7 +77,7 @@ function showStage(c, q) {
         g = ctx.createLinearGradient(x0, y0, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len);
       g.addColorStop(0, 'rgba(' + SHOW_GLOW[i % 4] + ',.75)');
       g.addColorStop(1, 'rgba(' + SHOW_GLOW[i % 4] + ',0)');
-      ctx.globalAlpha = 0.2 + 0.6 * nf;
+      ctx.globalAlpha = 0.25 + 0.75 * nf;
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
@@ -86,14 +86,14 @@ function showStage(c, q) {
       ctx.fill();
     }
     // 看台與搖滾區的螢光棒
-    const n = [0, 260, 420][x.lv],
-      d = Math.max(1, Math.min(2.4, c * 0.02));
+    const n = [0, 420, 760][x.lv],
+      d = Math.max(1, Math.min(3.2, c * 0.028));
     for (let i = 0; i < n; i++) {
       const a = hsh(i, 51) * TAU,
         r = i % 3 ? 0.29 + hsh(i, 52) * 0.06 : hsh(i, 52) * 0.13,
         px = cx + Math.cos(a) * u * r + (i % 3 ? 0 : u * 0.05) + Math.sin(T * 4 + i) * d * 0.5,
         py = cy + Math.sin(a) * (i % 3 ? m.h * c : u) * r;
-      ctx.globalAlpha = (0.3 + 0.6 * nf) * (0.55 + 0.45 * Math.sin(T * 5 + i * 0.7));
+      ctx.globalAlpha = (0.4 + 0.6 * nf) * (0.6 + 0.45 * Math.sin(T * 5 + i * 0.7));
       ctx.fillStyle = 'rgb(' + SHOW_GLOW[(i + Math.floor(T * 0.25)) % 4] + ')';
       ctx.fillRect(px - d / 2, py - d / 2, d, d);
     }
@@ -111,6 +111,7 @@ function mapShowDraw(c, x0, x1, y0, y1) {
 function mapShowTag(c) {
   const q = showNow();
   if (!q) return;
-  const at = { p: [q.m.x0 + q.m.w / 2 - 0.5, q.m.y0] };
+  // 放在場館名牌上面
+  const at = { p: [q.m.x0 + q.m.w / 2 - 0.5, q.m.y0 - 14 / c] };
   newStTag(at, c, '🎤 ' + SHOW_LV[q.x.lv].n + '演唱會 ' + SHOW_PH_N[q.ph], '#f3b6dc');
 }

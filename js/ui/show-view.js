@@ -65,9 +65,9 @@ function showCardHTML(x) {
     const now = S.inc.filter((i) => i.show === x.id).length;
     h += kv(
       '目前',
-      '<b style="color:var(--amb)">' +
+      '<span style="color:var(--amb)">' +
         (L.stop && ph === 2 ? '演出中止，提前散場' : SHOW_PH_N[Math.max(0, ph)]) +
-        '</b>　結案 ' +
+        '</span>，結案 ' +
         L.ok +
         '、逾時 ' +
         L.fail +
