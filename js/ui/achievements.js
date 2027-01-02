@@ -6,21 +6,23 @@
 
 const ACH_KEY = 'hcfb.ach';
 /**
- * d：已解鎖的成就與時間；c：跨局累計的次數；n：解鎖後還沒到成就頁看過的
- * @type {{ d: Record<string, number>, c: Record<string, number>, n: string[], off: boolean }}
+ * d：已解鎖的成就與時間；c：跨局累計的次數；n：解鎖後還沒到成就頁看過的；
+ * k：跨局遇過的案類，值是由本局出勤處理好幾件（0＝遇過，但逾時或轉報出去）
+ * @type {{ d: Record<string, number>, c: Record<string, number>, k: Record<string, number>, n: string[], off: boolean }}
  */
-const ACH = { d: {}, c: {}, n: [], off: RNG_QS.get('pause') === '1' };
+const ACH = { d: {}, c: {}, k: {}, n: [], off: RNG_QS.get('pause') === '1' };
 try {
   const v = JSON.parse(localStorage.getItem(ACH_KEY) || 'null');
   if (v && typeof v === 'object') {
     ACH.d = v.d && typeof v.d === 'object' ? v.d : {};
     ACH.c = v.c && typeof v.c === 'object' ? v.c : {};
+    ACH.k = v.k && typeof v.k === 'object' ? v.k : {};
     ACH.n = Array.isArray(v.n) ? v.n.filter((/** @type {any} */ id) => ACH.d[id]) : [];
   }
 } catch {}
 function achSave() {
   try {
-    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c, n: ACH.n }));
+    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c, k: ACH.k, n: ACH.n }));
   } catch {}
 }
 
@@ -62,6 +64,8 @@ const achMayLand = () =>
   S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
     ? 1
     : 0;
+/** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
+const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -75,7 +79,8 @@ const achTrH = () => ['', traitOpen() ? '' : '做滿一個任期，體質開放�
 /**
  * n 名稱、d 條件、q 附註（選用）、m 目標值、v 目前的值（達到 m 就解鎖）
  * h 解鎖前改顯示的 [名稱, 條件]（選用；空字串照原本）
- * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], m: number | (() => number), v: () => number }> }>}
+ * r 還差哪些（選用；沒解鎖時列在條件下面）
+ * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], r?: () => string, m: number | (() => number), v: () => number }> }>}
  */
 const ACH_LIST = [
   {
@@ -107,6 +112,18 @@ const ACH_LIST = [
         d: '全市救護車都是 Lv.2 以上車體，車身全面貼上巴騰堡格紋（含備用車）',
         m: () => Math.max(1, achAmbs().length),
         v: () => achAmbs().filter((/** @type {any} */ u) => tacVehLv(u) >= 2).length,
+      },
+      {
+        id: 'civic',
+        n: '萬事屋',
+        d: '每一種為民服務案件都處理好一次，由本局出勤才算（跨局累計）',
+        r: () =>
+          '還差：' +
+          achTodo(KIND_SET.civic)
+            .map((k) => KIND[k].n)
+            .join('、'),
+        m: KIND_SET.civic.size,
+        v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
       },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
@@ -258,7 +275,11 @@ const achGot = () => ACH_ALL.filter((a) => ACH.d[a.id]).length;
 
 /** 結案時記一筆（statsRecord 呼叫；訓練案不會進來） @param {any} inc @param {any} ok @param {any} rep 戰術結案報告 */
 function achCase(inc, ok, rep) {
-  if (ACH.off || !ok) return;
+  if (ACH.off) return;
+  // 轉報被退回、仍由本局處理的（pm.special）算本局出勤
+  const own = ok && !(inc.defl && !(inc.pm && inc.pm.special));
+  ACH.k[inc.k] = (ACH.k[inc.k] || 0) + (own ? 1 : 0);
+  if (!ok) return achSave();
   const add = (k) => (ACH.c[k] = achCnt(k) + 1);
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   if (inc.pm && inc.pm.ohcaRosc) add('rosc');
@@ -335,6 +356,7 @@ function achHTML(live) {
         '</b><span>' +
         (hd || a.d) +
         '</span>' +
+        (!t && !hd && a.r ? '<span class="ach-r">' + a.r() + '</span>' : '') +
         (a.q ? '<q>' + a.q + '</q>' : '') +
         (t
           ? '<em>' + saveStamp(t).slice(0, 10) + ' 達成</em>'

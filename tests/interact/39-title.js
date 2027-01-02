@@ -174,6 +174,15 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   S.visit = undefined; const f0 = fr.v();
   o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,0' && go('林港') === 'true,1';
   S.visit = ov; S.money = om;
+  // 萬事屋：每種為民服務都由本局處理好才算；轉報出去、逾時不算，轉報被退回仍由本局處理的算
+  const cv = ACH_ALL.find((x) => x.id === 'civic'), ks = [...KIND_SET.civic];
+  ACH.k = {};
+  const done = (k, ok, p) => achCase({ id: 5, k, pm: {}, log: [], ...p }, ok, null);
+  done(ks[0], 0); done(ks[1], 1, { defl: 1 }); const k0 = cv.v(), met = Object.keys(ACH.k).length;
+  done(ks[1], 1, { defl: 1, pm: { special: true } }); const k1 = cv.v();
+  ks.slice(2).forEach((k) => done(k, 1)); const k9 = cv.v() === achMax(cv) - 1 && achHTML(true).includes('還差：' + KIND[ks[0]].n + '<');
+  done(ks[0], 1); done(ks[0], 1);
+  o.civic = k0 === 0 && met === 2 && k1 === 1 && k9 && cv.v() === achMax(cv) && JSON.parse(localStorage.getItem('hcfb.ach')).k[ks[0]] === 2;
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
