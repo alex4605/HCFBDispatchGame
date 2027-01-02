@@ -255,7 +255,7 @@ function scWaterJets(inc, g, wOK, c, X, Y, cx, cy, atk, laid) {
     const st = S.t - Math.max(T[li], a.at || 0),
       lay = Math.max(0, Math.min(1, st / 2.5));
     const bst = inc.burst > 0 && li === laid - 1,
-      flow = lay >= 1 && wOK && !bst && !inc.dry;
+      flow = lay >= 1 && wOK && !bst && !(inc.dry && !inc.wr);
     const sw = flow ? Math.sin(S.t * 4 + li * 1.9) * c * 0.05 : 0;
     const c2x = c1x + (tgx - c1x) * 0.55 + off * c * 0.2 + sw,
       c2y = c1y + (tgy - c1y) * 0.55 + off * c * 0.2 - sw;
@@ -406,7 +406,7 @@ function scFoamGround(inc, g, c, cx, cy) {
 function scSplash(inc, g, d, effNow, wOK, c, cx, cy) {
   scFoamGround(inc, g, c, cx, cy);
   // 射水衝擊處的水花與蒸汽
-  if (d.w && effNow > 0 && wOK && !inc.dry) {
+  if (d.w && effNow > 0 && wOK && !(inc.dry && !inc.wr)) {
     g.fillStyle = 'rgba(40,75,110,.22)';
     g.beginPath();
     g.ellipse(cx, cy + c * 0.12, c * (0.55 + 0.5 * Math.min(1, inc.work / inc.dur)), c * 0.3, 0, 0, TAU);

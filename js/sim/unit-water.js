@@ -26,7 +26,8 @@ function drawWater(inc, L) {
   return take;
 }
 function fillTanks(inc, L) {
-  for (const u of onScene(inc)) {
+  // 先補幫浦車，有剩才補水庫車（水庫車送出來的水不會又流回自己）
+  for (const u of [...onScene(inc)].sort((a, b) => (a.code === '61' ? 1 : 0) - (b.code === '61' ? 1 : 0))) {
     if (!tkU(inc, u)) continue;
     const cap = CODE[u.code].cap;
     const room = cap - u.tank;
@@ -36,6 +37,44 @@ function fillTanks(inc, L) {
     L -= add;
     if (L <= 0) break;
   }
+}
+const TK_FEED = 150, // 一輛水庫車直接供應攻擊車的水量（L/s）
+  TK_FEED_MAX = 300, // 現場水庫車合計最多送多少
+  TK_EMPTY = 60; // 水箱剩這麼少就算空車
+/** 接消防栓或天然水源的現場，水箱還有水的水庫車（循環送水與往返運水另外算） @param {Incident} inc */
+const tankersOn = (inc) =>
+  /^(fill|shuttle)$/.test(wspSrc(inc).kind)
+    ? []
+    : onScene(inc).filter((u) => u.code === '61' && tkU(inc, u) && u.tank > TK_EMPTY);
+/** 現場水庫車現在能送出的水量（L/s）；水箱空了就沒有 @param {Incident} inc */
+const tankerRate = (inc) => Math.min(TK_FEED_MAX, tankersOn(inc).length * TK_FEED);
+/**
+ * 現場水庫車補足主水源不夠的部分，並補滿幫浦車水箱；真的從水庫車水箱扣
+ * @param {Incident} inc @param {number} main 主水源送來的水（L/s） @param {number} use 用水（L/s） @param {number} dt
+ * @returns {number} 這一步送出的水
+ */
+function tankerGive(inc, main, use, dt) {
+  const ts = tankersOn(inc);
+  if (!ts.length) return 0;
+  let room = 0;
+  for (const u of onScene(inc)) if (u.code !== '61' && tkU(inc, u)) room += Math.max(0, CODE[u.code].cap - u.tank);
+  const need = Math.max(0, use - main) * dt + Math.max(0, room - Math.max(0, main - use) * dt);
+  let left = Math.min(need, tankerRate(inc) * dt),
+    out = 0;
+  for (const u of ts) {
+    const d = Math.min(u.tank, left);
+    u.tank -= d;
+    left -= d;
+    out += d;
+  }
+  return out;
+}
+/** 接消防栓的現場，水庫車的水用完、主水源又不夠：去補水再回來（編在供水線上的車不走） @param {Incident} inc */
+function tankerRefill(inc) {
+  const cars = (inc.wmp && inc.wmp.cars) || {};
+  for (const u of onScene(inc))
+    if (u.code === '61' && u.st === 'work' && !u.foot && !u.back && u.tank <= TK_EMPTY && !cars[u.id])
+      refillRun(u, inc);
 }
 const REFILL_TRY = 8; // 最多試幾支消防栓的路線
 /**
@@ -169,8 +208,8 @@ function lineInfo(inc, noz) {
     );
   }
   if (inc.dry) {
-    f *= 0.4;
-    why.push('水量不足，間歇射水');
+    f *= inc.wr || 0;
+    why.push(inc.wr ? '水箱見底，只剩進水的 ' + Math.round(inc.wr * 100) + '% 水量' : '水箱見底，射水中斷');
   }
   return [Math.round(base * f * 10) / 10, why.length ? why : ['正常']];
 }
@@ -178,10 +217,8 @@ function lineInfo(inc, noz) {
 function inflowOf(inc) {
   if (!inc.hooked) return 0;
   if (tenderOn(inc)) return Math.round(tenderRate(inc)); // 循環送水：依水庫車數量與往返時間
-  let tend = 0;
-  for (const u of onScene(inc)) if (u.st === 'work' && u.code === '61') tend++;
-  // 主水源（栓量 × 分流與供水管線上限取小）＋現場水庫車補水
-  return Math.round(wspSupply(inc) + Math.min(300, tend * 150));
+  // 主水源（栓量 × 分流與供水管線上限取小）＋現場水庫車補水（水箱還有水才算）
+  return Math.round(wspSupply(inc) + tankerRate(inc));
 }
 /** 這一案用不用得到供水系統：火警類案件，或現場後來起火的車禍（inc.wet） @param {any} inc */
 const incWet = (inc) => !!(KIND[inc.k] && (KIND[inc.k].w || inc.wet));

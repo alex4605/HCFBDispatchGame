@@ -587,6 +587,8 @@ interface Incident {
   clr: number;
   lines: number;
   dry: number;
+  /** 缺水時實際拿到的水占需要的比例（1＝夠用，0＝射水中斷） */
+  wr?: number;
   hook: number;
   hooked: number;
   burst: number;

@@ -263,6 +263,82 @@ module.exports = async (b) => {
     out.rec = recLines(i2);
     out.ok = go(0);
     out.burst = go(1);
+    // 9) 水箱見底：照實際進水的比例滅火，少到打不出水柱才算中斷
+    const calm = (x) => {
+      const w = wspOf(x);
+      w.burst = w.clog = w.open = 0;
+      Object.assign(x, { burst: 0, burstT: 99 });
+    };
+    const i3 = live('mfire', 2);
+    wspOf(i3).chains.length = 1;
+    for (const u of S.units) if (u.code === '61' && u.inc === i3.id) u.inc = null;
+    reindex();
+    out.dry = [1, 0.95, 0.5, 0.05, 0].map((k) => {
+      for (const u of onScene(i3)) if (CODE[u.code].cap) u.tank = 0;
+      let fl = 0;
+      for (let i = 0; i < 20; i++) {
+        calm(i3);
+        Object.assign(i3, { duty: 1, lines: 1 });
+        i3.wsp.chains[0].seg = 10;
+        wspSrc(i3).q = 0;
+        // 進水取整數，用 k 直接換成要的水量
+        wspSrc(i3).q = Math.round(wagUse(i3, 1) * k) / wspShare(i3);
+        fl = stepWater(
+          i3,
+          D,
+          onScene(i3).find((u) => u.st === 'work'),
+        );
+      }
+      return [fl * recLines(i3), wspSupply(i3) / wagUse(i3, 1), i3.dry];
+    });
+    // 10) 水庫車停在接消防栓的現場：送出的水從自己的水箱扣，用完去補水再回來
+    const i4 = live('mfire', 2);
+    for (const u of S.units) if (u.code === '61' && u.inc === i4.id) u.inc = null;
+    wspOf(i4).chains.length = 1;
+    reindex();
+    const pump = onScene(i4).find((u) => CODE[u.code].cap && u.st === 'work'),
+      q9 = inflowOf(i4),
+      tk = Object.assign({}, pump, {
+        id: 99999,
+        code: '61',
+        cs: '測試61',
+        tank: CODE['61'].cap,
+        vstats: null,
+        path: [],
+      });
+    S.units.push(tk);
+    reindex();
+    out.tkIn = [q9, inflowOf(i4)];
+    const all = () =>
+      S.units.filter((u) => (u.inc === i4.id || u === tk) && CODE[u.code].cap).reduce((a, u) => a + u.tank, 0);
+    const feed = () => {
+      calm(i4);
+      Object.assign(i4, { duty: 1, lines: 1 });
+      i4.wsp.chains[0].seg = 10;
+      wspSrc(i4).q = 40;
+      const main = Math.round(wspSupply(i4)),
+        w0 = all(),
+        L0 = i4.wu ? i4.wu.L : 0;
+      stepWater(i4, D, pump);
+      // 進水＋水箱減少＝打出去的水
+      return Math.abs(main * D + w0 - all() - ((i4.wu.L - L0) * 6) / WS_LPM);
+    };
+    out.err = 0;
+    let n = 0;
+    for (; n < 20000 && tk.st === 'work'; n++) out.err = Math.max(out.err, feed());
+    out.gone = [n * D, tk.tank, tk.st, tk.back === i4.id, inflowOf(i4)];
+    i4.wrap = 0;
+    i4.dur = 1e9;
+    for (let i = 0; i < 20000 && !(tk.st === 'work' && tk.inc === i4.id); i++) step(D);
+    out.ret = [tk.st, tk.inc === i4.id, tk.tank];
+    // 主水源夠用時，水庫車不出水
+    wspSrc(i4).q = 2000;
+    for (const u of onScene(i4)) if (CODE[u.code].cap) u.tank = CODE[u.code].cap;
+    for (let i = 0; i < 100; i++) {
+      calm(i4);
+      stepWater(i4, D, pump);
+    }
+    out.full = tk.tank;
     return out;
   });
   ok(
@@ -316,6 +392,29 @@ module.exports = async (b) => {
     '爆管只少一條水線，剩下的水線照實際條數出水',
     w.burst[0] === w.ok[0] - 1 && Math.abs(w.burst[1] - Math.min(1.5, w.burst[0] / w.rec)) < 1e-9 && !errs.length,
     { ok: w.ok, burst: w.burst, rec: w.rec, errs: errs.slice(0, 3) },
+  );
+  ok(
+    '水箱見底時照實際進水的比例滅火，少到打不出水柱才中斷',
+    Math.abs(w.dry[0][0] - 1) < 1e-9 &&
+      [1, 2].every((i) => Math.abs(w.dry[i][0] - w.dry[i][1]) < 1e-9 && w.dry[i][2] === 1) &&
+      w.dry[1][0] > 0.9 &&
+      w.dry[2][0] < 0.6 &&
+      w.dry[3][0] === 0 &&
+      w.dry[4][0] === 0,
+    w.dry,
+  );
+  ok(
+    '水庫車在接消防栓的現場：送出的水從水箱扣、總量守恆，用完去補水再滿載回來；主水源夠用就不出水',
+    w.tkIn[1] > w.tkIn[0] &&
+      w.err < 1e-6 &&
+      w.gone[1] <= 60 &&
+      w.gone[2] === 'fill' &&
+      w.gone[3] &&
+      w.ret[0] === 'work' &&
+      w.ret[1] &&
+      w.ret[2] > 11000 &&
+      w.full === 12000,
+    { tkIn: w.tkIn, err: w.err, gone: w.gone, ret: w.ret, full: w.full },
   );
   await p.close();
 };

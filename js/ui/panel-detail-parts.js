@@ -231,7 +231,7 @@ function dWater(inc, d) {
       ' / ' +
       tp[1].toLocaleString() +
       ' L' +
-      (inc.dry ? ' · <span style="color:var(--red)">水箱見底，射水中斷</span>' : '') +
+      (inc.dry ? ' · <span style="color:var(--red)">水箱見底，' + (inc.wr ? '水量不足' : '射水中斷') + '</span>' : '') +
       ' · 建議 ' +
       recLines(inc) +
       ' 線</div>' +

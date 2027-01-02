@@ -11,8 +11,8 @@ const WU_TOP = 5;
 const wuOf = (inc) =>
   inc.wu || (inc.wu = { L: 0, pk: 0, hyd: 0, tender: 0, draft: 0, tank: 0, fill: { hyd: 0, tender: 0, draft: 0 } });
 
-/** 現在接進來的水，各種來源各占多少（合計 1） @param {Incident} inc */
-function wuMix(inc) {
+/** 現在接進來的水，各種來源各占多少（合計 1） @param {Incident} inc @param {number} tkr 現場水庫車這一步送出的水量（L/s） */
+function wuMix(inc, tkr) {
   const m = { hyd: 0, tender: 0, draft: 0 };
   if (tenderOn(inc)) {
     m.tender = 1;
@@ -25,7 +25,7 @@ function wuMix(inc) {
     m[s && s.kind === 'draft' ? 'draft' : 'hyd'] += v[i] || 0;
   });
   // 現場水庫車直接補水
-  m.tender = Math.max(0, inflowOf(inc) - m.hyd - m.draft);
+  m.tender = tkr;
   const sum = m.hyd + m.draft + m.tender;
   if (sum > 0) for (const k of /** @type {const} */ (['hyd', 'tender', 'draft'])) m[k] /= sum;
   return m;
@@ -34,16 +34,16 @@ function wuMix(inc) {
 /**
  * 每步記帳（都是遊戲水量單位）
  * @param {Incident} inc @param {number} direct 接進來直接打出去的 @param {number} tank 由水箱打出去的
- * @param {number} fill 多餘的進水補進水箱的 @param {number} dt
+ * @param {number} fill 多餘的進水補進水箱的 @param {number} dt @param {number} [tkr] 進水裡由現場水庫車送的（L/s）
  */
-function wuStep(inc, direct, tank, fill, dt) {
+function wuStep(inc, direct, tank, fill, dt, tkr = 0) {
   if (!(dt > 0) || !(direct + tank + fill > 0)) return;
   const U = wuOf(inc),
     F = U.fill,
     k = WS_LPM / 6,
     ks = /** @type {const} */ (['hyd', 'tender', 'draft']);
   if (direct + fill > 0) {
-    const m = wuMix(inc);
+    const m = wuMix(inc, tkr);
     for (const s of ks) {
       U[s] += direct * k * m[s];
       F[s] += fill * k * m[s];
