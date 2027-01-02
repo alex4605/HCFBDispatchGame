@@ -6,6 +6,7 @@
 Object.assign(KIND, {
   hotbrake: {
     n: '起落架過熱冒煙',
+    look: 'none',
     ch: '輪',
     t: 200,
     col: C.cmd,
@@ -32,6 +33,7 @@ Object.assign(KIND, {
   },
   fuelspill: {
     n: '加油時燃油外洩',
+    look: 'none',
     ch: '油',
     t: 190,
     col: C.spec,
@@ -58,6 +60,7 @@ Object.assign(KIND, {
   },
   cabinsmoke: {
     n: '機艙冒煙返航',
+    look: 'none',
     ch: '返',
     t: 260,
     col: C.red,
@@ -84,6 +87,7 @@ Object.assign(KIND, {
   },
   termfire: {
     n: '航廈火警',
+    look: 'gate',
     ch: '廈',
     t: 190,
     col: C.red,
@@ -114,6 +118,7 @@ Object.assign(KIND, {
   },
   feverflight: {
     n: '入境旅客疑似傳染病',
+    look: 'gate',
     ch: '疫',
     t: 200,
     col: C.ems,
@@ -136,6 +141,7 @@ Object.assign(KIND, {
   },
   turbhurt: {
     n: '亂流受傷返航',
+    look: 'none',
     ch: '亂',
     t: 240,
     col: C.ems,
@@ -165,6 +171,7 @@ Object.assign(KIND, {
   },
   precaut: {
     n: '班機故障戒備降落',
+    look: 'none',
     ch: '備',
     t: 230,
     col: C.cmd,
@@ -189,6 +196,7 @@ Object.assign(KIND, {
   },
   bombair: {
     n: '班機爆裂物恐嚇',
+    look: 'bomb',
     ch: '嚇',
     t: 220,
     col: C.spec,
@@ -214,6 +222,7 @@ Object.assign(KIND, {
   },
   aprhit: {
     n: '機坪地勤車碰撞',
+    look: 'none',
     ch: '坪',
     t: 200,
     col: C.cmd,
@@ -240,6 +249,7 @@ Object.assign(KIND, {
   },
   hijack: {
     n: '客機遭劫持',
+    look: 'none',
     ch: '劫',
     t: 300,
     col: '#b91c1c',

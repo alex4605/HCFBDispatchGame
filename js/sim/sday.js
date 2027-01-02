@@ -5,6 +5,7 @@
 // 停電疑似火警（多數是久未運轉的發電機排白煙，少數是蠟燭或用電不慎的真火警）
 KIND.smokerep = {
   n: '疑似火警',
+  look: 'row',
   ch: '煙',
   t: 170,
   col: C.red,
@@ -24,6 +25,7 @@ KIND.smokerep = {
 };
 KIND.ventpwr = {
   n: '居家呼吸器斷電',
+  look: 'home cot',
   ch: '呼',
   t: 140,
   col: C.ems,

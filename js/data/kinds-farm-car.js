@@ -6,6 +6,7 @@
 Object.assign(KIND, {
   fieldcar: {
     n: '車輛跌落農田',
+    look: 'none',
     ch: '田',
     t: 200,
     col: C.cmd,
@@ -31,6 +32,7 @@ Object.assign(KIND, {
   },
   pondcar: {
     n: '車輛跌落魚塭',
+    look: 'none',
     ch: '塭',
     t: 190,
     col: C.cmd,

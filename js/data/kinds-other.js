@@ -3,6 +3,7 @@
 Object.assign(KIND, {
   chem: {
     n: '化學物質洩漏',
+    look: 'walk drums fume',
     ch: '化',
     base: [G(['51', '機'], 1, '化災車'), G(['11'], 3, '幫浦車'), G(['91'], 2, '救護 ALS', 1), G(['41'], 1, '指揮車')],
     dur: 20,
@@ -30,6 +31,7 @@ Object.assign(KIND, {
   },
   flood: {
     n: '積水抽水',
+    look: 'flood',
     ch: '水',
     t: 260,
     col: '#8fb8d0',
@@ -51,6 +53,7 @@ Object.assign(KIND, {
   },
   hazmat: {
     n: '爆裂物查處',
+    look: 'bomb',
     ch: '爆',
     t: 200,
     col: '#e9c13b',
@@ -80,6 +83,7 @@ Object.assign(KIND, {
   },
   powerline: {
     n: '電線掉落',
+    look: 'home wires',
     ch: '線',
     t: 200,
     col: '#e9c13b',
@@ -102,6 +106,7 @@ Object.assign(KIND, {
   },
   insp_fw: {
     n: '公務：爆竹煙火檢舉',
+    look: 'ware check',
     ch: '檢',
     t: 420,
     col: '#a8a59c',
@@ -124,6 +129,7 @@ Object.assign(KIND, {
   },
   insp_eq: {
     n: '公務：消防設備檢舉',
+    look: 'home check',
     ch: '設',
     t: 420,
     col: '#a8a59c',
@@ -146,6 +152,7 @@ Object.assign(KIND, {
   },
   insp_ws: {
     n: '公務：水源查察',
+    look: 'check:water',
     ch: '源',
     t: 480,
     col: '#a8a59c',
@@ -168,6 +175,7 @@ Object.assign(KIND, {
   },
   bee: {
     n: '蜂窩摘除',
+    look: 'home bee',
     ch: '蜂',
     t: 200,
     col: '#9ac95d',
@@ -196,6 +204,7 @@ Object.assign(KIND, {
   },
   gas: {
     n: '瓦斯外洩',
+    look: 'row gas',
     ch: '瓦',
     t: 150,
     col: '#e9c13b',
@@ -218,6 +227,7 @@ Object.assign(KIND, {
   },
   tree: {
     n: '路樹招牌倒塌',
+    look: 'home tree',
     ch: '倒',
     t: 190,
     col: '#9ac95d',
@@ -245,6 +255,7 @@ Object.assign(KIND, {
   },
   hoax: {
     n: '誤報謊報',
+    look: 'walk',
     ch: '誤',
     t: 115,
     col: '#8d8a81',
@@ -269,6 +280,7 @@ Object.assign(KIND, {
   },
   animal: {
     n: '動物救援',
+    look: 'home animal',
     ch: '動',
     t: 185,
     col: '#9ac95d',

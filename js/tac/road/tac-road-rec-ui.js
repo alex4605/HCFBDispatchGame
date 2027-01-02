@@ -201,10 +201,8 @@ function tacRrHTML(inc, B) {
 }
 
 // ===== 道路配置圖 =====
-/** 移車動畫進度：模擬每秒跳一次，畫面平滑追上 @type {WeakMap<object, number>} */
-const TAC_RR_ANI = new WeakMap();
 /**
- * 事故車現在畫在哪裡：相對原位的位移（m、車道列），以及拖吊車離事故車多遠
+ * 事故車現在畫在哪裡（模擬每秒跳一次，畫面平滑追上）：相對原位的位移（m、車道列），以及拖吊車離事故車多遠
  * @param {RoadBoard} B @param {TacRdWreck} w
  */
 function tacRrPose(B, w) {
@@ -212,9 +210,9 @@ function tacRrPose(B, w) {
   if (w.st !== 1) return { dx: 0, k: 0, far: 0, p: 0 };
   const W = w.W || 1,
     want = 1 - (w.w || 0) / W;
-  let p = TAC_RR_ANI.get(w) ?? want;
+  let p = tacAni().get(w) ?? want;
   p = want < p || want - p > 0.3 ? want : p + (want - p) * 0.06;
-  TAC_RR_ANI.set(w, p);
+  tacAni().set(w, p);
   // 前段倒車進來、中段上架，後段拉走
   const a = (w.ap || W * 0.25) / W,
     go = Math.max(0, ((p - a) / (1 - a) - 0.5) / 0.5),

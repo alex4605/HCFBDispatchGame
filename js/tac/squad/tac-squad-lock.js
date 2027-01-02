@@ -170,10 +170,11 @@ function tacMoveBreak(inc, B, q, M, dt, isPanel) {
     (effMode === 'dctrl' ? 1.5 : 1) *
     (lockD ? tacDoorHard(B, lockDk) * (isPanel ? tacDoorPanelMult(B, lockDk) : 1) : 1);
   if (!q.frc) tacMoveBreakSay(inc, B, q, M, isPanel);
-  q.frc = (q.frc || 0) + dt;
   q.frN = need; // 進度條用同一個所需時間（鐵門、門控較久）
   q.mt = 0;
-  if (q.frc >= need) {
+  // 幾組卡在同一扇門：一起破，進度記在門上
+  const key = lockE ? 'ent:' + lockE.side : 'door:' + lockDk;
+  if (tacTeamWk(inc, B, q, 'force', key, dt, need, dt, { fld: 'frc', keep: true })) {
     tacMoveBroken(inc, B, q, M, isPanel, effMode);
   }
 }

@@ -307,9 +307,8 @@ function tacMinorTask(inc, B, q, k, cl, dt) {
     q.task = 'idle';
     return true;
   }
-  q.wk += dt * (q.ty === 'resc' || q.usar ? 1.45 : 1);
-  if (q.wk >= 8) {
-    q.wk = 0;
+  const d = dt * (q.ty === 'resc' || q.usar ? 1.45 : 1);
+  if (tacTeamWk(inc, B, q, 'tree', 'tree', d, 8, dt)) {
     B.treeClr = 1;
     q.task = 'idle';
     radio(

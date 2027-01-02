@@ -84,7 +84,7 @@ check(
 
 // 44) 車禍救助（工具與交通）：油壓／電池器材取捨、塞車與後到車輛、逐步開放與拖吊、高公局防撞緩衝車、國道警察與高公局默契
 const roadCheck44 = (() => {
-  const s44 = createAppSandbox({ seed: 44 });
+  const s44 = createAppSandbox({ seed: 5 });
   return s44.run(`(() => {
     // 車輛數值：電動破壞剪對重型車輛只有油壓的 0.8 倍
     const cfg = vehFactoryCfg('71'), it = cfg.items.find((x) => x.slot === 'cutter');

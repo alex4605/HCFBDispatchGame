@@ -77,7 +77,8 @@ function tacWildTask(inc, B, q, k, cl, dt, cmd) {
       return;
     }
     q.btW = 0;
-    cl.h = Math.max(0, cl.h - dt * 0.04 * (q.n / 3) * cmd);
+    const pw = 0.04 * (q.n / 3) * cmd;
+    cl.h = Math.max(0, cl.h - dt * pw * tacTeamF(inc, B, q, 'beat', tacTeamKey('beat', q.f, q.c), pw, dt));
     if (cl.h < 0.02) {
       cl.h = 0;
       cl.dw = 1;
@@ -90,9 +91,7 @@ function tacWildTask(inc, B, q, k, cl, dt, cmd) {
       radio(inc, q.cs, '火已燒到' + tacNm(B, 0, q.c) + '，停止開設防火線撤離。');
       return;
     }
-    q.wk += dt;
-    if (q.wk >= (q.ty === 'resc' ? 15 : 25)) {
-      q.wk = 0;
+    if (tacTeamWk(inc, B, q, 'brk', tacTeamKey('brk', q.f, q.c), dt, q.ty === 'resc' ? 15 : 25, dt)) {
       cl.fu = 0;
       cl.brk = 1;
       q.task = 'idle';
@@ -303,6 +302,7 @@ function tacWuiStep(inc, B, dt, first) {
         );
         if (TAC.open && TAC.id === inc.id) {
           TAC.B = N2;
+          if (TAC.here) TAC.here.clear(); // 車要開到下一戶
           TAC.vf = 0;
           TAC.sq = null;
           TAC.ms = [];

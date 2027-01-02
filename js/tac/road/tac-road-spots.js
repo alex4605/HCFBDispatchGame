@@ -50,7 +50,8 @@ function tacRsSpots(B) {
       now[k] = p;
     };
   take('ccp', TAC_RS_LEN.ccp, -rd.Z - 1);
-  for (const d of TAC_STN) if (B.st[d.k] && d.k !== 'decon' && d.k !== 'mdecon') take(d.k, TAC_RS_LEN.stn, -rd.Z - 1);
+  for (const d of TAC_STN)
+    if (B.st[d.k] && d.k !== 'decon' && d.k !== 'mdecon') take(d.k, TAC_RS_LEN.stn, -rd.Z - (d.k === 'media' ? 50 : 1)); // 聯訪區離現場遠一點
   TAC_RS_SPOT.set(B, now);
   return now;
 }

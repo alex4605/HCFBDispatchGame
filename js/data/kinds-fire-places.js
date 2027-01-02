@@ -3,6 +3,7 @@
 Object.assign(KIND, {
   deptfire: {
     n: '百貨公司火警',
+    look: 'mall',
     ch: '百',
     t: 280,
     col: C.red,
@@ -43,6 +44,7 @@ Object.assign(KIND, {
   },
   gasblast: {
     n: '氣爆',
+    look: 'row gas:big',
     ch: '爆',
     t: 260,
     col: C.red,
@@ -82,6 +84,7 @@ Object.assign(KIND, {
   },
   tanker: {
     n: '油罐／化槽車翻覆',
+    look: 'tanker',
     ch: '槽',
     t: 260,
     col: C.spec,
@@ -125,6 +128,7 @@ Object.assign(KIND, {
   },
   skyscraper: {
     n: '超高層建物火災',
+    look: 'tower',
     ch: '超',
     t: 300,
     col: C.red,
@@ -163,6 +167,7 @@ Object.assign(KIND, {
   },
   dorm: {
     n: '外籍宿舍火災',
+    look: 'apt',
     ch: '宿',
     t: 260,
     col: C.red,
@@ -193,6 +198,7 @@ Object.assign(KIND, {
   },
   hospfire: {
     n: '醫院火警',
+    look: 'hosp',
     ch: '院',
     t: 280,
     col: C.red,
@@ -223,6 +229,7 @@ Object.assign(KIND, {
   },
   chemfire: {
     n: '化工廠火警',
+    look: 'plant',
     ch: '化',
     t: 280,
     col: C.red,
@@ -262,6 +269,7 @@ Object.assign(KIND, {
   },
   farmfire: {
     n: '農地工廠火警',
+    look: 'tin',
     ch: '農',
     t: 250,
     col: C.red,
@@ -288,6 +296,7 @@ Object.assign(KIND, {
   },
   warehouse: {
     n: '倉庫火警',
+    look: 'ware',
     ch: '倉',
     t: 260,
     col: C.red,
@@ -321,6 +330,7 @@ Object.assign(KIND, {
   },
   cook: {
     n: '煮食不慎',
+    look: 'row',
     ch: '煮',
     t: 170,
     col: C.red,
@@ -347,6 +357,7 @@ Object.assign(KIND, {
   },
   cookodor: {
     n: '離火未熄',
+    look: 'row',
     ch: '焦',
     t: 180,
     col: C.red,
@@ -374,6 +385,7 @@ Object.assign(KIND, {
   },
   alarm: {
     n: '住警器響',
+    look: 'apt',
     ch: '警',
     t: 190,
     col: C.red,
@@ -403,6 +415,7 @@ Object.assign(KIND, {
   },
   gasstn: {
     n: '加油站火警',
+    look: 'gasst',
     ch: '油',
     t: 175,
     col: C.red,
@@ -431,6 +444,7 @@ Object.assign(KIND, {
   },
   nursing: {
     n: '機構火警',
+    look: 'care',
     ch: '護',
     t: 215,
     col: C.red,
@@ -465,6 +479,7 @@ Object.assign(KIND, {
   },
   truckfire: {
     n: '國道火燒車',
+    look: 'burn:truck',
     ch: '燒',
     t: 165,
     col: C.red,
@@ -498,6 +513,7 @@ Object.assign(KIND, {
   },
   carfire: {
     n: '汽機車火警',
+    look: 'burn:car',
     ch: '車',
     t: 130,
     col: C.red,
@@ -532,6 +548,7 @@ Object.assign(KIND, {
   },
   ship: {
     n: '船舶火警',
+    look: 'none',
     ch: '船',
     t: 190,
     col: C.red,
@@ -565,6 +582,7 @@ Object.assign(KIND, {
   },
   cargo: {
     n: '貨櫃場火警',
+    look: 'boxes',
     ch: '櫃',
     t: 175,
     col: C.red,
@@ -589,6 +607,7 @@ Object.assign(KIND, {
   },
   elec: {
     n: '變電箱起火',
+    look: 'trafo',
     ch: '電',
     t: 145,
     col: '#e9c13b',

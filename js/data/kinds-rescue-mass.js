@@ -3,6 +3,7 @@
 Object.assign(KIND, {
   collapse: {
     n: '建物倒塌',
+    look: 'collapse',
     ch: '塌',
     base: [
       G(['71'], 2, '救助器材車'),
@@ -33,6 +34,7 @@ Object.assign(KIND, {
   },
   tactical: {
     n: '高危情境戒護',
+    look: 'home tape',
     ch: '危',
     t: 230,
     col: '#e2648a',
@@ -58,6 +60,7 @@ Object.assign(KIND, {
   },
   train: {
     n: '鐵路事故',
+    look: 'train',
     ch: '鐵',
     t: 200,
     col: C.cmd,
@@ -87,6 +90,7 @@ Object.assign(KIND, {
   },
   derail: {
     n: '列車出軌',
+    look: 'derail',
     ch: '軌',
     t: 320,
     col: C.red,
@@ -119,6 +123,7 @@ Object.assign(KIND, {
   },
   crowd: {
     n: '人潮推擠',
+    look: 'crowd',
     ch: '擠',
     t: 240,
     col: C.red,
@@ -156,6 +161,7 @@ Object.assign(KIND, {
   },
   transit: {
     n: '捷運／輕軌事故',
+    look: 'tram',
     ch: '捷',
     t: 230,
     col: C.cmd,
@@ -186,6 +192,7 @@ Object.assign(KIND, {
   },
   mob: {
     n: '人員落海',
+    look: 'water',
     ch: '海',
     t: 180,
     col: '#8fb8d0',
@@ -210,6 +217,7 @@ Object.assign(KIND, {
   },
   buscrash: {
     n: '遊覽車車禍',
+    look: 'coach',
     ch: '遊',
     t: 240,
     col: C.red,
@@ -241,6 +249,7 @@ Object.assign(KIND, {
   },
   airlanding: {
     n: '客機迫降',
+    look: 'none',
     ch: '迫',
     t: 300,
     col: C.red,
@@ -269,6 +278,7 @@ Object.assign(KIND, {
   },
   majorind: {
     n: '大型工安意外',
+    look: 'tin cot',
     ch: '工',
     t: 260,
     col: C.cmd,
@@ -300,6 +310,7 @@ Object.assign(KIND, {
   },
   pileup: {
     n: '連環車禍',
+    look: 'pileup',
     ch: '連',
     t: 250,
     col: C.red,
@@ -330,6 +341,7 @@ Object.assign(KIND, {
   },
   brawl: {
     n: '鬥毆',
+    look: 'home brawl',
     ch: '毆',
     t: 160,
     col: '#e2648a',
@@ -360,6 +372,7 @@ Object.assign(KIND, {
   },
   armedfight: {
     n: '持械互毆',
+    look: 'home brawl:knife',
     ch: '械',
     t: 170,
     col: '#e2648a',
@@ -392,6 +405,7 @@ Object.assign(KIND, {
   },
   lonewolf: {
     n: '孤狼攻擊',
+    look: 'attack',
     ch: '狼',
     t: 260,
     col: '#e2648a',
@@ -424,6 +438,7 @@ Object.assign(KIND, {
   },
   terror: {
     n: '複合式恐怖攻擊',
+    look: 'attack',
     ch: '恐',
     t: 340,
     col: '#b91c1c',
@@ -473,6 +488,7 @@ Object.assign(KIND, {
   },
   mci: {
     n: '大量傷病患',
+    look: 'attack',
     ch: '量',
     t: 210,
     col: C.red,
@@ -500,6 +516,7 @@ Object.assign(KIND, {
   },
   aircraft: {
     n: '航空器事故',
+    look: 'none',
     ch: '航',
     t: 210,
     col: '#e9a13b',

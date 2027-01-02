@@ -44,6 +44,41 @@ function tacSquadRobot(X, Q) {
   g.fillRect(fr * 0.8, -fr * 0.25, fr * 1.4, fr * 0.5);
   g.restore();
 }
+/** 救生艇在模擬上是不是已經下水：人在水域或下水坡道；船舶與岸邊火警整裝完就在外海側 @param {any} B @param {any} q */
+function tacBoatWet(B, q) {
+  if (q.ty !== 'boat' || tacGearing(B, q)) return false;
+  if (q.f < 0) return !!tacSea(B);
+  const n = B.water && q.f === 0 && B.L.N[q.c];
+  return !!n && !n.lane && tacWCanBoat(B, q.c);
+}
+/**
+ * 每幀更新這一組是不是畫在艇上（v.afl）：水域案件看畫面上走到哪裡，在岸上走過去的途中還是步行，到水邊才上艇
+ * @param {any} B @param {any} G @param {any} q @param {any} v
+ */
+function tacBoatStep(B, G, q, v) {
+  const wet = (/** @type {any} */ n) => {
+    const r = G.r(n.c);
+    return v.x >= r[0] && v.x <= r[0] + r[2] && v.y >= r[1] && v.y <= r[1] + r[3];
+  };
+  v.afl = tacSea(B)
+    ? tacBoatWet(B, q)
+    : !!B.water && !tacGearing(B, q) && B.L.N.some((n) => !n.lane && tacWCanBoat(B, n.c) && wet(n));
+}
+/** 這台艇現在不在拖車上（已經下水） @param {any} u */
+function tacBoatOut(u) {
+  if (u.code !== '艇' || u.st !== 'work' || u.inc == null) return false;
+  const inc = findInc(u.inc),
+    see = !!inc && TAC.open && TAC.id === inc.id,
+    B = see ? TAC.B : inc && inc.tac,
+    q = B && B.sq && B.sq.find((/** @type {any} */ x) => x.u === u.id),
+    v = see && TAC.vis && TAC.vis[u.id];
+  return !!q && (v ? !!v.afl : tacBoatWet(B, q));
+}
+/** 拖這台艇來的車停在畫面上的位置；外縣市支援的艇沒有 @param {any} q */
+function tacBoatCar(q) {
+  const u = q.ty === 'boat' ? findUnit(q.u) : null;
+  return (u && u.towId && TAC.tv && TAC.tv[u.towId]) || null;
+}
 /** 救生艇（已下水）：艇上的人數、救起的人與航行時的水花 */
 function tacSquadBoat(X, Q) {
   const { g, B, fr, T, G } = X;

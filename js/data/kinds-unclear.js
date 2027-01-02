@@ -8,6 +8,7 @@
 Object.assign(KIND, {
   kidcall: {
     n: '小朋友報案·家人不舒服',
+    look: 'home',
     ch: '童',
     t: 150,
     col: C.ems,
@@ -41,6 +42,7 @@ Object.assign(KIND, {
   },
   kidunres: {
     n: '小朋友報案·家人叫不醒',
+    look: 'home',
     ch: '童',
     t: 135,
     col: C.ems,
@@ -69,6 +71,7 @@ Object.assign(KIND, {
   },
   prank: {
     n: '惡作劇電話',
+    look: 'home',
     ch: '童',
     t: 140,
     col: C.ems,
@@ -87,6 +90,7 @@ Object.assign(KIND, {
   },
   swat: {
     n: '謊報重大案件（SWATTING）',
+    look: 'apt',
     ch: '挾',
     t: 150,
     col: C.ems,
@@ -106,6 +110,7 @@ Object.assign(KIND, {
   },
   abuse: {
     n: '謊報病情·叫車代步',
+    look: 'home',
     ch: '胸',
     t: 140,
     col: C.ems,

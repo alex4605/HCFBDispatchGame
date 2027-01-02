@@ -438,7 +438,7 @@ function tacPsychDrawStreet(g, G, B, P, T) {
   for (const sl of placed) {
     const v = sl.v;
     const hz = sl.s === 'n' || sl.s === 's';
-    const ar = Math.min(1, Math.max(0, (S.t - (v.arrT ?? -99)) / 1.6));
+    const ar = tacHere(v) ? 1 : Math.min(1, Math.max(0, (S.t - (v.arrT ?? -99)) / 1.6));
     const ease = 1 - Math.pow(1 - ar, 3);
     // 依車頭方向決定從哪一端畫面外滑入：rot≈0 向東(由西進)、rot≈π 向西(由東進)、rot≈-π/2 向北(由南進)、rot≈π/2 向南(由北進)
     const dirX = Math.cos(sl.rot),

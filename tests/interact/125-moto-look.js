@@ -43,7 +43,8 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   };
   for (const [n, re, nd, nc] of [['對撞', /兩台機車/, 2, 0], ['與轎車', /被轎車/, 1, 1], ['自摔', /自摔/, 1, 0]]) {
     const inc = sc(re);
-    run(n, () => scMotoCrash(g, inc, 60, 0, 0), () => dn.length === nd && car === nc);
+    inc.rev = true;
+    run(n, () => scArt(g, inc, 60, 0, 0, 0), () => dn.length === nd && car === nc);
   }
   motoArt = up0; motoDown = dn0; tacRdCivCar = car0;
   return bad;

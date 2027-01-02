@@ -253,7 +253,10 @@ function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
     tacInFetch(inc, B, q, cl);
     return;
   }
-  const rate = tacInSearchRate(inc, B, q, cl, dt, cmd);
+  const r0 = tacInSearchRate(inc, B, q, cl, dt, cmd),
+    done = k === 'search' ? cl.srch >= 1 : cl.sl >= 2,
+    // 初搜、複搜同一間一起算：人多也是擠在同一個空間
+    rate = done ? r0 : r0 * tacTeamF(inc, B, q, 'search', tacTeamKey('search', q.f, q.c), r0 / dt, dt);
   if (!cl.vic && rng() < dt * 0.15)
     tacSay(q, !tacTIC(q) && cl.s > 0.7 ? 'smoke' : k === 'search2' ? 'search2' : 'search', B);
   if (k === 'search' && cl.srch < 1) {
@@ -291,12 +294,10 @@ function tacInRitGo(inc, B, q, _cl, dt) {
     q.tc = dn.c;
     return;
   }
-  q.wk += dt;
   const ritSpd = (q.vcfg ? q.vcfg.ritSpd || 1 : 1) * hqGearStats().fire.ritDragMult,
     ritAir = q.vcfg ? q.vcfg.ritAir || 0.7 : 0.7,
     ritHp = q.vcfg ? q.vcfg.ritHp || 0.5 : 0.5;
-  if (q.wk >= 4 / ritSpd) {
-    q.wk = 0;
+  if (tacTeamWk(inc, B, q, 'ritgo', 'ritgo:' + dn.u, dt, 4 / ritSpd, dt, { keep: true })) {
     dn.down = 0;
     dn.hp = Math.max(dn.hp, ritHp);
     dn.air = Math.max(dn.air, ritAir);

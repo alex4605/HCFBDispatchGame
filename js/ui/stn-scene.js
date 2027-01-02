@@ -222,7 +222,7 @@ function stnSweep(g, L, bays) {
   g.globalCompositeOperation = 'lighter';
   const R = STN_GH * 1.5;
   for (const b of bays) {
-    if (!stnPrep(b.u) || stnProg(b.u) > 0.97) continue;
+    if (unitNoLamp(b.u) || !stnPrep(b.u) || stnProg(b.u) > 0.97) continue;
     const y = b.cy - b.sz.L * 0.32,
       F = skyLamps(b.u, tacUidN(b.u.id)),
       gr = g.createRadialGradient(b.cx, y, 2, b.cx, y, R);

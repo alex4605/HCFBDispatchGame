@@ -137,12 +137,15 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
       delete TAC.vis[q.u];
       continue;
     }
+    // 船舶與岸邊火警：艇在外海側下水，不從碼頭滑過去
+    if (q.ty === 'boat' && q.f < 0 && tacBoatWet(B, q) && !(TAC.vis[q.u] || {}).afl) delete TAC.vis[q.u];
     const v = tacSquadGlide(
       G,
       q,
       tacOffVeh(G, B, q, tacOutApart(G, B, q, tacLowApart(B, G, q, p0, k, fr), fr, put), fr),
       fdt,
     );
+    if (q.ty === 'boat') tacBoatStep(B, G, q, v);
     const p = [v.x, v.y];
     const n = Math.min(4, q.n),
       sel = TAC.sq === q.u || TAC.ms.indexOf(q.u) >= 0,
@@ -187,7 +190,7 @@ function tacDrawSquads(g, inc, B, G, TP, vf, t, T) {
     const Q = { q, p, a, n, sel, moving, qun, tgt, aim, v, low: tacLowOf(B, G, v, p, q.f) };
     if (q.task === 'emsby' && q.f < 0 && !q.down) tacEmsReadyDraw(X, Q);
     if (q.ty === 'robot') tacSquadRobot(X, Q);
-    else if (q.ty === 'boat' && !tacGearing(B, q)) tacSquadBoat(X, Q);
+    else if (q.ty === 'boat' && v.afl) tacSquadBoat(X, Q);
     else tacSquadCrew(X, Q);
     tacSquadJetOut(X, Q);
     // 統一作業進度條／阻塞警示（取代零星進度條，涵蓋所有非移動作業）

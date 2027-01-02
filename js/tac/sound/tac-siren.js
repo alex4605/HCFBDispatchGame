@@ -281,6 +281,8 @@ function sirenTypeOf(u) {
   if (code === '11' && tacVehLv(u) >= 2) return hsh(u.id, 71) < 0.5 ? 'wailE' : 'wailH';
   return 'wail';
 }
+/** 自己沒有引擎與警笛的單位：救生艇由拖車拖著走，聲音只來自拖車（外縣市支援的艇自帶載運車，照常鳴笛） @param {any} u */
+const sirenNone = (u) => boatNeedsTow(u);
 function sirenVoice(ty, seed, initPan) {
   const ac = sirenCtx();
   if (!ac) return null;
@@ -402,7 +404,7 @@ function sfxStationBell(kind) {
 function sirenWanted(inc) {
   const out = /** @type {SirenWant[]} */ ([]);
   for (const u of S.units) {
-    if (u.inc !== inc.id || u.st !== 'go' || u.turn > 0 || !u.path) continue;
+    if (u.inc !== inc.id || u.st !== 'go' || u.turn > 0 || !u.path || sirenNone(u)) continue;
     const d = u.path.length;
     if (d >= SIREN_R) continue;
     const v = Math.pow(1 - d / SIREN_R, 2);
@@ -449,7 +451,7 @@ function sirenWantedMap() {
       continue;
     }
     // 僅在出勤趕赴途中（go 且已出發）或救護急送途中（tx）鳴笛；到場 work／交接 give／返隊 back 即停止
-    if (u.st !== 'go' && u.st !== 'tx') continue;
+    if ((u.st !== 'go' && u.st !== 'tx') || sirenNone(u)) continue;
     const d = Math.hypot(u.x + 0.5 - cx, u.y + 0.5 - cy);
     if (d >= SIREN_MAP_R) continue;
     const v = Math.pow(1 - d / SIREN_MAP_R, 1.7);
@@ -475,7 +477,7 @@ function sirenWantedStn(si) {
   if (!st || !st.p) return [];
   const out = /** @type {SirenWant[]} */ ([]);
   for (const u of S.units) {
-    if (u.si !== si || (u.st !== 'go' && u.st !== 'tx') || u.turn > 0) continue;
+    if (u.si !== si || (u.st !== 'go' && u.st !== 'tx') || u.turn > 0 || sirenNone(u)) continue;
     const dx = u.x - st.p[0],
       d = Math.hypot(dx, u.y - st.p[1]);
     if (d >= SIREN_STN_R) continue;
