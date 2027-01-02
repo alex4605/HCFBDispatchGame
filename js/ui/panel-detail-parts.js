@@ -90,7 +90,7 @@ function dWater(inc, d) {
   // 水情
   if (d.w) {
     const wo = waterOK(inc),
-      eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)),
+      eff = flowLines(inc),
       tp = tankPool(inc);
     const use = wagUse(inc, eff),
       inflow = inflowOf(inc),
@@ -231,7 +231,7 @@ function dWater(inc, d) {
       ' / ' +
       tp[1].toLocaleString() +
       ' L' +
-      (inc.dry ? ' · <span style="color:var(--red)">水箱見底，射水中斷</span>' : '') +
+      (inc.dry ? ' · <span style="color:var(--red)">水箱見底，' + (inc.wr ? '水量不足' : '射水中斷') + '</span>' : '') +
       ' · 建議 ' +
       recLines(inc) +
       ' 線</div>' +

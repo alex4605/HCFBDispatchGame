@@ -154,7 +154,7 @@ function sceneLayers(inc, g, c, X, Y, x0, x1, y0, y1, nf, onMap) {
       if (isAmbCode(cd)) ambV.push(u);
       if (cd === '41') cmdV.push(u);
     }
-    const effNow = d.w ? Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)) : 0,
+    const effNow = d.w ? flowLines(inc) : 0,
       wOK = waterOK(inc);
     const txU = crew.filter((u) => u.st === 'tx' || u.st === 'give' || u.st === 'clean')[0];
     const fx = txU ? txU.x : inc.x,

@@ -11,6 +11,7 @@ const lint = require('./regress/lint');
 const play = require('./regress/play');
 
 const FAST = [
+  'fire',
   'rules',
   'school',
   'sday',
@@ -30,6 +31,7 @@ const FAST = [
   'phone',
 ];
 const ALL = [
+  'fire',
   'load',
   'web',
   'det',

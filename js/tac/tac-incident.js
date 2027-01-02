@@ -42,6 +42,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacParkStep(inc, B, dt);
   tacAskPeopleStep(inc, B, dt);
   const eff = waterOK(inc) ? flow : 0;
+  B.noW = eff > 0 ? 0 : 1; // 供水中斷：水線還在手上，但瞄子沒有水（tacWetOn）
   tacLines(inc, B, dt);
   B.nLines = inc.lines;
   for (const x of B.cells) x.wet = 0;
@@ -76,7 +77,7 @@ function tacIncidentStep(inc, dt, first, flow) {
   tacDefStep(inc, B, dt);
   tacExcStep(inc, B, dt);
   tacElevStep(inc, B, dt);
-  if (B.sq.some((q) => q.line && q.pf > 0 && !(q.burst > 0) && q.task !== 'cover') && B.tWater === undefined) {
+  if (B.sq.some((q) => tacWetOn(B, q) && q.task !== 'cover') && B.tWater === undefined) {
     B.tWater = S.t - B.t0;
     tacOnce(inc, B, 'water', '首線出水');
   }
@@ -303,7 +304,7 @@ function tacExtFire(inc, B, dt) {
     const x = tacCel(B, E.f, E.c);
     // 入室攻擊組在起火戶內，可從陽台／窗口直接射水
     for (const q of B.sq)
-      if (q.task === 'attack' && q.line && q.pf > 0 && q.f === E.f && q.c === E.c && !q.down) {
+      if (q.task === 'attack' && tacWetOn(B, q) && q.f === E.f && q.c === E.c && !q.down) {
         E.h = Math.max(0, E.h - dt * 0.05 * q.pf);
         if (E.h <= 0) radio(inc, q.cs, '由窗口射水，外牆室外機火勢已撲滅。');
       }
@@ -328,7 +329,7 @@ function tacExtFire(inc, B, dt) {
     R.h = R.fu <= 0 ? Math.max(0, R.h - dt * 0.01) : Math.min(1, R.h + dt * 0.0015 * (inc.pow >= 2 ? 0.5 : 1));
     // 頂樓入室小組帶水線上屋頂射水（無獨立屋頂分區時的相容邏輯）
     for (const q of B.sq)
-      if (q.task === 'attack' && q.line && q.pf > 0 && q.f === B.F - 1 && !q.down)
+      if (q.task === 'attack' && tacWetOn(B, q) && q.f === B.F - 1 && !q.down)
         R.h = Math.max(0, R.h - dt * 0.012 * q.pf * (inc.pow >= 2 ? 1 : 0.3));
     for (const x of B.cells)
       if (x.f === B.F - 1 && x.ty === 'room' && x.c % 2 === 0 && x.fu > 0 && R.h > 0.3)

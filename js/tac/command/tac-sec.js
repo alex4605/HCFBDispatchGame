@@ -234,7 +234,8 @@ function tacSecStep(inc, dt, first, flow) {
   tacSecAutoMove(inc);
   const A = inc.tac;
   let lines = 0,
-    open = 0;
+    open = 0,
+    brk = 0;
   for (const B of inc.tacS) {
     tacSecCur = B.sec.i;
     inc.tac = B;
@@ -248,6 +249,7 @@ function tacSecStep(inc, dt, first, flow) {
       tacIncidentStep(inc, dt, f1 || first, flow);
       lines += B.nLines || 0;
       open += B.nOpen || 0;
+      if (inc.brk) brk = 1;
     } finally {
       tacSecCur = -1;
     }
@@ -276,6 +278,7 @@ function tacSecStep(inc, dt, first, flow) {
   }
   inc.tac = A;
   inc.lines = Math.max(1, lines);
+  inc.brk = brk;
   inc.duty = Math.min(1, open / Math.max(1, lines));
   const n = inc.tacS.length,
     trWait = inc.train && TRAIN_LV[inc.train - 1] && !TRAIN_LV[inc.train - 1].goals.every((g) => g[1](inc, inc.tac)),

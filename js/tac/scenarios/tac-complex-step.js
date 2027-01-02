@@ -230,10 +230,7 @@ function tacComplexStep(inc, B, dt) {
         if (!n || n.kind !== 'bess') continue;
         const cooled = B.sq.some(
           (q) =>
-            !q.down &&
-            q.line &&
-            q.pf > 0 &&
-            ((q.task === 'attack' && q.c === x.c) || (q.task === 'sky' && q.lc === x.c)),
+            !q.down && tacWetOn(B, q) && ((q.task === 'attack' && q.c === x.c) || (q.task === 'sky' && q.lc === x.c)),
         );
         if (x.h > 0.02 && x.h < 0.25 && x.fu > 0.2 && !cooled && rng() < 0.12) {
           x.h = Math.min(0.75, x.h + 0.14);

@@ -164,6 +164,8 @@ function waterAsk(inc, first, pmp) {
   inc.reqT = 22;
   radio(inc, first.cs, s);
 }
+/** 拿得到的水不到需要的這個比例，瞄子打不出有效水柱，當作斷水 */
+const WAT_MIN = 0.15;
 function stepWater(inc, dt, first) {
   let flow = 1;
   if (incWet(inc)) {
@@ -281,35 +283,48 @@ function stepWater(inc, dt, first) {
         }
       }
     }
-    const eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0));
+    const eff = flowLines(inc);
     foamStep(inc, wagUse(inc, eff), eff, dt);
     lgHoseStep(inc, eff, dt);
     const use = wagUse(inc, eff),
-      inA = tenderOn(inc) ? tenderFeed(inc, use, dt) : inflow,
+      main = tenderOn(inc) ? tenderFeed(inc, use, dt) : inc.hooked ? Math.round(wspSupply(inc)) : 0,
+      tkr = inc.hooked && dt > 0 && !tenderOn(inc) ? tankerGive(inc, main, use, dt) / dt : 0,
+      inA = main + tkr,
       net = (inA - use) * dt;
+    // 這一步拿到的水占需要的多少（1＝夠用）
+    let got = 1;
     if (net < 0) {
       const got2 = drawWater(inc, -net);
-      wuStep(inc, inA * dt, got2, 0, dt);
+      wuStep(inc, inA * dt, got2, 0, dt, tkr);
       if (got2 < -net * 0.999) {
-        // 水量不足
+        // 水量不足：照實際拿到的水出水
+        got = (inA * dt + got2) / (use * dt);
+        if (got < WAT_MIN) got = 0;
         if (!inc.dry) {
           inc.dry = 1;
-          radio(inc, first ? first.cs : '現場', '現場水箱見底，射水中斷，請求供水。');
+          radio(
+            inc,
+            first ? first.cs : '現場',
+            inA >= use * WAT_MIN
+              ? '現場水箱見底，只剩進水，水量不足，請求供水。'
+              : '現場水箱見底，射水中斷，請求供水。',
+          );
         }
       } else inc.dry = 0;
     } else {
       const room0 = tankPool(inc);
-      wuStep(inc, use * dt, 0, Math.min(net, room0[1] - room0[0]), dt);
+      wuStep(inc, use * dt, 0, Math.min(net, room0[1] - room0[0]), dt, tkr);
       fillTanks(inc, net);
       inc.dry = 0;
     }
+    inc.wr = got;
+    if (inc.hooked && !tenderOn(inc) && main < use) tankerRefill(inc);
     if (inc.dry && first) waterAsk(inc, first, pmp);
     const [pool] = tankPool(inc);
     if (net < 0 && dt > 0) waterLowWarn(inc, first, pool / (-net / dt));
     else inc.lowW = 0;
     if (eff === 0) flow = 0;
-    else if (inc.dry && pool <= 1) flow = 0;
-    else flow = Math.min(1.5, wyePower(inc, eff) / recLines(inc));
+    else flow = Math.min(1.5, wyePower(inc, eff) / recLines(inc)) * got;
     if (inc.shuttle) shuttleRun(inc);
     else if (inc.tender)
       for (const u of onScene(inc))

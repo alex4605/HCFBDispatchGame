@@ -6,7 +6,7 @@
 function tacBvCool(B, q) {
   const bv = B.bv,
     set = [bv.c].concat(B.L.N[bv.c].nb);
-  if (!q.line || !(q.pf > 0) || q.down || q.burst > 0) return 0;
+  if (!tacWetOn(B, q) || q.down) return 0;
   if (q.ty === 'ladder' && q.task === 'master' && set.includes(q.lc)) return q.pf * 1.3;
   if (
     (q.task === 'guard' || q.task === 'attack' || q.task === 'confine' || q.task === 'hold') &&
