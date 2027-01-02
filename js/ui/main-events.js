@@ -355,7 +355,7 @@ const HQ_CLICK = {
     const totP = CODE[c].c + tplExtra;
     if (shopOK(shopSt) && shopList(shopSt).some((g) => g[1].includes(c)) && S.money >= totP) {
       if (stnFull(shopSt)) {
-        msg = stnFullWhy(shopSt) + '，先移撥車輛或換一個分隊';
+        msg = stnFullWhy(shopSt) + '，先移撥車輛、擴建或換一個分隊';
         return;
       }
       S.money -= totP;
@@ -396,6 +396,29 @@ const HQ_CLICK = {
   nsfac(v) {
     NEWST.fac = STN_FAC[v] ? String(v) : '';
   },
+  stngo(v) {
+    sel = null;
+    selU = null;
+    selHosp = null;
+    selStn = +v;
+    stnPage = 'visit';
+    flyTo({ x: SPOT[+v].p[0], y: SPOT[+v].p[1] });
+  },
+  stnexp() {
+    if (selStn === null) return;
+    const si = selStn,
+      P = stnExpPlan(si);
+    // 動工後不能取消：再按一次才發包
+    if (P && !stnExpWhy(si) && S.money >= P.total && stnFacArm !== si + ':exp') {
+      stnFacArm = si + ':exp';
+      msg = stnName(si) + '擴建成' + STN_SIZES[P.z].n + '要 ' + fmtMoney(P.total) + '，動工後不能取消。再按一次就動工';
+      return;
+    }
+    stnFacArm = '';
+    const bad = stnExpStart(si),
+      e = stnExpWip(si);
+    msg = bad || !P || !e ? bad : '🏗️ ' + stnName(si) + '開始擴建，第 ' + e.due + ' 天完工；施工期間照常出勤';
+  },
   stnfac(v) {
     if (selStn === null) return;
     const si = selStn,
@@ -413,7 +436,7 @@ const HQ_CLICK = {
   },
 };
 
-/** 四樓改建等著再按一次的「分隊:設施」 */
+/** 四樓改建或擴建等著再按一次的「分隊:設施」，擴建是「分隊:exp」 */
 let stnFacArm = '';
 /** @param {any} D @returns {boolean} 是否已消費該點擊事件 */
 const handleHqClick = (D) => clickRun(HQ_CLICK, D, null, clickRedraw);

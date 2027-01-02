@@ -68,7 +68,7 @@ function stnRmTopWork(g, R, c) {
       });
 }
 
-/** 分隊頁：規模、車位與四樓設施（大型的一般分隊可以選） @param {number} si */
+/** 分隊頁：規模、車位、擴建與四樓設施（大型的一般分隊可以選） @param {number} si */
 function stnSizeHTML(si) {
   const Z = STN_SIZES[stnSize(si)],
     n = stnParkN(si),
@@ -90,6 +90,7 @@ function stnSizeHTML(si) {
         '</span>'
       : '') +
     '</div>';
+  h += stnExpHTML(si);
   if (!stnFacOpen(si) || (r && r.w)) return h;
   const k0 = stnFac(si);
   h +=

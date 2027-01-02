@@ -656,7 +656,18 @@ interface GameState {
   /** 完工後的成立順序（隊名）：讀檔時照著排 SPOT */
   stnOrd?: string[];
   /** 分隊規模與四樓設施（索引同 SPOT） */
-  stnX?: Record<string, { z: 'S' | 'M' | 'L'; fac: string; w?: { k: string; due: number } }>;
+  stnX?: Record<
+    string,
+    {
+      z: 'S' | 'M' | 'L';
+      fac: string;
+      w?: { k: string; due: number };
+      /** 擴建施工中：完工後的規模、開工日與完工日 */
+      e?: { z: 'M' | 'L'; d0: number; due: number };
+      /** 開局分隊已擴建過 */
+      x?: number;
+    }
+  >;
   /** 施工中的新分隊 */
   stnWip?: StationWork[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };

@@ -3,7 +3,7 @@
 
 /** 秘書室子頁面：don 捐贈待辦、mail 局長信箱（含日報）、goal 施政目標（含發言人） @type {'don' | 'mail' | 'goal'} */
 let hqSecTab = 'don';
-/** 災害管理科子頁面：new 成立新分隊、lg 後勤整備、sync 外部默契（含特殊日演練）、show 大型活動 @type {'new' | 'lg' | 'sync' | 'show'} */
+/** 災害管理科子頁面：new 分隊興建與擴建、lg 後勤整備、sync 外部默契（含特殊日演練）、show 大型活動 @type {'new' | 'lg' | 'sync' | 'show'} */
 let hqMgmtTab = 'new';
 
 /** 指揮中心子頁面：ppl 派遣人力、arr ARR 派遣編組 @type {'ppl' | 'arr'} */
@@ -174,10 +174,10 @@ const sdayShown = () => !!(S.sday && (S.sday.cur || S.sday.wrap || (S.sday.sched
 /** 災害管理科子頁面按鈕 */
 function hqMgmtSegHTML() {
   const low = lgLow().length,
-    wip = stnWips().length,
+    wip = stnWips().length + stnExpWips().length,
     sh = showNext();
   return hqSegHTML('mgmt', '災害管理科', hqMgmtTab, [
-    ['new', '成立新分隊', wip ? '(施工 ' + wip + ')' : ''],
+    ['new', '分隊興建', wip ? '(施工 ' + wip + ')' : ''],
     ['lg', '後勤整備', low ? '⚠' : ''],
     ['sync', '外部默契', ''],
     ['show', '大型活動', sh ? (sh.day === S.day ? '(今天)' : '(' + (sh.day - S.day) + ' 天後)') : ''],
@@ -201,7 +201,7 @@ function hqMgmtHTML() {
 /** 災害管理科：外部默契與特殊日演練 */
 const mgmtSyncHTML = () => syncHTML() + (sdayShown() ? '' : sdayHQHTML());
 
-/** 災害管理科：重建、成立新分隊與到場時間 */
+/** 災害管理科：重建、成立新分隊、既有分隊擴建與到場時間 */
 function mgmtNewHTML() {
   let h =
     rbMgmtHTML() +
@@ -222,7 +222,7 @@ function mgmtNewHTML() {
       '<div class="note" style="color:var(--grn);border-color:rgba(93,202,165,.35);background:rgba(93,202,165,.08)">全市規劃之 ' +
       SPOT.length +
       ' 個分隊皆已成立完畢！</div>';
-  h += hqKpiHTML() + '<div class="shopg">已成立的新分隊</div><div class="hqstlist">';
+  h += stnExpMgmtHTML() + hqKpiHTML() + '<div class="shopg">已成立的新分隊</div><div class="hqstlist">';
   for (let i = NST0; i < S.nst; i++)
     h += '<span class="hqst on">' + SPOT[i].n + '分隊 <i>' + STN_SIZES[stnSize(i)].n + '</i></span>';
   if (S.nst === NST0) h += '<span class="sub">還沒有新成立的分隊。</span>';
