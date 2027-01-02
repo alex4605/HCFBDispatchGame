@@ -231,6 +231,78 @@ module.exports = async (b) => {
       () => B.exp[sd],
     );
     Object.assign(B.sd[sd], old);
+    // 多組在同一處合力：有水時越多組越快，斷水時幾組都沒有用；深層殘火有沒有水都共用進度
+    const room0 = B.sq[0],
+      crew = (/** @type {number} */ k) =>
+        [0, 1, 2]
+          .slice(0, k)
+          .map((i) => (i ? Object.assign({}, room0, { u: room0.u + 9000 + i, cs: '合力' + i }) : room0));
+    /** k 組一起做 n 步；wet 是有沒有水（eff）；回傳最後的值 */
+    const team = (k, wet, task, prep, act, read, n) => {
+      for (const x of B.cells) Object.assign(x, { h: 0, s: 0, gh: 0, emb: 0, bd: 0, deep: 0, fuel: 0, pool: 0 });
+      B.sq = crew(k);
+      B.tw = new Map();
+      for (const q of B.sq)
+        Object.assign(q, {
+          f: rm.f,
+          c: rm.c,
+          tf: rm.f,
+          tc: rm.c,
+          task,
+          line: 1,
+          pf: 1,
+          burst: 0,
+          down: 0,
+          tmv: 0,
+          wk: 0,
+          n: 3,
+        });
+      B.noW = wet ? 0 : 1;
+      prep();
+      let i = 0;
+      for (; i < n && read() > 0; i++) {
+        S.t += D;
+        act(wet);
+      }
+      return [+read().toFixed(4), i];
+    };
+    const each = (fn) => (e) => B.sq.forEach((q) => fn(q, e)),
+      hot = () => (rm.h = 0.9),
+      h = () => rm.h;
+    const jobs = {
+      attack: [hot, each((q, e) => tacInAttack(inc, B, q, rm, D, e, 1)), h],
+      confine: [hot, each((q, e) => tacInConfine(inc, B, q, rm, D, e, 1)), h],
+      guard: [hot, each((q, e) => tacInGuard(inc, B, q, rm, D, e)), h],
+      cover: [
+        () => {
+          Object.assign(B.sd[sd], { nm: '鄰棟', road: 0 });
+          B.exp[sd] = 0.9;
+          for (const q of B.sq) Object.assign(q, { f: -1, cside: sd, ws: null });
+        },
+        () => tacExpo(inc, B, D),
+        () => B.exp[sd],
+      ],
+    };
+    out.team = {};
+    for (const [k, [prep, act, read]] of Object.entries(jobs))
+      out.team[k] = [1, 0].map((wet) => [1, 2].map((m) => team(m, wet, k, prep, act, read, 40)[0]));
+    Object.assign(B.sd[sd], old);
+    out.teamDeep = [1, 0].map((wet) =>
+      [1, 2].map(
+        (m) =>
+          team(
+            m,
+            wet,
+            'overhaul',
+            () => Object.assign(rm, { emb: 1, deep: 1, bd: 1 }),
+            each((q, e) => rm.emb && tacInOverhaul(inc, B, q, rm, D, e, 1)),
+            () => rm.emb,
+            4000,
+          )[1],
+      ),
+    );
+    B.sq = [room0];
+    B.noW = 0;
     // 8) 爆管：水線已經少發一條時，剩下的水線不可以再被扣一次
     const i2 = live('fact', 3),
       B2 = i2.tac;
@@ -256,7 +328,7 @@ module.exports = async (b) => {
           onScene(i2).find((u) => u.st === 'work'),
         );
         tacLines(i2, B2, D);
-        a = [ps.filter((q) => q.line).length, flow];
+        a = [ps.filter((q) => q.line).length, flow, flowLines(i2)];
       }
       return a;
     };
@@ -389,8 +461,19 @@ module.exports = async (b) => {
     { attack: w.attack, ext: w.ext, sweep: w.sweep, cover: w.cover, deep: w.deep },
   );
   ok(
+    '多組合力：有水時兩組比一組快，斷水時幾組射水都沒有效果；深層殘火沒水時變慢，但仍共用進度',
+    Object.values(w.team).every(([on, off]) => on[1] < on[0] && on[0] < 0.9 && off[0] === 0.9 && off[1] === 0.9) &&
+      w.teamDeep[0][1] < w.teamDeep[0][0] &&
+      w.teamDeep[1][1] < w.teamDeep[1][0] &&
+      w.teamDeep[1][0] > w.teamDeep[0][0] * 2,
+    { team: w.team, deep: w.teamDeep },
+  );
+  ok(
     '爆管只少一條水線，剩下的水線照實際條數出水',
-    w.burst[0] === w.ok[0] - 1 && Math.abs(w.burst[1] - Math.min(1.5, w.burst[0] / w.rec)) < 1e-9 && !errs.length,
+    w.burst[0] === w.ok[0] - 1 &&
+      w.burst[2] === w.burst[0] &&
+      Math.abs(w.burst[1] - Math.min(1.5, w.burst[0] / w.rec)) < 1e-9 &&
+      !errs.length,
     { ok: w.ok, burst: w.burst, rec: w.rec, errs: errs.slice(0, 3) },
   );
   ok(
