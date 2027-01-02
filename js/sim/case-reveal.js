@@ -130,6 +130,62 @@ function fireEvent(inc, u) {
   inc.reqT = 22;
   radio(inc, u ? u.cs : '現場', e.s);
 }
+/** 同意增派後，把這輛車加進案件的編組需求 @param {any} inc @param {string} c 車種 @param {any} als */
+function reqNeedAdd(inc, c, als) {
+  let g = inc.need.find((x) => x.c.indexOf(c) >= 0 && !!x.als === !!als);
+  if (g) {
+    g.n++;
+    return;
+  }
+  const bk = CODEQ[c];
+  if (bk) {
+    for (const row of mkItems(bk, 1, als, (KITEM[inc.k] && KITEM[inc.k][bk]) || null)) {
+      const same = inc.need.find((x) => x.item === row.item);
+      if (same) same.n++;
+      else inc.need.push(row);
+    }
+  } else {
+    g = G(ALT[c] || [c], 1, LB[c], als);
+    inc.need.push(g);
+  }
+}
+/**
+ * 現場一次請求多輛救護車（r.n 個傷患車位，其中 r.nA 個要高級救護）：大傷巴士一輛抵三個車位；
+ * 高級救護技術員不夠時先派一般救護車，不讓傷患空等
+ * @param {any} inc @param {any} r
+ */
+function answerAmb(inc, r) {
+  const codes = ALT[r.c] || [r.c];
+  let seats = 0,
+    sent = 0;
+  while (seats < r.n) {
+    const als = seats < r.nA ? 1 : 0,
+      uA = als ? nearest(inc, codes, 1) : null,
+      u = uA || nearest(inc, codes, 0);
+    if (!u || !send(inc, u, uA ? 'ALS' : 'BLS')) break;
+    reqNeedAdd(inc, r.c, uA ? 1 : 0);
+    seats += Math.max(1, ambSeats(u));
+    sent++;
+  }
+  if (!sent) {
+    reqNeedAdd(inc, r.c, r.als);
+    msg = '無可調度的' + LB[r.c] + '，請自行指派';
+  }
+  inc.pay = Math.round(inc.pay * 1.08);
+  radio(
+    inc,
+    CC_CALLSIGN,
+    r.cs +
+      '，安民同意增派' +
+      LB[r.c] +
+      (sent > 1 ? ' ' + sent + ' 輛' : '') +
+      (!sent
+        ? '，但目前無車可派，待調度後補派。'
+        : seats < r.n
+          ? '，已下達出動；其餘目前無車可派，待調度後補派。'
+          : '，已下達出動。'),
+  );
+}
 function answer(inc, yes, timeout) {
   const r = inc.req;
   if (!r) return;
@@ -159,23 +215,12 @@ function answer(inc, yes, timeout) {
   }
   // need
   if (yes) {
-    const codes = ALT[r.c] || [r.c];
-    let g = inc.need.find((x) => x.c.indexOf(r.c) >= 0 && !!x.als === !!r.als);
-    if (g) g.n++;
-    else {
-      const bk = CODEQ[r.c];
-      if (bk) {
-        const rows = mkItems(bk, 1, r.als, (KITEM[inc.k] && KITEM[inc.k][bk]) || null);
-        for (const rr2 of rows) {
-          const same = inc.need.find((x) => x.item === rr2.item);
-          if (same) same.n++;
-          else inc.need.push(rr2);
-        }
-      } else {
-        g = G(codes, 1, LB[r.c], r.als);
-        inc.need.push(g);
-      }
+    if (r.n) {
+      answerAmb(inc, r);
+      return;
     }
+    const codes = ALT[r.c] || [r.c];
+    reqNeedAdd(inc, r.c, r.als);
     inc.pay = Math.round(inc.pay * 1.08);
     // 受訓不足請求：優先派具該專長的分隊
     const u2 = (r.cert && certSkilledUnit(inc, r.cert, codes)) || nearest(inc, codes, r.als);
