@@ -34,3 +34,15 @@ check(
   Object.values(r).every(Boolean),
   r,
 );
+
+{
+  const q = createAppSandbox({ seed: 4 }).run(`(() => {
+    globalThis.navigator ||= { userAgent: '' };
+    const at = 'file:///C:/Users/someone/Downloads/game%20(1)/dist/app.bundle.js:12:3';
+    inspErr({ message: '壞了 ' + at, stack: 'Error\\n    at step (' + at + ')\\n    at loop (' + at + ')' }, 'window');
+    const t = JSON.stringify(inspReport()), old = JSON.parse(inspBase(JSON.stringify([{ m: 'x', st: 'at a (' + at + ')\\n at b (' + at + ')' }, { m: 'y' }])));
+    return { hide: !/someone|file:/.test(t), keep: INSP.err[0].where.includes('step (app.bundle.js:12:3)'), lines: INSP.err[0].st.split('\\n').length === 3,
+      old: old.length === 2 && old[0].st === 'at a (app.bundle.js:12:3)\\n at b (app.bundle.js:12:3)' };
+  })()`);
+  check('646. 督察報告只留程式檔名，不帶電腦上的資料夾路徑', Object.values(q).every(Boolean), q);
+}
