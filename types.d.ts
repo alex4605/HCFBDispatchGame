@@ -2483,6 +2483,7 @@ declare function sfxAmbTick(
   } | null,
 ): void;
 declare function sfxRescue(): void;
+declare function sfxAch(): void;
 declare function sfxClear(): void;
 declare function sfxPanelHTML(): string;
 
@@ -2534,7 +2535,6 @@ declare function uiToast(
   detail?: string,
   tone?: 'info' | 'ok' | 'warn' | 'err',
   durationMs?: number,
-  iconHTML?: string,
 ): void;
 declare function uiDensityGet(): 'comfortable' | 'compact';
 declare function uiDensityToggle(): 'comfortable' | 'compact';

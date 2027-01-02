@@ -149,6 +149,40 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   rec(e, 1, 1); const e16 = hits(); rec(e, 1, 6);
   o.emsDay = [e1, e7, at7, e15, e16, hits()].join() === '0,2,7,2,3,4';
   S.day = sd; S.stats = ss;
+  // 恃吾有以待之：城鎮韌性演習結算 B 以上才算；別的災害、評等不夠、一件都沒處理的不算
+  const dr = ACH_ALL.find((x) => x.id === 'drill'), od = S.sday;
+  const res = (r) => { S.sday = { log: [{ k: 'resilience', ok: 3, grade: 'B', ...r }] }; return dr.v(); };
+  S.sday = undefined; const d0 = dr.v();
+  o.drill = [d0, res({ k: 'typhoon' }), res({ grade: 'C' }), res({ ok: 0, grade: 'A' }), res({}), res({ grade: 'A' })].join() === '0,0,0,0,1,1';
+  // 真的跑一次結算：終止的課目算沒完成
+  const run = (ok, abort) => { S.sday = { log: [], cur: null, sched: null, seq: 2, next: 99, wrap: { id: 1, k: 'resilience', lv: 0, man: true, prep: {}, st: { n: 4, ok, fail: 0, abort, sF: 0, sR: 0, rep0: 90 } } }; sdaySettle(); return dr.v(); };
+  o.drillRun = run(4, 0) === 1 && run(1, 3) === 0;
+  S.sday = od;
+  // 救要安全：91、95 含備用車全部 Lv.2 以上；跨縣市支援的車不算
+  const am = ACH_ALL.find((x) => x.id === 'amblv2'), hit = () => am.v() >= achMax(am);
+  const amb = S.units.filter((u) => isAmb(u) && fleetCounted(u)), lvTo = (u, n) => vehApplyToUnit(u, Object.assign(vehCloneCfg(u.cfg), { body: { ...u.cfg.body, chassis: n } }));
+  const back = amb.map((u) => [u, vehCloneCfg(u.cfg)]);
+  const b0 = hit();
+  amb.forEach((u, i) => lvTo(u, i % 2 ? 2 : 3)); const b1 = hit();
+  amb[0].rsv = 1; lvTo(amb[0], 1); const b2 = hit(), part = am.v() === amb.length - 1;
+  amb[0].ma = 'x'; const b3 = hit(); delete amb[0].ma; delete amb[0].rsv;
+  o.ambLv = amb.length > 5 && !b0 && b1 && !b2 && part && b3;
+  for (const [u, c] of back) vehApplyToUnit(u, c);
+  // 什麼風把您吹來這裡：真的按巡視；市區分隊不算，鄉間、離島分隊才算
+  const fr = ACH_ALL.find((x) => x.id === 'far'), at2 = (n) => SPOT.findIndex((s) => s.n === n), ov = S.visit, om = S.money;
+  const go = (n) => { S.visit = undefined; S.money = 999; return [stnAct('visit', at2(n)), fr.v()].join(); };
+  S.visit = undefined; const f0 = fr.v();
+  o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,1' && go('林港') === 'true,1';
+  S.visit = ov; S.money = om;
+  // 解鎖橫幅：一次一張排隊，超過兩項併成一張；新成就有標記，離開成就頁就清掉
+  ACHP.q.length = 0; ACHP.cur = true;
+  const L = ACH_ALL.slice(0, 5); for (const x of L) ACH.d[x.id] = 1;
+  achPop(L.slice(0, 2)); const q2 = ACHP.q.length; achPop(L.slice(0, 3));
+  o.pop = q2 === 2 && ACHP.q.length === 3 && ACHP.q[0].includes(L[0].n) && ACHP.q[2].includes('一次解鎖 3 項');
+  for (const x of L) if (!['first', 'rosc'].includes(x.id)) delete ACH.d[x.id];
+  ACHP.q.length = 0; ACHP.cur = false;
+  ACH.n = ['first']; o.fresh = achHTML(true).split(' got new').length === 2;
+  titleOpen('ach', true); const keep = ACH.n.length; titleClose(); o.seen = keep === 1 && !ACH.n.length;
   // 支援到場：警力、國軍真的到了現場才算；訓練關卡不算
   const ts = ['reserve', 'infantry', 'npasog', 'marine', 'swat'], su = (t) => ACH_ALL.find((x) => x.id === 'sup_' + t).v();
   const put = (x) => (S.inc = [x]), old = S.inc;
