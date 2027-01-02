@@ -54,6 +54,14 @@ const achFar = () =>
     const s = SPOT[+si];
     return s && civSectorOfStation(s.n) === 'rural' && !inCity(s.p[0], s.p[1]);
   }).length;
+/** 飛機迫降：客機迫降，以及通報時還在天上、準備迫降的小飛機；正常落地的返航與已在地面的航空器事故不算 @param {any} inc */
+const achLandK = (inc) => inc.k === 'airlanding' || (inc.k === 'aircraft' && !!inc.ldg && inc.ldg.at > inc.t0);
+/** 進入最後進場，或首車到場確認後才算，橫幅不會搶在通報之前；結案也記一筆，快轉時不會漏掉 */
+const achMayLand = () =>
+  achCnt('sq7700') ||
+  S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
+    ? 1
+    : 0;
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -100,6 +108,7 @@ const ACH_LIST = [
         m: () => Math.max(1, achAmbs().length),
         v: () => achAmbs().filter((/** @type {any} */ u) => tacVehLv(u) >= 2).length,
       },
+      { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
   },
@@ -257,6 +266,7 @@ function achCase(inc, ok, rep) {
   if (inc.k === 'animal' && !inc.defl && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓')))
     add('cat');
   if (KIND_SET.farmCar.has(inc.k)) add('farmcar');
+  if (achLandK(inc)) add('sq7700');
   if (Bs.some((B) => B.played) && rep) add('tac');
   achSave();
 }
