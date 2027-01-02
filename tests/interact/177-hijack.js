@@ -22,7 +22,7 @@ const HEAD = `
     for (let i = 0; i < 185; i++) tacHijackStep(inc, B, 0.1); o.bag2 = tacScRefuse(B, q, 'search', 0, B.hj.eod); o.log = say(inc);
     return o;
   })()`);
-  check('653. 客機遭劫持：落地後警方控制以前消防不能靠近，特勤隊控制後才放行，機尾等防爆檢查完',
+  check('670. 客機遭劫持：落地後警方控制以前消防不能靠近，特勤隊控制後才放行，機尾等防爆檢查完',
     r.wait && r.nm === '遭劫持' && /7500/.test(r.sc) && r.land && /警方還沒控制/.test(r.no) && /結構與設施/.test(r.how) && r.html === 4 && !r.ready &&
       r.raid && r.safe === 2 && !/警方還沒|可疑/.test(r.yes) && /可疑背包/.test(r.bag) && !/可疑/.test(r.bag2) && !/迫降/.test(r.log), r); // prettier-ignore
 }
@@ -40,7 +40,7 @@ const HEAD = `
     }
     return o;
   })()`);
-  check('654. 沒準備：放人少、多等半分鐘才攻堅、火勢較大、只能用滑梯；攻堅一定等兩支特勤隊到齊，也可能談判成功',
+  check('671. 沒準備：放人少、多等半分鐘才攻堅、火勢較大、只能用滑梯；攻堅一定等兩支特勤隊到齊，也可能談判成功',
     r.rel[1] > r.rel[0] * 1.5 && r.fire[1] / r.nf[1] < r.fire[0] / r.nf[0] && r.way[0] === 0 && r.way[1] > 15 && r.give > 5 && r.raid > 25 && !r.first.length, r); // prettier-ignore
 }
 {
@@ -54,6 +54,6 @@ const HEAD = `
     o.hold = hold; o.abs = !S.inc.includes(inc); o.log = say(inc);
     return o;
   })()`);
-  check('655. 客機遭劫持：沒有人指揮也能結案、人數對得上；不開現場圖也要等特勤隊控制',
+  check('672. 客機遭劫持：沒有人指揮也能結案、人數對得上；不開現場圖也要等特勤隊控制',
     !r.bad.length && r.hold && r.abs && /維安特勤隊與陸戰隊特勤隊/.test(r.log), r); // prettier-ignore
 }
