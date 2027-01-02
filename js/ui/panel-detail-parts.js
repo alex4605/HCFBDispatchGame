@@ -59,7 +59,10 @@ function dRequest(inc) {
       (r.t === 'call'
         ? '<button data-req="1">回電報案人</button><button data-req="0">要求現場自行搜索</button>'
         : r.t === 'need'
-          ? '<button data-req="1">同意增派' + LB[r.c] + '</button><button data-req="0">現場自行處理</button>'
+          ? '<button data-req="1">同意增派' +
+            LB[r.c] +
+            (r.n > 1 ? ' ' + r.n + ' 輛' : '') +
+            '</button><button data-req="0">現場自行處理</button>'
           : '<button data-req="1">收到</button>') +
       '<span class="sub" style="align-self:center">' +
       Math.ceil(inc.reqT) +

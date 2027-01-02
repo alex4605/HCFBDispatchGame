@@ -254,7 +254,9 @@ function tacIndusInit(inc, B, T, put, seed) {
     B.of = 0;
     B.oc = db[0].c;
     if (T.ind && R() < 0.35) {
-      const s = pk(rooms.filter((n) => n.kind === 'proc' || n.kind === 'debris'));
+      // 破裂的是製程廠房的管線，不在壓住人的瓦礫正中央；沒有廠房時才落在倒塌結構
+      const pr = rooms.filter((n) => n.kind === 'proc'),
+        s = pk(pr.length ? pr : rooms.filter((n) => n.kind === 'debris'));
       B.chem = chemOf(pk(['氨氣', '鹽酸', '甲苯', '氯氣']));
       B.chemK = 0;
       B.leak = { f: 0, c: s.c, on: 1 };

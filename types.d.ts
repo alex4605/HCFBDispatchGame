@@ -1834,6 +1834,8 @@ interface TacticalUIState {
   stratOp?: boolean;
   /** 手機版戰術畫面目前展開之抽屜（'' | 'cmd' | 'board' | 'side' | 'tools'） */
   mPane?: string;
+  /** 手機道路現場：封路範本那一顆是否展開 */
+  rdTplOp?: number;
   brief?: boolean;
   /** 「現場車輛」面板的分頁：car 車輛概況、call 呼叫支援 */
   flTab?: string;
