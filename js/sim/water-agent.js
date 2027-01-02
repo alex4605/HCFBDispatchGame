@@ -56,5 +56,9 @@ function wagOpen(q, B) {
 /** 接在出水口上的水線裡，實際開著的比例 @param {any} B @param {number} n 佔用的線數（含放在地上的） */
 const wagDuty = (B, n) =>
   n > 0 ? Math.min(1, B.sq.reduce((/** @type {number} */ a, /** @type {any} */ q) => a + wagOpen(q, B), 0) / n) : 0;
-/** n 條水線一起出水實際用掉多少水（遊戲流量單位），含分水器、CAFS 省水與瞄子開度 @param {any} inc @param {number} n */
-const wagUse = (inc, n) => wyeLoad(inc, n) * LPS * wagSave(inc) * (inc.tac && inc.duty !== undefined ? inc.duty : 1);
+/** 沒開現場圖的火警：整段處置時間平均下來，瞄子打開的比例（推進、守線、殘火處理時大多關著） */
+const WAG_STRAT = 0.25;
+/** n 條水線全開時的用水（遊戲流量單位），含分水器與 CAFS 省水 @param {any} inc @param {number} n */
+const wagFull = (inc, n) => wyeLoad(inc, n) * LPS * wagSave(inc);
+/** n 條水線一起出水實際用掉多少水：全開的用水 × 瞄子開度 @param {any} inc @param {number} n */
+const wagUse = (inc, n) => wagFull(inc, n) * (!inc.tac ? WAG_STRAT : inc.duty !== undefined ? inc.duty : 1);

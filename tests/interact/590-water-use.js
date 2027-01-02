@@ -45,8 +45,15 @@ const b = createAppSandbox({ seed: 5 }).run(`(() => {
   o.tank = near(inc.wu.tank, 50 * k) && near(inc.wu.L, 150 * k);
   // 流量換算和面板相同：一條線 950 L/min，現場一分鐘（6 模擬秒）950 公升
   const c = spawnK({ k: 'mfire' });
+  c.tac = {};
   for (let i = 0; i < 6; i++) wuStep(c, LPS, 0, 0, 1);
   o.rate = near(c.wu.L, 950) && near(c.wu.pk, 950);
+  // 沒開現場圖：平均用水是全開的四分之一，最高流量仍寫全開的
+  const d = spawnK({ k: 'mfire' });
+  o.strat = near(wagUse(d, 2), wagFull(d, 2) * WAG_STRAT) && WAG_STRAT === 0.25;
+  wuStep(d, LPS * WAG_STRAT, 0, 0, 1);
+  o.stratPk = near(d.wu.pk, 950);
+  delete c.tac;
   o.ton = wuTon(950) === '1 噸' && wuTon(9960) === '10 噸' && wuTon(1234567) === '1,235 噸';
   return o;
 })()`);

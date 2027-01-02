@@ -61,7 +61,8 @@ function wuStep(inc, direct, tank, fill, dt) {
     U.tank += Math.max(0, L - had * r);
   }
   U.L += (direct + tank) * k;
-  U.pk = Math.max(U.pk, ((direct + tank) / dt) * WS_LPM);
+  // 沒開現場圖時每步記的是平均用水，最高流量換回瞄子全開的那一刻
+  U.pk = Math.max(U.pk, (((direct + tank) / dt) * WS_LPM) / (inc.tac ? 1 : WAG_STRAT));
 }
 
 /** 公升寫成噸：10 噸以下留一位小數 @param {number} L */
