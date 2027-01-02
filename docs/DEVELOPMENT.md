@@ -297,6 +297,7 @@ git push origin v0.2.0
 - **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
+- **同時開兩個分頁**：`js/sim/save-tabs.js` 記得每格存檔最後由這個分頁碰過的樣子，自動存檔前發現被別的分頁存過，就改存到空格，四格都滿則暫停並提醒。`js/ui/tab-sync.js` 收別的分頁的消息。成就、訓練過關、快速戰術成績這類寫進 localStorage 的累計紀錄，要在這裡合併，否則後寫的會蓋掉先寫的。
 - **存檔內容檢查**：存檔可能是別人給的檔案，`saveCheck` 先用 `js/sim/save-guard.js` 整理再遷移：文字裡的 HTML 符號換成全形、檢查必要欄位的型別。所以寫進 `S` 的文字不要含 HTML，新增必要欄位時在 `saveShapeOk` 補檢查；套用途中出錯會回到讀取前的進度。
 - **內容安全政策（CSP）**：寫在 `index.html` 的 meta，只執行遊戲自己的程式。畫面的 HTML 不能用 `onclick=` 之類的行內事件（用 `data-*`），要連新的外部網站得先加進政策；改了 `index.html` 的內嵌腳本，`npm run bundle` 會停下來並印出要換上的 sha256。
 

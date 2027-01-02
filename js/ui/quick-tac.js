@@ -192,6 +192,17 @@ try {
   const v = JSON.parse(localStorage.getItem(QUICK_KEY) || 'null');
   if (v && typeof v === 'object' && !Array.isArray(v)) quickBest = v;
 } catch {}
+/** a 的成績比 b 好：先比等級，同級再比分數 @param {any} a @param {any} b */
+const quickOver = (a, b) => 'SABCD'.indexOf(a.g) < 'SABCD'.indexOf(b.g) || (a.g === b.g && a.avg > b.avg);
+/** 別的分頁存了成績：留較好的一筆 @param {any} v */
+function quickMerge(v) {
+  for (const id in v || {}) {
+    const a = v[id],
+      o = quickBest[id];
+    if (a && a.g)
+      quickBest[id] = { ...(!o || !o.g || quickOver(a, o) ? a : o), n: Math.max(a.n || 0, (o && o.n) || 0) };
+  }
+}
 /** 這一場：id 情境、inc 案件、seed 種子、note 上一場沒有報告就結束的原因 */
 const QT = { id: '', inc: 0, seed: 0, note: '', arm: 0 };
 

@@ -287,6 +287,7 @@ try {
 } catch {}
 function saveSetSlot(slot) {
   saveSlot = Math.max(1, Math.min(SAVE_SLOTS, slot | 0 || 1));
+  saveSee(saveSlot);
   try {
     localStorage.setItem('hcfb.saveSlot', String(saveSlot));
   } catch {}
@@ -295,6 +296,7 @@ function saveSetSlot(slot) {
 function saveWrite(snap, slot) {
   try {
     localStorage.setItem(saveKey(slot || saveSlot), JSON.stringify(snap));
+    saveSee(slot || saveSlot);
     return true;
   } catch {
     return false;
@@ -344,6 +346,7 @@ function saveNewest() {
 let saveFail = false; // 上一次自動存檔沒寫進去：只在剛開始失敗時提醒，不每天重複
 function saveAuto() {
   if (S.over || TRAIN.inc || S.side) return;
+  if (!saveOwnSlot()) return;
   const bad = !saveWrite(saveSnapshot());
   if (bad && !saveFail)
     uiToast(
@@ -487,6 +490,7 @@ function* saveLoadSteps(v, slot, from) {
   }
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
+    tabSay();
     if (S.mode && S.mode !== 'new') guideStop();
     else guideLoad();
   }
