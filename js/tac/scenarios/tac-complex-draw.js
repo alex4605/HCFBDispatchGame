@@ -120,7 +120,7 @@ function tacComplexRows(B, x) {
 }
 
 // ===== 2D 畫面繪製 =====
-function tacComplexDraw(g, G, B, n, x, r, k, dark) {
+function tacComplexDraw(g, G, B, n, x, r, k) {
   if (k === 'eodbox') {
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2;

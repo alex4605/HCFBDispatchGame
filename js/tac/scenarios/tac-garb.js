@@ -265,7 +265,7 @@ const tacGarbDone = (B) =>
 /** 垃圾車車頭的顏色，和車斗同一色系 */
 const TAC_GARB_COL = '#d6ae2b';
 /** 車斗與路上的垃圾堆 */
-function tacGarbDraw(g, _G, B, n, x, r, k, dark, rnd) {
+function tacGarbDraw(g, _G, B, n, x, r, k, dark) {
   if (!tacGarbOn(B)) return false;
   const G = B.garb;
   if (k === 'garb') {
