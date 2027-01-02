@@ -36,8 +36,9 @@ const r = createAppSandbox({ seed: 5 }).run(`(() => {
   S.inc = [];
   const e = mk('snake', false), u = S.units.find((x) => x.st === 'idle'); u.inc = e.id; run(e, REFER_T + 20); o.sent = live(e); u.inc = null;
   S.inc = [];
-  // 代理派遣：沒受傷的不派車，有人受傷的派
+  // 代理派遣：地址確認後，沒受傷的不派車，有人受傷的派
   const f = mk('animal', false), g = mk('animal', true);
+  f.addrAt = g.addrAt = 0;
   stratT = 0; stratAI(1);
   o.ai = !S.units.some((x) => x.inc === f.id) && S.units.some((x) => x.inc === g.id);
   // 增聘派遣員：不論士氣高低，沒受傷的都不派車、時間到轉出；指揮官留下的才派

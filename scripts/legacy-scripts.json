@@ -545,6 +545,7 @@
   "js/tac/people/tac-vic-place.js",
   "js/tac/people/tac-self-evac.js",
   "js/tac/people/tac-self-kin.js",
+  "js/sim/auto-dispatch.js",
   "js/sim/strat-ai.js",
   "js/render/map-lod.js",
   "js/render/site-kit.js",

@@ -456,6 +456,29 @@ let loopWork = 0,
   loopAt = '';
 let frameN = 0,
   warmN = 0;
+/** 上次在畫面上提示的錯誤與時刻：同一個錯誤每格都發生時不要一直洗掉其他提示 */
+let faultMsg = '',
+  faultAt = -1e9;
+/** 執行主迴圈的一段；出錯記下來，其他段照常 @param {string} src @param {() => void} f */
+function loopTry(src, f) {
+  try {
+    f();
+  } catch (err) {
+    faults++;
+    inspErr(err, src);
+    const m = String((err && /** @type {any} */ (err).message) || err),
+      now = performance.now();
+    if (m === faultMsg && now - faultAt < 30000) return;
+    faultMsg = m;
+    faultAt = now;
+    console.error(err);
+    msg = '系統異常，已跳過出錯的部分（' + faults + '）';
+    mt = 0;
+    dh = '';
+  }
+}
+/** 推進一步；出錯不影響同一格的其他步 @param {number} dt */
+const loopStep = (dt) => loopTry('模擬', () => step(dt));
 function loop(ts) {
   if (booting) {
     last = ts;
@@ -469,7 +492,7 @@ function loop(ts) {
   const w0 = performance.now();
   FRAME.t0 = FRAME.at = w0;
   SFX.hush = TSTG.on; // 標題背景的示範現場不出聲
-  try {
+  loopTry('主迴圈', () => {
     frameFit();
     titleStageStep(dt);
     quickStep();
@@ -477,13 +500,13 @@ function loop(ts) {
     if (!paused && !mgmtHeld()) {
       if (TAC.open) {
         tacPaceTick();
-        step(dt * TAC.spd);
+        loopStep(dt * TAC.spd);
       } else if (WMU.on)
-        for (let i = wmgRate(); i > 0; i--) step(dt * TAC_PACE.hold); // 規劃水源時放慢；練習場等車時快轉
+        for (let i = wmgRate(); i > 0; i--) loopStep(dt * TAC_PACE.hold); // 規劃水源時放慢；練習場等車時快轉
       else {
         // 快轉拆成多步、每步同樣的 dt，同一種子結果不變（新手引導「等案件結案」也會自動快轉）
         const ff = spdEff();
-        for (let i = 0; i < ff; i++) step(dt);
+        for (let i = 0; i < ff; i++) loopStep(dt);
       }
     }
     // 需要玩家決定的事件：戰略速度回到 1×
@@ -501,7 +524,9 @@ function loop(ts) {
     spdSync();
     if (++warmN % 8 === 0) hospWarm();
     trainStep();
-    frameMark('sim');
+  });
+  frameMark('sim');
+  loopTry('畫面', () => {
     if (TAC.open) drawTac();
     else {
       // 手機版切到其他分頁時地圖收起、畫布寬高為 0：不畫地圖，後面的介面更新照常
@@ -518,7 +543,9 @@ function loop(ts) {
         drawDetailScene();
       }
     }
-    frameMark('draw');
+  });
+  frameMark('draw');
+  loopTry('面板', () => {
     sirenTick();
     inspTick();
     uiT += dt;
@@ -536,14 +563,7 @@ function loop(ts) {
         dh = '';
       }
     } else mt = 0;
-  } catch (err) {
-    faults++;
-    console.error(err);
-    inspErr(err, '主迴圈');
-    msg = '系統異常已跳過一次更新（' + faults + '）';
-    mt = 0;
-    dh = '';
-  }
+  });
   SFX.hush = false;
   frameMark('ui');
   FRAME.t0 = 0;

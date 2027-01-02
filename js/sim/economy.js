@@ -92,6 +92,17 @@ function econFree() {
   return { b, ot, maint, burden, pay, care, left: b.net - ot - maint - burden - pay - care };
 }
 
+/**
+ * 扣款並記帳，最多扣到 0：經費不夠就有多少扣多少，已經是赤字就不扣（不能把赤字當成負的扣款加回來）
+ * @param {string} cat 會計科目 @param {number} amt @returns {number} 實際扣掉的金額
+ */
+function payUpTo(cat, amt) {
+  const c = Math.min(Math.max(0, S.money), amt);
+  S.money -= c;
+  acctLog(cat, -c);
+  return c;
+}
+
 function econDailyTick() {
   const b = econDailyBudget(S.day, S.rep, S.nst);
   S.money += b.gross;

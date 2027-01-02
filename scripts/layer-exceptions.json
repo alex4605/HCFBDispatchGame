@@ -1,5 +1,6 @@
 {
   "js/data/train-levels.js": ["tacHistBoards", "tacHistStageUnits"],
+  "js/sim/auto-dispatch.js": ["guideHold"],
   "js/sim/borrow.js": ["tacHistBoards"],
   "js/sim/case-build.js": ["tacIsHistoric", "tacSecFoot"],
   "js/sim/case-hooks.js": ["shipClose", "stnRemember"],
@@ -48,7 +49,7 @@
   "js/sim/ship-quay.js": ["hwOff"],
   "js/sim/sim-incident-progress.js": ["hqGearStats"],
   "js/sim/sim-incident.js": ["tacIncident", "tacPaceCue"],
-  "js/sim/sim.js": ["guideHold", "stageDaily", "tacRdApproachM", "tacRdLeaveM"],
+  "js/sim/sim.js": ["stageDaily", "tacRdApproachM", "tacRdLeaveM"],
   "js/sim/stats.js": ["achCase", "stnRememberCase", "tacGrade", "tacShowRep"],
   "js/sim/term.js": ["secTermRenewSay"],
   "js/sim/water-agent.js": ["tacReady", "tacRoe"],

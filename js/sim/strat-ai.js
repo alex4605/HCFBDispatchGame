@@ -1,5 +1,31 @@
 // 戰略 AI：玩家在戰術畫面親自指揮時，代理勤務指揮中心的派遣、請求回覆、外部通報與公務勤務
 'use strict';
+/** 代理派遣一件案件 @param {any} inc */
+function stratCase(inc) {
+  if (autoWait(inc)) return;
+  const d = KIND[inc.k];
+  // 現場請求一律同意（增派、位置確認）
+  if (inc.req && !relReq(inc)) answer(inc, true, false);
+  if (inc.pm.ohca && !inc.pm.ptmArr && !inc.dai) emsDaCpr(inc, '（AI 代理）');
+  if (inc.pm.ohca && !inc.pm.ptmArr && !inc.pio) callPioneer(inc);
+  if (d.fire && !inc.dai && !d.wild && !d.road) {
+    inc.dai = 'esc';
+    inc.log.push({
+      w: '台',
+      s: '（AI 代理）請所有人往樓下或上風處疏散，低姿勢用濕毛巾摀住口鼻，不要搭電梯。',
+      t: S.t - inc.t0,
+    });
+  }
+  autoNotify(inc, '（AI 代理）');
+  // 派遣：初派依自訂編組或火警分級，其餘依需求補足（已派出未到的車也算在內，不會重複派）
+  if (autoNoSend(inc)) return;
+  if (!onScene(inc).length) {
+    if (!autoTriage(inc)) autoFirst(inc, (inc.calls || 1) >= 4 ? 2 : 1);
+  } else {
+    auto(inc);
+    reindex();
+  }
+}
 let stratT = 0;
 function stratAI(dt) {
   stratT -= dt;
@@ -17,36 +43,7 @@ function stratAI(dt) {
         fleetAct('replace', u.id);
         break;
       }
-  for (const inc of S.inc) {
-    if (inc.train) continue; // 消防學校訓練案件不由戰略 AI 派遣
-    const d = KIND[inc.k];
-    // 現場請求一律同意（增派、位置確認）
-    if (inc.req && !relReq(inc)) answer(inc, true, false);
-    if (inc.pm.ohca && !inc.pm.ptmArr && !inc.dai) emsDaCpr(inc, '（AI 代理）');
-    if (inc.pm.ohca && !inc.pm.ptmArr && !inc.pio) callPioneer(inc);
-    if (d.fire && !inc.dai && !d.wild && !d.road) {
-      inc.dai = 'esc';
-      inc.log.push({
-        w: '台',
-        s: '（AI 代理）請所有人往樓下或上風處疏散，低姿勢用濕毛巾摀住口鼻，不要搭電梯。',
-        t: S.t - inc.t0,
-      });
-    }
-    if (d.pow) powCall(inc, '（AI 代理）');
-    if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
-    if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
-    // 化災案件：通報環保署化災應變隊（加油站除外，多半不需要）
-    if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
-    // 派遣員會轉報農業局、已交給轄區分隊善後、進入收整階段或指揮官剛撤回車輛：不再自動補派回現場
-    if (referDue(inc) || incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t) continue;
-    // 派遣：火警先派分級編組，其餘依需求補足（已派出未到的車也算在內，不會重複派）
-    if (!onScene(inc).length && d.cls === '火警' && !d.wild && !d.road && !inc.al) {
-      sendLv(inc, (inc.calls || 1) >= 4 ? 2 : 1);
-      reindex();
-    }
-    auto(inc);
-    reindex();
-  }
+  for (const inc of S.inc.slice()) simTry(stratCase, inc);
   // 外縣市支援請求：轄區案件不多、待命車足夠時代為派遣
   for (const r of S.mr || [])
     if (!r.sent && S.inc.length <= 3 && mrPick(r)) {
