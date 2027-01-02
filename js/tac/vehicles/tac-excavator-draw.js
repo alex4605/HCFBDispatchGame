@@ -190,7 +190,7 @@ function tacDrawDigger(g, s, arm, wk, o = {}) {
   g.rotate(wk);
   excArm(g, s, s * arm, o);
   excHouse(g, s);
-  skyCar(g, 'exc', s * 1.3, s * 1.04, 2.6);
+  skyCar(g, 'exc', s * 1.3, s * 1.04, 2);
   // 車頂旋轉警示燈
   const lit = o.on && ((o.T || 0) * 1.4) % 1 < 0.45;
   g.fillStyle = '#1b1e22';

@@ -34,11 +34,14 @@ const a = createAppSandbox({ seed: 8 }).run(`(() => {
         && (!B.out || inR(q) || B.L.N.some((n) => n.ty === 'hall' && inR(G.r(n.c))));
     });
     const x = B.cells.find((y) => y.rub && y.f === B.bf);
-    const st = RNG_ST;
+    const st = RNG_ST, car = skyCar, hs = [];
+    skyCar = (...v) => { hs.push(v[4]); car(...v); }; // 車高要在受光表裡，否則夜間被車燈照到會出錯
     for (const act of ['dig', 'go', '']) {
       B.exc = { on: 1, at: 0, f: x.f, c: x.c, to: act ? [x.f, x.c] : null, act, t: 2, n: 2 };
       for (const T of [0.5, 3, 5, 7]) tacExcDraw(g, G, B, B.bf, T);
     }
+    skyCar = car;
+    o['lit_' + k] = hs.length > 0 && hs.every((h) => !!SKY_ROOF[h]);
     o['rng_' + k] = RNG_ST === st;
     // 道路畫布也要看得到怪手
     if (k === 'slide') {
