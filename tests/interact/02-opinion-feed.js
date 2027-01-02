@@ -99,30 +99,30 @@ const feedCheck = createAppSandbox({ seed: 23 }).run(`(() => {
     const oneAct = new Set([99001]);
     const JOKE_RE = /創作文|業配|葉佩雯|電梯向下|雀食|推簽名檔|專業五樓|笑死|媽我在這|雞排/;
     const seriousReplies = [
-      ...sampleReplies({ src: 'PTT 港都板', user: 'a', mood: 'pos', text: '謝謝救護員把家人救回來', incId: 0, familyThanks: 1 }, emptyAct),
-      ...sampleReplies({ src: 'Threads', user: 'b', mood: 'urg', text: '剛剛報平安了大家還好嗎', incId: 0, severePost: 1 }, emptyAct),
-      ...sampleReplies({ src: 'PTT 港都板', user: 'c', mood: 'neg', text: '現場好像少了雲梯車', incId: 99001, dispatchIssue: 1 }, oneAct),
-      ...sampleReplies({ src: 'PTT 港都板', user: 'd', mood: 'urg', text: '中山路有人 OHCA 倒地救護員在壓胸', incId: 99001, style: 'serious' }, oneAct),
+      ...sampleReplies({ src: '港灣BBS 港都板', user: 'a', mood: 'pos', text: '謝謝救護員把家人救回來', incId: 0, familyThanks: 1 }, emptyAct),
+      ...sampleReplies({ src: '短文牆', user: 'b', mood: 'urg', text: '剛剛報平安了大家還好嗎', incId: 0, severePost: 1 }, emptyAct),
+      ...sampleReplies({ src: '港灣BBS 港都板', user: 'c', mood: 'neg', text: '現場好像少了雲梯車', incId: 99001, dispatchIssue: 1 }, oneAct),
+      ...sampleReplies({ src: '港灣BBS 港都板', user: 'd', mood: 'urg', text: '中山路有人 OHCA 倒地救護員在壓胸', incId: 99001, style: 'serious' }, oneAct),
     ];
     const seriousGuardOk = seriousReplies.every((r) => !JOKE_RE.test(r));
 
-    const pttReps = sampleReplies({ src: 'PTT 八卦板', user: 'u1', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
-    const threadsReps = sampleReplies({ src: 'Threads', user: 'u2', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
-    const bahaReps = sampleReplies({ src: '巴哈場外', user: 'u3', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
+    const pttReps = sampleReplies({ src: '港灣BBS 八卦板', user: 'u1', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
+    const threadsReps = sampleReplies({ src: '短文牆', user: 'u2', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
+    const bahaReps = sampleReplies({ src: '電玩論壇', user: 'u3', mood: 'neu', text: '南部粽才是王道', incId: 0 }, emptyAct);
     const platformMatchOk =
       pttReps.some((r) => /專業五樓|推簽名檔|低調推|專業推/.test(r)) &&
       threadsReps.every((r) => !/專業五樓|推簽名檔|電梯向下/.test(r)) &&
       bahaReps.some((r) => /電梯向下|神串留名|朝聖/.test(r)) &&
       threadsReps.some((r) => /確實|雀食\\.jpg|同感|留友看|鴿子封包/.test(r));
 
-    const offReps = sampleReplies({ src: 'PTT 棒球板', user: 'u4', mood: 'pos', text: '祭品紅茶', incId: 0, style: 'offering' }, emptyAct);
-    const drmReps = sampleReplies({ src: 'PTT 八卦板', user: 'u5', mood: 'neu', text: '夢到內幕', incId: 0, style: 'dream' }, emptyAct);
-    const ficReps = sampleReplies({ src: 'Dcard 閒聊', user: 'u6', mood: 'neu', text: '超扯故事', incId: 0, style: 'fiction' }, emptyAct);
-    const adReps = sampleReplies({ src: 'Threads', user: 'u7', mood: 'pos', text: '非業配分享', incId: 0, style: 'ad' }, emptyAct);
-    const psySongReps = sampleReplies({ src: 'PTT 港都板', user: 'u8', mood: 'neu', text: '有一首歌副歌一直喵喵喵', incId: 0, style: 'psychic' }, emptyAct);
-    const psyShopReps = sampleReplies({ src: 'Threads', user: 'u8b', mood: 'neu', text: '港都有一間紅色招牌的麵線', incId: 0, style: 'psychic' }, emptyAct);
-    const sgtReps = sampleReplies({ src: 'Threads', user: 'u9', mood: 'pos', text: '裝備超帥', incId: 0, style: 'sighting' }, emptyAct);
-    const liveIncReps = sampleReplies({ src: '港都爆料公社', user: 'u10', mood: 'neu', text: '中山路消防車停路邊', incId: 99001 }, oneAct);
+    const offReps = sampleReplies({ src: '港灣BBS 棒球板', user: 'u4', mood: 'pos', text: '祭品紅茶', incId: 0, style: 'offering' }, emptyAct);
+    const drmReps = sampleReplies({ src: '港灣BBS 八卦板', user: 'u5', mood: 'neu', text: '夢到內幕', incId: 0, style: 'dream' }, emptyAct);
+    const ficReps = sampleReplies({ src: '匿名論壇 閒聊', user: 'u6', mood: 'neu', text: '超扯故事', incId: 0, style: 'fiction' }, emptyAct);
+    const adReps = sampleReplies({ src: '短文牆', user: 'u7', mood: 'pos', text: '非業配分享', incId: 0, style: 'ad' }, emptyAct);
+    const psySongReps = sampleReplies({ src: '港灣BBS 港都板', user: 'u8', mood: 'neu', text: '有一首歌副歌一直喵喵喵', incId: 0, style: 'psychic' }, emptyAct);
+    const psyShopReps = sampleReplies({ src: '短文牆', user: 'u8b', mood: 'neu', text: '港都有一間紅色招牌的麵線', incId: 0, style: 'psychic' }, emptyAct);
+    const sgtReps = sampleReplies({ src: '短文牆', user: 'u9', mood: 'pos', text: '裝備超帥', incId: 0, style: 'sighting' }, emptyAct);
+    const liveIncReps = sampleReplies({ src: '港都爆料站', user: 'u10', mood: 'neu', text: '中山路消防車停路邊', incId: 99001 }, oneAct);
     const styleReplyOk =
       offReps.some((r) => /卡祭品/.test(r)) &&
       offReps.every((r) => !/雞排/.test(r)) &&

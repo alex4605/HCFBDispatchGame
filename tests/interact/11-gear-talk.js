@@ -73,7 +73,7 @@ const mem98 = (() => {
     S.t = t0 + DAY_LEN * 3; o.forget = !stnMemOf(u.si).length; S.t = t0;
     o.pure = JSON.stringify(S) === save;
     // 台詞形狀：1～4 句、代入後不超過 24 字，沒有漏代入的記號
-    const e = { t: S.t, ad: '中山四路', n: 12, u: '鳳山11', h: '高醫', h2: '長庚' }, all = [];
+    const e = { t: S.t, ad: '中山四路', n: 12, u: '鳳山11', h: '港醫', h2: '港都長青' }, all = [];
     for (const T of [TALK_CASE, TALK_CASE_OLD, CC_RECENT]) for (const k in T) { const f = talkFill(T[k], e); if (f.length !== T[k].length) o.bad = k; all.push(...f); }
     for (const k in TALK_PET) all.push(...TALK_PET[k]);
     const bad = all.filter((l) => l.length > 4 || l.some((s) => !s || s.length > 24 || /[{}]/.test(s)));

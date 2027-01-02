@@ -14,10 +14,10 @@ import {
 
 /** 醫護自己的帳號（虛構） */
 const STAFF: readonly OpUserPair[] = [
-  ['Threads', '急診大夜第三天'],
-  ['Dcard 護理板', '匿名・檢傷站'],
-  ['Threads', '花上衣護理師'],
-  ['Instagram', '白袍口袋破洞'],
+  ['短文牆', '急診大夜第三天'],
+  ['匿名論壇 護理板', '匿名・檢傷站'],
+  ['短文牆', '花上衣護理師'],
+  ['相片牆', '白袍口袋破洞'],
 ];
 
 type Kind = 'full' | 'resus' | 'ref' | 'queue' | 'dc' | 'cath' | 'coord' | 'quiet';

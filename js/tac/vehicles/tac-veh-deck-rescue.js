@@ -186,7 +186,7 @@ function tacDeckArff(k, g, u, T, L, W) {
   reflect(hw - W * 0.1);
   R(x0, -W * 0.06, bl, W * 0.12, red);
   if (cfg && cfg.arff_turret === 'hret') {
-    // HRET 伸縮臂穿刺噴嘴（Snozzle）
+    // HRET 伸縮臂穿刺噴嘴
     g.fillStyle = '#1e293b';
     g.beginPath();
     g.arc(x0 + bl * 0.22, 0, W * 0.22, 0, TAU);

@@ -347,7 +347,7 @@ function dMedRescue(inc, d) {
                   (rhyMap[inc.pm.ohcaRhythm] || 'PEA') +
                   ' · 持續壓胸給藥）</span>'
                 : stg === 'pioneer'
-                  ? '<span style="color:#34d399;font-weight:600">急救先鋒壓胸中' +
+                  ? '<span style="color:#34d399;font-weight:600">CPR志願者壓胸中' +
                     (inc.pioAed ? '（AED 已貼片）' : '') +
                     '</span>'
                   : '<span style="color:var(--red);font-weight:600">OHCA 待救（無脈搏）</span>';
@@ -357,7 +357,7 @@ function dMedRescue(inc, d) {
           (inc.dai === 'cpr'
             ? '<span style="color:var(--grn)">線上指導中</span>'
             : '<span style="color:var(--red)">未實施</span>') +
-          ' · 急救先鋒：' +
+          ' · CPR志願者：' +
           (inc.pio === 2
             ? '<span style="color:var(--grn)">壓胸中' + (inc.pioAed ? '（AED）' : '') + '</span>'
             : inc.pio === 1

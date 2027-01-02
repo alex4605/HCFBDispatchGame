@@ -186,18 +186,18 @@ function dExternal(inc) {
   if (Kx.cls === '救護' && !deadCase) {
     h +=
       inc.pio === 0
-        ? '<button data-ext="pio" title="向周邊志願 CPR／AED 人員發送推播，提前到場壓胸">推播急救先鋒</button>'
+        ? '<button data-ext="pio" title="向周邊志願 CPR／AED 人員發送推播，提前到場壓胸">推播CPR志願者</button>'
         : inc.pio === 1
-          ? '<span class="tag" style="background:var(--amb)">急救先鋒前往中 ' +
+          ? '<span class="tag" style="background:var(--amb)">CPR志願者前往中 ' +
             Math.ceil(inc.pioT) +
             ' 秒' +
             (inc.pioAed ? '（AED）' : '') +
             '</span>'
           : inc.pio === 2
-            ? '<span class="tag" style="background:var(--grn)">急救先鋒壓胸中' +
+            ? '<span class="tag" style="background:var(--grn)">CPR志願者壓胸中' +
               (inc.pioAed ? '（AED）' : '') +
               '</span>'
-            : '<span class="tag" style="background:#3a3a35;color:var(--fg2)">急救先鋒無響應／已解除</span>';
+            : '<span class="tag" style="background:#3a3a35;color:var(--fg2)">CPR志願者無響應／已解除</span>';
     // Doctor Car／MSU：由分流護理師向醫院請求，玩家無法主動派遣
     const dcTag = (v, t, nm, col) =>
       v === DOC_ST.going

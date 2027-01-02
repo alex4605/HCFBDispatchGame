@@ -313,7 +313,7 @@ module.exports = async (b) => {
     r.resCheck,
   );
   ok(
-    '電腦派遣員：電線掉落案件自動通報台電斷電並順利結案不卡住',
+    '電腦派遣員：電線掉落案件自動通報電力公司斷電並順利結案不卡住',
     r.plCheck.spawned && r.plCheck.plPow1 && r.plCheck.plDone && !errs.length,
     r.plCheck,
   );

@@ -197,10 +197,10 @@ export type LorePost = readonly [cat: 'ff' | 'vol' | 'livelihood', mood: OpMood,
 
 /** 消防人員口吻的貼文帳號（ff：分隊、勤指中心內部視角） */
 const LORE_FF_USERS: readonly (readonly [string, string])[] = [
-  ['Dcard 消防板', '分隊小隊員'],
-  ['PTT 港都板', 'ff_night_shift'],
-  ['Threads', '水箱車駕駛阿德'],
-  ['Dcard 消防板', '勤指的家屬'],
+  ['匿名論壇 消防板', '分隊小隊員'],
+  ['港灣BBS 港都板', 'ff_night_shift'],
+  ['短文牆', '水箱車駕駛阿德'],
+  ['匿名論壇 消防板', '勤指的家屬'],
 ];
 
 type PostLine = Line<LorePost>;

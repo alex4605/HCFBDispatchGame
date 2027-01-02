@@ -106,7 +106,7 @@ function tacRescTask(inc, B, q, k, cl, dt) {
         q.vcfg && q.vcfg.bloodOn
           ? '、啟動加壓加溫全血輸注'
           : q.vcfg && q.vcfg.istatOn
-            ? '、以 i-STAT 監測血鉀與血氣'
+            ? '、以手持血氣分析儀監測血鉀與血氣'
             : q.ty === 'med'
               ? '、建立靜脈管路輸液'
               : '';
@@ -228,14 +228,14 @@ function tacExtrStep(inc, B, q, cl, dt) {
   cl.holdW = 0;
   cl.selfC = 0;
   cl.crW = 0;
-  // 擠壓症候群：受壓超過 90 秒、釋放前沒有醫療處置（若 99 特搜醫療組配備 i-STAT／全血加溫輸血器可及時攔截搶救）
+  // 擠壓症候群：受壓超過 90 秒、釋放前沒有醫療處置（若 99 特搜醫療組配備手持血氣分析儀／全血加溫輸血器可及時攔截搶救）
   const crush = tacHeavy(B, cl) && (cl.pT || 0) > 90;
   const advMed = onScene(inc).some((u) => u.st === 'work' && u.vstats && (u.vstats.istatOn || u.vstats.bloodOn));
   if (crush && !tacCared(cl)) {
     if (advMed) {
       cl.vh = Math.max(0.18, (cl.vh || 0.6) - 0.08);
-      radio(inc, '救護組', '特搜醫療組即時以 i-STAT 攔截高血鉀並啟動全血加溫輸血，成功穩住擠壓症候群休克！');
-      tacEvt(inc, B, 'milestone', 'i-STAT／全血攔截擠壓症候群');
+      radio(inc, '救護組', '特搜醫療組即時以手持血氣分析儀攔截高血鉀並啟動全血加溫輸血，成功穩住擠壓症候群休克！');
+      tacEvt(inc, B, 'milestone', '手持血氣分析儀／全血攔截擠壓症候群');
     } else {
       cl.vh = Math.max(0.02, (cl.vh || 0.6) - 0.35);
       (B.viol || (B.viol = {})).crush = 1;

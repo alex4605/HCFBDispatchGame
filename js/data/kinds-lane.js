@@ -599,7 +599,7 @@ Object.assign(KITEM, {
   },
   concert: { ems: ['生命徵象監視器（12 導程）', '擔架'] },
   barnfire: { water: ['1.5 吋瞄子', '水線與分水器'], ems: ['燒燙傷包', '高級呼吸道套組'], cmd: ['人員管制板'] },
-  paraglide: { rescue: ['繩索與三腳架', 'SKED 軟式擔架'], ems: ['外傷急救包', '擔架'] },
+  paraglide: { rescue: ['繩索與三腳架', '捲式擔架'], ems: ['外傷急救包', '擔架'] },
   mixpill: { ems: ['生命徵象監視器（12 導程）', 'IV 輸液包'] },
   coldstore: {
     water: ['2.5 吋瞄子', '水線與分水器'],
@@ -618,7 +618,7 @@ Object.assign(KITEM, {
   },
   fencespike: { rescue: ['破壞器材組'], ems: ['外傷急救包', 'IV 輸液包'] },
   wellfall: {
-    rescue: ['繩索與三腳架', '五用氣體偵測器', 'SKED 軟式擔架'],
+    rescue: ['繩索與三腳架', '五用氣體偵測器', '捲式擔架'],
     ems: ['外傷急救包', '擔架'],
     cmd: ['人員管制板'],
   },

@@ -245,7 +245,7 @@ const ACH_LIST = [
       {
         id: 'pioneer',
         n: '萬中選一的勇者呀',
-        d: '親自推播一次急救先鋒，通知附近的 CPR 志願者',
+        d: '親自推播一次CPR志願者APP，通知附近受過訓練的民眾',
         q: '後半段寫了什麼我也不知道，反正鞋子已經穿好了',
         m: 1,
         v: () => achCnt('pioneer'),
@@ -562,7 +562,7 @@ function achCase(inc, ok, rep) {
   achSave();
 }
 
-/** 玩家按下「推播急救先鋒」（派遣員、分流護理師自動推播的不算；有沒有人接單都算） @param {any} inc */
+/** 玩家按下「推播CPR志願者」（派遣員、分流護理師自動推播的不算；有沒有人接單都算） @param {any} inc */
 function achPioneer(inc) {
   if (ACH.off || S.side || !inc || inc.train || inc.pio !== 0) return;
   ACH.c.pioneer = achCnt('pioneer') + 1;

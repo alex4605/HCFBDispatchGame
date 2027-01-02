@@ -1,4 +1,4 @@
-// 案件與戰術面板立繪卡：DOA、T-CERT、防爆小組（EOD）、毒化災應變隊（EPA）、急救先鋒、
+// 案件與戰術面板立繪卡：DOA、T-CERT、防爆小組（EOD）、毒化災應變隊（EPA）、CPR志願者、
 // CIT 警消衛協同、破門警方會同、OHCA 心電監測、急產分娩、RTF 警政特勤分層
 // 這裡決定標題、狀態與說明文字，並即時連動案件／戰術狀態；到場單位的人物畫在 portraits-scene.js
 'use strict';
@@ -192,7 +192,7 @@ function portraitEpaHTML(inc, B, opt) {
   );
 }
 
-// A3. 急救先鋒（CPR／AED 志願者）
+// A3. CPR志願者（帶 AED 的志願民眾）
 function portraitPioneerHTML(inc) {
   const pio = inc ? inc.pio | 0 : 0;
   const aed = !!(inc && inc.pioAed);
@@ -207,7 +207,7 @@ function portraitPioneerHTML(inc) {
           's' +
           (aed ? ' · 攜帶 AED' : '') +
           '）</span>'
-        : '<span style="color:#94a3b8">○ 尚未有周邊急救先鋒響應</span>';
+        : '<span style="color:#94a3b8">○ 尚未有周邊CPR志願者響應</span>';
   const svg = sceneSVG(
     'pio' + (aed ? 1 : 0),
     () =>
@@ -215,12 +215,12 @@ function portraitPioneerHTML(inc) {
         ...PIONEER_CAST,
         front: (/** @type {any} */ K) => pkTag(31, 74, 'CPR', '#c8ee7a', '#1d4a20') + (aed ? pkAed(K) : ''),
       }),
-    '急救先鋒',
+    'CPR志願者',
     pio === 2 ? 'rgba(74,222,128,.65)' : 'rgba(45,212,191,.55)',
   );
   return _portraitWrap(
     svg,
-    '聽見 AED · 急救先鋒志願者',
+    'CPR志願者APP · 推播響應',
     '#5eead4',
     badge,
     '救護車抵達前由受訓市民先行實施高品質壓胸與電擊，顯著延緩腦部缺氧惡化。',

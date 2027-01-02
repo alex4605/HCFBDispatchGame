@@ -1,6 +1,6 @@
 // 每幀模擬更新：OHCA 病況變化與現場的救護回報
 'use strict';
-// OHCA 五階段心律狀態機：1.待救(arrest) -> 2.急救先鋒到場(pioneer) -> 3.可電擊(cpr_shock) / 4.不可電擊(cpr_nonshock) -> 5.ROSC(rosc)
+// OHCA 五階段心律狀態機：1.待救(arrest) -> 2.CPR志願者到場(pioneer) -> 3.可電擊(cpr_shock) / 4.不可電擊(cpr_nonshock) -> 5.ROSC(rosc)
 function stepOhcaState(inc, dt, first) {
   if (!inc || !inc.pm || !inc.pm.ohca || inc.pm.dead) return;
   if (!inc.pm.ohcaStage) initOhcaState(inc);

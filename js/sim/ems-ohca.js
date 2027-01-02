@@ -1,7 +1,7 @@
 // OHCA 救活度：後台依 Utstein 因子（目擊、初始心律、無血流時間、旁人 CPR、病因、年齡）估算「還救不救得回來」
 // - 決定 ROSC 機率；TOR 只用在救活度低的個案；Doctor Car 與 ECPR 只投入救活度高的個案
 // - 評鑑依救活度調整：救回難救的個案加分，預後極差未救回不列缺失
-// - 報案人可能拒絕或無法執行 DA-CPR；急救先鋒有時比救護車晚到
+// - 報案人可能拒絕或無法執行 DA-CPR；CPR志願者有時比救護車晚到
 'use strict';
 
 /** 初始心律的基礎存活潛力 */
@@ -37,7 +37,7 @@ function emsOhcaInit(inc) {
   pm.ohcaHT = emsOhcaPickCause(inc, imp, kid);
 }
 
-/** 是否有人在壓胸：救護人員、急救先鋒，或接受線上指導的報案人 */
+/** 是否有人在壓胸：救護人員、CPR志願者，或接受線上指導的報案人 */
 function emsOhcaCprOn(inc, emsWorking) {
   if (emsWorking) return 2;
   if (inc.pio === 2) return 1;
@@ -66,7 +66,7 @@ function emsOhcaSv(inc) {
   sv *= pm.ohcaEtio || 1;
   const age = pm.ohcaAge || 60;
   sv *= age > 80 ? 0.7 : age > 70 ? 0.85 : 1;
-  // 急救先鋒帶 AED 早期電擊
+  // CPR志願者帶 AED 早期電擊
   if (inc.pio === 2 && inc.pioAed && pm.ohcaShockable) sv *= 1.3;
   sv *= Math.exp(-(pm.ohcaNf || 0) / EMS_OHCA_NF_K) * Math.exp(-(pm.ohcaLf || 0) / EMS_OHCA_LF_K);
   return Math.max(0, Math.min(0.95, sv));

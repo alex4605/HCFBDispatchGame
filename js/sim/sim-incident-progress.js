@@ -38,22 +38,22 @@ function stepAgencies(inc, Kd, dt, first) {
   agriStep(inc, dt);
   if (inc.pio === 1) {
     inc.pioT -= dt;
-    // 急救先鋒有時比救護車晚到：救護人員已接手就取消
+    // CPR志願者有時比救護車晚到：救護人員已接手就取消
     const emsFirst = inc.pm.ohca && onScene(inc).some((u) => (u.st === 'work' || u.st === 'tx') && isAmb(u));
     if (emsFirst) {
       inc.pio = -1;
-      radio(inc, '急救先鋒', '救護車已先到場接手，志願人員取消前往。');
+      radio(inc, 'CPR志願者', '救護車已先到場接手，志願人員取消前往。');
     } else if (inc.pioT <= 0) {
       if (inc.pm.ohca) {
         inc.pio = 2;
         radio(
           inc,
-          '急救先鋒',
+          'CPR志願者',
           '志願 CPR 人員已抵達現場接手高品質壓胸' + (inc.pioAed ? '，並已貼上 AED 進行心律分析' : '') + '！',
         );
       } else {
         inc.pio = -1;
-        radio(inc, '急救先鋒', '志願人員已抵達，確認傷患尚有意識與呼吸，陪同等候救護車。');
+        radio(inc, 'CPR志願者', '志願人員已抵達，確認傷患尚有意識與呼吸，陪同等候救護車。');
       }
     }
   }
@@ -299,12 +299,12 @@ function closeIncident(inc, i) {
     if (inc.pio === 2) {
       S.score += 70;
       rg += repGain(inc.pioAed ? 2.2 : 1.4, 'OHCA 處置', inc);
-      tail += '；急救先鋒提前接手 CPR' + (inc.pioAed ? '＋AED' : '');
+      tail += '；CPR志願者提前接手 CPR' + (inc.pioAed ? '＋AED' : '');
     }
     if (onScene(inc).some((u) => u.vstats && u.vstats.lucasOn)) {
       S.score += 50;
       rg += repGain(1.2, 'OHCA 處置', inc);
-      tail += '；LUCAS 自動 CPR 持續高品質按壓';
+      tail += '；自動 CPR 機持續高品質按壓';
     }
     if (inc.pm.ohcaRosc) {
       S.score += 120;

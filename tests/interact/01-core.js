@@ -450,7 +450,7 @@ const stratCheck = sb.run(`(() => {
   radio(pInc, '鼓嶺11', '請求增派水箱車一組');
   radio(pInc, '鼓嶺11', '水線佈設完成,水壓正常');
   radio(pInc, '110', '現場已淨空');
-  radio(pInc, '受理', '已通報台電12:30斷電');
+  radio(pInc, '受理', '已通報電力公司12:30斷電');
   const normUnitOk =
     radioNormText('現場無異狀') === '現場無異狀。' &&
     radioNormText('你們派人了嗎') === '你們派人了嗎？' &&

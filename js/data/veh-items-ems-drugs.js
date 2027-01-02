@@ -56,7 +56,7 @@ Object.assign(VEH_ITEMS, {
         p: 0,
         cost: 12,
         bloodTypeOn: 1,
-        desc: '1×1 格｜EldonCard 床邊 2 分鐘 ABO／Rh 快速血型定型卡（不耗電）：輔助重創大出血現場備血通報，與 LTOWB 全血輸注協同增效',
+        desc: '1×1 格｜床邊 2 分鐘 ABO／Rh 快速血型定型卡（不耗電）：輔助重創大出血現場備血通報，與 LTOWB 全血輸注協同增效',
       },
     },
     order: ['none', 'eldon'],

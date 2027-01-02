@@ -148,7 +148,7 @@ export const OP_CIVIC_COMMENTS_LIFE: readonly OpCivicCommentItem[] = [
     cat: 'livelihood',
     mood: 'neu',
     tod: 'day',
-    text: '剛剛在騎樓發現一間沒有招牌、連 Google 地圖都沒標記的肉圓攤，坐滿在地阿伯，這才是真正隱藏版美食 (・ω・)ノ',
+    text: '剛剛在騎樓發現一間沒有招牌、連手機地圖都沒標記的肉圓攤，坐滿在地阿伯，這才是真正隱藏版美食 (・ω・)ノ',
   },
   {
     cat: 'debate',
@@ -340,7 +340,7 @@ export const OP_CIVIC_COMMENTS_LIFE: readonly OpCivicCommentItem[] = [
     cat: 'tech',
     mood: 'neu',
     tod: 'all',
-    text: '問我為什麼電腦螢幕旁邊永遠擺一包綠色乖乖？不要問，你會怕，這屬於資深工程師的形而上防禦結界 (・ω・)ノ',
+    text: '問我為什麼電腦螢幕旁邊永遠擺一包綠色包裝的餅乾？不要問，你會怕，這屬於資深工程師的形而上防禦結界 (・ω・)ノ',
   },
   {
     cat: 'life',

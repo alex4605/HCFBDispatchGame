@@ -1,4 +1,4 @@
-// 到場單位的立繪：T-CERT、防爆小組、毒化災應變隊、急救先鋒、CIT 協同、破門會同員警、快打警力與特勤（國軍在 portraits-army.js）
+// 到場單位的立繪：T-CERT、防爆小組、毒化災應變隊、CPR志願者、CIT 協同、破門會同員警、快打警力與特勤（國軍在 portraits-army.js）
 // 和局本部人物用同一套畫法（portrait-kit.js）；卡片上的文字與狀態在 portraits.js、portraits-special.js
 // 心電圖、急產、明顯死亡、傷病示意等是現場狀況圖，不是人物，畫在各自的檔案
 'use strict';
@@ -369,7 +369,7 @@ const RTF_CAST = {
   },
 };
 
-/** 急救先鋒：便服市民，手上提著 AED */
+/** CPR志願者：便服市民，手上提著 AED */
 const PIONEER_CAST = {
   skin: 'light',
   face: 'oval',

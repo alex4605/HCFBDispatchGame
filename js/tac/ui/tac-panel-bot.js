@@ -72,7 +72,7 @@ const TAC_PORT = [
   ['五用氣體偵測器', '五用氣體偵測器'],
   ['正壓排煙機', '送風機'],
   ['負壓排煙機與排煙管', '排風機'],
-  ['SKED 軟式擔架', 'SKED 擔架'],
+  ['捲式擔架', '捲式擔架'],
   ['生命探測器', '生命探測器'],
   ['大傷包', '大傷包'],
   ['醫療帳篷', '醫療帳篷'],
@@ -98,7 +98,7 @@ function tacGear(B, q) {
     if ((n === 'RIT 包' || n === '快充 RIT 包') && !(q.task === 'rit' || q.task === 'ritgo')) continue;
     if ((n === '送風機' && !(B.ppv && q.task === 'ppv')) || (n === '排風機' && q.task !== 'npv')) continue;
     if (n === '生命探測器' && !(q.task === 'search' || q.task === 'search2' || q.task === 'locate')) continue;
-    if (n === 'SKED 擔架' && !(q.task === 'search' || q.task === 'search2' || (q.carry && !q.escort))) continue;
+    if (n === '捲式擔架' && !(q.task === 'search' || q.task === 'search2' || (q.carry && !q.escort))) continue;
     if (
       (n === '油壓剪' ||
         n === '電動剪' ||

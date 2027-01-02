@@ -120,7 +120,7 @@ function stepCC(dt) {
   for (const inc of ccOrder()) {
     if (inc.train || !addrKnown(inc) || guideHold(inc)) continue;
     const d = KIND[inc.k];
-    // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播急救先鋒，以及生產／外傷線上指導
+    // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播CPR志願者，以及生產／外傷線上指導
     if (cc.nurse > 0 && cc.nurseOn) {
       const deadCase = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
       // 救護人員接觸後才確認的 OHCA（ptmArr）由現場處置，不再指導報案人壓胸
@@ -140,7 +140,7 @@ function stepCC(dt) {
         inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
       }
     }
-    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報台電斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
+    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報電力公司斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
     // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
     // 沒有人受傷的動物報案等著轉報農業局，也不派車（派了就變成本局自己處理）
     const noAuto = referDue(inc) || incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t;

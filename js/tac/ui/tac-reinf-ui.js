@@ -1,5 +1,5 @@
 // 戰術指揮：單位動態與請求增援（「現場車輛」面板的下半部，見 tac-fleet-ui.js）
-// 1) 火警升級與車種增援  2) 外部支援（110、電力公司斷電、毒化災應變隊、急救先鋒、跨縣市支援；原本只能在戰略畫面按）
+// 1) 火警升級與車種增援  2) 外部支援（110、電力公司斷電、毒化災應變隊、CPR志願者、跨縣市支援；原本只能在戰略畫面按）
 // 3) 單位動態：在路上（含預估到達）、循環送水、送醫／醫院交接／清消整備（可設定完成後返回現場）
 'use strict';
 const tacEta = (u) => {
@@ -196,9 +196,10 @@ function tacReinfHTML(inc, B, nf) {
   if (Kx.cls === '救護' && !dead)
     h +=
       inc.pio === 0
-        ? '<button data-text="pio" title="向周邊志願 CPR／AED 人員發送推播，提前到場壓胸">❤️ 推播急救先鋒</button>'
+        ? '<button data-text="pio" title="向周邊志願 CPR／AED 人員發送推播，提前到場壓胸">❤️ 推播CPR志願者</button>'
         : tag(
-            '❤️ 急救先鋒' + (inc.pio === 1 ? '前往中 ' + tacRS(inc.pioT) : inc.pio === 2 ? '壓胸中' : '無響應／已解除'),
+            '❤️ CPR志願者' +
+              (inc.pio === 1 ? '前往中 ' + tacRS(inc.pioT) : inc.pio === 2 ? '壓胸中' : '無響應／已解除'),
           );
   h += '</div>';
   if (Kx.pol && inc.pol < POL_ST.here)

@@ -1,8 +1,8 @@
-// 傷患的搬運包裝：創傷有脊椎或骨盆疑慮的上長背板（車上改裝抽吸式固定擔架就用那個），由狹窄或陡峭處救出來的包在 SKED 捲式擔架裡
+// 傷患的搬運包裝：創傷有脊椎或骨盆疑慮的上長背板（車上改裝抽吸式固定擔架就用那個），由狹窄或陡峭處救出來的包在捲式擔架裡
 // 由編號換算，不用亂數，不影響搬運時間與處置結果；畫法見 tac-draw-pack.js
 'use strict';
 
-/** 救出來時會包 SKED 的案類與機率：局限空間、豎井、山域、高處 @type {Record<string, number>} */
+/** 救出來時會包捲式擔架的案類與機率：局限空間、豎井、山域、高處 @type {Record<string, number>} */
 const EMS_PACK_SKED = { confined: 0.95, sewer: 0.95, sinkhole: 0.85, mrescue: 0.9, height: 0.8, fall: 0.6, drainfall: 0.6, hypothermia: 0.6, fishing: 0.5, mci: 0.2 }; // prettier-ignore
 /** 沒有病情診斷時，看受傷機轉就先上長背板的案類 */
 const EMS_PACK_BOARD = new Set(['rtc', 'hiway', 'train', 'derail', 'collapse', 'crane', 'fall', 'polrtc', 'majortrauma', 'transit', 'moto', 'scaffold', 'mci']); // prettier-ignore

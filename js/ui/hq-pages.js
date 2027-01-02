@@ -89,7 +89,7 @@ function hqCCHTML() {
     cc.nurse +
     '/2' +
     (S.nurseSaved ? ' · 已免派 ' + S.nurseSaved + ' 車' : '') +
-    '</span><br><span class="sub">自動 DA-CPR、推播急救先鋒、篩檢不緊急救護勸導免派車 · ' +
+    '</span><br><span class="sub">自動 DA-CPR、推播CPR志願者、篩檢不緊急救護勸導免派車 · ' +
     fmtMoney(ECON.ccNurseHire) +
     '（維護 ' +
     fmtMoney(ECON.ccNurseUpkeep) +

@@ -38,7 +38,7 @@ const HOSP_PT_GOWN = ['#b4cee6', '#cddcc2', '#dfcbdd', '#e4d8b6'];
 
 /**
  * 躺著的病人（a 為腳的方向）：外觀由編號決定；床上的人換了病人服，剛送來的還穿自己的衣服。危急的戴氧氣面罩
- * 到院前心跳停止的敞開上衣、貼去顫貼片；上了長背板或 SKED 的，換到病床上之前都還包著；做心電圖時男性敞開上衣，女性由領口拉線
+ * 到院前心跳停止的敞開上衣、貼去顫貼片；上了長背板或捲式擔架的，換到病床上之前都還包著；做心電圖時男性敞開上衣，女性由領口拉線
  * @param {any} G @param {{ x: number, y: number, a: number, ecg?: number }} s @param {boolean} crit @param {number} [id] @param {number} [own] 1 為穿自己的衣服
  */
 function hospPatient(G, s, crit, id = 0, own = 0) {

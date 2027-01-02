@@ -3,7 +3,7 @@
 // 每日結算時自動存檔；遊戲選單「存檔」可手動存檔、讀檔、匯出／匯入 JSON 檔
 'use strict';
 const SAVE_KEY = 'hcfb.save',
-  SAVE_VER = 8;
+  SAVE_VER = 9;
 // 只屬於當下進行狀態的欄位，不寫入存檔（讀檔後由新局重新產生）
 const SAVE_S_SKIP = new Set([
   'units',
@@ -112,6 +112,14 @@ function saveSnapshot() {
   );
 }
 
+/** 第 9 版換掉的名稱：[舊, 新] */
+const SAVE_RENAME = [
+  ['SKED 軟式擔架', '捲式擔架'],
+  ['自動 CPR 機（LUCAS）', '自動 CPR 機'],
+  ['攜帶式血氣分析儀（i-STAT）', '攜帶式血氣分析儀'],
+  ['伸縮臂穿刺噴嘴（Snozzle）', '伸縮臂穿刺噴嘴'],
+  ['急救先鋒', 'CPR志願者'],
+];
 /**
  * 第 1 版存檔 → 第 2 版：SNAME 在成德之後插入港務一、港務二（索引 14、15），
  * 存檔中第 14 號以後的分隊索引一律往後移 2；港務消防隊車輛在讀檔後補上
@@ -150,6 +158,12 @@ function saveMigrate(snap) {
     if (snap.s) snap.s = JSON.parse(JSON.stringify(snap.s).replaceAll('勝旋', '勝璇'));
     snap.v = 8;
     snap.remap = snap.remap || 'fit';
+  }
+  if (snap.v === 8) {
+    // 第 9 版：真實品牌名稱改成通用名稱。進行中案件的需求記的是器材名稱，不換會對不到車上的器材
+    for (const k of ['s', 'units'])
+      if (snap[k]) snap[k] = JSON.parse(SAVE_RENAME.reduce((t, [a, b]) => t.replaceAll(a, b), JSON.stringify(snap[k])));
+    snap.v = 9;
   }
   return snap;
 }

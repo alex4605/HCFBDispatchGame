@@ -1,4 +1,4 @@
-// 躺著傷患的急救外觀：去顫貼片與敞開的上衣、長背板、抽吸式固定擔架、SKED 捲式擔架
+// 躺著傷患的急救外觀：去顫貼片與敞開的上衣、長背板、抽吸式固定擔架、捲式擔架
 // 座標與 civLie 相同：頭朝 +x、以身長比例 L 為單位；要不要包裝由 ems-pack.js 決定
 'use strict';
 
@@ -95,7 +95,7 @@ function tacPackStrap(g, L, x, half, c, clip) {
   g.fillRect(L * (x - 0.05), -L * 0.05, L * 0.1, L * 0.1);
 }
 
-/** 蓋在身體上面的部分：固定帶、頭部固定器、SKED 捲起來的兩側；cpr 時胸口不綁 @param {CanvasRenderingContext2D} g @param {number} L @param {string} pack @param {boolean} cpr */
+/** 蓋在身體上面的部分：固定帶、頭部固定器、捲式擔架捲起來的兩側；cpr 時胸口不綁 @param {CanvasRenderingContext2D} g @param {number} L @param {string} pack @param {boolean} cpr */
 function tacPackOver(g, L, pack, cpr) {
   if (pack === 'sked') {
     // 塑膠板由兩側與腳端往上捲，只露出臉與身體中線
