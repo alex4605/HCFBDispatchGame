@@ -147,10 +147,9 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
       ease = 1 - Math.pow(1 - ar, 3);
     if (!G.rs && (p.pkx === undefined || p.pkS !== it.s)) {
       const hz = it.s === 'n' || it.s === 's',
-        now = p.pkx === undefined && ar >= 1,
         e = i % 2 ? seg[it.s][1] + len : seg[it.s][0] - len;
-      // 打開畫面時就在場、或已經到場一陣子的，直接停在車位上
-      const on = now || tacHere(p);
+      // 打開畫面時就在場的直接停在車位上
+      const on = tacHere(p);
       if (TAC.here) TAC.here.delete(p);
       p.pkx = hz && !on ? e : it.x;
       p.pky = hz || on ? it.y : e;

@@ -53,7 +53,7 @@ function tacRsRtfCars(G, B, ord) {
     on: ord.slice(0, slots.length).map((p, i) => {
       const VD = TAC_POL_VD[p.tier] || TAC_POL_VD.patrol,
         o = tacRsPolAt(G, slots[i], VD[0], VD[1]),
-        ar = Math.min(1, Math.max(0, (S.t - (p.arrT || -99)) / 1.5)),
+        ar = tacHere(p) ? 1 : Math.min(1, Math.max(0, (S.t - (p.arrT || -99)) / 1.5)),
         e = Math.pow(1 - ar, 3) * 60 * R.v.s * (o.rot ? 1 : -1);
       // 鏡頭會移動：位置直接由車位換算，不留在畫面座標裡慢慢滑
       p.pkx = o.cx + e;
