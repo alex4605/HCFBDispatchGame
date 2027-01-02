@@ -487,7 +487,19 @@ interface WaterPlan {
   ldhT?: number;
   p3T?: number;
 }
+/** 一案的用水帳（公升）；pk 最高流量（L/min），fill 補進水箱還沒打出去的 */
+interface WaterUse {
+  L: number;
+  pk: number;
+  hyd: number;
+  tender: number;
+  draft: number;
+  tank: number;
+  fill: { hyd: number; tender: number; draft: number };
+}
 interface Incident {
+  /** 累計用水（water-use.js） */
+  wu?: WaterUse;
   /** 這一案的泡沫原液：A、B 公升數與 a、b 金額；上次打 B 類的時刻、打過無氟泡沫、桶裝原液送到的時刻 */
   fo?: { A: number; B: number; a: number; b: number };
   fbAt?: number;
@@ -1369,9 +1381,13 @@ interface GameState {
       repD: number;
       grade: string;
       avg: number;
+      /** 用水公升數 */
+      wl?: number;
       emsGradeLabel?: string;
       repObj: any;
     }>;
+    /** 用水最多的火警（water-use.js） */
+    wat?: { day: number; nm: string; addr: string; L: number; pk: number; src: string; tac: number }[];
     nextId: number;
   };
   /** 下一次跨縣市互助請求時間 */

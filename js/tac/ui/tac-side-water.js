@@ -67,6 +67,7 @@ function tacWaterHTML(inc, B, L, map) {
       '% ' +
       bar(tp[0] / tp[1], tp[0] / tp[1] < 0.25 ? 'var(--red)' : 'var(--blu)') +
       '</span></div>';
+  h += wuRowHTML(inc);
   if (B.sp)
     h +=
       '<div class="row"><span>送水口</span><span>' +

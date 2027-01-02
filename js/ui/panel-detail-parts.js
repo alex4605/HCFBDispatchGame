@@ -234,6 +234,7 @@ function dWater(inc, d) {
       ' · 建議 ' +
       recLines(inc) +
       ' 線</div>' +
+      wuRowHTML(inc) +
       wyeHTML(inc) +
       '</div>';
   }

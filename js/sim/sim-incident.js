@@ -287,6 +287,7 @@ function stepWater(inc, dt, first) {
       net = (inA - use) * dt;
     if (net < 0) {
       const got2 = drawWater(inc, -net);
+      wuStep(inc, inA * dt, got2, 0, dt);
       if (got2 < -net * 0.999) {
         // 水量不足
         if (!inc.dry) {
@@ -295,6 +296,8 @@ function stepWater(inc, dt, first) {
         }
       } else inc.dry = 0;
     } else {
+      const room0 = tankPool(inc);
+      wuStep(inc, use * dt, 0, Math.min(net, room0[1] - room0[0]), dt);
       fillTanks(inc, net);
       inc.dry = 0;
     }

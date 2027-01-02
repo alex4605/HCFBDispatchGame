@@ -156,7 +156,7 @@ function statsExtractRep(inc) {
       loss: Math.round((r.sc && r.sc.loss) || 0),
     },
     notes: (r.notes || []).slice(0, 12),
-    sum: (r.sum || []).slice(0, 12),
+    sum: wuFinal(inc, r.sum || []).slice(0, 15),
     ev: (r.ev || []).slice(-40).map((e) => ({ t: Math.round(e.t || 0), ty: e.ty, s: e.s })),
     strat: (r.strat || []).slice(0, 10),
   };
@@ -205,6 +205,7 @@ function statsRecord(inc, ok, repDelta) {
   }
   const repObj = statsExtractRep(inc);
   achCase(inc, ok, repObj);
+  wuRecord(inc, st, inc.nm || Kd.n, ck === 'fire');
   if (repObj) {
     st.tot.tac++;
     const gk = String(repObj.grade || '').toLowerCase();
@@ -226,6 +227,7 @@ function statsRecord(inc, ok, repDelta) {
     ok: ok ? 1 : 0,
     arr,
     dur,
+    wl: wuHas(inc) && inc.wu ? Math.round(inc.wu.L) : 0,
     repD: +(repDelta || 0).toFixed(1),
     grade: repObj ? repObj.grade : '',
     avg: repObj ? repObj.avg : 0,
