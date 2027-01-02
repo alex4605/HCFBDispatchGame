@@ -23,6 +23,8 @@ export const KIND_SET = {
   quay: set('crewsick oilspill carsea holdgas dgbox cranehit ferryhit'),
   /** 車輛跌落農田、魚塭：只在鄉間；車上坐好幾個人但一定沒有人受傷 */
   farmCar: set('fieldcar pondcar'),
+  /** 為民服務：沒有立即的生命危險，民眾自己處理不來而請消防隊幫忙的事（成就「萬事屋」） */
+  civic: set('bee snake animal lift ringstuck stuck playstuck flood tree signfall'),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
