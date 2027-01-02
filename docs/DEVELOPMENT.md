@@ -145,7 +145,7 @@ git push origin v0.2.0
 - **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **工程車俯視圖**：`js/tac/vehicles/tac-draw-work-veh.js`，車頭一律朝 +x。拖吊車 `tacRdTowDraw`（最後一個參數是重型）、防撞緩衝車 `tacRdTmaDraw`（`dir` 是開放車道在車身哪一側，燈板箭頭跟著轉）、垃圾車斗 `tacGarbBody`（投入口在車尾）、槽體 `tacTankBody`（`rear` 車尾在哪一頭）、電力工程車 `wkPower`、化災偵檢車 `wkEpa`、行動中風救護車 `wkMsu`、堆高機 `wkForklift`。新增工程車用 `wkBase`、`wkCab`、`wkBar` 組合；警示燈要畫在 `skyCar` 之後，夜裡才亮。大地圖上的車用 `artAt` 縮放。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
-- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
+- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
 - **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
@@ -325,6 +325,15 @@ npm test                    # build + interact + fast + tac
 - **調整時的標準**：認真玩 60 天，每天可自由運用約 400～1,000 萬，60 天大約蓋 2～4 個分隊、買 6～9 輛車與 4～7 項裝備；評鑑很低或花錢很兇也不會破產，但會常常要等錢。
 
 量平衡時要用會花錢的玩法（受訓、買車、受贈車補貼、升級、增聘、蓋分隊、親自指揮），至少跑 60 天、三張地圖。完全不花錢的玩法會看不出後期的大修與人事負擔。
+
+## 演唱會怎麼調
+
+- 資料在 `js/data/shows.js`：`SHOW_LV` 三個等級（觀眾數、公告天數、案件數、推擠與維安事件機率、協力金、回堵程度）、`SHOW_PREP` 事前準備、`SHOW_CASES` 各時段案件、`SHOW_SEC` 維安事件。演出者都是虛構的。
+- 排程與結算在 `js/sim/show.js`，狀態存在 `S.show`（下一場 `next`、最近結果 `log`；當天多一個 `live`）。場次、案件與時刻都用雜湊決定，不取用模擬亂數，同一種子結果相同。
+- 一天的流程：14:00 進場、17:00 煙火駐點的公務、19:00 演出、22:00 散場、24:00 結束，所有案件處理完才結算。遇到颱風等災害延後兩天，演出途中發生災害就提前散場。
+- 場館周邊的回堵由 `showJams()` 提供，路況引擎每次重算時取用（回堵種類 `event`）。
+- 「演唱會觀眾不適」與煙火駐點只會跟著場次出現，不會隨機進線。
+- 操作畫面在 `js/ui/show-view.js`（災害管理科「大型活動」與場館面板共用），地圖畫面在 `js/render/map-show.js`。
 
 ## 勤休、隊員健康與本俸怎麼調
 

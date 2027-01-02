@@ -15,16 +15,16 @@ function cxLangPick(tour, mig) {
   return LANG[0];
 }
 
-/** 成案時判定是否語言不通；救護案嚴重度先遮起來（聽不懂就不知道多嚴重） */
-function cxLangSpawn(inc, d) {
+/** 成案時判定是否語言不通；救護案嚴重度先遮起來（聽不懂就不知道多嚴重） @param {any} inc @param {any} d @param {number} [langP] 指定機率（演唱會的外國遊客） */
+function cxLangSpawn(inc, d, langP) {
   const pm = inc.pm;
   if (d.cls !== '救護' && d.cls !== '火警') return;
   if (d.police || d.call || d.stby || d.prank || d.ns || d.lmkOnly || inc.train || inc.sd) return;
   if (pm.ohca || pm.dead || pm.ns || KIND_SET.langSkip.has(inc.k)) return;
   const tour = inc.z === 'airport' || /^lmk/.test(inc.addrKind || '');
   const mig = inc.z === 'industry';
-  if (rng() >= (tour ? LANG_P_HOT : mig ? LANG_P_IND : LANG_P)) return;
-  const L = cxLangPick(tour, mig);
+  if (rng() >= (langP !== undefined ? langP : tour ? LANG_P_HOT : mig ? LANG_P_IND : LANG_P)) return;
+  const L = cxLangPick(tour || !!langP, mig);
   pm.lang = { k: L.k, who: pick(L.who) };
   if (d.cls === '救護' && pm.cc !== undefined) {
     pm.unk = 1;

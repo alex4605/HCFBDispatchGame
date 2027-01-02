@@ -9,6 +9,7 @@ export type AcctCategoryKey =
   | 'bonus'
   | 'ins'
   | 'sday'
+  | 'show'
   | 'upkeep'
   | 'veh'
   | 'gear'
@@ -70,6 +71,7 @@ export const ACCT_CAT: Readonly<Record<AcctCategoryKey, readonly [string, AcctDi
   bonus: ['戰術專案獎金', '收入'],
   ins: ['車損保險理賠', '收入'],
   sday: ['特殊日整備／災害準備金', '收支'],
+  show: ['演唱會整備／協力金', '收支'],
   upkeep: ['指揮中心日維護', '支出'],
   veh: ['購車與改裝', '支出'],
   gear: ['裝備採購', '支出'],

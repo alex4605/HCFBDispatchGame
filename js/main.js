@@ -129,7 +129,7 @@ function ui(under) {
   }
   {
     const sb = $('btnSday'),
-      t = sdayHud();
+      t = sdayHud() || showHud();
     if (sb) {
       if (sb.textContent !== t) sb.textContent = t;
       if (sb.hidden !== !t) sb.hidden = !t;
@@ -416,7 +416,8 @@ $('btnTC').onclick = () => {
 };
 $('btnSday').onclick = () => {
   closeMobMenu();
-  hqFocus('mgmt');
+  if (sdayHud()) hqFocus('mgmt');
+  else showGo();
   if (isMob()) setMobTab('detail');
 };
 $('btnRoster').onclick = () => {

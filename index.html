@@ -164,7 +164,7 @@
   <span class="chip chip-idle"><i>待命</i><b id="hIdle">0</b></span>
   <span class="chip chip-traffic" id="chipTraffic" title="即時市區車流與壅塞狀態（點擊開關地圖路況疊層）"><i>路況</i><b id="hTraffic">順暢</b></span>
  </div>
- <button id="btnSday" class="sdaybtn" hidden title="特殊日災害：開啟局本部災害管理科應變措施"></button>
+ <button id="btnSday" class="sdaybtn" hidden title="特殊日災害或演唱會：開啟應變措施與事前準備"></button>
  <span class="sp"></span>
  <button id="btnCmd" class="cmd-trigger" title="開啟快速指揮面板（Ctrl+K／⌘K）：搜尋案件、車輛與常用操作">搜尋 <kbd>⌘K</kbd></button>
  <button id="btnPause">暫停</button>
@@ -226,6 +226,7 @@
 <div id="emsTreeModal"></div>
 <div id="helpModal"></div>
 <div id="cmdPalette" aria-hidden="true"></div>
+<div id="achPop" role="status" aria-live="polite" hidden></div>
 <div id="toastStack" aria-live="polite" aria-atomic="false"></div>
 <!-- 由 esbuild 打包 src/（TypeScript ESM）與 scripts/legacy-scripts.json（傳統腳本）產生，支援伺服器與雙擊 index.html 執行 -->
 <script>hcfbBoot.start();</script>

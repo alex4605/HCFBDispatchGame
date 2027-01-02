@@ -514,13 +514,17 @@ function lmkSpawn(k, force) {
   const m = (force || rng() < 0.35) && lmkFor(k);
   const p = m && (m.k === 'edu' ? EDU_P : LMK_P[m.k]);
   if (!m || (p && !force && rng() >= p)) return null;
-  const cc = pick(m.wet ? m.cells.filter((q) => !m.wet.has(K(q[0], q[1]))) : m.cells),
+  return lmkPut(m, k);
+}
+/** 在指定的地標成案 @param {any} m @param {string} k @param {any} [ov] 指定的報案內容等（見 makeInc） @param {number[][]} [cells] 只用這幾格 */
+function lmkPut(m, k, ov, cells) {
+  const cc = pick(cells || (m.wet ? m.cells.filter((q) => !m.wet.has(K(q[0], q[1]))) : m.cells)),
     aa = nbRoad(cc[0], cc[1]) || m.cells.map((q) => nbRoad(q[0], q[1])).find(Boolean);
   if (!aa) return null;
   LMK_NEXT = m;
   let inc;
   try {
-    inc = makeInc(k, cc, aa, zoneOf(cc[0], cc[1]), true, { ax: aa[0], ay: aa[1] });
+    inc = makeInc(k, cc, aa, zoneOf(cc[0], cc[1]), true, { ax: aa[0], ay: aa[1] }, ov);
   } finally {
     LMK_NEXT = null;
   }

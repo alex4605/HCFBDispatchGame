@@ -76,6 +76,41 @@ body.tt-live #tcv{border:0;border-radius:0}
 .ach em{font:500 11.5px var(--mono);color:var(--fg2)}
 .ach i{position:absolute;left:0;bottom:0;height:3px;width:var(--v);background:var(--blu)}
 .ach.got{border-color:var(--amb-line);background:#2a2317}.ach.got b{color:#ffd48a}.ach.got span{color:#dccfb8}.ach.got em{color:var(--amb)}
+/* 還沒看過的新成就：成就頁的標籤、選單按鈕與主選單的點 */
+.ach.new{box-shadow:0 0 0 1px var(--amb),0 0 22px rgba(240,168,56,.22)}
+.ach.new::after{content:'新';position:absolute;right:0;top:0;padding:2px 9px 3px;border-radius:0 0 0 var(--r-md);background:var(--amb);color:#241703;font-size:12px;font-weight:700}
+.ach-dot{position:relative}
+.ach-dot::after{content:'';position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--amb);box-shadow:0 0 0 2px var(--bg)}
+/* 成就解鎖的橫幅（js/ui/achievement-pop.js） */
+#achPop{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));z-index:96;width:min(440px,calc(100vw - 24px));transform:translateX(-50%);pointer-events:none}
+#achPop[hidden]{display:none}
+body.tacfx #achPop,body:has(#title:not([hidden])) #achPop{visibility:hidden}
+.ap{pointer-events:auto;position:relative;display:flex;align-items:center;gap:18px;width:100%;padding:14px 20px 14px 18px;text-align:left;white-space:normal;border:1px solid var(--amb);border-radius:16px;background:linear-gradient(100deg,#3a2b12,#1d1a17 62%);box-shadow:var(--shadow-lg),0 0 34px rgba(240,168,56,.28);color:var(--fg);animation:apIn .55s cubic-bezier(.2,1.35,.4,1) both}
+#achPop .ap:hover{background:linear-gradient(100deg,#473516,#25211c 62%);border-color:#ffd48a}
+#achPop.is-tac .ap{pointer-events:none}
+#achPop.out .ap{animation:apOut .3s ease-in both}
+.ap-m{position:relative;flex:none;display:grid;place-items:center;width:72px;height:72px}
+.ap-m .ach-ic{position:relative;width:68px;height:68px;border-radius:17px;box-shadow:0 0 0 2.5px #ffd35a,0 5px 16px rgba(0,0,0,.5);animation:apMedal .8s .12s cubic-bezier(.2,1.5,.4,1) both}
+.ap-ics{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ap-ics .ach-ic{width:33px;height:33px;border-radius:9px;box-shadow:0 0 0 1.5px #ffd35a}
+.ap-ray{position:absolute;inset:-34px;border-radius:50%;background:repeating-conic-gradient(rgba(255,211,90,.34) 0 11deg,transparent 11deg 30deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:apRay 6s linear both}
+.ap-m>i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--c);opacity:0;animation:apSpark .85s .34s ease-out}
+.ap-t{position:relative;min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.ap-t small{font-size:12.5px;font-weight:600;color:var(--amb)}
+.ap-t b{font-size:19px;line-height:1.35;font-weight:700;color:#ffe3ad}
+.ap.many .ap-t b{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ap-t>span{font-size:13px;line-height:1.5;color:#dccfb8}
+.ap-t em{position:relative;margin-top:4px;padding-top:9px;font:500 12px var(--mono);color:#cdbd9f}
+.ap-t em::before,.ap-t em u{content:'';position:absolute;left:0;top:0;height:4px;border-radius:2px}
+.ap-t em::before{right:0;background:rgba(255,255,255,.12)}
+.ap-t em u{width:var(--v);background:var(--amb);animation:apBar .9s .7s ease-out both}
+@keyframes apIn{from{opacity:0;transform:translateY(-36px) scale(.92)}}
+@keyframes apOut{to{opacity:0;transform:translateY(-22px)}}
+@keyframes apMedal{from{opacity:0;transform:scale(.2) rotate(-40deg)}}
+@keyframes apRay{0%{opacity:0;transform:scale(.4)}10%{opacity:1;transform:scale(1) rotate(12deg)}100%{opacity:.55;transform:rotate(90deg)}}
+@keyframes apSpark{0%{opacity:1;transform:rotate(var(--a)) translateX(24px)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) scale(.3)}}
+@keyframes apBar{from{width:var(--v0)}}
+@media (max-width:640px){.ap{gap:14px;padding:11px 14px}.ap-m{width:56px;height:56px}.ap-m .ach-ic{width:54px;height:54px;border-radius:14px}.ap-ics .ach-ic{width:26px;height:26px;border-radius:7px}.ap-t b{font-size:17px}}
 @media (max-width:640px){.tt-in{padding:36px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,12,19,.86) 45%,rgba(8,12,19,0) 72%)}.tt-v-main .tt-in{background:linear-gradient(180deg,rgba(6,9,14,.62) 50%,transparent 72%)}body.tt-live .tt-shade{background:none}:is(.tt-v-ach,.tt-v-save,.tt-v-snd) .tt-in{background:none}}
 /* 水源部署圖：手機橫放時高度很小，地圖與資訊左右並排，器材盤縮成一排 */
 @media (max-height:500px) and (orientation:landscape){
