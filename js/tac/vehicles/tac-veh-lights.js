@@ -2,8 +2,9 @@
 'use strict';
 /** 數位無線電中繼台天線（獨立於底盤等級；雙頻高功率顯示雙天線） */
 function tacVehRepeater(g, V, hiRep) {
-  const { W, cabL, cabX, hw } = V;
-  const rx = cabX + cabL * 0.1,
+  const { W, cabL, cabX, cmd, hw, lbX } = V;
+  // 指揮車裝在警示燈條後方的車頂
+  const rx = cmd ? lbX - W * 0.2 : cabX + cabL * 0.1,
     ry = -hw * 0.46;
   g.fillStyle = '#e2e8f0';
   g.beginPath();
