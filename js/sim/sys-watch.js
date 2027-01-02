@@ -4,7 +4,7 @@
 const INSP_KEY = 'hcfb.insp',
   INSP_MAX = 60;
 /** 一次卡頓：間隔、遊戲自己算了多久、原因、當時的畫面與日數 @typedef {{ ms: number, work: number, why: string, where: string, day: number }} SlowFrame */
-/** 效能統計；own／by 是遊戲每格運算造成的，etc 是其餘卡頓的原因，top 是最慢的幾次 */
+/** 效能統計；own／by 是遊戲每格運算造成的（part 再分是哪一段最花時間，鍵為「畫面|段落」），etc 是其餘卡頓的原因，top 是最慢的幾次 */
 function inspFr() {
   return {
     n: 0,
@@ -14,10 +14,13 @@ function inspFr() {
     own: 0,
     ownMax: 0,
     by: /** @type {Record<string, number>} */ ({}),
+    part: /** @type {Record<string, number>} */ ({}),
     etc: /** @type {Record<string, number>} */ ({}),
     top: /** @type {SlowFrame[]} */ ([]),
   };
 }
+/** 只留檔名：雙擊開啟時，錯誤位置會帶著電腦上的資料夾（含使用者名稱），督察報告會交給別人看 @param {string} t */
+const inspBase = (t) => t.replace(/(?:file|https?|blob):\/\/[^\s"\\]*\//g, '');
 const INSP_TOP = 6; // 最慢的記幾次
 const INSP = {
   err: /** @type {any[]} */ ([]),
@@ -31,7 +34,7 @@ const INSP = {
   chkT: 0,
   seen: (() => {
     try {
-      return JSON.parse(localStorage.getItem(INSP_KEY) || '[]');
+      return JSON.parse(inspBase(localStorage.getItem(INSP_KEY) || '[]'));
     } catch {
       return [];
     }
@@ -39,8 +42,8 @@ const INSP = {
 }; // 上次遊玩留下的異常（關閉網頁前未匯出）
 // 記錄一筆異常（相同訊息與位置只累計次數）
 function inspErr(e, src) {
-  const m = String((e && e.message) || e || '未知錯誤').slice(0, 300),
-    st = String((e && e.stack) || '')
+  const m = inspBase(String((e && e.message) || e || '未知錯誤')).slice(0, 300),
+    st = inspBase(String((e && e.stack) || ''))
       .split('\n')
       .slice(0, 6)
       .join('\n');
@@ -74,7 +77,7 @@ if (document.addEventListener)
   document.addEventListener('visibilitychange', () => {
     inspHid = true;
   });
-/** 記下一段不在主迴圈裡的工作（讀檔、點按），卡頓時才說得出原因 @param {string} n @param {number} a 開始 @param {number} b 結束 */
+/** 記下一段不在主迴圈裡的工作（點按），卡頓時才說得出原因 @param {string} n @param {number} a 開始 @param {number} b 結束 */
 function inspNote(n, a, b) {
   INSP.ev.push({ n, a, b });
   if (INSP.ev.length > 60) INSP.ev.shift();
@@ -92,7 +95,7 @@ if (typeof PerformanceObserver !== 'undefined')
 const INSP_PART = { sim: '模擬', draw: '畫面繪製', ui: '面板更新' };
 /** 卡頓的那段時間裡，佔掉一半以上的是什麼；先看明確的原因，再看籠統的 @param {number} a @param {number} b */
 function inspWhy(a, b) {
-  for (const n of ['讀取存檔', '點按後的處理', '瀏覽器排版或整理記憶體']) {
+  for (const n of ['點按後的處理', '瀏覽器排版或整理記憶體']) {
     let t = 0;
     for (const e of INSP.ev) if (e.n === n) t += Math.max(0, Math.min(b, e.b) - Math.max(a, e.a));
     if (t > (b - a) / 2) return n;
@@ -131,8 +134,11 @@ function inspFrame(ms, work = 0, where = '', part, at = performance.now()) {
     }
     const own = work > ms / 2,
       r = { ms, work, why: '', where, day: S ? S.day : 0 };
-    if (own && part)
+    if (own && part) {
       r.why = INSP_PART[part.sim >= part.draw && part.sim >= part.ui ? 'sim' : part.draw >= part.ui ? 'draw' : 'ui'];
+      const k = where + '|' + r.why;
+      F.part[k] = (F.part[k] || 0) + 1;
+    }
     if (!own) INSP.wait.push({ at, r });
     F.top.push(r);
     F.top.sort((a, b) => b.ms - a.ms);
@@ -194,6 +200,7 @@ function inspReport() {
       ownSlow: F.own,
       ownMaxMs: +F.ownMax.toFixed(1),
       slowBy: F.by,
+      slowPart: F.part,
       slowEtc: F.etc,
       worst: F.top.map((r) => ({ ...r, ms: Math.round(r.ms), work: Math.round(r.work) })),
     },

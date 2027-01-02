@@ -84,7 +84,12 @@ function hqInspDiagHTML() {
       ? '（' +
         Object.keys(F.by)
           .sort((a, b) => F.by[b] - F.by[a])
-          .map((k) => k + ' ' + F.by[k])
+          .map((k) => {
+            const p = Object.values(INSP_PART)
+              .filter((w) => F.part[k + '|' + w])
+              .map((w) => w + ' ' + F.part[k + '|' + w]);
+            return k + ' ' + F.by[k] + (p.length ? '（' + p.join('、') + '）' : '');
+          })
           .join('・') +
         '）'
       : '') +

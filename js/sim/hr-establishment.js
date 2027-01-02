@@ -5,8 +5,11 @@
 'use strict';
 const HR_EST_MIN = 4; // 每分隊最少編制（至少開得動一台車）
 
-/** 分隊滿編人數 @param {number} si @param {number} def 預設需求 */
-const hrEstMax = (si, def) => Math.max(def, Math.ceil(hrStationSeats(si) * HR_AUTH_K));
+/** 分隊滿編人數 @param {number} seats 車輛滿編座位數 @param {number} def 預設需求 */
+const hrEstMax = (seats, def) => Math.max(def, Math.ceil(seats * HR_AUTH_K));
+
+/** 分隊預設需求 @param {number} si @param {number} seats 車輛滿編座位數 */
+const hrEstDef = (si, seats) => (hrPortSi(si) ? 0 : Math.max(6, Math.ceil(seats * HR_AUTH_K * hrAuthFrac(si))));
 
 /** 分隊編制現況：目標、預設需求、核定、現員、受訓中、上限 */
 function hrEstGet(si) {
@@ -15,7 +18,7 @@ function hrEstGet(si) {
   let pipe = 0;
   for (const p of H.pipe) if (p.si === si) pipe += p.n;
   const seats = hrStationSeats(si);
-  const def = hrPortSi(si) ? 0 : Math.max(6, Math.ceil(seats * HR_AUTH_K * hrAuthFrac(si)));
+  const def = hrEstDef(si, seats);
   return {
     tgt: s.tgt != null ? s.tgt : def,
     set: s.tgt != null,
@@ -23,7 +26,7 @@ function hrEstGet(si) {
     auth: s.auth,
     staff: s.staff,
     pipe,
-    max: hrEstMax(si, def),
+    max: hrEstMax(seats, def),
     pool: H.pool || 0,
   };
 }

@@ -6,21 +6,23 @@
 
 const ACH_KEY = 'hcfb.ach';
 /**
- * d：已解鎖的成就與時間；c：跨局累計的次數；n：解鎖後還沒到成就頁看過的
- * @type {{ d: Record<string, number>, c: Record<string, number>, n: string[], off: boolean }}
+ * d：已解鎖的成就與時間；c：跨局累計的次數；n：解鎖後還沒到成就頁看過的；
+ * k：跨局遇過的案類，值是由本局出勤處理好幾件（0＝遇過，但逾時或轉報出去）
+ * @type {{ d: Record<string, number>, c: Record<string, number>, k: Record<string, number>, n: string[], off: boolean }}
  */
-const ACH = { d: {}, c: {}, n: [], off: RNG_QS.get('pause') === '1' };
+const ACH = { d: {}, c: {}, k: {}, n: [], off: RNG_QS.get('pause') === '1' };
 try {
   const v = JSON.parse(localStorage.getItem(ACH_KEY) || 'null');
   if (v && typeof v === 'object') {
     ACH.d = v.d && typeof v.d === 'object' ? v.d : {};
     ACH.c = v.c && typeof v.c === 'object' ? v.c : {};
+    ACH.k = v.k && typeof v.k === 'object' ? v.k : {};
     ACH.n = Array.isArray(v.n) ? v.n.filter((/** @type {any} */ id) => ACH.d[id]) : [];
   }
 } catch {}
 function achSave() {
   try {
-    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c, n: ACH.n }));
+    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c, k: ACH.k, n: ACH.n }));
   } catch {}
 }
 
@@ -54,6 +56,41 @@ const achFar = () =>
     const s = SPOT[+si];
     return s && civSectorOfStation(s.n) === 'rural' && !inCity(s.p[0], s.p[1]);
   }).length;
+/** 有本局的車這一趟回報過「車陣完全停滯」（單純等紅燈、車多緩行不會回報；外縣市支援、訓練案不算） */
+const achJam = () =>
+  S.units.some((/** @type {any} */ u) => {
+    if (u._jamRepAt === undefined || u.ma || u.inc == null) return false;
+    const inc = findInc(u.inc);
+    return !!inc && !inc.train;
+  })
+    ? 1
+    : 0;
+/** 飛機迫降：客機迫降，以及通報時還在天上、準備迫降的小飛機；正常落地的返航與已在地面的航空器事故不算 @param {any} inc */
+const achLandK = (inc) => inc.k === 'airlanding' || (inc.k === 'aircraft' && !!inc.ldg && inc.ldg.at > inc.t0);
+/** 進入最後進場，或首車到場確認後才算，橫幅不會搶在通報之前；結案也記一筆，快轉時不會漏掉 */
+const achMayLand = () =>
+  achCnt('sq7700') ||
+  S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
+    ? 1
+    : 0;
+/** 交班前才進線：遊戲時鐘顯示 07:50～08:00 @param {any} inc */
+const achLateK = (inc) => {
+  const m = gameMinOfDay(inc.t0);
+  return !inc.train && m >= 470 && m <= 480;
+};
+/** @param {any} inc */
+const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
+/** 一進線就算；結案也記一筆，快轉時不會漏掉 @param {string} k @param {(inc: any) => boolean} f */
+const achLate = (k, f) => achCnt(k) || (S.inc.some(f) ? 1 : 0);
+/** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
+const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
+/** 一組案類裡還沒遇過的，沒處理好也算遇過（跨局累計） @param {ReadonlySet<string>} set */
+const achUnmet = (set) => [...set].filter((k) => !(k in ACH.k));
+/** 還差哪些；太多時只列前 12 種 @param {string[]} ks */
+const achTodoTxt = (ks) => {
+  const ns = ks.slice(0, 12).map((k) => KIND[k].n);
+  return ks.length > 12 ? '還差 ' + ks.length + ' 種：' + ns.join('、') + '…' : '還差：' + ns.join('、');
+};
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -65,9 +102,10 @@ const achDrill = () =>
 const achTrH = () => ['', traitOpen() ? '' : '做滿一個任期，體質開放後顯示條件'];
 
 /**
- * n 名稱、d 條件、q 附註（選用）、m 目標值、v 目前的值（達到 m 就解鎖）
+ * n 名稱、d 條件、q 副標題（選用，顯示在名稱下面）、m 目標值、v 目前的值（達到 m 就解鎖）
  * h 解鎖前改顯示的 [名稱, 條件]（選用；空字串照原本）
- * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], m: number | (() => number), v: () => number }> }>}
+ * r 還差哪些（選用；沒解鎖時列在條件下面）
+ * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], r?: () => string, m: number | (() => number), v: () => number }> }>}
  */
 const ACH_LIST = [
   {
@@ -99,6 +137,92 @@ const ACH_LIST = [
         d: '全市救護車都是 Lv.2 以上車體，車身全面貼上巴騰堡格紋（含備用車）',
         m: () => Math.max(1, achAmbs().length),
         v: () => achAmbs().filter((/** @type {any} */ u) => tacVehLv(u) >= 2).length,
+      },
+      {
+        id: 'civic',
+        n: '萬事屋',
+        d: '每一種為民服務案件都處理好一次，由本局出勤才算（跨局累計）',
+        r: () => achTodoTxt(achTodo(KIND_SET.civic)),
+        m: KIND_SET.civic.size,
+        v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
+      },
+      {
+        id: 'beesnake',
+        n: '咦不是回歸農業局了嗎?',
+        d: '本局出勤，處理好一件捕蜂或捉蛇案件（轉給農業局的不算）',
+        m: 1,
+        v: () => (ACH.k.bee || 0) + (ACH.k.snake || 0),
+      },
+      {
+        id: 'hazchem',
+        n: '不能比拇指大',
+        d: '每一種化災案件都處理好一次（跨局累計，極罕見的不列入）',
+        r: () => achTodoTxt(achTodo(KIND_SET.hazchem)),
+        m: KIND_SET.hazchem.size,
+        v: () => KIND_SET.hazchem.size - achTodo(KIND_SET.hazchem).length,
+      },
+      {
+        id: 'lifesave',
+        n: '叫、叫、伸、拋、划',
+        d: '每一種救生案件都處理好一次（跨局累計，極罕見的不列入）',
+        r: () => achTodoTxt(achTodo(KIND_SET.lifesave)),
+        m: KIND_SET.lifesave.size,
+        v: () => KIND_SET.lifesave.size - achTodo(KIND_SET.lifesave).length,
+      },
+      {
+        id: 'emsall',
+        n: '確認現場環境是否安全',
+        d: '每一種救護案件都遇過一次（跨局累計，極罕見的不列入）',
+        q: '戴手套、口罩，必要時戴護目鏡、穿防護衣...你大概做夢都會念了',
+        r: () => achTodoTxt(achUnmet(KIND_SET.emsMeet)),
+        m: KIND_SET.emsMeet.size,
+        v: () => KIND_SET.emsMeet.size - achUnmet(KIND_SET.emsMeet).length,
+      },
+      {
+        id: 'birth',
+        n: '左手護胎頭，右手護會陰',
+        d: '在救護車上完成一次接生，母嬰平安',
+        q: '兩個臍帶夾，乘客多一人',
+        m: 1,
+        v: () => ACH.k.birth || 0,
+      },
+      {
+        id: 'pioneer',
+        n: '萬中選一的勇者呀',
+        d: '親自推播一次急救先鋒，通知附近的 CPR 志願者',
+        q: '後半段寫了什麼我也不知道，反正鞋子已經穿好了',
+        m: 1,
+        v: () => achCnt('pioneer'),
+      },
+      {
+        id: 'jam',
+        n: '28秒、27秒、26秒、3250秒',
+        d: '出勤的車遇到塞車，回報車陣完全停滯、無法動彈',
+        m: 1,
+        v: achJam,
+      },
+      {
+        id: 'lasthit',
+        n: '被尾刀',
+        d: '遇到一件在 07:50～08:00 進線的案件',
+        q: '在你下班前，你只想聽到08:00的交班廣播...',
+        m: 1,
+        v: () => achLate('lasthit', achLateK),
+      },
+      {
+        id: 'lasttac',
+        n: '究極尾刀',
+        d: '遇到一件在 07:50～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
+        m: 1,
+        v: () => achLate('lasttac', achLateTac),
+      },
+      { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
+      {
+        id: 'nuke',
+        n: '不好也不壞',
+        d: '支援核電廠警戒任務，全員平安返隊',
+        m: 1,
+        v: () => (S.mrNk === 2 ? 1 : 0),
       },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
@@ -249,15 +373,29 @@ const achGot = () => ACH_ALL.filter((a) => ACH.d[a.id]).length;
 
 /** 結案時記一筆（statsRecord 呼叫；訓練案不會進來） @param {any} inc @param {any} ok @param {any} rep 戰術結案報告 */
 function achCase(inc, ok, rep) {
-  if (ACH.off || !ok) return;
+  if (ACH.off) return;
+  // 轉報被退回、仍由本局處理的（pm.special）算本局出勤
+  const own = ok && !(inc.defl && !(inc.pm && inc.pm.special));
+  ACH.k[inc.k] = (ACH.k[inc.k] || 0) + (own ? 1 : 0);
   const add = (k) => (ACH.c[k] = achCnt(k) + 1);
+  if (achLateK(inc)) add('lasthit');
+  if (achLateTac(inc)) add('lasttac');
+  if (!ok) return achSave();
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   if (inc.pm && inc.pm.ohcaRosc) add('rosc');
   // 救貓：動物救援裡，報案人說的是貓；轉報農業局的不算
   if (inc.k === 'animal' && !inc.defl && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓')))
     add('cat');
   if (KIND_SET.farmCar.has(inc.k)) add('farmcar');
+  if (achLandK(inc)) add('sq7700');
   if (Bs.some((B) => B.played) && rep) add('tac');
+  achSave();
+}
+
+/** 玩家按下「推播急救先鋒」（派遣員、分流護理師自動推播的不算；有沒有人接單都算） @param {any} inc */
+function achPioneer(inc) {
+  if (ACH.off || S.side || !inc || inc.train || inc.pio !== 0) return;
+  ACH.c.pioneer = achCnt('pioneer') + 1;
   achSave();
 }
 
@@ -322,10 +460,12 @@ function achHTML(live) {
         achIcon(hd ? '' : a.id) +
         '<div><b>' +
         (hn || a.n) +
-        '</b><span>' +
+        '</b>' +
+        (a.q ? '<q>' + a.q + '</q>' : '') +
+        '<span>' +
         (hd || a.d) +
         '</span>' +
-        (a.q ? '<q>' + a.q + '</q>' : '') +
+        (!t && !hd && a.r ? '<span class="ach-r">' + a.r() + '</span>' : '') +
         (t
           ? '<em>' + saveStamp(t).slice(0, 10) + ' 達成</em>'
           : v

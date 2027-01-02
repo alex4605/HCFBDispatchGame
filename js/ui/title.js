@@ -136,17 +136,14 @@ function titleSlotsHTML() {
     titleBack() + '<h2>自動存檔放哪一格？</h2><p class="tt-n">四格都有存檔。新局會在第一天結束時覆寫你選的這一格。</p>';
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
-    if (v)
-      h +=
-        '<button class="tt-b" data-tt="slot:' +
-        i +
-        '"><b>第 ' +
-        i +
-        ' 格</b><span>' +
-        saveDesc(v) +
-        '</span><span>' +
-        saveStamp(v.ts) +
-        '</span></button>';
+    h +=
+      '<button class="tt-b" data-tt="slot:' +
+      i +
+      '"><b>第 ' +
+      i +
+      ' 格</b><span>' +
+      (v ? saveDesc(v) + '</span><span>' + saveStamp(v.ts) : '讀不出來：' + saveBad(i)) +
+      '</span></button>';
   }
   return h;
 }
@@ -267,9 +264,9 @@ function titleMode(mode) {
   TITLE.v = 'trait';
   titleRender();
 }
-/** 開局：有空的存檔格就用它，不會蓋掉別的進度；全滿才問 @param {string} mode @param {string} trait */
+/** 開局：有空的存檔格就用它，不會蓋掉別的進度（讀不出來的那格也不蓋）；全滿才問 @param {string} mode @param {string} trait */
 function titlePick(mode, trait) {
-  for (let i = 1; i <= SAVE_SLOTS; i++) if (!saveRead(i)) return titleStart(mode, i, trait);
+  for (let i = 1; i <= SAVE_SLOTS; i++) if (!saveRead(i) && !saveBad(i)) return titleStart(mode, i, trait);
   TITLE.mode = mode;
   TITLE.trait = trait;
   TITLE.v = 'slot';
@@ -291,7 +288,7 @@ function titleAct(key) {
   } else if (k === 'slot') titleStart(TITLE.mode, +a, TITLE.trait);
   else if (k === 'go') {
     const v = saveRead(+a);
-    if (v && !saveLoad(v, +a, '第 ' + a + ' 格存檔')) titleClose();
+    if (v) saveLoadShow(v, +a, '第 ' + a + ' 格存檔');
   } else {
     // 臨危受命先看開場，按「收下鑰匙」才開局
     titleGo(k === 'start' ? 'intro' : k);
@@ -306,7 +303,7 @@ document.addEventListener('click', (e) => {
   if (b && b.dataset.tt) return titleAct(b.dataset.tt);
   const s = evEl(e).closest('#title [data-save]');
   if (!s || !s.dataset.save) return;
-  if (saveAction(s.dataset.save)) titleClose();
+  if (saveAction(s.dataset.save, saveLoadShow)) titleClose();
   else titleRender();
 });
 /** 在戰略畫面，沒有彈窗、結案報告：可以直接打開遊戲選單 */

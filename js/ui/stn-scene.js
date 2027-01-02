@@ -48,7 +48,7 @@ function drawStnView() {
     fam = st.visitor && st.visitor.k === 'fam' ? st.visitor : null;
   const vols = st.vols;
 
-  stnBase(g, L, si, {
+  const later = stnBase(g, L, si, {
     used: us.length,
     sky: st.life.hr >= 7 && st.life.hr < 17 ? 'day' : st.life.hr >= 5 && st.life.hr < 19 ? 'dusk' : 'night',
     poster: D.poster,
@@ -58,6 +58,7 @@ function drawStnView() {
     extractor: F.extractor,
     ems: S.gear && S.gear.ems ? S.gear.ems : 0,
   });
+  if (later) return;
   stnKindRoad(g, W, kind);
   const bays = stnDrawGarage(g, L, us, D, t);
   stnSweep(g, L, bays);

@@ -23,6 +23,20 @@ export const KIND_SET = {
   quay: set('crewsick oilspill carsea holdgas dgbox cranehit ferryhit'),
   /** 車輛跌落農田、魚塭：只在鄉間；車上坐好幾個人但一定沒有人受傷 */
   farmCar: set('fieldcar pondcar'),
+  /** 為民服務：沒有立即的生命危險，民眾自己處理不來而請消防隊幫忙的事（成就「萬事屋」） */
+  civic: set('bee snake animal lift ringstuck stuck playstuck flood tree signfall'),
+  /** 化災：化學品、毒氣或可燃氣體外洩為主的案件（成就「不能比拇指大」）；實際進線每千件不到 0.15 件的
+   *  schoollab、poolgas、nh3leak、subchem 與 terror 不列入，免得永遠收集不完 */
+  hazchem: set('gas sewer chem dgbox tanker chemfire'),
+  /** 救生：有人落水或困在水上，要從水裡、水邊救上來（成就「叫、叫、伸、拋、划」）；
+   *  極罕見的 diveacc、找人或已無生命的岸際搜索，以及另有成就的 pondcar、raft 不列入 */
+  lifesave: set('drown swift mob kayak fishing carsea'),
+  /** 救護：成就「確認現場環境是否安全」要全部遇過的種類。實際進線每千件不到 2 件的（節慶、特定場所、機場港區等）不列入，
+   *  免得永遠收集不完；沒有傷病患的電話（prank rant swat abuse fakesick misdial）與出勤車禍 ucrash 也不列入 */
+  emsMeet:
+    set(`ems moto homefall faint stroke psych ltc bathfall asthma kidfever hypogly seizure stairfall clinic drunk heat hypervent
+    bikefall drunkdown dv polrtc doa sport suicall polinj gyn burn overdose kidcall crisis majortrauma selfharm polesc szawake
+    choke dogbite watch traumaohca dialysis birth polfake co fishbone kidunres clinicana hsrmed polsta mealvol busfall`),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */

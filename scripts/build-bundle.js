@@ -105,15 +105,24 @@ function buildBundle(options = {}) {
 }
 
 const BUNDLE_ATTR_RE = /data-src="dist\/app\.bundle\.js" data-size="0"/;
+/** index.html 的每段內嵌腳本都要和內容安全政策（CSP）裡的雜湊一致，否則瀏覽器不執行、畫面停在載入中（換行一律以 LF 計算，和瀏覽器相同） */
+function checkCsp(html) {
+  const codes = [...html.replace(/\r\n?/g, '\n').matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const want = codes.map((m) => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  if (!want.length || want.some((w) => !html.includes(w)))
+    throw new Error(`index.html 的內嵌腳本改過了：把 CSP 裡的 sha256 換成 ${want.join(' ')}`);
+}
 /** 把 bundle 的網址與大小（位元組，載入進度用）寫進 index.html 的載入畫面 */
 function injectBundle(html, src, js) {
   if (!BUNDLE_ATTR_RE.test(html)) throw new Error('index.html 找不到載入畫面的 data-src="dist/app.bundle.js"');
+  checkCsp(html);
   return html.replace(BUNDLE_ATTR_RE, `data-src="${src}" data-size="${Buffer.byteLength(js, 'utf8')}"`);
 }
 
 if (require.main === module) {
   const t0 = Date.now();
   const minify = process.argv.includes('--minify');
+  checkCsp(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
   const out = buildBundle({ write: true, minify });
   const kb = (Buffer.byteLength(out.js, 'utf8') / 1024).toFixed(1);
   console.log(

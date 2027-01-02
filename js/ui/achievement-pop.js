@@ -39,6 +39,7 @@ function achPopHTML(l, n0) {
     '</small><b>' +
     (one ? a.n : l.map((x) => x.n).join('、')) +
     '</b>' +
+    (one && a.q ? '<q>' + a.q + '</q>' : '') +
     (one ? '<span>' + a.d + '</span>' : '') +
     '<em style="--v0:' +
     pc(n0) +

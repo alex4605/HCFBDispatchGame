@@ -6,10 +6,21 @@ const FLEET_COMMON_COST = 0.3; // 維護費最多省 30%
 const FLEET_COMMON_TIME = 0.25; // 送修時間最多快 25%
 // 折扣隨同規格車數遞減成長：1 輛無折扣、4 輛享一半、16 輛享四分之三（1 − 1/√n）
 
+/** 算過的配件規格鍵：同樣配備的車只排序一次 @type {Map<string, string>} */
+const FLEET_KEY = new Map();
 /** 配件規格鍵：只看底盤、車體選配與器材等級，不看器材擺放位置 @param {any} u */
 function fleetPartsKey(u) {
   if (!u || !u.cfg) return u ? u.code + '|' : '';
-  const c = u.cfg;
+  const raw = u.code + JSON.stringify(u.cfg);
+  let k = FLEET_KEY.get(raw);
+  if (k === undefined) {
+    if (FLEET_KEY.size > 400) FLEET_KEY.clear();
+    FLEET_KEY.set(raw, (k = fleetKeyOf(u.code, u.cfg)));
+  }
+  return k;
+}
+/** @param {string} code @param {any} c 車輛配備 */
+function fleetKeyOf(code, c) {
   const body = Object.keys(c.body || {})
     .sort()
     .map((k) => k + '=' + c.body[k])
@@ -19,7 +30,7 @@ function fleetPartsKey(u) {
     .map((it) => it.slot + '=' + it.tier)
     .sort()
     .join(',');
-  return u.code + '|' + body + '|' + items;
+  return code + '|' + body + '|' + items;
 }
 
 /** 全市各規格車輛數：同規格算 1、同車種不同配件算 0.5（底盤與共用件仍可互通） */

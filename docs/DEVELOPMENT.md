@@ -145,8 +145,8 @@ git push origin v0.2.0
 - **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **工程車俯視圖**：`js/tac/vehicles/tac-draw-work-veh.js`，車頭一律朝 +x。拖吊車 `tacRdTowDraw`（最後一個參數是重型）、防撞緩衝車 `tacRdTmaDraw`（`dir` 是開放車道在車身哪一側，燈板箭頭跟著轉）、垃圾車斗 `tacGarbBody`（投入口在車尾）、槽體 `tacTankBody`（`rear` 車尾在哪一頭）、電力工程車 `wkPower`、化災偵檢車 `wkEpa`、行動中風救護車 `wkMsu`、堆高機 `wkForklift`。新增工程車用 `wkBase`、`wkCab`、`wkBar` 組合；警示燈要畫在 `skyCar` 之後，夜裡才亮。大地圖上的車用 `artAt` 縮放。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
-- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
-- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
+- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.k` 跨局記下遇過的案類與由本局處理好幾件（「全部做過」類的成就共用，用 `achTodo(案類集合)` 看還差哪些，`r` 欄位列在成就頁；為民服務是 `KIND_SET.civic`、化災是 `KIND_SET.hazchem`、救生是 `KIND_SET.lifesave`；救護 `KIND_SET.emsMeet` 只要遇過就算，用 `achUnmet`）。「28秒、27秒、26秒、3250秒」（`jam`）跟著「車陣完全停滯」的無線電回報解鎖（`trafficUnitSlow` 判定停滯連續 8 秒）；塞車最多把車速降到三成，不會降到零。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
+- **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/ui/boot-steps.js` 的 `stepsRun` 逐步執行 `bootSteps`。從選單讀檔也用同一個畫面：`saveLoadShow` 逐步執行 `saveLoadSteps`，期間 `booting` 為真、主迴圈停下；`saveLoad`、`saveApply` 仍一次跑完，結果相同。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`、`LOAD_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
 - **樓層格局**：每件案件開場時隨機產生。`tac-layout.js` 依案類抽一種格局（透天 `-house`、開放式 `-open`、走廊式 `-corridor`，雙拼／四戶梯廳、核心筒、U 型、天井街屋、環形賣場、L 型廠房在 `-more`），再切房間、開門窗、隨機鏡射。各案類的機率在 `tac-core.js` 的 `TAC_CVW`。新格局的房間要鋪滿整個矩形、不重疊，節點 0 一定是樓梯（`tests/interact/96-floor-plans.js` 會檢查）。同一棟樓各層柱位相同，隔間打通與用途差異由 `tac-layout-floors.js` 決定（`L.opF`、`n.nbF`）；找相鄰空間一律用 `tacNb(B, f, c)`，不要直接讀 `n.nb`。 排好後由 `tac-layout-use.js` 檢查房間用途：同一戶不會有並排的浴室；沒有人過夜的建物不用附浴缸的 `bath`，一層最多一間廁所 `wc`，其餘小間是茶水間、會議室或儲藏室。
@@ -208,10 +208,11 @@ git push origin v0.2.0
   - 畫的時候用到什麼資料，就要寫進識別字串；漏掉的話，資料變了畫面不會跟著變。
   - 存圖不一定划算：小而多的東西（站著的隊員、警示燈光暈）量過沒有變快，所以照常逐筆畫。要新增存圖，先用同一場景量改前改後。
 - **第一次才算的大東西要分散**：醫院的路線圖由主迴圈的 `hospWarm` 每幾格算一家，不要等第一次後送才一口氣算十幾張，畫面會頓一下。
-- **每格的時間分配**（`js/render/frame-pace.js`、`js/ui/frame-fit.js`）：一格有 16 毫秒，新案件進線、烤底圖、更新面板不要擠在同一格。烤底圖用 `frameLeft` 問這一格還剩多少時間；這一格已經忙時，面板更新最多晚兩格。
+- **每格的時間分配**（`js/render/frame-pace.js`、`js/ui/frame-fit.js`）：一格有 16 毫秒，新案件進線、烤底圖、更新面板不要擠在同一格。烤底圖用 `frameLeft` 問這一格還剩多少時間；這一格已經忙時，面板更新最多晚兩格。剛換到另一頁時也拆開：量寬高、畫底圖、畫人車各一格，畫整頁的那一格地圖沿用上一格的畫面。
   - 更新面板後要讀寬高（`offsetWidth`、`scrollHeight`）的，放進 `frameFit`，不要在 `ui()` 裡直接讀：剛改完頁面就讀，瀏覽器得當場重新排版。
   - `zoneOf`、`seaCell`、`vehTotalValue` 會沿用算過的結果；地圖重建時由 `spawnCands` 清掉前兩個。
-  - 督察室把卡頓分成遊戲運算（`F.by`）和其他原因（`F.etc`：讀取存檔、點按後的處理、瀏覽器排版或整理記憶體、瀏覽器或電腦忙碌）。主迴圈以外的長時間工作用 `inspNote` 記下來，才說得出原因。
+  - 大地圖只畫畫面附近的車（`mapUnitsDraw` 的 `pad`）；要加畫得更遠的光或字時一併放大 `pad`。
+  - 督察室把卡頓分成遊戲運算（`F.by` 依畫面、`F.part` 再分模擬、畫面繪製、面板更新）和其他原因（`F.etc`：點按後的處理、瀏覽器排版或整理記憶體、瀏覽器或電腦忙碌）。主迴圈以外的長時間工作用 `inspNote` 記下來，才說得出原因。
 - **看不到的面板不更新頁面**：手機收起來的抽屜、戰術畫面蓋住的案件列表與詳情欄，都等看得到時才更新（`tacUI`、`ui(under)`）。組面板內容的函式仍然要呼叫：除污站位置、火場策略與供水計畫是在裡面第一次決定的，少呼叫會改變模擬結果。新寫的面板請不要在組內容時改狀態。
 - **道路現場單一畫布**：道路本身就是現場的案件（國道、山區、市區車禍，國道火燒車，以及街道上的汽機車、公車、垃圾車與槽車火警，`tacRsRd(rd)`）把救援和交通畫在同一張道路畫布上，沒有「現場」與「道路配置」的切換；其他街道類案件（電線掉落、路樹倒塌等）仍是兩個畫面，平面停車場的火燒車沒有道路模型、只有現場。做法在 `js/tac/road/tac-road-scene*.js`。
   - `tacGeo(B)` 對這類案件回傳 `tacRsGeo(B)`：形狀和一般版面相同，座標改由 `tacRoadGeo` 換算（1 格＝`TAC_RD_M` 公尺），多帶 `G.rs`（道路幾何）與 `G.xy(gx, gy)`。新的現場畫法只用 `G.ctr`、`G.r`、`G.xy` 取位置就兩種畫面都對；只適合建物四周的東西用 `G.rs` 跳過。
@@ -223,7 +224,7 @@ git push origin v0.2.0
 - **工業區／園區廠房**：`js/render/site-parks.js` 把相連的工業用地切成大小不一的廠區，每種園區（工業區、加工出口區、科學園區）各有自己的廠房組合。
 - **道路末端**：`js/render/road-ends.js` 的 `endKind` 看路的盡頭是海、山、田還是市區，各畫不同的收尾。
 - **底圖快取**：`js/render/map-cache.js` 分塊、分幀烤底圖，新圖備好才換上；縮放與拖曳時用舊圖墊底，不會閃黑。
-- **動物報案**：案類標 `refer: 1`（捕蛇、蜂窩、動物受困）的，沒有人受傷時派遣員在受理 35 秒後自動轉報農業局（`js/sim/animal-refer.js`）；按「留下由本局出勤」或先派車就不轉。`pm.special` 表示有人受傷，一定由本局派救護與救助。`sp` 只放有人受傷的對話，`dlg` 只放沒人受傷的。
+- **動物報案**：案類標 `refer: 1`（捕蛇、蜂窩、動物受困）的，沒有人受傷時派遣員在受理 35 秒後自動轉報農業局（`js/sim/animal-refer.js`）；按「留下由本局出勤」或先派車就不轉。`pm.special` 表示有人受傷，一定由本局派救護與救助。這時現場一定有傷患（`pm.cc`），走一般救護流程；農業局同時到場主辦捕蜂捉蛇（`inc.agr`、`agriStep()`），救助人員只負責警戒與配合。增聘派遣員與 AI 代理都不會對等待轉報的案件派車（`referDue()`），不分派遣員士氣。`sp` 只放有人受傷的對話，`dlg` 只放沒人受傷的。
 - **日常案類**：街頭、地方常見的案件放 `js/data/kinds-daily.js`（主訴在 `med-daily.js`，對話第三欄直接寫印象診斷）。`z: 'rural'` 的案類只在鄉間出現，要另外加進 `kinds-pool.js` 的鄉間清單。垃圾車火警（`tac-garb.js`，`B.garb`）車斗關著時火有下限，要卸料或灌水才滅得掉；掩埋場（`tac-landfill.js`，`B.fill`）的挖土機依 `mode` 自己找下一堆，玩家只選做法。
 - **頂樓加蓋火警**（`rooffire`，`js/tac/building/tac-layout-rooftop.js`）：出租套房版只有頂樓隔成小間，下面樓層用 `tacFloorOpen` 打通成一般公寓；神明廳版是透天，頂樓大間放供桌與金紙。說明文字放在 `B.intro`，頂樓名稱在 `B.radd.nm`。
 - **KTV 與宮廟火警**：`js/tac/venues/tac-ktv.js` 的 `B.ktv.on` 為 1 時，包廂裡的人（`why: 'song'`）不會自己走，關掉音響才醒；`js/tac/venues/tac-temple.js` 的 `B.idol` 記錄正殿神尊，沒人管超過 45 秒會有信徒衝進去。案類資料在 `js/data/kinds-town.js`。
@@ -274,6 +275,7 @@ git push origin v0.2.0
 - **改裝中心的變更**：`js/ui/garage-changes.js` 比對草稿與車上配備（`garageChanges`）；沒套用就離開、批次換成較低配備都要再按一次，只換器材位置不收費也不進廠。
 - **水源部署圖**：`js/sim/water-map.js` 是資料與規則（車、水帶、護橋三種積木，`wmp*` 前綴），`js/ui/water-map*.js` 只負責畫與點。圖上每一條接得通的線就是一條供水鏈（`wsp.chains`，數量不限，`js/sim/water-multi.js`），匯進同一台車的線共用後半段；沒動到的線執行時不會斷水。沒有人配置過時，圖上顯示的是自動接好的線（`wmpMirror`，只是照抄；玩家親自看著的案件，這些水帶一樣會擋車，見 `wmpLiveOf`）。供水狀態、改接、加開、自來水公司與水線明細都在圖的右側（`js/ui/water-map-side.js`），側欄只留 `wspBriefHTML` 的摘要與開圖按鈕；訓練案不能開圖，側欄仍放整張卡。地形從案件當下的真實現場切出來，不做固定題型；水帶跨車道要鋪護橋（11 車 1 組、61 車 2 組，一組護一個車道），硬管／移動式幫浦可在河川取水，但返隊要洗消水箱、對車況不利。消防栓的狀況（故障、壓力不足、被車擋住要等警察移車、地下式埋住）與進水方式（一般水帶自然進水、硬管加壓抽水）在 `js/sim/water-hydrant.js`；護橋在 `js/sim/water-ramp.js`，`wmpCrossings` 算出水帶在哪裡橫越車道、哪些車會經過，護橋只能蓋在那些地方。圖示與圖上標示在 `js/ui/water-map-mark.js`；走線資料照格子記，畫的時候由 `js/ui/water-map-bend.js` 順著道路曲線（`turnAt`）換算，圖上的位置一律用 `wmAt`／`wmBend`，不要直接用 `wmpAt`；供水線有沒有接到攻擊車在 `js/ui/water-map-atk.js`（`wmAtkState`）。車放到水帶上由 `wmpSplice` 切成兩段接成中繼；`wmpUndo` 只取消圖上的改動，不動現場；護橋跟著現場的水帶，執行後才由 `wmpRampKeep` 收回。會拆掉指揮官配置的按鈕先經 `wmAsk` 說明斷水再確定。執行前的水量與斷水預估由 `js/sim/water-preview.js` 的 `wmpPreview` 在複本上跑一次 `wmpApply` 得出，算完全部還原。圖上這條線算多長用 `wmpFit`（跟自動接水的行車距離對齊，接得一樣水量就一樣）；供水車離開現場由 `wmpLose`（指揮官的配置）與 `wmpTaken`（自動，借調時）斷線並重新接水，不在線上的車離場由 `wmpGone` 收掉。能當中繼的車數用 `wspPumpN`（不含水庫車），不要用 `pumpsOn`。畫面上的送水量一律用 `inflowOf`。圖上只放現在幫得上忙的按鈕，水夠用時其他做法收在「更多做法」。大轉小是攻擊水線那一端的事，不在圖上：規則在 `js/sim/water-wye.js`（接好後多一條水線，每台幫浦車 2 條之外再 +1；分出來的兩條合計用 1.2 條的水、水壓各八成），按鈕在戰術側欄的概況與案件面板的水情；用水量一律用 `wyeLoad(inc, 線數) * LPS`。這裡一律不呼叫 `rng()`（用 `wspRnd`／`wspNext`）。換位置的時間由 `js/sim/water-drive.js` 的 `wmpMoveT` 計算，車輛在 `u.wd` 期間真的在路上走，戰略地圖畫的是同一個位置，停好才接得上水；中繼車沿著自己的水帶移動用 `wmpSlide` 重新分段，水帶不斷開。教學在 `js/ui/water-map-guide.js`（`WMG_STEP` 一筆一步），用 `S.side = 'water'` 的練習場，`W.wait` 讓練習場不自動接水。
 - **借調與人情債**：跨縣市借車走 `js/sim/mutual*.js` 與 `js/sim/borrow.js`，自家的車後果是「空、累」（某區空了、某些人累了），不扣錢。鄰縣用人情換（`js/sim/mutual-favor.js`，`S.maCredit`）：支援外縣市一次 +1，開口一次 -1，沒有人情才扣評鑑；同一案向同一縣市只算一次（`inc.maAsk`），不記欠了哪一種車幾台。
+- **外縣市來請求支援**：類型、平常的權重、要的車與支援期間的回報都在 `js/data/mutual-types.js` 的 `MR_TYPE`，加一種就加一筆；要的車先確認開局車隊有（越野警備車只有 1 台）。抽選在 `js/sim/mutual-pick.js`：`aft` 是本市剛經歷過某種災害後（一般 2 天、重大 4 天）的權重倍數，颱風、豪雨、地震結算後約一分鐘就會來一件；本市受災期間暫停。核電廠警戒固定佔 1%（`MR_NUKE_P`），虛構情境，**永遠沒有外洩、沒有傷亡**，進度記在 `S.mrNk`，沒做完就讀檔會重新收到；平安返隊才解鎖「不好也不壞」。測試 173。
 - **救護編組**：所有戰術案件的 91／95 都下車編組（`js/tac/squad/tac-ems.js` 的 `tacEmsKind`），新增戰術案類不必登記。兩人拆開在 `js/tac/squad/tac-ems-mate.js`（`q.mate`；精神急症另有 `tac-psych-mate.js`）；要加一種「另一個人能做的事」就在 `tacEmsMateJobs` 與 `tacEmsMateWork` 各加一段。算現場還有幾人用 `tacSqCarry(q)`，才會包含另一個人帶著的；判斷消防人力用 `tacCombatN(B)`，不含救護組。
 - **會變化的病人**：病因表在 `js/sim/patient-cause.js`（病因→身體狀態→生命徵象），模型在 `js/sim/patient-model.js`：`ptmTick` 每幀推進、`ptmMeasure` 產生當下的生命徵象、惡化到心跳停止時接上既有 OHCA 模型。個體差異用 `hsh(id, 53)`，這兩個檔都不呼叫 `rng()`。
 - **歷史性案件的重量**：宣告門檻在 `js/tac/command/tac-sec-find.js`（`HIST_MIN_VIC`，規模不夠的小案不給宣告）；結案等級由 `js/tac/command/tac-grade.js` 的 `tacGrade` 計算，罹難比例會壓等級；總指揮調度分（`sc.hist`）不送底分，智慧配置代勞的動線記 `H.routes.auto`，只給穩妥解的分數。
@@ -295,6 +297,8 @@ git push origin v0.2.0
 - **隧道**：`world/tunnels.js` 在設施定位後，把山區幹道的幾段標成隧道（`TUNNELS`、`MTNS`），不改道路、不用亂數，所以舊存檔重建的地圖也有。`tunnel` 案類一律走 `tunSpawn`：災點是洞口內第一格，車停洞口外（`parkArms` 不停進隧道），`tunShut` 讓救災車不能穿過火場到另一頭。`nbRoad` 與 `SPAWNC` 不認山區隧道格，其他案件不會從隧道裡進場。地面層要略過看不到的路面時用 `inTunnel(k)`。
 - **地圖收尾**：建城後由 `world-tidy.js` 整理道路（消掉實心路塊、短截斷頭），`map-relief.js` 算山體陰影、`map-houses.js` 畫各倍率的房屋。改動地形或道路時跑 `tests/interact/45-map-shape.js`。
 - **存檔遷移**：`SAVE_VER` 每次變更結構時遞增，`saveMigrate()` 把舊存檔轉成新格式（例：v2 插入港務分隊時，舊存檔的分隊索引、人事與訓練管線自動位移）。
+- **存檔內容檢查**：存檔可能是別人給的檔案，`saveCheck` 先用 `js/sim/save-guard.js` 整理再遷移：文字裡的 HTML 符號換成全形、檢查必要欄位的型別。所以寫進 `S` 的文字不要含 HTML，新增必要欄位時在 `saveShapeOk` 補檢查；套用途中出錯會回到讀取前的進度。
+- **內容安全政策（CSP）**：寫在 `index.html` 的 meta，只執行遊戲自己的程式。畫面的 HTML 不能用 `onclick=` 之類的行內事件（用 `data-*`），要連新的外部網站得先加進政策；改了 `index.html` 的內嵌腳本，`npm run bundle` 會停下來並印出要換上的 sha256。
 
 ### 指令
 

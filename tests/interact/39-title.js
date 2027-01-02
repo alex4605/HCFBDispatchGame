@@ -33,6 +33,12 @@ const o = createAppSandbox({ seed: 7 }).run(`(() => {
   o.picked = !TITLE.on && saveSlot === 3 && S.day === 1;
   // 讀回新任的那格：分階段開放照舊
   titleOpen('save');
+  // 沙箱沒有畫面更新：直接一次讀完；分步與載入畫面由 web 測試在瀏覽器裡驗證
+  saveLoadShow = (v, slot, from) => {
+    const e = saveLoad(v, slot, from);
+    if (!e) titleClose();
+    return e;
+  };
   titleAct('go:1');
   o.load = !TITLE.on && S.day === 9 && S.mode === 'new' && saveSlot === 1 && stageLocked('ems');
   titleAct('go:1');
@@ -174,6 +180,66 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   S.visit = undefined; const f0 = fr.v();
   o.far = f0 === 0 && go('苓和') === 'true,0' && go('旗峰') === 'true,1' && go('旗洲') === 'true,0' && go('林港') === 'true,1';
   S.visit = ov; S.money = om;
+  // 萬事屋：每種為民服務都由本局處理好才算；轉報出去、逾時不算，轉報被退回仍由本局處理的算
+  const cv = ACH_ALL.find((x) => x.id === 'civic'), ks = [...KIND_SET.civic];
+  ACH.k = {};
+  const done = (k, ok, p) => achCase({ id: 5, k, pm: {}, log: [], ...p }, ok, null);
+  done(ks[0], 0); done(ks[1], 1, { defl: 1 }); const k0 = cv.v(), met = Object.keys(ACH.k).length;
+  done(ks[1], 1, { defl: 1, pm: { special: true } }); const k1 = cv.v();
+  ks.slice(2).forEach((k) => done(k, 1)); const k9 = cv.v() === achMax(cv) - 1 && achHTML(true).includes('還差：' + KIND[ks[0]].n + '<');
+  done(ks[0], 1); done(ks[0], 1);
+  o.civic = k0 === 0 && met === 2 && k1 === 1 && k9 && cv.v() === achMax(cv) && JSON.parse(localStorage.getItem('hcfb.ach')).k[ks[0]] === 2;
+  // 不能比拇指大（化災）、叫叫伸拋划（救生）：每種都處理好才算，只遇到（逾時）不算
+  o.every = ['hazchem', 'lifesave'].every((id) => {
+    const a = ACH_ALL.find((x) => x.id === id), hs = [...KIND_SET[id]];
+    hs.forEach((k) => done(k, 0)); const h0 = a.v(); hs.slice(1).forEach((k) => done(k, 1)); const h1 = a.v() === hs.length - 1; done(hs[0], 1);
+    return h0 === 0 && h1 && a.v() === achMax(a);
+  });
+  // 確認現場環境是否安全：救護種類全部遇過，沒處理好也算；還差很多時只列前幾種
+  const ea = ACH_ALL.find((x) => x.id === 'emsall'), es = [...KIND_SET.emsMeet]; es.forEach((k) => delete ACH.k[k]);
+  const e0 = ea.v(), er = ea.r(); es.slice(1).forEach((k) => done(k, 0)); const e9 = ea.v() === es.length - 1 && ea.r() === '還差：' + KIND[es[0]].n; done(es[0], 0);
+  o.emsall = e0 === 0 && er.includes('還差 ' + es.length + ' 種') && er.endsWith('…') && e9 && ea.v() === achMax(ea) && es.every((k) => KIND[k].cls === '救護');
+  // 左手護胎頭，右手護會陰：急產案處理好才算，逾時不算
+  const br = ACH_ALL.find((x) => x.id === 'birth'), br0 = br.v(); done('birth', 1); o.birth = br0 === 0 && br.v() === 1;
+  // 萬中選一的勇者呀：玩家自己推播才算（有沒有人接單都算），自動推播、訓練、已推播過的不算
+  const pn = ACH_ALL.find((x) => x.id === 'pioneer'), pc = (p) => ({ id: 6, k: 'ohca', z: 'city', pio: 0, t0: 0, log: [], radio: [], pm: {}, ...p });
+  const p0 = pc(); callPioneer(p0); const v0 = pn.v();
+  achPioneer(p0); achPioneer(pc({ train: 1 })); const v1 = pn.v();
+  const im = spawn({ k: 'choke' }); im.pio = 0; INC_CLICK.ext('pio', im); 
+  o.pio = v0 === 0 && v1 === 0 && pn.v() === 1 && im.pio !== 0;
+  S.inc = S.inc.filter((x) => x !== im);
+  // 咦不是回歸農業局了嗎?：捕蜂、捉蛇由本局出勤處理好才算，轉給農業局、逾時不算
+  const bs = ACH_ALL.find((x) => x.id === 'beesnake'), bk = { ...ACH.k }; delete ACH.k.bee; delete ACH.k.snake;
+  done('bee', 1, { defl: 1 }); done('snake', 0); const bn0 = bs.v(); done('snake', 1); const bn1 = bs.v(); delete ACH.k.snake; done('bee', 1);
+  o.bs = bn0 === 0 && bn1 === 1 && bs.v() === 1; ACH.k = bk;
+  // 28秒、27秒、26秒、3250秒：真的堵死一條路，車陣停滯滿 8 秒回報才算；外縣市支援、訓練案不算
+  const jm = ACH_ALL.find((x) => x.id === 'jam'), ji = S.inc, ju = S.units, jt = S.t, rk = RD.findIndex((v, k) => v === 3 && Math.floor(k / N) > OX + 10 && k % N > OY + 10);
+  const jx = Math.floor(rk / N), jy = rk % N, jc = { ...pc(), k: 'mfire', x: jx, y: jy, ax: jx, ay: jy };
+  S.inc = [jc, { ...pc(), id: 99988, k: 'pileup', x: jx, y: jy, ax: jx, ay: jy, pol: 0, rdq: 1, pm: { lvl: 3 } }];
+  trafficRebuildGrid(true); for (let i = 0; i < 4; i++) trafficRebuildGrid(false);
+  const stuck = (p, train) => {
+    const u = { si: 0, code: '11', cs: '測11', x: jx, y: jy, st: 'go', inc: 6, path: [[jx + 1, jy, 0]], ...p }; jc.train = train; S.units = [u]; reindex();
+    const a = jm.v(); trafficUnitSlow(u, rk); S.t += 5; trafficUnitSlow(u, rk); const b = jm.v(); S.t += 4; trafficUnitSlow(u, rk); S.t = jt;
+    return [b - a, jm.v() - a].join();
+  };
+  o.jam = [stuck({ ma: 1 }, 0), stuck({}, 1), stuck({}, 0)].join(' ') === '0,0 0,0 0,1';
+  S.inc = ji; S.units = ju; reindex(); trafficRebuildGrid(true);
+  // 被尾刀、究極尾刀：只看進線時刻 07:50～08:00；後者要能進戰術畫面；沒處理好也算、訓練案不算
+  const lh = ACH_ALL.find((x) => x.id === 'lasthit'), lt = ACH_ALL.find((x) => x.id === 'lasttac'), li = S.inc;
+  const late = (k, min, p) => { S.inc = [pc({ k, t0: DAY_LEN * 3 + ((min - 360) / 1440) * DAY_LEN + 0.01, ...p })]; return [lh.v(), lt.v()].join(''); };
+  const lr = [late('bee', 469), late('mfire', 469), late('bee', 470), late('mfire', 470), late('mfire', 480), late('mfire', 481), late('mfire', 1195), late('mfire', 477, { train: 1 })].join(' ');
+  late('mfire', 477); const lc = S.inc[0]; S.inc = []; const l0 = lh.v() + lt.v(); achCase(lc, 0, null);
+  o.late = lr === '00 00 10 11 11 00 00 00' && l0 === 0 && lh.v() === 1 && lt.v() === 1; S.inc = li;
+  // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
+  const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
+  const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };
+  const ldAt = (c) => { const a = sq.v(); S.t = c.ldg.at - 10; ldgStep(c, 0.1, null); const b = sq.v(); S.t = t0; return a + ',' + b; };
+  const c1 = fly('airlanding', { ldg: 1 }), r1 = ldAt(c1); c1.train = 1; const r2 = sq.v();
+  const r3 = ldAt(fly('aircraft', { ldg: 1 })), r4 = ['cabinsmoke', 'precaut', 'turbhurt'].map((k) => ldAt(fly(k, { ldg: 1 }))).join('|');
+  const c5 = fly('aircraft', { down: 1 }); c5.rev = 1; const r5 = sq.v();
+  const c6 = fly('airlanding', { down: 1 }), r6 = sq.v(); c6.rev = 1;
+  o.sq = [r1, r2, r3, r4, r5, r6, sq.v()].join(' ') === '0,1 0 0,1 0,0|0,0|0,0 0 0 1';
+  S.inc = oi;
   // 解鎖橫幅：一次一張排隊，超過兩項併成一張；新成就有標記，離開成就頁就清掉
   ACHP.q.length = 0; ACHP.cur = true;
   const L = ACH_ALL.slice(0, 5); for (const x of L) ACH.d[x.id] = 1;

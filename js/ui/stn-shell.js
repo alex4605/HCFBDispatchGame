@@ -136,7 +136,10 @@ function stnTxt(g, s, x, y, w = 1.7) {
 
 /** 目前存好的底圖（同時只看一個分隊，留一張就好） @type {{ key: string, c: HTMLCanvasElement | null }} */
 const STN_BASE = { key: '', c: null };
-/** 畫底圖：條件沒變就貼上次那張 @param {any} g @param {any} L @param {number} si @param {any} o 影響擺設的狀態 */
+/**
+ * 畫底圖：條件沒變就貼上次那張。主迴圈裡重畫底圖時回傳 true：這一格先到此為止，其餘下一格再畫
+ * @param {any} g @param {any} L @param {number} si @param {any} o 影響擺設的狀態 @returns {boolean | undefined}
+ */
 function stnBase(g, L, si, o) {
   const d = g.getTransform ? g.getTransform().a : 1,
     key = JSON.stringify([si, L.W, L.H, d, L.slots, L.topKey, o]);
@@ -145,13 +148,15 @@ function stnBase(g, L, si, o) {
     c.width = Math.ceil(L.W * d);
     c.height = Math.ceil(L.H * d);
     const cg = c.getContext('2d');
-    if (!cg) return;
+    if (!cg) return undefined;
     cg.setTransform(d, 0, 0, d, 0, 0);
     stnPaintBase(cg, L, si, o);
     STN_BASE.c = c;
     STN_BASE.key = key;
+    if (FRAME.t0) return (FRAME.scene = true);
   }
   g.drawImage(STN_BASE.c, 0, 0, STN_BASE.c.width / d, STN_BASE.c.height / d);
+  return undefined;
 }
 
 /** @param {any} g @param {any} L @param {number} si @param {any} o */

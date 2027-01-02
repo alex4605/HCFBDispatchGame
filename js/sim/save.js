@@ -214,29 +214,36 @@ function saveMigrate1(snap) {
 /** 檢查存檔格式；回傳錯誤原因，沒問題回傳 '' */
 function saveCheck(snap) {
   if (!snap || typeof snap !== 'object') return '不是存檔格式';
-  saveMigrate(snap);
-  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
-  if (
-    !Number.isFinite(snap.seed) ||
-    !snap.s ||
-    !Number.isFinite(snap.s.day) ||
-    !Array.isArray(snap.units) ||
-    !snap.units.length
-  )
+  try {
+    if (!saveClean(snap)) return '存檔內容不完整';
+    saveMigrate(snap);
+  } catch {
     return '存檔內容不完整';
-  return '';
+  }
+  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
+  return saveShapeOk(snap) ? '' : '存檔內容不完整';
 }
 
+/** 一口氣做完逐步執行的工作 @template T @param {Generator<any, T>} it @returns {T} */
+function stepsAll(it) {
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
 /** 套用存檔：以存檔種子重建地圖，再還原車隊與經營狀態；回傳錯誤原因，成功回傳 '' */
-function saveApply(snap) {
+const saveApply = (/** @type {any} */ snap) => stepsAll(saveApplySteps(snap));
+/** saveApply 的各個步驟；yield 只讓載入畫面顯示進度，不影響結果 @param {any} snap @returns {Generator<[string, string], string>} */
+function* saveApplySteps(snap) {
   const bad = saveCheck(snap);
   if (bad) return bad;
-  reset(snap.seed);
+  yield* resetSteps(snap.seed);
+  yield ['fleet', '還原車隊與經營狀態'];
   stnReorder(snap.s.stnOrd);
   S.units = [];
   let maxId = 0;
   for (const su of snap.units) {
-    if (!SPOT[su.si] || !CODE[su.code]) continue;
+    if (!SPOT[su.si] || !Object.hasOwn(CODE, su.code)) continue;
     const u = addU(su.si, su.code);
     Object.assign(u, su);
     u.jam = 0;
@@ -301,6 +308,29 @@ function saveRead(slot) {
     return null;
   }
 }
+/** 這一格有資料卻讀不出來（檔案損壞，或是較新版本存的）：回傳原因；空白或正常回傳 '' @param {number} slot */
+function saveBad(slot) {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(saveKey(slot));
+  } catch {}
+  if (!raw) return '';
+  try {
+    return saveCheck(JSON.parse(raw));
+  } catch {
+    return '存檔內容損壞';
+  }
+}
+/** 下載成存檔檔 @param {string} text @param {string} name */
+function saveDownload(text, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 /** 最新的一格存檔（啟動提示用） */
 function saveNewest() {
   let best = null;
@@ -311,9 +341,18 @@ function saveNewest() {
   return best;
 }
 // 每日結算後自動存檔（訓練、評鑑歸零、標題示範與快速戰術不存）
+let saveFail = false; // 上一次自動存檔沒寫進去：只在剛開始失敗時提醒，不每天重複
 function saveAuto() {
   if (S.over || TRAIN.inc || S.side) return;
-  saveWrite(saveSnapshot());
+  const bad = !saveWrite(saveSnapshot());
+  if (bad && !saveFail)
+    uiToast(
+      '自動存檔沒有成功',
+      '瀏覽器存不進去，關閉分頁後這段進度會消失。請從右上角「⚙ 選單」→「存檔」匯出目前進度。',
+      'warn',
+      15000,
+    );
+  saveFail = bad;
 }
 
 const saveDesc = (v) =>
@@ -378,25 +417,30 @@ function saveHTML(live = true) {
   let rows = at ? '' : pend; // 匯入檔案沒有格子：放在最上面
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
-    const cur = i === saveSlot;
+    const cur = i === saveSlot,
+      bad = v ? '' : saveBad(i);
     // 空白格只留「存到此格」與「設為自動存檔」；有存檔的格子第二行放進度摘要
     rows +=
       (i === at ? pend : '') +
       '<div class="save-slot' +
       (cur && live ? ' on' : '') +
-      (v ? '' : ' empty') +
+      (v || bad ? '' : ' empty') +
       '"><div class="save-hd"><b>第 ' +
       i +
       ' 格</b>' +
       (cur && live ? '<span class="tag save-auto">自動存檔</span>' : '') +
-      (v ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>' : '<span class="sub">空白</span>') +
+      (v
+        ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>'
+        : '<span class="sub' + (bad ? ' red">讀不出來' : '">空白') + '</span>') +
       '</div>' +
       (v ? '<div class="save-desc">' + saveDesc(v) + '</div>' : '') +
+      (bad ? '<div class="save-desc">' + bad + '。資料還在，可以先匯出留存。</div>' : '') +
       '<div class="save-btns">' +
       (live ? '<button data-save="save:' + i + '"' + (cur ? ' class="on"' : '') + dis + '>💾 存到此格</button>' : '') +
       (v ? '<button data-save="load:' + i + '">讀取</button>' : '') +
       (cur || !live ? '' : '<button data-save="auto:' + i + '">設為自動存檔</button>') +
-      (v ? '<button data-save="del:' + i + '">刪除</button>' : '') +
+      (bad ? '<button data-save="raw:' + i + '">匯出這一格</button>' : '') +
+      (v || bad ? '<button data-save="del:' + i + '">刪除</button>' : '') +
       '</div></div>';
   }
   const nAct = (S.inc || []).length;
@@ -423,10 +467,24 @@ function saveHTML(live = true) {
 }
 
 /** 讀檔並接著存到同一格；回傳錯誤原因，成功回傳 '' @param {any} v @param {number} slot @param {string} from */
-function saveLoad(v, slot, from) {
-  const t0 = performance.now();
+const saveLoad = (v, slot, from) => stepsAll(saveLoadSteps(v, slot, from));
+/** saveLoad 的各個步驟 @param {any} v @param {number} slot @param {string} from @returns {Generator<[string, string], string>} */
+function* saveLoadSteps(v, slot, from) {
   if (TAC.open) tacClose('讀取存檔');
-  const err = saveApply(v);
+  const keep = S.side || TRAIN.inc || (TITLE.on && !TITLE.live) ? null : saveSnapshot();
+  let err;
+  try {
+    err = yield* saveApplySteps(v);
+  } catch (e) {
+    // 套用到一半才發現內容損壞：回到讀取前的進度
+    inspErr(e, '讀取存檔');
+    err = '存檔內容損壞';
+    if (keep) saveApply(keep);
+    else {
+      reset();
+      S.side = 'title';
+    }
+  }
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
     if (S.mode && S.mode !== 'new') guideStop();
@@ -434,7 +492,7 @@ function saveLoad(v, slot, from) {
   }
   msg = err ? '讀檔失敗：' + err : '已讀取' + from + '：' + saveDesc(v);
   mapBgReset(true);
-  inspNote('讀取存檔', t0, performance.now());
+  yield ['title', '繪製全市地圖'];
   return err;
 }
 
@@ -450,8 +508,8 @@ function saveUi() {
   ui();
 }
 
-/** 存檔頁的按鈕；讀取成功回傳 true @param {string} key */
-function saveAction(key) {
+/** 存檔頁的按鈕；讀取成功回傳 true @param {string} key @param {typeof saveLoad} [load] 怎麼讀：畫面上的按鈕用 saveLoadShow */
+function saveAction(key, load = saveLoad) {
   const [k, sn] = String(key).split(':');
   const slot = sn ? Math.max(1, Math.min(SAVE_SLOTS, Number(sn) | 0 || 1)) : saveSlot;
   if (k === 'cancel') {
@@ -473,7 +531,7 @@ function saveAction(key) {
       return undefined;
     }
     if (p.kind === 'load') {
-      return !saveLoad(p.v, p.slot, p.from);
+      return !load(p.v, p.slot, p.from);
     }
   }
   if ((k === 'save' || k === 'export') && (TRAIN.inc || S.side)) return undefined;
@@ -498,14 +556,13 @@ function saveAction(key) {
   if (k === 'load') {
     const v = saveRead(slot);
     // 沒有進行中的局：沒有東西會被取代，直接讀取
-    if (v && TITLE.on && !TITLE.live) return !saveLoad(v, slot, '第 ' + slot + ' 格存檔');
+    if (v && TITLE.on && !TITLE.live) return !load(v, slot, '第 ' + slot + ' 格存檔');
     if (v) saveLoadConfirm(v, '第 ' + slot + ' 格存檔', slot);
     else msg = '第 ' + slot + ' 格沒有存檔';
     return undefined;
   }
   if (k === 'del') {
-    const v = saveRead(slot);
-    if (v) {
+    if (saveRead(slot) || saveBad(slot)) {
       savePend = { kind: 'del', slot };
       msg = '請確認是否刪除第 ' + slot + ' 格存檔';
     } else msg = '第 ' + slot + ' 格沒有存檔';
@@ -513,15 +570,14 @@ function saveAction(key) {
   }
   if (k === 'export') {
     savePend = null;
-    const v = saveSnapshot(),
-      a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(v)], { type: 'application/json' }));
-    a.download = 'hcfb-save-day' + v.s.day + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const v = saveSnapshot();
+    saveDownload(JSON.stringify(v), 'hcfb-save-day' + v.s.day + '.json');
     msg = '已匯出存檔：' + saveDesc(v);
+    return undefined;
+  }
+  if (k === 'raw') {
+    saveDownload(localStorage.getItem(saveKey(slot)) || '', 'hcfb-save-slot' + slot + '.json');
+    msg = '已匯出第 ' + slot + ' 格的原始內容';
     return undefined;
   }
   if (k === 'import') {
@@ -532,6 +588,11 @@ function saveAction(key) {
     inp.onchange = () => {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      if (f.size > SAVE_MAX) {
+        msg = '匯入失敗：檔案太大，不是存檔檔';
+        saveUi();
+        return;
+      }
       f.text().then((t) => {
         let v = null;
         try {
