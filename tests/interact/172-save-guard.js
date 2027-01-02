@@ -27,10 +27,23 @@ const r = createAppSandbox({ seed: 4 }).run(`(() => {
   const err = saveLoad(copy(base), 0, '匯入的存檔');
   reindex = ix;
   o.back = !!err && S.money === 4321 && !S.side && S.units.length === base.units.length;
+  // 匯入的存檔自動存到空格，不蓋掉自己的；四格都滿時先提醒
+  for (const i of [1, 2, 3, 4]) localStorage.removeItem(saveKey(i));
+  saveSetSlot(1); saveWrite(base, 1);
+  saveLoadConfirm(copy(base), '匯入的存檔');
+  const note = savePendHTML(), mine = localStorage.getItem(saveKey(1)); savePend = null;
+  const bad = saveLoad(copy(base), 0, '匯入的存檔');
+  S.side = ''; saveAuto();
+  o.slot = note.includes('空白的第 2 格') && !bad && saveSlot === 2 && !!saveRead(2) && localStorage.getItem(saveKey(1)) === mine;
+  for (const i of [3, 4]) saveWrite(base, i);
+  saveLoadConfirm(copy(base), '匯入的存檔');
+  o.full = savePendHTML().includes('蓋掉第 2 格'); savePend = null;
+  saveLoadConfirm(copy(base), '第 1 格存檔', 1);
+  o.own = !/自動存到|蓋掉/.test(savePendHTML()); savePend = null;
   return o;
 })()`);
 check(
-  '645. 匯入存檔：正常存檔不變；HTML 符號換成全形；壞掉的欄位拒收；套用失敗回到原進度',
+  '645. 匯入存檔：正常存檔不變；HTML 符號換成全形；壞掉的欄位拒收；套用失敗回到原進度；自動存到空格',
   Object.values(r).every(Boolean),
   r,
 );

@@ -34,6 +34,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           # 部署剛通過測試的那一版，不是之後才推上來的
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Setup Node.js

@@ -73,7 +73,7 @@ git push origin v0.2.0
 
 ```text
 ├── index.html              # 入口（載入 dist/app.bundle.js）
-├── server.js               # Express 本機靜態伺服器
+├── server.js               # Express 本機靜態伺服器（預設只限本機連線；手機測試設 HOST=0.0.0.0）
 ├── css/                    # tokens／style／layout-responsive／panels／tactical／modals／hq-modals／title（依序載入，後面的蓋過前面）
 ├── src/                    # TypeScript ES Module 核心（經 src/bridge.ts 掛到全域）
 │   ├── core/               # rng.ts（確定性亂數）、sfx*.ts（音效與環境音）、chatter.ts、storage.ts
@@ -167,6 +167,7 @@ git push origin v0.2.0
 - **遠近景**：車輛與建物共用 `js/render/map-lod.js` 的 `mapLod(c)`：遠景（每格 < 20 px）只有圖示與色塊、中景（20～55）簡化輪廓、近景（56 以上）全部細節與動態。建物只寫一份細節畫法，包在 `lodArt(c, fn)` 裡，中景會自動略過實際尺寸太小的東西與文字；不想被略過的（車輛、進度環）用 `lodRaw`，停在建物裡的消防車用 `lodVeh`。機場與海、空軍基地、陸軍官校的遠景分區色塊在 `site-far.js`（改版面時要一起改）。不要在各檔另寫倍率門檻。
 - **醫院**：名單與位置在 `js/data/places-fixed.js`（棋盤定位的 `HIDX`、後加的 `HNEAR`；蓋在基地裡的用 `site` 指定保留地 `HOLD` 裡的位置），分級量能在 `js/sim/ems-emoc.js`，外觀在 `js/ui/hosp-style.js`，三處順序要一致；存檔記的是第幾家，新的一律加在最後。`below` 為緊接在哪一家下方；`annex` 不是醫院，蓋城時先放在 `HOSP` 裡替旁邊的機關留地，`placeLandmarks` 再移到 `LMK`，所以一定要是最後一筆（衛生局）。
 - **警消衛協力**：默契值都在 `js/sim/partner-sync.js` 的 `SYNC_AG`（警方、急診、海巡、衛生局），有 `cost` 的才能直接按鈕辦演練。警方與衛生局走 `js/sim/cit-joint.js`：`RANGE_DRILL` 是楠林室內靶場的 RTF、CIT 聯合演練（派員參演，或局長通過第 6、7 關），「CIT 聯合概論」有人結訓也算。`S.sync.pol.cit` 是員警的 CIT 熟練度，`citPolBehavior` 依它決定現場員警是警戒、主動降階還是不小心升階；衛生局默契決定派不派得出人（`citDohP`）、會同評估速度與安撫效果。教學關卡固定，不受這些數值影響。
+- **新增預立醫囑**：在 `EMS_ORDER_IND` 登記適應症之後，也要在 `js/ui/amb-cabin-orders.js` 的 `AMBC_ORD` 補一項車內畫法（`k` 選現成的：推注 `push`、肌注 `im`、點滴 `drip`、幫浦 `pump` 等），表的順序就是演出的順序；漏掉時互動測試 653 會擋。戰略地圖上不演處置。
 - **醫政事務科科長（醫囑審查）**：官銜比照高雄市政府衛生局組織規程（醫政事務科掌理緊急醫療救護）。衛生局有兩位窗口，CIT 是心理衛生科（`js/ui/doh-hq.js`），預立醫囑是醫政事務科（`js/ui/doh-review.js`）。態度只看保守度：55 以上存疑、35～54 審慎、低於 35 開放；整體看法在 `DOH_REV_LINES`，單一醫囑在 `DOH_REV_NODE`，沒有專屬台詞的依性質用 `DOH_REV_KIND`，新增醫囑不必另外補。立繪的表情寫在 `HQ_CAST_MOOD`，只列和平常不同的欄位。保守度的增減都在 `js/sim/ems-doh.js`：`emsDohCoop` 是和衛生局合作的緩慢下降（會同出勤、CIT 課堂各 0.1，CIT 聯合演練 0.3，每天合計最多 0.3）。
 - **水邊失蹤與尋獲**：案類在 `js/data/kinds-water.js`，流程在 `js/sim/case-shore-find.js`。`shoremoto`（只找到機車）到場時抽結果，八成要長時間搜索，狀態在 `inc.pm.sf`；`sfHand` 把搜索交出去：設 `inc.handed`（不再自動派車、不逾時）並讓消防歸隊，海邊由海巡主責、河邊搜過四成後改定時巡查，之後由 `sfStep` 推進。默契 75 以上的海巡會自己接手。救溺未尋獲轉來的 `shore` 到場後走同一套交接，只是一定找得到。`shorebody`（明顯死亡）固定 `pm.dead`，`pm.float` 時要有救生艇或巡防艇才能移上岸。`shorecold` 只由搜索尋獲衍生。沒有車又沒交接的案件一律用 `incNoUnit` 判斷。
 - **颱風天泛舟受困**（`raft`）：流程在 `js/sim/case-raft.js`，一局只出現一次，在第一場颱風進行到三成五時進線，記在 `S.sday.raft`（1 已進線、2 已平安上岸；沒處理完就讀檔會清掉，下一場颱風再出現）。不設 `inc.sd`，所以不影響災害結算；案類的 `noLim` 欄位讓案件不倒數、不逾時，時間顯示「不限時」。成就「颱風天就是要泛舟啊，不然要幹嘛」看 `S.sday.raft === 2`。
@@ -248,6 +249,7 @@ git push origin v0.2.0
 - **案類判斷**：「這幾種案類」一律寫成 `src/data/kind-groups.ts` 的 `KIND_SET`（逐一列完整代號），用 `KIND_SET.xxx.has(inc.k)`；不要用正規式比對 `inc.k`。`tests/interact/12-kind-refs.js` 會擋掉不存在的案類、類別與車輛狀態。
 - **外部支援狀態**：`inc.pol`／`inc.epa`／`inc.cga`／`inc.dc`／`inc.msu` 存的是數字，比較與設定一律用 `src/data/support-states.ts` 的 `POL_ST`／`EPA_ST`／`CGA_ST`／`DOC_ST`。各單位階段不同：警方到場是 2，毒化隊到場是 3。
 - **局本部頁面排法**：每一科都是辦公室俯視圖、主管立繪與建議、業務分類按鈕、內容，由 `js/ui/hq-overview.js` 的 `hqHTML` 統一組合；分類按鈕一律用 `hqSegHTML`（`js/ui/hq-sec-mgmt.js`），各科頁面函式只回傳內容。連結寫成 `data-hqtab="科室:分類"` 或 `hqFocus('mgmt:lg')` 就能直接開到。業務分類有自己的負責人時，內容第一塊放 `hqSubHeadHTML(角色)`。
+- **矚目火警的全市效應**：`js/sim/prev-fire-news.js`。幅度 `FI_NEWS`（罹難 30%、重大（`lv` 3）25%、大型場所（`lv` 2）與地標 15%，由 `fiNewsRank` 判斷）、每日留存 `FI_NEWS_KEEP`、淡忘門檻 `FI_NEWS_MIN`。影響案類是有寫 `fi` 的火警；上新聞的案件查明原因後辦的宣導，對應案類也會擴及全市。火場周邊的宣導（`fiFx`）不淡忘，兩者取較高的一項。
 - **主管說的話**：科室主管在 `js/ui/hq-chief-lines.js`，業務負責人在 `js/ui/hq-chief-sub-lines.js`，分隊幹部在 `js/ui/stn-chief.js`。每句寫出現條件 `on`、內容 `t`、相關頁面 `go`，`u: 1` 表示該先處理。挑選在 `js/ui/hq-chief.js`，依日期與時段輪替，不用模擬亂數、不寫入存檔。
 - **人物立繪**：全部由 `js/ui/portrait-kit.js` 依規格組成（膚色、髮型、服裝、道具），局本部人物的規格在 `js/ui/portraits-cast.js`、名稱與配色在 `js/ui/portraits-hq.js`，各分隊幹部在 `js/ui/portraits-station.js`（長相由分隊名稱決定），案件到場單位（T-CERT、警察與特勤、防爆、毒化災、CIT）在 `js/ui/portraits-scene.js`，國軍在 `js/ui/portraits-army.js`（步兵與後備各一套：救災、面具、警戒哨、演練對抗）。加新人物只加規格，不要另外手畫一套臉。分隊頁面的值班幹部依序是分隊長或小隊長、資深隊員、役男、從缺（`stnLeadNow`）。
 - **裝備捐贈**：種類、用途說明、各車種用到的機會寫在 `js/sim/donate-gear.js` 的 `DON_GEAR`；選車清單依 `donGearRank`（出勤次數與轄區案件）排序，畫面在 `js/ui/hq-donate-gear.js`。

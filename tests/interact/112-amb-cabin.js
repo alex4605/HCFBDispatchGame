@@ -58,7 +58,7 @@ const cab = createAppSandbox({ seed: 11 }).run(`(() => {
   o.rx = A.ids.includes('aspirin_po') && A.ids.includes('ntg_sl') && !ambcDocOn(A) && ambcNote(A).includes('預立醫囑') && !ambcInfoHTML(A, false).includes('ambc-tag');
   P.epi_im = 1;
   const an = mk(dx('alAna')), B = ambcState(an), rx = { ...B, k: 'rx', i: B.steps.findIndex((x) => x.k === 'rx'), p: 0.7 };
-  o.olmc = (rx.olmc.length === 1 && ambcDocOn(rx) && ambcInfoHTML(rx, false).includes('視訊中') && !ambcDocOn({ ...rx, k: 'vs' }));
+  o.olmc = (rx.ords.filter((x) => x.ask).length === 1 && ambcDocOn(rx) && ambcInfoHTML(rx, false).includes('視訊中') && !ambcDocOn({ ...rx, k: 'vs' }));
   // 右心室梗塞合併低血壓不給 NTG，要講出來；沒有判讀複訓時不透露對錯
   const rv = mk(dx('stemiRv')); rv.pm.vs1 = { hr: 48, bp: '84/52', sp: 94, bt: '36.1', av: 'A' };
   const R = ambcState(rv);
@@ -66,7 +66,7 @@ const cab = createAppSandbox({ seed: 11 }).run(`(() => {
   delete P.stemi_read; o.tp = !/梗塞/.test(ambcState(rv).say); P.stemi_read = 2;
   // 中風只有現場判讀：不傳心電圖、醫師不連線
   const st = mk(imp('疑似急性腦中風')), sv = drive(st).seen;
-  o.stroke = /^vs,ask/.test(sv) && sv.includes('card') && sv.includes('form') && !/send|read/.test(sv) && !ambcState(st).olmc.length;
+  o.stroke = /^vs,ask/.test(sv) && sv.includes('card') && sv.includes('form') && !/send|read/.test(sv) && !ambcState(st).ords.some((x) => x.ask);
   // OHCA：可電擊才有電擊；恢復心跳後換成另一套，不再壓胸
   const oh = mk(imp('到院前心跳停止')); Object.assign(oh.pm, { ohca: true, ohcaStage: 'cpr_shock', ohcaRhythm: 'vf', ohcaShockable: 1 });
   o.vf = /^cpr,check,shock/.test(drive(oh).seen) && ambcState(oh).ty === 'ohca';
