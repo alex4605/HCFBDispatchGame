@@ -218,6 +218,12 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   };
   o.jam = [stuck({ ma: 1 }, 0), stuck({}, 1), stuck({}, 0)].join(' ') === '0,0 0,0 0,1';
   S.inc = ji; S.units = ju; reindex(); trafficRebuildGrid(true);
+  // 被尾刀、究極尾刀：只看進線時刻 07:55～08:00；後者要能進戰術畫面；沒處理好也算、訓練案不算
+  const lh = ACH_ALL.find((x) => x.id === 'lasthit'), lt = ACH_ALL.find((x) => x.id === 'lasttac'), li = S.inc;
+  const late = (k, min, p) => { S.inc = [pc({ k, t0: DAY_LEN * 3 + ((min - 360) / 1440) * DAY_LEN + 0.01, ...p })]; return [lh.v(), lt.v()].join(''); };
+  const lr = [late('bee', 474), late('mfire', 474), late('bee', 475), late('mfire', 475), late('mfire', 480), late('mfire', 481), late('mfire', 477, { train: 1 })].join(' ');
+  late('mfire', 477); const lc = S.inc[0]; S.inc = []; const l0 = lh.v() + lt.v(); achCase(lc, 0, null);
+  o.late = lr === '00 00 10 11 11 00 00' && l0 === 0 && lh.v() === 1 && lt.v() === 1; S.inc = li;
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };

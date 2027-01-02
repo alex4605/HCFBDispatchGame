@@ -73,6 +73,15 @@ const achMayLand = () =>
   S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
     ? 1
     : 0;
+/** 交班前才進線：遊戲時鐘顯示 07:55～08:00 @param {any} inc */
+const achLateK = (inc) => {
+  const m = gameMinOfDay(inc.t0);
+  return !inc.train && m >= 475 && m <= 480;
+};
+/** @param {any} inc */
+const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
+/** 一進線就算；結案也記一筆，快轉時不會漏掉 @param {string} k @param {(inc: any) => boolean} f */
+const achLate = (k, f) => achCnt(k) || (S.inc.some(f) ? 1 : 0);
 /** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
 const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
 /** @param {ReadonlySet<string>} set */
@@ -173,6 +182,21 @@ const ACH_LIST = [
         d: '出勤的車遇到塞車，回報車陣完全停滯、無法動彈',
         m: 1,
         v: achJam,
+      },
+      {
+        id: 'lasthit',
+        n: '被尾刀',
+        d: '遇到一件在 07:55～08:00 進線的案件',
+        q: '在你下班前，你只想聽到08:00的交班廣播...',
+        m: 1,
+        v: () => achLate('lasthit', achLateK),
+      },
+      {
+        id: 'lasttac',
+        n: '究極尾刀',
+        d: '遇到一件在 07:55～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
+        m: 1,
+        v: () => achLate('lasttac', achLateTac),
       },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       {
@@ -335,8 +359,10 @@ function achCase(inc, ok, rep) {
   // 轉報被退回、仍由本局處理的（pm.special）算本局出勤
   const own = ok && !(inc.defl && !(inc.pm && inc.pm.special));
   ACH.k[inc.k] = (ACH.k[inc.k] || 0) + (own ? 1 : 0);
-  if (!ok) return achSave();
   const add = (k) => (ACH.c[k] = achCnt(k) + 1);
+  if (achLateK(inc)) add('lasthit');
+  if (achLateTac(inc)) add('lasttac');
+  if (!ok) return achSave();
   const Bs = inc.tacS && inc.tacS.length ? inc.tacS : inc.tac ? [inc.tac] : [];
   if (inc.pm && inc.pm.ohcaRosc) add('rosc');
   // 救貓：動物救援裡，報案人說的是貓；轉報農業局的不算
