@@ -185,6 +185,7 @@ function ambcPlan(s) {
         ),
     )
     .map((x) => {
+      if (x.k === 'rx' && s.gave) return { ...x, n: '追蹤用藥反應' };
       // 沒有外傷口的重大創傷不叫「止血」
       if (s.ty !== 'trauma' || x.k !== 'stop' || h.open) return x;
       return { ...x, n: h.fix ? '固定傷處' : '處理傷處' };
@@ -212,6 +213,11 @@ function ambcDone(s, k) {
 
 /** 依醫囑給藥時救護員說的話：預立醫囑自己給，線上醫療指導等醫師同意 @param {AmbcState} s */
 function ambcRxTalk(s) {
+  if (s.gave) {
+    const n = s.rx[Math.min(s.rx.length - 1, Math.floor(s.p * s.rx.length))];
+    if (s.olmc.length) return s.p < 0.45 ? '醫師，' + s.olmc[0] + ' 在現場給了' : '好，再量一次血壓';
+    return s.awake && !s.kid ? '剛剛用了 ' + n + '，有比較好嗎？' : n + ' 用了，再量一次';
+  }
   if (s.olmc.length) return s.p < 0.45 ? '醫師，' + s.olmc[0] + ' 可以給嗎？' : '醫師同意了，現在給';
   if (s.ty === 'acs') {
     const L = [
@@ -415,9 +421,10 @@ function ambcNote(s) {
       return (
         (s.rx.length
           ? (s.als ? 'EMT-P ' : '') +
+            (s.gave ? '在現場' : '') +
             (s.olmc.length ? '經線上醫療指導執行：' : '依預立醫囑執行：') +
             s.rx.join('、') +
-            '。'
+            (s.gave ? '。上車後看反應，再量一次生命徵象。' : '。')
           : '先維持監測，不急著用藥。') + (s.held.length ? s.held.join('、') + ' 有禁忌，先不給。' : '')
       );
     case 'card':

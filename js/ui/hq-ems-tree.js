@@ -503,6 +503,7 @@ function emsTreeRender() {
     '<div><span>實戰效益</span><b style="color:var(--grn)">' +
     esc(selNode.effectLabel) +
     '</b></div>' +
+    emsTreeSeeHTML(selNode) +
     '</div>' +
     '<p class="ems-insp-desc">' +
     esc(selNode.desc) +
@@ -519,6 +520,12 @@ function emsTreeRender() {
     '</div>' +
     '</div>';
   emsTreeScroll(el, keep, keepIns, selNode.id);
+}
+
+/** 核定後現場會看到什麼；制度與系統類沒有現場動作，不寫 @param {any} n */
+function emsTreeSeeHTML(n) {
+  const L = [...new Set(emsNodeOrders(n).map((x) => x.id))].filter((id) => SC_ORD[id]).map((id) => SC_ORD[id].n);
+  return L.length ? '<div><span>救護現場看得到</span><b>' + esc([...new Set(L)].join('、')) + '</b></div>' : '';
 }
 
 /** 節點包含的用藥或處置：各自的劑量、適應症、禁忌與啟動條件 */

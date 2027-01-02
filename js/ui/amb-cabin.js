@@ -31,7 +31,7 @@ const AMBC_FEM = { stemiAnt: 0, stemiLat: 0, stemiInf: 0, stemiRv: 1, stemiAvr: 
  * @property {boolean} o2 血氧低，正在給氧 @property {boolean} awake 清醒、能對答 @property {boolean} kid @property {boolean} crit
  * @property {Set<string>} tags @property {string} imp 現場判讀的診斷 @property {{ at: string[], open?: 1, fix?: 1, burn?: 1 }} hurt
  * @property {[string[], string[]]} st ST 段上升與下降的導程 @property {string} say 判讀的話 @property {boolean} tele 由醫療指導醫師群組判讀
- * @property {string[]} ids 已執行的醫囑 @property {string[]} rx 其中的給藥與處置 @property {string[]} held 因禁忌暫緩的
+ * @property {string[]} ids 已執行的醫囑 @property {string[]} rx 其中的給藥與處置 @property {boolean} gave 在現場就給了（scene-orders.js），車上改成追蹤反應 @property {string[]} held 因禁忌暫緩的
  * @property {string[]} olmc 經線上醫療指導才執行的 @property {boolean} iv
  * @property {string} rhy OHCA 心律 @property {boolean} shk 可電擊 @property {number} shocks @property {boolean} lucas
  * @property {string} hosp @property {string} prep 請醫院準備的團隊 @property {string} addr
@@ -64,6 +64,7 @@ const AMBC_BASE = {
   tele: false,
   ids: [],
   rx: [],
+  gave: false,
   held: [],
   olmc: [],
   iv: false,
@@ -249,6 +250,8 @@ function ambcState(inc, u0) {
     tele: rd.src === 'tele',
     ids: given,
     rx,
+    // 胸痛要先做完 12 導程、急產在車上接生、OHCA 每幾分鐘重複給藥，這三種在車上給
+    gave: ty !== 'acs' && ty !== 'birth' && ty !== 'ohca',
     held: O.held.slice(),
     olmc: (O.olmc || []).map(nm).filter((/** @type {string} */ n) => rx.includes(n)),
     fit: ambcFit(u),
@@ -341,7 +344,13 @@ function ambcInfoHTML(s, demo) {
     (ambcDocOn(s)
       ? portraitHqAvatarSVG('med_dir', 46) +
         '<div><span class="ambc-tag">● 視訊中</span><span class="sub">線上醫療指導</span><p>' +
-        esc(s.p < 0.45 ? '我看一下病人的狀況和生命徵象。' : '可以執行：' + s.olmc.join('、') + '。給完再量一次血壓。') +
+        esc(
+          s.p < 0.45
+            ? '我看一下病人的狀況和生命徵象。'
+            : s.gave
+              ? '收到，' + s.olmc.join('、') + ' 已經給了。繼續觀察，有變化馬上說。'
+              : '可以執行：' + s.olmc.join('、') + '。給完再量一次血壓。',
+        ) +
         '</p></div>'
       : '<div><p>' + esc(ambcNote(s)) + '</p></div>') +
     '</div>' +

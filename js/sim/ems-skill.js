@@ -87,6 +87,12 @@ function emsSkillEnsure() {
   return /** @type {EmsSkillState} */ (P);
 }
 
+/** 目前 EMT-P 能力值（只讀；還沒有紀錄時與 emsSkillEnsure 的起始值相同） */
+function emsSkillNow() {
+  const k = emsProtoEnsure().skill;
+  return typeof k === 'number' ? k : 50;
+}
+
 /** 已核定、EMT-P 要會做的單項醫囑（須醫師到場的項目，成立到院前醫師制度後才列入） @returns {string[]} */
 function emsSkillOrders() {
   const u = emsProtoEnsure().unlocked,

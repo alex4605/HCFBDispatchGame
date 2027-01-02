@@ -34,6 +34,7 @@ function ambcPatient(g, s, t, L) {
   });
   if (pads) civPads(g, L, k);
   if (s.pack && !foil) tacPackOver(g, L, s.pack, pads);
+  if (s.gave && s.ty !== 'rosc') scOrdCabin(g, L, s.ids, t);
 }
 
 /** 靜脈輸液：車頂掛著的點滴袋，一滴一滴流到手臂 @param {any} P @param {AmbcState} s @param {number} t @param {number} x */
@@ -230,7 +231,7 @@ function ambcCrew(P, s, t) {
   if (s.men > 1 && ambcAtHead(s))
     P.man(s.k === 'shock' && !press ? 1.24 : AMBC_HEAD[0], AMBC_HEAD[1], 0, { t, pose: 'hands' }); // prettier-ignore
   else if (s.men > 1) P.man(x < 2.3 ? 2.56 : 1.8, 0.5, down, { t });
-  if (s.k === 'rx' && pose === 'assess') {
+  if (s.k === 'rx' && pose === 'assess' && !s.gave) {
     // 針筒：一支一支推
     const k = (t * 0.5) % 1,
       sy = y + 0.27;

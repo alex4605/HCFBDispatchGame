@@ -78,6 +78,9 @@ function scBystander(g, inc, crew, c, X, Y, cx, cy, onMap) {
   g.translate(cx + dx * k, cy + dy * k);
   tacPShadow(g, L * 0.5, 0.9);
   if (aed) civAedBox(g, L, [0.1, -1.05]);
+  // 核定無人機投遞後：急救先鋒還沒到，AED 已經先落地
+  if (inc.dai === 'cpr' && S.emsProto && emsProtoHas('drone_aed'))
+    scOrdDraw(g, L, SC_ORD.drone_aed, 1, T, { on: false, slot: 0, ride: false });
   // 貼了貼片才剪開上衣；報案人壓胸時衣服還在
   tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: 0.2, ...tacEmsWho(inc, seed), cpr: aed ? 1 : 0, aed: aed ? [0.1, -1.05] : undefined, T }); // prettier-ignore
   const stop = aed && B.off,
@@ -128,6 +131,12 @@ function scOhca(g, inc, crew, c, X, Y, cx, cy, onMap) {
     tacVicDraw(g, 0, 0, L, 0, { pose: 'carry', bed: 'none', vh: rosc ? 0.7 : 0.2, ...tacEmsWho(inc, seed), cpr: 1, aed, pack: emsPack(inc, seed, u.vstats), T }); // prettier-ignore
     if (luc && !rosc) tacLucasDraw(g, L, off ? 0 : T);
     if (B.zap && !rosc) scCprZap(g, L);
+    // 依醫囑的處置：監視器、插管、給藥、點滴…疊在急救上
+    const ords = scOrdList(inc),
+      od = scOrdAt(inc, ords.length);
+    scOrdGear(g, L, ords, od.i, od.p, T);
+    if (ords.some((x) => x.id === 'prehosp_md' || x.doc))
+      scOrdDoc(g, -L * 0.45, -L * 0.48 - fr * 1.25, Math.PI / 2, fr, T);
     const hand = !luc && !rosc,
       // 胸側與頭側兩個位置；換手時沿著肩膀外側交換
       side = [L * (hand ? 0.22 : -0.5), L * 0.5 + fr * (!hand ? 1.7 : off ? 1.9 : 1.35), -Math.PI / 2],
@@ -150,10 +159,12 @@ function scOhca(g, inc, crew, c, X, Y, cx, cy, onMap) {
         emsR: !i && u.mode === 'ALS' ? 'als' : '',
       }); // prettier-ignore
     }
+    const hd = onMap ? mapUnitVisual(u, c).hd : u.hd || 0;
+    if (!off) scOrdLabel(g, inc, L, hd, c, { L: ords, ...od });
     if (off && c >= 70) {
       // 字保持水平
       g.translate(-L * 2.2, -L * 1.5);
-      g.rotate(-(onMap ? mapUnitVisual(u, c).hd : u.hd || 0));
+      g.rotate(-hd);
       scCprSay(g, 0, -10, B.zap ? '電擊！' : '分析心律，離開病人', B.zap ? '#fca5a5' : '#fde68a');
     }
   });
