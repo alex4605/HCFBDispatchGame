@@ -10,6 +10,12 @@
     "checkJs": true,
     "noEmit": true,
     "strict": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "strictBindCallApply": true,
+    "strictFunctionTypes": true,
+    "noImplicitThis": true,
+    "allowUnreachableCode": false,
     "skipLibCheck": true,
     "types": []
   },

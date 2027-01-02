@@ -145,7 +145,9 @@ function tacTransHold(inc, B, q, lc, nm, gear, loTh, hiTh) {
       radio(inc, q.cs, nm + '過渡射水壓制完成，轉入室徹底撲滅。');
       return true;
     }
-    radio(inc, q.cs, nm + '火勢已壓制降溫，暫停射水並持水線對準窗口警戒（若回溫且室內無人將自動續射）。');
+    // 壓一下、回溫、再壓會來回很多次：同一組兩分鐘內只報一次
+    if (tacSayGap(B, 'th' + q.u, 120))
+      radio(inc, q.cs, nm + '火勢已壓制降溫，暫停射水並持水線對準窗口警戒（若回溫且室內無人將自動續射）。');
     return true;
   }
   if (q.tHold) {
@@ -153,14 +155,15 @@ function tacTransHold(inc, B, q, lc, nm, gear, loTh, hiTh) {
       q.tHold = 0;
       const w0 = q.tWhy;
       q.tWhy = '';
-      radio(
-        inc,
-        q.cs,
-        nm +
-          (w0 === '室內有人' && lc.h < hiTh
-            ? '室內人員已撤出，恢復過渡射水！'
-            : '溫度回升且室內無人，恢復過渡射水壓制！'),
-      );
+      if (tacSayGap(B, 'tr' + q.u, 120))
+        radio(
+          inc,
+          q.cs,
+          nm +
+            (w0 === '室內有人' && lc.h < hiTh
+              ? '室內人員已撤出，恢復過渡射水！'
+              : '溫度回升且室內無人，恢復過渡射水壓制！'),
+        );
     } else return true;
   }
   return false;

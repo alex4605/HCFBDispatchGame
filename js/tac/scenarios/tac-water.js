@@ -571,5 +571,4 @@ function tacWaterStep(inc, B, dt) {
       }
     }
   }
-  return;
 }

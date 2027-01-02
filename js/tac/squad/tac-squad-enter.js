@@ -114,8 +114,8 @@ function tacEnterDoor(inc, B, q, M, dk, dpDoneK) {
     if (!q.line) {
       B.cd.add(dk);
       if (B.hoseDoor) B.hoseDoor.delete(dk);
-      // 同一組同一處只報一次，收尾之後不報
-      if (wasShut && q.task !== 'exit' && !B.done && tacSayGap(B, 'dc' + q.u + tacNm(B, q.f, ns[1]), 1e9)) {
+      // 同一組三分鐘內只報一次，收尾之後不報
+      if (wasShut && q.task !== 'exit' && !B.done && tacSayGap(B, 'dc' + q.u, 180)) {
         radio(
           inc,
           q.cs,

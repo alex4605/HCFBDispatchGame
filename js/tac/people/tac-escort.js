@@ -167,6 +167,8 @@ function tacRetreatNext(B, q) {
       }
       return ep[0];
     }
+    const tw = tacTrapWay(B, q);
+    if (tw) return tw;
     // 所有撤退路徑皆被高溫阻隔（或無 SCBA 被濃煙阻隔）：原地避熱待援，若本室變熱則先退入較安全鄰室
     q.escWait = 1;
     const cl = tacCel(B, q.f, q.c);

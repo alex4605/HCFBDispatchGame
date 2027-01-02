@@ -78,7 +78,8 @@ function tacSpreadUp(X, x, srcW) {
           if (up.ae > 0.35 && !up.v) {
             up.v = 1;
             tacSfx(B, 'glassB');
-            radio(inc, '安全官', tacNm(B, x.f, x.c) + '火舌沿外牆上竄，烤破' + tacNm(B, x.f + 1, x.c) + '窗戶！');
+            if (tacSayGap(B, 'ae', 45))
+              radio(inc, '安全官', tacNm(B, x.f, x.c) + '火舌沿外牆上竄，烤破' + tacNm(B, x.f + 1, x.c) + '窗戶！');
           }
         }
         dh[uj] += dt * (up.v ? 0.0085 : 0.002) * (x.h - 0.5) * srcW * upW;

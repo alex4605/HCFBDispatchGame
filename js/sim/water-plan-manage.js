@@ -446,7 +446,6 @@ function wspOffTune(inc, w) {
   ) {
     w.p3T = S.t + 30;
     if (!wspTwinOpen(inc, 'off')) w.ivN = (w.ivN || 0) + 1;
-    return;
   }
 }
 /** 比目前水源好的候選（能供更多水、現場幫浦車夠編鏈），沒有就回傳 null @param {Incident} inc */

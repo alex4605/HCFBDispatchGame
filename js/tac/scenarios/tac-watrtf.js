@@ -393,7 +393,6 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
         q.tc = 0;
       }
     }
-    return;
   }
 }
 

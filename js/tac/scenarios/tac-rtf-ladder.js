@@ -171,7 +171,6 @@ function tacRtfHazDraw(g, G, B, vf, t) {
       wp[1] - 10,
     );
     g.restore();
-    return;
   }
 }
 

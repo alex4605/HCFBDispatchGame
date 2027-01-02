@@ -206,7 +206,7 @@ function miniMap(c) {
   MINI.x = x;
   MINI.y = y;
   MINI.s = s;
-  const key = s + ',' + dpr + ',' + S.mapV;
+  const key = s + ',' + dpr + ',' + S.seed;
   if (MINI.key !== key) {
     MINI.key = key;
     const mc = MINI.cv || (MINI.cv = document.createElement('canvas'));

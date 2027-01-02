@@ -110,6 +110,7 @@ git push origin v0.2.0
 - **漸進遷移到 TypeScript**：`src/` 的模組在所有傳統腳本之前載入，經 `src/bridge.ts` 掛到全域。能搬的是「不依賴其他傳統腳本全域變數、也不被重新賦值」的檔案（例如 `src/data/`）；搬完把它從 `scripts/legacy-scripts.json` 移除，在 `bridge.ts` 的 `READONLY_EXPORTS` 登記，並在 `types.d.ts` 補上宣告。
 - **相依方向**：`js/data`、`js/world`、`js/sim` 不可引用畫面與戰術層（`js/render`、`js/tac`、`js/ui`）宣告的名稱，ESLint 會擋。純計算的小工具放 `js/data/shared-tools.js`，戰術現場的共用狀態與常數放 `js/data/tac-shared.js`，只負責畫圖的檔放 `js/render`。整理前就有的引用列在 `scripts/layer-exceptions.json`，只減不增：改掉一處就刪一項，沒刪的由 `npm run test:lint` 提醒。
 - **空資料檢查**：`js/data`、`js/world`、`js/sim`、`js/ui`、`js/tac`、`js/render` 不准把可能是 `null` 或 `undefined` 的值直接拿來用，`npm run typecheck:null` 會擋（已含在 `npm run build`）。`node scripts/check-null.js --all` 列出其他資料夾還剩幾處；清完一層就加進 `scripts/check-null.js` 的 `CLEAN`，只增不減。分隊門口的路用 `stnGate(si)`、依名稱找鄉鎮用 `rtown(n)`、畫布畫筆用 `cv2d(canvas)`、改裝草稿用 `garageDraft()`、頁面上一定有的元素用 `domEl(id)`；戰術層有沒有道路模型用 `tacRdHas(B)` 判斷（判斷後型別是 `RoadBoard`）、站點與幕僚名稱用 `tacStnNm(k)`、`tacRoleNm(k)`，看得到的地圖範圍用 `tacVr()`；民用機場的範圍用 `apBox()`。不要自己取 `SPOT[si].x`、`RTOWN.find()` 或 `getContext('2d')`。
+- **名稱檢查**：`scripts/check-names.js`（`npm run lint:names`，已含在 `npm run build`）比對全部程式裡的名稱，擋下四種問題：讀取從來沒寫入過的欄位（多半是打錯字）、寫入後沒人讀的欄位、沒人用的全域名稱、`inc.k` 拿來比對不存在的案類。用組合字串存取的欄位（例如 `x[f + 'g']`）看不出來，確認沒問題後加進 `KNOWN` 並寫明原因。
 - **`js/tac/` 子資料夾**：依內容放，檔名維持 `tac-` 開頭，載入順序仍看 `scripts/legacy-scripts.json`。最上層只留 `tac-core`、`tac-init`、`tac-incident`、`tac-pace` 四個主流程檔（`test:lint` 會擋）。
   - `building` 版面、門窗、牆、屋頂與四周；`fire` 火煙、化學品、水損與泡沫痕跡；`squad` 小組移動、作業、下令、救護編組與對話
   - `command` 戰術 AI、ICS、分區、增援、下一步、結案評等；`people` 民眾、自行逃生、檢傷；`vehicles` 車輛外觀、停放與提前離場
@@ -298,8 +299,13 @@ npm run test:interact       # 核心互動與整合測試（各檔同時執行�
 npm run test:fast           # 快速回歸（load / web / det / map / dispatch / rules / school / sday / haz / save …）
 npm run test:tac            # 73 種戰術情境 AI 通關
 npm run test:soak           # 長時間多種子壓力測試
+npm run test:play           # 試玩檢查：全部案類自動跑到結案
+npm run test:chaos          # 試玩檢查：戰術案類隨機亂下令、亂按，之後仍要能結案
+npm run test:click          # 試玩檢查：管理頁面亂點
 npm test                    # build + interact + fast + tac
 ```
+
+試玩檢查（`tests/regress/play.js`）抓試玩才會發現的問題：程式錯誤、無法結案、結案後車輛沒歸隊、同一句話洗版、文字出現 `undefined` 或 `NaN`、數值變成 `NaN`。失敗時會印出重現指令，例如 `SEED=1 KINDS=fact node tests/regress.js chaos`。平常改完只要跑相關案類（`KINDS=mfire,chem`）；要找新問題就換種子（`SEED=3`），全部跑可以分份（`SHARD=1/4`）。會一再發生的事，回報要用 `tacSayGap` 隔一段時間才說。
 
 > 改動會影響模擬結果的邏輯時，用 `UPDATE_GOLDEN=1 node tests/regress.js det` 更新 `tests/golden.json`。
 

@@ -130,6 +130,23 @@ const commonRules = {
   'no-constant-binary-expression': 'error',
   'no-useless-assignment': 'error',
   'no-unsafe-optional-chaining': 'error',
+  // 型別混用與順序錯誤：== 自動轉型、宣告前使用、數字字串的進位、丟出非錯誤物件、執行字串
+  eqeqeq: ['error', 'always', { null: 'ignore' }],
+  'no-use-before-define': ['error', { functions: false, classes: true, variables: false }],
+  'block-scoped-var': 'error',
+  'no-var': 'error',
+  radix: 'error',
+  'no-throw-literal': 'error',
+  'no-constructor-return': 'error',
+  'no-promise-executor-return': 'error',
+  'default-case-last': 'error',
+  'grouped-accessor-pairs': 'error',
+  'no-eval': 'error',
+  'no-implied-eval': 'error',
+  'no-new-func': 'error',
+  'no-extend-native': 'error',
+  'no-useless-return': 'error',
+  'no-alert': 'error',
 };
 
 /**
@@ -226,6 +243,7 @@ export default [
     rules: {
       ...commonRules,
       'no-unused-vars': ['error', { vars: 'all', args: 'none', caughtErrors: 'none' }],
+      'no-eval': 'off', // 劇本以字串共用（TAC_RUN、DET_RUN）
     },
   },
   {

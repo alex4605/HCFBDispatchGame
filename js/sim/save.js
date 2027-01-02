@@ -454,12 +454,12 @@ function saveAction(key) {
   if (k === 'cancel') {
     savePend = null;
     msg = '已取消操作';
-    return;
+    return undefined;
   }
   if (k === 'confirm') {
     const p = savePend;
     savePend = null;
-    if (!p) return;
+    if (!p) return undefined;
     if (p.kind === 'del') {
       try {
         localStorage.removeItem(saveKey(p.slot));
@@ -467,13 +467,13 @@ function saveAction(key) {
       } catch {
         msg = '刪除存檔失敗';
       }
-      return;
+      return undefined;
     }
     if (p.kind === 'load') {
       return !saveLoad(p.v, p.slot, p.from);
     }
   }
-  if ((k === 'save' || k === 'export') && (TRAIN.inc || S.side)) return;
+  if ((k === 'save' || k === 'export') && (TRAIN.inc || S.side)) return undefined;
   if (k === 'save') {
     savePend = null;
     const v = saveSnapshot();
@@ -485,12 +485,12 @@ function saveAction(key) {
         saveDesc(v) +
         (nAct ? '（進行中的 ' + nAct + ' 件案件不會存入，讀檔後從當日開頭繼續）' : '')
       : '存檔失敗：瀏覽器不允許寫入本機儲存空間';
-    return;
+    return undefined;
   }
   if (k === 'auto') {
     saveSetSlot(slot);
     msg = '之後每日結算自動存到第 ' + slot + ' 格';
-    return;
+    return undefined;
   }
   if (k === 'load') {
     const v = saveRead(slot);
@@ -498,7 +498,7 @@ function saveAction(key) {
     if (v && TITLE.on && !TITLE.live) return !saveLoad(v, slot, '第 ' + slot + ' 格存檔');
     if (v) saveLoadConfirm(v, '第 ' + slot + ' 格存檔', slot);
     else msg = '第 ' + slot + ' 格沒有存檔';
-    return;
+    return undefined;
   }
   if (k === 'del') {
     const v = saveRead(slot);
@@ -506,7 +506,7 @@ function saveAction(key) {
       savePend = { kind: 'del', slot };
       msg = '請確認是否刪除第 ' + slot + ' 格存檔';
     } else msg = '第 ' + slot + ' 格沒有存檔';
-    return;
+    return undefined;
   }
   if (k === 'export') {
     savePend = null;
@@ -519,7 +519,7 @@ function saveAction(key) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     msg = '已匯出存檔：' + saveDesc(v);
-    return;
+    return undefined;
   }
   if (k === 'import') {
     savePend = null;
@@ -545,4 +545,5 @@ function saveAction(key) {
     };
     inp.click();
   }
+  return undefined;
 }

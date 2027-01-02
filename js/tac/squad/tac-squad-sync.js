@@ -264,7 +264,22 @@ function tacNext(B, q) {
     if (!q.ent) q.ent = tacBestEnt(B, q.side, q.tf, q.tc, false, q);
     return q.ent ? [tacEF(B, q.ent), q.ent.c] : null;
   }
-  return tacPath(B, q.f, q.c, q.tf, q.tc, tacPathOpt(B, q))[0] || null;
+  return tacPath(B, q.f, q.c, q.tf, q.tc, tacPathOpt(B, q))[0] || tacTrapWay(B, q);
+}
+/**
+ * 出去的路被塌掉的樓層擋住（例如人在地下室、一樓塌了）：沿樓梯間的縫隙爬出去，不然會在裡面等到氣瓶用完
+ * @param {any} B @param {any} q @returns {number[] | null} 下一步；沒有被困住就回傳 null
+ */
+function tacTrapWay(B, q) {
+  const opt = tacPathOpt(B, q);
+  if (!B.cz || q.f < 0 || q.tf >= 0 || tacPath(B, q.f, q.c, -1, 0, opt).length) return null;
+  const cz = B.cz;
+  B.cz = undefined;
+  const w = tacPath(B, q.f, q.c, -1, 0, opt)[0] || null;
+  B.cz = cz;
+  const inc = w && S.inc.find((i) => i.tac === B);
+  if (inc && tacSayGap(B, 'trap' + q.u, 120)) radio(inc, q.cs, '上面塌了，樓梯間還有縫可以過，我們爬出去。');
+  return w;
 }
 function tacStepTime(B, q, ns) {
   if (q.ty === 'boat') return 1.3 / (q.vcfg && q.vcfg.boatSpd ? q.vcfg.boatSpd : 1);

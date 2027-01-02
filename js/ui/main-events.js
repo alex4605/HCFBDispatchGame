@@ -72,6 +72,7 @@ const HQ_CLICK = {
     selStn = null;
     selHosp = +v;
     selHospHq = true;
+    return undefined;
   },
   hqtab(v, b, D) {
     const [tb, sub] = String(v).split(':');
@@ -95,6 +96,7 @@ const HQ_CLICK = {
     hqLastBuy = null;
     if (emsTreeOn) emsTreeClose();
     hqTop(!!sub, same);
+    return undefined;
   },
   rebuild(v) {
     const bad = rbStart(+v),

@@ -180,7 +180,7 @@ function tacComplexStep(inc, B, dt) {
             tacEvt(inc, B, 'milestone', '爆裂物安全拆解完成');
           }
         } else if (!(E.warnT > S.t)) {
-          E.warnT = S.t + 22;
+          E.warnT = S.t + 60;
           radio(inc, '防爆小組', '等待現場淨空：請完成「劃設管制區」與「人潮疏導」，防爆小組方可執行拆解作業！');
         }
       }
