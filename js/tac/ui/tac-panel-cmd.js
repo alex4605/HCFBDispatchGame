@@ -219,6 +219,7 @@ function tacCmdHTML(inc, B) {
 const TAC_QUICK = [
   'attack',
   'search',
+  'fetch',
   'force',
   'vent',
   'trans',
@@ -331,8 +332,10 @@ function tacCmdRel(B, k) {
       return tacCivOn(B);
     case 'carrygas':
       return B.gas !== undefined && !!B.gasK && !B.gasX && B.gasOut !== 2;
+    case 'fetch':
+      return !B.psych && has(tacFetchOn);
     case 'search2':
-      return (!nf && bld) || has((x) => x.ty === 'room' && x.walled) || !!B.sar;
+      return (!nf && bld) || has((x) => x.ty === 'room' && !!B.L.N[x.c].walled) || !!B.sar;
     case 'hsearch':
       return (!nf && bld) || has((x) => x.h > 0.05);
     case 'duo':

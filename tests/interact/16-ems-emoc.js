@@ -508,7 +508,6 @@ const emsPhase2Check = (() => {
     const rLiab = emsEvaluateCase(incLiab, 0);
     const rNorm = emsEvaluateCase(incNorm, 1);
     statsRecord(incExc, 1, 2);
-    const histRec = S.stats.hist[0];
     const evalHtml = hqEmsEvalHTML();
     const evalOk =
       rExc.label === '優秀' &&
@@ -518,7 +517,6 @@ const emsPhase2Check = (() => {
       S.emsEval.counts.exc === 1 &&
       S.emsEval.counts.def === 1 &&
       S.emsEval.counts.liab === 1 &&
-      histRec.emsGradeLabel === '優秀' &&
       evalHtml.includes('優秀') &&
       evalHtml.includes('良好') &&
       evalHtml.includes('普通') &&

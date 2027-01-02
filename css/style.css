@@ -175,7 +175,6 @@ input:focus,select:focus{outline:none;border-color:var(--blu);background:var(--p
 .save-note.red{border-left-color:var(--red)}
 .ccwrap{background:#0e1218;border:1px solid var(--line2);border-radius:8px;padding:4px;line-height:0}
 .ccwrap.deptwrap{margin-bottom:7px}
-.ccsay{display:inline-block;margin-top:3px;color:var(--fg2);font-style:italic}
 #ccView{display:block;width:100%;height:252px;border-radius:5px}
 #hqDeptView{display:block;width:100%;height:220px;border-radius:5px}
 #tcView{display:block;width:100%;height:200px;border-radius:5px}
@@ -301,8 +300,6 @@ main.sw.mapc #mapbar button{padding:2px 8px}
 .hz-bar{display:block;height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:4px;width:160px;overflow:hidden}
 .hz-bar i{display:block;height:100%}
 .hz-dlg{border-color:var(--amb)}
-.prev-sub{display:flex;gap:6px;margin-bottom:8px}
-.prev-sub button{flex:1;min-width:0;padding-left:6px;padding-right:6px}
 .fi-find{background:rgba(255,255,255,.04);border-left:3px solid var(--amb);padding:5px 8px;margin:4px 0;line-height:1.5}
 .hz-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px}
 .hz-opts button{text-align:left;white-space:normal;line-height:1.4;padding:7px 9px;display:flex;flex-direction:column;gap:2px}

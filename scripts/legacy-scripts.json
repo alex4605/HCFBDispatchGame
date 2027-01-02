@@ -780,6 +780,7 @@
   "js/tac/vehicles/tac-veh-deck-rescue.js",
   "js/tac/vehicles/tac-veh-deck-ems.js",
   "js/tac/vehicles/tac-veh-deck-command.js",
+  "js/tac/vehicles/tac-veh-cmd.js",
   "js/tac/draw/tac-draw-lights.js",
   "js/tac/vehicles/tac-draw-pvcar.js",
   "js/tac/draw/tac-seen.js",

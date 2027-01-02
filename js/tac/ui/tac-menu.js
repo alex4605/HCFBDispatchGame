@@ -11,6 +11,8 @@ const TAC_MENU_RF = {
   roof: (x, B) => x.rfKind === 'stair' && !!B.roof,
   move: () => true,
 };
+/** 沒有煙、沒有氣體的現場不列排煙（與下方指令列相同） */
+const TAC_MENU_VENT = new Set(['vent', 'hydro', 'npv', 'ppv', 'vvent']);
 /** 沒有小組做得到時不列灰字原因的指令（到處都成立，列出來只會變長） */
 const TAC_MENU_MUTE = { search2: 1, hsearch: 1, gas: 1, vvent: 1, ladder: 1, master: 1, move: 1, exit: 1, confine: 1 };
 
@@ -52,6 +54,7 @@ const tacDefKeys = (B, qs, hit) => [...new Set(qs.map((q) => tacDefOrd(B, q, hit
 /** 這一組能不能在這裡做這件事：null 表示這裡不需要，'' 表示可以，其餘為原因 */
 function tacMenuWhy(B, q, k, hit) {
   if (hit.t === 'sq' || k === 'ask') return null;
+  if (TAC_MENU_VENT.has(k) && !tacCmdRel(B, k)) return null;
   if (hit.t === 'side') {
     const s = hit.s;
     const ent = B.ents.find((e) => e.side === s);

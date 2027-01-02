@@ -74,7 +74,7 @@ function tacStreetDraw(g, G, B, R) {
     a1 = R.e ? R.e.k0 : G.bx + G.bw + 5;
   g.fillStyle = '#24231f';
   g.fillRect(G.bx - 5, G.by - 5, G.bw + 10, G.bh + 10);
-  const C = { X, M, Y, a0, a1, g, G, B, S: S0, in0: G.bx, in1: G.bx + G.bw, jw: !!R.w, je: !!R.e };
+  const C = { X, M, Y, a0, a1, g, G, B, S: S0, jw: !!R.w, je: !!R.e };
   if (S0.k === 'lot') tacStLot(C);
   else if (S0.k === 'fwy' || S0.k === 'tun') tacStFwy(C);
   else if (S0.k === 'mtn') tacStMtn(C);
