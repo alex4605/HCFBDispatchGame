@@ -162,7 +162,7 @@ function tacGearMember(B, q, i, n, fr, T, p) {
   const slot = F.at(along, lat),
     boat = q.ty === 'boat',
     car = boat ? tacBoatCar(q) : null;
-  if (car && car.ar < 1) return { hide: 1 };
+  if (car && (car.ar ?? 1) < 1) return { hide: 1 };
   if (v.foot) {
     // 從畫面外沿道路走進來，到定位後才開始著裝
     const e =
@@ -182,7 +182,7 @@ function tacGearMember(B, q, i, n, fr, T, p) {
       if (car) {
         const C = tacVehFrame(car),
           bs = car.s === v.s ? F.bs : C.bs,
-          dx = tacTowDoors(findUnit(findUnit(q.u).towId), car.len, car.wid)[i % 2];
+          dx = tacTowDoors(findUnit((findUnit(q.u) || {}).towId), car.len, car.wid)[i % 2];
         pts = [C.at(dx, bs * car.wid * 0.42), C.at(dx, bs * (car.wid / 2 + fr * 1.6)), slot];
       }
       const w = tacPathAt(pts, e);
@@ -323,7 +323,7 @@ function tacVehOps(g, inc, B, u, v, T, fr) {
   const bq = B.sq.find((q) => q.ty === 'boat' && !tacReady(q) && !tacIn(q) && (findUnit(q.u) || {}).towId === u.id),
     bn = bq ? Math.min(4, bq.n) : 0;
   if (bq && tacAlightP(findUnit(bq.u), bq, bn - 1, bn) < 1) {
-    const o = TAC.tv[bq.u];
+    const o = (TAC.tv || {})[bq.u];
     tacCabDoorsOpen(
       g,
       v.len,

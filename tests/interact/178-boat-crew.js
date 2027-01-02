@@ -46,7 +46,7 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '657. 救生艇隊員從拖車下車、岸上步行、到水邊才上艇，下水後拖車是空的',
+  '663. 救生艇隊員從拖車下車、岸上步行、到水邊才上艇，下水後拖車是空的',
   Object.values(r).every((v) => v === true),
   r,
 );

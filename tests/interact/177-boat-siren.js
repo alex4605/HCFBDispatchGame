@@ -34,7 +34,7 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   return o;
 })()`);
 check(
-  '656. 救生艇沒有自己的警笛、發動聲與警示燈，只有拖車有',
+  '662. 救生艇沒有自己的警笛、發動聲與警示燈，只有拖車有',
   Object.values(r).every((v) => v === true),
   r,
 );
