@@ -85,10 +85,10 @@ const achMayLand = () =>
   S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
     ? 1
     : 0;
-/** 交班前才進線：遊戲時鐘顯示 07:55～08:00 @param {any} inc */
+/** 交班前才進線：遊戲時鐘顯示 07:50～08:00 @param {any} inc */
 const achLateK = (inc) => {
   const m = gameMinOfDay(inc.t0);
-  return !inc.train && m >= 475 && m <= 480;
+  return !inc.train && m >= 470 && m <= 480;
 };
 /** @param {any} inc */
 const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
@@ -96,12 +96,13 @@ const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
 const achLate = (k, f) => achCnt(k) || (S.inc.some(f) ? 1 : 0);
 /** 一組案類裡還沒處理好過的（跨局累計） @param {ReadonlySet<string>} set */
 const achTodo = (set) => [...set].filter((k) => !ACH.k[k]);
-/** @param {ReadonlySet<string>} set */
-const achTodoTxt = (set) =>
-  '還差：' +
-  achTodo(set)
-    .map((k) => KIND[k].n)
-    .join('、');
+/** 一組案類裡還沒遇過的，沒處理好也算遇過（跨局累計） @param {ReadonlySet<string>} set */
+const achUnmet = (set) => [...set].filter((k) => !(k in ACH.k));
+/** 還差哪些；太多時只列前 12 種 @param {string[]} ks */
+const achTodoTxt = (ks) => {
+  const ns = ks.slice(0, 12).map((k) => KIND[k].n);
+  return ks.length > 12 ? '還差 ' + ks.length + ' 種：' + ns.join('、') + '…' : '還差：' + ns.join('、');
+};
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -153,7 +154,7 @@ const ACH_LIST = [
         id: 'civic',
         n: '萬事屋',
         d: '每一種為民服務案件都處理好一次，由本局出勤才算（跨局累計）',
-        r: () => achTodoTxt(KIND_SET.civic),
+        r: () => achTodoTxt(achTodo(KIND_SET.civic)),
         m: KIND_SET.civic.size,
         v: () => KIND_SET.civic.size - achTodo(KIND_SET.civic).length,
       },
@@ -168,7 +169,7 @@ const ACH_LIST = [
         id: 'hazchem',
         n: '不能比拇指大',
         d: '每一種化災案件都處理好一次（跨局累計，極罕見的不列入）',
-        r: () => achTodoTxt(KIND_SET.hazchem),
+        r: () => achTodoTxt(achTodo(KIND_SET.hazchem)),
         m: KIND_SET.hazchem.size,
         v: () => KIND_SET.hazchem.size - achTodo(KIND_SET.hazchem).length,
       },
@@ -176,9 +177,26 @@ const ACH_LIST = [
         id: 'lifesave',
         n: '叫、叫、伸、拋、划',
         d: '每一種救生案件都處理好一次（跨局累計，極罕見的不列入）',
-        r: () => achTodoTxt(KIND_SET.lifesave),
+        r: () => achTodoTxt(achTodo(KIND_SET.lifesave)),
         m: KIND_SET.lifesave.size,
         v: () => KIND_SET.lifesave.size - achTodo(KIND_SET.lifesave).length,
+      },
+      {
+        id: 'emsall',
+        n: '確認現場環境是否安全',
+        d: '每一種救護案件都遇過一次（跨局累計，極罕見的不列入）',
+        q: '戴手套、口罩，必要時戴護目鏡、穿防護衣...你大概做夢都會念了',
+        r: () => achTodoTxt(achUnmet(KIND_SET.emsMeet)),
+        m: KIND_SET.emsMeet.size,
+        v: () => KIND_SET.emsMeet.size - achUnmet(KIND_SET.emsMeet).length,
+      },
+      {
+        id: 'birth',
+        n: '左手護胎頭，右手護會陰',
+        d: '在救護車上完成一次接生，母嬰平安',
+        q: '兩個臍帶夾，乘客多一人',
+        m: 1,
+        v: () => ACH.k.birth || 0,
       },
       {
         id: 'pioneer',
@@ -198,7 +216,7 @@ const ACH_LIST = [
       {
         id: 'lasthit',
         n: '被尾刀',
-        d: '遇到一件在 07:55～08:00 進線的案件',
+        d: '遇到一件在 07:50～08:00 進線的案件',
         q: '在你下班前，你只想聽到08:00的交班廣播...',
         m: 1,
         v: () => achLate('lasthit', achLateK),
@@ -206,7 +224,7 @@ const ACH_LIST = [
       {
         id: 'lasttac',
         n: '究極尾刀',
-        d: '遇到一件在 07:55～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
+        d: '遇到一件在 07:50～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
         m: 1,
         v: () => achLate('lasttac', achLateTac),
       },
