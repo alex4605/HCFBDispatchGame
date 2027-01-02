@@ -69,9 +69,9 @@ function tacOutForce(inc, B, q, dt) {
     );
     return;
   }
-  q.wk += dt;
-  if (q.wk >= (q.ty === 'resc' ? 4 : 9) / (q.vcfg ? q.vcfg.sawMult : 1)) {
-    q.wk = 0;
+  if (
+    tacTeamWk(inc, B, q, 'force', 'ent:' + e.side, dt, (q.ty === 'resc' ? 4 : 9) / (q.vcfg ? q.vcfg.sawMult : 1), dt)
+  ) {
     e.lock = 0;
     if (e.gate) e.open = 1;
     q.task = 'idle';
@@ -92,12 +92,10 @@ function tacOutDctrl(inc, B, q, dt) {
     return;
   }
   if (e && e.lock) {
-    q.wk += dt;
-    q.frc = q.wk;
     q.frN = (q.ty === 'resc' ? 4 : 9) / (q.vcfg ? q.vcfg.sawMult : 1);
-    if (q.wk >= q.frN) {
-      q.wk = 0;
-      q.frc = 0;
+    const ok = tacTeamWk(inc, B, q, 'force', 'ent:' + e.side, dt, q.frN, dt, { keep: true });
+    q.frc = q.wk;
+    if (ok) {
       e.lock = 0;
       radio(inc, q.cs, TAC_SDN[e.side] + '側' + tacEntNm(e) + '破壞完成，門控中，控制進氣。');
     }

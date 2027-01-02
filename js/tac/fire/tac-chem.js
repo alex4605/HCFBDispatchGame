@@ -202,9 +202,7 @@ function tacHazStep(inc, B, q, dt) {
     return true;
   }
   if (q.task === 'zone') {
-    q.wk += dt;
-    if (q.wk >= (q.ty === 'hazmat' || q.epa ? 3 : 6)) {
-      q.wk = 0;
+    if (tacTeamWk(inc, B, q, 'zone', 'zone', dt, q.ty === 'hazmat' || q.epa ? 3 : 6, dt)) {
       q.task = 'idle';
       tacZoneSet(inc, B, q);
     }
@@ -331,9 +329,8 @@ function tacIdent(inc, B, q, dt) {
   const idM = q.vcfg && q.vcfg.identMult ? q.vcfg.identMult : 1;
   const standoff = !!(q.vcfg && q.vcfg.standoffSpec);
   const effM = q.epa ? detM : detM * idM;
-  q.wk += dt;
-  if (q.wk < ((q.epa ? 8 : 25) * (tacCP(B.chem).det === 'bio' ? 1.8 : 1)) / effM) return;
-  q.wk = 0;
+  const need = ((q.epa ? 8 : 25) * (tacCP(B.chem).det === 'bio' ? 1.8 : 1)) / effM;
+  if (!tacTeamWk(inc, B, q, 'ident', tacTeamKey('ident', q.f, q.c), dt, need, dt)) return;
   const x = tacCel(B, q.f, q.c);
   const hit =
     (x.cz || 0) > (standoff ? 0.01 : 0.03) ||
@@ -400,7 +397,9 @@ function tacPlug(inc, B, q, dt) {
                 ? 35
                 : 70,
   );
-  lk.pw = (Number.isFinite(lk.pw) ? lk.pw : 0) + dt / need;
+  lk.pw =
+    (Number.isFinite(lk.pw) ? lk.pw : 0) +
+    (dt / need) * tacTeamF(inc, B, q, 'plug', tacTeamKey('plug', q.f, q.c), 1 / need, dt);
   if (lk.pw < 1) return;
   lk.pw = 1;
   lk.on = 0;

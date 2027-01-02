@@ -42,11 +42,13 @@ const a = createAppSandbox({ seed: 8 }).run(`(() => {
     o['rng_' + k] = RNG_ST === st;
     // 道路畫布也要看得到怪手
     if (k === 'slide') {
-      const old = g.fillText, seen = [];
+      const old = g.fillText, seen = [], sq = B.sq;
+      B.sq = []; // 只看怪手，小組與車輛由 127 驗證
       g.fillText = (t) => seen.push(t);
       B.exc = { on: 1, at: 0, f: x.f, c: x.c, to: [x.f, x.c], act: 'dig', t: 2, n: 2 };
       tacRsPeople(g, inc, B, G, 1);
       g.fillText = old;
+      B.sq = sq;
       o.road = !!G.rs && seen.includes('營建義消');
     }
     tacClose();
@@ -73,7 +75,7 @@ const a = createAppSandbox({ seed: 8 }).run(`(() => {
   return o;
 })()`);
 check(
-  '662. 救助現場俯視圖：怪手動作連貫、停在瓦礫邊或車道上，各種現場都畫得出來，不動模擬亂數',
+  '664. 救助現場俯視圖：怪手動作連貫、停在瓦礫邊或車道上，各種現場都畫得出來，不動模擬亂數',
   Object.values(a).every(Boolean),
   a,
 );

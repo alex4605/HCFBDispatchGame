@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   crewsick: {
     n: '船員急病海上後送',
+    look: 'none',
     ch: '錨',
     t: 240,
     col: C.ems,
@@ -27,6 +28,7 @@ Object.assign(KIND, {
   },
   oilspill: {
     n: '港區油污',
+    look: 'none',
     ch: '污',
     t: 230,
     col: C.spec,
@@ -49,6 +51,7 @@ Object.assign(KIND, {
   },
   carsea: {
     n: '車輛衝落碼頭',
+    look: 'none',
     ch: '墜',
     t: 170,
     col: C.cmd,
@@ -74,6 +77,7 @@ Object.assign(KIND, {
   },
   holdgas: {
     n: '貨艙缺氧昏倒',
+    look: 'none',
     ch: '艙',
     t: 190,
     col: C.spec,
@@ -99,6 +103,7 @@ Object.assign(KIND, {
   },
   dgbox: {
     n: '危險品貨櫃洩漏',
+    look: 'boxes:leak fume',
     ch: '櫃',
     t: 200,
     col: C.spec,
@@ -125,6 +130,7 @@ Object.assign(KIND, {
   },
   cranehit: {
     n: '貨輪擦撞橋式機',
+    look: 'none',
     ch: '橋',
     t: 200,
     col: C.cmd,
@@ -150,6 +156,7 @@ Object.assign(KIND, {
   },
   ferryhit: {
     n: '渡輪擦撞碼頭',
+    look: 'none',
     ch: '渡',
     t: 200,
     col: C.ems,

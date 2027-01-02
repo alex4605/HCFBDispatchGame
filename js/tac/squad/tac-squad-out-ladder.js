@@ -39,9 +39,7 @@ function tacOutLadder(inc, B, q, k, dt, eff) {
 }
 /** 雲梯垂直排煙：在目標正上方的屋頂開孔 */
 function tacLadVvent(inc, B, q, dt) {
-  q.wk += dt;
-  if (q.wk < 10) return;
-  q.wk = 0;
+  if (!tacTeamWk(inc, B, q, 'vvent', 'vvent:' + q.vc, dt, 10, dt)) return;
   const x = tacCel(B, B.F - 1, q.vc);
   x.vv = 1;
   tacEarlyVent(inc, B, x);
@@ -84,8 +82,9 @@ function tacLadExtFire(inc, B, q, dt, eff, rfT, exT) {
 }
 /** 雲梯打屋頂上的火點 */
 function tacLadRoofFire(inc, B, q, lc, dt, eff, rfT) {
-  const lm = q.vcfg ? q.vcfg.ladPow || 1 : 1;
+  const l0 = q.vcfg ? q.vcfg.ladPow || 1 : 1;
   if (q.line && eff > 0 && q.pf > 0 && lc.h > 0) {
+    const lm = l0 * tacTeamF(inc, B, q, 'master', tacTeamKey('master', q.lf, q.lc), l0 * q.pf, dt, q.lf, q.lc);
     const sm = lc.rfKind === 'solar' && inc.pow < 2 ? 0.3 : 1;
     lc.h = Math.max(0, lc.h - dt * 0.06 * eff * q.pf * lm * sm);
     lc.wet = 1;
@@ -98,7 +97,8 @@ function tacLadRoofFire(inc, B, q, lc, dt, eff, rfT) {
 }
 /** 雲梯從窗口打進房間 */
 function tacLadRoomFire(inc, B, q, lc, dt, eff) {
-  const lm = q.vcfg ? q.vcfg.ladPow || 1 : 1;
+  const l0 = q.vcfg ? q.vcfg.ladPow || 1 : 1,
+    lm = l0 * tacTeamF(inc, B, q, 'master', tacTeamKey('master', q.lf, q.lc), l0 * q.pf, dt, q.lf, q.lc);
   const shd = q.vcfg && q.vcfg.ladShield ? 1 : 0;
   lc.h = Math.max(0, lc.h - dt * 0.06 * eff * q.pf * lm);
   lc.wet = 1;
@@ -121,7 +121,7 @@ function tacLadRoomFire(inc, B, q, lc, dt, eff) {
 /** 雲梯救援：先由窗口搜索，再逐一救下（含臨窗呼救的可行動民眾） */
 function tacLadRescue(inc, B, q, lc, dt) {
   if (lc.srch < 1) {
-    lc.srch = Math.min(1, lc.srch + dt / 9);
+    lc.srch = Math.min(1, lc.srch + (dt / 9) * tacTeamF(inc, B, q, 'ladder', tacTeamKey('ladder', q.lf, q.lc), 1, dt, q.lf, q.lc)); // prettier-ignore
     if (lc.srch >= 1) {
       tacPrim(B, lc, 0.1);
       radio(
@@ -133,9 +133,7 @@ function tacLadRescue(inc, B, q, lc, dt) {
     return;
   }
   if (lc.vic > 0) {
-    q.wk += dt;
-    if (q.wk >= 6) {
-      q.wk = 0;
+    if (tacTeamWk(inc, B, q, 'ladder', tacTeamKey('ladder', q.lf, q.lc), dt, 6, dt, { f: q.lf, c: q.lc, keep: true })) {
       const isAmb = tacVicAmbulatory(lc);
       lc.vic--;
       tacPatient(inc, B, lc.vh, q.cs + ' 以雲梯', lc.vcz, isAmb ? { walk: 1 } : null);
@@ -154,9 +152,7 @@ function tacLadRescue(inc, B, q, lc, dt) {
         (v.atWin || v.revealed),
     )
   ) {
-    q.wk += dt;
-    if (q.wk >= 6) {
-      q.wk = 0;
+    if (tacTeamWk(inc, B, q, 'ladder', tacTeamKey('ladder', q.lf, q.lc), dt, 6, dt, { f: q.lf, c: q.lc, keep: true })) {
       tacRescueMobAtWin(inc, B, q.lf, q.lc, q.cs + ' 以雲梯');
     }
     return;

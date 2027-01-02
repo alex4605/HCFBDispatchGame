@@ -221,9 +221,12 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
     for (const mc of [cl.c].concat(B.L.N[cl.c].nb)) {
       const y = tacCel(B, 0, mc);
       if (y && y.sub) {
-        q.wP = (q.wP || 0) + dt * (mc === cl.c ? 0.22 : 0.12) * bSpd * (B.water.wit ? 1.3 : 1); // wit：岸上問到目擊民眾
-        if (q.wP >= 1) {
-          q.wP = 0;
+        const r = (mc === cl.c ? 0.22 : 0.12) * bSpd * (B.water.wit ? 1.3 : 1); // wit：岸上問到目擊民眾
+        // 進度記在失聯者的位置上，兩艘艇一起找會累加
+        y.sbP = (y.sbP || 0) + dt * r * tacTeamF(inc, B, q, 'bsrch', 'bsrch:' + mc, r, dt);
+        q.wP = y.sbP;
+        if (y.sbP >= 1) {
+          q.wP = y.sbP = 0;
           y.sub = 0;
           y.hid = 0;
           y.rep = 1;
@@ -316,9 +319,10 @@ function tacWatRtfTask(inc, B, q, k, cl, dt) {
       q.task = 'idle';
       return;
     }
-    q.wP = (q.wP || 0) + dt * (q.ty === 'resc' || q.usar ? 0.16 : 0.1);
-    if (q.wP >= 1) {
-      q.wP = 0;
+    const need = 1 / (q.ty === 'resc' || q.usar ? 0.16 : 0.1),
+      ok = tacTeamWk(inc, B, q, 'trv', 'trv:' + q.wTgt, dt, need, dt, { fld: 'wP' });
+    q.wP /= need;
+    if (ok) {
       tgt.rope = 1;
       B.water.ropes.push({ a: q.c, b: tgt.c });
       // 若中間隔了一格急流／碎浪也一併標記橫渡可通行

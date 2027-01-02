@@ -3,6 +3,7 @@
 Object.assign(KIND, {
   drunk: {
     n: '警方轉報·酒醉鬧事',
+    look: 'home brawl',
     ch: '醉',
     t: 150,
     col: '#7db3e8',
@@ -28,6 +29,7 @@ Object.assign(KIND, {
   },
   overdose: {
     n: '疑似藥物過量',
+    look: 'home',
     team: 'tox',
     ch: '藥',
     t: 140,
@@ -54,6 +56,7 @@ Object.assign(KIND, {
   },
   moto: {
     n: '機車車禍',
+    look: 'moto',
     ch: '機',
     t: 140,
     col: C.ems,
@@ -80,6 +83,7 @@ Object.assign(KIND, {
   },
   homefall: {
     n: '居家跌倒',
+    look: 'home',
     ch: '跌',
     t: 150,
     col: C.ems,
@@ -102,6 +106,7 @@ Object.assign(KIND, {
   },
   choke: {
     n: '異物梗塞',
+    look: 'shop:#c8473c',
     ch: '梗',
     t: 120,
     col: C.red,
@@ -125,6 +130,7 @@ Object.assign(KIND, {
   },
   kidfever: {
     n: '小兒發燒',
+    look: 'home',
     ch: '兒',
     t: 160,
     col: C.ems,
@@ -147,6 +153,7 @@ Object.assign(KIND, {
   },
   heat: {
     n: '熱傷害',
+    look: 'race',
     ch: '熱',
     t: 150,
     col: C.ems,
@@ -170,6 +177,7 @@ Object.assign(KIND, {
   },
   gyn: {
     n: '婦科急症',
+    look: 'home',
     ch: '婦',
     t: 130,
     col: C.red,
@@ -192,6 +200,7 @@ Object.assign(KIND, {
   },
   faint: {
     n: '昏厥',
+    look: 'home',
     ch: '昏',
     t: 150,
     col: C.ems,
@@ -214,6 +223,7 @@ Object.assign(KIND, {
   },
   hypervent: {
     n: '過度換氣',
+    look: 'home',
     ch: '喘',
     t: 150,
     col: C.ems,
@@ -237,6 +247,7 @@ Object.assign(KIND, {
   },
   suicall: {
     n: '情緒危機來電',
+    look: 'home',
     ch: '心',
     t: 190,
     col: '#c88fd0',
@@ -266,6 +277,7 @@ Object.assign(KIND, {
   },
   selfharm: {
     n: '自傷處置',
+    look: 'home',
     ch: '傷',
     t: 150,
     col: '#c88fd0',
@@ -292,6 +304,7 @@ Object.assign(KIND, {
   },
   doacrime: {
     n: '明顯死亡（疑似刑案）',
+    look: 'home',
     ch: '刑',
     t: 220,
     col: '#8f8b82',
@@ -314,6 +327,7 @@ Object.assign(KIND, {
   },
   sport: {
     n: '運動傷害',
+    look: 'grass court:0',
     ch: '運',
     t: 160,
     col: C.ems,
@@ -338,6 +352,7 @@ Object.assign(KIND, {
   },
   watch: {
     n: '智慧手錶報案',
+    look: 'watch',
     ch: '錶',
     t: 150,
     col: '#7db3e8',
@@ -372,6 +387,7 @@ Object.assign(KIND, {
   },
   clinic: {
     n: '診所轉診',
+    look: 'shop:#3a9a8a cot',
     ch: '診',
     t: 140,
     col: C.ems,
@@ -396,6 +412,7 @@ Object.assign(KIND, {
   },
   ltc: {
     n: '養護中心送醫',
+    look: 'care',
     ch: '養',
     t: 150,
     col: C.ems,
@@ -419,6 +436,7 @@ Object.assign(KIND, {
   },
   doa: {
     n: '明顯死亡',
+    look: 'home',
     ch: '亡',
     t: 200,
     col: '#8f8b82',
@@ -443,6 +461,7 @@ Object.assign(KIND, {
   },
   co: {
     n: '一氧化碳中毒',
+    look: 'home',
     team: 'tox',
     ch: '氧',
     t: 150,
@@ -467,6 +486,7 @@ Object.assign(KIND, {
   },
   psych: {
     n: '精神急症',
+    look: 'home',
     ch: '精',
     t: 150,
     col: '#c88fd0',
@@ -503,6 +523,7 @@ Object.assign(KIND, {
   },
   crisis: {
     n: '自殺防治',
+    look: 'apt airbag',
     ch: '安',
     t: 165,
     col: '#c88fd0',
@@ -531,6 +552,7 @@ Object.assign(KIND, {
   },
   birth: {
     n: '到院前急產',
+    look: 'home',
     team: 'ob',
     ch: '產',
     t: 125,

@@ -39,9 +39,7 @@ function tacInHydro(inc, B, q, cl, dt, eff) {
 
 /** 垂直排煙：從頂樓樓梯上屋頂，在目標房間正上方開孔 */
 function tacInVvent(inc, B, q, _cl, dt) {
-  q.wk += dt;
-  if (q.wk >= 12 / (q.vcfg ? q.vcfg.sawMult : 1)) {
-    q.wk = 0;
+  if (tacTeamWk(inc, B, q, 'vvent', 'vvent:' + q.vc, dt, 12 / (q.vcfg ? q.vcfg.sawMult : 1), dt)) {
     tacCel(B, B.F - 1, q.vc).vv = 1;
     tacEarlyVent(inc, B, tacCel(B, B.F - 1, q.vc));
     q.task = 'idle';
@@ -53,9 +51,7 @@ function tacInVvent(inc, B, q, _cl, dt) {
 function tacInVent(inc, B, q, cl, dt) {
   const needB = tacWinBreakNeed(B, cl, 0);
   const need = needB ? (q.ty === 'vent' ? 2.5 : 4.5) / (q.vcfg ? q.vcfg.breakMult : 1) : q.ty === 'vent' ? 1.4 : 2.5;
-  q.wk += dt;
-  if (q.wk >= need) {
-    q.wk = 0;
+  if (tacTeamWk(inc, B, q, 'vent', tacTeamKey('vent', q.f, q.c), dt, need, dt)) {
     tacOpenWin(inc, B, cl, q.cs, needB ? 'break' : 'open');
     q.task = 'idle';
     tacSay(q, needB ? 'vent' : tacNoFire(B) || cl.s < 0.08 ? 'ventClean' : 'ventOpen', B);

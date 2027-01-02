@@ -453,12 +453,6 @@ function mapVehSimple(g, u, t, L, W, mv, lightOn, afloat) {
     hw = W / 2;
   if (afloat || st === 'boat') {
     ribBoat(g, L, { crew: afloat ? 3 : 0, sp: afloat && mv ? 0.8 : 0, T: t, dry: afloat ? 0 : 1 });
-    if (lightOn) {
-      g.fillStyle = ((t * 6) | 0) % 2 ? '#ff2d26' : '#3b82f6';
-      g.beginPath();
-      g.arc(hl * 0.15, 0, Math.max(1.6, W * 0.18), 0, TAU);
-      g.fill();
-    }
     return;
   }
   const rad = Math.max(1.8, W * 0.22);

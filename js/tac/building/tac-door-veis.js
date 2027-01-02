@@ -155,6 +155,8 @@ function tacVeisCan(B, q, f, c) {
   const x = tacCel(B, f, c);
   if (x.h > 0.1) return '房間已經起火，不適合 VEIS（改派入室攻擊或雲梯救援）';
   if (x.sl >= 2) return '這個房間已經次級搜索過';
+  const on = B.sq.find((y) => y !== q && y.task === 'veis' && y.lf === f && y.lc === c && !y.down);
+  if (on) return on.cs + ' 已經從這裡的窗口進去，一扇窗一次只容得下一組';
   const fl = f - B.bf;
   if (fl > 0 && q.ty !== 'ladder') return '2F 以上要由雲梯組架梯執行 VEIS';
   if (fl > 8) return 'VEIS 只做到 9F';

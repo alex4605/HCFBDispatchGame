@@ -53,7 +53,8 @@ function tacSkyFire(inc, B, q, lc, dt, eff) {
         (q.vcfg.hret ? 1.22 : 1) *
         (fb ? (q.vcfg.foamPow || 1) * foamChem(q.vcfg) : 1)
       : 1,
-    pw = 0.3 * eff * q.pf * skyM * (lc.fuel && !fb ? tacSkyOil(B, q, lc) : 1);
+    p0 = 0.3 * eff * q.pf * skyM * (lc.fuel && !fb ? tacSkyOil(B, q, lc) : 1),
+    pw = p0 * tacTeamF(inc, B, q, 'sky', tacTeamKey('sky', q.lf, q.lc), p0, dt, q.lf, q.lc);
   if (fb) foamLineB(inc, foamUnit(q), dt, 3);
   lc.h = Math.max(0, lc.h - dt * pw);
   lc.s = Math.max(0, lc.s - dt * pw * 0.2);
@@ -176,8 +177,12 @@ function tacTransFire(inc, B, q, lc, nbs, dt, eff, shut) {
   if (fog && lc.h > 0.3)
     for (const o of nbs)
       if (!tacShut(B, q.lf, q.lc, o)) tacCel(B, q.lf, o).s = Math.min(1, tacCel(B, q.lf, o).s + dt * 0.03);
-  const low = shut || lc.fu <= 0.1 ? 0 : 0.2;
-  lc.h = Math.min(lc.h, Math.max(low, lc.h - dt * 0.14 * eff * q.pf * (fog ? 0.55 : 1)));
+  const low = shut || lc.fu <= 0.1 ? 0 : 0.2,
+    pw = 0.14 * eff * q.pf * (fog ? 0.55 : 1);
+  lc.h = Math.min(
+    lc.h,
+    Math.max(low, lc.h - dt * pw * tacTeamF(inc, B, q, 'trans', tacTeamKey('trans', q.lf, q.lc), pw, dt, q.lf, q.lc)),
+  );
   if (shut) lc.fu = Math.max(0, lc.fu - dt * 0.03 * eff * q.pf);
   lc.wet = 1;
   if (!lc.v) tacSfx(B, 'glassB');

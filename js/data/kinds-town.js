@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   ktvfire: {
     n: 'KTV 火警',
+    look: 'mall:#6f5f86',
     ch: 'Ｋ',
     t: 200,
     col: C.red,
@@ -37,6 +38,7 @@ Object.assign(KIND, {
   },
   templefire: {
     n: '宮廟火警',
+    look: 'temple',
     ch: '廟',
     t: 170,
     col: C.red,
@@ -64,6 +66,7 @@ Object.assign(KIND, {
   },
   firewalk: {
     n: '廟會過火燙傷',
+    look: 'embers',
     ch: '過',
     t: 140,
     col: C.ems,
@@ -88,6 +91,7 @@ Object.assign(KIND, {
   },
   roadrace: {
     n: '路跑選手倒下',
+    look: 'race',
     ch: '跑',
     t: 130,
     col: C.ems,
@@ -113,6 +117,7 @@ Object.assign(KIND, {
   },
   hotspring: {
     n: '溫泉池昏倒',
+    look: 'spa',
     ch: '泉',
     t: 135,
     col: C.ems,
@@ -137,6 +142,7 @@ Object.assign(KIND, {
   },
   gyminj: {
     n: '健身房受傷',
+    look: 'shop:#c98f3a',
     ch: '健',
     t: 145,
     col: C.ems,
@@ -161,6 +167,7 @@ Object.assign(KIND, {
   },
   escalator: {
     n: '手扶梯夾傷',
+    look: 'mall',
     ch: '扶',
     t: 160,
     col: C.cmd,
@@ -185,6 +192,7 @@ Object.assign(KIND, {
   },
   parktower: {
     n: '機械停車塔受困',
+    look: 'parktower',
     ch: '塔',
     t: 170,
     col: C.cmd,
@@ -209,6 +217,7 @@ Object.assign(KIND, {
   },
   farmroll: {
     n: '農機翻覆',
+    look: 'grass tractor',
     ch: '耕',
     t: 160,
     col: C.cmd,
@@ -233,6 +242,7 @@ Object.assign(KIND, {
   },
   hotelfire: {
     n: '旅館火警',
+    look: 'hotel',
     ch: '旅',
     t: 200,
     col: C.red,
@@ -264,6 +274,7 @@ Object.assign(KIND, {
   },
   shopfire: {
     n: '店鋪住宅火警',
+    look: 'row:shop',
     ch: '店',
     t: 170,
     col: C.red,
@@ -293,6 +304,7 @@ Object.assign(KIND, {
   },
   busfall: {
     n: '公車上跌倒',
+    look: 'bus',
     ch: '公',
     t: 150,
     col: C.ems,
@@ -320,6 +332,7 @@ Object.assign(KIND, {
   },
   daycare: {
     n: '托嬰中心幼兒不適',
+    look: 'care',
     ch: '托',
     t: 135,
     col: C.ems,
@@ -357,6 +370,7 @@ Object.assign(KIND, {
   },
   mealvol: {
     n: '送餐志工報案',
+    look: 'home',
     ch: '餐',
     t: 150,
     col: C.ems,
@@ -387,6 +401,7 @@ Object.assign(KIND, {
   },
   mahjong: {
     n: '牌桌上不舒服',
+    look: 'shop:#c98f3a',
     ch: '牌',
     t: 145,
     col: C.ems,
@@ -417,6 +432,7 @@ Object.assign(KIND, {
   },
   oldhouse: {
     n: '三合院火警',
+    look: 'sanhe',
     ch: '厝',
     t: 170,
     col: C.red,
@@ -445,6 +461,7 @@ Object.assign(KIND, {
   },
   chiroinj: {
     n: '整復後不舒服',
+    look: 'shop:#c98f3a',
     ch: '整',
     t: 145,
     col: C.ems,
@@ -468,6 +485,7 @@ Object.assign(KIND, {
   },
   blooddon: {
     n: '捐血後昏倒',
+    look: 'shop:#3a9a8a cot',
     ch: '捐',
     t: 150,
     col: C.ems,
@@ -491,6 +509,7 @@ Object.assign(KIND, {
   },
   examsick: {
     n: '考場考生不適',
+    look: 'school',
     ch: '考',
     t: 140,
     col: C.ems,
@@ -522,6 +541,7 @@ Object.assign(KIND, {
   },
   hairdye: {
     n: '染髮後過敏',
+    look: 'shop:#d07aa0',
     ch: '染',
     t: 140,
     col: C.ems,
@@ -545,6 +565,7 @@ Object.assign(KIND, {
   },
   shutter: {
     n: '鐵捲門夾傷',
+    look: 'home shutter',
     ch: '捲',
     t: 155,
     col: C.cmd,

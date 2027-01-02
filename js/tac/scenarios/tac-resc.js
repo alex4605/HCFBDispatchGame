@@ -94,7 +94,12 @@ function tacRescTask(inc, B, q, k, cl, dt) {
       return;
     }
     cl.careT = S.t + 1.5;
-    cl.careM = q.ty === 'med' ? (q.vcfg && (q.vcfg.bloodOn || q.vcfg.istatOn || q.vcfg.lucasOn) ? 2 : 1) : 0;
+    // 兩組一起照顧時以處置能力高的為準，不會被後到的救護組蓋掉
+    const cm = q.ty === 'med' ? (q.vcfg && (q.vcfg.bloodOn || q.vcfg.istatOn || q.vcfg.lucasOn) ? 2 : 1) : 0;
+    if (cm >= (cl.careM || 0) || !(S.t - (cl.cmT ?? -9) < 1)) {
+      cl.careM = cm;
+      cl.cmT = S.t;
+    }
     if (!q.cwS) {
       q.cwS = 1;
       const adv =
@@ -118,9 +123,8 @@ function tacRescTask(inc, B, q, k, cl, dt) {
     return;
   }
   if (k === 'locate') {
-    q.wk += dt * (q.vcfg ? q.vcfg.srchMult || 1 : 1);
-    if (q.wk < (q.usar ? 10 : 22)) return;
-    q.wk = 0;
+    const d = dt * (q.vcfg ? q.vcfg.srchMult || 1 : 1);
+    if (!tacTeamWk(inc, B, q, 'locate', tacTeamKey('locate', q.f, q.c), d, q.usar ? 10 : 22, dt)) return;
     cl.loc = 1;
     q.task = 'idle';
     if (cl.hid > 0) {
@@ -176,9 +180,11 @@ function tacExtrStep(inc, B, q, cl, dt) {
   const n = B.sq.filter((y) => y.task === 'extr' && y.f === q.f && y.c === q.c && !y.down).length;
   // 車禍道路場面：油壓／電池器材的取捨（js/tac/road/tac-road-ops.js）
   const rdM = B.traf && B.traf.rd ? tacRdExtrM(inc, B, q, cl, dt) * tacRdHzM(inc, B, q, cl) : 1;
+  const r0 = tacExtrRate(q) * rdM;
   cl.exP =
     (cl.exP || 0) +
-    ((dt * tacExtrRate(q) * rdM * tacHistQuietM(inc)) / (cl.rub ? 1.3 / (cl.clr ? TAC_EXC_RATE : 1) : 1)) *
+    ((dt * r0 * tacTeamF(inc, B, q, 'extr', tacTeamKey('extr', q.f, q.c), r0, dt) * tacHistQuietM(inc)) /
+      (cl.rub ? 1.3 / (cl.clr ? TAC_EXC_RATE : 1) : 1)) *
       (cl.kidc ? 4 : 1);
   if (n > 1 && !cl.coW) {
     cl.coW = 1;

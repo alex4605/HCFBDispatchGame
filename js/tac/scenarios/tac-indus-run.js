@@ -328,10 +328,8 @@ function tacIndusTask(inc, B, q, k, cl, dt) {
     q.task = 'idle';
     return;
   }
-  q.wk += dt;
   if (k === 'stab') {
-    if (q.wk < tacRdStabT(cl)) return;
-    q.wk = 0;
+    if (!tacTeamWk(inc, B, q, 'stab', tacTeamKey('stab', q.f, q.c), dt, tacRdStabT(cl), dt)) return;
     cl.stab = 1;
     q.task = 'idle';
     const hz = tacRdStabDone(inc, B, q, cl);

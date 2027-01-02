@@ -173,6 +173,24 @@ function tacTgtSet(B, qs, k, vf) {
   if (k === 'guide' && TAC.guideTgt && B.psych) sides.push(B.arr || 's');
   return (TAC.tgC = { k, vf, q: q.u, ln, gk, t: S.t, B, cells, sides, wins });
 }
+/** 已經有人在做的空間：標出再派有沒有幫助 @param {any} g @param {number[]} r @param {any} t */
+function tacTeamTag(g, r, t) {
+  if (!t || !t.on) return;
+  const x = r[0] + r[2] / 2,
+    y = r[1] + r[3] - 6;
+  tacCard(g, x, y, () => {
+    g.save();
+    g.font = '600 11px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'bottom';
+    const w = g.measureText(t.tx).width + 10;
+    g.fillStyle = 'rgba(16,18,24,.9)';
+    g.fillRect(x - w / 2, y - 15, w, 17);
+    g.fillStyle = t.full ? '#f0b35a' : '#7beabb';
+    g.fillText(t.tx, x, y);
+    g.restore();
+  });
+}
 function tacTgtDraw(g, G, B, vf, T, qs) {
   const k = TAC.ord;
   if (!k || !qs.length || k === 'move' || k === 'truck' || k === 'ask') return;
@@ -190,6 +208,7 @@ function tacTgtDraw(g, G, B, vf, T, qs) {
     g.lineWidth = 3;
     g.setLineDash([6, 4]);
     g.strokeRect(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4);
+    tacTeamTag(g, r, tacTeamHint(B, qs, k, vf, c));
   }
   g.setLineDash([]);
   // 可架梯窗口（雙節梯／雲梯通道／雲梯救援／VEIS）：在外牆窗位畫出高亮度梯位反亮條與導引箭頭

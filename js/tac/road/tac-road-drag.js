@@ -127,17 +127,15 @@ function tacRdDrop(inc, B, u, m, l) {
 }
 
 // ===== 移車中的車 =====
-/** 畫面用的位置：模擬每秒跳一次，畫面平滑追上 @type {WeakMap<object, {x:number, ln:number}>} */
-const TAC_RM_ANI = new WeakMap();
-/** @param {TacRoad} rd @param {string|number} id */
+/** 畫面用的位置：模擬每秒跳一次，畫面平滑追上 @param {TacRoad} rd @param {string|number} id */
 function tacRdDrawAt(rd, id) {
   const a = /** @type {TacRoadPos & {mv:number}} */ (tacRdAt(rd, id));
   const m = rd.mv && rd.mv[id];
   if (!m) return a;
-  const o = TAC_RM_ANI.get(m) || { x: a.x, ln: a.ln };
+  const o = tacAni().get(m) || { x: a.x, ln: a.ln };
   o.x += (a.x - o.x) * 0.06;
   o.ln += (a.ln - o.ln) * 0.06;
-  TAC_RM_ANI.set(m, o);
+  tacAni().set(m, o);
   return { ...a, x: o.x, ln: o.ln };
 }
 /** 移車中：虛線框標出要停的位置，箭頭線連過去 @param {CanvasRenderingContext2D} g @param {*} G @param {TacRoad} rd @param {string|number} id @param {number} x @param {number} y @param {number} len @param {number} wid */

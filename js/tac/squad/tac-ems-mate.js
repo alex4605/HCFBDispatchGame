@@ -139,7 +139,7 @@ function tacEmsMateWork(inc, B, q) {
     if (!(x.vic > 0) || B.sq.some((y) => y !== q && y.task === 'care' && y.f === x.f && y.c === x.c && !y.down))
       return true;
     x.careT = x.careS = S.t + 1.5;
-    x.careM = 0;
+    if (!(S.t - (x.cmT ?? -9) < 1)) x.careM = 0;
     return false;
   }
   const out = tacEmsMateWalkN(x) && tacEmsMatePath(B, x.f, x.c, -1, 0);

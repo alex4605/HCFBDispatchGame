@@ -88,10 +88,9 @@ function tacCbTask(inc, B, q, k, cl, dt) {
     return true;
   }
   const P = tacCP(B.chem);
-  q.wk += dt;
+  const key = tacTeamKey(k, q.f, q.c);
   if (k === 'dike') {
-    if (q.wk < (q.ty === 'hazmat' || q.epa ? 12 : 20)) return true;
-    q.wk = 0;
+    if (!tacTeamWk(inc, B, q, k, key, dt, q.ty === 'hazmat' || q.epa ? 12 : 20, dt)) return true;
     cl.dike = 1;
     q.task = 'idle';
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '圍堵完成（沙包、吸附棉、導水板），外洩液體與廢水不再往外流。');
@@ -99,8 +98,7 @@ function tacCbTask(inc, B, q, k, cl, dt) {
     return true;
   }
   if (k === 'neut' && B.chem.veh) {
-    if (q.wk < 8) return true;
-    q.wk = 0;
+    if (!tacTeamWk(inc, B, q, k, key, dt, 8, dt)) return true;
     q.task = 'idle';
     cl.cover = 1;
     if (!(B.leak && B.leak.on && B.leak.f === q.f && B.leak.c === q.c)) {
@@ -123,8 +121,7 @@ function tacCbTask(inc, B, q, k, cl, dt) {
   }
   if (k === 'neut') {
     const fcm = !P.wr && !P.cor && q.vcfg ? foamChem(q.vcfg) : 1;
-    if (q.wk < (q.ty === 'hazmat' || q.epa ? 12 : 22) / fcm) return true;
-    q.wk = 0;
+    if (!tacTeamWk(inc, B, q, k, key, dt, (q.ty === 'hazmat' || q.epa ? 12 : 22) / fcm, dt)) return true;
     q.task = 'idle';
     // 固體（粉末、金屬鈉、電石）外洩：覆蓋收集後就不再外洩
     if (P.ph === 's' && B.leak && B.leak.on && B.leak.f === q.f && B.leak.c === q.c) {

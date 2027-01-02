@@ -21,7 +21,7 @@ function tacSeaBoatAt(G, B) {
     P = tacSeaPose(G, B),
     L = Math.min(170, P.L * 0.5) * (G.mob ? 0.7 : 1),
     age = c.here ? S.t - c.t0 : 0,
-    slide = Math.max(0, 1 - age / 6),
+    slide = tacHere(c) ? 0 : Math.max(0, 1 - age / 6),
     off =
       Math.max((P.hz ? b[3] : b[2]) * (P.hz ? 0.66 : 0.82), tacShipRaftEdge(G, B) + 34 * (G.mob ? 0.7 : 1)) *
       (1 - 0.42 * (c.nr || 0)),

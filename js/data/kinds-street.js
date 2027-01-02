@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   ductfire: {
     n: '餐廳油煙管火警',
+    look: 'shop:#c8473c duct',
     ch: '餐',
     t: 175,
     col: C.red,
@@ -36,6 +37,7 @@ Object.assign(KIND, {
   },
   fingercut: {
     n: '木工機具斷指',
+    look: 'tin',
     ch: '指',
     t: 125,
     col: C.ems,
@@ -60,6 +62,7 @@ Object.assign(KIND, {
   },
   fishbone: {
     n: '魚刺卡喉嚨',
+    look: 'shop:#c8473c',
     ch: '刺',
     t: 150,
     col: C.ems,
@@ -83,6 +86,7 @@ Object.assign(KIND, {
   },
   altsick: {
     n: '高山不適',
+    look: 'hosp',
     ch: '嶺',
     t: 200,
     col: C.ems,
@@ -106,6 +110,7 @@ Object.assign(KIND, {
   },
   officefire: {
     n: '辦公大樓機房火警',
+    look: 'tower',
     ch: '辦',
     t: 190,
     col: C.red,
@@ -137,6 +142,7 @@ Object.assign(KIND, {
   },
   busfire: {
     n: '公車火警',
+    look: 'burn:bus',
     ch: '巴',
     t: 150,
     col: C.red,
@@ -169,6 +175,7 @@ Object.assign(KIND, {
   },
   spokefoot: {
     n: '腳捲進腳踏車輪',
+    look: 'home',
     ch: '輪',
     t: 155,
     col: C.cmd,
@@ -192,6 +199,7 @@ Object.assign(KIND, {
   },
   dental: {
     n: '牙科診所不適',
+    look: 'shop:#3a9a8a cot',
     ch: '牙',
     t: 140,
     col: C.ems,
@@ -229,6 +237,7 @@ Object.assign(KIND, {
   },
   pilgrim: {
     n: '遶境徒步不適',
+    look: 'temple',
     ch: '遶',
     t: 145,
     col: C.ems,
