@@ -8,6 +8,7 @@
 //   支援 polRole 警方任務：psych 行為戒護、traffic 交通疏導、cordon 外圍警戒；epa 毒化災應變隊、cga 海巡、
 //      maEms 鄰縣市救護量能、maResc 署特搜與重大救助
 //   處置 cal 電腦自動處置的耗時倍率（有戰術畫面的案類要寫）、gore 血汙清消、psyHosp 可送精神專科、escort 員警同車戒護送醫
+//   時限 noLim 不倒數、不會逾時
 //   火調 fi 可能的起火原因（FI_CAUSE）、home 住宅類、liab 涉及業者或管理權人責任
 // 一條規則適用一群案類時用 KIND_SET（src/data/kind-groups.ts）；案件池的地點清單順序會影響抽選，留在 kinds-pool.js
 'use strict';

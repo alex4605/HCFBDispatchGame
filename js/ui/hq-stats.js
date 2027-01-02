@@ -197,6 +197,34 @@ function hqStatsHTML() {
     h += '</div>';
   }
 
+  // 用水最多的火警
+  const wat = st.wat || [];
+  h += '<div class="shopg">用水最多的火警 <span class="sub">（保留前 ' + WU_TOP + ' 件）</span></div>';
+  if (!wat.length) h += '<div class="sub" style="padding:4px 8px">尚無用水紀錄，火警結案後會自動統計。</div>';
+  else
+    h +=
+      '<div class="sec-log">' +
+      wat
+        .map(
+          (/** @type {any} */ x) =>
+            '<div class="sec-lr st-hrow"><span style="flex:1;min-width:0"><span class="mono sub">D' +
+            x.day +
+            '</span> <b>' +
+            esc(x.nm) +
+            '</b><br><span class="sub">' +
+            esc(x.addr) +
+            ' · 最高 ' +
+            wspLpm(x.pk / WS_LPM) +
+            ' L/min · ' +
+            esc(x.src) +
+            (x.tac ? '' : ' · 沒開現場圖') +
+            '</span></span><b class="mono" style="color:var(--blu)">' +
+            wuTon(x.L) +
+            '</b></div>',
+        )
+        .join('') +
+      '</div>';
+
   // 四、歷史結案檔案與戰術 AAR 回看
   const filtList = st.hist.filter((x) => {
     if (statsFilter === 'all') return true;
@@ -258,6 +286,7 @@ function hqStatsHTML() {
           '<br><span class="sub">' +
           esc(x.addr) +
           (x.arr ? ' · 首車 ' + x.arr + 's' : '') +
+          (x.wl ? ' · 用水 ' + wuTon(x.wl) : '') +
           ' · ' +
           (x.ok
             ? '<span style="color:var(--grn)">結案' + (x.repD > 0 ? ' +' + x.repD : '') + '</span>'

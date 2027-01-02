@@ -48,10 +48,12 @@ const achSup = (t) => () =>
     : 0;
 /** 本市的救護車（91、95；含備用車，不算跨縣市支援與訓練車） */
 const achAmbs = () => S.units.filter((/** @type {any} */ u) => isAmb(u) && fleetCounted(u));
-/** 帶便當巡視過幾個偏遠分隊：鄉間板塊的分隊（民力運用科的分法，含旗洲離島） */
+/** 帶便當巡視過幾個鄉間、山區分隊：民力運用科的鄉間板塊，不含市區範圍內的旗洲 */
 const achFar = () =>
-  Object.keys((S.visit && S.visit.at) || {}).filter((si) => SPOT[+si] && civSectorOfStation(SPOT[+si].n) === 'rural')
-    .length;
+  Object.keys((S.visit && S.visit.at) || {}).filter((si) => {
+    const s = SPOT[+si];
+    return s && civSectorOfStation(s.n) === 'rural' && !inCity(s.p[0], s.p[1]);
+  }).length;
 /** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
 const achDrill = () =>
   ((S.sday && S.sday.log) || []).some(
@@ -83,6 +85,13 @@ const ACH_LIST = [
         // 首車到場確認後才算，不然橫幅會先洩漏案情；結案也記一筆，快轉時不會漏掉
         v: () => (achCnt('farmcar') || S.inc.some((i) => i.rev && !i.train && KIND_SET.farmCar.has(i.k)) ? 1 : 0),
       },
+      {
+        id: 'raft',
+        n: '颱風天就是要泛舟啊，不然要幹嘛',
+        d: '颱風期間，把在海邊泛舟受困的人平安接上岸（一局只會遇到一次）',
+        m: 1,
+        v: () => (S.sday && S.sday.raft === 2 ? 1 : 0),
+      },
       { id: 'drill', n: '恃吾有以待之', d: '順利完成一次城鎮韌性演習（結算評等 B 以上）', m: 1, v: achDrill },
       {
         id: 'amblv2',
@@ -91,7 +100,7 @@ const ACH_LIST = [
         m: () => Math.max(1, achAmbs().length),
         v: () => achAmbs().filter((/** @type {any} */ u) => tacVehLv(u) >= 2).length,
       },
-      { id: 'far', n: '什麼風把您吹來這裡?', d: '到偏遠的鄉間、山區或離島分隊巡視一次', m: 1, v: achFar },
+      { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
   },
   {
