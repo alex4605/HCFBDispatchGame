@@ -83,7 +83,7 @@ const achDrill = () =>
 const achTrH = () => ['', traitOpen() ? '' : '做滿一個任期，體質開放後顯示條件'];
 
 /**
- * n 名稱、d 條件、q 附註（選用）、m 目標值、v 目前的值（達到 m 就解鎖）
+ * n 名稱、d 條件、q 副標題（選用，顯示在名稱下面）、m 目標值、v 目前的值（達到 m 就解鎖）
  * h 解鎖前改顯示的 [名稱, 條件]（選用；空字串照原本）
  * r 還差哪些（選用；沒解鎖時列在條件下面）
  * @type {Array<{ g: string, l: Array<{ id: string, n: string, d: string, q?: string, h?: () => string[], r?: () => string, m: number | (() => number), v: () => number }> }>}
@@ -147,6 +147,7 @@ const ACH_LIST = [
         id: 'pioneer',
         n: '萬中選一的勇者呀',
         d: '親自推播一次急救先鋒，通知附近的 CPR 志願者',
+        q: '後半段寫了什麼我也不知道，反正鞋子已經穿好了',
         m: 1,
         v: () => achCnt('pioneer'),
       },
@@ -385,11 +386,12 @@ function achHTML(live) {
         achIcon(hd ? '' : a.id) +
         '<div><b>' +
         (hn || a.n) +
-        '</b><span>' +
+        '</b>' +
+        (a.q ? '<q>' + a.q + '</q>' : '') +
+        '<span>' +
         (hd || a.d) +
         '</span>' +
         (!t && !hd && a.r ? '<span class="ach-r">' + a.r() + '</span>' : '') +
-        (a.q ? '<q>' + a.q + '</q>' : '') +
         (t
           ? '<em>' + saveStamp(t).slice(0, 10) + ' 達成</em>'
           : v
