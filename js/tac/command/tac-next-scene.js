@@ -31,6 +31,13 @@ function tacHowSave(inc, B, left) {
     const un = L.filter((l) => !tacFocusBy(B, l.f, l.c)),
       o = un.find((l) => tacFocusPick(B, l.f, l.c).q) || un[0];
     if (!o) {
+      const s2 = L.find((l) => tacFocusS2(B, l.f, l.c));
+      if (s2)
+        return {
+          how: tacNm(B, s2.f, s2.c) + '的人還在等：小組正在複查，按下面「先搬運」先把人帶出來',
+          f: s2.f,
+          c: s2.c,
+        };
       const m = left > L.reduce((n, l) => n + l.n, 0) ? tacHowMore(B) : null;
       return m
         ? { ...m, how: '看得到的人都有小組過去了，還有人沒找到；' + m.how }
