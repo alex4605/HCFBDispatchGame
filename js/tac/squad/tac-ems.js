@@ -35,6 +35,7 @@ const TAC_EMS_COND = new Set([
   'cranehit',
   'ferryhit',
   'aprhit',
+  'fieldcar',
 ]);
 /** 救護編組的活動範圍：full 全場、cond 只在安全區；精神急症另有一套，沒有戰術現場的案件為 null @param {string} k @returns {'full'|'cond'|null} */
 const tacEmsKind = (k) => (TAC_EMS_FULL.has(k) ? 'full' : TACK[k] && !tacIsCitKind(k) ? 'cond' : null);

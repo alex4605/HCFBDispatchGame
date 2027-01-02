@@ -75,6 +75,14 @@ const ACH_LIST = [
       { id: 'rosc', n: '第一件 ROSC', d: '1 名到院前心肺停止患者恢復心跳、存活到院', m: 1, v: () => achCnt('rosc') },
       { id: 'rosc10', n: 'CPC=1', d: '累計救回 10 名到院前心肺停止患者', m: 10, v: () => achCnt('rosc') },
       { id: 'cat', n: '牠其實自己會下來', d: '完成一件救貓案件', m: 1, v: () => achCnt('cat') },
+      {
+        id: 'farmcar',
+        n: '出事了阿伯!',
+        d: '遇到一件車輛跌落農田或魚塭的案件（車上的人都平安）',
+        m: 1,
+        // 首車到場確認後才算，不然橫幅會先洩漏案情；結案也記一筆，快轉時不會漏掉
+        v: () => (achCnt('farmcar') || S.inc.some((i) => i.rev && !i.train && KIND_SET.farmCar.has(i.k)) ? 1 : 0),
+      },
       { id: 'drill', n: '恃吾有以待之', d: '順利完成一次城鎮韌性演習（結算評等 B 以上）', m: 1, v: achDrill },
       {
         id: 'amblv2',
@@ -239,6 +247,7 @@ function achCase(inc, ok, rep) {
   // 救貓：動物救援裡，報案人說的是貓；轉報農業局的不算
   if (inc.k === 'animal' && !inc.defl && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓')))
     add('cat');
+  if (KIND_SET.farmCar.has(inc.k)) add('farmcar');
   if (Bs.some((B) => B.played) && rep) add('tac');
   achSave();
 }

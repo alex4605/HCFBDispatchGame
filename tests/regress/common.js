@@ -55,6 +55,8 @@ const TAC_KINDS = [
   'termfire',
   'aprhit',
   'carsea',
+  'fieldcar',
+  'pondcar',
   'holdgas',
   'dgbox',
   'cranehit',

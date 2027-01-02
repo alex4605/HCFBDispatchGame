@@ -190,9 +190,10 @@ function tacSayFlush(inc, B, all) {
 function tacPatient(inc, B, vh, who, cont, opt) {
   const v = vh === undefined ? 0.75 : vh;
   if (B.chem && B.chem.util) cont = 0; // 瓦斯、一氧化碳、硫化氫不沾在身上，不用除污
-  if (opt && opt.walk && !cont && !inc.train && v >= 0.55) {
+  const safe = KIND_SET.farmCar.has(inc.k); // 車上的人一定沒有受傷
+  if (safe || (opt && opt.walk && !cont && !inc.train && v >= 0.55)) {
     const pAmb = v >= 0.85 ? 0.15 : v >= 0.7 ? 0.25 : 0.38;
-    if (rng() >= pAmb) {
+    if (safe || rng() >= pAmb) {
       B.resc++;
       B.noTx = (B.noTx || 0) + 1;
       if (TAC.open && TAC.id === inc.id) sfxRescue();

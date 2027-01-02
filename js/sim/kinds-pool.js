@@ -149,6 +149,8 @@ const kindNeedsBig = (k) => {
         'landfill',
         'farmspray',
         'farmroll',
+        'fieldcar',
+        'pondcar',
         'wellfall',
         'barnfire',
         'oldhouse',

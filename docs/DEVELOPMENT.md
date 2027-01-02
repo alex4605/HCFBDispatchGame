@@ -188,6 +188,9 @@ git push origin v0.2.0
 - **機場與港區的其他勤務**：港區案類在 `js/data/kinds-port.js`，地點一律靠海（`KIND_SET.quay`、`quayCands`／`quayOK`，方位與船型由 `quaySpawn` 寫進 `inc.pm.seaSd`／`inc.pm.ves`，地圖上有沒有畫船看 `quayShipOn`）。新增這類案件分兩種：
   - 一般案件、到場後二選一（亂流受傷、戒備降落、爆裂物恐嚇、船員急病、港區油污）：資料在 `js/sim/case-choice.js` 的 `CHOICE`。首車回報線索（`pm.ch.cue`），線索不同時比較好的做法也不同；`CH_WAIT` 秒沒決定就照 `best` 做。按鈕是 `data-chm`。
   - 戰術案件（機坪碰撞、車輛落海、貨艙缺氧、危險品貨櫃、橋式機、渡輪）：版面 `yard: 'quay'` 與開場在 `tac-port.js`，碼頭道路固定在北、水面在南；畫面在 `tac-port-draw.js`。要先請別人做的事寫在 `tac-port-act.js` 的 `TAC_PACT`（按鈕 `data-tpact`、狀態 `B.pact`），`lock` 是做完以前不能下的指令，`opt` 表示不做也能結案；沒有人指揮時由 SOP 自己做。落海的車是 `B.qcar`（`B.car` 是電梯車廂）。貨艙沿用侷限空間，字面由 `tacHoldWords` 換成船上的說法。測試 453～457。
+- **車輛跌落農田、魚塭**：案類 `fieldcar`、`pondcar`（`KIND_SET.farmCar`）的資料在 `js/data/kinds-farm-car.js`，地點由 `js/sim/farm-car.js` 限定在緊鄰道路的田或魚塭。車上一律是司機加乘客共三到五人，而且**永遠沒有人受傷**：報案、現場、輿情都要這樣寫，`tacFarmStep` 讓狀態不會惡化，`tacPatient` 一律免送醫。成就「出事了阿伯!」（`farmcar`）靠這一點成立，不要在這兩種案件加傷患。
+  - 戰術版面 `yard: 'farm'` 在 `js/tac/scenarios/tac-farm.js`（產業道路固定在北），畫面在 `tac-farm-draw.js`，狀態是 `B.fcar`。要先做的事同樣寫在 `TAC_PACT`；項目加 `need` 表示要等另一項做完才能按。魚塭放水（選做）以後 `B.fcar.low` 為真，人可以直接走下去。魚塭的流速是 0，水面不畫流向。
+  - 快速戰術的卡片是 `farmcar`，兩種輪流出現。測試 620～623。
 - **案件現場的道路**：筆法在 `js/render/road-art.js`（`rda*`，單位是公尺乘上比例 `M`；`rdaAx` 給沿路、橫向兩個座標，直的和橫的路用同一份程式），尺寸依《道路交通標誌標線號誌設置規則》：雙向之間畫黃線、同向車道畫白線，另有機慢車停等區、待轉區、枕木紋、紅黃線、網狀線與綠色標線型人行道。
   - 建物四周的道路在 `js/tac/building/tac-road-paint.js`，`tacRoadLook` 依路名分成市區道路、巷弄、鄉道、國道、碼頭與場區道路；新的路名如果不該有人行道或市區標線，就改這裡的判斷。
   - 車禍、火燒車、坍陷、國道、隧道等街道現場在 `tac-street-paint.js`：`tacStreet(B)` 從版面節點算出車道、停車列與人行道的界線，整條街一次畫完，車輛等節點再疊上去。停在路上的新節點種類要加進 `TAC_ONROAD`，否則會鋪一塊深色底。

@@ -75,6 +75,11 @@ function spawn(o) {
     // 港區事故一定在靠海的碼頭；貨輪的案件在商港
     const c2 = quayCands(o.k, cand);
     if (c2.length) cand = c2;
+  } else if (o && KIND_SET.farmCar.has(o.k)) {
+    // 車輛跌落農田、魚塭：一定在路邊的田或魚塭
+    const c2 = farmCarCands(o.k, cand);
+    if (!c2.length) return;
+    cand = c2;
   } else if (o && KIND[o.k] && KIND[o.k].z === 'water' && o.k !== 'flood') {
     // 指定水域案類但沒指定位置：一定挑臨水的災點
     const c2 = cand.filter((c) => zoneOf(c[0], c[1]) === 'water');
@@ -170,7 +175,7 @@ function spawn(o) {
   const k = pickKindW(pool, z);
   if (k === 'tunnel') return tunSpawn();
   if (fiCut(k, c)) return;
-  if (k === 'ship' || KIND_SET.quay.has(k)) return spawn({ k });
+  if (k === 'ship' || KIND_SET.quay.has(k) || KIND_SET.farmCar.has(k)) return spawn({ k });
   {
     const hi = hazSpawn(k);
     if (hi) return hi;

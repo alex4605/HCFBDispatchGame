@@ -22,7 +22,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       t0 = TR[k0];
     if (inc.k === 'oilspill') scOilSheen(inc, g, c, cx, cy);
     if (quayShipOn(inc)) scShip(inc, g, c, cx, cy);
-    else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k)) {
+    else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k) && !KIND_SET.farmCar.has(inc.k)) {
       const fire = scBurns(inc),
         burnt = fire ? Math.min(1, inc.work / inc.dur) : 0;
       g.fillStyle = fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
@@ -49,6 +49,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       }
     }
     const K2 = inc.k;
+    if (KIND_SET.farmCar.has(K2)) scFarmCar(g, K2, c, cx, cy);
     if (K2 === 'shoremoto') scShoreMoto(g, c, cx, cy, inc.id);
     if (KIND[K2] && KIND[K2].road) {
       const ra = RD[K(inc.x + 1, inc.y)] || RD[K(inc.x - 1, inc.y)] ? 0 : Math.PI / 2;
@@ -351,4 +352,23 @@ function scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(inc.rev ? d.ch : '？', cx, cy);
+}
+/** 陷在田裡或泡在魚塭裡的車 @param {any} g @param {string} k @param {number} c @param {number} cx @param {number} cy */
+function scFarmCar(g, k, c, cx, cy) {
+  if (c < 12) return;
+  const L = c * 0.5,
+    W = L * 0.42;
+  g.save();
+  g.translate(cx, cy + (_scOnMap ? c * 0.3 : 0)); // 大地圖上避開案件圖示
+  g.rotate(0.45);
+  g.fillStyle = k === 'pondcar' ? 'rgba(200,226,212,.28)' : 'rgba(58,44,28,.9)';
+  g.beginPath();
+  g.ellipse(0, 0, L * 0.64, W * 0.9, 0, 0, TAU);
+  g.fill();
+  tacRdCivCar(g, 'suv', L, W, '#c9ced3', { T: 0, h: 0, park: true });
+  if (k === 'pondcar') {
+    g.fillStyle = 'rgba(30,66,62,.7)';
+    g.fillRect(L * 0.18, -W * 0.55, L * 0.34, W * 1.1);
+  }
+  g.restore();
 }

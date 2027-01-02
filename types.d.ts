@@ -1030,6 +1030,8 @@ interface ScenarioMeta {
 
 /** 戰術指揮現場狀態（B，inc.tac） */
 interface TacticalState {
+  /** 跌落農田或魚塭的車：c 在哪一格、n 車上幾人、low 魚塭已放水、dry 旱作（js/tac/scenarios/tac-farm.js） */
+  fcar?: { c: number; n: number; low: number; dry: number };
   /** 現場最近一句對話泡泡（避免連續重複） */
   /** 總樓層數（含地下室） */
   F: number;
