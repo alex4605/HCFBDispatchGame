@@ -63,7 +63,7 @@ function titleMainHTML() {
     '<div class="tt-row">' +
     b('save', '存檔', TITLE.live ? '存、讀、匯出' : sv ? '讀取與匯入' : '匯入存檔') +
     b('snd', '聲音', SFX.on ? '音量 ' + Math.round(SFX.vol * 100) + '%' : '已靜音') +
-    b('ach', '成就', achGot() + ' / ' + ACH_ALL.length) +
+    b('ach', '成就', achGot() + ' / ' + ACH_ALL.length, ACH.n.length ? ' ach-dot' : '') +
     '</div><p class="tt-ver">版本 ' +
     GAME_VER +
     '</p>'
@@ -194,6 +194,7 @@ function titleRender() {
 function titleGo(v) {
   if (v === 'save') msg = '';
   savePend = null;
+  if (TITLE.v === 'ach' && v !== 'ach') achSeen();
   TITLE.v = v;
   titleRender();
 }
@@ -212,6 +213,8 @@ function titleOpen(v, live) {
 }
 function titleClose() {
   titleStageClose();
+  if (TITLE.v === 'ach') achSeen();
+  TITLE.v = 'main';
   TITLE.on = false;
   TITLE.mode = '';
   savePend = null;
@@ -306,12 +309,13 @@ document.addEventListener('click', (e) => {
   if (saveAction(s.dataset.save)) titleClose();
   else titleRender();
 });
-/** Esc 沒有別的東西要關：在戰略畫面，沒有彈窗、結案報告，也不在輸入框 @param {KeyboardEvent} e */
-const titleEscFree = (e) =>
+/** 在戰略畫面，沒有彈窗、結案報告：可以直接打開遊戲選單 */
+const titlePopFree = () =>
   !S.over &&
   !(TAC.open || helpOn || garageOn || emsTreeOn || roeOn || borrowOn || WMU.on || cmdPaletteOn) &&
-  !!$('tacRep').hidden &&
-  !/INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName);
+  !!$('tacRep').hidden;
+/** Esc 沒有別的東西要關，也不在輸入框 @param {KeyboardEvent} e */
+const titleEscFree = (e) => titlePopFree() && !/INPUT|TEXTAREA|SELECT/.test(evEl(e).tagName);
 // 標題畫面開著時，遊戲快捷鍵（空白鍵暫停、R、?、Ctrl+K……）都不作用；Tab 與 Enter 照瀏覽器預設操作按鈕
 window.addEventListener(
   'keydown',

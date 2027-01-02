@@ -79,6 +79,7 @@ function tenderFeed(inc, use, dt) {
   if (T.v > 0 && room > 0) {
     const add = Math.min(T.v, LPS * dt, room);
     T.v -= add;
+    wuStep(inc, 0, 0, add, dt);
     fillTanks(inc, add);
   }
   // 供水跟不上：請求加派水庫車（同時最多 5 輛）

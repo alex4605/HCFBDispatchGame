@@ -35,6 +35,7 @@ function venueHTML(m) {
   const col = (c, s) => '<span style="color:var(--' + c + ')">' + s + '</span>';
   let h = '<div class="dh"><b>' + m.ic + ' ' + esc(venueName(m)) + '</b></div>';
 
+  h += showVenueHTML(m);
   h += '<div class="shopg">搶救資料</div><div class="sec-box"><div class="kv">' + kv('規模', T.fl);
   if (top > 1) {
     const f = venueLadF();

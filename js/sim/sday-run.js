@@ -303,6 +303,7 @@ function sdayStep(dt) {
     return;
   }
   const p = (S.t - cur.t0) / Math.max(1, cur.t1 - cur.t0);
+  raftStep(cur, p);
   const f =
     cur.k === 'quake' ? Math.pow(1 - p, 1.5) * 1.6 : cur.k === 'outage' ? 1.5 - p : 0.5 + 0.8 * Math.sin(Math.PI * p);
   cur.sp -= dt * Math.max(0.15, f);
@@ -405,6 +406,7 @@ function sdayAfterLoad() {
   SDS = null;
   SDIMG = null;
   if (!s) return;
+  raftAfterLoad(s);
   if (s.cur && s.cur.comp && !s.sched) s.sched = sdayCompResume(s.cur);
   s.cur = null;
   s.wrap = null;

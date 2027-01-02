@@ -20,8 +20,10 @@ function tacSideChips(B, nf) {
     const W = B.water,
       subN = B.cells.filter((x) => x.sub).length;
     c12 =
-      chip('水流', (W.flow >= 0.75 ? '急流' : W.flow >= 0.5 ? '中強流' : '緩流') + (W.dir > 0 ? ' →' : ' ←')) +
-      (subN ? chip('水下失聯', subN + ' 名', 'var(--amb)') : '');
+      chip(
+        '水流',
+        !W.flow ? '靜止' : (W.flow >= 0.75 ? '急流' : W.flow >= 0.5 ? '中強流' : '緩流') + (W.dir > 0 ? ' →' : ' ←'),
+      ) + (subN ? chip('水下失聯', subN + ' 名', 'var(--amb)') : '');
   } else if (B.psych) {
     const P = B.psych;
     const eC = P.emo >= 75 ? 'var(--red)' : P.emo >= 46 ? 'var(--amb)' : 'var(--grn)';

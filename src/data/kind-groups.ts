@@ -10,7 +10,7 @@ export const KIND_SET = {
   /** 戶外現場：報案人多半在路上，常以電桿、電箱、路燈編號報位置 */
   outdoor: set(`forest grassfire elec powerline tree sinkhole drainfall drown swift mob kayak fishing diveacc
     hypothermia mrescue search slide tentfire brawl armedfight crowd lonewolf heat sport kidcar animal roadrace farmroll wellfall paraglide
-    shoremoto shorebody shorecold`),
+     shoremoto shorebody shorecold raft fieldcar pondcar`),
   /** 機場案件的地點 */
   airTerminal: set('lift crowd alarm smoke hazmat termfire feverflight'),
   airHangar: set('fact warehouse machine fall elec electro burn chem odor'),
@@ -21,12 +21,14 @@ export const KIND_SET = {
   airOwn: set('aircraft airlanding hotbrake fuelspill cabinsmoke termfire precaut bombair aprhit'),
   /** 港區專屬、一定在靠海碼頭的案件（船舶火警另外處理） */
   quay: set('crewsick oilspill carsea holdgas dgbox cranehit ferryhit'),
+  /** 車輛跌落農田、魚塭：只在鄉間；車上坐好幾個人但一定沒有人受傷 */
+  farmCar: set('fieldcar pondcar'),
   /** 會燒在國道上的火警，地址報公里數 */
   hiwayFire: set('carfire truckfire tanker cargo gasstn'),
   /** 里長可能一起到場關心的災情 */
   villageChief: set('collapse flood slide mfire rooffire shopfire templefire oldhouse crowd tree sinkhole mci'),
   /** 語言不通不適用（當事人無法對話，或由醫護人員報案） */
-  langSkip: set('shorebody shorecold doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
+  langSkip: set('raft shorebody shorecold doa doacrime traumaohca clinic gynclinic clinicana dialysis daycare'),
   /** 由診所醫護人員報案：說得清楚病況與門牌，不需要通譯，也不必安撫 */
   staffCall: set('clinic gynclinic clinicana dialysis'),
   /** 稽查公務 */
@@ -64,13 +66,13 @@ export const KIND_SET = {
   ),
   sceneCrash: set('rtc hiway pileup buscrash'),
   /** 保暖裝備有幫助的救助 */
-  warmRescue: set('carsea shoremoto drown swift mob kayak mrescue hypothermia'),
+  warmRescue: set('pondcar carsea shoremoto drown swift mob kayak mrescue hypothermia'),
 
   // ── 救助與人員安全 ──
   /** 第一時間可能未尋獲，轉岸際搜索 */
   shoreMiss: set('drown swift mob kayak'),
   /** 職災類別：水域、遭受暴力 */
-  riskWater: set('carsea drown swift mob kayak flood shore shoremoto'),
+  riskWater: set('pondcar carsea drown swift mob kayak flood shore shoremoto'),
   riskViolence: set('drunk drunkdown psych crisis suicall inmate rant brawl armedfight'),
   /** 隊員態度特別容易被看見：情緒危機、酒醉 */
   moodCrisis: set('psych crisis suicall rant dv'),
@@ -117,7 +119,7 @@ export const KIND_SET = {
 
   // ── 地圖與現場畫面 ──
   /** 現場在水邊的空地，不畫建築 */
-  shoreScene: set('shore shoremoto shorebody shorecold crewsick oilspill carsea'),
+  shoreScene: set('raft shore shoremoto shorebody shorecold crewsick oilspill carsea'),
   /** 除了一般建築火警，畫面上也看得到火焰與濃煙的火警（船舶有自己的畫法） */
   visFire:
     set(`deptfire skyscraper dorm hospfire nursing market nightmkt ktvfire hotelfire officefire ductfire cramfire garagefire arcadefire jossshop coldstore barnfire cinemafire termfire templefire shopfire rooffire oldhouse
@@ -167,6 +169,8 @@ export const CIV_WHO: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
       'drown swift flood fishing diveacc mob kayak tree slide grassfire forest brawl armedfight polinj lonewolf carsea',
     ),
   ],
+  ['農友', set('fieldcar')],
+  ['養殖戶', set('pondcar')],
   ['清潔隊員', set('garbtruck')],
   ['保養廠師傅', set('garagefire')],
   ['會館人員', set('banquet')],

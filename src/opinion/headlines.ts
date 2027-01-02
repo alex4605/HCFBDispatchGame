@@ -171,6 +171,20 @@ export function opinionHeadlines(): OpHeadline[] {
     xdayItem = opWeeklyNews(OPINION, day) || opFollowUpNews(OPINION, day, newsSlot);
   }
 
+  // 3.6 已公告的演唱會：同樣改占一則日常新聞
+  const show = rt.showNext ? rt.showNext() : null;
+  if (!xdayItem && show && st.mode !== 'crisis' && newsSlot % 2 === 0) {
+    const far = ['在地歌迷', '外縣市歌迷', '國內外歌迷'][show.lv];
+    const d = show.day - day;
+    xdayItem = {
+      tag: '演唱會',
+      lv: 'info',
+      text: show.live
+        ? `${show.act}今晚在${show.vn}開唱，${far}湧入，周邊道路車多，請改搭大眾運輸`
+        : `${show.act}${d > 0 ? ` ${d} 天後` : '今晚'}在${show.vn}開唱，${far}${show.lv ? '搶訂住宿' : '相約進場'}`,
+    };
+  }
+
   // 4. 媒體信任度／評鑑危機、民間捐車、新分隊啟用、正面專題、知名義消人物專訪或嚴重路況
   if (st.lowMed && st.med !== null && fireItems.length < 4) {
     fireItems.push({

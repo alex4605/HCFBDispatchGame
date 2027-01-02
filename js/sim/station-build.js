@@ -1,6 +1,6 @@
 // 新分隊：從所有候選分隊挑一個地點、選大中小規模，發包後有工期；車庫有車位上限，大型分隊多一層（四樓）可以設設施
 // 已成立的分隊永遠是 SPOT 的前 S.nst 個：完工時把選中的那一隊換到第 S.nst 個再成立（stnSwap），順序記在 S.stnOrd，讀檔時照著換回來
-// S.stnX[si]：{ z 規模, fac 四樓設施, w 施工中的設施 }；S.stnWip：施工中的新分隊（以隊名記錄）。不使用亂數
+// S.stnX[si]：{ z 規模, fac 四樓設施, w 施工中的設施, e 與 x 擴建（station-expand.js） }；S.stnWip：施工中的新分隊（以隊名記錄）。不使用亂數
 'use strict';
 
 /** 規模：車庫車位、造價（萬，含基本配車）、工期（天）、每日廳舍維護比一般分隊多多少（萬） */
@@ -99,13 +99,13 @@ function stnFacFree() {
   for (let si = 0; si < S.nst; si++) if (stnFacOpen(si) && !stnFac(si) && !(stnRec(si) || {}).w) return si;
   return -1;
 }
-/** 新建分隊的規模差額與設施的每日維護費（economy.js 併入廳舍維護） */
+/** 新建與擴建分隊的規模差額與設施的每日維護費（economy.js 併入廳舍維護） */
 function stnUpkeep() {
   let n = 0,
     vol = civEnsure().baseBuilt; // 舊存檔可能有兩座以上的民力基地，維護只算一座
   for (const k in S.stnX) {
     const r = S.stnX[k];
-    if (+k >= NST0) n += STN_SIZES[r.z].up;
+    if (+k >= NST0 || r.x) n += STN_SIZES[r.z].up;
     if (r.fac && !(r.fac === 'vol' && vol)) n += STN_FAC[r.fac].up;
     vol = vol || r.fac === 'vol';
   }
@@ -126,7 +126,7 @@ function stnFacBuild(si, k) {
   acctLog('station', -F.cost);
   S.stnX = S.stnX || {};
   // 改建期間原本的設施停用
-  S.stnX[si] = { z: 'L', fac: '', w: { k, due: S.day + F.days } };
+  S.stnX[si] = { ...r, z: 'L', fac: '', w: { k, due: S.day + F.days } };
   return '';
 }
 
@@ -200,8 +200,9 @@ function stnOpen(o) {
   return mcvBrigades();
 }
 
-/** 換日：到期的新分隊成立、四樓設施啟用 */
+/** 換日：到期的新分隊成立、擴建完工、四樓設施啟用 */
 function stnBuildDaily() {
+  stnExpDaily();
   const done = stnWips().filter((o) => S.day >= o.due);
   if (done.length) S.stnWip = stnWips().filter((o) => S.day < o.due);
   for (const o of done) {

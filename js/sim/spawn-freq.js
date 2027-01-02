@@ -36,6 +36,8 @@ const KIND_ZX = {
       'landfill',
       'farmspray',
       'farmroll',
+      'fieldcar',
+      'pondcar',
       'wellfall',
       'barnfire',
       'templefire',

@@ -341,6 +341,14 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     ],
   },
   {
+    ks: ['raft'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}有人颱風天跑去泛舟，卡在消波塊上，還跟消防員說「颱風天就是要泛舟啊，不然要幹嘛」`,
+      '颱風天去海邊泛舟的，人平安就好，可是拜託不要再有下一次，出去救你們的人也有家人',
+    ],
+  },
+  {
     ks: ['shorebody', 'shorecold'],
     mood: 'neu',
     pool: ({ ad }) => [`${ad}水邊今天拉了封鎖線，請大家不要拍照、不要轉傳，留一點空間給家屬`],
@@ -429,6 +437,22 @@ export const RESCUE_KIND_ROWS: readonly OpKindRow[] = [
     ks: ['farmroll'],
     mood: 'neu',
     pool: ({ ad }) => [`${ad}阿伯的耕耘機翻到田溝裡，附近的人都跑去幫忙，希望人沒事`],
+  },
+  {
+    ks: ['fieldcar'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}有車開進稻田裡，車上的人都沒事，還跟路過的揮手，阿伯在旁邊看到傻眼`,
+      `「出事了阿伯！」${ad}田裡突然多一台車，還好大家都平安，稻子比較慘`,
+    ],
+  },
+  {
+    ks: ['pondcar'],
+    mood: 'neu',
+    pool: ({ ad }) => [
+      `${ad}有車滑進魚塭，一車的人坐在車頂等消防隊，都沒受傷，魚應該嚇到了`,
+      `「出事了阿伯！」${ad}魚塭裡停了一台休旅車，人都平安上岸了`,
+    ],
   },
   {
     ks: ['jelly'],

@@ -3,8 +3,8 @@
 'use strict';
 
 /**
- * n 按鈕、a 為什麼要做（下一步的開頭）、tip 提示、t 秒數、who/say 開始時的無線電、end 完成時、ev 事件、lock 完成前不能做的指令與原因、opt 不做也能結案、fx 完成時的效果
- * @type {Record<string, Record<string, { n: string, a: string, tip: string, t: number, say: string, who: string, end: string, ev: string, lock?: [RegExp, string], opt?: number, fx?: (inc: any, B: any) => void }>>}
+ * n 按鈕、a 為什麼要做（下一步的開頭）、tip 提示、t 秒數、who/say 開始時的無線電、end 完成時、ev 事件、lock 完成前不能做的指令與原因、opt 不做也能結案、need 什麼時候才要做（省略就是一開始就要）、fx 完成時的效果
+ * @type {Record<string, Record<string, { n: string, a: string, tip: string, t: number, say: string, who: string, end: string, ev: string, lock?: [RegExp, string], opt?: number, need?: (B: any) => boolean, fx?: (inc: any, B: any) => void }>>}
  */
 const TAC_PACT = {
   aprhit: {
@@ -150,6 +150,7 @@ function tacPactStep(inc, B, dt) {
   for (const a in B.pact) {
     const P = B.pact[a],
       D = TAC_PACT[B.k][a];
+    if (D.need && !D.need(B) && !P.st) continue;
     if (airSop(B) && B.pactW > 4 + 3 * i++) tacPactDo(inc, B, a);
     if (P.st !== 1 || (P.t += dt) < D.t) continue;
     P.st = 2;
@@ -186,7 +187,7 @@ function tacPactHow(B) {
   for (const a in B.pact) {
     const P = B.pact[a],
       D = TAC_PACT[B.k][a];
-    if (P.st === 0) return { how: D.a + '：到「結構與設施」按「' + D.n + '」', ...at };
+    if (P.st === 0 && (!D.need || D.need(B))) return { how: D.a + '：到「結構與設施」按「' + D.n + '」', ...at };
   }
   return null;
 }

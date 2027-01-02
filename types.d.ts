@@ -487,7 +487,19 @@ interface WaterPlan {
   ldhT?: number;
   p3T?: number;
 }
+/** 一案的用水帳（公升）；pk 最高流量（L/min），fill 補進水箱還沒打出去的 */
+interface WaterUse {
+  L: number;
+  pk: number;
+  hyd: number;
+  tender: number;
+  draft: number;
+  tank: number;
+  fill: { hyd: number; tender: number; draft: number };
+}
 interface Incident {
+  /** 累計用水（water-use.js） */
+  wu?: WaterUse;
   /** 這一案的泡沫原液：A、B 公升數與 a、b 金額；上次打 B 類的時刻、打過無氟泡沫、桶裝原液送到的時刻 */
   fo?: { A: number; B: number; a: number; b: number };
   fbAt?: number;
@@ -656,7 +668,18 @@ interface GameState {
   /** 完工後的成立順序（隊名）：讀檔時照著排 SPOT */
   stnOrd?: string[];
   /** 分隊規模與四樓設施（索引同 SPOT） */
-  stnX?: Record<string, { z: 'S' | 'M' | 'L'; fac: string; w?: { k: string; due: number } }>;
+  stnX?: Record<
+    string,
+    {
+      z: 'S' | 'M' | 'L';
+      fac: string;
+      w?: { k: string; due: number };
+      /** 擴建施工中：完工後的規模、開工日與完工日 */
+      e?: { z: 'M' | 'L'; d0: number; due: number };
+      /** 開局分隊已擴建過 */
+      x?: number;
+    }
+  >;
   /** 施工中的新分隊 */
   stnWip?: StationWork[];
   opNew?: { k: string; day: number; t: number; cs: string; n: string; st: string };
@@ -1019,6 +1042,8 @@ interface ScenarioMeta {
 
 /** 戰術指揮現場狀態（B，inc.tac） */
 interface TacticalState {
+  /** 跌落農田或魚塭的車：c 在哪一格、n 車上幾人、low 魚塭已放水、dry 旱作（js/tac/scenarios/tac-farm.js） */
+  fcar?: { c: number; n: number; low: number; dry: number };
   /** 現場最近一句對話泡泡（避免連續重複） */
   /** 總樓層數（含地下室） */
   F: number;
@@ -1358,15 +1383,21 @@ interface GameState {
       repD: number;
       grade: string;
       avg: number;
+      /** 用水公升數 */
+      wl?: number;
       emsGradeLabel?: string;
       repObj: any;
     }>;
+    /** 用水最多的火警（water-use.js） */
+    wat?: { day: number; nm: string; addr: string; L: number; pk: number; src: string; tac: number }[];
     nextId: number;
   };
   /** 下一次跨縣市互助請求時間 */
   mrT?: number;
   /** 特殊日狀態（js/sim/sday.js） */
   sday?: any;
+  /** 演唱會：場次編號、下一場（當天多一個 live）、最近幾場的結果（js/sim/show.js） */
+  show?: { n: number; next: any; log: any[] };
   /** 地圖種子 */
   seed?: number;
   /** 危險物品管理科：列管場所、檢查紀錄、罰鍰累計 */
@@ -1480,6 +1511,9 @@ interface Incident {
   drillOpfor?: number;
   drillKind?: string;
   drillPolFast?: number;
+  /** 演唱會場次編號；事前安排聯合維安，警方較快到 */
+  show?: number;
+  polFast?: number;
   /** 發生在列管場所（危險物品管理科）；hzInfo：近期檢查合格、已掌握化學品資料 */
   hzSite?: number;
   hzInfo?: number;
@@ -2472,6 +2506,7 @@ declare function sfxAmbTick(
   } | null,
 ): void;
 declare function sfxRescue(): void;
+declare function sfxAch(): void;
 declare function sfxClear(): void;
 declare function sfxPanelHTML(): string;
 
@@ -2523,7 +2558,6 @@ declare function uiToast(
   detail?: string,
   tone?: 'info' | 'ok' | 'warn' | 'err',
   durationMs?: number,
-  iconHTML?: string,
 ): void;
 declare function uiDensityGet(): 'comfortable' | 'compact';
 declare function uiDensityToggle(): 'comfortable' | 'compact';

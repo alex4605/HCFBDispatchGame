@@ -1,22 +1,26 @@
 // 成就：跨局累積，存在瀏覽器（不寫進遊戲存檔、沒有獎勵、不影響模擬）
 // 多數成就直接讀目前這局的紀錄；結案當下才知道的（救回心跳、親自指揮）由 achCase 記一筆
-// 每項的小圖示在 achievement-icons.js；新增成就要一起加圖示
+// 每項的小圖示在 achievement-icons.js（新增成就要一起加圖示），解鎖時的橫幅在 achievement-pop.js
 // 測試模式（?pause=1）不自動檢查
 'use strict';
 
 const ACH_KEY = 'hcfb.ach';
-/** d：已解鎖的成就與時間；c：跨局累計的次數 @type {{ d: Record<string, number>, c: Record<string, number>, off: boolean }} */
-const ACH = { d: {}, c: {}, off: RNG_QS.get('pause') === '1' };
+/**
+ * d：已解鎖的成就與時間；c：跨局累計的次數；n：解鎖後還沒到成就頁看過的
+ * @type {{ d: Record<string, number>, c: Record<string, number>, n: string[], off: boolean }}
+ */
+const ACH = { d: {}, c: {}, n: [], off: RNG_QS.get('pause') === '1' };
 try {
   const v = JSON.parse(localStorage.getItem(ACH_KEY) || 'null');
   if (v && typeof v === 'object') {
     ACH.d = v.d && typeof v.d === 'object' ? v.d : {};
     ACH.c = v.c && typeof v.c === 'object' ? v.c : {};
+    ACH.n = Array.isArray(v.n) ? v.n.filter((/** @type {any} */ id) => ACH.d[id]) : [];
   }
 } catch {}
 function achSave() {
   try {
-    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c }));
+    localStorage.setItem(ACH_KEY, JSON.stringify({ d: ACH.d, c: ACH.c, n: ACH.n }));
   } catch {}
 }
 
@@ -42,6 +46,21 @@ const achSup = (t) => () =>
   )
     ? 1
     : 0;
+/** 本市的救護車（91、95；含備用車，不算跨縣市支援與訓練車） */
+const achAmbs = () => S.units.filter((/** @type {any} */ u) => isAmb(u) && fleetCounted(u));
+/** 帶便當巡視過幾個鄉間、山區分隊：民力運用科的鄉間板塊，不含市區範圍內的旗洲 */
+const achFar = () =>
+  Object.keys((S.visit && S.visit.at) || {}).filter((si) => {
+    const s = SPOT[+si];
+    return s && civSectorOfStation(s.n) === 'rural' && !inCity(s.p[0], s.p[1]);
+  }).length;
+/** 順利完成的城鎮韌性演習：結算評等 B 以上（處理好七成五以上，中途終止的課目算沒完成），至少處理好一件 */
+const achDrill = () =>
+  ((S.sday && S.sday.log) || []).some(
+    (/** @type {any} */ r) => r.k === 'resilience' && r.ok > 0 && (r.grade === 'A' || r.grade === 'B'),
+  )
+    ? 1
+    : 0;
 /** 體質還沒開放：先不透露有哪些體質 */
 const achTrH = () => ['', traitOpen() ? '' : '做滿一個任期，體質開放後顯示條件'];
 
@@ -58,6 +77,30 @@ const ACH_LIST = [
       { id: 'rosc', n: '第一件 ROSC', d: '1 名到院前心肺停止患者恢復心跳、存活到院', m: 1, v: () => achCnt('rosc') },
       { id: 'rosc10', n: 'CPC=1', d: '累計救回 10 名到院前心肺停止患者', m: 10, v: () => achCnt('rosc') },
       { id: 'cat', n: '牠其實自己會下來', d: '完成一件救貓案件', m: 1, v: () => achCnt('cat') },
+      {
+        id: 'farmcar',
+        n: '出事了阿伯!',
+        d: '遇到一件車輛跌落農田或魚塭的案件（車上的人都平安）',
+        m: 1,
+        // 首車到場確認後才算，不然橫幅會先洩漏案情；結案也記一筆，快轉時不會漏掉
+        v: () => (achCnt('farmcar') || S.inc.some((i) => i.rev && !i.train && KIND_SET.farmCar.has(i.k)) ? 1 : 0),
+      },
+      {
+        id: 'raft',
+        n: '颱風天就是要泛舟啊，不然要幹嘛',
+        d: '颱風期間，把在海邊泛舟受困的人平安接上岸（一局只會遇到一次）',
+        m: 1,
+        v: () => (S.sday && S.sday.raft === 2 ? 1 : 0),
+      },
+      { id: 'drill', n: '恃吾有以待之', d: '順利完成一次城鎮韌性演習（結算評等 B 以上）', m: 1, v: achDrill },
+      {
+        id: 'amblv2',
+        n: '救要安全',
+        d: '全市救護車都是 Lv.2 以上車體，車身全面貼上巴騰堡格紋（含備用車）',
+        m: () => Math.max(1, achAmbs().length),
+        v: () => achAmbs().filter((/** @type {any} */ u) => tacVehLv(u) >= 2).length,
+      },
+      { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
   },
   {
@@ -213,6 +256,7 @@ function achCase(inc, ok, rep) {
   // 救貓：動物救援裡，報案人說的是貓；轉報農業局的不算
   if (inc.k === 'animal' && !inc.defl && inc.log.some((/** @type {any} */ l) => l.w === '民' && l.s.includes('貓')))
     add('cat');
+  if (KIND_SET.farmCar.has(inc.k)) add('farmcar');
   if (Bs.some((B) => B.played) && rep) add('tac');
   achSave();
 }
@@ -221,13 +265,12 @@ function achCase(inc, ok, rep) {
 function achCheck() {
   const got = ACH_ALL.filter((a) => !ACH.d[a.id] && a.v() >= achMax(a));
   if (!got.length) return got;
-  for (const a of got) ACH.d[a.id] = Date.now();
+  for (const a of got) {
+    ACH.d[a.id] = Date.now();
+    ACH.n.push(a.id);
+  }
   achSave();
-  // 讀舊存檔時可能一次達成很多項：併成一則
-  const ic = (l) => l.map((a) => achIcon(a.id)).join('');
-  if (got.length > 2)
-    uiToast('解鎖 ' + got.length + ' 項成就', got.map((a) => a.n).join('、'), 'ok', 7000, ic(got.slice(0, 6)));
-  else for (const a of got) uiToast('成就：' + a.n, a.d, 'ok', 6000, ic([a]));
+  achPop(got);
   return got;
 }
 let achT = 0;
@@ -239,6 +282,19 @@ function achTick() {
   achT = now;
   if (traitCheck()) uiToast('體質開放', '做滿一個任期了。下次開新局，可以選擇局長的體質。', 'ok', 9000);
   achCheck();
+  achDot();
+}
+/** 看過成就頁了（離開那一頁時呼叫）：清掉「新」的標記 */
+function achSeen() {
+  if (!ACH.n.length) return;
+  ACH.n = [];
+  achSave();
+  achDot();
+}
+/** 選單按鈕右上角的點：有還沒看過的成就 */
+function achDot() {
+  const b = $('btnMenu');
+  if (b) b.classList.toggle('ach-dot', ACH.n.length > 0);
 }
 
 /** 成就清單 @param {boolean} live 有進行中的局才顯示目前進度 */
@@ -261,6 +317,7 @@ function achHTML(live) {
       h +=
         '<li class="ach' +
         (t ? ' got' : '') +
+        (ACH.n.includes(a.id) ? ' new' : '') +
         '">' +
         achIcon(hd ? '' : a.id) +
         '<div><b>' +

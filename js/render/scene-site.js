@@ -22,7 +22,7 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       t0 = TR[k0];
     if (inc.k === 'oilspill') scOilSheen(inc, g, c, cx, cy);
     if (quayShipOn(inc)) scShip(inc, g, c, cx, cy);
-    else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k)) {
+    else if (!RD[k0] && t0 !== 1 && !inc.ldg && !KIND_SET.shoreScene.has(inc.k) && !KIND_SET.farmCar.has(inc.k)) {
       const fire = scBurns(inc),
         burnt = fire ? Math.min(1, inc.work / inc.dur) : 0;
       g.fillStyle = fire ? (burnt > 0.75 ? '#191512' : '#2a221e') : '#24241f';
@@ -49,6 +49,8 @@ function scSite(inc, g, d, nf, c, X, Y, cx, cy) {
       }
     }
     const K2 = inc.k;
+    if (KIND_SET.farmCar.has(K2)) scFarmCar(g, K2, c, cx, cy);
+    if (K2 === 'raft') scRaft(g, inc, c, cx, cy);
     if (K2 === 'shoremoto') scShoreMoto(g, c, cx, cy, inc.id);
     if (KIND[K2] && KIND[K2].road) {
       const ra = RD[K(inc.x + 1, inc.y)] || RD[K(inc.x - 1, inc.y)] ? 0 : Math.PI / 2;
@@ -258,6 +260,88 @@ function scMotoCrash(g, inc, c, cx, cy) {
   }
   g.restore();
 }
+/** 颱風天泛舟受困：橘色橡皮艇卡在消波塊中間，人接走後艇留在原地 @param {any} g @param {any} inc @param {number} c @param {number} cx @param {number} cy */
+function scRaft(g, inc, c, cx, cy) {
+  if (c < 12) return;
+  const v = TAC_SDV[shipSeaSide(inc.x, inc.y)] || [0, 1],
+    m = scPpm(c) * (_scOnMap ? 2.4 : 1.6),
+    T = S.t,
+    n = inc.rev && inc.ph >= 3 ? 0 : inc.pm.raftN || 2;
+  g.save();
+  g.translate(cx + v[0] * c * 0.62, cy + v[1] * c * 0.62);
+  g.rotate(Math.atan2(v[1], v[0]) - Math.PI / 2); // 本地座標：+y 朝海
+  // 打上來的浪花
+  g.lineWidth = Math.max(1, 0.16 * m);
+  for (let i = 0; i < 3; i++) {
+    const p = (T * 0.35 + i / 3) % 1;
+    g.strokeStyle = 'rgba(235,245,250,' + (0.7 * p * (1 - p) * 4).toFixed(2) + ')';
+    g.beginPath();
+    for (let x = -4; x <= 4; x += 0.5) g.lineTo(x * m, (3.6 - p * 2.4 + Math.sin(x * 1.7 + i * 2) * 0.22) * m);
+    g.stroke();
+  }
+  // 消波塊：三隻腳的混凝土塊
+  for (const [x, y, a] of [
+    [-3.3, 0.2, 0.3],
+    [-2.3, 1.7, 1.4],
+    [3.2, 0.1, 0.9],
+    [2.4, 1.6, 2.2],
+    [-0.9, -1.5, 0.1],
+    [1.3, -1.6, 1.1],
+  ]) {
+    for (const [dx, col, w] of /** @type {[number, string, number][]} */ ([
+      [0.14, 'rgba(0,0,0,.35)', 0.68],
+      [0, '#8d938f', 0.62],
+      [-0.07, '#aab0aa', 0.3],
+    ])) {
+      g.strokeStyle = col;
+      g.lineWidth = w * m;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const b = a + (k * TAU) / 3;
+        g.moveTo((x + dx) * m, (y + dx) * m);
+        g.lineTo((x + dx + Math.cos(b) * 0.72) * m, (y + dx + Math.sin(b) * 0.72) * m);
+      }
+      g.stroke();
+    }
+  }
+  // 橡皮艇：卡著不動，只隨浪輕晃
+  g.rotate(0.12 + Math.sin(T * 1.6) * 0.03);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  scRR(g, -1.75 * m, -0.68 * m, 3.7 * m, 1.7 * m, 0.8 * m);
+  g.fill();
+  g.fillStyle = '#ef7d2e';
+  scRR(g, -1.85 * m, -0.85 * m, 3.7 * m, 1.7 * m, 0.8 * m);
+  g.fill();
+  g.fillStyle = '#39424a';
+  scRR(g, -1.45 * m, -0.48 * m, 2.9 * m, 0.96 * m, 0.45 * m);
+  g.fill();
+  g.fillStyle = '#ffb06e';
+  for (const x of [-0.55, 0.45]) g.fillRect(x * m, -0.5 * m, 0.16 * m, m);
+  for (let i = 0; i < n; i++) {
+    const x = (n === 3 ? -1.0 : -0.95) + i * (n === 3 ? 1 : 1.9);
+    // 第一個人還在揮手，其他人拿著槳
+    g.strokeStyle = i ? '#e8d27a' : '#e0b08c';
+    g.lineWidth = (i ? 0.1 : 0.16) * m;
+    g.beginPath();
+    if (i) {
+      g.moveTo((x - 0.3) * m, -0.9 * m);
+      g.lineTo((x + 0.3) * m, 1.05 * m);
+    } else {
+      g.moveTo(x * m, -0.15 * m);
+      g.lineTo((x - 0.25 + Math.sin(T * 6) * 0.25) * m, -0.95 * m);
+    }
+    g.stroke();
+    g.fillStyle = ['#f2d13a', '#e8413a', '#3aa0e0'][i];
+    scRR(g, (x - 0.24) * m, -0.34 * m, 0.48 * m, 0.68 * m, 0.18 * m);
+    g.fill();
+    g.fillStyle = ['#2a1c10', '#f4f5f7', '#1f2a36'][i];
+    g.beginPath();
+    g.arc(x * m, 0, 0.19 * m, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
 /** 水邊的機車與遺留物：安全帽、背包、鞋子，旁邊圍警示錐 @param {CanvasRenderingContext2D} g @param {number} c @param {number} cx @param {number} cy @param {number} id */
 function scShoreMoto(g, c, cx, cy, id) {
   if (c < 12) return;
@@ -351,4 +435,23 @@ function scFireSmoke(inc, g, d, c, cx, cy, sev, prog, wx, wy) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(inc.rev ? d.ch : '？', cx, cy);
+}
+/** 陷在田裡或泡在魚塭裡的車 @param {any} g @param {string} k @param {number} c @param {number} cx @param {number} cy */
+function scFarmCar(g, k, c, cx, cy) {
+  if (c < 12) return;
+  const L = c * 0.5,
+    W = L * 0.42;
+  g.save();
+  g.translate(cx, cy + (_scOnMap ? c * 0.3 : 0)); // 大地圖上避開案件圖示
+  g.rotate(0.45);
+  g.fillStyle = k === 'pondcar' ? 'rgba(200,226,212,.28)' : 'rgba(58,44,28,.9)';
+  g.beginPath();
+  g.ellipse(0, 0, L * 0.64, W * 0.9, 0, 0, TAU);
+  g.fill();
+  tacRdCivCar(g, 'suv', L, W, '#c9ced3', { T: 0, h: 0, park: true });
+  if (k === 'pondcar') {
+    g.fillStyle = 'rgba(30,66,62,.7)';
+    g.fillRect(L * 0.18, -W * 0.55, L * 0.34, W * 1.1);
+  }
+  g.restore();
 }

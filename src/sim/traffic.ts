@@ -294,7 +294,7 @@ function spawnDynamicJam(): void {
       : phase.id === 'morning_rush' || phase.id === 'midday'
         ? 2
         : 1;
-  const nonIncJams = jams.filter((j) => j.kind !== 'incident' && j.kind !== 'clearing');
+  const nonIncJams = jams.filter((j) => j.kind !== 'incident' && j.kind !== 'clearing' && j.kind !== 'event');
   if (nonIncJams.length >= maxJams) return;
 
   const { N } = world;
@@ -426,7 +426,7 @@ export function trafficRebuildGrid(instant = true): void {
   }
 
   // 同步事故回堵，並將剛結案之重大回堵轉為漸進消散尾流（clearing）
-  jams = jams.filter((j) => j.kind !== 'incident');
+  jams = jams.filter((j) => j.kind !== 'incident' && j.kind !== 'event');
   incidentCtrl.clear();
   const nowT = world.getSimTime();
   const activeIncIds = new Set<number>();
@@ -481,6 +481,23 @@ export function trafficRebuildGrid(instant = true): void {
       kind: 'incident',
       label: ctrl >= 0.9 ? '警方交管' : ctrl > 0 ? '警力疏導' : '事故回堵',
       incId: inc.id,
+    });
+  }
+
+  // 大型活動周邊的人潮與車潮
+  for (const e of world.getEvents ? world.getEvents() : []) {
+    jams.push({
+      id: nextJamId++,
+      x: e.x,
+      y: e.y,
+      hops: e.hops,
+      radius: Math.max(3, e.hops * 0.58),
+      severity: e.sev,
+      buildup: 1,
+      ttl: 99,
+      maxTtl: 99,
+      kind: 'event',
+      label: e.label,
     });
   }
 
@@ -555,7 +572,7 @@ export function trafficStep(dt: number): void {
   const jamClearMul = stepProf ? stepProf.clearRate : 1;
   for (let i = jams.length - 1; i >= 0; i--) {
     const j = jams[i];
-    if (j.kind === 'incident') continue;
+    if (j.kind === 'incident' || j.kind === 'event') continue;
     j.ttl -= j.kind === 'clearing' ? dt : dt * jamClearMul;
     if (j.kind === 'clearing') {
       j.buildup = Math.max(0, j.ttl / Math.max(1, j.maxTtl));

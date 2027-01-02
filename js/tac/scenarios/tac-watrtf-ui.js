@@ -159,7 +159,7 @@ function tacWatRtfHTML(inc, B) {
   if (B.water) {
     const W = B.water,
       dirN = W.dir > 0 ? '向東 →' : '← 向西',
-      flowN = W.flow >= 0.75 ? '急流' : W.flow >= 0.5 ? '中強流' : '緩流';
+      flowN = W.flow <= 0 ? '靜止' : W.flow >= 0.75 ? '急流' : W.flow >= 0.5 ? '中強流' : '緩流';
     const subN = B.cells.filter((x) => x.sub).length,
       ropeN = W.ropes.length;
     let h =
@@ -167,9 +167,8 @@ function tacWatRtfHTML(inc, B) {
     h +=
       '<div class="sub">流速：<b>' +
       flowN +
-      '</b>（' +
-      dirN +
-      '）' +
+      '</b>' +
+      (W.flow > 0 ? '（' + dirN + '）' : '') +
       (W.mode === 'swift' ? '｜水位：<b>' + Math.round(W.rise * 100) + '%</b>' : '') +
       '</div>';
     if (subN)
@@ -332,7 +331,7 @@ function tacWatRtfRows(B, x) {
           : '乾燥岸際'),
       '#7dd3fc',
     ]);
-    if (x.rope) out.push(['橫渡繩索　已架設（人員可安全通行）', '#86efac']);
+    if (x.rope && !B.fcar) out.push(['橫渡繩索　已架設（人員可安全通行）', '#86efac']);
     if (x.sub) out.push(['水下目標　最後看到的位置（須救生艇水面搜救）', '#fbbf24']);
     if (x.drift) out.push(['水流漂移　落水者隨水流漂移中', '#fbbf24']);
   }
@@ -421,7 +420,7 @@ function tacWatRtfOverlay(g, G, B, vf, T) {
     }
     // 流向指示箭頭
     const waterN = B.L.N.filter((n) => n.water && !n.bar && !n.tetra);
-    if (waterN.length) {
+    if (waterN.length && W.flow > 0) {
       g.save();
       g.strokeStyle = 'rgba(186,230,253,.55)';
       g.fillStyle = 'rgba(186,230,253,.55)';

@@ -131,6 +131,7 @@ git push origin v0.2.0
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/building/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **建立戰術板**：`js/tac/tac-init.js` 的 `tacBuild` 只列步驟，內容在 `building/tac-build-layout.js`（每格初始狀態、樓層用途）、`fire/tac-build-origin.js`（起火位置、火勢、受困者）、`building/tac-build-doors.js`（門鎖、防火門、瓦斯桶）。步驟順序就是取亂數的順序，調動會改變模擬結果。軌道、坍陷、高空、航空器、變電箱、人潮的開場在 `tac-major-init.js` 的 `TAC_MAJOR_INIT`。
+- **用水紀錄**：`js/sim/water-use.js` 在 `stepWater` 每步把打出去的水記進 `inc.wu`（公升，換算同供水面板），補進水箱的水等真的打出去才算。只做記錄：不用 `rng()`，其他模擬程式也不可讀 `inc.wu` 來決定勝負。用水最多的 5 件火警在 `S.stats.wat`。
 - **小組命令與屋外作業**：下命令從 `squad/tac-orders-do.js` 的 `tacOrderDo` 進去，佔水、周界防護、過渡射水、砲塔等各自的下法在 `tac-orders-kinds.js`。屋外每幀的工作由 `tac-squad-tasks.js` 的 `TAC_OUT_WORK` 對照表決定，射水在 `tac-squad-out-water.js`、雲梯在 `tac-squad-out-ladder.js`；新增屋外任務就加一項。
 - **戰術 AI**：`js/tac/command/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **鐵皮鋼構坍塌**：`js/tac/building/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。
@@ -144,7 +145,7 @@ git push origin v0.2.0
 - **民車俯視圖**：車體一律用 `js/tac/road/tac-road-civ.js` 的 `tacRdCivCar`（`burn` 燒毀、`cab` 車頭長度），不要各自畫方塊。停著的用 `js/tac/vehicles/tac-draw-civ-still.js`：`tacCivStill` 一輛、`tacCarRow` 一格停一排、`tacLongVeh` 佔兩格的長車；事故車 `tacRdWreckCar` 把同一個車體裁成撞擊後的輪廓。公務車用 `tacVeh`。
 - **工程車俯視圖**：`js/tac/vehicles/tac-draw-work-veh.js`，車頭一律朝 +x。拖吊車 `tacRdTowDraw`（最後一個參數是重型）、防撞緩衝車 `tacRdTmaDraw`（`dir` 是開放車道在車身哪一側，燈板箭頭跟著轉）、垃圾車斗 `tacGarbBody`（投入口在車尾）、槽體 `tacTankBody`（`rear` 車尾在哪一頭）、電力工程車 `wkPower`、化災偵檢車 `wkEpa`、行動中風救護車 `wkMsu`、堆高機 `wkForklift`。新增工程車用 `wkBase`、`wkCab`、`wkBar` 組合；警示燈要畫在 `skyCar` 之後，夜裡才亮。大地圖上的車用 `artAt` 縮放。
 - **機車俯視圖**：一律用 `js/render/moto-art.js`，不要各自再畫。`motoArt` 畫立著的（`ride` 有騎士、`burn` 燒毀、`police` 警用），`motoAt` 多了位置與車頭方向，`motoDown` 畫倒在地上的側面。配色與配備由 `id` 的雜湊決定，不用 `rng()`；螢幕上很小時自動略過細節（`MOTO_LOD`）。
-- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。
+- **成就圖示**：`js/ui/achievement-icons.js` 的 `ACH_ART` 一個成就一張 48×48 的 SVG（圓角由樣式裁切），底色 `ACH_BG` 依類別；`achIcon(id)` 給成就頁與解鎖通知共用，條件還沒公開時傳空字串顯示問號。新增成就要一起加圖示，`124.` 測試會檢查。解鎖橫幅在 `achievement-pop.js`（`achPop` 排隊，一次一張；MAYDAY 等演出與選單開著時先等；戰術畫面中不接收點擊），樣式在 `css/title.css` 的 `.ap`。`ACH.n` 是還沒到成就頁看過的，離開成就頁時由 `achSeen` 清掉。
 - **載入畫面**：樣式、版面與前兩階段（介面、程式下載量）在 `index.html` 的 `hcfbBoot`；後三階段（轄區、車隊、主畫面）由 `js/main-map.js` 的 `bootRun` 逐步執行 `bootSteps`。`buildSteps`、`resetSteps` 是 generator，`yield ['階段', '說明']` 只是讓畫面更新的停頓點，`reset()` 仍一次跑完，結果相同。增減 `yield` 時一併改 `BOOT_N`（`web` 測試會檢查）。`?pause=1` 一律同步跑完。
 - **標題背景**：`js/ui/title-stage.js` 真的開一座城市跑模擬，標記 `S.side = 'title'`；鏡頭加在 `TSTG_LIST`、`TSTG_SHOT` 與 `titleStageSet`。開新局時用同一個種子從頭重建（編號 `uid` 也歸零），所以不影響 `?seed=` 的結果。右下角的「鏡頭移動」可開關（存在 `hcfb.titleCam`）；關閉時鏡頭固定，車、火與人照常動，沒選過時依系統的「減少動態效果」決定。
 - **頂欄**：桌面固定一排。`js/ui/header-fit.js` 量剩餘寬度，不夠就在 `header` 依序加上 `fit1`～`fit8`，各級收什麼寫在 `css/layout-responsive.css`；要加按鈕或數字時一併決定它在哪一級收起來，不要另加寬度斷點。
@@ -168,6 +169,7 @@ git push origin v0.2.0
 - **警消衛協力**：默契值都在 `js/sim/partner-sync.js` 的 `SYNC_AG`（警方、急診、海巡、衛生局），有 `cost` 的才能直接按鈕辦演練。警方與衛生局走 `js/sim/cit-joint.js`：`RANGE_DRILL` 是楠林室內靶場的 RTF、CIT 聯合演練（派員參演，或局長通過第 6、7 關），「CIT 聯合概論」有人結訓也算。`S.sync.pol.cit` 是員警的 CIT 熟練度，`citPolBehavior` 依它決定現場員警是警戒、主動降階還是不小心升階；衛生局默契決定派不派得出人（`citDohP`）、會同評估速度與安撫效果。教學關卡固定，不受這些數值影響。
 - **醫政事務科科長（醫囑審查）**：官銜比照高雄市政府衛生局組織規程（醫政事務科掌理緊急醫療救護）。衛生局有兩位窗口，CIT 是心理衛生科（`js/ui/doh-hq.js`），預立醫囑是醫政事務科（`js/ui/doh-review.js`）。態度只看保守度：55 以上存疑、35～54 審慎、低於 35 開放；整體看法在 `DOH_REV_LINES`，單一醫囑在 `DOH_REV_NODE`，沒有專屬台詞的依性質用 `DOH_REV_KIND`，新增醫囑不必另外補。立繪的表情寫在 `HQ_CAST_MOOD`，只列和平常不同的欄位。保守度的增減都在 `js/sim/ems-doh.js`：`emsDohCoop` 是和衛生局合作的緩慢下降（會同出勤、CIT 課堂各 0.1，CIT 聯合演練 0.3，每天合計最多 0.3）。
 - **水邊失蹤與尋獲**：案類在 `js/data/kinds-water.js`，流程在 `js/sim/case-shore-find.js`。`shoremoto`（只找到機車）到場時抽結果，八成要長時間搜索，狀態在 `inc.pm.sf`；`sfHand` 把搜索交出去：設 `inc.handed`（不再自動派車、不逾時）並讓消防歸隊，海邊由海巡主責、河邊搜過四成後改定時巡查，之後由 `sfStep` 推進。默契 75 以上的海巡會自己接手。救溺未尋獲轉來的 `shore` 到場後走同一套交接，只是一定找得到。`shorebody`（明顯死亡）固定 `pm.dead`，`pm.float` 時要有救生艇或巡防艇才能移上岸。`shorecold` 只由搜索尋獲衍生。沒有車又沒交接的案件一律用 `incNoUnit` 判斷。
+- **颱風天泛舟受困**（`raft`）：流程在 `js/sim/case-raft.js`，一局只出現一次，在第一場颱風進行到三成五時進線，記在 `S.sday.raft`（1 已進線、2 已平安上岸；沒處理完就讀檔會清掉，下一場颱風再出現）。不設 `inc.sd`，所以不影響災害結算；案類的 `noLim` 欄位讓案件不倒數、不逾時，時間顯示「不限時」。成就「颱風天就是要泛舟啊，不然要幹嘛」看 `S.sday.raft === 2`。
 - **警察、海巡自主輕搜救**：`js/sim/partner-search.js` 的 `psMode` 依默契決定配合程度（55 以上開口才幫、75 以上到場自己分區找、警方 90 以上多一組），適用案類在 `KIND_SET.partnerSearch` 與案類的 `cga` 欄位；要破壞、起火、有毒的現場不可以加進去。行動在 `js/tac/scenarios/tac-partner-search.js`（狀態 `B.ps`），人物俯視圖 `tacPsMan` 在 `tac-partner-draw.js`，巡防艇直接用 `cgaBoat`。員警與岸巡只走 `tacPsWalk` 允許的地形；消防派工與接續搜索先問 `tacPsAt`，才不會兩邊擠同一格。快速戰術「警消海巡聯合搜救」用 `sync` 指定默契，可以直接試。
 - **入室人員的低姿勢與爬行**：`js/tac/draw/tac-draw-low.js`，只管畫面，不動模擬。`tacLowLv` 依所在房間決定姿勢：煙層下緣約 1.8 公尺以下（或房間有火）蹲低，約 1.2 公尺以下或濃煙看不到路爬行；露天與屋頂照常站著，樓梯間、拖救與破門等要用力的作業最低只到跪姿（爬行也能做的動作列在 `TAC_CRAWL_ACT`）。移動變慢是 `tacLowPost`，門檻另計。`tacMan` 的 `low`（0–2，可為中間值）適用消防、救助、救護與 A／B／C 級防護衣；新增服裝時把軀幹包在 `tacPLowBody`、頭包在 `tacPLowHead`。軍警（`tacRtfOfficer`）與民眾（`tacCivFig`）也吃同一個 `low`：軍警搜索與前進時可以爬行，其餘最低到跪姿；被帶著走的民眾最多彎腰摀口鼻，自己逃的濃煙裡會爬行；坐輪椅、用輔具的不壓低。不在 `TAC.vis` 裡的人用 `tacFreeLow` 取姿勢，記在 `TAC_LOW_VIS`，不寫回模擬。防災士遇煙就撤出，不套用。
 - **裝備升級的人員外觀**：全市配發的裝備（帽、衣、鞋、救命器、肺力閥、背心）由 `tacManBody` 讀 `hqGearStats()`；車上配備的氣瓶、化災防護衣材質、近火防護衣由 `js/data/veh-stats.js` 算成 `lookCyl`／`lookHaz`／`lookProx`（只給畫面用），再經 `js/tac/draw/tac-draw-gear.js` 的 `tacKitOf(q)` 傳給 `tacMan`。氣瓶顏色看車上的 SCBA，不看肺力閥。在戰術圖畫有小組的人時，記得展開 `...tacKitOf(q)`。
@@ -188,6 +190,9 @@ git push origin v0.2.0
 - **機場與港區的其他勤務**：港區案類在 `js/data/kinds-port.js`，地點一律靠海（`KIND_SET.quay`、`quayCands`／`quayOK`，方位與船型由 `quaySpawn` 寫進 `inc.pm.seaSd`／`inc.pm.ves`，地圖上有沒有畫船看 `quayShipOn`）。新增這類案件分兩種：
   - 一般案件、到場後二選一（亂流受傷、戒備降落、爆裂物恐嚇、船員急病、港區油污）：資料在 `js/sim/case-choice.js` 的 `CHOICE`。首車回報線索（`pm.ch.cue`），線索不同時比較好的做法也不同；`CH_WAIT` 秒沒決定就照 `best` 做。按鈕是 `data-chm`。
   - 戰術案件（機坪碰撞、車輛落海、貨艙缺氧、危險品貨櫃、橋式機、渡輪）：版面 `yard: 'quay'` 與開場在 `tac-port.js`，碼頭道路固定在北、水面在南；畫面在 `tac-port-draw.js`。要先請別人做的事寫在 `tac-port-act.js` 的 `TAC_PACT`（按鈕 `data-tpact`、狀態 `B.pact`），`lock` 是做完以前不能下的指令，`opt` 表示不做也能結案；沒有人指揮時由 SOP 自己做。落海的車是 `B.qcar`（`B.car` 是電梯車廂）。貨艙沿用侷限空間，字面由 `tacHoldWords` 換成船上的說法。測試 453～457。
+- **車輛跌落農田、魚塭**：案類 `fieldcar`、`pondcar`（`KIND_SET.farmCar`）的資料在 `js/data/kinds-farm-car.js`，地點由 `js/sim/farm-car.js` 限定在緊鄰道路的田或魚塭。車上一律是司機加乘客共三到五人，而且**永遠沒有人受傷**：報案、現場、輿情都要這樣寫，`tacFarmStep` 讓狀態不會惡化，`tacPatient` 一律免送醫。成就「出事了阿伯!」（`farmcar`）靠這一點成立，不要在這兩種案件加傷患。
+  - 戰術版面 `yard: 'farm'` 在 `js/tac/scenarios/tac-farm.js`（產業道路固定在北），畫面在 `tac-farm-draw.js`，狀態是 `B.fcar`。要先做的事同樣寫在 `TAC_PACT`；項目加 `need` 表示要等另一項做完才能按。魚塭放水（選做）以後 `B.fcar.low` 為真，人可以直接走下去。魚塭的流速是 0，水面不畫流向。
+  - 快速戰術的卡片是 `farmcar`，兩種輪流出現。測試 620～623。
 - **案件現場的道路**：筆法在 `js/render/road-art.js`（`rda*`，單位是公尺乘上比例 `M`；`rdaAx` 給沿路、橫向兩個座標，直的和橫的路用同一份程式），尺寸依《道路交通標誌標線號誌設置規則》：雙向之間畫黃線、同向車道畫白線，另有機慢車停等區、待轉區、枕木紋、紅黃線、網狀線與綠色標線型人行道。
   - 建物四周的道路在 `js/tac/building/tac-road-paint.js`，`tacRoadLook` 依路名分成市區道路、巷弄、鄉道、國道、碼頭與場區道路；新的路名如果不該有人行道或市區標線，就改這裡的判斷。
   - 車禍、火燒車、坍陷、國道、隧道等街道現場在 `tac-street-paint.js`：`tacStreet(B)` 從版面節點算出車道、停車列與人行道的界線，整條街一次畫完，車輛等節點再疊上去。停在路上的新節點種類要加進 `TAC_ONROAD`，否則會鋪一塊深色底。
@@ -324,6 +329,15 @@ npm test                    # build + interact + fast + tac
 - **調整時的標準**：認真玩 60 天，每天可自由運用約 400～1,000 萬，60 天大約蓋 2～4 個分隊、買 6～9 輛車與 4～7 項裝備；評鑑很低或花錢很兇也不會破產，但會常常要等錢。
 
 量平衡時要用會花錢的玩法（受訓、買車、受贈車補貼、升級、增聘、蓋分隊、親自指揮），至少跑 60 天、三張地圖。完全不花錢的玩法會看不出後期的大修與人事負擔。
+
+## 演唱會怎麼調
+
+- 資料在 `js/data/shows.js`：`SHOW_LV` 三個等級（觀眾數、公告天數、案件數、推擠與維安事件機率、協力金、回堵程度）、`SHOW_PREP` 事前準備、`SHOW_CASES` 各時段案件、`SHOW_SEC` 維安事件。演出者都是虛構的。
+- 排程與結算在 `js/sim/show.js`，狀態存在 `S.show`（下一場 `next`、最近結果 `log`；當天多一個 `live`）。場次、案件與時刻都用雜湊決定，不取用模擬亂數，同一種子結果相同。
+- 一天的流程：14:00 進場、17:00 煙火駐點的公務、19:00 演出、22:00 散場、24:00 結束，所有案件處理完才結算。遇到颱風等災害延後兩天，演出途中發生災害就提前散場。
+- 場館周邊的回堵由 `showJams()` 提供，路況引擎每次重算時取用（回堵種類 `event`）。
+- 「演唱會觀眾不適」與煙火駐點只會跟著場次出現，不會隨機進線。
+- 操作畫面在 `js/ui/show-view.js`（災害管理科「大型活動」與場館面板共用），地圖畫面在 `js/render/map-show.js`。
 
 ## 勤休、隊員健康與本俸怎麼調
 

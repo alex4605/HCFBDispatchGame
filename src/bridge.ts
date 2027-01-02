@@ -7,6 +7,7 @@ import {
   SFX_PASSKEY_SPEC,
   SFX_PTT_SPEC,
   sfxBreach,
+  sfxAch,
   sfxClear,
   sfxLowAir,
   sfxPasskey,
@@ -181,6 +182,7 @@ const READONLY_EXPORTS: Record<string, unknown> = {
   sayPool,
   sfxAmbTick,
   sfxRescue,
+  sfxAch,
   sfxClear,
   sfxPanelHTML,
   // core/chatter

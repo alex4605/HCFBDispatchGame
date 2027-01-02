@@ -87,7 +87,8 @@ function calmPass(L, d, inc) {
   let pool;
   if (key === 'duty') pool = CALM.duty;
   else if (key === 'police') pool = CALM.police;
-  else if (isDead || isForced || isBehav) pool = [];
+  else if (isDead || isForced || isBehav || k === 'raft')
+    pool = []; // 泛舟的人自己報案，叮囑已經寫在結尾
   else if (key === 'fire') {
     if (d.wild) pool = CALM.fireWild;
     else if (d.road || d.fac || d.calm === 'out') pool = CALM.fireOut;

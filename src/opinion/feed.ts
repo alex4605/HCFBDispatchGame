@@ -241,6 +241,8 @@ export function opFollowUpNews(store: OpOpinionStore, day: number, newsSlot: num
     text = `昨天${where}「${a.name}」，起火原因待火調鑑定，初步研判疑似${fireCause(a, h)}`;
   } else if (a.ohca) {
     text = `昨天${where}倒地民眾經路人與救護員接力急救送醫，家屬今天到分隊道謝`;
+  } else if (KIND_SET.farmCar.has(a.k)) {
+    text = `昨天${where}「${a.name}」，車上的人全部平安，車主今天回來吊車，也向地主賠了不是`;
   } else if (KIND_SET.newsMci.has(a.k) || /大量傷病患/.test(a.name)) {
     text = `昨天${where}「${a.name}」傷者已分送各醫院治療，相關單位調查事故原因`;
   } else if (KIND_SET.newsTraffic.has(a.k) || /事故|車禍|追撞|翻覆|出軌/.test(a.name)) {
