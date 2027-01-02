@@ -100,4 +100,41 @@ module.exports = async (b) => {
     },
   );
   await q.p.close();
+
+  // 兩個分頁玩同一格：兩邊都提醒，自動存檔各存各的
+  const ctx = await b.newContext(),
+    url = 'file://' + require('path').resolve(__dirname, '..', '..', 'index.html') + '?pause=1&seed=' + SEED;
+  const one = await ctx.newPage(),
+    two = await ctx.newPage();
+  for (const t of [one, two]) {
+    await t.goto(url);
+    await t.waitForFunction(() => !document.getElementById('boot'));
+  }
+  const told = (/** @type {any} */ t) =>
+    t
+      .waitForFunction(() => document.body.innerText.includes('另一個分頁也在玩第 1 格'), null, { timeout: 5000 })
+      .then(
+        () => true,
+        () => false,
+      );
+  await one.evaluate(() => {
+    titleStart('cont', 1);
+    S.day = 3;
+    saveAuto();
+  });
+  await two.evaluate(() => saveLoad(saveRead(1), 1, '第 1 格存檔'));
+  const both = [await told(one), await told(two)];
+  const save = (/** @type {any} */ t, /** @type {number} */ d) =>
+    t.evaluate((/** @type {number} */ d) => {
+      S.day = d;
+      saveAuto();
+      return [1, 2, 3, 4].map((i) => (saveRead(i) ? saveRead(i).s.day : 0)).join();
+    }, d);
+  await save(one, 9);
+  const days = [await save(two, 4), await save(one, 10)];
+  ok('兩個分頁玩同一格：兩邊都提醒，自動存檔不互相蓋掉', both.every(Boolean) && days.join(' ') === '9,4,0,0 10,4,0,0', {
+    both,
+    days,
+  });
+  await ctx.close();
 };
