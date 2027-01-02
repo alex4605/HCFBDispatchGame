@@ -230,9 +230,7 @@ function hazDaily() {
   }
   hazRelDaily();
   if (H.budCut) {
-    const c = Math.min(S.money, H.budCut);
-    S.money -= c;
-    acctLog('budget', -c);
+    const c = payUpTo('budget', H.budCut);
     H.budCut = 0;
     if (c) msg = '議會刪減預算：公務預算 -' + c + ' 萬';
   }

@@ -2,16 +2,34 @@
 'use strict';
 // 模擬步進中（分區指揮的 onScene 只在戰術畫面互動時依「目前檢視分區」過濾）
 let simStepping = false;
+/** 這一步裡第一個出錯的地方；整步跑完才丟出去，主迴圈與測試都看得到 @type {any} */
+let simErr = null;
+/** 記下錯誤，讓這一步繼續處理其他案件與系統；不在 step 裡（直接呼叫某個系統）就照常丟出去 @param {any} e */
+function simFault(e) {
+  if (!simStepping) throw e;
+  if (simErr) inspErr(e, '模擬');
+  else simErr = e;
+}
+/** 執行一個系統的更新；出錯只影響它自己 @param {(...a: any[]) => any} f @param {...any} a */
+function simTry(f, ...a) {
+  try {
+    f(...a);
+  } catch (e) {
+    simFault(e);
+  }
+}
 /** @param {number} dt */
 function step(dt) {
   simStepping = true;
+  simErr = null;
   try {
     // 上一輪派遣的出勤指令先播報，維持「出勤 → 途中回報」的通聯順序
-    if (RADIO_DQ.size) radioFlushDispatch();
+    if (RADIO_DQ.size) simTry(radioFlushDispatch);
     stepCore(dt);
   } finally {
     simStepping = false;
   }
+  if (simErr) throw simErr;
 }
 /** 評鑑歸零即去職：全程式只在這裡判斷，扣分的地方只管扣 */
 function repCheck() {
@@ -28,81 +46,147 @@ function stepCore(dt) {
   if (S.t > DAY_LEN * S.day) {
     S.day++;
     // 到場時間 KPI 先結算（影響評鑑與議會關係，進而影響當天撥入的預算）
-    kpiDaily();
-    stnBuildDaily(); // 在議會之前：當天完工的分隊算兌現承諾
-    councilDaily();
-    rbDaily();
-    termDaily();
-    traitDaily();
-    syncDaily();
-    depotDaily();
-    econDailyTick();
-    lgDaily();
-    sdayDaily();
-    showDaily();
-    pubDaily();
-    hazDaily();
-    venueDaily();
-    fiDaily();
-    civDaily();
-    lodDaily();
-    lodRiskDaily();
-    emsSkillDaily();
-    emsDohDaily();
-    emsFuDaily();
-    hrDaily();
-    certDaily();
-    emsXDaily();
-    fleetDaily();
-    statsDaily();
-    stageDaily();
-    dayRepDaily();
-    repCheck(); // 先判斷再自動存檔，不把已去職的局面存進去
-    saveAuto();
+    simTry(kpiDaily);
+    simTry(stnBuildDaily); // 在議會之前：當天完工的分隊算兌現承諾
+    simTry(councilDaily);
+    simTry(rbDaily);
+    simTry(termDaily);
+    simTry(traitDaily);
+    simTry(syncDaily);
+    simTry(depotDaily);
+    simTry(econDailyTick);
+    simTry(lgDaily);
+    simTry(sdayDaily);
+    simTry(showDaily);
+    simTry(pubDaily);
+    simTry(hazDaily);
+    simTry(venueDaily);
+    simTry(fiDaily);
+    simTry(civDaily);
+    simTry(lodDaily);
+    simTry(lodRiskDaily);
+    simTry(emsSkillDaily);
+    simTry(emsDohDaily);
+    simTry(emsFuDaily);
+    simTry(hrDaily);
+    simTry(certDaily);
+    simTry(emsXDaily);
+    simTry(fleetDaily);
+    simTry(statsDaily);
+    simTry(stageDaily);
+    simTry(dayRepDaily);
+    simTry(repCheck); // 先判斷再自動存檔，不把已去職的局面存進去
+    simTry(saveAuto);
   }
-  mallStep(dt);
+  simTry(mallStep, dt);
   if (!TRAIN.inc) {
     if (S.crashCd > 0) S.crashCd = Math.max(0, S.crashCd - dt);
     S.donT = (S.donT === undefined ? 105 : S.donT) - dt;
     if (S.donT <= 0) {
       S.donT = 135 + rng() * 75;
-      econTryDonate(false, false);
+      simTry(econTryDonate, false, false);
     }
   }
   if (!TRAIN.inc) S.spawn -= dt;
   if (S.spawn <= 0) {
-    if (!traitSpawn()) spawn();
+    simTry(() => traitSpawn() || spawn());
     S.spawn = spawnGap();
   }
   if (!TRAIN.inc) S.dspawn -= dt;
   if (S.dspawn <= 0) {
-    spawnDuty();
+    simTry(spawnDuty);
     S.dspawn = 130 + rng() * 80;
   }
-  sdayStep(dt);
-  showStep();
-  caseXStep();
-  hrStep(dt);
-  fleetStep(dt);
-  trafficStep(dt);
-  depotTick();
-  depotAutoStep(dt);
-  for (const u of S.units) stepUnit(u, dt);
+  simTry(sdayStep, dt);
+  simTry(showStep);
+  simTry(caseXStep);
+  simTry(hrStep, dt);
+  simTry(fleetStep, dt);
+  simTry(trafficStep, dt);
+  simTry(depotTick);
+  simTry(depotAutoStep, dt);
+  for (const u of S.units) simTry(stepUnit, u, dt);
   if (S.units.some((u) => u.gone)) {
     S.units = S.units.filter((u) => !u.gone);
     if (selU && !S.units.some((u) => u.id === selU)) selU = null;
     reindex();
   }
-  stepDuties(dt);
-  hazAuto();
-  stnRtAuto();
-  stnDrillTick();
-  if (!TRAIN.inc) mrStep(dt);
+  simTry(stepDuties, dt);
+  simTry(hazAuto);
+  simTry(stnRtAuto);
+  simTry(stnDrillTick);
+  if (!TRAIN.inc) simTry(mrStep, dt);
   // 玩家在戰術畫面時，由戰略 AI 代理指揮中心；平時若有增聘派遣員／護理師則由指揮中心人力協助
-  if (TAC.open) stratAI(dt);
-  else stepCC(dt);
-  for (let i = S.inc.length - 1; i >= 0; i--) stepIncident(i, dt);
-  repCheck();
+  simTry(TAC.open ? stratAI : stepCC, dt);
+  for (let i = S.inc.length - 1; i >= 0; i--) simTry(stepIncident, i, dt);
+  simTry(repCheck);
+}
+/**
+ * 增聘人力處理一件案件 @param {any} inc @param {number} free 還空著的席數 @param {any} ccm 派遣員士氣 @returns {number} 處理後還空著的席數
+ */
+function ccCase(inc, free, ccm) {
+  const cc = S.cc;
+  if (autoWait(inc)) return free;
+  const d = KIND[inc.k];
+  // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播CPR志願者，以及生產／外傷線上指導
+  if (cc.nurse > 0 && cc.nurseOn) {
+    const deadCase = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
+    // 救護人員接觸後才確認的 OHCA（ptmArr）由現場處置，不再指導報案人壓胸
+    const oh = inc.pm.ohca && !inc.pm.ptmArr;
+    if (oh && !inc.dai) emsDaCpr(inc, '（分流護理師）確認無呼吸，');
+    if (oh && !inc.pio) callPioneer(inc);
+    if (inc.k === 'birth' && !inc.dai) {
+      inc.dai = 'birth';
+      inc.log.push({
+        w: '台',
+        s: '（分流護理師）讓產婦側躺深呼吸不要用力，準備乾淨毛巾等候救護車。',
+        t: S.t - inc.t0,
+      });
+    }
+    if (d.cls === '救助' && !deadCase && !inc.dai && (inc.pm.trap || 0) > 0) {
+      inc.dai = 'bleed';
+      inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
+    }
+  }
+  // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報電力公司斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
+  // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
+  // 沒有人受傷的動物報案等著轉報農業局，也不派車（派了就變成本局自己處理）
+  const noAuto = autoNoSend(inc);
+  const notifyOk = ccNotifyReady(inc, ccm);
+  if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
+    autoNotify(inc, '（增聘派遣員）');
+  }
+  if (cc.disp > 0 && cc.dispOn && !noAuto) {
+    if (inc.req && !relReq(inc)) answer(inc, true, false);
+    if (!onScene(inc).length) {
+      const waitTriage = autoTriage(inc);
+      const n0 = ccUnits(inc);
+      if (n0) delete inc.ccHold;
+      if (!waitTriage && free <= 0) {
+        if (!n0 && inc.ccHold === undefined) inc.ccHold = S.t;
+      } else if (!waitTriage) {
+        autoFirst(inc, ccFireLv(inc, ccm));
+        // 有派出車才佔席（車還在路上的案件不重複計）；沒有車可派就換下一件
+        if (ccUnits(inc) > n0) {
+          ccNoteWait(inc);
+          ccTake(n0 ? CC_JOB_REFILL : ccJobT(), ccm);
+          free--;
+        }
+      }
+    } else if (free > 0 && inc.rev && cc.disp >= 2 && ccRefillOk(ccm)) {
+      const fw = fill(inc, 0);
+      if (inc.need.some((g, idx) => fw[idx] + relN(inc, g) < g.n)) {
+        const n0 = ccUnits(inc);
+        auto(inc);
+        reindex();
+        if (ccUnits(inc) > n0) {
+          ccTake(CC_JOB_REFILL, ccm);
+          free--;
+        }
+      }
+    }
+  }
+  return free;
 }
 // 指揮中心增聘人力（派遣員自動派遣、分流護理師線上急救分流）
 /** @param {number} dt */
@@ -118,77 +202,10 @@ function stepCC(dt) {
   // 每席派出一件後要忙一段時間（js/sim/cc-load.js）；滿線時案件排隊，嚴重的先派
   let free = ccFree();
   for (const inc of ccOrder()) {
-    if (inc.train || !addrKnown(inc) || guideHold(inc)) continue;
-    const d = KIND[inc.k];
-    // 分流護理師：自動判斷 OHCA 啟動 DA-CPR＋推播CPR志願者，以及生產／外傷線上指導
-    if (cc.nurse > 0 && cc.nurseOn) {
-      const deadCase = inc.pm.cc !== undefined && MED[inc.pm.cc] && MED[inc.pm.cc].dead;
-      // 救護人員接觸後才確認的 OHCA（ptmArr）由現場處置，不再指導報案人壓胸
-      const oh = inc.pm.ohca && !inc.pm.ptmArr;
-      if (oh && !inc.dai) emsDaCpr(inc, '（分流護理師）確認無呼吸，');
-      if (oh && !inc.pio) callPioneer(inc);
-      if (inc.k === 'birth' && !inc.dai) {
-        inc.dai = 'birth';
-        inc.log.push({
-          w: '台',
-          s: '（分流護理師）讓產婦側躺深呼吸不要用力，準備乾淨毛巾等候救護車。',
-          t: S.t - inc.t0,
-        });
-      }
-      if (d.cls === '救助' && !deadCase && !inc.dai && (inc.pm.trap || 0) > 0) {
-        inc.dai = 'bleed';
-        inc.log.push({ w: '台', s: '（分流護理師）請先以乾淨布料直接加壓止血，切勿任意搬動傷患。', t: S.t - inc.t0 });
-      }
-    }
-    // 增聘派遣員：自動為已確認位置的進線案件派遣／補派、通報電力公司斷電／警方／化災隊，並回覆一般現場請求（同時能派幾件看空席）
-    // 已交給轄區分隊善後、進入收整階段或指揮官剛手動撤回車輛之案件，不重複派車回場
-    // 沒有人受傷的動物報案等著轉報農業局，也不派車（派了就變成本局自己處理）
-    const noAuto = referDue(inc) || incNoAutoDisp(inc) || (inc.rcHold || 0) > S.t;
-    const notifyOk = ccNotifyReady(inc, ccm);
-    if (cc.disp > 0 && cc.dispOn && !noAuto && notifyOk) {
-      if (d.pow) powCall(inc, '（增聘派遣員）');
-      if ((d.pol || polNeedsAuto(inc)) && inc.pol === POL_ST.none) callPol(inc);
-      if (!inc.cga && cgaNeeds(inc)) cgaCall(inc, 1);
-      if (EPA_K(inc.k) && inc.k !== 'gasstn' && !inc.epa && inc.rev) epaCall(inc, 1);
-    }
-    if (cc.disp > 0 && cc.dispOn && !noAuto) {
-      if (inc.req && !relReq(inc)) answer(inc, true, false);
-      if (!onScene(inc).length) {
-        const waitTriage = inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.nurseTriage.action && S.t - inc.t0 < 18;
-        const n0 = ccUnits(inc);
-        if (n0) delete inc.ccHold;
-        if (!waitTriage && free <= 0) {
-          if (!n0 && inc.ccHold === undefined) inc.ccHold = S.t;
-        } else if (!waitTriage) {
-          // 玩家自訂過此案類 ARR：自動派遣改依 ARR 初派
-          if (arrCustom(arrKey(inc))) {
-            arrSend(inc);
-            reindex();
-          } else if (d.cls === '火警' && !d.wild && !d.road && !inc.al) {
-            sendLv(inc, ccFireLv(inc, ccm));
-            reindex();
-          }
-          auto(inc);
-          reindex();
-          // 有派出車才佔席（車還在路上的案件不重複計）；沒有車可派就換下一件
-          if (ccUnits(inc) > n0) {
-            ccNoteWait(inc);
-            ccTake(n0 ? CC_JOB_REFILL : ccJobT(), ccm);
-            free--;
-          }
-        }
-      } else if (free > 0 && inc.rev && cc.disp >= 2 && ccRefillOk(ccm)) {
-        const fw = fill(inc, 0);
-        if (inc.need.some((g, idx) => fw[idx] + relN(inc, g) < g.n)) {
-          const n0 = ccUnits(inc);
-          auto(inc);
-          reindex();
-          if (ccUnits(inc) > n0) {
-            ccTake(CC_JOB_REFILL, ccm);
-            free--;
-          }
-        }
-      }
+    try {
+      free = ccCase(inc, free, ccm);
+    } catch (e) {
+      simFault(e);
     }
   }
   // 有案件在排隊：席位一空就接，不等下一輪

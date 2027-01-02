@@ -225,9 +225,7 @@ function hazDecide(id, opt) {
       hazLog(s, '檢查人員收下業者禮品');
       return '檢查人員收下 ' + s.n + ' 的禮品';
     case 'appeal:law': {
-      const c = Math.min(S.money, 2);
-      S.money -= c;
-      acctLog('fine', -c);
+      payUpTo('fine', 2);
       hazRel('pol', -2);
       if (rng() < 0.8) {
         hazLog(s, '訴願駁回，維持原處分');
@@ -272,8 +270,7 @@ function hazDecide(id, opt) {
       hazLog(s, '自行撤銷處分並免複查，退還罰鍰 ' + g.fine + ' 萬');
       return '已撤銷 ' + s.n + ' 的處分';
     case 'tip:law': {
-      S.money -= Math.min(S.money, 3);
-      acctLog('staff', -3);
+      payUpTo('staff', 3);
       hazRel('med', 4);
       s.last = S.day;
       s.nInsp++;
@@ -288,8 +285,7 @@ function hazDecide(id, opt) {
       return '夜間突擊檢查 ' + s.n + ' 未發現違規';
     }
     case 'tip:day': {
-      S.money -= Math.min(S.money, 1);
-      acctLog('staff', -1);
+      payUpTo('staff', 1);
       hazRel('med', 2);
       s.last = S.day;
       s.nInsp++;
