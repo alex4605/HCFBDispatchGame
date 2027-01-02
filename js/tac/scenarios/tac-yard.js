@@ -346,8 +346,10 @@ function tacYardNm(B, c) {
     return tacRsLaneN(B, n) + (tacCel(B, 0, c).pool ? '（油池）' : '');
   if (n.ty === 'hall')
     return tacCel(B, 0, c).pool ? '車道（油池）' : n.levee ? '堤頂道路' : n.walk ? '騎樓人行道' : '場內車道';
+  const rs = tacRsOn(B);
+  if (rs && n.kind === 'slope' && !n.vid) return '邊坡';
   if (n.kind === 'grass' && B.T && B.T.yard === 'ramp') return '草坪';
-  const same = B.L.N.filter((m) => m.ty === 'room' && m.kind === n.kind);
+  const same = B.L.N.filter((m) => m.ty === 'room' && m.kind === n.kind && (!rs || n.kind !== 'slope' || m.vid));
   return (
     TAC_RK[n.kind].n +
     (same.length > 1

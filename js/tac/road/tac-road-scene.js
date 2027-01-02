@@ -1,8 +1,8 @@
 // 道路本身就是現場的案件（國道、山區、市區車禍與國道火燒車）：救援與交通畫在同一張畫布上
 // 這裡把邏輯格（B.L.N）換算到道路畫布的座標，做出和 tacGeo 相同形狀的版面物件，現場的人員、水帶、標示都沿用原本的畫法。
 // 沿路 1 格＝TAC_RD_M 公尺，和道路模型 rd.pos 同一把尺；車道列照 tacRoadGeo 的車道位置擺。
-// 市區、工業區、巷弄的火燒車（rd.st）也是單一畫布，街道的換算在 tac-road-street.js；
-// 其他街道類案件（電線掉落、路樹倒塌…）仍是「現場」與「道路配置」兩個畫面。
+// 街道上的火燒車、變電箱起火、電線掉落、路樹倒塌（rd.st 1～3）也是單一畫布，換算在 tac-road-street.js；
+// 邊坡崩塌與路面坍陷（rd.st 4、5）在 tac-road-slide.js。酒醉、精神危機、鬥毆仍是「現場」與「道路配置」兩個畫面。
 // 接續檔：tac-road-scene-draw.js（各圖層）、tac-road-spots.js（集結處與站點的位置）
 'use strict';
 
@@ -11,7 +11,7 @@ const TAC_RS_NEAR = 8;
 /** 一條車道相當於幾公尺寬：格子的車道列是 0.8 格，人員與車輛才有一樣的比例 */
 const TAC_RS_LANE = 0.8 * TAC_RD_M;
 
-/** 這條路是不是單一畫布（街道類的道路模型有「路邊停車格」，只有火燒車合併） @param {TacRoad | null | undefined} rd */
+/** 這條路是不是單一畫布（街道類的道路模型有「路邊停車格」，有 rd.st 的才合併） @param {TacRoad | null | undefined} rd */
 const tacRsRd = (rd) => !!rd && (rd.shdN !== '路邊停車格' || !!rd.st);
 /** @param {any} B */
 const tacRsOn = (B) => !!(B && B.traf && tacRsRd(B.traf.rd));

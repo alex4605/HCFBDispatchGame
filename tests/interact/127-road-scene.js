@@ -83,12 +83,12 @@ for (const [k, zone, n] of [
   check(`472. 道路現場單一畫布（${k}）：格子對得上車道、遠近都點得到小組、拖曳車輛、不動模擬亂數`, !r.bad.length && r.far === n && r.sides > 0, r); // prettier-ignore
 }
 
-// 電線掉落等其他街道類案件照舊是兩個畫面
+// 街道上以人為中心的案件（酒醉、精神危機、鬥毆）照舊是兩個畫面
 const st = createAppSandbox({ seed: 5 }).run(`(() => {
   S.spawn = S.dspawn = 9e9;
   const out = [];
   for (let s = 1; s <= 3; s++) {
-    QUICK.zz = { n: 'x', d: '', tip: '', li: [], k: 'powerline', nm: '', lv: 1, dlg: () => null, where: quickHome };
+    QUICK.zz = { n: 'x', d: '', tip: '', li: [], k: 'drunk', nm: '', lv: 1, dlg: () => null, where: quickHome };
     quickStart('zz', s);
     const inc = S.inc.find((i) => i.id === QT.inc), B = inc && inc.tac;
     TAC.road = false;
@@ -150,4 +150,53 @@ check('473. 其他街道類案件維持現場與道路配置兩個畫面', st.le
     return { bad: [...new Set(bad)], seen: Object.keys(seen).sort().join() };
   })()`);
   check('486. 街道火燒車：格子與車道對齊、自動停車不重疊、對向封閉、幫浦車換邊', !r.bad.length && /3/.test(r.seen) && /2/.test(r.seen), r); // prettier-ignore
+}
+
+// 邊坡崩塌、路面坍陷、街道氣爆、變電箱、電線掉落、路樹倒塌：同一張道路畫布
+{
+  const r = createAppSandbox({ seed: 5 }).run(`(() => {
+    S.spawn = S.dspawn = 9e9;
+    document.getElementById('tacSide').offsetWidth = 300;
+    const bad = [], fail = (c, t) => c || bad.push(t), seen = {};
+    const run = (k, s, txt) => {
+      QUICK.zz = { n: 'x', d: '', tip: '', li: [], k, nm: '', lv: 2, dlg: () => (txt ? [[txt, txt, 50]] : null),
+        where: (x, y) => (k === 'slide' ? zoneOf(x, y) === 'forest' : quickHome(x, y)) };
+      quickStart('zz', s);
+      for (let i = 0; i < 400; i++) step(0.05);
+      const inc = S.inc.find((i) => i.id === QT.inc), B = inc && inc.tac, rd = B && B.traf && B.traf.rd, t = k + s + ' ';
+      if (!rd || !rd.st) return bad.push(t + '不是單一畫布');
+      seen[rd.st + (rd.fl ? 'f' : '')] = 1;
+      TAC.rv = null;
+      const r0 = RNG_ST;
+      B.slA = S.t;
+      for (const far of [true, false]) { tacRsLook(inc, far); drawTac(); }
+      fail(RNG_ST === r0, t + '畫面用掉了模擬亂數');
+      fail(tacRoadOn(inc) && rd.oc === 1, t + '沒有雙向封閉');
+      fail(B.ents.every((e) => e.side === 'e' || e.side === 'w'), t + '出入口不在道路兩頭');
+      const G = tacGeo(B), R = G.rs, rs = B.L.N.map((n) => G.r(n.c));
+      fail(rs.every((a) => a.every(Number.isFinite) && a[2] > 1 && a[3] > 1), t + '格子沒有高度');
+      fail(!rs.some((a, i) => rs.some((b, j) => j > i && Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 1)), t + '格子重疊');
+      if (rd.st > 3) {
+        // 受困的地方在本向車道，邊坡與民宅在路的上方
+        for (const n of B.L.N) {
+          const y = G.ctr(n.c)[1];
+          if (n.vid !== undefined) fail(Math.abs(y - R.ly(0)) < 1, t + '土石不在車道上');
+          if (rd.st === 4 && (n.kind === 'home' || (n.kind === 'slope' && n.vid === undefined))) fail(y < R.top, t + '邊坡不在上方');
+        }
+        fail(!!tacRoadTpl(B, 'one', 1) && rd.tpl === 'full', t + '路都斷了還能只封一個車道');
+      }
+      const us = tacRdUnits(inc).filter((u) => rd.pos[u.id] && !rd.pos[u.id].man);
+      fail(us.length > 2, t + '沒有車');
+      for (const u of us) {
+        const p = rd.pos[u.id], h = tacRdLen(u) / 2;
+        fail(!tacRdObst(B).some((b) => b.ln === p.ln && Math.abs(b.x - p.x) < b.h + h - 0.2), t + u.cs + ' 停在土石、坑洞或倒樹上');
+      }
+      return B;
+    };
+    for (const s of [1, 2, 3, 4]) run('slide', s);
+    for (const k of ['sinkhole', 'powerline', 'elec', 'tree']) for (const s of [1, 2]) run(k, s);
+    run('gasblast', 2, '街道路面整個炸開');
+    return { bad: [...new Set(bad)], seen: Object.keys(seen).sort().join() };
+  })()`);
+  check('653. 邊坡崩塌、路面坍陷、電線、變電箱、路樹：單一道路畫布、土石切斷整條路、車不停在上面', !r.bad.length && /4f/.test(r.seen) && /5/.test(r.seen), r); // prettier-ignore
 }

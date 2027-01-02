@@ -54,6 +54,7 @@ function tacYardCell(g, G, B, n, x, r) {
     tacScPostDraw(g, B, x, r);
     return;
   }
+  if (G.rs && tacRsSlCell(g, G, B, n, x, r)) return;
   const t = G.t,
     ch = x.char || 0,
     // 鷹架、瓦礫這類本來就沒有東西可燒的，沒有焦黑就不算燒過

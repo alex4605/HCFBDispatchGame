@@ -71,15 +71,16 @@ function tacRoadGeo(rd, up, W, H) {
       Math.min(28, (PH - 150) / (rd.ln + rd.opp + rd.shd + 1)),
       v.s * (rs ? (rd.st ? tacRsStU(rd) * TAC_RD_M : TAC_RS_LANE) : TAC_RD_LANE),
     ),
-    ih = rd.st ? lw : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
+    ih = rd.st ? (rd.st > 3 ? 0 : lw) : rs && rd.shd ? lw * TAC_RS_EDGE[rd.k] : 0, // 國道的內側路肩、街道另一側的停車格
     eg = rd.st ? lw * tacRsStEdge(rd) : 0, // 街道兩側的人行道與店面
+    eb = rd.st === 4 ? eg * 0.25 : eg, // 溪谷那一側比較窄
     tall = (rd.ln + rd.opp + rd.shd) * lw + (rd.opp ? 8 : 0) + ih,
     hb = (TAC.rdBt || 96) + 8 + (rd.cms ? 44 : rd.st ? eg : rd.shd ? 18 : lw), // 上方按鈕與路外（停車彎）的高度
-    over = tall + eg + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
-    mid = PH / 2 - tall / 2;
+    over = tall + eb + (rs && !ih ? lw * 0.5 : 0) > H - 52 - hb - 32, // 連同路外與刻度，上下放不下
+    mid = PH / 2 - tall / 2 + (eg - eb) / 2;
   // 放得下時路面固定在中間；放不下時可以上下移動，兩側路緣都看得到
-  v.oy = over ? Math.max(H - 90 - tall - eg - mid, Math.min(hb - mid, v.oy || 0)) : 0;
-  const top = over ? mid + v.oy : Math.max(hb, Math.min(H - 84 - tall - eg, mid));
+  v.oy = over ? Math.max(H - 90 - tall - eb - mid, Math.min(hb - mid, v.oy || 0)) : 0;
+  const top = over ? mid + v.oy : Math.max(hb, Math.min(H - 84 - tall - eb, mid));
   const sx = (m) => W / 2 + sg * (m - v.c) * v.s,
     mx = (x) => v.c + (x - W / 2) / (sg * v.s),
     row = (l) => (l < 0 ? 0 : l + rd.shd + (l >= rd.ln ? 0.3 : 0)), // 對向車道前留一點中線間隔
@@ -129,6 +130,7 @@ function tacRoadDraw(g, W, H, inc, B, T) {
   tacStill(g, 'rdsurf', tacRoadSurfKey(B, G, W, H, !!S0), (q) => {
     tacRoadSurface(q, G, W, H, rd, B);
     if (S0 && (!rd.shd || rd.st) && !tacRsFar()) tacRsWear(q, G, B);
+    if (rd.st > 3) tacRsSlGround(q, G, B, S0); // 崩塌的土石、坍陷的坑
     tacSkyRoadGround(q, G, W);
   });
   if (S0) skyCrewStart(g);

@@ -31,6 +31,7 @@ function tacRsGround(g, inc, B, G, T) {
       g.fill();
     }
   }
+  tacRsStOver(g, B, G, T);
   // 作業區以外的本向道路：上游與下游兩頭
   const y = G.rs.top,
     h = G.rs.bot - y;

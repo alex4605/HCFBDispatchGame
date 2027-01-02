@@ -1751,7 +1751,7 @@ interface TacRoad {
   /** 事故車（節點索引、車道；-1 為路肩或路邊停車格）、路肩名稱 */
   wv?: Array<{ c: number; l: number }>;
   shdN?: string;
-  /** 街道類火燒車的單一畫布：1 市區、2 工業區、3 巷弄；fl 上下翻面；oc 對向也封閉 */
+  /** 街道類案件的單一畫布：1 市區、2 工業區、3 巷弄、4 邊坡崩塌、5 路面坍陷；fl 上下翻面；oc 對向也封閉 */
   st?: number;
   fl?: number;
   oc?: number;

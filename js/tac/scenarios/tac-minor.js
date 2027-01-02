@@ -220,6 +220,7 @@ function tacMinorPost(inc, B, T) {
     const hasInj = /流血|受傷|擦到/.test(t) || (!hasWire && R() < 0.45);
     const cs = rooms.filter((n) => /^(car|scoot|bay)$/.test(n.kind));
     const o = pk(cs.length ? cs : rooms);
+    const was = tacNm(B, 0, o.c); // 被壓到的是什麼：改成倒塌物之前先記下來
     o.kind = isSign ? 'fsign' : 'ftree';
     const x = cel(o.c);
     x.k = '';
@@ -243,8 +244,8 @@ function tacMinorPost(inc, B, T) {
     }
     B.sc.brief =
       (isSign ? '招牌掉落倒塌：' : '路樹倒塌阻道：') +
-      (isSign ? '招牌掉落砸在' : '大樹倒伏橫跨') +
-      tacNm(B, 0, o.c) +
+      (isSign ? '招牌掉落砸在' : '大樹倒伏壓在') +
+      was +
       (hasWire ? '且勾掛在路旁電線上仍可能帶電' : '阻斷車道通行') +
       (hasInj ? '，現場有 1 名民眾受傷' + (x.pin ? '遭壓困' : '待救護評估') : '，目前無人員受困') +
       '。' +
@@ -349,7 +350,9 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
       cy = r[1] + r[3] / 2,
       sz = Math.min(r[2], r[3]);
     if (k === 'ftree') {
-      if (B.treeClr) {
+      if (G.rs && !B.treeClr) {
+        // 道路現場：整棵樹跨過停車格與車道，由 tacRsTreeFall 畫
+      } else if (B.treeClr) {
         // 已鋸除：整齊堆放在路側的原木段
         g.fillStyle = '#6b4c32';
         for (let i = 0; i < 3; i++) g.fillRect(r[0] + r[2] * 0.14, r[1] + r[3] * (0.14 + i * 0.12), r[2] * 0.34, 4);
@@ -425,23 +428,27 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     g.arc(r[0] + r[2] / 2, r[1] + r[3] / 2, Math.min(r[2], r[3]) * 0.46, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    g.strokeStyle = '#c9c4b8';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    for (let i = 0; i <= 8; i++) {
-      const u = i / 8,
-        xx = r[0] + r[2] * u,
-        yy = r[1] + r[3] * (0.3 + 0.4 * u) + Math.sin(u * 9) * 6;
-      i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+    // 道路現場：電桿與垂到路面的線由 tacRsWireFall 畫
+    if (!G.rs) {
+      g.strokeStyle = '#c9c4b8';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const u = i / 8,
+          xx = r[0] + r[2] * u,
+          yy = r[1] + r[3] * (0.3 + 0.4 * u) + Math.sin(u * 9) * 6;
+        i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+      }
+      g.stroke();
     }
-    g.stroke();
-    if (B.pwOn && Math.sin(S.t * 13 + n.c) > 0.3) {
-      const sx = r[0] + r[2] * (0.3 + 0.4 * rng()),
+    if (!G.rs && B.pwOn && Math.sin(S.t * 13 + n.c) > 0.3) {
+      const f = Math.floor(S.t * 20), // 畫面的變化不能抽模擬亂數
+        sx = r[0] + r[2] * (0.3 + 0.4 * hsh(f, 3)),
         sy = r[1] + r[3] * 0.5;
       g.strokeStyle = '#ffe27a';
       g.lineWidth = 1.5;
       for (let i = 0; i < 5; i++) {
-        const a = rng() * TAU;
+        const a = hsh(f * 7 + i, 5) * TAU;
         g.beginPath();
         g.moveTo(sx, sy);
         g.lineTo(sx + Math.cos(a) * 8, sy + Math.sin(a) * 8);
