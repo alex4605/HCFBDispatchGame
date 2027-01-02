@@ -159,6 +159,8 @@ function pumpsOn(inc) {
 function effLines(inc) {
   return Math.max(0, Math.min(inc.lines || 0, wyeOuts(inc)));
 }
+/** 真的在出水的線數：爆管時少一條；戰術現場已經因為爆管少發一條（inc.brk）就不再扣一次 @param {Incident} inc */
+const flowLines = (inc) => Math.max(0, effLines(inc) - (inc.burst > 0 && !(inc.tac && inc.brk) ? 1 : 0));
 function crewUp(u, mode) {
   u._eq = null;
   hrDirty();

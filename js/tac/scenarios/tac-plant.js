@@ -169,7 +169,7 @@ function tacPlantStep(inc, B, dt) {
     }
     // 攻擊組推進到還沒打濕的粉塵區：小組長改下令打濕（侷限火勢），不對積塵直射
     // 攻擊組自動推進到還沒打濕的粉塵區：小組長改用開花水霧打濕，不對積塵直射
-    const q = B.sq.find((q) => q.task === 'attack' && tacIn(q) && q.f === x.f && q.c === x.c && q.line && q.pf > 0);
+    const q = B.sq.find((q) => q.task === 'attack' && tacIn(q) && q.f === x.f && q.c === x.c && tacWetOn(B, q));
     if (q) {
       x.wet = 1;
       if (!x.dFog) {

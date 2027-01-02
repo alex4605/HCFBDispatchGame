@@ -83,8 +83,7 @@ function tacVehGasStep(inc, B, dt) {
     for (const q of B.sq)
       if (
         q.task === 'guard' &&
-        q.line &&
-        q.pf > 0 &&
+        tacWetOn(B, q) &&
         tacIn(q) &&
         q.f === q.tf &&
         q.c === q.tc &&

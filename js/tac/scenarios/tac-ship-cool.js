@@ -83,7 +83,7 @@ function tacShipCoolStep(inc, B, dt) {
       tacShipCoolFree(q);
       continue;
     }
-    if (!q.line || q.tmv || !waterOK(inc)) continue;
+    if (!tacWetOn(B, q) || q.tmv) continue;
     const n = q.hull === 'h' ? null : tacShipNbs(sh)[q.hull];
     // 併靠的漁船在起火船後面，水要越過去，打到的比較少；雲梯車水砲高、水量大
     ck[q.hull] = (ck[q.hull] || 0) + q.pf * (q.ty === 'ladder' ? 1.3 : 1) * (n ? (n.k === 'raft' ? 0.5 : 0.9) : 1);

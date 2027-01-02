@@ -593,10 +593,14 @@ interface Incident {
   clr: number;
   lines: number;
   dry: number;
+  /** 缺水時實際拿到的水占需要的比例（1＝夠用，0＝射水中斷） */
+  wr?: number;
   hook: number;
   hooked: number;
   burst: number;
   burstT: number;
+  /** 戰術現場已經因為爆管少發一條水線（flowLines 不再扣一次） */
+  brk?: number;
   /** 已回報水箱快見底 */
   lowW?: number;
   /** 已交給其他單位善後或搜索，不再自動派車 */
@@ -1886,6 +1890,8 @@ interface Cell {
   decA?: number;
 }
 interface TacticalState {
+  /** 供水中斷，瞄子沒有水（tacWetOn） */
+  noW?: number;
   /** 戒護水線已壓制過火勢 */
   cvlK?: number;
   /** 住警器已被入室小組按下靜音 */

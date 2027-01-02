@@ -153,6 +153,8 @@ function tacSmokeOut(X, x, idx, fan) {
 /** 殘火：燒過、撲滅後還有可燃物的房間留有餘燼，沒人在場時偶爾復燃 @param {FireCtx} X @param {any} x */
 function tacEmberStep(X, x) {
   const { inc, B, dt } = X;
+  // 又燒起來了：原本的餘燼不算了，撲滅後重新計時
+  if (x.emb && x.h >= 0.05) x.emb = 0;
   // 餘燼：燒過、撲滅後還有可燃物，沒做殘火處理就留著；沒人在場時偶爾復燃
   if (x.bd && x.h < 0.02 && x.fu > 0.1 && !x.ovh && !x.emb) {
     x.emb = 1;
