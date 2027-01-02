@@ -256,8 +256,10 @@ function stepChatter(inc, Kd, dt, first) {
           if (tx) radio(inc, u2.cs, say(tx, u2, inc));
         } else {
           const u2 = pick(crew),
-            uPool = urg ? (AMB_URG[Kd.cls] && AMB_URG[Kd.cls][urg]) || AMB_URG['其他'][urg] : null,
-            tx = pickFit(uPool || AMB[Kd.cls] || AMB['其他'], inc);
+            // 救護車與警車不出水：火警現場由他們開口時，不說水線的事
+            cls = Kd.cls === '火警' && (isAmb(u2) || u2.code === '警') ? '其他' : Kd.cls,
+            uPool = urg ? (AMB_URG[cls] && AMB_URG[cls][urg]) || AMB_URG['其他'][urg] : null,
+            tx = pickFit(uPool || AMB[cls] || AMB['其他'], inc);
           if (tx) radio(inc, u2.cs, say(tx, u2, inc));
         }
       }

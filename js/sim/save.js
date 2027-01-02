@@ -301,6 +301,29 @@ function saveRead(slot) {
     return null;
   }
 }
+/** 這一格有資料卻讀不出來（檔案損壞，或是較新版本存的）：回傳原因；空白或正常回傳 '' @param {number} slot */
+function saveBad(slot) {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(saveKey(slot));
+  } catch {}
+  if (!raw) return '';
+  try {
+    return saveCheck(JSON.parse(raw));
+  } catch {
+    return '存檔內容損壞';
+  }
+}
+/** 下載成存檔檔 @param {string} text @param {string} name */
+function saveDownload(text, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 /** 最新的一格存檔（啟動提示用） */
 function saveNewest() {
   let best = null;
@@ -311,9 +334,18 @@ function saveNewest() {
   return best;
 }
 // 每日結算後自動存檔（訓練、評鑑歸零、標題示範與快速戰術不存）
+let saveFail = false; // 上一次自動存檔沒寫進去：只在剛開始失敗時提醒，不每天重複
 function saveAuto() {
   if (S.over || TRAIN.inc || S.side) return;
-  saveWrite(saveSnapshot());
+  const bad = !saveWrite(saveSnapshot());
+  if (bad && !saveFail)
+    uiToast(
+      '自動存檔沒有成功',
+      '瀏覽器存不進去，關閉分頁後這段進度會消失。請從右上角「⚙ 選單」→「存檔」匯出目前進度。',
+      'warn',
+      15000,
+    );
+  saveFail = bad;
 }
 
 const saveDesc = (v) =>
@@ -378,25 +410,30 @@ function saveHTML(live = true) {
   let rows = at ? '' : pend; // 匯入檔案沒有格子：放在最上面
   for (let i = 1; i <= SAVE_SLOTS; i++) {
     const v = saveRead(i);
-    const cur = i === saveSlot;
+    const cur = i === saveSlot,
+      bad = v ? '' : saveBad(i);
     // 空白格只留「存到此格」與「設為自動存檔」；有存檔的格子第二行放進度摘要
     rows +=
       (i === at ? pend : '') +
       '<div class="save-slot' +
       (cur && live ? ' on' : '') +
-      (v ? '' : ' empty') +
+      (v || bad ? '' : ' empty') +
       '"><div class="save-hd"><b>第 ' +
       i +
       ' 格</b>' +
       (cur && live ? '<span class="tag save-auto">自動存檔</span>' : '') +
-      (v ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>' : '<span class="sub">空白</span>') +
+      (v
+        ? '<span class="mono sub">' + saveStamp(v.ts) + '</span>'
+        : '<span class="sub' + (bad ? ' red">讀不出來' : '">空白') + '</span>') +
       '</div>' +
       (v ? '<div class="save-desc">' + saveDesc(v) + '</div>' : '') +
+      (bad ? '<div class="save-desc">' + bad + '。資料還在，可以先匯出留存。</div>' : '') +
       '<div class="save-btns">' +
       (live ? '<button data-save="save:' + i + '"' + (cur ? ' class="on"' : '') + dis + '>💾 存到此格</button>' : '') +
       (v ? '<button data-save="load:' + i + '">讀取</button>' : '') +
       (cur || !live ? '' : '<button data-save="auto:' + i + '">設為自動存檔</button>') +
-      (v ? '<button data-save="del:' + i + '">刪除</button>' : '') +
+      (bad ? '<button data-save="raw:' + i + '">匯出這一格</button>' : '') +
+      (v || bad ? '<button data-save="del:' + i + '">刪除</button>' : '') +
       '</div></div>';
   }
   const nAct = (S.inc || []).length;
@@ -504,8 +541,7 @@ function saveAction(key) {
     return undefined;
   }
   if (k === 'del') {
-    const v = saveRead(slot);
-    if (v) {
+    if (saveRead(slot) || saveBad(slot)) {
       savePend = { kind: 'del', slot };
       msg = '請確認是否刪除第 ' + slot + ' 格存檔';
     } else msg = '第 ' + slot + ' 格沒有存檔';
@@ -513,15 +549,14 @@ function saveAction(key) {
   }
   if (k === 'export') {
     savePend = null;
-    const v = saveSnapshot(),
-      a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(v)], { type: 'application/json' }));
-    a.download = 'hcfb-save-day' + v.s.day + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const v = saveSnapshot();
+    saveDownload(JSON.stringify(v), 'hcfb-save-day' + v.s.day + '.json');
     msg = '已匯出存檔：' + saveDesc(v);
+    return undefined;
+  }
+  if (k === 'raw') {
+    saveDownload(localStorage.getItem(saveKey(slot)) || '', 'hcfb-save-slot' + slot + '.json');
+    msg = '已匯出第 ' + slot + ' 格的原始內容';
     return undefined;
   }
   if (k === 'import') {
