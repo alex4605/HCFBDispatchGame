@@ -1092,7 +1092,7 @@ interface TacticalState {
   homeLost?: number;
   chem?: any;
   chemK?: number;
-  leak?: { f: number; c: number; on: number; pw?: number; np?: number } | null;
+  leak?: { f: number; c: number; on: number; pw?: number; np?: number; out?: number } | null;
   zone?: any;
   wind?: { nm: string; [key: string]: any };
   /** 建築物案件的屋外風向 */
@@ -1211,7 +1211,7 @@ interface TacScenarioModule {
   readyDone?: (B: TacticalState) => boolean;
   prog?: (B: TacticalState) => number | null | undefined;
   done?: (B: TacticalState) => string | undefined;
-  hints?: (inc: Incident, B: TacticalState, add: Function) => void;
+  hints?: (inc: Incident, B: TacticalState, add: (p: number, s: string) => void) => void;
   civ?: (inc: Incident, B: TacticalState, k: string) => any;
   sideHTML?: (inc: Incident, B: TacticalState) => string;
   structHTML?: (inc: Incident, B: TacticalState) => string;
@@ -1363,8 +1363,6 @@ interface GameState {
     }>;
     nextId: number;
   };
-  /** 地圖版本（存檔相容） */
-  mapV?: number;
   /** 下一次跨縣市互助請求時間 */
   mrT?: number;
   /** 特殊日狀態（js/sim/sday.js） */
@@ -1435,6 +1433,8 @@ interface FiCase {
   find?: string[];
 }
 interface Incident {
+  /** 已經報過的編組車數（增派時創新高才報） */
+  capSay?: number;
   /** 玩家讓它離場、不再自動補派的車：車輛 id 對車種（unit-release.js） */
   rel?: Record<string, string>;
   /** 迫降客機：at 觸地時刻、dir 進場方向、st 進度（air-landing.js） */
@@ -1834,6 +1834,8 @@ interface TacticalUIState {
   stratOp?: boolean;
   /** 手機版戰術畫面目前展開之抽屜（'' | 'cmd' | 'board' | 'side' | 'tools'） */
   mPane?: string;
+  /** 手機道路現場：封路範本那一顆是否展開 */
+  rdTplOp?: number;
   brief?: boolean;
   /** 「現場車輛」面板的分頁：car 車輛概況、call 呼叫支援 */
   flTab?: string;

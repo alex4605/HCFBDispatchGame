@@ -48,7 +48,7 @@ function tacAI(inc, B, dt, M) {
   if (B.aiT > 0) return;
   B.aiT = 1.5;
   // 玩家自己指揮時也要退回，否則建議與 SOP 都找不到事做，案件停住
-  for (const x of B.cells) if (x.hidW) tacRubbleBack(B, x);
+  for (const x of B.cells) if (x.hid > 0 && x.rub) tacRubbleBack(B, x);
   if (M.attack) tacAiWorn(inc, B);
   const A = tacAiCtx(inc, B, M),
     { free, take } = A;

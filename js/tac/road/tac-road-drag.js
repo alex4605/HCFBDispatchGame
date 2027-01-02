@@ -24,7 +24,9 @@ function tacRoadPtr(k, inc, x, y, e) {
     )
       return false;
     if (h && h.t === 'btn') {
-      if (h.id === 'auto') {
+      if (h.id === 'tplop') TAC.rdTplOp = TAC.rdTplOp ? 0 : 1;
+      else if (h.id === 'auto') {
+        TAC.rdTplOp = 0;
         tacRoadReset(B);
         msg = '全部車輛交回現場指揮依範本自動配置';
       } else if (h.id === 'zin') tacRoadZoom(inc, 1.3);
@@ -36,6 +38,7 @@ function tacRoadPtr(k, inc, x, y, e) {
         tacUI();
       } else if (h.id.startsWith('tpl:')) {
         rd.clMan = 0;
+        TAC.rdTplOp = 0;
         const why = tacRoadTpl(B, h.id.slice(4));
         if (why) msg = why;
       } else if (h.id.startsWith('tool:')) tacRoadTool(inc, B, h.id.slice(5));

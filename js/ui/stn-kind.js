@@ -2,14 +2,6 @@
 // 門前路面、地板色調與四樓特色空間依類型不同；一般分隊照舊
 'use strict';
 
-/** 地板色調：機場偏琥珀、港務偏青、特搜偏橘、成德偏藍灰 */
-const STN_KIND_FLOOR = {
-  air: 'rgba(250,204,21,.05)',
-  port: 'rgba(45,212,191,.05)',
-  usar: 'rgba(249,115,22,.05)',
-  hq: 'rgba(148,163,184,.06)',
-};
-
 /** 四樓的特色空間：[標題, 畫法]；沒有就回傳 null（一般大型分隊由玩家選設施） */
 function stnKindTop(kind) {
   if (kind === 'usar') return ['繩索訓練場', stnRmRope];
@@ -81,34 +73,19 @@ function stnKindRoad(g, W, kind) {
 /** 機場瞭望室：整面落地窗看跑道、望遠鏡、塔台熱線電話（出勤時亮紅燈） */
 function stnRmWatch(g, R, c) {
   const t = c.t || 0;
-  // 落地窗外的跑道
-  stnBox(g, R.x + 4, R.y + 12, R.w - 8, 14, '#1e293b', 1);
-  g.fillStyle = '#475569';
-  g.fillRect(R.x + 6, R.y + 17, R.w - 12, 4);
-  g.fillStyle = '#f8fafc';
-  for (let x = R.x + 10; x < R.x + R.w - 10; x += 9) g.fillRect(x, R.y + 18.6, 4, 0.8);
   // 跑道上偶爾有飛機滑過
   const px = R.x + 6 + ((t * 6) % (R.w - 12));
   g.fillStyle = '#e2e8f0';
   g.fillRect(px - 4, R.y + 18, 8, 1.6);
   g.fillRect(px - 1, R.y + 16, 1.6, 5.6);
-  // 控制台、望遠鏡
-  stnBox(g, R.x + 8, R.y + 30, R.w * 0.55, 7, '#334155', 1.5);
-  for (let k = 0; k < 4; k++) stnBox(g, R.x + 11 + k * 9, R.y + 31.5, 6, 4, '#0ea5e9', 1);
-  g.strokeStyle = '#94a3b8';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  g.moveTo(R.x + R.w - 18, R.y + 40);
-  g.lineTo(R.x + R.w - 14, R.y + 31);
-  g.stroke();
   // 塔台熱線（紅色電話）：出勤時閃
   const hot = c.lead && Math.floor(t * 4) % 2 === 0;
   stnBox(g, R.x + R.w * 0.55 + 12, R.y + 31, 7, 5, hot ? '#ef4444' : '#7f1d1d', 1);
-  g.fillStyle = 'rgba(203,213,225,.55)';
-  g.font = '6px ' + FONT;
+  g.fillStyle = '#f1f5f9';
+  g.font = '600 6.5px ' + FONT;
   g.textAlign = 'left';
   g.textBaseline = 'top';
-  g.fillText('塔台熱線', R.x + R.w * 0.55 + 8, R.y + 38);
+  stnTxt(g, '塔台熱線', R.x + R.w * 0.55 + 8, R.y + 38);
 }
 
 /** 港區監控室：整面 CCTV（貨櫃橋式起重機、船舶），值班台與海圖 */
@@ -134,64 +111,18 @@ function stnRmPortCctv(g, R, c) {
         g.fillRect(sx, y + 4.6, 5, 1.6);
       }
     }
-  // 值班台與海圖
-  stnBox(g, R.x + 6, R.y + R.h - 16, R.w * 0.5, 8, '#334155', 1.5);
-  stnBox(g, R.x + R.w * 0.6, R.y + R.h - 18, R.w * 0.32, 11, '#e0f2fe', 1);
-  g.strokeStyle = '#0369a1';
-  g.lineWidth = 0.5;
-  g.beginPath();
-  g.moveTo(R.x + R.w * 0.62, R.y + R.h - 10);
-  g.quadraticCurveTo(R.x + R.w * 0.75, R.y + R.h - 16, R.x + R.w * 0.9, R.y + R.h - 12);
-  g.stroke();
 }
 
 /** 成德分隊：四樓有空橋接到隔壁局本部大樓 */
 function stnRmBridge(g, R, c) {
-  // 空橋玻璃走道
-  stnBox(g, R.x + 6, R.y + R.h / 2 - 7, R.w - 12, 14, 'rgba(125,211,252,.12)', 2);
-  g.strokeStyle = 'rgba(125,211,252,.5)';
-  g.lineWidth = 0.6;
-  for (let x = R.x + 12; x < R.x + R.w - 8; x += 10) {
-    g.beginPath();
-    g.moveTo(x, R.y + R.h / 2 - 7);
-    g.lineTo(x, R.y + R.h / 2 + 7);
-    g.stroke();
-  }
   g.fillStyle = 'rgba(226,232,240,.8)';
   g.font = '600 7px ' + FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('→ 局本部', R.x + R.w / 2, R.y + R.h / 2);
+  stnTxt(g, '→ 局本部', R.x + R.w / 2, R.y + R.h / 2);
   // 公文推車偶爾經過
   const k = ((c.t || 0) * 0.15) % 1;
-  stnBox(g, R.x + 8 + k * (R.w - 24), R.y + R.h / 2 + 8, 7, 4, '#a16207', 1);
-}
-
-/** 特搜器材倉儲：集結貨櫃、支撐木材、棧板與破壞器材箱 */
-function stnRmCache(g, R) {
-  const cw = (R.w - 16) / 2;
-  for (let k = 0; k < 2; k++) {
-    stnBox(g, R.x + 6 + k * (cw + 4), R.y + 13, cw, 16, k ? '#1d4ed8' : '#ea580c', 1);
-    g.strokeStyle = 'rgba(0,0,0,.35)';
-    g.lineWidth = 0.5;
-    for (let j = 1; j < 5; j++) {
-      g.beginPath();
-      g.moveTo(R.x + 6 + k * (cw + 4) + (j * cw) / 5, R.y + 13);
-      g.lineTo(R.x + 6 + k * (cw + 4) + (j * cw) / 5, R.y + 29);
-      g.stroke();
-    }
-  }
-  // 支撐木材
-  for (let j = 0; j < 5; j++) stnBox(g, R.x + 6, R.y + 34 + j * 3, R.w * 0.45, 2, '#a16207', 0.5);
-  // 棧板上的器材箱
-  const px = R.x + R.w * 0.55,
-    pw = R.w * 0.45 - 6,
-    bw = (pw - 6) / 2;
-  stnBox(g, px, R.y + 34, pw, 16, '#57534e', 1);
-  for (let k = 0; k < 2; k++) {
-    stnBox(g, px + 2 + k * (bw + 2), R.y + 36, bw, 5, '#f97316', 1);
-    stnBox(g, px + 2 + k * (bw + 2), R.y + 43, bw, 5, '#16a34a', 1);
-  }
+  stnBox(g, R.x + 8 + k * (R.w - 24), R.y + R.h / 2 + 2.6, 8, 5, '#b9854a', 1);
 }
 
 /** 港務消防隊的人力由港務公司自聘，不在本局人事編制：平面圖依車輛數估一班人力 */

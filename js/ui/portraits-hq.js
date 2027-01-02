@@ -83,13 +83,7 @@ const portraitBannerHTML = (m, svg, label, headlineHtml, subHtml) =>
 function portraitHqBannerHTML(role, headlineHtml, subHtml, opt) {
   opt = opt || {};
   const m = HQ_PORTRAIT_META[role] || HQ_PORTRAIT_META.prev_insp;
-  return portraitBannerHTML(
-    m,
-    portraitHqAvatarSVG(role, opt.sz || 56, opt.mood),
-    opt.roleLabel || m.n,
-    headlineHtml,
-    subHtml,
-  );
+  return portraitBannerHTML(m, portraitHqAvatarSVG(role, opt.sz || 56, opt.mood), m.n, headlineHtml, subHtml);
 }
 
 function portraitHazDlgRole(t) {

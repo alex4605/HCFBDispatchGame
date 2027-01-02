@@ -1,6 +1,6 @@
 {
   "name": "harbor-city-fire-cad",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "港都市政府消防局 · 勤務指揮中心 CAD 與火場戰術指揮模擬（Harbor City Fire Bureau Dispatch CAD & Tactical Command Simulator）",
@@ -12,9 +12,10 @@
     "build:web": "node scripts/build-web.js",
     "build": "npm run bundle && node --check server.js && node --check scripts/build-bundle.js && node --check scripts/build-web.js && npm run lint && npm run typecheck && npm run format:check",
     "build:prod": "npm run bundle:prod && node --check server.js && node --check scripts/build-bundle.js && node --check scripts/build-web.js && npm run lint && npm run typecheck && npm run format:check",
-    "lint": "node tests/regress.js lint && npm run lint:eslint",
+    "lint": "node tests/regress.js lint && npm run lint:eslint && npm run lint:names",
     "lint:eslint": "eslint .",
     "typecheck": "npm run typecheck:ts && npm run typecheck:js && npm run typecheck:null",
+    "lint:names": "node scripts/check-names.js",
     "typecheck:ts": "tsc -p tsconfig.json --noEmit",
     "typecheck:js": "tsc -p jsconfig.json --noEmit",
     "typecheck:null": "node scripts/check-null.js",
@@ -25,6 +26,9 @@
     "test:fast": "node tests/regress.js fast",
     "test:tac": "node tests/regress.js tac",
     "test:soak": "node tests/regress.js soak",
+    "test:play": "node tests/regress.js play",
+    "test:chaos": "node tests/regress.js chaos",
+    "test:click": "node tests/regress.js click",
     "test": "npm run build && npm run test:interact && npm run test:fast && npm run test:tac"
   },
   "dependencies": {

@@ -308,7 +308,11 @@ function send(inc, u, mode, aboard) {
   for (const v of S.units) if (v.inc === inc.id) cnt++;
   u.off = cnt - 1;
   if (cnt <= 8) radioQueueDispatch(inc, u, (etaTo(u, inc) || 0) + Math.round(u.turn));
-  else if (cnt % 4 === 0) radio(inc, CC_CALLSIGN, '安民通報，已陸續增派，目前編組 ' + cnt + ' 車。');
+  // 車輛一邊離場一邊增派時數字會上上下下，創新高才報
+  else if (cnt % 4 === 0 && cnt > (inc.capSay || 0)) {
+    inc.capSay = cnt;
+    radio(inc, CC_CALLSIGN, '安民通報，已陸續增派，目前編組 ' + cnt + ' 車。');
+  }
   statsOnDispatch(u);
   if (tow) boatHitch(inc, u, tow);
   return true;

@@ -142,7 +142,6 @@ function tacRescTask(inc, B, q, k, cl, dt) {
       );
       tacEvt(inc, B, 'victim', '生命探測：' + tacNm(B, q.f, q.c) + ' ' + n + ' 名');
     } else radio(inc, q.cs, tacNm(B, q.f, q.c) + '生命探測沒有發現生命跡象。');
-    return;
   }
 }
 // ===== 破壞救援 =====
@@ -286,12 +285,14 @@ function tacExtrStep(inc, B, q, cl, dt) {
   }
 }
 // ===== 戰術 AI：生命探測、醫療處置、第二組協同破壞 =====
+const TAC_NO_RESC = 240; // 開場就清查過的瓦礫，等救助組多久還沒有人能做生命探測，就改由一般小組找（秒）
 /**
- * 次級搜索回報要用生命探測，但現場已經沒有救助組能做（倒地、離場或正在擔任 RIT）：
+ * 瓦礫下還有人、要用生命探測，但現場沒有救助組能做（沒派、倒地、離場或正在擔任 RIT）：
  * 退回次級搜索，由一般小組以敲擊呼叫法找人 @param {TacticalState} B @param {any} x @returns {boolean} 已退回
  */
 function tacRubbleBack(B, x) {
-  if (!x.hidW || x.loc || !(x.hid > 0)) return false;
+  if (!x.rub || !((x.sl || 0) >= 2) || x.loc || !(x.hid > 0)) return false;
+  if (!x.hidW && S.t - (B.t0 || 0) < TAC_NO_RESC) return false;
   if (B.sq.some((q) => (q.ty === 'resc' || q.usar) && !q.down && !q.gone && q.task !== 'rit')) return false;
   x.sl = 1;
   x.s2 = 0;

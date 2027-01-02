@@ -59,15 +59,30 @@ function tacRoadBar(g, G, W, inc, B, rd) {
     if (!dis) (TAC.rdHits ||= []).push({ t: 'btn', id, x: bx, y: by, w, h: bh });
     bx += w + 6;
   };
-  for (const k in TAC_RD_TPL) btn(TAC_RD_TPL[k], 'tpl:' + k, rd.tpl === k, k === 'contra' && !rd.opp);
-  bx += 8;
-  btn('全部自動配置', 'auto', false, false);
+  // 手機：封路範本、自動配置與開放車道收成一顆，點開才排出來，不佔地圖；恢復交通時要一直開放車道，留在外面
+  const fold = isMob(),
+    opIn = fold && rd.rec !== 1,
+    open1 = () => btn('開放一個車道', 'open1', false, !rd.cl.some((l) => l >= 0)),
+    tplN = TAC_RD_TPL[rd.tpl] || '自訂封路',
+    tpls = () => {
+      for (const k in TAC_RD_TPL) btn(TAC_RD_TPL[k], 'tpl:' + k, rd.tpl === k, k === 'contra' && !rd.opp);
+      bx += 8;
+      btn('全部自動配置', 'auto', false, false);
+      if (opIn) open1();
+    };
+  if (fold) btn('🚧 ' + tplN + (TAC.rdTplOp ? ' ▴' : ' ▾'), 'tplop', !!TAC.rdTplOp, false);
+  else tpls();
   btn('＋', 'zin', false, false);
   btn('－', 'zout', false, false);
   if (tacRsRd(rd)) {
     btn('看現場', 'near', !tacRsFar(), false);
     btn('看整段路', 'far', tacRsFar(), false);
   } else btn('回到救援現場', 'exit', false, false);
+  if (fold && TAC.rdTplOp) {
+    bx = 12;
+    by += bh + 4;
+    tpls();
+  }
   // 第二列：破壞器材策略（有人被夾住才需要）、逐步開放、拖吊、路肩
   bx = 12;
   by += bh + 4;
@@ -75,7 +90,7 @@ function tacRoadBar(g, G, W, inc, B, rd) {
     for (const k in TAC_RD_TOOL) btn('🔧 ' + TAC_RD_TOOL[k], 'tool:' + k, (rd.tool || 'mix') === k, false);
     bx += 8;
   }
-  if (!side) btn('開放一個車道', 'open1', false, !rd.cl.some((l) => l >= 0));
+  if (!side && !opIn) open1();
   if (!side)
     btn(
       rd.tow === 3 ? '事故車已移走' : rd.tow ? (rd.tow === 1 ? '拖吊車趕赴中' : '拖吊車已到場') : '叫拖吊車',

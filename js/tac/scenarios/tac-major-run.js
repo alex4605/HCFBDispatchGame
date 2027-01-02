@@ -193,7 +193,6 @@ function tacMajorTask(inc, B, q, k, cl, dt) {
       radio(inc, q.cs, tacNm(B, q.f, q.c) + '人潮疏導完成，可以進入搜救。');
       tacEvt(inc, B, 'milestone', '人潮疏導：' + tacNm(B, q.f, q.c));
     }
-    return;
   }
 }
 /** 現場最好的救生氣墊（含已在作業的車）@param {any} inc @param {Squad | null} q */

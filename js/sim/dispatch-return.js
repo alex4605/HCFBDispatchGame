@@ -70,9 +70,10 @@ function caseHasPt(inc) {
 }
 function release(inc, ok) {
   let first = true;
-  onScene(inc)
-    .slice()
-    .forEach((u) => {
+  // 用全部車輛找：onScene 在分區模擬時只回傳該分區的車，會漏掉還在集結區的
+  S.units
+    .filter((/** @type {any} */ u) => u.inc === inc.id)
+    .forEach((/** @type {any} */ u) => {
       if (u.st === 'tx' || u.st === 'give' || u.st === 'clean') {
         u.inc = null;
         return;

@@ -257,7 +257,7 @@ function tacScDone(B) {
   return '';
 }
 
-/** @param {Incident} inc @param {TacticalState} B @param {Function} add */
+/** @param {Incident} inc @param {TacticalState} B @param {(p: number, s: string) => void} add */
 function tacScHints(inc, B, add) {
   for (const m of TAC_SC_DESC) if (m.hints) m.hints(inc, B, add);
 }

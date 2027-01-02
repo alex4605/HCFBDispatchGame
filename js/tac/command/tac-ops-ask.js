@@ -1,7 +1,23 @@
 // 現場作業：救護車請求、詢問住戶與報案人、民眾疏散、瓦斯（站點與緊急救護在 tac-ops.js）
 'use strict';
 
-// 請求救護車（玩家按鈕或救護組長自動）
+/** 一次請求最多幾輛救護車：傷患再多也分批叫，不把全市的救護車一次抽空 */
+const TAC_AMB_ASK = 4;
+/** 待送傷患扣掉現場空車與途中的車位，還缺幾個 @param {any} inc @param {any} B */
+function tacAmbShort(inc, B) {
+  const H = inc.hist && inc.hist.med,
+    free = H ? tacHistTransportAmbs(inc).filter((u) => !u.load) : [],
+    go = S.units.filter((u) => u.inc === inc.id && isAmb(u) && u.st === 'go'),
+    seats = free.concat(go).reduce((n, u) => n + ambSeats(u), H ? 0 : tacAmbFree(inc, B));
+  return (H ? H.queue.length : B.pts.length) - seats;
+}
+/** 已經找到、還沒救出來的人數：車程要時間，先算進去 @param {any} inc @param {any} B */
+const tacAmbNext = (inc, B) =>
+  (inc.hist ? tacHistBoards(inc) : [B]).reduce(
+    (n, b) => b.cells.reduce((a, x) => a + (x.vic > 0 && (b.out || x.srch >= 1) ? x.vic : 0), n),
+    0,
+  );
+// 請求救護車（玩家按鈕或救護組長自動）：缺幾輛就一次請求幾輛
 function tacAmbReq(inc, B, quiet) {
   if (inc.req) {
     if (!quiet) msg = '已有一則現場請求等待回覆';
@@ -11,18 +27,25 @@ function tacAmbReq(inc, B, quiet) {
   if (!quiet) relClear(inc, REL_AMB);
   const histQ = inc.hist && inc.hist.med ? inc.hist.med.queue : [];
   const totN = B.pts.length + histQ.length;
-  const red = B.pts.some((p) => p.sev === 'red') || histQ.some((p) => p.sev === 'red');
+  const red = B.pts.concat(histQ).filter((p) => p.sev === 'red').length,
+    next = tacAmbNext(inc, B),
+    n = Math.max(1, Math.min(TAC_AMB_ASK, tacAmbShort(inc, B) + Math.floor(next / 2)));
   inc.req = {
     t: 'need',
     s: totN
       ? (inc.hist ? '總覽醫療站與作業區共 ' : '現場傷患 ') +
         totN +
-        ' 名待送醫，請求增派救護車' +
+        ' 名待送醫' +
+        (n > 1 && next > 1 ? '、還有 ' + next + ' 名待救出' : '') +
+        '，請求增派救護車' +
+        (n > 1 ? ' ' + n + ' 輛' : '') +
         (red ? '（含 EMT-P）' : '') +
         '。'
       : '還有人沒找到，請求增派救護車到場待命。',
     c: '91',
     als: red ? 1 : 0,
+    n,
+    nA: Math.min(n, red),
     cs: inc.hist ? '醫療站' : '救護組',
   };
   inc.reqT = 22;

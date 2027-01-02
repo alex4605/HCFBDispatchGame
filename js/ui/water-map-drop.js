@@ -223,8 +223,7 @@ $('wmap').addEventListener('click', (e) => {
   // 在圖上拖曳、放手時滑出框外，也會算點到外框：要一開始就按在外框才關
   if (e.target === $('wmap')) {
     if (WMU.out) wmClose();
-  } else if (inc && wmSideClick(e, inc)) return;
-  else if (b && inc) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm || ''](inc);
+  } else if (inc && !wmSideClick(e, inc) && b) WM_BTN[/** @type {HTMLElement} */ (b).dataset.wm || ''](inc);
 });
 $('wmap').addEventListener('pointerdown', (e) => {
   WMU.out = e.target === $('wmap');

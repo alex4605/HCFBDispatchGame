@@ -420,12 +420,7 @@ function tacHistAmbAsk(inc, M, dt) {
   M.askT = Math.max(0, (M.askT || 0) - dt);
   if (!B || inc.train || inc.req || M.askT > 0 || !M.queue.length) return;
   M.askT = 10;
-  const coming = S.units.filter((u) => u.inc === inc.id && isAmb(u) && u.st === 'go');
-  const seats = tacHistTransportAmbs(inc)
-    .filter((u) => !u.load)
-    .concat(coming)
-    .reduce((n, u) => n + ambSeats(u), 0);
-  if (M.queue.length > seats && tacAmbReq(inc, B, 1)) M.askT = 45;
+  if (tacAmbShort(inc, B) > 0 && tacAmbReq(inc, B, 1)) M.askT = 45;
 }
 // 每幀更新集中醫療站（支援雙醫療站分流、門口二次檢傷、後送官順位併車、實際馬路救護車／消救車／民車動態）
 function tacHistMedStep(inc, dt, activePlayer) {

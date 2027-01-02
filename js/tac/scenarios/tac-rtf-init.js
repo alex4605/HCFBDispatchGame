@@ -16,7 +16,7 @@ function tacRtfUnlock(inc, B, q, reason, quiet) {
   q.rtfPh = null;
   q.rtfT = 0;
   if (q.task === 'rtf') q.task = q.carry ? 'exit' : 'idle';
-  if (!quiet && reason) radio(inc, q.cs, reason);
+  if (!quiet && reason && tacSayGap(B, 'rtfUn' + q.u, 120)) radio(inc, q.cs, reason);
 }
 
 function tacRtfInit(inc, B, T, put) {

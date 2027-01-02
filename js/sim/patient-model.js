@@ -28,7 +28,7 @@ function ptmCauses(M) {
 
 /** 由起始生命徵象換算五項狀態 @param {any} M @returns {Record<string, number>} */
 function ptmStart(M) {
-  const sys = parseInt(M.bp) || 120,
+  const sys = parseInt(M.bp, 10) || 120,
     kid = /^p[A-Z]/.test(M.dx || '') || /小兒|嬰/.test(M.imp || ''),
     av = { A: 1, V: 0.7, P: 0.45, U: 0.2 }[/** @type {'A'} */ (M.av || 'A')],
     bt = Number(M.bt) || 36.6;

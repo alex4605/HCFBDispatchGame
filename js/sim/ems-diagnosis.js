@@ -432,7 +432,7 @@ function vsShown(inc) {
       v: Object.assign({}, v, {
         hr: Math.max(1, v.hr + j(1, 2)),
         sp: v.sp ? Math.min(100, v.sp + j(2, 1)) : v.sp,
-        bp: Math.max(1, (parseInt(bp[0]) || 0) + j(3, 2)) + '/' + Math.max(1, (parseInt(bp[1]) || 0) + j(4, 1)),
+        bp: Math.max(1, (parseInt(bp[0], 10) || 0) + j(3, 2)) + '/' + Math.max(1, (parseInt(bp[1], 10) || 0) + j(4, 1)),
       }),
       live: true,
     };

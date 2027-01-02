@@ -486,7 +486,6 @@ const CERT_WILL_INST = /教官|師資/;
 /** 證照基礎受訓意願（0～1） */
 function certWillBase(c) {
   if (c.init || c.rec || c.usar) return 1;
-  if (typeof c.will === 'number') return c.will;
   if (CERT_WILL_INST.test(c.n)) return 0.12;
   if (c.base) return 0.9;
   return c.col <= 1 ? 0.75 : c.col === 2 ? 0.5 : 0.32;

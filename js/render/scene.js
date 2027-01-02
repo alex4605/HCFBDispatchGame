@@ -64,7 +64,7 @@ function drawScene() {
     oy = (scH - c * rows) / 2;
   const X = (v) => ox + (v - x0) * c,
     Y = (v) => oy + (v - y0) * c;
-  const tkey = x0 + ',' + y0 + ',' + cols + ',' + rows + ',' + c.toFixed(2) + ',' + scW + ',' + scH + ',' + S.mapV;
+  const tkey = x0 + ',' + y0 + ',' + cols + ',' + rows + ',' + c.toFixed(2) + ',' + scW + ',' + scH + ',' + S.seed;
   if (SCACHE.key !== tkey) {
     SCACHE.key = tkey;
     const cv = SCACHE.cv || (SCACHE.cv = document.createElement('canvas'));

@@ -36,7 +36,6 @@ class FnRoom {
     const q = 0.55 * M;
     /** @type {number[][]} */
     this.occ = (doors || []).map((p) => [p[0] - q, p[1] - q, q * 2, q * 2]);
-    this.nd = this.occ.length;
   }
   rnd() {
     return (this.sd = (this.sd * 9301 + 49297) % 233280) / 233280;

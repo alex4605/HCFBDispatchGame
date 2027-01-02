@@ -197,7 +197,8 @@ function tacMoveStop(inc, B, q, ns, inside, dt, eff) {
     q.mkT = 0;
     q.mk = 1;
     q.mkF = q.f;
-    if (tacHiR(B) && q.f >= 0) radio(inc, q.cs, '於' + tacFlr(B, q.f) + '安全區接上肺力閥，進入作業區。');
+    if (tacHiR(B) && q.f >= 0 && tacSayGap(B, 'mk' + q.f, 90))
+      radio(inc, q.cs, '於' + tacFlr(B, q.f) + '安全區接上肺力閥，進入作業區。');
     return true;
   }
   return false;

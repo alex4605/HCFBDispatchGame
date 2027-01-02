@@ -183,6 +183,7 @@ const INC_CLICK = {
       return CLICK_OWN;
     }
     inc.note = el.value.trim().slice(0, 30);
+    return undefined;
   },
   defl(v, inc) {
     if (inc.defl) return CLICK_OWN;
@@ -193,12 +194,14 @@ const INC_CLICK = {
       msg = ag + '回覆：現場有人受傷或危及安全，仍應由消防處理（評鑑 -4）';
       radio(inc, '受理', ag + '回覆本案涉及人員受傷，不予受理，請消防隊續處。');
     } else referOut(inc);
+    return undefined;
   },
   keep(v, inc) {
     if (!referDue(inc)) return CLICK_OWN;
     inc.pm.keep = 1;
     inc.log.push({ w: '台', s: '這件改由本局出勤，我們會派人過去。', t: S.t - inc.t0 });
     msg = '已留下由本局出勤：' + KIND[inc.k].n + ' ' + inc.addr + '，請派車';
+    return undefined;
   },
   wye(v, inc) {
     msg = wyeClick(inc);
@@ -236,6 +239,7 @@ const INC_CLICK = {
       incCloseByDesk(inc, g);
       msg += '（評鑑 +' + g.toFixed(1) + '）';
     }
+    return undefined;
   },
   ntriage(v, inc) {
     if (!(inc.nurseTriage && inc.nurseTriage.nonUrgent && !inc.rev)) return CLICK_OWN;
@@ -294,6 +298,7 @@ const INC_CLICK = {
       });
       msg = '已列為次優先緩派：' + (inc.nm || KIND[inc.k].n) + '（應派時限 +120 秒）';
     }
+    return undefined;
   },
   dai(v, inc) {
     if (inc.dai) return CLICK_OWN;
@@ -332,6 +337,7 @@ const INC_CLICK = {
       inc.log.push({ w: '台', s: line, t: T });
       inc.log.push({ w: '民', s: '好，我照做。', t: T + 2 });
     }
+    return undefined;
   },
   borrow(v, inc) {
     borrowOpen(inc);

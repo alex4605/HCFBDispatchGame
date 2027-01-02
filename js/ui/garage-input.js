@@ -320,7 +320,6 @@
           ui();
         }
         garageRender();
-        return;
       }
     }
   });

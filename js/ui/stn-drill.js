@@ -182,21 +182,9 @@ function stnDrawDrill(g, L, bays, life, t) {
 /** 繩索訓練場：四樓垂降架、確保點，有人掛在繩上上下 */
 function stnRmRope(g, R, c) {
   const t = c.t || 0;
-  // 鋼構架與錨點
-  stnBox(g, R.x + R.w * 0.22, R.y + 12, R.w * 0.5, 4, '#475569', 1);
-  for (const fx of [0.22, 0.72]) stnBox(g, R.x + R.w * fx - 1.5, R.y + 12, 3, R.h - 18, '#334155', 1);
-  // 地墊、繩袋、頭盔架
-  stnBox(g, R.x + R.w * 0.3, R.y + R.h - 20, R.w * 0.36, 10, 'rgba(37,99,235,.35)', 2);
-  for (let k = 0; k < 3; k++) stnBox(g, R.x + 6, R.y + 14 + k * 9, 8, 6, ['#dc2626', '#2563eb', '#16a34a'][k], 1.5);
-  for (let k = 0; k < 4; k++) {
-    g.fillStyle = '#f97316';
-    g.beginPath();
-    g.arc(R.x + R.w - 10, R.y + 15 + k * 6, 2, 0, Math.PI * 2);
-    g.fill();
-  }
   // 兩條繩
-  g.strokeStyle = 'rgba(250,204,21,.8)';
-  g.lineWidth = 0.7;
+  g.strokeStyle = '#f2d23c';
+  g.lineWidth = 1.1;
   for (const fx of [0.38, 0.55]) {
     g.beginPath();
     g.moveTo(R.x + R.w * fx, R.y + 14);

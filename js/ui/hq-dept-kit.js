@@ -249,17 +249,7 @@ function hqDrawStaff(g, x, y, opt) {
 
 // 繪製標準辦公桌（含螢幕、文件與入座人員）
 function hqDrawDesk(g, x, y, w, h, opt) {
-  const {
-    accent = '#7db3e8',
-    label = '',
-    t = 0,
-    idx = 0,
-    busy = true,
-    sleeve,
-    badge,
-    papers = false,
-    facing = 'N',
-  } = opt;
+  const { accent = '#7db3e8', label = '', t = 0, idx = 0, busy = true, sleeve, badge, papers = false } = opt;
   g.fillStyle = '#222a34';
   g.strokeStyle = accent;
   g.lineWidth = 1.1;
@@ -269,7 +259,7 @@ function hqDrawDesk(g, x, y, w, h, opt) {
   // 螢幕與桌面微光
   const mw = Math.min(20, w * 0.44),
     mh = 4;
-  const my = facing === 'N' ? y - h / 2 + 3 : y + h / 2 - 7;
+  const my = y - h / 2 + 3;
   g.fillStyle = '#0c1017';
   g.fillRect(x - mw / 2, my, mw, mh);
   const pulse = 0.65 + 0.3 * Math.sin(t * 3.4 + idx * 1.3);
@@ -277,7 +267,7 @@ function hqDrawDesk(g, x, y, w, h, opt) {
   g.globalAlpha = pulse;
   g.fillRect(x - mw / 2 + 1, my + 1, mw - 2, mh - 2);
   g.globalAlpha = 0.12;
-  g.fillRect(x - mw / 2 - 2, facing === 'N' ? my + mh : my - 5, mw + 4, 5);
+  g.fillRect(x - mw / 2 - 2, my + mh, mw + 4, 5);
   g.globalAlpha = 1;
   if (papers) {
     g.fillStyle = '#e2e8f0';
@@ -285,9 +275,9 @@ function hqDrawDesk(g, x, y, w, h, opt) {
     g.fillStyle = '#cbd5e1';
     g.fillRect(x + w * 0.25, y - 1, 6, 4);
   }
-  const py = facing === 'N' ? y + h / 2 + 9 : y - h / 2 - 9;
+  const py = y + h / 2 + 9;
   hqDrawStaff(g, x, py, {
-    ang: facing === 'N' ? 0 : Math.PI,
+    ang: 0,
     sleeve: sleeve || '#233f63',
     trim: accent,
     t,
@@ -300,7 +290,7 @@ function hqDrawDesk(g, x, y, w, h, opt) {
     g.textAlign = 'center';
     g.textBaseline = 'top';
     g.fillStyle = 'rgba(203,213,225,.82)';
-    g.fillText(label, x, facing === 'N' ? y + h / 2 + 19 : y + h / 2 + 4);
+    g.fillText(label, x, y + h / 2 + 19);
   }
 }
 

@@ -201,3 +201,52 @@ jobs:
           SEEDS: '1'
           SOAK_STRICT: '1'
         run: npm run test:soak
+
+  playwright-play:
+    name: Playtest Checks (${{ matrix.suite }} ${{ matrix.shard }})
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # play：全部案類跑到結案；chaos：隨機亂下令；click：管理頁面亂點
+        include:
+          - { suite: play, shard: 1/3 }
+          - { suite: play, shard: 2/3 }
+          - { suite: play, shard: 3/3 }
+          - { suite: chaos, shard: 1/2 }
+          - { suite: chaos, shard: 2/2 }
+          - { suite: click, shard: 1/1 }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download compiled bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: app-bundle
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright
+        run: npm install --no-package-lock --prefix /tmp/pw "playwright@${PLAYWRIGHT_VERSION}"
+
+      - name: Install Chromium browser
+        run: /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run playtest checks
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          SHARD: ${{ matrix.shard }}
+        run: npm run test:${{ matrix.suite }}

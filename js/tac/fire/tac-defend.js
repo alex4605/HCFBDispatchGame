@@ -108,6 +108,7 @@ function tacDefCan(B, q, k, f) {
 /** 每一步：撤完後逐隊點名 @param {any} inc @param {any} B @param {number} dt */
 function tacDefStep(inc, B, dt) {
   tacDefCold(inc, B, dt);
+  tacLeakBuried(inc, B, dt);
   if (!tacDefOn(B)) return;
   const D = B.def,
     L = B.sq.filter((/** @type {any} */ q) => !q.gone && q.ty !== 'robot');
@@ -168,6 +169,19 @@ function tacDefCold(inc, B, dt) {
       : '火已經滅了，我看過結構，可以進去清查，動作快、不要停留。',
   );
   tacEvt(inc, B, 'milestone', '安全官評估後開放清查');
+}
+
+const TAC_LEAK_SHUT = 60; // 洩漏點被壓住時，從外面關斷要多久（秒）
+/** 洩漏點在塌掉的樓層裡，誰都進不去：火滅、安全官看過之後，由廠方從外面把進料關掉，瓦礫上鋪吸附棉 @param {any} inc @param {any} B @param {number} dt */
+function tacLeakBuried(inc, B, dt) {
+  if (!B.cz || !B.sOk || !tacLeakOn(B) || !B.cz.has(B.leak.f)) return;
+  const lk = B.leak;
+  if (!lk.out) radio(inc, '安全官', '洩漏的地方壓在瓦礫下面，進不去。請廠方從外面把管線關掉。');
+  lk.out = (lk.out || 0) + dt;
+  if (lk.out < TAC_LEAK_SHUT) return;
+  lk.on = 0;
+  radio(inc, '安全官', '管線從外面關掉了，瓦礫上鋪了吸附棉，沒有再漏。');
+  tacEvt(inc, B, 'milestone', '從外面關斷，洩漏停止');
 }
 
 /** 塌下來那一刻：沒劃坍塌區時，貼著牆作業的人會被砸到 @param {any} inc @param {any} B */
