@@ -26,7 +26,7 @@ function scAlight(g, inc, crew, c, X, Y, cx, cy, onMap) {
   for (const u of crew) {
     if (u.st !== 'work' || !isAmb(u) || u.load > 0 || !scAlightOn(inc, u)) continue;
     scAtCar(g, u, c, X, Y, cx, cy, onMap, (len, wid, ppm, to) =>
-      scAlightCrew(g, u, S.t - (u.at || 0), len, wid, ppm, to),
+      scAlightCrew(g, u, S.t - (u.at || 0), len, wid, ppm, to, false, !!scOrdOn(inc, u)),
     );
   }
 }
@@ -87,8 +87,8 @@ function scCot(g, u, L, x, y, a, on) {
   g.restore();
 }
 
-/** 一台車的組員與推床（車頭朝 +x） @param {CanvasRenderingContext2D} g @param {any} u @param {number} e 到場後幾秒 @param {number} len @param {number} wid @param {number} ppm @param {number[]} to 往哪裡走 @param {boolean} [load] 推床上有病人（到醫院） */
-function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
+/** 一台車的組員與推床（車頭朝 +x） @param {CanvasRenderingContext2D} g @param {any} u @param {number} e 到場後幾秒 @param {number} len @param {number} wid @param {number} ppm @param {number[]} to 往哪裡走 @param {boolean} [load] 推床上有病人（到醫院） @param {boolean} [stay] 留在現場的推床旁處置（scene-orders.js） */
+function scAlightCrew(g, u, e, len, wid, ppm, to, load, stay) {
   const A = SC_ALIGHT,
     { fr, L, hl, hw, bx, off, way } = scCotWay(len, wid, ppm, to),
     q = hosp01((e - A.go) / (A.end - A.go)),
@@ -98,8 +98,8 @@ function scAlightCrew(g, u, e, len, wid, ppm, to, load) {
     p = q > 0 ? scAlightAt(way, q) : { x: bx + (1 - bed) * L * 2.6, y: 0, a: Math.PI, mv: bed > 0 && bed < 1 ? 1 : 0 },
     man = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {boolean} */ mv, /** @type {number} */ i) =>
       tacMan(g, x, y, fr, '#f3c43b', a, { role: 'ems', id: tacPId({ u: u.id }, i), emsR: u.mode === 'ALS' && !i ? 'als' : '', step: mv ? step : 0, pose: bed > 0 ? 'hands' : '', kit: undefined, t: T }); // prettier-ignore
-  // 走到門口時淡出
-  g.globalAlpha *= Math.min(1, (1 - q) * 6);
+  // 走到門口時淡出；在門外處置的不淡出
+  if (!stay) g.globalAlpha *= Math.min(1, (1 - q) * 6);
   // 推床：還在車裡的部分不畫
   if (bed > 0) {
     g.save();
