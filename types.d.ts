@@ -1601,6 +1601,8 @@ interface Squad {
   hl?: number;
   /** 帶線搜索（帶著水線的初期搜索） */
   hsr?: number;
+  /** 搬運傷者（任務是 search，到了直接把已知的人帶出來，不搜索） */
+  fch?: number;
   /** 第二關 RIT 演練：演習管制官安排發出 MAYDAY 的小組 */
   trMd?: number;
   /** 收回水線：{ id 水線, ph 階段 0 前往｜1 關瞄子｜2 拖出｜3 捲收, t 作業秒數, door 在門口拉, n 水帶格數 } */

@@ -253,6 +253,7 @@ const TAC_PROG_IN = {
   hold: () => ({ pulse: 1, l: '守線警戒', col: '#60a5fa' }),
   search: (q, B, cl) => {
     if (cl && cl.pin > 0 && !tacPinFree(cl)) return { wait: cl.rub ? '待支撐頂升' : '待穩固破拆', col: '#f59e0b' };
+    if (q.fch) return { pulse: 1, l: '準備搬運', col: '#34d399' };
     return { p: tacP01(cl ? cl.srch : 0), l: '初期搜索', col: '#34d399' };
   },
   search2: (q, B, cl) => {

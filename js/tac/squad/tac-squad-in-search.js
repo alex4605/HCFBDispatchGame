@@ -126,7 +126,8 @@ function tacInSearchAirOut(inc, B, q, cl, isAmb) {
     inc,
     q.cs,
     tacNm(B, q.f, q.c) +
-      '發現受困者 ' +
+      (q.fch ? '有' : '發現') +
+      '受困者 ' +
       cl.vic +
       ' 名，本組氣量不足以' +
       (isAmb ? '引導撤出' : '搬運') +
@@ -189,10 +190,12 @@ function tacInSearchTake(inc, B, q, cl) {
   const how = amb
     ? '徒步引導撤出' + (q.buddyMask ? '（已配戴共生面罩）' : tacNoFire(B) ? '' : '（優先走無煙路線）')
     : '搬運撤出';
-  radio(inc, q.cs, tacNm(B, q.f, q.c) + '發現' + who + take + ' 名' + tag + '，' + how + '。');
+  const vb = q.fch ? '接到' : '發現';
+  q.fch = 0;
+  radio(inc, q.cs, tacNm(B, q.f, q.c) + vb + who + take + ' 名' + tag + '，' + how + '。');
   q.sayT = 0;
   tacSay(q, amb ? (q.buddyMask ? 'buddy' : tacNoFire(B) || cl.s < 0.08 ? 'escortClean' : 'escort') : 'found', B);
-  tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + '發現' + who + take + ' 名（' + q.cs + '）');
+  tacEvt(inc, B, 'victim', tacNm(B, q.f, q.c) + vb + who + take + ' 名（' + q.cs + '）');
 }
 
 /** 本格搜完：找同層下一間，沒有就往下一層 */
@@ -230,8 +233,26 @@ function tacInSearchNext(inc, B, q, k) {
   }
 }
 
+/** 搬運傷者：不搜索，直接帶走看得到的人；已經被別組帶走就原地待命 */
+function tacInFetch(inc, B, q, cl) {
+  if (tacPinFree(cl) <= 0) {
+    tacInSearchPin(inc, B, q, cl);
+    q.fch = 0;
+    q.task = 'idle';
+    if (!(cl.vic > 0)) radio(inc, q.cs, tacNm(B, q.f, q.c) + '的受困者已經被帶走，原地待命。');
+    return;
+  }
+  const isAmb = tacVicAmbulatory(cl);
+  if (tacInSearchAirLow(B, q, cl, isAmb)) tacInSearchAirOut(inc, B, q, cl, isAmb);
+  else if (!tacEmsMateSplit(inc, B, q, cl)) tacInSearchTake(inc, B, q, cl);
+}
+
 /** 初期搜索（search）與次級搜索（search2） */
 function tacInSearch(inc, B, q, cl, dt, _eff, cmd, k) {
+  if (k === 'search' && q.fch) {
+    tacInFetch(inc, B, q, cl);
+    return;
+  }
   const r0 = tacInSearchRate(inc, B, q, cl, dt, cmd),
     done = k === 'search' ? cl.srch >= 1 : cl.sl >= 2,
     // 初搜、複搜同一間一起算：人多也是擠在同一個空間

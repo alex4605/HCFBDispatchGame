@@ -80,6 +80,6 @@ const r = createAppSandbox({ seed: 7 }).run(`(() => {
   o.table = Object.values(TAC_TEAM).every((T) => (T.length === 1 || T.length === 3) && T.every((w) => w[0] === 1 && w.every((v, i) => !i || (v > 0 && v <= w[i - 1]))));
   return o;
 })()`);
-check('670. 多組合力：小空間多派沒用、一般房間最多兩組、大空間可到四組，效果遞減', r.small && r.mid && r.large && r.ovh && r.table, r); // prettier-ignore
-check('671. 多組合力：換班接著做、重下命令不歸零、做完一起待命、晚到不重做', r.reorder && r.relay && r.both && r.late && r.rank, r); // prettier-ignore
-check('672. 多組合力：派組前看得到再派有沒有幫助', r.h1 && r.h0 && r.h2 && r.menu, r);
+check('673. 多組合力：小空間多派沒用、一般房間最多兩組、大空間可到四組，效果遞減', r.small && r.mid && r.large && r.ovh && r.table, r); // prettier-ignore
+check('674. 多組合力：換班接著做、重下命令不歸零、做完一起待命、晚到不重做', r.reorder && r.relay && r.both && r.late && r.rank, r); // prettier-ignore
+check('675. 多組合力：派組前看得到再派有沒有幫助', r.h1 && r.h0 && r.h2 && r.menu, r);

@@ -203,7 +203,8 @@ const TAC_TEAM_OUT = { sky: 1, trans: 1, master: 1, ladder: 1 };
 function tacTeamOn(B, k, f, c, side) {
   const as = TAC_TEAM_AS[k] || k;
   return B.sq.filter((/** @type {any} */ q) => {
-    if (q.down || q.gone || (TAC_TEAM_AS[q.task] || q.task) !== as) return false;
+    // 搬運傷者（fch）是各帶各的人，不算在搜索的組數裡
+    if (q.down || q.gone || q.fch || (TAC_TEAM_AS[q.task] || q.task) !== as) return false;
     if (side) return q.task === 'cover' ? q.cside === side : q.dside === side;
     return TAC_TEAM_OUT[q.task] ? q.lf === f && q.lc === c : q.tf === f && q.tc === c;
   });
