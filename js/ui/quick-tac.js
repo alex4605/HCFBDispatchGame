@@ -120,11 +120,11 @@ const QUICK = {
   },
   airport: {
     n: '機場事故',
-    d: '每一場隨機抽一種：起落架過熱冒煙、加油時燃油外洩、機艙冒煙返航、航廈火警、客機迫降、小飛機落地失事、機坪地勤車碰撞。先決定旅客怎麼離開，再決定怎麼處置；急著用最快的方法，常常會傷到人。',
+    d: '每一場隨機抽一種：起落架過熱冒煙、加油時燃油外洩、機艙冒煙返航、航廈火警、客機迫降、小飛機落地失事、機坪地勤車碰撞、客機遭劫持。先決定旅客怎麼離開，再決定怎麼處置；急著用最快的方法，常常會傷到人。',
     li: ['機場消防', '每場不同'],
     tip: '先看「下一步」：降溫方式、下機方式、火源管制的順序，以及先壓油火還是先穩固機身，都會影響有沒有人受傷',
     k: 'hotbrake',
-    ks: ['hotbrake', 'fuelspill', 'cabinsmoke', 'termfire', 'airlanding', 'aircraft', 'aprhit'],
+    ks: ['hotbrake', 'fuelspill', 'cabinsmoke', 'termfire', 'airlanding', 'aircraft', 'aprhit', 'hijack'],
     nm: '',
     lv: 2,
     where: (x, y, k) => (AIRPORT_SUB[CROP[K(x, y)]] || []).includes(k),

@@ -97,7 +97,7 @@ function tacAmbClosedDoors(g, L, W, lv, AG, kind) {
 // 不開警示燈的勤務狀態（與路況系統的不鳴笛車一致）
 const TAC_LIGHT_OFF_ST = new Set(['idle', 'oos', 'back', 'dgo', 'duty', 'fill', 'filling']);
 /** 這台車現在不開警示燈：不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
-const tacLightOff = (u) => TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u);
+const tacLightOff = (u) => TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u) || hjDark(u);
 /** 現場室外的車：畫車，再依夜色與雨勢變暗、亮燈 */
 function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);

@@ -435,6 +435,8 @@
   "js/tac/scenarios/tac-air-pax.js",
   "js/tac/scenarios/tac-air-draw.js",
   "js/tac/scenarios/tac-air-cabin.js",
+  "js/tac/scenarios/tac-hijack-draw.js",
+  "js/tac/scenarios/tac-hijack.js",
   "js/tac/scenarios/tac-terminal.js",
   "js/tac/scenarios/tac-port.js",
   "js/tac/scenarios/tac-port-act.js",
