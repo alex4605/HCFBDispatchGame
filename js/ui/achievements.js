@@ -143,6 +143,13 @@ const ACH_LIST = [
         m: KIND_SET.lifesave.size,
         v: () => KIND_SET.lifesave.size - achTodo(KIND_SET.lifesave).length,
       },
+      {
+        id: 'pioneer',
+        n: '萬中選一的勇者呀',
+        d: '親自推播一次急救先鋒，通知附近的 CPR 志願者',
+        m: 1,
+        v: () => achCnt('pioneer'),
+      },
       { id: 'sq7700', n: 'Squawk 7700', d: '遇到一件飛機迫降的案件', m: 1, v: achMayLand },
       { id: 'far', n: '什麼風把您吹來這裡?', d: '到鄉間或山區的分隊巡視一次', m: 1, v: achFar },
     ],
@@ -307,6 +314,13 @@ function achCase(inc, ok, rep) {
   if (KIND_SET.farmCar.has(inc.k)) add('farmcar');
   if (achLandK(inc)) add('sq7700');
   if (Bs.some((B) => B.played) && rep) add('tac');
+  achSave();
+}
+
+/** 玩家按下「推播急救先鋒」（派遣員、分流護理師自動推播的不算；有沒有人接單都算） @param {any} inc */
+function achPioneer(inc) {
+  if (ACH.off || S.side || !inc || inc.train || inc.pio !== 0) return;
+  ACH.c.pioneer = achCnt('pioneer') + 1;
   achSave();
 }
 
