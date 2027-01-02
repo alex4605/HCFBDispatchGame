@@ -214,17 +214,14 @@ function saveMigrate1(snap) {
 /** 檢查存檔格式；回傳錯誤原因，沒問題回傳 '' */
 function saveCheck(snap) {
   if (!snap || typeof snap !== 'object') return '不是存檔格式';
-  saveMigrate(snap);
-  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
-  if (
-    !Number.isFinite(snap.seed) ||
-    !snap.s ||
-    !Number.isFinite(snap.s.day) ||
-    !Array.isArray(snap.units) ||
-    !snap.units.length
-  )
+  try {
+    if (!saveClean(snap)) return '存檔內容不完整';
+    saveMigrate(snap);
+  } catch {
     return '存檔內容不完整';
-  return '';
+  }
+  if (snap.v !== SAVE_VER) return '存檔版本不符（' + snap.v + '，目前為 ' + SAVE_VER + '）';
+  return saveShapeOk(snap) ? '' : '存檔內容不完整';
 }
 
 /** 套用存檔：以存檔種子重建地圖，再還原車隊與經營狀態；回傳錯誤原因，成功回傳 '' */
@@ -236,7 +233,7 @@ function saveApply(snap) {
   S.units = [];
   let maxId = 0;
   for (const su of snap.units) {
-    if (!SPOT[su.si] || !CODE[su.code]) continue;
+    if (!SPOT[su.si] || !Object.hasOwn(CODE, su.code)) continue;
     const u = addU(su.si, su.code);
     Object.assign(u, su);
     u.jam = 0;
@@ -426,7 +423,20 @@ function saveHTML(live = true) {
 function saveLoad(v, slot, from) {
   const t0 = performance.now();
   if (TAC.open) tacClose('讀取存檔');
-  const err = saveApply(v);
+  const keep = S.side || TRAIN.inc || (TITLE.on && !TITLE.live) ? null : saveSnapshot();
+  let err;
+  try {
+    err = saveApply(v);
+  } catch (e) {
+    // 套用到一半才發現內容損壞：回到讀取前的進度
+    inspErr(e, '讀取存檔');
+    err = '存檔內容損壞';
+    if (keep) saveApply(keep);
+    else {
+      reset();
+      S.side = 'title';
+    }
+  }
   if (!err && slot) saveSetSlot(slot);
   if (!err) {
     if (S.mode && S.mode !== 'new') guideStop();
@@ -532,6 +542,11 @@ function saveAction(key) {
     inp.onchange = () => {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      if (f.size > SAVE_MAX) {
+        msg = '匯入失敗：檔案太大，不是存檔檔';
+        saveUi();
+        return;
+      }
       f.text().then((t) => {
         let v = null;
         try {

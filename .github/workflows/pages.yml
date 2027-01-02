@@ -12,8 +12,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # 同一時間只保留一個部署；新的推送會取消還在排隊或執行中的舊部署
 concurrency:
@@ -29,6 +27,9 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,6 +55,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # 只有部署這一步拿得到寫入權限；安裝套件與建置在上面的 job，只能讀
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

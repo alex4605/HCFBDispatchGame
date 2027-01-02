@@ -869,6 +869,7 @@
   "js/ui/places.js",
   "js/render/map-thsr.js",
   "js/render/map-thsr-train.js",
+  "js/sim/save-guard.js",
   "js/sim/save.js",
   "js/ui/guide.js",
   "js/ui/achievements.js",

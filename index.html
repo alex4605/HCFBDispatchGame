@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 內容安全政策：只執行遊戲自己的程式。改了下面的內嵌腳本要更新 sha256（npm run bundle 會檢查並印出新的值）；file: 供雙擊開啟，static.itch.io 供 itch.io 頁面自己的腳本 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: https://static.itch.io 'sha256-ZJw2333N+pE6OKcJN9RIql4InwC0DO9N9QB68ai5x9s=' 'sha256-rVOtQvMzIl1HUEwNSfkZn+vkuKenACIUohsmu9EF4Ww='; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>港都市政府消防局 · 勤務指揮中心｜Harbor City Fire Bureau</title>
 <meta name="description" content="消防勤務指揮中心策略模擬：受理 119、派遣車輛、經營消防局，並在火場平面圖逐組下令。瀏覽器免安裝即可遊玩。">
