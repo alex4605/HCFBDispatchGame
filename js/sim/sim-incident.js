@@ -281,7 +281,7 @@ function stepWater(inc, dt, first) {
         }
       }
     }
-    const eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0));
+    const eff = flowLines(inc);
     foamStep(inc, wagUse(inc, eff), eff, dt);
     lgHoseStep(inc, eff, dt);
     const use = wagUse(inc, eff),

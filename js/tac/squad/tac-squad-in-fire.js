@@ -117,7 +117,7 @@ function tacInOverhaul(inc, B, q, cl, dt, _eff, cmd) {
     return;
   }
   const ow = tacOvhWet(B, cl),
-    hasW = q.line && q.pf > 0;
+    hasW = tacWetOn(B, q);
   if (ow && !hasW && !q.ovW) {
     q.ovW = 1;
     radio(inc, q.cs, tacNm(B, q.f, q.c) + '是深層悶燒，需要水線邊翻邊灑水，沒有水線很慢。');

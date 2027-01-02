@@ -7,7 +7,7 @@ const WM_SIDE_MS = 250;
 function wmSideHTML(inc) {
   const B = inc.tac;
   if (B) return '<div class="twater">' + tacWaterHTML(inc, B, tacCapAll(inc, B), true) + '</div>';
-  const eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)),
+  const eff = flowLines(inc),
     cap = wspLineCap(inc),
     tp = tankPool(inc),
     row = (a, b) => '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>';

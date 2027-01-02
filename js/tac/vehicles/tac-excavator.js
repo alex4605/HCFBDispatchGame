@@ -42,7 +42,7 @@ function tacExcCall(inc, B) {
 const tacExcClear = (x) => !!(x.shore || (!(x.vic > 0) && (x.loc || x.srch >= 1)));
 /** 有沒有人正從外圍射水 @param {any} B */
 const tacExcWet = (B) =>
-  B.sq.some((/** @type {any} */ q) => !q.down && q.line && q.pf > 0 && ['sky', 'trans', 'master'].includes(q.task));
+  B.sq.some((/** @type {any} */ q) => !q.down && tacWetOn(B, q) && ['sky', 'trans', 'master'].includes(q.task));
 /** 有隊員在那裡作業：沒架支撐時怪手不能過去挖，架好了就一起做，隊員先退開 @param {any} B @param {any} x */
 const tacExcMan = (B, x) => B.sq.some((/** @type {any} */ q) => q.f === x.f && q.c === x.c && q.ty !== 'robot');
 /** 下一處要處理的瓦礫：有人的先，火場的瓦礫等火壓下來 @param {any} B */

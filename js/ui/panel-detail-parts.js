@@ -90,7 +90,7 @@ function dWater(inc, d) {
   // 水情
   if (d.w) {
     const wo = waterOK(inc),
-      eff = Math.max(0, effLines(inc) - (inc.burst > 0 ? 1 : 0)),
+      eff = flowLines(inc),
       tp = tankPool(inc);
     const use = wagUse(inc, eff),
       inflow = inflowOf(inc),

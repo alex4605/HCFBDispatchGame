@@ -86,7 +86,7 @@ function tacDcoolStep(inc, B, q, dt) {
     radio(inc, q.cs, '通往' + nm + '沒有完整門扇，無法門控，原地守線。');
     return;
   }
-  if (!(q.line && q.pf > 0)) {
+  if (!tacWetOn(B, q)) {
     q.dpK = null;
     q.dpO = 0;
     return;

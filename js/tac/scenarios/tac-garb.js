@@ -18,7 +18,7 @@ const tacGarbX = (B) => tacCel(B, 0, B.garb.c);
 const tacGarbCab = (B) => B.cells.find((x) => B.L.N[x.c].kind === 'cab');
 /** 正在對車斗射水的小組 */
 const tacGarbHose = (B) =>
-  B.sq.find((q) => !q.down && q.f === 0 && q.c === B.garb.c && q.line && q.pf > 0 && q.task !== 'overhaul');
+  B.sq.find((q) => !q.down && q.f === 0 && q.c === B.garb.c && tacWetOn(B, q) && q.task !== 'overhaul');
 
 /** 開場：回傳起火的空間 @param {Incident} inc @param {TacticalState} B @param {any[]} rooms */
 function tacGarbInit(inc, B, rooms) {

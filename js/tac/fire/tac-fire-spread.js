@@ -104,6 +104,8 @@ function tacFireApply(X) {
       x.h = Math.min(1, Math.max(x.h, 0.02) + dh[i]);
     }
   for (const x of B.cells) {
+    // 已經起火：累積的預熱用掉了，撲滅後要重新受熱才會再被隔壁引燃（和屋頂分區的算法一致）
+    if (x.h >= 0.02) x.pre = 0;
     if (x.pre > 0 && x.h < 0.02)
       x.pre = Math.max(0, x.pre - dt * (x.wet ? 0.012 : (x.wmark || 0) > 0.4 ? 0.003 : 0.0006));
     if (x.ae > 0 && !x.v) {

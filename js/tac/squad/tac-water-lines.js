@@ -5,6 +5,8 @@
 const tacHsr = (q) => q.task === 'search' && !!q.hsr && !q.carry;
 /** 過渡射水暫停中，只持線警戒 @param {any} q */
 const tacStandby = (q) => (q.task === 'trans' && q.tHold ? 1 : 0);
+/** 這一組的瞄子現在真的有水出來：接著水線、有水壓，而且現場供水沒有中斷 @param {any} B @param {any} q */
+const tacWetOn = (B, q) => !!q.line && q.pf > 0 && !(q.burst > 0) && !B.noW;
 function tacLines(inc, B, dt) {
   B.wye = wyeOn(inc) ? 1 : 0;
   const L = tacCapAll(inc, B);
@@ -43,7 +45,8 @@ function tacLines(inc, B, dt) {
   tacHoseKeep(inc, B);
   // 地上的水線仍接在出水口上，各佔一線
   let n = (B.dl || []).filter((d) => d.live).length,
-    spN = 0;
+    spN = 0,
+    cut = 0; // 有小組因為線數上限拿不到水線
   for (const q of want) {
     if (tacHandLine(B, q) && !q.hl) {
       q.pf = 0;
@@ -59,7 +62,10 @@ function tacLines(inc, B, dt) {
         radio(inc, '機關員', '關閉' + d.cs + '放下水線的出水口，改供' + q.cs + '。');
       }
     }
-    if (n >= L) break;
+    if (n >= L) {
+      cut = 1;
+      break;
+    }
     if (TAC_WET_HEAVY[q.task] && n + 2 > L) continue; // 砲塔要兩線的水量，不夠就先等，手持水線照出
     if (q.task === 'sky') {
       if (q.tmv || q.tside !== q.ws) continue;
@@ -179,6 +185,7 @@ function tacLines(inc, B, dt) {
     tacWaterSfxSeen.add(B);
     sfxWater();
   }
+  inc.brk = inc.burst > 0 && cut && L >= tacCap(inc) ? 1 : 0;
   inc.lines = Math.max(1, n); // 用水量依實際出水線數與瞄子開度計算
   B.nOpen = n > 0 ? wagDuty(B, n) * n : 0;
   inc.duty = B.nOpen / Math.max(1, n);

@@ -321,7 +321,7 @@ function tacExpo(inc, B, dt) {
       if (n.edge.includes(s)) add += (x.h - 0.5) * (tacSteelOpen(B, x.f) ? TAC_STEEL_EXP : x.v ? 2 : 1);
     }
     const cov = B.sq
-      .filter((q) => q.task === 'cover' && q.cside === s && q.line && !q.tmv)
+      .filter((q) => q.task === 'cover' && q.cside === s && tacWetOn(B, q) && !q.tmv)
       .reduce((a, q) => a + q.pf * (tacNzOf(inc, B, q) === 'fog' ? 1 : 0.8), 0);
     B.exp[s] = Math.max(
       0,

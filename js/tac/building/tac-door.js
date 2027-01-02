@@ -207,7 +207,7 @@ function tacDPulse(inc, B, q, y, key, dt, info) {
     tacDPClear(q);
     return false;
   }
-  const wet = q.line && q.pf > 0,
+  const wet = tacWetOn(B, q),
     goal = tacHotLim(q) * 0.75;
   if (q.dpK !== key) {
     const rsk = tacDoorRisk(B, y);
@@ -328,7 +328,7 @@ function tacCeilSweep(inc, B, q, y, key, dt, info) {
     q.sdb ||
     q.tcert ||
     q.sk === 'vol' ||
-    !(q.line && q.pf > 0) ||
+    !tacWetOn(B, q) ||
     !y ||
     B.out ||
     tacOpenAir(B, y)
