@@ -57,7 +57,8 @@ function stepAgencies(inc, Kd, dt, first) {
       }
     }
   }
-  if (Kd.tac && inc.clr > 0 && first) {
+  // 飛機還在天上時不算；客機遭劫持的戰術現場自己決定何時控制（tac-hijack.js）
+  if (Kd.tac && inc.clr > 0 && first && !ldgWait(inc) && !(inc.tac && inc.tac.hj)) {
     inc.clr -= dt;
     if (!inc.fl.tc && inc.clr <= 0) {
       inc.fl.tc = 1;
@@ -68,11 +69,19 @@ function stepAgencies(inc, Kd, dt, first) {
         '110',
         R && !R.cleared
           ? '外圍管制完成，RTF 可以隨警方進入暖區；威脅還沒排除，熱區不能進。'
-          : '現場已控制淨空，消防與救護可以進入。',
+          : inc.k === 'hijack'
+            ? '維安特勤隊與陸戰隊特勤隊已控制客機，旅客正在下機，消防與救護可以靠近。'
+            : '現場已控制淨空，消防與救護可以進入。',
       );
     } else if (!inc.fl.tw) {
       inc.fl.tw = 1;
-      radio(inc, '110', '嫌疑人尚未制伏，請消防救護維持在封鎖線外待命。');
+      radio(
+        inc,
+        '110',
+        inc.k === 'hijack'
+          ? '維安特勤隊與陸戰隊特勤隊準備攻堅，霹靂小組支援，員警只守外圍。請消防救護在外圍待命，不要靠近飛機。'
+          : '嫌疑人尚未制伏，請消防救護維持在封鎖線外待命。',
+      );
     }
   }
 }

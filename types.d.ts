@@ -1656,6 +1656,8 @@ interface TacticalState {
   gear?: any;
   spill?: any;
   cabin?: any;
+  /** 客機遭劫持（tac-hijack.js） */
+  hj?: any;
   /** 港區事故與機坪碰撞（tac-port.js）：要先處理的事、進行了多久、拖太久的後果發生過沒有；car 落海的車、fer 渡輪 */
   pact?: any;
   pactW?: number;

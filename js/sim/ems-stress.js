@@ -37,7 +37,7 @@ function emsStressOnClose(inc) {
   if (inc.pm && inc.pm.dead) v += 0.8;
   if (Kd.big) v += 0.6;
   if (Kd.mci) v += 3;
-  if (inc.k === 'terror' || inc.k === 'lonewolf') v += 4;
+  if (inc.k === 'terror' || inc.k === 'lonewolf' || inc.k === 'hijack') v += 4;
   if (KIND_SET.childTrauma.has(inc.k)) v += 1;
   if (v) emsStress(v);
 }

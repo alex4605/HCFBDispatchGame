@@ -80,13 +80,14 @@ function scAgTape(g, c, path) {
   g.setLineDash([]);
 }
 
-const SC_POL_TAC = ['armedfight', 'tactical', 'lonewolf', 'terror'];
+const SC_POL_TAC = ['armedfight', 'tactical', 'lonewolf', 'terror', 'hijack'];
 const SC_POL_PSY = ['psych', 'crisis', 'suicall', 'selfharm', 'overdose', 'drunk', 'dv', 'campus'];
 
 /** 依案件性質決定警方到場車種 */
 function scPolFleet(inc, d, role) {
   if (d.z === 'hiway') return ['car', 'car']; // 國道警察：沒有機車
   if (d.tac) {
+    if (inc.k === 'hijack') return ['car', 'car', 'van', 'van', 'mil']; // 陸戰隊特勤隊搭悍馬車
     if (SC_POL_TAC.includes(inc.k)) return ['car', 'car', 'car', 'car', 'van'];
     const f = ['car', 'car', 'car', 'car'];
     if (inc.id % 2 === 0) for (let i = 0; i < 4 + 2 * (inc.id % 3); i++) f.push('moto');
@@ -113,6 +114,7 @@ function scPolice(inc, g, d, c, X, Y, cx, cy) {
     g.translate(P.x, P.y);
     g.rotate(P.a);
     if (type === 'moto') tacRtfMoto(g, 2.15 * ppm, 0.88 * ppm, (S.t * 7) | 0, i + 1);
+    else if (type === 'mil') tacRtfCar(g, 'marine', 4.9 * ppm, 2.2 * ppm, 0, 0, i + 1, S.t);
     else if (type === 'van') tacRtfCar(g, 'swat', 5.5 * ppm, 2.05 * ppm, (S.t * 6) | 0, 0, i + 1, S.t);
     else {
       // 巡邏車約三分之一是 SUV 型（4.9×1.95m），山區、鄉間轄區多派 SUV
