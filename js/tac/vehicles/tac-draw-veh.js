@@ -96,8 +96,10 @@ function tacAmbClosedDoors(g, L, W, lv, AG, kind) {
 }
 // 不開警示燈的勤務狀態（與路況系統的不鳴笛車一致）
 const TAC_LIGHT_OFF_ST = new Set(['idle', 'oos', 'back', 'dgo', 'duty', 'fill', 'filling']);
-/** 這台車現在不開警示燈：不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
-const tacLightOff = (u) => TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u) || hjDark(u);
+/** 本身沒有警示燈的單位：救生艇由拖車拖著走，燈在拖車上；消防機器人卸下車作業後也沒有 @param {any} u */
+const unitNoLamp = (u) => u.code === '艇' || (u.code === '履' && u.st === 'work');
+/** 這台車現在不開警示燈：沒有燈的單位、不鳴笛的勤務，或在醫院停進暫停格之後 @param {any} u */
+const tacLightOff = (u) => unitNoLamp(u) || TAC_LIGHT_OFF_ST.has(u.st) || hospParked(u) || hjDark(u);
 /** 現場室外的車：畫車，再依夜色與雨勢變暗、亮燈 */
 function tacVehOut(g, u, T, L, W, mv) {
   tacVeh(g, u, T, L, W, mv);
@@ -115,7 +117,9 @@ function tacVehKitId(o) {
 }
 /** 車身外觀會用到的資料，變了就要重畫 @param {any} u @param {number} L @param {number} W */
 const tacVehKey = (u, L, W) =>
-  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, tacVehKitId(u.vstats), tacVehKitId(u.cfg)].join('|');
+  [L, W, u.code, u.id, u.si, u.cs, u.trainee, u.cafs, tacVehKitId(u.vstats), tacVehKitId(u.cfg), tacBoatOut(u)].join(
+    '|',
+  );
 /** 車輛不會動的部分：陰影、輪胎、駕駛室、車身與車頂器材 @param {any} g @param {any} u @param {number} T @param {number} L @param {number} W @param {any} V @param {any} o */
 function tacVehBase(g, u, T, L, W, V, o) {
   const { R, amb, bl, cabL, cabR, hl, hw, st, x0 } = V,
@@ -139,7 +143,7 @@ function tacVehBase(g, u, T, L, W, V, o) {
     return;
   }
   if (st === 'boat') {
-    tacVehBoat(g, V);
+    tacVehBoat(g, V, tacBoatOut(u));
     return;
   }
   if (V.cmd)

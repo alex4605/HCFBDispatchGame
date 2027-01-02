@@ -313,7 +313,7 @@ function mapUnitsDraw(c, m, fa, far, liveU, hospDrawnU) {
     const wk = K(Math.round(u.x), Math.round(u.y)),
       afloat = !RD[wk] && TR[wk] === 1;
     const mv = MAP_MOVING_ST.has(u.st),
-      lightOn = MAP_LIGHT_ST.has(u.st);
+      lightOn = MAP_LIGHT_ST.has(u.st) && !unitNoLamp(u);
     // 現場畫面淡入途中，車輛與名條仍只由這裡畫；到門檻才整批交給現場畫面（scVehicles），不會疊成兩份
     const fadeOut = gt ? gt.a : 1,
       gk = gt ? gt.k : 1;

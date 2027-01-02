@@ -139,6 +139,34 @@ function tacStage(G, s, i, B) {
 }
 // ===== 車輛停放（繪製） =====
 // 依模擬端的停放模型（tacParkModel，以公尺計）換算到畫面：每側道路段的長度對應該側可停長度
+/**
+ * 艇的拖車架接在拖車正後方（車頭一律朝左或朝上，車尾在座標大的那一頭）；後面停了別台車，就把拖車移到艇前面，都不行就各停各的
+ * @param {any} b 艇 @param {any[]} cars @param {any} seg 各側可停的範圍 @param {number} VS 每公尺幾像素
+ */
+function tacHitchPark(b, cars, seg, VS) {
+  const t = cars.find((x) => x.u.id === b.u.towId);
+  if (!t || t.s !== b.s || t.ghost || b.ghost) return;
+  const al = b.vert ? 'y' : 'x',
+    la = b.vert ? 'x' : 'y',
+    d = (t.len + b.len) / 2 + 0.2 * VS,
+    fit = (/** @type {any} */ c, /** @type {number} */ m, /** @type {number} */ lat) =>
+      m - c.len / 2 >= seg[b.s][0] &&
+      m + c.len / 2 <= seg[b.s][1] &&
+      cars.every(
+        (o) =>
+          o === t ||
+          o === b ||
+          Math.abs(o[la] - lat) > (o.wid + c.wid) / 2 ||
+          Math.abs(o[al] - m) > (o.len + c.len) / 2 + 0.5 * VS,
+      ),
+    move = (/** @type {any} */ c, /** @type {number} */ m, /** @type {number} */ lat) => {
+      c[al] = m;
+      c[la] = lat;
+      c.hp = [c.x, c.y];
+    };
+  if (fit(b, t[al] + d, t[la])) move(b, t[al] + d, t[la]);
+  else if (fit(t, b[al] - d, b[la])) move(t, b[al] - d, b[la]);
+}
 function tacParkPlan(inc, B, G) {
   const P = B.park || (B.park = tacParkModel(inc, B)),
     bd = G.band,
@@ -197,6 +225,7 @@ function tacParkPlan(inc, B, G) {
       hp: hz ? [m, cc] : [cc, m],
     });
   }
+  for (const b of cars) if (b.u.code === '艇') tacHitchPark(b, cars, seg, VS);
   return { cars, off, edge };
 }
 // 建物四角的路口：放站點帳篷（車輛不會停在那裡）；抵達側兩角優先
