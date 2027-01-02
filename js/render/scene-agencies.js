@@ -196,6 +196,23 @@ function scEpaTruck(inc, g, c, X, Y) {
   scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, '環保署化災隊', '#d8d4f6', c);
 }
 
+/** 農業局捕捉車（有人受傷的動物案件） */
+function scAgriTruck(inc, g, c, X, Y) {
+  if (!inc.agr || inc.agr.st < 2 || c < 12) return;
+  const sp = scAgSpot(inc, 'agri');
+  if (!sp) return;
+  const ppm = scPpm(c),
+    L = 5.2 * ppm,
+    W = 1.9 * ppm;
+  const P = scAgPose(sp, c, X, Y, 0);
+  g.save();
+  g.translate(P.x, P.y);
+  g.rotate(P.a);
+  wkVan(g, L, W, '#f1f5ee', '#4d8b3a');
+  g.restore();
+  scAgLabel(g, P.x, P.y - W * 0.9 - c * 0.08, '農業局', '#b7e08a', c);
+}
+
 /** Doctor Car（醫院醫師車）與行動中風救護車：由分流護理師請求、到場後停在外圍 */
 function scDoctorCar(inc, g, c, X, Y) {
   if (c < 12) return;
