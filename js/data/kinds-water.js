@@ -8,6 +8,7 @@
 Object.assign(KIND, {
   shoremoto: {
     n: '水邊失蹤搜索',
+    look: 'none',
     ch: '尋',
     t: 210,
     col: C.hosp,
@@ -34,6 +35,7 @@ Object.assign(KIND, {
   },
   shorebody: {
     n: '水邊發現明顯死亡者',
+    look: 'none',
     ch: '亡',
     t: 220,
     col: '#8f8b82',
@@ -60,6 +62,7 @@ Object.assign(KIND, {
   },
   shorecold: {
     n: '岸際尋獲·失溫',
+    look: 'none',
     ch: '溫',
     t: 130,
     col: C.ems,
@@ -81,6 +84,7 @@ Object.assign(KIND, {
   },
   raft: {
     n: '颱風天泛舟受困',
+    look: 'none',
     ch: '舟',
     t: 200,
     col: C.cmd,

@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   jossshop: {
     n: '金紙香燭店火警',
+    look: 'row:shop',
     ch: '金',
     t: 165,
     col: C.red,
@@ -33,6 +34,7 @@ Object.assign(KIND, {
   },
   cinemafire: {
     n: '電影院火警',
+    look: 'mall:#6f5f86',
     ch: '影',
     t: 185,
     col: C.red,
@@ -64,6 +66,7 @@ Object.assign(KIND, {
   },
   concert: {
     n: '演唱會觀眾不適',
+    look: 'stage',
     ch: '演',
     t: 140,
     col: C.ems,
@@ -89,6 +92,7 @@ Object.assign(KIND, {
   },
   barnfire: {
     n: '畜舍火警',
+    look: 'barn',
     ch: '畜',
     t: 190,
     col: C.red,
@@ -116,6 +120,7 @@ Object.assign(KIND, {
   },
   paraglide: {
     n: '飛行傘掛樹',
+    look: 'chute',
     ch: '傘',
     t: 200,
     col: C.cmd,
@@ -139,6 +144,7 @@ Object.assign(KIND, {
   },
   mixpill: {
     n: '長輩吃錯藥',
+    look: 'home',
     ch: '藥',
     t: 140,
     col: C.ems,
@@ -161,6 +167,7 @@ Object.assign(KIND, {
   },
   coldstore: {
     n: '冷凍倉庫火警',
+    look: 'ware:cold',
     ch: '凍',
     t: 230,
     col: C.red,
@@ -189,6 +196,7 @@ Object.assign(KIND, {
   },
   playstuck: {
     n: '兒童卡在遊具',
+    look: 'play',
     ch: '遊',
     t: 175,
     col: C.cmd,
@@ -212,6 +220,7 @@ Object.assign(KIND, {
   },
   mobscoot: {
     n: '電動代步車翻倒',
+    look: 'scoot',
     ch: '代',
     t: 145,
     col: C.ems,
@@ -235,6 +244,7 @@ Object.assign(KIND, {
   },
   postcare: {
     n: '月子中心急症',
+    look: 'care',
     ch: '月',
     t: 130,
     col: C.ems,
@@ -259,6 +269,7 @@ Object.assign(KIND, {
   },
   arcadefire: {
     n: '騎樓機車連環火警',
+    look: 'row:shop motos',
     ch: '騎',
     t: 160,
     col: C.red,
@@ -289,6 +300,7 @@ Object.assign(KIND, {
   },
   fencespike: {
     n: '翻牆被圍籬刺傷',
+    look: 'fence',
     ch: '籬',
     t: 150,
     col: C.cmd,
@@ -311,6 +323,7 @@ Object.assign(KIND, {
   },
   wellfall: {
     n: '跌落水井',
+    look: 'manhole:well',
     ch: '井',
     t: 145,
     col: C.cmd,
@@ -335,6 +348,7 @@ Object.assign(KIND, {
   },
   beautyinj: {
     n: '醫美診所術後不適',
+    look: 'shop:#d07aa0',
     ch: '美',
     t: 135,
     col: C.ems,
@@ -360,6 +374,7 @@ Object.assign(KIND, {
   },
   coldsnap: {
     n: '寒流長者不適',
+    look: 'home',
     ch: '寒',
     t: 135,
     col: C.ems,
@@ -384,6 +399,7 @@ Object.assign(KIND, {
   },
   cramfire: {
     n: '補習班火警',
+    look: 'school',
     ch: '補',
     t: 170,
     col: C.red,
@@ -416,6 +432,7 @@ Object.assign(KIND, {
   },
   garagefire: {
     n: '汽車保養廠火警',
+    look: 'tin gas',
     ch: '廠',
     t: 165,
     col: C.red,
@@ -447,6 +464,7 @@ Object.assign(KIND, {
   },
   banquet: {
     n: '喜宴賓客不適',
+    look: 'fete',
     ch: '宴',
     t: 135,
     col: C.ems,
@@ -479,6 +497,7 @@ Object.assign(KIND, {
   },
   kidswallow: {
     n: '幼兒誤吞異物',
+    look: 'home',
     ch: '吞',
     t: 135,
     col: C.ems,
@@ -502,6 +521,7 @@ Object.assign(KIND, {
   },
   moving: {
     n: '搬家受傷',
+    look: 'home moving',
     ch: '搬',
     t: 150,
     col: C.ems,

@@ -10,6 +10,7 @@
 Object.assign(KIND, {
   rant: {
     n: '無理謾罵電話',
+    look: 'home',
     ch: '罵',
     t: 160,
     col: C.ems,
@@ -36,6 +37,7 @@ Object.assign(KIND, {
   },
   szawake: {
     n: '癲癇發作·已清醒',
+    look: 'home',
     ch: '癲',
     t: 150,
     col: C.ems,
@@ -61,6 +63,7 @@ Object.assign(KIND, {
   },
   fakesick: {
     n: '代叫救護·疑似裝病',
+    look: 'home',
     ch: '代',
     t: 150,
     col: C.ems,
@@ -87,6 +90,7 @@ Object.assign(KIND, {
   },
   misdial: {
     n: '失智長者來電',
+    look: 'home',
     ch: '憶',
     t: 165,
     col: C.ems,
@@ -114,6 +118,7 @@ Object.assign(KIND, {
   },
   drunkdown: {
     n: '路倒·疑似酒醉',
+    look: 'down',
     ch: '醉',
     t: 150,
     col: C.ems,
@@ -144,6 +149,7 @@ Object.assign(KIND, {
   },
   hsrmed: {
     n: '高鐵行控轉報·旅客不適',
+    look: 'none',
     ch: '鐵',
     t: 170,
     col: C.ems,
@@ -180,6 +186,7 @@ Object.assign(KIND, {
   },
   apmed: {
     n: '塔台轉報·機上旅客不適',
+    look: 'none',
     ch: '機',
     t: 175,
     col: C.ems,
@@ -212,6 +219,7 @@ Object.assign(KIND, {
   },
   inmate: {
     n: '矯正機關轉報·收容人戒護就醫',
+    look: 'shop:#2c5a9a',
     ch: '監',
     t: 160,
     col: '#7db3e8',
@@ -243,6 +251,7 @@ Object.assign(KIND, {
   },
   scrapfire: {
     n: '廢車場／垃圾場鋰電池火警',
+    look: 'heap:cars',
     ch: '鋰',
     t: 230,
     col: C.red,
@@ -268,6 +277,7 @@ Object.assign(KIND, {
   },
   joss: {
     n: '燒金紙／鞭炮引燃火警',
+    look: 'joss',
     ch: '香',
     t: 140,
     col: C.red,
@@ -293,6 +303,7 @@ Object.assign(KIND, {
   },
   shore: {
     n: '岸際搜索·溺者未尋獲',
+    look: 'none',
     ch: '搜',
     t: 420,
     col: C.hosp,
@@ -311,6 +322,7 @@ Object.assign(KIND, {
   },
   schoolfood: {
     n: '學校集體食物中毒',
+    look: 'school',
     ch: '餐',
     t: 175,
     col: C.ems,
@@ -344,6 +356,7 @@ Object.assign(KIND, {
   },
   signfall: {
     n: '強風招牌搖晃欲墜',
+    look: 'home sign',
     ch: '牌',
     t: 160,
     col: C.cmd,
@@ -366,6 +379,7 @@ Object.assign(KIND, {
   },
   ucrash: {
     n: '出勤車禍·現場傷者',
+    look: 'ucrash',
     ch: '撞',
     t: 120,
     col: C.ems,

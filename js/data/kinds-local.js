@@ -5,6 +5,7 @@
 Object.assign(KIND, {
   bikefall: {
     n: '自行車摔傷',
+    look: 'bike',
     ch: '摔',
     t: 150,
     col: C.ems,
@@ -28,6 +29,7 @@ Object.assign(KIND, {
   },
   stairfall: {
     n: '樓梯跌落',
+    look: 'home',
     ch: '墜',
     t: 150,
     col: C.ems,
@@ -50,6 +52,7 @@ Object.assign(KIND, {
   },
   ringstuck: {
     n: '戒指手指受困',
+    look: 'home',
     ch: '戒',
     t: 170,
     col: C.cmd,
@@ -69,6 +72,7 @@ Object.assign(KIND, {
   },
   drainfall: {
     n: '人孔掉落受困',
+    look: 'manhole',
     ch: '孔',
     t: 160,
     col: C.cmd,
@@ -89,6 +93,7 @@ Object.assign(KIND, {
   },
   snake: {
     n: '捕蛇',
+    look: 'home snake',
     ch: '蛇',
     t: 200,
     col: '#9ac95d',
@@ -117,6 +122,7 @@ Object.assign(KIND, {
 Object.assign(KIND, {
   acfire: {
     n: '冷氣室外機起火',
+    look: 'home acunit',
     ch: '冷',
     t: 190,
     col: C.red,
@@ -140,6 +146,7 @@ Object.assign(KIND, {
   },
   tinfire: {
     n: '鐵皮屋火警',
+    look: 'tin',
     ch: '鐵',
     t: 230,
     col: C.red,
@@ -163,6 +170,7 @@ Object.assign(KIND, {
   },
   asthma: {
     n: '氣喘發作',
+    look: 'home',
     ch: '喘',
     t: 140,
     col: C.ems,
@@ -184,6 +192,7 @@ Object.assign(KIND, {
   },
   hypogly: {
     n: '低血糖昏迷',
+    look: 'home',
     ch: '糖',
     t: 150,
     col: C.ems,
@@ -206,6 +215,7 @@ Object.assign(KIND, {
   },
   seizure: {
     n: '癲癇發作',
+    look: 'home',
     ch: '癇',
     t: 140,
     col: C.ems,
@@ -227,6 +237,7 @@ Object.assign(KIND, {
   },
   stroke: {
     n: '疑似中風',
+    look: 'home',
     ch: '中',
     t: 140,
     col: C.ems,
@@ -248,6 +259,7 @@ Object.assign(KIND, {
   },
   balcony: {
     n: '幼童受困陽台外',
+    look: 'apt airbag:8.4 ladder',
     ch: '陽',
     t: 170,
     col: C.cmd,
@@ -270,6 +282,7 @@ Object.assign(KIND, {
   },
   bathfall: {
     n: '浴室跌倒無法起身',
+    look: 'home',
     ch: '浴',
     t: 160,
     col: C.ems,
