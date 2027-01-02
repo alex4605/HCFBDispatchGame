@@ -182,6 +182,16 @@ const CLICK = async ({ n, seed }) => {
     R = w.playRnd(seed * 77 + 1),
     kinds = new Set(),
     pick = (/** @type {any[]} */ a) => a[Math.floor(R() * a.length)];
+  /** 各部分花的毫秒數，以及最慢的幾顆按鈕 @type {Record<string, number>} */
+  const ms = {},
+    slow = new Map();
+  const lap = (/** @type {string} */ k, /** @type {() => void} */ f) => {
+    const t = performance.now();
+    f();
+    const d = Math.round(performance.now() - t);
+    ms[k] = (ms[k] || 0) + d;
+    return d;
+  };
   const NO = /重新開始|刪除|離開遊戲|匯入|匯出|載入存檔|讀取|回主選單|新遊戲|全螢幕/;
   S.money = 5e4;
   S.cc.dispOn = 1;
@@ -192,33 +202,44 @@ const CLICK = async ({ n, seed }) => {
       if (q < 0.5) selStn = Math.floor(R() * S.nst);
       else if (q < 0.6) selHosp = Math.floor(R() * HOSP.length);
       else if (S.inc.length) sel = pick(S.inc).id;
-      W.run('選取', () => ui());
+      lap('選取', () => W.run('選取', () => ui()));
     }
-    for (let j = 0; j < 3; j++) W.run('模擬', () => step(0.1));
-    const bs = [...document.querySelectorAll('button,[data-hq],[role=tab],summary,select')].filter((e) => {
+    lap('模擬', () => {
+      for (let j = 0; j < 3; j++) W.run('模擬', () => step(0.1));
+    });
+    /** @type {any[]} */
+    let bs = [];
+    lap('找按鈕', () => {
+      bs = [...document.querySelectorAll('button,[data-hq],[role=tab],summary,select')].filter((e) => {
         const x = /** @type {HTMLButtonElement} */ (e);
         return !x.disabled && x.offsetParent && !NO.test(x.textContent + (x.title || ''));
-      }),
-      b = pick(bs);
+      });
+    });
+    const b = pick(bs);
     if (b) {
       const nm = (b.id || '') + (b.textContent || '').trim().slice(0, 14);
       kinds.add(nm);
-      W.run('按 ' + nm, () => {
-        if (b.tagName !== 'SELECT') return b.click();
-        b.selectedIndex = Math.floor(R() * b.options.length);
-        b.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      const d = lap('點按', () =>
+        W.run('按 ' + nm, () => {
+          if (b.tagName !== 'SELECT') return b.click();
+          b.selectedIndex = Math.floor(R() * b.options.length);
+          b.dispatchEvent(new Event('change', { bubbles: true }));
+        }),
+      );
+      slow.set(nm, Math.max(d, slow.get(nm) || 0));
     }
     if (i % 10 === 0) {
-      W.run('畫面', () => draw());
-      W.text(document.body.innerText, '按過「' + (b ? (b.textContent || '').trim().slice(0, 16) : '') + '」之後');
+      lap('畫面', () => W.run('畫面', () => draw()));
+      lap('讀文字', () =>
+        W.text(document.body.innerText, '按過「' + (b ? (b.textContent || '').trim().slice(0, 16) : '') + '」之後'),
+      );
     }
     if (i % 50 === 0)
       await new Promise((f) => {
         setTimeout(f, 0);
       });
   }
-  return { bad: W.done(), kinds: kinds.size };
+  return { bad: W.done(), kinds: kinds.size, ms, slow: [...slow].sort((x, y) => y[1] - x[1]).slice(0, 6) };
 };
 
 /** @param {any} b 瀏覽器 @param {number} seed @param {number} max */

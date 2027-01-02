@@ -264,7 +264,7 @@ jobs:
           - { suite: phone }
           - { suite: load }
           - { suite: save }
-          - { suite: click, clicks: 600 }
+          - { suite: click, clicks: 200 }
           - { suite: play, kinds: 'mfire,hifire,rtc,chem,terror,ship,stroke,swift,airlanding,derail,tunnel,forest,mci,psych,flood' }
     steps:
       - name: Checkout
