@@ -347,65 +347,21 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     }
     const cx = r[0] + r[2] / 2,
       cy = r[1] + r[3] / 2,
-      sz = Math.min(r[2], r[3]);
+      M = tacPR(G.t) * 2.7,
+      ok = !!B.treeClr;
+    tacSprite(g, 'ft' + n.c, [r, k, ok].join(), [r[0] - M, r[1] - M, r[0] + r[2] + M, r[1] + r[3] + M], (q) =>
+      k === 'fsign' ? raSign(q, r, M, ok) : ok ? raLogs(q, r, M) : raTree(q, r, M, n.c),
+    );
     if (k === 'ftree') {
-      if (B.treeClr) {
-        // 已鋸除：整齊堆放在路側的原木段
-        g.fillStyle = '#6b4c32';
-        for (let i = 0; i < 3; i++) g.fillRect(r[0] + r[2] * 0.14, r[1] + r[3] * (0.14 + i * 0.12), r[2] * 0.34, 4);
-      } else {
-        // 橫倒路中的粗樹幹＋綠葉樹冠
-        g.save();
-        g.translate(cx, cy);
-        g.rotate(-0.22);
-        g.fillStyle = '#5e4028';
-        g.fillRect(-r[2] * 0.42, -4, r[2] * 0.62, 8);
-        g.fillStyle = '#3f6e34';
-        for (const [ox, oy, rd] of [
-          [r[2] * 0.18, -6, sz * 0.22],
-          [r[2] * 0.28, 4, sz * 0.2],
-          [r[2] * 0.08, 7, sz * 0.18],
-          [r[2] * 0.22, -1, sz * 0.16],
-        ]) {
-          g.beginPath();
-          g.arc(ox, oy, rd, 0, TAU);
-          g.fill();
-        }
-        g.restore();
-      }
       g.fillStyle = B.treeClr ? '#86efac' : '#bef264';
       g.font = '600 10px ' + FONT;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(B.treeClr ? '✓ 路樹已清除' : '🌳 倒塌路樹', cx, r[1] + r[3] - 3);
+      tacHaloTxt(g, B.treeClr ? '✓ 路樹已清除' : '🌳 倒塌路樹', cx, r[1] + r[3] - 3);
       return true;
     }
-    // 倒塌招牌
-    if (B.treeClr) {
-      g.fillStyle = '#475569';
-      g.fillRect(r[0] + r[2] * 0.12, r[1] + r[3] * 0.15, r[2] * 0.32, r[3] * 0.18);
-    } else {
-      g.save();
-      g.translate(cx, cy);
-      g.rotate(0.18);
-      g.fillStyle = '#1e3a5f';
-      g.strokeStyle = '#cbd5e1';
-      g.lineWidth = 2;
-      g.fillRect(-r[2] * 0.36, -r[3] * 0.18, r[2] * 0.72, r[3] * 0.36);
-      g.strokeRect(-r[2] * 0.36, -r[3] * 0.18, r[2] * 0.72, r[3] * 0.36);
-      g.fillStyle = '#f59e0b';
-      g.fillRect(-r[2] * 0.26, -r[3] * 0.08, r[2] * 0.52, r[3] * 0.16);
-      g.restore();
-      if (B.pwScn && B.pwOn) {
-        g.strokeStyle = '#fde047';
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(r[0] + 4, r[1] + 6);
-        g.lineTo(cx, cy);
-        g.lineTo(r[0] + r[2] - 4, r[1] + r[3] * 0.35);
-        g.stroke();
-      }
-    }
+    if (!ok && B.pwScn && B.pwOn)
+      raLine(g, [r[0] + 4, r[1] + 6, cx, cy, r[0] + r[2] - 4, r[1] + r[3] * 0.35], '#fde047', 1.6);
     g.fillStyle = B.treeClr ? '#86efac' : B.pwOn ? '#fde047' : '#fdba74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';
@@ -425,29 +381,7 @@ function tacMinorDraw(g, G, B, n, x, r, k, dark) {
     g.arc(r[0] + r[2] / 2, r[1] + r[3] / 2, Math.min(r[2], r[3]) * 0.46, 0, TAU);
     g.stroke();
     g.setLineDash([]);
-    g.strokeStyle = '#c9c4b8';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    for (let i = 0; i <= 8; i++) {
-      const u = i / 8,
-        xx = r[0] + r[2] * u,
-        yy = r[1] + r[3] * (0.3 + 0.4 * u) + Math.sin(u * 9) * 6;
-      i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
-    }
-    g.stroke();
-    if (B.pwOn && Math.sin(S.t * 13 + n.c) > 0.3) {
-      const sx = r[0] + r[2] * (0.3 + 0.4 * rng()),
-        sy = r[1] + r[3] * 0.5;
-      g.strokeStyle = '#ffe27a';
-      g.lineWidth = 1.5;
-      for (let i = 0; i < 5; i++) {
-        const a = rng() * TAU;
-        g.beginPath();
-        g.moveTo(sx, sy);
-        g.lineTo(sx + Math.cos(a) * 8, sy + Math.sin(a) * 8);
-        g.stroke();
-      }
-    }
+    raWire(g, r, tacPR(G.t) * 2.7, !!B.pwOn, n.c);
     g.fillStyle = B.pwOn ? '#e9c13b' : '#7d7a74';
     g.font = '600 10px ' + FONT;
     g.textAlign = 'center';
