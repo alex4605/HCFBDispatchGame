@@ -279,6 +279,23 @@ export function sfxRescue(): void {
   );
 }
 
+/** 成就解鎖：比結案音長一點的上行琶音，最後一個音留長 */
+export function sfxAch(): void {
+  const ac = sfxReady('fx', 1500, 'ach');
+  if (!ac) return;
+  sfxSeq(
+    ac,
+    [
+      [0, 0.09, 523, 523, 'triangle', 0.55],
+      [0.09, 0.09, 659, 659, 'triangle', 0.6],
+      [0.18, 0.09, 784, 784, 'triangle', 0.65],
+      [0.27, 0.5, 1047, 1047, 'sine', 0.8],
+      [0.27, 0.5, 1319, 1319, 'sine', 0.35],
+    ],
+    0.085,
+  );
+}
+
 /** 案件順利結案確認音（沉穩 CAD 三音和弦） */
 export function sfxClear(): void {
   const ac = sfxReady('fx', 1800, 'clear');
