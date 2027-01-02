@@ -196,7 +196,7 @@ function tacBusPax(g, B, r) {
   }
 }
 
-/** 車身：車頂、車窗與下車的乘客 @param {any} g @param {any} _G @param {any} B @param {any} n @param {any} _x @param {any} r @param {string} k @param {any} dark */
+/** 車身：車頂、車窗與下車的乘客 @param {any} g @param {any} _G @param {any} B @param {any} n @param {any} _x @param {any} r @param {string | undefined} k @param {any} dark */
 function tacBusDraw(g, _G, B, n, _x, r, k, dark) {
   if (!tacBusOn(B)) return false;
   const o = { k: 'bus', col: '#2f7d6b', all: 11.8 };

@@ -292,7 +292,7 @@ const TAC_NO_RESC = 240; // 開場就清查過的瓦礫，等救助組多久還�
  */
 function tacRubbleBack(B, x) {
   if (!x.rub || !((x.sl || 0) >= 2) || x.loc || !(x.hid > 0)) return false;
-  if (!x.hidW && S.t - B.t0 < TAC_NO_RESC) return false;
+  if (!x.hidW && S.t - (B.t0 || 0) < TAC_NO_RESC) return false;
   if (B.sq.some((q) => (q.ty === 'resc' || q.usar) && !q.down && !q.gone && q.task !== 'rit')) return false;
   x.sl = 1;
   x.s2 = 0;
