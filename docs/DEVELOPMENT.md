@@ -131,6 +131,7 @@ git push origin v0.2.0
   - `tac-plant` 液氨外洩、粉塵爆炸
 - **戰術版面**：`js/tac/building/tac-layout.js` 的 `tacLayout` 依格局呼叫 `-house`（透天）、`-open`（開放式）、`-corridor`（走廊式）擺房間，再依序鏡射、開門、開窗、定入口、編房號；新增格局寫成一個收 `tacLayBlocks` 積木的函式。
 - **建立戰術板**：`js/tac/tac-init.js` 的 `tacBuild` 只列步驟，內容在 `building/tac-build-layout.js`（每格初始狀態、樓層用途）、`fire/tac-build-origin.js`（起火位置、火勢、受困者）、`building/tac-build-doors.js`（門鎖、防火門、瓦斯桶）。步驟順序就是取亂數的順序，調動會改變模擬結果。軌道、坍陷、高空、航空器、變電箱、人潮的開場在 `tac-major-init.js` 的 `TAC_MAJOR_INIT`。
+- **用水紀錄**：`js/sim/water-use.js` 在 `stepWater` 每步把打出去的水記進 `inc.wu`（公升，換算同供水面板），補進水箱的水等真的打出去才算。只做記錄：不用 `rng()`，其他模擬程式也不可讀 `inc.wu` 來決定勝負。用水最多的 5 件火警在 `S.stats.wat`。
 - **小組命令與屋外作業**：下命令從 `squad/tac-orders-do.js` 的 `tacOrderDo` 進去，佔水、周界防護、過渡射水、砲塔等各自的下法在 `tac-orders-kinds.js`。屋外每幀的工作由 `tac-squad-tasks.js` 的 `TAC_OUT_WORK` 對照表決定，射水在 `tac-squad-out-water.js`、雲梯在 `tac-squad-out-ladder.js`；新增屋外任務就加一項。
 - **戰術 AI**：`js/tac/command/tac-ai.js` 的 `tacAI` 每 1.5 秒跑一輪，依啟用的職務（`M`）呼叫 `-site`（站點與增援）、`-safety`（安全與 RIT）、`-attack`（水源與攻擊）、`-chem`（化災與氣體）、`-search`（搜救與雲梯）；共用資料放在 `tacAiCtx`，沒任務的小組由 `tacAiSquad` 依序找第一件能做的事。順序就是優先順序，調動會改變模擬結果。
 - **鐵皮鋼構坍塌**：`js/tac/building/tac-steel.js`。單層或低矮的開放式廠房（牆體是 `tin` 或 `plant`，`B.steel` 為 1）看最旺那一間烤了多久，整層猛燒約 17 分鐘（現場時間）塌屋頂；水泥建物仍用 `tac-command-support.js` 的穩定度。塌的樓層都記在 `B.cz`，塌下來壓到人由 `tacCollapse` 處理。危險或坍塌的樓層只能從屋外射水（`tacCanStruct`），砲塔要打到熄並灌水浸透。屋頂塌下來後，屋頂上的火與人都落到頂樓，隔壁受熱變三倍（`TAC_STEEL_EXP`）。

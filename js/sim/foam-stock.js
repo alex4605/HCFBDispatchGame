@@ -2,7 +2,7 @@
 // 現場時間：遊戲 1 秒＝現場 10 秒，所以現場 1 分鐘＝6 模擬秒。不使用亂數
 'use strict';
 
-/** 沒開現場圖的案件：整段處置時間裡瞄子實際打開的比例，讓原液用量和開現場圖時差不多 */
+/** 沒開現場圖的案件打泡沫的時間比例，讓原液用量和開現場圖時差不多（用水的比例另見 WAG_STRAT） */
 const FOAM_STRAT = 0.2;
 /** 混合比 */
 const FOAM_MIX = { A: 0.005, B: 0.03 };
@@ -104,7 +104,7 @@ function foamStep(inc, use, eff, dt) {
     // 用水量 × CAFS 車的比例 × 0.5%；正在打 B 類的那一刻不重複算
     const cn = us.filter((/** @type {any} */ u) => u.cafs && foamOurs(u)).length / us.length;
     if (cn && inc.fbAt !== S.t && !lgOut('fa')) {
-      const L = ((use * WS_LPM) / 6) * dt * cn * FOAM_MIX.A * (inc.tac ? 1 : FOAM_STRAT),
+      const L = ((use * WS_LPM) / 6) * dt * cn * FOAM_MIX.A * (inc.tac ? 1 : FOAM_STRAT / WAG_STRAT),
         O = foamBill(inc);
       O.A += L;
       if (!inc.train) O.a += lgTake('fa', L * FOAM_A_P);

@@ -203,7 +203,8 @@ function dWater(inc, d) {
       eff +
       ' 線（最多可帶 ' +
       wspLineCap(inc) +
-      ' 線） · 耗水 ' +
+      ' 線） · ' +
+      (inc.tac ? '耗水 ' : '平均耗水 ') +
       wspLpm(use) +
       ' L/min · 供水 ' +
       wspLpm(inflow) +
@@ -234,6 +235,7 @@ function dWater(inc, d) {
       ' · 建議 ' +
       recLines(inc) +
       ' 線</div>' +
+      wuRowHTML(inc) +
       wyeHTML(inc) +
       '</div>';
   }

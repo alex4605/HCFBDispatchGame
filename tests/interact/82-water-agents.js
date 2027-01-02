@@ -38,7 +38,7 @@ const hw = createAppSandbox({ seed: 82 }).run(`(() => {
   S.units.filter((u) => u !== one && u.inc === only).forEach((u) => (u.inc = -1 - only));
   reindex();
   one.st = 'work'; one.vstats = { ...vs0, waterSave: 0.65 };
-  o.save = Math.abs(wagUse(inc, 2) / (wyeLoad(inc, 2) * LPS) - 0.65) < 1e-9;
+  o.save = Math.abs(wagFull(inc, 2) / (wyeLoad(inc, 2) * LPS) - 0.65) < 1e-9;
   TAC_OPS_CLICK.tfoam('off', inc, B); o.saveOff = wagSave(inc) === 1; TAC_OPS_CLICK.tfoam('auto', inc, B);
   one.st = st0; one.vstats = vs0;
   S.units.filter((u) => u.inc === -1 - only).forEach((u) => (u.inc = only));

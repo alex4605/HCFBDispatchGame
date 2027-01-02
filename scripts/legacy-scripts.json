@@ -183,6 +183,7 @@
   "js/sim/duty-injury-risk.js",
   "js/sim/logistics.js",
   "js/sim/foam-stock.js",
+  "js/sim/water-use.js",
   "js/sim/logistics-use.js",
   "js/sim/donate-gear.js",
   "js/sim/sim.js",

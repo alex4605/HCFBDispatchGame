@@ -16,6 +16,7 @@ function wmSideHTML(inc) {
     tenderHTML(inc, true) +
     wspCardHTML(inc, wagUse(inc, eff), cap, 'map') +
     (tp[1] ? row('車上水箱', Math.round((tp[0] / tp[1]) * 100) + '%') : '') +
+    wuRowHTML(inc) +
     row('水線', '出水 ' + eff + ' / 可用 ' + cap + ' 線') +
     '</div>'
   );
