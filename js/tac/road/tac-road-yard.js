@@ -145,7 +145,7 @@ function tacRsPitPanel(g, G, B, S0, e) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(240,238,232,.85)';
-    tacHaloTxt(g, '地下剖面（只能經人孔進出）', r[0] + 6, r[1] + r[3] + 10);
+    tacHaloTxt(g, '地下剖面（只能經人孔進出）', r[0] + 6, r[1] + Math.max(7, p / 2));
   }
   // 豎井的爬梯
   g.strokeStyle = 'rgba(190,188,180,.55)';
