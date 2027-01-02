@@ -233,7 +233,7 @@ function sdayHQHTML() {
               SDAY.resilience.lead[lv] +
               ' 秒 · 持續約 ' +
               SDAY.resilience.dur[lv] +
-              ' 秒 · UXO／空襲／紅軍反特攻／國軍悍馬聯防') +
+              ' 秒 · UXO／空襲／紅軍反特攻／國軍越野車聯防') +
       '</span></button>';
   }
   h += '</div>';

@@ -70,7 +70,7 @@ function artAt(g, x, y, a, len, fn) {
     g.restore();
   }
 }
-/** 悍馬車 @param {'open'|'hardtop'|'turret'} v */
+/** 軍用越野車 @param {'open'|'hardtop'|'turret'} v */
 const artHmv = (g, x, y, a, id, v) =>
   artAt(g, x, y, a, 0.25, (q, L) => tacRtfCar(q, 'infantry', L, L * 0.47, 0, 0, id, 0, v));
 /** 警車 @param {'patrol'|'swat'|'npasog'} k @param {string} [v] 差分 */

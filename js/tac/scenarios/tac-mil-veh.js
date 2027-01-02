@@ -1,7 +1,7 @@
-// 軍用悍馬車的俯視圖
+// 軍用越野車的俯視圖
 'use strict';
 
-// 國軍軍用悍馬車（HMMWV）俯視圖（三種差分：open 開頂式、hardtop 典型硬頂式、turret 機槍盾砲塔式）
+// 國軍越野車（HMMWV）俯視圖（三種差分：open 開頂式、hardtop 典型硬頂式、turret 機槍盾砲塔式）
 // 具備車頂機槍盾旋轉警戒動畫、車尾鞭狀天線擺動動畫與微弱琥珀色戰術編隊識別閃燈
 function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
   const v = variant || (tier === 'marine' ? 'turret' : ['open', 'hardtop', 'turret'][(id || 0) % 3]);
@@ -78,7 +78,7 @@ function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
 
   // ===== 三種車頂差分 =====
   if (v === 'open') {
-    // 1) 開頂式悍馬車：外露座艙與人員板凳、方向盤、裝備箱與黑色管狀防滾架
+    // 1) 開頂式軍用越野車：外露座艙與人員板凳、方向盤、裝備箱與黑色管狀防滾架
     g.fillStyle = '#232b17';
     g.fillRect(-hl * 0.92, -hw * 0.82, hl * 1.14, wid * 0.82); // 開放式車廂底板
     g.strokeStyle = 'rgba(0,0,0,.45)';
@@ -122,7 +122,7 @@ function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
     g.lineTo(-hl * 0.84, hw * 0.84);
     g.stroke();
   } else if (v === 'hardtop') {
-    // 2) 典型硬頂式悍馬車：完整迷彩硬頂＋結構加強筋＋指揮艙蓋＋後置備胎與雙油桶架
+    // 2) 典型硬頂式軍用越野車：完整迷彩硬頂＋結構加強筋＋指揮艙蓋＋後置備胎與雙油桶架
     g.fillStyle = isRes ? '#4c5530' : '#3e4a26';
     g.fillRect(-hl * 0.56, -hw * 0.86, hl * 0.78, wid * 0.86);
     g.strokeStyle = 'rgba(0,0,0,.4)';
@@ -157,7 +157,7 @@ function tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier) {
     g.fillStyle = '#4e5d32';
     g.fillRect(-hl * 0.72, hw * 0.18, hl * 0.13, wid * 0.26);
   } else {
-    // 3) 機槍盾砲塔式悍馬車：裝甲硬頂＋360° 旋轉槍塔環＋三面裝甲機槍盾＋重機槍＋槍手頭盔（即時轉向警戒動畫）
+    // 3) 機槍盾砲塔式軍用越野車：裝甲硬頂＋360° 旋轉槍塔環＋三面裝甲機槍盾＋重機槍＋槍手頭盔（即時轉向警戒動畫）
     g.fillStyle = isRes ? '#4c5530' : '#3f4a26';
     g.fillRect(-hl * 0.46, -hw * 0.86, hl * 0.68, wid * 0.86);
     g.strokeStyle = 'rgba(0,0,0,.45)';

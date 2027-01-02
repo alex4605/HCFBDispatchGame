@@ -52,7 +52,7 @@ const milMaskFront = (hat, tags) => (/** @type {any} */ K) =>
     'stroke="' + K[2] + '" stroke-width="0.4"',
   );
 
-/** 背後的悍馬車 @param {string} c @param {boolean} gun 車頂有沒有機槍架 */
+/** 背後的軍用越野車 @param {string} c @param {boolean} gun 車頂有沒有機槍架 */
 const pkHumvee = (c, gun) =>
   pkP('M60 54 V36 L66 24 H94 V54 Z', c) +
   pkP('M68 34 L71 27.6 H79 V34 Z M82 27.6 H92 V34 H82 Z', '#1b2114') +
@@ -125,7 +125,7 @@ const MIL_CAST = {
       '<circle cx="48" cy="52" r="4" fill="#39423a" stroke="#0d100c" stroke-width="0.9"/><path d="M46 50.6 H50 M46 52.2 H50 M46 53.8 H50" stroke="#0d100c" stroke-width="0.7"/>',
     front: milMaskFront(KEVLAR_ARMY, pkMilTags('救災', '#f2c94c', '#2a2208')),
   },
-  // 演習對抗：常備步兵，防彈背心與護目鏡，後面是架機槍的悍馬車
+  // 演習對抗：常備步兵，防彈背心與護目鏡，後面是架機槍的軍用越野車
   fight: {
     ...MIL_BASE,
     defs: PK_CAMO.digi,

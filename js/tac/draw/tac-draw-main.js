@@ -13,7 +13,7 @@ function drillGuardOn(inc) {
   return roads > (inc.id & 1);
 }
 
-// 非 RTF／非精神急症戰術場景的警方／國軍支援圖層：巡邏車／悍馬車、交通錐與指揮棒交管、外圍警戒封鎖線、明顯死亡現場保全
+// 非 RTF／非精神急症戰術場景的警方／國軍支援圖層：巡邏車／軍用越野車、交通錐與指揮棒交管、外圍警戒封鎖線、明顯死亡現場保全
 function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   if (!inc || B.rtf || B.psych) return;
   const roadSides = TAC_SIDES.filter((s) => B.sd && B.sd[s] && B.sd[s].road);
@@ -22,7 +22,7 @@ function tacDrawPoliceSupport(g, inc, B, G, vf, T) {
   const bd = G.band,
     ur = tacPR(G.t),
     flash = Math.floor(tacLightClock() * 6) % 2;
-  // 國軍救災支援班（非假想敵場）若搭悍馬車抵達，停放於進場側道路旁
+  // 國軍救災支援班（非假想敵場）若搭軍用越野車抵達，停放於進場側道路旁
   if (B.mil && B.mil.on && !B.mil.gone && B.mil.veh) {
     const s = B.arr && B.sd[B.arr] && B.sd[B.arr].road ? B.arr : roadSides[0],
       b = bd[s],
@@ -104,7 +104,7 @@ function tacPolCtl(g, inc, B, G, c, si, o) {
     g.stroke();
   }
   if (o.tape) tacPolTape(g, [P(at, 0.02), P(at, 0.98)]);
-  // 城鎮韌性防空演習或重大災害期間，一定比例換成國軍步兵班／後備步兵班的悍馬車協助交管
+  // 城鎮韌性防空演習或重大災害期間，一定比例換成國軍步兵班／後備步兵班的軍用越野車協助交管
   const day = inc.sd && S.sday && [S.sday.cur, S.sday.wrap].some((x) => x && x.id === inc.sd && x.lv >= 1),
     n = (inc.id | 0) + si,
     mil = (inc.drill && n % 2 === 0) || (day && !inc.drill && n % 3 === 0),

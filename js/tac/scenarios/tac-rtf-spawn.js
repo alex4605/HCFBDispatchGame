@@ -71,7 +71,7 @@ function tacRtfSpawnPol(inc, B, tier, silent) {
           n +
           '人）搭乘' +
           (TAC_HMMWV_NM[hmmwv || ''] || '') +
-          '悍馬車抵達投入警戒與壓制作業（現場警軍 ' +
+          '軍用越野車抵達投入警戒與壓制作業（現場警軍 ' +
           R.pol.length +
           '/' +
           R.maxPol +
@@ -89,7 +89,7 @@ function tacRtfSpawnPol(inc, B, tier, silent) {
           '警方指揮',
           '國防部同意支援：海軍陸戰隊特勤隊（ROCMCSSC）' +
             n +
-            ' 人搭乘機槍盾悍馬車抵達，攜帶化防裝備，編入第 ' +
+            ' 人搭乘機槍盾軍用越野車抵達，攜帶化防裝備，編入第 ' +
             R.pol.length +
             ' 組投入攻堅。',
         );

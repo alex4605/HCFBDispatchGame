@@ -158,7 +158,7 @@ function tacMilSync(inc, B) {
       '（' +
       M2.n +
       ' 人）' +
-      (M2.veh ? '搭乘' + (M2.veh === 'open' ? '開頂式' : '硬頂式') + '悍馬車抵達現場' : '徒步抵達現場') +
+      (M2.veh ? '搭乘' + (M2.veh === 'open' ? '開頂式' : '硬頂式') + '軍用越野車抵達現場' : '徒步抵達現場') +
       '，納入指揮官調度！未配呼吸器與重機具，可協助安全區輕搜救、搬運與疏導。',
   );
   tacEvt(inc, B, 'milestone', '🪖 ' + M2.nm + '到場支援救災（' + M2.n + ' 人，可指揮）');
@@ -221,7 +221,7 @@ function tacMilHTML(B) {
         '（' +
         (q ? q.n : M2.n) +
         ' 人・' +
-        (M2.veh ? (M2.veh === 'open' ? '開頂悍馬' : '硬頂悍馬') : '徒步') +
+        (M2.veh ? (M2.veh === 'open' ? '開頂越野車' : '硬頂越野車') : '徒步') +
         '）';
   return (
     '<div class="row"><span>🪖 國軍救災支援</span><span><b style="color:#a3e635">' +

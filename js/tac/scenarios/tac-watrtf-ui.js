@@ -267,8 +267,8 @@ function tacWatRtfHTML(inc, B) {
           '</div>';
     if (cnt.infantry[0] || cnt.reserve[0]) {
       const mBits = [];
-      if (cnt.infantry[0]) mBits.push('步兵班：' + cnt.infantry[0] + ' 班（' + cnt.infantry[1] + '人・悍馬車）');
-      if (cnt.reserve[0]) mBits.push('後備步兵班：' + cnt.reserve[0] + ' 班（' + cnt.reserve[1] + '人・悍馬車）');
+      if (cnt.infantry[0]) mBits.push('步兵班：' + cnt.infantry[0] + ' 班（' + cnt.infantry[1] + '人・軍用越野車）');
+      if (cnt.reserve[0]) mBits.push('後備步兵班：' + cnt.reserve[0] + ' 班（' + cnt.reserve[1] + '人・軍用越野車）');
       h += '<div class="sub" style="color:#bef264">・🪖 ' + mBits.join('　') + '</div>';
     }
     const actBits = [];

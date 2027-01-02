@@ -362,7 +362,7 @@ function rtfArmyCard(R, tier, compact) {
     milSVG('fight', tier, compact),
     tier === 'reserve' ? '後備步兵班' : '陸軍步兵班',
     tier === 'reserve' ? '#e3cb8a' : '#bef264',
-    '<span style="color:#ecfccb">到場 ' + g.length + ' 組、' + men + ' 人 · ' + cars + '悍馬車</span>',
+    '<span style="color:#ecfccb">到場 ' + g.length + ' 組、' + men + ' 人 · ' + cars + '軍用越野車</span>',
     tier === 'reserve'
       ? '動員召集的後備軍人，與警方一起警戒、搜索，也協助把冷區傷患搬出來。'
       : '常備部隊，壓制力比後備步兵班強，與警方一起搜索、攻堅。',
@@ -393,7 +393,7 @@ function portraitMilHTML(inc, B, opt) {
         ? M.gone
           ? '已撤至外圍休整'
           : M.on
-            ? '到場支援救災（' + M.n + ' 人）' + (M.veh ? '・搭乘悍馬車' : '・徒步')
+            ? '到場支援救災（' + M.n + ' 人）' + (M.veh ? '・搭乘軍用越野車' : '・徒步')
             : '抵達中'
         : '到場支援救災');
   return _portraitWrap(

@@ -1,4 +1,4 @@
-// 園區裡會動的人車：基地哨兵走動、行進的班兵、巡邏悍馬車；純畫面，用 S.t 換算位置，不用亂數、不改模擬狀態
+// 園區裡會動的人車：基地哨兵走動、行進的班兵、巡邏軍用越野車；純畫面，用 S.t 換算位置，不用亂數、不改模擬狀態
 'use strict';
 /** 折線上 t（0～1 循環）的位置與方向 @param {number[][]} P @param {boolean} loop 是否首尾相接 */
 function sitePath(P, t, loop) {
@@ -133,7 +133,7 @@ function siteLive(c, x0, x1, y0, y1) {
     if (!m.base || m.x0 > x1 || m.x0 + m.w <= x0 || m.y0 > y1 || m.y0 + m.h <= y0) continue;
     const t = siteTurn(m),
       B = BASE_LIVE[m.base](t & 1 ? m.h : m.w, t & 1 ? m.w : m.h, m);
-    // 巡邏悍馬車來回
+    // 巡邏軍用越野車來回
     B.cars.forEach((P, n) => {
       if (n && !now.march) return; // 平常一輛，日間勤務才兩輛
       const ph = (T * 0.12) / Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) + n * 0.4,

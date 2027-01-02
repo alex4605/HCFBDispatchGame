@@ -213,9 +213,9 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
               patrol: '巡邏',
               swat: '霹靂',
               npasog: '裝甲',
-              infantry: '步兵悍馬',
-              reserve: '後備悍馬',
-              marine: '悍馬',
+              infantry: '步兵越野車',
+              reserve: '後備越野車',
+              marine: '越野車',
               aladder: '攻堅梯車',
             })[k] || k) + cnt[k],
         )
@@ -266,7 +266,7 @@ function tacRtfDrawPerimeter(g, G, B, R, T) {
 }
 
 // 外圍警用／軍用車輛停車規劃：每條道路依車道寬切出固定車位（等間距、不重疊），車位依「離建物中心遠近」排序；
-// 車輛依裝甲等級（陸戰悍馬＞步兵悍馬／維安裝甲車＞後備悍馬／霹靂廂型車＞巡邏車）再依到場先後分配，排不下的移到畫面外
+// 車輛依裝甲等級（陸戰越野車＞步兵越野車／維安裝甲車＞後備越野車／霹靂廂型車＞巡邏車）再依到場先後分配，排不下的移到畫面外
 const TAC_POL_ARMOR = { aladder: 5, marine: 4, infantry: 3, npasog: 3, reserve: 2, swat: 2, patrol: 1 };
 const TAC_POL_VD = {
   patrol: [5, 2],

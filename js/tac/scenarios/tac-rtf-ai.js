@@ -308,7 +308,7 @@ function tacRtfPhase(inc, B, R, activeT, hasSpec, dt) {
 }
 
 // 依情境與波次決定下一個增援警力層級（巡邏警網先行，霹靂小組／維安特勤／陸戰隊特勤逐階接續）
-// 城鎮韌性演習（R.drill || R.opfor）期間，一定比例的員警／霹靂／NPASOG 會替換為陸軍步兵班與後備步兵班（乘悍馬車）
+// 城鎮韌性演習（R.drill || R.opfor）期間，一定比例的員警／霹靂／NPASOG 會替換為陸軍步兵班與後備步兵班（乘軍用越野車）
 function tacRtfPickTier(R, w, k) {
   if (R.mode === 'fist') return 'patrol';
   let base;

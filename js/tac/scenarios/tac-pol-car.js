@@ -1,5 +1,5 @@
 // 戰術指揮：警車俯視圖與警示燈（燈條、閃燈模式、巡邏車、SUV 型警車、國道警察「紅斑馬」）
-// 由 tac-pol-draw.js 拆出；人物、霹靂廂型車、裝甲車、悍馬車、警用機車仍在 tac-pol-draw.js
+// 由 tac-pol-draw.js 拆出；人物、霹靂廂型車、裝甲車、軍用越野車、警用機車仍在 tac-pol-draw.js
 'use strict';
 
 // 警用／軍用車輛警示燈條（紅藍交替＋路面反光）
@@ -145,8 +145,8 @@ function tacPolWheels(g, hl, hw, len, wid, xs, tw, tl) {
       );
 }
 
-// 俯視警用／軍用車輛（車頭朝 +x）：patrol 巡邏車（variant 'sedan'／'suv'）、swat 霹靂小組廂型車（variant 'police' 警察塗裝／'cib' 刑事局黑車）、npasog 維安特勤裝甲車、marine/infantry/reserve 軍用悍馬車
-// door：0 關門，±1 開啟該側車門（作為掩體）；variant：悍馬車差分 'open'（開頂式）|'hardtop'（典型硬頂）|'turret'（機槍盾砲塔）
+// 俯視警用／軍用車輛（車頭朝 +x）：patrol 巡邏車（variant 'sedan'／'suv'）、swat 霹靂小組廂型車（variant 'police' 警察塗裝／'cib' 刑事局黑車）、npasog 維安特勤裝甲車、marine/infantry/reserve 軍用越野車
+// door：0 關門，±1 開啟該側車門（作為掩體）；variant：軍用越野車差分 'open'（開頂式）|'hardtop'（典型硬頂）|'turret'（機槍盾砲塔）
 function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
   const hl = len / 2,
     hw = wid / 2,
@@ -229,7 +229,7 @@ function tacRtfCar(g, tier, len, wid, flash, door, id, T, variant, bSide) {
   } else if (tier === 'swat') tacPolVan(g, hl, hw, len, wid, on, T, id, variant);
   else if (isMil) tacHumvee(g, hl, hw, len, wid, T, id, variant, bSide, tier);
   else tacPolArmored(g, hl, hw, len, wid, on);
-  // 開啟的車門（約 55° 外開；廂型車為側滑門；開頂悍馬為帆布半門／無硬門）
+  // 開啟的車門（約 55° 外開；廂型車為側滑門；開頂越野車為帆布半門／無硬門）
   if (door && !(isMil && variant === 'open')) {
     if (tier === 'swat') {
       g.fillStyle = '#0b0f17';
