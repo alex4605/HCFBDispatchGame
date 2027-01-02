@@ -193,6 +193,8 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   const ea = ACH_ALL.find((x) => x.id === 'emsall'), es = [...KIND_SET.emsMeet]; es.forEach((k) => delete ACH.k[k]);
   const e0 = ea.v(), er = ea.r(); es.slice(1).forEach((k) => done(k, 0)); const e9 = ea.v() === es.length - 1 && ea.r() === '還差：' + KIND[es[0]].n; done(es[0], 0);
   o.emsall = e0 === 0 && er.includes('還差 ' + es.length + ' 種') && er.endsWith('…') && e9 && ea.v() === achMax(ea) && es.every((k) => KIND[k].cls === '救護');
+  // 左手護胎頭，右手護會陰：急產案處理好才算，逾時不算
+  const br = ACH_ALL.find((x) => x.id === 'birth'), br0 = br.v(); done('birth', 1); o.birth = br0 === 0 && br.v() === 1;
   // 萬中選一的勇者呀：玩家自己推播才算（有沒有人接單都算），自動推播、訓練、已推播過的不算
   const pn = ACH_ALL.find((x) => x.id === 'pioneer'), pc = (p) => ({ id: 6, k: 'ohca', z: 'city', pio: 0, t0: 0, log: [], radio: [], pm: {}, ...p });
   const p0 = pc(); callPioneer(p0); const v0 = pn.v();
@@ -216,12 +218,12 @@ const a = createAppSandbox({ seed: 7 }).run(`(() => {
   };
   o.jam = [stuck({ ma: 1 }, 0), stuck({}, 1), stuck({}, 0)].join(' ') === '0,0 0,0 0,1';
   S.inc = ji; S.units = ju; reindex(); trafficRebuildGrid(true);
-  // 被尾刀、究極尾刀：只看進線時刻 07:55～08:00；後者要能進戰術畫面；沒處理好也算、訓練案不算
+  // 被尾刀、究極尾刀：只看進線時刻 07:50～08:00；後者要能進戰術畫面；沒處理好也算、訓練案不算
   const lh = ACH_ALL.find((x) => x.id === 'lasthit'), lt = ACH_ALL.find((x) => x.id === 'lasttac'), li = S.inc;
   const late = (k, min, p) => { S.inc = [pc({ k, t0: DAY_LEN * 3 + ((min - 360) / 1440) * DAY_LEN + 0.01, ...p })]; return [lh.v(), lt.v()].join(''); };
-  const lr = [late('bee', 474), late('mfire', 474), late('bee', 475), late('mfire', 475), late('mfire', 480), late('mfire', 481), late('mfire', 477, { train: 1 })].join(' ');
+  const lr = [late('bee', 469), late('mfire', 469), late('bee', 470), late('mfire', 470), late('mfire', 480), late('mfire', 481), late('mfire', 1195), late('mfire', 477, { train: 1 })].join(' ');
   late('mfire', 477); const lc = S.inc[0]; S.inc = []; const l0 = lh.v() + lt.v(); achCase(lc, 0, null);
-  o.late = lr === '00 00 10 11 11 00 00' && l0 === 0 && lh.v() === 1 && lt.v() === 1; S.inc = li;
+  o.late = lr === '00 00 10 11 11 00 00 00' && l0 === 0 && lh.v() === 1 && lt.v() === 1; S.inc = li;
   // Squawk 7700：真的開一件迫降。剛通報不算，進入最後進場才算；返航、已在地面的小飛機、訓練案不算
   const sq = ACH_ALL.find((x) => x.id === 'sq7700'), oi = S.inc, t0 = S.t;
   const fly = (k, p) => { S.inc = []; const c = spawn({ k, ...p }); S.inc = [c]; return c; };

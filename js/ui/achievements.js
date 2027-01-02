@@ -73,10 +73,10 @@ const achMayLand = () =>
   S.inc.some((/** @type {any} */ i) => !i.train && achLandK(i) && (i.rev || (ldgWait(i) && i.ldg.st >= LDG_ST.final)))
     ? 1
     : 0;
-/** 交班前才進線：遊戲時鐘顯示 07:55～08:00 @param {any} inc */
+/** 交班前才進線：遊戲時鐘顯示 07:50～08:00 @param {any} inc */
 const achLateK = (inc) => {
   const m = gameMinOfDay(inc.t0);
-  return !inc.train && m >= 475 && m <= 480;
+  return !inc.train && m >= 470 && m <= 480;
 };
 /** @param {any} inc */
 const achLateTac = (inc) => achLateK(inc) && tacHas(inc);
@@ -179,6 +179,14 @@ const ACH_LIST = [
         v: () => KIND_SET.emsMeet.size - achUnmet(KIND_SET.emsMeet).length,
       },
       {
+        id: 'birth',
+        n: '左手護胎頭，右手護會陰',
+        d: '在救護車上完成一次接生，母嬰平安',
+        q: '兩個臍帶夾，乘客多一人',
+        m: 1,
+        v: () => ACH.k.birth || 0,
+      },
+      {
         id: 'pioneer',
         n: '萬中選一的勇者呀',
         d: '親自推播一次急救先鋒，通知附近的 CPR 志願者',
@@ -196,7 +204,7 @@ const ACH_LIST = [
       {
         id: 'lasthit',
         n: '被尾刀',
-        d: '遇到一件在 07:55～08:00 進線的案件',
+        d: '遇到一件在 07:50～08:00 進線的案件',
         q: '在你下班前，你只想聽到08:00的交班廣播...',
         m: 1,
         v: () => achLate('lasthit', achLateK),
@@ -204,7 +212,7 @@ const ACH_LIST = [
       {
         id: 'lasttac',
         n: '究極尾刀',
-        d: '遇到一件在 07:55～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
+        d: '遇到一件在 07:50～08:00 進線的複雜案件（可以進戰術畫面指揮的）',
         m: 1,
         v: () => achLate('lasttac', achLateTac),
       },
