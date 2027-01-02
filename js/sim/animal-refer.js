@@ -24,9 +24,7 @@ const referLeft = (inc) => Math.max(0, REFER_T - (S.t - inc.t0));
 /** 不派車、由勤指中心結案 @param {any} inc @param {number} g 評鑑增減 */
 function incCloseByDesk(inc, g) {
   statsRecord(inc, 1, g);
-  release(inc, 0);
-  S.inc.splice(S.inc.indexOf(inc), 1);
-  if (sel === inc.id) sel = null;
+  incEnd(inc, 0);
 }
 
 /** 轉報其他機關並結案 @param {any} inc @param {boolean} [auto] 派遣員依慣例轉出：評鑑加得少 */

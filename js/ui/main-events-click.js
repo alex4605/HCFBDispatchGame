@@ -377,9 +377,7 @@ const INC_CLICK = {
     let n2 = 0;
     for (const u of onScene(inc).slice())
       if (!keep.has(u.id) && !ambBusy(u)) {
-        u.inc = null;
-        crewDown(u);
-        home(u);
+        unitLeave(inc, u);
         n2++;
       }
     msg = n2 ? '已解除 ' + n2 + ' 輛多餘車輛返隊' : '現場沒有多餘車輛';
@@ -414,9 +412,7 @@ const INC_CLICK = {
     if (u && ambBusy(u)) {
       msg = u.cs + ' 車上有傷患，送醫交接完才能返隊';
     } else if (u) {
-      u.inc = null;
-      crewDown(u);
-      home(u);
+      unitLeave(inc, u);
       if (inc.rev) inc.rcHold = S.t + 60;
       sfxPtt('disp');
     }

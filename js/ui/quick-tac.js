@@ -243,7 +243,7 @@ function quickSpawn(Q, where) {
       reindex();
       return inc;
     }
-    S.inc.splice(S.inc.indexOf(inc), 1);
+    incEnd(inc, 0); // 還沒派車
   }
   return null;
 }

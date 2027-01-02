@@ -243,13 +243,9 @@ function stepUnit(u, dt) {
       u.txS = 0;
     } else u.txS = (u.txS || 0) + dt;
     if (!u.path.length || u.txS > TX_STUCK) {
-      if (u.path.length) [u.x, u.y] = u.path[u.path.length - 1];
-      else if (emsTxRefuse(u)) return;
-      u.path = [];
-      u.wait = emsHandoverWait(u);
-      u.st = 'give';
-      u.clean = 1;
-      u.txT = 0;
+      const stuck = u.path.length;
+      if (stuck) [u.x, u.y] = u.path[stuck - 1];
+      hospArrive(u, stuck);
       return;
     }
   }
@@ -441,15 +437,8 @@ function unitArrived(u, moved) {
       u.duty = null;
       home(u);
     }
-  } else if (u.st === 'hosp') {
-    if (emsHospRefuse(u)) return;
-    u.wait = emsHandoverWait(u);
-    u.st = 'give';
-  } else if (u.st === 'tx') {
-    if (emsTxRefuse(u)) return;
-    u.wait = emsHandoverWait(u);
-    u.st = 'give';
-    u.clean = 1;
+  } else if (u.st === 'hosp' || u.st === 'tx') {
+    hospArrive(u);
   } else if (moved || u.st === 'back') {
     if (unitBackIn(u) || !moved) return;
     if (rng() < 0.04) {

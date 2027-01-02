@@ -28,8 +28,7 @@ function shoreQuit(inc) {
   if (!inc || inc.k !== 'shore') return false;
   repLose(SHORE_QUIT_REP, '提早結束岸際搜索', inc);
   statsRecord(inc, 0, -SHORE_QUIT_REP);
-  release(inc, 0);
-  S.inc.splice(S.inc.indexOf(inc), 1);
+  incEnd(inc, 0);
   msg = '已提早結束岸際搜索：' + inc.addr + '（評鑑 -' + SHORE_QUIT_REP + '）';
   cxShorePol(inc, '岸際搜索提早撤收');
   return true;

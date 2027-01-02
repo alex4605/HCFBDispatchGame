@@ -1,8 +1,9 @@
 {
   "js/data/train-levels.js": ["tacHistBoards", "tacHistStageUnits"],
-  "js/sim/borrow.js": ["tacHistBoards", "tacHistRecallToStage"],
+  "js/sim/borrow.js": ["tacHistBoards"],
   "js/sim/case-build.js": ["tacIsHistoric", "tacSecFoot"],
   "js/sim/case-hooks.js": ["shipClose", "stnRemember"],
+  "js/sim/case-leave.js": ["tacHistRecallToStage"],
   "js/sim/chem-response-team.js": ["rr"],
   "js/sim/cit-joint.js": ["TAC_CIT_PROFILES"],
   "js/sim/civil.js": ["hqGearStore"],

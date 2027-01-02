@@ -291,18 +291,12 @@ function tacEMS(inc, B, dt) {
       u.load -= dt;
       if (u.load <= 0) {
         u.load = 0;
-        const th = toHosp(u);
-        if (th.p) {
+        const th = hospDepart(u, inc, { carry: u.carryP, off: 1 });
+        if (th) {
           const n = u.carryP.length,
             red = u.carryP.some((p) => p.sev === 'red');
           tacSfx(B, 'ambClose');
-          u.path = th.p;
-          u.st = 'tx';
-          u.txT = 0;
-          hospBoard(u, inc, true, u.carryP);
-          unpark(u);
           if (inc.train && u.trainee) u.trInc = inc.id;
-          u.inc = null;
           // CIT 的當事人離場時已經算過一次送醫，這裡不重複計
           B.txL = (B.txL || 0) + n;
           B.tx = B.psych ? Math.max(B.tx || 0, B.txL) : (B.tx || 0) + n;

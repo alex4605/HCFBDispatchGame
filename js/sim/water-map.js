@@ -459,13 +459,14 @@ function wmpChainAt(inc, u) {
     wmpUnits(inc).filter((v) => v.code !== '61'),
   ).sups.findIndex((l) => l.includes(u));
 }
-/** 自動接的供水線上的車被借走：接替的車要重新接水 @param {Incident} inc @param {number} i 第幾條鏈 */
-function wmpTaken(inc, i) {
+/** 自動接的供水線上的車被借走：接替的車要重新接水 @param {Incident} inc @param {number} i 第幾條鏈 @param {number} [quiet] 不用回報 */
+function wmpTaken(inc, i, quiet) {
   const c = wspOf(inc).chains[i];
   if (i < 0 || c.ids) return;
+  const was = i ? c.on : inc.hooked;
   if (i) Object.assign(c, { on: 0, hk: HOOKT });
   else if (inc.hooked) Object.assign(inc, { hooked: 0, hook: 0 });
-  radio(inc, '水源組', '供水車離開，這條供水線斷了，換其他車重新接水。');
+  if (was && !quiet) radio(inc, '水源組', '供水車離開，這條供水線斷了，換其他車重新接水。');
 }
 
 /**

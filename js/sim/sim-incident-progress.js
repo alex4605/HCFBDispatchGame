@@ -344,7 +344,5 @@ function closeIncident(inc, i) {
   if (inc.sd) sdayDone(inc, 1);
   if (inc.show) showDone(inc, 1);
   statsRecord(inc, 1, rg);
-  release(inc, 1);
-  S.inc.splice(i, 1);
-  if (sel === inc.id) sel = null;
+  incEnd(inc, 1);
 }

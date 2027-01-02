@@ -204,18 +204,12 @@ function tacHistAmbGo(inc, X, u, dt) {
   const carry = u.carryP || [];
   const bayIdx = u._histBay || (carry[0] && carry[0].bayIdx) || 1;
   const targetHosp = carry[0] && HOSP[carry[0].hospIdx] ? HOSP[carry[0].hospIdx] : null;
-  const th = targetHosp ? { h: targetHosp, p: chase(baseF(targetHosp, 0), u) } : toHosp(u);
-  if (th && th.p) {
+  const th = hospDepart(u, inc, { carry, to: targetHosp, off: 1 });
+  if (th) {
     const n = carry.length;
     const red = carry.some((x) => x.sev === 'red');
     const paired = n >= 2 && carry[0].pairId && carry[0].pairId === carry[1].pairId;
-    u.path = th.p;
-    u.st = 'tx';
-    u.txT = 0;
-    hospBoard(u, inc, true, carry);
-    unpark(u);
     if (inc.train && u.trainee) u.trInc = inc.id;
-    u.inc = null;
     M.txTotal += n;
     if (th.h) {
       const hi = HOSP.indexOf(th.h);

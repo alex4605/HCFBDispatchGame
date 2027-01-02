@@ -114,9 +114,7 @@ function stepIncident(i, dt) {
     if (inc.show) showDone(inc, 0);
     emsEvaluateCase(inc, 0);
     statsRecord(inc, 0, -pen0);
-    release(inc, 0);
-    S.inc.splice(i, 1);
-    if (sel === inc.id) sel = null;
+    incEnd(inc, 0);
   }
 }
 // 水源：佔水、佈線增減、爆管、水箱收支、水庫車補水；回傳出水效率（0 表示沒水可打）
